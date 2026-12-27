@@ -1,0 +1,2112 @@
+import P196.Direct196Nongrowth.GroupThreeEightPrefixBackZeroFuture
+import P196.Direct196Nongrowth.Double
+
+/-! SOURCE_ONLY_UNCOMPILED. Exact same-row two-guard correlations for coefficient-ten and coefficient-eleven seventh exits. -/
+open DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization Direct196Nongrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+namespace P196.Direct196Nongrowth.GroupThreeSevenTenElevenFuture
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)
+
+private theorem back_step (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    backCarry q L i = (q i + backCarry q L (i + 1)) / 10 := by
+  have he := (folded_carry_transition q L i hi ha.2.2.2.1).2
+  have hind : L - (i + 1) = L - 1 - i := by omega
+  simpa only [backCarry, hind] using he
+
+private theorem back_high (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hHigh : 10 ≤ q i) :
+    backCarry q L i = 1 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have hb := back_bit q L i ha
+  have ho := output_bounded q (L - 1 - i)
+  change backOutput q L i ≤ 9 at ho
+  omega
+
+private theorem back_small (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hSmall : q i ≤ 8) :
+    backCarry q L i = 0 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have hb := back_bit q L (i + 1) ha
+  omega
+
+private theorem back_nine_step (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hNine : q i = 9) :
+    backCarry q L i = backCarry q L (i + 1) := by
+  have hBit := back_bit q L (i + 1) ha
+  rw [back_step q L i ha hi, hNine]
+  omega
+
+private theorem growing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)
+    (hGrow : carry q L = 1) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =
+      q i + q (i - 1) + carry q i + backCarry q L i := by
+  have he := next_column_overflow_interior q L i hi0 hi ha.2.2.2.1 hGrow
+  have hind : L - i + 1 = L - (i - 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i + 1) := by
+  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow
+  have hind : L - 1 - i = L - (i + 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem frame_F_ten_eleven
+    (q : Nat → Nat) (L : Nat) (hq : Admissible L q) (hL : 9 ≤ L)
+    (hp : [q 0, q 1, q 2, q 3, q 4, q 5, q 6] = [18, 16, 13, 5, 17, 6, 9])
+    (h7 : 10 ≤ q 7 ∧ q 7 ≤ 11) :
+    carry q L = 1 ∧ nextWidth q L = L + 1 ∧
+    Admissible (L + 1) (nextColumns q L) ∧
+    [nextColumns q L 0, nextColumns q L 1, nextColumns q L 2, nextColumns q L 3, nextColumns q L 4, nextColumns q L 5, nextColumns q L 6] = [9, 16, 11, 9, 13, 14, 16] ∧
+    carry q 8=1 ∧ nextColumns q L 7 + 10=q 7 ∧
+    nextColumns q L 8 + 10 = output q 8 + q 7 + backCarry q L 8 ∧
+    nextColumns q L 8≤11 := by
+  have hp0 : q 0 = 18 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hp
+    exact he
+  have hp1 : q 1 = 16 := by
+    have he := congrArg (fun xs : List Nat => xs[1]?.getD 0) hp
+    exact he
+  have hp2 : q 2 = 13 := by
+    have he := congrArg (fun xs : List Nat => xs[2]?.getD 0) hp
+    exact he
+  have hp3 : q 3 = 5 := by
+    have he := congrArg (fun xs : List Nat => xs[3]?.getD 0) hp
+    exact he
+  have hp4 : q 4 = 17 := by
+    have he := congrArg (fun xs : List Nat => xs[4]?.getD 0) hp
+    exact he
+  have hp5 : q 5 = 6 := by
+    have he := congrArg (fun xs : List Nat => xs[5]?.getD 0) hp
+    exact he
+  have hp6 : q 6 = 9 := by
+    have he := congrArg (fun xs : List Nat => xs[6]?.getD 0) hp
+    exact he
+  have hl0 : carry q 0 = 0 := rfl
+  have hl1 : carry q 1 = 1 := by
+    change (q 0 + carry q 0) / 10 = 1
+    rw [hp0, hl0]
+  have hl2 : carry q 2 = 1 := by
+    change (q 1 + carry q 1) / 10 = 1
+    rw [hp1, hl1]
+  have hl3 : carry q 3 = 1 := by
+    change (q 2 + carry q 2) / 10 = 1
+    rw [hp2, hl2]
+  have hl4 : carry q 4 = 0 := by
+    change (q 3 + carry q 3) / 10 = 0
+    rw [hp3, hl3]
+  have hl5 : carry q 5 = 1 := by
+    change (q 4 + carry q 4) / 10 = 1
+    rw [hp4, hl4]
+  have hl6 : carry q 6 = 0 := by
+    change (q 5 + carry q 5) / 10 = 0
+    rw [hp5, hl5]
+  have hl7 : carry q 7 = 0 := by
+    change (q 6 + carry q 6) / 10 = 0
+    rw [hp6, hl6]
+  have hb7 : backCarry q L 7 = 1 := back_high q L 7 hq (by omega) h7.1
+  have hb6 : backCarry q L 6 = 1 :=
+    (back_nine_step q L 6 hq (by omega) hp6).trans hb7
+  have hb5 : backCarry q L 5 = 0 :=
+    back_small q L 5 hq (by omega) (by omega)
+  have hb4 : backCarry q L 4 = 1 :=
+    back_high q L 4 hq (by omega) (by omega)
+  have hb3 : backCarry q L 3 = 0 :=
+    back_small q L 3 hq (by omega) (by omega)
+  have hb2 : backCarry q L 2 = 1 :=
+    back_high q L 2 hq (by omega) (by omega)
+  have hb1 : backCarry q L 1 = 1 :=
+    back_high q L 1 hq (by omega) (by omega)
+  have hb0 : backCarry q L 0 = 1 :=
+    back_high q L 0 hq (by omega) (by omega)
+  have hClock : carry q L = 1 := by
+    simpa only [backCarry, Nat.sub_zero] using hb0
+  have hWidth : nextWidth q L = L + 1 := by
+    unfold nextWidth
+    exact if_neg (by omega)
+  have hNext : Admissible (L + 1) (nextColumns q L) := by
+    have he := NormalizationBridge.admissible_next q L hq
+    rw [hWidth] at he
+    exact he
+  have hy0 : nextColumns q L 0 = 9 := by
+    have he := next_column_overflow_outer q L hq.1 hClock
+    rw [hl1, hp0] at he
+    omega
+  have hy1 : nextColumns q L 1 = 16 := by
+    have he := growing_balance q L 1 hq (by omega) (by omega) hClock
+    change nextColumns q L 1 + 10 * (carry q 2 + backCarry q L 0) =
+      q 1 + q 0 + carry q 1 + backCarry q L 1 at he
+    rw [hp1, hp0, hl2, hb0, hl1, hb1] at he
+    omega
+  have hy2 : nextColumns q L 2 = 11 := by
+    have he := growing_balance q L 2 hq (by omega) (by omega) hClock
+    change nextColumns q L 2 + 10 * (carry q 3 + backCarry q L 1) =
+      q 2 + q 1 + carry q 2 + backCarry q L 2 at he
+    rw [hp2, hp1, hl3, hb1, hl2, hb2] at he
+    omega
+  have hy3 : nextColumns q L 3 = 9 := by
+    have he := growing_balance q L 3 hq (by omega) (by omega) hClock
+    change nextColumns q L 3 + 10 * (carry q 4 + backCarry q L 2) =
+      q 3 + q 2 + carry q 3 + backCarry q L 3 at he
+    rw [hp3, hp2, hl4, hb2, hl3, hb3] at he
+    omega
+  have hy4 : nextColumns q L 4 = 13 := by
+    have he := growing_balance q L 4 hq (by omega) (by omega) hClock
+    change nextColumns q L 4 + 10 * (carry q 5 + backCarry q L 3) =
+      q 4 + q 3 + carry q 4 + backCarry q L 4 at he
+    rw [hp4, hp3, hl5, hb3, hl4, hb4] at he
+    omega
+  have hy5 : nextColumns q L 5 = 14 := by
+    have he := growing_balance q L 5 hq (by omega) (by omega) hClock
+    change nextColumns q L 5 + 10 * (carry q 6 + backCarry q L 4) =
+      q 5 + q 4 + carry q 5 + backCarry q L 5 at he
+    rw [hp5, hp4, hl6, hb4, hl5, hb5] at he
+    omega
+  have hy6 : nextColumns q L 6 = 16 := by
+    have he := growing_balance q L 6 hq (by omega) (by omega) hClock
+    change nextColumns q L 6 + 10 * (carry q 7 + backCarry q L 5) =
+      q 6 + q 5 + carry q 6 + backCarry q L 6 at he
+    rw [hp6, hp5, hl7, hb5, hl6, hb6] at he
+    omega
+  have hl8 : carry q 8=1 := by
+    change (q 7 + carry q 7) / 10=1
+    rw [hl7]
+    omega
+  have hSeven : nextColumns q L 7 + 10=q 7 := by
+    have he := growing_balance q L 7 hq (by omega) (by omega) hClock
+    change nextColumns q L 7 + 10 * (carry q 8 + backCarry q L 6) =
+      q 7 + q 6 + carry q 7 + backCarry q L 7 at he
+    rw [hl8,hb6,hp6,hl7,hb7] at he
+    omega
+  have hTail : nextColumns q L 8 + 10 = output q 8 + q 7 + backCarry q L 8 := by
+    have he := growing_balance q L 8 hq (by omega) (by omega) hClock
+    change nextColumns q L 8 + 10 * (carry q 9 + backCarry q L 7) =
+      q 8 + q 7 + carry q 8 + backCarry q L 8 at he
+    rw [hb7,hl8] at he
+    have hc := column_equation q 8
+    change output q 8 + 10 * carry q 9 = q 8 + carry q 8 at hc
+    rw [hl8] at hc
+    omega
+  have hUpper : nextColumns q L 8≤11 := by
+    have ho := output_bounded q 8
+    have hb := back_bit q L 8 hq
+    omega
+  exact ⟨hClock, hWidth, hNext, by rw [hy0, hy1, hy2, hy3, hy4, hy5, hy6], hl8, hSeven, hTail, hUpper⟩
+
+private theorem frame_A_zero_one
+    (q : Nat → Nat) (L : Nat) (hq : Admissible L q) (hL : 9 ≤ L)
+    (hp : [q 0, q 1, q 2, q 3, q 4, q 5, q 6] = [9, 16, 11, 9, 13, 14, 16])
+    (h7 : q 7 ≤ 1) :
+    carry q L = 1 ∧ nextWidth q L = L + 1 ∧
+    Admissible (L + 1) (nextColumns q L) ∧
+    [nextColumns q L 0, nextColumns q L 1, nextColumns q L 2, nextColumns q L 3, nextColumns q L 4, nextColumns q L 5, nextColumns q L 6] = [10, 6, 9, 2, 4, 9, 12] ∧
+    carry q 8=0 ∧ nextColumns q L 7=q 7+7 ∧
+    nextColumns q L 8 = output q 8 + q 7 + backCarry q L 8 ∧
+    nextColumns q L 8≤11 := by
+  have hp0 : q 0 = 9 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hp
+    exact he
+  have hp1 : q 1 = 16 := by
+    have he := congrArg (fun xs : List Nat => xs[1]?.getD 0) hp
+    exact he
+  have hp2 : q 2 = 11 := by
+    have he := congrArg (fun xs : List Nat => xs[2]?.getD 0) hp
+    exact he
+  have hp3 : q 3 = 9 := by
+    have he := congrArg (fun xs : List Nat => xs[3]?.getD 0) hp
+    exact he
+  have hp4 : q 4 = 13 := by
+    have he := congrArg (fun xs : List Nat => xs[4]?.getD 0) hp
+    exact he
+  have hp5 : q 5 = 14 := by
+    have he := congrArg (fun xs : List Nat => xs[5]?.getD 0) hp
+    exact he
+  have hp6 : q 6 = 16 := by
+    have he := congrArg (fun xs : List Nat => xs[6]?.getD 0) hp
+    exact he
+  have hl0 : carry q 0 = 0 := rfl
+  have hl1 : carry q 1 = 0 := by
+    change (q 0 + carry q 0) / 10 = 0
+    rw [hp0, hl0]
+  have hl2 : carry q 2 = 1 := by
+    change (q 1 + carry q 1) / 10 = 1
+    rw [hp1, hl1]
+  have hl3 : carry q 3 = 1 := by
+    change (q 2 + carry q 2) / 10 = 1
+    rw [hp2, hl2]
+  have hl4 : carry q 4 = 1 := by
+    change (q 3 + carry q 3) / 10 = 1
+    rw [hp3, hl3]
+  have hl5 : carry q 5 = 1 := by
+    change (q 4 + carry q 4) / 10 = 1
+    rw [hp4, hl4]
+  have hl6 : carry q 6 = 1 := by
+    change (q 5 + carry q 5) / 10 = 1
+    rw [hp5, hl5]
+  have hl7 : carry q 7 = 1 := by
+    change (q 6 + carry q 6) / 10 = 1
+    rw [hp6, hl6]
+  have hb7 : backCarry q L 7 = 0 := back_small q L 7 hq (by omega) (by omega)
+  have hb6 : backCarry q L 6 = 1 :=
+    back_high q L 6 hq (by omega) (by omega)
+  have hb5 : backCarry q L 5 = 1 :=
+    back_high q L 5 hq (by omega) (by omega)
+  have hb4 : backCarry q L 4 = 1 :=
+    back_high q L 4 hq (by omega) (by omega)
+  have hb3 : backCarry q L 3 = 1 :=
+    (back_nine_step q L 3 hq (by omega) hp3).trans hb4
+  have hb2 : backCarry q L 2 = 1 :=
+    back_high q L 2 hq (by omega) (by omega)
+  have hb1 : backCarry q L 1 = 1 :=
+    back_high q L 1 hq (by omega) (by omega)
+  have hb0 : backCarry q L 0 = 1 :=
+    (back_nine_step q L 0 hq (by omega) hp0).trans hb1
+  have hClock : carry q L = 1 := by
+    simpa only [backCarry, Nat.sub_zero] using hb0
+  have hWidth : nextWidth q L = L + 1 := by
+    unfold nextWidth
+    exact if_neg (by omega)
+  have hNext : Admissible (L + 1) (nextColumns q L) := by
+    have he := NormalizationBridge.admissible_next q L hq
+    rw [hWidth] at he
+    exact he
+  have hy0 : nextColumns q L 0 = 10 := by
+    have he := next_column_overflow_outer q L hq.1 hClock
+    rw [hl1, hp0] at he
+    omega
+  have hy1 : nextColumns q L 1 = 6 := by
+    have he := growing_balance q L 1 hq (by omega) (by omega) hClock
+    change nextColumns q L 1 + 10 * (carry q 2 + backCarry q L 0) =
+      q 1 + q 0 + carry q 1 + backCarry q L 1 at he
+    rw [hp1, hp0, hl2, hb0, hl1, hb1] at he
+    omega
+  have hy2 : nextColumns q L 2 = 9 := by
+    have he := growing_balance q L 2 hq (by omega) (by omega) hClock
+    change nextColumns q L 2 + 10 * (carry q 3 + backCarry q L 1) =
+      q 2 + q 1 + carry q 2 + backCarry q L 2 at he
+    rw [hp2, hp1, hl3, hb1, hl2, hb2] at he
+    omega
+  have hy3 : nextColumns q L 3 = 2 := by
+    have he := growing_balance q L 3 hq (by omega) (by omega) hClock
+    change nextColumns q L 3 + 10 * (carry q 4 + backCarry q L 2) =
+      q 3 + q 2 + carry q 3 + backCarry q L 3 at he
+    rw [hp3, hp2, hl4, hb2, hl3, hb3] at he
+    omega
+  have hy4 : nextColumns q L 4 = 4 := by
+    have he := growing_balance q L 4 hq (by omega) (by omega) hClock
+    change nextColumns q L 4 + 10 * (carry q 5 + backCarry q L 3) =
+      q 4 + q 3 + carry q 4 + backCarry q L 4 at he
+    rw [hp4, hp3, hl5, hb3, hl4, hb4] at he
+    omega
+  have hy5 : nextColumns q L 5 = 9 := by
+    have he := growing_balance q L 5 hq (by omega) (by omega) hClock
+    change nextColumns q L 5 + 10 * (carry q 6 + backCarry q L 4) =
+      q 5 + q 4 + carry q 5 + backCarry q L 5 at he
+    rw [hp5, hp4, hl6, hb4, hl5, hb5] at he
+    omega
+  have hy6 : nextColumns q L 6 = 12 := by
+    have he := growing_balance q L 6 hq (by omega) (by omega) hClock
+    change nextColumns q L 6 + 10 * (carry q 7 + backCarry q L 5) =
+      q 6 + q 5 + carry q 6 + backCarry q L 6 at he
+    rw [hp6, hp5, hl7, hb5, hl6, hb6] at he
+    omega
+  have hl8 : carry q 8=0 := by
+    change (q 7 + carry q 7) / 10=0
+    rw [hl7]
+    omega
+  have hSeven : nextColumns q L 7=q 7+7 := by
+    have he := growing_balance q L 7 hq (by omega) (by omega) hClock
+    change nextColumns q L 7 + 10 * (carry q 8 + backCarry q L 6) =
+      q 7 + q 6 + carry q 7 + backCarry q L 7 at he
+    rw [hl8,hb6,hp6,hl7,hb7] at he
+    omega
+  have hTail : nextColumns q L 8 = output q 8 + q 7 + backCarry q L 8 := by
+    have he := growing_balance q L 8 hq (by omega) (by omega) hClock
+    change nextColumns q L 8 + 10 * (carry q 9 + backCarry q L 7) =
+      q 8 + q 7 + carry q 8 + backCarry q L 8 at he
+    rw [hb7,hl8] at he
+    have hc := column_equation q 8
+    change output q 8 + 10 * carry q 9 = q 8 + carry q 8 at hc
+    rw [hl8] at hc
+    omega
+  have hUpper : nextColumns q L 8≤11 := by
+    have ho := output_bounded q 8
+    have hb := back_bit q L 8 hq
+    omega
+  exact ⟨hClock, hWidth, hNext, by rw [hy0, hy1, hy2, hy3, hy4, hy5, hy6], hl8, hSeven, hTail, hUpper⟩
+
+private theorem frame_E_seven_eight
+    (q : Nat → Nat) (L : Nat) (hq : Admissible L q) (hL : 9 ≤ L)
+    (hp : [q 0, q 1, q 2, q 3, q 4, q 5, q 6] = [10, 6, 9, 2, 4, 9, 12])
+    (h7 : 7 ≤ q 7 ∧ q 7 ≤ 8) :
+    carry q L = 1 ∧ nextWidth q L = L + 1 ∧
+    Admissible (L + 1) (nextColumns q L) ∧
+    [nextColumns q L 0, nextColumns q L 1, nextColumns q L 2, nextColumns q L 3, nextColumns q L 4, nextColumns q L 5, nextColumns q L 6] = [1, 7, 15, 11, 6, 14, 2] ∧
+    carry q 8=0 ∧ nextColumns q L 7=q 7+3 ∧
+    nextColumns q L 8 = output q 8 + q 7 + backCarry q L 8 ∧
+    q 7≤nextColumns q L 8 := by
+  have hp0 : q 0 = 10 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hp
+    exact he
+  have hp1 : q 1 = 6 := by
+    have he := congrArg (fun xs : List Nat => xs[1]?.getD 0) hp
+    exact he
+  have hp2 : q 2 = 9 := by
+    have he := congrArg (fun xs : List Nat => xs[2]?.getD 0) hp
+    exact he
+  have hp3 : q 3 = 2 := by
+    have he := congrArg (fun xs : List Nat => xs[3]?.getD 0) hp
+    exact he
+  have hp4 : q 4 = 4 := by
+    have he := congrArg (fun xs : List Nat => xs[4]?.getD 0) hp
+    exact he
+  have hp5 : q 5 = 9 := by
+    have he := congrArg (fun xs : List Nat => xs[5]?.getD 0) hp
+    exact he
+  have hp6 : q 6 = 12 := by
+    have he := congrArg (fun xs : List Nat => xs[6]?.getD 0) hp
+    exact he
+  have hl0 : carry q 0 = 0 := rfl
+  have hl1 : carry q 1 = 1 := by
+    change (q 0 + carry q 0) / 10 = 1
+    rw [hp0, hl0]
+  have hl2 : carry q 2 = 0 := by
+    change (q 1 + carry q 1) / 10 = 0
+    rw [hp1, hl1]
+  have hl3 : carry q 3 = 0 := by
+    change (q 2 + carry q 2) / 10 = 0
+    rw [hp2, hl2]
+  have hl4 : carry q 4 = 0 := by
+    change (q 3 + carry q 3) / 10 = 0
+    rw [hp3, hl3]
+  have hl5 : carry q 5 = 0 := by
+    change (q 4 + carry q 4) / 10 = 0
+    rw [hp4, hl4]
+  have hl6 : carry q 6 = 0 := by
+    change (q 5 + carry q 5) / 10 = 0
+    rw [hp5, hl5]
+  have hl7 : carry q 7 = 1 := by
+    change (q 6 + carry q 6) / 10 = 1
+    rw [hp6, hl6]
+  have hb7 : backCarry q L 7 = 0 := back_small q L 7 hq (by omega) h7.2
+  have hb6 : backCarry q L 6 = 1 :=
+    back_high q L 6 hq (by omega) (by omega)
+  have hb5 : backCarry q L 5 = 1 :=
+    (back_nine_step q L 5 hq (by omega) hp5).trans hb6
+  have hb4 : backCarry q L 4 = 0 :=
+    back_small q L 4 hq (by omega) (by omega)
+  have hb3 : backCarry q L 3 = 0 :=
+    back_small q L 3 hq (by omega) (by omega)
+  have hb2 : backCarry q L 2 = 0 :=
+    (back_nine_step q L 2 hq (by omega) hp2).trans hb3
+  have hb1 : backCarry q L 1 = 0 :=
+    back_small q L 1 hq (by omega) (by omega)
+  have hb0 : backCarry q L 0 = 1 :=
+    back_high q L 0 hq (by omega) (by omega)
+  have hClock : carry q L = 1 := by
+    simpa only [backCarry, Nat.sub_zero] using hb0
+  have hWidth : nextWidth q L = L + 1 := by
+    unfold nextWidth
+    exact if_neg (by omega)
+  have hNext : Admissible (L + 1) (nextColumns q L) := by
+    have he := NormalizationBridge.admissible_next q L hq
+    rw [hWidth] at he
+    exact he
+  have hy0 : nextColumns q L 0 = 1 := by
+    have he := next_column_overflow_outer q L hq.1 hClock
+    rw [hl1, hp0] at he
+    omega
+  have hy1 : nextColumns q L 1 = 7 := by
+    have he := growing_balance q L 1 hq (by omega) (by omega) hClock
+    change nextColumns q L 1 + 10 * (carry q 2 + backCarry q L 0) =
+      q 1 + q 0 + carry q 1 + backCarry q L 1 at he
+    rw [hp1, hp0, hl2, hb0, hl1, hb1] at he
+    omega
+  have hy2 : nextColumns q L 2 = 15 := by
+    have he := growing_balance q L 2 hq (by omega) (by omega) hClock
+    change nextColumns q L 2 + 10 * (carry q 3 + backCarry q L 1) =
+      q 2 + q 1 + carry q 2 + backCarry q L 2 at he
+    rw [hp2, hp1, hl3, hb1, hl2, hb2] at he
+    omega
+  have hy3 : nextColumns q L 3 = 11 := by
+    have he := growing_balance q L 3 hq (by omega) (by omega) hClock
+    change nextColumns q L 3 + 10 * (carry q 4 + backCarry q L 2) =
+      q 3 + q 2 + carry q 3 + backCarry q L 3 at he
+    rw [hp3, hp2, hl4, hb2, hl3, hb3] at he
+    omega
+  have hy4 : nextColumns q L 4 = 6 := by
+    have he := growing_balance q L 4 hq (by omega) (by omega) hClock
+    change nextColumns q L 4 + 10 * (carry q 5 + backCarry q L 3) =
+      q 4 + q 3 + carry q 4 + backCarry q L 4 at he
+    rw [hp4, hp3, hl5, hb3, hl4, hb4] at he
+    omega
+  have hy5 : nextColumns q L 5 = 14 := by
+    have he := growing_balance q L 5 hq (by omega) (by omega) hClock
+    change nextColumns q L 5 + 10 * (carry q 6 + backCarry q L 4) =
+      q 5 + q 4 + carry q 5 + backCarry q L 5 at he
+    rw [hp5, hp4, hl6, hb4, hl5, hb5] at he
+    omega
+  have hy6 : nextColumns q L 6 = 2 := by
+    have he := growing_balance q L 6 hq (by omega) (by omega) hClock
+    change nextColumns q L 6 + 10 * (carry q 7 + backCarry q L 5) =
+      q 6 + q 5 + carry q 6 + backCarry q L 6 at he
+    rw [hp6, hp5, hl7, hb5, hl6, hb6] at he
+    omega
+  have hl8 : carry q 8=0 := by
+    change (q 7 + carry q 7) / 10=0
+    rw [hl7]
+    omega
+  have hSeven : nextColumns q L 7=q 7+3 := by
+    have he := growing_balance q L 7 hq (by omega) (by omega) hClock
+    change nextColumns q L 7 + 10 * (carry q 8 + backCarry q L 6) =
+      q 7 + q 6 + carry q 7 + backCarry q L 7 at he
+    rw [hl8,hb6,hp6,hl7,hb7] at he
+    omega
+  have hTail : nextColumns q L 8 = output q 8 + q 7 + backCarry q L 8 := by
+    have he := growing_balance q L 8 hq (by omega) (by omega) hClock
+    change nextColumns q L 8 + 10 * (carry q 9 + backCarry q L 7) =
+      q 8 + q 7 + carry q 8 + backCarry q L 8 at he
+    rw [hb7,hl8] at he
+    have hc := column_equation q 8
+    change output q 8 + 10 * carry q 9 = q 8 + carry q 8 at hc
+    rw [hl8] at hc
+    omega
+  have hLower : q 7≤nextColumns q L 8 := by omega
+  exact ⟨hClock, hWidth, hNext, by rw [hy0, hy1, hy2, hy3, hy4, hy5, hy6], hl8, hSeven, hTail, hLower⟩
+
+private theorem frame_D_ten_eleven
+    (q : Nat → Nat) (L : Nat) (hq : Admissible L q) (hL : 9 ≤ L)
+    (hp : [q 0, q 1, q 2, q 3, q 4, q 5, q 6] = [1, 7, 15, 11, 6, 14, 2])
+    (h7 : 10 ≤ q 7 ∧ q 7 ≤ 11) :
+    carry q L = 0 ∧ nextWidth q L = L ∧
+    Admissible (L) (nextColumns q L) ∧
+    [nextColumns q L 0, nextColumns q L 1, nextColumns q L 2, nextColumns q L 3, nextColumns q L 4, nextColumns q L 5, nextColumns q L 6] = [2, 15, 11, 3, 14, 8, 6] ∧
+    carry q 8=1 ∧ nextColumns q L 7 + 20=2*q 7 + backCarry q L 8 ∧
+    nextColumns q L 7≤3 := by
+  have hp0 : q 0 = 1 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hp
+    exact he
+  have hp1 : q 1 = 7 := by
+    have he := congrArg (fun xs : List Nat => xs[1]?.getD 0) hp
+    exact he
+  have hp2 : q 2 = 15 := by
+    have he := congrArg (fun xs : List Nat => xs[2]?.getD 0) hp
+    exact he
+  have hp3 : q 3 = 11 := by
+    have he := congrArg (fun xs : List Nat => xs[3]?.getD 0) hp
+    exact he
+  have hp4 : q 4 = 6 := by
+    have he := congrArg (fun xs : List Nat => xs[4]?.getD 0) hp
+    exact he
+  have hp5 : q 5 = 14 := by
+    have he := congrArg (fun xs : List Nat => xs[5]?.getD 0) hp
+    exact he
+  have hp6 : q 6 = 2 := by
+    have he := congrArg (fun xs : List Nat => xs[6]?.getD 0) hp
+    exact he
+  have hl0 : carry q 0 = 0 := rfl
+  have hl1 : carry q 1 = 0 := by
+    change (q 0 + carry q 0) / 10 = 0
+    rw [hp0, hl0]
+  have hl2 : carry q 2 = 0 := by
+    change (q 1 + carry q 1) / 10 = 0
+    rw [hp1, hl1]
+  have hl3 : carry q 3 = 1 := by
+    change (q 2 + carry q 2) / 10 = 1
+    rw [hp2, hl2]
+  have hl4 : carry q 4 = 1 := by
+    change (q 3 + carry q 3) / 10 = 1
+    rw [hp3, hl3]
+  have hl5 : carry q 5 = 0 := by
+    change (q 4 + carry q 4) / 10 = 0
+    rw [hp4, hl4]
+  have hl6 : carry q 6 = 1 := by
+    change (q 5 + carry q 5) / 10 = 1
+    rw [hp5, hl5]
+  have hl7 : carry q 7 = 0 := by
+    change (q 6 + carry q 6) / 10 = 0
+    rw [hp6, hl6]
+  have hb7 : backCarry q L 7 = 1 := back_high q L 7 hq (by omega) h7.1
+  have hb6 : backCarry q L 6 = 0 :=
+    back_small q L 6 hq (by omega) (by omega)
+  have hb5 : backCarry q L 5 = 1 :=
+    back_high q L 5 hq (by omega) (by omega)
+  have hb4 : backCarry q L 4 = 0 :=
+    back_small q L 4 hq (by omega) (by omega)
+  have hb3 : backCarry q L 3 = 1 :=
+    back_high q L 3 hq (by omega) (by omega)
+  have hb2 : backCarry q L 2 = 1 :=
+    back_high q L 2 hq (by omega) (by omega)
+  have hb1 : backCarry q L 1 = 0 :=
+    back_small q L 1 hq (by omega) (by omega)
+  have hb0 : backCarry q L 0 = 0 :=
+    back_small q L 0 hq (by omega) (by omega)
+  have hClock : carry q L = 0 := by
+    simpa only [backCarry, Nat.sub_zero] using hb0
+  have hWidth : nextWidth q L = L := by
+    unfold nextWidth
+    exact if_pos hClock
+  have hNext : Admissible (L) (nextColumns q L) := by
+    have he := NormalizationBridge.admissible_next q L hq
+    rw [hWidth] at he
+    exact he
+  have hy0 : nextColumns q L 0 = 2 := by
+    have he := nongrowing_balance q L 0 hq (by omega) hClock
+    change nextColumns q L 0 + 10 * (carry q 1 + backCarry q L 0) =
+      2 * q 0 + carry q 0 + backCarry q L 1 at he
+    rw [hp0, hl1, hb0, hl0, hb1] at he
+    omega
+  have hy1 : nextColumns q L 1 = 15 := by
+    have he := nongrowing_balance q L 1 hq (by omega) hClock
+    change nextColumns q L 1 + 10 * (carry q 2 + backCarry q L 1) =
+      2 * q 1 + carry q 1 + backCarry q L 2 at he
+    rw [hp1, hl2, hb1, hl1, hb2] at he
+    omega
+  have hy2 : nextColumns q L 2 = 11 := by
+    have he := nongrowing_balance q L 2 hq (by omega) hClock
+    change nextColumns q L 2 + 10 * (carry q 3 + backCarry q L 2) =
+      2 * q 2 + carry q 2 + backCarry q L 3 at he
+    rw [hp2, hl3, hb2, hl2, hb3] at he
+    omega
+  have hy3 : nextColumns q L 3 = 3 := by
+    have he := nongrowing_balance q L 3 hq (by omega) hClock
+    change nextColumns q L 3 + 10 * (carry q 4 + backCarry q L 3) =
+      2 * q 3 + carry q 3 + backCarry q L 4 at he
+    rw [hp3, hl4, hb3, hl3, hb4] at he
+    omega
+  have hy4 : nextColumns q L 4 = 14 := by
+    have he := nongrowing_balance q L 4 hq (by omega) hClock
+    change nextColumns q L 4 + 10 * (carry q 5 + backCarry q L 4) =
+      2 * q 4 + carry q 4 + backCarry q L 5 at he
+    rw [hp4, hl5, hb4, hl4, hb5] at he
+    omega
+  have hy5 : nextColumns q L 5 = 8 := by
+    have he := nongrowing_balance q L 5 hq (by omega) hClock
+    change nextColumns q L 5 + 10 * (carry q 6 + backCarry q L 5) =
+      2 * q 5 + carry q 5 + backCarry q L 6 at he
+    rw [hp5, hl6, hb5, hl5, hb6] at he
+    omega
+  have hy6 : nextColumns q L 6 = 6 := by
+    have he := nongrowing_balance q L 6 hq (by omega) hClock
+    change nextColumns q L 6 + 10 * (carry q 7 + backCarry q L 6) =
+      2 * q 6 + carry q 6 + backCarry q L 7 at he
+    rw [hp6, hl7, hb6, hl6, hb7] at he
+    omega
+  have hl8 : carry q 8=1 := by
+    change (q 7 + carry q 7) / 10=1
+    rw [hl7]
+    omega
+  have hSeven : nextColumns q L 7 + 20=2*q 7 + backCarry q L 8 := by
+    have he := nongrowing_balance q L 7 hq (by omega) hClock
+    change nextColumns q L 7 + 10 * (carry q 8 + backCarry q L 7) =
+      2*q 7 + carry q 7 + backCarry q L 8 at he
+    rw [hl8,hb7,hl7] at he
+    omega
+  have hUpper : nextColumns q L 7≤3 := by
+    have hb := back_bit q L 8 hq
+    omega
+  exact ⟨hClock, hWidth, hNext, by rw [hy0, hy1, hy2, hy3, hy4, hy5, hy6], hl8, hSeven, hUpper⟩
+
+private theorem frame_U_six_small
+    (q : Nat → Nat) (L : Nat) (hq : Admissible L q) (hL : 9 ≤ L)
+    (hp : [q 0, q 1, q 2, q 3, q 4, q 5, q 6] = [2, 15, 11, 3, 14, 8, 6])
+    (h7 : q 7 ≤ 3) :
+    carry q L = 0 ∧ nextWidth q L = L ∧
+    Admissible (L) (nextColumns q L) ∧
+    [nextColumns q L 0, nextColumns q L 1, nextColumns q L 2, nextColumns q L 3, nextColumns q L 4, nextColumns q L 5, nextColumns q L 6] = [5, 11, 3, 8, 8, 17, 12] ∧
+    carry q 8=0 ∧ nextColumns q L 7=2*q 7 + backCarry q L 8 ∧
+    nextColumns q L 7≤7 := by
+  have hp0 : q 0 = 2 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hp
+    exact he
+  have hp1 : q 1 = 15 := by
+    have he := congrArg (fun xs : List Nat => xs[1]?.getD 0) hp
+    exact he
+  have hp2 : q 2 = 11 := by
+    have he := congrArg (fun xs : List Nat => xs[2]?.getD 0) hp
+    exact he
+  have hp3 : q 3 = 3 := by
+    have he := congrArg (fun xs : List Nat => xs[3]?.getD 0) hp
+    exact he
+  have hp4 : q 4 = 14 := by
+    have he := congrArg (fun xs : List Nat => xs[4]?.getD 0) hp
+    exact he
+  have hp5 : q 5 = 8 := by
+    have he := congrArg (fun xs : List Nat => xs[5]?.getD 0) hp
+    exact he
+  have hp6 : q 6 = 6 := by
+    have he := congrArg (fun xs : List Nat => xs[6]?.getD 0) hp
+    exact he
+  have hl0 : carry q 0 = 0 := rfl
+  have hl1 : carry q 1 = 0 := by
+    change (q 0 + carry q 0) / 10 = 0
+    rw [hp0, hl0]
+  have hl2 : carry q 2 = 1 := by
+    change (q 1 + carry q 1) / 10 = 1
+    rw [hp1, hl1]
+  have hl3 : carry q 3 = 1 := by
+    change (q 2 + carry q 2) / 10 = 1
+    rw [hp2, hl2]
+  have hl4 : carry q 4 = 0 := by
+    change (q 3 + carry q 3) / 10 = 0
+    rw [hp3, hl3]
+  have hl5 : carry q 5 = 1 := by
+    change (q 4 + carry q 4) / 10 = 1
+    rw [hp4, hl4]
+  have hl6 : carry q 6 = 0 := by
+    change (q 5 + carry q 5) / 10 = 0
+    rw [hp5, hl5]
+  have hl7 : carry q 7 = 0 := by
+    change (q 6 + carry q 6) / 10 = 0
+    rw [hp6, hl6]
+  have hb7 : backCarry q L 7 = 0 := back_small q L 7 hq (by omega) (by omega)
+  have hb6 : backCarry q L 6 = 0 :=
+    back_small q L 6 hq (by omega) (by omega)
+  have hb5 : backCarry q L 5 = 0 :=
+    back_small q L 5 hq (by omega) (by omega)
+  have hb4 : backCarry q L 4 = 1 :=
+    back_high q L 4 hq (by omega) (by omega)
+  have hb3 : backCarry q L 3 = 0 :=
+    back_small q L 3 hq (by omega) (by omega)
+  have hb2 : backCarry q L 2 = 1 :=
+    back_high q L 2 hq (by omega) (by omega)
+  have hb1 : backCarry q L 1 = 1 :=
+    back_high q L 1 hq (by omega) (by omega)
+  have hb0 : backCarry q L 0 = 0 :=
+    back_small q L 0 hq (by omega) (by omega)
+  have hClock : carry q L = 0 := by
+    simpa only [backCarry, Nat.sub_zero] using hb0
+  have hWidth : nextWidth q L = L := by
+    unfold nextWidth
+    exact if_pos hClock
+  have hNext : Admissible (L) (nextColumns q L) := by
+    have he := NormalizationBridge.admissible_next q L hq
+    rw [hWidth] at he
+    exact he
+  have hy0 : nextColumns q L 0 = 5 := by
+    have he := nongrowing_balance q L 0 hq (by omega) hClock
+    change nextColumns q L 0 + 10 * (carry q 1 + backCarry q L 0) =
+      2 * q 0 + carry q 0 + backCarry q L 1 at he
+    rw [hp0, hl1, hb0, hl0, hb1] at he
+    omega
+  have hy1 : nextColumns q L 1 = 11 := by
+    have he := nongrowing_balance q L 1 hq (by omega) hClock
+    change nextColumns q L 1 + 10 * (carry q 2 + backCarry q L 1) =
+      2 * q 1 + carry q 1 + backCarry q L 2 at he
+    rw [hp1, hl2, hb1, hl1, hb2] at he
+    omega
+  have hy2 : nextColumns q L 2 = 3 := by
+    have he := nongrowing_balance q L 2 hq (by omega) hClock
+    change nextColumns q L 2 + 10 * (carry q 3 + backCarry q L 2) =
+      2 * q 2 + carry q 2 + backCarry q L 3 at he
+    rw [hp2, hl3, hb2, hl2, hb3] at he
+    omega
+  have hy3 : nextColumns q L 3 = 8 := by
+    have he := nongrowing_balance q L 3 hq (by omega) hClock
+    change nextColumns q L 3 + 10 * (carry q 4 + backCarry q L 3) =
+      2 * q 3 + carry q 3 + backCarry q L 4 at he
+    rw [hp3, hl4, hb3, hl3, hb4] at he
+    omega
+  have hy4 : nextColumns q L 4 = 8 := by
+    have he := nongrowing_balance q L 4 hq (by omega) hClock
+    change nextColumns q L 4 + 10 * (carry q 5 + backCarry q L 4) =
+      2 * q 4 + carry q 4 + backCarry q L 5 at he
+    rw [hp4, hl5, hb4, hl4, hb5] at he
+    omega
+  have hy5 : nextColumns q L 5 = 17 := by
+    have he := nongrowing_balance q L 5 hq (by omega) hClock
+    change nextColumns q L 5 + 10 * (carry q 6 + backCarry q L 5) =
+      2 * q 5 + carry q 5 + backCarry q L 6 at he
+    rw [hp5, hl6, hb5, hl5, hb6] at he
+    omega
+  have hy6 : nextColumns q L 6 = 12 := by
+    have he := nongrowing_balance q L 6 hq (by omega) hClock
+    change nextColumns q L 6 + 10 * (carry q 7 + backCarry q L 6) =
+      2 * q 6 + carry q 6 + backCarry q L 7 at he
+    rw [hp6, hl7, hb6, hl6, hb7] at he
+    omega
+  have hl8 : carry q 8=0 := by
+    change (q 7 + carry q 7) / 10=0
+    rw [hl7]
+    omega
+  have hSeven : nextColumns q L 7=2*q 7 + backCarry q L 8 := by
+    have he := nongrowing_balance q L 7 hq (by omega) hClock
+    change nextColumns q L 7 + 10 * (carry q 8 + backCarry q L 7) =
+      2*q 7 + carry q 7 + backCarry q L 8 at he
+    rw [hl8,hb7,hl7] at he
+    omega
+  have hUpper : nextColumns q L 7≤7 := by
+    have hb := back_bit q L 8 hq
+    omega
+  exact ⟨hClock, hWidth, hNext, by rw [hy0, hy1, hy2, hy3, hy4, hy5, hy6], hl8, hSeven, hUpper⟩
+
+private theorem frame_R_twelve_small
+    (q : Nat → Nat) (L : Nat) (hq : Admissible L q) (hL : 9 ≤ L)
+    (hp : [q 0, q 1, q 2, q 3, q 4, q 5, q 6] = [5, 11, 3, 8, 8, 17, 12])
+    (h7 : q 7 ≤ 7) :
+    carry q L = 0 ∧ nextWidth q L = L ∧
+    Admissible (L) (nextColumns q L) ∧
+    [nextColumns q L 0, nextColumns q L 1, nextColumns q L 2, nextColumns q L 3, nextColumns q L 4, nextColumns q L 5, nextColumns q L 6] = [11, 2, 7, 16, 17, 15, 5] ∧
+    carry q 8=0 ∧ nextColumns q L 7=2*q 7+1 + backCarry q L 8 ∧
+    1≤nextColumns q L 7 ∧ nextColumns q L 7≤16 := by
+  have hp0 : q 0 = 5 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hp
+    exact he
+  have hp1 : q 1 = 11 := by
+    have he := congrArg (fun xs : List Nat => xs[1]?.getD 0) hp
+    exact he
+  have hp2 : q 2 = 3 := by
+    have he := congrArg (fun xs : List Nat => xs[2]?.getD 0) hp
+    exact he
+  have hp3 : q 3 = 8 := by
+    have he := congrArg (fun xs : List Nat => xs[3]?.getD 0) hp
+    exact he
+  have hp4 : q 4 = 8 := by
+    have he := congrArg (fun xs : List Nat => xs[4]?.getD 0) hp
+    exact he
+  have hp5 : q 5 = 17 := by
+    have he := congrArg (fun xs : List Nat => xs[5]?.getD 0) hp
+    exact he
+  have hp6 : q 6 = 12 := by
+    have he := congrArg (fun xs : List Nat => xs[6]?.getD 0) hp
+    exact he
+  have hl0 : carry q 0 = 0 := rfl
+  have hl1 : carry q 1 = 0 := by
+    change (q 0 + carry q 0) / 10 = 0
+    rw [hp0, hl0]
+  have hl2 : carry q 2 = 1 := by
+    change (q 1 + carry q 1) / 10 = 1
+    rw [hp1, hl1]
+  have hl3 : carry q 3 = 0 := by
+    change (q 2 + carry q 2) / 10 = 0
+    rw [hp2, hl2]
+  have hl4 : carry q 4 = 0 := by
+    change (q 3 + carry q 3) / 10 = 0
+    rw [hp3, hl3]
+  have hl5 : carry q 5 = 0 := by
+    change (q 4 + carry q 4) / 10 = 0
+    rw [hp4, hl4]
+  have hl6 : carry q 6 = 1 := by
+    change (q 5 + carry q 5) / 10 = 1
+    rw [hp5, hl5]
+  have hl7 : carry q 7 = 1 := by
+    change (q 6 + carry q 6) / 10 = 1
+    rw [hp6, hl6]
+  have hb7 : backCarry q L 7 = 0 := back_small q L 7 hq (by omega) (by omega)
+  have hb6 : backCarry q L 6 = 1 :=
+    back_high q L 6 hq (by omega) (by omega)
+  have hb5 : backCarry q L 5 = 1 :=
+    back_high q L 5 hq (by omega) (by omega)
+  have hb4 : backCarry q L 4 = 0 :=
+    back_small q L 4 hq (by omega) (by omega)
+  have hb3 : backCarry q L 3 = 0 :=
+    back_small q L 3 hq (by omega) (by omega)
+  have hb2 : backCarry q L 2 = 0 :=
+    back_small q L 2 hq (by omega) (by omega)
+  have hb1 : backCarry q L 1 = 1 :=
+    back_high q L 1 hq (by omega) (by omega)
+  have hb0 : backCarry q L 0 = 0 :=
+    back_small q L 0 hq (by omega) (by omega)
+  have hClock : carry q L = 0 := by
+    simpa only [backCarry, Nat.sub_zero] using hb0
+  have hWidth : nextWidth q L = L := by
+    unfold nextWidth
+    exact if_pos hClock
+  have hNext : Admissible (L) (nextColumns q L) := by
+    have he := NormalizationBridge.admissible_next q L hq
+    rw [hWidth] at he
+    exact he
+  have hy0 : nextColumns q L 0 = 11 := by
+    have he := nongrowing_balance q L 0 hq (by omega) hClock
+    change nextColumns q L 0 + 10 * (carry q 1 + backCarry q L 0) =
+      2 * q 0 + carry q 0 + backCarry q L 1 at he
+    rw [hp0, hl1, hb0, hl0, hb1] at he
+    omega
+  have hy1 : nextColumns q L 1 = 2 := by
+    have he := nongrowing_balance q L 1 hq (by omega) hClock
+    change nextColumns q L 1 + 10 * (carry q 2 + backCarry q L 1) =
+      2 * q 1 + carry q 1 + backCarry q L 2 at he
+    rw [hp1, hl2, hb1, hl1, hb2] at he
+    omega
+  have hy2 : nextColumns q L 2 = 7 := by
+    have he := nongrowing_balance q L 2 hq (by omega) hClock
+    change nextColumns q L 2 + 10 * (carry q 3 + backCarry q L 2) =
+      2 * q 2 + carry q 2 + backCarry q L 3 at he
+    rw [hp2, hl3, hb2, hl2, hb3] at he
+    omega
+  have hy3 : nextColumns q L 3 = 16 := by
+    have he := nongrowing_balance q L 3 hq (by omega) hClock
+    change nextColumns q L 3 + 10 * (carry q 4 + backCarry q L 3) =
+      2 * q 3 + carry q 3 + backCarry q L 4 at he
+    rw [hp3, hl4, hb3, hl3, hb4] at he
+    omega
+  have hy4 : nextColumns q L 4 = 17 := by
+    have he := nongrowing_balance q L 4 hq (by omega) hClock
+    change nextColumns q L 4 + 10 * (carry q 5 + backCarry q L 4) =
+      2 * q 4 + carry q 4 + backCarry q L 5 at he
+    rw [hp4, hl5, hb4, hl4, hb5] at he
+    omega
+  have hy5 : nextColumns q L 5 = 15 := by
+    have he := nongrowing_balance q L 5 hq (by omega) hClock
+    change nextColumns q L 5 + 10 * (carry q 6 + backCarry q L 5) =
+      2 * q 5 + carry q 5 + backCarry q L 6 at he
+    rw [hp5, hl6, hb5, hl5, hb6] at he
+    omega
+  have hy6 : nextColumns q L 6 = 5 := by
+    have he := nongrowing_balance q L 6 hq (by omega) hClock
+    change nextColumns q L 6 + 10 * (carry q 7 + backCarry q L 6) =
+      2 * q 6 + carry q 6 + backCarry q L 7 at he
+    rw [hp6, hl7, hb6, hl6, hb7] at he
+    omega
+  have hl8 : carry q 8=0 := by
+    change (q 7 + carry q 7) / 10=0
+    rw [hl7]
+    omega
+  have hSeven : nextColumns q L 7=2*q 7+1 + backCarry q L 8 := by
+    have he := nongrowing_balance q L 7 hq (by omega) hClock
+    change nextColumns q L 7 + 10 * (carry q 8 + backCarry q L 7) =
+      2*q 7 + carry q 7 + backCarry q L 8 at he
+    rw [hl8,hb7,hl7] at he
+    omega
+  have hLower : 1≤nextColumns q L 7 := by omega
+  have hUpper : nextColumns q L 7≤16 := by
+    have hb := back_bit q L 8 hq
+    omega
+  exact ⟨hClock, hWidth, hNext, by rw [hy0, hy1, hy2, hy3, hy4, hy5, hy6], hl8, hSeven, hLower, hUpper⟩
+
+private theorem frame_Q_five
+    (q : Nat → Nat) (L : Nat) (hq : Admissible L q) (hL : 9 ≤ L)
+    (hp : [q 0, q 1, q 2, q 3, q 4, q 5, q 6] = [11, 2, 7, 16, 17, 15, 5])
+    (h7 : 1 ≤ q 7 ∧ q 7 ≤ 16) :
+    carry q L = 1 ∧ nextWidth q L = L + 1 ∧
+    Admissible (L + 1) (nextColumns q L) ∧
+    [nextColumns q L 0, nextColumns q L 1, nextColumns q L 2, nextColumns q L 3, nextColumns q L 4, nextColumns q L 5, nextColumns q L 6] = [2, 4, 9, 14, 15, 14, 11] ∧
+    carry q 7=0 ∧ backCarry q L 6=0 ∧
+    nextColumns q L 7 + 10*carry q 8 = q 7+5+backCarry q L 7 ∧
+    6≤nextColumns q L 7 ∧ nextColumns q L 7≤15 := by
+  have hp0 : q 0 = 11 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hp
+    exact he
+  have hp1 : q 1 = 2 := by
+    have he := congrArg (fun xs : List Nat => xs[1]?.getD 0) hp
+    exact he
+  have hp2 : q 2 = 7 := by
+    have he := congrArg (fun xs : List Nat => xs[2]?.getD 0) hp
+    exact he
+  have hp3 : q 3 = 16 := by
+    have he := congrArg (fun xs : List Nat => xs[3]?.getD 0) hp
+    exact he
+  have hp4 : q 4 = 17 := by
+    have he := congrArg (fun xs : List Nat => xs[4]?.getD 0) hp
+    exact he
+  have hp5 : q 5 = 15 := by
+    have he := congrArg (fun xs : List Nat => xs[5]?.getD 0) hp
+    exact he
+  have hp6 : q 6 = 5 := by
+    have he := congrArg (fun xs : List Nat => xs[6]?.getD 0) hp
+    exact he
+  have hl0 : carry q 0 = 0 := rfl
+  have hl1 : carry q 1 = 1 := by
+    change (q 0 + carry q 0) / 10 = 1
+    rw [hp0, hl0]
+  have hl2 : carry q 2 = 0 := by
+    change (q 1 + carry q 1) / 10 = 0
+    rw [hp1, hl1]
+  have hl3 : carry q 3 = 0 := by
+    change (q 2 + carry q 2) / 10 = 0
+    rw [hp2, hl2]
+  have hl4 : carry q 4 = 1 := by
+    change (q 3 + carry q 3) / 10 = 1
+    rw [hp3, hl3]
+  have hl5 : carry q 5 = 1 := by
+    change (q 4 + carry q 4) / 10 = 1
+    rw [hp4, hl4]
+  have hl6 : carry q 6 = 1 := by
+    change (q 5 + carry q 5) / 10 = 1
+    rw [hp5, hl5]
+  have hl7 : carry q 7 = 0 := by
+    change (q 6 + carry q 6) / 10 = 0
+    rw [hp6, hl6]
+  have hb6 : backCarry q L 6 = 0 :=
+    back_small q L 6 hq (by omega) (by omega)
+  have hb5 : backCarry q L 5 = 1 :=
+    back_high q L 5 hq (by omega) (by omega)
+  have hb4 : backCarry q L 4 = 1 :=
+    back_high q L 4 hq (by omega) (by omega)
+  have hb3 : backCarry q L 3 = 1 :=
+    back_high q L 3 hq (by omega) (by omega)
+  have hb2 : backCarry q L 2 = 0 :=
+    back_small q L 2 hq (by omega) (by omega)
+  have hb1 : backCarry q L 1 = 0 :=
+    back_small q L 1 hq (by omega) (by omega)
+  have hb0 : backCarry q L 0 = 1 :=
+    back_high q L 0 hq (by omega) (by omega)
+  have hClock : carry q L = 1 := by
+    simpa only [backCarry, Nat.sub_zero] using hb0
+  have hWidth : nextWidth q L = L + 1 := by
+    unfold nextWidth
+    exact if_neg (by omega)
+  have hNext : Admissible (L + 1) (nextColumns q L) := by
+    have he := NormalizationBridge.admissible_next q L hq
+    rw [hWidth] at he
+    exact he
+  have hy0 : nextColumns q L 0 = 2 := by
+    have he := next_column_overflow_outer q L hq.1 hClock
+    rw [hl1, hp0] at he
+    omega
+  have hy1 : nextColumns q L 1 = 4 := by
+    have he := growing_balance q L 1 hq (by omega) (by omega) hClock
+    change nextColumns q L 1 + 10 * (carry q 2 + backCarry q L 0) =
+      q 1 + q 0 + carry q 1 + backCarry q L 1 at he
+    rw [hp1, hp0, hl2, hb0, hl1, hb1] at he
+    omega
+  have hy2 : nextColumns q L 2 = 9 := by
+    have he := growing_balance q L 2 hq (by omega) (by omega) hClock
+    change nextColumns q L 2 + 10 * (carry q 3 + backCarry q L 1) =
+      q 2 + q 1 + carry q 2 + backCarry q L 2 at he
+    rw [hp2, hp1, hl3, hb1, hl2, hb2] at he
+    omega
+  have hy3 : nextColumns q L 3 = 14 := by
+    have he := growing_balance q L 3 hq (by omega) (by omega) hClock
+    change nextColumns q L 3 + 10 * (carry q 4 + backCarry q L 2) =
+      q 3 + q 2 + carry q 3 + backCarry q L 3 at he
+    rw [hp3, hp2, hl4, hb2, hl3, hb3] at he
+    omega
+  have hy4 : nextColumns q L 4 = 15 := by
+    have he := growing_balance q L 4 hq (by omega) (by omega) hClock
+    change nextColumns q L 4 + 10 * (carry q 5 + backCarry q L 3) =
+      q 4 + q 3 + carry q 4 + backCarry q L 4 at he
+    rw [hp4, hp3, hl5, hb3, hl4, hb4] at he
+    omega
+  have hy5 : nextColumns q L 5 = 14 := by
+    have he := growing_balance q L 5 hq (by omega) (by omega) hClock
+    change nextColumns q L 5 + 10 * (carry q 6 + backCarry q L 4) =
+      q 5 + q 4 + carry q 5 + backCarry q L 5 at he
+    rw [hp5, hp4, hl6, hb4, hl5, hb5] at he
+    omega
+  have hy6 : nextColumns q L 6 = 11 := by
+    have he := growing_balance q L 6 hq (by omega) (by omega) hClock
+    change nextColumns q L 6 + 10 * (carry q 7 + backCarry q L 5) =
+      q 6 + q 5 + carry q 6 + backCarry q L 6 at he
+    rw [hp6, hp5, hl7, hb5, hl6, hb6] at he
+    omega
+  have hSeven : nextColumns q L 7 + 10*carry q 8 = q 7+5+backCarry q L 7 := by
+    have he := growing_balance q L 7 hq (by omega) (by omega) hClock
+    change nextColumns q L 7 + 10 * (carry q 8 + backCarry q L 6) =
+      q 7 + q 6 + carry q 7 + backCarry q L 7 at he
+    rw [hb6,hp6,hl7] at he
+    omega
+  have hLow : carry q 8=q 7/10 := by
+    change (q 7 + carry q 7)/10=q 7/10
+    rw [hl7,Nat.add_zero]
+  have hBack := back_step q L 7 hq (by omega)
+  change backCarry q L 7=(q 7+backCarry q L 8)/10 at hBack
+  have hBit := back_bit q L 8 hq
+  have hLower : 6≤nextColumns q L 7 := by omega
+  have hUpper : nextColumns q L 7≤15 := by omega
+  exact ⟨hClock, hWidth, hNext, by rw [hy0, hy1, hy2, hy3, hy4, hy5, hy6], hl7, hb6, hSeven, hLower, hUpper⟩
+
+private theorem frame_S_eleven
+    (q : Nat → Nat) (L : Nat) (hq : Admissible L q) (hL : 8 ≤ L)
+    (hp : [q 0, q 1, q 2, q 3, q 4, q 5, q 6] = [2, 4, 9, 14, 15, 14, 11]) :
+    carry q L = 0 ∧ nextWidth q L = L ∧
+    Admissible (L) (nextColumns q L) ∧
+    [nextColumns q L 0, nextColumns q L 1, nextColumns q L 2, nextColumns q L 3, nextColumns q L 4, nextColumns q L 5] = [4, 9, 9, 9, 12, 10] ∧
+    carry q 6=1 ∧ carry q 7=1 ∧ carry (nextColumns q L) 6=1 ∧
+    nextColumns q L 6=3+backCarry q L 7 ∧ carry (nextColumns q L) 7=0 := by
+  have hp0 : q 0 = 2 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hp
+    exact he
+  have hp1 : q 1 = 4 := by
+    have he := congrArg (fun xs : List Nat => xs[1]?.getD 0) hp
+    exact he
+  have hp2 : q 2 = 9 := by
+    have he := congrArg (fun xs : List Nat => xs[2]?.getD 0) hp
+    exact he
+  have hp3 : q 3 = 14 := by
+    have he := congrArg (fun xs : List Nat => xs[3]?.getD 0) hp
+    exact he
+  have hp4 : q 4 = 15 := by
+    have he := congrArg (fun xs : List Nat => xs[4]?.getD 0) hp
+    exact he
+  have hp5 : q 5 = 14 := by
+    have he := congrArg (fun xs : List Nat => xs[5]?.getD 0) hp
+    exact he
+  have hp6 : q 6 = 11 := by
+    have he := congrArg (fun xs : List Nat => xs[6]?.getD 0) hp
+    exact he
+  have hl0 : carry q 0 = 0 := rfl
+  have hl1 : carry q 1 = 0 := by
+    change (q 0 + carry q 0) / 10 = 0
+    rw [hp0, hl0]
+  have hl2 : carry q 2 = 0 := by
+    change (q 1 + carry q 1) / 10 = 0
+    rw [hp1, hl1]
+  have hl3 : carry q 3 = 0 := by
+    change (q 2 + carry q 2) / 10 = 0
+    rw [hp2, hl2]
+  have hl4 : carry q 4 = 1 := by
+    change (q 3 + carry q 3) / 10 = 1
+    rw [hp3, hl3]
+  have hl5 : carry q 5 = 1 := by
+    change (q 4 + carry q 4) / 10 = 1
+    rw [hp4, hl4]
+  have hl6 : carry q 6 = 1 := by
+    change (q 5 + carry q 5) / 10 = 1
+    rw [hp5, hl5]
+  have hl7 : carry q 7 = 1 := by
+    change (q 6 + carry q 6) / 10 = 1
+    rw [hp6, hl6]
+  have hb6 : backCarry q L 6 = 1 :=
+    back_high q L 6 hq (by omega) (by omega)
+  have hb5 : backCarry q L 5 = 1 :=
+    back_high q L 5 hq (by omega) (by omega)
+  have hb4 : backCarry q L 4 = 1 :=
+    back_high q L 4 hq (by omega) (by omega)
+  have hb3 : backCarry q L 3 = 1 :=
+    back_high q L 3 hq (by omega) (by omega)
+  have hb2 : backCarry q L 2 = 1 :=
+    (back_nine_step q L 2 hq (by omega) hp2).trans hb3
+  have hb1 : backCarry q L 1 = 0 :=
+    back_small q L 1 hq (by omega) (by omega)
+  have hb0 : backCarry q L 0 = 0 :=
+    back_small q L 0 hq (by omega) (by omega)
+  have hClock : carry q L = 0 := by
+    simpa only [backCarry, Nat.sub_zero] using hb0
+  have hWidth : nextWidth q L = L := by
+    unfold nextWidth
+    exact if_pos hClock
+  have hNext : Admissible (L) (nextColumns q L) := by
+    have he := NormalizationBridge.admissible_next q L hq
+    rw [hWidth] at he
+    exact he
+  have hy0 : nextColumns q L 0 = 4 := by
+    have he := nongrowing_balance q L 0 hq (by omega) hClock
+    change nextColumns q L 0 + 10 * (carry q 1 + backCarry q L 0) =
+      2 * q 0 + carry q 0 + backCarry q L 1 at he
+    rw [hp0, hl1, hb0, hl0, hb1] at he
+    omega
+  have hy1 : nextColumns q L 1 = 9 := by
+    have he := nongrowing_balance q L 1 hq (by omega) hClock
+    change nextColumns q L 1 + 10 * (carry q 2 + backCarry q L 1) =
+      2 * q 1 + carry q 1 + backCarry q L 2 at he
+    rw [hp1, hl2, hb1, hl1, hb2] at he
+    omega
+  have hy2 : nextColumns q L 2 = 9 := by
+    have he := nongrowing_balance q L 2 hq (by omega) hClock
+    change nextColumns q L 2 + 10 * (carry q 3 + backCarry q L 2) =
+      2 * q 2 + carry q 2 + backCarry q L 3 at he
+    rw [hp2, hl3, hb2, hl2, hb3] at he
+    omega
+  have hy3 : nextColumns q L 3 = 9 := by
+    have he := nongrowing_balance q L 3 hq (by omega) hClock
+    change nextColumns q L 3 + 10 * (carry q 4 + backCarry q L 3) =
+      2 * q 3 + carry q 3 + backCarry q L 4 at he
+    rw [hp3, hl4, hb3, hl3, hb4] at he
+    omega
+  have hy4 : nextColumns q L 4 = 12 := by
+    have he := nongrowing_balance q L 4 hq (by omega) hClock
+    change nextColumns q L 4 + 10 * (carry q 5 + backCarry q L 4) =
+      2 * q 4 + carry q 4 + backCarry q L 5 at he
+    rw [hp4, hl5, hb4, hl4, hb5] at he
+    omega
+  have hy5 : nextColumns q L 5 = 10 := by
+    have he := nongrowing_balance q L 5 hq (by omega) hClock
+    change nextColumns q L 5 + 10 * (carry q 6 + backCarry q L 5) =
+      2 * q 5 + carry q 5 + backCarry q L 6 at he
+    rw [hp5, hl6, hb5, hl5, hb6] at he
+    omega
+  have ht0 : carry (nextColumns q L) 0=0 := rfl
+  have ht1 : carry (nextColumns q L) 1=0 := by
+    change (nextColumns q L 0 + carry (nextColumns q L) 0)/10=0
+    rw [hy0,ht0]
+  have ht2 : carry (nextColumns q L) 2=0 := by
+    change (nextColumns q L 1 + carry (nextColumns q L) 1)/10=0
+    rw [hy1,ht1]
+  have ht3 : carry (nextColumns q L) 3=0 := by
+    change (nextColumns q L 2 + carry (nextColumns q L) 2)/10=0
+    rw [hy2,ht2]
+  have ht4 : carry (nextColumns q L) 4=0 := by
+    change (nextColumns q L 3 + carry (nextColumns q L) 3)/10=0
+    rw [hy3,ht3]
+  have ht5 : carry (nextColumns q L) 5=1 := by
+    change (nextColumns q L 4 + carry (nextColumns q L) 4)/10=1
+    rw [hy4,ht4]
+  have ht6 : carry (nextColumns q L) 6=1 := by
+    change (nextColumns q L 5 + carry (nextColumns q L) 5)/10=1
+    rw [hy5,ht5]
+  have hSix : nextColumns q L 6=3+backCarry q L 7 := by
+    have he := nongrowing_balance q L 6 hq (by omega) hClock
+    change nextColumns q L 6 + 10 * (carry q 7 + backCarry q L 6) =
+      2*q 6 + carry q 6 + backCarry q L 7 at he
+    rw [hl7,hb6,hp6,hl6] at he
+    omega
+  have ht7 : carry (nextColumns q L) 7=0 := by
+    have hb := back_bit q L 7 hq
+    change (nextColumns q L 6 + carry (nextColumns q L) 6)/10=0
+    rw [hSix,ht6]
+    omega
+  exact ⟨hClock, hWidth, hNext, by rw [hy0, hy1, hy2, hy3, hy4, hy5], hl6, hl7, ht6, hSix, ht7⟩
+
+theorem eleven_following_guard_restriction
+    (s : Nat → Nat) (N : Nat) (hs : Admissible N s) (hRoom : 8≤N)
+    (hPrefix : [s 0,s 1,s 2,s 3,s 4,s 5,s 6]=[2,4,9,14,15,14,11])
+    (hSeven : 6≤s 7 ∧ s 7≤15) :
+    let t := nextColumns s N
+    carry s N=0 ∧ Admissible N t ∧
+    carry s 6=1 ∧ carry s 7=1 ∧ carry t 6=1 ∧
+    t 6=3+backCarry s N 7 ∧ carry t 7=0 ∧
+    (Direct196Nongrowth.DoubleLowGuard (s 6)
+      (carry s 6 + carry s (N-1-6))
+      (carry t 6 + carry t (N-1-6)) →
+     Direct196Nongrowth.DoubleLowGuard (s 7)
+      (carry s 7 + carry s (N-1-7))
+      (carry t 7 + carry t (N-1-7)) →
+      s 7=6 ∨ s 7=9 ∨ s 7=10 ∨ s 7=11) := by
+  let t := nextColumns s N
+  obtain ⟨hSNg,_hwS,hT,_hTPrefix,hSLow6,hSLow7,hTLow6,hT6,hTLow7⟩ :=
+    frame_S_eleven s N hs hRoom hPrefix
+  refine ⟨hSNg,hT,hSLow6,hSLow7,hTLow6,hT6,hTLow7,?_⟩
+  intro hGuard6 hGuard7
+  have hS6 : s 6=11 := by
+    have he := congrArg (fun xs : List Nat => xs[6]?.getD 0) hPrefix
+    exact he
+  have hMirror6 : N-1-6=N-7 := by omega
+  have hMirror7 : N-1-7=N-8 := by omega
+  rw [hMirror6] at hGuard6
+  rw [hMirror7] at hGuard7
+  change Direct196Nongrowth.DoubleLowGuard (s 6)
+    (carry s 6+backCarry s N 7) (carry t 6+backCarry t N 7) at hGuard6
+  change Direct196Nongrowth.DoubleLowGuard (s 7)
+    (carry s 7+backCarry s N 8) (carry t 7+backCarry t N 8) at hGuard7
+  have hSBit8 := back_bit s N 8 hs
+  have hTBit8 := back_bit t N 8 hT
+  have hHighGuard : backCarry s N 7=1 → backCarry t N 7=0 := by
+    intro hBack
+    have hg := hGuard6
+    rw [hS6,hSLow6,hTLow6,hBack] at hg
+    unfold Direct196Nongrowth.DoubleLowGuard at hg
+    omega
+  have hCases : s 7=6 ∨ s 7=9 ∨ s 7=10 ∨ s 7=11 ∨ s 7=14 ∨ s 7=15 := by
+    have hg := hGuard7
+    rw [hSLow7,hTLow7] at hg
+    unfold Direct196Nongrowth.DoubleLowGuard at hg
+    omega
+  rcases hCases with hSix | hNine | hTen | hEleven | hFourteen | hFifteen
+  · exact Or.inl hSix
+  · exact Or.inr (Or.inl hNine)
+  · exact Or.inr (Or.inr (Or.inl hTen))
+  · exact Or.inr (Or.inr (Or.inr hEleven))
+  · have hSBack7 : backCarry s N 7=1 :=
+      back_high s N 7 hs (by omega) (by omega)
+    have hTBack7 : backCarry t N 7=0 := hHighGuard hSBack7
+    have hSLow8 : carry s 8=1 := by
+      change (s 7 + carry s 7)/10=1
+      rw [hFourteen,hSLow7]
+    have hT7 : t 7=9+backCarry s N 8 := by
+      have he := nongrowing_balance s N 7 hs (by omega) hSNg
+      change t 7+10*(carry s 8+backCarry s N 7)=
+        2*s 7+carry s 7+backCarry s N 8 at he
+      rw [hSLow8,hSBack7,hFourteen,hSLow7] at he
+      omega
+    by_cases hSBack8 : backCarry s N 8=0
+    · have hTNine : t 7=9 := by omega
+      have hg := hGuard7
+      rw [hFourteen,hSLow7,hTLow7,hSBack8] at hg
+      unfold Direct196Nongrowth.DoubleLowGuard at hg
+      have hTBack8 : backCarry t N 8=1 := by omega
+      have he := back_nine_step t N 7 hT (by omega) hTNine
+      change backCarry t N 7=backCarry t N 8 at he
+      omega
+    · have hSTop : backCarry s N 8=1 := by omega
+      have hTTen : t 7=10 := by omega
+      have he : backCarry t N 7=1 :=
+        back_high t N 7 hT (by omega) (by omega)
+      omega
+  · have hSBack7 : backCarry s N 7=1 :=
+      back_high s N 7 hs (by omega) (by omega)
+    have hTBack7 : backCarry t N 7=0 := hHighGuard hSBack7
+    have hSLow8 : carry s 8=1 := by
+      change (s 7 + carry s 7)/10=1
+      rw [hFifteen,hSLow7]
+    have hT7 : 11≤t 7 := by
+      have he := nongrowing_balance s N 7 hs (by omega) hSNg
+      change t 7+10*(carry s 8+backCarry s N 7)=
+        2*s 7+carry s 7+backCarry s N 8 at he
+      rw [hSLow8,hSBack7,hFifteen,hSLow7] at he
+      omega
+    have he : backCarry t N 7=1 :=
+      back_high t N 7 hT (by omega) (by omega)
+    omega
+
+#print axioms eleven_following_guard_restriction
+
+private theorem zero_eight_pair_forces_nines
+    (d : Nat → Nat) (N : Nat) (hd : Admissible N d) (hRoom : 9≤N)
+    (hDNg : carry d N=0) (hDLow8 : carry d 8=1)
+    (hDBack8 : backCarry d N 8=0) (hDLower : 7≤d 8)
+    (hUNg : carry (nextColumns d N) N=0)
+    (hULow8 : carry (nextColumns d N) 8=0)
+    (hUBack8 : backCarry (nextColumns d N) N 8=0) :
+    let u := nextColumns d N
+    let r := nextColumns u N
+    d 8=9 ∧ u 8=9 ∧ r 8=18 ∧ backCarry d N 9=0 ∧ backCarry u N 9=0 := by
+  let u := nextColumns d N
+  let r := nextColumns u N
+  have hwD : nextWidth d N=N := by
+    unfold nextWidth
+    exact if_pos hDNg
+  have hU : Admissible N u := by
+    have he := NormalizationBridge.admissible_next d N hd
+    rw [hwD] at he
+    exact he
+  change carry u N=0 at hUNg
+  change carry u 8=0 at hULow8
+  change backCarry u N 8=0 at hUBack8
+  have hDBStep := back_step d N 8 hd (by omega)
+  change backCarry d N 8=(d 8+backCarry d N 9)/10 at hDBStep
+  have hUBStep := back_step u N 8 hU (by omega)
+  change backCarry u N 8=(u 8+backCarry u N 9)/10 at hUBStep
+  have hDUpper : d 8≤9 := by omega
+  have hUUpper : u 8≤9 := by omega
+  have hDLow9 : carry d 9=(d 8+1)/10 := by
+    change (d 8+carry d 8)/10=(d 8+1)/10
+    rw [hDLow8]
+  have he := nongrowing_balance d N 8 hd (by omega) hDNg
+  change u 8+10*(carry d 9+backCarry d N 8)=
+    2*d 8+carry d 8+backCarry d N 9 at he
+  rw [hDLow8,hDBack8] at he
+  have hD8 : d 8=9 := by omega
+  have hU8 : u 8=9 := by omega
+  have hDBack9 : backCarry d N 9=0 := by omega
+  have hUBack9 : backCarry u N 9=0 := by
+    have hb := back_nine_step u N 8 hU (by omega) hU8
+    change backCarry u N 8=backCarry u N 9 at hb
+    omega
+  have hULow9 : carry u 9=0 := by
+    change (u 8+carry u 8)/10=0
+    rw [hU8,hULow8]
+  have hR8 : r 8=18 := by
+    have hu := nongrowing_balance u N 8 hU (by omega) hUNg
+    change r 8+10*(carry u 9+backCarry u N 8)=
+      2*u 8+carry u 8+backCarry u N 9 at hu
+    rw [hULow9,hUBack8,hU8,hULow8,hUBack9] at hu
+    omega
+  exact ⟨hD8,hU8,hR8,hDBack9,hUBack9⟩
+
+theorem seven_ten_eleven_future_guard_restriction
+    (f : Nat → Nat) (L : Nat) (hf : Admissible L f) (hRoom : 9≤L)
+    (hPrefix : [f 0,f 1,f 2,f 3,f 4,f 5,f 6]=[18,16,13,5,17,6,9] ∧
+      (f 7=10 ∨ f 7=11)) :
+    let a := nextColumns f L
+    let e := nextColumns a (L+1)
+    let d := nextColumns e (L+2)
+    let u := nextColumns d (L+3)
+    let r := nextColumns u (L+3)
+    let q := (iterPairs f L 6).2
+    let s := (iterPairs f L 7).2
+    let t := nextColumns s (L+4)
+    (iterPairs f L 6).1=L+3 ∧ Admissible (L+3) q ∧
+    [q 0,q 1,q 2,q 3,q 4,q 5,q 6]=[11,2,7,16,17,15,5] ∧
+    (iterPairs f L 7).1=L+4 ∧ Admissible (L+4) s ∧
+    carry s (L+4)=0 ∧ carry t (L+4)=0 ∧
+    carry (nextColumns t (L+4)) (L+4)=0 ∧
+    s 6=11 ∧ carry s 6=1 ∧
+    (Direct196Nongrowth.DoubleLowGuard (s 6)
+      (carry s 6 + carry s (L+4-1-6))
+      (carry t 6 + carry t (L+4-1-6)) →
+     Direct196Nongrowth.DoubleLowGuard (s 7)
+      (carry s 7 + carry s (L+4-1-7))
+      (carry t 7 + carry t (L+4-1-7)) →
+      (f 7=10 ∧
+        ((q 7=4 ∧ s 7=9) ∨ (q 7=5 ∧ s 7=10) ∨ (q 7=6 ∧ s 7=11))) ∨
+      (f 7=11 ∧
+        ((q 7=10 ∧ s 7=6 ∧ a 8=9 ∧ e 8=10 ∧ d 8=9 ∧ u 8=9 ∧ r 8=18 ∧
+          backCarry d (L+3) 9=0 ∧ backCarry u (L+3) 9=0 ∧ (f 8=7 ∨ f 8=16)) ∨
+          (q 7=13 ∧ s 7=9) ∨ (q 7=14 ∧ s 7=10) ∨ (q 7=15 ∧ s 7=11)))) := by
+  let a := nextColumns f L
+  let e := nextColumns a (L+1)
+  let d := nextColumns e (L+2)
+  let u := nextColumns d (L+3)
+  let r := nextColumns u (L+3)
+  let q := nextColumns r (L+3)
+  let s := nextColumns q (L+3)
+  have hF7 : 10≤f 7 ∧ f 7≤11 := by rcases hPrefix.2 with h | h <;> omega
+  obtain ⟨_hFGrow,hwF,hA,hAPrefix,hFLow8,hA7eq,hATail,hAUpper⟩ :=
+    frame_F_ten_eleven f L hf hRoom hPrefix.1 hF7
+  change a 7+10=f 7 at hA7eq
+  change a 8+10=output f 8+f 7+backCarry f L 8 at hATail
+  change a 8≤11 at hAUpper
+  have hA7 : a 7≤1 := by omega
+  obtain ⟨_hAGrow,hwA0,hE,hEPrefix,hALow8,hE7eq,hETail,hEUpper⟩ :=
+    frame_A_zero_one a (L+1) hA (by omega) hAPrefix hA7
+  have hwA : nextWidth a (L+1)=L+2 := hwA0
+  change e 7=a 7+7 at hE7eq
+  change e 8=output a 8+a 7+backCarry a (L+1) 8 at hETail
+  change e 8≤11 at hEUpper
+  have hE7 : 7≤e 7 ∧ e 7≤8 := by omega
+  obtain ⟨_hEGrow,hwE0,hD,hDPrefix,hELow8,hD7eq,hDTail,hDLower⟩ :=
+    frame_E_seven_eight e (L+2) hE (by omega) hEPrefix hE7
+  have hwE : nextWidth e (L+2)=L+3 := hwE0
+  change d 7=e 7+3 at hD7eq
+  change d 8=output e 8+e 7+backCarry e (L+2) 8 at hDTail
+  change e 7≤d 8 at hDLower
+  have hD7 : 10≤d 7 ∧ d 7≤11 := by omega
+  obtain ⟨hDNg,hwD,hU,hUPrefix,hDLow8,hU7eq,hU7⟩ :=
+    frame_D_ten_eleven d (L+3) hD (by omega) hDPrefix hD7
+  change u 7+20=2*d 7+backCarry d (L+3) 8 at hU7eq
+  change u 7≤3 at hU7
+  obtain ⟨hUNg,hwU,hR,hRPrefix,hULow8,hR7eq,hR7⟩ :=
+    frame_U_six_small u (L+3) hU (by omega) hUPrefix hU7
+  change r 7=2*u 7+backCarry u (L+3) 8 at hR7eq
+  change r 7≤7 at hR7
+  obtain ⟨_hRNg,hwR,hQ,hQPrefix,_hRLow8,hQ7eq,hQ7Lower,hQ7Upper⟩ :=
+    frame_R_twelve_small r (L+3) hR (by omega) hRPrefix hR7
+  change q 7=2*r 7+1+backCarry r (L+3) 8 at hQ7eq
+  change 1≤q 7 at hQ7Lower
+  change q 7≤16 at hQ7Upper
+  obtain ⟨_hQGrow,hwQ0,hS,hSPrefix,hQLow7,_hQBack6,hS7eq,hS7Lower,hS7Upper⟩ :=
+    frame_Q_five q (L+3) hQ (by omega) hQPrefix ⟨hQ7Lower,hQ7Upper⟩
+  have hwQ : nextWidth q (L+3)=L+4 := hwQ0
+  change s 7+10*carry q 8=q 7+5+backCarry q (L+3) 7 at hS7eq
+  change 6≤s 7 at hS7Lower
+  change s 7≤15 at hS7Upper
+  have hS6 : s 6=11 := by
+    have he := congrArg (fun xs : List Nat => xs[6]?.getD 0) hSPrefix
+    exact he
+  have hPoint := eleven_following_guard_restriction s (L+4) hS (by omega)
+    hSPrefix ⟨hS7Lower,hS7Upper⟩
+  have hSLow6 : carry s 6=1 := hPoint.2.2.1
+  have hQPrefix5 : [q 0,q 1,q 2,q 3,q 4]=[11,2,7,16,17] := by
+    have he := congrArg (fun xs : List Nat => xs.take 5) hQPrefix
+    exact he
+  obtain ⟨_hQGrow2,_hwQ2,_hS2,hSNg,_hwS,_hT,hTNg,_hwT,_hW,hWNg,_hwW,
+    _hSPrefix2,_hTPrefix,_hT4,_hWPrefix,_hW4⟩ :=
+    P196.Direct196Nongrowth.GroupThreeEightPrefixBackZeroFuture.q_five_prefix_three_nongrowth
+      q (L+3) hQ (by omega) hQPrefix5
+  have hSix : iterPairs f L 6=(L+3,q) := by
+    simp only [iterPairs,hwF,hwA,hwE,hwD,hwU,hwR]
+  have hSeven : iterPairs f L 7=(L+4,s) := by
+    simp only [iterPairs,hwF,hwA,hwE,hwD,hwU,hwR,hwQ]
+  rw [hSix,hSeven]
+  refine ⟨rfl,hQ,hQPrefix,rfl,hS,hSNg,hTNg,hWNg,hS6,hSLow6,?_⟩
+  intro hGuard6 hGuard7
+  change Direct196Nongrowth.DoubleLowGuard (s 6)
+    (carry s 6+carry s (L+4-1-6))
+    (carry (nextColumns s (L+4)) 6+carry (nextColumns s (L+4)) (L+4-1-6)) at hGuard6
+  change Direct196Nongrowth.DoubleLowGuard (s 7)
+    (carry s 7+carry s (L+4-1-7))
+    (carry (nextColumns s (L+4)) 7+carry (nextColumns s (L+4)) (L+4-1-7)) at hGuard7
+  have hSCases := hPoint.2.2.2.2.2.2.2 hGuard6 hGuard7
+  have hDBit8 := back_bit d (L+3) 8 hD
+  have hUBit8 := back_bit u (L+3) 8 hU
+  have hRBit8 := back_bit r (L+3) 8 hR
+  have hQBit7 := back_bit q (L+3) 7 hQ
+  have hQLow8 : carry q 8=q 7/10 := by
+    change (q 7+carry q 7)/10=q 7/10
+    rw [hQLow7,Nat.add_zero]
+  rcases hPrefix.2 with hTen | hEleven
+  · have hDSeven : d 7=10 := by omega
+    have hUSmall : u 7≤1 := by omega
+    have hRSmall : r 7≤3 := by omega
+    have hQSmall : q 7≤8 := by omega
+    have hQBack7 : backCarry q (L+3) 7=0 :=
+      back_small q (L+3) 7 hQ (by omega) hQSmall
+    have hQLowZero : carry q 8=0 := by omega
+    have hQNotOne : q 7≠1 := by
+      intro hOne
+      have hRZero : r 7=0 := by omega
+      have hRBack8 : backCarry r (L+3) 8=0 := by omega
+      have hUZero : u 7=0 := by omega
+      have hUBack8 : backCarry u (L+3) 8=0 := by omega
+      have hDBack8 : backCarry d (L+3) 8=0 := by omega
+      obtain ⟨_hD8,_hU8,hR8,_hDB9,_hUB9⟩ :=
+        zero_eight_pair_forces_nines d (L+3) hD (by omega) hDNg hDLow8
+          hDBack8 (by omega) hUNg hULow8 hUBack8
+      change r 8=18 at hR8
+      have hb : backCarry r (L+3) 8=1 :=
+        back_high r (L+3) 8 hR (by omega) (by omega)
+      omega
+    have hCases : q 7=4 ∨ q 7=5 ∨ q 7=6 := by omega
+    refine Or.inl ⟨hTen,?_⟩
+    rcases hCases with hFour | hFive | hSix
+    · exact Or.inl ⟨hFour,by omega⟩
+    · exact Or.inr (Or.inl ⟨hFive,by omega⟩)
+    · exact Or.inr (Or.inr ⟨hSix,by omega⟩)
+  · have hASeven : a 7=1 := by omega
+    have hESeven : e 7=8 := by omega
+    have hDSeven : d 7=11 := by omega
+    have hULower : 2≤u 7 := by omega
+    have hRLower : 4≤r 7 := by omega
+    have hQLower : 9≤q 7 := by omega
+    have hQTen : 10≤q 7 := by omega
+    have hQBack7 : backCarry q (L+3) 7=1 :=
+      back_high q (L+3) 7 hQ (by omega) hQTen
+    have hQLowOne : carry q 8=1 := by omega
+    have hCases : q 7=10 ∨ q 7=13 ∨ q 7=14 ∨ q 7=15 := by omega
+    refine Or.inr ⟨hEleven,?_⟩
+    rcases hCases with hQTenEq | hThirteen | hFourteen | hFifteen
+    · have hRFour : r 7=4 := by omega
+      have hUTwo : u 7=2 := by omega
+      have hUBack8 : backCarry u (L+3) 8=0 := by omega
+      have hDBack8 : backCarry d (L+3) 8=0 := by omega
+      obtain ⟨hD8,hU8,hR8,hDBack9,hUBack9⟩ :=
+        zero_eight_pair_forces_nines d (L+3) hD (by omega) hDNg hDLow8
+          hDBack8 (by omega) hUNg hULow8 hUBack8
+      change u 8=9 at hU8
+      change r 8=18 at hR8
+      change backCarry u (L+3) 9=0 at hUBack9
+      have hELow := column_equation e 8
+      change output e 8+10*carry e 9=e 8+carry e 8 at hELow
+      rw [hELow8] at hELow
+      have hEBack := back_step e (L+2) 8 hE (by omega)
+      change backCarry e (L+2) 8=(e 8+backCarry e (L+2) 9)/10 at hEBack
+      have hEB8 := back_bit e (L+2) 8 hE
+      have hEB9 := back_bit e (L+2) 9 hE
+      have hEL9 := carry_bounded e (L+2) hE.2.2.1 9 (by omega)
+      have hECases : e 8=1 ∨ e 8=10 := by omega
+      have hALower : 1≤a 8 := by omega
+      have hALow := column_equation a 8
+      change output a 8+10*carry a 9=a 8+carry a 8 at hALow
+      rw [hALow8] at hALow
+      have hABack := back_step a (L+1) 8 hA (by omega)
+      change backCarry a (L+1) 8=(a 8+backCarry a (L+1) 9)/10 at hABack
+      have hAB8 := back_bit a (L+1) 8 hA
+      have hAB9 := back_bit a (L+1) 9 hA
+      have hAL9 := carry_bounded a (L+1) hA.2.2.1 9 (by omega)
+      have hE8 : e 8=10 := by omega
+      have hA8 : a 8=9 := by omega
+      have hFLow := column_equation f 8
+      change output f 8+10*carry f 9=f 8+carry f 8 at hFLow
+      rw [hFLow8] at hFLow
+      have hFBack := back_step f L 8 hf (by omega)
+      change backCarry f L 8=(f 8+backCarry f L 9)/10 at hFBack
+      have hFB8 := back_bit f L 8 hf
+      have hFB9 := back_bit f L 9 hf
+      have hFL9 := carry_bounded f L hf.2.2.1 9 (by omega)
+      have hFBound := hf.2.2.1 8 (by omega)
+      have hF8 : f 8=7 ∨ f 8=16 := by omega
+      exact Or.inl ⟨hQTenEq,by omega,hA8,hE8,hD8,hU8,hR8,hDBack9,hUBack9,hF8⟩
+    · exact Or.inr (Or.inl ⟨hThirteen,by omega⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨hFourteen,by omega⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨hFifteen,by omega⟩))
+
+#print axioms seven_ten_eleven_future_guard_restriction
+
+/-! The earlier two public endpoints remain literal. This extension removes only their eleven/ten corner using the actual ninth guard. -/
+
+private theorem zero_pair_at_forces_nines
+    (d : Nat → Nat) (N i : Nat) (hd : Admissible N d) (hi : i<N)
+    (hDNg : carry d N=0) (hDLow : carry d i=1)
+    (hDBack : backCarry d N i=0) (hDLower : 7≤d i)
+    (hUNg : carry (nextColumns d N) N=0)
+    (hULow : carry (nextColumns d N) i=0)
+    (hUBack : backCarry (nextColumns d N) N i=0) :
+    let u := nextColumns d N
+    let r := nextColumns u N
+    d i=9 ∧ u i=9 ∧ r i=18 ∧
+      backCarry d N (i+1)=0 ∧ backCarry u N (i+1)=0 := by
+  let u := nextColumns d N
+  let r := nextColumns u N
+  have hwD : nextWidth d N=N := by
+    unfold nextWidth
+    exact if_pos hDNg
+  have hU : Admissible N u := by
+    have he := NormalizationBridge.admissible_next d N hd
+    rw [hwD] at he
+    exact he
+  change carry u N=0 at hUNg
+  change carry u i=0 at hULow
+  change backCarry u N i=0 at hUBack
+  have hDBStep := back_step d N i hd hi
+  have hUBStep := back_step u N i hU hi
+  have hDUpper : d i≤9 := by omega
+  have hUUpper : u i≤9 := by omega
+  have hDLowNext : carry d (i+1)=(d i+1)/10 := by
+    change (d i+carry d i)/10=(d i+1)/10
+    rw [hDLow]
+  have he := nongrowing_balance d N i hd hi hDNg
+  change u i+10*(carry d (i+1)+backCarry d N i)=
+    2*d i+carry d i+backCarry d N (i+1) at he
+  rw [hDLow,hDBack] at he
+  have hDNine : d i=9 := by omega
+  have hUNine : u i=9 := by omega
+  have hDBackNext : backCarry d N (i+1)=0 := by omega
+  have hUBackNext : backCarry u N (i+1)=0 := by
+    have hb := back_nine_step u N i hU hi hUNine
+    omega
+  have hULowNext : carry u (i+1)=0 := by
+    change (u i+carry u i)/10=0
+    rw [hUNine,hULow]
+  have hREighteen : r i=18 := by
+    have hu := nongrowing_balance u N i hU hi hUNg
+    change r i+10*(carry u (i+1)+backCarry u N i)=
+      2*u i+carry u i+backCarry u N (i+1) at hu
+    rw [hULowNext,hUBack,hUNine,hULow,hUBackNext] at hu
+    omega
+  exact ⟨hDNine,hUNine,hREighteen,hDBackNext,hUBackNext⟩
+
+private theorem eleven_ten_corner_forces_seventeen
+    (f : Nat → Nat) (L : Nat) (hf : Admissible L f) (hRoom : 9≤L)
+    (hPrefix : [f 0,f 1,f 2,f 3,f 4,f 5,f 6]=[18,16,13,5,17,6,9])
+    (hF7 : f 7=11)
+    (hCorner :
+      let a := nextColumns f L
+      let e := nextColumns a (L+1)
+      let d := nextColumns e (L+2)
+      let u := nextColumns d (L+3)
+      let r := nextColumns u (L+3)
+      let q := (iterPairs f L 6).2
+      let s := (iterPairs f L 7).2
+      q 7=10 ∧ s 7=6 ∧ a 8=9 ∧ e 8=10 ∧ d 8=9 ∧ u 8=9 ∧ r 8=18 ∧
+        backCarry d (L+3) 9=0 ∧ backCarry u (L+3) 9=0 ∧ (f 8=7 ∨ f 8=16)) :
+    let s := (iterPairs f L 7).2
+    s 9=17 ∧ backCarry s (L+4) 10=1 := by
+  let a := nextColumns f L
+  let e := nextColumns a (L+1)
+  let d := nextColumns e (L+2)
+  let u := nextColumns d (L+3)
+  let r := nextColumns u (L+3)
+  let q := nextColumns r (L+3)
+  let s := nextColumns q (L+3)
+  obtain ⟨hFGrow,hwF,hA,hAPrefix,_hFLow8,hA7eq,_hATail,_hAUpper⟩ :=
+    frame_F_ten_eleven f L hf hRoom hPrefix ⟨by omega,by omega⟩
+  change a 7+10=f 7 at hA7eq
+  have hA7 : a 7=1 := by omega
+  obtain ⟨hAGrow,hwA0,hE,hEPrefix,hALow8,_hE7eq,hETail,_hEUpper⟩ :=
+    frame_A_zero_one a (L+1) hA (by omega) hAPrefix (by omega)
+  have hwA : nextWidth a (L+1)=L+2 := hwA0
+  have hE7 : e 7=8 := by
+    change e 7=a 7+7 at _hE7eq
+    omega
+  obtain ⟨hEGrow,hwE0,hD,hDPrefix,hELow8,hD7eq,_hDTail,_hDLower⟩ :=
+    frame_E_seven_eight e (L+2) hE (by omega) hEPrefix ⟨by omega,by omega⟩
+  have hwE : nextWidth e (L+2)=L+3 := hwE0
+  change d 7=e 7+3 at hD7eq
+  have hD7 : d 7=11 := by omega
+  obtain ⟨hDNg,hwD,hU,hUPrefix,hDLow8,_hU7eq,hU7⟩ :=
+    frame_D_ten_eleven d (L+3) hD (by omega) hDPrefix ⟨by omega,by omega⟩
+  change u 7≤3 at hU7
+  obtain ⟨hUNg,hwU,hR,hRPrefix,hULow8,_hR7eq,hR7⟩ :=
+    frame_U_six_small u (L+3) hU (by omega) hUPrefix hU7
+  change r 7≤7 at hR7
+  obtain ⟨hRNg,hwR,hQ,hQPrefix,hRLow8,_hQ7eq,hQ7Lower,hQ7Upper⟩ :=
+    frame_R_twelve_small r (L+3) hR (by omega) hRPrefix hR7
+  change 1≤q 7 at hQ7Lower
+  change q 7≤16 at hQ7Upper
+  obtain ⟨hQGrow,hwQ0,hS,_hSPrefix,hQLow7,_hQBack6,_hS7eq,_hS7Lower,_hS7Upper⟩ :=
+    frame_Q_five q (L+3) hQ (by omega) hQPrefix ⟨hQ7Lower,hQ7Upper⟩
+  have hwQ : nextWidth q (L+3)=L+4 := hwQ0
+  have hSix : iterPairs f L 6=(L+3,q) := by
+    simp only [iterPairs,hwF,hwA,hwE,hwD,hwU,hwR]
+  have hSeven : iterPairs f L 7=(L+4,s) := by
+    simp only [iterPairs,hwF,hwA,hwE,hwD,hwU,hwR,hwQ]
+  rw [hSix,hSeven] at hCorner
+  rw [hSeven]
+  change s 9=17 ∧ backCarry s (L+4) 10=1
+  obtain ⟨hQ7,_hS7,hA8,hE8,hD8,hU8,hR8,hDBack9,hUBack9,hF8⟩ := hCorner
+  change q 7=10 at hQ7
+  change a 8=9 at hA8
+  change e 8=10 at hE8
+  change d 8=9 at hD8
+  change u 8=9 at hU8
+  change r 8=18 at hR8
+  change backCarry d (L+3) 9=0 at hDBack9
+  change backCarry u (L+3) 9=0 at hUBack9
+  have hF0 : f 0=18 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hPrefix
+    exact he
+  have hRoom10 : 10≤L := by
+    by_cases hL9 : L=9
+    · have he := hf.2.2.2.1 0 (by omega)
+      rw [hL9] at he
+      change f 0=f 8 at he
+      rcases hF8 with h | h <;> omega
+    · omega
+  have hA9Lower : 6≤a 9 := by
+    have he := growing_balance f L 9 hf (by omega) (by omega) hFGrow
+    change a 9+10*(carry f 10+backCarry f L 8)=
+      f 9+f 8+carry f 9+backCarry f L 9 at he
+    have hl := column_equation f 9
+    change output f 9+10*carry f 10=f 9+carry f 9 at hl
+    rcases hF8 with hSmall | hLarge
+    · have hb : backCarry f L 8=0 :=
+        back_small f L 8 hf (by omega) (by omega)
+      rw [hSmall,hb] at he
+      omega
+    · have hb : backCarry f L 8=1 :=
+        back_high f L 8 hf (by omega) (by omega)
+      rw [hLarge,hb] at he
+      omega
+  have hAOut8 : output a 8=9 := by
+    change (a 8+carry a 8)%10=9
+    rw [hA8,hALow8]
+  have hABack8 : backCarry a (L+1) 8=0 := by
+    change e 8=output a 8+a 7+backCarry a (L+1) 8 at hETail
+    rw [hE8,hAOut8,hA7] at hETail
+    omega
+  have hABack9 : backCarry a (L+1) 9=0 := by
+    have he := back_nine_step a (L+1) 8 hA (by omega) hA8
+    change backCarry a (L+1) 8=backCarry a (L+1) 9 at he
+    omega
+  have hA9Upper : a 9≤9 := by
+    have he := back_step a (L+1) 9 hA (by omega)
+    change backCarry a (L+1) 9=(a 9+backCarry a (L+1) 10)/10 at he
+    omega
+  have hALow9 : carry a 9=0 := by
+    change (a 8+carry a 8)/10=0
+    rw [hA8,hALow8]
+  have hALow10 : carry a 10=0 := by
+    change (a 9+carry a 9)/10=0
+    rw [hALow9]
+    omega
+  have hE9eq : e 9=a 9+9 := by
+    have he := growing_balance a (L+1) 9 hA (by omega) (by omega) hAGrow
+    change e 9+10*(carry a 10+backCarry a (L+1) 8)=
+      a 9+a 8+carry a 9+backCarry a (L+1) 9 at he
+    rw [hALow10,hABack8,hA8,hALow9,hABack9] at he
+    omega
+  have hE9Bounds : 15≤e 9 ∧ e 9≤18 := by omega
+  have hELow9 : carry e 9=1 := by
+    change (e 8+carry e 8)/10=1
+    rw [hE8,hELow8]
+  have hELow10 : carry e 10=1 := by
+    change (e 9+carry e 9)/10=1
+    rw [hELow9]
+    omega
+  have hEBack8 : backCarry e (L+2) 8=1 :=
+    back_high e (L+2) 8 hE (by omega) (by omega)
+  have hEBack9 : backCarry e (L+2) 9=1 :=
+    back_high e (L+2) 9 hE (by omega) (by omega)
+  have hD9eq : d 9+8=e 9 := by
+    have he := growing_balance e (L+2) 9 hE (by omega) (by omega) hEGrow
+    change d 9+10*(carry e 10+backCarry e (L+2) 8)=
+      e 9+e 8+carry e 9+backCarry e (L+2) 9 at he
+    rw [hELow10,hEBack8,hE8,hELow9,hEBack9] at he
+    omega
+  have hDLow9 : carry d 9=1 := by
+    change (d 8+carry d 8)/10=1
+    rw [hD8,hDLow8]
+  have hULow9 : carry u 9=0 := by
+    change (u 8+carry u 8)/10=0
+    rw [hU8,hULow8]
+  obtain ⟨hD9,hU9,hR9,hDBack10,hUBack10⟩ :=
+    zero_pair_at_forces_nines d (L+3) 9 hD (by omega) hDNg
+      hDLow9 hDBack9 (by omega) hUNg hULow9 hUBack9
+  change u 9=9 at hU9
+  change r 9=18 at hR9
+  change backCarry u (L+3) 10=0 at hUBack10
+  have hE9 : e 9=17 := by omega
+  have hD10Lower : 7≤d 10 := by
+    have he := growing_balance e (L+2) 10 hE (by omega) (by omega) hEGrow
+    change d 10+10*(carry e 11+backCarry e (L+2) 9)=
+      e 10+e 9+carry e 10+backCarry e (L+2) 10 at he
+    have hl := column_equation e 10
+    change output e 10+10*carry e 11=e 10+carry e 10 at hl
+    rw [hE9,hEBack9] at he
+    omega
+  have hDLow10 : carry d 10=1 := by
+    change (d 9+carry d 9)/10=1
+    rw [hD9,hDLow9]
+  have hULow10 : carry u 10=0 := by
+    change (u 9+carry u 9)/10=0
+    rw [hU9,hULow9]
+  obtain ⟨_hD10,_hU10,hR10,_hDBack11,_hUBack11⟩ :=
+    zero_pair_at_forces_nines d (L+3) 10 hD (by omega) hDNg
+      hDLow10 hDBack10 hD10Lower hUNg hULow10 hUBack10
+  change r 10=18 at hR10
+  have hRLow9 : carry r 9=1 := by
+    change (r 8+carry r 8)/10=1
+    rw [hR8,hRLow8]
+  have hRLow10 : carry r 10=1 := by
+    change (r 9+carry r 9)/10=1
+    rw [hR9,hRLow9]
+  have hRLow11 : carry r 11=1 := by
+    change (r 10+carry r 10)/10=1
+    rw [hR10,hRLow10]
+  have hRBack8 : backCarry r (L+3) 8=1 :=
+    back_high r (L+3) 8 hR (by omega) (by omega)
+  have hRBack9 : backCarry r (L+3) 9=1 :=
+    back_high r (L+3) 9 hR (by omega) (by omega)
+  have hRBack10 : backCarry r (L+3) 10=1 :=
+    back_high r (L+3) 10 hR (by omega) (by omega)
+  have hQ8 : q 8=17 := by
+    have he := nongrowing_balance r (L+3) 8 hR (by omega) hRNg
+    change q 8+10*(carry r 9+backCarry r (L+3) 8)=
+      2*r 8+carry r 8+backCarry r (L+3) 9 at he
+    rw [hRLow9,hRBack8,hR8,hRLow8,hRBack9] at he
+    omega
+  have hQ9 : q 9=18 := by
+    have he := nongrowing_balance r (L+3) 9 hR (by omega) hRNg
+    change q 9+10*(carry r 10+backCarry r (L+3) 9)=
+      2*r 9+carry r 9+backCarry r (L+3) 10 at he
+    rw [hRLow10,hRBack9,hR9,hRLow9,hRBack10] at he
+    omega
+  have hQ10eq : q 10=17+backCarry r (L+3) 11 := by
+    have he := nongrowing_balance r (L+3) 10 hR (by omega) hRNg
+    change q 10+10*(carry r 11+backCarry r (L+3) 10)=
+      2*r 10+carry r 10+backCarry r (L+3) 11 at he
+    rw [hRLow11,hRBack10,hR10,hRLow10] at he
+    omega
+  have hQ10Bounds : 17≤q 10 ∧ q 10≤18 := by
+    have hb := back_bit r (L+3) 11 hR
+    omega
+  have hQLow8 : carry q 8=1 := by
+    change (q 7+carry q 7)/10=1
+    rw [hQ7,hQLow7]
+  have hQLow9 : carry q 9=1 := by
+    change (q 8+carry q 8)/10=1
+    rw [hQ8,hQLow8]
+  have hQLow10 : carry q 10=1 := by
+    change (q 9+carry q 9)/10=1
+    rw [hQ9,hQLow9]
+  have hQLow11 : carry q 11=1 := by
+    change (q 10+carry q 10)/10=1
+    rw [hQLow10]
+    omega
+  have hQBack8 : backCarry q (L+3) 8=1 :=
+    back_high q (L+3) 8 hQ (by omega) (by omega)
+  have hQBack9 : backCarry q (L+3) 9=1 :=
+    back_high q (L+3) 9 hQ (by omega) (by omega)
+  have hQBack10 : backCarry q (L+3) 10=1 :=
+    back_high q (L+3) 10 hQ (by omega) (by omega)
+  have hS9 : s 9=17 := by
+    have he := growing_balance q (L+3) 9 hQ (by omega) (by omega) hQGrow
+    change s 9+10*(carry q 10+backCarry q (L+3) 8)=
+      q 9+q 8+carry q 9+backCarry q (L+3) 9 at he
+    rw [hQLow10,hQBack8,hQ9,hQ8,hQLow9,hQBack9] at he
+    omega
+  have hS10 : s 10=q 10 := by
+    have he := growing_balance q (L+3) 10 hQ (by omega) (by omega) hQGrow
+    change s 10+10*(carry q 11+backCarry q (L+3) 9)=
+      q 10+q 9+carry q 10+backCarry q (L+3) 10 at he
+    rw [hQLow11,hQBack9,hQ9,hQLow10,hQBack10] at he
+    omega
+  have hSBack10 : backCarry s (L+4) 10=1 :=
+    back_high s (L+4) 10 hS (by omega) (by omega)
+  exact ⟨hS9,hSBack10⟩
+
+theorem seven_ten_eleven_three_guard_restriction
+    (f : Nat → Nat) (L : Nat) (hf : Admissible L f) (hRoom : 9≤L)
+    (hPrefix : [f 0,f 1,f 2,f 3,f 4,f 5,f 6]=[18,16,13,5,17,6,9] ∧
+      (f 7=10 ∨ f 7=11)) :
+    let q := (iterPairs f L 6).2
+    let s := (iterPairs f L 7).2
+    let t := nextColumns s (L+4)
+    (iterPairs f L 6).1=L+3 ∧ Admissible (L+3) q ∧
+    [q 0,q 1,q 2,q 3,q 4,q 5,q 6]=[11,2,7,16,17,15,5] ∧
+    (iterPairs f L 7).1=L+4 ∧ Admissible (L+4) s ∧
+    carry s (L+4)=0 ∧ carry t (L+4)=0 ∧
+    carry (nextColumns t (L+4)) (L+4)=0 ∧
+    s 6=11 ∧ carry s 6=1 ∧
+    (Direct196Nongrowth.DoubleLowGuard (s 6)
+      (carry s 6 + carry s (L+4-1-6))
+      (carry t 6 + carry t (L+4-1-6)) →
+     Direct196Nongrowth.DoubleLowGuard (s 7)
+      (carry s 7 + carry s (L+4-1-7))
+      (carry t 7 + carry t (L+4-1-7)) →
+     Direct196Nongrowth.DoubleLowGuard (s 9)
+      (carry s 9 + carry s (L+4-1-9))
+      (carry t 9 + carry t (L+4-1-9)) →
+      (f 7=10 ∧
+        ((q 7=4 ∧ s 7=9) ∨ (q 7=5 ∧ s 7=10) ∨ (q 7=6 ∧ s 7=11))) ∨
+      (f 7=11 ∧
+        ((q 7=13 ∧ s 7=9) ∨ (q 7=14 ∧ s 7=10) ∨ (q 7=15 ∧ s 7=11)))) := by
+  let q := (iterPairs f L 6).2
+  let s := (iterPairs f L 7).2
+  let t := nextColumns s (L+4)
+  obtain ⟨hQWidth,hQ,hQPrefix,hSWidth,hS,hSNg,hTNg,hWNg,hS6,hSLow6,hBranches⟩ :=
+    seven_ten_eleven_future_guard_restriction f L hf hRoom hPrefix
+  refine ⟨hQWidth,hQ,hQPrefix,hSWidth,hS,hSNg,hTNg,hWNg,hS6,hSLow6,?_⟩
+  intro hGuard6 hGuard7 hGuard9
+  rcases hBranches hGuard6 hGuard7 with hTen | hEleven
+  · exact Or.inl hTen
+  · obtain ⟨hF7,hCases⟩ := hEleven
+    rcases hCases with hCorner | hThirteen | hFourteen | hFifteen
+    · have hPoint := eleven_ten_corner_forces_seventeen f L hf hRoom hPrefix.1 hF7 hCorner
+      change s 9=17 ∧ backCarry s (L+4) 10=1 at hPoint
+      have hMirror : L+4-1-9=L+4-10 := by omega
+      rw [hMirror] at hGuard9
+      change Direct196Nongrowth.DoubleLowGuard (s 9)
+        (carry s 9+backCarry s (L+4) 10)
+        (carry t 9+backCarry t (L+4) 10) at hGuard9
+      rw [hPoint.1,hPoint.2] at hGuard9
+      unfold Direct196Nongrowth.DoubleLowGuard at hGuard9
+      omega
+    · exact Or.inr ⟨hF7,Or.inl hThirteen⟩
+    · exact Or.inr ⟨hF7,Or.inr (Or.inl hFourteen)⟩
+    · exact Or.inr ⟨hF7,Or.inr (Or.inr hFifteen)⟩
+
+#print axioms seven_ten_eleven_three_guard_restriction
+
+/-! The earlier full3 source remains literal. This same-row extension narrows the eleven/fourteen pair using its actual eighth guard. -/
+
+theorem eleven_q_fourteen_eighth_guard_restriction
+    (f : Nat → Nat) (L : Nat) (hf : Admissible L f) (hRoom : 9≤L)
+    (hPrefix : [f 0,f 1,f 2,f 3,f 4,f 5,f 6,f 7]=[18,16,13,5,17,6,9,11]) :
+    let a := nextColumns f L
+    let e := nextColumns a (L+1)
+    let d := nextColumns e (L+2)
+    let u := nextColumns d (L+3)
+    let r := nextColumns u (L+3)
+    let q := (iterPairs f L 6).2
+    let s := (iterPairs f L 7).2
+    let v := nextColumns s (L+4)
+    q 7=14 →
+    (iterPairs f L 7).1=L+4 ∧ Admissible (L+4) s ∧
+    s 7=10 ∧ carry s 8=1 ∧
+    backCarry d (L+3) 8=1 ∧ backCarry u (L+3) 8=0 ∧
+    backCarry r (L+3) 8=1 ∧
+    u 8+19=2*d 8+backCarry d (L+3) 9 ∧
+    r 8=2*u 8+backCarry u (L+3) 9 ∧
+    (Direct196Nongrowth.DoubleLowGuard (s 8)
+      (carry s 8+carry s (L+4-1-8))
+      (carry v 8+carry v (L+4-1-8)) →
+      (((f 8=1 ∨ f 8=10) ∧ a 8=3 ∧ e 8=4 ∧ d 8=12) ∨
+       ((f 8=2 ∨ f 8=11) ∧ a 8=4 ∧ e 8=5 ∧ d 8=13))) := by
+  have hPrefix7 : [f 0,f 1,f 2,f 3,f 4,f 5,f 6]=[18,16,13,5,17,6,9] := by
+    have he := congrArg (fun xs : List Nat => xs.take 7) hPrefix
+    exact he
+  have hF7 : f 7=11 := by
+    have he := congrArg (fun xs : List Nat => xs[7]?.getD 0) hPrefix
+    exact he
+  let a := nextColumns f L
+  let e := nextColumns a (L+1)
+  let d := nextColumns e (L+2)
+  let u := nextColumns d (L+3)
+  let r := nextColumns u (L+3)
+  let q := nextColumns r (L+3)
+  let s := nextColumns q (L+3)
+  let v := nextColumns s (L+4)
+  obtain ⟨hFGrow,hwF,hA,hAPrefix,hFLow8,hA7eq,hATail,hAUpper⟩ :=
+    frame_F_ten_eleven f L hf hRoom hPrefix7 ⟨by omega,by omega⟩
+  change a 7+10=f 7 at hA7eq
+  have hA7 : a 7=1 := by omega
+  obtain ⟨hAGrow,hwA0,hE,hEPrefix,hALow8,_hE7eq,hETail,hEUpper⟩ :=
+    frame_A_zero_one a (L+1) hA (by omega) hAPrefix (by omega)
+  have hwA : nextWidth a (L+1)=L+2 := hwA0
+  have hE7 : e 7=8 := by
+    change e 7=a 7+7 at _hE7eq
+    omega
+  obtain ⟨hEGrow,hwE0,hD,hDPrefix,hELow8,hD7eq,hDTail,_hDLower⟩ :=
+    frame_E_seven_eight e (L+2) hE (by omega) hEPrefix ⟨by omega,by omega⟩
+  have hwE : nextWidth e (L+2)=L+3 := hwE0
+  change d 7=e 7+3 at hD7eq
+  have hD7 : d 7=11 := by omega
+  obtain ⟨hDNg,hwD,hU,hUPrefix,hDLow8,hU7eq,hU7⟩ :=
+    frame_D_ten_eleven d (L+3) hD (by omega) hDPrefix ⟨by omega,by omega⟩
+  change u 7≤3 at hU7
+  obtain ⟨hUNg,hwU,hR,hRPrefix,hULow8,hR7eq,hR7⟩ :=
+    frame_U_six_small u (L+3) hU (by omega) hUPrefix hU7
+  change r 7≤7 at hR7
+  obtain ⟨hRNg,hwR,hQ,hQPrefix,hRLow8,hQ7eq,hQ7Lower,hQ7Upper⟩ :=
+    frame_R_twelve_small r (L+3) hR (by omega) hRPrefix hR7
+  change 1≤q 7 at hQ7Lower
+  change q 7≤16 at hQ7Upper
+  obtain ⟨hQGrow,hwQ0,hS,_hSPrefix,hQLow7,_hQBack6,hS7eq,_hS7Lower,_hS7Upper⟩ :=
+    frame_Q_five q (L+3) hQ (by omega) hQPrefix ⟨hQ7Lower,hQ7Upper⟩
+  have hwQ : nextWidth q (L+3)=L+4 := hwQ0
+  have hSix : iterPairs f L 6=(L+3,q) := by
+    simp only [iterPairs,hwF,hwA,hwE,hwD,hwU,hwR]
+  have hSeven : iterPairs f L 7=(L+4,s) := by
+    simp only [iterPairs,hwF,hwA,hwE,hwD,hwU,hwR,hwQ]
+  rw [hSix,hSeven]
+  intro hQ14
+  change q 7=14 at hQ14
+  change u 7+20=2*d 7+backCarry d (L+3) 8 at hU7eq
+  change r 7=2*u 7+backCarry u (L+3) 8 at hR7eq
+  change q 7=2*r 7+1+backCarry r (L+3) 8 at hQ7eq
+  have hDBit8 := back_bit d (L+3) 8 hD
+  have hUBit8 := back_bit u (L+3) 8 hU
+  have hRBit8 := back_bit r (L+3) 8 hR
+  have hDBack8 : backCarry d (L+3) 8=1 := by omega
+  have hUBack8 : backCarry u (L+3) 8=0 := by omega
+  have hRBack8 : backCarry r (L+3) 8=1 := by omega
+  have hQLow8 : carry q 8=1 := by
+    change (q 7+carry q 7)/10=1
+    rw [hQ14,hQLow7]
+  have hQBack7 : backCarry q (L+3) 7=1 :=
+    back_high q (L+3) 7 hQ (by omega) (by omega)
+  have hS7 : s 7=10 := by
+    change s 7+10*carry q 8=q 7+5+backCarry q (L+3) 7 at hS7eq
+    rw [hQLow8,hQ14,hQBack7] at hS7eq
+    omega
+  have hSLow8 : carry s 8=1 := by
+    have hb := carry_bounded s (L+4) hS.2.2.1 7 (by omega)
+    change (s 7+carry s 7)/10=1
+    rw [hS7]
+    omega
+  have hDBit9 := back_bit d (L+3) 9 hD
+  have hUBit9 := back_bit u (L+3) 9 hU
+  have hRBit9 := back_bit r (L+3) 9 hR
+  have hDBackEq := back_step d (L+3) 8 hD (by omega)
+  change backCarry d (L+3) 8=(d 8+backCarry d (L+3) 9)/10 at hDBackEq
+  have hUBackEq := back_step u (L+3) 8 hU (by omega)
+  change backCarry u (L+3) 8=(u 8+backCarry u (L+3) 9)/10 at hUBackEq
+  have hRBackEq := back_step r (L+3) 8 hR (by omega)
+  change backCarry r (L+3) 8=(r 8+backCarry r (L+3) 9)/10 at hRBackEq
+  have hD8Lower : 9≤d 8 := by omega
+  have hD8Upper : d 8≤18 := hD.2.2.1 8 (by omega)
+  have hU8Upper : u 8≤9 := by omega
+  have hR8Lower : 9≤r 8 := by omega
+  have hULow9 : carry u 9=0 := by
+    change (u 8+carry u 8)/10=0
+    rw [hULow8]
+    omega
+  have hREq : r 8=2*u 8+backCarry u (L+3) 9 := by
+    have he := nongrowing_balance u (L+3) 8 hU (by omega) hUNg
+    change r 8+10*(carry u 9+backCarry u (L+3) 8)=
+      2*u 8+carry u 8+backCarry u (L+3) 9 at he
+    rw [hULow9,hUBack8,hULow8] at he
+    omega
+  have hU8Lower : 4≤u 8 := by omega
+  have hDLow9 : carry d 9=1 := by
+    change (d 8+carry d 8)/10=1
+    rw [hDLow8]
+    omega
+  have hUEq : u 8+19=2*d 8+backCarry d (L+3) 9 := by
+    have he := nongrowing_balance d (L+3) 8 hD (by omega) hDNg
+    change u 8+10*(carry d 9+backCarry d (L+3) 8)=
+      2*d 8+carry d 8+backCarry d (L+3) 9 at he
+    rw [hDLow9,hDBack8,hDLow8] at he
+    omega
+  have hD8Range : 11≤d 8 ∧ d 8≤14 := by omega
+  change e 8≤11 at hEUpper
+  change d 8=output e 8+e 7+backCarry e (L+2) 8 at hDTail
+  have hELow9 : carry e 9=e 8/10 := by
+    change (e 8+carry e 8)/10=e 8/10
+    rw [hELow8,Nat.add_zero]
+  have hEOut := column_equation e 8
+  change output e 8+10*carry e 9=e 8+carry e 8 at hEOut
+  rw [hELow8] at hEOut
+  have hEBackEq := back_step e (L+2) 8 hE (by omega)
+  change backCarry e (L+2) 8=(e 8+backCarry e (L+2) 9)/10 at hEBackEq
+  have hEBit9 := back_bit e (L+2) 9 hE
+  have hE8Range : 3≤e 8 ∧ e 8≤6 := by omega
+  have hEBack8 : backCarry e (L+2) 8=0 :=
+    back_small e (L+2) 8 hE (by omega) (by omega)
+  have hEOut8 : output e 8=e 8 := by
+    change (e 8+carry e 8)%10=e 8
+    rw [hELow8,Nat.add_zero]
+    omega
+  have hD8eq : d 8=e 8+8 := by omega
+  refine ⟨rfl,hS,hS7,hSLow8,hDBack8,hUBack8,hRBack8,hUEq,hREq,?_⟩
+  intro hGuard8
+  have hNotThree : e 8≠3 := by
+    intro hThree
+    have hD8 : d 8=11 := by omega
+    have hU8 : u 8=4 := by omega
+    have hDBack9 : backCarry d (L+3) 9=1 := by omega
+    have hUBack9 : backCarry u (L+3) 9=1 := by omega
+    have hD9Upper : d 9≤13 := by
+      have he := growing_balance e (L+2) 9 hE (by omega) (by omega) hEGrow
+      change d 9+10*(carry e 10+backCarry e (L+2) 8)=
+        e 9+e 8+carry e 9+backCarry e (L+2) 9 at he
+      have hl := column_equation e 9
+      change output e 9+10*carry e 10=e 9+carry e 9 at hl
+      have ho : output e 9<10 := Nat.mod_lt _ (by decide)
+      rw [hEBack8,hThree] at he
+      omega
+    have hDBit10 := back_bit d (L+3) 10 hD
+    have hUBit10 := back_bit u (L+3) 10 hU
+    have hDBStep9 := back_step d (L+3) 9 hD (by omega)
+    change backCarry d (L+3) 9=(d 9+backCarry d (L+3) 10)/10 at hDBStep9
+    have hD9Lower : 9≤d 9 := by omega
+    have hDLow10 : carry d 10=1 := by
+      change (d 9+carry d 9)/10=1
+      rw [hDLow9]
+      omega
+    have he := nongrowing_balance d (L+3) 9 hD (by omega) hDNg
+    change u 9+10*(carry d 10+backCarry d (L+3) 9)=
+      2*d 9+carry d 9+backCarry d (L+3) 10 at he
+    rw [hDLow10,hDBack9,hDLow9] at he
+    have hU9Upper : u 9≤8 := by omega
+    have hUBStep9 := back_step u (L+3) 9 hU (by omega)
+    change backCarry u (L+3) 9=(u 9+backCarry u (L+3) 10)/10 at hUBStep9
+    omega
+  have hNotSix : e 8≠6 := by
+    intro hSix
+    have hD8 : d 8=14 := by omega
+    have hU8 : u 8=9 := by omega
+    have hUBack9 : backCarry u (L+3) 9=0 := by
+      have hb := back_nine_step u (L+3) 8 hU (by omega) hU8
+      change backCarry u (L+3) 8=backCarry u (L+3) 9 at hb
+      omega
+    have hR8 : r 8=18 := by omega
+    have hRLow9 : carry r 9=1 := by
+      change (r 8+carry r 8)/10=1
+      rw [hR8,hRLow8]
+    have hQ8eq : q 8=16+backCarry r (L+3) 9 := by
+      have he := nongrowing_balance r (L+3) 8 hR (by omega) hRNg
+      change q 8+10*(carry r 9+backCarry r (L+3) 8)=
+        2*r 8+carry r 8+backCarry r (L+3) 9 at he
+      rw [hRLow9,hRBack8,hR8,hRLow8] at he
+      omega
+    have hQ8Range : 16≤q 8 ∧ q 8≤17 := by omega
+    have hQLow9 : carry q 9=1 := by
+      change (q 8+carry q 8)/10=1
+      rw [hQLow8]
+      omega
+    have hQBack8 : backCarry q (L+3) 8=1 :=
+      back_high q (L+3) 8 hQ (by omega) (by omega)
+    have hS8eq : s 8+4=q 8 := by
+      have he := growing_balance q (L+3) 8 hQ (by omega) (by omega) hQGrow
+      change s 8+10*(carry q 9+backCarry q (L+3) 7)=
+        q 8+q 7+carry q 8+backCarry q (L+3) 8 at he
+      rw [hQLow9,hQBack7,hQ14,hQLow8,hQBack8] at he
+      omega
+    have hS8Cases : s 8=12 ∨ s 8=13 := by omega
+    rcases hS8Cases with hTwelve | hThirteen
+    · have hg := hGuard8
+      rw [hTwelve,hSLow8] at hg
+      unfold Direct196Nongrowth.DoubleLowGuard at hg
+      omega
+    · have hg := hGuard8
+      rw [hThirteen,hSLow8] at hg
+      unfold Direct196Nongrowth.DoubleLowGuard at hg
+      omega
+  have hE8Cases : e 8=4 ∨ e 8=5 := by omega
+  change a 8≤11 at hAUpper
+  change e 8=output a 8+a 7+backCarry a (L+1) 8 at hETail
+  have hALow9 : carry a 9=a 8/10 := by
+    change (a 8+carry a 8)/10=a 8/10
+    rw [hALow8,Nat.add_zero]
+  have hAOut := column_equation a 8
+  change output a 8+10*carry a 9=a 8+carry a 8 at hAOut
+  rw [hALow8] at hAOut
+  have hABackEq := back_step a (L+1) 8 hA (by omega)
+  change backCarry a (L+1) 8=(a 8+backCarry a (L+1) 9)/10 at hABackEq
+  have hABit9 := back_bit a (L+1) 9 hA
+  change a 8+10=output f 8+f 7+backCarry f L 8 at hATail
+  have hFOut := column_equation f 8
+  change output f 8+10*carry f 9=f 8+carry f 8 at hFOut
+  rw [hFLow8] at hFOut
+  have hFBackEq := back_step f L 8 hf (by omega)
+  change backCarry f L 8=(f 8+backCarry f L 9)/10 at hFBackEq
+  have hFBit8 := back_bit f L 8 hf
+  have hFBit9 := back_bit f L 9 hf
+  have hFLow9Bound := carry_bounded f L hf.2.2.1 9 (by omega)
+  have hF8Bound := hf.2.2.1 8 (by omega)
+  rcases hE8Cases with hFour | hFive
+  · have hA8 : a 8=3 := by omega
+    have hF8 : f 8=1 ∨ f 8=10 := by omega
+    exact Or.inl ⟨hF8,hA8,hFour,by omega⟩
+  · have hA8 : a 8=4 := by omega
+    have hF8 : f 8=2 ∨ f 8=11 := by omega
+    exact Or.inr ⟨hF8,hA8,hFive,by omega⟩
+
+#print axioms eleven_q_fourteen_eighth_guard_restriction
+
+end P196.Direct196Nongrowth.GroupThreeSevenTenElevenFuture

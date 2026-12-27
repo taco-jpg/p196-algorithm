@@ -1,5 +1,5 @@
-# Current continuation: adjacent and additional high exclusions
+# Current continuation: joint actual constraints and older high bounds
 
-P196 UNDECIDED; Root accepted258 unchanged. Current directory: reports/research/Direct196Nongrowth/GroupThreeAdjacentAndAdditionalHighExclusions. CURRENT_PROGRESS v35.
+P196 UNDECIDED; Root accepted258 unchanged. Current directory: reports/research/Direct196Nongrowth/GroupThreeJointActualAndHighOlderBounds. CURRENT_PROGRESS v36.
 
-High extra physical f992643/full7,6,6 and actual4a664/full8,7 preserve their parents and formalize all sixteen high first9 DATA exclusions as source candidates. Verification owns delta reviews; Direct owns residual10/11 and its actual adapter; Support owns remaining cut8 K9=5. All new sources are build-excluded .lean.txt until genuine native acceptance. Native179 alone owns ancestry386 repair, uniform and prefix9. Continue composition into actual8/full24 without new premises; do not replay old DATA, peer suites or originals.
+The exact new sources, audits, complete reproduction inputs/outputs, independent reviews and incomplete arguments are in the current checkpoint. All new Lean is build-excluded until genuine native acceptance. Root formalizes the finite growing matched-nine ray, Direct supplies SAME high27 carry ports and actual attachment, Support closes the cut8/F8=10/F9=18 obstruction, and Verification reviews deltas. Native179 exclusively owns repaired ancestry -> prefix9 -> high34 and the separately reserved Foundation-only high14. Do not replay old DATA, source suites or provider originals. Continue from the exact same24 witnesses and matchedStop.
