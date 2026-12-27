@@ -80,4 +80,9 @@ The zero-insertion source in finite_histories/zero_insertion preserves the state
 
 ## Current sixth-column profiles
 
-[CurrentSixthColumnProfiles](../CurrentSixthColumnProfiles/README.md) preserves the corrected first actual24 consumer, third actual24 two-row consequence, first actual24 minimum-width candidate, complete independent reports, 和 exact blocked-source history. First/third current-six consumers pass253+22/186+20 source reviews. Width16 和 first generic numeral-normalization remain separate source-review obligations. All native admissions remain pending; accepted258 unchanged.
+[CurrentSixthColumnProfiles](../CurrentSixthColumnProfiles/README.md) preserves the corrected first actual24 consumer, third actual24 two-row consequence, first actual24 minimum-width candidate, complete independent reports, 和 exact blocked-source history. First/third current-six consumers pass253+22/186+20 source reviews. Width16 和 first generic numeral-normalization now pass separate133+15 和207+12 independent source reviews. All native admissions remain pending; accepted258 unchanged.
+
+
+## Current-six width and earlier histories
+
+[CurrentSixMinimumWidthAndEarlierHistory](../CurrentSixMinimumWidthAndEarlierHistory/README.md) preserves seven new source modules and nine complete interfaces. The combined actual6 endpoint removes extra ancestry hypotheses and derives L>=16 with exactly two older families; the third requires L>=17. Independent238+22/88+9/335+22 reviews cover the combined, first-predecessor and third-growing results. The further third-earlier rank certificate and SAME t-9 history await independent review. Complete sources, audits, inputs and correction history are physically saved. All remain uncompiled; accepted258 and P196 UNDECIDED are unchanged.

@@ -1,0 +1,72 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+A growing predecessor with coefficient4 equal6 or15 and actual coefficient5 output12
+has sixth coefficient6 or15, with its actual matched low/reflected carry.
+This is a uniform local implication; no width census or free carry is supplied.
+-/
+namespace P196.Direct196Nongrowth.OlderThirdGrowingSixth
+open DecimalDigits FoldedDecimal DecimalZeroGap
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem growing_fifth_pair
+    (q : Nat → Nat) (N : Nat) (hN : 6 ≤ N) (hG : carry q N = 1) :
+    nextColumns q N 5 = output q 5 + backOutput q N 4 := by
+  have hnz : carry q N ≠ 0 := by omega
+  have h5 : 5 < N := by omega
+  have hmirror : N-5 < N := by omega
+  have hindex : N-5 = N-1-4 := by omega
+  rw [nextColumns, if_neg hnz, columnSum, reflected]
+  simp only [Nat.add_sub_cancel, extended, if_pos h5, if_pos hmirror,
+    backOutput, hindex]
+
+theorem growing_predecessor_of_twelve
+    (m : Nat → Nat) (N : Nat) (hm : Admissible N m)
+    (hN : 6 ≤ N) (hGrow : carry m N = 1)
+    (hFourth : m 4 = 6 ∨ m 4 = 15)
+    (hNext : nextColumns m N 5 = 12) :
+    carry m 5 = backCarry m N 4 ∧
+    m 5 = 6 + 9 * backCarry m N 5 ∧
+    carry m 6 = backCarry m N 5 ∧
+    ((m 5 = 6 ∧ carry m 6 = 0 ∧ backCarry m N 5 = 0) ∨
+     (m 5 = 15 ∧ carry m 6 = 1 ∧ backCarry m N 5 = 1)) := by
+  have hLow4 := column_equation m 4
+  change output m 4 + 10 * carry m 5 = m 4 + carry m 4 at hLow4
+  have hBack4 := back_column_equation m N 4 hm.2.2.2.1 (by omega)
+  change backOutput m N 4 + 10 * backCarry m N 4 =
+    m 4 + backCarry m N 5 at hBack4
+  have hLow5 := column_equation m 5
+  change output m 5 + 10 * carry m 6 = m 5 + carry m 5 at hLow5
+  have hBack5 := back_column_equation m N 5 hm.2.2.2.1 (by omega)
+  change backOutput m N 5 + 10 * backCarry m N 5 =
+    m 5 + backCarry m N 6 at hBack5
+  have hLow4Bound := carry_bounded m N hm.2.2.1 4 (by omega)
+  have hLow5Bound := carry_bounded m N hm.2.2.1 5 (by omega)
+  have hLow6Bound := carry_bounded m N hm.2.2.1 6 hN
+  have hBack4Bound := backCarry_bounded m N 4 hm.2.2.1
+  have hBack5Bound := backCarry_bounded m N 5 hm.2.2.1
+  have hBack6Bound := backCarry_bounded m N 6 hm.2.2.1
+  have hOutput4 := output_bounded m 4
+  have hOutput5 := output_bounded m 5
+  have hBackOutput4 : backOutput m N 4 ≤ 9 := output_bounded m (N-1-4)
+  have hBackOutput5 : backOutput m N 5 ≤ 9 := output_bounded m (N-1-5)
+  have hPair : 12 = output m 5 + backOutput m N 4 :=
+    hNext.symm.trans (growing_fifth_pair m N hN hGrow)
+  have hMatch : carry m 5 = backCarry m N 4 := by
+    rcases hFourth with hSix | hFifteen <;> omega
+  have hValue : m 5 = 6 + 9 * backCarry m N 5 := by
+    rcases hFourth with hSix | hFifteen <;> omega
+  have hNextMatch : carry m 6 = backCarry m N 5 := by
+    rcases hFourth with hSix | hFifteen <;> omega
+  refine ⟨hMatch, hValue, hNextMatch, ?_⟩
+  have hCases : backCarry m N 5 = 0 ∨ backCarry m N 5 = 1 := by omega
+  rcases hCases with hZero | hOne
+  · exact Or.inl ⟨by omega, by omega, hZero⟩
+  · exact Or.inr ⟨by omega, by omega, hOne⟩
+
+#print axioms growing_predecessor_of_twelve
+end P196.Direct196Nongrowth.OlderThirdGrowingSixth

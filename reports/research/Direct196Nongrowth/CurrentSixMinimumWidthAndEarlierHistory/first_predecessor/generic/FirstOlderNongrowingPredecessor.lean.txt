@@ -1,0 +1,166 @@
+import P196.Direct196Nongrowth.ElevenOlderIncomingBranches
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The accepted actual-prefix inverse is reused without changing its relation.
+The two impossible J prefixes are excluded by the accepted executable inverse.
+All twelve surviving (J,K) pairs are retained, including both K4=9 wraps.
+The sixth-column transport uses actual forward and reflected carries.
+No fixed-width occurrence or new actual196 premise is asserted.
+-/
+namespace P196.Direct196Nongrowth.FirstOlderNongrowingPredecessor
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization CarryHistory
+open DecimalPrefixObstruction SevenColumnProjection SevenColumn.Certificate DecimalZeroGap
+open P196.Direct196Nongrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def firstPredecessorPairs : List (Word × Word) := [([13,7,8,2,9],[6,13,13,10,14]),([13,7,8,2,18],[6,13,13,10,18]),([13,7,8,11,18],[6,13,13,15,8]),([13,7,17,2,9],[6,13,18,0,9]),([13,7,17,2,9],[6,13,18,0,14]),([13,7,17,11,18],[6,13,18,5,9]),([13,16,8,2,9],[6,18,3,11,4]),([13,16,8,2,9],[6,18,3,11,9]),([13,16,8,2,18],[6,18,3,11,8]),([13,16,8,11,18],[6,18,3,15,18]),([13,16,17,2,9],[6,18,8,1,4]),([13,16,17,2,18],[6,18,8,1,9])]
+
+private theorem checked_predecessor_pairs :
+    ElevenOlderIncomingBranches.growthSources.all (fun p =>
+      (SevenColumn.prefixPredecessors p).all (fun s =>
+        decide (p ≠ [13,7,17,2,18] ∧ p ≠ [13,16,17,11,18] ∧
+          (p,s) ∈ firstPredecessorPairs))) = true := by
+  decide
+
+private theorem source_outer_test_nongrowth
+    (q : Nat → Nat) (W : Nat) (ha : Admissible W q)
+    (htest : 10 < nextColumns q W 0 ∨ q 0 ≤ 8) :
+    carry q W = 0 := by
+  have hq := ha.2.2.1 0 ha.1
+  have hc := carry_bounded q W ha.2.2.1 W (Nat.le_refl W)
+  have hb := carry_bounded q W ha.2.2.1 (W-1) (Nat.sub_le W 1)
+  have hone : carry q 1 = q 0 / 10 := rfl
+  by_cases hz : carry q W = 0
+  · exact hz
+  · have hg : carry q W = 1 := by omega
+    rcases htest with hlarge | hsmall
+    · have houter := next_column_overflow_outer q W ha.1 hg
+      omega
+    · have hhigh := (folded_carry_transition q W 0 ha.1 ha.2.2.2.1).2
+      simp only [Nat.sub_zero] at hhigh
+      omega
+
+private theorem even_inverse_scalar
+    (x low next back inner frontDigit backDigit a : Nat)
+    (hLow : low ≤ 1) (hInner : inner ≤ 1)
+    (hFrontDigit : frontDigit ≤ 9) (hBackDigit : backDigit ≤ 9)
+    (hFront : frontDigit + 10*next = x+low)
+    (hBack : backDigit + 10*back = x+inner)
+    (hSum : frontDigit+backDigit = 2*a) :
+    x+low = a+10*back ∧ next=back ∧ inner=low := by
+  have hInnerLow : inner=low := by omega
+  have hNextBack : next=back := by omega
+  exact ⟨by omega, hNextBack, hInnerLow⟩
+
+private theorem odd_large_inverse_scalar
+    (x low next back inner frontDigit backDigit a : Nat)
+    (hLow : low ≤ 1) (hInner : inner ≤ 1)
+    (hFrontDigit : frontDigit ≤ 9) (hBackDigit : backDigit ≤ 9)
+    (hA : 5 ≤ a)
+    (hFront : frontDigit + 10*next = x+low)
+    (hBack : backDigit + 10*back = x+inner)
+    (hSum : frontDigit+backDigit = 2*a+1) :
+    x = a+10*back ∧ next=back ∧ inner+low=1 := by
+  have hInnerLow : inner+low=1 := by omega
+  have hNextBack : next=back := by omega
+  exact ⟨by omega, hNextBack, hInnerLow⟩
+
+private theorem even_inverse_actual
+    (q : Nat → Nat) (W i a : Nat)
+    (ha : Admissible W q) (hi : i<W) (hNG : carry q W=0)
+    (hNext : nextColumns q W i=2*a) :
+    q i+carry q i = a+10*backCarry q W i ∧
+    carry q (i+1)=backCarry q W i ∧
+    backCarry q W (i+1)=carry q i := by
+  have hLow := carry_bounded q W ha.2.2.1 i (Nat.le_of_lt hi)
+  have hInner := backCarry_bounded q W (i+1) ha.2.2.1
+  have hFrontDigit := output_bounded q i
+  have hBackDigit : backOutput q W i ≤ 9 :=
+    output_bounded q (W-1-i)
+  have hFront := column_equation q i
+  have hBack := back_column_equation q W i ha.2.2.2.1 hi
+  have hEmission : nextColumns q W i = output q i+backOutput q W i := by
+    simp only [nextColumns,hNG,ite_true,columnSum,reflected,backOutput]
+  exact even_inverse_scalar
+    (q i) (carry q i) (carry q (i+1)) (backCarry q W i)
+    (backCarry q W (i+1)) (output q i) (backOutput q W i) a
+    hLow hInner hFrontDigit hBackDigit hFront hBack
+    (hEmission.symm.trans hNext)
+
+private theorem odd_large_inverse_actual
+    (q : Nat → Nat) (W i a : Nat)
+    (ha : Admissible W q) (hi : i<W) (hNG : carry q W=0)
+    (hA : 5≤a) (hNext : nextColumns q W i=2*a+1) :
+    q i = a+10*backCarry q W i ∧
+    carry q (i+1)=backCarry q W i ∧
+    backCarry q W (i+1)+carry q i=1 := by
+  have hLow := carry_bounded q W ha.2.2.1 i (Nat.le_of_lt hi)
+  have hInner := backCarry_bounded q W (i+1) ha.2.2.1
+  have hFrontDigit := output_bounded q i
+  have hBackDigit : backOutput q W i ≤ 9 :=
+    output_bounded q (W-1-i)
+  have hFront := column_equation q i
+  have hBack := back_column_equation q W i ha.2.2.2.1 hi
+  have hEmission : nextColumns q W i = output q i+backOutput q W i := by
+    simp only [nextColumns,hNG,ite_true,columnSum,reflected,backOutput]
+  exact odd_large_inverse_scalar
+    (q i) (carry q i) (carry q (i+1)) (backCarry q W i)
+    (backCarry q W (i+1)) (output q i) (backOutput q W i) a
+    hLow hInner hFrontDigit hBackDigit hA hFront hBack
+    (hEmission.symm.trans hNext)
+
+theorem first_older_predecessor_prefix
+    (q : Nat → Nat) (W : Nat) (ha : Admissible W q)
+    (hW : 5≤W)
+    (hPrefix : wordPrefix (nextColumns q W) 5 ∈
+      ElevenOlderIncomingBranches.growthSources) :
+    carry q W=0 ∧
+    wordPrefix (nextColumns q W) 5 ≠ [13,7,17,2,18] ∧
+    wordPrefix (nextColumns q W) 5 ≠ [13,16,17,11,18] ∧
+    (wordPrefix (nextColumns q W) 5,wordPrefix q 5) ∈ firstPredecessorPairs := by
+  have hShape := of_decide_eq_true
+    ((List.all_eq_true.mp ElevenOlderIncomingBranches.checked_rows.2.2.1)
+      (wordPrefix (nextColumns q W) 5) hPrefix)
+  have hOuter := hShape.2
+  change nextColumns q W 0=13 at hOuter
+  have hNG := source_outer_test_nongrowth q W ha (Or.inl (by omega))
+  have hMem := actual_mem_prefixPredecessors q W 5 ha (by decide) hW
+  have hRow := (List.all_eq_true.mp checked_predecessor_pairs)
+    (wordPrefix (nextColumns q W) 5) hPrefix
+  have hResult := of_decide_eq_true
+    ((List.all_eq_true.mp hRow) (wordPrefix q 5) hMem)
+  exact ⟨hNG,hResult⟩
+
+theorem nongrowing_sixth_four_cases
+    (q : Nat → Nat) (W : Nat) (ha : Admissible W q)
+    (hW : 6≤W) (hNG : carry q W=0) :
+    (nextColumns q W 5=2 →
+      q 5+carry q 5 = 1+10*backCarry q W 5 ∧
+      carry q 6=backCarry q W 5 ∧ backCarry q W 6=carry q 5) ∧
+    (nextColumns q W 5=4 →
+      q 5+carry q 5 = 2+10*backCarry q W 5 ∧
+      carry q 6=backCarry q W 5 ∧ backCarry q W 6=carry q 5) ∧
+    (nextColumns q W 5=11 →
+      q 5 = 5+10*backCarry q W 5 ∧
+      carry q 6=backCarry q W 5 ∧ backCarry q W 6+carry q 5=1) ∧
+    (nextColumns q W 5=13 →
+      q 5 = 6+10*backCarry q W 5 ∧
+      carry q 6=backCarry q W 5 ∧ backCarry q W 6+carry q 5=1) := by
+  have hi : 5<W := by omega
+  refine ⟨?_,?_,?_,?_⟩
+  · intro hNext
+    exact even_inverse_actual q W 5 1 ha hi hNG hNext
+  · intro hNext
+    exact even_inverse_actual q W 5 2 ha hi hNG hNext
+  · intro hNext
+    exact odd_large_inverse_actual q W 5 5 ha hi hNG (by decide) hNext
+  · intro hNext
+    exact odd_large_inverse_actual q W 5 6 ha hi hNG (by decide) hNext
+
+#print axioms first_older_predecessor_prefix
+#print axioms nongrowing_sixth_four_cases
+end P196.Direct196Nongrowth.FirstOlderNongrowingPredecessor

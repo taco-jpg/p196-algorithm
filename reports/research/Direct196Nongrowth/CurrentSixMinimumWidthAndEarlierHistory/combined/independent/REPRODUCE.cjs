@@ -1,0 +1,13 @@
+"use strict";
+const fs=require("node:fs"),crypto=require("node:crypto");
+const [checkerPath,inputPath,expectedPath,outputPath]=process.argv.slice(2);
+if(!checkerPath||!inputPath||!expectedPath)throw Error("Usage: node reproduce.js CHECKER.js INPUTS.json REPORT.json [OUTPUT.json]");
+const checker=fs.readFileSync(checkerPath,"utf8"),input=fs.readFileSync(inputPath,"utf8"),expected=fs.readFileSync(expectedPath,"utf8");
+const sha=s=>crypto.createHash("sha256").update(s,"utf8").digest("hex");
+if(sha(checker)!=="0fc79041185477ae20d2a2db901ed5a0a5276521b3082696c84a1c38c5a41293")throw Error("checker pin mismatch");
+if(sha(input)!=="a2c5a1ce80968a67fa29287e5adeb4fa98ba1022e2c9ed908f19933731983a7c")throw Error("complete input pin mismatch");
+if(sha(expected)!=="bec5ab444b45adc1da0e0ec40a468a207eb35cd6197f9a8c9504ac63adb2adce")throw Error("expected report pin mismatch");
+const actual=JSON.stringify(new Function(checker+";return review;")()(JSON.parse(input)),null,2)+"\n";
+if(actual!==expected)throw Error("whole report mismatch");
+if(outputPath)fs.writeFileSync(outputPath,actual);
+process.stdout.write(JSON.stringify({status:"EXACT_DATA_REPRODUCTION",bytes:Buffer.byteLength(actual),sha256:sha(actual),native:0})+"\n");
