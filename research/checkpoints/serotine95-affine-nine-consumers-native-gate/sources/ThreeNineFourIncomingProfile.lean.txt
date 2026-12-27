@@ -1,0 +1,281 @@
+import P196.Foundations.LychrelDigitSums
+import P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal
+
+namespace P196.Actual196NongrowthAdjacency.ThreeNineFourIncomingProfile
+open DecimalDigits FoldedDecimal Lychrel196
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-! Necessary incoming profile for the positive actual [3,9,4] row.
+The SAME nongrowing predecessor is [1,9,12], with unchanged width,
+low cuts0001 and reflected cuts0110. Width5 remains retained; width6
+is excluded by the SAME depth3 carry. This is not an occurrence claim.
+Twelve private declarations are literal accepted-source reuse.
+The growing exclusion adapts the native-pending [3,9,2] row proof;
+the correlated second-cell quotient is retained without a new census.
+Root proposed this continuation, R126 supplied the neighboring template,
+and R134 authors this new source and its explicit width5 qualification. -/
+
+private def NgCell (x lo hi y a b : Nat) : Prop :=
+  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧
+  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧
+  y + 10 * (a + hi) = 2 * x + lo + b
+
+private theorem ng_cell
+    (p : Nat → Nat) (L i lo hi y : Nat)
+    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)
+    (hl : carry p i = lo) (hh : carry p (L-i) = hi)
+    (hy : nextColumns p L i = y) :
+    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by
+  have hind : L-1-i = L-(i+1) := by omega
+  have ht := folded_carry_transition p L i hfit ha.2.2.2.1
+  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng
+  refine ⟨ha.2.2.1 i hfit,
+    carry_bounded p L ha.2.2.1 (i+1) (by omega),
+    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩
+  · simpa only [hl] using ht.1
+  · simpa only [hind, hh] using ht.2
+  · simpa only [hind, hl, hh, hy] using he
+
+private def GrowingHead (x a b y : Nat) : Prop :=
+  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧
+  y + 10*a = x+1 ∧ 1 = (x+b)/10
+
+private theorem growing_head
+    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)
+    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :
+    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by
+  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2
+  have he := next_column_overflow_outer p L ha.1 hg
+  refine ⟨ha.2.2.1 0 ha.1,
+    carry_bounded p L ha.2.2.1 1 ha.1,
+    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩
+  · simpa only [hy] using he
+  · simpa only [Nat.sub_zero, hg] using ht
+
+private theorem growing_emission
+    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)
+    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :
+    nextColumns p L i =
+      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by
+  have hprev : i-1 < L := by omega
+  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1
+  have hi1 : i-1+1 = i := by omega
+  have hi2 : L-1-(i-1) = L-i := by omega
+  rw [hi1, hi2] at hdelay
+  have he := folded_emission_overflow p L i hfit hg
+  rw [hdelay] at he
+  exact he
+
+private theorem same_canonical_columns
+    (n : Nat) (d e : Nat → Nat) (L : Nat)
+    (hd : Canonical n d L) (he : Canonical n e L) :
+    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by
+  have heq := value_injective d e L hd.2.1 he.2.1
+    (hd.2.2.2.trans he.2.2.2.symm)
+  intro i hi
+  have hm : L - 1 - i < L := by omega
+  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]
+
+private theorem actual_predecessor
+    (k W : Nat) (d : Nat → Nat)
+    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :
+    ∃ a : Nat → Nat, ∃ L : Nat,
+      Canonical (orbit 196 (k-1)) a L ∧
+      Admissible L (columnSum a L) ∧ 4 ≤ L ∧
+      nextWidth (columnSum a L) L = W ∧
+      ∀ i : Nat, i < W →
+        nextColumns (columnSum a L) L i = columnSum d W i := by
+  cases k with
+  | zero => omega
+  | succ k =>
+    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)
+      (DecimalDigits.orbit_positive 196 (by decide) k)
+    have ha : Admissible L (columnSum a L) :=
+      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev
+    obtain ⟨f, hf, hcols⟩ :=
+      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)
+    have hcur : Canonical (step (orbit 196 k)) d W := hc
+    have hwidth : W = nextWidth (columnSum a L) L :=
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit 196 k)) d W hcur).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)
+    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by
+      unfold nextWidth
+      split <;> omega
+    have hL : 4 ≤ L := by omega
+    subst W
+    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩
+    intro i hi
+    have heq := same_canonical_columns (step (orbit 196 k)) d f
+      (nextWidth (columnSum a L) L) hcur hf i hi
+    exact (hcols i hi).symm.trans heq.symm
+
+private theorem high_transition
+    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :
+    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by
+  have hind : L-1-i = L-(i+1) := by omega
+  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2
+
+private theorem growing_head_small
+    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)
+    (h : GrowingHead x a b y) :
+    x = y+9 ∧ a = 1 := by
+  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩
+  omega
+
+private theorem ng_0_1_9
+    (x a b : Nat) (h : NgCell x 0 1 9 a b) :
+    x = 9 + 5*a ∧ b = 1 := by
+  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩
+  omega
+
+private theorem ng_zero_zero
+    (x y a b : Nat) (hn : NgCell x 0 0 y a b) :
+    x = y/2 ∧ a = 0 ∧ b = y%2 := by
+  rcases hn with ⟨_hx,_ha,_hb,_hl,_hu,_he⟩
+  refine ⟨?_,?_,?_⟩ <;> omega
+
+private theorem ng_zero_one_up_to_eight
+    (x u a b : Nat) (_huBound : u ≤ 8) (hn : NgCell x 0 1 u a b) :
+    x = 10+u/2 ∧ a = 1 ∧ b = u%2 := by
+  rcases hn with ⟨_hx,_ha,_hb,_hl,_hu,_he⟩
+  refine ⟨?_,?_,?_⟩ <;> omega
+
+private theorem growing_three_nine_four_impossible
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (hL : 3 ≤ L)
+    (hg : carry p L = 1)
+    (h0 : nextColumns p L 0 = 3)
+    (h1 : nextColumns p L 1 = 9)
+    (h2 : nextColumns p L 2 = 4) : False := by
+  obtain ⟨hp0,hl1⟩ := growing_head_small
+    (p 0) (carry p 1) (carry p (L-1)) 3 (by decide) (by decide)
+    (growing_head p L 3 ha hg h0)
+  change p 0 = 12 at hp0
+  have hu := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)
+  have hv := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)
+  have hx := ha.2.2.1 1 (by omega)
+  have htrans := high_transition p L 1 ha (by omega)
+  change carry p (L-1) = (p 1 + carry p (L-2))/10 at htrans
+  have he := growing_emission p L 1 ha (by omega) (by omega) hg
+  simp only [Nat.sub_self,hp0,hl1,h1] at he
+  have hdelayed : 5 ≤ (p 1 + carry p (L-2))%10 := by
+    have huCases : carry p (L-1) = 0 ∨ carry p (L-1) = 1 := by omega
+    rcases huCases with hu0 | hu1
+    · have hquot : (p 1 + carry p (L-2))/10 = 0 := htrans.symm.trans hu0
+      have he0 : 9 = (p 1 + 1)%10 + 2 := by
+        simpa only [hu0,Nat.add_zero,Nat.reduceMod] using he
+      have hp1 : p 1 = 6 := by omega
+      have hsmall : p 1 + carry p (L-2) < 10 := by omega
+      rw [Nat.mod_eq_of_lt hsmall]
+      omega
+    · have hquot : (p 1 + carry p (L-2))/10 = 1 := htrans.symm.trans hu1
+      have he1 : 9 = (p 1 + 1)%10 + 3 := by
+        simpa only [hu1,Nat.reduceAdd,Nat.reduceMod] using he
+      have hp1 : p 1 = 15 := by omega
+      omega
+  have he2 := growing_emission p L 2 ha (by omega) (by omega) hg
+  simp only [Nat.reduceSub,h2] at he2
+  omega
+
+theorem actual196_three_nine_four_incoming_profile
+    (k W : Nat) (d : Nat → Nat)
+    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)
+    (hW : 4 ≤ W)
+    (h0 : columnSum d W 0 = 3)
+    (h1 : columnSum d W 1 = 9)
+    (h2 : columnSum d W 2 = 4) :
+    5 ≤ W ∧ W ≠ 6 ∧ ∃ r : Nat → Nat,
+      Canonical (orbit 196 (k-1)) r W ∧
+      Admissible W (columnSum r W) ∧
+      carry (columnSum r W) W = 0 ∧
+      nextWidth (columnSum r W) W = W ∧
+      (∀ i : Nat, i < W →
+        nextColumns (columnSum r W) W i = columnSum d W i) ∧
+      [columnSum r W 0,columnSum r W 1,columnSum r W 2] = [1,9,12] ∧
+      [carry (columnSum r W) 0,carry (columnSum r W) 1,
+       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,0,1] ∧
+      [carry (columnSum r W) W,carry (columnSum r W) (W-1),
+       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,1,1,0] := by
+  have hW5 : 5 ≤ W := by
+    by_cases hfour : W = 4
+    · have hs := columnSum_symmetric d W 1 (by omega)
+      have hi : W-1-1 = 2 := by omega
+      rw [hi,h1,h2] at hs
+      omega
+    · omega
+  obtain ⟨r,L,hprev,ha,hL,hstep,hcols⟩ :=
+    actual_predecessor k W d hk hcanon hW5
+  have ht0 : nextColumns (columnSum r L) L 0 = 3 :=
+    (hcols 0 (by omega)).trans h0
+  have ht1 : nextColumns (columnSum r L) L 1 = 9 :=
+    (hcols 1 (by omega)).trans h1
+  have ht2 : nextColumns (columnSum r L) L 2 = 4 :=
+    (hcols 2 (by omega)).trans h2
+  have hng : carry (columnSum r L) L = 0 := by
+    have hbound := carry_bounded (columnSum r L) L ha.2.2.1 L (Nat.le_refl L)
+    by_cases hzero : carry (columnSum r L) L = 0
+    · exact hzero
+    · have hg : carry (columnSum r L) L = 1 := by omega
+      exact (growing_three_nine_four_impossible
+        (columnSum r L) L ha (by omega) hg ht0 ht1 ht2).elim
+  have hwidth : L = W := by
+    simpa only [nextWidth,if_pos hng] using hstep
+  have hl0 : carry (columnSum r L) 0 = 0 := rfl
+  have hh0 : carry (columnSum r L) (L-0) = 0 := by
+    simpa only [Nat.sub_zero] using hng
+  obtain ⟨hp0,hl1,hh1⟩ := ng_zero_zero
+    (columnSum r L 0) 3 (carry (columnSum r L) 1) (carry (columnSum r L) (L-1))
+    (ng_cell (columnSum r L) L 0 0 0 3 ha (by omega) hng hl0 hh0 ht0)
+  change columnSum r L 0 = 1 at hp0
+  change carry (columnSum r L) (L-1) = 1 at hh1
+  obtain ⟨hp1,hh2⟩ := ng_0_1_9
+    (columnSum r L 1) (carry (columnSum r L) 2) (carry (columnSum r L) (L-2))
+    (ng_cell (columnSum r L) L 1 0 1 9 ha (by omega) hng hl1 hh1 ht1)
+  have hglobal :=
+    P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal.actual196_outer_one_tail
+      (k-1) r L hprev hp0
+  have hl2 : carry (columnSum r L) 2 = 0 := by
+    have hsecond := hglobal.1
+    omega
+  have hp1nine : columnSum r L 1 = 9 := by omega
+  obtain ⟨hp2,hl3,hh3⟩ := ng_zero_one_up_to_eight
+    (columnSum r L 2) 4 (carry (columnSum r L) 3) (carry (columnSum r L) (L-3))
+    (by decide) (ng_cell (columnSum r L) L 2 0 1 4 ha (by omega) hng hl2 hh2 ht2)
+  change columnSum r L 2 = 12 at hp2
+  change carry (columnSum r L) (L-3) = 0 at hh3
+  have hnot6 : W ≠ 6 := by
+    intro hsix
+    have hL6 : L = 6 := by omega
+    have hsame : carry (columnSum r L) 3 = 0 := by
+      simpa only [hL6,Nat.reduceSub] using hh3
+    have hl3n : carry (columnSum r L) 3 = 1 := hl3
+    have hbad : (1 : Nat) = 0 := hl3n.symm.trans hsame
+    cases hbad
+  have hprefix :
+      [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [1,9,12] := by
+    simp only [hp0,hp1nine,hp2]
+  have hlow :
+      [carry (columnSum r L) 0,carry (columnSum r L) 1,
+       carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,0,0,1] := by
+    simp only [hl0,hl1,hl2,hl3]
+  have hhigh :
+      [carry (columnSum r L) L,carry (columnSum r L) (L-1),
+       carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [0,1,1,0] := by
+    simp only [hng,hh1,hh2,hh3]
+  refine ⟨hW5,hnot6,r,?_,?_,?_,?_,?_,?_,?_,?_⟩
+  · simpa only [hwidth] using hprev
+  · simpa only [hwidth] using ha
+  · simpa only [hwidth] using hng
+  · simpa only [hwidth] using hstep
+  · simpa only [hwidth] using hcols
+  · simpa only [hwidth] using hprefix
+  · simpa only [hwidth] using hlow
+  · simpa only [hwidth] using hhigh
+
+#print axioms actual196_three_nine_four_incoming_profile
+
+end P196.Actual196NongrowthAdjacency.ThreeNineFourIncomingProfile
