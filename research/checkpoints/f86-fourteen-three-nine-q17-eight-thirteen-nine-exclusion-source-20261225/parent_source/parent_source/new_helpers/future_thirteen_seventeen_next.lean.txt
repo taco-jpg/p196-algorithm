@@ -1,0 +1,61 @@
+private theorem future_thirteen_seventeen_next
+    (q : Nat → Nat) (L : Nat)
+    (hq : Admissible L q) (hB : Admissible (L + 1) (nextColumns q L))
+    (hL : 23 ≤ L) (hg : carry q L = 1)
+    (hB0 : carry (nextColumns q L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns q L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ i, i < L + 1 →
+      nextColumns (nextColumns (nextColumns q L) (L + 1)) (L + 1) i ≤ 9)
+    (h19 : q 19 = 13) (h20 : q 20 = 17) :
+    nextColumns q L 20 = 12 ∧ nextColumns q L 21 = 9 ∧
+      (q 21 = 1 ∨ q 21 = 10) := by
+  let B := nextColumns q L
+  change Admissible (L + 1) B at hB
+  change carry B (L + 1) = 0 at hB0
+  change carry (nextColumns B (L + 1)) (L + 1) = 0 at hC0
+  change (∀ i, i < L + 1 →
+    nextColumns (nextColumns B (L + 1)) (L + 1) i ≤ 9) at hsmall
+  have hCompat : Compatible (B 20) (B 21) :=
+    two_nongrowth_profile_adjacent B (L + 1) hB.2.2.1 hB.2.2.2.1
+      hB0 hC0 hsmall 20 (by omega)
+  have ql19 := row_bit q L 19 hq (by omega)
+  have qb21 := row_bit q L (L - 21) hq (Nat.sub_le L 21)
+  have qb22 := row_bit q L (L - 22) hq (Nat.sub_le L 22)
+  have ql20 : carry q 20 = 1 := by
+    have h : carry q 20 = (q 19 + carry q 19) / 10 := row_low q 19
+    rw [h19] at h
+    omega
+  have qh20 : carry q (L - 20) = 1 := by
+    have h : carry q (L - 20) =
+        (q 20 + carry q (L - 21)) / 10 :=
+      row_high q L 20 hq (by omega)
+    rw [h20] at h
+    omega
+  have ql21 : carry q 21 = 1 := by
+    rw [row_low q 20, h20, ql20]
+  have b20 : B 20 = 12 := by
+    have h : B 20 = (q 20 + carry q 20) % 10 +
+        (q 19 + carry q (L - 20)) % 10 :=
+      row_grow q L 19 hq (by omega) hg
+    rw [h20, ql20, h19, qh20] at h
+    exact h
+  have e21 : B 21 = (q 21 + 1) % 10 + 7 + carry q (L - 21) := by
+    have h : B 21 = (q 21 + carry q 21) % 10 +
+        (q 20 + carry q (L - 21)) % 10 :=
+      row_grow q L 20 hq (by omega) hg
+    rw [ql21, h20] at h
+    omega
+  have b21lower : 7 ≤ B 21 := by omega
+  have hCompat12 : Compatible 12 (B 21) := by
+    simpa only [b20] using hCompat
+  have b21 : B 21 = 9 := compatible_twelve_next_large (B 21) b21lower hCompat12
+  have q21bound := hq.2.2.1 21 (by omega)
+  have qh21 : carry q (L - 21) =
+      (q 21 + carry q (L - 22)) / 10 :=
+    row_high q L 21 hq (by omega)
+  have cuts : carry q (L - 21) = 0 ∨ carry q (L - 21) = 1 := by omega
+  have q21cases : q 21 = 1 ∨ q 21 = 10 := by
+    rcases cuts with hZero | hOne
+    · exact Or.inl (by omega)
+    · exact Or.inr (by omega)
+  exact ⟨b20, b21, q21cases⟩
