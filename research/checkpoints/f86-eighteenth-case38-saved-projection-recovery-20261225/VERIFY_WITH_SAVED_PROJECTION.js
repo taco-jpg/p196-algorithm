@@ -11,6 +11,7 @@ function verifyCase59WithSavedProjection(input,H,verifierSource,codecSource,save
  const C0=new Function(codecSource+";return {compactBase64Decode,compactUTF8};")();
  for(let i=0;i<saved.files.length;i++) {
   const f=saved.files[i],p=bindings.files[i];
+  requireBound(eq(Object.fromEntries(Object.entries(f).filter(([k])=>k!=="base64")),bindings.projection_receipt.files[i]),"Saved file complete metadata changed");
   requireBound(f.path===p.path&&f.bytes===p.bytes&&f.sha256===p.sha256&&f.git_blob_sha1===p.git_blob_sha1,"Saved file metadata changed");
   const bytes=C0.compactBase64Decode(f.base64,f.bytes);
   requireBound(bytes.length===p.bytes&&H.sha256bytes(bytes)===p.sha256,"Saved file bytes changed");
