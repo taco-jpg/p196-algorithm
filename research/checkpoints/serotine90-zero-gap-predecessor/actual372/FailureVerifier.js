@@ -1,0 +1,47 @@
+function reviewFull93PreNativeFailure(I,U){
+ const checks=[],q=(v,n)=>{if(!v)throw Error(n);checks.push(n);},pin=r=>({bytes:r.bytes,sha256:r.sha256,computed_git_blob:r.computed_git_blob||r.git_blob});
+ const b={};for(const[n,r]of Object.entries(I.records)){U.assertIdentity(U.rawIdentity(U.utf8Encode(r.body)),pin(r.record),n);b[n]=r.body;checks.push("complete identity: "+n);}
+ const j=n=>JSON.parse(b[n]),e=I.execution,s=j("spec"),a=j("activation"),r=j("terminal_run"),js=j("terminal_jobs"),as=j("terminal_artifacts");
+ q(e.source_commit==="b35862168665d7e9561091675b697b2263745e48"&&e.base_commit==="100387d18bb58e44e54b564c4143c8ecc6b0960a"&&e.run_id===52114242993&&e.job_id===161144045714&&e.attempt===1,"exact current execution");
+ q(r.id===e.run_id&&r.head_sha===e.source_commit&&r.run_attempt===1&&r.status==="completed"&&r.conclusion==="failure","terminal run failure");
+ q(js.total_count===1&&js.jobs.length===1,"one terminal job");
+ const job=js.jobs[0];q(job.id===e.job_id&&job.run_id===e.run_id&&job.head_sha===e.source_commit&&job.status==="completed"&&job.conclusion==="failure","same terminal failed job");
+ q(job.name===s.workflow.job_name&&r.name===s.workflow.name,"exact workflow/job names");
+ const steps=new Map(job.steps.map(x=>[x.name,x]));
+ for(const[n,c]of [["Verify immutable component and host before any intake","success"],["Authenticate one successful full34 recovery primary and compile full24 then full69","failure"],["Preserve whole current custody and all full93 original receipts","success"],["Upload whole primary with exact compact25 and current full93 custody","success"],["Select exact runtime companion after complete primary custody","success"],["Upload complete runtime-only companion","skipped"]])q(steps.get(n)?.status==="completed"&&steps.get(n)?.conclusion===c,"observed step: "+n+" = "+c);
+ q(a.base_commit===e.base_commit&&a.state==="ROOT_BOUND_ONE_SUCCESSFUL_FULL34_RECOVERY_PRIMARY_FOR_FOUNDATION_FULL93","bound activation");
+ for(const[k,n]of [["controller_git_blob","host"],["spec_git_blob","spec"],["root_host_review","source_review"],["fresh_carrier_clearance","clearance"]])q(a[k]===pin(I.records[n].record).computed_git_blob,"activation pin: "+k);
+ q(I.activation_delta.length===2&&I.activation_delta.some(x=>x.path===s.workflow.active_path&&x.before===null&&x.after.sha===a.workflow_git_blob)&&I.activation_delta.some(x=>x.path===s.workflow.activation_path&&x.before.sha===pin(I.records.inactive.record).computed_git_blob&&x.after.sha===pin(I.records.activation.record).computed_git_blob),"exact two-path activation");
+ const log=b.original_log,lines=log.split("\n"),marker=n=>{const x=lines.filter(x=>x.includes(n+" {"));q(x.length===1,"one original marker: "+n);return JSON.parse(x[0].slice(x[0].indexOf(n+" ")+n.length+1));};
+ const source=marker("FOUNDATION93_CURRENT_FULL34_RECOVERY_SOURCE");
+ q(source.status==="EXACT_SOURCE_GATE_PASSED"&&source.source_commit===e.source_commit&&source.selected_files===17&&source.provider_requests===0,"17-source gate passed before intake");
+ const failure=marker("FOUNDATION93_CURRENT_FULL34_RECOVERY_HOST_FAILURE");q(failure.type==="KeyError"&&failure.message==="'current_primary_artifact'","actual field KeyError");
+ const x=marker("FOUNDATION93_HOST_BINDING_EXPORT").report;
+ q(x.source_commit===e.source_commit&&String(x.run_id)===String(e.run_id)&&String(x.attempt)==="1","same export observation");
+ q(x.status==="PRESENT_ORIGINAL_BINDINGS_ONLY_NO_NATIVE_ACCEPTANCE"&&Object.keys(x.files).length===0&&x.export_errors.length===0&&JSON.stringify(x.missing_originals)===JSON.stringify(["receipts/current-component-binding.json","receipts/materialized-component-binding.json"]),"both component originals absent");
+ q(x.raw_frame_console_bytes===0&&x.raw_original_bytes_read===0&&x.native_raw_members_added===0&&x.native_processes===0&&x.provider_requests===0&&x.missing_originals_synthesized===0&&x.original_bytes_rewritten===0&&x.native_acceptance_claimed===false,"empty exporter no synthetic/native work");
+ q(!/ORIGINAL18_NATIVE_RAW_(BEGIN|CHUNK|COMPLETE) /.test(log)&&!/FOUNDATION93_HOST_BINDING_(BEGIN|CHUNK|COMPLETE) /.test(log),"no native or binding original frames");
+ const c=marker("FOUNDATION93_CURRENT_FULL34_RECOVERY_CUSTODY");
+ q(c.status==="COMPLETE_OUTPUT_INVENTORY"&&c.files===68&&c.unverified_files===0&&c.custody_errors===0&&c.fallback_upload_paths.length===0,"complete68 reported custody");
+ q(c.whole_current_full34_verified===true&&c.retained_compact320_verified===false&&c.native_acceptance===false,"whole369 retained; compact not reached");
+ q(c.request_counts.current_job_metadata_requests===1&&c.request_counts.parent_archive_endpoint_requests===1&&c.request_counts.parent_storage_transfers===1&&Object.keys(c.request_counts).length===3,"one observed request in each authorized role");
+ U.assertIdentity(pin(c.binding_record),pin(I.expected_binding),"artifact-only output binding");
+ const optional=marker("FOUNDATION93_RUNTIME_COMPACT");
+ q(optional.status==="OMITTED_NO_RUNTIME_COMPANION"&&optional.failure.type==="RuntimeError"&&optional.failure.message==="Exact immutable compact320 required","honest optional omission");
+ q(optional.native_acceptance_changed===false&&optional.native_processes===0&&optional.provider_requests===0&&optional.primary_retained===true,"optional failure preserves primary");
+ q(as.total_count===1&&as.artifacts.length===1,"one output primary, no companion");
+ const art=as.artifacts[0];q(art.id===17977269883&&art.size_in_bytes===9081714150&&art.digest==="sha256:db7fbb27d30a713b98962b36ed841d8a77a8f6d08f57462d01fcbd45b8ed7012"&&art.expired===false&&art.name==="foundation-full93-post-full34-recovery-52114242993-1"&&art.workflow_run.id===e.run_id&&art.workflow_run.head_sha===e.source_commit,"exact live output metadata");
+ const h=b.host,p=b.producer369,start=h.indexOf("    def run(self):"),end=h.indexOf("    def close(self,failure):",start),flow=h.slice(start,end),exec=h.indexOf("    def execute_component(self):");
+ q(start>=0&&end>start&&flow.indexOf("self.authenticate_parent(path)")>=0&&flow.indexOf("self.authenticate_parent(path)")<flow.indexOf("self.execute_component()"),"authentication precedes every native component");
+ const occurrences=[...h.matchAll(/current_primary_artifact/g)].map(m=>m.index);q(occurrences.length===3&&occurrences.every(v=>v<exec),"all matching reads precede component execution");
+ for(const k of ["current_primary_artifact","primary_binding_record","whole_current_primary_record"])q(h.includes('audit_validation["'+k+'"]'),"consumer stale retained-audit alias: "+k);
+ const ps=p.indexOf('receipt = {"schema":"p196-full34-post-audit-primary-authentication-v1"'),pe=p.indexOf('new_json(self.out/"receipts/post-audit-primary-authentication.json"',ps),receipt=p.slice(ps,pe);
+ q(ps>=0&&pe>ps,"exact original retained-audit receipt producer");
+ for(const k of ["retained_audit_artifact","whole_retained_audit_record","retained_audit_binding_record"])q(receipt.includes('"'+k+'":'),"actual producer retained-role key: "+k);
+ for(const k of ["current_primary_artifact","whole_current_primary_record","primary_binding_record"])q(!receipt.includes('"'+k+'":'),"stale key absent from retained receipt: "+k);
+ q(s.producer.source_records["research/checkpoints/serotine90-zero-gap-predecessor/a0-full34-recovery366-host/a0_full34_host.py"].computed_git_blob===pin(I.records.producer369.record).computed_git_blob,"producer selected by exact source authority");
+ const intent=j("intent"),closed=j("closure");q(intent.request_before===0&&intent.maximum_provider_calls===1&&!intent.retry_after_ambiguous_delivery&&closed.provider_calls===1&&!closed.second_call_authorized&&closed.output_archive_calls===0&&I.original_log_provider_requests===1,"one closed original LOG acquisition");
+ U.assertIdentity(pin(closed.original_log),pin(I.records.original_log.record),"same closed LOG");
+ q(I.current_output_archive_requests===0&&I.current_output_archive_body_held===false,"new output archive unrequested");
+ return{schema:"p196-full93-prenative-failure-root-review-v1",status:"VERIFIED_PRE_NATIVE_FAILURE_NO_MATHEMATICAL_ADMISSION",execution:e,checks,check_count:checks.length,original_log:pin(I.records.original_log.record),observed_failure:failure,diagnosis:"Three stale current-role names in the retained-audit receipt reader; literal producer emits retained-role fields.",native_processes:0,native_wall_debit:0,native_cpu_debit:0,native_zero_basis:"Exact selected source order plus authentication failure and absent component/native originals; no missing receipt body synthesized.",new_mathematical_credit:0,accepted_endpoint_count_unchanged:303,parent_provider_counts:c.request_counts,parent369_endpoint_state:"CONSUMED_ONCE_CLOSED",new_primary:{id:art.id,bytes:art.size_in_bytes,sha256:art.digest.slice(7),name:art.name},new_primary_binding:pin(c.binding_record),new_primary_binding_body_held:false,reported_payload_files:68,reported_regular_files:69,whole_parent369_reported_retained:true,compact320_reported_retained:false,current_output_archive_requests:0,optional_runtime:optional.status,original_native_attempt:null,original_native_acceptance:null,original_host_result_body_held:false,canonical_replay_key:null,canonical_ledger_written:false,p196:"UNRESOLVED"};
+}
