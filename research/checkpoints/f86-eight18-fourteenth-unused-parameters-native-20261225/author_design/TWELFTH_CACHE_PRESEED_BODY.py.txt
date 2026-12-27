@@ -1,0 +1,62 @@
+          TWELFTH_MODULE = "P196.Actual196NongrowthAdjacency.OuterElevenTenEightEighteenTwelfthZero"
+          TWELFTH_EXPECTED = json.loads(r'''__TWELFTH_EXPECTED__''')
+          TWELFTH_FILES = json.loads(r'''__TWELFTH_FILES__''')
+          previous_specs = (SOURCE_EXPECTED, OBJECT_EXPECTED, *TENTH_EXPECTED.values(),
+                            *QFIVE_EXPECTED.values(), *ZEROTAIL_EXPECTED.values(), *SEVEN_EXPECTED.values())
+          before_names = {spec["sha256"] for spec in previous_specs}
+          object_need(payloads.is_dir() and {p.name for p in payloads.iterdir()} == before_names,
+                      "Exact unchanged accepted cache must precede TwelfthZero preseed")
+          previous = {}
+          for old_spec in previous_specs:
+              path = payloads / old_spec["sha256"]
+              raw = object_read(path, old_spec["bytes"], old_spec["bytes"])
+              object_identity(raw, old_spec)
+              object_need(stat.S_IMODE(path.lstat().st_mode) == 0o444, "Prior accepted cache mode changed")
+              previous[old_spec["sha256"]] = raw
+          manifest = json.loads(object_read(packet / "accepted_imports.json", 8388608).decode("utf-8"),
+                                object_pairs_hook=object_json_pairs)
+          matches = [(i, r) for i, r in enumerate(manifest["imports"]) if r["module"] == TWELFTH_MODULE]
+          object_need(len(matches) == 1 and matches[0][0] == 48, "Exact admitted TwelfthZero row48 required")
+          index, row = matches[0]
+          object_need({role: row[role] for role in ("source", "object")} == TWELFTH_EXPECTED,
+                      "Original TwelfthZero source/object provider descriptors differ")
+          acceptance = object_read(packet / "accepted_twelfth/ROOT_NATIVE_ACCEPTANCE.json", 34213, 34213)
+          object_need(hashlib.sha256(acceptance).hexdigest() ==
+                      "d352817a8d206e389167a5fa3df0d587625970b2239956d3ec7feceeaf2fd20e",
+                      "Genuine Root TwelfthZero admission body differs")
+          rows = []
+          for role in ("source", "object"):
+              expected = TWELFTH_EXPECTED[role]
+              object_need(expected["original_zip_mode"] == 33188
+                          and expected["original_permission_mode"] == expected["original_mode"] == 420,
+                          "Original TwelfthZero full mode or permission mode differs")
+              raw = object_read(packet / TWELFTH_FILES[role], expected["bytes"], expected["bytes"])
+              object_identity(raw, expected)
+              target = payloads / expected["sha256"]
+              object_need(not target.exists() and not target.is_symlink(), "Accepted payload must be absent before preseed")
+              fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o444)
+              with os.fdopen(fd, "wb") as output:
+                  os.fchmod(output.fileno(), 0o444)
+                  object_need(output.write(raw) == len(raw), "Incomplete TwelfthZero cache write")
+                  output.flush()
+                  os.fsync(output.fileno())
+              actual = object_read(target, expected["bytes"], expected["bytes"])
+              object_identity(actual, expected)
+              object_need(actual == raw and stat.S_IMODE(target.lstat().st_mode) == 0o444,
+                          "TwelfthZero cache bytes or mode differ")
+              rows.append({"role": role, "manifest_pointer": "/imports/%d/%s" % (index, role),
+                           "provider": expected, "packet_source": TWELFTH_FILES[role],
+                           "bytes": len(actual), "sha256": hashlib.sha256(actual).hexdigest(),
+                           "git_blob": object_git_blob(actual), "cache_mode": stat.S_IMODE(target.lstat().st_mode)})
+          for old_spec in previous_specs:
+              path = payloads / old_spec["sha256"]
+              object_need(object_read(path, old_spec["bytes"], old_spec["bytes"]) == previous[old_spec["sha256"]]
+                          and stat.S_IMODE(path.lstat().st_mode) == 0o444, "Prior accepted cache changed")
+          object_need({p.name for p in payloads.iterdir()} ==
+                      before_names | {r["sha256"] for r in TWELFTH_EXPECTED.values()},
+                      "Unexpected TwelfthZero cache entry")
+          print(json.dumps({"schema": "p196-exact-root-accepted-twelfth-cache-preseed-v1", "status": "passed",
+              "module": TWELFTH_MODULE, "root_acceptance_commit": "2ce58e951367a85a4e502c1ff9096873ae1da20c",
+              "rows": rows, "prior_cache_unchanged": True, "new_provider_requests": 0,
+              "native_processes_started": 0, "new_object_admission": False}, sort_keys=True))
+

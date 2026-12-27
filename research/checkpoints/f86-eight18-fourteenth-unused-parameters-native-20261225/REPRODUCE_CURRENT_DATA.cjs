@@ -1,0 +1,13 @@
+"use strict";
+const fs=require('fs'),path=require('path'),vm=require('vm');
+if(process.argv.length!==5)throw Error('Usage: node REPRODUCE_CURRENT_DATA.cjs PACKET ACTUAL_ROWS OUTPUT_REPORT');
+const packet=path.resolve(process.argv[2]),rows=JSON.parse(fs.readFileSync(process.argv[3],'utf8'));
+const recipe=JSON.parse(fs.readFileSync(path.join(packet,'REFLEXIVITY_DATA_INPUT_RECIPE.json'),'utf8'));
+const files=Object.fromEntries(recipe.whole_text_paths.map(n=>[n,fs.readFileSync(path.join(packet,n),'utf8')]));
+const ctx=vm.createContext({});
+vm.runInContext(files['REFLEXIVITY_HASH_HELPERS.js']+'\n'+files['REFLEXIVITY_DATA_CHECKER.js'],ctx);
+const H=vm.runInContext('({utf8,sha1bytes,sha256bytes,fingerprint,hashEntries,buildGitTree,canon})',ctx);
+const report=ctx.verifyThirteenthReflexivity49Gate({files,rows},H);
+fs.writeFileSync(process.argv[4],JSON.stringify(report,null,2)+'\n');
+console.log(JSON.stringify({status:report.status,check_count:report.check_count,failed:report.failed}));
+if(report.failed.length)process.exitCode=1;

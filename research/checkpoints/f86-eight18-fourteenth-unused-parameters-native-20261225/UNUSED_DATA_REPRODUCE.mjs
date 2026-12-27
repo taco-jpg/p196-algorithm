@@ -1,0 +1,15 @@
+import fs from "node:fs";
+import path from "node:path";
+const packet=process.argv[2],out=process.argv[3];
+const read=n=>fs.readFileSync(path.join(packet,n),"utf8");
+const recipe=JSON.parse(read("UNUSED_DATA_INPUT_RECIPE.json"));
+const files=Object.fromEntries(recipe.ordered_text_paths.map(n=>[n,read(n)]));
+const H=eval(files["UNUSED_HASH_HELPERS.js"]+"\n({utf8,sha1bytes,sha256bytes,fingerprint,hashEntries,buildGitTree,canon})");
+let rows=JSON.parse(files["BODY_BINDINGS.json"]).rows.slice();
+for(const n of ["SOURCE_MANIFEST.json","BODY_BINDINGS.json","gate_pins.json","INDEPENDENT_CONTROL_REVIEW.json"])rows.push({path:n,...H.fingerprint(files[n])});
+rows.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+const checker=eval(files["UNUSED_AUTHOR_DATA_CHECKER.js"]+"\nverifyUnused51Gate");
+const result=checker({files,rows},H),text=JSON.stringify(result,null,2)+"\n";
+fs.writeFileSync(out,text);
+console.log(JSON.stringify({status:result.status,checks:result.check_count,failed:result.failed,failures:result.checks.filter(x=>!x.passed),report:H.fingerprint(text)}));
+if(result.failed)process.exitCode=1;

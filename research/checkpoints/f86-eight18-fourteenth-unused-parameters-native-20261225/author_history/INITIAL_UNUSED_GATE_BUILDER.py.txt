@@ -1,0 +1,176 @@
+"""Author only: assemble exact disabled successor bytes; no project execution."""
+import copy,hashlib,json,pathlib,re,shutil
+W=pathlib.Path(__file__).resolve().parent
+C=json.loads((W/"state/BUILD_CONTEXT.json").read_text())
+P=W/"packet";B=pathlib.Path(C["base_local"])
+BASE={r["path"]:r for r in json.loads((W/"state/BASE_ROWS.json").read_text())}
+CHANGED={};ADDED={};ARCHIVED={}
+def fp(b):
+ if isinstance(b,str):b=b.encode()
+ return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),git_blob_sha1=hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest(),mode="100644")
+def dump(v):return (json.dumps(v,indent=2,ensure_ascii=False)+"\n").encode()
+def oldbytes(n):
+ p=B/n
+ if n=="gate_pins.json":p=W/"state/actual_pins.json"
+ if n=="INDEPENDENT_CONTROL_REVIEW.json":p=W/"state/actual_review.json"
+ b=p.read_bytes();r=BASE[n];assert fp(b)=={k:r[k] for k in fp(b"")},n
+ return b
+def put(n,data):
+ b=dump(data) if not isinstance(data,(str,bytes)) else data.encode() if isinstance(data,str) else data
+ if n in BASE and fp(b)["git_blob_sha1"]!=BASE[n]["git_blob_sha1"]:
+  old=oldbytes(n);a=C["archive_prefix"]+n
+  q=P/a;q.parent.mkdir(parents=True,exist_ok=True);q.write_bytes(old);ARCHIVED[n]=a
+  CHANGED[n]=dict(path=n,**fp(b))
+ elif n not in BASE:ADDED[n]=dict(path=n,**fp(b))
+ q=P/n;q.parent.mkdir(parents=True,exist_ok=True);q.write_bytes(b)
+ return fp(b)
+def tree(rows):
+ ds={}
+ for r in rows:
+  parts=r["path"].split("/");d=ds
+  for n in parts[:-1]:d=d.setdefault(n,{})
+  d[parts[-1]]=r["git_blob_sha1"]
+ def walk(d):
+  ar=[]
+  for n,v in d.items():
+   isdir=isinstance(v,dict);sha=walk(v) if isdir else v
+   ar.append((n+("/" if isdir else ""),("40000" if isdir else "100644").encode()+b" "+n.encode()+b"\0"+bytes.fromhex(sha)))
+  raw=b"".join(x[1] for x in sorted(ar));return hashlib.sha1(b"tree "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+ return walk(ds)
+def graft(prefix,src,commit,root,expected=None):
+ src=pathlib.Path(src);rows=[]
+ for p in sorted(src.rglob("*")):
+  if not p.is_file():continue
+  assert not p.is_symlink();n=p.relative_to(src).as_posix();b=p.read_bytes()
+  put(prefix+"/"+n,b);rows.append(dict(path=n,**fp(b)))
+ sha=tree(rows)
+ if expected:assert sha==expected,(prefix,sha,expected)
+ tag={"unused_source":"UNUSED_SOURCE","unused_review":"UNUSED_REVIEW","unused_root_authentication":"UNUSED_ROOT_AUTH","actual_equalities51_failure":"UNUSED_FAILURE"}[prefix]
+ put(tag+"_BINDINGS.json",dict(schema=1,current_prefix=prefix+"/",rows=rows))
+ put(tag+"_GRAFT.json",dict(schema=1,commit=commit,root=root,packet_tree=sha,files=len(rows),complete_original_bytes_preserved=True))
+ return dict(tag=tag,prefix=prefix,commit=commit,root=root,tree=sha,rows=rows,count=len(rows))
+S=graft("unused_source","/home/agent/audit_fourteenth_unused_review_0001/current_packet",C["source_commit"],C["source_root"],C["source_packet"])
+R=graft("unused_review","/home/agent/audit_fourteenth_unused_review_0001/final_packet",C["review_commit"],C["review_root"],C["review_packet"])
+A=graft("unused_root_authentication",W/"state/root_auth",C["root_auth_commit"],C["root_auth_root"])
+F=graft("actual_equalities51_failure",P/"actual_equalities51_failure",C["failure_commit"],C["failure_root"])
+assert (S["count"],R["count"],A["count"],F["count"])==(12,35,3,11)
+GRAFTS=[S,R,A,F]
+for g in GRAFTS:assert len({r["path"] for r in g["rows"]})==g["count"]
+sr=json.loads((P/"unused_review/INDEPENDENT_SOURCE_REVIEW.json").read_text())
+source_path="unused_source/OuterElevenTenEightEighteenFourteenthSupport.lean.txt"
+audit_path="unused_source/FullTypeAudit.lean.txt"
+review_path="unused_review/INDEPENDENT_SOURCE_REVIEW.json"
+public_path="unused_review/INDEPENDENT_PUBLIC_TYPES.json"
+source=fp((P/source_path).read_bytes());audit=fp((P/audit_path).read_bytes())
+review_pin=fp((P/review_path).read_bytes());public_pin=fp((P/public_path).read_bytes())
+module=sr["module"];endpoint=sr["endpoint"]
+authority=dict(review_commit=C["review_commit"],file=review_path,bytes=review_pin["bytes"],sha256=review_pin["sha256"],candidate_commit=C["source_commit"],public_file=public_path,public_sha256=public_pin["sha256"],check_count=422,exact_source_scope={"new_modules":1,"endpoints":1})
+authorities={module:authority}
+basepins=json.loads(oldbytes("gate_pins.json"));pins=copy.deepcopy(basepins)
+pins.update(schema=C["schema"],enabled=False,native_task_fence=1,proposed_branch=C["branch"],proposed_workflow=C["workflow"],activation_blockers=["Genuine current independent control review is pending.","Root must authenticate the live same-task owner/fence and unused route before activation."],source_authorities=authorities,new_source_commits=[C["source_commit"]],new_source_review_commits=[C["review_commit"]])
+pins["targets"][0].update(source_file=source_path,source_sha256=source["sha256"],source_bytes=source["bytes"],audit_file=audit_path,audit_sha256=audit["sha256"],audit_bytes=audit["bytes"])
+roles=dict(schema=1,current_source_author="root",current_source_reviewer="root/audit_existing",current_controls_author="root/audit_existing",designated_current_controls_reviewer="root",finalizer_activator_original_collector="root",prior_roles="Audit authored the previous Equalities51 gate and reviewed Root's previous source repair; Cap supplied genuine d9b409 current controls. Root authored the five current private parameter-name changes.",historical_full_source_reviews_preserved=True,historical_full_control_reports_preserved=True,previous_native_status="FAILED_WITH_NO_NEW_TARGET_ADMISSION",current_control_approval_pending=True,source_review_is_not_native_or_control_approval=True,execution={k:0 for k in ["controller","helper","Python_AST","Lean","replay","model","original_endpoint","ref"]})
+put("UNUSED_ROLES_AND_HISTORY.json",roles)
+put("INDEPENDENT_CONTROL_REVIEW.json",dict(schema=1,status="PENDING_INDEPENDENT_CURRENT_CONTROL_REVIEW",approved_scope=None,author_is_not_approver=True,current_candidate_native_acceptance=False,required_status=C["required_status"],roles=roles))
+pins["control_review"]={"file":"INDEPENDENT_CONTROL_REVIEW.json","sha256":fp((P/"INDEPENDENT_CONTROL_REVIEW.json").read_bytes())["sha256"]}
+put("ACTUAL_NATIVE_CLAIM.json",dict(schema=1,task=C["claim"],scope=C["scope"],snapshot_not_live_lease_assertion=True,issuance_source="Actual Root64 successful renewal supplied after the genuine source review. Historical snapshot only; Root must confirm live ownership before activation.",previous_original_head=C["base_commit"],distinct_new_task=True,native_authorization=False,activation_delegated=False,previous_snapshot=dict(file=C["archive_prefix"]+"ACTUAL_NATIVE_CLAIM.json",commit=C["base_commit"],fence=2,historical_only=True)))
+put("NATIVE_AUTHORITY_SUCCESSION.json",dict(schema=1,status="DISTINCT_NEW_TASK_OWNED_SNAPSHOT_ONLY",previous_task=json.loads(oldbytes("ACTUAL_NATIVE_CLAIM.json"))["task"],current_task=C["claim"],previous_head=C["base_commit"],same_owner=True,distinct_task=True,expired_or_failed_task_is_not_current_authority=True,root_live_check_required=True,activation_delegated=False))
+contract=json.loads(oldbytes("TARGET_CONTRACTS.json"));t=contract["targets"][0]
+t.update(prefix="unused_source",review_commit=C["review_commit"],candidate_commit=C["source_commit"],review_pin=review_pin,source=source,audit=audit,source_file=source_path,audit_file=audit_path,review_file=review_path,public_file=public_path,public_pin=public_pin,review_static_count=422,source_classification="OBSERVED_FIVE_UNUSED_PARAMETER_REPAIR_SOURCE_ONLY_UNCOMPILED",source_graft_file="OuterElevenTenEightEighteenFourteenthSupport.lean.txt",audit_graft_file="FullTypeAudit.lean.txt",review_graft_file="INDEPENDENT_SOURCE_REVIEW.json",review_prefix="unused_review")
+put("TARGET_CONTRACTS.json",contract)
+binding=json.loads(oldbytes("SOURCE_REVIEW_BINDING.json"));binding.update(source_authorities=authorities,current_source_candidate=C["source_commit"],current_source_review=C["review_commit"],root_source_authentication=dict(commit=C["root_auth_commit"],file="unused_root_authentication/ROOT_SOURCE_AUTHENTICATION.json",**fp((P/"unused_root_authentication/ROOT_SOURCE_AUTHENTICATION.json").read_bytes())))
+put("SOURCE_REVIEW_BINDING.json",binding)
+closure=json.loads(oldbytes("EXACT_SOURCE_CLOSURE.json"));closure["current_source_review"]=C["review_commit"];put("EXACT_SOURCE_CLOSURE.json",closure)
+put("UNUSED_BASELINE_ROWS.json",dict(schema=1,commit=C["base_commit"],root=C["base_root"],packet_tree=C["base_packet_tree"],rows=list(BASE.values())))
+put("UNUSED_NATIVE_AND_RESTORATION_BINDINGS.json",dict(schema=1,baseline_commit=C["base_commit"],native_stage_body=json.loads(oldbytes("EQUALITIES_NATIVE_AND_RESTORATION_BINDINGS.json"))["native_stage_body"],native_stage_body_unchanged=True,current_scope=C["scope"],accepted_restore_only=51,new_native_targets=[module],old_accepted_proof_processes=0,limits=pins["limits"],runtime=pins["runtime"],restoration_helpers_unchanged=["runtime_helpers.py","restore_imports.py","consumer_runtime_hydrate.py"],current_operative_source=source_path,current_operative_audit=audit_path,source_review_commit=C["review_commit"],root_source_authentication_commit=C["root_auth_commit"],accepted_prefix_admission="80cb2942d676005f5e678a35b413d922b9d90b7a",selected_original_custody="e00231b31c77f954b165b01433c7efeaf93e563e",previous_failed_original=C["failure_commit"],previous_aggregate="FAILED_NO_NEW_OBJECT",current_native_status="NOT_RUN",roles=roles))
+projection=json.loads(oldbytes("EQUALITIES_PROJECTION_CONTRACT.json"))
+for n,v in projection["paths"].items():
+ if n.endswith("/lean/P196/Actual196NongrowthAdjacency/"+module.rsplit(".",1)[1]+".lean"):projection["paths"][n]={"bytes":source["bytes"],"sha256":source["sha256"]}
+projection["historical_temp_prefix_retained"]=True;projection["new_route"]=C["branch"];put("UNUSED_PROJECTION_CONTRACT.json",projection)
+put("UNUSED_PREPARATION_HISTORY.json",dict(schema=1,observations=[dict(kind="FUNCTIONS_RUNTIME_REPLACEMENT",stage="before gate builder or Git publication",unsaved_cloud_preparation_lost=True,source_review_durable=True,gate_git_mutations=0,root_notified=True,recovery="Exact local source/review and necessary saved Git body reads. Complete 3281 baseline identities and two activation overrides reauthenticated.")],candidate_execution=roles["execution"],no_source_changes_by_gate_author=True))
+put("UNUSED_HISTORICAL_METADATA_QUALIFICATION.json",dict(schema=1,operative_prefix="UNUSED_",historical_prefixes=["EQUALITIES_","REFLEXIVITY_"],historical_current_source_prefixes=["current_source/","current_review/","source_authorities/FourteenthJoint/"],old_reports_and_labels_exact=True,operative_source=source_path,operative_review=review_path,old_ACTUAL_NATIVE_CLAIM_archived=C["archive_prefix"]+"ACTUAL_NATIVE_CLAIM.json",qualification="Retained historical planning, source, native-failure and control documents describe their original freezes. Current selection is exclusively the new pins, UNUSED contracts, current source review and new strict task. No historical approval is relabeled current."))
+
+controller=oldbytes("run_gate.py").decode();controller_before=controller;cd=[]
+def creplace(label,before,after,count=1):
+ global controller
+ assert controller.count(before)==count,(label,controller.count(before),count)
+ cd.append(dict(label=label,before=before,after=after,occurrences=count))
+ controller=controller.replace(before,after)
+creplace("schema","SCHEMA = 'p196-r64-eight18-fourteenth-equalities-native-v1'","SCHEMA = "+repr(C["schema"]))
+old_target=re.search(r"EXACT_TARGETS = \(\n.*?\n\)",controller,re.S).group(0)
+new_target="EXACT_TARGETS = (\n    ("+json.dumps(module)+","+json.dumps(source["sha256"])+","+json.dumps(audit["sha256"])+"),\n)"
+creplace("current_source_hash",old_target,new_target)
+old_authority=re.search(r"^EXACT_SOURCE_AUTHORITIES = .+$",controller,re.M).group(0)
+creplace("genuine_current_source_authority",old_authority,"EXACT_SOURCE_AUTHORITIES = "+json.dumps(authorities,separators=(",",":")))
+creplace("fresh_task_and_branch","TASK = 'p196-r64-eight18-fourteenth-equalities-native-51-1-1'\nBRANCH = 'research/f86-eight18-fourteenth-equalities-native-20261225'","TASK = "+repr(C["task"])+"\nBRANCH = "+repr(C["branch"]))
+old_code_line=re.search(r"^CODE = .+$",controller,re.M).group(0)
+code_names=json.loads(old_code_line[len("CODE = "):]);assert len(code_names)==18
+code_names.append(C["archive_prefix"]+"run_gate.py")
+creplace("explicit_archived_controller_code_authority",old_code_line,"CODE = "+json.dumps(code_names,separators=(",",":")))
+insert=(W/"state/UNUSED_VALIDATION_INSERTION.py.txt").read_text()
+creplace("complete_failed51_and_current_repair_validation","def preflight(packet, pins):",insert+"def preflight(packet, pins):")
+creplace("fresh_workflow_path",'".github/workflows/research-f86-eight18-fourteenth-equalities-native-20261225.yml"',json.dumps(C["workflow"]))
+marker='        "CURRENT_EQUALITIES_REVIEW_BINDINGS.json", "CURRENT_EQUALITIES_REVIEW_GRAFT.json",'
+extra='\n        "UNUSED_BASELINE_PRESERVATION.json", "UNUSED_BASELINE_ROWS.json",\n'
+extra+=''.join('        '+json.dumps(g["tag"]+"_BINDINGS.json")+', '+json.dumps(g["tag"]+"_GRAFT.json")+',\n' for g in GRAFTS)
+creplace("new_required_immutable_authorities",marker,marker+extra.rstrip("\n"))
+creplace("fresh_current_control_status","PASS_EIGHT18_FOURTEENTH_EQUALITIES51_SOURCE_CONTROL_REVIEW_INACTIVE",C["required_status"])
+creplace("exact_new_task_fence",'and claim["fence"] == pins.get("native_task_fence") == 2','and claim["fence"] == pins.get("native_task_fence") == 1')
+marker='        ("PREFIX_ADMISSION_BODY_BINDINGS.json", "PREFIX_ADMISSION_GRAFT.json", "accepted_prefix",\n         "80cb2942d676005f5e678a35b413d922b9d90b7a", 4, "2348f6bf84c5c35183315dfc9d346c3f3993ec88"),'
+extra="\n"+"\n".join('        ('+json.dumps(g["tag"]+"_BINDINGS.json")+', '+json.dumps(g["tag"]+"_GRAFT.json")+', '+json.dumps(g["prefix"])+',\n         '+json.dumps(g["commit"])+', '+str(g["count"])+', '+json.dumps(g["tree"])+'),' for g in GRAFTS)
+creplace("complete_current_source_review_auth_failure_grafts",marker,marker+extra)
+old_contract='''        need(source == (packet / "current_source" / contract["source_graft_file"]).read_bytes()
+             and audit == (packet / "current_source" / contract["audit_graft_file"]).read_bytes()
+             and (packet / EXACT_SOURCE_AUTHORITIES[target["module"]]["file"]).read_bytes() ==
+                  (packet / "current_review" / contract["review_graft_file"]).read_bytes()'''
+creplace("operative_source_review_graft_paths",old_contract,old_contract.replace('"current_source"','"unused_source"').replace('"current_review"','"unused_review"'))
+marker='    handoff, manifest, modules, graph = validate_original_authority(packet, pins, helper, restore)'
+creplace("strict_current_successor_validation_call",marker,'    validate_unused_successor(packet, pins)\n'+marker)
+restored=controller
+for g in reversed(cd):
+ assert restored.count(g["after"])==g["occurrences"],g["label"]
+ restored=restored.replace(g["after"],g["before"])
+assert restored==controller_before
+native=lambda s:s[s.index("        def stage("):s.index('        need(len(record["targets"])',s.index("        def stage("))]
+assert native(controller)==native(controller_before)
+assert fp(native(controller))["bytes"]==3921 and fp(native(controller))["sha256"]=="cf701320973affb53622df91766874e6afdcfec3c8a74501eb03154af646cfa4"
+put("run_gate.py",controller)
+put("UNUSED_CONTROLLER_DELTA.json",dict(schema=1,baseline_commit=C["base_commit"],before=fp(controller_before),after=fp(controller),group_count=len(cd),groups=cd,whole_inverse=True,native_body_unchanged=fp(native(controller))))
+workflow=oldbytes("WORKFLOW.yml").decode();workflow_before=workflow;wd=[]
+def wreplace(label,before,after,count=1):
+ global workflow
+ assert workflow.count(before)==count,(label,workflow.count(before),count)
+ wd.append(dict(label=label,before=before,after=after,occurrences=count));workflow=workflow.replace(before,after)
+old_route="f86-eight18-fourteenth-equalities-native"
+wreplace("fresh_name_branch_packet_active_workflow",old_route,"f86-eight18-fourteenth-unused-parameters-native",workflow.count(old_route))
+wreplace("matching_bootstrap_schema","p196-r64-eight18-fourteenth-equalities-native-v1",C["schema"])
+wreplace("current_bootstrap_failure_label","Disabled or mismatched Eight18 single-module equalities gate","Disabled or mismatched Eight18 single-module private-parameter gate")
+wreplace("new_exact_original_source_projection",json.dumps({"bytes":77775,"sha256":"d5ed2580d0b82318811dcabe5a0dabbc65529d5103263541a77dc2244a3f7c11"},separators=(",",":")),json.dumps({"bytes":source["bytes"],"sha256":source["sha256"]},separators=(",",":")))
+restored=workflow
+for g in reversed(wd):
+ assert restored.count(g["after"])==g["occurrences"],g["label"]
+ restored=restored.replace(g["after"],g["before"])
+assert restored==workflow_before
+put("WORKFLOW.yml",workflow)
+put("UNUSED_WORKFLOW_DELTA.json",dict(schema=1,baseline_commit=C["base_commit"],before=fp(workflow_before),after=fp(workflow),group_count=len(wd),groups=wd,whole_inverse=True,preservation_runtime_and_cache_code_unchanged=True,retained_temporary_prefix="r64-eight18-fourteenth-equalities",retained_upload_label=projection["actual_upload_label"]))
+finalization=json.loads(oldbytes("FINALIZATION_CONTRACT.json"));finalization["roles"]=roles
+finalization["allowed_root_finalization"]["active_workflow"]="Root alone adds byte-identical WORKFLOW.yml at proposed_workflow after full readbacks, genuine current controls, live same-task owner64/bowen/fence1 and unused-route checks."
+put("FINALIZATION_CONTRACT.json",finalization)
+req=json.loads(oldbytes("CONTROL_REVIEW_REQUIREMENTS.json"))
+req.update(required_approval_status=C["required_status"],approved_code_files=code_names,approved_code_sha256={},current_file_count=0,pin_count=0,immutable_approval_count=0,inverse_groups={"controller":len(cd),"workflow":len(wd),"config_non_file":None},fence_snapshot=1,current_source_review={"commit":C["review_commit"],"candidate":C["source_commit"],"actual_schema":1,"per_target_scope":{"new_modules":1,"endpoints":1},"actual_check_count":422,"current_reviewed_source_files":12,"current_review_additions":35},author_data_recipe="UNUSED_DATA_INPUT_RECIPE.json",roles=roles)
+req["required"]=[
+ "Read the complete current controller/workflow and all exact forward/inverse changes. Preserve the unchanged 3921-byte native stage body, all helpers, restoration implementation and resource/runtime guards; no controller/helper/AST/native execution is part of review.",
+ "Authenticate the exact actual 95bcbef8 failed51 baseline, all 3281 original bodies, genuine d9b409 control report and two activation-only overrides. Every overwritten original is archived under prior/equalities51_actual; every unchanged original retains its exact path/hash/mode.",
+ "Preserve the exact 51 accepted source/object/provider records and Root80cb two-prefix admission. No accepted proof is compiled, replayed or audited again; previous strict compile remains failed with no new object.",
+ "Verify the sole 68734 five-name repair, complete genuine33408 review/422 checks and Root341d authentication, all twelve source and thirty-five review bodies, whole five-token inverse and actual original five diagnostics.",
+ "Verify the unchanged complete17/14/five public source and imported audit types including initial LF, exact52 nodes/88 project/5 Std graph, and source-only status.",
+ "Verify the genuine new distinct task owner64/bowen/fence1 snapshot, disabled pins, exact two-key pending-control descriptor, complete immutable map and all19 code hashes. Root separately checks live ownership and unused route.",
+ "Verify the original source/object modes, CRCs, nullable trace/replay fields, known cache preseed units and all runtime5151 guards remain exact. No new provider, object reconstruction, accepted rebuild or archive acquisition is part of authoring.",
+ "Verify the retained nine-member projection and unchanged16MiB bounds. The complete sealed ZIP precedes projection; upload label and temporary evidence prefix remain explicitly historical generic transport names, with current source hash and unique run identity.",
+ "Reproduce the current pure DATA report exactly. Prior 29429 author and17460 independent controls remain genuine historical evidence, without a claimed current full rerun.",
+]
+put("CONTROL_REVIEW_REQUIREMENTS.json",req)
+put("UNUSED_SOURCE_AUTHORITY_BINDING.json",dict(schema=1,source_commit=C["source_commit"],source_review_commit=C["review_commit"],root_authentication_commit=C["root_auth_commit"],source_authorities=authorities,source_status="PASS_UNCOMPILED",new_native_acceptance=False,original17_14_five_retained=True,old_source_and_all_histories_preserved=True))
+(W/"state/CURRENT_PINS_WITHOUT_FILES.json").write_bytes(dump({k:v for k,v in pins.items() if k!="files"}))
+(W/"state/BUILD_DRAFT_STATE.json").write_bytes(dump(dict(grafts=[{k:v for k,v in g.items() if k!="rows"} for g in GRAFTS],changed=list(CHANGED),added=list(ADDED),archived=ARCHIVED,code_names=code_names,controller_groups=len(cd),workflow_groups=len(wd),source=source,audit=audit,review_pin=review_pin,public_pin=public_pin,current_rows_pending=True)))
+print(json.dumps(dict(status="INACTIVE_DRAFT_CODE_AND_AUTHORITY_COMPLETE",changed=len(CHANGED),added=len(ADDED),grafts=[(g["prefix"],g["count"],g["tree"]) for g in GRAFTS],controller=fp(controller),workflow=fp(workflow),inverse_groups=[len(cd),len(wd)],native_unit=fp(native(controller)))))
