@@ -1,0 +1,117 @@
+function checkThreeSixFourteen(I,U,G,P) {
+  const checks=[],ck=(name,value)=>checks.push({name,pass:!!value});
+  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const pin=(text,v)=>{const b=U.utf8encode(text);return b.length===v.bytes&&U.sha256(b)===v.sha256&&G(b,U)===v.git_blob;};
+  const balanced=t=>{const a=[],q={")":"(","]":"[","}":"{"};for(const c of t){if("([{".includes(c))a.push(c);else if(")]}".includes(c)&&a.pop()!==q[c])return false;}return a.length===0;};
+  const C=I.candidate,S=C.source,A=C.audit,B=C.assembly.public_proof,Q=C.assembly.new_growing_proof;
+  const ds=P.declarations(S),pub=ds.filter(x=>!x.private),aud=P.auditExamples(A);
+  ck("complete source pin",pin(S,C.source_pin));
+  ck("complete audit pin",pin(A,C.audit_pin));
+  ck("both origins equal paired commit",C.source_commit===C.audit_commit&&C.source_commit===I.pair_actual.sha);
+  ck("actual paired tree",I.pair_actual.tree.sha===I.pair_tree);
+  ck("actual sole parent",eq(I.pair_actual.parents.map(x=>x.sha),[I.pair_parent]));
+  ck("exact two source additions",I.pair_delta.files.length===2&&I.pair_delta.files.every(x=>x.status==="added"&&[C.source_path,C.audit_path].includes(x.filename)));
+  ck("both complete paired readbacks",I.pair_readbacks.length===2&&I.pair_readbacks.every(x=>x.complete_exact&&x.path_exact));
+  ck("complete actual source path",I.pair_path_chain.length===4&&I.pair_path_chain.every(x=>!x.tree.truncated&&x.tree.tree.some(y=>y.path===x.entry.path&&y.sha===x.entry.sha)));
+  ck("actual paired source leaf",I.pair_sources_tree.tree.some(x=>x.path==="ThreeSixFourteenIncomingObstruction.lean.txt"&&x.sha===C.source_pin.git_blob));
+  ck("actual paired audit leaf",I.pair_sources_tree.tree.some(x=>x.path==="ImportedAudit.lean.txt"&&x.sha===C.audit_pin.git_blob));
+  ck("one public declaration",pub.length===1&&pub[0].name===C.endpoint);
+  ck("eleven reused plus two new declarations",ds.length===13&&C.assembly.literal_donors.length===11);
+  ck("exact raw public header",pub[0].raw_type===C.raw_type);
+  ck("exact raw type pin",pin(C.raw_type,C.raw_type_pin));
+  ck("exact trimmed type pin",pin(C.raw_type.trim(),C.trim_type_pin));
+  ck("literal complete standalone audit",aud.length===1&&aud[0].raw_type===C.raw_type);
+  ck("all nine explicit callers",eq(P.explicitArguments(C.raw_type),["k","W","d","hk","hcanon","hW","h0","h1","h2"]));
+  ck("literal full audit application",aud[0].body.trim()==="by\n  exact "+C.module+"."+C.endpoint+" k W d hk hcanon hW h0 h1 h2");
+  ck("raw type balanced",balanced(C.raw_type));
+  ck("source delimiters balanced",balanced(S));
+  ck("audit delimiters balanced",balanced(A));
+  ck("Foundation and Global only direct imports",eq(S.split("\n").filter(x=>x.startsWith("import ")),["import P196.Foundations.LychrelDigitSums","import P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal"]));
+  ck("standalone audit imports candidate",A.startsWith("import "+C.module+"\n"));
+  ck("source namespace opens",S.includes("open DecimalDigits FoldedDecimal Lychrel196"));
+  ck("audit namespace opens",A.includes("open DecimalDigits FoldedDecimal Lychrel196"));
+  ck("strict implicit settings",S.includes("set_option autoImplicit false")&&A.includes("set_option autoImplicit false"));
+  ck("synchronous elaboration settings",S.includes("set_option Elab.async false")&&A.includes("set_option Elab.async false"));
+  ck("no proof escape",!/\b(sorry|admit|axiom|unsafe)\b/.test(S));
+  ck("no linter relaxation",!S.includes("linter.")&&!A.includes("linter."));
+  ck("source axiom print",S.includes("#print axioms "+C.module+"."+C.endpoint));
+  ck("audit axiom print",A.includes("#print axioms "+C.module+"."+C.endpoint));
+  ck("complete exact source assembly",S===C.assembly.preamble+C.assembly.literal_donors.map(x=>x.text).join("")+Q+C.assembly.public_header+B+C.assembly.postamble);
+  const providerDecls={};
+  for(const [key,F]of Object.entries(I.providers)) {
+    ck("whole evidence pin "+key,pin(F.text,F.pin));
+    ck("returned Git identity "+key,F.returned_git===F.pin.git_blob);
+    if(key.endsWith("_source"))providerDecls[key]=P.declarations(F.text);
+  }
+  for(const D of C.assembly.literal_donors) {
+    const key=D.name==="ng_zero_one_up_to_eight"?"small_ng_source":"generic_source";
+    const old=providerDecls[key].find(x=>x.name===D.name),now=ds.find(x=>x.name===D.name);
+    ck("accepted private declaration "+D.name,old&&old.private&&old.whole===D.text);
+    ck("literal whole declaration reuse "+D.name,now&&now.private&&now.whole===D.text);
+    ck("exact donor origin "+D.name,eq(D.origin,I.providers[key].origin));
+  }
+  const genericResult=JSON.parse(I.providers.generic_acceptance.text);
+  const smallResult=JSON.parse(I.providers.small_ng_acceptance.text);
+  for(const [name,result,key]of [["generic",genericResult,"generic_source"],["small_ng",smallResult,"small_ng_source"]]) {
+    const R=I.selected_accepted_records[name],found=result.accepted.find(x=>x.module===R.module);
+    ck("selected saved accepted record "+name,eq(found,R));
+    ck("accepted source digest "+name,R.source_sha256===I.providers[key].pin.sha256&&R.source_bytes===I.providers[key].pin.bytes);
+    ck("all three accepted receipts "+name,R.status==="STANDALONE_ACCEPTED_MODULE"&&R.stage_receipts.length===3&&R.stage_receipts.every(x=>x.status==="PASS"));
+    ck("saved result has no blockers "+name,result.checks_failed===0&&result.blockers.length===0);
+  }
+  const GR=JSON.parse(I.providers.global_acceptance.text),GI=JSON.parse(I.providers.global_intake.text),GB=JSON.parse(I.providers.global_import_bindings.text);
+  const GM=GI.modules.find(x=>x.module===GR.module),BM=GB.modules.find(x=>x.expected.module===GR.module);
+  ck("literal Global selected accepted record",eq(GR,I.selected_accepted_records.global));
+  ck("accepted Global source digest",GR.source_bytes===I.providers.global_source.pin.bytes&&GR.source_sha256===I.providers.global_source.pin.sha256);
+  ck("Global native three PASS receipts",GR.status==="STANDALONE_ACCEPTED_MODULE"&&GR.stage_receipts.length===3&&GR.stage_receipts.every(x=>x.status==="PASS"));
+  ck("previous successful Global intake",GI.status==="ORIGINAL_BYTES_AND_SIX_NATIVE_RECEIPTS_VERIFIED"&&GI.checks_failed===0&&GI.blockers.length===0&&GI.checks_passed===518);
+  ck("intake exact Global source",GM.source.git_blob===I.providers.global_source.pin.git_blob&&GM.source.sha256===I.providers.global_source.pin.sha256);
+  ck("intake exact Global acceptance",GM.accepted_module.git_blob===I.providers.global_acceptance.pin.git_blob);
+  ck("existing original import closure binding",BM.source_member.git_blob===I.providers.global_source.pin.git_blob&&BM.intake_review.git_blob===I.providers.global_intake.pin.git_blob);
+  ck("original object metadata agrees",BM.object.sha256===GR.object.sha256&&BM.object.bytes===GR.object.bytes&&GM.object.sha256===GR.object.sha256);
+  for(let i=0;i<3;i++){
+    const F=I.providers["global_stage_"+i],R=JSON.parse(F.text);
+    ck("saved Global stage PASS "+i,R.module===GR.module&&R.status==="PASS"&&R.returncode===0&&!R.failure&&!R.timed_out&&!R.interrupted);
+    ck("saved Global stage digest "+i,GR.stage_receipts[i].sha256===F.pin.sha256);
+  }
+  const GP=providerDecls.global_source.find(x=>x.name==="actual196_outer_one_tail");
+  ck("exact accepted public Global type",GP&&!GP.private&&GP.raw_type===I.global_public_api.raw_type);
+  ck("intake complete Global type",GM.full_public_types[I.global_public_api.endpoint]===GP.raw_type.trim());
+  ck("all five Global callers",eq(P.explicitArguments(GP.raw_type),["t","d","W","hc","hzero"]));
+  ck("Global no positive-clock premise",!GP.raw_type.includes("0 < t")&&!GP.raw_type.includes("0<t"));
+  ck("Global direct application on SAME predecessor",B.includes(I.global_public_api.endpoint+"\n        (k-1) r L hprev hp0n"));
+  ck("Global public theorem not copied",!ds.some(x=>x.name==="actual196_outer_one_tail"));
+  ck("Global first bound projection",B.includes("have hbound := hglobal.1"));
+  ck("positive current clock retained",C.raw_type.includes("(hk : 0 < k)"));
+  ck("supplied actual canonical row retained",C.raw_type.includes("Canonical (orbit 196 k) d W"));
+  ck("width four caller retained",C.raw_type.includes("(hW : 4 ≤ W)"));
+  ck("all exact current prefix premises",[["0","3"],["1","6"],["2","14"]].every(([i,n])=>C.raw_type.includes("columnSum d W "+i+" = "+n)));
+  ck("False conclusion exact",C.raw_type.trim().endsWith(": False"));
+  ck("width-four reflection before predecessor",B.includes("rw [hi,h1,h2] at hs")&&B.indexOf("have hW5")<B.indexOf("actual_predecessor k W d hk hcanon hW5"));
+  ck("single SAME predecessor extraction",B.split("actual_predecessor k W d hk hcanon hW5").length===2);
+  ck("canonical history passed to Global",B.includes("obtain ⟨r,L,hprev,ha,hL,_hstep,hcols⟩"));
+  ck("all first-three joined targets",[0,1,2].every(i=>B.includes("(hcols "+i+" (by omega)).trans h"+i)));
+  ck("complete carry mode split",B.includes("by_cases hng : carry (columnSum r L) L = 0")&&B.includes("have hg : carry (columnSum r L) L = 1 := by omega"));
+  ck("NG accepted head-cell use",B.includes("ng_zero_zero (columnSum r L 0) 3"));
+  ck("NG actual outer-one identity",B.includes("have hp0n : columnSum r L 0 = 1"));
+  ck("NG shared reflected-one cut",B.includes("hng hl1 hh1n ht1"));
+  ck("NG accepted second-cell use",B.includes("ng_zero_one_up_to_eight (columnSum r L 1) 6"));
+  ck("NG actual second-thirteen identity",B.includes("have hp1n : columnSum r L 1 = 13"));
+  ck("growing generic accepted head use",Q.includes("growing_head_small")&&Q.includes("(growing_head p L 3 ha hg h0)"));
+  ck("growing old outer twelve",Q.includes("have hp0n : p 0 = 12"));
+  ck("same growing quotient correlation",Q.includes("high_transition p L 1 ha"));
+  ck("both first reflected-bit cases retained",Q.includes("carry p (L-1) = 0 ∨ carry p (L-1) = 1")&&Q.includes("rcases hbCases with hb0 | hb1"));
+  ck("growing second full affine identity",Q.includes("have hp1 : p 1 = 3+9*carry p (L-1)"));
+  ck("second reflected bit remains bounded",Q.includes("carry_bounded p L ha.2.2.1 (L-2)"));
+  ck("delayed remainder bound four",Q.includes("have hdelay : (p 1 + carry p (L-2))%10 ≤ 4"));
+  ck("other remainder bounded nine",Q.includes("have hrem : (p 2 + carry p 2)%10 < 10"));
+  ck("joined third fourteen contradiction",Q.includes("14 = (p 2 + carry p 2)%10 + (p 1 + carry p (L-2))%10"));
+  ck("both modes use same r/L",B.includes("(columnSum r L) L ha hL hg ht0 ht1 ht2"));
+  ck("bounded exact ownership searches empty",I.ownership.exact_supplier_searches.every(q=>I.ownership.search_results["search:"+q].results.length===0));
+  ck("current issue snapshot accounted",I.ownership.comments_count===I.ownership.comment_ids.length&&I.ownership.comments_count===226);
+  ck("ownership claim readback exact",I.ownership.claim_readback_exact);
+  ck("shared Root contribution disclosed",I.ownership.shared_contribution.includes("Root supplied"));
+  ck("all restricted operations zero",Object.values(I.operations).every(x=>x===0));
+  ck("source/native boundary explicit",I.native_acceptance===false&&I.lean_parse_verified===false&&I.original196_status==="UNDECIDED");
+  return {schema:"p196-three-six-fourteen-author-static-checks-v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks,blockers:checks.filter(x=>!x.pass).map(x=>x.name),native_acceptance:false,lean_parse_verified:false,scalar_diagnostics:0,accepted_proof_executions:0,original196_status:"UNDECIDED"};
+}

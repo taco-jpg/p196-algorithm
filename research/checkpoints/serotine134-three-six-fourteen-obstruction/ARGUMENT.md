@@ -1,0 +1,15 @@
+# Actual [3,6,14] obstruction
+
+Status: source-only, native pending. P196 remains UNDECIDED. Root95 supplied the preliminary two-mode argument; R134 checked the exact accepted interfaces and authored this implementation. No independent-discovery claim is made.
+
+The public theorem takes exactly nine arguments: k, W, d, positive current time, the supplied actual canonical row, W>=4, and its three folded columns3,6,14. It concludes False. It adds no fourth-column, predecessor-clock, First228, or occurrence hypothesis.
+
+At W4, symmetry identifies current columns1 and2, contradicting6=14. This establishes W>=5 before the unchanged accepted predecessor helper is applied. That helper selects ONE canonical actual predecessor r at k-1, keeps L>=4, admissibility, exact next width and the full all-column join. The proof derives all three emitted targets on this same row and splits its terminal carry0/1.
+
+In the nongrowing case, exact accepted ng_zero_zero at emitted3 yields predecessor outer1, low1=0 and reflected1=1. Exact accepted ng_zero_one_up_to_eight at emitted6 yields predecessor second13. The accepted PUBLIC Actual196OuterOneGlobal.actual196_outer_one_tail is applied directly to (k-1), r, L, hprev, and that same outer-one identity. Its first projection gives second<=10. No positivity or width premise is required by this public supplier, so k=1 creates no missing earlier-clock obligation. The contradiction is13<=10; the third nongrowing cell is unnecessary.
+
+In the growing case, the accepted generic head helper gives predecessor outer12 and low1=1. Write b for reflected1 and c for reflected2. Both remain binary; b is never selected to zero. The accepted quotient transition and emission identity give b=(p1+c)/10 and6=(p1+1)%10+(12+b)%10. The source handles both b cases to derive p1=3+9b. The delayed contribution to the third emission is then(3+9b+c)%10<=4; the other remainder is at most9. The exact joined third target14 is therefore impossible. All three growing-cell indices are below L because L>=4, so the smallest permitted predecessor widths are covered without an added width assumption.
+
+The eleven accepted private declarations are copied literally, including their complete trailing declaration bytes. The public Global theorem is imported and applied, never private-copied. Complete accepted whole sources, selected three-PASS records, Global's prior518-check successful intake report, and its exact saved stage receipts are preserved in the author input. Only known UTF8 evidence was read; no original endpoint, binary payload, intake, accepted proof, scalar diagnostic, Lean command, native action or ref mutation was performed.
+
+Author static checks:147 PASS,0 failures. They verify byte custody, exact donor reuse, full source/audit/API shape and proof-interface bindings. They are not Lean elaboration or independent mathematical review. The candidate needs the ordinary genuine source/API review and later native gate. A future consumer may combine this obstruction with SixThirteenNine to remove its z=1 nongrowing arm; that separate composition is not silently added here.

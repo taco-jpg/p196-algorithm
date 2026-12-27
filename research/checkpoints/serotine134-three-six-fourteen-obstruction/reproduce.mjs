@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const dir=path.dirname(fileURLToPath(import.meta.url));
+const read=name=>fs.readFileSync(path.join(dir,name),'utf8');
+const manifest=JSON.parse(read('AUTHOR_INPUTS_MANIFEST.json'));
+const utilities=read('evidence_utilities.js');
+const U=Function(utilities+';return makeEvidenceUtilities;')();
+const G=Function(utilities+';return defsGitBlob;')();
+const u=U();
+const verify=(text,pin)=>{const bytes=u.utf8encode(text);if(bytes.length!==pin.bytes||u.sha256(bytes)!==pin.sha256||G(bytes,u)!==pin.git_blob)throw new Error('Input identity mismatch');};
+const text=manifest.parts.map(p=>{const text=read(p.path);verify(text,p);return text;}).join('');
+verify(text,manifest.whole);
+const P=Function(read('LEAN_TEXT.js')+';return {declarations,explicitArguments,auditExamples};')();
+const check=Function(read('check_source.js')+';return checkThreeSixFourteen;')();
+const result=check(JSON.parse(text),u,G,P);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read('AUTHOR_CHECKS.json'))))throw new Error('Saved source check differs');
+console.log(JSON.stringify(result,null,2));
