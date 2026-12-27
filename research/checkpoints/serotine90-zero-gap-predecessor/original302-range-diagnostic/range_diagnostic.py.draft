@@ -1,0 +1,360 @@
+# SOURCE-ONLY UNFINISHED RANGE DRAFT. Superseded before completion by terminal306 log relay.
+# No workflow, activation, provider request or cancellation was executed.
+#!/usr/bin/env python3
+"""Bounded selected-member diagnostic only; never whole-archive or native admission."""
+import base64
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import signal
+import stat
+import struct
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+import zlib
+
+SPEC_GIT = "e6e60f46e3921adcf07b99094890e7a25db3d986"
+REPOSITORY = "taco-jpg/p196-algorithm"
+
+
+class Rejected(Exception):
+    pass
+
+
+def require(ok, message):
+    if not ok:
+        raise Rejected(message)
+
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "computed_git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def projected(row):
+    require(type(row) is dict and type(row.get("bytes")) is int and row["bytes"] >= 0,
+            "Invalid byte record")
+    sha, git = row.get("sha256"), row.get("computed_git_blob", row.get("git_blob"))
+    require(type(sha) is str and re.fullmatch("[0-9a-f]{64}", sha)
+            and type(git) is str and re.fullmatch("[0-9a-f]{40}", git), "Incomplete byte record")
+    if "git_blob" in row and "computed_git_blob" in row:
+        require(row["git_blob"] == row["computed_git_blob"], "Conflicting Git identities")
+    return {"bytes": row["bytes"], "sha256": sha, "computed_git_blob": git}
+
+
+def decode_json(raw):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            require(key not in result, "Duplicate JSON key")
+            result[key] = value
+        return result
+    def constant(_):
+        raise Rejected("Nonfinite JSON number")
+    return json.loads(raw.decode("utf-8", errors="strict"),
+                      object_pairs_hook=pairs, parse_constant=constant)
+
+
+def relative(name, directory=False):
+    require(type(name) is str and name and "\0" not in name and "\\" not in name
+            and not name.startswith("/") and ":" not in name, "Unsafe member path")
+    text = name[:-1] if directory and name.endswith("/") else name
+    p = PurePosixPath(text)
+    require(p.parts and all(x not in ("", ".", "..") for x in text.split("/"))
+            and str(p) == text, "Noncanonical member path")
+    return p
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+class RemoteRanges(io.RawIOBase):
+    def __init__(self, owner, url, size):
+        super().__init__()
+        self.owner, self.url, self.size, self.pos = owner, url, size, 0
+        self.cache = []
+
+    def seekable(self):
+        return True
+
+    def readable(self):
+        return True
+
+    def tell(self):
+        return self.pos
+
+    def seek(self, offset, whence=0):
+        target = offset if whence == 0 else self.pos + offset if whence == 1 else self.size + offset
+        require(whence in (0, 1, 2) and type(target) is int and 0 <= target <= self.size,
+                "ZIP seek outside the fixed artifact")
+        self.pos = target
+        return target
+
+    def read(self, count=-1):
+        if count is None or count < 0:
+            count = self.size - self.pos
+        count = min(count, self.size - self.pos)
+        require(0 <= count <= self.owner.limits["individual_range_bytes"], "Unbounded ZIP read")
+        if count == 0:
+            return b""
+        start, end = self.pos, self.pos + count
+        for lo, data in self.cache:
+            if lo <= start and end <= lo + len(data):
+                self.pos = end
+                return data[start-lo:end-lo]
+        data = self.owner.range_read(self.url, start, end-1)
+        self.cache.append((start, data))
+        self.pos = end
+        return data
+
+
+class Diagnostic:
+    def __init__(self):
+        self.started = time.monotonic()
+        self.workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+        self.out = Path(os.environ["RUNNER_TEMP"]).resolve() / "p196-original302-range-evidence"
+        self.out.mkdir(mode=0o700, exist_ok=False)
+        self.counts = {"old_run_status_requests": 0, "old_run_cancel_requests": 0,
+                       "original302_artifact_endpoint_requests": 0,
+                       "range_requests": 0, "range_response_bytes": 0, "api_response_bytes": 0}
+        self.console_bytes = 0
+        self.authenticated = {}
+        self.exported = []
+        self.phase = "SOURCE_PREFLIGHT"
+        self.terminal_confirmed = False
+        self.status = "PARTIAL_SELECTED_MEMBER_DIAGNOSTIC"
+        self.failure = None
+        self.spec = None
+        self.limits = {"artifact_bytes": 12582912, "artifact_files": 512}
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+        self.save_json("receipts/start.json", {"schema": "p196-original302-range-start-v1",
+                       "source_commit": os.environ.get("GITHUB_SHA"),
+                       "run_id": os.environ.get("GITHUB_RUN_ID"),
+                       "attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+                       "native_execution": False, "whole_archive_authentication": False})
+        self.persist_counts()
+
+    def remaining(self):
+        left = 355 - (time.monotonic() - self.started)
+        require(left > 0, "Internal diagnostic deadline expired")
+        return left
+
+    def save(self, name, raw):
+        path = self.out / relative(name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(path.name + ".writing")
+        with temporary.open("wb") as stream:
+            stream.write(raw)
+            stream.flush()
+        os.replace(temporary, path)
+        return identity(raw)
+
+    def save_json(self, name, value):
+        return self.save(name, (json.dumps(value, sort_keys=True, indent=2) + "\n").encode())
+
+    def persist_counts(self):
+        self.save_json("receipts/request-counts.json", {
+            "counts": self.counts, "old_run_terminal_confirmed": self.terminal_confirmed,
+            "prior82_connector_requests": 1, "possible306_request_actual": None,
+            "possible306_request_maximum": 1,
+            "combined_original302_request_upper_bound": 2 + self.counts["original302_artifact_endpoint_requests"],
+            "no_whole_archive_authentication": True})
+
+    def preflight(self):
+        spec_path = Path(__file__).with_name("range-spec.json")
+        raw = spec_path.read_bytes()
+        require(identity(raw)["computed_git_blob"] == SPEC_GIT, "Wrong frozen range spec")
+        self.spec = decode_json(raw)
+        self.limits = self.spec["limits"]
+        require(self.spec["repository"] == REPOSITORY
+                and os.environ.get("GITHUB_REPOSITORY") == REPOSITORY, "Wrong repository")
+        require(os.environ.get("GITHUB_REF") == "refs/heads/" + self.spec["branch"]
+                and os.environ.get("GITHUB_RUN_ATTEMPT") == "1", "Wrong branch or attempt")
+        require(os.environ.get("GITHUB_RUN_ID") != str(self.spec["stale_run"]["id"]),
+                "The fallback cannot run within the stale attempt")
+        act_raw = (self.workspace / relative(self.spec["workflow"]["activation_path"])).read_bytes()
+        act = decode_json(act_raw)
+        own = Path(__file__).read_bytes()
+        require(act["state"] == "ROOT_BOUND_FOR_RANGE_DIAGNOSTIC"
+                and act["allow_cancel_exact_stale_run"] is True
+                and act["spec_git_blob"] == SPEC_GIT
+                and act["controller_git_blob"] == identity(own)["computed_git_blob"],
+                "Inactive or mismatched reviewed fallback")
+        for key in ("base_commit", "root_review", "fresh_range_clearance"):
+            require(type(act[key]) is str and re.fullmatch("[0-9a-f]{40}", act[key]),
+                    "Missing exact Root activation authority")
+        workflow = (self.workspace / relative(self.spec["workflow"]["active_path"])).read_bytes()
+        require(identity(workflow)["computed_git_blob"] == act["workflow_git_blob"],
+                "Active workflow differs from the reviewed source")
+        def git(*args):
+            self.remaining()
+            r = subprocess.run(["git", "-C", str(self.workspace), *args], check=True,
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5)
+            require(len(r.stdout) <= 16384 and len(r.stderr) <= 16384, "Unbounded local Git output")
+            return r.stdout
+        require(git("rev-parse", "HEAD").decode().strip() == os.environ["GITHUB_SHA"]
+                and git("rev-parse", "HEAD^").decode().strip() == act["base_commit"],
+                "Wrong clean parent or current source")
+        changed = git("diff", "--name-only", "-z", act["base_commit"], "HEAD").decode().split("\0")
+        require(set(filter(None, changed)) == {self.spec["workflow"]["active_path"],
+                self.spec["workflow"]["activation_path"]}, "Activation changes more than two exact paths")
+        self.save("source/range-spec.json", raw)
+        self.save("source/range_diagnostic.py", own)
+        self.save("source/workflow.yml", workflow)
+        self.save("source/run-activation.json", act_raw)
+        self.save_json("receipts/source-preflight.json", {"status": "PASS", "base_commit": act["base_commit"],
+                       "source_commit": os.environ["GITHUB_SHA"], "native_execution": False})
+
+    def api(self, kind, method, path):
+        self.remaining()
+        old = self.spec["stale_run"]["id"]
+        artifact = self.spec["original"]["artifact"]["id"]
+        allowed = {"status": ("GET", "/actions/runs/" + str(old), "old_run_status_requests"),
+                   "cancel": ("POST", "/actions/runs/" + str(old) + "/cancel", "old_run_cancel_requests"),
+                   "artifact": ("GET", "/actions/artifacts/" + str(artifact) + "/zip",
+                                "original302_artifact_endpoint_requests")}
+        require(kind in allowed and (method, path) == allowed[kind][:2], "Unapproved API route")
+        limit = self.spec["stale_run"]["status_get_limit"] if kind == "status" else 1
+        counter = allowed[kind][2]
+        require(self.counts[counter] < limit, "API request cap reached")
+        if kind == "artifact":
+            require(self.terminal_confirmed, "No acquisition while the old run is active or unknown")
+        token = os.environ.get("RANGE_DIAGNOSTIC_TOKEN")
+        require(type(token) is str and token, "Missing reviewed workflow token")
+        self.counts[counter] += 1
+        self.persist_counts()
+        sequence = sum(self.counts[k] for k in ("old_run_status_requests", "old_run_cancel_requests",
+                                              "original302_artifact_endpoint_requests"))
+        stem = "api/" + str(sequence).zfill(3) + "-" + kind
+        self.save_json(stem + ".intent.json", {"kind": kind, "method": method, "path": path,
+                       "request_count": self.counts[counter], "completed": False})
+        request = urllib.request.Request("https://api.github.com/repos/" + REPOSITORY + path,
+            data=b"" if method == "POST" else None, method=method,
+            headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+                     "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "p196-original302-range"})
+        try:
+            response = self.opener.open(request, timeout=min(self.limits["http_seconds"], self.remaining()))
+        except urllib.error.HTTPError as error:
+            response = error
+        with response:
+            status = response.code
+            location = response.headers.get("Location") if kind == "artifact" else None
+            if kind == "artifact":
+                raw = b""
+            else:
+                raw = response.read(self.limits["api_body_bytes"] + 1)
+                self.counts["api_response_bytes"] += len(raw)
+                self.persist_counts()
+                self.save(stem + ".body.original.json", raw)
+                require(len(raw) <= self.limits["api_body_bytes"], "API response exceeds its byte cap")
+        self.save_json(stem + ".result.json", {"kind": kind, "status": status,
+                       "body": identity(raw), "redirect_observed": location is not None,
+                       "redirect_url_saved": False})
+        return status, raw, location
+
+    def terminal_gate(self):
+        self.phase = "EXACT_OLD_RUN_TERMINAL_GATE"
+        old = self.spec["stale_run"]
+        while self.counts["old_run_status_requests"] < old["status_get_limit"]:
+            status, raw, _ = self.api("status", "GET", "/actions/runs/" + str(old["id"]))
+            require(status == 200, "Old-run status unavailable")
+            row = decode_json(raw)
+            require(row["id"] == old["id"] and row["head_sha"] == old["head_sha"]
+                    and row["run_attempt"] == old["attempt"] == 1
+                    and row["repository"]["full_name"] == REPOSITORY
+                    and row["name"] == old["workflow_name"], "Old-run identity or attempt differs")
+            if row["status"] == "completed":
+                require(type(row["conclusion"]) is str and row["conclusion"], "Terminal conclusion unavailable")
+                self.terminal_confirmed = True
+                self.persist_counts()
+                self.save_json("receipts/old-run-terminal.json", {
+                    "run_id": row["id"], "head_sha": row["head_sha"], "attempt": 1,
+                    "status": row["status"], "conclusion": row["conclusion"],
+                    "raw_status_record": identity(raw), "cancellation_requests": self.counts["old_run_cancel_requests"]})
+                return
+            require(row["status"] in ("queued", "in_progress", "waiting", "pending", "requested"),
+                    "Unrecognized nonterminal old-run status")
+            if self.counts["old_run_cancel_requests"] == 0:
+                code, _, _ = self.api("cancel", "POST", "/actions/runs/" + str(old["id"]) + "/cancel")
+                require(code in (202, 409), "Exact old-run cancellation unavailable")
+            time.sleep(min(old["poll_seconds"], self.remaining()))
+        raise Rejected("Exact old run was not confirmed terminal within the bounded status gate")
+
+    def storage_url(self):
+        self.phase = "SOLE_ORIGINAL302_ENDPOINT"
+        code, _, url = self.api("artifact", "GET",
+                               "/actions/artifacts/" + str(self.spec["original"]["artifact"]["id"]) + "/zip")
+        require(code == 302 and type(url) is str, "Original302 endpoint did not supply a storage redirect")
+        parsed = urllib.parse.urlsplit(url)
+        require(parsed.scheme == "https" and parsed.hostname is not None
+                and parsed.username is None and parsed.password is None
+                and parsed.port in (None, 443) and not parsed.fragment
+                and (parsed.hostname.endswith(".blob.core.windows.net")
+                     or parsed.hostname.endswith(".githubusercontent.com")
+                     or parsed.hostname.endswith(".amazonaws.com")), "Unsafe storage redirect")
+        return url
+
+    def range_read(self, url, start, end):
+        self.remaining()
+        total = self.spec["original"]["artifact"]["bytes"]
+        length = end - start + 1
+        require(type(start) is int and type(end) is int and 0 <= start <= end < total,
+                "Range is outside the exact original artifact")
+        require(length <= self.limits["individual_range_bytes"]
+                and self.counts["range_requests"] < self.limits["range_requests"]
+                and self.counts["range_response_bytes"] + length <= self.limits["range_response_bytes"],
+                "Range request or transferred-byte cap reached")
+        self.counts["range_requests"] += 1
+        number = self.counts["range_requests"]
+        self.persist_counts()
+        stem = "ranges/" + str(number).zfill(3)
+        record = {"start": start, "end": end, "total": total, "expected_bytes": length,
+                  "request_number": number, "status": "STARTED", "storage_url_saved": False,
+                  "authorization_forwarded": False}
+        self.save_json(stem + ".json", record)
+        request = urllib.request.Request(url, headers={"Range": "bytes=" + str(start) + "-" + str(end),
+                "Accept-Encoding": "identity", "User-Agent": "p196-original302-range"})
+        try:
+            response = self.opener.open(request, timeout=min(self.limits["http_seconds"], self.remaining()))
+        except urllib.error.HTTPError as error:
+            record.update(status="HTTP_REJECTED", http_status=error.code)
+            self.save_json(stem + ".json", record)
+            error.close()
+            raise Rejected("Storage range request was rejected")
+        raw = bytearray()
+        path = self.out / relative(stem + ".body.partial")
+        with response:
+            record.update(http_status=response.code, content_range=response.headers.get("Content-Range"),
+                          content_length=response.headers.get("Content-Length"),
+                          content_encoding=response.headers.get("Content-Encoding"))
+            self.save_json(stem + ".json", record)
+            require(response.code == 206
+                    and record["content_range"] == "bytes " + str(start) + "-" + str(end) + "/" + str(total)
+                    and record["content_length"] == str(length)
+                    and record["content_encoding"] in (None, "", "identity"),
+                    "Range status, bounds, total, length or encoding differs")
+            with path.open("xb") as stream:
+                while len(raw) < length:
+                    self.remaining()
+                    chunk = response.read(min(65536, length - len(raw)))
+                    require(chunk, "Truncated range body")
+                    raw.extend(chunk)
+                    stream.write(chunk)
+                    stream.flush()
+                    self.counts["range_response_bytes"] += len(chunk)
+                    self.persist_counts()
+                require(response.read(1) == b"", "Range body exceeds its declared length")
+        data = bytes(raw)
+        record.update(status="COMPLETE_RANGE_BYTES_ONLY", record=identity(data))
+        self.save_json(stem + ".json", record)
+        return data

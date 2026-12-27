@@ -20,7 +20,7 @@ import zipfile
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve(strict=True).parent
-SPEC_GIT = "407aa5161d31aa06b1ac58bc3b705cbc1999c6f4"
+SPEC_GIT = "06b5c2c591b164bb0bd3c816308f04f0007eb4e3"
 REPOSITORY = "taco-jpg/p196-algorithm"
 
 def require(condition, message):
@@ -224,8 +224,18 @@ def require_bound(spec):
             "Only the actually bound new diagnostic artifact may be requested")
     require(p["attempt"] == 1 and p["regular_files"] == p["payload_files"] + 1,
             "Wrong diagnostic attempt or inventory count")
-    for key in ("binding", "transport_result", "raw_export_index"):
-        pin_shape(p[key])
+    pin_shape(p["binding"])
+    for key, member in (("transport_result", "receipts/transport-result.json"),
+                        ("raw_export_index", "raw-export-index.json")):
+        leaf = p[key]
+        require(set(leaf) == {"member", "identity_resolution", "record"}
+                and leaf["member"] == member, "Wrong fixed diagnostic receipt route")
+        require(leaf["identity_resolution"] in ("OBSERVED_EXACT_PIN", "PINNED_PARENT_BINDING"),
+                "Unknown diagnostic leaf identity mode")
+        if leaf["identity_resolution"] == "OBSERVED_EXACT_PIN":
+            pin_shape(leaf["record"])
+        else:
+            require(leaf["record"] is None, "Do not invent an unobserved leaf identity")
     choice, selected = spec["source_decision"], spec["effective_scope"]
     require(type(choice) is dict and type(selected) is dict,
             "The genuine stage12 source decision has not been supplied")
@@ -372,6 +382,7 @@ class RemainingFiveHost:
         self.native_started = False
         self.native_failure = None
         self.parent_files = {}
+        self.resolved_parent_receipt_records = {}
         self.original_archive_records = {}
         self.parent_binding = None
         self.runtime = tmp / spec["paths"]["runtime_directory"]
@@ -711,7 +722,15 @@ class RemainingFiveHost:
                         "Unexpected second large carrier in diagnostic output")
                 destination = None
                 if name in selected_metadata:
-                    expected_record(projected(expected), projected(selected_metadata[name]), name)
+                    leaf = selected_metadata[name]
+                    pin_shape(expected)
+                    require(expected["bytes"] <= lim["small_json_bytes"], "Unbounded diagnostic receipt")
+                    if leaf["identity_resolution"] == "OBSERVED_EXACT_PIN":
+                        expected_record(projected(expected), projected(leaf["record"]), name)
+                    else:
+                        require(leaf["identity_resolution"] == "PINNED_PARENT_BINDING"
+                                and leaf["record"] is None, "Wrong exact binding-derived leaf mode")
+                    self.resolved_parent_receipt_records[name] = projected(expected)
                     destination = self.out / self.spec["paths"]["diagnostic_directory"] / safe_relative(name)
                 self.parent_files[name] = self.stream_member(outer, info, expected, destination)
             result, _, _ = read_json(self.out / self.spec["paths"]["diagnostic_directory"] /
@@ -727,6 +746,19 @@ class RemainingFiveHost:
                     and result["all_originals_remain_in_output"] is True,
                     "Diagnostic transport metadata disagrees with the actual carrier")
             expected_record(result["whole_original_record"], projected(original_pin), "retained original302")
+            require(set(self.resolved_parent_receipt_records) == set(selected_metadata),
+                    "A fixed diagnostic receipt was not authenticated")
+            export_index, _, _ = read_json(self.out / self.spec["paths"]["diagnostic_directory"] /
+                                           p["raw_export_index"]["member"], lim["small_json_bytes"])
+            require(export_index["schema"] == "p196-original302-diagnostic-export-index-v1"
+                    and export_index["scope"] == "AUTHENTICATED_RAW_BYTE_TRANSPORT_ONLY"
+                    and export_index["semantic_joins_performed"] is False
+                    and export_index["raw_json_reserialized"] is False
+                    and export_index["all_original_files_retained_in_whole_zip"] is True
+                    and export_index["native_acceptance"] is False,
+                    "Diagnostic raw-export index semantics differ")
+            expected_record(export_index["console_ndjson_record"],
+                            projected(binding["files"]["raw-export.ndjson"]), "raw diagnostic NDJSON")
             with outer.open(members[p["original302_member"]], "r") as original_stream:
                 view = TimedSeekReader(original_stream, original_pin["bytes"], self.remaining)
                 with zipfile.ZipFile(view, "r") as inner:
@@ -737,7 +769,9 @@ class RemainingFiveHost:
             "schema": "p196-original18-remaining5-carrier-admission-v1",
             "status": "WHOLE_DIAGNOSTIC_CHILD_AND_ALL204_ORIGINAL302_MEMBERS_AUTHENTICATED",
             "new_carrier": p["artifact"], "new_carrier_record": self.archive_record,
-            "new_binding_record": identity(binding_raw), "original302_record": projected(original_pin),
+            "new_binding_record": identity(binding_raw),
+            "resolved_parent_receipt_records": self.resolved_parent_receipt_records,
+            "original302_record": projected(original_pin),
             "original302_member": p["original302_member"],
             "original302_files": self.original_files, "original_nested_archives": self.original_archive_records,
             "original302_materialized_regular_files": len(self.original_files) - 2,
@@ -770,7 +804,9 @@ class RemainingFiveHost:
                             "Wrong retained exact R95 archive")
                     destination = self.original_runtime_zip
                 else:
-                    expected_record(projected(expected), projected(p["original295_zip"]), "whole original295")
+                    require(expected["bytes"] == p["original295_zip"]["bytes"]
+                            and expected["sha256"] == p["original295_zip"]["sha256"],
+                            "Wrong specified bytes/SHA256 of whole original295")
                     destination = None
             else:
                 small_total += expected["bytes"]
