@@ -1,0 +1,93 @@
+function buildC55C70FourthSeventeenOriginalClosure(currentReady, consumer, c55Proposal, c55, c70) {
+  const clone = value => JSON.parse(JSON.stringify(value));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const need = (test, message) => { if (!test) throw new Error(message); };
+  const one = (rows, predicate, message) => {
+    const matches = rows.filter(predicate);
+    need(matches.length === 1, message);
+    return clone(matches[0]);
+  };
+  const oldFields = ["modules", "archives", "raw_intakes", "reports",
+    "requested_roots", "retained_original_restore_roots"];
+  const before = Object.fromEntries(oldFields.map(k => [k, clone(currentReady[k])]));
+  need(before.modules.length === 200, "Expected authenticated prepared current200.");
+  need(before.archives.length === 22 && before.raw_intakes.length === 12 &&
+    before.reports.length === 0, "Expected current22/12/0 carriers.");
+  need(currentReady.original_current_accepted_total === 310, "Expected unchanged pool310.");
+  const oldProposal = c55Proposal.proposal_only_restore_inputs;
+  const oldNew = clone(oldProposal.new_rows_relative_to_current198);
+  need(oldNew.length === 3, "Expected old Prefix/Physical/c55 incoming closure.");
+  const small = one(c55.rows, r => r.module.endsWith(".TenSeventeenSixSevenOneNineSmallIncomingObstructions"),
+    "One c55 SmallIncomingObstructions row is required.");
+  const bound = one(c70.rows, r => r.module.endsWith(".TenSeventeenSixSevenOneNineTwoSevenSevenFourthBound"),
+    "One c70 TwoSevenSevenFourthBound row is required.");
+  const added = {
+    modules: oldNew.concat([small, bound]),
+    archives: clone(oldProposal.archive_rows_to_bind_literally).concat(
+      [one(c70.archives, r => r.id === "r94-direct-requests-seven-ten-retry2-accepted", "c70 archive")]),
+    raw_intakes: clone(oldProposal.raw_intake_rows_to_bind_literally).concat(
+      [one(c70.raw_intakes, r => r.id === "r94-direct-requests-seven-ten-retry2-accepted", "c70 intake")]),
+    reports: clone(oldProposal.canonical_report_rows_to_bind_literally)
+  };
+  const historical = consumer.original_suppliers.map(r => ({
+    module: r.module, source: clone(r.source.pin), text: r.source.complete_text,
+    status: "HISTORICAL_ORIGINAL_IMPORT"
+  }));
+  const fresh = consumer.modules.map(r => ({
+    module: r.module, source: clone(r.source.pin), text: r.source.complete_text,
+    status: "NEW_SOURCE_ONLY_NOT_RUN"
+  }));
+  const all = historical.concat(fresh);
+  need(all.length === 13 && historical.length === 6 && fresh.length === 7,
+    "Consumer requires exactly six historical imports and seven fresh source modules.");
+  const names = new Set(all.map(r => r.module));
+  need(names.size === all.length, "Duplicate consumer node.");
+  const parseImports = text => Array.from(text.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm), m => m[1]);
+  const nodes = all.map(r => ({
+    module: r.module, source: r.source, status: r.status, direct_imports: parseImports(r.text)
+  }));
+  const projectEdges = nodes.flatMap(r => r.direct_imports.filter(i => names.has(i))
+    .map(i => ({module: r.module, imports: i})));
+  const externalEdges = nodes.flatMap(r => r.direct_imports.filter(i => !names.has(i))
+    .map(i => ({module: r.module, imports: i})));
+  need(projectEdges.length === 19 && externalEdges.length === 1 &&
+    externalEdges[0].imports === "Std", "Expected literal thirteen/nineteen graph plus Foundation to Std.");
+  const after = clone(before);
+  for (const field of ["modules", "archives", "raw_intakes", "reports"]) {
+    const key = field === "modules" ? "module" : "id";
+    const ids = new Set(before[field].map(r => r[key]));
+    for (const row of added[field]) {
+      need(!ids.has(row[key]), "Duplicate prospective " + field + " entry: " + row[key]);
+      ids.add(row[key]);
+      after[field].push(clone(row));
+    }
+    need(same(before[field], after[field].slice(0, before[field].length)),
+      "Current prefix changed: " + field);
+  }
+  const freshNames = new Set(fresh.map(r => r.module));
+  const directHistoricalRoots = Array.from(new Set(nodes.filter(r => freshNames.has(r.module))
+    .flatMap(r => r.direct_imports.filter(i => !freshNames.has(i))))).sort();
+  after.requested_roots = Array.from(new Set(before.requested_roots.concat(directHistoricalRoots))).sort();
+  need(same(after.retained_original_restore_roots, before.retained_original_restore_roots),
+    "Retained original roots changed.");
+  const admitted = new Set(["Lean", "Std"]);
+  for (const row of after.modules) {
+    need(row.direct_imports.every(i => admitted.has(i)), "Non-topological original imports: " + row.module);
+    admitted.add(row.module);
+  }
+  need(after.modules.length === 205 && after.archives.length === 26 &&
+    after.raw_intakes.length === 15 && after.reports.length === 1, "Expected prospective205/26/15/1.");
+  need(fresh.every(r => !after.modules.some(o => o.module === r.module)),
+    "A new source was promoted to original.");
+  const operations = [];
+  for (const field of ["modules", "archives", "raw_intakes", "reports"]) {
+    added[field].forEach((value, j) => operations.push({
+      op: "append", field, index: before[field].length + j, value: clone(value)
+    }));
+  }
+  operations.push({op: "replace", field: "requested_roots",
+    before: clone(before.requested_roots), after: clone(after.requested_roots)});
+  return {before, after, additions: added, direct_historical_roots: directHistoricalRoots,
+    consumer_graph: {nodes, project_edges: projectEdges, external_edges: externalEdges},
+    operations, accepted_pool: 310, added_acceptance_credit: 0};
+}
