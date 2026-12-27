@@ -1,0 +1,42 @@
+function validateNative645(d,H){
+const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),sum=(a,f)=>a.reduce((n,x)=>n+f(x),0);
+function ck(name,ok){checks.push({name,pass:!!ok});if(!ok)throw Error("Native645 static: "+name);}
+const p=d.plan,old=d.oldPlan,rows=d.scope.ordered_sources,core=JSON.parse(d.files["core675.json"]),closure=JSON.parse(d.files["accepted342_closure.json"]).pairs,cat=JSON.parse(d.files["provider_catalog.json"]),pairs=cat.providers.original644,A=new Map(core.pairs.map((r,i)=>[r.module,{ordinal:i+1,...r}])),S=new Map(pairs.map(r=>[r.module,r]));
+ck("fixed Root140 base",p.base_authority.commit==="b9433d91bf3b1c9e091d4dd549891c2216a877b6"&&p.base_authority.tree==="31a5ee23c94b49167ccc3a7cd3fb7bbdcc840b62");
+ck("current675 core",core.accepted_count===675&&A.size===675&&H.id(d.files["core675.json"]).sha256==="b223ef16e2dfb793143cebf14f656a9fbe6805bbae7f7595250700160a139b8e");
+ck("fixed union50 totals",p.targets.length===50&&sum(rows,r=>r.theorem_body_count)===543&&sum(rows,r=>r.expected_audits.length)===323&&sum(rows,r=>r.source_bytes)===1241936);
+ck("342 exact inputs",closure.length===342&&pairs.length===342&&cat.union_pairs===342&&cat.selected_pairs===342);
+ck("342 pair bytes",sum(pairs,r=>r.source.bytes+r.object.bytes)===269448253);
+ck("685 opened bodies with runtime",pairs.length*2+1===685&&269448253+p.runtime.zip_bytes===829864831);
+ck("single original644 provider",eq(p.providers.map(x=>x.id),["original644"])&&eq(Object.keys(cat.providers),["original644"]));
+const seen=new Set();for(const r of closure){const a=A.get(r.module),x=S.get(r.module);ck("closure member "+r.module,!!a&&!!x&&!seen.has(r.module));for(const k of ["ordinal","module","imports","source_sha256","object_sha256"])ck("tuple "+r.module+"/"+k,eq(r[k],a[k])&&eq(x[k],a[k]));for(const c of r.imports)if(c.startsWith("P196."))ck("accepted order "+r.module+"/"+c,seen.has(c));seen.add(r.module);}
+ck("161 and154 included",S.get("P196.UniformCapLeftTailDynamics.ShiftedPrefixCarryLifts")?.ordinal===161&&S.get("P196.UniformCapLeftTailDynamics.ShiftedZeroPrefix")?.ordinal===154);
+ck("675 byte-only",S.get("P196.UniformCapLeftTailDynamics.RootEightPhaseFortyThreeSevenEightElevenZeroLower")?.ordinal===675&&!p.targets.some(t=>t.module==="P196.UniformCapLeftTailDynamics.RootEightPhaseFortyThreeSevenEightElevenZeroLower"));
+const done=new Set(),reach=new Set(),audits=new Set();function visit(m){if(!m.startsWith("P196.")||reach.has(m))return;ck("reachable "+m,A.has(m));reach.add(m);for(const c of A.get(m).imports)visit(c);}
+for(let i=0;i<p.targets.length;i++){const t=p.targets[i],r=rows[i];ck("fixed target "+(i+1),t.position===i+1&&t.module===r.module&&t.source_git_blob===r.source_git_blob&&t.source_sha256===r.source_sha256&&t.source_bytes===r.source_bytes&&eq(t.direct_imports,r.direct_imports)&&eq(t.expected_audits,r.expected_audits));ck("new target only "+t.module,!A.has(t.module)&&!done.has(t.module));ck("source options "+t.module,t.autoImplicit_false===true&&t.max_heartbeats==="4000000");for(const c of t.direct_imports)if(c.startsWith("P196.")){ck("target order "+t.module+"/"+c,done.has(c)||A.has(c));if(!done.has(c))visit(c);}ck("full peer "+t.module,t.source_review.complete_report_retained===true&&d.refs[t.source_review.path]?.git_blob===t.source_review.git_blob);ck("audit count "+t.module,r.audit_bindings.length===t.expected_audits.length);for(let j=0;j<t.expected_audits.length;j++){const a=r.audit_bindings[j];ck("public audit "+t.module+"/"+j,a.public===true&&a.global_name===t.expected_audits[j]&&a.global_name===a.declaration_namespace+"."+a.declaration_name&&!audits.has(a.global_name));audits.add(a.global_name);}done.add(t.module);}
+ck("exact recursive closure",reach.size===342&&[...reach].every(m=>seen.has(m)));ck("323 public unique names",audits.size===323);
+
+ck("resource guards literal",eq(p.resources,old.resources));ck("acceptance rules literal",eq(p.acceptance,old.acceptance));
+ck("runtime fixed tools",["root","lean","checker","lean_sysroot","manifest","install_receipt","lean_sha256","checker_sha256","manifest_sha256","installer_sha256","artifact_id","zip_sha256","zip_bytes","regular_file_bytes"].every(k=>eq(p.runtime[k],old.runtime[k])));
+ck("runtime zero additional downloads",p.runtime.zip_bytes===560416578&&p.runtime.transport.additional_downloads===0&&p.runtime.transport.provider_id==="original644");
+ck("one exact upload exclusion",eq(p.upload_only_exclusions,["p196_native645_original644_copy342/P196_Original644_52098855949.zip"]));
+ck("exact645 branch",p.activation_branch==="ci/ffba-middle-fifteen-native645-20261223");
+const c=d.consumer,q=p.providers[0];ck("full Copy342 receipt contract",eq(q.receipt_expected,c.receipt_expected)&&eq(q.zero_counters,c.zero_counters)&&eq(q.runtime_archive,c.runtime_archive));
+ck("Copy342 source exact",q.script_sha256===H.id(d.providerFiles[c.script]).sha256&&q.script_sha256==="5e8e4a1a9145ea03d11f5d53a165057680faa2f981522902819eb73496accd50");
+ck("full Cap7727 authority",H.id(d.files[q.peer.report_file]).git_blob==="6dfcbd5ab78783e8946b4e48fe7dc26386713e02"&&H.id(d.files[q.peer.binding_file]).git_blob==="564f4a65b002806f86990244f1fbfd3786ff898e");
+const input=JSON.parse(d.files[q.input_manifest_file]);ck("33 provider inputs literal",eq(input.files,JSON.parse(d.providerFiles["INPUT_MANIFEST.json"]).files)&&input.files.length===33);for(const r of input.files)ck("provider input "+r.path,H.id(d.providerFiles[r.path]).sha256===r.sha256&&H.id(d.providerFiles[r.path]).bytes===r.bytes);
+for(const [path,t]of Object.entries(d.files))ck("retained complete text "+path,typeof t==="string"&&d.refs[path]?.git_blob===H.id(t).git_blob);
+for(const k of ["trusted_build.py","install_runtime36.py","historical_inventory_downloader.py"])ck("literal helper "+k,d.files[k]===d.oldFiles[k]);
+const fc=d.functions;ck("strict verify_success literal",fc.old_complete_functions.verify_success===fc.current_complete_functions.verify_success);ck("13 inherited harness functions",fc.unchanged.length===13&&fc.unchanged.every(k=>fc.old_complete_functions[k]===fc.current_complete_functions[k]));ck("obsolete isolated161 adapter removed",eq(fc.removed,["verify_original38_pair"])&&fc.current_functions.length===17);
+const h=d.files["run_new_targets.py"],rt=d.files["restore_runtime36.py"],pr=d.files["validate_static.py"],wf=d.files["workflow.template.yml.txt"];
+ck("dynamic archive bounds",h.includes('type(receipt["actual_archive_member_count"]) is int')&&h.includes('<= 10000')&&h.includes('<= 1146705287')&&h.includes('>= 2043678982'));
+ck("exact plan constants",[h,rt].every(s=>s.includes('PLAN_SHA = "'+H.id(d.files["target_plan.json"]).sha256+'"')));
+ck("full post-binding flags",h.includes('"all342_provider_pairs_runtime_zip_and_receipts_unchanged"')&&h.includes('"all342_and50_sources_tools_and_verified_prefix_unchanged"')&&h.includes('"FAILED_POST_BINDING_EVIDENCE_RETAINED"')&&h.includes('"FAILED_OR_INCOMPLETE_BATCH_PREFIX_EVIDENCE_RETAINED"'));
+ck("no second provider",[h,rt,pr,wf].every(s=>!s.includes("--copy161-work")&&!s.includes('"original38"')&&!s.includes("copy_original38_accepted161.py")));
+ck("workflow attempt and repo lock",wf.includes("github.run_attempt == 1")&&wf.includes("github.repository == 'taco-jpg/p196-algorithm'")&&wf.includes("cancel-in-progress: false"));
+ck("complete evidence upload",wf.includes("if: always()")&&wf.includes("include-hidden-files: true")&&wf.includes("compression-level: 0"));ck("six workflow steps",wf.split("      - name:").length-1===6);
+ck("one workflow exclusion",eq(wf.split("\n").filter(l=>l.trim().startsWith("!")).map(l=>l.trim()),["!"+"$"+"{{ runner.temp }}/p196_native645_original644_copy342/P196_Original644_52098855949.zip"]));
+ck("workflow timeouts literal",eq([...wf.matchAll(/timeout-minutes: (\d+)/g)].map(m=>+m[1]),[120,10,5,10,25,45,15]));
+ck("workflow action pins",wf.includes("actions/checkout@11d5960a326750d5838078e36cf38b85af677262")&&wf.includes("actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"));
+return{schema:"p196-native645-current-static-author-validation/v1",status:"PASS",checks:checks.length,all_pass:true,results:checks,scope:{targets:50,bodies:543,audits:323,source_bytes:1241936,accepted_inputs:342,selected_pair_bytes:269448253,runtime_bytes:560416578},method:"Own JavaScript checks of exact retained control metadata; no subject Python/AST/Lean/provider/native execution.",prior_scope1852_adopted_not_recounted:true,provider7727_adopted_not_recounted:true,control5645_adopted_not_recounted:true};
+}
