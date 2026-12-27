@@ -1,0 +1,54 @@
+/* RECOVERY382_CURRENT_AUTHORITY */
+const currentAuthority=authored(I.fixed.current_recovery_authority,"Exact Root failed382 custody authority");
+req(currentAuthority.schema==="p196-critical-ancestry3-recovery382-root-authority-v1"&&currentAuthority.state==="ROOT_REVIEWED_FAILED_382_CUSTODY_NO_NEW_NATIVE_ATTEMPT","Exact separately reviewed failed382 authority");
+const failed382Execution={source_commit:p.source_commit,base_commit:p.base_commit,run_id:p.run_id,job_id:p.job_id,attempt:1,terminal_outcome:"FAILURE"};
+same(currentAuthority.execution,failed382Execution,"Current primary has exact failed382 producer execution");
+req(p.source_commit==="be76349951d439fa5634f42cbaede6ced1f0ae8c"&&p.base_commit==="74b83e3e71bb571da9b9460922ce34e99cff9ccf"&&p.run_id===52132763856&&p.job_id===161203250398&&p.attempt===1&&p.terminal_conclusion==="failure","Literal failed382 producer");
+same(p.artifact,{id:17985147567,bytes:1225176904,sha256:"c200f58bee53364567f26693a80199392397671993f1790c490cf248671d3819"},"Only new382 physical primary is authorized");
+same(currentAuthority.artifact,{...p.artifact,name:p.artifact_name},"Authority exact new382 primary descriptor");
+req(p.payload_files===84&&p.regular_files===85&&spec.limits.parent_regular_files===85&&p.archive_prefix==="p196-critical-ancestry3-recovery378-evidence/"&&p.artifact_name==="critical-ancestry3-recovery378-52132763856-1","Exact failed382 inventory and producer prefix");
+req(currentAuthority.payload_files===84&&currentAuthority.regular_files===85&&currentAuthority.archive_prefix===p.archive_prefix,"Authority same complete84 plus binding scope");
+U.assertIdentity(norm(currentAuthority.primary_binding_record),norm(p.primary_binding_record),"Current primary complete binding identity");
+U.assertIdentity(norm(I.fixed.current_recovery_authority.record),norm(p.root_recovery_authority_record),"Fixed current authority is the exact parent authority");
+same(currentAuthority.producer,spec.current_parent_producer.sources,"Exact host/spec/workflow/activation that produced failed382");
+same(currentAuthority.retained378_artifact,spec.retained378.artifact,"Whole closed378 retained inside current382");
+U.assertIdentity(norm(currentAuthority.retained378_binding_record),norm(spec.retained378.primary_binding_record),"Exact retained378 complete binding");
+req(currentAuthority.retained378_member===spec.current_parent_producer.whole_retained378_member&&currentAuthority.retained378_member==="original/current378-primary.zip","Exact virtual whole378 member");
+req(spec.paths.archive==="original/current382-primary.zip"&&spec.paths.current_primary_binding==="parent382/artifact-bindings.original.json"&&spec.paths.retained378_primary_binding==="parent378/artifact-bindings.original.json","Physical current and distinct virtual ancestor custody paths");
+same(currentAuthority.prior_native_costs,scope.prior_native_costs,"Failed382 leaves genuine prior1/154/141 unchanged");
+req(currentAuthority.new_native_attempts===0&&currentAuthority.new_native_attempt_qualification==="SOURCE_ORDER_DEDUCTION_NOT_MEASURED_COUNTER","No new attempt is explicitly source-order deduction, never a measured counter");
+req(currentAuthority.current_primary_requests===0&&currentAuthority.archive_body_held===false&&currentAuthority.binding_body_held===false&&currentAuthority.host_result_body_held===false&&currentAuthority.native_admission===false,"Custody-only authority honestly predates this new primary intake");
+const currentOriginalNames=["terminal_jobs","artifacts","source_marker","failure_marker","custody_marker","root_failure_review","independent_failure_review"];
+same(Object.keys(currentAuthority.originals).sort(),currentOriginalNames.slice().sort(),"Seven complete failed382 observations");
+const historicalMarker=(pair,name)=>{
+ const body=code(pair,norm(pair.record).computed_git_blob,"Whole original failed382 "+name);
+ const rows=body.split(/\r?\n/).filter(x=>x.length>0);
+ req(rows.length===1,"One complete original marker line "+name);
+ const prefix=name+" ",line=rows[0].replace(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z[ \t]+/,"");
+ req(line.startsWith(prefix),"Exact timestamped original marker prefix "+name);
+ return U.parseLosslessJSON(line.slice(prefix.length)).value;
+};
+const co=currentAuthority.originals,cj=text(co.terminal_jobs,"Complete failed382 terminal jobs"),ca=text(co.artifacts,"Complete failed382 artifacts");
+req(cj.total_count===1&&cj.jobs.length===1,"Sole failed382 original job");
+const cjob=cj.jobs[0];
+req(cjob.id===p.job_id&&cjob.run_id===p.run_id&&cjob.run_attempt===1&&cjob.head_sha===p.source_commit&&cjob.status==="completed"&&cjob.conclusion==="failure","Actual failed382 job identity");
+req(ca.total_count===1&&ca.artifacts.length===1,"Sole failed382 original output");
+const cart=ca.artifacts[0];
+req(cart.id===p.artifact.id&&cart.size_in_bytes===p.artifact.bytes&&cart.digest==="sha256:"+p.artifact.sha256&&cart.name===p.artifact_name&&cart.workflow_run.id===p.run_id&&cart.workflow_run.head_sha===p.source_commit,"Failed382 original metadata joins current physical input");
+const cs=historicalMarker(co.source_marker,"ANCESTRY3_RECOVERY378_SOURCE"),cf=historicalMarker(co.failure_marker,"ANCESTRY3_RECOVERY378_HOST_FAILURE"),cc=historicalMarker(co.custody_marker,"ANCESTRY3_RECOVERY378_CUSTODY");
+req(cs.status==="EXACT_SOURCE_GATE_PASSED"&&cs.source_commit===p.source_commit&&cs.selected_files===26,"Failed382 passed its26-file source plan, not a native proof");
+same(cf,{message:"'computed_git_blob'",type:"KeyError"},"Exact observed archive-record KeyError");
+req(cc.status==="COMPLETE_OUTPUT_INVENTORY"&&cc.files===84&&cc.custody_errors===0&&cc.unverified_files===0&&empty(cc.fallback_upload_paths)&&cc.whole_current378_verified===true&&cc.exact_runtime_archive_verified===false&&cc.native_acceptance===false,"Genuine failed382 complete custody without runtime restoration");
+U.assertIdentity(norm(cc.binding_record),norm(p.primary_binding_record),"Original failed382 marker exact binding");
+same(cc.request_counts,{current_job_metadata_requests:1,parent_archive_endpoint_requests:1,parent_storage_transfers:1},"Actual failed382 sole original parent intake");
+const cr=authored(co.root_failure_review,"Complete failed382 Root failure review"),cp=authored(co.independent_failure_review,"Complete failed382 independent failure review");
+U.assertIdentity(norm(co.root_failure_review.record),norm(currentAuthority.root_failure_review_record),"Complete Root original matches authority");
+U.assertIdentity(norm(co.independent_failure_review.record),norm(currentAuthority.independent_failure_review_record),"Complete peer original matches authority");
+U.assertIdentity(norm(currentAuthority.root_failure_review_record),norm(p.root_failure_review_record),"Parent binds exact Root failure review");
+U.assertIdentity(norm(currentAuthority.independent_failure_review_record),norm(p.independent_failure_review_record),"Parent binds exact independent failure review");
+same(cr.execution,failed382Execution,"Root failure review same execution");same(cp.execution,failed382Execution,"Independent failure review same execution");
+req(cr.state==="ROOT_REVIEWED_FAILED_382_CUSTODY_NO_NEW_NATIVE_ATTEMPT"&&cr.new_native_attempts===0&&cr.new_native_attempt_qualification==="SOURCE_ORDER_DEDUCTION_NOT_MEASURED_COUNTER"&&cr.native_admission===false,"Root failure scope and source-order qualification remain explicit");
+req(cr.decoders.generic.calls===1&&cr.decoders.separate.attempts===3&&cr.decoders.separate.successful_scans===1&&cr.decoders.separate.files===0&&cr.original_log.calls===1&&cr.original_log.state==="CLOSED","Historical failed intake retains both Root errors and the one successful scan");
+same(cr.prior_native_costs,scope.prior_native_costs,"Historical Root keeps the existing native cost, no invented measured0");
+/* END_RECOVERY382_CURRENT_AUTHORITY */
+
