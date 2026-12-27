@@ -1,0 +1,77 @@
+function(S,R,H,make) {
+ const {clone,need,check,json,derive,oldRaw,py}=make(S,R,H),C=S.constants,path="require_actual_dependencies.py",before=oldRaw(path);
+ const pin=p=>({path:p,bytes:S.mapping[p].bytes,sha256:S.mapping[p].sha256,git_blob:S.mapping[p].git_blob});
+ const peerFields=clone(S.source_request.required_fields),RootFields=clone(S.Root_API);
+ S.current_source_API_consumer_fields={peer_required_fields:peerFields,
+  peer_additional:{reviewed_commit:C.source_commit,reviewed_tree:C.source_tree,current_new_checks:44,current_failures:0,all_checks_pass:true,
+    source_only:true,execution_authorized:false,actual_object:null,original_intake_calls:0,decoder_invocations:0,fixture_calls:0},
+  Root_required_fields:RootFields,
+  historical_source_semantics:{peer_checks:172,Root_checks:19,replayed:0},
+  historical_union_source_commit:"c34bed072b7ef066408dfd9c076ca58bceb837ec"};
+ const constants={SOURCE_PIN:S.source_pin,SOURCE_COMMIT:C.source_commit,
+  SOURCE_API:pin("compile_source/independent_source_API_review.json"),SOURCE_API_COMMIT:C.source_api_commit,
+  SOURCE_API_GATE:C.source_review_status,ROOT_API:pin("reference/current_Root_source_API_adoption.json"),
+  ROOT_API_COMMIT:C.Root_api_commit,COUNTS:S.counts};
+ let expected=before;const pairs=[];
+ const add=(from,to,count=1)=>{need(expected.split(from).length-1===count,"Exact current guard replacement");pairs.push([from,to,count]);expected=expected.split(from).join(to);};
+ for(const [name,value] of Object.entries(constants)){
+  const line=expected.split("\n").find(x=>x.startsWith(name+" = "));need(!!line,"Retained guard constant "+name);
+  add(line,name+" = "+py(value));
+ }
+ const gateLine="SOURCE_API_GATE = "+py(C.source_review_status);
+ add(gateLine,gateLine+"\nCURRENT_SOURCE_API_REQUIRED_FIELDS = "+py(peerFields)+
+  "\nCURRENT_SOURCE_API_ADDITIONAL_FIELDS = "+py(S.current_source_API_consumer_fields.peer_additional)+
+  "\nCURRENT_ROOT_API_REQUIRED_FIELDS = "+py(RootFields)+
+  "\nHISTORICAL_UNION_SOURCE_COMMIT = "+py(S.current_source_API_consumer_fields.historical_union_source_commit));
+ const start=expected.indexOf("    api = pinned(package, SOURCE_API)\n"),end=expected.indexOf("    union = pinned(package, UNION)\n",start);
+ need(start>=0&&end>start,"Exact source/API guard block boundaries");
+ const oldBlock=expected.slice(start,end);
+ const newBlock=[
+ "    api = pinned(package, SOURCE_API)",
+ "    for key, expected in dict(CURRENT_SOURCE_API_REQUIRED_FIELDS, **CURRENT_SOURCE_API_ADDITIONAL_FIELDS).items():",
+ "        observed = api.get(key)",
+ "        need(type(observed) is type(expected) and observed == expected,",
+ "             'Exact current narrow source/API peer field: ' + key)",
+ "    need(api['status'] == SOURCE_API_GATE and api['module'] == MODULE and",
+ "         api['source_sha256'] == SOURCE_PIN['sha256'] and api['source_bytes'] == SOURCE_PIN['bytes'] and",
+ "         api['source_git_blob'] == SOURCE_PIN['git_blob'] and api['reviewed_commit'] == SOURCE_COMMIT and",
+ "         api['endpoints'] == ENDPOINTS == plan['endpoints'] and",
+ "         plan['source_api_review_commit'] == SOURCE_API_COMMIT and",
+ "         plan['source_api_review_sha256'] == SOURCE_API['sha256'],",
+ "         'Current qualified-Closed repair source and exact narrow peer; old broad semantics remain historical')",
+ "    root_api = pinned(package, ROOT_API)",
+ "    for key, expected in CURRENT_ROOT_API_REQUIRED_FIELDS.items():",
+ "        observed = root_api.get(key)",
+ "        need(type(observed) is type(expected) and observed == expected,",
+ "             'Exact current Root namespace-repair source/API field: ' + key)",
+ "    need(root_api['source_commit'] == SOURCE_COMMIT and root_api['source'] == SOURCE_PIN and",
+ "         root_api['endpoints'] == ENDPOINTS and",
+ "         root_api['independent_review']['commit'] == SOURCE_API_COMMIT and",
+ "         all(root_api['independent_review'][key] == SOURCE_API[key] for key in ['bytes','sha256','git_blob']) and",
+ "         plan['source_Root_API_adoption_sha256'] == ROOT_API['sha256'] and",
+ "         plan['source_API_Root_adoption']['commit'] == ROOT_API_COMMIT,",
+ "         'Exact current Root narrow source/API adoption; activation remains independently gated')",
+ ""].join("\n");
+ add(oldBlock,newBlock);
+ add("union['source_commit'] == SOURCE_COMMIT","union['source_commit'] == HISTORICAL_UNION_SOURCE_COMMIT and\n         plan['historical_dependency_union_source_commit'] == HISTORICAL_UNION_SOURCE_COMMIT");
+ S.guard_pin=derive(path,pairs);
+ S.guard_consumer_fields_pin=json("metadata/closed_namespace_repair1/current_source_API_consumer_fields.json",{
+  schema:"p196-seeded-closed-namespace-repair1-current-source-API-consumers-v1",
+  guard:S.guard_pin,source:S.source_pin,peer:{commit:C.source_api_commit,...S.api_pin},
+  Root:{commit:C.Root_api_commit,...S.Root_API_pin},fields:S.current_source_API_consumer_fields,
+  exact_peer_required_fields:Object.keys(peerFields).length,old_semantic_checks_replayed:0,guard_invocations:0});
+ check("current_guard_uses_only_actual_narrow_peer_and_Root_fields",
+  Object.entries(peerFields).every(([k,v])=>JSON.stringify(S.source_API[k])===JSON.stringify(v))&&
+  Object.entries(S.current_source_API_consumer_fields.peer_additional).every(([k,v])=>JSON.stringify(S.source_API[k])===JSON.stringify(v))&&
+  expected.includes("CURRENT_ROOT_API_REQUIRED_FIELDS")&&
+  !expected.includes("api['direct_imports']")&&!expected.includes("api['current_passes']")&&
+  !expected.includes("root_api['compiled']")&&!expected.includes("root_api['independent_source_passes']"),
+  {guard:S.guard_pin,peer_required_fields:Object.keys(peerFields).length,Root_schema:S.Root_API.schema,
+   Root_fields:Object.keys(RootFields),source_semantic_reviews_replayed:0});
+ check("historical_union_source_binding_is_explicit",
+  expected.includes("union['source_commit'] == HISTORICAL_UNION_SOURCE_COMMIT")&&
+  expected.includes("HISTORICAL_UNION_SOURCE_COMMIT = "+py(S.current_source_API_consumer_fields.historical_union_source_commit)),
+  {historical_union_source:S.current_source_API_consumer_fields.historical_union_source_commit,current_source:C.source_commit,
+   unchanged_union:R.mapping["reference/dependency_union.json"],accepted_imports:40});
+ S.completed_stages.push("C2");S.constructor_data_invocations++;return S;
+}
