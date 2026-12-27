@@ -1,0 +1,14 @@
+"use strict";
+const fs=require("fs"),path=require("path");
+const root=path.resolve(process.argv[2]||"."),output=process.argv[3];
+if(!output)throw Error("usage: node REPRODUCE_CONTEXT_DATA.cjs PACKET OUTPUT_JSON");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8"),recipe=JSON.parse(read("DATA_INPUT_RECIPE.json"));
+const H=eval(read(recipe.hash_helpers.file)+"\n({fingerprint,canon,utf8,sha1bytes,sha256bytes,hashEntries,buildGitTree})");
+const pin=(s,p)=>["bytes","sha256","git_blob_sha1","mode"].every(k=>H.fingerprint(s)[k]===p[k]);
+if(!pin(read(recipe.hash_helpers.file),recipe.hash_helpers))throw Error("hash helper identity");
+const map=rows=>Object.fromEntries(rows.map(r=>{const s=read(r.physical_file);if(!pin(s,r))throw Error("input identity "+r.logical_file);return[r.logical_file,s];}));
+const parts=recipe.components.map(c=>{const s=read(c.checker);if(!pin(s,c.checker_binding))throw Error("checker identity "+c.checker);const input=c.shape==="files"?map(c.files):{files:map(c.files),metadata:map(c.metadata)};return eval(s+"\n"+c.entrypoint)(input,H);});
+const checks=parts.flatMap(x=>x.checks),failed=checks.filter(x=>!x.pass);
+const report={schema:1,status:failed.length?"FAIL_TWENTIETH60_CARRY_NORMALIZATION_ORIGINAL_CONTEXT_DATA":"PASS_TWENTIETH60_CARRY_NORMALIZATION_ORIGINAL_CONTEXT_DATA",candidate:recipe.candidate,context:recipe.context,check_count:checks.length,failed_count:failed.length,failed,checks,components:parts.map((x,i)=>({name:recipe.components[i].name,check_count:x.check_count,status:x.status})),execution:{original_provider_requests:0,decoder_invocations:0,success_verifier_invocations:0,controller:0,Lean:0,native:0,ref_mutations:0,historical_suites_rerun:false,author_reports_reexecuted:false},author_reports_authenticated:[recipe.current_author_report]};
+const text=JSON.stringify(report,null,2)+"\n";if(text!==read(recipe.expected_report.file))throw Error("sealed report differs");
+fs.writeFileSync(output,text);process.stdout.write(JSON.stringify({check_count:checks.length,failed:failed.length})+"\n");

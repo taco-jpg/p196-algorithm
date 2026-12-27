@@ -1,0 +1,32 @@
+function checkCarryRetryAuthorities(files,H) {
+ const C=[],c=(id,pass)=>C.push({id,pass:!!pass}),J=p=>JSON.parse(files[p]),eq=(a,b)=>H.canon(a)===H.canon(b);
+ const A=J("current/ROOT_SOURCE_AUTHENTICATION.json"),R=J("current/INDEPENDENT_SOURCE_REVIEW.json"),E=J("prior/CURRENT_ORIGINAL_CONTEXT.json");
+ const closure=J("closure/ROOT_NATIVE_FAILURE_CLOSURE.json"),ledger=J("closure/CLOSED_ORIGINAL_ACQUISITION_LEDGER.json"),finish=J("closure/OWNER_STRING_GENUINE_FAILURE_CLOSURE.json");
+ const raw=J("current/SOURCE_REVIEW_RAW_COMMIT.json"),tree=J("current/SOURCE_PACKET.json");
+ c("source.root_authentication_exact",H.fingerprint(files["current/ROOT_SOURCE_AUTHENTICATION.json"]).sha256==="776b5edcbdf80be208a6a050e61bf9155145759b776a1ae9b1b28993211be4d9");
+ c("source.genuine_review_exact",H.fingerprint(files["current/INDEPENDENT_SOURCE_REVIEW.json"]).sha256==="17f21585fb0523896c7f9dd41e897e0e8263e29f294622b0270e34852c01c462");
+ c("source.current_candidate",A.source.commit==="e54a0b4a7d4ab2b846338f778a0f498834d14552"&&R.candidate.commit===A.source.commit);
+ c("source.current_review_commit_parent",raw.sha==="aad1eec95fa0dc1a4f360b2f51f03024327d834c"&&raw.parents.length===1&&raw.parents[0].sha===A.source.commit);
+ c("source.current_review_status",R.schema===1&&R.status==="PASS_UNCOMPILED"&&R.exact_source_scope.new_modules===1&&R.exact_source_scope.endpoints===1);
+ const src=H.fingerprint(files["current/SOURCE.lean.txt"]),audit=H.fingerprint(files["current/AUDIT.lean.txt"]);
+ c("source.current_whole_body",src.bytes===68294&&src.sha256==="ff303be5544132dcfad4c4790f727fcf390584402a8f8d2ac2c93ee8c1cb7e8f"&&src.git_blob_sha1==="177339ab1677638005c609d6e417d507c3647493");
+ c("source.audit_unchanged",audit.bytes===14176&&audit.sha256===E.target.audit_sha256&&audit.git_blob_sha1==="e1cd2c6e29a4319d44bb55565a1dd90f80f56d1d");
+ c("source.packet_current_rows",tree.sha===A.source.packet_tree&&tree.truncated===false&&tree.tree.some(x=>x.path==="draft/OuterElevenTenEightSeventeenFourteenThreeNineSevenTwentiethSupport.lean.txt"&&x.sha===src.git_blob_sha1&&x.size===src.bytes)&&tree.tree.some(x=>x.path==="draft/FullTypeAudit.lean.txt"&&x.sha===audit.git_blob_sha1&&x.size===audit.bytes));
+ c("source.three_same_source_bindings",eq(A.source_binding,src)&&eq(R.source,src));
+ c("source.three_same_audit_bindings",eq(A.audit_binding,audit)&&eq(R.audit,audit));
+ c("source.full_prior_source_type",A.complete_source_type===E.endpoint.literal_type&&R.complete_source_type===E.endpoint.literal_type&&files["current/SOURCE.lean.txt"].includes(E.endpoint.literal_type));
+ c("source.full_prior_literal_type",A.complete_literal_audit_type===E.endpoint.audit_literal_type&&R.complete_literal_audit_type===E.endpoint.audit_literal_type&&files["current/AUDIT.lean.txt"].includes(E.endpoint.audit_literal_type));
+ c("source.original_boundary",A.original_binders===17&&A.original_premises===14&&A.conclusion_implications===5&&A.additional_public_premises===0&&eq(A.new_public_premises,[])&&R.original_binders===17&&R.original_premises===14&&R.original_conclusion_implications===5);
+ c("source.same_public_endpoint",A.module===E.endpoint.module&&A.endpoint===E.endpoint.endpoint&&R.module===A.module&&R.endpoint===A.endpoint);
+ c("source.not_native_accepted",A.source_only_uncompiled===true&&A.compiled===false&&A.native_acceptance===false&&A.new_object===null&&R.compiled===false&&R.native_acceptance===false&&R.new_object===null);
+ c("closure.whole_e22_identity",H.fingerprint(files["closure/ROOT_NATIVE_FAILURE_CLOSURE.json"]).sha256==="760f2b54956d6db5a03ea7732563620bc0c82a247623d3c251df7fe0136fe668");
+ c("closure.whole_ledger_identity",H.fingerprint(files["closure/CLOSED_ORIGINAL_ACQUISITION_LEDGER.json"]).sha256==="0f976462fda106f2dd82c74796d65c35efc5e0c13b9ea6907e0a9df05cdce77c");
+ c("closure.originals_closed",ledger.original_log.used===1&&ledger.original_artifact.used===0&&ledger.decoder_invocations===1&&ledger.success_verifier_invocations===0&&ledger.reopen_authorized===false&&ledger.status==="ACTUAL_COMPILE_FAILURE_AUTHENTICATED_ORIGINALS_PERMANENTLY_CLOSED");
+ c("closure.pool60_unchanged",closure.accepted_pool_before===60&&closure.accepted_pool_after===60&&closure.new_object===null&&closure.native_acceptance===false&&closure.new_native_run_in_this_closure===0);
+ c("closure.historical_pending_preserved",closure.task.server_finish_pending===true&&closure.task.required_server_outcome==="failed");
+ c("closure.later_actual_finish_identity",H.fingerprint(files["closure/OWNER_STRING_GENUINE_FAILURE_CLOSURE.json"]).sha256==="6fbaa931089eabaf165072ef803db0f01b2f148ea81c15f057fb6cc61fc28c9d");
+ const task=finish.server_finish.task;
+ c("closure.later_actual_task",task.taskId==="p196-r64-fourteen-three-nine-seven-twentieth-owner-string-native-60-1-1"&&task.agentNumber===64&&task.owner==="bowen"&&task.fence===1&&task.status==="failed"&&task.resultEventId===10945);
+ c("closure.later_counters_unchanged",eq(finish.original_counts,{LOG:1,ART:0,decoder:1,success_verifier:0})&&finish.new_object===null&&finish.native_acceptance===false);
+ return {schema:1,status:C.every(x=>x.pass)?"PASS_BOUNDED_CURRENT_SOURCE_AND_CLOSED_PRIOR_ORIGINAL_AUTHORITIES":"FAIL_BOUNDED_CURRENT_SOURCE_AND_CLOSED_PRIOR_ORIGINAL_AUTHORITIES",check_count:C.length,failed:C.filter(x=>!x.pass),checks:C,scope:"Preparatory authority component only; no final gate/context approval.",execution:{original_provider:0,decoder:0,success_verifier:0,controller:0,Lean_native:0,old_source_review_suites:0}};
+}
