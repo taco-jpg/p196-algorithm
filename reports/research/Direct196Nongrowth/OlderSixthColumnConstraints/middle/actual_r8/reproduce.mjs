@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+const read=n=>fs.readFileSync(n,'utf8');
+const I=JSON.parse(read('COMPLETE_INPUTS.json'));
+const before=JSON.stringify(I);
+const build=eval('('+read('build_source.js')+')');
+const check=eval('('+read('check_source.js')+')');
+const B=build(I),R=check(I,B);
+if(JSON.stringify(I)!==before)throw Error('Constructor mutated inputs');
+const actual={'ActualElevenOlderMiddleEight.lean.txt':B.source,'ImportedAudit.lean.txt':B.audit,'ENDPOINTS.json':B.metadata_raw,'CONSTRUCTION.json':B.construction_raw,'AUTHOR_DATA_REPORT.json':JSON.stringify(R,null,2)+'\n'};
+for(const [name,body] of Object.entries(actual))if(read(name)!==body)throw Error('Whole output mismatch '+name);
+console.log(JSON.stringify({status:'PASS_WHOLE_OUTPUTS_IDENTICAL',author_checks:R.checks_passed,findings:R.findings_count,native:0}));

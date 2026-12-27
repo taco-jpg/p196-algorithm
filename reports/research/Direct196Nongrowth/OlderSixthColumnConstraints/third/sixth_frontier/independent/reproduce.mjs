@@ -1,0 +1,11 @@
+import fs from "node:fs";
+import vm from "node:vm";
+import crypto from "node:crypto";
+const input=JSON.parse(fs.readFileSync(new URL("./COMPLETE_INPUTS.json",import.meta.url),"utf8"));
+const code=fs.readFileSync(new URL("./check_review.js",import.meta.url),"utf8");
+const expected=fs.readFileSync(new URL("./INDEPENDENT_REVIEW.json",import.meta.url),"utf8");
+const review=vm.runInNewContext("("+code+")");
+const raw=JSON.stringify(review(input),null,2)+"\n";
+if(raw!==expected)throw Error("Complete report mismatch");
+const sha256=crypto.createHash("sha256").update(raw).digest("hex");
+console.log(JSON.stringify({status:"PASS_WHOLE_REPORT_REPRODUCTION",bytes:Buffer.byteLength(raw),sha256,checks:JSON.parse(raw).passed,findings:JSON.parse(raw).findings_count,host_native_executed:0}));
