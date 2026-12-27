@@ -1,0 +1,247 @@
+name: research-d13-query22-reviewed-remaining43-late-seven-source02-ci
+on:
+  push:
+    branches: [research/d13-query22-reviewed-remaining43-late-seven-source02-ci]
+    paths:
+      - 'research/ci/d13_query22_reviewed_remaining43_late_seven_source02/**'
+      - 'research/checkpoints/d13-query22-reviewed-remaining43-late-seven-source02/**'
+      - '.github/workflows/research-d13-query22-reviewed-remaining43-late-seven-source02-ci.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-d13-query22-reviewed-remaining43-late-seven-source02-ci
+  cancel-in-progress: false
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: chain
+            pins: '7601f51f5831a47df3d306c98b0d699effda811eeefcb86254f2ed00fe474a01'
+    runs-on: ubuntu-latest
+    timeout-minutes: 165
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/d13-query22-reviewed-remaining43-late-seven-source02-ci
+      P196_LANE: ${{ matrix.lane }}
+      PINS_SHA256: ${{ matrix.pins }}
+      CALLER_ENVELOPE_SHA256: '689b2d1b53deb6cb868696b1c09cfc79dd4980538358c0b72c20cd7979e9a133'
+      CHECKOUT_PATHS_SHA256: '489c33117a39bbc3d0217aa8060a4c9303eb5d89f1f18da3ce65cc18f7bed318'
+    steps:
+      - name: Checkout exact candidate with bounded sparse ancestry
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "taco-jpg/p196-algorithm"
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$EXPECTED_BRANCH" = "research/d13-query22-reviewed-remaining43-late-seven-source02-ci"
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          cd "$GITHUB_WORKSPACE"
+          test ! -e .git
+          git --version
+          git init .
+          git remote add origin https://github.com/taco-jpg/p196-algorithm
+          git config --local gc.auto 0
+          git config --local remote.origin.fetch "+refs/heads/$EXPECTED_BRANCH:refs/remotes/origin/$EXPECTED_BRANCH"
+          git config --local remote.origin.tagOpt --no-tags
+          git config --local remote.origin.promisor true
+          git config --local remote.origin.partialclonefilter blob:none
+          git config --local core.sparseCheckout true
+          git config --local core.sparseCheckoutCone false
+          mkdir -p .git/info
+          cat > .git/info/sparse-checkout <<'P196_SPARSE'
+          /research/ci/d13_query22_reviewed_remaining43_late_seven_source02/**
+          /.github/workflows/research-d13-query22-reviewed-remaining43-late-seven-source02-ci.yml
+          /lean/lean-toolchain
+          /.gitattributes
+          /.gitignore
+          /AGENTS.md
+          /reports/research/d13-query22-reviewed-remaining43-late-seven-source02/**
+          P196_SPARSE
+          test -n "$GH_TOKEN"
+          P196_CHECKOUT_AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          printf '::add-mask::%s\n' "$P196_CHECKOUT_AUTH"
+          git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $P196_CHECKOUT_AUTH"
+          unset P196_CHECKOUT_AUTH
+          unset GH_TOKEN
+          export GIT_TERMINAL_PROMPT=0
+          export GIT_LFS_SKIP_SMUDGE=1
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=10 --filter=blob:none origin "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git -c advice.detachedHead=false checkout --detach --force FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --count HEAD)" = 10
+          test "$(git config --local remote.origin.partialclonefilter)" = blob:none
+          test "$(git config --local core.sparseCheckout)" = true
+          mapfile -t P196_ACTUAL_CHAIN < <(git rev-list --first-parent HEAD)
+          test "${#P196_ACTUAL_CHAIN[@]}" = 10
+          test "${P196_ACTUAL_CHAIN[0]}" = "$GITHUB_SHA"
+          test "${P196_ACTUAL_CHAIN[1]}" = "383eeff75cd319f9f28b3e2b4a65eb9d96f868f9"
+          test "${P196_ACTUAL_CHAIN[2]}" = "0ccf00156e09fcd456f0dd6cb9e478a80862ca34"
+          test "${P196_ACTUAL_CHAIN[3]}" = "a6311dd9e31574dc59315da34f693468ed345f5b"
+          test "${P196_ACTUAL_CHAIN[4]}" = "8e2eeff8690cc65a48a3d085d4c73b55453f1f14"
+          test "${P196_ACTUAL_CHAIN[5]}" = "a795e127eb18c7b57f97dcebfd93e57cbab99e0a"
+          test "${P196_ACTUAL_CHAIN[6]}" = "86235570ec720b3ec45ee2f8da1c17f16381b0ec"
+          test "${P196_ACTUAL_CHAIN[7]}" = "82b18e6a414bd0c2aad907c3808fb92e2a27c1bc"
+          test "${P196_ACTUAL_CHAIN[8]}" = "cb91c88960ffef1f7037a95b4ff1b35dece23918"
+          test "${P196_ACTUAL_CHAIN[9]}" = "0abceb96d4ac29d3842c4c8785b2479125a49a08"
+          git merge-base --is-ancestor 0abceb96d4ac29d3842c4c8785b2479125a49a08 "$GITHUB_SHA"
+          P196_CHECKOUT_PATHS="research/ci/d13_query22_reviewed_remaining43_late_seven_source02/CHECKOUT_PATHS.txt"
+          export P196_CHECKOUT_PATHS
+          python3 - <<'PY'
+          import hashlib, os, re
+          from pathlib import Path
+          p = Path(os.environ["P196_CHECKOUT_PATHS"])
+          assert p.is_file() and not p.is_symlink()
+          raw = p.read_bytes()
+          assert 0 < len(raw) <= 2 * 1024**2
+          assert hashlib.sha256(raw).hexdigest() == os.environ["CHECKOUT_PATHS_SHA256"]
+          lines = raw.decode("utf-8").splitlines()
+          assert lines == sorted(set(lines))
+          report = "/reports/research/d13-query22-reviewed-remaining43-late-seven-source02/**"
+          for line in lines:
+              assert line.startswith("/") and not line.startswith("//")
+              assert ".." not in line.split("/") and "\\" not in line
+              assert line == report or re.fullmatch(r"/[A-Za-z0-9_./-]+", line)
+          required = {"/research/ci/d13_query22_reviewed_remaining43_late_seven_source02/source_pins_chain.json", "/research/ci/d13_query22_reviewed_remaining43_late_seven_source02/CALLER_ENVELOPE.json", "/research/ci/d13_query22_reviewed_remaining43_late_seven_source02/CHECKOUT_PATHS.txt", "/research/ci/d13_query22_reviewed_remaining43_late_seven_source02/CHECKOUT_CANDIDATE.sh", "/.github/workflows/research-d13-query22-reviewed-remaining43-late-seven-source02-ci.yml", "/lean/lean-toolchain", "/.gitattributes", "/.gitignore", "/AGENTS.md", report}
+          assert required <= set(lines)
+          PY
+          git sparse-checkout set --no-cone --stdin < "$P196_CHECKOUT_PATHS"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --count HEAD)" = 10
+          git diff --exit-code HEAD --
+          printf 'candidate_checkout_verified=%s\n' "$GITHUB_SHA"
+          test "$(sha256sum research/ci/d13_query22_reviewed_remaining43_late_seven_source02/CHECKOUT_CANDIDATE.sh | cut -d ' ' -f1)" = "90215db6456e983078e43cea4ef2b9dbec9a39cdb1a5c1f5fd24ee362b4961ef"
+      - name: Verify all frozen inputs before restoration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          mkdir -p "$RUNNER_TEMP/d13-query22-reviewed-remaining43-late-seven-source02-$P196_LANE"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          root=Path("research/ci/d13_query22_reviewed_remaining43_late_seven_source02")
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pinfile=root/("source_pins_"+os.environ["P196_LANE"]+".json")
+          assert digest(pinfile)==os.environ["PINS_SHA256"]
+          c=json.loads(pinfile.read_text())
+          manifest=root/"CHECKOUT_PATHS.txt"
+          assert manifest.is_file() and not manifest.is_symlink()
+          manifest_raw=manifest.read_bytes()
+          assert 0<len(manifest_raw)<=2*1024**2
+          assert hashlib.sha256(manifest_raw).hexdigest()==os.environ["CHECKOUT_PATHS_SHA256"]
+          checkout_paths=manifest_raw.decode("utf-8").splitlines()
+          assert checkout_paths==sorted(set(checkout_paths))
+          assert all("/"+name in checkout_paths for name in c["public_files"])
+          assert "/"+pinfile.as_posix() in checkout_paths
+          assert "/"+(root/"CALLER_ENVELOPE.json").as_posix() in checkout_paths
+          assert c["branch"]==os.environ["GITHUB_REF_NAME"] and c["lane"]==os.environ["P196_LANE"]
+          assert digest(root/"gate.py")==c["controller_sha256"]
+          for name,pin in c["public_files"].items():
+              p=Path(name)
+              assert p.is_file() and not p.is_symlink()
+              assert p.stat().st_size==pin["bytes"] and digest(p)==pin["sha256"]
+          assert digest(root/"make_report.py")=="4479d1bffdab286596d1a55b3dfb61ad7bbe1d930d914e4f4219cc4c1dfb83ab"
+          assert digest(root/"publish_lane.py")=="1da082bf00a18c5adac38a8e9800c9fd20d7451d409a3c3f3ad34b966cb8f501"
+          assert digest(root/"CONTROLLER_DELTA.json")=="835e3f3f60b7b28bcd6888dc287e816a38e6b684dd282f9479d37fd6517d4be9"
+          # Insert after the ordinary caller/public-file preflight and before any native gate.
+          # root, pinfile, c, digest, hashlib, json and os are supplied by that preflight.
+          envelope_path = root / "CALLER_ENVELOPE.json"
+          assert envelope_path.is_file() and not envelope_path.is_symlink()
+          assert 0 < envelope_path.stat().st_size <= 8 * 1024**2
+          assert digest(envelope_path) == os.environ["CALLER_ENVELOPE_SHA256"]
+          envelope = json.loads(envelope_path.read_text())
+          assert envelope["schema"] == "p196.exact-publication-caller-envelope.v1"
+          assert envelope["status"] == "BOUND_EXACT_REMAINING43_CALLER"
+          assert envelope["native_guard"] == "query22_reviewed_remaining43_late_seven_source02_native01"
+          assert envelope["inventory_blob"] == "0ea72c8bfa1d6dfd613f35b27f9cd777820f6fb1"
+          assert envelope["branch"] == c["branch"] == os.environ["GITHUB_REF_NAME"]
+          assert envelope["repository_path"] == envelope_path.as_posix()
+          assert envelope_path.as_posix() not in c["public_files"]
+          order = c["target_order"]
+          assert order == envelope["target_order"] and len(order) == len(set(order)) == 43
+          assert hashlib.sha256(json.dumps(order, separators=(",", ":")).encode()).hexdigest() == "e6cf99fe03f19742fb57c221a4f6dbe87b1e5290e40715b89ce0b3399bf4df12"
+          assert set(c["targets"]) == set(order)
+          assert sum(len(c["targets"][n]["endpoints"]) for n in order) == envelope["endpoint_audit_count"] == 73
+          raw = pinfile.read_bytes()
+          declared = envelope["source_pins"]
+          assert declared["file"] == "source_pins.json" and type(declared["bytes"]) is int
+          assert 0 < len(raw) == declared["bytes"] <= 32 * 1024**2
+          assert hashlib.sha256(raw).hexdigest() == declared["sha256"] == os.environ["PINS_SHA256"]
+          assert hashlib.sha1(("blob " + str(len(raw)) + "\0").encode() + raw).hexdigest() == declared["blob"]
+          helper = c["publication_helper"]
+          assert all(helper[k] == envelope["publication_helper"][k] for k in ("blob", "sha256", "bytes"))
+          helper_path = root / "accepted_object_publication43_envelope.py"
+          assert helper["path"] == helper_path.as_posix()
+          assert helper_path.is_file() and not helper_path.is_symlink()
+          assert helper_path.stat().st_size == helper["bytes"] and digest(helper_path) == helper["sha256"]
+          PY
+      - name: Install the exact Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 --retry-delay 2 --retry-max-time 30 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore official checker runtime cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d13-query22-reviewed-remaining43-late-seven-source02-${{ matrix.lane }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            d13-left-main-
+            d13-local-replay-
+            d13-phase45-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify43 reviewed suffix sources with qualified accepted dependencies
+        timeout-minutes: 155
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/d13_query22_reviewed_remaining43_late_seven_source02/gate.py \
+            "$P196_LANE" "$RUNNER_TEMP/d13-query22-reviewed-remaining43-late-seven-source02-$P196_LANE" "$PINS_SHA256" \
+            2>&1 | tee "$RUNNER_TEMP/d13-query22-reviewed-remaining43-late-seven-source02-$P196_LANE/driver.log"
+      - name: Preserve completed and failed target records
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code "$GITHUB_SHA" -- lean tools .github research/ci research/checkpoints
+          python3 research/ci/d13_query22_reviewed_remaining43_late_seven_source02/make_report.py
+      - name: Publish actual completed and failed target outcomes
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ci/d13_query22_reviewed_remaining43_late_seven_source02/publish_lane.py
+      - name: Preserve exact sources objects logs and every intermediate outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-query22-reviewed-remaining43-late-seven-source02-${{ matrix.lane }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d13-query22-reviewed-remaining43-late-seven-source02-${{ matrix.lane }}/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Remove checkout credentials
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          if test -d .git; then
+            git config --local --unset-all http.https://github.com/.extraheader || true
+          fi
