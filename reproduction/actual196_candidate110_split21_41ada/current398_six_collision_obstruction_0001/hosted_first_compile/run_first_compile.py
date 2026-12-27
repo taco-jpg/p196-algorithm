@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One new strict compile, then one same-object kernel replay and fresh six-endpoint audit."""
+"""One new strict compile, then one same-object kernel replay and fresh three-endpoint audit."""
 import argparse
 import hashlib
 import importlib.util
@@ -21,7 +21,7 @@ BASE = ROOT / 'anchored_successor_normalization/native/lean'
 LEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
 CHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'
 STAGING = Path('/tmp/p196_current398_six_collision_obstruction_0001_first_compile_staging')
-PLAN_SHA = '9ab72e58abb3bee8fc340f18694619d4d6e226c408efe6806453fa3ea32c38f3'
+PLAN_SHA = 'b6a3b784e7dce47178ab77f6b0a1525f00cd80d5dd9224c8cc8593b747315a63'
 PROTECTED_COUNT = int('41')
 MODULE = 'P196.FoldedDFAMonitor.NativeRefinements.Current398SixCollisionObstruction0001'
 GROUP = 'Current398SixCollisionObstruction0001'
@@ -373,8 +373,8 @@ def validate_receipt(plan, inputs, old, closure, evidence, provenance):
         'official_replays': 0, 'fresh_imported_axiom_audits': 0, 'full_kernel_acceptance': False,
         'planned_official_endpoints': plan['endpoints'],
         'original_source_boundary': 'SOURCE_ONLY_PREPARATION_HISTORY_PRESERVED',
-        'required_next_stage': 'The same independently reviewed operation now permits one new same-object kernel replay and a fresh import audit of the six exact endpoints.',
-        'target_axiom_print_commands': 6, 'new_target_axiom_print_commands_added': 0, 'target_source_modified_for_audit': False,
+        'required_next_stage': 'The same independently reviewed operation now permits one new same-object kernel replay and a fresh import audit of the three exact endpoints.',
+        'target_axiom_print_commands': plan['target_axiom_print_commands'], 'new_target_axiom_print_commands_added': 0, 'target_source_modified_for_audit': False,
         'P196': 'UNRESOLVED'}
     dump(STATE / 'compiled_only_report.json', report)
     dump(evidence / 'compile_completion.json', {
