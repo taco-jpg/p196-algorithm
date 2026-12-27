@@ -1,0 +1,83 @@
+private theorem incoming_nine_bound
+    (P U : Nat → Nat) (W : Nat)
+    (hP : Admissible W P) (hW : 16 ≤ W)
+    (hGrowP : carry P W = 1)
+    (hPU : ∀ i, i < W + 1 → nextColumns P W i = U i)
+    (hP0 : P 0 = 10) (hP1 : P 1 = 6) (hP14 : P 14 = 9)
+    (hPLow15 : carry P 15 = 1) (hPHigh15 : carry P (W - 15) = 0)
+    (hU15 : U 15 = 9) (hU16 : U 16 = 18) :
+    19 ≤ W ∧ P 15 = 9 ∧ P 16 = 8 ∧ (U 17 = 9 → U 18 ≤ 11) := by
+  have hW17 : 17 ≤ W := by
+    by_cases h : 17 ≤ W
+    · exact h
+    · have hw : W = 16 := by omega
+      have hLow1 : carry P 1 = 1 := by simp only [carry, hP0]
+      have hHigh1 : carry P 1 = 0 := by simpa only [hw] using hPHigh15
+      omega
+  have bit16 := row_bit P W (W - 16) hP (Nat.sub_le W 16)
+  have bit17 := row_bit P W (W - 17) hP (Nat.sub_le W 17)
+  have rec15 : carry P (W - 15) = (P 15 + carry P (W - 16)) / 10 :=
+    row_high P W 15 hP (by omega)
+  rw [hPHigh15] at rec15
+  have emit15 : U 15 = (P 15 + 1) % 10 + 9 := by
+    have h : nextColumns P W 15 = (P 15 + carry P 15) % 10 +
+        (P 14 + carry P (W - 15)) % 10 :=
+      row_grow P W 14 hP (by omega) hGrowP
+    rw [hPU 15 (by omega), hPLow15, hP14, hPHigh15] at h
+    exact h
+  have hP15 : P 15 = 9 := by rw [hU15] at emit15; omega
+  have hHigh16 : carry P (W - 16) = 0 := by rw [hP15] at rec15; omega
+  have hLow16 : carry P 16 = 1 := by rw [row_low P 15, hP15, hPLow15]
+  have rec16 : carry P (W - 16) = (P 16 + carry P (W - 17)) / 10 :=
+    row_high P W 16 hP (by omega)
+  rw [hHigh16] at rec16
+  have emit16 : U 16 = (P 16 + 1) % 10 + 9 := by
+    have h : nextColumns P W 16 = (P 16 + carry P 16) % 10 +
+        (P 15 + carry P (W - 16)) % 10 :=
+      row_grow P W 15 hP (by omega) hGrowP
+    rw [hPU 16 (by omega), hLow16, hP15, hHigh16] at h
+    exact h
+  have hP16 : P 16 = 8 := by rw [hU16] at emit16; omega
+  have hW19 : 19 ≤ W := by
+    by_cases h : 19 ≤ W
+    · exact h
+    · have hw : W = 17 ∨ W = 18 := by omega
+      rcases hw with hw | hw
+      · have hs : P 0 = P 16 := by
+          simpa only [hw] using hP.2.2.2.1 0 (by omega)
+        omega
+      · have hs : P 1 = P 16 := by
+          simpa only [hw] using hP.2.2.2.1 1 (by omega)
+        omega
+  refine ⟨hW19, hP15, hP16, ?_⟩
+  intro hU17
+  have hLow17 : carry P 17 = 0 := by rw [row_low P 16, hP16, hLow16]
+  have bit18 := row_bit P W (W - 18) hP (Nat.sub_le W 18)
+  have rec17 : carry P (W - 17) = (P 17 + carry P (W - 18)) / 10 :=
+    row_high P W 17 hP (by omega)
+  have emit17 : U 17 = P 17 % 10 + (8 + carry P (W - 17)) % 10 := by
+    have h : nextColumns P W 17 = (P 17 + carry P 17) % 10 +
+        (P 16 + carry P (W - 17)) % 10 :=
+      row_grow P W 16 hP (by omega) hGrowP
+    rw [hPU 17 (by omega), hLow17, hP16, Nat.add_zero] at h
+    exact h
+  have hMod17 : (8 + carry P (W - 17)) % 10 = 8 + carry P (W - 17) :=
+    Nat.mod_eq_of_lt (by omega)
+  rw [hMod17] at emit17
+  have hP17bound := hP.2.2.1 17 (by omega)
+  have hP17 : P 17 = 1 ∨ P 17 = 10 := by
+    rw [hU17] at emit17
+    have hd : P 17 / 10 = 0 ∨ P 17 / 10 = 1 := by omega
+    rcases hd with hd | hd <;> omega
+  have emit18 : U 18 = (P 18 + carry P 18) % 10 +
+      (P 17 + carry P (W - 18)) % 10 := by
+    have h : nextColumns P W 18 = (P 18 + carry P 18) % 10 +
+        (P 17 + carry P (W - 18)) % 10 :=
+      row_grow P W 17 hP (by omega) hGrowP
+    rw [hPU 18 (by omega)] at h
+    exact h
+  have hdigit : (P 18 + carry P 18) % 10 ≤ 9 :=
+    Nat.le_of_lt_succ (Nat.mod_lt _ (by decide))
+  have hdelay : (P 17 + carry P (W - 18)) % 10 ≤ 2 := by
+    rcases hP17 with h | h <;> rw [h] <;> omega
+  omega

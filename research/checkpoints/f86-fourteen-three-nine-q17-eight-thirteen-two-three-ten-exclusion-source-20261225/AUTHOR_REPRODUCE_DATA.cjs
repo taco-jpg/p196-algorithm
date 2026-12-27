@@ -1,0 +1,17 @@
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const packet = process.argv[2];
+const reportPath = process.argv[3];
+if (!packet || !reportPath) throw new Error("Usage: node AUTHOR_REPRODUCE_DATA.cjs PACKET REPORT");
+const read = p => fs.readFileSync(path.join(packet, p), "utf8");
+const recipe = JSON.parse(read("AUTHOR_DATA_INPUT_RECIPE.json"));
+const files = Object.create(null);
+for (const r of recipe.rows) files[r.path] = read(r.path);
+files["AUTHOR_DATA_INPUT_RECIPE.json"] = read("AUTHOR_DATA_INPUT_RECIPE.json");
+const H = Function(read("AUTHOR_HASH_HELPERS.js") + "\nreturn {fingerprint,canon,utf8,sha1bytes,sha256bytes,buildGitTree,hashEntries};")();
+const check = Function(read("AUTHOR_DATA_CHECKER.js") + "\nreturn verifyTwoThreeTenPacket;")();
+const report = check(files,H);
+fs.writeFileSync(reportPath,H.canon(report)+"\n");
+process.stdout.write(JSON.stringify({status:report.status,checks:report.check_count,failed:report.failed.length})+"\n");
+if(report.failed.length) process.exitCode=1;

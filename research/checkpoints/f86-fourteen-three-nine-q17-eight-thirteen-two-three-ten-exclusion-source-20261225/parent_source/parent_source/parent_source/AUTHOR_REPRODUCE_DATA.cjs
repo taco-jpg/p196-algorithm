@@ -1,0 +1,13 @@
+const fs=require("fs"),path=require("path"),vm=require("vm");
+const [root,out]=process.argv.slice(2);
+if(!root||!out)throw Error("Usage: node AUTHOR_REPRODUCE_DATA.cjs PACKET OUTPUT_JSON");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8"),recipe=JSON.parse(read("AUTHOR_DATA_INPUT_RECIPE.json")),files={};
+for(const row of recipe.rows)files[row.path]=read(row.path);
+files["AUTHOR_DATA_INPUT_RECIPE.json"]=read("AUTHOR_DATA_INPUT_RECIPE.json");
+const box={};vm.createContext(box);
+vm.runInContext(read("AUTHOR_HASH_HELPERS.js")+"\nthis.H={fingerprint,canon,utf8,sha1bytes,sha256bytes,buildGitTree,hashEntries};",box);
+vm.runInContext(read("AUTHOR_DATA_CHECKER.js"),box);box.files=files;
+vm.runInContext("this.report=verifyQ17ThirteenSeventeenPacket(files,H);",box);
+fs.writeFileSync(out,box.H.canon(box.report)+"\n");
+process.stdout.write(JSON.stringify({check_count:box.report.check_count,failed:box.report.failed.length})+"\n");
+if(box.report.failed.length)process.exitCode=1;

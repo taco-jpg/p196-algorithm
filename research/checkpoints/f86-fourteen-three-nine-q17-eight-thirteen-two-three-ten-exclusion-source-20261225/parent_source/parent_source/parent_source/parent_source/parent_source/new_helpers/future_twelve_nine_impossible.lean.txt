@@ -1,0 +1,54 @@
+private theorem future_twelve_nine_impossible
+    (q : Nat → Nat) (L : Nat)
+    (hq : Admissible L q) (hB : Admissible (L + 1) (nextColumns q L))
+    (hL : 23 ≤ L) (hg : carry q L = 1)
+    (hB0 : carry (nextColumns q L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns q L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ i, i < L + 1 →
+      nextColumns (nextColumns (nextColumns q L) (L + 1)) (L + 1) i ≤ 9)
+    (h19 : q 19 = 12) (h20 : q 20 = 9) : False := by
+  let B := nextColumns q L
+  change Admissible (L + 1) B at hB
+  change carry B (L + 1) = 0 at hB0
+  change carry (nextColumns B (L + 1)) (L + 1) = 0 at hC0
+  change (∀ i, i < L + 1 →
+    nextColumns (nextColumns B (L + 1)) (L + 1) i ≤ 9) at hsmall
+  have hCompat : Compatible (B 20) (B 21) :=
+    two_nongrowth_profile_adjacent B (L + 1) hB.2.2.1 hB.2.2.2.1
+      hB0 hC0 hsmall 20 (by omega)
+  have ql19 := row_bit q L 19 hq (by omega)
+  have qb20 := row_bit q L (L - 20) hq (Nat.sub_le L 20)
+  have qb21 := row_bit q L (L - 21) hq (Nat.sub_le L 21)
+  have ql20 : carry q 20 = 1 := by
+    have h : carry q 20 = (q 19 + carry q 19) / 10 := row_low q 19
+    rw [h19] at h
+    omega
+  have b20 : B 20 = 2 + carry q (L - 20) := by
+    have h : B 20 = (q 20 + carry q 20) % 10 +
+        (q 19 + carry q (L - 20)) % 10 :=
+      row_grow q L 19 hq (by omega) hg
+    rw [h20, ql20, h19] at h
+    omega
+  have hmod : B 20 % 5 ≠ 3 := hCompat.2.2.1
+  have qh20 : carry q (L - 20) = 0 := by
+    rw [b20] at hmod
+    omega
+  have b20two : B 20 = 2 := by rw [b20, qh20]
+  have qh21 : carry q (L - 21) = 0 := by
+    have h : carry q (L - 20) =
+        (q 20 + carry q (L - 21)) / 10 :=
+      row_high q L 20 hq (by omega)
+    rw [qh20, h20] at h
+    omega
+  have ql21 : carry q 21 = 1 := by
+    rw [row_low q 20, h20, ql20]
+  have b21 : B 21 = (q 21 + 1) % 10 + 9 := by
+    have h : B 21 = (q 21 + carry q 21) % 10 +
+        (q 20 + carry q (L - 21)) % 10 :=
+      row_grow q L 20 hq (by omega) hg
+    rw [ql21, h20, qh21] at h
+    exact h
+  rw [b20two] at hCompat
+  have upper := compatible_two_next_small (B 21) hCompat
+  omega
+

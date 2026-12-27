@@ -1,0 +1,13 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const packet=path.resolve(process.argv[2]),out=process.argv[3];
+if(!out)throw new Error("Usage: node AUTHOR_REPRODUCE_DATA.cjs PACKET REPORT.json");
+const read=p=>{const q=path.resolve(packet,p);if(!q.startsWith(packet+path.sep))throw new Error("outside packet");return fs.readFileSync(q,"utf8");};
+const recipe=JSON.parse(read("AUTHOR_DATA_INPUT_RECIPE.json")),files={};
+for(const r of recipe.rows)files[r.path]=read(r.path);
+files["AUTHOR_DATA_INPUT_RECIPE.json"]=read("AUTHOR_DATA_INPUT_RECIPE.json");
+const H=vm.runInNewContext(read("AUTHOR_HASH_HELPERS.js")+"\n({fingerprint,canon,utf8,sha1bytes,sha256bytes,buildGitTree,hashEntries})",{});
+const verify=vm.runInNewContext(read("AUTHOR_DATA_CHECKER.js")+"\nverifyQ17EightTwentiethResiduePacket",{});
+const report=verify(files,H),serialized=H.canon(report)+"\n";
+fs.writeFileSync(out,serialized);
+if(report.failed.length)process.exitCode=1;

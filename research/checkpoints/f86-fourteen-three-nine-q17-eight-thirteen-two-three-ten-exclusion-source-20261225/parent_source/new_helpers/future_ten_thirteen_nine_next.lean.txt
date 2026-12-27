@@ -1,0 +1,125 @@
+private theorem future_ten_thirteen_nine_next
+    (q : Nat → Nat) (L : Nat)
+    (hq : Admissible L q) (hB : Admissible (L + 1) (nextColumns q L))
+    (hL : 23 ≤ L) (hg : carry q L = 1)
+    (hB0 : carry (nextColumns q L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns q L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ i, i < L + 1 →
+      nextColumns (nextColumns (nextColumns q L) (L + 1)) (L + 1) i ≤ 9)
+    (h18 : q 18 = 10) (h19 : q 19 = 13) (h20 : q 20 = 9) : q 21 = 18 := by
+  let B := nextColumns q L
+  let C := nextColumns B (L + 1)
+  change Admissible (L + 1) B at hB
+  change carry B (L + 1) = 0 at hB0
+  change carry C (L + 1) = 0 at hC0
+  change (∀ i, i < L + 1 → nextColumns C (L + 1) i ≤ 9) at hsmall
+  have hC : Admissible (L + 1) C := by
+    simpa only [C, nextWidth, hB0, if_true] using
+      NormalizationBridge.admissible_next B (L + 1) hB
+  have hCompat : Compatible (B 20) (B 21) :=
+    two_nongrowth_profile_adjacent B (L + 1) hB.2.2.1 hB.2.2.2.1
+      hB0 hC0 hsmall 20 (by omega)
+  have ql18 := row_bit q L 18 hq (by omega)
+  have qb20 := row_bit q L (L - 20) hq (Nat.sub_le L 20)
+  have qb21 := row_bit q L (L - 21) hq (Nat.sub_le L 21)
+  have qb22 := row_bit q L (L - 22) hq (Nat.sub_le L 22)
+  have ql19 : carry q 19 = 1 := by
+    have h : carry q 19 = (q 18 + carry q 18) / 10 := row_low q 18
+    rw [h18] at h
+    omega
+  have ql20 : carry q 20 = 1 := by
+    rw [row_low q 19, h19, ql19]
+  have ql21 : carry q 21 = 1 := by
+    rw [row_low q 20, h20, ql20]
+  have b20eq : B 20 = 3 + carry q (L - 20) := by
+    have h : B 20 = (q 20 + carry q 20) % 10 +
+        (q 19 + carry q (L - 20)) % 10 :=
+      row_grow q L 19 hq (by omega) hg
+    rw [h20, ql20, h19] at h
+    omega
+  have qh20 : carry q (L - 20) = 1 := by
+    have hnot : B 20 % 5 ≠ 3 := hCompat.2.2.1
+    rw [b20eq] at hnot
+    omega
+  have b20 : B 20 = 4 := by
+    simpa only [qh20] using b20eq
+  have qh21 : carry q (L - 21) = 1 := by
+    have h : carry q (L - 20) =
+        (q 20 + carry q (L - 21)) / 10 :=
+      row_high q L 20 hq (by omega)
+    rw [qh20, h20] at h
+    omega
+  have qh19 : carry q (L - 19) = 1 := by
+    have h : carry q (L - 19) =
+        (q 19 + carry q (L - 20)) / 10 :=
+      row_high q L 19 hq (by omega)
+    rw [h19, qh20] at h
+    exact h
+  have b19 : B 19 = 5 := by
+    have h : B 19 = (q 19 + carry q 19) % 10 +
+        (q 18 + carry q (L - 19)) % 10 :=
+      row_grow q L 18 hq (by omega) hg
+    rw [h19, ql19, h18, qh19] at h
+    exact h
+  have b21eq : B 21 = (q 21 + 1) % 10 := by
+    have h : B 21 = (q 21 + carry q 21) % 10 +
+        (q 20 + carry q (L - 21)) % 10 :=
+      row_grow q L 20 hq (by omega) hg
+    rw [ql21, h20, qh21] at h
+    change B 21 = (q 21 + 1) % 10 + 0 at h
+    simpa only [Nat.add_zero] using h
+  have b21upper : B 21 ≤ 9 := by omega
+  have bl19 := row_bit B (L + 1) 19 hB (by omega)
+  have bb21 := row_bit B (L + 1) ((L + 1) - 21) hB (Nat.sub_le (L + 1) 21)
+  have bb22 := row_bit B (L + 1) ((L + 1) - 22) hB (Nat.sub_le (L + 1) 22)
+  have cl19 := row_bit C (L + 1) 19 hC (by omega)
+  have cb21 := row_bit C (L + 1) ((L + 1) - 21) hC (Nat.sub_le (L + 1) 21)
+  have bl20 : carry B 20 = 0 := by
+    have h : carry B 20 = (B 19 + carry B 19) / 10 := row_low B 19
+    rw [b19] at h
+    omega
+  have bh20 : carry B ((L + 1) - 20) = 0 := by
+    have h : carry B ((L + 1) - 20) =
+        (B 20 + carry B ((L + 1) - 21)) / 10 :=
+      row_high B (L + 1) 20 hB (by omega)
+    rw [b20] at h
+    omega
+  have c19 : C 19 = 10 + carry B 19 := by
+    have h : C 19 = (B 19 + carry B 19) % 10 +
+        (B 19 + carry B ((L + 1) - 20)) % 10 :=
+      row_ng B (L + 1) 19 hB (by omega) hB0
+    rw [b19, bh20] at h
+    omega
+  have cl20 : carry C 20 = 1 := by
+    have h : carry C 20 = (C 19 + carry C 19) / 10 := row_low C 19
+    rw [c19] at h
+    omega
+  have c20 : C 20 = 8 + carry B ((L + 1) - 21) := by
+    have h : C 20 = (B 20 + carry B 20) % 10 +
+        (B 20 + carry B ((L + 1) - 21)) % 10 :=
+      row_ng B (L + 1) 20 hB (by omega) hB0
+    rw [b20, bl20] at h
+    omega
+  have d20 := hsmall 20 (by omega)
+  have de20 : nextColumns C (L + 1) 20 =
+      (C 20 + carry C 20) % 10 +
+      (C 20 + carry C ((L + 1) - 21)) % 10 :=
+    row_ng C (L + 1) 20 hC (by omega) hC0
+  have bh21 : carry B ((L + 1) - 21) = 1 := by
+    rw [de20, c20, cl20] at d20
+    omega
+  have b21 : B 21 = 9 := by
+    have h : carry B ((L + 1) - 21) =
+        (B 21 + carry B ((L + 1) - 22)) / 10 :=
+      row_high B (L + 1) 21 hB (by omega)
+    rw [bh21] at h
+    omega
+  have q21upper : q 21 ≤ 18 := hq.2.2.1 21 (by omega)
+  have q21lower : 9 ≤ q 21 := by
+    have h : carry q (L - 21) =
+        (q 21 + carry q (L - 22)) / 10 :=
+      row_high q L 21 hq (by omega)
+    rw [qh21] at h
+    omega
+  rw [b21] at b21eq
+  omega
