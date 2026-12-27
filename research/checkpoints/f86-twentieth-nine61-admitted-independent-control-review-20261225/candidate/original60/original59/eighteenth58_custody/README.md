@@ -1,0 +1,3 @@
+# Eighteenth original evidence
+
+The first exact native run completed all three stages. This packet preserves the single original job log and nine byte-exact recovered members, including the compiled object. Independent original-evidence review and Root admission are separate. LOG1 is closed; ART0 remains unused. The original inner ZIP size and digest are reported bindings only: this subset does not independently recompute the complete ZIP. The source retains all original17 binders,14 premises and five conclusion implications; no whole K3 or P196 resolution is claimed. The unchanged decoder received the complete pinned helper API after a Root caller omission of canon; both the observation and correction are retained.

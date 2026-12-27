@@ -1,0 +1,102 @@
+private theorem row_bit (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i ≤ N) : carry X i ≤ 1 :=
+  carry_bounded X N hX.2.2.1 i hi
+
+private theorem row_high (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) :
+    carry X (N - i) = (X i + carry X (N - (i + 1))) / 10 := by
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  simpa only [hind] using (folded_carry_transition X N i hi hX.2.2.2.1).2
+
+private theorem row_low (X : Nat → Nat) (i : Nat) :
+    carry X (i + 1) = (X i + carry X i) / 10 := rfl
+
+private theorem row_ng (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) (hc : carry X N = 0) :
+    nextColumns X N i = (X i + carry X i) % 10 +
+      (X i + carry X (N - (i + 1))) % 10 := by
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  simpa only [hind] using folded_emission_no_overflow X N i hi hX.2.2.2.1 hc
+
+private theorem row_grow (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i + 1 < N) (hc : carry X N = 1) :
+    nextColumns X N (i + 1) = (X (i + 1) + carry X (i + 1)) % 10 +
+      (X i + carry X (N - (i + 1))) % 10 := by
+  have hi0 : i < N := by omega
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  have hd : extended X N (N - (i + 1)) =
+      (X i + carry X (N - (i + 1))) % 10 := by
+    simpa only [hind] using folded_delay_update X N i hi0 hX.2.2.2.1
+  have h := folded_emission_overflow X N (i + 1) hi hc
+  rw [hd] at h
+  exact h
+
+private theorem sixteenth_scalar
+    (x v w q a b c : Nat)
+    (_hx : x ≤ 18) (_ha : a ≤ 1) (_hb : b ≤ 1) (_hc : c ≤ 1)
+    (hxh : 1 = (x + a) / 10)
+    (hv : v = x % 10 + (x + a) % 10)
+    (hvh : 1 = (v + b) / 10)
+    (hw : w = v % 10 + (v + b) % 10)
+    (hwh : 1 = (w + c) / 10)
+    (hq : q = (w + 1) % 10 + (w + c) % 10) :
+    q ≤ 12 ∧
+      (q = 9 → x = 18 ∧ v = 17 ∧ w = 14 ∧ a = 1 ∧ b = 0 ∧ c = 0) := by
+  have hv17 : v ≤ 17 := by
+    have hxd : x / 10 = 0 ∨ x / 10 = 1 := by omega
+    rcases hxd with hxd | hxd <;> omega
+  have hw15 : w ≤ 15 := by
+    have hvd : v / 10 = 0 ∨ v / 10 = 1 := by omega
+    rcases hvd with hvd | hvd <;> omega
+  have hq12 : q ≤ 12 := by
+    by_cases hw9 : w = 9
+    · omega
+    · have hwd : (w + 1) / 10 = 1 := by omega
+      omega
+  refine ⟨hq12, ?_⟩
+  intro hq9
+  have hwNot : w ≠ 9 := by intro h; omega
+  have hwd : (w + 1) / 10 = 1 := by omega
+  have hw14 : w = 14 := by omega
+  have hc0 : c = 0 := by omega
+  have hvNot : v ≠ 9 := by intro h; omega
+  have hvd : v / 10 = 1 := by omega
+  have hv17eq : v = 17 := by omega
+  have hb0 : b = 0 := by omega
+  have hxNot : x ≠ 9 := by intro h; omega
+  have hxd : x / 10 = 1 := by omega
+  exact ⟨by omega, hv17eq, hw14, by omega, hb0, hc0⟩
+
+private theorem positive_zero_high_emission (w q c : Nat)
+    (_hc : c ≤ 1) (hwh : 0 = (w + c) / 10)
+    (hq : q = (w + 1) % 10 + (w + c) % 10) : 0 < q := by
+  by_cases hw9 : w = 9
+  · omega
+  · have hwd : (w + 1) / 10 = 0 := by omega
+    omega
+
+private theorem seventeenth_scalar
+    (x v w q a b c : Nat)
+    (_hx : x ≤ 18) (_ha : a ≤ 1) (_hb : b ≤ 1) (_hc : c ≤ 1)
+    (hxh : 1 = (x + a) / 10)
+    (hv : v = (x + 1) % 10 + (x + a) % 10)
+    (hvh : 0 = (v + b) / 10)
+    (hw : w = (v + 1) % 10 + (v + b) % 10)
+    (hwh : 0 = (w + c) / 10)
+    (hq : q = (w + 1) % 10 + (w + c) % 10)
+    (_hqlo : 5 ≤ q) (_hqhi : q ≤ 8) :
+    (x = 9 ∧ v = 0 ∧ w = 2 ∧ a = 1 ∧ b = 1 ∧ q = 5 + c) ∨
+    (x = 10 ∧ v = 1 ∧ w = 3 ∧ a = 0 ∧ b = 0 ∧ q = 7 + c) := by
+  have hvNot : v ≠ 9 := by intro h; omega
+  have hwNot : w ≠ 9 := by intro h; omega
+  have hvd : (v + 1) / 10 = 0 := by omega
+  have hwd : (w + 1) / 10 = 0 := by omega
+  by_cases hx9 : x = 9
+  · left
+    have ha1 : a = 1 := by omega
+    have hv0 : v = 0 := by omega
+    exact ⟨hx9, hv0, by omega, ha1, by omega, by omega⟩
+  · right
+    have hxd : (x + 1) / 10 = 1 := by omega
+    exact ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩
+

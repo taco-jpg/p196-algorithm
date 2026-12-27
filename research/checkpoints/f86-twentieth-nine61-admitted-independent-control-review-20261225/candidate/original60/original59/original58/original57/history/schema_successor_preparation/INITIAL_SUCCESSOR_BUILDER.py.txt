@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""DATA-only exact guard correction and immutable map assembly. No controller execution."""
+from pathlib import Path
+import copy,hashlib,json,shutil
+OLD=Path('/home/agent/cap_seventeenth57_native_0001')
+ROOT=Path('/home/agent/cap_seventeenth57_empty_list_0001');P=ROOT/'packet'
+ROOT.mkdir(parents=True,exist_ok=True)
+if not P.exists():shutil.copytree(OLD/'packet',P)
+def fp(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def jb(v):return (json.dumps(v,indent=2,ensure_ascii=False)+'\n').encode()
+def put(n,b):
+ if isinstance(b,str):b=b.encode()
+ q=P/n;q.parent.mkdir(parents=True,exist_ok=True);q.write_bytes(b)
+def putj(n,v):put(n,jb(v))
+def j(n):return json.loads((P/n).read_text())
+original_rows=json.loads((OLD/'CURRENT_GIT_ROWS.json').read_text());rows={r['path']:copy.deepcopy(r) for r in original_rows}
+modified=['run_gate.py','CONTROLLER_DELTA.json','AUTHOR_DATA_CHECKER.js','AUTHOR_DATA_CHECKS.json','CONTROL_REVIEW_REQUIREMENTS.json','BODY_BINDINGS.json','PACKET_MANIFEST.json','AUTHOR_DATA_INPUT_RECIPE.json','gate_pins.json']
+for n in modified:put('history/401e6_schema_mismatch/'+n,(OLD/'packet'/n).read_bytes())
+before=(OLD/'packet/run_gate.py').read_text()
+old='         and (admitted["original_binders"],admitted["original_premises"],admitted["conclusion_implications"],admitted["additional_public_premises"]) == (17,14,5,0)'
+new='         and (admitted["original_binders"],admitted["original_premises"],admitted["conclusion_implications"]) == (17,14,5)\n         and type(admitted["additional_public_premises"]) is list\n         and admitted["additional_public_premises"] == []'
+assert before.count(old)==1 and new not in before
+after=before.replace(old,new);assert after.count(new)==1 and after.replace(new,old)==before
+put('run_gate.py',after)
+delta=j('CONTROLLER_DELTA.json');matched=0
+for g in delta['groups']:
+ if old in g['after']:
+  assert g['after'].count(old)==1;g['after']=g['after'].replace(old,new);matched+=1
+assert matched==1;delta['after']=fp(after.encode());putj('CONTROLLER_DELTA.json',delta)
+putj('ADMISSION_SCHEMA_GUARD_DELTA.json',{'schema':1,'prior_candidate':'401e6ed7b97c9fcf94b6bcca5e1bbc374c0e1fae','file':'run_gate.py',
+ 'before':fp(before.encode()),'after':fp(after.encode()),'groups':[{'label':'exact_list_schema_for_admitted_prefix','count':1,'before':old,'after':new}],
+ 'whole_forward_inverse_verified':True,'source_audit_workflow_helpers_native_resources_changed':False,'controller_executed':False})
+admission=j('accepted_prefix/ROOT_NATIVE_ACCEPTANCE.json');t=admission['targets'][0]
+assert type(t['additional_public_premises']) is list and t['additional_public_premises']==[]
+putj('STATIC_ADMISSION_SCHEMA_DEFECT.json',{'schema':1,'status':'CONFIRMED_STATIC_CONTROL_DEFECT_NO_EXECUTION',
+ 'reported_by':'Uniform independent current controls review; confirmed against exact genuine authority by Cap',
+ 'candidate':'401e6ed7b97c9fcf94b6bcca5e1bbc374c0e1fae','source_file':'run_gate.py','original_line':196,
+ 'authority_commit':'92a91a0a44cc529becde2a4264195cfdf4ea61db','authority_file':'accepted_prefix/ROOT_NATIVE_ACCEPTANCE.json',
+ 'authority':fp((P/'accepted_prefix/ROOT_NATIVE_ACCEPTANCE.json').read_bytes()),
+ 'actual_projection':{k:t[k] for k in ['original_binders','original_premises','conclusion_implications','additional_public_premises']},
+ 'old_scalar_zero_guard_accepts_actual':False,'current_guard_requires_exact_list_type_and_empty_value':True,
+ 'actual_native_attempts_from_old_candidate':0,'current_control_approval':None,
+ 'preservation':'The original candidate, all nine overwritten complete files, and the 15,048-record author report remain unchanged in history.'})
+putj('ADMISSION_SCHEMA_AMENDMENT.json',{'schema':1,'status':'DISABLED_EXACT_SCHEMA_CORRECTION_PENDING_INDEPENDENT_CONTROL_REVIEW',
+ 'parent_candidate':'401e6ed7b97c9fcf94b6bcca5e1bbc374c0e1fae','parent_tree':'ecf179c78318e956ffcf4bbc948a1f57c14ff527',
+ 'parent_packet_tree':'4b8d8b1c3ca6e12f99c8ef50ce06e53de7e464ae','parent_readback':'a2739d76d499d3e0c40897f3c274f961d62cc020',
+ 'modified_paths':modified,'historical_bodies':[{'original':n,'retained':'history/401e6_schema_mismatch/'+n,**fp((OLD/'packet'/n).read_bytes())} for n in modified],
+ 'operative_change':'Exact admitted additional_public_premises list type and empty value; original17/14/five counts remain exact.',
+ 'same_source_audit_inputs_providers_runtime_workflow_helpers_native_unit_limits_task_route':True,
+ 'full_original_author_report':'history/401e6_schema_mismatch/AUTHOR_DATA_CHECKS.json',
+ 'current_independent_approval':None,'root_only_activation_and_original_intake':True,
+ 'source_controller_helper_AST_model_native_execution':0,'original_requests':0,'ref_actions':0})
+checker=(OLD/'packet/AUTHOR_DATA_CHECKER.js').read_text()
+needle="  ck('prefix_native_accepted_only',"
+start=checker.index(needle);end=checker.index('\n',start)+1
+addition='''  const prefixRow=a.targets[0];
+  const oldPredicate=r=>r.original_binders===17&&r.original_premises===14&&r.conclusion_implications===5&&r.additional_public_premises===0;
+  const exactPredicate=r=>r.original_binders===17&&r.original_premises===14&&r.conclusion_implications===5&&Array.isArray(r.additional_public_premises)&&r.additional_public_premises.length===0;
+  ck('actual_admission_empty_list_schema',Array.isArray(prefixRow.additional_public_premises)&&prefixRow.additional_public_premises.length===0);
+  ck('old_scalar_guard_rejected_actual_authority',oldPredicate(prefixRow)===false);
+  ck('corrected_guard_accepts_actual_authority',exactPredicate(prefixRow)===true);
+  for(const [i,value] of [0,false,null,{},[0],'[]','',true].entries())ck('exact_schema_rejects_wrong_type_or_nonempty_'+i,exactPredicate({...prefixRow,additional_public_premises:value})===false);
+  ck('corrected_count_guards_still_strict',!exactPredicate({...prefixRow,original_binders:16})&&!exactPredicate({...prefixRow,original_premises:13})&&!exactPredicate({...prefixRow,conclusion_implications:4}));
+  const schemaDelta=J('ADMISSION_SCHEMA_GUARD_DELTA.json'),priorController=files['history/401e6_schema_mismatch/run_gate.py'];
+  ck('schema_exact_controller_forward',schemaDelta.groups.length===1&&priorController.split(schemaDelta.groups[0].before).length-1===1&&priorController.replace(schemaDelta.groups[0].before,schemaDelta.groups[0].after)===c);
+  ck('schema_exact_controller_inverse',c.split(schemaDelta.groups[0].after).length-1===1&&c.replace(schemaDelta.groups[0].after,schemaDelta.groups[0].before)===priorController);
+  ck('schema_explicit_python_type_and_empty_value',c.includes('type(admitted["additional_public_premises"]) is list')&&c.includes('admitted["additional_public_premises"] == []'));
+  const amendment=J('ADMISSION_SCHEMA_AMENDMENT.json');
+  for(const [i,r] of amendment.historical_bodies.entries())ck('schema_original_full_body_'+i,eq(H.fingerprint(files[r.retained]),Object.fromEntries(['bytes','sha256','git_blob_sha1'].map(k=>[k,r[k]]))));
+  ck('schema_original_author_failure_not_erased',J('STATIC_ADMISSION_SCHEMA_DEFECT.json').old_scalar_zero_guard_accepts_actual===false&&J('history/401e6_schema_mismatch/AUTHOR_DATA_CHECKS.json').check_count===15048);
+'''
+checker=checker[:end]+addition+checker[end:];put('AUTHOR_DATA_CHECKER.js',checker)
+def capture():
+ for q in sorted(P.rglob('*')):
+  if q.is_file():
+   n=q.relative_to(P).as_posix();rows[n]={'path':n,'mode':'100644',**fp(q.read_bytes())}
+capture()
+req=j('CONTROL_REVIEW_REQUIREMENTS.json');req.update(current_file_count=len(rows),pin_count=len(rows)-1,immutable_approval_count=len(rows)-2)
+req['approved_code_sha256']={n:rows[n]['sha256'] for n in req['code_files']}
+req['admission_schema_correction']='ADMISSION_SCHEMA_AMENDMENT.json';req['current_independent_reviewer']='Uniform'
+req['review_obligations'].append('Demonstrate the original scalar-zero schema rejection against the genuine admitted row and the corrected exact-list predicate; preserve every original 401e6 body and its withheld approval.')
+putj('CONTROL_REVIEW_REQUIREMENTS.json',req);capture()
+exclude=j('BODY_BINDINGS.json')['excluded_recursive_seals']
+putj('BODY_BINDINGS.json',{'schema':1,'rows':[r for n,r in sorted(rows.items()) if n not in exclude],
+ 'excluded_recursive_seals':exclude,'complete_current_file_count':len(rows)})
+m=j('PACKET_MANIFEST.json');m.update(total_files=len(rows),pins=len(rows)-1,immutable_approval_count=len(rows)-2,
+ expected_parent='401e6ed7b97c9fcf94b6bcca5e1bbc374c0e1fae',admission_schema_correction='ADMISSION_SCHEMA_AMENDMENT.json')
+putj('PACKET_MANIFEST.json',m)
+recipe=j('AUTHOR_DATA_INPUT_RECIPE.json');binary=recipe['binary_paths']
+recipe['paths']=['gate_pins.json']+sorted(n for n in rows if (P/n).is_file() and n not in binary+['gate_pins.json','AUTHOR_DATA_CHECKS.json','AUTHOR_DATA_INPUT_RECIPE.json'])
+putj('AUTHOR_DATA_INPUT_RECIPE.json',recipe);capture()
+pins=j('gate_pins.json');pins['files']={n:r['sha256'] for n,r in sorted(rows.items()) if n!='gate_pins.json'}
+assert pins['enabled'] is False;putj('gate_pins.json',pins);capture()
+(ROOT/'CURRENT_GIT_ROWS.json').write_bytes(jb([r for n,r in sorted(rows.items())]))
+oldmap={r['path']:r for r in original_rows};changed=[n for n in rows if n in oldmap and rows[n]!=oldmap[n]];added=[n for n in rows if n not in oldmap]
+assert sorted(changed)==sorted(modified)
+(ROOT/'DELTA_PLAN.json').write_bytes(jb({'modified':sorted(changed),'added':sorted(added),'original_rows':len(original_rows),'current_rows':len(rows)}))
+print(json.dumps({'current_rows':len(rows),'modified':len(changed),'added':len(added),'recipe_texts':len(recipe['paths'])+1,'controller':fp(after.encode()),'schema_model_added':True}))
