@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Five-module/thirteen-endpoint terminal-product gate; restore 166 legacy and three RAW originals without proof reruns."""
+"""Two-module/six-endpoint terminal-product repair gate; restore 166 legacy and six RAW originals without proof reruns."""
 import argparse, hashlib, importlib.util, io, json, os, pathlib, re, resource, shutil, signal, stat, subprocess, tarfile, time, zipfile
 ROOT=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
 HERE=pathlib.Path(__file__).resolve().parent
@@ -11,7 +11,7 @@ AUDITS=WORK/"audits"
 OUT.mkdir(parents=True,exist_ok=True)
 MANIFEST=json.loads((HERE/"gate_manifest.json").read_text())
 DEPS=json.loads((HERE/"dependency-carriers.json").read_text())
-TARGETS=["P196.Direct196Nongrowth.FourteenSevenIncoming","P196.Direct196Nongrowth.FourteenPrefixGuard","P196.Direct196Nongrowth.FiveSmallActualHistory","P196.Direct196Nongrowth.FiveGrowingTerminalProduct","P196.Direct196Nongrowth.FiveNongrowingTerminalProduct"]
+TARGETS=["P196.Direct196Nongrowth.FiveGrowingTerminalProduct","P196.Direct196Nongrowth.FiveNongrowingTerminalProduct"]
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 TOOLCHAIN="leanprover/lean4:v4.19.0"
 CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
@@ -44,7 +44,7 @@ def source_parser():
     return module
 def active_tree_unchanged():
     base=MANIFEST["base_commit"]
-    assert base==os.environ["BASE_COMMIT"]=="7a6597f9a92f32036902e031cdfc9735e8e42a78"
+    assert base==os.environ["BASE_COMMIT"]=="bbe1843f686172f71d5f3fae72288c68bedc8466"
     changed=subprocess.check_output(["git","diff","--name-only","--no-renames",base,"--","lean"],cwd=ROOT,text=True)
     assert not changed.strip(),"TARGET_ONLY gate cannot change the active Lean tree"
     assert not subprocess.check_output(["git","ls-files","--others","--exclude-standard","--","lean"],cwd=ROOT,text=True).strip()
@@ -60,7 +60,7 @@ def preflight():
     assert subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()==os.environ["GITHUB_SHA"]
     assert MANIFEST["verification_scope"]=="TARGET_ONLY"
     assert [r["module"] for r in MANIFEST["targets"]]==TARGETS
-    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==13
+    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==6
     registry=json.loads((HERE/"target-registry.json").read_text())
     assert registry["verification_scope"]=="TARGET_ONLY" and registry["active_registry_modified"] is False
     assert registry["modules"]==TARGETS and registry["roots"]==TARGETS
@@ -73,14 +73,14 @@ def preflight():
     match((ROOT/"AGENTS.md").read_bytes(),MANIFEST["policy"],"live policy snapshot")
     active_tree_unchanged()
     assert DEPS["status"]=="READY_EXACT_ORIGINAL_INPUTS" and DEPS["modules"] and DEPS["archives"],"LAUNCH_BLOCKED: accepted import bindings are incomplete"
-    assert DEPS["reports"]==[] and len(DEPS["raw_intakes"])==1,"The mixed scope requires one genuine complete RAW3 intake and distinct legacy metadata"
+    assert DEPS["reports"]==[] and len(DEPS["raw_intakes"])==2,"The mixed scope requires the complete original pair3 and separate partial3 intakes with distinct legacy metadata"
     assert DEPS["original_schema_adapter"]["native_proof_execution"] is False
     assert DEPS["original_schema_adapter"]["metadata_files"],"LAUNCH_BLOCKED: original legacy receipt metadata is missing"
     modules={r["module"]:r for r in DEPS["modules"]}
-    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==169 and not set(TARGETS)&set(modules)
+    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==172 and not set(TARGETS)&set(modules)
     assert DEPS["requested_roots"]==sorted({m for r in MANIFEST["targets"] for m in r["imports"] if m not in TARGETS and m not in {"Std","Lean"}})
     assert sum(r["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT" for r in modules.values())==0
-    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==3
+    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==6
     assert sum(r["acceptance_kind"]=="ORIGINAL_COMPILED_IMPORT_CACHE" for r in modules.values())==0
     assert sum(r["acceptance_kind"]=="original_history_native_ledger" for r in modules.values())==0
     assert sum(r["acceptance_kind"]=="ISOLATED_ACCEPTANCE" for r in modules.values())==0
@@ -134,7 +134,7 @@ def preflight():
     assert not WORK.exists(),"Fresh isolated object overlay required"
     assert "LEAN4CHECKER" not in os.environ
     save("preflight.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":13,"canonical_active_tree_changed":False,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":6,"canonical_active_tree_changed":False,
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def archive_index(ident):
     if ident in ARCHIVES: return ARCHIVES[ident]
@@ -641,21 +641,22 @@ def legacy_original_view():
     legacy_ids=[row["id"] for row in legacy["archives"]]
     assert len(set(legacy_ids))==len(legacy_ids)==10
     assert [row for row in DEPS["archives"] if row["id"] in legacy_ids]==legacy["archives"]
-    assert len({row["id"] for row in DEPS["archives"]})==len(DEPS["archives"])==11
+    assert len({row["id"] for row in DEPS["archives"]})==len(DEPS["archives"])==12
     assert len(DEPS["original_schema_adapter"]["metadata_files"])==14
     for pin in [DEPS["original_schema_adapter"]["pin"]]+DEPS["original_schema_adapter"]["metadata_files"]:
         assert pin["path"] in files and all(files[pin["path"]][key]==pin[key] for key in ["blob","bytes","sha256"])
     assert DEPS["reports"]==legacy["reports"]==[] and legacy["raw_intakes"]==[]
     assert DEPS["original_cache_provenance"] is legacy["original_cache_provenance"] is None
-    assert DEPS["comparison_base_commit"]==MANIFEST["base_commit"]=="7a6597f9a92f32036902e031cdfc9735e8e42a78"
+    assert DEPS["comparison_base_commit"]==MANIFEST["base_commit"]=="bbe1843f686172f71d5f3fae72288c68bedc8466"
     assert historical["base_commit"]==legacy["comparison_base_commit"]==legacy["original_schema_adapter"]["context"]["base_commit"]=="d47a1f88ff0e4a81d6839e8519a135a3e5f0fa37"
     assert historical["runtime"]==MANIFEST["runtime"]==legacy["fixed_runtime"]==DEPS["fixed_runtime"]
     original_targets=historical["targets"];original_names=[row["module"] for row in original_targets]
     assert original_names==["P196.Direct196Nongrowth.FiveSmallIncoming","P196.Direct196Nongrowth.FiveSmallActualIncoming","P196.Direct196Nongrowth.StrongFourFiveIncoming"]
     assert len(original_targets)==3 and sum(len(row["endpoints"]) for row in original_targets)==3
     raw_rows={row["module"]:row for row in DEPS["modules"] if row["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS"}
-    assert len(raw_rows)==3 and set(raw_rows)==set(original_names)
-    assert len(DEPS["raw_intakes"])==1
+    partial_names=["P196.Direct196Nongrowth.FourteenSevenIncoming","P196.Direct196Nongrowth.FourteenPrefixGuard","P196.Direct196Nongrowth.FiveSmallActualHistory"]
+    assert len(raw_rows)==6 and set(raw_rows)==set(original_names+partial_names)
+    assert len(DEPS["raw_intakes"])==2 and len({row["id"] for row in DEPS["raw_intakes"]})==2
     intake_pin=DEPS["raw_intakes"][0]
     assert intake_pin["path"] in files and all(files[intake_pin["path"]][key]==intake_pin[key] for key in ["blob","bytes","sha256"])
     intake_data=(ROOT/relative(intake_pin["path"])).read_bytes();match(intake_data,intake_pin,"original complete head5 intake")
@@ -676,10 +677,38 @@ def legacy_original_view():
         assert all(row["source"][key]==target["source"][key] for key in ["bytes","sha256"])
         assert all(raw["audit_source"][key]==target["audit"][key] for key in ["bytes","sha256"])
         assert all(row["object"][key]==accepted["object"][key] for key in ["bytes","sha256"])
+    partial_targets=[{"module":"P196.Direct196Nongrowth.FourteenSevenIncoming","name":"FourteenSevenIncoming","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c162-FourteenSevenIncoming.lean.txt","blob":"d5ca953748719190ef4f0ce2bd3704199bc110b4","bytes":7579,"sha256":"e7fa2a0feb830651ee80736ea9dce890a549b9009e16953b47ca29b9c906fad9"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c162-FourteenSevenIncoming-full6-6.lean.txt","blob":"40ea902ebf9f587f2afcf6236f70c60b5bde9806","bytes":1022,"sha256":"71d2cf3ec284749d9aafb1187e6b14d90f394aa9d681be59a487474146bd56d3"},"imports":["P196.Foundations.LychrelDigitSums"],"endpoints":["Direct196Nongrowth.FourteenSevenIncoming.fourteen_zero_nine_incoming_cover","Direct196Nongrowth.FourteenSevenIncoming.seven_zero_four_incoming_cover"],"verification_scope":"TARGET_ONLY"},{"module":"P196.Direct196Nongrowth.FourteenPrefixGuard","name":"FourteenPrefixGuard","source":{"blob":"9be00c1ac1fe46d162cade6fc5bf5ac098e237ba","bytes":3125,"sha256":"99648f1881561cb37e07f9fc04ee05ae5dd83a94dc2c846897bd5a8121ad5f12","path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c163-FourteenPrefixGuard.lean.txt"},"audit":{"blob":"544c36ddadda10c2822612ee6e8d01cf16f1b917","bytes":1127,"sha256":"dc00437842955f097aacde6c4038ba18cc2f5152f391255b755aa483027b2370","path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c163-FourteenPrefixGuard-full7-7.lean.txt"},"imports":["P196.Direct196Overflow.ForwardPrefix"],"endpoints":["Direct196Nongrowth.FourteenPrefixGuard.late_fourteen_zero_third_eighteen","Direct196Nongrowth.FourteenPrefixGuard.late_fourteen_nine_third_cases"],"verification_scope":"TARGET_ONLY"},{"module":"P196.Direct196Nongrowth.FiveSmallActualHistory","name":"FiveSmallActualHistory","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c163-FiveSmallActualHistory-preserve-input-R1.lean.txt","blob":"075cc0f51ee5f549aca55b2cd9aa4d93a446473a","bytes":6592,"sha256":"590202efccc110665107e47f548c2b43194ead208aa136b960f4fb0ceaa04cff"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c163-FiveSmallActualHistory-full7-5-8.lean.txt","blob":"79eafef6c909712fe0de4e15d683a8ebed6590d3","bytes":1368,"sha256":"7c077fe09d61fab22c7c161a4f92d96dccf0b3b9016f72d67eeade45c73e7040"},"imports":["P196.Direct196Nongrowth.StrongFourFiveIncoming","P196.Direct196Nongrowth.FourteenSevenIncoming","P196.Direct196Nongrowth.FourteenPrefixGuard"],"endpoints":["Direct196Nongrowth.FiveSmallActualHistory.actual_fourteen_history","Direct196Nongrowth.FiveSmallActualHistory.actual_five_small_history","Direct196Nongrowth.FiveSmallActualHistory.strong_four_five_history"],"verification_scope":"TARGET_ONLY"}]
+    assert [target["module"] for target in partial_targets]==partial_names
+    assert sum(len(target["endpoints"]) for target in partial_targets)==7
+    partial_pin=DEPS["raw_intakes"][1]
+    assert partial_pin["path"] in files and all(files[partial_pin["path"]][key]==partial_pin[key] for key in ["blob","bytes","sha256"])
+    partial_data=(ROOT/relative(partial_pin["path"])).read_bytes();match(partial_data,partial_pin,"original terminal-five partial3 publication")
+    partial=json.loads(partial_data)
+    assert partial["status"]=="EVIDENCE_PREPARED_FOR_SAME_FINITE_BRANCH"
+    assert partial["mathematical_status"]=="incomplete_or_failed" and partial["mathematical_acceptance"] is None
+    assert partial["source_commit"]=="39d837c1023ced6e548e3a79eb73832978e91323" and str(partial["run_id"])=="52036133198" and str(partial["attempt"])=="1"
+    assert partial["source_commit"]!=intake["source_commit"]
+    assert "acceptance.json" not in partial["readable_files"]
+    partial_acceptances={name for name in partial["readable_files"] if name.startswith("acceptance-") and name.endswith(".json")}
+    assert partial_acceptances=={"acceptance-"+target["name"]+".json" for target in partial_targets}
+    for target in partial_targets:
+        row=raw_rows[target["module"]];raw=row["raw_provenance"]
+        assert row["direct_imports"]==target["imports"] and raw["endpoints"]==target["endpoints"]
+        assert raw["kind"]=="partial94" and raw["intake_id"]==partial_pin["id"]
+        assert raw["source_commit"]==partial["source_commit"] and str(raw["run_id"])=="52036133198"
+        assert all(row["source"][key]==target["source"][key] for key in ["bytes","sha256"])
+        assert all(raw["audit_source"][key]==target["audit"][key] for key in ["bytes","sha256"])
+        assert raw["summary"]["member"]=="acceptance-"+target["name"]+".json"
+        original=partial["readable_files"][raw["summary"]["member"]]
+        assert all(original[key]==raw["summary"][key] for key in ["bytes","sha256"])
+    assert {row["raw_provenance"]["intake_id"] for row in raw_rows.values()}=={intake_pin["id"],partial_pin["id"]}
+
     save("legacy-original-view-binding.json",{"status":"EXACT_EXECUTED_LEGACY_VIEW_BOUND_TO_CURRENT_MIXED_SCOPE",
       "view":expected,"historical_base":historical["base_commit"],"current_base":MANIFEST["base_commit"],
       "historical_target_modules":original_names,"original_intake":intake_pin,
-      "current_legacy_modules":166,"current_raw_modules":3,"legacy_manifest_files_are_not_current_controls":True,
+      "partial_original_target_modules":partial_names,"partial_original_intake":partial_pin,
+      "partial_original_source_commit":partial["source_commit"],"partial_original_global_acceptance":None,
+      "current_legacy_modules":166,"current_raw_modules":6,"legacy_manifest_files_are_not_current_controls":True,
       "adapter_code_changed":False,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0})
     return legacy,historical
 
@@ -941,11 +970,11 @@ def verify():
           "canonical_accepted_module_key":None,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0}
         save("acceptance-"+name+".json",result);accepted.append(result)
     active_tree_unchanged();check_dependencies()
-    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==13
+    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==6
     save("acceptance.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":13,
-      "fresh_target_compilations":5,"fresh_target_official_replays":5,"explicit_imported_type_audits":13,
-      "fresh_target_imported_audit_processes":5,"explicit_imported_type_examples":13,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":6,
+      "fresh_target_compilations":2,"fresh_target_official_replays":2,"explicit_imported_type_audits":6,
+      "fresh_target_imported_audit_processes":2,"explicit_imported_type_examples":6,
       "canonical_verifier_invoked":False,"canonical_active_integration":"BLOCKED_SEPARATE_GATE_REQUIRED",
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def collect():
