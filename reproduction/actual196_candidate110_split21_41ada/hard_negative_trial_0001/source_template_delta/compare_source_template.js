@@ -1,0 +1,21 @@
+function compareConcrete21To24(donor,target,H){
+ const steps=[];let work=donor;
+ function literal(before,after){const count=work.split(before).length-1;if(!count)throw Error("Missing literal "+before);steps.push({kind:"literal",before,after,count});work=work.split(before).join(after);}
+ function body(source,name){const marker="def "+name+" :",s=source.indexOf(marker),a=source.indexOf(":= [\n",s)+5,b=source.indexOf("\n]\n\n",a);if(s<0||a<5||b<a)throw Error("List selector "+name);return{start:a,end:b,text:source.slice(a,b)};}
+ function list(name){const old=body(work,name),next=body(target,name);if(old.text===next.text)return;const original=body(donor,name);if(original.text!==old.text)throw Error("Unexpected body preprocessing");steps.push({kind:"list_body",name,donor:{start:original.start,end:original.end,pin:H.pinText(original.text)},target:{start:next.start,end:next.end,pin:H.pinText(next.text)}});work=work.slice(0,old.start)+next.text+work.slice(old.end);}
+ literal("Candidate110Concrete21Checkpoint","Candidate110Concrete24HardNegative0001");
+ literal("Fin 21","Fin 24");literal("BooleanDFA 21","BooleanDFA 24");literal("def model : DFA 21","def model : DFA 24");literal("A concrete 21-state","A concrete 24-state");
+ for(const name of ["transitions","terminals","safetyTable","positiveSamples","negativeSamples","finiteEdges","newPhysicalEdges"])list(name);
+ literal("negativeSamples.length = 229","negativeSamples.length = 1538");literal("finiteEdges.length = 52","finiteEdges.length = 1108");
+ literal("/-- Only the 83 physical edges absent from the retained 877-edge catalog. -/","/-- One physical witness absent from the durable retained edge catalog. -/");
+ literal("def closureInput : Word := ⟨[1, 15], some 0⟩","def closureInput : Word := ⟨[3, 14], some 16⟩");
+ literal("def closureOutput : Word := ⟨[3, 10], some 2⟩","def closureOutput : Word := ⟨[7, 9], some 14⟩");
+ if(work!==target)throw Error("Unexplained forward source delta");let inverse=target;
+ for(const s of steps.slice().reverse()){if(s.kind==="literal"){if(inverse.split(s.after).length-1!==s.count)throw Error("Inverse literal multiplicity");inverse=inverse.split(s.after).join(s.before);}else{const x=body(inverse,s.name),want=target.slice(s.target.start,s.target.end);if(x.text!==want)throw Error("Inverse body mismatch");inverse=inverse.slice(0,x.start)+donor.slice(s.donor.start,s.donor.end)+inverse.slice(x.end);}}
+ if(inverse!==donor)throw Error("Unexplained inverse source delta");
+ function theorems(s){const out=[];for(const m of s.matchAll(/^theorem (\w+)[\s\S]*?(?=\n\n|(?![\s\S]))/gm)){const at=m[0].indexOf(":=");if(at<0)throw Error("Missing theorem body");out.push({name:m[1],statement:m[0].slice(0,at),body:m[0].slice(at),start:m.index,end:m.index+m[0].length});}return out;}
+ const a=theorems(donor),b=theorems(target);if(a.length!==b.length)throw Error("Theorem count changed");const proof_spans=a.map((x,i)=>{const y=b[i];if(x.name!==y.name||x.body!==y.body)throw Error("Proof body changed "+x.name);return{name:x.name,donor_range:[x.start,x.end],target_range:[y.start,y.end],proof_body_pin:H.pinText(x.body),proof_body_exact:true,statement_exact:x.statement===y.statement};});
+ const ia=donor.split("\n").filter(x=>x.startsWith("import ")),ib=target.split("\n").filter(x=>x.startsWith("import "));if(JSON.stringify(ia)!==JSON.stringify(ib))throw Error("Imports changed");
+ const ea=donor.split("\n").filter(x=>x.startsWith("#print axioms ")),eb=target.split("\n").filter(x=>x.startsWith("#print axioms "));if(JSON.stringify(ea)!==JSON.stringify(eb))throw Error("Local endpoint list changed");
+ return{schema:"concrete21-to24-source-template-delta-v1",status:"PASS_SOURCE_TEXT_COMPARISON_ONLY",donor:H.pinText(donor),target:H.pinText(target),steps,forward_exact:true,inverse_exact:true,proof_spans,imports:ia,local_endpoints:ea,endpoint_change:"Same five local theorem names; namespace changes from Candidate110Concrete21Checkpoint to Candidate110Concrete24HardNegative0001.",positive_samples_exact:body(donor,"positiveSamples").text===body(target,"positiveSamples").text,physical_proof_body_reused:true,new_physical_literal_count:1,compiler_calls:0,candidate_calculation_replays:0,proof_calls:0};
+}
