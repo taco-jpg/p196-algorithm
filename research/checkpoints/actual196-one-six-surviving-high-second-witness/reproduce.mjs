@@ -1,0 +1,10 @@
+import { readFileSync } from "node:fs";
+const H=new Function(readFileSync("hash_runtime.js","utf8")+";return H;")();
+const check=new Function(readFileSync("check_source.js","utf8")+";return checkLocalWitness;")();
+const I=JSON.parse(readFileSync("AUTHOR_INPUTS.json","utf8"));
+const source=readFileSync("sources/OneSixSurvivingHighSecondWitness.lean.txt","utf8"),audit=readFileSync("sources/ImportedAudit.lean.txt","utf8");
+if(source!==I.source||audit!==I.audit)throw Error("Full source/audit binding");
+const result=check(I,H),saved=JSON.parse(readFileSync("AUTHOR_CHECKS.json","utf8"));
+if(JSON.stringify(result)!==JSON.stringify(saved))throw Error("Saved author result");
+console.log(JSON.stringify({checks_passed:result.checks_passed,checks_failed:result.checks_failed,source:H(source),audit:H(audit),native_acceptance:false,asserts_orbit196_occurrence:false}));
+process.exitCode=result.checks_failed?1:0;
