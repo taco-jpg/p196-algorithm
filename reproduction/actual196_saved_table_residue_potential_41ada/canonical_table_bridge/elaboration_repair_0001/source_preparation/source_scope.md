@@ -13,7 +13,8 @@ The source changes three proof bodies only:
    center before applying the existing pair equality. This directly changes
    the dependent `Fin (width / 2)` index to the proved pair-list length.
 3. `completed_path_mod9_canonical` proves the needed optional-append sum
-   equality locally by list induction. Its base case reuses
+   equality locally by list induction. Its base case exposes the empty
+   append/sum, explicitly rewrites `Nat.zero_add`, and then reuses
    `option_sum_getD`; its successor case uses `List.cons_append`,
    `List.sum_cons`, and `Nat.add_assoc`. It then applies the existing saved
    residue theorem unchanged. The unavailable `List.sum_append` name is
@@ -38,3 +39,7 @@ and authorize a distinct changed-source attempt. Proposed limits remain
 120 seconds for compilation, 120 seconds for same-object kernel checking,
 60 seconds for a fresh four-endpoint audit, 8 GiB, one Lean thread, stack
 262144, and fatal warnings. No accepted import may be recompiled.
+
+The first three-site draft at `bb48180ddd26f3d00eb79523515c95eb67c6fb5e`
+is preserved. Root's source-only nil-base finding and this one-site refinement
+are retained in `history/`; no compiler was invoked for either draft.

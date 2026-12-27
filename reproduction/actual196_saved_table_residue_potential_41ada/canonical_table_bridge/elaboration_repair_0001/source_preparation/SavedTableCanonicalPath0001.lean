@@ -292,7 +292,10 @@ theorem completed_path_mod9_canonical {first stop : Nat} {xs ys : List Nat}
   have hsum (zs : List Nat) (c : Option Nat) :
       (zs ++ c.toList).sum = zs.sum + c.getD 0 := by
     induction zs with
-    | nil => exact option_sum_getD c
+    | nil =>
+        change c.toList.sum = 0 + c.getD 0
+        rw [Nat.zero_add]
+        exact option_sum_getD c
     | cons z zs ih =>
         simp only [List.cons_append, List.sum_cons, ih, Nat.add_assoc]
   rw [(completed_path_canonical hinit hp t ht hstop).2]
