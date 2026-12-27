@@ -1,0 +1,11 @@
+"use strict";
+const fs=require("fs"),path=require("path");const packet=process.argv[2],out=process.argv[3];if(!packet||!out)throw Error("Usage: node REPRODUCE_CONTROL.cjs PACKET OUTPUT_JSON");
+const read=(p)=>fs.readFileSync(p,"utf8"),J=p=>JSON.parse(read(p)),base=__dirname,b=J(path.join(base,"INDEPENDENT_INPUT_BINDINGS.json"));
+const F=Object.fromEntries(b.ordered_whole_text_paths.map(p=>[p,read(path.join(packet,p))]));
+const H=eval(F["CARRY_HASH_HELPERS.js"]+"\n({fingerprint,canon,utf8,sha1bytes,sha256bytes,buildGitTree,hashEntries})");
+const rows=J(path.join(base,"ACTUAL_GIT_ROWS.json")),metadata=J(path.join(base,"ACTUAL_GIT_METADATA.json"));
+const author=eval(F["CARRY_DATA_CHECKER.js"]+"\nverifyTwentiethCarryGate")({files:F,rows},H);
+if(JSON.stringify(author,null,2)+"\n"!==read(path.join(base,"AUTHOR_CURRENT_DATA_REPRODUCED.json")))throw Error("Current author report differs");
+const checker=eval(read(path.join(base,"INDEPENDENT_CONTROL_CHECKER.js"))+"\nreviewTwentiethCarryGate");
+const result=checker({files:F,rows,metadata,baseline_rows:JSON.parse(F["BASELINE_ACTUAL_ROWS.json"]).rows,early_files:metadata.early_texts,author_report:author},H);
+const text=JSON.stringify(result,null,2)+"\n";if(text!==read(path.join(base,"INDEPENDENT_CONTROL_CHECKS.json")))throw Error("Independent current report differs");fs.writeFileSync(out,text);if(result.failed_count)process.exitCode=1;
