@@ -1,19 +1,19 @@
-# CP226 continuation
+# CP227 continuation
 
-Latest snapshot:research/checkpoints/494839-predecessor226.
-Parent:dbcf9e4f0ed4c3a25f81eba027eafb97b6c66a3a.
+Latest snapshot:research/checkpoints/494839-predecessor227.
+Parent:c08327d271d7e7bd14162923fd21707f56f70997.
 P196 remains UNDECIDED.
 
-Read STATE.json 和 ARTIFACTS.json. This delta stores131 new payloads. Every logical alias gives its complete repository storage_path; prior bodies remain in the same parent history.
+Read STATE.json 和 ARTIFACTS.json. The new payload delta has71 files; every logical alias gives a complete repository storage_path, including earlier CP223–226 bodies.
 
-Runtime_setup exclusively owns Core97 run52171389610/job161327075068, activationaeb27a223f610128a0915295ea0bad9a267477b1. Hosted38 passed. Complete original intake, preserve successful objects or the first exact error, repair if needed, 和 avoid original-log reacquisition. Exact releasea2fc3e57cc68f716d540b8cca58be7ffe12417be closes274 checks.
+Runtime_setup owns the consumed Core97 run52171389610/job161327075068 original. Defs9b066 failed, Consumer862150 was blocked. All45 original imports 和38 fixtures passed. Authenticationa11b18d8 closes174/0; custodyf81459a8 is published. Do not reacquire its original log.
 
-Manager420 exclusively owns the separate Terminal73 native batch under Issue505 comment8130518307/handoffb4ec38da64747a0a51b634a131daaeeb43e73143. After current25-import raw verification, compile cf44,1265,792bd in the exact module order from coned4a1abf44128ecf2b8d915b51f74fd4d5883f009. Scope3/25/28/20. Runtime_setup acknowledged holding overlapping activation.
+Continue the minimal native successor with repaired Defs67b4 和 unchanged Consumer862150. The proof-body repair has Root10/0 reviewfbf6; narrow source/status control delta has Root17/0 review23906. All theorem types/limits remain unchanged. Final concrete metadata/leaf/workflow binding 和 activation remain Runtime's current work; no repaired invocation is credited yet.
 
-Root's new inlet source3f3b has independent441/0 peer b3b5872cbe54d2c7193c745262a61bd3efef6960, unchanged/native pending. It imports only corrected cf44 和 needs7 print audits. It is excluded from the three-source assignment; coordinate a later explicit native leaf after dependency acceptance. Bindingc619fb43 preserves12 bad paths/13 original edges.
+Manager420 exclusively owns Terminal73 cf44→1265→792bd through assignment8130518307/handoffb4ec38da, scope3/25/28/20. No manager result is observed; precise blocker question8130910087 is posted. Runtime_setup holds overlapping activation. Root's extra inlet source3f3b is outside that batch.
 
-Semantic's cross-base908c packet is author-complete/native pending. Actual suffixes at73/153/233 are distinct; checker-periodicity does not permit row identity. Root is to review this source independently.
+Cross-base908c source peer is CLOSED168/0 at30a0cbd2; all seven audits remain pending. CycleMassc225 peer is CLOSED442/0 ata613d68b, native pending. CycleMassRelaxation0d905 is author complete with3123 integer 和375 source checks; Semantic owns independent peer. It provides scalar feasibility at every width≥23, not an actual cap.
 
-Frontier's CycleMassc225 packet is author-complete254+7; Semantic reviews it. Frontier continues toward a genuine cap obstruction or an exact feasible relaxation exposing the limits of these identities. No cap impossibility or uniform width bound is claimed.
+Frontier continues spatial/positional constraints beyond that feasible relaxation. Reuse existing directional/reset results, preserve actual moving crops 和239→0, 和 test any new aggregate constraint against the saved feasible assignment before claiming an obstruction.
 
-Every original finite query remains consumed. Shared host unavailable; do not reprobe. Preserve successful imported objects without recompilation. This checkpoint is an intermediate save; continue active work.
+All original finite queries remain consumed. Shared host unavailable; do not reprobe. Reuse successful objects without recompilation. This save is intermediate; continue research.

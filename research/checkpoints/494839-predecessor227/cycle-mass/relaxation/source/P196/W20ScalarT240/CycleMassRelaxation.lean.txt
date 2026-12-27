@@ -1,0 +1,219 @@
+import P196.W20ScalarT240.CycleMass
+import P196.W20ScalarT240.ChargeQuotient
+
+/-!
+An exact scalar relaxation witness for every width at least23.
+The existing physical mass law and width-parity charge tables are reused.
+This supplies masses and carry-count budgets, not rows, normalization words,
+accepted temporal edges, a cap witness, or an original196 entry.
+All new proof terms remain source-only until native verification.
+-/
+namespace W20ScalarT240.CycleMassRelaxation
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+/-- Exact first240 entries of the retained root0 PhaseMass export. -/
+def residues : List Nat := [0,0,0,1,2,6,3,2,4,3,6,0,1,7,6,7,5,4,8,4,8,0,0,5,1,5,1,3,5,4,7,8,8,3,6,6,4,3,6,2,4,8,7,4,7,7,6,4,8,8,6,4,0,7,4,2,4,8,7,2,3,3,7,1,2,0,0,1,2,6,2,1,2,5,1,3,5,2,5,3,6,0,0,4,8,6,3,5,1,3,6,3,7,7,6,1,2,4,8,7,5,0,0,8,7,5,1,6,2,4,7,2,5,3,6,0,1,3,6,5,1,8,7,7,4,7,6,7,5,8,6,7,6,7,4,5,1,8,7,5,0,3,7,4,8,0,0,4,8,6,2,4,8,5,1,6,2,2,5,6,3,0,0,7,5,6,3,8,7,3,6,6,4,7,6,4,8,4,8,1,2,0,0,2,4,5,1,0,8,4,7,5,2,3,6,3,7,3,6,8,7,8,7,1,1,7,6,1,2,8,6,1,3,7,4,8,7,8,7,8,6,3,7,7,5,0,0,7,5,6,2,7,5,5,1,0,8,2,5,0]
+
+/-- Constructed once by exact integer division of the retained local ledger. -/
+def carryTable : List Nat := [23,23,23,23,23,24,23,23,24,23,24,23,23,24,23,24,23,23,24,23,25,23,23,24,23,24,23,23,24,23,23,24,24,23,24,24,24,23,24,23,23,24,24,23,24,24,24,23,24,24,24,24,22,24,23,23,23,24,25,23,24,23,24,23,23,23,23,23,23,24,24,23,23,24,23,23,24,23,23,23,24,23,23,23,25,24,23,24,23,23,23,23,24,24,24,23,23,23,24,24,24,23,22,24,24,24,23,24,24,23,24,23,23,23,24,23,23,23,24,24,23,24,24,24,23,24,23,24,23,24,24,24,24,24,23,24,22,24,24,24,23,23,24,23,25,23,23,23,24,24,23,23,24,24,23,24,24,23,23,24,23,23,22,24,24,24,23,24,25,23,23,24,23,24,23,23,24,23,25,23,24,23,23,23,23,24,23,22,25,23,24,24,23,23,24,23,24,23,23,24,24,24,25,23,23,24,24,23,22,24,24,23,23,24,23,24,24,24,24,24,24,23,23,24,24,23,23,24,24,24,23,24,23,24,23,22,25,23,24,23]
+
+def massAt (t : Nat) : Nat := 207 + residues.getD (t % 240) 0
+def carryAt (t : Nat) : Nat := carryTable.getD (t % 240) 0
+def lowCarryAt (_t : Nat) : Nat := 11
+def highCarryAt (t : Nat) : Nat := carryAt t - 11
+
+private def ledgerCheck : Bool :=
+  (List.range 240).all fun t =>
+    decide (massAt (t + 1) + massDebit t + 9 * carryAt t =
+        2 * massAt t + massCredit t) &&
+    decide (207 ≤ massAt t ∧ massAt t ≤ 215 ∧
+      22 ≤ carryAt t ∧ carryAt t ≤ 25)
+
+private theorem ledger_checked : ledgerCheck = true := by
+  decide +kernel
+
+theorem witness_local (t : Nat) (ht : t < 240) :
+    massAt (t + 1) + massDebit t + 9 * carryAt t =
+        2 * massAt t + massCredit t ∧
+    (207 ≤ massAt t ∧ massAt t ≤ 215 ∧
+      22 ≤ carryAt t ∧ carryAt t ≤ 25) := by
+  have h := ledger_checked
+  unfold ledgerCheck at h
+  have he := List.all_eq_true.mp h t (List.mem_range.mpr ht)
+  simpa only [Bool.and_eq_true, decide_eq_true_eq] using he
+
+/-- Every counted outgoing normalization carry is a bit. -/
+private theorem carryMass_le_length (q : List Nat) (c : Nat)
+    (hq : ∀ x ∈ q, x ≤ 18) (hc : c ≤ 1) :
+    PaperMultiBand.carryMass q c ≤ q.length := by
+  induction q generalizing c with
+  | nil => simp [PaperMultiBand.carryMass]
+  | cons x xs ih =>
+      have hx : x ≤ 18 := hq x (by simp)
+      have hxs : ∀ y ∈ xs, y ≤ 18 := by
+        intro y hy
+        exact hq y (by simp [hy])
+      have hd : (x + c) / 10 ≤ 1 := by omega
+      have hs := ih ((x + c) / 10) hxs hd
+      simp only [PaperMultiBand.carryMass, List.length_cons]
+      omega
+
+/-- Necessary actual whole-row bounds, retaining the true normalization
+inlets. This theorem supplies no converse or realizability assertion. -/
+theorem caps_carry_mass_bound (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (t : Nat) (ht : t < 240) :
+    edgeCarryMass t (rows.getD t []) ≤ 2 * width := by
+  have h := hc
+  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h
+  have he := List.all_eq_true.mp h.2 t (List.mem_range.mpr ht)
+  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at he
+  rcases he with ⟨⟨⟨⟨⟨⟨⟨_, hlen⟩, _⟩, hb⟩, _⟩, _⟩, _⟩, _⟩
+  have hb' : ∀ x ∈ rows.getD t [], x ≤ 18 := by
+    simpa only [List.all_eq_true, decide_eq_true_eq] using hb
+  have hr : ∀ x ∈ (rows.getD t []).reverse, x ≤ 18 := by
+    intro x hx
+    exact hb' x (by simpa only [List.mem_reverse] using hx)
+  have hl := carryMass_le_length (rows.getD t [])
+    (leftLow t (cut t)) hb' (leftLow_le_one t (cut t))
+  have hh := carryMass_le_length (rows.getD t []).reverse
+    (scalarCarry t) hr (scalarCarry_le_one t)
+  rw [hlen] at hl
+  rw [List.length_reverse, hlen] at hh
+  unfold edgeCarryMass
+  omega
+
+/-- The witness even satisfies both scalar normalization ledgers for every
+binary triple of boundary ports. The scalar sums are not normalization words. -/
+theorem witness_binary_port_ledgers (width t : Nat) (hw : 23 ≤ width)
+    (ht : t < 240) (l c h : Fin 2) :
+    ∃ U V : Nat,
+      U ≤ 9 * width ∧ V ≤ 9 * width ∧
+      U + c.val + 9 * lowCarryAt t = massAt t + l.val ∧
+      V + h.val + 9 * highCarryAt t = massAt t + c.val ∧
+      c.val ≤ lowCarryAt t ∧ lowCarryAt t ≤ width - 1 + c.val ∧
+      h.val ≤ highCarryAt t ∧ highCarryAt t ≤ width - 1 + h.val ∧
+      lowCarryAt t + highCarryAt t = carryAt t := by
+  have hb := (witness_local t ht).2
+  have hl := l.isLt
+  have hc := c.isLt
+  have hh := h.isLt
+  refine ⟨massAt t + l.val - c.val - 99,
+    massAt t + c.val - h.val - 9 * (carryAt t - 11), ?_⟩
+  simp only [lowCarryAt, highCarryAt]
+  omega
+
+def chargeAt (width t : Nat) : Nat :=
+  (if width % 2 = 0 then evenWidthCharges else oddWidthCharges).getD (t % 240) 0
+
+def chargeBit (width t : Nat) : Nat :=
+  (massAt t + chargeAt width t) % 2
+
+def evenMass (width t : Nat) : Nat :=
+  (massAt t + chargeAt width t + 11 * chargeBit width t) / 2
+
+def oddMass (width t : Nat) : Nat :=
+  massAt t - evenMass width t
+
+private theorem charge_table_bounds :
+    (List.range 240).all (fun t =>
+      decide (evenWidthCharges.getD t 0 < 11 ∧
+        oddWidthCharges.getD t 0 < 11)) = true := by
+  decide +kernel
+
+private theorem chargeAt_bound (width t : Nat) (ht : t < 240) :
+    chargeAt width t < 11 := by
+  have h := List.all_eq_true.mp charge_table_bounds t (List.mem_range.mpr ht)
+  have he : evenWidthCharges.getD t 0 < 11 ∧
+      oddWidthCharges.getD t 0 < 11 := by
+    simpa only [decide_eq_true_eq] using h
+  unfold chargeAt
+  rw [Nat.mod_eq_of_lt ht]
+  split
+  · exact he.1
+  · exact he.2
+
+private theorem bounded_split (s q : Nat) (hs0 : 207 ≤ s) (hs1 : s ≤ 215)
+    (hq : q < 11) :
+    let p := (s + q) % 2
+    let e := (s + q + 11 * p) / 2
+    let o := s - e
+    e + o = s ∧ e ≤ 118 ∧ o ≤ 107 ∧
+      e + 198 = o + 11 * (18 + p) + q := by
+  dsimp
+  omega
+
+/-- Reuses the exact accepted parity-specific table. Both component masses
+satisfy the existing split-charge bounds, including the width23 quotient. -/
+theorem witness_charge (width t : Nat) (hw : 23 ≤ width) (ht : t < 240) :
+    evenMass width t + oddMass width t = massAt t ∧
+    evenMass width t ≤ 18 * ((width + 1) / 2) ∧
+    oddMass width t ≤ 18 * (width / 2) ∧
+    ((evenMass width t : Int) - (oddMass width t : Int)) % 11 =
+      (chargeAt width t : Int) ∧
+    ∃ k : Fin 38,
+      evenMass width t + 198 =
+        oddMass width t + 11 * k.val + chargeAt width t := by
+  have hm := (witness_local t ht).2
+  have hq := chargeAt_bound width t ht
+  have hs := bounded_split (massAt t) (chargeAt width t) hm.1 hm.2.1 hq
+  change evenMass width t + oddMass width t = massAt t ∧
+    evenMass width t ≤ 118 ∧ oddMass width t ≤ 107 ∧
+    evenMass width t + 198 =
+      oddMass width t + 11 * (18 + chargeBit width t) + chargeAt width t at hs
+  have hp : chargeBit width t < 2 := by
+    exact Nat.mod_lt _ (by decide)
+  have hk : ∃ k : Fin 38,
+      evenMass width t + 198 =
+        oddMass width t + 11 * k.val + chargeAt width t :=
+    ⟨⟨18 + chargeBit width t, by omega⟩, hs.2.2.2⟩
+  have hmod := (ChargeQuotient.bounded_quotient_iff
+    (evenMass width t) (oddMass width t) (chargeAt width t)
+    (by omega) (by omega) hq).mpr hk
+  exact ⟨hs.1, by omega, by omega, hmod, hk⟩
+
+/-- Scalar consequences of the actual mass and phase-charge suppliers.
+It deliberately omits existence of a common coefficient word or temporal edge. -/
+def BoundedMassLedger (width : Nat) (S K E O : Nat → Nat) : Prop :=
+  S 240 = S 0 ∧
+  ∀ t, t < 240 →
+    S (t + 1) + massDebit t + 9 * K t = 2 * S t + massCredit t ∧
+    S t ≤ 18 * width ∧ K t ≤ 2 * width ∧
+    E t + O t = S t ∧
+    E t ≤ 18 * ((width + 1) / 2) ∧ O t ≤ 18 * (width / 2) ∧
+    ((E t : Int) - (O t : Int)) % 11 = (chargeAt width t : Int)
+
+theorem scalar_relaxation_exists (width : Nat) (hw : 23 ≤ width) :
+    ∃ S K E O : Nat → Nat, BoundedMassLedger width S K E O := by
+  refine ⟨massAt, carryAt, evenMass width, oddMass width, ?_⟩
+  unfold BoundedMassLedger
+  refine ⟨rfl, ?_⟩
+  intro t ht
+  have hm := witness_local t ht
+  have hq := witness_charge width t hw ht
+  exact ⟨hm.1, by omega, by omega, hq.1, hq.2.1, hq.2.2.1, hq.2.2.2.1⟩
+
+/-- Direct finite confirmation that the stronger new cycle identities are
+satisfied by this scalar assignment. It remains separate from capsB. -/
+theorem witness_cycle_identities :
+    9 * CycleMass.total carryAt 240 = CycleMass.total massAt 240 + 27 ∧
+    CycleMass.weighted carryAt 240 =
+      CycleMass.multiplier * massAt 0 + CycleMass.offset ∧
+    CycleMass.weighted carryAt 240 % CycleMass.multiplier = CycleMass.offset := by
+  decide +kernel
+
+theorem scalar_relaxation_unbounded (n : Nat) :
+    ∃ width, n ≤ width ∧ 23 ≤ width ∧
+      ∃ S K E O : Nat → Nat, BoundedMassLedger width S K E O := by
+  refine ⟨n + 23, by omega, by omega, ?_⟩
+  exact scalar_relaxation_exists (n + 23) (by omega)
+
+#print axioms witness_local
+#print axioms caps_carry_mass_bound
+#print axioms witness_binary_port_ledgers
+#print axioms witness_charge
+#print axioms scalar_relaxation_exists
+#print axioms witness_cycle_identities
+#print axioms scalar_relaxation_unbounded
+end W20ScalarT240.CycleMassRelaxation
