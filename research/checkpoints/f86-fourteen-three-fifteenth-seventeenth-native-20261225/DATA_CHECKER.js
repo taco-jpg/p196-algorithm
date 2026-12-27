@@ -47,7 +47,7 @@ function verifyThreeFifteenth56Gate(input,H){
  for(const n of code)C('code.whole:'+n,typeof files[n]==='string'&&fp(files[n]).sha256===pins.files[n]);
  const claim=J('ACTUAL_NATIVE_CLAIM.json').task;
  C('claim.exact.task',claim.taskId==='p196-r64-fourteen-three-fifteenth-seventeenth-native-56-2-2'&&claim.agentNumber===64&&claim.owner==='bowen');
- C('claim.issuance',claim.fence===1&&pins.native_task_fence===1&&claim.status==='active'&&claim.resultEventId===null&&Number.isSafeInteger(claim.updatedAt)&&claim.expiresAt-claim.updatedAt===900000);
+ C('claim.issuance',claim.fence===2&&pins.native_task_fence===2&&claim.status==='active'&&claim.resultEventId===null&&Number.isSafeInteger(claim.updatedAt)&&claim.expiresAt-claim.updatedAt===900000);
  C('claim.requirements',eq(req.current_claim,claim));
  const fin=J('FINALIZATION_CONTRACT.json');
  C('finalization.snapshot',eq(fin.actual_frozen_claim,claim)&&fin.snapshot_is_not_a_live_lease_claim===true&&fin.claim_recovery_requires_explicit_current_authority_amendment===true);
@@ -91,7 +91,7 @@ function verifyThreeFifteenth56Gate(input,H){
  C('workflow.attempt.guard',workflow.includes("github.run_attempt == 1")&&workflow.includes("os.environ.get('GITHUB_RUN_ATTEMPT')!='1'"));
  C('workflow.active.identity',workflow.includes("live.read_bytes()!=(packet/'WORKFLOW.yml').read_bytes()"));
  C('controller.current.status',currentCode.includes('"'+status+'"')&&currentCode.includes('"expected_import_count":56'));
- C('controller.strict.claim',currentCode.includes('claim["fence"] == 1')&&currentCode.includes('pins["native_task_fence"] == 1'));
+ C('controller.strict.claim',currentCode.includes('claim["fence"] == 2')&&currentCode.includes('pins["native_task_fence"] == 2'));
  C('controller.old.authority.only',currentCode.includes('return baseline.validate_original_authority(prior,prior_pins,helper,restore)')&&!currentCode.includes('baseline.main(')&&!currentCode.includes('baseline.preflight('));
  C('controller.initial.old.count',currentCode.includes('len(intake["modules"]) == 56'));
  C('controller.completed.six',currentCode.includes('len(record["targets"]) == 2 and len(record["stages"]) == 6')&&currentCode.includes('record["native_processes_started"] == 6'));
@@ -286,7 +286,7 @@ function verifyThreeFifteenth56Gate(input,H){
  C('export.omission.honest',omission.native_execution===0&&omission.archive_execution===0&&policy.accepted_bootstrap_olean_copies_omitted===true&&policy.old_import_roots_exported===false&&policy.runtime_binary_archive_exported===false);
  const roles=J('AUTHORITY_AND_ROLES.json');
  C('roles.authors',roles.current_controls_author==='audit_existing'&&roles.current_source_authors.first==='audit_existing'&&roles.current_source_authors.second==='uniform_gluing');
- C('roles.independent',roles.current_controls_independent_reviewer==='root/cap_continuation'&&roles.genuine_first_source_reviewer==='cap_continuation'&&roles.self_approval_claimed===false);
+ C('roles.independent',roles.current_controls_independent_reviewer==='root'&&roles.genuine_first_source_reviewer==='cap_continuation'&&roles.self_approval_claimed===false);
  C('roles.execution',eq(roles.execution,{controller:0,helper:0,Python_AST:0,Lean:0,replay:0,model:0,original_endpoint:0,ref:0}));
  const failed=checks.filter(r=>!r.pass);
  return {schema:1,status:failed.length?'FAIL_THREE_FIFTEENTH56_AUTHOR_DATA':'PASS_THREE_FIFTEENTH56_AUTHOR_DATA',scope,checks,check_count:checks.length,failed,whole_text_count:Object.keys(files).length,current_file_count:rows.length,original_baseline_files:2522,binary_original_reads:binary.length,source_and_native_status:'Two genuinely source-reviewed but uncompiled new targets; exact56 admitted inputs restore-only.',execution:{controller:0,helper:0,Python_AST:0,Lean:0,replay:0,model:0,original_endpoint:0,ref:0}};
