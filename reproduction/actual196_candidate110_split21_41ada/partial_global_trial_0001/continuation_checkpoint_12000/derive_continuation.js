@@ -1,0 +1,16 @@
+function deriveExactPartialSearchContinuation(corpus,result){
+ const N=corpus.nodes.length,rr=result.original_node_classes.slice();if(rr.length!==N)throw Error("Quotient length");
+ const roots=[...new Set(rr)],rows=Array(N).fill(null),pos=Array(N).fill(0),neg=Array(N).fill(0);for(const r of roots){if(rr[r]!==r)throw Error("Non-root class");rows[r]=Array(19).fill(-1);}
+ for(let i=1;i<N;i++){const n=corpus.nodes[i],a=rr[n.parent],b=rr[i],old=rows[a][n.symbol];if(old!==-1&&old!==b)throw Error("Quotient congruence disagreement");rows[a][n.symbol]=b;}
+ for(const w of corpus.positives)pos[rr[w.node]]|=1<<w.slot;for(const w of corpus.negatives)neg[rr[w.node]]|=1<<w.slot;
+ const red=result.resume_cursor?result.resume_cursor.red.slice():[...new Set([0,...result.history.filter(h=>h.promote!==undefined).map(h=>h.promote)].map(x=>rr[x]))],redSet=new Set(red),blue=new Set();
+ for(const a of red)for(const t of rows[a])if(t>=0&&!redSet.has(rr[t]))blue.add(rr[t]);
+ const oldAttempts=result.cumulative_attempts??result.attempts,pendingBlue=[...blue].sort((a,b)=>a-b)[0]??null,lastChange=result.resume_cursor?oldAttempts-result.resume_cursor.skip_already_failed_red_prefix:(result.history.at(-1)?.attempt??0),skipRedPrefix=oldAttempts-lastChange;
+ if(result.resume_cursor&&pendingBlue!==result.resume_cursor.pending_blue)throw Error("Recorded cursor changed");
+ if(pendingBlue===null||skipRedPrefix<0||skipRedPrefix>=red.length)throw Error("Bounded cursor inconsistent");
+ const index=new Map(result.representatives.map((x,i)=>[x,i]));let comparedTransitionCells=0,comparedFinalCells=0;
+ for(const r of roots){const i=index.get(r);if(i===undefined)throw Error("Missing materialized root");for(let q=0;q<19;q++){const to=rows[r][q],wanted=index.get(to<0?-1:rr[to]);if(result.transitions[i][q]!==wanted)throw Error("Materialized transition mismatch");comparedTransitionCells++;}
+  for(let c=0;c<11;c++){if(result.terminals[i][c]!==!!(result.forced_terminal_masks[r]&(1<<c)))throw Error("Materialized final mismatch");comparedFinalCells++;}}
+ const si=index.get(-1);if(si===undefined||result.transitions[si].some(x=>x!==si)||result.terminals[si].some(Boolean))throw Error("Rejecting completion differs");
+ return{schema:"exact-partial-global-search-continuation-v1",old_attempts:oldAttempts,last_graph_change_attempt:lastChange,skip_already_failed_red_prefix:skipRedPrefix,pending_blue:pendingBlue,red,base:{parent:rr,rows,pos,neg},valid:{ok:true,roots:rr,forced:result.forced_terminal_masks.slice(),rounds:1,partial_product_states:result.partial_global_statistics.final_product_states,partial_terminal_implications:result.partial_global_statistics.final_terminal_implications,skipped_transitions:result.partial_global_statistics.final_skipped_transitions,skipped_terminals:result.partial_global_statistics.final_skipped_terminals},data_comparison:{root_classes:roots.length,comparedTransitionCells,comparedFinalCells,exact_emitted_model:true,physical_steps:0,search_replays:0},cursor_justification:"Use the explicit current resume_cursor when present; otherwise derive the initial bounded cursor from the exact first-trial history. No prior search attempt is re-evaluated."};
+}
