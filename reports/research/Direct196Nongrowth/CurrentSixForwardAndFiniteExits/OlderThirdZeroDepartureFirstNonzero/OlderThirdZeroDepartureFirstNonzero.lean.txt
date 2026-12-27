@@ -1,0 +1,243 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+A finite first nonzero after the guarded F7/F8 zero pair.
+The accepted Foundation simultaneous-zero interval and carry theorems are reused.
+The new exit index is not a replacement for any selected-Q certificate.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+open DecimalDigits FoldedDecimal DecimalZeroGap
+namespace P196.Direct196Nongrowth.OlderThirdZeroDepartureFirstNonzero
+
+private theorem ng_emission (q : Nat → Nat) (L i : Nat)
+    (hng : carry q L = 0) :
+    nextColumns q L i = output q i + backOutput q L i := by
+  simp only [nextColumns, hng, if_true, columnSum, reflected, backOutput]
+
+private theorem low_bounds (q : Nat → Nat) (i : Nat) :
+    10 * carry q (i+1) ≤ q i + carry q i ∧
+    q i + carry q i ≤ 10 * carry q (i+1) + 9 := by
+  have he := column_equation q i
+  have ho := output_bounded q i
+  omega
+
+private theorem back_bounds (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    10 * backCarry q L i ≤ q i + backCarry q L (i+1) ∧
+    q i + backCarry q L (i+1) ≤ 10 * backCarry q L i + 9 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have ho := output_bounded q (L-1-i)
+  change backOutput q L i ≤ 9 at ho
+  omega
+
+private theorem ng_relation (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hng : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i+1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i+1) := by
+  have ef := column_equation q i
+  have eb := back_column_equation q L i ha.2.2.2.1 hi
+  have ee := ng_emission q L i hng
+  omega
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 (L-i) (Nat.sub_le _ _)
+
+
+private theorem first_nonzero_upto
+    (q : Nat → Nat) (a n : Nat) (hEnd : q (a+n)≠0) :
+    ∃ j, a ≤ j ∧ j ≤ a+n ∧ q j≠0 ∧
+      ∀ i, a ≤ i → i < j → q i=0 := by
+  induction n generalizing a with
+  | zero =>
+      refine ⟨a,Nat.le_refl _,Nat.le_refl _,hEnd,?_⟩
+      intro i hi hj
+      omega
+  | succ n ih =>
+      by_cases hZero : q a=0
+      · have hIndex : (a+1)+n=a+(n+1) := by omega
+        have hEnd' : q ((a+1)+n)≠0 := by
+          simpa only [hIndex] using hEnd
+        obtain ⟨j,hja,hjb,hj,hpre⟩ := ih (a+1) hEnd'
+        refine ⟨j,by omega,by omega,hj,?_⟩
+        intro i hai hij
+        by_cases hAt : i=a
+        · subst i
+          exact hZero
+        · exact hpre i (by omega) hij
+      · refine ⟨a,Nat.le_refl _,by omega,hZero,?_⟩
+        intro i hi hj
+        omega
+
+private theorem zero_nine_ports
+    (b : Nat → Nat) (P i : Nat)
+    (hb : Admissible P b) (hi : i < P)
+    (hClock : carry b P=0)
+    (hNine : b i=9) (hZero : nextColumns b P i=0) :
+    carry b i=1 ∧ carry b (i+1)=1 ∧
+    backCarry b P i=1 ∧ backCarry b P (i+1)=1 := by
+  have hZeros := next_zero_no_overflow b P i hClock hZero
+  have hSwap := simultaneous_zero_carries b P i hb hi hZeros.1 hZeros.2
+  have hEquation := column_equation b i
+  rw [hZeros.1,hNine] at hEquation
+  have hBit := carry_bounded b P hb.2.2.1 i (Nat.le_of_lt hi)
+  have hLow : carry b i=1 := by omega
+  have hNext : carry b (i+1)=1 := by omega
+  exact ⟨hLow,hNext,hSwap.1.symm.trans hNext,hSwap.2.symm.trans hLow⟩
+
+theorem physical_first_nonzero_after_zero_pair
+    (b f : Nat → Nat) (P : Nat)
+    (hb : Admissible P b)
+    (hf : Admissible P f)
+    (hBZero : carry b P=0)
+    (hBF : ∀ i, i < P → nextColumns b P i=f i)
+    (hRoom : 16 ≤ P)
+    (hB7 : b 7=9)
+    (hF6 : f 6=7)
+    (hF7 : f 7=0)
+    (hF8 : f 8=0) :
+    ∃ j, 9 ≤ j ∧ j ≤ P-7 ∧ f j≠0 ∧
+      (∀ i, 7 ≤ i → i < j → f i=0) ∧
+      (∀ i, 7 ≤ i → i < j → b i=9) ∧
+      (∀ i, 7 ≤ i → i ≤ j → carry b i=1 ∧ backCarry b P i=1) ∧
+      10 ≤ b j ∧ carry b (j+1)=1 ∧
+      f j+20=2*b j+1+backCarry b P (j+1) ∧
+      (∀ h, P=2*h+1 → j ≤ h) := by
+  have hReflection := hf.2.2.2.1 6 (by omega)
+  have hRefIndex : P-1-6=P-7 := by omega
+  rw [hRefIndex] at hReflection
+  have hRight : f (P-7)=7 := hReflection.symm.trans hF6
+  have hRightNonzero : f (P-7)≠0 := by
+    intro hZero
+    have hBad : (7 : Nat)=0 := hRight.symm.trans hZero
+    omega
+  have hEndIndex : 7+(P-14)=P-7 := by omega
+  have hEnd : f (7+(P-14))≠0 := by
+    simpa only [hEndIndex] using hRightNonzero
+  obtain ⟨j,hJLower,hJUpper,hNonzero,hPrefix⟩ :=
+    first_nonzero_upto f 7 (P-14) hEnd
+  have hNotSeven : j≠7 := by
+    intro hAt
+    apply hNonzero
+    simpa only [hAt] using hF7
+  have hNotEight : j≠8 := by
+    intro hAt
+    apply hNonzero
+    simpa only [hAt] using hF8
+  have hNine : 9 ≤ j := by omega
+  have hBound : j ≤ P-7 := by omega
+  have hJRoom : j < P := by omega
+  have hZeroOutputs : ∀ i, 7 ≤ i → i < j →
+      output b i=0 ∧ backOutput b P i=0 := by
+    intro i hi hij
+    have hNext : nextColumns b P i=0 :=
+      (hBF i (by omega)).trans (hPrefix i hi hij)
+    exact next_zero_no_overflow b P i hBZero hNext
+  have hInterval := simultaneous_zero_interval b P 7 (j-7) hb
+    (by omega) (by omega) (by
+      intro i hi hik
+      exact hZeroOutputs i hi (by omega))
+  have hBPrefix : ∀ i, 7 ≤ i → i < j → b i=9 := by
+    rcases hInterval with hAllZero | hAllNine
+    · have hAtSeven := hAllZero 7 (Nat.le_refl _) (by omega)
+      omega
+    · intro i hi hij
+      exact hAllNine i hi (by omega)
+  have hPorts : ∀ i, 7 ≤ i → i < j →
+      carry b i=1 ∧ carry b (i+1)=1 ∧
+      backCarry b P i=1 ∧ backCarry b P (i+1)=1 := by
+    intro i hi hij
+    exact zero_nine_ports b P i hb (by omega) hBZero
+      (hBPrefix i hi hij) ((hBF i (by omega)).trans (hPrefix i hi hij))
+  have hPrev := hPorts (j-1) (by omega) (by omega)
+  have hNextIndex : j-1+1=j := by omega
+  have hJLow : carry b j=1 := by
+    simpa only [hNextIndex] using hPrev.2.1
+  have hJBack : backCarry b P j=1 := by
+    simpa only [hNextIndex] using hPrev.2.2.2
+  have hClosedPorts : ∀ i, 7 ≤ i → i ≤ j →
+      carry b i=1 ∧ backCarry b P i=1 := by
+    intro i hi hij
+    by_cases hBefore : i < j
+    · have hAt := hPorts i hi hBefore
+      exact ⟨hAt.1,hAt.2.2.1⟩
+    · have hAt : i=j := by omega
+      subst i
+      exact ⟨hJLow,hJBack⟩
+  have hBackBounds := back_bounds b P j hb hJRoom
+  rw [hJBack] at hBackBounds
+  have hInner := back_bit b P (j+1) hb
+  have hBLower : 9 ≤ b j := by omega
+  have hLowBounds := low_bounds b j
+  rw [hJLow] at hLowBounds
+  have hCoefficientBound : b j ≤ 18 := hb.2.2.1 j hJRoom
+  have hNextLow : carry b (j+1)=1 := by omega
+  have hRelation := ng_relation b P j hb hJRoom hBZero
+  rw [hBF j hJRoom,hJLow,hJBack,hNextLow] at hRelation
+  change f j+20=2*b j+1+backCarry b P (j+1) at hRelation
+  have hBTen : 10 ≤ b j := by
+    by_cases hAtNine : b j=9
+    · have hZero : f j=0 := by omega
+      exact False.elim (hNonzero hZero)
+    · omega
+  have hOddCenter : ∀ h, P=2*h+1 → j ≤ h := by
+    intro h hWidth
+    by_cases hBefore : j ≤ h
+    · exact hBefore
+    · have hHLower : 7 ≤ h := by omega
+      have hHBefore : h < j := by omega
+      have hAtNine : b h=9 := hBPrefix h hHLower hHBefore
+      have hParity := hb.2.2.2.2 h (by omega) (by omega)
+      rw [hAtNine] at hParity
+      omega
+  exact ⟨j,hNine,hBound,hNonzero,hPrefix,hBPrefix,hClosedPorts,
+    hBTen,hNextLow,hRelation,hOddCenter⟩
+
+theorem physical_zero_pair_reflected_room
+    (m : Nat → Nat) (N g : Nat)
+    (hm : Admissible N m)
+    (hRoom : 13 ≤ N)
+    (hM5 : m 5=6+9*g)
+    (hM6 : m 6=0)
+    (hM7 : m 7=0)
+    (hM8 : m 8=9 ∨ m 8=18) :
+    17 ≤ N ∧ (N=17 → m 8=18) := by
+  have hNot13 : N≠13 := by
+    intro hWidth
+    have hSym := hm.2.2.2.1 7 (by omega)
+    have hIndex : N-1-7=5 := by omega
+    rw [hIndex,hM7,hM5] at hSym
+    omega
+  have hNot14 : N≠14 := by
+    intro hWidth
+    have hSym := hm.2.2.2.1 8 (by omega)
+    have hIndex : N-1-8=5 := by omega
+    rw [hIndex,hM5] at hSym
+    rcases hM8 with hNine | hEighteen <;> omega
+  have hNot15 : N≠15 := by
+    intro hWidth
+    have hSym := hm.2.2.2.1 8 (by omega)
+    have hIndex : N-1-8=6 := by omega
+    rw [hIndex,hM6] at hSym
+    rcases hM8 with hNine | hEighteen <;> omega
+  have hNot16 : N≠16 := by
+    intro hWidth
+    have hSym := hm.2.2.2.1 8 (by omega)
+    have hIndex : N-1-8=7 := by omega
+    rw [hIndex,hM7] at hSym
+    rcases hM8 with hNine | hEighteen <;> omega
+  refine ⟨by omega,?_⟩
+  intro hWidth
+  have hParity := hm.2.2.2.2 8 (by omega) (by omega)
+  rcases hM8 with hNine | hEighteen
+  · rw [hNine] at hParity
+    omega
+  · exact hEighteen
+
+#print axioms physical_first_nonzero_after_zero_pair
+#print axioms physical_zero_pair_reflected_room
+end P196.Direct196Nongrowth.OlderThirdZeroDepartureFirstNonzero

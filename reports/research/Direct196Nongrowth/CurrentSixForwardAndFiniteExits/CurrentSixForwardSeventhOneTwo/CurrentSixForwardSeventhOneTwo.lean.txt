@@ -1,0 +1,190 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Uniform column-six consequence on explicit current-six branch alternatives.
+The B6=13/F6=7 zero-zero branch is outside this theorem's guard.
+No actual196 occurrence, global exhaustiveness, or recurrence is asserted.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization CarryHistory DecimalZeroGap
+namespace P196.Direct196Nongrowth.CurrentSixForwardSeventhOneTwo
+
+private theorem ng_emission (q : Nat → Nat) (L i : Nat)
+    (hng : carry q L = 0) :
+    nextColumns q L i = output q i + backOutput q L i := by
+  simp only [nextColumns, hng, if_true, columnSum, reflected, backOutput]
+
+private theorem growing_emission_six (q : Nat → Nat) (L : Nat)
+    (hL : 6 < L) (hg : carry q L = 1) :
+    nextColumns q L 6 = output q 6 + backOutput q L 5 := by
+  have he := folded_emission_overflow q L 6 hL hg
+  have hi : L - 6 < L := by omega
+  simp only [extended, if_pos hi] at he
+  change nextColumns q L 6 = output q 6 + output q (L - 6) at he
+  have hind : L - 6 = L - 1 - 5 := by omega
+  simpa only [hind, backOutput] using he
+
+private theorem low_bounds (q : Nat → Nat) (i : Nat) :
+    10 * carry q (i+1) ≤ q i + carry q i ∧
+    q i + carry q i ≤ 10 * carry q (i+1) + 9 := by
+  have he := column_equation q i
+  have ho := output_bounded q i
+  omega
+
+private theorem back_bounds (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    10 * backCarry q L i ≤ q i + backCarry q L (i+1) ∧
+    q i + backCarry q L (i+1) ≤ 10 * backCarry q L i + 9 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have ho := output_bounded q (L-1-i)
+  change backOutput q L i ≤ 9 at ho
+  omega
+
+private theorem ng_relation (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hng : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i+1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i+1) := by
+  have ef := column_equation q i
+  have eb := back_column_equation q L i ha.2.2.2.1 hi
+  have ee := ng_emission q L i hng
+  omega
+
+private theorem low_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i ≤ L) : carry q i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 i hi
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 (L-i) (Nat.sub_le _ _)
+
+private theorem growing_relation_six (q : Nat → Nat) (L : Nat)
+    (hq : Admissible L q) (hL : 6 < L) (hg : carry q L=1) :
+    nextColumns q L 6 + 10*(carry q 7 + backCarry q L 5) =
+      q 6 + carry q 6 + q 5 + backCarry q L 6 := by
+  have ef := column_equation q 6
+  have eb := back_column_equation q L 5 hq.2.2.2.1 (by omega)
+  have ee := growing_emission_six q L hL hg
+  simp only [Nat.reduceAdd] at ef eb
+  omega
+
+private theorem small_column_carries
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hi : i < L) (hSmall : q i ≤ 8) :
+    carry q (i+1)=0 ∧ backCarry q L i=0 := by
+  have hLow := low_bounds q i
+  have hBack := back_bounds q L i hq hi
+  have hLowBit := low_bit q L i hq (Nat.le_of_lt hi)
+  have hBackBit := back_bit q L (i+1) hq
+  constructor <;> omega
+
+private theorem large_column_carries
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hi : i < L) (hLarge : 10 ≤ q i) :
+    carry q (i+1)=1 ∧ backCarry q L i=1 := by
+  have hLow := low_bounds q i
+  have hBack := back_bounds q L i hq hi
+  have hLowBit := low_bit q L i hq (Nat.le_of_lt hi)
+  have hBackBit := back_bit q L (i+1) hq
+  have hBound : q i ≤ 18 := hq.2.2.1 i hi
+  constructor <;> omega
+
+theorem physical_forward_seventh_one_two
+    (b f a e d : Nat → Nat) (P : Nat)
+    (hb : Admissible P b)
+    (hf : Admissible P f)
+    (ha : Admissible (P+1) a)
+    (he : Admissible (P+2) e)
+    (hRoom : 6 < P)
+    (hBZero : carry b P=0)
+    (hFGrow : carry f P=1)
+    (hAGrow : carry a (P+1)=1)
+    (hEGrow : carry e (P+2)=1)
+    (hBF : nextColumns b P 6=f 6)
+    (hFA : nextColumns f P 6=a 6)
+    (hAE : nextColumns a (P+1) 6=e 6)
+    (hED : nextColumns e (P+2) 6=d 6)
+    (hB5 : b 5≤8)
+    (hA5 : a 5=14)
+    (hE4 : e 4=4)
+    (hE5 : e 5=9)
+    (hBranch :
+      (f 5=15 ∧ b 6=0) ∨
+      (f 5=6 ∧ b 6=9 ∧ backCarry b P 6=1)) :
+    (e 6=11 ∨ e 6=12) ∧
+    (d 6=1 ∨ d 6=2) ∧
+    e 6=d 6+10 ∧
+    carry e 6=0 ∧ carry e 7=1 ∧
+    backCarry e (P+2) 5=1 ∧ backCarry e (P+2) 6=1 ∧
+    ((f 5=15 ∧ b 6=0 ∧ f 6=backCarry b P 7 ∧
+       f 6≤1 ∧ a 6=f 6+6 ∧ e 6=f 6+11) ∨
+     (f 5=6 ∧ b 6=9 ∧ backCarry b P 6=1 ∧
+       f 6=9 ∧ a 6=15+backCarry f P 6 ∧
+       e 6=11+backCarry f P 6)) := by
+  have hBC := small_column_carries b P 5 hb (by omega) hB5
+  have hAC := large_column_carries a (P+1) 5 ha (by omega) (by omega)
+  have hEC4 := small_column_carries e (P+2) 4 he (by omega) (by omega)
+  simp only [Nat.reduceAdd] at hBC hAC hEC4
+  have hELow5 := low_bounds e 5
+  simp only [Nat.reduceAdd] at hELow5
+  have hELow6 : carry e 6=0 := by omega
+  have hBFRelation := ng_relation b P 6 hb hRoom hBZero
+  have hFARelation := growing_relation_six f P hf hRoom hFGrow
+  have hAERelation := growing_relation_six a (P+1) ha (by omega) hAGrow
+  have hEDRelation := growing_relation_six e (P+2) he (by omega) hEGrow
+  rw [hBF] at hBFRelation
+  rw [hFA] at hFARelation
+  rw [hAE] at hAERelation
+  rw [hED] at hEDRelation
+  have hFBack6Bit := back_bit f P 6 hf
+  have hBBack7Bit := back_bit b P 7 hb
+  have hModes :
+      (f 5=15 ∧ b 6=0 ∧ f 6=backCarry b P 7 ∧
+       f 6≤1 ∧ a 6=f 6+6 ∧ e 6=f 6+11) ∨
+      (f 5=6 ∧ b 6=9 ∧ backCarry b P 6=1 ∧
+       f 6=9 ∧ a 6=15+backCarry f P 6 ∧
+       e 6=11+backCarry f P 6) := by
+    rcases hBranch with ⟨hF5,hB6⟩ | ⟨hF5,hB6,hBBack6⟩
+    · have hB6C := small_column_carries b P 6 hb hRoom (by omega)
+      have hF5C := large_column_carries f P 5 hf (by omega) (by omega)
+      simp only [Nat.reduceAdd] at hB6C hF5C
+      have hF6 : f 6=backCarry b P 7 := by omega
+      have hF6Small : f 6≤1 := by omega
+      have hF6C := small_column_carries f P 6 hf hRoom (by omega)
+      simp only [Nat.reduceAdd] at hF6C
+      have hA6 : a 6=f 6+6 := by omega
+      have hA6C := small_column_carries a (P+1) 6 ha (by omega) (by omega)
+      simp only [Nat.reduceAdd] at hA6C
+      have hE6 : e 6=f 6+11 := by omega
+      exact Or.inl ⟨hF5,hB6,hF6,hF6Small,hA6,hE6⟩
+    · have hBLow6 := low_bounds b 6
+      have hBBack6Bounds := back_bounds b P 6 hb hRoom
+      simp only [Nat.reduceAdd] at hBLow6 hBBack6Bounds
+      have hBLow7 : carry b 7=0 := by omega
+      have hBBack7 : backCarry b P 7=1 := by omega
+      have hF6 : f 6=9 := by omega
+      have hF5C := small_column_carries f P 5 hf (by omega) (by omega)
+      simp only [Nat.reduceAdd] at hF5C
+      have hFLow6 := low_bounds f 6
+      simp only [Nat.reduceAdd] at hFLow6
+      have hFLow7 : carry f 7=0 := by omega
+      have hA6 : a 6=15+backCarry f P 6 := by omega
+      have hA6C := large_column_carries a (P+1) 6 ha (by omega) (by omega)
+      simp only [Nat.reduceAdd] at hA6C
+      have hE6 : e 6=11+backCarry f P 6 := by omega
+      exact Or.inr ⟨hF5,hB6,hBBack6,hF6,hA6,hE6⟩
+  have hECases : e 6=11 ∨ e 6=12 := by
+    rcases hModes with hFifteen | hSix <;> omega
+  have hE6C := large_column_carries e (P+2) 6 he (by omega) (by omega)
+  simp only [Nat.reduceAdd] at hE6C
+  have hEBack5Bounds := back_bounds e (P+2) 5 he (by omega)
+  simp only [Nat.reduceAdd] at hEBack5Bounds
+  have hEBack5 : backCarry e (P+2) 5=1 := by omega
+  have hEDifference : e 6=d 6+10 := by omega
+  have hDCases : d 6=1 ∨ d 6=2 := by omega
+  exact ⟨hECases,hDCases,hEDifference,hELow6,hE6C.1,hEBack5,hE6C.2,hModes⟩
+
+end P196.Direct196Nongrowth.CurrentSixForwardSeventhOneTwo

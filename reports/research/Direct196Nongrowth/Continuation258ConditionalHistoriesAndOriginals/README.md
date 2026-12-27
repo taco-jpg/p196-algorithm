@@ -190,3 +190,8 @@ Common30 has independent270+10 review and all80 reconstructed states; full48 has
 The full66 source and complete builder/input/audit are saved before completion of author review. Two whole constructions matched. Its actual full24 adapter remains unfinished: E-back6=1 must be obtained from retained E4=4/E5=9, actual E-to-D growth and D5=14, not introduced as a caller hypothesis. The original full24 domain and SAME canonical witnesses must be preserved.
 
 Native179 reserved the independent full25+44/69-argument Foundation-only package separately after remaining3, existingfull34 and genericfull24. This checkpoint performs no native activation or provider-original intake. Main remains organizer301-owned. The exhaustive global current-six consumer remains a separate375 audit.
+
+
+## Current-six forward columns 和 finite zero exits
+
+The current source checkpoint is `../CurrentSixForwardAndFiniteExits/`. It includes the complete actualM8 finite attachment with independent93, actualF6 attachment awaiting independent review, full48 independent333, future-frame independent313, generic66 independent160, shared-phase independent309, finite first-nonzero source, 和 the new full24 E6/D6 one-two point. P196 UNDECIDED; all new source remains uncompiled. Native179 retains execution/intake; main301 unchanged. Read the new checkpoint README 和 CURRENT_PROGRESS v17 for exact scope.

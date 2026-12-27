@@ -1,0 +1,13 @@
+const H=new Function(input.hashSource)();
+const P=new Function(input.parser+";return {declaration,privatePart};")();
+const names=["ng_emission","growing_emission_six","low_bounds","back_bounds","ng_relation","low_bit","back_bit","growing_relation_six","small_column_carries","large_column_carries"];
+const copied=names.map(name=>({name,text:P.privatePart(input.helperSource,name)}));
+const module="CurrentSixForwardSeventhOneTwo";
+const namespace="P196.Direct196Nongrowth."+module;
+const header="import P196.Foundations.LychrelDigitSums\n\n/-!\nSOURCE_ONLY_UNCOMPILED.\nUniform column-six consequence on explicit current-six branch alternatives.\nThe B6=13/F6=7 zero-zero branch is outside this theorem's guard.\nNo actual196 occurrence, global exhaustiveness, or recurrence is asserted.\n-/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization CarryHistory DecimalZeroGap\nnamespace "+namespace+"\n\n";
+const source=header+copied.map(x=>x.text).join("\n\n")+"\n\n"+input.theorem+"\nend "+namespace+"\n";
+const decl=P.declaration(source,"theorem physical_forward_seventh_one_two");
+if(decl.args.length!==24)throw Error("public arity");
+const audit="import P196.Direct196Nongrowth."+module+"\n\nset_option autoImplicit false\nopen DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization CarryHistory DecimalZeroGap\nopen "+namespace+"\n\nexample\n    "+decl.groups.join("\n    ")+" :\n    "+decl.result+" :=\n  physical_forward_seventh_one_two "+decl.args.join(" ")+"\n\n#print axioms "+namespace+".physical_forward_seventh_one_two\n";
+const metadata={schema:"p196-current-six-forward-seventh-one-two-v1",status:"SOURCE_ONLY_UNCOMPILED",module,endpoint:namespace+".physical_forward_seventh_one_two",full_endpoints:1,full_arguments:decl.args.length,source:H.textPin(source),audit:H.textPin(audit),foundation:H.textPin(input.foundationSource),helper_source:H.textPin(input.helperSource),copied_private_helpers:copied.map(x=>({name:x.name,pin:H.textPin(x.text)})),statement:decl.result,guard:"(F5=15 and B6=0) or (F5=6 and B6=9 and backB6=1)",qualification:"Explicit conditional branch theorem only; no claim about the separate B6=13/F6=7 frame, actual196 occurrence, global branch exhaustion, or native compilation."};
+return {source,audit,metadata};

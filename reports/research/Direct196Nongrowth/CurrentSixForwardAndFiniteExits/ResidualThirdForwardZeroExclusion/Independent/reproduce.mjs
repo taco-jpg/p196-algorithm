@@ -1,0 +1,18 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+const root=process.argv[2]||".";
+const read=n=>fs.readFileSync(path.join(root,n),"utf8");
+const pin=s=>{const b=Buffer.from(s,"utf8");return{bytes:b.length,sha256:crypto.createHash("sha256").update(b).digest("hex"),git_blob:crypto.createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex")};};
+const exact=(s,p,label)=>{const a=pin(s);for(const k of["bytes","sha256","git_blob"])if(a[k]!==p[k])throw Error(label+" "+k);};
+const manifest=JSON.parse(read("INPUT_MANIFEST.json"));
+const raw=manifest.parts.map(p=>{const s=read(p.name);exact(s,p,p.name);return s;}).join("");
+exact(raw,manifest.whole,"whole input");
+const code=read("independent_check.js");exact(code,manifest.checker,"checker");
+const hist=read("REVIEWER_HISTORY.json");exact(hist,manifest.history,"reviewer history");
+const expected=read("INDEPENDENT_REVIEW.json");exact(expected,manifest.expected_report,"expected report");
+const run=()=>JSON.stringify(new Function("input",code)(JSON.parse(raw)),null,2)+"\n";
+const first=run(),second=run();
+if(first!==second||first!==expected)throw Error("complete report mismatch");
+exact(first,manifest.expected_report,"reproduced report");
+console.log(JSON.stringify({status:"PASS",passed:JSON.parse(first).passed,findings:JSON.parse(first).findings.length,whole_report_exact:true,native:0,host_scope:"DATA-only replay"},null,2));
