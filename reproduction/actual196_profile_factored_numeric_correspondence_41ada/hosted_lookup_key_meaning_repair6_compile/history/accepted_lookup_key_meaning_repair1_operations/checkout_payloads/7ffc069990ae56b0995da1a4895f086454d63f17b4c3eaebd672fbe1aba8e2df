@@ -1,0 +1,374 @@
+import Lean
+import P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileRcLeastWitness
+
+/-! Minimum native-product depth for the already selected least Rc relation.
+A native minimum path has strictly decreasing depths and therefore distinct
+cells. The existing accepted finite-list cardinality theorem supplies the
+bound; no missing generic object is rebuilt and no generic loop-removal
+theorem is reproved. A selected true nonseed cell has one real predecessor
+with smaller depth. No assertion constrains every incoming edge or arbitrary
+Rc assignments. This module introduces no numeric encoding. -/
+namespace Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.ReachDepth
+
+open Agent107.FoldedDFA
+open NativeVendor NativeEncodingCompleteness FinitePrefixCertificate
+
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Return only the existing accepted finite-list cardinality theorem.
+Its ordinary application is checked by the kernel; no theorem is replaced. -/
+elab "nativeDepthAcceptedCardinality" : term =>
+  pure (Lean.mkConst (Lean.mkPrivateNameCore
+    `P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+    `Agent104.DFASafety.FinitePrefixCertificate.nodup_length_le_of_subset))
+
+abbrev Cell (N : Nat) := Nat × (Fin N × Fin N)
+
+def initialCell {N : Nat} (M : DFA N) : Cell N :=
+  (profileRep 0, (M.start, M.start))
+
+def ReachCell {N : Nat} (M : DFA N) (c : Cell N) : Prop :=
+  Reach M c.1 c.2.1 c.2.2
+
+/-- The reverse orientation makes a path end at the sole seed cell.
+Each edge retains a real native row and both original DFA transitions. -/
+def BackStep {N : Nat} (M : DFA N) (current previous : Cell N) : Prop :=
+  NativePredecessor M (fun i a b => previous = (i, (a, b)))
+    current.1 current.2.1 current.2.2
+
+def NativePath {N : Nat} (M : DFA N) : Cell N → List (Cell N) → Prop
+  | c, [] => c = initialCell M
+  | c, previous :: vs => BackStep M c previous ∧ NativePath M previous vs
+
+private theorem seed_iff_initialCell {N : Nat} (M : DFA N) (c : Cell N) :
+    Seed M c.1 c.2.1 c.2.2 ↔ c = initialCell M := by
+  rcases c with ⟨i, a, b⟩
+  constructor
+  · rintro ⟨hi, ha, hb⟩
+    simp only [initialCell, hi, ha, hb]
+  · intro h
+    cases h
+    exact ⟨rfl, rfl, rfl⟩
+
+private theorem backstep_reach {N : Nat} (M : DFA N)
+    (current previous : Cell N) (hr : ReachCell M previous)
+    (hs : BackStep M current previous) : ReachCell M current := by
+  rcases hs with ⟨hfixed, i, hi, letter, hl, out, hrow,
+    a, b, hprevious, hin, hout⟩
+  apply (reach_unfold M current.1 current.2.1 current.2.2).2
+  refine Or.inr ⟨hfixed, i, hi, letter, hl, out, hrow, a, b, ?_, hin, hout⟩
+  simpa only [ReachCell, hprevious] using hr
+
+private theorem path_reach {N : Nat} (M : DFA N)
+    {c : Cell N} {vs : List (Cell N)} (h : NativePath M c vs) :
+    ReachCell M c := by
+  induction vs generalizing c with
+  | nil =>
+    change c = initialCell M at h
+    subst c
+    exact Reach.initial
+  | cons previous vs ih =>
+    exact backstep_reach M c previous (ih h.2) h.1
+
+private theorem path_members_reachable {N : Nat} (M : DFA N)
+    {c : Cell N} {vs : List (Cell N)} (h : NativePath M c vs) :
+    ∀ x ∈ c :: vs, ReachCell M x := by
+  induction vs generalizing c with
+  | nil =>
+    intro x hx
+    have hxc : x = c := List.mem_singleton.mp hx
+    subst x
+    exact path_reach M h
+  | cons previous vs ih =>
+    intro x hx
+    rcases List.mem_cons.mp hx with hxc | hx
+    · subst x
+      exact path_reach M h
+    · exact ih h.2 x hx
+
+private theorem reach_path {N : Nat} (M : DFA N)
+    {target : Nat} {a b : Fin N} (hr : Reach M target a b) :
+    ∃ vs : List (Cell N), NativePath M (target, (a, b)) vs := by
+  induction hr with
+  | initial => exact ⟨[], rfl⟩
+  | @step i letter target out a b hi hl hrow previous ih =>
+    obtain ⟨vs, hvs⟩ := ih
+    have ht : target < 45 :=
+      (native_step_rows_sound i letter hi hl (target, out) hrow).1.2
+    have hrt : profileRep target < 45 :=
+      IncomingProfile.Quotient.Table.rep_retraction.bounded target ht
+    have hfixed : profileRep (profileRep target) = profileRep target :=
+      IncomingProfile.Quotient.Table.rep_retraction.idempotent target ht
+    have hrow' : (profileRep target, out) ∈ stepRows i letter :=
+      (IncomingProfile.Table.compatible.incoming i hi letter hl
+        target (profileRep target) ht hrt hfixed.symm out).1 hrow
+    refine ⟨(profileRep i, (a, b)) :: vs, ?_⟩
+    change BackStep M (profileRep target, (M.step a letter, M.step b out))
+      (profileRep i, (a, b)) ∧ NativePath M (profileRep i, (a, b)) vs
+    exact ⟨⟨hfixed, i, hi, letter, hl, out, hrow', a, b, rfl, rfl, rfl⟩, hvs⟩
+
+/-- Exact paths for the fixed accepted least relation, with no new witness. -/
+theorem native_path_iff {N : Nat} (M : DFA N) (c : Cell N) :
+    ReachCell M c ↔ ∃ vs : List (Cell N), NativePath M c vs := by
+  constructor
+  · intro hr
+    rcases c with ⟨i, a, b⟩
+    exact reach_path M hr
+  · rintro ⟨vs, hvs⟩
+    exact path_reach M hvs
+
+private theorem reach_target_bounded {N : Nat} (M : DFA N)
+    {target : Nat} {a b : Fin N} (hr : Reach M target a b) :
+    target < 45 := by
+  cases hr with
+  | initial =>
+    change 0 < 45
+    omega
+  | @step i letter target out a b hi hl hrow previous =>
+    have ht : target < 45 :=
+      (native_step_rows_sound i letter hi hl (target, out) hrow).1.2
+    exact IncomingProfile.Quotient.Table.rep_retraction.bounded target ht
+
+def statePairs (N : Nat) : List (Fin N × Fin N) :=
+  (List.ofFn (fun a : Fin N => a)).flatMap fun a =>
+    (List.ofFn (fun b : Fin N => b)).map fun b => (a, b)
+
+def vertices (N : Nat) : List (Cell N) :=
+  (List.range 45).flatMap fun i => (statePairs N).map fun ab => (i, ab)
+
+/-- The coarse carrier includes every original native state and both DFA coordinates. -/
+private theorem vertices_length (N : Nat) :
+    (vertices N).length = 45 * N * N := by
+  have hp : (statePairs N).length = N * N := by
+    simp only [statePairs, List.length_flatMap, List.length_map,
+      List.length_ofFn, List.map_const', List.sum_replicate_nat]
+  simp only [vertices, List.length_flatMap, List.length_map, hp,
+    List.map_const', List.length_range, List.sum_replicate_nat, Nat.mul_assoc]
+
+private theorem mem_vertices {N : Nat} (c : Cell N) (hc : c.1 < 45) :
+    c ∈ vertices N := by
+  rcases c with ⟨i, a, b⟩
+  unfold vertices
+  apply List.mem_flatMap.mpr
+  refine ⟨i, List.mem_range.mpr hc, List.mem_map.mpr ⟨(a, b), ?_, rfl⟩⟩
+  unfold statePairs
+  apply List.mem_flatMap.mpr
+  refine ⟨a, List.mem_ofFn.mpr ⟨a, rfl⟩, ?_⟩
+  exact List.mem_map.mpr ⟨b, List.mem_ofFn.mpr ⟨b, rfl⟩, rfl⟩
+
+def HasLength {N : Nat} (M : DFA N) (c : Cell N) (n : Nat) : Prop :=
+  ∃ vs : List (Cell N), NativePath M c vs ∧ vs.length = n
+
+private theorem minimum_length {N : Nat} (M : DFA N) (c : Cell N)
+    (hr : ReachCell M c) :
+    ∃ n, HasLength M c n ∧ ∀ m, HasLength M c m → n ≤ m := by
+  classical
+  have minimize : ∀ n, HasLength M c n →
+      ∃ k, HasLength M c k ∧ (∀ m, HasLength M c m → k ≤ m) ∧ k ≤ n := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro hn
+      by_cases shorter : ∃ m, m < n ∧ HasLength M c m
+      · obtain ⟨m, hmn, hm⟩ := shorter
+        obtain ⟨k, hk, hminimal, hkm⟩ := ih m hmn hm
+        exact ⟨k, hk, hminimal, Nat.le_trans hkm (Nat.le_of_lt hmn)⟩
+      · refine ⟨n, hn, ?_, Nat.le_refl n⟩
+        intro m hm
+        by_contra hle
+        exact shorter ⟨m, Nat.lt_of_not_ge hle, hm⟩
+  obtain ⟨vs, hvs⟩ := (native_path_iff M c).1 hr
+  obtain ⟨n, hn, hminimal, _⟩ := minimize vs.length ⟨vs, hvs, rfl⟩
+  exact ⟨n, hn, hminimal⟩
+
+/-- Unreachable cells get an arbitrary zero value; rank claims below require Reach. -/
+noncomputable def depth {N : Nat} (M : DFA N) (c : Cell N) : Nat := by
+  classical
+  exact if hr : ReachCell M c then Classical.choose (minimum_length M c hr) else 0
+
+private theorem depth_spec {N : Nat} (M : DFA N) (c : Cell N)
+    (hr : ReachCell M c) :
+    HasLength M c (depth M c) ∧ ∀ m, HasLength M c m → depth M c ≤ m := by
+  classical
+  simpa only [depth, dif_pos hr] using Classical.choose_spec (minimum_length M c hr)
+
+/-- The chosen depth is the length of a real path, rather than an upper bound alone. -/
+theorem depth_is_path {N : Nat} (M : DFA N) (c : Cell N)
+    (hr : ReachCell M c) : HasLength M c (depth M c) :=
+  (depth_spec M c hr).1
+
+/-- Every suffix of a minimum native path is minimum at its own cell.
+The resulting strict depth order uses the same real predecessor steps. -/
+private theorem minimum_path_pairwise {N : Nat} (M : DFA N)
+    {c : Cell N} {vs : List (Cell N)} (h : NativePath M c vs)
+    (hmin : vs.length = depth M c) :
+    (c :: vs).Pairwise (fun x y => depth M y < depth M x) := by
+  induction vs generalizing c with
+  | nil => simp
+  | cons previous vs ih =>
+    have hc : ReachCell M c := path_reach M h
+    have hp : ReachCell M previous := path_reach M h.2
+    obtain ⟨ws, hws, hlength⟩ := depth_is_path M previous hp
+    have hcmin : depth M c ≤ (previous :: ws).length :=
+      (depth_spec M c hc).2 _ ⟨previous :: ws, ⟨h.1, hws⟩, rfl⟩
+    have hpmin : depth M previous ≤ vs.length :=
+      (depth_spec M previous hp).2 _ ⟨vs, h.2, rfl⟩
+    have htail : vs.length = depth M previous := by
+      simp only [List.length_cons] at hmin hcmin
+      omega
+    have hdec : depth M previous < depth M c := by
+      simp only [List.length_cons] at hmin
+      omega
+    have hpair := ih h.2 htail
+    apply List.pairwise_cons.mpr
+    refine ⟨?_, hpair⟩
+    intro x hx
+    rcases List.mem_cons.mp hx with hxp | hx
+    · subst x
+      exact hdec
+    · exact Nat.lt_trans ((List.pairwise_cons.mp hpair).1 x hx) hdec
+
+/-- A minimum native path has distinct cells. Reuse the existing accepted
+finite-list cardinality bound, without rebuilding generic loop removal. -/
+theorem bounded_native_path {N : Nat} (M : DFA N) (c : Cell N)
+    (hr : ReachCell M c) :
+    ∃ vs : List (Cell N), NativePath M c vs ∧ vs.length < 45 * N * N := by
+  obtain ⟨vs, hvs, hlength⟩ := depth_is_path M c hr
+  have hpair := minimum_path_pairwise M hvs hlength
+  have hnodup : (c :: vs).Nodup :=
+    List.Pairwise.imp (fun {x y} hxy he => by
+      cases he
+      exact Nat.lt_irrefl _ hxy) hpair
+  have covered : c :: vs ⊆ vertices N := by
+    intro x hx
+    exact mem_vertices x
+      (reach_target_bounded M (path_members_reachable M hvs x hx))
+  have hbound : (c :: vs).length ≤ (vertices N).length :=
+    nativeDepthAcceptedCardinality (c :: vs) (vertices N) hnodup covered
+  rw [List.length_cons, vertices_length] at hbound
+  exact ⟨vs, hvs, by omega⟩
+
+/-- Only the actual seed has depth zero among the selected true cells. -/
+theorem depth_zero_iff {N : Nat} (M : DFA N) (c : Cell N)
+    (hr : ReachCell M c) :
+    depth M c = 0 ↔ Seed M c.1 c.2.1 c.2.2 := by
+  rw [seed_iff_initialCell]
+  constructor
+  · intro hz
+    obtain ⟨vs, hvs, hlength⟩ := depth_is_path M c hr
+    cases vs with
+    | nil => exact hvs
+    | cons previous vs =>
+      simp only [List.length_cons] at hlength
+      omega
+  · intro hs
+    have hz : HasLength M c 0 := ⟨[], hs, rfl⟩
+    have hle := (depth_spec M c hr).2 0 hz
+    omega
+
+/-- The same minimum depth fits inside the finite native-product carrier. -/
+theorem depth_lt_product {N : Nat} (M : DFA N) (c : Cell N)
+    (hr : ReachCell M c) : depth M c < 45 * N * N := by
+  obtain ⟨vs, hvs, hlt⟩ := bounded_native_path M c hr
+  exact Nat.lt_of_le_of_lt ((depth_spec M c hr).2 vs.length ⟨vs, hvs, rfl⟩) hlt
+
+private theorem smaller_previous_cell {N : Nat} (M : DFA N) (c : Cell N)
+    (hr : ReachCell M c) (hn : c ≠ initialCell M) :
+    ∃ previous : Cell N, ReachCell M previous ∧ BackStep M c previous ∧
+      depth M previous < depth M c := by
+  obtain ⟨vs, hvs, hlength⟩ := depth_is_path M c hr
+  cases vs with
+  | nil => exact False.elim (hn hvs)
+  | cons previous vs =>
+    have hp : ReachCell M previous := path_reach M hvs.2
+    have hle : depth M previous ≤ vs.length :=
+      (depth_spec M previous hp).2 vs.length ⟨vs, hvs.2, rfl⟩
+    refine ⟨previous, hp, hvs.1, ?_⟩
+    simp only [List.length_cons] at hlength
+    omega
+
+/-- One predecessor decreases strictly, retaining the real row and both transitions.
+This does not impose a decrease on every edge entering the cell. -/
+theorem depth_native_predecessor {N : Nat} (M : DFA N)
+    (target : Nat) (a b : Fin N) (hr : Reach M target a b)
+    (hn : ¬ Seed M target a b) :
+    NativePredecessor M
+      (fun i p p' => Reach M i p p' ∧
+        depth M (i, (p, p')) < depth M (target, (a, b)))
+      target a b := by
+  have hne : (target, (a, b)) ≠ initialCell M := by
+    intro he
+    exact hn ((seed_iff_initialCell M (target, (a, b))).2 he)
+  obtain ⟨previous, hp, hstep, hlt⟩ :=
+    smaller_previous_cell M (target, (a, b)) hr hne
+  rcases hstep with ⟨hfixed, i, hi, letter, hl, out, hrow,
+    p, p', hprevious, hin, hout⟩
+  refine ⟨hfixed, i, hi, letter, hl, out, hrow, p, p', ?_, hin, hout⟩
+  constructor
+  · simpa only [ReachCell, hprevious] using hp
+  · simpa only [hprevious] using hlt
+
+structure DepthWitness {N : Nat} (M : DFA N) : Prop where
+  bounded : ∀ i a b, Reach M i a b → depth M (i, (a, b)) < 45 * N * N
+  seed_zero : ∀ i a b, Reach M i a b →
+    (depth M (i, (a, b)) = 0 ↔ Seed M i a b)
+  predecessor : ∀ i a b, Reach M i a b → ¬ Seed M i a b →
+    NativePredecessor M
+      (fun j p p' => Reach M j p p' ∧
+        depth M (j, (p, p')) < depth M (i, (a, b))) i a b
+
+theorem depth_witness {N : Nat} (M : DFA N) : DepthWitness M := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i a b hr
+    exact depth_lt_product M (i, (a, b)) hr
+  · intro i a b hr
+    exact depth_zero_iff M (i, (a, b)) hr
+  · intro i a b hr hn
+    exact depth_native_predecessor M i a b hr hn
+
+/-- Extend the existing concrete least witness without changing its DFA, Reach,
+raw safety assignment, collectors, or any of the 45 original finishing sources. -/
+theorem concrete_profile_depth_witness {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) (hc : Closed M) (hs : Safe M) :
+    CanonicalTail (resetTail M K) K ∧
+    DepthWitness (resetTail M K) ∧
+    ∃ z : List Nat → Nat → Fin N → Fin N → Prop,
+    ∃ last : Nat → Nat → Fin N → Prop,
+    ∃ raw : Fin N → MonitorState → Bool,
+      IncomingProfile.Quotient.Rows (resetTail M K) profileRep
+        (Reach (resetTail M K)) (SourceUnion.groupFromRc (Reach (resetTail M K)))
+        z (IncomingProfile.Quotient.routesFromZ profileRep z) last ∧
+      ProfileSupport K (Reach (resetTail M K))
+        (SourceUnion.groupFromRc (Reach (resetTail M K))) z
+        (IncomingProfile.Quotient.routesFromZ profileRep z) last ∧
+      checkSafetyRows (booleanOfDFA (resetTail M K)) raw = true ∧
+      ProfileGuards K (Reach (resetTail M K))
+        (SourceUnion.groupFromRc (Reach (resetTail M K))) z
+        (IncomingProfile.Quotient.routesFromZ profileRep z) last ∧
+      (∀ a m, CutoffGuard K a (raw a m = true)) ∧
+      CollectorReverse.ReverseCollectorRows (Reach (resetTail M K))
+        (SourceUnion.groupFromRc (Reach (resetTail M K))) z
+        (IncomingProfile.Quotient.routesFromZ profileRep z) ∧
+      (∀ a b, Reach (resetTail M K) (profileRep 0) a b ↔
+        a = (resetTail M K).start ∧ b = (resetTail M K).start) ∧
+      (∀ i a b, Reach (resetTail M K) i a b →
+        Seed (resetTail M K) i a b ∨ RoutePredecessor (resetTail M K)
+          (IncomingProfile.Quotient.routesFromZ profileRep z) i a b) := by
+  obtain ⟨htail, z, last, raw, hrows, hsupport, hsafety, hguards,
+      hraw, hreverse, hinit, hpred⟩ :=
+    concrete_profile_least_witness M hn hc hs
+  exact ⟨htail, depth_witness (resetTail M K), z, last, raw,
+    hrows, hsupport, hsafety, hguards, hraw, hreverse, hinit, hpred⟩
+
+#print axioms native_path_iff
+#print axioms bounded_native_path
+#print axioms depth_is_path
+#print axioms depth_zero_iff
+#print axioms depth_lt_product
+#print axioms depth_native_predecessor
+#print axioms depth_witness
+#print axioms concrete_profile_depth_witness
+
+end Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.ReachDepth

@@ -1,0 +1,1 @@
+(s,name)=>{const a=s.search(new RegExp("^def "+name+"\\(","m"));if(a<0)throw Error("function "+name);const next=[...s.matchAll(/^(?:def |class |if __name__)/gm)].find(m=>m.index>a);return s.slice(a,next?next.index:s.length);}

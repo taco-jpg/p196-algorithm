@@ -1,0 +1,4 @@
+import P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileFiniteCutClause
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.finite_cut_cover_clause
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.native_row_projection_covers
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.native_row_projection_false

@@ -1,0 +1,3 @@
+# Factored repair3 matching decoder source
+
+The decoder and producer are exact aliases of current operations commit 4443cabad1ec0bdfe05c31a0602b2f650f8fa4b6. Source comparisons are adopted without replay. The new metadata binds the immutable operations request, manifest, plan, source API and mathematical source. The retained operations readback distinguishes all 7517 exact paths and 29 successful raw body reads from one Transport closed result and 36 unrequested raw reads. The large failed body is not retried or reclassified as remotely read. All actual future fields remain null. Root owns activation and intake. No proof, compiler, decoder, fixture, runtime, original or ref call. P196 remains UNRESOLVED.

@@ -1,0 +1,70 @@
+import P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileReachDepth
+
+/-! A boundary consequence for the fixed least native Reach relation.
+The premise requires a reachable member of the selected set. Unreachable
+cells, whose existing depth is zero, do not enter the minimization.
+The conclusion retains the exact native row and both DFA transitions.
+No arbitrary Boolean assignment, numeric clause, or new path bound is claimed. -/
+namespace Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.ReachDepth.LoopCut
+
+open Agent107.FoldedDFA
+
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Select a minimum of the already accepted depth, only among reachable members.
+This does not reconstruct a path or prove another cardinality bound. -/
+private theorem minimum_reachable_member {N : Nat} (M : DFA N)
+    (S : Cell N → Prop) (hne : ∃ c, S c ∧ ReachCell M c) :
+    ∃ c, S c ∧ ReachCell M c ∧
+      ∀ d, S d → ReachCell M d → depth M c ≤ depth M d := by
+  classical
+  have select : ∀ n : Nat,
+      (∃ c, S c ∧ ReachCell M c ∧ depth M c = n) →
+        ∃ c, S c ∧ ReachCell M c ∧
+          ∀ d, S d → ReachCell M d → depth M c ≤ depth M d := by
+    intro n
+    induction n using Nat.strongRecOn with
+    | ind n ih =>
+      rintro ⟨c, hc, hr, hn⟩
+      by_cases shorter : ∃ d, S d ∧ ReachCell M d ∧ depth M d < n
+      · obtain ⟨d, hd, hrd, hlt⟩ := shorter
+        exact ih (depth M d) hlt ⟨d, hd, hrd, rfl⟩
+      · refine ⟨c, hc, hr, ?_⟩
+        intro d hd hrd
+        have hnot : ¬ depth M d < n := by
+          intro hlt
+          exact shorter ⟨d, hd, hrd, hlt⟩
+        omega
+  obtain ⟨c, hc, hr⟩ := hne
+  exact select (depth M c) ⟨c, hc, hr, rfl⟩
+
+/-- A set meeting least Reach either contains a seed or receives a genuine
+native edge from a reachable cell outside the set. The set may also contain
+unreachable cells; no assertion is made about arbitrary Rc assignments. -/
+theorem reachable_cut_seed_or_incoming {N : Nat} (M : DFA N)
+    (S : Cell N → Prop) (hne : ∃ c, S c ∧ ReachCell M c) :
+    (∃ c, S c ∧ Seed M c.1 c.2.1 c.2.2) ∨
+      ∃ c, S c ∧ ReachCell M c ∧
+        NativePredecessor M
+          (fun i a b => Reach M i a b ∧ ¬ S (i, (a, b)))
+          c.1 c.2.1 c.2.2 := by
+  classical
+  obtain ⟨⟨target, a, b⟩, hS, hr, hminimal⟩ :=
+    minimum_reachable_member M S hne
+  by_cases hs : Seed M target a b
+  · exact Or.inl ⟨(target, (a, b)), hS, hs⟩
+  · obtain ⟨hfixed, i, hi, letter, hl, out, hrow,
+        p, q, ⟨hprevious, hdecrease⟩, hin, hout⟩ :=
+      depth_native_predecessor M target a b hr hs
+    refine Or.inr ⟨(target, (a, b)), hS, hr,
+      hfixed, i, hi, letter, hl, out, hrow, p, q, ⟨hprevious, ?_⟩, hin, hout⟩
+    intro hinside
+    have hle : depth M (target, (a, b)) ≤ depth M (profileRep i, (p, q)) :=
+      hminimal (profileRep i, (p, q)) hinside hprevious
+    omega
+
+#print axioms reachable_cut_seed_or_incoming
+
+end Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.ReachDepth.LoopCut

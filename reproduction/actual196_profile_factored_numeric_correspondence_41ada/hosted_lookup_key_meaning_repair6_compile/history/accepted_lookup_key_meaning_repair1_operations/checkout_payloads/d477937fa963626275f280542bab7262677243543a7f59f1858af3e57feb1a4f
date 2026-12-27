@@ -1,0 +1,54 @@
+def source_scope(plan):
+    pp = D / 'bridge_endpoint_plan.json'
+    ip = D / 'bridge_import_inventory.json'
+    old = ROOT / 'anchored_reachable_normalization/verification.json'
+    anchored = A / 'verification.json'
+    need(sha(pp) == SOURCE_PLAN_SHA and sha(ip) == INVENTORY_SHA and
+         sha(old) == ACCEPTED_REPORT_SHA and
+         sha(anchored) == 'd5ac73fbe1182f17fa362da897ed5a324b34bd693b5fc30032c0ce280b49b3aa',
+         'Exact bridge plan and two separate accepted reports')
+    source, inventory = json.loads(pp.read_bytes()), json.loads(ip.read_bytes())
+    accepted, prior = json.loads(old.read_bytes()), json.loads(anchored.read_bytes())
+    need(accepted['status'] == 'PASS' and accepted['module_count'] ==
+         accepted['fresh_kernel_replays'] == 3 and accepted['fresh_endpoint_audits'] == 7 and
+         accepted['incomplete_modules'] == 0, 'Prior reachable3/7 acceptance')
+    need(prior['status'] == 'PASS' and prior['module_count'] ==
+         prior['fresh_kernel_replays'] == 4 and prior['fresh_endpoint_audits'] == 16 and
+         prior['incomplete_modules'] == 0, 'Prior anchored4/16 acceptance')
+    need(plan['source_packet_commit'] == '43a9dca3a3778cb6d900af262508910b996fc7c3' and
+         plan['source_endpoint_plan_sha256'] == SOURCE_PLAN_SHA and
+         plan['module_count'] == 1 and plan['endpoint_count'] == 3 and
+         len(plan['modules']) == 1, 'Sole new bridge scope')
+    row = plan['modules'][0]
+    module = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.AnchorPrefixBridge'
+    need(row['name'] == 'AnchorPrefixBridge' and row['module'] == source['module'] == module and
+         row['namespace'] == 'Agent104.DFASafety.AnchoredReachableOrder' and
+         [row['namespace'] + '.' + e for e in row['endpoints']] == source['endpoints'] and
+         row['source_sha256'] == source['source_sha256'] ==
+         'd7cd6f85bc621471f1f7992b6cac47c3005ac666b81d020a634e059044a9dcbe' and
+         row['source'] == str(B.joinpath(*module.split('.')).with_suffix('.lean').relative_to(ROOT)) and
+         row['object'] == str(B.joinpath(*module.split('.')).with_suffix('.olean').relative_to(ROOT)) and
+         row['compile_harness_sha256'] == COMPILE_HARNESS_SHA, 'Exact new bridge source')
+    need(inventory['logical_modules'] == 50 and inventory['new_modules'] == 1 and
+         inventory['existing_modules'] == 49 and
+         inventory['Lean_calls'] == inventory['old_builds'] == inventory['old_replays'] == 0,
+         'Source inventory scope')
+    inherited = dict(accepted['accepted_module_pins'])
+    for record in accepted['modules'] + prior['modules']:
+        identity = {'source':record['source_sha256'],'object':record['object_sha256']}
+        need(record['module'] not in inherited or inherited[record['module']] == identity,
+             'Conflicting accepted source/object')
+        inherited[record['module']] = identity
+    need(len(inherited) == 49 and inherited == plan['accepted_module_pins'],
+         'Exact accepted49 source/object identities')
+    protected_files = []
+    for entry in inventory['modules']:
+        if entry['module'] == module:
+            continue
+        identity = {'source':entry['source_sha256'],'object':entry['object_sha256']}
+        need(inherited[entry['module']] == identity, 'Inventory accepted identity')
+        protected_files += [
+            {'path':entry['source_path'],'sha256':entry['source_sha256'],'bytes':entry['source_bytes']},
+            {'path':entry['object_path'],'sha256':entry['object_sha256'],'bytes':entry['object_bytes']}]
+    need(len(protected_files) == 98, 'Complete accepted input files')
+    return {'protected_existing_files':protected_files}

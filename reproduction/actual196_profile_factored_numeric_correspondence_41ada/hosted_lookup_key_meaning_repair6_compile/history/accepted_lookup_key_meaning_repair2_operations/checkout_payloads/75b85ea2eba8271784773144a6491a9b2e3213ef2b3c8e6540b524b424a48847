@@ -1,0 +1,707 @@
+#!/usr/bin/env python3
+"""Freeze actual ProfileLocalizedCompactSeparator compile evidence for its first official replay.
+
+Only source files, existing objects and retained JSON/logs are read. This
+program never imports the replay helper or starts Lean, a checker or a solver.
+"""
+from pathlib import Path
+import ast
+import hashlib
+import json
+
+ROOT = Path('/workspace/scratch/41adaf5a294f')
+D = ROOT / 'profile_localized_compact_separator/first_compile'
+RC = ROOT / 'profile_rc_least_witness'
+INTAKE = D / 'original_compile_evidence'
+REVERSE = ROOT / 'collector_reverse_correspondence'
+PROFILE = ROOT / 'inactive_tail_concrete_witness'
+NATIVE = ROOT / 'inactive_tail_canonicalization/native_witness'
+G = D / 'official_gate'
+OLD = ROOT / 'inactive_tail_canonicalization'
+BRIDGE_ROOT = ROOT / 'anchored_reachable_constructor'
+REACH = ROOT / 'anchored_reachable_normalization'
+A = ROOT / 'anchored_successor_normalization'
+B = A / 'native/lean'
+MOD = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileLocalizedCompactSeparator'
+NS = 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Localized'
+SOURCE = 'bea9c69af5726e78e095c0d40c982f50bef5b4fba4d1c1396f199aa4dcf00551'
+OBJECT = '85f089813f284453fa623e060a05ffebb058497d4c3bb10e90a40d9aab38bf22'
+OBJECT_BYTES = 96456
+COMP = 'bfe8c7268abc5b259cf37bb5769b35dfe03edac624cb63529e575a60c6fd2472'
+OLDWRAPPER = '910616907cc6184e67d84ae92873a1ca74bee5ab3076c7ee2a961baf048f4c92'
+OLD_REVIEW = 'e9ae60b64c4da6aba48362f1e5939df701cb1deb68d7e8f7b8721ce53c7852fa'
+HELPER = '6060ede25bca29038521a3c6756fde10aaae89b5d9232bb217670ac51d047b1c'
+BRIDGE = 'a7b9167590a9506ccf8d00cdaaacf8cdfe3f772383b870c7a1ab381007866713'
+INACTIVE = 'f490018cad21be841f4dec3f3247c93e1f191073d840bb992f884d8332bd79b0'
+RESTORATION = '4237c852bb3d982af77f886a47f90e2a032c071eb4141998a90fde467593f79b'
+NATIVE_REPORT = '177d67d95525e0fdd38e277a21019f57ee9b965e0d55fc333c56878478516a38'
+EXTRA_RESTORATION = '4393563b6ac518e91965acf7b91d0822f8d44e25bdeb5526f9f8efc0a519e677'
+COMPILE_REVIEW = 'ab21c05ac342a4aa1a2396a389a260f485aaa009414bbcfecb3e1ef7add4999e'
+PRIMARY = '41c701cce7dc878dba934359d9293081e731de22b985a9150b3446135eb2212a'
+ANCHOR = 'd5ac73fbe1182f17fa362da897ed5a324b34bd693b5fc30032c0ce280b49b3aa'
+SPLAN = 'b37e54154dc5b185327f256221d5e2940009d48858cb6f9ab90dd32f7a5ea22a'
+INV = 'ae0fc28bdd79564f80d59906f12d6577e60a24fd7eb92b7437dd05a8a1d8a073'
+HARNESS = '70a762bf53153127da262be6037bfb98cb155ce40ff7a575d8a0fcc5caa4af8a'
+TEMPLATE = 'f3074339edde79b9f844a13b4ffbcd892642a226a4f8c7a1f81e09a328277f20'
+SCOPE = '17f5499c084402f14554d8a900f90121fb279bb36d613e664c53b041277eaa8a'
+COMMIT = '0ea4937b03b31a90d2be7483c040c9d362bee656'
+SUBDIR = 'reproduction/actual196_profile_localized_compact_separator_41ada/hosted_first_compile'
+PROFILE_REPORT = 'b37586a340671fb9ee2326552162bc09349ea8f4411a0e267246d86b026a31ee'
+PUBLISHED_PLAN = 'b37e54154dc5b185327f256221d5e2940009d48858cb6f9ab90dd32f7a5ea22a'
+REVERSE_REPORT = '7a3e06edd01f9f77114beb782e1e7776dacd6e0eb22d37903cd90a6eac968e8b'
+SOURCE_REVIEW = '10c0015db9741c61dd0cdbb77ba6d421e2e4dfc0e071a657a14067a28834059f'
+COMPILER = '92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'
+CHECKER = '4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9'
+RC_REPORT = '916736737e1093a83f87ee42dbfc087edd94b6ebfad7f8a9cb4d7c642a802b1e'
+COMPILED_REPORT = '2cab72c991ee822f2848e3294b2f163ad6ae3bce21afc95ec3adc499bf175866'
+EVIDENCE_MANIFEST = '14a6d474bc02f5e32a30172691f588bb659cc99c3e0a8f423399ec85231699e4'
+ROOT_CHECKS = '000ab8600cf0935fd00cc8a07ad0ae9884e8db12b6393801a742b9b518e180a2'
+DIAGNOSTIC_INVENTORY = 'dcd10350cd4e5a77acfa42574e357994be2fe77d227bce524338edf7f93b6f8b'
+ORIGINAL_STDOUT = 'bd42b6ee06c1eaebacadd7e759d6d616f9c11a269830b664eee25cd8fe9fc5bd'
+COMPILED_REVIEW = '8887287c922fd4939e0de4a5739b6ba6c39305598f27d958507d4447c16ef458'
+SCOPE_REVIEW = '55aa6e477bcfb8c466815407be7f4be91e01bd1182ae69e55ccf3cece560573b'
+PARENT_TEMPLATE = '1586d953f2b16fe194d2079be25d9a4b6b3d0cb7073eeea244b63d6b4b0f5529'
+ORIGINAL_RUNTIME_READY = 'a725135c68be84b5766da5f13e3cda4cb1e5bf0b90b8f209172a384ce0c7c633'
+SCOPE_MANIFEST = '46aee76c463c99d5a7ce245e7efebb56daa0020f0cff6a94a48b40abdf66dfd1'
+INPUTS = '836a07d871c0a3c8bb4a0f0136d021e412584a3ede7e8a1ae0d1303fc58fd71f'
+PHASE_MANIFEST = 'f2f1adc23ebf4d60c2ad0c4fe3b0d3370465ba54230198299bf6af9fa64c9875'
+
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def sha(path):
+    with path.open('rb') as handle:
+        return hashlib.file_digest(handle, 'sha256').hexdigest()
+
+
+def load(path):
+    return json.loads(path.read_bytes())
+
+
+def dumped(value):
+    return (json.dumps(value, indent=2) + '\n').encode()
+
+
+def write(path, raw):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('xb') as handle:
+        handle.write(raw)
+
+
+def imports(path):
+    result = []
+    for line in path.read_text().splitlines():
+        if line.startswith('import '):
+            result.extend(x for x in line[7:].split() if x.startswith('P196.'))
+    return result
+
+
+def accepted_primary_view(group, original, acceptance, contract):
+    """Normalize only the two pinned original report schemas without rewriting them."""
+    need(original['schema'] == contract['primary_schema'] and
+         original['status'] == contract['primary_status'] and
+         type(original['modules']) is list and len(original['modules']) == 1,
+         'Exact accepted primary schema and original target')
+    primary = dict(original)
+    row = dict(original['modules'][0])
+    if group == 'characterization':
+        need(original['status'] == 'PASS' and
+             acceptance['status'] == 'PASS_PROFILE_SEPARATOR_CHARACTERIZATION_ORIGINAL_FULL_ACCEPTANCE',
+             'Genuine Characterization full acceptance')
+        primary['plan_sha256'] = row['plan_sha256']
+        primary['wrapper_sha256'] = row['wrapper_sha256']
+    else:
+        need(group == 'compact' and original['status'] == row['status'] == 'FULL_KERNEL_PASS' and
+             original['full_kernel_acceptance'] is True and original['source_recompile'] is False and
+             original['incomplete_official_modules'] == [] and
+             acceptance['status'] == 'PASS_PROFILE_COMPACT_TRANSITION_SEPARATOR_ORIGINAL_FULL_ACCEPTANCE',
+             'Genuine Compact full acceptance after its preserved wrapper-only failure')
+        need(type(original['complete_recovery_protected_key_count']) is int and
+             original['complete_recovery_protected_key_count'] ==
+             len(original['complete_recovery_protected_inputs']) == acceptance['recovery_protected_paths'] and
+             original['original_official_protected_key_count'] ==
+             len(original['protected_inputs']) == acceptance['original_official_protection_entries'],
+             'Complete original Compact recovery and official protection maps')
+        primary.update(status='PASS',
+                       accepted_dependency_modules=original['accepted_import_module_count'],
+                       accepted_dependency_compiles=original['old_import_compiles'],
+                       accepted_dependency_replays=original['old_proof_replays'],
+                       source_recompiles_during_official_gate=0, incomplete_modules=0,
+                       protected_file_count=original['original_official_protected_key_count'],
+                       plan_sha256=acceptance['original_plan_sha256'],
+                       wrapper_sha256=acceptance['recovery_wrapper_sha256'],
+                       additional_protected_inputs=original['complete_recovery_protected_inputs'])
+        row['endpoints'] = [row['namespace'] + '.' + name for name in row['endpoints']]
+        row['invocation_receipt_sha256'] = row['official_invocation_sha256']
+    primary['modules'] = [row]
+    return primary
+
+def main():
+    need(isinstance(SCOPE_REVIEW, str) and len(SCOPE_REVIEW) == 64 and
+         all(c in '0123456789abcdef' for c in SCOPE_REVIEW),
+         'Actual independent scope/template source review must be bound before any filesystem read')
+    need(not (G / 'plan.json').exists() and not (G / 'run_first_replay.py').exists(),
+         'Actual plan already prepared; never overwrite')
+    need(not (G / 'invocations').exists() and not (G / 'transport_kernel_verification').exists(),
+         'Existing official history must be preserved separately')
+    for path, pin in [(RC / 'official_gate/run_first_replay.py', OLDWRAPPER),
+                      (RC / 'official_gate/independent_replay_review.json', OLD_REVIEW),
+                      (RC / 'official_gate/replay_owned_module.py', HELPER),
+                      (BRIDGE_ROOT / 'verification.json', BRIDGE), (OLD / 'verification.json', INACTIVE),
+                      (NATIVE / 'import_recovery/accepted_imports_restoration.json', RESTORATION),
+                      (REACH / 'verification.json', PRIMARY),
+                      (NATIVE / 'verification.json', NATIVE_REPORT),
+                      (PROFILE / 'import_recovery/accepted_imports_restoration.json', EXTRA_RESTORATION),
+                      (D / 'first_compile_operations_review.json', COMPILE_REVIEW),
+                      (A / 'verification.json', ANCHOR), (D / 'harness/endpoint_plan.json', SPLAN),
+                      (D / 'harness/import_inventory.json', INV), (D / 'harness/compile_new_module.py', HARNESS),
+                      (G / 'run_first_replay.py.template', TEMPLATE),
+                      (G / 'source_scope.py.inc', SCOPE), (G / 'replay_owned_module.py', HELPER),
+                      (G / 'accepted_dependency_contracts.json', 'f8727c19012317b0fb4faaced9f46aea28a813f83b3ba515fbd046b972dba3d9'),
+                      (PROFILE / 'verification.json', PROFILE_REPORT),
+                      (D / 'compile_preparation/harness/endpoint_plan.json', PUBLISHED_PLAN),
+                      (REVERSE / 'verification.json', REVERSE_REPORT),
+                      (D / 'source_api_review.json', SOURCE_REVIEW), (RC / 'verification.json', RC_REPORT),
+                      (D / 'hosted_first_compile/compiled_only_report.json', COMPILED_REPORT),
+                      (INTAKE / 'source_manifest.json', EVIDENCE_MANIFEST),
+                      (INTAKE / 'root_checks.json', ROOT_CHECKS),
+                      (INTAKE / 'diagnostic_inventory.json', DIAGNOSTIC_INVENTORY),
+                      (INTAKE / 'original_job.log', ORIGINAL_STDOUT),
+                      (INTAKE / 'primary.json', COMPILED_REVIEW),
+                      (G / 'independent_scope_template_review.json', SCOPE_REVIEW),
+                      (G / 'history/accepted_family_wrapper.py.template', PARENT_TEMPLATE),
+                      (G / 'history/accepted_scope_preparation/source_manifest.json', SCOPE_MANIFEST),
+                      (D / 'harness/execution_inputs.json', INPUTS),
+                      (D / 'original_hosted_compile_source/source_manifest.json', PHASE_MANIFEST),
+                      (D / 'hosted_runtime/NATIVE_RUNTIME_READY.json', ORIGINAL_RUNTIME_READY),
+                      (INTAKE / 'original/native_runtime_ready.json', ORIGINAL_RUNTIME_READY)]:
+        need(sha(path) == pin, 'Pinned preparation input changed: ' + str(path))
+    bridge, reachable, anchored = load(BRIDGE_ROOT / 'verification.json'), load(REACH / 'verification.json'), load(A / 'verification.json')
+    inactive = load(OLD / 'verification.json')
+    recovery = load(NATIVE / 'import_recovery/accepted_imports_restoration.json')
+    native = load(NATIVE / 'verification.json')
+    profile = load(PROFILE / 'verification.json')
+    reverse = load(REVERSE / 'verification.json')
+    extra = load(PROFILE / 'import_recovery/accepted_imports_restoration.json')
+    rc = load(RC / 'verification.json')
+    for report, count, endpoints in [(bridge, 1, 3), (reachable, 3, 7), (anchored, 4, 16), (inactive, 1, 14), (native, 1, 5), (profile, 1, 9), (reverse, 1, 4), (rc, 1, 8)]:
+        need(report['status'] == 'PASS' and report['module_count'] == report['fresh_kernel_replays'] == count
+             and report['fresh_endpoint_audits'] == endpoints and report['incomplete_modules'] == 0,
+             'Actual separate accepted dependency report')
+        need(report['compiler_sha256'] == COMPILER and report['checker_sha256'] == CHECKER,
+             'Accepted runtime identities')
+    inherited = dict(reachable['accepted_module_pins'])
+    for row in reachable['modules'] + anchored['modules']:
+        identity = {'source': row['source_sha256'], 'object': row['object_sha256']}
+        need(row['module'] not in inherited or inherited[row['module']] == identity, 'Conflicting old identity')
+        inherited[row['module']] = identity
+    need(len(inherited) == 49 and inherited == bridge['accepted_module_pins'], 'Actual Bridge accepted49')
+    allowed = dict(inherited)
+    for row in bridge['modules']:
+        need(row['module'] not in allowed, 'Bridge target is separate')
+        allowed[row['module']] = {'source': row['source_sha256'], 'object': row['object_sha256']}
+    need(len(allowed) == 50 and allowed == inactive['accepted_module_pins'],
+         'Exactly fifty imports bound by the accepted InactiveTail report')
+    for row in inactive['modules']:
+        need(row['module'] not in allowed, 'InactiveTail target is separate')
+        allowed[row['module']] = {'source': row['source_sha256'], 'object': row['object_sha256']}
+    need(len(allowed) == 51, 'Exactly fifty-one accepted prior modules')
+    need(recovery['status'] == 'PASS_EXACT_SOURCE_OBJECT_RESTORATION' and
+         recovery['module_count'] == len(set(recovery['modules'])) == 15 and
+         recovery['source_compilations'] == recovery['official_replays'] ==
+         recovery['accepted_proof_replays'] == recovery['ledger_writes'] == 0 and
+         recovery['prior_protected_inputs_before'] == recovery['prior_protected_inputs_after'] and
+         recovery['prior_protected_inputs_unchanged'] is True and
+         recovery['historical_traces_or_acceptance_keys_reassigned'] is False,
+         'Exact original import restoration without proof or acceptance substitution')
+    restored = {}
+    need(len(recovery['protected_files']) == 30, 'Exactly fifteen restored pairs')
+    for entry in recovery['protected_files']:
+        need(entry['module'] in recovery['modules'] and entry['kind'] in {'source','object'},
+             'Exact restored module and file kind')
+        identity = restored.setdefault(entry['module'], {})
+        need(entry['kind'] not in identity, 'Duplicate restored pair field')
+        identity[entry['kind']] = entry['sha256']
+    need(set(restored) == set(recovery['modules']), 'Complete restored module set')
+    for module, identity in restored.items():
+        need(set(identity) == {'source','object'} and module not in allowed,
+             'Disjoint complete restored pair')
+        allowed[module] = identity
+    need(len(allowed) == 66 and allowed == native['accepted_module_pins'],
+         'Exactly accepted66 before the NativeWitness target')
+    for row in native['modules']:
+        need(row['module'] not in allowed, 'NativeWitness target is separate')
+        allowed[row['module']] = {'source': row['source_sha256'], 'object': row['object_sha256']}
+    need(len(allowed) == 67, 'Exactly accepted67 before nine additional imports')
+    need(extra['status'] == 'PASS_EXACT_SOURCE_OBJECT_RESTORATION' and
+         extra['module_count'] == len(set(extra['modules'])) == 9 and
+         extra['complete_dependency_count'] == 76 and extra['complete_closure_count'] == 77 and
+         extra['source_compilations'] == extra['official_replays'] == extra['finite_table_rechecks'] ==
+         extra['solver_queries'] == extra['ledger_writes'] == 0 and
+         extra['prior_protected_inputs_before'] == extra['prior_protected_inputs_after'] and
+         extra['prior_protected_inputs_unchanged'] is True and
+         len(extra['prior_protected_inputs_before']) == 182 and
+         extra['historical_keys_or_traces_reassigned'] is False,
+         'Exact nine accepted imports without changing original182 expectations')
+    additional = {}
+    need(len(extra['protected_files']) == 18, 'Exactly nine additional accepted pairs')
+    for entry in extra['protected_files']:
+        need(entry['module'] in extra['modules'] and entry['kind'] in {'source','object'},
+             'Additional restored module and kind')
+        identity = additional.setdefault(entry['module'], {})
+        need(entry['kind'] not in identity, 'Duplicate additional input')
+        identity[entry['kind']] = entry['sha256']
+    need(set(additional) == set(extra['modules']), 'Complete additional set')
+    for module, identity in additional.items():
+        need(set(identity) == {'source','object'} and module not in allowed,
+             'Disjoint additional pair')
+        allowed[module] = identity
+    need(len(allowed) == 76 and allowed == extra['accepted_dependency_identities'],
+         'Exactly76 accepted source/object identities')
+    need(allowed == profile['accepted_module_pins'], 'ProfileWitness retains the exact accepted76')
+    for record in profile['modules']:
+        need(record['module'] not in allowed, 'ProfileWitness target is a separate accepted input')
+        allowed[record['module']] = {'source': record['source_sha256'], 'object': record['object_sha256']}
+    need(len(allowed) == 77 and allowed == reverse['accepted_module_pins'], 'Exact accepted77 preserved by Reverse')
+    for record in reverse['modules']:
+        need(record['module'] not in allowed, 'Reverse target is a separate accepted input')
+        allowed[record['module']] = {'source': record['source_sha256'], 'object': record['object_sha256']}
+    need(len(allowed) == 78 and allowed == rc['accepted_module_pins'],
+         'Exactly78 accepted imports retained by RcLeastWitness')
+    for record in rc['modules']:
+        need(record['module'] not in allowed, 'RcLeastWitness target is a separate accepted input')
+        allowed[record['module']] = {'source': record['source_sha256'], 'object': record['object_sha256']}
+    need(len(allowed) == 79, 'Exact accepted79 ancestor identities remain unchanged')
+    ancestor_pairs = dict(allowed)
+    contracts_path = G / 'accepted_dependency_contracts.json'
+    need(sha(contracts_path) == 'f8727c19012317b0fb4faaced9f46aea28a813f83b3ba515fbd046b972dba3d9',
+         'Exact original Compact acceptance contract')
+    contracts = json.loads(contracts_path.read_bytes())
+    need(contracts['status'] == 'BOUND_ACTUAL_COMPACT_ACCEPTANCE' and
+         contracts['module'] == MOD and contracts['source_sha256'] == SOURCE and
+         contracts['dependency_count'] == 85 and contracts['target_closure'] == 86 and
+         set(contracts['groups']) == {'compact'},
+         'Only the genuinely accepted Compact direct parent')
+    new_dependency_reports = []
+    common = None
+    accepted_targets = {}
+    for group in ('compact',):
+        contract = contracts['groups'][group]
+        primary_path = D / 'actual_dependency_evidence' / group / 'primary.json'
+        review_path = D / 'actual_dependency_evidence' / group / 'independent_review.json'
+        need(sha(primary_path) == contract['primary_sha256'] and
+             sha(review_path) == contract['independent_review_sha256'],
+             'Exact original parent primary and independent full acceptance')
+        original = json.loads(primary_path.read_bytes())
+        acceptance = json.loads(review_path.read_bytes())
+        report = accepted_primary_view(group, original, acceptance, contract)
+        new_dependency_reports.append(report)
+        need(report['status'] == 'PASS' and
+             report['module_count'] == report['fresh_kernel_replays'] == 1 and
+             report['fresh_endpoint_audits'] == len(contract['endpoints']) and
+             report['incomplete_modules'] == report['accepted_dependency_compiles'] ==
+             report['accepted_dependency_replays'] == report['source_recompiles_during_official_gate'] == 0 and
+             report['compiler_sha256'] == COMPILER and
+             report['checker_sha256'] == CHECKER and
+             report['plan_sha256'] == contract['plan_sha256'] and
+             report['wrapper_sha256'] == contract['wrapper_sha256'] and
+             len(report['accepted_module_pins']) == contract['accepted_dependencies'] == 84 and
+             len(report['modules']) == 1,
+             'Original Compact 1/2 retains every accepted import')
+        common_pairs = report['accepted_module_pins']
+        need(all(common_pairs.get(name) == pins for name, pins in ancestor_pairs.items()),
+             'All seventy-nine historical ancestor identities are preserved')
+        if common is None:
+            common = dict(common_pairs)
+        record = report['modules'][0]
+        dependency_module = contract['module']
+        need(record['module'] == dependency_module and dependency_module not in common_pairs and
+             dependency_module not in accepted_targets and record['endpoints'] == contract['endpoints'] and
+             record['source_sha256'] == contract['source_sha256'] and
+             record['source_bytes'] == contract['source_bytes'] and
+             record['object_sha256'] == contract['object_sha256'] and
+             record['object_bytes'] == contract['object_bytes'] and
+             record['compile_receipt_sha256'] == contract['compile_receipt_sha256'],
+             'Each accepted direct parent contributes exactly its original source/object pair')
+        accepted_targets[dependency_module] = {
+            'source': record['source_sha256'], 'object': record['object_sha256']}
+    need(common is not None and len(common) == 84 and len(accepted_targets) == 1 and
+         not set(common).intersection(accepted_targets), 'Exact disjoint parent union')
+    allowed = dict(common)
+    allowed.update(accepted_targets)
+    need(len(allowed) == 85, 'Exact accepted85 source/object union')
+    inventory, spec = load(D / 'harness/import_inventory.json'), load(D / 'harness/endpoint_plan.json')
+    need(inventory['prospective_total_module_closure'] == 86 and inventory['accepted_dependency_modules'] == 85
+         and inventory['old_import_compiles'] == inventory['old_import_replays'] == 0,
+         'Logical inventory scope')
+    short_endpoints = ['agreement_preserves_closed_set', 'valid_for_supported_witness',
+                       'local_implies_compact', 'falsified_by_reference']
+    qualified_endpoints = [NS + '.' + name for name in short_endpoints]
+    need(spec['module'] == MOD and spec['source_sha256'] == SOURCE and spec['namespace'] == NS
+         and spec['source_bytes'] == 6302 and spec['module_count'] == 1 and spec['endpoint_count'] == 4
+         and spec['endpoints'] == spec['qualified_endpoints'] == qualified_endpoints
+         and spec['direct_imports'] == ['P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileCompactTransitionSeparator'],
+         'Exact four qualified compiler endpoints and sole accepted direct import')
+    source = B.joinpath(*MOD.split('.')).with_suffix('.lean')
+    obj = source.with_suffix('.olean')
+    need(source.is_file() and not source.is_symlink() and obj.is_file() and not obj.is_symlink(),
+         'Regular actual source and object required')
+    need(sha(source) == SOURCE and source.stat().st_size == 6302
+         and sha(obj) == OBJECT and obj.stat().st_size == OBJECT_BYTES
+         and obj.read_bytes()[:5] == b'olean', 'Actual compiled object')
+    matches = []
+    for path in (D / 'compile_history').glob('*/attempt_*/receipt.json'):
+        record = load(path)
+        if record.get('module') == MOD and record.get('source_sha256') == SOURCE and record.get('status') == 'COMPILER_SUCCESS':
+            matches.append((path, record))
+    need(len(matches) == 1, 'Unique genuine successful compile required')
+    cp, cr = matches[0]
+    log, snapshot = cp.parent / 'compiler.log', cp.parent / 'source.lean.snapshot'
+    need(sha(cp) == COMP and cr['returncode'] == 0 and cr['object_sha256'] == OBJECT
+         and cr['object_bytes'] == OBJECT_BYTES, 'Actual compile receipt identity')
+    need(sha(log) == cr['compiler_log_sha256'] and sha(snapshot) == SOURCE
+         and sha(cp.parent / 'module.olean') == OBJECT, 'Retained compile products')
+    need(cr['harness_sha256'] == HARNESS and cr['compiler_sha256'] == COMPILER
+         and cr['protected_inputs_before'] == cr['protected_inputs_after']
+         and cr['protected_inputs_unchanged'] is True, 'Original compile protection')
+    need(cr['official_replay'] is False and cr['old_import_build'] is False
+         and cr['virtual_memory_limit_bytes'] == 8 * 1024**3 and cr['timeout_seconds'] == 60,
+         'Original strict compile scope and limits')
+    need(len(inventory['modules']) == 85 and {r['module'] for r in inventory['modules']} == set(allowed),
+         'Exact accepted inventory set')
+    closure = {}
+    graph = {}
+    for row in inventory['modules']:
+        module = row['module']
+        sp = B.joinpath(*module.split('.')).with_suffix('.lean')
+        op = sp.with_suffix('.olean')
+        need(ROOT / row['source'] == sp and ROOT / row['object'] == op, 'Canonical import paths')
+        identity = {'source': sha(sp), 'object': sha(op)}
+        need(identity == allowed[module] == {'source': row['source_sha256'], 'object': row['object_sha256']},
+             'Source-bound accepted import')
+        need(sp.stat().st_size == row['source_bytes'] and op.stat().st_size == row['object_bytes'],
+             'Actual import sizes')
+        graph[module] = imports(sp)
+        need(graph[module] == row['direct_p196_imports'], 'Exact original import edges')
+        need(cr['protected_inputs_before'][str(sp)] == identity['source']
+             and cr['protected_inputs_before'][str(op)] == identity['object'], 'Compile-time imported bytes')
+        closure[module] = identity
+    need(cr['protected_inputs_before'][str(source)] == SOURCE, 'Compile-time target source')
+    closure[MOD] = {'source': SOURCE, 'object': OBJECT}
+    graph[MOD] = imports(source)
+    reached, todo = set(), [MOD]
+    while todo:
+        module = todo.pop()
+        if module in reached:
+            continue
+        need(module in graph, 'Missing transitive source input')
+        reached.add(module)
+        todo.extend(graph[module])
+    need(len(closure) == 86 and reached == set(closure) == set(allowed) | {MOD}, 'Complete target closure')
+    old = (G / 'history/accepted_family_wrapper.py.template').read_text()
+    template = (G / 'run_first_replay.py.template').read_text()
+    derivation = load(G / 'wrapper_derivation.json')
+    need(derivation['parent_sha256'] == PARENT_TEMPLATE and derivation['output_sha256'] == TEMPLATE
+         and derivation['exact_inverse'] is True and len(derivation['edits']) == 11,
+         'Exact reviewed Family-to-Localized template derivation')
+    inverse = template
+    for edit in reversed(derivation['edits']):
+        need(hashlib.sha256(inverse.encode()).hexdigest() == edit['after_sha256'],
+             'Exact inverse intermediate template identity')
+        positions = edit['result_positions']
+        need(len(positions) == edit['occurrences'] and positions == sorted(set(positions)),
+             'Exact inverse occurrence positions')
+        for position in reversed(positions):
+            need(inverse[position:position + len(edit['after'])] == edit['after'], 'Exact inverse offset')
+            inverse = inverse[:position] + edit['before'] + inverse[position + len(edit['after']):]
+        need(hashlib.sha256(inverse.encode()).hexdigest() == edit['before_sha256'],
+             'Exact inverse parent intermediate identity')
+    need(inverse == old, 'Controller must exactly invert to the reviewed Family template')
+    ast.parse(template)
+    original_report = load(D / 'hosted_first_compile/compiled_only_report.json')
+    root_checks = load(INTAKE / 'root_checks.json')
+    original_diagnostics = load(INTAKE / 'diagnostic_inventory.json')
+    compiled_review = load(INTAKE / 'primary.json')
+    scope_review = load(G / 'independent_scope_template_review.json')
+    need(original_report['schema'] == 'p196-profile-localized-compact-separator-hosted-compiled-only-v1' and
+         original_report['status'] == 'COMPILED_ONLY_OFFICIAL_PENDING' and
+         original_report['source_commit'] == '8871cc05cfbb2f3fc990f4ac074671b6d3c31e03' and
+         original_report['run_id'] == 51856008686 and original_report['run_attempt'] == 1 and
+         original_report['compile_receipt_sha256'] == COMP and original_report['source_sha256'] == SOURCE and
+         original_report['object_sha256'] == OBJECT and original_report['object_bytes'] == OBJECT_BYTES and
+         original_report['complete_closure'] == closure and original_report['accepted_dependencies'] == 85 and
+         original_report['compile_helper_invocations'] == original_report['new_target_compilations'] == 1 and
+         original_report['old_import_compiles'] == original_report['old_proof_replays'] ==
+         original_report['official_replays'] == original_report['fresh_imported_axiom_audits'] == 0 and
+         original_report['full_kernel_acceptance'] is False and
+         original_report['original_protected_paths'] == 1797 and
+         original_report['actual_compile_protection_entries'] == 1798 and
+         original_report['planned_official_endpoints'] == qualified_endpoints and
+         original_report['original_source_boundary'] == 'SOURCE_ONLY_PREPARATION_HISTORY_PRESERVED',
+         'Original corrected compiled-only report without official acceptance')
+    need(compiled_review['schema'] == 'p196-localized-compact-original-strict-compilation-root-acceptance-v1' and
+         compiled_review['status'] == 'ROOT_ACCEPTED_ORIGINAL_STRICT_COMPILATION_OFFICIAL_PENDING' and
+         compiled_review['module'] == MOD and compiled_review['source_commit'] == original_report['source_commit'] and
+         compiled_review['run_id'] == 51856008686 and compiled_review['job_id'] == 160319695374 and
+         compiled_review['attempt'] == 1 and compiled_review['provider_conclusion'] == 'success' and
+         compiled_review['source']['sha256'] == SOURCE and compiled_review['source']['bytes'] == 6302 and
+         compiled_review['object']['sha256'] == OBJECT and compiled_review['object']['bytes'] == OBJECT_BYTES and
+         compiled_review['compile_receipt']['sha256'] == COMP and
+         compiled_review['compiler_log']['sha256'] == sha(log) and
+         compiled_review['compiled_only_report']['sha256'] == COMPILED_REPORT and
+         compiled_review['compiler_sha256'] == COMPILER and compiled_review['compiler_returncode'] == 0 and
+         compiled_review['accepted_dependency_pairs'] == 85 and compiled_review['complete_module_closure'] == 86 and
+         compiled_review['original_protected_paths'] == 1797 and compiled_review['compile_protection_entries'] == 1798 and
+         compiled_review['exact_before_after_protections'] is True and
+         compiled_review['source_object_import_pairs_unchanged'] is True and
+         [r['endpoint'] for r in compiled_review['endpoint_compiler_evidence']] == qualified_endpoints and
+         compiled_review['strict_root_checks'] == 201 and
+         compiled_review['actual_new_target_compilations'] == 1 and
+         compiled_review['old_import_compiles'] == compiled_review['old_proof_replays'] ==
+         compiled_review['official_kernel_replays'] == compiled_review['fresh_imported_endpoint_audits'] == 0 and
+         compiled_review['full_kernel_acceptance'] is False and
+         compiled_review['required_official_scope'] ==
+             {'same_object': True, 'kernel_replays': 1, 'fresh_endpoint_audits': 4, 'source_recompile': False},
+         'Actual Root independent strict-only acceptance and exact remaining same-object scope')
+    need(type(root_checks) is list and len(root_checks) == 201 and
+         all(type(row) is dict and row.get('pass') is True for row in root_checks),
+         'All original Root strict-compilation checks preserved')
+    need(compiled_review['original_log']['sha256'] == ORIGINAL_STDOUT and
+         compiled_review['original_log']['bytes'] == (INTAKE / 'original_job.log').stat().st_size and
+         compiled_review['original_decoder_binding_commit'] == '401a2b095b118a337fbacba4b3fa46d3f5789c97' and
+         compiled_review['original_decoder_binding_sha256'] ==
+             '8d936a722172230ac4dc72c7bd7cea20f2c393317c712ea87151b2e91bec4d39' and
+         compiled_review['original_log_acquisitions'] == compiled_review['original_decoder_invocations'] == 1 and
+         compiled_review['decoded_frames'] == 1212 and compiled_review['decoded_original_bodies'] == 20 and
+         compiled_review['artifact_downloads'] == compiled_review['archive_reads'] == 0,
+         'Original once-only stdout custody accepted by Root; no new original intake')
+    need(original_diagnostics['status'] == 'PASS_EXACT_RAW_DIAGNOSTIC_BYTES_ONLY' and
+         original_diagnostics['frames'] == 1212 and len(original_diagnostics['records']) == 23 and
+         original_diagnostics['diagnostic_begin']['schema'] ==
+             'p196-profile-localized-compact-separator-owned-original-stage-stdout-v1' and
+         original_diagnostics['diagnostic_begin']['files_planned'] == 23 and
+         original_diagnostics['diagnostic_end']['files_exported'] == 20 and
+         original_diagnostics['diagnostic_end']['file_records'] == original_diagnostics['records'] and
+         all(original_diagnostics['diagnostic_begin'][key] == 0 for key in
+             ('compiler_calls', 'checker_calls', 'controls', 'git_writes', 'network_calls',
+              'proof_calls', 'queries', 'restoration_calls')),
+         'Exact retained diagnostic inventory and original read-only producer')
+    need(scope_review['status'] == 'PASS_PROFILE_LOCALIZED_COMPACT_SEPARATOR_FIRST_OFFICIAL_SCOPE_TEMPLATE_SOURCE' and
+         scope_review['scope_sha256'] == SCOPE and scope_review['template_sha256'] == TEMPLATE and
+         scope_review['helper_sha256'] == HELPER and scope_review['source_sha256'] == SOURCE and
+         scope_review['endpoint_plan_sha256'] == SPLAN and scope_review['inventory_sha256'] == INV and
+         scope_review['module_count'] == 1 and scope_review['endpoint_count'] == 4 and
+         scope_review['accepted_imports'] == 85 and scope_review['closure_modules'] == 86 and
+         scope_review['actual_plan_bound'] is False and scope_review['proof_calls'] == 0,
+         'Independent inert scope/template review')
+    original_inputs = load(D / 'harness/execution_inputs.json')
+    original_map = {r['path']: r['sha256'] for r in original_inputs['protected_files']}
+    need(len(original_inputs['protected_files']) == len(original_map) == 1797, 'All original1797 expectations')
+    original_ready = D / 'hosted_runtime/NATIVE_RUNTIME_READY.json'
+    fresh_runtime = D / 'hosted_official_runtime'
+    need(str(original_ready) not in original_map and fresh_runtime != original_ready.parent and
+         not any(Path(p) == fresh_runtime or fresh_runtime in Path(p).parents for p in original_map),
+         'Fresh official runtime is disjoint from every original1797 input and the original READY')
+    original_map[str(source)] = SOURCE
+    need(cr['protected_inputs_before'] == original_map and len(original_map) == 1798,
+         'The exact complete original compile-time map, without projection')
+    files = {}
+
+    def keep(path, expected=None):
+        need(path.is_file() and not path.is_symlink(), 'Missing regular protected file: ' + str(path))
+        value = sha(path)
+        if expected is not None:
+            need(value == expected, 'Protected old bytes changed: ' + str(path))
+        key = str(path.relative_to(ROOT))
+        pin = {'sha256': value, 'bytes': path.stat().st_size}
+        need(key not in files or files[key] == pin, 'Conflicting protected path')
+        files[key] = pin
+
+    for path, value in cr['protected_inputs_before'].items():
+        keep(Path(path), value)
+    for path, value in reverse['protected_inputs'].items():
+        keep(ROOT / path, value)
+    for path, value in rc['protected_inputs'].items():
+        keep(ROOT / path, value)
+    for dependency_report in new_dependency_reports:
+        for path, value in dependency_report['protected_inputs'].items():
+            keep(ROOT / path, value)
+        for path, value in dependency_report.get('additional_protected_inputs', {}).items():
+            keep(ROOT / path, value)
+    accepted_dir = REVERSE / 'accepted_result'
+    accepted_manifest = load(accepted_dir / 'accepted_result_manifest.json')
+    for row in accepted_manifest['files']:
+        keep(accepted_dir / row['path'], row['sha256'])
+    keep(accepted_dir / 'accepted_result_manifest.json')
+    preserved = load(INTAKE / 'source_manifest.json')
+    need(preserved['schema'] == 'p196-localized-corrected-original-compile-custody-manifest-v1' and
+         preserved['status'] == 'ORIGINAL_STRICT_COMPILATION_PRESERVED_OFFICIAL_PENDING' and
+         preserved['source_commit'] == '8871cc05cfbb2f3fc990f4ac074671b6d3c31e03' and
+         preserved['run_id'] == 51856008686 and preserved['job_id'] == 160319695374 and
+         preserved['original_log_acquisitions'] == preserved['original_decoder_invocations'] == 1 and
+         preserved['artifact_downloads'] == preserved['old_proof_replays'] == 0 and len(preserved['files']) == 27,
+         'All twenty-eight original custody files including actual Root acceptance')
+    seen, selected = set(), {}
+    for entry in preserved['files']:
+        relative = Path(entry['path'])
+        need(not relative.is_absolute() and '..' not in relative.parts and relative.as_posix() == entry['path'] and
+             entry['path'] not in seen, 'Canonical unique original preservation path')
+        seen.add(entry['path'])
+        member = INTAKE / relative
+        need(member.stat().st_size == entry['bytes'], 'Original preserved size')
+        keep(member, entry['sha256'])
+        if len(relative.parts) == 2 and relative.parts[0] == 'original':
+            role = relative.name.split('.')[0]
+            need(role not in selected, 'Unique original selected role')
+            selected[role] = entry
+    records = original_diagnostics['records']
+    need(len(selected) == 20 and len(records) == 23 and
+         len({r['role'] for r in records}) == 23, 'All twenty exact bodies and twenty-three original roles')
+    present = set()
+    absent = set()
+    for record in records:
+        if record['status'] == 'EXACT_RAW_BYTES':
+            need(record['role'] in selected and record['role'] not in present and
+                 selected[record['role']]['sha256'] == record['sha256'] and
+                 selected[record['role']]['bytes'] == record['bytes'], 'Original raw diagnostic identity')
+            present.add(record['role'])
+        else:
+            need(record['status'] == 'ABSENT_FROM_THIS_EXECUTION', 'No inferred diagnostic status')
+            absent.add(record['role'])
+    need(present == set(selected) and absent == {'coordinator_failure', 'restoration_failure', 'native_runtime_failed'},
+         'Original actual success observations and exact absences')
+    need(selected['compiler_stage_receipt']['sha256'] == selected['compiler_workspace_receipt']['sha256'] == COMP and
+         selected['compiler_stage_log']['sha256'] == selected['compiler_workspace_log']['sha256'] == sha(log) and
+         selected['compiler_stage_source_snapshot']['sha256'] == SOURCE and
+         selected['compiler_stage_object']['sha256'] == OBJECT and
+         selected['compiler_stage_object']['bytes'] == OBJECT_BYTES,
+         'Raw original receipt/log/snapshot/object retained byte-exactly')
+    keep(INTAKE / 'source_manifest.json', EVIDENCE_MANIFEST)
+    keep(INTAKE / 'primary.json', COMPILED_REVIEW)
+    keep(original_ready, ORIGINAL_RUNTIME_READY)
+    need(original_ready.stat().st_size == 4053 and
+         sha(INTAKE / 'original/native_runtime_ready.json') == ORIGINAL_RUNTIME_READY,
+         'Original first-compile READY retained at its canonical path')
+    for manifest_root, manifest_name, manifest_sha, count in [
+            (G / 'history/accepted_scope_preparation', 'source_manifest.json', SCOPE_MANIFEST, 25),
+            (D / 'original_hosted_compile_source', 'source_manifest.json', PHASE_MANIFEST, 89)]:
+        original_manifest = load(manifest_root / manifest_name)
+        need(len(original_manifest['files']) == count, 'Complete original source-preparation inventory')
+        if manifest_root == D / 'original_hosted_compile_source':
+            need(original_manifest['module'] == MOD and original_manifest['source_sha256'] == SOURCE and
+                 original_manifest['source_bytes'] == 6302 and original_manifest['module_count'] == 1 and
+                 original_manifest['endpoint_count'] == 4 and original_manifest['accepted_dependencies'] == 85 and
+                 original_manifest['target_closure'] == 86 and original_manifest['protected_paths'] == 1797 and
+                 original_manifest['prospective_compile_protections'] == 1798,
+                 'Exact actual compiled-source manifest schema and counts')
+        seen_source = set()
+        for entry in original_manifest['files']:
+            relative = Path(entry['path'])
+            need(not relative.is_absolute() and '..' not in relative.parts and
+                 relative.as_posix() == entry['path'] and entry['path'] not in seen_source,
+                 'Canonical unique original source-preparation path')
+            seen_source.add(entry['path'])
+            member = manifest_root / relative
+            need(member.stat().st_size == entry['bytes'], 'Original source-preparation size')
+            keep(member, entry['sha256'])
+        keep(manifest_root / manifest_name, manifest_sha)
+    for module in closure:
+        sp = B.joinpath(*module.split('.')).with_suffix('.lean')
+        keep(sp)
+        keep(sp.with_suffix('.olean'))
+    for path in [REVERSE / 'verification.json', PROFILE / 'verification.json', NATIVE / 'verification.json', NATIVE / 'import_recovery/accepted_imports_restoration.json',
+                 PROFILE / 'import_recovery/independent_source_review.json', D / 'source_api_review.json',
+                 OLD / 'verification.json', BRIDGE_ROOT / 'verification.json', REACH / 'verification.json', A / 'verification.json',
+                 PROFILE / 'import_recovery/accepted_imports_restoration.json', D / 'first_compile_installation.json',
+                 D / 'harness/execution_inputs.json', D / 'harness/endpoint_plan.json', D / 'first_compile_operations_review.json',
+                 REVERSE / 'official_gate/independent_replay_review.json',
+                 D / 'harness/import_inventory.json', D / 'harness/compile_new_module.py', D / 'original_hosted_compile_source/source_manifest.json',
+                 G / 'source_scope.py.inc', G / 'run_first_replay.py.template', G / 'replay_owned_module.py',
+                 G / 'accepted_dependency_contracts.json',
+                 G / 'wrapper_derivation.json', G / 'history/accepted_family_wrapper.py.template', Path(__file__),
+                 RC / 'verification.json', RC / 'official_gate/independent_replay_review.json',
+                 RC / 'official_gate/run_first_replay.py', D / 'compile_preparation/harness/endpoint_plan.json',
+                 D / 'hosted_first_compile/compiled_only_report.json',
+                 G / 'freezer_derivation.json', G / 'scope_derivation.json',
+                 G / 'source_preparation.json', G / 'manifest.json', G / 'actual_inputs.json',
+                 G / 'independent_scope_template_review.json',
+                 cp, log, snapshot, cp.parent / 'module.olean']:
+        keep(path)
+    for directory in [D / 'compile_preparation_history', D / 'compile_history',
+                      D / 'source_packet', D / 'harness/history', D / 'prepared_source',
+                      D / 'hosted_first_compile', D / 'original_hosted_compile_source',
+                      D / 'original_compile_evidence', D / 'actual_dependency_evidence', G / 'history']:
+        for path in sorted(directory.rglob('*')):
+            if path.is_file():
+                keep(path)
+    files = dict(sorted(files.items()))
+    allowed = dict(sorted(allowed.items()))
+    closure = dict(sorted(closure.items()))
+    row = {'name': 'ProfileLocalizedCompactSeparator', 'module': MOD, 'namespace': NS,
+           'endpoints': list(short_endpoints),
+           'source': str(source.relative_to(ROOT)), 'source_sha256': SOURCE,
+           'object': str(obj.relative_to(ROOT)), 'object_sha256': OBJECT, 'object_bytes': OBJECT_BYTES,
+           'compile_receipt': str(cp.relative_to(ROOT)), 'compile_receipt_sha256': COMP,
+           'compile_log': str(log.relative_to(ROOT)), 'compile_log_sha256': sha(log),
+           'source_snapshot': str(snapshot.relative_to(ROOT)), 'compile_harness_sha256': HARNESS}
+    plan = {'schema': 'p196-profile-localized-compact-separator-first-official-plan-v1',
+            'status': 'PREPARED_PENDING_INDEPENDENT_REVIEW_AND_FIRST_OFFICIAL_REPLAY',
+            'source_packet_commit': COMMIT, 'source_packet_subdirectory': SUBDIR,
+            'source_endpoint_plan_sha256': SPLAN, 'published_endpoint_plan_sha256': PUBLISHED_PLAN,
+            'import_inventory_sha256': INV, 'module_count': 1, 'endpoint_count': 4,
+            'modules': [row], 'files': files, 'accepted_module_pins': allowed, 'closures': {'ProfileLocalizedCompactSeparator': closure},
+            'accepted_import_module_count': 85, 'accepted_imports_compiled': 0, 'accepted_imports_replayed': 0,
+            'source_recompile': False, 'compiler_sha256': COMPILER, 'checker_sha256': CHECKER,
+            'per_step_seconds': 1200, 'address_space_limit_bytes': 8 * 1024**3,
+            'allowed_axioms': ['propext', 'Classical.choice', 'Quot.sound'],
+            'prior_reachable_verification_sha256': PRIMARY, 'prior_anchored_verification_sha256': ANCHOR,
+            'prior_bridge_verification_sha256': BRIDGE, 'prior_inactive_tail_verification_sha256': INACTIVE,
+            'prior_native_imports_restoration_sha256': RESTORATION,
+            'prior_native_witness_verification_sha256': NATIVE_REPORT,
+            'restored_imports_receipt_sha256': EXTRA_RESTORATION, 'concrete_profile_witness_transport_scope': True,
+            'prior_profile_witness_verification_sha256': PROFILE_REPORT,
+            'new_reverse_collector_clause_correspondence': False,
+            'prior_reverse_verification_sha256': REVERSE_REPORT,
+            'compiled_only_result_commit': '50ef80b2cdad46d151ddbf54d42a42ffb0d51220',
+            'compiled_only_acceptance_commit': '50ef80b2cdad46d151ddbf54d42a42ffb0d51220',
+            'compiled_only_source_commit': '8871cc05cfbb2f3fc990f4ac074671b6d3c31e03',
+            'compiled_only_report_sha256': COMPILED_REPORT, 'original_compile_run': 51856008686,
+            'original_compile_job': 160319695374, 'original_compile_artifact': 17876251906,
+            'original_compile_archive_sha256': 'a8583fb7236e869e30ee5ca6453f164699bd12bbfe8caa4dd64ff0729f469a32',
+            'original_compile_archive_downloaded': False, 'original_evidence_custody': 'SELECTED_ORIGINAL_STDOUT_BYTES',
+            'original_root_checks_sha256': ROOT_CHECKS,
+            'original_compile_evidence_manifest_sha256': EVIDENCE_MANIFEST,
+            'original_stdout_sha256': ORIGINAL_STDOUT, 'original_diagnostic_inventory_sha256': DIAGNOSTIC_INVENTORY,
+            'independent_compiled_only_review_sha256': COMPILED_REVIEW, 'scope_template_review_sha256': SCOPE_REVIEW,
+            'global_target_compile_ordinal': 1, 'original_compile_attempt': 1,
+            'original_runtime_ready_sha256': ORIGINAL_RUNTIME_READY,
+            'original_runtime_ready_path': str(original_ready.relative_to(ROOT)),
+            'fresh_official_runtime_destination': str(fresh_runtime),
+            'prior_rc_verification_sha256': RC_REPORT,
+            'new_profile_localized_compact_separator': True, 'chosen_witness_only': True,
+            'candidate_cut_support_required': True, 'both_native_transition_columns_preserved': True,
+            'concrete_dimacs_map_claimed': False, 'full_native_cnf_equivalence_claimed': False}
+    need(template.count('__ACTUAL_PLAN_SHA__') == 1, 'Unique actual plan placeholder')
+    write(G / 'plan.json', dumped(plan))
+    wrapper = template.replace('__ACTUAL_PLAN_SHA__', sha(G / 'plan.json'))
+    ast.parse(wrapper)
+    write(G / 'run_first_replay.py', wrapper.encode())
+    for path, pin in files.items():
+        need(sha(ROOT / path) == pin['sha256'], 'Freeze changed protected input')
+    receipt = {'schema': 'p196-profile-localized-compact-separator-plan-freeze-v1', 'status': 'SOURCE_BOUND_PLAN_PREPARED_NOT_A_PROOF',
+               'source_packet_commit': COMMIT, 'source_packet_subdirectory': SUBDIR,
+               'plan_sha256': sha(G / 'plan.json'), 'wrapper_sha256': sha(G / 'run_first_replay.py'),
+               'template_sha256': TEMPLATE, 'freezer_sha256': sha(Path(__file__)), 'helper_sha256': HELPER,
+               'source_sha256': SOURCE, 'object_sha256': OBJECT, 'compile_receipt_sha256': COMP,
+               'modules': 1, 'endpoints': 4, 'accepted_imports': 85, 'closure_modules': 86,
+               'protected_files': len(files), 'compiler_calls': 0, 'checker_calls': 0,
+               'controls_executed': 0, 'old_proof_replays': 0}
+    write(G / 'freeze_receipt.json', dumped(receipt))
+    print(json.dumps(receipt, indent=2))
+
+
+if __name__ == '__main__':
+    main()
