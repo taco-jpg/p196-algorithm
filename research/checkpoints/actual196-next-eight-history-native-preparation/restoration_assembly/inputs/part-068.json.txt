@@ -1,0 +1,521 @@
+algorithm/git/trees/7b904a392daf4596799f41ec26af86d0a0e861c1"
+          },
+          {
+            "tree": "7b904a392daf4596799f41ec26af86d0a0e861c1",
+            "path": "gate.py",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "ed3fbe408a2d46e4e6dacce03c2cb5b8baf24cf0",
+            "size": 12379,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/ed3fbe408a2d46e4e6dacce03c2cb5b8baf24cf0"
+          }
+        ]
+      },
+      "text": "#!/usr/bin/env python3\n\"\"\"One bounded target-only Lean gate. Existing P196 imports are never rebuilt.\"\"\"\nimport argparse\nimport base64\nimport hashlib\nimport io\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport resource\nimport shutil\nimport subprocess\nimport tarfile\nimport time\nimport urllib.request\n\ndef sha(data):\n    return hashlib.sha256(data).hexdigest()\n\ndef write_json(path, data):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    path.write_text(json.dumps(data, indent=2, sort_keys=True) + '\\n')\n\ndef git_blob(blob):\n    request = urllib.request.Request(\n        'https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/' + blob,\n        headers={'Authorization': 'Bearer ' + os.environ['GITHUB_TOKEN'],\n                 'Accept': 'application/vnd.github+json', 'User-Agent': 'p196-r89-gate'})\n    with urllib.request.urlopen(request, timeout=60) as response:\n        data = json.load(response)\n    assert data['sha'] == blob and data['encoding'] == 'base64'\n    body = base64.b64decode(data['content'])\n    identity = hashlib.sha1(b'blob ' + str(len(body)).encode() + b'\\0' + body).hexdigest()\n    assert identity == blob\n    return body\n\nparser = argparse.ArgumentParser(description=__doc__)\nparser.add_argument('--work', type=Path, required=True)\nparser.add_argument('--checker', type=Path, required=True)\nparser.add_argument('--lean', type=Path, required=True)\nargs = parser.parse_args()\nargs.lean = args.lean.resolve(strict=True)\nargs.checker = args.checker.resolve(strict=True)\npacket = Path(__file__).resolve().parent\nplan_raw = (packet / 'gate-plan.json').read_bytes()\nplan = json.loads(plan_raw)\nassert not args.work.exists()\nargs.work.mkdir(parents=True)\nwork = args.work.resolve()\nsources, objects, evidence = work/'sources', work/'objects', work/'evidence'\nfor directory in [sources, objects, evidence]:\n    directory.mkdir()\nshutil.copy2(__file__, evidence/'gate.py')\nshutil.copy2(packet/'gate-plan.json', evidence/'gate-plan.json')\nsummary = {'status': 'INCOMPLETE', 'scope': 'TARGET_ONLY', 'native_processes': 0,\n           'dependency_rebuilds': 0, 'dependency_replays': 0, 'targets': [],\n           'plan_sha256': sha(plan_raw), 'source_commit': os.environ.get('GITHUB_SHA')}\nwrite_json(evidence/'summary.json', summary)\n\nparts = []\nfor part in plan['carrier']['parts']:\n    body = git_blob(part['blob'])\n    assert len(body) == part['bytes'] and sha(body) == part['sha256']\n    parts.append(base64.b64decode(body, validate=True))\narchive = b''.join(parts)\nassert len(archive) == plan['carrier']['archive_bytes']\nassert sha(archive) == plan['carrier']['archive_sha256']\ndependency = plan['dependency']\nselected = {}\nwith tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as tar:\n    for member in tar:\n        if member.name not in dependency['members']:\n            continue\n        assert member.isfile() and member.name not in selected\n        selected[member.name] = tar.extractfile(member).read()\nassert set(selected) == set(dependency['members'])\nfor name, spec in dependency['members'].items():\n    body = selected[name]\n    assert sha(body) == spec['sha256']\n    destination = (sources if name.endswith('.lean') else objects) / spec['relative']\n    destination.parent.mkdir(parents=True, exist_ok=True)\n    destination.write_bytes(body)\nprior = git_blob(plan['prior_report']['blob'])\nassert sha(prior) == plan['prior_report']['sha256']\n(evidence/'original-92af-report.json').write_bytes(prior)\nreport = json.loads(prior)\nassert report['status'] == 'passed'\nassert report['toolchain'] == plan['toolchain']\nassert report['phases']['kernel_replay']['status'] == 'passed'\nassert report['source_commit'] == '92af573a93dc23479019fd189ca711318fb086a1'\nmodule = dependency['module']\nassert report['source_modules_sha256'][module] == dependency['source_sha256']\nassert report['phases']['kernel_replay']['accepted_module_keys'][module] == dependency['replay_key']\ndep_object = objects/'P196/Foundations/LychrelDigitSums.olean'\ndep_trace = objects/'P196/Foundations/LychrelDigitSums.trace'\nkey = sha(b'leanprover/lean4:v4.19.0' + dep_object.read_bytes() + dep_trace.read_bytes())\nassert key == dependency['replay_key']\nwrite_json(evidence/'dependency-intake.json', {'status': 'EXACT_EXISTING_ACCEPTANCE_REUSED',\n           'carrier': plan['carrier'], 'dependency': dependency, 'native_invocations': 0})\n\nchecker_head = subprocess.check_output(['git', '-C', str(args.checker), 'rev-parse', 'HEAD'], text=True).strip()\nassert checker_head == 'e11f65c651edd58d68ba260015d2bfde5102cd7f'\nsubprocess.run(['git', '-C', str(args.checker), 'diff', '--exit-code', 'HEAD', '--',\n                'Main.lean', 'Lean4Checker', 'lean-toolchain', 'lakefile.toml'],\n               check=True, capture_output=True)\nversion = subprocess.check_output([str(args.lean), '--version'], text=True).strip()\nassert '4.19.0' in version and '6caaee842e94' in version\nassert sha(args.lean.read_bytes()) == '92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'\nsysroot = args.lean.parent.parent\nruntime_files = [args.lean, sysroot/'lib/lean/libleanshared.so',\n                 sysroot/'lib/lean/libleanshared_1.so', sysroot/'lib/lean/libInit_shared.so',\n                 args.checker/'Main.lean']\nexpected_runtime = ['92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023',\n                    '2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d',\n                    '44bc5837306f8e24a5db0db56d56ca3114415bd65e3b107426d3c93e21d20098',\n                    '44bc5837306f8e24a5db0db56d56ca3114415bd65e3b107426d3c93e21d20098',\n                    '7d1b069e43b77bf5963a5e32eb6c706ccf22c31693fe16d56c7d7b3ee65477e4']\nassert [sha(f.read_bytes()) for f in runtime_files] == expected_runtime\nchecker_binary = args.checker/'.lake/build/bin/lean4checker'\nassert checker_binary.is_file()\nruntime_files.append(checker_binary)\nwrite_json(evidence/'runtime.json', {'version': version, 'checker_commit': checker_head,\n           'files': {str(f): sha(f.read_bytes()) for f in runtime_files}})\n\nenv = dict(os.environ)\nenv.pop('GITHUB_TOKEN', None)\nenv['LEAN_NUM_THREADS'] = '1'\nenv['LEAN_PATH'] = str(objects) + os.pathsep + str(args.checker/'.lake/build/lib/lean')\nstarted = time.monotonic()\n\ndef limits():\n    os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})\n    resource.setrlimit(resource.RLIMIT_AS, (2*1024**3, 2*1024**3))\n    resource.setrlimit(resource.RLIMIT_STACK, (64*1024**2, 64*1024**2))\n    resource.setrlimit(resource.RLIMIT_CPU, (60, 60))\n\ndef run(stage, command):\n    remaining = 180 - (time.monotonic() - started)\n    assert remaining > 0, 'Aggregate native budget exhausted'\n    t = time.monotonic()\n    try:\n        result = subprocess.run(command, cwd=sources, env=env, capture_output=True,\n                                timeout=min(60, remaining), preexec_fn=limits)\n        code, stdout, stderr = result.returncode, result.stdout, result.stderr\n    except subprocess.TimeoutExpired as error:\n        code, stdout, stderr = 124, error.stdout or b'', error.stderr or b''\n    (evidence/(stage+'.stdout')).write_bytes(stdout)\n    (evidence/(stage+'.stderr')).write_bytes(stderr)\n    receipt = {'command': command, 'cwd': str(sources), 'returncode': code,\n               'elapsed_seconds': time.monotonic()-t,\n               'stdout_sha256': sha(stdout), 'stderr_sha256': sha(stderr),\n               'limits': {'address_bytes': 2*1024**3, 'stack_bytes': 64*1024**2,\n                          'cpu_seconds': 60, 'threads': 1}}\n    write_json(evidence/(stage+'.json'), receipt)\n    summary['native_processes'] += 1\n    write_json(evidence/'summary.json', summary)\n    print(stage + ': exit ' + str(code), flush=True)\n    if code != 0:\n        summary['status'] = 'FAILED'\n        summary['failed_stage'] = stage\n        write_json(evidence/'summary.json', summary)\n        raise SystemExit(code if code > 0 else 1)\n    return stdout.decode('utf-8', errors='replace')\n\nfor index, target in enumerate(plan['targets']):\n    body = (packet/target['source']).read_bytes()\n    assert sha(body) == target['sha256']\n    source = sources/(target['module'].replace('.', '/')+'.lean')\n    obj = objects/(target['module'].replace('.', '/')+'.olean')\n    source.parent.mkdir(parents=True, exist_ok=True)\n    obj.parent.mkdir(parents=True, exist_ok=True)\n    source.write_bytes(body)\n    prefix = str(index).zfill(2)\n    if 'reuse_compiled' in target:\n        reuse = target['reuse_compiled']\n        receipt_bytes = (packet/reuse['receipt']).read_bytes()\n        assert sha(receipt_bytes) == reuse['receipt_sha256']\n        receipt = json.loads(receipt_bytes)\n        assert receipt['returncode'] == 0\n        assert '-DwarningAsError=true' in receipt['command']\n        assert receipt['command'][-1].endswith(target['module'].replace('.', '/')+'.lean')\n        (evidence/(prefix+'-compile-original.json')).write_bytes(receipt_bytes)\n        for stream in ['stdout', 'stderr']:\n            original = (packet/reuse['receipt']).with_suffix('.'+stream).read_bytes()\n            assert sha(original) == receipt[stream+'_sha256']\n            (evidence/(prefix+'-compile-original.'+stream)).write_bytes(original)\n        previous_source = (packet/reuse['source']).read_bytes()\n        assert sha(previous_source) == target['sha256']\n        compiled = git_blob(reuse['blob'])\n        assert sha(compiled) == reuse['sha256']\n        obj.write_bytes(compiled)\n        write_json(evidence/(prefix+'-compile-reused.json'), reuse)\n    else:\n        run(prefix+'-compile', [str(args.lean), '-j1', '-s65536', '-DwarningAsError=true',\n                               '--root='+str(sources), '-o', str(obj), str(source)])\n    object_sha = sha(obj.read_bytes())\n    if 'reuse_replay' in target:\n        replay = target['reuse_replay']\n        raw = (packet/replay['receipt']).read_bytes()\n        assert sha(raw) == replay['receipt_sha256']\n        previous = json.loads(raw)\n        assert previous['returncode'] == 0\n        assert previous['command'][-2:] == ['--verbose', target['module']]\n        assert previous['command'][0].endswith('/lean4checker')\n        out = (packet/replay['stdout']).read_bytes()\n        err = (packet/replay['stderr']).read_bytes()\n        assert sha(out) == previous['stdout_sha256']\n        assert sha(err) == previous['stderr_sha256']\n        assert replay['object_sha256'] == object_sha\n        (evidence/(prefix+'-replay-original.json')).write_bytes(raw)\n        (evidence/(prefix+'-replay-original.stdout')).write_bytes(out)\n        (evidence/(prefix+'-replay-original.stderr')).write_bytes(err)\n        replay_stdout = out.decode()\n        write_json(evidence/(prefix+'-replay-reused.json'), replay)\n    else:\n        replay_stdout = run(prefix+'-replay', [str(checker_binary), '--verbose', target['module']])\n    assert re.findall(r'^replaying (\\S+)$', replay_stdout, re.M) == [target['module']]\n    assert sha(obj.read_bytes()) == object_sha\n    audit = sources/('Audit'+prefix+'.lean')\n    names = target['endpoints']\n    audit_bytes = (packet/target['audit']).read_bytes()\n    assert sha(audit_bytes) == target['audit_sha256']\n    audit.write_bytes(audit_bytes)\n    audit_stdout = run(prefix+'-audit', [str(args.lean), '-j1', '-s65536',\n                                       '-DwarningAsError=true', '--root='+str(sources), str(audit)])\n    matches = re.findall(r\"'([^']+)' (?:does not depend on any axioms|depends on axioms:\\s*\\[([^\\]]*)\\])\", audit_stdout)\n    axioms = {name: [x.strip() for x in text.split(',') if x.strip()] for name, text in matches}\n    assert set(axioms) == set(names), (set(names)-set(axioms), set(axioms)-set(names))\n    allowed = {'propext', 'Classical.choice', 'Quot.sound'}\n    assert all(set(values) <= allowed for values in axioms.values())\n    assert all(name in audit_stdout for name in names)\n    assert sha(dep_object.read_bytes()) == dependency['object_sha256']\n    summary['targets'].append({'module': target['module'], 'source_sha256': target['sha256'],\n                              'object_sha256': object_sha, 'axioms': axioms, 'status': 'PASSED'})\n    write_json(evidence/'summary.json', summary)\nsummary['status'] = 'PASSED_TARGET_ONLY'\nsummary['endpoint_count'] = sum(len(x['axioms']) for x in summary['targets'])\nsummary['native_seconds'] = time.monotonic()-started\nwrite_json(evidence/'summary.json', summary)\nprint(json.dumps(summary), flush=True)\n",
+      "bytes": 12379,
+      "sha256": "ab22e3de10caf255aa3658b4bf50a8d01afbe6df711a1c8056ab9253099840f8",
+      "git_blob": "ed3fbe408a2d46e4e6dacce03c2cb5b8baf24cf0"
+    },
+    "physical_plan": {
+      "commit": "3495011088c1c02e29cb819702212b92821bf194",
+      "path": "research/checkpoints/serotine89-prefix10171/branch1279/gate-plan.json",
+      "metadata": {
+        "sha": "3495011088c1c02e29cb819702212b92821bf194",
+        "node_id": "C_kwDOVHvrqNoAKDM0OTUwMTEwODhjMWMwMmUyOWNiODE5NzAyMjEyYjkyODIxYmYxOTQ",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/3495011088c1c02e29cb819702212b92821bf194",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/3495011088c1c02e29cb819702212b92821bf194",
+        "author": {
+          "name": "sodium-qed",
+          "email": "128518157+sodium-qed@users.noreply.github.com",
+          "date": "2026-12-24T20:47:41Z"
+        },
+        "committer": {
+          "name": "sodium-qed",
+          "email": "128518157+sodium-qed@users.noreply.github.com",
+          "date": "2026-12-24T20:47:41Z"
+        },
+        "tree": {
+          "sha": "cf9944a3a05068c526bed5712773dd7184d878e1",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/cf9944a3a05068c526bed5712773dd7184d878e1"
+        },
+        "message": "research89: restore exact scalar proof bytes after transfer admission rejection",
+        "parents": [
+          {
+            "sha": "31b956965f17014dd9688eb0b2b3ab8d0ddeb6cf",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/31b956965f17014dd9688eb0b2b3ab8d0ddeb6cf",
+            "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/31b956965f17014dd9688eb0b2b3ab8d0ddeb6cf"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "binding": {
+        "entry": {
+          "path": "gate-plan.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "13c60b6dc6e792e211e241f857c340d834d4c318",
+          "size": 7384,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/13c60b6dc6e792e211e241f857c340d834d4c318"
+        },
+        "chain": [
+          {
+            "tree": "cf9944a3a05068c526bed5712773dd7184d878e1",
+            "path": "research",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "bc86a2e6815174786951c9cd6576a498befa0073",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/bc86a2e6815174786951c9cd6576a498befa0073"
+          },
+          {
+            "tree": "bc86a2e6815174786951c9cd6576a498befa0073",
+            "path": "checkpoints",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "de90223dbd8eb8e1f451e3c9604fb84cc1c58dc7",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/de90223dbd8eb8e1f451e3c9604fb84cc1c58dc7"
+          },
+          {
+            "tree": "de90223dbd8eb8e1f451e3c9604fb84cc1c58dc7",
+            "path": "serotine89-prefix10171",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "ae5322cff7965b130c639568127152c6606fe4c3",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/ae5322cff7965b130c639568127152c6606fe4c3"
+          },
+          {
+            "tree": "ae5322cff7965b130c639568127152c6606fe4c3",
+            "path": "branch1279",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "7b904a392daf4596799f41ec26af86d0a0e861c1",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/7b904a392daf4596799f41ec26af86d0a0e861c1"
+          },
+          {
+            "tree": "7b904a392daf4596799f41ec26af86d0a0e861c1",
+            "path": "gate-plan.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "13c60b6dc6e792e211e241f857c340d834d4c318",
+            "size": 7384,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/13c60b6dc6e792e211e241f857c340d834d4c318"
+          }
+        ]
+      },
+      "text": "{\n  \"scope\": \"Only the new scalar, physical-transport, and original-history branch1279 modules\",\n  \"toolchain\": \"leanprover/lean4:v4.19.0\",\n  \"carrier\": {\n    \"commit\": \"7da9bc79cb5cb8ab0d8fcce8e56ef1a5e67f0cf4\",\n    \"archive_bytes\": 6209978,\n    \"archive_sha256\": \"37b6aa083714c1eaa891fbce55ba61aac9488a4a0ba61f9f2404c9d75490d32a\",\n    \"parts\": [\n      {\n        \"path\": \"parts/part-000.b64\",\n        \"bytes\": 800000,\n        \"sha256\": \"9cb029b0949fcd238914e0903572667f83a290bbdd1b36177f912c675faa1972\",\n        \"blob\": \"23439e7951845b389ba3f9a94a6092b97e6f5447\"\n      },\n      {\n        \"path\": \"parts/part-001.b64\",\n        \"bytes\": 800000,\n        \"sha256\": \"0cd151cff0c525135fe939244a0ef70387215f1616a2c5d2b68c461b4c778067\",\n        \"blob\": \"cee676f96dc4d1bd6617a2fc70d4617071578ced\"\n      },\n      {\n        \"path\": \"parts/part-002.b64\",\n        \"bytes\": 800000,\n        \"sha256\": \"ee1e3afae5db956cad856d939da6c15a7df4e0d6ef529faaff90f78e92268268\",\n        \"blob\": \"f0d68a44f6477a4b4b922fb075ec62918f1a3cf7\"\n      },\n      {\n        \"path\": \"parts/part-003.b64\",\n        \"bytes\": 800000,\n        \"sha256\": \"264280abaacfee33a29520003e465ba0a56e54b8cb4557804084c04cefe6177d\",\n        \"blob\": \"8865449e9114e263f252ec3d86376e67a043dce0\"\n      },\n      {\n        \"path\": \"parts/part-004.b64\",\n        \"bytes\": 800000,\n        \"sha256\": \"b752fd833ea7d192a1011e775a01df8e89cb7b3067e9d96303ac48584ac8b85a\",\n        \"blob\": \"5ca33ca6ac02e75faff9dc6d06b728626e08c659\"\n      },\n      {\n        \"path\": \"parts/part-005.b64\",\n        \"bytes\": 800000,\n        \"sha256\": \"c409a27a6b66fb90eb6578f9d3c36625ef893908e7f32b9b577af6ea261d5bad\",\n        \"blob\": \"16e6d5a32be5d0d9e7687a05dde7d5cc96fc073f\"\n      },\n      {\n        \"path\": \"parts/part-006.b64\",\n        \"bytes\": 800000,\n        \"sha256\": \"f031196727366e1e1dbb448d1aa180dcf156a8d0087b88a06884f853520ff765\",\n        \"blob\": \"5fa1c6a8a11e265dc8f37046a0afd35dfc7b6a85\"\n      },\n      {\n        \"path\": \"parts/part-007.b64\",\n        \"bytes\": 800000,\n        \"sha256\": \"8e6d080f8bf429fd2a9a6d401fcdfc29cc1a5906bcfb21678958125cec82050e\",\n        \"blob\": \"d7b0b500363258a4a4255442c34a75b11d1399c0\"\n      },\n      {\n        \"path\": \"parts/part-008.b64\",\n        \"bytes\": 800000,\n        \"sha256\": \"b48a70855d0ed1a415324ebe7b6c35fe23be25b9d461c2865761dee30c47a5ab\",\n        \"blob\": \"8b38507366746b75e89c0154f6d1d18acc57d35f\"\n      },\n      {\n        \"path\": \"parts/part-009.b64\",\n        \"bytes\": 800000,\n        \"sha256\": \"00223355f6f76f64d05d6580757b974fbc90f6c8ac24f4a2c67d27c7c7f87dde\",\n        \"blob\": \"cbb4326a80395158b2c48946e57b1bf2ac0af6d9\"\n      },\n      {\n        \"path\": \"parts/part-010.b64\",\n        \"bytes\": 279972,\n        \"sha256\": \"b1a1af1c37f5b8eca735a33c2a65ade1991f11ace0d56d1095413946248693fb\",\n        \"blob\": \"2faa9362ed3230dc6f573fb17d7c0dc565fc0add\"\n      }\n    ]\n  },\n  \"prior_report\": {\n    \"blob\": \"fe957dc781a172e73ced728f21e2f10a62d5a337\",\n    \"sha256\": \"8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d\"\n  },\n  \"dependency\": {\n    \"module\": \"P196.Foundations.LychrelDigitSums\",\n    \"source_sha256\": \"ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57\",\n    \"object_sha256\": \"a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4\",\n    \"replay_key\": \"24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7\",\n    \"members\": {\n      \"work/P196/Foundations/LychrelDigitSums.lean\": {\n        \"relative\": \"P196/Foundations/LychrelDigitSums.lean\",\n        \"sha256\": \"ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57\"\n      },\n      \"work/P196/Foundations/LychrelDigitSums.olean\": {\n        \"relative\": \"P196/Foundations/LychrelDigitSums.olean\",\n        \"sha256\": \"a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4\"\n      },\n      \"work/P196/Foundations/LychrelDigitSums.trace\": {\n        \"relative\": \"P196/Foundations/LychrelDigitSums.trace\",\n        \"sha256\": \"9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea\"\n      }\n    }\n  },\n  \"targets\": [\n    {\n      \"source\": \"Scalar.lean.txt\",\n      \"module\": \"P196.Prefix10171.Branch1279.Scalar\",\n      \"sha256\": \"ba0addaf67950da1d19d586b2bd76706d6a02f1439f92b64ce8c1f1c869921b5\",\n      \"bytes\": 5914,\n      \"endpoints\": [\n        \"P196.Prefix10171.Branch1279.incoming_1279_forces_nine\",\n        \"P196.Prefix10171.Branch1279.nine_fourth_forces_tail\",\n        \"P196.Prefix10171.Branch1279.forced_fourth_columns\",\n        \"P196.Prefix10171.Branch1279.final_third_zero\",\n        \"P196.Prefix10171.Branch1279.no_target_third_one\"\n      ],\n      \"audit\": \"audits/Scalar.lean.txt\",\n      \"audit_sha256\": \"375595a90934fb31f9be2f6cf09ca2ee9f5c10c1ecd2f208e4acfeece2e7d64c\",\n      \"reuse_compiled\": {\n        \"producing_commit\": \"1ce898927df8a8697161b873f7c7b5574dcc06ea\",\n        \"run\": 51663513146,\n        \"blob\": \"f87f95e7bd0b4dda1549597754842933c616f970\",\n        \"sha256\": \"d15ba0d7c51705999828a04bb0efe7216557437c76ad001b863c8deedb97e249\",\n        \"receipt\": \"attempts/01/evidence/00-compile.json\",\n        \"receipt_sha256\": \"c47c2638c1507f5b4b28514c5095020212fd5149553ce24f079afc2e199f07a7\",\n        \"source\": \"attempts/01/sources/P196/Prefix10171/Branch1279/Scalar.lean\"\n      },\n      \"reuse_replay\": {\n        \"producing_commit\": \"1ce898927df8a8697161b873f7c7b5574dcc06ea\",\n        \"run\": 51663513146,\n        \"object_sha256\": \"d15ba0d7c51705999828a04bb0efe7216557437c76ad001b863c8deedb97e249\",\n        \"receipt\": \"attempts/01/evidence/00-replay.json\",\n        \"receipt_sha256\": \"024cc73a8927bae9e533cf12a1f4f62b5a70bb3183c3e169ec9eebf95c803e25\",\n        \"stdout\": \"attempts/01/evidence/00-replay.stdout\",\n        \"stderr\": \"attempts/01/evidence/00-replay.stderr\"\n      }\n    },\n    {\n      \"source\": \"PhysicalTransport.lean.txt\",\n      \"module\": \"P196.Prefix10171.Branch1279.PhysicalTransport\",\n      \"sha256\": \"19c626fedf31702ac33e034f0308a0a398a2a5aebf48682315763206f7970d6c\",\n      \"bytes\": 6475,\n      \"endpoints\": [\n        \"P196.Prefix10171.Branch1279Transport.physical_step_of_canonical\",\n        \"P196.Prefix10171.Branch1279Transport.physical_step_of_orbit\",\n        \"P196.Prefix10171.Branch1279Transport.physical_step_admissible\",\n        \"P196.Prefix10171.Branch1279Transport.local_facts\",\n        \"P196.Prefix10171.Branch1279Transport.physical_nongrowth\",\n        \"P196.Prefix10171.Branch1279Transport.physical_growth_shifted\",\n        \"P196.Prefix10171.Branch1279Transport.physical_fourth_nongrowth\",\n        \"P196.Prefix10171.Branch1279Transport.physical_fourth_growth\",\n        \"P196.Prefix10171.Branch1279Transport.prefix1279_width_at_least_six\"\n      ],\n      \"audit\": \"audits/PhysicalTransport.lean.txt\",\n      \"audit_sha256\": \"cd836647efa50f072c7790f19f803bbaee433d4d91a5431e500c6f50ae02737e\"\n    },\n    {\n      \"source\": \"Consumer.lean.txt\",\n      \"module\": \"P196.Prefix10171.Branch1279.Consumer\",\n      \"sha256\": \"eef0a50c8b212156096ae66fe852ef0beff652f511263e99b5dba20eddd9db7f\",\n      \"bytes\": 12229,\n      \"endpoints\": [\n        \"P196.Prefix10171.Branch1279.physical_nine_fourth_third_zero\",\n        \"P196.Prefix10171.Branch1279.no_physical_1279_chain\",\n        \"P196.Prefix10171.Branch1279.canonical_orbit_nine_fourth_third_zero\",\n        \"P196.Prefix10171.Branch1279.no_canonical_orbit_1279_chain\"\n      ],\n      \"audit\": \"audits/Consumer.lean.txt\",\n      \"audit_sha256\": \"ad3a70c241371485ef724d6c71a9490a0dd3cca7b711bc6c1b6f834d6d1d7103\"\n    }\n  ]\n}\n",
+      "bytes": 7384,
+      "sha256": "ea280f4f334c0a3627d54d9d825fcd190e8fdc2abb947e304ac22b49ee4192da",
+      "git_blob": "13c60b6dc6e792e211e241f857c340d834d4c318"
+    },
+    "physical_source": {
+      "commit": "3495011088c1c02e29cb819702212b92821bf194",
+      "path": "research/checkpoints/serotine89-prefix10171/branch1279/PhysicalTransport.lean.txt",
+      "metadata": {
+        "sha": "3495011088c1c02e29cb819702212b92821bf194",
+        "node_id": "C_kwDOVHvrqNoAKDM0OTUwMTEwODhjMWMwMmUyOWNiODE5NzAyMjEyYjkyODIxYmYxOTQ",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/3495011088c1c02e29cb819702212b92821bf194",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/3495011088c1c02e29cb819702212b92821bf194",
+        "author": {
+          "name": "sodium-qed",
+          "email": "128518157+sodium-qed@users.noreply.github.com",
+          "date": "2026-12-24T20:47:41Z"
+        },
+        "committer": {
+          "name": "sodium-qed",
+          "email": "128518157+sodium-qed@users.noreply.github.com",
+          "date": "2026-12-24T20:47:41Z"
+        },
+        "tree": {
+          "sha": "cf9944a3a05068c526bed5712773dd7184d878e1",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/cf9944a3a05068c526bed5712773dd7184d878e1"
+        },
+        "message": "research89: restore exact scalar proof bytes after transfer admission rejection",
+        "parents": [
+          {
+            "sha": "31b956965f17014dd9688eb0b2b3ab8d0ddeb6cf",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/31b956965f17014dd9688eb0b2b3ab8d0ddeb6cf",
+            "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/31b956965f17014dd9688eb0b2b3ab8d0ddeb6cf"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "binding": {
+        "entry": {
+          "path": "PhysicalTransport.lean.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fa2367d6e8d02d4acb5a703be2ccc028b67414ec",
+          "size": 6475,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/fa2367d6e8d02d4acb5a703be2ccc028b67414ec"
+        },
+        "chain": [
+          {
+            "tree": "cf9944a3a05068c526bed5712773dd7184d878e1",
+            "path": "research",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "bc86a2e6815174786951c9cd6576a498befa0073",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/bc86a2e6815174786951c9cd6576a498befa0073"
+          },
+          {
+            "tree": "bc86a2e6815174786951c9cd6576a498befa0073",
+            "path": "checkpoints",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "de90223dbd8eb8e1f451e3c9604fb84cc1c58dc7",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/de90223dbd8eb8e1f451e3c9604fb84cc1c58dc7"
+          },
+          {
+            "tree": "de90223dbd8eb8e1f451e3c9604fb84cc1c58dc7",
+            "path": "serotine89-prefix10171",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "ae5322cff7965b130c639568127152c6606fe4c3",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/ae5322cff7965b130c639568127152c6606fe4c3"
+          },
+          {
+            "tree": "ae5322cff7965b130c639568127152c6606fe4c3",
+            "path": "branch1279",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "7b904a392daf4596799f41ec26af86d0a0e861c1",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/7b904a392daf4596799f41ec26af86d0a0e861c1"
+          },
+          {
+            "tree": "7b904a392daf4596799f41ec26af86d0a0e861c1",
+            "path": "PhysicalTransport.lean.txt",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "fa2367d6e8d02d4acb5a703be2ccc028b67414ec",
+            "size": 6475,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/fa2367d6e8d02d4acb5a703be2ccc028b67414ec"
+          }
+        ]
+      },
+      "text": "import P196.Foundations.LychrelDigitSums\n\n/-!\nSOURCE_ONLY_UNCOMPILED. No new theorem in this file is accepted yet.\n\nFoundation-only adapters for the same original physical decimal history.\nThe accepted Foundation source is ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57.\nThis file does not reprove researcher94's necessary-prefix classification,\ndoes not choose independent inverse words, and does not assert the final\nbranch1279 contradiction. Its proofs reuse the accepted carry/representation APIs.\n-/\n\nnamespace P196.Prefix10171.Branch1279Transport\n\nopen DecimalDigits FoldedDecimal Lychrel196\n\nset_option autoImplicit false\nset_option Elab.async false\n\n/-- Equality is required only on physical target columns. -/\ndef PhysicalStep (q r : Nat → Nat) (W N : Nat) : Prop :=\n  N = nextWidth q W ∧ ∀ i, i < N → r i = nextColumns q W i\n\n/-- Attach the column transition to two representations of the SAME\nordinary source and its actual ordinary successor. -/\ntheorem physical_step_of_canonical\n    (n : Nat) (d e : Nat → Nat) (W N : Nat)\n    (hd : Canonical n d W) (he : Canonical (step n) e N) :\n    PhysicalStep (columnSum d W) (columnSum e N) W N := by\n  obtain ⟨f, hf, hrep⟩ := representation_next n d (columnSum d W) W hd\n    (fun _ _ => rfl)\n  have hw : N = nextWidth (columnSum d W) W :=\n    (DecimalQuantitativeMass.decimalLength_of_canonical (step n) e N he).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical (step n) f\n        (nextWidth (columnSum d W) W) hf)\n  subst N\n  have hdigits := value_injective e f (nextWidth (columnSum d W) W)\n    he.2.1 hf.2.1 (he.2.2.2.trans hf.2.2.2.symm)\n  refine ⟨rfl, ?_⟩\n  intro i hi\n  have hcols : columnSum e (nextWidth (columnSum d W) W) i =\n      columnSum f (nextWidth (columnSum d W) W) i := by\n    simp only [columnSum, reflected]\n    rw [hdigits i hi, hdigits (nextWidth (columnSum d W) W - 1 - i) (by omega)]\n  exact hcols.trans (hrep i hi)\n\n/-- A consecutive pair of canonical rows on one original orbit supplies\nthe exact physical transition without a separate ancestry assumption. -/\ntheorem physical_step_of_orbit\n    (n t : Nat) (d e : Nat → Nat) (W N : Nat)\n    (hd : Canonical (orbit n t) d W)\n    (he : Canonical (orbit n (t + 1)) e N) :\n    PhysicalStep (columnSum d W) (columnSum e N) W N := by\n  exact physical_step_of_canonical (orbit n t) d e W N hd he\n\n/-- Admissibility propagates through physical equality without identifying\nirrelevant infinite tails. -/\ntheorem physical_step_admissible\n    (q r : Nat → Nat) (W N : Nat)\n    (ha : Admissible W q) (hs : PhysicalStep q r W N) :\n    Admissible N r := by\n  rcases hs with ⟨rfl, hrep⟩\n  exact NormalizationBridge.admissible_congr _ _ _\n    (NormalizationBridge.admissible_next q W ha)\n    (fun i hi => (hrep i hi).symm)\n\n/-- All carry variables below refer to the same recursively computed row. -/\nstructure LocalFacts (q : Nat → Nat) (W i : Nat) : Prop where\n  coefficient_le : q i ≤ 18\n  low_in_le : carry q i ≤ 1\n  low_out_le : carry q (i + 1) ≤ 1\n  high_in_le : carry q (W - 1 - i) ≤ 1\n  high_out_le : carry q (W - i) ≤ 1\n  low_eq : carry q (i + 1) = (q i + carry q i) / 10\n  high_eq : carry q (W - i) = (q i + carry q (W - 1 - i)) / 10\n\ntheorem local_facts (q : Nat → Nat) (W i : Nat)\n    (ha : Admissible W q) (hi : i < W) : LocalFacts q W i := by\n  have hb := carry_bounded q W ha.2.2.1\n  have ht := folded_carry_transition q W i hi ha.2.2.2.1\n  exact {\n    coefficient_le := ha.2.2.1 i hi\n    low_in_le := hb i (by omega)\n    low_out_le := hb (i + 1) (by omega)\n    high_in_le := hb (W - 1 - i) (by omega)\n    high_out_le := hb (W - i) (by omega)\n    low_eq := ht.1\n    high_eq := ht.2\n  }\n\n/-- Nongrowth reads the low and high inlet of the same input column. -/\ntheorem physical_nongrowth\n    (q r : Nat → Nat) (W N i : Nat)\n    (hs : PhysicalStep q r W N) (ha : Admissible W q)\n    (hz : carry q W = 0) (hi : i < W) :\n    r i = (q i + carry q i) % 10 +\n      (q i + carry q (W - 1 - i)) % 10 := by\n  have hw : N = W := hs.1.trans (by simp [nextWidth, hz])\n  rw [hs.2 i (by omega)]\n  exact folded_emission_no_overflow q W i hi ha.2.2.2.1 hz\n\n/-- Growth shifts reflection by one physical column. Output i+1 pairs\nthe low digit from input i+1 with the high digit from input i. -/\ntheorem physical_growth_shifted\n    (q r : Nat → Nat) (W N i : Nat)\n    (hs : PhysicalStep q r W N) (ha : Admissible W q)\n    (hg : carry q W = 1) (hi : i + 1 < W) :\n    r (i + 1) = (q (i + 1) + carry q (i + 1)) % 10 +\n      (q i + carry q (W - 1 - i)) % 10 := by\n  have hw : N = W + 1 := hs.1.trans (by simp [nextWidth, hg])\n  rw [hs.2 (i + 1) (by omega)]\n  rw [folded_emission_overflow q W (i + 1) hi hg]\n  rw [folded_delay_update q W i (by omega) ha.2.2.2.1]\n\n/-- The fourth physical nongrowth output. No disjoint-end assumption. -/\ntheorem physical_fourth_nongrowth\n    (q r : Nat → Nat) (W N : Nat)\n    (hs : PhysicalStep q r W N) (ha : Admissible W q)\n    (hz : carry q W = 0) (hW : 3 < W) :\n    r 3 = (q 3 + carry q 3) % 10 +\n      (q 3 + carry q (W - 4)) % 10 := by\n  have hind : W - 1 - 3 = W - 4 := by omega\n  simpa only [hind] using physical_nongrowth q r W N 3 hs ha hz hW\n\n/-- The fourth physical growth output uses high carry at W-3, whereas\nthe fourth nongrowth output uses high carry at W-4. -/\ntheorem physical_fourth_growth\n    (q r : Nat → Nat) (W N : Nat)\n    (hs : PhysicalStep q r W N) (ha : Admissible W q)\n    (hg : carry q W = 1) (hW : 3 < W) :\n    r 3 = (q 3 + carry q 3) % 10 +\n      (q 2 + carry q (W - 3)) % 10 := by\n  have hind : W - 1 - 2 = W - 3 := by omega\n  simpa only [hind] using physical_growth_shifted q r W N 2 hs ha hg hW\n\n/-- Physical prefix (12,7,9) already rules out widths 3, 4, and 5:\nreflection rules out 3/4, and the odd center parity rules out 5. -/\ntheorem prefix1279_width_at_least_six\n    (q : Nat → Nat) (W : Nat) (ha : Admissible W q) (hW : 3 ≤ W)\n    (h0 : q 0 = 12) (h1 : q 1 = 7) (h2 : q 2 = 9) : 6 ≤ W := by\n  by_cases hlarge : 6 ≤ W\n  · exact hlarge\n  · have hcases : W = 3 ∨ W = 4 ∨ W = 5 := by omega\n    rcases hcases with h3 | h4 | h5\n    · subst W\n      have hs := ha.2.2.2.1 0 (by decide)\n      have he : q 0 = q 2 := by simpa using hs\n      omega\n    · subst W\n      have hs := ha.2.2.2.1 1 (by decide)\n      have he : q 1 = q 2 := by simpa using hs\n      omega\n    · subst W\n      have hp := ha.2.2.2.2 2 (by decide) (by decide)\n      rw [h2] at hp\n      omega\n\nend P196.Prefix10171.Branch1279Transport\n",
+      "bytes": 6475,
+      "sha256": "19c626fedf31702ac33e034f0308a0a398a2a5aebf48682315763206f7970d6c",
+      "git_blob": "fa2367d6e8d02d4acb5a703be2ccc028b67414ec"
+    },
+    "physical_audit": {
+      "commit": "be4538a97c3f6c8ca51a2291cb11fd89a09bb4ca",
+      "path": "research/checkpoints/serotine89-prefix10171/branch1279/audits/PhysicalTransport.lean.txt",
+      "metadata": {
+        "sha": "be4538a97c3f6c8ca51a2291cb11fd89a09bb4ca",
+        "node_id": "C_kwDOVHvrqNoAKGJlNDUzOGE5N2MzZjZjOGNhNTFhMjI5MWNiMTFmZDg5YTA5YmI0Y2E",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/be4538a97c3f6c8ca51a2291cb11fd89a09bb4ca",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/be4538a97c3f6c8ca51a2291cb11fd89a09bb4ca",
+        "author": {
+          "name": "sodium-qed",
+          "email": "128518157+sodium-qed@users.noreply.github.com",
+          "date": "2026-12-24T20:51:41Z"
+        },
+        "committer": {
+          "name": "sodium-qed",
+          "email": "128518157+sodium-qed@users.noreply.github.com",
+          "date": "2026-12-24T20:51:41Z"
+        },
+        "tree": {
+          "sha": "e22d639d6f192a02d9f43e0c496253a75066d2b8",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e22d639d6f192a02d9f43e0c496253a75066d2b8"
+        },
+        "message": "research89: publish verified original-orbit branch exclusion and shared fourth-nine theorem",
+        "parents": [
+          {
+            "sha": "3495011088c1c02e29cb819702212b92821bf194",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/3495011088c1c02e29cb819702212b92821bf194",
+            "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/3495011088c1c02e29cb819702212b92821bf194"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "binding": {
+        "entry": {
+          "path": "PhysicalTransport.lean.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "649e8843c3ceefa6ee67124b167da2577fc86a6b",
+          "size": 3873,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/649e8843c3ceefa6ee67124b167da2577fc86a6b"
+        },
+        "chain": [
+          {
+            "tree": "e22d639d6f192a02d9f43e0c496253a75066d2b8",
+            "path": "research",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "cd14bd1f99f0a567fa28918f99d87fbc3f14ee6e",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/cd14bd1f99f0a567fa28918f99d87fbc3f14ee6e"
+          },
+          {
+            "tree": "cd14bd1f99f0a567fa28918f99d87fbc3f14ee6e",
+            "path": "checkpoints",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "30433b9acf1f4689c81636cf41ea09f17dabf6c8",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/30433b9acf1f4689c81636cf41ea09f17dabf6c8"
+          },
+          {
+            "tree": "30433b9acf1f4689c81636cf41ea09f17dabf6c8",
+            "path": "serotine89-prefix10171",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "7417ab0e0d863a894268589caf5d0e6f2ef65733",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/7417ab0e0d863a894268589caf5d0e6f2ef65733"
+          },
+          {
+            "tree": "7417ab0e0d863a894268589caf5d0e6f2ef65733",
+            "path": "branch1279",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "7a742873afa7cd01701eefb3eaea53984516da83",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/7a742873afa7cd01701eefb3eaea53984516da83"
+          },
+          {
+            "tree": "7a742873afa7cd01701eefb3eaea53984516da83",
+            "path": "audits",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "e57e964f250b08d55895112c577fa3526d698e13",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e57e964f250b08d55895112c577fa3526d698e13"
+          },
+          {
+            "tree": "e57e964f250b08d55895112c577fa3526d698e13",
+            "path": "PhysicalTransport.lean.txt",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "649e8843c3ceefa6ee67124b167da2577fc86a6b",
+            "size": 3873,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/649e8843c3ceefa6ee67124b167da2577fc86a6b"
+          }
+        ]
+      },
+      "text": "import P196.Prefix10171.Branch1279.PhysicalTransport\n\nnamespace P196.Prefix10171.Branch1279Transport\n\nopen DecimalDigits FoldedDecimal Lychrel196\n\nset_option autoImplicit false\n\nset_option Elab.async false\n\nexample\n    (n : Nat) (d e : Nat → Nat) (W N : Nat)\n    (hd : Canonical n d W) (he : Canonical (step n) e N) :\n    PhysicalStep (columnSum d W) (columnSum e N) W N := @P196.Prefix10171.Branch1279Transport.physical_step_of_canonical n d e W N hd he\n\n#check @P196.Prefix10171.Branch1279Transport.physical_step_of_canonical\n\n#print axioms P196.Prefix10171.Branch1279Transport.physical_step_of_canonical\n\nexample\n    (n t : Nat) (d e : Nat → Nat) (W N : Nat)\n    (hd : Canonical (orbit n t) d W)\n    (he : Canonical (orbit n (t + 1)) e N) :\n    PhysicalStep (columnSum d W) (columnSum e N) W N := @P196.Prefix10171.Branch1279Transport.physical_step_of_orbit n t d e W N hd he\n\n#check @P196.Prefix10171.Branch1279Transport.physical_step_of_orbit\n\n#print axioms P196.Prefix10171.Branch1279Transport.physical_step_of_orbit\n\nexample\n    (q r : Nat → Nat) (W N : Nat)\n    (ha : Admissible W q) (hs : PhysicalStep q r W N) :\n    Admissible N r := @P196.Prefix10171.Branch1279Transport.physical_step_admissible q r W N ha hs\n\n#check @P196.Prefix10171.Branch1279Transport.physical_step_admissible\n\n#print axioms P196.Prefix10171.Branch1279Transport.physical_step_admissible\n\nexample (q : Nat → Nat) (W i : Nat)\n    (ha : Admissible W q) (hi : i < W) : LocalFacts q W i := @P196.Prefix10171.Branch1279Transport.local_facts q W i ha hi\n\n#check @P196.Prefix10171.Branch1279Transport.local_facts\n\n#print axioms P196.Prefix10171.Branch1279Transport.local_facts\n\nexample\n    (q r : Nat → Nat) (W N i : Nat)\n    (hs : PhysicalStep q r W N) (ha : Admissible W q)\n    (hz : carry q W = 0) (hi : i < W) :\n    r i = (q i + carry q i) % 10 +\n      (q i + carry q (W - 1 - i)) % 10 := @P196.Prefix10171.Branch1279Transport.physical_nongrowth q r W N i hs ha hz hi\n\n#check @P196.Prefix10171.Branch1279Transport.physical_nongrowth\n\n#print axioms P196.Prefix10171.Branch1279Transport.physical_nongrowth\n\nexample\n    (q r : Nat → Nat) (W N i : Nat)\n    (hs : PhysicalStep q r W N) (ha : Admissible W q)\n    (hg : carry q W = 1) (hi : i + 1 < W) :\n    r (i + 1) = (q (i + 1) + carry q (i + 1)) % 10 +\n      (q i + carry q (W - 1 - i)) % 10 := @P196.Prefix10171.Branch1279Transport.physical_growth_shifted q r W N i hs ha hg hi\n\n#check @P196.Prefix10171.Branch1279Transport.physical_growth_shifted\n\n#print axioms P196.Prefix10171.Branch1279Transport.physical_growth_shifted\n\nexample\n    (q r : Nat → Nat) (W N : Nat)\n    (hs : PhysicalStep q r W N) (ha : Admissible W q)\n    (hz : carry q W = 0) (hW : 3 < W) :\n    r 3 = (q 3 + carry q 3) % 10 +\n      (q 3 + carry q (W - 4)) % 10 := @P196.Prefix10171.Branch1279Transport.physical_fourth_nongrowth q r W N hs ha hz hW\n\n#check @P196.Prefix10171.Branch1279Transport.physical_fourth_nongrowth\n\n#print axioms P196.Prefix10171.Branch1279Transport.physical_fourth_nongrowth\n\nexample\n    (q r : Nat → Nat) (W N : Nat)\n    (hs : PhysicalStep q r W N) (ha : Admissible W q)\n    (hg : carry q W = 1) (hW : 3 < W) :\n    r 3 = (q 3 + carry q 3) % 10 +\n      (q 2 + carry q (W - 3)) % 10 := @P196.Prefix10171.Branch1279Transport.physical_fourth_growth q r W N hs ha hg hW\n\n#check @P196.Prefix10171.Branch1279Transport.physical_fourth_growth\n\n#print axioms P196.Prefix10171.Branch1279Transport.physical_fourth_growth\n\nexample\n    (q : Nat → Nat) (W : Nat) (ha : Admissible W q) (hW : 3 ≤ W)\n    (h0 : q 0 = 12) (h1 : q 1 = 7) (h2 : q 2 = 9) : 6 ≤ W := @P196.Prefix10171.Branch1279Transport.prefix1279_width_at_least_six q W ha hW h0 h1 h2\n\n#check @P196.Prefix10171.Branch1279Transport.prefix1279_width_at_least_six\n\n#print axioms P196.Prefix10171.Branch1279Transport.prefix1279_width_at_least_six\n\nend P196.Prefix10171.Branch1279Transport\n",
+      "bytes": 3873,
+      "sha256": "cd836647efa50f072c7790f19f803bbaee433d4d91a5431e500c6f50ae02737e",
+      "git_blob": "649e8843c3ceefa6ee67124b167da2577fc86a6b"
+    },
+    "archive_path_bindings": [
+      {
+        "module": "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction",
+        "origin": {
+          "format": "tar.gz",
+          "bytes": 5577941,
+          "sha256": "2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8",
+          "git_blob": "1f70556031ef5f7113c9a85e8c8b6829f9af1c4f",
+          "commit": "fee4c03eaaafd5f37adf4ff46402364a8a9239e5",
+          "path": "research/checkpoints/actual196-five-composition-union104-native-preparation/original92-actual-evidence.tar.gz",
+          "original_evidence_commit": "37e939127d4b814595dfe62a9826050ade0133ec",
+          "current_payload_read": false
+        },
+        "metadata": {
+          "sha": "fee4c03eaaafd5f37adf4ff46402364a8a9239e5",
+          "node_id": "C_kwDOVHvrqNoAKGZlZTRjMDNlYWFhZmQ1ZjM3YWRmNGZmNDY0MDIzNjRhOGE5MjM5ZTU",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/fee4c03eaaafd5f37adf4ff46402364a8a9239e5",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/fee4c03eaaafd5f37adf4ff46402364a8a9239e5",
+          "author": {
+            "name": "sodium-qed",
+            "email": "128518157+sodium-qed@users.noreply.github.com",
+            "date": "2026-12-27T18:17:20Z"
+          },
+          "committer": {
+            "name": "sodium-qed",
+            "email": "128518157+sodium-qed@users.noreply.github.com",
+            "date": "2026-12-27T18:17:20Z"
+          },
+          "tree": {
+            "sha": "15862a3d74b8e7f5cf1ce7c44dc2359d81405a12",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/15862a3d74b8e7f5cf1ce7c44dc2359d81405a12"
+          },
+          "message": "research: prepare five composition modules against 104 exact accepted providers",
+          "parents": [
+            {
+              "sha": "acb08a8a36940899135e8f66fccd785ab2c27649",
+              "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/acb08a8a36940899135e8f66fccd785ab2c27649",
+              "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/acb08a8a36940899135e8f66fccd785ab2c27649"
+            }
+          ],
+          "verification": {
+            "verified": false,
+            "reason": "unsigned",
+            "signature": null,
+            "payload": null,
+            "verified_at": null
+          }
+        },
+        "binding": {
+          "entry": {
+            "path": "original92-actual-evidence.tar.gz",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "1f70556031ef5f7113c9a85e8c8b6829f9af1c4f",
+            "size": 5577941,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/1f70556031ef5f7113c9a85e8c8b6829f9af1c4f"
+          },
+          "chain": [
+            {
+              "tree": "15862a3d74b8e7f5cf1ce7c44dc2359d81405a12",
+              "path": "research",
+              "mode": "040000",
+              "type": "tree",
+              "sha": "9d0c56f3ff569121a7f07bc8e4848ef798c510ff",
+              "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/9d0c56f3ff569121a7f07bc8e4848ef798c510ff"
+            },
+            {
+              "tree": "9d0c56f3ff569121a7f07bc8e4848ef798c510ff",
+              "path": "checkpoints",
+              "mode": "040000",
+              "type": "tree",
+              "sha": "668ccafe4a41e4a3faf52d9a895b81611da5c8ba",
+              "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/668ccafe4a41e4a3faf52d9a895b81611da5c8ba"
+            },
+            {
+              "tree": "668ccafe4a41e4a3faf52d9a895b81611da5c8ba",
+              "path": "actual196-five-composition-union104-native-preparation",
+              "mode": "040000",
+              "type": "tree",
+              "sha": "c2207dc1e128c4b79aabdcc2fdb557637ed6720e",
+              "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c2207dc1e128c4b79aabdcc2fdb557637ed6720e"
+            },
+            {
+              "tree": "c2207dc1e128c4b79aabdcc2fdb557637ed6720e",
+              "path": "original92-actual-evidence.tar.gz",
+              "mode": "100644",
+              "type": "blob",
+              "sha": "1f70556031ef5f7113c9a85e8c8b6829f9af1c4f",
+              "size": 5577941,
+              "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/1f70556031ef5f7113c9a85e8c8b6829f9af1c4f"
+            }
+          ]
+        },
+        "body_read": false
+      },
+      {
+        "module": "P196.Prefix10171.Branch1279.PhysicalTransport",
+        "origin": {
+          "format": "zip",
+          "commit": "be4538a97c3f6c8ca51a2291cb11fd89a09bb4ca",
+          "path": "research/checkpoints/serotine89-prefix10171/branch1279/accepted/proof-evidence.zip",
+          "bytes": 735113,
+          "sha256": "8824bb7c4f9f7480f4cca8b049d0095205e66bdfa532d1f3bc0ccb8e8d839b4d",
+          "git_blob": "169ce90531c67ba05c321c9aebf77e921c968f11",
+          "member_count": 43,
+          "current_payload_read": false
+        },
+        "metadata": {
+          "sha": "be4538a97c3f6c8ca51a2291cb11fd89a09bb4ca",
+          "node_id": "C_kwDOVHvrqNoAKGJlNDUzOGE5N2MzZjZjOGNhNTFhMjI5MWNiMTFmZDg5YTA5YmI0Y2E",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/be4538a97c3f6c8ca51a2291cb11fd89a09bb4ca",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/be4538a97c3f6c8ca51a2291cb11fd89a09bb4ca",
+          "author": {
+            "name": "sodium-qed",
+            "email": "128518157+sodium-qed@users.noreply.github.com",
+            "date": "2026-12-24T20:51:41Z"
+          },
+          "committer": {
+            "name": "sodium-qed",
+            "email": "128518157+sodium-qed@users.noreply.github.com",
+            "date": "2026-12-24T20:51:41Z"
+          },
+          "tree": {
+            "sha": "e22d639d6f192a02d9f43e0c496253a75066d2b8",
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e22d639d6f192a02d9f43e0c496253a75066d2b8"
+          },
+          "message": "research89: publish verified original-orbit branch exclusion and shared fourth-nine theorem",
+          "parents": [
+            {
+              "sha": "3495011088c1c02e29cb819702212b92821bf194",
+              "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/3495011088c1c02e29cb819702212b92821bf194",
+              "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/3495011088c1c02e29cb819702212b92821bf194"
+            }
+          ],
+          "verification": {
+            "verified": false,
+            "reason": "unsigned",
+            "signature": null,
+            "payload": null,
+            "verified_at": null
+          }
+        },
+        "binding": {
+          "entry": {
+            "path": "proof-evidence.zip",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "169ce90531c67ba05c321c9aebf77e921c968f11",
+            "size": 735113,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/169ce90531c67ba05c321c9aebf77e921c968f11"
+          },
+          "chain": [
+            {
+              "tree": "e22d639d6f192a02d9f43e0c496253a75066d2b8",
+              "path": "research",
+              "mode": "040000",
+              "type": "tree",
+              "sha": "cd14bd1f99f0a567fa28918f99d87fbc3f14ee6e",
+              "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/cd14bd1f99f0a567fa28918f99d87fbc3f14ee6e"
+            },
+            {
+              "tree": "cd14bd1f99f0a567fa28918f99d87fbc3f14ee6e",
+              "path": "checkpoints",
+              "mode": "040000",
+              "type": "tree",
+              "sha": "30433b9acf1f4689c81636cf41ea09f17dabf6c8",
+              "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/30433b9acf1f4689c81636cf41ea09f17dabf6c8"
+            },
+            {
+              "tree": "30433b9acf1f4689c81636cf41ea09f17dabf6c8",
+              "path": "serotine89-prefix10171",
+              "mode": "040000",
+              "type": "tree",
+              "sha": "7417ab0e0d863a894268589caf5d0e6f2ef65733",
+              "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/7417ab0e0d863a894268589caf5d0e6f2ef65733"
+            },
+            {
+              "tree": "7417ab0e0d863a894268589caf5d0e6f2ef65733",
+              "path": "branch1279",
+              "mode": "040000",
+              "type": "tree",
+              "sha": "7a742873afa7cd01701eefb3eaea53984516da83",
+              "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/7a742873afa7cd01701eefb3eaea53984516da83"
+            },
+            {
+              "tree": "7a742873afa7cd01701eefb3eaea53984516da83",
+              "path": "accepted",
+              "mode": "040000",
+              "type": "tree",
+              "sha": "6759c9961cb353e1e07d221ef5f88ab60b04eb04",
+              "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/6759c9961cb353e1e07d221ef5f88ab60b04eb04"
+            },
+            {
+              "tree": "6759c9961cb353e1e07d221ef5f88ab60b04eb04",
+              "path": "proof-evidence.zip",
+              "mode": "100644",
+              "type": "blob",
+              "sha": "169ce90531c67ba05c321c9aebf77e921c968f11",
+              "size": 735113,
+              "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/169ce90531c67ba05c321c9aebf77e921c968f11"
+            }
+          ]
+        },
+        "body_read": false
+      }
+    ],
+    "template": "#!/usr/bin/env python3\n\"\"\"Restore three exact accepted providers from already published Git evidence.\nNo original endpoint, network, compiler, replay, ledger, or ref operation.\nThe original canonical Prefix trace is retained as evidence only.\n\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport hashlib, io, json, math, stat, tarfile, zipfile\n\nMODULES = __MODULES__\nFOUNDATION = \"P196.Foundations.LychrelDigitSums\"\nALLOWED = {\"propext\", \"Classical.choice\", \"Quot.sound\"}\nMAX_OBJECT_BYTES = 4194304\nMAX_METADATA_BYTES = 1048576\nMAX_TOTAL_BYTES = 8388608\nMAX_PREFIX_ARCHIVE_BYTES = 8388608\nMAX_PREFIX_EXPANDED_BYTES = 20971520\nMAX_PREFIX_ENTRY_BYTES = 16777216\nMAX_PREFIX_MEMBERS = 256\nMAX_PHYSICAL_ARCHIVE_BYTES = 1048576\nMAX_PHYSICAL_EXPANDED_BYTES = 4194304\nCHECKER_SHA = \"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\"\nLEAN_SHA = \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\"\nTOOLCHAIN = \"leanprover/lean4:v4.19.0\"\nPLAN_PIN = __PLAN_PIN__\nBASE_UNION_PIN = __BASE_UNION_PIN__\nCOMPLETE_UNION_PIN = __COMPLETE_UNION_PIN__\n\n__COMMON_HELPERS__\n\ndef pair(data):\n    return {\"bytes\": len(data), \"sha256\": sha(data)}\n\ndef pin_fields(value):\n    return {key: value[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}\n\ndef safe_relative(value):\n    require(isinstance(value, str) and value and \"\\\\\" not in value an

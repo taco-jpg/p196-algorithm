@@ -1,0 +1,5 @@
+# Reproduce the Root current control review
+
+Load the19 whole ordinary Git texts at the exact commits and paths in INPUT_REFERENCES.json, preserving UTF-8 bytes. Do not acquire original workflow logs, archives or object bodies. Supply a dictionary keyed by the reference names as the second argument to reproduceControl(files,texts) from reproduce.js. The first dictionary contains the complete files in this review directory. The function checks every input's size, SHA256 and Git blob identity before reproducing DELTA_CHECKS.json and BINDING_CHECKS.json. Expected result:292 passed,0 failed. hash_runtime.js is the standalone ordinary-integrity implementation used by both checkers.
+
+INPUT_METADATA.json preserves the actual executable/binding/final commit metadata, all48 actual role tree paths, and the complete binding diff. CODE_REVIEW.md records the whole-code findings. COMBINED_REVIEW.json is the current machine-consumed control, bound to executable a29933ff421ee4ba7b4a0bf741cd5237b72789d8. The prior Root restoration26 and author/peer checks are separately attributed; this report does not execute Lean or accept any new theorem.
