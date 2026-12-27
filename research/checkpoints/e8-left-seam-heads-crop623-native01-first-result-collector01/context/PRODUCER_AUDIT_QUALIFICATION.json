@@ -1,0 +1,64 @@
+{
+  "schema": "e8-left-native-peer-import-audit-qualification-v1",
+  "status": "ADDITIVE_DOCUMENTATION_QUALIFICATION_NO_CONTROL_CHANGE",
+  "original_review": {
+    "label": "INDEPENDENT_REVIEW.json",
+    "git_blob": "05160d2ce0f6e3e040f5b6515d2c751ef66b3a32",
+    "sha256": "ef80ff19e2f68e92798888a5827d64618e6c261b5f445aa13f3f173975c9caa3",
+    "bytes": 24237
+  },
+  "subject": {
+    "candidate": "ab84355afda212dbffd42221cd19998bffdf86c7",
+    "tree": "1e3bec2bba2173aa1506992ac296e9e466501433",
+    "sole_parent": "6ca7d4e1003efd05a0d60fa03aa8aa226d6a71c9",
+    "parent_tree": "e7c2184158eef671033e37d5e663c777ba98c601",
+    "checkpoint": "research/checkpoints/e8-left-seam-heads-crop623-native01",
+    "packet": {
+      "git_blob": "9e5b808c1eb8eb5de59a0df51f7d644b66919eb9",
+      "sha256": "3e2451c12b50f44ac1608bc56d83d6bb305e85c8a631beee9e350e83e8861f2d",
+      "bytes": 61484
+    }
+  },
+  "qualified_finding": "proof_gates",
+  "old_text": "The controller preserves sequential fresh compilation, warning-as-error, exact imported endpoint type/axiom audit, and official same-object kernel replay. Only completed same-cohort predecessors may feed later targets.",
+  "correct_text": "The controller preserves sequential fresh compilation with warning-as-error, exact source/API binding of complete theorem types, official same-object kernel replay, and a separate import-only endpoint axiom audit. The generated audit imports the compiled module and emits only #print axioms for the exact endpoint list; it emits no #check or full-type print. Only completed same-cohort predecessors may feed later targets.",
+  "utility": {
+    "git_blob": "deed45c8ca9bcf6ae7815250c20e8e7b1945c673",
+    "sha256": "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9",
+    "bytes": 20996
+  },
+  "complete_function_spans": [
+    {
+      "name": "run_targets",
+      "start_utf16": 11419,
+      "end_utf16": 15435,
+      "text": "def run_targets(c, out, payload, compiler, checker, env, receipt, record, generated, check_inputs, execute=run):\n    completed = []\n    for index, name in enumerate(c['target_order']):\n        check_inputs()\n        assert completed == c['target_order'][:index]\n        assert all(record['targets'][previous]['status'] == 'passed' for previous in completed)\n        binding = c['targets'][name]\n        assert all(dep in c['modules'] or dep in completed for dep in binding['imports'] if dep.startswith('P196.'))\n        source, obj = payload / binding['source'], payload / binding['object']; obj.parent.mkdir(parents=True, exist_ok=True)\n        target_receipt = out / ('target-' + str(index) + '.json')\n        target = {'status': 'building', 'stage': 'strict_compile', 'module': name,\n                  'source': str(source), 'source_sha256': binding['source_sha256'], 'object': str(obj),\n                  'endpoints': binding['endpoints'], 'completed_predecessors': list(completed),\n                  'predecessor_objects': {previous: generated[previous] for previous in completed}, 'started_utc': utc()}\n        record['targets'][name] = target\n        def save():\n            atomic(target_receipt, target); atomic(receipt, record)\n        save()\n        try:\n            action = execute('strict-build-' + str(index), [str(compiler), '-j1', '-DwarningAsError=true', '-o', str(obj), str(source)], out, env, payload / 'sources')\n            record['actions'].append(action); target['build'] = action\n            if obj.exists(): target['object_sha256'] = sha(obj)\n            save()\n            assert action['status'] == 'passed' and action['exit_code'] == 0, ('Strict compilation failed', name)\n            assert obj.is_file() and obj.stat().st_size > 0\n            generated[name] = sha(obj); obj.chmod(0o444); target['object_sha256'] = generated[name]\n            target['build_axioms'] = audit_axioms(Path(action['log']).read_text(), binding['endpoints'])\n            target.update(status='strict_build_pass_replay_pending', stage='official_same_object_replay')\n            check_inputs(); save()\n            action = execute('official-same-object-replay-' + str(index), [str(checker), name], out, env, payload / 'sources')\n            record['actions'].append(action); target['replay'] = action\n            target['object_unchanged_after_replay'] = sha(obj) == generated[name]; save()\n            assert action['status'] == 'passed' and action['exit_code'] == 0, ('Official replay failed', name)\n            check_inputs()\n            target.update(status='strict_build_and_replay_pass_audit_pending', stage='imported_endpoint_audit')\n            audit = out / ('AuditTarget' + str(index) + '.lean')\n            audit.write_text('import ' + name + '\\n' + ''.join('#print axioms ' + e + '\\n' for e in binding['endpoints']))\n            target['audit_source_sha256'] = sha(audit); save()\n            action = execute('audit-imported-endpoints-' + str(index), [str(compiler), '-j1', '-DwarningAsError=true', str(audit)], out, env, payload / 'sources')\n            record['actions'].append(action); target['endpoint_audit'] = action; save()\n            assert action['status'] == 'passed' and action['exit_code'] == 0, ('Endpoint audit failed', name)\n            target['axioms'] = audit_axioms(Path(action['log']).read_text(), binding['endpoints'])\n            assert target['axioms'] == target['build_axioms'] and sha(audit) == target['audit_source_sha256']\n            check_inputs()\n            target.update(status='passed', stage='complete', source_unchanged=True, object_unchanged=True,\n                          strict_object_and_replayed_object_identical=True, completed_utc=utc())\n            completed.append(name); record['completed_targets'] = list(completed)\n        except BaseException as error:\n            target.update(status='failed', error=repr(error), completed_utc=utc())\n            record['blocked_targets'] = c['target_order'][index + 1:]\n            raise\n        finally: save()\n\n",
+      "pin": {
+        "git_blob": "8d21eab4a826c9b30b2fcb8dc326ebc004ac3ab9",
+        "sha256": "644a9d402d34227e2fbdff85d39d0335ad1297cf69c37ab4379a5fabb945cd37",
+        "bytes": 4016
+      }
+    },
+    {
+      "name": "audit_axioms",
+      "start_utf16": 4671,
+      "end_utf16": 5375,
+      "text": "def audit_axioms(text, endpoints):\n    found = {}\n    for name, body in re.findall(r\"'([^']+)' depends on axioms: \\[([^\\]]*)\\]\", text):\n        if name in endpoints:\n            assert name not in found, ('Duplicated endpoint audit', name)\n            found[name] = [a.strip() for a in body.split(',') if a.strip()]\n    for name in re.findall(r\"'([^']+)' does not depend on any axioms\", text):\n        if name in endpoints:\n            assert name not in found, ('Duplicated endpoint audit', name)\n            found[name] = []\n    assert set(found) == set(endpoints), ('Missing endpoint audit', found, endpoints)\n    assert all(set(value) <= ALLOWED_AXIOMS for value in found.values())\n    return found\n\n",
+      "pin": {
+        "git_blob": "d7bb1298fcdb7e325356bb2378949eca07416fcd",
+        "sha256": "8647d846e6748c821cc9e9edd93a098cdd2c5cec2846cd240b41df1e8c564ace",
+        "bytes": 704
+      }
+    }
+  ],
+  "source_and_public_type_checks_unchanged": true,
+  "candidate_changed": false,
+  "check_pass_count_unchanged": 3052,
+  "source_status": "UNCOMPILED",
+  "actions": {
+    "runtime": 0,
+    "compiler": 0,
+    "originals": 0,
+    "refs": 0
+  }
+}
