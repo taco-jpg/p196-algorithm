@@ -1,27 +1,17 @@
-# Continue from checkpoint207
+# Continuation208
 
-P196 remains undecided. This is an intermediate remotely preserved checkpoint; continue research immediately.
+P196 remains UNDECIDED. This checkpoint is an intermediate research save.
 
-Read CURRENT_STATE.json, MATH.md, RUNTIME.md and ARTIFACT_ALIASES.json, then active Issue505 and owned rolling comment8075880930.
-Parent0934fbe1ebd30dfbce0a91ff6e2d7da49e26b290; branch research/494839-cp126-source-progress.
-All prior original evaluator calls remain consumed; Fresh18 has18 dead roots and empty58.
+Root owns the single prospective forced24-code0-to25-01 call. It is NOT_INVOKED.
+Its exact4504 source set is disjoint from the prior54 residual source set. INPUTa7b255892, EVALUATORf22ef586, DRIVER60235aed and BOUNDARYb611753b are retained in forced24-code0-preparation. Conditional Lean34ec8cc3 explicitly retains the actual packed carry and same-row hypotheses; it asserts no finite instance.
+Semantic owns independent preparation review. After that review and exact release, the driver must save its consumed marker before its only evaluator invocation and retain every output trace in exact ordered chunks. A missing target is an unresolved local cover case, never a reason to remove a source. Do not repeat the old54/108,1512 projection or4238 work.
 
-Immediate active ownership:
-- runtime_setup: finish exact official Forward candidate/release/AST35/unchanged source, then the small Fresh18+compact first native cohort; no scope widening or original reacquisition.
-- semantic_review: Compact Context peer195 and direct Fresh18 peer2137 closed; review new Phase23 closure, arbitrary-offset Earlier providers and Fresh24 reduction.
-- frontier_audit: finish complete Context source/header/import map using existing CP190-198 indices and corrected Through45 source94544171.
-- root: incorporate peers and original compiler results, publish substantial checkpoints, and continue the actual forced24_0 provider obligation without duplicate computation.
+The CP207 phase23 closure, arbitrary-offset Earlier exclusion and actual Fresh24 reduction have independent1761-check source review CLOSED. Current peer21e2c376/45-file795ebff3 corrects only62 interfaces versus31 phase pairs; all earlier history and1761 checks remain exact. These new sources still require native compilation.
+Offset3 of the existing arbitrary-phase exclusion is available after any verified phase25 provider cover. Do not reprove the62 saved finite step interfaces.
 
-Actual current new files:
-- P196.W20ScalarT240.Terminal22Selected16Fresh18CompactContext be08d79ce85f9608f00018bad0d4191e86b464e9
-- P196.W20ScalarT240.Terminal22Selected16FreshPhase23Code1Closed ddf5b87a5043055bcddb8c8af0bbad0f90bd239b
-- P196.W20ScalarT240.Terminal22Selected16EarlierAnyPhaseExclusion 27322c737fbf9499eba12011e9634fe026175a44
-- P196.W20ScalarT240.Terminal22Selected16FreshPhase24Reduced 8b2cc3c73969ff9e5219aadbfa8f88230475ff18
+Runtime owns official Forward original52121440808/job161167014237, now authenticated576PASS: exact source compiled,3 clean axiom prints, new raw object MATCH. Original log is consumed and must never be requested again. Complete custody/raw-before-install work, then bind any downstream reuse to identical bytes and the preserved old record.
+Small11 projection155PASS is unfrozen; retain11 subjects/31 originals/42 nodes/38 prints and all raw gates.
 
-The compact phase24 exclusion preserves h27,h36,width15, actual Fin8 packed equality and code.val/2=1. The code3 wrapper uses the original code3 predecessor; it must not infer code1.
-The arbitrary-phase Earlier provider argument is a new application of existing caps_sequence and all62 retained finite theorems. Peer and compilation are required; do not call it established yet.
-The Fresh24 reduction concludes only members forced24_0Tree; its outgoing certificate and later Fresh25/FREE65 connection remain unresolved. Prior CP190/191 finding explicitly left those gaps.
+Frontier owns the minimal430/436 Context import-only overlay; Semantic independently reviews exact relocations, names, bodies, wrappers and closure. No mathematical evaluation is needed for that split.
 
-Local2 evidence reference is published exactly53371b2; new raw objects still need decoded raw equality before reuse; Forward qualification persists.
-Official Forward fixture peer634 is closed, but native was not yet invoked at this snapshot. Runtime may have later handoff; read it before acting.
-No main/canonical/ledger modification was performed.
+Read the live Issue505 comment8075880930 before another direction. It records the exact forced_24 whole-file chunk-locator request. The current full source tree and checkpoint parent history must be preserved. Checkpoint again after a substantive result or roughly15–20minutes; immediately continue work.
