@@ -7,6 +7,8 @@ function checkThirteenSevenReport(R,I,P) {
  ck("exact module endpoint",R.module===C.module&&eq(R.endpoints,[F]));
  ck("exact source pin",R.source.bytes===I.source_pin.bytes&&R.source.sha256===I.source_pin.sha256&&R.source.git_blob===I.source_pin.git_blob);
  ck("exact audit pin",R.audit.bytes===I.audit_pin.bytes&&R.audit.sha256===I.audit_pin.sha256&&R.audit.git_blob===I.audit_pin.git_blob);
+ ck("required native source Git alias",R.source.git_blob_sha1===I.source_pin.git_blob&&R.source.git_blob_sha1===R.source.git_blob);
+ ck("required native audit Git alias",R.audit.git_blob_sha1===I.audit_pin.git_blob&&R.audit.git_blob_sha1===R.audit.git_blob);
  ck("full1 count",R.explicit_imported_types===1);
  ck("raw source type",R.raw_public_types[F]===I.raw_public_type);
  ck("raw audit type",R.raw_expanded_types[F]===P.auditExamples(I.audit.content)[0].raw_type);
