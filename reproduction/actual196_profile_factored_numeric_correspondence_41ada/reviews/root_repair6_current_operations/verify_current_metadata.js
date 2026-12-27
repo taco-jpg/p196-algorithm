@@ -1,0 +1,52 @@
+function verifyFactored6CurrentMetadata(){
+ const q=load("rootFactored6Request"),p=load("rootFactored6_plan"),m=load("rootFactored6Manifest"),d=load("rootFactored6_source_deltas"),C=n=>load("rootFactored6Current_"+n),D=n=>load("rootFactored6Donor_"+n),con=C("material_source_repair_contract.json"),req=C("requirements.json"),inp=C("compile_source/harness/execution_inputs.json"),inv=C("compile_source/harness/import_inventory.json"),checkout=C("checkout_payload_index.json"),ep=C("compile_source/harness/endpoint_plan.json"),fc=C("compile_source/first_compile_contract.json"),dispatch=C("named_dispatch_fields.json"),H=eval(load("rootHashModuleCode")+";({describe})"),checks=[];
+ const canonical=v=>JSON.stringify((function norm(x){if(Array.isArray(x))return x.map(norm);if(x&&typeof x==="object")return Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])]));return x;})(v));
+ const eq=(a,b)=>canonical(a)===canonical(b);
+ function ck(id,pass){checks.push({id,pass:!!pass});store("rootFactored6MetadataChecks",checks);if(!pass)throw Error(id);}
+ const manifests=new Map(m.files.map(r=>[r.path,r]));
+ ck("manifest_unique8059_plus3",manifests.size===8059&&m.total_package_paths===8062&&eq(m.exclusions,["source_manifest.json","review_request.json","decoder/review_request.json"]));
+ ck("Root_exact_packet8062",load("rootFactored6PacketRootReadbackResult").paths===8062);
+ ck("exact_current_source",p.source_sha256===con.source.sha256&&p.source_bytes===23918&&p.source_sha256==="35bf18745101cb13b06685fbfc50bea87a3f620529f4234f98e28491fc5f4235"&&p.compile_preparation_commit==="f9593883009930807461cd5161456b6f62b2b2b5");
+ ck("source_API_and_Root_adopted",con.source_API_commit==="1d4220e1ac4b35364c5de68e73f173c06675e1ea"&&con.root_source_adoption_commit==="dab5f299256432c98f302f9e98bd0edb439f42b8");
+ const hashes={plan_sha256:"plan.json",coordinator_sha256:"run_first_compile.py",restorer_sha256:"restore_inputs.py",installer_sha256:"install_new_source.py",requirements_sha256:"requirements.json",harness_sha256:"compile_source/harness/compile_new_module.py",execution_inputs_sha256:"compile_source/harness/execution_inputs.json",workflow_sha256:"workflow.yml.draft",dependency_guard_sha256:"require_actual_dependencies.py",dependency_binding_sha256:"dependency_binding.json",compile_contract_sha256:"compile_source/first_compile_contract.json",acceptance_contracts_sha256:"acceptance_contracts.json",source_api_review_sha256:"selector_repair6_evidence/source_API_review.json",endpoint_plan_sha256:"compile_source/harness/endpoint_plan.json",inventory_sha256:"compile_source/harness/import_inventory.json",checkout_payload_index_sha256:"checkout_payload_index.json",checkout_transport_contract_sha256:"checkout_transport_contract.json",transport_failure_contract_sha256:"transport_failure_contract.json",material_source_repair_contract_sha256:"material_source_repair_contract.json",stdout_export_contract_sha256:"stdout_export_contract.json"};
+ for(const [field,path] of Object.entries(hashes))ck("request_manifest_"+field,!!manifests.get(path)&&q.required_review_fields[field]===manifests.get(path).sha256);
+ ck("request_manifest_self_pin",q.required_review_fields.source_manifest_sha256===H.describe(load("rootFactored6ManifestRaw")).sha256);
+ for(const [field,path] of Object.entries(hashes))if(field!=="plan_sha256"&&field!=="coordinator_sha256")ck("plan_current_"+field,p[field]===manifests.get(path).sha256);
+ ck("same87_import_rows",inv.modules.length===87&&eq(inv.modules,D("compile_source/harness/import_inventory.json").modules));
+ ck("87imports88closure",inv.accepted_dependency_modules===87&&inv.prospective_total_module_closure===88&&p.accepted_dependencies===87&&p.target_closure===88);
+ ck("all_four_endpoints_bound",p.endpoints.length===4&&eq(p.endpoints,ep.endpoints)&&eq(p.endpoints,fc.endpoints)&&eq(p.endpoints,con.endpoints));
+ const oldReq=D("requirements.json"),oldInp=D("compile_source/harness/execution_inputs.json");
+ ck("donor2461_destinations_preserved",oldReq.destinations.length===2461&&eq(req.destinations.slice(0,2461),oldReq.destinations));
+ ck("donor2461_input_rows_preserved",oldInp.protected_files.length===2461&&eq(inp.protected_files.slice(0,2461),oldInp.protected_files));
+ ck("donor1485_content_locators_preserved",Object.keys(oldReq.contents).length===1485&&Object.entries(oldReq.contents).every(([k,v])=>eq(req.contents[k],v)));
+ ck("runtime_archives_unchanged",eq(req.runtime,oldReq.runtime)&&eq(req.artifacts,oldReq.artifacts));
+ const map=rows=>Object.fromEntries(rows.map(r=>[r.path,r.sha256])),oldMap=map(oldInp.protected_files),currentMap=map(inp.protected_files);
+ ck("exact2471_protections_and1495_payloads",req.destinations.length===2471&&req.required_paths===2471&&inp.protected_files.length===2471&&Object.keys(currentMap).length===2471&&Object.keys(req.contents).length===1495&&req.distinct_payloads===1495);
+ ck("requirements_inputs_same_map",eq(map(req.destinations),currentMap));
+ ck("ten_fresh_evidence_destinations",con.added_protections.length===10&&con.added_protection_count===10&&con.added_protections.every(r=>!(r.destination in oldMap)));
+ const added=Object.fromEntries(con.added_protections.map(r=>[r.destination,r.package.sha256]));
+ ck("exact_additive_map",Object.keys(added).length===10&&eq({...oldMap,...added},currentMap));
+ ck("ten_evidence_paths_exact",con.added_protections.every(r=>{const a=manifests.get(r.package.path);return a&&a.git_blob===r.package.git_blob&&a.sha256===r.package.sha256&&a.bytes===r.package.bytes;}));
+ ck("all_locator_bindings_exact",req.destinations.every(r=>{const v=req.contents[r.content_key];return v&&r.content_key===r.sha256&&v.sha256===r.sha256&&Number.isInteger(r.bytes)&&v.bytes===r.bytes;}));
+ ck("target_not_restored",!req.destinations.some(r=>r.path.endsWith("/ProfileFactoredNumericCorrespondence.olean")||r.path.endsWith("/ProfileFactoredNumericCorrespondence.lean")));
+ ck("current_counts_in_contract",con.protected_paths===2471&&con.payload_locators===1495&&con.prospective_compile_protections===2472&&p.protected_paths===2471&&p.distinct_payloads===1495&&p.prospective_compile_protection_entries===2472);
+ ck("current_input_digests",con.current_requirements_sha256===p.requirements_sha256&&con.current_execution_inputs_sha256===p.execution_inputs_sha256&&inp.requirements_sha256===p.requirements_sha256&&inp.import_inventory_sha256===p.inventory_sha256);
+ ck("checkout1382_exact_count",checkout.entry_count===1382&&checkout.entries.length===1382&&new Set(checkout.entries.map(r=>r.sha256)).size===1382);
+ ck("checkout_exact_size_limits",checkout.total_payload_bytes===105103459&&checkout.maximum_payload_bytes===5361593&&checkout.entries.reduce((n,r)=>n+r.bytes,0)===105103459&&Math.max(...checkout.entries.map(r=>r.bytes))===5361593);
+ ck("checkout_plan_tree_and_counts",p.checkout_payload_tree===checkout.git_tree&&p.checkout_payload_count===1382&&p.checkout_total_payload_bytes===105103459&&p.checkout_maximum_payload_bytes===5361593);
+ ck("checkout_all_payload_paths",checkout.entries.every(r=>{const a=manifests.get("checkout_payloads/"+r.sha256);return a&&a.git_blob===r.git_blob&&a.bytes===r.bytes&&a.sha256===r.sha256;}));
+ for(const [name,required,key] of [["source_API",con.required_source_API_fields,"rootFactored6Raw_api"],["Root_source_API",con.required_root_source_fields,"rootFactored6Raw_rootAPI"],["closed_failure_peer",con.required_independent_failure_fields,"rootFactored6Raw_failurePeer"],["closed_failure_Root",con.required_root_failure_fields,"rootFactored6Raw_failureRoot"],["closed_failure_primary",con.required_primary_failure_fields,"rootFactored6Raw_failurePrimary"]]){
+  const body=load(key);for(const [field,value] of Object.entries(required))ck(name+"."+field,Object.hasOwn(body,field)&&eq(body[field],value));
+ }
+ ck("closed_previous_actual_tuple",eq(con.closed_predecessor_actual,load("rootFactored6Raw_failurePeer").actual)&&con.closed_predecessor_actual.run_id===52051094059&&con.closed_predecessor_actual.job_id===160942069217);
+ ck("source_only_current_compile_empty",con.actual_compile===null&&con.actual_object===null&&con.actual_official_acceptance===null&&con.current_source_compiler_calls===0&&con.new_target_compiler_limit===1);
+ ck("all_current_actual_plan_fields_null",["actual_new_source_commit","actual_new_run_id","actual_new_job_id","actual_new_attempt","actual_object","actual_compile_receipt","actual_new_workspace","actual_new_log_sha256"].every(k=>p[k]===null));
+ ck("one_current_compile_no_prior_replays",p.hosted_target_compile_limit===1&&p.old_import_compiles===0&&p.old_proof_replays===0&&p.official_replays===0&&p.fresh_imported_axiom_audits===0);
+ ck("fixed_resources60seconds8GiB",p.first_timeout_seconds===60&&p.address_space_limit_bytes===8589934592&&p.lean_threads===1&&p.stack_kib===262144&&con.limits.wall_seconds===60&&con.limits.address_space_bytes===8589934592&&con.limits.warning_as_error===true);
+ ck("helper_ceiling_not_active_timeout",p.per_attempt_maximum_seconds===1200&&p.compiler_command[p.compiler_command.indexOf("--seconds")+1]==="60"&&fc.command[fc.command.indexOf("--seconds")+1]==="60");
+ ck("dispatch21_current_literals",dispatch.field_count===21&&dispatch.fields.length===21&&load("rootFactored6Program7_currentRaw").includes(dispatch.source_span)&&H.describe(dispatch.source_span).sha256===dispatch.source_span_sha256);
+ ck("dispatch_all_fields_bound",dispatch.digest_field_names.every(k=>Object.hasOwn(q.required_review_fields,k)));
+ ck("no_proof_acceptance",p.full_kernel_acceptance===false&&p.execution_authorized===false&&q.actual_source_commit===null&&q.actual_run_id===null&&q.actual_job_id===null&&q.actual_object===null);
+ ck("P196_unresolved",p.P196==="UNRESOLVED"&&q.required_review_fields.P196==="UNRESOLVED");
+ return {schema:"p196.root.factored_repair6.current_metadata_review.v1",status:"PASS",reviewed_commit:"0aff5579af757945433311333c4a9920afdea99e",reviewed_tree:"f309c9b76c7ccd2913aa22b9dcb0339129878845",checks,pass:checks.length,fail:0,source_only:true,programs_evaluated:0,decoder_invocations:0,compiler_calls:0,old_validators_replayed:0,original_requests:0,reference_scope:"Accepted source, donor imports and old failure reviews are adopted; only the current metadata connections and additive current maps are checked.",P196:"UNRESOLVED"};
+}
