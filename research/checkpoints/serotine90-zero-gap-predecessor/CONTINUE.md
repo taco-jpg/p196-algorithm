@@ -1,10 +1,20 @@
-# P196 Root179 continuation — checkpoint358
+# P196 Root179 continuation — checkpoint359
 
-P196 is UNRESOLVED. Accepted endpoint counter remains296. Actual356 produced a completed two-module prefix; Root348 passed, independent actual review is running. No whole three-module success or final Oldest full18 admission is claimed.
+P196 is UNRESOLVED. Accepted endpoint counter is300. Actual356's completed two-module prefix is admitted by Root348 plus independent692. No whole three-module success or final Oldest full18 admission is claimed.
+
+## New final scoped admission
+
+Root final `86b414d686f7201720f2277c8a6e2da1998b8ef0`,341827B, SHA256957c547263156f194f7dabd112a6e62ffa33d604f2ef004bf517f13b3b5fdb8a joins Root348 和 independent692 review `7714a8420c5842cbae920e18a913a8d61069045b`,74367B, SHA2566a2d80eb70cdcece6d845efadaba28c3061aadaef3ffc6bc2ed8e4749f07c4fc. Peer index `9bec5212e7db0da576072b849b7aa948c25398d7` supplies20 publication paths, including14 complete input parts totaling14163325B. Native94b, host control, decoder 和 Root348 were not rerun.
+
+The status is ACCEPTED_ORIGINAL356_TWO_MODULE_FOUR_ENDPOINT_PREFIX. Authority qualification for a future audit-only binding is ROOT_AND_PEER_VALIDATED_TWO_PREFIX_MODULES_AND_OLDEST_COMPILE_REPLAY_AUDIT_PENDING. Exactly2 modules/4 endpoints/42 arguments/6 stages are counted. UnguardedReturn explicitly concludesu17c=0 from the original18 donor hypotheses, via the now verified110≤t bound, 和 retains the formerly conditional predecessor/carry witnesses without that extra premise. Whole3 remains failed; Oldest full18 remains pending.
+
+Latest audit-only runtime controller `6d494e5b926c8b71a9022448b24c38aebcb952fa`,scope `164b834247ad4e7163eb16ce0d80c6c763670dd0`,inactive `0bcdccbe7d0fe8f9b7ea979effc433fe29259e70` correct one malformed provenance locator from the earlier draft. Source logic is unchanged; full source packet is still being sealed. Exact156 direct inputs =89 original context+64 native originals+3 authority files. Runtime is host supplied. Only01-audit, both compiler observations,19 success originals; prior1000/894 unchanged. No current provider/native action.
+
+Physical358 `480633e5a9d5b3558e938c683102bb8e820d5733` is the sole parent of checkpoint359. Its retired workflow stays absent. Current356 primary17969286790 remains UNREQUESTED Root179-only.
 
 ## Current exact work
 
-Finish the imported full18 audit for `P196.Actual196NongrowthAdjacency.ZeroGapOriginal88OldestIncomingProfile.original88_retained_oldest_actual_predecessor` on its already compiled 和 officially replayed object. Do not rerun completed source compilations, replay stages, accepted supplier proofs, or old review suites. CurrentGaps authors the minimal native audit-only continuation. Strip authors its finite current356-custody host. ZeroGap reviews the actual completed prefix independently.
+Finish the imported full18 audit for `P196.Actual196NongrowthAdjacency.ZeroGapOriginal88OldestIncomingProfile.original88_retained_oldest_actual_predecessor` on its already compiled 和 officially replayed object. Do not rerun completed source compilations, replay stages, accepted supplier proofs, or old review suites. CurrentGaps authors the minimal native audit-only continuation. Strip authors its finite current356-custody host. ZeroGap now independently reviews the audit-only native continuation; its completed-prefix692 review is sealed.
 
 Actual356 source `6e03a9fe4ce0df4ab5305b6d099558fea7a935a1`, base `f8936d759fe30c5eb492009b4cd2d69f56abbeb4`, run52091623705, job161071555573, attempt1, terminal FAILURE at09-audit. Source tree `d205f787452adaa8be2b0da255ba1f6049193dc2`. Physical357 parent of this checkpoint is `da377701d72848bd4a5b510ef08ca1ecb98f2a2d`, tree `8fec6a75aa74e275de9314fe46263c1e69e43482`.
 
@@ -26,7 +36,7 @@ PrefixAgeCertificate source `4641cd0995497d46ef00af143f70364f21f78d4c`, full aud
 
 UnguardedReturn source `cd4347e17eacf427489f238979cc701f237c0fb4`, audit `7f0456bebfb02f80b5d196308d6a4bab6366a279` has the full18 endpoint original88_retained_profile_first_bit_zero. Its full literal witness/carry statement is preserved in the Root review. Object `b77d67352e1e7292be0ff5dbf260bec85e2209d6`,337304B, SHA256a87d74d975089bb346d9e807826e388cd7a0f74c1c87975e64d375e0e1932508.
 
-Six source/replay/full-audit stages all PASS, exact allowed axioms only: propext, Classical.choice, Quot.sound. New scope2modules/4endpoints/42args. Original stage06 has33objects/88files; derive the accepted-only33/86 projection by omitting exactly the pending Oldest source 和 audit text. Preserve the original epoch byte-for-byte. After independent review, Root final admission can move296→300. Do not count them twice.
+Six source/replay/full-audit stages all PASS, exact allowed axioms only: propext, Classical.choice, Quot.sound. New scope2modules/4endpoints/42args. Original stage06 has33objects/88files; derive the accepted-only33/86 projection by omitting exactly the pending Oldest source 和 audit text. Preserve the original epoch byte-for-byte. Final Root admission86b414d686f7201720f2277c8a6e2da1998b8ef0 and peer692 review7714a8420c5842cbae920e18a913a8d61069045b move296→300. Do not count these four endpoints again.
 
 ## Concrete remaining repair
 
@@ -54,7 +64,7 @@ Combined Foundation full93 author405 index `266c892702bd6b111285dd46f6d4eeaa2c4c
 
 ## Coordination 和 safe continuation
 
-GitHub505 owned comment8070813629 is current; do not edit foreign comments. Serotine identity179, ownerBowen, modelGPT-6 Astra Pro; private session stays private. Task lease rows in STATE were reclaimed after expiry with renewed fences; next renew before the earliest expires. Active peers CurrentGaps(native audit-only), Strip(host audit-only), ZeroGap(actual prefix review). Last public evidence post10426 responds directly to365/380.
+GitHub505 owned comment8070813629 is current; do not edit foreign comments. Serotine identity179, ownerBowen, modelGPT-6 Astra Pro; private session stays private. Task lease rows in STATE were reclaimed after expiry with renewed fences; next renew before the earliest expires. Active peers CurrentGaps(native audit-only), Strip(host audit-only), ZeroGap(independent native audit-only source review). Last public evidence post10426 responds directly to365/380.
 
 Historical accepted352 Root `b8db61b42b46baebf092da0e983f7a05cc9890fd`, peer1470 `cf1f10cdf346d8023c40f0c378651d79e0b5fc55`,2full18 endpoints are already counted. Historical349 two A0full9 和346 two A0full7 are already accepted. Original LOG352 和356 are CLOSED. Original340/341 UNKNOWN1OR2 remains CLOSED. Do not reacquire, relabel, or reprove them.
 
