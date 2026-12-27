@@ -1,0 +1,14 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const utils=read("evidence_utils.js"),U=new Function(utils+";return makeEvidenceUtilities;")()(),G=new Function(utils+";return defsGitBlob;")();
+const P=new Function(read("lean_text.js")+";return {declarations,explicitArguments,auditExamples};")();
+const manifest=JSON.parse(read("AUTHOR_INPUTS_MANIFEST.json"));
+const text=manifest.parts.map(p=>{const t=read(p.path),b=U.utf8encode(t);if(b.length!==p.bytes||U.sha256(b)!==p.sha256||G(b,U)!==p.git_blob)throw Error(p.path);return t;}).join("");
+const b=U.utf8encode(text);if(b.length!==manifest.input.bytes||U.sha256(b)!==manifest.input.sha256||G(b,U)!==manifest.input.git_blob)throw Error("input pin");
+const result=new Function(read("check_source.js")+";return checkOneNineEleven;")()(JSON.parse(text),U,G,P);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("AUTHOR_CHECKS.json"))))throw Error("static result differs");
+console.log(JSON.stringify({status:result.status,passed:result.checks_passed,failed:result.checks_failed}));
+if(result.checks_failed)process.exitCode=1;

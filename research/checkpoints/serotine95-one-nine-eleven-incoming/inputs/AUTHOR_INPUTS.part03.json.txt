@@ -1,0 +1,181 @@
+).2 (iterPairs q L t).1 (2 * B) K\n        (iterPairs_admissible q L t ha) (hm t (by omega)) (ih (by omega)) hK\n  intro t ht\n  exact length_le_of_mass_zero_runs (iterPairs q L t).2\n    (iterPairs q L t).1 (2 * B) K (hm t ht) (hz t ht)\n\n/-- A finite digit-sum ceiling constrains the elapsed time. -/\ntheorem bounded_prefix_time (n : Nat) (d : Nat → Nat) (L B N : Nat)\n    (hc : Canonical n d L)\n    (hs : ∀ t, t ≤ N → digitSum (orbit n t) ≤ B) :\n    N + 4 * L ≤ 4 * widthBound L B + 4 := by\n  have ha := NormalizationBridge.canonical_admissible n d L hc\n  have hg := DecimalWidthGrowth.width_lower_bound (columnSum d L) L N ha\n  have hw := bounded_prefix_width n d L B N hc hs N (Nat.le_refl N)\n  omega\n\n/-- Explicit escape for every canonical positive input. No initial\ndigit-sum bound is needed: if it already exceeds `B`, time zero works. -/\ntheorem digitSum_escape_of_canonical (n : Nat) (d : Nat → Nat) (L B : Nat)\n    (hc : Canonical n d L) :\n    ∃ t, t ≤ escapeBound L B ∧ B < digitSum (orbit n t) := by\n  apply Classical.byContradiction\n  intro hnone\n  have hs : ∀ t, t ≤ escapeBound L B → digitSum (orbit n t) ≤ B := by\n    intro t ht\n    have hnot : ¬ B < digitSum (orbit n t) := by\n      intro hgt\n      exact hnone ⟨t, ht, hgt⟩\n    omega\n  have hh := bounded_prefix_time n d L B (escapeBound L B) hc hs\n  have hinit := initial_le_widthBound L B\n  unfold escapeBound at hh\n  omega\n\n/-- Fully numeric finite-time escape: a positive ordinary integer orbit\nexceeds every digit-sum ceiling by an explicit computable horizon. -/\ntheorem digitSum_escape (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ escapeBound (decimalLength n) B ∧ B < digitSum (orbit n t) := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact digitSum_escape_of_canonical n d L B hc\n\n/-- The slightly simpler coarse horizon requested without a subtraction. -/\ntheorem digitSum_escape_coarse (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ 4 * widthBound (decimalLength n) B + 5 ∧\n      B < digitSum (orbit n t) := by\n  obtain ⟨t, ht, hgt⟩ := digitSum_escape n hn B\n  refine ⟨t, ?_, hgt⟩\n  unfold escapeBound at ht\n  omega\n\n/-- The maximum ordinary digit sum among the first `N + 1` orbit states. -/\ndef runningMax (n : Nat) : Nat → Nat\n  | 0 => digitSum n\n  | N + 1 => max (runningMax n N) (digitSum (orbit n (N + 1)))\n\ntheorem digitSum_le_runningMax (n N t : Nat) (ht : t ≤ N) :\n    digitSum (orbit n t) ≤ runningMax n N := by\n  induction N with\n  | zero =>\n    have heq : t = 0 := by omega\n    subst t\n    exact Nat.le_refl _\n  | succ N ih =>\n    by_cases htN : t ≤ N\n    · exact Nat.le_trans (ih htN) (Nat.le_max_left _ _)\n    · have heq : t = N + 1 := by omega\n      subst t\n      exact Nat.le_max_right _ _\n\n/-- The recursively computed running maximum is attained by an actual\nstate within the claimed finite horizon. -/\ntheorem runningMax_attained (n N : Nat) :\n    ∃ t, t ≤ N ∧ digitSum (orbit n t) = runningMax n N := by\n  induction N with\n  | zero => exact ⟨0, Nat.le_refl _, rfl⟩\n  | succ N ih =>\n    by_cases hnew : runningMax n N ≤ digitSum (orbit n (N + 1))\n    · refine ⟨N + 1, Nat.le_refl _, ?_⟩\n      simp only [runningMax, Nat.max_eq_right hnew]\n    · obtain ⟨t, ht, heq⟩ := ih\n      refine ⟨t, by omega, ?_⟩\n      have hold : digitSum (orbit n (N + 1)) ≤ runningMax n N := by omega\n      simpa only [runningMax, Nat.max_eq_left hold] using heq\n\n/-- Exact lower-growth constraint on the running maximum. For fixed\ninitial length its right side is quadratic in the maximum digit sum. -/\ntheorem runningMax_lower_bound (n : Nat) (hn : 0 < n) (N : Nat) :\n    N + 4 * decimalLength n ≤\n      4 * ((2 * runningMax n N + 1) *\n        (max (decimalLength n) (2 * runningMax n N + 2) + 1)) + 4 := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact bounded_prefix_time n d L (runningMax n N) N hc\n    (fun t ht => digitSum_le_runningMax n N t ht)\n\n#print axioms decimalLength_of_canonical\n#print axioms bounded_prefix_time\n#print axioms digitSum_escape\n#print axioms digitSum_escape_coarse\n#print axioms runningMax_attained\n#print axioms runningMax_lower_bound\n\nend DecimalQuantitativeMass\n",
+    "pin": {
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+    },
+    "reported_git": "8a865176625283648a8a20dd2411ed77670eb0a2"
+  },
+  "new_scalar_diagnostic": {
+    "schema": "p196-new-scalar-diagnostic-v1",
+    "scope": "eleven_third_affine only; accepted nine_second_cases is reused without enumeration",
+    "assignments": 152,
+    "antecedents": 8,
+    "accepted": [
+      {
+        "y": 3,
+        "u": 0,
+        "v": 0,
+        "t": 0,
+        "conclusion": true
+      },
+      {
+        "y": 3,
+        "u": 0,
+        "v": 0,
+        "t": 1,
+        "conclusion": true
+      },
+      {
+        "y": 3,
+        "u": 1,
+        "v": 0,
+        "t": 0,
+        "conclusion": true
+      },
+      {
+        "y": 3,
+        "u": 1,
+        "v": 0,
+        "t": 1,
+        "conclusion": true
+      },
+      {
+        "y": 12,
+        "u": 0,
+        "v": 1,
+        "t": 0,
+        "conclusion": true
+      },
+      {
+        "y": 12,
+        "u": 0,
+        "v": 1,
+        "t": 1,
+        "conclusion": true
+      },
+      {
+        "y": 12,
+        "u": 1,
+        "v": 1,
+        "t": 0,
+        "conclusion": true
+      },
+      {
+        "y": 12,
+        "u": 1,
+        "v": 1,
+        "t": 1,
+        "conclusion": true
+      }
+    ],
+    "failures": [],
+    "proves_actual196_occurrence": false,
+    "native_lean_verified": false
+  },
+  "new_scalar_code": "function diagnoseElevenThirdAffine() {\n  let assignments=0, antecedents=0; const accepted=[], failures=[];\n  for(let y=0;y<=18;y++) for(let u=0;u<=1;u++) for(let v=0;v<=1;v++) for(let t=0;t<=1;t++) {\n    assignments++;\n    const antecedent=v===Math.floor((y+t)/10) && ((y+u)%10+(8+9*u+v)%10===11);\n    if(!antecedent)continue;\n    antecedents++;const row={y,u,v,t,conclusion:y===3+9*v};\n    accepted.push(row);if(!row.conclusion)failures.push(row);\n  }\n  return {schema:\"p196-new-scalar-diagnostic-v1\",scope:\"eleven_third_affine only; accepted nine_second_cases is reused without enumeration\",assignments,antecedents,accepted,failures,proves_actual196_occurrence:false,native_lean_verified:false};\n}",
+  "new_scalar_code_pin": {
+    "bytes": 699,
+    "sha256": "df3272c22e15c87158f04f2cc867f365c625f60e97582be4bbf7d47c184e0930",
+    "git_blob": "850774a2df4e17e82b5e6f9ea1d87ed78f769ed5"
+  },
+  "new_scalar_latch": {
+    "status": "CLOSED1_RESULT_SAVED",
+    "invocations": 1,
+    "scope": "new eleven_third_affine only",
+    "accepted_second9_reexecutions": 0
+  },
+  "pair_actual": {
+    "sha": "6e377f4476cbc751bf32c2a07d5cf69e35690640",
+    "node_id": "C_kwDOVHvrqNoAKDZlMzc3ZjQ0NzZjYmM3NTFiZjMyYzJhMDdkNWNmNjllMzU2OTA2NDA",
+    "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/6e377f4476cbc751bf32c2a07d5cf69e35690640",
+    "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/6e377f4476cbc751bf32c2a07d5cf69e35690640",
+    "author": {
+      "name": "sodium-qed",
+      "email": "128518157+sodium-qed@users.noreply.github.com",
+      "date": "2026-12-27T02:15:55Z"
+    },
+    "committer": {
+      "name": "sodium-qed",
+      "email": "128518157+sodium-qed@users.noreply.github.com",
+      "date": "2026-12-27T02:15:55Z"
+    },
+    "tree": {
+      "sha": "ee9e2574d2e44431a691becdd37855a665696f6b",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/ee9e2574d2e44431a691becdd37855a665696f6b"
+    },
+    "message": "research: preserve actual one-nine-eleven same-predecessor carry profile",
+    "parents": [
+      {
+        "sha": "eefe07e6ab34c097d440bbf875cad86a4a5f7ec1",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/eefe07e6ab34c097d440bbf875cad86a4a5f7ec1",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/eefe07e6ab34c097d440bbf875cad86a4a5f7ec1"
+      }
+    ],
+    "verification": {
+      "verified": false,
+      "reason": "unsigned",
+      "signature": null,
+      "payload": null,
+      "verified_at": null
+    }
+  },
+  "pair_delta": [
+    {
+      "path": "research/checkpoints/serotine95-one-nine-eleven-incoming/sources/ImportedAudit.lean.txt",
+      "current": {
+        "path": "ImportedAudit.lean.txt",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "4763a21557d8e70138a2834dd1f32b82828c4707",
+        "size": 1436,
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/4763a21557d8e70138a2834dd1f32b82828c4707"
+      }
+    },
+    {
+      "path": "research/checkpoints/serotine95-one-nine-eleven-incoming/sources/OneNineElevenIncomingProfile.lean.txt",
+      "current": {
+        "path": "OneNineElevenIncomingProfile.lean.txt",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "57f831d487825547838863400639c3e05442bdd0",
+        "size": 9730,
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/57f831d487825547838863400639c3e05442bdd0"
+      }
+    }
+  ],
+  "pair_readbacks": {
+    "source_exact": true,
+    "audit_exact": true
+  },
+  "ownership": {
+    "default_branch_exact_searches": [
+      "OneNineEleven",
+      "one_nine_eleven",
+      "TenEightThree"
+    ],
+    "results": [
+      0,
+      0,
+      0
+    ],
+    "scope": "Bounded default-branch search plus active issue505 and R126/R134 coordination; not a claim to have searched every research branch.",
+    "claim_comment": 8067764867,
+    "relation": "Direct continuation of R126's residual [6,18,4] <- [3,9,2] <- [1,9,11]; distinct from R126's [13,7,0] profile.",
+    "current_issue_comment_readback_exact": true
+  },
+  "operations": {
+    "new_scalar_diagnostic_invocations": 1,
+    "new_scalar_assignments": 152,
+    "accepted_scalar_replays": 0,
+    "accepted_proof_replays": 0,
+    "native_runs": 0,
+    "Lean_invocations": 0,
+    "original_endpoint_requests": 0,
+    "binary_reads": 0,
+    "ref_mutations": 0
+  },
+  "native_acceptance": false,
+  "lean_parse_verified": false,
+  "original196_status": "UNDECIDED"
+}
