@@ -1,4 +1,4 @@
-# P196 Root179 checkpoint364 — Oldest full18 admitted
+# P196 Root179 checkpoint365 — full34 source852 ready; Oldest full18 admitted
 
 P196 UNRESOLVED. Accepted counter301, exactly one above300. Root admission ba64e5dc0c7196fb483fede1bbab1b03849e79e3 joins genuine original356 compile07/replay08 with current362 corrected full18 audit01. Independent actual4478 review2dc466fdf2f93b41a6aae24dd1e85679b87c62e4/index7539a0e9e841f89d9737e255302a42e5e347aa7d passes. Reuse this completed proof; do not recompile, replay, audit or reproduce established actual suites.
 
@@ -6,7 +6,7 @@ P196 UNRESOLVED. Accepted counter301, exactly one above300. Root admission ba64e
 
 Current362 source b8e77bc94d7a58942edf8ff66046d86feb5cba95, sole base4eaf785e427a71e05d4cbab10458183a0bb9c3bc, run52097674970/job161091030492/attempt1 ended SUCCESS. It ran one imported full18 audit 和 both compiler observations, zero source builds/replays. Exact endpoint: P196.Actual196NongrowthAdjacency.ZeroGapOriginal88OldestIncomingProfile.original88_retained_oldest_actual_predecessor.
 
-The complete original18 caller retains donor rows, prefix 和 w17c=1. Conclusion retains all earlier facts,110≤t,u17c=0,24≤V, head[10,4+9a,7+9b,4,9,18,9], 和 canonical actual196(t-22) predecessor U≥23 of that same row. No global original196 entry, universalFalse or whole branch exclusion follows.
+The complete original18 caller retains donor rows, prefix 和 w17c=1. Conclusion retains all earlier facts,110≤t,u17c=0,24≤V, head[10,4+9a,7+9b,4,9,18,9] on v at t-21, 和 distinct canonical u=actual196(t-22), U≥23, with a complete u→v map. Do not assign v's head to u. No global original196 entry, universalFalse or whole branch exclusion follows.
 
 Source9a4afcdee918bf435a4b7f03c88b5c27d1ff2167/object3840a85245f47c491d7218bfc60d121015e8277a unchanged. Corrected audit6ddfbd6fa6c44aaef4e22f26887d9a8a6e1237ea changes only two qualified namespace opens from failedf8550ed8. Standard axioms only: propext, Classical.choice, Quot.sound. Exact34objects/89files. Original356 whole-batch FAILURE remains literal; prior two modules/four endpoints were admitted by86b414/7714, followed by this separately completed Oldest endpoint.
 
@@ -25,20 +25,21 @@ Native current25.059600507000027wall/4.427248CPU charges prior1000/894 once. Clo
 
 ## Continue full34 then full93
 
-ZeroGap owns full34 post-audit host. Unchanged nativeca84f90b/scope59c84b33/templateb6f83064 has independent648. Restore admitted34927/66, then two full17 consumers/six stages:27/70→29/72;49native+2bindings. Current audit34/89 and remaining3 objects provide custody only, zero extra full34 credit.
+Full34 FINAL host index7fbac788f7f13ca02f75227e0078a17d9fd93cad is physical here. Selected hoste6ba04880bc55518bbc2355fae5b8d9a1977a492/specd5ba308d58939c82181c8f953b77e2a52179533f/selectorbcea0fbdf3240ea9eec8af1d7d44ac4aaf63e9dc/workflow9235667cdf321f797558b417beb310f14a71c6b2/inactive825afc94431b326644f0a36d407abdc0ad527e24. Author891 and independent Root852 PASS once. Rootreview04f1727445e2128b1f91990fb009fcae6b25f2d4; checker4cde19762a151ae4049c2dab9c9df0a4f9ec5abb/inputf89a0b13491fca85f67f4df39a899deb7245fbd1/checks02180e747d2cf49a56d47e8a6d9fe7f0d508a251. Full27-pair/67-stage/98-position inverse includes both exact Root corrections and genuine362 custody binding. No native run yet.
 
-Acquire current audit362 once, retain as original/current-audit-primary.zip. Nested356/352 stay authenticated seekable ZIP views. One temporary whole349 regular file is required by literal helper23dae through native close. Reauthenticate it and outer primary before retiring only the derived copy; retain diagnostic copy on failure.
+Nativeca84f90b/scope59c84b33/templateb6f83064 remains literal, independent648 reused. Restore admitted34927/66; compile/replay/audit two complete full17 endpoints:27/70→29/72, six stages,49native+2separate FULL34_HOST_BINDING originals. It is a distinct existing two-source cohort, group1200/prior0; historical362 cumulative1025.0596005070001/898.427248 remains closed and charged. No accepted proof rerun.
 
-Root read complete draft383fed23/spec8879bcf4/selector98531b02/workflowe29c07aa and found two prelaunch corrections:
-(1) remove only the premature audit_authenticated conjunct before its sole True assignment; retain final assignment and materialize_parent27 guard.
-(2) correct stale10GiB prose to actual12GiB audit parent/10GiB virtual356/5GiB352+349/16GiBcollection.
-Zero preserves exact inverses and binds observed362 custody viaa374f18543063d6b9756dad021bf64a23458cf45/reportcd82882f. Current full34 execution/activation staysNULL. Root source review must pass before activation. Strip prepares actual-output host control/decoder; reuse literal native actual171 when compatible.
+Only current17971991313 is eligible for one prospective intake. Retain whole362;356/352 stay authenticated virtual ZIPs; one temporary349 required by literal helper23dae through native close. Reauthenticate current and derived copy before unlinking only the derived file; retain on failure. Current audit34/89 provides custody only. Caps12GiB current/10GiB356/5GiB352+349/16GiBcollection are explicit and checked. Primary upload precedes optional bounded complete companion.
 
-Foundation full93 nativea02502/7e1852/b78355: author405+independent510 index52882899/review0e5885ad, source-only. Full24 then full69:2modules3endpoints93arguments6stages,25/60→27/66,49originals, one1200group/prior0. CurrentGaps sealed direct-audit host author376 indexc88278b19c7a9c0c8ceaf0065d8f220d92816474, selected5bdcab1e/9b94c246/5711719b/cc9acb9b. It is NOT the scheduled activation. CurrentGaps adapts outer intake to the exact final full34 producer. Sequence one new full34 primary → retained audit362 → virtual356 → compact320. Do not reopen362 or change fixed native cohort.
+After fresh exact metadata and sole-owner clearance, activate exactly the two reviewed paths from this clean source commit. Current full34 base/source/run/job/clearance areNULL in this checkpoint. No archive/LOG request may be inferred or repeated.
+
+Full34 host-control source391 packetf832b318b7b66e03eca30cb8ac77ee671f041912 is physical under actual-host-control; host verifier0a06e264 and separate binding decoderdfa37c1f, complete input0f878465, inverse4377d6db. Root independent source review is pending; complete it before any actual-output invocation. All current input fieldsNULL. Literal native actual1e7866cc and its old source gates remain unchanged. Strip prepares independent genuine-native review without synthetic invocation.
+
+Foundation full93 nativea02502/7e1852/b78355: author405+independent510 index52882899, two modules/full24+69,93arguments/six stages,25/60→27/66,49originals, distinct1200group/prior0. CurrentGaps now seals exact post-full34 outer host6e44077b/spec9b42ea3c/workflowf5202e96/inactive3404833c. Intake is one future full34 primary→virtual audit362→virtual356→compact320. No second362 request or349 extraction. Prior direct-audit c882 baseline remains historical, not the scheduled activation.
 
 ## Existing unfinished mathematics
 
-Reuse free-bit six-profile packet0eff94719ea1b4fd85bdd51f3268e5d298aca0f1: generic full18/full19 + original18 lift, sources326d61591477623776a28961356b11a95c041c88 /06e14a58accf6654e54a5b02b28f4517b761e0b5 /c3f1614498d3c8e4d15bf6011cdbdb8edd1fc8e1. Author643/Root83 peerda7c3400;14samewitnesses, free bits, six profiles,168→173facts. Still source-only; Oldest dependency now admitted. Earlier14/15 variants cover onlya=b=0 and cannot replace the free-bit caller. Resume unfinished source rather than recreate it.
+Reuse free-bit six-profile packet0eff94719ea1b4fd85bdd51f3268e5d298aca0f1: generic full18/full19 + original18 lift, sources326d61591477623776a28961356b11a95c041c88 /06e14a58accf6654e54a5b02b28f4517b761e0b5 /c3f1614498d3c8e4d15bf6011cdbdb8edd1fc8e1. Author643/Root83 peerda7c3400;14samewitnesses, free bits, six profiles,168→173facts. Still source-only; Oldest dependency now admitted. ZeroGap found the same two unqualified namespace opens in actual18 audit8dabc084 and is preserving an exact two-line qualified-open correction; all three theorem sources remain unchanged. Distinct nongrowing supplier2670034 already has Runtime36 admission893442; prepare exact R95 transfer with zero new endpoint credit. Earlier14/15 variants cover onlya=b=0 and cannot replace the free-bit caller. Resume unfinished source rather than recreate it.
 
 370full78 request48997a8f and separate later four-module/full69a25fa9ab are received future requests only, not read/adopted/activated. Distinct from reserved Foundation full69. No silent scope widening. Manager365 A0repaired159/raw4 is separate. Main/assembly belongs301; foreign original intake belongs its owner.
 
