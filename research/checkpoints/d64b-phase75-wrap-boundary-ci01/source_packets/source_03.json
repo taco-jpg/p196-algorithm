@@ -1,0 +1,221 @@
+{
+  "schema": "d64b-phase75-tail-lap-cycle-source-packet01",
+  "status": "AUTHOR_SOURCE_API_BOUND_UNCOMPILED_INDEPENDENT_REVIEW_PENDING",
+  "owner": "/root/carry_invariant",
+  "module": "P196.N228ClosingPrefix85.Phase75TailLapCycle",
+  "path": "P196/N228ClosingPrefix85/Phase75TailLapCycle.lean",
+  "source": {
+    "bytes": 7138,
+    "sha256": "36a2a56bed7176f1cdeb0f1d3e9d4524144db95054597f268a95845c1e3f71ee",
+    "git_blob": "788639abf5dad26a4bdaa132854957ae40d3a0bf"
+  },
+  "source_sha256": "36a2a56bed7176f1cdeb0f1d3e9d4524144db95054597f268a95845c1e3f71ee",
+  "new_sources": {
+    "P196.N228ClosingPrefix85.Phase75TailLapCycle": {
+      "bytes": 7138,
+      "sha256": "36a2a56bed7176f1cdeb0f1d3e9d4524144db95054597f268a95845c1e3f71ee",
+      "git_blob": "788639abf5dad26a4bdaa132854957ae40d3a0bf"
+    }
+  },
+  "source_body": "import P196.N228ClosingPrefix85.Phase75ThreeTailReturn\n\n/-! A repeatable full-lap relation on actual zero-port tails. A transition\nretains all 75 interior edges and both complete boundary words. Three such\ntransitions close precisely the original228-edge predicate. -/\nnamespace N228ClosingPrefix85.Phase75TailLapCycle\nopen N152CarrySeparation NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76LiteralBridge Phase37SixEightWrapReturn Phase75ThreeTailReturn\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\nstructure ZeroPortTail (R : List Nat) : Prop where\n  bound : bounded R\n  low : exitCarry R 0=0\n  high : exitCarry R.reverse 0=0\n\nstructure TailLap (R S : List Nat) (A : Nat → List Nat) : Prop where\n  left : ZeroPortTail R\n  right : ZeroPortTail S\n  start : A 0=NeutralRunInverse.aligned R 0 0++[4]\n  finish : A 75=6::S\n  edges : ∀ i, i<75 → Accept (tableFrame i) (A i) (A (i+1))\n\ndef TailStep (R S : List Nat) : Prop :=\n  ∃ A, TailLap R S A\n\ndef nextLap (k : Fin 3) : Fin 3 :=\n  ⟨(k.val+1)%3,Nat.mod_lt _ (by decide)⟩\n\ndef TailCycle (R : Fin 3 → List Nat) (A : Fin 3 → Nat → List Nat) : Prop :=\n  ∀ k, TailLap (R k) (R (nextLap k)) (A k)\n\nprivate theorem literal_target_unique_tail (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (A B C : List Nat)\n    (hB : Accept f A B) (hC : Accept f A C) : B = C := by\n  have he : f.targetLeft++B++f.targetRight =\n      f.targetLeft++C++f.targetRight :=\n    hB.2.2.1.symm.trans hC.2.2.1\n  simp only [List.append_assoc] at he\n  have hm : B++f.targetRight = C++f.targetRight :=\n    List.append_cancel_left he\n  have hr := congrArg List.reverse hm\n  simp only [List.reverse_append] at hr\n  have hf := List.append_cancel_left hr\n  have hb := congrArg List.reverse hf\n  simpa only [List.reverse_reverse] using hb\n\n/-- A complete lap has at most one successor tail; no carry-history equality is assumed. -/\ntheorem tail_step_unique (R S T : List Nat)\n    (hS : TailStep R S) (hT : TailStep R T) : S=T := by\n  rcases hS with ⟨A,hA⟩\n  rcases hT with ⟨B,hB⟩\n  have h0 : A 0=B 0 := hA.start.trans hB.start.symm\n  have hEq : ∀ n, n≤75 → A n=B n := by\n    intro n\n    induction n with\n    | zero =>\n      intro hn\n      exact h0\n    | succ n ih =>\n      intro hn\n      have hp := ih (by omega)\n      have ha := hA.edges n (by omega)\n      have hb := hB.edges n (by omega)\n      rw [← hp] at hb\n      exact literal_target_unique_tail (tableFrame n) (A n) (A (n+1)) (B (n+1)) ha hb\n  have he : 6::S=6::T :=\n    hA.finish.symm.trans ((hEq 75 (by omega)).trans hB.finish)\n  exact (List.cons.inj he).2\n\n/-- The paths are the actual original Q words, not fresh independent witnesses. -/\ntheorem first228_tail_cycle\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    TailCycle (seamTails Q)\n      (fun k i => Q ((76*k.val+76+i)%228)) := by\n  have hc := first228_three_tail_return Q h\n  intro k\n  have hk := k.isLt\n  have hn := (nextLap k).isLt\n  rcases hc.2 k with ⟨bR,lR,hR,pR,xR⟩\n  rcases hc.2 (nextLap k) with ⟨bS,lS,hS,pS,xS⟩\n  refine ⟨⟨bR,lR,hR⟩,⟨bS,lS,hS⟩,?_,?_,?_⟩\n  · simpa only [Nat.add_zero] using xR\n  · have hm : (76*k.val+76+75)%228=76*(nextLap k).val+75 := by\n      dsimp [nextLap]\n      omega\n    change Q ((76*k.val+76+75)%228)=6::seamTails Q (nextLap k)\n    simpa only [hm] using pS\n  · intro i hi\n    have he := hc.1 (nextLap k) i hi\n    have hin : (76*(nextLap k).val+i)%228=(76*k.val+76+i)%228 := by\n      dsimp [nextLap]\n      omega\n    have hout : (76*(nextLap k).val+i+1)%228=\n        (76*k.val+76+(i+1))%228 := by\n      dsimp [nextLap]\n      omega\n    rw [hin,hout] at he\n    exact he\n\nprivate def lapIndex (t : Nat) : Fin 3 :=\n  ⟨(t/76)%3,Nat.mod_lt _ (by decide)⟩\n\ndef pathWords (A : Fin 3 → Nat → List Nat) (t : Nat) : List Nat :=\n  A (lapIndex t) (t%76)\n\nprivate theorem path_words_at (A : Fin 3 → Nat → List Nat)\n    (k : Fin 3) (i : Nat) (hi : i<76) :\n    pathWords A (76*k.val+i)=A k i := by\n  have hk := k.isLt\n  have hquot : (76*k.val+i)/76=k.val := by omega\n  have hrem : (76*k.val+i)%76=i := by omega\n  have hmod : k.val%3=k.val := Nat.mod_eq_of_lt hk\n  have hl : lapIndex (76*k.val+i)=k := by\n    apply Fin.ext\n    change ((76*k.val+i)/76)%3=k.val\n    simp only [hquot,hmod]\n  simp only [pathWords,hl,hrem]\n\n/-- Assemble one concrete original word function from the three physical paths. -/\ntheorem close_tail_cycle (R : Fin 3 → List Nat)\n    (A : Fin 3 → Nat → List Nat) (hc : TailCycle R A) :\n    N228Construction.First228 (pathWords A) := by\n  let Q := pathWords A\n  have hret : ThreeTailReturn Q (fun k => R (nextLap k)) := by\n    constructor\n    · intro k i hi\n      have hk := k.isLt\n      have hb : 76*k.val+i<228 := by omega\n      have hn : 76*k.val+i+1<228 := by omega\n      have hin : Q ((76*k.val+i)%228)=A k i := by\n        change pathWords A ((76*k.val+i)%228)=A k i\n        rw [Nat.mod_eq_of_lt hb]\n        exact path_words_at A k i (by omega)\n      have hout : Q ((76*k.val+i+1)%228)=A k (i+1) := by\n        change pathWords A ((76*k.val+i+1)%228)=A k (i+1)\n        rw [Nat.mod_eq_of_lt hn]\n        simpa only [Nat.add_assoc] using path_words_at A k (i+1) (by omega)\n      simpa only [hin,hout] using (hc k).edges i hi\n    · intro k\n      have hk := k.isLt\n      refine ⟨(hc k).right.bound,(hc k).right.low,(hc k).right.high,?_,?_⟩\n      · change pathWords A (76*k.val+75)=6::R (nextLap k)\n        exact (path_words_at A k 75 (by decide)).trans (hc k).finish\n      · have hm : (76*k.val+76)%228=76*(nextLap k).val := by\n          dsimp [nextLap]\n          omega\n        change pathWords A ((76*k.val+76)%228)=\n          NeutralRunInverse.aligned (R (nextLap k)) 0 0++[4]\n        rw [hm]\n        have hs := (path_words_at A (nextLap k) 0 (by decide)).trans (hc (nextLap k)).start\n        simpa only [Nat.add_zero] using hs\n  apply (first228_iff_three_tail_return Q).mpr\n  refine ⟨(fun k => R (nextLap k)),hret,?_⟩\n  intro k\n  have hp := (hret.2 k).2.2.2.1\n  simp only [hp,List.tail_cons]\n\ntheorem exists_first228_iff_tail_cycle :\n    (∃ Q, N228Construction.First228 Q) ↔\n      ∃ (R : Fin 3 → List Nat) (A : Fin 3 → Nat → List Nat), TailCycle R A := by\n  constructor\n  · rintro ⟨Q,h⟩\n    exact ⟨seamTails Q,(fun k i => Q ((76*k.val+76+i)%228)),\n      first228_tail_cycle Q h⟩\n  · rintro ⟨R,A,hc⟩\n    exact ⟨pathWords A,close_tail_cycle R A hc⟩\n\ntheorem first228_phase41_prefix1066_tail_cycle\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (k : Fin 3) (T : List Nat)\n    (ht : Q ((76*k.val+193)%228)=10::6::6::T) :\n    PortHistory Q k T ∧\n    TailCycle (seamTails Q) (fun j i => Q ((76*j.val+76+i)%228)) := by\n  have hp := first228_phase41_prefix1066_three_tail_return Q h k T ht\n  exact ⟨hp.1,first228_tail_cycle Q h⟩\n\n#print axioms tail_step_unique\n#print axioms first228_tail_cycle\n#print axioms close_tail_cycle\n#print axioms exists_first228_iff_tail_cycle\n#print axioms first228_phase41_prefix1066_tail_cycle\n#check \"D64B_PHASE75_TAIL_LAP_CYCLE01_COMPLETE\"\nend N228ClosingPrefix85.Phase75TailLapCycle\n",
+  "raw_sources": {
+    "bytes": 962122,
+    "sha256": "fcd154c6d3d5eea5e2ed4f6f785a1295d1e8ca3fae6e73e2bd43511f19093d92",
+    "git_blob": "b73883fa1ea084cc4d40ed197c574505242700de"
+  },
+  "closure": {
+    "bytes": 48366,
+    "sha256": "3628237e6821548c83838a01aa505b29d07f7f03d3839edcc54d6e1397715b7c",
+    "git_blob": "e0a6cc51915db59d309f6f6db249aa96b51857d3"
+  },
+  "complete_API": {
+    "bytes": 22717,
+    "sha256": "66329467f4dd5a9ca8658255ba84f2dae7b50050ca79254cac9e5b31003a2cf4",
+    "git_blob": "9be733566c9018762bb14619d954d165e02ac028"
+  },
+  "source_metadata": {
+    "bytes": 18688,
+    "sha256": "ef0441687335d346be469ac701bcea90fc7e84c79bdca4f854c9aa1657a1326b",
+    "git_blob": "0cf93e2be4042de2e01509205e17fa2ff95cd248"
+  },
+  "complete_provenance_and_inverses": {
+    "bytes": 5346,
+    "sha256": "d3d796ea03588164d457006c7789de49e8aa6c93eea8f0d09b3e0adced124e68",
+    "git_blob": "2aac250585e14e87f89d5fb2582d65cfa81fa900"
+  },
+  "scope": {
+    "sources": 102,
+    "unchanged_parent_sources": 101,
+    "checked_parents_reported_by_Root": 94,
+    "SOURCE_only_parents": 7,
+    "fresh": 1,
+    "declarations": 14,
+    "structures": 2,
+    "definitions": 5,
+    "private_theorems": 2,
+    "public_theorems": 5,
+    "complete_APIs": 17,
+    "audits": 5,
+    "First228_public_interfaces": 4,
+    "conditional_history_endpoint": 1
+  },
+  "parent": {
+    "source": {
+      "bytes": 7078,
+      "sha256": "df860bbb6ef3014a10f0d9c12351d00ae152165bba61bef9b519a6be36d7fbac",
+      "git_blob": "1dde7377c36cdbee38705ca9a51aaf8972cb7256"
+    },
+    "packet": {
+      "bytes": 16807,
+      "sha256": "87deef192c2e271fbaee85aee4cfb5c506bf8ef750a510ff64721d99ad295353",
+      "git_blob": "18ebe01ffd22054ce7e665a11d7ea5e3bf26d0c4"
+    },
+    "peer": {
+      "bytes": 7401,
+      "sha256": "c8c88886af119ee0daa9c7d8c980aa60d57159ead5ea3707350c3cc264220dfa",
+      "git_blob": "a3576ed145f085fff351d66cd70b19804ef56d9c"
+    },
+    "checks_reused": 389,
+    "current_WrapReturn_peer": {
+      "bytes": 8836,
+      "sha256": "c120282629028f50833461f8c0138b6b7e1271a4d5f218574693dbcc6260a9f8",
+      "git_blob": "c443f5d26f1e37a8995a756844b8b6b510502648"
+    },
+    "prior_WrapReturn_peer": {
+      "bytes": 8314,
+      "sha256": "ad91e94e5ff1d2f958e15ab0932da55c46ae0eca46a1ca5597462addd21c97ee",
+      "git_blob": "26a47f27995435ecd7918f1f971b6524efc86608"
+    },
+    "WrapReturn_checks_reused": 790,
+    "source_compiled": false,
+    "qualification": "All101 parent bodies remain exact. The seven uncompiled parents are repaired LaterPorts, LaterSix, RightPorts, ClosingSeven, PortReturn, WrapReturn and ThreeTailReturn. SOURCE status does not imply kernel acceptance."
+  },
+  "external_proof_reuse": {
+    "source": {
+      "bytes": 6063,
+      "sha256": "61393d57fbbb8af3abf335b385db7c02e40effae456769262b81850c40951a91",
+      "git_blob": "5cc85335a93a43625cde1c37e7154d13eed1c74f"
+    },
+    "accepted_outcome": {
+      "bytes": 6848,
+      "sha256": "76876f32cbfcf0fd2dbb958fd5009854bdae350489ad5e97faf3d123a5ff3742",
+      "git_blob": "3b4e97f2429618f4210b68c56d462a169130916c"
+    },
+    "old_private_name": "literal_target_unique",
+    "new_private_name": "literal_target_unique_tail",
+    "changes": "Name and fully qualified Frame annotation only; complete inverse in provenance.",
+    "direct_import": false,
+    "object_rebuild": false,
+    "scope": "Reuse of a checked private generic proof, not a new target-uniqueness result or a compact-state assumption."
+  },
+  "public_types": [
+    {
+      "name": "tail_step_unique",
+      "type": "theorem tail_step_unique (R S T : List Nat)\n    (hS : TailStep R S) (hT : TailStep R T) : S=T\n",
+      "type_pin": {
+        "bytes": 94,
+        "sha256": "4a8f6df8128882c5b9d1a4fb945cf8037f2c440f7e046da81d2ffc14fabf4470",
+        "git_blob": "ac1f3542acbf5c7907077ee60baa115ddd78be6c"
+      }
+    },
+    {
+      "name": "first228_tail_cycle",
+      "type": "theorem first228_tail_cycle\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    TailCycle (seamTails Q)\n      (fun k i => Q ((76*k.val+76+i)%228))\n",
+      "type_pin": {
+        "bytes": 162,
+        "sha256": "db468af7e1e1b30d10bb00eef2b429a9d18d10c12757838b6c1b7299286bacfe",
+        "git_blob": "3e8351e357705935181b97824965a1cf03503561"
+      }
+    },
+    {
+      "name": "close_tail_cycle",
+      "type": "theorem close_tail_cycle (R : Fin 3 → List Nat)\n    (A : Fin 3 → Nat → List Nat) (hc : TailCycle R A) :\n    N228Construction.First228 (pathWords A)\n",
+      "type_pin": {
+        "bytes": 154,
+        "sha256": "e66b04b5272199700da2fa978dd51b58f2d8837099b0f19a2b920def3a3b305c",
+        "git_blob": "6bd9cbbdd2136a6f61142616be1728a93acdc3e4"
+      }
+    },
+    {
+      "name": "exists_first228_iff_tail_cycle",
+      "type": "theorem exists_first228_iff_tail_cycle :\n    (∃ Q, N228Construction.First228 Q) ↔\n      ∃ (R : Fin 3 → List Nat) (A : Fin 3 → Nat → List Nat), TailCycle R A\n",
+      "type_pin": {
+        "bytes": 169,
+        "sha256": "c270a1cdf8b1689d36c7330a3855cc95ec1b4c68fc6fac12f26f28d8294a2061",
+        "git_blob": "30ad7627d46f9499e60d68fce7e41ef0f2e85c7d"
+      }
+    },
+    {
+      "name": "first228_phase41_prefix1066_tail_cycle",
+      "type": "theorem first228_phase41_prefix1066_tail_cycle\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (k : Fin 3) (T : List Nat)\n    (ht : Q ((76*k.val+193)%228)=10::6::6::T) :\n    PortHistory Q k T ∧\n    TailCycle (seamTails Q) (fun j i => Q ((76*j.val+76+i)%228))\n",
+      "type_pin": {
+        "bytes": 278,
+        "sha256": "2b48583485c7fcd9a9ed0e30fa652eddfa584add799ac25d981e93782e1a087c",
+        "git_blob": "4f85e97d49728d061f8b51f55856f96c9000a8af"
+      }
+    }
+  ],
+  "audit_names": [
+    "N228ClosingPrefix85.Phase75TailLapCycle.tail_step_unique",
+    "N228ClosingPrefix85.Phase75TailLapCycle.first228_tail_cycle",
+    "N228ClosingPrefix85.Phase75TailLapCycle.close_tail_cycle",
+    "N228ClosingPrefix85.Phase75TailLapCycle.exists_first228_iff_tail_cycle",
+    "N228ClosingPrefix85.Phase75TailLapCycle.first228_phase41_prefix1066_tail_cycle"
+  ],
+  "completion_marker": "D64B_PHASE75_TAIL_LAP_CYCLE01_COMPLETE",
+  "mathematical_contribution": {
+    "state": "ZeroPortTail retains the bounded physical word and both true zero ports.",
+    "transition": "TailLap R S A retains all75 actual interior edges, exact A0=alignedR00++[4], exact A75=6::S, and both endpoint states.",
+    "functionality": "TailStep R S and TailStep R T imply S=T, by propagation of complete-word equality along the retained75 edges. No matching carry-history assumption is inserted.",
+    "actual_path": "Every First228 produces the canonical states Rk=(Q(76*k.val+75)).tail with Aki=Q((76*k.val+76+i)%228).",
+    "constructive_gluing": "For a TailCycle, pathWords A supplies an explicit originalQ whose three75 seams are supplied by the shared successor tails. This includes the final227→0 edge.",
+    "exact_existence_equivalence": "An original First228 witness exists iff three compatible full TailLap paths exist. The reverse proof gives the explicit pathWords A function.",
+    "selected_history": "The conditional1066 theorem retains the full PortHistory on the originalQ and the same actual path family.",
+    "indexing_qualification": "When A is obtained from a given originalQ, its first path starts at thatQ's phase0 in the next76-slot. The existential converse builds its own explicitly defined cyclic word function; it does not silently identify distinct laps.",
+    "unresolved": "No compatible TailCycle instance or obstruction has been supplied. The75-edge interior obligations remain real proof/construction obligations.",
+    "no_extra_assumption": "No width, mass, lap equality, lap inequality or independent-tail substitution."
+  },
+  "author_static": {
+    "producer": {
+      "bytes": 7943,
+      "sha256": "acc6b970116ff87f28f71316745e51dd57f8d53a7808ac368794cccff2f5c21f",
+      "git_blob": "ab1ce5f1aa9bda7eea218ea260cbeab9a7071802"
+    },
+    "input": {
+      "bytes": 4309,
+      "sha256": "38a7b3b4c5a6f444e623489ab594e2689388dc634352e83d10a789689ced9fb3",
+      "git_blob": "255cd6ee8b57071e8e62e12135a6802cf33c81ca"
+    },
+    "intent": {
+      "bytes": 738,
+      "sha256": "2a0cef379d60f7c9b1fcb8fcbd0e130403cc09c3dccaa44eb26f30a7d44efe86",
+      "git_blob": "6aa46b51c3cca4bdd4fe3283397d048d9e823caf"
+    },
+    "result": {
+      "bytes": 30662,
+      "sha256": "d4dda81fbfd3e45669c87e86e29fee71dd81ea7d8cb1805d7757241972f15f56",
+      "git_blob": "0cc358d2cde7b11310477d496c4194ffd3f3913e"
+    },
+    "checks_passed": 482,
+    "checks_failed": [],
+    "comparison_invocations": 1,
+    "compiler_invocations": 0,
+    "finite_evaluations": 0,
+    "replay_permitted": false
+  },
+  "expected_peer_path": "/workspace/library-files/.scratch-d64b-carry-phase75-tail-lap-cycle/source01/reviews/independent_source_review.json",
+  "physical_mirror": "OFFLINE_NO_PROBE",
+  "source_compiled": false,
+  "independent_review_passed": false,
+  "execution_authorized": false,
+  "operations": {
+    "compiler_invocations": 0,
+    "finite_evaluations": 0,
+    "host_operations": 0,
+    "original_requests": 0,
+    "ref_mutations": 0,
+    "pack_operations": 0
+  },
+  "First228_status": "Exact full-path equivalence and conditional recurrence only; no instance or exclusion.",
+  "P196_status": "No unconditional claim."
+}
