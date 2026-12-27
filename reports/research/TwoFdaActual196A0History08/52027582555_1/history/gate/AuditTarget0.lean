@@ -1,0 +1,4 @@
+import P196.Actual196AZeroOnsetTenExclusion
+#print axioms Actual196AZeroOnsetTenExclusion.nine_holding_quiet_before_rise
+#print axioms Actual196AZeroOnsetTenExclusion.nine_holding_onset_ten_impossible
+#print axioms Actual196AZeroOnsetTenExclusion.actual_A0_onset_twelve_or_fourteen

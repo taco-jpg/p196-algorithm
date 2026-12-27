@@ -1,0 +1,3 @@
+import P196.Actual196AZeroOnsetTwelveExclusion
+#print axioms Actual196AZeroOnsetTwelveExclusion.nine_holding_onset_twelve_impossible
+#print axioms Actual196AZeroOnsetTwelveExclusion.actual_A0_onset_fourteen
