@@ -1,0 +1,20 @@
+import { readFileSync } from "node:fs";
+const read = name => readFileSync(new URL(name, import.meta.url), "utf8");
+const makeH = new Function("return (" + read("hash_factory.js") + ")")();
+const H = makeH(read("streaming_digests.js"), read("hash_text.js"));
+const M = JSON.parse(read("REVIEW_INPUTS_MANIFEST.json"));
+const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+const text = M.parts.map(p => {
+ const s=read(p.path),h=H(s);
+ if(!same(h,{bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}))throw Error("Input part mismatch "+p.path);
+ return s;
+}).join("");
+if(!same(H(text),M.input))throw Error("Complete review input mismatch");
+const C=JSON.parse(text),R=JSON.parse(read("COMBINED_REVIEW.json"));
+const U=new Function(read("review_helpers.js")+";return {declarations,same,explicitArguments,fullAudit};")();
+const checked=new Function(read("check_source.js")+";return checkFourTuple;")()(C,H,U);
+if(JSON.stringify(checked,null,2)+"\n"!==read("INDEPENDENT_CHECKS.json")||checked.checks_failed)throw Error("Independent review reproduction mismatch");
+const contract=new Function(read("check_report_contract.js")+";return checkFourTupleContract;")()(R,C,H);
+if(JSON.stringify(contract,null,2)+"\n"!==read("REPORT_CONTRACT_CHECKS.json")||contract.checks_failed)throw Error("Report contract mismatch");
+if(!same(R.checks,checked.checks)||R.checks_passed!==checked.checks_passed)throw Error("Published report/checker disagreement");
+console.log(JSON.stringify({schema:"p196-complete-static-review-reproduction-v1",status:"PASS",independent:checked.checks_passed,contract:contract.checks_passed,author:checked.author_checks.passed,checks_failed:0,input:M.input,complete_corrected_author_runner:true,lean_executed:false,native_executed:false,original_or_binary_acquisition:false},null,2));
