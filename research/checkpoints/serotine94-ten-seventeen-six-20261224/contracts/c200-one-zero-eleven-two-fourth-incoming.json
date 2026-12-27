@@ -1,0 +1,754 @@
+{
+  "schema": "p196-r94-one-zero-eleven-two-fourth-contract-v1",
+  "repository": "taco-jpg/p196-algorithm",
+  "author": "/root",
+  "status": "SOURCE_ONLY_NOT_RUN",
+  "p196": "UNDECIDED",
+  "module": "P196.Direct196Nongrowth.OneZeroElevenTwoIncoming",
+  "scope": {
+    "modules": 1,
+    "endpoints": 1,
+    "full_public_inputs": 8,
+    "new_mathematics": "SAME fourth alternatives [10,9,1,1] or [10,9,1,10]",
+    "first_three_reused": true,
+    "original196_occurrence": false
+  },
+  "source": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c200-OneZeroElevenTwoIncoming.lean.txt",
+    "blob": "08542c3fc00114a88f50697358baf1b615e231c3",
+    "bytes": 8524,
+    "sha256": "bcb4bb8cb0c823d61f49d1090dfa683538e38020d390ebc3b928802d53b8c157"
+  },
+  "audit": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c200-OneZeroElevenTwoIncoming-full8.lean.txt",
+    "blob": "07f2f97eee1b39c7cee4a851e969718b67bfa927",
+    "bytes": 700,
+    "sha256": "7bd0819738381476369245619dcbe30664c6ec37632c8866c5281baab0b649cc"
+  },
+  "complete_source": "import P196.Foundations.LychrelDigitSums\n\n/-!\nSOURCE_ONLY_NOT_RUN. Fourth-column continuation for the SAME emitted row [1,0,11,2].\nThe first-three private proof closure is copied literally from accepted source\n5a32c1cbfc6e175f293d1e24c09443a19173fdb8, with exact provenance in the companion contract.\nNo prefix-table membership or actual196 occurrence is asserted.\n-/\nnamespace Direct196Nongrowth.OneZeroElevenTwoIncoming\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\n\ndef OneZeroElevenTwoPorts (p : Nat → Nat) (L : Nat) : Prop :=\n  carry p L = 1 ∧ nextWidth p L = L + 1 ∧\n  p 0 = 10 ∧ p 1 = 9 ∧ p 2 = 1 ∧\n  carry p 1 = 1 ∧ carry p 2 = 1 ∧ carry p 3 = 0 ∧\n  carry p (L - 1) = 0 ∧ carry p (L - 2) = 0 ∧\n  carry p (L - 4) ≤ 1 ∧\n  ((p 3 = 1 ∧ carry p 4 = 0 ∧ carry p (L - 3) = 0) ∨\n   (p 3 = 10 ∧ carry p 4 = 1 ∧ carry p (L - 3) = 1))\n\ndef OneZeroElevenTwoIncomingCover (p : Nat → Nat) (L : Nat) : Prop :=\n  Admissible L p ∧ 4 ≤ L ∧ carry p 0 = 0 ∧\n  nextColumns p L 0 = 1 ∧ nextColumns p L 1 = 0 ∧\n  nextColumns p L 2 = 11 ∧ nextColumns p L 3 = 2 ∧\n  OneZeroElevenTwoPorts p L\n\nprivate def GrowingHead (x a b y : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  y + 10*a = x+1 ∧ 1 = (x+b)/10\n\nprivate theorem growing_head\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :\n    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by\n  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have he := next_column_overflow_outer p L ha.1 hg\n  refine ⟨ha.2.2.1 0 ha.1,\n    carry_bounded p L ha.2.2.1 1 ha.1,\n    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩\n  · simpa only [hy] using he\n  · simpa only [Nat.sub_zero, hg] using ht\n\nprivate theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by\n  have hprev : i-1 < L := by omega\n  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1\n  have hi1 : i-1+1 = i := by omega\n  have hi2 : L-1-(i-1) = L-i := by omega\n  rw [hi1, hi2] at hdelay\n  have he := folded_emission_overflow p L i hfit hg\n  rw [hdelay] at he\n  exact he\n\nprivate theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2\n\nprivate theorem growing_head_small\n    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)\n    (h : GrowingHead x a b y) :\n    x = y+9 ∧ a = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩\n  omega\n\nprivate theorem nongrowing_outer_scalar\n    (x y : Nat) (hx : 0 < x)\n    (hback : (x + y) / 10 = 0)\n    (hout : x % 10 + (x + y) % 10 = 1) : False := by\n  omega\n\nprivate theorem nongrowing_impossible\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)\n    (hng : carry p L = 0) (hzero : nextColumns p L 0 = 1) : False := by\n  have hc0 : carry p 0 = 0 := rfl\n  have hback := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have hback' : (p 0 + carry p (L - 1)) / 10 = 0 := by\n    simpa only [Nat.sub_zero, hng] using hback.symm\n  have he := folded_emission_no_overflow p L 0 ha.1 ha.2.2.2.1 hng\n  have hout : p 0 % 10 + (p 0 + carry p (L - 1)) % 10 = 1 := by\n    simpa only [Nat.sub_zero, hc0, Nat.add_zero] using he.symm.trans hzero\n  exact nongrowing_outer_scalar (p 0) (carry p (L - 1)) ha.2.1 hback' hout\n\nprivate theorem growing_second_zero_remainder\n    (x a h b q : Nat) (_hx : x ≤ 18) (_ha : a ≤ 1)\n    (_hh : h ≤ 1) (_hb : b ≤ 1) (hq : q = 10 ∨ q = 11)\n    (_hl : a = (x+1)/10) (_hback : h = (x+b)/10)\n    (_hout : (x+1)%10 + (q+h)%10 = q-10) :\n    x = 9 ∧ a = 1 ∧ h = 0 ∧ b = 0 := by\n  have hhcase : h = 0 ∨ h = 1 := by omega\n  rcases hq with rfl | rfl <;> rcases hhcase with rfl | rfl <;>\n    simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceSub] at _hout\n  all_goals\n    refine ⟨?_,?_,?_,?_⟩ <;> omega\n\nprivate theorem growing_one_zero_eleven_third\n    (x a h : Nat) (_hx : x ≤ 18) (_ha : a ≤ 1) (_hh : h ≤ 1)\n    (_hl : a = (x+1)/10) (_hback : 0 = (x+h)/10)\n    (_hout : (x+1)%10 + 9 = 11) :\n    x = 1 ∧ a = 0 := by\n  refine ⟨?_,?_⟩ <;> omega\n\nprivate theorem incoming_one_zero_eleven\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (hL : 4 ≤ L)\n    (h0 : nextColumns p L 0 = 1)\n    (h1 : nextColumns p L 1 = 0) (h2 : nextColumns p L 2 = 11) :\n    carry p L = 1 ∧ p 0 = 10 ∧ p 1 = 9 ∧ p 2 = 1 ∧\n      carry p 1 = 1 ∧ carry p 2 = 1 ∧ carry p 3 = 0 ∧\n      carry p (L-1) = 0 ∧ carry p (L-2) = 0 := by\n  have hg : carry p L = 1 := by\n    have hbit := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n    by_cases hn : carry p L = 0\n    · exact (nongrowing_impossible p L ha hn h0).elim\n    · omega\n  obtain ⟨hp0,hl1⟩ := growing_head_small _ _ _ 1 (by decide) (by decide)\n    (growing_head p L 1 ha hg h0)\n  have hh1b := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hh2b := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)\n  have hl2b := carry_bounded p L ha.2.2.1 2 (by omega)\n  have hl2 : carry p 2 = (p 1+1)/10 := by\n    simpa only [hl1] using (folded_carry_transition p L 1 (by omega) ha.2.2.2.1).1\n  have ht1 := high_transition p L 1 ha (by omega)\n  have he1 := growing_emission p L 1 ha (by omega) (by omega) hg\n  change nextColumns p L 1 = (p 1+carry p 1)%10 + (p 0+carry p (L-1))%10 at he1\n  rw [h1,hp0,hl1] at he1\n  obtain ⟨hp1,hl2',hh1,hh2⟩ := growing_second_zero_remainder\n    (p 1) (carry p 2) (carry p (L-1)) (carry p (L-2)) 10\n    (ha.2.2.1 1 (by omega)) hl2b hh1b hh2b (Or.inl rfl) hl2 ht1 he1.symm\n  have hh3b := carry_bounded p L ha.2.2.1 (L-3) (Nat.sub_le L 3)\n  have hl3b := carry_bounded p L ha.2.2.1 3 (by omega)\n  have hl3 : carry p 3 = (p 2+1)/10 := by\n    simpa only [hl2'] using (folded_carry_transition p L 2 (by omega) ha.2.2.2.1).1\n  have ht2 : 0 = (p 2+carry p (L-3))/10 := by\n    simpa only [hh2] using high_transition p L 2 ha (by omega)\n  have he2 := growing_emission p L 2 ha (by omega) (by omega) hg\n  change nextColumns p L 2 = (p 2+carry p 2)%10 + (p 1+carry p (L-2))%10 at he2\n  rw [h2,hp1,hl2',hh2] at he2\n  simp only [Nat.add_zero,Nat.reduceMod] at he2\n  obtain ⟨hp2,hl3'⟩ := growing_one_zero_eleven_third\n    (p 2) (carry p 3) (carry p (L-3))\n    (ha.2.2.1 2 (by omega)) hl3b hh3b hl3 ht2 he2.symm\n  exact ⟨hg,hp0,hp1,hp2,hl1,hl2',hl3',hh1,hh2⟩\n\nprivate theorem growing_fourth\n    (N c h H : Nat) (_hN : N ≤ 18) (_hH : H ≤ 1)\n    (_low : c = N / 10) (_high : h = (N + H) / 10)\n    (_out : N % 10 + (1 + h) % 10 = 2) :\n    (N = 1 ∧ c = 0 ∧ h = 0) ∨ (N = 10 ∧ c = 1 ∧ h = 1) := by\n  omega\n\ntheorem one_zero_eleven_two_incoming_cover\n    (p : Nat → Nat) (L : Nat)\n    (ha : Admissible L p) (hL : 4 ≤ L)\n    (hhead : nextColumns p L 0 = 1)\n    (hsecond : nextColumns p L 1 = 0)\n    (hthird : nextColumns p L 2 = 11)\n    (hfourth : nextColumns p L 3 = 2) :\n    OneZeroElevenTwoIncomingCover p L := by\n  obtain ⟨hg, hp0, hp1, hp2, lowOne, lowTwo, lowThree, highOne, highTwo⟩ :=\n    incoming_one_zero_eleven p L ha hL hhead hsecond hthird\n  have fitThree : 3 < L := by omega\n  have bound3 : p 3 ≤ 18 := ha.2.2.1 3 fitThree\n  have highFourBound : carry p (L - 4) ≤ 1 :=\n    carry_bounded p L ha.2.2.1 (L - 4) (Nat.sub_le L 4)\n  have lowFourth : carry p 4 = p 3 / 10 := by\n    simpa only [Nat.reduceAdd, lowThree, Nat.add_zero] using\n      (folded_carry_transition p L 3 fitThree ha.2.2.2.1).1\n  have highThird : carry p (L - 3) =\n      (p 3 + carry p (L - 4)) / 10 := by\n    simpa only [Nat.reduceAdd] using high_transition p L 3 ha fitThree\n  have emission := growing_emission p L 3 ha (by decide) fitThree hg\n  have fourthLaw :\n      p 3 % 10 + (1 + carry p (L - 3)) % 10 = 2 := by\n    simpa only [Nat.reduceSub, lowThree, hp2, hfourth, Nat.add_zero]\n      using emission.symm\n  have fourth := growing_fourth (p 3) (carry p 4)\n    (carry p (L - 3)) (carry p (L - 4))\n    bound3 highFourBound lowFourth highThird fourthLaw\n  have width : nextWidth p L = L + 1 := by\n    simp [nextWidth, hg]\n  have zero : carry p 0 = 0 := rfl\n  exact ⟨ha, hL, zero, hhead, hsecond, hthird, hfourth,\n    hg, width, hp0, hp1, hp2, lowOne, lowTwo, lowThree,\n    highOne, highTwo, highFourBound, fourth⟩\n\nend Direct196Nongrowth.OneZeroElevenTwoIncoming\n",
+  "complete_audit": "import P196.Direct196Nongrowth.OneZeroElevenTwoIncoming\nopen DecimalDigits FoldedDecimal Lychrel196\nopen Direct196Nongrowth.OneZeroElevenTwoIncoming\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (p : Nat → Nat) (L : Nat)\n    (ha : Admissible L p) (hL : 4 ≤ L)\n    (hhead : nextColumns p L 0 = 1)\n    (hsecond : nextColumns p L 1 = 0)\n    (hthird : nextColumns p L 2 = 11)\n    (hfourth : nextColumns p L 3 = 2) :\n    OneZeroElevenTwoIncomingCover p L :=\n  Direct196Nongrowth.OneZeroElevenTwoIncoming.one_zero_eleven_two_incoming_cover\n    p L ha hL hhead hsecond hthird hfourth\n\n#print axioms Direct196Nongrowth.OneZeroElevenTwoIncoming.one_zero_eleven_two_incoming_cover\n",
+  "public_interfaces": [
+    {
+      "module": "P196.Direct196Nongrowth.OneZeroElevenTwoIncoming",
+      "name": "Direct196Nongrowth.OneZeroElevenTwoIncoming.one_zero_eleven_two_incoming_cover",
+      "short_name": "one_zero_eleven_two_incoming_cover",
+      "explicit_inputs": 8,
+      "ordered_inputs": [
+        "p",
+        "L",
+        "ha",
+        "hL",
+        "hhead",
+        "hsecond",
+        "hthird",
+        "hfourth"
+      ],
+      "binder_groups": [
+        {
+          "names": [
+            "p"
+          ],
+          "type": "Nat → Nat",
+          "visibility": "explicit"
+        },
+        {
+          "names": [
+            "L"
+          ],
+          "type": "Nat",
+          "visibility": "explicit"
+        },
+        {
+          "names": [
+            "ha"
+          ],
+          "type": "Admissible L p",
+          "visibility": "explicit"
+        },
+        {
+          "names": [
+            "hL"
+          ],
+          "type": "4 ≤ L",
+          "visibility": "explicit"
+        },
+        {
+          "names": [
+            "hhead"
+          ],
+          "type": "nextColumns p L 0 = 1",
+          "visibility": "explicit"
+        },
+        {
+          "names": [
+            "hsecond"
+          ],
+          "type": "nextColumns p L 1 = 0",
+          "visibility": "explicit"
+        },
+        {
+          "names": [
+            "hthird"
+          ],
+          "type": "nextColumns p L 2 = 11",
+          "visibility": "explicit"
+        },
+        {
+          "names": [
+            "hfourth"
+          ],
+          "type": "nextColumns p L 3 = 2",
+          "visibility": "explicit"
+        }
+      ],
+      "complete_source_header": "theorem one_zero_eleven_two_incoming_cover\n    (p : Nat → Nat) (L : Nat)\n    (ha : Admissible L p) (hL : 4 ≤ L)\n    (hhead : nextColumns p L 0 = 1)\n    (hsecond : nextColumns p L 1 = 0)\n    (hthird : nextColumns p L 2 = 11)\n    (hfourth : nextColumns p L 3 = 2) :\n    OneZeroElevenTwoIncomingCover p L",
+      "complete_audit_header": "example\n    (p : Nat → Nat) (L : Nat)\n    (ha : Admissible L p) (hL : 4 ≤ L)\n    (hhead : nextColumns p L 0 = 1)\n    (hsecond : nextColumns p L 1 = 0)\n    (hthird : nextColumns p L 2 = 11)\n    (hfourth : nextColumns p L 3 = 2) :\n    OneZeroElevenTwoIncomingCover p L",
+      "complete_type": "(p : Nat → Nat) (L : Nat)\n    (ha : Admissible L p) (hL : 4 ≤ L)\n    (hhead : nextColumns p L 0 = 1)\n    (hsecond : nextColumns p L 1 = 0)\n    (hthird : nextColumns p L 2 = 11)\n    (hfourth : nextColumns p L 3 = 2) :\n    OneZeroElevenTwoIncomingCover p L",
+      "complete_audit_application": "Direct196Nongrowth.OneZeroElevenTwoIncoming.one_zero_eleven_two_incoming_cover p L ha hL hhead hsecond hthird hfourth",
+      "qualified_axiom_query": "#print axioms Direct196Nongrowth.OneZeroElevenTwoIncoming.one_zero_eleven_two_incoming_cover",
+      "source_audit_type_literal_after_trim": true,
+      "source_audit_type_whitespace_normalized_equal": true
+    }
+  ],
+  "argument": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/arguments/c200-one-zero-eleven-two-fourth.md",
+    "blob": "00b7958cf617e9e622935807a7b93998785bdbdf",
+    "bytes": 1645,
+    "sha256": "b0a275038e24575f0f399504bcd64ed18475b97989998529734634639e6e40ea"
+  },
+  "complete_argument": "# SAME [1,0,11,2] incoming fourth-column refinement\n\nStatus: SOURCE_ONLY_NOT_RUN; P196 UNDECIDED.\n\nFor one admissible p at width L>=4, retain the complete caller nextColumns(p,L)[0..3]=[1,0,11,2]. The copied accepted first-three private closure gives growing source [10,9,1], low carries (1,1,0), reflected first/second carries (0,0), and nextWidth=L+1. This first-three classification is not claimed as new research.\n\nSet N=p(3), c=carry(p,4), h=carry(p,L-3), H=carry(p,L-4). On the SAME physical predecessor, the new fourth equation and exact transition quotients are c=N/10, h=(N+H)/10, N%10+(1+h)%10=2, with N<=18 and H<=1. The new scalar Lean lemma yields exactly (N,c,h)=(1,0,0) or (10,1,1). H is retained as a bounded carry. Thus the full source prefixes are [10,9,1,1] or [10,9,1,10].\n\nThe theorem retains admissibility, fitted width, all four original output equalities, zero carry, growth and width identities, first-three correlation and both fourth alternatives. No arbitrary prefix witness is identified with orbit196. A separate actual constructor must apply this result to the canonical predecessor of the already retained SAME [1,0,11,2] row, then use the accepted TenNineOne public endpoint with its positive-clock and width premises and both original predecessor alternatives.\n\nThe 10-declaration first-three closure is copied byte-for-byte from accepted source5a32c1cbfc6e175f293d1e24c09443a19173fdb8; historical resource options are not copied. The new source uses current default proof limits. A bounded38-assignment check corroborates only scalar arithmetic; no prefix query, census, or original-orbit computation was run.\n",
+  "accepted_private_closure_lookup": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c199-existing-one-zero-eleven-private-glue-and-TenNineOne-custody.json",
+    "blob": "c9b43a7c802766100958caebba074f653fe1aef6",
+    "bytes": 552517,
+    "sha256": "f27790c93a268aa259d6f620f8ba8fa316a22b3e67f25eaf4a18266ad9892298"
+  },
+  "complete_copied_private_closure": {
+    "source": {
+      "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/SixteenNineNineFivePredecessorProfile.lean.txt",
+      "blob": "5a32c1cbfc6e175f293d1e24c09443a19173fdb8",
+      "bytes": 26979,
+      "sha256": "04d542d5452eadc89a8e05fc29e98399bdd83be3d46900a242372516b69b4d7e"
+    },
+    "original_namespace": "P196.Actual196NongrowthAdjacency.SixteenNineNineFivePredecessorProfile",
+    "original_imports": [
+      "import P196.Foundations.LychrelDigitSums"
+    ],
+    "original_open_lines": [
+      "open DecimalDigits FoldedDecimal Lychrel196"
+    ],
+    "original_option_lines": [
+      "set_option autoImplicit false",
+      "set_option Elab.async false",
+      "set_option maxRecDepth 100000",
+      "set_option maxHeartbeats 4000000"
+    ],
+    "declaration_count": 10,
+    "private_definition_count": 1,
+    "private_theorem_count": 9,
+    "exact_ranges": [
+      {
+        "name": "GrowingHead",
+        "kind": "def",
+        "private": true,
+        "line": 38,
+        "complete_header": "private def GrowingHead (x a b y : Nat) : Prop",
+        "called_private_names": [],
+        "complete_existing_declaration": "private def GrowingHead (x a b y : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  y + 10*a = x+1 ∧ 1 = (x+b)/10",
+        "start_js_character": 1522,
+        "end_js_character_exclusive": 1630,
+        "start_utf8_byte": 1547,
+        "end_utf8_byte_exclusive": 1669,
+        "declaration_bytes": 122,
+        "declaration_sha256": "ab9d078bdd3a9a8f37a2239bc632c43a16345bf0f20122cab972dde3d29ae443",
+        "exact_original_substring": true,
+        "byte_range_convention": "zero-based UTF-8, start inclusive, end exclusive",
+        "line_end_inclusive": 40
+      },
+      {
+        "name": "growing_head",
+        "kind": "theorem",
+        "private": true,
+        "line": 42,
+        "complete_header": "private theorem growing_head\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :\n    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y",
+        "called_private_names": [
+          "GrowingHead"
+        ],
+        "complete_existing_declaration": "private theorem growing_head\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :\n    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by\n  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have he := next_column_overflow_outer p L ha.1 hg\n  refine ⟨ha.2.2.1 0 ha.1,\n    carry_bounded p L ha.2.2.1 1 ha.1,\n    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩\n  · simpa only [hy] using he\n  · simpa only [Nat.sub_zero, hg] using ht",
+        "start_js_character": 1632,
+        "end_js_character_exclusive": 2144,
+        "start_utf8_byte": 1671,
+        "end_utf8_byte_exclusive": 2191,
+        "declaration_bytes": 520,
+        "declaration_sha256": "6aa89a88834f65a937e6e8248b0525164e33e41117f811c2c2b8be53a3b0c2bb",
+        "exact_original_substring": true,
+        "byte_range_convention": "zero-based UTF-8, start inclusive, end exclusive",
+        "line_end_inclusive": 52
+      },
+      {
+        "name": "growing_emission",
+        "kind": "theorem",
+        "private": true,
+        "line": 54,
+        "complete_header": "private theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10",
+        "called_private_names": [],
+        "complete_existing_declaration": "private theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by\n  have hprev : i-1 < L := by omega\n  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1\n  have hi1 : i-1+1 = i := by omega\n  have hi2 : L-1-(i-1) = L-i := by omega\n  rw [hi1, hi2] at hdelay\n  have he := folded_emission_overflow p L i hfit hg\n  rw [hdelay] at he\n  exact he",
+        "start_js_character": 2146,
+        "end_js_character_exclusive": 2659,
+        "start_utf8_byte": 2193,
+        "end_utf8_byte_exclusive": 2708,
+        "declaration_bytes": 515,
+        "declaration_sha256": "0c1f52f605b8783e51c54a34ca1bbb164c8fce9c11524b2a193eec31f0d7bb82",
+        "exact_original_substring": true,
+        "byte_range_convention": "zero-based UTF-8, start inclusive, end exclusive",
+        "line_end_inclusive": 66
+      },
+      {
+        "name": "high_transition",
+        "kind": "theorem",
+        "private": true,
+        "line": 113,
+        "complete_header": "private theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10",
+        "called_private_names": [],
+        "complete_existing_declaration": "private theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2",
+        "start_js_character": 4529,
+        "end_js_character_exclusive": 4804,
+        "start_utf8_byte": 4624,
+        "end_utf8_byte_exclusive": 4901,
+        "declaration_bytes": 277,
+        "declaration_sha256": "94bb3f3ea737f7c0cbcbadb1e235e06577d50bbe45bbf9d29a1dae3ff98a49d9",
+        "exact_original_substring": true,
+        "byte_range_convention": "zero-based UTF-8, start inclusive, end exclusive",
+        "line_end_inclusive": 117
+      },
+      {
+        "name": "growing_head_small",
+        "kind": "theorem",
+        "private": true,
+        "line": 119,
+        "complete_header": "private theorem growing_head_small\n    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)\n    (h : GrowingHead x a b y) :\n    x = y+9 ∧ a = 1",
+        "called_private_names": [
+          "GrowingHead"
+        ],
+        "complete_existing_declaration": "private theorem growing_head_small\n    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)\n    (h : GrowingHead x a b y) :\n    x = y+9 ∧ a = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩\n  omega",
+        "start_js_character": 4806,
+        "end_js_character_exclusive": 4996,
+        "start_utf8_byte": 4903,
+        "end_utf8_byte_exclusive": 5103,
+        "declaration_bytes": 200,
+        "declaration_sha256": "2d44360d32a225823511e010c1e33440e6ed922ad0b49613ca166cf209a720be",
+        "exact_original_substring": true,
+        "byte_range_convention": "zero-based UTF-8, start inclusive, end exclusive",
+        "line_end_inclusive": 124
+      },
+      {
+        "name": "nongrowing_outer_scalar",
+        "kind": "theorem",
+        "private": true,
+        "line": 134,
+        "complete_header": "private theorem nongrowing_outer_scalar\n    (x y : Nat) (hx : 0 < x)\n    (hback : (x + y) / 10 = 0)\n    (hout : x % 10 + (x + y) % 10 = 1) : False",
+        "called_private_names": [],
+        "complete_existing_declaration": "private theorem nongrowing_outer_scalar\n    (x y : Nat) (hx : 0 < x)\n    (hback : (x + y) / 10 = 0)\n    (hout : x % 10 + (x + y) % 10 = 1) : False := by\n  omega",
+        "start_js_character": 5284,
+        "end_js_character_exclusive": 5444,
+        "start_utf8_byte": 5395,
+        "end_utf8_byte_exclusive": 5555,
+        "declaration_bytes": 160,
+        "declaration_sha256": "772d4d36f79d696dfa2a93bcf38d98bae6c3198379d78fcef3bed2ee9cadb83c",
+        "exact_original_substring": true,
+        "byte_range_convention": "zero-based UTF-8, start inclusive, end exclusive",
+        "line_end_inclusive": 138
+      },
+      {
+        "name": "nongrowing_impossible",
+        "kind": "theorem",
+        "private": true,
+        "line": 140,
+        "complete_header": "private theorem nongrowing_impossible\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)\n    (hng : carry p L = 0) (hzero : nextColumns p L 0 = 1) : False",
+        "called_private_names": [
+          "nongrowing_outer_scalar"
+        ],
+        "complete_existing_declaration": "private theorem nongrowing_impossible\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)\n    (hng : carry p L = 0) (hzero : nextColumns p L 0 = 1) : False := by\n  have hc0 : carry p 0 = 0 := rfl\n  have hback := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have hback' : (p 0 + carry p (L - 1)) / 10 = 0 := by\n    simpa only [Nat.sub_zero, hng] using hback.symm\n  have he := folded_emission_no_overflow p L 0 ha.1 ha.2.2.2.1 hng\n  have hout : p 0 % 10 + (p 0 + carry p (L - 1)) % 10 = 1 := by\n    simpa only [Nat.sub_zero, hc0, Nat.add_zero] using he.symm.trans hzero\n  exact nongrowing_outer_scalar (p 0) (carry p (L - 1)) ha.2.1 hback' hout",
+        "start_js_character": 5446,
+        "end_js_character_exclusive": 6095,
+        "start_utf8_byte": 5557,
+        "end_utf8_byte_exclusive": 6208,
+        "declaration_bytes": 651,
+        "declaration_sha256": "cf431bab4aa0b795eba03c87b7a609dc855d563cf6b624895f2a0ba23b67da94",
+        "exact_original_substring": true,
+        "byte_range_convention": "zero-based UTF-8, start inclusive, end exclusive",
+        "line_end_inclusive": 150
+      },
+      {
+        "name": "growing_second_zero_remainder",
+        "kind": "theorem",
+        "private": true,
+        "line": 173,
+        "complete_header": "private theorem growing_second_zero_remainder\n    (x a h b q : Nat) (_hx : x ≤ 18) (_ha : a ≤ 1)\n    (_hh : h ≤ 1) (_hb : b ≤ 1) (hq : q = 10 ∨ q = 11)\n    (_hl : a = (x+1)/10) (_hback : h = (x+b)/10)\n    (_hout : (x+1)%10 + (q+h)%10 = q-10) :\n    x = 9 ∧ a = 1 ∧ h = 0 ∧ b = 0",
+        "called_private_names": [],
+        "complete_existing_declaration": "private theorem growing_second_zero_remainder\n    (x a h b q : Nat) (_hx : x ≤ 18) (_ha : a ≤ 1)\n    (_hh : h ≤ 1) (_hb : b ≤ 1) (hq : q = 10 ∨ q = 11)\n    (_hl : a = (x+1)/10) (_hback : h = (x+b)/10)\n    (_hout : (x+1)%10 + (q+h)%10 = q-10) :\n    x = 9 ∧ a = 1 ∧ h = 0 ∧ b = 0 := by\n  have hhcase : h = 0 ∨ h = 1 := by omega\n  rcases hq with rfl | rfl <;> rcases hhcase with rfl | rfl <;>\n    simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceSub] at _hout\n  all_goals\n    refine ⟨?_,?_,?_,?_⟩ <;> omega",
+        "start_js_character": 6798,
+        "end_js_character_exclusive": 7301,
+        "start_utf8_byte": 6949,
+        "end_utf8_byte_exclusive": 7474,
+        "declaration_bytes": 525,
+        "declaration_sha256": "d36921cfe5d002b5dbc497c5d6154428ce73071669593a25813531471d9e0bf2",
+        "exact_original_substring": true,
+        "byte_range_convention": "zero-based UTF-8, start inclusive, end exclusive",
+        "line_end_inclusive": 183
+      },
+      {
+        "name": "growing_one_zero_eleven_third",
+        "kind": "theorem",
+        "private": true,
+        "line": 185,
+        "complete_header": "private theorem growing_one_zero_eleven_third\n    (x a h : Nat) (_hx : x ≤ 18) (_ha : a ≤ 1) (_hh : h ≤ 1)\n    (_hl : a = (x+1)/10) (_hback : 0 = (x+h)/10)\n    (_hout : (x+1)%10 + 9 = 11) :\n    x = 1 ∧ a = 0",
+        "called_private_names": [],
+        "complete_existing_declaration": "private theorem growing_one_zero_eleven_third\n    (x a h : Nat) (_hx : x ≤ 18) (_ha : a ≤ 1) (_hh : h ≤ 1)\n    (_hl : a = (x+1)/10) (_hback : 0 = (x+h)/10)\n    (_hout : (x+1)%10 + 9 = 11) :\n    x = 1 ∧ a = 0 := by\n  refine ⟨?_,?_⟩ <;> omega",
+        "start_js_character": 7303,
+        "end_js_character_exclusive": 7543,
+        "start_utf8_byte": 7476,
+        "end_utf8_byte_exclusive": 7728,
+        "declaration_bytes": 252,
+        "declaration_sha256": "6842db09ec828da06e073a43209f689bc3046c084ab1d59fcbf42b827d772678",
+        "exact_original_substring": true,
+        "byte_range_convention": "zero-based UTF-8, start inclusive, end exclusive",
+        "line_end_inclusive": 190
+      },
+      {
+        "name": "incoming_one_zero_eleven",
+        "kind": "theorem",
+        "private": true,
+        "line": 233,
+        "complete_header": "private theorem incoming_one_zero_eleven\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (hL : 4 ≤ L)\n    (h0 : nextColumns p L 0 = 1)\n    (h1 : nextColumns p L 1 = 0) (h2 : nextColumns p L 2 = 11) :\n    carry p L = 1 ∧ p 0 = 10 ∧ p 1 = 9 ∧ p 2 = 1 ∧\n      carry p 1 = 1 ∧ carry p 2 = 1 ∧ carry p 3 = 0 ∧\n      carry p (L-1) = 0 ∧ carry p (L-2) = 0",
+        "called_private_names": [
+          "growing_head",
+          "growing_emission",
+          "high_transition",
+          "growing_head_small",
+          "nongrowing_impossible",
+          "growing_second_zero_remainder",
+          "growing_one_zero_eleven_third"
+        ],
+        "complete_existing_declaration": "private theorem incoming_one_zero_eleven\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (hL : 4 ≤ L)\n    (h0 : nextColumns p L 0 = 1)\n    (h1 : nextColumns p L 1 = 0) (h2 : nextColumns p L 2 = 11) :\n    carry p L = 1 ∧ p 0 = 10 ∧ p 1 = 9 ∧ p 2 = 1 ∧\n      carry p 1 = 1 ∧ carry p 2 = 1 ∧ carry p 3 = 0 ∧\n      carry p (L-1) = 0 ∧ carry p (L-2) = 0 := by\n  have hg : carry p L = 1 := by\n    have hbit := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n    by_cases hn : carry p L = 0\n    · exact (nongrowing_impossible p L ha hn h0).elim\n    · omega\n  obtain ⟨hp0,hl1⟩ := growing_head_small _ _ _ 1 (by decide) (by decide)\n    (growing_head p L 1 ha hg h0)\n  have hh1b := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hh2b := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)\n  have hl2b := carry_bounded p L ha.2.2.1 2 (by omega)\n  have hl2 : carry p 2 = (p 1+1)/10 := by\n    simpa only [hl1] using (folded_carry_transition p L 1 (by omega) ha.2.2.2.1).1\n  have ht1 := high_transition p L 1 ha (by omega)\n  have he1 := growing_emission p L 1 ha (by omega) (by omega) hg\n  change nextColumns p L 1 = (p 1+carry p 1)%10 + (p 0+carry p (L-1))%10 at he1\n  rw [h1,hp0,hl1] at he1\n  obtain ⟨hp1,hl2',hh1,hh2⟩ := growing_second_zero_remainder\n    (p 1) (carry p 2) (carry p (L-1)) (carry p (L-2)) 10\n    (ha.2.2.1 1 (by omega)) hl2b hh1b hh2b (Or.inl rfl) hl2 ht1 he1.symm\n  have hh3b := carry_bounded p L ha.2.2.1 (L-3) (Nat.sub_le L 3)\n  have hl3b := carry_bounded p L ha.2.2.1 3 (by omega)\n  have hl3 : carry p 3 = (p 2+1)/10 := by\n    simpa only [hl2'] using (folded_carry_transition p L 2 (by omega) ha.2.2.2.1).1\n  have ht2 : 0 = (p 2+carry p (L-3))/10 := by\n    simpa only [hh2] using high_transition p L 2 ha (by omega)\n  have he2 := growing_emission p L 2 ha (by omega) (by omega) hg\n  change nextColumns p L 2 = (p 2+carry p 2)%10 + (p 1+carry p (L-2))%10 at he2\n  rw [h2,hp1,hl2',hh2] at he2\n  simp only [Nat.add_zero,Nat.reduceMod] at he2\n  obtain ⟨hp2,hl3'⟩ := growing_one_zero_eleven_third\n    (p 2) (carry p 3) (carry p (L-3))\n    (ha.2.2.1 2 (by omega)) hl3b hh3b hl3 ht2 he2.symm\n  exact ⟨hg,hp0,hp1,hp2,hl1,hl2',hl3',hh1,hh2⟩",
+        "start_js_character": 9684,
+        "end_js_character_exclusive": 11833,
+        "start_utf8_byte": 9918,
+        "end_utf8_byte_exclusive": 12105,
+        "declaration_bytes": 2187,
+        "declaration_sha256": "aca5f9fb3427b92f91801419ba7b8c1e578990e05661ba97b6943e707a90aa32",
+        "exact_original_substring": true,
+        "byte_range_convention": "zero-based UTF-8, start inclusive, end exclusive",
+        "line_end_inclusive": 272
+      }
+    ],
+    "joined_declaration_text": "private def GrowingHead (x a b y : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  y + 10*a = x+1 ∧ 1 = (x+b)/10\n\nprivate theorem growing_head\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :\n    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by\n  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have he := next_column_overflow_outer p L ha.1 hg\n  refine ⟨ha.2.2.1 0 ha.1,\n    carry_bounded p L ha.2.2.1 1 ha.1,\n    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩\n  · simpa only [hy] using he\n  · simpa only [Nat.sub_zero, hg] using ht\n\nprivate theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by\n  have hprev : i-1 < L := by omega\n  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1\n  have hi1 : i-1+1 = i := by omega\n  have hi2 : L-1-(i-1) = L-i := by omega\n  rw [hi1, hi2] at hdelay\n  have he := folded_emission_overflow p L i hfit hg\n  rw [hdelay] at he\n  exact he\n\nprivate theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2\n\nprivate theorem growing_head_small\n    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)\n    (h : GrowingHead x a b y) :\n    x = y+9 ∧ a = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩\n  omega\n\nprivate theorem nongrowing_outer_scalar\n    (x y : Nat) (hx : 0 < x)\n    (hback : (x + y) / 10 = 0)\n    (hout : x % 10 + (x + y) % 10 = 1) : False := by\n  omega\n\nprivate theorem nongrowing_impossible\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)\n    (hng : carry p L = 0) (hzero : nextColumns p L 0 = 1) : False := by\n  have hc0 : carry p 0 = 0 := rfl\n  have hback := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have hback' : (p 0 + carry p (L - 1)) / 10 = 0 := by\n    simpa only [Nat.sub_zero, hng] using hback.symm\n  have he := folded_emission_no_overflow p L 0 ha.1 ha.2.2.2.1 hng\n  have hout : p 0 % 10 + (p 0 + carry p (L - 1)) % 10 = 1 := by\n    simpa only [Nat.sub_zero, hc0, Nat.add_zero] using he.symm.trans hzero\n  exact nongrowing_outer_scalar (p 0) (carry p (L - 1)) ha.2.1 hback' hout\n\nprivate theorem growing_second_zero_remainder\n    (x a h b q : Nat) (_hx : x ≤ 18) (_ha : a ≤ 1)\n    (_hh : h ≤ 1) (_hb : b ≤ 1) (hq : q = 10 ∨ q = 11)\n    (_hl : a = (x+1)/10) (_hback : h = (x+b)/10)\n    (_hout : (x+1)%10 + (q+h)%10 = q-10) :\n    x = 9 ∧ a = 1 ∧ h = 0 ∧ b = 0 := by\n  have hhcase : h = 0 ∨ h = 1 := by omega\n  rcases hq with rfl | rfl <;> rcases hhcase with rfl | rfl <;>\n    simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceSub] at _hout\n  all_goals\n    refine ⟨?_,?_,?_,?_⟩ <;> omega\n\nprivate theorem growing_one_zero_eleven_third\n    (x a h : Nat) (_hx : x ≤ 18) (_ha : a ≤ 1) (_hh : h ≤ 1)\n    (_hl : a = (x+1)/10) (_hback : 0 = (x+h)/10)\n    (_hout : (x+1)%10 + 9 = 11) :\n    x = 1 ∧ a = 0 := by\n  refine ⟨?_,?_⟩ <;> omega\n\nprivate theorem incoming_one_zero_eleven\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (hL : 4 ≤ L)\n    (h0 : nextColumns p L 0 = 1)\n    (h1 : nextColumns p L 1 = 0) (h2 : nextColumns p L 2 = 11) :\n    carry p L = 1 ∧ p 0 = 10 ∧ p 1 = 9 ∧ p 2 = 1 ∧\n      carry p 1 = 1 ∧ carry p 2 = 1 ∧ carry p 3 = 0 ∧\n      carry p (L-1) = 0 ∧ carry p (L-2) = 0 := by\n  have hg : carry p L = 1 := by\n    have hbit := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n    by_cases hn : carry p L = 0\n    · exact (nongrowing_impossible p L ha hn h0).elim\n    · omega\n  obtain ⟨hp0,hl1⟩ := growing_head_small _ _ _ 1 (by decide) (by decide)\n    (growing_head p L 1 ha hg h0)\n  have hh1b := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hh2b := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)\n  have hl2b := carry_bounded p L ha.2.2.1 2 (by omega)\n  have hl2 : carry p 2 = (p 1+1)/10 := by\n    simpa only [hl1] using (folded_carry_transition p L 1 (by omega) ha.2.2.2.1).1\n  have ht1 := high_transition p L 1 ha (by omega)\n  have he1 := growing_emission p L 1 ha (by omega) (by omega) hg\n  change nextColumns p L 1 = (p 1+carry p 1)%10 + (p 0+carry p (L-1))%10 at he1\n  rw [h1,hp0,hl1] at he1\n  obtain ⟨hp1,hl2',hh1,hh2⟩ := growing_second_zero_remainder\n    (p 1) (carry p 2) (carry p (L-1)) (carry p (L-2)) 10\n    (ha.2.2.1 1 (by omega)) hl2b hh1b hh2b (Or.inl rfl) hl2 ht1 he1.symm\n  have hh3b := carry_bounded p L ha.2.2.1 (L-3) (Nat.sub_le L 3)\n  have hl3b := carry_bounded p L ha.2.2.1 3 (by omega)\n  have hl3 : carry p 3 = (p 2+1)/10 := by\n    simpa only [hl2'] using (folded_carry_transition p L 2 (by omega) ha.2.2.2.1).1\n  have ht2 : 0 = (p 2+carry p (L-3))/10 := by\n    simpa only [hh2] using high_transition p L 2 ha (by omega)\n  have he2 := growing_emission p L 2 ha (by omega) (by omega) hg\n  change nextColumns p L 2 = (p 2+carry p 2)%10 + (p 1+carry p (L-2))%10 at he2\n  rw [h2,hp1,hl2',hh2] at he2\n  simp only [Nat.add_zero,Nat.reduceMod] at he2\n  obtain ⟨hp2,hl3'⟩ := growing_one_zero_eleven_third\n    (p 2) (carry p 3) (carry p (L-3))\n    (ha.2.2.1 2 (by omega)) hl3b hh3b hl3 ht2 he2.symm\n  exact ⟨hg,hp0,hp1,hp2,hl1,hl2',hl3',hh1,hh2⟩\n",
+    "joined_declaration_bytes": 5428,
+    "joined_declaration_sha256": "61e18605cf3c482f2d3d9f5eb1fef91ff54d4a899506cee541be86a9a8c84b7d",
+    "join_normalization": "Exact original declaration substrings in source order, separated by two LF characters, followed by one LF; each individual body and its byte range are literal.",
+    "direct_public_project_API": [
+      {
+        "name": "Admissible",
+        "namespace": "FoldedDecimal",
+        "public": true,
+        "complete_header": "def Admissible (L : Nat) (q : Nat → Nat) : Prop",
+        "line": 1520,
+        "qualified_name": "FoldedDecimal.Admissible",
+        "supplier": {
+          "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+          "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        }
+      },
+      {
+        "name": "carry",
+        "namespace": "DecimalDigits",
+        "public": true,
+        "complete_header": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10",
+        "line": 526,
+        "qualified_name": "DecimalDigits.carry",
+        "supplier": {
+          "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+          "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        }
+      },
+      {
+        "name": "carry_bounded",
+        "namespace": "DecimalDigits",
+        "public": true,
+        "complete_header": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1",
+        "line": 554,
+        "qualified_name": "DecimalDigits.carry_bounded",
+        "supplier": {
+          "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+          "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        }
+      },
+      {
+        "name": "nextColumns",
+        "namespace": "FoldedDecimal",
+        "public": true,
+        "complete_header": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat",
+        "line": 1152,
+        "qualified_name": "FoldedDecimal.nextColumns",
+        "supplier": {
+          "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+          "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        }
+      },
+      {
+        "name": "folded_carry_transition",
+        "namespace": "FoldedDecimal",
+        "public": true,
+        "complete_header": "theorem folded_carry_transition (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10",
+        "line": 1241,
+        "qualified_name": "FoldedDecimal.folded_carry_transition",
+        "supplier": {
+          "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+          "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        }
+      },
+      {
+        "name": "next_column_overflow_outer",
+        "namespace": "FoldedDecimal",
+        "public": true,
+        "complete_header": "theorem next_column_overflow_outer (q : Nat → Nat) (L : Nat)\n    (hL : 0 < L) (hc : carry q L = 1) :\n    nextColumns q L 0 + 10 * carry q 1 = q 0 + 1",
+        "line": 1206,
+        "qualified_name": "FoldedDecimal.next_column_overflow_outer",
+        "supplier": {
+          "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+          "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        }
+      },
+      {
+        "name": "folded_delay_update",
+        "namespace": "FoldedDecimal",
+        "public": true,
+        "complete_header": "theorem folded_delay_update (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    extended q L (L - (i + 1)) =\n      (q i + carry q (L - 1 - i)) % 10",
+        "line": 1271,
+        "qualified_name": "FoldedDecimal.folded_delay_update",
+        "supplier": {
+          "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+          "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        }
+      },
+      {
+        "name": "folded_emission_overflow",
+        "namespace": "FoldedDecimal",
+        "public": true,
+        "complete_header": "theorem folded_emission_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hc : carry q L = 1) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + extended q L (L - i)",
+        "line": 1262,
+        "qualified_name": "FoldedDecimal.folded_emission_overflow",
+        "supplier": {
+          "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+          "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        }
+      },
+      {
+        "name": "folded_emission_no_overflow",
+        "namespace": "FoldedDecimal",
+        "public": true,
+        "complete_header": "theorem folded_emission_no_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + (q i + carry q (L - 1 - i)) % 10",
+        "line": 1252,
+        "qualified_name": "FoldedDecimal.folded_emission_no_overflow",
+        "supplier": {
+          "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+          "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        }
+      }
+    ],
+    "qualified_private_self_calls": [],
+    "uncopied_private_dependencies": [],
+    "public_import_covers_all_project_dependencies": true,
+    "accepted_body_reproofs": 0,
+    "role": "Literal accepted private glue extraction only; root owns any new fourth-column endpoint.",
+    "public_definition_bodies": [
+      {
+        "name": "carry",
+        "namespace": "DecimalDigits",
+        "qualified_name": "DecimalDigits.carry",
+        "public": true,
+        "line": 526,
+        "start_js_character": 18949,
+        "start_utf8_byte": 19237,
+        "end_utf8_byte_exclusive": 19325,
+        "complete_definition": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10",
+        "bytes": 88,
+        "sha256": "e9fe66a0d122d0d399626b367d4d0f66b32b4619488351b915f8661934abbf73"
+      },
+      {
+        "name": "nextColumns",
+        "namespace": "FoldedDecimal",
+        "qualified_name": "FoldedDecimal.nextColumns",
+        "public": true,
+        "line": 1152,
+        "start_js_character": 42857,
+        "start_utf8_byte": 43686,
+        "end_utf8_byte_exclusive": 43839,
+        "complete_definition": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i",
+        "bytes": 153,
+        "sha256": "8b16f5902ee8a3fb3e66066da482b5be654317ffa6c8a281d1fa818969522be6"
+      },
+      {
+        "name": "Admissible",
+        "namespace": "FoldedDecimal",
+        "qualified_name": "FoldedDecimal.Admissible",
+        "public": true,
+        "line": 1520,
+        "start_js_character": 58023,
+        "start_utf8_byte": 59153,
+        "end_utf8_byte_exclusive": 59359,
+        "complete_definition": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)",
+        "bytes": 206,
+        "sha256": "ebdf3054c4b516ca7ae3586743e7b35f978d76074b1acba4aefb0c669644feca"
+      },
+      {
+        "name": "extended",
+        "namespace": "DecimalDigits",
+        "qualified_name": "DecimalDigits.extended",
+        "public": true,
+        "line": 820,
+        "start_js_character": 30009,
+        "start_utf8_byte": 30550,
+        "end_utf8_byte_exclusive": 30643,
+        "complete_definition": "def extended (q : Nat → Nat) (L i : Nat) : Nat :=\n  if i < L then output q i else carry q L",
+        "bytes": 93,
+        "sha256": "fa5d4de872fb189451e7ddaebc1b3fcd20a73d54531fe0ae994550cfad09cf42"
+      }
+    ],
+    "direct_core_names": [
+      "Nat.sub_le",
+      "Nat.le_refl",
+      "Nat.sub_zero",
+      "Nat.add_zero",
+      "Nat.reduceAdd",
+      "Nat.reduceMod",
+      "Nat.reduceSub",
+      "Or.inl",
+      "Eq.symm",
+      "Eq.trans",
+      "False.elim"
+    ],
+    "tactic_syntax_used": [
+      "by_cases",
+      "change",
+      "decide",
+      "exact",
+      "have",
+      "obtain",
+      "omega",
+      "rcases",
+      "refine",
+      "rfl",
+      "rw",
+      "simp",
+      "simpa",
+      "all_goals"
+    ],
+    "source_context_is_metadata_only": true,
+    "historical_resource_options_not_part_of_copied_declarations": [
+      "set_option maxRecDepth 100000",
+      "set_option maxHeartbeats 4000000"
+    ],
+    "copy_resource_policy": "The ten exact declaration bodies contain no set_option commands. The accepted donor's surrounding maxRecDepth 100000 and maxHeartbeats 4000000 are historical context, not a requested option change. No claim is made that a new destination module has been compiled under its current default limits.",
+    "closed_scope": "Static named-dependency closure of the exact accepted incoming_one_zero_eleven declaration. No new Lean proof, compilation, replay, or mathematical reproof was performed.",
+    "sixteen_original_acceptance": {
+      "pin": {
+        "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-52008764955-1/ORIGINAL_RESULT.json",
+        "blob": "a6b1d91444b13db9820b6cf46116e57361423925",
+        "bytes": 140178,
+        "sha256": "3598955ba6f7864ac835af3469dc5c0ab1d3eb5d1894dd475409fb2682a559db"
+      },
+      "identity": {
+        "head": "e85edc08c3d53786d1a8d8bfe6e9f0383862a930",
+        "run_id": 52008764955,
+        "job_id": 160805931608,
+        "run_attempt": 1
+      },
+      "selected_record": {
+        "status": "STANDALONE_ACCEPTED_MODULE",
+        "module": "P196.Actual196NongrowthAdjacency.SixteenNineNineFivePredecessorProfile",
+        "source_commit": "e85edc08c3d53786d1a8d8bfe6e9f0383862a930",
+        "original_source_packet_commit": "86d5a95bac1b5ca1f0f87df55ad2e5c14c12b885",
+        "source_sha256": "04d542d5452eadc89a8e05fc29e98399bdd83be3d46900a242372516b69b4d7e",
+        "source_bytes": 26979,
+        "object": {
+          "bytes": 3863312,
+          "sha256": "c526c343b3484bcf53a8cb14eb2ce8ee13c57fd3bb0fdb17a4e2ead4e2745494"
+        },
+        "trace": null,
+        "canonical_replay_key": null,
+        "endpoints": [
+          "P196.Actual196NongrowthAdjacency.SixteenNineNineFivePredecessorProfile.actual196_sixteen_nine_nine_five_predecessor_profile"
+        ],
+        "explicit_imported_types": 1,
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.SixteenNineNineFivePredecessorProfile.actual196_sixteen_nine_nine_five_predecessor_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "stage_receipts": [
+          {
+            "name": "02-compile",
+            "sha256": "0f570762be39821fc627cd6abccc810fe0cad3a25f47ad66b07f30f015136810",
+            "status": "PASS"
+          },
+          {
+            "name": "02-replay",
+            "sha256": "34894e6f6a549788f3dffe858a187ad5b165733ab0b3b498d656f40801a4f9c3",
+            "status": "PASS"
+          },
+          {
+            "name": "02-audit",
+            "sha256": "e3192f981fa1c97b3dfb970fdc4aa534beabca8e08e805a9976b42decc2f1dce",
+            "status": "PASS"
+          }
+        ],
+        "dependency_context_sha256": "9d0a2845f58dc0ff6acdfc4bed6a834cca7fd9e51b18e1d68261c5b03c517632",
+        "checker": {
+          "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+        },
+        "old_module_builds": 0,
+        "old_module_replays": 0,
+        "old_mathematical_credit": 0,
+        "canonical_verifier_invoked": false,
+        "ledger_written": false
+      },
+      "source_identity_exact": true,
+      "record_values_equal_saved_lookup": true
+    },
+    "private_actual_constructor_separate": {
+      "name": "actual_predecessor",
+      "kind": "theorem",
+      "private": true,
+      "line": 78,
+      "complete_header": "private theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i",
+      "complete_declaration": "private theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm"
+    },
+    "private_actual_constructor_separate_included_in_generic_closure": false
+  },
+  "foundation": {
+    "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+    "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+    "bytes": 218799,
+    "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+  },
+  "scalar_bounded_corroboration": {
+    "assignments": 38,
+    "solutions": [
+      {
+        "N": 1,
+        "H": 0,
+        "c": 0,
+        "h": 0
+      },
+      {
+        "N": 1,
+        "H": 1,
+        "c": 0,
+        "h": 0
+      },
+      {
+        "N": 10,
+        "H": 0,
+        "c": 1,
+        "h": 1
+      },
+      {
+        "N": 10,
+        "H": 1,
+        "c": 1,
+        "h": 1
+      }
+    ],
+    "scope": "Bounded scalar corroboration only; Lean proof not run."
+  },
+  "author_static_checks": [
+    {
+      "name": "complete source identity",
+      "pass": true
+    },
+    {
+      "name": "complete audit identity",
+      "pass": true
+    },
+    {
+      "name": "one public full8 endpoint exact audit application",
+      "pass": true
+    },
+    {
+      "name": "literal accepted private closure appears exactly once",
+      "pass": true
+    },
+    {
+      "name": "no missing private dependency in prior independent lookup",
+      "pass": true
+    },
+    {
+      "name": "foundation-only import",
+      "pass": true
+    },
+    {
+      "name": "no sorry admit native_decide unsafe or axiom declarations",
+      "pass": true
+    },
+    {
+      "name": "no resource or linter options",
+      "pass": true
+    },
+    {
+      "name": "only strict stable source options",
+      "pass": true
+    },
+    {
+      "name": "complete four-column caller retained",
+      "pass": true
+    },
+    {
+      "name": "both exact fourth alternatives retained",
+      "pass": true
+    },
+    {
+      "name": "reflected fourth bound and actual quotient retained",
+      "pass": true
+    },
+    {
+      "name": "scalar corroboration fixed38",
+      "pass": true
+    }
+  ],
+  "author_check_count": 13,
+  "all_author_checks_pass": true,
+  "independent_review": null,
+  "native": {
+    "status": "NOT_RUN",
+    "accepted_count_credit": 0
+  },
+  "actions": {
+    "new_prefix_queries": 0,
+    "new_censuses": 0,
+    "accepted_proof_replays": 0,
+    "opaque_payload_acquisitions": 0,
+    "ref_mutations": 0
+  }
+}

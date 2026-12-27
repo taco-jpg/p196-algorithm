@@ -1,0 +1,25 @@
+(function applyNext72InventoryDelta(before,after,ops,direction){
+ const clone=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const get=(doc,path)=>path===""?doc:path.split("/").slice(1).map(x=>x.replace(/~1/g,"/").replace(/~0/g,"~")).reduce((o,k)=>o[k],doc);
+ const resolve=ref=>clone(get(ref.document==="before"?before:after,ref.pointer));
+ let out=clone(direction==="forward"?before:after);
+ const seq=direction==="forward"?ops:[...ops].reverse();
+ for(const op of seq){
+  const inverse=direction!=="forward",kind=inverse?({add:"remove",remove:"add",replace:"replace"})[op.op]:op.op;
+  const expected=inverse?op.after:op.before,replacement=inverse?op.before:op.after;
+  if(op.kind==="array"){
+   const arr=get(out,op.path),i=op.index;if(!Array.isArray(arr))throw Error("Not array "+op.path);
+   if(kind==="add"){if(i<0||i>arr.length)throw Error("Array insertion bounds");arr.splice(i,0,resolve(replacement));}
+   else{if(i<0||i>=arr.length||!same(arr[i],resolve(expected)))throw Error("Array exact old value "+op.path+"/"+i);if(kind==="remove")arr.splice(i,1);else arr[i]=resolve(replacement);}
+  }else{
+   const key=op.key,has=Object.prototype.hasOwnProperty.call(out,key);
+   if(kind==="add"){
+    if(has)throw Error("Root add collision "+key);const entries=Object.entries(out);entries.splice(op.key_index,0,[key,resolve(replacement)]);out=Object.fromEntries(entries);
+   }else{
+    if(!has||!same(out[key],resolve(expected)))throw Error("Root exact old value "+key);
+    if(kind==="remove")delete out[key];else out[key]=resolve(replacement);
+   }
+  }
+ }
+ return out;
+})

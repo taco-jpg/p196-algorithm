@@ -1,0 +1,37 @@
+function exactObjectDelta(before,after){
+const clone=x=>JSON.parse(JSON.stringify(x)),ops=[];
+function walk(a,b,p){
+ if(JSON.stringify(a)===JSON.stringify(b))return;
+ if(Array.isArray(a)&&Array.isArray(b)){
+  for(let i=0;i<Math.min(a.length,b.length);i++)walk(a[i],b[i],[...p,i]);
+  for(let i=a.length;i<b.length;i++)ops.push({path:p,kind:"array_append",index:i,after:clone(b[i])});
+  for(let i=a.length-1;i>=b.length;i--)ops.push({path:p,kind:"array_remove",index:i,before:clone(a[i])});
+  return;
+ }
+ if(a&&b&&typeof a==="object"&&typeof b==="object"&&!Array.isArray(a)&&!Array.isArray(b)){
+  if(Object.keys(a).some(k=>!(k in b))){ops.push({path:p,kind:"replace",before:clone(a),after:clone(b)});return;}
+  for(const k of Object.keys(a))walk(a[k],b[k],[...p,k]);
+  for(const k of Object.keys(b))if(!(k in a))ops.push({path:[...p,k],kind:"add",after:clone(b[k])});
+  return;
+ }
+ ops.push({path:p,kind:"replace",before:clone(a),after:clone(b)});
+}
+walk(before,after,[]);
+function apply(base,inverse){
+ let value=clone(base);
+ for(const op of inverse?[...ops].reverse():ops){
+  if(op.kind==="array_append"||op.kind==="array_remove"){
+   let a=value;for(const k of op.path)a=a[k];if(!Array.isArray(a))throw Error("array target");
+   const append=(op.kind==="array_append")!==inverse;
+   if(append){if(a.length!==op.index)throw Error("append preimage");a.push(clone(inverse?op.before:op.after));}
+   else{if(a.length!==op.index+1||JSON.stringify(a[op.index])!==JSON.stringify(inverse?op.after:op.before))throw Error("remove preimage");a.pop();}
+   continue;
+  }
+  if(op.path.length===0){value=clone(inverse?op.before:op.after);continue;}
+  let t=value;for(const k of op.path.slice(0,-1))t=t[k];const k=op.path.at(-1);
+  if(inverse&&op.kind==="add")delete t[k];else t[k]=clone(inverse?op.before:op.after);
+ }
+ return value;
+}
+return{operations:ops,complete_forward_exact:JSON.stringify(apply(before,false))===JSON.stringify(after),complete_inverse_exact:JSON.stringify(apply(after,true))===JSON.stringify(before)};
+}

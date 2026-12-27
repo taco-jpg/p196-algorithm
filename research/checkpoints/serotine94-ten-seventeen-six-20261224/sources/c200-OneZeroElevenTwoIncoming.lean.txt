@@ -1,0 +1,192 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_NOT_RUN. Fourth-column continuation for the SAME emitted row [1,0,11,2].
+The first-three private proof closure is copied literally from accepted source
+5a32c1cbfc6e175f293d1e24c09443a19173fdb8, with exact provenance in the companion contract.
+No prefix-table membership or actual196 occurrence is asserted.
+-/
+namespace Direct196Nongrowth.OneZeroElevenTwoIncoming
+open DecimalDigits FoldedDecimal Lychrel196
+set_option autoImplicit false
+set_option Elab.async false
+
+def OneZeroElevenTwoPorts (p : Nat → Nat) (L : Nat) : Prop :=
+  carry p L = 1 ∧ nextWidth p L = L + 1 ∧
+  p 0 = 10 ∧ p 1 = 9 ∧ p 2 = 1 ∧
+  carry p 1 = 1 ∧ carry p 2 = 1 ∧ carry p 3 = 0 ∧
+  carry p (L - 1) = 0 ∧ carry p (L - 2) = 0 ∧
+  carry p (L - 4) ≤ 1 ∧
+  ((p 3 = 1 ∧ carry p 4 = 0 ∧ carry p (L - 3) = 0) ∨
+   (p 3 = 10 ∧ carry p 4 = 1 ∧ carry p (L - 3) = 1))
+
+def OneZeroElevenTwoIncomingCover (p : Nat → Nat) (L : Nat) : Prop :=
+  Admissible L p ∧ 4 ≤ L ∧ carry p 0 = 0 ∧
+  nextColumns p L 0 = 1 ∧ nextColumns p L 1 = 0 ∧
+  nextColumns p L 2 = 11 ∧ nextColumns p L 3 = 2 ∧
+  OneZeroElevenTwoPorts p L
+
+private def GrowingHead (x a b y : Nat) : Prop :=
+  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧
+  y + 10*a = x+1 ∧ 1 = (x+b)/10
+
+private theorem growing_head
+    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)
+    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :
+    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by
+  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2
+  have he := next_column_overflow_outer p L ha.1 hg
+  refine ⟨ha.2.2.1 0 ha.1,
+    carry_bounded p L ha.2.2.1 1 ha.1,
+    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩
+  · simpa only [hy] using he
+  · simpa only [Nat.sub_zero, hg] using ht
+
+private theorem growing_emission
+    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)
+    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :
+    nextColumns p L i =
+      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by
+  have hprev : i-1 < L := by omega
+  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1
+  have hi1 : i-1+1 = i := by omega
+  have hi2 : L-1-(i-1) = L-i := by omega
+  rw [hi1, hi2] at hdelay
+  have he := folded_emission_overflow p L i hfit hg
+  rw [hdelay] at he
+  exact he
+
+private theorem high_transition
+    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :
+    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by
+  have hind : L-1-i = L-(i+1) := by omega
+  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2
+
+private theorem growing_head_small
+    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)
+    (h : GrowingHead x a b y) :
+    x = y+9 ∧ a = 1 := by
+  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩
+  omega
+
+private theorem nongrowing_outer_scalar
+    (x y : Nat) (hx : 0 < x)
+    (hback : (x + y) / 10 = 0)
+    (hout : x % 10 + (x + y) % 10 = 1) : False := by
+  omega
+
+private theorem nongrowing_impossible
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)
+    (hng : carry p L = 0) (hzero : nextColumns p L 0 = 1) : False := by
+  have hc0 : carry p 0 = 0 := rfl
+  have hback := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2
+  have hback' : (p 0 + carry p (L - 1)) / 10 = 0 := by
+    simpa only [Nat.sub_zero, hng] using hback.symm
+  have he := folded_emission_no_overflow p L 0 ha.1 ha.2.2.2.1 hng
+  have hout : p 0 % 10 + (p 0 + carry p (L - 1)) % 10 = 1 := by
+    simpa only [Nat.sub_zero, hc0, Nat.add_zero] using he.symm.trans hzero
+  exact nongrowing_outer_scalar (p 0) (carry p (L - 1)) ha.2.1 hback' hout
+
+private theorem growing_second_zero_remainder
+    (x a h b q : Nat) (_hx : x ≤ 18) (_ha : a ≤ 1)
+    (_hh : h ≤ 1) (_hb : b ≤ 1) (hq : q = 10 ∨ q = 11)
+    (_hl : a = (x+1)/10) (_hback : h = (x+b)/10)
+    (_hout : (x+1)%10 + (q+h)%10 = q-10) :
+    x = 9 ∧ a = 1 ∧ h = 0 ∧ b = 0 := by
+  have hhcase : h = 0 ∨ h = 1 := by omega
+  rcases hq with rfl | rfl <;> rcases hhcase with rfl | rfl <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceSub] at _hout
+  all_goals
+    refine ⟨?_,?_,?_,?_⟩ <;> omega
+
+private theorem growing_one_zero_eleven_third
+    (x a h : Nat) (_hx : x ≤ 18) (_ha : a ≤ 1) (_hh : h ≤ 1)
+    (_hl : a = (x+1)/10) (_hback : 0 = (x+h)/10)
+    (_hout : (x+1)%10 + 9 = 11) :
+    x = 1 ∧ a = 0 := by
+  refine ⟨?_,?_⟩ <;> omega
+
+private theorem incoming_one_zero_eleven
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (hL : 4 ≤ L)
+    (h0 : nextColumns p L 0 = 1)
+    (h1 : nextColumns p L 1 = 0) (h2 : nextColumns p L 2 = 11) :
+    carry p L = 1 ∧ p 0 = 10 ∧ p 1 = 9 ∧ p 2 = 1 ∧
+      carry p 1 = 1 ∧ carry p 2 = 1 ∧ carry p 3 = 0 ∧
+      carry p (L-1) = 0 ∧ carry p (L-2) = 0 := by
+  have hg : carry p L = 1 := by
+    have hbit := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+    by_cases hn : carry p L = 0
+    · exact (nongrowing_impossible p L ha hn h0).elim
+    · omega
+  obtain ⟨hp0,hl1⟩ := growing_head_small _ _ _ 1 (by decide) (by decide)
+    (growing_head p L 1 ha hg h0)
+  have hh1b := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)
+  have hh2b := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)
+  have hl2b := carry_bounded p L ha.2.2.1 2 (by omega)
+  have hl2 : carry p 2 = (p 1+1)/10 := by
+    simpa only [hl1] using (folded_carry_transition p L 1 (by omega) ha.2.2.2.1).1
+  have ht1 := high_transition p L 1 ha (by omega)
+  have he1 := growing_emission p L 1 ha (by omega) (by omega) hg
+  change nextColumns p L 1 = (p 1+carry p 1)%10 + (p 0+carry p (L-1))%10 at he1
+  rw [h1,hp0,hl1] at he1
+  obtain ⟨hp1,hl2',hh1,hh2⟩ := growing_second_zero_remainder
+    (p 1) (carry p 2) (carry p (L-1)) (carry p (L-2)) 10
+    (ha.2.2.1 1 (by omega)) hl2b hh1b hh2b (Or.inl rfl) hl2 ht1 he1.symm
+  have hh3b := carry_bounded p L ha.2.2.1 (L-3) (Nat.sub_le L 3)
+  have hl3b := carry_bounded p L ha.2.2.1 3 (by omega)
+  have hl3 : carry p 3 = (p 2+1)/10 := by
+    simpa only [hl2'] using (folded_carry_transition p L 2 (by omega) ha.2.2.2.1).1
+  have ht2 : 0 = (p 2+carry p (L-3))/10 := by
+    simpa only [hh2] using high_transition p L 2 ha (by omega)
+  have he2 := growing_emission p L 2 ha (by omega) (by omega) hg
+  change nextColumns p L 2 = (p 2+carry p 2)%10 + (p 1+carry p (L-2))%10 at he2
+  rw [h2,hp1,hl2',hh2] at he2
+  simp only [Nat.add_zero,Nat.reduceMod] at he2
+  obtain ⟨hp2,hl3'⟩ := growing_one_zero_eleven_third
+    (p 2) (carry p 3) (carry p (L-3))
+    (ha.2.2.1 2 (by omega)) hl3b hh3b hl3 ht2 he2.symm
+  exact ⟨hg,hp0,hp1,hp2,hl1,hl2',hl3',hh1,hh2⟩
+
+private theorem growing_fourth
+    (N c h H : Nat) (_hN : N ≤ 18) (_hH : H ≤ 1)
+    (_low : c = N / 10) (_high : h = (N + H) / 10)
+    (_out : N % 10 + (1 + h) % 10 = 2) :
+    (N = 1 ∧ c = 0 ∧ h = 0) ∨ (N = 10 ∧ c = 1 ∧ h = 1) := by
+  omega
+
+theorem one_zero_eleven_two_incoming_cover
+    (p : Nat → Nat) (L : Nat)
+    (ha : Admissible L p) (hL : 4 ≤ L)
+    (hhead : nextColumns p L 0 = 1)
+    (hsecond : nextColumns p L 1 = 0)
+    (hthird : nextColumns p L 2 = 11)
+    (hfourth : nextColumns p L 3 = 2) :
+    OneZeroElevenTwoIncomingCover p L := by
+  obtain ⟨hg, hp0, hp1, hp2, lowOne, lowTwo, lowThree, highOne, highTwo⟩ :=
+    incoming_one_zero_eleven p L ha hL hhead hsecond hthird
+  have fitThree : 3 < L := by omega
+  have bound3 : p 3 ≤ 18 := ha.2.2.1 3 fitThree
+  have highFourBound : carry p (L - 4) ≤ 1 :=
+    carry_bounded p L ha.2.2.1 (L - 4) (Nat.sub_le L 4)
+  have lowFourth : carry p 4 = p 3 / 10 := by
+    simpa only [Nat.reduceAdd, lowThree, Nat.add_zero] using
+      (folded_carry_transition p L 3 fitThree ha.2.2.2.1).1
+  have highThird : carry p (L - 3) =
+      (p 3 + carry p (L - 4)) / 10 := by
+    simpa only [Nat.reduceAdd] using high_transition p L 3 ha fitThree
+  have emission := growing_emission p L 3 ha (by decide) fitThree hg
+  have fourthLaw :
+      p 3 % 10 + (1 + carry p (L - 3)) % 10 = 2 := by
+    simpa only [Nat.reduceSub, lowThree, hp2, hfourth, Nat.add_zero]
+      using emission.symm
+  have fourth := growing_fourth (p 3) (carry p 4)
+    (carry p (L - 3)) (carry p (L - 4))
+    bound3 highFourBound lowFourth highThird fourthLaw
+  have width : nextWidth p L = L + 1 := by
+    simp [nextWidth, hg]
+  have zero : carry p 0 = 0 := rfl
+  exact ⟨ha, hL, zero, hhead, hsecond, hthird, hfourth,
+    hg, width, hp0, hp1, hp2, lowOne, lowTwo, lowThree,
+    highOne, highTwo, highFourBound, fourth⟩
+
+end Direct196Nongrowth.OneZeroElevenTwoIncoming
