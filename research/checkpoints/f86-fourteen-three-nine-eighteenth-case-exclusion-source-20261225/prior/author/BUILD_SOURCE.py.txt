@@ -1,0 +1,60 @@
+"""Render new source text and exact complete types; never invoke Lean or a model."""
+from pathlib import Path
+import json,re,hashlib
+R=Path('/home/agent/uniform_three_nine_eighteenth_0001');P=R/'packet';P.mkdir(parents=True,exist_ok=True)
+B=Path('/home/agent/uniform_three_fifteenth_nine_0001/packet')
+oldmod='OuterElevenTenEightSeventeenFourteenThreeNineSeventeenthSupport'
+newmod='OuterElevenTenEightSeventeenFourteenThreeNineEighteenthSupport'
+oldend='actual196_0001000_ten_eight_seventeen_fourteen_three_nine_seventeenth_support'
+newend='actual196_0001000_ten_eight_seventeen_fourteen_three_nine_eighteenth_support'
+prefix='P196.Actual196NongrowthAdjacency.'
+s=(B/(oldmod+'.lean.txt')).read_text();a=(B/'FullTypeAudit.lean.txt').read_text()
+def fp(t):
+ b=t.encode();return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'mode':'100644'}
+def put(n,v):
+ p=P/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(v if isinstance(v,str) else json.dumps(v,ensure_ascii=False,indent=2)+'\n')
+matches=list(re.finditer(r'^(?:private )?theorem ([A-Za-z0-9_]+)',s,re.M));decls={}
+for i,m in enumerate(matches):
+ end=matches[i+1].start() if i+1<len(matches) else s.index('\n#print axioms',m.start())
+ decls[m.group(1)]=(m.start(),end,s[m.start():end])
+names=[m.group(1) for m in matches if m.start()<s.index('private theorem sixteenth_scalar')]
+names+=['future_prefix_zero','future_zero_pair','future_sixteenth_nine','incoming_nine_bound']
+assert len(names)==30 and len(set(names))==30
+copies=''.join(decls[n][2] for n in names)
+opens=s[s.index('open DecimalDigits'):s.index('private theorem first_eight_coordinates')]
+oldtype=s.split('theorem '+oldend,1)[1].split(' := by\n',1)[0]
+audit_type=a.split('\nexample',1)[1].split(' := by\n',1)[0]
+marker='    columnSum d L 7 = 4 → columnSum d L 8 = 9 → columnSum d L 9 = 17 →\n'
+assert oldtype.count(marker)==1 and audit_type.count(marker)==1
+head,body=oldtype.split(marker);ahead,abody=audit_type.split(marker)
+appendix='''    (columnSum d L 10 = 14 → columnSum d L 14 = 3 → columnSum d L 15 = 9 →
+      (Q (columnSum d L) L 17 = 7 →
+        21 ≤ L ∧ columnSum d L 18 = 1 ∧ T (columnSum d L) L 18 = 4 ∧
+        (R (columnSum d L) L 18 = 8 ∨ R (columnSum d L) L 18 = 9) ∧
+        (Q (columnSum d L) L 18 = 16 ∨ Q (columnSum d L) L 18 = 17 ∨
+          Q (columnSum d L) L 18 = 18) ∧
+        carry (columnSum d L) (L - 19) = 1 ∧ 9 ≤ columnSum d L 19) ∧
+      (Q (columnSum d L) L 17 = 8 →
+        (columnSum d L 18 = 2 ∧ T (columnSum d L) L 18 = 5 ∧
+          R (columnSum d L) L 18 = 10 ∧ Q (columnSum d L) L 18 = 1) ∨
+        (columnSum d L 18 = 3 ∧ T (columnSum d L) L 18 = 7 ∧
+          R (columnSum d L) L 18 = 15 ∧ Q (columnSum d L) L 18 = 10)))'''
+newtype=head+marker+'    (\n'+body+'\n    ) ∧\n'+appendix
+newaudit=ahead+marker+'    (\n'+abody+'\n    ) ∧\n'+appendix
+header='import '+prefix+oldmod+'\n\n/-!\nSOURCE_ONLY_UNCOMPILED. The complete prior result and original telescope are retained.\nNew Eighteenth constraints join the SAME growing predecessor with the actual future B/C/D rows.\nNo new width premise, model evaluation, native stage, provider acquisition or admission is claimed.\n-/\nnamespace '+prefix+newmod+'\n\n'+opens
+proof=(R/'fragments/endpoint_proof.lean.txt').read_text();helpers=(R/'fragments/new_helpers.lean.txt').read_text()
+source=header+copies+helpers+'\ntheorem '+newend+newtype+' := by\n'+proof+'\n#print axioms '+newend+'\n\nend '+prefix+newmod+'\n'
+audit='import '+prefix+newmod+'\n\n'+opens+'example'+newaudit+' := by\n  exact '+prefix+newmod+'.'+newend+'\n    t ht d L hcan hL hcU hcT hcR hQ hg h0 h1 h2 hpal hQone hUthree\n\n#print axioms '+prefix+newmod+'.'+newend+'\n'
+put(newmod+'.lean.txt',source);put('FullTypeAudit.lean.txt',audit)
+types={'schema':1,'module':prefix+newmod,'endpoint':prefix+newmod+'.'+newend,'original_binders':17,'original_premises':14,'conclusion_implications':5,'complete_source_type':newtype,'complete_literal_audit_type':newaudit,'prior_complete_source_type':oldtype,'prior_complete_literal_audit_type':audit_type,'new_appendix':appendix,'source':{'file':newmod+'.lean.txt',**fp(source)},'audit':{'file':'FullTypeAudit.lean.txt',**fp(audit)}}
+put('PUBLIC_TYPES.json',types)
+claim=Path('/workspace/scratch/f86b97150128/current-recovery/THREE_NINE_EIGHTEENTH_SOURCE_OWNERSHIP.json').read_text();put('SOURCE_OWNERSHIP.json',claim)
+put('EARLY_STATUS.json',{'schema':1,'status':'SOURCE_ONLY_UNCOMPILED_PROVENANCE_ASSEMBLY_PENDING','parent_source_commit':'3d7608206cec5c4989f445c2ad6d47128b332f78','parent_genuine_source_review':'ff53e43fd23d9938c9502ffd681e6db540cd6e56','source':types['source'],'audit':types['audit'],'preserves_full_prior_conclusion':True,'new_public_premises':0,'models':0,'native':0,'original_acquisitions':0,'refs':0,'source_review':None,'native_admission':None})
+copyrows=[]
+for n in names:
+ start,end,text=decls[n];offset=source.index(text)
+ copyrows.append({'name':n,'provider_file':'prior/'+oldmod+'.lean.txt','provider_commit':'3d7608206cec5c4989f445c2ad6d47128b332f78','provider_start_utf8':len(s[:start].encode()),'provider_end_utf8':len(s[:end].encode()),'current_start_utf8':len(source[:offset].encode()),'current_end_utf8':len(source[:offset+len(text)].encode()),'identity':fp(text),'private_copy_is_new_proof_text':True})
+(R/'EXACT_COPIES_PREPARED.json').write_text(json.dumps({'schema':1,'copies':copyrows},indent=2)+'\n')
+assert body in source and abody in audit and source.count('\ntheorem '+newend)==1
+assert not re.search(r'\b(sorry|admit|native_decide)\b',source)
+print(json.dumps({'source':types['source'],'audit':types['audit'],'exact_private_copies':len(names),'new_private_theorems':re.findall(r'^private theorem (\w+)',helpers,re.M),'original_binders':17,'original_premises':14,'five_implications':True}))

@@ -1,0 +1,66 @@
+"""Source-only provenance assembly. No project code, Lean, model or provider execution."""
+from pathlib import Path
+import json,hashlib,re,shutil
+R=Path('/home/agent/uniform_three_nine_eighteenth_0001');P=R/'packet'
+B=Path('/home/agent/uniform_three_fifteenth_nine_0001/packet')
+V=Path('/home/agent/cap_three_nine_seventeenth_source_review_0001/final_packet')
+def J(p):return json.loads(p.read_text())
+def fp(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'mode':'100644'}
+def ident(n):return fp((P/n).read_bytes())
+def put(n,x):
+ p=P/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(x if isinstance(x,str) else json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+def copy(p,n):
+ q=P/n;q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,q)
+old=J(R/'PRIOR_COMPLETE_BINDINGS.json')
+for r in old['rows']:
+ b=(B/r['file']).read_bytes();assert all(fp(b)[k]==r[k] for k in fp(b));copy(B/r['file'],'prior/'+r['file'])
+reviewRead=J(Path('/workspace/scratch/f86b97150128/current-recovery/root-seventeenth-source-review/ROOT_PUBLICATION_READBACK.json'))
+assert reviewRead['publication']['commit']=='ff53e43fd23d9938c9502ffd681e6db540cd6e56'
+for r in reviewRead['readbacks']:
+ b=(V/r['path']).read_bytes();assert all(fp(b)[k]==r[k] for k in ['bytes','sha256','git_blob_sha1']);copy(V/r['path'],'prior_review/'+r['path'])
+copy(R/'PRIOR_COMPLETE_BINDINGS.json','authority/PRIOR_COMPLETE_BINDINGS.json')
+copy(Path('/workspace/scratch/f86b97150128/current-recovery/root-seventeenth-source-review/ROOT_PUBLICATION_READBACK.json'),'authority/Seventeenth_ROOT_PUBLICATION_READBACK.json')
+copy(R/'EARLY_READBACK.json','EARLY_SOURCE_READBACK.json')
+types=J(P/'PUBLIC_TYPES.json');priorTypes=J(P/'prior/PUBLIC_TYPES.json');priorClosure=J(P/'prior/EXACT_SOURCE_CLOSURE.json');mod=types['module'];endpoint=types['endpoint']
+review=J(P/'prior_review/INDEPENDENT_SOURCE_REVIEW.json');assert review['status']=='PASS_UNCOMPILED' and review['candidate']['commit']==old['commit']
+assert review['complete_source_type']==priorTypes['complete_source_type'] and review['complete_literal_audit_type']==priorTypes['complete_literal_audit_type']
+copydata=J(R/'EXACT_COPIES_PREPARED.json');copydata.update({'prior_source_commit':old['commit'],'prior_source_review':'ff53e43fd23d9938c9502ffd681e6db540cd6e56','qualification':'All thirty private declarations are copied exactly as new proof text. No private declaration is represented as a public imported API or already compiled current proof.'});put('EXACT_COPIES.json',copydata)
+apis=J(P/'prior/API_BINDINGS.json')
+for row in apis['headers']:row['provider_file']='prior/'+row['provider_file']
+oldsource=(P/'prior'/priorTypes['source']['file']).read_text();short=priorTypes['endpoint'].split('.')[-1];start=oldsource.index('theorem '+short);end=oldsource.index(' := by\n',start);header=oldsource[start:end]
+apis['headers'].append({'name':short,'provider_file':'prior/'+priorTypes['source']['file'],'provider_identity':ident('prior/'+priorTypes['source']['file']),'provider_utf8_start':len(oldsource[:start].encode()),'header':header,'header_identity':fp(header.encode()),'qualification':'Current genuine source approval is ff53; theorem remains source-only until actual native admission.'})
+apis['count']=len(apis['headers']);put('API_BINDINGS.json',apis)
+pending=[]
+for item in priorClosure['pending_targets']:
+ item=json.loads(json.dumps(item));
+ for k in ['source_file','audit_file','genuine_source_review_file']:
+  if k in item:item[k]='prior/'+item[k]
+ for k in ['source','audit']:
+  if isinstance(item.get(k),dict) and 'file' in item[k]:item[k]['file']='prior/'+item[k]['file']
+ pending.append(item)
+last=json.loads(json.dumps(priorClosure['current_target']));last.update({'source_commit':old['commit'],'source_root':old['root'],'source_file':'prior/'+priorTypes['source']['file'],'audit_file':'prior/'+priorTypes['audit']['file'],'genuine_source_review_commit':'ff53e43fd23d9938c9502ffd681e6db540cd6e56','genuine_source_review_file':'prior_review/INDEPENDENT_SOURCE_REVIEW.json','native_admission':None,'object':None,'status':'GENUINE_SOURCE_REVIEWED_UNCOMPILED'})
+for k in ['source','audit']:last[k]={'file':last[k+'_file'],**ident(last[k+'_file'])}
+pending.append(last)
+graph=priorClosure['graph']+[[mod,[priorTypes['module']]]]
+order=priorClosure['topological_order']+[mod]
+project=sum(sum(i.startswith('P196.') for i in imports) for _,imports in graph);std=sum(sum(i.startswith('Std') for i in imports) for _,imports in graph)
+assert len(graph)==59 and project==96 and std==5
+current={'module':mod,'endpoint':endpoint,'source_file':types['source']['file'],'audit_file':types['audit']['file'],'source':types['source'],'audit':types['audit'],'status':'SOURCE_ONLY_UNCOMPILED','object':None,'native_admission':None}
+closure={'schema':1,'status':'EXACT_HISTORICAL54_ACCEPTED_PLUS_FOUR_PENDING_PLUS_CURRENT_SOURCE','accepted_inputs':54,'pending_dependencies':4,'new_modules':1,'endpoints':1,'total_nodes':len(graph),'project_edges':project,'standard_edges':std,'accepted_graph':priorClosure['accepted_graph'],'graph':graph,'topological_order':order,'accepted_records':priorClosure['accepted_records'],'pending_targets':pending,'current_target':current,'historical_prior_graph':{'file':'prior/EXACT_SOURCE_CLOSURE.json',**ident('prior/EXACT_SOURCE_CLOSURE.json')},'native_execution':0,'native_acceptance':None,'qualification':'No later generic or ThreeZeroCut native admission is bound in this freeze. Root reported successful stages separately. All original pending records remain exact in prior/; no provider or object promotion is inferred.'}
+put('EXACT_SOURCE_CLOSURE.json',closure)
+put('INPUT_BINDINGS.json',{'schema':1,'accepted_count':54,'accepted_records':priorClosure['accepted_records'],'provider_descriptors_unchanged':True,'original_modes_and_null_fields_preserved':True,'prior_full_binding':{'file':'prior/INPUT_BINDINGS.json',**ident('prior/INPUT_BINDINGS.json')},'accepted_source_texts_reused':['prior/'+n for n in J(P/'prior/INPUT_BINDINGS.json')['accepted_source_bodies_read_in_this_preparation']],'qualification':'Exact provider and accepted-record reuse. No new 54-object physical rehash or fresh read of every external accepted source is claimed. Complete source/API bodies actually included here are bound by the manifest.'})
+put('PENDING_DEPENDENCIES.json',{'schema':1,'pending':pending,'count':4,'new_target':current,'all_new_objects_in_this_packet':None})
+put('NATIVE_STATUS_QUALIFICATION.json',{'schema':1,'current_target':'SOURCE_ONLY_UNCOMPILED','prior_seventeenth':'Genuine ff53 source approval; no native object or admission bound.','generic_and_three_zero_cut':'Historical pending descriptors are preserved. Root reported native success separately; no actual admission receipt is bound by this source-only freeze.','accepted_inputs':54,'pending_dependencies':4,'whole_prior_bodies_unchanged':True,'current_native_acceptance':None})
+put('SOURCE_SCOPE.json',{'schema':1,'status':'SOURCE_ONLY_UNCOMPILED','source_author':'root/uniform_gluing','module':mod,'endpoint':endpoint,'source':types['source'],'audit':types['audit'],'exact_source_scope':{'new_modules':1,'endpoints':1},'original_binders':17,'original_premises':14,'conclusion_implications':5,'new_public_premises':0,'full_prior_conclusion_preserved':True,'scope':{'accepted_inputs':54,'pending_dependencies':4,'new_modules':1,'endpoints':1,'prospective_native_stages':3},'ownership_file':'SOURCE_OWNERSHIP.json','model_executions':0,'native_executions':0,'original_acquisitions':0,'ref_mutations':0,'current_source_review':None,'P196':'UNDECIDED'})
+historical=(P/'prior/authority/PriorThreeFifteenth_INDEPENDENT_SOURCE_REVIEW.json').read_bytes();genuine=(P/'prior_review/prior_authority/GENUINE_A42_SOURCE_REVIEW.json').read_bytes();assert historical==genuine+b'\n' and json.loads(historical)==json.loads(genuine)
+put('PRIOR_REVIEW_TRANSPORT_QUALIFICATION.json',{'schema':1,'historical_body':{'file':'prior/authority/PriorThreeFifteenth_INDEPENDENT_SOURCE_REVIEW.json',**fp(historical)},'genuine_original':{'file':'prior_review/prior_authority/GENUINE_A42_SOURCE_REVIEW.json',**fp(genuine)},'genuine_original_commit':'c5af71e85a981f36c2637736b7a00b943dac03da','precise_difference':'Historical copy has exactly one additional terminal LF. Parsed JSON is identical.','historical_body_preserved':True,'genuine_body_authenticated_separately_by_prior_reviewer':True,'qualification_source':'prior_review/PRIOR_REVIEW_ORIGIN_READBACK.json','current_Seventeenth_review_is_exact_original':True})
+source=(P/types['source']['file']).read_text();matches=list(re.finditer(r'^(?:private )?theorem (\w+)',source,re.M));headers=[]
+for i,m in enumerate(matches):
+ end=matches[i+1].start() if i+1<len(matches) else source.index('\n#print axioms',m.start());part=source[m.start():end];h=re.search(r' :=(?: by\n|\n| rfl\n)',part);assert h,m.group(1);header=part[:h.start()]
+ headers.append({'name':m.group(1),'private':part.startswith('private '),'utf8_start':len(source[:m.start()].encode()),'header':header,'identity':fp(header.encode())})
+put('DECLARATION_HEADERS.json',{'schema':1,'source':types['source'],'count':len(headers),'headers':headers,'qualification':'Exact text header extraction, not Lean AST or compilation.'})
+put('SOURCE_COMPOSITION.json',{'schema':1,'exact_copy_count':30,'exact_copies_file':'EXACT_COPIES.json','new_private_declarations':['incoming_eighteenth_lower','eighteenth_seven_scalar','eighteenth_eight_scalar','future_eighteenth_filter'],'new_public_declarations':[endpoint],'total_theorem_headers':len(headers),'source_only_proof_text':True,'full_prior_source_type_preserved':True,'full_prior_literal_audit_type_preserved':True,'new_conclusion':types['new_appendix'],'models_executed':0})
+copy(R/'build_source.py','author/BUILD_SOURCE.py.txt');copy(Path(__file__),'author/BUILD_METADATA.py.txt')
+copy(R/'fragments/new_helpers.lean.txt','author/NewHelpers.lean.part');copy(R/'fragments/endpoint_proof.lean.txt','author/EndpointProof.lean.part')
+put('FINAL_STATUS.json',{'schema':1,'status':'COMPLETE_SOURCE_ONLY_UNCOMPILED_PENDING_INDEPENDENT_REVIEW','supersedes_only_pending_metadata_note':'EARLY_STATUS.json','five_early_source_bodies_unchanged':True,'current_source_review':None,'native_acceptance':None,'new_object':None,'trace':None,'canonical_replay_key':None})
+print(json.dumps({'current_files_before_DATA_seal':len([p for p in P.rglob('*') if p.is_file()]),'copied_prior_bodies':len(old['rows']),'copied_genuine_review_bodies':len(reviewRead['readbacks']),'graph':[len(graph),project,std],'headers':len(headers),'source':types['source'],'audit':types['audit']}))

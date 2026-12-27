@@ -1,0 +1,21 @@
+"""Seal source-only metadata; report production is a separate pure DATA call."""
+from pathlib import Path
+import hashlib,json,shutil
+R=Path('/home/agent/uniform_three_nine_eighteenth_0001');P=R/'packet'
+def fp(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'mode':'100644'}
+def put(n,x):
+ q=P/n;q.parent.mkdir(parents=True,exist_ok=True);q.write_text(x if isinstance(x,str) else json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+put('author/SEAL_DATA.py.txt',Path(__file__).read_text())
+for n in ['AUTHOR_DATA_INPUT_RECIPE.json','BODY_BINDINGS.json','SOURCE_MANIFEST.json','AUTHOR_DATA_CHECKS.json']:
+ if not (P/n).exists():put(n,{})
+paths=sorted(p.relative_to(P).as_posix() for p in P.rglob('*') if p.is_file())
+recipe={'schema':1,'entrypoint':'verify(files)','runner':'python3 AUTHOR_DATA_CHECKER.py /absolute/packet /absolute/report.json','evaluate_only':['AUTHOR_DATA_CHECKER.py'],'paths':[n for n in paths if n!='AUTHOR_DATA_CHECKS.json'],'project_execution':False,'model_execution':False,'frozen_claim_is_not_live_check':True,'expected_report':'AUTHOR_DATA_CHECKS.json','expected_report_is_not_checker_input':True}
+put('AUTHOR_DATA_INPUT_RECIPE.json',recipe)
+excluded=['BODY_BINDINGS.json','SOURCE_MANIFEST.json','AUTHOR_DATA_CHECKS.json']
+rows=[{'file':n,**fp((P/n).read_bytes())} for n in paths if n not in excluded]
+put('BODY_BINDINGS.json',{'schema':1,'rows':rows,'excluded':excluded,'qualification':'Exact current body hashes. The complete manifest adds the author report and this binding body; current SOURCE_MANIFEST identity is supplied in the detached readback.'})
+manifest=sorted(rows+[{'file':n,**fp((P/n).read_bytes())} for n in ['BODY_BINDINGS.json','AUTHOR_DATA_CHECKS.json']],key=lambda r:r['file'])
+put('SOURCE_MANIFEST.json',{'schema':1,'rows':manifest,'excluded':['SOURCE_MANIFEST.json'],'qualification':'Every current file except this manifest is bound exactly. No model/native acceptance or new accepted-object rehash is inferred.'})
+full=sorted(manifest+[{'file':'SOURCE_MANIFEST.json',**fp((P/'SOURCE_MANIFEST.json').read_bytes())}],key=lambda r:r['file'])
+(R/'FINAL_ROWS.json').write_text(json.dumps(full,ensure_ascii=False,indent=2)+'\n')
+print(json.dumps({'files':len(paths),'DATA_inputs':len(recipe['paths']),'total_bytes':sum(r['bytes'] for r in full),'all_regular':all(not (P/n).is_symlink() for n in paths)}))

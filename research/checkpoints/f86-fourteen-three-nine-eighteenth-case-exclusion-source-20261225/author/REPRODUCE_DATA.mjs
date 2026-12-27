@@ -1,0 +1,14 @@
+import fs from "node:fs";
+import path from "node:path";
+const root=process.argv[2];
+if(!root)throw new Error("Pass the absolute packet directory.");
+const read=p=>{if(path.isAbsolute(p)||p.split("/").includes(".."))throw new Error("Unsafe relative path");return fs.readFileSync(path.join(root,p),"utf8");};
+const recipe=JSON.parse(read("AUTHOR_DATA_INPUT_RECIPE.json"));
+const files=Object.fromEntries(recipe.files.map(p=>[p,read(p)]));
+const H=eval(files["AUTHOR_HASH_HELPERS.js"]);
+const verify=eval(files["AUTHOR_DATA_CHECKER.js"]+"\nverifyEighteenthCasePacket;");
+const actual=verify(files,H);
+const expected=JSON.parse(read("AUTHOR_DATA_CHECKS.json"));
+const exact=H.canon(actual)===H.canon(expected);
+console.log(JSON.stringify({status:actual.status,checks:actual.check_count,failed:actual.failed,exact_report:exact},null,2));
+if(actual.failed.length||!exact)process.exitCode=1;
