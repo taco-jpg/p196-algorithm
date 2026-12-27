@@ -94,7 +94,7 @@ class ApiOriginCache:
         require(tree == self.snapshot_cache_tree, "Published cache subtree binding differs")
         origin = self.binding["manifest_origin"]
         require(origin["commit"] == self.snapshot_commit
-            and str(relative(origin["path"])).startswith("research/checkpoints/actual196-eight-exterior-native-preparation/")
+            and str(relative(origin["path"])).startswith(CACHE_PREFIX.rsplit("/", 1)[0] + "/")
             and {key: origin[key] for key in ("bytes", "sha256", "git_blob")} == manifest_pin,
             "Published snapshot manifest identity differs")
         manifest_raw = checked_text(self.here / "GIT_ORIGIN_CACHE_MANIFEST.json", manifest_pin)

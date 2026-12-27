@@ -210,9 +210,9 @@ INPUT_PINS={
   "sha256": "e275301bb1032053cbf2a545727bff4832fa44aead36c239a6b34e5d5bd58662"
  },
  "git_origin_cache.py": {
-  "bytes": 12779,
-  "sha256": "7ca7ce9d414a05e6ef334a90e0992a02137bafebe340e53bafbe8bce53a6b1c8",
-  "git_blob": "84da4c9db2c0195c29e57a1878e16305b54f7753"
+  "bytes": 12748,
+  "sha256": "bb398b5331560db1cd1d8455830ebbb4e91d6eab0bd5db67683bab4d30924533",
+  "git_blob": "633010f34f82fb85064382abfb5e2d4d67b8b991"
  },
  "ORIGIN_CACHE_BINDING.json": {
   "bytes": 4762,
