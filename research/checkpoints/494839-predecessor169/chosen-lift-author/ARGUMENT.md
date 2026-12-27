@@ -1,0 +1,13 @@
+# One extra coefficient over the saved positive trajectories
+
+This direction retains the exact 189 positive decisions from the completed stronger79 computation. It does not replay that computation, enumerate the original incoming triples again, or assume that their chosen trajectories exhaust their alternatives.
+
+For each saved trajectory, every old prefix and old inward bit is fixed. A new coefficient x and its inward bit eta may extend an old edge only when (x+eta)/10 equals that recorded old bit. The new longer prefix must satisfy the complete original partialEdgeB predicate and have the recorded shorter target as its initial segment. Both eta values are considered for every reachable x. All reachable x values are retained, so this is a complete finite lift test for that one fixed trajectory.
+
+The initial phase22 values are the exact constructive incoming image for the low/high ports at depth15 of the same saved phase21 occurrence. The old source extras12,13,14, original preimage and forced c22,c23,c24 context remain fixed. Each admitted initial x has a canonical extra source coefficient and inward bit, checked against the full new phase21 prefix edge. These local witnesses do not assert that an actual cap uses the canonical extra coefficient.
+
+At phase79 the terminal extra is restricted to11 or16 by the same-row seam theorem. This applies only after retaining the second coefficient; the old head-only witnesses are not retroactively relabelled. Positive lifts remain necessary-condition prefix witnesses. A failed lift excludes only the recorded trajectory with its recorded bits, and leaves the original decision and root unresolved until all alternatives are investigated.
+
+The Lean module PersistentOneLift supplies the exact actual-row append relation, its liftEdgeB wrapper through phase78, and the terminal two-coefficient guard independently at bases0,80,160. Its source112b2344515c730c61c3bd7f81a9f40c46bd02a1 has an independent closed source/API peer9704252766cf491b75a4d05c7aabcd126213826a and is not yet compiled. Dependencies retain their own native status. Finite result certificates will be serialized from the actual output of the one authorized invocation, without representing computational results as established Lean theorems.
+
+The Python calculation binds four complete existing inputs, an exclusive output directory, and20-second/240000-state/500000-transition/64MiB-output limits. The original finalization draft is retained. The repaired version encloses final serialization and file writing in failure retention, checks the observed deadline after writing the candidate, and only then atomically promotes the result. No query has been invoked while preparing this argument.

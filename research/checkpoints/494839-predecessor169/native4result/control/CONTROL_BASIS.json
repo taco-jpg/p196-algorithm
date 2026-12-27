@@ -1,0 +1,177 @@
+{
+  "schema": "p196-native4-local-controls-source-basis-v1",
+  "baseline_controller": {
+    "git_blob": "85c73ddd3f3987f88023bd9640864f3682006652",
+    "bytes": 85613,
+    "sha256": "175c287024e9a0b4b48f4ade1b8fde02dc6854ed953c8053269172fa2db36ca4"
+  },
+  "unchanged_complete_helpers": [
+    {
+      "name": "require",
+      "pin": {
+        "git_blob": "ab5f9729d315720977565303a7f1f128eba18bf9",
+        "bytes": 91,
+        "sha256": "01ead212f2d2d8e5ff5888ace6d7b135a95e36bc19bff5231a515f0d30faa9d6"
+      },
+      "source": "def require(condition, message):\n    if not condition:\n        raise RuntimeError(message)\n"
+    },
+    {
+      "name": "strict_json",
+      "pin": {
+        "git_blob": "ed773091ff38183a48a0c71be73a2f2101b8b54c",
+        "bytes": 264,
+        "sha256": "c8a04f776c3bfbdf44d2d8e5d62e6629ab93bbdb6acfef3fc19624085967fa4b"
+      },
+      "source": "def strict_json(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            require(key not in result, \"duplicate JSON key\")\n            result[key] = value\n        return result\n    return json.loads(raw, object_pairs_hook=pairs)\n"
+    },
+    {
+      "name": "pin_bytes",
+      "pin": {
+        "git_blob": "e65b865268404146088e5a5fc746f592e7940e87",
+        "bytes": 209,
+        "sha256": "38772c308868acedd10ab001ba48f5371d30c29b11b1feee3a23a6535632f070"
+      },
+      "source": "def pin_bytes(data):\n    return {\n        \"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest(),\n        \"bytes\": len(data), \"sha256\": hashlib.sha256(data).hexdigest(),\n    }\n"
+    },
+    {
+      "name": "verify_bytes",
+      "pin": {
+        "git_blob": "0146d497d68dfbae5fdaf75c5fa50af70c4928c8",
+        "bytes": 248,
+        "sha256": "2fd147b63f2b662ea51ae8de6400df0cc842f66c0635235e436b782bf2a2f3ab"
+      },
+      "source": "def verify_bytes(data, expected, label):\n    actual = pin_bytes(data)\n    for key in (\"bytes\", \"sha256\", \"git_blob\"):\n        if key in expected:\n            require(actual[key] == expected[key], label + \": \" + key + \" mismatch\")\n    return actual\n"
+    },
+    {
+      "name": "pin_file",
+      "pin": {
+        "git_blob": "4592cac8254eef7ca849404c3128d48578dd26f1",
+        "bytes": 368,
+        "sha256": "f03f49ea351caaafea12efdceba5bf85a6f0e282b82c793479158be5175e4482"
+      },
+      "source": "def pin_file(path):\n    size = path.stat().st_size\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(size).encode() + b\"\\0\")\n    with path.open(\"rb\") as stream:\n        while block := stream.read(1024 * 1024):\n            sha.update(block)\n            git.update(block)\n    return {\"bytes\": size, \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest()}\n"
+    },
+    {
+      "name": "atomic_json",
+      "pin": {
+        "git_blob": "861fc148b99e3b152e61cecf94a19e601292cff7",
+        "bytes": 461,
+        "sha256": "4df3c78b8cdfbb954214ced8a18ac9986cdf535c2e6ef7fbb1dca775c315c58d"
+      },
+      "source": "def atomic_json(path, value):\n    data = (json.dumps(value, ensure_ascii=True, sort_keys=True, indent=2) + \"\\n\").encode()\n    path.parent.mkdir(parents=True, exist_ok=True)\n    temporary = path.with_name(path.name + \".tmp-\" + str(os.getpid()) + \"-\" + str(time.monotonic_ns()))\n    with temporary.open(\"xb\") as stream:\n        stream.write(data)\n        stream.flush()\n        os.fsync(stream.fileno())\n    os.replace(temporary, path)\n    return pin_bytes(data)\n"
+    },
+    {
+      "name": "safe_name",
+      "pin": {
+        "git_blob": "ae314a637496b155f67cfa779633e2a968df6327",
+        "bytes": 519,
+        "sha256": "b7772a18bc4dbefb487847007c684cc530ac0eb58844a36f74bca126a32add23"
+      },
+      "source": "def safe_name(name):\n    require(isinstance(name, str) and name and \"\\\\\" not in name and \"\\0\" not in name,\n            \"invalid archive name\")\n    while name.startswith(\"./\"):\n        name = name[2:]\n    require(name not in (\"\", \".\"), \"empty or root archive file name\")\n    path = PurePosixPath(name)\n    require(not path.is_absolute() and all(p not in (\"\", \".\", \"..\") for p in path.parts),\n            \"unsafe archive path\")\n    require(str(path) == name.rstrip(\"/\"), \"noncanonical archive name\")\n    return str(path)\n"
+    },
+    {
+      "name": "module_file",
+      "pin": {
+        "git_blob": "cd627db003bc37ac2df226286d819d4166182881",
+        "bytes": 165,
+        "sha256": "8a434efb3163da74181017e234c5f5ad3953397d228f5eb8517c5cef2ca17c05"
+      },
+      "source": "def module_file(module, suffix):\n    require(MODULE_RE.fullmatch(module) is not None, \"invalid module name\")\n    return Path(*module.split(\".\")).with_suffix(suffix)\n"
+    },
+    {
+      "name": "prepare_shared_import_root",
+      "pin": {
+        "git_blob": "13df846e330fe2c3e9f080e0dcf43b202bd787e0",
+        "bytes": 2863,
+        "sha256": "aa31534014cd6968367a5186edf3cda26c1f5e8a1534dd7b2462c014568f0488"
+      },
+      "source": "def prepare_shared_import_root(original_library, new_library, shared_library, original_modules, subject_modules):\n    original_library = original_library.resolve()\n    new_library = new_library.resolve()\n    shared_library = shared_library.resolve()\n    require(original_library != new_library and shared_library not in (original_library, new_library),\n            \"distinct import and output directories\")\n    require(original_library.is_dir() and new_library.is_dir(), \"import directory prerequisites\")\n    require(not shared_library.exists() and not shared_library.is_symlink(), \"existing shared import root\")\n    original_modules = set(original_modules)\n    subject_modules = set(subject_modules)\n    require(not original_modules.intersection(subject_modules), \"original and subject module overlap\")\n    originals = []\n    subjects = []\n    for module in sorted(original_modules):\n        source = original_library / module_file(module, \".olean\")\n        require(source.is_file() and not source.is_symlink(), \"original import file missing\")\n        require(source.stat().st_mode & 0o222 == 0, \"original import must be read-only\")\n        originals.append((module, source.resolve(strict=True)))\n    for module in sorted(subject_modules):\n        source = new_library / module_file(module, \".olean\")\n        require(not source.exists() and not source.is_symlink(), \"subject output already exists\")\n        subjects.append((module, source.resolve()))\n    shared_library.mkdir()\n    rows = []\n    for kind, entries in ((\"retained-original\", originals), (\"new-subject-output\", subjects)):\n        for module, source in entries:\n            destination = shared_library / module_file(module, \".olean\")\n            destination.parent.mkdir(parents=True, exist_ok=True)\n            destination.symlink_to(source)\n            require(destination.is_symlink() and destination.resolve() == source,\n                    \"shared import resolution\")\n            require(destination.is_file() == (kind == \"retained-original\"),\n                    \"original present and new output absent\")\n            rows.append({\"module\": module, \"kind\": kind, \"import_path\": str(destination),\n                         \"resolved_path\": str(source)})\n    actual = {p.relative_to(shared_library).as_posix() for p in shared_library.rglob(\"*\")\n              if p.is_symlink()}\n    require(actual == {module_file(m, \".olean\").as_posix()\n                       for m in original_modules | subject_modules},\n            \"exact shared import links\")\n    return {\"schema\": \"p196-cp114-shared-import-root-v1\",\n            \"shared_root\": str(shared_library), \"original_imports\": len(originals),\n            \"new_subject_destinations\": len(subjects), \"links\": rows,\n            \"original_payloads_read\": 0, \"original_payloads_modified\": 0,\n            \"old_source_compiles\": 0, \"old_proof_replays\": 0}\n"
+    },
+    {
+      "name": "kill_group",
+      "pin": {
+        "git_blob": "4ce36bb3a3c2d639799f75e5adce1c0f83603fd6",
+        "bytes": 113,
+        "sha256": "ebb49c5593d8ade939b773679475fb37dd924c8035e6bdcb46d7cdb9bf2c6f9a"
+      },
+      "source": "def kill_group(pid):\n    try:\n        os.killpg(pid, signal.SIGKILL)\n    except ProcessLookupError:\n        pass\n"
+    },
+    {
+      "name": "run_process",
+      "pin": {
+        "git_blob": "cd9e7405a88e82beece4a4238e021d1f61147967",
+        "bytes": 2604,
+        "sha256": "77de855909462abe2e63886834e6974e2788a82b30c8f86b06fb4fe95d0e3ceb"
+      },
+      "source": "def run_process(command, cwd, env, stdout_path, stderr_path, seconds, memory, file_limit,\n                log_limit=32 * 1024 * 1024):\n    stdout_path.parent.mkdir(parents=True, exist_ok=True)\n    def limits():\n        resource.setrlimit(resource.RLIMIT_AS, (memory, memory))\n        resource.setrlimit(resource.RLIMIT_FSIZE, (file_limit, file_limit))\n        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n    start = time.monotonic()\n    reason = None\n    status = usage = None\n    process = None\n    with stdout_path.open(\"xb\") as out, stderr_path.open(\"xb\") as err:\n        try:\n            process = subprocess.Popen(command, cwd=cwd, env=env, stdout=out, stderr=err,\n                                       start_new_session=True, preexec_fn=limits)\n            ACTIVE.add(process.pid)\n            while True:\n                child, candidate, candidate_usage = os.wait4(process.pid, os.WNOHANG)\n                if child:\n                    status, usage = candidate, candidate_usage\n                    break\n                if reason is None and time.monotonic() - start > seconds:\n                    reason = \"WALL_TIMEOUT\"\n                    kill_group(process.pid)\n                if reason is None and (stdout_path.stat().st_size > log_limit or\n                                       stderr_path.stat().st_size > log_limit):\n                    reason = \"LOG_LIMIT\"\n                    kill_group(process.pid)\n                time.sleep(0.05)\n            process.returncode = os.waitstatus_to_exitcode(status)\n        finally:\n            if process is not None:\n                if status is None:\n                    kill_group(process.pid)\n                    try:\n                        _, status, usage = os.wait4(process.pid, 0)\n                        process.returncode = os.waitstatus_to_exitcode(status)\n                    except ChildProcessError:\n                        pass\n                ACTIVE.discard(process.pid)\n    require(process is not None and status is not None and usage is not None, \"missing process result\")\n    if reason is None and (stdout_path.stat().st_size > log_limit or stderr_path.stat().st_size > log_limit):\n        reason = \"LOG_LIMIT\"\n    return {\n        \"command\": command, \"returncode\": process.returncode, \"termination\": reason,\n        \"elapsed_seconds\": time.monotonic()-start, \"user_seconds\": usage.ru_utime,\n        \"system_seconds\": usage.ru_stime, \"peak_rss_kib\": usage.ru_maxrss,\n        \"stdout\": pin_file(stdout_path), \"stderr\": pin_file(stderr_path),\n        \"wall_limit_seconds\": seconds, \"address_space_limit_bytes\": memory,\n    }\n"
+    },
+    {
+      "name": "copy_original",
+      "pin": {
+        "git_blob": "f84fab84df2d4350589ee605922748392135e5ae",
+        "bytes": 362,
+        "sha256": "116f02b4e413a8c1eb95bfc99b25e7346f487d610a2446460eaddad8a01161ef"
+      },
+      "source": "def copy_original(data, destination, expected):\n    require(not destination.exists() and not destination.is_symlink(), \"original output already exists\")\n    verify_bytes(data, expected, \"restored import\")\n    destination.parent.mkdir(parents=True, exist_ok=True)\n    with destination.open(\"xb\") as stream:\n        stream.write(data)\n    destination.chmod(0o444)\n"
+    },
+    {
+      "name": "read_foundation_tar",
+      "pin": {
+        "git_blob": "f1e942566d6ca140352c40b07e9d46a7e0cf7959",
+        "bytes": 2493,
+        "sha256": "011d0c54cb88c6fa05612266ecdb374129e40161275838c2c0502ae41018d906"
+      },
+      "source": "def read_foundation_tar(path, cache_files, selected, library, maximum_members, maximum_bytes, deadline=None):\n    selected_map = {x[\"inner_path\"]: x for x in selected}\n    require(len(selected_map) == len(selected), \"duplicate selected archive paths\")\n    seen_files, selected_seen, seen_names = set(), set(), set()\n    declared_bytes = 0\n    count = 0\n    with tarfile.open(path, \"r|\") as stream:\n        for member in stream:\n            count += 1\n            require(count <= maximum_members, \"inner member count\")\n            require(deadline is None or time.monotonic() <= deadline, \"original restoration wall limit\")\n            if member.isdir() and member.name in (\".\", \"./\"):\n                require(\".\" not in seen_names, \"duplicate inner root directory\")\n                seen_names.add(\".\")\n                continue\n            name = safe_name(member.name)\n            require(name not in seen_names, \"duplicate inner member\")\n            seen_names.add(name)\n            if member.isdir():\n                continue\n            require(member.isfile() and name in cache_files, \"unexpected inner file or link\")\n            meta = cache_files[name]\n            require(meta[\"archive_type\"] == \"regular\" and member.size == meta[\"bytes\"],\n                    \"inner file metadata\")\n            declared_bytes += member.size\n            require(declared_bytes <= maximum_bytes, \"inner declared byte limit\")\n            seen_files.add(name)\n            if name in selected_map:\n                row = selected_map[name]\n                require(member.size == row[\"object\"][\"bytes\"] and\n                        meta[\"sha256\"] == row[\"object\"][\"sha256\"], \"selected archive pin\")\n                handle = stream.extractfile(member)\n                require(handle is not None, \"selected member reader\")\n                data = handle.read(row[\"object\"][\"bytes\"] + 1)\n                require(handle.read(1) == b\"\", \"selected member trailing bytes\")\n                copy_original(data, library / module_file(row[\"module\"], \".olean\"), row[\"object\"])\n                selected_seen.add(name)\n    require(seen_files == set(cache_files), \"complete inner file-name inventory\")\n    require(selected_seen == set(selected_map), \"complete selected original restoration\")\n    return {\"all_regular_members\": len(seen_files), \"selected_object_files\": len(selected_seen),\n            \"declared_regular_bytes\": declared_bytes, \"inner_members_seen\": count,\n            \"unselected_payload_hashes_computed\": 0}\n"
+    },
+    {
+      "name": "audit_axioms",
+      "pin": {
+        "git_blob": "2fee2280ff144c1cee08faa3117241e84c3085fe",
+        "bytes": 930,
+        "sha256": "c42721e1ddee0f1a600eb89148b4fd30e8db9e64269d8412804548395a3c8722"
+      },
+      "source": "def audit_axioms(text, module, commands):\n    pattern = re.compile(r\"'([^']+)'\\s+(?:depends on axioms:\\s*\\[([^\\]]*)\\]|does not depend on any axioms)\",\n                         re.MULTILINE)\n    records = []\n    for match in pattern.finditer(text):\n        axioms = [] if match.group(2) is None else [x.strip() for x in match.group(2).split(\",\") if x.strip()]\n        require(set(axioms) <= ALLOWED_AXIOMS, \"unapproved axiom\")\n        records.append({\"declaration\": match.group(1), \"axioms\": axioms})\n    require(len(records) == len(commands), \"axiom-print count\")\n    namespace = module.removeprefix(\"P196.\")\n    for record, command in zip(records, commands):\n        expected = command if command.startswith((namespace + \".\", \"W20ScalarT240.\")) else namespace + \".\" + command\n        name = record[\"declaration\"]\n        require(name == expected or name.endswith(\".\" + expected), \"axiom declaration identity\")\n    return records\n"
+    },
+    {
+      "name": "terminate",
+      "pin": {
+        "git_blob": "7d5b6d4be34b56b7b5924f84d5811bf448288dd0",
+        "bytes": 158,
+        "sha256": "c2231da8b5d36c3e7ee4b20852cc879b265143d60eb19bf7ba69d1b9db2f4dfc"
+      },
+      "source": "def terminate(signum, frame):\n    for pid in tuple(ACTIVE):\n        kill_group(pid)\n    raise RuntimeError(\"controller interrupted by signal \" + str(signum))\n"
+    }
+  ],
+  "foundation_restoration": {
+    "before": "def restore_foundation(bundle, work, output, library, token, deadline):\n    archives = strict_json(git_blob(bundle[\"archives_manifest\"], token))\n    cache = strict_json(git_blob(bundle[\"cache_files_manifest\"], token))\n    locator = strict_json(git_blob(bundle[\"root_locator\"], token))\n    archive = bundle[\"archive\"]\n    progress = {\"status\": \"READING_COMMITTED_PARTS\", \"verified_parts\": 0, \"inner_stream_started\": False,\n                \"original_actions_artifact_downloads\": 0}\n    atomic_json(output / \"FOUNDATION_PROGRESS.json\", progress)\n    require([x for x in archives[\"archives\"] if x[\"name\"] == \"closure\"] == [archive],\n            \"retained archive descriptor\")\n    require(locator[\"retention_commit\"] == bundle[\"retained_commit\"] and\n            locator[\"inner\"] == bundle[\"inner\"], \"root retained-bundle locator\")\n    require(len(cache[\"files\"]) == bundle[\"cache_regular_members\"] == 1338 and\n            sum(x[\"bytes\"] for x in cache[\"files\"].values()) == bundle[\"cache_regular_bytes\"],\n            \"original cache-file inventory\")\n    require(len(archive[\"parts\"]) == 167 and archive[\"zip_members\"] == 281,\n            \"fixed retained archive counts\")\n    outer = work / \"retained-native34-closure.zip\"\n    digest = hashlib.sha256()\n    size = 0\n    with outer.open(\"xb\") as combined:\n        for index, part in enumerate(archive[\"parts\"]):\n            require(time.monotonic() <= deadline, \"original restoration wall limit\")\n            require(part[\"index\"] == index, \"retained part order\")\n            data = git_blob(part, token)\n            combined.write(data)\n            digest.update(data)\n            size += len(data)\n            progress.update(verified_parts=index+1, verified_part_bytes=size)\n            atomic_json(output / \"FOUNDATION_PROGRESS.json\", progress)\n    require(size == archive[\"zip_bytes\"] and digest.hexdigest() == archive[\"zip_sha256\"],\n            \"retained whole ZIP identity\")\n    inner = work / \"foundation-lake.tar.zst\"\n    with zipfile.ZipFile(outer) as zipped:\n        infos = zipped.infolist()\n        require(len(infos) == 281, \"outer member count\")\n        names = [safe_name(x.filename) for x in infos]\n        require(len(set(names)) == len(names), \"duplicate outer member\")\n        require(sum(x.file_size for x in infos) <= 536870912, \"outer expanded size limit\")\n        for info in infos:\n            require(not (info.flag_bits & 1), \"encrypted member refused\")\n            require(stat.S_IFMT(info.external_attr >> 16) != stat.S_IFLNK, \"outer symlink\")\n        info = zipped.getinfo(bundle[\"inner\"][\"path\"])\n        require(info.file_size == bundle[\"inner\"][\"bytes\"], \"inner container size\")\n        with zipped.open(info) as stream, inner.open(\"xb\") as target:\n            remaining = bundle[\"inner\"][\"bytes\"]\n            while remaining:\n                block = stream.read(min(1024 * 1024, remaining))\n                require(block, \"truncated inner container\")\n                target.write(block)\n                remaining -= len(block)\n            require(stream.read(1) == b\"\", \"inner trailing bytes\")\n    inner_pin = pin_file(inner)\n    require(all(inner_pin[k] == bundle[\"inner\"][k] for k in (\"bytes\", \"sha256\")),\n            \"inner container hash\")\n    tar_path = work / \"foundation-lake.tar\"\n    process = run_process([\"zstd\", \"-d\", \"--no-progress\", \"-o\", str(tar_path), str(inner)],\n        work, dict(os.environ), output / \"foundation-zstd.stdout.txt\",\n        output / \"foundation-zstd.stderr.txt\", 300, 2147483648, 536870912)\n    require(process[\"returncode\"] == 0 and process[\"termination\"] is None, \"foundation decompression\")\n    require(tar_path.stat().st_size <= 536870912, \"inner tar size limit\")\n    progress.update(status=\"READING_EXACT_INNER_ONCE\", inner_stream_started=True)\n    atomic_json(output / \"FOUNDATION_PROGRESS.json\", progress)\n    inventory = read_foundation_tar(tar_path, cache[\"files\"], bundle[\"selected\"], library, 4096, 536870912, deadline)\n    require(inventory[\"selected_object_files\"] == 50 and\n            inventory[\"declared_regular_bytes\"] == bundle[\"cache_regular_bytes\"],\n            \"foundation restoration totals\")\n    receipt = {\"retained_commit\": bundle[\"retained_commit\"], \"original_run_id\": bundle[\"original_run_id\"],\n        \"archive_sha256\": archive[\"zip_sha256\"], \"archive_bytes\": size, \"inner\": inner_pin,\n        \"inspection\": inventory, \"decompression\": process, \"selected\": bundle[\"selected\"],\n        \"original_actions_artifact_downloads\": 0, \"new_scoped_inner_streams\": 1,\n        \"old_source_compiles\": 0, \"old_proof_replays\": 0, \"old_kernel_object_keys_recomputed\": 0,\n        \"ledger_read_or_installed\": False, \"old_acceptance_reclassified\": False}\n    atomic_json(output / \"FOUNDATION_RESTORATION.json\", receipt)\n    progress.update(status=\"EXACT_50_ORIGINALS_RESTORED\", selected_objects=50)\n    atomic_json(output / \"FOUNDATION_PROGRESS.json\", progress)\n    outer.unlink()\n    inner.unlink()\n    tar_path.unlink()\n    return receipt\n",
+    "after": "def restore_foundation(bundle, work, output, library, token, deadline):\n    archives = strict_json(git_blob(bundle[\"archives_manifest\"], token))\n    cache = strict_json(git_blob(bundle[\"cache_files_manifest\"], token))\n    locator = strict_json(git_blob(bundle[\"root_locator\"], token))\n    archive = bundle[\"archive\"]\n    progress = {\"status\": \"READING_COMMITTED_PARTS\", \"verified_parts\": 0, \"inner_stream_started\": False,\n                \"original_actions_artifact_downloads\": 0}\n    atomic_json(output / \"FOUNDATION_PROGRESS.json\", progress)\n    require([x for x in archives[\"archives\"] if x[\"name\"] == \"closure\"] == [archive],\n            \"retained archive descriptor\")\n    require(locator[\"retention_commit\"] == bundle[\"retained_commit\"] and\n            locator[\"inner\"] == bundle[\"inner\"], \"root retained-bundle locator\")\n    require(len(cache[\"files\"]) == bundle[\"cache_regular_members\"] == 1338 and\n            sum(x[\"bytes\"] for x in cache[\"files\"].values()) == bundle[\"cache_regular_bytes\"],\n            \"original cache-file inventory\")\n    require(len(archive[\"parts\"]) == 167 and archive[\"zip_members\"] == 281,\n            \"fixed retained archive counts\")\n    outer = work / \"retained-native34-closure.zip\"\n    digest = hashlib.sha256()\n    size = 0\n    with outer.open(\"xb\") as combined:\n        for index, part in enumerate(archive[\"parts\"]):\n            require(time.monotonic() <= deadline, \"original restoration wall limit\")\n            require(part[\"index\"] == index, \"retained part order\")\n            data = git_blob(part, token)\n            combined.write(data)\n            digest.update(data)\n            size += len(data)\n            progress.update(verified_parts=index+1, verified_part_bytes=size)\n            atomic_json(output / \"FOUNDATION_PROGRESS.json\", progress)\n    require(size == archive[\"zip_bytes\"] and digest.hexdigest() == archive[\"zip_sha256\"],\n            \"retained whole ZIP identity\")\n    inner = work / \"foundation-lake.tar.zst\"\n    with zipfile.ZipFile(outer) as zipped:\n        infos = zipped.infolist()\n        require(len(infos) == 281, \"outer member count\")\n        names = [safe_name(x.filename) for x in infos]\n        require(len(set(names)) == len(names), \"duplicate outer member\")\n        require(sum(x.file_size for x in infos) <= 536870912, \"outer expanded size limit\")\n        for info in infos:\n            require(not (info.flag_bits & 1), \"encrypted member refused\")\n            require(stat.S_IFMT(info.external_attr >> 16) != stat.S_IFLNK, \"outer symlink\")\n        info = zipped.getinfo(bundle[\"inner\"][\"path\"])\n        require(info.file_size == bundle[\"inner\"][\"bytes\"], \"inner container size\")\n        with zipped.open(info) as stream, inner.open(\"xb\") as target:\n            remaining = bundle[\"inner\"][\"bytes\"]\n            while remaining:\n                block = stream.read(min(1024 * 1024, remaining))\n                require(block, \"truncated inner container\")\n                target.write(block)\n                remaining -= len(block)\n            require(stream.read(1) == b\"\", \"inner trailing bytes\")\n    inner_pin = pin_file(inner)\n    require(all(inner_pin[k] == bundle[\"inner\"][k] for k in (\"bytes\", \"sha256\")),\n            \"inner container hash\")\n    tar_path = work / \"foundation-lake.tar\"\n    process = run_process([\"zstd\", \"-d\", \"--no-progress\", \"-o\", str(tar_path), str(inner)],\n        work, dict(os.environ), output / \"foundation-zstd.stdout.txt\",\n        output / \"foundation-zstd.stderr.txt\", 300, 2147483648, 536870912)\n    require(process[\"returncode\"] == 0 and process[\"termination\"] is None, \"foundation decompression\")\n    require(tar_path.stat().st_size <= 536870912, \"inner tar size limit\")\n    progress.update(status=\"READING_EXACT_INNER_ONCE\", inner_stream_started=True)\n    atomic_json(output / \"FOUNDATION_PROGRESS.json\", progress)\n    inventory = read_foundation_tar(tar_path, cache[\"files\"], bundle[\"selected\"], library, 4096, 536870912, deadline)\n    require(inventory[\"selected_object_files\"] == 16 and\n            inventory[\"declared_regular_bytes\"] == bundle[\"cache_regular_bytes\"],\n            \"foundation restoration totals\")\n    receipt = {\"retained_commit\": bundle[\"retained_commit\"], \"original_run_id\": bundle[\"original_run_id\"],\n        \"archive_sha256\": archive[\"zip_sha256\"], \"archive_bytes\": size, \"inner\": inner_pin,\n        \"inspection\": inventory, \"decompression\": process, \"selected\": bundle[\"selected\"],\n        \"original_actions_artifact_downloads\": 0, \"new_scoped_inner_streams\": 1,\n        \"old_source_compiles\": 0, \"old_proof_replays\": 0, \"old_kernel_object_keys_recomputed\": 0,\n        \"ledger_read_or_installed\": False, \"old_acceptance_reclassified\": False}\n    atomic_json(output / \"FOUNDATION_RESTORATION.json\", receipt)\n    progress.update(status=\"EXACT_16_ORIGINALS_RESTORED\", selected_objects=16)\n    atomic_json(output / \"FOUNDATION_PROGRESS.json\", progress)\n    outer.unlink()\n    inner.unlink()\n    tar_path.unlink()\n    return receipt\n",
+    "changes": [
+      [
+        "selected_object_files\"] == 50",
+        "selected_object_files\"] == 16"
+      ],
+      [
+        "EXACT_50_ORIGINALS_RESTORED\", selected_objects=50",
+        "EXACT_16_ORIGINALS_RESTORED\", selected_objects=16"
+      ]
+    ]
+  },
+  "new_scope": {
+    "subjects": 4,
+    "original_dependencies": 16,
+    "accepted191_dependencies": 16,
+    "other_original_dependencies": 0,
+    "total_modules": 20,
+    "new_source_axiom_commands": 15,
+    "old_source_compiles": 0,
+    "old_proof_replays": 0,
+    "canonical_acceptance": false
+  },
+  "current_controller": {
+    "git_blob": "fffe901f693a8e7c96e527ec0f115a1e8294ef5a",
+    "bytes": 36008,
+    "sha256": "4bb4b60c70a1b868d08ed7b7ef7cdf54df5988a3b960373c5c3c3afffcc27e5d"
+  },
+  "local_qualification": "Observed Lean4.19 tree is verified before and after; no official distribution adoption.",
+  "changes": "Only local orchestration, exact4-source/16-original scope, filesystem-only retained Git transport, and local result/schema paths are new. All 15 copied complete helpers retain exact Native65 bytes; unchanged source bytes and all original provenance remain fixed."
+}
