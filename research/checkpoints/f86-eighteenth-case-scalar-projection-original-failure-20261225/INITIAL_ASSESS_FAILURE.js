@@ -1,0 +1,38 @@
+function assessScalarCase59Failure(I,H){
+ const E=I.context,R=I.native_run,S=R.stages[0],P=S?.postcheck,C=[];
+ const same=(a,b)=>H.canon(a)===H.canon(b);
+ const check=(name,pass)=>C.push({name,pass:!!pass});
+ const source=I.texts[E.paths.source],audit=I.texts[E.paths.audit],compile=I.texts[E.paths.compile_log];
+ check("actual_run_exact",I.run.id===52094494472&&I.run.head_sha===E.actual.head&&I.run.run_attempt===1&&I.run.workflow_id===470178691);
+ check("actual_job_exact",I.job.id===161080750531&&I.job.run_id===52094494472&&I.job.run_attempt===1);
+ check("terminal_provider_failure",I.run.status==="completed"&&I.run.conclusion==="failure"&&I.job.status==="completed"&&I.job.conclusion==="failure");
+ check("one_original_log",I.ledger.LOG.attempts===1&&I.ledger.LOG.status==="CLOSED_COMPLETE_LOG_DURABLY_PRESERVED"&&I.ledger.ART.attempts===0);
+ check("whole_original_log_binding",same(H.fingerprint(I.original_log),I.log_binding));
+ check("one_decoder_no_success_verifier",I.decoder_invocations===1&&I.success_verifier_invocations===0);
+ check("projection_complete_failure",I.projection.status==="PASS_COMPLETE_COMPACT_ORIGINAL_PROJECTION_DATA"&&I.projection.recorded_job_status==="failure"&&I.projection.file_count===6);
+ check("exact_three_absent_outputs",same(I.projection.missing_files.map(x=>x.path).sort(),[E.paths.imported_audit_log,E.paths.replay_log,E.paths.object].sort()));
+ check("exact_target_source",typeof source==="string"&&H.fingerprint(source).sha256===E.target.source_sha256);
+ check("exact_literal_audit",typeof audit==="string"&&H.fingerprint(audit).sha256===E.target.audit_sha256);
+ check("exact_scope",same(R.scope,E.scope));
+ check("source_and_active_pins",R.source_commit===E.actual.head&&R.pins_sha256===E.actual.active_pins_binding.sha256);
+ check("one_failed_compile_stage",R.status==="failed"&&R.stages.length===1&&S.stage==="compile"&&S.status==="failed");
+ check("actual_timeout",S.returncode===124&&S.timeout===true&&S.seconds>=1200&&S.seconds<1202);
+ check("empty_compile_log",compile===""&&S.log_sha256===H.fingerprint("").sha256);
+ check("no_accepted_target",same(R.targets,[]));
+ check("one_native_process",R.native_processes_started===1&&R.native_launch_attempts===1);
+ check("no_old_proof_execution",R.old_source_compilations===0&&R.old_replays===0);
+ check("no_canonical_updates",R.canonical_key_updates===0&&R.canonical_activation===false);
+ check("exact_59_input_hashes",R.accepted_import_count===59&&Object.keys(R.accepted_import_snapshot).length===59&&same(R.accepted_import_snapshot,E.expected_snapshot));
+ check("exact_source_graph",same(R.source_graph,E.expected_graph));
+ check("stage_import_postcheck",P.status==="passed"&&P.accepted_import_count===59&&P.actual_link_count===59&&same(P.failures,[]));
+ check("no_new_object",same(P.new_object_hashes,{})&&same(R.failure_postcheck.new_object_hashes,{}));
+ check("stage_modes_and_restores",same(P.mode_failures,[])&&P.restored_objects.status==="passed"&&P.restored_objects.count===59);
+ check("failure_import_postcheck",R.failure_postcheck.status==="passed"&&R.failure_postcheck.accepted_import_count===59&&R.failure_postcheck.actual_link_count===59&&same(R.failure_postcheck.failures,[]));
+ check("failure_mode_postcheck",R.failure_import_modes.status==="passed");
+ const T=R.failure_runtime_postcheck;
+ check("runtime_exact_manifest",T.status==="passed"&&T.manifest_sha256===E.runtime_manifest_identity.sha256&&T.expected_records_sha256===E.runtime_records_sha256&&T.actual_records_sha256===E.runtime_records_sha256);
+ check("runtime_no_changes",same(T.missing,[])&&same(T.extra,[])&&same(T.changed,[]));
+ check("exact_compiler_and_flags",same(S.command.slice(0,6),[E.compiler,...E.flags]));
+ check("source_audit_original_types_retained",E.endpoint.original_binders===undefined||E.endpoint.original_binders===17);
+ return {schema:1,status:C.every(c=>c.pass)?"PASS_FAILURE_CLASSIFICATION_NO_NATIVE_ACCEPTANCE":"REJECTED_FAILURE_CLASSIFICATION",actual:E.actual,checks:C,failed:C.filter(c=>!c.pass),check_count:C.length,failure:{stage:"compile",returncode:S.returncode,timeout:S.timeout,seconds:S.seconds,compile_log_bytes:typeof compile==="string"?H.utf8(compile).length:null,observed_hotspot:null},accepted_input_count:59,new_object:null,native_acceptance:null,P196:"UNDECIDED",limitations:["Empty compiler output gives no observed failing declaration.","No official replay or imported full-type audit ran.","Only the bounded original projection was decoded; full inner archive was not inflated.","No actual measured performance improvement established."]};
+}
