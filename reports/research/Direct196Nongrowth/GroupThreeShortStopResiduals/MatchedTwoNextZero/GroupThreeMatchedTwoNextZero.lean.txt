@@ -1,0 +1,179 @@
+import P196.Foundations.LychrelDigitSums
+
+/-! SOURCE_ONLY_UNCOMPILED. Matched previous base2 and actual four-row ports. -/
+open DecimalDigits FoldedDecimal DecimalZeroGap
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+namespace P196.Direct196Nongrowth.GroupThreeMatchedTwoNextZero
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)
+
+private theorem back_step (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    backCarry q L i = (q i + backCarry q L (i + 1)) / 10 := by
+  have he := (folded_carry_transition q L i hi ha.2.2.2.1).2
+  have hind : L - (i + 1) = L - 1 - i := by omega
+  simpa only [backCarry, hind] using he
+
+private theorem growing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)
+    (hGrow : carry q L = 1) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =
+      q i + q (i - 1) + carry q i + backCarry q L i := by
+  have he := next_column_overflow_interior q L i hi0 hi ha.2.2.2.1 hGrow
+  have hind : L - i + 1 = L - (i - 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i + 1) := by
+  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow
+  have hind : L - 1 - i = L - (i + 1) := by omega
+  rw [hind] at he
+  exact he
+
+theorem matched_two_four_nongrowth_zero
+    (m : Nat → Nat) (N : Nat) (hm : Admissible N m) (hN : 9≤N)
+    (hGrow : carry m N=1)
+    (hPhase : m 7=2+9*carry m 8)
+    (hMatch : backCarry m N 7=carry m 8)
+    (hClocks :
+      let L := N+1
+      let k := nextColumns m N
+      let j := nextColumns k L
+      let c := nextColumns j L
+      let b := nextColumns c L
+      carry k L=0 ∧ carry j L=0 ∧ carry c L=0 ∧ carry b L=0)
+    (hPorts :
+      let L := N+1
+      let k := nextColumns m N
+      let j := nextColumns k L
+      let c := nextColumns j L
+      let b := nextColumns c L
+      carry k 8=0 ∧ carry j 8=1 ∧ carry c 8=0 ∧ carry b 8=1 ∧
+      backCarry k L 8=1 ∧ backCarry j L 8=0 ∧
+      backCarry c L 8=1 ∧ backCarry b L 8=1) :
+    let L := N+1
+    let k := nextColumns m N
+    let j := nextColumns k L
+    let c := nextColumns j L
+    let b := nextColumns c L
+    let f := nextColumns b L
+    ((k 8=9 ∧ j 8=9) ∨ (k 8=12 ∧ j 8=4)) ∧
+    c 8=9 ∧ b 8=9 ∧ f 8=0 ∧
+    (k 8=12 → m 8=9 ∧ carry m 8=0 ∧ backCarry m N 8=1 ∧ carry m 9=0) := by
+  let L := N+1
+  let k := nextColumns m N
+  let j := nextColumns k L
+  let c := nextColumns j L
+  let b := nextColumns c L
+  let f := nextColumns b L
+  change carry k L=0 ∧ carry j L=0 ∧ carry c L=0 ∧ carry b L=0 at hClocks
+  obtain ⟨hKNg,hJNg,hCNg,hBNg⟩ := hClocks
+  change carry k 8=0 ∧ carry j 8=1 ∧ carry c 8=0 ∧ carry b 8=1 ∧
+    backCarry k L 8=1 ∧ backCarry j L 8=0 ∧
+    backCarry c L 8=1 ∧ backCarry b L 8=1 at hPorts
+  obtain ⟨hLowK,hLowJ,hLowC,hLowB,hBackK,hBackJ,hBackC,hBackB⟩ := hPorts
+  have hwM : nextWidth m N=L := by
+    unfold nextWidth
+    exact if_neg (by omega)
+  have hK : Admissible L k := by
+    have he := NormalizationBridge.admissible_next m N hm
+    rw [hwM] at he
+    exact he
+  have hwK : nextWidth k L=L := by
+    unfold nextWidth
+    exact if_pos hKNg
+  have hJ : Admissible L j := by
+    have he := NormalizationBridge.admissible_next k L hK
+    rw [hwK] at he
+    exact he
+  have hwJ : nextWidth j L=L := by
+    unfold nextWidth
+    exact if_pos hJNg
+  have hC : Admissible L c := by
+    have he := NormalizationBridge.admissible_next j L hJ
+    rw [hwJ] at he
+    exact he
+  have hwC : nextWidth c L=L := by
+    unfold nextWidth
+    exact if_pos hCNg
+  have hB : Admissible L b := by
+    have he := NormalizationBridge.admissible_next c L hC
+    rw [hwC] at he
+    exact he
+  have hRoom : 8<L := by dsimp only [L]; omega
+  have hmBound : m 8≤18 := hm.2.2.1 8 (by omega)
+  have hLowM : carry m 8≤1 := carry_bounded m N hm.2.2.1 8 (by omega)
+  have hLowMNext : carry m 9=(m 8+carry m 8)/10 := rfl
+  have hBackMNext := back_bit m N 9 hm
+  have hBackM := back_step m N 8 hm (by omega)
+  change backCarry m N 8=(m 8+backCarry m N 9)/10 at hBackM
+  have heM := growing_balance m N 8 hm (by omega) (by omega) hGrow
+  change k 8+10*(carry m 9+backCarry m N 7)=
+    m 8+m 7+carry m 8+backCarry m N 8 at heM
+  rw [hPhase,hMatch] at heM
+  have hKUpper : k 8≤12 := by omega
+  have hExceptional : k 8=12 →
+      m 8=9 ∧ carry m 8=0 ∧ backCarry m N 8=1 ∧ carry m 9=0 := by
+    intro hTwelve
+    omega
+  have hLowKNext : carry k 9=k 8/10 := by
+    change (k 8+carry k 8)/10=k 8/10
+    rw [hLowK]
+  have hLowJNext : carry j 9=(j 8+1)/10 := by
+    change (j 8+carry j 8)/10=(j 8+1)/10
+    rw [hLowJ]
+  have hLowCNext : carry c 9=c 8/10 := by
+    change (c 8+carry c 8)/10=c 8/10
+    rw [hLowC]
+  have hLowBNext : carry b 9=(b 8+1)/10 := by
+    change (b 8+carry b 8)/10=(b 8+1)/10
+    rw [hLowB]
+  have hbK := back_step k L 8 hK hRoom
+  change backCarry k L 8=(k 8+backCarry k L 9)/10 at hbK
+  rw [hBackK] at hbK
+  have hBitK := back_bit k L 9 hK
+  have hbJ := back_step j L 8 hJ hRoom
+  change backCarry j L 8=(j 8+backCarry j L 9)/10 at hbJ
+  rw [hBackJ] at hbJ
+  have hBitJ := back_bit j L 9 hJ
+  have hbC := back_step c L 8 hC hRoom
+  change backCarry c L 8=(c 8+backCarry c L 9)/10 at hbC
+  rw [hBackC] at hbC
+  have hBitC := back_bit c L 9 hC
+  have hbB := back_step b L 8 hB hRoom
+  change backCarry b L 8=(b 8+backCarry b L 9)/10 at hbB
+  rw [hBackB] at hbB
+  have hBitB := back_bit b L 9 hB
+  have heK := nongrowing_balance k L 8 hK hRoom hKNg
+  change j 8+10*(carry k 9+backCarry k L 8)=
+    2*k 8+carry k 8+backCarry k L 9 at heK
+  rw [hLowKNext,hBackK,hLowK] at heK
+  have heJ := nongrowing_balance j L 8 hJ hRoom hJNg
+  change c 8+10*(carry j 9+backCarry j L 8)=
+    2*j 8+carry j 8+backCarry j L 9 at heJ
+  rw [hLowJNext,hBackJ,hLowJ] at heJ
+  have heC := nongrowing_balance c L 8 hC hRoom hCNg
+  change b 8+10*(carry c 9+backCarry c L 8)=
+    2*c 8+carry c 8+backCarry c L 9 at heC
+  rw [hLowCNext,hBackC,hLowC] at heC
+  have heB := nongrowing_balance b L 8 hB hRoom hBNg
+  change f 8+10*(carry b 9+backCarry b L 8)=
+    2*b 8+carry b 8+backCarry b L 9 at heB
+  rw [hLowBNext,hBackB,hLowB] at heB
+  have hKCases : k 8=9 ∨ k 8=10 ∨ k 8=11 ∨ k 8=12 := by omega
+  have hRows : ((k 8=9 ∧ j 8=9) ∨ (k 8=12 ∧ j 8=4)) ∧
+      c 8=9 ∧ b 8=9 ∧ f 8=0 := by
+    rcases hKCases with hNine | hTen | hEleven | hTwelve <;> omega
+  exact ⟨hRows.1,hRows.2.1,hRows.2.2.1,hRows.2.2.2,hExceptional⟩
+
+#print axioms matched_two_four_nongrowth_zero
+end P196.Direct196Nongrowth.GroupThreeMatchedTwoNextZero

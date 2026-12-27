@@ -1,3 +1,9 @@
+# Current continuation: same short-stop residuals
+
+P196 UNDECIDED; Root accepted258 unchanged. Current source checkpoint: reports/research/Direct196Nongrowth/GroupThreeShortStopResiduals.
+
+Continue the actual cut7 F7=1/F8=0/F9=6 or15 cases and cut8 lower10..12 correlated ports. Native prefix9 handoff1e9f/comparisonae2f are with179; no new source here is Lean-admitted.
+
 # Current continuation: nine-column F exclusion
 
 P196 UNDECIDED; Root accepted258 unchanged. Current sources: reports/research/Direct196Nongrowth/GroupThreeNineColumnFExclusion.

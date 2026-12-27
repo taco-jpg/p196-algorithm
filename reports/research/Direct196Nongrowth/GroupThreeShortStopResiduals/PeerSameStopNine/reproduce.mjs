@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+const [part1,part2,checkerPath,reportPath,replayPath]=process.argv.slice(2);
+if(!replayPath)throw new Error('Usage: node reproduce.mjs INPUTS.part1.txt INPUTS.part2.txt review_actual_nine_stop_delta.js REPORT.json REPLAY.json');
+const input=fs.readFileSync(part1,'utf8')+fs.readFileSync(part2,'utf8');
+const sha=s=>crypto.createHash('sha256').update(s,'utf8').digest('hex');
+if(Buffer.byteLength(input)!==1545665||sha(input)!=='b4307eb18af882d3d094739f61dacaa9aada504de330aa2564e9d1412ad3bd29')throw new Error('Complete input identity mismatch');
+const code=fs.readFileSync(checkerPath,'utf8');
+const expected=fs.readFileSync(reportPath,'utf8');
+const actual=new Function(code+'\nreturn reviewActualNineStopDelta;')()(JSON.parse(input));
+if(actual!==expected)throw new Error('Complete report mismatch');
+fs.writeFileSync(replayPath,actual);
+process.stdout.write(JSON.stringify({status:'PASS_WHOLE_REPORT_EXACT',bytes:Buffer.byteLength(actual),sha256:sha(actual),checks:JSON.parse(actual).checks_passed,findings:JSON.parse(actual).findings_count,native:0})+'\n');

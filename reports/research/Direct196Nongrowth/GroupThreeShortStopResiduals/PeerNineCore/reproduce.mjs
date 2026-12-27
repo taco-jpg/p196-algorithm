@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+const [inputPath,checkerPath,reportPath,replayPath]=process.argv.slice(2);
+if(!replayPath)throw new Error('Usage: node reproduce.mjs INPUTS.json review_nine_column_exclusion.js REPORT.json REPLAY.json');
+const input=fs.readFileSync(inputPath,'utf8');
+const code=fs.readFileSync(checkerPath,'utf8');
+const expected=fs.readFileSync(reportPath,'utf8');
+const actual=new Function(code+'\nreturn reviewNineColumnExclusion;')()(JSON.parse(input));
+const sha=s=>crypto.createHash('sha256').update(s,'utf8').digest('hex');
+if(actual!==expected)throw new Error('Complete report mismatch');
+fs.writeFileSync(replayPath,actual);
+process.stdout.write(JSON.stringify({status:'PASS_WHOLE_REPORT_EXACT',bytes:Buffer.byteLength(actual),sha256:sha(actual),checks:JSON.parse(actual).checks_passed,findings:JSON.parse(actual).findings_count,native:0})+'\n');
