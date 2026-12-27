@@ -1,0 +1,7 @@
+function gitTreeFromLeaves(leaves,prefix,D){
+ const root={children:new Map()},encoded=s=>Uint8Array.from(unescape(encodeURIComponent(s)),x=>x.charCodeAt(0));
+ for(const row of leaves){if(!row.path.startsWith(prefix))throw Error("tree prefix");const parts=row.path.slice(prefix.length).split("/");if(parts.some(p=>!p||p==="."||p===".."))throw Error("tree path");let at=root;for(let i=0;i<parts.length;i++){const name=parts[i];if(i+1===parts.length){if(at.children.has(name))throw Error("duplicate leaf");at.children.set(name,{mode:row.mode||"100644",sha:row.sha});}else{if(!at.children.has(name))at.children.set(name,{children:new Map()});at=at.children.get(name);if(!at.children)throw Error("path collision");}}}
+ const records=[];
+ function finish(node,path){const entries=[...node.children].map(([name,x])=>({name,mode:x.children?"40000":x.mode,sha:x.children?finish(x,path+name+"/"):x.sha,tree:!!x.children})).sort((a,b)=>{const x=a.name+(a.tree?"/":""),y=b.name+(b.tree?"/":"");return x<y?-1:x>y?1:0;});const pieces=entries.map(e=>{const a=encoded(e.mode+" "+e.name+"\0"),b=Uint8Array.from(e.sha.match(/../g),s=>parseInt(s,16)),out=new Uint8Array(a.length+b.length);out.set(a);out.set(b,a.length);return out;}),bytes=pieces.reduce((n,a)=>n+a.length,0),s=D.create("sha1");D.update(s,encoded("tree "+bytes+"\0"));for(const p of pieces)D.update(s,p);const sha=D.finish(s);records.push({path,sha,entries:entries.length});return sha;}
+ return {sha:finish(root,""),trees:records,leaves:leaves.length};
+}
