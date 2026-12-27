@@ -1,0 +1,18 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path");
+const [packet,out]=process.argv.slice(2);
+if(!packet||!out)throw Error("Usage: node REPRODUCE_REVIEW.cjs REVIEW_PACKET OUTPUT.json");
+const read=n=>fs.readFileSync(path.join(packet,n),"utf8"),bundle=JSON.parse(read("REVIEW_INPUT_META.json")),meta=bundle.meta;
+const files=Object.fromEntries(meta.whole_text_paths.map(n=>[n,read("inputs/"+n)])),rows=JSON.parse(read("ACTUAL_GIT_ROWS.json"));
+const H=new Function(files["AUTHOR_HASH_HELPERS.js"]+";return {fingerprint,canon,utf8,sha1bytes,sha256bytes,buildGitTree,hashEntries};")();
+const recipe=JSON.parse(files["AUTHOR_CURRENT_DATA_INPUT_RECIPE.json"]),authorFiles=Object.fromEntries(recipe.paths.map(n=>[n,files[n]]));
+const author=new Function(files["AUTHOR_CURRENT_DATA_CHECKER.js"]+";return verifyTwentieth60Promotion;")()({files:authorFiles,rows},H);
+const authorText=JSON.stringify(author,null,2)+"\n";
+if(authorText!==files["AUTHOR_CURRENT_DATA_CHECKS.json"])throw Error("author report mismatch");
+const before=JSON.parse(files["history/f143_original_api/gate_pins.json"]),amend=JSON.parse(files["ORIGINAL_API_METADATA_AMENDMENT.json"]),archives=Object.fromEntries(amend.archived_before.map(r=>[r.path,r.archive])),by=Object.fromEntries(rows.map(r=>[r.path,r]));
+const baseline_rows=[...Object.keys(before.files),"gate_pins.json"].map(n=>({...by[archives[n]||n],path:n}));
+const verify=new Function(read("INDEPENDENT_CONTROL_CHECKER.js")+";return verifyTwentieth60Review;")();
+const result=verify({files,rows,meta,spines:bundle.spines,parent_commit:bundle.parent_commit,baseline_rows,author_result:author,author_report_text:authorText},H),text=JSON.stringify(result,null,2)+"\n";
+if(text!==read("INDEPENDENT_CONTROL_CHECKS.json"))throw Error("independent report mismatch");
+fs.writeFileSync(out,text);process.stdout.write(JSON.stringify({status:result.status,checks:result.check_count,failed:result.failed_count,author_checks:author.check_count})+"\n");
+if(result.failed_count)process.exitCode=1;
