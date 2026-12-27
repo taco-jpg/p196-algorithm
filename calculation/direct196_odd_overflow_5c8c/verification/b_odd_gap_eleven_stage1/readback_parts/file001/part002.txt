@@ -1,0 +1,91 @@
+ → Nat) (ht : 0 < t)
+    (he : Canonical (orbit 196 (t - 1)) e K)
+    (hd : Canonical (orbit 196 t) d L) :
+    nextWidth (columnSum e K) K = L ∧
+      ∀ i, i < L →
+        nextColumns (columnSum e K) K i = columnSum d L i := by
+  obtain ⟨f,hnext,hrep⟩ :=
+    representation_next (orbit 196 (t - 1)) e (columnSum e K) K
+      he (fun _ _ => rfl)
+  change Canonical (orbit 196 ((t - 1) + 1)) f
+    (nextWidth (columnSum e K) K) at hnext
+  rw [show (t - 1) + 1 = t by omega] at hnext
+  obtain ⟨hW,hdigits⟩ :=
+    SevenColumnKernel.PalindromeBridge.canonical_unique hnext hd
+  rw [hW] at hrep hdigits
+  refine ⟨hW,?_⟩
+  intro i hi
+  rw [← hrep i hi]
+  simp only [columnSum,reflected]
+  rw [hdigits i hi,hdigits (L - 1 - i) (by omega)]
+
+/-- The original nonfull B arm needs a nonempty central gap. The supplied D
+and E are unchanged, and every newly selected predecessor keeps its clock. -/
+theorem actual_nonfull_B_gap
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105 ≤ t) (hcan : Canonical (orbit 196 t) d L)
+    (hB : NonfullBAt t L m d e) :
+    NonfullBAt t L m d e ∧ 2 * m + 9 ≤ L ∧
+    ∃ f g u v : Nat → Nat, NonfullBPredecessors t L m d e f g u v := by
+  obtain ⟨hm,hfit,hp,he,hce,hpe,hwide⟩ := hB
+  obtain ⟨f,hf,hcf,w,hw,hpf⟩ :=
+    ZeroGapBSecondActual.previous_source_prefix (t - 1) L m e
+      (by omega) he hfit hpe
+  rw [show (t - 1) - 1 = t - 2 by omega] at hf
+  have hf3 := ZeroGapBThirdActual.language_head (columnSum f L) m w
+    (by omega) hw hpf
+  obtain ⟨g,hg,hcg,hpg⟩ :=
+    ZeroGapBThirdActual.previous_triple (t - 2) L f (by omega) hf (by omega) hf3
+  rw [show (t - 2) - 1 = t - 3 by omega] at hg
+  obtain ⟨u,hu,hWu,hcu,hpu,hlu,hhu,hdu,hcolsUG⟩ :=
+    BFourthActual.previous_one_eight_seventeen (t - 3) L g
+      (by omega) (by omega) hg hpg
+  rw [show (t - 3) - 1 = t - 4 by omega] at hu
+  obtain ⟨v,hv,hWv,hcv,hpv,hfour,hcolsVU⟩ :=
+    BFifthActual.late_previous_ten_seven_nine (t - 4) (L - 1) u
+      (by omega) (by omega) hu hpu
+  rw [show (t - 4) - 1 = t - 5 by omega] at hv
+  rw [show L - 1 - 1 = L - 2 by omega] at hv hWv hcv hpv hcolsVU
+  obtain ⟨hWe,hcolsED⟩ :=
+    selected_previous_columns t L L e d
+      (by omega) he hcan
+  obtain ⟨hWf,hcolsFE⟩ :=
+    selected_previous_columns (t - 1) L L f e
+      (by omega) (by simpa only [Nat.sub_sub,Nat.reduceAdd] using hf) he
+  obtain ⟨hWg,hcolsGF⟩ :=
+    selected_previous_columns (t - 2) L L g f
+      (by omega) (by simpa only [Nat.sub_sub,Nat.reduceAdd] using hg) hf
+  have hgap : 2 * m + 9 ≤ L := by
+    by_cases hgap : 2 * m + 9 ≤ L
+    · exact hgap
+    · have hL : L = 2 * m + 8 := by omega
+      obtain ⟨vs,z,hlen,hrun,hword⟩ :=
+        language_run m ZeroGapBSecond.State.s11 w hw
+      have hw0 : L - 2 = 2 * (m + 3) := by omega
+      have hw1 : L - 1 = 2 * (m + 3) + 1 := by omega
+      have hw2 : L = 2 * (m + 3) + 2 := by omega
+      have hprefix : wordPrefix (columnSum f L) ((m + 3) + 1) =
+          2 :: 17 :: (vs ++ ZeroGapBSecond.suffix z) := by
+        simpa only [show (m + 3) + 1 = m + 4 by omega,hword] using hpf
+      exact False.elim (physical_suffix_boundary_impossible (m + 3)
+        (columnSum v (L - 2)) (columnSum u (L - 1))
+        (columnSum g L) (columnSum f L) (by omega)
+        (by simpa only [hw0] using canonical_admissible _ _ _ hv)
+        (by simpa only [hw1] using canonical_admissible _ _ _ hu)
+        (by simpa only [hw2] using canonical_admissible _ _ _ hg)
+        (by simpa only [hw0] using hcv)
+        (by simpa only [hw1] using hcu)
+        (by simpa only [hw2] using hcg)
+        (by simpa only [hw0,hw1] using hcolsVU)
+        (by simpa only [hw1,hw2] using hcolsUG)
+        (by simpa only [hw2] using hcolsGF)
+        vs z (by omega) hrun hprefix)
+  refine ⟨⟨hm,hfit,hp,he,hce,hpe,hwide⟩,hgap,f,g,u,v,?_⟩
+  exact ⟨hf,hg,hu,hv,hcf,hcg,hcu,hcv,⟨w,hw,hpf⟩,hf3,hpg,hpu,hpv,
+    hlu,hhu,hdu,hfour,hWe,hWf,hWg,hWu,hWv,hcolsED,hcolsFE,hcolsGF,hcolsUG,hcolsVU⟩
+
+#print axioms good_no_suffix_centre
+#print axioms physical_suffix_boundary_impossible
+#print axioms actual_nonfull_B_gap
+
+end Direct196Overflow.BNonfullCentralGap

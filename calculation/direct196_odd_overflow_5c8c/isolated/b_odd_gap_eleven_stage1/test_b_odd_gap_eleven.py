@@ -583,6 +583,7 @@ class OddGapElevenControls(unittest.TestCase):
         self.assertEqual(prerequisite["fresh_control_command"]["test_count"],MAIN_TEST_COUNT)
         self.assertEqual(prerequisite["fresh_historical_contract_command"]["test_count"],1320)
         self.assertEqual(prerequisite["fresh_original_three_command"]["test_count"],316)
+        self.assertEqual(prerequisite["fresh_original_i_command"]["test_count"],492)
         self.assertEqual(prerequisite["required_command_count"],27)
         self.assertEqual(prerequisite["required_test_count"],
             4332+MAIN_TEST_COUNT+1320+316+prerequisite["fresh_original_i_command"]["test_count"])
