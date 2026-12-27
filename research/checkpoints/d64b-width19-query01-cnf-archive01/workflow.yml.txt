@@ -1,0 +1,43 @@
+name: D64B preserve first width19 CNF bytes
+on:
+  push:
+    branches:
+      - research/d64b-width19-query01-cnf-archive01
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: d64b-width19-query01-cnf-archive01
+  cancel-in-progress: false
+jobs:
+  preserve-cnf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download and verify the one released existing artifact
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 research/checkpoints/d64b-width19-query01-cnf-archive01/archive_once.py --bundle research/checkpoints/d64b-width19-query01-cnf-archive01 --work "$RUNNER_TEMP/d64b-width19-query01-cnf-archive01"
+      - name: Preserve exact byte parts as immutable Git blobs
+        if: always()
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 research/checkpoints/d64b-width19-query01-cnf-archive01/publish_once.py --bundle research/checkpoints/d64b-width19-query01-cnf-archive01 --work "$RUNNER_TEMP/d64b-width19-query01-cnf-archive01"
+      - name: Preserve complete local evidence on every outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-width19-query01-cnf-archive-${{ github.run_id }}
+          path: ${{ runner.temp }}/d64b-width19-query01-cnf-archive01
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 0
