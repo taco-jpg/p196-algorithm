@@ -1,0 +1,40 @@
+def validate_current_source_boundary(packet, pins, files, targets, helper):
+    """Bind both full source packets and genuine reviews; preserve frozen historical pending labels."""
+    binding = read_json(packet / "SOURCE_CURRENT_BINDINGS.json")
+    need(binding["schema"] == 1 and binding["status"] == "TWO_GENUINE_SOURCE_REVIEWS_NATIVE_PENDING"
+         and binding["source_authorities"] == EXACT_SOURCE_AUTHORITIES
+         and binding["target_order"] == [t["module"] for t in targets]
+         and binding["native_acceptance"] is None and binding["historical_pending_labels_unchanged"] is True,
+         "Current two-source authority boundary differs")
+    seen = set()
+    for graft in binding["grafts"]:
+        prefix = graft["prefix"]
+        root = packet / relative(prefix)
+        expected = {r["path"] for r in graft["rows"]}
+        need(len(expected) == len(graft["rows"]) == graft["file_count"]
+             and {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()} == expected
+             and not any(p.is_symlink() for p in root.rglob("*")),
+             "Whole source/review graft inventory differs")
+        for row in graft["rows"]:
+            name = prefix+"/"+row["path"]
+            path = packet / relative(name)
+            raw = path.read_bytes()
+            need(name not in seen and row["mode"] == "100644" and regular(path)
+                 and len(raw) == row["bytes"] and digest(path) == row["sha256"] == files[name]
+                 and hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest() == row["git_blob_sha1"],
+                 "Whole current source/review graft identity differs: "+name)
+            seen.add(name)
+    need(set(binding["graft_prefixes"]) == {g["prefix"] for g in binding["grafts"]}
+         and len(binding["graft_prefixes"]) == 4
+         and all(a["source_file"] in seen and a["audit_file"] in seen and a["file"] in seen
+                 and a["bindings_file"] in seen for a in EXACT_SOURCE_AUTHORITIES.values()),
+         "Exact complete source and independent-review coverage differs")
+    resolution = read_json(packet / "DEPENDENCY_ADMISSION_RESOLUTION.json")
+    need(resolution["root_pair_acceptance_commit"] == ADMISSION_COMMIT
+         and resolution["historical_source_freeze_labels_unchanged"] is True
+         and resolution["source_reviews_are_not_native_admission"] is True
+         and resolution["current_new_source_order"] == [t["module"] for t in targets]
+         and resolution["current_accepted_input_count"] == 56,
+         "Actual admitted predecessors and new source-only consumers are not separated")
+
+

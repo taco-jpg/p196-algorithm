@@ -1,0 +1,14 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=process.argv[2],output=process.argv[3];if(!root||!output)throw Error("Usage: node REPRODUCE_REVIEW.cjs REVIEW_ROOT OUTPUT_JSON");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8"),json=p=>JSON.parse(read(p));
+const recipe=json("INPUT_RECIPE.json"),H=vm.runInNewContext(read(recipe.hash_helpers)+"\n({fingerprint,canon,utf8,sha1bytes,sha256bytes,buildGitTree,hashEntries})");
+const files=Object.fromEntries(recipe.gate.paths.map(p=>[p,read("candidate/"+p)])),context=Object.fromEntries(recipe.context.paths.map(p=>[p,read("context/"+p)]));
+const evidence=json("GIT_ANCHORS.json");
+evidence.tree=json("CURRENT_GIT_TREE.json");evidence.baseline_tree=json("BASELINE_GIT_TREE.json");evidence.context_tree=json("CONTEXT_GIT_TREE.json");evidence.early_data=json("EARLY_CURRENT_CODE_DATA.json");
+evidence.author_gate_text=read("AUTHOR_GATE_REPRODUCED.json");evidence.author_gate=JSON.parse(evidence.author_gate_text);evidence.author_context_text=read("AUTHOR_CONTEXT_REPRODUCED.json");evidence.author_context=JSON.parse(evidence.author_context_text);
+const pins=JSON.parse(files["gate_pins.json"]);
+evidence.rows=evidence.tree.tree.filter(x=>x.type==="blob").map(r=>({path:r.path,mode:r.mode,bytes:r.size,sha256:r.path==="gate_pins.json"?H.fingerprint(files[r.path]).sha256:pins.files[r.path],git_blob_sha1:r.sha}));
+const verify=vm.runInNewContext(read(recipe.checker)+"\nverifyNormalizedFourteen62Review");
+const report=verify({files,context,evidence},H);fs.writeFileSync(output,JSON.stringify(report,null,2)+"\n");
+if(report.failed.length)process.exitCode=1;
