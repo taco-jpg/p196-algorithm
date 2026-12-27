@@ -1,0 +1,113 @@
+import P196.W20ScalarT240.OuterThird53Ports
+import P196.W20ScalarT240.PrefixPhysical
+
+/-!
+A same-row phase53 guard obtained from the accepted depth-three port history.
+The boundary fourth coefficient 9 uses the actual depth-four/depth-five
+normalization equation. No row, code, or omitted carry is chosen independently.
+-/
+namespace W20ScalarT240.Terminal22Selected16Phase53FourGuard
+open ExceptionalPrefix JointChargeSupport
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 10000
+
+def guard53B (q : List Nat) : Bool :=
+  decide (q.getD 2 0 ≠ 4 ∨
+    (9 ≤ q.getD 3 0 ∧ (q.getD 3 0 = 9 → 9 ≤ q.getD 4 0)))
+
+/-- Accessibility specialization of the accepted private high-carry step.
+Both carries are normalization exits of the same omitted suffix. -/
+private theorem high_four_from_five (t : Nat) (Q : List Nat)
+    (hQ : 5 ≤ Q.length) :
+    highCarry t Q 4 = (Q.getD 4 0 + highCarry t Q 5) / 10 := by
+  have hj : 4 < Q.length := by omega
+  have hg : Q.getD 4 0 = Q[4]'hj := by
+    simp only [List.getD_eq_getElem?_getD, List.getD_getElem?, dif_pos hj]
+  unfold highCarry
+  rw [List.drop_eq_getElem_cons hj, List.reverse_cons, norm_append_eq, hg]
+  rfl
+
+/-- The accepted fourth obstruction, indexed at the same original base. -/
+theorem caps_third_four_boundary
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw4 : 4 ≤ width)
+    (hthird : (rows.getD (b+53) []).getD 2 0 = 4) :
+    9 ≤ (rows.getD (b+53) []).getD 3 0 ∧
+      ((rows.getD (b+53) []).getD 3 0 = 9 →
+        highCarry (b+53) (rows.getD (b+53) []) 4 = 1) := by
+  have hp :
+      (((rows.getD (b+53) []).getD 2 0 % 10 = 4 ∨
+        (rows.getD (b+53) []).getD 2 0 % 10 = 6) →
+        9 ≤ (rows.getD (b+53) []).getD 3 0 ∧
+        ((rows.getD (b+53) []).getD 3 0 = 9 →
+          highCarry (b+53) (rows.getD (b+53) []) 4 = 1)) := by
+    rcases hb with rfl | rfl | rfl
+    · simpa using
+        (OuterThird53Ports.caps_fourth_obstructions width rows hw4 hc (0 : Fin 3)).1
+    · simpa using
+        (OuterThird53Ports.caps_fourth_obstructions width rows hw4 hc (1 : Fin 3)).1
+    · simpa using
+        (OuterThird53Ports.caps_fourth_obstructions width rows hw4 hc (2 : Fin 3)).1
+  apply hp
+  exact Or.inl (by rw [hthird]; decide)
+
+/-- At the boundary fourth coefficient 9, the fifth coefficient is at least9.
+The depth-five carry stays the actual highCarry of this same phase53 row. -/
+theorem caps_third_four_fifth_lower
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width)
+    (hthird : (rows.getD (b+53) []).getD 2 0 = 4)
+    (hfourth : (rows.getD (b+53) []).getD 3 0 = 9) :
+    9 ≤ (rows.getD (b+53) []).getD 4 0 := by
+  have hfour := (caps_third_four_boundary width rows hc b hb
+    (by omega) hthird).2 hfourth
+  have ht : b+53 < 240 := by omega
+  have he : edgeB width (b+53) (rows.getD (b+53) [])
+      (rows.getD ((b+53+1)%240) []) = true := by
+    have h := hc
+    simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h
+    exact List.all_eq_true.mp h.2 (b+53) (List.mem_range.mpr ht)
+  have hp := edge_partial_prefix width (b+53) (rows.getD (b+53) [])
+    (rows.getD ((b+53+1)%240) []) 5 he ht (by decide) hw5
+  have hfive : highCarry (b+53) (rows.getD (b+53) []) 5 ≤ 1 := by
+    simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq] at hp
+    exact hp.1.1.2
+  have hlen := (caps_head_data width rows hc (b+53) ht).source_length
+  have hlink := high_four_from_five (b+53) (rows.getD (b+53) []) (by omega)
+  omega
+
+/-- Necessary guard on the actual five-prefix, with no earlier seed or code. -/
+theorem caps_guard53
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width) :
+    guard53B ((rows.getD (b+53) []).take 5) = true := by
+  have hg : (rows.getD (b+53) []).getD 2 0 ≠ 4 ∨
+      (9 ≤ (rows.getD (b+53) []).getD 3 0 ∧
+        ((rows.getD (b+53) []).getD 3 0 = 9 →
+          9 ≤ (rows.getD (b+53) []).getD 4 0)) := by
+    by_cases hthird : (rows.getD (b+53) []).getD 2 0 = 4
+    · exact Or.inr ⟨(caps_third_four_boundary width rows hc b hb
+        (by omega) hthird).1,
+        caps_third_four_fifth_lower width rows hc b hb hw5 hthird⟩
+    · exact Or.inl hthird
+  simpa only [guard53B, decide_eq_true_eq, List.getD_eq_getElem?_getD,
+    List.getElem?_take_of_lt (by decide : 2 < 5),
+    List.getElem?_take_of_lt (by decide : 3 < 5),
+    List.getElem?_take_of_lt (by decide : 4 < 5)] using hg
+
+theorem caps_guard53_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width)
+    (hbad : guard53B ((rows.getD (b+53) []).take 5) = false) : False := by
+  have hg := caps_guard53 width rows hc b hb hw5
+  rw [hbad] at hg
+  contradiction
+
+#print axioms caps_third_four_boundary
+#print axioms caps_third_four_fifth_lower
+#print axioms caps_guard53
+#print axioms caps_guard53_excluded
+end W20ScalarT240.Terminal22Selected16Phase53FourGuard
