@@ -1,0 +1,147 @@
+{
+  "schema": "p196-independent-artifact-current-journal-type-review-v1",
+  "reviewed_commit": "5566a288a6524263125887419a509a90d273d3e2",
+  "obligations": [
+    {
+      "id": "J01",
+      "pass": true,
+      "obligation": "Initial journal values",
+      "source_path": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43768,
+        "sha256": "0ef10eb478f5fb6b61920f0ff6e9c7f4d8bbd1f0a20d599dd6a6066782449d43",
+        "git_blob": "bfafa7e5289379d4628065b4ad0758a7292e77dc"
+      },
+      "source_line_start": 148,
+      "source_line_end": 158,
+      "exact_source_span": "            self.state = {\"schema\": SCHEMA, \"phase\": phase, \"started_at\": utc(),\n                \"recovery_source_commit\": self.commit, \"recovery_run_id\": self.run_id,\n                \"recovery_job_id\": None, \"recovery_attempt\": 1,\n                \"metadata_requests\": 0, \"archive_endpoint_requests\": 0, \"archive_body_requests\": 0,\n                \"archive_directory_inspections\": 0, \"selected_member_open_calls\": 0,\n                \"blob_posts\": 0, \"blob_readbacks\": 0, \"api_records\": [],\n                \"original_job_log_requests\": 0, \"old_stdout_decoder_invocations\": 0,\n                \"subject_calls\": 0, \"compiler_calls\": 0, \"kernel_calls\": 0, \"solver_calls\": 0,\n                \"ref_writes\": 0, \"tree_writes\": 0, \"commit_writes\": 0,\n                \"acquisition_complete\": False, \"held_copy_verified\": False,\n                \"selection_complete\": False, \"publication_complete\": False}\n",
+      "assessment": "All initial values are strings, integer counters, booleans, null and an empty array. The environment run identifier is converted with int before storage."
+    },
+    {
+      "id": "J02",
+      "pass": true,
+      "obligation": "Journal serialization and reload",
+      "source_path": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43768,
+        "sha256": "0ef10eb478f5fb6b61920f0ff6e9c7f4d8bbd1f0a20d599dd6a6066782449d43",
+        "git_blob": "bfafa7e5289379d4628065b4ad0758a7292e77dc"
+      },
+      "source_line_start": 59,
+      "source_line_end": 67,
+      "exact_source_span": "def forbidden_number(_value):\n    raise CustodyError(\"JSON_NONINTEGER_NUMBER\")\n\ndef decode_json(raw):\n    return json.loads(raw.decode(\"utf-8\", \"strict\"), object_pairs_hook=unique_object,\n                      parse_float=forbidden_number, parse_constant=forbidden_number)\n\ndef json_bytes(value):\n    return (json.dumps(value, sort_keys=True, separators=(\",\", \":\"), ensure_ascii=True) + \"\\n\").encode(\"ascii\")\n",
+      "assessment": "The strict reader continues to reject floats and constants. JSON writing is unchanged; the correction changes the produced elapsed value rather than relaxing the consumer."
+    },
+    {
+      "id": "J03",
+      "pass": true,
+      "obligation": "Provider request records",
+      "source_path": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43768,
+        "sha256": "0ef10eb478f5fb6b61920f0ff6e9c7f4d8bbd1f0a20d599dd6a6066782449d43",
+        "git_blob": "bfafa7e5289379d4628065b4ad0758a7292e77dc"
+      },
+      "source_line_start": 216,
+      "source_line_end": 254,
+      "exact_source_span": "                self.state[\"last_http_error\"] = {\"status\": error.code}\n                for header in (\"Retry-After\", \"X-RateLimit-Remaining\", \"X-RateLimit-Reset\"):\n                    value = error.headers.get(header)\n                    if value is not None and re.fullmatch(r\"[0-9]{1,20}\", value):\n                        self.state[\"last_http_error\"][header.lower()] = value\n                self.save()\n                error.close()\n                raise CustodyError(\"HTTP_FAILURE_NO_RETRY\") from None\n        header_bytes = sum(len(str(k).encode(\"utf-8\")) + len(str(v).encode(\"utf-8\")) + 4\n                           for k, v in response.headers.items())\n        need(header_bytes <= self.bounds[\"http_header_bytes\"], \"HTTP_HEADERS_BOUND\")\n        need(response.headers.get(\"Content-Encoding\", \"identity\").lower() == \"identity\",\n             \"HTTP_IDENTITY_ENCODING\")\n        return response\n\n    def api_json(self, path, maximum=None, body=None, blob_readback=False):\n        need(path.startswith(API_REPO + \"/\") and \"\\n\" not in path, \"API_PATH\")\n        self.state[\"metadata_requests\"] += 1\n        need(self.state[\"metadata_requests\"] <= self.bounds[\"metadata_request_limit\"], \"API_COUNT_BOUND\")\n        method = \"GET\" if body is None else \"POST\"\n        record = {\"method\": method, \"path\": path, \"request_at\": utc(), \"status\": None}\n        self.state[\"api_records\"].append(record)\n        if body is not None:\n            self.state[\"blob_posts\"] += 1\n            need(self.state[\"blob_posts\"] <= self.bounds[\"blob_create_limit\"], \"BLOB_POST_BOUND\")\n        if blob_readback:\n            self.state[\"blob_readbacks\"] += 1\n            need(self.state[\"blob_readbacks\"] <= self.bounds[\"blob_readback_limit\"], \"BLOB_GET_BOUND\")\n        self.save()\n        cap = maximum if maximum is not None else self.bounds[\"metadata_response_bytes\"]\n        response = self.http(API + path, method, None if body is None else json_bytes(body))\n        try:\n            record[\"status\"] = response.status\n            need(response.status == (201 if body is not None else 200), \"EXACT_API_STATUS\")\n            raw = response.read(cap + 1)\n            need(len(raw) <= cap, \"API_RESPONSE_BOUND\")\n            record[\"response\"] = pin(raw)\n            self.save()\n            return decode_json(raw)\n",
+      "assessment": "HTTP status codes and numeric counters are integers; retained rate-limit headers and timestamps are strings. Response descriptors are byte-count/hash dictionaries. Provider JSON passes through decode_json before any state alias."
+    },
+    {
+      "id": "J04",
+      "pass": true,
+      "obligation": "Preflight state additions",
+      "source_path": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43768,
+        "sha256": "0ef10eb478f5fb6b61920f0ff6e9c7f4d8bbd1f0a20d599dd6a6066782449d43",
+        "git_blob": "bfafa7e5289379d4628065b4ad0758a7292e77dc"
+      },
+      "source_line_start": 386,
+      "source_line_end": 392,
+      "exact_source_span": "        self.state[\"recovery_job_id\"] = job[\"id\"]\n        self.state[\"reviewed_source_commit\"] = dispatch[\"reviewed_source_commit\"]\n        self.state[\"source_manifest_sha256\"] = dispatch[\"source_manifest_sha256\"]\n        self.state[\"independent_review\"] = dispatch[\"independent_review\"]\n        self.state[\"root_reservation\"] = pin(reservation_raw)\n        self.state[\"selection_sha256\"] = pin(selection_raw)[\"sha256\"]\n        self.state[\"contract_sha256\"] = pin(self.contract_raw)[\"sha256\"]\n",
+      "assessment": "Job ID, reviewed source, review descriptor and reservation descriptor come from strict-decoded data or integer/hash pin helpers. No elapsed or datetime object is introduced."
+    },
+    {
+      "id": "J05",
+      "pass": true,
+      "obligation": "Acquisition elapsed assignment",
+      "source_path": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43768,
+        "sha256": "0ef10eb478f5fb6b61920f0ff6e9c7f4d8bbd1f0a20d599dd6a6066782449d43",
+        "git_blob": "bfafa7e5289379d4628065b4ad0758a7292e77dc"
+      },
+      "source_line_start": 438,
+      "source_line_end": 485,
+      "exact_source_span": "        partial = self.root / \"held\" / \"original_artifact.zip.partial\"\n        count = 0\n        digest = hashlib.sha256()\n        start = time.monotonic()\n        response = self.http(location, api=False)\n        try:\n            need(response.status == 200, \"ARCHIVE_BODY_STATUS\")\n            length = response.headers.get(\"Content-Length\")\n            need(length is None or (length.isdigit() and int(length) == ORIGINAL_BYTES), \"ARCHIVE_LENGTH_HEADER\")\n            fd = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, \"O_NOFOLLOW\", 0), 0o600)\n            with os.fdopen(fd, \"wb\") as handle:\n                while True:\n                    need(time.monotonic() - start <= self.bounds[\"download_deadline_seconds\"],\n                         \"ARCHIVE_DOWNLOAD_DEADLINE\")\n                    chunk = response.read(min(self.bounds[\"download_chunk_bytes\"], ORIGINAL_BYTES - count + 1))\n                    need(time.monotonic() - start <= self.bounds[\"download_deadline_seconds\"],\n                         \"ARCHIVE_DOWNLOAD_DEADLINE_AFTER_READ\")\n                    if not chunk:\n                        break\n                    next_count = count + len(chunk)\n                    need(next_count <= ORIGINAL_BYTES and next_count <= self.bounds[\"maximum_archive_bytes\"],\n                         \"ARCHIVE_SIZE_CAP\")\n                    handle.write(chunk)\n                    digest.update(chunk)\n                    count = next_count\n                handle.flush()\n                os.fsync(handle.fileno())\n        finally:\n            response.close()\n            self.state[\"archive_bytes_staged\"] = count\n            self.state[\"archive_staged_sha256\"] = digest.hexdigest()\n            self.state[\"download_milliseconds\"] = int((time.monotonic() - start) * 1000)\n            self.save()\n        need(count == ORIGINAL_BYTES and digest.hexdigest() == ORIGINAL_SHA, \"WHOLE_ARCHIVE_IDENTITY\")\n        final = self.root / \"held\" / \"original_artifact.zip\"\n        os.rename(partial, final)\n        os.chmod(final, 0o400)\n        receipt = {\"schema\": SCHEMA, \"status\": \"WHOLE_ORIGINAL_ARCHIVE_STAGED_NO_ZIP_INSPECTION\",\n            \"original_artifact_id\": ARTIFACT_ID, \"bytes\": count, \"sha256\": digest.hexdigest(),\n            \"original_source_commit\": ORIGINAL_SOURCE, \"original_run_id\": ORIGINAL_RUN,\n            \"original_job_id\": ORIGINAL_JOB, \"original_attempt\": 1,\n            \"original_archive_is_Git_resident\": False, \"archive_endpoint_requests\": 1,\n            \"archive_body_requests\": 1, \"archive_directory_inspections\": 0,\n            \"selected_member_open_calls\": 0, \"held_copy_verified\": False, \"at\": utc()}\n        create_bytes(self.root / \"held\" / \"acquisition_receipt.json\", json_bytes(receipt))\n        self.state[\"acquisition_complete\"] = True\n        self.state[\"acquisition_receipt\"] = pin(json_bytes(receipt))\n        self.save()\n",
+      "assessment": "The sole persisted monotonic-time subtraction is explicitly converted to integer milliseconds. The finally block saves that value on complete or partial body outcomes. The whole-file checks and acquisition-complete receipt remain unchanged."
+    },
+    {
+      "id": "J06",
+      "pass": true,
+      "obligation": "Held artifact state",
+      "source_path": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43768,
+        "sha256": "0ef10eb478f5fb6b61920f0ff6e9c7f4d8bbd1f0a20d599dd6a6066782449d43",
+        "git_blob": "bfafa7e5289379d4628065b4ad0758a7292e77dc"
+      },
+      "source_line_start": 487,
+      "source_line_end": 519,
+      "exact_source_span": "    def seal(self):\n        need(self.state[\"acquisition_complete\"] is True and self.state[\"archive_directory_inspections\"] == 0,\n             \"COMPLETE_UNINSPECTED_ORIGINAL\")\n        receipt_raw = read_regular(self.root / \"held\" / \"acquisition_receipt.json\", 1048576)\n        need(exact_pin(pin(receipt_raw), self.state[\"acquisition_receipt\"]), \"LOCAL_ACQUISITION_RECEIPT\")\n        held_id = os.environ.get(\"HELD_ARTIFACT_ID\", \"\")\n        held_digest = os.environ.get(\"HELD_ARTIFACT_DIGEST\", \"\")\n        need(held_id.isdigit() and int(held_id) != ARTIFACT_ID and bool(HEX64.fullmatch(held_digest)),\n             \"UPLOAD_ACTION_OUTPUTS\")\n        artifact = self.api_json(API_REPO + \"/actions/artifacts/\" + held_id)\n        expected_name = self.contract[\"held_copy\"][\"name_prefix\"] + \"-\" + str(self.run_id) + \"-1\"\n        need(artifact[\"id\"] == int(held_id) and artifact[\"name\"] == expected_name and\n             artifact[\"digest\"] == \"sha256:\" + held_digest and artifact[\"expired\"] is False and\n             ORIGINAL_BYTES <= artifact[\"size_in_bytes\"] <=\n             ORIGINAL_BYTES + self.bounds[\"held_container_overhead_bytes\"], \"HELD_ARTIFACT_METADATA\")\n        run = artifact[\"workflow_run\"]\n        need(run[\"id\"] == self.run_id and run[\"head_sha\"] == self.commit and\n             run[\"repository_id\"] == self.contract[\"repository_id\"] and\n             run[\"head_repository_id\"] == self.contract[\"repository_id\"] and\n             run[\"head_branch\"] == self.contract[\"branch\"], \"HELD_ARTIFACT_ORIGIN\")\n        created = datetime.datetime.fromisoformat(artifact[\"created_at\"].replace(\"Z\", \"+00:00\"))\n        expires = datetime.datetime.fromisoformat(artifact[\"expires_at\"].replace(\"Z\", \"+00:00\"))\n        need(expires > created and expires - created >= datetime.timedelta(days=self.contract[\"held_copy\"][\"minimum_verified_retention_days\"]), \"HELD_RETENTION_MINIMUM\")\n        seal = {\"schema\": SCHEMA, \"status\": \"DURABLE_HELD_CONTAINER_VERIFIED_BEFORE_ZIP\",\n            \"held_artifact\": artifact, \"original_archive_member\": \"original_artifact.zip\",\n            \"original_archive_bytes\": ORIGINAL_BYTES, \"original_archive_sha256\": ORIGINAL_SHA,\n            \"acquisition_receipt\": self.state[\"acquisition_receipt\"],\n            \"container_digest_is_not_original_archive_digest\": True,\n            \"whole_archive_in_Git\": False, \"at\": utc()}\n        self.evidence(\"held_copy_seal\", seal)\n        self.state[\"held_artifact\"] = artifact\n        self.state[\"held_copy_verified\"] = True\n        self.save()\n",
+      "assessment": "The stored artifact is returned by api_json and therefore strict-decoded. Parsed datetime objects are used only for the retention predicate; the stored artifact retains its original string dates."
+    },
+    {
+      "id": "J07",
+      "pass": true,
+      "obligation": "Selection state and record aliases",
+      "source_path": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43768,
+        "sha256": "0ef10eb478f5fb6b61920f0ff6e9c7f4d8bbd1f0a20d599dd6a6066782449d43",
+        "git_blob": "bfafa7e5289379d4628065b4ad0758a7292e77dc"
+      },
+      "source_line_start": 618,
+      "source_line_end": 671,
+      "exact_source_span": "        published = {}\n        self.state[\"member_records\"] = rows\n        (self.root / \"selected\").mkdir(mode=0o700)\n        try:\n            for row in selection[\"rows\"]:\n                info = names.get(row[\"member\"])\n                if info is None:\n                    need(row[\"required\"] is False, \"MISSING_REQUIRED_CURRENT_SOURCE_MEMBER\")\n                    continue\n                need(not info.is_dir() and stat.S_IFMT(info.external_attr >> 16) in (0, stat.S_IFREG) and\n                     info.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED),\n                     \"SELECTED_MEMBER_REGULAR_SUPPORTED\")\n                need(info.file_size <= self.bounds[\"selected_member_bytes\"] and\n                     info.file_size <= max(1, info.compress_size) * self.bounds[\"maximum_compression_ratio\"],\n                     \"SELECTED_MEMBER_SIZE_RATIO\")\n                declared += info.file_size\n                need(declared <= self.bounds[\"selected_total_bytes\"], \"SELECTED_DECLARED_TOTAL\")\n            for row in selection[\"rows\"]:\n                record = {\"role\": row[\"role\"], \"member\": row[\"member\"], \"required\": row[\"required\"],\n                          \"status\": \"NOT_READ\", \"identity\": None, \"publication\": None}\n                rows.append(record)\n                self.save()\n                info = names.get(row[\"member\"])\n                if info is None:\n                    record[\"status\"] = \"ABSENT_EXACT_MEMBER\"\n                    self.save()\n                    continue\n                self.state[\"selected_member_open_calls\"] += 1\n                record[\"status\"] = \"MEMBER_READ_RESERVED\"\n                self.save()\n                with archive.open(info, \"r\") as member:\n                    raw = member.read(self.bounds[\"selected_member_bytes\"] + 1)\n                need(len(raw) == info.file_size and len(raw) <= self.bounds[\"selected_member_bytes\"],\n                     \"SELECTED_ACTUAL_SIZE_AND_CRC\")\n                total += len(raw)\n                need(total <= self.bounds[\"selected_total_bytes\"], \"SELECTED_ACTUAL_TOTAL\")\n                identity = pin(raw)\n                if row[\"expected\"] is not None:\n                    need(exact_pin(identity, row[\"expected\"]), \"CURRENT_SOURCE_BYTES_FROM_ARCHIVE\")\n                create_bytes(self.root / \"selected\" / (row[\"role\"] + \".raw\"), raw)\n                record[\"status\"] = \"RAW_SELECTED_STAGED\"\n                record[\"identity\"] = identity\n                self.state[\"selected_raw_total_bytes\"] = total\n                self.save()\n                identity, publication = self.publish_member(raw, row[\"expected\"], published)\n                record[\"publication\"] = publication\n                record[\"status\"] = \"PRESENT_RAW_BLOB_EXACT\"\n                self.save()\n            self.state[\"selected_raw_total_bytes\"] = total\n            self.state[\"selection_complete\"] = len(rows) == len(selection[\"rows\"])\n            self.state[\"publication_complete\"] = all(r[\"status\"] in (\"PRESENT_RAW_BLOB_EXACT\", \"ABSENT_EXACT_MEMBER\")\n                                                       for r in rows)\n            need(self.state[\"selection_complete\"] and self.state[\"publication_complete\"], \"ALL_CURRENT_MEMBERS_ACCOUNTED\")\n            self.save()\n",
+      "assessment": "Member records contain frozen strings, booleans, null, byte-count/hash dictionaries and publication status strings. Totals and counters use integer lengths. Selection completion flags are booleans."
+    },
+    {
+      "id": "J08",
+      "pass": true,
+      "obligation": "Failure state",
+      "source_path": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43768,
+        "sha256": "0ef10eb478f5fb6b61920f0ff6e9c7f4d8bbd1f0a20d599dd6a6066782449d43",
+        "git_blob": "bfafa7e5289379d4628065b4ad0758a7292e77dc"
+      },
+      "source_line_start": 729,
+      "source_line_end": 738,
+      "exact_source_span": "    except BaseException as error:\n        if custody is not None:\n            custody.state[\"failure\"] = {\"phase\": args.phase, \"at\": utc(), **redacted_error(error),\n                \"automatic_retries\": 0, \"original_acquisition_must_not_repeat\": True}\n            custody.save()\n            path = custody.root / \"evidence\" / (\"failure_\" + args.phase.replace(\"-\", \"_\") + \".json\")\n            if not path.exists():\n                create_bytes(path, json_bytes(custody.state[\"failure\"]))\n        sys.stderr.write(\"Custody phase incomplete; retained journals contain redacted metadata. No retry is authorized.\\n\")\n        return 1\n",
+      "assessment": "The failure journal consists of phase/time strings, redacted error metadata, integer zero retries and a Boolean refusal. Source code introduces no floating elapsed field in this path."
+    },
+    {
+      "id": "J09",
+      "pass": true,
+      "obligation": "Unchanged later-phase entry and consumer compatibility",
+      "source_path": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43768,
+        "sha256": "0ef10eb478f5fb6b61920f0ff6e9c7f4d8bbd1f0a20d599dd6a6066782449d43",
+        "git_blob": "bfafa7e5289379d4628065b4ad0758a7292e77dc"
+      },
+      "source_line_start": 160,
+      "source_line_end": 176,
+      "exact_source_span": "        else:\n            need(self.root.is_dir() and not self.root.is_symlink(), \"EXISTING_CUSTODY_DIRECTORY\")\n            self.state = decode_json(read_regular(self.root / \"state.json\", 1048576))\n            need(self.state[\"recovery_source_commit\"] == self.commit and\n                 self.state[\"recovery_run_id\"] == self.run_id and self.state[\"recovery_attempt\"] == 1,\n                 \"SAME_RECOVERY_EXECUTION\")\n            lock = self.root / (\"phase_\" + phase + \".intent.json\")\n            create_bytes(lock, json_bytes({\"phase\": phase, \"at\": utc(), \"source\": self.commit}))\n            if self.state.get(\"contract_sha256\") is not None:\n                need(pin(self.contract_raw)[\"sha256\"] == self.state[\"contract_sha256\"],\n                     \"UNCHANGED_CONTRACT_BETWEEN_PHASES\")\n            self.state[\"phase\"] = phase\n            self.save()\n        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())\n\n    def save(self):\n        replace_json(self.root / \"state.json\", self.state)\n",
+      "assessment": "Seal, select-publish and report all reload through the unchanged strict reader. The renamed diagnostic elapsed field has no other collector or parser consumer, so integer milliseconds resolve the identified serialization mismatch without weakening gates. This is a source assessment, not evidence of executing those phases."
+    }
+  ],
+  "passed": 9,
+  "failed": 0,
+  "source_evaluation": false,
+  "collector_invocations": 0,
+  "parser_invocations": 0,
+  "archive_requests": 0
+}

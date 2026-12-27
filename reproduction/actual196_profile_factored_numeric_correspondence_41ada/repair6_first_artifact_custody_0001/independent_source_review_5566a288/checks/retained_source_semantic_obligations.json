@@ -1,0 +1,988 @@
+{
+  "schema": "p196.independent.factored6.artifact.source_semantic_obligations.v1",
+  "reviewed_commit": "9a9d05e1b78ba52770f4e26e59e0664de56e749f",
+  "collector_read_in_full": true,
+  "parser_read_in_full": true,
+  "obligations": [
+    {
+      "id": "C01",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 23,
+      "last_line": 37,
+      "span": "REPOSITORY = \"taco-jpg/p196-algorithm\"\nPACKAGE = \"reproduction/actual196_profile_factored_numeric_correspondence_41ada/repair6_first_artifact_custody_0001/source_preparation\"\nAPI = \"https://api.github.com\"\nAPI_REPO = \"/repos/\" + REPOSITORY\nARTIFACT_ID = 17957670566\nORIGINAL_SHA = \"22241135f6d0f28ab0e2fca64fe77855f890f0fcfc77e5bc7fc86258dafad667\"\nORIGINAL_BYTES = 913163051\nORIGINAL_SOURCE = \"1d31ac2bf5317daf23e19067d0810ba5138765b1\"\nORIGINAL_RUN = 52063130207\nORIGINAL_JOB = 160980553881\nSCHEMA = \"p196.factored6.first_artifact_custody.execution.v1\"\nMANIFEST_KIND = \"FACTORED6_FIRST_ARTIFACT_CUSTODY_MANIFEST\"\nHEX40 = re.compile(r\"^[0-9a-f]{40}$\")\nHEX64 = re.compile(r\"^[0-9a-f]{64}$\")\nROLE = re.compile(r\"^[a-z][a-z0-9_]{0,80}$\")\n",
+      "span_pin": {
+        "bytes": 734,
+        "sha256": "2f84b1d127a237817c649887f8acac97d2abc6960c7c65a8f1030fd7a781f5f3",
+        "git_blob": "fe449c4deaedb39cac89c73fa788813aa7e72184"
+      },
+      "obligation": "Fixed repository, original source/run/job/artifact identity",
+      "assessment": "The one archive identity is hard-coded and cross-checked against the immutable contract before acquisition.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C02",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 42,
+      "last_line": 74,
+      "span": "def need(condition, code):\n    if not condition:\n        raise CustodyError(code)\n\ndef number(value, minimum=0):\n    return type(value) is int and value >= minimum\n\ndef utc():\n    return datetime.datetime.now(datetime.timezone.utc).isoformat()\n\ndef unique_object(pairs):\n    result = {}\n    for key, value in pairs:\n        need(type(key) is str and key not in result, \"JSON_DUPLICATE_KEY\")\n        result[key] = value\n    return result\n\ndef forbidden_number(_value):\n    raise CustodyError(\"JSON_NONINTEGER_NUMBER\")\n\ndef decode_json(raw):\n    return json.loads(raw.decode(\"utf-8\", \"strict\"), object_pairs_hook=unique_object,\n                      parse_float=forbidden_number, parse_constant=forbidden_number)\n\ndef json_bytes(value):\n    return (json.dumps(value, sort_keys=True, separators=(\",\", \":\"), ensure_ascii=True) + \"\\n\").encode(\"ascii\")\n\ndef pin(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw).hexdigest()}\n\ndef exact_pin(actual, expected):\n    return all(actual.get(key) == expected.get(key) for key in (\"bytes\", \"sha256\", \"git_blob\"))\n",
+      "span_pin": {
+        "bytes": 1172,
+        "sha256": "d862e338b94b5d5aadf75a8643a66c640897cc21d1cd59d9cd0a7c712534771d",
+        "git_blob": "612cc095fae776888ac3193a5f3093dd3227a09a"
+      },
+      "obligation": "Exact scalar and JSON handling",
+      "assessment": "Typed integer checks exclude booleans; duplicate keys and noninteger JSON numbers are rejected; file identities include bytes, SHA256 and Git blob.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C03",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 76,
+      "last_line": 98,
+      "span": "def read_regular(path, maximum):\n    st = path.lstat()\n    need(stat.S_ISREG(st.st_mode) and not path.is_symlink() and st.st_size <= maximum, \"LOCAL_FILE_BOUND\")\n    fd = os.open(path, os.O_RDONLY | getattr(os, \"O_NOFOLLOW\", 0))\n    with os.fdopen(fd, \"rb\") as handle:\n        raw = handle.read(maximum + 1)\n    need(len(raw) == st.st_size and len(raw) <= maximum, \"LOCAL_FILE_READ_SIZE\")\n    return raw\n\ndef create_bytes(path, raw):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, \"O_NOFOLLOW\", 0), 0o600)\n    with os.fdopen(fd, \"wb\") as handle:\n        handle.write(raw)\n        handle.flush()\n        os.fsync(handle.fileno())\n\ndef replace_json(path, value):\n    raw = json_bytes(value)\n    temporary = path.with_name(path.name + \".new\")\n    create_bytes(temporary, raw)\n    os.replace(temporary, path)\n    return pin(raw)\n",
+      "span_pin": {
+        "bytes": 903,
+        "sha256": "3756e85a95fdf420d969c4da87e6a24f4851cb50cbe26beaf93fe09646dc2033",
+        "git_blob": "3c620f766cb1fefbe8c9bd898ceef9b8f69e7b3b"
+      },
+      "obligation": "Local file bounds and exclusive writes",
+      "assessment": "Regular files are bounded and opened without following the final symlink; new files use O_EXCL, fsync, and journal replacement. Trusted checkout and exclusive task directory are explicit assumptions.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C04",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 100,
+      "last_line": 109,
+      "span": "def relative_name(name, allow_directory=False):\n    need(type(name) is str and 0 < len(name.encode(\"utf-8\")) <= 1024, \"ZIP_NAME_SIZE\")\n    need(\"\\\\\" not in name and \"\\0\" not in name and not name.startswith(\"/\"), \"ZIP_NAME_ABSOLUTE\")\n    need(all(ord(c) >= 32 and ord(c) != 127 for c in name), \"ZIP_NAME_CONTROL\")\n    trimmed = name[:-1] if allow_directory and name.endswith(\"/\") else name\n    parts = trimmed.split(\"/\")\n    need(all(part not in (\"\", \".\", \"..\") for part in parts), \"ZIP_NAME_COMPONENT\")\n    need(not re.match(r\"^[A-Za-z]:\", trimmed), \"ZIP_NAME_DRIVE\")\n    need(PurePosixPath(trimmed).as_posix() == trimmed, \"ZIP_NAME_NORMALIZATION\")\n    return name\n",
+      "span_pin": {
+        "bytes": 665,
+        "sha256": "3fd61c05862fdb439b47b471a20414694104a4c2effa90871ad5f5724f1566a0",
+        "git_blob": "8386ed098eed68054a509216d9f2910466d5e6c6"
+      },
+      "obligation": "Archive member path safety",
+      "assessment": "Absolute paths, drive prefixes, backslashes, NUL/control characters, empty/dot/dot-dot components and noncanonical POSIX names are rejected.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C05",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 111,
+      "last_line": 121,
+      "span": "def redacted_error(error):\n    result = {\"class\": type(error).__name__}\n    if isinstance(error, CustodyError):\n        result[\"code\"] = str(error)\n    elif isinstance(error, urllib.error.HTTPError):\n        result[\"http_status\"] = error.code\n    return result\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        return None\n",
+      "span_pin": {
+        "bytes": 405,
+        "sha256": "49cafd09fcc49b4439e8b6aa4cb3cd0223d6e0a362f5627a02e3f04b96182324",
+        "git_blob": "5353550abb192b91b0844e20152229361d623d78"
+      },
+      "obligation": "Error redaction and disabled redirects",
+      "assessment": "Failure records retain class or fixed error code, not credentials or signed URLs. Automatic HTTP redirects are disabled.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C06",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 123,
+      "last_line": 142,
+      "span": "class Custody:\n    def __init__(self, package, phase):\n        self.phase = phase\n        self.workspace = Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()\n        self.package = package.resolve()\n        need(self.package == self.workspace / PACKAGE, \"EXACT_PACKAGE\")\n        self.contract_raw = read_regular(self.package / \"contract.json\", 1048576)\n        self.contract = decode_json(self.contract_raw)\n        self.bounds = self.contract[\"bounds\"]\n        resource.setrlimit(resource.RLIMIT_AS, (self.bounds[\"process_address_space_bytes\"],\n                                               self.bounds[\"process_address_space_bytes\"]))\n        run = os.environ[\"GITHUB_RUN_ID\"]\n        attempt = os.environ[\"GITHUB_RUN_ATTEMPT\"]\n        need(run.isdigit() and attempt == \"1\", \"FIRST_RUN_ATTEMPT_ONLY\")\n        self.run_id = int(run)\n        self.commit = os.environ[\"GITHUB_SHA\"]\n        need(bool(HEX40.fullmatch(self.commit)), \"CURRENT_SOURCE_HEX\")\n        self.root = Path(os.environ[\"CUSTODY_DIR\"])\n        expected_root = Path(os.environ[\"RUNNER_TEMP\"]).resolve() / (\"factored6-first-artifact-\" + run + \"-1\")\n        need(self.root == expected_root and self.root.is_absolute(), \"EXACT_CUSTODY_DIRECTORY\")\n",
+      "span_pin": {
+        "bytes": 1208,
+        "sha256": "e84a39d8b40aabd9133437a31865b02403bee7260e32baacf00f666d46cece81",
+        "git_blob": "9029fe2e60adea114ebf5d622233f73a09268659"
+      },
+      "obligation": "Exact runtime directory and attempt",
+      "assessment": "Package and custody directory are tied to provider workspace/run. Only attempt 1 is accepted; the process address-space bound is installed before acquisition.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C07",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 143,
+      "last_line": 159,
+      "span": "        if phase == \"acquire\":\n            need(not self.root.exists() and not self.root.is_symlink(), \"NEVER_REENTER_ACQUISITION\")\n            self.root.mkdir(mode=0o700)\n            (self.root / \"held\").mkdir(mode=0o700)\n            (self.root / \"evidence\").mkdir(mode=0o700)\n            self.state = {\"schema\": SCHEMA, \"phase\": phase, \"started_at\": utc(),\n                \"recovery_source_commit\": self.commit, \"recovery_run_id\": self.run_id,\n                \"recovery_job_id\": None, \"recovery_attempt\": 1,\n                \"metadata_requests\": 0, \"archive_endpoint_requests\": 0, \"archive_body_requests\": 0,\n                \"archive_directory_inspections\": 0, \"selected_member_open_calls\": 0,\n                \"blob_posts\": 0, \"blob_readbacks\": 0, \"api_records\": [],\n                \"original_job_log_requests\": 0, \"old_stdout_decoder_invocations\": 0,\n                \"subject_calls\": 0, \"compiler_calls\": 0, \"kernel_calls\": 0, \"solver_calls\": 0,\n                \"ref_writes\": 0, \"tree_writes\": 0, \"commit_writes\": 0,\n                \"acquisition_complete\": False, \"held_copy_verified\": False,\n                \"selection_complete\": False, \"publication_complete\": False}\n            self.save()\n",
+      "span_pin": {
+        "bytes": 1195,
+        "sha256": "98bcd049b11e5d5f96aeda3ac2dfb205e50b72825a6e5004a07766bd745eac97",
+        "git_blob": "93689b69f78278aaf7924ec71d90042352720497"
+      },
+      "obligation": "Acquisition cannot reenter an existing directory",
+      "assessment": "Acquisition requires a missing nonsymlink directory and creates the initial zero-call ledger before network work.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C08",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 160,
+      "last_line": 173,
+      "span": "        else:\n            need(self.root.is_dir() and not self.root.is_symlink(), \"EXISTING_CUSTODY_DIRECTORY\")\n            self.state = decode_json(read_regular(self.root / \"state.json\", 1048576))\n            need(self.state[\"recovery_source_commit\"] == self.commit and\n                 self.state[\"recovery_run_id\"] == self.run_id and self.state[\"recovery_attempt\"] == 1,\n                 \"SAME_RECOVERY_EXECUTION\")\n            lock = self.root / (\"phase_\" + phase + \".intent.json\")\n            create_bytes(lock, json_bytes({\"phase\": phase, \"at\": utc(), \"source\": self.commit}))\n            if self.state.get(\"contract_sha256\") is not None:\n                need(pin(self.contract_raw)[\"sha256\"] == self.state[\"contract_sha256\"],\n                     \"UNCHANGED_CONTRACT_BETWEEN_PHASES\")\n            self.state[\"phase\"] = phase\n            self.save()\n        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())\n",
+      "span_pin": {
+        "bytes": 951,
+        "sha256": "9d174e178ec31aadddc068ec2d4953019594a32973e0fc9f94d7229fff1c8346",
+        "git_blob": "981ceb4116b0b47aca1665a27ffde9daedc9fcc2"
+      },
+      "obligation": "Later phases remain one-use and source-bound",
+      "assessment": "Later phases consume the same source/run/attempt state, create a phase-specific exclusive intent, and require the unchanged contract hash.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C09",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 184,
+      "last_line": 208,
+      "span": "    def http(self, url, method=\"GET\", data=None, api=True, allow_redirect=False):\n        if api:\n            parsed = urllib.parse.urlsplit(url)\n            need(parsed.scheme == \"https\" and parsed.netloc == \"api.github.com\" and\n                 parsed.path.startswith(API_REPO + \"/\"), \"API_ORIGIN\")\n            allowed = (\n                re.fullmatch(re.escape(API_REPO) + r\"/git/(commits|blobs)/[0-9a-f]{40}\", parsed.path) or\n                re.fullmatch(re.escape(API_REPO) + r\"/actions/artifacts/[0-9]+\", parsed.path) or\n                re.fullmatch(re.escape(API_REPO) + r\"/actions/runs/[0-9]+\", parsed.path) or\n                re.fullmatch(re.escape(API_REPO) + r\"/actions/runs/[0-9]+/attempts/1/jobs\", parsed.path) or\n                parsed.path == API_REPO + \"/actions/runs\" or\n                parsed.path == API_REPO + \"/git/blobs\" or\n                parsed.path == API_REPO + \"/actions/artifacts/\" + str(ARTIFACT_ID) + \"/zip\")\n            need(bool(allowed), \"API_READ_ALLOWLIST\")\n            need(method == \"GET\" or (method == \"POST\" and parsed.path == API_REPO + \"/git/blobs\"),\n                 \"IMMUTABLE_BLOB_POST_ONLY\")\n            headers = {\"Accept\": \"application/vnd.github+json\", \"X-GitHub-Api-Version\": \"2022-11-28\",\n                       \"User-Agent\": \"p196-factored6-custody\", \"Accept-Encoding\": \"identity\",\n                       \"Authorization\": \"Bearer \" + os.environ[\"GH_TOKEN\"]}\n            if data is not None:\n                headers[\"Content-Type\"] = \"application/json\"\n        else:\n            need(method == \"GET\" and data is None, \"REDIRECT_GET_ONLY\")\n            headers = {\"Accept\": \"application/octet-stream\", \"Accept-Encoding\": \"identity\",\n                       \"User-Agent\": \"p196-factored6-custody\"}\n",
+      "span_pin": {
+        "bytes": 1744,
+        "sha256": "882b4d3da9b0771f7cb0c1f00138bf3d9c199d97a07db8189fb99262f26fa09f",
+        "git_blob": "2daa2caa728185c4bd12bb89886dbc8e17c01dd4"
+      },
+      "obligation": "Network operation scope",
+      "assessment": "API reads use a closed endpoint allowlist. The only allowed API write is POST to Git blobs. Storage uses GET without the GitHub Authorization header.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C10",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 209,
+      "last_line": 229,
+      "span": "        request = urllib.request.Request(url, data=data, headers=headers, method=method)\n        try:\n            response = self.opener.open(request, timeout=self.bounds[\"socket_timeout_seconds\"])\n        except urllib.error.HTTPError as error:\n            if allow_redirect and error.code == 302:\n                response = error\n            else:\n                self.state[\"last_http_error\"] = {\"status\": error.code}\n                for header in (\"Retry-After\", \"X-RateLimit-Remaining\", \"X-RateLimit-Reset\"):\n                    value = error.headers.get(header)\n                    if value is not None and re.fullmatch(r\"[0-9]{1,20}\", value):\n                        self.state[\"last_http_error\"][header.lower()] = value\n                self.save()\n                error.close()\n                raise CustodyError(\"HTTP_FAILURE_NO_RETRY\") from None\n        header_bytes = sum(len(str(k).encode(\"utf-8\")) + len(str(v).encode(\"utf-8\")) + 4\n                           for k, v in response.headers.items())\n        need(header_bytes <= self.bounds[\"http_header_bytes\"], \"HTTP_HEADERS_BOUND\")\n        need(response.headers.get(\"Content-Encoding\", \"identity\").lower() == \"identity\",\n             \"HTTP_IDENTITY_ENCODING\")\n        return response\n",
+      "span_pin": {
+        "bytes": 1247,
+        "sha256": "267778cc5a65b2334a1722c278fb2444e9126ec3fbb8fcab2541dc94e43ceffb",
+        "git_blob": "103615ce1fc859eddda8ba40ef8a4ec341780518"
+      },
+      "obligation": "Bounded HTTP responses and no retry",
+      "assessment": "Only the explicit 302 archive redirect is accepted. Other HTTP errors are redacted, saved, and fail without retry; headers and content encoding are constrained.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C11",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 231,
+      "last_line": 256,
+      "span": "    def api_json(self, path, maximum=None, body=None, blob_readback=False):\n        need(path.startswith(API_REPO + \"/\") and \"\\n\" not in path, \"API_PATH\")\n        self.state[\"metadata_requests\"] += 1\n        need(self.state[\"metadata_requests\"] <= self.bounds[\"metadata_request_limit\"], \"API_COUNT_BOUND\")\n        method = \"GET\" if body is None else \"POST\"\n        record = {\"method\": method, \"path\": path, \"request_at\": utc(), \"status\": None}\n        self.state[\"api_records\"].append(record)\n        if body is not None:\n            self.state[\"blob_posts\"] += 1\n            need(self.state[\"blob_posts\"] <= self.bounds[\"blob_create_limit\"], \"BLOB_POST_BOUND\")\n        if blob_readback:\n            self.state[\"blob_readbacks\"] += 1\n            need(self.state[\"blob_readbacks\"] <= self.bounds[\"blob_readback_limit\"], \"BLOB_GET_BOUND\")\n        self.save()\n        cap = maximum if maximum is not None else self.bounds[\"metadata_response_bytes\"]\n        response = self.http(API + path, method, None if body is None else json_bytes(body))\n        try:\n            record[\"status\"] = response.status\n            need(response.status == (201 if body is not None else 200), \"EXACT_API_STATUS\")\n            raw = response.read(cap + 1)\n            need(len(raw) <= cap, \"API_RESPONSE_BOUND\")\n            record[\"response\"] = pin(raw)\n            self.save()\n            return decode_json(raw)\n        finally:\n            response.close()\n",
+      "span_pin": {
+        "bytes": 1436,
+        "sha256": "d7f9a584930a17d39270ecf76e17b7d9a7306b3416decfbd9fc7f9f6e2003549",
+        "git_blob": "6547e59515cf010f77f29a3f2ba29400efcb61f2"
+      },
+      "obligation": "Metadata calls are reserved and bounded",
+      "assessment": "Metadata/write/readback counters are incremented and saved before requests; response size and exact success status are checked before strict JSON parsing.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C12",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 258,
+      "last_line": 270,
+      "span": "    def git_blob(self, descriptor, publication_readback=False):\n        need(type(descriptor) is dict and bool(HEX40.fullmatch(descriptor[\"git_blob\"])) and\n             bool(HEX64.fullmatch(descriptor[\"sha256\"])) and number(descriptor[\"bytes\"]) and\n             descriptor[\"bytes\"] <= self.bounds[\"selected_member_bytes\"], \"BLOB_DESCRIPTOR\")\n        cap = 4096 + 2 * descriptor[\"bytes\"]\n        result = self.api_json(API_REPO + \"/git/blobs/\" + descriptor[\"git_blob\"], maximum=cap,\n                               blob_readback=publication_readback)\n        need(result.get(\"sha\") == descriptor[\"git_blob\"] and result.get(\"size\") == descriptor[\"bytes\"] and\n             result.get(\"encoding\") == \"base64\" and type(result.get(\"content\")) is str, \"GIT_BLOB_RESPONSE\")\n        encoded = result[\"content\"].replace(\"\\n\", \"\")\n        raw = base64.b64decode(encoded, validate=True)\n        need(exact_pin(pin(raw), descriptor), \"GIT_BLOB_RAW_IDENTITY\")\n        return raw\n",
+      "span_pin": {
+        "bytes": 964,
+        "sha256": "7566d055c21d871bccffc8679b591cc6190ce54f19fce297462ea86fb4047838",
+        "git_blob": "1c88cca7b06fef6f0188ea8b8ed8d64f06f95666"
+      },
+      "obligation": "Immutable selected blob readback",
+      "assessment": "Git responses must match SHA, byte count and base64 encoding; decoded byte identity is checked against all three descriptor fields.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C13",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 272,
+      "last_line": 286,
+      "span": "    def preflight(self):\n        c = self.contract\n        need(c[\"repository\"] == REPOSITORY and c[\"package\"] == PACKAGE and\n             c[\"artifact\"][\"id\"] == ARTIFACT_ID and c[\"artifact\"][\"size_in_bytes\"] == ORIGINAL_BYTES and\n             c[\"artifact\"][\"digest\"] == \"sha256:\" + ORIGINAL_SHA and\n             c[\"original\"][\"source_commit\"] == ORIGINAL_SOURCE and c[\"original\"][\"run_id\"] == ORIGINAL_RUN and\n             c[\"original\"][\"job_id\"] == ORIGINAL_JOB, \"FIXED_ORIGINAL_SCOPE\")\n        need(os.environ[\"GITHUB_REPOSITORY\"] == REPOSITORY and os.environ[\"GITHUB_EVENT_NAME\"] == \"push\" and\n             os.environ[\"GITHUB_REF\"] == \"refs/heads/\" + c[\"branch\"], \"RECOVERY_PROVIDER_ENVIRONMENT\")\n        dispatch = decode_json(read_regular(self.package / \"activation_dispatch.json\", 1048576))\n        need(dispatch[\"schema\"] == \"p196.factored6.artifact.root_activation_dispatch.v1\" and\n             bool(HEX40.fullmatch(dispatch[\"reviewed_source_commit\"])) and\n             bool(HEX64.fullmatch(dispatch[\"source_manifest_sha256\"])), \"ROOT_DISPATCH_SCHEMA\")\n        manifest_raw = read_regular(self.package / \"source_manifest.json\", 2097152)\n        need(pin(manifest_raw)[\"sha256\"] == dispatch[\"source_manifest_sha256\"], \"MANIFEST_DISPATCH_PIN\")\n",
+      "span_pin": {
+        "bytes": 1251,
+        "sha256": "db76c828c53ea3da7b15b5376ca31c313a5715804a16442ae04e09ecec1b14fc",
+        "git_blob": "103ff0e7280db8a0b92169dea6d0e2a2d5ef24b2"
+      },
+      "obligation": "Root dispatch binds frozen source",
+      "assessment": "Repository/original scope/provider environment and exact manifest dispatch SHA are checked before acquisition.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C14",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 287,
+      "last_line": 305,
+      "span": "        manifest = decode_json(manifest_raw)\n        names = set()\n        pins = {}\n        for row in manifest[\"files\"]:\n            name = relative_name(row[\"path\"])\n            need(name not in names, \"SOURCE_MANIFEST_DUPLICATE\")\n            names.add(name)\n            raw = read_regular(self.package / name, 2097152)\n            need(exact_pin(pin(raw), row), \"REVIEWED_SOURCE_FILE_PIN\")\n            pins[name] = pin(raw)\n        required_names = {\"collect_custody.py\", \"contract.json\", \"selection.json\", \"workflow.yml\",\n                          \"parse_compact_manifest.js\"}\n        need(required_names.issubset(names), \"CRITICAL_SOURCE_MANIFEST\")\n        need(exact_pin(pin(read_regular(Path(__file__).resolve(), 2097152)), pins[\"collect_custody.py\"]),\n             \"CURRENT_PROGRAM_IDENTITY\")\n        workflow = read_regular(self.workspace / c[\"workflow_path\"], 1048576)\n        need(exact_pin(pin(workflow), pins[\"workflow.yml\"]), \"ACTUAL_WORKFLOW_IDENTITY\")\n        selection_raw = read_regular(self.package / \"selection.json\", 1048576)\n        need(exact_pin(pin(selection_raw), c[\"selection\"]), \"SELECTION_CONTRACT_PIN\")\n",
+      "span_pin": {
+        "bytes": 1134,
+        "sha256": "0da4edf369d84d24984e7e9ce9ff33e5ac39c545046f6d3584c358946420daff",
+        "git_blob": "50ce3625ee9ab4ef9fecb4a4a7481e810eae223c"
+      },
+      "obligation": "Current source and workflow identity",
+      "assessment": "Every manifest file is rehashed, critical names are required, and running collector, actual workflow and selection contract identities must match.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C15",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 306,
+      "last_line": 317,
+      "span": "        selection = decode_json(selection_raw)\n        need(selection[\"member_count\"] == len(selection[\"rows\"]) == 38 and\n             [r[\"role\"] for r in selection[\"rows\"]] == c[\"selection_roles\"], \"EXACT_CURRENT_SELECTION\")\n        need(len({r[\"member\"] for r in selection[\"rows\"]}) == 38, \"SELECTION_MEMBER_UNIQUENESS\")\n        for row in selection[\"rows\"]:\n            need(bool(ROLE.fullmatch(row[\"role\"])), \"SELECTION_ROLE\")\n            relative_name(row[\"member\"])\n        need(number(dispatch[\"independent_review\"][\"bytes\"]) and\n             dispatch[\"independent_review\"][\"bytes\"] <= self.bounds[\"metadata_response_bytes\"],\n             \"INDEPENDENT_REVIEW_SIZE_BOUND\")\n        review_raw = self.git_blob(dispatch[\"independent_review\"])\n        review = decode_json(review_raw)\n",
+      "span_pin": {
+        "bytes": 787,
+        "sha256": "4ad78634897a77442e7f9c2c6f6afacf72dc0ec1c03a3124c7299c226b0a534d",
+        "git_blob": "2386d1838c706a3b2c35bafa70bf398a28f3fe01"
+      },
+      "obligation": "Exact current member list and bounded independent review",
+      "assessment": "Thirty-eight unique member names and ordered roles are required. The peer review is read from an exact bounded Git descriptor.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C16",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 318,
+      "last_line": 335,
+      "span": "        expected_review = {\n            \"status\": c[\"required_review_status\"], \"reviewed_commit\": dispatch[\"reviewed_source_commit\"],\n            \"source_manifest_sha256\": dispatch[\"source_manifest_sha256\"],\n            \"collector_sha256\": pins[\"collect_custody.py\"][\"sha256\"],\n            \"contract_sha256\": pins[\"contract.json\"][\"sha256\"],\n            \"selection_sha256\": pins[\"selection.json\"][\"sha256\"],\n            \"workflow_sha256\": pins[\"workflow.yml\"][\"sha256\"],\n            \"manifest_parser_sha256\": pins[\"parse_compact_manifest.js\"][\"sha256\"],\n            \"original_source_commit\": ORIGINAL_SOURCE, \"original_run_id\": ORIGINAL_RUN,\n            \"original_job_id\": ORIGINAL_JOB, \"original_attempt\": 1, \"artifact_id\": ARTIFACT_ID,\n            \"artifact_bytes\": ORIGINAL_BYTES, \"artifact_sha256\": ORIGINAL_SHA,\n            \"old_log_scope_closed\": True, \"old_log_requests\": 1, \"old_raw_log_bodies\": 0,\n            \"old_log_decoder_invocations\": 0, \"archive_requests_before_activation\": 0,\n            \"archive_request_limit\": 1, \"selected_member_count\": 38, \"held_copy_before_zip\": True,\n            \"blob_only_writes\": True, \"ref_writes\": 0, \"subject_calls\": 0,\n            \"full_kernel_acceptance\": False, \"source_only\": True}\n        need(all(key in review and type(review[key]) is type(value) and review[key] == value\n                 for key, value in expected_review.items()), \"INDEPENDENT_CURRENT_REVIEW_FIELDS\")\n",
+      "span_pin": {
+        "bytes": 1425,
+        "sha256": "764f846ea5832d5d66c94f3d66c2ec8aa5d2f69a0b84a021fdb0b285bc68acdf",
+        "git_blob": "74999e0f020367e15a9d00d91b369398acf2ea9e"
+      },
+      "obligation": "All 28 peer consumers are typed exact comparisons",
+      "assessment": "The collector requires the current immutable reviewed commit and all 27 literal current fields, including the permanently closed old log scope and zero prior archive requests.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C17",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 336,
+      "last_line": 347,
+      "span": "        reservation_raw = read_regular(self.package / \"root_acquisition_reservation.json\", 1048576)\n        need(exact_pin(pin(reservation_raw), dispatch[\"root_reservation\"]), \"ROOT_RESERVATION_PIN\")\n        reservation = decode_json(reservation_raw)\n        expected_reservation = {\n            \"schema\": \"p196.factored6.artifact.root_once_reservation.v1\",\n            \"status\": \"RESERVED_ONCE_FOR_FIRST_PUSH_RUN\", \"reviewed_source_commit\": dispatch[\"reviewed_source_commit\"],\n            \"artifact_id\": ARTIFACT_ID, \"artifact_sha256\": ORIGINAL_SHA, \"artifact_bytes\": ORIGINAL_BYTES,\n            \"branch\": c[\"branch\"], \"workflow_path\": c[\"workflow_path\"], \"maximum_original_archive_requests\": 1,\n            \"old_log_scope_closed\": True, \"old_log_requests\": 1, \"old_log_decoder_invocations\": 0,\n            \"old_log_retries_allowed\": 0, \"compiler_calls\": 0, \"ref_writes_by_collector\": 0}\n        need(all(key in reservation and type(reservation[key]) is type(value) and reservation[key] == value\n                 for key, value in expected_reservation.items()), \"ROOT_ONCE_RESERVATION_FIELDS\")\n",
+      "span_pin": {
+        "bytes": 1095,
+        "sha256": "d39c718a91d333cf7d984deffe1864c6fecdad965c252108979b9a690bcf7108",
+        "git_blob": "558485a0e4dcae557708adcc8c4ae6bfd2f64094"
+      },
+      "obligation": "Once-only Root reservation",
+      "assessment": "The local reservation must have its exact dispatched pin and typed current original artifact, branch, workflow and call-budget fields.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C18",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 348,
+      "last_line": 364,
+      "span": "        commit = self.api_json(API_REPO + \"/git/commits/\" + self.commit)\n        need(commit[\"sha\"] == self.commit and [p[\"sha\"] for p in commit[\"parents\"]] ==\n             [dispatch[\"reviewed_source_commit\"]], \"ACTUAL_CANDIDATE_SOLE_PARENT\")\n        current_run = self.api_json(API_REPO + \"/actions/runs/\" + str(self.run_id))\n        need(current_run[\"id\"] == self.run_id and current_run[\"head_sha\"] == self.commit and\n             current_run[\"run_attempt\"] == 1 and current_run[\"event\"] == \"push\" and\n             current_run[\"head_branch\"] == c[\"branch\"] and current_run[\"path\"] == c[\"workflow_path\"] and\n             current_run[\"repository\"][\"id\"] == c[\"repository_id\"], \"EXACT_RECOVERY_RUN\")\n        jobs = self.api_json(API_REPO + \"/actions/runs/\" + str(self.run_id) + \"/attempts/1/jobs?per_page=100\")\n        need(jobs[\"total_count\"] == len(jobs[\"jobs\"]) == 1, \"ONE_RECOVERY_JOB\")\n        job = jobs[\"jobs\"][0]\n        need(job[\"name\"] == \"artifact-custody\" and job[\"run_id\"] == self.run_id and\n             job[\"head_sha\"] == self.commit and job[\"run_attempt\"] == 1 and number(job[\"id\"], 1),\n             \"EXACT_RECOVERY_JOB\")\n        listing = self.api_json(API_REPO + \"/actions/runs?head_sha=\" + self.commit + \"&event=push&per_page=100\")\n        need(listing[\"total_count\"] == len(listing[\"workflow_runs\"]) == 1 and\n             listing[\"workflow_runs\"][0][\"id\"] == self.run_id, \"ONE_SOURCE_RUN_NO_RETRY\")\n",
+      "span_pin": {
+        "bytes": 1418,
+        "sha256": "bce95faf4cb6ec39b2f66dc49e7d13102cff8af4816d5cfff0f28e5d7be1b94c",
+        "git_blob": "a4f6f987c237c9e0b42e2ce7a6eef83b81a0a60e"
+      },
+      "obligation": "Actual candidate and provider uniqueness",
+      "assessment": "The executing commit must have the reviewed packet as its sole parent. One matching push run and one attempt-1 artifact-custody job are required.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C19",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 365,
+      "last_line": 385,
+      "span": "        original_run = self.api_json(API_REPO + \"/actions/runs/\" + str(ORIGINAL_RUN))\n        o = c[\"original\"]\n        need(original_run[\"head_sha\"] == ORIGINAL_SOURCE and original_run[\"run_attempt\"] == 1 and\n             original_run[\"id\"] == ORIGINAL_RUN and original_run[\"event\"] == o[\"event\"] and\n             original_run[\"path\"] == o[\"workflow_path\"] and original_run[\"head_branch\"] == o[\"branch\"] and\n             original_run[\"status\"] == \"completed\" and original_run[\"conclusion\"] == o[\"conclusion\"] and\n             original_run[\"repository\"][\"id\"] == c[\"repository_id\"], \"ORIGINAL_RUN_METADATA\")\n        original_jobs = self.api_json(API_REPO + \"/actions/runs/\" + str(ORIGINAL_RUN) + \"/attempts/1/jobs?per_page=100\")\n        need(original_jobs[\"total_count\"] == len(original_jobs[\"jobs\"]) == 1, \"ORIGINAL_SINGLE_JOB\")\n        original_job = original_jobs[\"jobs\"][0]\n        need(original_job[\"id\"] == ORIGINAL_JOB and original_job[\"run_id\"] == ORIGINAL_RUN and\n             original_job[\"head_sha\"] == ORIGINAL_SOURCE and original_job[\"run_attempt\"] == 1 and\n             original_job[\"status\"] == \"completed\" and original_job[\"conclusion\"] == o[\"conclusion\"],\n             \"ORIGINAL_JOB_METADATA\")\n        artifact = self.api_json(API_REPO + \"/actions/artifacts/\" + str(ARTIFACT_ID))\n        for key in (\"id\", \"name\", \"size_in_bytes\", \"digest\", \"expired\", \"created_at\", \"expires_at\"):\n            need(type(artifact[key]) is type(c[\"artifact\"][key]) and artifact[key] == c[\"artifact\"][key],\n                 \"EXACT_ARTIFACT_METADATA\")\n        for key in (\"id\", \"repository_id\", \"head_repository_id\", \"head_branch\", \"head_sha\"):\n            need(artifact[\"workflow_run\"][key] == c[\"artifact\"][\"workflow_run\"][key], \"ARTIFACT_PROVIDER_ORIGIN\")\n        need(artifact[\"expired\"] is False, \"UNEXPIRED_ORIGINAL\")\n",
+      "span_pin": {
+        "bytes": 1820,
+        "sha256": "e0590d74f9ea1d431fcca0b1cddea9293ab214e410a4cb2e5b545be8ccb1208a",
+        "git_blob": "6251bdc2980fa2db860ecc2765a584c2d2a1b271"
+      },
+      "obligation": "Original provider and artifact binding",
+      "assessment": "The original source/run/job and exact unexpired artifact metadata are checked using metadata-only endpoints. Provider success is not compiler acceptance.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C20",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 386,
+      "last_line": 398,
+      "span": "        self.state[\"recovery_job_id\"] = job[\"id\"]\n        self.state[\"reviewed_source_commit\"] = dispatch[\"reviewed_source_commit\"]\n        self.state[\"source_manifest_sha256\"] = dispatch[\"source_manifest_sha256\"]\n        self.state[\"independent_review\"] = dispatch[\"independent_review\"]\n        self.state[\"root_reservation\"] = pin(reservation_raw)\n        self.state[\"selection_sha256\"] = pin(selection_raw)[\"sha256\"]\n        self.state[\"contract_sha256\"] = pin(self.contract_raw)[\"sha256\"]\n        self.save()\n        self.evidence(\"preflight\", {\"current_run\": current_run, \"current_jobs\": jobs,\n            \"source_runs\": listing, \"candidate\": commit, \"original_run\": original_run,\n            \"original_jobs\": original_jobs, \"artifact\": artifact, \"dispatch\": dispatch,\n            \"reservation\": reservation, \"review\": review, \"semantic_status\": \"NOT_ASSESSED\"})\n        return selection\n",
+      "span_pin": {
+        "bytes": 893,
+        "sha256": "222073d45293d31b39b7a27a0551168c2d547fa6001be3897937aacf3bb3dff0",
+        "git_blob": "0c3dcc32daf395eeb37bb5cd8ce6606e322f659c"
+      },
+      "obligation": "Preflight evidence retained before body request",
+      "assessment": "The exact execution, review, reservation and artifact metadata are saved before acquire continues.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C21",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 400,
+      "last_line": 416,
+      "span": "    def acquire(self):\n        self.preflight()\n        need(shutil.disk_usage(self.root).free >= self.bounds[\"free_disk_before_acquisition_bytes\"],\n             \"DISK_BEFORE_ORIGINAL_REQUEST\")\n        need(self.state[\"archive_endpoint_requests\"] == self.state[\"archive_body_requests\"] == 0,\n             \"ORIGINAL_REQUEST_UNUSED\")\n        intent = {\"schema\": SCHEMA, \"at\": utc(), \"artifact_id\": ARTIFACT_ID,\n            \"source_commit\": ORIGINAL_SOURCE, \"run_id\": ORIGINAL_RUN, \"job_id\": ORIGINAL_JOB,\n            \"expected_bytes\": ORIGINAL_BYTES, \"expected_sha256\": ORIGINAL_SHA,\n            \"archive_endpoint_request_permanently_reserved\": True, \"retries_allowed\": 0,\n            \"raw_before_zip\": True, \"original_log_scope_remains_closed\": True}\n        create_bytes(self.root / \"held\" / \"acquisition_intent.json\", json_bytes(intent))\n        self.state[\"archive_endpoint_requests\"] = 1\n        self.state[\"original_archive_intake_permanently_closed\"] = True\n        self.save()\n        response = self.http(API + API_REPO + \"/actions/artifacts/\" + str(ARTIFACT_ID) + \"/zip\",\n                             allow_redirect=True)\n",
+      "span_pin": {
+        "bytes": 1130,
+        "sha256": "d83e42e86341233f96f1a11f07c47a3e9f531186996d0ccac40345bc1de5cdfd",
+        "git_blob": "b622f4e2e034f52df6ad42a1e068f91f23115620"
+      },
+      "obligation": "One original endpoint request is closed before dispatch",
+      "assessment": "Disk capacity and unused budget are checked; an exclusive acquisition intent and permanent closed flag are saved before the sole original archive endpoint request.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C22",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 417,
+      "last_line": 437,
+      "span": "        try:\n            need(response.status == 302, \"EXACT_ORIGINAL_REDIRECT\")\n            location = response.headers.get(\"Location\")\n            need(type(location) is str and len(location.encode(\"utf-8\")) <= 16384, \"REDIRECT_URL_BOUND\")\n        finally:\n            response.close()\n        redirect = urllib.parse.urlsplit(location)\n        host = redirect.hostname or \"\"\n        need(redirect.scheme == \"https\" and redirect.username is None and redirect.password is None and\n             redirect.port in (None, 443) and not redirect.fragment, \"REDIRECT_HTTPS\")\n        try:\n            ipaddress.ip_address(host)\n            raise CustodyError(\"REDIRECT_IP_LITERAL\")\n        except ValueError:\n            pass\n        azure = host.endswith(\".blob.core.windows.net\") and len(host) > len(\".blob.core.windows.net\")\n        s3 = host.endswith(\".s3.amazonaws.com\") or (\".s3.\" in host and host.endswith(\".amazonaws.com\"))\n        need(azure or s3, \"REDIRECT_STORAGE_HOST\")\n        self.state[\"archive_body_requests\"] = 1\n        self.state[\"redirect_storage_host\"] = host\n        self.save()\n",
+      "span_pin": {
+        "bytes": 1095,
+        "sha256": "827be8ae286cd5f4ca9049c63b679ab4ffd7b7cddaca54bc85537523d5740be2",
+        "git_blob": "4e186ffc324d33981d5723ea2a152c75607a00a2"
+      },
+      "obligation": "Single signed storage GET",
+      "assessment": "Only an HTTPS Azure blob or S3 DNS redirect with no userinfo, fragment or IP literal is accepted. The body request counter is saved before GET; only the host is journaled.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C23",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 438,
+      "last_line": 470,
+      "span": "        partial = self.root / \"held\" / \"original_artifact.zip.partial\"\n        count = 0\n        digest = hashlib.sha256()\n        start = time.monotonic()\n        response = self.http(location, api=False)\n        try:\n            need(response.status == 200, \"ARCHIVE_BODY_STATUS\")\n            length = response.headers.get(\"Content-Length\")\n            need(length is None or (length.isdigit() and int(length) == ORIGINAL_BYTES), \"ARCHIVE_LENGTH_HEADER\")\n            fd = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, \"O_NOFOLLOW\", 0), 0o600)\n            with os.fdopen(fd, \"wb\") as handle:\n                while True:\n                    need(time.monotonic() - start <= self.bounds[\"download_deadline_seconds\"],\n                         \"ARCHIVE_DOWNLOAD_DEADLINE\")\n                    chunk = response.read(min(self.bounds[\"download_chunk_bytes\"], ORIGINAL_BYTES - count + 1))\n                    need(time.monotonic() - start <= self.bounds[\"download_deadline_seconds\"],\n                         \"ARCHIVE_DOWNLOAD_DEADLINE_AFTER_READ\")\n                    if not chunk:\n                        break\n                    next_count = count + len(chunk)\n                    need(next_count <= ORIGINAL_BYTES and next_count <= self.bounds[\"maximum_archive_bytes\"],\n                         \"ARCHIVE_SIZE_CAP\")\n                    handle.write(chunk)\n                    digest.update(chunk)\n                    count = next_count\n                handle.flush()\n                os.fsync(handle.fileno())\n        finally:\n            response.close()\n            self.state[\"archive_bytes_staged\"] = count\n            self.state[\"archive_staged_sha256\"] = digest.hexdigest()\n            self.state[\"download_seconds\"] = time.monotonic() - start\n            self.save()\n",
+      "span_pin": {
+        "bytes": 1792,
+        "sha256": "15d10fd0025c7969e7b76c3800d91fa5386be6fc77950b6f72b4693607699459",
+        "git_blob": "5a0614db673facf6a6044337982a5f830f393904"
+      },
+      "obligation": "Streaming bounded acquisition and honest partial custody",
+      "assessment": "The body is streamed to a new partial file with before/after-read deadline checks, exact byte cap, incremental hash, fsync and finally-saved staged counters.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C24",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 471,
+      "last_line": 485,
+      "span": "        need(count == ORIGINAL_BYTES and digest.hexdigest() == ORIGINAL_SHA, \"WHOLE_ARCHIVE_IDENTITY\")\n        final = self.root / \"held\" / \"original_artifact.zip\"\n        os.rename(partial, final)\n        os.chmod(final, 0o400)\n        receipt = {\"schema\": SCHEMA, \"status\": \"WHOLE_ORIGINAL_ARCHIVE_STAGED_NO_ZIP_INSPECTION\",\n            \"original_artifact_id\": ARTIFACT_ID, \"bytes\": count, \"sha256\": digest.hexdigest(),\n            \"original_source_commit\": ORIGINAL_SOURCE, \"original_run_id\": ORIGINAL_RUN,\n            \"original_job_id\": ORIGINAL_JOB, \"original_attempt\": 1,\n            \"original_archive_is_Git_resident\": False, \"archive_endpoint_requests\": 1,\n            \"archive_body_requests\": 1, \"archive_directory_inspections\": 0,\n            \"selected_member_open_calls\": 0, \"held_copy_verified\": False, \"at\": utc()}\n        create_bytes(self.root / \"held\" / \"acquisition_receipt.json\", json_bytes(receipt))\n        self.state[\"acquisition_complete\"] = True\n        self.state[\"acquisition_receipt\"] = pin(json_bytes(receipt))\n        self.save()\n",
+      "span_pin": {
+        "bytes": 1058,
+        "sha256": "218773595002d0d88bd46b9f1e2aec45ab40302df7f1881db41a1e79ee32455d",
+        "git_blob": "085f16ae1076a85908e5bbca16d4e9a9325d0676"
+      },
+      "obligation": "Whole original identity before any ZIP access",
+      "assessment": "Exact whole size and SHA are required before rename/read-only mode and an acquisition receipt. No ZIP opening occurs in acquire.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C25",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 487,
+      "last_line": 519,
+      "span": "    def seal(self):\n        need(self.state[\"acquisition_complete\"] is True and self.state[\"archive_directory_inspections\"] == 0,\n             \"COMPLETE_UNINSPECTED_ORIGINAL\")\n        receipt_raw = read_regular(self.root / \"held\" / \"acquisition_receipt.json\", 1048576)\n        need(exact_pin(pin(receipt_raw), self.state[\"acquisition_receipt\"]), \"LOCAL_ACQUISITION_RECEIPT\")\n        held_id = os.environ.get(\"HELD_ARTIFACT_ID\", \"\")\n        held_digest = os.environ.get(\"HELD_ARTIFACT_DIGEST\", \"\")\n        need(held_id.isdigit() and int(held_id) != ARTIFACT_ID and bool(HEX64.fullmatch(held_digest)),\n             \"UPLOAD_ACTION_OUTPUTS\")\n        artifact = self.api_json(API_REPO + \"/actions/artifacts/\" + held_id)\n        expected_name = self.contract[\"held_copy\"][\"name_prefix\"] + \"-\" + str(self.run_id) + \"-1\"\n        need(artifact[\"id\"] == int(held_id) and artifact[\"name\"] == expected_name and\n             artifact[\"digest\"] == \"sha256:\" + held_digest and artifact[\"expired\"] is False and\n             ORIGINAL_BYTES <= artifact[\"size_in_bytes\"] <=\n             ORIGINAL_BYTES + self.bounds[\"held_container_overhead_bytes\"], \"HELD_ARTIFACT_METADATA\")\n        run = artifact[\"workflow_run\"]\n        need(run[\"id\"] == self.run_id and run[\"head_sha\"] == self.commit and\n             run[\"repository_id\"] == self.contract[\"repository_id\"] and\n             run[\"head_repository_id\"] == self.contract[\"repository_id\"] and\n             run[\"head_branch\"] == self.contract[\"branch\"], \"HELD_ARTIFACT_ORIGIN\")\n        created = datetime.datetime.fromisoformat(artifact[\"created_at\"].replace(\"Z\", \"+00:00\"))\n        expires = datetime.datetime.fromisoformat(artifact[\"expires_at\"].replace(\"Z\", \"+00:00\"))\n        need(expires > created and expires - created >= datetime.timedelta(days=self.contract[\"held_copy\"][\"minimum_verified_retention_days\"]), \"HELD_RETENTION_MINIMUM\")\n        seal = {\"schema\": SCHEMA, \"status\": \"DURABLE_HELD_CONTAINER_VERIFIED_BEFORE_ZIP\",\n            \"held_artifact\": artifact, \"original_archive_member\": \"original_artifact.zip\",\n            \"original_archive_bytes\": ORIGINAL_BYTES, \"original_archive_sha256\": ORIGINAL_SHA,\n            \"acquisition_receipt\": self.state[\"acquisition_receipt\"],\n            \"container_digest_is_not_original_archive_digest\": True,\n            \"whole_archive_in_Git\": False, \"at\": utc()}\n        self.evidence(\"held_copy_seal\", seal)\n        self.state[\"held_artifact\"] = artifact\n        self.state[\"held_copy_verified\"] = True\n        self.save()\n",
+      "span_pin": {
+        "bytes": 2502,
+        "sha256": "c10de7f98b0e4b09b13ebb47fd98042eb097758ccfe593e51206c39ce8b93fae",
+        "git_blob": "7ce52d0460ca5a55298d1ff6155ef83eaee551bc"
+      },
+      "obligation": "Verified distinct provider-held container before selection",
+      "assessment": "Seal consumes exact acquisition receipt and pinned upload-action outputs, checks held artifact identity/digest/size/current run/source/branch, and at least 29 days retention before setting the barrier.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C26",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 521,
+      "last_line": 538,
+      "span": "    def open_archive(self):\n        need(self.state[\"held_copy_verified\"] is True and self.state[\"acquisition_complete\"] is True and\n             self.state[\"archive_directory_inspections\"] == 0, \"HOLD_BEFORE_SINGLE_DIRECTORY_READ\")\n        path = self.root / \"held\" / \"original_artifact.zip\"\n        st = path.lstat()\n        need(stat.S_ISREG(st.st_mode) and not path.is_symlink() and st.st_size == ORIGINAL_BYTES,\n             \"HELD_ORIGINAL_FILE\")\n        fd = os.open(path, os.O_RDONLY | getattr(os, \"O_NOFOLLOW\", 0))\n        handle = os.fdopen(fd, \"rb\")\n        digest = hashlib.sha256()\n        while True:\n            chunk = handle.read(self.bounds[\"download_chunk_bytes\"])\n            if not chunk:\n                break\n            digest.update(chunk)\n        need(digest.hexdigest() == ORIGINAL_SHA, \"HELD_RAW_UNCHANGED_BEFORE_ZIP\")\n        self.state[\"archive_directory_inspections\"] = 1\n        self.save()\n",
+      "span_pin": {
+        "bytes": 922,
+        "sha256": "97fec018583707ca09bb7fa25c1a4d4e4c1f9ddbfedeea99cb7dace45a071714",
+        "git_blob": "d48b7a5c4ee6cefd630f3cd8de4f2014a0edfe8a"
+      },
+      "obligation": "Raw identity rechecked behind held-copy barrier",
+      "assessment": "A complete sealed original and unused directory budget are required; the same open raw file is hashed fully before any ZIP directory inspection.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C27",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 539,
+      "last_line": 567,
+      "span": "        end_size = min(ORIGINAL_BYTES, 65557)\n        handle.seek(ORIGINAL_BYTES - end_size)\n        tail = handle.read(end_size)\n        marker = tail.rfind(b\"PK\\x05\\x06\")\n        need(marker >= 0 and marker + 22 <= len(tail), \"ZIP_EOCD_PRESENT\")\n        fields = struct.unpack(\"<4s4H2LH\", tail[marker:marker + 22])\n        _, disk, cd_disk, disk_entries, entries, cd_size, cd_offset, comment = fields\n        eocd_offset = ORIGINAL_BYTES - end_size + marker\n        need(marker + 22 + comment == len(tail) and disk == cd_disk == 0, \"ZIP_EOCD_CANONICAL\")\n        metadata_start = eocd_offset\n        if entries == 65535 or cd_size == 0xffffffff or cd_offset == 0xffffffff:\n            need(eocd_offset >= 20, \"ZIP64_LOCATOR_OFFSET\")\n            handle.seek(eocd_offset - 20)\n            locator = handle.read(20)\n            signature, zip_disk, zip_offset, disks = struct.unpack(\"<4sLQL\", locator)\n            need(signature == b\"PK\\x06\\x07\" and zip_disk == 0 and disks == 1, \"ZIP64_SINGLE_DISK\")\n            handle.seek(zip_offset)\n            fixed = handle.read(56)\n            need(len(fixed) == 56, \"ZIP64_FIXED_SIZE\")\n            z = struct.unpack(\"<4sQ2H2L4Q\", fixed)\n            need(z[0] == b\"PK\\x06\\x06\" and 44 <= z[1] <= 1024 and z[4] == z[5] == 0 and\n                 z[6] == z[7] and zip_offset + 12 + z[1] == eocd_offset - 20, \"ZIP64_CANONICAL\")\n            entries, cd_size, cd_offset = z[7], z[8], z[9]\n            metadata_start = zip_offset\n        else:\n            need(disk_entries == entries, \"ZIP_SINGLE_DISK\")\n        need(0 <= entries <= self.bounds[\"central_directory_entries\"] and\n             0 <= cd_size <= self.bounds[\"central_directory_bytes\"] and\n             0 <= cd_offset and cd_offset + cd_size == metadata_start, \"ZIP_DIRECTORY_BOUND\")\n",
+      "span_pin": {
+        "bytes": 1776,
+        "sha256": "fff06eddc955408f478aef9334ec6451cb450c7f1646cee080c16793c38960da",
+        "git_blob": "c53cd886e70d984fb9c0dd5577806206084ebd2e"
+      },
+      "obligation": "Bounded ZIP and ZIP64 directory envelope",
+      "assessment": "Single-disk canonical EOCD/ZIP64 offsets, entry count and central-directory size are bounded before the library directory reader.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C28",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 568,
+      "last_line": 588,
+      "span": "        archive = zipfile.ZipFile(handle, mode=\"r\", allowZip64=True)\n        infos = archive.infolist()\n        need(len(infos) == entries, \"ZIP_DIRECTORY_ENTRY_COUNT\")\n        by_name = {}\n        case_names = set()\n        total = 0\n        for info in infos:\n            need(info.orig_filename == info.filename, \"ZIP_NO_NUL_TRUNCATION\")\n            name = relative_name(info.filename, allow_directory=info.is_dir())\n            need(name not in by_name and name.casefold() not in case_names, \"ZIP_DUPLICATE_OR_CASE_ALIAS\")\n            by_name[name] = info\n            case_names.add(name.casefold())\n            mode = info.external_attr >> 16\n            kind = stat.S_IFMT(mode)\n            need(kind not in (stat.S_IFLNK, stat.S_IFCHR, stat.S_IFBLK, stat.S_IFIFO, stat.S_IFSOCK),\n                 \"ZIP_NONREGULAR_METADATA\")\n            need(not info.flag_bits & 1 and 0 <= info.header_offset < cd_offset, \"ZIP_ENCRYPTION_OR_OFFSET\")\n            need(number(info.file_size) and number(info.compress_size) and\n                 info.compress_size <= ORIGINAL_BYTES, \"ZIP_DIRECTORY_SIZES\")\n            total += info.file_size\n            need(total <= self.bounds[\"maximum_directory_uncompressed_total_bytes\"], \"ZIP_DIRECTORY_TOTAL_BOUND\")\n",
+      "span_pin": {
+        "bytes": 1243,
+        "sha256": "59fb8f16801b653a34dd0db78336d7315fbc88dd1fc1ce220f9c13f3893e75cb",
+        "git_blob": "b76d7a43116585eeae15432ffa77d7c263d2e625"
+      },
+      "obligation": "Directory safety applies to every entry",
+      "assessment": "The directory rejects NUL-truncated names, duplicate/case aliases, link/special metadata, encryption, invalid offsets and oversized declared directory totals without opening historical payloads.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C29",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 589,
+      "last_line": 608,
+      "span": "        self.evidence(\"archive_directory\", {\"schema\": SCHEMA, \"entries\": entries, \"central_directory_bytes\": cd_size,\n            \"central_directory_offset\": cd_offset, \"declared_total_uncompressed_bytes\": total,\n            \"all_names_safe_and_unique\": True, \"historical_payloads_opened\": 0,\n            \"selected_payloads_opened\": 0, \"note\": \"Directory metadata only; no historic payload inspection.\"})\n        return handle, archive, by_name\n\n    def publish_member(self, raw, expected, published):\n        identity = pin(raw)\n        if expected is not None:\n            need(exact_pin(identity, expected), \"KNOWN_CURRENT_MEMBER_PIN\")\n        if identity[\"git_blob\"] in published:\n            need(published[identity[\"git_blob\"]] == identity, \"SAME_GIT_BLOB_IDENTITY\")\n            return identity, \"REUSED_EXACT_BLOB_FROM_THIS_EXECUTION\"\n        response = self.api_json(API_REPO + \"/git/blobs\",\n                                 body={\"encoding\": \"base64\", \"content\": base64.b64encode(raw).decode(\"ascii\")})\n        need(response.get(\"sha\") == identity[\"git_blob\"], \"CREATED_GIT_BLOB_IDENTITY\")\n        checked = self.git_blob(identity, publication_readback=True)\n        need(checked == raw, \"CREATED_BLOB_RAW_READBACK\")\n        published[identity[\"git_blob\"]] = identity\n        return identity, \"IMMUTABLE_BLOB_CREATED_AND_EXACT_READBACK\"\n",
+      "span_pin": {
+        "bytes": 1346,
+        "sha256": "ca4d6b757ae1e7c541c2eca02a62a0f402eb2de0fe68d41929bce03d1effb4a8",
+        "git_blob": "db6535ef4fbd54e27d3f371b0d5d743aa0c4dd25"
+      },
+      "obligation": "Directory evidence and blob-only publication",
+      "assessment": "Directory observations remain metadata-only. Selected raw identities are published by blob POST and exact GET readback; repeated byte-identical blobs reuse only an already verified current execution result.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C30",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 610,
+      "last_line": 634,
+      "span": "    def select_publish(self):\n        selection_raw = read_regular(self.package / \"selection.json\", 1048576)\n        need(pin(selection_raw)[\"sha256\"] == self.state[\"selection_sha256\"], \"SAME_FROZEN_SELECTION\")\n        selection = decode_json(selection_raw)\n        handle, archive, names = self.open_archive()\n        rows = []\n        total = 0\n        declared = 0\n        published = {}\n        self.state[\"member_records\"] = rows\n        (self.root / \"selected\").mkdir(mode=0o700)\n        try:\n            for row in selection[\"rows\"]:\n                info = names.get(row[\"member\"])\n                if info is None:\n                    need(row[\"required\"] is False, \"MISSING_REQUIRED_CURRENT_SOURCE_MEMBER\")\n                    continue\n                need(not info.is_dir() and stat.S_IFMT(info.external_attr >> 16) in (0, stat.S_IFREG) and\n                     info.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED),\n                     \"SELECTED_MEMBER_REGULAR_SUPPORTED\")\n                need(info.file_size <= self.bounds[\"selected_member_bytes\"] and\n                     info.file_size <= max(1, info.compress_size) * self.bounds[\"maximum_compression_ratio\"],\n                     \"SELECTED_MEMBER_SIZE_RATIO\")\n                declared += info.file_size\n                need(declared <= self.bounds[\"selected_total_bytes\"], \"SELECTED_DECLARED_TOTAL\")\n",
+      "span_pin": {
+        "bytes": 1376,
+        "sha256": "0029e735017a1d84a6f2b635d56e8f04d2b7cf61ab021d2215845c080da61132",
+        "git_blob": "f488fcf0f6ef45f619d0cfd4da07cc6df05202e7"
+      },
+      "obligation": "Selection preflight remains exact and bounded",
+      "assessment": "The same frozen selection hash is required. All required current members must exist; present selections must be regular stored/deflated members within per-file, ratio and declared total limits.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C31",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 635,
+      "last_line": 665,
+      "span": "            for row in selection[\"rows\"]:\n                record = {\"role\": row[\"role\"], \"member\": row[\"member\"], \"required\": row[\"required\"],\n                          \"status\": \"NOT_READ\", \"identity\": None, \"publication\": None}\n                rows.append(record)\n                self.save()\n                info = names.get(row[\"member\"])\n                if info is None:\n                    record[\"status\"] = \"ABSENT_EXACT_MEMBER\"\n                    self.save()\n                    continue\n                self.state[\"selected_member_open_calls\"] += 1\n                record[\"status\"] = \"MEMBER_READ_RESERVED\"\n                self.save()\n                with archive.open(info, \"r\") as member:\n                    raw = member.read(self.bounds[\"selected_member_bytes\"] + 1)\n                need(len(raw) == info.file_size and len(raw) <= self.bounds[\"selected_member_bytes\"],\n                     \"SELECTED_ACTUAL_SIZE_AND_CRC\")\n                total += len(raw)\n                need(total <= self.bounds[\"selected_total_bytes\"], \"SELECTED_ACTUAL_TOTAL\")\n                identity = pin(raw)\n                if row[\"expected\"] is not None:\n                    need(exact_pin(identity, row[\"expected\"]), \"CURRENT_SOURCE_BYTES_FROM_ARCHIVE\")\n                create_bytes(self.root / \"selected\" / (row[\"role\"] + \".raw\"), raw)\n                record[\"status\"] = \"RAW_SELECTED_STAGED\"\n                record[\"identity\"] = identity\n                self.state[\"selected_raw_total_bytes\"] = total\n                self.save()\n                identity, publication = self.publish_member(raw, row[\"expected\"], published)\n                record[\"publication\"] = publication\n                record[\"status\"] = \"PRESENT_RAW_BLOB_EXACT\"\n                self.save()\n",
+      "span_pin": {
+        "bytes": 1756,
+        "sha256": "95d725ee59a6c1250a494d3e157e70a5ddd365ee7fd41e85a33080113ea6f337",
+        "git_blob": "5c5a140b32bdcde91b01ec73005f6cc7c666dcb7"
+      },
+      "obligation": "Reserve each selected read and preserve bytes before upload",
+      "assessment": "Each current role is journaled before opening. Whole selected reads are size/CRC checked by the library path, known pins are verified, and raw role-named files are staged before blob publication.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C32",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 666,
+      "last_line": 674,
+      "span": "            self.state[\"selected_raw_total_bytes\"] = total\n            self.state[\"selection_complete\"] = len(rows) == len(selection[\"rows\"])\n            self.state[\"publication_complete\"] = all(r[\"status\"] in (\"PRESENT_RAW_BLOB_EXACT\", \"ABSENT_EXACT_MEMBER\")\n                                                       for r in rows)\n            need(self.state[\"selection_complete\"] and self.state[\"publication_complete\"], \"ALL_CURRENT_MEMBERS_ACCOUNTED\")\n            self.save()\n        finally:\n            archive.close()\n            handle.close()\n",
+      "span_pin": {
+        "bytes": 549,
+        "sha256": "1b6180d13a51d2667963274812c46bfd9b4458693f3ca04d0e407c97f86106d3",
+        "git_blob": "45b6534ea5c8d46bcdcca5d95f7f98cc18b6f474"
+      },
+      "obligation": "Complete publication accounts for every ordered row",
+      "assessment": "Completion requires exactly the frozen row count and only exact-present or honest-absent statuses; archive handles close in finally.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C33",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 676,
+      "last_line": 710,
+      "span": "    def report(self):\n        counters = {key: self.state.get(key, 0) for key in (\n            \"archive_endpoint_requests\", \"archive_body_requests\", \"archive_directory_inspections\",\n            \"selected_member_open_calls\", \"metadata_requests\", \"blob_posts\", \"blob_readbacks\",\n            \"original_job_log_requests\", \"old_stdout_decoder_invocations\", \"subject_calls\",\n            \"compiler_calls\", \"kernel_calls\", \"solver_calls\", \"ref_writes\", \"tree_writes\", \"commit_writes\")}\n        success = (self.state.get(\"publication_complete\") is True and\n                   self.state.get(\"held_copy_verified\") is True and not self.state.get(\"failure\"))\n        result = {\"schema\": SCHEMA, \"kind\": MANIFEST_KIND,\n            \"status\": \"CUSTODY_ONLY_SELECTED_RAW_BLOBS_PUBLISHED\" if success else \"INCOMPLETE_CUSTODY_REQUIRES_REVIEW\",\n            \"original\": self.contract[\"original\"], \"artifact\": self.contract[\"artifact\"],\n            \"old_log_scope\": self.contract[\"closed_log_scope\"],\n            \"recovery_actual\": {\"source_commit\": self.commit, \"run_id\": self.run_id,\n                               \"job_id\": self.state.get(\"recovery_job_id\"), \"attempt\": 1},\n            \"reviewed_source_commit\": self.state.get(\"reviewed_source_commit\"),\n            \"source_manifest_sha256\": self.state.get(\"source_manifest_sha256\"),\n            \"contract\": pin(self.contract_raw), \"selection\": self.contract[\"selection\"],\n            \"held_artifact\": self.state.get(\"held_artifact\"),\n            \"held_original_member\": \"original_artifact.zip\" if self.state.get(\"held_copy_verified\") else None,\n            \"whole_original_archive_in_Git\": False,\n            \"counters\": counters, \"member_records\": self.state.get(\"member_records\", []),\n            \"selected_raw_total_bytes\": self.state.get(\"selected_raw_total_bytes\"),\n            \"acquisition_complete\": self.state.get(\"acquisition_complete\") is True,\n            \"held_copy_verified\": self.state.get(\"held_copy_verified\") is True,\n            \"selection_complete\": self.state.get(\"selection_complete\") is True,\n            \"publication_complete\": self.state.get(\"publication_complete\") is True,\n            \"failure\": self.state.get(\"failure\"), \"semantic_review\": \"NOT_PERFORMED\",\n            \"actual_compiler_status\": None, \"actual_target_object_acceptance\": None,\n            \"full_kernel_acceptance\": False, \"P196\": \"UNRESOLVED\"}\n        raw = json_bytes(result)\n        need(len(raw) <= self.bounds[\"compact_manifest_bytes\"], \"COMPACT_MANIFEST_BOUND\")\n        create_bytes(self.root / \"compact_manifest.json\", raw)\n        self.evidence(\"terminal_manifest_identity\", pin(raw))\n        sys.stdout.write(raw.decode(\"ascii\"))\n        return 0 if success else 1\n",
+      "span_pin": {
+        "bytes": 2699,
+        "sha256": "f67abb88c875d1300ce25aea0a2fbf10db5382f281499b8695052bed7727fd17",
+        "git_blob": "169b26bff06d5b73e68b720aa28584158cc8be0f"
+      },
+      "obligation": "Compact result is custody-only",
+      "assessment": "The result exposes bounded counters, actual recovery identity, held metadata and selected identities. It never asserts compiler/object/kernel acceptance or whole-archive Git residency.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "C34",
+      "file": "collect_custody.py",
+      "source_pin": {
+        "bytes": 43749,
+        "sha256": "9d8e5f8002a78714c233f15a011472299736c2faf795f2e3b93feb435a984ec0",
+        "git_blob": "7efb4415b1d116c02e0d33178c910060694cafa2"
+      },
+      "first_line": 712,
+      "last_line": 741,
+      "span": "def main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"phase\", choices=(\"acquire\", \"seal\", \"select-publish\", \"report\"))\n    parser.add_argument(\"--package\", type=Path, required=True)\n    args = parser.parse_args()\n    custody = None\n    try:\n        custody = Custody(args.package, args.phase)\n        if args.phase == \"acquire\":\n            custody.acquire()\n        elif args.phase == \"seal\":\n            custody.seal()\n        elif args.phase == \"select-publish\":\n            custody.select_publish()\n        else:\n            return custody.report()\n        return 0\n    except BaseException as error:\n        if custody is not None:\n            custody.state[\"failure\"] = {\"phase\": args.phase, \"at\": utc(), **redacted_error(error),\n                \"automatic_retries\": 0, \"original_acquisition_must_not_repeat\": True}\n            custody.save()\n            path = custody.root / \"evidence\" / (\"failure_\" + args.phase.replace(\"-\", \"_\") + \".json\")\n            if not path.exists():\n                create_bytes(path, json_bytes(custody.state[\"failure\"]))\n        sys.stderr.write(\"Custody phase incomplete; retained journals contain redacted metadata. No retry is authorized.\\n\")\n        return 1\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "span_pin": {
+        "bytes": 1278,
+        "sha256": "f792b3643e65612f5f1aeabc79745fea50769c62861197bd56b18d4142ba842f",
+        "git_blob": "7d267eb4cebffffdd4d3f68edf86e0278277a9c5"
+      },
+      "obligation": "Only four explicitly selected phases",
+      "assessment": "CLI choices are acquire/seal/select-publish/report. Exceptions retain redacted failure and prohibit retry. No compiler, kernel, solver, subject import or old decoder is dispatched.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "P01",
+      "file": "parse_compact_manifest.js",
+      "source_pin": {
+        "bytes": 12867,
+        "sha256": "fc6a494a12ce6aff1c6ae3a5e16f78def86fc750e1be3fefc92427c86e7ed3c9",
+        "git_blob": "b1d60c37859b4558e4c1f7c7e26caa86964b7b91"
+      },
+      "first_line": 2,
+      "last_line": 27,
+      "span": "function parseFactoredRepair6ArtifactCustodyManifest(rawLog, binding, contractRaw, selectionRaw, identifyUtf8) {\n  \"use strict\";\n  const fail = message => { throw new Error(message); };\n  const need = (value, message) => { if (!value) fail(message); };\n  const integer = (v, minimum = 0) => Number.isSafeInteger(v) && v >= minimum;\n  const hex40 = v => typeof v === \"string\" && /^[0-9a-f]{40}$/.test(v);\n  const hex64 = v => typeof v === \"string\" && /^[0-9a-f]{64}$/.test(v);\n  const samePin = (a, b) => a && b && [\"bytes\", \"sha256\", \"git_blob\"].every(k => a[k] === b[k]);\n  function utf8Size(s) {\n    need(typeof s === \"string\", \"Exact UTF8 strings required\");\n    let size = 0;\n    for (let i = 0; i < s.length; i++) {\n      const x = s.charCodeAt(i);\n      if (x < 128) size++;\n      else if (x < 2048) size += 2;\n      else if (x >= 0xd800 && x <= 0xdbff) {\n        need(i + 1 < s.length && s.charCodeAt(i + 1) >= 0xdc00 && s.charCodeAt(i + 1) <= 0xdfff,\n             \"Unpaired high surrogate\");\n        i++; size += 4;\n      } else {\n        need(!(x >= 0xdc00 && x <= 0xdfff), \"Unpaired low surrogate\");\n        size += 3;\n      }\n    }\n    return size;\n  }\n",
+      "span_pin": {
+        "bytes": 1164,
+        "sha256": "22962af0e490111f58658aaf6724f91e93ceca580a64e066eff12d30f284346c",
+        "git_blob": "3def52be5f6d048c1a6f541dbc9cb214a60906db"
+      },
+      "obligation": "Strict whole-log UTF8 size calculation",
+      "assessment": "The parser rejects unpaired raw UTF16 surrogates and requires a string before any metadata parsing.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "P02",
+      "file": "parse_compact_manifest.js",
+      "source_pin": {
+        "bytes": 12867,
+        "sha256": "fc6a494a12ce6aff1c6ae3a5e16f78def86fc750e1be3fefc92427c86e7ed3c9",
+        "git_blob": "b1d60c37859b4558e4c1f7c7e26caa86964b7b91"
+      },
+      "first_line": 28,
+      "last_line": 46,
+      "span": "  function strictJson(text) {\n    let p = 0, nodes = 0;\n    const space = () => { while (p < text.length && /[ \\t\\r\\n]/.test(text[p])) p++; };\n    function string() {\n      const start = p++;\n      while (p < text.length) {\n        const c = text[p++];\n        if (c === '\"') return JSON.parse(text.slice(start, p));\n        if (c === \"\\\\\") {\n          need(p < text.length, \"Truncated escape\");\n          const e = text[p++];\n          if (e === \"u\") {\n            need(/^[0-9a-fA-F]{4}$/.test(text.slice(p, p + 4)), \"Invalid unicode escape\");\n            p += 4;\n          } else need('\"\\\\/bfnrt'.includes(e), \"Invalid string escape\");\n        } else need(c.charCodeAt(0) >= 32, \"Unescaped control\");\n      }\n      fail(\"Unterminated JSON string\");\n    }\n",
+      "span_pin": {
+        "bytes": 757,
+        "sha256": "cc2db108e930d13f12cd67ad5b408ca40c3b6085128619ae2b8aca8c7791d2e9",
+        "git_blob": "713311e3b44b380b592d2faf851eb64322297138"
+      },
+      "obligation": "Bounded JSON string reader",
+      "assessment": "The private parser checks escapes and controls; JSON.parse is used only on individual validated quoted strings.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "P03",
+      "file": "parse_compact_manifest.js",
+      "source_pin": {
+        "bytes": 12867,
+        "sha256": "fc6a494a12ce6aff1c6ae3a5e16f78def86fc750e1be3fefc92427c86e7ed3c9",
+        "git_blob": "b1d60c37859b4558e4c1f7c7e26caa86964b7b91"
+      },
+      "first_line": 47,
+      "last_line": 85,
+      "span": "    function value(depth) {\n      space(); need(++nodes <= 100000 && depth <= 64, \"JSON structural bound\");\n      const c = text[p];\n      if (c === '\"') return string();\n      if (c === \"{\") {\n        p++; space();\n        const result = Object.create(null), keys = new Set();\n        if (text[p] === \"}\") { p++; return result; }\n        while (true) {\n          need(text[p] === '\"', \"Object key expected\");\n          const key = string();\n          need(!keys.has(key), \"Duplicate JSON key\");\n          keys.add(key); space(); need(text[p++] === \":\", \"Colon expected\");\n          result[key] = value(depth + 1); space();\n          const close = text[p++];\n          if (close === \"}\") return result;\n          need(close === \",\", \"Object comma expected\"); space();\n        }\n      }\n      if (c === \"[\") {\n        p++; space(); const result = [];\n        if (text[p] === \"]\") { p++; return result; }\n        while (true) {\n          result.push(value(depth + 1)); space(); const close = text[p++];\n          if (close === \"]\") return result;\n          need(close === \",\", \"Array comma expected\");\n        }\n      }\n      for (const [word, item] of [[\"true\", true], [\"false\", false], [\"null\", null]]) {\n        if (text.slice(p, p + word.length) === word) { p += word.length; return item; }\n      }\n      const match = /^-?(0|[1-9][0-9]*)/.exec(text.slice(p));\n      need(match && match[0] !== \"-0\" && match[0].replace(\"-\", \"\").length <= 16, \"Integer JSON token required\");\n      p += match[0].length; const n = Number(match[0]);\n      need(Number.isSafeInteger(n), \"Lossless JSON integer required\");\n      return n;\n    }\n    const result = value(0); space(); need(p === text.length, \"Trailing JSON bytes\");\n    return result;\n",
+      "span_pin": {
+        "bytes": 1730,
+        "sha256": "d27cb039ab3b793cb040e9d84a5cd76abdb0246fc0fa66046e71ee51bb5485b4",
+        "git_blob": "1e92e4bdbe538ab89882fcdd9d7a17327f1b2f6e"
+      },
+      "obligation": "Lossless structural JSON parser",
+      "assessment": "Duplicate keys, excessive depth/nodes, fractional/exponent/nonfinite numbers, negative zero, unsafe integers and trailing bytes are rejected.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "P04",
+      "file": "parse_compact_manifest.js",
+      "source_pin": {
+        "bytes": 12867,
+        "sha256": "fc6a494a12ce6aff1c6ae3a5e16f78def86fc750e1be3fefc92427c86e7ed3c9",
+        "git_blob": "b1d60c37859b4558e4c1f7c7e26caa86964b7b91"
+      },
+      "first_line": 87,
+      "last_line": 105,
+      "span": "  function canonical(v) {\n    if (Array.isArray(v)) return \"[\" + v.map(canonical).join(\",\") + \"]\";\n    if (v !== null && typeof v === \"object\")\n      return \"{\" + Object.keys(v).sort().map(k => JSON.stringify(k) + \":\" + canonical(v[k])).join(\",\") + \"}\";\n    return JSON.stringify(v);\n  }\n  need(typeof identifyUtf8 === \"function\", \"Reviewed identity callback required\");\n  const wholeBytes = utf8Size(rawLog);\n  need(wholeBytes <= 8388608, \"Whole recovery stdout exceeds 8 MiB\");\n  const whole = identifyUtf8(rawLog);\n  need(whole.bytes === wholeBytes && samePin(whole, binding.raw_log), \"Whole original recovery stdout identity mismatch\");\n  /* No JSON token, including metadata, is parsed before the whole retained stdout hash above. */\n  const cp = identifyUtf8(contractRaw), sp = identifyUtf8(selectionRaw);\n  need(samePin(cp, binding.contract) && samePin(sp, binding.selection), \"Exact reviewed format sources required\");\n  const contract = strictJson(contractRaw), selection = strictJson(selectionRaw);\n  need(contract.schema === \"p196.factored6.distinct_first_artifact_custody.v1\" &&\n       contract.artifact.id === 17957670566 && contract.artifact.size_in_bytes === 913163051 &&\n       contract.artifact.digest === \"sha256:22241135f6d0f28ab0e2fca64fe77855f890f0fcfc77e5bc7fc86258dafad667\",\n       \"Exact artifact scope required\");\n",
+      "span_pin": {
+        "bytes": 1339,
+        "sha256": "b9635cdbcbc88fb0f2ae7e586aa73d23f55f6e7eb18753bdc9bfe0c043d976e5",
+        "git_blob": "09243fb95ca558d56dd82bcd23974bff39fd2d7f"
+      },
+      "obligation": "Whole stdout hash precedes all JSON parsing",
+      "assessment": "A separately reviewed identity callback must match the retained complete stdout pin and exact contract/selection pins before strict JSON is called.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "P05",
+      "file": "parse_compact_manifest.js",
+      "source_pin": {
+        "bytes": 12867,
+        "sha256": "fc6a494a12ce6aff1c6ae3a5e16f78def86fc750e1be3fefc92427c86e7ed3c9",
+        "git_blob": "b1d60c37859b4558e4c1f7c7e26caa86964b7b91"
+      },
+      "first_line": 106,
+      "last_line": 112,
+      "span": "  need(hex40(binding.recovery_source_commit) && hex40(binding.reviewed_source_commit) &&\n       integer(binding.recovery_run_id, 1) && integer(binding.recovery_job_id, 1) &&\n       binding.recovery_attempt === 1 && binding.original_log_scope_closed === true &&\n       binding.old_original_log_requests === 1 && binding.old_original_log_decoder_invocations === 0,\n       \"Actual recovery binding required\");\n  need(selection.member_count === 38 && selection.rows.length === 38 &&\n       samePin(contract.selection, sp), \"Frozen ordered current-member list\");\n",
+      "span_pin": {
+        "bytes": 558,
+        "sha256": "3e3c21d9df53e7c56282b11d00ff6ddbe44ef2fe90c7685fe5733ee605aca992",
+        "git_blob": "038484f3f641e456922dfb4f572bdd3ce2108013"
+      },
+      "obligation": "Future actual binding is explicit",
+      "assessment": "Current recovery source, reviewed source, positive run/job, attempt 1, and closed old log scope are required. Actual slots remain unfilled in preparation.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "P06",
+      "file": "parse_compact_manifest.js",
+      "source_pin": {
+        "bytes": 12867,
+        "sha256": "fc6a494a12ce6aff1c6ae3a5e16f78def86fc750e1be3fefc92427c86e7ed3c9",
+        "git_blob": "b1d60c37859b4558e4c1f7c7e26caa86964b7b91"
+      },
+      "first_line": 113,
+      "last_line": 129,
+      "span": "  const marker = '\"kind\":\"FACTORED6_FIRST_ARTIFACT_CUSTODY_MANIFEST\"';\n  const timestamp = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,9})?Z /;\n  let candidate = null, lineNumber = 0, foundLine = null;\n  for (const originalLine of rawLog.split(\"\\n\")) {\n    lineNumber++;\n    const line = originalLine.endsWith(\"\\r\") ? originalLine.slice(0, -1) : originalLine;\n    if (!line.includes(marker)) continue;\n    const match = timestamp.exec(line);\n    need(match !== null, \"Manifest must be an actual timestamped stdout line\");\n    const payload = line.slice(match[0].length);\n    need(payload.startsWith(\"{\") && payload.endsWith(\"}\") &&\n         utf8Size(payload + \"\\n\") <= contract.bounds.compact_manifest_bytes, \"Compact manifest framing\");\n    need(candidate === null, \"Duplicate compact custody manifest\");\n    candidate = payload; foundLine = lineNumber;\n  }\n  need(candidate !== null, \"No compact custody manifest\");\n  const m = strictJson(candidate);\n",
+      "span_pin": {
+        "bytes": 977,
+        "sha256": "f19a4e782428eeb8299eac0a2bae253e057a4b077161e0454456e4c508ba93f0",
+        "git_blob": "77505ec722210df0394134d65d2e75aefe8a334b"
+      },
+      "obligation": "Exactly one timestamped compact manifest",
+      "assessment": "Marker search is independent of JSON key order; the line must be timestamped, bounded and complete, with no duplicate candidate.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "P07",
+      "file": "parse_compact_manifest.js",
+      "source_pin": {
+        "bytes": 12867,
+        "sha256": "fc6a494a12ce6aff1c6ae3a5e16f78def86fc750e1be3fefc92427c86e7ed3c9",
+        "git_blob": "b1d60c37859b4558e4c1f7c7e26caa86964b7b91"
+      },
+      "first_line": 130,
+      "last_line": 145,
+      "span": "  need(m.schema === \"p196.factored6.first_artifact_custody.execution.v1\" &&\n       m.kind === \"FACTORED6_FIRST_ARTIFACT_CUSTODY_MANIFEST\", \"Manifest protocol\");\n  need([\"CUSTODY_ONLY_SELECTED_RAW_BLOBS_PUBLISHED\", \"INCOMPLETE_CUSTODY_REQUIRES_REVIEW\"].includes(m.status),\n       \"Known custody status\");\n  need(canonical(m.original) === canonical(contract.original) &&\n       canonical(m.artifact) === canonical(contract.artifact) &&\n       canonical(m.old_log_scope) === canonical(contract.closed_log_scope), \"Original metadata scope unchanged\");\n  const actual = m.recovery_actual;\n  const incomplete = m.status === \"INCOMPLETE_CUSTODY_REQUIRES_REVIEW\";\n  need(actual.source_commit === binding.recovery_source_commit && actual.run_id === binding.recovery_run_id &&\n       (actual.job_id === binding.recovery_job_id || (incomplete && actual.job_id === null)) && actual.attempt === 1 &&\n       (m.reviewed_source_commit === binding.reviewed_source_commit ||\n        (incomplete && m.reviewed_source_commit === null)) &&\n       (m.source_manifest_sha256 === binding.source_manifest_sha256 ||\n        (incomplete && m.source_manifest_sha256 === null)), \"Current recovery tuple\");\n  need(samePin(m.contract, cp) && samePin(m.selection, sp), \"Manifest source identities\");\n",
+      "span_pin": {
+        "bytes": 1269,
+        "sha256": "792c0b0c7d1314bb1f75230a2d3ac823a2f3afb700e3c6663e76c0b71f6020c9",
+        "git_blob": "e4c7e5b81c90e68ebb13da7e761c84ccb5c7cf37"
+      },
+      "obligation": "Exact original and new recovery identities remain separate",
+      "assessment": "Original metadata and closed log scope must equal the contract. Only an incomplete result may retain genuinely unobserved null job/review fields.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "P08",
+      "file": "parse_compact_manifest.js",
+      "source_pin": {
+        "bytes": 12867,
+        "sha256": "fc6a494a12ce6aff1c6ae3a5e16f78def86fc750e1be3fefc92427c86e7ed3c9",
+        "git_blob": "b1d60c37859b4558e4c1f7c7e26caa86964b7b91"
+      },
+      "first_line": 146,
+      "last_line": 155,
+      "span": "  const counts = m.counters;\n  for (const key of [\"original_job_log_requests\", \"old_stdout_decoder_invocations\", \"subject_calls\",\n                    \"compiler_calls\", \"kernel_calls\", \"solver_calls\", \"ref_writes\", \"tree_writes\", \"commit_writes\"])\n    need(counts[key] === 0, \"Forbidden call: \" + key);\n  for (const key of [\"archive_endpoint_requests\", \"archive_body_requests\", \"archive_directory_inspections\"])\n    need(integer(counts[key]) && counts[key] <= 1, \"Single-use bound: \" + key);\n  need(integer(counts.selected_member_open_calls) && counts.selected_member_open_calls <= 38 &&\n       integer(counts.metadata_requests) && counts.metadata_requests <= contract.bounds.metadata_request_limit &&\n       integer(counts.blob_posts) && counts.blob_posts <= 38 &&\n       integer(counts.blob_readbacks) && counts.blob_readbacks <= 38, \"Request and member bounds\");\n",
+      "span_pin": {
+        "bytes": 865,
+        "sha256": "2e2c3cc2ab0189a9c2d0db53f344176d3fb8474e627f5df2bb1c18b7f6cec890",
+        "git_blob": "588b8083b5aecb7c7de5235d9f03854f8d30ee7a"
+      },
+      "obligation": "Forbidden operations and one-use counters",
+      "assessment": "Old logs/decoders/subjects/proofs/refs/trees/commits stay zero; original endpoint/body/directory calls stay at most one, member and blob operations at most 38.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "P09",
+      "file": "parse_compact_manifest.js",
+      "source_pin": {
+        "bytes": 12867,
+        "sha256": "fc6a494a12ce6aff1c6ae3a5e16f78def86fc750e1be3fefc92427c86e7ed3c9",
+        "git_blob": "b1d60c37859b4558e4c1f7c7e26caa86964b7b91"
+      },
+      "first_line": 156,
+      "last_line": 180,
+      "span": "  need(Array.isArray(m.member_records) && m.member_records.length <= 38, \"Member record count\");\n  const seenBlobs = new Map(); let bytes = 0, present = 0, absent = 0;\n  const allowed = [\"NOT_READ\", \"MEMBER_READ_RESERVED\", \"RAW_SELECTED_STAGED\",\n                   \"PRESENT_RAW_BLOB_EXACT\", \"ABSENT_EXACT_MEMBER\"];\n  for (let i = 0; i < m.member_records.length; i++) {\n    const r = m.member_records[i], expected = selection.rows[i];\n    need(r.role === expected.role && r.member === expected.member && r.required === expected.required &&\n         allowed.includes(r.status), \"Exact ordered member record\");\n    if (r.status === \"ABSENT_EXACT_MEMBER\") {\n      need(expected.required === false && r.identity === null && r.publication === null, \"Honest absent member\");\n      absent++; continue;\n    }\n    if (r.identity !== null) {\n      const p = r.identity;\n      need(integer(p.bytes) && p.bytes <= contract.bounds.selected_member_bytes &&\n           hex40(p.git_blob) && hex64(p.sha256), \"Member identity and bound\");\n      if (expected.expected !== null) need(samePin(p, expected.expected), \"Pinned current source member\");\n      if (seenBlobs.has(p.git_blob)) need(samePin(seenBlobs.get(p.git_blob), p), \"Shared blob identity consistency\");\n      seenBlobs.set(p.git_blob, p); bytes += p.bytes;\n    }\n    if (r.status === \"PRESENT_RAW_BLOB_EXACT\") {\n      need(r.identity !== null && [\"IMMUTABLE_BLOB_CREATED_AND_EXACT_READBACK\",\n           \"REUSED_EXACT_BLOB_FROM_THIS_EXECUTION\"].includes(r.publication), \"Exact raw publication record\");\n      present++;\n    } else need(m.status === \"INCOMPLETE_CUSTODY_REQUIRES_REVIEW\", \"Partial trace cannot be complete\");\n",
+      "span_pin": {
+        "bytes": 1666,
+        "sha256": "8bb6b9fb20f58c55217f740cf3b6312d06868bb03bc52ff896d974c3a0521f71",
+        "git_blob": "b02bd71d8f2325d8183a26ce3ebc0296a41e2488"
+      },
+      "obligation": "Ordered selection and publication descriptors",
+      "assessment": "Every row matches the frozen role/member/required flag. Absence is allowed only for optional rows, and exact-present status requires a valid identity and declared immutable publication.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "P10",
+      "file": "parse_compact_manifest.js",
+      "source_pin": {
+        "bytes": 12867,
+        "sha256": "fc6a494a12ce6aff1c6ae3a5e16f78def86fc750e1be3fefc92427c86e7ed3c9",
+        "git_blob": "b1d60c37859b4558e4c1f7c7e26caa86964b7b91"
+      },
+      "first_line": 168,
+      "last_line": 185,
+      "span": "    if (r.identity !== null) {\n      const p = r.identity;\n      need(integer(p.bytes) && p.bytes <= contract.bounds.selected_member_bytes &&\n           hex40(p.git_blob) && hex64(p.sha256), \"Member identity and bound\");\n      if (expected.expected !== null) need(samePin(p, expected.expected), \"Pinned current source member\");\n      if (seenBlobs.has(p.git_blob)) need(samePin(seenBlobs.get(p.git_blob), p), \"Shared blob identity consistency\");\n      seenBlobs.set(p.git_blob, p); bytes += p.bytes;\n    }\n    if (r.status === \"PRESENT_RAW_BLOB_EXACT\") {\n      need(r.identity !== null && [\"IMMUTABLE_BLOB_CREATED_AND_EXACT_READBACK\",\n           \"REUSED_EXACT_BLOB_FROM_THIS_EXECUTION\"].includes(r.publication), \"Exact raw publication record\");\n      present++;\n    } else need(m.status === \"INCOMPLETE_CUSTODY_REQUIRES_REVIEW\", \"Partial trace cannot be complete\");\n  }\n  need(bytes <= contract.bounds.selected_total_bytes, \"Selected total bound\");\n  need(m.whole_original_archive_in_Git === false && m.semantic_review === \"NOT_PERFORMED\" &&\n       m.actual_compiler_status === null && m.actual_target_object_acceptance === null &&\n       m.full_kernel_acceptance === false && m.P196 === \"UNRESOLVED\", \"No proof or whole-archive-Git inference\");\n",
+      "span_pin": {
+        "bytes": 1246,
+        "sha256": "2774e347c8e81b6c41cbb8c7d06a80ecc43197ef15328cfca31001b7df7637d3",
+        "git_blob": "c402c0543996d25249f6e86440d152603799e485"
+      },
+      "obligation": "Current pins and totals remain bounded",
+      "assessment": "Known source member pins and shared Git identities must agree. Selected totals are bounded; semantic acceptance and whole-archive Git inference are explicitly forbidden.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "P11",
+      "file": "parse_compact_manifest.js",
+      "source_pin": {
+        "bytes": 12867,
+        "sha256": "fc6a494a12ce6aff1c6ae3a5e16f78def86fc750e1be3fefc92427c86e7ed3c9",
+        "git_blob": "b1d60c37859b4558e4c1f7c7e26caa86964b7b91"
+      },
+      "first_line": 186,
+      "last_line": 205,
+      "span": "  const success = m.status === \"CUSTODY_ONLY_SELECTED_RAW_BLOBS_PUBLISHED\";\n  if (success) {\n    need(m.acquisition_complete === true && m.held_copy_verified === true &&\n         m.selection_complete === true && m.publication_complete === true && m.failure === null &&\n         m.member_records.length === 38 && present + absent === 38 &&\n         counts.archive_endpoint_requests === 1 && counts.archive_body_requests === 1 &&\n         counts.archive_directory_inspections === 1 && counts.selected_member_open_calls === present &&\n         counts.blob_posts === seenBlobs.size && counts.blob_readbacks === counts.blob_posts &&\n         m.selected_raw_total_bytes === bytes, \"Complete custody counters\");\n    const held = m.held_artifact, wr = held && held.workflow_run;\n    need(held && integer(held.id, 1) && held.id !== contract.artifact.id &&\n         held.expired === false && typeof held.digest === \"string\" &&\n         /^sha256:[0-9a-f]{64}$/.test(held.digest) &&\n         held.name === contract.held_copy.name_prefix + \"-\" + actual.run_id + \"-1\" &&\n         integer(held.size_in_bytes) && held.size_in_bytes >= 913163051 &&\n         held.size_in_bytes <= 913163051 + contract.bounds.held_container_overhead_bytes &&\n         wr.id === actual.run_id && wr.head_sha === actual.source_commit &&\n         wr.repository_id === contract.repository_id && wr.head_repository_id === contract.repository_id &&\n         wr.head_branch === contract.branch && m.held_original_member === \"original_artifact.zip\",\n         \"Durable distinct held-container binding\");\n",
+      "span_pin": {
+        "bytes": 1560,
+        "sha256": "af6b5787565f1c7b9cf08d8c9a6644d33c09eb337a2aabd413038670af4b5a3e",
+        "git_blob": "95ff60bc261343d178f7264d82a024a0adbd3fe5"
+      },
+      "obligation": "Successful custody requires complete counters and held-container origin",
+      "assessment": "Success requires all 38 rows, exact per-body counters, a distinct held artifact from this recovery run/source/branch, and the expected original member name. The collector's independently reviewed seal supplies retention validation.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    },
+    {
+      "id": "P12",
+      "file": "parse_compact_manifest.js",
+      "source_pin": {
+        "bytes": 12867,
+        "sha256": "fc6a494a12ce6aff1c6ae3a5e16f78def86fc750e1be3fefc92427c86e7ed3c9",
+        "git_blob": "b1d60c37859b4558e4c1f7c7e26caa86964b7b91"
+      },
+      "first_line": 207,
+      "last_line": 213,
+      "span": "  const exactRaw = candidate + \"\\n\";\n  return {status: success ? \"PARSED_CUSTODY_ONLY_MEMBER_IDENTITIES\" : \"PARSED_INCOMPLETE_CUSTODY_ONLY\",\n          raw_stdout_identity: whole, compact_manifest_identity: identifyUtf8(exactRaw),\n          compact_manifest_raw: exactRaw, manifest_line: foundLine, manifest: m,\n          raw_member_bodies_returned: 0, member_payload_parses: 0, old_decoder_calls: 0,\n          full_kernel_acceptance: false, requires_independent_raw_blob_and_semantic_review: true};\n}\n",
+      "span_pin": {
+        "bytes": 501,
+        "sha256": "9249aae392ed9be3146fe73f020e3d582709b75e4a613c45b7a4dea9933522f5",
+        "git_blob": "6179bfb01ad25c9fd71a75fc24b8d611401cc029"
+      },
+      "obligation": "Return only exact manifest text and member descriptors",
+      "assessment": "The parser returns zero member bodies/payload parses/old decoder calls and explicitly requires separate raw-blob and semantic review.",
+      "pass": true,
+      "review_method": "Complete source reading; no source execution or fixture"
+    }
+  ],
+  "passed": 46,
+  "failed": 0,
+  "collector_invocations": 0,
+  "parser_invocations": 0,
+  "source_syntax_parser_invocations": 0,
+  "archive_requests": 0,
+  "old_validator_replays": 0,
+  "explicit_assumptions": [
+    "Pinned GitHub upload action and provider artifact metadata remain the external held-container custody mechanism; no held body is downloaded by this review.",
+    "The original workflow used a mutable upload action reference whose actual resolved commit is unknown. Exact member-layout mismatch must fail after raw holding; no substitute member search is permitted.",
+    "Python standard-library ZIP behavior is used in a fresh future runner; this source-only review is not runtime verification.",
+    "GitHub contents:write is broader than the collector's blob-only code allowlist. Root must bind the exact reviewed candidate and reservation before activation.",
+    "All whole-archive bytes remain in a provider-held container with finite retention, not Git. Selected current raw member blobs require later independent identity and semantic review."
+  ]
+}
