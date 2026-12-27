@@ -121,22 +121,29 @@ private theorem five_heads
       jB=1 ∧ jC=0 ∧ jD=1 ∧ jE=0 ∧ jF=0) ∨
       b=14 ∨ b=15 ∨ b=16 := by
   by_cases nine : b=9
-  · subst b
-    have c9 : c=9 := by simpa using first
-    subst c
-    have jC0 : jC=0 := by omega
-    have d9 : d=9 := by simpa [jC0] using second
-    subst d
-    have e9 : e=9 := by simpa using third
-    subst e
-    have jE0 : jE=0 := by omega
-    have f9 : f=9 := by simpa [jE0] using fourth
-    subst f
-    exact Or.inl ⟨rfl,rfl,rfl,rfl,rfl,
-      by omega,jC0,by omega,jE0,by omega⟩
+  · have c9 : c=9 := by
+      simpa only [nine,Nat.reduceMod] using first
+    have jC0 : jC=0 := by
+      rw [c9] at exitC
+      omega
+    have d9 : d=9 := by
+      simpa only [c9,jC0,Nat.reduceAdd,Nat.reduceMod] using second
+    have e9 : e=9 := by
+      simpa only [d9,Nat.reduceMod] using third
+    have jE0 : jE=0 := by
+      rw [e9] at exitE
+      omega
+    have f9 : f=9 := by
+      simpa only [e9,jE0,Nat.reduceAdd,Nat.reduceMod] using fourth
+    exact Or.inl ⟨nine,c9,d9,e9,f9,
+      by rw [nine] at exitB; omega,
+      jC0,by rw [d9] at exitD; omega,
+      jE0,by rw [f9] at exitF; omega⟩
   · have b10 : 10≤b := by omega
+    have bDiv : b/10=1 := by omega
+    have balance : c+10=b := by
+      simpa only [←first,bDiv,Nat.mul_one] using Nat.mod_add_div b 10
     have c8 : c≤8 := by omega
-    have balance : c+10=b := by omega
     have cSmall : c+1<10 := by omega
     have cExitSmall : c+jC<10 := by omega
     have dValue : d=2*c+1+jC := by
