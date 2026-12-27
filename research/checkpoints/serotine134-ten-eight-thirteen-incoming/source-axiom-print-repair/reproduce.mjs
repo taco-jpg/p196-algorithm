@@ -1,0 +1,12 @@
+import { readFile } from "node:fs/promises";
+const read=name=>readFile(new URL(name,import.meta.url),"utf8");
+const [inputText,utility,parser,checker,expectedText]=await Promise.all(["REPAIR_INPUTS.json","evidence_utilities.js","lean_text_parser.js","check_repair.js","AUTHOR_CHECKS.json"].map(read));
+const U=Function(utility+";return makeEvidenceUtilities();")();
+const G=Function(utility+";return defsGitBlob;")();
+const H=text=>{const bytes=U.utf8encode(text);return{bytes:bytes.length,sha256:U.sha256(bytes),git_blob:G(bytes,U)};};
+const P=Function(parser+";return {declarations,explicitArguments,auditExamples};")();
+const check=Function(checker+";return checkAxiomPrintRepair;")();
+const result=check(JSON.parse(inputText),H,P);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(expectedText)))throw Error("Saved static report mismatch");
+if(result.checks_failed)throw Error("Static source-preservation failure");
+process.stdout.write(JSON.stringify({checks_passed:result.checks_passed,checks_failed:result.checks_failed,status:result.status})+"\n");
