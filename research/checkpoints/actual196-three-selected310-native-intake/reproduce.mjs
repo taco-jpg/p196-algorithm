@@ -1,0 +1,15 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(here,n),"utf8");
+const D=Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=Function("D",read("hash_text.js")+"\nreturn hashText;")(D);
+const manifest=JSON.parse(read("INPUT_MANIFEST.json"));
+const files=Object.fromEntries(manifest.files.map(row=>[row.path,read(row.path)]));
+const main=Function(read("check_inputs.js")+"\nreturn checkThreeIntakePacket;")()({files,manifest},H);
+const optional=Function(read("check_optional.js")+"\nreturn checkOptionalFourth;")()({files},H);
+if(main.checks_failed||optional.checks_failed)throw Error("Current input checks failed");
+if(JSON.stringify(main)!==JSON.stringify(JSON.parse(read("AUTHOR_CHECKS.json"))))throw Error("Current main result differs");
+if(JSON.stringify(optional)!==JSON.stringify(JSON.parse(read("OPTIONAL_CHECKS.json"))))throw Error("Current optional result differs");
+process.stdout.write(JSON.stringify({schema:"p196-three-selected310-complete-static-reproduction-v1",status:"PASS",input_files:manifest.files.length,checks_passed:main.checks_passed,checks_failed:main.checks_failed,optional_checks_passed:optional.checks_passed,optional_checks_failed:optional.checks_failed,python_executions:0,lean_executions:0,accepted_proof_replays:0,original_parser_invocations:0,original_requests:0,archive_payload_requests:0,object_payload_reads:0,ref_mutations:0})+"\n");
