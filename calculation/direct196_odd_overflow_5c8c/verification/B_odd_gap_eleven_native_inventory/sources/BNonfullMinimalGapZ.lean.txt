@@ -1,0 +1,265 @@
+import P196.Direct196Overflow.BNonfullMinimalGapW
+import P196.Direct196Overflow.BSixthActual
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+At the minimal nonfull-B gap, extend the same canonical W by its actual
+predecessor Z. The existing V-to-W cover is reused. A new three-column
+cover retains the complete original Z trace for outputs [4,18,10/14].
+No eight-row finite certificate or centre classification is repeated.
+-/
+namespace Direct196Overflow.BNonfullMinimalGapZ
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge Agent107.FoldedTransducer
+open Direct196Overflow.AZeroOlderTPrefixStates
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BFivePhysicalGap
+open Direct196Overflow.BNonfullGapParity
+open Direct196Overflow.BNonfullMinimalGapW
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def twoNineFiveTrace : List (Nat × State) :=
+  [(2,nongrowing00),(9,nongrowing00),(5,nongrowing00)]
+
+def twoNineSevenTrace : List (Nat × State) :=
+  [(2,nongrowing00),(9,nongrowing00),(7,nongrowing00)]
+
+private theorem ten_zero_choices :
+    traceChoices (initial 0) [4,18,10]=[twoNineFiveTrace] := by decide
+
+private theorem ten_one_choices :
+    traceChoices (initial 1) [4,18,10]=[] := by decide
+
+private theorem fourteen_zero_choices :
+    traceChoices (initial 0) [4,18,14]=[twoNineSevenTrace] := by decide
+
+private theorem fourteen_one_choices :
+    traceChoices (initial 1) [4,18,14]=[] := by decide
+
+def FourEighteenPredecessorAt (n : Nat) (q : Nat → Nat) (a : Nat) : Prop :=
+  DecimalDigits.carry q n=0 ∧
+  ((a=10 ∧ wordPrefix q 3=[2,9,5] ∧
+      actualTrace n q 0 3=twoNineFiveTrace) ∨
+   (a=14 ∧ wordPrefix q 3=[2,9,7] ∧
+      actualTrace n q 0 3=twoNineSevenTrace))
+
+/-- Complete new three-column cover, including all actual intermediate states. -/
+theorem four_eighteen_predecessor_cover
+    (n : Nat) (q : Nat → Nat) (ha : Admissible n q)
+    (hfit : 3≤n) (a : Nat) (ha10 : a=10 ∨ a=14)
+    (h0 : nextColumns q n 0=4)
+    (h1 : nextColumns q n 1=18)
+    (h2 : nextColumns q n 2=a) :
+    FourEighteenPredecessorAt n q a := by
+  have out : ∀ i, i<([4,18,a] : List Nat).length →
+      nextColumns q n (0+i)=([4,18,a] : List Nat).getD i 0 := by
+    intro i hi
+    have bound : i<3 := by simpa using hi
+    by_cases zero : i=0
+    · subst i
+      exact h0
+    · by_cases one : i=1
+      · subst i
+        exact h1
+      · have two : i=2 := by omega
+        subst i
+        exact h2
+  have supplied := actual_traceChoices_member n q ha [4,18,a] 0 hfit out
+  have member :
+      actualTrace n q 0 3 ∈
+        traceChoices (initial (DecimalDigits.carry q n)) [4,18,a] := by
+    simpa only [actual_initial n q ha,List.length_cons,List.length_nil,
+      Nat.zero_add] using supplied
+  have bound := carry_bounded q n ha.2.2.1 n (Nat.le_refl n)
+  by_cases zero : DecimalDigits.carry q n=0
+  · rcases ha10 with ten | fourteen
+    · subst a
+      rw [zero,ten_zero_choices] at member
+      have trace := List.mem_singleton.mp member
+      have word := congrArg (fun xs : List (Nat × State) => xs.map Prod.fst) trace
+      change wordPrefix q 3=[2,9,5] at word
+      exact ⟨zero,Or.inl ⟨rfl,word,trace⟩⟩
+    · subst a
+      rw [zero,fourteen_zero_choices] at member
+      have trace := List.mem_singleton.mp member
+      have word := congrArg (fun xs : List (Nat × State) => xs.map Prod.fst) trace
+      change wordPrefix q 3=[2,9,7] at word
+      exact ⟨zero,Or.inr ⟨rfl,word,trace⟩⟩
+  · have one : DecimalDigits.carry q n=1 := by omega
+    rcases ha10 with ten | fourteen
+    · subst a
+      rw [one,ten_one_choices] at member
+      simp at member
+    · subst a
+      rw [one,fourteen_one_choices] at member
+      simp at member
+
+/-- Reuse the existing complete V-to-W cover on the SAME nongrowing W. -/
+theorem nongrowing_W_prefix_cover
+    (n : Nat) (v w : Nat → Nat)
+    (ha : Admissible n w) (hfit : 3≤n)
+    (hg : DecimalDigits.carry w n=0)
+    (hmap : ∀ i, i<n → nextColumns w n i=v i)
+    (hp : wordPrefix v 3=[9,17,1] ∨ wordPrefix v 3=[9,17,10]) :
+    (wordPrefix v 3=[9,17,1] ∧ wordPrefix w 3=[4,18,10]) ∨
+    (wordPrefix v 3=[9,17,10] ∧ wordPrefix w 3=[4,18,14]) := by
+  have values : v 0=9 ∧ v 1=17 ∧ (v 2=1 ∨ v 2=10) := by
+    rcases hp with one | ten
+    · change [v 0,v 1,v 2]=[9,17,1] at one
+      have first := List.cons.inj one
+      have second := List.cons.inj first.2
+      have third := List.cons.inj second.2
+      exact ⟨first.1,second.1,Or.inl third.1⟩
+    · change [v 0,v 1,v 2]=[9,17,10] at ten
+      have first := List.cons.inj ten
+      have second := List.cons.inj first.2
+      have third := List.cons.inj second.2
+      exact ⟨first.1,second.1,Or.inr third.1⟩
+  have supplied := BSixthActual.predecessor_word_cover n w ha hfit (v 2)
+    values.2.2 ((hmap 0 (by omega)).trans values.1)
+    ((hmap 1 (by omega)).trans values.2.1) (hmap 2 (by omega))
+  rcases supplied with one | ten | growing
+  · refine Or.inl ⟨?_,one.2.2⟩
+    change [v 0,v 1,v 2]=[9,17,1]
+    rw [values.1,values.2.1,one.1]
+  · refine Or.inr ⟨?_,ten.2.2⟩
+    change [v 0,v 1,v 2]=[9,17,10]
+    rw [values.1,values.2.1,ten.1]
+  · have impossible := growing.2.1
+    rw [hg] at impossible
+    contradiction
+
+/-- Complete W and Z data, correlated with the same V prefix. -/
+def MinimalGapZRows (t L m : Nat) (d e f g u v : Nat → Nat) : Prop :=
+  MinimalGapWRows t L m d e f g u v ∧
+  ∃ w z : Nat → Nat,
+    Canonical (orbit 196 (t-6)) w (L-2) ∧
+    DecimalDigits.carry (columnSum w (L-2)) (L-2)=0 ∧
+    nextWidth (columnSum w (L-2)) (L-2)=L-2 ∧
+    (∀ i, i<L-2 →
+      nextColumns (columnSum w (L-2)) (L-2) i=columnSum v (L-2) i) ∧
+    Canonical (orbit 196 (t-7)) z (L-2) ∧
+    DecimalDigits.carry (columnSum z (L-2)) (L-2)=0 ∧
+    nextWidth (columnSum z (L-2)) (L-2)=L-2 ∧
+    (∀ i, i<L-2 →
+      nextColumns (columnSum z (L-2)) (L-2) i=columnSum w (L-2) i) ∧
+    FourEighteenPredecessorAt (L-2) (columnSum z (L-2))
+      (columnSum w (L-2) 2) ∧
+    ((wordPrefix (columnSum v (L-2)) 3=[9,17,1] ∧
+      wordPrefix (columnSum w (L-2)) 3=[4,18,10] ∧
+      wordPrefix (columnSum z (L-2)) 3=[2,9,5]) ∨
+     (wordPrefix (columnSum v (L-2)) 3=[9,17,10] ∧
+      wordPrefix (columnSum w (L-2)) 3=[4,18,14] ∧
+      wordPrefix (columnSum z (L-2)) 3=[2,9,7]))
+
+/-- Select only Z after unpacking the SAME W supplied by the old result.
+No additional late-clock or predecessor-width assumption is introduced. -/
+theorem selected_B_minimal_gap_Z
+    (t L m : Nat) (d e f g u v : Nat → Nat)
+    (ht : 105≤t) (hm : 4≤m) (hL : L=2*m+9)
+    (hW : MinimalGapWRows t L m d e f g u v) :
+    MinimalGapZRows t L m d e f g u v := by
+  have wholeW := hW
+  obtain ⟨predecessors,w,wCanonical,wZero,wWidth,mapWV⟩ := hW
+  have vPrefix := predecessors.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have admissibleW : Admissible (L-2) (columnSum w (L-2)) :=
+    canonical_admissible _ _ _ wCanonical
+  have wPrefix := nongrowing_W_prefix_cover (L-2)
+    (columnSum v (L-2)) (columnSum w (L-2)) admissibleW
+    (by omega) wZero mapWV vPrefix
+  have wValues :
+      columnSum w (L-2) 0=4 ∧ columnSum w (L-2) 1=18 ∧
+      (columnSum w (L-2) 2=10 ∨ columnSum w (L-2) 2=14) := by
+    rcases wPrefix with ten | fourteen
+    · have word := ten.2
+      change [columnSum w (L-2) 0,columnSum w (L-2) 1,
+        columnSum w (L-2) 2]=[4,18,10] at word
+      have first := List.cons.inj word
+      have second := List.cons.inj first.2
+      have third := List.cons.inj second.2
+      exact ⟨first.1,second.1,Or.inl third.1⟩
+    · have word := fourteen.2
+      change [columnSum w (L-2) 0,columnSum w (L-2) 1,
+        columnSum w (L-2) 2]=[4,18,14] at word
+      have first := List.cons.inj word
+      have second := List.cons.inj first.2
+      have third := List.cons.inj second.2
+      exact ⟨first.1,second.1,Or.inr third.1⟩
+  obtain ⟨z,K,zCanonical,zWidth,mapZW⟩ :=
+    ZeroGapASecondActual.previous_columns (t-6) (L-2) w
+      (by omega) wCanonical
+  have zTime : Canonical (orbit 196 (t-7)) z K := by
+    simpa only [Nat.sub_sub,Nat.reduceAdd] using zCanonical
+  have admissibleZ : Admissible K (columnSum z K) :=
+    canonical_admissible _ _ _ zCanonical
+  have fitsZ : 3≤K := by
+    have width := zWidth
+    unfold nextWidth at width
+    split at width <;> omega
+  have completeZ := four_eighteen_predecessor_cover K (columnSum z K)
+    admissibleZ fitsZ (columnSum w (L-2) 2) wValues.2.2
+    ((mapZW 0 (by omega)).trans wValues.1)
+    ((mapZW 1 (by omega)).trans wValues.2.1)
+    (mapZW 2 (by omega))
+  have zZero := completeZ.1
+  have sameWidth : K=L-2 := by
+    simpa only [nextWidth,zZero,if_true] using zWidth
+  subst K
+  refine ⟨wholeW,w,z,wCanonical,wZero,wWidth,mapWV,zTime,
+    zZero,zWidth,mapZW,completeZ,?_⟩
+  rcases wPrefix with ten | fourteen
+  · refine Or.inl ⟨ten.1,ten.2,?_⟩
+    have third : columnSum w (L-2) 2=10 := by
+      have word := ten.2
+      change [columnSum w (L-2) 0,columnSum w (L-2) 1,
+        columnSum w (L-2) 2]=[4,18,10] at word
+      exact (List.cons.inj (List.cons.inj (List.cons.inj word).2).2).1
+    rcases completeZ.2 with good | bad
+    · exact good.2.1
+    · have incompatible := bad.1
+      omega
+  · refine Or.inr ⟨fourteen.1,fourteen.2,?_⟩
+    have third : columnSum w (L-2) 2=14 := by
+      have word := fourteen.2
+      change [columnSum w (L-2) 0,columnSum w (L-2) 1,
+        columnSum w (L-2) 2]=[4,18,14] at word
+      exact (List.cons.inj (List.cons.inj (List.cons.inj word).2).2).1
+    rcases completeZ.2 with bad | good
+    · have incompatible := bad.1
+      omega
+    · exact good.2.1
+
+def NonfullBMinimalGapZAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  NonfullBMinimalGapWAt t L m d e ∧
+  ∃ f g u v : Nat → Nat,
+    NonfullBPredecessors t L m d e f g u v ∧
+    FivePhysical L (selectedColumns L d e f g u v) ∧
+    (∀ i, i<L → columnSum d L i=0 ∨ columnSum d L i=11) ∧
+    (L=2*m+9 →
+      GapNinePhysical L m (selectedColumns L d e f g u v) ∧
+      MinimalGapZRows t L m d e f g u v)
+
+/-- Exactly the original caller premises, with whole previous result first. -/
+theorem actual_nonfull_B_minimal_gap_Z
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e) :
+    NonfullBMinimalGapZAt t L m d e := by
+  have parent := actual_nonfull_B_minimal_gap_W t L m d e ht hcan hc hpal hB
+  have wholeParent := parent
+  obtain ⟨_old,f,g,u,v,predecessors,physical,binary,nine⟩ := parent
+  refine ⟨wholeParent,f,g,u,v,predecessors,physical,binary,?_⟩
+  intro width
+  exact ⟨(nine width).1,
+    selected_B_minimal_gap_Z t L m d e f g u v ht hB.1 width (nine width).2⟩
+
+#print axioms four_eighteen_predecessor_cover
+#print axioms nongrowing_W_prefix_cover
+#print axioms selected_B_minimal_gap_Z
+#print axioms actual_nonfull_B_minimal_gap_Z
+end Direct196Overflow.BNonfullMinimalGapZ

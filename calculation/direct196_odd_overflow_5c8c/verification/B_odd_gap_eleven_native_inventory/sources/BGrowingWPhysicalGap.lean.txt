@@ -1,0 +1,262 @@
+import P196.Direct196Overflow.BFivePhysicalGap
+import P196.Direct196Overflow.BGrowingWMinimalGap
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Shared physical fields for the same-row minimal-gap W attachment.
+This uses the existing actual-state, terminal and centre-output APIs.
+-/
+namespace Direct196Overflow.BGrowingWPhysicalGap
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge
+open Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.AZeroProductChoiceCompleteness
+open Direct196Overflow.BFiveMinimalGapParity
+open Direct196Overflow.BFivePhysicalGap
+open Direct196Overflow.BGrowingWMinimalGap
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem actual_growing_fields
+    (L : Nat) (q : Nat → Nat) (i : Nat)
+    (ha : Admissible L q) (hc : DecimalDigits.carry q L=1)
+    (hpos : 0<i) (hfit : i≤L) :
+    (actualState L q i).overflow=1 ∧
+    (actualState L q i).low≤1 ∧
+    (actualState L q i).high≤1 ∧
+    0≤(actualState L q i).delay ∧
+    (actualState L q i).delay.toNat≤9 ∧
+    (actualState L q i).started=true := by
+  have back : L-i<L := by
+    have positive := ha.1
+    omega
+  refine ⟨hc,carry_bounded q L ha.2.2.1 i hfit,
+    carry_bounded q L ha.2.2.1 (L-i) (by omega),?_,?_,?_⟩
+  · simp [actualState,hc]
+  · simpa [actualState,hc,extended,back] using output_bounded q (L-i)
+  · simp [actualState,hpos]
+
+/-- Stronger same-column entry form of the odd physical centre test.
+The chosen finite entry is the actual complete five-row column. -/
+private theorem actual_odd_centre_entry
+    (c : Nat) (q : Nat → Nat → Nat)
+    (h : FivePhysical (2*c+3) q)
+    (hcentre : q 0 (c+1)=0) :
+    oddCentreEntry (fiveStates (2*c+3) q c)
+      (fiveInputs q c,fiveStates (2*c+3) q (c+1))=true := by
+  let L := 2*c+3
+  have vAd : Admissible (L-2) (q 5) := h.1 5 (by decide)
+  have uAd : Admissible (L-1) (q 4) := h.1 4 (by decide)
+  have vTerminal : Terminal (actualState (L-2) (q 5) c) (some (q 5 c)) := by
+    simpa only [inputCenter,show (L-2)/2=c by dsimp [L]; omega,
+      show (L-2)%2=1 by dsimp [L]; omega,Nat.one_ne_zero,if_false] using
+      actual_terminal (L-2) (q 5) vAd
+  have vReflect : (actualState (L-2) (q 5) (c+1)).high =
+      (actualState (L-2) (q 5) c).low := by
+    change DecimalDigits.carry (q 5) ((L-2)-(c+1)) =
+      DecimalDigits.carry (q 5) c
+    rw [show (L-2)-(c+1)=c by dsimp [L]; omega]
+  have uTerminal : Terminal (actualState (L-1) (q 4) (c+1)) none := by
+    simpa only [inputCenter,show (L-1)/2=c+1 by dsimp [L]; omega,
+      show (L-1)%2=0 by dsimp [L]; omega,if_true] using
+      actual_terminal (L-1) (q 4) uAd
+  have uMeet : (actualState (L-1) (q 4) (c+1)).low =
+      (actualState (L-1) (q 4) (c+1)).high := uTerminal.2
+  have uGrowth : DecimalDigits.carry (q 4) (L-1)=1 :=
+    h.2.1 4 (by decide) (by decide)
+  have inputG : q 3 (c+1)=2*(actualState (L-1) (q 4) (c+1)).delay.toNat := by
+    have emitted := even_center_overflow (q 4) (c+1)
+      (by simpa only [show 2*(c+1)=L-1 by dsimp [L]; omega] using uGrowth)
+    rw [show 2*(c+1)=L-1 by dsimp [L]; omega] at emitted
+    rw [h.2.2 4 (by decide) (by decide) (c+1)
+      (by change c+1<L; dsimp [L]; omega)] at emitted
+    simpa [actualState,uGrowth,show L-1-(c+1)=c+1 by dsimp [L]; omega] using emitted
+  have neutral : ∀ r, 0<r → r<4 →
+      (q r (c+1)≤18 ∧ q r (c+1)%2=0 ∧
+        (q r (c+1)+(actualState L (q r) (c+1)).low)/10=
+          (actualState L (q r) (c+1)).high) ∧
+      q (r-1) (c+1)=2*((q r (c+1)+(actualState L (q r) (c+1)).low)%10) := by
+    intro r hr hr4
+    have ar : Admissible L (q r) := by
+      simpa only [fiveWidth,if_pos hr4] using h.1 r (by omega)
+    have growth : DecimalDigits.carry (q r) L=0 := by
+      simpa only [fiveWidth,if_pos hr4] using h.2.1 r hr (by omega)
+    have terminal : Terminal (actualState L (q r) (c+1)) (some (q r (c+1))) := by
+      simpa only [inputCenter,show L/2=c+1 by dsimp [L]; omega,
+        show L%2=1 by dsimp [L]; omega,Nat.one_ne_zero,if_false] using
+        actual_terminal L (q r) ar
+    have emitted := odd_center_no_overflow (q r) (c+1)
+      (by simpa only [show 2*(c+1)+1=L by dsimp [L]; omega] using growth)
+    rw [show 2*(c+1)+1=L by dsimp [L]; omega] at emitted
+    have map : nextColumns (q r) L (c+1)=q (r-1) (c+1) := by
+      have mapped := h.2.2 r hr (by omega) (c+1)
+        (by simp only [fiveWidth,if_pos (show r-1<4 by omega)]; dsimp [L]; omega)
+      simpa only [fiveWidth,if_pos hr4] using mapped
+    rw [map] at emitted
+    exact ⟨terminal.2,by simpa only [actualState] using emitted⟩
+  have cg := neutral 3 (by decide) (by decide)
+  have cf := neutral 2 (by decide) (by decide)
+  have ce := neutral 1 (by decide) (by decide)
+  have cascade : centreCascade
+      [actualState L (q 3) (c+1),actualState L (q 2) (c+1),
+       actualState L (q 1) (c+1)]
+      (2*(actualState (L-1) (q 4) (c+1)).delay.toNat)=some 0 := by
+    rw [←inputG]
+    simp only [centreCascade,if_pos cg.1,←cg.2,if_pos cf.1,←cf.2,
+      if_pos ce.1,←ce.2,hcentre]
+  simpa [oddCentreEntry,fiveStates,fiveInputs,vTerminal,vReflect,uMeet] using cascade
+
+
+/-- The actual even W meeting supplies the exact V input in the existing
+six-row centre predicate. The selected five-row entry is the actual one. -/
+theorem physical_growing_odd_centre_test
+    (c : Nat) (q : Nat → Nat → Nat) (w : Nat → Nat)
+    (h : FivePhysical (2*c+3) q)
+    (hw : Admissible (2*c) w) (hg : DecimalDigits.carry w (2*c)=1)
+    (hmap : ∀ i, i<2*c+1 → nextColumns w (2*c) i=q 5 i)
+    (hout : q 0 c=11) (hcentre : q 0 (c+1)=0) :
+    growingOddCentreTest
+      (fiveStates (2*c+3) q c ++ [actualState (2*c) w c])=true := by
+  have terminalW : Terminal (actualState (2*c) w c) none := by
+    simpa only [inputCenter,show (2*c)/2=c by omega,
+      show (2*c)%2=0 by omega,if_true] using actual_terminal (2*c) w hw
+  have vInput : q 5 c=2*(actualState (2*c) w c).delay.toNat := by
+    have emitted := even_center_overflow w c hg
+    rw [hmap c (by omega)] at emitted
+    simpa [actualState,hg,show 2*c-c=c by omega] using emitted
+  have member := (physical_five_column (2*c+3) q c h (by omega)).2
+  rw [hout] at member
+  have entry := actual_odd_centre_entry c q h hcentre
+  have existsActual :
+      (productStep (fiveStates (2*c+3) q c) 11).any
+        (fun z => z.1.getD 4 0 == 2*(actualState (2*c) w c).delay.toNat &&
+          oddCentreEntry (fiveStates (2*c+3) q c) z)=true := by
+    apply List.any_eq_true.mpr
+    refine ⟨(fiveInputs q c,fiveStates (2*c+3) q (c+1)),member,?_⟩
+    apply Bool.and_eq_true.mpr
+    exact ⟨by simpa [fiveInputs] using vInput,entry⟩
+  simpa [growingOddCentreTest,fiveStates,terminalW] using existsActual
+
+/-- A growing W at width L-3 contradicts its preceding SAME V/W column
+at the minimal gap. All fits are derived from the supplied width. -/
+theorem physical_gap_nine_growing_W_impossible
+    (L m : Nat) (q : Nat → Nat → Nat) (w : Nat → Nat)
+    (hm : 4≤m) (hL : L=2*m+9) (h : FivePhysical L q)
+    (hp : wordPrefix (q 0) (m+4)=ZeroGapB.target m 11)
+    (hD : ∀ i, i<L → q 0 i=0 ∨ q 0 i=11)
+    (hw : Admissible (L-3) w)
+    (hg : DecimalDigits.carry w (L-3)=1)
+    (hmap : ∀ i, i<L-2 → nextColumns w (L-3) i=q 5 i) :
+    False := by
+  subst L
+  let L := 2*m+9
+  have reached := physical_zero_reach L m q hm (by dsimp [L]; omega) h hp
+  have oldVAd : Admissible (L-2) (q 5) := h.1 5 (by decide)
+  have returned := ZeroGapBWhole.prefix_value (q 0) (m+4)
+    (ZeroGapB.target m 11) hp (m+2) (by omega)
+  change q 0 (m+2)=(List.replicate m 0 ++ [11,11]).getD m 0 at returned
+  rw [List.getD_eq_getElem?_getD,
+    List.getElem?_append_right (by simp)] at returned
+  have dreturn : q 0 (m+2)=11 := by simpa using returned
+  have returnedAgain := ZeroGapBWhole.prefix_value (q 0) (m+4)
+    (ZeroGapB.target m 11) hp (m+3) (by omega)
+  change q 0 (m+3)=(List.replicate m 0 ++ [11,11]).getD (m+1) 0 at returnedAgain
+  rw [List.getD_eq_getElem?_getD,
+    List.getElem?_append_right (by simp)] at returnedAgain
+  have dsecond : q 0 (m+3)=11 := by simpa using returnedAgain
+  have wholeFive : ProductColumn
+      (fiveStates L q (m+2)) (fiveInputs q (m+2))
+      (fiveStates L q (m+3)) 11 := by
+    have supplied := (physical_five_column L q (m+2) h
+      (by dsimp [L]; omega)).1
+    simpa only [dreturn,show m+2+1=m+3 by omega] using supplied
+  obtain ⟨tE,eE,tF,eF,tG,eG,tU,eU,tV,eV,_end⟩ := wholeFive
+  have tW : Transition (actualState (L-3) w (m+2)) (w (m+2))
+      (actualState (L-3) w (m+3)) := by
+    simpa only [show m+2+1=m+3 by omega] using
+      actual_transition_full (L-3) w hw (m+2) (by dsimp [L]; omega)
+  have eW : emit (actualState (L-3) w (m+2)) (w (m+2))
+      (actualState (L-3) w (m+3)).high=q 5 (m+2) := by
+    have emission := (actual_emit_full (L-3) w hw (m+2)
+      (by dsimp [L]; omega)).trans (hmap (m+2) (by dsimp [L]; omega))
+    simpa only [show m+2+1=m+3 by omega] using emission
+  have wholeSix : ProductColumn
+      (fiveStates L q (m+2) ++ [actualState (L-3) w (m+2)])
+      (fiveInputs q (m+2) ++ [w (m+2)])
+      (fiveStates L q (m+3) ++ [actualState (L-3) w (m+3)]) 11 :=
+    ⟨tE,eE,tF,eF,tG,eG,tU,eU,tV,eV,tW,eW,True.intro⟩
+  have member := productStep_complete _ _ _ _ wholeSix
+  have fields := actual_growing_fields (L-3) w (m+2) hw hg
+    (by omega) (by dsimp [L]; omega)
+  have delayBound : extended w (L-3) ((L-3)-(m+2))≤9 := by
+    simpa [actualState,hg] using fields.2.2.2.2.1
+  have wMember : actualState (L-3) w (m+2)∈growingStates := by
+    have supplied := growing_state_member
+      (DecimalDigits.carry w (m+2))
+      (DecimalDigits.carry w ((L-3)-(m+2)))
+      (extended w (L-3) ((L-3)-(m+2)))
+      fields.2.1 fields.2.2.1 delayBound
+    simpa [actualState,hg,show 0<m+2 by omega] using supplied
+  have oldFields := actual_growing_fields (L-3) w (m+1) hw hg
+    (by omega) (by dsimp [L]; omega)
+  have priorV : Transition (actualState (L-2) (q 5) (m+1))
+      (q 5 (m+1)) (actualState (L-2) (q 5) (m+2)) := by
+    simpa only [show m+1+1=m+2 by omega] using
+      actual_transition_full (L-2) (q 5) oldVAd (m+1) (by dsimp [L]; omega)
+  have priorW : Transition (actualState (L-3) w (m+1))
+      (w (m+1)) (actualState (L-3) w (m+2)) := by
+    simpa only [show m+1+1=m+2 by omega] using
+      actual_transition_full (L-3) w hw (m+1) (by dsimp [L]; omega)
+  have priorEmission : emit (actualState (L-3) w (m+1)) (w (m+1))
+      (actualState (L-3) w (m+2)).high=q 5 (m+1) := by
+    have emission := (actual_emit_full (L-3) w hw (m+1)
+      (by dsimp [L]; omega)).trans (hmap (m+1) (by dsimp [L]; omega))
+    simpa only [show m+1+1=m+2 by omega] using emission
+  have avoided : ¬ Dangerous
+      ((fiveStates L q (m+2)).getD 4 (initial 1))
+      (actualState (L-3) w (m+2)) := by
+    change ¬ Dangerous (actualState (L-2) (q 5) (m+2))
+      (actualState (L-3) w (m+2))
+    exact adjacent_growth_avoids_dangerous _ _ _ _ _ _
+      priorV priorW priorEmission
+      (carry_bounded (q 5) (L-2) oldVAd.2.2.1 (m+1)
+        (by dsimp [L]; omega))
+      oldFields.2.1 oldFields.1 oldFields.2.2.2.2.1
+  have adD : Admissible L (q 0) := h.1 0 (by decide)
+  have centreEven := adD.2.2.2.2 (m+4)
+    (by dsimp [L]; omega) (by dsimp [L]; omega)
+  have centreZero : q 0 (m+4)=0 := by
+    rcases hD (m+4) (by dsimp [L]; omega) with zero | eleven
+    · exact zero
+    · rw [eleven] at centreEven
+      contradiction
+  have physical : FivePhysical (2*(m+3)+3) q := by
+    simpa only [show 2*(m+3)+3=L by dsimp [L]; omega] using h
+  have admissibleW : Admissible (2*(m+3)) w := by
+    simpa only [show 2*(m+3)=L-3 by dsimp [L]; omega] using hw
+  have growthW : DecimalDigits.carry w (2*(m+3))=1 := by
+    simpa only [show 2*(m+3)=L-3 by dsimp [L]; omega] using hg
+  have centreMap : ∀ i, i<2*(m+3)+1 →
+      nextColumns w (2*(m+3)) i=q 5 i := by
+    simpa only [show 2*(m+3)=L-3 by dsimp [L]; omega,
+      show L-3+1=L-2 by dsimp [L]; omega] using hmap
+  have centre : growingOddCentreTest
+      (fiveStates L q (m+3) ++ [actualState (L-3) w (m+3)])=true := by
+    have supplied := physical_growing_odd_centre_test (m+3) q w
+      physical admissibleW growthW centreMap dsecond
+      (by simpa only [show m+3+1=m+4 by omega] using centreZero)
+    simpa only [show 2*(m+3)+3=L by dsimp [L]; omega,
+      show 2*(m+3)=L-3 by dsimp [L]; omega] using supplied
+  exact smallest_odd_growing_impossible (m-4) (fiveStates L q (m+2))
+    (actualState (L-3) w (m+2))
+    (fiveInputs q (m+2) ++ [w (m+2)],
+      fiveStates L q (m+3) ++ [actualState (L-3) w (m+3)])
+    reached wMember member centre avoided
+
+#print axioms physical_growing_odd_centre_test
+#print axioms physical_gap_nine_growing_W_impossible
+end Direct196Overflow.BGrowingWPhysicalGap

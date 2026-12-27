@@ -1,0 +1,137 @@
+import P196.Direct196Overflow.BGrowingYPhysicalGap
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Extend the SAME canonical W/Z witnesses by the immediately earlier Y.
+The existing eight-row finite certificate is consumed only through the
+physical attachment. The whole old original-history result is retained.
+-/
+namespace Direct196Overflow.BNonfullMinimalGapY
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge Agent107.FoldedTransducer
+open Direct196Overflow.AZeroOlderTPrefixStates
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BFivePhysicalGap
+open Direct196Overflow.BNonfullGapParity
+open Direct196Overflow.BNonfullMinimalGapW
+open Direct196Overflow.BNonfullMinimalGapZ
+open Direct196Overflow.BGrowingYPhysicalGap
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Literal complete selected W/Z body from MinimalGapZRows, with its
+witnesses exposed as parameters for the same-row Y attachment. -/
+def SelectedWZRows (t L : Nat) (v w z : Nat → Nat) : Prop :=
+  Canonical (orbit 196 (t-6)) w (L-2) ∧
+  DecimalDigits.carry (columnSum w (L-2)) (L-2)=0 ∧
+  nextWidth (columnSum w (L-2)) (L-2)=L-2 ∧
+  (∀ i, i<L-2 →
+    nextColumns (columnSum w (L-2)) (L-2) i=columnSum v (L-2) i) ∧
+  Canonical (orbit 196 (t-7)) z (L-2) ∧
+  DecimalDigits.carry (columnSum z (L-2)) (L-2)=0 ∧
+  nextWidth (columnSum z (L-2)) (L-2)=L-2 ∧
+  (∀ i, i<L-2 →
+    nextColumns (columnSum z (L-2)) (L-2) i=columnSum w (L-2) i) ∧
+  FourEighteenPredecessorAt (L-2) (columnSum z (L-2))
+    (columnSum w (L-2) 2) ∧
+  ((wordPrefix (columnSum v (L-2)) 3=[9,17,1] ∧
+    wordPrefix (columnSum w (L-2)) 3=[4,18,10] ∧
+    wordPrefix (columnSum z (L-2)) 3=[2,9,5]) ∨
+   (wordPrefix (columnSum v (L-2)) 3=[9,17,10] ∧
+    wordPrefix (columnSum w (L-2)) 3=[4,18,14] ∧
+    wordPrefix (columnSum z (L-2)) 3=[2,9,7]))
+
+/-- Preserve the whole Z result and the SAME complete selected W/Z body,
+then append canonical Y with its exact zero carry, width and full map. -/
+def MinimalGapYRows (t L m : Nat) (d e f g u v : Nat → Nat) : Prop :=
+  MinimalGapZRows t L m d e f g u v ∧
+  ∃ w z : Nat → Nat,
+    SelectedWZRows t L v w z ∧
+    ∃ y : Nat → Nat,
+      Canonical (orbit 196 (t-8)) y (L-2) ∧
+      DecimalDigits.carry (columnSum y (L-2)) (L-2)=0 ∧
+      nextWidth (columnSum y (L-2)) (L-2)=L-2 ∧
+      ∀ i, i<L-2 →
+        nextColumns (columnSum y (L-2)) (L-2) i=columnSum z (L-2) i
+
+/-- The existing actual predecessor supplier selects only Y. A growing
+choice would be the exact forbidden SAME-eight-row physical chain. -/
+theorem selected_B_minimal_gap_Y
+    (t L m : Nat) (d e f g u v : Nat → Nat)
+    (ht : 105≤t) (hm : 4≤m) (hL : L=2*m+9)
+    (hphysical : FivePhysical L (selectedColumns L d e f g u v))
+    (hp : wordPrefix (columnSum d L) (m+4)=ZeroGapB.target m 11)
+    (hD : ∀ i, i<L → columnSum d L i=0 ∨ columnSum d L i=11)
+    (hZ : MinimalGapZRows t L m d e f g u v) :
+    MinimalGapYRows t L m d e f g u v := by
+  have wholeZ := hZ
+  obtain ⟨_oldW,w,z,wCanonical,wZero,wWidth,mapWV,zCanonical,
+    zZero,zWidth,mapZW,zTrace,correlation⟩ := hZ
+  have selected : SelectedWZRows t L v w z :=
+    ⟨wCanonical,wZero,wWidth,mapWV,zCanonical,zZero,zWidth,mapZW,zTrace,correlation⟩
+  have admissibleW : Admissible (L-2) (columnSum w (L-2)) :=
+    canonical_admissible _ _ _ wCanonical
+  have admissibleZ : Admissible (L-2) (columnSum z (L-2)) :=
+    canonical_admissible _ _ _ zCanonical
+  obtain ⟨y,K,yCanonical,yWidth,mapYZ⟩ :=
+    ZeroGapASecondActual.previous_columns (t-7) (L-2) z
+      (by omega) zCanonical
+  have yTime : Canonical (orbit 196 (t-8)) y K := by
+    simpa only [Nat.sub_sub,Nat.reduceAdd] using yCanonical
+  have admissibleY : Admissible K (columnSum y K) :=
+    canonical_admissible _ _ _ yCanonical
+  have bounded := carry_bounded (columnSum y K) K admissibleY.2.2.1
+    K (Nat.le_refl _)
+  have yZero : DecimalDigits.carry (columnSum y K) K=0 := by
+    by_cases zero : DecimalDigits.carry (columnSum y K) K=0
+    · exact zero
+    · have growth : DecimalDigits.carry (columnSum y K) K=1 := by omega
+      have widthPlus : K+1=L-2 := by
+        simpa only [nextWidth,growth,Nat.one_ne_zero,if_false] using yWidth
+      have sameWidth : K=L-3 := by omega
+      subst K
+      have physical : EightPhysical L (selectedColumns L d e f g u v)
+          (columnSum w (L-2)) (columnSum z (L-2)) (columnSum y (L-3)) :=
+        ⟨hphysical,⟨admissibleW,wZero,mapWV⟩,⟨admissibleZ,zZero,mapZW⟩,
+          ⟨admissibleY,growth,mapYZ⟩⟩
+      exact False.elim (physical_minimal_gap_growing_Y_impossible
+        L m (selectedColumns L d e f g u v)
+        (columnSum w (L-2)) (columnSum z (L-2)) (columnSum y (L-3))
+        hm hL physical hp hD)
+  have sameWidth : K=L-2 := by
+    simpa only [nextWidth,yZero,if_true] using yWidth
+  subst K
+  exact ⟨wholeZ,w,z,selected,y,yTime,yZero,yWidth,mapYZ⟩
+
+def NonfullBMinimalGapYAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  NonfullBMinimalGapZAt t L m d e ∧
+  ∃ f g u v : Nat → Nat,
+    NonfullBPredecessors t L m d e f g u v ∧
+    FivePhysical L (selectedColumns L d e f g u v) ∧
+    (∀ i, i<L → columnSum d L i=0 ∨ columnSum d L i=11) ∧
+    (L=2*m+9 →
+      GapNinePhysical L m (selectedColumns L d e f g u v) ∧
+      MinimalGapYRows t L m d e f g u v)
+
+/-- All original caller inputs are unchanged; only its retained return is extended. -/
+theorem actual_nonfull_B_minimal_gap_Y
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e) :
+    NonfullBMinimalGapYAt t L m d e := by
+  have parent := actual_nonfull_B_minimal_gap_Z t L m d e ht hcan hc hpal hB
+  have wholeParent := parent
+  obtain ⟨_old,f,g,u,v,predecessors,physical,binary,nine⟩ := parent
+  refine ⟨wholeParent,f,g,u,v,predecessors,physical,binary,?_⟩
+  intro width
+  exact ⟨(nine width).1,
+    selected_B_minimal_gap_Y t L m d e f g u v ht hB.1 width
+      physical hB.2.2.1 binary (nine width).2⟩
+
+#print axioms selected_B_minimal_gap_Y
+#print axioms actual_nonfull_B_minimal_gap_Y
+end Direct196Overflow.BNonfullMinimalGapY

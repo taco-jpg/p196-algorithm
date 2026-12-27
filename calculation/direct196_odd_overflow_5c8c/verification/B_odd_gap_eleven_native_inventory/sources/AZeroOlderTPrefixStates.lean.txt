@@ -1,0 +1,186 @@
+import P196.Direct196Overflow.AZeroOlderSPrefixStates
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The original S prefixes [4,9,15] and [4,14,15] have exactly three
+predecessor input/state traces. All intermediate original States,
+including Int delay and started, are retained. The list model uses the
+existing original stepChoices; ordinary decide checks only finite lists.
+This module does not claim orbit196 membership or eliminate a surviving
+prefix branch without a whole-history argument.
+-/
+namespace Direct196Overflow.AZeroOlderTPrefixStates
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFoldedPredecessorExperiment
+open Direct196Overflow.AZeroProductChoiceCompleteness
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroOlderSPrefixStates
+set_option autoImplicit false
+set_option Elab.async false
+
+def traceChoices (s : State) : List Nat → List (List (Nat × State))
+  | [] => [[]]
+  | y::ys => (stepChoices s y).flatMap fun z =>
+      (traceChoices z.2 ys).map fun zs => z::zs
+
+def actualTrace (n : Nat) (q : Nat → Nat) (j : Nat) :
+    Nat → List (Nat × State)
+  | 0 => []
+  | fuel+1 => (q j,actualState n q (j+1))::
+      actualTrace n q (j+1) fuel
+
+/-- Strengthening needed here: the literal input sequence and every
+intermediate physical State are retained, not only the final State. -/
+theorem actual_traceChoices_member
+    (n : Nat) (q : Nat → Nat) (ha : Admissible n q)
+    (target : List Nat) (j : Nat)
+    (hfit : j+target.length≤n)
+    (hout : ∀ i, i<target.length →
+      nextColumns q n (j+i)=target.getD i 0) :
+    actualTrace n q j target.length ∈
+      traceChoices (actualState n q j) target := by
+  induction target generalizing j with
+  | nil =>
+      simp [actualTrace,traceChoices]
+  | cons y ys ih =>
+      have fits : j<n := by
+        simp only [List.length_cons] at hfit
+        omega
+      have emission : emit (actualState n q j) (q j)
+          (actualState n q (j+1)).high=y := by
+        have out := hout 0 (by simp)
+        simpa only [Nat.add_zero,List.getD_cons_zero] using
+          (actual_emit_full n q ha j fits).trans out
+      have member := stepChoices_complete
+        (actualState n q j) (actualState n q (j+1)) (q j) y
+        (actual_transition_full n q ha j fits) emission
+      have tailFits : j+1+ys.length≤n := by
+        simp only [List.length_cons] at hfit
+        omega
+      have tailOutput : ∀ i, i<ys.length →
+          nextColumns q n (j+1+i)=ys.getD i 0 := by
+        intro i hi
+        have out := hout (i+1) (by simpa using Nat.succ_lt_succ hi)
+        have index : j+1+i=j+(i+1) := by omega
+        simpa only [index,List.getD_cons_succ] using out
+      have tailMember := ih (j := j+1) tailFits tailOutput
+      simp only [List.length_cons,actualTrace,traceChoices]
+      apply List.mem_flatMap.mpr
+      refine ⟨(q j,actualState n q (j+1)),member,?_⟩
+      exact List.mem_map.mpr ⟨actualTrace n q (j+1) ys.length,tailMember,rfl⟩
+
+def nongrowing00 : State := ⟨0,0,0,-1,true⟩
+def growing130 : State := ⟨1,1,0,3,true⟩
+def growing061 : State := ⟨1,0,1,6,true⟩
+def growing001 : State := ⟨1,0,1,0,true⟩
+
+def nineNonGrowingTrace : List (Nat × State) :=
+  [(2,nongrowing00),(4,nongrowing01),(17,nongrowing11)]
+def nineGrowingTrace : List (Nat × State) :=
+  [(13,growing130),(5,growing061),(9,growing001)]
+def fourteenNonGrowingTrace : List (Nat × State) :=
+  [(2,nongrowing00),(7,nongrowing00),(7,nongrowing01)]
+
+private theorem nine_zero_choices :
+    traceChoices (initial 0) [4,9,15]=[nineNonGrowingTrace] := by
+  decide
+private theorem nine_one_choices :
+    traceChoices (initial 1) [4,9,15]=[nineGrowingTrace] := by
+  decide
+private theorem fourteen_zero_choices :
+    traceChoices (initial 0) [4,14,15]=[fourteenNonGrowingTrace] := by
+  decide
+private theorem fourteen_one_choices :
+    traceChoices (initial 1) [4,14,15]=[] := by
+  decide
+
+private theorem actual_three_member
+    (n : Nat) (q : Nat → Nat) (ha : Admissible n q)
+    (hfit : 3≤n) (a b c : Nat)
+    (h0 : nextColumns q n 0=a)
+    (h1 : nextColumns q n 1=b)
+    (h2 : nextColumns q n 2=c) :
+    actualTrace n q 0 3 ∈ traceChoices (initial (carry q n)) [a,b,c] := by
+  have out : ∀ i, i<([a,b,c] : List Nat).length →
+      nextColumns q n (0+i)=([a,b,c] : List Nat).getD i 0 := by
+    intro i hi
+    have bound : i<3 := by simpa using hi
+    by_cases zero : i=0
+    · subst i
+      exact h0
+    · by_cases one : i=1
+      · subst i
+        exact h1
+      · have two : i=2 := by omega
+        subst i
+        exact h2
+  have member := actual_traceChoices_member n q ha [a,b,c] 0 hfit out
+  simpa only [actual_initial n q ha,List.length_cons,List.length_nil,
+    Nat.zero_add] using member
+
+/-- The S branch with second coefficient9 allows exactly one trace in
+each growth case. Both branches remain possible at this prefix level. -/
+theorem prefix_four_nine_fifteen_complete_predecessor
+    (n : Nat) (q : Nat → Nat) (ha : Admissible n q)
+    (hfit : 3≤n)
+    (h0 : nextColumns q n 0=4)
+    (h1 : nextColumns q n 1=9)
+    (h2 : nextColumns q n 2=15) :
+    (carry q n=0 ∧ actualTrace n q 0 3=nineNonGrowingTrace) ∨
+    (carry q n=1 ∧ actualTrace n q 0 3=nineGrowingTrace) := by
+  have member := actual_three_member n q ha hfit 4 9 15 h0 h1 h2
+  have bound := carry_bounded q n ha.2.2.1 n (Nat.le_refl n)
+  by_cases zero : carry q n=0
+  · rw [zero,nine_zero_choices] at member
+    exact Or.inl ⟨zero,List.mem_singleton.mp member⟩
+  · have one : carry q n=1 := by omega
+    rw [one,nine_one_choices] at member
+    exact Or.inr ⟨one,List.mem_singleton.mp member⟩
+
+/-- The S branch with second coefficient14 cannot have a growing
+predecessor, and its full nongrowing trace is forced. -/
+theorem prefix_four_fourteen_fifteen_complete_predecessor
+    (n : Nat) (q : Nat → Nat) (ha : Admissible n q)
+    (hfit : 3≤n)
+    (h0 : nextColumns q n 0=4)
+    (h1 : nextColumns q n 1=14)
+    (h2 : nextColumns q n 2=15) :
+    carry q n=0 ∧ actualTrace n q 0 3=fourteenNonGrowingTrace := by
+  have member := actual_three_member n q ha hfit 4 14 15 h0 h1 h2
+  have bound := carry_bounded q n ha.2.2.1 n (Nat.le_refl n)
+  by_cases zero : carry q n=0
+  · rw [zero,fourteen_zero_choices] at member
+    exact ⟨zero,List.mem_singleton.mp member⟩
+  · have one : carry q n=1 := by omega
+    rw [one,fourteen_one_choices] at member
+    simp at member
+
+def OlderTPrefixAt (n : Nat) (q : Nat → Nat) (middle : Nat) : Prop :=
+  (middle=9 ∧ carry q n=0 ∧ actualTrace n q 0 3=nineNonGrowingTrace) ∨
+  (middle=9 ∧ carry q n=1 ∧ actualTrace n q 0 3=nineGrowingTrace) ∨
+  (middle=14 ∧ carry q n=0 ∧ actualTrace n q 0 3=fourteenNonGrowingTrace)
+
+/-- Exactly three correlated choices, with the output middle
+coefficient, original growth flag and entire actual trace tied together. -/
+theorem prefix_four_either_fifteen_complete_predecessor
+    (n : Nat) (q : Nat → Nat) (ha : Admissible n q)
+    (hfit : 3≤n) (middle : Nat) (hmiddle : middle=9 ∨ middle=14)
+    (h0 : nextColumns q n 0=4)
+    (h1 : nextColumns q n 1=middle)
+    (h2 : nextColumns q n 2=15) :
+    OlderTPrefixAt n q middle := by
+  rcases hmiddle with nine | fourteen
+  · subst middle
+    rcases prefix_four_nine_fifteen_complete_predecessor
+      n q ha hfit h0 h1 h2 with nongrowing | growing
+    · exact Or.inl ⟨rfl,nongrowing⟩
+    · exact Or.inr (Or.inl ⟨rfl,growing⟩)
+  · subst middle
+    exact Or.inr (Or.inr ⟨rfl,
+      prefix_four_fourteen_fifteen_complete_predecessor n q ha hfit h0 h1 h2⟩)
+
+#print axioms actual_traceChoices_member
+#print axioms prefix_four_nine_fifteen_complete_predecessor
+#print axioms prefix_four_fourteen_fifteen_complete_predecessor
+#print axioms prefix_four_either_fifteen_complete_predecessor
+end Direct196Overflow.AZeroOlderTPrefixStates

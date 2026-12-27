@@ -1,0 +1,107 @@
+import P196.Direct196Overflow.BGrowingYEightObstruction
+import P196.Direct196Overflow.AZeroFullColumns
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The shared eleven-column oldest prefix of the exhibited nine-row pump
+has no two admissible predecessors. Both unknown growth bits are retained.
+No forward table, centre condition, or whole-word inverse census is used.
+-/
+namespace Direct196Overflow.BOddGapElevenPumpOlderPrefix
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.AZeroProductChoiceCompleteness
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.BGrowingYEightObstruction
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 5000000
+
+def sharedPrefix : List Nat := [10,3,9,2,8,7,3,8,4,0,1]
+
+def olderInitial (a b : Nat) : List State := [initial a,initial b]
+
+theorem finite_two_older_prefix_empty :
+    runOutputs sharedPrefix [olderInitial 0 0]=[] ∧
+    runOutputs sharedPrefix [olderInitial 0 1]=[] ∧
+    runOutputs sharedPrefix [olderInitial 1 0]=[] ∧
+    runOutputs sharedPrefix [olderInitial 1 1]=[] := by
+  constructor
+  · decide +kernel
+  constructor
+  · decide +kernel
+  constructor <;> decide +kernel
+
+/-- Every column uses the same two-row path and the full state tuples. -/
+theorem literal_two_older_prefix_impossible
+    (a b : Nat) (p : Nat → List State) (xs : Nat → List Nat)
+    (ha : a≤1) (hb : b≤1) (hinit : p 0=olderInitial a b)
+    (hstep : ∀ i, i<11 →
+      (xs i,p (i+1))∈productStep (p i) (sharedPrefix.getD i 0)) :
+    False := by
+  have steps : ∀ i, i<sharedPrefix.length →
+      (xs (0+i),p (0+i+1))∈
+        productStep (p (0+i)) (sharedPrefix.getD i 0) := by
+    intro i hi
+    have fit : i<11 := by simpa only [sharedPrefix,List.length_cons,List.length_nil] using hi
+    simpa only [Nat.zero_add] using hstep i fit
+  have start : p 0∈[olderInitial a b] := by
+    rw [hinit]
+    simp
+  have reached := literal_product_prefix_member p xs sharedPrefix 0
+    [olderInitial a b] steps start
+  have casesA : a=0 ∨ a=1 := by omega
+  have casesB : b=0 ∨ b=1 := by omega
+  rcases casesA with rfl | rfl <;> rcases casesB with rfl | rfl
+  · rw [finite_two_older_prefix_empty.1] at reached
+    simp at reached
+  · rw [finite_two_older_prefix_empty.2.1] at reached
+    simp at reached
+  · rw [finite_two_older_prefix_empty.2.2.1] at reached
+    simp at reached
+  · rw [finite_two_older_prefix_empty.2.2.2] at reached
+    simp at reached
+
+/-- Same actual admissible rows, their own widths, and their prefix maps.
+The full-width transition/emission APIs require only i<each source width. -/
+theorem admissible_two_older_prefix_impossible
+    (W0 W1 : Nat) (q0 q1 : Nat → Nat)
+    (h0 : Admissible W0 q0) (h1 : Admissible W1 q1)
+    (hfit0 : 11≤W0) (hfit1 : 11≤W1)
+    (hmap : ∀ i, i<11 → nextColumns q1 W1 i=q0 i)
+    (hword : ∀ i, i<11 →
+      nextColumns q0 W0 i=sharedPrefix.getD i 0) :
+    False := by
+  let p : Nat → List State := fun i =>
+    [actualState W0 q0 i,actualState W1 q1 i]
+  let xs : Nat → List Nat := fun i => [q0 i,q1 i]
+  have hb0 : carry q0 W0≤1 :=
+    carry_bounded q0 W0 h0.2.2.1 W0 (Nat.le_refl W0)
+  have hb1 : carry q1 W1≤1 :=
+    carry_bounded q1 W1 h1.2.2.1 W1 (Nat.le_refl W1)
+  have hinit : p 0=olderInitial (carry q0 W0) (carry q1 W1) := by
+    simp only [p,olderInitial,actual_initial W0 q0 h0,actual_initial W1 q1 h1]
+  have hstep : ∀ i, i<11 →
+      (xs i,p (i+1))∈productStep (p i) (sharedPrefix.getD i 0) := by
+    intro i hi
+    have hi0 : i<W0 := by omega
+    have hi1 : i<W1 := by omega
+    have t0 := actual_transition_full W0 q0 h0 i hi0
+    have t1 := actual_transition_full W1 q1 h1 i hi1
+    have e0 := (actual_emit_full W0 q0 h0 i hi0).trans (hword i hi)
+    have e1 := (actual_emit_full W1 q1 h1 i hi1).trans (hmap i hi)
+    have whole : ProductColumn (p i) (xs i) (p (i+1))
+        (sharedPrefix.getD i 0) :=
+      ⟨t0,e0,t1,e1,True.intro⟩
+    exact productStep_complete _ _ _ _ whole
+  exact literal_two_older_prefix_impossible
+    (carry q0 W0) (carry q1 W1) p xs hb0 hb1 hinit hstep
+
+#print axioms Direct196Overflow.BOddGapElevenPumpOlderPrefix.finite_two_older_prefix_empty
+#print axioms Direct196Overflow.BOddGapElevenPumpOlderPrefix.literal_two_older_prefix_impossible
+#print axioms Direct196Overflow.BOddGapElevenPumpOlderPrefix.admissible_two_older_prefix_impossible
+end Direct196Overflow.BOddGapElevenPumpOlderPrefix

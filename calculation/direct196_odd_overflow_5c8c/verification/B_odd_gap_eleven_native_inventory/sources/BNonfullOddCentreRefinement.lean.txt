@@ -1,0 +1,158 @@
+import P196.Direct196Overflow.BFiveOddElevenCentre
+import P196.Direct196Overflow.BNonfullReturnParity
+import P196.Direct196Overflow.BNonfullEvenShortGap
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The odd gap-eleven centre is refined on the same five supplied rows.
+The already established even short-gap theorem supplies gap twelve.
+The original105 caller retains its entire parity result and the same
+f,g,u,v tuple. Both locally surviving odd-centre branches remain.
+-/
+namespace Direct196Overflow.BNonfullOddCentreRefinement
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge
+open Agent107.FoldedTransducer
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.BFiveMinimalGapParity
+open Direct196Overflow.BFivePhysicalGap
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BNonfullGapParity
+open Direct196Overflow.BNonfullMFourReturnUpperCut
+open Direct196Overflow.BNonfullEvenReturnUpperCut
+open Direct196Overflow.BFiveOddReturnProfile
+open Direct196Overflow.BNonfullReturnParity
+open Direct196Overflow.BFiveOddElevenCentre
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def OddElevenPhysicalAt (L m : Nat) (q : Nat → Nat → Nat) : Prop :=
+  FivePhysical L q ∧
+  wordPrefix (q 0) (m+4)=ZeroGapB.target m 11 ∧
+  (∀ i, i<L → q 0 i=0 ∨ q 0 i=11) ∧
+  L=2*m+11 ∧ m%2=1 ∧
+  OddReturnProfile (fiveStates L q (m+4)) (q 0 (m+4))
+    (fiveInputs q (m+4)) ∧
+  q 0 (m+5)=0 ∧
+  oddCentreTest (fiveStates L q (m+4))=true ∧
+  OddElevenCentreProfile (fiveStates L q (m+4))
+    (fiveInputs q (m+4)) (fiveStates L q (m+5)) (fiveInputs q (m+5)) ∧
+  (fiveInputs q (m+4),fiveStates L q (m+5))∈
+    productStep (fiveStates L q (m+4)) 11 ∧
+  (fiveInputs q (m+5),fiveStates L q (m+6))∈
+    productStep (fiveStates L q (m+5)) 0
+
+theorem physical_odd_gap_eleven_profile
+    (L m : Nat) (q : Nat → Nat → Nat)
+    (hm : 4≤m) (hodd : m%2=1) (hL : L=2*m+11)
+    (h : FivePhysical L q)
+    (hp : wordPrefix (q 0) (m+4)=ZeroGapB.target m 11)
+    (hD : ∀ i, i<L → q 0 i=0 ∨ q 0 i=11) :
+    OddElevenPhysicalAt L m q := by
+  subst L
+  have profile := physical_odd_return_profile (2*m+11) m q
+    hm (by omega) hodd h hp hD
+  have hout : q 0 (m+4)=11 := profile.2.2.2.2.1
+  have adD : Admissible (2*m+11) (q 0) := h.1 0 (by decide)
+  have dEven := adD.2.2.2.2 (m+5) (by omega) (by omega)
+  have centreZero : q 0 (m+5)=0 := by
+    rcases hD (m+5) (by omega) with zero | eleven
+    · exact zero
+    · rw [eleven] at dEven
+      contradiction
+  have actualCentre : oddCentreTest (fiveStates (2*m+11) q (m+4))=true := by
+    have physical : FivePhysical (2*(m+4)+3) q := by
+      simpa only [show 2*(m+4)+3=2*m+11 by omega] using h
+    have centre : q 0 ((m+4)+1)=0 := by
+      simpa only [show m+4+1=m+5 by omega] using centreZero
+    simpa only [show 2*(m+4)+3=2*m+11 by omega] using
+      physical_odd_centre_test (m+4) q physical hout centre
+  have uPorts :
+      ((fiveStates (2*m+11) q (m+5)).getD 3 (initial 1)).low=
+      ((fiveStates (2*m+11) q (m+5)).getD 3 (initial 1)).high := by
+    change DecimalDigits.carry (q 4) (m+5)=
+      DecimalDigits.carry (q 4) (((2*m+11)-1)-(m+5))
+    simp only [show ((2*m+11)-1)-(m+5)=m+5 by omega]
+  have vPorts :
+      ((fiveStates (2*m+11) q (m+5)).getD 4 (initial 1)).high=
+      ((fiveStates (2*m+11) q (m+4)).getD 4 (initial 1)).low := by
+    change DecimalDigits.carry (q 5) (((2*m+11)-2)-(m+5))=
+      DecimalDigits.carry (q 5) (m+4)
+    simp only [show ((2*m+11)-2)-(m+5)=m+4 by omega]
+  have first :
+      (fiveInputs q (m+4),fiveStates (2*m+11) q (m+5))∈
+        productStep (fiveStates (2*m+11) q (m+4)) 11 := by
+    have column := (physical_five_column (2*m+11) q (m+4) h (by omega)).2
+    simpa only [show m+4+1=m+5 by omega,hout] using column
+  have second :
+      (fiveInputs q (m+5),fiveStates (2*m+11) q (m+6))∈
+        productStep (fiveStates (2*m+11) q (m+5)) 0 := by
+    have column := (physical_five_column (2*m+11) q (m+5) h (by omega)).2
+    simpa only [show m+5+1=m+6 by omega,centreZero] using column
+  have refined := odd_eleven_centre_profile
+    (fiveStates (2*m+11) q (m+4)) (fiveInputs q (m+4))
+    (fiveStates (2*m+11) q (m+5)) (fiveInputs q (m+5))
+    (fiveStates (2*m+11) q (m+6))
+    profile.1 actualCentre uPorts vPorts first second
+  exact ⟨h,hp,hD,rfl,hodd,profile,centreZero,actualCentre,refined,first,second⟩
+
+/-- Existing k=1 of the general even short-gap result, on the same q. -/
+theorem physical_gap_twelve_impossible
+    (L m : Nat) (q : Nat → Nat → Nat)
+    (hm : 4≤m) (hL : L=2*m+12) (h : FivePhysical L q)
+    (hp : wordPrefix (q 0) (m+4)=ZeroGapB.target m 11)
+    (hD : ∀ i, i<L → q 0 i=0 ∨ q 0 i=11) :
+    False := by
+  exact Direct196Overflow.BNonfullEvenShortGap.physical_even_short_gap_impossible
+    L m 1 q hm (by decide) (by omega) h hp hD
+
+def NonfullBOddCentreAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  NonfullBReturnParityAt t L m d e ∧
+  ∃ f g u v : Nat → Nat,
+    NonfullBPredecessors t L m d e f g u v ∧
+    FivePhysical L (selectedColumns L d e f g u v) ∧
+    (∀ i, i<L → columnSum d L i=0 ∨ columnSum d L i=11) ∧
+    (L=2*m+9 → GapNinePhysical L m (selectedColumns L d e f g u v)) ∧
+    L≠2*m+10 ∧
+    ((L=2*m+9 ∧ m%2=0) ∨ 2*m+11≤L) ∧
+    (m=4 → DecimalDigits.carry (columnSum u (L-1)) (L-9)=0) ∧
+    (m%2=0 →
+      DecimalDigits.carry (columnSum u (L-1)) (L-(m+5))=0) ∧
+    (m%2=1 →
+      OddReturnProfile (fiveStates L (selectedColumns L d e f g u v) (m+4))
+        (columnSum d L (m+4)) (fiveInputs (selectedColumns L d e f g u v) (m+4))) ∧
+    DecimalDigits.carry (columnSum u (L-1)) (L-(m+5))=m%2 ∧
+    (m%2=1 → L=2*m+11 →
+      OddElevenPhysicalAt L m (selectedColumns L d e f g u v)) ∧
+    L≠2*m+12
+
+theorem actual_nonfull_B_odd_centre_refinement
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e) :
+    NonfullBOddCentreAt t L m d e := by
+  have retained := actual_nonfull_B_return_parity t L m d e ht hcan hc hpal hB
+  obtain ⟨f,g,u,v,predecessors,physical,binaryD,nine,noTen,alternative,
+    mFour,evenUpper,oddProfile,upperParity⟩ := retained.2
+  have head : wordPrefix (selectedColumns L d e f g u v 0) (m+4)=
+      ZeroGapB.target m 11 := hB.2.2.1
+  have eleven : m%2=1 → L=2*m+11 →
+      OddElevenPhysicalAt L m (selectedColumns L d e f g u v) := by
+    intro hodd hL
+    exact physical_odd_gap_eleven_profile L m
+      (selectedColumns L d e f g u v) hB.1 hodd hL physical head binaryD
+  have noTwelve : L≠2*m+12 := by
+    intro hL
+    exact physical_gap_twelve_impossible L m
+      (selectedColumns L d e f g u v) hB.1 hL physical head binaryD
+  exact ⟨retained,f,g,u,v,predecessors,physical,binaryD,nine,noTen,alternative,
+    mFour,evenUpper,oddProfile,upperParity,eleven,noTwelve⟩
+
+#print axioms Direct196Overflow.BNonfullOddCentreRefinement.physical_odd_gap_eleven_profile
+#print axioms Direct196Overflow.BNonfullOddCentreRefinement.physical_gap_twelve_impossible
+#print axioms Direct196Overflow.BNonfullOddCentreRefinement.actual_nonfull_B_odd_centre_refinement
+end Direct196Overflow.BNonfullOddCentreRefinement

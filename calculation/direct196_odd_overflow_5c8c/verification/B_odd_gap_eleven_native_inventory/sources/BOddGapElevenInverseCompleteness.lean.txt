@@ -1,0 +1,429 @@
+import P196.Direct196Overflow.BOddGapElevenInverseEnumeration
+
+/-!
+SOURCE_ONLY_UNCOMPILED. Completeness of the existing whole-word inverse
+enumerator. The proof preserves every column of the supplied admissible
+predecessor. It performs no inverse enumeration and asserts no finite counts.
+The carry transitions, delayed emission and centre equations are the existing
+accepted FoldedDecimal interfaces.
+-/
+namespace Direct196Overflow.BOddGapElevenInverseCompleteness
+open DecimalDigits FoldedDecimal BOddGapElevenInverseEnumeration
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem word_getD (q : Nat → Nat) (n i : Nat) (hi : i<n) :
+    ((List.range n).map q).getD i 0=q i := by
+  have hlen : i<((List.range n).map q).length := by
+    simpa only [List.length_map,List.length_range] using hi
+  simp only [List.getD_eq_getElem?_getD,List.getD_getElem?,dif_pos hlen,
+    List.getElem_map,List.getElem_range]
+
+private theorem symmetric_even_word (q : Nat → Nat) (k : Nat)
+    (hs : ∀ i, i<2*k → q i=q (2*k-1-i)) :
+    (List.range (2*k)).map q=
+      (List.range k).map q++((List.range k).map q).reverse := by
+  apply List.ext_getElem
+  · simp only [List.length_map,List.length_range,List.length_append,
+      List.length_reverse]
+    omega
+  · intro i hi _hj
+    have hiL : i<2*k := by
+      simpa only [List.length_map,List.length_range] using hi
+    rw [List.getElem_map,List.getElem_range]
+    by_cases hik : i<k
+    · rw [List.getElem_append_left
+        (by simpa only [List.length_map,List.length_range] using hik)]
+      simp only [List.getElem_map,List.getElem_range]
+    · rw [List.getElem_append_right
+        (by simp only [List.length_map,List.length_range]; omega)]
+      rw [List.getElem_reverse
+        (by simp only [List.length_reverse,List.length_map,List.length_range]; omega)]
+      simp only [List.length_map,List.length_range,List.getElem_map,List.getElem_range]
+      have he : k-1-(i-k)=2*k-1-i := by omega
+      rw [he]
+      exact hs i hiL
+
+private theorem symmetric_odd_word (q : Nat → Nat) (k : Nat)
+    (hs : ∀ i, i<2*k+1 → q i=q (2*k+1-1-i)) :
+    (List.range (2*k+1)).map q=
+      (List.range k).map q++[q k]++((List.range k).map q).reverse := by
+  suffices h :
+      (List.range (2*k+1)).map q=
+        (List.range k).map q++(q k::((List.range k).map q).reverse) by
+    simpa only [List.append_assoc,List.singleton_append] using h
+  apply List.ext_getElem
+  · simp only [List.length_map,List.length_range,List.length_append,
+      List.length_cons,List.length_reverse]
+    omega
+  · intro i hi _hj
+    have hiL : i<2*k+1 := by
+      simpa only [List.length_map,List.length_range] using hi
+    rw [List.getElem_map,List.getElem_range]
+    by_cases hik : i<k
+    · rw [List.getElem_append_left
+        (by simpa only [List.length_map,List.length_range] using hik)]
+      simp only [List.getElem_map,List.getElem_range]
+    · rw [List.getElem_append_right
+        (by simp only [List.length_map,List.length_range]; omega)]
+      simp only [List.length_map,List.length_range]
+      by_cases he : i=k
+      · subst i
+        simp only [Nat.sub_self,List.getElem_cons_zero]
+      · have his : i-k=(i-(k+1))+1 := by omega
+        rw [his,List.getElem_cons_succ]
+        rw [List.getElem_reverse
+          (by simp only [List.length_reverse,List.length_map,List.length_range]; omega)]
+        simp only [List.length_map,List.length_range,List.getElem_map,List.getElem_range]
+        have href : k-1-(i-(k+1))=2*k+1-1-i := by omega
+        rw [href]
+        exact hs i hiL
+
+/-- The neutral enumerator stores a natural delay too; it is not the
+transducer's signed -1 sentinel. Only a growing path consumes this field. -/
+private def Tracks (W : Nat) (q : Nat → Nat) (growth i : Nat)
+    (s : Partial) : Prop :=
+  s.low=carry q i ∧ s.high=carry q (W-i) ∧
+  (growth=1 → s.delay=extended q W (W-i)) ∧
+  s.half=(List.range i).map q
+
+private def partialFrontier (target : List Nat) (growth n : Nat) : List Partial :=
+  (List.range n).foldl
+    (fun states i => states.flatMap (expand target growth i))
+    [({low:=0,high:=growth,delay:=1,half:=[]} : Partial)]
+
+private theorem expand_actual (target : List Nat) (growth W : Nat)
+    (q : Nat → Nat) (ha : Admissible W q) (hc : carry q W=growth)
+    (hm : ∀ i, i<W → nextColumns q W i=target.getD i 0)
+    (i : Nat) (hi : i<W/2) (s : Partial) (hs : Tracks W q growth i s) :
+    ∃ t, t∈expand target growth i s ∧ Tracks W q growth (i+1) t := by
+  have hiW : i<W := by omega
+  have hg : growth≤1 := by
+    rw [←hc]
+    exact carry_bounded q W ha.2.2.1 W (by omega)
+  have hb : carry q (W-(i+1))<2 := by
+    have h := carry_bounded q W ha.2.2.1 (W-(i+1)) (by omega)
+    omega
+  have hindex : W-1-i=W-(i+1) := by omega
+  have hquot : (q i+carry q (W-(i+1)))/10=s.high := by
+    rw [hs.2.1]
+    have h := (folded_carry_transition q W i hiW ha.2.2.2.1).2
+    simpa only [hindex] using h.symm
+  have hout :
+      (if growth=0 then (q i+s.low)%10+(q i+carry q (W-(i+1)))%10
+       else (q i+s.low)%10+s.delay)=target.getD i 0 := by
+    rw [hs.1]
+    by_cases hz : growth=0
+    · rw [if_pos hz]
+      have h := folded_emission_no_overflow q W i hiW ha.2.2.2.1 (hc.trans hz)
+      rw [hm i hiW] at h
+      simpa only [hindex] using h.symm
+    · have ho : growth=1 := by omega
+      rw [if_neg hz,hs.2.2.1 ho]
+      have h := folded_emission_overflow q W i hiW (hc.trans ho)
+      rw [hm i hiW] at h
+      exact h.symm
+  have hpositive : i=0 → 0<q i := by
+    intro h
+    subst i
+    exact ha.2.1
+  let t : Partial :=
+    ⟨(q i+s.low)/10,carry q (W-(i+1)),
+      (q i+carry q (W-(i+1)))%10,s.half++[q i]⟩
+  refine ⟨t,?_,?_⟩
+  · unfold expand
+    apply List.mem_flatMap.mpr
+    refine ⟨q i,List.mem_range.mpr (by have h:=ha.2.2.1 i hiW; omega),?_⟩
+    apply List.mem_filterMap.mpr
+    refine ⟨carry q (W-(i+1)),List.mem_range.mpr hb,?_⟩
+    have hcondition :
+        (i=0 → 0<q i) ∧ (q i+carry q (W-(i+1)))/10=s.high ∧
+        (if growth=0 then (q i+s.low)%10+(q i+carry q (W-(i+1)))%10
+         else (q i+s.low)%10+s.delay)=target.getD i 0 :=
+      ⟨hpositive,hquot,hout⟩
+    rw [if_pos hcondition]
+  · change (q i+s.low)/10=carry q (i+1) ∧
+      carry q (W-(i+1))=carry q (W-(i+1)) ∧
+      (growth=1 → (q i+carry q (W-(i+1)))%10=extended q W (W-(i+1))) ∧
+      s.half++[q i]=(List.range (i+1)).map q
+    refine ⟨?_,rfl,?_,?_⟩
+    · rw [hs.1]
+      rfl
+    · intro _ho
+      have h := folded_delay_update q W i hiW ha.2.2.2.1
+      simpa only [hindex] using h.symm
+    · rw [hs.2.2.2]
+      simp only [List.range_succ,List.map_append,List.map_cons,List.map_nil]
+
+private theorem partialFrontier_actual (target : List Nat) (growth W : Nat)
+    (q : Nat → Nat) (ha : Admissible W q) (hc : carry q W=growth)
+    (hm : ∀ i, i<W → nextColumns q W i=target.getD i 0) :
+    ∀ n, n≤W/2 → ∃ s, s∈partialFrontier target growth n ∧ Tracks W q growth n s := by
+  intro n
+  induction n with
+  | zero =>
+      intro _hn
+      refine ⟨({low:=0,high:=growth,delay:=1,half:=[]} : Partial),?_,?_,?_,?_,?_⟩
+      · simp only [partialFrontier,List.range_zero,List.foldl_nil,List.mem_singleton]
+      · rfl
+      · simpa only [Nat.sub_zero] using hc.symm
+      · intro ho
+        simp [extended,hc,ho]
+      · simp only [List.range_zero,List.map_nil]
+  | succ n ih =>
+      intro hn
+      obtain ⟨s,hs,htracks⟩ := ih (by omega)
+      obtain ⟨t,ht,hnext⟩ := expand_actual target growth W q ha hc hm n (by omega) s htracks
+      refine ⟨t,?_,hnext⟩
+      simpa only [partialFrontier,List.range_succ,List.foldl_append,
+        List.foldl_cons,List.foldl_nil] using
+        (List.mem_flatMap.mpr ⟨s,hs,ht⟩ :
+          t∈(partialFrontier target growth n).flatMap (expand target growth n))
+
+private theorem finish_actual (target : List Nat) (growth W : Nat)
+    (q : Nat → Nat) (ha : Admissible W q) (hc : carry q W=growth)
+    (hn : target.length-growth=W)
+    (hm : ∀ i, i<W → nextColumns q W i=target.getD i 0)
+    (s : Partial) (hs : Tracks W q growth (W/2) s) :
+    (List.range W).map q∈finish target growth s := by
+  have hg : growth≤1 := by
+    rw [←hc]
+    exact carry_bounded q W ha.2.2.1 W (by omega)
+  have hk : W/2<W := by have h:=ha.1; omega
+  by_cases he : W%2=0
+  · have hW : W=2*(W/2) := by omega
+    have hindex : W-W/2=W/2 := by omega
+    have hcarry : s.low=s.high := by
+      rw [hs.1,hs.2.1,hindex]
+    have hcenter : growth=0 ∨ 2*s.delay=target.getD (W/2) 0 := by
+      by_cases hz : growth=0
+      · exact Or.inl hz
+      · right
+        have ho : growth=1 := by omega
+        rw [hs.2.2.1 ho,hindex]
+        have hc1 : carry q (2*(W/2))=1 := by
+          simpa only [←hW] using hc.trans ho
+        have h := even_center_overflow q (W/2) hc1
+        have h' : nextColumns q W (W/2)=2*extended q W (W/2) := by
+          simpa only [←hW] using h
+        exact h'.symm.trans (hm (W/2) hk)
+    rw [finish,hn,if_pos he,if_pos (And.intro hcarry hcenter)]
+    apply List.mem_singleton.mpr
+    rw [hs.2.2.2]
+    have hsym : ∀ i, i<2*(W/2) → q i=q (2*(W/2)-1-i) := by
+      simpa only [←hW] using ha.2.2.2.1
+    simpa only [←hW] using symmetric_even_word q (W/2) hsym
+  · have hW : W=2*(W/2)+1 := by omega
+    have hindex : W-W/2=W/2+1 := by omega
+    have hmiddle : q (W/2)≤18 := ha.2.2.1 (W/2) hk
+    have heven : q (W/2)%2=0 :=
+      ha.2.2.2.2 (W/2) hk (by omega)
+    have hd : q (W/2)/2<10 := by omega
+    have htwice : 2*(q (W/2)/2)=q (W/2) := by omega
+    have hcarry : (q (W/2)+s.low)/10=s.high := by
+      rw [hs.1,hs.2.1]
+      have h := odd_center_carry q (W/2)
+      simpa only [←hW] using h.symm
+    have houtput :
+        (if growth=0 then 2*((q (W/2)+s.low)%10)
+         else (q (W/2)+s.low)%10+s.delay)=target.getD (W/2) 0 := by
+      rw [hs.1]
+      by_cases hz : growth=0
+      · rw [if_pos hz]
+        have hc0 : carry q (2*(W/2)+1)=0 := by
+          simpa only [←hW] using hc.trans hz
+        have h := odd_center_no_overflow q (W/2) hc0
+        have h' : nextColumns q W (W/2)=2*((q (W/2)+carry q (W/2))%10) := by
+          simpa only [←hW] using h
+        exact h'.symm.trans (hm (W/2) hk)
+      · have ho : growth=1 := by omega
+        rw [if_neg hz,hs.2.2.1 ho,hindex]
+        have hc1 : carry q (2*(W/2)+1)=1 := by
+          simpa only [←hW] using hc.trans ho
+        have h := odd_center_overflow q (W/2) hc1
+        have h' : nextColumns q W (W/2)=
+            (q (W/2)+carry q (W/2))%10+extended q W (W/2+1) := by
+          simpa only [←hW] using h
+        exact h'.symm.trans (hm (W/2) hk)
+    rw [finish,hn,if_neg he]
+    apply List.mem_filterMap.mpr
+    refine ⟨q (W/2)/2,List.mem_range.mpr hd,?_⟩
+    dsimp only
+    rw [htwice,if_pos (And.intro hcarry houtput)]
+    apply congrArg some
+    rw [hs.2.2.2]
+    have hsym : ∀ i, i<2*(W/2)+1 → q i=q (2*(W/2)+1-1-i) := by
+      simpa only [←hW] using ha.2.2.2.1
+    have h := symmetric_odd_word q (W/2) hsym
+    simpa only [←hW] using h.symm
+
+private theorem mem_distinct_fold (word : List Nat) :
+    ∀ todo out : List (List Nat), word∈todo ∨ word∈out →
+      word∈todo.foldl
+        (fun acc entry => if entry∈acc then acc else acc++[entry]) out := by
+  intro todo
+  induction todo with
+  | nil =>
+      intro out h
+      rcases h with h | h
+      · cases h
+      · exact h
+  | cons entry todo ih =>
+      intro out h
+      simp only [List.foldl_cons]
+      by_cases he : entry∈out
+      · rw [if_pos he]
+        apply ih
+        rcases h with h | h
+        · rcases List.mem_cons.mp h with hw | ht
+          · right
+            simpa only [hw] using he
+          · exact Or.inl ht
+        · exact Or.inr h
+      · rw [if_neg he]
+        apply ih
+        rcases h with h | h
+        · rcases List.mem_cons.mp h with hw | ht
+          · right
+            apply List.mem_append.mpr
+            right
+            exact List.mem_singleton.mpr hw
+          · exact Or.inl ht
+        · right
+          exact List.mem_append.mpr (Or.inl h)
+
+private theorem mem_stableDistinct (word : List Nat) (words : List (List Nat))
+    (hm : word∈words) : word∈stableDistinct words := by
+  exact mem_distinct_fold word words [] (Or.inl hm)
+
+/-- Every supplied admissible predecessor is retained as its complete
+physical-width column word, for its actual growth and complete target map. -/
+theorem admissible_inverseWords_member (target : List Nat) (growth W : Nat)
+    (q : Nat → Nat) (ha : Admissible W q) (hc : carry q W=growth)
+    (hw : nextWidth q W=target.length)
+    (hm : ∀ i, i<target.length → nextColumns q W i=target.getD i 0) :
+    (List.range W).map q∈inverseWords target growth := by
+  have hg : growth≤1 := by
+    rw [←hc]
+    exact carry_bounded q W ha.2.2.1 W (by omega)
+  have hlen : target.length=W+growth := by
+    unfold nextWidth at hw
+    split at hw <;> omega
+  have hn : target.length-growth=W := by omega
+  have hpositive : W≠0 := by have h:=ha.1; omega
+  have hmap : ∀ i, i<W → nextColumns q W i=target.getD i 0 := by
+    intro i hi
+    exact hm i (by omega)
+  obtain ⟨s,hs,htracks⟩ :=
+    partialFrontier_actual target growth W q ha hc hmap (W/2) (by omega)
+  have hfinish := finish_actual target growth W q ha hc hn hmap s htracks
+  rw [inverseWords,hn,if_neg hpositive]
+  apply mem_stableDistinct
+  apply List.mem_filter.mpr
+  constructor
+  · exact List.mem_flatMap.mpr ⟨s,hs,hfinish⟩
+  · have hp : 0<((List.range W).map q).getD 0 0 := by
+      rw [word_getD q W 0 ha.1]
+      exact ha.2.1
+    simp only [hp,decide_true]
+
+/-- An empty inverse list therefore excludes an arbitrary supplied
+admissible predecessor, without choosing another representative. -/
+theorem no_admissible_preimage_of_inverse_empty
+    (target : List Nat) (growth W : Nat) (q : Nat → Nat)
+    (ha : Admissible W q) (hc : carry q W=growth)
+    (hw : nextWidth q W=target.length)
+    (hm : ∀ i, i<target.length → nextColumns q W i=target.getD i 0)
+    (hempty : inverseWords target growth=[]) : False := by
+  have h := admissible_inverseWords_member target growth W q ha hc hw hm
+  rw [hempty] at h
+  cases h
+
+private theorem backwards_fold_member (growths : List Nat) :
+    ∀ (words : List (List Nat)) (W : Nat → Nat) (q : Nat → Nat → Nat),
+      (List.range (W 0)).map (q 0)∈words →
+      (∀ j, j<growths.length → Admissible (W (j+1)) (q (j+1))) →
+      (∀ j, j<growths.length → carry (q (j+1)) (W (j+1))=growths.getD j 0) →
+      (∀ j, j<growths.length → nextWidth (q (j+1)) (W (j+1))=W j) →
+      (∀ j, j<growths.length → ∀ i, i<W j →
+        nextColumns (q (j+1)) (W (j+1)) i=q j i) →
+      (List.range (W growths.length)).map (q growths.length)∈
+        growths.foldl (fun ws g => ws.flatMap (fun word => inverseWords word g)) words := by
+  induction growths with
+  | nil =>
+      intro words W q hstart _ha _hc _hw _hm
+      simpa only [List.length_nil,List.foldl_nil] using hstart
+  | cons growth growths ih =>
+      intro words W q hstart ha hc hw hm
+      have hz : 0<(growth::growths).length := by simp
+      have hhead :
+          (List.range (W 1)).map (q 1)∈
+            inverseWords ((List.range (W 0)).map (q 0)) growth := by
+        apply admissible_inverseWords_member
+          ((List.range (W 0)).map (q 0)) growth (W 1) (q 1) (ha 0 hz)
+        · simpa only [Nat.zero_add,List.getD_cons_zero] using hc 0 hz
+        · simpa only [List.length_map,List.length_range,Nat.zero_add] using hw 0 hz
+        · intro i hi
+          have hi0 : i<W 0 := by
+            simpa only [List.length_map,List.length_range] using hi
+          rw [word_getD (q 0) (W 0) i hi0]
+          exact hm 0 hz i hi0
+      have hnext :
+          (List.range (W 1)).map (q 1)∈
+            words.flatMap (fun word => inverseWords word growth) :=
+        List.mem_flatMap.mpr ⟨(List.range (W 0)).map (q 0),hstart,hhead⟩
+      have htail := ih (words.flatMap (fun word => inverseWords word growth))
+        (fun j => W (j+1)) (fun j => q (j+1)) hnext
+        (by
+          intro j hj
+          exact ha (j+1) (by simp only [List.length_cons]; omega))
+        (by
+          intro j hj
+          simpa only [List.getD_cons_succ] using
+            hc (j+1) (by simp only [List.length_cons]; omega))
+        (by
+          intro j hj
+          exact hw (j+1) (by simp only [List.length_cons]; omega))
+        (by
+          intro j hj i hi
+          exact hm (j+1) (by simp only [List.length_cons]; omega) i hi)
+      simpa only [List.length_cons,List.foldl_cons] using htail
+
+/-- Iterating the existing inverse enumerator retains the oldest complete
+word of any supplied finite physical history, in the same row order. -/
+theorem admissible_history_member (target growths : List Nat)
+    (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (hstart : (List.range (W 0)).map (q 0)=target)
+    (ha : ∀ j, j<growths.length → Admissible (W (j+1)) (q (j+1)))
+    (hc : ∀ j, j<growths.length → carry (q (j+1)) (W (j+1))=growths.getD j 0)
+    (hw : ∀ j, j<growths.length → nextWidth (q (j+1)) (W (j+1))=W j)
+    (hm : ∀ j, j<growths.length → ∀ i, i<W j →
+      nextColumns (q (j+1)) (W (j+1)) i=q j i) :
+    (List.range (W growths.length)).map (q growths.length)∈backwards target growths := by
+  apply backwards_fold_member growths [target] W q
+  · exact List.mem_singleton.mpr hstart
+  · exact ha
+  · exact hc
+  · exact hw
+  · exact hm
+
+/-- An empty saved inverse layer rules out such a supplied whole history.
+This theorem makes no assertion that any particular finite layer is empty. -/
+theorem no_admissible_history_of_backwards_empty (target growths : List Nat)
+    (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (hstart : (List.range (W 0)).map (q 0)=target)
+    (ha : ∀ j, j<growths.length → Admissible (W (j+1)) (q (j+1)))
+    (hc : ∀ j, j<growths.length → carry (q (j+1)) (W (j+1))=growths.getD j 0)
+    (hw : ∀ j, j<growths.length → nextWidth (q (j+1)) (W (j+1))=W j)
+    (hm : ∀ j, j<growths.length → ∀ i, i<W j →
+      nextColumns (q (j+1)) (W (j+1)) i=q j i)
+    (hempty : backwards target growths=[]) : False := by
+  have h := admissible_history_member target growths W q hstart ha hc hw hm
+  rw [hempty] at h
+  cases h
+
+#print axioms admissible_inverseWords_member
+#print axioms no_admissible_preimage_of_inverse_empty
+#print axioms admissible_history_member
+#print axioms no_admissible_history_of_backwards_empty
+end Direct196Overflow.BOddGapElevenInverseCompleteness

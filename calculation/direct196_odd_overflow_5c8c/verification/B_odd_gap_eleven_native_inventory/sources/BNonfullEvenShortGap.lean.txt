@@ -1,0 +1,197 @@
+import P196.Direct196Overflow.BNonfullMinimalGapY
+import P196.Direct196Overflow.BEvenShortGapObstruction
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Transport the SAME actual five rows through both returned elevens and
+the arbitrary binary suffix. Reuse the existing even-centre theorem
+and the existing short-binary obstruction without rebuilding either.
+-/
+namespace Direct196Overflow.BNonfullEvenShortGap
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge Agent107.FoldedTransducer
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.AZeroProductChoiceCompleteness
+open Direct196Overflow.BFiveMinimalGapParity
+open Direct196Overflow.BFivePhysicalGap
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BNonfullGapParity
+open Direct196Overflow.BNonfullMinimalGapY
+open Direct196Overflow.BEvenShortGapObstruction
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Complete actual input profile, both return columns, every suffix column,
+and the SAME final state in the existing return language. -/
+def ReturnBinaryPhysicalAt (L m k : Nat) (q : Nat → Nat → Nat) : Prop :=
+  FivePhysical L q ∧
+  wordPrefix (q 0) (m+4)=ZeroGapB.target m 11 ∧
+  (∀ i, i<L → q 0 i=0 ∨ q 0 i=11) ∧
+  m+4+k≤L-2 ∧
+  ZeroReach (m-4) (fiveStates L q (m+2)) ∧
+  ProductColumn (fiveStates L q (m+2)) (fiveInputs q (m+2))
+    (fiveStates L q (m+3)) 11 ∧
+  ProductColumn (fiveStates L q (m+3)) (fiveInputs q (m+3))
+    (fiveStates L q (m+4)) 11 ∧
+  (∀ i, i<k →
+    ProductColumn (fiveStates L q (m+4+i)) (fiveInputs q (m+4+i))
+      (fiveStates L q (m+4+i+1)) (q 0 (m+4+i))) ∧
+  ReturnBinaryReach k (fiveStates L q (m+4+k))
+
+private theorem target_values
+    (q : Nat → Nat) (m : Nat)
+    (hp : wordPrefix q (m+4)=ZeroGapB.target m 11) :
+    q 0=11 ∧ q 1=11 ∧
+    (∀ i, i<m → q (i+2)=0) ∧ q (m+2)=11 ∧ q (m+3)=11 := by
+  have h0 := ZeroGapBWhole.prefix_value q (m+4) _ hp 0 (by omega)
+  have h1 := ZeroGapBWhole.prefix_value q (m+4) _ hp 1 (by omega)
+  change q 0=11 at h0
+  change q 1=11 at h1
+  refine ⟨h0,h1,?_,?_,?_⟩
+  · intro i hi
+    have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (i+2) (by omega)
+    change q (i+2)=(List.replicate m 0 ++ [11,11]).getD i 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_left (by simpa using hi)] at hv
+    simpa [List.getElem?_replicate,hi] using hv
+  · have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (m+2) (by omega)
+    change q (m+2)=(List.replicate m 0 ++ [11,11]).getD m 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (by simp)] at hv
+    simpa using hv
+  · have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (m+3) (by omega)
+    change q (m+3)=(List.replicate m 0 ++ [11,11]).getD (m+1) 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (by simp)] at hv
+    simpa using hv
+
+/-- Reuse physical_zero_reach and preserve every full actual column.
+Only the supplied binary suffix is transported; no finite table is copied. -/
+theorem physical_return_binary_reach
+    (L m k : Nat) (q : Nat → Nat → Nat)
+    (hm : 4≤m) (hw : 2*m+9≤L) (h : FivePhysical L q)
+    (hp : wordPrefix (q 0) (m+4)=ZeroGapB.target m 11)
+    (hD : ∀ i, i<L → q 0 i=0 ∨ q 0 i=11)
+    (hfit : m+4+k≤L-2) :
+    ReturnBinaryPhysicalAt L m k q := by
+  have zero := physical_zero_reach L m q hm hw h hp
+  obtain ⟨_d0,_d1,_dzero,dreturn,dsecond⟩ := target_values (q 0) m hp
+  have first := physical_five_column L q (m+2) h (by omega)
+  have second := physical_five_column L q (m+3) h (by omega)
+  rw [dreturn] at first
+  rw [dsecond] at second
+  have firstColumn : ProductColumn
+      (fiveStates L q (m+2)) (fiveInputs q (m+2))
+      (fiveStates L q (m+3)) 11 := by
+    simpa only [show m+2+1=m+3 by omega] using first.1
+  have secondColumn : ProductColumn
+      (fiveStates L q (m+3)) (fiveInputs q (m+3))
+      (fiveStates L q (m+4)) 11 := by
+    simpa only [show m+3+1=m+4 by omega] using second.1
+  have firstMember : (fiveInputs q (m+2),fiveStates L q (m+3)) ∈
+      productStep (fiveStates L q (m+2)) 11 := by
+    simpa only [show m+2+1=m+3 by omega] using first.2
+  have secondMember : (fiveInputs q (m+3),fiveStates L q (m+4)) ∈
+      productStep (fiveStates L q (m+3)) 11 := by
+    simpa only [show m+3+1=m+4 by omega] using second.2
+  have start : ReturnBinaryReach 0 (fiveStates L q (m+4)) :=
+    ReturnBinaryReach.start (m-4) (fiveStates L q (m+2))
+      (fiveInputs q (m+2),fiveStates L q (m+3))
+      (fiveInputs q (m+3),fiveStates L q (m+4))
+      zero firstMember secondMember
+  have columns : ∀ i, i<k →
+      ProductColumn (fiveStates L q (m+4+i)) (fiveInputs q (m+4+i))
+        (fiveStates L q (m+4+i+1)) (q 0 (m+4+i)) := by
+    intro i hi
+    exact (physical_five_column L q (m+4+i) h (by omega)).1
+  have suffix : ∀ i, i≤k →
+      ReturnBinaryReach i (fiveStates L q (m+4+i)) := by
+    intro i
+    induction i with
+    | zero =>
+        intro _hi
+        simpa only [Nat.add_zero] using start
+    | succ i ih =>
+        intro hi
+        have fit : m+4+i<L-2 := by omega
+        have current := (physical_five_column L q (m+4+i) h fit).2
+        have next := ReturnBinaryReach.step (ih (by omega))
+          (q 0 (m+4+i)) (hD (m+4+i) (by omega))
+          (fiveInputs q (m+4+i),fiveStates L q (m+4+i+1)) current
+        simpa only [Nat.succ_eq_add_one,Nat.add_assoc] using next
+  exact ⟨h,hp,hD,hfit,zero,firstColumn,secondColumn,columns,
+    suffix k (Nat.le_refl k)⟩
+
+/-- The old physical centre predicate applies at c=m+4+k.
+All current-column fits are derived from the specified even width. -/
+theorem physical_even_short_gap_impossible
+    (L m k : Nat) (q : Nat → Nat → Nat)
+    (hm : 4≤m) (hk : k≤5) (hL : L=2*m+10+2*k)
+    (h : FivePhysical L q)
+    (hp : wordPrefix (q 0) (m+4)=ZeroGapB.target m 11)
+    (hD : ∀ i, i<L → q 0 i=0 ∨ q 0 i=11) :
+    False := by
+  have returned := physical_return_binary_reach L m k q hm (by omega)
+    h hp hD (by omega)
+  obtain ⟨_whole,_prefix,_binary,_fit,_zero,_first,_second,_columns,reach⟩ := returned
+  have width : 2*(m+4+k)+2=L := by omega
+  have physical : FivePhysical (2*(m+4+k)+2) q := by
+    simpa only [width] using h
+  have centre : evenCentreTest (fiveStates L q (m+4+k))=true := by
+    have supplied := physical_even_centre_test (m+4+k) q physical
+      (hD (m+4+k) (by omega))
+    simpa only [width] using supplied
+  exact short_binary_even_centre_impossible k
+    (fiveStates L q (m+4+k)) reach hk centre
+
+/-- The complete original Y return is retained before the new width facts. -/
+def NonfullBEvenShortGapAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  NonfullBMinimalGapYAt t L m d e ∧
+  (∀ k, k≤5 → L≠2*m+10+2*k) ∧
+  (L%2=0 → 2*m+22≤L)
+
+/-- Use the SAME selected canonical rows from the supplied parent.
+No earlier row or exit is reselected. -/
+theorem selected_B_even_short_gap
+    (t L m : Nat) (d e : Nat → Nat)
+    (hY : NonfullBMinimalGapYAt t L m d e) :
+    NonfullBEvenShortGapAt t L m d e := by
+  have whole := hY
+  have prior : NonfullBGapParityAt t L m d e := hY.1.1.1
+  have gap : 2*m+9≤L := prior.2.2.2.2.1
+  have originalB : NonfullBAt t L m d e := prior.2.2.2.1
+  obtain ⟨_old,f,g,u,v,_predecessors,physical,binary,_nine⟩ := hY
+  have excluded : ∀ k, k≤5 → L≠2*m+10+2*k := by
+    intro k hk width
+    exact physical_even_short_gap_impossible L m k
+      (selectedColumns L d e f g u v) originalB.1 hk width
+      physical originalB.2.2.1 binary
+  have evenBound : L%2=0 → 2*m+22≤L := by
+    intro even
+    by_cases bound : 2*m+22≤L
+    · exact bound
+    · have lower : 2*m+10≤L := by omega
+      let k := (L-(2*m+10))/2
+      have width : L=2*m+10+2*k := by dsimp [k]; omega
+      have short : k≤5 := by dsimp [k]; omega
+      exact False.elim (excluded k short width)
+  exact ⟨whole,excluded,evenBound⟩
+
+/-- Unchanged original canonical/carry/palindrome/nonfull-B caller. -/
+theorem actual_nonfull_B_even_short_gap
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e) :
+    NonfullBEvenShortGapAt t L m d e := by
+  exact selected_B_even_short_gap t L m d e
+    (actual_nonfull_B_minimal_gap_Y t L m d e ht hcan hc hpal hB)
+
+#print axioms physical_return_binary_reach
+#print axioms physical_even_short_gap_impossible
+#print axioms selected_B_even_short_gap
+#print axioms actual_nonfull_B_even_short_gap
+end Direct196Overflow.BNonfullEvenShortGap
