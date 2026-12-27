@@ -1,0 +1,5 @@
+# Root64 V173 exact continuation
+
+P196 remains UNDECIDED. Both full ThirteenthSupport and FourteenExclusion original endpoints are formally admitted at80cb2942, scoped49-to51, after exact original custody and Root reproduction of16330 independent checks. The third compile failed and has a separate exact source repair under review. Current54 fence2 is fully Root-authenticated;56 is author-frozen, both inactive. Seventeenth has a genuine source review and Root exact reproductions. Complete Eighteenth source is uncompiled, and next case-exclusion work is claimed.
+
+Preserve newly acquired full original49 carriers in the same Library file. Continue genuine current54/f2 and56/f1 controls, Root current authentication, and one exact activation each. Finish Fourteenth source repair review and disabled51/1/1/3 gate from admitted80cb prefix; do not rerun either successful prefix. Review Eighteenth source476fb9f5 and continue the claimed SAME-predecessor case-exclusion Lean research. Never reacquire closed originals, infer global union counts, or mutate301-owned main.
