@@ -1,0 +1,175 @@
+import P196.Direct196Overflow.BEleventhGrowthRelation
+import P196.Direct196Overflow.BGrowingYEightObstruction
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Exact short-return exclusions at the earliest sufficient predecessor depth.
+The six-row growing-W history excludes five zeros; the nine-row W=0
+history also excludes five zeros. The eleven-row W=1,Y=0 history excludes
+four zeros. Every result retains the complete two final11 columns.
+No prefix guard, centre, gap or clock premise is introduced.
+-/
+namespace Direct196Overflow.BShortReturnObstructions
+open Agent107.FoldedTransducer
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.BFiveMinimalGapParity
+open Direct196Overflow.BNinthGrowthRelation
+open Direct196Overflow.BEleventhGrowthRelation
+open Direct196Overflow.BGrowingYEightObstruction
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 5000000
+
+def shortReturnWord (m : Nat) : List Nat :=
+  [11,11] ++ List.replicate m 0 ++ [11,11]
+
+def sixGrowingWInitial : List State :=
+  fiveInitial ++ [initial 1]
+
+/-- Preserve membership while discarding repeated states after each column.
+The accumulator is structurally recursive on todo; State already supplies
+DecidableEq, so no new equality instance or axiom is introduced. -/
+private def uniqueStatesAux :
+    List (List State) → List (List State) → List (List State)
+  | [],seen => seen
+  | a::rest,seen =>
+      uniqueStatesAux rest (if a∈seen then seen else a::seen)
+
+private theorem mem_uniqueStatesAux
+    (x : List State) (todo seen : List (List State)) :
+    x∈uniqueStatesAux todo seen ↔ x∈todo ∨ x∈seen := by
+  induction todo generalizing seen with
+  | nil =>
+      simp only [uniqueStatesAux,List.not_mem_nil,false_or]
+  | cons a rest ih =>
+      by_cases ha : a∈seen
+      · rw [uniqueStatesAux,if_pos ha,ih]
+        simp only [List.mem_cons]
+        constructor
+        · intro hx
+          rcases hx with hx | hx
+          · exact Or.inl (Or.inr hx)
+          · exact Or.inr hx
+        · intro hx
+          rcases hx with (hxa | hx) | hx
+          · subst x
+            exact Or.inr ha
+          · exact Or.inl hx
+          · exact Or.inr hx
+      · rw [uniqueStatesAux,if_neg ha,ih]
+        simp only [List.mem_cons]
+        constructor
+        · intro hx
+          rcases hx with hx | hxa | hx
+          · exact Or.inl (Or.inr hx)
+          · exact Or.inl (Or.inl hxa)
+          · exact Or.inr hx
+        · intro hx
+          rcases hx with (hxa | hx) | hx
+          · exact Or.inr (Or.inl hxa)
+          · exact Or.inl hx
+          · exact Or.inr (Or.inr hx)
+
+private def uniqueStates (ss : List (List State)) : List (List State) :=
+  uniqueStatesAux ss []
+
+private theorem mem_uniqueStates
+    (x : List State) (ss : List (List State)) :
+    x∈uniqueStates ss ↔ x∈ss := by
+  simpa only [uniqueStates,List.not_mem_nil,or_false] using
+    mem_uniqueStatesAux x ss []
+
+private def compactRunOutputs : List Nat → List (List State) → List (List State)
+  | [],ss => ss
+  | y::ys,ss => compactRunOutputs ys (uniqueStates (advance y ss))
+
+/-- The compact evaluator covers every original reachable state.
+All transitions still use the unchanged public advance/productStep. -/
+private theorem runOutputs_compact_cover
+    (word : List Nat) (ss tt : List (List State))
+    (hcover : ∀ s, s∈ss → s∈tt) :
+    ∀ x, x∈runOutputs word ss → x∈compactRunOutputs word tt := by
+  induction word generalizing ss tt with
+  | nil => exact hcover
+  | cons y ys ih =>
+      have nextCover : ∀ x, x∈advance y ss →
+          x∈uniqueStates (advance y tt) := by
+        intro x hx
+        apply (mem_uniqueStates x (advance y tt)).mpr
+        obtain ⟨s,hs,hnext⟩ := List.mem_flatMap.mp hx
+        exact List.mem_flatMap.mpr ⟨s,hcover s hs,hnext⟩
+      exact ih (advance y ss) (uniqueStates (advance y tt)) nextCover
+
+private theorem compact_empty_implies
+    (word : List Nat) (ss : List (List State))
+    (hempty : compactRunOutputs word ss=[]) :
+    runOutputs word ss=[] := by
+  apply List.eq_nil_iff_forall_not_mem.mpr
+  intro x hx
+  have member := runOutputs_compact_cover word ss ss (fun _ h => h) x hx
+  rw [hempty] at member
+  exact List.not_mem_nil member
+
+/-- Three exact checks, each at the earliest sufficient row count found. -/
+theorem finite_short_returns_empty :
+    runOutputs (shortReturnWord 5) [sixGrowingWInitial]=[] ∧
+    runOutputs (shortReturnWord 5) [ninthInitial 0 0 1]=[] ∧
+    runOutputs (shortReturnWord 4) [eleventhInitial 1 0 0 1]=[] := by
+  refine ⟨?_,?_,?_⟩
+  · apply compact_empty_implies
+    decide +kernel
+  · apply compact_empty_implies
+    decide +kernel
+  · apply compact_empty_implies
+    decide +kernel
+
+private theorem empty_run_impossible
+    (word : List Nat) (start : List State)
+    (p : Nat → List State) (xs : Nat → List Nat)
+    (hempty : runOutputs word [start]=[])
+    (hstart : p 0=start)
+    (hstep : ∀ i, i<word.length →
+      (xs i,p (i+1))∈productStep (p i) (word.getD i 0)) : False := by
+  have member := literal_product_prefix_member p xs word 0 [start]
+    (by simpa only [Nat.zero_add] using hstep)
+    (by simp only [hstart,List.mem_singleton])
+  rw [hempty] at member
+  simp at member
+
+/-- Growing W excludes m=5 using only the first six SAME predecessor rows. -/
+theorem growing_W_five_zeros_impossible
+    (p : Nat → List State) (xs : Nat → List Nat)
+    (hstart : p 0=sixGrowingWInitial)
+    (hstep : ∀ i, i<(shortReturnWord 5).length →
+      (xs i,p (i+1))∈productStep (p i) ((shortReturnWord 5).getD i 0)) :
+    False := by
+  exact empty_run_impossible (shortReturnWord 5) sixGrowingWInitial p xs
+    finite_short_returns_empty.1 hstart hstep
+
+/-- Nongrowing W excludes m=5 on the existing ninth-row complementary history. -/
+theorem nongrowing_W_five_zeros_impossible
+    (p : Nat → List State) (xs : Nat → List Nat)
+    (hstart : p 0=ninthInitial 0 0 1)
+    (hstep : ∀ i, i<(shortReturnWord 5).length →
+      (xs i,p (i+1))∈productStep (p i) ((shortReturnWord 5).getD i 0)) :
+    False := by
+  exact empty_run_impossible (shortReturnWord 5) (ninthInitial 0 0 1) p xs
+    finite_short_returns_empty.2.1 hstart hstep
+
+/-- The Y=0 eleventh-row balance supplies the remaining bit in this
+general m=4 exclusion when W grows. No minimum-gap centre is assumed. -/
+theorem growing_W_four_zeros_impossible
+    (p : Nat → List State) (xs : Nat → List Nat)
+    (hstart : p 0=eleventhInitial 1 0 0 1)
+    (hstep : ∀ i, i<(shortReturnWord 4).length →
+      (xs i,p (i+1))∈productStep (p i) ((shortReturnWord 4).getD i 0)) :
+    False := by
+  exact empty_run_impossible (shortReturnWord 4) (eleventhInitial 1 0 0 1) p xs
+    finite_short_returns_empty.2.2 hstart hstep
+
+#print axioms finite_short_returns_empty
+#print axioms growing_W_five_zeros_impossible
+#print axioms nongrowing_W_five_zeros_impossible
+#print axioms growing_W_four_zeros_impossible
+end Direct196Overflow.BShortReturnObstructions
