@@ -1,0 +1,75 @@
+(function(){
+"use strict";
+const copy=x=>JSON.parse(JSON.stringify(x)),canonical=x=>JSON.stringify(x,null,2)+"\n",exact=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function need(x,m){if(!x)throw Error(m);}
+function identity(raw,path,u){return {path,blob:u.git(raw),bytes:u.bytes(raw),sha256:u.sha256(raw)};}
+function verify(raw,pin,u,label){const p=identity(raw,pin.path,u);need(exact(p,pin),label+" complete identity");}
+function select(inputs,api,u){
+ const {oldManifest,inventory,ready,pins,parentPins,checkpointPins,additionalPins,cyclePaths,templateRaw,paths}=inputs;
+ need(typeof api.buildManifest==="function"&&typeof api.assembleFiles==="function"&&typeof api.delta.delta==="function"&&typeof api.delta.apply==="function","closed API inputs");
+ const sources=inputs.programSources;
+ need(sources&&["builder","file_assembler","delta_helper","selection_constructor"].every(k=>typeof sources[k]==="string"),"complete executed helper sources required");
+ for(const key of ["builder","file_assembler","delta_helper","selection_constructor"])verify(sources[key],pins[key],u,"executed "+key);
+ need(api.buildManifest.toString()===sources.builder.trim()&&api.assembleFiles.toString()===sources.file_assembler.trim(),"executed function bodies");
+ const referenceDelta=eval(sources.delta_helper),referenceSelector=eval(sources.selection_constructor);
+ need(api.delta.delta.toString()===referenceDelta.delta.toString()&&api.delta.apply.toString()===referenceDelta.apply.toString(),"executed delta helper bodies");
+ need(select.toString()===referenceSelector.select.toString(),"executed selection function");
+ need(cyclePaths.length===6&&new Set(cyclePaths).size===6,"six cycle paths");
+ const requiredCycles=["research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/gate_manifest.json",".github/workflows/serotine94-ten-seventeen-one.yml",paths.manifest,paths.workflow,paths.selection,paths.root_final];
+ need(exact(cyclePaths,requiredCycles),"explicit current cycle paths");
+ verify(canonical(oldManifest),pins.previous_manifest,u,"old manifest");
+ verify(canonical(inventory),pins.inventory,u,"selected inventory");verify(canonical(ready),pins.READY,u,"selected READY");
+ verify(templateRaw,pins.workflow_template,u,"template");
+ need(inputs.DATA_document&&inputs.DATA_document_raw&&inputs.DATA_document.all_checks_pass===true,"genuine concrete DATA PASS required");
+ verify(inputs.DATA_document_raw,pins.DATA_peer,u,"external DATA");
+ need(exact(JSON.parse(inputs.DATA_document_raw),inputs.DATA_document),"complete DATA document");
+ const observedPins=new Set();
+ function visit(value){if(!value||typeof value!=="object")return;
+ if(typeof value.blob==="string"&&Number.isInteger(value.bytes)&&typeof value.sha256==="string")observedPins.add(value.blob+":"+value.bytes+":"+value.sha256);
+ for(const child of Object.values(value))if(child&&typeof child==="object")visit(child);}
+ visit(inputs.DATA_document);
+ for(const key of ["inventory","READY","controls"])need(observedPins.has(pins[key].blob+":"+pins[key].bytes+":"+pins[key].sha256),"external DATA does not bind current "+key);
+ const livePins={READY:pins.READY,runner:pins.runner,registry:pins.registry};
+ const assembled=api.assembleFiles(parentPins,checkpointPins,additionalPins,livePins,cyclePaths);
+ const manifest=api.buildManifest(oldManifest,inventory,ready,pins,assembled.files);
+ const manifestRaw=canonical(manifest),manifestPin=identity(manifestRaw,paths.manifest,u);
+ const marker="__P196_NEXT67_MANIFEST_SHA256__";
+ need(templateRaw.split(marker).length===2,"one template marker");
+ const workflowRaw=templateRaw.replace(marker,manifestPin.sha256);
+ need(workflowRaw.split(manifestPin.sha256).length===2&&workflowRaw.replace(manifestPin.sha256,marker)===templateRaw,"exact one substitution inverse");
+ const workflowPin=identity(workflowRaw,paths.workflow,u);
+ const orderedWatches=inventory.selected_target_records.flatMap(t=>[t.source.path,t.audit.path]);
+ need(orderedWatches.length===134&&new Set(orderedWatches).size===134,"134 selected watches");
+ const actualWatches=workflowRaw.split("\n").filter(l=>/^      - 'research\/checkpoints\/.*\/(?:sources|audits)\//.test(l)).map(l=>l.slice(9,-1));
+ need(exact(actualWatches,orderedWatches),"all ordered source/audit watches");
+ const oldCore=copy(oldManifest),newCore=copy(manifest);delete oldCore.files;delete newCore.files;
+ const coreOperations=api.delta.delta(oldCore,newCore);
+ need(exact(api.delta.apply(oldCore,coreOperations),newCore)&&exact(api.delta.apply(newCore,coreOperations,true),oldCore),"whole core inverse");
+ const oldMap=Object.fromEntries(oldManifest.files.map(p=>[p.path,p])),newMap=copy(oldMap),selectedByPath=new Map(manifest.files.map(p=>[p.path,p]));
+ for(const path of Object.keys(newMap))if(!selectedByPath.has(path))delete newMap[path];
+ for(const p of manifest.files)newMap[p.path]=copy(p);
+ const fileOperations=api.delta.delta(oldMap,newMap);
+ const forwardMap=api.delta.apply(oldMap,fileOperations),inverseMap=api.delta.apply(newMap,fileOperations,true);
+ const sorted=m=>Object.values(m).sort((a,b)=>a.path.localeCompare(b.path));
+ need(exact(sorted(forwardMap),manifest.files)&&exact(sorted(inverseMap),oldManifest.files),"whole sorted file-array inverse");
+ const forward=api.delta.apply(oldCore,coreOperations);forward.files=sorted(forwardMap);
+ const reverse=api.delta.apply(newCore,coreOperations,true);reverse.files=sorted(inverseMap);
+ const reinsertFiles=(reference,core,files)=>Object.fromEntries(Object.keys(reference).map(k=>[k,k==="files"?files:core[k]]));
+ need(canonical(reinsertFiles(manifest,forward,forward.files))===manifestRaw,"whole manifest forward bytes");
+ need(canonical(reinsertFiles(oldManifest,reverse,reverse.files))===canonical(oldManifest),"whole manifest inverse bytes");
+ const liveBase="research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/";
+ const parentPaths=new Set(parentPins.map(q=>q.path));
+ const actualAdditions=assembled.files.filter(p=>!parentPaths.has(p.path));
+ const liveControlPaths=[liveBase+"dependency-carriers.json",liveBase+"run_gate.py",liveBase+"target-registry.json",liveBase+"gate_manifest.json",".github/workflows/serotine94-ten-seventeen-one.yml"];
+ return {manifest,manifestRaw,manifestPin,workflowRaw,workflowPin,assembled,
+ selection:{schema:"p196.r94.next67.manifest-workflow-selection.v1",status:"SOURCE_ONLY_SELECTED_FILES_NO_CANDIDATE_OR_ACTIVATION",
+ previous_manifest:pins.previous_manifest,selected_manifest:manifestPin,selected_workflow:workflowPin,selected_template:pins.workflow_template,
+ builder:pins.builder,file_assembler:pins.file_assembler,selection_constructor:pins.selection_constructor,delta_helper:pins.delta_helper,
+ builder_inputs:copy(pins),complete_executed_helper_sources:copy(sources),file_assembler_inputs:{parentPins:copy(parentPins),checkpointPins:copy(checkpointPins),additionalPins:copy(additionalPins),livePins:copy(livePins),cyclePaths:copy(cyclePaths)},
+ core_operations:coreOperations,file_operations:fileOperations,file_map_encoding:"Exact original object key order followed by additions; both manifest file arrays reconstructed in explicit path order.",
+ complete_forward_exact:true,complete_inverse_exact:true,one_manifest_digest_substitution:true,source_audit_watches:orderedWatches,watch_count:134,
+ cycle_exclusions:copy(cyclePaths),expected_live_control_paths:liveControlPaths,new_nonself_file_count:actualAdditions.length,
+ actual_candidate:null,native_execution:false,ref_mutation:false,original_endpoint_acquisition:false,p196:"UNDECIDED"}};
+}
+return {select,identity,verify};
+})()

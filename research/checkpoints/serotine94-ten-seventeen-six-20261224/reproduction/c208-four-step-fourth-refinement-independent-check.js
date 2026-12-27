@@ -1,0 +1,44 @@
+function reviewFourthRefinementRoot(c,parent,u,parse){
+ const checks=[],add=(name,passed,evidence)=>{checks.push({name,passed:!!passed,evidence});if(!passed)throw Error(name);};
+ const S=c.source.complete_text,A=c.audit.complete_text,norm=x=>x.replace(/\s+/g," ").trim();
+ const id=(text,p)=>u.git(text)===p.blob&&u.bytes(text)===p.bytes&&u.sha256(text)===p.sha256;
+ add("selected_source_identity",id(S,c.source.pin));
+ add("complete_audit_identity",id(A,c.audit.pin));
+ add("one_public_theorem",Array.from(S.matchAll(/^theorem /gm)).length===1);
+ add("one_private_join",Array.from(S.matchAll(/^private theorem /gm)).length===1);
+ add("exact_three_public_definitions",Array.from(S.matchAll(/^def (\w+)/gm)).map(x=>x[1]).join("|")==="NineNineElevenFourStepCaller|NineNineElevenCoupledFourthRows|NineNineElevenFourStepFourthData");
+ add("no_unjustified_proof_mechanisms",!/(^|\s)(sorry|admit|axiom|unsafe|native_decide|implemented_by)(\s|$)/m.test(S));
+ add("no_new_scalar_census_or_omega",!/(^|\s)(omega|interval_cases|decide\s*\+native)(\s|$)/m.test(S));
+ add("strict_source_options",S.includes("set_option autoImplicit false")&&S.includes("set_option Elab.async false"));
+ add("strict_audit_options",A.includes("set_option autoImplicit false")&&A.includes("set_option Elab.async false"));
+ const E=parse(c.module,S,A);
+ add("full17_complete_audit_application",E.length===1&&E[0].explicit_inputs===17&&u.eq(E[0].ordered_inputs,["u","v","w","q","r","LU","LV","LW","L","N","haU","uv","vw","wq","qr","prefixData","fourth"]));
+ add("declared_public_header_exact",norm(E[0].complete_source_header)===norm(c.public_interface.complete_header));
+ add("declared_audit_type_exact",norm(E[0].complete_type)===norm(c.public_interface.complete_audit_type));
+ const C=c.complete_source_context,P=parent.complete_source_context,map=new Map(C.map(x=>[x.module,x]));
+ add("all14_complete_source_identities",C.length===14&&C.every(x=>id(x.complete_text,x.pin)));
+ add("all13_parent_source_bytes_and_imports_retained",P.length===13&&P.every(x=>{const y=map.get(x.module);return y&&x.complete_text===y.complete_text&&u.eq(x.pin,y.pin)&&u.eq(x.direct_imports,y.direct_imports);}));
+ add("selected_source_is_only_added_context",C.filter(x=>!P.some(y=>y.module===x.module)).length===1&&map.get(c.module).complete_text===S);
+ add("sole_direct_parent_import",S.match(/^import .+$/gm).join("\n")==="import P196.Direct196Nongrowth.NineNineElevenFourthSeventeenObstruction");
+ const edges=[],external=[];for(const x of C){const im=Array.from(x.complete_text.matchAll(/^import ([A-Za-z0-9_.]+)\s*$/gm)).map(m=>m[1]);add("literal_imports_"+x.module,u.eq(im,x.direct_imports));for(const y of im)(map.has(y)?edges:external).push({module:x.module,imports:y});}
+ add("exact20_project_edges",edges.length===20&&u.eq(edges,c.literal_import_graph.edges));
+ add("only_Std_external_edge",external.length===1&&external[0].imports==="Std"&&u.eq(external,c.literal_import_graph.external_edges));
+ const seen=new Set();function visit(m){if(seen.has(m))return;seen.add(m);for(const im of map.get(m).direct_imports)if(map.has(im))visit(im);}visit(c.module);
+ add("all14_reachable",seen.size===14);
+ add("all6_called_public_headers_match_sources",c.called_public_interfaces.length===6&&c.called_public_interfaces.every(x=>C.some(r=>r.pin.blob===x.source.blob&&r.complete_text.includes(x.complete_header))));
+ add("whole_caller_returned_first",norm(S).includes("exact ⟨⟨haU, uv, vw, wq, qr, prefixData, fourth⟩, data, previousData, qPrefix, wPrefix,"));
+ add("same_chain_admissibility",S.includes("physical_step_admissible u v LU LV haU uv")&&S.includes("physical_step_admissible v w LV LW haV vw")&&S.includes("physical_step_admissible w q LW L haW wq"));
+ add("same_qr_incoming_call",norm(S).includes("q r L N haQ qr prefixData"));
+ add("same_three_edge_nine_branch_contradiction",norm(S).includes("u v w q LU LV LW L haU uv vw wq qPrefix qFourth"));
+ add("same_four_edge_seventeen_contradiction",norm(S).includes("u v w q r LU LV LW L N haU uv vw wq qr prefixData rSeventeen"));
+ add("no_new_width_or_clock_caller",E[0].ordered_inputs.length===17&&E[0].binder_groups.length===9);
+ add("correct_w_prefix_projection",S.includes("have wPrefix : Prefix w LW 2 7 7 := wProfile.2.2.2.2.1"));
+ add("correct_w_nongrowth_projection",S.includes("have wNongrowing : carry w LW = 0 := wProfile.2.2.1"));
+ add("correct_width_orientations",S.includes("have equalWQ : LW = L := wProfile.2.2.2.1.symm")&&S.includes("have equalQR : L = N := sameWidth.symm"));
+ add("derived_r_width_from_equal_width",S.includes("simpa only [equalQR] using qFit"));
+ add("coupled_three_rows_exact",norm(S).includes("(r 3 = 9 ∧ q 3 = 4 ∧ w 3 = 12 ∧ carry q 4 = 0 ∧ carry q (L - 4) = 0 ∧ carry w 4 = 1 ∧ carry w (LW - 4) = 0) ∨ (r 3 = 9 ∧ q 3 = 9 ∧ w 3 = 9 ∧ carry q 4 = 1 ∧ carry q (L - 4) = 0 ∧ carry w 4 = 0 ∧ carry w (LW - 4) = 1) ∨ (r 3 = 8 ∧ q 3 = 3 ∧ w 3 = 11 ∧ carry q 4 = 0 ∧ carry q (L - 4) = 1 ∧ carry w 4 = 1 ∧ carry w (LW - 4) = 1)"));
+ add("first_three_whole_data_fields_preserved",norm(S).includes("NineNineElevenFourStepCaller u v w q r LU LV LW L N ∧ NineNineElevenFourthData q r L N ∧ FourFourteenFifteenPhysicalFourthHistory u v w q LU LV LW L ∧"));
+ add("precise_native_status",c.native.status==="NOT_RUN"&&c.native.compile_receipt===null&&c.native.replay_receipt===null&&c.native.audit_receipt===null);
+ add("outside_both_native_scopes",u.eq(c.outside_native_scopes,["measured72","prepared future8 controller"]));
+ return {checks,check_count:checks.length,all_checks_pass:true,interfaces:E,project_edges:edges,external_edges:external};
+}

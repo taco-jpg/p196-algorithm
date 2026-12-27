@@ -1,0 +1,36 @@
+function reviewActualBridge(c,parent,u,endpointRecords){
+ const checks=[],check=(name,pass,evidence)=>{checks.push({name,pass:!!pass,evidence});if(!pass)throw Error(name);};
+ const exactPin=(s,p)=>u.bytes(s)===p.bytes&&u.git(s)===p.blob&&u.sha256(s)===p.sha256;
+ const s=c.source.complete_text,a=c.audit.complete_text;
+ check("source_identity",exactPin(s,c.source.pin),c.source.pin);
+ check("audit_identity",exactPin(a,c.audit.pin),c.audit.pin);
+ const types=endpointRecords(c.module,s,a);
+ check("one_complete_full6_type",types.length===1&&types[0].explicit_inputs===6,types);
+ check("exact_six_callers",u.eq(types[0].ordered_inputs,["k","d","L","hcan","prefixData","fourthSeventeen"]),true);
+ check("literal_audit_type",types[0].source_audit_type_literal_after_trim,true);
+ check("complete_ordered_audit_call",a.replace(/\s+/g," ").includes(types[0].complete_audit_application.replace(/\s+/g," ")),true);
+ check("qualified_axiom_query",a.includes(types[0].qualified_axiom_query),true);
+ check("unrestricted_actual_clock",!/(hk|hW|ancestor|predecessor|upper)/.test(types[0].complete_type),types[0].complete_type);
+ check("actual_canonical_row",types[0].complete_type.includes("Canonical (orbit 196 k) d L"),true);
+ check("column_sums_not_decimal_digits",types[0].complete_type.includes("Prefix (columnSum d L) L 9 9 11")&&types[0].complete_type.includes("columnSum d L 3 = 17"),true);
+ check("false_conclusion",types[0].complete_type.endsWith(": False"),true);
+ check("single_exact_import",u.eq([...s.matchAll(/^import\s+([A-Za-z0-9_.]+)/gm)].map(x=>x[1]),[parent.module]),true);
+ check("no_escape_or_native_override",!(/\b(sorry|admit|axiom|native_decide|unsafe)\b|set_option\s+(?:max|linter)/).test(s),true);
+ check("strict_options",s.includes("set_option autoImplicit false")&&s.includes("set_option Elab.async false"),true);
+ check("all13_parent_sources_literal",u.eq(c.complete_source_context.slice(0,13),parent.complete_source_context),true);
+ for(const x of c.complete_source_context)check("source_context_identity:"+x.module,exactPin(x.complete_text,x.pin),x.pin);
+ const sources=new Map(c.complete_source_context.map(x=>[x.pin.blob,x.complete_text]));
+ for(const api of c.called_public_interfaces)check("exact_called_header:"+api.qualified,(sources.get(api.source.blob)||"").includes(api.complete_header),api.complete_header);
+ const names=new Set(c.complete_source_context.map(x=>x.module));
+ const edges=c.complete_source_context.flatMap(x=>[...x.complete_text.matchAll(/^import\s+([A-Za-z0-9_.]+)/gm)].map(m=>({module:x.module,imports:m[1]})));
+ check("fourteen_nodes_twenty_edges",names.size===14&&edges.filter(x=>names.has(x.imports)).length===20&&edges.filter(x=>!names.has(x.imports)).length===1,edges);
+ check("four_canonical_exists_calls",s.split(":= canonical_exists ").length===5,true);
+ check("four_same_orbit_transport_calls",s.split(":= physical_step_of_orbit 196 ").length===5,true);
+ check("supplied_final_representation_retained",s.includes("have canD : Canonical (orbit 196 (t + 4)) d L")&&s.includes("196 (t + 3) q d LQ L canQ canD"),true);
+ check("all_same_intermediate_edges",["196 t u v LU LV canU canV","196 (t + 1) v w LV LW canV canW","196 (t + 2) w q LW LQ canW canQ"].every(x=>s.includes(x)),true);
+ check("original_first_steps_reused",["first_steps.1","first_steps.2.1","first_steps.2.2"].every(x=>s.includes(x)),true);
+ check("early_width_and_prefix_contradiction",s.includes("actual196_width_before_four k d L hcan (by omega)")&&s.includes("prefix_width_ge_five (columnSum d L) L 9 9 11"),true);
+ check("full17_same_column_sum_rows",s.includes("(columnSum u LU) (columnSum v LV) (columnSum w LW)")&&s.includes("(columnSum q LQ) (columnSum d L) LU LV LW LQ L")&&s.includes("haU uv vw wq qd prefixData fourthSeventeen"),true);
+ check("outside72_and_not_run",c.outside_current_native_cohort==="measured72"&&c.status==="SOURCE_ONLY_NOT_RUN"&&c.native.status==="NOT_RUN",true);
+ return {checks,count:checks.length,all_checks_pass:checks.every(x=>x.pass),types,edges};
+}

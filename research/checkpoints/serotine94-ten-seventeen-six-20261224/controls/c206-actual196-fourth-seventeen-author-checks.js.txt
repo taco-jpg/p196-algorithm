@@ -1,0 +1,53 @@
+function verifyActualBridge(packet, u, parent) {
+  const checks = [];
+  function add(name, pass) { checks.push({name, pass: !!pass}); }
+  const s = packet.source.complete_text, a = packet.audit.complete_text;
+  const sp = packet.source.pin, ap = packet.audit.pin;
+  const id = (raw, p) => u.git(raw) === p.blob && u.bytes(raw) === p.bytes && u.sha256(raw) === p.sha256;
+  add("selected_source_identity", id(s, sp));
+  add("selected_audit_identity", id(a, ap));
+  add("single_direct_import_is_reviewed_composition", s.match(/^import /gm)?.length === 1 && s.startsWith("import P196.Direct196Nongrowth.NineNineElevenFourthSeventeenObstruction\n"));
+  add("one_public_endpoint", s.match(/^theorem /gm)?.length === 1);
+  add("one_private_seed_width_bridge", s.match(/^private theorem /gm)?.length === 1);
+  const h = packet.public_interface.complete_header;
+  const ah = a.slice(a.indexOf("example ") + 8, a.indexOf(" :=")).trim();
+  const sh = h.slice(h.indexOf("\n")).trim();
+  add("full6_audit_type_exact", sh.replace(/\s+/g," ") === ah.replace(/\s+/g," "));
+  add("full6_order_exact", JSON.stringify(packet.public_interface.ordered_arguments) === JSON.stringify(["k","d","L","hcan","prefixData","fourthSeventeen"]));
+  add("caller_has_no_clock_or_width_bound", !/(?:≤|<)\s*(?:k|L)\b|\b(?:k|L)\s*(?:≥|>)/.test(h));
+  add("audit_ordered_application", a.includes("    k d L hcan prefixData fourthSeventeen\n"));
+  add("audit_qualified_queries", a.includes("#check " + packet.public_interface.endpoint + "\n") && a.includes("#print axioms " + packet.public_interface.endpoint + "\n"));
+  add("two_default_options_only", JSON.stringify(s.match(/^set_option.*$/gm)) === JSON.stringify(["set_option autoImplicit false","set_option Elab.async false"]));
+  add("no_proof_escape_or_native_evaluation", !/\bsorry\b|\badmit\b|^axiom\b|native_decide|#eval|set_option (?:maxHeartbeats|maxRecDepth|linter)/m.test(s));
+  add("no_reserved_prefix_local", !/\b(?:have|let)\s+prefix\b/.test(s));
+  add("four_canonical_exists_calls", s.match(/:= canonical_exists /g)?.length === 4);
+  add("four_orbit_positive_calls", s.match(/\(orbit_positive 196 /g)?.length === 4);
+  add("four_physical_step_of_orbit_calls", s.match(/:= physical_step_of_orbit /g)?.length === 4);
+  add("consecutive_canonical_clock_literals", ["canonical_exists (orbit 196 t)","canonical_exists (orbit 196 (t + 1))","canonical_exists (orbit 196 (t + 2))","canonical_exists (orbit 196 (t + 3))"].every(x => s.includes(x)));
+  add("supplied_current_canonical_retained", s.includes("have canD : Canonical (orbit 196 (t + 4)) d L := by\n      simpa only [clock] using hcan"));
+  add("same_intermediate_canonicals_on_both_edges", ["physical_step_of_orbit 196 t u v LU LV canU canV","physical_step_of_orbit 196 (t + 1) v w LV LW canV canW","physical_step_of_orbit 196 (t + 2) w q LW LQ canW canQ","physical_step_of_orbit 196 (t + 3) q d LQ L canQ canD"].every(x=>s.includes(x)));
+  add("exact_clock_transport", s.includes("let t : Nat := k - 4") && s.includes("have clock : t + 4 = k"));
+  add("unchanged_full17_instantiation", s.includes("exact physical_nine_nine_eleven_fourth_seventeen_four_step_impossible\n      (columnSum u LU) (columnSum v LV) (columnSum w LW)\n      (columnSum q LQ) (columnSum d L) LU LV LW LQ L\n      haU uv vw wq qd prefixData fourthSeventeen"));
+  add("accepted_three_first_steps_reused", ["rw [first_steps.1]","rw [first_steps.2.1]","rw [first_steps.2.2]"].every(x=>s.includes(x)));
+  add("early_width_uses_existing_canonical_length", s.includes("DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 k) d L hcan"));
+  add("early_contradiction_uses_existing_prefix_width", s.includes("prefix_width_ge_five (columnSum d L) L 9 9 11\n      ha prefixData (by decide) (by decide)"));
+  add("all_fourteen_source_identities", packet.complete_source_context.length === 14 && packet.complete_source_context.every(x=>id(x.complete_text,x.pin)));
+  add("all_thirteen_parent_sources_literal", JSON.stringify(packet.complete_source_context.slice(0,13)) === JSON.stringify(parent.complete_source_context));
+  add("all_actual_import_lists_exact", packet.complete_source_context.every(x=>JSON.stringify([...x.complete_text.matchAll(/^import\s+(\S+)\s*$/gm)].map(m=>m[1]))===JSON.stringify(x.direct_imports)));
+  const names = new Set(packet.complete_source_context.map(x=>x.module)), ed=[], ext=[];
+  for (const n of packet.complete_source_context) for(const im of n.direct_imports) (names.has(im)?ed:ext).push({module:n.module,imports:im});
+  add("exact_project_graph_14_20", names.size===14 && ed.length===20 && JSON.stringify(ed)===JSON.stringify(packet.literal_import_graph.edges));
+  add("only_explicit_external_Std_edge", ext.length===1 && ext[0].module==="P196.Foundations.LychrelDigitSums" && ext[0].imports==="Std");
+  const done=new Set(),active=new Set();let cycle=false;
+  function visit(n){if(done.has(n))return;if(active.has(n)){cycle=true;return;}active.add(n);for(const e of ed.filter(e=>e.module===n))visit(e.imports);active.delete(n);done.add(n);}
+  visit(packet.module);
+  add("complete_reachable_DAG", !cycle && done.size===14);
+  add("fresh_scope_8_11_104", packet.fresh_public_interfaces.length===8 && packet.fresh_public_interfaces.reduce((n,x)=>n+x.endpoints.length,0)===11 && packet.fresh_public_interfaces.reduce((n,x)=>n+x.endpoints.reduce((m,e)=>m+e.explicit_inputs,0),0)===104);
+  function inverse(c, expected){let text="";for(const op of c.ordered_operations){if(op.before!==""||op.at_utf16!==text.length)return false;text+=op.after;}if(text!==expected)return false;for(const op of [...c.ordered_operations].reverse()){if(text.slice(op.at_utf16,op.at_utf16+op.after.length)!==op.after)return false;text=text.slice(0,op.at_utf16)+text.slice(op.at_utf16+op.after.length);}return text==="";}
+  add("four_source_operations_forward_inverse", packet.construction.source.ordered_operations.length===4 && inverse(packet.construction.source,s));
+  add("three_audit_operations_forward_inverse", packet.construction.audit.ordered_operations.length===3 && inverse(packet.construction.audit,a));
+  add("eight_called_public_headers_complete", JSON.stringify(packet.called_public_interfaces.map(x=>x.explicit_inputs))===JSON.stringify([0,2,3,4,4,9,8,17]));
+  add("no_native_or_independent_credit", packet.native.status==="NOT_RUN" && packet.native.compile_receipt===null && packet.native.replay_receipt===null && packet.native.audit_receipt===null && packet.independent_source_review===null);
+  return {checks,check_count:checks.length,all_pass:checks.every(x=>x.pass)};
+}
+

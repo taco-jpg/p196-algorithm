@@ -1,0 +1,219 @@
+(function(){
+"use strict";
+const copy=x=>JSON.parse(JSON.stringify(x)),exact=(a,b)=>JSON.stringify(a)===JSON.stringify(b),canonical=x=>JSON.stringify(x,null,5)+"\n";
+function need(x,s){if(!x)throw Error(s);}
+function uniquePins(xs){return xs.filter((x,i)=>x&&xs.findIndex(y=>y&&y.blob===x.blob)===i);}
+function gates(a){
+ need(a.pins.providerPeer&&a.providerPeer.all_checks_pass===true,"provider independent PASS required");
+ need(a.pins.repairPeer&&a.repairPeer.independent_pass_count===38&&a.repairPeer.independent_fail_count===0&&a.repairPeer.subject.blob===a.pins.repair.blob,"repair independent PASS required");
+ need(a.pins.admission&&a.admission.status==="ADMITTED_EXACT_FIVE_ORIGINAL_NATIVE_MODULES","root admission required");
+ need(a.provider.rows.length===5&&a.provider.archives.length===1&&a.provider.raw_intakes.length===1,"measured provider scope");
+ need(a.provider.completed_modules===5&&a.provider.completed_endpoints===14&&a.provider.completed_explicit_inputs===105,"original success scope");
+ need(a.provider.global_acceptance===null&&a.provider.archives[0].parts.length===10,"whole failed original ten-part context");
+}
+function context(a){
+ const P=a.provider,T=a.intake;
+ return {schema:"p196.r94.next72.original-partial-five-context.v1",source:T.source_commit,
+ source_tree:T.source_tree,run:T.run_id,job:T.job_id,attempt:T.attempt,
+ evidence:T.evidence_commit,evidence_tree:T.evidence_tree,root_intake:a.pins.intake,provider:a.pins.provider,
+ independent_provider_review:a.pins.providerPeer,root_admission:a.pins.admission,
+ publication:T.publication,parts_manifest:T.parts_manifest,global_acceptance:null,accepted_modules:P.accepted_modules,
+ completed_endpoints:14,completed_explicit_inputs:105,successful_stage_count:15,
+ failure:copy(P.original_failure),complete_failed_compile:copy(T.failed_compile.body),
+ unattempted_modules:P.unattempted_modules.map(x=>x.module),complete_unattempted_target_records:copy(P.unattempted_modules),unattempted_count:66,original_dependency_count:200,
+ original_rebuilds:0,original_replays:0,original_log_endpoint:"CLOSED1",original_log:copy(T.original_log),
+ prior_pool:310,admitted_pool:315,archive_parts:10,
+ custody:"Root-captured ordinary receipts only; no endpoint or opaque payload acquisition."};
+}
+function graph(old,ready,provider,fresh){
+ const G=copy(old.complete_import_graph),rows=ready.modules.concat(provider.rows),byName=new Map(rows.map(x=>[x.module,x]));
+ const originalNames=rows.map(x=>x.module),orig=new Set(originalNames),freshNames=fresh.map(x=>x.module);
+ need(rows.length===205&&orig.size===205&&new Set(freshNames).size===67&&!freshNames.some(x=>orig.has(x)),"disjoint205/67");
+ const roots=[...new Set(fresh.flatMap(x=>x.direct_imports).filter(x=>orig.has(x)))].sort();
+ const retained=copy(G.retained_original_restore_roots),requested=[...new Set(roots.concat(retained))].sort();
+ function closure(seeds){const seen=new Set();function visit(n){if(seen.has(n))return;
+ const r=byName.get(n);need(r,"missing original "+n);seen.add(n);for(const d of r.direct_imports||[])if(byName.has(d))visit(d);}
+ seeds.forEach(visit);return seen;}
+ const minimal=closure(roots),full=closure(requested);need(minimal.size===203&&full.size===205,"exact original closure");
+ G.counts.original_modules=205;G.counts.fresh_modules=67;G.original_topological_order=originalNames;
+ need(exact(originalNames.concat(freshNames),G.topological_order),"full old node order literal");
+ const pos=new Map(G.topological_order.map((n,i)=>[n,i])),sourceEdges=rows.concat(fresh).flatMap(x=>(x.direct_imports||[]).map(d=>[x.module,d]));
+ need(sourceEdges.length===G.edges.length&&exact(sourceEdges.map(x=>JSON.stringify(x)).sort(),G.edges.map(x=>JSON.stringify(x)).sort()),"whole exact import graph");
+ for(const [n,d] of sourceEdges)if(pos.has(d))need(pos.get(d)<pos.get(n),"topological order "+n);
+ G.fresh_import_roots=roots;G.requested_roots=requested;G.minimal_fresh_import_closure=originalNames.filter(n=>minimal.has(n));
+ G.complete_original_restore_closure=originalNames.filter(n=>full.has(n));
+ G.fresh_closure_missing_retained_originals=originalNames.filter(n=>!minimal.has(n));
+ G.fresh_direct_toolchain_imports=[...new Set(fresh.flatMap(x=>x.direct_imports).filter(n=>!n.startsWith("P196.")))].sort();
+ return G;
+}
+
+function buildInventory(a,u){
+ gates(a);const O=a.oldInventory,R=a.oldReady,P=a.provider,T=a.intake,F=a.repair,I=copy(O);
+ need(O.selected_fresh_modules.length===72&&R.modules.length===200,"executed scope");
+ const promoted=O.selected_fresh_modules.slice(0,5);
+ need(exact(promoted.map(x=>x.module),P.rows.map(x=>x.module)),"measured leading successes");
+ for(let i=0;i<5;i++){need(exact(promoted[i].source.pin,P.rows[i].selected_source),"promoted source");
+ need(exact(promoted[i].audit.pin,P.rows[i].selected_audit),"promoted audit");
+ need(exact(promoted[i].direct_imports,P.rows[i].direct_imports),"promoted imports");}
+ I.selected_fresh_modules=copy(O.selected_fresh_modules.slice(5));
+ const first=I.selected_fresh_modules[0],previousFirst=copy(first);
+ need(first.module===F.module&&first.source.complete_text===F.complete_failed_original_source,"failed source exact");
+ first.source={pin:copy(F.source),complete_text:F.complete_source};first.author_contract=copy(a.pins.repair);
+ first.previous_selected_source=copy(previousFirst.source.pin);first.proof_only_repair=copy(a.pins.repair);
+ first.proof_only_repair_independent=copy(a.pins.repairPeer);first.independent_review=copy(a.pins.repairPeer);
+ first.independent_review_status="PASS_SOURCE_ONLY_NATIVE_NOT_RUN";
+ first.source_review_chain=(first.source_review_chain||[]).concat([a.pins.repairPeer]);
+ first.source_review_precision="Only the private finite_one_eight_cases proof body changes. Six local pair goals and explicit disjunction constructors preserve every parent tail. Public declarations, public proofs, audit, imports and resource options are literal. Current independent repair review is separate from prior mathematical reviews.";
+ first.native_status="SOURCE_ONLY_NOT_RUN";
+ first.previous_private_repair_selection={author_contract:previousFirst.author_contract,proof_only_repair:previousFirst.proof_only_repair,
+ proof_only_repair_independent:previousFirst.proof_only_repair_independent,independent_review:previousFirst.independent_review};
+ I.selected_target_records=copy(O.selected_target_records.slice(5));I.selected_target_records[0].source=copy(F.source);
+ I.complete_public_interfaces=copy(O.complete_public_interfaces.filter(x=>!P.rows.some(r=>r.module===x.module)));
+ I.public_scope_table=copy(O.public_scope_table.slice(5));I.fresh_import_order=copy(O.fresh_import_order.slice(5));
+ I.scope=copy(O.scope);Object.assign(I.scope,{modules:67,endpoints:102,explicit_inputs:681,imported_audit_processes:67,
+ full_argument_counts:copy(O.scope.full_argument_counts.slice(5))});
+ need(I.complete_public_interfaces.length===102&&I.complete_public_interfaces.reduce((n,x)=>n+x.explicit_inputs,0)===681,"102/full786");
+ I.complete_import_graph=graph(O,R,P,I.selected_fresh_modules);
+ I.original_dependency_source_map=copy(O.original_dependency_source_map);I.original_descriptor_tuple_bindings=copy(O.original_descriptor_tuple_bindings);
+ for(let j=0;j<5;j++){
+ const r=P.rows[j],id={bytes:u.bytes(canonical(r)),sha256:u.sha256(canonical(r))};
+ I.original_dependency_source_map.push({module:r.module,classification:"ORIGINAL_NATIVE_PASS_PROVIDER5_INDEPENDENT_PASS_ROOT_ADMITTED",
+ acceptance_kind:r.acceptance_kind,source:copy(r.source),object:copy(r.object),direct_imports:copy(r.direct_imports),
+ original_record_document:copy(a.pins.provider),original_record_pointer:"/rows/"+j,
+ original_record_identity:{method:"JSON.stringify(row, null, 5) + newline",...id},
+ new_next72_partial5_original:true,selected_fresh_import_closure:true,explicit_retained_restore_root:false,
+ root_admission:copy(a.pins.admission),independent_provider_review:copy(a.pins.providerPeer)});
+ I.original_descriptor_tuple_bindings.push({module:r.module,original_descriptor_document:copy(a.pins.provider),
+ original_descriptor_pointer:"/rows/"+j,complete_record_identity:id,source:copy(r.source),object:copy(r.object),
+ direct_imports:copy(r.direct_imports),acceptance_kind:r.acceptance_kind});
+ }
+ I.schema="p196.r94.next67.selected-source-inventory.v1";I.status="SOURCE_ONLY_SELECTED_INPUTS_EXTERNAL_ASSEMBLY_REVIEW_PENDING";
+ I.intended_path=a.paths.inventory;I.previous_inventory=copy(a.pins.oldInventory);
+ I.previous_executed_next72_state={inventory:copy(a.pins.oldInventory),READY:copy(a.pins.oldReady),
+ scope:copy(O.scope),context:copy(O.context),source_assembly:copy(O.source_assembly),
+ source_assembly_independent_review:copy(O.source_assembly_independent_review),constructor:copy(O.constructor),
+ original_status_and_provenance:copy(O.original_status_and_provenance),current_selection_admission:copy(O.current_selection_admission),
+ source_conservation:copy(O.source_conservation),prospective_dependency_scope:copy(O.prospective_dependency_scope)};
+ I.context={...copy(O.context),actual_parent_commit:T.evidence_commit,actual_parent_tree:T.evidence_tree,
+ checkpoint_source_base:null,checkpoint_manifest:null,current_executed_originals:200,prospective_selected_originals:205,
+ checkpoint_precision:"Root binds the exact checkpoint and candidate file map separately; comparison base is unchanged."};
+ I.original_failed_next72=context(a);
+ I.original_status_and_provenance={executed_READY:copy(a.pins.oldReady),original_partial5_provider:copy(a.pins.provider),
+ provider_independent_review:copy(a.pins.providerPeer),root_intake89:copy(a.pins.intake),root_admission:copy(a.pins.admission),
+ provider_peer_status:"PASS",root_admission_status:"PASS",current_pool:315,executed_original_modules:200,
+ selected_original_modules:205,legacy_modules:166,RAW_modules:39,archives:23,raw_intakes:13,
+ available_rows:84,available_whole_contexts:33,active_RAW:39,archival_RAW:45,new_original_modules:P.rows.map(x=>x.module),
+ whole_original_global_acceptance:null,failed_module:P.original_failure.module,unattempted_suffix:66,original_rebuilds:0,original_replays:0};
+ I.current_selection_admission={root_admission:copy(a.pins.admission),provider_independent_review:copy(a.pins.providerPeer),
+ admitted_total:315,current_executed_originals:200,selected_originals:205,available_rows:84,available_whole_contexts:33,
+ legacy:166,RAW:39,archives:23,raw_intakes:13,active_RAW_if_selected:39,archival_RAW_if_selected:45,
+ whole_original_global_acceptance:null,original_native_successes_newly_admitted:5,no_new_mathematical_credit_for_this_inventory:true};
+ I.prospective_dependency_scope={original_modules:205,legacy:166,RAW:39,archives:23,raw_intakes:13,
+ available_rows:84,available_whole_contexts:33,active_RAW_if_selected:39,archival_RAW_if_selected:45};
+
+ I.source_conservation={previous_inventory:copy(a.pins.oldInventory),previous_READY:copy(a.pins.oldReady),
+ removed_fresh_original_successes:P.rows.map(x=>x.module),promoted_whole_original_rows:copy(P.rows),
+ changed_module:F.module,previous_source:copy(previousFirst.source.pin),selected_source:copy(F.source),unchanged_audit:copy(F.audit),
+ repair_contract:copy(a.pins.repair),independent_repair:copy(a.pins.repairPeer),
+ all66_other_complete_module_records_literal:exact(I.selected_fresh_modules.slice(1),O.selected_fresh_modules.slice(6)),
+ all66_other_target_records_literal:exact(I.selected_target_records.slice(1),O.selected_target_records.slice(6)),
+ all67_complete_audits_literal:exact(I.selected_fresh_modules.map(x=>x.audit),O.selected_fresh_modules.slice(5).map(x=>x.audit)),
+ all102_complete_public_interfaces_literal:exact(I.complete_public_interfaces,O.complete_public_interfaces.slice(14)),
+ all200_original_source_map_records_literal:exact(I.original_dependency_source_map.slice(0,200),O.original_dependency_source_map),
+ all200_original_descriptor_tuples_literal:exact(I.original_descriptor_tuple_bindings.slice(0,200),O.original_descriptor_tuple_bindings),
+ full_old_graph_edges_order_literal:exact(I.complete_import_graph.edges,O.complete_import_graph.edges),
+ full_old_graph_topological_order_literal:exact(I.complete_import_graph.topological_order,O.complete_import_graph.topological_order),
+ complete_inverse_sidecar_path:a.paths.inventoryConservation};
+ for(const [k,v] of Object.entries(I.source_conservation))if(/literal$/.test(k))need(v,k);
+ I.constructor={selected:copy(a.pins.builder),integrity_helper:copy(a.pins.integrity),invocation:"buildInventory(arguments, integrity)",
+ complete_arguments_in_conservation:true,existing_proofs_not_reexecuted:true};
+ I.source_assembly={author:"verification_route",scope:"Exact input identities, complete-record conservation, original promotion and import graph",
+ external_independent_review:"PENDING",prior_reviews_preserved:true,proof_execution:false};
+ I.source_assembly_independent_review=null;
+ I.qualifications.current_next67_after_next72_precision="Only the five measured successes become original imports; the failed finite_one_eight_cases private proof repair is the sole fresh source change. Historical selection records remain literal and are superseded only for this current selection by the explicit new record.";
+ I.qualifications.excluded_current_scope=["Root95 restoration adapter","c55/c70 foreign closure","All new source mathematics outside executed72"];
+ I.native_result="NEXT67_NOT_RUN";I.native_launch_ready=false;
+ return I;
+}
+function buildReady(a,I,u){
+ gates(a);const O=a.oldReady,R=copy(O),P=a.provider,T=a.intake,G=I.complete_import_graph;
+ R.schema="p196-r94-next67-one-hundred-two-mixed205-dependencies-v1";R.path=a.paths.ready;
+ R.status="READY_EXACT_ORIGINAL_INPUTS";
+ R.preparation_status="Five measured next72 successes are admitted original inputs. Fresh67/102/681 retains66 whole other records and all67 audits; only the failed private finite_one_eight_cases proof is repaired. Current external DATA/FINAL and activation remain separate.";
+ R.previous_executed_next72_selection_review=copy(O.selection_review);
+ R.previous_executed_next72_control_fragments=copy(O.current_source_control_fragments);
+ R.previous_active_dependency_descriptor=copy(a.pins.oldReady);
+ R.modules=copy(O.modules).concat(copy(P.rows));R.archives=copy(O.archives).concat(copy(P.archives));
+ R.raw_intakes=copy(O.raw_intakes).concat(copy(P.raw_intakes));
+ need(P.reports.length===0,"no invented reports");R.reports=copy(O.reports);
+ R.selected_module_count=205;R.actual_current_kind_counts.RAW_OFFICIAL_CHECKER_RECEIPTS=39;
+ R.requested_roots=copy(G.requested_roots);R.fresh_import_roots=copy(G.fresh_import_roots);
+ R.retained_original_restore_roots=copy(G.retained_original_restore_roots);
+ R.binding_contract="Preserve all200 executed original descriptors literally; append only the five individually accepted next72 successes. Restore166legacy+39RAW originals with zero accepted proof rebuild/replay. Whole original acceptance stays null; the original finite_one_eight_cases failure and66 unattempted modules are retained. No foreign restoration adapter or source-family expansion.";
+ R.current_source_control_fragments=copy(a.pins.controls);
+ R.selected_current_control_pins.runner=copy(a.controls.runner.pin);R.selected_current_control_pins.registry=copy(a.controls.registry.pin);
+ R.selected_current_control_pins.workflow_template=copy(a.controls.workflow_template.pin);
+ R.selected_target_order=copy(I.fresh_import_order);R.fresh_scope=copy(I.scope);
+ R.target_source_toolchain_imports=copy(G.fresh_direct_toolchain_imports);
+ const originals=new Set(R.modules.map(x=>x.module));
+ Object.assign(R.dependency_graph,{requested_original_roots:copy(G.requested_roots),original_provider_count:205,
+ original_project_edges:G.edges.filter(([m,d])=>originals.has(m)&&originals.has(d)).length,
+ original_explicit_edges:G.edges.filter(([m])=>originals.has(m)).length,raw_original_provider_count:39,
+ fresh_modules:copy(I.fresh_import_order),fresh_project_edges:G.edges.filter(([m,d])=>!originals.has(m)&&d.startsWith("P196.")).length,
+ topological_order:copy(G.topological_order),edges:copy(G.edges),
+ root_policy:{fresh_import_roots:copy(G.fresh_import_roots),retained_original_restore_roots:copy(G.retained_original_restore_roots)},
+ minimal_fresh_import_closure:copy(G.minimal_fresh_import_closure)});
+ Object.assign(R.resource_limits,{native_targets:67,official_target_replays:67,explicit_imported_type_examples:102,
+ accepted_dependency_modules:205,selected_dependency_modules:205,full_explicit_audit_arguments:681,fresh_target_imported_audit_processes:67});
+ const A=R.available_R94_originals,OA=O.available_R94_originals;
+ A.available_rows=copy(OA.available_rows).concat(copy(P.rows));
+ A.available_archives=copy(OA.available_archives).concat(copy(P.archives));
+ A.available_raw_intakes=copy(OA.available_raw_intakes).concat(copy(P.raw_intakes));
+ A.available_row_count=84;A.available_whole_context_count=33;A.active_R94_rows=39;A.archival_only_R94_rows=45;
+ A.previous_latest_original_provider=copy(OA.latest_original_provider);A.previous_latest_original_intake=copy(OA.latest_original_intake);
+ A.previous_latest_root_acceptance=copy(OA.latest_root_acceptance);
+ A.latest_original_provider=copy(a.pins.provider);A.latest_original_provider_self_path=a.pins.provider.path;
+ A.latest_original_intake=copy(a.pins.intake);A.latest_root_acceptance=copy(a.pins.admission);
+ A.latest_original_global_acceptance=null;A.latest_run_conclusion="failure";
+ A.current_accepted_total=315;A.admitted_total_before_this_append=310;A.prospective_total_only_after_root_admission=315;
+ A.root_acceptance_pending=false;A.active_descriptor_mutated=false;
+ A.active_R94_module_names=R.modules.filter(x=>x.acceptance_kind==="RAW_OFFICIAL_CHECKER_RECEIPTS").map(x=>x.module);
+ const active=new Set(A.active_R94_module_names);
+ A.archival_only_R94_module_names=A.available_rows.filter(x=>!active.has(x.module)).map(x=>x.module);
+ need(A.active_R94_module_names.length===39&&A.archival_only_R94_module_names.length===45,"availability split");
+ for(const key of Object.keys(A))if(key.startsWith("active_R94_fields_describe_"))A[key]=false;
+ A.active_R94_fields_describe_current205_proposal=true;A.previous79_rows_literal=true;A.previous32_contexts_literal=true;
+ A.new_next72_partial5_rows_literal=true;A.new_next72_whole_failed_context_literal=true;
+ A.original_next72_partial5_append={provider:copy(a.pins.provider),independent_review:copy(a.pins.providerPeer),
+ root_intake:copy(a.pins.intake),root_admission:copy(a.pins.admission),source:T.source_commit,evidence:T.evidence_commit,
+ run:T.run_id,job:T.job_id,attempt:T.attempt,whole_global_acceptance:null,
+ successful_modules:5,successful_endpoints:14,successful_inputs:105,failed_module:P.original_failure.module,
+ unattempted_modules:66,old_rows_literal:true,old_contexts_literal:true};
+ A.active_descriptor_precision="Available84 rows/33 original contexts; this prospective descriptor selects39 RAW originals with45 archival-only rows. The executed descriptor remains200 originals until root activates the separately reviewed candidate.";
+ A.prospective_next_selection={original_modules:205,RAW:39,legacy:166,archives:23,raw_intakes:13};
+ A.unselected_new_R94_rows=[];A.new_provider_available_rows_selected_into_active_descriptor=true;
+ R.original_current_accepted_total=315;R.original_failed_next72=context(a);
+
+ const oldReview=O.selection_review;
+ R.selection_review={scope:copy(I.scope),native_launch_readiness:"PENDING_EXTERNAL_DATA_FINAL_AND_ROOT_ACTIVATION",
+ source_inventory:copy(a.pins.inventory),independent_source_assembly:null,
+ selected_source_reviews:uniquePins(copy(oldReview.selected_source_reviews).concat([a.pins.repairPeer])),
+ current_controls:copy(a.pins.controls),control_delta:copy(a.pins.controls),independent_control_delta:null,
+ original_partial5_provider:copy(a.pins.provider),independent_original_partial5:copy(a.pins.providerPeer),
+ original_partial5_root_admission:copy(a.pins.admission),actual_parent_commit:T.evidence_commit,
+ actual_parent_tree:T.evidence_tree,comparison_base_commit:O.comparison_base_commit,comparison_base_tree:O.comparison_base_tree,
+ previous_executed_READY:copy(a.pins.oldReady),build_program:copy(a.pins.builder),
+ build_precision:"Complete pure-data constructor with exact source/control text inverses and whole JSON conservation; current independent DATA is externally bound by root manifest.",
+ remaining:["Independent current source/control/READY review","Exact manifest/workflow/candidate FINAL","Root fresh guard and one CAS"],
+ prior_executed_source_controls_READY_review:copy(a.pins.priorData),prior_executed_actual_FINAL:copy(a.pins.priorFinal),
+ selected_private_finite_repair:copy(a.pins.repair),selected_private_finite_repair_independent:copy(a.pins.repairPeer),
+ current_external_DATA_review:null};
+ R.final_controls_prepared=false;R.native_launch_ready=false;R.remaining=copy(R.selection_review.remaining);
+ need(R.modules.length===205&&R.archives.length===23&&R.raw_intakes.length===13,"selected schema205/23/13");
+ need(exact(R.modules.slice(0,200),O.modules)&&exact(R.archives.slice(0,22),O.archives)&&exact(R.raw_intakes.slice(0,12),O.raw_intakes),"whole old providers literal");
+ need(exact(A.available_rows.slice(0,79),OA.available_rows)&&exact(A.available_archives.slice(0,32),OA.available_archives)
+ &&exact(A.available_raw_intakes.slice(0,OA.available_raw_intakes.length),OA.available_raw_intakes),"whole availability prefixes literal");
+ return R;
+}
+return {buildInventory,buildReady,context,graph};
+})()
