@@ -1,0 +1,22 @@
+"use strict";
+const fs=require("fs"),path=require("path"),vm=require("vm");
+const root=path.resolve(process.argv[2]||"."),out=process.argv[3];
+if(!out)throw Error("Usage: node REPRODUCE_DATA.cjs REVIEW_ROOT OUTPUT_JSON");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const recipe=JSON.parse(read("DATA_INPUT_RECIPE.json"));
+const helper=read(recipe.hash_helper.file);
+const H=vm.runInNewContext(helper+"\n({fingerprint,canon,utf8,sha1bytes,sha256bytes,hashEntries,buildGitTree})",Object.create(null));
+const verify=(s,b)=>{const x=H.fingerprint(s);for(const k of ["bytes","sha256","git_blob_sha1","mode"])if(x[k]!==b[k])throw Error("Input identity mismatch: "+b.file+" / "+k);};
+verify(helper,recipe.hash_helper);
+const files={};
+for(const r of recipe.inputs){const s=read(r.file);verify(s,r);files[r.key]=s;}
+const rowsText=read(recipe.rows.file),mapsText=read(recipe.maps.file),checker=read(recipe.checker.file),expected=read(recipe.expected.file);
+verify(rowsText,recipe.rows);verify(mapsText,recipe.maps);verify(checker,recipe.checker);verify(expected,recipe.expected);
+const maps=JSON.parse(mapsText),rows=JSON.parse(rowsText).tree;
+const check=vm.runInNewContext(checker+"\nreviewTwentiethCurrentOriginalContext",Object.create(null));
+const report=check({files,rows,path_to_body:maps.path_to_body,coverage:maps.coverage,hash_helper:helper},H);
+const text=H.canon(report)+"\n";
+fs.writeFileSync(out,text);
+if(text!==expected)throw Error("Independent report differs from frozen report");
+if(report.failed.length)throw Error("Independent DATA failures");
+process.stdout.write(JSON.stringify({status:report.status,check_count:report.check_count,failed:0,report:H.fingerprint(text)})+"\n");
