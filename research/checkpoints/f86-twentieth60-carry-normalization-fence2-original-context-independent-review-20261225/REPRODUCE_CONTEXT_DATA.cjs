@@ -1,0 +1,15 @@
+"use strict";
+const fs=require("fs"),path=require("path"),root=path.resolve(process.argv[2]||"."),out=process.argv[3];
+if(!out)throw Error("usage: node REPRODUCE_CONTEXT_DATA.cjs PACKET OUTPUT_JSON");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8"),R=JSON.parse(read("DATA_INPUT_RECIPE.json"));
+const H=eval(read(R.hash_helpers.file)+"\n({fingerprint,canon})");
+const pin=(s,p)=>["bytes","sha256","git_blob_sha1","mode"].every(k=>H.fingerprint(s)[k]===p[k]);
+if(!pin(read(R.hash_helpers.file),R.hash_helpers))throw Error("helper identity");
+const map=rows=>Object.fromEntries(rows.map(x=>{const s=read(x.physical_file);if(!pin(s,x))throw Error("input identity "+x.logical_file);return[x.logical_file,s];}));
+const parts=R.components.map(x=>{const s=read(x.file);if(!pin(s,x))throw Error("checker identity");const groups=Object.fromEntries(Object.entries(x.groups).map(([k,rows])=>[k,map(rows)]));return eval(s+"\n"+x.entrypoint)(x.input_kind==="plain_files"?groups.files:groups,H);});
+const report=JSON.parse(JSON.stringify(R.report_template));
+report.checks=parts.flatMap(x=>x.checks);report.check_count=report.checks.length;report.failed=report.checks.filter(x=>!x.pass);report.failed_count=report.failed.length;
+report.status=report.failed.length?"FAIL_TWENTIETH60_CARRY_FENCE2_ORIGINAL_CONTEXT_DATA":"PASS_TWENTIETH60_CARRY_FENCE2_ORIGINAL_CONTEXT_DATA";
+report.components=parts.map((x,i)=>({name:R.components[i].name,check_count:x.check_count,status:x.status}));
+const text=JSON.stringify(report,null,2)+"\n";if(text!==read(R.expected_report.file))throw Error("sealed report differs");
+fs.writeFileSync(out,text);process.stdout.write(JSON.stringify({checks:report.check_count,failed:report.failed_count})+"\n");
