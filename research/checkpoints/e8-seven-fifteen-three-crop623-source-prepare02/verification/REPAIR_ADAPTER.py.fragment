@@ -1,0 +1,142 @@
+    repair = STAGING["normalization_repair"]
+    need(stage["normalization_repair"] == specification["normalization_repair"] == repair and
+         repair["schema"] == "e8-three-source-normalization-repair-fixed-binding-v1" and
+         repair["status"] == "EXACT_CURRENT_THREE_REPAIR_SOURCES_REVIEWED_UNCOMPILED" and
+         repair["no_accepted_recompilation"] is True and len(repair["targets"]) == 3,
+         "Fixed normalization repair authority differs")
+    repair_inputs = {}
+    for label in ("source_packet", "source_api", "dependencies", "author_custody",
+                  "root_review", "root_checks", "observed_native_failure"):
+        repair_inputs[label] = read_json(pinned(bundle,
+            {key: repair[label][key] for key in ("path", "sha256", "bytes")}))
+    repair_root = repair_inputs["root_review"]
+    need(repair_root == repair["root_expected_fields"] and
+         repair_root["schema"] == "p196.e8.native3-normalization-repair.root-source-interface.v1" and
+         repair_root["status"] == "ROOT_SOURCE_REPAIR_INTERFACE_PASS_UNCOMPILED" and
+         repair_root["scope"] == {"targets": 3, "endpoints": 5,
+                                  "required_accepted_records": 101, "same_cohort_pending_edges": 2} and
+         repair_root["headers_preserved"] == 36 and
+         repair_root["entire_public_declarations_preserved"] == 5 and
+         repair_root["edit_groups"] == [7, 13, 21] and
+         repair_root["native_acceptance"] is None,
+         "Complete current root source-repair interface receipt differs")
+    for root_field, repair_field in (("packet", "source_packet"), ("API", "source_api"),
+                                     ("author_custody", "author_custody"),
+                                     ("checks", "root_checks"),
+                                     ("observed_failure", "observed_native_failure")):
+        need(repair_root[root_field] ==
+             {key: repair[repair_field][key] for key in ("git_blob", "sha256", "bytes")},
+             "Current repair root authority pin differs: " + root_field)
+    repair_checks = repair_inputs["root_checks"]
+    need(repair_checks["schema"] == repair["root_checks_schema"] and
+         repair_checks["status"] == repair["root_checks_status"] == "PASS_SOURCE_ONLY" and
+         len(repair_checks["checks"]) == repair_root["check_count"] == 272 and
+         all(item["pass"] is True for item in repair_checks["checks"]) and
+         repair_inputs["observed_native_failure"]["accepted_modules"] == 0 and
+         repair_inputs["observed_native_failure"]["accepted_endpoints"] == 0,
+         "Complete current source-interface checks or observed failure scope differs")
+    repair_packet, repair_api = repair_inputs["source_packet"], repair_inputs["source_api"]
+    repair_deps, repair_custody = repair_inputs["dependencies"], repair_inputs["author_custody"]
+    need(repair_packet["schema"] == "e8-seven-fifteen-three-normalization-repair02-source-packet-v1" and
+         repair_packet["status"] == "SOURCE_ONLY_UNCOMPILED" and
+         repair_packet["target_order"] == TARGET_ORDER and len(repair_packet["targets"]) == 3 and
+         repair_packet["current_api"] == repair_root["API"] and
+         repair_packet["dependencies"] ==
+         {key: repair["dependencies"][key] for key in ("git_blob", "sha256", "bytes")} and
+         repair_api["schema"] == "e8-seven-fifteen-three-normalization-repair02-api-v1" and
+         repair_api["status"] == "SOURCE_ONLY_UNCOMPILED" and
+         repair_api["target_count"] == len(repair_api["targets"]) == 3 and
+         repair_api["endpoint_count"] == 5 and repair_api["own_declaration_count"] == 36,
+         "Current joint repair packet or full source API differs")
+    need(repair_deps["schema"] ==
+         "e8-seven-fifteen-three-normalization-repair02-complete-dependencies-v1" and
+         repair_deps["target_order"] == TARGET_ORDER and len(repair_deps["targets"]) == 3 and
+         repair_deps["accepted_dependency_count"] == len(repair_deps["accepted_records"]) == 101 and
+         repair_deps["logical_count"] == 104 and
+         repair_deps["runtime_input_map"] is None and
+         repair_deps["accepted_object_union_created"] is False and
+         repair_custody["candidate"]["commit"] == repair_root["candidate"] and
+         repair_custody["candidate"]["tree"] == repair_root["tree"] and
+         repair_custody["source_packet"] == repair_root["packet"],
+         "Current repair dependency or author-custody binding differs")
+    for index, original in enumerate(specification["targets"]):
+        name = original["module"]
+        current_binding = repair["targets"][index]
+        current_packet = repair_packet["targets"][index]
+        current_api = repair_api["targets"][index]
+        current_deps = repair_deps["targets"][index]
+        current_root = repair_root["sources"][index]
+        current_pin = {key: original[key] for key in ("git_blob", "sha256", "bytes")}
+        previous_api = source_apis[name]
+        need(name == current_binding["module"] == current_packet["module"] ==
+             current_api["module"] == current_deps["module"] == current_root["module"] and
+             current_packet["source"] == current_api["source"] == current_deps["source"] ==
+             current_root["source"] == current_pin ==
+             {key: current_binding["current_source"][key]
+              for key in ("git_blob", "sha256", "bytes")} and
+             current_packet["baseline_source"] == current_api["baseline_source"] ==
+             current_root["baseline_source"] == original["historical_source"] ==
+             {key: current_binding["historical_source"][key]
+              for key in ("git_blob", "sha256", "bytes")} and
+             current_packet["exact_inverse"] == current_api["exact_inverse"] ==
+             current_root["exact_inverse"] ==
+             {key: current_binding["exact_inverse"][key]
+              for key in ("git_blob", "sha256", "bytes")},
+             "Exact old/current repair source and inverse pins differ: " + name)
+        need(current_api["namespace"] == original["namespace"] and
+             current_api["imports"] == current_packet["imports"] ==
+             current_deps["imports"] == original["imports"] and
+             current_api["options"] == original["options"] and
+             current_api["printed_endpoints"] == original["endpoints"] and
+             current_api["native_acceptance"] is False and
+             current_api["prior_source_api"] ==
+             {key: STAGING["current_mathematical_reviews"][name]["api"][key]
+              for key in ("git_blob", "sha256", "bytes")} and
+             repair_deps["accepted_records"] == source_dependency_records[name],
+             "Current repair changed a source interface or accepted record: " + name)
+        before = pinned(bundle, {key: current_binding["historical_source"][key]
+                                 for key in ("path", "sha256", "bytes")}).read_text(encoding="utf-8")
+        after = pinned(bundle, {key: current_binding["current_source"][key]
+                                for key in ("path", "sha256", "bytes")}).read_text(encoding="utf-8")
+        inverse = read_json(pinned(bundle, {key: current_binding["exact_inverse"][key]
+                                           for key in ("path", "sha256", "bytes")}))
+        need(inverse["baseline"] == original["historical_source"] and
+             inverse["current"] == current_pin and
+             len(inverse["groups"]) == current_binding["group_count"] == [7, 13, 21][index] and
+             all(ord(character) <= 65535 for character in before + after),
+             "Fixed inverse or UTF-16/code-point offset qualification differs: " + name)
+        pieces, cursor = [], 0
+        for group in inverse["groups"]:
+            start = group["old_start_utf16"]
+            need(type(start) is int and cursor <= start <= len(before) and
+                 before[start:start + len(group["old"])] == group["old"],
+                 "Forward normalization source region differs: " + name)
+            pieces.extend((before[cursor:start], group["new"]))
+            cursor = start + len(group["old"])
+        pieces.append(before[cursor:])
+        need("".join(pieces) == after, "Full forward normalization inverse differs: " + name)
+        restored = after
+        for group in inverse["groups"]:
+            start = group["old_start_utf16"]
+            need(restored[start:start + len(group["new"])] == group["new"],
+                 "Reverse normalization source region differs: " + name)
+            restored = restored[:start] + group["old"] + restored[start + len(group["new"]):]
+        need(restored == before, "Full reverse normalization inverse differs: " + name)
+        need(current_api["declaration_count"] == len(current_api["declarations"]) ==
+             current_binding["declaration_count"] == [8, 13, 15][index] and
+             [(item["name"], item["kind"], item["private"], item["header"])
+              for item in current_api["declarations"]] ==
+             [(item["name"], item["kind"], item["private"], item["header"])
+              for item in previous_api["declarations"]] and
+             current_api["public_endpoint_count"] == len(current_api["public_types"]) ==
+             current_binding["public_endpoint_count"] == [1, 2, 2][index] and
+             [item["definition"] for item in current_api["public_types"]] ==
+             [item["definition"] for item in previous_api["public_types"]],
+             "A complete declaration header or public proof changed: " + name)
+        for declaration in current_api["declarations"]:
+            need(after[declaration["start_utf16"]:declaration["type_end_utf16"]] ==
+                 declaration["header"] and
+                 after[declaration["start_utf16"]:declaration["end_utf16"]] ==
+                 declaration["definition"],
+                 "Current complete declaration span differs: " + name + "." + declaration["name"])
+        source_apis[name], source_packets[name] = current_api, current_packet
