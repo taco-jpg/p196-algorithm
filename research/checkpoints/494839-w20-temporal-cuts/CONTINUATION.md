@@ -1,15 +1,29 @@
-# Root201 continuation
+# P196 checkpoint202
 
-Continue immediately. P196, ordinary196, whole W20cap and originalN12 remain UNDECIDED. Host OFFLINE; no host probing. Parent 98d86c35532ac24a0869ce94c9887f5f723fe71c. Root owns research/494839-cp126-source-progress and Issue505 comment8075880930. Runtime alone owns all original/native intake.
+P196, ordinary196, W20cap and originalN12 remain UNDECIDED.
 
-Fresh51 complete finite packet: HANDOFF72c6c0d0b481f32dc878a4d35142b865faa64dac,12sources/519own55called/271prints/200partitions.40dead36,11live36,84terminal45; SOURCE_ONLY, peer/native pending. Semantic preparing84phase45 lookup against135old+93third; not invoked. Existing original1814nodes3460bits/22parts remains sole computation, never replay.
+Parent: d90277c9df5a113e580d15050dd65bf5f4733348. Recorded 2026-12-27 12:16:53 UTC. The existing research branch remains research/494839-cp126-source-progress.
 
-Late162 saved-data peer90210 PASS: HANDOFFc555dc53483558bd51d37ab2019c4c3e4fc0912f. Frontier completing47-source161dead-by65/53singleton/87to9 bridge; source-only. Root118=[12,14,12,6,9]; old87 retained0,1,3,4,9,11,13,23,24. Existing original3728nodes7454bits/39parts remains sole computation.
+## Actual mathematics saved
 
-Root extracted saved root118 context485 DAG:167 reachable states;28 terminal-co-reachable states and40edges. Phases53..59 singleton; omitted inlets53..57 forced[1,0,0,1,1]. All40 alternatives retained. PROFILEdd3087b511867156f3802d60537d805680e99154; extractioncode78f6db102c3a03363b1693418507318a6e818b7a; draftLean56da8ebd6824e1f13cbcd00d2d47c23fae15f17d; obligations33d2f06bc47b3d6c3cc9e2abd879ce7b050c20ed. Need forward reachable certificates and backward live/edge certificates with same actual omitted suffix norm, then caps/base/width>=5/phase53singleton theorem; compose Frontier width15/h27/h36. Not Lean-verified. Investigate temporal coupling of that SAME suffix; do not fix arbitrary inlet bits or infer global196 occurrence.
+The complete local80 result, two local obstruction sources, repaired nine-separator API and761-check peer packet are retained. The local contradiction forces the omitted coefficient through9,18,8 and conflicts with the required phase58 fourth coefficient1. It is a necessary actual-row obstruction, not a cap construction.
 
-Purehead25 Root265release db782d6706cbac5fac5ed8265ded1bd97ae25f75, activationd4ddae78,run52101982706 completedSUCCESS perRuntime metadata. Original intake still Runtime-only; no theorem acceptance from jobstatus alone. LatePrefixTransport Root446release20993913d4236a997abcf59e78d0630272ed8371, candidate6c22fb6dedc708ce31d817fc040ba5f7c9673ac6, ready tree2daa65d2ff0f0b5dd98b2cbe852a471f02da51cd; Runtime authorized one exact activation afterfreshguards. Both1subject/24imports/25modules/3prints/fixed35; no successful old source replay.
+The new seven-source root118 profile bridge retains all167 reachable states,28 terminal-live states and40 surviving alternatives. Its caps_root118_excluded endpoint uses only one capsB sequence, base0/80/160, width>=6 and actual phase53 prefix[12,14,12,6,9]. Source and API are complete; native acceptance is pending. The older source-only Outer53ResidualCover already omitted this prefix, so this work supplies a smaller actual-row formalization rather than a new computational-discovery claim.
 
-Archive combinedRoot599peer01822c0a432a81468fe90902b4806047bbb3d4f5 closed; finalHANDOFFf68e297e134cde0d0e1008ea4705922a39828cf2, candidateacd458336afbd03fdc3ba8d022684133f5f497c0, sole stage28c6dbf3. Root exactboundary review next; no archive request/retry/outcomeadoption. Runtime solely handles released existingarchive transfer. All native/diagnostic qualifications unchanged.
+The new four composition sources and all14 public prints are saved: finite Fresh84 partition, exact actual provider use, pending-third closure, and residual24-to-Fresh43 context. Original code/base/rows/width/h27/h36 remain explicit. Literal overlap never supplies an old entry code.
 
-All actual new sources, controls, fullAPI/peer packets and profile are indexed in PACKET_ALIASES; no summaries-only checkpoint. Continue after publication.
+The Fresh84 lookup completed exactly once:19,152 literal pairs;13 earlier-provider matches,28 pending-third matches,43 unmatched with102 linked incidences. Its original result is c4177747fc09f2a15927a9da0b888ae3ff92c35d. Runtime verified exact remote bytes after the quota pause. NEVER rerun this lookup. Fresh43 recurrence has NOT been invoked; its input draft preserves every original context identity. Any new recurrence must reuse saved old87 physical/guard records for identical phase,prefix,bit states.
+
+The47-source Late161/old87-to9 source packet has complete independent45971-check review but remains NOT_INVOKED. This is distinct from the earlier47-module job whose archived original log is still being authenticated.
+
+## Runtime recovery
+
+Host remains offline; use exact Git and hosted CI. Do not probe the host or repeat successful subjects. Runtime owns all original endpoints and the three retained job payloads. Head25 and LatePrefix each actually passed with three clean expected axiom outputs; raw-object decode/install remains separate. Earlier Native47 archive custody succeeded and all17 members/32raw parts are durable; proof adoption remains pending the saved-data authentication.
+
+Shared V8 resets occurred before Fresh84's first consumed-marker creation and before Runtime's raw-part read. The marker's absence was checked; it was then created/read back before the single successful lookup. The original completed call must never be repeated. Git quota recovered12:10:16UTC after a shared pause with no identity/provider bypass.
+
+## Continuing ownership
+
+Root: finish exact composition review and prepare the new Fresh43 continuation with old-record reuse. Semantic: seal seven-source Live118 profile bridge and coordinate independent review. Frontier: complete Fresh51 source review, then profile/composition review. Runtime: authenticate/decode retained native data and compile only new or concretely repaired subjects. These are ongoing tasks, not stopping conditions.
+
+Every actual artifact is reachable through PACKET_ALIASES.json. The alias map reuses earlier identical blobs and records only321 new leaves. Incomplete/uncompiled .lean.txt sources remain excluded from the verified build. Preserve every failed/consumed record and all existing checkpoints.
