@@ -1,0 +1,194 @@
+import P196.Direct196Overflow.NongrowingNineCount
+import P196.Drafts.Agent7OddNooverflowFibers.OddCanonical
+import P196.Drafts.Agent7OddNooverflowFibers.OddCounts
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Occurrence-sensitive bounds for the complete odd no-overflow fiber.
+The exact center relation, count recurrence, and whole-word completeness are
+imported unchanged. No scalar table or inverse frontier is recomputed.
+-/
+namespace Direct196Overflow.NongrowingOddNineCount
+
+open P196.Agent9.InverseFibers
+open P196.Agent7.OddFibers
+open Direct196Overflow.NongrowingNineCount
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Attaining half-word: one nine and one interior even coefficient per pair. -/
+def pairedNines : Nat → List Symbol
+  | 0 => []
+  | k+1 => 9 :: 2 :: pairedNines k
+
+def nineSharpHalf (k : Nat) : List Symbol := 11 :: pairedNines k
+
+/-- Normalized center digit; the target coefficient is twice this value. -/
+def nineSharpCenter (k : Nat) : Fin 10 :=
+  ⟨k%2, by have h := Nat.mod_lt k (by decide : 0<2); omega⟩
+
+/-- The odd endpoint selects one adjacent pair of exact carry counts. -/
+theorem odd_inverse_nine_count_bound (ss : List Symbol) (v : Fin 10) :
+    oddInverseCount ss v ≤ fib (nineCount ss+2) := by
+  have envelope := run_nine_count_bound ss 0 initial
+    (by decide) (by decide) (by decide)
+  have total := envelope.2.2
+  simp only [Nat.zero_add,Counts.U,Counts.V] at total
+  unfold oddInverseCount oddEndpoint
+  split <;> omega
+
+theorem canonical_odd_nine_count_bound (ss : List Symbol) (v : Fin 10) :
+    (canonicalOddPreimages ss v).length ≤ fib (nineCount ss+2) := by
+  have filterBound := List.length_filter_le
+    (fun w : List Nat × Nat => decide (0<w.1.headD w.2))
+    (oddPreimages ss v 0)
+  apply Nat.le_trans filterBound
+  rw [odd_preimages_length]
+  exact odd_inverse_nine_count_bound ss v
+
+private theorem pairedNines_snoc (k : Nat) :
+    pairedNines (k+1) = pairedNines k ++ [9,2] := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+      change 9 :: 2 :: pairedNines (k+1) =
+        9 :: 2 :: (pairedNines k ++ [9,2])
+      rw [ih]
+
+private theorem pairedNines_count (k : Nat) :
+    nineCount (pairedNines k) = k := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simp [pairedNines,nineCount,ih]
+
+private theorem nineSharpHalf_count (k : Nat) :
+    nineCount (nineSharpHalf k) = k := by
+  simp [nineSharpHalf,nineCount,pairedNines_count]
+
+private theorem paired_step (c : Counts) :
+    advance 2 (advance 9 c) = ⟨c.c,c.c+c.d,c.a+c.b,c.b⟩ := by
+  rw [advance_nine_counts,advance_formula]
+  rfl
+
+private theorem nineSharp_counts (k : Nat) :
+    run (nineSharpHalf k) initial =
+      if k%2=0 then ⟨fib k,fib (k+1),0,0⟩
+      else ⟨0,0,fib (k+1),fib k⟩ := by
+  induction k with
+  | zero =>
+      simp only [nineSharpHalf,pairedNines,run,first_eleven_eq_nine]
+      rfl
+  | succ k ih =>
+      have halfStep : nineSharpHalf (k+1) = nineSharpHalf k ++ [9,2] := by
+        unfold nineSharpHalf
+        rw [pairedNines_snoc]
+        rfl
+      have step : run (nineSharpHalf (k+1)) initial =
+          advance 2 (advance 9 (run (nineSharpHalf k) initial)) := by
+        rw [halfStep,run_append]
+        rfl
+      rw [step,paired_step,ih]
+      by_cases hk : k%2=0
+      · have hk' : (k+1)%2≠0 := by omega
+        simp [hk,hk',fib_succ_succ,Nat.add_comm]
+      · have hk' : (k+1)%2=0 := by omega
+        simp [hk,hk',fib_succ_succ,Nat.add_comm]
+
+/-- The odd bound is attained for every nine budget k by a positive-head
+coefficient-word fiber, with normalized center k modulo two. -/
+theorem odd_nine_count_sharp (k : Nat) :
+    nineCount (nineSharpHalf k)=k ∧
+    (canonicalOddPreimages (nineSharpHalf k) (nineSharpCenter k)).length =
+      fib (k+2) := by
+  refine ⟨nineSharpHalf_count k, ?_⟩
+  have filterEq :
+      canonicalOddPreimages (nineSharpHalf k) (nineSharpCenter k) =
+        oddPreimages (nineSharpHalf k) (nineSharpCenter k) 0 := by
+    apply List.filter_eq_self.mpr
+    rintro ⟨xs,z⟩ h
+    exact decide_eq_true
+      (leading_eleven_odd_positive (pairedNines k) (nineSharpCenter k) xs z h)
+  rw [filterEq,odd_preimages_length]
+  unfold oddInverseCount oddEndpoint
+  rw [nineSharp_counts]
+  by_cases hk : k%2=0
+  · simp [nineSharpCenter,hk,fib_succ_succ,Nat.add_comm]
+  · have hk1 : k%2=1 := by omega
+    simp [nineSharpCenter,hk,hk1,fib_succ_succ,Nat.add_comm]
+
+/-- Nine-free odd targets have at most one no-overflow coefficient encoding.
+This conclusion concerns the exterior half and actual even source center. -/
+theorem odd_actual_nine_free_unique
+    (ss : List Symbol) (v : Fin 10) (xs ys : List Nat) (z w : Nat)
+    (hnine : nineCount ss=0)
+    (hx : OddActualFiber ss v xs z) (hy : OddActualFiber ss v ys w) :
+    xs=ys ∧ z=w := by
+  have bound : (oddPreimages ss v 0).length≤1 := by
+    rw [odd_preimages_length]
+    simpa only [hnine,Nat.zero_add,fib] using odd_inverse_nine_count_bound ss v
+  have hx' := (mem_oddPreimages ss v 0 xs z).mpr
+    ((oddPath_iff_actual ss v xs z).mpr hx)
+  have hy' := (mem_oddPreimages ss v 0 ys w).mpr
+    ((oddPath_iff_actual ss v ys w).mpr hy)
+  have same : (xs,z)=(ys,w) := by
+    cases hlist : oddPreimages ss v 0 with
+    | nil => simp [hlist] at hx'
+    | cons a tail =>
+        cases tail with
+        | nil =>
+            have hxs : (xs,z)=a := by simpa [hlist] using hx'
+            have hys : (ys,w)=a := by simpa [hlist] using hy'
+            exact hxs.trans hys.symm
+        | cons _b rest =>
+            have bad : 2+rest.length≤1 := by
+              simpa only [hlist,List.length_cons,Nat.add_assoc,
+                Nat.add_left_comm,Nat.add_comm] using bound
+            omega
+  exact Prod.mk.inj same
+
+/-- Existing completeness upgrades encoding uniqueness to equality of
+arbitrary canonical whole coefficient words. -/
+theorem canonical_odd_nine_free_unique
+    (ss : List Symbol) (v : Fin 10) (q r : List Nat)
+    (hnine : nineCount ss=0)
+    (hq : CanonicalOddFiber ss v q) (hr : CanonicalOddFiber ss v r) :
+    q=r := by
+  obtain ⟨xs,z,hx,_hp,hxe⟩ := canonicalOdd_has_encoding ss v q hq
+  obtain ⟨ys,w,hy,_hr,hye⟩ := canonicalOdd_has_encoding ss v r hr
+  obtain ⟨hxs,hz⟩ := odd_actual_nine_free_unique ss v xs ys z w hnine hx hy
+  subst ys
+  subst w
+  exact hxe.symm.trans hye
+
+private theorem binary_nine_count_zero (ss : List Symbol)
+    (hb : ∀ s∈ss, s.val=0 ∨ s.val=11) : nineCount ss=0 := by
+  revert hb
+  induction ss with
+  | nil => intro _hb; rfl
+  | cons s ss ih =>
+      intro hb
+      have hs : s.val=0 ∨ s.val=11 := hb s (by simp)
+      have h9 : s.val≠9 := by rcases hs with hs | hs <;> omega
+      have ht : ∀ t∈ss, t.val=0 ∨ t.val=11 := by
+        intro t ht
+        exact hb t (by simp [ht])
+      simpa only [nineCount,if_neg h9] using ih ht
+
+/-- The zero/eleven target class has a unique nongrowing odd coefficient
+predecessor whenever one exists. No orbit-ancestry conclusion is asserted. -/
+theorem binary_zero_eleven_odd_unique
+    (ss : List Symbol) (q r : List Nat)
+    (hb : ∀ s∈ss, s.val=0 ∨ s.val=11)
+    (hq : CanonicalOddFiber ss 0 q) (hr : CanonicalOddFiber ss 0 r) :
+    q=r := by
+  exact canonical_odd_nine_free_unique ss 0 q r
+    (binary_nine_count_zero ss hb) hq hr
+
+#print axioms odd_inverse_nine_count_bound
+#print axioms canonical_odd_nine_count_bound
+#print axioms odd_nine_count_sharp
+#print axioms odd_actual_nine_free_unique
+#print axioms canonical_odd_nine_free_unique
+#print axioms binary_zero_eleven_odd_unique
+end Direct196Overflow.NongrowingOddNineCount
