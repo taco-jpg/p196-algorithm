@@ -1,0 +1,18 @@
+function build(input) {
+ const H=new Function(input.hash_helper+";return {utf8,sha256,gitBlob};")(),P=new Function(input.parser+";return {decl};")();
+ const pin=s=>({bytes:H.utf8(s).length,sha256:H.sha256(H.utf8(s)),git_blob:H.gitBlob(H.utf8(s))});
+ const old=P.decl(input.parent.source.raw,"theorem "+input.parent.endpoint);
+ for(const[where,raw,key]of[["source",old.header,"sourceOldPal"],["audit",input.parent.audit.raw,"auditOldPal"]])if(raw.split(input[key]).length!==2)throw Error(where+" node not unique");
+ const header=old.header.replace("theorem "+input.parent.endpoint,"theorem "+input.endpoint).replace(input.sourceOldPal,input.sourceNewPal);
+ const source=["import "+input.parent.module,"import "+input.generic.module,"import "+input.older_f6.module,"",
+ "/-!","SOURCE_ONLY_UNCOMPILED. Whole original24 high parent and SAME j/k/m/w/widths/matchedStop are retained. Inside the existing future-palindrome and high-F7 branch, the older actual M6 is3; if SAME M7=3 and M8=9 then M9<=17. The older public F6 history is aligned through canonical M and W identities. No new caller, cut, free carry or DATA profile is assumed.","-/",
+ input.settings,"namespace "+input.module,"",input.literal_helpers,header+" := "+input.proof,"","#print axioms "+input.endpoint,"end "+input.module,""].join("\n");
+ const oldFq=input.parent.module+"."+input.parent.endpoint,newFq=input.module+"."+input.endpoint;
+ const audit=input.parent.audit.raw.replace("import "+input.parent.module+"\n","import "+input.module+"\n").split(oldFq).join(newFq).replace(input.auditOldPal,input.auditNewPal);
+ const d=P.decl(source,"theorem "+input.endpoint),ad=P.decl(audit,"example");
+ const meta={schema:"p196-actual-high-older-endpoints-v1",status:input.status,module:input.module,source:pin(source),audit:pin(audit),endpoints:[{name:input.endpoint,fully_qualified_name:newFq,arity:d.names.length,arguments:d.names,complete_type:"∀ "+d.domain+", "+d.result,expanded_audit_type:ad.result}],parent:input.parent.source.pin,generic:input.generic.source.pin,older_f6:input.older_f6.pin,native_stages:0};
+ const ledger={schema:"p196-actual-high-older-map-ledger-v1",same_current_witnesses:["j","k","m","w","J","K","N","Q","matchedStop"],unchanged_domain:d.domain,outer_guards:["r=6","D5=14","Cprefix=[4,14,2,16,8]"],inner_guards:["M1=11","Wprefix=[1,6,8,5,6,14]","F5=6"],new_guard:"existing Palindrome(orbit196(t+7)) and14<=F7",same_stop:"Parent supplies stop7; midpoint givesN>=14",canonical_alignments:[{time:"t-8",old:"m0,N0",current:"m,N",transfers:[1,6,7,8,9]},{time:"t-11",old:"w0,Q0",current:"w,Q",transfers:[0,1,2,3,4,5]}],older_chain:[["x","t-12","T",1],["w0","t-11","Q0=T+1",0],["v0","t-10","Q0",0],["s0","t-9","Q0",0],["m0","t-8","Q0=N0=N",1],["k","t-7","Q0+1",0]],generic_call_arity:33,helper_origins:input.helper_origins,source_inverse:{old:pin(input.sourceOldPal),current:pin(input.sourceNewPal)},audit_inverse:{old:pin(input.auditOldPal),current:pin(input.auditNewPal)},qualifications:input.qualifications};
+ const note="The current full24 result retracts exactly to f1009332 by removing the single new conjunction inside the existing palindrome result. Canonical agreement aligns the older public F6 witness M and W with the retained current witnesses; the old M6 split and exact older prefixes are reused. The full33 physical result then excludes12 and bounds M9 in the M7=3/M8=9 arm. All old high27/F17zero conclusions remain literal. No native or finite-DATA inference is claimed.\n";
+ const raws={source,audit,metadata:JSON.stringify(meta,null,2)+"\n",ledger:JSON.stringify(ledger,null,2)+"\n",note};
+ return Object.fromEntries(Object.entries(raws).map(([k,raw])=>[k,{raw,pin:pin(raw)}]));
+}

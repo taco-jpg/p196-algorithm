@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+const read=p=>fs.readFileSync(p,"utf8");
+const pin=s=>{const b=Buffer.from(s,"utf8");return{bytes:b.length,sha256:crypto.createHash("sha256").update(b).digest("hex"),git_blob:crypto.createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex")};};
+const review=new Function(read("author_review.js")+";return review;")();
+const input=JSON.parse(read("AUTHOR_INPUTS.json"));
+const a=JSON.stringify(review(input),null,2)+"\n",b=JSON.stringify(review(input),null,2)+"\n";
+if(a!==b||a!==read("AUTHOR_REPORT.json"))throw Error("whole report mismatch");
+const build=new Function(read("build.js")+";return build;")();
+const outputs=build(JSON.parse(read("BUILD_INPUTS.json")));
+for(const[k,p]of Object.entries({source:"ActualElevenOlderThirdHighOlderExclusion.lean.txt",audit:"ImportedAudit.lean.txt",metadata:"ENDPOINTS.json",ledger:"PROVENANCE.json",note:"NOTE.md"}))if(outputs[k].raw!==read(p))throw Error("output mismatch "+k);
+process.stdout.write(JSON.stringify({status:"PASS_DATA_ONLY",report:pin(a),native_stages:0})+"\n");
