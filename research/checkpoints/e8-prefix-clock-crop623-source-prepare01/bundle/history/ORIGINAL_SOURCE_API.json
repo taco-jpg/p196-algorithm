@@ -1,0 +1,2156 @@
+{
+  "schema": "e8-four-head-prefix-clock-source-api-v1",
+  "status": "EXACT_SOURCE_API_ONLY_UNCOMPILED",
+  "source": {
+    "git_blob": "913aaca0f26d30b506cac5f004d901a676a951cf",
+    "sha256": "1cb7fc278d234e0b158f63089e28131867380bf328b732fe00191fc749d679d4",
+    "bytes": 66347
+  },
+  "module": "P196.NeutralNineCap.EightBulkFourHeadPrefixClockExclusion",
+  "namespace": "NeutralNineCap.EightBulkFourHeadPrefixClockExclusion",
+  "imports": [
+    "P196.NeutralNineCap.EightBulkLocalColumns",
+    "P196.NeutralNineCap.EightBulkLeftBoundaryCropClock"
+  ],
+  "options": [
+    "set_option autoImplicit false",
+    "set_option Elab.async false",
+    "set_option maxHeartbeats 4000000",
+    "set_option maxRecDepth 1000"
+  ],
+  "declarations": [
+    {
+      "name": "PrefixTrace",
+      "kind": "structure",
+      "private": true,
+      "start_utf16": 2250,
+      "type_end_utf16": 2312,
+      "end_utf16": 2719,
+      "header": "private structure PrefixTrace (A L H : Nat → Nat → Nat) : Prop",
+      "definition": "private structure PrefixTrace (A L H : Nat → Nat → Nat) : Prop where\n  high_bits : ∀ u j, H u j≤1\n  low : ∀ u j, 8≤j → j≤11 → L u (j+1)=(A u j+L u j)/10\n  high : ∀ u j, 8≤j → j≤11 → H u j=(A u j+H u (j+1))/10\n  step : ∀ u, 8≤u → u≤14 → ∀ j, 8≤j → j≤11 →\n    A (u+1) j=if u%2=0 then\n      (A u j+L u j)%10+(A u (j-1)+H u j)%10\n    else (A u j+L u j)%10+(A u j+H u (j+1))%10\n  left_low : ∀ u, 8≤u → u≤14 → L u 8=u%2\n  even_bulk : ∀ u, (u=8 ∨ u=10 ∨ u=12 ∨ u=14) → A u 7=0",
+      "header_pin": {
+        "git_blob": "15a1c6dac8a42d298cf139fc805949a789129b5e",
+        "sha256": "19e3315da6bf27f1365391327110308a121f6676d269b13c68bf3e9332f23138",
+        "bytes": 66
+      },
+      "definition_pin": {
+        "git_blob": "dbd244fe1b93065ecef0fe637a09b6f022f63bae",
+        "sha256": "a331b04ac25e4ef4f66854948880e37a120cedb5a9d93b0eb2256154c9074cb5",
+        "bytes": 537
+      }
+    },
+    {
+      "name": "actual_prefix_trace",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 2721,
+      "type_end_utf16": 3075,
+      "end_utf16": 4626,
+      "header": "private theorem actual_prefix_trace\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hw : 4≤(R 0).length) :\n    PrefixTrace\n      (fun u j => cell (fullRow k R u) j)\n      (fun u j => lowAt (fullRow k R u) (rightFrameAt u).lowIn j)\n      (fun u j => highAt (fullRow k R u) (rightFrameAt u).highIn j)",
+      "definition": "private theorem actual_prefix_trace\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hw : 4≤(R 0).length) :\n    PrefixTrace\n      (fun u j => cell (fullRow k R u) j)\n      (fun u j => lowAt (fullRow k R u) (rightFrameAt u).lowIn j)\n      (fun u j => highAt (fullRow k R u) (rightFrameAt u).highIn j) := by\n  have length (u : Nat) : (fullRow k R u).length=8+(R 0).length := by\n    have bulk := (existingFourHeadClockPorts u).1\n    have cap := existingFourHeadClockWidth k R hk h u\n    simp only [fullRow,List.length_append,bulk,cap]\n  refine { high_bits := ?_, low := ?_, high := ?_, step := ?_,\n    left_low := ?_, even_bulk := ?_ }\n  · intro u j\n    exact existingFourHeadClockHighBound (fullRow k R u)\n      (existingLocalColumnEdge k R hk h u).1\n      (rightFrameAt u).highIn j (existingFourHeadClockFrameHigh u)\n  · intro u j _hj0 hj1\n    exact existingFourHeadClockLowSucc (fullRow k R u)\n      (rightFrameAt u).lowIn j (by rw [length]; omega)\n  · intro u j _hj0 hj1\n    exact existingFourHeadClockHighSucc (fullRow k R u)\n      (rightFrameAt u).highIn j (by rw [length]; omega)\n  · intro u hu0 hu1 j hj0 hj1\n    have crop : (rightFrameAt u).targetLeft.length=0 := by\n      have clocks : u=8 ∨ u=9 ∨ u=10 ∨ u=11 ∨ u=12 ∨ u=13 ∨ u=14 := by omega\n      rcases clocks with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl\n    have edge := right_cap_interior_step u j\n      (fullRow k R u) (fullRow k R (u+1))\n      (existingLocalColumnEdge k R hk h u)\n      (by omega) (by rw [length]; omega)\n      (by rw [crop]; omega)\n      (by rw [crop,Nat.sub_zero,length]; omega)\n    simpa only [cell,crop,Nat.sub_zero] using edge\n  · intro u hu0 hu1\n    have clocks : u=8 ∨ u=9 ∨ u=10 ∨ u=11 ∨ u=12 ∨ u=13 ∨ u=14 := by omega\n    rcases clocks with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl\n  · intro u hu\n    rcases hu with rfl | rfl | rfl | rfl <;> rfl",
+      "header_pin": {
+        "git_blob": "7dc1c8149088e239a18fa3158ada9bcf3ab678b5",
+        "sha256": "378469d4c70720d5470d9473859cd508b58e3794d775cae25ea6ac684bd6ecc6",
+        "bytes": 358
+      },
+      "definition_pin": {
+        "git_blob": "49a7222746f11e6f3879f8a28522724d0cee4e22",
+        "sha256": "f5cf98b5bb8eb5b66b7c860ca103c445a868623b2d6db18fe64f1120b1457946",
+        "bytes": 1939
+      }
+    },
+    {
+      "name": "step_3_4_8",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 4628,
+      "type_end_utf16": 4841,
+      "end_utf16": 6198,
+      "header": "private theorem step_3_4_8\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 8 8=3)\n    (_a1 : A 8 9=4)\n    (_a2 : A 8 10=18)\n    (_a3 : A 8 11=18) :\n    A 9 8=3 ∧ A 9 9=7 ∧ A 9 10=13 ∧ A 9 11=18",
+      "definition": "private theorem step_3_4_8\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 8 8=3)\n    (_a1 : A 8 9=4)\n    (_a2 : A 8 10=18)\n    (_a3 : A 8 11=18) :\n    A 9 8=3 ∧ A 9 9=7 ∧ A 9 10=13 ∧ A 9 11=18 := by\n  have _l8 : L 8 8=0 := tr.left_low 8 (by decide) (by decide)\n  have _l9_0 : L 8 9=0 := by\n    have eqn := tr.low 8 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 8 10=0 := by\n    have eqn := tr.low 8 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 8 11=1 := by\n    have eqn := tr.low 8 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 8 12≤1 := tr.high_bits 8 12\n  have _h11_0 : H 8 11=1 := by\n    have eqn := tr.high 8 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 8 10=1 := by\n    have eqn := tr.high 8 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 8 9=0 := by\n    have eqn := tr.high 8 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 8 8=0 := by\n    have eqn := tr.high 8 8 (by decide) (by decide)\n    omega\n  have _bulk : A 8 7=0 := tr.even_bulk 8 (by omega)\n  have eq8 := tr.step 8 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 9 8=(A 8 8+L 8 8)%10+(A 8 7+H 8 8)%10 at eq8\n  have eq9 := tr.step 8 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 9 9=(A 8 9+L 8 9)%10+(A 8 8+H 8 9)%10 at eq9\n  have eq10 := tr.step 8 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 9 10=(A 8 10+L 8 10)%10+(A 8 9+H 8 10)%10 at eq10\n  have eq11 := tr.step 8 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 9 11=(A 8 11+L 8 11)%10+(A 8 10+H 8 11)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "33d72336cf830da8de202d7b3fc4263042dd44c0",
+        "sha256": "43e285e49fe8267321c47e1f4686967119c4cbc8457bc09d7066e1aa7b2ddb3a",
+        "bytes": 223
+      },
+      "definition_pin": {
+        "git_blob": "1bd3a64f9b3abe205deb1f9f309a79fef0fe4cda",
+        "sha256": "a0acd4b68a81a901803579c887555eb2758219053d14a4ce39ae5e9bbfb2b13e",
+        "bytes": 1582
+      }
+    },
+    {
+      "name": "step_3_4_9",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 6200,
+      "type_end_utf16": 6430,
+      "end_utf16": 7650,
+      "header": "private theorem step_3_4_9\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 9 8=3)\n    (_a1 : A 9 9=7)\n    (_a2 : A 9 10=13)\n    (_a3 : A 9 11=18) :\n    A 10 8=7 ∧ A 10 9=15 ∧ A 10 10=7 ∧ 17≤A 10 11 ∧ A 10 11≤18",
+      "definition": "private theorem step_3_4_9\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 9 8=3)\n    (_a1 : A 9 9=7)\n    (_a2 : A 9 10=13)\n    (_a3 : A 9 11=18) :\n    A 10 8=7 ∧ A 10 9=15 ∧ A 10 10=7 ∧ 17≤A 10 11 ∧ A 10 11≤18 := by\n  have _l8 : L 9 8=1 := tr.left_low 9 (by decide) (by decide)\n  have _l9_0 : L 9 9=0 := by\n    have eqn := tr.low 9 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 9 10=0 := by\n    have eqn := tr.low 9 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 9 11=1 := by\n    have eqn := tr.low 9 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 9 12≤1 := tr.high_bits 9 12\n  have _h11_0 : H 9 11=1 := by\n    have eqn := tr.high 9 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 9 10=1 := by\n    have eqn := tr.high 9 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 9 9=0 := by\n    have eqn := tr.high 9 9 (by decide) (by decide)\n    omega\n  have eq8 := tr.step 9 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 10 8=(A 9 8+L 9 8)%10+(A 9 8+H 9 9)%10 at eq8\n  have eq9 := tr.step 9 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 10 9=(A 9 9+L 9 9)%10+(A 9 9+H 9 10)%10 at eq9\n  have eq10 := tr.step 9 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 10 10=(A 9 10+L 9 10)%10+(A 9 10+H 9 11)%10 at eq10\n  have eq11 := tr.step 9 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 10 11=(A 9 11+L 9 11)%10+(A 9 11+H 9 12)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "1a86ca946ab3cb902bc4b178a1db03ed768dadea",
+        "sha256": "0578b1d08e2d6eb22938408ffbc67b6d12024a3e1a0e530f3f3ed6cfad32708e",
+        "bytes": 246
+      },
+      "definition_pin": {
+        "git_blob": "13ffe7ed6688e3531a99304fb69fce48746cf829",
+        "sha256": "db815eea3b2622d6ea06cc98f24c094002084570c87954f12a13e6255bf9d2f7",
+        "bytes": 1468
+      }
+    },
+    {
+      "name": "step_3_4_10",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 7652,
+      "type_end_utf16": 7911,
+      "end_utf16": 9312,
+      "header": "private theorem step_3_4_10\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 10 8=7)\n    (_a1 : A 10 9=15)\n    (_a2 : A 10 10=7)\n    (_a3 : 17≤A 10 11)\n    (_a4 : A 10 11≤18) :\n    A 11 8=7 ∧ A 11 9=13 ∧ A 11 10=13 ∧ 15≤A 11 11 ∧ A 11 11≤16",
+      "definition": "private theorem step_3_4_10\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 10 8=7)\n    (_a1 : A 10 9=15)\n    (_a2 : A 10 10=7)\n    (_a3 : 17≤A 10 11)\n    (_a4 : A 10 11≤18) :\n    A 11 8=7 ∧ A 11 9=13 ∧ A 11 10=13 ∧ 15≤A 11 11 ∧ A 11 11≤16 := by\n  have _l8 : L 10 8=0 := tr.left_low 10 (by decide) (by decide)\n  have _l9_0 : L 10 9=0 := by\n    have eqn := tr.low 10 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 10 10=1 := by\n    have eqn := tr.low 10 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 10 11=0 := by\n    have eqn := tr.low 10 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 10 12≤1 := tr.high_bits 10 12\n  have _h11_0 : H 10 11=1 := by\n    have eqn := tr.high 10 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 10 10=0 := by\n    have eqn := tr.high 10 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 10 9=1 := by\n    have eqn := tr.high 10 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 10 8=0 := by\n    have eqn := tr.high 10 8 (by decide) (by decide)\n    omega\n  have _bulk : A 10 7=0 := tr.even_bulk 10 (by omega)\n  have eq8 := tr.step 10 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 11 8=(A 10 8+L 10 8)%10+(A 10 7+H 10 8)%10 at eq8\n  have eq9 := tr.step 10 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 11 9=(A 10 9+L 10 9)%10+(A 10 8+H 10 9)%10 at eq9\n  have eq10 := tr.step 10 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 11 10=(A 10 10+L 10 10)%10+(A 10 9+H 10 10)%10 at eq10\n  have eq11 := tr.step 10 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 11 11=(A 10 11+L 10 11)%10+(A 10 10+H 10 11)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "4a1aa4705ccdd0f61ca676ae7c533c6284b65f51",
+        "sha256": "02d5ff8eab72cb25c4218514961bba3279234dff46b171736930ac043f531ded",
+        "bytes": 279
+      },
+      "definition_pin": {
+        "git_blob": "9c9224a588c78ce2bc8e04cf14fb52e8efcf2bbd",
+        "sha256": "5e8ebd861a2cae22c7e10947ed8d773229bb450f56480f7934ef41951b173e9a",
+        "bytes": 1682
+      }
+    },
+    {
+      "name": "step_3_4_11",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 9314,
+      "type_end_utf16": 9547,
+      "end_utf16": 10564,
+      "header": "private theorem step_3_4_11\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 11 8=7)\n    (_a1 : A 11 9=13)\n    (_a2 : A 11 10=13)\n    (_a3 : 15≤A 11 11)\n    (_a4 : A 11 11≤16) :\n    A 12 8=16 ∧ A 12 9=7 ∧ A 12 10=8",
+      "definition": "private theorem step_3_4_11\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 11 8=7)\n    (_a1 : A 11 9=13)\n    (_a2 : A 11 10=13)\n    (_a3 : 15≤A 11 11)\n    (_a4 : A 11 11≤16) :\n    A 12 8=16 ∧ A 12 9=7 ∧ A 12 10=8 := by\n  have _l8 : L 11 8=1 := tr.left_low 11 (by decide) (by decide)\n  have _l9_0 : L 11 9=0 := by\n    have eqn := tr.low 11 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 11 10=1 := by\n    have eqn := tr.low 11 9 (by decide) (by decide)\n    omega\n  have _tail_bit : H 11 12≤1 := tr.high_bits 11 12\n  have _h11_0 : H 11 11=1 := by\n    have eqn := tr.high 11 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 11 10=1 := by\n    have eqn := tr.high 11 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 11 9=1 := by\n    have eqn := tr.high 11 9 (by decide) (by decide)\n    omega\n  have eq8 := tr.step 11 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 12 8=(A 11 8+L 11 8)%10+(A 11 8+H 11 9)%10 at eq8\n  have eq9 := tr.step 11 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 12 9=(A 11 9+L 11 9)%10+(A 11 9+H 11 10)%10 at eq9\n  have eq10 := tr.step 11 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 12 10=(A 11 10+L 11 10)%10+(A 11 10+H 11 11)%10 at eq10\n  omega",
+      "header_pin": {
+        "git_blob": "dc77c026e6e42c5ed7613af8dc6e903d8e013fef",
+        "sha256": "23c5416920ade7ded66f06a90a387b2c8af55477fc2df99dee459013f12204c5",
+        "bytes": 245
+      },
+      "definition_pin": {
+        "git_blob": "82e1c971838f953752c47b046d70ceae8c2031ef",
+        "sha256": "686beed59a042e29d312e497a348d7a47251e0ce5c7640822bd8139838e945df",
+        "bytes": 1264
+      }
+    },
+    {
+      "name": "step_3_4_12",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 10566,
+      "type_end_utf16": 10753,
+      "end_utf16": 11819,
+      "header": "private theorem step_3_4_12\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 12 8=16)\n    (_a1 : A 12 9=7)\n    (_a2 : A 12 10=8) :\n    A 13 8=7 ∧ A 13 9=14 ∧ A 13 10=15",
+      "definition": "private theorem step_3_4_12\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 12 8=16)\n    (_a1 : A 12 9=7)\n    (_a2 : A 12 10=8) :\n    A 13 8=7 ∧ A 13 9=14 ∧ A 13 10=15 := by\n  have _l8 : L 12 8=0 := tr.left_low 12 (by decide) (by decide)\n  have _l9_0 : L 12 9=1 := by\n    have eqn := tr.low 12 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 12 10=0 := by\n    have eqn := tr.low 12 9 (by decide) (by decide)\n    omega\n  have _tail_bit : H 12 11≤1 := tr.high_bits 12 11\n  have _h10_0 : H 12 10=0 := by\n    have eqn := tr.high 12 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 12 9=0 := by\n    have eqn := tr.high 12 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 12 8=1 := by\n    have eqn := tr.high 12 8 (by decide) (by decide)\n    omega\n  have _bulk : A 12 7=0 := tr.even_bulk 12 (by omega)\n  have eq8 := tr.step 12 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 13 8=(A 12 8+L 12 8)%10+(A 12 7+H 12 8)%10 at eq8\n  have eq9 := tr.step 12 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 13 9=(A 12 9+L 12 9)%10+(A 12 8+H 12 9)%10 at eq9\n  have eq10 := tr.step 12 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 13 10=(A 12 10+L 12 10)%10+(A 12 9+H 12 10)%10 at eq10\n  omega",
+      "header_pin": {
+        "git_blob": "c7e0bc0edd50052626c5d6cbe7afd583f9f2505f",
+        "sha256": "bb336fe80e4b85fce7f0e9bcb869fd346d5cdbffb2291a954fed07f701fb13ed",
+        "bytes": 195
+      },
+      "definition_pin": {
+        "git_blob": "4c609ff1fc3c65c221587b494f7970d750cdb7ff",
+        "sha256": "450709952e9dcd8b36d5c8bbd57d37a244703e73ae91610fe9ea8fc97d6243bf",
+        "bytes": 1263
+      }
+    },
+    {
+      "name": "step_3_4_13",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 11821,
+      "type_end_utf16": 12022,
+      "end_utf16": 12943,
+      "header": "private theorem step_3_4_13\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 13 8=7)\n    (_a1 : A 13 9=14)\n    (_a2 : A 13 10=15) :\n    A 14 8=16 ∧ A 14 9=9 ∧ 11≤A 14 10 ∧ A 14 10≤12",
+      "definition": "private theorem step_3_4_13\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 13 8=7)\n    (_a1 : A 13 9=14)\n    (_a2 : A 13 10=15) :\n    A 14 8=16 ∧ A 14 9=9 ∧ 11≤A 14 10 ∧ A 14 10≤12 := by\n  have _l8 : L 13 8=1 := tr.left_low 13 (by decide) (by decide)\n  have _l9_0 : L 13 9=0 := by\n    have eqn := tr.low 13 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 13 10=1 := by\n    have eqn := tr.low 13 9 (by decide) (by decide)\n    omega\n  have _tail_bit : H 13 11≤1 := tr.high_bits 13 11\n  have _h10_0 : H 13 10=1 := by\n    have eqn := tr.high 13 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 13 9=1 := by\n    have eqn := tr.high 13 9 (by decide) (by decide)\n    omega\n  have eq8 := tr.step 13 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 14 8=(A 13 8+L 13 8)%10+(A 13 8+H 13 9)%10 at eq8\n  have eq9 := tr.step 13 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 14 9=(A 13 9+L 13 9)%10+(A 13 9+H 13 10)%10 at eq9\n  have eq10 := tr.step 13 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 14 10=(A 13 10+L 13 10)%10+(A 13 10+H 13 11)%10 at eq10\n  omega",
+      "header_pin": {
+        "git_blob": "b28b7b90e6a191d8e33610f18d5fc2bbe569a8b0",
+        "sha256": "fdc4c2095b1d0dde83e781020bc2c38160e450ce53a1188b92985e4226860d16",
+        "bytes": 215
+      },
+      "definition_pin": {
+        "git_blob": "36ad73418f1d1c1523dbade759effffb18772d50",
+        "sha256": "51fec28be95d7e74e11d9a42cac8de78e3b4bf79373bb06bfc778c4e5194aa36",
+        "bytes": 1138
+      }
+    },
+    {
+      "name": "step_3_4_14",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 12945,
+      "type_end_utf16": 13142,
+      "end_utf16": 13971,
+      "header": "private theorem step_3_4_14\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 14 8=16)\n    (_a1 : A 14 9=9)\n    (_a2 : 11≤A 14 10)\n    (_a3 : A 14 10≤12) :\n    A 15 8=7 ∧ A 15 9=7",
+      "definition": "private theorem step_3_4_14\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 14 8=16)\n    (_a1 : A 14 9=9)\n    (_a2 : 11≤A 14 10)\n    (_a3 : A 14 10≤12) :\n    A 15 8=7 ∧ A 15 9=7 := by\n  have _l8 : L 14 8=0 := tr.left_low 14 (by decide) (by decide)\n  have _l9_0 : L 14 9=1 := by\n    have eqn := tr.low 14 8 (by decide) (by decide)\n    omega\n  have _tail_bit : H 14 11≤1 := tr.high_bits 14 11\n  have _h10_0 : H 14 10=1 := by\n    have eqn := tr.high 14 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 14 9=1 := by\n    have eqn := tr.high 14 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 14 8=1 := by\n    have eqn := tr.high 14 8 (by decide) (by decide)\n    omega\n  have _bulk : A 14 7=0 := tr.even_bulk 14 (by omega)\n  have eq8 := tr.step 14 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 15 8=(A 14 8+L 14 8)%10+(A 14 7+H 14 8)%10 at eq8\n  have eq9 := tr.step 14 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 15 9=(A 14 9+L 14 9)%10+(A 14 8+H 14 9)%10 at eq9\n  omega",
+      "header_pin": {
+        "git_blob": "89ad95cfbe46a3332f38addf8fa828e910707b51",
+        "sha256": "9dfac0f0416b7239091e87e1388d85e5d5e25d08d901913a5a1015d0ac6374fe",
+        "bytes": 207
+      },
+      "definition_pin": {
+        "git_blob": "7610535ce31b3d285787c70f15ddcf95a873f6c4",
+        "sha256": "1ece23dca1da919d5662465f06f7419b38247cba5d65fddd146e4650d4fb3edc",
+        "bytes": 1038
+      }
+    },
+    {
+      "name": "step_3_10_8",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 13973,
+      "type_end_utf16": 14188,
+      "end_utf16": 15545,
+      "header": "private theorem step_3_10_8\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 8 8=3)\n    (_a1 : A 8 9=10)\n    (_a2 : A 8 10=18)\n    (_a3 : A 8 11=18) :\n    A 9 8=3 ∧ A 9 9=4 ∧ A 9 10=10 ∧ A 9 11=18",
+      "definition": "private theorem step_3_10_8\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 8 8=3)\n    (_a1 : A 8 9=10)\n    (_a2 : A 8 10=18)\n    (_a3 : A 8 11=18) :\n    A 9 8=3 ∧ A 9 9=4 ∧ A 9 10=10 ∧ A 9 11=18 := by\n  have _l8 : L 8 8=0 := tr.left_low 8 (by decide) (by decide)\n  have _l9_0 : L 8 9=0 := by\n    have eqn := tr.low 8 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 8 10=1 := by\n    have eqn := tr.low 8 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 8 11=1 := by\n    have eqn := tr.low 8 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 8 12≤1 := tr.high_bits 8 12\n  have _h11_0 : H 8 11=1 := by\n    have eqn := tr.high 8 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 8 10=1 := by\n    have eqn := tr.high 8 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 8 9=1 := by\n    have eqn := tr.high 8 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 8 8=0 := by\n    have eqn := tr.high 8 8 (by decide) (by decide)\n    omega\n  have _bulk : A 8 7=0 := tr.even_bulk 8 (by omega)\n  have eq8 := tr.step 8 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 9 8=(A 8 8+L 8 8)%10+(A 8 7+H 8 8)%10 at eq8\n  have eq9 := tr.step 8 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 9 9=(A 8 9+L 8 9)%10+(A 8 8+H 8 9)%10 at eq9\n  have eq10 := tr.step 8 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 9 10=(A 8 10+L 8 10)%10+(A 8 9+H 8 10)%10 at eq10\n  have eq11 := tr.step 8 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 9 11=(A 8 11+L 8 11)%10+(A 8 10+H 8 11)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "4ac54a8b4dce1c97b2f74ac28d38f6a193be8b32",
+        "sha256": "80aaee6fba987671283b3edc45587a902c2ef5785e304dda575cb7d1f2ecf6c9",
+        "bytes": 225
+      },
+      "definition_pin": {
+        "git_blob": "0dbfc0945682ab7812a2aa51ccb227ae33d10d57",
+        "sha256": "7bdee8dda60e8136ffae6ebbf0892730f6f704294a160a4fb3da9f71457420e2",
+        "bytes": 1584
+      }
+    },
+    {
+      "name": "step_3_10_9",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 15547,
+      "type_end_utf16": 15777,
+      "end_utf16": 16997,
+      "header": "private theorem step_3_10_9\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 9 8=3)\n    (_a1 : A 9 9=4)\n    (_a2 : A 9 10=10)\n    (_a3 : A 9 11=18) :\n    A 10 8=7 ∧ A 10 9=9 ∧ A 10 10=1 ∧ 17≤A 10 11 ∧ A 10 11≤18",
+      "definition": "private theorem step_3_10_9\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 9 8=3)\n    (_a1 : A 9 9=4)\n    (_a2 : A 9 10=10)\n    (_a3 : A 9 11=18) :\n    A 10 8=7 ∧ A 10 9=9 ∧ A 10 10=1 ∧ 17≤A 10 11 ∧ A 10 11≤18 := by\n  have _l8 : L 9 8=1 := tr.left_low 9 (by decide) (by decide)\n  have _l9_0 : L 9 9=0 := by\n    have eqn := tr.low 9 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 9 10=0 := by\n    have eqn := tr.low 9 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 9 11=1 := by\n    have eqn := tr.low 9 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 9 12≤1 := tr.high_bits 9 12\n  have _h11_0 : H 9 11=1 := by\n    have eqn := tr.high 9 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 9 10=1 := by\n    have eqn := tr.high 9 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 9 9=0 := by\n    have eqn := tr.high 9 9 (by decide) (by decide)\n    omega\n  have eq8 := tr.step 9 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 10 8=(A 9 8+L 9 8)%10+(A 9 8+H 9 9)%10 at eq8\n  have eq9 := tr.step 9 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 10 9=(A 9 9+L 9 9)%10+(A 9 9+H 9 10)%10 at eq9\n  have eq10 := tr.step 9 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 10 10=(A 9 10+L 9 10)%10+(A 9 10+H 9 11)%10 at eq10\n  have eq11 := tr.step 9 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 10 11=(A 9 11+L 9 11)%10+(A 9 11+H 9 12)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "7d922d93273d63199ba8d51a7887ef92d8b40f34",
+        "sha256": "f97135a423767219e737d445f24f30a79054e7b97632bf7258eb6c852c85e35d",
+        "bytes": 246
+      },
+      "definition_pin": {
+        "git_blob": "1c48c83e6df930f9452b1588a15e5dd30c99bbb9",
+        "sha256": "8bed337750633347cd0ed98351b6e307207d744acc2fad9a549153a0712c7f96",
+        "bytes": 1468
+      }
+    },
+    {
+      "name": "step_3_10_10",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 16999,
+      "type_end_utf16": 17257,
+      "end_utf16": 18658,
+      "header": "private theorem step_3_10_10\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 10 8=7)\n    (_a1 : A 10 9=9)\n    (_a2 : A 10 10=1)\n    (_a3 : 17≤A 10 11)\n    (_a4 : A 10 11≤18) :\n    A 11 8=7 ∧ A 11 9=16 ∧ A 11 10=10 ∧ 9≤A 11 11 ∧ A 11 11≤10",
+      "definition": "private theorem step_3_10_10\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 10 8=7)\n    (_a1 : A 10 9=9)\n    (_a2 : A 10 10=1)\n    (_a3 : 17≤A 10 11)\n    (_a4 : A 10 11≤18) :\n    A 11 8=7 ∧ A 11 9=16 ∧ A 11 10=10 ∧ 9≤A 11 11 ∧ A 11 11≤10 := by\n  have _l8 : L 10 8=0 := tr.left_low 10 (by decide) (by decide)\n  have _l9_0 : L 10 9=0 := by\n    have eqn := tr.low 10 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 10 10=0 := by\n    have eqn := tr.low 10 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 10 11=0 := by\n    have eqn := tr.low 10 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 10 12≤1 := tr.high_bits 10 12\n  have _h11_0 : H 10 11=1 := by\n    have eqn := tr.high 10 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 10 10=0 := by\n    have eqn := tr.high 10 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 10 9=0 := by\n    have eqn := tr.high 10 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 10 8=0 := by\n    have eqn := tr.high 10 8 (by decide) (by decide)\n    omega\n  have _bulk : A 10 7=0 := tr.even_bulk 10 (by omega)\n  have eq8 := tr.step 10 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 11 8=(A 10 8+L 10 8)%10+(A 10 7+H 10 8)%10 at eq8\n  have eq9 := tr.step 10 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 11 9=(A 10 9+L 10 9)%10+(A 10 8+H 10 9)%10 at eq9\n  have eq10 := tr.step 10 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 11 10=(A 10 10+L 10 10)%10+(A 10 9+H 10 10)%10 at eq10\n  have eq11 := tr.step 10 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 11 11=(A 10 11+L 10 11)%10+(A 10 10+H 10 11)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "a3a22b09c20bc3a8480d3c8332cf7c9fb5c44f3c",
+        "sha256": "36dc84be8f8d8f7484486435254a7ffdce16f49e7fd0f2060d6595615e04091d",
+        "bytes": 278
+      },
+      "definition_pin": {
+        "git_blob": "c1c555e191412b512e0cbc3a22bc5991c1cd61aa",
+        "sha256": "13d6a7e060707964035af117685e8fc02952c010d68985871c4d8a95b4ccbfe9",
+        "bytes": 1681
+      }
+    },
+    {
+      "name": "step_3_10_11",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 18660,
+      "type_end_utf16": 18906,
+      "end_utf16": 20019,
+      "header": "private theorem step_3_10_11\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 11 8=7)\n    (_a1 : A 11 9=16)\n    (_a2 : A 11 10=10)\n    (_a3 : 9≤A 11 11)\n    (_a4 : A 11 11≤10) :\n    A 12 8=16 ∧ A 12 9=13 ∧ 1≤A 12 10 ∧ A 12 10≤2",
+      "definition": "private theorem step_3_10_11\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 11 8=7)\n    (_a1 : A 11 9=16)\n    (_a2 : A 11 10=10)\n    (_a3 : 9≤A 11 11)\n    (_a4 : A 11 11≤10) :\n    A 12 8=16 ∧ A 12 9=13 ∧ 1≤A 12 10 ∧ A 12 10≤2 := by\n  have _l8 : L 11 8=1 := tr.left_low 11 (by decide) (by decide)\n  have _l9_0 : L 11 9=0 := by\n    have eqn := tr.low 11 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 11 10=1 := by\n    have eqn := tr.low 11 9 (by decide) (by decide)\n    omega\n  have _tail_bit : H 11 12≤1 := tr.high_bits 11 12\n  have _h11_0 : 0≤H 11 11 := by\n    have eqn := tr.high 11 11 (by decide) (by decide)\n    omega\n  have _h11_1 : H 11 11≤1 := by\n    have eqn := tr.high 11 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 11 10=1 := by\n    have eqn := tr.high 11 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 11 9=1 := by\n    have eqn := tr.high 11 9 (by decide) (by decide)\n    omega\n  have eq8 := tr.step 11 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 12 8=(A 11 8+L 11 8)%10+(A 11 8+H 11 9)%10 at eq8\n  have eq9 := tr.step 11 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 12 9=(A 11 9+L 11 9)%10+(A 11 9+H 11 10)%10 at eq9\n  have eq10 := tr.step 11 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 12 10=(A 11 10+L 11 10)%10+(A 11 10+H 11 11)%10 at eq10\n  omega",
+      "header_pin": {
+        "git_blob": "ee7634df43e2b1aa155e19ed920fa5439aba5750",
+        "sha256": "61ff996cffca1bc315ba15793d48c5131fcb0fb22f4485d85050dadfb7e2d683",
+        "bytes": 264
+      },
+      "definition_pin": {
+        "git_blob": "8329a186031cb1af91b90a1e1e1d0fea1ed719ac",
+        "sha256": "719c4c15597f84990feb7d0a1431bbd03283974018d1f12e2291ac4709b253c7",
+        "bytes": 1383
+      }
+    },
+    {
+      "name": "step_3_10_12",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 20021,
+      "type_end_utf16": 20243,
+      "end_utf16": 21309,
+      "header": "private theorem step_3_10_12\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 12 8=16)\n    (_a1 : A 12 9=13)\n    (_a2 : 1≤A 12 10)\n    (_a3 : A 12 10≤2) :\n    A 13 8=7 ∧ A 13 9=11 ∧ 5≤A 13 10 ∧ A 13 10≤6",
+      "definition": "private theorem step_3_10_12\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 12 8=16)\n    (_a1 : A 12 9=13)\n    (_a2 : 1≤A 12 10)\n    (_a3 : A 12 10≤2) :\n    A 13 8=7 ∧ A 13 9=11 ∧ 5≤A 13 10 ∧ A 13 10≤6 := by\n  have _l8 : L 12 8=0 := tr.left_low 12 (by decide) (by decide)\n  have _l9_0 : L 12 9=1 := by\n    have eqn := tr.low 12 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 12 10=1 := by\n    have eqn := tr.low 12 9 (by decide) (by decide)\n    omega\n  have _tail_bit : H 12 11≤1 := tr.high_bits 12 11\n  have _h10_0 : H 12 10=0 := by\n    have eqn := tr.high 12 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 12 9=1 := by\n    have eqn := tr.high 12 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 12 8=1 := by\n    have eqn := tr.high 12 8 (by decide) (by decide)\n    omega\n  have _bulk : A 12 7=0 := tr.even_bulk 12 (by omega)\n  have eq8 := tr.step 12 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 13 8=(A 12 8+L 12 8)%10+(A 12 7+H 12 8)%10 at eq8\n  have eq9 := tr.step 12 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 13 9=(A 12 9+L 12 9)%10+(A 12 8+H 12 9)%10 at eq9\n  have eq10 := tr.step 12 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 13 10=(A 12 10+L 12 10)%10+(A 12 9+H 12 10)%10 at eq10\n  omega",
+      "header_pin": {
+        "git_blob": "3b6febde10a8c0c91afa5ffa64c180d84c847cbf",
+        "sha256": "b14c180c66a2e6d6c5f63d03bd012f40eee027b52caad4a9465cd77058bafdfa",
+        "bytes": 240
+      },
+      "definition_pin": {
+        "git_blob": "0b445229009b495b40bdb4200c3f4c7b4b995a5f",
+        "sha256": "bf441bcdf2f48e7633a18b2f1c8a46ffb45d83bc0aa8edd9b12f54e54b272de6",
+        "bytes": 1308
+      }
+    },
+    {
+      "name": "step_3_10_13",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 21311,
+      "type_end_utf16": 21534,
+      "end_utf16": 22455,
+      "header": "private theorem step_3_10_13\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 13 8=7)\n    (_a1 : A 13 9=11)\n    (_a2 : 5≤A 13 10)\n    (_a3 : A 13 10≤6) :\n    A 14 8=16 ∧ A 14 9=2 ∧ 11≤A 14 10 ∧ A 14 10≤14",
+      "definition": "private theorem step_3_10_13\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 13 8=7)\n    (_a1 : A 13 9=11)\n    (_a2 : 5≤A 13 10)\n    (_a3 : A 13 10≤6) :\n    A 14 8=16 ∧ A 14 9=2 ∧ 11≤A 14 10 ∧ A 14 10≤14 := by\n  have _l8 : L 13 8=1 := tr.left_low 13 (by decide) (by decide)\n  have _l9_0 : L 13 9=0 := by\n    have eqn := tr.low 13 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 13 10=1 := by\n    have eqn := tr.low 13 9 (by decide) (by decide)\n    omega\n  have _tail_bit : H 13 11≤1 := tr.high_bits 13 11\n  have _h10_0 : H 13 10=0 := by\n    have eqn := tr.high 13 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 13 9=1 := by\n    have eqn := tr.high 13 9 (by decide) (by decide)\n    omega\n  have eq8 := tr.step 13 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 14 8=(A 13 8+L 13 8)%10+(A 13 8+H 13 9)%10 at eq8\n  have eq9 := tr.step 13 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 14 9=(A 13 9+L 13 9)%10+(A 13 9+H 13 10)%10 at eq9\n  have eq10 := tr.step 13 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 14 10=(A 13 10+L 13 10)%10+(A 13 10+H 13 11)%10 at eq10\n  omega",
+      "header_pin": {
+        "git_blob": "24b454149b8db52ab6506c8e1c190d47fad7a19f",
+        "sha256": "eacf89ca657a8c574d0c8438ecfdca4094cfe4bbea59b890b47e8e5d8e10163a",
+        "bytes": 241
+      },
+      "definition_pin": {
+        "git_blob": "417913e040b3526988b6cc137338b4f7b7b77921",
+        "sha256": "a9fd33bc5f27098cf06a854afca04c330fc1bf7ba15704ad9f28c2983befe972",
+        "bytes": 1164
+      }
+    },
+    {
+      "name": "step_3_10_14",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 22457,
+      "type_end_utf16": 22679,
+      "end_utf16": 23745,
+      "header": "private theorem step_3_10_14\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 14 8=16)\n    (_a1 : A 14 9=2)\n    (_a2 : 11≤A 14 10)\n    (_a3 : A 14 10≤14) :\n    A 15 8=7 ∧ A 15 9=9 ∧ 4≤A 15 10 ∧ A 15 10≤7",
+      "definition": "private theorem step_3_10_14\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 14 8=16)\n    (_a1 : A 14 9=2)\n    (_a2 : 11≤A 14 10)\n    (_a3 : A 14 10≤14) :\n    A 15 8=7 ∧ A 15 9=9 ∧ 4≤A 15 10 ∧ A 15 10≤7 := by\n  have _l8 : L 14 8=0 := tr.left_low 14 (by decide) (by decide)\n  have _l9_0 : L 14 9=1 := by\n    have eqn := tr.low 14 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 14 10=0 := by\n    have eqn := tr.low 14 9 (by decide) (by decide)\n    omega\n  have _tail_bit : H 14 11≤1 := tr.high_bits 14 11\n  have _h10_0 : H 14 10=1 := by\n    have eqn := tr.high 14 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 14 9=0 := by\n    have eqn := tr.high 14 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 14 8=1 := by\n    have eqn := tr.high 14 8 (by decide) (by decide)\n    omega\n  have _bulk : A 14 7=0 := tr.even_bulk 14 (by omega)\n  have eq8 := tr.step 14 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 15 8=(A 14 8+L 14 8)%10+(A 14 7+H 14 8)%10 at eq8\n  have eq9 := tr.step 14 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 15 9=(A 14 9+L 14 9)%10+(A 14 8+H 14 9)%10 at eq9\n  have eq10 := tr.step 14 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 15 10=(A 14 10+L 14 10)%10+(A 14 9+H 14 10)%10 at eq10\n  omega",
+      "header_pin": {
+        "git_blob": "b67e2a3959597fa5dfd15ed39c9af6dc901c67a5",
+        "sha256": "6544817f0c7a9ac20285790a0961cfeb78635fd20e422c95b411e6fdd007745c",
+        "bytes": 240
+      },
+      "definition_pin": {
+        "git_blob": "fee9cc6bf32adf548b5cfca7f578158087e1336b",
+        "sha256": "90a31f02855cd78ba684e6e2c970b3693ff10a9e2adde5cc847c48f4d8c513bf",
+        "bytes": 1308
+      }
+    },
+    {
+      "name": "step_3_12_8",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 23747,
+      "type_end_utf16": 23962,
+      "end_utf16": 25319,
+      "header": "private theorem step_3_12_8\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 8 8=3)\n    (_a1 : A 8 9=12)\n    (_a2 : A 8 10=18)\n    (_a3 : A 8 11=18) :\n    A 9 8=3 ∧ A 9 9=6 ∧ A 9 10=12 ∧ A 9 11=18",
+      "definition": "private theorem step_3_12_8\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 8 8=3)\n    (_a1 : A 8 9=12)\n    (_a2 : A 8 10=18)\n    (_a3 : A 8 11=18) :\n    A 9 8=3 ∧ A 9 9=6 ∧ A 9 10=12 ∧ A 9 11=18 := by\n  have _l8 : L 8 8=0 := tr.left_low 8 (by decide) (by decide)\n  have _l9_0 : L 8 9=0 := by\n    have eqn := tr.low 8 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 8 10=1 := by\n    have eqn := tr.low 8 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 8 11=1 := by\n    have eqn := tr.low 8 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 8 12≤1 := tr.high_bits 8 12\n  have _h11_0 : H 8 11=1 := by\n    have eqn := tr.high 8 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 8 10=1 := by\n    have eqn := tr.high 8 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 8 9=1 := by\n    have eqn := tr.high 8 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 8 8=0 := by\n    have eqn := tr.high 8 8 (by decide) (by decide)\n    omega\n  have _bulk : A 8 7=0 := tr.even_bulk 8 (by omega)\n  have eq8 := tr.step 8 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 9 8=(A 8 8+L 8 8)%10+(A 8 7+H 8 8)%10 at eq8\n  have eq9 := tr.step 8 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 9 9=(A 8 9+L 8 9)%10+(A 8 8+H 8 9)%10 at eq9\n  have eq10 := tr.step 8 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 9 10=(A 8 10+L 8 10)%10+(A 8 9+H 8 10)%10 at eq10\n  have eq11 := tr.step 8 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 9 11=(A 8 11+L 8 11)%10+(A 8 10+H 8 11)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "bd185cb8a262199344f70f46064dacf7811d4875",
+        "sha256": "5852925485cc52a1f0a8ccbd160dc6991a5140fb3cca17a4f479dd6cb4d89bc5",
+        "bytes": 225
+      },
+      "definition_pin": {
+        "git_blob": "4f35f942c2c282db21ddd09e5868a6b075f691f5",
+        "sha256": "3b2354f8b89d756c86561f1b514d0d17922a7f622d574f79dfc6e4cc0e0c4c75",
+        "bytes": 1584
+      }
+    },
+    {
+      "name": "step_3_12_9",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 25321,
+      "type_end_utf16": 25552,
+      "end_utf16": 26772,
+      "header": "private theorem step_3_12_9\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 9 8=3)\n    (_a1 : A 9 9=6)\n    (_a2 : A 9 10=12)\n    (_a3 : A 9 11=18) :\n    A 10 8=7 ∧ A 10 9=13 ∧ A 10 10=5 ∧ 17≤A 10 11 ∧ A 10 11≤18",
+      "definition": "private theorem step_3_12_9\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 9 8=3)\n    (_a1 : A 9 9=6)\n    (_a2 : A 9 10=12)\n    (_a3 : A 9 11=18) :\n    A 10 8=7 ∧ A 10 9=13 ∧ A 10 10=5 ∧ 17≤A 10 11 ∧ A 10 11≤18 := by\n  have _l8 : L 9 8=1 := tr.left_low 9 (by decide) (by decide)\n  have _l9_0 : L 9 9=0 := by\n    have eqn := tr.low 9 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 9 10=0 := by\n    have eqn := tr.low 9 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 9 11=1 := by\n    have eqn := tr.low 9 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 9 12≤1 := tr.high_bits 9 12\n  have _h11_0 : H 9 11=1 := by\n    have eqn := tr.high 9 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 9 10=1 := by\n    have eqn := tr.high 9 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 9 9=0 := by\n    have eqn := tr.high 9 9 (by decide) (by decide)\n    omega\n  have eq8 := tr.step 9 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 10 8=(A 9 8+L 9 8)%10+(A 9 8+H 9 9)%10 at eq8\n  have eq9 := tr.step 9 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 10 9=(A 9 9+L 9 9)%10+(A 9 9+H 9 10)%10 at eq9\n  have eq10 := tr.step 9 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 10 10=(A 9 10+L 9 10)%10+(A 9 10+H 9 11)%10 at eq10\n  have eq11 := tr.step 9 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 10 11=(A 9 11+L 9 11)%10+(A 9 11+H 9 12)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "6e0dbd8ff4fae5075a66e337d30336cffb8036fa",
+        "sha256": "c38c7510b6759223ee635d1ceb015e6f9a063dfaf29a856ac085442bbb5dd161",
+        "bytes": 247
+      },
+      "definition_pin": {
+        "git_blob": "0676c9abc91943b04d8a6e466f66e8cb991a4388",
+        "sha256": "1990663004e510a820398ae35b34d3628010240a09d013a5669a182d2cf3c61d",
+        "bytes": 1469
+      }
+    },
+    {
+      "name": "step_3_12_10",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 26774,
+      "type_end_utf16": 27033,
+      "end_utf16": 28434,
+      "header": "private theorem step_3_12_10\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 10 8=7)\n    (_a1 : A 10 9=13)\n    (_a2 : A 10 10=5)\n    (_a3 : 17≤A 10 11)\n    (_a4 : A 10 11≤18) :\n    A 11 8=7 ∧ A 11 9=11 ∧ A 11 10=9 ∧ 13≤A 11 11 ∧ A 11 11≤14",
+      "definition": "private theorem step_3_12_10\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 10 8=7)\n    (_a1 : A 10 9=13)\n    (_a2 : A 10 10=5)\n    (_a3 : 17≤A 10 11)\n    (_a4 : A 10 11≤18) :\n    A 11 8=7 ∧ A 11 9=11 ∧ A 11 10=9 ∧ 13≤A 11 11 ∧ A 11 11≤14 := by\n  have _l8 : L 10 8=0 := tr.left_low 10 (by decide) (by decide)\n  have _l9_0 : L 10 9=0 := by\n    have eqn := tr.low 10 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 10 10=1 := by\n    have eqn := tr.low 10 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 10 11=0 := by\n    have eqn := tr.low 10 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 10 12≤1 := tr.high_bits 10 12\n  have _h11_0 : H 10 11=1 := by\n    have eqn := tr.high 10 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 10 10=0 := by\n    have eqn := tr.high 10 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 10 9=1 := by\n    have eqn := tr.high 10 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 10 8=0 := by\n    have eqn := tr.high 10 8 (by decide) (by decide)\n    omega\n  have _bulk : A 10 7=0 := tr.even_bulk 10 (by omega)\n  have eq8 := tr.step 10 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 11 8=(A 10 8+L 10 8)%10+(A 10 7+H 10 8)%10 at eq8\n  have eq9 := tr.step 10 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 11 9=(A 10 9+L 10 9)%10+(A 10 8+H 10 9)%10 at eq9\n  have eq10 := tr.step 10 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 11 10=(A 10 10+L 10 10)%10+(A 10 9+H 10 10)%10 at eq10\n  have eq11 := tr.step 10 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 11 11=(A 10 11+L 10 11)%10+(A 10 10+H 10 11)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "f0d1b9787854705dfd2872639adf533c94a32ea4",
+        "sha256": "ca0f89699c4c861649be53c6da34013f73f90b4db12d07741c1ef227cdb2e2ec",
+        "bytes": 279
+      },
+      "definition_pin": {
+        "git_blob": "8b815f5c65865748136a9a871252fa8822401a14",
+        "sha256": "c57d41beb9a408a01c79b2698c4e18b2c6150af6dbba15ae2246f27ecc9f3198",
+        "bytes": 1682
+      }
+    },
+    {
+      "name": "step_3_12_11",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 28436,
+      "type_end_utf16": 28669,
+      "end_utf16": 29686,
+      "header": "private theorem step_3_12_11\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 11 8=7)\n    (_a1 : A 11 9=11)\n    (_a2 : A 11 10=9)\n    (_a3 : 13≤A 11 11)\n    (_a4 : A 11 11≤14) :\n    A 12 8=16 ∧ A 12 9=3 ∧ A 12 10=0",
+      "definition": "private theorem step_3_12_11\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 11 8=7)\n    (_a1 : A 11 9=11)\n    (_a2 : A 11 10=9)\n    (_a3 : 13≤A 11 11)\n    (_a4 : A 11 11≤14) :\n    A 12 8=16 ∧ A 12 9=3 ∧ A 12 10=0 := by\n  have _l8 : L 11 8=1 := tr.left_low 11 (by decide) (by decide)\n  have _l9_0 : L 11 9=0 := by\n    have eqn := tr.low 11 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 11 10=1 := by\n    have eqn := tr.low 11 9 (by decide) (by decide)\n    omega\n  have _tail_bit : H 11 12≤1 := tr.high_bits 11 12\n  have _h11_0 : H 11 11=1 := by\n    have eqn := tr.high 11 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 11 10=1 := by\n    have eqn := tr.high 11 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 11 9=1 := by\n    have eqn := tr.high 11 9 (by decide) (by decide)\n    omega\n  have eq8 := tr.step 11 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 12 8=(A 11 8+L 11 8)%10+(A 11 8+H 11 9)%10 at eq8\n  have eq9 := tr.step 11 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 12 9=(A 11 9+L 11 9)%10+(A 11 9+H 11 10)%10 at eq9\n  have eq10 := tr.step 11 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 12 10=(A 11 10+L 11 10)%10+(A 11 10+H 11 11)%10 at eq10\n  omega",
+      "header_pin": {
+        "git_blob": "1a32cbc68ef19c80d01fc7b2f4c9b0784294369a",
+        "sha256": "32670e18bfe377bf71f74629fc3f0c0577f22ffc7ae634a31a1aade78f7ff96a",
+        "bytes": 245
+      },
+      "definition_pin": {
+        "git_blob": "9ea7da0dfd4715c796d81fe6180ba18ddc2b9550",
+        "sha256": "9fd9fb5e5886425516dc0ba0450ef9c5ac7b7787bc3c41499247eaafb62e7bfc",
+        "bytes": 1264
+      }
+    },
+    {
+      "name": "step_3_12_12",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 29688,
+      "type_end_utf16": 29875,
+      "end_utf16": 30941,
+      "header": "private theorem step_3_12_12\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 12 8=16)\n    (_a1 : A 12 9=3)\n    (_a2 : A 12 10=0) :\n    A 13 8=7 ∧ A 13 9=10 ∧ A 13 10=3",
+      "definition": "private theorem step_3_12_12\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 12 8=16)\n    (_a1 : A 12 9=3)\n    (_a2 : A 12 10=0) :\n    A 13 8=7 ∧ A 13 9=10 ∧ A 13 10=3 := by\n  have _l8 : L 12 8=0 := tr.left_low 12 (by decide) (by decide)\n  have _l9_0 : L 12 9=1 := by\n    have eqn := tr.low 12 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 12 10=0 := by\n    have eqn := tr.low 12 9 (by decide) (by decide)\n    omega\n  have _tail_bit : H 12 11≤1 := tr.high_bits 12 11\n  have _h10_0 : H 12 10=0 := by\n    have eqn := tr.high 12 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 12 9=0 := by\n    have eqn := tr.high 12 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 12 8=1 := by\n    have eqn := tr.high 12 8 (by decide) (by decide)\n    omega\n  have _bulk : A 12 7=0 := tr.even_bulk 12 (by omega)\n  have eq8 := tr.step 12 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 13 8=(A 12 8+L 12 8)%10+(A 12 7+H 12 8)%10 at eq8\n  have eq9 := tr.step 12 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 13 9=(A 12 9+L 12 9)%10+(A 12 8+H 12 9)%10 at eq9\n  have eq10 := tr.step 12 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 13 10=(A 12 10+L 12 10)%10+(A 12 9+H 12 10)%10 at eq10\n  omega",
+      "header_pin": {
+        "git_blob": "b553d684692ef83cb7a1571db0438ca89d6fe603",
+        "sha256": "e66e768fe48b9d4880ab4513ca2d83d3ec36bca62ddc1ca6dd822c7672d24b52",
+        "bytes": 195
+      },
+      "definition_pin": {
+        "git_blob": "4f0b2b58029fa6fb9937601bd08593c80b44e58a",
+        "sha256": "0e1e8eb4727e26bf1cd17860accec9bdd7126c1ccdc4f2850610b0bfb4a6ac89",
+        "bytes": 1263
+      }
+    },
+    {
+      "name": "step_3_12_13",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 30943,
+      "type_end_utf16": 31142,
+      "end_utf16": 32063,
+      "header": "private theorem step_3_12_13\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 13 8=7)\n    (_a1 : A 13 9=10)\n    (_a2 : A 13 10=3) :\n    A 14 8=16 ∧ A 14 9=0 ∧ 7≤A 14 10 ∧ A 14 10≤8",
+      "definition": "private theorem step_3_12_13\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 13 8=7)\n    (_a1 : A 13 9=10)\n    (_a2 : A 13 10=3) :\n    A 14 8=16 ∧ A 14 9=0 ∧ 7≤A 14 10 ∧ A 14 10≤8 := by\n  have _l8 : L 13 8=1 := tr.left_low 13 (by decide) (by decide)\n  have _l9_0 : L 13 9=0 := by\n    have eqn := tr.low 13 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 13 10=1 := by\n    have eqn := tr.low 13 9 (by decide) (by decide)\n    omega\n  have _tail_bit : H 13 11≤1 := tr.high_bits 13 11\n  have _h10_0 : H 13 10=0 := by\n    have eqn := tr.high 13 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 13 9=1 := by\n    have eqn := tr.high 13 9 (by decide) (by decide)\n    omega\n  have eq8 := tr.step 13 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 14 8=(A 13 8+L 13 8)%10+(A 13 8+H 13 9)%10 at eq8\n  have eq9 := tr.step 13 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 14 9=(A 13 9+L 13 9)%10+(A 13 9+H 13 10)%10 at eq9\n  have eq10 := tr.step 13 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 14 10=(A 13 10+L 13 10)%10+(A 13 10+H 13 11)%10 at eq10\n  omega",
+      "header_pin": {
+        "git_blob": "e4f8941b4b1582292a74d3d8289afc19fdd608a1",
+        "sha256": "8a4a8b131a5c5fdc86af4d1708f9918c05ca8e86f495e82e3f2390f82bbfc241",
+        "bytes": 213
+      },
+      "definition_pin": {
+        "git_blob": "58ce22fb510e3974939c8031532010ab855e2319",
+        "sha256": "e3f8259416b7c380c4815ae3ba64f1607fbfe44381a874bafbfc019bde11782d",
+        "bytes": 1136
+      }
+    },
+    {
+      "name": "step_3_12_14",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 32065,
+      "type_end_utf16": 32261,
+      "end_utf16": 33090,
+      "header": "private theorem step_3_12_14\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 14 8=16)\n    (_a1 : A 14 9=0)\n    (_a2 : 7≤A 14 10)\n    (_a3 : A 14 10≤8) :\n    A 15 8=7 ∧ A 15 9=7",
+      "definition": "private theorem step_3_12_14\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 14 8=16)\n    (_a1 : A 14 9=0)\n    (_a2 : 7≤A 14 10)\n    (_a3 : A 14 10≤8) :\n    A 15 8=7 ∧ A 15 9=7 := by\n  have _l8 : L 14 8=0 := tr.left_low 14 (by decide) (by decide)\n  have _l9_0 : L 14 9=1 := by\n    have eqn := tr.low 14 8 (by decide) (by decide)\n    omega\n  have _tail_bit : H 14 11≤1 := tr.high_bits 14 11\n  have _h10_0 : H 14 10=0 := by\n    have eqn := tr.high 14 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 14 9=0 := by\n    have eqn := tr.high 14 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 14 8=1 := by\n    have eqn := tr.high 14 8 (by decide) (by decide)\n    omega\n  have _bulk : A 14 7=0 := tr.even_bulk 14 (by omega)\n  have eq8 := tr.step 14 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 15 8=(A 14 8+L 14 8)%10+(A 14 7+H 14 8)%10 at eq8\n  have eq9 := tr.step 14 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 15 9=(A 14 9+L 14 9)%10+(A 14 8+H 14 9)%10 at eq9\n  omega",
+      "header_pin": {
+        "git_blob": "a4c7cec1cf93140437f545a9b6efe5ff2ea61c71",
+        "sha256": "4c9849a4edad7918b9d61edd270c2ebdc6d54ed81e5dfbd2a0e7a016c1706014",
+        "bytes": 206
+      },
+      "definition_pin": {
+        "git_blob": "4eafd43b5de41ca64baceef293a58c43a30e244c",
+        "sha256": "4f2dde07839159ac697803599389c87de3590e049b7143af99d16f0ac0e1df86",
+        "bytes": 1037
+      }
+    },
+    {
+      "name": "step_5_6_8",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 33092,
+      "type_end_utf16": 33306,
+      "end_utf16": 34663,
+      "header": "private theorem step_5_6_8\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 8 8=5)\n    (_a1 : A 8 9=6)\n    (_a2 : A 8 10=18)\n    (_a3 : A 8 11=18) :\n    A 9 8=5 ∧ A 9 9=11 ∧ A 9 10=15 ∧ A 9 11=18",
+      "definition": "private theorem step_5_6_8\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 8 8=5)\n    (_a1 : A 8 9=6)\n    (_a2 : A 8 10=18)\n    (_a3 : A 8 11=18) :\n    A 9 8=5 ∧ A 9 9=11 ∧ A 9 10=15 ∧ A 9 11=18 := by\n  have _l8 : L 8 8=0 := tr.left_low 8 (by decide) (by decide)\n  have _l9_0 : L 8 9=0 := by\n    have eqn := tr.low 8 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 8 10=0 := by\n    have eqn := tr.low 8 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 8 11=1 := by\n    have eqn := tr.low 8 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 8 12≤1 := tr.high_bits 8 12\n  have _h11_0 : H 8 11=1 := by\n    have eqn := tr.high 8 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 8 10=1 := by\n    have eqn := tr.high 8 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 8 9=0 := by\n    have eqn := tr.high 8 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 8 8=0 := by\n    have eqn := tr.high 8 8 (by decide) (by decide)\n    omega\n  have _bulk : A 8 7=0 := tr.even_bulk 8 (by omega)\n  have eq8 := tr.step 8 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 9 8=(A 8 8+L 8 8)%10+(A 8 7+H 8 8)%10 at eq8\n  have eq9 := tr.step 8 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 9 9=(A 8 9+L 8 9)%10+(A 8 8+H 8 9)%10 at eq9\n  have eq10 := tr.step 8 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 9 10=(A 8 10+L 8 10)%10+(A 8 9+H 8 10)%10 at eq10\n  have eq11 := tr.step 8 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 9 11=(A 8 11+L 8 11)%10+(A 8 10+H 8 11)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "ec06d4444d3ac0ee2e742a160e48a312b58db346",
+        "sha256": "ed1452da464b9986ab3717bd4a19ffc107443247e29cfaca930111f1fd17929f",
+        "bytes": 224
+      },
+      "definition_pin": {
+        "git_blob": "e55cb68b9685c7f79535fb2711088e358e99ce6a",
+        "sha256": "f6d9d8dea1d87609f373842790b54687b8d23f41b9013ecb99adff9549b8c677",
+        "bytes": 1583
+      }
+    },
+    {
+      "name": "step_5_6_9",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 34665,
+      "type_end_utf16": 34897,
+      "end_utf16": 36117,
+      "header": "private theorem step_5_6_9\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 9 8=5)\n    (_a1 : A 9 9=11)\n    (_a2 : A 9 10=15)\n    (_a3 : A 9 11=18) :\n    A 10 8=12 ∧ A 10 9=3 ∧ A 10 10=12 ∧ 17≤A 10 11 ∧ A 10 11≤18",
+      "definition": "private theorem step_5_6_9\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 9 8=5)\n    (_a1 : A 9 9=11)\n    (_a2 : A 9 10=15)\n    (_a3 : A 9 11=18) :\n    A 10 8=12 ∧ A 10 9=3 ∧ A 10 10=12 ∧ 17≤A 10 11 ∧ A 10 11≤18 := by\n  have _l8 : L 9 8=1 := tr.left_low 9 (by decide) (by decide)\n  have _l9_0 : L 9 9=0 := by\n    have eqn := tr.low 9 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 9 10=1 := by\n    have eqn := tr.low 9 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 9 11=1 := by\n    have eqn := tr.low 9 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 9 12≤1 := tr.high_bits 9 12\n  have _h11_0 : H 9 11=1 := by\n    have eqn := tr.high 9 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 9 10=1 := by\n    have eqn := tr.high 9 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 9 9=1 := by\n    have eqn := tr.high 9 9 (by decide) (by decide)\n    omega\n  have eq8 := tr.step 9 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 10 8=(A 9 8+L 9 8)%10+(A 9 8+H 9 9)%10 at eq8\n  have eq9 := tr.step 9 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 10 9=(A 9 9+L 9 9)%10+(A 9 9+H 9 10)%10 at eq9\n  have eq10 := tr.step 9 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 10 10=(A 9 10+L 9 10)%10+(A 9 10+H 9 11)%10 at eq10\n  have eq11 := tr.step 9 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 10 11=(A 9 11+L 9 11)%10+(A 9 11+H 9 12)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "9307d6b0c4e55f8bf676f65e7627e3ac087ef735",
+        "sha256": "4ed3dad6783d3b5a768ac62eb14a3a7f80e3726f2ae600c5cf32132f98f35256",
+        "bytes": 248
+      },
+      "definition_pin": {
+        "git_blob": "e193cbd71d773bd3f3ee1b1056b1b5b84c34e251",
+        "sha256": "51b39613948642f1757d2a36f48f59a101be12c7e88dbda6a0b668a13079a797",
+        "bytes": 1470
+      }
+    },
+    {
+      "name": "step_5_6_10",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 36119,
+      "type_end_utf16": 36377,
+      "end_utf16": 37778,
+      "header": "private theorem step_5_6_10\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 10 8=12)\n    (_a1 : A 10 9=3)\n    (_a2 : A 10 10=12)\n    (_a3 : 17≤A 10 11)\n    (_a4 : A 10 11≤18) :\n    A 11 8=3 ∧ A 11 9=6 ∧ A 11 10=6 ∧ 11≤A 11 11 ∧ A 11 11≤12",
+      "definition": "private theorem step_5_6_10\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 10 8=12)\n    (_a1 : A 10 9=3)\n    (_a2 : A 10 10=12)\n    (_a3 : 17≤A 10 11)\n    (_a4 : A 10 11≤18) :\n    A 11 8=3 ∧ A 11 9=6 ∧ A 11 10=6 ∧ 11≤A 11 11 ∧ A 11 11≤12 := by\n  have _l8 : L 10 8=0 := tr.left_low 10 (by decide) (by decide)\n  have _l9_0 : L 10 9=1 := by\n    have eqn := tr.low 10 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 10 10=0 := by\n    have eqn := tr.low 10 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 10 11=1 := by\n    have eqn := tr.low 10 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 10 12≤1 := tr.high_bits 10 12\n  have _h11_0 : H 10 11=1 := by\n    have eqn := tr.high 10 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 10 10=1 := by\n    have eqn := tr.high 10 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 10 9=0 := by\n    have eqn := tr.high 10 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 10 8=1 := by\n    have eqn := tr.high 10 8 (by decide) (by decide)\n    omega\n  have _bulk : A 10 7=0 := tr.even_bulk 10 (by omega)\n  have eq8 := tr.step 10 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 11 8=(A 10 8+L 10 8)%10+(A 10 7+H 10 8)%10 at eq8\n  have eq9 := tr.step 10 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 11 9=(A 10 9+L 10 9)%10+(A 10 8+H 10 9)%10 at eq9\n  have eq10 := tr.step 10 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 11 10=(A 10 10+L 10 10)%10+(A 10 9+H 10 10)%10 at eq10\n  have eq11 := tr.step 10 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 11 11=(A 10 11+L 10 11)%10+(A 10 10+H 10 11)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "a0bbc8dba08a8d9d649c19943edd330ba92acabf",
+        "sha256": "aac6b3224f7f37a5c0967769d5edf277865340bcdf28a970f5c318416e3ae66a",
+        "bytes": 278
+      },
+      "definition_pin": {
+        "git_blob": "a1c64e7c12e65225e14518a964433c016be3d77b",
+        "sha256": "0d5c0a4b97d0876e4ab9ef01e6d4caa3ce3369b3b7ddc6a83c1f8209cdfffdc0",
+        "bytes": 1681
+      }
+    },
+    {
+      "name": "step_5_6_11",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 37780,
+      "type_end_utf16": 38012,
+      "end_utf16": 39029,
+      "header": "private theorem step_5_6_11\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 11 8=3)\n    (_a1 : A 11 9=6)\n    (_a2 : A 11 10=6)\n    (_a3 : 11≤A 11 11)\n    (_a4 : A 11 11≤12) :\n    A 12 8=7 ∧ A 12 9=12 ∧ A 12 10=13",
+      "definition": "private theorem step_5_6_11\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 11 8=3)\n    (_a1 : A 11 9=6)\n    (_a2 : A 11 10=6)\n    (_a3 : 11≤A 11 11)\n    (_a4 : A 11 11≤12) :\n    A 12 8=7 ∧ A 12 9=12 ∧ A 12 10=13 := by\n  have _l8 : L 11 8=1 := tr.left_low 11 (by decide) (by decide)\n  have _l9_0 : L 11 9=0 := by\n    have eqn := tr.low 11 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 11 10=0 := by\n    have eqn := tr.low 11 9 (by decide) (by decide)\n    omega\n  have _tail_bit : H 11 12≤1 := tr.high_bits 11 12\n  have _h11_0 : H 11 11=1 := by\n    have eqn := tr.high 11 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 11 10=0 := by\n    have eqn := tr.high 11 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 11 9=0 := by\n    have eqn := tr.high 11 9 (by decide) (by decide)\n    omega\n  have eq8 := tr.step 11 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 12 8=(A 11 8+L 11 8)%10+(A 11 8+H 11 9)%10 at eq8\n  have eq9 := tr.step 11 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 12 9=(A 11 9+L 11 9)%10+(A 11 9+H 11 10)%10 at eq9\n  have eq10 := tr.step 11 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 12 10=(A 11 10+L 11 10)%10+(A 11 10+H 11 11)%10 at eq10\n  omega",
+      "header_pin": {
+        "git_blob": "ce9f32aca9c9cf6d4b3f36ec6d6d9359ba38c584",
+        "sha256": "30325e31e4ee71046a9fdf25b4b2407a8c2333d40ed1a02504ec752a2c66a81d",
+        "bytes": 244
+      },
+      "definition_pin": {
+        "git_blob": "fa5425b827733432d8326bde5f516b659f80ea97",
+        "sha256": "6469465e055494854d3896b929824cc86a203d454bba2209d8ae3527054d6f97",
+        "bytes": 1263
+      }
+    },
+    {
+      "name": "step_5_6_12",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 39031,
+      "type_end_utf16": 39218,
+      "end_utf16": 40284,
+      "header": "private theorem step_5_6_12\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 12 8=7)\n    (_a1 : A 12 9=12)\n    (_a2 : A 12 10=13) :\n    A 13 8=7 ∧ A 13 9=10 ∧ A 13 10=7",
+      "definition": "private theorem step_5_6_12\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 12 8=7)\n    (_a1 : A 12 9=12)\n    (_a2 : A 12 10=13) :\n    A 13 8=7 ∧ A 13 9=10 ∧ A 13 10=7 := by\n  have _l8 : L 12 8=0 := tr.left_low 12 (by decide) (by decide)\n  have _l9_0 : L 12 9=0 := by\n    have eqn := tr.low 12 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 12 10=1 := by\n    have eqn := tr.low 12 9 (by decide) (by decide)\n    omega\n  have _tail_bit : H 12 11≤1 := tr.high_bits 12 11\n  have _h10_0 : H 12 10=1 := by\n    have eqn := tr.high 12 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 12 9=1 := by\n    have eqn := tr.high 12 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 12 8=0 := by\n    have eqn := tr.high 12 8 (by decide) (by decide)\n    omega\n  have _bulk : A 12 7=0 := tr.even_bulk 12 (by omega)\n  have eq8 := tr.step 12 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 13 8=(A 12 8+L 12 8)%10+(A 12 7+H 12 8)%10 at eq8\n  have eq9 := tr.step 12 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 13 9=(A 12 9+L 12 9)%10+(A 12 8+H 12 9)%10 at eq9\n  have eq10 := tr.step 12 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 13 10=(A 12 10+L 12 10)%10+(A 12 9+H 12 10)%10 at eq10\n  omega",
+      "header_pin": {
+        "git_blob": "b66f7e3f80c9bf0cbceecf879009d0c40b3e7a24",
+        "sha256": "95bb1d07bd46e0e42102447b20f1b6d7fdc50d246d5477cc953f36f353fcfabf",
+        "bytes": 195
+      },
+      "definition_pin": {
+        "git_blob": "52e5d80f702ce150227d7e1af12cff8abd4d4950",
+        "sha256": "3de707eaf304b2897e23582dac550dfed355f0b98395ef4e349fad62f9fc7b4b",
+        "bytes": 1263
+      }
+    },
+    {
+      "name": "step_5_6_13",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 40286,
+      "type_end_utf16": 40486,
+      "end_utf16": 41407,
+      "header": "private theorem step_5_6_13\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 13 8=7)\n    (_a1 : A 13 9=10)\n    (_a2 : A 13 10=7) :\n    A 14 8=16 ∧ A 14 9=0 ∧ 15≤A 14 10 ∧ A 14 10≤16",
+      "definition": "private theorem step_5_6_13\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 13 8=7)\n    (_a1 : A 13 9=10)\n    (_a2 : A 13 10=7) :\n    A 14 8=16 ∧ A 14 9=0 ∧ 15≤A 14 10 ∧ A 14 10≤16 := by\n  have _l8 : L 13 8=1 := tr.left_low 13 (by decide) (by decide)\n  have _l9_0 : L 13 9=0 := by\n    have eqn := tr.low 13 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 13 10=1 := by\n    have eqn := tr.low 13 9 (by decide) (by decide)\n    omega\n  have _tail_bit : H 13 11≤1 := tr.high_bits 13 11\n  have _h10_0 : H 13 10=0 := by\n    have eqn := tr.high 13 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 13 9=1 := by\n    have eqn := tr.high 13 9 (by decide) (by decide)\n    omega\n  have eq8 := tr.step 13 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 14 8=(A 13 8+L 13 8)%10+(A 13 8+H 13 9)%10 at eq8\n  have eq9 := tr.step 13 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 14 9=(A 13 9+L 13 9)%10+(A 13 9+H 13 10)%10 at eq9\n  have eq10 := tr.step 13 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 14 10=(A 13 10+L 13 10)%10+(A 13 10+H 13 11)%10 at eq10\n  omega",
+      "header_pin": {
+        "git_blob": "45c1c5a2860bd29777bffb86ecf76feabfe1e1cc",
+        "sha256": "d0705ff63ce8b6985552b4075d8bdf1127c5b8d960a271d94b698f605c3d5671",
+        "bytes": 214
+      },
+      "definition_pin": {
+        "git_blob": "b0f4e1142e0a7fcb8d71e7762b8b9ef0615f237c",
+        "sha256": "9d5ef3a7fe03c23aa74da43be7e755725bafdcaf73991f3de841c9a70dd4afdf",
+        "bytes": 1137
+      }
+    },
+    {
+      "name": "step_5_6_14",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 41409,
+      "type_end_utf16": 41606,
+      "end_utf16": 42435,
+      "header": "private theorem step_5_6_14\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 14 8=16)\n    (_a1 : A 14 9=0)\n    (_a2 : 15≤A 14 10)\n    (_a3 : A 14 10≤16) :\n    A 15 8=7 ∧ A 15 9=7",
+      "definition": "private theorem step_5_6_14\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 14 8=16)\n    (_a1 : A 14 9=0)\n    (_a2 : 15≤A 14 10)\n    (_a3 : A 14 10≤16) :\n    A 15 8=7 ∧ A 15 9=7 := by\n  have _l8 : L 14 8=0 := tr.left_low 14 (by decide) (by decide)\n  have _l9_0 : L 14 9=1 := by\n    have eqn := tr.low 14 8 (by decide) (by decide)\n    omega\n  have _tail_bit : H 14 11≤1 := tr.high_bits 14 11\n  have _h10_0 : H 14 10=1 := by\n    have eqn := tr.high 14 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 14 9=0 := by\n    have eqn := tr.high 14 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 14 8=1 := by\n    have eqn := tr.high 14 8 (by decide) (by decide)\n    omega\n  have _bulk : A 14 7=0 := tr.even_bulk 14 (by omega)\n  have eq8 := tr.step 14 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 15 8=(A 14 8+L 14 8)%10+(A 14 7+H 14 8)%10 at eq8\n  have eq9 := tr.step 14 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 15 9=(A 14 9+L 14 9)%10+(A 14 8+H 14 9)%10 at eq9\n  omega",
+      "header_pin": {
+        "git_blob": "0fea8bd3e293e210c069aaa2cda8a818151287bb",
+        "sha256": "464be3eb6e1814cee8e6cbf21f635458f8c61b8e554b88a0025fa0c503b5a7cc",
+        "bytes": 207
+      },
+      "definition_pin": {
+        "git_blob": "8203c0c98d437abec9ca462166053447d5f8a418",
+        "sha256": "fdae4d84af801325e39138a22bc8598165f9907a28e7821ca0169f72323846a1",
+        "bytes": 1038
+      }
+    },
+    {
+      "name": "step_5_12_8",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 42437,
+      "type_end_utf16": 42628,
+      "end_utf16": 43525,
+      "header": "private theorem step_5_12_8\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 8 8=5)\n    (_a1 : A 8 9=12)\n    (_a2 : A 8 10=18)\n    (_a3 : A 8 11=18) :\n    A 9 8=5 ∧ A 9 9=8",
+      "definition": "private theorem step_5_12_8\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 8 8=5)\n    (_a1 : A 8 9=12)\n    (_a2 : A 8 10=18)\n    (_a3 : A 8 11=18) :\n    A 9 8=5 ∧ A 9 9=8 := by\n  have _l8 : L 8 8=0 := tr.left_low 8 (by decide) (by decide)\n  have _l9_0 : L 8 9=0 := by\n    have eqn := tr.low 8 8 (by decide) (by decide)\n    omega\n  have _tail_bit : H 8 12≤1 := tr.high_bits 8 12\n  have _h11_0 : H 8 11=1 := by\n    have eqn := tr.high 8 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 8 10=1 := by\n    have eqn := tr.high 8 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 8 9=1 := by\n    have eqn := tr.high 8 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 8 8=0 := by\n    have eqn := tr.high 8 8 (by decide) (by decide)\n    omega\n  have _bulk : A 8 7=0 := tr.even_bulk 8 (by omega)\n  have eq8 := tr.step 8 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 9 8=(A 8 8+L 8 8)%10+(A 8 7+H 8 8)%10 at eq8\n  have eq9 := tr.step 8 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 9 9=(A 8 9+L 8 9)%10+(A 8 8+H 8 9)%10 at eq9\n  omega",
+      "header_pin": {
+        "git_blob": "7fbebc04816c94e21060dbd9355c7328d810fcbb",
+        "sha256": "6482735ae4988b247ceaf70b68bb8db9f6008b6d6221574d9d5a145f7d82f414",
+        "bytes": 197
+      },
+      "definition_pin": {
+        "git_blob": "eed06bdf3f89938d9d75536b8d1293a080f93d1d",
+        "sha256": "47eaf290a4b6850bad65706d6e71b04601807a6267ec3f765fcb77ae4048b094",
+        "bytes": 1096
+      }
+    },
+    {
+      "name": "step_11_12_8",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 43527,
+      "type_end_utf16": 43744,
+      "end_utf16": 45101,
+      "header": "private theorem step_11_12_8\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 8 8=11)\n    (_a1 : A 8 9=12)\n    (_a2 : A 8 10=18)\n    (_a3 : A 8 11=18) :\n    A 9 8=2 ∧ A 9 9=5 ∧ A 9 10=12 ∧ A 9 11=18",
+      "definition": "private theorem step_11_12_8\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 8 8=11)\n    (_a1 : A 8 9=12)\n    (_a2 : A 8 10=18)\n    (_a3 : A 8 11=18) :\n    A 9 8=2 ∧ A 9 9=5 ∧ A 9 10=12 ∧ A 9 11=18 := by\n  have _l8 : L 8 8=0 := tr.left_low 8 (by decide) (by decide)\n  have _l9_0 : L 8 9=1 := by\n    have eqn := tr.low 8 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 8 10=1 := by\n    have eqn := tr.low 8 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 8 11=1 := by\n    have eqn := tr.low 8 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 8 12≤1 := tr.high_bits 8 12\n  have _h11_0 : H 8 11=1 := by\n    have eqn := tr.high 8 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 8 10=1 := by\n    have eqn := tr.high 8 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 8 9=1 := by\n    have eqn := tr.high 8 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 8 8=1 := by\n    have eqn := tr.high 8 8 (by decide) (by decide)\n    omega\n  have _bulk : A 8 7=0 := tr.even_bulk 8 (by omega)\n  have eq8 := tr.step 8 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 9 8=(A 8 8+L 8 8)%10+(A 8 7+H 8 8)%10 at eq8\n  have eq9 := tr.step 8 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 9 9=(A 8 9+L 8 9)%10+(A 8 8+H 8 9)%10 at eq9\n  have eq10 := tr.step 8 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 9 10=(A 8 10+L 8 10)%10+(A 8 9+H 8 10)%10 at eq10\n  have eq11 := tr.step 8 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 9 11=(A 8 11+L 8 11)%10+(A 8 10+H 8 11)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "01a5b743d6cca99c0a9867cf4f9ea8f865298296",
+        "sha256": "114beabd05c06d669f48bc92586ffd12bca9eedcee54f14e9227e59d578f4a2a",
+        "bytes": 227
+      },
+      "definition_pin": {
+        "git_blob": "daa9b1bcf5a37b4d2f00c081294b45a76b940815",
+        "sha256": "dcd45975b1449a73cd61beb12f002f8bec8f434780e7c81a7cc7c1a2a2120cc9",
+        "bytes": 1586
+      }
+    },
+    {
+      "name": "step_11_12_9",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 45103,
+      "type_end_utf16": 45335,
+      "end_utf16": 46555,
+      "header": "private theorem step_11_12_9\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 9 8=2)\n    (_a1 : A 9 9=5)\n    (_a2 : A 9 10=12)\n    (_a3 : A 9 11=18) :\n    A 10 8=5 ∧ A 10 9=11 ∧ A 10 10=5 ∧ 17≤A 10 11 ∧ A 10 11≤18",
+      "definition": "private theorem step_11_12_9\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 9 8=2)\n    (_a1 : A 9 9=5)\n    (_a2 : A 9 10=12)\n    (_a3 : A 9 11=18) :\n    A 10 8=5 ∧ A 10 9=11 ∧ A 10 10=5 ∧ 17≤A 10 11 ∧ A 10 11≤18 := by\n  have _l8 : L 9 8=1 := tr.left_low 9 (by decide) (by decide)\n  have _l9_0 : L 9 9=0 := by\n    have eqn := tr.low 9 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 9 10=0 := by\n    have eqn := tr.low 9 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 9 11=1 := by\n    have eqn := tr.low 9 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 9 12≤1 := tr.high_bits 9 12\n  have _h11_0 : H 9 11=1 := by\n    have eqn := tr.high 9 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 9 10=1 := by\n    have eqn := tr.high 9 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 9 9=0 := by\n    have eqn := tr.high 9 9 (by decide) (by decide)\n    omega\n  have eq8 := tr.step 9 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 10 8=(A 9 8+L 9 8)%10+(A 9 8+H 9 9)%10 at eq8\n  have eq9 := tr.step 9 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 10 9=(A 9 9+L 9 9)%10+(A 9 9+H 9 10)%10 at eq9\n  have eq10 := tr.step 9 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 10 10=(A 9 10+L 9 10)%10+(A 9 10+H 9 11)%10 at eq10\n  have eq11 := tr.step 9 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 10 11=(A 9 11+L 9 11)%10+(A 9 11+H 9 12)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "4a99ac15d31e4e68a570850721f3245db2479cba",
+        "sha256": "c311e6adb9edcf1a5d8a0769f9ef36084a7728127bc922f7cc3395e4110da8df",
+        "bytes": 248
+      },
+      "definition_pin": {
+        "git_blob": "5e8bd41344a3116a57edaa88433181f64b40e9c9",
+        "sha256": "dfcbebe1589a8b3a95229f910d23d35fcb3a0b937b2f29ab496b705673e3a1e7",
+        "bytes": 1470
+      }
+    },
+    {
+      "name": "step_11_12_10",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 46557,
+      "type_end_utf16": 46778,
+      "end_utf16": 47703,
+      "header": "private theorem step_11_12_10\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 10 8=5)\n    (_a1 : A 10 9=11)\n    (_a2 : A 10 10=5)\n    (_a3 : 17≤A 10 11)\n    (_a4 : A 10 11≤18) :\n    A 11 8=5 ∧ A 11 9=7",
+      "definition": "private theorem step_11_12_10\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 10 8=5)\n    (_a1 : A 10 9=11)\n    (_a2 : A 10 10=5)\n    (_a3 : 17≤A 10 11)\n    (_a4 : A 10 11≤18) :\n    A 11 8=5 ∧ A 11 9=7 := by\n  have _l8 : L 10 8=0 := tr.left_low 10 (by decide) (by decide)\n  have _l9_0 : L 10 9=0 := by\n    have eqn := tr.low 10 8 (by decide) (by decide)\n    omega\n  have _tail_bit : H 10 12≤1 := tr.high_bits 10 12\n  have _h11_0 : H 10 11=1 := by\n    have eqn := tr.high 10 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 10 10=0 := by\n    have eqn := tr.high 10 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 10 9=1 := by\n    have eqn := tr.high 10 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 10 8=0 := by\n    have eqn := tr.high 10 8 (by decide) (by decide)\n    omega\n  have _bulk : A 10 7=0 := tr.even_bulk 10 (by omega)\n  have eq8 := tr.step 10 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 11 8=(A 10 8+L 10 8)%10+(A 10 7+H 10 8)%10 at eq8\n  have eq9 := tr.step 10 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 11 9=(A 10 9+L 10 9)%10+(A 10 8+H 10 9)%10 at eq9\n  omega",
+      "header_pin": {
+        "git_blob": "4c820416e8cc6545e1668bde5b36480d5360a0ac",
+        "sha256": "4fdff29f54bffe1343239eb649c3dfa9966bda91f521baa457af4bd21234ceac",
+        "bytes": 231
+      },
+      "definition_pin": {
+        "git_blob": "7c44ca6554b4335e843e64e1278a3e063180868c",
+        "sha256": "6cc2e5b350a05ee9d34d2ab99939fa89d554925321f622fba3ad10bc6b63eb8b",
+        "bytes": 1158
+      }
+    },
+    {
+      "name": "step_13_14_8",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 47705,
+      "type_end_utf16": 47922,
+      "end_utf16": 49279,
+      "header": "private theorem step_13_14_8\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 8 8=13)\n    (_a1 : A 8 9=14)\n    (_a2 : A 8 10=18)\n    (_a3 : A 8 11=18) :\n    A 9 8=4 ∧ A 9 9=9 ∧ A 9 10=14 ∧ A 9 11=18",
+      "definition": "private theorem step_13_14_8\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 8 8=13)\n    (_a1 : A 8 9=14)\n    (_a2 : A 8 10=18)\n    (_a3 : A 8 11=18) :\n    A 9 8=4 ∧ A 9 9=9 ∧ A 9 10=14 ∧ A 9 11=18 := by\n  have _l8 : L 8 8=0 := tr.left_low 8 (by decide) (by decide)\n  have _l9_0 : L 8 9=1 := by\n    have eqn := tr.low 8 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 8 10=1 := by\n    have eqn := tr.low 8 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 8 11=1 := by\n    have eqn := tr.low 8 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 8 12≤1 := tr.high_bits 8 12\n  have _h11_0 : H 8 11=1 := by\n    have eqn := tr.high 8 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 8 10=1 := by\n    have eqn := tr.high 8 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 8 9=1 := by\n    have eqn := tr.high 8 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 8 8=1 := by\n    have eqn := tr.high 8 8 (by decide) (by decide)\n    omega\n  have _bulk : A 8 7=0 := tr.even_bulk 8 (by omega)\n  have eq8 := tr.step 8 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 9 8=(A 8 8+L 8 8)%10+(A 8 7+H 8 8)%10 at eq8\n  have eq9 := tr.step 8 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 9 9=(A 8 9+L 8 9)%10+(A 8 8+H 8 9)%10 at eq9\n  have eq10 := tr.step 8 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 9 10=(A 8 10+L 8 10)%10+(A 8 9+H 8 10)%10 at eq10\n  have eq11 := tr.step 8 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 9 11=(A 8 11+L 8 11)%10+(A 8 10+H 8 11)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "0c48459d0b71316573eaf907156c2765bfa6e96a",
+        "sha256": "b5095178b66d4196812099259efd1a23b4d1ff2457fc32c272ea69fd7557d4f9",
+        "bytes": 227
+      },
+      "definition_pin": {
+        "git_blob": "f7453aefabb9071726097c2e5c72ff4d7dc2d4d6",
+        "sha256": "5f0d479f0b4f5b236fdc0d9d1065ad253b851dfbdac06cd1858661c6193f32f2",
+        "bytes": 1586
+      }
+    },
+    {
+      "name": "step_13_14_9",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 49281,
+      "type_end_utf16": 49513,
+      "end_utf16": 50733,
+      "header": "private theorem step_13_14_9\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 9 8=4)\n    (_a1 : A 9 9=9)\n    (_a2 : A 9 10=14)\n    (_a3 : A 9 11=18) :\n    A 10 8=10 ∧ A 10 9=9 ∧ A 10 10=9 ∧ 17≤A 10 11 ∧ A 10 11≤18",
+      "definition": "private theorem step_13_14_9\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 9 8=4)\n    (_a1 : A 9 9=9)\n    (_a2 : A 9 10=14)\n    (_a3 : A 9 11=18) :\n    A 10 8=10 ∧ A 10 9=9 ∧ A 10 10=9 ∧ 17≤A 10 11 ∧ A 10 11≤18 := by\n  have _l8 : L 9 8=1 := tr.left_low 9 (by decide) (by decide)\n  have _l9_0 : L 9 9=0 := by\n    have eqn := tr.low 9 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 9 10=0 := by\n    have eqn := tr.low 9 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 9 11=1 := by\n    have eqn := tr.low 9 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 9 12≤1 := tr.high_bits 9 12\n  have _h11_0 : H 9 11=1 := by\n    have eqn := tr.high 9 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 9 10=1 := by\n    have eqn := tr.high 9 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 9 9=1 := by\n    have eqn := tr.high 9 9 (by decide) (by decide)\n    omega\n  have eq8 := tr.step 9 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 10 8=(A 9 8+L 9 8)%10+(A 9 8+H 9 9)%10 at eq8\n  have eq9 := tr.step 9 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 10 9=(A 9 9+L 9 9)%10+(A 9 9+H 9 10)%10 at eq9\n  have eq10 := tr.step 9 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 10 10=(A 9 10+L 9 10)%10+(A 9 10+H 9 11)%10 at eq10\n  have eq11 := tr.step 9 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 10 11=(A 9 11+L 9 11)%10+(A 9 11+H 9 12)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "fde622561534b0d12dd3b75907f3d8fd94745116",
+        "sha256": "fac58962d967f516e8292f7b38a738e787085f12689342c619ebc1f91b801bd9",
+        "bytes": 248
+      },
+      "definition_pin": {
+        "git_blob": "2df4d8e58dd28265d1d897d7243dbe79fd9dcf89",
+        "sha256": "b9a5d7e35990dc2fef4953b2e8128d4ec0f95cf3afac76f68d223dfa8354aa63",
+        "bytes": 1470
+      }
+    },
+    {
+      "name": "step_13_14_10",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 50735,
+      "type_end_utf16": 50992,
+      "end_utf16": 52393,
+      "header": "private theorem step_13_14_10\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 10 8=10)\n    (_a1 : A 10 9=9)\n    (_a2 : A 10 10=9)\n    (_a3 : 17≤A 10 11)\n    (_a4 : A 10 11≤18) :\n    A 11 8=1 ∧ A 11 9=1 ∧ A 11 10=0 ∧ 8≤A 11 11 ∧ A 11 11≤9",
+      "definition": "private theorem step_13_14_10\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 10 8=10)\n    (_a1 : A 10 9=9)\n    (_a2 : A 10 10=9)\n    (_a3 : 17≤A 10 11)\n    (_a4 : A 10 11≤18) :\n    A 11 8=1 ∧ A 11 9=1 ∧ A 11 10=0 ∧ 8≤A 11 11 ∧ A 11 11≤9 := by\n  have _l8 : L 10 8=0 := tr.left_low 10 (by decide) (by decide)\n  have _l9_0 : L 10 9=1 := by\n    have eqn := tr.low 10 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 10 10=1 := by\n    have eqn := tr.low 10 9 (by decide) (by decide)\n    omega\n  have _l11_0 : L 10 11=1 := by\n    have eqn := tr.low 10 10 (by decide) (by decide)\n    omega\n  have _tail_bit : H 10 12≤1 := tr.high_bits 10 12\n  have _h11_0 : H 10 11=1 := by\n    have eqn := tr.high 10 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 10 10=1 := by\n    have eqn := tr.high 10 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 10 9=1 := by\n    have eqn := tr.high 10 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 10 8=1 := by\n    have eqn := tr.high 10 8 (by decide) (by decide)\n    omega\n  have _bulk : A 10 7=0 := tr.even_bulk 10 (by omega)\n  have eq8 := tr.step 10 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 11 8=(A 10 8+L 10 8)%10+(A 10 7+H 10 8)%10 at eq8\n  have eq9 := tr.step 10 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 11 9=(A 10 9+L 10 9)%10+(A 10 8+H 10 9)%10 at eq9\n  have eq10 := tr.step 10 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 11 10=(A 10 10+L 10 10)%10+(A 10 9+H 10 10)%10 at eq10\n  have eq11 := tr.step 10 (by decide) (by decide) 11 (by decide) (by decide)\n  change A 11 11=(A 10 11+L 10 11)%10+(A 10 10+H 10 11)%10 at eq11\n  omega",
+      "header_pin": {
+        "git_blob": "99f7d64f327c4d31710b132ea80006d24fdfcc33",
+        "sha256": "93f8c23f32d73ff3654c622329322d0e458de077bf75a049c64b9ba0df790058",
+        "bytes": 277
+      },
+      "definition_pin": {
+        "git_blob": "70e7186d93d525ba2cb4654228f949369b5a00c4",
+        "sha256": "d9922e6bcb9b19eee8959282301fff6b07d02140fdd42e44255c481e107d4d98",
+        "bytes": 1680
+      }
+    },
+    {
+      "name": "step_13_14_11",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 52395,
+      "type_end_utf16": 52637,
+      "end_utf16": 53750,
+      "header": "private theorem step_13_14_11\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 11 8=1)\n    (_a1 : A 11 9=1)\n    (_a2 : A 11 10=0)\n    (_a3 : 8≤A 11 11)\n    (_a4 : A 11 11≤9) :\n    A 12 8=3 ∧ A 12 9=2 ∧ 0≤A 12 10 ∧ A 12 10≤1",
+      "definition": "private theorem step_13_14_11\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 11 8=1)\n    (_a1 : A 11 9=1)\n    (_a2 : A 11 10=0)\n    (_a3 : 8≤A 11 11)\n    (_a4 : A 11 11≤9) :\n    A 12 8=3 ∧ A 12 9=2 ∧ 0≤A 12 10 ∧ A 12 10≤1 := by\n  have _l8 : L 11 8=1 := tr.left_low 11 (by decide) (by decide)\n  have _l9_0 : L 11 9=0 := by\n    have eqn := tr.low 11 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 11 10=0 := by\n    have eqn := tr.low 11 9 (by decide) (by decide)\n    omega\n  have _tail_bit : H 11 12≤1 := tr.high_bits 11 12\n  have _h11_0 : 0≤H 11 11 := by\n    have eqn := tr.high 11 11 (by decide) (by decide)\n    omega\n  have _h11_1 : H 11 11≤1 := by\n    have eqn := tr.high 11 11 (by decide) (by decide)\n    omega\n  have _h10_0 : H 11 10=0 := by\n    have eqn := tr.high 11 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 11 9=0 := by\n    have eqn := tr.high 11 9 (by decide) (by decide)\n    omega\n  have eq8 := tr.step 11 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 12 8=(A 11 8+L 11 8)%10+(A 11 8+H 11 9)%10 at eq8\n  have eq9 := tr.step 11 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 12 9=(A 11 9+L 11 9)%10+(A 11 9+H 11 10)%10 at eq9\n  have eq10 := tr.step 11 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 12 10=(A 11 10+L 11 10)%10+(A 11 10+H 11 11)%10 at eq10\n  omega",
+      "header_pin": {
+        "git_blob": "5c5c58ac8cc3252f196c2a12d027a0180c256696",
+        "sha256": "94194ae99d5aa2ccaf498053c760e89212dc606c3c6429f12c8115d077b21257",
+        "bytes": 260
+      },
+      "definition_pin": {
+        "git_blob": "0ecffa9f13c0836fd7c622bd3a03c936901edbde",
+        "sha256": "1fec27b016a31d782b98026dfb658eccc87936e18156bd52beb3b26f5b5477d2",
+        "bytes": 1379
+      }
+    },
+    {
+      "name": "step_13_14_12",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 53752,
+      "type_end_utf16": 53972,
+      "end_utf16": 55038,
+      "header": "private theorem step_13_14_12\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 12 8=3)\n    (_a1 : A 12 9=2)\n    (_a2 : 0≤A 12 10)\n    (_a3 : A 12 10≤1) :\n    A 13 8=3 ∧ A 13 9=5 ∧ 2≤A 13 10 ∧ A 13 10≤3",
+      "definition": "private theorem step_13_14_12\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 12 8=3)\n    (_a1 : A 12 9=2)\n    (_a2 : 0≤A 12 10)\n    (_a3 : A 12 10≤1) :\n    A 13 8=3 ∧ A 13 9=5 ∧ 2≤A 13 10 ∧ A 13 10≤3 := by\n  have _l8 : L 12 8=0 := tr.left_low 12 (by decide) (by decide)\n  have _l9_0 : L 12 9=0 := by\n    have eqn := tr.low 12 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 12 10=0 := by\n    have eqn := tr.low 12 9 (by decide) (by decide)\n    omega\n  have _tail_bit : H 12 11≤1 := tr.high_bits 12 11\n  have _h10_0 : H 12 10=0 := by\n    have eqn := tr.high 12 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 12 9=0 := by\n    have eqn := tr.high 12 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 12 8=0 := by\n    have eqn := tr.high 12 8 (by decide) (by decide)\n    omega\n  have _bulk : A 12 7=0 := tr.even_bulk 12 (by omega)\n  have eq8 := tr.step 12 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 13 8=(A 12 8+L 12 8)%10+(A 12 7+H 12 8)%10 at eq8\n  have eq9 := tr.step 12 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 13 9=(A 12 9+L 12 9)%10+(A 12 8+H 12 9)%10 at eq9\n  have eq10 := tr.step 12 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 13 10=(A 12 10+L 12 10)%10+(A 12 9+H 12 10)%10 at eq10\n  omega",
+      "header_pin": {
+        "git_blob": "94d178257c7554d3ab7fd936b7f5d0d340136fcd",
+        "sha256": "b5ae37ec3b30bdb9e09059b001d8d51e7bcf52b177ecfa9156152f8c5a101460",
+        "bytes": 238
+      },
+      "definition_pin": {
+        "git_blob": "7ab3719e23ff0a7adc641fede4b75654c2269d58",
+        "sha256": "fd3795c8bce4d51507d8bc8a41c7c61fe239f17343e549b776cd28c778c845db",
+        "bytes": 1306
+      }
+    },
+    {
+      "name": "step_13_14_13",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 55040,
+      "type_end_utf16": 55261,
+      "end_utf16": 56182,
+      "header": "private theorem step_13_14_13\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 13 8=3)\n    (_a1 : A 13 9=5)\n    (_a2 : 2≤A 13 10)\n    (_a3 : A 13 10≤3) :\n    A 14 8=7 ∧ A 14 9=10 ∧ 4≤A 14 10 ∧ A 14 10≤7",
+      "definition": "private theorem step_13_14_13\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 13 8=3)\n    (_a1 : A 13 9=5)\n    (_a2 : 2≤A 13 10)\n    (_a3 : A 13 10≤3) :\n    A 14 8=7 ∧ A 14 9=10 ∧ 4≤A 14 10 ∧ A 14 10≤7 := by\n  have _l8 : L 13 8=1 := tr.left_low 13 (by decide) (by decide)\n  have _l9_0 : L 13 9=0 := by\n    have eqn := tr.low 13 8 (by decide) (by decide)\n    omega\n  have _l10_0 : L 13 10=0 := by\n    have eqn := tr.low 13 9 (by decide) (by decide)\n    omega\n  have _tail_bit : H 13 11≤1 := tr.high_bits 13 11\n  have _h10_0 : H 13 10=0 := by\n    have eqn := tr.high 13 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 13 9=0 := by\n    have eqn := tr.high 13 9 (by decide) (by decide)\n    omega\n  have eq8 := tr.step 13 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 14 8=(A 13 8+L 13 8)%10+(A 13 8+H 13 9)%10 at eq8\n  have eq9 := tr.step 13 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 14 9=(A 13 9+L 13 9)%10+(A 13 9+H 13 10)%10 at eq9\n  have eq10 := tr.step 13 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 14 10=(A 13 10+L 13 10)%10+(A 13 10+H 13 11)%10 at eq10\n  omega",
+      "header_pin": {
+        "git_blob": "009749e06101718774d3a8f11b9bcfaf8dd5a985",
+        "sha256": "d80c0b6fe5123bc33295d4564661c9d3df76433dfbc21b1ec382817d33f86a94",
+        "bytes": 239
+      },
+      "definition_pin": {
+        "git_blob": "b94c4d0240b32fc8d8112b6659d3170cb7a846d1",
+        "sha256": "3e54d3c50d4663647341f331c752a613bbb692b3be186e993b99859431e1a4a7",
+        "bytes": 1162
+      }
+    },
+    {
+      "name": "step_13_14_14",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 56184,
+      "type_end_utf16": 56381,
+      "end_utf16": 57210,
+      "header": "private theorem step_13_14_14\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 14 8=7)\n    (_a1 : A 14 9=10)\n    (_a2 : 4≤A 14 10)\n    (_a3 : A 14 10≤7) :\n    A 15 8=7 ∧ A 15 9=8",
+      "definition": "private theorem step_13_14_14\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (_a0 : A 14 8=7)\n    (_a1 : A 14 9=10)\n    (_a2 : 4≤A 14 10)\n    (_a3 : A 14 10≤7) :\n    A 15 8=7 ∧ A 15 9=8 := by\n  have _l8 : L 14 8=0 := tr.left_low 14 (by decide) (by decide)\n  have _l9_0 : L 14 9=0 := by\n    have eqn := tr.low 14 8 (by decide) (by decide)\n    omega\n  have _tail_bit : H 14 11≤1 := tr.high_bits 14 11\n  have _h10_0 : H 14 10=0 := by\n    have eqn := tr.high 14 10 (by decide) (by decide)\n    omega\n  have _h9_0 : H 14 9=1 := by\n    have eqn := tr.high 14 9 (by decide) (by decide)\n    omega\n  have _h8_0 : H 14 8=0 := by\n    have eqn := tr.high 14 8 (by decide) (by decide)\n    omega\n  have _bulk : A 14 7=0 := tr.even_bulk 14 (by omega)\n  have eq8 := tr.step 14 (by decide) (by decide) 8 (by decide) (by decide)\n  change A 15 8=(A 14 8+L 14 8)%10+(A 14 7+H 14 8)%10 at eq8\n  have eq9 := tr.step 14 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 15 9=(A 14 9+L 14 9)%10+(A 14 8+H 14 9)%10 at eq9\n  omega",
+      "header_pin": {
+        "git_blob": "7db06436c25b9fdd464f9861dbfed41ddce2c7c2",
+        "sha256": "d00edb33478e601b587807991ceacbf9663cbe98689dd0e4ebee59db6000b135",
+        "bytes": 207
+      },
+      "definition_pin": {
+        "git_blob": "b900f89b24aea3aa5e3a29486bac8142541b73aa",
+        "sha256": "fd4a2bf2d088564d453e8133362d2013432f7eb257de98f3d13104511a19a425",
+        "bytes": 1038
+      }
+    },
+    {
+      "name": "prefix_3_4_port_zero",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 57212,
+      "type_end_utf16": 57386,
+      "end_utf16": 58241,
+      "header": "private theorem prefix_3_4_port_zero\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (a : A 8 8=3) (b : A 8 9=4)\n    (c : A 8 10=18) (d : A 8 11=18) :\n    H 15 9=0",
+      "definition": "private theorem prefix_3_4_port_zero\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (a : A 8 8=3) (b : A 8 9=4)\n    (c : A 8 10=18) (d : A 8 11=18) :\n    H 15 9=0 := by\n  have row9 := step_3_4_8 A L H tr a b c d\n  rcases row9 with ⟨r9_0,r9_1,r9_2,r9_3⟩\n  have row10 := step_3_4_9 A L H tr r9_0 r9_1 r9_2 r9_3\n  rcases row10 with ⟨r10_0,r10_1,r10_2,r10_3,r10_4⟩\n  have row11 := step_3_4_10 A L H tr r10_0 r10_1 r10_2 r10_3 r10_4\n  rcases row11 with ⟨r11_0,r11_1,r11_2,r11_3,r11_4⟩\n  have row12 := step_3_4_11 A L H tr r11_0 r11_1 r11_2 r11_3 r11_4\n  rcases row12 with ⟨r12_0,r12_1,r12_2⟩\n  have row13 := step_3_4_12 A L H tr r12_0 r12_1 r12_2\n  rcases row13 with ⟨r13_0,r13_1,r13_2⟩\n  have row14 := step_3_4_13 A L H tr r13_0 r13_1 r13_2\n  rcases row14 with ⟨r14_0,r14_1,r14_2,r14_3⟩\n  have row15 := step_3_4_14 A L H tr r14_0 r14_1 r14_2 r14_3\n  rcases row15 with ⟨r15_0,r15_1⟩\n  have zero : H 15 9=0 := by\n    have eqn := tr.high 15 9 (by decide) (by decide)\n    have bit := tr.high_bits 15 10\n    omega\n  exact zero",
+      "header_pin": {
+        "git_blob": "f51820fe2eb72b57763fc7089a08b732fe980531",
+        "sha256": "8e92eafe72efe01cb2363a6b8230d9434dc8530d12f7117456bf609e00a6599d",
+        "bytes": 178
+      },
+      "definition_pin": {
+        "git_blob": "51167a1407671e4962d22730df2adb07d2ff94ba",
+        "sha256": "0d6a68b4818525a2808fb0857218944dd1037b8d3354908157499c0846815fe1",
+        "bytes": 1061
+      }
+    },
+    {
+      "name": "prefix_3_10_port_zero",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 58243,
+      "type_end_utf16": 58419,
+      "end_utf16": 59364,
+      "header": "private theorem prefix_3_10_port_zero\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (a : A 8 8=3) (b : A 8 9=10)\n    (c : A 8 10=18) (d : A 8 11=18) :\n    H 15 9=0",
+      "definition": "private theorem prefix_3_10_port_zero\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (a : A 8 8=3) (b : A 8 9=10)\n    (c : A 8 10=18) (d : A 8 11=18) :\n    H 15 9=0 := by\n  have row9 := step_3_10_8 A L H tr a b c d\n  rcases row9 with ⟨r9_0,r9_1,r9_2,r9_3⟩\n  have row10 := step_3_10_9 A L H tr r9_0 r9_1 r9_2 r9_3\n  rcases row10 with ⟨r10_0,r10_1,r10_2,r10_3,r10_4⟩\n  have row11 := step_3_10_10 A L H tr r10_0 r10_1 r10_2 r10_3 r10_4\n  rcases row11 with ⟨r11_0,r11_1,r11_2,r11_3,r11_4⟩\n  have row12 := step_3_10_11 A L H tr r11_0 r11_1 r11_2 r11_3 r11_4\n  rcases row12 with ⟨r12_0,r12_1,r12_2,r12_3⟩\n  have row13 := step_3_10_12 A L H tr r12_0 r12_1 r12_2 r12_3\n  rcases row13 with ⟨r13_0,r13_1,r13_2,r13_3⟩\n  have row14 := step_3_10_13 A L H tr r13_0 r13_1 r13_2 r13_3\n  rcases row14 with ⟨r14_0,r14_1,r14_2,r14_3⟩\n  have row15 := step_3_10_14 A L H tr r14_0 r14_1 r14_2 r14_3\n  rcases row15 with ⟨r15_0,r15_1,r15_2,r15_3⟩\n  have h10 : H 15 10=0 := by\n    have eqn := tr.high 15 10 (by decide) (by decide)\n    have bit := tr.high_bits 15 11\n    omega\n  have eqn := tr.high 15 9 (by decide) (by decide)\n  omega",
+      "header_pin": {
+        "git_blob": "c172bc30692c3843f16e15e1ad5f4e338cb15e1d",
+        "sha256": "07b88ebbeb6e5ab1a8a5e8745bf8ac3422f94a39812a7688815431e58c8fcff2",
+        "bytes": 180
+      },
+      "definition_pin": {
+        "git_blob": "df3fc9e1e096382386178ceb929bb39c279c61a3",
+        "sha256": "17ad4789eed0662f39355ff19c360cbf4b7bf091ad2b9cc249685e46b0decd49",
+        "bytes": 1153
+      }
+    },
+    {
+      "name": "prefix_3_12_port_zero",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 59366,
+      "type_end_utf16": 59542,
+      "end_utf16": 60404,
+      "header": "private theorem prefix_3_12_port_zero\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (a : A 8 8=3) (b : A 8 9=12)\n    (c : A 8 10=18) (d : A 8 11=18) :\n    H 15 9=0",
+      "definition": "private theorem prefix_3_12_port_zero\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (a : A 8 8=3) (b : A 8 9=12)\n    (c : A 8 10=18) (d : A 8 11=18) :\n    H 15 9=0 := by\n  have row9 := step_3_12_8 A L H tr a b c d\n  rcases row9 with ⟨r9_0,r9_1,r9_2,r9_3⟩\n  have row10 := step_3_12_9 A L H tr r9_0 r9_1 r9_2 r9_3\n  rcases row10 with ⟨r10_0,r10_1,r10_2,r10_3,r10_4⟩\n  have row11 := step_3_12_10 A L H tr r10_0 r10_1 r10_2 r10_3 r10_4\n  rcases row11 with ⟨r11_0,r11_1,r11_2,r11_3,r11_4⟩\n  have row12 := step_3_12_11 A L H tr r11_0 r11_1 r11_2 r11_3 r11_4\n  rcases row12 with ⟨r12_0,r12_1,r12_2⟩\n  have row13 := step_3_12_12 A L H tr r12_0 r12_1 r12_2\n  rcases row13 with ⟨r13_0,r13_1,r13_2⟩\n  have row14 := step_3_12_13 A L H tr r13_0 r13_1 r13_2\n  rcases row14 with ⟨r14_0,r14_1,r14_2,r14_3⟩\n  have row15 := step_3_12_14 A L H tr r14_0 r14_1 r14_2 r14_3\n  rcases row15 with ⟨r15_0,r15_1⟩\n  have zero : H 15 9=0 := by\n    have eqn := tr.high 15 9 (by decide) (by decide)\n    have bit := tr.high_bits 15 10\n    omega\n  exact zero",
+      "header_pin": {
+        "git_blob": "e7ac3365e0a47250988934c42278acb365568748",
+        "sha256": "34f3436c08f083aa7b5e7ba359932e1ab67fffa1a6871be43ce6c202a2f84864",
+        "bytes": 180
+      },
+      "definition_pin": {
+        "git_blob": "0307cbbb54758729ead1d8b70fc215094e221541",
+        "sha256": "7d9c4e6dd8598cbe2e7dae04126a8453cd937d6d5278ddff108df3c9b54db01f",
+        "bytes": 1070
+      }
+    },
+    {
+      "name": "prefix_5_6_port_zero",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 60406,
+      "type_end_utf16": 60580,
+      "end_utf16": 61435,
+      "header": "private theorem prefix_5_6_port_zero\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (a : A 8 8=5) (b : A 8 9=6)\n    (c : A 8 10=18) (d : A 8 11=18) :\n    H 15 9=0",
+      "definition": "private theorem prefix_5_6_port_zero\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (a : A 8 8=5) (b : A 8 9=6)\n    (c : A 8 10=18) (d : A 8 11=18) :\n    H 15 9=0 := by\n  have row9 := step_5_6_8 A L H tr a b c d\n  rcases row9 with ⟨r9_0,r9_1,r9_2,r9_3⟩\n  have row10 := step_5_6_9 A L H tr r9_0 r9_1 r9_2 r9_3\n  rcases row10 with ⟨r10_0,r10_1,r10_2,r10_3,r10_4⟩\n  have row11 := step_5_6_10 A L H tr r10_0 r10_1 r10_2 r10_3 r10_4\n  rcases row11 with ⟨r11_0,r11_1,r11_2,r11_3,r11_4⟩\n  have row12 := step_5_6_11 A L H tr r11_0 r11_1 r11_2 r11_3 r11_4\n  rcases row12 with ⟨r12_0,r12_1,r12_2⟩\n  have row13 := step_5_6_12 A L H tr r12_0 r12_1 r12_2\n  rcases row13 with ⟨r13_0,r13_1,r13_2⟩\n  have row14 := step_5_6_13 A L H tr r13_0 r13_1 r13_2\n  rcases row14 with ⟨r14_0,r14_1,r14_2,r14_3⟩\n  have row15 := step_5_6_14 A L H tr r14_0 r14_1 r14_2 r14_3\n  rcases row15 with ⟨r15_0,r15_1⟩\n  have zero : H 15 9=0 := by\n    have eqn := tr.high 15 9 (by decide) (by decide)\n    have bit := tr.high_bits 15 10\n    omega\n  exact zero",
+      "header_pin": {
+        "git_blob": "a0f2526d2e9cdca34a1c479fdff9f1d68020f7c3",
+        "sha256": "b67bf9122dca67d57e02e8255ebdc737c9ce2af2f05a92a62703035dee7b0942",
+        "bytes": 178
+      },
+      "definition_pin": {
+        "git_blob": "e3eff60f237718eba8acbc926c5eb08a80b58593",
+        "sha256": "1b8c539b2ec3e1ade1d036cb0cb07614af1eb0b472b31349aa939ee5aaa8d563",
+        "bytes": 1061
+      }
+    },
+    {
+      "name": "prefix_5_12_port_zero",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 61437,
+      "type_end_utf16": 61622,
+      "end_utf16": 61847,
+      "header": "private theorem prefix_5_12_port_zero\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (a : A 8 8=5) (b : A 8 9=12)\n    (c : A 8 10=18) (d : A 8 11=18) :\n    A 9 8=5 ∧ H 9 9=0",
+      "definition": "private theorem prefix_5_12_port_zero\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (a : A 8 8=5) (b : A 8 9=12)\n    (c : A 8 10=18) (d : A 8 11=18) :\n    A 9 8=5 ∧ H 9 9=0 := by\n  have row9 := step_5_12_8 A L H tr a b c d\n  rcases row9 with ⟨r9_0,r9_1⟩\n  have zero : H 9 9=0 := by\n    have eqn := tr.high 9 9 (by decide) (by decide)\n    have bit := tr.high_bits 9 10\n    omega\n  exact ⟨r9_0,zero⟩",
+      "header_pin": {
+        "git_blob": "3e7ca291dc48f8f9df9ad3848547cdb41738b817",
+        "sha256": "19894b963555c6eda1e2ef4432cc90a07892144cfbeb9d9770b3beb01606b6f0",
+        "bytes": 191
+      },
+      "definition_pin": {
+        "git_blob": "3d1a0305b15a98711c6fc2d819d80008bfd00aff",
+        "sha256": "d7b4ede0060ebf52f727ff8d27aee079cfeaa01eb2400b8db438235c13b25f8e",
+        "bytes": 424
+      }
+    },
+    {
+      "name": "prefix_11_12_port_zero",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 61849,
+      "type_end_utf16": 62038,
+      "end_utf16": 62491,
+      "header": "private theorem prefix_11_12_port_zero\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (a : A 8 8=11) (b : A 8 9=12)\n    (c : A 8 10=18) (d : A 8 11=18) :\n    A 11 8=5 ∧ H 11 9=0",
+      "definition": "private theorem prefix_11_12_port_zero\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (a : A 8 8=11) (b : A 8 9=12)\n    (c : A 8 10=18) (d : A 8 11=18) :\n    A 11 8=5 ∧ H 11 9=0 := by\n  have row9 := step_11_12_8 A L H tr a b c d\n  rcases row9 with ⟨r9_0,r9_1,r9_2,r9_3⟩\n  have row10 := step_11_12_9 A L H tr r9_0 r9_1 r9_2 r9_3\n  rcases row10 with ⟨r10_0,r10_1,r10_2,r10_3,r10_4⟩\n  have row11 := step_11_12_10 A L H tr r10_0 r10_1 r10_2 r10_3 r10_4\n  rcases row11 with ⟨r11_0,r11_1⟩\n  have zero : H 11 9=0 := by\n    have eqn := tr.high 11 9 (by decide) (by decide)\n    have bit := tr.high_bits 11 10\n    omega\n  exact ⟨r11_0,zero⟩",
+      "header_pin": {
+        "git_blob": "687cc1aea0f5e6a326554112e3752ea9776dd0d2",
+        "sha256": "6c44d0a9ab647f995970c0a05ff56707eeabbab94b4fff21ec6938569a71a325",
+        "bytes": 195
+      },
+      "definition_pin": {
+        "git_blob": "3d424149390be7854c0d7a1d5393245f80b842cb",
+        "sha256": "d7256f179a2cc87726faf3249f295b71c60dfc9fd009f8a1f5ab32296a49b498",
+        "bytes": 664
+      }
+    },
+    {
+      "name": "prefix_13_14_port_zero",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 62493,
+      "type_end_utf16": 62671,
+      "end_utf16": 63564,
+      "header": "private theorem prefix_13_14_port_zero\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (a : A 8 8=13) (b : A 8 9=14)\n    (c : A 8 10=18) (d : A 8 11=18) :\n    H 15 9=0",
+      "definition": "private theorem prefix_13_14_port_zero\n    (A L H : Nat → Nat → Nat) (tr : PrefixTrace A L H)\n    (a : A 8 8=13) (b : A 8 9=14)\n    (c : A 8 10=18) (d : A 8 11=18) :\n    H 15 9=0 := by\n  have row9 := step_13_14_8 A L H tr a b c d\n  rcases row9 with ⟨r9_0,r9_1,r9_2,r9_3⟩\n  have row10 := step_13_14_9 A L H tr r9_0 r9_1 r9_2 r9_3\n  rcases row10 with ⟨r10_0,r10_1,r10_2,r10_3,r10_4⟩\n  have row11 := step_13_14_10 A L H tr r10_0 r10_1 r10_2 r10_3 r10_4\n  rcases row11 with ⟨r11_0,r11_1,r11_2,r11_3,r11_4⟩\n  have row12 := step_13_14_11 A L H tr r11_0 r11_1 r11_2 r11_3 r11_4\n  rcases row12 with ⟨r12_0,r12_1,r12_2,r12_3⟩\n  have row13 := step_13_14_12 A L H tr r12_0 r12_1 r12_2 r12_3\n  rcases row13 with ⟨r13_0,r13_1,r13_2,r13_3⟩\n  have row14 := step_13_14_13 A L H tr r13_0 r13_1 r13_2 r13_3\n  rcases row14 with ⟨r14_0,r14_1,r14_2,r14_3⟩\n  have row15 := step_13_14_14 A L H tr r14_0 r14_1 r14_2 r14_3\n  rcases row15 with ⟨r15_0,r15_1⟩\n  have zero : H 15 9=0 := by\n    have eqn := tr.high 15 9 (by decide) (by decide)\n    have bit := tr.high_bits 15 10\n    omega\n  exact zero",
+      "header_pin": {
+        "git_blob": "c679ecfc4494bfc798edda71136308339a2306b8",
+        "sha256": "18b030e528c41c53515f89f60cefb6414ebec5f3aeae41edda28ecb70c89a092",
+        "bytes": 182
+      },
+      "definition_pin": {
+        "git_blob": "1a58c3e1376f612b436808d8706eb4a3f0be17d5",
+        "sha256": "c2dd77f2bb369572af3547f59c52a8ee0ead917a35a8793c4c48881d23ebc2d6",
+        "bytes": 1103
+      }
+    },
+    {
+      "name": "returning_phase_eight_seven_prefix_classes_impossible",
+      "kind": "theorem",
+      "private": false,
+      "start_utf16": 63566,
+      "type_end_utf16": 64224,
+      "end_utf16": 65245,
+      "header": "theorem returning_phase_eight_seven_prefix_classes_impossible\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hw : 4≤(R 0).length)\n    (hprefix :\n      (cell (fullRow k R 8) 8=3 ∧\n        (cell (fullRow k R 8) 9=4 ∨ cell (fullRow k R 8) 9=10 ∨\n         cell (fullRow k R 8) 9=12)) ∨\n      (cell (fullRow k R 8) 8=5 ∧\n        (cell (fullRow k R 8) 9=6 ∨ cell (fullRow k R 8) 9=12)) ∨\n      (cell (fullRow k R 8) 8=11 ∧ cell (fullRow k R 8) 9=12) ∨\n      (cell (fullRow k R 8) 8=13 ∧ cell (fullRow k R 8) 9=14))\n    (hfirst : cell (fullRow k R 8) 10=18)\n    (hsecond : cell (fullRow k R 8) 11=18) : False",
+      "definition": "theorem returning_phase_eight_seven_prefix_classes_impossible\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hw : 4≤(R 0).length)\n    (hprefix :\n      (cell (fullRow k R 8) 8=3 ∧\n        (cell (fullRow k R 8) 9=4 ∨ cell (fullRow k R 8) 9=10 ∨\n         cell (fullRow k R 8) 9=12)) ∨\n      (cell (fullRow k R 8) 8=5 ∧\n        (cell (fullRow k R 8) 9=6 ∨ cell (fullRow k R 8) 9=12)) ∨\n      (cell (fullRow k R 8) 8=11 ∧ cell (fullRow k R 8) 9=12) ∨\n      (cell (fullRow k R 8) 8=13 ∧ cell (fullRow k R 8) 9=14))\n    (hfirst : cell (fullRow k R 8) 10=18)\n    (hsecond : cell (fullRow k R 8) 11=18) : False := by\n  have tr := actual_prefix_trace k R hk h hw\n  have crop := returning_first_cap_before_crop_profile k R hk h (by omega)\n  have final_high := crop.2.1\n  rcases hprefix with ⟨a,b⟩ | ⟨a,b⟩ | ⟨a,b⟩ | ⟨a,b⟩\n  · rcases b with b | b | b\n    · have zero := prefix_3_4_port_zero _ _ _ tr a b hfirst hsecond\n      omega\n    · have zero := prefix_3_10_port_zero _ _ _ tr a b hfirst hsecond\n      omega\n    · have zero := prefix_3_12_port_zero _ _ _ tr a b hfirst hsecond\n      omega\n  · rcases b with b | b\n    · have zero := prefix_5_6_port_zero _ _ _ tr a b hfirst hsecond\n      omega\n    · have port := prefix_5_12_port_zero _ _ _ tr a b hfirst hsecond\n      have range := returning_phase_eight_first_cap_range k R hk h (by omega)\n      rcases range.2 with small | large\n      · omega\n      · omega\n  · have port := prefix_11_12_port_zero _ _ _ tr a b hfirst hsecond\n    rcases crop.2.2.2.2.2 with one | three | five | seven\n    all_goals omega\n  · have zero := prefix_13_14_port_zero _ _ _ tr a b hfirst hsecond\n    omega",
+      "header_pin": {
+        "git_blob": "4418ecb80718d1bd79dffbfc738248077ba06b55",
+        "sha256": "6ec7d761fa02e6e1fbd82ef8d89f8b7fd632e984cb11ad572a36d5e04e45f14c",
+        "bytes": 682
+      },
+      "definition_pin": {
+        "git_blob": "96c17864df5c3c88101f506b975944751f6121e7",
+        "sha256": "e60a8d357519c5d19aaa15e8cb22c26e1ae5e671bd18217252d525c6cc2da573",
+        "bytes": 1730
+      }
+    }
+  ],
+  "declaration_count": 49,
+  "public_types": [
+    {
+      "name": "NeutralNineCap.EightBulkFourHeadPrefixClockExclusion.returning_phase_eight_seven_prefix_classes_impossible",
+      "header": "theorem returning_phase_eight_seven_prefix_classes_impossible\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hw : 4≤(R 0).length)\n    (hprefix :\n      (cell (fullRow k R 8) 8=3 ∧\n        (cell (fullRow k R 8) 9=4 ∨ cell (fullRow k R 8) 9=10 ∨\n         cell (fullRow k R 8) 9=12)) ∨\n      (cell (fullRow k R 8) 8=5 ∧\n        (cell (fullRow k R 8) 9=6 ∨ cell (fullRow k R 8) 9=12)) ∨\n      (cell (fullRow k R 8) 8=11 ∧ cell (fullRow k R 8) 9=12) ∨\n      (cell (fullRow k R 8) 8=13 ∧ cell (fullRow k R 8) 9=14))\n    (hfirst : cell (fullRow k R 8) 10=18)\n    (hsecond : cell (fullRow k R 8) 11=18) : False",
+      "header_pin": {
+        "git_blob": "4418ecb80718d1bd79dffbfc738248077ba06b55",
+        "sha256": "6ec7d761fa02e6e1fbd82ef8d89f8b7fd632e984cb11ad572a36d5e04e45f14c",
+        "bytes": 682
+      }
+    }
+  ],
+  "public_endpoint_count": 1,
+  "printed_endpoints": [
+    "NeutralNineCap.EightBulkFourHeadPrefixClockExclusion.returning_phase_eight_seven_prefix_classes_impossible"
+  ],
+  "private_aliases": [
+    {
+      "name": "existingFourHeadClockPorts",
+      "start_utf16": 1080,
+      "end_utf16": 1263,
+      "definition": "macro \"existingFourHeadClockPorts\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkRotation\n    `NeutralNineCap.EightBulkRotation.port_facts))",
+      "definition_pin": {
+        "git_blob": "bef83413ae02f8413e6965d3a16eec18157dfd3c",
+        "sha256": "beaa683f253f686dcbe06e3ab3b50c4d58300b3b186d149616bbcfa711c14909",
+        "bytes": 183
+      },
+      "supplier": {
+        "name": "port_facts",
+        "kind": "theorem",
+        "private": true,
+        "start_utf16": 3397,
+        "type_end_utf16": 3868,
+        "end_utf16": 4132,
+        "header": "private theorem port_facts (t : Nat) :\n    (word t).length=8 ∧ lowIn t≤1 ∧ highIn t≤1 ∧\n    (∀ x ∈ word t, x≤18) ∧\n    (∀ c : Fin 2,\n      exitCarry (word t) c.val=lowIn t ∧\n      exitCarry (word t).reverse c.val=highIn t ∧\n      (digits (word t).reverse c.val).reverse=\n        highB t::((digits (word t).reverse c.val).reverse).tail) ∧\n    lowWord t=lowB t::(lowWord t).tail ∧\n    highWord t=(highWord t).dropLast++[highA t] ∧\n    word t=(word t).headD 0::(word t).tail",
+        "definition": "private theorem port_facts (t : Nat) :\n    (word t).length=8 ∧ lowIn t≤1 ∧ highIn t≤1 ∧\n    (∀ x ∈ word t, x≤18) ∧\n    (∀ c : Fin 2,\n      exitCarry (word t) c.val=lowIn t ∧\n      exitCarry (word t).reverse c.val=highIn t ∧\n      (digits (word t).reverse c.val).reverse=\n        highB t::((digits (word t).reverse c.val).reverse).tail) ∧\n    lowWord t=lowB t::(lowWord t).tail ∧\n    highWord t=(highWord t).dropLast++[highA t] ∧\n    word t=(word t).headD 0::(word t).tail := by\n  let p : Fin 2 := ⟨phase t%2,Nat.mod_lt _ (by decide)⟩\n  let r : Fin 8 := ⟨shift t,Nat.mod_lt _ (by decide)⟩\n  simpa only [tile,tileLowIn,tileHighIn,tileLowWord,tileHighWord,\n    word,lowIn,highIn,lowWord,highWord,lowB,highB,highA,p,r] using port_table p r",
+        "header_pin": {
+          "git_blob": "33bd7374bcc736a1688a2ec44b117ebaef882715",
+          "sha256": "6f494c64ac373498748e03979e9201794a82801c2ab17400805c0d2c2298308b",
+          "bytes": 501
+        },
+        "definition_pin": {
+          "git_blob": "e31c986ff4c1d0ee0f80a9db646bb589fa1d0b76",
+          "sha256": "8abad572ef9395e0e03f8975fb39a383774fa36b8de167d6e9b786d542cc79cc",
+          "bytes": 773
+        },
+        "role": "rotation",
+        "source": {
+          "git_blob": "0a3382c02ccafa8d5950f59f9f9c2bfdf196f0ec",
+          "sha256": "a8da7b3a81ad22cc3192a34be3062fe664f06ac54ce4046577f1aa7b003d70ce",
+          "bytes": 11974
+        },
+        "qualified_name": "NeutralNineCap.EightBulkRotation.port_facts"
+      }
+    },
+    {
+      "name": "existingFourHeadClockWidth",
+      "start_utf16": 1265,
+      "end_utf16": 1460,
+      "definition": "macro \"existingFourHeadClockWidth\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkPrefixReturn\n    `NeutralNineCap.EightBulkPrefixReturn.periodic_width))",
+      "definition_pin": {
+        "git_blob": "d3e90069dd77d3a24eede714318699d1e57d084d",
+        "sha256": "a97f0b2e10978f03d257a2b12453138456bf0a2261912afb28462911531e3c75",
+        "bytes": 195
+      },
+      "supplier": {
+        "name": "periodic_width",
+        "kind": "theorem",
+        "private": true,
+        "start_utf16": 3186,
+        "type_end_utf16": 3373,
+        "end_utf16": 3483,
+        "header": "private theorem periodic_width (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    (periodicRow (304*k) R t).length=(R 0).length",
+        "definition": "private theorem periodic_width (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    (periodicRow (304*k) R t).length=(R 0).length :=\n  returning_right_caps_width (304*k) 0 R (cut_zero_return k R h)\n    (t%(304*k)) (Nat.mod_lt _ (by omega))",
+        "header_pin": {
+          "git_blob": "090c485692a714b38e50eaa2dcd482ad6a37bca1",
+          "sha256": "d3e1c10ff6dcfe95d126efd3f7e4ae2000567d459a3e02a550055906019d08e5",
+          "bytes": 189
+        },
+        "definition_pin": {
+          "git_blob": "f327326d39c039034a3255e316eb8121ab8d319d",
+          "sha256": "d78f8ea424d8c6d96c83626f2855bfacbad27f5651508110cc70a1f19df28b34",
+          "bytes": 299
+        },
+        "role": "prefix",
+        "source": {
+          "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+          "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033",
+          "bytes": 6514
+        },
+        "qualified_name": "NeutralNineCap.EightBulkPrefixReturn.periodic_width"
+      }
+    },
+    {
+      "name": "existingFourHeadClockFrameHigh",
+      "start_utf16": 1462,
+      "end_utf16": 1663,
+      "definition": "macro \"existingFourHeadClockFrameHigh\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkPrefixReturn\n    `NeutralNineCap.EightBulkPrefixReturn.frame_high_bound))",
+      "definition_pin": {
+        "git_blob": "f3efff041292a6319484a0819c7eef9412e41c5e",
+        "sha256": "8f6fd16aa18dea5139a34264885685ed80ac6524760da9236042d4bd26f4beff",
+        "bytes": 201
+      },
+      "supplier": {
+        "name": "frame_high_bound",
+        "kind": "theorem",
+        "private": true,
+        "start_utf16": 3485,
+        "type_end_utf16": 3555,
+        "end_utf16": 3624,
+        "header": "private theorem frame_high_bound (t : Nat) : (rightFrameAt t).highIn≤1",
+        "definition": "private theorem frame_high_bound (t : Nat) : (rightFrameAt t).highIn≤1 := by\n  exact (table_shape (t%76) (Nat.mod_lt _ (by decide))).highIn",
+        "header_pin": {
+          "git_blob": "c569b61b52d048de575f7470ad9688842034fcde",
+          "sha256": "2708694e6b8a95e4fb45d49ffd58205fde786be519f3d8df1b4786629064917e",
+          "bytes": 72
+        },
+        "definition_pin": {
+          "git_blob": "78c1002d4d0d190e510bcd4b76021c595e2ad566",
+          "sha256": "a230ec22c1300bc64bd76bf9b3bb7ba181acc0c4e092ca2b2667d3c371133481",
+          "bytes": 141
+        },
+        "role": "prefix",
+        "source": {
+          "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+          "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033",
+          "bytes": 6514
+        },
+        "qualified_name": "NeutralNineCap.EightBulkPrefixReturn.frame_high_bound"
+      }
+    },
+    {
+      "name": "existingFourHeadClockHighBound",
+      "start_utf16": 1665,
+      "end_utf16": 1860,
+      "definition": "macro \"existingFourHeadClockHighBound\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkLocalColumns\n    `NeutralNineCap.EightBulkLocalColumns.high_bound))",
+      "definition_pin": {
+        "git_blob": "2bf13250277d3d1628113b61d4b9a8ce7cf3d93e",
+        "sha256": "38bac175fdcf7d03d0a2deb361dd7754bc5bb32665081eafe3dc4981da2b5177",
+        "bytes": 195
+      },
+      "supplier": {
+        "name": "high_bound",
+        "kind": "theorem",
+        "private": true,
+        "start_utf16": 2029,
+        "type_end_utf16": 2137,
+        "end_utf16": 2244,
+        "header": "private theorem high_bound (Q : List Nat) (hQ : bounded Q) (hi j : Nat)\n    (hhi : hi<=1) : highAt Q hi j<=1",
+        "definition": "private theorem high_bound (Q : List Nat) (hQ : bounded Q) (hi j : Nat)\n    (hhi : hi<=1) : highAt Q hi j<=1 := by\n  apply exit_bound _ _ hhi\n  intro x hx\n  exact hQ x (List.mem_of_mem_drop (List.mem_reverse.mp hx))",
+        "header_pin": {
+          "git_blob": "25b5f7a282f0db9b7626c452f24e40a0f567886a",
+          "sha256": "b68a79a14dde3a6776a7cc4e99cb551416627b481609f8d16ef35edbf1f2cdbe",
+          "bytes": 108
+        },
+        "definition_pin": {
+          "git_blob": "8c558c3854ca1f725cc19c4e9fe2fcabf9548adf",
+          "sha256": "e3089dd7c4193f0ca8a6025cfab0cf094382e70a9bdaa7977fb5ebc322af9cd2",
+          "bytes": 215
+        },
+        "role": "local",
+        "source": {
+          "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+          "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+          "bytes": 15156
+        },
+        "qualified_name": "NeutralNineCap.EightBulkLocalColumns.high_bound"
+      }
+    },
+    {
+      "name": "existingFourHeadClockLowSucc",
+      "start_utf16": 1862,
+      "end_utf16": 2053,
+      "definition": "macro \"existingFourHeadClockLowSucc\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkLocalColumns\n    `NeutralNineCap.EightBulkLocalColumns.low_succ))",
+      "definition_pin": {
+        "git_blob": "8d559d263ee0396a35696af7c1bf02270fd9a8d2",
+        "sha256": "a3f849635fe84786de141612a3975a7cbbdd704b394e78d99385501872eeade4",
+        "bytes": 191
+      },
+      "supplier": {
+        "name": "low_succ",
+        "kind": "theorem",
+        "private": true,
+        "start_utf16": 2246,
+        "type_end_utf16": 2366,
+        "end_utf16": 2730,
+        "header": "private theorem low_succ (Q : List Nat) (li j : Nat) (hj : j<Q.length) :\n    lowAt Q li (j+1)=(cell Q j+lowAt Q li j)/10",
+        "definition": "private theorem low_succ (Q : List Nat) (li j : Nat) (hj : j<Q.length) :\n    lowAt Q li (j+1)=(cell Q j+lowAt Q li j)/10 := by\n  induction Q generalizing li j with\n  | nil => simp only [List.length_nil] at hj; omega\n  | cons a Q ih =>\n    cases j with\n    | zero => rfl\n    | succ j =>\n      change exitCarry (Q.take (j+1)) ((a+li)/10)=\n        (Q.getD j 0+exitCarry (Q.take j) ((a+li)/10))/10\n      exact ih ((a+li)/10) j (by\n        simp only [List.length_cons] at hj\n        omega)",
+        "header_pin": {
+          "git_blob": "1916d08a2fda46267908483c4a0f6bbba2b2b00c",
+          "sha256": "81abe148250e68bccfbfa54610f6b53d1c6c0c9ec6e78cfdaf1449d14e9a179a",
+          "bytes": 120
+        },
+        "definition_pin": {
+          "git_blob": "b023160adc9239907c24f98f799616316813c1cf",
+          "sha256": "c56d50267f2f63622109e7794793abdfed3e557df3a34764d263a31c47edbbc1",
+          "bytes": 484
+        },
+        "role": "local",
+        "source": {
+          "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+          "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+          "bytes": 15156
+        },
+        "qualified_name": "NeutralNineCap.EightBulkLocalColumns.low_succ"
+      }
+    },
+    {
+      "name": "existingFourHeadClockHighSucc",
+      "start_utf16": 2055,
+      "end_utf16": 2248,
+      "definition": "macro \"existingFourHeadClockHighSucc\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkLocalColumns\n    `NeutralNineCap.EightBulkLocalColumns.high_succ))",
+      "definition_pin": {
+        "git_blob": "e8d629ffe2bf34740872caa7e6e554021c27f7fd",
+        "sha256": "55fdaddbe77066818516b0cd86ac6fc9100c2daa23262aa93ae40b3828b2ab9f",
+        "bytes": 193
+      },
+      "supplier": {
+        "name": "high_succ",
+        "kind": "theorem",
+        "private": true,
+        "start_utf16": 2732,
+        "type_end_utf16": 2855,
+        "end_utf16": 3280,
+        "header": "private theorem high_succ (Q : List Nat) (hi j : Nat) (hj : j<Q.length) :\n    highAt Q hi j=(cell Q j+highAt Q hi (j+1))/10",
+        "definition": "private theorem high_succ (Q : List Nat) (hi j : Nat) (hj : j<Q.length) :\n    highAt Q hi j=(cell Q j+highAt Q hi (j+1))/10 := by\n  induction Q generalizing j with\n  | nil => simp only [List.length_nil] at hj; omega\n  | cons a Q ih =>\n    cases j with\n    | zero =>\n      change exitCarry (a::Q).reverse hi=(a+exitCarry Q.reverse hi)/10\n      simp only [List.reverse_cons,exit_append,exitCarry]\n    | succ j =>\n      change highAt Q hi j=(cell Q j+highAt Q hi (j+1))/10\n      exact ih j (by\n        simp only [List.length_cons] at hj\n        omega)",
+        "header_pin": {
+          "git_blob": "f86f2d488f1f54ede53a2f041cd199a95e19be4a",
+          "sha256": "a71214c986101edc934f6ed5caa2ddd41d9b19502ecf691813037fbb4940a94c",
+          "bytes": 123
+        },
+        "definition_pin": {
+          "git_blob": "14e50cdc4dd945430710ddfba138ea825cfe8711",
+          "sha256": "180f933b242b2c2e93058cb9cb9356812ae18adeb76aba036e41c801df394bf5",
+          "bytes": 548
+        },
+        "role": "local",
+        "source": {
+          "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+          "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+          "bytes": 15156
+        },
+        "qualified_name": "NeutralNineCap.EightBulkLocalColumns.high_succ"
+      }
+    }
+  ],
+  "imported_aliases": [
+    {
+      "name": "existingLocalColumnEdge",
+      "start_utf16": 819,
+      "end_utf16": 1006,
+      "definition": "macro \"existingLocalColumnEdge\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `P196.NeutralNineCap.EightBulkPrefixReturn\n    `NeutralNineCap.EightBulkPrefixReturn.periodic_edge))",
+      "definition_pin": {
+        "git_blob": "1131aede0d2812393e1f3e0827c0b6c08917f09d",
+        "sha256": "3d440502ab016a0d14f71cf05b56c54005ce06d972e67dc3e6d935d9ebf6d02f",
+        "bytes": 187
+      },
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      },
+      "supplier": {
+        "name": "periodic_edge",
+        "kind": "theorem",
+        "private": true,
+        "start_utf16": 2346,
+        "type_end_utf16": 2598,
+        "end_utf16": 3184,
+        "header": "private theorem periodic_edge (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    Accept (rightFrameAt t)\n      (word t++periodicRow (304*k) R t)\n      (word (t+1)++periodicRow (304*k) R (t+1))",
+        "definition": "private theorem periodic_edge (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    Accept (rightFrameAt t)\n      (word t++periodicRow (304*k) R t)\n      (word (t+1)++periodicRow (304*k) R (t+1)) := by\n  let j := t%(304*k)\n  have hj : j<304*k := Nat.mod_lt _ (by omega)\n  have hc : j%304=t%304 :=\n    Nat.mod_mod_of_dvd t (show 304∣304*k from ⟨k,rfl⟩)\n  have hcn : (j+1)%304=(t+1)%304 := by\n    simp only [Nat.add_mod,Nat.mod_mod,hc]\n  have hs : (j+1)%(304*k)=(t+1)%(304*k) := by\n    simp only [j,Nat.add_mod,Nat.mod_mod]\n  have ha := h j hj\n  rw [existingEightCutWordNext j] at ha\n  have hf := existingEightCutFrameCongr j t hc\n  have hw := existingEightCutWordCongr j t hc\n  have hwn := existingEightCutWordCongr (j+1) (t+1) hcn\n  simpa only [hf,hw,hwn,hs,periodicRow,j] using ha",
+        "header_pin": {
+          "git_blob": "191dc15a3a473515df67d690431c8d76c179870d",
+          "sha256": "9c5f888d1e6f248c69f05470f1960637fe5d31eeba1054e4a513bf70cccdf5c7",
+          "bytes": 254
+        },
+        "definition_pin": {
+          "git_blob": "c1a7e60e0a726127bcd855b243103d5f14408ab7",
+          "sha256": "4cb1a6950272f3c23a62fef436f41bb3ee2f4093fb72eca6b231787c17497dca",
+          "bytes": 846
+        },
+        "role": "prefix",
+        "source": {
+          "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+          "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033",
+          "bytes": 6514
+        },
+        "qualified_name": "NeutralNineCap.EightBulkPrefixReturn.periodic_edge"
+      }
+    }
+  ],
+  "complete_supplier_declarations": [
+    {
+      "name": "cell",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 1193,
+      "type_end_utf16": 1232,
+      "end_utf16": 1246,
+      "header": "def cell (Q : List Nat) (j : Nat) : Nat",
+      "definition": "def cell (Q : List Nat) (j : Nat) : Nat := Q.getD j 0",
+      "header_pin": {
+        "git_blob": "ad40734de185749079283c02efd5a710b9f6ceac",
+        "sha256": "a784d82b7c71c8e0b45c9bef7f15f19bdd37d7383744f5e0122d29f24744288c",
+        "bytes": 39
+      },
+      "definition_pin": {
+        "git_blob": "7a0fe54476ddb04a88b9ef0c9ca79613fe814d26",
+        "sha256": "963beb474269a277480464d0ae8d9c325d2be533bf8edfd843f6fb8f2b241a2b",
+        "bytes": 53
+      },
+      "role": "local",
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      },
+      "qualified_name": "NeutralNineCap.EightBulkLocalColumns.cell"
+    },
+    {
+      "name": "lowAt",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 1308,
+      "type_end_utf16": 1351,
+      "end_utf16": 1380,
+      "header": "def lowAt (Q : List Nat) (li j : Nat) : Nat",
+      "definition": "def lowAt (Q : List Nat) (li j : Nat) : Nat :=\n  exitCarry (Q.take j) li",
+      "header_pin": {
+        "git_blob": "1fcaf8940a7298b784cdea49d7c9d96b6339b94e",
+        "sha256": "63ff9ff1726165e7e28cfa270d7c3e658d63b14be33d4aeab2a83c49b5fe0022",
+        "bytes": 43
+      },
+      "definition_pin": {
+        "git_blob": "1807a9deb16bf471b2f07dbc519d9fc3731ddbcf",
+        "sha256": "061ee00298473ef1e0ee0850c045013f345519ec5621f7d9c2d24bbcc81a6df5",
+        "bytes": 72
+      },
+      "role": "local",
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      },
+      "qualified_name": "NeutralNineCap.EightBulkLocalColumns.lowAt"
+    },
+    {
+      "name": "highAt",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 1433,
+      "type_end_utf16": 1477,
+      "end_utf16": 1514,
+      "header": "def highAt (Q : List Nat) (hi j : Nat) : Nat",
+      "definition": "def highAt (Q : List Nat) (hi j : Nat) : Nat :=\n  exitCarry (Q.drop j).reverse hi",
+      "header_pin": {
+        "git_blob": "592ba4d0f463b2d9469bb3373c27386ded2c2d77",
+        "sha256": "b9f3c954ad6e4ca468a028c833ca5cce30496d3c5afca57fc9958555d9329f1a",
+        "bytes": 44
+      },
+      "definition_pin": {
+        "git_blob": "19790724fa41cc2fa9cd13556da6381ea81e627c",
+        "sha256": "69d41a3c89be5eba77a18d75d7ca91b5da091556e6baa77ff4da402ccb4b9d93",
+        "bytes": 81
+      },
+      "role": "local",
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      },
+      "qualified_name": "NeutralNineCap.EightBulkLocalColumns.highAt"
+    },
+    {
+      "name": "high_bound",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 2029,
+      "type_end_utf16": 2137,
+      "end_utf16": 2244,
+      "header": "private theorem high_bound (Q : List Nat) (hQ : bounded Q) (hi j : Nat)\n    (hhi : hi<=1) : highAt Q hi j<=1",
+      "definition": "private theorem high_bound (Q : List Nat) (hQ : bounded Q) (hi j : Nat)\n    (hhi : hi<=1) : highAt Q hi j<=1 := by\n  apply exit_bound _ _ hhi\n  intro x hx\n  exact hQ x (List.mem_of_mem_drop (List.mem_reverse.mp hx))",
+      "header_pin": {
+        "git_blob": "25b5f7a282f0db9b7626c452f24e40a0f567886a",
+        "sha256": "b68a79a14dde3a6776a7cc4e99cb551416627b481609f8d16ef35edbf1f2cdbe",
+        "bytes": 108
+      },
+      "definition_pin": {
+        "git_blob": "8c558c3854ca1f725cc19c4e9fe2fcabf9548adf",
+        "sha256": "e3089dd7c4193f0ca8a6025cfab0cf094382e70a9bdaa7977fb5ebc322af9cd2",
+        "bytes": 215
+      },
+      "role": "local",
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      },
+      "qualified_name": "NeutralNineCap.EightBulkLocalColumns.high_bound"
+    },
+    {
+      "name": "low_succ",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 2246,
+      "type_end_utf16": 2366,
+      "end_utf16": 2730,
+      "header": "private theorem low_succ (Q : List Nat) (li j : Nat) (hj : j<Q.length) :\n    lowAt Q li (j+1)=(cell Q j+lowAt Q li j)/10",
+      "definition": "private theorem low_succ (Q : List Nat) (li j : Nat) (hj : j<Q.length) :\n    lowAt Q li (j+1)=(cell Q j+lowAt Q li j)/10 := by\n  induction Q generalizing li j with\n  | nil => simp only [List.length_nil] at hj; omega\n  | cons a Q ih =>\n    cases j with\n    | zero => rfl\n    | succ j =>\n      change exitCarry (Q.take (j+1)) ((a+li)/10)=\n        (Q.getD j 0+exitCarry (Q.take j) ((a+li)/10))/10\n      exact ih ((a+li)/10) j (by\n        simp only [List.length_cons] at hj\n        omega)",
+      "header_pin": {
+        "git_blob": "1916d08a2fda46267908483c4a0f6bbba2b2b00c",
+        "sha256": "81abe148250e68bccfbfa54610f6b53d1c6c0c9ec6e78cfdaf1449d14e9a179a",
+        "bytes": 120
+      },
+      "definition_pin": {
+        "git_blob": "b023160adc9239907c24f98f799616316813c1cf",
+        "sha256": "c56d50267f2f63622109e7794793abdfed3e557df3a34764d263a31c47edbbc1",
+        "bytes": 484
+      },
+      "role": "local",
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      },
+      "qualified_name": "NeutralNineCap.EightBulkLocalColumns.low_succ"
+    },
+    {
+      "name": "high_succ",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 2732,
+      "type_end_utf16": 2855,
+      "end_utf16": 3280,
+      "header": "private theorem high_succ (Q : List Nat) (hi j : Nat) (hj : j<Q.length) :\n    highAt Q hi j=(cell Q j+highAt Q hi (j+1))/10",
+      "definition": "private theorem high_succ (Q : List Nat) (hi j : Nat) (hj : j<Q.length) :\n    highAt Q hi j=(cell Q j+highAt Q hi (j+1))/10 := by\n  induction Q generalizing j with\n  | nil => simp only [List.length_nil] at hj; omega\n  | cons a Q ih =>\n    cases j with\n    | zero =>\n      change exitCarry (a::Q).reverse hi=(a+exitCarry Q.reverse hi)/10\n      simp only [List.reverse_cons,exit_append,exitCarry]\n    | succ j =>\n      change highAt Q hi j=(cell Q j+highAt Q hi (j+1))/10\n      exact ih j (by\n        simp only [List.length_cons] at hj\n        omega)",
+      "header_pin": {
+        "git_blob": "f86f2d488f1f54ede53a2f041cd199a95e19be4a",
+        "sha256": "a71214c986101edc934f6ed5caa2ddd41d9b19502ecf691813037fbb4940a94c",
+        "bytes": 123
+      },
+      "definition_pin": {
+        "git_blob": "14e50cdc4dd945430710ddfba138ea825cfe8711",
+        "sha256": "180f933b242b2c2e93058cb9cb9356812ae18adeb76aba036e41c801df394bf5",
+        "bytes": 548
+      },
+      "role": "local",
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      },
+      "qualified_name": "NeutralNineCap.EightBulkLocalColumns.high_succ"
+    },
+    {
+      "name": "right_cap_interior_step",
+      "kind": "theorem",
+      "private": false,
+      "start_utf16": 8267,
+      "type_end_utf16": 8839,
+      "end_utf16": 10595,
+      "header": "theorem right_cap_interior_step (u j : Nat) (Q Z : List Nat)\n    (h : Accept (rightFrameAt u) Q Z)\n    (hpos : 0<j) (hsource : j<Q.length)\n    (hleft : (rightFrameAt u).targetLeft.length<=j)\n    (htarget : j-(rightFrameAt u).targetLeft.length<Z.length) :\n    Z.getD (j-(rightFrameAt u).targetLeft.length) 0=\n      if u%2=0 then\n        (cell Q j+lowAt Q (rightFrameAt u).lowIn j)%10+\n        (cell Q (j-1)+highAt Q (rightFrameAt u).highIn j)%10\n      else\n        (cell Q j+lowAt Q (rightFrameAt u).lowIn j)%10+\n        (cell Q j+highAt Q (rightFrameAt u).highIn (j+1))%10",
+      "definition": "theorem right_cap_interior_step (u j : Nat) (Q Z : List Nat)\n    (h : Accept (rightFrameAt u) Q Z)\n    (hpos : 0<j) (hsource : j<Q.length)\n    (hleft : (rightFrameAt u).targetLeft.length<=j)\n    (htarget : j-(rightFrameAt u).targetLeft.length<Z.length) :\n    Z.getD (j-(rightFrameAt u).targetLeft.length) 0=\n      if u%2=0 then\n        (cell Q j+lowAt Q (rightFrameAt u).lowIn j)%10+\n        (cell Q (j-1)+highAt Q (rightFrameAt u).highIn j)%10\n      else\n        (cell Q j+lowAt Q (rightFrameAt u).lowIn j)%10+\n        (cell Q j+highAt Q (rightFrameAt u).highIn (j+1))%10 := by\n  let F := rightFrameAt u\n  let L := if exitCarry Q F.lowIn=0 then F.lowHead0 else F.lowHead1\n  let R := if exitCarry Q F.lowIn=0 then F.highRight0 else F.highRight1\n  have hi : F.targetLeft.length+(j-F.targetLeft.length)=j := by\n    dsimp only [F]\n    omega\n  have ht := middle_get F.targetLeft Z F.targetRight\n    (j-F.targetLeft.length) htarget\n  rw [hi] at ht\n  have hout : (frameWindow F Q).getD j 0=\n      Z.getD (j-F.targetLeft.length) 0 :=\n    (congrArg (fun W : List Nat => W.getD j 0) h.2.2.1).trans ht\n  by_cases he : u%2=0\n  · have hh : F.highLeft0=[highA u] ∧ F.highLeft1=[highA u] := by\n      constructor <;>\n        simp only [F,rightFrameAt,PeriodicCapGluing.rightFrame,\n          high_prefix_length,he,Nat.sub_zero,\n          List.replicate_succ,List.replicate_zero]\n    have hw : frameWindow F Q=window Q F.lowIn F.highIn L [highA u] R := by\n      simp only [frameWindow,hh.1,hh.2,ite_self,L,R]\n    have hs := window_even_cell Q L R F.lowIn F.highIn (highA u) (j-1)\n      (by omega)\n    have hj : j-1+1=j := by omega\n    rw [hj] at hs\n    have heq := hout.symm.trans\n      ((congrArg (fun W : List Nat => W.getD j 0) hw).trans hs)\n    simpa only [he,ite_true,F] using heq\n  · have ho : u%2=1 := by omega\n    have hh : F.highLeft0=[] ∧ F.highLeft1=[] := by\n      constructor <;>\n        simp only [F,rightFrameAt,PeriodicCapGluing.rightFrame,\n          high_prefix_length,ho,Nat.sub_self,List.replicate_zero]\n    have hw : frameWindow F Q=window Q F.lowIn F.highIn L [] R := by\n      simp only [frameWindow,hh.1,hh.2,ite_self,L,R]\n    have hs := window_odd_cell Q L R F.lowIn F.highIn j hsource\n    have heq := hout.symm.trans\n      ((congrArg (fun W : List Nat => W.getD j 0) hw).trans hs)\n    simpa only [he,ite_false,F] using heq",
+      "header_pin": {
+        "git_blob": "680d68bfd7fc49fc987cf88df6f1db9f35e21685",
+        "sha256": "ec26cd31a367d49a5a071c3125790f4fbc668c1bc5505186445f4e502b9e37bf",
+        "bytes": 572
+      },
+      "definition_pin": {
+        "git_blob": "b6621bab853304bab0dee43cf560ee82ef919388",
+        "sha256": "b067e3afe0b1ce13cb114d338d29f4d1fc049d81109f5c31f330406a2414f09d",
+        "bytes": 2334
+      },
+      "role": "local",
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      },
+      "qualified_name": "NeutralNineCap.EightBulkLocalColumns.right_cap_interior_step"
+    },
+    {
+      "name": "fullRow",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 10597,
+      "type_end_utf16": 10660,
+      "end_utf16": 10697,
+      "header": "def fullRow (k : Nat) (R : Nat → List Nat) (u : Nat) : List Nat",
+      "definition": "def fullRow (k : Nat) (R : Nat → List Nat) (u : Nat) : List Nat :=\n  word u++periodicRow (304*k) R u",
+      "header_pin": {
+        "git_blob": "02d4d6e971b088e27667716f491542545f6cc44f",
+        "sha256": "6f45468875644c2c2990ca849f61a1cc80dcb003ae3a0767d5a76053f44401d5",
+        "bytes": 65
+      },
+      "definition_pin": {
+        "git_blob": "a1951791529db5a497d6a34a1ec029a41b98c677",
+        "sha256": "e8bb139092bfc1be9c4d3bb6fb323c4c8825d324ccf3944545e19c5432ddd02d",
+        "bytes": 102
+      },
+      "role": "local",
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      },
+      "qualified_name": "NeutralNineCap.EightBulkLocalColumns.fullRow"
+    },
+    {
+      "name": "periodicRow",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 891,
+      "type_end_utf16": 963,
+      "end_utf16": 981,
+      "header": "def periodicRow (period : Nat) (R : Nat → List Nat) (t : Nat) : List Nat",
+      "definition": "def periodicRow (period : Nat) (R : Nat → List Nat) (t : Nat) : List Nat :=\n  R (t%period)",
+      "header_pin": {
+        "git_blob": "1cd6cd5f529838ade7fe803a09e25f83a6c48969",
+        "sha256": "aaaab5296269a84a84b84b33b65004cbb6a3f0617645ea246e5060eef14cd88c",
+        "bytes": 74
+      },
+      "definition_pin": {
+        "git_blob": "65c8f68b7aba012dd168348e1e9b4474c3c3bd04",
+        "sha256": "417eec4f810c3b76529c91c3f89a7d373712c3a57b915ebed27dc306cd3d8705",
+        "bytes": 92
+      },
+      "role": "prefix",
+      "source": {
+        "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+        "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033",
+        "bytes": 6514
+      },
+      "qualified_name": "NeutralNineCap.EightBulkPrefixReturn.periodicRow"
+    },
+    {
+      "name": "periodic_edge",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 2346,
+      "type_end_utf16": 2598,
+      "end_utf16": 3184,
+      "header": "private theorem periodic_edge (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    Accept (rightFrameAt t)\n      (word t++periodicRow (304*k) R t)\n      (word (t+1)++periodicRow (304*k) R (t+1))",
+      "definition": "private theorem periodic_edge (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    Accept (rightFrameAt t)\n      (word t++periodicRow (304*k) R t)\n      (word (t+1)++periodicRow (304*k) R (t+1)) := by\n  let j := t%(304*k)\n  have hj : j<304*k := Nat.mod_lt _ (by omega)\n  have hc : j%304=t%304 :=\n    Nat.mod_mod_of_dvd t (show 304∣304*k from ⟨k,rfl⟩)\n  have hcn : (j+1)%304=(t+1)%304 := by\n    simp only [Nat.add_mod,Nat.mod_mod,hc]\n  have hs : (j+1)%(304*k)=(t+1)%(304*k) := by\n    simp only [j,Nat.add_mod,Nat.mod_mod]\n  have ha := h j hj\n  rw [existingEightCutWordNext j] at ha\n  have hf := existingEightCutFrameCongr j t hc\n  have hw := existingEightCutWordCongr j t hc\n  have hwn := existingEightCutWordCongr (j+1) (t+1) hcn\n  simpa only [hf,hw,hwn,hs,periodicRow,j] using ha",
+      "header_pin": {
+        "git_blob": "191dc15a3a473515df67d690431c8d76c179870d",
+        "sha256": "9c5f888d1e6f248c69f05470f1960637fe5d31eeba1054e4a513bf70cccdf5c7",
+        "bytes": 254
+      },
+      "definition_pin": {
+        "git_blob": "c1a7e60e0a726127bcd855b243103d5f14408ab7",
+        "sha256": "4cb1a6950272f3c23a62fef436f41bb3ee2f4093fb72eca6b231787c17497dca",
+        "bytes": 846
+      },
+      "role": "prefix",
+      "source": {
+        "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+        "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033",
+        "bytes": 6514
+      },
+      "qualified_name": "NeutralNineCap.EightBulkPrefixReturn.periodic_edge"
+    },
+    {
+      "name": "periodic_width",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 3186,
+      "type_end_utf16": 3373,
+      "end_utf16": 3483,
+      "header": "private theorem periodic_width (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    (periodicRow (304*k) R t).length=(R 0).length",
+      "definition": "private theorem periodic_width (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    (periodicRow (304*k) R t).length=(R 0).length :=\n  returning_right_caps_width (304*k) 0 R (cut_zero_return k R h)\n    (t%(304*k)) (Nat.mod_lt _ (by omega))",
+      "header_pin": {
+        "git_blob": "090c485692a714b38e50eaa2dcd482ad6a37bca1",
+        "sha256": "d3e1c10ff6dcfe95d126efd3f7e4ae2000567d459a3e02a550055906019d08e5",
+        "bytes": 189
+      },
+      "definition_pin": {
+        "git_blob": "f327326d39c039034a3255e316eb8121ab8d319d",
+        "sha256": "d78f8ea424d8c6d96c83626f2855bfacbad27f5651508110cc70a1f19df28b34",
+        "bytes": 299
+      },
+      "role": "prefix",
+      "source": {
+        "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+        "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033",
+        "bytes": 6514
+      },
+      "qualified_name": "NeutralNineCap.EightBulkPrefixReturn.periodic_width"
+    },
+    {
+      "name": "frame_high_bound",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 3485,
+      "type_end_utf16": 3555,
+      "end_utf16": 3624,
+      "header": "private theorem frame_high_bound (t : Nat) : (rightFrameAt t).highIn≤1",
+      "definition": "private theorem frame_high_bound (t : Nat) : (rightFrameAt t).highIn≤1 := by\n  exact (table_shape (t%76) (Nat.mod_lt _ (by decide))).highIn",
+      "header_pin": {
+        "git_blob": "c569b61b52d048de575f7470ad9688842034fcde",
+        "sha256": "2708694e6b8a95e4fb45d49ffd58205fde786be519f3d8df1b4786629064917e",
+        "bytes": 72
+      },
+      "definition_pin": {
+        "git_blob": "78c1002d4d0d190e510bcd4b76021c595e2ad566",
+        "sha256": "a230ec22c1300bc64bd76bf9b3bb7ba181acc0c4e092ca2b2667d3c371133481",
+        "bytes": 141
+      },
+      "role": "prefix",
+      "source": {
+        "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+        "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033",
+        "bytes": 6514
+      },
+      "qualified_name": "NeutralNineCap.EightBulkPrefixReturn.frame_high_bound"
+    },
+    {
+      "name": "phase",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 669,
+      "type_end_utf16": 694,
+      "end_utf16": 703,
+      "header": "def phase (t : Nat) : Nat",
+      "definition": "def phase (t : Nat) : Nat := t%304",
+      "header_pin": {
+        "git_blob": "8f647ca5767beaeac050b2a125eaa32e9fb0a848",
+        "sha256": "410aaac466e278c1cd883883edeb99bda5da6a84c60123fa66de80bbd2921568",
+        "bytes": 25
+      },
+      "definition_pin": {
+        "git_blob": "3c612336287bbbf53e017c110042a49cee997516",
+        "sha256": "8cb91112bf25c384ec177d258ca9767526e264378c01b6f57dd40b9a39b0002b",
+        "bytes": 34
+      },
+      "role": "rotation",
+      "source": {
+        "git_blob": "0a3382c02ccafa8d5950f59f9f9c2bfdf196f0ec",
+        "sha256": "a8da7b3a81ad22cc3192a34be3062fe664f06ac54ce4046577f1aa7b003d70ce",
+        "bytes": 11974
+      },
+      "qualified_name": "NeutralNineCap.EightBulkRotation.phase"
+    },
+    {
+      "name": "shift",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 704,
+      "type_end_utf16": 729,
+      "end_utf16": 750,
+      "header": "def shift (t : Nat) : Nat",
+      "definition": "def shift (t : Nat) : Nat := (10*phase t/76)%8",
+      "header_pin": {
+        "git_blob": "d4b56ff4b5f6416f806855b078e7ab89220fd2b0",
+        "sha256": "df01588bf4b72ec0a59dd8f0a77083bac3f43c73d43f1dae1b26a20b41b948b8",
+        "bytes": 25
+      },
+      "definition_pin": {
+        "git_blob": "dcaa35f79fa228f6d759a30167b49c65d847bcde",
+        "sha256": "2c10e9b41243c6070c0fc9551078d19cda1dc24a02fe2cf3315899f74f6150e0",
+        "bytes": 46
+      },
+      "role": "rotation",
+      "source": {
+        "git_blob": "0a3382c02ccafa8d5950f59f9f9c2bfdf196f0ec",
+        "sha256": "a8da7b3a81ad22cc3192a34be3062fe664f06ac54ce4046577f1aa7b003d70ce",
+        "bytes": 11974
+      },
+      "qualified_name": "NeutralNineCap.EightBulkRotation.shift"
+    },
+    {
+      "name": "word",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 790,
+      "type_end_utf16": 819,
+      "end_utf16": 891,
+      "header": "def word (t : Nat) : List Nat",
+      "definition": "def word (t : Nat) : List Nat :=\n  (if phase t%2=0 then eightEven else eightOdd).rotateLeft (shift t)",
+      "header_pin": {
+        "git_blob": "56f0d90779cc5707bb789bf3cd8d9a2db44d9a75",
+        "sha256": "20ff733a6c45321ce71d58b97af5af150abb50ea708950dcc5baa0dbee7ac322",
+        "bytes": 29
+      },
+      "definition_pin": {
+        "git_blob": "71f31560687dcfa9aef7a3aee792dcb476ef026b",
+        "sha256": "22771677611beb7c6f06d54ec03538c04a31fc51e93accbfb7149aead65860f9",
+        "bytes": 101
+      },
+      "role": "rotation",
+      "source": {
+        "git_blob": "0a3382c02ccafa8d5950f59f9f9c2bfdf196f0ec",
+        "sha256": "a8da7b3a81ad22cc3192a34be3062fe664f06ac54ce4046577f1aa7b003d70ce",
+        "bytes": 11974
+      },
+      "qualified_name": "NeutralNineCap.EightBulkRotation.word"
+    },
+    {
+      "name": "lowIn",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 893,
+      "type_end_utf16": 918,
+      "end_utf16": 1003,
+      "header": "def lowIn (t : Nat) : Nat",
+      "definition": "def lowIn (t : Nat) : Nat :=\n  (if phase t%2=0 then [1,0,1,0,0,0,1,1] else [0,1,0,1,1,1,0,0]).getD (shift t) 0",
+      "header_pin": {
+        "git_blob": "76cd6b12618a9ced0fa6d801b152653083e91bd7",
+        "sha256": "838fc440f63127c2c0e0123bbbefac74900b23e001b301cf903d5a9e95c1e8d5",
+        "bytes": 25
+      },
+      "definition_pin": {
+        "git_blob": "92b00b57a8912bbad442ce6caff953541120aa0e",
+        "sha256": "7d47dbbe11ff30eb76dbd458436f736de94bc0ae6ea658b9f043b5758a804345",
+        "bytes": 110
+      },
+      "role": "rotation",
+      "source": {
+        "git_blob": "0a3382c02ccafa8d5950f59f9f9c2bfdf196f0ec",
+        "sha256": "a8da7b3a81ad22cc3192a34be3062fe664f06ac54ce4046577f1aa7b003d70ce",
+        "bytes": 11974
+      },
+      "qualified_name": "NeutralNineCap.EightBulkRotation.lowIn"
+    },
+    {
+      "name": "port_facts",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 3397,
+      "type_end_utf16": 3868,
+      "end_utf16": 4132,
+      "header": "private theorem port_facts (t : Nat) :\n    (word t).length=8 ∧ lowIn t≤1 ∧ highIn t≤1 ∧\n    (∀ x ∈ word t, x≤18) ∧\n    (∀ c : Fin 2,\n      exitCarry (word t) c.val=lowIn t ∧\n      exitCarry (word t).reverse c.val=highIn t ∧\n      (digits (word t).reverse c.val).reverse=\n        highB t::((digits (word t).reverse c.val).reverse).tail) ∧\n    lowWord t=lowB t::(lowWord t).tail ∧\n    highWord t=(highWord t).dropLast++[highA t] ∧\n    word t=(word t).headD 0::(word t).tail",
+      "definition": "private theorem port_facts (t : Nat) :\n    (word t).length=8 ∧ lowIn t≤1 ∧ highIn t≤1 ∧\n    (∀ x ∈ word t, x≤18) ∧\n    (∀ c : Fin 2,\n      exitCarry (word t) c.val=lowIn t ∧\n      exitCarry (word t).reverse c.val=highIn t ∧\n      (digits (word t).reverse c.val).reverse=\n        highB t::((digits (word t).reverse c.val).reverse).tail) ∧\n    lowWord t=lowB t::(lowWord t).tail ∧\n    highWord t=(highWord t).dropLast++[highA t] ∧\n    word t=(word t).headD 0::(word t).tail := by\n  let p : Fin 2 := ⟨phase t%2,Nat.mod_lt _ (by decide)⟩\n  let r : Fin 8 := ⟨shift t,Nat.mod_lt _ (by decide)⟩\n  simpa only [tile,tileLowIn,tileHighIn,tileLowWord,tileHighWord,\n    word,lowIn,highIn,lowWord,highWord,lowB,highB,highA,p,r] using port_table p r",
+      "header_pin": {
+        "git_blob": "33bd7374bcc736a1688a2ec44b117ebaef882715",
+        "sha256": "6f494c64ac373498748e03979e9201794a82801c2ab17400805c0d2c2298308b",
+        "bytes": 501
+      },
+      "definition_pin": {
+        "git_blob": "e31c986ff4c1d0ee0f80a9db646bb589fa1d0b76",
+        "sha256": "8abad572ef9395e0e03f8975fb39a383774fa36b8de167d6e9b786d542cc79cc",
+        "bytes": 773
+      },
+      "role": "rotation",
+      "source": {
+        "git_blob": "0a3382c02ccafa8d5950f59f9f9c2bfdf196f0ec",
+        "sha256": "a8da7b3a81ad22cc3192a34be3062fe664f06ac54ce4046577f1aa7b003d70ce",
+        "bytes": 11974
+      },
+      "qualified_name": "NeutralNineCap.EightBulkRotation.port_facts"
+    },
+    {
+      "name": "rightFrameAt",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 9890,
+      "type_end_utf16": 9927,
+      "end_utf16": 10015,
+      "header": "def rightFrameAt (t : Nat) : CapFrame",
+      "definition": "def rightFrameAt (t : Nat) : CapFrame :=\n  PeriodicCapGluing.rightFrame (tableFrame (t%76))\n    (lowIn t) (highA t) (vPrev t)",
+      "header_pin": {
+        "git_blob": "1d68d4765ae5ea153287724b99098e0af40d3f66",
+        "sha256": "22df299893fe7244fbb41404471bafef16d289e3d093fa46d8fa8427dadbe3bc",
+        "bytes": 37
+      },
+      "definition_pin": {
+        "git_blob": "c66abf003f6eaa8201607bc1a044c15c500629db",
+        "sha256": "6fe5936a0b5cd77bb1bb3f741b7dbfcdd391a56495133aabf2b955f38633249c",
+        "bytes": 125
+      },
+      "role": "rotation",
+      "source": {
+        "git_blob": "0a3382c02ccafa8d5950f59f9f9c2bfdf196f0ec",
+        "sha256": "a8da7b3a81ad22cc3192a34be3062fe664f06ac54ce4046577f1aa7b003d70ce",
+        "bytes": 11974
+      },
+      "qualified_name": "NeutralNineCap.EightBulkRotation.rightFrameAt"
+    },
+    {
+      "name": "eightEven",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 3380,
+      "type_end_utf16": 3404,
+      "end_utf16": 3428,
+      "header": "def eightEven : List Nat",
+      "definition": "def eightEven : List Nat := [0,16,5,8,3,11,14,9]",
+      "header_pin": {
+        "git_blob": "8158cf2aa05f687a71919a841124eb3cac44bf56",
+        "sha256": "e7a3393cf9874efb6ce2cc16c654cf4515c97eef8e6ea5693e0364ba927ada08",
+        "bytes": 24
+      },
+      "definition_pin": {
+        "git_blob": "281ed85cc3992d483b658d72e91579133dfc1519",
+        "sha256": "e7f0bb8e29f7e7c628977189a336fb50712fd0daf900f3fa57543323cac9c5e1",
+        "bytes": 48
+      },
+      "role": "zero_cycle",
+      "source": {
+        "git_blob": "0f285f8108cc0a45bdd678044e4465006744386f",
+        "sha256": "44b87037cca2957f9d3d6b08bbeec4e7e9d0e6788286b125358794ba104f0424",
+        "bytes": 5778
+      },
+      "qualified_name": "NeutralNineCap.FrontierZeroCycle.eightEven"
+    },
+    {
+      "name": "eightOdd",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 3429,
+      "type_end_utf16": 3452,
+      "end_utf16": 3477,
+      "header": "def eightOdd : List Nat",
+      "definition": "def eightOdd : List Nat := [10,7,12,13,11,5,7,4]",
+      "header_pin": {
+        "git_blob": "11e6cfed48fe8c1d1601245681fab774ba72d5ae",
+        "sha256": "8f1271ab8864198b0d6ea8d5c48839df5470f385a4fd58b2bc25234e3c354877",
+        "bytes": 23
+      },
+      "definition_pin": {
+        "git_blob": "888b58dd5c22a049dbb5ac0fa227d4471a89af0a",
+        "sha256": "a70d12f43ecd054ba2381ac60ebd3bd6a44ddf0a15832852cd833a5e4d9bf5da",
+        "bytes": 48
+      },
+      "role": "zero_cycle",
+      "source": {
+        "git_blob": "0f285f8108cc0a45bdd678044e4465006744386f",
+        "sha256": "44b87037cca2957f9d3d6b08bbeec4e7e9d0e6788286b125358794ba104f0424",
+        "bytes": 5778
+      },
+      "qualified_name": "NeutralNineCap.FrontierZeroCycle.eightOdd"
+    },
+    {
+      "name": "rightFrame",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 979,
+      "type_end_utf16": 1042,
+      "end_utf16": 1287,
+      "header": "def rightFrame (f : CapFrame) (cL highA vPrev : Nat) : CapFrame",
+      "definition": "def rightFrame (f : CapFrame) (cL highA vPrev : Nat) : CapFrame :=\n  { f with\n    lowIn := cL\n    highLeft0 := List.replicate f.highLeft0.length highA\n    highLeft1 := List.replicate f.highLeft0.length highA\n    prefix0 := true\n    prefix1 := true\n    targetLeft := List.replicate f.targetLeft.length vPrev }",
+      "header_pin": {
+        "git_blob": "1aafc8e85d220d80d677905c55a96d84be1c86ce",
+        "sha256": "c5721265061c3a7960e4dee18a9b1c88dccf9ed06072e15bf79b3a796069d4c1",
+        "bytes": 63
+      },
+      "definition_pin": {
+        "git_blob": "6343ba3bbd2d6cfba1adb5e5f9c34dead93be772",
+        "sha256": "430694c521257100c3423a1b436112f21eb88135058d9227fc44c1a8500c26c5",
+        "bytes": 308
+      },
+      "role": "gluing",
+      "source": {
+        "git_blob": "6d98d400b032fb35d2cf2cd1eb2710d2a8fce4a7",
+        "sha256": "bb347441cc0cb0b1da3cd1eb2bb14dafc20d2b03a726da10f7c73c51eccaf890",
+        "bytes": 15104
+      },
+      "qualified_name": "PeriodicCapGluing.rightFrame"
+    },
+    {
+      "name": "ofPublic",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 1016,
+      "type_end_utf16": 1134,
+      "end_utf16": 1540,
+      "header": "def ofPublic (f : N76Construction.WidthFour.Frame) :\n    N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame",
+      "definition": "def ofPublic (f : N76Construction.WidthFour.Frame) :\n    N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame :=\n  { lowIn := f.lowIn\n    highIn := f.highIn\n    move := f.move\n    lowHead0 := f.lowHead0\n    highLeft0 := f.highLeft0\n    highRight0 := f.highRight0\n    prefix0 := f.prefix0\n    suffix0 := f.suffix0\n    lowHead1 := f.lowHead1\n    highLeft1 := f.highLeft1\n    highRight1 := f.highRight1\n    prefix1 := f.prefix1\n    suffix1 := f.suffix1\n    targetLeft := f.targetLeft\n    targetRight := f.targetRight }",
+      "header_pin": {
+        "git_blob": "ae825497fdac555f6cb03c253e4fb6f4f3abe10e",
+        "sha256": "46f406a2c939e813ee1562ef9a1397a6ef5ec14c80305b9772d768fd7bec1a27",
+        "bytes": 118
+      },
+      "definition_pin": {
+        "git_blob": "b98fad54794acf9f9322d9964475ead095362f45",
+        "sha256": "4c355735c119b85f29040b103b2d81627bd5eab413cb66f583fa02170d972f53",
+        "bytes": 524
+      },
+      "role": "adapter",
+      "source": {
+        "git_blob": "12d944b6ba5a79625465fc312a284b5141ae013e",
+        "sha256": "192947e588fb21dbc13dc498a20a91f69469eb35b18aaba8ea616effcce78acc",
+        "bytes": 10923
+      },
+      "qualified_name": "N76LiteralBridge.ofPublic"
+    },
+    {
+      "name": "tableFrame",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 3618,
+      "type_end_utf16": 3710,
+      "end_utf16": 3812,
+      "header": "def tableFrame (t : Nat) :\n    N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame",
+      "definition": "def tableFrame (t : Nat) :\n    N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame :=\n  ofPublic (N76Construction.WidthFour.frames.getD t\n    (N76Construction.WidthFour.actualFrame 0))",
+      "header_pin": {
+        "git_blob": "bf32c81d26d4ae9421d9440ad8bc348fd6b7d5ea",
+        "sha256": "f245bdfe838e66c242921f0a112978a9e9f6b8a0d0362f6ebbdab35eaecda59e",
+        "bytes": 92
+      },
+      "definition_pin": {
+        "git_blob": "582240d42e294230357f3026de3534931453400e",
+        "sha256": "eb973b95dd7dee5e9f7ba23bbe991b3e0b8cd8ababe6ccc68a2a31892e515407",
+        "bytes": 194
+      },
+      "role": "adapter",
+      "source": {
+        "git_blob": "12d944b6ba5a79625465fc312a284b5141ae013e",
+        "sha256": "192947e588fb21dbc13dc498a20a91f69469eb35b18aaba8ea616effcce78acc",
+        "bytes": 10923
+      },
+      "qualified_name": "N76LiteralBridge.tableFrame"
+    },
+    {
+      "name": "frames",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 1138,
+      "type_end_utf16": 1161,
+      "end_utf16": 20540,
+      "header": "def frames : List Frame",
+      "definition": "def frames : List Frame := [\n  { lowIn := 1, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [3], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [4], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := false, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 0, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [4], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [5], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [2] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [2], highLeft0 := [], highRight0 := [2], prefix0 := false, suffix0 := true, lowHead1 := [3], highLeft1 := [], highRight1 := [2], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [4] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [4], highLeft0 := [1], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [5], highLeft1 := [2], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := true, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := false, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 0, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [1], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [2], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 0, highIn := 0, move := 1, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := true, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := false, suffix1 := true, targetLeft := [17], targetRight := [] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [4], highLeft0 := [7], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [5], highLeft1 := [8], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := false, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 0, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [6], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [7], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := false, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 0, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [2], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [3], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [2] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [2], highLeft0 := [], highRight0 := [2], prefix0 := true, suffix0 := true, lowHead1 := [3], highLeft1 := [], highRight1 := [2], prefix1 := false, suffix1 := true, targetLeft := [], targetRight := [4] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [4], highLeft0 := [7], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [5], highLeft1 := [8], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 0, highIn := 0, move := 1, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := false, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := true, suffix1 := true, targetLeft := [3], targetRight := [] },\n  { lowIn := 0, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [3], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [4], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [2] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [2], highLeft0 := [], highRight0 := [2], prefix0 := true, suffix0 := true, lowHead1 := [3], highLeft1 := [], highRight1 := [2], prefix1 := false, suffix1 := true, targetLeft := [], targetRight := [4] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [4], highLeft0 := [3], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [5], highLeft1 := [4], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := false, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 0, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [0], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [1], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := true, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := false, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 0, highIn := 1, move := 1, lowHead0 := [0], highLeft0 := [4], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [5], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [10], targetRight := [] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := true, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := false, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 0, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [1], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [2], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := true, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := false, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 0, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [9], highRight0 := [], prefix0 := false, suffix0 := true, lowHead1 := [1], highLeft1 := [0], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [2] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [2], highLeft0 := [], highRight0 := [2], prefix0 := true, suffix0 := true, lowHead1 := [3], highLeft1 := [], highRight1 := [2], prefix1 := false, suffix1 := true, targetLeft := [], targetRight := [4] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [4], highLeft0 := [7], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [5], highLeft1 := [8], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := false, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 1, highIn := 1, move := 1, lowHead0 := [0], highLeft0 := [5], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [6], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [6], targetRight := [] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [2], highLeft0 := [], highRight0 := [2], prefix0 := true, suffix0 := true, lowHead1 := [3], highLeft1 := [], highRight1 := [2], prefix1 := false, suffix1 := true, targetLeft := [], targetRight := [4] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [4], highLeft0 := [3], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [5], highLeft1 := [4], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := false, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 1, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [1], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [2], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := true, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := false, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 0, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [3], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [4], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [2] },\n  { lowIn := 1, highIn := 0, move := 1, lowHead0 := [2], highLeft0 := [], highRight0 := [2], prefix0 := true, suffix0 := true, lowHead1 := [3], highLeft1 := [], highRight1 := [2], prefix1 := false, suffix1 := true, targetLeft := [17], targetRight := [] },\n  { lowIn := 1, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [7], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [8], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := false, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 1, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [7], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [8], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [2] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [2], highLeft0 := [], highRight0 := [2], prefix0 := false, suffix0 := true, lowHead1 := [3], highLeft1 := [], highRight1 := [2], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [4] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [4], highLeft0 := [5], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [5], highLeft1 := [6], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := true, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := false, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 1, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [4], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [5], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 0, highIn := 0, move := 1, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := true, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := false, suffix1 := true, targetLeft := [16], targetRight := [] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [4], highLeft0 := [6], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [5], highLeft1 := [7], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := false, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 1, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [1], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [2], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := true, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := false, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 0, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [1], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [2], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [2] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [2], highLeft0 := [], highRight0 := [2], prefix0 := true, suffix0 := true, lowHead1 := [3], highLeft1 := [], highRight1 := [2], prefix1 := false, suffix1 := true, targetLeft := [], targetRight := [4] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [4], highLeft0 := [2], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [5], highLeft1 := [3], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 0, highIn := 0, move := 1, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := true, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := false, suffix1 := true, targetLeft := [18], targetRight := [] },\n  { lowIn := 1, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [8], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [9], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [2] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [2], highLeft0 := [], highRight0 := [2], prefix0 := false, suffix0 := true, lowHead1 := [3], highLeft1 := [], highRight1 := [2], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [4] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [4], highLeft0 := [4], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [5], highLeft1 := [5], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := true, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := false, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 1, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [5], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [6], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := false, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 1, highIn := 1, move := 1, lowHead0 := [0], highLeft0 := [5], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [6], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [5], targetRight := [] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := false, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 1, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [1], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [2], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := true, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := false, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 0, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [3], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [4], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [2] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [2], highLeft0 := [], highRight0 := [2], prefix0 := false, suffix0 := true, lowHead1 := [3], highLeft1 := [], highRight1 := [2], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [4] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [4], highLeft0 := [7], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [5], highLeft1 := [8], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := false, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 1, highIn := 1, move := 1, lowHead0 := [0], highLeft0 := [9], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [0], highRight1 := [], prefix1 := false, suffix1 := true, targetLeft := [17], targetRight := [] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [2], highLeft0 := [], highRight0 := [2], prefix0 := false, suffix0 := true, lowHead1 := [3], highLeft1 := [], highRight1 := [2], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [4] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [4], highLeft0 := [5], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [5], highLeft1 := [6], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 0, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := false, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 1, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [8], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [9], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [5] },\n  { lowIn := 1, highIn := 0, move := 0, lowHead0 := [5], highLeft0 := [], highRight0 := [5], prefix0 := false, suffix0 := true, lowHead1 := [6], highLeft1 := [], highRight1 := [5], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [10] },\n  { lowIn := 0, highIn := 1, move := 0, lowHead0 := [0], highLeft0 := [5], highRight0 := [], prefix0 := true, suffix0 := true, lowHead1 := [1], highLeft1 := [6], highRight1 := [], prefix1 := true, suffix1 := true, targetLeft := [], targetRight := [2] },\n  { lowIn := 1, highIn := 0, move := 1, lowHead0 := [2], highLeft0 := [], highRight0 := [2], prefix0 := true, suffix0 := true, lowHead1 := [3], highLeft1 := [], highRight1 := [2], prefix1 := false, suffix1 := true, targetLeft := [13], targetRight := [] }\n]",
+      "header_pin": {
+        "git_blob": "5509361607d9e7ca1a484907456e90a1d93c7a9a",
+        "sha256": "39b896eef4440f19ca81f154ec1adf8f6792a08dab03b8c3642bb24a02691085",
+        "bytes": 23
+      },
+      "definition_pin": {
+        "git_blob": "223bce8b16f891cff8246d3009cf46dbbbb6c395",
+        "sha256": "1999d4ec64524965ff9dfa9a56738e71d9b0205b2e16f52236a2d89eba741b81",
+        "bytes": 19402
+      },
+      "role": "frames",
+      "source": {
+        "git_blob": "f846c0786ad091e9ccf95b5d0454a0ee880b93fb",
+        "sha256": "99940b2a6cf8f2b5749e566831636d5972abd2850480583ab5f40466d73f7911",
+        "bytes": 20814
+      },
+      "qualified_name": "N76Construction.WidthFour.frames"
+    },
+    {
+      "name": "returning_first_cap_before_crop_profile",
+      "kind": "theorem",
+      "private": false,
+      "start_utf16": 6459,
+      "type_end_utf16": 7490,
+      "end_utf16": 11868,
+      "header": "theorem returning_first_cap_before_crop_profile\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hw : 1<=(R 0).length) :\n    cell (fullRow k R 15) 8=7 ∧\n    highAt (fullRow k R 15) (rightFrameAt 15).highIn 9=1 ∧\n    (cell (fullRow k R 14) 8=7 ∨ cell (fullRow k R 14) 8=16) ∧\n    ((cell (fullRow k R 13) 8=3 ∧\n      highAt (fullRow k R 13) (rightFrameAt 13).highIn 9=0) ∨\n     (cell (fullRow k R 13) 8=7 ∧\n      highAt (fullRow k R 13) (rightFrameAt 13).highIn 9=1)) ∧\n    (cell (fullRow k R 12) 8=3 ∨ cell (fullRow k R 12) 8=7 ∨\n      cell (fullRow k R 12) 8=12 ∨ cell (fullRow k R 12) 8=16) ∧\n    ((cell (fullRow k R 11) 8=1 ∧\n      highAt (fullRow k R 11) (rightFrameAt 11).highIn 9=0) ∨\n     (cell (fullRow k R 11) 8=3 ∧\n      highAt (fullRow k R 11) (rightFrameAt 11).highIn 9=0) ∨\n     (cell (fullRow k R 11) 8=5 ∧\n      highAt (fullRow k R 11) (rightFrameAt 11).highIn 9=1) ∨\n     (cell (fullRow k R 11) 8=7 ∧\n      highAt (fullRow k R 11) (rightFrameAt 11).highIn 9=1))",
+      "definition": "theorem returning_first_cap_before_crop_profile\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hw : 1<=(R 0).length) :\n    cell (fullRow k R 15) 8=7 ∧\n    highAt (fullRow k R 15) (rightFrameAt 15).highIn 9=1 ∧\n    (cell (fullRow k R 14) 8=7 ∨ cell (fullRow k R 14) 8=16) ∧\n    ((cell (fullRow k R 13) 8=3 ∧\n      highAt (fullRow k R 13) (rightFrameAt 13).highIn 9=0) ∨\n     (cell (fullRow k R 13) 8=7 ∧\n      highAt (fullRow k R 13) (rightFrameAt 13).highIn 9=1)) ∧\n    (cell (fullRow k R 12) 8=3 ∨ cell (fullRow k R 12) 8=7 ∨\n      cell (fullRow k R 12) 8=12 ∨ cell (fullRow k R 12) 8=16) ∧\n    ((cell (fullRow k R 11) 8=1 ∧\n      highAt (fullRow k R 11) (rightFrameAt 11).highIn 9=0) ∨\n     (cell (fullRow k R 11) 8=3 ∧\n      highAt (fullRow k R 11) (rightFrameAt 11).highIn 9=0) ∨\n     (cell (fullRow k R 11) 8=5 ∧\n      highAt (fullRow k R 11) (rightFrameAt 11).highIn 9=1) ∨\n     (cell (fullRow k R 11) 8=7 ∧\n      highAt (fullRow k R 11) (rightFrameAt 11).highIn 9=1)) := by\n  let Q := fun u => fullRow k R u\n  let A := fun u => cell (Q u) 8\n  let H := fun u => highAt (Q u) (rightFrameAt u).highIn 9\n  let G := fun u => highAt (Q u) (rightFrameAt u).highIn 8\n  have hedge (u : Nat) : Accept (rightFrameAt u) (Q u) (Q (u+1)) :=\n    existingLocalColumnEdge k R hk h u\n  have hlen (u : Nat) : (Q u).length=8+(R 0).length := by\n    have hp := (existingCropClockPorts u).1\n    have hr := existingCropClockWidth k R hk h u\n    simp only [Q,fullRow,List.length_append,hp,hr]\n  have hA (u : Nat) : A u<=18 :=\n    existingCropClockCellBound (Q u) (hedge u).1 8\n  have hH (u : Nat) : H u<=1 :=\n    existingCropClockHighBound (Q u) (hedge u).1\n      (rightFrameAt u).highIn 9\n      ((table_shape (u%76) (Nat.mod_lt _ (by decide))).highIn)\n  have hG (u : Nat) : G u<=1 :=\n    existingCropClockHighBound (Q u) (hedge u).1\n      (rightFrameAt u).highIn 8\n      ((table_shape (u%76) (Nat.mod_lt _ (by decide))).highIn)\n  have hhigh (u : Nat) : G u=(A u+H u)/10 :=\n    existingCropClockHighSucc (Q u) (rightFrameAt u).highIn 8\n      (by rw [hlen]; omega)\n  have hcut (u : Nat) (hu : u=11 ∨ u=13) : A u+H u<=9 := by\n    have hz : G u=0 := fixed_odd_high_zero k R hk h u (Or.inr hu)\n    have hh := hhigh u\n    rw [hz] at hh\n    omega\n  have heven (u : Nat) (hu : u=12 ∨ u=14) :\n      A (u+1)=A u%10+G u := by\n    have hc : (rightFrameAt u).targetLeft.length=0 := by\n      rcases hu with rfl | rfl <;> rfl\n    have hp : u%2=0 := by rcases hu with rfl | rfl <;> decide\n    have hl : lowAt (Q u) (rightFrameAt u).lowIn 8=0 := by\n      rcases hu with rfl | rfl <;> rfl\n    have hb : cell (Q u) 7=0 := by\n      rcases hu with rfl | rfl <;> rfl\n    have hs := right_cap_interior_step u 8 (Q u) (Q (u+1))\n      (hedge u) (by decide) (by rw [hlen]; omega)\n      (by rw [hc]; omega)\n      (by rw [hc,Nat.sub_zero,hlen]; omega)\n    have gg : G u<10 := by have ht := hG u; omega\n    have hn : A (u+1)=\n        (A u+lowAt (Q u) (rightFrameAt u).lowIn 8)%10+\n        (cell (Q u) 7+G u)%10 := by\n      simpa only [hc,Nat.sub_zero,hp,ite_true] using hs\n    rw [hl,hb] at hn\n    simpa only [Nat.add_zero,Nat.zero_add,Nat.mod_eq_of_lt gg] using hn\n  have hodd (u : Nat) (hu : u=11 ∨ u=13) :\n      A (u+1)=(A u+1)%10+(A u+H u)%10 := by\n    have hc : (rightFrameAt u).targetLeft.length=0 := by\n      rcases hu with rfl | rfl <;> rfl\n    have hp : ¬u%2=0 := by rcases hu with rfl | rfl <;> decide\n    have hl : lowAt (Q u) (rightFrameAt u).lowIn 8=1 := by\n      rcases hu with rfl | rfl <;> rfl\n    have hs := right_cap_interior_step u 8 (Q u) (Q (u+1))\n      (hedge u) (by decide) (by rw [hlen]; omega)\n      (by rw [hc]; omega)\n      (by rw [hc,Nat.sub_zero,hlen]; omega)\n    simpa only [A,H,cell,hc,Nat.sub_zero,hp,ite_false,hl] using hs\n  have crop15 : (rightFrameAt 15).targetLeft.length=1 := rfl\n  have odd15 : ¬15%2=0 := by decide\n  have low15 : lowAt (Q 15) (rightFrameAt 15).lowIn 8=1 := rfl\n  have target16 : cell (Q 16) 7=16 := rfl\n  have edge15 := right_cap_interior_step 15 8 (Q 15) (Q 16)\n    (hedge 15) (by decide) (by rw [hlen]; omega)\n    (by rw [crop15]; omega)\n    (by rw [crop15,hlen]; omega)\n  have crop_eq : 16=(A 15+1)%10+(A 15+H 15)%10 := by\n    simpa only [A,H,cell,crop15,odd15,ite_false,low15,target16] using edge15\n  obtain ⟨a15cover,h15⟩ :=\n    cropped_first_scalar (A 15) (H 15) (hA 15) (hH 15) crop_eq\n  have eq14 : A 15=A 14%10+G 14 := heven 14 (Or.inr rfl)\n  have a15small : A 15<=10 := by\n    have hg := hG 14\n    have hm := Nat.mod_lt (A 14) (by decide : 0<10)\n    omega\n  have a15 : A 15=7 := by omega\n  have eq14scan : A 15=A 14%10+(A 14+H 14)/10 := by\n    rw [hhigh 14] at eq14\n    exact eq14\n  have a14 := even_first_seven_preimage (A 14) (H 14) (A 15)\n    (hA 14) (hH 14) eq14scan a15\n  have a13 := odd_first_seven_sixteen_preimage (A 13) (H 13) (A 14)\n    (hH 13) (hcut 13 (Or.inr rfl)) (hodd 13 (Or.inr rfl)) a14\n  have a13values : A 13=3 ∨ A 13=7 := by\n    rcases a13 with ha | ha\n    · exact Or.inl ha.1\n    · exact Or.inr ha.1\n  have eq12 : A 13=A 12%10+G 12 := heven 12 (Or.inl rfl)\n  have eq12scan : A 13=A 12%10+(A 12+H 12)/10 := by\n    rw [hhigh 12] at eq12\n    exact eq12\n  have a12 := even_first_three_seven_preimage (A 12) (H 12) (A 13)\n    (hA 12) (hH 12) eq12scan a13values\n  have a11 := odd_first_four_preimages (A 11) (H 11) (A 12)\n    (hH 11) (hcut 11 (Or.inl rfl)) (hodd 11 (Or.inl rfl)) a12\n  exact ⟨a15,h15,a14,a13,a12,a11⟩",
+      "header_pin": {
+        "git_blob": "b622a10235f7b0614b1d169e5191a45715ccebf5",
+        "sha256": "c75193f5094b28f9349fd031aa781257380fb0bf988256ab0785abd336f0c095",
+        "bytes": 1071
+      },
+      "definition_pin": {
+        "git_blob": "f9a984afca9f9463c45179dcc3a691d31e045866",
+        "sha256": "bbf192f9f85bc6bb2197a785e46e8fea5a2e25d7c26463db23cdfb759e115576",
+        "bytes": 5469
+      },
+      "role": "crop",
+      "source": {
+        "git_blob": "8debd2b8f83109305a069e59e754ce17d01eaf6a",
+        "sha256": "87a4c4c05308714556e36cc5e130917d9fd97dcdb84f8d5ee81ff13a7297b803",
+        "bytes": 25500
+      },
+      "qualified_name": "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_first_cap_before_crop_profile"
+    },
+    {
+      "name": "returning_phase_eight_first_cap_range",
+      "kind": "theorem",
+      "private": false,
+      "start_utf16": 20200,
+      "type_end_utf16": 20693,
+      "end_utf16": 24218,
+      "header": "theorem returning_phase_eight_first_cap_range\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hw : 1<=(R 0).length) :\n    (cell (fullRow k R 8) 8<=7 ∨\n      (10<=cell (fullRow k R 8) 8 ∧ cell (fullRow k R 8) 8<=16)) ∧\n    ((cell (fullRow k R 9) 8<=3 ∧\n        highAt (fullRow k R 9) (rightFrameAt 9).highIn 9=0) ∨\n      (4<=cell (fullRow k R 9) 8 ∧ cell (fullRow k R 9) 8<=7 ∧\n        highAt (fullRow k R 9) (rightFrameAt 9).highIn 9=1))",
+      "definition": "theorem returning_phase_eight_first_cap_range\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hw : 1<=(R 0).length) :\n    (cell (fullRow k R 8) 8<=7 ∨\n      (10<=cell (fullRow k R 8) 8 ∧ cell (fullRow k R 8) 8<=16)) ∧\n    ((cell (fullRow k R 9) 8<=3 ∧\n        highAt (fullRow k R 9) (rightFrameAt 9).highIn 9=0) ∨\n      (4<=cell (fullRow k R 9) 8 ∧ cell (fullRow k R 9) 8<=7 ∧\n        highAt (fullRow k R 9) (rightFrameAt 9).highIn 9=1)) := by\n  let Q := fun u => fullRow k R u\n  let A := fun u => cell (Q u) 8\n  let H := fun u => highAt (Q u) (rightFrameAt u).highIn 9\n  let G := fun u => highAt (Q u) (rightFrameAt u).highIn 8\n  have hedge (u : Nat) : Accept (rightFrameAt u) (Q u) (Q (u+1)) :=\n    existingLocalColumnEdge k R hk h u\n  have hlen (u : Nat) : (Q u).length=8+(R 0).length := by\n    have hp := (existingCropClockPorts u).1\n    have hr := existingCropClockWidth k R hk h u\n    simp only [Q,fullRow,List.length_append,hp,hr]\n  have hA (u : Nat) : A u<=18 :=\n    existingCropClockCellBound (Q u) (hedge u).1 8\n  have hH (u : Nat) : H u<=1 :=\n    existingCropClockHighBound (Q u) (hedge u).1\n      (rightFrameAt u).highIn 9\n      ((table_shape (u%76) (Nat.mod_lt _ (by decide))).highIn)\n  have hG (u : Nat) : G u<=1 :=\n    existingCropClockHighBound (Q u) (hedge u).1\n      (rightFrameAt u).highIn 8\n      ((table_shape (u%76) (Nat.mod_lt _ (by decide))).highIn)\n  have hhigh (u : Nat) : G u=(A u+H u)/10 :=\n    existingCropClockHighSucc (Q u) (rightFrameAt u).highIn 8\n      (by rw [hlen]; omega)\n  have hcut9 : A 9+H 9<=9 := by\n    have hz : G 9=0 := fixed_odd_high_zero k R hk h 9 (Or.inl rfl)\n    have hh := hhigh 9\n    rw [hz] at hh\n    omega\n  have heven (u : Nat) (hu : u=8 ∨ u=10) :\n      A (u+1)=A u%10+G u := by\n    have hc : (rightFrameAt u).targetLeft.length=0 := by\n      rcases hu with rfl | rfl <;> rfl\n    have hp : u%2=0 := by rcases hu with rfl | rfl <;> decide\n    have hl : lowAt (Q u) (rightFrameAt u).lowIn 8=0 := by\n      rcases hu with rfl | rfl <;> rfl\n    have hb : cell (Q u) 7=0 := by\n      rcases hu with rfl | rfl <;> rfl\n    have hs := right_cap_interior_step u 8 (Q u) (Q (u+1))\n      (hedge u) (by decide) (by rw [hlen]; omega)\n      (by rw [hc]; omega)\n      (by rw [hc,Nat.sub_zero,hlen]; omega)\n    have gg : G u<10 := by have ht := hG u; omega\n    have hn : A (u+1)=\n        (A u+lowAt (Q u) (rightFrameAt u).lowIn 8)%10+\n        (cell (Q u) 7+G u)%10 := by\n      simpa only [hc,Nat.sub_zero,hp,ite_true] using hs\n    rw [hl,hb] at hn\n    simpa only [Nat.add_zero,Nat.zero_add,Nat.mod_eq_of_lt gg] using hn\n  have crop9 : (rightFrameAt 9).targetLeft.length=0 := rfl\n  have odd9 : ¬9%2=0 := by decide\n  have low9 : lowAt (Q 9) (rightFrameAt 9).lowIn 8=1 := rfl\n  have edge9 := right_cap_interior_step 9 8 (Q 9) (Q 10)\n    (hedge 9) (by decide) (by rw [hlen]; omega)\n    (by rw [crop9]; omega)\n    (by rw [crop9,Nat.sub_zero,hlen]; omega)\n  have eq9 : A 10=(A 9+1)%10+(A 9+H 9)%10 := by\n    simpa only [A,H,cell,crop9,Nat.sub_zero,odd9,ite_false,low9] using edge9\n  have eq10 : A 11=A 10%10+G 10 := heven 10 (Or.inr rfl)\n  have eq10scan : A 11=A 10%10+(A 10+H 10)/10 := by\n    rw [hhigh 10] at eq10\n    exact eq10\n  have cropProfile :=\n    (returning_first_cap_before_crop_profile k R hk h hw).2.2.2.2.2\n  have out11 : A 11=1 ∨ A 11=3 ∨ A 11=5 ∨ A 11=7 := by\n    rcases cropProfile with h1 | h3 | h5 | h7\n    · exact Or.inl h1.1\n    · exact Or.inr (Or.inl h3.1)\n    · exact Or.inr (Or.inr (Or.inl h5.1))\n    · exact Or.inr (Or.inr (Or.inr h7.1))\n  have profile9 := phase9_first_from_crop_scalar\n    (A 9) (H 9) (A 10) (H 10) (A 11)\n    (hH 9) hcut9 (hA 10) (hH 10) eq9 eq10scan out11\n  have bound9 : A 9<=7 := by\n    rcases profile9 with h0 | h1 <;> omega\n  have eq8 : A 9=A 8%10+G 8 := heven 8 (Or.inl rfl)\n  have eq8scan : A 9=A 8%10+(A 8+H 8)/10 := by\n    rw [hhigh 8] at eq8\n    exact eq8\n  have range8 := phase8_first_from_crop_scalar\n    (A 8) (H 8) (A 9) (hA 8) (hH 8) bound9 eq8scan\n  exact ⟨range8,profile9⟩",
+      "header_pin": {
+        "git_blob": "be14e057cd5bad2512e1ae799432dd6c836d3e78",
+        "sha256": "d46bc1f78eddbd83f0f58135578289e55d264146bfca53462016b074b8e6afa3",
+        "bytes": 509
+      },
+      "definition_pin": {
+        "git_blob": "b2352f4a697ca8ce9fa6933e8750f22118091377",
+        "sha256": "cbd85aa994eab739c6f3edae938ac7e576c4ac888c08d1a7f383fc42e7a82072",
+        "bytes": 4051
+      },
+      "role": "crop",
+      "source": {
+        "git_blob": "8debd2b8f83109305a069e59e754ce17d01eaf6a",
+        "sha256": "87a4c4c05308714556e36cc5e130917d9fd97dcdb84f8d5ee81ff13a7297b803",
+        "bytes": 25500
+      },
+      "qualified_name": "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eight_first_cap_range"
+    }
+  ],
+  "supplier_source_files": [
+    {
+      "role": "local",
+      "pin": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      }
+    },
+    {
+      "role": "prefix",
+      "pin": {
+        "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+        "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033",
+        "bytes": 6514
+      }
+    },
+    {
+      "role": "rotation",
+      "pin": {
+        "git_blob": "0a3382c02ccafa8d5950f59f9f9c2bfdf196f0ec",
+        "sha256": "a8da7b3a81ad22cc3192a34be3062fe664f06ac54ce4046577f1aa7b003d70ce",
+        "bytes": 11974
+      }
+    },
+    {
+      "role": "zero_cycle",
+      "pin": {
+        "git_blob": "0f285f8108cc0a45bdd678044e4465006744386f",
+        "sha256": "44b87037cca2957f9d3d6b08bbeec4e7e9d0e6788286b125358794ba104f0424",
+        "bytes": 5778
+      }
+    },
+    {
+      "role": "gluing",
+      "pin": {
+        "git_blob": "6d98d400b032fb35d2cf2cd1eb2710d2a8fce4a7",
+        "sha256": "bb347441cc0cb0b1da3cd1eb2bb14dafc20d2b03a726da10f7c73c51eccaf890",
+        "bytes": 15104
+      }
+    },
+    {
+      "role": "adapter",
+      "pin": {
+        "git_blob": "12d944b6ba5a79625465fc312a284b5141ae013e",
+        "sha256": "192947e588fb21dbc13dc498a20a91f69469eb35b18aaba8ea616effcce78acc",
+        "bytes": 10923
+      }
+    },
+    {
+      "role": "frames",
+      "pin": {
+        "git_blob": "f846c0786ad091e9ccf95b5d0454a0ee880b93fb",
+        "sha256": "99940b2a6cf8f2b5749e566831636d5972abd2850480583ab5f40466d73f7911",
+        "bytes": 20814
+      }
+    },
+    {
+      "role": "crop",
+      "pin": {
+        "git_blob": "8debd2b8f83109305a069e59e754ce17d01eaf6a",
+        "sha256": "87a4c4c05308714556e36cc5e130917d9fd97dcdb84f8d5ee81ff13a7297b803",
+        "bytes": 25500
+      }
+    }
+  ],
+  "span_convention": "UTF-16 half-open source offsets; header slices exclude delimiter-adjacent whitespace. Complete definitions and exact UTF-8 Git/SHA256 pins are retained.",
+  "span_parser": {
+    "git_blob": "752a71e81f5316c058f04b1693f2410b7dc31d72",
+    "sha256": "f4dc70bf75d3921240b3ac27fc3cb8e44812255fffe2a0aa7fc5747ea79d7d54",
+    "bytes": 2136
+  },
+  "scope": {
+    "same_history": true,
+    "min_width": 4,
+    "current_cell_indices": [
+      8,
+      9,
+      10,
+      11
+    ],
+    "successor_scans_through": 12,
+    "phase_edges": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "zero_crops": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "overwritten_low_ports": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0
+    ],
+    "even_bulk7": 0,
+    "excluded_first_two_prefixes": [
+      [
+        3,
+        4
+      ],
+      [
+        3,
+        10
+      ],
+      [
+        3,
+        12
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        5,
+        12
+      ],
+      [
+        11,
+        12
+      ],
+      [
+        13,
+        14
+      ]
+    ],
+    "next_two_cells": [
+      18,
+      18
+    ],
+    "remaining_5_14_not_excluded_here": true
+  },
+  "literal_frame_authority": {
+    "git_blob": "f846c0786ad091e9ccf95b5d0454a0ee880b93fb",
+    "sha256": "99940b2a6cf8f2b5749e566831636d5972abd2850480583ab5f40466d73f7911",
+    "bytes": 20814
+  },
+  "crop_acceptance": {
+    "git_blob": "16f47dbcc4847dbb3fcf0672d50f70e388cd6084",
+    "sha256": "cea4d11a4be2c6ecf4554c535ff67fba9193a6b9801ba5241da8620a200638e4",
+    "bytes": 9214
+  },
+  "native_acceptance": null,
+  "source_changes_requested": false
+}

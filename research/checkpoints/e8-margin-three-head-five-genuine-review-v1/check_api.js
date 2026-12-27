@@ -1,0 +1,26 @@
+function auditApi(){
+const ck=eval("("+load(N+"check_source")+")"),eq=eval("("+load(N+"json_source")+")");
+const api=load(N+"api"),packet=load(N+"packet");
+function maskLean(t){let out=t.split(""),i=0,depth=0,inString=false,line=false;while(i<t.length){if(line){if(t[i]==="\n"){line=false;i++;}else{out[i]=" ";i++;}continue;}if(depth){if(t.slice(i,i+2)==="/-"){out[i]=out[i+1]=" ";depth++;i+=2;}else if(t.slice(i,i+2)==="-/"){out[i]=out[i+1]=" ";depth--;i+=2;}else{if(t[i]!=="\n")out[i]=" ";i++;}continue;}if(inString){if(t[i]==="\\"){out[i]=" ";if(i+1<t.length)out[i+1]=" ";i+=2;}else if(t[i]==='"'){out[i]=" ";inString=false;i++;}else{if(t[i]!=="\n")out[i]=" ";i++;}continue;}if(t.slice(i,i+2)==="--"){out[i]=out[i+1]=" ";line=true;i+=2;}else if(t.slice(i,i+2)==="/-"){out[i]=out[i+1]=" ";depth=1;i+=2;}else if(t[i]==='"'){out[i]=" ";inString=true;i++;}else i++;}if(depth||inString)throw Error("Unclosed lexical element");return out.join("");}
+function declCheck(label,module,pin,r){const t=load(N+"body_"+pin.git_blob);ck(label+":source",typeof t==="string"&&eq(G.textPin(t),pin),{module,source:pin});ck(label+":definition",t.slice(r.start_utf16,r.end_utf16)===r.definition&&eq(G.textPin(r.definition),r.definition_pin),{source:pin.git_blob,start:r.start_utf16,end:r.end_utf16,definition:r.definition_pin});ck(label+":header",t.slice(r.start_utf16,r.type_end_utf16)===r.header&&eq(G.textPin(r.header),r.header_pin),{name:r.name,header:r.header_pin});ck(label+":header-boundary",r.type_end_utf16===r.start_utf16+r.header.length&&r.end_utf16===r.start_utf16+r.definition.length,{name:r.name});}
+const summary=[];
+for(const s of api.sources){const t=load(N+"body_"+s.source.git_blob),m=maskLean(t),decls=[...s.declarations,...s.supplemental].sort((a,b)=>a.start_utf16-b.start_utf16);
+const tokens=[...m.matchAll(/^(?:(?:private|protected|noncomputable)\s+)?(?:abbrev|def|theorem|lemma|structure|inductive|instance|macro)\b/gm)].map(x=>x.index);
+ck("api:own:"+s.module+":complete-declaration-starts",eq(tokens,decls.map(x=>x.start_utf16)),{independent_count:tokens.length,declared_count:decls.length});
+for(const r of decls)declCheck("api:own:"+s.module+"."+r.name,s.module,s.source,r);
+const imports=[...m.matchAll(/^import\s+([A-Za-z0-9_.]+)/gm)].map(x=>x[1]),options=[...m.matchAll(/^set_option[^\n]+/gm)].map(x=>x[0].trim()),prints=[...m.matchAll(/^#print axioms\s+([A-Za-z0-9_.]+)/gm)].map(x=>x[1]);
+ck("api:own:"+s.module+":imports",eq(imports,s.imports),{imports});
+ck("api:own:"+s.module+":options",eq(options,s.options)&&eq(options,["set_option autoImplicit false","set_option Elab.async false","set_option maxHeartbeats 4000000","set_option maxRecDepth 1000"]),{options});
+ck("api:own:"+s.module+":prints",eq(prints,s.prints),{prints});
+ck("api:own:"+s.module+":source-guard",!/\b(sorry|admit|axiom|native_decide|implemented_by)\b/.test(t),{complete_raw_source:true});
+const ps=packet.sources.find(x=>x.module===s.module);ck("api:own:"+s.module+":packet",!!ps&&eq(ps.source,s.source)&&eq(ps.imports,s.imports)&&eq(ps.options,s.options),{packet_source:ps?.source});
+summary.push({module:s.module,source:s.source,declaration_count:decls.length,public_theorems:decls.filter(x=>x.kind==="theorem"&&!x.private).map(x=>x.name),imports,options});
+}
+for(const r of api.public_endpoints){declCheck("api:endpoint:"+r.qualified_name,r.module,r.source,r);const s=api.sources.find(x=>x.module===r.module),q=s.declarations.find(x=>x.name===r.name);ck("api:endpoint:"+r.qualified_name+":public",q?.kind==="theorem"&&q.private===false&&eq(q.header_pin,r.header_pin)&&r.qualified_name===s.namespace+"."+r.name,{header:r.header_pin,qualified_name:r.qualified_name});const pe=packet.sources.find(x=>x.module===r.module).endpoints;ck("api:endpoint:"+r.qualified_name+":packet-membership",pe.some(x=>x.name===r.qualified_name&&x.complete_type===r.header&&eq(x.type_pin,r.header_pin)),{endpoint_names:pe.map(x=>typeof x==="string"?x:x.name||x.qualified_name)});}
+ck("api:public-count",api.public_endpoints.length===3&&summary.reduce((n,s)=>n+s.public_theorems.length,0)===3,{count:3});
+for(const r of api.supplier_declarations)declCheck("api:supplier:"+r.module+"."+r.name,r.module,r.source,r);
+for(const r of api.inherited_macro_declarations)declCheck("api:inherited:"+r.module+"."+r.name,r.module,r.source,r);
+for(const a of api.exact_private_alias_bindings){declCheck("api:alias-definition:"+a.alias,a.definition.module,a.definition.source,a.definition);declCheck("api:alias-provider:"+a.alias,a.provider_module,a.provider_source,a.complete_provider_declaration);ck("api:alias:"+a.alias+":literal-module",a.definition.definition.includes("\x60"+a.provider_module)&&a.definition.definition.includes("\x60"+a.qualified_private_name)&&a.qualified_private_name.endsWith("."+a.complete_provider_declaration.name),{provider_module:a.provider_module,qualified_private_name:a.qualified_private_name});ck("api:alias:"+a.alias+":private",a.complete_provider_declaration.private===true,{provider:a.provider_source,header:a.complete_provider_declaration.header_pin});}
+ck("api:complete-supplier-counts",api.supplier_declarations.length===29&&api.inherited_macro_declarations.length===9&&api.exact_private_alias_bindings.length===11,{supplier_declarations:29,inherited_macros:9,private_alias_bindings:11});
+store(N+"api_summary",summary);return summary;
+}
