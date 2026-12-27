@@ -330,13 +330,14 @@ def prepare(out):
     baseline = manifest["baseline_commit"]
     require(parents == [head, parent], "Not the sole failed-parent reviewed input")
     ancestry = manifest["ancestry"]
-    require(len(ancestry) == 2
-            and len({node["commit"] for node in ancestry}) == 2
+    require(len(ancestry) == 3
+            and len({node["commit"] for node in ancestry}) == 3
             and all(set(node) == {"commit", "tree", "sole_parent"} for node in ancestry),
-            "Incomplete two-original ancestry")
+            "Incomplete three-original ancestry")
     require(ancestry[0] == {"commit": parent, "tree": manifest["parent_tree"],
                            "sole_parent": ancestry[1]["commit"]}
-            and ancestry[1]["sole_parent"] == baseline,
+            and ancestry[1]["sole_parent"] == ancestry[2]["commit"]
+            and ancestry[2]["sole_parent"] == baseline,
             "Reviewed original ancestry chain differs")
     for node in ancestry:
         require(git("rev-list", "--parents", "-n", "1", node["commit"]).split()
@@ -346,7 +347,7 @@ def prepare(out):
                 "Reviewed original tree mismatch")
     require(git("rev-parse", baseline + "^{tree}") == manifest["baseline_tree"],
             "Reviewed baseline tree mismatch")
-    original_commit = ancestry[1]["commit"]
+    original_commit = ancestry[2]["commit"]
     original = manifest["original_input_files"]
     archives = manifest["original_input_archives"]
     require(len(original) == 13 and set(archives) == set(original)
@@ -375,11 +376,11 @@ def prepare(out):
                 for name, pin in failure_files.items()), "First failure evidence scope differs")
     prior_inputs = manifest["prior_input_files"]
     prior_archives = manifest["prior_input_archives"]
-    require(len(prior_inputs) == 36 and set(original) <= set(prior_inputs)
+    require(len(prior_inputs) == 65 and set(original) <= set(prior_inputs)
             and set(prior_archives) == set(original)
             and len(set(prior_archives.values())) == 13,
-            "Incomplete second-original input preservation")
-    prior_archive_prefix = PACKAGE.relative_to(ROOT).as_posix() + "/original_attempt02/"
+            "Incomplete third-original input preservation")
+    prior_archive_prefix = PACKAGE.relative_to(ROOT).as_posix() + "/original_attempt03/"
     modified = {
         (PACKAGE / "run_diagnostic.py").relative_to(ROOT).as_posix(),
         (PACKAGE / "workflow_template.yml").relative_to(ROOT).as_posix(),
@@ -402,9 +403,9 @@ def prepare(out):
             archive = prior_archives[name]
             require(archive.startswith(prior_archive_prefix) and archive in payload
                     and manifest["payload"][archive] == pin,
-                    "Second-original archive pin or scope differs")
+                    "Third-original archive pin or scope differs")
             require((ROOT / archive).read_bytes() == prior,
-                    "Second-original archive bytes differ")
+                    "Third-original archive bytes differ")
         if name not in modified:
             require(name in payload and manifest["payload"][name] == pin
                     and (ROOT / name).read_bytes() == prior,
@@ -414,22 +415,23 @@ def prepare(out):
         prior_bindings[name] = pin
     require(prior_manifest_raw is not None, "Prior manifest missing")
     prior_manifest = json.loads(prior_manifest_raw)
-    require(prior_manifest["parent_commit"] == original_commit
+    require(prior_manifest["parent_commit"] == ancestry[1]["commit"]
+            and prior_manifest["ancestry"] == ancestry[1:]
             and prior_manifest["baseline_commit"] == baseline
             and prior_manifest["original_input_files"] == original
             and prior_manifest["original_input_archives"] == archives
             and prior_manifest["original_failure_files"] == failure_files,
             "Prior manifest or first-original preservation changed")
     prior_failures = manifest["prior_failure_files"]
-    require(len(prior_failures) == 16 and all(
+    require(len(prior_failures) == 22 and all(
                 name.startswith(prior_archive_prefix) and name in payload
                 and manifest["payload"][name] == pin
-                for name, pin in prior_failures.items()), "Second failure evidence scope differs")
+                for name, pin in prior_failures.items()), "Third failure evidence scope differs")
     expected = payload | {manifest_path.relative_to(ROOT).as_posix(), WORKFLOW}
     require(set(prior_inputs) <= expected, "A prior input path was removed")
     additions = expected - set(prior_inputs)
     require(additions == set(prior_archives.values()) | set(prior_failures),
-            "Unreviewed hydration-retry addition")
+            "Unreviewed history-timeout retry addition")
     expected_parent_delta = {name: "A" for name in additions}
     expected_parent_delta.update({name: "M" for name in modified})
     changed = {}
@@ -442,13 +444,23 @@ def prepare(out):
             "Actual failed-parent delta differs from the complete manifest")
     prior_delta = {}
     for line in git("diff", "--name-status", "--no-renames",
-                    original_commit, parent).splitlines():
+                    ancestry[1]["commit"], parent).splitlines():
         status, name = line.split("\t")
         require(status in ("A", "M") and name not in prior_delta,
-                "Unexpected second-original input delta")
+                "Unexpected third-original input delta")
         prior_delta[name] = status
     require(prior_delta == manifest["expected_prior_parent_delta"]
             == prior_manifest["expected_parent_delta"],
+            "Third-original delta differs from its exact original manifest")
+    older_delta = {}
+    for line in git("diff", "--name-status", "--no-renames",
+                    original_commit, ancestry[1]["commit"]).splitlines():
+        status, name = line.split("\t")
+        require(status in ("A", "M") and name not in older_delta,
+                "Unexpected second-original input delta")
+        older_delta[name] = status
+    require(older_delta == manifest["expected_older_parent_delta"]
+            == prior_manifest["expected_prior_parent_delta"],
             "Second-original delta differs from its exact original manifest")
     original_delta = {}
     for line in git("diff", "--name-status", "--no-renames",
@@ -463,10 +475,10 @@ def prepare(out):
     for line in git("diff", "--name-status", "--no-renames", baseline, parent).splitlines():
         status, name = line.split("\t")
         require(status == "A" and name not in prior_baseline_delta,
-                "Second original changed a baseline path")
+                "Third original changed a baseline path")
         prior_baseline_delta[name] = status
     require(prior_baseline_delta == {name: "A" for name in prior_inputs},
-            "Second original's complete baseline addition set differs")
+            "Third original's complete baseline addition set differs")
     baseline_delta = {}
     for line in git("diff", "--name-status", "--no-renames", baseline, head).splitlines():
         status, name = line.split("\t")
@@ -514,6 +526,7 @@ def prepare(out):
         "original_parent_delta": original_delta,
         "reviewed_ancestry": ancestry,
         "prior_parent_delta": prior_delta,
+        "older_parent_delta": older_delta,
         "prior_baseline_delta": prior_baseline_delta,
         "preserved_prior_input_files": prior_bindings,
         "prior_input_archives": prior_archives,
@@ -550,7 +563,7 @@ def metadata(out):
         "authoritative_workflow": identity(existing),
         "exact_canonical_script": identity(history),
         "command": ["python3", "-B", str(history)],
-        "timeout_seconds": 120,
+        "timeout_seconds": 600,
         "canonical_validation_unchanged": True,
         "expected_digest_changes": False,
         "gate_bypass": False,
@@ -560,7 +573,7 @@ def metadata(out):
     print(json.dumps({"record": "HISTORICAL_FETCH_PLAN.json",
                       "identity": identity(out / "HISTORICAL_FETCH_PLAN.json"),
                       "value": history_plan}, sort_keys=True), flush=True)
-    run_process(out, "history_fetch", ["python3", "-B", str(history)], 120)
+    run_process(out, "history_fetch", ["python3", "-B", str(history)], 600)
     discovery = (
         "import json,sys;sys.path.insert(0,'tools');"
         "import research_catalog;"
