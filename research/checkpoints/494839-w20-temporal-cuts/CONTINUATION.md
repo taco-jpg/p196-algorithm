@@ -1,27 +1,27 @@
-# P196 checkpoint203
+# P196 checkpoint204
 
 P196, ordinary196, W20cap and originalN12 remain UNDECIDED.
 
-Parent: 52f812e78a41f8d65790b91d85b2d793d7fcbaf9. Recorded 2026-12-27 12:49:15 UTC.
+Parent 8c9bbae2a70637fc5895858a5826c1a6bd471e27. Recorded 2026-12-27 13:12:32 UTC.
 
-## Mathematical continuation
+## New mathematical work
 
-The exact local omitted coefficient obstruction forces9 at phase54,18 at56 and8 at57, contradicting the required phase58 fourth coefficient1. The local2 packet has a761-check independent source peer. Its seven-source actual phase53-to-obstruction bridge now has3753 independent checks. The four-source pending-third exclusion and fresh partition composition has1298 checks; its metadata-only addendum binds the newly closed profile peer without repeating review. Fresh51's complete source packet now has63160 independent checks. These are source-reviewed results, not yet new native proof acceptances.
+Fresh43 phase45-through53 completed exactly once after source peer and remotely saved consumption:1,156 physical nodes,2,224 both-bit records,556 exact old-cache copies and1,668 new evaluations. There are36 dead entry prefixes and7 surviving entries,44 terminal prefixes and110 retained context witnesses. The complete4,118,724-byte original result is retained in17 exact parts; returned post-retention adoption is true,4,329ms. Independent saved-DAG peer fafe58effef97799b17299230edf8b1a9aad87fb passes40,337 checks. Do not replay this computation.
 
-The43 unmatched fresh phase45 prefixes retain102 contexts. SOURCE02 prepares their complete phase45-through53 recurrence with all alternatives and all3912 exact old87 cache records. Reused keys copy saved records; only new keys evaluate the identical physical predicates. The driver now checks elapsed time after its final retention callback. Only the returned post_retention_checked outcome is authoritative. Frontier's immutable peer74e66aa190a004081a4e7a34913a00e1f5bb282e is received:9181 static checks PASS. The new query remains NOT_INVOKED: no release or consumed marker exists. Bind exact current SOURCE02 pins, create/read back release and consumed marker, then invoke exactly once. Save the original outcome and never retry on uncertainty. Generate Lean finite certificates and actual-row/context bridges from the saved result, preserving width15/h27/h36 and original Fin8/code.val/2=1 residual24 premises.
+The exact new44-by162 literal lookup completed7,128 comparisons once:26 terminal rows match the old arbitrary-entry exclusion cover,18 remain with62 original context incidences. That is a finite literal result; applying it to actual rows preserves the exact source theorem premises and all native qualifications.
+
+Twelve new Lean sources contain132 finite forestStepClaim parts and179 printed endpoints. They cover all full and dead layers, exclude the36 dead entries and state caps_residual24_cover18 under the same caps/rows/base,width15,h27,h36,original Fin8 packed-carry equality and code.val/2=1. Source revision02 explicitly unfolds forestStepClaim before each finite decide. Frontier identified this concrete elaboration risk from the earlier Through45 native failure; no new invocation or new observed compile failure preceded the preventive repair. The original eight sources and generator are preserved in history. Current SOURCE_INDEXff4f55af2679ee426f61303c319946330ec022ec; full source peer continues, native pending.
+
+Fresh18 phase53-through69 is prepared, NOT_INVOKED. It retains all18 rows/62 context incidences and7,454 exact prior late162 cache records in28 parts. The complete2,259-byte physical/headGuard block is literal unchanged closed late162 source. Only actual head guards54..69 are used. Semantic owns independent input/cache/control review; HANDOFFbb71b8383bfef82e2aade2a042c7dbc24acbb912. No release/consumed marker exists yet. On peer closure, create/read back both controls and invoke exactly once under the unchanged post-final-retention deadline discipline. Continue from its original outcome without replay.
 
 ## Native continuation
 
-Local2 is frozen to2 selected sources/25 imports/27 total modules/6 prints/36 fixtures. The full restoration is d53ea8c42e52d5743b627ab0765e680ad023798f. Root's preliminary210-check report is not activation. Fixture peer and final candidate remain pending. Runtime owns activation and all original process acquisition.
+The local2 controller's two stale route literals are repaired; its35 body blocks remain unchanged. Root's current consolidated core peerfc7e06c37cfb24108a328d77e3d80d152a8e6a30 adds128 independent checks to prior210 body/metadata and11 route checks. The exact scope remains2 sources/25 original imports/27 modules/6 prints/36 fixtures. Source stage4ee9329d4ccf3fb3537356075d4d6fa4236eaed0 is inert. Runtime is creating the final child; Root must inspect its actual commit/tree/input/workflow boundary before activation. Raw Late object bytes must be verified before installation, and Forward qualification remains explicit.
 
-The authenticated LatePrefix process now has published custody at6787e27de0832c0ba3cc57e582d625508d43e40c. Root independently checked161 commit/tree/text/compressed-byte relations. Raw gzip decode and exact raw identity are still mandatory before object installation. Head25 custody is prepared but not Root-released.
+The separate unchanged Forward833866 official gap check has closed138 source and554 controller/restoration checks. Runtime still owns its final fixture/binding/activation. This repairs a concrete unauthenticated compiler-distribution gap. Preserve old qualified processb40943ea; compare raw new/old objects explicitly and never automatically adopt downstream consumers.
 
-Original Forward success has a concrete producer-distribution authentication gap. Its exact original source833866 is being prepared separately for1 official selected check/23 unchanged foundation imports/24 modules/3 prints. Preserve the original process and compare exact old/new object bytes. Do not silently promote downstream consumers. Local2 remains unchanged.
+Archived47 raw bytes remain authenticated, semantic parser/object adoption pending. Never retry its consumed original endpoint. Host remains offline.
 
-The archived47 original raw log is now assembled from32 saved Git parts and authenticated:16,702,240 bytes,856 checks PASS. Semantic parsing and object adoption remain pending. Never reacquire the consumed original47 endpoint.
+## Coordination
 
-## Coordination and preservation
-
-Issue505 / owned comment8075880930 remains the coordination channel. The older uncompiled Outer53ResidualCover already omitted root118 computationally, so no first-discovery claim is made. This lane repairs the compact actual-row formalization and bridge. No actual196 occurrence, full cap construction, first-hit selector, 80-periodicity or P196 verdict follows from these conditional results.
-
-All actual new artifacts and historical aliases are retained by PACKET_ALIASES.json; prior packet paths remain immutable. Host stays offline. Continue without waiting idly or replaying successful old computations.
+Issue505 owned comment8075880930 tracks this lane. Root168 Compact0 failure/structural repair is owned by another lane; no duplicate investigation. The long-horizon lane has no new overlapping12,10,7 prefix claim at this read boundary. Existing root118 prior-discovery qualification remains. Publish and continue; checkpointing is not completion.
