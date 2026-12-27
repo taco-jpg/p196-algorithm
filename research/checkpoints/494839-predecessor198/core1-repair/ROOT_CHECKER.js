@@ -1,0 +1,39 @@
+function reviewCore1Repair(ctx,H){
+ const records=[],canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x,eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+ const ck=(name,ok)=>{records.push({name,ok:!!ok});if(!ok)throw Error(name)}, get=p=>ctx.texts[p.git_blob],pin=p=>H.pin(get(p)),proj=e=>[e.path,e.mode,e.type,e.sha,e.size??null],tr=(s,r=false)=>ctx.trees[s+(r?"_r":"")];
+ const {h,b,iv,fv}=ctx, prefix="research/checkpoints/494839-code1-head-core-source-verification",workflow=".github/workflows/p196_code1_head_core_source_verification.yml";
+ for(const [k,w]of [["source_stage",h.source_stage],["candidate",h.candidate]]){const c=ctx.commits[w.commit];ck(k+"commit",c.sha===w.commit&&c.tree.sha===w.tree);ck(k+"soleparent",eq(c.parents.map(x=>x.sha),[w.sole_parent]));}
+ ck("failed activation retained",h.source_stage.sole_parent===h.expected_current_branch_tip&&h.expected_current_branch_tip==="d79b134557458c7430c6cb4606b05a5f668053fd");
+ ck("five boundaries",b.ancestor_boundaries.length===5);
+ for(const z of b.ancestor_boundaries){ck("three observed trees "+z.path,z.observations.length===3);const lists=z.observations.map(o=>tr(o.sha).tree);for(let j=1;j<3;j++)ck("unchanged siblings "+z.path+"/"+j,eq(lists[0].filter(e=>!z.allowed_changed.includes(e.path)).map(proj),lists[j].filter(e=>!z.allowed_changed.includes(e.path)).map(proj)));}
+ const boundary=p=>b.ancestor_boundaries.find(x=>x.path===p);
+ for(let j=0;j<3;j++){for(const[p,child,childBoundary]of [["root","research","research"],["root",".github",".github"],["research","checkpoints","research/checkpoints"],[".github","workflows",".github/workflows"]])ck("tree link "+j+p,tr(boundary(p).observations[j].sha).tree.find(e=>e.path===child)?.sha===boundary(childBoundary).observations[j].sha);ck("owned link "+j,tr(boundary("research/checkpoints").observations[j].sha).tree.find(e=>e.path===prefix.split("/").pop())?.sha===b.owned_trees[j].sha);}
+ const maps=b.owned_trees.map(t=>new Map(tr(t.sha,true).tree.filter(e=>e.type==="blob").map(e=>[prefix+"/"+e.path,e])));
+ const wfs=boundary(".github/workflows").observations.map(t=>tr(t.sha).tree.find(e=>e.path===workflow.split("/").pop()));for(let j=0;j<3;j++)maps[j].set(workflow,wfs[j]);
+ ck("owned leaf counts",eq(maps.map(x=>x.size-1),[154,195,197]));
+ for(const [j,expected,adds,mods]of [[1,b.expected_stage_files,41,4],[2,b.expected_candidate_files,2,2]]){const prev=maps[j-1],now=maps[j];for(const p of prev.keys())ck("retained path "+j+p,now.has(p));const delta=[...now].filter(([p,e])=>!prev.has(p)||!eq(proj(e),proj(prev.get(p))));ck("exact delta path set "+j,eq(delta.map(x=>x[0]).sort(),expected.map(x=>x.path).sort()));ck("delta counts "+j,delta.filter(([p])=>!prev.has(p)).length===adds&&delta.filter(([p])=>prev.has(p)).length===mods);for(const f of expected){const e=now.get(f.path);ck("exact changed leaf "+j+f.path,e.sha===f.pin.git_blob&&e.size===f.pin.bytes);}}
+ for(const f of b.full_committed_text_readbacks){ck("full text "+f.path,eq(pin(f.pin),f.pin));const j=f.ref===h.candidate.commit?2:f.ref===h.source_stage.commit?1:0,e=maps[j].get(f.path);ck("committed text "+f.path,!!e&&e.sha===f.pin.git_blob&&e.size===f.pin.bytes);}
+ for(const f of b.all18_operative_inputs.operative_inputs){const p={git_blob:f.git_blob,bytes:f.bytes,sha256:f.sha256};ck("operative bytes "+f.path,eq(pin(p),p));const e=maps[2].get(prefix+"/"+f.path);ck("operative tree "+f.path,e?.sha===p.git_blob&&e?.size===p.bytes);}
+ ck("18 operative",b.all18_operative_inputs.operative_inputs.length===18);
+ for(const [name,v,ops]of [["stage",iv,iv.operations],["final",fv,fv.fields]]){const before=JSON.parse(get(v.before.inputs)),after=JSON.parse(get(v.after.inputs)),inv=JSON.parse(get(v.after.inputs));ck(name+"exact changed fields",eq(Object.keys(after).filter(k=>!eq(before[k],after[k])).sort(),ops.map(x=>x.key).sort()));for(const op of ops){ck(name+"before "+op.key,op.before_present===false?!Object.hasOwn(before,op.key):eq(before[op.key],op.before));ck(name+"after "+op.key,eq(after[op.key],op.after));if(op.before_present===false)delete inv[op.key];else inv[op.key]=op.before;}ck(name+"whole JSON inverse",JSON.stringify(inv,null,2)+"\n"===get(v.before.inputs));const o=v.workflow_operation||v.workflow,afterwf=get(v.after.workflow),beforewf=get(v.before.workflow);ck(name+"one digest",afterwf.split(o.after).length-1===1&&beforewf.split(o.before).length-1===1);ck(name+"whole workflow inverse",afterwf.replace(o.after,o.before)===beforewf);}
+ ck("14 plus2 fields",iv.operations.length===14&&fv.fields.length===2);
+ const original=JSON.parse(get(iv.before.inputs)),current=JSON.parse(get(h.inputs)),ready=JSON.parse(get(h.ready_inputs));
+ ck("ready only",current.ready===false&&ready.ready===true&&get(h.inputs).replace('"ready": false','"ready": true')===get(h.ready_inputs));
+ ck("ready digest only",get(h.workflow).split(h.inputs.sha256).length-1===1&&get(h.workflow).replace(h.inputs.sha256,h.ready_inputs.sha256)===get(h.ready_workflow));
+ for(const p of [h.inputs,h.workflow,h.ready_inputs,h.ready_workflow,h.controller,h.tests,h.restoration,h.narrow_peer,h.narrow_comparison])ck("complete final pin "+p.git_blob,eq(pin(p),p));
+ ck("scope unchanged",eq(original.scope,current.scope)&&eq(current.scope,h.scope));
+ ck("restoration unchanged",eq(original.restoration,current.restoration)&&eq(current.restoration,h.restoration));
+ ck("limits unchanged",eq(original.limits,current.limits));
+ ck("same exact subject",eq(original.source_packet.current_source,current.source_packet.current_source)&&current.source_packet.current_source.git_blob==="dbbe3504d0d80c2a81fb0f2c705e4791f94ae7d6");
+ ck("same source peer",eq(original.source_packet.closed_source_review,current.source_packet.closed_source_review));
+ ck("current narrow peers",eq(current.controller_review,h.narrow_peer)&&eq(current.source_packet.fixture_independent_review,h.narrow_peer)&&eq(current.controller_comparison,h.narrow_comparison));
+ ck("stage binding",current.source_stage_commit===h.source_stage.commit&&current.source_stage_tree===h.source_stage.tree);
+ ck("same base source checkpoint",current.source_checkpoint===original.source_checkpoint&&current.source_checkpoint_role===original.source_checkpoint_role);
+ ck("36 mandatory",current.required_synthetic_tests===36&&current.import_layout_verification.synthetic_fixture_requirement===36);
+ ck("no native original failure",current.setup_failure_history.original_native_invocations===0&&current.setup_failure_history.sole_source_status==="NOT_INVOKED");
+ ck("retained failure identities",eq(current.setup_failure_history.original_result,h.failed_original.result)&&eq(current.setup_failure_history.original_log,h.failed_original.log));
+ ck("no promotion",current.scope.canonical_acceptance===false&&current.scope.ledger_adoption===false&&current.qualification.native195_raw_adoption===false);
+ const wf=get(h.workflow);for(const s of ['ast.parse(data.decode("utf-8")','if cfg["required_synthetic_tests"] != 36','GITHUB_RUN_ATTEMPT','cancel-in-progress: false','fetch-depth: 3','overwrite: false'])ck("workflow "+s,wf.includes(s));
+ ck("first invocation exact scope",current.scope.subjects===1&&current.scope.original_dependencies===55&&current.scope.accepted191_dependencies===50&&current.scope.other_original_dependencies===5&&current.scope.total_modules===56&&current.scope.new_source_axiom_commands===3);
+ return {schema:"p196-core1-repair-root-final-review-v1",status:"ALL_CHECKS_PASS",checks:records.length,records,source_execution:0,fixture_execution:0,native_execution:0,scope:"Exact corrected candidate and ready-only projection. Reuses closed262 narrow controller/fixture peer; mandatory hosted36 and raw2 gates remain."};
+}
