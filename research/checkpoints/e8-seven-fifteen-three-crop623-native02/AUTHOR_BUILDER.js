@@ -1,0 +1,37 @@
+function buildCorrectedThreeNative02(I){
+ const clone=x=>JSON.parse(JSON.stringify(x)),pin=x=>({git_blob:x.git_blob,sha256:x.sha256,bytes:x.bytes});
+ const old=I.baseline_plan,p=clone(old),a=I.admission,ap=I.actual_plan,e=I.evidence,op=old.proof;
+ const cp="research/checkpoints/e8-seven-fifteen-three-crop623-native02",controls="research/ci/e8_seven_fifteen_three_crop623_native02_v1";
+ const oldControls="research/ci/e8_seven_fifteen_three_crop623_native01_v1",slug="e8-hosted-seven-fifteen-three-crop623-02";
+ p.branch="research/"+slug;p.workflow_path=".github/workflows/research-"+slug+".yml";p.cohort_id="sevenfifteenthree02";
+ p.wrapper.path=controls+"/run_native.py";
+ for(const helper of Object.values(p.helpers))if(helper.path.startsWith(oldControls+"/"))helper.path=controls+helper.path.slice(oldControls.length);
+ p.proof.plan_bytes=a.actual_source.plan.bytes;p.proof.plan_path=a.actual_source.plan.path;p.proof.plan_sha256=a.actual_source.plan.sha256;
+ p.proof.source_bundle={path:controls+"/assets/seven_fifteen_three_crop623_source.bundle",sha256:a.actual_source.bundle.sha256,bytes:a.actual_source.bundle.bytes};
+ p.proof.source_commit=a.actual_source.commit;p.proof.source_tree=a.actual_source.tree;
+ const s=p.scope;
+ s.mathematical_sources=ap.target_order.map(m=>({module:m,path:ap.modules[m].path,...pin(a.scope.source_files.find(x=>x.module===m)),endpoints:clone(ap.modules[m].endpoints),source_status:"CURRENT_NORMALIZATION_REPAIR_SOURCE_REVIEWED_UNCOMPILED"}));
+ s.complete_required_accepted_records.path=cp+"/input/REQUIRED_101_RECORDS.json";
+ s.native_prefix="e8-native-fixed-crop623-sevenfifteenthree02-";
+ s.actual_source_root_acceptance=pin(I.admission_pin);
+ s.original_freeze_receipt=pin(a.actual_source.freeze);
+ s.actual_source_original_receipt=pin(a.original_publication);
+ s.original_preparation={head:e.publication.original_head,run:e.publication.original_run,job:e.publication.original_job,attempt:e.publication.original_attempt,conclusion:e.publication.original_run_metadata.conclusion,own_log:"CONSUMED_FOREVER"};
+ s.original_source_collector={head:e.publication.publisher_commit,run:e.publication.publisher_run,own_log:"CONSUMED_FOREVER",raw:pin(e.collector_binding.raw),api:pin(e.collector_binding.api),guard:pin(e.collector_binding.guard),saved_binding:pin(I.evidence_pins.collector_binding),output_tree:e.publication.output_tree,complete_member_count:e.publication.complete_member_count};
+ s.original_source_archives=Object.fromEntries(e.publication.artifacts.map(x=>[String(x.artifact_id),"CONSUMED_FOREVER"]));
+ s.complete_original_source_subtree={path:a.original_subtree.path,tree:a.original_subtree.sha,files:a.original_subtree.files,audit:pin(a.original_whole),semantics:pin(I.admission_pin)};
+ s.prepared_source_plan=pin(a.actual_source.plan);
+ s.source_bundle_only={...pin(a.actual_source.bundle),path:a.actual_source.bundle.path,source_commit:a.actual_source.commit,source_tree:a.actual_source.tree,remote_source_object_fetch_permitted:false,opaque_body_read_by_author:false};
+ s.source_author_packet=pin(a.preparer_packet);
+ s.source_review_roles=old.scope.source_review_roles.map((r,i)=>({...clone(r),status:"HISTORICAL_MATHEMATICS_REUSED_WITH_CURRENT_EXACT_NORMALIZATION_REPAIR",historical_source:pin(old.scope.mathematical_sources[i]),current_source:pin(a.scope.source_files[i]),current_joint_root_review:pin(a.source_repair_authority)}));
+ const validation=e.publication.files.find(x=>x.path.endsWith("/original_output/evidence/SOURCE_VALIDATION.json"));
+ if(!validation)throw Error("Missing exact source validation");
+ s.source_staging={changed_files:pin(a.actual_source.changed_files),staging:pin(a.actual_source.staging),source_validation:{git_blob:validation.git_blob_sha,sha256:validation.sha256,bytes:validation.bytes},changed_file_count:e.changed.files.length,staged_writes:e.staging.writes.length,catalog_changes:3};
+ s.dispatch={branch:p.branch,workflow:p.workflow_path,attempt:1,activation_owner:"ROOT"};
+ s.inherited_executed_baseline={head:I.old_execution.sha,tree:I.old_execution.tree.sha,run:I.observed_failure.run_id,job:I.observed_failure.job_id,attempt:1,conclusion:"failure",failure_stage:"strict-build-0",failure_scope:"Historical 235c source syntax and numeric-index elaboration; later two targets unrun; runtime controls completed their restoration path.",packet:pin(I.baseline_packet_pin),root:pin(I.baseline_root_pin),controls_review:pin(I.baseline_peer_pin),wrapper:pin(I.baseline_wrapper_pin),outer_plan:pin(I.baseline_plan_pin),workflow:pin(I.baseline_workflow_pin),observed_failure:pin(I.observed_failure_pin),exact_new_scope_only:true};
+ s.runtime_source_materialization.aliases=[{path:p.proof.source_bundle.path,pin:pin(a.actual_source.bundle),origin_path:a.actual_source.bundle.path,mode:"100644",type:"blob",opaque:true,body_read_by_author:false},{path:controls+"/assets/FREEZE_RECEIPT.json",pin:pin(a.actual_source.freeze),origin_path:a.original_subtree.path+"/original_output/freeze/FREEZE_RECEIPT.json",mode:"100644",type:"blob",opaque:false,body_read_by_author:true}];
+ s.current_source_normalization_repair={source_packet:pin(ap.seven_fifteen_three_crop623_staging.normalization_repair.source_packet),source_API:pin(a.source_API),dependencies:pin(ap.seven_fifteen_three_crop623_staging.normalization_repair.dependencies),root_interface_receipt:pin(a.source_repair_authority),scope:{targets:3,endpoints:5,accepted_dependencies:101,same_cohort_edges:2},historical_sources:old.scope.mathematical_sources.map(x=>({module:x.module,...pin(x)})),current_sources:a.scope.source_files.map(x=>clone(x)),observed_and_preventative:"Historical235c failed. Current foundation fixes observed layout and definitional-index errors; the same-pattern repairs in previously unrun PostSeven/Fifteen are preventative. All remain uncompiled."};
+ s.current_source_preparation_control_review=pin(I.evidence_pins.prepare_peer);
+ s.historical_original_statuses_are_not_acquisition_permission=true;
+ return {plan:p,checkpoint:cp,controls,slug};
+}
