@@ -1,0 +1,5 @@
+import P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileCutExactness
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.exact_has_cut_support
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.cut_support_subset
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.direct_rows_exact_iff_cut_support
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.quotient_rows_exact_iff_cut_support

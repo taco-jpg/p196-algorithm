@@ -1,0 +1,237 @@
+"""Finish only new source metadata; never execute a subject, decoder or verifier."""
+from pathlib import Path
+import ast
+import hashlib
+import json
+import copy
+
+B = Path('/workspace/scratch/41adaf5a294f/factored_repair3_preflight_repair')
+P = B / 'packet'
+PUB = json.loads((B / 'publication_plan.json').read_text())
+ROWS = {x['path']: x for x in PUB['files']}
+E = 'preflight_descriptor_correction_0001'
+
+
+def pin(raw):
+    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(raw)).encode('ascii') + b'\0' + raw).hexdigest()}
+
+
+def js(obj):
+    return (json.dumps(obj, indent=2) + '\n').encode()
+
+
+def put(path, raw):
+    if isinstance(raw, str):
+        raw = raw.encode()
+    f = P / path
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_bytes(raw)
+    row = {'path': path, **pin(raw), 'role': 'CURRENT_DESCRIPTOR_PREFLIGHT_CORRECTION'}
+    ROWS[path] = row
+    if path not in PUB['new_raw_paths']:
+        PUB['new_raw_paths'].append(path)
+    return {k: row[k] for k in ('path', 'bytes', 'sha256', 'git_blob')}
+
+
+inputs = {name: pin((B / 'input' / name).read_bytes()) for name in
+          ['coordinator_failure.json', 'decoded_result.json', 'actual_provider_metadata.json']}
+verifier = '''"""New explicit-input failure verifier. Prepared source only; Root owns invocation."""
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+PINS = __PINS__
+ACTUAL = {'source_commit': 'ae7daa1b9f84b1ea91d7bb1e95f13210c3e8822c',
+          'source_tree': '83eeb8bc18d8418ce88cad030d3357c764bc6814',
+          'sole_parent': '9f8cda6636f8c032708704d5b1da019208c14a0f',
+          'run_id': 52023920197, 'job_id': 160854401292, 'attempt': 1}
+
+def identity(raw):
+    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(raw)).encode('ascii') + b'\\0' + raw).hexdigest()}
+
+def verify_saved_failure(directory):
+    checks = []
+    def require(name, condition):
+        checks.append({'id': name, 'pass': bool(condition)})
+        if not condition:
+            raise ValueError('Explicit-input failure verification refused: ' + name)
+    raws = {}
+    for name, expected in PINS.items():
+        path = directory / name
+        require('regular:' + name, path.is_file() and not path.is_symlink())
+        require('bounded:' + name, path.stat().st_size == expected['bytes'])
+        raw = path.read_bytes()
+        require('identity:' + name, identity(raw) == expected)
+        raws[name] = raw
+    # All three complete raw identities precede JSON interpretation.
+    failure = json.loads(raws['coordinator_failure.json'])
+    decoded = json.loads(raws['decoded_result.json'])
+    metadata = json.loads(raws['actual_provider_metadata.json'])
+    require('actual_tuple', all(type(metadata[k]) is type(v) and metadata[k] == v for k, v in ACTUAL.items()))
+    require('saved_terminal_metadata', metadata['event'] == 'push' and metadata['provider_conclusion'] == 'failure')
+    require('exact_failure_fields', set(failure) == {'status', 'phase', 'compile_helper_invocations',
+            'error_class', 'official_replays', 'http_status', 'provider_http_failure',
+            'old_import_compiles', 'old_proof_replays', 'no_automatic_retry',
+            'actual_compile_status_must_be_read_from_retained_original_stage'})
+    require('failure_status', failure['status'] == 'INCOMPLETE_REQUIRES_EXPLICIT_REVIEW')
+    require('precompiler_phase', failure['phase'] == 'SOURCE_AND_DISPATCH_PREFLIGHT')
+    require('zero_compiler_helper', type(failure['compile_helper_invocations']) is int and failure['compile_helper_invocations'] == 0)
+    require('runtime_error_class_only', failure['error_class'] == 'RuntimeError')
+    require('zero_proof_counters', all(type(failure[k]) is int and failure[k] == 0 for k in
+            ['official_replays', 'old_import_compiles', 'old_proof_replays']))
+    require('provider_error_metadata_absent', failure['http_status'] is None and failure['provider_http_failure'] is None)
+    require('permanent_no_retry', failure['no_automatic_retry'] is True)
+    require('retained_stage_required', failure['actual_compile_status_must_be_read_from_retained_original_stage'] is True)
+    require('decoded_scope', decoded['status'] == 'PASS_EXACT_RAW_DIAGNOSTIC_BYTES_ONLY' and
+            decoded['proof_acceptance'] is False and decoded['original_proof_stage_status'] == 'NOT_INFERRED')
+    require('one_export', set(decoded['files']) == {'coordinator_failure'})
+    exported = decoded['files']['coordinator_failure']
+    require('exact_saved_export', exported['utf8'].encode('utf-8') == raws['coordinator_failure.json'] and
+            exported['bytes'] == PINS['coordinator_failure.json']['bytes'] and
+            exported['sha256'] == PINS['coordinator_failure.json']['sha256'])
+    records = decoded['records']
+    require('exact_23_records', len(records) == 23 and len({r['role'] for r in records}) == 23)
+    require('failure_record', records[0]['role'] == 'coordinator_failure' and
+            records[0]['status'] == 'EXACT_RAW_BYTES' and records[0]['bytes'] == 406 and
+            records[0]['sha256'] == PINS['coordinator_failure.json']['sha256'])
+    require('remaining_exports_absent', all(r['status'] == 'ABSENT_FROM_THIS_EXECUTION' for r in records[1:]))
+    require('no_object_export', 'compiler_stage_object' not in decoded['files'])
+    require('decoder_no_proof_calls', all(type(decoded[k]) is int and decoded[k] == 0 for k in
+            ['artifact_downloads', 'archive_scans', 'compiler_calls', 'checker_calls', 'proof_calls']))
+    return {'schema': 'p196-factored-repair3-saved-precompiler-failure-verification-v1',
+            'status': 'VERIFIED_PRE_COMPILER_SOURCE_PREFLIGHT_FAILURE_NO_TARGET_OBJECT',
+            'actual': ACTUAL, 'input_pins': PINS, 'checks': checks,
+            'passed': len(checks), 'failed': 0, 'compile_helper_invocations': 0,
+            'source_exception_message_available': False, 'failure_cause_inferred_from_terminal_metadata': False,
+            'source_level_schema_diagnosis_is_separate': True,
+            'current_target_compile_status': 'NOT_STARTED', 'actual_object': None,
+            'full_kernel_acceptance': False, 'proof_acceptance': False,
+            'adopted_complete_custody_commit': 'be7759d1c45b9a9f7569966f31742ed9cb466e0b',
+            'adopted_closed_original_requests': 1, 'adopted_closed_decoder_invocations': 1,
+            'new_original_requests': 0, 'new_decoder_invocations': 0, 'compiler_calls': 0,
+            'old_validator_replays': 0, 'automatic_retry': False, 'P196': 'UNRESOLVED'}
+
+if __name__ == '__main__':
+    if len(sys.argv) != 3:
+        raise SystemExit('Usage: verify_saved_precompiler_failure.py INPUT_DIRECTORY NEW_OUTPUT_JSON')
+    output = Path(sys.argv[2])
+    if output.exists():
+        raise SystemExit('Refusing to replace an existing verification output')
+    result = verify_saved_failure(Path(sys.argv[1]))
+    with output.open('x') as stream:
+        json.dump(result, stream, indent=2)
+        stream.write('\\n')
+'''.replace('__PINS__', repr(inputs))
+ast.parse(verifier)
+verifier_pin = put(E + '/verify_saved_precompiler_failure.py.txt', verifier)
+contract_pin = put(E + '/failure_verifier_input_contract.json', js({
+    'schema': 'p196-factored-repair3-new-failure-verifier-input-contract-v1',
+    'status': 'SOURCE_ONLY_UNINVOKED', 'verifier': verifier_pin, 'inputs': inputs,
+    'input_directory_available_locally': str(B / 'input'),
+    'publication_input_prefix': 'history/descriptor_preflight_correction_0001/actual52023920197',
+    'invocation_owner': 'Root', 'invocations_in_this_preparation': 0,
+    'original_intake_reopen_permitted': False, 'decoder_replay_permitted': False,
+    'source_diagnosis_is_separate_from_original_exception': True,
+    'expected_output_status_after_successful_future_invocation':
+    'VERIFIED_PRE_COMPILER_SOURCE_PREFLIGHT_FAILURE_NO_TARGET_OBJECT',
+    'actual_output': None, 'execution_authorized_by_this_packet': False}))
+
+request = json.loads((P / 'review_request.json').read_text())
+plan = json.loads((P / 'plan.json').read_text())
+named = json.loads((P / 'named_dispatch_fields.json').read_text())
+comparisons = []
+
+
+def check(name, condition, details):
+    record = {'id': name, 'pass': bool(condition), 'details': details}
+    comparisons.append(record)
+    with (B / 'new_dependent_pin_comparisons.progress.jsonl').open('a') as f:
+        f.write(json.dumps(record) + '\n')
+    if not condition:
+        raise ValueError('New dependent pin failure: ' + name)
+
+
+for key in named['fields']:
+    if key == 'source_manifest_sha256':
+        continue  # final manifest is constructed after this acyclic result
+    expected = (ROWS['plan.json']['sha256'] if key == 'plan_sha256' else
+                ROWS['run_first_compile.py']['sha256'] if key == 'coordinator_sha256' else plan[key])
+    check('current_dispatch:' + key,
+          request['actual_named_dispatch_digests'][key] == request['required_review_fields'][key] == expected,
+          {'expected': expected})
+check('current_plan_guard_source', plan['dependency_guard_sha256'] == ROWS['require_actual_dependencies.py']['sha256'],
+      {'source': ROWS['require_actual_dependencies.py']})
+check('current_plan_workflow_source', plan['workflow_sha256'] == ROWS['workflow.yml.draft']['sha256'],
+      {'source': ROWS['workflow.yml.draft']})
+check('current_review_status_selector', plan['required_review_status'] == request['requested_status'] ==
+      request['required_review_fields']['status'], {'status': plan['required_review_status']})
+check('current_compile_status_selector', plan['required_compile_status'] == request['requested_compile_status'] ==
+      request['required_review_fields']['compile_status'], {'status': plan['required_compile_status']})
+for path, key in [('decoder/new_source_contract.json', 'prepared_plan'),
+                  ('original_intake_binding_contract.json', 'operations_plan')]:
+    obj = json.loads((P / path).read_text())
+    check('current_plan_descriptor:' + path,
+          all(obj[key][field] == ROWS['plan.json'][field] for field in ('bytes', 'sha256', 'git_blob')),
+          {'descriptor': obj[key]})
+intake = json.loads((P / 'original_intake_binding_contract.json').read_text())
+check('current_intake_workflow_branch', intake['expected_branch'] == plan['branch'] and
+      intake['expected_workflow'] == plan['workflow_path'],
+      {'branch': plan['branch'], 'workflow': plan['workflow_path']})
+check('future_actual_slots_null', all(request[k] is None for k in ['actual_source_commit', 'actual_run_id',
+      'actual_job_id', 'actual_attempt', 'actual_workspace', 'actual_log_sha256', 'actual_log_bytes', 'actual_object']),
+      {'actual_future_slots': 8})
+check('frozen_failure_verifier_source_only', isinstance(ast.parse(verifier), ast.Module),
+      {'verifier_invocations': 0, 'source_only_syntax_read': True})
+
+put(E + '/finalize_source_packet.py.txt', Path(__file__).read_bytes())
+result_pin = put('metadata/descriptor_dependent_pin_comparisons.json', js({
+    'schema': 'p196-factored-repair3-new-dependent-source-pin-comparisons-v1',
+    'checks': comparisons, 'passed': len(comparisons), 'failed': 0,
+    'adopted_reader_source_checks': 61, 'accepted_old_source_checks_replayed': 0,
+    'subject_calls': 0, 'original_calls': 0, 'decoder_invocations': 0,
+    'failure_verifier_invocations': 0, 'activation_calls': 0,
+    'final_manifest_pin_checked_separately_after_freeze': True}))
+
+request['failure_verifier_source'] = verifier_pin
+request['failure_verifier_input_contract'] = contract_pin
+request['dependent_pin_validation'] = result_pin
+request['dependent_pin_comparisons'] = len(comparisons)
+request['required_review_fields']['new_failure_verifier_sha256'] = verifier_pin['sha256']
+request['required_review_fields']['new_failure_verifier_input_contract_sha256'] = contract_pin['sha256']
+request['required_review_fields']['new_dependent_pin_result_sha256'] = result_pin['sha256']
+request['required_review_field_count'] = len(request['required_review_fields'])
+
+manifest = json.loads((P / 'source_manifest.json').read_text())
+manifest['files'] = [ROWS[p] for p in sorted(ROWS) if p not in ['source_manifest.json', 'review_request.json']]
+manifest['current_dependent_pin_result'] = result_pin
+manifest['current_new_failure_verifier'] = verifier_pin
+manifest_pin = put('source_manifest.json', js(manifest))
+request['source_manifest'] = manifest_pin
+request['source_files'] = len(ROWS)
+request['actual_named_dispatch_digests']['source_manifest_sha256'] = manifest_pin['sha256']
+request['required_review_fields']['source_manifest_sha256'] = manifest_pin['sha256']
+request_pin = put('review_request.json', js(request))
+
+PUB.update(files=[ROWS[p] for p in sorted(ROWS)], new_raw_paths=sorted(PUB['new_raw_paths']),
+           new_dependent_checks=len(comparisons), new_passed=PUB['new_passed'] + len(comparisons),
+           total_new_checks=PUB['new_checks'] + len(comparisons),
+           request=request_pin, manifest=manifest_pin,
+           required_consumer_fields=len(request['required_review_fields']),
+           new_failure_verifier=verifier_pin, new_failure_verifier_contract=contract_pin)
+(B / 'publication_plan.json').write_bytes(js(PUB))
+(B / 'preparation_checkpoint.json').write_bytes(js({
+    'status': 'SOURCE_PACKET_FROZEN_PENDING_IMMUTABLE_PUBLICATION',
+    'paths': len(ROWS), 'new_raw_paths': len(PUB['new_raw_paths']),
+    'new_source_checks': PUB['new_checks'], 'new_dependent_checks': len(comparisons),
+    'current_checks_passed': PUB['new_passed'], 'current_failed': 0,
+    'historical_constructor_selector_failure_preserved': 1,
+    'required_consumer_fields': len(request['required_review_fields']),
+    'failure_verifier_invocations': 0, 'source_evaluations': 0,
+    'original_calls': 0, 'decoder_invocations': 0, 'compiler_calls': 0,
+    'activation_calls': 0, 'ref_mutations': 0, 'P196': 'UNRESOLVED'}))
+print(json.dumps({'paths': len(ROWS), 'new_raw_paths': len(PUB['new_raw_paths']),
+                  'new_dependent_checks': len(comparisons), 'total_current_checks': PUB['new_passed'],
+                  'request': request_pin, 'manifest': manifest_pin, 'failure_verifier': verifier_pin}, indent=2))

@@ -1,0 +1,28 @@
+--- after/require_actual_dependencies.py
++++ before/require_actual_dependencies.py
+@@ -35,24 +35,15 @@
+     return path
+ 
+ def read(package, descriptor):
+-    need(type(descriptor) is dict and set(descriptor) in
+-         ({'path', 'sha256', 'bytes'}, {'path', 'sha256', 'bytes', 'git_blob'}) and
++    need(type(descriptor) is dict and set(descriptor) == {'path', 'sha256', 'bytes'} and
+          type(descriptor['bytes']) is int and descriptor['bytes'] >= 0 and
+          re.fullmatch('[0-9a-f]{64}', descriptor['sha256']) is not None,
+          'Actual immutable evidence descriptor required')
+-    if 'git_blob' in descriptor:
+-        need(type(descriptor['git_blob']) is str and
+-             re.fullmatch('[0-9a-f]{40}', descriptor['git_blob']) is not None,
+-             'Exact optional Git blob identity required')
+     path = package / relative(descriptor['path'])
+     need(path.is_file() and not path.is_symlink(), 'Regular original evidence file')
+     raw = path.read_bytes()
+     need(len(raw) == descriptor['bytes'] and digest(raw) == descriptor['sha256'],
+          'Exact original evidence bytes')
+-    if 'git_blob' in descriptor:
+-        framed = b'blob ' + str(len(raw)).encode('ascii') + b'\0' + raw
+-        need(hashlib.sha1(framed).hexdigest() == descriptor['git_blob'],
+-             'Exact original evidence Git blob')
+     return raw
+ 
+ def pinned_json(package, name, sha):

@@ -1,0 +1,206 @@
+"""Freeze source and existing import identities only; never invoke Lean."""
+from pathlib import Path
+import hashlib
+import json
+import re
+import shutil
+
+B = Path('/workspace/scratch/41adaf5a294f')
+D = B / 'anchored_reachable_normalization'
+P = D / 'packet'
+NEW = D / 'lean'
+OLD = B / 'anchored_successor_normalization/native/lean'
+EXPORT = B / 'anchored_successor_normalization/verified_export'
+NS = 'Agent104.DFASafety.AnchoredReachableOrder'
+PREFIX = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.'
+TARGETS = [
+    ('AnchorsReachable', '23adacf808fa78efc0167e0b8838a06ce69481929bbb39f71c5bf9a74d2a67f8',
+     ['anchor_prefix_letters', 'native_anchor_labels_reachable']),
+    ('Construction', 'fc0ea7be6938289b6d5e19b2331a36e9c27e878cdf2e691dabb59c2e5d66a6d8',
+     ['exists_reachable_order_permutation']),
+    ('OriginalInvariant', '5be6860469e43a3e420859f68367efa963b9733accd97f3a099d38d31f162984',
+     ['exists_pinned_reachable_order', 'exists_original_reachable_normal_form',
+      'reachable_native_existence_iff', 'reachable_predecessor_clause']),
+]
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+def row(path, relative_to=B):
+    data = path.read_bytes()
+    return {'path': str(path.relative_to(relative_to)), 'sha256': sha(data), 'bytes': len(data)}
+
+def dump(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, indent=2, sort_keys=True) + '\n')
+
+def copy(src, dest, expected=None):
+    data = src.read_bytes()
+    if expected is not None:
+        assert sha(data) == expected, (src, sha(data), expected)
+    out = P / dest
+    out.parent.mkdir(parents=True, exist_ok=True)
+    assert not out.exists() or out.read_bytes() == data, out
+    out.write_bytes(data)
+    return row(out, P)
+
+assert not P.exists(), 'Fresh source packet required'
+P.mkdir()
+restoration_path = B / 'anchored_successor_normalization/recovery/accepted_imports_restoration.json'
+restoration = json.loads(restoration_path.read_text())
+assert restoration['module_count'] == 42
+prior_path = EXPORT / 'verification.json'
+prior = json.loads(prior_path.read_text())
+assert sha(prior_path.read_bytes()) == 'd5ac73fbe1182f17fa362da897ed5a324b34bd693b5fc30032c0ce280b49b3aa'
+assert prior['status'] == 'PASS' and prior['fresh_kernel_replays'] == 4
+assert prior['fresh_endpoint_audits'] == 16 and prior['incomplete_modules'] == 0
+old_rows = {r['module']: r for r in restoration['modules']}
+old_protected = {r['path']: r for r in restoration['protected_files']}
+prior_rows = {r['module']: r for r in prior['modules']}
+
+visited, visiting, closure, protected = set(), set(), [], []
+
+def visit(module):
+    if module in visited:
+        return
+    assert module not in visiting, ('import cycle', module)
+    visiting.add(module)
+    relative = Path(*module.split('.')).with_suffix('.lean')
+    source = NEW / relative
+    owned = source.exists()
+    if not owned:
+        source = OLD / relative
+    assert source.is_file(), source
+    data = source.read_bytes()
+    imports = re.findall(r'^import\s+(\S+)', data.decode(), re.M)
+    for imp in imports:
+        if imp.startswith('P196.'):
+            visit(imp)
+    item = {'module': module, 'owned_new_target': owned,
+            'source': row(source), 'imports': imports}
+    if not owned:
+        obj = source.with_suffix('.olean')
+        assert obj.is_file() and obj.stat().st_size >= 64, obj
+        item['object'] = row(obj)
+        protected.extend([item['source'], item['object']])
+        if module in old_rows:
+            previous = old_rows[module]
+            assert sha(data) == previous['source_sha256'], module
+            for f in (source, obj):
+                assert row(f)['sha256'] == old_protected[str(f)]['sha256'], f
+                assert row(f)['bytes'] == old_protected[str(f)]['bytes'], f
+            tr = source.with_suffix('.trace')
+            assert tr.is_file() and row(tr)['sha256'] == old_protected[str(tr)]['sha256'], tr
+            item['live_build_trace'] = row(tr)
+            protected.append(item['live_build_trace'])
+            item['provenance'] = 'exact canonical import-restoration record'
+            item['historical_acceptance'] = previous['prior_acceptance']
+        else:
+            previous = prior_rows[module]
+            assert sha(data) == previous['source_sha256'], module
+            assert item['object']['sha256'] == previous['object_sha256'], module
+            assert item['object']['bytes'] == previous['object_bytes'], module
+            item['provenance'] = 'exact prior anchored-successor four-module primary receipt'
+            item['prior_official_receipt_sha256'] = previous['official_receipt_sha256']
+            item['prior_compile_receipt_sha256'] = previous['compile_receipt_sha256']
+    closure.append(item)
+    visiting.remove(module)
+    visited.add(module)
+
+for name, expected, eps in TARGETS:
+    source = NEW / Path(*PREFIX.split('.')[:-1], name + '.lean')
+    assert sha(source.read_bytes()) == expected, source
+    assert re.findall(r'^#print axioms (\S+)$', source.read_text(), re.M) == eps
+    visit(PREFIX + name)
+assert len(closure) == 48
+assert sum(not r['owned_new_target'] for r in closure) == 45
+assert len(protected) == 132
+assert len({r['path'] for r in protected}) == len(protected)
+assert len([r for r in closure if r.get('provenance') == 'exact canonical import-restoration record']) == 42
+assert PREFIX.replace('AnchoredReachableOrder.', 'AnchoredSuccessorOrder.') + 'PrefixSeen' not in visited
+
+source_rows = []
+for name, expected, eps in TARGETS:
+    module = PREFIX + name
+    src = NEW / Path(*module.split('.')).with_suffix('.lean')
+    archive = 'sources/' + module.replace('.', '/') + '.lean.txt'
+    archived = copy(src, archive, expected)
+    source_rows.append({'module': module, 'namespace': NS, 'source': row(src),
+                        'archived_source': archived, 'endpoints': [NS + '.' + x for x in eps]})
+
+copy(D / 'dedup_record.json', 'dedup_record.json')
+copy(D / 'SCOPE.md', 'SCOPE.md')
+copy(B / 'post_v13_defect_delta/anchored_reachable_source_review.json',
+     'independent_source_review.json', '7215a9a3008e96c719a9717c6d9089f876d08fe4f5943afc10af93cc6ca6e9f8')
+copy(restoration_path, 'evidence/accepted_imports_restoration.json')
+copy(prior_path, 'evidence/accepted_anchored_verification.json')
+copy(B / 'anchored_successor_normalization/official_gate/plan.json', 'evidence/accepted_anchored_plan.json')
+for name in ['sdk_restore_receipt.json', 'checker_restore_receipt.json', 'runtime_cache_release.json']:
+    copy(B / 'anchored_successor_normalization/recovery' / name, 'evidence/' + name)
+
+inventory = {
+    'schema': 'p196-anchored-reachable-import-inventory-v1',
+    'status': 'PASS_SOURCE_AND_EXISTING_OBJECT_IDENTITIES_ONLY',
+    'logical_module_count': 48, 'owned_new_module_count': 3, 'existing_dependency_count': 45,
+    'canonical_imports_from_prior_restoration': 42,
+    'previously_accepted_anchored_modules_used': 3,
+    'prior_fourth_module_PrefixSeen_is_not_in_this_closure': True,
+    'new_source_root': str(NEW), 'existing_import_root': str(OLD),
+    'modules_topological': closure, 'protected_existing_files': protected,
+    'protected_existing_file_count': len(protected),
+    'live_trace_acceptance_not_inferred': True,
+    'compiler_calls': 0, 'official_replays': 0, 'ledger_writes': 0,
+}
+dump(P / 'import_inventory.json', inventory)
+plan = {
+    'schema': 'p196-anchored-reachable-order-source-plan-v1',
+    'status': 'SOURCE_REVIEWED_PENDING_FIRST_STRICT_COMPILE_REPLAY_AND_AUDIT',
+    'modules': source_rows, 'module_count': 3, 'endpoint_count': 7,
+    'namespace': NS,
+    'compile_order': [PREFIX + n for n, _, _ in TARGETS],
+    'first_verification_owner': '/root',
+    'new_source_edits_owner': '/root/frontier_audit',
+    'existing_dependencies_recompile': False, 'existing_dependencies_replay': False,
+    'actual_new_compiles': 0, 'actual_new_replays': 0, 'actual_new_axiom_audits': 0,
+    'per_file_seconds': 1200, 'address_space_limit_bytes': 8589934592,
+    'allowed_axioms': ['propext', 'Classical.choice', 'Quot.sound'],
+    'compiler_sha256': prior['compiler_sha256'], 'checker_sha256': prior['checker_sha256'],
+    'installed_toolchain': str(B / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux'),
+    'installed_checker': str(B / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'),
+    'import_inventory': row(P / 'import_inventory.json', P),
+    'semantics': {'valid_letters': '0 <= a < 19', 'fixed_anchors': '0 <= q < 20',
+                  'cutoff': '20 <= K <= N', 'ordered_scan_length': '19*K',
+                  'tail_row_constraint': False, 'all_states_reachable_assumption': False,
+                  'all_original_Word_language_preserved': True,
+                  'original_Closed_Safe_seed_existence_iff': True,
+                  'invariant_existence_asserted': False, 'new_lower_bound_asserted': False},
+    'accepted_private_constant_use': {
+        'module': 'P196.FoldedDFAMonitor.AnchoredSuccessorOrder.Permutation',
+        'constant': 'Agent104.DFASafety.AnchoredSuccessorOrder.extend_next',
+        'method': 'read-only mkPrivateNameCore/mkConst reference; all proof applications remain kernel checked',
+        'source_sha256': '333251be61a14f3c8578c33de5d0611fce6750eabb7ef0d4e63e4449717dedc6',
+        'object_sha256': '670fcb78625abf3794029d312184357c9cdbbb39f0fdc756be1ae1fe27121fa0'},
+    'native_queries': 0, 'solver_calls': 0, 'trajectory_calls': 0, 'census_calls': 0,
+    'existing_first37_constructor_modified': False,
+}
+dump(P / 'endpoint_plan.json', plan)
+copy(Path(__file__), 'build_source_packet.py.txt')
+payloads = [row(p, P) for p in sorted(P.rglob('*')) if p.is_file()]
+manifest = {'schema': 'p196-anchored-reachable-source-preparation-manifest-v1',
+            'status': plan['status'], 'source_module_count': 3, 'endpoint_count': 7,
+            'independent_source_review_git_blob': 'e054714084bf42cf7f12ad402e91dcd907bf3163',
+            'files': {r['path']: r['sha256'] for r in payloads}, 'file_records': payloads,
+            'file_count': len(payloads), 'active_Lean_sources_added_to_repository': 0}
+dump(P / 'source_manifest.json', manifest)
+for r in payloads:
+    assert row(P / r['path'], P) == r
+out = {'status': 'PASS_SOURCE_PACKET_AND_EXACT_IMPORT_READBACK_PENDING_PROOF',
+       'files': len(payloads)+1, 'new_modules': 3, 'endpoints': 7,
+       'logical_module_count': 48, 'existing_dependency_count': 45,
+       'protected_existing_files': len(protected),
+       'plan_sha256': sha((P / 'endpoint_plan.json').read_bytes()),
+       'source_manifest_sha256': sha((P / 'source_manifest.json').read_bytes()),
+       'inventory_sha256': sha((P / 'import_inventory.json').read_bytes()),
+       'compiler_calls': 0, 'official_replays': 0, 'solver_calls': 0}
+dump(D / 'source_preparation_readback.json', out)
+print(json.dumps(out, sort_keys=True))
