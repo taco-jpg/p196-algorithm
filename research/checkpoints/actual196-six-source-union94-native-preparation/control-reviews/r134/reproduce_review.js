@@ -1,0 +1,34 @@
+"use strict";
+function reproduceSixReview(read, readImmutable) {
+ const D=Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+ const hash=Function("D",read("hash_text.js")+"\nreturn hashText;")(D),memo=new Map();
+ const H=t=>{if(!memo.has(t))memo.set(t,hash(t));return memo.get(t);};
+ const stable=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(stable).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}";
+ const checked=(text,p)=>{const h=H(text);if(!["bytes","sha256","git_blob"].every(k=>h[k]===p[k]))throw Error("Complete text pin mismatch "+p.path);return text;};
+ const L=JSON.parse(read("INPUT_LOCATIONS.json")),F={},bound={};
+ for(const p of L.core_files) F[p.name]=checked(readImmutable(p.commit,p.path),p);
+ for(const p of L.bound_files) bound[p.name]=checked(readImmutable(p.commit,p.path),p);
+ const im=JSON.parse(F["runtime_assembly/INPUTS_MANIFEST.json"]);let raw="";
+ for(const p of im.parts)raw+=checked(F["runtime_assembly/"+p.path],p);
+ checked(raw,im); const A=JSON.parse(raw),S=JSON.parse(read("METADATA.json")),X=JSON.parse(read("SUPPLEMENTAL_INPUTS.json"));
+ const received={plan:F["EXTRA_PROVIDER_RESTORATION_PLAN.json"],descriptor:F["runtime_assembly/VERIFIED_NEW3.json"],binding:F["runtime_assembly/RESTORER_BINDING.json"],installer:F["restore_received_git3.py"],validation:X.received_validation,base91:F["PROVIDER_UNION.json"],prepared_plan:X.received_prepared_plan,prepared_installer:A.proof.installer_inverse.prepared_source_reconstructed};
+ const I={files:F,author:A,metadata:S,bound,supplement:{received,prepared_controller:F["prepare_six_union94_gate.py"].replace(X.prepared_frame.after,X.prepared_frame.before),prepared_project:JSON.parse(F["runtime_assembly/PREPUBLICATION_STANDARD_IMPORT_CORRECTION.json"]).before,prepared_frame:X.prepared_frame}};
+ const runtime=Function(read("check_runtime.js")+"\nreturn reviewSixRuntime;")()(I,H);
+ const protocol=Function(read("check_received_protocol.js")+"\nreturn checkReceivedProtocol;")()(received,H);
+ const sourceInput={targets:JSON.stringify({targets:JSON.parse(F["scope.json"]).targets}),full_types:F["FULL_PUBLIC_TYPES.json"],allowlist:F["SOURCE_REVIEW_SCHEMA_ALLOWLIST.json"],files:Object.fromEntries(L.source_selection_files.map(n=>[n,F[n]]))};
+ const source=Function(read("check_source_selection.js")+"\nreturn checkSixSourceSelection;")()(sourceInput,H);
+ const actual={runtime,received:protocol,source},saved=JSON.parse(read("INDEPENDENT_CHECKS.json"));
+ if(stable(actual)!==stable(saved))throw Error("Independent current results differ");
+ const report=JSON.parse(read("CONTROL_REVIEW.json")),contract=JSON.parse(bound.contract),root=JSON.parse(bound.root_report);
+ const result=Function(read("check_contract.js")+"\nreturn checkSixReviewContract;")()(report,contract,root,{root_report:S.root_report,root_final:S.root_final,root_report_text:bound.root_report},H);
+ if(stable(result)!==stable(JSON.parse(read("CONTRACT_CHECKS.json"))))throw Error("Current report contract differs");
+ if(runtime.checks_failed+protocol.checks_failed+source.checks_failed+result.checks_failed!==0)throw Error("Current review has failures");
+ const R=Function(F["runtime_assembly/review_helpers.js"]+"\nreturn reviewHelpers;")()(H);
+ const built=Function(F["runtime_assembly/build_six_runtime.js"]+"\nreturn buildSixRuntime;")()(A.assembly,H,R);
+ const author=Function(F["runtime_assembly/check_six_runtime.js"]+"\nreturn checkSixAssembly;")()(A.assembly,built,A.proof,H,R);
+ if(author.checks_failed!==0||stable(author)!==stable(JSON.parse(F["AUTHOR_CHECKS.json"])))throw Error("Separate author result differs");
+ const produced={...built.files,"AUTHOR_CHECKS.json":JSON.stringify(author,null,2)+"\n"};
+ for(const[n,t]of Object.entries(produced))if(F[n]!==t)throw Error("Generated current output differs "+n);
+ const out={schema:"p196-r134-six-complete-review-reproduction-v1",status:"PASS",reviewed_commit:L.core,independent_checks:runtime.checks_passed+protocol.checks_passed+source.checks_passed,contract_checks:result.checks_passed,checks_failed:0,author_checks_separate:author.checks_passed,author_outputs_separate:Object.keys(produced).length,current_core_texts:L.core_files.length,ordinary_bound_texts:L.bound_files.length,python_executions:0,lean_executions:0,original_endpoint_requests:0,saved_log_body_reads:0,opaque_payload_reads:0,ref_mutations:0};
+ return out;
+}
