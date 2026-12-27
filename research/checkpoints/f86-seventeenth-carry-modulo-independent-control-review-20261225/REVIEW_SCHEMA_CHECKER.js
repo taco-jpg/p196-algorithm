@@ -1,0 +1,42 @@
+function verifyCarry57ReviewSchema({review,files,bindings,independent_report,author_reproduction},H){
+ const q=JSON.parse(files["CONTROL_REVIEW_REQUIREMENTS.json"]),p=JSON.parse(files["gate_pins.json"]),f=JSON.parse(files["FINALIZATION_CONTRACT.json"]),s=JSON.parse(files["carry_source_review/INDEPENDENT_SOURCE_REVIEW.json"]);
+ const records=[];function C(name,ok){records.push({name,passed:!!ok});}
+ const same=(a,b)=>H.canon(a)===H.canon(b), fp=H.fingerprint;
+ C("schema_one",review.schema===1);
+ C("exact_required_inactive_status",review.status===q.required_status&&review.status===f.required_control_status);
+ C("all_required_fields_present",q.required_review_fields.every(k=>Object.prototype.hasOwnProperty.call(review,k)));
+ C("exact_candidate_commit_tree_packet",review.candidate.commit==="54ce06228a83e4fee204ea3e6173c4ed5343a621"&&review.candidate.tree==="31894ef30c0da8a085846532039dcbdcaaec016a"&&review.candidate.packet_tree==="7cf8bba240facc2b72ec8963e63d924431439766");
+ C("exact_candidate_parent_root",review.candidate.parent==="62641ef2ff0e30f655bd5b6f7280db1a37b4cd53"&&review.candidate.root===f.packet_root);
+ C("scope57_one_one_three",same(review.approved_scope,q.approved_scope)&&same(review.approved_scope,{accepted_inputs:57,new_modules:1,new_endpoints:1,native_stages:3}));
+ C("exact_resource_limits",same(review.approved_limits,q.limits)&&same(review.approved_limits,p.limits));
+ C("exact_eight_code_domain",same(Object.keys(review.approved_code_sha256).sort(),q.code_files.slice().sort())&&Object.keys(review.approved_code_sha256).length===8);
+ C("exact_all_code_hashes",same(review.approved_code_sha256,q.approved_code_sha256)&&q.code_files.every(k=>review.approved_code_sha256[k]===p.files[k]));
+ const immutable=Object.fromEntries(Object.entries(p.files).filter(([k])=>k!=="INDEPENDENT_CONTROL_REVIEW.json"));
+ C("exact_complete_immutable_map",same(review.approved_immutable_input_sha256,immutable)&&Object.keys(immutable).length===3062);
+ C("sole_immutable_exclusion",same(review.approved_immutable_excludes_only,["INDEPENDENT_CONTROL_REVIEW.json"])&&!Object.prototype.hasOwnProperty.call(review.approved_immutable_input_sha256,"INDEPENDENT_CONTROL_REVIEW.json"));
+ C("exact_workflow_hash",review.approved_workflow_sha256===p.files["WORKFLOW.yml"]&&review.approved_workflow_sha256===fp(files["WORKFLOW.yml"]).sha256);
+ C("exact_handoff_hash",review.approved_input_handoff_sha256===p.files[q.approved_handoff_file]&&review.approved_input_handoff_sha256===fp(files[q.approved_handoff_file]).sha256);
+ C("exact_frozen_claim",same(review.approved_claim_snapshot,q.current_claim)&&same(review.approved_claim_snapshot,JSON.parse(files["ACTUAL_NATIVE_CLAIM.json"]).task));
+ C("frozen_claim_fence1_strict",review.approved_claim_snapshot.fence===1&&p.native_task_fence===1&&review.claim_snapshot_is_not_live_authority===true);
+ C("exact_descriptor_keys",same(review.approved_control_descriptor_exact_keys,["file","sha256"])&&same(Object.keys(p.control_review).sort(),["file","sha256"]));
+ C("disabled_candidate_not_native_approval",p.enabled===false&&review.candidate.enabled===false&&review.activation===false&&review.native_acceptance===false&&review.new_object===null);
+ C("exact_file_pin_approval_counts",review.approved_file_count===3064&&review.approved_pin_count===3063&&review.approved_immutable_count===3062&&review.approved_code_count===8);
+ C("exact_genuine_source_review",review.approved_source.genuine_review==="30a1d99751404a01025899c312c38175ee17373d"&&review.approved_source.candidate===s.candidate_commit&&review.approved_source.status===s.status&&s.status==="PASS_UNCOMPILED");
+ C("exact_source_audit_identity",same(review.approved_source.source,s.source)&&same(review.approved_source.audit,s.audit));
+ C("full_source_type_exact",review.approved_source.complete_source_type===s.complete_source_type&&s.complete_source_type.startsWith("\n"));
+ C("full_literal_audit_type_exact",review.approved_source.complete_literal_audit_type===s.complete_literal_audit_type&&s.complete_literal_audit_type.startsWith("\n"));
+ C("full_public_telescope_exact",review.approved_source.public_telescope===s.public_telescope);
+ C("original_contract17_14_five_empty",review.approved_source.original_binders===17&&review.approved_source.original_premises===14&&review.approved_source.conclusion_implications===5&&Array.isArray(review.approved_source.additional_public_premises)&&review.approved_source.additional_public_premises.length===0);
+ C("independent23829_report_exact",review.verification.independent_DATA_checks===23829&&review.verification.independent_failed===0&&same(review.verification.independent_report,fp(independent_report)));
+ C("author9465_report_exact",review.verification.author_DATA_records===9465&&review.verification.author_report_byte_exact===true&&author_reproduction.checks===9465&&author_reproduction.failed===0&&author_reproduction.exact_report===true);
+ C("complete_bindings_pin_exact",same(review.verification.independent_bindings,fp(JSON.stringify(bindings,null,2)+"\n"))&&bindings.rows.length===3064);
+ C("honest_whole_body_vs_identity_coverage",review.verification.whole_current_texts===131&&review.verification.whole_current_text_bytes===14867495&&review.verification.actual_current_Git_rows===3064&&review.verification.actual_baseline_Git_rows===2955);
+ C("current_control_independence_and_prior_roles",review.independence.current_control_authored_by_reviewer===false&&review.independence.prior_roles.some(x=>x.includes("original Seventeenth"))&&review.independence.source_independence_authority_preserved===true);
+ C("no_project_or_native_actions",["controller","project_helpers","AST","Lean","models","original_endpoints","refs"].every(k=>review.execution[k]===0)&&review.execution.pure_DATA_runtime==="Cloud Functions JavaScript");
+ C("exact_old_failure_counters_and_absences",review.original_failure.run===52044631773&&review.original_failure.job===160921217986&&review.original_failure.compile_returncode===1&&review.original_failure.new_objects===0&&review.original_failure.original_request_repeated===false);
+ C("later_expiry_blocks_stale_activation",review.later_authority_expiry_notice.frozen_fence===1&&review.later_authority_expiry_notice.Root_reports_fence1_expired===true&&review.later_authority_expiry_notice.Root_reports_no_carry57_activation===true&&review.later_authority_expiry_notice.current_review_does_not_authorize_stale_fence_activation===true);
+ C("separate_explicit_amendment_required",review.later_authority_expiry_notice.fresh_fence_claim_in_this_review===null&&review.later_authority_expiry_notice.candidate_bytes_unchanged===true&&f.claim_recovery_requires_explicit_current_authority_amendment===true);
+ C("no_current_candidate_defect_or_edit",review.findings.length===0&&review.candidate_correction_requested===false);
+ const failed=records.filter(r=>!r.passed);
+ return {schema:1,status:failed.length?"FAIL_REVIEW_SCHEMA":"PASS_REVIEW_SCHEMA",candidate:review.candidate.commit,checks:records.length,failed:failed.length,records,review_binding:fp(JSON.stringify(review,null,2)+"\n"),execution:"Cloud Functions pure DATA; no controller, Lean, model, original or ref action"};
+}
