@@ -224,33 +224,58 @@ def console_journal(out):
     if not (out / "query/candidate_rows.json").is_file():
         selected.extend("query/width_" + str(width) + "/unverified_candidate_rows.json"
                         for width in WIDTHS)
+    failed_process_files = {}
+    for receipt_path in sorted(out.glob("*/receipt.json")):
+        receipt = json.loads(receipt_path.read_bytes())
+        if (receipt["error"] is None and receipt["wall_timeout"] is False
+                and receipt["returncode"] == 0):
+            continue
+        failed_process_files[receipt_path.relative_to(out).as_posix()] = identity(receipt_path)
+        for stream_name in ("stdout.log", "stderr.log"):
+            path = receipt_path.parent / stream_name
+            expected = receipt[stream_name]
+            if expected is None:
+                require(not path.exists(), "Unbound failed-stage stream exists")
+                continue
+            require(path.is_file() and identity(path) == expected,
+                    "Failed-stage stream differs from its original receipt")
+            failed_process_files[path.relative_to(out).as_posix()] = expected
+    selected = list(failed_process_files) + selected
     journal = out / "CONSOLE_CHUNKS.jsonl"
     with journal.open("x", encoding="utf-8") as handle:
         for relative in selected:
             path = out / relative
             if not path.is_file():
+                require(relative not in failed_process_files, "Failed-stage evidence disappeared")
                 continue
             bound = identity(path)
-            if bound["bytes"] > MAX_CONSOLE_FILE_BYTES:
+            require(relative not in failed_process_files or bound == failed_process_files[relative],
+                    "Failed-stage evidence changed before console capture")
+            if bound["bytes"] > MAX_CONSOLE_FILE_BYTES and relative not in failed_process_files:
                 handle.write(json.dumps({"record": "DIAGNOSTIC_FILE_ARCHIVE_ONLY",
                     "path": relative, **bound, "complete_console_recovery": False}, sort_keys=True) + "\n")
                 continue
-            raw = path.read_bytes()
-            count = max(1, (len(raw) + CHUNK_BYTES - 1) // CHUNK_BYTES)
+            count = max(1, (bound["bytes"] + CHUNK_BYTES - 1) // CHUNK_BYTES)
             handle.write(json.dumps({"record": "DIAGNOSTIC_FILE_BEGIN", "path": relative,
                 **bound, "chunk_count": count, "encoding": "base64",
                 "accepted_Lean_claim": False}, sort_keys=True) + "\n")
-            for index in range(count):
-                block = raw[index * CHUNK_BYTES:(index + 1) * CHUNK_BYTES]
-                handle.write(json.dumps({"record": "DIAGNOSTIC_FILE_CHUNK", "path": relative,
-                    "index": index, "chunk_count": count, "offset": index * CHUNK_BYTES,
-                    "bytes": len(block), "sha256": hashlib.sha256(block).hexdigest(),
-                    "whole_sha256": bound["sha256"],
-                    "data": base64.b64encode(block).decode("ascii")}, sort_keys=True) + "\n")
+            observed = hashlib.sha256()
+            with path.open("rb") as stream:
+                for index in range(count):
+                    block = stream.read(CHUNK_BYTES)
+                    require(len(block) == min(CHUNK_BYTES, bound["bytes"] - index * CHUNK_BYTES),
+                            "Console source changed length during capture")
+                    observed.update(block)
+                    handle.write(json.dumps({"record": "DIAGNOSTIC_FILE_CHUNK", "path": relative,
+                        "index": index, "chunk_count": count, "offset": index * CHUNK_BYTES,
+                        "bytes": len(block), "sha256": hashlib.sha256(block).hexdigest(),
+                        "whole_sha256": bound["sha256"],
+                        "data": base64.b64encode(block).decode("ascii")}, sort_keys=True) + "\n")
+                require(stream.read(1) == b"" and observed.hexdigest() == bound["sha256"],
+                        "Console source changed during capture")
             handle.write(json.dumps({"record": "DIAGNOSTIC_FILE_END", "path": relative,
                 **bound, "chunk_count": count}, sort_keys=True) + "\n")
     return journal
-
 
 def finalize(out):
     journal = console_journal(out)
@@ -270,8 +295,9 @@ def finalize(out):
         "host_result": identity(out / "HOST_RESULT.json"),
         "raw_artifact_audit_required": True, "accepted_Lean_claim": False}
     save(out / "FINAL_RECEIPT.json", receipt)
-    for line in journal.read_text(encoding="utf-8").splitlines():
-        print(line, flush=True)
+    with journal.open("r", encoding="utf-8") as handle:
+        for line in handle:
+            print(line, end="", flush=True)
     print(json.dumps({"record": "FINAL_RECEIPT.json", "identity": identity(out / "FINAL_RECEIPT.json"),
                       "value": receipt}, sort_keys=True), flush=True)
 
@@ -300,16 +326,79 @@ def prepare(out):
     manifest = json.loads(manifest_path.read_bytes())
     payload = check_payload(manifest)
     parents = git("rev-list", "--parents", "-n", "1", "HEAD").split()
-    require(parents == [head, manifest["baseline_commit"]], "Not the sole-parent reviewed input")
-    require(git("rev-parse", manifest["baseline_commit"] + "^{tree}") ==
-            manifest["baseline_tree"], "Reviewed base tree mismatch")
-    changed = {}
-    for line in git("diff", "--name-status", "--no-renames", parents[1], head).splitlines():
-        status, name = line.split("\t")
-        require(status == "A" and name not in changed, "Input must contain additions only")
-        changed[name] = status
+    parent = manifest["parent_commit"]
+    baseline = manifest["baseline_commit"]
+    require(parents == [head, parent], "Not the sole failed-parent reviewed input")
+    require(git("rev-list", "--parents", "-n", "1", parent).split() == [parent, baseline],
+            "The failed original does not have the exact sole baseline parent")
+    require(git("rev-parse", parent + "^{tree}") == manifest["parent_tree"],
+            "Reviewed failed-parent tree mismatch")
+    require(git("rev-parse", baseline + "^{tree}") == manifest["baseline_tree"],
+            "Reviewed baseline tree mismatch")
+    original = manifest["original_input_files"]
+    archives = manifest["original_input_archives"]
+    require(len(original) == 13 and set(archives) == set(original)
+            and len(set(archives.values())) == 13, "Incomplete original input preservation")
+    archive_prefix = PACKAGE.relative_to(ROOT).as_posix() + "/original_attempt01/"
+    original_bindings = {}
+    for name, pin in sorted(original.items()):
+        require(not name.startswith("/") and ".." not in Path(name).parts,
+                "Unsafe original input path")
+        archive = archives[name]
+        require(archive.startswith(archive_prefix) and archive in payload,
+                "Original input archive is outside the reviewed payload")
+        require(manifest["payload"][archive] == pin, "Original archive pin differs")
+        spec = parent + ":" + name
+        require(git("rev-parse", spec) == pin["git_blob"], "Original parent blob differs")
+        prior = subprocess.check_output(["git", "cat-file", "blob", spec], cwd=ROOT)
+        require({"sha256": hashlib.sha256(prior).hexdigest(), "bytes": len(prior)} ==
+                {"sha256": pin["sha256"], "bytes": pin["bytes"]},
+                "Original parent bytes differ")
+        require((ROOT / archive).read_bytes() == prior, "Original archive bytes differ")
+        original_bindings[name] = pin
+    failure_files = manifest["original_failure_files"]
+    require(len(failure_files) == 10 and all(
+                name.startswith(archive_prefix) and name in payload
+                and manifest["payload"][name] == pin
+                for name, pin in failure_files.items()), "Failure evidence scope differs")
     expected = payload | {manifest_path.relative_to(ROOT).as_posix(), WORKFLOW}
-    require(set(changed) == expected, "Actual input delta differs from the complete manifest")
+    require(set(original) <= expected, "An original input path was removed")
+    additions = expected - set(original)
+    require(additions == set(archives.values()) | set(failure_files),
+            "Unreviewed retry addition")
+    modified = {
+        (PACKAGE / "run_diagnostic.py").relative_to(ROOT).as_posix(),
+        (PACKAGE / "workflow_template.yml").relative_to(ROOT).as_posix(),
+        (PACKAGE / "README.md").relative_to(ROOT).as_posix(),
+        manifest_path.relative_to(ROOT).as_posix(), WORKFLOW}
+    require(set(manifest["modified_original_paths"]) == modified,
+            "Unreviewed original-path modification")
+    expected_parent_delta = {name: "A" for name in additions}
+    expected_parent_delta.update({name: "M" for name in modified})
+    changed = {}
+    for line in git("diff", "--name-status", "--no-renames", parent, head).splitlines():
+        status, name = line.split("\t")
+        require(status in ("A", "M") and name not in changed,
+                "Unexpected failed-parent input delta")
+        changed[name] = status
+    require(changed == expected_parent_delta == manifest["expected_parent_delta"],
+            "Actual failed-parent delta differs from the complete manifest")
+    original_delta = {}
+    for line in git("diff", "--name-status", "--no-renames", baseline, parent).splitlines():
+        status, name = line.split("\t")
+        require(status == "A" and name not in original_delta,
+                "Failed original changed a baseline path")
+        original_delta[name] = status
+    require(original_delta == {name: "A" for name in original},
+            "The failed original's complete addition set differs")
+    baseline_delta = {}
+    for line in git("diff", "--name-status", "--no-renames", baseline, head).splitlines():
+        status, name = line.split("\t")
+        require(status == "A" and name not in baseline_delta,
+                "Retry changed a protected baseline path")
+        baseline_delta[name] = status
+    require(baseline_delta == {name: "A" for name in expected},
+            "Actual baseline delta differs from the complete manifest")
     workflow_raw = (ROOT / WORKFLOW).read_text(encoding="utf-8")
     bindings = [
         (os.environ["EXPECTED_MANIFEST_SHA256"], "@MANIFEST_SHA256@"),
@@ -323,8 +412,10 @@ def prepare(out):
     event_path = Path(os.environ["GITHUB_EVENT_PATH"])
     event_raw = event_path.read_bytes()
     event = json.loads(event_raw)
-    require(event.get("after") == head and event.get("ref") == "refs/heads/" + BRANCH
-            and event.get("deleted") is False, "Original push event mismatch")
+    require(event.get("after") == head and event.get("before") == parent
+            and event.get("ref") == "refs/heads/" + BRANCH
+            and event.get("created") is False and event.get("deleted") is False,
+            "Original failed-parent push event mismatch")
     copied = out / "original_inputs"
     copied.mkdir(exist_ok=False)
     input_pins = {}
@@ -339,9 +430,16 @@ def prepare(out):
         handle.write(event_raw)
     save(out / "SOURCE_PREFLIGHT.json", {
         "status": "PASS_ORIGINAL_INPUT_NO_QUERY_INVOKED", "head": head,
-        "sole_parent": parents[1], "baseline_tree": manifest["baseline_tree"],
+        "sole_parent": parent, "parent_tree": manifest["parent_tree"],
+        "baseline_commit": baseline, "baseline_tree": manifest["baseline_tree"],
         "branch": BRANCH, "workflow": WORKFLOW, "manifest": manifest_pin,
-        "complete_input_files": input_pins, "actual_addition_paths": sorted(changed),
+        "complete_input_files": input_pins,
+        "actual_parent_delta": changed, "actual_baseline_delta": baseline_delta,
+        "original_parent_delta": original_delta,
+        "actual_addition_paths": sorted(additions),
+        "preserved_original_input_files": original_bindings,
+        "original_input_archives": archives,
+        "original_failure_files": failure_files,
         "event": identity(out / "original_event.json"),
         "source_model_review": manifest["source_model_review"],
         "selected_source_handoff": manifest["selected_source_handoff"],
