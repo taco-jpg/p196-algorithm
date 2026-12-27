@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22C0LowModeNextLayer
+#print axioms UniformSixRelaxationProbe.Query22C0LowModeNextLayer.low_mode_layer_core
+#print axioms UniformSixRelaxationProbe.Query22C0LowModeNextLayer.observed_high_eight_ten_low_mode_layer
