@@ -1,0 +1,571 @@
+import P196.Direct196Nongrowth.ResidualThirdMatchedNinePhase
+import P196.Direct196Nongrowth.ResidualThirdThreeTwelveColumnSeven
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The first non-nine K column carries the complete inherited K/J/C/B frame.
+The earlier interval and every wrap boundary are retained. Correlated exits
+are necessary physical ports, not a claim of integer or actual196 realizability.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+open DecimalDigits FoldedDecimal DecimalZeroGap
+namespace P196.Direct196Nongrowth.ResidualThirdMatchedNineExit
+
+private theorem ng_emission (q : Nat → Nat) (L i : Nat)
+    (hng : carry q L = 0) :
+    nextColumns q L i = output q i + backOutput q L i := by
+  simp only [nextColumns, hng, if_true, columnSum, reflected, backOutput]
+
+private theorem low_bounds (q : Nat → Nat) (i : Nat) :
+    10 * carry q (i+1) ≤ q i + carry q i ∧
+    q i + carry q i ≤ 10 * carry q (i+1) + 9 := by
+  have he := column_equation q i
+  have ho := output_bounded q i
+  omega
+
+private theorem back_bounds (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    10 * backCarry q L i ≤ q i + backCarry q L (i+1) ∧
+    q i + backCarry q L (i+1) ≤ 10 * backCarry q L i + 9 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have ho := output_bounded q (L-1-i)
+  change backOutput q L i ≤ 9 at ho
+  omega
+
+private theorem ng_relation (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hng : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i+1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i+1) := by
+  have ef := column_equation q i
+  have eb := back_column_equation q L i ha.2.2.2.1 hi
+  have ee := ng_emission q L i hng
+  omega
+
+private theorem low_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i ≤ L) : carry q i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 i hi
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 (L-i) (Nat.sub_le _ _)
+
+private theorem four_six_nine_corner
+    (k j c b lk lj lc bk bj bc : Nat)
+    (hKUpper : k ≤ 9) (hJLower : 9 ≤ j)
+    (hCUpper : c ≤ 9) (hBLower : 9 ≤ b)
+    (hBK : bk ≤ 1) (hBJ : bj ≤ 1) (hBC : bc ≤ 1)
+    (hKLow : 10*lk ≤ k+1 ∧ k+1 ≤ 10*lk+9)
+    (hJLow : 10*lj ≤ j ∧ j ≤ 10*lj+9)
+    (hCLow : 10*lc ≤ c+1 ∧ c+1 ≤ 10*lc+9)
+    (hKJ : j+10*lk = 2*k+1+bk)
+    (hJC : c+10*(lj+1) = 2*j+bj)
+    (hCB : b+10*lc = 2*c+1+bc) :
+    k=4 ∨ k=5 ∨ k=6 ∨ k=9 := by
+  have hCLower : 4 ≤ c := by
+    by_cases hSmall : c ≤ 3
+    · have hLo : lc=0 := by omega
+      omega
+    · omega
+  by_cases hNine : k=9
+  · exact Or.inr (Or.inr (Or.inr hNine))
+  · have hEight : k ≤ 8 := by omega
+    have hLoK : lk=0 := by omega
+    by_cases hJNine : j=9
+    · exact Or.inl (by omega)
+    · have hJTen : 10 ≤ j := by omega
+      have hJUpper : j ≤ 18 := by omega
+      have hLoJ : lj=1 := by omega
+      have hK : k=5 ∨ k=6 := by omega
+      rcases hK with hFive | hSix
+      · exact Or.inr (Or.inl hFive)
+      · exact Or.inr (Or.inr (Or.inl hSix))
+
+private theorem ng_nine_zero_low
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hi : i < L) (hZero : carry q L=0)
+    (hNine : q i=9) (hLow : carry q i=0)
+    (hBack : backCarry q L i=1) :
+    nextColumns q L i=9 ∧ carry q (i+1)=0 ∧ backCarry q L (i+1)=1 := by
+  have hl := low_bounds q i
+  have hb := back_bounds q L i hq hi
+  have hbit := back_bit q L (i+1) hq
+  have he := ng_relation q L i hq hi hZero
+  rw [hNine,hLow] at hl
+  rw [hNine,hBack] at hb
+  rw [hNine,hLow,hBack] at he
+  have hLo : carry q (i+1)=0 := by omega
+  have hInner : backCarry q L (i+1)=1 := by omega
+  exact ⟨by omega,hLo,hInner⟩
+
+private theorem ng_nine_one_low_zero_back
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hi : i < L) (hZero : carry q L=0)
+    (hNine : q i=9) (hLow : carry q i=1)
+    (hBack : backCarry q L i=0) :
+    nextColumns q L i=9 ∧ carry q (i+1)=1 ∧ backCarry q L (i+1)=0 := by
+  have hl := low_bounds q i
+  have hb := back_bounds q L i hq hi
+  have he := ng_relation q L i hq hi hZero
+  rw [hNine,hLow] at hl
+  rw [hNine,hBack] at hb
+  rw [hNine,hLow,hBack] at he
+  have hLo : carry q (i+1)=1 := by omega
+  have hInner : backCarry q L (i+1)=0 := by omega
+  exact ⟨by omega,hLo,hInner⟩
+
+private theorem growth_identity (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hg : carry q N = 1)
+    (hi0 : 0 < i) (hi : i < N) :
+    nextColumns q N i + 10 * carry q (N-(i-1)) =
+      output q i + q (i-1) + carry q (N-i) := by
+  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg
+  have hc := column_equation q i
+  have hind : N-i+1 = N-(i-1) := by omega
+  rw [hind] at he
+  omega
+
+private theorem six_forward_window
+    (q g lo back inner out : Nat)
+    (hq : q ≤ 18) (hg : g ≤ 1) (hi : inner ≤ 1)
+    (hLow : 10*lo ≤ q+g ∧ q+g ≤ 10*lo+9)
+    (hBack : 10*back ≤ q+inner ∧ q+inner ≤ 10*back+9)
+    (hEq : out+10*lo = q+6+back)
+    (hCases : out=4 ∨ out=5 ∨ out=6 ∨ out=9) :
+    (q=0 ∧ out=6 ∧ back=0 ∧ lo=0) ∨
+    (q=3 ∧ out=9 ∧ back=0 ∧ lo=0) ∨
+    (q=9 ∧ g=1 ∧ lo=1 ∧
+      ((back=0 ∧ out=5 ∧ inner=0) ∨
+       (back=1 ∧ out=6 ∧ inner=1))) ∨
+    (q=12 ∧ out=9 ∧ back=1 ∧ lo=1) := by
+  have hOutUpper : out ≤ 9 := by omega
+  by_cases hSmall : q ≤ 8
+  · have hLo : lo=0 := by omega
+    have hB : back=0 := by omega
+    rcases hCases with hFour | hFive | hSix | hNine
+    · omega
+    · omega
+    · exact Or.inl ⟨by omega,hSix,hB,hLo⟩
+    · exact Or.inr (Or.inl ⟨by omega,hNine,hB,hLo⟩)
+  · by_cases hNine : q=9
+    · have hLo : lo=1 := by omega
+      have hG : g=1 := by omega
+      have hB : back=0 ∨ back=1 := by omega
+      refine Or.inr (Or.inr (Or.inl ⟨hNine,hG,hLo,?_⟩))
+      rcases hB with hZero | hOne
+      · exact Or.inl ⟨hZero,by omega,by omega⟩
+      · exact Or.inr ⟨hOne,by omega,by omega⟩
+    · have hTen : 10 ≤ q := by omega
+      have hLo : lo=1 := by omega
+      have hB : back=1 := by omega
+      exact Or.inr (Or.inr (Or.inr ⟨by omega,by omega,hB,hLo⟩))
+
+private def NineFrame (k j c b : Nat → Nat) (L i : Nat) : Prop :=
+  carry k i=1 ∧ carry j i=0 ∧ carry c i=1 ∧ carry b i=0 ∧
+  backCarry k L i=0 ∧ backCarry j L i=1 ∧
+  backCarry c L i=0 ∧ backCarry b L i=1
+
+private def ExitPortRows (K J C B F lk lj lc lb bk bj bc bb : Nat) : Prop :=
+  (K=4 ∧ J=9 ∧ C=9 ∧ B=9 ∧ F=9 ∧
+    lk=0 ∧ lj=0 ∧ lc=1 ∧ lb=0 ∧
+    bk=0 ∧ bj=1 ∧ bc=0 ∧ bb=1) ∨
+  (K=5 ∧ J=12 ∧ C=4 ∧ B=9 ∧ F=9 ∧
+    lk=0 ∧ lj=1 ∧ lc=0 ∧ lb=0 ∧
+    bk=1 ∧ bj=0 ∧ bc=0 ∧ bb=1) ∨
+  (K=5 ∧ J=12 ∧ C=4 ∧ B=10 ∧ F=bb ∧
+    lk=0 ∧ lj=1 ∧ lc=0 ∧ lb=1 ∧
+    bk=1 ∧ bj=0 ∧ bc=1) ∨
+  (K=5 ∧ J=12 ∧ C=5 ∧ B=11+bc ∧ F=2+2*bc+bb ∧
+    lk=0 ∧ lj=1 ∧ lc=0 ∧ lb=1 ∧
+    bk=1 ∧ bj=1) ∨
+  (K=6 ∧ J=13 ∧ C=6 ∧ B=13+bc ∧ F=6+2*bc+bb ∧
+    lk=0 ∧ lj=1 ∧ lc=0 ∧ lb=1 ∧
+    bk=0 ∧ bj=0) ∨
+  (K=6 ∧ J=13 ∧ C=7 ∧ B=15+bc ∧ F=10+2*bc+bb ∧
+    lk=0 ∧ lj=1 ∧ lc=0 ∧ lb=1 ∧
+    bk=0 ∧ bj=1) ∨
+  (K=6 ∧ J=14 ∧ C=8 ∧ B=17+bc ∧ F=14+2*bc+bb ∧
+    lk=0 ∧ lj=1 ∧ lc=0 ∧ lb=1 ∧
+    bk=1 ∧ bj=0) ∨
+  (K=6 ∧ J=14 ∧ C=9 ∧ B=9 ∧ F=9 ∧
+    lk=0 ∧ lj=1 ∧ lc=1 ∧ lb=0 ∧
+    bk=1 ∧ bj=1 ∧ bc=0 ∧ bb=1)
+
+private theorem exit_port_rows
+    (K J C B F lk lj lc lb bk bj bc bb : Nat)
+    (hCases : K=4 ∨ K=5 ∨ K=6)
+    (hBK : bk≤1) (hBJ : bj≤1) (hBC : bc≤1) (hBB : bb≤1)
+    (hKLow : 10*lk≤K+1 ∧ K+1≤10*lk+9)
+    (hJLow : 10*lj≤J ∧ J≤10*lj+9)
+    (hCLow : 10*lc≤C+1 ∧ C+1≤10*lc+9)
+    (hBLow : 10*lb≤B ∧ B≤10*lb+9)
+    (hKBack : K+bk≤9)
+    (hJBack : 10≤J+bj ∧ J+bj≤19)
+    (hCBack : C+bc≤9)
+    (hBBack : 10≤B+bb ∧ B+bb≤19)
+    (hKJ : J+10*lk=2*K+1+bk)
+    (hJC : C+10*(lj+1)=2*J+bj)
+    (hCB : B+10*lc=2*C+1+bc)
+    (hBF : F+10*(lb+1)=2*B+bb) :
+    ExitPortRows K J C B F lk lj lc lb bk bj bc bb := by
+  unfold ExitPortRows
+  rcases hCases with hFour | hFive | hSix
+  ·
+    refine Or.inl (⟨hFour, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩) <;> omega
+  · have hJ : J=12 := by omega
+    have hBackK : bk=1 := by omega
+    by_cases hBackJ : bj=0
+    · by_cases hBackC : bc=0
+      ·
+        refine Or.inr (Or.inl (⟨hFive, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)) <;> omega
+      ·
+        refine Or.inr (Or.inr (Or.inl (⟨hFive, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩))) <;> omega
+    ·
+      refine Or.inr (Or.inr (Or.inr (Or.inl (⟨hFive, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)))) <;> omega
+  · by_cases hBackK : bk=0
+    · by_cases hBackJ : bj=0
+      ·
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (⟨hSix, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩))))) <;> omega
+      ·
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (⟨hSix, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩)))))) <;> omega
+    · by_cases hBackJ : bj=0
+      ·
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (⟨hSix, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩))))))) <;> omega
+      ·
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨hSix, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩))))))) <;> omega
+
+private theorem nine_frame_step
+    (k j c b f : Nat → Nat) (L i : Nat)
+    (hk : Admissible L k) (hj : Admissible L j)
+    (hc : Admissible L c) (hb : Admissible L b)
+    (hi : i<L)
+    (hKZero : carry k L=0) (hJZero : carry j L=0)
+    (hCZero : carry c L=0) (hBZero : carry b L=0)
+    (hKJ : nextColumns k L i=j i)
+    (hJC : nextColumns j L i=c i)
+    (hCB : nextColumns c L i=b i)
+    (hBF : nextColumns b L i=f i)
+    (hFrame : NineFrame k j c b L i)
+    (hNine : k i=9) :
+    (j i=9 ∧ c i=9 ∧ b i=9 ∧ f i=9) ∧
+      NineFrame k j c b L (i+1) := by
+  rcases hFrame with ⟨hKL,hJL,hCL,hBL,hKB,hJB,hCBk,hBB⟩
+  have hK := ng_nine_one_low_zero_back k L i hk hi hKZero hNine hKL hKB
+  have hJNine : j i=9 := hKJ.symm.trans hK.1
+  have hJ := ng_nine_zero_low j L i hj hi hJZero hJNine hJL hJB
+  have hCNine : c i=9 := hJC.symm.trans hJ.1
+  have hC := ng_nine_one_low_zero_back c L i hc hi hCZero hCNine hCL hCBk
+  have hBNine : b i=9 := hCB.symm.trans hC.1
+  have hB := ng_nine_zero_low b L i hb hi hBZero hBNine hBL hBB
+  have hFNine : f i=9 := hBF.symm.trans hB.1
+  exact ⟨⟨hJNine,hCNine,hBNine,hFNine⟩,
+    hK.2.1,hJ.2.1,hC.2.1,hB.2.1,hK.2.2,hJ.2.2,hC.2.2,hB.2.2⟩
+
+private theorem physical_exit_ports
+    (k j c b f : Nat → Nat) (L i : Nat)
+    (hk : Admissible L k) (hj : Admissible L j)
+    (hc : Admissible L c) (hb : Admissible L b)
+    (hi : i<L)
+    (hKZero : carry k L=0) (hJZero : carry j L=0)
+    (hCZero : carry c L=0) (hBZero : carry b L=0)
+    (hKJ : nextColumns k L i=j i)
+    (hJC : nextColumns j L i=c i)
+    (hCB : nextColumns c L i=b i)
+    (hBF : nextColumns b L i=f i)
+    (hFrame : NineFrame k j c b L i) (hNotNine : k i≠9) :
+    (k i=4 ∨ k i=5 ∨ k i=6) ∧
+      ExitPortRows (k i) (j i) (c i) (b i) (f i)
+        (carry k (i+1)) (carry j (i+1)) (carry c (i+1)) (carry b (i+1))
+        (backCarry k L (i+1)) (backCarry j L (i+1))
+        (backCarry c L (i+1)) (backCarry b L (i+1)) := by
+  rcases hFrame with ⟨hKL,hJL,hCL,hBL,hKB,hJB,hCBk,hBB⟩
+  have lk := low_bounds k i
+  have lj := low_bounds j i
+  have lc := low_bounds c i
+  have lb := low_bounds b i
+  rw [hKL] at lk
+  rw [hJL,Nat.add_zero] at lj
+  rw [hCL] at lc
+  rw [hBL,Nat.add_zero] at lb
+  have bk := back_bounds k L i hk hi
+  have bj := back_bounds j L i hj hi
+  have bc := back_bounds c L i hc hi
+  have bb := back_bounds b L i hb hi
+  rw [hKB] at bk
+  rw [hJB] at bj
+  rw [hCBk] at bc
+  rw [hBB] at bb
+  have bitK := back_bit k L (i+1) hk
+  have bitJ := back_bit j L (i+1) hj
+  have bitC := back_bit c L (i+1) hc
+  have bitB := back_bit b L (i+1) hb
+  have eK := ng_relation k L i hk hi hKZero
+  have eJ := ng_relation j L i hj hi hJZero
+  have eC := ng_relation c L i hc hi hCZero
+  have eB := ng_relation b L i hb hi hBZero
+  rw [hKJ,hKL,hKB,Nat.add_zero] at eK
+  rw [hJC,hJL,Nat.add_zero,hJB] at eJ
+  rw [hCB,hCL,hCBk,Nat.add_zero] at eC
+  rw [hBF,hBL,Nat.add_zero,hBB] at eB
+  have hCorner := four_six_nine_corner
+    (k i) (j i) (c i) (b i)
+    (carry k (i+1)) (carry j (i+1)) (carry c (i+1))
+    (backCarry k L (i+1)) (backCarry j L (i+1)) (backCarry c L (i+1))
+    (by omega) (by omega) (by omega) (by omega)
+    bitK bitJ bitC lk lj lc eK eJ eC
+  have hCases : k i=4 ∨ k i=5 ∨ k i=6 := by omega
+  refine ⟨hCases,?_⟩
+  exact exit_port_rows (k i) (j i) (c i) (b i) (f i)
+    (carry k (i+1)) (carry j (i+1)) (carry c (i+1)) (carry b (i+1))
+    (backCarry k L (i+1)) (backCarry j L (i+1))
+    (backCarry c L (i+1)) (backCarry b L (i+1))
+    hCases bitK bitJ bitC bitB lk lj lc lb
+    (by omega) (by omega) (by omega) (by omega) eK eJ eC eB
+
+private theorem matched_phase_exit
+    (m k : Nat → Nat) (N i base : Nat)
+    (hm : Admissible N m) (hRoom : 0<i ∧ i<N)
+    (hGrow : carry m N=1) (hMK : nextColumns m N i=k i)
+    (hPrevious : m (i-1)=base+9*carry m i)
+    (hBackPrevious : backCarry m N (i-1)=carry m i)
+    (hCases : k i=4 ∨ k i=5 ∨ k i=6) :
+    (base=3 →
+      ((m i=1+9*carry m (i+1) ∧ k i=4) ∨
+     (m i=2+9*carry m (i+1) ∧ k i=5) ∨
+     (m i=3+9*carry m (i+1) ∧ k i=6)) ∧
+    carry m (i+1)=backCarry m N i) ∧
+    (base=6 →
+      (m i=0 ∧ k i=6 ∧ backCarry m N i=0 ∧ carry m (i+1)=0) ∨
+    (m i=9 ∧ carry m i=1 ∧ carry m (i+1)=1 ∧
+      ((backCarry m N i=0 ∧ k i=5 ∧ backCarry m N (i+1)=0) ∨
+       (backCarry m N i=1 ∧ k i=6 ∧ backCarry m N (i+1)=1)))) := by
+  constructor
+  · intro hBase
+    have hPreviousThree : m (i-1)=3+9*carry m i := by
+      simpa only [hBase] using hPrevious
+    rcases hCases with hFour | hFive | hSix
+    · have hOut : nextColumns m N i=3+1 := hMK.trans hFour
+      have hStep :=
+        P196.Direct196Nongrowth.GrowingMatchedOffset.physical_matched_growing_offset
+          m N i 3 1 (carry m i) hm hRoom hGrow
+          hPreviousThree rfl hBackPrevious hOut ⟨by decide,by decide⟩
+      exact ⟨Or.inl ⟨by omega,hFour⟩,hStep.2⟩
+    · have hOut : nextColumns m N i=3+2 := hMK.trans hFive
+      have hStep :=
+        P196.Direct196Nongrowth.GrowingMatchedOffset.physical_matched_growing_offset
+          m N i 3 2 (carry m i) hm hRoom hGrow
+          hPreviousThree rfl hBackPrevious hOut ⟨by decide,by decide⟩
+      exact ⟨Or.inr (Or.inl ⟨by omega,hFive⟩),hStep.2⟩
+    · have hOut : nextColumns m N i=3+3 := hMK.trans hSix
+      have hStep :=
+        P196.Direct196Nongrowth.GrowingMatchedOffset.physical_matched_growing_offset
+          m N i 3 3 (carry m i) hm hRoom hGrow
+          hPreviousThree rfl hBackPrevious hOut ⟨by decide,by decide⟩
+      exact ⟨Or.inr (Or.inr ⟨by omega,hSix⟩),hStep.2⟩
+  · intro hBase
+    have hGrowth := growth_identity m N i hm hGrow hRoom.1 hRoom.2
+    change nextColumns m N i+10*backCarry m N (i-1)=
+      output m i+m (i-1)+backCarry m N i at hGrowth
+    rw [hMK,hPrevious,hBackPrevious,hBase] at hGrowth
+    have hColumn := column_equation m i
+    have hBalance : k i+10*carry m (i+1)=m i+6+backCarry m N i := by
+      omega
+    have hLow := low_bounds m i
+    have hBack := back_bounds m N i hm hRoom.2
+    have hLowBit := low_bit m N i hm (Nat.le_of_lt hRoom.2)
+    have hInnerBit := back_bit m N (i+1) hm
+    have hFourCases : k i=4 ∨ k i=5 ∨ k i=6 ∨ k i=9 := by omega
+    have hWindow := six_forward_window
+      (m i) (carry m i) (carry m (i+1)) (backCarry m N i)
+      (backCarry m N (i+1)) (k i)
+      (hm.2.2.1 i hRoom.2) hLowBit hInnerBit hLow hBack hBalance hFourCases
+    rcases hWindow with hZero | hThree | hNine | hTwelve
+    · exact Or.inl hZero
+    · omega
+    · exact Or.inr hNine
+    · omega
+
+theorem physical_matched_nine_first_exit
+
+    (m k j c b f : Nat → Nat) (N g : Nat)
+    (hm : Admissible N m)
+    (hk : Admissible (N+1) k)
+    (hj : Admissible (N+1) j)
+    (hc : Admissible (N+1) c)
+    (hb : Admissible (N+1) b)
+    (hRoom : 7 < N)
+    (hMGrow : carry m N=1)
+    (hKZero : carry k (N+1)=0)
+    (hJZero : carry j (N+1)=0)
+    (hCZero : carry c (N+1)=0)
+    (hBZero : carry b (N+1)=0)
+    (hMK : ∀ i, i < N+1 → nextColumns m N i=k i)
+    (hKJ : ∀ i, i < N+1 → nextColumns k (N+1) i=j i)
+    (hJC : ∀ i, i < N+1 → nextColumns j (N+1) i=c i)
+    (hCB : ∀ i, i < N+1 → nextColumns c (N+1) i=b i)
+    (hBF : ∀ i, i < N+1 → nextColumns b (N+1) i=f i)
+    (hM5 : m 5=6+9*g)
+    (hMLow6 : carry m 6=g)
+    (hKLow6 : carry k 6=1)
+    (hJLow6 : carry j 6=0)
+    (hCLow6 : carry c 6=1)
+    (hBLow6 : carry b 6=0)
+    (hKBack6 : backCarry k (N+1) 6=0)
+    (hJBack6 : backCarry j (N+1) 6=1)
+    (hCBack6 : backCarry c (N+1) 6=0)
+    (hBBack6 : backCarry b (N+1) 6=1)
+    (hM6 : m 6=3 ∨ m 6=12) 
+    (hN13 : 13≤N)
+    (hK5 : k 5=12) :
+    ((k 6=9 ∧ j 6=9 ∧ c 6=9 ∧ b 6=9 ∧ f 6=9 ∧
+      carry k 7=1 ∧ carry j 7=0 ∧ carry c 7=1 ∧ carry b 7=0 ∧
+      backCarry k (N+1) 7=0 ∧ backCarry j (N+1) 7=1 ∧
+      backCarry c (N+1) 7=0 ∧ backCarry b (N+1) 7=1) ∧
+    carry m 8=backCarry m N 7 ∧
+    ((m 7=1+9*carry m 8 ∧ k 7=4) ∨
+     (m 7=2+9*carry m 8 ∧ k 7=5) ∨
+     (m 7=3+9*carry m 8 ∧ k 7=6) ∨
+     (m 7=6+9*carry m 8 ∧ k 7=9)) ∧
+    m 7 ≠ 0 ∧ m 7 ≠ 9 ∧
+    (k 7=9 →
+      m 7=6+9*carry m 8 ∧ j 7=9 ∧ c 7=9 ∧ b 7=9 ∧ f 7=9 ∧
+      carry k 8=1 ∧ carry j 8=0 ∧ carry c 8=1 ∧ carry b 8=0 ∧
+      backCarry k (N+1) 8=0 ∧ backCarry j (N+1) 8=1 ∧
+      backCarry c (N+1) 8=0 ∧ backCarry b (N+1) 8=1)) ∧
+    (∃ j, 7≤j ∧ j≤N-5 ∧ k j≠9 ∧
+      (∀ i, 7≤i → i<j → k i=9) ∧
+      (∀ n, 7+n≤j →
+        (P196.Direct196Nongrowth.ResidualThirdMatchedNinePhase.phaseBase n=3 ∨ P196.Direct196Nongrowth.ResidualThirdMatchedNinePhase.phaseBase n=6) ∧
+        m (6+n)=P196.Direct196Nongrowth.ResidualThirdMatchedNinePhase.phaseBase n+9*carry m (7+n) ∧
+        backCarry m N (6+n)=carry m (7+n)) ∧
+      (∀ h, N=2*h → j≤h)) ∧
+    ∃ cut, (7≤cut ∧ cut≤N-5 ∧ k cut≠9 ∧
+      (∀ i, 7≤i → i<cut → k i=9) ∧
+      (∀ n, 7+n≤cut →
+        (P196.Direct196Nongrowth.ResidualThirdMatchedNinePhase.phaseBase n=3 ∨ P196.Direct196Nongrowth.ResidualThirdMatchedNinePhase.phaseBase n=6) ∧
+        m (6+n)=P196.Direct196Nongrowth.ResidualThirdMatchedNinePhase.phaseBase n+9*carry m (7+n) ∧
+        backCarry m N (6+n)=carry m (7+n)) ∧
+      (∀ h, N=2*h → cut≤h)) ∧
+      cut<N-5 ∧
+      (∀ i, 7≤i → i≤cut →
+        carry k i=1 ∧ carry j i=0 ∧ carry c i=1 ∧ carry b i=0 ∧
+  backCarry k (N+1) i=0 ∧ backCarry j (N+1) i=1 ∧
+  backCarry c (N+1) i=0 ∧ backCarry b (N+1) i=1) ∧
+      (∀ i, 7≤i → i<cut →
+        k i=9 ∧ j i=9 ∧ c i=9 ∧ b i=9 ∧ f i=9) ∧
+      (k cut=4 ∨ k cut=5 ∨ k cut=6) ∧
+      (((k cut)=4 ∧ (j cut)=9 ∧ (c cut)=9 ∧ (b cut)=9 ∧ (f cut)=9 ∧
+    (carry k (cut+1))=0 ∧ (carry j (cut+1))=0 ∧ (carry c (cut+1))=1 ∧ (carry b (cut+1))=0 ∧
+    (backCarry k (N+1) (cut+1))=0 ∧ (backCarry j (N+1) (cut+1))=1 ∧ (backCarry c (N+1) (cut+1))=0 ∧ (backCarry b (N+1) (cut+1))=1) ∨
+        ((k cut)=5 ∧ (j cut)=12 ∧ (c cut)=4 ∧ (b cut)=9 ∧ (f cut)=9 ∧
+    (carry k (cut+1))=0 ∧ (carry j (cut+1))=1 ∧ (carry c (cut+1))=0 ∧ (carry b (cut+1))=0 ∧
+    (backCarry k (N+1) (cut+1))=1 ∧ (backCarry j (N+1) (cut+1))=0 ∧ (backCarry c (N+1) (cut+1))=0 ∧ (backCarry b (N+1) (cut+1))=1) ∨
+        ((k cut)=5 ∧ (j cut)=12 ∧ (c cut)=4 ∧ (b cut)=10 ∧ (f cut)=(backCarry b (N+1) (cut+1)) ∧
+    (carry k (cut+1))=0 ∧ (carry j (cut+1))=1 ∧ (carry c (cut+1))=0 ∧ (carry b (cut+1))=1 ∧
+    (backCarry k (N+1) (cut+1))=1 ∧ (backCarry j (N+1) (cut+1))=0 ∧ (backCarry c (N+1) (cut+1))=1) ∨
+        ((k cut)=5 ∧ (j cut)=12 ∧ (c cut)=5 ∧ (b cut)=11+(backCarry c (N+1) (cut+1)) ∧ (f cut)=2+2*(backCarry c (N+1) (cut+1))+(backCarry b (N+1) (cut+1)) ∧
+    (carry k (cut+1))=0 ∧ (carry j (cut+1))=1 ∧ (carry c (cut+1))=0 ∧ (carry b (cut+1))=1 ∧
+    (backCarry k (N+1) (cut+1))=1 ∧ (backCarry j (N+1) (cut+1))=1) ∨
+        ((k cut)=6 ∧ (j cut)=13 ∧ (c cut)=6 ∧ (b cut)=13+(backCarry c (N+1) (cut+1)) ∧ (f cut)=6+2*(backCarry c (N+1) (cut+1))+(backCarry b (N+1) (cut+1)) ∧
+    (carry k (cut+1))=0 ∧ (carry j (cut+1))=1 ∧ (carry c (cut+1))=0 ∧ (carry b (cut+1))=1 ∧
+    (backCarry k (N+1) (cut+1))=0 ∧ (backCarry j (N+1) (cut+1))=0) ∨
+        ((k cut)=6 ∧ (j cut)=13 ∧ (c cut)=7 ∧ (b cut)=15+(backCarry c (N+1) (cut+1)) ∧ (f cut)=10+2*(backCarry c (N+1) (cut+1))+(backCarry b (N+1) (cut+1)) ∧
+    (carry k (cut+1))=0 ∧ (carry j (cut+1))=1 ∧ (carry c (cut+1))=0 ∧ (carry b (cut+1))=1 ∧
+    (backCarry k (N+1) (cut+1))=0 ∧ (backCarry j (N+1) (cut+1))=1) ∨
+        ((k cut)=6 ∧ (j cut)=14 ∧ (c cut)=8 ∧ (b cut)=17+(backCarry c (N+1) (cut+1)) ∧ (f cut)=14+2*(backCarry c (N+1) (cut+1))+(backCarry b (N+1) (cut+1)) ∧
+    (carry k (cut+1))=0 ∧ (carry j (cut+1))=1 ∧ (carry c (cut+1))=0 ∧ (carry b (cut+1))=1 ∧
+    (backCarry k (N+1) (cut+1))=1 ∧ (backCarry j (N+1) (cut+1))=0) ∨
+        ((k cut)=6 ∧ (j cut)=14 ∧ (c cut)=9 ∧ (b cut)=9 ∧ (f cut)=9 ∧
+    (carry k (cut+1))=0 ∧ (carry j (cut+1))=1 ∧ (carry c (cut+1))=1 ∧ (carry b (cut+1))=0 ∧
+    (backCarry k (N+1) (cut+1))=1 ∧ (backCarry j (N+1) (cut+1))=1 ∧ (backCarry c (N+1) (cut+1))=0 ∧ (backCarry b (N+1) (cut+1))=1)) ∧
+      (P196.Direct196Nongrowth.ResidualThirdMatchedNinePhase.phaseBase (cut-7)=3 →
+        ((m cut=1+9*carry m (cut+1) ∧ k cut=4) ∨
+     (m cut=2+9*carry m (cut+1) ∧ k cut=5) ∨
+     (m cut=3+9*carry m (cut+1) ∧ k cut=6)) ∧
+    carry m (cut+1)=backCarry m N cut) ∧
+      (P196.Direct196Nongrowth.ResidualThirdMatchedNinePhase.phaseBase (cut-7)=6 →
+        (m cut=0 ∧ k cut=6 ∧ backCarry m N cut=0 ∧ carry m (cut+1)=0) ∨
+    (m cut=9 ∧ carry m cut=1 ∧ carry m (cut+1)=1 ∧
+      ((backCarry m N cut=0 ∧ k cut=5 ∧ backCarry m N (cut+1)=0) ∨
+       (backCarry m N cut=1 ∧ k cut=6 ∧ backCarry m N (cut+1)=1)))) := by
+  have hOld :=
+    P196.Direct196Nongrowth.ResidualThirdThreeTwelveColumnSeven.physical_three_twelve_column_seven
+      m k j c b f N g hm hk hj hc hb hRoom
+      hMGrow hKZero hJZero hCZero hBZero hMK hKJ hJC hCB hBF
+      hM5 hMLow6 hKLow6 hJLow6 hCLow6 hBLow6
+      hKBack6 hJBack6 hCBack6 hBBack6 hM6
+  have hPhase :=
+    P196.Direct196Nongrowth.ResidualThirdMatchedNinePhase.physical_three_twelve_first_non_nine
+      m k N hm hk hN13 hMGrow hMK hK5 hM6
+  have hOriginalPhase := hPhase
+  rcases hPhase with
+    ⟨cut,hLower,hUpper,hNotNine,hBefore,hRows,hEven⟩
+  have hInitial : NineFrame k j c b (N+1) 7 := by
+    rcases hOld.1 with
+      ⟨_,_,_,_,_,hKL,hJL,hCL,hBL,hKB,hJB,hCBk,hBB⟩
+    exact ⟨hKL,hJL,hCL,hBL,hKB,hJB,hCBk,hBB⟩
+  have hFramesByOffset : ∀ n, 7+n≤cut →
+      NineFrame k j c b (N+1) (7+n) := by
+    intro n
+    induction n with
+    | zero =>
+        intro _
+        simpa only [Nat.add_zero] using hInitial
+    | succ n ih =>
+        intro hNextBound
+        have hPrior := ih (by omega)
+        have hAtRoom : 7+n<N+1 := by omega
+        have hNine := hBefore (7+n) (by omega) (by omega)
+        have hStep := nine_frame_step k j c b f (N+1) (7+n)
+          hk hj hc hb hAtRoom hKZero hJZero hCZero hBZero
+          (hKJ (7+n) hAtRoom) (hJC (7+n) hAtRoom)
+          (hCB (7+n) hAtRoom) (hBF (7+n) hAtRoom) hPrior hNine
+        simpa only [Nat.add_assoc] using hStep.2
+  have hFrames : ∀ i, 7≤i → i≤cut →
+      NineFrame k j c b (N+1) i := by
+    intro i hi hCut
+    have hAt := hFramesByOffset (i-7) (by omega)
+    have hIndex : 7+(i-7)=i := by omega
+    simpa only [hIndex] using hAt
+  have hEarlier : ∀ i, 7≤i → i<cut →
+      k i=9 ∧ j i=9 ∧ c i=9 ∧ b i=9 ∧ f i=9 := by
+    intro i hi hCut
+    have hAtRoom : i<N+1 := by omega
+    have hNine := hBefore i hi hCut
+    have hStep := nine_frame_step k j c b f (N+1) i
+      hk hj hc hb hAtRoom hKZero hJZero hCZero hBZero
+      (hKJ i hAtRoom) (hJC i hAtRoom) (hCB i hAtRoom) (hBF i hAtRoom)
+      (hFrames i hi (Nat.le_of_lt hCut)) hNine
+    exact ⟨hNine,hStep.1⟩
+  have hCutRoom : cut<N+1 := by omega
+  have hExit := physical_exit_ports k j c b f (N+1) cut
+    hk hj hc hb hCutRoom hKZero hJZero hCZero hBZero
+    (hKJ cut hCutRoom) (hJC cut hCutRoom)
+    (hCB cut hCutRoom) (hBF cut hCutRoom)
+    (hFrames cut hLower (Nat.le_refl _)) hNotNine
+  have hReflection := hk.2.2.2.1 5 (by omega)
+  have hRefIndex : N+1-1-5=N-5 := by omega
+  rw [hRefIndex] at hReflection
+  have hRight : k (N-5)=12 := hReflection.symm.trans hK5
+  have hNotEnd : cut≠N-5 := by
+    intro hEnd
+    have hCases := hExit.1
+    rw [hEnd,hRight] at hCases
+    omega
+  have hStrict : cut<N-5 := by omega
+  have hPhaseAt := hRows (cut-7) (by omega)
+  have hAtIndex : 7+(cut-7)=cut := by omega
+  have hPreviousIndex : 6+(cut-7)=cut-1 := by omega
+  rw [hAtIndex,hPreviousIndex] at hPhaseAt
+  have hMExit := matched_phase_exit m k N cut
+    (P196.Direct196Nongrowth.ResidualThirdMatchedNinePhase.phaseBase (cut-7))
+    hm ⟨by omega,by omega⟩ hMGrow (hMK cut hCutRoom)
+    hPhaseAt.2.1 hPhaseAt.2.2 hExit.1
+  exact ⟨hOld,hOriginalPhase,cut,
+    ⟨hLower,hUpper,hNotNine,hBefore,hRows,hEven⟩,
+    hStrict,hFrames,hEarlier,hExit.1,hExit.2,hMExit.1,hMExit.2⟩
+
+#print axioms physical_matched_nine_first_exit
+end P196.Direct196Nongrowth.ResidualThirdMatchedNineExit

@@ -199,3 +199,7 @@ The current source checkpoint is `../CurrentSixForwardAndFiniteExits/`. It inclu
 ## Matched nine phase 和 current seventh column
 
 The current source checkpoint is `../MatchedNinePhaseAndCurrentSeventh/`. Complete source/review material, finite-phase full10, actual-current-seventh full24, 和 the still-uncompiled short-window full71 candidate are preserved there. Read CURRENT_PROGRESS v18 for exact retained hypotheses, source status 和 ownership.
+
+## Finite exit ports 和 short zero windows
+
+The current source checkpoint is `../FiniteExitPortsAndShortWindow/`. It preserves actual-phase24/independent93, complete generic exit37/independent168, short-window71/author404, current-word74/author71, 和 the distinct future native source request. Read CURRENT_PROGRESS v19 for exact scope 和 pending reviews. P196 remains UNDECIDED.

@@ -1,0 +1,174 @@
+import P196.Direct196Nongrowth.GrowingMatchedOffset
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+A finite first non-nine K column, with complete matched3/6 phases of its
+actual growing predecessor M. Reflection of K5=12 supplies a finite endpoint.
+No recurrence, actual196 occurrence, or whole-branch exclusion is asserted.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+open DecimalDigits FoldedDecimal DecimalZeroGap
+namespace P196.Direct196Nongrowth.ResidualThirdMatchedNinePhase
+
+private theorem first_nonzero_upto
+    (q : Nat → Nat) (a n : Nat) (hEnd : q (a+n)≠0) :
+    ∃ j, a ≤ j ∧ j ≤ a+n ∧ q j≠0 ∧
+      ∀ i, a ≤ i → i < j → q i=0 := by
+  induction n generalizing a with
+  | zero =>
+      refine ⟨a,Nat.le_refl _,Nat.le_refl _,hEnd,?_⟩
+      intro i hi hj
+      omega
+  | succ n ih =>
+      by_cases hZero : q a=0
+      · have hIndex : (a+1)+n=a+(n+1) := by omega
+        have hEnd' : q ((a+1)+n)≠0 := by
+          simpa only [hIndex] using hEnd
+        obtain ⟨j,hja,hjb,hj,hpre⟩ := ih (a+1) hEnd'
+        refine ⟨j,by omega,by omega,hj,?_⟩
+        intro i hai hij
+        by_cases hAt : i=a
+        · subst i
+          exact hZero
+        · exact hpre i (by omega) hij
+      · refine ⟨a,Nat.le_refl _,by omega,hZero,?_⟩
+        intro i hi hj
+        omega
+
+def phaseBase : Nat → Nat
+  | 0 => 3
+  | n+1 => 9-phaseBase n
+
+private theorem phaseBase_cases (n : Nat) :
+    phaseBase n=3 ∨ phaseBase n=6 := by
+  induction n with
+  | zero => exact Or.inl rfl
+  | succ n ih =>
+      change 9-phaseBase n=3 ∨ 9-phaseBase n=6
+      rcases ih with hThree | hSix
+      · exact Or.inr (by omega)
+      · exact Or.inl (by omega)
+
+private def MatchedPhase (q : Nat → Nat) (L i base : Nat) : Prop :=
+  q (i-1)=base+9*carry q i ∧
+  backCarry q L (i-1)=carry q i
+
+private theorem three_twelve_initial_phase
+    (q : Nat → Nat) (L : Nat) (hq : Admissible L q)
+    (hRoom : 6<L) (hSix : q 6=3 ∨ q 6=12) :
+    MatchedPhase q L 7 3 := by
+  have hLowEq := column_equation q 6
+  have hLowOutput := output_bounded q 6
+  have hLowBit := carry_bounded q L hq.2.2.1 6 (Nat.le_of_lt hRoom)
+  have hBackEq := back_column_equation q L 6 hq.2.2.2.1 hRoom
+  have hBackOutput := output_bounded q (L-1-6)
+  change backOutput q L 6≤9 at hBackOutput
+  have hInnerBit := carry_bounded q L hq.2.2.1 (L-7) (Nat.sub_le _ _)
+  change backCarry q L 7≤1 at hInnerBit
+  simp only [Nat.reduceAdd] at hLowEq hBackEq
+  change q 6=3+9*carry q 7 ∧ backCarry q L 6=carry q 7
+  rcases hSix with hThree | hTwelve <;> constructor <;> omega
+
+private theorem matched_phase_advance
+    (q : Nat → Nat) (L i base : Nat)
+    (hq : Admissible L q) (hRoom : 0<i ∧ i<L)
+    (hGrow : carry q L=1)
+    (hBase : base=3 ∨ base=6)
+    (hPhase : MatchedPhase q L i base)
+    (hNine : nextColumns q L i=9) :
+    MatchedPhase q L (i+1) (9-base) := by
+  have hOffset : 1≤9-base ∧ 9-base≤8 := by
+    rcases hBase with hThree | hSix <;> omega
+  have hNext : nextColumns q L i=base+(9-base) := by
+    rcases hBase with hThree | hSix <;> omega
+  have hStep :=
+    P196.Direct196Nongrowth.GrowingMatchedOffset.physical_matched_growing_offset
+      q L i base (9-base) (carry q i) hq hRoom hGrow
+      hPhase.1 rfl hPhase.2 hNext hOffset
+  change q (i+1-1)=(9-base)+9*carry q (i+1) ∧
+    backCarry q L (i+1-1)=carry q (i+1)
+  have hIndex : i+1-1=i := by omega
+  rw [hIndex,hStep.2]
+  exact ⟨hStep.1,rfl⟩
+
+theorem physical_three_twelve_first_non_nine
+    (m k : Nat → Nat) (N : Nat)
+    (hm : Admissible N m)
+    (hk : Admissible (N+1) k)
+    (hRoom : 13≤N)
+    (hGrow : carry m N=1)
+    (hMK : ∀ i, i<N+1 → nextColumns m N i=k i)
+    (hK5 : k 5=12)
+    (hM6 : m 6=3 ∨ m 6=12) :
+    ∃ j, 7≤j ∧ j≤N-5 ∧ k j≠9 ∧
+      (∀ i, 7≤i → i<j → k i=9) ∧
+      (∀ n, 7+n≤j →
+        (phaseBase n=3 ∨ phaseBase n=6) ∧
+        m (6+n)=phaseBase n+9*carry m (7+n) ∧
+        backCarry m N (6+n)=carry m (7+n)) ∧
+      (∀ h, N=2*h → j≤h) := by
+  have hReflection := hk.2.2.2.1 5 (by omega)
+  have hRefIndex : N+1-1-5=N-5 := by omega
+  rw [hRefIndex] at hReflection
+  have hRight : k (N-5)=12 := hReflection.symm.trans hK5
+  have hEndIndex : 7+(N-12)=N-5 := by omega
+  have hEnd :
+      (if k (7+(N-12))=9 then (0 : Nat) else 1)≠0 := by
+    rw [hEndIndex,hRight]
+    decide
+  obtain ⟨j,hJLower,hJUpper,hIndicator,hBeforeIndicator⟩ :=
+    first_nonzero_upto (fun i => if k i=9 then 0 else 1)
+      7 (N-12) hEnd
+  have hBound : j≤N-5 := by omega
+  have hNotNine : k j≠9 := by
+    intro hNine
+    apply hIndicator
+    simp only [hNine,if_true]
+  have hBefore : ∀ i, 7≤i → i<j → k i=9 := by
+    intro i hi hij
+    have hZero := hBeforeIndicator i hi hij
+    by_cases hNine : k i=9
+    · exact hNine
+    · simp only [if_neg hNine] at hZero
+      omega
+  have hInitial := three_twelve_initial_phase m N hm (by omega) hM6
+  have hPhases : ∀ n, 7+n≤j →
+      MatchedPhase m N (7+n) (phaseBase n) := by
+    intro n
+    induction n with
+    | zero =>
+        intro _
+        simpa only [Nat.add_zero,phaseBase] using hInitial
+    | succ n ih =>
+        intro hNextBound
+        have hPrevious := ih (by omega)
+        have hNextNine : nextColumns m N (7+n)=9 :=
+          (hMK (7+n) (by omega)).trans (hBefore (7+n) (by omega) (by omega))
+        have hStep := matched_phase_advance m N (7+n) (phaseBase n)
+          hm ⟨by omega,by omega⟩ hGrow (phaseBase_cases n) hPrevious hNextNine
+        simpa only [Nat.add_assoc,phaseBase] using hStep
+  have hRows : ∀ n, 7+n≤j →
+      (phaseBase n=3 ∨ phaseBase n=6) ∧
+      m (6+n)=phaseBase n+9*carry m (7+n) ∧
+      backCarry m N (6+n)=carry m (7+n) := by
+    intro n hn
+    have hAt := hPhases n hn
+    have hIndex : 7+n-1=6+n := by omega
+    refine ⟨phaseBase_cases n,?_⟩
+    simpa only [MatchedPhase,hIndex] using hAt
+  have hEvenNCenter : ∀ h, N=2*h → j≤h := by
+    intro h hWidth
+    by_cases hBeforeCenter : j≤h
+    · exact hBeforeCenter
+    · have hHLower : 7≤h := by omega
+      have hHNine : k h=9 := hBefore h hHLower (by omega)
+      have hParity := hk.2.2.2.2 h (by omega) (by omega)
+      rw [hHNine] at hParity
+      omega
+  exact ⟨j,hJLower,hBound,hNotNine,hBefore,hRows,hEvenNCenter⟩
+
+#print axioms physical_three_twelve_first_non_nine
+end P196.Direct196Nongrowth.ResidualThirdMatchedNinePhase

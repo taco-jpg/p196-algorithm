@@ -1,0 +1,10 @@
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+const dir=resolve(process.argv[2]||".");
+const read=name=>readFileSync(resolve(dir,name),"utf8");
+const manifest=JSON.parse(read("REPRODUCTION.json"));
+const input=JSON.parse(manifest.input_parts.map(read).join(""));
+const report=new Function("input",read(manifest.checker))(input);
+const actual=JSON.stringify(report,null,2)+"\n";
+if(actual!==read(manifest.expected_report))throw Error("Complete independent report mismatch");
+process.stdout.write(JSON.stringify({status:report.status,checks:report.passed,findings:report.findings.length,whole_report_equal:true})+"\n");
