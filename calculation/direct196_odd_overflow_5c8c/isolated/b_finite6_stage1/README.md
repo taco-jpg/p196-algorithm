@@ -19,7 +19,9 @@ The original G run was 52075205974, job161018927794, at dfb46641e52ecfbe3f65cea0
 
 The exact original-four custody descriptor is at d91d554624f8ac26befceff4d7941376076d4bf0, under verification/b_finite6_original_four_completed/original_four.json. Its independent custody review is 18099bb26b58aeb40538fb7f84c6461b09d3c1e1, with 671 checks and sixteen assessments. The exact descriptor is installed separately as original_four.json. Source-origin paths and installation paths are distinct in source_inventory.json.
 
-The selected Short repair is 1d1681dd4909ddf8118452641c8a1acd0c2c0d13, source SHA256 0d3a1a7a24814b7cbbec6a17aa958cdba026f8dfb2d387ef4c27676fa47b547b. It adds a private duplicate-removing evaluator with a proved membership bridge, preserving all four public statements, the complete full4 audit, imports, source options and resource limits. Independent source review e459f326f3058a3aee578eb59b5c63d714f4ff4b passed59 checks. That source review makes no new native or resource-success claim. Thirteen retains its exact ce3ae39b1e094e723e1acfaf692353931d54c60e source and full2 audit.
+The previous selected Short variant0d3a was actually attempted at source2167b3ae575e7b1ecc322f7cf640e5c8bfe24a76, run52090053827/job161066478435. All27 prerequisite commands and6891 tests passed, then its first strict build failed after61.914076848000036seconds with the complete30-byte out-of-memory diagnostic and no source line. No fresh mathematical action completed; Thirteen was unattempted. Exact original evidence is preserved at 1ed3332248a0f05fffff8f798ea0b10eade05e04 under verification/b_finite6_resume_four/original_run_52090053827/. Those successful prerequisite counts are historical for this new candidate and do not replace its own required run.
+
+The newly selected Short repair is a00042a712c7b2271b63d0e195a94e4b0891c2dd, source SHA256 b3bcbf541acdaf6bb81e9e39c7e65af27d08c427cc5581a2fce020c9dd5c322c. It replaces whole-prefix recursive finite evaluation with163 private transition-cover certificates, at most eight prior states each, explicit frontiers, and a symbolic coverage proof. All four public statements, the complete full4 audit, imports, source options and resource limits remain unchanged. Independent source review eaedc301b1c1c737ea1063dba55c7a625d2b9e7f passed197 checks. Its scope is source/API only; actual resource sufficiency remains unmeasured for this revision. The complete previous selected record and its older failed predecessor remain nested in source_inventory.json. Thirteen retains its exact ce3ae39b1e094e723e1acfaf692353931d54c60e source and full2 audit.
 
 ## Original334, ready338 and final340
 
@@ -60,7 +62,7 @@ Historical D4716, E5243, F5828 and originalG6234 outcomes remain historical. The
 ## Native and workflow boundary
 
 The only selected native branch is:
-ci/direct196-b-finite6-resume4-d91d5546-5c8c105226cc
+ci/direct196-b-finite6-resume4-retry2-2167b3ae-5c8c105226cc
 
 The native output directory remains b-finite6-stage-isolated, preserving every original absolute command and log path. The output transporter returns to its exact retained manual form. Native concurrency and disabled cancellation remain unchanged.
 
