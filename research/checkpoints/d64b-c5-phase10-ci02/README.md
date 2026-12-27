@@ -1,0 +1,11 @@
+# C5 continuation through phase10
+
+This concrete temporary CI checks six new original-Q source files after reusing all 89 durably preserved dependency objects. The source closure has 96 modules. The exact known-success Phase17 source is compiled once solely because the previous collector omitted its object body after a private-name audit-wrapper mismatch. This is one explicitly recorded cache reconstruction with zero new mathematical credit. The old object hash is compared and reported; equality is not required, because a new object must independently pass Lean0 and all six exact axiom audits.
+
+The compiler targets, in order, are Phase17 (cache reconstruction), Phase15, Phase14, Phase13, Phase12, Phase11 and Phase10. Their complete source reviews, exact source bytes, dependency bindings, 20 axiom audit names and seven original-Q checks are pinned in ci_input.json and root_expected_chain.json. Six original-Q checks correspond to new mathematical source files. Phase9 and later work are outside this fixed scope. The actual assumptions remain First228 Q, the same k : Fin 3 and the actual phase43 prefix 6,6,8; no new width premise is added.
+
+The two Phase17 private audit names are the exact names observed in the successful original Lean log. The axiom parser and allowed axioms are unchanged. The old wrapper failure and its exact supplement remain in ci5_outcome.json. Both successful Phase21 object bodies are reused; neither Phase21 source is recompiled.
+
+Each compiler invocation has one thread, an 8 GiB address-space limit and 1200-second CPU/wall bounds. The driver stops on the first unsuccessful source or audit and never retries. It saves raw results before audit parsing and copies generated objects for preservation. The collector separates clean objects from quarantined objects. The publisher performs only bounded immutable Git blob writes and prints a small durable manifest; no recovered proof source is executed. The artifact also retains raw outputs. Missing or incomplete evidence is never silently treated as acceptance.
+
+This package remains inert until the independent runtime review and Root's exact candidate, source, cache, ancestry and fresh-ref checks are complete. P196 and unrestricted First228 remain unresolved. Canonical main integration remains separate from this temporary compiler check.
