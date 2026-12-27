@@ -1,0 +1,26 @@
+(function(){
+const copy=x=>JSON.parse(JSON.stringify(x)),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function delta(a,b,path=[]){
+ if(eq(a,b))return [];
+ if(Array.isArray(a)&&Array.isArray(b)){let n=0,z=0;while(n<a.length&&n<b.length&&eq(a[n],b[n]))n++;while(z<a.length-n&&z<b.length-n&&eq(a[a.length-1-z],b[b.length-1-z]))z++;return [{op:"splice",path,index:n,before:copy(a.slice(n,a.length-z)),after:copy(b.slice(n,b.length-z))}];}
+ if(a&&b&&typeof a==="object"&&typeof b==="object"&&!Array.isArray(a)&&!Array.isArray(b)){
+  const ak=Object.keys(a),bk=Object.keys(b);
+  if(eq(ak,bk.slice(0,ak.length))){return ak.flatMap(k=>delta(a[k],b[k],path.concat(k))).concat(bk.slice(ak.length).map(k=>({op:"add",path:path.concat(k),after:copy(b[k])})));}
+ }
+ return [{op:"replace",path,before:copy(a),after:copy(b)}];
+}
+function apply(value,operations,inverse=false){
+ let root=copy(value);const ops=inverse?operations.slice().reverse():operations;
+ for(const o of ops){
+  let holder={value:root},key="value";
+  if(o.path.length){holder=root;for(const p of o.path.slice(0,-1))holder=holder[p];key=o.path[o.path.length-1];}
+  if(o.op==="add"){if(inverse){if(!eq(holder[key],o.after))throw Error("add inverse");delete holder[key];}else{if(Object.hasOwn(holder,key))throw Error("add exists");holder[key]=copy(o.after);}}
+  else if(o.op==="replace"){const before=inverse?o.after:o.before,after=inverse?o.before:o.after;if(!eq(holder[key],before))throw Error("replace preimage");holder[key]=copy(after);}
+  else if(o.op==="splice"){const before=inverse?o.after:o.before,after=inverse?o.before:o.after;if(!eq(holder[key].slice(o.index,o.index+before.length),before))throw Error("splice preimage");holder[key].splice(o.index,before.length,...copy(after));}
+  else throw Error("unknown operation");
+  if(!o.path.length)root=holder[key];
+ }
+ return root;
+}
+return {delta,apply,eq};
+})()

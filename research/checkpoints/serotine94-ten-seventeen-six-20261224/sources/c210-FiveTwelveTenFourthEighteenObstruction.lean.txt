@@ -1,0 +1,129 @@
+import P196.Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Use the complete existing first-three cover on the SAME incoming word.
+The emitted prefix [5,12,10] has fourth coefficient at most17; its growing
+mode has fourth coefficient at most13. In particular fourth18 is impossible.
+No first-three classification, orbit computation, or lookup is repeated.
+-/
+
+namespace Direct196Nongrowth.FiveTwelveTenFourthEighteenObstruction
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def FiveTwelveTenFourthBound (p : Nat → Nat) (L : Nat) : Prop :=
+  FiveLargeIncomingCover p L ∧ Admissible L p ∧ 4 ≤ L ∧
+  nextColumns p L 1 = 12 ∧ nextColumns p L 2 = 10 ∧
+  (carry p L = 1 → nextColumns p L 3 ≤ 13) ∧
+  nextColumns p L 3 ≤ 17
+
+private theorem nongrowing_fourth_bound
+    (X H C Y : Nat) (_hX : X ≤ 18) (_hH : H ≤ 1)
+    (_low : C = X / 10)
+    (_out : Y + 10 * (C + 1) = 2 * X + H) :
+    Y ≤ 17 := by
+  by_cases small : X ≤ 9
+  · have cZero : C = 0 := by omega
+    rw [cZero] at _out
+    omega
+  · have cOne : C = 1 := by omega
+    rw [cOne] at _out
+    omega
+
+theorem five_twelve_ten_fourth_bound
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)
+    (fit : 4 ≤ L) (head : nextColumns p L 0 = 5)
+    (second : nextColumns p L 1 = 12)
+    (third : nextColumns p L 2 = 10) :
+    FiveTwelveTenFourthBound p L := by
+  have oldTail : FiveLargeTarget (nextColumns p L) :=
+    Or.inl ⟨second, third⟩
+  have parent := five_large_incoming_cover p L ha (by omega) head oldTail
+  have parentKeep := parent
+  obtain ⟨_zero, _highOneBound, highTwoBound, highThreeBound,
+    _head, modes⟩ := parentKeep
+  have fitThree : 3 < L := by omega
+  have indexThree : L - 1 - 3 = L - 4 := by omega
+  rcases modes with nongrowing | growing
+  · obtain ⟨noOverflow, _width, _pHead, _lowOne, _highOne, _lowTwo,
+      rows⟩ := nongrowing
+    rcases rows with twelve | seventeen
+    · obtain ⟨_second, _third, _pSecond, _pThird, _highTwo,
+        lowThree, reflectedThree⟩ := twelve
+      have fourthBound := ha.2.2.1 3 fitThree
+      have highFourBound :=
+        carry_bounded p L ha.2.2.1 (L - 4) (Nat.sub_le L 4)
+      have stepThree := folded_carry_transition p L 3 fitThree ha.2.2.2.1
+      have lowFour : carry p 4 = p 3 / 10 := by
+        simpa only [Nat.reduceAdd, lowThree, Nat.add_zero] using stepThree.1
+      have emission := next_column_no_overflow
+        p L 3 fitThree ha.2.2.2.1 noOverflow
+      have fourthLaw : nextColumns p L 3 + 10 * (carry p 4 + 1) =
+          2 * p 3 + carry p (L - 4) := by
+        simpa only [Nat.reduceAdd, indexThree, lowThree, reflectedThree,
+          Nat.add_zero] using emission
+      have upper := nongrowing_fourth_bound (p 3) (carry p (L - 4))
+        (carry p 4) (nextColumns p L 3) fourthBound highFourBound lowFour fourthLaw
+      refine ⟨parent, ha, fit, second, third, ?_, upper⟩
+      intro overflow
+      omega
+    · have wrongSecond := seventeen.1
+      omega
+  · obtain ⟨overflow, _width, _pHead, _lowOne, _second, _third,
+      _pSecond, _lowTwo, pThird, _lowThree⟩ := growing
+    have fitTwo : 2 < L := by omega
+    have indexTwo : L - 1 - 2 = L - 3 := by omega
+    have delayedTwo : extended p L (L - 3) =
+        (p 2 + carry p (L - 3)) % 10 := by
+      simpa only [Nat.reduceAdd, indexTwo] using
+        (folded_delay_update p L 2 fitTwo ha.2.2.2.1)
+    have emission := folded_emission_overflow p L 3 fitThree overflow
+    rw [delayedTwo] at emission
+    have delayBound : (p 2 + carry p (L - 3)) % 10 ≤ 4 := by
+      by_cases highTwoZero : carry p (L - 2) = 0
+      · have value : p 2 = 3 := by omega
+        rw [value]
+        omega
+      · have value : p 2 = 12 := by omega
+        rw [value]
+        omega
+    have residueBound :=
+      Nat.mod_lt (p 3 + carry p 3) (by decide : 0 < 10)
+    have upper : nextColumns p L 3 ≤ 13 := by omega
+    exact ⟨parent, ha, fit, second, third, fun _ => upper, by omega⟩
+
+theorem physical_five_twelve_ten_fourth_bound
+    (p q : Nat → Nat) (LP LQ : Nat)
+    (ha : Admissible LP p) (step : PhysicalStep p q LP LQ)
+    (fit : 4 ≤ LP) (prefixData : Prefix q LQ 5 12 10) :
+    Admissible LP p ∧ PhysicalStep p q LP LQ ∧ 4 ≤ LP ∧
+      Prefix q LQ 5 12 10 ∧ FiveTwelveTenFourthBound p LP ∧ q 3 ≤ 17 := by
+  have width := step.1
+  have targetFit : 4 ≤ LQ := by
+    by_cases noOverflow : carry p LP = 0
+    · have eqWidth : LQ = LP := by
+        simpa only [nextWidth, noOverflow, if_true] using width
+      omega
+    · have eqWidth : LQ = LP + 1 := by
+        simpa only [nextWidth, noOverflow, if_false] using width
+      omega
+  have head : nextColumns p LP 0 = 5 :=
+    (step.2 0 (by omega)).symm.trans prefixData.2.1
+  have second : nextColumns p LP 1 = 12 :=
+    (step.2 1 (by omega)).symm.trans prefixData.2.2.1
+  have third : nextColumns p LP 2 = 10 :=
+    (step.2 2 (by omega)).symm.trans prefixData.2.2.2
+  have bound := five_twelve_ten_fourth_bound p LP ha fit head second third
+  have upper : q 3 ≤ 17 := by
+    rw [step.2 3 (by omega)]
+    exact bound.2.2.2.2.2.2
+  exact ⟨ha, step, fit, prefixData, bound, upper⟩
+
+end Direct196Nongrowth.FiveTwelveTenFourthEighteenObstruction

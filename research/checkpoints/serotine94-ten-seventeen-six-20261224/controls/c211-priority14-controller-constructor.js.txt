@@ -1,0 +1,167 @@
+(function () {
+  "use strict";
+  const exact=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const canonical=value=>JSON.stringify(value,null,2)+"\n";
+  function need(ok,label){if(!ok)throw new Error(label);}
+  function unique(text,span,label){
+    need(typeof span==="string"&&span.length>0,label+": empty span");
+    const i=text.indexOf(span);
+    need(i>=0&&text.indexOf(span,i+span.length)<0,label+": span is not unique");
+    return i;
+  }
+  function apply(text,operations){
+    for(const op of operations){
+      const i=unique(text,op.before,op.name);
+      text=text.slice(0,i)+op.after+text.slice(i+op.before.length);
+    }
+    return text;
+  }
+  function inverse(operations){
+    return operations.slice().reverse().map(op=>({name:op.name,before:op.after,after:op.before}));
+  }
+  function outside(text,operations,side){
+    const cuts=operations.map(op=>({i:unique(text,op[side],op.name+" "+side),n:op[side].length}))
+      .sort((a,b)=>a.i-b.i);
+    for(let j=1;j<cuts.length;j++)need(cuts[j-1].i+cuts[j-1].n<=cuts[j].i,"overlapping spans");
+    let result="",last=0;
+    for(const cut of cuts){result+=text.slice(last,cut.i);last=cut.i+cut.n;}
+    return result+text.slice(last);
+  }
+  function replaceJson(record,operations){
+    const out=JSON.parse(JSON.stringify(record));
+    for(const op of operations){
+      need(Object.prototype.hasOwnProperty.call(out,op.key)&&exact(out[op.key],op.before),"JSON preimage "+op.key);
+      out[op.key]=JSON.parse(JSON.stringify(op.after));
+    }
+    return out;
+  }
+  function build(spec){
+    const base=spec.baseline,t=spec.targets,n=spec.new_original,c=spec.counts;
+    const names=t.map(x=>x.module),ep=t.flatMap(x=>x.endpoints);
+    need(names.length===14&&ep.length===20&&c.explicit_inputs===200,"exact priority14 public scope");
+    need(c.originals===215&&c.legacy===166&&c.raw===48&&c.canonical===1&&c.archives===29&&c.intakes===18,"exact original215 scope");
+    need(names[0]==="P196.Direct196Nongrowth.FiveSixTwoOneTenActualHistory","repaired measured failure first");
+    need(n.names.length===1&&n.names[0]==="P196.Direct196Nongrowth.FiveSixTwoOneEightActualHistory"&&n.targets.length===1,"one measured original");
+    need(n.completed_endpoints===2&&n.completed_explicit_inputs===13&&n.unattempted_modules.length===65,"original partial1 scope");
+    need(n.source_commit==="79aa74bc3553114b89763ed12b68362b66ad8173"&&n.run_id===52141194003&&n.job_id===161230337019&&n.attempt===1,"original tuple");
+    need(n.evidence_commit==="da7f9afc94192282cb56906d169ff690203fb1ec"&&n.archive.part_count===10,"original evidence carrier");
+    need(!names.includes(n.names[0])&&new Set(names).size===14&&new Set(ep).size===20,"distinct targets and restore-only original");
+    need(spec.comparison_base==="65c04074009dfc15152cc169b9ed002d34653964","literal comparison base");
+    need(spec.original_parent.commit===n.evidence_commit&&spec.original_parent.tree==="43ef6c257f5e44fe7d458492ff5d50a12389c009","actual parent");
+    need(spec.conserved_original_roots.length===23&&spec.retained_original_restore_roots.length===3&&spec.requested_roots.length===29,"explicit original root policy");
+    need(t.every(x=>x.imports.every(y=>y.startsWith("P196."))),"no direct fresh toolchain imports");
+    need(spec.foreign_raw_names.length===8&&new Set(spec.foreign_raw_names).size===8,"exact historical RAW8");
+    const runnerOps=[];
+    const add=(name,before,after)=>{need(before!==after,name+": no-op");unique(base.runner,before,name);runnerOps.push({name,before,after});};
+    const line=(prefix)=>{const a=base.runner.split("\n").filter(x=>x.startsWith(prefix));need(a.length===1,"one line "+prefix);return a[0]+"\n";};
+    add("scope_docstring",base.runner.match(/^""".*"""$/m)[0],'"""14-module/20-endpoint priority gate; restore 166 legacy, 48 RAW and one full canonical-report original without proof reruns."""');
+    add("ordered_TARGETS",base.runner.match(/^TARGETS=.*$/m)[0],"TARGETS="+JSON.stringify(names));
+    add("complete_original215_helpers","def preflight():\n",spec.canonical_helper+"\n"+spec.original_context_helper+"\ndef preflight():\n");
+    add("preflight_endpoint_count",'    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==102\n','    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==20\n');
+    add("preflight_full_report_and_18_intakes",line('    assert DEPS["reports"]==[] and len(DEPS["raw_intakes"])==13,'),
+      '    assert DEPS["reports"]=='+JSON.stringify(spec.full_report_rows)+' and len(DEPS["raw_intakes"])==18,"Exact original full report and all18 whole raw contexts are required"\n');
+    add("preflight_original215",'    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==205 and not set(TARGETS)&set(modules)\n','    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==215 and not set(TARGETS)&set(modules)\n');
+    add("preflight_fresh_project_imports",'    assert target_toolchain_imports==DEPS["target_source_toolchain_imports"]==["Lean","Std"]\n','    assert target_toolchain_imports==DEPS["target_source_toolchain_imports"]==[]\n');
+    add("preflight_conserved_current205_roots",'    assert DEPS["requested_roots"]==sorted(set(fresh_roots)|set(retained_roots))\n',
+      '    assert DEPS["conserved_original_restore_roots"]=='+JSON.stringify(spec.conserved_original_roots)+'\n'+
+      '    assert DEPS["requested_roots"]==sorted(set(fresh_roots)|set(retained_roots)|set(DEPS["conserved_original_restore_roots"]))\n');
+    add("preflight_canonical1",'    assert sum(r["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT" for r in modules.values())==0\n','    assert sum(r["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT" for r in modules.values())==1\n');
+    add("preflight_RAW48",'    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==39\n','    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==48\n');
+    add("preflight_receipt_endpoints",'      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":102,"canonical_active_tree_changed":False,\n','      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":20,"canonical_active_tree_changed":False,\n');
+    add("original_view_archives29",'    assert len({row["id"] for row in DEPS["archives"]})==len(DEPS["archives"])==23\n','    assert len({row["id"] for row in DEPS["archives"]})==len(DEPS["archives"])==29\n');
+    add("literal_legacy_empty_report_view",'    assert DEPS["reports"]==legacy["reports"]==[] and legacy["raw_intakes"]==[]\n','    assert legacy["reports"]==[] and legacy["raw_intakes"]==[]\n'+'    assert DEPS["reports"]=='+JSON.stringify(spec.full_report_rows)+'\n');
+    const oldRaw=line('    assert len(raw_rows)==39 and set(raw_rows)==');
+    add("original_view_RAW48_union",oldRaw,'    next67_names='+JSON.stringify(n.names)+'\n'+'    historical_raw_names='+JSON.stringify(spec.foreign_raw_names)+'\n'+oldRaw.replace("==39","==48").replace("+next72_names)","+next72_names+next67_names+historical_raw_names)"));
+    add("original_view_intakes18",'    assert len(DEPS["raw_intakes"])==13 and len({row["id"] for row in DEPS["raw_intakes"]})==13\n','    assert len(DEPS["raw_intakes"])==18 and len({row["id"] for row in DEPS["raw_intakes"]})==18\n');
+    const oldUnion=line('    assert {row["raw_provenance"]["intake_id"] for row in raw_rows.values()}==');
+    const originalBlock=[
+      '    next67_targets='+JSON.stringify(n.targets),
+      '    assert [target["module"] for target in next67_targets]==next67_names',
+      '    assert len(next67_targets)==1 and sum(len(target["endpoints"]) for target in next67_targets)==2',
+      '    next67_pin=DEPS["raw_intakes"][13]',
+      '    assert next67_pin["id"]=='+JSON.stringify(n.intake_id),
+      '    assert {key:next67_pin[key] for key in ["path","blob","bytes","sha256"]}=='+JSON.stringify(n.publication_pin),
+      '    assert next67_pin["path"] in files and all(files[next67_pin["path"]][key]==next67_pin[key] for key in ["blob","bytes","sha256"])',
+      '    next67_data=(ROOT/relative(next67_pin["path"])).read_bytes();match(next67_data,next67_pin,"original next67 partial1 publication")',
+      '    next67=json.loads(next67_data)',
+      '    assert next67["status"]=="EVIDENCE_PREPARED_FOR_SAME_FINITE_BRANCH"',
+      '    assert next67["mathematical_status"]=="incomplete_or_failed" and next67["mathematical_acceptance"] is None',
+      '    assert next67["source_commit"]=='+JSON.stringify(n.source_commit)+' and str(next67["run_id"])=='+JSON.stringify(String(n.run_id))+' and str(next67["attempt"])=='+JSON.stringify(String(n.attempt)),
+      '    assert next67["source_commit"] not in {intake["source_commit"],partial["source_commit"],terminal["source_commit"],continuation["source_commit"],repaired["source_commit"],next14["source_commit"],next18["source_commit"],next27["source_commit"],next34["source_commit"],next49["source_commit"],next63r2["source_commit"],next74r1["source_commit"],next72["source_commit"]}',
+      '    assert "acceptance.json" not in next67["readable_files"]',
+      '    next67_acceptances={name for name in next67["readable_files"] if name.startswith("acceptance-") and name.endswith(".json")}',
+      '    assert next67_acceptances=={"acceptance-"+target["name"]+".json" for target in next67_targets}',
+      '    next67_stage_files={name for name in next67["readable_files"] if name.startswith(("compile-","official-replay-","imported-type-audit-")) and name.endswith((".json",".log"))}',
+      '    assert next67_stage_files==set('+JSON.stringify(n.stage_files)+')',
+      '    next67_failed_module='+JSON.stringify(n.failed_module),
+      '    next67_unattempted_modules='+JSON.stringify(n.unattempted_modules),
+      '    assert len(next67_unattempted_modules)==len(set(next67_unattempted_modules))==65',
+      '    assert not set(next67_unattempted_modules)&set(next67_names+[next67_failed_module])',
+      '    next67_failed_pins='+JSON.stringify({["compile-"+n.failed_module.split(".").pop()+".json"]:n.failed_receipt_pin,["compile-"+n.failed_module.split(".").pop()+".log"]:n.failed_log_pin}),
+      '    assert all(next67["readable_files"][name]==pin for name,pin in next67_failed_pins.items())',
+      '    next67_archive=next(row for row in DEPS["archives"] if row["id"]=='+JSON.stringify(n.archive.id)+')',
+      '    assert next67_archive["bytes"]==next67["archive"]["bytes"]=='+n.archive.bytes,
+      '    assert next67_archive["sha256"]==next67["archive"]["sha256"]=='+JSON.stringify(n.archive.sha256),
+      '    assert len(next67_archive["parts"])==len(next67["archive"]["parts"])=='+n.archive.part_count,
+      '    for declared,published in zip(next67_archive["parts"],next67["archive"]["parts"]):',
+      '        assert all(declared[key]==published[key] for key in ["path","bytes","sha256","index","offset"]) and declared["blob"]==published["blob_sha"]',
+      '    for target in next67_targets:',
+      '        row=raw_rows[target["module"]];raw=row["raw_provenance"]',
+      '        assert row["direct_imports"]==target["imports"] and raw["endpoints"]==target["endpoints"]',
+      '        assert raw["kind"]=="partial94" and raw["intake_id"]==next67_pin["id"]',
+      '        assert raw["source_commit"]==next67["source_commit"] and str(raw["run_id"])=='+JSON.stringify(String(n.run_id))+' and str(raw["attempt"])=='+JSON.stringify(String(n.attempt)),
+      '        assert raw["original_origin"]["evidence_commit"]=='+JSON.stringify(n.evidence_commit)+' and str(raw["original_origin"]["job_id"])=='+JSON.stringify(String(n.job_id)),
+      '        assert raw["original_origin"]["publication"]=='+JSON.stringify(n.publication_pin),
+      '        assert all(row["source"][key]==target["source"][key] for key in ["bytes","sha256"])',
+      '        assert all(raw["audit_source"][key]==target["audit"][key] for key in ["bytes","sha256"])',
+      '        assert all(row["object"][key]==target["object"][key] for key in ["bytes","sha256"])',
+      '        assert row["source"]["archive_id"]==row["object"]["archive_id"]==raw["audit_source"]["archive_id"]==raw["summary"]["archive_id"]==next67_archive["id"]',
+      '        assert raw["summary"]["member"]=="acceptance-"+target["name"]+".json"',
+      '        original=next67["readable_files"][raw["summary"]["member"]]',
+      '        assert all(original[key]==raw["summary"][key] for key in ["bytes","sha256"])',
+      '    assert {row["raw_provenance"]["intake_id"] for row in raw_rows.values()}=={intake_pin["id"],partial_pin["id"],terminal_pin["id"],continuation_pin["id"],repaired_pin["id"],next14_pin["id"],next18_pin["id"],next27_pin["id"],next34_pin["id"],next49_pin["id"],next63r2_pin["id"],next74r1_pin["id"],next72_pin["id"],next67_pin["id"],"branch89","r94-direct-after-four-five-twelve-accepted","r94-direct-requests-seven-ten-retry2-accepted","r94-neutral-left-right-four-six-accepted"}',
+      ''
+    ].join("\n");
+
+    add("original_view_measured_one_and_historical_contexts",oldUnion,originalBlock+'    future_original_closure_binding()\n');
+    add("original_view_saved_current_scope",'      "current_legacy_modules":166,"current_raw_modules":39,"legacy_manifest_files_are_not_current_controls":True,\n',
+      '      "next67_original_target_modules":next67_names,"next67_original_intake":next67_pin,\n'+
+      '      "next67_original_source_commit":next67["source_commit"],"next67_original_global_acceptance":None,\n'+
+      '      "next67_original_failed_module":next67_failed_module,"next67_original_failed_stage":"strict_compile",\n'+
+      '      "next67_original_failure_kind":"deterministic_heartbeat_timeout","next67_original_failure_declaration":"finite_one_ten_cases","next67_original_failure_lines":[61],"next67_original_failure_columns":[36],"next67_original_heartbeat_limit":200000,"next67_original_downstream_unknown_identifier":{"line":90,"column":4},\n'+
+      '      "next67_original_unattempted_modules":next67_unattempted_modules,\n'+
+      '      "next67_original_completed_modules":1,"next67_original_completed_endpoints":2,"next67_original_completed_explicit_inputs":13,\n'+
+      '      "current_legacy_modules":166,"current_raw_modules":48,"current_canonical_modules":1,"legacy_manifest_files_are_not_current_controls":True,\n'+
+      '      "historical_original_context_binding":"priority14-original-ten-context-binding.json","conserved_original_restore_roots":DEPS["conserved_original_restore_roots"],\n');
+    add("restore_full_report_routing",'    schema_context=adapter.prepare(legacy,historical,reports,original_bytes,audit_axioms,ROOT,relative,match,save)\n',
+      '    legacy_reports=canonical_report_legacy_view(DEPS,legacy,reports,MANIFEST)\n'+
+      '    schema_context=adapter.prepare(legacy,historical,legacy_reports,original_bytes,audit_axioms,ROOT,relative,match,save)\n');
+    add("accepted_target_endpoints",'    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==102\n','    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==20\n');
+    add("global_endpoint_count",'      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":102,\n','      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":20,\n');
+    add("global_compilation_replay_audit_counts",'      "fresh_target_compilations":67,"fresh_target_official_replays":67,"explicit_imported_type_audits":102,\n','      "fresh_target_compilations":14,"fresh_target_official_replays":14,"explicit_imported_type_audits":20,\n');
+    add("global_audit_process_examples",'      "fresh_target_imported_audit_processes":67,"explicit_imported_type_examples":102,\n','      "fresh_target_imported_audit_processes":14,"explicit_imported_type_examples":20,\n');
+    const runner=apply(base.runner,runnerOps);
+    need(apply(runner,inverse(runnerOps))===base.runner,"complete runner inverse");
+    need(outside(base.runner,runnerOps,"before")===outside(runner,runnerOps,"after"),"runner outside");
+    const registryOps=[],reg=JSON.parse(base.registry);
+    const replacement={schema:spec.registry_schema,roots:names,modules:names,endpoints:ep,endpoint_modules:Object.fromEntries(t.flatMap(x=>x.endpoints.map(e=>[e,x.module])))};
+    const field=(k,v)=>'  "'+k+'": '+JSON.stringify(v,null,2).split("\n").map((s,i)=>i?"  "+s:s).join("\n")+',';
+    for(const key of Object.keys(replacement)){const before=field(key,reg[key]),after=field(key,replacement[key]);unique(base.registry,before,key);registryOps.push({name:"registry_"+key,before,after});}
+    const registry=apply(base.registry,registryOps);need(apply(registry,inverse(registryOps))===base.registry,"registry inverse");
+    const wfOps=[],wadd=(name,before,after)=>{unique(base.workflow,before,name);wfOps.push({name,before,after});};
+    const watches=rows=>rows.flatMap(x=>[x.source.path,x.audit.path]).map(p=>"      - '"+p+"'\n").join("");
+    wadd("workflow_title","name: P196 R94 next 67 modules 102 endpoints\n","name: P196 R94 priority14 modules 20 endpoints\n");
+    wadd("ordered_source_audit_watches",watches(base.targets),watches(t));
+    wadd("actual_manifest_digest_to_priority14_placeholder","b014d00a35d5dc4d2adad7a81e0cdb9885d0547b08b8697cfc8d1491573552cb",spec.workflow_placeholder);
+    wadd("preflight_scope_label","      - name: Validate 67 targets and unchanged active source tree\n","      - name: Validate 14 targets and unchanged active source tree\n");
+    wadd("native_scope_label","      - name: Compile replay and audit 102 endpoints from 67 modules\n","      - name: Compile replay and audit 20 endpoints from 14 modules\n");
+    wadd("artifact_scope_label","          name: p196-serotine94-c208-next67-targets-","          name: "+spec.artifact_label+"-");
+    wadd("terminal_endpoint_count",'          assert acceptance["endpoint_count"]==102 and acceptance["canonical_verifier_invoked"] is False\n','          assert acceptance["endpoint_count"]==20 and acceptance["canonical_verifier_invoked"] is False\n');
+    const workflowTemplate=apply(base.workflow,wfOps);
+    need(apply(workflowTemplate,inverse(wfOps))===base.workflow,"actual workflow inverse");
+    need(outside(base.workflow,wfOps,"before")===outside(workflowTemplate,wfOps,"after"),"workflow outside");
+    need(workflowTemplate.split(spec.workflow_placeholder).length===2,"unique workflow placeholder");
+    return {runner,registry,workflowTemplate,runnerOperations:runnerOps,registryOperations:registryOps,workflowOperations:wfOps,runnerOutside:outside(base.runner,runnerOps,"before"),workflowOutside:outside(base.workflow,wfOps,"before"),orderedTargetModules:names,orderedEndpoints:ep,orderedWatches:t.flatMap(x=>[x.source.path,x.audit.path]),newOriginalValidationBlock:originalBlock};
+  }
+  return {build,apply,inverse,outside,canonical};
+})()

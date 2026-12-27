@@ -1,0 +1,56 @@
+## R94 checkpoint210 — actual-history q3=4 exclusion source; original success admitted316
+
+P196 remains **UNDECIDED**. No original196 Entry, unrestricted First228 witness, return-cycle closure, or global physical realization is claimed.
+
+### New mathematical result, complete Lean source with independent SOURCE review
+
+The selected theorem
+`Direct196Nongrowth.NineNineElevenNoMiddleFourActual.actual196_nine_nine_eleven_no_middle_four`
+has the same full6 caller as the earlier actual-history theorem: the actual decimal canonical row at time k has prefix [9,9,11] and fourth column in {9,8,17}. Its conclusion preserves the entire `ActualOldestFiveIncomingHistory k d L`, the SAME t,u,v,w,q,a, all widths/canonical representatives/physical maps/clock equations/guarded covers, and appends that the retained q fourth column is not4. No extra ancestry, width, or clock premise is added.
+
+The obstruction is concrete. In the q3=4 arm, the retained oldest u has one of [5,12,10,14], [5,17,0,9], [5,17,0,14]. A predecessor a must be nongrowing with one of [2,16,4,17], [2,18,9,14], [2,18,9,16], with the exact correlated fourth carries. A predecessor b must then start [1,8,2] or [1,9,4]. Neither can itself be a reverse-add image: the same delayed growing digit contributing to the second column forces the third column to be at least6, contradicting at most4. Accepted canonical existence and orbit-step APIs supply the SAME c→b→a→u using the already retained t≥5 and 5≤LA.
+
+Complete source chain, all **NATIVE NOT_RUN**:
+- `FiveLargeFourthIncoming.lean`: source adc23c9669b3f23fde72d251b94797b5d381a064; full6/full9 audit8bbe3ae74eaf9d86c6aecd7fb07da64fbe5b65e5; contract61f94d1529fdc656190c695e5fcefbaf34b7f270; genuine BP50+8 reviewdbab77e7ce31986763684d2caaf8453ebdb58a3b.
+- `FiveLargeFourthThreeStepObstruction.lean`: source0272c9c32db629c72c8ca518dbc1021a4ea2bab7; full6/full7/full17 audit4c2d556269b78f6921f2358fe845b73e5d425edc; contract0964d68fb2b310b28d26e4c504dddb8abc4418cc; genuine PI36static+12math reviewc8c533d291035a51708d1d0ea79abaae1f244c5b.
+- `NineNineElevenNoMiddleFourActual.lean`: selected R1 sourceb9ed3a7ee1730e424602bb7ecfa5287e458fbb32; unchanged full6 auditc3886ae26af9f95c0642e587c07a8a01d2417930; contract6e3eae9da113fdd77245f13e9c3309d2fa823443; genuine BP51+9 review63d1e654d5171e3fff60df0d5e0f22214d289111. Full closure25nodes/38edges,10 historical originals+15 fresh modules,23 endpoints/227 explicit inputs.
+
+The old forward-only physical witness is retained: it supplies u→v→w→q→r but not the three older maps c→b→a→u, so it is not contradicted. Root identified and BP independently corroborated an unavailable supplier in draft86bc73ac8a9d36f09b4ca42775ee98ecc42e5b58. Selected R1 replaces only that predecessor block with already imported public APIs; draft and exact inverse af1b20b72d52b7ed7923b1f9e0c44c8c9cecd9e7 are preserved as unselected history.
+
+### Original native67 result: one newly accepted module, then a measured timeout
+
+[Candidate79aa74bc](https://github.com/taco-jpg/p196-algorithm/commit/79aa74bc3553114b89763ed12b68362b66ad8173), [run52141194003](https://github.com/taco-jpg/p196-algorithm/actions/runs/52141194003), original job161230337019, evidence head[da7f9afc](https://github.com/taco-jpg/p196-algorithm/commit/da7f9afc94192282cb56906d169ff690203fb1ec).
+
+`FiveSixTwoOneEightActualHistory` passed strict Lean4.19 compile, official same-object replay, and complete full5/full8 type/axiom audits (2endpoints/13inputs); measured durations1.434188s/0.769245s/0.317923s. Sourcec06100aef12374d2dc1b62af304c55d09619c7c6, audit2efbe2942d5a39b05f662f444ed4bd1607340c25. Its accepted object is733256B/SHA256 c3d34ec5436b43c1511b37acde541943258523e5251be7355818f5a86d34f6b3. Root37 intakec57ad389d8dd9348a0e2a662feb057d9b6d15728 and genuine independent51 receipt02c8a0cefbe1dcc797bbbcf17b160bfce5240a34 support exact root admission315→316, receipt666f68d7c43e74210fc2677871a79bff19f31216. All205 previous source/object/import tuples remain literal; no accepted proof was rebuilt or replayed.
+
+`FiveSixTwoOneTenActualHistory` hit the measured200000-heartbeat whnf timeout in private `finite_one_ten_cases`. The65 later modules were unattempted; no global67 acceptance. Selected repair e66b216094d738be9b0375dc3641d9568672c081 replaces only that private finite-row tactic with six explicit disjunction constructors. All8 declaration headers, seven other proof bodies, four definitions, two public proofs, imports/options/resources and unchanged full5/full8 audit remain literal. Contract85595dbb653be6178f97f88e4b64d2beb8ff290f, genuine BP49+3 review0aae1ec0b1ca21981197567e390134ca1f571827. Repair native execution pending.
+
+The one original log was acquired exactly once and is permanently CLOSED1: raw1363e423ec49575a0d156bb87764dd5b2fcad701, decodedad2669ac94ff9661b38aba375946bb9e18cd8e56, closurec7c56e140ac599af8097afcb96552de745880902. Evidence has57additions/0modifications/0deletions,45 complete ordinary bodies13,669,422B plus publication/parts manifest and ten opaque-chunk metadata bindings. No opaque payload was read.
+
+### Complementary branches and coordinated native selection
+
+BP's q3=9 full11 source16c173b9e6b813e4961e30e03f306ec6dc37ca30 now has genuine PI40static+12math review8abd3bb856e90d27436986fb2445a9905b48fe54. BP's q3=3 full11 source2a1e628c0a46532bf1dff502f660c22e86219264 is complete in contractaf529db4e64f1f63558c69655f1508440b79e12e; PI peer is pending. These retain whole EarlierFive data and all correlated rows. They are source results, not accepted Lean theorems.
+
+VR is assembling a coherent priority14: repaired OneTen plus frozen future13,14fresh/20endpoints/200inputs,215 original dependencies,29 archives/18 raw intakes/one full canonical report. The65 unattempted old targets remain a literal pending queue98endpoints/655inputs. This is a priority change, not their deletion. The three new q4-exclusion modules above follow that foundation; they are not silently added to the current14. No new candidate/CAS is asserted by this checkpoint.
+
+Direct collaboration: BP is now investigating the remaining q3=3 oldest-u rows using the newly reviewed three-step obstruction; PI prioritizes the genuine14 DATA/control/actual-candidate peer and reviews q3 when available; Root owns source preservation, manifest/candidate guards, original intake and admission. Existing R126 [3,10,14] work and the forward-only witness lane remain separate.
+
+Published checkpoint: [1f397182](https://github.com/taco-jpg/p196-algorithm/commit/1f3971829efc0944bb58aaeea8159b1f5e6098cc), tree6420b688b13fe32e955aab7d3ea663aa0333493a, sole parentda7f9afc94192282cb56906d169ff690203fb1ec. Actual readback passes9checks:75additions/0modifications/0deletions, all7327 parent bindings preserved,7402 complete bindings. Manifest CONTINUATION210.json blobdd9f12ce1e9f8368e0f5c0a054c1b6049e26a9e9; complete runtime/current recovery05aebe283c871933462b4d42d6c2c63c07c869c8. Actual publication receipt4cece71e717a7703ea40d72f1f85a2164be5bce0. No checkpoint ref was moved. Earlier checkpoint209 remains [0ec34f6a](https://github.com/taco-jpg/p196-algorithm/commit/0ec34f6a0159f8a86df56927ac0ab0f752b1aa6b). All current complete source, audits, arguments, contracts, repair inverses, original evidence and closure records are preserved; work continues.
+
+
+**Complementary q3=9 continuation — complete source, native pending:** Root's new full17 `Direct196Nongrowth.FiveLargeThreeStepGrowth.physical_three_step_five_large_forces_growth` proves that the SAME c→b→a→u with the retained fit5 and u prefix [5,12,10] or[5,17,0] forces growth on a→u, exact LU=LA+1, surviving u prefix[5,12,10] and u3≤13. It retains every original input and the whole incoming cover. Selected source23308e5b186de24ebfb472218d5d25cf10f57eac, auditb0f4f50a1c580d7a15eaf73dffc00067ff68bac0, complete contract32c0d44fc2b39d4a9ac3eded17cc3d0bcd785e95, exact R0→R1 public-supplier reuse record3bd9ac91948fbd51f82cb86f5b5c0821f0dc66e4. SourceR0 is preserved as unselected history.
+
+The shared nongrowing obstruction is reused through its existing public endpoints. BP's concurrently completed `five_twelve_ten_fourth_bound` (sourceaf6aa447b7f1bc292bedae1598bb0713abede1c4) supplies the growing fourth≤13 bound directly in rootR1; no duplicate supplier proof is selected. BP's full7/full8 source has independent root16static+7math PASS receipt69c9c440f1e9f58e1c71895ffa075d36502f742d. BP is reviewing the distinct root consumer. This removes three of the q3=9 symbolic oldest-u alternatives under the three older physical edges; the five remaining profiles are [5,12,10,13], [5,12,15,3], [5,12,15,7], [5,17,5,3], [5,17,5,8]. An exact caller-preserving composition is being formalized; no actual occurrence is claimed.
+
+Priority14 source/control/READY assembly is now complete (handoff929bf4b7bb8f5a2b6e775dcb02f6201123a77b36; READY456e94b74397f499683ebc128bc735bbec5a8a1e). Genuine PI DATA review and VR's independent review of root's M constructors are in progress. Current14 remains14; later q4/q3/q9 mathematical sources are preserved separately. The fully qualified namespace above is corrected to `Direct196Nongrowth` (the file module path begins `P196.Direct196Nongrowth`).
+
+
+### Checkpoint211 published; exact older-edge reductions preserved
+
+[Commit e22d11dc](https://github.com/taco-jpg/p196-algorithm/commit/e22d11dcf1d3fa7b2be5e9e88237d50d85020147), tree d03ed43a4f9f58fb162b5448b77c75d4f41c9075, sole parentC210. Actual readback:48ADD/0MOD/0DELETE, all7402 parent bindings retained and7450 complete bindings; actual receiptb92248230c710814c79c84e4c0c8af655e33bcd7. Manifesta40d3d1f91798c56f875ea3efa0b4f0fabd02026; full recovery197397d4a5f58c6357c7232e6d46ef51daf2e974. No ref was moved.
+
+BP's `NineNineElevenMiddleThreeOlderRefinement.nine_nine_eleven_middle_three_older_refinement` full23 (source998740ec7a6c8e57db744f96fe70460691585e78, audit469b58f57aac290efa87a833d23b0405677614cc, contractcd713c075c29a46b272c1d3344f4dd1fdcef68a7) retains the complete q3 parent and SAME older edges, derives fit5, and reduces the q3=3 arm to [5,12,15,8] or[5,17,5,9], preserving the exact low/high fourth carries. Its q3 parent now has independent52 PASS57bbc7762ab83d9c836c715359b7927ddc22895a; composition peer and native remain pending.
+
+Root's `NineNineElevenMiddleNineOlderRefinement.nine_nine_eleven_middle_nine_older_refinement` full23 (source687a63bce337d210a77f9d7a1f86fbfcb44692f9, audit1a85e860eb602e6b1ec68b6b5a3e837b52f966d4, contracte6d4a98f229a37866abdef6d5e7d5b84416e4fe8) now formally retains the whole middle-nine parent and SAME older edges: B1 remains intact; B0 forces A=C=0, oldest row[5,12,10,13], and retains the whole incoming growth record. The general growth supplier has genuine BP52 PASSf5d7f6d8dc86403132fc9d4408b79f88fce70ef4. Composition peer/native remain pending. No actual occurrence or global P196 resolution is claimed.
+
+Priority14 genuine DATA120 db5ce7fa26b1e7a6d78b27763aa987de24e6bdca and genuine root-helper38 8176aa226ce7f00431cbf9a21b0ec0d453848be3 both pass. Root is constructing the concrete manifest/candidate; PI owns actual FINAL. All16 extra manifest identities will be normalized at invocation only, preserving frozen historical records and the complete canonical report. The native branch remains da7f9afc; no priority14 activation has occurred.

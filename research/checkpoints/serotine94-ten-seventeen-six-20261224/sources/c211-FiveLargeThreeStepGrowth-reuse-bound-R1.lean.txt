@@ -1,0 +1,99 @@
+import P196.Direct196Nongrowth.FiveLargeFourthThreeStepObstruction
+import P196.Direct196Nongrowth.FiveTwelveTenFourthEighteenObstruction
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+For the SAME three older physical edges, either eligible oldest-five
+prefix forces growth on its incoming edge. The [5,17,0] alternative is
+therefore impossible, and a surviving [5,12,10] row has fourth at most13.
+Reuse the already reviewed head2 and head1 public obstructions. Preserve
+all words, widths, maps and the complete incoming cover. No actual clock
+or occurrence hypothesis is silently introduced.
+-/
+
+namespace Direct196Nongrowth.FiveLargeThreeStepGrowth
+
+open DecimalDigits FoldedDecimal P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming
+  Direct196Nongrowth.FiveLargeFourthThreeStepObstruction
+  Direct196Nongrowth.FiveTwelveTenFourthEighteenObstruction
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def FiveLargeThreeStepGrowthData
+    (c b a u : Nat → Nat) (LC LB LA LU : Nat) : Prop :=
+  Admissible LC c ∧ Admissible LB b ∧ Admissible LA a ∧
+  PhysicalStep c b LC LB ∧ PhysicalStep b a LB LA ∧
+  PhysicalStep a u LA LU ∧ 5 ≤ LA ∧ u 0 = 5 ∧
+  FiveLargeTarget u ∧ FiveLargeIncomingCover a LA ∧
+  carry a LA = 1 ∧ LU = LA + 1 ∧
+  u 1 = 12 ∧ u 2 = 10 ∧ u 3 ≤ 13
+
+theorem physical_three_step_five_large_forces_growth
+    (c b a u : Nat → Nat) (LC LB LA LU : Nat)
+    (haC : Admissible LC c) (haB : Admissible LB b)
+    (haA : Admissible LA a)
+    (cb : PhysicalStep c b LC LB) (ba : PhysicalStep b a LB LA)
+    (au : PhysicalStep a u LA LU) (fit : 5 ≤ LA)
+    (head : u 0 = 5) (tail : FiveLargeTarget u) :
+    FiveLargeThreeStepGrowthData c b a u LC LB LA LU := by
+  have widthAB : LA ≤ LB + 1 := by
+    have width := ba.1
+    unfold nextWidth at width
+    split at width <;> omega
+  have widthBC : LB ≤ LC + 1 := by
+    have width := cb.1
+    unfold nextWidth at width
+    split at width <;> omega
+  have fitB : 3 ≤ LB := by omega
+  have fitC : 3 ≤ LC := by omega
+  have incoming := physical_five_large_incoming
+    a u LA LU haA au (by omega) head tail
+  have cover := incoming.2.2.2.2.2
+  have coverKeep := cover
+  obtain ⟨_zero, _highOneBound, _highTwoBound, _highThreeBound,
+    _emittedHead, modes⟩ := coverKeep
+  rcases modes with nongrowing | growing
+  · obtain ⟨_ng, _width, aHead, _c1, _d1, _c2, rows⟩ := nongrowing
+    have targetA : TwoLargeLowThirdTarget a := by
+      rcases rows with first | last
+      · obtain ⟨_second, _third, aSecond, aThird, _d2, _c3, _d3⟩ := first
+        exact Or.inl ⟨aSecond, aThird⟩
+      · obtain ⟨_second, _third, aSecond, aThird, _d2, _c3, _d3⟩ := last
+        exact Or.inr ⟨aSecond, aThird⟩
+    have headB : nextColumns b LB 0 = 2 :=
+      (ba.2 0 (by omega)).symm.trans aHead
+    have tailB : TwoLargeLowThirdTarget (nextColumns b LB) := by
+      have keep := targetA
+      unfold TwoLargeLowThirdTarget at keep ⊢
+      rw [ba.2 1 (by omega), ba.2 2 (by omega)] at keep
+      exact keep
+    have ports := two_large_low_third_incoming b LB haB fitB headB tailB
+    obtain ⟨_noGrowth, _sameWidth, bHead, _c1, _d1, _c2, _d2, _c3, rows⟩ := ports
+    have bounds : 8 ≤ b 1 ∧ b 2 ≤ 4 := by
+      rcases rows with first | last <;> omega
+    have headC : nextColumns c LC 0 = 1 :=
+      (cb.2 0 (by omega)).symm.trans bHead
+    have secondC : 8 ≤ nextColumns c LC 1 := by
+      rw [← cb.2 1 (by omega)]
+      exact bounds.1
+    have thirdC : nextColumns c LC 2 ≤ 4 := by
+      rw [← cb.2 2 (by omega)]
+      exact bounds.2
+    exact False.elim (one_large_second_small_third_impossible
+      c LC haC fitC headC secondC thirdC)
+  · obtain ⟨overflow, width, _aHead, _lowOne, second, third,
+      _aSecond, _lowTwo, _aThird, _lowThree⟩ := growing
+    have actualWidth : LU = LA + 1 := au.1.trans width
+    have uSecond : u 1 = 12 := (au.2 1 (by omega)).trans second
+    have uThird : u 2 = 10 := (au.2 2 (by omega)).trans third
+    have bound := five_twelve_ten_fourth_bound
+      a LA haA (by omega) _emittedHead second third
+    have fourth : u 3 ≤ 13 := by
+      rw [au.2 3 (by omega)]
+      exact bound.2.2.2.2.2.1 overflow
+    exact ⟨haC, haB, haA, cb, ba, au, fit, head, tail, cover,
+      overflow, actualWidth, uSecond, uThird, fourth⟩
+
+end Direct196Nongrowth.FiveLargeThreeStepGrowth

@@ -1,0 +1,122 @@
+(function () {
+"use strict";
+const copy=x=>JSON.parse(JSON.stringify(x));
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const need=(v,m)=>{if(!v)throw Error(m);};
+const squash=x=>x.replace(/\s+/g," ").trim();
+function identity(pin,text,u){need(typeof text==="string","complete text");need(u.bytes(text)===pin.bytes&&u.sha256(text)===pin.sha256&&u.git(text)===(pin.blob||pin.blob_sha),"complete text identity "+pin.path);}
+function inputs(header){
+ const m=/^theorem\s+([A-Za-z_][A-Za-z0-9_']*)/.exec(header.trim());need(m,"theorem header");
+ const text=header.trim();let k=m[0].length;const names=[];
+ while(k<text.length){
+  while(/\s/.test(text[k]||"")&&k<text.length)k++;
+  if(text[k]===":")break;
+  need("({[".includes(text[k]),"binder start "+m[1]);
+  const open=text[k],stack=[open];let j=k+1;
+  const close={"(":")","{":"}","[":"]"};let colon=-1;
+  for(;j<text.length&&stack.length;j++){
+   const ch=text[j];if(stack.length===1&&ch===":"&&colon<0)colon=j;
+   if("({[".includes(ch))stack.push(ch);
+   else if(")}]".includes(ch)){need(close[stack.at(-1)]===ch,"balanced binder");stack.pop();}
+  }
+  need(!stack.length,"closed binder");
+  if(open==="("){need(colon>k,"typed explicit binder");names.push(...text.slice(k+1,colon).trim().split(/\s+/));}
+  k=j;
+ }
+ return {name:m[1],ordered_arguments:names,explicit_inputs:names.length,type:text.slice(m[0].length).trim()};
+}
+function auditHeaders(text){
+ const out=[];const re=/^[ \t]*example\b/gm;let m;
+ while((m=re.exec(text))){const end=text.indexOf(":=",m.index);need(end>=0,"audit proof delimiter");out.push(text.slice(m.index,end).trim());}
+ return out;
+}
+function moduleCheck(row,u){
+ const r=row.record,g=row.interface_group;
+ identity(r.source,row.source_text,u);identity(r.audit,row.audit_text,u);
+ const imports=[...row.source_text.matchAll(/^import[ \t]+([^\r\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+ need(equal(imports,r.imports),"exact direct imports "+r.module);
+ need(g.module===r.module&&equal(g.source,r.source),"interface identity "+r.module);
+ const publicNames=[...row.source_text.matchAll(/^[ \t]*theorem[ \t]+([A-Za-z_][A-Za-z0-9_']*)/gm)].map(m=>m[1]);
+ need(equal(publicNames,g.endpoints.map(e=>e.name)),"whole public endpoint list "+r.module);
+ need(equal(r.endpoints,g.endpoints.map(e=>r.module.replace(/^P196\./,"")+"."+e.name)),"qualified endpoint order");
+ const ah=auditHeaders(row.audit_text);need(ah.length===g.endpoints.length,"whole audit count "+r.module);
+ const observed=g.endpoints.map((e,j)=>{
+  need(row.source_text.split(e.complete_header).length===2,"unique complete source header "+e.name);
+  const p=inputs(e.complete_header);
+  need(equal(p.ordered_arguments,e.ordered_arguments)&&p.explicit_inputs===e.explicit_inputs,"whole explicit arguments "+e.name);
+  const at=ah[j].replace(/^example\b/,"").trim(),owner=r.module.replace(/^P196\./,"");
+  const defs=new Set([...row.source_text.matchAll(/^[ \t]*(?:def|abbrev|structure|inductive)[ \t]+([A-Za-z_][A-Za-z0-9_']*)/gm)].map(m=>m[1]));
+  function localType(t){const parts=t.split(owner+".");if(parts.length>1){need(row.source_text.split("\n").some(line=>line.trim()==="namespace "+owner),"exact declaration namespace");for(const s of parts.slice(1)){const n=/^([A-Za-z_][A-Za-z0-9_']*)/.exec(s);need(n&&defs.has(n[1]),"qualified declared public type");}}return parts.join("");}
+  need(squash(localType(p.type))===squash(localType(at)),"complete source/audit type "+e.name);
+  const qual=r.endpoints[j],app=[qual,...p.ordered_arguments].join(" "),shortApp=[e.name,...p.ordered_arguments].join(" "),ns=r.module.replace(/^P196\./,"");
+  const opened=[...row.audit_text.matchAll(/^open[ \t]+([^\r\n]*(?:\r?\n[ \t]+[^\r\n]*)*)/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+  const fullCall=squash(row.audit_text).includes(app),shortCall=opened.includes(ns)&&squash(row.audit_text).includes(shortApp);
+  need(fullCall||shortCall,"ordered audit application with exact namespace "+e.name);
+  need(row.audit_text.split("#print axioms "+qual).length===2,"unique axiom query "+e.name);
+  return {name:e.name,complete_source_header:e.complete_header,complete_audit_header:ah[j],ordered_arguments:p.ordered_arguments,explicit_inputs:p.explicit_inputs,qualified_application:app,observed_application:fullCall?app:shortApp,short_application_namespace:fullCall?null:ns,qualified_axiom_query:"#print axioms "+qual};
+ });
+ return {module:r.module,source:r.source,audit:r.audit,direct_imports:imports,complete_public_interfaces:observed,endpoint_count:observed.length,full_argument_count:observed.reduce((s,e)=>s+e.explicit_inputs,0)};
+}
+function graph(records,roots){
+ const by=new Map(records.map(x=>[x.module,x]));need(by.size===records.length,"unique graph nodes");
+ const state=new Map(),order=[],edges=[],external=[];
+ for(const x of records)for(const dep of x.direct_imports){
+  if(by.has(dep))edges.push({module:x.module,imports:dep});
+  else{need(dep==="Lean"||dep==="Std","missing import "+dep);external.push({module:x.module,imports:dep});}
+ }
+ function visit(n){if(!by.has(n))return;need(state.get(n)!==1,"cycle "+n);if(state.get(n)===2)return;state.set(n,1);by.get(n).direct_imports.forEach(visit);state.set(n,2);order.push(n);}
+ roots.forEach(visit);const reached=new Set(order),es=edges.filter(e=>reached.has(e.module)),xs=external.filter(e=>reached.has(e.module)),ext=[...new Set(xs.map(e=>e.imports))].sort();
+ const rex=[...new Set(ext.concat(ext.includes("Std")?["Lean"]:[]))].sort(),rt=ext.includes("Std")?[{module:"Std",imports:"Lean"}]:[];
+ return {project_nodes:order.length,project_edges:es.length,edges:es,external_edges:xs,topological_order:order,explicit_nodes:order.length+ext.length,explicit_edges:es.length+xs.length,runtime_nodes:order.length+rex.length,runtime_edges:es.length+xs.length+rt.length,runtime_only_edges:rt,unreached:records.map(x=>x.module).filter(n=>!reached.has(n))};
+}
+function build(a,u){
+ const before=a.previous_requirements,rows=a.complete_fresh_source_records;
+ need(before.required_original_collections.modules.length===214,"saved original214");
+ need(rows.length===13&&before.complete_fresh_target_records.length===10,"exact10 plus3 fresh");
+ need(equal(rows.slice(0,10).map(x=>x.record),before.complete_fresh_target_records),"old10 whole records");
+ need(equal(rows.slice(0,10).map(x=>x.interface_group),before.complete_public_interfaces),"old10 whole interfaces");
+ const observed=rows.map(x=>moduleCheck(x,u));
+ const endpoints=observed.reduce((s,x)=>s+x.endpoint_count,0),args=observed.reduce((s,x)=>s+x.full_argument_count,0);
+ need(endpoints===18&&args===187,"derived18/full187");
+ const originals=before.required_original_collections.modules;
+ const names=new Set(originals.map(x=>x.module));need(names.size===214,"unique originals");
+ const freshNames=rows.map(x=>x.record.module);need(new Set(freshNames).size===13&&!freshNames.some(n=>names.has(n)),"disjoint fresh13");
+ const all=originals.map(x=>({module:x.module,direct_imports:copy(x.direct_imports)})).concat(rows.map(x=>({module:x.record.module,direct_imports:copy(x.record.imports)})));
+ const imports=[...new Set(rows.flatMap(x=>x.record.imports).filter(x=>names.has(x)))].sort();
+ const roots=[...new Set(before.conserved_current_original_restore_roots.concat(imports))].sort();
+ const originalGraph=graph(all,roots),minimal=graph(all,freshNames),full=graph(all,roots.concat(freshNames));
+ need(originalGraph.project_nodes===214&&originalGraph.project_edges===359,"unchanged original closure");
+ for(const key of ["edges","external_edges","topological_order"])need(equal(originalGraph[key],before.original_closure_graph[key]),"literal original graph "+key);
+ need(minimal.project_nodes===23&&minimal.project_edges===35,"minimal23/35");
+ need(full.project_nodes===227&&full.project_edges===380&&full.unreached.length===0,"complete227/380");
+ const pos=new Map(full.topological_order.map((n,j)=>[n,j]));
+ for(const r of rows)for(const dep of r.record.imports)if(pos.has(dep))need(pos.get(dep)<pos.get(r.record.module),"topological import");
+ const r=copy(before);
+ r.schema="p196-future-earlier-five-incoming-q9-current205-source-requirements-v1";
+ r.status="SOURCE_ONLY_UNSELECTED_REQUIRES_POST_NEXT67_REBASE";
+ r.inputs=Object.assign(copy(before.inputs),copy(a.current_inputs));
+ r.fresh_import_roots=imports;r.requested_roots=roots;
+ r.original_closure_graph=originalGraph;r.fresh_minimal_graph=minimal;r.full_graph=full;
+ r.complete_fresh_target_records=rows.map(x=>copy(x.record));
+ r.complete_public_interfaces=rows.map(x=>copy(x.interface_group));
+ r.source_reviews=copy(a.source_review_pins);
+ r.source_peer_pending=copy(a.source_peer_pending);
+ r.requirements_builder=copy(a.builder_pin);
+ r.preemption_status="RESUMED_AFTER_ACTUAL_NEXT67_FINAL36; CURRENT67_UNCHANGED";
+ r.context_scope={fresh_modules:13,endpoints,full_explicit_arguments:args,historical_originals_in_minimal_context:10,minimal_project_nodes:23,minimal_project_edges:35,full_required_originals:214,full_project_nodes:227,full_project_edges:380,full_explicit_nodes:full.explicit_nodes,full_explicit_edges:full.explicit_edges,full_runtime_nodes:full.runtime_nodes,full_runtime_edges:full.runtime_edges};
+ r.complete_fresh_sources_and_audits=rows.map(x=>({record:copy(x.record),complete_source:x.source_text,complete_audit:x.audit_text}));
+ r.observed_complete_public_interfaces=observed;
+ r.current_source_review_overlay=copy(a.review_overlay);
+ r.conditional_rebase_inputs=copy(a.conditional_rebase_inputs);
+ r.current67_preservation={candidate:"79aa74bc3553114b89763ed12b68362b66ad8173",tree:"661cbf05b6910c5b8b8d559de57ea083099dc193",sole_parent:"732fe37540a6933e4cdaa01c93cb65ddce66cbc4",mutation:false,native_outcome:null,original_log_acquisition:false};
+ r.future_operative_parent=null;r.future_operative_pool=null;r.future_original_available_pool_selection=null;
+ r.control_integration_requirements=copy(a.control_integration_requirements);
+ need(equal(r.required_original_collections,before.required_original_collections),"whole214 collections literal");
+ need(equal(r.whole_c70_context,before.whole_c70_context)&&equal(r.whole_c60_context,before.whole_c60_context),"whole original contexts literal");
+ need(equal(r.exact_collection_operations,before.exact_collection_operations),"saved4 collection inverses literal");
+ need(equal(r.separate_preserved_old_actual_full6,before.separate_preserved_old_actual_full6),"separate old full6 preserved");
+ need(!JSON.stringify(r.complete_fresh_target_records).includes("Root95TwoFourSeventeenFourthBound"),"no duplicate fresh accepted bound");
+ return r;
+}
+return {build,moduleCheck,inputs,graph};
+})()
