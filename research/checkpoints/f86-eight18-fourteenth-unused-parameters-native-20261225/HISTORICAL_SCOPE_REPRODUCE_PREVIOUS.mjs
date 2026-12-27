@@ -1,0 +1,13 @@
+import fs from "node:fs";import path from "node:path";
+const P=process.argv[2],out=process.argv[3],read=n=>fs.readFileSync(path.join(P,n),"utf8");
+const map=JSON.parse(read("HISTORICAL_SCOPE_OLD_FILE_MAPPING.json"));
+const old=n=>read(map.preserved_overwritten[n]||n),recipe=JSON.parse(old("UNUSED_DATA_INPUT_RECIPE.json"));
+const files=Object.fromEntries(recipe.ordered_text_paths.map(n=>[n,old(n)]));
+const H=eval(files["UNUSED_HASH_HELPERS.js"]+"\n({utf8,sha1bytes,sha256bytes,fingerprint,hashEntries,buildGitTree,canon})");
+let rows=JSON.parse(files["BODY_BINDINGS.json"]).rows.slice();
+for(const n of ["SOURCE_MANIFEST.json","BODY_BINDINGS.json","gate_pins.json","INDEPENDENT_CONTROL_REVIEW.json"])rows.push({path:n,...H.fingerprint(files[n])});
+rows.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+const result=eval(files["UNUSED_AUTHOR_DATA_CHECKER.js"]+"\nverifyUnused51Gate")({files,rows},H);
+const report=JSON.stringify(result,null,2)+"\n";
+if(result.failed||report!==files["UNUSED_AUTHOR_DATA_CHECKS.json"])throw Error("Previous whole author report differs");
+fs.writeFileSync(out,report);console.log(JSON.stringify({status:result.status,checks:result.check_count,failed:result.failed,report:H.fingerprint(report),byte_exact:true}));

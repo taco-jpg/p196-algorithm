@@ -56,6 +56,9 @@ SCOPE = {"accepted_inputs":51,"new_modules":1,"new_endpoints":1,"native_stages":
 LIMITS = {"memory_bytes": 8589934592, "cpu_seconds": 1200,
           "wall_seconds": 1200, "cpus": 1, "stack_bytes": 67108864}
 CODE = ["run_gate.py","runtime_helpers.py","restore_imports.py","consumer_runtime_hydrate.py","original46/run_gate.py","original46/runtime_helpers.py","original46/restore_imports.py","original46/consumer_runtime_hydrate.py","original46/original45/run_gate.py","original46/original45/runtime_helpers.py","original46/original45/restore_imports.py","original46/original45/consumer_runtime_hydrate.py","original46/original45/original43/run_gate.py","original46/original45/original43/original42/run_gate.py","original46/original45/original43/original42/original41/run_gate.py","original46/original45/original43/original42/original41/prior/original40/run_gate.py","original46/original45/prior/accepted44/run_gate.py","prior/five_actual/run_gate.py","prior/equalities51_actual/run_gate.py"]
+HISTORICAL47_CODE = ["run_gate.py","runtime_helpers.py","restore_imports.py","consumer_runtime_hydrate.py","original46/run_gate.py","original46/runtime_helpers.py","original46/restore_imports.py","original46/consumer_runtime_hydrate.py","original46/original45/run_gate.py","original46/original45/runtime_helpers.py","original46/original45/restore_imports.py","original46/original45/consumer_runtime_hydrate.py","original46/original45/original43/run_gate.py","original46/original45/original43/original42/run_gate.py","original46/original45/original43/original42/original41/run_gate.py","original46/original45/original43/original42/original41/prior/original40/run_gate.py","original46/original45/prior/accepted44/run_gate.py"]
+HISTORICAL48_CODE = ["run_gate.py","runtime_helpers.py","restore_imports.py","consumer_runtime_hydrate.py","original46/run_gate.py","original46/runtime_helpers.py","original46/restore_imports.py","original46/consumer_runtime_hydrate.py","original46/original45/run_gate.py","original46/original45/runtime_helpers.py","original46/original45/restore_imports.py","original46/original45/consumer_runtime_hydrate.py","original46/original45/original43/run_gate.py","original46/original45/original43/original42/run_gate.py","original46/original45/original43/original42/original41/run_gate.py","original46/original45/original43/original42/original41/prior/original40/run_gate.py","original46/original45/prior/accepted44/run_gate.py","prior/five_actual/run_gate.py"]
+HISTORICAL49_CODE = ["run_gate.py","runtime_helpers.py","restore_imports.py","consumer_runtime_hydrate.py","original46/run_gate.py","original46/runtime_helpers.py","original46/restore_imports.py","original46/consumer_runtime_hydrate.py","original46/original45/run_gate.py","original46/original45/runtime_helpers.py","original46/original45/restore_imports.py","original46/original45/consumer_runtime_hydrate.py","original46/original45/original43/run_gate.py","original46/original45/original43/original42/run_gate.py","original46/original45/original43/original42/original41/run_gate.py","original46/original45/original43/original42/original41/prior/original40/run_gate.py","original46/original45/prior/accepted44/run_gate.py","prior/five_actual/run_gate.py"]
 EXACT_HELPERS = {
     "runtime_helpers.py": "9d19e6ed73b13e9213d9596601decf76fffa4d242b0d1d9e7eca9b9bf6799429",
     "restore_imports.py": "0797f1f7669fd3077e497491f8192266331b9dfef52d8c5f8e352d35a0d83802",
@@ -460,7 +463,7 @@ def validate_reviewed_original47(packet, pins, helper, restore):
                   row["git_blob_sha1"],
              "Retained actual47 body differs: " + row["original_path"])
     need(review["approved_code_sha256"] ==
-              {name: prior_pins["files"][name] for name in CODE if name != "prior/five_actual/run_gate.py"},
+              {name: prior_pins["files"][name] for name in HISTORICAL47_CODE},
          "Exact prior seventeen-code approval differs")
     return validate_original47_authority(packet, prior_pins, helper, restore)
 
@@ -732,7 +735,7 @@ def validate_original49_authority(packet, pins, helper, restore):
          and prior_review["candidate"]["commit"] == "be7dd4fd86473e649c066b7de38236df559dbdfa"
          and prior_review["approved_scope"] == prior_pins["new_scope"]
          and prior_review["approved_limits"] == LIMITS
-         and prior_review["approved_code_sha256"] == {n: prior_pins["files"][n] for n in CODE}
+         and prior_review["approved_code_sha256"] == {n: prior_pins["files"][n] for n in HISTORICAL48_CODE}
          and prior_review["approved_immutable_input_sha256"] ==
               {n: h for n, h in prior_pins["files"].items() if n != "INDEPENDENT_CONTROL_REVIEW.json"}
          and prior_review["approved_workflow_sha256"] == prior_pins["files"]["WORKFLOW.yml"]
@@ -984,7 +987,7 @@ def validate_original_authority(packet, pins, helper, restore):
          and old_review["status"] == "PASS_EIGHT18_THIRTEENTH_REFLEXIVITY49_SOURCE_CONTROL_REVIEW_INACTIVE"
          and old_review["candidate"]["commit"] == "0b3f70cd30611feebc0c46d4087a420eecefcc9c"
          and old_review["approved_scope"] == old_pins["new_scope"] and old_review["approved_limits"] == LIMITS
-         and old_review["approved_code_sha256"] == {n: old_pins["files"][n] for n in CODE}
+         and old_review["approved_code_sha256"] == {n: old_pins["files"][n] for n in HISTORICAL49_CODE}
          and old_review["approved_immutable_input_sha256"] == {n: h for n, h in old_pins["files"].items() if n != "INDEPENDENT_CONTROL_REVIEW.json"}
          and old_review["approved_workflow_sha256"] == old_pins["files"]["WORKFLOW.yml"]
          and old_review["approved_input_handoff_sha256"] == old_pins["files"]["ACCEPTED49_HANDOFF.json"]
