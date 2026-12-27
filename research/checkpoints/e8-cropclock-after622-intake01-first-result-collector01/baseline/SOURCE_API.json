@@ -1,0 +1,226 @@
+{
+  "schema": "e8-left623-first-selected-result-collector-source-api-v1",
+  "source": {
+    "git_blob": "e3bd58dfc12a4b4aa12e43fe9f7149ee1496b5e8",
+    "sha256": "22d824208088933cb72f1238dd7499700815c830c4673672266503c5d89829ab",
+    "bytes": 33050
+  },
+  "workflow": {
+    "git_blob": "fd816290957a7326244cd18db708e4f3e700a6a3",
+    "sha256": "52697eede8d38b17e8b69db3be7a1af27626e56ccb762562abadc455b877c5fa",
+    "bytes": 3832
+  },
+  "generic_declarations": [
+    {
+      "name": "NoRedirect",
+      "body": "class NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, hdrs, newurl):\n        return None\n\n",
+      "pin": {
+        "git_blob": "168937c542e751cd4140612019dd104a345d2a9f",
+        "sha256": "6d7e7e98f2ac0af6f6b081de78b181b7602067a73adf3c2859139cf326cd8865",
+        "bytes": 141
+      },
+      "current_start_utf16": 2696,
+      "executed_start_utf16": 1779
+    },
+    {
+      "name": "sha",
+      "body": "def sha(data):\n    return hashlib.sha256(data).hexdigest()\n\n",
+      "pin": {
+        "git_blob": "5a6927c8efa3dc8ee557ff5a841fb3e0f7a3772f",
+        "sha256": "62ec5d555c55f75044d8903e6cbafe3f181a87304d3b26eb63e8abe9318134ab",
+        "bytes": 60
+      },
+      "current_start_utf16": 2837,
+      "executed_start_utf16": 1920
+    },
+    {
+      "name": "git_blob",
+      "body": "def git_blob(data):\n    return hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest()\n\n",
+      "pin": {
+        "git_blob": "a6e39ce3927c45ca02dbe8f816337f0719ef5d08",
+        "sha256": "6017364ee05f16bebedae3ff66a63008f8ed95b32181a45443a01bd61a1df0fa",
+        "bytes": 108
+      },
+      "current_start_utf16": 2897,
+      "executed_start_utf16": 1980
+    },
+    {
+      "name": "save",
+      "body": "def save():\n    if RECEIPT is not None:\n        temp = RECEIPT.with_suffix(\".tmp\")\n        temp.write_text(json.dumps(STATE, indent=2, sort_keys=True) + \"\\n\")\n        temp.replace(RECEIPT)\n\n",
+      "pin": {
+        "git_blob": "00e9c1d9486effb046052511ec7e4b7f30560148",
+        "sha256": "a7e36a314f346205baa371fcc1ef1fbcdc6601e6d09b128967f089740f0cb406",
+        "bytes": 190
+      },
+      "current_start_utf16": 3005,
+      "executed_start_utf16": 2088
+    },
+    {
+      "name": "stop",
+      "body": "def stop(signum, frame):\n    signal.setitimer(signal.ITIMER_REAL, 0)\n    raise TimeoutError(\"bounded immutable artifact publication\")\n\n",
+      "pin": {
+        "git_blob": "60e2c941ef2ad86d7c110a236eac03f2b941d21c",
+        "sha256": "0337192ab8898d0c6193f5c94d2cfcec30720c1074c236364eab0d3da0dd6b05",
+        "bytes": 135
+      },
+      "current_start_utf16": 3195,
+      "executed_start_utf16": 2278
+    },
+    {
+      "name": "request",
+      "body": "def request(path, method=\"GET\", body=None, redirect=False):\n    assert path.startswith(\"/\") and not path.startswith(\"//\")\n    if method == \"POST\":\n        assert path in (\"/git/blobs\", \"/git/trees\")\n    else:\n        assert method == \"GET\" and body is None\n        assert path.startswith((\"/actions/\", \"/git/commits/\"))\n    raw = None if body is None else json.dumps(body, separators=(\",\", \":\")).encode()\n    req = urllib.request.Request(\"https://api.github.com/repos/\" + REPO + path,\n        data=raw, method=method, headers={\"Authorization\": \"Bearer \" + TOKEN,\n        \"Accept\": \"application/vnd.github+json\", \"Content-Type\": \"application/json\",\n        \"User-Agent\": \"e8-exact-foundation-artifact-publication\",\n        \"X-GitHub-Api-Version\": \"2022-11-28\"})\n    opener = urllib.request.build_opener(NoRedirect())\n    try:\n        with opener.open(req, timeout=45) as r:\n            assert r.status in (200, 201)\n            data = r.read(8 * 1024**2 + 1)\n            assert len(data) <= 8 * 1024**2\n            return json.loads(data)\n    except urllib.error.HTTPError as err:\n        if redirect and err.code == 302:\n            url = err.headers[\"Location\"]\n            p = urllib.parse.urlsplit(url)\n            assert p.scheme == \"https\" and p.hostname and not p.username and not p.password\n            return url\n        raise RuntimeError(\"GitHub API returned status \" + str(err.code)) from None\n\n",
+      "pin": {
+        "git_blob": "61ac08e6120154731e8c68077804c4408a6b2f25",
+        "sha256": "da077f5359d5a1566d5f42110d8ec04088dfe0b058afc3d6a35b26765e2935e2",
+        "bytes": 1406
+      },
+      "current_start_utf16": 3330,
+      "executed_start_utf16": 2413
+    },
+    {
+      "name": "upload_blob",
+      "body": "def upload_blob(data, label):\n    expected = git_blob(data)\n    record = {\"label\": label, \"bytes\": len(data), \"sha256\": sha(data),\n              \"expected_git_blob\": expected, \"status\": \"STARTED\"}\n    STATE[\"uploads\"].append(record); save()\n    response = request(\"/git/blobs\", \"POST\",\n        {\"encoding\": \"base64\", \"content\": base64.b64encode(data).decode(\"ascii\")})\n    assert response[\"sha\"] == expected\n    record.update(status=\"UPLOADED_EXACT\", git_blob_sha=response[\"sha\"]); save()\n    return expected\n\n",
+      "pin": {
+        "git_blob": "b70fea8371d0c06404554905dc089e4d04514576",
+        "sha256": "0c9a35e6591d7208b4943a51c0d61b116d004ad818c8270acd1c098fd889076e",
+        "bytes": 510
+      },
+      "current_start_utf16": 4736,
+      "executed_start_utf16": 3819
+    },
+    {
+      "name": "download",
+      "body": "def download(aid):\n    size, digest, label = EXPECTED[aid]\n    a = request(\"/actions/artifacts/\" + str(aid))\n    assert a[\"id\"] == aid and a[\"size_in_bytes\"] == size and not a[\"expired\"]\n    assert a[\"digest\"] == \"sha256:\" + digest\n    assert a[\"workflow_run\"][\"id\"] == ORIGINAL_RUN\n    assert a[\"workflow_run\"][\"head_sha\"] == ORIGINAL_HEAD\n    record = {\"artifact_id\": aid, \"bytes\": size, \"sha256\": digest,\n              \"label\": label, \"status\": \"DOWNLOAD_STARTED\"}\n    STATE[\"artifacts\"].append(record); save()\n    url = request(\"/actions/artifacts/\" + str(aid) + \"/zip\", redirect=True)\n    data = bytearray()\n    with urllib.request.build_opener(NoRedirect()).open(\n            urllib.request.Request(url, headers={\"User-Agent\": \"e8-exact-artifact-reader\"}), timeout=45) as r:\n        assert r.status == 200\n        while True:\n            b = r.read(1024**2)\n            if not b: break\n            data.extend(b)\n            assert len(data) <= size\n    assert len(data) == size and sha(data) == digest\n    record[\"status\"] = \"DOWNLOADED_ORIGINAL_BYTES\"; save()\n    return bytes(data)\n\n",
+      "pin": {
+        "git_blob": "a8b5aac0e71c76d9571f0fe508f58e6ee368c27c",
+        "sha256": "b3ad007293ad3d0e3600f51cbbbf077c3a9f8ded08846631e4fe4cd8f140261c",
+        "bytes": 1092
+      },
+      "current_start_utf16": 5246,
+      "executed_start_utf16": 4329
+    }
+  ],
+  "changed_declarations": [
+    "inspect_packed_member",
+    "main"
+  ],
+  "unchanged_acquisition_and_publication": [
+    "request",
+    "upload_blob",
+    "download",
+    "main.flush",
+    "main.add",
+    "main.add_large_packed_member",
+    "main.add_large_fixed_journal_member"
+  ],
+  "new_contracts": [
+    "fixed current result-plan hash de2d081c",
+    "current c458 intake and48add transport",
+    "actual bindings and successor transport cross-binding",
+    "separate upload receipt primary ID/digest/outcomes",
+    "full raw ZIP custody with exactly7 selected primary members",
+    "directory before unchanged expanded cap; no cap increase"
+  ],
+  "caps": {
+    "outer_original_parts_bytes": 4194304,
+    "ordinary_member_bytes": 67108864,
+    "total_expanded_bytes": 536870912,
+    "entry_count": 10000,
+    "fixed_packed_artifact": 17947742986,
+    "fixed_packed_member": "packed/intake_delta_content.zip",
+    "inner_archive_expansion": false,
+    "recompression": false
+  },
+  "resources": {
+    "cpus": 1,
+    "address_space_bytes": 1073741824,
+    "cpu_seconds": 600,
+    "wall_seconds": 1200,
+    "shell_wall_seconds": 1260,
+    "job_minutes": 30
+  },
+  "archive_caps_current": {
+    "outer_original_parts_bytes": 4194304,
+    "ordinary_member_bytes": 67108864,
+    "total_expanded_bytes": 536870912,
+    "entry_count": 10000,
+    "fixed_packed_artifact": 17947742986,
+    "fixed_packed_member": "packed/intake_delta_content.zip",
+    "inner_archive_expansion": false,
+    "recompression": false
+  },
+  "current_semantic_admission": false,
+  "original_actions_by_author": 0,
+  "producer_contract_spans": [
+    {
+      "source": {
+        "git_blob": "25263d03c3a236bcb5f59f00d4cbd23522aa074c",
+        "sha256": "5995e053cc74167a2bd7df459b25f3981a94352c4e2103c444d2ca696a5a52ed",
+        "bytes": 47366
+      },
+      "name": "actual_intake",
+      "start_utf16": 39511,
+      "end_utf16": 42150,
+      "text": "def actual_intake(c):\n    out = c[\"root\"] / \"prefix_intake\"\n    expected = c[\"plan\"][\"expected_result\"]\n    intake_sha = c[\"plan\"][\"result_intake\"][\"plan\"][\"sha256\"]\n    rec = read_json(out / \"intake_receipt.json\")\n    modules = read_json(out / \"modules.json\")\n    path, plan = intake_plan(c)\n    need(rec[\"status\"] == INTAKE_STATUS and rec[\"pairs\"] == expected[\"pairs\"] and len(modules) == expected[\"pairs\"],\n         \"Original intake has not accepted the expected successor\")\n    need(rec[\"accepted_target_count\"] == expected[\"accepted_target_count\"] and\n         rec[\"reused_existing_pair_count\"] == PARENT[\"pairs\"] and\n         rec[\"parent_master_status\"] == expected[\"parent_master_status\"] and rec[\"new_mathematical_results_in_this_intake\"] == 0,\n         \"Original successful Left result scope changed\")\n    need(rec[\"compilers_invoked\"] == rec[\"checkers_invoked\"] == rec[\"graph_queries_invoked\"] == 0,\n         \"Unexpected proof/query activity\")\n    need(rec[\"source_plan_sha256\"] == sha(out / \"source_pins.json\") == intake_sha and\n         rec[\"modules_sha256\"] == sha(out / \"modules.json\") and\n         rec[\"parent_intake_receipt_sha256\"] == PARENT[\"intake_receipt_sha256\"],\n         \"Actual intake metadata binding mismatch\")\n    old_modules = read_json(c[\"root\"] / \"accepted622/intake/modules.json\")\n    names = set(plan[\"transport_artifact\"][\"accepted_target_order\"])\n    need(set(modules) == set(old_modules) | names and not set(old_modules) & names,\n         \"Successor membership differs from complete original prefix\")\n    need(all(modules[name] == item for name, item in old_modules.items()),\n         \"Complete original622 records changed\")\n    parent_receipt = read_json(c[\"root\"] / \"accepted622/intake/intake_receipt.json\")\n    ancestry = rec[\"ancestry\"]\n    need(rec[\"schema\"] == \"e8-native-after-scalar-moving622-receipt-v1\" and\n         \"chain_length\" not in rec and ancestry[\"kind\"] == \"NATIVE_CONTINUATION_OF_FIXED_SCALAR_MOVING622_FOREST\" and\n         ancestry[\"forest\"] == parent_receipt[\"ancestry\"] and\n         ancestry[\"serial_native_edges\"] == 1 and ancestry[\"maximum_effective_ancestry_depth\"] == 17,\n         \"Actual prefix forest ancestry changed\")\n    need(ancestry[\"root_input\"] == {**PARENT, \"intake_path\": PARENT_INTAKE_PATH,\n         \"intake_sha256\": PARENT_INTAKE, \"composition_profile_sha256\": parent_receipt[\"composition_profile_sha256\"]},\n         \"Original fixed622 root identity changed\")\n    return {\"pairs\": expected[\"pairs\"], \"source_plan_sha256\": intake_sha,\n            \"intake_receipt_sha256\": sha(out / \"intake_receipt.json\"),\n            \"modules_sha256\": sha(out / \"modules.json\")}\n\n\n",
+      "git_blob": "2c8540d1a2da970d898d68bc99bd61c0497e6d58",
+      "sha256": "ecf0c3f05936ae5173af749e9dec2b8589eafb313af23f45c8d3e2c59a49ce24",
+      "bytes": 2639
+    },
+    {
+      "source": {
+        "git_blob": "25263d03c3a236bcb5f59f00d4cbd23522aa074c",
+        "sha256": "5995e053cc74167a2bd7df459b25f3981a94352c4e2103c444d2ca696a5a52ed",
+        "bytes": 47366
+      },
+      "name": "pack",
+      "start_utf16": 43396,
+      "end_utf16": 45879,
+      "text": "def pack(c):\n    prior = prior_phase(c, \"intake\", \"ORIGINAL_AFTER622_LEFT_BOUNDARY_INTAKE_PASS\")\n    check_source(c, \"pack-source\")\n    bindings = actual_intake(c)\n    need(bindings == prior[\"actual_intake\"] == read_json(c[\"evidence\"] / \"ACTUAL_INTAKE_BINDINGS.json\"),\n         \"Actual successful intake changed before packing\")\n    out = c[\"root\"] / \"packed\"\n    need(not os.path.lexists(out), \"Preserve previous transport attempt\")\n    command(c, \"fixed-after622-transport\", [sys.executable, str(pinned(c[\"controls\"], HELPERS[\"result_content\"])),\n        \"pack\", *base_arguments(c), \"--input\", str(c[\"root\"] / \"prefix_intake\"),\n        \"--accepted-pairs\", str(bindings[\"pairs\"]), \"--source-plan-sha256\", bindings[\"source_plan_sha256\"],\n        \"--intake-receipt-sha256\", bindings[\"intake_receipt_sha256\"],\n        \"--modules-sha256\", bindings[\"modules_sha256\"], \"--output\", str(out)],\n        c[\"controls\"], LIMITS[\"wall_seconds\"])\n    rec = read_json(out / \"PACK_RECEIPT.json\")\n    need(rec[\"status\"] == \"EXACT_DELTA_CONTENT_TRANSPORT_PACK_PASS\" and\n         rec[\"accepted_input\"] == bindings and rec[\"producer_sha256\"] == OUTPUT_TRANSPORT,\n         \"Original exact transport pack did not pass\")\n    need(rec[\"original_receipts_rewritten\"] is False and rec[\"proof_or_intake_invocations\"] == 0,\n         \"Transport changed original provenance\")\n    exact_archive(out / \"intake_delta_content.zip\",\n        {\"bytes\": rec[\"delta_archive_bytes\"], \"sha256\": rec[\"delta_archive_sha256\"]})\n    need(sha(out / \"MANIFEST.json\") == rec[\"delta_manifest_sha256\"] and\n         sha(out / \"INVENTORY.json\") == rec[\"inventory_sha256\"], \"Actual transport metadata mismatch\")\n    files = {}\n    for name in (\"PACK_STARTED.json\", \"INVENTORY.json\", \"MANIFEST.json\",\n                 \"intake_delta_content.zip\", \"PACK_RECEIPT.json\"):\n        path = out / name\n        files[name] = {\"bytes\": path.stat().st_size, \"sha256\": sha(path)}\n    need(actual_intake(c) == bindings, \"Intake changed while transport was packed\")\n    check_source(c, \"pack-final\")\n    record = {\"status\": \"EXACT_SUCCESSOR_INTAKE_TRANSPORT_PASS\", \"actual_intake\": bindings,\n        \"base_archive\": BASE_ZIP, \"base_manifest_sha256\": BASE_MANIFEST, \"files\": files,\n        \"original_master_status\": c[\"plan\"][\"expected_result\"][\"parent_master_status\"], \"compiler_invocations\": 0,\n        \"checker_invocations\": 0, \"query_invocations\": 0}\n    write_json(c[\"evidence\"] / \"SUCCESSOR_TRANSPORT_BINDINGS.json\", record)\n    return record\n\n\n",
+      "git_blob": "ed2907e2a67880e6f89b3ca95781411549e28b40",
+      "sha256": "88711ca8e75388372a072fd65e32959d8be3caf516d4755483f52c81ca6587db",
+      "bytes": 2483
+    },
+    {
+      "source": {
+        "git_blob": "48add92f70cab692fe1da801a2eaf7677b4e9805",
+        "sha256": "a0b48d107fc983b6b2b5ac8c387f1af675cce058cbb8b824b21313923a8b8390",
+        "bytes": 15491
+      },
+      "name": "original_input",
+      "start_utf16": 2809,
+      "end_utf16": 3640,
+      "text": "def original_input(root, c):\n    for name, key in PIN_KEYS.items():\n        assert sha(regular(root / name)) == c[key]\n    source_plan = parse((root / \"source_pins.json\").read_bytes())\n    receipt = parse((root / \"intake_receipt.json\").read_bytes())\n    modules = parse((root / \"modules.json\").read_bytes())\n    assert isinstance(source_plan, dict) and isinstance(modules, dict)\n    assert source_plan[\"intake_path\"] == INTAKE_PATH\n    assert source_plan[\"intake_sha256\"] == INTAKE_SHA\n    assert len(modules) == c[\"pairs\"] == receipt[\"pairs\"]\n    assert receipt[\"status\"] == INTAKE_STATUS\n    assert receipt[\"source_plan_sha256\"] == c[\"source_plan_sha256\"]\n    assert receipt[\"modules_sha256\"] == c[\"modules_sha256\"]\n    assert receipt[\"compilers_invoked\"] == receipt[\"checkers_invoked\"] == receipt[\"graph_queries_invoked\"] == 0\n\n",
+      "git_blob": "f06dc34e3949ab19ed9f49a063cc6ddecae05d5f",
+      "sha256": "dc1f2fd375ddef6d357d7441d3544c72780958f258b2450f4da006b93702d3c8",
+      "bytes": 831
+    },
+    {
+      "source": {
+        "git_blob": "48add92f70cab692fe1da801a2eaf7677b4e9805",
+        "sha256": "a0b48d107fc983b6b2b5ac8c387f1af675cce058cbb8b824b21313923a8b8390",
+        "bytes": 15491
+      },
+      "name": "pack",
+      "start_utf16": 6938,
+      "end_utf16": 11117,
+      "text": "def pack(a):\n    old, archive, base = base_context(a)\n    c = contract(a)\n    source = Path(a.input).absolute()\n    assert source == source.resolve() and source.is_dir() and not source.is_symlink()\n    original_input(source, c)\n    files, directories = old.tree(source)\n    mode = stat.S_IMODE(source.stat().st_mode)\n    inv = {\"schema\": INVENTORY_SCHEMA, \"input_root\": str(source),\n        \"input_root_mode\": mode, \"accepted_input\": c, \"files\": files,\n        \"directories\": directories, \"input_pins\": {n:files[n] for n in PIN_KEYS},\n        \"source_receipt_bytes_preserved\": True, \"base_archive\": BASE}\n    invraw = encoded(inv); invhash = hashlib.sha256(invraw).hexdigest()\n    first = {}\n    for n, b in sorted(files.items()): first.setdefault(b[\"sha256\"], n)\n    objects = {h:files[n][\"bytes\"] for h,n in first.items()}\n    m = {\"schema\": SCHEMA, \"base_archive\": BASE, \"accepted_pairs\": c[\"pairs\"],\n        \"root_mode\": mode, \"files\": files, \"directories\": directories,\n        \"objects\": objects,\n        \"delta_objects\": {h:s for h,s in objects.items() if h not in base[\"objects\"]},\n        \"input_pins\": inv[\"input_pins\"], \"inventory_sha256\": invhash}\n    validate(m, base, c, old)\n    raw = encoded(m); mh = hashlib.sha256(raw).hexdigest()\n    out = fresh(a.output, [source, archive, regular(a.base_helper)])\n    started = time.monotonic()\n    record(out / \"PACK_STARTED.json\", {\"status\":\"STARTED\", \"base_archive\":BASE,\n        \"input_contract\":c, \"inventory_sha256\":invhash, \"manifest_sha256\":mh})\n    try:\n        (out / \"INVENTORY.json\").write_bytes(invraw)\n        delta = out / \"intake_delta_content.zip\"\n        with zipfile.ZipFile(delta, \"x\", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:\n            entries = [(\"MANIFEST.json\",None)] + [(old.obj(h),h) for h in sorted(m[\"delta_objects\"])]\n            for name,h in entries:\n                info = zipfile.ZipInfo(name, STAMP); info.create_system = 3\n                info.external_attr = (stat.S_IFREG | 0o644) << 16\n                info.compress_type = zipfile.ZIP_DEFLATED; info._compresslevel = 9\n                with z.open(info, \"w\", force_zip64=True) as target:\n                    if h is None: target.write(raw)\n                    else:\n                        with regular(source / first[h]).open(\"rb\") as stream:\n                            old.stream_check(stream, m[\"delta_objects\"][h], h, target)\n        with zipfile.ZipFile(delta) as z:\n            assert inspect_delta(z, mh, base, c, old) == m\n            for h,size in m[\"delta_objects\"].items():\n                with z.open(old.obj(h)) as stream: old.stream_check(stream, size, h)\n        assert old.tree(source) == (files, directories)\n        assert stat.S_IMODE(source.stat().st_mode) == mode\n        original_input(source, c)\n        assert archive.stat().st_size == BASE[\"bytes\"] and sha(archive) == BASE[\"sha256\"]\n        assert sha(regular(a.base_helper)) == BASE_HELPER_SHA\n        (out / \"MANIFEST.json\").write_bytes(raw)\n\n        result = {\"status\":\"EXACT_DELTA_CONTENT_TRANSPORT_PACK_PASS\", \"base_archive\":BASE,\n            \"delta_archive\":delta.name, \"delta_archive_bytes\":delta.stat().st_size,\n            \"delta_archive_sha256\":sha(delta), \"delta_manifest_bytes\":len(raw),\n            \"delta_manifest_sha256\":mh, \"inventory_sha256\":invhash, \"accepted_input\":c,\n            \"files\":len(files), \"directories\":len(directories), \"unique_objects\":len(objects),\n            \"delta_objects\":len(m[\"delta_objects\"]),\n            \"reused_base_objects\":len(objects)-len(m[\"delta_objects\"]),\n            \"restored_file_bytes\":sum(b[\"bytes\"] for b in files.values()),\n            \"delta_content_bytes\":sum(m[\"delta_objects\"].values()),\n            \"original_source_unchanged\":True, \"original_receipts_rewritten\":False,\n            \"base_archive_modified\":False, \"proof_or_intake_invocations\":0,\n            \"producer_sha256\":sha(Path(__file__)), \"seconds\":time.monotonic()-started}\n        record(out / \"PACK_RECEIPT.json\", result)\n        print(json.dumps(result, sort_keys=True))\n    except BaseException as error:\n        record(out / \"PACK_FAILURE.json\", {\"status\":\"FAILED_NOT_ACCEPTED\",\"error\":repr(error)})\n        raise\n\n",
+      "git_blob": "ff2f12d51547edb92fd701dc30af5f33c5fbbe4e",
+      "sha256": "43b1e46188081121edc654c2b85c6fa40a483b4ac4d4136d111f484dad90c836",
+      "bytes": 4179
+    },
+    {
+      "source": {
+        "git_blob": "48add92f70cab692fe1da801a2eaf7677b4e9805",
+        "sha256": "a0b48d107fc983b6b2b5ac8c387f1af675cce058cbb8b824b21313923a8b8390",
+        "bytes": 15491
+      },
+      "name": "restore",
+      "start_utf16": 11117,
+      "end_utf16": 14362,
+      "text": "def restore(a):\n    old, archive, base = base_context(a)\n    c = contract(a)\n    delta = regular(a.delta_archive)\n    assert type(a.delta_archive_bytes) is int and a.delta_archive_bytes > 0\n    assert delta.stat().st_size == a.delta_archive_bytes\n    assert sha(delta) == digest(a.delta_archive_sha256)\n    with zipfile.ZipFile(delta) as z:\n        m = inspect_delta(z, a.delta_manifest_sha256, base, c, old)\n    out = fresh(a.output, [archive, delta, regular(a.base_helper)])\n    started = time.monotonic()\n    record(out / \"RESTORATION_STARTED.json\", {\"status\":\"STARTED\",\n        \"base_archive\":BASE, \"delta_archive_sha256\":a.delta_archive_sha256,\n        \"delta_manifest_sha256\":a.delta_manifest_sha256, \"accepted_input\":c})\n    try:\n        with zipfile.ZipFile(archive) as bz, zipfile.ZipFile(delta) as dz:\n            assert old.inspect(bz, BASE[\"manifest_sha256\"]) == base\n            assert inspect_delta(dz, a.delta_manifest_sha256, base, c, old) == m\n            payload = out / \"intake\"; payload.mkdir()\n            for n in sorted(m[\"directories\"], key=lambda s:(s.count(\"/\"),s)):\n                (payload / n).mkdir()\n            for n,b in sorted(m[\"files\"].items()):\n                h = b[\"sha256\"]\n                selected = bz if h in base[\"objects\"] else dz\n                assert h in base[\"objects\"] or h in m[\"delta_objects\"]\n                p = payload / n\n                with selected.open(old.obj(h)) as stream, p.open(\"xb\") as target:\n                    old.stream_check(stream, b[\"bytes\"], h, target)\n                p.chmod(b[\"mode\"])\n            for n in sorted(m[\"directories\"], key=lambda s:(-s.count(\"/\"),s)):\n                (payload / n).chmod(m[\"directories\"][n])\n            payload.chmod(m[\"root_mode\"])\n        assert old.tree(payload) == (m[\"files\"],m[\"directories\"])\n        assert stat.S_IMODE(payload.stat().st_mode) == m[\"root_mode\"]\n        original_input(payload,c)\n        assert archive.stat().st_size == BASE[\"bytes\"] and sha(archive) == BASE[\"sha256\"]\n        assert delta.stat().st_size == a.delta_archive_bytes and sha(delta) == a.delta_archive_sha256\n        assert sha(regular(a.base_helper)) == BASE_HELPER_SHA\n\n        result = {\"status\":\"EXACT_DELTA_CONTENT_TRANSPORT_RESTORE_PASS\",\n            \"payload\":\"intake\", \"base_archive\":BASE,\n            \"delta_archive_bytes\":a.delta_archive_bytes,\n            \"delta_archive_sha256\":a.delta_archive_sha256,\n            \"delta_manifest_sha256\":a.delta_manifest_sha256,\n            \"files\":len(m[\"files\"]), \"directories\":len(m[\"directories\"]),\n            \"input_pins\":m[\"input_pins\"], \"accepted_input\":c,\n            \"delta_objects\":len(m[\"delta_objects\"]),\n            \"reused_base_objects\":len(m[\"objects\"])-len(m[\"delta_objects\"]),\n            \"original_receipts_rewritten\":False, \"original_intake_main_invoked\":False,\n            \"proof_or_intake_invocations\":0, \"base_archive_modified\":False,\n            \"producer_sha256\":sha(Path(__file__)), \"seconds\":time.monotonic()-started}\n        record(out / \"RESTORATION_ACTION.json\", result)\n        print(json.dumps(result, sort_keys=True))\n    except BaseException as error:\n        record(out / \"RESTORATION_FAILURE.json\", {\"status\":\"FAILED_NOT_ACCEPTED\",\"error\":repr(error)})\n        raise\n\n",
+      "git_blob": "fc33e65625f92a066115dea3ec104be1555c2c5d",
+      "sha256": "a321b0f7545dcfffba4c121e7e29b2e4761fbf2d7aeaf8729ca5a5625e3008a4",
+      "bytes": 3245
+    }
+  ]
+}
