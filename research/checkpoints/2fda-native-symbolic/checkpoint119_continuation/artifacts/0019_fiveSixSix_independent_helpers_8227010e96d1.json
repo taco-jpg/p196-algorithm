@@ -1,0 +1,196 @@
+{
+  "schema": "p196.rootone.low-five-six-six.root-review-helpers.v1",
+  "reviewer": "/root",
+  "source": {
+    "blob": "c118fdccade2f310075cc15e80f3647d108323e9",
+    "sha256": "ae4ecc286609cfe9d651dd464d6e3f4e689d1cd43a1aafc7ee689583866d1cb9",
+    "bytes": 32092
+  },
+  "input_locators": {
+    "author_intake": {
+      "blob": "fc4b79bbc1c919b4c4a18410a4a195d468182475",
+      "sha256": "3aff5e8fac2d62d14df27bdb565ed7d45f8c459b58d602c108f4ecf2bcaf4d62",
+      "bytes": 5194
+    },
+    "author_helpers": {
+      "blob": "6cc0bc86e06fc740854f1d03225dca371667a826",
+      "sha256": "35176b0eb0eddff1ce8256a414d5d180e424e077149f5b8111e608bf85dd1c08",
+      "bytes": 181889
+    },
+    "api": {
+      "blob": "76c9048d003bd1ba76bcb415ce97c99f9aaa3c6b",
+      "sha256": "baea9f27bcd62a8813aeec02db6c2d3f2a4854725facf61290669e6a1b840db6",
+      "bytes": 1413343
+    },
+    "closure": {
+      "blob": "36a68c4f3a4f591812d7037221771aca85d6eb56",
+      "sha256": "2a2c103d5ac2a1706443ab3606f3ac077d7f994d186e3f009a69be2cb9a378a7",
+      "bytes": 272378
+    },
+    "metadata": {
+      "blob": "c32cbbc32f2b03744e0a0ece037212895cb97944",
+      "sha256": "415f1b58df266faa87cd26bb948a5ca8c2e57c1e7594660b5aa6ba679b9b6c48",
+      "bytes": 713464
+    },
+    "parent_API": {
+      "blob": "76661ea7be6b6fee95fd951f0f679fd279c2d11d",
+      "sha256": "8a5060a611ea4d789e5a9eefedc46fede0f9123b72c94894860e6d12789a8250",
+      "bytes": 2817167
+    },
+    "parent_closure": {
+      "blob": "70bf285af838dfe5d1e6a894764ddf2472061304",
+      "sha256": "e732c598f99526d9c143650465a2370b47afd27841a192528aa863bc97f0b61d",
+      "bytes": 289422
+    },
+    "direct_parent_review": {
+      "blob": "407b27cca9aadac181a36c423a74bc57919317c9",
+      "sha256": "5e1beca3a0d394acc391957dde04065fbf011567fa8eade2099740e0b03a093c",
+      "bytes": 3209
+    }
+  },
+  "review_function": "function(input,hash){\n const checks=[],add=(name,pass,evidence)=>checks.push({name,pass:!!pass,...(evidence===undefined?{}:{evidence})}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=(a,b)=>!!a&&!!b&&a.blob===b.blob&&a.sha256===b.sha256&&a.bytes===b.bytes;\n const S=input.source,A=input.api,C=input.closure,M=input.metadata,H=input.helpers;\n const docs=new Map(A.whole_defining_sources.map(x=>[x.module,x])),nodes=new Map(C.nodes.map(x=>[x.module,x]));\n add(\"whole root text matches independently recovered source pin\",pin(hash(S),input.sourcePin));\n add(\"root source is the exact API document body\",docs.get(A.module)?.body===S&&pin(docs.get(A.module)?.pin,input.sourcePin));\n const decl=[...S.matchAll(/^(private )?(theorem|def|abbrev|structure|inductive)\\s+([A-Za-z0-9_]+)/gm)];\n add(\"independent root declaration inventory\",decl.length===input.expected.declarations,decl.map(x=>({name:x[3],kind:x[2],visibility:x[1]?\"private\":\"public\"})));\n add(\"private/public inventory\",decl.filter(x=>x[1]).length===input.expected.private&&decl.filter(x=>!x[1]).length===input.expected.public);\n const fresh=A.spans.filter(x=>x.module===A.module);\n add(\"one complete root span per declaration\",fresh.length===decl.length&&new Set(fresh.map(x=>x.name)).size===decl.length);\n for(let i=0;i<decl.length;i++){\n  const d=decl[i],sp=fresh.find(x=>x.name===d[3]);let end=decl[i+1]?.index??S.length;\n  const after=S.slice(d.index,end),stop=after.search(/^#print axioms|^end /m);if(stop>=0)end=d.index+stop;\n  add(\"independent declaration extent \"+d[3],!!sp&&sp.start===d.index&&sp.end===end&&sp.body===S.slice(d.index,end)&&sp.kind===d[2]&&sp.visibility===(d[1]?\"private\":\"public\"));\n }\n add(\"unique full API source documents\",docs.size===A.whole_defining_sources.length);\n for(const d of A.whole_defining_sources)add(\"full defining document identity \"+d.module,pin(hash(d.body),d.pin));\n for(const sp of A.spans){const d=docs.get(sp.module);add(\"full span source and text identity \"+sp.module+\".\"+sp.name,!!d&&pin(sp.source,d.pin)&&d.body.slice(sp.start,sp.end)===sp.body&&pin(hash(sp.body),sp.span_pin));}\n add(\"imports match root closure node\",same([...S.matchAll(/^import\\s+(\\S+)$/gm)].map(x=>x[1]),nodes.get(A.module)?.imports));\n const seen=new Set(),active=new Set(),dfsErrors=[],visit=m=>{if(active.has(m)){dfsErrors.push(\"cycle:\"+m);return;}if(seen.has(m))return;const n=nodes.get(m);if(!n){dfsErrors.push(\"missing:\"+m);return;}seen.add(m);active.add(m);for(const p of n.imports)if(p.startsWith(\"P196.\"))visit(p);active.delete(m);};\n visit(A.module);add(\"independent full root reachability and acyclicity\",dfsErrors.length===0&&seen.size===nodes.size,{reachable:seen.size,errors:dfsErrors});\n const positions=new Map(C.topological_order.map((x,i)=>[x,i]));\n add(\"topological inventory is a bijection\",positions.size===nodes.size&&C.topological_order.length===nodes.size&&[...positions.keys()].every(x=>nodes.has(x)));\n let accepted=0,pending=0;const edges=[],external=[];\n for(const n of C.nodes){\n  const record=M.modules[n.module];\n  if(record){accepted++;add(\"complete fixed176 accepted record \"+n.module,same(record,n.record)&&same(record.imports,n.imports));}\n  else{pending++;const d=docs.get(n.module);add(\"pending full source and exact import list \"+n.module,!!d&&pin(d.pin,n.source)&&same([...d.body.matchAll(/^import\\s+(\\S+)$/gm)].map(x=>x[1]),n.imports));}\n  for(const dep of n.imports){if(dep.startsWith(\"P196.\")){edges.push({from:n.module,to:dep});add(\"strict dependency ordering \"+n.module+\" -> \"+dep,positions.get(dep)<positions.get(n.module));}else external.push({from:n.module,to:dep});}\n }\n add(\"complete project edge inventory\",same(edges,C.project_edges));add(\"complete external edge inventory\",same(external,C.external_edges));\n add(\"independently counted closure\",same({nodes:nodes.size,accepted,pending,project_edges:edges.length,Std_edges:external.length},input.expected.closure)&&same(C.counts,input.expected.closure));\n add(\"external imports are Std only\",external.every(x=>x.to===\"Std\"));\n add(\"closure root identity\",C.root===A.module&&pin(C.root_source,input.sourcePin));\n for(const u of H.used_public_apis){const found=A.spans.filter(x=>x.module===u.module&&x.name===u.name);add(\"called public API remains public \"+u.module+\".\"+u.name,found.length>=1&&found.every(x=>x.visibility!==\"private\"));}\n const imports=new Set(C.nodes.map(x=>x.module));for(const u of H.used_public_apis)add(\"called API defining module is in actual import closure \"+u.module+\".\"+u.name,imports.has(u.module));\n for(const reuse of A.utility_reuse||[]){const donor=docs.get(reuse.from);add(\"attributed copied utility \"+reuse.name,!!donor&&pin(reuse.source,donor.pin)&&S.includes(reuse.text)&&pin(hash(reuse.text),reuse.copy_pin));}\n const prints=[...S.matchAll(/^#print axioms\\s+(.+)$/gm)].map(x=>x[1]);add(\"exact public endpoint print inventory\",same(prints,H.printed_endpoints)&&prints.every(x=>fresh.some(y=>y.name===x&&y.visibility===\"public\")));\n add(\"source has no proof bypass\",!/\\b(sorry|admit|axiom|native_decide|unsafe)\\b|#eval/.test(S));\n add(\"source has no finite inverse query\",!/\\b(pred2|noPred2|ovPred2|noOverflowPred|overflowTailPred|prefixPredecessors)\\b/.test(S));\n add(\"source ends at the declared namespace\",S.endsWith(\"end \"+A.module.replace(/^P196\\./,\"\")+\"\\n\"));\n add(\"complete author output reproduction\",Object.values(input.reproduction.results).every(x=>x===true));\n return {schema:\"p196.independent.complete-source-api-closure-review.v1\",reviewer:\"/root\",source:input.sourcePin,checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass),counts:{declarations:decl.length,documents:docs.size,spans:A.spans.length,nodes:nodes.size,accepted,pending,project_edges:edges.length,Std_edges:external.length},scope:{Lean_invocations:0,inverse_queries:0,raw_decodes:0,strict_admission:false,actual196_resolved:false}};\n}",
+  "hash_function": "function(raw){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),b=u(raw),h=u(\"blob \"+b.length+\"\\0\"),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(a),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length};}",
+  "hash_dependencies": {
+    "DataUtf8Function": "function(s){let n=0;for(const ch of s){const c=ch.codePointAt(0);n+=c<128?1:c<2048?2:c<65536?3:4;}const a=new Uint8Array(n);let i=0;for(const ch of s){let c=ch.codePointAt(0);if(c>=55296&&c<=57343)c=65533;if(c<128)a[i++]=c;else if(c<2048){a[i++]=192|(c>>>6);a[i++]=128|(c&63);}else if(c<65536){a[i++]=224|(c>>>12);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}else{a[i++]=240|(c>>>18);a[i++]=128|((c>>>12)&63);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}}return a;}",
+    "DataSha1BytesFunction": "function(bytes){\n const n=bytes.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(bytes);a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(i*8))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(i*8))&255;\n let H=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];const rol=(x,k)=>(x<<k)|(x>>>(32-k));\n for(let off=0;off<a.length;off+=64){const w=new Array(80);for(let i=0;i<16;i++)w[i]=((a[off+i*4]<<24)|(a[off+i*4+1]<<16)|(a[off+i*4+2]<<8)|a[off+i*4+3])>>>0;for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1)>>>0;let[h0,h1,h2,h3,h4]=H;for(let i=0;i<80;i++){let f,k;if(i<20){f=(h1&h2)|(~h1&h3);k=0x5a827999;}else if(i<40){f=h1^h2^h3;k=0x6ed9eba1;}else if(i<60){f=(h1&h2)|(h1&h3)|(h2&h3);k=0x8f1bbcdc;}else{f=h1^h2^h3;k=0xca62c1d6;}const t=(rol(h0,5)+f+h4+k+w[i])>>>0;h4=h3;h3=h2;h2=rol(h1,30)>>>0;h1=h0;h0=t;}H=H.map((x,i)=>(x+[h0,h1,h2,h3,h4][i])>>>0);}\n return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");\n}",
+    "DataSha256BytesFastFunction": "function sha256(s){const n=s.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(s);const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(8*i))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(8*i))&255;const rr=(x,n)=>(x>>>n)|(x<<(32-n));for(let off=0;off<a.length;off+=64){const w=[];for(let i=0;i<16;i++)w[i]=((a[off+4*i]<<24)|(a[off+4*i+1]<<16)|(a[off+4*i+2]<<8)|a[off+4*i+3])>>>0;for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))>>>0;}let [a0,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,t2=((rr(a0,2)^rr(a0,13)^rr(a0,22))+((a0&b)^(a0&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a0;a0=(t1+t2)>>>0;}H=H.map((v,i)=>(v+[a0,b,c,d,e,f,g,h][i])>>>0);}return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");}"
+  },
+  "expected": {
+    "declarations": 31,
+    "private": 18,
+    "public": 13,
+    "closure": {
+      "nodes": 95,
+      "accepted": 86,
+      "pending": 9,
+      "project_edges": 158,
+      "Std_edges": 3
+    }
+  },
+  "reproduction": {
+    "results": {
+      "source": true,
+      "api": true,
+      "closure": true,
+      "authorAudit": true
+    },
+    "auditChecks": 606,
+    "auditFailed": [],
+    "inputs": {
+      "parent_api": {
+        "blob": "76661ea7be6b6fee95fd951f0f679fd279c2d11d",
+        "sha256": "8a5060a611ea4d789e5a9eefedc46fede0f9123b72c94894860e6d12789a8250",
+        "bytes": 2817167
+      },
+      "parent_closure": {
+        "blob": "70bf285af838dfe5d1e6a894764ddf2472061304",
+        "sha256": "e732c598f99526d9c143650465a2370b47afd27841a192528aa863bc97f0b61d",
+        "bytes": 289422
+      },
+      "current176_metadata": {
+        "blob": "c32cbbc32f2b03744e0a0ece037212895cb97944",
+        "sha256": "415f1b58df266faa87cd26bb948a5ca8c2e57c1e7594660b5aa6ba679b9b6c48",
+        "bytes": 713464
+      },
+      "current176_registry": {
+        "blob": "cf838a8c224ea07aa52834f0ebfec0fc242e5d52",
+        "sha256": "3525419260a77ade2241c16ff5ce48d86abb2d62d2957ae3d98840fdb24e128e",
+        "bytes": 66362
+      },
+      "direct_parent_review": {
+        "blob": "407b27cca9aadac181a36c423a74bc57919317c9",
+        "sha256": "5e1beca3a0d394acc391957dde04065fbf011567fa8eade2099740e0b03a093c",
+        "bytes": 3209
+      }
+    }
+  },
+  "mathematical_dispositions": [
+    {
+      "claim": "Complete source and dependency scope",
+      "result": "PASS",
+      "finding": "All31 declarations, seven printed public endpoints,22 defining documents,220 full declaration spans and the complete95-node dependency graph were inspected. The actual import closure has86 fixed176 accepted records and9 pending source nodes."
+    },
+    {
+      "claim": "Copied helper provenance",
+      "result": "PASS",
+      "finding": "All13 copied private helpers retain their attributed donor text and exact source pins. The LowFourNineSeventeen donor is present for attribution and absent from the compile import closure."
+    },
+    {
+      "claim": "Growing boundary at [3,12,13,v]",
+      "result": "PASS",
+      "finding": "The output12 boundary forces source18 with the retained reverse port. The following output13 gives source4+9*z; growing_output_bounds then requires the next output to be at least3, contradicting v<=2."
+    },
+    {
+      "claim": "Nongrowing boundary at [3,12,13,v]",
+      "result": "PASS",
+      "finding": "The first two inverse equations force the same source row to begin [1,16]. The existing public one_sixteen_impossible theorem applies through the genuine earlier canonical row; t>=2 and L>=5 meet its ancestry and width requirements."
+    },
+    {
+      "claim": "[7,5,7,4] actual exclusion",
+      "result": "PASS",
+      "finding": "Growth would require the second output to be at least6. Nongrowth forces [3,12,13,1] on the same-width predecessor, so the prior actual exclusion applies at t-1."
+    },
+    {
+      "claim": "[14,10,14,9] actual exclusion",
+      "result": "PASS",
+      "finding": "The first output14 forces nongrowth. The exact source [7,5,7,4] uses nine_zero_ports for the boundary output9. The genuine predecessor has unchanged width and sufficient age."
+    },
+    {
+      "claim": "[5,6,6,4,10] nongrowing transport",
+      "result": "PASS",
+      "finding": "The five uniform inverse equations preserve the port sequence and force [2,13,2,12,4]. No inverse evaluator or enumeration is used."
+    },
+    {
+      "claim": "[5,6,6,4,10] growing transport",
+      "result": "PASS",
+      "finding": "The balances and the A-1 boundary force [14,1+9*b,14,9,0]. The final zero uses the SAME OverflowTail terminal reverse carry through after_nine_one_zero; it is not inferred from a truncated tail."
+    },
+    {
+      "claim": "Growing bit restriction",
+      "result": "PASS",
+      "finding": "The b=1 alternative begins [14,10,14,9]. The retained actual predecessor has age at least4 and width at least5, so its exclusion forces b=0 while leaving the nongrowing alternative intact."
+    },
+    {
+      "claim": "Second nongrowing predecessor",
+      "result": "PASS",
+      "finding": "For [2,13,2,12,4], the second coefficient13 exceeds the growing upper bound2+10. Nongrowth forces [1,6,11,5,12] on the SAME canonical predecessor with identical width."
+    },
+    {
+      "claim": "Third predecessor",
+      "result": "PASS",
+      "finding": "The positive actual head1 invokes the existing actual_head_one_growing_predecessor theorem. Exact carry balances and the final reverse port yield [10,5+9*b,15,9,2], with b<=1 retained."
+    },
+    {
+      "claim": "Natural subtraction and widths",
+      "result": "PASS",
+      "finding": "The aggregate theorem keeps canonical rows at t-1,t-2,t-3 and explicitly normalizes nested natural subtraction. Its nongrowing branch has K=L,J=K,H+1=J; its growing branch has K+1=L. Each local five-column extraction has the required source width."
+    },
+    {
+      "claim": "All actual forward links",
+      "result": "PASS",
+      "finding": "The aggregate retains all three nextWidth equations and all in-range nextColumns equalities for the same witnesses. It does not replace an actual predecessor by an independently chosen local witness."
+    },
+    {
+      "claim": "Necessity only",
+      "result": "PASS",
+      "finding": "The source proves necessary predecessor conditions and three narrower actual exclusions. It does not prove the whole input prefix impossible, claim that a surviving local word occurs, or establish an arbitrary-tail realization."
+    },
+    {
+      "claim": "Inherited review status",
+      "result": "PASS",
+      "finding": "The complete direct-parent Root1069 review is hash-bound to407b27cca9aadac181a36c423a74bc57919317c9. Historical author-only labels are preserved; this review does not upgrade any pending source to strict admission."
+    },
+    {
+      "claim": "Execution boundary",
+      "result": "PASS",
+      "finding": "This independent review performs no Lean invocation, raw proof decoding, inverse census, accepted-object rebuild or workflow activation. All mathematical sources remain strict-pending; decimal196 remains unresolved."
+    }
+  ],
+  "scope": {
+    "source_only": true,
+    "strict_pending": true,
+    "proof_invocations": 0,
+    "raw_decodes": 0,
+    "actual196_resolved": false
+  }
+}
