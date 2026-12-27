@@ -1,0 +1,540 @@
+import P196.Direct196Overflow.BFourteenBinaryContinuation
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Exact finite-centre recurrence at one unchanged physical cut.
+The existing centreDigits/centreStep/centreRows evaluator is reused.
+No finite-state search, centre-rejection certificate, or new evaluator
+is introduced here.
+-/
+namespace Direct196Overflow.FiniteCentreClosure
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.BFourteenBinaryContinuation
+set_option autoImplicit false
+set_option Elab.async false
+
+def takeColumns (q : Nat → Nat) (n : Nat) : Nat → List Nat
+  | 0 => []
+  | m+1 => q n :: takeColumns q (n+1) m
+
+def centralSlice (q : Nat → Nat) (L n : Nat) : List Nat :=
+  takeColumns q n (L-2*n)
+
+def foldDigits (digits : List Nat) : List Nat :=
+  List.zipWith Nat.add digits digits.reverse
+
+private theorem takeColumns_length (q : Nat → Nat) (n m : Nat) :
+    (takeColumns q n m).length=m := by
+  induction m generalizing n with
+  | zero => rfl
+  | succ m ih =>
+      change (takeColumns q (n+1) m).length+1=m+1
+      rw [ih]
+
+private theorem takeColumns_getD (q : Nat → Nat) (n m i : Nat)
+    (hi : i<m) : (takeColumns q n m).getD i 0=q (n+i) := by
+  induction m generalizing n i with
+  | zero => omega
+  | succ m ih =>
+      cases i with
+      | zero => rfl
+      | succ i =>
+          change (takeColumns q (n+1) m).getD i 0=q (n+(i+1))
+          rw [ih (n+1) i (by omega)]
+          congr 1
+          omega
+
+private theorem takeColumns_congr (q r : Nat → Nat) (n m : Nat)
+    (h : ∀ i, i<m → q (n+i)=r (n+i)) :
+    takeColumns q n m=takeColumns r n m := by
+  induction m generalizing n with
+  | zero => rfl
+  | succ m ih =>
+      have h0 : q n=r n := by
+        simpa only [Nat.add_zero] using h 0 (by omega)
+      change q n::takeColumns q (n+1) m=
+        r n::takeColumns r (n+1) m
+      rw [h0]
+      have ht : takeColumns q (n+1) m=takeColumns r (n+1) m := by
+        apply ih
+        intro i hi
+        have hnext := h (i+1) (by omega)
+        have he : n+(i+1)=n+1+i := by omega
+        simpa only [he] using hnext
+      rw [ht]
+
+private theorem takeColumns_snoc (q : Nat → Nat) (n m : Nat) :
+    takeColumns q n (m+1)=takeColumns q n m++[q (n+m)] := by
+  induction m generalizing n with
+  | zero => rfl
+  | succ m ih =>
+      change q n::takeColumns q (n+1) (m+1)=
+        q n::(takeColumns q (n+1) m++[q (n+(m+1))])
+      rw [ih (n+1)]
+      have he : n+1+m=n+(m+1) := by omega
+      rw [he]
+
+/-- The existing decimal evaluator retains the exact final carry. -/
+theorem centreDigits_takeColumns (q : Nat → Nat) (n m : Nat) :
+    centreDigits (takeColumns q n m) (carry q n)=
+      (takeColumns (output q) n m,carry q (n+m)) := by
+  induction m generalizing n with
+  | zero => rfl
+  | succ m ih =>
+      change
+        (output q n ::
+          (centreDigits (takeColumns q (n+1) m) (carry q (n+1))).1,
+          (centreDigits (takeColumns q (n+1) m) (carry q (n+1))).2)=
+        (output q n::takeColumns (output q) (n+1) m,carry q (n+(m+1)))
+      simp only [ih (n+1)]
+      have he : n+1+m=n+(m+1) := by omega
+      rw [he]
+
+/-- The terminal carry is the backward port at the same original cut. -/
+theorem centreDigits_centralSlice (q : Nat → Nat) (L n : Nat)
+    (hcut : 2*n≤L) :
+    centreDigits (centralSlice q L n) (carry q n)=
+      (centralSlice (output q) L n,carry q (L-n)) := by
+  unfold centralSlice
+  rw [centreDigits_takeColumns]
+  have he : n+(L-2*n)=L-n := by omega
+  rw [he]
+
+
+private theorem list_eq_of_getD (xs ys : List Nat)
+    (hl : xs.length=ys.length)
+    (he : ∀ i, i<xs.length → xs.getD i 0=ys.getD i 0) : xs=ys := by
+  induction xs generalizing ys with
+  | nil =>
+      cases ys with
+      | nil => rfl
+      | cons y ys =>
+          simp only [List.length_nil,List.length_cons] at hl
+          omega
+  | cons x xs ih =>
+      cases ys with
+      | nil =>
+          simp only [List.length_nil,List.length_cons] at hl
+          omega
+      | cons y ys =>
+          have hxy : x=y := by
+            have h0 := he 0 (by simp only [List.length_cons]; omega)
+            simpa only [List.getD_cons_zero] using h0
+          have hlen : xs.length=ys.length := by
+            simp only [List.length_cons] at hl
+            omega
+          have ht : xs=ys := by
+            apply ih ys hlen
+            intro i hi
+            have hh := he (i+1) (by simp only [List.length_cons]; omega)
+            simpa only [List.getD_cons_succ] using hh
+          rw [hxy,ht]
+
+private theorem getD_append_left (xs ys : List Nat) (i : Nat)
+    (hi : i<xs.length) : (xs++ys).getD i 0=xs.getD i 0 := by
+  induction xs generalizing i with
+  | nil => simp only [List.length_nil] at hi; omega
+  | cons x xs ih =>
+      cases i with
+      | zero => rfl
+      | succ i =>
+          change (xs++ys).getD i 0=xs.getD i 0
+          apply ih
+          simp only [List.length_cons] at hi
+          omega
+
+private theorem getD_append_end (xs : List Nat) (x : Nat) :
+    (xs++[x]).getD xs.length 0=x := by
+  induction xs with
+  | nil => rfl
+  | cons y ys ih =>
+      change (ys++[x]).getD ys.length 0=x
+      exact ih
+
+private theorem reverse_getD (xs : List Nat) (i : Nat)
+    (hi : i<xs.length) :
+    xs.reverse.getD i 0=xs.getD (xs.length-1-i) 0 := by
+  induction xs generalizing i with
+  | nil => simp only [List.length_nil] at hi; omega
+  | cons x xs ih =>
+      rw [List.reverse_cons]
+      by_cases h : i<xs.length
+      · calc
+          (xs.reverse++[x]).getD i 0=xs.reverse.getD i 0 :=
+            getD_append_left xs.reverse [x] i
+              (by simpa only [List.length_reverse] using h)
+          _=xs.getD (xs.length-1-i) 0 := ih i h
+          _=(x::xs).getD ((x::xs).length-1-i) 0 := by
+            have he : (x::xs).length-1-i=(xs.length-1-i)+1 := by
+              simp only [List.length_cons]
+              omega
+            rw [he,List.getD_cons_succ]
+      · have he : i=xs.length := by
+          simp only [List.length_cons] at hi
+          omega
+        subst i
+        calc
+          (xs.reverse++[x]).getD xs.length 0=x := by
+            simpa only [List.length_reverse] using getD_append_end xs.reverse x
+          _=(x::xs).getD ((x::xs).length-1-xs.length) 0 := by
+            have hz : (x::xs).length-1-xs.length=0 := by
+              simp only [List.length_cons]
+              omega
+            rw [hz,List.getD_cons_zero]
+
+private theorem zipAdd_length (xs ys : List Nat)
+    (hl : xs.length=ys.length) :
+    (List.zipWith Nat.add xs ys).length=xs.length := by
+  induction xs generalizing ys with
+  | nil =>
+      cases ys with
+      | nil => rfl
+      | cons y ys =>
+          simp only [List.length_nil,List.length_cons] at hl
+          omega
+  | cons x xs ih =>
+      cases ys with
+      | nil =>
+          simp only [List.length_nil,List.length_cons] at hl
+          omega
+      | cons y ys =>
+          have hlen : xs.length=ys.length := by
+            simp only [List.length_cons] at hl
+            omega
+          change (List.zipWith Nat.add xs ys).length+1=xs.length+1
+          rw [ih ys hlen]
+
+private theorem zipAdd_getD (xs ys : List Nat)
+    (hl : xs.length=ys.length) (i : Nat) (hi : i<xs.length) :
+    (List.zipWith Nat.add xs ys).getD i 0=xs.getD i 0+ys.getD i 0 := by
+  induction xs generalizing ys i with
+  | nil => simp only [List.length_nil] at hi; omega
+  | cons x xs ih =>
+      cases ys with
+      | nil =>
+          simp only [List.length_nil,List.length_cons] at hl
+          omega
+      | cons y ys =>
+          have hlen : xs.length=ys.length := by
+            simp only [List.length_cons] at hl
+            omega
+          cases i with
+          | zero => rfl
+          | succ i =>
+              change (List.zipWith Nat.add xs ys).getD i 0=
+                xs.getD i 0+ys.getD i 0
+              apply ih ys hlen i
+              simp only [List.length_cons] at hi
+              omega
+
+private theorem foldDigits_length (digits : List Nat) :
+    (foldDigits digits).length=digits.length := by
+  exact zipAdd_length digits digits.reverse (by rw [List.length_reverse])
+
+private theorem foldDigits_getD (digits : List Nat) (i : Nat)
+    (hi : i<digits.length) :
+    (foldDigits digits).getD i 0=
+      digits.getD i 0+digits.getD (digits.length-1-i) 0 := by
+  unfold foldDigits
+  rw [zipAdd_getD digits digits.reverse (by rw [List.length_reverse]) i hi]
+  rw [reverse_getD digits i hi]
+
+
+private theorem centralSlice_columnSum (digits : Nat → Nat) (L n : Nat)
+    (hcut : 2*n≤L) :
+    centralSlice (columnSum digits L) L n=
+      foldDigits (centralSlice digits L n) := by
+  unfold centralSlice
+  apply list_eq_of_getD
+  · rw [takeColumns_length,foldDigits_length,takeColumns_length]
+  · intro i hi
+    have hi0 : i<L-2*n := by
+      simpa only [takeColumns_length] using hi
+    have hm : L-2*n-1-i<L-2*n := by omega
+    have hf : (takeColumns digits n (L-2*n)).getD i 0=digits (n+i) :=
+      takeColumns_getD digits n (L-2*n) i hi0
+    have hr :
+        (takeColumns digits n (L-2*n)).getD
+          ((takeColumns digits n (L-2*n)).length-1-i) 0=
+        digits (L-1-(n+i)) := by
+      rw [takeColumns_length,takeColumns_getD digits n (L-2*n)
+        (L-2*n-1-i) hm]
+      congr 1
+      omega
+    calc
+      (takeColumns (columnSum digits L) n (L-2*n)).getD i 0=
+          columnSum digits L (n+i) :=
+        takeColumns_getD (columnSum digits L) n (L-2*n) i hi0
+      _=digits (n+i)+digits (L-1-(n+i)) := rfl
+      _=(takeColumns digits n (L-2*n)).getD i 0+
+          (takeColumns digits n (L-2*n)).getD
+            ((takeColumns digits n (L-2*n)).length-1-i) 0 := by rw [hf,hr]
+      _=(foldDigits (takeColumns digits n (L-2*n))).getD i 0 :=
+        (foldDigits_getD (takeColumns digits n (L-2*n)) i
+          (by simpa only [takeColumns_length] using hi0)).symm
+
+private theorem centralSlice_extended (q : Nat → Nat) (L n : Nat)
+    (hcut : 2*n≤L) :
+    centralSlice (extended q L) (L+1) n=
+      centralSlice (output q) L n++[extended q L (L-n)] := by
+  unfold centralSlice
+  have hlen : L+1-2*n=(L-2*n)+1 := by omega
+  rw [hlen,takeColumns_snoc]
+  have hm : takeColumns (extended q L) n (L-2*n)=
+      takeColumns (output q) n (L-2*n) := by
+    apply takeColumns_congr
+    intro i hi
+    have hfit : n+i<L := by omega
+    simp only [extended,if_pos hfit]
+  have hend : n+(L-2*n)=L-n := by omega
+  rw [hm,hend]
+
+/-- A nongrowing image folds exactly the normalized central digits. -/
+theorem centralSlice_next_zero (q : Nat → Nat) (L n : Nat)
+    (hcut : 2*n≤L) (hg : carry q L=0) :
+    centralSlice (nextColumns q L) L n=
+      foldDigits (centralSlice (output q) L n) := by
+  have he : nextColumns q L=columnSum (output q) L := by
+    funext i
+    simp only [nextColumns,if_pos hg]
+  rw [he]
+  exact centralSlice_columnSum (output q) L n hcut
+
+/-- A growing image appends the actual same-cut delayed digit before folding. -/
+theorem centralSlice_next_one (q : Nat → Nat) (L n : Nat)
+    (hcut : 2*n≤L) (hg : carry q L=1) :
+    centralSlice (nextColumns q L) (L+1) n=
+      foldDigits (centralSlice (output q) L n++[extended q L (L-n)]) := by
+  have he : nextColumns q L=columnSum (extended q L) (L+1) := by
+    funext i
+    simp only [nextColumns,hg,Nat.one_ne_zero,if_false]
+  rw [he,centralSlice_columnSum (extended q L) (L+1) n (by omega)]
+  rw [centralSlice_extended q L n hcut]
+
+
+/-- The existing evaluator is exact for an actual State at the same cut. -/
+theorem centreStep_actual (q : Nat → Nat) (L n : Nat)
+    (ha : Admissible L q) (hcut : 2*n≤L) :
+    centreStep (actualState L q n) (centralSlice q L n)=
+      some (centralSlice (nextColumns q L) (nextWidth q L) n) := by
+  have hnorm := centreDigits_centralSlice q L n hcut
+  have hbit : carry q L≤1 := carry_bounded q L ha.2.2.1 L (by omega)
+  unfold centreStep
+  change
+    (let z:=centreDigits (centralSlice q L n) (carry q n)
+     if z.2=carry q (L-n) then
+       let digits:=z.1++(if carry q L=1 then
+         [(if carry q L=0 then (-1 : Int)
+           else Int.ofNat (extended q L (L-n))).toNat] else [])
+       some (List.zipWith (fun a b => a+b) digits digits.reverse)
+     else none)=
+    some (centralSlice (nextColumns q L) (nextWidth q L) n)
+  rw [hnorm]
+  change
+    (if carry q (L-n)=carry q (L-n) then
+      some (foldDigits (centralSlice (output q) L n++
+        (if carry q L=1 then
+          [(if carry q L=0 then (-1 : Int)
+            else Int.ofNat (extended q L (L-n))).toNat] else [])))
+     else none)=
+    some (centralSlice (nextColumns q L) (nextWidth q L) n)
+  rw [if_pos rfl]
+  by_cases hz : carry q L=0
+  · have hne : ¬ carry q L=1 := by omega
+    rw [if_neg hne,List.append_nil]
+    have hw : nextWidth q L=L := by
+      simp only [nextWidth,if_pos hz]
+    rw [hw,centralSlice_next_zero q L n hcut hz]
+  · have ho : carry q L=1 := by omega
+    rw [if_pos ho,if_neg hz]
+    change some (foldDigits
+      (centralSlice (output q) L n++[extended q L (L-n)]))=
+      some (centralSlice (nextColumns q L) (nextWidth q L) n)
+    have hw : nextWidth q L=L+1 := by
+      simp only [nextWidth,if_neg hz]
+    rw [hw,centralSlice_next_one q L n hcut ho]
+
+/-- The centre length changes by the actual growth bit. -/
+theorem centralSlice_next_length (q : Nat → Nat) (L n : Nat)
+    (ha : Admissible L q) (hcut : 2*n≤L) :
+    (centralSlice (nextColumns q L) (nextWidth q L) n).length=
+      (centralSlice q L n).length+carry q L := by
+  have hb : carry q L≤1 := carry_bounded q L ha.2.2.1 L (by omega)
+  simp only [centralSlice,takeColumns_length]
+  unfold nextWidth
+  split <;> omega
+
+private theorem centralSlice_congr (q r : Nat → Nat) (L n : Nat)
+    (hcut : 2*n≤L) (he : ∀ i, i<L → q i=r i) :
+    centralSlice q L n=centralSlice r L n := by
+  apply takeColumns_congr
+  intro i hi
+  apply he
+  omega
+
+private theorem centreStep_supplied (q p : Nat → Nat) (L K n : Nat)
+    (ha : Admissible L q) (hcut : 2*n≤L)
+    (hwidth : K=nextWidth q L)
+    (hmap : ∀ i, i<K → p i=nextColumns q L i) :
+    centreStep (actualState L q n) (centralSlice q L n)=
+      some (centralSlice p K n) := by
+  have hnextCut : 2*n≤K := by
+    rw [hwidth]
+    unfold nextWidth
+    split <;> omega
+  have hs := centralSlice_congr p (nextColumns q L) K n hnextCut hmap
+  rw [hs,hwidth]
+  exact centreStep_actual q L n ha hcut
+
+
+/-- States are listed in forward temporal order, oldest row first. -/
+def cutStateBlock (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (n j : Nat) : Nat → List State
+  | 0 => []
+  | k+1 => actualState (W j) (q j) n::cutStateBlock W q n (j+1) k
+
+/-- Compose the same supplied rows. Maps are used only inside their own widths. -/
+theorem centreRows_same_rows
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (n j k : Nat)
+    (ha : ∀ r, j≤r → r<j+k → Admissible (W r) (q r))
+    (hcut : 2*n≤W j)
+    (hwidth : ∀ r, j≤r → r<j+k → W (r+1)=nextWidth (q r) (W r))
+    (hmap : ∀ r, j≤r → r<j+k → ∀ i, i<W (r+1) →
+      q (r+1) i=nextColumns (q r) (W r) i) :
+    centreRows (cutStateBlock W q n j k) (centralSlice (q j) (W j) n)=
+      some (centralSlice (q (j+k)) (W (j+k)) n) := by
+  induction k generalizing j with
+  | zero => rfl
+  | succ k ih =>
+      have hrow := ha j (by omega) (by omega)
+      have hw := hwidth j (by omega) (by omega)
+      have hm := hmap j (by omega) (by omega)
+      have hone := centreStep_supplied (q j) (q (j+1)) (W j) (W (j+1)) n
+        hrow hcut hw hm
+      have hnextCut : 2*n≤W (j+1) := by
+        rw [hw]
+        unfold nextWidth
+        split <;> omega
+      have haTail : ∀ r, j+1≤r → r<(j+1)+k →
+          Admissible (W r) (q r) := by
+        intro r hr hlo
+        exact ha r (by omega) (by omega)
+      have hwTail : ∀ r, j+1≤r → r<(j+1)+k →
+          W (r+1)=nextWidth (q r) (W r) := by
+        intro r hr hlo
+        exact hwidth r (by omega) (by omega)
+      have hmTail : ∀ r, j+1≤r → r<(j+1)+k → ∀ i, i<W (r+1) →
+          q (r+1) i=nextColumns (q r) (W r) i := by
+        intro r hr hlo i hi
+        exact hmap r (by omega) (by omega) i hi
+      change (centreStep (actualState (W j) (q j) n)
+        (centralSlice (q j) (W j) n)).bind
+          (fun next => centreRows (cutStateBlock W q n (j+1) k) next)=
+        some (centralSlice (q (j+(k+1))) (W (j+(k+1))) n)
+      rw [hone]
+      change centreRows (cutStateBlock W q n (j+1) k)
+        (centralSlice (q (j+1)) (W (j+1)) n)=
+        some (centralSlice (q (j+(k+1))) (W (j+(k+1))) n)
+      have ht := ih (j+1) haTail hnextCut hwTail hmTail
+      have he : (j+1)+k=j+(k+1) := by omega
+      simpa only [he] using ht
+
+
+/-- At the oldest row's true midpoint, the existing eleven centre choices suffice. -/
+theorem centralSlice_midpoint_mem (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) :
+    centralSlice q L (L/2)∈oldestCentres := by
+  have hm : L%2<2 := Nat.mod_lt L (by decide)
+  have he := Nat.mod_add_div L 2
+  by_cases hz : L-2*(L/2)=0
+  · simp [centralSlice,hz,takeColumns,oldestCentres]
+  · have hlen : L-2*(L/2)=1 := by omega
+    have hfit : L/2<L := by
+      have hL := ha.1
+      omega
+    have hsym : L/2=L-1-L/2 := by omega
+    have heven : q (L/2)%2=0 := ha.2.2.2.2 (L/2) hfit hsym
+    have hbound : q (L/2)≤18 := ha.2.2.1 (L/2) hfit
+    have hdivide := Nat.mod_add_div (q (L/2)) 2
+    have hd : q (L/2)/2<10 := by omega
+    have hvalue : q (L/2)=2*(q (L/2)/2) := by omega
+    have hslice : centralSlice q L (L/2)=[q (L/2)] := by
+      simp only [centralSlice,hlen,takeColumns]
+    rw [hslice]
+    unfold oldestCentres
+    apply List.mem_append.mpr
+    right
+    apply List.mem_map.mpr
+    refine ⟨q (L/2)/2,List.mem_range.mpr hd,?_⟩
+    rw [←hvalue]
+
+private theorem takeColumns_all (P : Nat → Bool) (q : Nat → Nat) (n m : Nat)
+    (h : ∀ i, i<m → P (q (n+i))=true) :
+    (takeColumns q n m).all P=true := by
+  induction m generalizing n with
+  | zero => rfl
+  | succ m ih =>
+      change (P (q n) && (takeColumns q (n+1) m).all P)=true
+      simp only [Bool.and_eq_true]
+      constructor
+      · simpa only [Nat.add_zero] using h 0 (by omega)
+      · apply ih (n+1)
+        intro i hi
+        have ht := h (i+1) (by omega)
+        have he : n+(i+1)=n+1+i := by omega
+        simpa only [he] using ht
+
+private theorem final_cut_bound
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (n j k : Nat)
+    (hcut : 2*n≤W j)
+    (hwidth : ∀ r, j≤r → r<j+k → W (r+1)=nextWidth (q r) (W r)) :
+    2*n≤W (j+k) := by
+  have haux : ∀ r, r≤k → 2*n≤W (j+r) := by
+    intro r
+    induction r with
+    | zero =>
+        intro _hr
+        simpa only [Nat.add_zero] using hcut
+    | succ r ih =>
+        intro hr
+        have hp := ih (by omega)
+        have hw := hwidth (j+r) (by omega) (by omega)
+        have hn : 2*n≤W (j+r+1) := by
+          rw [hw]
+          unfold nextWidth
+          split <;> omega
+        have he : j+r+1=j+(r+1) := by omega
+        simpa only [he] using hn
+  exact haux k (by omega)
+
+/-- A supplied whole-row predicate transfers to the exact final centre. -/
+theorem centreRows_same_rows_all
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (n j k : Nat) (P : Nat → Bool)
+    (ha : ∀ r, j≤r → r<j+k → Admissible (W r) (q r))
+    (hcut : 2*n≤W j)
+    (hwidth : ∀ r, j≤r → r<j+k → W (r+1)=nextWidth (q r) (W r))
+    (hmap : ∀ r, j≤r → r<j+k → ∀ i, i<W (r+1) →
+      q (r+1) i=nextColumns (q r) (W r) i)
+    (hfinal : ∀ i, i<W (j+k) → P (q (j+k) i)=true) :
+    centreRows (cutStateBlock W q n j k) (centralSlice (q j) (W j) n)=
+      some (centralSlice (q (j+k)) (W (j+k)) n) ∧
+    (centralSlice (q (j+k)) (W (j+k)) n).all P=true := by
+  constructor
+  · exact centreRows_same_rows W q n j k ha hcut hwidth hmap
+  · apply takeColumns_all
+    intro i hi
+    apply hfinal
+    have hcutFinal := final_cut_bound W q n j k hcut hwidth
+    omega
+
+#print axioms centreDigits_takeColumns
+#print axioms centreDigits_centralSlice
+#print axioms centralSlice_next_zero
+#print axioms centralSlice_next_one
+#print axioms centreStep_actual
+#print axioms centralSlice_next_length
+#print axioms centreRows_same_rows
+#print axioms centralSlice_midpoint_mem
+#print axioms centreRows_same_rows_all
+
+end Direct196Overflow.FiniteCentreClosure
