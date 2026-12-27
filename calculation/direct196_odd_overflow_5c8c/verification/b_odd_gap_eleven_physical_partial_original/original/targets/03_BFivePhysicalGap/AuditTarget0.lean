@@ -1,0 +1,7 @@
+import P196.Direct196Overflow.BFivePhysicalGap
+#print axioms Direct196Overflow.BFivePhysicalGap.physical_five_column
+#print axioms Direct196Overflow.BFivePhysicalGap.physical_zero_reach
+#print axioms Direct196Overflow.BFivePhysicalGap.physical_odd_centre_test
+#print axioms Direct196Overflow.BFivePhysicalGap.physical_even_centre_test
+#print axioms Direct196Overflow.BFivePhysicalGap.physical_gap_nine_even
+#print axioms Direct196Overflow.BFivePhysicalGap.physical_gap_ten_impossible
