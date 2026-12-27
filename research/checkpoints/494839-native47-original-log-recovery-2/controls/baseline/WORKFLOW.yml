@@ -1,0 +1,131 @@
+name: Native195 original log recovery attempt2
+"on":
+  push:
+    branches:
+      - ci/494839-native195-original-log-recovery-2
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-native195-original-log-recovery-2
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      P196_INPUTS_SHA256: c1d7dee2c5ff72c4fa1ee38f383c4e4691f013f18c2a979ea7b1aaf171ded6f8
+      GIT_CONFIG_COUNT: "3"
+      GIT_CONFIG_KEY_0: core.packedGitWindowSize
+      GIT_CONFIG_VALUE_0: 1m
+      GIT_CONFIG_KEY_1: core.packedGitLimit
+      GIT_CONFIG_VALUE_1: 32m
+      GIT_CONFIG_KEY_2: pack.deltaCacheSize
+      GIT_CONFIG_VALUE_2: 8m
+    steps:
+      - name: Check out the exact recovery activation and its two ancestors
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/494839-native195-original-log-recovery-2/
+            /.github/workflows/p196_native195_original_log_recovery_2.yml
+      - name: Verify frozen inputs and run 12 synthetic reader cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/p196-native195-log-recovery2-fixtures" "$RUNNER_TEMP/p196-native195-log-recovery2-control"
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          gate = Path("research/checkpoints/494839-native195-original-log-recovery-2/gate")
+          raw = (gate / "INPUTS.json").read_bytes()
+          if hashlib.sha256(raw).hexdigest() != os.environ["P196_INPUTS_SHA256"]:
+              raise RuntimeError("workflow INPUTS digest")
+          cfg = json.loads(raw)
+          if cfg["ready"] is not True or os.environ["GITHUB_RUN_ATTEMPT"] != "1":
+              raise RuntimeError("inert or repeated recovery refused")
+          if cfg["required_synthetic_tests"] != 12 or cfg["original_log_acquisition_attempt"] != 2:
+              raise RuntimeError("fixed synthetic count and explicit second acquisition")
+          def verify(data, pin):
+              actual = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+                        "git_blob": hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()}
+              if any(actual[k] != pin[k] for k in ("bytes", "sha256", "git_blob")):
+                  raise RuntimeError("frozen file pin")
+          verify((gate / "reader.py").read_bytes(), cfg["reader"])
+          verify((gate / "tests.py").read_bytes(), cfg["tests"])
+          for field, name in (("terminal_metadata", "ORIGINAL_TERMINAL.json"),
+                              ("first_request_failure", "FIRST_REQUEST_FAILURE.json"),
+                              ("first_request_latch", "FIRST_REQUEST_LATCH.json")):
+              verify((gate / name).read_bytes(), cfg["bindings"][field])
+          print("Exact reader, fixture and three immutable first-request history records verified.")
+          PY
+          set +e
+          timeout --signal=TERM --kill-after=5s 120s python3 - \
+            research/checkpoints/494839-native195-original-log-recovery-2/gate/tests.py \
+            --report "$RUNNER_TEMP/p196-native195-log-recovery2-fixtures/RESULT.json" \
+            >"$RUNNER_TEMP/p196-native195-log-recovery2-fixtures/STDOUT.txt" \
+            2>"$RUNNER_TEMP/p196-native195-log-recovery2-fixtures/STDERR.txt" <<'PY'
+          import os, resource, sys
+          resource.setrlimit(resource.RLIMIT_AS, (2147483648, 2147483648))
+          resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+          os.execv(sys.executable, [sys.executable, *sys.argv[1:]])
+          PY
+          fixture_rc=$?
+          set -e
+          cat "$RUNNER_TEMP/p196-native195-log-recovery2-fixtures/STDOUT.txt"
+          cat "$RUNNER_TEMP/p196-native195-log-recovery2-fixtures/STDERR.txt" >&2
+          exit "$fixture_rc"
+      - name: Make only the explicitly authorized second original job-log request
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -c 0
+          reader_started=$(date +%s)
+          set +e
+          timeout --signal=TERM --kill-after=30s 18m python3 -u \
+            research/checkpoints/494839-native195-original-log-recovery-2/gate/reader.py \
+            2>"$RUNNER_TEMP/p196-native195-log-recovery2-control/STDERR.txt" | \
+            tee "$RUNNER_TEMP/p196-native195-log-recovery2-control/STDOUT.txt"
+          reader_pipeline=("${PIPESTATUS[@]}")
+          reader_rc="${reader_pipeline[0]}"
+          stdout_tee_rc="${reader_pipeline[1]}"
+          set -e
+          python3 - "$reader_rc" "$reader_started" "$stdout_tee_rc" <<'PY'
+          import hashlib, json, os, sys, time
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "p196-native195-log-recovery2-control"
+          def pin(path):
+              data = path.read_bytes()
+              return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+          record = {"schema": "p196-native195-log-recovery2-outer-process-v1",
+                    "returncode": int(sys.argv[1]), "elapsed_seconds": time.time()-int(sys.argv[2]),
+                    "stdout_tee_returncode": int(sys.argv[3]),
+                    "wall_limit_minutes": 18, "kill_grace_seconds": 30,
+                    "stdout": pin(root/"STDOUT.txt"), "stderr": pin(root/"STDERR.txt"),
+                    "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+                    "original_log_acquisition_attempt": 2, "first_request_outcome": "UNKNOWN_NO_BYTES_RETURNED"}
+          (root/"PROCESS.json").write_text(json.dumps(record, indent=2)+"\n")
+          PY
+          cat "$RUNNER_TEMP/p196-native195-log-recovery2-control/STDERR.txt" >&2
+          if [ "$reader_rc" -ne 0 ]; then exit "$reader_rc"; fi
+          exit "$stdout_tee_rc"
+      - name: Preserve original raw bytes and complete acquisition evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-native195-original-log-recovery2-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-native195-log-recovery2-fixtures/
+            ${{ runner.temp }}/p196-native195-log-recovery2-control/
+            ${{ runner.temp }}/p196-native195-log-recovery2-evidence/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+          overwrite: false
