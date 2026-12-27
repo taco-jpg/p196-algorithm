@@ -1,0 +1,163 @@
+import P196.Direct196Nongrowth.StrongFourFiveIncoming
+import P196.Direct196Nongrowth.FourteenSevenIncoming
+import P196.Direct196Nongrowth.FourteenPrefixGuard
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+
+Retain the same actual head-five incoming witness. If that witness grows,
+its head14 arm has the exact accepted three-column guard and two earlier
+canonical predecessors, with heads7 and3. Every width and successor-column
+map is retained. The nongrowing predecessor and original head9 sibling are
+left in the complete disjunction. No occurring branch is assumed.
+-/
+namespace Direct196Nongrowth.FiveSmallActualHistory
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open Direct196Nongrowth.FiveSmallIncoming
+open Direct196Nongrowth.FiveSmallActualIncoming
+open Direct196Nongrowth.StrongFourFiveIncoming
+open Direct196Nongrowth.FourteenSevenIncoming
+open Direct196Nongrowth.FourteenPrefixGuard
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def FourteenThirdCases (q : Nat → Nat) : Prop :=
+  (q 1 = 0 ∧ q 2 = 18) ∨
+  (q 1 = 9 ∧ (q 2 = 9 ∨ q 2 = 14 ∨ q 2 = 15 ∨
+    q 2 = 16 ∨ q 2 = 17))
+
+def ActualFourteenHistory
+    (t L : Nat) (d : Nat → Nat) : Prop :=
+  Canonical (orbit 196 t) d L ∧
+  columnSum d L 0 = 14 ∧
+  (columnSum d L 1 = 0 ∨ columnSum d L 1 = 9) ∧
+  3 ≤ L ∧ FourteenThirdCases (columnSum d L) ∧
+  ∃ (a : Nat → Nat) (A : Nat),
+    Canonical (orbit 196 (t - 1)) a A ∧
+    nextWidth (columnSum a A) A = L ∧
+    (∀ i, i < L →
+      nextColumns (columnSum a A) A i = columnSum d L i) ∧
+    FourteenZeroNineIncomingCover (columnSum a A) A ∧
+    ∃ (b : Nat → Nat) (B : Nat),
+      Canonical (orbit 196 ((t - 1) - 1)) b B ∧
+      nextWidth (columnSum b B) B = A ∧
+      (∀ i, i < A →
+        nextColumns (columnSum b B) B i = columnSum a A i) ∧
+      SevenZeroFourIncomingCover (columnSum b B) B
+
+theorem actual_fourteen_history
+    (t L : Nat) (d : Nat → Nat)
+    (hcan : Canonical (orbit 196 t) d L) (ht : 102 ≤ t)
+    (hhead : columnSum d L 0 = 14)
+    (hsecond : columnSum d L 1 = 0 ∨ columnSum d L 1 = 9) :
+    ActualFourteenHistory t L d := by
+  have hthird : 3 ≤ L ∧ FourteenThirdCases (columnSum d L) := by
+    rcases hsecond with hz | hn
+    · obtain ⟨hL, hz2⟩ :=
+        late_fourteen_zero_third_eighteen t L d hcan (by omega) hhead hz
+      exact ⟨hL, Or.inl ⟨hz, hz2⟩⟩
+    · obtain ⟨hL, hn2⟩ :=
+        late_fourteen_nine_third_cases t L d hcan (by omega) hhead hn
+      exact ⟨hL, Or.inr ⟨hn, hn2⟩⟩
+  refine ⟨hcan, hhead, hsecond, hthird.1, hthird.2, ?_⟩
+  obtain ⟨a, A, ha, hawidth, hacolumns⟩ :=
+    Direct196Overflow.ZeroGapASecondActual.previous_columns
+      t L d (by omega) hcan
+  have hA : 3 ≤ A :=
+    (Direct196Overflow.ForwardPrefix.late_prefix_mem
+      (t - 1) A a ha (by omega)).1
+  have haa := canonical_admissible _ _ _ ha
+  have ha0 : nextColumns (columnSum a A) A 0 = 14 :=
+    (hacolumns 0 (by omega)).trans hhead
+  have ha1 : nextColumns (columnSum a A) A 1 = 0 ∨
+      nextColumns (columnSum a A) A 1 = 9 := by
+    rw [hacolumns 1 (by omega)]
+    exact hsecond
+  have hfour := fourteen_zero_nine_incoming_cover
+    (columnSum a A) A haa (by omega) ha0 ha1
+  have hseven : columnSum a A 0 = 7 := hfour.2.2.2.1
+  have hsmall : columnSum a A 1 = 0 ∨ columnSum a A 1 = 4 := by
+    rcases hfour with ⟨_, _, _, _, _, _, _, _, hcases⟩
+    rcases hcases with hz | hn
+    · exact Or.inl hz.1
+    · exact Or.inr hn.1
+  refine ⟨a, A, ha, hawidth, hacolumns, hfour, ?_⟩
+  obtain ⟨b, B, hb, hbwidth, hbcolumns⟩ :=
+    Direct196Overflow.ZeroGapASecondActual.previous_columns
+      (t - 1) A a (by omega) ha
+  have hB : 3 ≤ B :=
+    (Direct196Overflow.ForwardPrefix.late_prefix_mem
+      ((t - 1) - 1) B b hb (by omega)).1
+  have hba := canonical_admissible _ _ _ hb
+  have hb0 : nextColumns (columnSum b B) B 0 = 7 :=
+    (hbcolumns 0 (by omega)).trans hseven
+  have hb1 : nextColumns (columnSum b B) B 1 = 0 ∨
+      nextColumns (columnSum b B) B 1 = 4 := by
+    rw [hbcolumns 1 (by omega)]
+    exact hsmall
+  exact ⟨b, B, hb, hbwidth, hbcolumns,
+    seven_zero_four_incoming_cover (columnSum b B) B hba
+      (by omega) hb0 hb1⟩
+
+def ActualFiveSmallHistory
+    (t U : Nat) (h : Nat → Nat) : Prop :=
+  ActualFiveSmallIncoming t U h ∧
+  ∃ (p : Nat → Nat) (V : Nat),
+    Canonical (orbit 196 (t - 1)) p V ∧
+    nextWidth (columnSum p V) V = U ∧
+    (∀ i, i < U →
+      nextColumns (columnSum p V) V i = columnSum h U i) ∧
+    FiveSmallIncomingCover (columnSum p V) V ∧
+    (carry (columnSum p V) V = 1 →
+      ActualFourteenHistory (t - 1) V p)
+
+theorem actual_five_small_history
+    (t U : Nat) (h : Nat → Nat)
+    (ht : 103 ≤ t) (hincoming : ActualFiveSmallIncoming t U h) :
+    ActualFiveSmallHistory t U h := by
+  obtain ⟨p, V, hp, hwidth, hcolumns, hcover⟩ := hincoming.2.2.2
+  refine ⟨hincoming, p, V, hp, hwidth, hcolumns, hcover, ?_⟩
+  intro hgrowth
+  rcases hcover.2.2.2 with hng | hg
+  · have hz := hng.1
+    omega
+  · have hsecond : columnSum p V 1 = 0 ∨ columnSum p V 1 = 9 := by
+      rcases hg.2.2.2.2 with hz | hn
+      · exact Or.inl hz.1
+      · exact Or.inr hn.1
+    exact actual_fourteen_history (t - 1) V p hp (by omega)
+      hg.2.2.1 hsecond
+
+def StrongFourFiveHistory
+    (t L W : Nat) (d e g : Nat → Nat) : Prop :=
+  StrongFourFiveIncoming t L W d e g ∧
+  ∃ (h : Nat → Nat) (U : Nat),
+    Canonical (orbit 196 (t - 5)) h U ∧
+    nextWidth (columnSum h U) U = W ∧
+    (∀ i, i < W →
+      nextColumns (columnSum h U) U i = columnSum g W i) ∧
+    (((carry (columnSum h U) U = 0 ∧ columnSum h U 0 = 5 ∧
+       carry (columnSum h U) (U - 1) = 0 ∧
+       (columnSum h U 1 = 0 ∨ columnSum h U 1 = 1 ∨
+         columnSum h U 1 = 4 ∨ columnSum h U 1 = 5)) ∧
+      ActualFiveSmallHistory (t - 5) U h) ∨
+     (carry (columnSum h U) U = 1 ∧ columnSum h U 0 = 9 ∧
+       carry (columnSum h U) (U - 1) = 1 ∧
+       (columnSum h U 1 = 9 ∨ columnSum h U 1 = 10 ∨
+         columnSum h U 1 = 11 ∨ columnSum h U 1 = 12)))
+
+theorem strong_four_five_history
+    (t L W : Nat) (d e g : Nat → Nat)
+    (ht : 110 ≤ t) (hfull : StrongFourFiveIncoming t L W d e g) :
+    StrongFourFiveHistory t L W d e g := by
+  refine ⟨hfull, ?_⟩
+  obtain ⟨h, U, hh, hwidth, hcolumns, hcases⟩ := hfull.2
+  refine ⟨h, U, hh, hwidth, hcolumns, ?_⟩
+  rcases hcases with hng | hg
+  · exact Or.inl ⟨hng.1,
+      actual_five_small_history (t - 5) U h (by omega) hng.2⟩
+  · exact Or.inr hg
+
+end Direct196Nongrowth.FiveSmallActualHistory

@@ -1,0 +1,112 @@
+// Pure source diagnostic. No network, file access, Lean process, or archive access.
+const product=(function(){
+function run() {
+  const low = s => Math.floor(s/2), high = s => s%2;
+  const state = (p,k) => Math.floor(p/(4**k))%4;
+  const edge = (x,p,q) => {
+    let value=x;
+    for(let k=0;k<3;k++){
+      const a=state(p,k), b=state(q,k);
+      if(Math.floor((value+low(a))/10)!==low(b) ||
+         Math.floor((value+high(b))/10)!==high(a)) return false;
+      value=(value+low(a))%10+(value+high(b))%10;
+    }
+    return value<=9;
+  };
+  const paths=[];
+  for(let s1=0;s1<64;s1++) if(edge(1,0,s1))
+    for(let x1=0;x1<19;x1++) for(let s2=0;s2<64;s2++) if(edge(x1,s1,s2))
+      for(let x2=0;x2<19;x2++) for(let s3=0;s3<64;s3++) if(edge(x2,s2,s3))
+        paths.push({labels:[1,x1,x2],states:[0,s1,s2,s3]});
+  const summaries=[];
+  for(let x1=0;x1<19;x1++){
+    const rows=paths.filter(p=>p.labels[1]===x1);
+    if(rows.length) summaries.push({second:x1,thirds:[...new Set(rows.map(p=>p.labels[2]))].sort((a,b)=>a-b),path_count:rows.length});
+  }
+  return {paths,summaries};
+}
+return run();
+})();
+const pullback=(function(productPaths){
+function run(productPaths) {
+  const ports=(xs,d3)=>{
+    const c=[0]; for(const x of xs)c.push(Math.floor((x+c[c.length-1])/10));
+    const d=[0,0,0,d3]; for(let i=2;i>=0;i--)d[i]=Math.floor((xs[i]+d[i+1])/10);
+    if([...c,...d].some(x=>x<0||x>1)) return null;
+    return {coefficients:xs,left:c,right:d};
+  };
+  const emitted=r=>r.right[0]===0
+    ?r.coefficients.map((x,i)=>(x+r.left[i])%10+(x+r.right[i+1])%10)
+    :[(r.coefficients[0]+1)-10*r.left[1],
+      (r.coefficients[1]+r.left[1])%10+(r.coefficients[0]+r.right[1])%10,
+      (r.coefficients[2]+r.left[2])%10+(r.coefficients[1]+r.right[2])%10];
+  const rows=[];
+  const prefixes=[[14,0,18],...[9,14,15,16,17].map(z=>[14,9,z])];
+  for(const px of prefixes) for(let pd3=0;pd3<2;pd3++){
+    const p=ports(px,pd3); if(!p||p.right[0]!==1)continue;
+    const hx=emitted(p); if(hx[0]!==5||![0,1,4,5].includes(hx[1]))continue;
+    for(let hd3=0;hd3<2;hd3++){
+      const h=ports(hx,hd3); if(!h||h.right[0]!==0||h.right[1]!==0)continue;
+      const gx=emitted(h); if(gx[0]!==10)continue;
+      for(let gd3=0;gd3<2;gd3++){
+        const g=ports(gx,gd3); if(!g||g.right[0]!==1)continue;
+        const ex=emitted(g); if(ex[0]!==1||ex[1]>3)continue;
+        const witnesses=productPaths.filter(r=>r.labels.every((v,i)=>v===ex[i])).map(r=>r.states);
+        rows.push({p,h,g,e_prefix:ex,product_compatible:witnesses.length>0,product_states:witnesses});
+      }
+    }
+  }
+  return {rows,counts:{before_product:rows.length,after_product:rows.filter(r=>r.product_compatible).length},
+    prefix_groups:prefixes.map(px=>({p:px,before:rows.filter(r=>r.p.coefficients.every((v,i)=>v===px[i])).length,
+      surviving:rows.filter(r=>r.product_compatible&&r.p.coefficients.every((v,i)=>v===px[i])).length,
+      e_prefixes:[...new Set(rows.filter(r=>r.product_compatible&&r.p.coefficients.every((v,i)=>v===px[i])).map(r=>JSON.stringify(r.e_prefix)))].map(JSON.parse)}))};
+}
+return run(productPaths);
+})(product.paths);
+
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function ports(xs,inner){
+  const c=[0];for(const x of xs)c.push(Math.floor((x+c[c.length-1])/10));
+  const d=[0,0,0,inner];for(let i=2;i>=0;i--)d[i]=Math.floor((xs[i]+d[i+1])/10);
+  return {coefficients:xs,left:c,right:d};
+}
+function grow(r){const x=r.coefficients,c=r.left,d=r.right;return[
+  x[0]+1-10*c[1],
+  x[1]+c[1]-10*c[2]+x[0]+d[1]-10*d[0],
+  x[2]+c[2]-10*c[3]+x[1]+d[2]-10*d[1]];}
+function stay(r){return r.coefficients.map((x,i)=>2*x+r.left[i]+r.right[i+1]-10*(r.left[i+1]+r.right[i]));}
+function kept(p,h,g,e,a,b,c){
+ return (eq(p,[14,0,18])&&eq(h,[5,5,9])&&((b===0&&eq(g,[10,10,18])&&eq(e,[1,2,10]))||(b===1&&eq(g,[10,11,9])&&eq(e,[1,3,1+c]))))||
+ (eq(p,[14,9,9])&&a===0&&eq(h,[5,4,9])&&b===1&&eq(g,[10,9,9])&&((c===0&&eq(e,[1,0,9]))||(c===1&&eq(e,[1,1,0]))))||
+ (eq(p,[14,9,15])&&eq(h,[5,5,6])&&b===0&&eq(g,[10,10,12])&&eq(e,[1,2,4]))||
+ (eq(p,[14,9,16])&&eq(h,[5,5,7])&&b===1&&eq(g,[10,10,15])&&eq(e,[1,2,7]))||
+ (eq(p,[14,9,17])&&eq(h,[5,5,8])&&eq(g,[10,10,16+b])&&eq(e,[1,2,8+b]));
+}
+const prefixes=[[14,0,18],[14,9,9],[14,9,14],[14,9,15],[14,9,16],[14,9,17]],independent48=[];
+for(let r=0;r<6;r++)for(let a=0;a<2;a++)for(let b=0;b<2;b++)for(let c=0;c<2;c++){
+ const p=ports(prefixes[r],a),h=ports(grow(p),b),g=ports(stay(h),c),e=grow(g);
+ const existing=p.right[0]===1&&h.right[0]===0&&h.right[1]===0&&g.right[0]===1&&h.coefficients[0]===5&&g.coefficients[0]===10&&e[0]===1&&e[1]<=3;
+ const thirdGuard=e[1]!==2||e[2]===4||e[2]>=7;
+ const witnesses=product.paths.filter(row=>eq(row.labels,e)).map(row=>row.states);
+ independent48.push({input_class:r,inner_ports:[a,b,c],p,h,g,e_prefix:e,existing,
+  thirdGuard,productCompatible:witnesses.length>0,finiteCondition:existing&&thirdGuard,
+  keptRow:kept(p.coefficients,h.coefficients,g.coefficients,e,a,b,c),product_states:witnesses});
+}
+const before=independent48.filter(r=>r.existing),after=before.filter(r=>r.productCompatible);
+const summarize=r=>({p:r.p,h:r.h,g:r.g,e_prefix:r.e_prefix});
+const oldSummaries=pullback.rows.map(summarize),newSummaries=before.map(summarize);
+const checks={
+ complete_48_assignments:independent48.length===48,
+ existing_bound_leaves_46:before.length===46,
+ product_leaves_26:after.length===26,
+ product_paths_226:product.paths.length===226,
+ independent_linear_and_remainder_records_identical:eq(oldSummaries,newSummaries),
+ finite_condition_implies_all_five_correlated_row_classes:independent48.every(r=>!r.finiteCondition||r.keptRow),
+ exact_product_matches_small_guard_on_existing_candidates:before.every(r=>r.productCompatible===r.thirdGuard),
+ no_surviving_fourteen_nine_fourteen:after.every(r=>!eq(r.p.coefficients,[14,9,14]))
+};
+if(Object.values(checks).some(v=>!v))throw new Error("Bounded source diagnostic failed");
+return {scope:"Bounded first-three-column source diagnostic only. No full-word realization, global closure, or native Lean verification is claimed.",
+ checks,counts:{complete_assignments:48,before_product:before.length,after_product:after.length,complete_product_paths:product.paths.length},
+ product_prefix_summaries:product.summaries,group_counts:pullback.prefix_groups,
+ product_paths:product.paths,all_48_linear_records:independent48,all_46_remainder_records:pullback.rows};

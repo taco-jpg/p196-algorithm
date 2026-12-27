@@ -1,0 +1,215 @@
+{
+  "schema": "p196.r94.nongrowing-two-same-terminal-product.v1",
+  "status": "SOURCE_ONLY_NOT_RUN",
+  "module": "P196.Direct196Nongrowth.FiveNongrowingTerminalProduct",
+  "selected": {
+    "source": {
+      "pin": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c163-FiveNongrowingTerminalProduct.lean.txt",
+        "blob": "0e8a508d5f5040b9869630e03c48729524f4d4e5",
+        "bytes": 10454,
+        "sha256": "c4f6688c2ea436937f1fbec472786734a7590f610ba6063804b68b32365fd63c"
+      },
+      "complete_text": "import P196.Direct196Nongrowth.FiveGrowingTerminalProduct\n\n/-!\nSOURCE_ONLY_NOT_RUN.\nRetain the same p -> h -> g -> e history and the complete growing-arm\nrefinement. Nongrowing p=[2,10,z] forces z<=14; p=[2,12,8] would force\ne=[1,1,5..8], contradicting the SAME-e shared-state product.\nAll original alternatives, widths, maps and carry ports remain.\n-/\nnamespace Direct196Nongrowth.FiveNongrowingTerminalProduct\n\nopen Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge\nopen Direct196Nongrowth.FiveSmallIncoming\nopen Direct196Nongrowth.FiveSmallActualHistory\nopen Direct196Nongrowth.FiveGrowingTerminalProduct\nopen Direct196Nongrowth.TripleProduct\n  (ProductState edgeB one_target zero_or_sixteen_label_small)\nopen P196.Agent9.InverseFibers (Symbol)\n\nset_option autoImplicit false\nset_option Elab.async false\n\nprivate theorem sixteen_no_one :\n    ∀ s : ProductState, edgeB (1 : Symbol) (16 : ProductState) s = false := by\n  decide +kernel\n\nprivate theorem product_one_one_third\n    (q : Nat → Nat) (L : Nat) (hL : 3 ≤ L)\n    (hpath : TerminalProductPath q L) (h0 : q 0 = 1) (h1 : q 1 = 1) :\n    q 2 ≤ 3 := by\n  obtain ⟨s, hs0, _hsL, he⟩ := hpath\n  obtain ⟨x0, hx0, he0⟩ := he 0 (by omega)\n  obtain ⟨x1, hx1, he1⟩ := he 1 (by omega)\n  obtain ⟨x2, hx2, he2⟩ := he 2 (by omega)\n  have x0one : x0 = (1 : Symbol) := Fin.ext (hx0.trans h0)\n  have x1one : x1 = (1 : Symbol) := Fin.ext (hx1.trans h1)\n  have root : edgeB (1 : Symbol) (0 : ProductState) (s 1) = true := by\n    simpa only [x0one, hs0, Nat.zero_add] using he0\n  have secondState : s 2 = 0 ∨ s 2 = 16 := by\n    rcases one_target (s 1) root with hz | hn\n    · apply one_target (s 2)\n      simpa only [x1one, hz, Nat.reduceAdd] using he1\n    · have impossible : edgeB (1 : Symbol) (16 : ProductState) (s 2) = true := by\n        simpa only [x1one, hn, Nat.reduceAdd] using he1\n      rw [sixteen_no_one] at impossible\n      contradiction\n  have small := zero_or_sixteen_label_small (s 2) (s 3) x2 secondState\n    (by simpa only [Nat.reduceAdd] using he2)\n  simpa only [hx2] using small\n\ndef NongrowingThirdBounds (p : Triple) : Prop :=\n  (p.2.1 = 10 → p.2.2 ≤ 14) ∧\n  (p.2.1 = 12 → p.2.2 ≠ 8)\n\ndef nongrowingStartingPrefix (r : Fin 2) (z : Fin 19) : Triple :=\n  (2, if r.val = 0 then 10 else 12, z.val)\n\ndef NongrowingPrefixConditions\n    (p h g e : Triple) (a b c : Nat) : Prop :=\n  rightZero p a = 0 ∧ rightZero h b = 0 ∧ rightOne h b = 0 ∧\n  rightZero g c = 1 ∧ h.1 = 5 ∧ g.1 = 10 ∧ e.1 = 1 ∧\n  e.2.1 ≤ 3 ∧ (e.2.1 = 1 → e.2.2 ≤ 3)\n\nprivate theorem finite_nongrowing_bounds :\n    ∀ r : Fin 2, ∀ z : Fin 19, ∀ a b c : Fin 2,\n    let p := nongrowingStartingPrefix r z\n    let h := nongrowingThree p a.val\n    let g := nongrowingThree h b.val\n    let e := growingThree g c.val\n    NongrowingPrefixConditions p h g e a.val b.val c.val →\n      NongrowingThirdBounds p := by\n  unfold NongrowingPrefixConditions NongrowingThirdBounds\n  decide +kernel\n\nprivate theorem nongrowing_prefix_exists (q : Nat → Nat)\n    (h0 : q 0 = 2) (h1 : q 1 = 10 ∨ q 1 = 12) (h2 : q 2 ≤ 18) :\n    ∃ r : Fin 2, ∃ z : Fin 19, firstThree q = nongrowingStartingPrefix r z := by\n  let z : Fin 19 := ⟨q 2, by omega⟩\n  rcases h1 with h10 | h12\n  · exact ⟨0, z, by simp [firstThree, nongrowingStartingPrefix, h0, h10, z]⟩\n  · exact ⟨1, z, by simp [firstThree, nongrowingStartingPrefix, h0, h12, z]⟩\n\n/-- All processed carry ports remain attached to the same three rows. -/\ndef NongrowingTerminalPullbackRows\n    (p h g : Nat → Nat) (V U W : Nat) : Prop :=\n  carry p (V - 3) ≤ 1 ∧ carry h (U - 3) ≤ 1 ∧\n  carry g (W - 3) ≤ 1 ∧\n  actualPorts p V = computedPorts (firstThree p) (carry p (V - 3)) ∧\n  actualPorts h U = computedPorts (firstThree h) (carry h (U - 3)) ∧\n  actualPorts g W = computedPorts (firstThree g) (carry g (W - 3)) ∧\n  NongrowingThirdBounds (firstThree p)\n\nprivate theorem nongrowing_pullback\n    (p h g e : Nat → Nat) (V U W L : Nat)\n    (hp : Admissible V p) (hh : Admissible U h) (hg : Admissible W g)\n    (hV : 3 ≤ V) (hU : 3 ≤ U) (hW : 3 ≤ W) (hL : 3 ≤ L)\n    (pStay : carry p V = 0) (hStay : carry h U = 0)\n    (hHigh : carry h (U - 1) = 0) (gGrow : carry g W = 1)\n    (pHead : p 0 = 2) (pSecond : p 1 = 10 ∨ p 1 = 12) (hHead : h 0 = 5)\n    (gHead : g 0 = 10) (eHead : e 0 = 1)\n    (eSmall : e 1 ≤ 3)\n    (ph : ∀ i, i < U → nextColumns p V i = h i)\n    (hgmap : ∀ i, i < W → nextColumns h U i = g i)\n    (ge : ∀ i, i < L → nextColumns g W i = e i)\n    (hpath : TerminalProductPath e L) :\n    NongrowingTerminalPullbackRows p h g V U W := by\n  have aBound := carry_bounded p V hp.2.2.1 (V - 3) (Nat.sub_le V 3)\n  have bBound := carry_bounded h U hh.2.2.1 (U - 3) (Nat.sub_le U 3)\n  have cBound := carry_bounded g W hg.2.2.1 (W - 3) (Nat.sub_le W 3)\n  let a : Fin 2 := ⟨carry p (V - 3), by omega⟩\n  let b : Fin 2 := ⟨carry h (U - 3), by omega⟩\n  let c : Fin 2 := ⟨carry g (W - 3), by omega⟩\n  have pp := actual_ports_exact p V hp hV\n  have hpports := actual_ports_exact h U hh hU\n  have gp := actual_ports_exact g W hg hW\n  have pZero : rightZero (firstThree p) a.val = carry p V := by\n    have he := congrArg (fun xs : List Nat => xs[4]!) pp\n    simpa [actualPorts, computedPorts] using he.symm\n  have hZero : rightZero (firstThree h) b.val = carry h U := by\n    have he := congrArg (fun xs : List Nat => xs[4]!) hpports\n    simpa [actualPorts, computedPorts] using he.symm\n  have hOne : rightOne (firstThree h) b.val = carry h (U - 1) := by\n    have he := congrArg (fun xs : List Nat => xs[5]!) hpports\n    simpa [actualPorts, computedPorts] using he.symm\n  have gZero : rightZero (firstThree g) c.val = carry g W := by\n    have he := congrArg (fun xs : List Nat => xs[4]!) gp\n    simpa [actualPorts, computedPorts] using he.symm\n  have ph3 : firstThree h = nongrowingThree (firstThree p) a.val :=\n    (mapped_three (nextColumns p V) h U hU ph).symm.trans\n      (nongrowing_three_exact p V hp hV pStay)\n  have hg3 : firstThree g = nongrowingThree (firstThree h) b.val :=\n    (mapped_three (nextColumns h U) g W hW hgmap).symm.trans\n      (nongrowing_three_exact h U hh hU hStay)\n  have ge3 : firstThree e = growingThree (firstThree g) c.val :=\n    (mapped_three (nextColumns g W) e L hL ge).symm.trans\n      (growing_three_exact g W hg hW gGrow)\n  have condition : NongrowingPrefixConditions (firstThree p) (firstThree h)\n      (firstThree g) (firstThree e) a.val b.val c.val := by\n    refine ⟨pZero.trans pStay, hZero.trans hStay, hOne.trans hHigh,\n      gZero.trans gGrow, hHead, gHead, eHead, eSmall, ?_⟩\n    intro he1\n    exact product_one_one_third e L hL hpath eHead he1\n  obtain ⟨r, z, hr⟩ := nongrowing_prefix_exists p pHead pSecond\n    (hp.2.2.1 2 (by omega))\n  have table := finite_nongrowing_bounds r z a b c\n  dsimp only at table\n  simp only [← hr, ← ph3, ← hg3, ← ge3] at table\n  exact ⟨aBound, bBound, cBound, pp, hpports, gp, table condition⟩\n\ndef StrongFourFiveBothTerminalProduct\n    (t L W : Nat) (d e g : Nat → Nat) : Prop :=\n  StrongFourFiveTerminalProduct t L W d e g ∧\n  ∃ (h : Nat → Nat) (U : Nat),\n    Canonical (orbit 196 (t - 5)) h U ∧\n    nextWidth (columnSum h U) U = W ∧\n    (∀ i, i < W →\n      nextColumns (columnSum h U) U i = columnSum g W i) ∧\n    (((carry (columnSum h U) U = 0 ∧ columnSum h U 0 = 5 ∧\n       carry (columnSum h U) (U - 1) = 0 ∧\n       (columnSum h U 1 = 0 ∨ columnSum h U 1 = 1 ∨\n         columnSum h U 1 = 4 ∨ columnSum h U 1 = 5)) ∧\n      ActualFiveSmallHistory (t - 5) U h ∧\n      ∃ (p : Nat → Nat) (V : Nat),\n        Canonical (orbit 196 ((t - 5) - 1)) p V ∧\n        nextWidth (columnSum p V) V = U ∧\n        (∀ i, i < U →\n          nextColumns (columnSum p V) V i = columnSum h U i) ∧\n        FiveSmallIncomingCover (columnSum p V) V ∧\n        (carry (columnSum p V) V = 1 →\n          ActualFourteenHistory ((t - 5) - 1) V p ∧\n          TerminalPullbackRows (columnSum p V) (columnSum h U)\n            (columnSum g W) (columnSum e L) V U W) ∧\n        (carry (columnSum p V) V = 0 →\n          NongrowingTerminalPullbackRows (columnSum p V) (columnSum h U)\n            (columnSum g W) V U W)) ∨\n     (carry (columnSum h U) U = 1 ∧ columnSum h U 0 = 9 ∧\n       carry (columnSum h U) (U - 1) = 1 ∧\n       (columnSum h U 1 = 9 ∨ columnSum h U 1 = 10 ∨\n         columnSum h U 1 = 11 ∨ columnSum h U 1 = 12)))\n\ntheorem strong_four_five_both_terminal_product\n    (t L W : Nat) (d e g : Nat → Nat)\n    (ht : 110 ≤ t) (hfull : StrongFourFiveTerminalProduct t L W d e g) :\n    StrongFourFiveBothTerminalProduct t L W d e g := by\n  have strong := hfull.1.1.1\n  have path := hfull.2.1\n  have hL : 3 ≤ L :=\n    (Direct196Overflow.ForwardPrefix.late_prefix_mem\n      (t - 4 + 1) L e strong.full.profiled.run.start (by omega)).1\n  have hW : 3 ≤ W :=\n    (Direct196Overflow.ForwardPrefix.late_prefix_mem\n      (t - 4) W g strong.incoming (by omega)).1\n  refine ⟨hfull, ?_⟩\n  obtain ⟨h, U, hh, hwidth, hcolumns, hcases⟩ := hfull.2.2\n  refine ⟨h, U, hh, hwidth, hcolumns, ?_⟩\n  rcases hcases with hng | hover\n  · obtain ⟨p, V, hp, pwidth, pcolumns, pcover, pgrowing⟩ := hng.2.2\n    refine Or.inl ⟨hng.1, hng.2.1, p, V, hp, pwidth, pcolumns,\n      pcover, pgrowing, ?_⟩\n    intro pStay\n    have pShape : columnSum p V 0 = 2 ∧\n        (columnSum p V 1 = 10 ∨ columnSum p V 1 = 12) := by\n      rcases pcover.2.2.2 with pc | pc\n      · obtain ⟨_pcarry, _pwidth, phead, _pc1, _pd1, _pc2, pairs⟩ := pc\n        exact ⟨phead, pairs.elim (fun x => Or.inl x.1) (fun x => Or.inr x.1)⟩\n      · have impossible := pc.1\n        omega\n    have hV : 3 ≤ V :=\n      (Direct196Overflow.ForwardPrefix.late_prefix_mem\n        ((t - 5) - 1) V p hp (by omega)).1\n    have hU : 3 ≤ U :=\n      (Direct196Overflow.ForwardPrefix.late_prefix_mem\n        (t - 5) U h hh (by omega)).1\n    exact nongrowing_pullback\n      (columnSum p V) (columnSum h U) (columnSum g W) (columnSum e L)\n      V U W L\n      (canonical_admissible _ _ _ hp) (canonical_admissible _ _ _ hh)\n      (canonical_admissible _ _ _ strong.incoming)\n      hV hU hW hL pStay hng.1.1 hng.1.2.2.1 strong.incoming_carry\n      pShape.1 pShape.2 hng.1.2.1 strong.incoming_outer strong.post_outer\n      strong.post_second pcolumns hcolumns strong.incoming_columns path\n  · exact Or.inr hover\n\nend Direct196Nongrowth.FiveNongrowingTerminalProduct\n"
+    },
+    "audit": {
+      "pin": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c163-FiveNongrowingTerminalProduct-full8.lean.txt",
+        "blob": "884025f2da80241cc75db0c8c1b589ac70c3a9b0",
+        "bytes": 610,
+        "sha256": "abdc79ac43626c13c8a0d6a9d406b09f3bfa1b50dabe77052947c7dcf7e6ef88"
+      },
+      "complete_text": "import P196.Direct196Nongrowth.FiveNongrowingTerminalProduct\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (t L W : Nat) (d e g : Nat → Nat)\n    (ht : 110 ≤ t)\n    (hfull : Direct196Nongrowth.FiveGrowingTerminalProduct.StrongFourFiveTerminalProduct t L W d e g) :\n    Direct196Nongrowth.FiveNongrowingTerminalProduct.StrongFourFiveBothTerminalProduct t L W d e g :=\n  Direct196Nongrowth.FiveNongrowingTerminalProduct.strong_four_five_both_terminal_product\n    t L W d e g ht hfull\n\n#print axioms Direct196Nongrowth.FiveNongrowingTerminalProduct.strong_four_five_both_terminal_product\n"
+    },
+    "argument": {
+      "pin": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/arguments/c163-nongrowing-two-same-terminal-product.md",
+        "blob": "f5acac271d41233af90cd06401a5aa9629b1237e",
+        "bytes": 4358,
+        "sha256": "8f98700e7676d9d7a146b6e789f1e73d8d0f72ea14f2fe9aa08797489dbf309f"
+      },
+      "complete_text": "# Same-terminal refinement of the nongrowing head-two predecessor\n\n## Status and exact scope\n\nThis packet is SOURCE_ONLY_NOT_RUN. Its single public endpoint\nstrong_four_five_both_terminal_product has eight explicit inputs:\nt, L, W, d, e, g, the bound 110<=t, and the complete previously constructed\nStrongFourFiveTerminalProduct record. No width, prefix, selected carry, or\nindependent predecessor is added to the theorem's hypotheses.\n\nThe complete input is the first conjunct of the output. The same h and p\nare extracted once from that input and retained with their canonical clocks,\nwidth equations, every-column maps, original incoming cover, and the\nentire growing-p refinement. The original growing head-nine h alternative\nis returned literally. The new result concerns only the conditional\nnongrowing p arm; it does not eliminate that entire arm or any other\noriginal first-hit branch.\n\n## Two new necessary conclusions\n\nWrite p_i for the folded column sum on the same predecessor p at clock\n(t-5)-1. Conditional on its terminal carry being zero, the original\ncomplete cover supplies p_0=2 and p_1=10 or p_1=12. The new conclusions are\n\n- p_1=10 implies p_2<=14.\n- p_1=12 implies p_2 is not 8.\n\nEvery processed low and high carry on p,h,g remains explicit in\nNongrowingTerminalPullbackRows. The inner carries\na=carry p(V-3), b=carry h(U-3), c=carry g(W-3) remain free bits.\nNo surviving assignment is claimed to extend to a whole word or occur\non the original decimal196 orbit.\n\n## Why the first bound holds\n\nThe admissible column bound gives p_2<=18. If p=[2,10,z] with15<=z<=18,\nthe nongrowing p-to-h map gives h=[5,1,2z-19+a].\nThe third h column is at least11. The following nongrowing h-to-g map\ntherefore has g_0=10 and g_1=3. The retained growing g-to-e map gives\ne_1=4, contradicting the original StrongFour post_second bound e_1<=3.\n\nThis restriction uses the already accepted small-second bound; it does\nnot require a new whole-word product calculation.\n\n## Why [2,12,8] is impossible under the same terminal product\n\nFor p=[2,12,8], the complete carry equations give\n\nh=[5,4,17+a],\ng=[10,9,14+2a+b],\ne=[1,1,5+2a+b].\n\nThus the third e column is one of5,6,7,8, independent of c.\nThe accepted product path is attached to this SAME e, at clock t-4+1.\n\nThe accepted one_target theorem sends the first label1 from exterior\nstate0 to state0 or16. A new finite64-state check proves that label1\ncannot depart from16. Applying one_target to the second edge leaves\nthe SAME state at boundary2 equal to0 or16. The accepted\nzero_or_sixteen_label_small theorem then bounds the third label by3.\nThat contradicts the forced third column5+2a+b.\n\nThe proof uses consecutive edges with their shared states. It never\napplies e's product directly to p or h.\n\n## Finite proof and exact history bridge\n\nThe kernel-decision lemma has exactly2 choices for p's second column,\n19 values for its third column, and2 values for each of a,b,c:304 total.\nIts premise contains the actual right-carry conditions, output heads,\ne_1<=3, and the conditional product consequence e_1=1 -> e_2<=3.\nThis weaker premise leaves194 assignments and implies both conclusions.\n\nThe fuller diagnostic retains all304 records, including all rejected\nrecords. There are230 before the full product filter,148 afterward,\nand106 after also consulting the existing forward-prefix table.\nThose extra table-membership figures are diagnostic context only:\nneither forward-table bound is a premise of the two new Lean conclusions.\n\nThe four public port/map helpers are reused from the exact public-port\nR1 parent. The result keeps all eight processed ports for each input row.\nThe same exact predecessor maps supply the first-three equalities.\nAll widths>=3 come from the accepted late_prefix_mem theorem at their\nown actual clocks under110<=t. No extra fit hypothesis is assumed.\n\n## Verification boundary\n\nThe source and full8 audit are immutable and readback exact. It uses\ndecide +kernel for the64-state mask and304-assignment conditional lemma,\nwith no new axiom, proof hole, native_decide, or resource-option increase.\nThe accepted product and original dependency proofs are reused.\n\nIndependent source/API review and actual Lean4.19 compilation, official\nsame-object replay, full imported-type checking and axiom auditing remain\npending. No compiled theorem or resolution of P196 is claimed.\n"
+    },
+    "reproducer": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/diagnostics/c163-nongrowing-two-terminal-product-prefix.js.txt",
+      "blob": "ba9a40d761782dbed639cd1d61bd8fce8e893d29",
+      "bytes": 3264,
+      "sha256": "2da56ee1361e0f1c965f64b5e754f8b40dcc39aaca0fe76c51fe2a77ff9a5e61"
+    },
+    "complete_census": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/diagnostics/c163-nongrowing-two-terminal-product-prefix.json",
+      "blob": "77ed69ced20610d3c28db1071b6b52c7a8d2d350",
+      "bytes": 379203,
+      "sha256": "fc3504fc2d8234885bac019a67d519eef410c26ac1cb8edb0321f6444b8d778e"
+    }
+  },
+  "scope": {
+    "modules": 1,
+    "public_endpoints": 1,
+    "full_explicit_arguments": 8,
+    "proof_executed": false,
+    "actual_orbit_occurrence_claim": false,
+    "whole_branch_exclusion": false
+  },
+  "complete_public_header": "theorem strong_four_five_both_terminal_product\n    (t L W : Nat) (d e g : Nat → Nat)\n    (ht : 110 ≤ t) (hfull : StrongFourFiveTerminalProduct t L W d e g) :\n    StrongFourFiveBothTerminalProduct t L W d e g :=",
+  "exact_parent_contract": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c163-growing-fourteen-same-terminal-product-public-ports-R1.json",
+    "blob": "20f0faf39b75d6b63583ac9c87403b98680efb18",
+    "bytes": 709503,
+    "sha256": "164516c3cb641b90d73e69f4e06f150aa9b8864c4d885bcae8c3cb24185e866b"
+  },
+  "exact_parent_source": {
+    "blob": "478768ae631bb3b311873b96d381633e0b19f572",
+    "bytes": 18881,
+    "sha256": "6387e1991b3db091b818375a9ae095d03874937d05a6c79bac8ebc64a43cbdaa",
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c163-FiveGrowingTerminalProduct-public-ports-R1.lean.txt"
+  },
+  "exact_parent_audit": {
+    "blob": "96af7d15d02a0ab35fe53525897992cf9a6ed0c5",
+    "bytes": 1893,
+    "sha256": "96c3fdaa7a8b30862db1667d72678ce982f055041031e5d7678fea9e59068574",
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c163-FiveGrowingTerminalProduct-full8-4-5-5-5-R1.lean.txt"
+  },
+  "public_helpers": [
+    {
+      "name": "actual_ports_exact",
+      "complete_header": "theorem actual_ports_exact (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L) :\n    actualPorts q L = computedPorts (firstThree q) (carry q (L - 3)) :="
+    },
+    {
+      "name": "growing_three_exact",
+      "complete_header": "theorem growing_three_exact (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L) (hc : carry q L = 1) :\n    firstThree (nextColumns q L) =\n      growingThree (firstThree q) (carry q (L - 3)) :="
+    },
+    {
+      "name": "nongrowing_three_exact",
+      "complete_header": "theorem nongrowing_three_exact (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L) (hc : carry q L = 0) :\n    firstThree (nextColumns q L) =\n      nongrowingThree (firstThree q) (carry q (L - 3)) :="
+    },
+    {
+      "name": "mapped_three",
+      "complete_header": "theorem mapped_three (q z : Nat → Nat) (L : Nat)\n    (hL : 3 ≤ L) (hm : ∀ i, i < L → q i = z i) :\n    firstThree q = firstThree z :="
+    }
+  ],
+  "accepted_product_source": {
+    "module": "P196.Direct196Nongrowth.TripleProduct",
+    "pin": {
+      "blob": "a076f9af8b30d61367b1bdf8b9204eb32411865a",
+      "bytes": 8419,
+      "sha256": "4c58249213de9de1cca815ef3ed2b160a01b13a60087295feb7356062b85d13b",
+      "path": "research/checkpoints/serotine1-nongrowth/P196/Direct196Nongrowth/TripleProduct.lean.txt",
+      "ref": "bbfb20527e75c29ad918a69bfa3ea29bd05228e7"
+    },
+    "source": "import P196.Actual196NongrowthAdjacency.Basic\nimport P196.Drafts.Agent3TwoHistory.WordBridge\nimport P196.Direct196Nongrowth.Triple\n\n/-!\nThree original no-overflow Local tracks retain the same intermediate\ncoefficient at each time. Adjacent product edges share all three original\ntwo-bit carry states. Physical-word and ordinary-orbit consumers are separate.\n-/\nnamespace Direct196Nongrowth.TripleProduct\n\nopen P196.Agent9.InverseFibers\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nabbrev ProductState := Fin 64\n\n/-- Reuse the original two-track state in the lower sixteen values. -/\ndef lower (p : ProductState) : P196.Actual196NongrowthAdjacency.ProductState :=\n  ⟨p.val % 16, Nat.mod_lt _ (by decide)⟩\n\ndef first (p : ProductState) : State :=\n  P196.Actual196NongrowthAdjacency.first (lower p)\n\ndef second (p : ProductState) : State :=\n  P196.Actual196NongrowthAdjacency.second (lower p)\n\ndef third (p : ProductState) : State :=\n  ⟨p.val / 16, by have := p.isLt; omega⟩\n\ndef pack3 (a b c : State) : ProductState :=\n  ⟨(P196.Actual196NongrowthAdjacency.pack a b).val + 16 * c.val, by\n    have := (P196.Actual196NongrowthAdjacency.pack a b).isLt\n    have := c.isLt\n    omega⟩\n\ntheorem pack3_val (a b c : State) :\n    (pack3 a b c).val = a.val + 4 * b.val + 16 * c.val := rfl\n\n@[simp] theorem lower_pack3 (a b c : State) :\n    lower (pack3 a b c) = P196.Actual196NongrowthAdjacency.pack a b := by\n  apply Fin.ext\n  change ((P196.Actual196NongrowthAdjacency.pack a b).val +\n    16 * c.val) % 16 = (P196.Actual196NongrowthAdjacency.pack a b).val\n  have := (P196.Actual196NongrowthAdjacency.pack a b).isLt\n  omega\n\n@[simp] theorem first_pack3 (a b c : State) : first (pack3 a b c) = a := by\n  simp only [first, lower_pack3, P196.Actual196NongrowthAdjacency.first_pack]\n\n@[simp] theorem second_pack3 (a b c : State) : second (pack3 a b c) = b := by\n  simp only [second, lower_pack3, P196.Actual196NongrowthAdjacency.second_pack]\n\n@[simp] theorem third_pack3 (a b c : State) : third (pack3 a b c) = c := by\n  apply Fin.ext\n  change ((P196.Actual196NongrowthAdjacency.pack a b).val +\n    16 * c.val) / 16 = c.val\n  have := (P196.Actual196NongrowthAdjacency.pack a b).isLt\n  omega\n\n@[simp] theorem pack3_projections (p : ProductState) :\n    pack3 (first p) (second p) (third p) = p := by\n  apply Fin.ext\n  change (p.val % 16 % 4 + 4 * (p.val % 16 / 4)) +\n    16 * (p.val / 16) = p.val\n  have h16 := Nat.mod_add_div p.val 16\n  have h4 := Nat.mod_add_div (p.val % 16) 4\n  omega\n\nabbrev output := P196.Actual196NongrowthAdjacency.output\n\ndef firstOutput (x : Symbol) (p q : ProductState) : Nat :=\n  output x.val (first p) (first q)\n\ndef secondOutput (x : Symbol) (p q : ProductState) : Nat :=\n  output (firstOutput x p q) (second p) (second q)\n\ndef thirdOutput (x : Symbol) (p q : ProductState) : Nat :=\n  output (secondOutput x p q) (third p) (third q)\n\n/-- All six original quotient guards use the same intermediate coefficients\nas the three successive original remainder outputs. -/\ndef QuotientGuards (x : Symbol) (p q : ProductState) : Prop :=\n  (x.val + low (first p)) / 10 = low (first q) ∧\n  (x.val + high (first q)) / 10 = high (first p) ∧\n  (firstOutput x p q + low (second p)) / 10 = low (second q) ∧\n  (firstOutput x p q + high (second q)) / 10 = high (second p) ∧\n  (secondOutput x p q + low (third p)) / 10 = low (third q) ∧\n  (secondOutput x p q + high (third q)) / 10 = high (third p)\n\ninstance (x : Symbol) (p q : ProductState) : Decidable (QuotientGuards x p q) := by\n  unfold QuotientGuards\n  infer_instance\n\ndef edgeB (x : Symbol) (p q : ProductState) : Bool :=\n  decide (QuotientGuards x p q ∧ thirdOutput x p q ≤ 9)\n\n/-- Three SAME Local rows supply the exact encoded product edge. -/\ntheorem edgeB_of_local (x a1 a2 a3 : Symbol)\n    (p0 p1 q0 q1 r0 r1 : State)\n    (h0 : Local a1 p0 p1 x.val)\n    (h1 : Local a2 q0 q1 a1.val)\n    (h2 : Local a3 r0 r1 a2.val)\n    (h3 : a3.val ≤ 9) :\n    edgeB x (pack3 p0 q0 r0) (pack3 p1 q1 r1) = true := by\n  have he0 : output x.val p0 p1 = a1.val := h0.2.2.2\n  have he1 : output a1.val q0 q1 = a2.val := h1.2.2.2\n  have he2 : output a2.val r0 r1 = a3.val := h2.2.2.2\n  simp only [edgeB, QuotientGuards, thirdOutput, secondOutput, firstOutput,\n    first_pack3, second_pack3, third_pack3, he0, he1, he2, decide_eq_true_eq]\n  exact ⟨⟨h0.2.1, h0.2.2.1, h1.2.1, h1.2.2.1, h2.2.1, h2.2.2.1⟩, h3⟩\n\nprivate theorem output_lt (x : Nat) (p q : State) : output x p q < 19 :=\n  Nat.lt_succ_of_le (Direct196Nongrowth.image_bounded x (low p) (high q))\n\n/-- Every accepted arithmetic product edge has the SAME three original\nLocal rows, including all three source bounds. -/\ntheorem edgeB_iff_local (x : Symbol) (p q : ProductState) :\n    edgeB x p q = true ↔\n      ∃ a1 a2 a3 : Symbol,\n        Local a1 (first p) (first q) x.val ∧\n        Local a2 (second p) (second q) a1.val ∧\n        Local a3 (third p) (third q) a2.val ∧ a3.val ≤ 9 := by\n  constructor\n  · intro he\n    have h : QuotientGuards x p q ∧ thirdOutput x p q ≤ 9 := by\n      simpa only [edgeB, decide_eq_true_eq] using he\n    rcases h with ⟨⟨h00, h01, h10, h11, h20, h21⟩, hsmall⟩\n    let a1 : Symbol := ⟨firstOutput x p q, output_lt x.val (first p) (first q)⟩\n    let a2 : Symbol :=\n      ⟨secondOutput x p q, output_lt (firstOutput x p q) (second p) (second q)⟩\n    let a3 : Symbol :=\n      ⟨thirdOutput x p q, output_lt (secondOutput x p q) (third p) (third q)⟩\n    refine ⟨a1, a2, a3, ?_, ?_, ?_, hsmall⟩\n    · exact ⟨x.isLt, h00, h01, rfl⟩\n    · exact ⟨a1.isLt, h10, h11, rfl⟩\n    · exact ⟨a2.isLt, h20, h21, rfl⟩\n  · rintro ⟨a1, a2, a3, h0, h1, h2, h3⟩\n    simpa only [pack3_projections] using\n      edgeB_of_local x a1 a2 a3 (first p) (first q)\n        (second p) (second q) (third p) (third q) h0 h1 h2 h3\n\n/-- The existing scalar criterion replaces only the final output bound;\nall original quotient guards remain in the exact edge predicate. -/\ntheorem edgeB_iff_guard (x : Symbol) (p q : ProductState) :\n    edgeB x p q = true ↔\n      QuotientGuards x p q ∧\n        Direct196Nongrowth.TripleLowGuard x.val\n          (low (first p) + high (first q))\n          (low (second p) + high (second q))\n          (low (third p) + high (third q)) := by\n  have hsmall := Direct196Nongrowth.triple_image_small_iff\n    x.val (low (first p)) (high (first q))\n      (low (second p)) (high (second q)) (low (third p)) (high (third q))\n      (Nat.le_of_lt_succ x.isLt)\n      (Nat.le_of_lt_succ (low_bound (first p)))\n      (Nat.le_of_lt_succ (high_bound (first q)))\n      (Nat.le_of_lt_succ (low_bound (second p)))\n      (Nat.le_of_lt_succ (high_bound (second q)))\n      (Nat.le_of_lt_succ (low_bound (third p)))\n      (Nat.le_of_lt_succ (high_bound (third q)))\n  change thirdOutput x p q ≤ 9 ↔\n    Direct196Nongrowth.TripleLowGuard x.val\n      (low (first p) + high (first q))\n      (low (second p) + high (second q))\n      (low (third p) + high (third q)) at hsmall\n  simp only [edgeB, decide_eq_true_eq]\n  constructor\n  · intro h\n    exact ⟨h.1, hsmall.mp h.2⟩\n  · intro h\n    exact ⟨h.1, hsmall.mpr h.2⟩\n\n/-- Only the two third-track inlet choices remain after root label one. -/\ntheorem one_target : ∀ q : ProductState,\n    edgeB (1 : Symbol) (0 : ProductState) q = true → q = 0 ∨ q = 16 := by\n  decide\n\nprivate theorem zero_label_small : ∀ q : ProductState, ∀ x : Symbol,\n    edgeB x (0 : ProductState) q = true → x.val ≤ 3 := by\n  decide\n\nprivate theorem sixteen_label_small : ∀ q : ProductState, ∀ x : Symbol,\n    edgeB x (16 : ProductState) q = true → x.val ≤ 3 := by\n  decide\n\n/-- A column immediately following the forced root edge has label at most\nthree. Each finite check uses 64 states and 19 labels with the same state. -/\ntheorem zero_or_sixteen_label_small (p q : ProductState) (x : Symbol)\n    (hp : p = 0 ∨ p = 16) (he : edgeB x p q = true) : x.val ≤ 3 := by\n  rcases hp with rfl | rfl\n  · exact zero_label_small q x he\n  · exact sixteen_label_small q x he\n\n#print axioms pack3_val\n#print axioms first_pack3\n#print axioms second_pack3\n#print axioms third_pack3\n#print axioms pack3_projections\n#print axioms edgeB_of_local\n#print axioms edgeB_iff_local\n#print axioms edgeB_iff_guard\n#print axioms one_target\n#print axioms zero_or_sixteen_label_small\n\nend Direct196Nongrowth.TripleProduct\n",
+    "original_row": {
+      "module": "P196.Direct196Nongrowth.TripleProduct",
+      "imports": [
+        "P196.Actual196NongrowthAdjacency.Basic",
+        "P196.Drafts.Agent3TwoHistory.WordBridge",
+        "P196.Direct196Nongrowth.Triple"
+      ],
+      "source": {
+        "archive": "r1_product",
+        "kind": "archive_member",
+        "member": "lean/P196/Direct196Nongrowth/TripleProduct.lean",
+        "sha256": "4c58249213de9de1cca815ef3ed2b160a01b13a60087295feb7356062b85d13b",
+        "bytes": 8419
+      },
+      "object": {
+        "archive": "r1_product",
+        "kind": "archive_member",
+        "member": "lean/.lake/build/lib/lean/P196/Direct196Nongrowth/TripleProduct.olean",
+        "sha256": "2b3bbecdd1d702daff77868e3d2accc9ff286846fc8800e8dbb4df3e86c63723",
+        "bytes": 307840
+      },
+      "original_acceptance": {
+        "record_sha256": "0ac9a040d601216360a240d230f2919fa09a157766e2cb32145793b8f2360dfc",
+        "trace_sha256": "759eabf7b7d763c045a23c74e67261b51e52dd280b7ddb6bcd867a5335e7f8a4",
+        "replay_key": "79080a987315728d588f962750f76d0380f1df57e571e6e99c1e35e445db0631",
+        "record_module_entry": {
+          "imports": [
+            "P196.Actual196NongrowthAdjacency.Basic",
+            "P196.Drafts.Agent3TwoHistory.WordBridge",
+            "P196.Direct196Nongrowth.Triple"
+          ],
+          "module": "P196.Direct196Nongrowth.TripleProduct",
+          "object_sha256": "2b3bbecdd1d702daff77868e3d2accc9ff286846fc8800e8dbb4df3e86c63723",
+          "original_replay_key": "79080a987315728d588f962750f76d0380f1df57e571e6e99c1e35e445db0631",
+          "original_report_acceptance": true,
+          "source_sha256": "4c58249213de9de1cca815ef3ed2b160a01b13a60087295feb7356062b85d13b",
+          "status": "EXACT_ORIGINAL_ACCEPTED_PAIR_REUSED",
+          "trace_sha256": "759eabf7b7d763c045a23c74e67261b51e52dd280b7ddb6bcd867a5335e7f8a4"
+        }
+      }
+    },
+    "readback_method": "Complete ordinary Git source text"
+  },
+  "accepted_product_APIs": [
+    {
+      "name": "one_target",
+      "complete_header": "theorem one_target : ∀ q : ProductState,\n    edgeB (1 : Symbol) (0 : ProductState) q = true → q = 0 ∨ q = 16 :="
+    },
+    {
+      "name": "zero_or_sixteen_label_small",
+      "complete_header": "theorem zero_or_sixteen_label_small (p q : ProductState) (x : Symbol)\n    (hp : p = 0 ∨ p = 16) (he : edgeB x p q = true) : x.val ≤ 3 :="
+    }
+  ],
+  "statement": "Preserve the complete StrongFourFiveTerminalProduct and same h,p witnesses; add nongrowing p second10 -> third<=14, second12 -> third!=8, with all processed ports and previous growing refinement retained.",
+  "finite_proof": {
+    "bound": [
+      2,
+      19,
+      2,
+      2,
+      2
+    ],
+    "assignments": 304,
+    "weaker_Lean_condition_records": 194,
+    "complete_record_census": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/diagnostics/c163-nongrowing-two-terminal-product-prefix.json",
+      "blob": "77ed69ced20610d3c28db1071b6b52c7a8d2d350",
+      "bytes": 379203,
+      "sha256": "fc3504fc2d8234885bac019a67d519eef410c26ac1cb8edb0321f6444b8d778e"
+    },
+    "exact_predicate": "NongrowingPrefixConditions",
+    "mask_64": "sixteen_no_one",
+    "diagnostic_boundary": "Full product148 and extra forward-table106 are informational; the Lean predicate requires only e.second<=3 and e.second=1 -> e.third<=3."
+  },
+  "same_witness_preservation": {
+    "full_parent": true,
+    "h_clock": "t-5",
+    "p_clock": "(t-5)-1",
+    "g_clock": "t-4",
+    "e_clock": "t-4+1",
+    "width_fits": "All 3<=width derived at the same actual clocks using accepted late_prefix_mem",
+    "all_maps_and_width_equations_retained": true,
+    "free_inner_carries": "a,b,c each <=1; no selected bit premise"
+  },
+  "author_checks": {
+    "single_ordered_import": true,
+    "one_public_endpoint": true,
+    "full8_application": true,
+    "qualified_axiom_query": true,
+    "no_forbidden_code": true,
+    "whole_parent_first_conjunct": true,
+    "same_h_once": true,
+    "same_p_once": true,
+    "retains_growing_attachment": true,
+    "original_head_nine_retained": true,
+    "all_widths_derived": true,
+    "generic_bridge_bodies_not_duplicated": true,
+    "no_resource_option_increase": true,
+    "two_kernel_finite_checks": true,
+    "all304": true,
+    "exact_weaker_predicate_implies_bounds": true,
+    "head10_high_values_emit_second4": true,
+    "head12_eight_exact_emission": true
+  },
+  "author_check_count": 18,
+  "independent_review": "ASSIGNED_TO_PROOF_INVENTORY",
+  "native_status": "NOT_RUN",
+  "actions": {
+    "source_and_full_audit_frozen": true,
+    "accepted_proof_reexecution": false,
+    "archive_object_payload_acquisition": false,
+    "native_ref_mutation": false
+  },
+  "p196": "UNDECIDED"
+}

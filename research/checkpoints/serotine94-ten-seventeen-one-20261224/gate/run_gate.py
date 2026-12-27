@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Three-module/three-endpoint head-five incoming gate; restore 166 exact legacy original providers without proof reruns."""
+"""Five-module/thirteen-endpoint terminal-product gate; restore 166 legacy and three RAW originals without proof reruns."""
 import argparse, hashlib, importlib.util, io, json, os, pathlib, re, resource, shutil, signal, stat, subprocess, tarfile, time, zipfile
 ROOT=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
 HERE=pathlib.Path(__file__).resolve().parent
@@ -11,7 +11,7 @@ AUDITS=WORK/"audits"
 OUT.mkdir(parents=True,exist_ok=True)
 MANIFEST=json.loads((HERE/"gate_manifest.json").read_text())
 DEPS=json.loads((HERE/"dependency-carriers.json").read_text())
-TARGETS=["P196.Direct196Nongrowth.FiveSmallIncoming","P196.Direct196Nongrowth.FiveSmallActualIncoming","P196.Direct196Nongrowth.StrongFourFiveIncoming"]
+TARGETS=["P196.Direct196Nongrowth.FourteenSevenIncoming","P196.Direct196Nongrowth.FourteenPrefixGuard","P196.Direct196Nongrowth.FiveSmallActualHistory","P196.Direct196Nongrowth.FiveGrowingTerminalProduct","P196.Direct196Nongrowth.FiveNongrowingTerminalProduct"]
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 TOOLCHAIN="leanprover/lean4:v4.19.0"
 CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
@@ -44,7 +44,7 @@ def source_parser():
     return module
 def active_tree_unchanged():
     base=MANIFEST["base_commit"]
-    assert base==os.environ["BASE_COMMIT"]=="d47a1f88ff0e4a81d6839e8519a135a3e5f0fa37"
+    assert base==os.environ["BASE_COMMIT"]=="7a6597f9a92f32036902e031cdfc9735e8e42a78"
     changed=subprocess.check_output(["git","diff","--name-only","--no-renames",base,"--","lean"],cwd=ROOT,text=True)
     assert not changed.strip(),"TARGET_ONLY gate cannot change the active Lean tree"
     assert not subprocess.check_output(["git","ls-files","--others","--exclude-standard","--","lean"],cwd=ROOT,text=True).strip()
@@ -60,7 +60,7 @@ def preflight():
     assert subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()==os.environ["GITHUB_SHA"]
     assert MANIFEST["verification_scope"]=="TARGET_ONLY"
     assert [r["module"] for r in MANIFEST["targets"]]==TARGETS
-    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==3
+    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==13
     registry=json.loads((HERE/"target-registry.json").read_text())
     assert registry["verification_scope"]=="TARGET_ONLY" and registry["active_registry_modified"] is False
     assert registry["modules"]==TARGETS and registry["roots"]==TARGETS
@@ -73,18 +73,19 @@ def preflight():
     match((ROOT/"AGENTS.md").read_bytes(),MANIFEST["policy"],"live policy snapshot")
     active_tree_unchanged()
     assert DEPS["status"]=="READY_EXACT_ORIGINAL_INPUTS" and DEPS["modules"] and DEPS["archives"],"LAUNCH_BLOCKED: accepted import bindings are incomplete"
-    assert DEPS["reports"]==[] and DEPS["raw_intakes"]==[],"Legacy originals must retain their distinct metadata schema"
+    assert DEPS["reports"]==[] and len(DEPS["raw_intakes"])==1,"The mixed scope requires one genuine complete RAW3 intake and distinct legacy metadata"
     assert DEPS["original_schema_adapter"]["native_proof_execution"] is False
     assert DEPS["original_schema_adapter"]["metadata_files"],"LAUNCH_BLOCKED: original legacy receipt metadata is missing"
     modules={r["module"]:r for r in DEPS["modules"]}
-    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==166 and not set(TARGETS)&set(modules)
+    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==169 and not set(TARGETS)&set(modules)
     assert DEPS["requested_roots"]==sorted({m for r in MANIFEST["targets"] for m in r["imports"] if m not in TARGETS and m not in {"Std","Lean"}})
     assert sum(r["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT" for r in modules.values())==0
-    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==0
+    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==3
     assert sum(r["acceptance_kind"]=="ORIGINAL_COMPILED_IMPORT_CACHE" for r in modules.values())==0
     assert sum(r["acceptance_kind"]=="original_history_native_ledger" for r in modules.values())==0
     assert sum(r["acceptance_kind"]=="ISOLATED_ACCEPTANCE" for r in modules.values())==0
     assert sum(r["acceptance_kind"]=="LEGACY_ORIGINAL_ACCEPTED" for r in modules.values())==166
+    legacy_original_view()
     for row in modules.values():
         assert row["source"] and row["object"],"LAUNCH_BLOCKED: missing accepted source/object"
         if row["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT":
@@ -133,7 +134,7 @@ def preflight():
     assert not WORK.exists(),"Fresh isolated object overlay required"
     assert "LEAN4CHECKER" not in os.environ
     save("preflight.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":3,"canonical_active_tree_changed":False,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":13,"canonical_active_tree_changed":False,
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def archive_index(ident):
     if ident in ARCHIVES: return ARCHIVES[ident]
@@ -621,6 +622,67 @@ def original_cache_context(reports,bindings):
       "provenance_files":pins,"original_typed_audit_kind":"IMPORTED_EXPECTED_TYPES_AND_AXIOMS","original_typed_audit_count":3})
     return context
 
+def legacy_original_view():
+    expected={"descriptor":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c163-head5-three-selected-READY.json","blob":"fd604a0dc35799cccfaa49626ef2401da191fd84","bytes":3209255,"sha256":"b4fbcbab19d0b225465c9394c38d1690a559932f4b7afdeee358472d8435faec"},"manifest":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c163-head5-three-selected-gate-manifest.json","blob":"bb836f4a47086d17fec1e84368e19df5f3ac91c3","bytes":1592766,"sha256":"a45f60f070c8bfa0582a160a6c755eb5af5e5cb42ba3afdbe7d7b281dbd92689"}}
+    assert DEPS["legacy_original_view"]==expected,"The legacy adapter view must be the exact executed head5 descriptor/manifest pair"
+    files={row["path"]:row for row in MANIFEST["files"]}
+    assert len(files)==len(MANIFEST["files"]),"Current manifest file paths must be unique"
+    values={}
+    for role,pin in expected.items():
+        assert pin["path"] in files,"The historical adapter input must be pinned by the current manifest"
+        assert all(files[pin["path"]][key]==pin[key] for key in ["blob","bytes","sha256"])
+        path=ROOT/relative(pin["path"]);assert path.is_file() and not path.is_symlink()
+        data=path.read_bytes();match(data,pin,"exact historical legacy "+role)
+        values[role]=json.loads(data)
+    legacy=values["descriptor"];historical=values["manifest"]
+    assert legacy["status"]=="READY_EXACT_ORIGINAL_INPUTS" and legacy["selected_module_count"]==166
+    assert DEPS["original_schema_adapter"]==legacy["original_schema_adapter"],"The entire legacy adapter envelope must remain literal"
+    assert [row for row in DEPS["modules"] if row["acceptance_kind"]=="LEGACY_ORIGINAL_ACCEPTED"]==legacy["modules"]
+    legacy_ids=[row["id"] for row in legacy["archives"]]
+    assert len(set(legacy_ids))==len(legacy_ids)==10
+    assert [row for row in DEPS["archives"] if row["id"] in legacy_ids]==legacy["archives"]
+    assert len({row["id"] for row in DEPS["archives"]})==len(DEPS["archives"])==11
+    assert len(DEPS["original_schema_adapter"]["metadata_files"])==14
+    for pin in [DEPS["original_schema_adapter"]["pin"]]+DEPS["original_schema_adapter"]["metadata_files"]:
+        assert pin["path"] in files and all(files[pin["path"]][key]==pin[key] for key in ["blob","bytes","sha256"])
+    assert DEPS["reports"]==legacy["reports"]==[] and legacy["raw_intakes"]==[]
+    assert DEPS["original_cache_provenance"] is legacy["original_cache_provenance"] is None
+    assert DEPS["comparison_base_commit"]==MANIFEST["base_commit"]=="7a6597f9a92f32036902e031cdfc9735e8e42a78"
+    assert historical["base_commit"]==legacy["comparison_base_commit"]==legacy["original_schema_adapter"]["context"]["base_commit"]=="d47a1f88ff0e4a81d6839e8519a135a3e5f0fa37"
+    assert historical["runtime"]==MANIFEST["runtime"]==legacy["fixed_runtime"]==DEPS["fixed_runtime"]
+    original_targets=historical["targets"];original_names=[row["module"] for row in original_targets]
+    assert original_names==["P196.Direct196Nongrowth.FiveSmallIncoming","P196.Direct196Nongrowth.FiveSmallActualIncoming","P196.Direct196Nongrowth.StrongFourFiveIncoming"]
+    assert len(original_targets)==3 and sum(len(row["endpoints"]) for row in original_targets)==3
+    raw_rows={row["module"]:row for row in DEPS["modules"] if row["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS"}
+    assert len(raw_rows)==3 and set(raw_rows)==set(original_names)
+    assert len(DEPS["raw_intakes"])==1
+    intake_pin=DEPS["raw_intakes"][0]
+    assert intake_pin["path"] in files and all(files[intake_pin["path"]][key]==intake_pin[key] for key in ["blob","bytes","sha256"])
+    intake_data=(ROOT/relative(intake_pin["path"])).read_bytes();match(intake_data,intake_pin,"original complete head5 intake")
+    intake=json.loads(intake_data)
+    assert intake["status"]=="passed" and intake["verification_scope"]=="TARGET_ONLY"
+    assert intake["source_commit"]=="b4e280b86d6c6335706b5c3fd5f187c7ad9edda3" and intake["base"]==historical["base_commit"]
+    assert intake["targets"]==original_names and [row["module"] for row in intake["modules"]]==original_names
+    assert intake["endpoint_count"]==3 and intake["fresh_target_compilations"]==3 and intake["fresh_target_official_replays"]==3 and intake["explicit_imported_type_audits"]==3
+    assert intake["canonical_verifier_invoked"] is False and intake["accepted_dependency_rebuilds"]==intake["accepted_dependency_replays"]==0
+    for target,accepted in zip(original_targets,intake["modules"]):
+        row=raw_rows[target["module"]];raw=row["raw_provenance"]
+        assert row["direct_imports"]==target["imports"] and raw["endpoints"]==target["endpoints"]
+        assert raw["kind"]=="pair94" and raw["intake_id"]==intake_pin["id"]
+        assert raw["source_commit"]==intake["source_commit"] and str(raw["run_id"])=="52031705742"
+        assert accepted["status"]=="passed" and accepted["verification_scope"]=="TARGET_ONLY" and accepted["same_object_preserved"] is True
+        assert accepted["source_commit"]==intake["source_commit"] and str(accepted["run_id"])=="52031705742" and str(accepted["attempt"])=="1"
+        assert accepted["source"]==target["source"] and accepted["imported_audit_source"]==target["audit"] and accepted["endpoints"]==target["endpoints"]
+        assert all(row["source"][key]==target["source"][key] for key in ["bytes","sha256"])
+        assert all(raw["audit_source"][key]==target["audit"][key] for key in ["bytes","sha256"])
+        assert all(row["object"][key]==accepted["object"][key] for key in ["bytes","sha256"])
+    save("legacy-original-view-binding.json",{"status":"EXACT_EXECUTED_LEGACY_VIEW_BOUND_TO_CURRENT_MIXED_SCOPE",
+      "view":expected,"historical_base":historical["base_commit"],"current_base":MANIFEST["base_commit"],
+      "historical_target_modules":original_names,"original_intake":intake_pin,
+      "current_legacy_modules":166,"current_raw_modules":3,"legacy_manifest_files_are_not_current_controls":True,
+      "adapter_code_changed":False,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0})
+    return legacy,historical
+
 def restore():
     reports={r["id"]:accepted_report(r) for r in DEPS["reports"]}
     for pin in DEPS["raw_intakes"]:
@@ -630,7 +692,8 @@ def restore():
     match(adapter_path.read_bytes(),adapter_pin,"original provider schema adapter")
     adapter_spec=importlib.util.spec_from_file_location("r94_original_provider_schema_adapter",adapter_path)
     adapter=importlib.util.module_from_spec(adapter_spec);adapter_spec.loader.exec_module(adapter)
-    schema_context=adapter.prepare(DEPS,MANIFEST,reports,original_bytes,audit_axioms,ROOT,relative,match,save)
+    legacy,historical=legacy_original_view()
+    schema_context=adapter.prepare(legacy,historical,reports,original_bytes,audit_axioms,ROOT,relative,match,save)
     parser=source_parser();bindings={r["module"]:r for r in DEPS["modules"]}
     cache_rows={m:r for m,r in bindings.items() if r["acceptance_kind"]=="ORIGINAL_COMPILED_IMPORT_CACHE"}
     if cache_rows:
@@ -878,10 +941,11 @@ def verify():
           "canonical_accepted_module_key":None,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0}
         save("acceptance-"+name+".json",result);accepted.append(result)
     active_tree_unchanged();check_dependencies()
-    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==3
+    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==13
     save("acceptance.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":3,
-      "fresh_target_compilations":3,"fresh_target_official_replays":3,"explicit_imported_type_audits":3,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":13,
+      "fresh_target_compilations":5,"fresh_target_official_replays":5,"explicit_imported_type_audits":13,
+      "fresh_target_imported_audit_processes":5,"explicit_imported_type_examples":13,
       "canonical_verifier_invoked":False,"canonical_active_integration":"BLOCKED_SEPARATE_GATE_REQUIRED",
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def collect():
@@ -891,6 +955,7 @@ def collect():
     controls.extend(ROOT/relative(row["path"]) for row in DEPS["raw_intakes"])
     controls.append(ROOT/relative(DEPS["original_schema_adapter"]["pin"]["path"]))
     controls.extend(ROOT/relative(row["path"]) for row in DEPS["original_schema_adapter"]["metadata_files"])
+    controls.extend(ROOT/relative(DEPS["legacy_original_view"][role]["path"]) for role in ["descriptor","manifest"])
     if DEPS["original_cache_provenance"] is not None:
         controls.extend(ROOT/relative(row["path"]) for row in DEPS["original_cache_provenance"]["files"])
     controls.extend(ROOT/relative(row[label]["path"]) for row in MANIFEST["targets"] for label in ["source","audit"])

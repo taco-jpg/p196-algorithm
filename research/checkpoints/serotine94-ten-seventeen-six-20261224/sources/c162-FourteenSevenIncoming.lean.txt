@@ -1,0 +1,163 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+
+Two conditional incoming covers for the continuation of the head-five
+analysis. Growth always refers to the predecessor p. Neither theorem
+selects a branch of an actual history or asserts an orbit exclusion.
+All six carry ports and the exact successor width are retained.
+Only public Foundation declarations are used.
+-/
+namespace Direct196Nongrowth.FourteenSevenIncoming
+
+open DecimalDigits FoldedDecimal
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Complete incoming ports for emitted head14 and second0 or9. -/
+def FourteenZeroNineIncomingCover (p : Nat → Nat) (L : Nat) : Prop :=
+  carry p 0 = 0 ∧ carry p L = 0 ∧ nextWidth p L = L ∧
+  p 0 = 7 ∧ carry p 1 = 0 ∧ carry p 2 = 0 ∧
+  carry p (L - 1) = 0 ∧ nextColumns p L 0 = 14 ∧
+  ((p 1 = 0 ∧ carry p (L - 2) = 0 ∧ nextColumns p L 1 = 0) ∨
+   (p 1 = 4 ∧ carry p (L - 2) = 1 ∧ nextColumns p L 1 = 9))
+
+/-- Complete incoming ports for emitted head7 and second0 or4. -/
+def SevenZeroFourIncomingCover (p : Nat → Nat) (L : Nat) : Prop :=
+  carry p 0 = 0 ∧ carry p L = 0 ∧ nextWidth p L = L ∧
+  p 0 = 3 ∧ carry p 1 = 0 ∧ carry p 2 = 1 ∧
+  carry p (L - 1) = 1 ∧ carry p (L - 2) = 0 ∧
+  nextColumns p L 0 = 7 ∧
+  ((p 1 = 10 ∧ nextColumns p L 1 = 0) ∨
+   (p 1 = 12 ∧ nextColumns p L 1 = 4))
+
+theorem fourteen_zero_nine_incoming_cover
+    (p : Nat → Nat) (L : Nat)
+    (ha : Admissible L p) (hL : 2 ≤ L)
+    (hhead : nextColumns p L 0 = 14)
+    (hsecond : nextColumns p L 1 = 0 ∨ nextColumns p L 1 = 9) :
+    FourteenZeroNineIncomingCover p L := by
+  have hfit : 1 < L := by omega
+  have hindex : L - 1 - 1 = L - 2 := by omega
+  have hzero : carry p 0 = 0 := rfl
+  have hp0 := ha.2.2.1 0 ha.1
+  have hp1 := ha.2.2.1 1 hfit
+  have hc1 := carry_bounded p L ha.2.2.1 1 (by omega)
+  have hc2 := carry_bounded p L ha.2.2.1 2 hL
+  have hd0 := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  have hd1 := carry_bounded p L ha.2.2.1 (L - 1) (Nat.sub_le L 1)
+  have hd2 := carry_bounded p L ha.2.2.1 (L - 2) (Nat.sub_le L 2)
+  have step0 := folded_carry_transition p L 0 ha.1 ha.2.2.2.1
+  have step1 := folded_carry_transition p L 1 hfit ha.2.2.2.1
+  have low1 : carry p 1 = p 0 / 10 := by
+    simpa only [Nat.zero_add, hzero, Nat.add_zero] using step0.1
+  have high0 : carry p L = (p 0 + carry p (L - 1)) / 10 := by
+    simpa only [Nat.sub_zero] using step0.2
+  have low2 : carry p 2 = (p 1 + carry p 1) / 10 := step1.1
+  have high1 : carry p (L - 1) = (p 1 + carry p (L - 2)) / 10 := by
+    simpa only [hindex] using step1.2
+  have hng : carry p L = 0 := by
+    by_cases hz : carry p L = 0
+    · exact hz
+    · have hg : carry p L = 1 := by omega
+      have emitted := next_column_overflow_outer p L ha.1 hg
+      rw [hhead] at emitted
+      omega
+  have emitted0 := next_column_no_overflow p L 0 ha.1 ha.2.2.2.1 hng
+  have outerLaw : 14 + 10 * carry p 1 = 2 * p 0 + carry p (L - 1) := by
+    simpa only [Nat.zero_add, Nat.sub_zero, hhead, hzero, hng,
+      Nat.add_zero] using emitted0
+  have lowOne : carry p 1 = 0 := by omega
+  have pHead : p 0 = 7 := by omega
+  have highOne : carry p (L - 1) = 0 := by omega
+  have lowTwo : carry p 2 = 0 := by omega
+  have emitted1 := next_column_no_overflow p L 1 hfit ha.2.2.2.1 hng
+  have secondLaw : nextColumns p L 1 = 2 * p 1 + carry p (L - 2) := by
+    simpa only [Nat.reduceAdd, hindex, lowOne, highOne, lowTwo,
+      Nat.add_zero, Nat.mul_zero] using emitted1
+  have pairs :
+      (p 1 = 0 ∧ carry p (L - 2) = 0 ∧ nextColumns p L 1 = 0) ∨
+      (p 1 = 4 ∧ carry p (L - 2) = 1 ∧ nextColumns p L 1 = 9) := by
+    rcases hsecond with secondZero | secondNine
+    · exact Or.inl ⟨by omega, by omega, secondZero⟩
+    · exact Or.inr ⟨by omega, by omega, secondNine⟩
+  have width : nextWidth p L = L := by simp [nextWidth, hng]
+  exact ⟨hzero, hng, width, pHead, lowOne, lowTwo, highOne, hhead, pairs⟩
+
+theorem seven_zero_four_incoming_cover
+    (p : Nat → Nat) (L : Nat)
+    (ha : Admissible L p) (hL : 2 ≤ L)
+    (hhead : nextColumns p L 0 = 7)
+    (hsecond : nextColumns p L 1 = 0 ∨ nextColumns p L 1 = 4) :
+    SevenZeroFourIncomingCover p L := by
+  have hfit : 1 < L := by omega
+  have hindex : L - 1 - 1 = L - 2 := by omega
+  have hzero : carry p 0 = 0 := rfl
+  have hp0 := ha.2.2.1 0 ha.1
+  have hp1 := ha.2.2.1 1 hfit
+  have hc1 := carry_bounded p L ha.2.2.1 1 (by omega)
+  have hc2 := carry_bounded p L ha.2.2.1 2 hL
+  have hd0 := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  have hd1 := carry_bounded p L ha.2.2.1 (L - 1) (Nat.sub_le L 1)
+  have hd2 := carry_bounded p L ha.2.2.1 (L - 2) (Nat.sub_le L 2)
+  have step0 := folded_carry_transition p L 0 ha.1 ha.2.2.2.1
+  have step1 := folded_carry_transition p L 1 hfit ha.2.2.2.1
+  have low1 : carry p 1 = p 0 / 10 := by
+    simpa only [Nat.zero_add, hzero, Nat.add_zero] using step0.1
+  have high0 : carry p L = (p 0 + carry p (L - 1)) / 10 := by
+    simpa only [Nat.sub_zero] using step0.2
+  have low2 : carry p 2 = (p 1 + carry p 1) / 10 := step1.1
+  have high1 : carry p (L - 1) = (p 1 + carry p (L - 2)) / 10 := by
+    simpa only [hindex] using step1.2
+  have secondBound : nextColumns p L 1 ≤ 4 := by omega
+  have hng : carry p L = 0 := by
+    by_cases hz : carry p L = 0
+    · exact hz
+    · have hg : carry p L = 1 := by omega
+      have emitted0 := next_column_overflow_outer p L ha.1 hg
+      have outerLaw : 7 + 10 * carry p 1 = p 0 + 1 := by
+        simpa only [hhead] using emitted0
+      have pHead : p 0 = 16 := by omega
+      have lowOne : carry p 1 = 1 := by omega
+      have delayed : extended p L (L - 1) =
+          (p 0 + carry p (L - 1)) % 10 := by
+        simpa only [Nat.zero_add, Nat.sub_zero] using
+          (folded_delay_update p L 0 ha.1 ha.2.2.2.1)
+      have emitted1 := folded_emission_overflow p L 1 hfit hg
+      rw [delayed, pHead, lowOne] at emitted1
+      have highCases : carry p (L - 1) = 0 ∨ carry p (L - 1) = 1 := by omega
+      rcases highCases with highZero | highOne
+      · have exactEmission : nextColumns p L 1 = (p 1 + 1) % 10 + 6 := by
+          simpa only [highZero, Nat.add_zero, Nat.reduceMod] using emitted1
+        omega
+      · have exactEmission : nextColumns p L 1 = (p 1 + 1) % 10 + 7 := by
+          simpa only [highOne, Nat.reduceAdd, Nat.reduceMod] using emitted1
+        omega
+  have emitted0 := next_column_no_overflow p L 0 ha.1 ha.2.2.2.1 hng
+  have outerLaw : 7 + 10 * carry p 1 = 2 * p 0 + carry p (L - 1) := by
+    simpa only [Nat.zero_add, Nat.sub_zero, hhead, hzero, hng,
+      Nat.add_zero] using emitted0
+  have pHead : p 0 = 3 := by omega
+  have lowOne : carry p 1 = 0 := by omega
+  have highOne : carry p (L - 1) = 1 := by omega
+  have emitted1 := next_column_no_overflow p L 1 hfit ha.2.2.2.1 hng
+  have secondLaw : nextColumns p L 1 + 10 * (carry p 2 + 1) =
+      2 * p 1 + carry p (L - 2) := by
+    simpa only [Nat.reduceAdd, hindex, lowOne, highOne,
+      Nat.add_zero] using emitted1
+  have lowTwo : carry p 2 = 1 := by omega
+  have highTwo : carry p (L - 2) = 0 := by
+    rcases hsecond with secondZero | secondFour <;> omega
+  have pairs :
+      (p 1 = 10 ∧ nextColumns p L 1 = 0) ∨
+      (p 1 = 12 ∧ nextColumns p L 1 = 4) := by
+    rcases hsecond with secondZero | secondFour
+    · exact Or.inl ⟨by omega, secondZero⟩
+    · exact Or.inr ⟨by omega, secondFour⟩
+  have width : nextWidth p L = L := by simp [nextWidth, hng]
+  exact ⟨hzero, hng, width, pHead, lowOne, lowTwo, highOne, highTwo,
+    hhead, pairs⟩
+
+end Direct196Nongrowth.FourteenSevenIncoming
