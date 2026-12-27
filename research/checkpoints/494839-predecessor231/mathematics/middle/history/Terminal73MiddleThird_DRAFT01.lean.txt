@@ -1,0 +1,314 @@
+import P196.W20ScalarT240.Terminal73WholeIncomingActual
+import P196.W20ScalarT240.Terminal73WholeSuffixActual
+import P196.W20ScalarT240.Terminal73ThreeCellInlets
+
+/-!
+Adjacent coefficient compatibility for the middle phase73 third coefficients.
+All actual wrappers preserve the same caps, row family, base and width.
+The incoming moving edge and outgoing nonmoving edges use their canonical
+whole-word traces. No finite graph or independently chosen suffix is a premise.
+-/
+namespace W20ScalarT240.Terminal73MiddleThird
+open ColumnNormalization
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem take_getD (q : List Nat) (n i : Nat) (hi : i < n) :
+    (q.take n).getD i 0 = q.getD i 0 := by
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_take, hi, ↓reduceIte]
+
+private theorem pair_cells (q : List Nat) (a b : Nat)
+    (h : q.take 2 = [a,b]) :
+    q.getD 0 0 = a ∧ q.getD 1 0 = b := by
+  have h0 := congrArg (fun p : List Nat => p.getD 0 0) h
+  have h1 := congrArg (fun p : List Nat => p.getD 1 0) h
+  rw [take_getD q 2 0 (by decide)] at h0
+  rw [take_getD q 2 1 (by decide)] at h1
+  exact ⟨h0,h1⟩
+
+private theorem triple_tail_cells (q : List Nat) (a b c : Nat)
+    (h : q.take 3 = [a,b,c]) :
+    q.getD 1 0 = b ∧ q.getD 2 0 = c := by
+  have h1 := congrArg (fun p : List Nat => p.getD 1 0) h
+  have h2 := congrArg (fun p : List Nat => p.getD 2 0) h
+  rw [take_getD q 3 1 (by decide)] at h1
+  rw [take_getD q 3 2 (by decide)] at h2
+  exact ⟨h1,h2⟩
+
+private theorem take_three_of_pair (q : List Nat) (a b c : Nat)
+    (hlen : 3 ≤ q.length) (hp : q.take 2 = [a,b])
+    (hc : q.getD 2 0 = c) : q.take 3 = [a,b,c] := by
+  cases q with
+  | nil => simp at hlen
+  | cons x xs =>
+      cases xs with
+      | nil => simp at hlen
+      | cons y ys =>
+          cases ys with
+          | nil => simp at hlen
+          | cons z zs =>
+              have hxy : x = a ∧ y = b := by simpa using hp
+              have hz : z = c := hc
+              change [x,y,z] = [a,b,c]
+              rw [hxy.1, hxy.2, hz]
+
+/-- The two paired phase72 third/low-carry possibilities force two predecessor
+fourth coefficients. The next phase73 coefficient keeps the SAME high bit k. -/
+theorem middle_incoming_arithmetic (p l b k d z y : Nat)
+    (hp : (p = 8 ∧ l = 0) ∨ (p = 17 ∧ l = 1))
+    (hb : b ≤ 18) (hk : k ≤ 1) (hd : d ≤ 9)
+    (hz0 : 11 ≤ z) (hz1 : z ≤ 16)
+    (hz : z = (b+l)%10 + (p+(b+k)/10)%10)
+    (hy : y = d + (b+k)%10) :
+    (b+8 = z ∨ b = z+1) ∧ z ≤ y+9 ∧ y ≤ z+2 := by
+  rcases hp with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;> omega
+
+/-- A necessary condition of the incoming whole-word relation. It retains the
+phase72 fourth coefficient and both adjacent ordinary-order phase73 cells. -/
+theorem incoming_run_middle_adjacent
+    (base width : Nat) (A B C : List Nat)
+    (s : Nat → Terminal73WholeIncoming.State)
+    (hr : Terminal73WholeIncoming.Run base width A B C s)
+    (hw : 5 ≤ width) (hz0 : 11 ≤ C.getD 2 0) (hz1 : C.getD 2 0 ≤ 16) :
+    (B.getD 3 0+8 = C.getD 2 0 ∨ B.getD 3 0 = C.getD 2 0+1) ∧
+      C.getD 2 0 ≤ C.getD 3 0+9 ∧ C.getD 3 0 ≤ C.getD 2 0+2 := by
+  rcases hr with ⟨_hw, _lenA, _lenB, _lenC, prefixes, _initial,
+    _terminal, _bounded, first, columns⟩
+  have bCells : B.getD 1 0 = 13 ∧ (B.getD 2 0 = 8 ∨ B.getD 2 0 = 17) := by
+    rcases prefixes.1 with ⟨_pa,pb⟩ | ⟨_pa,pb⟩
+    · have h := triple_tail_cells B 7 13 8 pb
+      exact ⟨h.1, Or.inl h.2⟩
+    · have h := triple_tail_cells B 7 13 17 pb
+      exact ⟨h.1, Or.inr h.2⟩
+  rcases first with ⟨bound0, _bound1, _a0, b0, _la0, _ha0, _ab0,
+    lb0, _hb0, _lc0, _hc0, _prev1, _crop⟩
+  have lowB0 : (s 0).loB ≤ 1 := bound0.2.2.1
+  have lowB1 : (s 1).loB = 0 := by omega
+  rcases columns 1 (by decide) (by omega) with
+    ⟨_b1, _b2, _a1, _y1, _z0, _la1, _ha1, _ab1,
+      lb1, _hb1, _bc1, _lc1, _hc1, _prev2⟩
+  have b1 : B.getD 1 0 = 13 := bCells.1
+  have lowB2 : (s 2).loB = 1 := by omega
+  rcases columns 2 (by decide) (by omega) with
+    ⟨_b2', _b3, _a2, _y2, _z1, _la2, _ha2, _ab2,
+      lb2, _hb2, _bc2, _lc2, _hc2, prev3⟩
+  have paired :
+      (B.getD 2 0 = 8 ∧ (s 3).loB = 0) ∨
+      (B.getD 2 0 = 17 ∧ (s 3).loB = 1) := by
+    rcases bCells.2 with h8 | h17
+    · exact Or.inl ⟨h8, by omega⟩
+    · exact Or.inr ⟨h17, by omega⟩
+  rcases columns 3 (by decide) (by omega) with
+    ⟨_b3', bound4, _a3, boundB3, _z2, _la3, _ha3, _ab3,
+      _lb3, hb3, bc3, _lc3, _hc3, prev4⟩
+  rcases columns 4 (by decide) (by omega) with
+    ⟨_b4, _b5, _a4, _y4, _z3, _la4, _ha4, _ab4,
+      _lb4, _hb4, bc4, _lc4, _hc4, _prev5⟩
+  have highB4 : (s 4).hiB ≤ 1 := bound4.2.2.2.1
+  have digit : (B.getD 4 0+(s 4).loB)%10 ≤ 9 := by omega
+  rw [prev3, hb3] at bc3
+  rw [prev4] at bc4
+  exact middle_incoming_arithmetic
+    (B.getD 2 0) (s 3).loB (B.getD 3 0) (s 4).hiB
+    ((B.getD 4 0+(s 4).loB)%10) (C.getD 2 0) (C.getD 3 0)
+    paired boundB3 highB4 digit hz0 hz1 bc3 bc4
+
+/-- Actual same-row middle-third restriction, including its exact phase72
+predecessor alternatives. No choice of a different carry trace is made. -/
+theorem caps_middle_adjacent
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 5 ≤ width)
+    (hz0 : 11 ≤ (rows.getD (b+73) []).getD 2 0)
+    (hz1 : (rows.getD (b+73) []).getD 2 0 ≤ 16) :
+    ((rows.getD (b+72) []).getD 3 0+8 =
+        (rows.getD (b+73) []).getD 2 0 ∨
+      (rows.getD (b+72) []).getD 3 0 =
+        (rows.getD (b+73) []).getD 2 0+1) ∧
+      (rows.getD (b+73) []).getD 2 0 ≤
+        (rows.getD (b+73) []).getD 3 0+9 ∧
+      (rows.getD (b+73) []).getD 3 0 ≤
+        (rows.getD (b+73) []).getD 2 0+2 :=
+  incoming_run_middle_adjacent b width _ _ _ _
+    (Terminal73WholeIncoming.caps_run width rows hc b hb (by omega))
+    hw hz0 hz1
+
+theorem caps_middle_fourth_band
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 5 ≤ width)
+    (hz0 : 11 ≤ (rows.getD (b+73) []).getD 2 0)
+    (hz1 : (rows.getD (b+73) []).getD 2 0 ≤ 16) :
+    (rows.getD (b+73) []).getD 2 0-9 ≤
+        (rows.getD (b+73) []).getD 3 0 ∧
+      (rows.getD (b+73) []).getD 3 0 ≤
+        (rows.getD (b+73) []).getD 2 0+2 := by
+  have h := (caps_middle_adjacent width rows hc b hb hw hz0 hz1).2
+  omega
+
+/-- The outgoing fourth-column obstruction for third15. All three high bits
+are actual cuts when this lemma is applied to the canonical outgoing trace. -/
+theorem fifteen_outgoing_arithmetic (y h k v : Nat)
+    (hy : y ≤ 17) (hh : h ≤ 1) (hk : k ≤ 1) (hv : v ≤ 1)
+    (ha : (y+h)/10 = 1) :
+    let d := (y+1)%10 + (y+h)%10
+    let e := (d+1)%10 + (12+(d+k)/10)%10
+    (e+v)/10 = 1 →
+      (y = 12 ∨ y = 13 ∨ y = 17) ∧ (y = 12 → h = 1) := by
+  dsimp only
+  omega
+
+/-- The two outgoing columns share the intermediate row74 coefficient and
+its reverse carry. For third15, their actual next-column high carry cannot
+be chosen independently of the established phase76 pair. -/
+theorem outgoing_run_fifteen_fourth
+    (base width : Nat) (A B C D : List Nat)
+    (s : Nat → Terminal73WholeSuffix.State)
+    (hr : Terminal73WholeSuffix.Run base width A B C D s)
+    (hw : 4 ≤ width) (hz : A.getD 2 0 = 15)
+    (hy : A.getD 3 0 ≤ 17) (hin : (s 3).hiA = 1) :
+    (A.getD 3 0 = 12 ∨ A.getD 3 0 = 13 ∨ A.getD 3 0 = 17) ∧
+      (A.getD 3 0 = 12 → (s 4).hiA = 1) := by
+  rcases hr with ⟨_hw, _lenA, _lenB, _lenC, _lenD, prefixes,
+    _tails, _initial, _terminal, bounded, columns⟩
+  rcases prefixes with ⟨pa, _lower, _upper, pb, pc, pd⟩
+  have aa := pair_cells A 11 12 pa
+  have cc := pair_cells C 10 10 pc
+  have dd := pair_cells D 1 2 pd
+  have b0 : B.getD 0 0 = 4 := by
+    rcases pb with p6 | p15
+    · exact (pair_cells B 4 6 p6).1
+    · exact (pair_cells B 4 15 p15).1
+  have a0 : A.getD 0 0 = 11 := aa.1
+  have a1 : A.getD 1 0 = 12 := aa.2
+  have c0 : C.getD 0 0 = 10 := cc.1
+  have c1 : C.getD 1 0 = 10 := cc.2
+  have d1 : D.getD 1 0 = 2 := dd.2
+  rcases columns 0 (by omega) with
+    ⟨bound0, _bound1, _ba0, _bb0, _bc0, _bd0,
+      la0, _ha0, _ab0, lb0, _hb0, _bcEdge0,
+      lc0, _hc0, _cd0, _ld0, _hd0, _prev1⟩
+  rcases columns 1 (by omega) with
+    ⟨_bound1', _bound2, _ba1, _bb1, _bc1, _bd1,
+      la1, _ha1, ab1, lb1, _hb1, _bcEdge1,
+      lc1, _hc1, cd1, _ld1, _hd1, prev2⟩
+  rcases columns 2 (by omega) with
+    ⟨_bound2', _bound3, _ba2, _bb2, _bc2, _bd2,
+      la2, ha2, ab2, lb2, hb2, bc2,
+      _lc2, hc2, _cd2, _ld2, _hd2, prev3⟩
+  rcases columns 3 (by omega) with
+    ⟨_bound3', bound4, _ba3, _bb3, _bc3, _bd3,
+      _la3, ha3, ab3, _lb3, hb3, bc3,
+      _lc3, hc3, _cd3, _ld3, _hd3, _prev4⟩
+  have lowA0 : (s 0).loA ≤ 1 := bound0.1
+  have lowB0 : (s 0).loB ≤ 1 := bound0.2.2.1
+  have lowC0 : (s 0).loC ≤ 1 := bound0.2.2.2.2.1
+  have highC2 : (s 2).hiC ≤ 1 := (bounded 2 (by omega)).2.2.2.2.2.1
+  have highB3 : (s 3).hiB ≤ 1 := (bounded 3 (by omega)).2.2.2.1
+  have highC3 : (s 3).hiC ≤ 1 := (bounded 3 (by omega)).2.2.2.2.2.1
+  have lowA1 : (s 1).loA = 1 := by omega
+  have lowB1 : (s 1).loB = 0 := by omega
+  have lowC1 : (s 1).loC = 1 := by omega
+  have lowA2 : (s 2).loA = 1 := by omega
+  have inletA2 : (s 2).hiA = 1 := by omega
+  have b1 : B.getD 1 0 = 6 := by omega
+  have lowB2 : (s 2).loB = 0 := by omega
+  have lowC2 : (s 2).loC = 1 := by omega
+  have inletC2 : (s 2).hiC = 1 := by omega
+  have b2 : B.getD 2 0 = 12 := by omega
+  have inletB2 : (s 2).hiB = 1 := by omega
+  have delayed2 : (s 2).prevB = 7 := by omega
+  have c2 : C.getD 2 0 = 9 := by omega
+  have inletC3 : (s 3).hiC = 1 := by omega
+  have lowA3 : (s 3).loA = 1 := by omega
+  have lowB3 : (s 3).loB = 1 := by omega
+  rcases bound4 with ⟨_la4, ha4, _lb4, hb4, _lc4, hc4, _ld4, _hd4, _p4⟩
+  have sourceQuotient : (A.getD 3 0+(s 4).hiA)/10 = 1 := by omega
+  have b3 : B.getD 3 0 =
+      (A.getD 3 0+1)%10 + (A.getD 3 0+(s 4).hiA)%10 := by
+    simpa only [lowA3] using ab3
+  have c3 : C.getD 3 0 =
+      (B.getD 3 0+1)%10 + (12+(B.getD 3 0+(s 4).hiB)/10)%10 := by
+    rw [lowB3, prev3, b2, hb3] at bc3
+    exact bc3
+  have targetQuotient : (C.getD 3 0+(s 4).hiC)/10 = 1 := by omega
+  rw [c3, b3] at targetQuotient
+  exact fifteen_outgoing_arithmetic (A.getD 3 0) (s 4).hiA (s 4).hiB (s 4).hiC
+    hy ha4 hb4 hc4 sourceQuotient targetQuotient
+
+/-- Incoming and outgoing restrictions are composed on the identical actual
+row73. Third15 leaves exactly three fourth-coefficient alternatives. -/
+theorem caps_third15_fourth
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 5 ≤ width)
+    (hz : (rows.getD (b+73) []).getD 2 0 = 15) :
+    ((rows.getD (b+73) []).getD 3 0 = 12 ∨
+      (rows.getD (b+73) []).getD 3 0 = 13 ∨
+      (rows.getD (b+73) []).getD 3 0 = 17) ∧
+      ((rows.getD (b+73) []).getD 3 0 = 12 →
+        highCarryAt (rows.getD (b+73) []) (scalarCarry (b+73)) 4 = 1) := by
+  let A := rows.getD (b+73) []
+  let B := rows.getD (b+74) []
+  let C := rows.getD (b+75) []
+  let D := rows.getD (b+76) []
+  let s := Terminal73WholeSuffix.actualState b A B C D
+  have run : Terminal73WholeSuffix.Run b width A B C D s :=
+    Terminal73WholeSuffix.caps_run width rows hc b hb (by omega)
+  have lenA : A.length = width := run.2.1
+  have pairA : A.take 2 = [11,12] :=
+    Terminal73IncomingPair.caps_pair73_eq12 width rows hc b hb (by omega)
+  have tripleA : A.take 3 = [11,12,15] :=
+    take_three_of_pair A 11 12 15 (by omega) pairA hz
+  have inlet : (s 3).hiA = 1 :=
+    Terminal73ThreeCellInlets.caps_inlet73_1215 width rows hc b hb
+      (by omega) tripleA
+  have band := (caps_middle_adjacent width rows hc b hb hw
+    (by omega) (by omega)).2.2
+  have bound : A.getD 3 0 ≤ 17 := by
+    change A.getD 3 0 ≤ (rows.getD (b+73) []).getD 2 0+2 at band
+    omega
+  exact outgoing_run_fifteen_fourth b width A B C D s run (by omega) hz bound inlet
+
+/-- Third14 has a narrower actual fourth interval. At the boundary9 its next
+high carry is forced0, not selected independently. -/
+theorem caps_third14_fourth
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 5 ≤ width)
+    (hz : (rows.getD (b+73) []).getD 2 0 = 14) :
+    (5 ≤ (rows.getD (b+73) []).getD 3 0 ∧
+      (rows.getD (b+73) []).getD 3 0 ≤ 9) ∧
+      ((rows.getD (b+73) []).getD 3 0 = 9 →
+        highCarryAt (rows.getD (b+73) []) (scalarCarry (b+73)) 4 = 0) := by
+  let A := rows.getD (b+73) []
+  let B := rows.getD (b+74) []
+  let C := rows.getD (b+75) []
+  let D := rows.getD (b+76) []
+  let s := Terminal73WholeSuffix.actualState b A B C D
+  have run : Terminal73WholeSuffix.Run b width A B C D s :=
+    Terminal73WholeSuffix.caps_run width rows hc b hb (by omega)
+  have lenA : A.length = width := run.2.1
+  have pairA : A.take 2 = [11,12] :=
+    Terminal73IncomingPair.caps_pair73_eq12 width rows hc b hb (by omega)
+  have tripleA : A.take 3 = [11,12,14] :=
+    take_three_of_pair A 11 12 14 (by omega) pairA hz
+  have inlet : highCarryAt A (scalarCarry (b+73)) 3 = 0 :=
+    Terminal73ThreeCellInlets.caps_inlet73_1214 width rows hc b hb
+      (by omega) tripleA
+  have quotient := highCarryAt_eq A (scalarCarry (b+73)) 3 (by omega)
+  have band := (caps_middle_adjacent width rows hc b hb hw
+    (by omega) (by omega)).2.1
+  change 14 ≤ A.getD 3 0+9 at band
+  change (5 ≤ A.getD 3 0 ∧ A.getD 3 0 ≤ 9) ∧
+    (A.getD 3 0 = 9 → highCarryAt A (scalarCarry (b+73)) 4 = 0)
+  omega
+
+#print axioms middle_incoming_arithmetic
+#print axioms incoming_run_middle_adjacent
+#print axioms caps_middle_adjacent
+#print axioms caps_middle_fourth_band
+#print axioms fifteen_outgoing_arithmetic
+#print axioms outgoing_run_fifteen_fourth
+#print axioms caps_third15_fourth
+#print axioms caps_third14_fourth
+end W20ScalarT240.Terminal73MiddleThird

@@ -1,0 +1,87 @@
+{
+  "schema": "p196-incoming-trap-source-api-v1",
+  "source": {
+    "git_blob": "cc6b9428a5cf1ec537fb3ae3490677baf48bdfa9",
+    "bytes": 2316,
+    "sha256": "1b06ebe91f51c64a728df9471e0d34a12532bd22956488c8f1fbb2bd4c951db1"
+  },
+  "module": "P196.W20ScalarT240.Terminal73IncomingTrap",
+  "namespace": "W20ScalarT240.Terminal73IncomingTrap",
+  "own": [
+    {
+      "name": "Trap",
+      "kind": "def",
+      "full": "def Trap (s : State) : Prop :=\n  s.loB = 0 ∧ s.hiB = 1 ∧ s.hiC = 1 ∧ s.prevB = 0\n",
+      "pin": {
+        "git_blob": "c59d2171a4b719745ed6ff987f709d216b062a58",
+        "bytes": 87,
+        "sha256": "703d8d3fdb30678a47537262c9b3a82bea2c4da2ddd693c2bdc1140eb48a5658"
+      },
+      "source": {
+        "git_blob": "cc6b9428a5cf1ec537fb3ae3490677baf48bdfa9",
+        "bytes": 2316,
+        "sha256": "1b06ebe91f51c64a728df9471e0d34a12532bd22956488c8f1fbb2bd4c951db1"
+      },
+      "start_utf8": 397
+    },
+    {
+      "name": "column_trap",
+      "kind": "theorem",
+      "full": "theorem column_trap (s r : State) (x y z : Nat)\n    (hcolumn : Column s r x y z) (htrap : Trap s) : Trap r := by\n  rcases htrap with ⟨hslo, hshi, hschi, hsprev⟩\n  rcases hcolumn with\n    ⟨hs, hr, hx, hy, hz, hloA, hhiA, hyCell, hloB, hhiB,\n      hzCell, hloC, hhiC, hprev⟩\n  rcases hr with ⟨hrla, hrha, hrlb, hrhb, hrlc, hrhc, hrprev⟩\n  simp only [hslo, hsprev, Nat.add_zero] at hzCell\n  have hzlt : z < 10 := by\n    rw [hzCell]\n    exact Nat.mod_lt y (by decide)\n  have hz9 : z = 9 := by omega\n  have hy9 : y = 9 := by omega\n  unfold Trap\n  refine ⟨?_, ?_, ?_, ?_⟩ <;> omega\n",
+      "pin": {
+        "git_blob": "d3f5c20617d2b8b772ee1ed3e9a9085508c53064",
+        "bytes": 592,
+        "sha256": "410b95835a12e97745580722de730d823b3076fc5e0d692868bb5f54f7604bf1"
+      },
+      "source": {
+        "git_blob": "cc6b9428a5cf1ec537fb3ae3490677baf48bdfa9",
+        "bytes": 2316,
+        "sha256": "1b06ebe91f51c64a728df9471e0d34a12532bd22956488c8f1fbb2bd4c951db1"
+      },
+      "start_utf8": 485
+    },
+    {
+      "name": "run_no_trap",
+      "kind": "theorem",
+      "full": "theorem run_no_trap (base width : Nat) (A B C : List Nat)\n    (trace : Nat → State)\n    (hrun : Run base width A B C trace)\n    (i : Nat) (hi : 0 < i) (hiw : i ≤ width)\n    (htrap : Trap (trace i)) : False := by\n  rcases hrun with\n    ⟨hw, hA, hB, hC, hprefix, hinit, hterm, hbound, hfirst, hcols⟩\n  have propagation : ∀ n : Nat, i + n ≤ width → Trap (trace (i+n)) := by\n    intro n\n    induction n with\n    | zero =>\n        intro _\n        simpa only [Nat.add_zero] using htrap\n    | succ n ih =>\n        intro hn\n        have hn' : i + n ≤ width := by omega\n        have hcolumn := hcols (i+n) (by omega) (by omega)\n        have hindex : i + Nat.succ n = (i+n)+1 := by omega\n        rw [hindex]\n        exact column_trap (trace (i+n)) (trace ((i+n)+1))\n          (A.getD (i+n) 0) (B.getD (i+n) 0) (C.getD ((i+n)-1) 0)\n          hcolumn (ih hn')\n  have hiend : i + (width-i) = width := by omega\n  have hend := propagation (width-i) (by omega)\n  rw [hiend] at hend\n  rcases hend with ⟨hlow, hhigh, hreverse, hprevious⟩\n  rcases hterm with\n    ⟨htailA, htailB, htailC, hexitLA, hexitHA, hexitLB, hexitHB, hrest⟩\n  omega\n",
+      "pin": {
+        "git_blob": "6f7b1f7848ba54645587662508a49eedfbfcc820",
+        "bytes": 1144,
+        "sha256": "10cf17354b1927c1009e391fb831c14c745b4a1e19b9d26519ff2256ff0e091a"
+      },
+      "source": {
+        "git_blob": "cc6b9428a5cf1ec537fb3ae3490677baf48bdfa9",
+        "bytes": 2316,
+        "sha256": "1b06ebe91f51c64a728df9471e0d34a12532bd22956488c8f1fbb2bd4c951db1"
+      },
+      "start_utf8": 1078
+    }
+  ],
+  "whole_import": {
+    "module": "P196.W20ScalarT240.Terminal73WholeIncomingDefs",
+    "pin": {
+      "git_blob": "11a350ce563d08f8fbbf0bb869311969849cb8ad",
+      "bytes": 3516,
+      "sha256": "cb5226fbf0cd984f90ee41ef3db8998e5b7f216da328515d3b297a841525db4a"
+    },
+    "text": "import P196.W20ScalarT240.Spec\n\n/-!\nThe incoming71..73 column relation. State coordinates are in ordinary source\norder. A/B have consumed i columns; C has consumed i-1 columns after i>0.\nThe first column consumes no C coefficient. The terminal consumes its scalar.\n-/\nnamespace W20ScalarT240.Terminal73WholeIncoming\n\nset_option autoImplicit false\nset_option Elab.async false\n\nstructure State where\n  loA : Nat\n  hiA : Nat\n  loB : Nat\n  hiB : Nat\n  loC : Nat\n  hiC : Nat\n  prevB : Nat\nderiving DecidableEq, Repr\n\ndef Bounded (s : State) : Prop :=\n  s.loA ≤ 1 ∧ s.hiA ≤ 1 ∧ s.loB ≤ 1 ∧ s.hiB ≤ 1 ∧\n  s.loC ≤ 1 ∧ s.hiC ≤ 1 ∧ s.prevB ≤ 9\n\ndef Initial (base : Nat) (s : State) : Prop :=\n  s.loA = leftLow (base+71) (cut (base+71)) ∧\n  s.hiA = leftHigh (base+71) (cut (base+71)) ∧\n  s.loB = leftLow (base+72) (cut (base+72)) ∧\n  s.hiB = leftHigh (base+72) (cut (base+72)) ∧\n  s.loC = leftLow (base+73) (cut (base+73)) ∧\n  s.hiC = leftHigh (base+73) (cut (base+73)) ∧ s.prevB = 0\n\n/-- The moving phase72 cell discarded on the left is kept explicitly. -/\ndef First (base : Nat) (s r : State) (x y : Nat) : Prop :=\n  Bounded s ∧ Bounded r ∧ x = 13 ∧ y = 7 ∧\n  r.loA = (x+s.loA)/10 ∧ s.hiA = (x+r.hiA)/10 ∧\n  y = (x+s.loA)%10 + (x+r.hiA)%10 ∧\n  r.loB = (y+s.loB)/10 ∧ s.hiB = (y+r.hiB)/10 ∧\n  r.loC = s.loC ∧ r.hiC = s.hiC ∧ r.prevB = (y+r.hiB)%10 ∧\n  (y+s.loB)%10 + leftHighDigit (base+72) (cut (base+72)+19) =\n    (leftRow ((base+72+1)%240)).getD (cut (base+72)%20) 0\n\n/-- Input A/B at i emits C at i-1, using the retained previous reverse digit. -/\ndef Column (s r : State) (x y z : Nat) : Prop :=\n  Bounded s ∧ Bounded r ∧ x ≤ 18 ∧ y ≤ 18 ∧ z ≤ 18 ∧\n  r.loA = (x+s.loA)/10 ∧ s.hiA = (x+r.hiA)/10 ∧\n  y = (x+s.loA)%10 + (x+r.hiA)%10 ∧\n  r.loB = (y+s.loB)/10 ∧ s.hiB = (y+r.hiB)/10 ∧\n  z = (y+s.loB)%10 + s.prevB ∧\n  r.loC = (z+s.loC)/10 ∧ s.hiC = (z+r.hiC)/10 ∧\n  r.prevB = (y+r.hiB)%10\n\ndef Terminal (base : Nat) (s : State) (lastA lastB lastC : Nat) : Prop :=\n  lastA = scalar (base+71) ∧ lastB = scalar (base+72) ∧\n  lastC = scalar (base+73) ∧\n  s.loA = scalarCarry (base+71) ∧ s.hiA = scalarCarry (base+71) ∧\n  s.loB = scalarCarry (base+72) ∧ s.hiB = scalarCarry (base+72) ∧\n  (lastC+s.loC)/10 = scalarCarry (base+73) ∧\n  s.hiC = (lastC+scalarCarry (base+73))/10 ∧\n  scalarDigit (base+72)+s.prevB = lastC ∧\n  2*scalarDigit (base+71) = scalar (base+72)\n\ndef Prefixes (A B C : List Nat) (s : Nat → State) : Prop :=\n  ((A.take 3 = [13,6,4] ∧ B.take 3 = [7,13,8]) ∨\n    (A.take 3 = [13,6,8] ∧ B.take 3 = [7,13,17])) ∧\n  C.take 2 = [11,12] ∧ 11 ≤ C.getD 2 0 ∧ C.getD 2 0 ≤ 18 ∧\n  (A.take 3 = [13,6,4] → (s 3).hiA = 0) ∧\n  (A.take 3 = [13,6,8] → (s 3).hiA = 1)\n\ndef Run (base width : Nat) (A B C : List Nat) (s : Nat → State) : Prop :=\n  3 ≤ width ∧ A.length = width ∧ B.length = width ∧ C.length = width ∧\n  Prefixes A B C s ∧ Initial base (s 0) ∧\n  Terminal base (s width) (A.getD (width-1) 0)\n    (B.getD (width-1) 0) (C.getD (width-1) 0) ∧\n  (∀ i, i ≤ width → Bounded (s i)) ∧\n  First base (s 0) (s 1) (A.getD 0 0) (B.getD 0 0) ∧\n  (∀ i, 0 < i → i < width →\n    Column (s i) (s (i+1)) (A.getD i 0) (B.getD i 0) (C.getD (i-1) 0))\n\n/-- Only the shared ordinary-order row73 word is exposed for language joining. -/\ndef Accepts (base width : Nat) (C : List Nat) : Prop :=\n  ∃ A B s, Run base width A B C s\n\nend W20ScalarT240.Terminal73WholeIncoming\n"
+  },
+  "accepted_foundation": {
+    "module": "P196.W20ScalarT240.Spec",
+    "source": {
+      "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+      "bytes": 4236,
+      "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+    },
+    "object": {
+      "bytes": 380504,
+      "sha256": "74b2f9b0775d53f177dafd6095c3208eed34c1511a343cd55853c08ea8024744"
+    }
+  },
+  "prints": [
+    "W20ScalarT240.Terminal73IncomingTrap.column_trap",
+    "W20ScalarT240.Terminal73IncomingTrap.run_no_trap"
+  ],
+  "status": "SOURCE_ONLY_NATIVE_PENDING",
+  "no_query_premise": true
+}
