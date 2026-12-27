@@ -1,0 +1,81 @@
+import P196.Direct196Overflow.FiniteCentreClosure
+import P196.Direct196Overflow.BSeventeenMFourCentreGate
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Conditional finite obstruction for the exact saved seventeen-row lasso.
+The same supplied rows, their width-bounded maps, the final binary row,
+and the exact midpoint State-list equality remain explicit hypotheses.
+No claim that arbitrary local paths have this lasso is made.
+-/
+
+namespace Direct196Overflow.BSeventeenMFourFiniteObstruction
+
+open DecimalDigits FoldedDecimal
+open Direct196Overflow.FiniteCentreClosure
+open Direct196Overflow.BSeventeenMFourZeroTail
+open Direct196Overflow.BSeventeenMFourCentreGate
+
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem same_seventeen_rows_finite_obstruction
+    (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (hW : 2≤W 0)
+    (ha : ∀ r, r<17 → Admissible (W r) (q r))
+    (hwidth : ∀ r, r<17 → W (r+1)=nextWidth (q r) (W r))
+    (hmap : ∀ r, r<17 → ∀ i, i<W (r+1) →
+      q (r+1) i=nextColumns (q r) (W r) i)
+    (hbinary : ∀ i, i<W 17 → q 17 i=0 ∨ q 17 i=11)
+    (hstates : cutStateBlock W q (W 0/2) 0 17=
+      (witnessStates (W 0/2)).reverse) : False := by
+  let n : Nat := W 0/2
+  have hdiv := Nat.mod_add_div (W 0) 2
+  have hmod : W 0%2<2 := Nat.mod_lt (W 0) (by decide)
+  have hn : 0<n := by
+    dsimp [n]
+    omega
+  have hcut : 2*n≤W 0 := by
+    dsimp [n]
+    omega
+  have hfinal : ∀ i, i<W 17 →
+      (q 17 i==0 || q 17 i==11)=true := by
+    intro i hi
+    rcases hbinary i hi with hz | he
+    · simp [hz]
+    · simp [he]
+  have hrun := centreRows_same_rows_all W q n 0 17
+    (fun x => x==0 || x==11)
+    (fun r _hr hr => ha r hr) hcut
+    (fun r _hr hr => hwidth r hr)
+    (fun r _hr hr i hi => hmap r hr i hi) hfinal
+  have hs : cutStateBlock W q n 0 17=(witnessStates n).reverse := hstates
+  have hcentre :
+      Direct196Overflow.BFourteenBinaryContinuation.centreRows
+        (witnessStates n).reverse (centralSlice (q 0) (W 0) n)=
+      some (centralSlice (q 17) (W 17) n) := by
+    have h := hrun.1
+    rw [hs] at h
+    exact h
+  have hadmit :
+      centreAdmits (witnessStates n) (centralSlice (q 0) (W 0) n)=true := by
+    unfold centreAdmits
+    rw [hcentre]
+    exact hrun.2
+  have hmember :
+      centralSlice (q 0) (W 0) n∈
+        Direct196Overflow.BFourteenBinaryContinuation.oldestCentres := by
+    exact centralSlice_midpoint_mem (q 0) (W 0) (ha 0 (by decide))
+  have hreject := every_positive_cut_rejected n hn
+  change Direct196Overflow.BFourteenBinaryContinuation.oldestCentres.all
+    (fun central => decide (centreAdmits (witnessStates n) central=false))=true
+    at hreject
+  have hfalse :
+      centreAdmits (witnessStates n) (centralSlice (q 0) (W 0) n)=false :=
+    of_decide_eq_true ((List.all_eq_true.mp hreject) _ hmember)
+  rw [hadmit] at hfalse
+  cases hfalse
+
+#print axioms Direct196Overflow.BSeventeenMFourFiniteObstruction.same_seventeen_rows_finite_obstruction
+
+end Direct196Overflow.BSeventeenMFourFiniteObstruction
