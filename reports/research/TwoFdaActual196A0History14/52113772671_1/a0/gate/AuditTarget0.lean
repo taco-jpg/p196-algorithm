@@ -1,0 +1,4 @@
+import P196.Actual196ThreeElevenPredecessor
+#print axioms Actual196ThreeElevenPredecessor.one_source_second_le_ten
+#print axioms Actual196ThreeElevenPredecessor.three_eleven_source_alternatives
+#print axioms Actual196ThreeElevenPredecessor.actual_three_eleven_before
