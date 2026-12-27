@@ -22,12 +22,12 @@ def mirror_file(source,target):
         return {"status":"PENDING","path":str(target),"errno":e.errno,"message":str(e)}
 def protected_snapshot(target):
     rp=ROOT/"adaptive_third_prefix_register_0001/elaboration_repair1_compile/accepted_imports.json"
-    if sha(rp)!="5edbccec052d67dd1c0c115e90d91d0d85ca80afea89e49669f1d71f52bca18f":raise RuntimeError("accepted import receipt pin")
+    if sha(rp)!="a9c57c96c90a08467224d66e7cc6180bce6405747e7c6882701c85bc41a5bbb9":raise RuntimeError("accepted import receipt pin")
     data=json.loads(rp.read_bytes())
     if data["schema"]!="p196-adaptive-third-prefix-register-0001-accepted-imports-v1" or data["status"]!="FROZEN_EXACT_ACCEPTED_SOURCE_OBJECT_IMPORTS" or data["accepted_dependency_modules"]!=14 or data["target_closure_modules"]!=15:raise RuntimeError("accepted import receipt scope")
     if sha(LEAN)!="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023":raise RuntimeError("compiler pin")
     rows=data["protected_files"]
-    if len(rows)!=26 or len({row["path"] for row in rows})!=26:raise RuntimeError("accepted import receipt count")
+    if len(rows)!=28 or len({row["path"] for row in rows})!=28:raise RuntimeError("accepted import receipt count")
     checked={}
     for row in rows:
         p=pathlib.Path(row["path"])

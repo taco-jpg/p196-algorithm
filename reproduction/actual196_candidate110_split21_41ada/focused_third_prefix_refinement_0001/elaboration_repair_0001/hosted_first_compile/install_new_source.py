@@ -3,7 +3,7 @@ import hashlib,json,os
 R=Path('/workspace/scratch/41adaf5a294f');D=R/'adaptive_third_prefix_register_0001/elaboration_repair1_compile';P=D/'compile_preparation';B=R/'anchored_successor_normalization/native/lean';target=B/'P196/FoldedDFAMonitor/NativeRefinements/AdaptiveThirdPrefixRegister0001.lean'
 def sha(p):
  with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
-contract_path=P/'first_compile_contract.json';contract_raw=contract_path.read_bytes();assert hashlib.sha256(contract_raw).hexdigest()=='1ede30dc2250c72042f0bfe53ce34e4b3178fbd6325a16aa94f48d5ed862c2e7';contract=json.loads(contract_raw)
+contract_path=P/'first_compile_contract.json';contract_raw=contract_path.read_bytes();assert hashlib.sha256(contract_raw).hexdigest()=='1112f90d335a413ae1a18aacafa48cfbf2149a9c0aece259f9eb30c5c768a16c';contract=json.loads(contract_raw)
 assert contract['schema']=='p196-adaptive-third-prefix-register-0001-new-compile-contract-v1' and contract['status']=='BOUND_14_FULL_IMPORTS_FIRST_COMPILE_AND_SAME_OBJECT_OFFICIAL_PENDING_ACTIVATION' and contract['source_boundary_commit']=='d5688bd27e24eef412d5293ee3ce647c6aa4319e'
 assert isinstance(contract['source_review_sha256'],str) and len(contract['source_review_sha256'])==64 and contract['source_review_status']=='PASS_ADAPTIVE_THIRD_PREFIX_REGISTER_TWO_SITE_REPAIR1_SOURCE_API' and type(contract['protected_paths']) is int and contract['protected_paths']==38
 for name,key in [('harness/compile_new_module.py','harness_sha256'),('harness/execution_inputs.json','execution_inputs_sha256'),('harness/import_inventory.json','inventory_sha256'),('harness/endpoint_plan.json','endpoint_plan_sha256')]:assert sha(P/name)==contract[key]

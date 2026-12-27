@@ -13,3 +13,7 @@ The 37-role diagnostic protocol retains 4 MiB per file, 16 MiB total, 64 MiB who
 Theorems preserve the supplied DFA language and give a conditional Closed/Safe/original-seed lift. They do not supply an accepting invariant witness, a numeric-candidate correspondence or a P196 resolution. The prior focused385 computational rejection is separate from these generic source statements.
 
 The runtime loss of unpublished construction stages is recorded. The retained immutable input checkpoint was recovered exactly; fresh data and program derivatives were built from those inputs. Lost unpublished results are not reconstructed as evidence, and no accepted validation was replayed.
+
+## Current C01 source correction
+
+The original 53d096c9 packet and its independent review remain in history. C01 replaces the compile helper's stale accepted-import receipt digest and both 26-path guards with the exact current receipt digest and 28 paths. The helper, compile contract, installer, plan, coordinator and current binding metadata are propagated in order. The target source, accepted imports, restoration maps, official programs, producer and decoder are unchanged. The prior 1,961 independent comparisons and 784 author comparisons are retained without replay; only the new literal and dependent-binding delta is checked. No execution or activation has occurred.
