@@ -7,8 +7,11 @@ and conditional constructions do not settle the original conjecture.
 
 For present conclusions, read [CURRENT_STATE](../docs/CURRENT_STATE.md).
 The [research guide](../docs/RESEARCH_GUIDE.md) explains the roles of the main
-approaches. The [central formalization backlog](../docs/FORMALIZATION_BACKLOG.md)
-is the authoritative place for remaining statement-level obligations.
+approaches. The [open-problem inventory](../docs/OPEN_PROBLEMS.md) is the
+authoritative entry point for remaining mathematical and exact-statement
+obligations. The [formalization backlog](../docs/FORMALIZATION_BACKLOG.md) is the
+generated document-coverage queue; unmatched documents are not counts of missing
+theorems.
 
 ## Browse by mathematical subject
 
@@ -29,7 +32,7 @@ in that directory or exhaust its results.
 | [Structural obstructions](obstructions/) | [Three-run and parity paper](obstructions/constant-runs/three-run-and-parity-paper.md); [ordinary-orbit formalization](obstructions/constant-runs/three-run-escape-and-orbit-density.md) | Paper statements and formalization coverage for maximal runs of the complete profile. The formalization report records local compilation and leaves the official integration gate separate. |
 | [Nondecimal constructions](nondecimal/) | [Base-13 absorbing-band certificate](nondecimal/base13/absorbing-band-certificate.md) | A concrete Lean existence result in base 13. Its theorem is not a decimal or 196 result. |
 | [Verification and corrections](verification/) | [Statement coverage inventory](verification/paper-coverage/source-inventory-and-conversion-coverage.md); [omitted-target correction](verification/encoder-corrections/omitted-full-target-columns.md) | Source-to-endpoint comparisons and a concrete encoder defect with negative and positive controls. Coverage counts and receipts retain their stated scope. |
-| [Dated project overviews](overview/) | [Decimal existence status](overview/status/decimal-lychrel-status-2026-11-10.md); [December status correction](overview/open-problems-sync-2026-12-23.md) | Historical orientation and subsequent corrections. Consult CURRENT_STATE and the backlog for current conclusions rather than treating an old open-word list as current. |
+| [Dated project overviews](overview/) | [Decimal existence status](overview/status/decimal-lychrel-status-2026-11-10.md); [December status correction](overview/open-problems-sync-2026-12-23.md) | Historical orientation and subsequent corrections. Consult CURRENT_STATE and [OPEN_PROBLEMS](../docs/OPEN_PROBLEMS.md) for current conclusions rather than treating an old open-word list as current. |
 
 ## Read the status at the statement level
 
@@ -73,7 +76,8 @@ The examples above expose concrete obligations: a period-eight returning centre,
 a scalar period-240 accepted cap, and a satisfying actual-196 invariant
 certificate. They are entry points into separate approaches, not a claim that
 these are the only open problems. Record their exact assumptions and remaining
-proof requirements in the central backlog rather than creating another queue.
+proof requirements in the authoritative [obligation table](../docs/OPEN_PROBLEMS.md#authoritative-obligation-table).
+The generated backlog records document coverage separately.
 
 Failed candidates and corrections remain beside the mathematics they inform.
 For example, the decimal-column report records a rejected solver interpretation,

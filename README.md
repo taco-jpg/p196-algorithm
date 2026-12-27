@@ -21,9 +21,12 @@ explains the strongest established conclusions and their remaining hypotheses.
 
 Use the [research index](docs/RESEARCH_INDEX.md) to locate exact registered
 statements, Lean roots, reports and source correspondences. The
-[formalization backlog](docs/FORMALIZATION_BACKLOG.md) is the single authoritative
-list of remaining formal obligations. It distinguishes an unproved claim from a
-proved implication whose hypotheses still lack a construction.
+[open-problem inventory](docs/OPEN_PROBLEMS.md) is the authoritative list of
+remaining mathematical and exact-statement obligations. It distinguishes an
+unproved claim from a proved implication whose hypotheses still lack a
+construction. The [formalization backlog](docs/FORMALIZATION_BACKLOG.md) is the
+generated document-coverage queue. An unmatched document is not, by itself, a
+missing theorem.
 
 ## Mathematical subjects
 

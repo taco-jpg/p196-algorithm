@@ -5,7 +5,8 @@ Start with the [research guide](RESEARCH_GUIDE.md) and [current state](CURRENT_S
 | Question | Canonical destination |
 | --- | --- |
 | Which formal results exist? | [Research index](RESEARCH_INDEX.md) and [registered drafts](DRAFT_INDEX.md) |
-| Which claims need formalization or comparison? | [Formalization backlog](FORMALIZATION_BACKLOG.md) |
+| Which mathematical or exact-statement obligations remain? | [Authoritative obligation table](OPEN_PROBLEMS.md#authoritative-obligation-table) |
+| Which source documents need coverage or comparison? | [Generated document-coverage backlog](FORMALIZATION_BACKLOG.md); unmatched documents are not counts of missing theorems |
 | Where is a file or its owning project? | [File inventory](FILE_INDEX.md) |
 | Which reports explain a reproduction folder? | [Computation and sprint index](COMPUTATION_INDEX.md) |
 | What was actually verified? | [Verification evidence](VERIFICATION.md) |
