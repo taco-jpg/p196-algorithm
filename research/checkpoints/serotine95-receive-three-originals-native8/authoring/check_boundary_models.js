@@ -1,0 +1,40 @@
+function boundaryModelsNative8Three(B) {
+ const rows=[],add=(name,actual,expected)=>rows.push({name,actual,expected,pass:actual===expected});
+ const R=B.files["receive_originals.py"],P=B.plan,reportSchema=B.contract.report_schema;
+ const ids=[...R.match(/ORIGINAL_IDS = \(\((\d+), (\d+)\),\)/)].slice(1).map(Number);
+ const [run,artifact]=ids,reads=new Set(["actions/artifacts/"+artifact,"actions/artifacts/"+artifact+"/zip","actions/runs/"+run,"actions/runs/"+run+"/jobs?filter=all&per_page=100"]);
+ const api=(method,path,redirect=false)=>(method==="GET"&&(/^git\/(commits|trees)\/[0-9a-f]{40}$/.test(path)||reads.has(path))||method==="POST"&&["git/blobs","git/trees","git/commits"].includes(path))&&(!redirect||method==="GET"&&path==="actions/artifacts/"+artifact+"/zip");
+ add("exact ZIP request allowed",api("GET","actions/artifacts/17999184046/zip",true),true);
+ add("old ZIP request rejected",api("GET","actions/artifacts/17994600286/zip",true),false);
+ add("unknown artifact rejected",api("GET","actions/artifacts/1/zip",true),false);
+ add("original metadata allowed",api("GET","actions/artifacts/17999184046"),true);
+ add("exact run metadata allowed",api("GET","actions/runs/52170111601"),true);
+ add("exact job metadata allowed",api("GET","actions/runs/52170111601/jobs?filter=all&per_page=100"),true);
+ add("run logs rejected",api("GET","actions/runs/52170111601/logs"),false);
+ add("job logs rejected",api("GET","actions/jobs/161323008323/logs"),false);
+ add("ref update rejected",api("PATCH","git/refs/heads/research/example"),false);
+ add("ref creation rejected",api("POST","git/refs"),false);
+ add("Git tree publication allowed",api("POST","git/trees"),true);
+ add("Git commit publication allowed",api("POST","git/commits"),true);
+ add("Git read metadata allowed",api("GET","git/commits/"+"a".repeat(40)),true);
+ add("arbitrary redirect permission rejected",api("GET","actions/runs/52170111601",true),false);
+ const latch=(count,status,batch)=>count===0&&status==="UNREQUESTED0"&&batch+1<=P.original_download_limit;
+ add("fresh sole archive latch",latch(0,"UNREQUESTED0",0),true);
+ add("spent archive latch rejected",latch(1,"UNKNOWN_NO_RETRY",1),false);
+ add("ambiguous zero-count state rejected",latch(0,"UNKNOWN_NO_RETRY",0),false);
+ add("second batch request rejected",latch(0,"UNREQUESTED0",1),false);
+ const controls=rs=>rs.length===2&&rs.every(r=>r.schema===reportSchema&&r.status==="PASS"&&r.source_commit==="current"&&r.checks_failed===0&&r.checks_passed>0&&r.reviewer!==P.source_author)&&new Set(rs.map(r=>r.reviewer)).size===2;
+ const good=reviewer=>({schema:reportSchema,status:"PASS",source_commit:"current",checks_failed:0,checks_passed:1,reviewer});
+ add("two distinct nonauthor controls",controls([good("Root95"),good("Incoming / incoming_repair_gate")]),true);
+ add("current author control rejected",controls([good("Root95"),good(P.source_author)]),false);
+ add("duplicate reviewer rejected",controls([good("Root95"),good("Root95")]),false);
+ add("historical schema rejected",controls([good("Root95"),{...good("Incoming"),schema:"p196-two-bundle-six-receiver-control-review-v1"}]),false);
+ add("historical source rejected",controls([good("Root95"),{...good("Incoming"),source_commit:"old"}]),false);
+ const allowed=new Set(["status","activation_base","reviewed_source_commit","root_review","independent_review","prepared_plan_sha256"]);
+ const sameFrozen=(old,current)=>JSON.stringify(Object.fromEntries(Object.entries(old).filter(([k])=>!allowed.has(k))))===JSON.stringify(Object.fromEntries(Object.entries(current).filter(([k])=>!allowed.has(k))));
+ add("six identity-only freeze fields",sameFrozen(P,{...P,status:"FROZEN_ONE_ORIGINAL_RECEIVE",activation_base:"a",reviewed_source_commit:"b",root_review:{},independent_review:{},prepared_plan_sha256:"c"}),true);
+ add("changed original cap rejected",sameFrozen(P,{...P,original_download_limit:2}),false);
+ add("changed output prefix rejected",sameFrozen(P,{...P,output_prefix:P.output_prefix+"-other"}),false);
+ return {schema:"p196-native8-three-receiver-boundary-models-v1",status:rows.every(r=>r.pass)?"PASS":"FAIL",checks_passed:rows.filter(r=>r.pass).length,checks_failed:rows.filter(r=>!r.pass).length,cases:rows,qualification:"JavaScript metadata models of the exact documented guards; no Python runtime, network, archive, proof or ref operation."};
+}
+
