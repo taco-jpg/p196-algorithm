@@ -1,0 +1,284 @@
+lf.assertEqual(self.utility.audit_axioms(text,endpoints),{e:[] for e in endpoints})
+
+    def test_missing_expected_audit_name_rejected(self):
+        endpoints=self.policy["targets"][self.policy["target_order"][0]]["endpoints"]
+        text="\n".join("'"+e+"' does not depend on any axioms" for e in endpoints[:-1])
+        with self.assertRaises(AssertionError):
+            self.utility.audit_axioms(text,endpoints)
+
+    def test_custom_audit_axiom_rejected(self):
+        endpoints=self.policy["targets"][self.policy["target_order"][0]]["endpoints"]
+        text="\n".join("'"+e+"' depends on axioms: [unapproved]" for e in endpoints)
+        with self.assertRaises(AssertionError):
+            self.utility.audit_axioms(text,endpoints)
+
+    def test_prior_finite8_F_G_and_I_contexts_remain_historical(self):
+        current=(self.root/WORKFLOW).read_text()
+        for finite in (self.common.RETAINED_FINITE8,self.common.RETAINED_B_FINITE3,
+                       self.common.RETAINED_B_FINITE6,self.common.RETAINED_I):
+            self.assertEqual(self.common.digest(self.root/finite["policy_file"]),finite["policy_sha256"])
+            self.assertEqual(self.common.digest(self.root/finite["native_workflow_file"]),
+                             finite["native_workflow_sha256"])
+            prior=(self.root/finite["native_workflow_file"]).read_text()
+            self.assertIn("workflow_dispatch",prior)
+            self.assertNotIn("  push:",prior)
+            self.assertEqual(finite["original_actions_repeated"],0)
+        self.assertEqual(self.common.RETAINED_FINITE8["historical_prerequisite_tests"],4716)
+        self.assertIs(self.common.RETAINED_FINITE8["historical_prerequisites_repeated"],False)
+        self.assertEqual(self.common.RETAINED_B_FINITE3["historical_prerequisite_tests"],5828)
+        self.assertIs(self.common.RETAINED_B_FINITE3["historical_admission_tests_repeated"],False)
+        self.assertEqual(self.common.RETAINED_B_FINITE6["historical_prerequisite_tests"],6891)
+        self.assertIs(self.common.RETAINED_B_FINITE6["historical_admission_tests_repeated"],False)
+        self.assertEqual(self.common.RETAINED_B_FINITE6["objects_selected_for_H"],0)
+        self.assertEqual(self.common.RETAINED_I["historical_prerequisite_tests"],6194)
+        self.assertIs(self.common.RETAINED_I["historical_admission_tests_repeated"],False)
+        for old in ("test_finite8.py","test_resume_four.py","test_b_finite3.py",
+                    "test_original_eight.py","test_resume_one.py","test_resume_two.py",
+                    "test_b_finite6.py","test_original_four.py","test_b_five_m4_upper_cut.py"):
+            self.assertNotIn('python3 -B "$CONTROL/'+old+'"',current)
+        self.assertEqual(current.count('python3 -B "$CONTROL/test_historical_contracts.py"'),1)
+
+    def test_complete366_graph_including_all_original_context(self):
+        with self.graph_fixture() as g:
+            parsed=self.graph(g)
+            self.assertEqual(parsed,g.expected)
+            self.assertEqual(len(parsed),366)
+            self.assertEqual(len(g.bindings),335)
+
+    def test_original_context_cannot_depend_on_new_target(self):
+        with self.graph_fixture() as g:
+            name=next(iter(g.bindings))
+            g.write_source(name,[g.policy["target_order"][0]])
+            g.write_expected()
+            with self.assertRaisesRegex(ValueError,"original335 context is import-closed"):
+                self.graph(g)
+
+    def test_source_graph_cycle_rejected(self):
+        with self.graph_fixture() as g:
+            name=next(iter(g.bindings))
+            g.write_source(name,[name])
+            g.write_expected()
+            with self.assertRaisesRegex(ValueError,"acyclic"):
+                self.graph(g)
+
+    def test_self_unknown_and_forward_target_dependencies_rejected(self):
+        for kind in ("self","unknown","forward"):
+            with self.subTest(kind=kind), self.graph_fixture() as g:
+                name=g.policy["target_order"][0]
+                dependency=(name if kind=="self" else
+                    "P196.UnselectedFreshDependency" if kind=="unknown" else
+                    g.policy["new_definition_support_modules"][0])
+                g.write_source(name,g.policy["targets"][name]["imports"]+[dependency])
+                g.write_expected()
+                with self.assertRaisesRegex(ValueError,
+                        "acyclic" if kind=="self" else
+                        "declared proof dependency" if kind=="unknown" else
+                        "strict dependency order"):
+                    self.graph(g)
+
+    def test_source_graph_hash_mismatch_rejected(self):
+        with self.graph_fixture() as g:
+            b=g.policy["targets"][g.policy["target_order"][0]]
+            b["source_sha256"]="0"*64
+            with self.assertRaisesRegex(ValueError,"source-matched"):
+                self.graph(g)
+
+    def test_source_import_record_mismatch_rejected(self):
+        with self.graph_fixture() as g:
+            b=g.policy["targets"][g.policy["target_order"][-1]]
+            b["imports"]=[]
+            with self.assertRaisesRegex(ValueError,"exact declared direct imports"):
+                self.graph(g)
+
+    def test_preserved_import_map_mismatch_rejected(self):
+        with self.graph_fixture() as g:
+            g.expected[g.policy["target_order"][-1]]=[]
+            g.write_expected()
+            with self.assertRaisesRegex(ValueError,"complete import map"):
+                self.graph(g)
+
+    def test_graph_cardinality_rejects_extra_context(self):
+        with self.graph_fixture() as g:
+            name="P196.SyntheticExtraContext"
+            g.bindings[name]={"source":"sources/P196/SyntheticExtraContext.lean","imports":[]}
+            g.write_source(name,[])
+            g.write_expected()
+            with self.assertRaisesRegex(ValueError,"exact335 original plus31"):
+                self.graph(g)
+
+
+    def boundary(self,metadata=None,environment=None,existing=None):
+        t=self.descriptor["transport"]
+        # Explicit synthetic API records containing only the validated fields.
+        meta={"artifact":{"id":t["artifact_id"],"name":t["artifact_name"],
+              "size_in_bytes":t["artifact_bytes"],"digest":"sha256:"+t["artifact_sha256"],
+              "expired":False,"workflow_run":{"id":t["run_id"],"head_sha":t["source_commit"]}},
+              "run":{"id":t["run_id"],"head_sha":t["source_commit"],"run_attempt":1,
+                     "status":"completed","conclusion":"success"},
+              "job":{"id":t["job_id"],"run_id":t["run_id"],"status":"completed","conclusion":"success"}}
+        if metadata:
+            target=meta[metadata["record"]]
+            for key in metadata["path"][:-1]:
+                target=target[key]
+            self.assertNotEqual(target[metadata["path"][-1]],metadata["value"])
+            target[metadata["path"][-1]]=metadata["value"]
+        api="https://api.github.com/repos/"+self.policy["repository"]
+        urls=[api+"/actions/artifacts/"+str(t["artifact_id"]),
+              api+"/actions/runs/"+str(t["run_id"]),api+"/actions/jobs/"+str(t["job_id"]),
+              api+"/actions/artifacts/"+str(t["artifact_id"])+"/zip"]
+        responses={urls[i]:json.dumps(meta[key]).encode()
+                   for i,key in enumerate(("artifact","run","job"))}
+        def read(url):
+            if url==urls[3]:
+                raise IntakeBoundaryReached("mocked archive boundary; no payload returned")
+            self.assertIn(url,responses)
+            return responses[url]
+        reader=types.SimpleNamespace(get=mock.Mock(side_effect=read))
+        with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as directory:
+            out=Path(directory)
+            if existing:
+                path=out/existing
+                path.write_text("{}") if existing.endswith(".json") else path.mkdir()
+            with mock.patch.dict(os.environ,environment or {},clear=False):
+                with mock.patch.object(self.common,"copy_exact",
+                        side_effect=AssertionError("no copy before complete authentication")) as copied:
+                    expected=ValueError if metadata or environment or existing else IntakeBoundaryReached
+                    with self.assertRaises(expected):
+                        self.restorer.restore(self.root,out,self.common,self.policy,
+                                              self.descriptor,reader,self.utility)
+                    copied.assert_not_called()
+        return reader,urls
+
+    def test_real_J_admission_reaches_only_mocked_archive_boundary(self):
+        reader,urls=self.boundary()
+        self.assertEqual([call.args[0] for call in reader.get.call_args_list],urls)
+
+    def test_current_J_restoration_has_exact_identity_and_separate_child_I_plan(self):
+        record=self.restorer.restoration_fields(self.policy,self.descriptor)
+        self.assertEqual(record["source_commit"],os.environ["GITHUB_SHA"])
+        self.assertEqual(record["run_id"],os.environ["GITHUB_RUN_ID"])
+        self.assertEqual(record["policy_sha256"],os.environ["PINS_SHA256"])
+        self.assertEqual((record["accepted_inputs"],record["complete_context"]),(335,366))
+        self.assertEqual(record["fresh_modules"],self.policy["target_order"])
+        self.assertEqual((record["fresh_actions"],record["fresh_mathematical_assertions"]),(124,98))
+        self.assertEqual((record["fresh_mathematical_modules"],record["fresh_definition_modules"],
+                          record["fresh_definition_signatures"]),(30,1,3))
+        self.assertEqual((record["original_actions_reused"],record["original_mathematical_assertions"]),(4,2))
+        self.assertEqual((record["prior_b_finite3_actions_reused"],
+                          record["prior_b_finite3_mathematical_assertions"]),(12,15))
+        self.assertEqual((record["prior_finite8_actions_reused"],
+                          record["prior_finite8_mathematical_assertions"]),(32,19))
+        self.assertEqual(record["prior_finite8_definition_signatures"],2)
+        self.assertEqual(record["definition_theorem_credit"],0)
+        self.assertEqual(record["all_original_input_actions_reused"],48)
+        self.assertEqual(record["current_api_snapshot_count"],15)
+        self.assertEqual(record["historical_current_restoration_records"],
+                          self.descriptor["current_restoration_records"])
+        self.assertEqual(record["origins"],self.descriptor["original_contract_origins"])
+        self.assertIs(record["historical_child_plans_retained"],True)
+        self.assertIs(record["new_acceptance_claimed"],False)
+        for key in ("original_actions_repeated","prior_finite8_actions_repeated",
+                    "prior_b_finite3_actions_repeated","Lean_invocations","ledger_writes",
+                    "nested_archive_acquisitions"):
+            self.assertEqual(record[key],0)
+        child=self.restorer.child_three_fields(self.descriptor)
+        historical=copy.deepcopy(self.descriptor["current_restoration_records"]["original_three"]["fields"])
+        historical.update(source_commit=os.environ["GITHUB_SHA"],run_id=os.environ["GITHUB_RUN_ID"],
+                          policy_sha256=os.environ["PINS_SHA256"])
+        self.assertEqual(child,historical)
+        self.assertEqual((child["accepted_inputs"],child["complete_context"]),(334,335))
+        self.assertEqual((child["fresh_actions"],child["fresh_mathematical_assertions"]),(4,2))
+        self.assertEqual(child["fresh_modules"],self.policy["input_modules"]["original_i"])
+        raw=(json.dumps(child,indent=2,sort_keys=True)+"\n").encode()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),record["current_original_three_restoration_sha256"])
+        i_common,i_policy=self.common.historical_i_context(self.root,self.policy)
+        path=self.common.RETAINED_I["restore_three_file"]
+        three=self.common.load(self.root,path,self.policy["program_sha256"][path],"j_child_writer_fixture")
+        d3=three.load_descriptor(self.root,i_common,i_policy)
+        self.assertEqual(three.restoration_fields(i_policy,d3),child)
+
+    def test_historical_F_and_I_cannot_replace_current_J_policy(self):
+        for context in (self.common.historical_context,self.common.historical_i_context):
+            old_common,historical=context(self.root,self.policy)
+            self.assertNotEqual(historical["branch"],self.policy["branch"])
+            with self.assertRaises(ValueError):
+                self.common.scope(historical)
+            with self.assertRaises(ValueError):
+                old_common.scope(self.policy)
+        text=inspect.getsource(self.restorer)
+        for forbidden in ("historical_common.verify(","i_common.verify(","one.acquire(",
+                          "two.acquire(","eight.restore(","one.install(","two.install(",
+                          "one.validate_restored(","two.validate_restored(","three.restore("):
+            self.assertNotIn(forbidden,text)
+
+    def test_prepare_authenticates_all_original_contracts_before_payload(self):
+        text=inspect.getsource(self.prepare.prepare)
+        self.assertLess(text.index("common.verify("),text.index("common.original_inputs("))
+        self.assertLess(text.index("restorer.restore("),text.index('payload = out/"payload"'))
+        self.assertLess(text.index("bindings == original335"),text.index('payload = out/"payload"'))
+        self.assertLess(text.index('payload = out/"payload"'),text.index("common.copy_exact("))
+        self.assertIn("dict(finite_locations,**three_locations,**i_locations)",text)
+        self.assertIn('"the new name has no accepted source or object"',text)
+        self.assertIn('"fresh target object is absent"',text)
+        self.assertIn("validate_prepared_inputs(root,out,policy)",text)
+
+    def test_all_nested_contract_validators_precede_returned_input_authority(self):
+        text=inspect.getsource(self.restorer.validate_all)
+        for token in ("three.validate_all(","validate_i_contract(","validate_original_context(",
+                      "validate_context_api(","validate_current_metadata(","bindings_and_locations("):
+            self.assertIn(token,text)
+        self.assertLess(text.index("three.validate_all("),text.index("validate_i_contract("))
+        self.assertLess(text.index("validate_i_contract("),text.index("bindings_and_locations("))
+        self.assertLess(text.index("validate_original_context("),text.index("bindings_and_locations("))
+        self.assertNotIn("common.copy_exact(",text)
+        i_common,i_policy=self.common.historical_i_context(self.root,self.policy)
+        path=self.common.RETAINED_I["restore_three_file"]
+        three=self.common.load(self.root,path,self.policy["program_sha256"][path],"j_nested_validator_source")
+        child=inspect.getsource(three.validate_all)
+        for token in ("eight.validate_all(","one.validate_all(","two.validate_all(",
+                      "validate_y_contract(","bindings_and_locations("):
+            self.assertIn(token,child)
+        self.assertLess(child.index("two.validate_all("),child.index("validate_y_contract("))
+        restore=inspect.getsource(self.restorer.restore)
+        self.assertLess(restore.index("common.verify("),restore.index("three.fetch_current_metadata("))
+        self.assertLess(restore.index("cache_names ="),restore.index("three.fetch_current_metadata("))
+        self.assertLess(restore.index("validate_all("),restore.index("common.atomic("))
+        self.assertLess(restore.index("validate_all("),restore.index("return result"))
+
+    def test_nested_carriers_are_authenticated_before_metadata_and_not_reacquired(self):
+        i_common,i_policy=self.common.historical_i_context(self.root,self.policy)
+        path=self.common.RETAINED_I["restore_three_file"]
+        three=self.common.load(self.root,path,self.policy["program_sha256"][path],"j_nested_seed_source")
+        seed=inspect.getsource(three.seed_nested)
+        self.assertLess(seed.index("common.digest(source)"),seed.index("fetch_current_metadata("))
+        self.assertLess(seed.index("fetch_current_metadata("),seed.index("common.copy_exact("))
+        self.assertLess(seed.index("common.copy_exact("),seed.index("previous.unpack("))
+        restore=inspect.getsource(self.restorer.restore)
+        self.assertEqual(restore.count("three.seed_nested("),4)
+        self.assertEqual(inspect.getsource(self.restorer).count('"/zip"'),1)
+        self.assertIn('cache_names = (CACHE,three.CACHE,two.CACHE,one.CACHE,eight.CACHE)',restore)
+        self.assertIn('out/eight.CACHE/"original/original_four/original.zip"',restore)
+        self.assertIn('out/eight.CACHE/"prior_four"',restore)
+        self.assertNotIn("three.restore(",restore)
+        for source in ("run.py","accept.py"):
+            current=(self.root/CONTROL/source).read_text()
+            self.assertIn('"original_i/restoration.json"',current)
+            self.assertIn('"original_three/restoration.json"',current)
+
+    def test_original335_preload_precedes_every_fresh_action(self):
+        text=(self.root/CONTROL/"run.py").read_text()
+        self.assertLess(text.index("restorer.validate_restored("),text.index("fixed_files ="))
+        self.assertLess(text.index("ready = dict(accepted)"),text.index("        check_inputs({})"))
+        self.assertIn("accepted == original335",text)
+        self.assertIn("completed = {}",text)
+        self.assertIn('config = {"modules":ready,"targets":{name:b},"target_order":[name]}',text)
+        self.assertLess(text.index("for index,name in enumerate(order):"),text.index("node.mkdir("))
+        self.assertNotIn("if name in restored",text)
+        self.assertNotIn("if name in original_modules",text)
+        self.assertIn('record["fresh_action_count"] = 124',text)
+        self.assertIn('"original_i_actions_repeated":0',text)
+        self.assertIn('"original_b_finite3_actions_repeated":0',text)
+
+    def test_acceptance_requires31_complete_contracts_and_exact366_objects(self):
+        text=(self.root/CONTROL/"accept.py").read_text()
+        f

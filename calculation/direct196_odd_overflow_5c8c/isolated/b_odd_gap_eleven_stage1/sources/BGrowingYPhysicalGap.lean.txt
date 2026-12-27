@@ -1,0 +1,338 @@
+import P196.Direct196Overflow.BNonfullMinimalGapZ
+import P196.Direct196Overflow.BGrowingYEightObstruction
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Physical attachment of the existing eight-row growing-Y obstruction.
+The rows and current product-column witnesses are literal actual states.
+Three private physical helpers are copied byte-for-byte from their pinned
+providers; no finite-prefix or centre classifier is reconstructed.
+-/
+namespace Direct196Overflow.BGrowingYPhysicalGap
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.AZeroProductChoiceCompleteness
+open Direct196Overflow.BFiveMinimalGapParity
+open Direct196Overflow.BFivePhysicalGap
+open Direct196Overflow.BGrowingYEightObstruction
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def EightPhysical (L : Nat) (q : Nat → Nat → Nat)
+    (w z y : Nat → Nat) : Prop :=
+  FivePhysical L q ∧
+  (Admissible (L-2) w ∧ DecimalDigits.carry w (L-2)=0 ∧
+    ∀ i, i<L-2 → nextColumns w (L-2) i=q 5 i) ∧
+  (Admissible (L-2) z ∧ DecimalDigits.carry z (L-2)=0 ∧
+    ∀ i, i<L-2 → nextColumns z (L-2) i=w i) ∧
+  (Admissible (L-3) y ∧ DecimalDigits.carry y (L-3)=1 ∧
+    ∀ i, i<L-2 → nextColumns y (L-3) i=z i)
+
+def eightStates (L : Nat) (q : Nat → Nat → Nat)
+    (w z y : Nat → Nat) (i : Nat) : List State :=
+  fiveStates L q i ++
+    [actualState (L-2) w i,actualState (L-2) z i,actualState (L-3) y i]
+
+def eightInputs (q : Nat → Nat → Nat)
+    (w z y : Nat → Nat) (i : Nat) : List Nat :=
+  fiveInputs q i ++ [w i,z i,y i]
+
+private theorem target_values
+    (q : Nat → Nat) (m : Nat)
+    (hp : wordPrefix q (m+4)=ZeroGapB.target m 11) :
+    q 0=11 ∧ q 1=11 ∧
+    (∀ i, i<m → q (i+2)=0) ∧ q (m+2)=11 ∧ q (m+3)=11 := by
+  have h0 := ZeroGapBWhole.prefix_value q (m+4) _ hp 0 (by omega)
+  have h1 := ZeroGapBWhole.prefix_value q (m+4) _ hp 1 (by omega)
+  change q 0=11 at h0
+  change q 1=11 at h1
+  refine ⟨h0,h1,?_,?_,?_⟩
+  · intro i hi
+    have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (i+2) (by omega)
+    change q (i+2)=(List.replicate m 0 ++ [11,11]).getD i 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_left (by simpa using hi)] at hv
+    simpa [List.getElem?_replicate,hi] using hv
+  · have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (m+2) (by omega)
+    change q (m+2)=(List.replicate m 0 ++ [11,11]).getD m 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (by simp)] at hv
+    simpa using hv
+  · have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (m+3) (by omega)
+    change q (m+3)=(List.replicate m 0 ++ [11,11]).getD (m+1) 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (by simp)] at hv
+    simpa using hv
+
+private theorem physical_initial
+    (L : Nat) (q : Nat → Nat → Nat) (h : FivePhysical L q) :
+    fiveStates L q 0 = fiveInitial := by
+  have a1 : Admissible L (q 1) := h.1 1 (by decide)
+  have a2 : Admissible L (q 2) := h.1 2 (by decide)
+  have a3 : Admissible L (q 3) := h.1 3 (by decide)
+  have a4 : Admissible (L-1) (q 4) := h.1 4 (by decide)
+  have a5 : Admissible (L-2) (q 5) := h.1 5 (by decide)
+  have c1 : DecimalDigits.carry (q 1) L=0 := h.2.1 1 (by decide) (by decide)
+  have c2 : DecimalDigits.carry (q 2) L=0 := h.2.1 2 (by decide) (by decide)
+  have c3 : DecimalDigits.carry (q 3) L=0 := h.2.1 3 (by decide) (by decide)
+  have c4 : DecimalDigits.carry (q 4) (L-1)=1 := h.2.1 4 (by decide) (by decide)
+  have c5 : DecimalDigits.carry (q 5) (L-2)=1 := h.2.1 5 (by decide) (by decide)
+  simp only [fiveStates,actual_initial L (q 1) a1,
+    actual_initial L (q 2) a2,actual_initial L (q 3) a3,
+    actual_initial (L-1) (q 4) a4,actual_initial (L-2) (q 5) a5,
+    c1,c2,c3,c4,c5,fiveInitial]
+
+private theorem actual_odd_centre_entry
+    (c : Nat) (q : Nat → Nat → Nat)
+    (h : FivePhysical (2*c+3) q)
+    (hcentre : q 0 (c+1)=0) :
+    oddCentreEntry (fiveStates (2*c+3) q c)
+      (fiveInputs q c,fiveStates (2*c+3) q (c+1))=true := by
+  let L := 2*c+3
+  have vAd : Admissible (L-2) (q 5) := h.1 5 (by decide)
+  have uAd : Admissible (L-1) (q 4) := h.1 4 (by decide)
+  have vTerminal : Terminal (actualState (L-2) (q 5) c) (some (q 5 c)) := by
+    simpa only [inputCenter,show (L-2)/2=c by dsimp [L]; omega,
+      show (L-2)%2=1 by dsimp [L]; omega,Nat.one_ne_zero,if_false] using
+      actual_terminal (L-2) (q 5) vAd
+  have vReflect : (actualState (L-2) (q 5) (c+1)).high =
+      (actualState (L-2) (q 5) c).low := by
+    change DecimalDigits.carry (q 5) ((L-2)-(c+1)) =
+      DecimalDigits.carry (q 5) c
+    rw [show (L-2)-(c+1)=c by dsimp [L]; omega]
+  have uTerminal : Terminal (actualState (L-1) (q 4) (c+1)) none := by
+    simpa only [inputCenter,show (L-1)/2=c+1 by dsimp [L]; omega,
+      show (L-1)%2=0 by dsimp [L]; omega,if_true] using
+      actual_terminal (L-1) (q 4) uAd
+  have uMeet : (actualState (L-1) (q 4) (c+1)).low =
+      (actualState (L-1) (q 4) (c+1)).high := uTerminal.2
+  have uGrowth : DecimalDigits.carry (q 4) (L-1)=1 :=
+    h.2.1 4 (by decide) (by decide)
+  have inputG : q 3 (c+1)=2*(actualState (L-1) (q 4) (c+1)).delay.toNat := by
+    have emitted := even_center_overflow (q 4) (c+1)
+      (by simpa only [show 2*(c+1)=L-1 by dsimp [L]; omega] using uGrowth)
+    rw [show 2*(c+1)=L-1 by dsimp [L]; omega] at emitted
+    rw [h.2.2 4 (by decide) (by decide) (c+1)
+      (by change c+1<L; dsimp [L]; omega)] at emitted
+    simpa [actualState,uGrowth,show L-1-(c+1)=c+1 by dsimp [L]; omega] using emitted
+  have neutral : ∀ r, 0<r → r<4 →
+      (q r (c+1)≤18 ∧ q r (c+1)%2=0 ∧
+        (q r (c+1)+(actualState L (q r) (c+1)).low)/10=
+          (actualState L (q r) (c+1)).high) ∧
+      q (r-1) (c+1)=2*((q r (c+1)+(actualState L (q r) (c+1)).low)%10) := by
+    intro r hr hr4
+    have ar : Admissible L (q r) := by
+      simpa only [fiveWidth,if_pos hr4] using h.1 r (by omega)
+    have growth : DecimalDigits.carry (q r) L=0 := by
+      simpa only [fiveWidth,if_pos hr4] using h.2.1 r hr (by omega)
+    have terminal : Terminal (actualState L (q r) (c+1)) (some (q r (c+1))) := by
+      simpa only [inputCenter,show L/2=c+1 by dsimp [L]; omega,
+        show L%2=1 by dsimp [L]; omega,Nat.one_ne_zero,if_false] using
+        actual_terminal L (q r) ar
+    have emitted := odd_center_no_overflow (q r) (c+1)
+      (by simpa only [show 2*(c+1)+1=L by dsimp [L]; omega] using growth)
+    rw [show 2*(c+1)+1=L by dsimp [L]; omega] at emitted
+    have map : nextColumns (q r) L (c+1)=q (r-1) (c+1) := by
+      have mapped := h.2.2 r hr (by omega) (c+1)
+        (by simp only [fiveWidth,if_pos (show r-1<4 by omega)]; dsimp [L]; omega)
+      simpa only [fiveWidth,if_pos hr4] using mapped
+    rw [map] at emitted
+    exact ⟨terminal.2,by simpa only [actualState] using emitted⟩
+  have cg := neutral 3 (by decide) (by decide)
+  have cf := neutral 2 (by decide) (by decide)
+  have ce := neutral 1 (by decide) (by decide)
+  have cascade : centreCascade
+      [actualState L (q 3) (c+1),actualState L (q 2) (c+1),
+       actualState L (q 1) (c+1)]
+      (2*(actualState (L-1) (q 4) (c+1)).delay.toNat)=some 0 := by
+    rw [←inputG]
+    simp only [centreCascade,if_pos cg.1,←cg.2,if_pos cf.1,←cf.2,
+      if_pos ce.1,←ce.2,hcentre]
+  simpa [oddCentreEntry,fiveStates,fiveInputs,vTerminal,vReflect,uMeet] using cascade
+
+/-- Whole actual eight-row column and its existing product membership. -/
+theorem physical_eight_column
+    (L : Nat) (q : Nat → Nat → Nat) (w z y : Nat → Nat)
+    (i : Nat) (h : EightPhysical L q w z y) (hi : i<L-3) :
+    ProductColumn (eightStates L q w z y i) (eightInputs q w z y i)
+      (eightStates L q w z y (i+1)) (q 0 i) ∧
+    (eightInputs q w z y i,eightStates L q w z y (i+1)) ∈
+      productStep (eightStates L q w z y i) (q 0 i) := by
+  obtain ⟨five,⟨wAd,_wZero,wMap⟩,⟨zAd,_zZero,zMap⟩,
+    ⟨yAd,_yGrowth,yMap⟩⟩ := h
+  have wholeFive := (physical_five_column L q i five (by omega)).1
+  obtain ⟨tE,eE,tF,eF,tG,eG,tU,eU,tV,eV,_endFive⟩ := wholeFive
+  have fit : i<L-2 := by omega
+  have tW := actual_transition_full (L-2) w wAd i fit
+  have eW := (actual_emit_full (L-2) w wAd i fit).trans (wMap i fit)
+  have tZ := actual_transition_full (L-2) z zAd i fit
+  have eZ := (actual_emit_full (L-2) z zAd i fit).trans (zMap i fit)
+  have tY := actual_transition_full (L-3) y yAd i hi
+  have eY := (actual_emit_full (L-3) y yAd i hi).trans (yMap i fit)
+  have whole : ProductColumn
+      (eightStates L q w z y i) (eightInputs q w z y i)
+      (eightStates L q w z y (i+1)) (q 0 i) :=
+    ⟨tE,eE,tF,eF,tG,eG,tU,eU,tV,eV,tW,eW,tZ,eZ,tY,eY,True.intro⟩
+  exact ⟨whole,productStep_complete _ _ _ _ whole⟩
+
+/-- The complete actual eight-row path reaches the existing abstract prefix. -/
+theorem physical_eight_prefix
+    (L m : Nat) (q : Nat → Nat → Nat) (w z y : Nat → Nat)
+    (hL : L=2*m+9) (h : EightPhysical L q w z y)
+    (hp : wordPrefix (q 0) (m+4)=ZeroGapB.target m 11) :
+    eightStates L q w z y (m+2) ∈ eightPrefix m := by
+  obtain ⟨d0,d1,dzero,_firstReturn,_secondReturn⟩ := target_values (q 0) m hp
+  let word : List Nat := [11,11] ++ List.replicate m 0
+  have output : ∀ i, i<word.length → q 0 i=word.getD i 0 := by
+    intro i hi
+    have bound : i<m+2 := by simpa [word] using hi
+    by_cases zero : i=0
+    · subst i
+      simpa [word] using d0
+    · by_cases one : i=1
+      · subst i
+        simpa [word] using d1
+      · obtain ⟨j,rfl⟩ : ∃ j, i=j+2 := ⟨i-2,by omega⟩
+        have hj : j<m := by omega
+        simpa [word,List.getD_eq_getElem?_getD,List.getElem?_replicate,hj] using
+          dzero j hj
+  have initialW := actual_initial (L-2) w h.2.1.1
+  have initialZ := actual_initial (L-2) z h.2.2.1.1
+  have initialY := actual_initial (L-3) y h.2.2.2.1
+  rw [h.2.1.2.1] at initialW
+  rw [h.2.2.1.2.1] at initialZ
+  rw [h.2.2.2.2.1] at initialY
+  have initialEight : eightStates L q w z y 0=eightInitial := by
+    simp [eightStates,physical_initial L q h.1,initialW,initialZ,initialY,
+      fiveInitial,eightInitial]
+  have step : ∀ i, i<word.length →
+      (eightInputs q w z y (0+i),eightStates L q w z y (0+i+1)) ∈
+        productStep (eightStates L q w z y (0+i)) (word.getD i 0) := by
+    intro i hi
+    have bound : i<m+2 := by simpa [word] using hi
+    have supplied := (physical_eight_column L q w z y i h (by omega)).2
+    rw [output i hi] at supplied
+    simpa only [Nat.zero_add] using supplied
+  have reached := literal_product_prefix_member
+    (eightStates L q w z y) (eightInputs q w z y) word 0 [eightInitial] step
+    (by simp only [initialEight,List.mem_singleton])
+  simpa [word,eightPrefix] using reached
+
+/-- Preserve the whole current eight-row column while establishing the exact
+existing centre predicate, with W and Z reflected at their own odd widths. -/
+theorem physical_growing_Y_centre
+    (c : Nat) (q : Nat → Nat → Nat) (w z y : Nat → Nat)
+    (h : EightPhysical (2*c+3) q w z y)
+    (hout : q 0 c=11) (hcentre : q 0 (c+1)=0) :
+    ProductColumn (eightStates (2*c+3) q w z y c) (eightInputs q w z y c)
+      (eightStates (2*c+3) q w z y (c+1)) 11 ∧
+    growingYCentre (eightStates (2*c+3) q w z y c)=true := by
+  let L := 2*c+3
+  have positive : 0<L-3 := h.2.2.2.1.1
+  have whole := (physical_eight_column L q w z y c h
+    (by dsimp [L] at positive ⊢; omega)).1
+  rw [hout] at whole
+  have wholeRetained := whole
+  obtain ⟨tE,eE,tF,eF,tG,eG,tU,eU,tV,eV,tW,eW,tZ,eZ,
+    _tY,_eY,_endEight⟩ := whole
+  have seven : ProductColumn
+      (fiveStates L q c ++ [actualState (L-2) w c,actualState (L-2) z c])
+      (fiveInputs q c ++ [w c,z c])
+      (fiveStates L q (c+1) ++
+        [actualState (L-2) w (c+1),actualState (L-2) z (c+1)]) 11 :=
+    ⟨tE,eE,tF,eF,tG,eG,tU,eU,tV,eV,tW,eW,tZ,eZ,True.intro⟩
+  have sevenMember := productStep_complete _ _ _ _ seven
+  have terminalY : Terminal (actualState (L-3) y c) none := by
+    simpa only [inputCenter,show (L-3)/2=c by dsimp [L]; omega,
+      show (L-3)%2=0 by dsimp [L]; omega,if_true] using
+      actual_terminal (L-3) y h.2.2.2.1
+  have terminalW : Terminal (actualState (L-2) w c) (some (w c)) := by
+    simpa only [inputCenter,show (L-2)/2=c by dsimp [L]; omega,
+      show (L-2)%2=1 by dsimp [L]; omega,Nat.one_ne_zero,if_false] using
+      actual_terminal (L-2) w h.2.1.1
+  have terminalZ : Terminal (actualState (L-2) z c) (some (z c)) := by
+    simpa only [inputCenter,show (L-2)/2=c by dsimp [L]; omega,
+      show (L-2)%2=1 by dsimp [L]; omega,Nat.one_ne_zero,if_false] using
+      actual_terminal (L-2) z h.2.2.1.1
+  have reflectW : (actualState (L-2) w (c+1)).high =
+      (actualState (L-2) w c).low := by
+    change DecimalDigits.carry w ((L-2)-(c+1))=DecimalDigits.carry w c
+    rw [show (L-2)-(c+1)=c by dsimp [L]; omega]
+  have reflectZ : (actualState (L-2) z (c+1)).high =
+      (actualState (L-2) z c).low := by
+    change DecimalDigits.carry z ((L-2)-(c+1))=DecimalDigits.carry z c
+    rw [show (L-2)-(c+1)=c by dsimp [L]; omega]
+  have growthY : DecimalDigits.carry y (L-3)=1 := h.2.2.2.2.1
+  have inputZ : z c=2*(actualState (L-3) y c).delay.toNat := by
+    have emitted := even_center_overflow y c
+      (by simpa only [show 2*c=L-3 by dsimp [L]; omega] using growthY)
+    rw [show 2*c=L-3 by dsimp [L]; omega] at emitted
+    rw [h.2.2.2.2.2 c (by dsimp [L]; omega)] at emitted
+    simpa [actualState,growthY,show L-3-c=c by dsimp [L]; omega] using emitted
+  have entry := actual_odd_centre_entry c q h.1 hcentre
+  have checked :
+      (productStep
+        (fiveStates L q c ++ [actualState (L-2) w c,actualState (L-2) z c]) 11).any
+        (fun a =>
+          a.1.getD 6 0 == 2*(actualState (L-3) y c).delay.toNat &&
+          oddCentreEntry (fiveStates L q c) (a.1.take 5,a.2.take 5) &&
+          decide (Terminal (actualState (L-2) w c) (some (a.1.getD 5 0))) &&
+          (a.2.getD 5 (initial 0)).high == (actualState (L-2) w c).low &&
+          decide (Terminal (actualState (L-2) z c) (some (a.1.getD 6 0))) &&
+          (a.2.getD 6 (initial 0)).high == (actualState (L-2) z c).low)=true := by
+    apply List.any_eq_true.mpr
+    refine ⟨(fiveInputs q c ++ [w c,z c],
+      fiveStates L q (c+1) ++
+        [actualState (L-2) w (c+1),actualState (L-2) z (c+1)]),sevenMember,?_⟩
+    have pair :
+        (z c == 2*(actualState (L-3) y c).delay.toNat &&
+          oddCentreEntry (fiveStates L q c)
+            (fiveInputs q c,fiveStates L q (c+1)))=true :=
+      Bool.and_eq_true.mpr ⟨by simpa using inputZ,entry⟩
+    simpa [fiveStates,fiveInputs,terminalW,terminalZ,reflectW,reflectZ] using pair
+  refine ⟨wholeRetained,?_⟩
+  simpa [growingYCentre,eightStates,fiveStates,terminalY] using checked
+
+/-- The existing unbounded-m finite obstruction applies to the SAME actual
+eight-row prefix and centre. No finite table is re-evaluated here. -/
+theorem physical_minimal_gap_growing_Y_impossible
+    (L m : Nat) (q : Nat → Nat → Nat) (w z y : Nat → Nat)
+    (hm : 4≤m) (hL : L=2*m+9) (h : EightPhysical L q w z y)
+    (hp : wordPrefix (q 0) (m+4)=ZeroGapB.target m 11)
+    (hD : ∀ i, i<L → q 0 i=0 ∨ q 0 i=11) :
+    False := by
+  have reached := physical_eight_prefix L m q w z y hL h hp
+  obtain ⟨_d0,_d1,_zeros,firstReturn,secondReturn⟩ := target_values (q 0) m hp
+  have member := (physical_eight_column L q w z y (m+2) h (by omega)).2
+  rw [firstReturn] at member
+  have normalizedMember :
+      (eightInputs q w z y (m+2),eightStates L q w z y (m+3)) ∈
+        productStep (eightStates L q w z y (m+2)) 11 := by
+    simpa only [show m+2+1=m+3 by omega] using member
+  have adD : Admissible L (q 0) := h.1.1 0 (by decide)
+  have centreEven := adD.2.2.2.2 (m+4) (by omega) (by omega)
+  have centreZero : q 0 (m+4)=0 := by
+    rcases hD (m+4) (by omega) with zero | eleven
+    · exact zero
+    · rw [eleven] at centreEven
+      contradiction
+  have physical : EightPhysical (2*(m+3)+3) q w z y := by
+    simpa only [show 2*(m+3)+3=L by omega] using h
+  have centre :
+      growingYCentre (eightStates L q w z y (m+3))=true := by
+    have supplied := (physical_growing_Y_centre (m+3) q w z y physical
+      secondReturn (by simpa only [show m+3+1=m+4 by omega] using centreZero)).2
+    simpa only [show 2*(m+3)+3=L by omega] using supplied
+  exact minimal_gap_growing_y_impossible m (eightStates L q w z y (m+2))
+    (eightInputs q w z y (m+2),eightStates L q w z y (m+3))
+    hm reached normalizedMember centre
+
+#print axioms physical_eight_column
+#print axioms physical_eight_prefix
+#print axioms physical_growing_Y_centre
+#print axioms physical_minimal_gap_growing_Y_impossible
+end Direct196Overflow.BGrowingYPhysicalGap

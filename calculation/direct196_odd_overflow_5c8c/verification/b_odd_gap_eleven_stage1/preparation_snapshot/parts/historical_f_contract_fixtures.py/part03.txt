@@ -1,0 +1,87 @@
+ry retained pure historical case and exact count metadata.
+
+    The caller must authenticate HISTORICAL_POLICY_SHA256 from the original F
+    bytes before passing its parsed object. load_pinned(path, sha256, label)
+    returns the authenticated module at root/path. Current G admission and
+    fresh workflow/restoration/count tests belong to the caller.
+    """
+    (eight_context, one_context, two_context, eight_cases, prior_cases,
+     one_cases, two_cases, metadata) = _read_context(
+         root, historical_policy, load_pinned)
+    Eight = type("HistoricalOriginalEightContracts",
+                 (_HistoricalEightContracts,),
+                 dict(eight_context, __module__=__name__))
+    One = type("HistoricalOriginalOneContracts",
+               (_HistoricalOneContracts,),
+               dict(one_context, __module__=__name__))
+    Two = type("HistoricalOriginalTwoContracts",
+               (_HistoricalTwoContracts,),
+               dict(two_context, __module__=__name__))
+
+    for case in eight_cases["cases"]:
+        _install(Eight, "test_" + case["domain"] + "_rejects_" + case["label"],
+                 _eight_install_case(case))
+    for case in prior_cases["contract_cases"]:
+        _install(Eight, "test_prior_contract_rejects_" + case["label"],
+                 _eight_install_prior_contract(case))
+    for i, path in enumerate(eight_cases["outer_text_corruption_cases"]):
+        _install(Eight, "test_outer_text_rejects_" + str(i).zfill(3),
+                 _eight_install_text(path))
+    for i, path in enumerate(prior_cases["text_corruption_cases"]):
+        _install(Eight, "test_prior_text_rejects_" + str(i).zfill(3),
+                 _eight_install_text(path, True))
+    for case in one_cases["cases"]:
+        _install(One, "test_" + case["domain"] + "_rejects_" + case["label"],
+                 _one_install_case(case))
+    for i, path in enumerate(one_cases["text_corruption_cases"]):
+        _install(One, "test_text_rejects_" + str(i).zfill(3),
+                 _one_install_text(path))
+    for case in two_cases["cases"]:
+        _install(Two, "test_" + case["domain"] + "_rejects_" + case["label"],
+                 _two_install_case(case))
+    for i, path in enumerate(two_cases["text_corruption_cases"]):
+        _install(Two, "test_text_rejects_" + str(i).zfill(3),
+                 _two_install_text(path))
+
+    classes = {"original_eight": Eight, "original_one": One,
+               "original_two": Two}
+    suites = {name: unittest.defaultTestLoader.loadTestsFromTestCase(cls)
+              for name, cls in classes.items()}
+    actual_counts = {name: suite.countTestCases()
+                     for name, suite in suites.items()}
+    _need(actual_counts == EXPECTED_RETAINED,
+          "all 1320 retained pure historical cases are present")
+    suite = unittest.TestSuite(list(suites.values()))
+    _need(suite.countTestCases() == 1320, "exact historical contract total")
+    metadata.update({
+        "schema": "p196.g.historical-f-pure-contract-suite.v1",
+        "historical_full_suite_counts": dict(HISTORICAL_TOTALS),
+        "retained_case_counts": actual_counts,
+        "retained_total": suite.countTestCases(),
+        "retained_static_case_counts":
+            {"original_eight": 14, "original_one": 10, "original_two": 10},
+        "retained_dynamic_case_counts":
+            {"original_eight": 716, "original_one": 248, "original_two": 322},
+        "retained_mutation_domains": {
+            "original_eight": _domain_counts(eight_cases["cases"]),
+            "original_one": _domain_counts(one_cases["cases"]),
+            "original_two": _domain_counts(two_cases["cases"]),
+        },
+        "retained_test_names": {
+            name: unittest.defaultTestLoader.getTestCaseNames(cls)
+            for name, cls in classes.items()
+        },
+        "excluded_static_tests": copy.deepcopy(EXCLUDED_STATIC_TESTS),
+        "excluded_dynamic_admission_tests": {
+            "original_one": ["test_admission_rejects_" + c["label"]
+                             for c in one_cases["admission_cases"]],
+            "original_two": ["test_admission_rejects_" + c["label"]
+                             for c in two_cases["admission_cases"]],
+        },
+        "excluded_case_counts":
+            {"original_eight": 7, "original_one": 20, "original_two": 23},
+        "excluded_total": 50,
+        "excluded_cases_require_genuine_current_G_equivalents": True,
+        "historical_counts_are_not_current_G_execution_results": True,
+    })
+    return suite, metadata

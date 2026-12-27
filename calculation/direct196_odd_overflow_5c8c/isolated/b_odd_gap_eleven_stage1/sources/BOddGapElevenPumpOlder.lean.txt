@@ -1,0 +1,102 @@
+import P196.Direct196Overflow.BOddGapElevenPumpOlderPrefix
+import P196.Direct196Overflow.BOddGapElevenNinePump
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The exhibited family retains exactly its original encoded input words.
+Only this family is excluded beyond two further admissible predecessors.
+Other nine-row histories and original196 membership are not classified.
+-/
+namespace Direct196Overflow.BOddGapElevenPumpOlder
+
+open DecimalDigits FoldedDecimal
+open Direct196Overflow.BOddGapElevenNinePump
+open Direct196Overflow.BOddGapElevenPumpOlderPrefix
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def oldestPrefix : List Nat := prefixData.map fun z => z.1.getD 8 0
+def oldestCycle : List Nat := cycleData.map fun z => z.1.getD 8 0
+def oldestSuffix : List Nat := suffixData.map fun z => z.1.getD 8 0
+
+def repeatedOldestCycle : Nat → List Nat
+  | 0 => []
+  | k+1 => oldestCycle++repeatedOldestCycle k
+
+def oldestHalf (k : Nat) : List Nat :=
+  oldestPrefix++repeatedOldestCycle k++oldestSuffix
+
+def oldestWord (k : Nat) : List Nat :=
+  oldestHalf k++(oldestHalf k).reverse
+
+private theorem repeated_cycle_length (k : Nat) :
+    (repeatedOldestCycle k).length=10*k := by
+  have hcycle : oldestCycle.length=10 := by decide +kernel
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+      simp only [repeatedOldestCycle,List.length_append,ih,hcycle]
+      omega
+
+theorem oldest_word_length (k : Nat) :
+    (oldestWord k).length=2*(17+10*k)+8 := by
+  have hp : oldestPrefix.length=6 := by decide +kernel
+  have hs : oldestSuffix.length=15 := by decide +kernel
+  simp only [oldestWord,oldestHalf,List.length_append,List.length_reverse,
+    repeated_cycle_length,hp,hs]
+  omega
+
+/-- The zero-cycle and suffix have the same first five oldest inputs. -/
+theorem oldest_word_shared_prefix (k : Nat) :
+    (oldestWord k).take 11=sharedPrefix := by
+  cases k <;> rfl
+
+private theorem getD_take_at
+    (l : List Nat) (n i : Nat) (hi : i<n) :
+    (l.take n).getD i 0=l.getD i 0 := by
+  induction n generalizing l i with
+  | zero => omega
+  | succ n ih =>
+      cases l with
+      | nil => rfl
+      | cons _a rest =>
+          cases i with
+          | zero => rfl
+          | succ i => exact ih rest i (by omega)
+
+/-- Both actual width losses are at most one, so no extra prefix-fit
+hypothesis is imposed on the two whole supplied predecessor maps. -/
+theorem pumped_word_has_no_two_admissible_predecessors
+    (k W0 W1 : Nat) (q0 q1 : Nat → Nat)
+    (h0 : Admissible W0 q0) (h1 : Admissible W1 q1)
+    (hw0 : nextWidth q0 W0=(oldestWord k).length)
+    (hw1 : nextWidth q1 W1=W0)
+    (hmap0 : ∀ i, i<(oldestWord k).length →
+      nextColumns q0 W0 i=(oldestWord k).getD i 0)
+    (hmap1 : ∀ i, i<W0 → nextColumns q1 W1 i=q0 i) :
+    False := by
+  have width0 : (oldestWord k).length≤W0+1 := by
+    rw [←hw0]
+    unfold nextWidth
+    split <;> omega
+  have width1 : W0≤W1+1 := by
+    rw [←hw1]
+    unfold nextWidth
+    split <;> omega
+  have length := oldest_word_length k
+  have fit0 : 11≤W0 := by omega
+  have fit1 : 11≤W1 := by omega
+  apply admissible_two_older_prefix_impossible W0 W1 q0 q1 h0 h1 fit0 fit1
+  · intro i hi
+    exact hmap1 i (by omega)
+  · intro i hi
+    have hvalue := congrArg (fun w : List Nat => w.getD i 0)
+      (oldest_word_shared_prefix k)
+    rw [getD_take_at (oldestWord k) 11 i hi] at hvalue
+    exact (hmap0 i (by omega)).trans hvalue
+
+#print axioms Direct196Overflow.BOddGapElevenPumpOlder.oldest_word_length
+#print axioms Direct196Overflow.BOddGapElevenPumpOlder.oldest_word_shared_prefix
+#print axioms Direct196Overflow.BOddGapElevenPumpOlder.pumped_word_has_no_two_admissible_predecessors
+end Direct196Overflow.BOddGapElevenPumpOlder

@@ -1,0 +1,514 @@
+import P196.Direct196Overflow.BTwoOverflowActual
+import P196.Direct196Overflow.FirstHitEarlierHistory
+import P196.Direct196Overflow.BFifthActual
+
+/-!
+A nonfull B prefix cannot have the smallest previously allowed width.
+The existing twelve-row invariant is transported only along the supplied
+grammar run. The fixed two-symbol suffix receives the actual two-overflow
+centre equations. No fitting prefix is treated as a complete grammar word.
+-/
+namespace Direct196Overflow.BNonfullCentralGap
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalWidthGrowth
+open OverflowCarryNormalization NormalizationBridge CarryHistory
+open SevenColumnProjection Agent107.FoldedTransducer
+open RegularInverse
+open ZeroGapBFull (Edge)
+open ZeroGapBSecond (language edges suffix)
+open BTwoOverflowObstruction
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The two suffix outputs and every actual centre obligation are retained. -/
+def SuffixCentre (s t : BTwoOverflowObstruction.State) (a : Nat) : Prop :=
+  RawStep a ((ZeroGapBSecond.suffix s.left).getD 0 0)
+    s.first s.second s.third t.first t.second t.third ∧
+  Agent107.FoldedTransducer.Terminal t.first none ∧
+  Agent107.FoldedTransducer.Terminal t.second
+    (some (2 * t.first.delay.toNat)) ∧
+  ∃ n' : FState,
+    Transition t.third (lastInput t.first t.second) n' ∧
+    Agent107.FoldedTransducer.Terminal n' none ∧
+    emit t.third (lastInput t.first t.second) n'.high =
+      (ZeroGapBSecond.suffix s.left).getD 1 0
+
+/-- Exact private declaration extracted from ZeroGapBFull; proof unchanged. -/
+private theorem language_run (m : Nat) (s : ZeroGapBSecond.State) (w : List Nat)
+    (hw : w ∈ language m s) :
+    ∃ v z, v.length = m ∧ Run Edge s v z ∧ w = v ++ suffix z := by
+  induction m generalizing s w with
+  | zero =>
+      change w ∈ [suffix s] at hw
+      have he := List.mem_singleton.mp hw
+      subst w
+      exact ⟨[],s,rfl,rfl,rfl⟩
+  | succ m ih =>
+      change w ∈ (edges s).flatMap (fun e =>
+        (language m e.2).map (fun v => e.1 :: v)) at hw
+      obtain ⟨e,he,hw⟩ := List.mem_flatMap.mp hw
+      rcases e with ⟨a,r⟩
+      obtain ⟨w',hw',hww⟩ := List.mem_map.mp hw
+      subst w
+      obtain ⟨v,z,hlen,hrun,hword⟩ := ih r w' hw'
+      refine ⟨a :: v,z,by simp [hlen],?_,?_⟩
+      · exact ⟨r,he,hrun⟩
+      · simp only [hword, List.cons_append]
+
+/-- Exact private declaration extracted from BTwoOverflowObstruction. -/
+private theorem raw_step_data (a y : Nat) (p o n p' o' n' : FState)
+    (hm : Modes p o n) (hs : RawStep a y p o n p' o' n') :
+    Controls (ports p o n) a p'.high o'.high n'.high ∧
+    output (ports p o n) a n'.high = y ∧
+    ports p' o' n' = advance (ports p o n) a p'.high o'.high n'.high ∧
+    Modes p' o' n' := by
+  rcases hm with ⟨hpO,hoO,hnO⟩
+  rcases hs with ⟨hp,ho,hn,hy⟩
+  have hex : emit p a p'.high = firstOut (ports p o n) a := by
+    simp [emit,hpO,firstOut,ports]
+  have hey : emit o (emit p a p'.high) o'.high =
+      secondOut (ports p o n) a := by
+    rw [hex]
+    simp [emit,hoO,secondOut,ports]
+  have hpl : p'.low = (a + p.low) / 10 := by
+    simpa [nextState] using
+      congrArg (fun s : FState => s.low) hp.2.2.2.2
+  have hpd : p'.delay.toNat = (a + p'.high) % 10 := by
+    simpa [nextState,hpO] using
+      congrArg (fun s : FState => s.delay.toNat) hp.2.2.2.2
+  have hol : o'.low = (firstOut (ports p o n) a + o.low) / 10 := by
+    simpa only [nextState,hex] using
+      congrArg (fun s : FState => s.low) ho.2.2.2.2
+  have hod : o'.delay.toNat =
+      (firstOut (ports p o n) a + o'.high) % 10 := by
+    simpa [nextState,hoO,hex] using
+      congrArg (fun s : FState => s.delay.toNat) ho.2.2.2.2
+  have hnl : n'.low = (secondOut (ports p o n) a + n.low) / 10 := by
+    simpa only [nextState,hey] using
+      congrArg (fun s : FState => s.low) hn.2.2.2.2
+  have hpO' : p'.overflow = 1 := by
+    simpa [nextState,hpO] using
+      congrArg (fun s : FState => s.overflow) hp.2.2.2.2
+  have hoO' : o'.overflow = 1 := by
+    simpa [nextState,hoO] using
+      congrArg (fun s : FState => s.overflow) ho.2.2.2.2
+  have hnO' : n'.overflow = 0 := by
+    simpa [nextState,hnO] using
+      congrArg (fun s : FState => s.overflow) hn.2.2.2.2
+  have hcontrols : Controls (ports p o n) a p'.high o'.high n'.high := by
+    refine ⟨hp.1,hp.2.2.1,ho.2.2.1,hn.2.2.1,hp.2.2.2.1,?_,?_⟩
+    · simpa only [hex] using ho.2.2.2.1
+    · simpa only [hey] using hn.2.2.2.1
+  rw [hey] at hy
+  have hnEmit : emit n (secondOut (ports p o n) a) n'.high =
+      output (ports p o n) a n'.high := by
+    simp [emit,hnO,output,ports]
+  refine ⟨hcontrols,hnEmit.symm.trans hy,?_,hpO',hoO',hnO'⟩
+  simp only [ports,advance,hpl,hpd,hol,hod,hnl]
+
+private theorem suffix_centre_numeric (u : Ports) (g : GState)
+    (a b c e z : Nat) (hu : Bounded u)
+    (hg : goodPorts u g = true) (hc : Controls u a b c e)
+    (hy : output u a e = (ZeroGapBSecond.suffix g).getD 0 0)
+    (hz : z ≤ 1)
+    (hp : (advance u a b c e).pl = (advance u a b c e).ph)
+    (ho : (2 * (advance u a b c e).pd +
+      (advance u a b c e).ol) / 10 = (advance u a b c e).oh)
+    (hn : (((2 * (advance u a b c e).pd +
+      (advance u a b c e).ol) % 10 + (advance u a b c e).od) + z) / 10 =
+      (advance u a b c e).nh)
+    (hl : (((2 * (advance u a b c e).pd +
+      (advance u a b c e).ol) % 10 + (advance u a b c e).od) +
+      (advance u a b c e).nl) / 10 = z)
+    (hout : (((2 * (advance u a b c e).pd +
+      (advance u a b c e).ol) % 10 + (advance u a b c e).od) +
+      (advance u a b c e).nl) % 10 +
+      (((2 * (advance u a b c e).pd +
+      (advance u a b c e).ol) % 10 + (advance u a b c e).od) + z) % 10 =
+      (ZeroGapBSecond.suffix g).getD 1 0) : False := by
+  rcases hu with ⟨hpl,hph,hpd,hol,hoh,hod,hnl,hnh⟩
+  simp only [Controls,output,secondOut,firstOut,advance] at hc hy hp ho hn hl hout
+  cases g with
+  | s00 =>
+      simp [goodPorts,rows,rowMatches,ZeroGapBSecond.suffix] at hg hy hout
+      rcases hg with hrow | hrow | hrow | hrow <;> omega
+  | s01 =>
+      simp [goodPorts,rows,rowMatches,ZeroGapBSecond.suffix] at hg hy hout
+      omega
+  | s11 =>
+      simp [goodPorts,rows,rowMatches,ZeroGapBSecond.suffix] at hg hy hout
+      omega
+  | s10 =>
+      simp [goodPorts,rows,rowMatches,ZeroGapBSecond.suffix] at hg hy hout
+      rcases hg with hrow | hrow | hrow | hrow | hrow | hrow <;> omega
+
+/-- The existing affine invariant cannot close on its fixed B suffix. -/
+theorem good_no_suffix_centre
+    (s t : BTwoOverflowObstruction.State) (a : Nat)
+    (hs : Good s) (ht : SuffixCentre s t a) :
+    False := by
+  obtain ⟨hraw,hfirst,hsecond,n',hn,hterminal,hout⟩ := ht
+  obtain ⟨hc,he,hports,hm⟩ :=
+    raw_step_data a ((ZeroGapBSecond.suffix s.left).getD 0 0)
+      s.first s.second s.third t.first t.second t.third hs.1 hraw
+  let u := ports t.first t.second t.third
+  have hp : u.pl = u.ph := hfirst.2
+  have ho : (2 * u.pd + u.ol) / 10 = u.oh := hsecond.2.2.2
+  have hh : (((2 * u.pd + u.ol) % 10 + u.od) + n'.high) / 10 = u.nh :=
+    hn.2.2.2.1
+  have hl : n'.low = (((2 * u.pd + u.ol) % 10 + u.od) + u.nl) / 10 := by
+    simpa only [nextState,lastInput,u,ports] using
+      congrArg (fun v : FState => v.low) hn.2.2.2.2
+  have hmeet : (((2 * u.pd + u.ol) % 10 + u.od) + u.nl) / 10 = n'.high :=
+    hl.symm.trans hterminal.2
+  have hem : (((2 * u.pd + u.ol) % 10 + u.od) + u.nl) % 10 +
+      (((2 * u.pd + u.ol) % 10 + u.od) + n'.high) % 10 =
+      (ZeroGapBSecond.suffix s.left).getD 1 0 := by
+    simpa [emit,hm.2.2,lastInput,u,ports] using hout
+  change ports t.first t.second t.third = _ at hports
+  dsimp only [u] at hp ho hh hmeet hem
+  rw [hports] at hp ho hh hmeet hem
+  exact suffix_centre_numeric (ports s.first s.second s.third) s.left
+    a t.first.high t.second.high t.third.high n'.high hs.2.1 hs.2.2.1
+    hc he hn.2.2.1 hp ho hh hmeet hem
+
+private def physical (k : Nat) (q0 q1 q2 : Nat → Nat)
+    (i : Nat) (g : GState) : BTwoOverflowObstruction.State where
+  first := actualState (2 * k) q0 i
+  second := actualState (2 * k + 1) q1 i
+  third := actualState (2 * k + 2) q2 i
+  left := g
+  right := BTwoOverflowObstruction.reflect g
+
+private theorem reflected_edge (g j : GState) (y : Nat)
+    (h : Edge g y j) :
+    Edge (BTwoOverflowObstruction.reflect j) y
+      (BTwoOverflowObstruction.reflect g) := by
+  cases g <;> cases j <;>
+    simp_all [Edge,ZeroGapBSecond.edges,BTwoOverflowObstruction.reflect]
+
+/-- Exact physical-step declaration extracted from BTwoOverflowActual. -/
+private theorem raw_actual_step (k : Nat) (q0 q1 q2 q3 : Nat → Nat)
+    (ha0 : Admissible (2 * k) q0)
+    (ha1 : Admissible (2 * k + 1) q1)
+    (ha2 : Admissible (2 * k + 2) q2)
+    (hg0 : DecimalDigits.carry q0 (2 * k) = 1)
+    (hg1 : DecimalDigits.carry q1 (2 * k + 1) = 1)
+    (hg2 : DecimalDigits.carry q2 (2 * k + 2) = 0)
+    (h01 : ∀ i, i < 2 * k + 1 → nextColumns q0 (2 * k) i = q1 i)
+    (h12 : ∀ i, i < 2 * k + 2 → nextColumns q1 (2 * k + 1) i = q2 i)
+    (h23 : ∀ i, i < 2 * k + 2 → nextColumns q2 (2 * k + 2) i = q3 i)
+    (i : Nat) (hi : i < k) :
+    BTwoOverflowObstruction.RawStep (q0 i) (q3 i)
+      (actualState (2 * k) q0 i) (actualState (2 * k + 1) q1 i)
+      (actualState (2 * k + 2) q2 i)
+      (actualState (2 * k) q0 (i + 1)) (actualState (2 * k + 1) q1 (i + 1))
+      (actualState (2 * k + 2) q2 (i + 1)) := by
+  have ht0 := actual_transition (2 * k) q0 ha0 i (by omega)
+  have ht1 := actual_transition (2 * k + 1) q1 ha1 i (by omega)
+  have ht2 := actual_transition (2 * k + 2) q2 ha2 i (by omega)
+  have he0 : emit (actualState (2 * k) q0 i) (q0 i)
+      (actualState (2 * k) q0 (i + 1)).high = q1 i :=
+    (actual_emit_overflow (2 * k) q0 i (by omega) hg0).trans (h01 i (by omega))
+  have he1 : emit (actualState (2 * k + 1) q1 i) (q1 i)
+      (actualState (2 * k + 1) q1 (i + 1)).high = q2 i :=
+    (actual_emit_overflow (2 * k + 1) q1 i (by omega) hg1).trans (h12 i (by omega))
+  have he2 : emit (actualState (2 * k + 2) q2 i) (q2 i)
+      (actualState (2 * k + 2) q2 (i + 1)).high = q3 i :=
+    (actual_emit_no_overflow (2 * k + 2) q2 i (by omega)
+      ha2.2.2.2.1 hg2).trans (h23 i (by omega))
+  unfold BTwoOverflowObstruction.RawStep
+  rw [he0, he1, he2]
+  exact ⟨ht0,ht1,ht2,rfl⟩
+
+private theorem run_good (k : Nat) (q0 q1 q2 q3 : Nat → Nat)
+    (hraw : ∀ i, i < k →
+      RawStep (q0 i) (q3 i)
+        (actualState (2 * k) q0 i) (actualState (2 * k + 1) q1 i)
+        (actualState (2 * k + 2) q2 i)
+        (actualState (2 * k) q0 (i + 1))
+        (actualState (2 * k + 1) q1 (i + 1))
+        (actualState (2 * k + 2) q2 (i + 1)))
+    (i : Nat) (xs : List Nat) (g z : GState)
+    (hfit : i + xs.length ≤ k)
+    (hletters : ∀ j, j < xs.length → xs.getD j 0 = q3 (i + j))
+    (hgood : Good (physical k q0 q1 q2 i g))
+    (hrun : Run Edge g xs z) :
+    Good (physical k q0 q1 q2 (i + xs.length) z) := by
+  induction xs generalizing i g with
+  | nil =>
+      change g = z at hrun
+      subst g
+      simpa only [List.length_nil,Nat.add_zero] using hgood
+  | cons x xs ih =>
+      obtain ⟨g',hedge,htail⟩ := hrun
+      have hx := hletters 0 (by simp)
+      change x = q3 (i + 0) at hx
+      simp only [Nat.add_zero] at hx
+      have hstep : Step (physical k q0 q1 q2 i g) (q0 i)
+          (physical k q0 q1 q2 (i + 1) g') := by
+        refine ⟨q3 i,hraw i (by simp only [List.length_cons] at hfit; omega),?_,?_⟩
+        · simpa only [physical,hx] using hedge
+        · simpa only [physical,hx] using reflected_edge g g' x hedge
+      have hnext := good_step (physical k q0 q1 q2 i g)
+        (physical k q0 q1 q2 (i + 1) g') (q0 i) hgood hstep
+      have hfit' : i + 1 + xs.length ≤ k := by
+        simp only [List.length_cons] at hfit
+        omega
+      have hletters' : ∀ j, j < xs.length →
+          xs.getD j 0 = q3 ((i + 1) + j) := by
+        intro j hj
+        have h := hletters (j + 1) (by simp only [List.length_cons]; omega)
+        change xs.getD j 0 = q3 (i + (j + 1)) at h
+        simpa only [show i + (j + 1) = (i + 1) + j by omega] using h
+      have h := ih (i + 1) g' hfit' hletters' hnext htail
+      simpa only [List.length_cons,
+        show i + (xs.length + 1) = i + 1 + xs.length by omega] using h
+
+/-- The nonfull boundary uses the same three physical rows and the same
+grammar prefix. Its fixed suffix cannot satisfy their actual centres. -/
+theorem physical_suffix_boundary_impossible
+    (k : Nat) (q0 q1 q2 q3 : Nat → Nat) (hk : 3 ≤ k)
+    (ha0 : Admissible (2 * k) q0)
+    (ha1 : Admissible (2 * k + 1) q1)
+    (ha2 : Admissible (2 * k + 2) q2)
+    (hg0 : DecimalDigits.carry q0 (2 * k) = 1)
+    (hg1 : DecimalDigits.carry q1 (2 * k + 1) = 1)
+    (hg2 : DecimalDigits.carry q2 (2 * k + 2) = 0)
+    (h01 : ∀ i, i < 2 * k + 1 → nextColumns q0 (2 * k) i = q1 i)
+    (h12 : ∀ i, i < 2 * k + 2 → nextColumns q1 (2 * k + 1) i = q2 i)
+    (h23 : ∀ i, i < 2 * k + 2 → nextColumns q2 (2 * k + 2) i = q3 i)
+    (v : List Nat) (z : GState) (hlen : v.length = k - 3)
+    (hrun : Run Edge ZeroGapBSecond.State.s11 v z)
+    (hword : wordPrefix q3 (k + 1) = 2 :: 17 :: (v ++ ZeroGapBSecond.suffix z)) :
+    False := by
+  have hraw := raw_actual_step k q0 q1 q2 q3 ha0 ha1 ha2
+    hg0 hg1 hg2 h01 h12 h23
+  have hinit0 : actualState (2 * k) q0 0 = initial 1 := by
+    rw [actual_initial (2 * k) q0 ha0,hg0]
+  have hinit1 : actualState (2 * k + 1) q1 0 = initial 1 := by
+    rw [actual_initial (2 * k + 1) q1 ha1,hg1]
+  have hinit2 : actualState (2 * k + 2) q2 0 = initial 0 := by
+    rw [actual_initial (2 * k + 2) q2 ha2,hg2]
+  have hv0 : q3 0 = 2 := by
+    simpa using ZeroGapBWhole.prefix_value q3 (k + 1) _ hword 0 (by omega)
+  have hv1 : q3 1 = 17 := by
+    simpa using ZeroGapBWhole.prefix_value q3 (k + 1) _ hword 1 (by omega)
+  have hraw0 := hraw 0 (by omega)
+  rw [hinit0,hinit1,hinit2,hv0] at hraw0
+  have hraw1 := hraw 1 (by omega)
+  rw [hv1] at hraw1
+  have hprefix : PrefixTwo
+      (physical k q0 q1 q2 2 ZeroGapBSecond.State.s11) := by
+    exact ⟨rfl,rfl,q0 0,q0 1,actualState (2 * k) q0 1,
+      actualState (2 * k + 1) q1 1,actualState (2 * k + 2) q2 1,
+      hraw0,hraw1⟩
+  have hgood2 := prefix_two_good
+    (physical k q0 q1 q2 2 ZeroGapBSecond.State.s11) hprefix
+  have hletters : ∀ j, j < v.length → v.getD j 0 = q3 (2 + j) := by
+    intro j hj
+    have h := ZeroGapBWhole.prefix_value q3 (k + 1) _ hword (j + 2) (by omega)
+    change q3 (j + 2) = (v ++ ZeroGapBSecond.suffix z).getD j 0 at h
+    rw [List.getD_eq_getElem?_getD,List.getElem?_append_left hj] at h
+    simpa only [List.getD_eq_getElem?_getD,
+      show j + 2 = 2 + j by omega] using h.symm
+  have hgood : Good (physical k q0 q1 q2 (k - 1) z) := by
+    have h := run_good k q0 q1 q2 q3 hraw 2 v ZeroGapBSecond.State.s11 z
+      (by omega) hletters hgood2 hrun
+    simpa only [show 2 + v.length = k - 1 by omega] using h
+  have htail0 : q3 (k - 1) = (ZeroGapBSecond.suffix z).getD 0 0 := by
+    have h := ZeroGapBWhole.prefix_value q3 (k + 1) _ hword (v.length + 2) (by omega)
+    change q3 (v.length + 2) = (v ++ ZeroGapBSecond.suffix z).getD v.length 0 at h
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (Nat.le_refl _),Nat.sub_self] at h
+    simpa only [List.getD_eq_getElem?_getD,
+      show v.length + 2 = k - 1 by omega] using h
+  have htail1 : q3 k = (ZeroGapBSecond.suffix z).getD 1 0 := by
+    have h := ZeroGapBWhole.prefix_value q3 (k + 1) _ hword (v.length + 3) (by omega)
+    change q3 (v.length + 3) =
+      (v ++ ZeroGapBSecond.suffix z).getD (v.length + 1) 0 at h
+    rw [List.getD_eq_getElem?_getD,List.getElem?_append_right (by omega),
+      show v.length + 1 - v.length = 1 by omega] at h
+    simpa only [List.getD_eq_getElem?_getD,
+      show v.length + 3 = k by omega] using h
+  have hlastRaw := hraw (k - 1) (by omega)
+  rw [htail0,show k - 1 + 1 = k by omega] at hlastRaw
+  have ht0 : Agent107.FoldedTransducer.Terminal
+      (actualState (2 * k) q0 k) none := by
+    simpa only [inputCenter,show (2 * k) / 2 = k by omega,
+      show (2 * k) % 2 = 0 by omega,if_true] using
+      actual_terminal (2 * k) q0 ha0
+  have hcentre : q1 k = 2 * (actualState (2 * k) q0 k).delay.toNat := by
+    rw [← h01 k (by omega)]
+    simpa only [actualState,hg0,Nat.one_ne_zero,if_false,Int.toNat,
+      show 2 * k - k = k by omega] using even_center_overflow q0 k hg0
+  have ht1 : Agent107.FoldedTransducer.Terminal
+      (actualState (2 * k + 1) q1 k)
+      (some (2 * (actualState (2 * k) q0 k).delay.toNat)) := by
+    have h := actual_terminal (2 * k + 1) q1 ha1
+    simpa only [inputCenter,show (2 * k + 1) / 2 = k by omega,
+      show (2 * k + 1) % 2 = 1 by omega,Nat.one_ne_zero,if_false,hcentre] using h
+  have hlast : q2 k = lastInput
+      (actualState (2 * k) q0 k) (actualState (2 * k + 1) q1 k) := by
+    have h := odd_center_overflow q1 k hg1
+    rw [h12 k (by omega),hcentre] at h
+    simpa only [lastInput,actualState,hg0,hg1,Nat.one_ne_zero,if_false,Int.toNat,
+      show 2 * k - k = k by omega,
+      show 2 * k + 1 - k = k + 1 by omega] using h
+  have hlaststep := actual_transition (2 * k + 2) q2 ha2 k (by omega)
+  rw [hlast] at hlaststep
+  have ht2 : Agent107.FoldedTransducer.Terminal
+      (actualState (2 * k + 2) q2 (k + 1)) none := by
+    simpa only [inputCenter,show (2 * k + 2) / 2 = k + 1 by omega,
+      show (2 * k + 2) % 2 = 0 by omega,if_true] using
+      actual_terminal (2 * k + 2) q2 ha2
+  have hlastemit : emit (actualState (2 * k + 2) q2 k)
+      (lastInput (actualState (2 * k) q0 k) (actualState (2 * k + 1) q1 k))
+      (actualState (2 * k + 2) q2 (k + 1)).high =
+      (ZeroGapBSecond.suffix z).getD 1 0 := by
+    rw [← hlast]
+    exact (actual_emit_no_overflow (2 * k + 2) q2 k (by omega)
+      ha2.2.2.2.1 hg2).trans ((h23 k (by omega)).trans htail1)
+  have hterminal : SuffixCentre (physical k q0 q1 q2 (k - 1) z)
+      (physical k q0 q1 q2 k z) (q0 (k - 1)) :=
+    ⟨hlastRaw,ht0,ht1,actualState (2 * k + 2) q2 (k + 1),
+      hlaststep,ht2,hlastemit⟩
+  exact good_no_suffix_centre (physical k q0 q1 q2 (k - 1) z)
+    (physical k q0 q1 q2 k z) (q0 (k - 1)) hgood hterminal
+
+/-- The literal nonfull B arm, with its supplied E row kept as a parameter. -/
+def NonfullBAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  4 ≤ m ∧ m + 4 ≤ L ∧
+  wordPrefix (columnSum d L) (m + 4) = ZeroGapB.target m 11 ∧
+  Canonical (orbit 196 (t - 1)) e L ∧
+  DecimalDigits.carry (columnSum e L) L = 0 ∧
+  wordPrefix (columnSum e L) (m + 4) = ZeroGapB.source m ∧
+  2 * m + 8 ≤ L
+
+/-- The same five earlier ordinary rows, their whole maps and forced ports. -/
+def NonfullBPredecessors (t L m : Nat)
+    (d e f g u v : Nat → Nat) : Prop :=
+  Canonical (orbit 196 (t - 2)) f L ∧
+  Canonical (orbit 196 (t - 3)) g L ∧
+  Canonical (orbit 196 (t - 4)) u (L - 1) ∧
+  Canonical (orbit 196 (t - 5)) v (L - 2) ∧
+  DecimalDigits.carry (columnSum f L) L = 0 ∧
+  DecimalDigits.carry (columnSum g L) L = 0 ∧
+  DecimalDigits.carry (columnSum u (L - 1)) (L - 1) = 1 ∧
+  DecimalDigits.carry (columnSum v (L - 2)) (L - 2) = 1 ∧
+  (∃ w ∈ ZeroGapBSecond.language m ZeroGapBSecond.State.s11,
+    wordPrefix (columnSum f L) (m + 4) = 2 :: 17 :: w) ∧
+  wordPrefix (columnSum f L) 3 = [2,17,14] ∧
+  wordPrefix (columnSum g L) 3 = [1,8,17] ∧
+  wordPrefix (columnSum u (L - 1)) 3 = [10,7,9] ∧
+  (wordPrefix (columnSum v (L - 2)) 3 = [9,17,1] ∨
+    wordPrefix (columnSum v (L - 2)) 3 = [9,17,10]) ∧
+  DecimalDigits.carry (columnSum u (L - 1)) 3 = 0 ∧
+  DecimalDigits.carry (columnSum u (L - 1)) (L - 1 - 3) = 1 ∧
+  extended (columnSum u (L - 1)) (L - 1) (L - 1 - 3) = 0 ∧
+  columnSum u (L - 1) 3 ≤ 11 ∧
+  nextWidth (columnSum e L) L = L ∧
+  nextWidth (columnSum f L) L = L ∧
+  nextWidth (columnSum g L) L = L ∧
+  nextWidth (columnSum u (L - 1)) (L - 1) = L ∧
+  nextWidth (columnSum v (L - 2)) (L - 2) = L - 1 ∧
+  (∀ i, i < L → nextColumns (columnSum e L) L i = columnSum d L i) ∧
+  (∀ i, i < L → nextColumns (columnSum f L) L i = columnSum e L i) ∧
+  (∀ i, i < L → nextColumns (columnSum g L) L i = columnSum f L i) ∧
+  (∀ i, i < L → nextColumns (columnSum u (L - 1)) (L - 1) i = columnSum g L i) ∧
+  (∀ i, i < L - 1 →
+    nextColumns (columnSum v (L - 2)) (L - 2) i = columnSum u (L - 1) i)
+
+private theorem selected_previous_columns (t K L : Nat)
+    (e d : Nat → Nat) (ht : 0 < t)
+    (he : Canonical (orbit 196 (t - 1)) e K)
+    (hd : Canonical (orbit 196 t) d L) :
+    nextWidth (columnSum e K) K = L ∧
+      ∀ i, i < L →
+        nextColumns (columnSum e K) K i = columnSum d L i := by
+  obtain ⟨f,hnext,hrep⟩ :=
+    representation_next (orbit 196 (t - 1)) e (columnSum e K) K
+      he (fun _ _ => rfl)
+  change Canonical (orbit 196 ((t - 1) + 1)) f
+    (nextWidth (columnSum e K) K) at hnext
+  rw [show (t - 1) + 1 = t by omega] at hnext
+  obtain ⟨hW,hdigits⟩ :=
+    SevenColumnKernel.PalindromeBridge.canonical_unique hnext hd
+  rw [hW] at hrep hdigits
+  refine ⟨hW,?_⟩
+  intro i hi
+  rw [← hrep i hi]
+  simp only [columnSum,reflected]
+  rw [hdigits i hi,hdigits (L - 1 - i) (by omega)]
+
+/-- The original nonfull B arm needs a nonempty central gap. The supplied D
+and E are unchanged, and every newly selected predecessor keeps its clock. -/
+theorem actual_nonfull_B_gap
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105 ≤ t) (hcan : Canonical (orbit 196 t) d L)
+    (hB : NonfullBAt t L m d e) :
+    NonfullBAt t L m d e ∧ 2 * m + 9 ≤ L ∧
+    ∃ f g u v : Nat → Nat, NonfullBPredecessors t L m d e f g u v := by
+  obtain ⟨hm,hfit,hp,he,hce,hpe,hwide⟩ := hB
+  obtain ⟨f,hf,hcf,w,hw,hpf⟩ :=
+    ZeroGapBSecondActual.previous_source_prefix (t - 1) L m e
+      (by omega) he hfit hpe
+  rw [show (t - 1) - 1 = t - 2 by omega] at hf
+  have hf3 := ZeroGapBThirdActual.language_head (columnSum f L) m w
+    (by omega) hw hpf
+  obtain ⟨g,hg,hcg,hpg⟩ :=
+    ZeroGapBThirdActual.previous_triple (t - 2) L f (by omega) hf (by omega) hf3
+  rw [show (t - 2) - 1 = t - 3 by omega] at hg
+  obtain ⟨u,hu,hWu,hcu,hpu,hlu,hhu,hdu,hcolsUG⟩ :=
+    BFourthActual.previous_one_eight_seventeen (t - 3) L g
+      (by omega) (by omega) hg hpg
+  rw [show (t - 3) - 1 = t - 4 by omega] at hu
+  obtain ⟨v,hv,hWv,hcv,hpv,hfour,hcolsVU⟩ :=
+    BFifthActual.late_previous_ten_seven_nine (t - 4) (L - 1) u
+      (by omega) (by omega) hu hpu
+  rw [show (t - 4) - 1 = t - 5 by omega] at hv
+  rw [show L - 1 - 1 = L - 2 by omega] at hv hWv hcv hpv hcolsVU
+  obtain ⟨hWe,hcolsED⟩ :=
+    selected_previous_columns t L L e d
+      (by omega) he hcan
+  obtain ⟨hWf,hcolsFE⟩ :=
+    selected_previous_columns (t - 1) L L f e
+      (by omega) (by simpa only [Nat.sub_sub,Nat.reduceAdd] using hf) he
+  obtain ⟨hWg,hcolsGF⟩ :=
+    selected_previous_columns (t - 2) L L g f
+      (by omega) (by simpa only [Nat.sub_sub,Nat.reduceAdd] using hg) hf
+  have hgap : 2 * m + 9 ≤ L := by
+    by_cases hgap : 2 * m + 9 ≤ L
+    · exact hgap
+    · have hL : L = 2 * m + 8 := by omega
+      obtain ⟨vs,z,hlen,hrun,hword⟩ :=
+        language_run m ZeroGapBSecond.State.s11 w hw
+      have hw0 : L - 2 = 2 * (m + 3) := by omega
+      have hw1 : L - 1 = 2 * (m + 3) + 1 := by omega
+      have hw2 : L = 2 * (m + 3) + 2 := by omega
+      have hprefix : wordPrefix (columnSum f L) ((m + 3) + 1) =
+          2 :: 17 :: (vs ++ ZeroGapBSecond.suffix z) := by
+        simpa only [show (m + 3) + 1 = m + 4 by omega,hword] using hpf
+      exact False.elim (physical_suffix_boundary_impossible (m + 3)
+        (columnSum v (L - 2)) (columnSum u (L - 1))
+        (columnSum g L) (columnSum f L) (by omega)
+        (by simpa only [hw0] using canonical_admissible _ _ _ hv)
+        (by simpa only [hw1] using canonical_admissible _ _ _ hu)
+        (by simpa only [hw2] using canonical_admissible _ _ _ hg)
+        (by simpa only [hw0] using hcv)
+        (by simpa only [hw1] using hcu)
+        (by simpa only [hw2] using hcg)
+        (by simpa only [hw0,hw1] using hcolsVU)
+        (by simpa only [hw1,hw2] using hcolsUG)
+        (by simpa only [hw2] using hcolsGF)
+        vs z (by omega) hrun hprefix)
+  refine ⟨⟨hm,hfit,hp,he,hce,hpe,hwide⟩,hgap,f,g,u,v,?_⟩
+  exact ⟨hf,hg,hu,hv,hcf,hcg,hcu,hcv,⟨w,hw,hpf⟩,hf3,hpg,hpu,hpv,
+    hlu,hhu,hdu,hfour,hWe,hWf,hWg,hWu,hWv,hcolsED,hcolsFE,hcolsGF,hcolsUG,hcolsVU⟩
+
+#print axioms good_no_suffix_centre
+#print axioms physical_suffix_boundary_impossible
+#print axioms actual_nonfull_B_gap
+
+end Direct196Overflow.BNonfullCentralGap

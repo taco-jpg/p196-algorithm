@@ -1,0 +1,203 @@
+import P196.Direct196Overflow.AZeroOlderTPrefixStates
+import P196.Direct196Overflow.BFifthActual
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+One more actual predecessor of the nonfull B fifth row.
+Complete original trace States are retained before projecting input words.
+Two exact lookups reuse the accepted 4194-key invariant.
+The canonical predecessor, clock, width, actual growth and all successor
+columns remain joined. This is a necessary cover, not an occurrence theorem.
+-/
+namespace Direct196Overflow.BSixthActual
+open Lychrel196 DecimalDigits FoldedDecimal DecimalWidthGrowth CarryHistory
+open SevenColumnProjection Agent107.FoldedTransducer
+open Direct196Overflow.AZeroOlderTPrefixStates
+set_option autoImplicit false
+set_option Elab.async false
+
+def inputWords (h : Nat) (target : List Nat) : List (List Nat) :=
+  (traceChoices (initial h) target).map (fun tr => tr.map Prod.fst)
+
+private theorem one_zero_words :
+    inputWords 0 [9,17,1] = [[4,18,10]] := by decide
+private theorem one_one_words :
+    inputWords 1 [9,17,1] = [] := by decide
+private theorem ten_zero_words :
+    inputWords 0 [9,17,10] = [[4,18,14]] := by decide
+private theorem ten_one_words :
+    inputWords 1 [9,17,10] =
+      [[18,8,2],[18,8,2],[18,8,11],[18,8,11],
+       [18,17,2],[18,17,2],[18,17,11],[18,17,11]] := by decide
+
+private theorem actual_input_word_member
+    (n : Nat) (q : Nat → Nat) (ha : Admissible n q)
+    (hfit : 3≤n) (a : Nat)
+    (h0 : nextColumns q n 0=9)
+    (h1 : nextColumns q n 1=17)
+    (h2 : nextColumns q n 2=a) :
+    wordPrefix q 3 ∈ inputWords (DecimalDigits.carry q n) [9,17,a] := by
+  have out : ∀ i, i<([9,17,a] : List Nat).length →
+      nextColumns q n (0+i)=([9,17,a] : List Nat).getD i 0 := by
+    intro i hi
+    have bound : i<3 := by simpa using hi
+    by_cases zero : i=0
+    · subst i
+      exact h0
+    · by_cases one : i=1
+      · subst i
+        exact h1
+      · have two : i=2 := by omega
+        subst i
+        exact h2
+  have member := actual_traceChoices_member n q ha [9,17,a] 0 hfit out
+  have original :
+      actualTrace n q 0 3 ∈ traceChoices (initial (DecimalDigits.carry q n)) [9,17,a] := by
+    simpa only [actual_initial n q ha,List.length_cons,List.length_nil,
+      Nat.zero_add] using member
+  have projected :
+      (actualTrace n q 0 3).map Prod.fst ∈
+        (traceChoices (initial (DecimalDigits.carry q n)) [9,17,a]).map
+          (fun tr => tr.map Prod.fst) :=
+    List.mem_map.mpr ⟨actualTrace n q 0 3,original,rfl⟩
+  have same_word : (actualTrace n q 0 3).map Prod.fst = wordPrefix q 3 := rfl
+  simpa only [same_word,inputWords] using projected
+
+/-- Complete predecessor cover before the actual-orbit guard. -/
+theorem predecessor_word_cover
+    (n : Nat) (q : Nat → Nat) (ha : Admissible n q)
+    (hfit : 3≤n) (a : Nat) (ha1 : a=1 ∨ a=10)
+    (h0 : nextColumns q n 0=9)
+    (h1 : nextColumns q n 1=17)
+    (h2 : nextColumns q n 2=a) :
+    (a=1 ∧ DecimalDigits.carry q n=0 ∧ wordPrefix q 3=[4,18,10]) ∨
+    (a=10 ∧ DecimalDigits.carry q n=0 ∧ wordPrefix q 3=[4,18,14]) ∨
+    (a=10 ∧ DecimalDigits.carry q n=1 ∧
+      (wordPrefix q 3=[18,8,2] ∨ wordPrefix q 3=[18,8,11] ∨
+       wordPrefix q 3=[18,17,2] ∨ wordPrefix q 3=[18,17,11])) := by
+  have member := actual_input_word_member n q ha hfit a h0 h1 h2
+  have bound := carry_bounded q n ha.2.2.1 n (Nat.le_refl n)
+  rcases ha1 with haone | haten
+  · subst a
+    by_cases zero : DecimalDigits.carry q n=0
+    · rw [zero,one_zero_words] at member
+      exact Or.inl ⟨rfl,zero,List.mem_singleton.mp member⟩
+    · have one : DecimalDigits.carry q n=1 := by omega
+      rw [one,one_one_words] at member
+      simp at member
+  · subst a
+    by_cases zero : DecimalDigits.carry q n=0
+    · rw [zero,ten_zero_words] at member
+      exact Or.inr (Or.inl ⟨rfl,zero,List.mem_singleton.mp member⟩)
+    · have one : DecimalDigits.carry q n=1 := by omega
+      rw [one,ten_one_words] at member
+      have words :
+          wordPrefix q 3=[18,8,2] ∨ wordPrefix q 3=[18,8,11] ∨
+          wordPrefix q 3=[18,17,2] ∨ wordPrefix q 3=[18,17,11] := by
+        simp only [List.mem_cons,List.mem_singleton] at member
+        rcases member with h | h | h | h | h | h | h | h
+        · exact Or.inl h
+        · exact Or.inl h
+        · exact Or.inr (Or.inl h)
+        · exact Or.inr (Or.inl h)
+        · exact Or.inr (Or.inr (Or.inl h))
+        · exact Or.inr (Or.inr (Or.inl h))
+        · exact Or.inr (Or.inr (Or.inr h))
+        · exact Or.inr (Or.inr (Or.inr h))
+      exact Or.inr (Or.inr ⟨rfl,one,words⟩)
+
+/-- Fixed lookups in the existing accepted tree, not a new closure. -/
+theorem prefix_guard_lookups :
+    Agent124.CodeCert.lookupC Agent124.FwdW3.fset
+      (SevenColumn.Certificate.wordCode [18,8,2]) = none ∧
+    Agent124.CodeCert.lookupC Agent124.FwdW3.fset
+      (SevenColumn.Certificate.wordCode [18,8,11]) = none := by
+  constructor <;> decide +kernel
+
+/-- The SAME canonical predecessor, all maps and correlated width/carry cover. -/
+theorem late_previous_nine_seventeen
+    (t L : Nat) (d : Nat → Nat) (ht : 101≤t) (hL : 4≤L)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 3=[9,17,1] ∨
+      wordPrefix (columnSum d L) 3=[9,17,10]) :
+    ∃ (e : Nat → Nat) (K : Nat),
+      Canonical (orbit 196 (t-1)) e K ∧
+      nextWidth (columnSum e K) K=L ∧
+      (∀ i, i<L → nextColumns (columnSum e K) K i=columnSum d L i) ∧
+      ((wordPrefix (columnSum d L) 3=[9,17,1] ∧
+        DecimalDigits.carry (columnSum e K) K=0 ∧ K=L ∧
+        wordPrefix (columnSum e K) 3=[4,18,10]) ∨
+       (wordPrefix (columnSum d L) 3=[9,17,10] ∧
+        DecimalDigits.carry (columnSum e K) K=0 ∧ K=L ∧
+        wordPrefix (columnSum e K) 3=[4,18,14]) ∨
+       (wordPrefix (columnSum d L) 3=[9,17,10] ∧
+        DecimalDigits.carry (columnSum e K) K=1 ∧ K+1=L ∧
+        (wordPrefix (columnSum e K) 3=[18,17,2] ∨
+          wordPrefix (columnSum e K) 3=[18,17,11]))) := by
+  obtain ⟨e,K,hprev,hW,hcols⟩ :=
+    ZeroGapASecondActual.previous_columns t L d (by omega) hcan
+  let q := columnSum e K
+  change nextWidth q K=L at hW
+  have ha : Admissible K q := NormalizationBridge.canonical_admissible _ _ _ hprev
+  have width_bound := Agent124.PrefixK.nextWidth_le_succ q K
+  have hK : 3≤K := by omega
+  have target_values :
+      columnSum d L 0=9 ∧ columnSum d L 1=17 ∧
+      (columnSum d L 2=1 ∨ columnSum d L 2=10) := by
+    rcases hp with hp | hp
+    · change [columnSum d L 0,columnSum d L 1,columnSum d L 2]=[9,17,1] at hp
+      have first := List.cons.inj hp
+      have second := List.cons.inj first.2
+      have third := List.cons.inj second.2
+      exact ⟨first.1,second.1,Or.inl third.1⟩
+    · change [columnSum d L 0,columnSum d L 1,columnSum d L 2]=[9,17,10] at hp
+      have first := List.cons.inj hp
+      have second := List.cons.inj first.2
+      have third := List.cons.inj second.2
+      exact ⟨first.1,second.1,Or.inr third.1⟩
+  have hn0 : nextColumns q K 0=9 := (hcols 0 (by omega)).trans target_values.1
+  have hn1 : nextColumns q K 1=17 := (hcols 1 (by omega)).trans target_values.2.1
+  have hn2 : nextColumns q K 2=columnSum d L 2 := hcols 2 (by omega)
+  have guard : Agent124.Forward.Mem Agent124.FwdW3.fset (wordPrefix q 3) :=
+    (ForwardPrefix.late_prefix_mem (t-1) K e hprev (by omega)).2
+  have zero_width (hg : DecimalDigits.carry q K=0) : K=L := by
+    have he := hW
+    unfold nextWidth at he
+    rw [hg] at he
+    simpa only [if_true] using he
+  have one_width (hg : DecimalDigits.carry q K=1) : K+1=L := by
+    have he := hW
+    unfold nextWidth at he
+    rw [hg] at he
+    simpa only [Nat.one_ne_zero,if_false] using he
+  have target_one (hthird : columnSum d L 2=1) :
+      wordPrefix (columnSum d L) 3=[9,17,1] := by
+    change [columnSum d L 0,columnSum d L 1,columnSum d L 2]=[9,17,1]
+    rw [target_values.1,target_values.2.1,hthird]
+  have target_ten (hthird : columnSum d L 2=10) :
+      wordPrefix (columnSum d L) 3=[9,17,10] := by
+    change [columnSum d L 0,columnSum d L 1,columnSum d L 2]=[9,17,10]
+    rw [target_values.1,target_values.2.1,hthird]
+  refine ⟨e,K,hprev,hW,hcols,?_⟩
+  rcases predecessor_word_cover K q ha hK (columnSum d L 2)
+      target_values.2.2 hn0 hn1 hn2 with hcase | hcase | hcase
+  · exact Or.inl ⟨target_one hcase.1,hcase.2.1,zero_width hcase.2.1,hcase.2.2⟩
+  · exact Or.inr (Or.inl
+      ⟨target_ten hcase.1,hcase.2.1,zero_width hcase.2.1,hcase.2.2⟩)
+  · obtain ⟨hthird,hgrowth,hwords⟩ := hcase
+    rcases hwords with hbad | hbad | hgood | hgood
+    · unfold Agent124.Forward.Mem at guard
+      rw [hbad,prefix_guard_lookups.1] at guard
+      exact False.elim (Bool.false_ne_true guard)
+    · unfold Agent124.Forward.Mem at guard
+      rw [hbad,prefix_guard_lookups.2] at guard
+      exact False.elim (Bool.false_ne_true guard)
+    · exact Or.inr (Or.inr
+        ⟨target_ten hthird,hgrowth,one_width hgrowth,Or.inl hgood⟩)
+    · exact Or.inr (Or.inr
+        ⟨target_ten hthird,hgrowth,one_width hgrowth,Or.inr hgood⟩)
+
+#print axioms predecessor_word_cover
+#print axioms prefix_guard_lookups
+#print axioms late_previous_nine_seventeen
+end Direct196Overflow.BSixthActual

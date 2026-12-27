@@ -1,0 +1,103 @@
+import P196.Direct196Overflow.BGrowingWPhysicalGap
+import P196.Direct196Overflow.BNonfullGapParity
+import P196.Direct196Overflow.ZeroGapASecondActual
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+At the minimal nonfull-B gap, append the actual immediately earlier W
+to the same selected five-row history. Its original carry must be zero.
+The existing clock, palindrome, canonical and prefix inputs are unchanged.
+-/
+namespace Direct196Overflow.BNonfullMinimalGapW
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BFivePhysicalGap
+open Direct196Overflow.BNonfullGapParity
+open Direct196Overflow.BGrowingWPhysicalGap
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Keep all five original predecessors and the complete newly selected W. -/
+def MinimalGapWRows (t L m : Nat) (d e f g u v : Nat → Nat) : Prop :=
+  NonfullBPredecessors t L m d e f g u v ∧
+  ∃ w : Nat → Nat,
+    Canonical (orbit 196 (t-6)) w (L-2) ∧
+    DecimalDigits.carry (columnSum w (L-2)) (L-2)=0 ∧
+    nextWidth (columnSum w (L-2)) (L-2)=L-2 ∧
+    ∀ i, i<L-2 →
+      nextColumns (columnSum w (L-2)) (L-2) i=columnSum v (L-2) i
+
+/-- Only the immediately earlier W is selected. The existing public
+previous_columns theorem supplies its actual clock, width and full map. -/
+theorem selected_B_minimal_gap_W
+    (t L m : Nat) (d e f g u v : Nat → Nat)
+    (ht : 105≤t) (hm : 4≤m) (hL : L=2*m+9)
+    (hpred : NonfullBPredecessors t L m d e f g u v)
+    (hphysical : FivePhysical L (selectedColumns L d e f g u v))
+    (hp : wordPrefix (columnSum d L) (m+4)=ZeroGapB.target m 11)
+    (hD : ∀ i, i<L → columnSum d L i=0 ∨ columnSum d L i=11) :
+    MinimalGapWRows t L m d e f g u v := by
+  have vCanonical : Canonical (orbit 196 (t-5)) v (L-2) :=
+    hpred.2.2.2.1
+  obtain ⟨w,K,wCanonical,width,mapWV⟩ :=
+    ZeroGapASecondActual.previous_columns (t-5) (L-2) v
+      (by omega) vCanonical
+  have sourceTime : Canonical (orbit 196 (t-6)) w K := by
+    simpa only [Nat.sub_sub,Nat.reduceAdd] using wCanonical
+  have admissible : Admissible K (columnSum w K) :=
+    canonical_admissible _ _ _ wCanonical
+  have bounded := carry_bounded (columnSum w K) K admissible.2.2.1
+    K (Nat.le_refl _)
+  have noGrowth : DecimalDigits.carry (columnSum w K) K=0 := by
+    by_cases zero : DecimalDigits.carry (columnSum w K) K=0
+    · exact zero
+    · have growth : DecimalDigits.carry (columnSum w K) K=1 := by omega
+      have widthPlus : K+1=L-2 := by
+        simpa only [nextWidth,growth,Nat.one_ne_zero,if_false] using width
+      have sameWidth : K=L-3 := by omega
+      subst K
+      exact False.elim
+        (physical_gap_nine_growing_W_impossible L m
+          (selectedColumns L d e f g u v) (columnSum w (L-3))
+          hm hL hphysical hp hD admissible growth mapWV)
+  have sameWidth : K=L-2 := by
+    simpa only [nextWidth,noGrowth,if_true] using width
+  subst K
+  exact ⟨hpred,w,sourceTime,noGrowth,width,mapWV⟩
+
+/-- The entire previous parity result is retained before the conditional
+minimal-gap W attachment to the same selected f,g,u,v. -/
+def NonfullBMinimalGapWAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  NonfullBGapParityAt t L m d e ∧
+  ∃ f g u v : Nat → Nat,
+    NonfullBPredecessors t L m d e f g u v ∧
+    FivePhysical L (selectedColumns L d e f g u v) ∧
+    (∀ i, i<L → columnSum d L i=0 ∨ columnSum d L i=11) ∧
+    (L=2*m+9 →
+      GapNinePhysical L m (selectedColumns L d e f g u v) ∧
+      MinimalGapWRows t L m d e f g u v)
+
+/-- Same original assumptions as actual_nonfull_B_gap_parity. -/
+theorem actual_nonfull_B_minimal_gap_W
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e) :
+    NonfullBMinimalGapWAt t L m d e := by
+  have parent := actual_nonfull_B_gap_parity t L m d e ht hcan hc hpal hB
+  have wholeParent := parent
+  obtain ⟨_canonical,_carry,_palindrome,_sameB,_gap,f,g,u,v,
+    predecessors,physical,binary,nine,_noTen,_alternative⟩ := parent
+  refine ⟨wholeParent,f,g,u,v,predecessors,physical,binary,?_⟩
+  intro width
+  exact ⟨nine width,
+    selected_B_minimal_gap_W t L m d e f g u v ht hB.1 width
+      predecessors physical hB.2.2.1 binary⟩
+
+#print axioms selected_B_minimal_gap_W
+#print axioms actual_nonfull_B_minimal_gap_W
+end Direct196Overflow.BNonfullMinimalGapW

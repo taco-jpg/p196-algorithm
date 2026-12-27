@@ -1,0 +1,144 @@
+import P196.Direct196Overflow.BFivePhysicalGap
+import P196.Direct196Overflow.BNonfullCentralGap
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Attach the finite parity and centre certificates to the same canonical
+predecessors supplied by actual_nonfull_B_gap. The final binary-D condition
+comes from the original overflowing palindrome step, not from a prefix.
+-/
+namespace Direct196Overflow.BNonfullGapParity
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BFivePhysicalGap
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- D,E,F,G,U,V retain their original functions and their own widths. -/
+def selectedColumns (L : Nat) (d e f g u v : Nat → Nat)
+    (r : Nat) : Nat → Nat :=
+  match r with
+  | 0 => columnSum d L
+  | 1 => columnSum e L
+  | 2 => columnSum f L
+  | 3 => columnSum g L
+  | 4 => columnSum u (L-1)
+  | _ => columnSum v (L-2)
+
+/-- Every field is projected from the supplied canonical history.
+No new predecessor is selected by this attachment. -/
+theorem selected_B_five_physical
+    (t L m : Nat) (d e f g u v : Nat → Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hB : NonfullBAt t L m d e)
+    (hpred : NonfullBPredecessors t L m d e f g u v) :
+    FivePhysical L (selectedColumns L d e f g u v) := by
+  obtain ⟨_hm,_hfit,_hp,he,hce,_hpe,_hwide⟩ := hB
+  obtain ⟨hf,hg,hu,hv,hcf,hcg,hcu,hcv,_language,_hf3,_hg3,_hu3,_hv3,
+    _huLow,_huHigh,_huDelay,_huFour,_wE,_wF,_wG,_wU,_wV,
+    mapED,mapFE,mapGF,mapUG,mapVU⟩ := hpred
+  refine ⟨?_,?_,?_⟩
+  · intro r hr
+    have rowCases : r=0 ∨ r=1 ∨ r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega
+    rcases rowCases with h0 | h1 | h2 | h3 | h4 | h5
+    · subst r
+      exact canonical_admissible _ _ _ hcan
+    · subst r
+      exact canonical_admissible _ _ _ he
+    · subst r
+      exact canonical_admissible _ _ _ hf
+    · subst r
+      exact canonical_admissible _ _ _ hg
+    · subst r
+      exact canonical_admissible _ _ _ hu
+    · subst r
+      exact canonical_admissible _ _ _ hv
+  · intro r hr0 hr6
+    have rowCases : r=1 ∨ r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega
+    rcases rowCases with h1 | h2 | h3 | h4 | h5
+    · subst r
+      exact hce
+    · subst r
+      exact hcf
+    · subst r
+      exact hcg
+    · subst r
+      exact hcu
+    · subst r
+      exact hcv
+  · intro r hr0 hr6 i hi
+    have rowCases : r=1 ∨ r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega
+    rcases rowCases with h1 | h2 | h3 | h4 | h5
+    · subst r
+      exact mapED i hi
+    · subst r
+      exact mapFE i hi
+    · subst r
+      exact mapGF i hi
+    · subst r
+      exact mapUG i hi
+    · subst r
+      exact mapVU i hi
+
+/-- The whole original nonfull arm and the same five earlier rows are
+retained. Width 2m+9 is possible only for even m; width 2m+10 is excluded. -/
+def NonfullBGapParityAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  Canonical (orbit 196 t) d L ∧
+  DecimalDigits.carry (columnSum d L) L=1 ∧
+  Palindrome (orbit 196 (t+1)) ∧
+  NonfullBAt t L m d e ∧ 2*m+9≤L ∧
+  ∃ f g u v : Nat → Nat,
+    NonfullBPredecessors t L m d e f g u v ∧
+    FivePhysical L (selectedColumns L d e f g u v) ∧
+    (∀ i, i<L → columnSum d L i=0 ∨ columnSum d L i=11) ∧
+    (L=2*m+9 → GapNinePhysical L m (selectedColumns L d e f g u v)) ∧
+    L≠2*m+10 ∧
+    ((L=2*m+9 ∧ m%2=0) ∨ 2*m+11≤L)
+
+/-- The original source time and supplied D/E rows are unchanged.
+The established late-history supplier is called exactly once. -/
+theorem actual_nonfull_B_gap_parity
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e) :
+    NonfullBGapParityAt t L m d e := by
+  have retained := actual_nonfull_B_gap t L m d e ht hcan hB
+  obtain ⟨_sameB,gap,f,g,u,v,predecessors⟩ := retained
+  have physical := selected_B_five_physical t L m d e f g u v
+    hcan hB predecessors
+  have palStep : Palindrome (step (value d L)) := by
+    rw [hcan.2.2.2]
+    exact hpal
+  have binaryD : ∀ i, i<L → columnSum d L i=0 ∨ columnSum d L i=11 :=
+    ((DecimalDigits.step_palindrome_iff_overflow d L hcan.1
+      hcan.2.1 hcan.2.2.1 hc).mp palStep).2
+  have head : wordPrefix (selectedColumns L d e f g u v 0) (m+4) =
+      ZeroGapB.target m 11 := hB.2.2.1
+  have binary : ∀ i, i<L →
+      selectedColumns L d e f g u v 0 i=0 ∨
+      selectedColumns L d e f g u v 0 i=11 := binaryD
+  have nine : L=2*m+9 →
+      GapNinePhysical L m (selectedColumns L d e f g u v) := by
+    intro width
+    exact physical_gap_nine_even L m (selectedColumns L d e f g u v)
+      hB.1 width physical head binary
+  have noTen : L≠2*m+10 := by
+    intro width
+    exact physical_gap_ten_impossible L m (selectedColumns L d e f g u v)
+      hB.1 width physical head binary
+  have alternative : (L=2*m+9 ∧ m%2=0) ∨ 2*m+11≤L := by
+    by_cases width : L=2*m+9
+    · obtain ⟨_whole,_prefix,_width,_reach,_column,_member,_centre,parity⟩ := nine width
+      exact Or.inl ⟨width,parity⟩
+    · exact Or.inr (by omega)
+  exact ⟨hcan,hc,hpal,hB,gap,f,g,u,v,predecessors,physical,
+    binaryD,nine,noTen,alternative⟩
+
+#print axioms selected_B_five_physical
+#print axioms actual_nonfull_B_gap_parity
+end Direct196Overflow.BNonfullGapParity
