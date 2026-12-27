@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.NinePairAdjacentBoundary
+#print axioms UniformSixRelaxationProbe.NinePairAdjacentBoundary.first228_even_boundary_formula
+#print axioms UniformSixRelaxationProbe.NinePairAdjacentBoundary.first228_no_normalized_adjacent_ports
