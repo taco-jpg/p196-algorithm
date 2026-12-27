@@ -2,6 +2,7 @@
 """One future six companion; exact retained core25 and unchanged repaired A0 native component."""
 from pathlib import Path
 import ast
+import base64
 import importlib.util
 import json
 import os
@@ -13,7 +14,7 @@ import zipfile
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve(strict=True).parent
-SPEC_GIT = "7c60319f73cd3ba9e51d1e5d734a7ecc8d805cdd"
+SPEC_GIT = "daf6d0ab57aab490ca1a65a8c306265e4ca9493c"
 FUTURE_SIX_ADAPTER_IMPLEMENTED = True
 TRANSPORT = {"bytes":80530,"computed_git_blob":"cfacdfe98ddd58095f33d78d23ab0fdf83ac8ed5","sha256":"1d0908a8bb77914fab811c0dc7954345f9b13844c4b0d734df4f7c4896b2f12f"}
 
@@ -871,6 +872,89 @@ class AZeroHost(h.RemainingFourHost):
             "elapsed_seconds": time.monotonic() - self.started}, self.out)
 
 
+def export_original_component_bindings(spec, out):
+    """Export only two present original host bindings, separately from native31."""
+    cfg = spec["host_binding_export"]
+    require(cfg["schema"] == "p196-a0-host-original-component-bindings-export-v1"
+            and cfg["members"] == ["receipts/current-component-binding.json",
+                                   "receipts/materialized-component-binding.json"]
+            and cfg["receipt"] == "receipts/component-bindings-export.json"
+            and cfg["prefix"] == "A0_HOST_BINDING"
+            and cfg["per_file_bytes"] == 1048576 and cfg["total_original_bytes"] == 2097152
+            and cfg["console_bytes"] == 4194304
+            and cfg["chunk_raw_bytes"] == 12288 and cfg["chunk_base64_bytes"] == 16384
+            and cfg["wall_seconds"] == 20 and cfg["first_transfer_id"] == 8200000000
+            and cfg["maximum_files"] == 2
+            and all(cfg[k] == 0 for k in ("native31_members_added", "original_bytes_rewritten",
+                    "missing_originals_synthesized", "provider_requests", "native_processes")),
+            "Wrong fixed original-binding export contract")
+    root_directory(str(out))
+    started = time.monotonic()
+    emitted, total = 0, 0
+    files, missing, errors = {}, [], []
+    source = {"source_commit": os.environ.get("GITHUB_SHA"),
+              "run_id": os.environ.get("GITHUB_RUN_ID"),
+              "attempt": os.environ.get("GITHUB_RUN_ATTEMPT")}
+
+    def remaining():
+        require(time.monotonic() - started < cfg["wall_seconds"],
+                "Original-binding export time bound exhausted")
+
+    def emit(kind, value):
+        nonlocal emitted
+        remaining()
+        line = cfg["prefix"] + "_" + kind + " " + json.dumps(
+            value, sort_keys=True, separators=(",", ":"))
+        size = len(line.encode("utf-8")) + 1
+        require(emitted + size <= cfg["console_bytes"],
+                "Original-binding console byte bound exhausted")
+        print(line, flush=True)
+        emitted += size
+
+    for ordinal, member in enumerate(cfg["members"]):
+        path = out / safe_relative(member)
+        if not path.exists() and not path.is_symlink():
+            missing.append(member)
+            continue
+        try:
+            remaining()
+            record, raw = file_record(path, cfg["per_file_bytes"], keep=True, tick=remaining)
+            require(identity(raw) == record, "Original-binding complete byte identity differs")
+            total += len(raw)
+            require(total <= cfg["total_original_bytes"],
+                    "Original-binding aggregate raw byte bound exhausted")
+            chunks = max(1, (len(raw) + cfg["chunk_raw_bytes"] - 1) // cfg["chunk_raw_bytes"])
+            transfer = cfg["first_transfer_id"] + ordinal
+            header = {"schema": cfg["schema"], **source, "transfer_id": transfer,
+                      "member": member, "record": record, "chunks": chunks,
+                      "chunk_raw_bytes": cfg["chunk_raw_bytes"],
+                      "native_acceptance_claimed": False}
+            emit("BEGIN", header)
+            for number in range(chunks):
+                part = raw[number * cfg["chunk_raw_bytes"]:(number + 1) * cfg["chunk_raw_bytes"]]
+                encoded = base64.b64encode(part).decode("ascii")
+                require(len(encoded) <= cfg["chunk_base64_bytes"],
+                        "Original-binding encoded chunk bound exhausted")
+                emit("CHUNK", {"transfer_id": transfer, "member": member,
+                               "index": number, "count": chunks, "base64": encoded})
+            emit("COMPLETE", {**header, "status": "COMPLETE_ORIGINAL_BYTES"})
+            files[member] = record
+        except BaseException as error:
+            errors.append({"member": member, **failure_record(error)})
+    report = {"schema": cfg["schema"],
+              "status": "ALL_TWO_ORIGINAL_BINDINGS_EXPORTED" if len(files) == 2 and not errors
+                        else "PRESENT_ORIGINAL_BINDINGS_ONLY_NO_NATIVE_ACCEPTANCE",
+              **source, "files": files, "missing_originals": missing, "export_errors": errors,
+              "raw_original_bytes_read": total, "raw_frame_console_bytes": emitted,
+              "caps": cfg, "native31_members_added": 0,
+              "native_acceptance_claimed": False, "original_bytes_rewritten": 0,
+              "missing_originals_synthesized": 0, "provider_requests": 0, "native_processes": 0}
+    record = new_json(out / cfg["receipt"], report, out)
+    emit("EXPORT", {"schema": cfg["schema"], "receipt": cfg["receipt"],
+                    "record": record, "report": report})
+    return report
+
+
 def collect(spec):
     """Retain the complete six companion, every selected original, exact compact320 and current A0 trees."""
     started = time.monotonic()
@@ -905,6 +989,14 @@ def collect(spec):
             counts = {k: observed[k] for k in names}
     except BaseException as error:
         errors.append({"phase": "small-request-counter", **failure_record(error)})
+    # These two originals are outside native31; absence on failure is not synthesized.
+    try:
+        exported = export_original_component_bindings(spec, out)
+        if exported["export_errors"]:
+            errors.append({"phase": "original-component-bindings-export",
+                           "errors": exported["export_errors"]})
+    except BaseException as error:
+        errors.append({"phase": "original-component-bindings-export", **failure_record(error)})
     # Rename each owned tree once; a failed rename leaves its original upload path intact.
     for kind, current, selected in (
             ("input", "materialized_input_directory", "materialized_input_output"),
@@ -977,6 +1069,7 @@ def collect(spec):
         "retained_compact320_record": compact_record, "retained_compact320_verified": compact_verified,
         "historical_compact320_artifact": spec["compact_parent"]["artifact"],
         "observed_future_six_validation": files.get("receipts/future-six-compact-authentication.json"),
+        "observed_original_component_bindings_export": files.get(spec["host_binding_export"]["receipt"]),
         "six_native_objects_installed_into_A0": 0, "historical_archive_endpoint_requests": 0,
         "recursive_history_copies": 0, "relocated_once": relocation,
         "fallback_upload_paths": fallback, "files": files, "copied_files": len(files),

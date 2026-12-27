@@ -13,7 +13,7 @@ import time
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve(strict=True).parent
-HOST = {"bytes":74035,"computed_git_blob":"b18e8dbb9b49479e12e6165393c67039c4d95887","sha256":"348c2221d9f7d2cb8324ab075ea8ab0a8801f17cca96373c01536cefae0c1dd0"}
+HOST = {"bytes":79279,"computed_git_blob":"dbe3ead432e4b5d4e9ebf0c918c1037e26b9296b","sha256":"f5348050b233ce5424345932f0c35ddecb55e7d94467f1a09b39a2143f36badf"}
 MAX_SELECTED_BYTES = 1610612736
 MAX_FILES = 1024
 MAX_JSON_BYTES = 8388608
