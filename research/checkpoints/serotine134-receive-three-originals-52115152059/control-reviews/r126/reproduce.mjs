@@ -1,0 +1,17 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const evaluate=p=>Function("return ("+read(p)+")")();
+const H=evaluate("hash_factory.js")(read("streaming_digests.js"),read("hash_text.js"));
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const binding=JSON.parse(read("INPUTS_BINDING.json")),raw=read("REVIEW_INPUTS.json");
+if(!equal(H(raw),binding.pin))throw Error("Complete input pin differs");
+const I=JSON.parse(raw),R=JSON.parse(read("CONTROL_REVIEW.json"));
+const current=evaluate("check_review.js")(I,H),contract=evaluate("check_report_contract.js")(I,R,H);
+if(!equal(current,JSON.parse(read("INDEPENDENT_CHECKS.json")))||current.checks_failed)throw Error("Independent result differs");
+if(!equal(contract,JSON.parse(read("REPORT_CONTRACT.json")))||contract.checks_failed)throw Error("Report contract differs");
+if(!equal(current.checks,R.checks)||R.checks_passed!==current.checks_passed||R.checks_failed!==0||R.native_report_contract.checks_passed!==contract.checks_passed||R.native_report_contract.checks_failed!==0)throw Error("Current report counts differ");
+if(!equal(R.runtime_reset_qualification,JSON.parse(read("RESET_QUALIFICATION.json"))))throw Error("Reset qualification differs");
+process.stdout.write(JSON.stringify({source_commit:I.config.source,independent:{passed:current.checks_passed,failed:current.checks_failed},contract:{passed:contract.checks_passed,failed:contract.checks_failed},complete_text_versions:binding.complete_text_versions,python:false,native:false,original_requests:0,accepted_proof_replays:0})+"\n");
