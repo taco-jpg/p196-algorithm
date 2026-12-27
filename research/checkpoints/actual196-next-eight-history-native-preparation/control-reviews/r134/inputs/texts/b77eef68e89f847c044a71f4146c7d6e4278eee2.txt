@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Restore exactly six received accepted providers after the exact98 pipeline.
+The original member validator is copied literally from the receiver source.
+No original endpoint, subprocess, proof replay, trace, ledger or ref operation.
+"""
+from pathlib import Path, PurePosixPath
+import hashlib, importlib.util, json, re
+
+MODULES = ("P196.Actual196NongrowthAdjacency.SixThreeNineIncomingProfile", "P196.Actual196NongrowthAdjacency.SixThreeFourteenFourPredecessorProfile", "P196.Actual196NongrowthAdjacency.FiveNineNineIncomingProfile", "P196.Actual196NongrowthAdjacency.ThreeFourFourIncomingObstruction", "P196.Actual196NongrowthAdjacency.ThreeTenFourteenAffineIncomingProfile", "P196.Actual196NongrowthAdjacency.ThreeTenFourteenSelectedIncomingProfile",)
+MAX_OBJECT_BYTES = 4194304
+MAX_METADATA_BYTES = 1048576
+MAX_TOTAL_BYTES = 16777216
+PLAN_PIN = {"bytes":42224,"sha256":"5e0382486ec1628886132b33c7ed48204c39307c4f5f23eb52feda7a28768b4c","git_blob":"333da11d2fb456316d6247b5d5937f5b26093061"}
+BASE_UNION_PIN = {"bytes":266470,"sha256":"485b084d7d379beaa41641275e96ff3e963d2cc6ab972c8a66116e656ab8d877","git_blob":"1f4df4cbfd4c25805c7d4d3ba20f4a0d151fd46e"}
+COMPLETE_UNION_PIN = {"bytes":302455,"sha256":"a5eac0052e34bf725a07e10565cdc26a08071db1a23132f9b496a85f0074165b","git_blob":"434855e46eef25b7b77528727b3dcee9b0b3f0de"}
+CASE_ORDER = ("run-51978201218", "run-51965385590", "run-52119975011",)
+CASE_PINS = {"run-51978201218":{"bytes":125857,"sha256":"51c705ed5b5b3d791c34aeb725b80ba9010cfbcd0f463383663c67570a19e1d2","git_blob":"d23541d8a190931b97c8ea6ed3467d280c610e92"},"run-51965385590":{"bytes":70774,"sha256":"3c1f518da8798ba7c54c94bd79b8af395862737519379304673e6c6fa0b11f19","git_blob":"aa4e284de9ef84c56a5cd565a995b7d0f5c00b25"},"run-52119975011":{"bytes":76112,"sha256":"58cee3d8219597aa9949d4da41be9e51af05af545b7ed06b678f7b32eae30b23","git_blob":"727a4cd1cc9ae31502458b4f5e9474a419b85dbf"}}
+CASE_MODULES = {"run-51978201218":["P196.Actual196NongrowthAdjacency.SixThreeNineIncomingProfile","P196.Actual196NongrowthAdjacency.SixThreeFourteenFourPredecessorProfile","P196.Actual196NongrowthAdjacency.FiveNineNineIncomingProfile"],"run-51965385590":["P196.Actual196NongrowthAdjacency.ThreeFourFourIncomingObstruction"],"run-52119975011":["P196.Actual196NongrowthAdjacency.ThreeTenFourteenAffineIncomingProfile","P196.Actual196NongrowthAdjacency.ThreeTenFourteenSelectedIncomingProfile"]}
+CASE_PURPOSES = {"run-51978201218":"four-composition-missing-imports","run-51965385590":"four-composition-missing-imports","run-52119975011":"four-composition-missing-imports"}
+CASE_CONTEXT_COUNTS = {"run-51978201218":6,"run-51965385590":5,"run-52119975011":93}
+VALIDATOR_PIN = {"bytes":14690,"sha256":"782317c559491a5fa97397cc79f037e96d630809b496661c2a4e5eef309a8eeb","git_blob":"a8167954ca8451bdab4cc1f75341918e0f822349"}
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+def pins(data):
+    return {"bytes": len(data), "sha256": sha(data),
+        "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()}
+
+def no_duplicates(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, "Duplicate JSON key")
+        result[key] = value
+    return result
+
+def parse(data):
+    require(len(data) <= MAX_METADATA_BYTES, "JSON size cap")
+    return json.loads(data.decode("utf-8"), object_pairs_hook=no_duplicates,
+        parse_constant=lambda value: (_ for _ in ()).throw(RuntimeError("Nonfinite JSON number")))
+
+def relative(value):
+    require(type(value) is str and value and "\0" not in value and "\\" not in value, "Invalid path spelling")
+    path = PurePosixPath(value)
+    require(not path.is_absolute() and ".." not in path.parts and "." not in path.parts and str(path) == value, "Unsafe path")
+    return path
+
+def read_pinned(path, expected):
+    require(set(expected) == {"bytes", "sha256", "git_blob"}, "Complete pin required")
+    require(type(expected["bytes"]) is int and 0 < expected["bytes"] <= MAX_METADATA_BYTES, "Metadata cap")
+    require(path.is_file() and not path.is_symlink() and path.stat().st_size == expected["bytes"], "Metadata file")
+    raw = path.read_bytes()
+    require(pins(raw) == expected, "Metadata pin")
+    return parse(raw)
+
+def pair_pin(value):
+    return {key: value[key] for key in ("bytes", "sha256")}
+
+def write_new(path, data):
+    require(not path.exists() and not path.is_symlink(), "Refuse overwrite")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    require(not any(parent.is_symlink() for parent in path.parents), "Symlink destination")
+    with path.open("xb") as handle:
+        handle.write(data)
+
+def restore(here, context, evidence, cache, base_result):
+    here, context, evidence = map(Path, (here, context, evidence))
+    plan = read_pinned(here / "EXTRA_RECEIVED_GIT6_PLAN.json", PLAN_PIN)
+    require(plan["schema"] == "p196-five104-received-git6-restoration-plan-v1" and
+        plan["status"] == "VERIFIED_RECEIVED_MEMBERS", "Exact ready git6 plan")
+    require(plan["module_order"] == list(MODULES) and
+        [group["case_id"] for group in plan["groups"]] == list(CASE_ORDER), "Fixed selected six and three groups")
+    require(plan["provider_count_before"] == 98 and plan["provider_count_after"] == 104 and
+        plan["source_object_files_before"] == 196 and plan["source_object_files_added"] == 12 and
+        plan["source_object_files_after"] == 208, "Exact98 plus6 restoration boundary")
+    require(plan["original_endpoint_requests"] == plan["accepted_proof_replays"] ==
+        plan["native_processes"] == plan["canonical_keys_created"] == plan["trace_files_created"] ==
+        plan["ref_mutations"] == 0, "Data-only installer")
+    require(plan["production_intake_performed_by_this_preparation"] is False, "No preparation intake claim")
+    require(plan["limits"] == {"max_object_bytes": MAX_OBJECT_BYTES,
+        "max_metadata_bytes": MAX_METADATA_BYTES, "max_total_bytes": MAX_TOTAL_BYTES}, "Fixed current installer caps")
+    union = read_pinned(here / "PROVIDER_UNION98.json", BASE_UNION_PIN)
+    complete = read_pinned(here / "PROVIDER_UNION104.json", COMPLETE_UNION_PIN)
+    require(plan["base_union_pin"] == BASE_UNION_PIN and
+        plan["complete_union_pin"] == COMPLETE_UNION_PIN and plan["validator_pin"] == VALIDATOR_PIN, "Pinned complete unions and validator")
+    require(union["provider_count"] == 98 and union["source_object_files"] == 196 and
+        len(union["providers"]) == 98, "Literal complete base98")
+    by = {row["module"]: row for row in union["providers"]}
+    require(len(by) == 98 and union["order"] == [row["module"] for row in union["providers"]], "Exact base98 order")
+    require(not set(MODULES).intersection(by), "Selected received provider already present")
+    require(complete["provider_count"] == 104 and complete["source_object_files"] == 208, "Complete104 counts")
+    complete_by = {row["module"]: row for row in complete["providers"]}
+    require(len(complete_by) == len(complete["providers"]) == 104 and
+        complete["order"] == [row["module"] for row in complete["providers"]], "Unique complete104 rows")
+    require(set(complete_by) == set(by) | set(MODULES), "Exact complete104 membership")
+    require(all(complete_by[module] == row for module, row in by.items()), "No base98 row substitution")
+    require(base_result["status"] == "VERIFIED" and base_result["provider_count"] == 98 and
+        base_result["source_object_files"] == 196, "Base98 not restored")
+    require(base_result["accepted_proof_processes"] == base_result["native_processes"] ==
+        base_result["original_artifact_requests"] == base_result["ref_mutations"] == 0, "Base98 process boundary")
+    base = base_result["providers"]
+    require(set(base) == set(by), "Exact current98 membership")
+    for module, row in base.items():
+        require(row["imports"] == by[module]["imports"], "Base98 direct import substitution")
+        for role in ("source", "object"):
+            require(row[role] == pair_pin(by[module][role]), "Current base98 source/object substitution")
+    validator_path = here / "validate_received_originals.py"
+    require(validator_path.is_file() and not validator_path.is_symlink() and
+        pins(validator_path.read_bytes()) == VALIDATOR_PIN, "Exact literal member validator")
+    spec = importlib.util.spec_from_file_location("r95_composition_received_member_validator", validator_path)
+    require(spec is not None and spec.loader is not None, "Validator import specification")
+    validator = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(validator)
+    available = dict(base)
+    restored = {}
+    total = 0
+    selected_members = 0
+    descriptors = []
+    for group in plan["groups"]:
+        case_id = group["case_id"]
+        require(group["case_file"] == "received-groups/" + case_id + "/CASE.json" and
+            group["case_pin"] == CASE_PINS[case_id], "Exact selected CASE file")
+        case = read_pinned(here / relative(group["case_file"]), CASE_PINS[case_id])
+        modules = CASE_MODULES[case_id]
+        require(case["case_id"] == case_id and case["purpose"] == CASE_PURPOSES[case_id] and
+            [row["module"] for row in case["providers"]] == list(modules), "Fixed original group")
+        require(case["original_old_module_count"] == CASE_CONTEXT_COUNTS[case_id] and
+            group["historical_context_provider_count"] == CASE_CONTEXT_COUNTS[case_id], "Unchanged historical context count")
+        require(group["original"] == case["original"] and
+            group["original_partition"] == case["original_partition"], "Group original identity/partition")
+        wanted = validator.expected_member_paths(case)
+        member_count = 3 + 7 * len(modules)
+        require(len(wanted) == case["selected_member_count"] == group["selected_member_count"] == member_count, "Exact selected original members")
+        descriptor_origin = group["descriptor_origin"]
+        require(type(descriptor_origin) is dict, "Actual verified descriptor required")
+        descriptor_raw = cache.read(descriptor_origin, MAX_METADATA_BYTES)
+        require(pins(descriptor_raw) == {key: descriptor_origin[key] for key in
+            ("bytes", "sha256", "git_blob")}, "Complete descriptor pin")
+        descriptor = parse(descriptor_raw)
+        require(descriptor["schema"] == "p196-verified-original-modules-receiving-v2" and
+            descriptor["status"] == "VERIFIED", "Verified v2 descriptor")
+        require(descriptor["case_id"] == case_id and descriptor["purpose"] == case["purpose"] and
+            descriptor["module_order"] == list(modules) == group["module_order"], "Descriptor selected case/order")
+        require(descriptor["original"] == case["original"] and
+            descriptor["original_partition"] == case["original_partition"] and
+            descriptor["original_source_packet_commit"] == case["original_source_packet_commit"], "Descriptor original authority")
+        require(descriptor["received_original_requests"] == 1 and descriptor["accepted_proof_processes"] ==
+            descriptor["native_processes"] == descriptor["ref_mutations"] == 0, "Receiver process boundary")
+        require(descriptor["canonical_keys"] == {module: None for module in modules}, "No invented canonical keys")
+        require(descriptor["accepted_records"] == [row["accepted_record"] for row in case["providers"]] and
+            descriptor["full_public_types"] == {row["module"]: row["full_type"] for row in case["providers"]}, "Complete accepted record/type custody")
+        require(descriptor["dependency_context_sha256"] == case["dependency_context_sha256"] and
+            descriptor["historical_context_provider_count"] == case["original_old_module_count"] and
+            descriptor["expected_old_objects"] == case["expected_old_objects"], "Descriptor exact historical context")
+        require(descriptor["selected_member_count"] == member_count and
+            descriptor["original_stage_receipts"] == 3 * len(modules), "Descriptor member/stage boundary")
+        require(descriptor["case_origin"] == group["case_origin"] and
+            {key: descriptor["case_origin"][key] for key in ("bytes", "sha256", "git_blob")} == CASE_PINS[case_id], "Exact current CASE bytes")
+        require(descriptor["receiver"] == group["receiver_identity"], "Actual receiver identity")
+        carrier = group["carrier"]
+        require(descriptor["carrier"] == carrier and carrier["format"] == "immutable-git-members" and
+            re.fullmatch(r"[0-9a-f]{40}", carrier["commit"]) is not None and
+            re.fullmatch(r"[0-9a-f]{40}", carrier["tree"]) is not None, "Actual portable carrier")
+        case_origin = descriptor["case_origin"]
+        require(case_origin["commit"] == carrier["commit"], "Case receiving origin")
+        case_path = relative(case_origin["path"])
+        require(case_path == relative(case["output_prefix"] + "/CASE.json"), "Exact case member path")
+        require(relative(descriptor_origin["path"]) == relative(case["output_prefix"] + "/VERIFIED_ORIGINALS.json"), "Exact descriptor member path")
+        origins = carrier["members"]
+        expected_keys = set(case["shared_member_paths"])
+        for provider in case["providers"]:
+            expected_keys.update(provider["module"] + "/" + role for role in provider["member_paths"])
+        require(set(origins) == expected_keys and len(origins) == member_count, "Exact portable member roles")
+        members = {}
+        total += len(descriptor_raw)
+        require(total <= MAX_TOTAL_BYTES, "Fixed aggregate descriptor cap")
+        for key, origin in origins.items():
+            require(origin["commit"] == carrier["commit"], "Mixed original member receiving commit")
+            path = relative(origin["path"])
+            name = str(relative(origin["original_member"]))
+            require(path == case_path.parent / "members" / relative(name), "Exact portable original member path")
+            require(name in wanted and name not in members, "Unexpected or duplicate selected original")
+            if "/" not in key:
+                require(case["shared_member_paths"][key] == name, "Exact shared original role")
+            else:
+                module, role = key.rsplit("/", 1)
+                provider = next(row for row in case["providers"] if row["module"] == module)
+                require(provider["member_paths"][role] == name, "Exact selected original provider role")
+            cap = MAX_OBJECT_BYTES if key.endswith("/object") else MAX_METADATA_BYTES
+            require(type(origin["bytes"]) is int and 0 < origin["bytes"] <= cap, "Fixed member cap")
+            raw = cache.read(origin, cap)
+            require(pins(raw) == {field: origin[field] for field in
+                ("bytes", "sha256", "git_blob")}, "Whole immutable member identity")
+            total += len(raw)
+            require(total <= MAX_TOTAL_BYTES, "Fixed aggregate restoration cap")
+            members[name] = raw
+        require(set(members) == set(wanted), "Every exact selected original member")
+        output = validator.validate_original_members(case, members)
+        require(output == descriptor["providers"] and list(output) == list(modules), "Literal verified provider result")
+        for provider in case["providers"]:
+            module = provider["module"]
+            require(module not in available and module not in restored, "Duplicate selected restored provider")
+            row = complete_by[module]
+            require(row["restoration"] == "received_git6" and row["accepted_key"] is None and
+                row["acceptance_kind"] == "ORIGINAL_STANDALONE_ACCEPTANCE_RECEIVED_GIT", "Complete union standalone authority")
+            require(output[module]["imports"] == provider["imports"] == row["imports"] and
+                output[module]["accepted_key"] is None and output[module]["acceptance_kind"] ==
+                "ORIGINAL_STANDALONE_ACCEPTANCE_RECEIVED_GIT", "Selected provider authority")
+            for role in ("source", "object"):
+                require(output[module][role] == pair_pin(row[role]), "Exact complete union pair")
+            for dep in provider["imports"]:
+                require(dep in available, "Selected dependency not yet restored")
+                for role, suffix in (("source", ".lean"), ("object", ".olean")):
+                    require(available[dep][role] == provider["direct_dependency_pins"][dep][role], "Original/current direct dependency identity")
+                    path = context / relative(dep.replace(".", "/") + suffix)
+                    require(path.is_file() and not path.is_symlink() and
+                        path.stat().st_size == available[dep][role]["bytes"], "Actual imported dependency file")
+                    require(pair_pin(pins(path.read_bytes())) == available[dep][role], "Actual imported dependency bytes")
+            for role, suffix in (("source", ".lean"), ("object", ".olean")):
+                path = context / relative(module.replace(".", "/") + suffix)
+                raw = members[provider["member_paths"][role]]
+                write_new(path, raw)
+                path.chmod(0o444)
+                require(pair_pin(pins(path.read_bytes())) == output[module][role], "Installed source/object readback")
+            restored[module] = {**output[module], "restoration": "received_git6"}
+            available[module] = restored[module]
+        selected_members += member_count
+        descriptors.append({"descriptor_origin": descriptor_origin, "case_origin": case_origin, "carrier": carrier["commit"]})
+    require(list(restored) == list(MODULES) and len(restored) == 6 and selected_members == 51, "Complete six provider selection")
+    require(set(available) == set(complete_by) and len(available) == 104, "Complete104 available set")
+    require(not list(context.rglob("*.trace")) and not list(context.rglob("kernel-replay-ok.json")), "Trace or ledger present")
+    result = {"status": "VERIFIED_RECEIVED_GIT6_DATA_ONLY", "providers": restored,
+        "base_provider_count": 98, "extra_provider_count": 6, "provider_count": 104,
+        "source_object_files": 12, "selected_member_bytes": total, "selected_member_count": selected_members,
+        "descriptors": descriptors, "original_artifact_requests": 0,
+        "accepted_proof_processes": 0, "native_processes": 0,
+        "canonical_keys_created": 0, "trace_files_created": 0, "ref_mutations": 0,
+        "original196_status": "UNDECIDED"}
+    write_new(evidence / "EXTRA_RECEIVED_GIT6_RESULT.json",
+        (json.dumps(result, sort_keys=True, indent=2) + "\n").encode("utf-8"))
+    return result
