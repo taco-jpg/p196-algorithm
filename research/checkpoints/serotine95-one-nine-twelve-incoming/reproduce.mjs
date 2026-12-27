@@ -1,0 +1,15 @@
+import {readFileSync} from "node:fs";
+import {fileURLToPath} from "node:url";
+import path from "node:path";
+const base=path.dirname(fileURLToPath(import.meta.url));
+const read=p=>readFileSync(path.join(base,p),"utf8");
+const utility=read("EVIDENCE_UTILS.js");
+const U=new Function(utility+"\nreturn makeEvidenceUtilities;")()();
+const G=new Function(utility+"\nreturn defsGitBlob;")();
+const P=new Function(read("LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")();
+const M=JSON.parse(read("AUTHOR_INPUTS_MANIFEST.json"));
+const parts=M.parts.map(p=>{const s=read(p.path),b=U.utf8encode(s);if(b.length!==p.bytes||U.sha256(b)!==p.sha256||G(b,U)!==p.git_blob)throw Error("part "+p.path);return s;});
+const whole=parts.join(""),bytes=U.utf8encode(whole);
+if(bytes.length!==M.whole.bytes||U.sha256(bytes)!==M.whole.sha256||G(bytes,U)!==M.whole.git_blob)throw Error("whole");
+const result=new Function(read("check_source.js")+";return checkOneNineTwelve;")()(JSON.parse(whole),U,G,P);
+console.log(JSON.stringify(result,null,2));if(result.checks_failed)process.exitCode=1;
