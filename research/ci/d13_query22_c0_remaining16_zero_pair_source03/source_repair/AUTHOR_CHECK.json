@@ -1,0 +1,36 @@
+from pathlib import Path
+import hashlib,json,re,difflib
+p=Path(__file__).parent
+old=(p/'SOURCE02.lean').read_text()
+new=(p/'Query22C0ZeroPairEleventhProfile.lean').read_text()
+digest=lambda t: hashlib.sha256(t.encode()).hexdigest()
+assert digest(old)=='186493725e11a4cdad4f65163810c7957b8194a1fd9d27abc95684fc7d5d7452'
+edits=[
+('  have ten_mod_zero : (9+1)%10=0 := by decide\n',''),
+('h811,ten_mod_zero,Nat.zero_add','h811,Nat.zero_add'),
+('(Nat.le_trans a1210_bound (by decide : 3≤8))','(a1210_bound.trans (by decide))'),
+('(Nat.le_trans a139_bound (by decide : 6≤8))','(a139_bound.trans (by decide))'),
+('h148,ten_mod_zero,Nat.add_zero','h148,Nat.add_zero')]
+restored=new
+for after,before in edits:
+    assert restored.count(after)==1
+    restored=restored.replace(after,before)
+assert restored==old
+def bodies(s):
+    ms=list(re.finditer(r'(?m)^(?:private )?(?:theorem|def|structure|abbrev) ([\w.]+)',s))
+    return {m[1]:s[m.start():ms[i+1].start() if i+1<len(ms) else len(s)] for i,m in enumerate(ms)}
+before,after=bodies(old),bodies(new)
+assert before.keys()==after.keys()
+assert [k for k in before if before[k]!=after[k]]==['c0_zero_pair_eleventh_profile_core']
+for name,body in before.items():
+    assert body.split(':= by',1)[0]==after[name].split(':= by',1)[0]
+for prefix in ['import ','set_option ','#print axioms ']:
+    assert [l for l in old.splitlines() if l.startswith(prefix)]==[l for l in new.splitlines() if l.startswith(prefix)]
+assert not re.search(r'\b(sorry|admit|axiom|native_decide|implemented_by)\b',new)
+diagnostic=Path('/workspace/scratch/d13-packet-c0-first17-source02-original/FAILED_TARGET1_DIAGNOSTIC_EXCERPT.log').read_bytes()
+assert hashlib.sha256(diagnostic).hexdigest()=='1d6a0eebac17bc0f2c6a261c999b28b5f80edce7fb602fc5145b982e51cdc447'
+(p/'MEASURED_DIAGNOSTIC.log').write_bytes(diagnostic)
+(p/'SOURCE02_TO_SOURCE03.diff').write_text(''.join(difflib.unified_diff(old.splitlines(True),new.splitlines(True),fromfile='SOURCE02',tofile='SOURCE03')))
+report={'status':'AUTHOR_DELTA_PASS_NATIVE_PENDING','baseline':{'blob':'30e715c7c69a289f6c99639c4b4adbcb59982106','sha256':digest(old),'bytes':len(old.encode())},'source':{'sha256':digest(new),'bytes':len(new.encode())},'edit_groups':5,'whole_inverse':True,'declarations':len(before),'only_changed_body':'c0_zero_pair_eleventh_profile_core','all_contracts_preserved':True,'imports_options_audits_unchanged':True,'diagnostic_sha256':hashlib.sha256(diagnostic).hexdigest(),'measured_lines':[372,404,425,442],'new_native_or_original_operations':0}
+(p/'DELTA.json').write_text(json.dumps(report,indent=2)+'\n')
+print(json.dumps(report))
