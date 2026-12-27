@@ -18,7 +18,7 @@ import compiler_policy_transition as guard
 import prepare_runtime as runtime
 import literal_audit_validation as literal
 
-EXPECTED_TESTS = 24
+EXPECTED_TESTS = 39
 _SYNTHETIC_BASH_RUN = runtime.subprocess.run
 
 
@@ -84,6 +84,68 @@ def replay_fixture(repo, evidence):
     replay = runtime.bind_replay_cache(repo, evidence / "runtime", receipt)
     receipt["replay_cache"] = replay
     return receipt
+
+
+
+def progress_fixture(root, with_ledger=True, padding_bytes=0):
+    import compilation_progress as progress
+    repo, evidence = root / "repository", root / "evidence"
+    cache = repo / "lean/.lake"
+    (cache / "build/lib/lean/P196").mkdir(parents=True)
+    evidence.mkdir()
+    (cache / "build/lib/lean/P196/Synthetic.olean").write_bytes(b"synthetic cached object\n")
+    (cache / "build/lib/lean/P196/Synthetic.trace").write_bytes(b"synthetic build trace\n")
+    policy = runtime.compiler_policy()
+    expected = {
+        "schema_version": 2, "compiler_policy": policy, "toolchain": guard.TOOLCHAIN,
+        "lean_commit": guard.LEAN_COMMIT, "checker_commit": guard.CHECKER_COMMIT,
+        "lean_native_sha256": "1" * 64, "checker_native_sha256": "2" * 64,
+        "verifier_sha256": guard.VERIFIER_SHA256,
+        "replay_key_contract": "sha256(toolchain + olean + optional Lake trace)",
+    }
+    runtime_key = {"toolchain": guard.TOOLCHAIN, "lean_commit": guard.LEAN_COMMIT,
+                   "checker_commit": guard.CHECKER_COMMIT,
+                   "lean_version": "synthetic Lean version; never invoked",
+                   "lean_native": {"bytes": 11, "sha256": "1" * 64},
+                   "checker_native": {"bytes": 22, "sha256": "2" * 64},
+                   "compiler_policy": policy}
+    binding_raw = encoded(expected)
+    (cache / progress.RUNTIME_BINDING).write_bytes(binding_raw)
+    ledger_raw = b'{"synthetic":"original ledger; never accepted"}\n'
+    if with_ledger:
+        (cache / progress.LEDGER).write_bytes(ledger_raw)
+    census = progress.cache_census(cache)
+    source = {"synthetic": "exact prior cache-source tuple"}
+    if padding_bytes:
+        source["synthetic_padding"] = "x" * padding_bytes
+    marker = {"schema_version": 1, "source": source, "runtime": runtime_key,
+              "contents": census,
+              "native_acceptance": "not-asserted; inspect original full report and final receipt"}
+    marker_raw = encoded(marker)
+    (cache / progress.CACHE_MARKER).write_bytes(marker_raw)
+    donor = copy.deepcopy(progress.DONOR)
+    donor["runtime_key"] = runtime_key
+    donor["marker"] = {"bytes": len(marker_raw), "sha256": hashlib.sha256(marker_raw).hexdigest()}
+    values = {"source-before.json": {"cache_source": source},
+              "runtime-preparation.json": {"replay_cache": {"expected": expected}}}
+    return {"repo": repo, "evidence": evidence, "cache": cache, "donor": donor,
+            "values": values, "marker_raw": marker_raw, "binding_raw": binding_raw,
+            "ledger_raw": ledger_raw, "census": census, "policy": policy,
+            "runtime_key": runtime_key}
+
+
+def progress_receipt(fixture, staged):
+    import compilation_progress as progress
+    return {"schema_version": 1, "action": progress.ACTION,
+            "native_verification": "not-run", "main_updated": False,
+            "compiler_policy": fixture["policy"],
+            "previous_marker": staged["preserved_originals"][progress.CACHE_MARKER],
+            "policy_binding": {"bytes": 9, "sha256": "a" * 64, "git_blob": "b" * 40},
+            "root_policy_authorization": {"bytes": 9, "sha256": "c" * 64, "git_blob": "d" * 40},
+            "compilation_progress": {
+                **staged, "donor": fixture["donor"],
+                "donor_record_pins": {name: item["identity"]
+                                     for name, item in fixture["donor"]["files"].items()}}}
 
 
 class CompilerPolicyBoundaryTests(unittest.TestCase):
@@ -326,6 +388,260 @@ class CompilerPolicyBoundaryTests(unittest.TestCase):
                 b"warning: synthetic warning\n'Synthetic.first' does not depend on any axioms\n'Synthetic.second' does not depend on any axioms\n"):
             with self.subTest(raw=raw), self.assertRaises(ValueError):
                 literal.observed_axioms(raw, ["Synthetic.first", "Synthetic.second"])
+
+
+    def test_progress_contract_preserves_complete_fresh_replay_and_exact_donor(self):
+        import compilation_progress as progress
+        binding = source_fixture()
+        contract = guard.execution_contract(binding["source"], guard.PROGRESS_MODE)
+        self.assertEqual(contract["donor"], progress.DONOR)
+        self.assertEqual(contract["fresh_official_replays_required"], 2)
+        self.assertEqual(contract["accepted_unchanged_count_required"], 0)
+        self.assertFalse(contract["inherited_replay_acceptance"])
+        self.assertFalse(contract["cache_fallback_allowed"])
+        with self.assertRaises(ValueError):
+            guard.execution_contract(binding["source"], "arbitrary-cache-reuse")
+
+    def test_progress_metadata_selector_is_exact_and_read_only(self):
+        import compilation_progress as progress
+        import cache_metadata_preflight as metadata
+        self.assertEqual(metadata.REF, progress.DONOR["ref"])
+        self.assertEqual(metadata.KEY, progress.DONOR["cache_key"])
+        self.assertEqual(metadata.MAX_RESPONSE, 1024 * 1024)
+        self.assertEqual(metadata.HTTP_SECONDS, 15)
+        self.assertEqual(metadata.WORK_SECONDS, 40)
+        query = metadata.urllib.parse.parse_qs(metadata.urllib.parse.urlparse(metadata.URL).query)
+        self.assertEqual(query, {"key": [metadata.KEY], "ref": [metadata.REF],
+                                 "per_page": ["100"], "page": ["1"]})
+
+    def test_progress_stage_preserves_all_original_metadata_before_retirement(self):
+        import compilation_progress as progress
+        with tempfile.TemporaryDirectory(prefix="p196-synthetic-progress-") as name:
+            fixture = progress_fixture(Path(name))
+            with mock.patch.object(progress, "DONOR", fixture["donor"]):
+                staged = progress.stage_progress(fixture["repo"], fixture["evidence"], fixture["values"])
+            self.assertEqual((fixture["evidence"] / "progress-restored-cache-marker.json").read_bytes(),
+                             fixture["marker_raw"])
+            self.assertEqual((fixture["evidence"] / ("progress-restored-" + progress.RUNTIME_BINDING)).read_bytes(),
+                             fixture["binding_raw"])
+            self.assertEqual((fixture["evidence"] / ("progress-restored-" + progress.LEDGER)).read_bytes(),
+                             fixture["ledger_raw"])
+            for leaf in (progress.CACHE_MARKER, progress.RUNTIME_BINDING, progress.LEDGER):
+                self.assertFalse((fixture["cache"] / leaf).exists())
+            self.assertEqual(progress.cache_census(fixture["cache"], False),
+                             progress.build_only(fixture["census"]))
+            self.assertFalse(staged["inherited_replay_acceptance"])
+            self.assertFalse(staged["native_acceptance"])
+
+    def test_progress_stage_without_old_ledger_retains_exact_absence(self):
+        import compilation_progress as progress
+        with tempfile.TemporaryDirectory(prefix="p196-synthetic-progress-") as name:
+            fixture = progress_fixture(Path(name), with_ledger=False)
+            with mock.patch.object(progress, "DONOR", fixture["donor"]):
+                staged = progress.stage_progress(fixture["repo"], fixture["evidence"], fixture["values"])
+            self.assertEqual(staged["retired_metadata"], [progress.RUNTIME_BINDING, progress.CACHE_MARKER])
+            self.assertNotIn(progress.LEDGER, staged["preserved_originals"])
+            self.assertFalse((fixture["evidence"] / ("progress-restored-" + progress.LEDGER)).exists())
+
+    def test_progress_wrong_marker_is_retained_but_cannot_retire_metadata(self):
+        import compilation_progress as progress
+        with tempfile.TemporaryDirectory(prefix="p196-synthetic-progress-") as name:
+            fixture = progress_fixture(Path(name))
+            observed = fixture["marker_raw"] + b"\n"
+            (fixture["cache"] / progress.CACHE_MARKER).write_bytes(observed)
+            with mock.patch.object(progress, "DONOR", fixture["donor"]), self.assertRaises(ValueError):
+                progress.stage_progress(fixture["repo"], fixture["evidence"], fixture["values"])
+            self.assertEqual((fixture["evidence"] / "progress-restored-cache-marker.json").read_bytes(), observed)
+            self.assertEqual((fixture["cache"] / progress.RUNTIME_BINDING).read_bytes(), fixture["binding_raw"])
+            self.assertEqual((fixture["cache"] / progress.LEDGER).read_bytes(), fixture["ledger_raw"])
+
+    def test_progress_complete_file_mode_and_directory_changes_reject(self):
+        import compilation_progress as progress
+        for changed in ("bytes", "mode", "directory"):
+            with self.subTest(changed=changed), tempfile.TemporaryDirectory(prefix="p196-synthetic-progress-") as name:
+                fixture = progress_fixture(Path(name))
+                leaf = fixture["cache"] / "build/lib/lean/P196/Synthetic.olean"
+                if changed == "bytes":
+                    leaf.write_bytes(b"changed synthetic cached bytes\n")
+                elif changed == "mode":
+                    leaf.chmod(0o755)
+                else:
+                    (fixture["cache"] / "build/unlisted-empty-directory").mkdir()
+                with mock.patch.object(progress, "DONOR", fixture["donor"]), self.assertRaises(ValueError):
+                    progress.stage_progress(fixture["repo"], fixture["evidence"], fixture["values"])
+                self.assertTrue((fixture["cache"] / progress.CACHE_MARKER).exists())
+                self.assertTrue((fixture["cache"] / progress.RUNTIME_BINDING).exists())
+                self.assertTrue((fixture["cache"] / progress.LEDGER).exists())
+
+
+    def test_progress_census_rejects_symlinks_and_untransported_root_entries(self):
+        import compilation_progress as progress
+        for changed in ("symlink", "untransported"):
+            with self.subTest(changed=changed), tempfile.TemporaryDirectory(prefix="p196-synthetic-progress-") as name:
+                fixture = progress_fixture(Path(name))
+                if changed == "symlink":
+                    leaf = fixture["cache"] / "build/lib/lean/P196/Synthetic.olean"
+                    leaf.unlink()
+                    leaf.symlink_to(fixture["cache"] / progress.RUNTIME_BINDING)
+                else:
+                    (fixture["cache"] / "unexpected.txt").write_bytes(b"untransported synthetic file\n")
+                with self.assertRaises(ValueError):
+                    progress.cache_census(fixture["cache"])
+
+    def test_progress_census_file_and_byte_bounds_are_enforced(self):
+        import compilation_progress as progress
+        for field in ("MAX_CACHE_FILES", "MAX_CACHE_FILE_BYTES", "MAX_CACHE_TOTAL_BYTES"):
+            with self.subTest(field=field), tempfile.TemporaryDirectory(prefix="p196-synthetic-progress-") as name:
+                fixture = progress_fixture(Path(name))
+                with mock.patch.object(progress, field, 1), self.assertRaises(ValueError):
+                    progress.cache_census(fixture["cache"])
+                self.assertTrue((fixture["cache"] / progress.CACHE_MARKER).exists())
+
+    def test_progress_retention_failure_precedes_any_metadata_removal(self):
+        import compilation_progress as progress
+        with tempfile.TemporaryDirectory(prefix="p196-synthetic-progress-") as name:
+            fixture = progress_fixture(Path(name))
+            original_retain = progress.retain
+            def fail_runtime_binding(directory, leaf, raw):
+                if leaf == "progress-restored-" + progress.RUNTIME_BINDING:
+                    raise OSError("synthetic evidence retention failure")
+                return original_retain(directory, leaf, raw)
+            with mock.patch.object(progress, "DONOR", fixture["donor"]), \
+                 mock.patch.object(progress, "retain", side_effect=fail_runtime_binding), \
+                 self.assertRaises(OSError):
+                progress.stage_progress(fixture["repo"], fixture["evidence"], fixture["values"])
+            for leaf in (progress.CACHE_MARKER, progress.RUNTIME_BINDING, progress.LEDGER):
+                self.assertTrue((fixture["cache"] / leaf).is_file())
+
+    def test_progress_compact_preflight_does_not_embed_large_original_marker(self):
+        import compilation_progress as progress
+        with tempfile.TemporaryDirectory(prefix="p196-synthetic-progress-") as name:
+            fixture = progress_fixture(Path(name), padding_bytes=1024 * 1024 + 1)
+            self.assertGreater(len(fixture["marker_raw"]), 1024 * 1024)
+            with mock.patch.object(progress, "DONOR", fixture["donor"]):
+                staged = progress.stage_progress(fixture["repo"], fixture["evidence"], fixture["values"])
+                receipt = progress_receipt(fixture, staged)
+                body = encoded(receipt)
+                self.assertLess(len(body), 1024 * 1024)
+                self.assertEqual(set(receipt["previous_marker"]), {"bytes", "sha256", "git_blob"})
+                expected = progress.retained_progress(fixture["evidence"], receipt, {
+                    "runtime_contract": {"compiler_policy": fixture["policy"]}})
+                self.assertEqual(expected, progress.build_only(fixture["census"]))
+
+    def test_progress_runtime_preflight_requires_build_only_and_retained_originals(self):
+        import compilation_progress as progress
+        with tempfile.TemporaryDirectory(prefix="p196-synthetic-progress-") as name:
+            fixture = progress_fixture(Path(name))
+            with mock.patch.object(progress, "DONOR", fixture["donor"]):
+                staged = progress.stage_progress(fixture["repo"], fixture["evidence"], fixture["values"])
+                receipt = progress_receipt(fixture, staged)
+                (fixture["evidence"] / "cache-source-check.json").write_bytes(encoded(receipt))
+                binding = {"runtime_contract": {"compiler_policy": fixture["policy"]}}
+                result = progress.runtime_preflight(
+                    fixture["repo"], fixture["evidence"], binding,
+                    receipt["policy_binding"], receipt["root_policy_authorization"], fixture["policy"])
+                self.assertEqual(result["status"], progress.RUNTIME_STATUS)
+                self.assertFalse(result["inherited_replay_acceptance"])
+                self.assertFalse(result["native_acceptance"])
+
+    def test_progress_runtime_rejects_reintroduced_marker_binding_or_ledger(self):
+        import compilation_progress as progress
+        for leaf in (progress.CACHE_MARKER, progress.RUNTIME_BINDING, progress.LEDGER):
+            with self.subTest(leaf=leaf), tempfile.TemporaryDirectory(prefix="p196-synthetic-progress-") as name:
+                fixture = progress_fixture(Path(name))
+                with mock.patch.object(progress, "DONOR", fixture["donor"]):
+                    staged = progress.stage_progress(fixture["repo"], fixture["evidence"], fixture["values"])
+                    receipt = progress_receipt(fixture, staged)
+                    (fixture["evidence"] / "cache-source-check.json").write_bytes(encoded(receipt))
+                    (fixture["cache"] / leaf).write_bytes(b"synthetic old metadata returned\n")
+                    with self.assertRaises(ValueError):
+                        progress.runtime_preflight(
+                            fixture["repo"], fixture["evidence"],
+                            {"runtime_contract": {"compiler_policy": fixture["policy"]}},
+                            receipt["policy_binding"], receipt["root_policy_authorization"], fixture["policy"])
+
+
+    def test_progress_relation_rejects_changed_source_runtime_or_unchanged_control(self):
+        import compilation_progress as progress
+        original = source_fixture()
+        original.update(
+            runtime_contract={"compiler_policy": runtime.compiler_policy()},
+            native_command=["synthetic unchanged full command"],
+            cache_epoch=guard.CACHE_EPOCH,
+            compiler_policy_execution=guard.execution_contract(original["source"]),
+            control_files={name: {"bytes": 1, "sha256": "a" * 64} for name in
+                           guard.CONTROL_NAMES - {"compilation_progress.py", "cache_metadata_preflight.py"}})
+        current = copy.deepcopy(original)
+        for name in ("compilation_progress.py", "cache_metadata_preflight.py"):
+            current["control_files"][name] = {"bytes": 2, "sha256": "b" * 64}
+        config = copy.deepcopy(progress.DONOR)
+        config["candidate"] = {"commit": original["candidate_commit"], "tree": original["candidate_tree"]}
+        config["source_counts"] = original["source"]["counts"]
+        verifier = original["source"]["native_inputs"]["tools/verify.py"]["sha256"]
+        with mock.patch.object(progress, "DONOR", config), mock.patch.object(guard, "VERIFIER_SHA256", verifier):
+            progress.require_donor_relation(current, original)
+            for kind in ("candidate", "source", "runtime", "command", "control"):
+                with self.subTest(kind=kind):
+                    changed = copy.deepcopy(current)
+                    if kind == "candidate":
+                        changed["candidate_commit"] = "3" * 40
+                    elif kind == "source":
+                        changed["source"]["registry_sha256"] = "f" * 64
+                    elif kind == "runtime":
+                        changed["runtime_contract"]["compiler_policy"]["compiler_argv_prefix"] = ["-j2"]
+                    elif kind == "command":
+                        changed["native_command"].append("--changed")
+                    else:
+                        changed["control_files"]["prepare_runtime.py"]["sha256"] = "e" * 64
+                    with self.assertRaises(ValueError):
+                        progress.require_donor_relation(changed, original)
+
+    def test_progress_authority_cannot_be_inferred_from_an_empty_or_fresh_grant(self):
+        import compilation_progress as progress
+        binding = source_fixture()
+        with mock.patch.object(progress, "load_donor",
+                               side_effect=AssertionError("No donor read before a valid continuation grant")):
+            for auth in ({}, {"status": "ROOT_AUTHORIZED_SINGLE_FRESH_POLICY_FULL_ATTEMPT",
+                              "compilation_progress_only": False}):
+                with self.subTest(auth=auth), self.assertRaises(ValueError):
+                    progress.require_authorized(binding, auth)
+
+    def test_progress_then_unchanged_runtime_starts_genuinely_fresh_replay(self):
+        import compilation_progress as progress
+        verifier_bytes = b"# synthetic verifier, never executed\n"
+        verifier_sha = hashlib.sha256(verifier_bytes).hexdigest()
+        with tempfile.TemporaryDirectory(prefix="p196-synthetic-progress-") as name, \
+             mock.patch.object(guard, "VERIFIER_SHA256", verifier_sha), \
+             mock.patch.object(progress, "VERIFIER_SHA256", verifier_sha):
+            fixture = progress_fixture(Path(name))
+            (fixture["repo"] / "tools").mkdir()
+            (fixture["repo"] / "tools/verify.py").write_bytes(verifier_bytes)
+            (fixture["evidence"] / "runtime").mkdir()
+            with mock.patch.object(progress, "DONOR", fixture["donor"]):
+                staged = progress.stage_progress(fixture["repo"], fixture["evidence"], fixture["values"])
+                receipt = progress_receipt(fixture, staged)
+                (fixture["evidence"] / "cache-source-check.json").write_bytes(encoded(receipt))
+                binding = {"runtime_contract": {"compiler_policy": fixture["policy"]}}
+                setup = progress.runtime_preflight(
+                    fixture["repo"], fixture["evidence"], binding,
+                    receipt["policy_binding"], receipt["root_policy_authorization"], fixture["policy"])
+                actual = {"lean": {"native": {"sha256": "1" * 64}},
+                          "checker_native": {"sha256": "2" * 64}}
+                actual["replay_cache"] = runtime.bind_replay_cache(
+                    fixture["repo"], fixture["evidence"] / "runtime", actual)
+                actual["compiler_policy_transition"] = setup
+                progress.validate_before(
+                    fixture["repo"], fixture["evidence"], binding, fixture["runtime_key"],
+                    actual, receipt, receipt["policy_binding"], receipt["root_policy_authorization"])
+                guard.require_fresh_replay_start(
+                    fixture["repo"], fixture["evidence"], actual, fixture["policy"])
+                self.assertFalse(actual["replay_cache"]["previous_binding_matches"])
+                self.assertIsNone(actual["replay_cache"]["retained_previous_binding"])
+                self.assertEqual(actual["replay_cache"]["action"], "fresh-ledger-required")
+                actual["replay_cache"]["previous_binding_matches"] = True
+                with self.assertRaises(ValueError):
+                    guard.require_fresh_replay_start(
+                        fixture["repo"], fixture["evidence"], actual, fixture["policy"])
 
 
 def main():

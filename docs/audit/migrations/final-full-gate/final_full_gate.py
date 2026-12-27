@@ -29,6 +29,7 @@ CONTROL_FILES = (
     "run_phase.py", "vendor/check_composed_evidence.py",
     "vendor/registry_fragments.py", "workflow.yml.in",
     "compiler_policy_transition.py", "test_compiler_policy_transition.py", "literal_audit_validation.py",
+    "compilation_progress.py", "cache_metadata_preflight.py",
 )
 TOOLCHAIN = "leanprover/lean4:v4.19.0"
 LEAN_COMMIT = "6caaee842e9495688c1567e78c0e68dbb96942aa"
@@ -218,7 +219,7 @@ def seal(root, commit, tree, destination, cache_epoch):
                              "checker_commit": CHECKER_COMMIT, "wall_seconds_per_file": 1200,
                              "cpu_seconds_per_file": 1200, "virtual_memory_kib": 8388608,
                              "stack_kib": 65536, "compiler_policy": compiler_policy()},
-        "compiler_policy_execution": policy_guard.execution_contract(state),
+        "compiler_policy_execution": policy_guard.execution_contract(state, policy_guard.PROGRESS_MODE),
         "native_command": ["<observed-python-executable>", "-B", "tools/verify.py",
                            "--report-json", "<outside-evidence>/final-verification.json"],
         "main_updated": False,
@@ -235,7 +236,9 @@ def load_binding(path):
     source = policy_guard.source_contract(binding)
     require(binding.get("runtime_contract", {}).get("compiler_policy") == compiler_policy()
             and binding.get("cache_epoch") == policy_guard.CACHE_EPOCH
-            and binding.get("compiler_policy_execution") == policy_guard.execution_contract(source),
+            and type(binding.get("compiler_policy_execution")) is dict
+            and binding["compiler_policy_execution"] == policy_guard.execution_contract(
+                source, binding["compiler_policy_execution"].get("mode")),
             "Complete current source or explicit compiler policy differs")
     expected = os.environ.get("P196_FINAL_BINDING_SHA256")
     if expected is not None:
@@ -298,6 +301,14 @@ def cache_contents(cache):
 def cache_check(root, binding_path, evidence):
     binding = load_binding(binding_path)
     _bound, policy_binding, policy_authorization = policy_guard.authorize(binding_path)
+    if binding["compiler_policy_execution"]["mode"] == policy_guard.PROGRESS_MODE:
+        from compilation_progress import cache_check as progress_cache_check
+        evidence = evidence_directory(root, evidence)
+        summary = assert_source(root, binding)
+        literal_audits.before(root, binding, evidence)
+        return progress_cache_check(root, evidence, binding, summary, policy_binding,
+                                    policy_authorization,
+                                    file_identity(evidence / "literal-audits-before.json"))
     policy_guard.require_empty_cache(root)
     evidence = evidence_directory(root, evidence)
     summary = assert_source(root, binding)
@@ -402,19 +413,24 @@ def before(root, binding_path, evidence):
     check_environment(binding, runtime)
     cache = strict_json(evidence / "cache-source-check.json")
     require(cache["cache_source"] == cache_source(binding, binding_path), "Cache preflight binding differs")
-    require(cache["action"] == "fresh-empty-project-cache" and cache["previous_marker"] is None
-            and cache.get("compiler_policy") == compiler_policy()
-            and cache.get("policy_binding") == policy_binding
-            and cache.get("root_policy_authorization") == policy_authorization,
-            "Only the actual fresh-cache policy preflight is admitted")
-    setup = runtime.get("compiler_policy_transition", {})
-    cache_pin, _ = policy_guard.read_file(evidence / "cache-source-check.json", 1024 * 1024)
-    require(setup.get("status") == "AUTHORIZED_FRESH_COMPILER_POLICY_RUNTIME_SETUP"
-            and setup.get("binding") == policy_binding and setup.get("preflight") == cache_pin
-            and setup.get("root_authorization") == policy_authorization
-            and setup.get("compiler_policy") == compiler_policy()
-            and setup.get("inherited_replay_acceptance") is False,
-            "Runtime did not consume the actual fresh source-policy preflight")
+    if binding["compiler_policy_execution"]["mode"] == policy_guard.PROGRESS_MODE:
+        from compilation_progress import validate_before
+        validate_before(root, evidence, binding, runtime_key, runtime, cache,
+                        policy_binding, policy_authorization)
+    else:
+        require(cache["action"] == "fresh-empty-project-cache" and cache["previous_marker"] is None
+                and cache.get("compiler_policy") == compiler_policy()
+                and cache.get("policy_binding") == policy_binding
+                and cache.get("root_policy_authorization") == policy_authorization,
+                "Only the actual fresh-cache policy preflight is admitted")
+        setup = runtime.get("compiler_policy_transition", {})
+        cache_pin, _ = policy_guard.read_file(evidence / "cache-source-check.json", 1024 * 1024)
+        require(setup.get("status") == "AUTHORIZED_FRESH_COMPILER_POLICY_RUNTIME_SETUP"
+                and setup.get("binding") == policy_binding and setup.get("preflight") == cache_pin
+                and setup.get("root_authorization") == policy_authorization
+                and setup.get("compiler_policy") == compiler_policy()
+                and setup.get("inherited_replay_acceptance") is False,
+                "Runtime did not consume the actual fresh source-policy preflight")
     policy_guard.require_fresh_replay_start(root, evidence, runtime, compiler_policy())
     require(cache["literal_audit_inputs"] == file_identity(evidence / "literal-audits-before.json"),
             "Pinned literal audit preflight changed")

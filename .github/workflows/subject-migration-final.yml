@@ -8,6 +8,7 @@ on:
       - docs/audit/migrations/final-full-gate/**
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: p196-physical-subject-migration
   cancel-in-progress: false
@@ -15,10 +16,11 @@ defaults:
   run:
     shell: bash --noprofile --norc -e -o pipefail {0}
 env:
+  P196_COMPILER_EXECUTION_MODE: same-policy-build-progress
   P196_CANDIDATE_COMMIT: b1e3256cd05f573762fefa5334cecea0c20a0251
   P196_CANDIDATE_TREE: b1699d43d2900b2fa13f8a2cc5aea71da4fae7a6
-  P196_FINAL_BINDING_SHA256: 3c7eed9f867b6b75131a7210f542abcf039c4d11497c8ad1b3cc4d8038b44871
-  P196_COMPILER_POLICY_AUTHORIZATION_SHA256: e7923bc4e47c4111a622cdb4a1b70f1295fd87266bfc80ec43e608d8706720c9
+  P196_FINAL_BINDING_SHA256: c1b758a6d9df3b53fe53eaec2ee690dc73957985d22c0deaeacb754fdf73825a
+  P196_COMPILER_POLICY_AUTHORIZATION_SHA256: 3043660dfd73504a4869e105415e814e01ac2ee19c358d6b0408ed243a9a3859
   P196_CONTROL: ${{ github.workspace }}/.migration-control/docs/audit/migrations/final-full-gate
   P196_BINDING: ${{ github.workspace }}/.migration-control/docs/audit/migrations/final-full-gate/final-binding.json
   PYTHONDONTWRITEBYTECODE: "1"
@@ -77,6 +79,8 @@ jobs:
       - name: Authenticate controller before execution
         id: control_integrity
         timeout-minutes: 1
+        env:
+          P196_CACHE_READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           "$P196_PYTHON" -I -B - <<'PY'
           import hashlib, json, os
@@ -101,6 +105,8 @@ jobs:
               raise SystemExit('Unexpected controller bytecode')
           PY
           "$P196_PYTHON" -I -B "$P196_CONTROL/compiler_policy_transition.py" authorize --binding "$P196_BINDING"
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 45 cache-metadata-phase -- \
+            "$P196_PYTHON" -I -B "$P196_CONTROL/cache_metadata_preflight.py"
       - name: Run finite synthetic compiler-policy boundary tests
         id: policy_tests
         timeout-minutes: 1
@@ -116,10 +122,25 @@ jobs:
           path: repository
           fetch-depth: 1
           persist-credentials: false
-      - name: Authenticate complete source and require empty project cache
+      - name: Restore only the exact original same-policy build cache
+        id: cache_restore
+        uses: actions/cache/restore@v4
+        timeout-minutes: 2
+        with:
+          path: |
+            repository/lean/.lake/build
+            repository/lean/.lake/kernel-replay-ok.json
+            repository/lean/.lake/p196-runtime-binding.json
+            repository/lean/.lake/p196-final-source-cache.json
+          key: p196-final-j1-fresh-3c7eed9f867b6b75131a7210f542abcf039c4d11497c8ad1b3cc4d8038b44871-52023451903-1
+          fail-on-cache-miss: true
+      - name: Authenticate complete source and restored build progress
         id: cache_guard
         working-directory: repository
         timeout-minutes: 4
+        env:
+          P196_RESTORED_CACHE_HIT: ${{ steps.cache_restore.outputs.cache-hit }}
+          P196_RESTORED_CACHE_KEY: ${{ steps.cache_restore.outputs.cache-matched-key }}
         run: |
           unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
           "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 210 cache-preflight -- \
@@ -585,7 +606,7 @@ jobs:
           "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 210 cache-save-phase -- \
             "$P196_PYTHON" -B "$P196_CONTROL/final_full_gate.py" cache-save \
               --root "$GITHUB_WORKSPACE/repository" --binding "$P196_BINDING" --evidence "$P196_EVIDENCE"
-      - name: Save new-policy source-and-runtime-bound progress after this attempt
+      - name: Save same-policy progress with this actual continuation binding
         id: cache_save
         if: ${{ always() && steps.cache_save_guard.outcome == 'success' }}
         uses: actions/cache/save@v4
@@ -596,7 +617,7 @@ jobs:
             repository/lean/.lake/kernel-replay-ok.json
             repository/lean/.lake/p196-runtime-binding.json
             repository/lean/.lake/p196-final-source-cache.json
-          key: p196-final-j1-fresh-${{ env.P196_FINAL_BINDING_SHA256 }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: p196-final-j1-progress-${{ env.P196_FINAL_BINDING_SHA256 }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Preserve actual step outcomes
         id: outcomes
         if: always()
