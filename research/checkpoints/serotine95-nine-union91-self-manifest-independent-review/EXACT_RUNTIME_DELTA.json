@@ -1,0 +1,370 @@
+{
+  "schema": "p196-independent-union91-self-manifest-delta-v1",
+  "restorer": {
+    "before": {
+      "bytes": 31720,
+      "sha256": "8eba6770f92c1852355d5a4c6c815636fbc42a78b94895cc0bfc2201ff57f7ac",
+      "git_blob": "0da2184b4c3101af2645abef0d7a4324d527a7a7"
+    },
+    "after": {
+      "bytes": 32925,
+      "sha256": "cce05e85d662864e72e9bb9d408fb24d5bf2eba09ae2d7ed5efa6ff0f379c477",
+      "git_blob": "7bec140a3eb475bfd29ebc97eb08dab08e7595d9"
+    },
+    "byte_delta": 1205,
+    "frames": [
+      {
+        "name": "read_frozen_inventory_bytes",
+        "before": "    inventory = read_json(here / \"CARRIER85_INVENTORY.json\")\n",
+        "after": "    inventory_raw = (here / \"CARRIER85_INVENTORY.json\").read_bytes()\n    inventory = parse(inventory_raw)\n"
+      },
+      {
+        "name": "pin_exact_self_manifest_and_extend_copy",
+        "before": "    selected = validate_authorities(here, union, inventory, native)\n",
+        "after": "    checksum_name = \"SHA256SUMS.json\"\n    require(checksum_name not in inventory, \"Checksum inventory must exclude its own member\")\n    require(pins(inventory_raw) == {\"bytes\": 111032,\n        \"sha256\": \"bdabafc2d9397caabc41396799105d1a16ce4e6756faf722f0093e2bd14ae04a\",\n        \"git_blob\": \"3f02e3eb0118670b5197d325f79217d3fb2d56c2\"}, \"Frozen checksum manifest differs\")\n    archive_inventory = dict(inventory)\n    archive_inventory[checksum_name] = {\"bytes\": len(inventory_raw), \"sha256\": sha(inventory_raw)}\n    selected = validate_authorities(here, union, inventory, native)\n"
+      },
+      {
+        "name": "separate_self_manifest_from_provider_roles",
+        "before": "    require(len(wanted) == 170 and len(metadata_names) == 14, \"Unexpected selected carrier role count\")\n",
+        "after": "    require(len(wanted) == 170 and len(metadata_names) == 14, \"Unexpected selected carrier role count\")\n    require(checksum_name not in wanted and checksum_name not in metadata_names, \"Checksum member overlaps selected roles\")\n    metadata_names.add(checksum_name)\n"
+      },
+      {
+        "name": "verify_all_payloads_plus_exact_self_manifest",
+        "before": "                require(name in inventory and name not in observed, \"Unexpected or duplicate carrier member\")\n                expected = inventory[name]\n",
+        "after": "                require(name in archive_inventory and name not in observed, \"Unexpected or duplicate carrier member\")\n                expected = archive_inventory[name]\n"
+      },
+      {
+        "name": "compare_complete_self_manifest_body",
+        "before": "                        metadata[name] = data\n",
+        "after": "                        if name == checksum_name:\n                            require(data == inventory_raw, \"Carrier checksum manifest bytes differ\")\n                        metadata[name] = data\n"
+      },
+      {
+        "name": "require_complete_606_member_set",
+        "before": "    require(observed == set(inventory) and total == manifest[\"expected_regular_file_bytes\"], \"Incomplete whole archive verification\")\n",
+        "after": "    require(observed == set(archive_inventory) and\n        total == manifest[\"expected_regular_file_bytes\"] + len(inventory_raw), \"Incomplete whole archive verification\")\n    require(metadata[checksum_name] == inventory_raw, \"Missing or changed checksum manifest\")\n"
+      },
+      {
+        "name": "distinguish_physical_archive_and_payload_inventory",
+        "before": "        \"parts\": 8, \"regular_members\": len(observed), \"regular_file_bytes\": total,\n",
+        "after": "        \"parts\": 8, \"regular_members\": len(observed), \"regular_file_bytes\": total,\n        \"inventory_members\": len(inventory), \"inventory_file_bytes\": manifest[\"expected_regular_file_bytes\"],\n        \"checksum_manifest\": {\"member\": checksum_name, **pins(inventory_raw)},\n"
+      }
+    ],
+    "forward_exact": true,
+    "inverse_exact": true,
+    "preamble_unchanged": true,
+    "block_names_unchanged": true,
+    "changed_blocks": [
+      "restore_carrier"
+    ],
+    "before_restore_carrier": "def restore_carrier(here, context, work, evidence, union, root, fetched, reads):\n    manifest = read_json(here / \"CARRIER85_MANIFEST.json\")\n    inventory = read_json(here / \"CARRIER85_INVENTORY.json\")\n    native = read_json(here / \"CARRIER85_NATIVE_ACCEPTANCES.json\")\n    require(len(inventory) == manifest[\"expected_regular_members\"] == 605, \"Whole inventory count differs\")\n    require(sum(x[\"bytes\"] for x in inventory.values()) == manifest[\"expected_regular_file_bytes\"] == 105944620, \"Whole inventory size differs\")\n    require(manifest[\"max_decompressed_bytes\"] == 134217728 and manifest[\"max_member_bytes\"] == 13922984 and manifest[\"max_part_bytes\"] == 4194304, \"Carrier caps differ\")\n    selected = validate_authorities(here, union, inventory, native)\n    wanted = {}\n    for row in selected:\n        for role in (\"source\", \"object\"):\n            name = row[role][\"member\"]\n            require(name not in wanted, \"Duplicate selected carrier member\")\n            wanted[name] = (row, role)\n    metadata_names = {x[\"member\"] for x in native[\"records\"]}\n    for item in native[\"records\"]:\n        metadata_names.update(item[\"stage_prefix\"] + name for name in item[\"record\"][\"actual_stage_receipts\"])\n    require(len(wanted) == 170 and len(metadata_names) == 14, \"Unexpected selected carrier role count\")\n    archive = assemble_archive(here, work, evidence, manifest, root, fetched, reads)\n    observed, installed, metadata = set(), {}, {}\n    total, selected_bytes, entries = 0, 0, 0\n    with archive.open(\"rb\") as compressed, gzip.GzipFile(fileobj=compressed, mode=\"rb\") as stream:\n        bounded = BoundedReader(stream, manifest[\"max_decompressed_bytes\"])\n        with tarfile.open(fileobj=bounded, mode=\"r|\") as tar:\n            for member in tar:\n                entries += 1\n                require(entries <= 4096, \"Too many carrier entries\")\n                name = str(relative(member.name))\n                if member.isdir():\n                    require(any(path.startswith(name + \"/\") for path in inventory), \"Unbound archive directory\")\n                    continue\n                require(member.isfile() and not member.issparse(), \"Nonregular or sparse carrier member\")\n                require(name in inventory and name not in observed, \"Unexpected or duplicate carrier member\")\n                expected = inventory[name]\n                require(member.size == expected[\"bytes\"] and member.size <= manifest[\"max_member_bytes\"], \"Carrier member size differs\")\n                source = tar.extractfile(member)\n                require(source is not None, \"Missing carrier member stream\")\n                digest, count, chunks = hashlib.sha256(), 0, []\n                keep = name in wanted or name in metadata_names\n                while True:\n                    block = source.read(min(1024 * 1024, expected[\"bytes\"] + 1 - count))\n                    if not block:\n                        break\n                    count += len(block)\n                    require(count <= expected[\"bytes\"], \"Carrier member overflow\")\n                    digest.update(block)\n                    if keep:\n                        chunks.append(block)\n                require(count == expected[\"bytes\"] and digest.hexdigest() == expected[\"sha256\"], \"Carrier member bytes differ\")\n                observed.add(name)\n                total += count\n                if keep:\n                    data = b\"\".join(chunks)\n                    selected_bytes += len(data)\n                    require(selected_bytes <= 67108864, \"Selected carrier material exceeds bounded budget\")\n                    if name in wanted:\n                        row, role = wanted[name]\n                        installed.setdefault(row[\"module\"], {})[role] = install(context, row, role, data)\n                    else:\n                        require(len(data) <= 1048576, \"Original receipt exceeds JSON/log cap\")\n                        metadata[name] = data\n                        write_new(evidence / \"carrier85-original-evidence\" / relative(name), data)\n        while bounded.read(1024 * 1024):\n            pass\n        decompressed = bounded.total\n    require(observed == set(inventory) and total == manifest[\"expected_regular_file_bytes\"], \"Incomplete whole archive verification\")\n    require(set(installed) == {row[\"module\"] for row in selected} and all(set(x) == {\"source\", \"object\"} for x in installed.values()), \"Incomplete carrier provider restoration\")\n    for item in native[\"records\"]:\n        raw = metadata[item[\"member\"]]\n        require(pins(raw) == item[\"pin\"] and parse(raw) == item[\"record\"], \"Actual accepted receipt differs from frozen original\")\n        for name, pin in item[\"record\"][\"actual_stage_receipts\"].items():\n            raw = metadata[item[\"stage_prefix\"] + name]\n            require({\"bytes\": len(raw), \"sha256\": sha(raw)} == pin, \"Actual original stage bytes differ\")\n    return {\"status\": \"VERIFIED_GIT_CARRIER_SOURCE_OBJECTS\", \"provider_count\": 85,\n        \"whole_archive\": {\"bytes\": manifest[\"bytes\"], \"sha256\": manifest[\"sha256\"]},\n        \"parts\": 8, \"regular_members\": len(observed), \"regular_file_bytes\": total,\n        \"decompressed_bytes\": decompressed, \"selected_bytes\": selected_bytes, \"providers\": installed,\n        \"existing_keys_matched\": 83, \"native_records_matched\": 2, \"canonical_keys_recomputed\": 0,\n        \"old_proof_processes\": 0, \"original_artifact_requests\": 0}\n\n",
+    "after_restore_carrier": "def restore_carrier(here, context, work, evidence, union, root, fetched, reads):\n    manifest = read_json(here / \"CARRIER85_MANIFEST.json\")\n    inventory_raw = (here / \"CARRIER85_INVENTORY.json\").read_bytes()\n    inventory = parse(inventory_raw)\n    native = read_json(here / \"CARRIER85_NATIVE_ACCEPTANCES.json\")\n    require(len(inventory) == manifest[\"expected_regular_members\"] == 605, \"Whole inventory count differs\")\n    require(sum(x[\"bytes\"] for x in inventory.values()) == manifest[\"expected_regular_file_bytes\"] == 105944620, \"Whole inventory size differs\")\n    require(manifest[\"max_decompressed_bytes\"] == 134217728 and manifest[\"max_member_bytes\"] == 13922984 and manifest[\"max_part_bytes\"] == 4194304, \"Carrier caps differ\")\n    checksum_name = \"SHA256SUMS.json\"\n    require(checksum_name not in inventory, \"Checksum inventory must exclude its own member\")\n    require(pins(inventory_raw) == {\"bytes\": 111032,\n        \"sha256\": \"bdabafc2d9397caabc41396799105d1a16ce4e6756faf722f0093e2bd14ae04a\",\n        \"git_blob\": \"3f02e3eb0118670b5197d325f79217d3fb2d56c2\"}, \"Frozen checksum manifest differs\")\n    archive_inventory = dict(inventory)\n    archive_inventory[checksum_name] = {\"bytes\": len(inventory_raw), \"sha256\": sha(inventory_raw)}\n    selected = validate_authorities(here, union, inventory, native)\n    wanted = {}\n    for row in selected:\n        for role in (\"source\", \"object\"):\n            name = row[role][\"member\"]\n            require(name not in wanted, \"Duplicate selected carrier member\")\n            wanted[name] = (row, role)\n    metadata_names = {x[\"member\"] for x in native[\"records\"]}\n    for item in native[\"records\"]:\n        metadata_names.update(item[\"stage_prefix\"] + name for name in item[\"record\"][\"actual_stage_receipts\"])\n    require(len(wanted) == 170 and len(metadata_names) == 14, \"Unexpected selected carrier role count\")\n    require(checksum_name not in wanted and checksum_name not in metadata_names, \"Checksum member overlaps selected roles\")\n    metadata_names.add(checksum_name)\n    archive = assemble_archive(here, work, evidence, manifest, root, fetched, reads)\n    observed, installed, metadata = set(), {}, {}\n    total, selected_bytes, entries = 0, 0, 0\n    with archive.open(\"rb\") as compressed, gzip.GzipFile(fileobj=compressed, mode=\"rb\") as stream:\n        bounded = BoundedReader(stream, manifest[\"max_decompressed_bytes\"])\n        with tarfile.open(fileobj=bounded, mode=\"r|\") as tar:\n            for member in tar:\n                entries += 1\n                require(entries <= 4096, \"Too many carrier entries\")\n                name = str(relative(member.name))\n                if member.isdir():\n                    require(any(path.startswith(name + \"/\") for path in inventory), \"Unbound archive directory\")\n                    continue\n                require(member.isfile() and not member.issparse(), \"Nonregular or sparse carrier member\")\n                require(name in archive_inventory and name not in observed, \"Unexpected or duplicate carrier member\")\n                expected = archive_inventory[name]\n                require(member.size == expected[\"bytes\"] and member.size <= manifest[\"max_member_bytes\"], \"Carrier member size differs\")\n                source = tar.extractfile(member)\n                require(source is not None, \"Missing carrier member stream\")\n                digest, count, chunks = hashlib.sha256(), 0, []\n                keep = name in wanted or name in metadata_names\n                while True:\n                    block = source.read(min(1024 * 1024, expected[\"bytes\"] + 1 - count))\n                    if not block:\n                        break\n                    count += len(block)\n                    require(count <= expected[\"bytes\"], \"Carrier member overflow\")\n                    digest.update(block)\n                    if keep:\n                        chunks.append(block)\n                require(count == expected[\"bytes\"] and digest.hexdigest() == expected[\"sha256\"], \"Carrier member bytes differ\")\n                observed.add(name)\n                total += count\n                if keep:\n                    data = b\"\".join(chunks)\n                    selected_bytes += len(data)\n                    require(selected_bytes <= 67108864, \"Selected carrier material exceeds bounded budget\")\n                    if name in wanted:\n                        row, role = wanted[name]\n                        installed.setdefault(row[\"module\"], {})[role] = install(context, row, role, data)\n                    else:\n                        require(len(data) <= 1048576, \"Original receipt exceeds JSON/log cap\")\n                        if name == checksum_name:\n                            require(data == inventory_raw, \"Carrier checksum manifest bytes differ\")\n                        metadata[name] = data\n                        write_new(evidence / \"carrier85-original-evidence\" / relative(name), data)\n        while bounded.read(1024 * 1024):\n            pass\n        decompressed = bounded.total\n    require(observed == set(archive_inventory) and\n        total == manifest[\"expected_regular_file_bytes\"] + len(inventory_raw), \"Incomplete whole archive verification\")\n    require(metadata[checksum_name] == inventory_raw, \"Missing or changed checksum manifest\")\n    require(set(installed) == {row[\"module\"] for row in selected} and all(set(x) == {\"source\", \"object\"} for x in installed.values()), \"Incomplete carrier provider restoration\")\n    for item in native[\"records\"]:\n        raw = metadata[item[\"member\"]]\n        require(pins(raw) == item[\"pin\"] and parse(raw) == item[\"record\"], \"Actual accepted receipt differs from frozen original\")\n        for name, pin in item[\"record\"][\"actual_stage_receipts\"].items():\n            raw = metadata[item[\"stage_prefix\"] + name]\n            require({\"bytes\": len(raw), \"sha256\": sha(raw)} == pin, \"Actual original stage bytes differ\")\n    return {\"status\": \"VERIFIED_GIT_CARRIER_SOURCE_OBJECTS\", \"provider_count\": 85,\n        \"whole_archive\": {\"bytes\": manifest[\"bytes\"], \"sha256\": manifest[\"sha256\"]},\n        \"parts\": 8, \"regular_members\": len(observed), \"regular_file_bytes\": total,\n        \"inventory_members\": len(inventory), \"inventory_file_bytes\": manifest[\"expected_regular_file_bytes\"],\n        \"checksum_manifest\": {\"member\": checksum_name, **pins(inventory_raw)},\n        \"decompressed_bytes\": decompressed, \"selected_bytes\": selected_bytes, \"providers\": installed,\n        \"existing_keys_matched\": 83, \"native_records_matched\": 2, \"canonical_keys_recomputed\": 0,\n        \"old_proof_processes\": 0, \"original_artifact_requests\": 0}\n\n",
+    "unchanged_blocks": [
+      {
+        "name": "require",
+        "bytes": 84,
+        "sha256": "2429c987aa496b6407da2d32d33685b1ebf5dc8b61b5bf95d1f68e0457a22745",
+        "git_blob": "c08ef2b66df4e5894ffe9d75cc089a301e6493c5"
+      },
+      {
+        "name": "sha",
+        "bytes": 60,
+        "sha256": "62ec5d555c55f75044d8903e6cbafe3f181a87304d3b26eb63e8abe9318134ab",
+        "git_blob": "5a6927c8efa3dc8ee557ff5a841fb3e0f7a3772f"
+      },
+      {
+        "name": "git_blob",
+        "bytes": 108,
+        "sha256": "6017364ee05f16bebedae3ff66a63008f8ed95b32181a45443a01bd61a1df0fa",
+        "git_blob": "a6e39ce3927c45ca02dbe8f816337f0719ef5d08"
+      },
+      {
+        "name": "pins",
+        "bytes": 98,
+        "sha256": "80c41f9dbf5e84ec66009b7d135129b3089d35f79719b51307b5f1f2c21d3419",
+        "git_blob": "ab9245a8d04f60c8f7a521d0feabd073c2a9947c"
+      },
+      {
+        "name": "no_duplicates",
+        "bytes": 175,
+        "sha256": "16e9472a6968c0d139c987afa689e7a3c9ae1372cc56c7a643dd6f962c1bb385",
+        "git_blob": "bf3449642630ef77a230158cb91a9f2cd4cb0ebd"
+      },
+      {
+        "name": "parse",
+        "bytes": 95,
+        "sha256": "b6aebd42e85e62b12f24b024babc19fb4dd88aa9a7054f8b9cb0038c286b2614",
+        "git_blob": "49bb7d18b902b79a02b6f4f1f1cbbaf182af51a6"
+      },
+      {
+        "name": "read_json",
+        "bytes": 64,
+        "sha256": "dfa090d96e030afad9492ea323556e7a089593cb6b6f8e3f30ee81505b0e1b72",
+        "git_blob": "21f0bd6e628a62ff848ac8b7fe3422246ce0e6f2"
+      },
+      {
+        "name": "relative",
+        "bytes": 383,
+        "sha256": "90ebb8561e9de326377fd21e6e95be9f9fb3ee99f69f5bb01f5a4ef2b4100e94",
+        "git_blob": "b389d4bbabc83e98cb73356e6e31f4299ed0d915"
+      },
+      {
+        "name": "module_path",
+        "bytes": 191,
+        "sha256": "d423abadcc27cfa1f5d85f226b4bfa901f6b06ccfe3efc21c72899b627116a00",
+        "git_blob": "19827111ec0d5001e61cf7396384302561095254"
+      },
+      {
+        "name": "write_new",
+        "bytes": 164,
+        "sha256": "0aca57473733251a65f6cf2ad817886f30afe5a97d97f8f71687606031b6f429",
+        "git_blob": "7582bd1bed192e2f20054c15b29c5226e3c71503"
+      },
+      {
+        "name": "write_json",
+        "bytes": 113,
+        "sha256": "7a8d4433783a1529e667d110904e1a536c30d938ad6f7522b9c7db4be17cbefb",
+        "git_blob": "478a9e224c1daf8302788c298c2768b9a8459e64"
+      },
+      {
+        "name": "ensure_commit",
+        "bytes": 660,
+        "sha256": "42de495bb1d1bdde25dfbf0e2835a352d129c995e2f8a8a373b983eb483ced5a",
+        "git_blob": "cff1b10d93af3de78974aa026549e25eca984bd3"
+      },
+      {
+        "name": "git_member",
+        "bytes": 1134,
+        "sha256": "af574c5cdf395f25e09d58070c617d8d6b3db517311b51f7c225a8e6e45bb3b4",
+        "git_blob": "a319b2ba5b34302502537523b966eb7125af2450"
+      },
+      {
+        "name": "BoundedReader",
+        "bytes": 542,
+        "sha256": "caa84db3a45f2778c82f0537ccad5ef6a0c9ed13c3d36e6fb5786e273c913434",
+        "git_blob": "5d636c64049af3b49621117019b389a717409e61"
+      },
+      {
+        "name": "install",
+        "bytes": 772,
+        "sha256": "a42473d7ef06c45f9fa3a6a2bd5147d94604519b612a89701572f54e147325c0",
+        "git_blob": "6a4bcf4c6905baf14aa2a1a7017fa440e1858db5"
+      },
+      {
+        "name": "validate_authorities",
+        "bytes": 3815,
+        "sha256": "55f310d90de33aed38c91746cc47600742001953a9f27a9f868324d8e0736ef2",
+        "git_blob": "ff1c449f5a500f8e78a42da10b312e26fda5953f"
+      },
+      {
+        "name": "assemble_archive",
+        "bytes": 1524,
+        "sha256": "886a07b99446a28a7065beeaa3b0c2a41f7e0134ac2890487141ac20538d719a",
+        "git_blob": "ba9da67f8e03907fa8d03040c4d78c97ce12fbb9"
+      },
+      {
+        "name": "receiving_ready",
+        "bytes": 1273,
+        "sha256": "61500c3142bc368a6ab8a46edf64fcd6f482884beb22244dec7a2887bc57bd9e",
+        "git_blob": "405094ea8ad3fd8833b19d197d2312356d2a84bf"
+      },
+      {
+        "name": "restore_received",
+        "bytes": 9406,
+        "sha256": "5998f629290b55074ce2cc53a8851988e83e2f1845bd1fe4bcaad13acb54d2ec",
+        "git_blob": "738afdb13a344559e1ca3e195a1d7a7d7810a072"
+      },
+      {
+        "name": "restore",
+        "bytes": 5196,
+        "sha256": "209db096b545d323794179382132d0b7d17ccb2da5c1ceb154758da80977df7e",
+        "git_blob": "2928bcd2fa94f5c8665d41b4ea20b71594fa236d"
+      }
+    ]
+  },
+  "controller": {
+    "before": {
+      "bytes": 60596,
+      "sha256": "afc7557b43904cd97ec1e9a6e01accf11ef62ada0a0b11c8968c5a2528dc9381",
+      "git_blob": "2f982550876370a42eb146c9dd294465e7c9ba9e"
+    },
+    "after": {
+      "bytes": 60596,
+      "sha256": "176175f7e0051797b00a300051c918ebf5986147cc7e0398f0169646b8717058",
+      "git_blob": "761dae6b05b974a2ff0c01de89205625f7f9698a"
+    },
+    "frames": [
+      {
+        "name": "only_embedded_restorer_input_pin",
+        "before": " \"restore_union91.py\": {\n  \"bytes\": 31720,\n  \"sha256\": \"8eba6770f92c1852355d5a4c6c815636fbc42a78b94895cc0bfc2201ff57f7ac\"\n }",
+        "after": " \"restore_union91.py\": {\n  \"bytes\": 32925,\n  \"sha256\": \"cce05e85d662864e72e9bb9d408fb24d5bf2eba09ae2d7ed5efa6ff0f379c477\"\n }"
+      }
+    ],
+    "forward_exact": true,
+    "inverse_exact": true,
+    "all27_bodies_unchanged": true,
+    "whole_blocks": [
+      {
+        "name": "sha",
+        "bytes": 60,
+        "sha256": "62ec5d555c55f75044d8903e6cbafe3f181a87304d3b26eb63e8abe9318134ab",
+        "git_blob": "5a6927c8efa3dc8ee557ff5a841fb3e0f7a3772f"
+      },
+      {
+        "name": "digest",
+        "bytes": 187,
+        "sha256": "13ae22d13334aa098ff2bed82cb61bacb3fd05be6fb286db333006c0c244f621",
+        "git_blob": "81fc93f4c1eb76a2b293c5c928632b7ed35dc054"
+      },
+      {
+        "name": "git",
+        "bytes": 82,
+        "sha256": "8a6e8020ce802d0f766ec806c3f27f521e69a6b5003c863541e3127e75921738",
+        "git_blob": "7bc773d08dfa3bc861dac72d1a0e328d1cc4982b"
+      },
+      {
+        "name": "is_hex",
+        "bytes": 124,
+        "sha256": "3c746d4522d9478aff33da2ad84f90e79759001e0a2b45ce4e5b89ec7b14fbe9",
+        "git_blob": "4091f35ce759e64174a708f39cba4696d3cef6ef"
+      },
+      {
+        "name": "relative",
+        "bytes": 207,
+        "sha256": "0f1e49ab585e8cfcefaed515ace6cac276dbfa486d086e98609bccb2c360df0a",
+        "git_blob": "82beb898d8a20fc057ef0b9032a44646dee2e246"
+      },
+      {
+        "name": "put",
+        "bytes": 243,
+        "sha256": "a1671f196cf32cc83ff2a028479ab9e7db51a47d888de50bbef16ca111adb994",
+        "git_blob": "6edb721ddbc3e07cecfec8449429e830a30e6a07"
+      },
+      {
+        "name": "record",
+        "bytes": 116,
+        "sha256": "d77555102e6e43630ce55762d0022765258eca1cd89410333b077631465b23c2",
+        "git_blob": "d3d452a239b63a081da7d95e0f9b697f10b4d37a"
+      },
+      {
+        "name": "check",
+        "bytes": 211,
+        "sha256": "d138e2f3f5184f4cbc745e6b1b10ec28d09f18aede62f6402144e60f89d66919",
+        "git_blob": "af4f3a86d45d198f423b41aafc0acec2810f61a2"
+      },
+      {
+        "name": "file_binding",
+        "bytes": 94,
+        "sha256": "70f612d2432a02df3197faa71a0befe9b12cb1fe57723e145eb95cfecf44f74a",
+        "git_blob": "ff3d368242f7fe335b0073ea6eefeb40ac89d9b5"
+      },
+      {
+        "name": "module_path",
+        "bytes": 176,
+        "sha256": "b7c6bdf1beac7cf76b79cd7c488c3832bd0d7bdaf875dc7c6f6b1e752e3c761a",
+        "git_blob": "a68f7c02ab649424646bc64d97505543a77b4f4d"
+      },
+      {
+        "name": "contains_node",
+        "bytes": 258,
+        "sha256": "c3c4c717d9a136269c8f835378ea4e93ea1278d9fad6e97fdad05f0f868b202d",
+        "git_blob": "85158482c84c86ef834c685f07f73e360441a37b"
+      },
+      {
+        "name": "canonical_json",
+        "bytes": 121,
+        "sha256": "467a6007ae59378d950148d8ca528e12273a2d76c3dbd03a77ebd77646f749a0",
+        "git_blob": "8d4a2ccaaea7f154ab31ffaf5d26ff22773950e0"
+      },
+      {
+        "name": "load_scope",
+        "bytes": 1844,
+        "sha256": "c33543ff6b91fc3a6ef9e2040853f60ad541670d649967899d19f9a0b6ad507c",
+        "git_blob": "2cf2e74cb9895b5ae9e65b4cca410a7df9a3aa0f"
+      },
+      {
+        "name": "review_bytes",
+        "bytes": 578,
+        "sha256": "d3c8e1ef72b63e286e0562e49761da6c90e40d14461198b94df3225f1c36cc87",
+        "git_blob": "2fa28d4364101612e7f0b28ba49b726041d7d014"
+      },
+      {
+        "name": "bind_control_review",
+        "bytes": 2467,
+        "sha256": "a477c58355c4d762b041f4bbfb973482807f2e81e4f048cfd59be64c872e653c",
+        "git_blob": "f6119dbf6d6867bedcfbaab43526bbce3ae7c947"
+      },
+      {
+        "name": "preflight",
+        "bytes": 10238,
+        "sha256": "9e9715b3d3b7a9ad17762995e2a099d82755a2bf25eb52c60ba1bff870dffb40",
+        "git_blob": "518cf3c3cbfb10ce39fd373daa20014c0042aff1"
+      },
+      {
+        "name": "provider_module",
+        "bytes": 287,
+        "sha256": "228dcc60ee34a204132b28a5ea7344989e8621d2a7e7cc2209e7910c49ffc64f",
+        "git_blob": "d25c47d63e5611f803b2e0e25cec7c118414a792"
+      },
+      {
+        "name": "union_module",
+        "bytes": 338,
+        "sha256": "7eafb644656a207b49df6e45dd852099b93e3958e0090997bd35831d2ce82b3a",
+        "git_blob": "9fc1f3a51350eee84ad3640a95e037fe44b417ca"
+      },
+      {
+        "name": "restore_original_imports",
+        "bytes": 5581,
+        "sha256": "375c74d6ff6710ca92f0fca292e7a0a9f57bc5d0b4f7dece1ab9afdff3219820",
+        "git_blob": "e4971ef70135a5b3bebe681a5a8aa96aeec3dd5d"
+      },
+      {
+        "name": "prepare",
+        "bytes": 5392,
+        "sha256": "a0c32cb16ec96798e887e65f5904520a06117b161cb7ac2aa8a3d69f66f14115",
+        "git_blob": "2d0223b384d3162bf40a046b2521776042f8e051"
+      },
+      {
+        "name": "native_limits",
+        "bytes": 352,
+        "sha256": "14561593a0230f08141ef2cd881822afcdce0b3b3a0a8ace5804e30cda9244ec",
+        "git_blob": "5a20ce2eb4d6ee24da8c2ef43005d0a5afedeace"
+      },
+      {
+        "name": "child_limits",
+        "bytes": 185,
+        "sha256": "e8cee3a99c85cfeaf7199255e955f7aa2742a77260124d18cd3bc39430f933ba",
+        "git_blob": "6d42e9a95ea98d5bdd58add5e4a52fba6a35597c"
+      },
+      {
+        "name": "observed_axioms",
+        "bytes": 540,
+        "sha256": "ec9d3ee3e320a4b685f644e9cfe1870d6aa7d225dbeccea0ac4d726fdc29fcc6",
+        "git_blob": "c9a6c4cf5315ca2abe2eea6b1e794df797c388f3"
+      },
+      {
+        "name": "NativeGate",
+        "bytes": 13445,
+        "sha256": "7f5e1e40ecefecdf2720e920aead243c8491401b75e66ab257061ac14156b05b",
+        "git_blob": "8f594bae49d89598018201a979a72f7f4ca5be77"
+      },
+      {
+        "name": "execute",
+        "bytes": 695,
+        "sha256": "31ea466624377ba491408d5700bd0787f943ccf257cf8a5f3106ea298e015ec7",
+        "git_blob": "3295838ddfd56df0dda2f19b3ad3ee63f9b419ce"
+      },
+      {
+        "name": "collect",
+        "bytes": 2922,
+        "sha256": "38f158185292c6c0ca973b57574ac1b95f649ffc16036e90ee5ef8c15279ee63",
+        "git_blob": "7a923366220be551d0224d2b7d98ab86614bba7d"
+      },
+      {
+        "name": "main",
+        "bytes": 641,
+        "sha256": "3c0d15ae4b1388167cc0b065a6ad47ed7902116ca8e7a332f3e5d2b27ca4f09d",
+        "git_blob": "3cbfa8d957cd3804120c791c4d769deb4f7b1eeb"
+      }
+    ]
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "schema": "p196-nine-self-manifest-restoration-delta-v1",
+  "restorer_frames": [
+    {
+      "before": "    inventory = read_json(here / \"CARRIER85_INVENTORY.json\")\n",
+      "after": "    inventory_raw = (here / \"CARRIER85_INVENTORY.json\").read_bytes()\n    inventory = parse(inventory_raw)\n"
+    },
+    {
+      "before": "    selected = validate_authorities(here, union, inventory, native)\n",
+      "after": "    checksum_name = \"SHA256SUMS.json\"\n    require(checksum_name not in inventory, \"Checksum inventory must exclude its own member\")\n    require(pins(inventory_raw) == {\"bytes\": 111032,\n        \"sha256\": \"bdabafc2d9397caabc41396799105d1a16ce4e6756faf722f0093e2bd14ae04a\",\n        \"git_blob\": \"3f02e3eb0118670b5197d325f79217d3fb2d56c2\"}, \"Frozen checksum manifest differs\")\n    archive_inventory = dict(inventory)\n    archive_inventory[checksum_name] = {\"bytes\": len(inventory_raw), \"sha256\": sha(inventory_raw)}\n    selected = validate_authorities(here, union, inventory, native)\n"
+    },
+    {
+      "before": "    require(len(wanted) == 170 and len(metadata_names) == 14, \"Unexpected selected carrier role count\")\n",
+      "after": "    require(len(wanted) == 170 and len(metadata_names) == 14, \"Unexpected selected carrier role count\")\n    require(checksum_name not in wanted and checksum_name not in metadata_names, \"Checksum member overlaps selected roles\")\n    metadata_names.add(checksum_name)\n"
+    },
+    {
+      "before": "                require(name in inventory and name not in observed, \"Unexpected or duplicate carrier member\")\n                expected = inventory[name]\n",
+      "after": "                require(name in archive_inventory and name not in observed, \"Unexpected or duplicate carrier member\")\n                expected = archive_inventory[name]\n"
+    },
+    {
+      "before": "                        require(len(data) <= 1048576, \"Original receipt exceeds JSON/log cap\")\n                        metadata[name] = data\n",
+      "after": "                        require(len(data) <= 1048576, \"Original receipt exceeds JSON/log cap\")\n                        if name == checksum_name:\n                            require(data == inventory_raw, \"Carrier checksum manifest bytes differ\")\n                        metadata[name] = data\n"
+    },
+    {
+      "before": "    require(observed == set(inventory) and total == manifest[\"expected_regular_file_bytes\"], \"Incomplete whole archive verification\")\n",
+      "after": "    require(observed == set(archive_inventory) and\n        total == manifest[\"expected_regular_file_bytes\"] + len(inventory_raw), \"Incomplete whole archive verification\")\n    require(metadata[checksum_name] == inventory_raw, \"Missing or changed checksum manifest\")\n"
+    },
+    {
+      "before": "        \"parts\": 8, \"regular_members\": len(observed), \"regular_file_bytes\": total,\n",
+      "after": "        \"parts\": 8, \"regular_members\": len(observed), \"regular_file_bytes\": total,\n        \"inventory_members\": len(inventory), \"inventory_file_bytes\": manifest[\"expected_regular_file_bytes\"],\n        \"checksum_manifest\": {\"member\": checksum_name, **pins(inventory_raw)},\n"
+    }
+  ],
+  "old_pin": {
+    "bytes": 31720,
+    "sha256": "8eba6770f92c1852355d5a4c6c815636fbc42a78b94895cc0bfc2201ff57f7ac",
+    "git_blob": "0da2184b4c3101af2645abef0d7a4324d527a7a7"
+  },
+  "new_pin": {
+    "bytes": 32925,
+    "sha256": "cce05e85d662864e72e9bb9d408fb24d5bf2eba09ae2d7ed5efa6ff0f379c477",
+    "git_blob": "7bec140a3eb475bfd29ebc97eb08dab08e7595d9"
+  },
+  "payload_inventory_unchanged": true,
+  "carrier_parts_unchanged": true,
+  "producer_inventory_excludes_checksum": true,
+  "self_manifest_exact": {
+    "bytes": 111032,
+    "sha256": "bdabafc2d9397caabc41396799105d1a16ce4e6756faf722f0093e2bd14ae04a",
+    "git_blob": "3f02e3eb0118670b5197d325f79217d3fb2d56c2"
+  },
+  "model": {
+    "schema": "p196-carrier85-exact-self-manifest-model-v1",
+    "payload_inventory": {
+      "members": 605,
+      "bytes": 105944620
+    },
+    "checksum_manifest": {
+      "member": "SHA256SUMS.json",
+      "bytes": 111032,
+      "sha256": "bdabafc2d9397caabc41396799105d1a16ce4e6756faf722f0093e2bd14ae04a",
+      "git_blob": "3f02e3eb0118670b5197d325f79217d3fb2d56c2",
+      "required": true,
+      "duplicate_allowed": false
+    },
+    "physical_archive": {
+      "regular_members": 606,
+      "regular_file_bytes": 106055652
+    },
+    "selection": {
+      "provider_members": 170,
+      "original_authority_members": 14,
+      "self_manifest_metadata_members": 1,
+      "retained_bytes": 44973250
+    },
+    "preserved": {
+      "archive_bytes": 30703875,
+      "parts": 8,
+      "provider_count": 85,
+      "union_count": 91,
+      "old6": 6,
+      "legacy_grafts": 111,
+      "max_entries": 4096,
+      "max_decompressed_bytes": 134217728,
+      "max_member_bytes": 13922984,
+      "max_selected_bytes": 67108864,
+      "json_cap": 1048576
+    },
+    "runtime_execution": false,
+    "qualification": "Derived from complete saved inventory and producer source; no tar payload, object bytes, Python restorer, Lean, or original endpoint was executed or read."
+  },
+  "physical_counts_are_inventory_plus_self": true,
+  "bounds_relaxed": false,
+  "unexpected_guard_retained": true,
+  "duplicate_guard_retained": true,
+  "source_or_object_selection_changed": false,
+  "received1912_unchanged": true
+}
