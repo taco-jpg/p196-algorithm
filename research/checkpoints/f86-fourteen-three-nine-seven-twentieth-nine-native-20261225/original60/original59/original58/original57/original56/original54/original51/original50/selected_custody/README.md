@@ -1,0 +1,3 @@
+# Repaired Fourteen original selected evidence
+
+The original run 51988424699, job 160740787970, attempt 1, head afb63fc02714097425ecdcfe94abe0e7d636ba18 completed successfully. This checkpoint preserves all nine expected selected members, including the complete original compiled object. Every chunk and whole member passed byte authentication. Raw log custody is c68a8c4270fde00054798f5b4bb26b485daa8fd5; complete readback recovered solely from saved Git after a shared runtime reset. Original LOG1 is spent; ART0 remains unacquired. This is selected custody, not full ZIP custody or a native admission. P196 remains UNDECIDED.
