@@ -103,3 +103,14 @@ P196 remains **UNDECIDED**. Accepted lane **258** and the frozen 15-module/full1
 - Third nine-tail pair: full8/24, complete189-node/rank9 earlier-prefix cuts and finite induction on SAME V remove S5=9. Five correlated M/S/V triples remain. Author1303+23, independent review pending.
 
 Complete source, literal imported audits, actual mathematical data, executable checkers, whole input parts, and reproduction manifests are in [the current checkpoint](../CurrentSixRankThreeAndNineTail/README.md). The separate six-node obstruction for the final two first-family P6 words is in progress; it is not admitted by this checkpoint.
+
+
+## Current-six third-only continuation (v9)
+
+The new full24 first-family exclusion retains the complete rank3 parent and applies the complete6-node obstruction to the SAME actualp/P. Both firstP6 cases are impossible. The full24 third-only corollary and direct6 constructor force Hthird=[4,14,2,16,8] and width>=17. Source028258/audita4ccc, author62+16; supplier1926/audit643b, full8/5, author300+18. Together they have independent168+26 review. Native verification remains pending.
+
+First rank3 independent386+26 and third-nine-tail independent1229+25 are complete and preserved. Root now owns the four nongrowing W histories; Support retains the growing9 chain. The recovered handoff has219 six-prefix and242 five-prefix nodes, reducing96 paths to28 correlated possibilities. Direct formalizes those cuts; Verification researches only the remaining paths. The separate41-word width17 boundary calculation and center fragment remain an unfinished actual bridge.
+
+Shared V8 reset recovery identity370 reclaimed the same task at fence5 after356/fence4 expired. Exact artifacts and sources were restored; no interrupted checker outcome was silently promoted. Main, accepted258 and frozen15/full18 are unchanged.
+
+[Current source checkpoint](../CurrentSixThirdOnly/README.md)

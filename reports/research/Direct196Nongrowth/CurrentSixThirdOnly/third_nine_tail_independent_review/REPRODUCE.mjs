@@ -1,0 +1,17 @@
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {createHash} from "node:crypto";
+const dir=resolve(process.argv[2]||".");
+const read=p=>readFileSync(resolve(dir,p),"utf8");
+const pin=s=>{const b=Buffer.from(s,"utf8");return {bytes:b.length,sha256:createHash("sha256").update(b).digest("hex"),git_blob:createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex")};};
+const eqpin=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+const manifest=JSON.parse(read("REPRODUCTION.json"));
+const parts=manifest.complete_input.parts.map(x=>{const s=read(x.path);if(!eqpin(pin(s),x))throw Error("Input part mismatch: "+x.path);return s;});
+const inputText=parts.join("");
+if(!eqpin(pin(inputText),manifest.complete_input.joined))throw Error("Complete input mismatch");
+const checker=read(manifest.checker.path),expected=read(manifest.report.path);
+if(!eqpin(pin(checker),manifest.checker)||!eqpin(pin(expected),manifest.report))throw Error("Checker/report pin mismatch");
+const report=new Function(checker)()(JSON.parse(inputText));
+const actual=JSON.stringify(report,null,2)+"\n";
+if(actual!==expected)throw Error("Complete independent report differs");
+console.log(JSON.stringify({status:"PASS_DATA_ONLY",passed:report.passed,findings:report.findings_count,report:pin(actual),source_edited:false,native:0}));
