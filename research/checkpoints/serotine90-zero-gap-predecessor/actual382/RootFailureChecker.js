@@ -1,0 +1,38 @@
+function verifyActual382RootFailure(I,U){
+ const checks=[];const C=(ok,label)=>{if(!ok)throw Error(label);checks.push(label);};
+ const P=(p,label)=>{C(typeof p.body==="string",label+" complete body");U.assertIdentity(U.rawIdentity(U.utf8Encode(p.body)),p.record,label);checks.push(label+" exact identity");return p.body;};
+ for(const [k,p]of Object.entries(I.originals))P(p,"original "+k);
+ for(const [k,p]of Object.entries(I.source))P(p,"source "+k);
+ for(const [k,p]of Object.entries(I.decoders))P(p,"decoder "+k);
+ const run=JSON.parse(I.originals.run.body),jobs=JSON.parse(I.originals.jobs.body),arts=JSON.parse(I.originals.artifacts.body),e=I.execution;
+ C(run.id===e.run_id&&run.head_sha===e.source_commit&&run.run_attempt===1&&run.status==="completed"&&run.conclusion==="failure","terminal run exact failure");
+ C(jobs.total_count===1&&jobs.jobs.length===1,"single actual job");const j=jobs.jobs[0];
+ C(j.id===e.job_id&&j.run_id===e.run_id&&j.head_sha===e.source_commit&&j.run_attempt===1&&j.conclusion==="failure","current job identity");
+ C(j.steps.find(s=>s.number===3)?.conclusion==="success"&&j.steps.find(s=>s.number===4)?.conclusion==="failure"&&j.steps.find(s=>s.number===5)?.conclusion==="success"&&j.steps.find(s=>s.number===6)?.conclusion==="success","source preflight passed then run failed and custody upload passed");
+ C(arts.total_count===1&&arts.artifacts.length===1,"one output artifact");const a=arts.artifacts[0];
+ C(a.id===17985147567&&a.size_in_bytes===1225176904&&a.digest==="sha256:c200f58bee53364567f26693a80199392397671993f1790c490cf248671d3819"&&a.workflow_run.head_sha===e.source_commit&&a.workflow_run.id===e.run_id,"new unrequested output metadata exact");
+ const marker=label=>{const token="ANCESTRY3_RECOVERY378_"+label+" ";const lines=I.originals.log.body.split(/\r?\n/).filter(l=>l.includes(" "+token));C(lines.length===1,"single "+label+" marker");return JSON.parse(lines[0].slice(lines[0].indexOf(token)+token.length));};
+ const s=marker("SOURCE"),f=marker("HOST_FAILURE"),c=marker("CUSTODY");
+ C(s.status==="EXACT_SOURCE_GATE_PASSED"&&s.source_commit===e.source_commit&&s.selected_files===26&&s.new_source_compiles===3&&s.full_endpoints===6,"source plan marker has exact intended scope; no compile success inference");
+ C(f.type==="KeyError"&&f.message==="'computed_git_blob'","observed exact host failure");
+ C(c.status==="COMPLETE_OUTPUT_INVENTORY"&&c.files===84&&c.unverified_files===0&&c.custody_errors===0&&c.whole_current378_verified===true&&c.exact_runtime_archive_verified===false&&c.native_acceptance===false,"complete current output custody without restored runtime");
+ C(c.binding_record.bytes===28372&&c.binding_record.computed_git_blob==="55352a46b5dd3dc81ca2de9fa0a22d1c00967ed5"&&c.binding_record.sha256==="2dfd2e342ff755a3efeedd8a8cbbb1368b0f2f96fdd5e9fd6ae8be01750d14b3","84-payload binding identity");
+ C(c.request_counts.current_job_metadata_requests===1&&c.request_counts.parent_archive_endpoint_requests===1&&c.request_counts.parent_storage_transfers===1&&c.fallback_upload_paths.length===0,"sole parent intake and no fallback");
+ const b=JSON.parse(I.source.old_native_binding.body),p=JSON.parse(I.source.old_foundation_copy.body);
+ for(const [name,r]of [["binding carrier",b.current_carrier_record],["copy carrier",p.current_carrier_record],["binding copy",b.foundation_copy_receipt_record]])C(typeof r.git_blob==="string"&&!("computed_git_blob" in r),name+" genuinely uses native git_blob alias only");
+ const h=I.source.host.body,t=I.source.transport.body;
+ const x='expected_record(value["current_carrier_record"],producer["whole_companion_record"],',y='expected_record(original_binding["foundation_copy_receipt_record"],';
+ C(h.split(x).length===2&&h.split(y).length===2,"both offending source call sites uniquely present");
+ C(t.includes('actual["computed_git_blob"] == expected["computed_git_blob"]'),"transport requires computed_git_blob key");
+ C(t.includes('rec.get("computed_git_blob", rec.get("git_blob"))')||t.includes('rec.get("computed_git_blob",rec.get("git_blob"))'),"existing projection supports both record schemas");
+ C(h.replace(x,'expected_record(projected(value["current_carrier_record"]),producer["whole_companion_record"],').replace(y,'expected_record(projected(original_binding["foundation_copy_receipt_record"]),')===I.source.repaired_host.body,"selected host differs only by two existing projection applications");
+ C(h.includes('        self.authenticate_current378(path)\n        self.materialize_runtime()\n        self.execute_component()\n'),"source run order: failed authentication precedes runtime restoration and component execution");
+ C(h.includes('        host.run()\n    except BaseException as error:\n        failure = failure_record(error)\n    finally:\n        host.close(failure)'),"source exception exits run into failure preservation");
+ const gd=JSON.parse(I.decoders.generic.body),sd=JSON.parse(I.decoders.separate.body);
+ C(gd.files.length===0&&gd.errors.length===0,"generic decoder supplied no native originals");
+ C(sd.files.length===0&&sd.incomplete.length===0&&sd.reports.length===1,"separate decoder supplied no invented originals");
+ const rep=sd.reports[0].report;
+ C(rep.source_commit===e.source_commit&&rep.run_id===String(e.run_id)&&rep.attempt==="1"&&rep.missing_originals.length===2&&rep.missing_originals.includes("receipts/current-component-binding.json")&&rep.missing_originals.includes("receipts/foundation-copy.original.json"),"genuine export reports both absent current receipts");
+ C(I.acquisition.original_log_calls===1&&I.acquisition.original_log_state==="CLOSED"&&I.acquisition.new_output_archive_requests===0&&I.acquisition.generic_decoder_calls===1&&I.acquisition.separate_decoder_attempts===3&&I.acquisition.separate_successful_scans===1&&I.acquisition.outer_actual_reader_calls===0&&I.acquisition.native_actual_reader_calls===0,"honest Root acquisition and invocation accounting");
+ return {schema:"p196-actual382-root-failure-checks-v1",status:"PASS_ORIGINALS_AND_SOURCE_DIAGNOSIS",checks,check_count:checks.length,execution:e,observed_failure:f,output_artifact:{id:a.id,name:a.name,bytes:a.size_in_bytes,sha256:a.digest.slice(7)},primary_binding_record:c.binding_record,payload_files:84,regular_files:85,new_native_attempts:0,new_native_attempt_qualification:"SOURCE_ORDER_DEDUCTION_NOT_MEASURED_COUNTER",inner_source_line_observed_in_traceback:false,prior_native_costs:{attempts:1,wall_seconds:154,cpu_seconds:141},native_admission:false,accepted_endpoints:306,global_P196:"UNRESOLVED"};
+}
