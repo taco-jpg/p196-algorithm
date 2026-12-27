@@ -14,7 +14,7 @@ import time
 import zipfile
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve(strict=True).parent
-SPEC_GIT = "5b8826bf0e73eb23177db0ad2d0125c624c9f23f"
+SPEC_GIT = "acfd6a9f62dc65e6a29bded72f945ec82d1992a3"
 TRANSPORT = {"bytes":80530,"computed_git_blob":"cfacdfe98ddd58095f33d78d23ab0fdf83ac8ed5","sha256":"1d0908a8bb77914fab811c0dc7954345f9b13844c4b0d734df4f7c4896b2f12f"}
 RUNTIME_HELPER = {"bytes":63641,"computed_git_blob":"9508f5a49a780be7e3a6f3bc698c6cf46ebae62c","sha256":"ecd676641210abc33ee21981c1dfbf8a614ca1e5c703d9b765788466def6a250"}
 def verified_module(path, expected, name):
@@ -1041,7 +1041,7 @@ def collect(spec):
         "runtime_archive_member":spec["paths"]["runtime_zip"] if runtime_verified else None,
         "runtime_archive_record":runtime,
         "observed_parent_validation":files.get("receipts/runtime-companion-validation.json"),
-        "observed_compact_runtime_selection":files.get("receipts/compact320-runtime-only-view.json"),
+        "observed_compact_runtime_selection":files.get("receipts/compact320-foundation-runtime-view.json"),
         "observed_runtime_materialization":files.get("receipts/runtime-materialization.json"),
         "observed_foundation_copy_original":files.get("receipts/foundation-copy.original.json"),
         "observed_attempt":files.get("child/evidence/attempt-result.json"),
