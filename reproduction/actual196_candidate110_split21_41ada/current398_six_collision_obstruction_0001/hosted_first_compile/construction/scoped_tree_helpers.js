@@ -1,0 +1,5 @@
+function scopedTrees(files,H) {
+ const root={};for(const[path,v]of Object.entries(files)){const parts=path.split("/");let node=root;for(const part of parts.slice(0,-1)){if(!node[part])node[part]={tree:{}};if(!node[part].tree)throw Error("Path collision");node=node[part].tree;}const name=parts[parts.length-1];if(node[name])throw Error("Duplicate path");node[name]={blob:v.pin.git_blob};}
+ const trees=[];function visit(node,prefix){const entries=Object.entries(node).map(([name,v])=>v.tree?{name,type:"tree",sha:visit(v.tree,prefix+name+"/")}:{name,type:"blob",sha:v.blob});entries.sort((a,b)=>{const x=a.name+(a.type==="tree"?"/":""),y=b.name+(b.type==="tree"?"/":"");return x<y?-1:x>y?1:0;});const body=[];for(const row of entries){body.push(...H.utf8Bytes((row.type==="tree"?"40000":"100644")+" "+row.name+"\0"));for(let i=0;i<40;i+=2)body.push(parseInt(row.sha.slice(i,i+2),16));}const sha=H.sha1Bytes([...H.utf8Bytes("tree "+body.length+"\0"),...body]);trees.push({path:prefix.replace(/\/$/,""),sha,entries});return sha;}
+ return{root:visit(root,""),trees};
+}return scopedTrees;

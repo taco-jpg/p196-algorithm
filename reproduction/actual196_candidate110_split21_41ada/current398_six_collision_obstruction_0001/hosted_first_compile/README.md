@@ -1,0 +1,15 @@
+# Current398SixCollisionObstruction0001: inert compile and official packet
+
+The unchanged 18,119-byte target directly imports LengthFive398Refinement0001. The current closure contains 15 genuinely accepted dependencies and 16 modules including the new target. Exact canonical Root FULL records bind GenericLength6892/object132760 and LengthFive4159/object245624; the other 13 accepted source/object pairs are inherited unchanged.
+
+The packet schedules one new target compile (120 seconds), one kernel replay of its exact saved object (120 seconds), and one fresh ordered three-endpoint imported axiom audit (60 seconds). Each stage uses 8 GiB, one Lean thread, stack 262144 KiB and fatal warnings. The source file ceiling remains 1200 seconds. These limits are not runtime measurements. No imported module is recompiled.
+
+Current counts are 30 source/object pair paths, 41 restoration destinations, 40 distinct content bodies, 42 compile protections, 64 official protections, and 25 checkout bodies totaling 1,681,145 bytes. Both source/API roles alias the same exact 19,291-byte Root record. Its historical two-pending-import fields remain historical; genuine current FULL records resolve the current dependency boundary.
+
+The coordinator consumes the exact 31-file source package at source_preparation, including its historical records. The workflow sparse checkout includes that exact directory and this operations package. Both bootstrap helper aliases exist. The historical GenericLength6869 source is retained as custody history and is never installed as a runtime import.
+
+Current source/data checks retain 1,345 initial successes and 35 narrow selector/missing-binding successes. Three checker selector mistakes are preserved and resolved without source changes or replay of successful checks. Four draft source/count findings were corrected before final freeze: restorer40 distinct bodies, official64 protections, and both final endpoint counters3. Their old source bytes and exact corrections are retained. The ten original text derivatives contain 137 operations/226 substitutions; the correction adds six operations/seven substitutions. These are static authoring records, not program executions.
+
+The target proves finite forward-segment and splice-layout certificates and a conditional six-way state separation. Root-word acceptance, Closed M and Safe M remain explicit. The packet supplies no seed-to-root proof, monitor existence, numeric-to-typed authenticity claim, or P196 resolution.
+
+All current target source/run/job/object/receipt bindings remain null. Independent operations and decoder source acceptance is mandatory before Root activation. Root owns one original request and one decoder invocation. Whole original UTF-8 identity precedes the separate bounded two-header gate; all decoded exports must be saved before semantics. No target, restorer, installer, guard, producer, decoder, fixture, compiler, kernel, search, constructor, original or reference action occurred during preparation.
