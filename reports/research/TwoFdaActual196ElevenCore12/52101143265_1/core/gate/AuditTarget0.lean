@@ -1,0 +1,4 @@
+import P196.LowZeroForwardCounterexample
+#print axioms LowZeroForwardCounterexample.source_admissible
+#print axioms LowZeroForwardCounterexample.source_grows_with_image
+#print axioms LowZeroForwardCounterexample.nongrowing_forcing_is_false
