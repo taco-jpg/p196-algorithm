@@ -1,0 +1,16 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url)),parent=path.resolve(here,"../root");
+const read=(dir,p)=>fs.readFileSync(path.join(dir,p),"utf8");
+const H=Function("D",read(here,"hash_text.js")+";return hashText;")(Function(read(here,"streaming_digests.js")+";return makeStreamingDigests;")()());
+const pin=(s,p)=>{const h=H(s);if(h.bytes!==p.bytes||h.sha256!==p.sha256||h.git_blob!==p.git_blob)throw Error("Complete input pin differs");};
+const refs=JSON.parse(read(here,"INPUT_REFERENCES.json")),manifestRaw=read(parent,refs.root_manifest_path);pin(manifestRaw,refs.root_manifest_pin);
+const m=JSON.parse(manifestRaw),joined=m.parts.map(p=>{const s=read(parent,p.path);pin(s,p);return s;}).join("");pin(joined,m.whole);
+const direct=read(here,"DIRECT_CURRENT_READS.json");pin(direct,refs.direct_current_reads_pin);
+const result=Function(read(here,"check_current.js")+";return checkIncomingReceiver3;")()(JSON.parse(joined),JSON.parse(direct),H);
+if(result.checks_failed||JSON.stringify(result)!==JSON.stringify(JSON.parse(read(here,"CHECKS.json"))))throw Error("Current independent checks differ");
+const report=JSON.parse(read(here,"CONTROL_REVIEW.json")),I=JSON.parse(joined),c=I.binding.contract;
+if(report.schema!==c.report_schema||report.status!=="PASS"||report.source_commit!==I.actual.sha||report.checks_passed!==result.checks_passed||report.checks_failed!==0||report.reviewer===c.author||!c.required_report_fields.every(k=>Object.hasOwn(report,k)))throw Error("Report contract differs");
+for(const [f,k]of[["receiver_sha256","receiver"],["validator_sha256","validator"],["workflow_sha256","workflow"],["prepared_plan_sha256","plan"]])if(report[f]!==H(I[k]).sha256)throw Error("Report current pin differs");
+process.stdout.write(JSON.stringify({current_independent_checks:result.checks_passed,failures:0,source_commit:report.source_commit,original_requests:0,native_processes:0,ref_mutations:0},null,2)+"\n");
