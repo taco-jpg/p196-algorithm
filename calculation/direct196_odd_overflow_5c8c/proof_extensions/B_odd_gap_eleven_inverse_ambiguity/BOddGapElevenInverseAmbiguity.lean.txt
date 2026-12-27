@@ -1,0 +1,124 @@
+import P196.Direct196Overflow.BOddGapElevenFirstInverse
+import P196.Drafts.Agent7OddNooverflowFibers.OddCounts
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The first forcedWord predecessor does not inherit zero-nine uniqueness.
+Its complete canonical nongrowing inverse fiber has at least two distinct
+coefficient words for every gap at least two. Existing exact transfer
+formulas are reused; no path or inverse census is recomputed.
+-/
+namespace Direct196Overflow.BOddGapElevenInverseAmbiguity
+
+open P196.Agent9.InverseFibers
+open P196.Agent7.OddFibers
+open Direct196Overflow.BOddGapElevenFirstInverse
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem prefix_counts :
+    run [5,15] initial = ⟨0,0,0,1⟩ := by
+  simp [run,advance_formula,initial]
+
+private theorem suffix_endpoint (c : Counts) :
+    oddEndpoint (5 : Fin 10) (run [15,5,5] c) = c.a+c.c := by
+  simp [run,advance_formula,oddEndpoint]
+
+private theorem nines_preserve_positive_ac
+    (n : Nat) (c : Counts) (ha : 1≤c.a) (hc : 1≤c.c) :
+    1≤(run (List.replicate n 9) c).a ∧
+    1≤(run (List.replicate n 9) c).c := by
+  induction n generalizing c with
+  | zero => simpa only [List.replicate_zero,run] using And.intro ha hc
+  | succ n ih =>
+      have hnexta : 1≤(advance 9 c).a := by
+        simpa only [advance_nine_counts] using hc
+      have hnextc : 1≤(advance 9 c).c := by
+        rw [advance_nine_counts]
+        dsimp only
+        omega
+      simpa only [List.replicate_succ,run] using
+        ih (advance 9 c) hnexta hnextc
+
+private theorem two_nines_start :
+    run [9,9] ⟨0,0,0,1⟩ = ⟨1,0,1,0⟩ := by
+  simp [run,advance_nine_counts]
+
+private theorem nines_from_last (n : Nat) :
+    1≤(run (List.replicate (n+2) 9) ⟨0,0,0,1⟩).a ∧
+    1≤(run (List.replicate (n+2) 9) ⟨0,0,0,1⟩).c := by
+  have hr : List.replicate (n+2) (9 : Symbol) =
+      [9,9] ++ List.replicate n 9 := by
+    simp [List.replicate_succ]
+  rw [hr,run_append,two_nines_start]
+  exact nines_preserve_positive_ac n ⟨1,0,1,0⟩ (by decide) (by decide)
+
+private theorem first_inverse_count (m : Nat) :
+    oddInverseCount (firstInverseHalf m) 5 =
+      (run (List.replicate m 9) ⟨0,0,0,1⟩).a +
+      (run (List.replicate m 9) ⟨0,0,0,1⟩).c := by
+  simp only [oddInverseCount,firstInverseHalf,run_append,
+    prefix_counts,suffix_endpoint]
+
+private theorem leading_five_positive
+    (ss : List Symbol) (v : Fin 10) (xs : List Nat) (z : Nat)
+    (h : (xs,z) ∈ oddPreimages (5::ss) v 0) :
+    0<xs.headD z := by
+  rw [mem_oddPreimages] at h
+  cases xs with
+  | nil => exact False.elim h
+  | cons x xs =>
+      obtain ⟨q,hlocal,_⟩ := h
+      have hout := hlocal.2.2.2
+      change (x+0)%10+(x+high q)%10=5 at hout
+      have hhigh := high_bound q
+      change 0<x
+      omega
+
+/-- The complete canonical whole-word fiber over the first predecessor has
+at least two members for gap at least two. Zero-nine uniqueness therefore
+cannot simply be iterated to this layer. -/
+theorem first_inverse_fiber_at_least_two (m : Nat) (hm : 2≤m) :
+    2≤(fullOddPreimages (firstInverseHalf m) 5).length := by
+  have filterEq :
+      canonicalOddPreimages (firstInverseHalf m) 5 =
+        oddPreimages (firstInverseHalf m) 5 0 := by
+    apply List.filter_eq_self.mpr
+    rintro ⟨xs,z⟩ h
+    exact decide_eq_true (leading_five_positive
+      (15 :: (List.replicate m 9 ++ [15,5,5])) 5 xs z h)
+  rw [fullOddPreimages,List.length_map,filterEq,odd_preimages_length,
+    first_inverse_count]
+  obtain ⟨n,rfl⟩ : ∃ n : Nat, m=n+2 := ⟨m-2,by omega⟩
+  have hp := nines_from_last n
+  omega
+
+/-- Two distinct complete canonical coefficient words each map to the
+first predecessor with their own actual even centre. This makes no claim
+about ordinary integer equality or membership in the orbit of196. -/
+theorem first_inverse_has_distinct_predecessors (m : Nat) (hm : 2≤m) :
+    ∃ w r : List Nat, w≠r ∧
+      CanonicalOddFiber (firstInverseHalf m) 5 w ∧
+      CanonicalOddFiber (firstInverseHalf m) 5 r := by
+  have hlen := first_inverse_fiber_at_least_two m hm
+  have hnodup := fullOddPreimages_nodup (firstInverseHalf m) 5
+  cases hlist : fullOddPreimages (firstInverseHalf m) 5 with
+  | nil => simp [hlist] at hlen
+  | cons w tail =>
+      cases tail with
+      | nil => simp [hlist] at hlen
+      | cons r rest =>
+          have hd : (w::r::rest).Nodup := by
+            simpa only [hlist] using hnodup
+          have hne : w≠r :=
+            (List.pairwise_cons.mp hd).1 r (by simp)
+          refine ⟨w,r,hne,?_,?_⟩
+          · apply (fullOddPreimages_membership (firstInverseHalf m) 5 w).mp
+            simp [hlist]
+          · apply (fullOddPreimages_membership (firstInverseHalf m) 5 r).mp
+            simp [hlist]
+
+#print axioms first_inverse_fiber_at_least_two
+#print axioms first_inverse_has_distinct_predecessors
+end Direct196Overflow.BOddGapElevenInverseAmbiguity
