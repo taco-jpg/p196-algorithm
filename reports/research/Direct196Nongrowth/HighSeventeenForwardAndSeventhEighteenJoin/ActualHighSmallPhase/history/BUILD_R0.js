@@ -1,0 +1,19 @@
+function build(I){
+ const H=new Function(I.hash_helper+";return {utf8,sha256,gitBlob};")(),P=new Function(I.parser+";return {decl};")();
+ const pin=s=>({bytes:H.utf8(s).length,sha256:H.sha256(H.utf8(s)),git_blob:H.gitBlob(H.utf8(s))});
+ const old=P.decl(I.parent.source.raw,"theorem "+I.parent.endpoint);
+ if(old.header.split(I.sourceOldPal).length!==2||I.parent.audit.raw.split(I.auditOldPal).length!==2)throw Error("nonunique retained palindrome node");
+ const header=old.header.replace("theorem "+I.parent.endpoint,"theorem "+I.endpoint).replace(I.sourceOldPal,I.sourceNewPal);
+ const source=["import "+I.parent.module,"import "+I.large.module,"import "+I.older_profiles.module,"import "+I.older_f6.module,"",
+ "/-! SOURCE_ONLY_UNCOMPILED. Preserve the whole original24 current847a parent and SAME actual rows/matchedStop. The retained high17 nine frame, corrected older profiles and reviewed large-phase contradiction exclude M7=12, leaving M7=3. All future-palindrome guards stay conclusion-side; both M8=6/15 and every prior conclusion remain. -/",
+ I.settings,"namespace "+I.module,"",I.literal_helpers,header+" := "+I.proof,"","#print axioms "+I.endpoint,"end "+I.module,""].join("\n");
+ const oldFq=I.parent.module+"."+I.parent.endpoint,newFq=I.module+"."+I.endpoint;
+ const audit=I.parent.audit.raw.replace("import "+I.parent.module+"\n","import "+I.module+"\n").split(oldFq).join(newFq).replace(I.auditOldPal,I.auditNewPal);
+ const d=P.decl(source,"theorem "+I.endpoint),ad=P.decl(audit,"example");
+ const metadata={schema:"p196-actual-seventeen-small-phase-endpoints-v1",status:I.status,module:I.module,source:pin(source),audit:pin(audit),endpoints:[{name:I.endpoint,fully_qualified_name:newFq,arity:d.names.length,arguments:d.names,complete_type:"∀ "+d.domain+", "+d.result,expanded_audit_type:ad.result}],parent:I.parent.source.pin,dependencies:{large36:I.large.source.pin,older_profiles:I.older_profiles.source.pin,older_f6:I.older_f6.source.pin},native:0};
+ const ledger={schema:"p196-actual-seventeen-small-phase-ledger-v1",domain:d.domain,same_witnesses:["j","k","m","w","J","K","N","Q","matchedStop"],new_result:I.extra,guards:["r=6","D5=14","third C prefix","M1=11","W group3","F5=6","future Palindrome(t+7)","F7=17"],projections:I.projections,full36_map:["columnSum x T","columnSum w0 Q0","columnSum v0 R0","columnSum s0 P0","columnSum m N","columnSum k K","columnSum j J","T","Q0","hxA","hw0A","hv0A","hs0A","hmQ","hkQ","hjQ","9<T internally","hQT","hXGrow","hWRecord0.2.2.2.1","hVZeroQ","hSZeroQ","hMGrowQ","hKNGQ","same X→W","hWV","hVS","hSMCurrent","hMK9Q","hKJ9Q","large low010","large back011","large X7base3","large X low8 match","hM8Cases","hNinthQ"],canonical_alignment:"Q0=N0=N, pointwise M0(t-8)=M(t-8), SAME current K/J; the S→M map composes the retained old map with canonical_columns_agree at each bounded index.",full_parent_inverse:{source_old:pin(I.sourceOldPal),source_new:pin(I.sourceNewPal),audit_old:pin(I.auditOldPal),audit_new:pin(I.auditNewPal)},qualifications:I.qualifications};
+ const note="The complete current847a parent remains unchanged as the first retained result. In the existing future-palindrome high17 branch, its exact ninth frame supplies M8=6/15 and K-low9=0/K-back9=1/J-back9=0. The same earlier canonical X/W/V/S/M histories split into M7=3 or12. The large branch supplies precisely the reviewed full36 ports and is impossible; the small branch transfers M7=3 by canonical column equality. No new actual assumption, witness or tail is introduced. Source-only.\n";
+ const raws={source,audit,metadata:JSON.stringify(metadata,null,2)+"\n",ledger:JSON.stringify(ledger,null,2)+"\n",note};
+ return Object.fromEntries(Object.entries(raws).map(([k,raw])=>[k,{raw,pin:pin(raw)}]));
+}
+return build;

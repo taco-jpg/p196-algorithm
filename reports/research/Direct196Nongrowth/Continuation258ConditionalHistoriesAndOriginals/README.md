@@ -1,5 +1,5 @@
-# Current continuation: high17 large older 和 small ninth restrictions
+# Current continuation: high17 forward 和 matched F10=18
 
-P196 UNDECIDED; Root accepted258 unchanged. CURRENT_PROGRESS v39. Current directory: reports/research/Direct196Nongrowth/HighSeventeenLargeOlderAndSmallNinthRestrictions.
+P196 UNDECIDED; Root accepted258 unchanged. CURRENT_PROGRESS v40. Directory: reports/research/Direct196Nongrowth/HighSeventeenForwardAndSeventhEighteenJoin.
 
-Direct386 owns actual24 attachment of independently reviewed Root full36 to current847a, preserving SAME history/stop/callers. Verification387 reviews actual0f0/847a 和 ninth-seven ebd7/b7aa. Support388 continues the four correlated S10 rows of F9=7,F10=0 or18. Root investigates the remaining high17 M7=3 branch after checking existing predecessor/phase results. Native179 owns remaining2/run395 和 the selected Foundation-only full28; separate full83 is acknowledged for a future run. All new source is uncompiled 和 build-excluded; do not relabel source review as Lean verification.
+Current Root pair e4ad/7fab full7+7 has independent579+20; use the whole SAME iterPairs pair field. Draft5f452 is history. Direct386 owns actual24 current541ff 和 pending F10=18/high17 guard joins. Support388 continues M11=2/3 和 remaining S10 restrictions. Verification387 reviews new Support deltas using closed311/846/265 scopes. Native179 owns full28/future83, actual395 wrapper repair 和 originals. All new source remains build-excluded/uncompiled. Source review is not Lean compilation.
