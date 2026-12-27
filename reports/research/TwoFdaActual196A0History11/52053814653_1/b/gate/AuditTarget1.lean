@@ -1,0 +1,4 @@
+import P196.Actual196BSixthAlternatives
+#print axioms Actual196BSixthAlternatives.previous_four_eighteen_ten
+#print axioms Actual196BSixthAlternatives.previous_two_nine_five
+#print axioms Actual196BSixthAlternatives.actual_B11_sixth_alternatives

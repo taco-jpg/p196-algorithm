@@ -1,0 +1,3 @@
+import P196.Actual196BNongrowthSixth
+#print axioms Actual196BNongrowthSixth.sixth_four_eighteen_fourteen_impossible
+#print axioms Actual196BNongrowthSixth.actual_B11_sixth_restriction
