@@ -1,0 +1,244 @@
+{
+  "schema": "p196-residual-phase27-frozen-request-boundary-v1",
+  "status": "NO_PHASE27_ONE_REQUEST_IN_FROZEN4238_INPUT_SCOPE",
+  "producer": {
+    "pin": {
+      "git_blob": "cb7d29f10217487c1782d461e303245366225b51",
+      "bytes": 8870,
+      "sha256": "cfd00c5082224ca8214246dc6959c03d27ac4db4017981c6adaf02e82aa3ec7c"
+    },
+    "complete_source": "\"\"\"Compare saved obligation prefixes with exact retained Lean forest literals.\nNo transition function, recurrence, feasibility query or incoming enumeration is run.\n\"\"\"\nimport collections, functools, hashlib, json, re\nfrom pathlib import Path\n\nROOT = Path('/dev/shm/semantic_preimage171_earlier_closure/selected16_initial_provider')\nEX = Path('/workspace/scratch/494839441414/frontier_selected16_early_graph_execution01')\nEARLIER = Path('/dev/shm/semantic_preimage171_earlier_closure/generated')\nTHIRD = Path('/workspace/scratch/494839441414/frontier_third_negative_certificate/generated')\n\ndef pin(raw):\n    if isinstance(raw, str): raw = raw.encode()\n    return {'git_blob': hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest(),\n            'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}\n\ndef read_json(path): return json.loads(path.read_bytes())\ndef dump(path, value): path.write_text(json.dumps(value, indent=2)+'\\n')\nchecks=[]\ndef ck(name, condition):\n    checks.append({'name':name, 'pass':bool(condition)})\n    if not condition: raise ValueError(name)\n\nresult = read_json(EX/'RESULT.json')\nck('original_result_pin', pin((EX/'RESULT.json').read_bytes())['git_blob']=='a92d856ac5b2c1dd92680848c3b6145843f145f7')\nartifacts={x['path']:x for x in result['artifacts']}\nused=['SOURCE_CONTRACT.json','SELECTED_DECISIONS.json','RETAINED_INCOMING_CONTEXTS.json',\n      'INITIAL_CANDIDATES.jsonl','OMITTED_CONTEXT_TRIPLES.jsonl','EXTERNAL_OBLIGATIONS.jsonl']\nfor f in used:\n    ck('input_pin.'+f, pin((EX/f).read_bytes())=={k:artifacts[f][k] for k in ['git_blob','bytes','sha256']})\n\ndecls={}; sources=[]\ndef add_source(path, module, expected):\n    raw=path.read_bytes();ck('source_pin.'+module,pin(raw)==expected);t=raw.decode()\n    ns=re.search(r'^namespace (\\S+)',t,re.M).group(1)\n    sources.append({'module':module,'path':str(path),'pin':expected})\n    pattern=r'^def (\\w+)\\s*:\\s*(PrefixTree|Forest)\\s*:=\\s*(.*?)(?=\\n(?:def|theorem|end|#)|\\Z)'\n    for m in re.finditer(pattern,t,re.M|re.S):\n        name=ns+'.'+m[1];ck('unique_declaration.'+name,name not in decls)\n        decls[name]={'namespace':ns,'name':m[1],'kind':m[2],'body':m[3].strip(),\n                     'module':module,'source_pin':expected,'declaration_pin':pin(m[0].rstrip())}\n\nfor r in read_json(ROOT/'REFERENCE_INDEX.json')['files']:\n    add_source(ROOT/'reference'/Path(*r['module'].split('.')).with_suffix('.lean.txt'),r['module'],r['pin'])\nfor base,key in [(THIRD,'files'),(EARLIER,'records')]:\n    index=read_json(base/'SOURCE_INDEX.json')\n    for r in index[key]:\n        if re.search(r'(?:Tree\\d+|ForcedTrees\\d+)$',r['module']):\n            add_source(base/r['path'],r['module'],r['pin'])\n\n@functools.lru_cache(None)\ndef members(name):\n    d=decls[name];body=d['body'];ns=d['namespace']\n    tokens=re.findall(r'\\.(?:node|empty|join|leaf)|[A-Za-z_][A-Za-z_0-9.]*|[0-9]+|[()\\[\\],]',body)\n    ck('token_coverage.'+name,''.join(tokens)==re.sub(r'\\s+','',body))\n    at=0\n    def walk():\n        nonlocal at\n        tok=tokens[at];at+=1\n        if tok=='(':\n            v=walk();ck('parenthesis.'+name,tokens[at]==')');at+=1;return v\n        if tok=='.empty': return []\n        if tok=='.leaf': return walk()\n        if tok=='.join': return walk()+walk()\n        if tok=='.node':\n            left=walk();ck('row_start.'+name,tokens[at]=='[');at+=1;q=[]\n            while tokens[at]!=']':\n                if tokens[at]!=',': q.append(int(tokens[at]))\n                at+=1\n            at+=1;right=walk();return left+[tuple(q)]+right\n        ref=tok if tok.startswith('W20ScalarT240.') else ('W20ScalarT240.'+tok if '.' in tok else ns+'.'+tok)\n        ck('reference.'+name+'.'+ref,ref in decls)\n        return list(members(ref))\n    out=tuple(walk());ck('complete_expression.'+name,at==len(tokens));return out\n\nENS='W20ScalarT240.Terminal22Preimage171Earlier.'\nTNS='W20ScalarT240.Terminal22PersistentThreeColumnFourCut.'\nsets={};provider_rows=[]\nfor s in range(22,54):\n    for kind,name in [('one',ENS+'oneTree'+str(s)),('two',ENS+'twoTree'+str(s)),('three',TNS+'threeTree'+str(s))]:\n        qs=members(name);sets[name]=set(qs)\n        provider_rows.append({'phase':s,'kind':kind,'name':name,'source':decls[name]['source_pin'],\n                              'members':len(qs),'unique_members':len(sets[name]),\n                              'members_pin':pin(json.dumps(qs,separators=(',',':'))+'\\n')})\nfor name in decls:\n    if name.startswith(ENS) and re.fullmatch(r'forced(?:One|Two)(?:22|23|24)_\\d+Tree',decls[name]['name']):\n        sets[name]=set(members(name))\n\ndef bindings(st):\n    s=st['phase'];q=tuple(st['prefix']);k=st['retained_depth'];code=st.get('remaining_forced_code')\n    out=[]\n    for n,extra in [(ENS+'oneTree'+str(s),1),(ENS+'twoTree'+str(s),2),(TNS+'threeTree'+str(s),3)]:\n        if n in sets and q[:k+extra] in sets[n]:out.append({'forest':n,'take':k+extra,'forced':False})\n    if code is not None:\n        for stem,extra in [('forcedOne',1),('forcedTwo',2)]:\n            n=ENS+stem+str(s)+'_'+str(code)+'Tree'\n            if n in sets and q[:k+extra] in sets[n]:out.append({'forest':n,'take':k+extra,'forced':True,'remaining_code':code})\n    return out\n\nshort={'ONE_NEGATIVE','TWO_NEGATIVE','TWO_FORCED_NEGATIVE','THIRD_NEGATIVE','THIRD_FORCED_NEGATIVE'}\ncounts=collections.Counter();unresolved={};bound_unique={};phase_counts=collections.Counter()\nwith open(ROOT/'SHORTER_PROVIDER_COMPARISON.jsonl','w') as out:\n    for line_no,line in enumerate(open(EX/'EXTERNAL_OBLIGATIONS.jsonl'),1):\n        r=json.loads(line)\n        if r['label'] not in short:continue\n        st=r.get('state') or r.get('target');ck('shorter_state_present.'+str(line_no),isinstance(st,dict))\n        bs=bindings(st);key=(r['label'],st['id']);counts[(r['label'],'bound' if bs else 'unbound')]+=1\n        phase_counts[(r['label'],st['phase'],'bound' if bs else 'unbound')]+=1\n        row={'original_line':line_no,'label':r['label'],'origin':r['origin'],'state':st,'bindings':bs,\n             'status':'EXACT_LITERAL_PROVIDER_MEMBERSHIP' if bs else 'NO_MEMBERSHIP_IN_COMPARED_FORMAL_FORESTS'}\n        out.write(json.dumps(row,separators=(',',':'))+'\\n')\n        (bound_unique if bs else unresolved).setdefault(key,row)\n\nomitted_counts=collections.Counter();omitted_unbound=[]\nwith open(ROOT/'OMITTED_LITERAL_COMPARISON.jsonl','w') as out:\n    for line_no,line in enumerate(open(EX/'OMITTED_CONTEXT_TRIPLES.jsonl'),1):\n        r=json.loads(line);st={'phase':22,'prefix':r['prefix'],'retained_depth':12,'remaining_forced_code':None}\n        bs=bindings(st);per=[]\n        for variant in r['forced_variants']:\n            st['remaining_forced_code']=variant['forced_code'];per.append({'selection_index':variant['selection_index'],'code':variant['forced_code'],'bindings':bindings(st)})\n        all_bound=all(x['bindings'] for x in per)\n        omitted_counts[(r['preimage'],'all_selected_codes_bound' if all_bound else 'unbound')]+=1\n        row={'original_line':line_no,'preimage':r['preimage'],'context':r['context'],'triple_index':r['context_triple_index'],\n             'prefix':r['prefix'],'unforced_bindings':bs,'per_selected_code':per,\n             'status':'EXACT_LITERAL_MEMBERSHIP_FOR_ALL_SELECTED_CODES' if all_bound else 'UNRESOLVED_OMITTED_INITIAL_TRIPLE'}\n        out.write(json.dumps(row,separators=(',',':'))+'\\n')\n        if not all_bound:omitted_unbound.append(row)\n\nsummary={'schema':'p196-selected16-existing-provider-literal-comparison-v1','status':'EXACT_LITERAL_COMPARISON_WITH_EXPLICIT_UNCOVERED_OBLIGATIONS',\n 'source_count':len(sources),'parsed_tree_declarations':len(decls),'source_checks':len(checks),'provider_forests':provider_rows,\n 'shorter_obligation_counts':[{'label':a,'status':b,'count':n} for (a,b),n in sorted(counts.items())],\n 'shorter_unique_bound':len(bound_unique),'shorter_unique_unbound':len(unresolved),\n 'shorter_by_phase':[{'label':a,'phase':b,'status':c,'count':n} for (a,b,c),n in sorted(phase_counts.items())],\n 'omitted_counts':[{'preimage':a,'status':b,'count':n} for (a,b),n in sorted(omitted_counts.items())],\n 'omitted_unbound':len(omitted_unbound),'original_result':pin((EX/'RESULT.json').read_bytes()),\n 'qualification':'Membership comparison only. A memo label or missing membership is neither a new feasibility classification nor a proof of impossibility. Universal actual incoming coverage remains a separate finite Lean obligation.',\n 'actions':{'transition_evaluations':0,'incoming_enumerations':0,'feasibility_queries':0,'Lean_invocations':0}}\ndump(ROOT/'SOURCE_LITERAL_IDENTITY.json',{'sources':sources,'checks':checks,'definitions':decls})\ndump(ROOT/'UNBOUND_SHORTER_STATES.json',list(unresolved.values()))\ndump(ROOT/'UNBOUND_OMITTED_TRIPLES.json',omitted_unbound)\ndump(ROOT/'SUMMARY.json',summary)\nprint(json.dumps({k:v for k,v in summary.items() if k not in ['provider_forests','shorter_by_phase']},indent=2))\n"
+  },
+  "producer_summary": {
+    "git_blob": "b2c087513037d156a6dbbf27dcc09dba4809bcb1",
+    "bytes": 65908,
+    "sha256": "f18db5a063f9b8136faff47dd404ca3a4813de98932379041f04a93219f0d47d"
+  },
+  "original_result": {
+    "git_blob": "a92d856ac5b2c1dd92680848c3b6145843f145f7",
+    "bytes": 24098,
+    "sha256": "68404de55458bc2e980b1520cf90647d29c99ca0b93f04cb500e90c7aa4e5544"
+  },
+  "shorter_unique_unbound": 28479,
+  "complete_ONE_phase_counts": [
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 24,
+      "status": "bound",
+      "count": 39
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 24,
+      "status": "unbound",
+      "count": 87
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 28,
+      "status": "unbound",
+      "count": 63
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 29,
+      "status": "bound",
+      "count": 135
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 30,
+      "status": "unbound",
+      "count": 158
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 31,
+      "status": "unbound",
+      "count": 302
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 32,
+      "status": "unbound",
+      "count": 221
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 33,
+      "status": "unbound",
+      "count": 738
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 34,
+      "status": "unbound",
+      "count": 41
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 35,
+      "status": "unbound",
+      "count": 82
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 36,
+      "status": "unbound",
+      "count": 92
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 37,
+      "status": "unbound",
+      "count": 295
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 38,
+      "status": "unbound",
+      "count": 88
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 39,
+      "status": "unbound",
+      "count": 998
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 40,
+      "status": "unbound",
+      "count": 22
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 41,
+      "status": "unbound",
+      "count": 326
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 43,
+      "status": "unbound",
+      "count": 934
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 45,
+      "status": "bound",
+      "count": 26
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 45,
+      "status": "unbound",
+      "count": 356
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 46,
+      "status": "unbound",
+      "count": 28
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 47,
+      "status": "bound",
+      "count": 28
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 49,
+      "status": "unbound",
+      "count": 120
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 50,
+      "status": "unbound",
+      "count": 13
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 51,
+      "status": "unbound",
+      "count": 102
+    },
+    {
+      "label": "ONE_NEGATIVE",
+      "phase": 52,
+      "status": "unbound",
+      "count": 6
+    }
+  ],
+  "complete_phase27_counts": [
+    {
+      "label": "THIRD_NEGATIVE",
+      "phase": 27,
+      "status": "unbound",
+      "count": 446
+    },
+    {
+      "label": "TWO_NEGATIVE",
+      "phase": 27,
+      "status": "unbound",
+      "count": 34
+    }
+  ],
+  "extractor": {
+    "pin": {
+      "git_blob": "8bc4c119a80a6d16cee75db5bd1647cca40ac434",
+      "bytes": 25012,
+      "sha256": "f1c2492bf0b43baeffee172e73c4fd740d608a0d985ccb345f0b5980dd5a9a64"
+    },
+    "request_definition": " // Normalize fixed saved requests. No incoming enumeration is performed.\n const dimensions={ONE_NEGATIVE:1,TWO_NEGATIVE:2,THIRD_NEGATIVE:3,TWO_FORCED_NEGATIVE:2,THIRD_FORCED_NEGATIVE:3};\n const seeds=new Map(),requestCounts={initial:0,free65_shorter:0,free65_late_untouched:0},labelCounts={};\n function request(label,st,locator,provider){\n  budget();const layer=dimensions[label],t=st.phase,i=st.old_index,forcedFlag=label.includes(\"FORCED\"),code=forcedFlag?st.remaining_forced_code:null;\n  ck(layer&&integer(t,22,53)&&integer(i,0,stages.get(t).states.length-1)&&st.extras.length===3&&st.extras.every(x=>integer(x,0,18)),\"exact requested state shape\");\n  const base=stages.get(t).states[i],xs=st.extras.slice(0,layer);\n  ck(same(st.prefix,base.concat(st.extras))&&st.full_depth===base.length+3,\"same physical requested full prefix\");\n  if(st.retained_depth!==undefined)ck(st.retained_depth===base.length,\"same retained base depth\");\n  if(forcedFlag)ck(integer(t,22,24)&&integer(code,0,2**(25-t)-1),\"same saved forced suffix\");\n  const origin=forcedFlag?forcedOrigin(layer,t,i,xs,code):unforcedOrigin(layer,t,i,xs);\n  ck(origin!==null,\"original request label has no exact saved-negative provenance\");\n  if(provider){\n   ck(same(provider.prefix,base.concat(xs))&&provider.status===\"EXPLICIT_SHORTER_FINITE_PROVIDER_OBLIGATION\",\"FREE65 exact projected prefix qualification\");\n   const r=provider.saved_record,source={firstBase:oneBase,firstDelta:oneDelta,twoBase,thirdBase}[r.origin];\n   ck(source&&[\"levels\",\"memo_extension\"].includes(r.field)&&integer(r.level_ordinal,0,31),\"FREE65 original memo locator\");\n   const level=source[r.field][r.level_ordinal];ck(level.phase===t,\"FREE65 exact original phase\");let row;\n   if(layer===1){const names=r.origin===\"firstBase\"?[\"visited\",\"live\",\"witness_eta_one\"]:[\"visited_added\",\"live_added\",\"witness_eta_one_added\"];\n    ck(r.entry_ordinal===i,\"FREE65 one original row index\");row=[i,...names.map(n=>level[n][i])];\n   }else{ck(integer(r.entry_ordinal,0,level.entries.length-1),\"FREE65 exact bucket ordinal\");row=level.entries[r.entry_ordinal];}\n   ck(same(r.complete_saved_row,row)&&same(row.slice(0,layer),[i,...xs.slice(0,layer-1)])&&r.visited===row[layer]&&r.live===row[layer+1]&&r.tested_bit===xs[layer-1]&&(r.visited&(1<<r.tested_bit))&&!(r.live&(1<<r.tested_bit))&&r.value===\"COMPLETE_SAVED_NEGATIVE\",\"FREE65 full original negative row identity\");\n  }\n  const key=[layer,t,i,...xs,forcedFlag?code:\"U\"].join(\"/\");\n  if(!seeds.has(key))seeds.set(key,{id:key,label,layer,phase:t,old_index:i,extras:xs,remaining_code:code,row:base.concat(xs),original_negative:origin,requests:[]});\n  seeds.get(key).requests.push({...locator,original_label:label,full_state_id:st.id??null});labelCounts[label]=(labelCounts[label]||0)+1;\n }\n ck(Array.isArray(initialRequests)&&initialRequests.length===28479,\"exact retained initial/early unbound universe\");\n for(let j=0;j<initialRequests.length;j++){\n  const r=initialRequests[j];ck(r.status===\"NO_MEMBERSHIP_IN_COMPARED_FORMAL_FORESTS\"&&r.bindings.length===0,\"unbound provider qualification preserved\");\n  request(r.label,r.state,{input:\"initialRequests\",record:j,original_external_line:r.original_line,origin:r.origin});requestCounts.initial++;\n }\n ck(Array.isArray(free65Requests)&&free65Requests.length===9990,\"exact old FREE65 external provider stream\");\n for(let j=0;j<free65Requests.length;j++){\n  const r=free65Requests[j],label=r.provider.kind;\n  if(label===\"EXACT_EXISTING_LATE_FOREST_MEMBERSHIP\"){requestCounts.free65_late_untouched++;continue;}\n  ck([\"ONE_NEGATIVE\",\"TWO_NEGATIVE\",\"THIRD_NEGATIVE\"].includes(label),\"no full-depth provider imported\");\n  request(label,r.state,{input:\"free65Requests\",line:j+1,reference_kind:r.reference_kind},r.provider);requestCounts.free65_shorter++;\n }\n ck(requestCounts.free65_shorter===8618&&requestCounts.free65_late_untouched===1372&&seeds.size===4238,\"exact narrowed request boundary\");\n const seedCounts={};for(const s of seeds.values())seedCounts[s.label]=(seedCounts[s.label]||0)+1;\n ck(same(seedCounts,{TWO_FORCED_NEGATIVE:1246,THIRD_FORCED_NEGATIVE:1578,ONE_NEGATIVE:115,THIRD_NEGATIVE:991,TWO_NEGATIVE:308}),\"exact projected request families\");\n"
+  },
+  "published_forests": {
+    "git_blob": "df69a2f22896798e67f858f4e0d22b1d7e684679",
+    "bytes": 113377,
+    "sha256": "9c43330f0591c3ab9a0c97e9553f1283da047b49fed746ff0f0b45d3bd7f3ec9"
+  },
+  "FREE65_oneStops27": "definitionally empty in exact Stops6c422; all retained provider occurrences project into the corresponding published stop forest.",
+  "root_request_conclusion": "Each new phase27 take12 endpoint is ONE depth. No frozen initial request at phase27 has that dimension; forced requests are only22..24. No published FREE65 ONE stop exists at27.",
+  "qualification": {
+    "consumed4238": "CONSUMED_OUTCOME_UNOBSERVED_UNTOUCHED",
+    "internal_traversal": "No claim that an unobserved internal descendant was not visited; only the requested-root universe and published provider membership are compared.",
+    "feasibility": "No physical predicate, recurrence, or classifier was evaluated.",
+    "old_source_or_native_action": false
+  },
+  "checks": [
+    {
+      "name": "summary_original_result_matches_initial90",
+      "pass": true
+    },
+    {
+      "name": "producer_counts_each_external_record_before_dedup",
+      "pass": true
+    },
+    {
+      "name": "producer_preserves_original_label_phase_state",
+      "pass": true
+    },
+    {
+      "name": "no_initial_request_ONE_at27",
+      "pass": true
+    },
+    {
+      "name": "phase27_only_two_and_three_labels",
+      "pass": true
+    },
+    {
+      "name": "forced_request_source_phases22_to24",
+      "pass": true
+    },
+    {
+      "name": "request_dimension_keeps_TWO_and_THIRD_separate",
+      "pass": true
+    },
+    {
+      "name": "no_recurrence_or_old_attempt_observation",
+      "pass": true
+    }
+  ]
+}
