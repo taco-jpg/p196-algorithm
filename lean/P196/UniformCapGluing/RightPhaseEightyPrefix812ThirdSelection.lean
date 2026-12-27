@@ -128,7 +128,7 @@ private theorem third_eighteen_scalar
     (c80 c81 c82 c83 k80 k81 k82 k83 q80 q81 q82 q83 : Nat)
     (hc80 : c80≤18)
     (hk80 : k80≤1) (hk81 : k81≤1) (hk82 : k82≤1) (hk83 : k83≤1)
-    (hq80 : q80≤1) (hq81 : q81≤1) (hq82 : q82≤1) (hq83 : q83≤1)
+    (hq80 : q80≤1) (_hq81 : q81≤1) (_hq82 : q82≤1) (_hq83 : q83≤1)
     (q80eq : q80=(c80+k80)/10) (q81eq : q81=(c81+k81)/10)
     (q82eq : q82=(c82+k82)/10) (q83eq : q83=(c83+k83)/10)
     (third81 : (c80+1)%10+(2+q80)=c81)
