@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22ThirdLapPartialProfile
+#print axioms UniformSixRelaxationProbe.Query22ThirdLapPartialProfile.third_lap_partial_profile

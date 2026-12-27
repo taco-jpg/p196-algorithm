@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22C0SeventeenZeroPhysical
+#print axioms UniformSixRelaxationProbe.Query22C0SeventeenZeroPhysical.seven_depth_twelve_ports
+#print axioms UniformSixRelaxationProbe.Query22C0SeventeenZeroPhysical.first228_seventeen_zero_nine
