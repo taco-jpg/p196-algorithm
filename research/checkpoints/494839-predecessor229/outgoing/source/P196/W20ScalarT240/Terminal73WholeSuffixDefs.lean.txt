@@ -1,0 +1,115 @@
+import P196.W20ScalarT240.Spec
+
+/-!
+Whole-word quotient relation for the three nonadvancing actual edges73..75.
+The four rows retain their common width. State fields are actual cut carries;
+the delayed digit is the previous source-oriented high digit of row74.
+No finite-state calculation or native invocation is contained in this file.
+-/
+namespace W20ScalarT240.Terminal73WholeSuffix
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+structure State where
+  loA : Nat
+  hiA : Nat
+  loB : Nat
+  hiB : Nat
+  loC : Nat
+  hiC : Nat
+  loD : Nat
+  hiD : Nat
+  prevB : Nat
+  deriving DecidableEq, Repr
+
+def Bounded (s : State) : Prop :=
+  s.loA ≤ 1 ∧ s.hiA ≤ 1 ∧ s.loB ≤ 1 ∧ s.hiB ≤ 1 ∧
+  s.loC ≤ 1 ∧ s.hiC ≤ 1 ∧ s.loD ≤ 1 ∧ s.hiD ≤ 1 ∧ s.prevB ≤ 9
+
+/-- A numerical coding bound only; no reachable-state claim is presumed. -/
+def code (s : State) : Nat :=
+  s.loA + 2*s.hiA + 4*s.loB + 8*s.hiB +
+    16*s.loC + 32*s.hiC + 64*s.loD + 128*s.hiD + 256*s.prevB
+
+theorem code_lt (s : State) (hs : Bounded s) : code s < 2560 := by
+  rcases hs with ⟨h0,h1,h2,h3,h4,h5,h6,h7,h8⟩
+  unfold code
+  omega
+
+/-- The same coefficient determines both normalization directions of each row.
+The phase74 high digit is delayed one position, with its exterior digit
+supplied only by Initial. -/
+def Column (s n : State) (a b c d : Nat) : Prop :=
+  Bounded s ∧ Bounded n ∧
+  a ≤ 18 ∧ b ≤ 18 ∧ c ≤ 18 ∧ d ≤ 18 ∧
+  n.loA = (a+s.loA)/10 ∧ s.hiA = (a+n.hiA)/10 ∧
+  b = (a+s.loA)%10 + (a+n.hiA)%10 ∧
+  n.loB = (b+s.loB)/10 ∧ s.hiB = (b+n.hiB)/10 ∧
+  c = (b+s.loB)%10 + s.prevB ∧
+  n.loC = (c+s.loC)/10 ∧ s.hiC = (c+n.hiC)/10 ∧
+  d = (c+s.loC)%10 + (c+n.hiC)%10 ∧
+  n.loD = (d+s.loD)/10 ∧ s.hiD = (d+n.hiD)/10 ∧
+  n.prevB = (b+n.hiB)%10
+
+instance (s : State) : Decidable (Bounded s) := by
+  unfold Bounded
+  infer_instance
+
+instance (s n : State) (a b c d : Nat) : Decidable (Column s n a b c d) := by
+  unfold Column
+  infer_instance
+
+def Initial (base : Nat) (s : State) : Prop :=
+  s.loA = leftLow (base+73) (cut (base+73)) ∧
+  s.hiA = leftHigh (base+73) (cut (base+73)) ∧
+  s.loB = leftLow (base+74) (cut (base+74)) ∧
+  s.hiB = leftHigh (base+74) (cut (base+74)) ∧
+  s.loC = leftLow (base+75) (cut (base+75)) ∧
+  s.hiC = leftHigh (base+75) (cut (base+75)) ∧
+  s.loD = leftLow (base+76) (cut (base+76)) ∧
+  s.hiD = leftHigh (base+76) (cut (base+76)) ∧
+  s.prevB = leftHighDigit (base+74) (cut (base+74)+19)
+
+/-- Both exits are exact for all four rows. The shifted phase74 edge also
+retains its appended scalar, using the final delayed high digit. -/
+def Terminal (base : Nat) (s : State) : Prop :=
+  s.loA = scalarCarry (base+73) ∧ s.hiA = scalarCarry (base+73) ∧
+  s.loB = scalarCarry (base+74) ∧ s.hiB = scalarCarry (base+74) ∧
+  s.loC = scalarCarry (base+75) ∧ s.hiC = scalarCarry (base+75) ∧
+  s.loD = scalarCarry (base+76) ∧ s.hiD = scalarCarry (base+76) ∧
+  2*scalarDigit (base+73) = scalar (base+74) ∧
+  scalarDigit (base+74) + s.prevB = scalar (base+75) ∧
+  2*scalarDigit (base+75) = scalar (base+76)
+
+def Tails (base width : Nat) (A B C D : List Nat) : Prop :=
+  A.getD (width-1) 0 = scalar (base+73) ∧
+  B.getD (width-1) 0 = scalar (base+74) ∧
+  C.getD (width-1) 0 = scalar (base+75) ∧
+  D.getD (width-1) 0 = scalar (base+76)
+
+def Prefixes (A B C D : List Nat) : Prop :=
+  A.take 2 = [11,12] ∧
+  11 ≤ (A.take 3).getD 2 0 ∧ (A.take 3).getD 2 0 ≤ 18 ∧
+  (B.take 2 = [4,6] ∨ B.take 2 = [4,15]) ∧
+  C.take 2 = [10,10] ∧ D.take 2 = [1,2]
+
+/-- The exact common-word relation, with each actual coefficient retained.
+No equality between different bases or independently chosen carry history
+is part of this definition. -/
+def Run (base width : Nat) (A B C D : List Nat) (trace : Nat → State) : Prop :=
+  3 ≤ width ∧
+  A.length = width ∧ B.length = width ∧ C.length = width ∧ D.length = width ∧
+  Prefixes A B C D ∧ Tails base width A B C D ∧
+  Initial base (trace 0) ∧ Terminal base (trace width) ∧
+  (∀ i, i ≤ width → Bounded (trace i)) ∧
+  ∀ i, i < width →
+    Column (trace i) (trace (i+1))
+      (A.getD i 0) (B.getD i 0) (C.getD i 0) (D.getD i 0)
+
+def Accepts (base width : Nat) (A : List Nat) : Prop :=
+  ∃ B C D : List Nat, ∃ trace : Nat → State, Run base width A B C D trace
+
+#print axioms code_lt
+end W20ScalarT240.Terminal73WholeSuffix
