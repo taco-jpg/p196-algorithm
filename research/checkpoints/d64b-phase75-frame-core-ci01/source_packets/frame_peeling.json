@@ -1,0 +1,404 @@
+{
+  "schema": "d64b-residual-frame-peeling-source-packet01",
+  "author": "/root/carry_invariant",
+  "status": "SOURCE_ONLY_UNCOMPILED_PARENT_OVERLAYS_REQUIRED",
+  "module": "P196.N228ClosingPrefix85.Phase75ResidualFrameCycle",
+  "source": {
+    "bytes": 3588,
+    "sha256": "80390ebcd27c55950f2d989b0548954d2c28ca89a63197e849648f183d3fd85d",
+    "git_blob": "e6d2ec2172acb0ce598808ba00ab1f2705319de9"
+  },
+  "source_sha256": "80390ebcd27c55950f2d989b0548954d2c28ca89a63197e849648f183d3fd85d",
+  "sources": {
+    "P196.N228ClosingPrefix85.Phase75ResidualFramePeeling": {
+      "bytes": 26507,
+      "sha256": "8b998000c5952ad609016687100631cd844120285e9e6f38f08e70dd15016191",
+      "git_blob": "8f041c222950a280ed48789d427e0f034c519333"
+    },
+    "P196.N228ClosingPrefix85.Phase75ResidualFrameCycle": {
+      "bytes": 3588,
+      "sha256": "80390ebcd27c55950f2d989b0548954d2c28ca89a63197e849648f183d3fd85d",
+      "git_blob": "e6d2ec2172acb0ce598808ba00ab1f2705319de9"
+    }
+  },
+  "new_sources": [
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75ResidualFramePeeling",
+      "path": "P196/N228ClosingPrefix85/Phase75ResidualFramePeeling.lean",
+      "pin": {
+        "bytes": 26507,
+        "sha256": "8b998000c5952ad609016687100631cd844120285e9e6f38f08e70dd15016191",
+        "git_blob": "8f041c222950a280ed48789d427e0f034c519333"
+      },
+      "body": "import P196.N228ClosingPrefix85.Phase75TailResidualColumns\n\n/-! Repeated two-end removal changes the literal frame. This module retains\nthe original gates and both removed-column equations in the new frame.\nThe transformation depends only on the old frame and physical boundaries. -/\nnamespace N228ClosingPrefix85.Phase75ResidualFramePeeling\nopen N152CarrySeparation NeutralRunInverse NeutralEvenBarrier TerminalPrefixProduct\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76LiteralBridge Phase75TailResidualColumns\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\ninductive StripLayout where\n  | neutral | evenRight | evenLeft | oddRight | oddLeft\n  deriving DecidableEq, Repr\n\nstructure StripFrame where\n  layout : StripLayout\n  lowIn : Nat\n  highIn : Nat\n  move : Nat\n  low0 : Nat\n  low1 : Nat\n  high0 : Nat\n  high1 : Nat\n  prefix0 : Bool\n  prefix1 : Bool\n  suffix0 : Bool\n  suffix1 : Bool\n  target : Nat\n  deriving Repr\n\ndef chooseNat (a b c : Nat) : Nat := if c=0 then a else b\ndef chooseBool (a b : Bool) (c : Nat) : Bool := if c=0 then a else b\n\ndef stripLiteral (f : StripFrame) : LiteralFrame :=\n  { lowIn := f.lowIn\n    highIn := f.highIn\n    move := f.move\n    lowHead0 := match f.layout with | .neutral => [] | _ => [f.low0]\n    highLeft0 := match f.layout with | .evenRight | .evenLeft => [f.high0] | _ => []\n    highRight0 := match f.layout with | .oddRight | .oddLeft => [f.high0] | _ => []\n    prefix0 := f.prefix0\n    suffix0 := f.suffix0\n    lowHead1 := match f.layout with | .neutral => [] | _ => [f.low1]\n    highLeft1 := match f.layout with | .evenRight | .evenLeft => [f.high1] | _ => []\n    highRight1 := match f.layout with | .oddRight | .oddLeft => [f.high1] | _ => []\n    prefix1 := f.prefix1\n    suffix1 := f.suffix1\n    targetLeft := match f.layout with | .evenLeft | .oddLeft => [f.target] | _ => []\n    targetRight := match f.layout with | .evenRight | .oddRight => [f.target] | _ => [] }\n\ndef stripWindow (f : StripFrame) (X : List Nat) : List Nat :=\n  let lo := exitCarry X f.lowIn\n  let hi := exitCarry X.reverse f.highIn\n  match f.layout with\n  | .neutral => NeutralRunInverse.aligned X f.lowIn f.highIn\n  | .evenRight | .evenLeft =>\n      window X f.lowIn f.highIn [chooseNat f.low0 f.low1 lo]\n        [chooseNat f.high0 f.high1 hi] []\n  | .oddRight | .oddLeft =>\n      window X f.lowIn f.highIn [chooseNat f.low0 f.low1 lo]\n        [] [chooseNat f.high0 f.high1 lo]\n\ndef stripTarget (f : StripFrame) (Y : List Nat) : List Nat :=\n  match f.layout with\n  | .neutral => Y\n  | .evenRight | .oddRight => Y++[f.target]\n  | .evenLeft | .oddLeft => f.target::Y\n\ndef StripAccept (f : StripFrame) (X Y : List Nat) : Prop :=\n  bounded X ∧ chooseBool f.prefix0 f.prefix1 (exitCarry X.reverse f.highIn)=true ∧\n    stripWindow f X=stripTarget f Y ∧\n    chooseBool f.suffix0 f.suffix1 (exitCarry X f.lowIn)=true\n\nprivate theorem literal_iff_strip (f : StripFrame) (X Y : List Nat) :\n    Accept (stripLiteral f) X Y ↔ StripAccept f X Y := by\n  cases hk : f.layout <;>\n    by_cases hl : exitCarry X f.lowIn=0 <;>\n    by_cases hh : exitCarry X.reverse f.highIn=0 <;>\n    simp only [Accept,stripLiteral,StripAccept,stripWindow,stripTarget,\n      chooseBool,chooseNat,frameWindow,hk,hl,hh,if_pos,if_neg,\n      NeutralRunInverse.aligned,window,List.nil_append,List.append_nil,\n      List.singleton_append]\n\ndef shiftedLow (f : StripFrame) (p : Nat) : Nat := (p+f.lowIn)/10\ndef shiftedHigh (f : StripFrame) (q : Nat) : Nat := (q+f.highIn)/10\ndef leftCell (f : StripFrame) (p c : Nat) : Nat :=\n  (p+f.lowIn)%10+(p+c)%10\ndef rightCell (f : StripFrame) (q c : Nat) : Nat :=\n  (q+c)%10+(q+f.highIn)%10\ndef oldLow (f : StripFrame) (q c : Nat) : Nat :=\n  chooseNat f.low0 f.low1 ((q+c)/10)\ndef oldHighLeft (f : StripFrame) (p c : Nat) : Nat :=\n  chooseNat f.high0 f.high1 ((p+c)/10)\ndef oldHighRight (f : StripFrame) (q c : Nat) : Nat :=\n  chooseNat f.high0 f.high1 ((q+c)/10)\n\ndef PrefixCondition (f : StripFrame) (p u : Nat) (c : Nat) : Prop :=\n  chooseBool f.prefix0 f.prefix1 ((p+c)/10)=true ∧\n    match f.layout with\n    | .neutral | .oddRight => leftCell f p c=u\n    | .evenRight => (p+f.lowIn)%10+oldHighLeft f p c=u\n    | .evenLeft => (p+f.lowIn)%10+oldHighLeft f p c=f.target\n    | .oddLeft => leftCell f p c=f.target\n\ndef SuffixCondition (f : StripFrame) (q v : Nat) (c : Nat) : Prop :=\n  chooseBool f.suffix0 f.suffix1 ((q+c)/10)=true ∧\n    match f.layout with\n    | .neutral => rightCell f q c=v\n    | .evenRight => oldLow f q c+(q+f.highIn)%10=f.target\n    | .evenLeft => oldLow f q c+(q+f.highIn)%10=v\n    | .oddRight => rightCell f q c=v ∧\n        oldLow f q c+oldHighRight f q c=f.target\n    | .oddLeft => oldLow f q c+oldHighRight f q c=v\n\ninstance (f : StripFrame) (p u c : Nat) : Decidable (PrefixCondition f p u c) := by\n  unfold PrefixCondition\n  cases f.layout <;> infer_instance\n\ninstance (f : StripFrame) (q v c : Nat) : Decidable (SuffixCondition f q v c) := by\n  unfold SuffixCondition\n  cases f.layout <;> infer_instance\n\ndef peeledLayout : StripLayout → StripLayout\n  | .oddRight => .neutral\n  | k => k\n\ndef peelFrame (f : StripFrame) (p q u v : Nat) : StripFrame :=\n  { layout := peeledLayout f.layout\n    lowIn := shiftedLow f p\n    highIn := shiftedHigh f q\n    move := f.move\n    low0 := q%10\n    low1 := (q+1)%10\n    high0 := match f.layout with\n      | .evenRight | .evenLeft => p%10\n      | _ => (q+f.highIn)%10\n    high1 := match f.layout with\n      | .evenRight | .evenLeft => (p+1)%10\n      | _ => (q+f.highIn)%10\n    prefix0 := decide (PrefixCondition f p u 0)\n    prefix1 := decide (PrefixCondition f p u 1)\n    suffix0 := decide (SuffixCondition f q v 0)\n    suffix1 := decide (SuffixCondition f q v 1)\n    target := match f.layout with | .evenRight => v | _ => u }\n\ndef residualWindow (f : StripFrame) (p q : Nat) (X : List Nat) : List Nat :=\n  let lo := exitCarry X (shiftedLow f p)\n  let hi := exitCarry X.reverse (shiftedHigh f q)\n  match f.layout with\n  | .neutral | .oddRight => NeutralRunInverse.aligned X (shiftedLow f p) (shiftedHigh f q)\n  | .evenRight | .evenLeft =>\n      window X (shiftedLow f p) (shiftedHigh f q) [(q+lo)%10] [(p+hi)%10] []\n  | .oddLeft =>\n      NeutralRunInverse.aligned X (shiftedLow f p) (shiftedHigh f q)++[rightCell f q lo]\n\ndef residualTarget (f : StripFrame) (u v : Nat) (Y : List Nat) : List Nat :=\n  match f.layout with\n  | .neutral | .oddRight => Y\n  | .evenRight => Y++[v]\n  | .evenLeft | .oddLeft => u::Y\n\ndef CoreStrip (f : StripFrame) (p q u v : Nat) (X Y : List Nat) : Prop :=\n  bounded X ∧\n    PrefixCondition f p u (exitCarry X.reverse (shiftedHigh f q)) ∧\n    residualWindow f p q X=residualTarget f u v Y ∧\n    SuffixCondition f q v (exitCarry X (shiftedLow f p))\n\nprivate theorem bounded_two_ends (p q : Nat) (X : List Nat) :\n    bounded (p::(X++[q])) ↔ p≤18 ∧ q≤18 ∧ bounded X := by\n  constructor\n  · intro h\n    exact ⟨h p (by simp),h q (by simp),\n      fun x hx => h x (by simp [hx])⟩\n  · rintro ⟨hp,hq,hX⟩ x hx\n    simp only [List.mem_cons,List.mem_append,List.mem_singleton] at hx\n    rcases hx with hx|hx|hx\n    · simpa only [hx] using hp\n    · exact hX x hx\n    · simpa only [hx] using hq\n\nprivate theorem choose_binary {α : Sort _} (F : Nat → α) (c : Nat) (hc : c≤1) :\n    (if c=0 then F 0 else F 1)=F c := by\n  have he : c=0 ∨ c=1 := by omega\n  rcases he with rfl|rfl\n  · rfl\n  · rfl\n\nprivate theorem shifted_inlets (f : StripFrame) (p q : Nat)\n    (hl : f.lowIn≤1) (hh : f.highIn≤1) (hp : p≤18) (hq : q≤18) :\n    shiftedLow f p≤1 ∧ shiftedHigh f q≤1 := by\n  unfold shiftedLow shiftedHigh\n  constructor <;> omega\n\nprivate theorem reverse_append_cell_strip (X : List Nat) (q h : Nat) :\n    exitCarry (X++[q]).reverse h=exitCarry X.reverse ((q+h)/10) := by\n  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n    List.nil_append,exit_append,exitCarry]\n\nprivate theorem exit_two_ends_strip (p q l : Nat) (X : List Nat) :\n    exitCarry (p::(X++[q])) l=(q+exitCarry X ((p+l)/10))/10 := by\n  simp only [exitCarry,exit_append]\n\nprivate theorem reverse_exit_two_ends_strip (p q h : Nat) (X : List Nat) :\n    exitCarry (p::(X++[q])).reverse h=\n      (p+exitCarry X.reverse ((q+h)/10))/10 := by\n  rw [high_cons,reverse_append_cell_strip]\n\nprivate theorem window_append_last_residual_strip (P : List Nat) (a l h L H : Nat) :\n    window (P++[a]) l h [L] [H] [] =\n      window P l ((a+h)/10) [(a+exitCarry P l)%10] [H] [] ++\n        [L+(a+h)%10] := by\n  unfold window\n  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n    List.nil_append,List.singleton_append,digits,List.append_nil]\n  rw [digits_append]\n  simp only [digits,List.append_nil]\n  change List.zipWith (·+·)\n      ((digits P l++[(a+exitCarry P l)%10])++[L])\n      (([H]++(digits P.reverse ((a+h)/10)).reverse)++[(a+h)%10])=_\n  rw [List.zipWith_append (by simp [digits_length,Nat.add_comm])]\n  rfl\n\nprivate theorem even_two_ends_strip (p q l h L H : Nat) (X : List Nat) :\n    window (p::(X++[q])) l h [L] [H] []=\n      ((p+l)%10+H)::\n        (window X ((p+l)/10) ((q+h)/10)\n          [(q+exitCarry X ((p+l)/10))%10]\n          [(p+exitCarry X.reverse ((q+h)/10))%10] []++\n          [L+(q+h)%10]) := by\n  rw [window_cons,reverse_append_cell_strip,window_append_last_residual_strip]\n\nprivate theorem odd_two_ends_strip (p q l h L H : Nat) (X : List Nat) :\n    window (p::(X++[q])) l h [L] [] [H]=\n      ((p+l)%10+(p+exitCarry X.reverse ((q+h)/10))%10)::\n        ((NeutralRunInverse.aligned X ((p+l)/10) ((q+h)/10)++\n          [(q+exitCarry X ((p+l)/10))%10+(q+h)%10])++[L+H]) := by\n  rw [odd_window,aligned_cons,reverse_append_cell_strip,aligned_append]\n  simp only [NeutralRunInverse.aligned,digits,exitCarry,\n    List.reverse_cons,List.reverse_nil,List.nil_append,List.zipWith_cons_cons,\n    List.zipWith_nil_left,List.append_nil,List.cons_append,List.append_assoc,\n    List.singleton_append]\n\nprivate theorem append_cell_iff_strip (X Y : List Nat) (a b : Nat) :\n    X++[a]=Y++[b] ↔ X=Y ∧ a=b := by\n  constructor\n  · intro h\n    have hr := congrArg List.reverse h\n    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n      List.nil_append,List.singleton_append] at hr\n    have hp := congrArg List.reverse (List.cons.inj hr).2\n    exact ⟨by simpa only [List.reverse_reverse] using hp,(List.cons.inj hr).1⟩\n  · rintro ⟨rfl,rfl⟩\n    rfl\n\nprivate theorem even_right_columns_strip (p q l h L H u v t : Nat) (X Y : List Nat) :\n    window (p::(X++[q])) l h [L] [H] []=(u::(Y++[v]))++[t] ↔\n      (p+l)%10+H=u ∧ L+(q+h)%10=t ∧\n      window X ((p+l)/10) ((q+h)/10)\n        [(q+exitCarry X ((p+l)/10))%10]\n        [(p+exitCarry X.reverse ((q+h)/10))%10] []=Y++[v] := by\n  rw [even_two_ends_strip]\n  constructor\n  · intro he\n    have hc := List.cons.inj he\n    have ht := (append_cell_iff_strip _ _ _ _).mp hc.2\n    exact ⟨hc.1,ht.2,ht.1⟩\n  · rintro ⟨ha,hb,hm⟩\n    simp only [ha,hb,hm,List.cons_append]\n\nprivate theorem even_left_columns_strip (p q l h L H u v t : Nat) (X Y : List Nat) :\n    window (p::(X++[q])) l h [L] [H] []=[t]++(u::(Y++[v])) ↔\n      (p+l)%10+H=t ∧ L+(q+h)%10=v ∧\n      window X ((p+l)/10) ((q+h)/10)\n        [(q+exitCarry X ((p+l)/10))%10]\n        [(p+exitCarry X.reverse ((q+h)/10))%10] []=u::Y := by\n  rw [even_two_ends_strip]\n  constructor\n  · intro he\n    have hc := List.cons.inj he\n    have ht := (append_cell_iff_strip _ _ _ _).mp hc.2\n    exact ⟨hc.1,ht.2,ht.1⟩\n  · rintro ⟨ha,hb,hm⟩\n    simp only [ha,hb,hm,List.cons_append,List.singleton_append]\n\nprivate theorem odd_right_columns_strip (p q l h L H u v t : Nat) (X Y : List Nat) :\n    window (p::(X++[q])) l h [L] [] [H]=(u::(Y++[v]))++[t] ↔\n      (p+l)%10+(p+exitCarry X.reverse ((q+h)/10))%10=u ∧\n      (q+exitCarry X ((p+l)/10))%10+(q+h)%10=v ∧ L+H=t ∧\n      NeutralRunInverse.aligned X ((p+l)/10) ((q+h)/10)=Y := by\n  rw [odd_two_ends_strip]\n  constructor\n  · intro he\n    have hc := List.cons.inj he\n    have hlast := (append_cell_iff_strip _ _ _ _).mp hc.2\n    have hmid := (append_cell_iff_strip _ _ _ _).mp hlast.1\n    exact ⟨hc.1,hmid.2,hlast.2,hmid.1⟩\n  · rintro ⟨ha,hb,hc,hm⟩\n    simp only [ha,hb,hc,hm,List.cons_append,List.append_assoc,List.singleton_append]\n\nprivate theorem odd_left_columns_strip (p q l h L H u v t : Nat) (X Y : List Nat) :\n    window (p::(X++[q])) l h [L] [] [H]=[t]++(u::(Y++[v])) ↔\n      (p+l)%10+(p+exitCarry X.reverse ((q+h)/10))%10=t ∧ L+H=v ∧\n      NeutralRunInverse.aligned X ((p+l)/10) ((q+h)/10)++\n        [(q+exitCarry X ((p+l)/10))%10+(q+h)%10]=u::Y := by\n  rw [odd_two_ends_strip]\n  constructor\n  · intro he\n    have hc := List.cons.inj he\n    have ht := (append_cell_iff_strip _ _ _ _).mp hc.2\n    exact ⟨hc.1,ht.2,ht.1⟩\n  · rintro ⟨ha,hb,hm⟩\n    have hh := congrArg (fun Z : List Nat => Z++[v]) hm\n    simpa only [List.cons_append,List.append_assoc,List.singleton_append,ha,hb] using\n      congrArg (List.cons t) hh\n\nprivate theorem aligned_two_ends_strip (p q l h : Nat) (X : List Nat) :\n    NeutralRunInverse.aligned (p::(X++[q])) l h=\n      ((p+l)%10+(p+exitCarry X.reverse ((q+h)/10))%10)::\n        (NeutralRunInverse.aligned X ((p+l)/10) ((q+h)/10)++\n          [(q+exitCarry X ((p+l)/10))%10+(q+h)%10]) := by\n  rw [aligned_cons,reverse_append_cell_strip,aligned_append]\n  simp only [NeutralRunInverse.aligned,digits,exitCarry,\n    List.reverse_cons,List.reverse_nil,List.nil_append,List.zipWith_cons_cons,\n    List.zipWith_nil_left,List.append_nil,List.cons_append,List.append_assoc,\n    List.singleton_append]\n\nprivate theorem neutral_columns_strip (p q l h u v : Nat) (X Y : List Nat) :\n    NeutralRunInverse.aligned (p::(X++[q])) l h=u::(Y++[v]) ↔\n      (p+l)%10+(p+exitCarry X.reverse ((q+h)/10))%10=u ∧\n      (q+exitCarry X ((p+l)/10))%10+(q+h)%10=v ∧\n      NeutralRunInverse.aligned X ((p+l)/10) ((q+h)/10)=Y := by\n  rw [aligned_two_ends_strip]\n  constructor\n  · intro he\n    have hc := List.cons.inj he\n    have hm := (append_cell_iff_strip _ _ _ _).mp hc.2\n    exact ⟨hc.1,hm.2,hm.1⟩\n  · rintro ⟨ha,hb,hm⟩\n    simp only [ha,hb,hm]\n\nprivate theorem strip_accept_core (f : StripFrame) (p q u v : Nat) (X Y : List Nat) :\n    StripAccept f (p::(X++[q])) (u::(Y++[v])) ↔\n      p≤18 ∧ q≤18 ∧ CoreStrip f p q u v X Y := by\n  cases hk : f.layout <;>\n    simp only [StripAccept,CoreStrip,bounded_two_ends,stripWindow,stripTarget,hk,\n      shiftedLow,shiftedHigh,PrefixCondition,SuffixCondition,\n      residualWindow,residualTarget,oldLow,oldHighLeft,oldHighRight,\n      leftCell,rightCell,exit_two_ends_strip,reverse_exit_two_ends_strip,\n      neutral_columns_strip,even_right_columns_strip,even_left_columns_strip,\n      odd_right_columns_strip,odd_left_columns_strip] <;>\n    simp only [and_assoc,and_left_comm,and_comm]\n\nprivate theorem gate_binary (P : Nat → Prop) [DecidablePred P]\n    (c : Nat) (hc : c≤1) :\n    chooseBool (decide (P 0)) (decide (P 1)) c=true ↔ P c := by\n  unfold chooseBool\n  rw [choose_binary (fun k => decide (P k)) c hc]\n  exact decide_eq_true_eq\n\n\nprivate theorem peeled_window (f : StripFrame) (p q u v : Nat) (X : List Nat)\n    (hl : exitCarry X (shiftedLow f p)≤1)\n    (hh : exitCarry X.reverse (shiftedHigh f q)≤1) :\n    stripWindow (peelFrame f p q u v) X=residualWindow f p q X := by\n  have hlo : exitCarry X (shiftedLow f p)=0 ∨\n      exitCarry X (shiftedLow f p)=1 := by omega\n  have hhi : exitCarry X.reverse (shiftedHigh f q)=0 ∨\n      exitCarry X.reverse (shiftedHigh f q)=1 := by omega\n  cases hk : f.layout <;> rcases hlo with hlo|hlo <;> rcases hhi with hhi|hhi <;>\n    simp only [stripWindow,peelFrame,peeledLayout,residualWindow,hk,chooseNat,\n      hlo,hhi,Nat.add_zero,Nat.reduceEq,if_pos,if_neg,odd_window,rightCell]\n\nprivate theorem peeled_target (f : StripFrame) (p q u v : Nat) (Y : List Nat) :\n    stripTarget (peelFrame f p q u v) Y=residualTarget f u v Y := by\n  cases hk : f.layout <;>\n    simp only [stripTarget,peelFrame,peeledLayout,residualTarget,hk]\n\nprivate theorem peeled_accept_core (f : StripFrame) (p q u v : Nat) (X Y : List Nat)\n    (bX : bounded X) (hl : shiftedLow f p≤1) (hh : shiftedHigh f q≤1) :\n    Accept (stripLiteral (peelFrame f p q u v)) X Y ↔ CoreStrip f p q u v X Y := by\n  have hlo := exit_bound X (shiftedLow f p) hl bX\n  have hhi := exit_bound X.reverse (shiftedHigh f q) hh\n    (fun x hx => bX x (List.mem_reverse.mp hx))\n  have hp := gate_binary (PrefixCondition f p u)\n    (exitCarry X.reverse (shiftedHigh f q)) hhi\n  have hs := gate_binary (SuffixCondition f q v)\n    (exitCarry X (shiftedLow f p)) hlo\n  have hw := peeled_window f p q u v X hlo hhi\n  have ht := peeled_target f p q u v Y\n  rw [literal_iff_strip]\n  change\n    (bounded X ∧\n      chooseBool (decide (PrefixCondition f p u 0))\n        (decide (PrefixCondition f p u 1)) (exitCarry X.reverse (shiftedHigh f q))=true ∧\n      stripWindow (peelFrame f p q u v) X=stripTarget (peelFrame f p q u v) Y ∧\n      chooseBool (decide (SuffixCondition f q v 0))\n        (decide (SuffixCondition f q v 1)) (exitCarry X (shiftedLow f p))=true) ↔\n      CoreStrip f p q u v X Y\n  simp only [hp,hs,hw,ht,CoreStrip]\n\n/-- Both removed coefficients and both actual carry ports are retained.\nThe new frame is determined independently of the middle words X and Y. -/\ntheorem strip_edge_peeling (f : StripFrame) (p q u v : Nat) (X Y : List Nat)\n    (hl : f.lowIn≤1) (hh : f.highIn≤1) :\n    Accept (stripLiteral f) (p::(X++[q])) (u::(Y++[v])) ↔\n      p≤18 ∧ q≤18 ∧ Accept (stripLiteral (peelFrame f p q u v)) X Y := by\n  have he := (literal_iff_strip f (p::(X++[q])) (u::(Y++[v]))).trans\n    (strip_accept_core f p q u v X Y)\n  constructor\n  · intro h\n    rcases he.mp h with ⟨hp,hq,hcore⟩\n    have hi := shifted_inlets f p q hl hh hp hq\n    exact ⟨hp,hq,(peeled_accept_core f p q u v X Y hcore.1 hi.1 hi.2).mpr hcore⟩\n  · rintro ⟨hp,hq,hn⟩\n    have hi := shifted_inlets f p q hl hh hp hq\n    exact he.mpr ⟨hp,hq,(peeled_accept_core f p q u v X Y hn.1 hi.1 hi.2).mp hn⟩\n\n/-- Small inlets are preserved by peeling any bounded physical outer pair. -/\ntheorem peel_frame_inlets (f : StripFrame) (p q u v : Nat)\n    (hl : f.lowIn≤1) (hh : f.highIn≤1) (hp : p≤18) (hq : q≤18) :\n    (peelFrame f p q u v).lowIn≤1 ∧ (peelFrame f p q u v).highIn≤1 :=\n  shifted_inlets f p q hl hh hp hq\n\n/-- The residual frame remains in the same finite shape class. Only the\nodd/right shape becomes neutral; its removed border equation stays in a gate. -/\ntheorem peel_frame_layout (f : StripFrame) (p q u v : Nat) :\n    (peelFrame f p q u v).layout=peeledLayout f.layout := rfl\n\nprivate theorem singleton_of_length_strip (X : List Nat) (h : X.length=1) :\n    ∃ x : Nat, X=[x] := by\n  cases X with\n  | nil => cases h\n  | cons x X =>\n    have hx : X.length=0 := by\n      simp only [List.length_cons] at h\n      omega\n    have he : X=[] := List.length_eq_zero.mp hx\n    exact ⟨x,by rw [he]⟩\n\nprivate theorem one_border_pair_strip (X Y : List Nat) (h : X.length+Y.length=1) :\n    (∃ x : Nat, X=[x] ∧ Y=[]) ∨ (∃ y : Nat, X=[] ∧ Y=[y]) := by\n  have hx : X.length=0 ∨ X.length=1 := by omega\n  rcases hx with hx|hx\n  · have hX : X=[] := List.length_eq_zero.mp hx\n    have hy : Y.length=1 := by omega\n    rcases singleton_of_length_strip Y hy with ⟨y,hY⟩\n    exact Or.inr ⟨y,hX,hY⟩\n  · have hY : Y=[] := List.length_eq_zero.mp (by omega)\n    rcases singleton_of_length_strip X hx with ⟨x,hX⟩\n    exact Or.inl ⟨x,hX,hY⟩\n\ndef geometryStrip (f : LiteralFrame) : StripFrame :=\n  { layout := if f.highLeft0=[] then\n        (if f.targetLeft=[] then .oddRight else .oddLeft)\n      else (if f.targetLeft=[] then .evenRight else .evenLeft)\n    lowIn := f.lowIn\n    highIn := f.highIn\n    move := f.move\n    low0 := f.lowHead0.headD 0\n    low1 := f.lowHead1.headD 0\n    high0 := (f.highLeft0++f.highRight0).headD 0\n    high1 := (f.highLeft1++f.highRight1).headD 0\n    prefix0 := f.prefix0\n    prefix1 := f.prefix1\n    suffix0 := f.suffix0\n    suffix1 := f.suffix1\n    target := (f.targetLeft++f.targetRight).headD 0 }\n\n/-- The original one-border geometry embeds into the closed frame class.\nNo neutral frame is claimed to satisfy the one-border Geometry predicate. -/\ntheorem geometry_strip_exact (f : LiteralFrame) (g : RenewalPrefixBarrier.Geometry f) :\n    stripLiteral (geometryStrip f)=f := by\n  rcases g with ⟨gl0,gl1,gh00,gh01,gh10,gh11,gt⟩\n  rcases singleton_of_length_strip _ gl0 with ⟨L0,hL0⟩\n  rcases singleton_of_length_strip _ gl1 with ⟨L1,hL1⟩\n  have hc : f.highLeft0.length=0 ∨ f.highLeft0.length=1 := by omega\n  rcases hc with hc|hc\n  · have hHL0 : f.highLeft0=[] := List.length_eq_zero.mp hc\n    have hHL1 : f.highLeft1=[] := List.length_eq_zero.mp (by omega)\n    rcases singleton_of_length_strip f.highRight0 (by omega) with ⟨H0,hH0⟩\n    rcases singleton_of_length_strip f.highRight1 (by omega) with ⟨H1,hH1⟩\n    rcases one_border_pair_strip _ _ gt with ⟨t,hTL,hTR⟩|⟨t,hTL,hTR⟩\n    all_goals cases f <;> simp_all [geometryStrip,stripLiteral]\n  · have hHR0 : f.highRight0=[] := List.length_eq_zero.mp (by omega)\n    have hHR1 : f.highRight1=[] := List.length_eq_zero.mp (by omega)\n    rcases singleton_of_length_strip f.highLeft0 hc with ⟨H0,hH0⟩\n    rcases singleton_of_length_strip f.highLeft1 (by omega) with ⟨H1,hH1⟩\n    rcases one_border_pair_strip _ _ gt with ⟨t,hTL,hTR⟩|⟨t,hTL,hTR⟩\n    all_goals cases f <;> simp_all [geometryStrip,stripLiteral]\n\ntheorem table_strip_inlets (i : Nat) (hi : i<76) :\n    (geometryStrip (tableFrame i)).lowIn≤1 ∧\n      (geometryStrip (tableFrame i)).highIn≤1 := by\n  change (tableFrame i).lowIn≤1 ∧ (tableFrame i).highIn≤1\n  unfold tableFrame\n  rw [← N76Construction.WidthFour.frames_checked ⟨i,hi⟩]\n  change N76CycleLift.lowInlet i≤1 ∧ N76CycleLift.highInlet i 0≤1\n  exact ⟨N76CycleLift.lowInlet_le i,N76CycleLift.highInlet_le i 0 (by decide)⟩\n\n/-- Both zero-border and one-border shapes preserve the physical word length. -/\ntheorem strip_accept_length (f : StripFrame) (X Y : List Nat)\n    (h : Accept (stripLiteral f) X Y) : Y.length=X.length := by\n  by_cases hn : f.layout=.neutral\n  · have hw := ((literal_iff_strip f X Y).mp h).2.2.1\n    have hl := congrArg List.length hw\n    simp only [stripWindow,stripTarget,hn,NeutralRunInverse.aligned,\n      List.length_zipWith,List.length_reverse,digits_length,Nat.min_self] at hl\n    exact hl.symm\n  · apply RenewalPrefixBarrier.accepted_length (stripLiteral f) X Y _ h\n    cases hk : f.layout\n    · exact False.elim (hn hk)\n    all_goals simp [RenewalPrefixBarrier.Geometry,stripLiteral,hk]\n\n\n/-- A frame family may vary across all228 edges. No two laps are identified. -/\ndef ClosedStrip (F : Nat → StripFrame) (Q : Nat → List Nat) : Prop :=\n  ∀ t, t<228 →\n    Accept (stripLiteral (F t)) (Q (t%228)) (Q ((t+1)%228))\n\ndef restore (p q : Nat → Nat) (B : Nat → List Nat) (i : Nat) : List Nat :=\n  p i::(B i++[q i])\n\ndef peeledFrames (F : Nat → StripFrame) (p q : Nat → Nat) (t : Nat) : StripFrame :=\n  peelFrame (F t) (p (t%228)) (q (t%228)) (p ((t+1)%228)) (q ((t+1)%228))\n\ndef SmallInlets (F : Nat → StripFrame) : Prop :=\n  ∀ t, t<228 → (F t).lowIn≤1 ∧ (F t).highIn≤1\n\ndef BoundedBoundary (p q : Nat → Nat) : Prop :=\n  ∀ t, t<228 → p t≤18 ∧ q t≤18\n\n/-- An exact228-edge equivalence in a class closed under peeling.\nThe boundary traces are kept and every removed-column equation remains\ninside the new prefix or suffix Boolean gate. -/\ntheorem strip_cycle_peeling_iff\n    (F : Nat → StripFrame) (p q : Nat → Nat) (B : Nat → List Nat)\n    (hsmall : SmallInlets F) :\n    ClosedStrip F (restore p q B) ↔\n      BoundedBoundary p q ∧ ClosedStrip (peeledFrames F p q) B := by\n  constructor\n  · intro h\n    have he : ∀ t, t<228 →\n        p (t%228)≤18 ∧ q (t%228)≤18 ∧\n        Accept (stripLiteral (peeledFrames F p q t)) (B (t%228)) (B ((t+1)%228)) := by\n      intro t ht\n      have htiny := hsmall t ht\n      exact (strip_edge_peeling (F t) (p (t%228)) (q (t%228))\n        (p ((t+1)%228)) (q ((t+1)%228))\n        (B (t%228)) (B ((t+1)%228)) htiny.1 htiny.2).mp (h t ht)\n    constructor\n    · intro t ht\n      have hb : p (t%228)≤18 ∧ q (t%228)≤18 := ⟨(he t ht).1,(he t ht).2.1⟩\n      simpa only [Nat.mod_eq_of_lt ht] using hb\n    · intro t ht\n      exact (he t ht).2.2\n  · rintro ⟨hb,h⟩ t ht\n    have htiny := hsmall t ht\n    have hbound := hb (t%228) (Nat.mod_lt _ (by decide))\n    exact (strip_edge_peeling (F t) (p (t%228)) (q (t%228))\n      (p ((t+1)%228)) (q ((t+1)%228))\n      (B (t%228)) (B ((t+1)%228)) htiny.1 htiny.2).mpr\n        ⟨hbound.1,hbound.2,h t ht⟩\n\ntheorem peeled_cycle_inlets (F : Nat → StripFrame) (p q : Nat → Nat)\n    (hsmall : SmallInlets F) (hb : BoundedBoundary p q) :\n    SmallInlets (peeledFrames F p q) := by\n  intro t ht\n  have hs := hsmall t ht\n  have hbound := hb (t%228) (Nat.mod_lt _ (by decide))\n  exact peel_frame_inlets (F t) (p (t%228)) (q (t%228))\n    (p ((t+1)%228)) (q ((t+1)%228)) hs.1 hs.2 hbound.1 hbound.2\n\n/-- Transport uses the SAME physical middle at each index. Its length\ndrops by exactly two, while the complete previous cycle remains recoverable. -/\ntheorem closed_strip_transport\n    (F : Nat → StripFrame) (Q B : Nat → List Nat) (p q : Nat → Nat)\n    (h : ClosedStrip F Q) (hsmall : SmallInlets F)\n    (hword : ∀ i, i<228 → Q i=p i::(B i++[q i])) :\n    ClosedStrip F Q ∧\n    BoundedBoundary p q ∧\n    ClosedStrip (peeledFrames F p q) B ∧\n    SmallInlets (peeledFrames F p q) ∧\n    ∀ i, i<228 → (B i).length+2=(Q i).length := by\n  have hr : ClosedStrip F (restore p q B) := by\n    intro t ht\n    have he := h t ht\n    rw [hword (t%228) (Nat.mod_lt _ (by decide)),\n      hword ((t+1)%228) (Nat.mod_lt _ (by decide))] at he\n    exact he\n  have hn := (strip_cycle_peeling_iff F p q B hsmall).mp hr\n  refine ⟨h,hn.1,hn.2,peeled_cycle_inlets F p q hsmall hn.1,?_⟩\n  intro i hi\n  rw [hword i hi]\n  simp only [List.length_cons,List.length_append,List.length_singleton,Nat.add_assoc]\n\n#print axioms strip_edge_peeling\n#print axioms peel_frame_inlets\n#print axioms peel_frame_layout\n#print axioms geometry_strip_exact\n#print axioms table_strip_inlets\n#print axioms strip_accept_length\n#print axioms strip_cycle_peeling_iff\n#print axioms peeled_cycle_inlets\n#print axioms closed_strip_transport\n#check \"D64B_PHASE75_RESIDUAL_FRAME_PEELING01_COMPLETE\"\nend N228ClosingPrefix85.Phase75ResidualFramePeeling\n",
+      "imports": [
+        "P196.N228ClosingPrefix85.Phase75TailResidualColumns"
+      ]
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75ResidualFrameCycle",
+      "path": "P196/N228ClosingPrefix85/Phase75ResidualFrameCycle.lean",
+      "pin": {
+        "bytes": 3588,
+        "sha256": "80390ebcd27c55950f2d989b0548954d2c28ca89a63197e849648f183d3fd85d",
+        "git_blob": "e6d2ec2172acb0ce598808ba00ab1f2705319de9"
+      },
+      "body": "import P196.N228ClosingPrefix85.Phase75TailResidualPath\nimport P196.N228ClosingPrefix85.Phase75ResidualFramePeeling\n\n/-! The original228 checker initializes the iterable residual-frame class.\nAll three laps and the same physical middles remain separately indexed. -/\nnamespace N228ClosingPrefix85.Phase75ResidualFrameCycle\nopen N152CarrySeparation NeutralRunInverse TerminalPrefixProduct\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76LiteralBridge Phase75TailResidualColumns Phase75TailResidualPath\nopen Phase75ResidualFramePeeling\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\ndef originalFrames (t : Nat) : StripFrame :=\n  geometryStrip (tableFrame (t%76))\n\nprivate theorem original_frames_small : SmallInlets originalFrames := by\n  intro t ht\n  exact table_strip_inlets (t%76) (Nat.mod_lt _ (by decide))\n\n/-- The frame-class representation preserves every original edge,\nincluding the actual227-to0 return. -/\ntheorem original_strip_iff (Q : Nat → List Nat) :\n    ClosedStrip originalFrames Q ↔ N228Construction.First228 Q := by\n  constructor\n  · intro h\n    apply (literal_first228_iff_original Q).mp\n    intro t ht\n    have he := h t ht\n    change Accept (stripLiteral (geometryStrip (tableFrame (t%76))))\n      (Q (t%228)) (Q ((t+1)%228)) at he\n    rw [geometry_strip_exact (tableFrame (t%76))\n      (table_geometry (t%76) (Nat.mod_lt _ (by decide)))] at he\n    exact he\n  · intro h t ht\n    have he := (literal_first228_iff_original Q).mpr h t ht\n    change Accept (stripLiteral (geometryStrip (tableFrame (t%76))))\n      (Q (t%228)) (Q ((t+1)%228))\n    rw [geometry_strip_exact (tableFrame (t%76))\n      (table_geometry (t%76) (Nat.mod_lt _ (by decide)))]\n    exact he\n\n/-- This exact construction criterion keeps the removed coefficients.\nThe residual predicate uses explicit changed frames, never the old TailLap. -/\ntheorem first228_frame_layer_iff\n    (p q : Nat → Nat) (B : Nat → List Nat) :\n    N228Construction.First228 (restore p q B) ↔\n      BoundedBoundary p q ∧\n      ClosedStrip (peeledFrames originalFrames p q) B :=\n  (original_strip_iff (restore p q B)).symm.trans\n    (strip_cycle_peeling_iff originalFrames p q B original_frames_small)\n\n/-- An original First228 supplies the SAME shorter word at every index,\nwith both the previous residual relation and the new iterable frame family.\nNo width, mass, or equal-lap condition is added. -/\ntheorem first228_iterable_peeling\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    N228Construction.First228 Q ∧\n    ResidualCycle (fun i => (Q i).headD 0) (fun i => (Q i).getLastD 0)\n      (fun i => peel (Q i)) ∧\n    ClosedStrip (peeledFrames originalFrames\n      (fun i => (Q i).headD 0) (fun i => (Q i).getLastD 0))\n      (fun i => peel (Q i)) ∧\n    SmallInlets (peeledFrames originalFrames\n      (fun i => (Q i).headD 0) (fun i => (Q i).getLastD 0)) ∧\n    ∀ i, i<228 →\n      Q i=(Q i).headD 0::(peel (Q i)++[(Q i).getLastD 0]) ∧\n      (peel (Q i)).length+2=(Q i).length := by\n  have hp := first228_residual_cycle Q h\n  have ht := closed_strip_transport originalFrames Q (fun i => peel (Q i))\n    (fun i => (Q i).headD 0) (fun i => (Q i).getLastD 0)\n    ((original_strip_iff Q).mpr h) original_frames_small\n    (fun i hi => (hp.2.2 i hi).1)\n  exact ⟨h,hp.2.1,ht.2.2.1,ht.2.2.2.1,hp.2.2⟩\n\n#print axioms original_strip_iff\n#print axioms first228_frame_layer_iff\n#print axioms first228_iterable_peeling\n#check \"D64B_PHASE75_RESIDUAL_FRAME_CYCLE01_COMPLETE\"\nend N228ClosingPrefix85.Phase75ResidualFrameCycle\n",
+      "imports": [
+        "P196.N228ClosingPrefix85.Phase75TailResidualPath",
+        "P196.N228ClosingPrefix85.Phase75ResidualFramePeeling"
+      ]
+    }
+  ],
+  "raw_sources": {
+    "bytes": 1067976,
+    "sha256": "9063bcf90a51a53cb211e54b08c2e53ca0821d6a9a459367c54991f8e05fc496",
+    "git_blob": "70d338926eaed827ae8ead30d819e143c00648bc"
+  },
+  "closure": {
+    "bytes": 70066,
+    "sha256": "85fca05e19d4792967d17339598a7aad5cf3213a3dcdc91c3ea638b6ef92114e",
+    "git_blob": "fccf8d2f2ef64039e362a8a22af3130526be2497"
+  },
+  "complete_API": {
+    "bytes": 87803,
+    "sha256": "9226ac2f637f381bf8e5e0a0df9af366e48bfcf39a9840dcbfa81d928cf5c97e",
+    "git_blob": "7991bc7603c8ae7cd38d7e0baf9d5523b58f9e60"
+  },
+  "metadata": {
+    "bytes": 87988,
+    "sha256": "b2a9ff74db9c15f5c788e871df22af49828c6465b13f17e304e0acdce1b25f6a",
+    "git_blob": "a0d329e6bab3b89ab29a0b0324190a8e572f377f"
+  },
+  "helper_inverses": {
+    "bytes": 32675,
+    "sha256": "6b8298f55418c3b1ca46ee1164720d78cd797ab69f619a3d33e3e32740685b54",
+    "git_blob": "428805d0e50492111d86e36a2db4814c5d0c355e"
+  },
+  "provenance": {
+    "bytes": 7464,
+    "sha256": "67eaf1e0c639a4f5917ad34f6fbe07f7bedfd0d5c8229e5b13e2ea6984ff8d53",
+    "git_blob": "9d48854eb2ddd124aa132a28a1699993fbd40707"
+  },
+  "scope": {
+    "sources": 109,
+    "unchanged_parents": 107,
+    "new_sources": 2,
+    "declarations": 68,
+    "public_theorems": 12,
+    "audits": 12,
+    "markers": 2,
+    "helper_copies": 13,
+    "API_bodies": 62,
+    "minimal_core_closure": 72,
+    "full_bridge_closure": 109
+  },
+  "public_types": [
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75ResidualFramePeeling",
+      "name": "strip_edge_peeling",
+      "type": "theorem strip_edge_peeling (f : StripFrame) (p q u v : Nat) (X Y : List Nat)\n    (hl : f.lowIn≤1) (hh : f.highIn≤1) :\n    Accept (stripLiteral f) (p::(X++[q])) (u::(Y++[v])) ↔\n      p≤18 ∧ q≤18 ∧ Accept (stripLiteral (peelFrame f p q u v)) X Y\n",
+      "pin": {
+        "bytes": 258,
+        "sha256": "c02903081ed1f7af3ebbf7f789faeb1b2170e8a546c9af55fffe1465cb8cb4b5",
+        "git_blob": "a1493c08343e25884c75ba4fa8b880e52e2b75a7"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75ResidualFramePeeling",
+      "name": "peel_frame_inlets",
+      "type": "theorem peel_frame_inlets (f : StripFrame) (p q u v : Nat)\n    (hl : f.lowIn≤1) (hh : f.highIn≤1) (hp : p≤18) (hq : q≤18) :\n    (peelFrame f p q u v).lowIn≤1 ∧ (peelFrame f p q u v).highIn≤1\n",
+      "pin": {
+        "bytes": 205,
+        "sha256": "65691139045dd3279401189166186333e897e5f99a77b9f0ac297c4bb120fd47",
+        "git_blob": "81651c6c7ba9566065623adc32e4f68e50f4da2d"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75ResidualFramePeeling",
+      "name": "peel_frame_layout",
+      "type": "theorem peel_frame_layout (f : StripFrame) (p q u v : Nat) :\n    (peelFrame f p q u v).layout=peeledLayout f.layout\n",
+      "pin": {
+        "bytes": 116,
+        "sha256": "10ea4d3012efcac9311ed63e661c01c443935d594faba72410096399af7a2897",
+        "git_blob": "1cba16fe25ad8862d08a38fc0c35d5d68f48533f"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75ResidualFramePeeling",
+      "name": "geometry_strip_exact",
+      "type": "theorem geometry_strip_exact (f : LiteralFrame) (g : RenewalPrefixBarrier.Geometry f) :\n    stripLiteral (geometryStrip f)=f\n",
+      "pin": {
+        "bytes": 125,
+        "sha256": "c41bffc5e03dc0fc8e65ca35b777a89bafa260d2d5c954eae9b8530cc4a9e47e",
+        "git_blob": "7199fc991e794389641f7681e145a25c2882130e"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75ResidualFramePeeling",
+      "name": "table_strip_inlets",
+      "type": "theorem table_strip_inlets (i : Nat) (hi : i<76) :\n    (geometryStrip (tableFrame i)).lowIn≤1 ∧\n      (geometryStrip (tableFrame i)).highIn≤1\n",
+      "pin": {
+        "bytes": 148,
+        "sha256": "4d9401fe13e650910a8c3155fa7fbcad158ff6b074214752d0738d0e6184cd7e",
+        "git_blob": "f2582e586ea0ae2be29e36467d150788a06faad0"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75ResidualFramePeeling",
+      "name": "strip_accept_length",
+      "type": "theorem strip_accept_length (f : StripFrame) (X Y : List Nat)\n    (h : Accept (stripLiteral f) X Y) : Y.length=X.length\n",
+      "pin": {
+        "bytes": 120,
+        "sha256": "485ad5564c668c693fb72847e9b828f005bd3b48d3a4c5e42aaebca9a7f9f162",
+        "git_blob": "093a897f021846c0ae3c9c4858ba976f862c3006"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75ResidualFramePeeling",
+      "name": "strip_cycle_peeling_iff",
+      "type": "theorem strip_cycle_peeling_iff\n    (F : Nat → StripFrame) (p q : Nat → Nat) (B : Nat → List Nat)\n    (hsmall : SmallInlets F) :\n    ClosedStrip F (restore p q B) ↔\n      BoundedBoundary p q ∧ ClosedStrip (peeledFrames F p q) B\n",
+      "pin": {
+        "bytes": 238,
+        "sha256": "fd67bf548982b45d36f59019721d964cdaa261852982239b6c5704bdd35a2a7f",
+        "git_blob": "d009a473c72611877e18d3d34ef2631a83d76977"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75ResidualFramePeeling",
+      "name": "peeled_cycle_inlets",
+      "type": "theorem peeled_cycle_inlets (F : Nat → StripFrame) (p q : Nat → Nat)\n    (hsmall : SmallInlets F) (hb : BoundedBoundary p q) :\n    SmallInlets (peeledFrames F p q)\n",
+      "pin": {
+        "bytes": 168,
+        "sha256": "f1404d3bfd61537a2dc7e593dc0157cb62953f317b4edfd9b309693e58f1fedb",
+        "git_blob": "e6da2ca90c041fd07b83186e4eaf33cfcbde2d75"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75ResidualFramePeeling",
+      "name": "closed_strip_transport",
+      "type": "theorem closed_strip_transport\n    (F : Nat → StripFrame) (Q B : Nat → List Nat) (p q : Nat → Nat)\n    (h : ClosedStrip F Q) (hsmall : SmallInlets F)\n    (hword : ∀ i, i<228 → Q i=p i::(B i++[q i])) :\n    ClosedStrip F Q ∧\n    BoundedBoundary p q ∧\n    ClosedStrip (peeledFrames F p q) B ∧\n    SmallInlets (peeledFrames F p q) ∧\n    ∀ i, i<228 → (B i).length+2=(Q i).length\n",
+      "pin": {
+        "bytes": 396,
+        "sha256": "3683606acb0c08397296bdd61a8b548a113b499bd17e349da085e781787bfb4a",
+        "git_blob": "5180cd39764de7a71d51798ac7798517eecc0a6a"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75ResidualFrameCycle",
+      "name": "original_strip_iff",
+      "type": "theorem original_strip_iff (Q : Nat → List Nat) :\n    ClosedStrip originalFrames Q ↔ N228Construction.First228 Q\n",
+      "pin": {
+        "bytes": 117,
+        "sha256": "734a24f4def4cad0bee635abd721e9424081f36c3d1d11562a2c0f94c645a80d",
+        "git_blob": "e8021ecce2c601cf31e1cad88c2615b04bdb34ec"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75ResidualFrameCycle",
+      "name": "first228_frame_layer_iff",
+      "type": "theorem first228_frame_layer_iff\n    (p q : Nat → Nat) (B : Nat → List Nat) :\n    N228Construction.First228 (restore p q B) ↔\n      BoundedBoundary p q ∧\n      ClosedStrip (peeledFrames originalFrames p q) B\n",
+      "pin": {
+        "bytes": 216,
+        "sha256": "29257100ed9d5207bef805e66bedbca304da88bfae925e9c629beb5c1a60c98e",
+        "git_blob": "fd1c9849ae739cfa8ad423730bc5bcddcdc37e8a"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75ResidualFrameCycle",
+      "name": "first228_iterable_peeling",
+      "type": "theorem first228_iterable_peeling\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    N228Construction.First228 Q ∧\n    ResidualCycle (fun i => (Q i).headD 0) (fun i => (Q i).getLastD 0)\n      (fun i => peel (Q i)) ∧\n    ClosedStrip (peeledFrames originalFrames\n      (fun i => (Q i).headD 0) (fun i => (Q i).getLastD 0))\n      (fun i => peel (Q i)) ∧\n    SmallInlets (peeledFrames originalFrames\n      (fun i => (Q i).headD 0) (fun i => (Q i).getLastD 0)) ∧\n    ∀ i, i<228 →\n      Q i=(Q i).headD 0::(peel (Q i)++[(Q i).getLastD 0]) ∧\n      (peel (Q i)).length+2=(Q i).length\n",
+      "pin": {
+        "bytes": 606,
+        "sha256": "cc1860747a9203657e836e3d5f2f7c91139f86ab73e5e3d551499dbb0917bac0",
+        "git_blob": "33cfbe7728f018a151a3639fbff70f6411eea8a7"
+      }
+    }
+  ],
+  "audits": [
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75ResidualFramePeeling",
+      "names": [
+        "strip_edge_peeling",
+        "peel_frame_inlets",
+        "peel_frame_layout",
+        "geometry_strip_exact",
+        "table_strip_inlets",
+        "strip_accept_length",
+        "strip_cycle_peeling_iff",
+        "peeled_cycle_inlets",
+        "closed_strip_transport"
+      ],
+      "markers": [
+        "D64B_PHASE75_RESIDUAL_FRAME_PEELING01_COMPLETE"
+      ]
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75ResidualFrameCycle",
+      "names": [
+        "original_strip_iff",
+        "first228_frame_layer_iff",
+        "first228_iterable_peeling"
+      ],
+      "markers": [
+        "D64B_PHASE75_RESIDUAL_FRAME_CYCLE01_COMPLETE"
+      ]
+    }
+  ],
+  "author_binding": {
+    "producer": {
+      "bytes": 8102,
+      "sha256": "f485fce5e95729e35c6931020988a9df0ed7844f721c2691780a2b3dee72d857",
+      "git_blob": "4dde2b46f7800db128cf37ab11562f17f445e2f6"
+    },
+    "input": {
+      "bytes": 5562,
+      "sha256": "12c088646247ecd9ef7293de034983f1da3a1de15eefa89cc0aa67b3ad867ee9",
+      "git_blob": "6c4d09aa17c0c67df38bfa84e4bc4966ea2d7cf9"
+    },
+    "intent": {
+      "bytes": 1045,
+      "sha256": "0da0b1a9ed56bccae777f9bcb61b171143de5e071524eee7c0d08340cf23878c",
+      "git_blob": "c781173914ca128576f9b820eed2ac30fe1c8d26"
+    },
+    "result": {
+      "bytes": 74749,
+      "sha256": "9298aca6edd115107c63dbe01273308e37810fbeb80dc94922751e49faf7f1a7",
+      "git_blob": "b6d127c353c3af0dd916845f798d9b400ea700b6"
+    },
+    "checks_passed": 721,
+    "checks_failed": [],
+    "comparison_invocations": 1,
+    "replay_permitted": false
+  },
+  "parent_packet": {
+    "bytes": 54710,
+    "sha256": "b2aa0bf9a26b7873401c08df594d2b8f48186dd426ab46f70e67cbef5051f644",
+    "git_blob": "84edd18219c0515db1d7b0949ada1241848bd644"
+  },
+  "parent_independent_peer": {
+    "bytes": 15547,
+    "sha256": "f9ba05cb7a525d54b3b5183b78e61020eba95b47daa71cd7e6e333f68f7c3efb",
+    "git_blob": "e47c5be16d8e8d2a8fa3ef7a49a90813408d949b"
+  },
+  "prior_checks_reused": 655,
+  "parent_authority": {
+    "prior": {
+      "issuance": {
+        "source": "Root retained message after Terminal SOURCE review",
+        "LaterPorts": {
+          "git_blob": "442307c92eba629b03365dcd13654a0cccd69b80",
+          "status": "ACTUAL_LEAN_SUCCESS_REPORTED_BY_ROOT",
+          "audits": 2,
+          "original_Q": 1,
+          "current_cache_objects": 121,
+          "current_cache_packs": 63
+        },
+        "LaterSix": {
+          "git_blob": "48c0a8238d2dc1a43d30b1b3acfb806e590a1fbf",
+          "status": "ACTUAL_LEAN_FAILURE_REPORTED_BY_ROOT_REPAIR_OWNED_BY_ENTRY",
+          "diagnosis": [
+            "line150:32 Omega",
+            "line292:21 plus-zero rewrite"
+          ],
+          "current_source_overlay_pending": true
+        },
+        "current_checked_parent_count_reported_by_Root": 95,
+        "current_other_parent_count": 8,
+        "qualification": "The immutable103 source rows preserve their issuance labels. Root's newer actual report is additive; no failed LaterSix source is marked accepted, and no compiler release is requested here."
+      },
+      "Terminal": {
+        "source": {
+          "bytes": 15515,
+          "sha256": "56d677f8be8f535280a98d95c3475a80ac42e245840e2bf9a8d11582d81ae101",
+          "git_blob": "4d721d8be6033ac483ff7f81e9706a56ae85b8bf"
+        },
+        "peer": {
+          "bytes": 11546,
+          "sha256": "930ad9c1320f7859cd461abcaa36224285c4539aa79dc007cf7278b387192374",
+          "git_blob": "648a50f7c4b8e66190d024416e78c99f08d7cdab"
+        },
+        "checks": 316,
+        "prior": 199,
+        "compiled": false
+      },
+      "Boundary": {
+        "source": {
+          "bytes": 13971,
+          "sha256": "c5947ff894667efdc5206b78b742568657ee354a561efd5a1e45398b9e12ecde",
+          "git_blob": "60e1b376a928c78b13e203e1e85e1c4e19af9471"
+        },
+        "peer": {
+          "bytes": 51243,
+          "sha256": "cad9289ed84f9d743268dfb1e33f78b686abce32a7ac1f2ba8c231e1a329fcaa",
+          "git_blob": "bdf392999c3c0c9e390d7db405655b41e6cd26d8"
+        },
+        "checks": 668,
+        "compiled": false
+      },
+      "PairedSeam": {
+        "source": {
+          "bytes": 5021,
+          "sha256": "970f09ff7583943c9b8475fbe7a7aa385f6786e51eab379efbb44674bc1b38f3",
+          "git_blob": "aaa46de7314adbe3132fc9e3f8d50158135827ea"
+        },
+        "peer": {
+          "bytes": 5527,
+          "sha256": "a5936cad88369e17babaeb5fab4d0de72e20b5009efa47ec1ab70f79dd12f11d",
+          "git_blob": "a94a79aea2515c3dca950fff380ff6ab4940184a"
+        },
+        "checks": 91,
+        "compiled": false
+      },
+      "runtime_hold": "The inherited LaterSix48c0 is an observed failed source. Its explicit current4056 repair overlay is required before any runtime, along with actual accepted pending ancestors. This packet requests SOURCE review only."
+    },
+    "residual_source_peer": {
+      "bytes": 15547,
+      "sha256": "f9ba05cb7a525d54b3b5183b78e61020eba95b47daa71cd7e6e333f68f7c3efb",
+      "git_blob": "e47c5be16d8e8d2a8fa3ef7a49a90813408d949b"
+    },
+    "checks_reused": 655,
+    "kernel_acceptance": false,
+    "latest_Root_report": {
+      "cache_objects": 122,
+      "cache_packs": 64,
+      "LaterSix": "4056 prefix accepted; exact overlay required",
+      "ClosingSeven": "165f898f prefix repaired; exact overlay required"
+    },
+    "runtime_hold": "All historical rows remain immutable. Current LaterSix and ClosingSeven overlays and actual acceptance of pending parents are required before any runtime; no failed historical source is accepted by implication."
+  },
+  "preissue_deltas": {
+    "explicit_constructor": {
+      "bytes": 878,
+      "sha256": "1199aab692d164f32a89ca9697f4155b0e08a6d8dc41195469740babd31f258a",
+      "git_blob": "22fa6815859147e4113cbadef70bf6e4880d588b"
+    },
+    "namespace_context": {
+      "bytes": 904,
+      "sha256": "0f14a593a18f5a1067327d4c6cec8192bff0d0cd9d603db7f0fc13c39e9eb3b6",
+      "git_blob": "b2fdb52b491df3b247eee00138c7cb2f008c9945"
+    }
+  },
+  "mathematical_scope": {
+    "exact_frame_update": "peelFrame depends only on the old StripFrame and physical coefficients p,q,u,v. Its inlets are (p+lowIn)/10 and (q+highIn)/10.",
+    "original_gates": "PrefixCondition and SuffixCondition retain the original Boolean gates plus every removed boundary-column equation. Bounds on p and q remain explicit.",
+    "neutral_case": "The neutral zero-border layout is separate. Its aligned two-end equivalence never invokes the one-border Geometry theorem.",
+    "closed_class": "Even/right, even/left, odd/left and neutral shapes persist; odd/right becomes neutral. Bounded outer coefficients preserve small inlets, so the same theorem can be applied again.",
+    "physical_cycle": "All228 source/target indices remain original modulo228; the frame family may differ across the three laps. The same Q head, last and peeled middle appear in every direction.",
+    "construction": "The first228_frame_layer_iff theorem reconstructs the complete original First228 from a transformed cycle and bounded boundary traces.",
+    "unresolved": "No actual transformed cycle, periodic triple, branch exclusion, kernel success, resource improvement, unconditional First228 witness or actual196 conclusion is asserted."
+  },
+  "expected_peer_path": "/workspace/library-files/.scratch-d64b-carry-residual-frame-peeling/source01/reviews/independent_source_review.json",
+  "physical_mirror": "OFFLINE_NO_PROBE",
+  "source_compiled": false,
+  "kernel_accepted": false,
+  "execution_authorized": false,
+  "operations": {
+    "compiler_invocations": 0,
+    "finite_evaluations": 0,
+    "host_operations": 0,
+    "original_requests": 0,
+    "ref_mutations": 0,
+    "pack_operations": 0
+  }
+}
