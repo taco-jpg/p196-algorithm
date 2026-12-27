@@ -1,0 +1,11 @@
+import fs from "node:fs";
+const read = n => fs.readFileSync(new URL(n, import.meta.url), "utf8");
+const I=JSON.parse(read("AUTHOR_INPUTS.json"));
+const U=new Function(read("evidence_utilities.js")+"\nreturn makeEvidenceUtilities;")()();
+const G=new Function(read("evidence_utilities.js")+"\nreturn defsGitBlob;")();
+const P=new Function(read("LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")();
+const check=new Function(read("verify_author.js")+";return checkThirteenSixteenZero;")();
+const actual=check(I,U,G,P), expected=JSON.parse(read("AUTHOR_CHECKS.json"));
+if(JSON.stringify(actual)!==JSON.stringify(expected)) throw new Error("Author static result differs from committed result");
+if(actual.checks_failed!==0 || actual.checks_passed!==81) throw new Error("Author static check failure");
+console.log(JSON.stringify({status:actual.status,checks_passed:actual.checks_passed,checks_failed:actual.checks_failed,native_acceptance:false,new_scalar_diagnostic_rerun:false}));
