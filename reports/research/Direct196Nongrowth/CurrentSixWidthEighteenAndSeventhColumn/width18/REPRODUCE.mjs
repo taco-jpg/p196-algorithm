@@ -1,0 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
+const dir=process.argv[2]||".";
+const input=JSON.parse(fs.readFileSync(path.join(dir,"AUTHOR_INPUTS.json"),"utf8"));
+const checker=fs.readFileSync(path.join(dir,"AUTHOR_CHECKER.js"),"utf8");
+const result=new Function(checker+";return checkWidthEighteen;")()(input);
+const raw=JSON.stringify(result,null,2)+"\n";
+if(raw!==fs.readFileSync(path.join(dir,"AUTHOR_REPORT.json"),"utf8"))throw Error("Whole report mismatch");
+const P=new Function(input.parser+";return {compact,declaration,firstConj,privatePart,between,argumentsOf};")();
+const built=new Function(input.builder+";return buildWidthEighteen;")()(P,input.build_inputs);
+if(built.source!==fs.readFileSync(path.join(dir,"ActualElevenCurrentSixWidthEighteen.lean.txt"),"utf8"))throw Error("Complete source mismatch");
+if(built.audit!==fs.readFileSync(path.join(dir,"ImportedAudit.lean.txt"),"utf8"))throw Error("Complete audit mismatch");
+console.log(JSON.stringify({status:result.status,passed:result.passed,findings:result.findings.length,native:0}));

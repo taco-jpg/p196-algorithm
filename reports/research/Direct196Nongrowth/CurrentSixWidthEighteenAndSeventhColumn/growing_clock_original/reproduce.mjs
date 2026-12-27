@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+const read=p=>fs.readFileSync(new URL(p,import.meta.url),"utf8");
+const input=JSON.parse(read("./BUILD_INPUTS.json"));
+const build=new Function(read("./build_packet.js"))();
+const check=new Function(read("./check_packet.js"))();
+const built=build(input);
+const report=check(input,built,read("./context/PARENT_AUTHOR_CHECKS.json"),read("./context/SIX_RANK_INDEPENDENT_REVIEW.json"),read("./context/W_INDEPENDENT_REVIEW.json"));
+const raw=JSON.stringify(report,null,2)+"\n";
+if(raw!==read("./AUTHOR_CHECKS.json"))throw Error("Whole author report mismatch");
+for(const [key,path] of [["genericSource","generic/OlderThirdGrowingClockCuts.lean.txt"],["genericAudit","generic/ImportedAudit.lean.txt"],["actualSource","actual/ActualElevenOlderThirdGrowingClockFork.lean.txt"],["actualAudit","actual/ImportedAudit.lean.txt"],["genericMetadataRaw","generic/ENDPOINTS.json"],["actualMetadataRaw","actual/ENDPOINTS.json"]])if(built[key]!==read("./"+path))throw Error("Output mismatch: "+path);
+console.log(JSON.stringify({status:"PASS_DATA_ONLY",checks:report.checks_passed,findings:report.findings_count,whole_report_bytes:Buffer.byteLength(raw),whole_report_sha256:crypto.createHash("sha256").update(raw).digest("hex"),native:false}));

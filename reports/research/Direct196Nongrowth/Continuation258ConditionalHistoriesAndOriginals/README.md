@@ -125,3 +125,9 @@ W full8/full24 preserves five correlated M/S/V/W rows (independent1048+19). Dual
 The separate growing full8/full24 pair has79 complete nodes and12 U prefixes at t-15, clock1000011, N=Uwidth+3 (author627+22; independent pending). All actual bodies, expanded audits, complete inputs, checkers, reproduction programs and draft qualifications are saved.
 
 The deeper711-node Y DATA cuts34 Y words but excludes no whole X. A uniform group2 column6 contradiction and residual-center width18 consequence are in progress; neither is claimed as a Lean result. BothF5 choices and freeM-back6 remain. Main and native179 original custody are unchanged.
+
+## Current-six width18 and uniform seventh-column exclusion
+
+Newest checkpoint: `reports/research/Direct196Nongrowth/CurrentSixWidthEighteenAndSeventhColumn`. The source now derives **18 <= L** for the current-six prefix through a center contradiction at width17, with full24 and direct6 endpoints. Author155+14; independent review active. The uniform group2 source pair removes9 of28 correlated nongrowing-history paths, leaving19; author278+20, independent review active. Every actual witness and both F5 alternatives remain.
+
+Independent parent reviews now complete: nongrowing actual875+17 and growing earlier-chain1652+21. Their full reproducible artifacts are preserved here. A separate growing two-clock fork retains20 triples at t-16/t-17 and clock alternatives00/11; its original source has a narrow static trailing-tactic blocker and a proof-only successor is in progress. No claim of successful Lean compilation is made for these new sources. Accepted258 and frozen15 remain unchanged.
