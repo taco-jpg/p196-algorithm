@@ -1,0 +1,6 @@
+(function preserveNative642(files,oldMap,H){
+ const inverse_bank=[],unchanged_paths=[];
+ for(const path of Object.keys(oldMap.files)){const text=oldMap.files[path];if(files[path]===text){unchanged_paths.push(path);continue;}
+ const retained_path="history/native642_files/"+path;if(Object.hasOwn(files,retained_path)&&files[retained_path]!==text)throw Error("Predecessor collision "+retained_path);files[retained_path]=text;inverse_bank.push({path,retained_path,old:H.id(text)});}
+ return{schema:"p196-native643-complete-native642-predecessor-inverse/v1",predecessor_map:{bytes:20460179,sha256:"a0c8bbffdccdfab55788bb7814fe0321409fc8a89996113e245bfdefd059680f",git_blob_computed:"47daf86e09027afb64e55234aa877b3fa4b2230d",actual_transport_index:"ec8f9e3ecaaf67427c916565979bed1efc68b24e",actual_single_blob_observed:false},old_key_order:Object.keys(oldMap),old_header:Object.fromEntries(Object.entries(oldMap).filter(([k])=>k!=="files")),old_file_order:Object.keys(oldMap.files),inverse_bank,unchanged_paths,rule:"Reconstruct old files in old_file_order using inverse-bank retained paths or identical current paths. Restore top-level old_key_order and old_header; JSON.stringify with two-space indentation plus one LF must reproduce the entire original map.",execution:false};
+})
