@@ -1,0 +1,32 @@
+        need(source_review["schema"] == 1 and source_review["status"] == "PASS_UNCOMPILED"
+             and source_review["candidate"] == pair_bindings["candidate"]
+             and source_review["candidate"]["commit"] == authority["candidate_commit"]
+             and source_review["module"] == name and source_review["endpoint"] == EXACT_ENDPOINTS[name]
+             and source_review["exact_source_scope"] == {"new_modules":1,"endpoints":1}
+             and source_review["complete_source_type"] == source_review["full_type"] == source_type
+             and source_review["complete_literal_audit_type"] == source_review["full_literal_type"] == audit_type
+             and source_review["public_telescope"] == authority["public_telescope_schema"]
+             and ((authority["public_telescope_kind"] == "object_text"
+                   and isinstance(source_review["public_telescope"], dict)
+                   and source_review["public_telescope"]["text"] == endpoint["public_telescope"])
+                  or (authority["public_telescope_kind"] == "string"
+                      and isinstance(source_review["public_telescope"], str)
+                      and source_review["public_telescope"] == endpoint["public_telescope"]))
+             and source_review["original_binders"] == signature["explicit_arguments"] == 17
+             and source_review["original_premises"] == signature["proof_premises"] == 14
+             and source_review["original_conclusion_implications"] == signature["conclusion_implications"] == 5
+             and {key:source_review[key] for key in ("source_imports","audit_imports") if key in source_review}
+                 == authority["review_import_fields"]
+             and all(value == target[key] for key,value in authority["review_import_fields"].items())
+             and source_review["static_verification"]["check_count"] == authority["check_count"]
+             and source_review["static_verification"]["failed"] == 0
+             and source_review["native_acceptance"] is source_review["new_object"] is None,
+             "Actual per-target source-review schema or complete public contract differs")
+        for role in ("source","audit"):
+            actual = source_review[role]
+            raw = (packet/target[role+"_file"]).read_bytes()
+            need(actual == authority["review_"+role]
+                 and actual["bytes"] == len(raw) and actual["sha256"] == hashlib.sha256(raw).hexdigest()
+                 and actual["git_blob_sha1"] == hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+                 and actual["mode"] == "100644",
+                 "Genuine current source/audit identity does not match selected original bytes")
