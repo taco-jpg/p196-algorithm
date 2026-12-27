@@ -1,0 +1,512 @@
+{
+  "schema": "p196-three-forest-sequence-complete-api-v1",
+  "subject": {
+    "module": "P196.W20ScalarT240.ActualThreeForestSequence",
+    "path": "source/ActualThreeForestSequence.lean.txt",
+    "text": "import P196.W20ScalarT240.ActualGuardedTripleForests\n\nnamespace W20ScalarT240.ActualThreeForestSequence\nopen ExceptionalPrefix PrefixTreeForest PrefixTreeThreeDepth\nopen ActualGuardedTripleForests\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 10000\n\n/-- Three prefix depths of the same actual row, with a forest at each depth. -/\ndef Cover (rows : List (List Nat)) (b s k : Nat)\n    (one two three : Forest) : Prop :=\n  (rows.getD (b+s) []).take (k-2) ∈ forestMembers one ∨\n  (rows.getD (b+s) []).take (k-1) ∈ forestMembers two ∨\n  (rows.getD (b+s) []).take k ∈ forestMembers three\n\n/-- Unforced steps can reuse closed components at all three depths.\nThe finite certificates retain every actual inward bit independently. -/\ndef StepClaim (s : Nat) (one two three nextOne nextTwo nextThree : Forest)\n    (guardOne : List Nat → Bool) : Prop :=\n  forestStepClaim s (forestMembers one) nextOne guardOne ∧\n  projectedForestStepClaim s (forestMembers two) nextOne nextTwo guardOne ∧\n  guardedTripleForestStepClaim s (forestMembers three)\n    nextOne nextTwo nextThree (fun _ _ => true) guardOne\n\ntheorem caps_step\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (s : Nat) (hs : s≤52) (k : Nat) (hk3 : 3≤k) (hkw : k≤width)\n    (one two three nextOne nextTwo nextThree : Forest)\n    (guardOne : List Nat → Bool)\n    (hsrc : Cover rows b s k one two three)\n    (hguard : guardOne ((rows.getD (b+(s+1)) []).take\n      ((k-advance s)-2))=true)\n    (hstep : StepClaim s one two three nextOne nextTwo nextThree guardOne) :\n    Cover rows b (s+1) (k-advance s) nextOne nextTwo nextThree := by\n  have hd1 : (k-2)-advance s=(k-advance s)-2 := by omega\n  have hd2 : (k-1)-advance s=(k-advance s)-1 := by omega\n  have hd21 : ((k-1)-advance s)-1=(k-advance s)-2 := by omega\n  rcases hsrc with hOne | hTwo | hThree\n  · have hg : guardOne ((rows.getD (b+(s+1)) []).take\n        ((k-2)-advance s))=true := by simpa only [hd1] using hguard\n    have hn := caps_forest_forward_mem width rows hc b hb s hs\n      (k-2) (by omega) (by omega) (forestMembers one) nextOne guardOne\n      hOne hg hstep.1\n    exact Or.inl (by simpa only [hd1] using hn)\n  · have hg : guardOne ((rows.getD (b+(s+1)) []).take\n        (((k-1)-advance s)-1))=true := by simpa only [hd21] using hguard\n    have hn := caps_projected_forests_forward_mem width rows hc b hb s hs\n      (k-1) (by omega) (by omega) (forestMembers two) nextOne nextTwo\n      guardOne hTwo hg hstep.2.1\n    rcases hn with hSmall | hMiddle\n    · exact Or.inl (by simpa only [hd21] using hSmall)\n    · exact Or.inr (Or.inl (by simpa only [hd2] using hMiddle))\n  · exact caps_guarded_triple_forests_forward_mem width rows hc b hb s hs k\n      (by omega) hkw (forestMembers three) nextOne nextTwo nextThree\n      (fun _ _ => true) guardOne hThree rfl hguard hstep.2.2\n\n/-- A checked finite sequence preserves membership of the same actual cap\nrows. Depth and guard hypotheses are explicit; no saved path is selected. -/\ntheorem caps_sequence\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (start steps : Nat) (hend : start+steps≤53)\n    (depth : Nat → Nat) (one two three : Nat → Forest)\n    (guard : Nat → List Nat → Bool)\n    (hdepth : ∀ j : Nat, j≤steps → 3≤depth j ∧ depth j≤width)\n    (hnext : ∀ j : Nat, j<steps → depth (j+1)=depth j-advance (start+j))\n    (hsteps : ∀ j : Nat, j<steps →\n      StepClaim (start+j) (one j) (two j) (three j)\n        (one (j+1)) (two (j+1)) (three (j+1)) (guard (j+1)))\n    (hguards : ∀ j : Nat, j<steps →\n      guard (j+1) ((rows.getD (b+(start+(j+1))) []).take (depth (j+1)-2))=true)\n    (hstart : Cover rows b start (depth 0) (one 0) (two 0) (three 0)) :\n    Cover rows b (start+steps) (depth steps) (one steps) (two steps) (three steps) := by\n  have allRows : ∀ j : Nat, j≤steps →\n      Cover rows b (start+j) (depth j) (one j) (two j) (three j) := by\n    intro j\n    induction j with\n    | zero =>\n        intro _\n        simpa only [Nat.add_zero] using hstart\n    | succ j ih =>\n        intro hj\n        have hjlt : j<steps := by omega\n        have current := ih (by omega)\n        have bounds := hdepth j (by omega)\n        have hg : guard (j+1) ((rows.getD (b+((start+j)+1)) []).take\n            ((depth j-advance (start+j))-2))=true := by\n          have saved := hguards j hjlt\n          rw [hnext j hjlt] at saved\n          simpa only [Nat.add_assoc] using saved\n        have next := caps_step width rows hc b hb (start+j) (by omega)\n          (depth j) bounds.1 bounds.2 (one j) (two j) (three j)\n          (one (j+1)) (two (j+1)) (three (j+1)) (guard (j+1))\n          current hg (hsteps j hjlt)\n        rw [←hnext j hjlt] at next\n        simpa only [Nat.add_assoc] using next\n  exact allRows steps (Nat.le_refl _)\n\n#print axioms caps_step\n#print axioms caps_sequence\nend W20ScalarT240.ActualThreeForestSequence\n",
+    "pin": {
+      "git_blob": "2f0f1da5ac4ee79e132e155a29d10189da0613cf",
+      "bytes": 5062,
+      "sha256": "6feffa06d15bffd078a99b911e1dcc0af0d1cf0ed53379e86c9fadc157c0e8a0"
+    }
+  },
+  "own": [
+    {
+      "name": "Cover",
+      "kind": "def",
+      "private": false,
+      "module": "P196.W20ScalarT240.ActualThreeForestSequence",
+      "namespace": "W20ScalarT240.ActualThreeForestSequence",
+      "qualified_name": "W20ScalarT240.ActualThreeForestSequence.Cover",
+      "source": {
+        "git_blob": "2f0f1da5ac4ee79e132e155a29d10189da0613cf",
+        "bytes": 5062,
+        "sha256": "6feffa06d15bffd078a99b911e1dcc0af0d1cf0ed53379e86c9fadc157c0e8a0"
+      },
+      "source_file": "source/ActualThreeForestSequence.lean.txt",
+      "start_byte": 398,
+      "end_byte": 660,
+      "full": "def Cover (rows : List (List Nat)) (b s k : Nat)\n    (one two three : Forest) : Prop :=\n  (rows.getD (b+s) []).take (k-2) ∈ forestMembers one ∨\n  (rows.getD (b+s) []).take (k-1) ∈ forestMembers two ∨\n  (rows.getD (b+s) []).take k ∈ forestMembers three\n",
+      "type": "def Cover (rows : List (List Nat)) (b s k : Nat)\n    (one two three : Forest) : Prop ",
+      "separator": ":=",
+      "body": "\n  (rows.getD (b+s) []).take (k-2) ∈ forestMembers one ∨\n  (rows.getD (b+s) []).take (k-1) ∈ forestMembers two ∨\n  (rows.getD (b+s) []).take k ∈ forestMembers three\n",
+      "full_pin": {
+        "git_blob": "7bf25989c9ed278711780004a4d6b797ef67962d",
+        "bytes": 262,
+        "sha256": "b70cb7d9f3a4136ad19c40c86ee522db1c51ee284422d61d92cfa78e55689e43"
+      },
+      "type_pin": {
+        "git_blob": "3ae11af03c8f2b5d2883e5ec1dd42300923ed6ab",
+        "bytes": 85,
+        "sha256": "2d574d72004632bf04f31803cdb5c67b5910f16403dbfd3a19302ad03cbb6646"
+      },
+      "body_pin": {
+        "git_blob": "b6618aec75f127d2608cc0c85343ece42da920c9",
+        "bytes": 175,
+        "sha256": "23f05a58d9146f9430e4961693630e3b95455e3fce2ae12397365c746b4e5a6f"
+      }
+    },
+    {
+      "name": "StepClaim",
+      "kind": "def",
+      "private": false,
+      "module": "P196.W20ScalarT240.ActualThreeForestSequence",
+      "namespace": "W20ScalarT240.ActualThreeForestSequence",
+      "qualified_name": "W20ScalarT240.ActualThreeForestSequence.StepClaim",
+      "source": {
+        "git_blob": "2f0f1da5ac4ee79e132e155a29d10189da0613cf",
+        "bytes": 5062,
+        "sha256": "6feffa06d15bffd078a99b911e1dcc0af0d1cf0ed53379e86c9fadc157c0e8a0"
+      },
+      "source_file": "source/ActualThreeForestSequence.lean.txt",
+      "start_byte": 802,
+      "end_byte": 1173,
+      "full": "def StepClaim (s : Nat) (one two three nextOne nextTwo nextThree : Forest)\n    (guardOne : List Nat → Bool) : Prop :=\n  forestStepClaim s (forestMembers one) nextOne guardOne ∧\n  projectedForestStepClaim s (forestMembers two) nextOne nextTwo guardOne ∧\n  guardedTripleForestStepClaim s (forestMembers three)\n    nextOne nextTwo nextThree (fun _ _ => true) guardOne\n",
+      "type": "def StepClaim (s : Nat) (one two three nextOne nextTwo nextThree : Forest)\n    (guardOne : List Nat → Bool) : Prop ",
+      "separator": ":=",
+      "body": "\n  forestStepClaim s (forestMembers one) nextOne guardOne ∧\n  projectedForestStepClaim s (forestMembers two) nextOne nextTwo guardOne ∧\n  guardedTripleForestStepClaim s (forestMembers three)\n    nextOne nextTwo nextThree (fun _ _ => true) guardOne\n",
+      "full_pin": {
+        "git_blob": "7c1ba1e0126752bdae2ea2c0c85a1af4ac18bf2a",
+        "bytes": 371,
+        "sha256": "32981122b7e09d02089af143736a2a07361c405ece7d9bc8ebc4467906639c84"
+      },
+      "type_pin": {
+        "git_blob": "c21c78053b875b6761b5c055800b695bca0fd95d",
+        "bytes": 117,
+        "sha256": "48eb719d99be21a665a63ee98f860e3bdd6e64a1b9c65be4fbd687066cda0335"
+      },
+      "body_pin": {
+        "git_blob": "4adc314512729e8edc605706262ca208c5e4c69e",
+        "bytes": 252,
+        "sha256": "934b9e05acbd1ab4f0f5a3f99d6ba9e8be0ed4a1b08e94468218f4d301603e98"
+      }
+    },
+    {
+      "name": "caps_step",
+      "kind": "theorem",
+      "private": false,
+      "module": "P196.W20ScalarT240.ActualThreeForestSequence",
+      "namespace": "W20ScalarT240.ActualThreeForestSequence",
+      "qualified_name": "W20ScalarT240.ActualThreeForestSequence.caps_step",
+      "source": {
+        "git_blob": "2f0f1da5ac4ee79e132e155a29d10189da0613cf",
+        "bytes": 5062,
+        "sha256": "6feffa06d15bffd078a99b911e1dcc0af0d1cf0ed53379e86c9fadc157c0e8a0"
+      },
+      "source_file": "source/ActualThreeForestSequence.lean.txt",
+      "start_byte": 1174,
+      "end_byte": 2955,
+      "full": "theorem caps_step\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (s : Nat) (hs : s≤52) (k : Nat) (hk3 : 3≤k) (hkw : k≤width)\n    (one two three nextOne nextTwo nextThree : Forest)\n    (guardOne : List Nat → Bool)\n    (hsrc : Cover rows b s k one two three)\n    (hguard : guardOne ((rows.getD (b+(s+1)) []).take\n      ((k-advance s)-2))=true)\n    (hstep : StepClaim s one two three nextOne nextTwo nextThree guardOne) :\n    Cover rows b (s+1) (k-advance s) nextOne nextTwo nextThree := by\n  have hd1 : (k-2)-advance s=(k-advance s)-2 := by omega\n  have hd2 : (k-1)-advance s=(k-advance s)-1 := by omega\n  have hd21 : ((k-1)-advance s)-1=(k-advance s)-2 := by omega\n  rcases hsrc with hOne | hTwo | hThree\n  · have hg : guardOne ((rows.getD (b+(s+1)) []).take\n        ((k-2)-advance s))=true := by simpa only [hd1] using hguard\n    have hn := caps_forest_forward_mem width rows hc b hb s hs\n      (k-2) (by omega) (by omega) (forestMembers one) nextOne guardOne\n      hOne hg hstep.1\n    exact Or.inl (by simpa only [hd1] using hn)\n  · have hg : guardOne ((rows.getD (b+(s+1)) []).take\n        (((k-1)-advance s)-1))=true := by simpa only [hd21] using hguard\n    have hn := caps_projected_forests_forward_mem width rows hc b hb s hs\n      (k-1) (by omega) (by omega) (forestMembers two) nextOne nextTwo\n      guardOne hTwo hg hstep.2.1\n    rcases hn with hSmall | hMiddle\n    · exact Or.inl (by simpa only [hd21] using hSmall)\n    · exact Or.inr (Or.inl (by simpa only [hd2] using hMiddle))\n  · exact caps_guarded_triple_forests_forward_mem width rows hc b hb s hs k\n      (by omega) hkw (forestMembers three) nextOne nextTwo nextThree\n      (fun _ _ => true) guardOne hThree rfl hguard hstep.2.2\n",
+      "type": "theorem caps_step\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (s : Nat) (hs : s≤52) (k : Nat) (hk3 : 3≤k) (hkw : k≤width)\n    (one two three nextOne nextTwo nextThree : Forest)\n    (guardOne : List Nat → Bool)\n    (hsrc : Cover rows b s k one two three)\n    (hguard : guardOne ((rows.getD (b+(s+1)) []).take\n      ((k-advance s)-2))=true)\n    (hstep : StepClaim s one two three nextOne nextTwo nextThree guardOne) :\n    Cover rows b (s+1) (k-advance s) nextOne nextTwo nextThree ",
+      "separator": ":=",
+      "body": " by\n  have hd1 : (k-2)-advance s=(k-advance s)-2 := by omega\n  have hd2 : (k-1)-advance s=(k-advance s)-1 := by omega\n  have hd21 : ((k-1)-advance s)-1=(k-advance s)-2 := by omega\n  rcases hsrc with hOne | hTwo | hThree\n  · have hg : guardOne ((rows.getD (b+(s+1)) []).take\n        ((k-2)-advance s))=true := by simpa only [hd1] using hguard\n    have hn := caps_forest_forward_mem width rows hc b hb s hs\n      (k-2) (by omega) (by omega) (forestMembers one) nextOne guardOne\n      hOne hg hstep.1\n    exact Or.inl (by simpa only [hd1] using hn)\n  · have hg : guardOne ((rows.getD (b+(s+1)) []).take\n        (((k-1)-advance s)-1))=true := by simpa only [hd21] using hguard\n    have hn := caps_projected_forests_forward_mem width rows hc b hb s hs\n      (k-1) (by omega) (by omega) (forestMembers two) nextOne nextTwo\n      guardOne hTwo hg hstep.2.1\n    rcases hn with hSmall | hMiddle\n    · exact Or.inl (by simpa only [hd21] using hSmall)\n    · exact Or.inr (Or.inl (by simpa only [hd2] using hMiddle))\n  · exact caps_guarded_triple_forests_forward_mem width rows hc b hb s hs k\n      (by omega) hkw (forestMembers three) nextOne nextTwo nextThree\n      (fun _ _ => true) guardOne hThree rfl hguard hstep.2.2\n",
+      "full_pin": {
+        "git_blob": "79886e0c1dfe36d199aaeba3aae40ece0b669b49",
+        "bytes": 1781,
+        "sha256": "fd945a69e7735748affc2849508454d484e63636f6125cd8117cee1c1b0aab46"
+      },
+      "type_pin": {
+        "git_blob": "14ede39d263f6e89d0321bfc68dd13c8ef4436d4",
+        "bytes": 563,
+        "sha256": "a88c1b5c40e3e67a1a6ccc54a6c7c2de7179b38785b27da2c6419b644e5cb7aa"
+      },
+      "body_pin": {
+        "git_blob": "cab8b4ec98ab512fb44a3b7334b795a63fa5353f",
+        "bytes": 1216,
+        "sha256": "ad9a745f1948a7376262fd4dab08d996382137a0db320767154a49b027f02e61"
+      }
+    },
+    {
+      "name": "caps_sequence",
+      "kind": "theorem",
+      "private": false,
+      "module": "P196.W20ScalarT240.ActualThreeForestSequence",
+      "namespace": "W20ScalarT240.ActualThreeForestSequence",
+      "qualified_name": "W20ScalarT240.ActualThreeForestSequence.caps_sequence",
+      "source": {
+        "git_blob": "2f0f1da5ac4ee79e132e155a29d10189da0613cf",
+        "bytes": 5062,
+        "sha256": "6feffa06d15bffd078a99b911e1dcc0af0d1cf0ed53379e86c9fadc157c0e8a0"
+      },
+      "source_file": "source/ActualThreeForestSequence.lean.txt",
+      "start_byte": 3107,
+      "end_byte": 4965,
+      "full": "theorem caps_sequence\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (start steps : Nat) (hend : start+steps≤53)\n    (depth : Nat → Nat) (one two three : Nat → Forest)\n    (guard : Nat → List Nat → Bool)\n    (hdepth : ∀ j : Nat, j≤steps → 3≤depth j ∧ depth j≤width)\n    (hnext : ∀ j : Nat, j<steps → depth (j+1)=depth j-advance (start+j))\n    (hsteps : ∀ j : Nat, j<steps →\n      StepClaim (start+j) (one j) (two j) (three j)\n        (one (j+1)) (two (j+1)) (three (j+1)) (guard (j+1)))\n    (hguards : ∀ j : Nat, j<steps →\n      guard (j+1) ((rows.getD (b+(start+(j+1))) []).take (depth (j+1)-2))=true)\n    (hstart : Cover rows b start (depth 0) (one 0) (two 0) (three 0)) :\n    Cover rows b (start+steps) (depth steps) (one steps) (two steps) (three steps) := by\n  have allRows : ∀ j : Nat, j≤steps →\n      Cover rows b (start+j) (depth j) (one j) (two j) (three j) := by\n    intro j\n    induction j with\n    | zero =>\n        intro _\n        simpa only [Nat.add_zero] using hstart\n    | succ j ih =>\n        intro hj\n        have hjlt : j<steps := by omega\n        have current := ih (by omega)\n        have bounds := hdepth j (by omega)\n        have hg : guard (j+1) ((rows.getD (b+((start+j)+1)) []).take\n            ((depth j-advance (start+j))-2))=true := by\n          have saved := hguards j hjlt\n          rw [hnext j hjlt] at saved\n          simpa only [Nat.add_assoc] using saved\n        have next := caps_step width rows hc b hb (start+j) (by omega)\n          (depth j) bounds.1 bounds.2 (one j) (two j) (three j)\n          (one (j+1)) (two (j+1)) (three (j+1)) (guard (j+1))\n          current hg (hsteps j hjlt)\n        rw [←hnext j hjlt] at next\n        simpa only [Nat.add_assoc] using next\n  exact allRows steps (Nat.le_refl _)\n",
+      "type": "theorem caps_sequence\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (start steps : Nat) (hend : start+steps≤53)\n    (depth : Nat → Nat) (one two three : Nat → Forest)\n    (guard : Nat → List Nat → Bool)\n    (hdepth : ∀ j : Nat, j≤steps → 3≤depth j ∧ depth j≤width)\n    (hnext : ∀ j : Nat, j<steps → depth (j+1)=depth j-advance (start+j))\n    (hsteps : ∀ j : Nat, j<steps →\n      StepClaim (start+j) (one j) (two j) (three j)\n        (one (j+1)) (two (j+1)) (three (j+1)) (guard (j+1)))\n    (hguards : ∀ j : Nat, j<steps →\n      guard (j+1) ((rows.getD (b+(start+(j+1))) []).take (depth (j+1)-2))=true)\n    (hstart : Cover rows b start (depth 0) (one 0) (two 0) (three 0)) :\n    Cover rows b (start+steps) (depth steps) (one steps) (two steps) (three steps) ",
+      "separator": ":=",
+      "body": " by\n  have allRows : ∀ j : Nat, j≤steps →\n      Cover rows b (start+j) (depth j) (one j) (two j) (three j) := by\n    intro j\n    induction j with\n    | zero =>\n        intro _\n        simpa only [Nat.add_zero] using hstart\n    | succ j ih =>\n        intro hj\n        have hjlt : j<steps := by omega\n        have current := ih (by omega)\n        have bounds := hdepth j (by omega)\n        have hg : guard (j+1) ((rows.getD (b+((start+j)+1)) []).take\n            ((depth j-advance (start+j))-2))=true := by\n          have saved := hguards j hjlt\n          rw [hnext j hjlt] at saved\n          simpa only [Nat.add_assoc] using saved\n        have next := caps_step width rows hc b hb (start+j) (by omega)\n          (depth j) bounds.1 bounds.2 (one j) (two j) (three j)\n          (one (j+1)) (two (j+1)) (three (j+1)) (guard (j+1))\n          current hg (hsteps j hjlt)\n        rw [←hnext j hjlt] at next\n        simpa only [Nat.add_assoc] using next\n  exact allRows steps (Nat.le_refl _)\n",
+      "full_pin": {
+        "git_blob": "b4d88baf1a8a71c179505523bd8e10862b4f7960",
+        "bytes": 1858,
+        "sha256": "0e5d74d98eb9bb5a316c4835cc21ba965d64343ea0c4267d75dc222e6a6a6966"
+      },
+      "type_pin": {
+        "git_blob": "a5cb454d127bc3aac2ec1ddc3946978e6991af3c",
+        "bytes": 865,
+        "sha256": "30897be55cbc05c6c80146e66ef3df716dc3857d241a4c0b8dbdef2d46239336"
+      },
+      "body_pin": {
+        "git_blob": "e7f8b5e5b6c727d67dd5752f7f4be29e1e79f6fc",
+        "bytes": 991,
+        "sha256": "9809fba0ed19cfe813304b85b9c33bbb5c2a65ab5e53bdb92516967016d38ac7"
+      }
+    }
+  ],
+  "called": [
+    {
+      "name": "guardedTripleForestStepClaim",
+      "kind": "def",
+      "private": false,
+      "module": "P196.W20ScalarT240.ActualGuardedTripleForests",
+      "namespace": "W20ScalarT240.ActualGuardedTripleForests",
+      "qualified_name": "W20ScalarT240.ActualGuardedTripleForests.guardedTripleForestStepClaim",
+      "source": {
+        "git_blob": "fd61c382a81f78e343d72d8904cb375bd44f09b1",
+        "bytes": 5835,
+        "sha256": "f858e6d3e8855702aa81316c35f9142ccf8c7b0a6760b5a9dd761a3601bb2cc7"
+      },
+      "source_file": "reference/ActualGuardedTripleForests.lean.txt",
+      "start_byte": 629,
+      "end_byte": 1334,
+      "full": "def guardedTripleForestStepClaim\n    (s : Nat) (srcs : List (List Nat))\n    (oneDst twoDst threeDst : Forest)\n    (gate : List Nat → Nat → Bool) (guardOne : List Nat → Bool) : Prop :=\n  ∀ c : Fin 2,\n    srcs.all (fun q => decide (\n      gate q c.val=true →\n      partialEdgeB s q ((partialRaw s q c.val).drop (advance s)) c.val=true →\n      guardOne (trimLast (trimLast ((partialRaw s q c.val).drop (advance s))))=true →\n      (forestContains (trimLast (trimLast ((partialRaw s q c.val).drop (advance s)))) oneDst ||\n       (forestContains (trimLast ((partialRaw s q c.val).drop (advance s))) twoDst ||\n        forestContains ((partialRaw s q c.val).drop (advance s)) threeDst))=true))=true\n",
+      "type": "def guardedTripleForestStepClaim\n    (s : Nat) (srcs : List (List Nat))\n    (oneDst twoDst threeDst : Forest)\n    (gate : List Nat → Nat → Bool) (guardOne : List Nat → Bool) : Prop ",
+      "separator": ":=",
+      "body": "\n  ∀ c : Fin 2,\n    srcs.all (fun q => decide (\n      gate q c.val=true →\n      partialEdgeB s q ((partialRaw s q c.val).drop (advance s)) c.val=true →\n      guardOne (trimLast (trimLast ((partialRaw s q c.val).drop (advance s))))=true →\n      (forestContains (trimLast (trimLast ((partialRaw s q c.val).drop (advance s)))) oneDst ||\n       (forestContains (trimLast ((partialRaw s q c.val).drop (advance s))) twoDst ||\n        forestContains ((partialRaw s q c.val).drop (advance s)) threeDst))=true))=true\n",
+      "full_pin": {
+        "git_blob": "321fc70a2e9c750cbf3c6b5453bd4fe54facc8d2",
+        "bytes": 705,
+        "sha256": "b85234b8809212f1879263a6eeff77a8944efeb01e246b4c59edd5fd5b879469"
+      },
+      "type_pin": {
+        "git_blob": "95e190b2d4780980b1602725464735afc818c6a1",
+        "bytes": 187,
+        "sha256": "ed3d667b26b40b377f757f0f5fddef29d65eb91fef52c10f344b39588ab6f454"
+      },
+      "body_pin": {
+        "git_blob": "7c0230c1ecc8d840dff8e58aafe67538a0da98fd",
+        "bytes": 516,
+        "sha256": "f95d5ee65b2653f5ed571d45ddf32393610d970a7aba7b98ad9f3a2379abde92"
+      }
+    },
+    {
+      "name": "caps_guarded_triple_forests_forward_mem",
+      "kind": "theorem",
+      "private": false,
+      "module": "P196.W20ScalarT240.ActualGuardedTripleForests",
+      "namespace": "W20ScalarT240.ActualGuardedTripleForests",
+      "qualified_name": "W20ScalarT240.ActualGuardedTripleForests.caps_guarded_triple_forests_forward_mem",
+      "source": {
+        "git_blob": "fd61c382a81f78e343d72d8904cb375bd44f09b1",
+        "bytes": 5835,
+        "sha256": "f858e6d3e8855702aa81316c35f9142ccf8c7b0a6760b5a9dd761a3601bb2cc7"
+      },
+      "source_file": "reference/ActualGuardedTripleForests.lean.txt",
+      "start_byte": 2160,
+      "end_byte": 5691,
+      "full": "theorem caps_guarded_triple_forests_forward_mem\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (s : Nat) (hs : s≤52) (k : Nat) (hk0 : 0<k) (hkw : k≤width)\n    (srcs : List (List Nat)) (oneDst twoDst threeDst : Forest)\n    (gate : List Nat → Nat → Bool) (guardOne : List Nat → Bool)\n    (hsrc : (rows.getD (b+s) []).take k∈srcs)\n    (hgate : gate ((rows.getD (b+s) []).take k)\n      (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2=true)\n    (hguard : guardOne ((rows.getD (b+(s+1)) []).take ((k-advance s)-2))=true)\n    (hstep : guardedTripleForestStepClaim s srcs oneDst twoDst threeDst gate guardOne) :\n    (rows.getD (b+(s+1)) []).take ((k-advance s)-2)∈forestMembers oneDst ∨\n      (rows.getD (b+(s+1)) []).take ((k-advance s)-1)∈forestMembers twoDst ∨\n      (rows.getD (b+(s+1)) []).take (k-advance s)∈forestMembers threeDst := by\n  let src := (rows.getD (b+s) []).take k\n  let dst := (rows.getD (b+(s+1)) []).take (k-advance s)\n  let inward := (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2\n  have he : partialEdgeB s src dst inward=true :=\n    caps_window_partial_edge width rows hc b hb s hs k hk0 hkw\n  have hf := partial_edge_forward s src dst inward he\n  let c : Fin 2 := ⟨inward,Nat.lt_succ_of_le hf.1⟩\n  have certificate := of_decide_eq_true (List.all_eq_true.mp (hstep c) src hsrc)\n  change gate src inward=true →\n    partialEdgeB s src ((partialRaw s src inward).drop (advance s)) inward=true →\n    guardOne (trimLast (trimLast ((partialRaw s src inward).drop (advance s))))=true →\n    (forestContains (trimLast (trimLast ((partialRaw s src inward).drop (advance s)))) oneDst ||\n     (forestContains (trimLast ((partialRaw s src inward).drop (advance s))) twoDst ||\n      forestContains ((partialRaw s src inward).drop (advance s)) threeDst))=true at certificate\n  rw [←hf.2] at certificate\n  have ht : b+(s+1)<240 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hlen : (rows.getD (b+(s+1)) []).length=width :=\n    (caps_head_data width rows hc (b+(s+1)) ht).source_length\n  have htrim1 : trimLast dst=(rows.getD (b+(s+1)) []).take ((k-advance s)-1) :=\n    trim_take_eq _ _ (by rw [hlen]; omega)\n  have htrim2 : trimLast (trimLast dst)=\n      (rows.getD (b+(s+1)) []).take ((k-advance s)-2) := by\n    rw [htrim1]\n    have h := trim_take_eq (rows.getD (b+(s+1)) []) ((k-advance s)-1)\n      (by rw [hlen]; omega)\n    have hdepth : ((k-advance s)-1)-1=(k-advance s)-2 := by omega\n    simpa only [hdepth] using h\n  have htrimGuard : guardOne (trimLast (trimLast dst))=true := by\n    simpa only [htrim2] using hguard\n  have hEither := certificate hgate he htrimGuard\n  cases hOne : forestContains (trimLast (trimLast dst)) oneDst with\n  | true =>\n      have membership := forest_contains_mem _ oneDst hOne\n      exact Or.inl (by simpa only [htrim2] using membership)\n  | false =>\n      have hRest : (forestContains (trimLast dst) twoDst ||\n          forestContains dst threeDst)=true := by\n        simpa only [hOne,Bool.false_or] using hEither\n      cases hTwo : forestContains (trimLast dst) twoDst with\n      | true =>\n          have membership := forest_contains_mem _ twoDst hTwo\n          exact Or.inr (Or.inl (by simpa only [htrim1] using membership))\n      | false =>\n          have hThree : forestContains dst threeDst=true := by\n            simpa only [hTwo,Bool.false_or] using hRest\n          exact Or.inr (Or.inr (forest_contains_mem _ threeDst hThree))\n",
+      "type": "theorem caps_guarded_triple_forests_forward_mem\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (s : Nat) (hs : s≤52) (k : Nat) (hk0 : 0<k) (hkw : k≤width)\n    (srcs : List (List Nat)) (oneDst twoDst threeDst : Forest)\n    (gate : List Nat → Nat → Bool) (guardOne : List Nat → Bool)\n    (hsrc : (rows.getD (b+s) []).take k∈srcs)\n    (hgate : gate ((rows.getD (b+s) []).take k)\n      (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2=true)\n    (hguard : guardOne ((rows.getD (b+(s+1)) []).take ((k-advance s)-2))=true)\n    (hstep : guardedTripleForestStepClaim s srcs oneDst twoDst threeDst gate guardOne) :\n    (rows.getD (b+(s+1)) []).take ((k-advance s)-2)∈forestMembers oneDst ∨\n      (rows.getD (b+(s+1)) []).take ((k-advance s)-1)∈forestMembers twoDst ∨\n      (rows.getD (b+(s+1)) []).take (k-advance s)∈forestMembers threeDst ",
+      "separator": ":=",
+      "body": " by\n  let src := (rows.getD (b+s) []).take k\n  let dst := (rows.getD (b+(s+1)) []).take (k-advance s)\n  let inward := (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2\n  have he : partialEdgeB s src dst inward=true :=\n    caps_window_partial_edge width rows hc b hb s hs k hk0 hkw\n  have hf := partial_edge_forward s src dst inward he\n  let c : Fin 2 := ⟨inward,Nat.lt_succ_of_le hf.1⟩\n  have certificate := of_decide_eq_true (List.all_eq_true.mp (hstep c) src hsrc)\n  change gate src inward=true →\n    partialEdgeB s src ((partialRaw s src inward).drop (advance s)) inward=true →\n    guardOne (trimLast (trimLast ((partialRaw s src inward).drop (advance s))))=true →\n    (forestContains (trimLast (trimLast ((partialRaw s src inward).drop (advance s)))) oneDst ||\n     (forestContains (trimLast ((partialRaw s src inward).drop (advance s))) twoDst ||\n      forestContains ((partialRaw s src inward).drop (advance s)) threeDst))=true at certificate\n  rw [←hf.2] at certificate\n  have ht : b+(s+1)<240 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hlen : (rows.getD (b+(s+1)) []).length=width :=\n    (caps_head_data width rows hc (b+(s+1)) ht).source_length\n  have htrim1 : trimLast dst=(rows.getD (b+(s+1)) []).take ((k-advance s)-1) :=\n    trim_take_eq _ _ (by rw [hlen]; omega)\n  have htrim2 : trimLast (trimLast dst)=\n      (rows.getD (b+(s+1)) []).take ((k-advance s)-2) := by\n    rw [htrim1]\n    have h := trim_take_eq (rows.getD (b+(s+1)) []) ((k-advance s)-1)\n      (by rw [hlen]; omega)\n    have hdepth : ((k-advance s)-1)-1=(k-advance s)-2 := by omega\n    simpa only [hdepth] using h\n  have htrimGuard : guardOne (trimLast (trimLast dst))=true := by\n    simpa only [htrim2] using hguard\n  have hEither := certificate hgate he htrimGuard\n  cases hOne : forestContains (trimLast (trimLast dst)) oneDst with\n  | true =>\n      have membership := forest_contains_mem _ oneDst hOne\n      exact Or.inl (by simpa only [htrim2] using membership)\n  | false =>\n      have hRest : (forestContains (trimLast dst) twoDst ||\n          forestContains dst threeDst)=true := by\n        simpa only [hOne,Bool.false_or] using hEither\n      cases hTwo : forestContains (trimLast dst) twoDst with\n      | true =>\n          have membership := forest_contains_mem _ twoDst hTwo\n          exact Or.inr (Or.inl (by simpa only [htrim1] using membership))\n      | false =>\n          have hThree : forestContains dst threeDst=true := by\n            simpa only [hTwo,Bool.false_or] using hRest\n          exact Or.inr (Or.inr (forest_contains_mem _ threeDst hThree))\n",
+      "full_pin": {
+        "git_blob": "b4f53b4c18141a2330bb6c37127fe08dc5f47056",
+        "bytes": 3531,
+        "sha256": "2c091b4d7bdf577a39ec013dfe1da7d26b032172beb3daed7617f0b6712635bd"
+      },
+      "type_pin": {
+        "git_blob": "87b7f9e375eb1999224668ace4b20599a33b23e7",
+        "bytes": 943,
+        "sha256": "e10f7ca1af5bf26234595b716298fead1d399398a16d18c259a335e583871c6e"
+      },
+      "body_pin": {
+        "git_blob": "b523eadc45ab689070134e0d9f1f10f1a8e0da3f",
+        "bytes": 2586,
+        "sha256": "d7d6d13c04fc1b2b5941fb407e2ba34dd26f116c06e196995fca8d56bdd9c36e"
+      }
+    },
+    {
+      "name": "Forest",
+      "kind": "inductive",
+      "private": false,
+      "module": "P196.W20ScalarT240.PrefixTreeForest",
+      "namespace": "W20ScalarT240.PrefixTreeForest",
+      "qualified_name": "W20ScalarT240.PrefixTreeForest.Forest",
+      "source": {
+        "git_blob": "2ec31051e51a7ab287a3d417fe5e7216b0aa1b38",
+        "bytes": 4494,
+        "sha256": "c848a154671a94ec8667cb2f1e5f727e62c4863cff2357435baeeac48fd2f011"
+      },
+      "source_file": "reference/PrefixTreeForest.lean.txt",
+      "start_byte": 457,
+      "end_byte": 553,
+      "full": "inductive Forest where\n  | leaf : PrefixTree → Forest\n  | join : Forest → Forest → Forest\n",
+      "type": "inductive Forest",
+      "separator": " where",
+      "body": "\n  | leaf : PrefixTree → Forest\n  | join : Forest → Forest → Forest\n",
+      "full_pin": {
+        "git_blob": "72be86e252bd9e70767f8f33babca268ab67034a",
+        "bytes": 96,
+        "sha256": "bdc19608a69d12e10a65ccd4d861761d06869e9eaf81b11a8f90d6a5c6ebb0c0"
+      },
+      "type_pin": {
+        "git_blob": "2a91fb7494537b3db281a89f9b5350918bd27734",
+        "bytes": 16,
+        "sha256": "c6e543d26517db1c7251091be0579a2e07423817fdb215aff3a23605d71738f4"
+      },
+      "body_pin": {
+        "git_blob": "60ee8df78c32d1d126825afaa26908585c12b9e5",
+        "bytes": 74,
+        "sha256": "63faf2f616b9136897d988f02ec2c231c8c3221b4e502ea5d1ad80a95294eeb2"
+      }
+    },
+    {
+      "name": "forestMembers",
+      "kind": "def",
+      "private": false,
+      "module": "P196.W20ScalarT240.PrefixTreeForest",
+      "namespace": "W20ScalarT240.PrefixTreeForest",
+      "qualified_name": "W20ScalarT240.PrefixTreeForest.forestMembers",
+      "source": {
+        "git_blob": "2ec31051e51a7ab287a3d417fe5e7216b0aa1b38",
+        "bytes": 4494,
+        "sha256": "c848a154671a94ec8667cb2f1e5f727e62c4863cff2357435baeeac48fd2f011"
+      },
+      "source_file": "reference/PrefixTreeForest.lean.txt",
+      "start_byte": 554,
+      "end_byte": 678,
+      "full": "def forestMembers : Forest → List (List Nat)\n  | .leaf t => members t\n  | .join a b => forestMembers a ++ forestMembers b\n",
+      "type": "def forestMembers : Forest → List (List Nat)",
+      "separator": "\n",
+      "body": "  | .leaf t => members t\n  | .join a b => forestMembers a ++ forestMembers b\n",
+      "full_pin": {
+        "git_blob": "1316ecabb4dc98d16c166c10387c5a7c45edfb8e",
+        "bytes": 124,
+        "sha256": "9c59c9a30e6c90824df30e5de67641df6289087b5cb24a093acd79488d08c33b"
+      },
+      "type_pin": {
+        "git_blob": "b06890e74a90e802de89ff7621197aac42c7bf0a",
+        "bytes": 46,
+        "sha256": "4e73525b47521559458f46a4e7caf4562ea31e3327311bef293c05fda9e26c85"
+      },
+      "body_pin": {
+        "git_blob": "f306c0a112c23e04b949e55fce0ba11c3e72599f",
+        "bytes": 77,
+        "sha256": "245b3fbc95ee6e00a2444968273ab2694c7833e9abfbfb01ac7d532522ce1c21"
+      }
+    },
+    {
+      "name": "forestStepClaim",
+      "kind": "def",
+      "private": false,
+      "module": "P196.W20ScalarT240.PrefixTreeForest",
+      "namespace": "W20ScalarT240.PrefixTreeForest",
+      "qualified_name": "W20ScalarT240.PrefixTreeForest.forestStepClaim",
+      "source": {
+        "git_blob": "2ec31051e51a7ab287a3d417fe5e7216b0aa1b38",
+        "bytes": 4494,
+        "sha256": "c848a154671a94ec8667cb2f1e5f727e62c4863cff2357435baeeac48fd2f011"
+      },
+      "source_file": "reference/PrefixTreeForest.lean.txt",
+      "start_byte": 1462,
+      "end_byte": 1853,
+      "full": "def forestStepClaim (s : Nat) (srcs : List (List Nat))\n    (dst : Forest) (guard : List Nat → Bool) : Prop :=\n  ∀ c : Fin 2,\n    srcs.all (fun q => decide (\n      partialEdgeB s q ((partialRaw s q c.val).drop (advance s)) c.val = true →\n      guard ((partialRaw s q c.val).drop (advance s)) = true →\n      forestContains ((partialRaw s q c.val).drop (advance s)) dst = true)) = true\n",
+      "type": "def forestStepClaim (s : Nat) (srcs : List (List Nat))\n    (dst : Forest) (guard : List Nat → Bool) : Prop ",
+      "separator": ":=",
+      "body": "\n  ∀ c : Fin 2,\n    srcs.all (fun q => decide (\n      partialEdgeB s q ((partialRaw s q c.val).drop (advance s)) c.val = true →\n      guard ((partialRaw s q c.val).drop (advance s)) = true →\n      forestContains ((partialRaw s q c.val).drop (advance s)) dst = true)) = true\n",
+      "full_pin": {
+        "git_blob": "038460709b6d8fbe798b150585f0bf2608da0ca6",
+        "bytes": 391,
+        "sha256": "95d9508759f65f73419aeac503c8a8820d50db826fff62a0caa053df70d7edc9"
+      },
+      "type_pin": {
+        "git_blob": "de0f6d250f1884192986858f85dd865e692085e4",
+        "bytes": 109,
+        "sha256": "4b35cc769277a594995f36fbdbc1cc1d7de5d7052dc4c8c427fe915c4a635522"
+      },
+      "body_pin": {
+        "git_blob": "83c0a38ddfb9704deaf1c93c383029a60326eaaa",
+        "bytes": 280,
+        "sha256": "8c27ace13c1d08fff789eaf4bb59a910dec2e471976eda1bb02111153b93dbec"
+      }
+    },
+    {
+      "name": "caps_forest_forward_mem",
+      "kind": "theorem",
+      "private": false,
+      "module": "P196.W20ScalarT240.PrefixTreeForest",
+      "namespace": "W20ScalarT240.PrefixTreeForest",
+      "qualified_name": "W20ScalarT240.PrefixTreeForest.caps_forest_forward_mem",
+      "source": {
+        "git_blob": "2ec31051e51a7ab287a3d417fe5e7216b0aa1b38",
+        "bytes": 4494,
+        "sha256": "c848a154671a94ec8667cb2f1e5f727e62c4863cff2357435baeeac48fd2f011"
+      },
+      "source_file": "reference/PrefixTreeForest.lean.txt",
+      "start_byte": 3346,
+      "end_byte": 4272,
+      "full": "theorem caps_forest_forward_mem\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160)\n    (s : Nat) (hs : s ≤ 52) (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width)\n    (srcs : List (List Nat)) (dst : Forest)\n    (guard : List Nat → Bool)\n    (hsrc : (rows.getD (b+s) []).take k ∈ srcs)\n    (hguard : guard ((rows.getD (b+(s+1)) []).take (k-advance s)) = true)\n    (hstep : forestStepClaim s srcs dst guard) :\n    (rows.getD (b+(s+1)) []).take (k-advance s) ∈ forestMembers dst := by\n  apply caps_guarded_forward_mem width rows hc b hb s hs k hk0 hkw\n    srcs (forestMembers dst) (fun _ _ => true) guard hsrc rfl hguard\n  intro c\n  apply List.all_eq_true.mpr\n  intro q hq\n  simp only [decide_eq_true_eq]\n  intro _ he hg\n  have certificate := of_decide_eq_true\n    (List.all_eq_true.mp (hstep c) q hq)\n  exact forest_contains_mem _ dst (certificate he hg)\n",
+      "type": "theorem caps_forest_forward_mem\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160)\n    (s : Nat) (hs : s ≤ 52) (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width)\n    (srcs : List (List Nat)) (dst : Forest)\n    (guard : List Nat → Bool)\n    (hsrc : (rows.getD (b+s) []).take k ∈ srcs)\n    (hguard : guard ((rows.getD (b+(s+1)) []).take (k-advance s)) = true)\n    (hstep : forestStepClaim s srcs dst guard) :\n    (rows.getD (b+(s+1)) []).take (k-advance s) ∈ forestMembers dst ",
+      "separator": ":=",
+      "body": " by\n  apply caps_guarded_forward_mem width rows hc b hb s hs k hk0 hkw\n    srcs (forestMembers dst) (fun _ _ => true) guard hsrc rfl hguard\n  intro c\n  apply List.all_eq_true.mpr\n  intro q hq\n  simp only [decide_eq_true_eq]\n  intro _ he hg\n  have certificate := of_decide_eq_true\n    (List.all_eq_true.mp (hstep c) q hq)\n  exact forest_contains_mem _ dst (certificate he hg)\n",
+      "full_pin": {
+        "git_blob": "d5a5cea5d2d406a0cfb04c4407a97212659bb749",
+        "bytes": 926,
+        "sha256": "4c077b812226d4eec0711f29c1c65cb2ccaab4815fffc51a5f844f8a98abe0eb"
+      },
+      "type_pin": {
+        "git_blob": "26c793f5af76aaf27e72ed740e30019fea19c819",
+        "bytes": 549,
+        "sha256": "8ed6d5f2fbfd0910dcd09acb29496c5817f2951494d5353b84767d78992c8d7d"
+      },
+      "body_pin": {
+        "git_blob": "a8fc0f60b2b261b16f7a87e01e2edf86a4bfb4cd",
+        "bytes": 375,
+        "sha256": "e3e9905869a9fcb276ad9b6c2877c27ab25d143df778dce038d8324387f14188"
+      }
+    },
+    {
+      "name": "projectedForestStepClaim",
+      "kind": "def",
+      "private": false,
+      "module": "P196.W20ScalarT240.PrefixTreeThreeDepth",
+      "namespace": "W20ScalarT240.PrefixTreeThreeDepth",
+      "qualified_name": "W20ScalarT240.PrefixTreeThreeDepth.projectedForestStepClaim",
+      "source": {
+        "git_blob": "f74b44efb872e3c229d945c9edf6af456bc7d5b4",
+        "bytes": 11922,
+        "sha256": "df75b1d06ba557e42f14d5a73db4a15bf62a715505aefa3d6b030569c1110fd8"
+      },
+      "source_file": "reference/PrefixTreeThreeDepth.lean.txt",
+      "start_byte": 388,
+      "end_byte": 898,
+      "full": "def projectedForestStepClaim (s : Nat) (srcs : List (List Nat))\n    (oneDst twoDst : Forest) (guardOne : List Nat → Bool) : Prop :=\n  ∀ c : Fin 2,\n    srcs.all (fun q => decide (\n      partialEdgeB s q ((partialRaw s q c.val).drop (advance s)) c.val=true →\n      guardOne (trimLast ((partialRaw s q c.val).drop (advance s)))=true →\n      (forestContains (trimLast ((partialRaw s q c.val).drop (advance s))) oneDst ||\n        forestContains ((partialRaw s q c.val).drop (advance s)) twoDst)=true))=true\n",
+      "type": "def projectedForestStepClaim (s : Nat) (srcs : List (List Nat))\n    (oneDst twoDst : Forest) (guardOne : List Nat → Bool) : Prop ",
+      "separator": ":=",
+      "body": "\n  ∀ c : Fin 2,\n    srcs.all (fun q => decide (\n      partialEdgeB s q ((partialRaw s q c.val).drop (advance s)) c.val=true →\n      guardOne (trimLast ((partialRaw s q c.val).drop (advance s)))=true →\n      (forestContains (trimLast ((partialRaw s q c.val).drop (advance s))) oneDst ||\n        forestContains ((partialRaw s q c.val).drop (advance s)) twoDst)=true))=true\n",
+      "full_pin": {
+        "git_blob": "d2c654ab56bad7b72e51fbb751088939efa13b78",
+        "bytes": 510,
+        "sha256": "c34fffdaf2d964161c0afd96210f7c2972860fd96d032f08fa0994827e500c03"
+      },
+      "type_pin": {
+        "git_blob": "37c36e2b3411b1aa0cc3c86421cb322c87abf544",
+        "bytes": 131,
+        "sha256": "c16abbd1209808e085ab26fc5f6df021891e569ab2943c762acabc9e63dc206f"
+      },
+      "body_pin": {
+        "git_blob": "e464e6762cb5a9c2ae6154bf24bd70906af3a484",
+        "bytes": 377,
+        "sha256": "1ff398fd6739f5105c92dbffccc6515a2fc96f009b9de31f0a102acb59c69ed5"
+      }
+    },
+    {
+      "name": "caps_projected_forests_forward_mem",
+      "kind": "theorem",
+      "private": false,
+      "module": "P196.W20ScalarT240.PrefixTreeThreeDepth",
+      "namespace": "W20ScalarT240.PrefixTreeThreeDepth",
+      "qualified_name": "W20ScalarT240.PrefixTreeThreeDepth.caps_projected_forests_forward_mem",
+      "source": {
+        "git_blob": "f74b44efb872e3c229d945c9edf6af456bc7d5b4",
+        "bytes": 11922,
+        "sha256": "df75b1d06ba557e42f14d5a73db4a15bf62a715505aefa3d6b030569c1110fd8"
+      },
+      "source_file": "reference/PrefixTreeThreeDepth.lean.txt",
+      "start_byte": 2892,
+      "end_byte": 5246,
+      "full": "theorem caps_projected_forests_forward_mem\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (s : Nat) (hs : s≤52) (k : Nat) (hk0 : 0<k) (hkw : k≤width)\n    (srcs : List (List Nat)) (oneDst twoDst : Forest)\n    (guardOne : List Nat → Bool)\n    (hsrc : (rows.getD (b+s) []).take k ∈ srcs)\n    (hguard : guardOne ((rows.getD (b+(s+1)) []).take ((k-advance s)-1))=true)\n    (hstep : projectedForestStepClaim s srcs oneDst twoDst guardOne) :\n    (rows.getD (b+(s+1)) []).take ((k-advance s)-1) ∈ forestMembers oneDst ∨\n      (rows.getD (b+(s+1)) []).take (k-advance s) ∈ forestMembers twoDst := by\n  let src := (rows.getD (b+s) []).take k\n  let dst := (rows.getD (b+(s+1)) []).take (k-advance s)\n  let inward := (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2\n  have he : partialEdgeB s src dst inward=true :=\n    caps_window_partial_edge width rows hc b hb s hs k hk0 hkw\n  have hf := partial_edge_forward s src dst inward he\n  let c : Fin 2 := ⟨inward,Nat.lt_succ_of_le hf.1⟩\n  have certificate := of_decide_eq_true (List.all_eq_true.mp (hstep c) src hsrc)\n  change partialEdgeB s src ((partialRaw s src inward).drop (advance s)) inward=true →\n    guardOne (trimLast ((partialRaw s src inward).drop (advance s)))=true →\n    (forestContains (trimLast ((partialRaw s src inward).drop (advance s))) oneDst ||\n      forestContains ((partialRaw s src inward).drop (advance s)) twoDst)=true at certificate\n  rw [←hf.2] at certificate\n  have ht : b+(s+1)<240 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hlen : (rows.getD (b+(s+1)) []).length=width :=\n    (caps_head_data width rows hc (b+(s+1)) ht).source_length\n  have htrim : trimLast dst=(rows.getD (b+(s+1)) []).take ((k-advance s)-1) :=\n    trim_take_eq _ _ (by rw [hlen]; omega)\n  have htrimGuard : guardOne (trimLast dst)=true := by\n    simpa only [htrim] using hguard\n  have hEither := certificate he htrimGuard\n  cases hOne : forestContains (trimLast dst) oneDst with\n  | false =>\n      have hTwo : forestContains dst twoDst=true := by\n        simpa only [hOne, Bool.false_or] using hEither\n      exact Or.inr (forest_contains_mem _ twoDst hTwo)\n  | true =>\n      have membership := forest_contains_mem _ oneDst hOne\n      exact Or.inl (by simpa only [htrim] using membership)\n",
+      "type": "theorem caps_projected_forests_forward_mem\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (s : Nat) (hs : s≤52) (k : Nat) (hk0 : 0<k) (hkw : k≤width)\n    (srcs : List (List Nat)) (oneDst twoDst : Forest)\n    (guardOne : List Nat → Bool)\n    (hsrc : (rows.getD (b+s) []).take k ∈ srcs)\n    (hguard : guardOne ((rows.getD (b+(s+1)) []).take ((k-advance s)-1))=true)\n    (hstep : projectedForestStepClaim s srcs oneDst twoDst guardOne) :\n    (rows.getD (b+(s+1)) []).take ((k-advance s)-1) ∈ forestMembers oneDst ∨\n      (rows.getD (b+(s+1)) []).take (k-advance s) ∈ forestMembers twoDst ",
+      "separator": ":=",
+      "body": " by\n  let src := (rows.getD (b+s) []).take k\n  let dst := (rows.getD (b+(s+1)) []).take (k-advance s)\n  let inward := (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2\n  have he : partialEdgeB s src dst inward=true :=\n    caps_window_partial_edge width rows hc b hb s hs k hk0 hkw\n  have hf := partial_edge_forward s src dst inward he\n  let c : Fin 2 := ⟨inward,Nat.lt_succ_of_le hf.1⟩\n  have certificate := of_decide_eq_true (List.all_eq_true.mp (hstep c) src hsrc)\n  change partialEdgeB s src ((partialRaw s src inward).drop (advance s)) inward=true →\n    guardOne (trimLast ((partialRaw s src inward).drop (advance s)))=true →\n    (forestContains (trimLast ((partialRaw s src inward).drop (advance s))) oneDst ||\n      forestContains ((partialRaw s src inward).drop (advance s)) twoDst)=true at certificate\n  rw [←hf.2] at certificate\n  have ht : b+(s+1)<240 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hlen : (rows.getD (b+(s+1)) []).length=width :=\n    (caps_head_data width rows hc (b+(s+1)) ht).source_length\n  have htrim : trimLast dst=(rows.getD (b+(s+1)) []).take ((k-advance s)-1) :=\n    trim_take_eq _ _ (by rw [hlen]; omega)\n  have htrimGuard : guardOne (trimLast dst)=true := by\n    simpa only [htrim] using hguard\n  have hEither := certificate he htrimGuard\n  cases hOne : forestContains (trimLast dst) oneDst with\n  | false =>\n      have hTwo : forestContains dst twoDst=true := by\n        simpa only [hOne, Bool.false_or] using hEither\n      exact Or.inr (forest_contains_mem _ twoDst hTwo)\n  | true =>\n      have membership := forest_contains_mem _ oneDst hOne\n      exact Or.inl (by simpa only [htrim] using membership)\n",
+      "full_pin": {
+        "git_blob": "a8cdab28c1ab853e44eccbd9b5750615a5be143d",
+        "bytes": 2354,
+        "sha256": "47b8122aac403c2c82d78d668415233fef1dd03801733dde11768f71c61e5681"
+      },
+      "type_pin": {
+        "git_blob": "9cb032643437227bf3d1b319a936aa1c7ea7ffd4",
+        "bytes": 672,
+        "sha256": "65c1a2d513ff17a9838f6d2da3337c7021c7bf9668fc6938a8dc81254b4d7139"
+      },
+      "body_pin": {
+        "git_blob": "42764efa4339ace90ed32784319e4fd577723779",
+        "bytes": 1680,
+        "sha256": "3e5828d495111fc48b1247e37e2fe1c3ab43cd1c090195875f2d0a257b53adaa"
+      }
+    },
+    {
+      "name": "capsB",
+      "kind": "def",
+      "private": false,
+      "module": "P196.W20ScalarT240.Spec",
+      "namespace": "W20ScalarT240",
+      "qualified_name": "W20ScalarT240.capsB",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "source_file": "reference/Spec.lean.txt",
+      "start_byte": 2999,
+      "end_byte": 3188,
+      "full": "def capsB (width : Nat) (rows : List (List Nat)) : Bool :=\n  decide (rows.length = 240) &&\n  (List.range 240).all fun t =>\n    edgeB width t (rows.getD t []) (rows.getD ((t + 1) % 240) [])\n",
+      "type": "def capsB (width : Nat) (rows : List (List Nat)) : Bool ",
+      "separator": ":=",
+      "body": "\n  decide (rows.length = 240) &&\n  (List.range 240).all fun t =>\n    edgeB width t (rows.getD t []) (rows.getD ((t + 1) % 240) [])\n",
+      "full_pin": {
+        "git_blob": "4b5f380e173b06f398d651560945d561b19c0a57",
+        "bytes": 189,
+        "sha256": "6acc1aa8557af65886ad485a0afcce39228a884e994669a53626f83ca2ad3905"
+      },
+      "type_pin": {
+        "git_blob": "0bea4c6dd9dc0e1e1d09bae96fd9267f0b8bc99d",
+        "bytes": 56,
+        "sha256": "602da51ba24671a17ee9d8177b43f7abda69de70f3a1a5a2967cee606777052e"
+      },
+      "body_pin": {
+        "git_blob": "fa392b6cf71b4135d0d9df5dcf4c0a0dd4ec8f7b",
+        "bytes": 131,
+        "sha256": "8988b5d1d3338d8448bcc07059cde0a13cb1bd72a5300138c18e7556fd9b92cd"
+      }
+    },
+    {
+      "name": "advance",
+      "kind": "def",
+      "private": false,
+      "module": "P196.W20ScalarT240.Spec",
+      "namespace": "W20ScalarT240",
+      "qualified_name": "W20ScalarT240.advance",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "source_file": "reference/Spec.lean.txt",
+      "start_byte": 1008,
+      "end_byte": 1066,
+      "full": "def advance (t : Nat) : Nat := if t % 4 = 0 then 1 else 0\n",
+      "type": "def advance (t : Nat) : Nat ",
+      "separator": ":=",
+      "body": " if t % 4 = 0 then 1 else 0\n",
+      "full_pin": {
+        "git_blob": "65f4ea0467d807f41f25f9920bd55091abc80da5",
+        "bytes": 58,
+        "sha256": "0b2054f067dd8aa46dfc2dec161876976ef39df68062b0bd724e188714e65ccf"
+      },
+      "type_pin": {
+        "git_blob": "a7157b41a29e0daddce70cd98878295764bf95f3",
+        "bytes": 28,
+        "sha256": "e5268850133367b512e179fb4624ef37806c5dc4f90314e28bb11625d14c51d3"
+      },
+      "body_pin": {
+        "git_blob": "0c4d9b17ff132a0cd189f143846bd2094b8e169d",
+        "bytes": 28,
+        "sha256": "d85c40e7cdf35aabe3f98b34efccf4188a2949773c4362c9cd65f6f8c393955a"
+      }
+    }
+  ],
+  "printed_declarations": [
+    "W20ScalarT240.ActualThreeForestSequence.caps_step",
+    "W20ScalarT240.ActualThreeForestSequence.caps_sequence"
+  ],
+  "qualification": "Only the new unforced wrapper and induction are independently reviewed here. Existing consumers are exact reused dependencies; no selected16 coverage or native acceptance is asserted."
+}
