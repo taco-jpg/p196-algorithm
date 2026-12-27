@@ -1,0 +1,223 @@
+def validate_original_contract(name, texts, records, descriptor, policy, audit_axioms):
+    need(name in COMPLETED, "only the three original completed modules")
+    index = COMPLETED.index(name)
+    short = name.rsplit(".", 1)[1]
+    node = "targets/" + str(index).zfill(2) + "_" + short
+    b = descriptor["source_targets"][name]
+    need(same(b, policy["targets"][name]), "current selection preserves each original target")
+    route = {"carrier_members": [], "receipt_member": node + "/execution.json",
+        "target_member": node + "/target-0.json", "import_audit_member": node + "/AuditTarget0.lean",
+        "source_member": "payload/" + b["source"], "audit_member": "audits/" + short + ".lean",
+        "object_member": "payload/" + b["object"]}
+    need(same(descriptor["contract_locations"][name],
+              {k: v for k, v in route.items() if k not in ("target_member", "import_audit_member")}),
+         "exact outer original materialization")
+    leaf = records["execution.json"]["targets"][name]
+    local = records[route["receipt_member"]]
+    target = records[route["target_member"]]
+    origin = descriptor["original_contract_origins"][name]
+    obj = descriptor["object_pins"][name]
+    need(same(local, descriptor["original_local_contracts"][name]) and
+         same(leaf, descriptor["original_global_bindings"][name]) and
+         local["status"] == "ISOLATED_ACCEPTANCE" and local["completed_targets"] == [name] and
+         set(local["targets"]) == {name} and same(local["targets"][name], target),
+         "whole original leaf and genuine one-target local receipt")
+    fields(leaf, {"status": "ISOLATED_ACCEPTANCE", "verification_role": "new_mathematical_target",
+        "source_sha256": b["source_sha256"], "object_sha256": obj["sha256"],
+        "full_type_audit_sha256": b["audit_sha256"], "endpoints": b["endpoints"],
+        "new_endpoints": b["new_endpoints"], "retained_endpoints": [], "definition_endpoints": [],
+        "new_mathematical_credit": True, "new_module_name": True, "definition_support_credit": False,
+        "receipt": route["receipt_member"], "receipt_sha256": sha(texts[route["receipt_member"]]),
+        "axioms": target["axioms"]}, "all original mathematical credit and receipt fields")
+    fields(origin, {"source_commit": descriptor["original_native"]["source_commit"],
+        "run_id": str(descriptor["original_native"]["run_id"]),
+        "job_id": descriptor["original_native"]["job_id"], "run_attempt": 1,
+        "policy_sha256": descriptor["source_policy_sha256"], "receipt": route["receipt_member"],
+        "receipt_sha256": leaf["receipt_sha256"], "source_sha256": b["source_sha256"],
+        "audit_sha256": b["audit_sha256"], "object": obj,
+        "transport_source_commit": descriptor["transport"]["source_commit"],
+        "transport_run_id": descriptor["transport"]["run_id"],
+        "transport_job_id": descriptor["transport"]["job_id"],
+        "transport_artifact_id": descriptor["transport"]["artifact_id"],
+        "materialization": {"member": route["receipt_member"]},
+        "source_materialization": {"member": route["source_member"]},
+        "audit_materialization": {"member": route["audit_member"]},
+        "object_materialization": {"member": route["object_member"]}},
+        "complete original provider and materialization identity")
+    need(same(obj, descriptor["binary_pins"][route["object_member"]]) and
+         sha(texts[route["source_member"]]) == b["source_sha256"] and
+         sha(texts[route["audit_member"]]) == b["audit_sha256"], "source, full audit and object join")
+    payload, original_node = ORIGINAL_OUT / "payload", ORIGINAL_OUT / node
+    fields(target, {"status": "passed", "stage": "complete", "module": name,
+        "source": str(payload / b["source"]), "source_sha256": b["source_sha256"],
+        "object": str(payload / b["object"]), "object_sha256": obj["sha256"],
+        "endpoints": b["endpoints"], "completed_predecessors": [], "predecessor_objects": {},
+        "object_unchanged_after_replay": True, "strict_object_and_replayed_object_identical": True,
+        "source_unchanged": True, "object_unchanged": True},
+        "original complete strict/replay/import target with local0 predecessors")
+    runtime = records["runtime.json"]
+    compiler, checker = runtime["compiler"], runtime["checker"]
+    commands = [[compiler, "-j1", "-DwarningAsError=true", "-o",
+                 str(payload / b["object"]), str(payload / b["source"])],
+                [checker, name],
+                [compiler, "-j1", "-DwarningAsError=true", str(original_node / "AuditTarget0.lean")],
+                [compiler, "-j1", "-DwarningAsError=true", str(ORIGINAL_OUT / route["audit_member"])]]
+    actions = local["actions"] + [local["full_type_audit"]]
+    need(len(actions) == 4 and same(local["actions"],
+         [target["build"], target["replay"], target["endpoint_audit"]]),
+         "three original actions and separate full type audit")
+    for action, action_name, command in zip(actions, ACTION_NAMES, commands):
+        relative_log = node + "/" + action_name + ".log"
+        fields(action, {"name": action_name, "command": command, "status": "passed", "exit_code": 0,
+            "wall_timeout": False, "cwd": str(payload / "sources"), "log": str(ORIGINAL_OUT / relative_log),
+            "LEAN_NUM_THREADS": "1", "LEAN_PATH": str(payload / "lib"), "cpu_limit_seconds": 1200,
+            "wall_limit_seconds": 1200, "address_space_limit_bytes": 8589934592},
+            "whole original successful fixed-resource action")
+        need(isinstance(action["cpu_affinity"], list) and len(action["cpu_affinity"]) == 1 and
+             sha(texts[relative_log]) == action["log_sha256"], "one CPU and exact original log")
+    imported = ("import " + name + "\n" + "".join("#print axioms " + e + "\n"
+                for e in b["endpoints"])).encode()
+    need(texts[route["import_audit_member"]] == imported and
+         target["audit_source_sha256"] == sha(imported), "exact generated AuditTarget0 source")
+    for action_name in ("strict-build-0", "audit-imported-endpoints-0", "explicit-full-type-and-axiom-audit"):
+        parsed = audit_axioms(texts[node + "/" + action_name + ".log"].decode(), b["endpoints"])
+        need(same(parsed, target["axioms"]), "strict, imported and full original axiom maps agree")
+    need(same(target["build_axioms"], target["axioms"]), "whole original strict axiom map")
+    return leaf
+
+def validate_original_context(texts, records, descriptor, policy, old_policy, prior_descriptor, result):
+    finite8, finite_locations, three, three_locations, original_i, i_locations, original323, original335 = result
+    need(sha(texts["policy.json"]) == HISTORICAL_J_POLICY_SHA and
+         same(records["policy.json"], old_policy), "whole exact original J policy")
+    g, native = records["execution.json"], descriptor["original_native"]
+    need(same({k: v for k, v in g.items() if k != "targets"}, descriptor["original_global_fields"]) and
+         same(g["targets"], descriptor["original_global_bindings"]),
+         "entire failed global receipt and all three unchanged global bindings")
+    origins = {name: b["original_origin"] for name, b in dict(finite8, **three, **original_i).items()}
+    fields(g, {"schema": "p196.b-odd-gap-eleven-isolated-execution.v1",
+        "status": "FAILED_INCOMPLETE", "source_commit": native["source_commit"],
+        "run_id": str(native["run_id"]), "run_attempt": 1, "policy_sha256": HISTORICAL_J_POLICY_SHA,
+        "target_order": COMPLETED + FRESH, "completed_targets": COMPLETED,
+        "completed_full_type_audits": COMPLETED, "fresh_native_modules": COMPLETED,
+        "reused_native_modules": [], "active_target": FRESH[0], "accepted_inputs": 335,
+        "reused_input_native_modules": old_policy["input_modules"]["finite8"] +
+            old_policy["input_modules"]["original_b_finite3"] + old_policy["input_modules"]["original_i"],
+        "new_mathematical_targets": old_policy["new_mathematical_modules"],
+        "new_definition_targets": old_policy["new_definition_support_modules"],
+        "original_completed_actions_reused": 48, "original_finite8_actions_reused": 32,
+        "original_b_finite3_actions_reused": 12, "original_i_actions_reused": 4,
+        "original_b_finite3_actions_repeated": 0, "original_i_actions_repeated": 0,
+        "original_actions_repeated": 0, "reused_contract_origins": origins,
+        "reused_mixed_phase_origins": {}, "accepted_dependency_compilation": False,
+        "accepted_dependency_replay": False, "canonical_full_gate_pass": False,
+        "native_ledger_entries_created": False, "p196_status": "UNDECIDED",
+        "stage1_target_objects_restored": 0, "preserved_stage1": old_policy["retained_stage1"],
+        "preserved_finite8": old_policy["retained_finite8"],
+        "preserved_b_finite3": old_policy["retained_b_finite3"], "preserved_i": old_policy["retained_i"],
+        "accepted_provenance_counts": old_policy["expected_provenance_counts"],
+        "utility_sha256": old_policy["utility_sha256"]}, "original31-target failure preserves base335 authority")
+    need(set(g["targets"]) == set(COMPLETED) and isinstance(g["run_id"], str) and
+         "acceptance.json" not in texts and descriptor["original_acceptance"] is None,
+         "three complete contracts do not assert final366 acceptance")
+    fields(records["intake.json"], {"schema": "p196.b-odd-gap-eleven-original-intake.v1",
+        "status": "EXACT_ORIGINAL_INPUTS_PREPARED_NO_LEAN", "source_commit": native["source_commit"],
+        "policy_sha256": HISTORICAL_J_POLICY_SHA, "accepted_inputs": 335,
+        "accepted_provenance_counts": old_policy["expected_provenance_counts"],
+        "parsed_closure_count": 366, "fresh_source_targets": 31, "fresh_actions": 124,
+        "fresh_full_type_assertions": 98, "full_type_assertions": 98,
+        "new_mathematical_modules": 30, "new_definition_support_modules": 1,
+        "definition_signature_checks": 3, "total_type_signature_and_theorem_assertions": 101,
+        "accepted_objects_replayed": False, "accepted_sources_recompiled": False,
+        "Lean_invocations": 0, "ledger_writes": False, "traces_created": False,
+        "new_proof_acceptance_claimed": False, "canonical_full_gate_pass": False,
+        "p196_status": "UNDECIDED", "original_finite8_actions_reused": 32,
+        "original_b_finite3_actions_reused": 12, "original_i_actions_reused": 4,
+        "original_finite8_actions_repeated": 0, "original_b_finite3_actions_repeated": 0,
+        "original_i_actions_repeated": 0, "preserved_stage1": old_policy["retained_stage1"],
+        "preserved_finite8": old_policy["retained_finite8"],
+        "preserved_b_finite3": old_policy["retained_b_finite3"], "preserved_i": old_policy["retained_i"],
+        "source_inventory": old_policy["source_inventory"]}, "original historical31/full98/definitions3 intake")
+    runtime = records["runtime.json"]
+    fields(runtime, {"status": "passed", "checker_build_required": True,
+        "compiler": "/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean",
+        "checker": "/home/runner/work/p196-algorithm/p196-algorithm/lean/.lake/lean4checker/.lake/build/bin/lean4checker",
+        "compiler_sha256": policy["runtime"]["compiler_sha256"],
+        "checker_sha256": policy["runtime"]["checker_sha256"]}, "original exact runtime")
+    bootstrap = runtime["checker_bootstrap"]
+    fields(bootstrap, {"name": "official-checker-bootstrap", "status": "passed", "exit_code": 0,
+        "wall_timeout": False,
+        "command": ["elan", "run", policy["runtime"]["toolchain"], "lake", "build", "lean4checker"],
+        "cwd": "/home/runner/work/p196-algorithm/p196-algorithm/lean/.lake/lean4checker",
+        "cpu_limit_seconds": 1200, "wall_limit_seconds": 600,
+        "address_space_limit_bytes": 8589934592, "LEAN_NUM_THREADS": "1", "LEAN_PATH": None},
+        "original checker bootstrap remains distinct from mathematical actions")
+    need(isinstance(bootstrap["cpu_affinity"], list) and len(bootstrap["cpu_affinity"]) == 1,
+         "original bootstrap uses one CPU")
+    for context, key in (("original_i", "reuse_i"), ("original_three", None)):
+        pin = descriptor["current_restoration_records"][context]
+        path = context + "/restoration.json"
+        restored = records[path]
+        need(pin["path"] == path and same(restored, pin["fields"]) and
+             len(texts[path]) == pin["bytes"] and sha(texts[path]) == pin["sha256"] and
+             g[context + "_restoration_sha256"] == pin["sha256"],
+             "complete saved original-run restoration envelope: " + context)
+        fields(restored, {"source_commit": native["source_commit"], "run_id": str(native["run_id"]),
+            "run_attempt": 1, "policy_sha256": HISTORICAL_J_POLICY_SHA,
+            "historical_child_plans_retained": True, "new_acceptance_claimed": False,
+            "Lean_invocations": 0, "ledger_writes": 0}, "original current identity is not nested history")
+    fields(records["original_i/restoration.json"], {
+        "descriptor_sha256": old_policy["reuse_i"]["descriptor_sha256"],
+        "accepted_inputs": 335, "fresh_modules": COMPLETED + FRESH, "fresh_actions": 124,
+        "fresh_mathematical_modules": 30, "fresh_mathematical_assertions": 98,
+        "fresh_definition_modules": 1, "fresh_definition_signatures": 3,
+        "definition_theorem_credit": 0, "complete_context": 366,
+        "origins": prior_descriptor["original_contract_origins"],
+        "historical_current_restoration_records": prior_descriptor["current_restoration_records"],
+        "original_actions_reused": 4, "original_actions_repeated": 0,
+        "current_api_snapshot_count": 15,
+        "current_original_three_restoration_sha256":
+            descriptor["current_restoration_records"]["original_three"]["sha256"]},
+        "historical child I retains the original31-target plan")
+    fields(records["original_three/restoration.json"], {
+        "accepted_inputs": 334, "fresh_modules": prior_descriptor["completed_modules"],
+        "fresh_actions": 4, "fresh_mathematical_assertions": 2, "complete_context": 335,
+        "original_actions_reused": 12, "original_actions_repeated": 0},
+        "historical child-three retains the original I singleton plan")
+    origin = records["accepted_input_origin_receipt.json"]
+    pin = descriptor["accepted335"]["original_origin_receipt"]
+    need(len(texts["accepted_input_origin_receipt.json"]) == pin["bytes"] and
+         sha(texts["accepted_input_origin_receipt.json"]) == pin["sha256"],
+         "exact whole original335 provenance receipt bytes")
+    fields(origin, {"status": "EXACT335_ORIGINAL_BINDINGS_REUSED",
+        "original_finite8_bindings": finite8, "original_b_finite3_bindings": three,
+        "original_i_bindings": original_i,
+        "original_three_origins": {n: b["original_origin"] for n, b in three.items()},
+        "original_i_origins": prior_descriptor["original_contract_origins"],
+        "original_three_restoration_sha256": descriptor["current_restoration_records"]["original_three"]["sha256"],
+        "original_i_restoration_sha256": descriptor["current_restoration_records"]["original_i"]["sha256"],
+        "original323_sha256": descriptor["accepted335"]["original323"]["sha256"],
+        "new_compilations": 0, "new_replays": 0, "ledger_writes": False, "traces_created": False},
+        "whole raw323 plus eight plus three plus I provenance join")
+    for field, group in (("original314_selected", "original314"), ("completed36_selected", "completed36"),
+                        ("external_selected", "fullhigh"), ("original_finite8_selected", "finite8"),
+                        ("original_b_finite3_selected", "original_b_finite3"),
+                        ("original_i_selected", "original_i")):
+        need(origin[field] == old_policy["input_modules"][group] == policy["input_modules"][group],
+             "same original335 selected input group")
+    need(len(original323) == 323 and len(original335) == 335 and
+         same(finite8, descriptor["accepted335"]["original_eight_bindings"]) and
+         same(three, descriptor["accepted335"]["original_three_bindings"]) and
+         same(original_i, descriptor["accepted335"]["original_i_bindings"]),
+         "exact base335 dictionaries from complete older validators")
+    expected_graph = {n: b["imports"] for n, b in original335.items()}
+    expected_graph.update({n: old_policy["targets"][n]["imports"] for n in COMPLETED + FRESH})
+    need(len(expected_graph) == 366 and same(records["parsed_imports.json"], expected_graph),
+         "entire historical366 import graph, including the unattempted definition-only module")
+    failed = native["failed_log"]
+    need(failed == "targets/03_BFivePhysicalGap/strict-build-0.log" and
+         len(texts[failed]) == native["failed_log_pin"]["bytes"] == 3466 and
+         sha(texts[failed]) == native["failed_log_pin"]["sha256"] and
+         FRESH[0] not in descriptor["object_pins"] and
+         all("targets/03_" not in x or x == failed for x in texts),
+         "exact original global03/local0 failure log without failed object or contract")
+
