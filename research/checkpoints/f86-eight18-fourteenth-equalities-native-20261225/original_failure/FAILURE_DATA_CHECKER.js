@@ -1,0 +1,34 @@
+function verifyFailure(I,H){
+ const c=[];const ck=(id,passed)=>c.push({id,passed:!!passed});const r=I.run,p=I.pins,b=I.bindings,x=I.complete,m=I.manifest,s=r.stages[0];
+ ck("actual_run_identity",I.metadata.run.id===51985392957&&I.metadata.run.head_sha==="8e772d9cadf33ced1125d004e9493e6477396a9d"&&I.metadata.run.run_attempt===1&&I.metadata.run.conclusion==="failure");
+ ck("actual_job_identity",I.metadata.jobs.jobs.length===1&&I.metadata.jobs.jobs[0].id===160731166023&&I.metadata.jobs.jobs[0].conclusion==="failure");
+ ck("actual_artifact_metadata_only",I.metadata.artifacts.artifacts.length===1&&I.metadata.artifacts.artifacts[0].id===17926457716&&I.metadata.artifacts.artifacts[0].name==="f86-eight18-zero-tail-51985392957-1"&&I.metadata.artifacts.artifacts[0].workflow_run.head_sha===r.source_commit);
+ ck("source_head_and_active_pins",r.source_commit===I.metadata.run.head_sha&&r.pins_sha256===H.fingerprint(I.active_pins_body).sha256&&p.enabled===true);
+ ck("exact_scope",JSON.stringify(r.scope)===JSON.stringify({accepted_inputs:47,new_modules:5,new_endpoints:5,native_stages:15}));
+ ck("one_failed_first_compile",r.status==="failed"&&r.stages.length===1&&s.module===p.targets[0].module&&s.stage==="compile"&&s.status==="failed"&&s.returncode===1&&s.seconds>0&&s.seconds<1200);
+ ck("one_native_launch",r.native_processes_started===1&&r.native_launch_attempts===1);
+ ck("no_old_proof_processes",r.old_source_compilations===0&&r.old_replays===0);
+ ck("no_native_admissions",r.targets.length===0&&r.canonical_activation===false&&r.canonical_key_updates===0);
+ ck("strict_native_command",s.command.includes("-j1")&&s.command.includes("-s65536")&&s.command.includes("-DElab.async=false")&&s.command.includes("-DwarningAsError=true")&&s.command.includes("-DautoImplicit=false")&&s.command[s.command.length-1]==="P196/Actual196NongrowthAdjacency/OuterElevenTenEightEighteenZeroTwelfthSeven.lean");
+ ck("accepted47_exact_snapshot_cardinality",I.accepted.imports.length===47&&Object.keys(r.accepted_import_snapshot).length===47&&Object.keys(r.accepted_import_links).length===47&&r.accepted_import_count===47);
+ for(const a of I.accepted.imports){const path=a.module.replaceAll(".","/")+".olean";ck("accepted_object_unchanged:"+a.module,r.accepted_import_snapshot[path]===a.object.sha256&&r.accepted_import_links[path]?.object_sha256===a.object.sha256);}
+ function inventory(z,label){ck(label,z.status==="passed"&&z.manifest_sha256==="7154b71e041de76d279a6c899c8d9114d44f21c5232816535e91bec44c7750c9"&&z.declared_records===5145&&z.actual_entries===5151&&z.declared_regular_files===4672&&Object.keys(z.hydrator_parent_directories).length===6&&z.expected_records_sha256==="8a28c68d6e0ffd72f4f4096f85ea807acb6862762bffc1eeacaec073424b5229"&&z.actual_records_sha256===z.expected_records_sha256&&z.missing.length===0&&z.extra.length===0&&z.changed.length===0);}
+ inventory(r.runtime_inventory_before_native,"runtime_before");inventory(s.postcheck.runtime,"runtime_after_failed_stage");inventory(r.latest_postcheck.runtime,"runtime_latest");inventory(r.failure_runtime_postcheck,"runtime_failure_handler");
+ for(const [label,z]of [["stage_postcheck",s.postcheck],["latest_postcheck",r.latest_postcheck],["failure_postcheck",r.failure_postcheck]])ck(label,z.status==="passed"&&z.accepted_import_count===47&&z.actual_link_count===47&&Object.keys(z.new_object_hashes).length===0&&z.failures.length===0);
+ ck("old_objects_restored_and_modes_retained",s.postcheck.restored_objects.status==="passed"&&s.postcheck.restored_objects.count===47&&s.postcheck.mode_failures.length===0&&r.failure_import_modes.status==="passed");
+ ck("runtime_binary_bindings",r.runtime.compiler_sha256==="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"&&r.runtime.libleanshared_sha256==="2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d"&&r.runtime.checker_binary_sha256==="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9");
+ ck("historical_runtime_unknowns_not_invented",r.original_unknown_runtime_fields_preserved===true&&r.version_probes===0);
+ const graph={};for(const a of I.accepted.imports)graph[a.module]=a.imports;for(const t of p.targets)graph[t.module]=t.source_imports;
+ ck("actual_graph52",Object.keys(graph).length===52&&Object.keys(r.source_graph).length===52&&Object.entries(graph).every(([k,v])=>JSON.stringify(r.source_graph[k])===JSON.stringify(v)));
+ const base="r64-eight18-seven-fourteenth-native";
+ for(const t of p.targets){const n=t.module.split(".").at(-1);for(const [label,path,sha,bytes]of [["source",base+"/lean/P196/Actual196NongrowthAdjacency/"+n+".lean",t.source_sha256,t.source_bytes],["audit",base+"/lean/Audits/"+n+".lean",t.audit_sha256,t.audit_bytes]])ck("actual_"+label+":"+n,b[path]?.sha256===sha&&b[path]?.bytes===bytes);}
+ ck("failure_log_bound",b[base+"/evidence/"+s.log].sha256===s.log_sha256&&s.log_sha256==="80566b63d710fa5db813c754d4c55325861b965207d81202e4fe3b34375540f7");
+ ck("original_source_errors_preserved",I.compile_log.includes(":198:48: error: unused variable `hb`")&&[216,222,228].every(n=>I.compile_log.includes(":"+n+":41: error: omega could not prove the goal:"))&&I.compile_log.includes("sorryAx"));
+ ck("failed_elaboration_not_accepted",!Object.keys(b).some(k=>k.endsWith(".olean"))&&x.native_acceptance_claimed===false&&x.projected_partial_objects_are_not_accepted===true);
+ ck("complete_failure_transport",x.transport_complete===true&&x.all_expected_members_present===false&&x.recorded_job_status==="failure"&&x.expected_paths.length===33&&x.missing_files.length===19&&Object.keys(b).length===14);
+ ck("projection_did_not_execute_or_acquire",x.native_proof_processes===0&&x.extractor_network_requests===0&&x.hosted_same_artifact_downloads===0&&x.original_provider_acquisition_requests===0);
+ ck("export_failure_semantics",m.job_status==="failure"&&m.old_import_roots_exported===false&&m.provider_cache_exported===false&&m.runtime_binary_archive_exported===false&&m.omitted_regular_files.length===4);
+ for(const [path,v]of Object.entries(b)){if(path.endsWith("-native-export-manifest.json"))continue;ck("selected_member_matches_export:"+path,m.members[path]?.bytes===v.bytes&&m.members[path]?.sha256===v.sha256);}
+ ck("all19_missing_absent_in_export",x.missing_files.every(z=>z.reason==="absent_from_preserved_original"&&!m.members[z.path]));
+ return{schema:1,status:c.every(x=>x.passed)?"PASS_AUTHENTICATED_NATIVE_FAILURE":"FAIL",check_count:c.length,failed:c.filter(x=>!x.passed),checks:c,qualification:"DATA authentication of the original failed execution, not a successful proof check. Seven failed elaboration; all four successors unattempted; no new theorem/object accepted."};
+}

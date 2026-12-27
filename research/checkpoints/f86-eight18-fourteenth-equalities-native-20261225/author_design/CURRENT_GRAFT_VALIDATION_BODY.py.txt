@@ -1,0 +1,23 @@
+    for map_file, graft_file, prefix, commit, count, tree in (
+        ("REFLEXIVITY_SOURCE_BODY_BINDINGS.json", "REFLEXIVITY_SOURCE_GRAFT.json", "reflexivity_source",
+         "2292b81c3defb7364fef3c9dc20ee0ee6770f4bf", 35, "2683b135f7ee43d36974e3cc8738daab03bedad6"),
+        ("ALIAS_ATTEMPT_BODY_BINDINGS.json", "ALIAS_ATTEMPT_GRAFT.json", "alias_attempt",
+         "35b11e69eb1705e7766b41d86c74a6b3e46dbe0c", 36, "74b06b648cea93f45e5d2814fc8236a9560f5bf4"),
+        ("TWELFTH_ADMISSION_BODY_BINDINGS.json", "TWELFTH_ADMISSION_GRAFT.json", "accepted_twelfth",
+         "2ce58e951367a85a4e502c1ff9096873ae1da20c", 3, TWELFTH_ADMISSION_PACKET_TREE),
+    ):
+        body_map, receipt = read_json(packet / map_file), read_json(packet / graft_file)
+        need(receipt["commit"] == commit and receipt["packet_tree"] == tree
+             and receipt["files"] == len(body_map["rows"]) == count
+             and body_map["current_prefix"] == prefix + "/"
+             and {p.relative_to(packet / prefix).as_posix() for p in (packet / prefix).rglob("*")
+                  if p.is_file()} == {r["path"] for r in body_map["rows"]},
+             "Complete current source/admission/original-data graft differs: " + prefix)
+        for item in body_map["rows"]:
+            path = packet / prefix / relative(item["path"])
+            raw = path.read_bytes()
+            need(item["mode"] == "100644" and regular(path) and len(raw) == item["bytes"]
+                 and digest(path) == item["sha256"] == files[prefix + "/" + item["path"]]
+                 and hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() ==
+                      item["git_blob_sha1"], "Exact current graft body differs: " + prefix + "/" + item["path"])
+

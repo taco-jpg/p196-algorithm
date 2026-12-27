@@ -1,0 +1,5 @@
+# Current bounded fence4 DATA reproduction
+
+Use FENCE4_DATA_INPUT_RECIPE.json and FENCE4_DATA_CHECKER.js with the complete listed UTF8 bodies, plus the actual prior/current Git row maps. Evaluate only ordinary hashing/string/JSON predicates. The checker proves the one-character native-controller inverse, the two author-selector inverses, exact real claim, strict disabled configuration, all current metadata/maps and unchanged baseline identities. It does not invoke any controller, helper, Lean, model, original endpoint or ref action.
+
+CURRENT_DATA_CHECKS.json remains the exact historical fence3 full report of11,330 predicates; no full baseline DATA rerun is claimed. CURRENT_DATA_CHECKER.js has only its two authority selectors updated for a potential later full DATA reproduction, and was not invoked for this amendment. CURRENT_DATA_INPUT_RECIPE.json and CURRENT_REPRODUCE_DATA.js retain that optional full recipe. The genuine external fence3 control review53ce2282 is historical authority, while a separate genuine current amendment review remains mandatory before Root finalization.
