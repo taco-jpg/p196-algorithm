@@ -1,22 +1,27 @@
-# Continue CP206
+# Continue from checkpoint207
 
-Branch research/494839-cp126-source-progress. Sole parent3bb80c94e56a8c299cac209161a3ee7a732b9008.
-Issue https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8075880930.
-All global verdicts remain UNDECIDED.
+P196 remains undecided. This is an intermediate remotely preserved checkpoint; continue research immediately.
 
-Fresh18 is COMPLETE and CONSUMED, not pending:230nodes/460bits/134cached/326new/334links/62contexts, all18 roots last57, empty58. Exact3-part result239cb274 and original execution5ff97f12 retain the whole604295-byte originalee53b7b3. Both source/input/cache peer30557 and saved-DAG peer7545 are closed. Never rerun Fresh18 or earlier Fresh43/Fresh44/Fresh51/old87/Late162/local80 queries or original native/CI requests.
+Read CURRENT_STATE.json, MATH.md, RUNTIME.md and ARTIFACT_ALIASES.json, then active Issue505 and owned rolling comment8075880930.
+Parent0934fbe1ebd30dfbce0a91ff6e2d7da49e26b290; branch research/494839-cp126-source-progress.
+All prior original evaluator calls remain consumed; Fresh18 has18 dead roots and empty58.
 
-Current actual work:
-- Direct nine-source index3125586b8e021bcea87d65943b19133460e822b5,17 parts/36 prints; Actuald277f33,Context8f037b8. Source/native acceptance pending.
-- Compact2 indexe3fdcd42eea1fc91693267810ecb7960e25d3b69, Finite99d0ecb3/Actualc7583f95. Stronger width4 prefix exclusion; six endpoints. Source/native acceptance pending.
-- Local2 exact compiler/axiom authenticationd6ac4df39016fef45f51f69df4410795d7a43b8a is CLOSED915; its inherited Forward qualifier and new raw-object reuse gates remain explicit.
+Immediate active ownership:
+- runtime_setup: finish exact official Forward candidate/release/AST35/unchanged source, then the small Fresh18+compact first native cohort; no scope widening or original reacquisition.
+- semantic_review: Compact Context peer195 and direct Fresh18 peer2137 closed; review new Phase23 closure, arbitrary-offset Earlier providers and Fresh24 reduction.
+- frontier_audit: finish complete Context source/header/import map using existing CP190-198 indices and corrected Through45 source94544171.
+- root: incorporate peers and original compiler results, publish substantial checkpoints, and continue the actual forced24_0 provider obligation without duplicate computation.
 
-Ownership:
-Runtime alone owns original local2 intake/custody and native preparation. Its new custodycandidate53371b22538f6666d9173680309cbe84716aa829 requires exact publication closure; no original reacquisition. Prioritize the separate unchanged official Forward producer check.
-Frontier preserves the nine-source Fresh18 review boundary and is authoring the requested fixed35 Forward fixture before resuming that review.
-Compact2 peerffa70987c70e87044664287ef1143eb5eac917f0 is CLOSED278. Semantic now owns the nine-source Fresh18 direct peer using its7545-check saved-DAG audit, then the independent Forward fixed35 fixture review. Frontier authors that fixture and retains the broader native manifest. The completed104-check Through45 recovery and source-locator recoveries remain retained.
-Root continues composition, source recovery, concrete mathematical work and checkpoints.
+Actual current new files:
+- P196.W20ScalarT240.Terminal22Selected16Fresh18CompactContext be08d79ce85f9608f00018bad0d4191e86b464e9
+- P196.W20ScalarT240.Terminal22Selected16FreshPhase23Code1Closed ddf5b87a5043055bcddb8c8af0bbad0f90bd239b
+- P196.W20ScalarT240.Terminal22Selected16EarlierAnyPhaseExclusion 27322c737fbf9499eba12011e9634fe026175a44
+- P196.W20ScalarT240.Terminal22Selected16FreshPhase24Reduced 8b2cc3c73969ff9e5219aadbfa8f88230475ff18
 
-Reuse existing Through45 source945441; do not create another one-import repair. CP198 source-index486f088ab57bc0034119175314252bbc353d99f8 and FreshResidual27Actual6693ebbe36832a222b313ec75f1ee01b610595de are available. Broader Context dependency status remains an explicit source/native frontier, not an accepted theorem.
+The compact phase24 exclusion preserves h27,h36,width15, actual Fin8 packed equality and code.val/2=1. The code3 wrapper uses the original code3 predecessor; it must not infer code1.
+The arbitrary-phase Earlier provider argument is a new application of existing caps_sequence and all62 retained finite theorems. Peer and compilation are required; do not call it established yet.
+The Fresh24 reduction concludes only members forced24_0Tree; its outgoing certificate and later Fresh25/FREE65 connection remain unresolved. Prior CP190/191 finding explicitly left those gaps.
 
-Host remains offline; no repeated shell probes. Actual work is retained in ARTIFACT_ALIASES.json. All new pending sources stay outside the canonical verified build. Continue immediately after publication.
+Local2 evidence reference is published exactly53371b2; new raw objects still need decoded raw equality before reuse; Forward qualification persists.
+Official Forward fixture peer634 is closed, but native was not yet invoked at this snapshot. Runtime may have later handoff; read it before acting.
+No main/canonical/ledger modification was performed.
