@@ -1,0 +1,13 @@
+import { readFileSync } from "node:fs";
+const read=p=>readFileSync(p,"utf8");
+const D=Function(read("streaming_digests.js")+";return makeStreamingDigests();")();
+const H=Function("D",read("hash_text.js")+";return hashText;")(D);
+const I=JSON.parse(read("REVIEW_INPUTS.json")),R=JSON.parse(read("COMBINED_REVIEW.json"));
+const check=Function(read("check_review.js")+";return checkW11ZeroRepair;")();
+const result=check(I,H),saved=JSON.parse(read("CHECKS.json"));
+if(result.checks_failed||JSON.stringify(result)!==JSON.stringify(saved))throw Error("Whole source review reproduction");
+const checkReport=Function(read("check_contract.js")+";return checkW11ZeroReport;")();
+const contract=checkReport(R,I);
+if(contract.checks_failed||JSON.stringify(contract)!==JSON.stringify(JSON.parse(read("CONTRACT_CHECKS.json"))))throw Error("Whole report contract reproduction");
+console.log(JSON.stringify({checks_passed:result.checks_passed,checks_failed:result.checks_failed,contract_checks_passed:contract.checks_passed,contract_checks_failed:contract.checks_failed,source:H(I.after),audit:H(I.audit),reviewed_commit:R.reviewed_commit,native_acceptance:false}));
+process.exitCode=0;

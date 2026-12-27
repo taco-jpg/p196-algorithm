@@ -1,0 +1,36 @@
+function checkW11ZeroRepair(I,H){
+ const checks=[],test=(name,f)=>{try{checks.push({name,passed:!!f()});}catch(e){checks.push({name,passed:false,error:String(e)});}};
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=(s,p)=>["bytes","sha256","git_blob"].every(k=>H(s)[k]===p[k]);
+ const decls=s=>{const m=[...s.matchAll(/^(private )?(def|theorem) (\w+)/gm)];return m.map((v,i)=>{const end=m[i+1]?.index??s.indexOf("\nend ",v.index),full=s.slice(v.index,end);return{name:v[3],private:!!v[1],kind:v[2],full,raw:full.slice((v[1]??"").length+v[2].length+1+v[3].length,full.indexOf(":="))};});};
+ const before=decls(I.before),after=decls(I.after),pub=after.filter(x=>!x.private),oldPub=before.filter(x=>!x.private);
+ const examples=[...I.audit.matchAll(/^example\b/gm)].map(x=>I.audit.slice(x.index+7,I.audit.indexOf(":=",x.index)));
+ test("complete measured baseline pin",()=>pin(I.before,I.before_pin)&&H(I.before).bytes===6426);
+ test("complete actual corrected source pin",()=>pin(I.after,I.source)&&H(I.after).bytes===6453);
+ test("original full audit pin",()=>pin(I.audit,I.original_audit)&&H(I.audit).bytes===967);
+ test("unique exact27-byte forward frame",()=>I.before.split(I.frame.before).length===2&&I.before.replace(I.frame.before,I.frame.after)===I.after&&H(I.after).bytes-H(I.before).bytes===27);
+ test("unique complete source inverse",()=>I.after.split(I.frame.after).length===2&&I.after.replace(I.frame.after,I.frame.before)===I.before);
+ test("all declaration names and kinds preserved",()=>eq(before.map(x=>[x.name,x.private,x.kind]),after.map(x=>[x.name,x.private,x.kind])));
+ test("all public and private types literal",()=>eq(before.map(x=>x.raw),after.map(x=>x.raw)));
+ test("only value_lt_ten_pow proof changes",()=>eq(before.filter((x,i)=>x.full!==after[i].full).map(x=>x.name),["value_lt_ten_pow"]));
+ test("zero branch exposes closed proposition",()=>I.after.includes("  | zero =>\n      intro _hd\n      change (0 : Nat) < 1\n      decide\n"));
+ test("successor induction branch unchanged",()=>before.find(x=>x.name==="value_lt_ten_pow").full.split("  | succ L ih =>")[1]===after.find(x=>x.name==="value_lt_ten_pow").full.split("  | succ L ih =>")[1]);
+ test("Foundation zero value definition exact",()=>I.foundation.includes("def value (d : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | L + 1 => value d L + d L * 10 ^ L"));
+ test("Foundation full accepted source pin",()=>pin(I.foundation,I.foundation_pin));
+ test("two public proof bodies literal",()=>eq(pub.map(x=>x.full),oldPub.map(x=>x.full)));
+ test("two unchanged complete imported audit types",()=>eq(pub.map(x=>x.raw),examples));
+ test("exact two raw byte lengths160124",()=>eq(pub.map(x=>H(x.raw).bytes),[160,124]));
+ test("exact two endpoint names",()=>eq(pub.map(x=>I.module+"."+x.name),I.prior_review.endpoints));
+ test("all four prior complete type maps retained",()=>pub.every((x,i)=>{const key=I.module+"."+x.name;return I.prior_review.raw_public_types[key]===x.raw&&I.prior_review.raw_expanded_types[key]===examples[i]&&I.prior_review.full_public_types[key]===x.raw.trim()&&I.prior_review.full_expanded_types[key]===examples[i].trim();}));
+ test("unchanged caller lists3and5",()=>eq(Object.values(I.prior_review.argument_order).map(x=>x.length),[3,5])&&I.audit.replace(/\s+/g," ").includes("actual196_width_eleven_profile k d hcanon")&&I.audit.replace(/\s+/g," ").includes("actual196_outer_two_width_ne_eleven k W d hcanon h0"));
+ test("all full axiom print commands literal",()=>eq(I.before.match(/^#print axioms .+$/gm),I.after.match(/^#print axioms .+$/gm))&&eq(I.after.match(/^#print axioms .+$/gm),I.audit.match(/^#print axioms .+$/gm)));
+ test("strict options and imports literal",()=>eq(I.before.match(/^(?:import |set_option ).+$/gm),I.after.match(/^(?:import |set_option ).+$/gm)));
+ test("no unsafe or unproved commands",()=>![I.after,I.audit].some(s=>/\b(sorry|admit|axiom|native_decide|run_tac|unsafe|implemented_by)\b/.test(s)));
+ test("finite nineteen-index certificate literal",()=>before.find(x=>x.name==="finite_width_eleven_window").full===after.find(x=>x.name==="finite_width_eleven_window").full);
+ test("canonical numeric bounds literal",()=>before.find(x=>x.name==="canonical_width_eleven_bounds").full===after.find(x=>x.name==="canonical_width_eleven_bounds").full);
+ test("prior Root genuine43 source authority exact",()=>I.prior_review.source_origin_commit==="fe4b7cebbf9d016fa46a807c6e1607911e3e4e8a"&&I.prior_review.audit_origin_commit===I.original_audit.commit&&I.prior_review.checks_passed===43&&I.prior_review.checks_failed===0&&I.prior_review.native_acceptance===false);
+ test("actual current source leaf",()=>I.source_binding.commit===I.source.commit&&I.source_binding.path===I.source.path&&I.source_binding.leaf.sha===I.source.git_blob&&I.source_binding.leaf.size===I.source.bytes&&I.source_binding.leaf.mode==="100644");
+ test("original audit authority retained",()=>I.audit_binding.commit===I.original_audit.commit&&I.audit_binding.path===I.original_audit.path&&I.audit_binding.leaf.sha===I.original_audit.git_blob&&I.audit_binding.leaf.size===I.original_audit.bytes);
+ test("actual current source commit metadata",()=>I.source_meta.sha===I.source.commit&&I.source_meta.tree.sha===I.source_binding.root_tree);
+ test("no original native proof or finite replay",()=>Object.values(I.operations).every(x=>x===0));
+ return{schema:"p196-width-eleven-zero-branch-independent-checks-v1",checks_passed:checks.filter(x=>x.passed).length,checks_failed:checks.filter(x=>!x.passed).length,checks,qualification:"Focused independent review of the Root-authored closed zero-goal insertion. Prior43 source checks are inherited separately. No Lean elaboration or numeric certificate evaluation."};
+}
