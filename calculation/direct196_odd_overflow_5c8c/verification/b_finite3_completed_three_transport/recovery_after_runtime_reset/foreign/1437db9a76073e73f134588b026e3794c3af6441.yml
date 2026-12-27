@@ -1,0 +1,56 @@
+name: Recover exact failed historical239 copy custody
+
+on:
+  push:
+    branches:
+      - research/serotine90-zero-gap-predecessor-20261224
+    paths:
+      - research/checkpoints/serotine90-zero-gap-predecessor/copy239-failed-artifact-diagnostic/activation.json
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: p196-copy239-failed-artifact-diagnostic
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    name: Recover original failed-copy custody
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact diagnostic source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/serotine90-zero-gap-predecessor/copy239-failed-artifact-diagnostic/
+            /.github/workflows/serotine90-copy239-failed-artifact-diagnostic.yml
+      - name: Verify frozen source and syntax before any request
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' '63bc42c656afa82a8b5ed8c0e32a3cef387d5bc991ae041ac27d712ec82d4945  research/checkpoints/serotine90-zero-gap-predecessor/copy239-failed-artifact-diagnostic/diagnostic_exporter.py' 'cb97278aad119accf1c17456053b99673c3fccc6447ee2664b85dce813141008  research/checkpoints/serotine90-zero-gap-predecessor/copy239-failed-artifact-diagnostic/diagnostic-spec.json' '498ca2766b406a373103376e93d74f83f75b00e6c498d014557fcff729a5b45d  research/checkpoints/serotine90-zero-gap-predecessor/copy239-failed-artifact-diagnostic/helpers/copy_support.py' | sha256sum -c -
+          python3 -m py_compile research/checkpoints/serotine90-zero-gap-predecessor/copy239-failed-artifact-diagnostic/diagnostic_exporter.py research/checkpoints/serotine90-zero-gap-predecessor/copy239-failed-artifact-diagnostic/helpers/copy_support.py
+      - name: Recover only the pinned failed-copy artifact
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          timeout --signal=TERM --kill-after=10s 170s python3 research/checkpoints/serotine90-zero-gap-predecessor/copy239-failed-artifact-diagnostic/diagnostic_exporter.py --spec research/checkpoints/serotine90-zero-gap-predecessor/copy239-failed-artifact-diagnostic/diagnostic-spec.json --activation research/checkpoints/serotine90-zero-gap-predecessor/copy239-failed-artifact-diagnostic/activation.json
+      - name: Preserve complete original or partial diagnostic bytes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: copy239-failed-artifact-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-copy239-failure-diagnostic-evidence/
+          if-no-files-found: warn
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 14
