@@ -1,39 +1,33 @@
-# P196 repository reorganization — recoverable active checkpoint
+# P196 repository reorganization — recoverable checkpoint
 
-P196 remains **UNRESOLVED**. The strict repository-reorganization task is **not complete**. This branch preserves source, correspondence, actual evidence and exact continuation state; it is not the publication branch.
+Status: physical migration adopted; final verification and publication remain pending. P196 is unresolved.
 
-## Current physical tree and publication boundary
+## Actual repository state
 
-- Canonical `main`: `3e0c7263518870ccc0c21c3b7e2b8156b75a9623`.
-- Physical assembly branch: `maintenance/subject-layout-assembly275`.
-- Assembly commit: `0bad152659774aa37ed66a001c99b9f39509d662`; tree `162af5dee68d7ee34e70ea29667a12f5a744c4a8`.
-- Current assembly: 21,905 files; 7,253 active Lean modules; 656 projects; 13,267 registered endpoints; 7,913 mathematical inputs.
-- Subject packages cover foundations, dynamics, digit/carry arithmetic, the actual orbit, prefixes, automata, periodic constructions, bands, boundaries, certificates, obstructions and nondecimal constructions. The existing physical migration is preserved.
+The assembly branch `maintenance/subject-layout-assembly275` is at `4c57e2cf5095ef56772ddf34d953a9a94ad3d2f2`, tree `dfed5f059bb202d9262285b22970074990cef62b`, with 22,348 files, 7,253 active Lean modules, 656 projects, 13,267 endpoints and 7,913 mathematical inputs. The latest archive adds 443 files and replaces one reference-disposition file. All 438 original archive bodies are preserved exactly; active mathematical inputs are unchanged.
 
-## Running native verification
+The merge has ordered parents `bc2d119779de80f404b7a314c87bb5b2b985d79e` and current main `0ae6850990d02357db94db86282372b9fbede8d1`. Independent reconciliation found that the main publication contains the same archive originals already routed in the subject tree; six unmatched outputs are generated catalogs to be regenerated. Root performed a nonforce compare-and-swap from `0bad152659774aa37ed66a001c99b9f39509d662` and read back the result. Main was not changed.
 
-The current FULL producer is run `52062831401`, attempt 1, job `160979614438`, controller `a096824f679841377845a1be9f9ff677b63c80ce`. The latest provider observation in `CHECKPOINT.json` still reports step 12, the complete verifier, in progress. No FULL acceptance has been granted. Its original LOG and ZIP budgets remain 0/0, Root301-owned, maximum one each.
+## Mathematical route and preservation
 
-Required scope remains 7,250 fresh official kernel replays, zero inherited acceptance, unchanged compilation/resource policy, exact registry/import/axiom/literal audits and complete original evidence. Accepted R3 evidence covers exactly three separate modules; it does not accept the FULL baseline. The old failed FULL and its original acquisitions remain closed historical evidence.
+Archive material is physically under `research/boundaries/seam228/closing-prefix-8-5/pruning-and-terminal-predecessors`. The route distinguishes prefix-668 pruning, prefix-11-12 factorization, aligned ports, prefix-11-12-14 terminal predecessors, boundary conditions, exclusions and historical verification evidence. The corrected prefix name follows the actual source hypothesis, rather than an agent or component number. Original authorship, identifiers, failures and exact source bodies remain in the provenance records.
 
-## Current source selection
+The archive source packet, exact path transfer, all 12 literal carrier parts, complete correspondence, actual leaf materialization, actual tree readback and two independent reviews are preserved under `incoming-archive/closing-prefix-8-5/archive139-current/`. The physical review reports 13,185 checks; the main reconciliation reports 978 checks. These reviews do not grant native or final maintenance acceptance.
 
-`CHECKPOINT.json.current_execution_source_selection` is authoritative. It retains approved native source `e2c3096d…`, Final11 source `b51ff81c…`, complete DATA preparation `4106392d…`, corrected accounting recipe `bdf92c44…`, corrected cross-stage recipe `6a08c29b…`, and exact current binding `bfa13aad…`. Source and DATA approval do not replace actual runtime outcomes. All still-unobserved actual outputs, documentation substitutions and final gates remain null.
+## Current execution
 
-## Concurrent archive intake
+FULL run `52062831401`, attempt 1, job `160979614438`, remains in its actual complete verifier phase at the latest provider observation. Root301 exclusively owns its original LOG and ZIP intakes; both counters remain zero. The accepted separate three-module R3 evidence remains unchanged. The fresh FULL must establish 7,250 official kernel replays with zero inherited acceptance and all required original type, axiom and runtime evidence.
 
-`incoming/archive139/` preserves the complete 37 ordered original payload parts, exact inventory, source status and original failed maintenance outcome. The 438 original files are being routed by mathematical subject under `research/boundaries/seam228/closing-prefix-8-5/pruning-and-terminal-predecessors`. The 59 Lean snapshots remain inert archival source; failures, unknown outcomes and uncompiled drafts retain their distinctions.
+Current native packaging SOURCE is `e2c3096d603d524c1d85a1fb2c466201c2b90c6c`. Current Final11 SOURCE is `b51ff81c76c22f6b894eb105c545c7c49a11c9dc`. The authoritative execution selection is `90269d2874d9653fe29a57065125a65f42110926`; it explicitly marks the archive cumulative DATA successor as pending. Actual future native, documentation, accounting and final-gate values remain null.
 
-The source author's detached 439-add/1-modification materialization is not represented as an adopted archive commit. The current proposed canonical delta is 443 additions plus one reference-data replacement, pending exact independent review and Root adoption. Active Lean inputs are unchanged. The original archive owner retains repair and original-intake responsibilities; owner handoff was requested in Serotine event10309. Current Final11 history preparation already covers the reported 14 historical contexts, but actual preparation receipts remain mandatory.
+## Exact transport boundary
 
-## Recovery and coordination
+The complete archive carrier is 15,698,823 bytes, SHA-256 `ea38e924db11ddc3536042aabb695b800661ce8f337a6fede4604d483ed04463`, computed Git blob `261419fd789574983e71bdc590001a15d5bae5a3`. All 12 bounded part objects are hosted and authenticated. One whole-object MCP write was rejected because the encoded request exceeded 16 MiB; no successful whole-object creation is claimed. The failure receipt is preserved. Portable owns a finite DATA-only hosted assembler for those fixed parts. The accounting bootstrap, worker and limits remain unchanged.
 
-The shared cloud runtime was replaced during a read-only source-membership lookup. The same logical Root301 identity was genuinely recovered with the saved idempotent request, and its existing fences 16/18/22 were renewed. No original acquisition or external mutation was in flight. The recovery receipt is preserved under `runtime/cloud-incident-20261227-0707/`.
+Union owns the cumulative DATA extension; Prior independently reviews it. The planned packing retains 32 components and the 128-alias maximum; actual final-size and output acceptance remain required. The recovery checkpoint preserves 1475 artifacts, including every one of the previous 1440.
 
-The five exact source identities requested by manager365 are absent from the authenticated frozen FULL binding and selected R3 source. The complete bounded-read review and Root supplement are under `coordination/five-source-membership/`; this is source-selection evidence only, not mathematical absence or native acceptance.
+## Remaining acceptance
 
-## Remaining completion boundary
+The original task remains open until genuine terminal FULL intake and independent acceptance, native eight-output adoption, complete truthful documentation values, all seventeen generated accounting outputs, all eleven final gates, independent actual-tree review, nonforce main publication and inspection of the exact published tree are complete. Historical binary identity corroboration from manager373 is preserved without treating it as a successful canonical archive gate.
 
-Preserve the current native run; collect its genuine terminal originals once; close the complete collector late-receipt custody; independently accept or reject the actual FULL result; produce and adopt the required native, document and accounting outputs; complete all 11 final gates; publish the exact successful tree to `main` without force; and inspect that published physical tree. No canonical write is permitted after successful frozen Final11. User publication authorization is already present.
-
-The checkpoint retains all 1,392 prior artifacts plus 48 new records/parts: 1,440 artifacts in total. Every previous artifact identity is preserved. Private Serotine credentials are never stored here. Local executor access remains unavailable; use the existing reviewed hosted routes without repeating local probes.
+Root301 retains assembly, transport and canonical coordination leases. Researcher64, researcher179 and other active mathematical owners retain their work and original intake ownership. No duplicate organization task or native run is authorized by this checkpoint.
