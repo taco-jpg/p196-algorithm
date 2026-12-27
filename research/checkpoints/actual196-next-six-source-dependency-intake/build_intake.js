@@ -1,0 +1,53 @@
+function buildNextIntake(I,H) {
+const J=x=>JSON.stringify(x,null,2)+"\n",files={},R=I.records;
+const base=JSON.parse(R.base104.body),oldMap=new Map(base.providers.map(r=>[r.module,r]));
+const extras=I.additional_providers,extraMap=new Map(extras.map(r=>[r.module,r]));
+const reports=I.candidates.map(c=>JSON.parse(R[c.role+":review"].body));
+const targetNames=new Set(reports.map(r=>r.module));
+const targets=I.candidates.map((c,index)=>{
+ const r=reports[index],name=r.module.split(".").pop(),sf="sources/"+name+".lean.txt",af="audits/ImportedAudit"+(index+1)+".lean.txt",rf="source-reviews/"+name+"/COMBINED_REVIEW.json";
+ files[sf]=R[c.role+":source"].body;files[af]=R[c.role+":audit"].body;files[rf]=R[c.role+":review"].body;
+ return {index,role:c.role,module:r.module,endpoints:r.endpoints,source:r.source,audit:r.audit,
+ original_audit_authority:r.original_audit_authority||r.audit,source_file:sf,audit_file:af,review_file:rf,
+ genuine_review:{commit:c.report,path:c.prefix+"/COMBINED_REVIEW.json",...R[c.role+":review"].pin,
+ schema:r.schema,reviewer:r.reviewer,checks_passed:r.checks_passed,checks_failed:r.checks_failed,
+ receipt_final:c.final,receipt_final_tree:I.original_api_commits[c.final].tree.sha,final_is_sole_report_child:true},
+ imports:r.direct_imports,full_type_count:r.endpoints.length,argument_order:r.argument_order,
+ explicit_argument_counts:r.explicit_argument_counts,source_native_status:"PENDING",
+ source_edited:false,audit_edited:false,selected_for_native:false,
+ priority:index<4?"PRIMARY_GROWING_ARM_CLOSURE":"PARALLEL_RETAINED_HISTORY"};
+});
+const acceptedRows=extras.map(p=>{const r=R["accepted_source:"+p.module],file="accepted-source-inputs/"+p.module.split(".").pop()+".lean.txt";files[file]=r.body;return {...p,source_file:file,object_body_read:false,restoration_verified_in_this_intake:false};});
+const providers=[...base.providers,...acceptedRows],all=new Map([...providers,...targets].map(x=>[x.module,x]));
+const order=[],done=new Set(),active=new Set();
+function visit(m){if(m==="Std"||done.has(m))return;if(active.has(m))throw Error("Dependency cycle: "+m);const row=all.get(m);if(!row)throw Error("Missing dependency: "+m);active.add(m);for(const d of row.imports)visit(d);active.delete(m);done.add(m);order.push(m);}
+for(const p of providers)visit(p.module);for(const t of targets)visit(t.module);
+const direct=targets.map(t=>({module:t.module,imports:t.imports.map(m=>({module:m,classification:targetNames.has(m)?"PROPOSED_SOURCE":oldMap.has(m)?"LITERAL_BASE104_PROVIDER":extraMap.has(m)?"ADDITIONAL_ACTUALLY_ACCEPTED_PROVIDER":"UNRESOLVED",transport_status:extraMap.has(m)?extraMap.get(m).transport_status:null}))}));
+const pending=acceptedRows.filter(x=>x.carrier===null),count=targets.reduce((n,t)=>n+t.full_type_count,0);
+const typeRows=reports.map(r=>({module:r.module,endpoints:r.endpoints,full_public_types:r.full_public_types,full_expanded_types:r.full_expanded_types,raw_public_types:r.raw_public_types,raw_expanded_types:r.raw_expanded_types,argument_order:r.argument_order,explicit_argument_counts:r.explicit_argument_counts}));
+const closure={schema:"p196-prospective-source-dependency-closure-v1",status:"METADATA_CLOSED_NATIVE_UNSELECTED",
+base104_count:base.providers.length,additional_accepted_count:acceptedRows.length,computed_provider_count:providers.length,computed_provider_source_object_files:2*providers.length,proposed_module_count:targets.length,proposed_full_endpoint_count:count,proposed_native_stage_count:3*targets.length,computed_project_node_count:all.size,standard_modules:["Std"],project_order:order,project_edges:[...all].flatMap(([m,r])=>r.imports.map(d=>({module:m,imports:d}))),pending_received_object_transports:pending.map(x=>x.module),unresolved_imports:[],frozen_provider_count:null,frozen_native_scope:null,activation_base:null,qualification:"Counts describe the unselected metadata proposal. Six accepted objects still require the separate receiver and reviewed restoration; this is not runtime approval."};
+
+files["CANDIDATES.json"]=J({schema:"p196-next-six-source-candidates-v1",status:"SOURCE_DEPENDENCY_INTAKE_ONLY",source_module_count:targets.length,full_endpoint_count:count,selected_for_native:false,native_stage_count:null,targets});
+files["FULL_TYPE_INVENTORY.json"]=J({schema:"p196-source-intake-full-public-type-inventory-v1",source_module_count:targets.length,full_endpoint_count:count,modules:typeRows});
+files["DIRECT_DEPENDENCIES.json"]=J({schema:"p196-source-intake-direct-dependencies-v1",modules:direct,unresolved_direct_imports:[]});
+files["PROSPECTIVE_CLOSURE.json"]=J(closure);
+files["ACCEPTED_PROVIDER_EXTENSION.json"]=J({schema:"p196-prospective-accepted-provider-extension-v1",status:"ACTUAL_ACCEPTANCE_METADATA_WITH_SIX_TRANSPORTS_PENDING",base_union_origin:R.base104.origin,base_union_pin:R.base104.pin,base_rows_unchanged:true,additional_count:acceptedRows.length,providers:acceptedRows,computed_provider_count:providers.length,actual_ready_runtime_union:null,qualification:"Acceptance identities are actual. Object restoration and complete transport readiness are not claimed."});
+files["PROSPECTIVE_PROVIDER_UNION.json"]=J({schema:"p196-prospective-provider-union-v1",status:"UNSELECTED_METADATA_ONLY",provider_count:providers.length,source_object_files:2*providers.length,providers,order:order.filter(m=>!targetNames.has(m)),standard_modules:["Std"],inherited_base_pin:R.base104.pin,actual_runtime_approval:null,restored_here:false});
+files["RECEIVING_REQUIREMENTS.json"]=J({schema:"p196-next-source-intake-receiving-requirements-v1",receiver:I.receiver,required_new_modules:pending.map(p=>({module:p.module,source:p.source,object:p.object,accepted_record:p.accepted_record,actual_carrier:null,actual_descriptor:null})),required_new_module_count:pending.length,original_stage_receipts:pending.length*3,existing_received174_descriptor:{...R.received174.origin,...R.received174.pin},existing_three_transport_map:{...R.existing3.origin,...R.existing3.pin},largest_new_object_bytes:Math.max(...pending.map(p=>p.object.bytes)),new_requests_by_this_intake:0,gate_original_acquisition:false,accepted_proof_replays:0,qualification:"Consume the separate receiver's actual VERIFIED v2 descriptors and exact member origins. The 4,572,216-byte FiveNineContinuations object exceeds 4 MiB; the installer bound must admit its exact pin without changing proof resources."});
+files["AUDIT_AUTHORITY.json"]=J({schema:"p196-source-intake-audit-authority-v1",modules:targets.map(t=>({module:t.module,current_reviewed_audit:t.audit,original_audit_authority:t.original_audit_authority,original_bytes_preserved:true,authority_rewritten:false})),one_nine_twelve_original_audit_record:{...R["one_nine_twelve:original_audit"].origin,...R["one_nine_twelve:original_audit"].pin},qualification:"OneNineTwelve's exact reviewed 899c8e copy retains its 904ed0 original authority. Other audits keep their existing review origins, including the oldest-selection e75e27 authority."});
+files["PRIORITY.json"]=J({schema:"p196-source-intake-priority-v1",primary_order:targets.slice(0,4).map(t=>t.module),parallel_history_candidates:targets.slice(4).map(t=>t.module),optional_source:I.optional_source,optional_source_in_counts:false,final_native_order:null});
+files["READINESS.json"]=J({schema:"p196-next-six-source-intake-readiness-v1",status:"UNSELECTED_SOURCE_DEPENDENCY_INTAKE",source_intake_complete:true,candidate_count:targets.length,full_endpoint_count:count,metadata_closure_complete:true,receiver_ready:false,additional_transport_slots_pending:pending.length,restoration_ready:false,current_native_candidate:null,frozen_module_count:null,frozen_provider_count:null,controls:null,workflow:null,activation_base:null,new_source_accepted:false,source_or_audit_edits:false,optional_source_included:false,qualification:"All six proposed sources remain native pending. Separately accepted providers are excluded from targets and must never be rebuilt or replayed."});
+
+const inherited={base104:"inherited/PROVIDER_UNION104.json",prior104targets:"inherited/FIVE104_TARGETS.json",prior95targets:"inherited/FIVE95_TARGETS.json",accepted4:"evidence/FOUR_ORIGINAL_ACCEPTANCE.json",accepted2:"evidence/TWO_ORIGINAL_ACCEPTANCE.json",received174:"evidence/RECEIVED174_VERIFIED_ORIGINALS.json",existing3:"evidence/EXISTING_THREE_TRANSPORT_MAP.json","one_nine_twelve:original_audit":"evidence/OneNineTwelve_ORIGINAL_AUDIT.lean.txt"};
+for(const [k,p]of Object.entries(inherited))files[p]=R[k].body;
+files["ORIGINAL_PATH_BINDINGS.json"]=J({schema:"p196-source-intake-original-path-bindings-v1",addresses:I.original_path_bindings});
+files["ORIGINAL_COMMIT_METADATA.json"]=J({schema:"p196-source-intake-original-commit-metadata-v1",commits:I.original_api_commits});
+files["RESET_AND_CUSTODY_QUALIFICATION.json"]=J({schema:"p196-intake-reset-and-custody-qualification-v1",reset:I.reset_qualification,ordinary_tree_route:I.metadata_route_qualification,operations:I.operations,prior_checks_replayed:false,old_native_parsers_replayed:false,qualification:"Only published ordinary text and API metadata were recovered after reset. Prior source mathematics remains inherited. The sealed existing transport map retains the PrefixObstruction canonical-report full-body limitation."});
+files["README.md"]="# Bounded next-source dependency intake\n\nStatus: UNSELECTED_SOURCE_DEPENDENCY_INTAKE.\n\n"+
+"Six genuine sources provide eight full endpoints. The primary proposed order is repaired GrowthRefinement, ForwardFourth, NongrowingSelection, then TwoFourteenFourteenSmallFourthIncoming. Repaired OneNineTwelve and OldestGrowthSelection are parallel retained-history candidates. Optional extensions remain excluded pending separate review and selection.\n\n"+
+"Literal base104 plus ten distinct accepted providers gives a computed 114-provider closure and 120 project modules. Six accepted object transports remain pending the separately owned two-bundle receiver; existing174 and the three other Git routes are preserved. These metadata counts do not freeze a native scope.\n\n"+
+"The first four prior FIVE104 modules and first two prior FIVE95 modules are accepted providers, never new targets. Exact source/object/receipt identities are retained. No future carrier, runtime approval, execution base, or activation is inferred. The exact large FiveNineContinuations object needs a bound admitting 4,572,216 bytes.\n\n"+
+"Complete source/audit/review copies and full public types are retained. Run reproduce.mjs for metadata intake checks only. No Lean, original endpoint, archive/object payload, old parser, accepted-proof replay, workflow, or ref operation is included.\n";
+return {files,targets,providers,acceptedRows,closure,direct,typeRows};
+}

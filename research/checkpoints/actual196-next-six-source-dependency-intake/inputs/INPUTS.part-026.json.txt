@@ -1,0 +1,840 @@
+ : a ≠ c) (hbc : b ≠ c) :\n    5 ≤ L := by\n  have hL := hp.1\n  by_cases h3 : L = 3\n  · have hs := ha.2.2.2.1 0 (by omega)\n    have he : q 0 = q 2 := by simpa only [h3] using hs\n    have := hp.2.1\n    have := hp.2.2.2\n    omega\n  · by_cases h4 : L = 4\n    · have hs := ha.2.2.2.1 1 (by omega)\n      have he : q 1 = q 2 := by simpa only [h4] using hs\n      have := hp.2.2.1\n      have := hp.2.2.2\n      omega\n    · omega\n\ntheorem input_width_ge_four (q : Nat → Nat) (L a b c : Nat)\n    (ha : Admissible L q)\n    (hp : Prefix (nextColumns q L) (nextWidth q L) a b c)\n    (hac : a ≠ c) (hbc : b ≠ c) : 4 ≤ L := by\n  have hw := prefix_width_ge_five _ _ a b c (NormalizationBridge.admissible_next q L ha)\n    hp hac hbc\n  unfold nextWidth at hw\n  split at hw <;> omega\n\ntheorem no_overflow_outer_ge_two (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hc : carry q L = 0) : 2 ≤ nextColumns q L 0 := by\n  have ht := folded_carry_transition q L 0 ha.1 ha.2.2.2.1\n  have he := folded_emission_no_overflow q L 0 ha.1 ha.2.2.2.1 hc\n  have hb := carry_bounded q L ha.2.2.1 (L - 1) (by omega)\n  have hq := ha.2.1\n  have hz : carry q 0 = 0 := rfl\n  simp only [Nat.sub_zero, Nat.zero_add, hz] at ht he\n  rw [hc] at ht\n  omega\n\n/-- With overflowing outer output 2, the delayed leading digit is at\nmost 2, so the following pair coefficient cannot exceed 11. -/\ntheorem overflow_outer_two_second_le_eleven (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hL : 2 ≤ L) (hc : carry q L = 1)\n    (ho : nextColumns q L 0 = 2) : nextColumns q L 1 ≤ 11 := by\n  have houter := next_column_overflow_outer q L ha.1 hc\n  have hc1 := carry_bounded q L ha.2.2.1 1 (by omega)\n  have hb := carry_bounded q L ha.2.2.1 (L - 1) (by omega)\n  have ht := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2\n  simp only [Nat.sub_zero] at ht\n  rw [hc] at ht\n  have hq0 : q 0 = 11 := by omega\n  have hd := folded_delay_update q L 0 ha.1 ha.2.2.2.1\n  simp only [Nat.zero_add, Nat.sub_zero, hq0] at hd\n  have hdelay : extended q L (L - 1) ≤ 2 := by omega\n  have he := folded_emission_overflow q L 1 (by omega) hc\n  omega\n\n/-- An overflowing output beginning (1,6) has a delayed high digit at\nleast four before its third coefficient, even when that coefficient is\na center. The two possible second input coefficients are exactly 5,14. -/\ntheorem overflow_one_six_forces_large_delay (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L) (hc : carry q L = 1)\n    (h0 : nextColumns q L 0 = 1) (h1 : nextColumns q L 1 = 6) :\n    q 0 = 10 ∧ (q 1 = 5 ∨ q 1 = 14) ∧ 4 ≤ extended q L (L - 2) := by\n  have houter := next_column_overflow_outer q L ha.1 hc\n  have hc1 := carry_bounded q L ha.2.2.1 1 (by omega)\n  have hq0pos := ha.2.1\n  have hq0 : q 0 = 10 := by omega\n  have hc1eq : carry q 1 = 1 := by omega\n  have hb1 := carry_bounded q L ha.2.2.1 (L - 1) (by omega)\n  have hb2 := carry_bounded q L ha.2.2.1 (L - 2) (by omega)\n  have hq1 := ha.2.2.1 1 (by omega)\n  have ht1 := (folded_carry_transition q L 1 (by omega) ha.2.2.2.1).2\n  have hd0 := folded_delay_update q L 0 ha.1 ha.2.2.2.1\n  have hd1 := folded_delay_update q L 1 (by omega) ha.2.2.2.1\n  have he1 := folded_emission_overflow q L 1 (by omega) hc\n  have hidx : L - 1 - 1 = L - 2 := by omega\n  rw [hidx] at ht1 hd1\n  simp only [Nat.zero_add, Nat.sub_zero, hq0] at hd0\n  change extended q L (L - 2) = (q 1 + carry q (L - 2)) % 10 at hd1\n  have hdelay0 : extended q L (L - 1) = carry q (L - 1) := by omega\n  rw [h1, hc1eq, hdelay0] at he1\n  have hq1cases : q 1 = 5 ∨ q 1 = 14 := by\n    by_cases hb0 : carry q (L - 1) = 0\n    · left\n      omega\n    · right\n      omega\n  refine ⟨hq0, hq1cases, ?_⟩\n  rcases hq1cases with hq1eq | hq1eq <;> omega\n\n/-- No actual output pair word, of any finite width, begins (1,6,2). -/\ntheorem no_output_prefix_one_six_two (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) :\n    ¬ Prefix (nextColumns q L) (nextWidth q L) 1 6 2 := by\n  intro hp\n  have hL := input_width_ge_four q L 1 6 2 ha hp (by decide) (by decide)\n  have hb := carry_bounded q L ha.2.2.1 L (Nat.le_refl _)\n  by_cases hc : carry q L = 0\n  · have ho := no_overflow_outer_ge_two q L ha hc\n    have := hp.2.1\n    omega\n  · have hc1 : carry q L = 1 := by omega\n    have hd := (overflow_one_six_forces_large_delay q L ha (by omega) hc1\n      hp.2.1 hp.2.2.1).2.2\n    have he := folded_emission_overflow q L 2 (by omega) hc1\n    have := hp.2.2.2\n    omega\n\n/-- A no-overflow even emission with zero exterior carries forces its\ninput coefficient and the next two carries exactly. -/\ntheorem even_no_overflow_inverse (q : Nat → Nat) (L i a : Nat)\n    (ha : Admissible L q) (hi : i < L) (hc : carry q L = 0)\n    (hl : carry q i = 0) (hh : carry q (L - i) = 0)\n    (ho : nextColumns q L i = 2 * a) :\n    q i = a ∧ carry q (i + 1) = 0 ∧ carry q (L - 1 - i) = 0 := by\n  have ht := folded_carry_transition q L i hi ha.2.2.2.1\n  have he := folded_emission_no_overflow q L i hi ha.2.2.2.1 hc\n  have hb := carry_bounded q L ha.2.2.1 (L - 1 - i) (by omega)\n  rw [hl, hh] at ht\n  rw [hl, ho] at he\n  omega\n\n/-- Every actual output beginning (2,12,4) is a no-overflow output, and\nits predecessor begins exactly (1,6,2). -/\ntheorem prefix_two_twelve_four_inverse (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q)\n    (hp : Prefix (nextColumns q L) (nextWidth q L) 2 12 4) :\n    carry q L = 0 ∧ Prefix q L 1 6 2 := by\n  have hL := input_width_ge_four q L 2 12 4 ha hp (by decide) (by decide)\n  have hb := carry_bounded q L ha.2.2.1 L (Nat.le_refl _)\n  have hc : carry q L = 0 := by\n    by_cases hc0 : carry q L = 0\n    · exact hc0\n    · have hc1 : carry q L = 1 := by omega\n      have he := overflow_outer_two_second_le_eleven q L ha (by omega) hc1 hp.2.1\n      have := hp.2.2.1\n      omega\n  have h0 := even_no_overflow_inverse q L 0 1 ha ha.1 hc rfl\n    (by simpa only [Nat.sub_zero] using hc) hp.2.1\n  have h1 := even_no_overflow_inverse q L 1 6 ha (by omega) hc h0.2.1\n    (by simpa only [Nat.sub_zero] using h0.2.2) hp.2.2.1\n  have h2 := even_no_overflow_inverse q L 2 2 ha (by omega) hc h1.2.1\n    (by simpa only [Nat.sub_sub] using h1.2.2) hp.2.2.2\n  exact ⟨hc, by omega, h0.1, h1.1, h2.1⟩\n\n/-- The cylinder (2,12,4) has no two-step predecessor among any finite\nadmissible pair words, without a restriction on either predecessor width. -/\ntheorem no_two_step_prefix_two_twelve_four (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) :\n    ¬ Prefix (iterPairs q L 2).2 (iterPairs q L 2).1 2 12 4 := by\n  intro hp\n  have hnext := NormalizationBridge.admissible_next q L ha\n  have hi := prefix_two_twelve_four_inverse (nextColumns q L) (nextWidth q L) hnext hp\n  exact no_output_prefix_one_six_two q L ha hi.2\n\ntheorem prefix_transport (q s : Nat → Nat) (L W a b c : Nat) (hw : L = W)\n    (he : ∀ i, i < L → q i = s i) :\n    Prefix q L a b c ↔ Prefix s W a b c := by\n  subst W\n  constructor\n  · rintro ⟨hL, h0, h1, h2⟩\n    refine ⟨hL, ?_, ?_, ?_⟩\n    · rw [← he 0 (by omega)]; exact h0\n    · rw [← he 1 (by omega)]; exact h1\n    · rw [← he 2 (by omega)]; exact h2\n  · rintro ⟨hL, h0, h1, h2⟩\n    refine ⟨hL, ?_, ?_, ?_⟩\n    · rw [he 0 (by omega)]; exact h0\n    · rw [he 1 (by omega)]; exact h1\n    · rw [he 2 (by omega)]; exact h2\n\n/-- The obstruction concerns any proposed fixed finite target with this\nprefix, using finite-prefix equality and its actual width. -/\ntheorem no_two_step_ancestor_of_prefix (target : Nat → Nat) (L : Nat)\n    (hp : Prefix target L 2 12 4) :\n    ¬ ∃ q W, Admissible W q ∧ (iterPairs q W 2).1 = L ∧\n      ∀ i, i < L → (iterPairs q W 2).2 i = target i := by\n  rintro ⟨q, W, ha, hw, he⟩\n  apply no_two_step_prefix_two_twelve_four q W ha\n  apply (prefix_transport (iterPairs q W 2).2 target (iterPairs q W 2).1 L 2 12 4 hw ?_).mpr hp\n  intro i hi\n  exact he i (by simpa only [← hw] using hi)\n\ntheorem canonical_columns_agree (n : Nat) (d e : Nat → Nat) (L W : Nat)\n    (hd : Canonical n d L) (he : Canonical n e W) :\n    L = W ∧ ∀ i, i < L → columnSum d L i = columnSum e W i := by\n  have hw : L = W :=\n    (DecimalQuantitativeMass.decimalLength_of_canonical n d L hd).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical n e W he)\n  subst W\n  have hdigits := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  refine ⟨rfl, ?_⟩\n  intro i hi\n  simp only [columnSum, reflected]\n  rw [hdigits i hi, hdigits (L - 1 - i) (by omega)]\n\n/-- Transfer is independent of the chosen canonical decimal digits and\ndoes not identify the irrelevant infinite tails of coefficient functions. -/\ntheorem represented_prefix_iff (n : Nat) (d e q : Nat → Nat) (L W a b c : Nat)\n    (hd : Canonical n d L) (he : Canonical n e W)\n    (hq : ∀ i, i < L → columnSum d L i = q i) :\n    Prefix q L a b c ↔ Prefix (columnSum e W) W a b c := by\n  obtain ⟨hw, hcols⟩ := canonical_columns_agree n d e L W hd he\n  exact prefix_transport q (columnSum e W) L W a b c hw\n    (fun i hi => (hq i hi).symm.trans (hcols i hi))\n\n/-- Every positive ordinary decimal input avoids the forbidden pair prefix\n(1,6,2) after one actual reverse-and-add step. -/\ntheorem numeric_one_step_no_prefix (n : Nat) (hn : 0 < n)\n    (d : Nat → Nat) (L : Nat) (hd : Canonical (orbit n 1) d L) :\n    ¬ Prefix (columnSum d L) L 1 6 2 := by\n  obtain ⟨e, W, he⟩ := canonical_exists n hn\n  let q := columnSum e W\n  have ha : Admissible W q := NormalizationBridge.canonical_admissible n e W he\n  obtain ⟨f, hf, hrep⟩ := representation_next n e q W he (fun _ _ => rfl)\n  intro hp\n  exact no_output_prefix_one_six_two q W ha\n    ((represented_prefix_iff (orbit n 1) f d (nextColumns q W) (nextWidth q W) L\n      1 6 2 hf hd hrep).mpr hp)\n\n/-- The pair obstruction applies to the actual ordinary integer after two\nsteps, with any canonical representation supplied by the caller. -/\ntheorem numeric_two_step_no_prefix (n : Nat) (hn : 0 < n)\n    (d : Nat → Nat) (L : Nat) (hd : Canonical (orbit n 2) d L) :\n    ¬ Prefix (columnSum d L) L 2 12 4 := by\n  obtain ⟨e, W, he⟩ := canonical_exists n hn\n  let q := columnSum e W\n  have ha : Admissible W q := NormalizationBridge.canonical_admissible n e W he\n  obtain ⟨f, hf, hrep⟩ := iterPairs_representation n e q W 2 he (fun _ _ => rfl)\n  intro hp\n  exact no_two_step_prefix_two_twelve_four q W ha\n    ((represented_prefix_iff (orbit n 2) f d (iterPairs q W 2).2\n      (iterPairs q W 2).1 L 2 12 4 hf hd hrep).mpr hp)\n\n/-- No positive ordinary orbit has pair prefix (2,12,4) at any time t>=2. -/\ntheorem numeric_after_two_no_prefix (n t : Nat) (hn : 0 < n) (ht : 2 ≤ t)\n    (d : Nat → Nat) (L : Nat) (hd : Canonical (orbit n t) d L) :\n    ¬ Prefix (columnSum d L) L 2 12 4 := by\n  have hs : t - 2 + 2 = t := by omega\n  have he := LychrelCertificates.orbit_add n (t - 2) 2\n  rw [hs] at he\n  have hcan : Canonical (orbit (orbit n (t - 2)) 2) d L := by\n    rw [← he]\n    exact hd\n  exact numeric_two_step_no_prefix (orbit n (t - 2)) (orbit_positive n hn _)\n    d L hcan\n\nend DecimalPrefixObstruction\n"
+    },
+    "accepted_source:P196.Prefix10171.Branch1279.PhysicalTransport": {
+      "origin": {
+        "commit": "3495011088c1c02e29cb819702212b92821bf194",
+        "path": "research/checkpoints/serotine89-prefix10171/branch1279/PhysicalTransport.lean.txt"
+      },
+      "pin": {
+        "bytes": 6475,
+        "sha256": "19c626fedf31702ac33e034f0308a0a398a2a5aebf48682315763206f7970d6c",
+        "git_blob": "fa2367d6e8d02d4acb5a703be2ccc028b67414ec"
+      },
+      "body": "import P196.Foundations.LychrelDigitSums\n\n/-!\nSOURCE_ONLY_UNCOMPILED. No new theorem in this file is accepted yet.\n\nFoundation-only adapters for the same original physical decimal history.\nThe accepted Foundation source is ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57.\nThis file does not reprove researcher94's necessary-prefix classification,\ndoes not choose independent inverse words, and does not assert the final\nbranch1279 contradiction. Its proofs reuse the accepted carry/representation APIs.\n-/\n\nnamespace P196.Prefix10171.Branch1279Transport\n\nopen DecimalDigits FoldedDecimal Lychrel196\n\nset_option autoImplicit false\nset_option Elab.async false\n\n/-- Equality is required only on physical target columns. -/\ndef PhysicalStep (q r : Nat → Nat) (W N : Nat) : Prop :=\n  N = nextWidth q W ∧ ∀ i, i < N → r i = nextColumns q W i\n\n/-- Attach the column transition to two representations of the SAME\nordinary source and its actual ordinary successor. -/\ntheorem physical_step_of_canonical\n    (n : Nat) (d e : Nat → Nat) (W N : Nat)\n    (hd : Canonical n d W) (he : Canonical (step n) e N) :\n    PhysicalStep (columnSum d W) (columnSum e N) W N := by\n  obtain ⟨f, hf, hrep⟩ := representation_next n d (columnSum d W) W hd\n    (fun _ _ => rfl)\n  have hw : N = nextWidth (columnSum d W) W :=\n    (DecimalQuantitativeMass.decimalLength_of_canonical (step n) e N he).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical (step n) f\n        (nextWidth (columnSum d W) W) hf)\n  subst N\n  have hdigits := value_injective e f (nextWidth (columnSum d W) W)\n    he.2.1 hf.2.1 (he.2.2.2.trans hf.2.2.2.symm)\n  refine ⟨rfl, ?_⟩\n  intro i hi\n  have hcols : columnSum e (nextWidth (columnSum d W) W) i =\n      columnSum f (nextWidth (columnSum d W) W) i := by\n    simp only [columnSum, reflected]\n    rw [hdigits i hi, hdigits (nextWidth (columnSum d W) W - 1 - i) (by omega)]\n  exact hcols.trans (hrep i hi)\n\n/-- A consecutive pair of canonical rows on one original orbit supplies\nthe exact physical transition without a separate ancestry assumption. -/\ntheorem physical_step_of_orbit\n    (n t : Nat) (d e : Nat → Nat) (W N : Nat)\n    (hd : Canonical (orbit n t) d W)\n    (he : Canonical (orbit n (t + 1)) e N) :\n    PhysicalStep (columnSum d W) (columnSum e N) W N := by\n  exact physical_step_of_canonical (orbit n t) d e W N hd he\n\n/-- Admissibility propagates through physical equality without identifying\nirrelevant infinite tails. -/\ntheorem physical_step_admissible\n    (q r : Nat → Nat) (W N : Nat)\n    (ha : Admissible W q) (hs : PhysicalStep q r W N) :\n    Admissible N r := by\n  rcases hs with ⟨rfl, hrep⟩\n  exact NormalizationBridge.admissible_congr _ _ _\n    (NormalizationBridge.admissible_next q W ha)\n    (fun i hi => (hrep i hi).symm)\n\n/-- All carry variables below refer to the same recursively computed row. -/\nstructure LocalFacts (q : Nat → Nat) (W i : Nat) : Prop where\n  coefficient_le : q i ≤ 18\n  low_in_le : carry q i ≤ 1\n  low_out_le : carry q (i + 1) ≤ 1\n  high_in_le : carry q (W - 1 - i) ≤ 1\n  high_out_le : carry q (W - i) ≤ 1\n  low_eq : carry q (i + 1) = (q i + carry q i) / 10\n  high_eq : carry q (W - i) = (q i + carry q (W - 1 - i)) / 10\n\ntheorem local_facts (q : Nat → Nat) (W i : Nat)\n    (ha : Admissible W q) (hi : i < W) : LocalFacts q W i := by\n  have hb := carry_bounded q W ha.2.2.1\n  have ht := folded_carry_transition q W i hi ha.2.2.2.1\n  exact {\n    coefficient_le := ha.2.2.1 i hi\n    low_in_le := hb i (by omega)\n    low_out_le := hb (i + 1) (by omega)\n    high_in_le := hb (W - 1 - i) (by omega)\n    high_out_le := hb (W - i) (by omega)\n    low_eq := ht.1\n    high_eq := ht.2\n  }\n\n/-- Nongrowth reads the low and high inlet of the same input column. -/\ntheorem physical_nongrowth\n    (q r : Nat → Nat) (W N i : Nat)\n    (hs : PhysicalStep q r W N) (ha : Admissible W q)\n    (hz : carry q W = 0) (hi : i < W) :\n    r i = (q i + carry q i) % 10 +\n      (q i + carry q (W - 1 - i)) % 10 := by\n  have hw : N = W := hs.1.trans (by simp [nextWidth, hz])\n  rw [hs.2 i (by omega)]\n  exact folded_emission_no_overflow q W i hi ha.2.2.2.1 hz\n\n/-- Growth shifts reflection by one physical column. Output i+1 pairs\nthe low digit from input i+1 with the high digit from input i. -/\ntheorem physical_growth_shifted\n    (q r : Nat → Nat) (W N i : Nat)\n    (hs : PhysicalStep q r W N) (ha : Admissible W q)\n    (hg : carry q W = 1) (hi : i + 1 < W) :\n    r (i + 1) = (q (i + 1) + carry q (i + 1)) % 10 +\n      (q i + carry q (W - 1 - i)) % 10 := by\n  have hw : N = W + 1 := hs.1.trans (by simp [nextWidth, hg])\n  rw [hs.2 (i + 1) (by omega)]\n  rw [folded_emission_overflow q W (i + 1) hi hg]\n  rw [folded_delay_update q W i (by omega) ha.2.2.2.1]\n\n/-- The fourth physical nongrowth output. No disjoint-end assumption. -/\ntheorem physical_fourth_nongrowth\n    (q r : Nat → Nat) (W N : Nat)\n    (hs : PhysicalStep q r W N) (ha : Admissible W q)\n    (hz : carry q W = 0) (hW : 3 < W) :\n    r 3 = (q 3 + carry q 3) % 10 +\n      (q 3 + carry q (W - 4)) % 10 := by\n  have hind : W - 1 - 3 = W - 4 := by omega\n  simpa only [hind] using physical_nongrowth q r W N 3 hs ha hz hW\n\n/-- The fourth physical growth output uses high carry at W-3, whereas\nthe fourth nongrowth output uses high carry at W-4. -/\ntheorem physical_fourth_growth\n    (q r : Nat → Nat) (W N : Nat)\n    (hs : PhysicalStep q r W N) (ha : Admissible W q)\n    (hg : carry q W = 1) (hW : 3 < W) :\n    r 3 = (q 3 + carry q 3) % 10 +\n      (q 2 + carry q (W - 3)) % 10 := by\n  have hind : W - 1 - 2 = W - 3 := by omega\n  simpa only [hind] using physical_growth_shifted q r W N 2 hs ha hg hW\n\n/-- Physical prefix (12,7,9) already rules out widths 3, 4, and 5:\nreflection rules out 3/4, and the odd center parity rules out 5. -/\ntheorem prefix1279_width_at_least_six\n    (q : Nat → Nat) (W : Nat) (ha : Admissible W q) (hW : 3 ≤ W)\n    (h0 : q 0 = 12) (h1 : q 1 = 7) (h2 : q 2 = 9) : 6 ≤ W := by\n  by_cases hlarge : 6 ≤ W\n  · exact hlarge\n  · have hcases : W = 3 ∨ W = 4 ∨ W = 5 := by omega\n    rcases hcases with h3 | h4 | h5\n    · subst W\n      have hs := ha.2.2.2.1 0 (by decide)\n      have he : q 0 = q 2 := by simpa using hs\n      omega\n    · subst W\n      have hs := ha.2.2.2.1 1 (by decide)\n      have he : q 1 = q 2 := by simpa using hs\n      omega\n    · subst W\n      have hp := ha.2.2.2.2 2 (by decide) (by decide)\n      rw [h2] at hp\n      omega\n\nend P196.Prefix10171.Branch1279Transport\n"
+    }
+  },
+  "candidates": [
+    {
+      "role": "growth",
+      "report": "0829e2ffdee16e9c6d9a971c74061d7a98eaca54",
+      "prefix": "research/checkpoints/serotine134-three-ten-fourteen-growth-measured-repair-independent-review",
+      "final": "ce295ee91cb7b4531c03557079ccfe39876f7226",
+      "pin": {
+        "bytes": 112885,
+        "git_blob": "8a01d556552c1ee4bc64173e5c59a36f14979ad7",
+        "sha256": "c684b23c308644410b3cb099c1f65c09ad38212a1f4f7098b7b994f2af48b442"
+      }
+    },
+    {
+      "role": "forward",
+      "report": "1eab41a24816d5defc89d60558ac042fae67940f",
+      "prefix": "research/checkpoints/serotine126-three-ten-fourteen-growing-zero-fourths-independent-review",
+      "final": "620cc9951b476c11bf0dd8c76eafa6ccce2aafb7",
+      "pin": {
+        "bytes": 146743,
+        "git_blob": "e3ca4a180998f140426316d0fbce777e234e5a19",
+        "sha256": "2e8d5eab94ecb23cc5fa7d6fe7550975c414082b859d80a4dc620fae21ab78d9"
+      }
+    },
+    {
+      "role": "nongrowing",
+      "report": "a7a9cc2384f4d68108f959e3a6192e572c22cff1",
+      "prefix": "research/checkpoints/serotine95-three-ten-fourteen-nongrowing-selection-independent-review",
+      "final": "5fc27ed05d620cf770b8b3c358b353799ef313c9",
+      "pin": {
+        "bytes": 92313,
+        "git_blob": "89c4cb07f3e3e4513a8ec10552d78687c33a832f",
+        "sha256": "0ddbe7a4c2ab335a11f62a015551bcecaf30bf2f9b4e70b1c7edeb40919ca45c"
+      }
+    },
+    {
+      "role": "corner",
+      "report": "bcebd1f00fa1a3e340569cac4ad3c3e37579d4b0",
+      "prefix": "research/checkpoints/serotine95-two-fourteen-fourteen-small-fourth-independent-review",
+      "final": "1852d4aaebda5124b8445c843dffe45dcc3843b5",
+      "pin": {
+        "bytes": 188675,
+        "git_blob": "5915295abb216e755d7a5eb11a4765a19fecebfd",
+        "sha256": "605dd5fc34c550a2ca91cbf409354b44d3dd86ab3272c6172b280f1212ec708e"
+      }
+    },
+    {
+      "role": "one_nine_twelve",
+      "report": "390ef9fd727827314f46e0575a2bddf985f721aa",
+      "prefix": "research/checkpoints/serotine95-one-nine-twelve-three-measured-repair-independent-review",
+      "final": "5ec81e14d74b4f9332d40679b7d4603f8fc5c850",
+      "pin": {
+        "bytes": 28986,
+        "git_blob": "3025f25b024b947b1e3aeab4b4dd1a4fca21ee5e",
+        "sha256": "3092bbc42d7444ea78ae6ad97383840744e55088ecfac23f88a44b4f305478de"
+      }
+    },
+    {
+      "role": "oldest",
+      "report": "00e2c2bfd12efb6a5bd87e8e78b97bcb940000b1",
+      "prefix": "research/checkpoints/serotine95-sixteen-nine-small-oldest-growth-selection-independent-review",
+      "final": "85fd8530aa53f4717ee4500fcbdc05b49d99909d",
+      "pin": {
+        "bytes": 71825,
+        "git_blob": "8210093a197fc57f43ddbd367eb38ea7d2986c13",
+        "sha256": "bfa4187a40fa4010e270b8471a5d59aa4550c38184430a0e334ffc4711110d38"
+      }
+    }
+  ],
+  "additional_providers": [
+    {
+      "module": "P196.Actual196NongrowthAdjacency.ThreeTenFourteenAcceptedContinuations",
+      "source": {
+        "commit": "74b1db4498422234cccebf1634bd9b6c4141ff78",
+        "path": "research/checkpoints/serotine126-three-ten-fourteen-accepted-continuations/sources/ThreeTenFourteenAcceptedContinuations.lean.txt",
+        "bytes": 11864,
+        "sha256": "fa17bb2113ed148dcf570cb9bf1fed033fe315a3170c45b2063b6ae907142e1d",
+        "git_blob": "3e2baeee97271636a2d49c4d9e16692abf5d5f45"
+      },
+      "object": {
+        "bytes": 1544040,
+        "sha256": "7c43d6e5afc1746a9ab643577738bb0fc63723422d29d5210631e91225d0fd44"
+      },
+      "imports": [
+        "P196.Actual196NongrowthAdjacency.ThreeTenFourteenSelectedIncomingProfile",
+        "P196.Actual196NongrowthAdjacency.SixThreeNineIncomingProfile",
+        "P196.Actual196NongrowthAdjacency.SixThreeFourteenFourPredecessorProfile",
+        "P196.Actual196NongrowthAdjacency.ThreeFourFourIncomingObstruction"
+      ],
+      "accepted_record": {
+        "status": "STANDALONE_ACCEPTED_MODULE",
+        "module": "P196.Actual196NongrowthAdjacency.ThreeTenFourteenAcceptedContinuations",
+        "source_commit": "5201625dff12264b6dfcd178062872187a4351bf",
+        "original_source_packet_commit": "fee4c03eaaafd5f37adf4ff46402364a8a9239e5",
+        "source_sha256": "fa17bb2113ed148dcf570cb9bf1fed033fe315a3170c45b2063b6ae907142e1d",
+        "source_bytes": 11864,
+        "object": {
+          "bytes": 1544040,
+          "sha256": "7c43d6e5afc1746a9ab643577738bb0fc63723422d29d5210631e91225d0fd44"
+        },
+        "trace": null,
+        "canonical_replay_key": null,
+        "endpoints": [
+          "P196.Actual196NongrowthAdjacency.ThreeTenFourteenAcceptedContinuations.actual196_three_ten_fourteen_accepted_continuations"
+        ],
+        "explicit_imported_types": 1,
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.ThreeTenFourteenAcceptedContinuations.actual196_three_ten_fourteen_accepted_continuations": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "stage_receipts": [
+          {
+            "name": "01-compile",
+            "sha256": "5ae674588c5cc47e6f78ad386a32d73e650bea89042836b30cb7cd5090c0e055",
+            "status": "PASS"
+          },
+          {
+            "name": "01-replay",
+            "sha256": "a95947ac4af3da94f18791797414d517b23df593492a51e8becf17815e47b79c",
+            "status": "PASS"
+          },
+          {
+            "name": "01-audit",
+            "sha256": "fce19329c22009fe75bb972f2eb1563db00bdeb8276a6db600159f65ead2dfe9",
+            "status": "PASS"
+          }
+        ],
+        "dependency_context_sha256": "d259e84800d8bff7efa3aa897d60008e2e51975c9cee962dbe3ce0553831e7ff",
+        "checker": {
+          "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+        },
+        "old_module_builds": 0,
+        "old_module_replays": 0,
+        "old_mathematical_credit": 0,
+        "canonical_verifier_invoked": false,
+        "ledger_written": false
+      },
+      "transport_status": "FOUR_ACCEPTED_TRANSPORT_PENDING",
+      "accepted_key": null,
+      "carrier": null
+    },
+    {
+      "module": "P196.Actual196NongrowthAdjacency.ThreeTenFourteenClockCompleteContinuations",
+      "source": {
+        "commit": "764c716a75e2919b076f4f0e7ee104a28cc70756",
+        "path": "research/checkpoints/serotine126-three-ten-fourteen-finite-clock-completion/sources/ThreeTenFourteenClockCompleteContinuations.lean.txt",
+        "bytes": 14243,
+        "sha256": "5568cbb976765d9c97c1b83ac1315aa5bed14cbd3c0e6c4b13e95bc57cbeaa87",
+        "git_blob": "69cfd6698fc9c5a830784de5ef4c91a2d1c5c4fe"
+      },
+      "object": {
+        "bytes": 1766024,
+        "sha256": "e7d3e427fc8c1fa71ce4b7c2a0586cc2350bd66c8b80817ae4b32d28ec14869a"
+      },
+      "imports": [
+        "P196.Foundations.LychrelDigitSums",
+        "P196.Actual196NongrowthAdjacency.ThreeTenFourteenAcceptedContinuations"
+      ],
+      "accepted_record": {
+        "status": "STANDALONE_ACCEPTED_MODULE",
+        "module": "P196.Actual196NongrowthAdjacency.ThreeTenFourteenClockCompleteContinuations",
+        "source_commit": "5201625dff12264b6dfcd178062872187a4351bf",
+        "original_source_packet_commit": "fee4c03eaaafd5f37adf4ff46402364a8a9239e5",
+        "source_sha256": "5568cbb976765d9c97c1b83ac1315aa5bed14cbd3c0e6c4b13e95bc57cbeaa87",
+        "source_bytes": 14243,
+        "object": {
+          "bytes": 1766024,
+          "sha256": "e7d3e427fc8c1fa71ce4b7c2a0586cc2350bd66c8b80817ae4b32d28ec14869a"
+        },
+        "trace": null,
+        "canonical_replay_key": null,
+        "endpoints": [
+          "P196.Actual196NongrowthAdjacency.ThreeTenFourteenClockCompleteContinuations.actual196_outer_six_impossible_at_five_six_seven",
+          "P196.Actual196NongrowthAdjacency.ThreeTenFourteenClockCompleteContinuations.actual196_three_ten_fourteen_clock_complete_continuations"
+        ],
+        "explicit_imported_types": 2,
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.ThreeTenFourteenClockCompleteContinuations.actual196_outer_six_impossible_at_five_six_seven": [
+            "Quot.sound",
+            "propext"
+          ],
+          "P196.Actual196NongrowthAdjacency.ThreeTenFourteenClockCompleteContinuations.actual196_three_ten_fourteen_clock_complete_continuations": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "stage_receipts": [
+          {
+            "name": "02-compile",
+            "sha256": "597bb71ab06efe278768d76900ca87f1173e93533f52fa6bf5bf71a63d987f76",
+            "status": "PASS"
+          },
+          {
+            "name": "02-replay",
+            "sha256": "ef2e0cb77c65a208cc5b8e6a4f4f03b8b37f522c3f3f70e1aa469b00e6ed4e57",
+            "status": "PASS"
+          },
+          {
+            "name": "02-audit",
+            "sha256": "4aa3bbe649cf095e51e32a64957bc0c3ea5e7a54ee1e3d13d9f08c3ea0433454",
+            "status": "PASS"
+          }
+        ],
+        "dependency_context_sha256": "d259e84800d8bff7efa3aa897d60008e2e51975c9cee962dbe3ce0553831e7ff",
+        "checker": {
+          "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+        },
+        "old_module_builds": 0,
+        "old_module_replays": 0,
+        "old_mathematical_credit": 0,
+        "canonical_verifier_invoked": false,
+        "ledger_written": false
+      },
+      "transport_status": "FOUR_ACCEPTED_TRANSPORT_PENDING",
+      "accepted_key": null,
+      "carrier": null
+    },
+    {
+      "module": "P196.Actual196NongrowthAdjacency.ThreeTenFourteenFiveNineContinuations",
+      "source": {
+        "commit": "298d8394a579c180a4909a2d88c16bad3b8dced7",
+        "path": "research/checkpoints/serotine126-three-ten-fourteen-five-nine-continuations/sources/ThreeTenFourteenFiveNineContinuations.lean.txt",
+        "bytes": 25256,
+        "sha256": "820a11182f7fbecfd50368aab6a4989fa68558434c7e0a2f8bebd8511c7d3f98",
+        "git_blob": "e142a4f240f27e3f035d469d2e1da47455e1dab8"
+      },
+      "object": {
+        "bytes": 4572216,
+        "sha256": "6545db9fa6bec9640c17510e6b31a0c226d1cb58ed96d29638b9e049987ab8c3"
+      },
+      "imports": [
+        "P196.Foundations.LychrelDigitSums",
+        "P196.Actual196NongrowthAdjacency.ThreeTenFourteenClockCompleteContinuations",
+        "P196.Actual196NongrowthAdjacency.FiveNineSmallIncomingProfile",
+        "P196.Actual196NongrowthAdjacency.FiveNineUpperSmallIncomingProfile",
+        "P196.Actual196NongrowthAdjacency.FiveNineNineIncomingProfile"
+      ],
+      "accepted_record": {
+        "status": "STANDALONE_ACCEPTED_MODULE",
+        "module": "P196.Actual196NongrowthAdjacency.ThreeTenFourteenFiveNineContinuations",
+        "source_commit": "5201625dff12264b6dfcd178062872187a4351bf",
+        "original_source_packet_commit": "fee4c03eaaafd5f37adf4ff46402364a8a9239e5",
+        "source_sha256": "820a11182f7fbecfd50368aab6a4989fa68558434c7e0a2f8bebd8511c7d3f98",
+        "source_bytes": 25256,
+        "object": {
+          "bytes": 4572216,
+          "sha256": "6545db9fa6bec9640c17510e6b31a0c226d1cb58ed96d29638b9e049987ab8c3"
+        },
+        "trace": null,
+        "canonical_replay_key": null,
+        "endpoints": [
+          "P196.Actual196NongrowthAdjacency.ThreeTenFourteenFiveNineContinuations.actual196_three_ten_fourteen_five_nine_continuations"
+        ],
+        "explicit_imported_types": 1,
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.ThreeTenFourteenFiveNineContinuations.actual196_three_ten_fourteen_five_nine_continuations": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "stage_receipts": [
+          {
+            "name": "03-compile",
+            "sha256": "f1b75089db6cf6e64a4467a13fe8cd7e6f68b4cb7dbea450fe2ef34f47cf3dbd",
+            "status": "PASS"
+          },
+          {
+            "name": "03-replay",
+            "sha256": "e4f47215c8b072a0abba069b9693cb462af6208f6a3b0024aac35fec80c88184",
+            "status": "PASS"
+          },
+          {
+            "name": "03-audit",
+            "sha256": "480dbe8f16b41043608e37fc1dd17bc3eda52d11149589b652646fc644316bb1",
+            "status": "PASS"
+          }
+        ],
+        "dependency_context_sha256": "d259e84800d8bff7efa3aa897d60008e2e51975c9cee962dbe3ce0553831e7ff",
+        "checker": {
+          "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+        },
+        "old_module_builds": 0,
+        "old_module_replays": 0,
+        "old_mathematical_credit": 0,
+        "canonical_verifier_invoked": false,
+        "ledger_written": false
+      },
+      "transport_status": "FOUR_ACCEPTED_TRANSPORT_PENDING",
+      "accepted_key": null,
+      "carrier": null
+    },
+    {
+      "module": "P196.Actual196NongrowthAdjacency.SixteenNineSmallClockCompleteProfile",
+      "source": {
+        "commit": "cd5e947bf4592a4da8ba70b796ef8ac37818e740",
+        "path": "research/checkpoints/serotine126-sixteen-nine-small-clock-completion/sources/SixteenNineSmallClockCompleteProfile.lean.txt",
+        "bytes": 8865,
+        "sha256": "1a9e679e36d09dd818328fa2aab6506de84d3701fcf859397bf422f8fcfeb357",
+        "git_blob": "d337b7c65c2f78d7afd85dc13164125aa3a8cf9e",
+        "git_blob_sha1": "d337b7c65c2f78d7afd85dc13164125aa3a8cf9e"
+      },
+      "object": {
+        "bytes": 1054904,
+        "sha256": "fe46319534b0516e47324ed72916a638971f2f1a73c61d11549cadbdf9a1a28d"
+      },
+      "imports": [
+        "P196.Foundations.LychrelDigitSums",
+        "P196.Actual196NongrowthAdjacency.SixteenNineSmallFivePredecessorProfile"
+      ],
+      "accepted_record": {
+        "status": "STANDALONE_ACCEPTED_MODULE",
+        "module": "P196.Actual196NongrowthAdjacency.SixteenNineSmallClockCompleteProfile",
+        "source_commit": "5201625dff12264b6dfcd178062872187a4351bf",
+        "original_source_packet_commit": "fee4c03eaaafd5f37adf4ff46402364a8a9239e5",
+        "source_sha256": "1a9e679e36d09dd818328fa2aab6506de84d3701fcf859397bf422f8fcfeb357",
+        "source_bytes": 8865,
+        "object": {
+          "bytes": 1054904,
+          "sha256": "fe46319534b0516e47324ed72916a638971f2f1a73c61d11549cadbdf9a1a28d"
+        },
+        "trace": null,
+        "canonical_replay_key": null,
+        "endpoints": [
+          "P196.Actual196NongrowthAdjacency.SixteenNineSmallClockCompleteProfile.actual196_outer_sixteen_width_five_clock",
+          "P196.Actual196NongrowthAdjacency.SixteenNineSmallClockCompleteProfile.actual196_sixteen_nine_small_clock_complete_profile"
+        ],
+        "explicit_imported_types": 2,
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.SixteenNineSmallClockCompleteProfile.actual196_outer_sixteen_width_five_clock": [
+            "Quot.sound",
+            "propext"
+          ],
+          "P196.Actual196NongrowthAdjacency.SixteenNineSmallClockCompleteProfile.actual196_sixteen_nine_small_clock_complete_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "stage_receipts": [
+          {
+            "name": "04-compile",
+            "sha256": "299c3837c47c06497c5e2464c3aa856cdbd14dec7791f38efc04321d0ed11dab",
+            "status": "PASS"
+          },
+          {
+            "name": "04-replay",
+            "sha256": "ff0ccfa603f2746848d9d9f88e46ec4ce22e0915670ccec60660c3aa7b62611a",
+            "status": "PASS"
+          },
+          {
+            "name": "04-audit",
+            "sha256": "aaf52b360ee3e74fb7445f881d63f22338f1b5591f39b24e62e5a1df730a75f5",
+            "status": "PASS"
+          }
+        ],
+        "dependency_context_sha256": "d259e84800d8bff7efa3aa897d60008e2e51975c9cee962dbe3ce0553831e7ff",
+        "checker": {
+          "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+        },
+        "old_module_builds": 0,
+        "old_module_replays": 0,
+        "old_mathematical_credit": 0,
+        "canonical_verifier_invoked": false,
+        "ledger_written": false
+      },
+      "transport_status": "FOUR_ACCEPTED_TRANSPORT_PENDING",
+      "accepted_key": null,
+      "carrier": null
+    },
+    {
+      "module": "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile",
+      "source": {
+        "commit": "4f1ee91de3bb22a46a749b4150014070105bb94b",
+        "path": "research/checkpoints/ten-eight-thirteen-measured-repair-52137135594/sources/TenEightThirteenIncomingProfile.lean.txt",
+        "bytes": 20411,
+        "sha256": "8d27ef729579daa49746cb7f52416082a557bb2ec419e16f3038f5450a054530",
+        "git_blob": "e8df1c39241dd78c446562fae866c72d4686d0f4"
+      },
+      "object": {
+        "bytes": 2243112,
+        "sha256": "2b4422aa8774c1506155379c2fee500a2130f0e63b3332fe7bc259566f8b5953"
+      },
+      "imports": [
+        "P196.Foundations.LychrelDigitSums",
+        "P196.Direct196Nongrowth.FiveSmallIncoming",
+        "P196.Direct196Nongrowth.TwoTenTwelveIncoming",
+        "P196.Direct196Overflow.ZeroGapASecondActual",
+        "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal"
+      ],
+      "accepted_record": {
+        "status": "STANDALONE_ACCEPTED_MODULE",
+        "module": "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile",
+        "source_commit": "ac7af0b0d9c9e6817064c3bf17896522483c796d",
+        "original_source_packet_commit": "9b68f1e7b1795c28e87a5456b0c09e0c20b0e7b6",
+        "source_sha256": "8d27ef729579daa49746cb7f52416082a557bb2ec419e16f3038f5450a054530",
+        "source_bytes": 20411,
+        "object": {
+          "bytes": 2243112,
+          "sha256": "2b4422aa8774c1506155379c2fee500a2130f0e63b3332fe7bc259566f8b5953"
+        },
+        "trace": null,
+        "canonical_replay_key": null,
+        "endpoints": [
+          "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile.actual196_ten_eight_thirteen_two_growing_predecessors"
+        ],
+        "explicit_imported_types": 1,
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile.actual196_ten_eight_thirteen_two_growing_predecessors": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "stage_receipts": [
+          {
+            "name": "01-compile",
+            "sha256": "bf7952b04504a5e1391c60aa4c9c3392c18ca2c158985b45fde1801be3a6a41f",
+            "status": "PASS"
+          },
+          {
+            "name": "01-replay",
+            "sha256": "893857247d78c31eff9377b5c579ce496ac099432b6cd05a22e812a866d6b535",
+            "status": "PASS"
+          },
+          {
+            "name": "01-audit",
+            "sha256": "d09daae865a38f255026bbfe0cedad6231218e2be0411c6a9227c4ae9422755c",
+            "status": "PASS"
+          }
+        ],
+        "dependency_context_sha256": "bda9326681c10438573e9540e38a7a4d8316df02279b5fb96bacf1da30fbf207",
+        "checker": {
+          "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+        },
+        "old_module_builds": 0,
+        "old_module_replays": 0,
+        "old_mathematical_credit": 0,
+        "canonical_verifier_invoked": false,
+        "ledger_written": false
+      },
+      "transport_status": "TWO_ACCEPTED_TRANSPORT_PENDING",
+      "accepted_key": null,
+      "carrier": null
+    },
+    {
+      "module": "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction",
+      "source": {
+        "commit": "decd6757ee90a439eea87934e3e7fe403dfd07c7",
+        "path": "research/checkpoints/serotine134-eighteen-eighteen-four-width-five-obstruction/sources/EighteenEighteenFourWidthFiveObstruction.lean.txt",
+        "bytes": 2385,
+        "sha256": "711eff87752e1a2e48f8e6c138c0df68c46c8fc1e375327d219227d490e2ab55",
+        "git_blob": "fbe4de1572356777c53915113a41b5f9b747dc3e"
+      },
+      "object": {
+        "bytes": 216328,
+        "sha256": "e0fbc4699965858fc73f8dd30fde1e5744e97ff14a93c631973929f42d7aeeb4"
+      },
+      "imports": [
+        "P196.Foundations.LychrelDigitSums"
+      ],
+      "accepted_record": {
+        "status": "STANDALONE_ACCEPTED_MODULE",
+        "module": "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction",
+        "source_commit": "ac7af0b0d9c9e6817064c3bf17896522483c796d",
+        "original_source_packet_commit": "9b68f1e7b1795c28e87a5456b0c09e0c20b0e7b6",
+        "source_sha256": "711eff87752e1a2e48f8e6c138c0df68c46c8fc1e375327d219227d490e2ab55",
+        "source_bytes": 2385,
+        "object": {
+          "bytes": 216328,
+          "sha256": "e0fbc4699965858fc73f8dd30fde1e5744e97ff14a93c631973929f42d7aeeb4"
+        },
+        "trace": null,
+        "canonical_replay_key": null,
+        "endpoints": [
+          "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction.actual196_eighteen_eighteen_four_width_five_impossible"
+        ],
+        "explicit_imported_types": 1,
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction.actual196_eighteen_eighteen_four_width_five_impossible": [
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "stage_receipts": [
+          {
+            "name": "02-compile",
+            "sha256": "1b5a79548931c932128a3303b9c1ee6a8ca84349b3594af3486e8137644bc7d5",
+            "status": "PASS"
+          },
+          {
+            "name": "02-replay",
+            "sha256": "7207ad4cf3c726150b6fc1cd6cfc45ac8a83eb7b75f6f1f6a0f62f069cf40458",
+            "status": "PASS"
+          },
+          {
+            "name": "02-audit",
+            "sha256": "bda5dec6abcfa2c2d12ac4f1ae42db0f72ac032db5a116150cdbf9642df3d10b",
+            "status": "PASS"
+          }
+        ],
+        "dependency_context_sha256": "bda9326681c10438573e9540e38a7a4d8316df02279b5fb96bacf1da30fbf207",
+        "checker": {
+          "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+        },
+        "old_module_builds": 0,
+        "old_module_replays": 0,
+        "old_mathematical_credit": 0,
+        "canonical_verifier_invoked": false,
+        "ledger_written": false
+      },
+      "transport_status": "TWO_ACCEPTED_TRANSPORT_PENDING",
+      "accepted_key": null,
+      "carrier": null
+    },
+    {
+      "module": "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile",
+      "source": {
+        "bytes": 20682,
+        "commit": "7912205393e695f7d114327ce781772ff5c98ad8",
+        "git_blob": "6074fea22b40448d06b162814d9e2961a3fb5520",
+        "original_member": "actual-target-files/P196/Actual196NongrowthAdjacency/TenSeventeenFourIncomingProfile.lean",
+        "path": "research/checkpoints/serotine95-received-seven-originals-four-bundles/run-52137135594/members/actual-target-files/P196/Actual196NongrowthAdjacency/TenSeventeenFourIncomingProfile.lean",
+        "sha256": "4bde6a30d0999d4cbcd9163781059dfd1238531046c99dc376b4a97258a1d069"
+      },
+      "object": {
+        "bytes": 2548208,
+        "sha256": "3cbce585d9760d3a522d2a90d8648d54100be93c1d27d81702521961ec54e767",
+        "commit": "7912205393e695f7d114327ce781772ff5c98ad8",
+        "git_blob": "5bdf5fc9d4baddb0e087c2e07d1ca066eb51ff4e",
+        "original_member": "actual-target-files/P196/Actual196NongrowthAdjacency/TenSeventeenFourIncomingProfile.olean",
+        "path": "research/checkpoints/serotine95-received-seven-originals-four-bundles/run-52137135594/members/actual-target-files/P196/Actual196NongrowthAdjacency/TenSeventeenFourIncomingProfile.olean"
+      },
+      "imports": [
+        "P196.Foundations.LychrelDigitSums",
+        "P196.Direct196Overflow.ZeroGapASecondActual",
+        "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal"
+      ],
+      "accepted_record": {
+        "canonical_replay_key": null,
+        "canonical_verifier_invoked": false,
+        "checker": {
+          "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+        },
+        "dependency_context_sha256": "a90c4d13aef8ef027d4fd37f7209a48ece86afa91f232a12faae3f35a5b25135",
+        "endpoints": [
+          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile.actual196_ten_seventeen_four_incoming_profile"
+        ],
+        "explicit_imported_types": 1,
+        "ledger_written": false,
+        "module": "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile",
+        "object": {
+          "bytes": 2548208,
+          "sha256": "3cbce585d9760d3a522d2a90d8648d54100be93c1d27d81702521961ec54e767"
+        },
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile.actual196_ten_seventeen_four_incoming_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "old_mathematical_credit": 0,
+        "old_module_builds": 0,
+        "old_module_replays": 0,
+        "original_source_packet_commit": "7638d53c5a6e78b7289f4de9c327a153460c7b49",
+        "source_bytes": 20682,
+        "source_commit": "2cacf814ba5c5fdae4a1326eb3d4b724cafd99f5",
+        "source_sha256": "4bde6a30d0999d4cbcd9163781059dfd1238531046c99dc376b4a97258a1d069",
+        "stage_receipts": [
+          {
+            "name": "01-compile",
+            "sha256": "9ea5e1d65639335a4b4337ac8f310e0cd563648d97915bffccc56bcef9e7cff3",
+            "status": "PASS"
+          },
+          {
+            "name": "01-replay",
+            "sha256": "cfb613573390a1b1950895ef73496757b07ff8c38341ce0600d1b2f4974266c3",
+            "status": "PASS"
+          },
+          {
+            "name": "01-audit",
+            "sha256": "5882b100c8e36d7bcb8c44c6b89eaf8d4bd82d4dbf76008672b1423ba216f9b6",
+            "status": "PASS"
+          }
+        ],
+        "status": "STANDALONE_ACCEPTED_MODULE",
+        "trace": null
+      },
+      "transport_status": "EXISTING_RECEIVED_GIT_READY",
+      "accepted_key": null,
+      "carrier": {
+        "commit": "7912205393e695f7d114327ce781772ff5c98ad8",
+        "format": "immutable-git-members",
+        "members": {
+          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile/accepted_record": {
+            "bytes": 1889,
+            "commit": "7912205393e695f7d114327ce781772ff5c98ad8",
+            "git_blob": "ea72d05f82b138b30b069a60ee7c63c7f3a8ae4f",
+            "original_member": "accepted-modules/P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile.json",
+            "path": "research/checkpoints/serotine95-received-seven-originals-four-bundles/run-52137135594/members/accepted-modules/P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile.json",
+            "sha256": "76864d8b0986d295c653a1a5ec16139bc7f8712aaaff263dea71cd6d5fc21cee"
+          },
+          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile/audit": {
+            "bytes": 2152,
+            "commit": "7912205393e695f7d114327ce781772ff5c98ad8",
+            "git_blob": "ebb2f4b98d01979211981cf4f5f59e6378bc20f7",
+            "original_member": "original-target-inputs/P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile/audit.lean.txt",
+            "path": "research/checkpoints/serotine95-received-seven-originals-four-bundles/run-52137135594/members/original-target-inputs/P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile/audit.lean.txt",
+            "sha256": "cc75de40d965e7132f081ce668f482cf2336423240f08de43245ec7915e28912"
+          },
+          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile/audit_receipt": {
+            "bytes": 5103,
+            "commit": "7912205393e695f7d114327ce781772ff5c98ad8",
+            "git_blob": "1e9314ca44b8839c7caf7a99a6128a64a48ba890",
+            "original_member": "stages/01-audit.json",
+            "path": "research/checkpoints/serotine95-received-seven-originals-four-bundles/run-52137135594/members/stages/01-audit.json",
+            "sha256": "5882b100c8e36d7bcb8c44c6b89eaf8d4bd82d4dbf76008672b1423ba216f9b6"
+          },
+          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile/compile_receipt": {
+            "bytes": 5125,
+            "commit": "7912205393e695f7d114327ce781772ff5c98ad8",
+            "git_blob": "45178f788a4d1227c9c4a108e05906861381a170",
+            "original_member": "stages/01-compile.json",
+            "path": "research/checkpoints/serotine95-received-seven-originals-four-bundles/run-52137135594/members/stages/01-compile.json",
+            "sha256": "9ea5e1d65639335a4b4337ac8f310e0cd563648d97915bffccc56bcef9e7cff3"
+          },
+          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile/object": {
+            "bytes": 2548208,
+            "commit": "7912205393e695f7d114327ce781772ff5c98ad8",
+            "git_blob": "5bdf5fc9d4baddb0e087c2e07d1ca066eb51ff4e",
+            "original_member": "actual-target-files/P196/Actual196NongrowthAdjacency/TenSeventeenFourIncomingProfile.olean",
+            "path": "research/checkpoints/serotine95-received-seven-originals-four-bundles/run-52137135594/members/actual-target-files/P196/Actual196NongrowthAdjacency/TenSeventeenFourIncomingProfile.olean",
+            "sha256": "3cbce585d9760d3a522d2a90d8648d54100be93c1d27d81702521961ec54e767"
+          },
+          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile/replay_receipt": {
+            "bytes": 5082,
+            "commit": "7912205393e695f7d114327ce781772ff5c98ad8",
+            "git_blob": "8ecd288bfa4a6ac776c1bc55e06836007b15ba4d",
+            "original_member": "stages/01-replay.json",
+            "path": "research/checkpoints/serotine95-received-seven-originals-four-bundles/run-52137135594/members/stages/01-replay.json",
+            "sha256": "cfb613573390a1b1950895ef73496757b07ff8c38341ce0600d1b2f4974266c3"
+          },
+          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile/source": {
+            "bytes": 20682,
+            "commit": "7912205393e695f7d114327ce781772ff5c98ad8",
+            "git_blob": "6074fea22b40448d06b162814d9e2961a3fb5520",
+            "original_member": "actual-target-files/P196/Actual196NongrowthAdjacency/TenSeventeenFourIncomingProfile.lean",
+            "path": "research/checkpoints/serotine95-received-seven-originals-four-bundles/run-52137135594/members/actual-target-files/P196/Actual196NongrowthAdjacency/TenSeventeenFourIncomingProfile.lean",
+            "sha256": "4bde6a30d0999d4cbcd9163781059dfd1238531046c99dc376b4a97258a1d069"
+          },
+          "artifact_bindings": {
+            "bytes": 49680,
+            "commit": "7912205393e695f7d114327ce781772ff5c98ad8",
+            "git_blob": "08e2b44bcea3118d6a645a1ea4345c895bd607ad",
+            "original_member": "artifact-bindings.json",
+            "path": "research/checkpoints/serotine95-received-seven-originals-four-bundles/run-52137135594/members/artifact-bindings.json",
+            "sha256": "c140ec30ab88137e013d3affeec64aec13221686f986cc0050fe29d6450cd9ac"
+          },
+          "dependency_context": {
+            "bytes": 153258,
+            "commit": "7912205393e695f7d114327ce781772ff5c98ad8",
+            "git_blob": "0735f33c45c1f61879056ed01a4f7ec950e50268",
+            "original_member": "dependency-context.json",
+            "path": "research/checkpoints/serotine95-received-seven-originals-four-bundles/run-52137135594/members/dependency-context.json",
+            "sha256": "a90c4d13aef8ef027d4fd37f7209a48ece86afa91f232a12faae3f35a5b25135"
+          },
+          "run_identity": {
+            "bytes": 302,
+            "commit": "7912205393e695f7d114327ce781772ff5c98ad8",
+            "git_blob": "baac5c614b3c61e98da006d81201b09ef7260c30",
+            "original_member": "actual-run-identity.json",
+            "path": "research/checkpoints/serotine95-received-seven-originals-four-bundles/run-52137135594/members/actual-run-identity.json",
+            "sha256": "bc42a3a8a02cc6fe9aa0d2ba4ab4e4fb0d2af2c411f9a8123ec38c2c0b5d814d"
+          }
+        },
+        "tree": "e80d5969dcdf6ffce0d9307d6b6120158d12d7d4"
+      }
+    },
+    {
+      "module": "P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile",
+      "source": {
+        "commit": "586f6bfcb3b5e96c7a82baeb52c5be6d5feb49c8",
+        "path": "research/checkpoints/serotine95-ten-nine-one-incoming-profile/sources/TenNineOneIncomingProfile.lean.txt",
+        "bytes": 12756,
+        "sha256": "de6561e5540127cb9a940d93fd24c8e2df2e71d128d12e0dc6fb2a7644b49d87",
+        "git_blob": "d7f7a891fb9d34a08b3f7e8b33471f69b9070780"
+      },
+      "object": {
+        "bytes": 1079712,
+        "sha256": "254d1d3f4769598bf5d4503dddb6e0fb692e9359a66fc3e2b3dee1eede9acdf4"
+      },
+      "imports": [
+        "P196.Foundations.LychrelDigitSums"
+      ],
+      "accepted_key": null,
+      "transport_status": "EXISTING_GIT_TRANSPORT_METADATA_VERIFIED",
+      "route": {
+        "module": "P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile",
+        "transport_kind": "immutable-git-members",
+        "source_origin": {
+          "commit": "586f6bfcb3b5e96c7a82baeb52c5be6d5feb49c8",
+          "path": "research/checkpoints/serotine95-ten-nine-one-incoming-profile/sources/TenNineOneIncomingProfile.lean.txt",
+          "bytes": 12756,
+          "sha256": "de6561e5540127cb9a940d93fd24c8e2df2e71d128d12e0dc6fb2a7644b49d87",
+          "git_blob": "d7f7a891fb9d34a08b3f7e8b33471f69b9070780"
+        },
+        "source_packet_commit": "7e2391dca963a2da877daf0e29f9574d28cb979c",
+        "executed_head": "69d3144b6272c143248d405166be63b25fd41235",
+        "direct_imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ],
+        "source": {
+          "bytes": 12756,
+          "sha256": "de6561e5540127cb9a940d93fd24c8e2df2e71d128d12e0dc6fb2a7644b49d87"
+        },
+        "object": {
+          "bytes": 1079712,
+          "sha256": "254d1d3f4769598bf5d4503dddb6e0fb692e9359a66fc3e2b3dee1eede9acdf4"
+        },
+        "trace": null,
+        "accepted_key": null,
+        "acceptance_kind": "ORIGINAL_STANDALONE_ACCEPTANCE",
+        "original_acceptance": {
+          "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+          "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/ORIGINAL_ACCEPTANCE.json",
+          "bytes": 178280,
+          "sha256": "0cbf5f72675160c76b121fa6f950b63d03ad2c85a28fcb86bec08009319b16a4",
+          "git_blob": "77b3be54289a2b81470391eb6902669e3fff2736"
+        },
+        "accepted_record": {
+          "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+          "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/accepted-modules/P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile.json",
+          "bytes": 1859,
+          "sha256": "35422d2f038ef4c78f73ae6368e6d61070593a64e1eb890552b94d359cb636cc",
+          "git_blob": "be4c4bc45b864c5832eb68835a3a196d60fab1c7"
+        },
+        "original_run": {
+          "head": "69d3144b6272c143248d405166be63b25fd41235",
+          "run_id": 51988287411,
+          "job_id": 160740357438,
+          "run_attempt": 1
+        },
+        "original_partition": {
+          "accepted": [
+            "P196.Actual196NongrowthAdjacency.SixteenNineSmallFivePredecessorProfile",
+            "P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile",
+            "P196.Actual196NongrowthAdjacency.FiveNineSmallIncomingProfile",
+            "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile",
+            "P196.Actual196NongrowthAdjacency.FiveNineUpperSmallIncomingProfile",
+            "P196.Actual196NongrowthAdjacency.FourteenFourThreeSelectedPredecessor"
+          ],
+          "failed": [],
+          "incomplete_unaccepted": [],
+          "unattempted": []
+        },
+        "original_type_count": 1,
+        "required_public_interfaces": [
+          {
+            "role": "TenNineOne",
+            "name": "actual196_ten_nine_one_incoming_profile",
+            "source_origin": {
+              "commit": "586f6bfcb3b5e96c7a82baeb52c5be6d5feb49c8",
+              "path": "research/checkpoints/serotine95-ten-nine-one-incoming-profile/sources/TenNineOneIncomingProfile.lean.txt"
+            },
+            "source_pin": {
+              "bytes": 12756,
+              "sha256": "de6561e5540127cb9a940d93fd24c8e2df2e71d128d12e0dc6fb2a7644b49d87",
+              "git_blob": "d7f7a891fb9d34a08b3f7e8b33471f69b9070780"
+            },
+            "raw_public_type": "\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (h0 : columnSum d W 0 = 10)\n    (h1 : columnSum d W 1 = 9)\n    (h2 : columnSum d W 2 = 1) :\n    6 ≤ W ∧ ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 6 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i) ∧\n      ((carry (columnSum a L) L = 0 ∧ L = W ∧\n        [columnSum a L 0,columnSum a L 1,columnSum a L 2] = [5,4,10] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,0,0,1] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [0,0,1,1]) ∨\n       (carry (columnSum a L) L = 1 ∧ L+1 = W ∧ ∃ h : Nat, h ≤ 1 ∧\n        [columnSum a L 0,columnSum a L 1,columnSum a L 2] = [9,9,11] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,0,0,1] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [1,1,1,h] ∧\n        (L = 6 → h = 1))) ",
+            "type_pin": {
+              "bytes": 1334,
+              "sha256": "86f9ffc79f6d7fe0557a39bc12644c41d275f0ddfd0c02268478f0727d122ef1",
+              "git_blob": "8b20abb96dd87edc105130c695a5ee2a59355404"
+            }
+          }
+        ],
+        "members": {
+          "actual-target-files/P196/Actual196NongrowthAdjacency/TenNineOneIncomingProfile.lean": {
+            "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+            "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/actual-target-files/P196/Actual196NongrowthAdjacency/TenNineOneIncomingProfile.lean",
+            "bytes": 12756,
+            "sha256": "de6561e5540127cb9a940d93fd24c8e2df2e71d128d12e0dc6fb2a7644b49d87",
+            "git_blob": "d7f7a891fb9d34a08b3f7e8b33471f69b9070780",
+            "original_member": "actual-target-files/P196/Actual196NongrowthAdjacency/TenNineOneIncomingProfile.lean",
+            "opaque": false,
+            "body_read_here": false,
+            "source_body_identity_via_same_git_blob": true
+          },
+          "actual-target-files/P196/Actual196NongrowthAdjacency/TenNineOneIncomingProfile.olean": {
+            "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+            "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/actual-target-files/P196/Actual196NongrowthAdjacency/TenNineOneIncomingProfile.olean",
+            "bytes": 1079712,
+            "sha256": "254d1d3f4769598bf5d4503dddb6e0fb692e9359a66fc3e2b3dee1eede9acdf4",
+            "git_blob": "9e55bf249afe1e28f535ec7aaefe438bd7d8219a",
+            "original_member": "actual-target-files/P196/Actual196NongrowthAdjacency/TenNineOneIncomingProfile.olean",
+            "opaque": true,
+            "body_read_here": false,
+            "source_body_identity_via_same_git_blob": false
+          },
+          "original-target-inputs/P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile/audit.lean.txt": {
+            "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+            "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/original-target-inputs/P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile/audit.lean.txt",
+            "bytes": 1757,
+            "sha256": "2b0b7a2bf42c2a2cc324129eee0bd23ac1ffe4ecbd4e19d3a7555354d760a2b6",
+            "git_blob": "b6306cabc610725fd9530cce3257b7e0ada070bf",
+            "original_member": "original-target-inputs/P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile/audit.lean.txt",
+            "opaque": false,
+            "body_read_here": true,
+            "source_body_identity_via_same_git_blob": false
+          },
+          "accepted-modules/P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile.json": {
+            "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+            "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/accepted-modules/P196.Actual196Nong
