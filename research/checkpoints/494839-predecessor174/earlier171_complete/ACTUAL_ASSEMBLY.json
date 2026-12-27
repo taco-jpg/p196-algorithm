@@ -1,0 +1,2972 @@
+{
+  "schema": "p196-preimage171-earlier-actual-assembly-v1",
+  "source": {
+    "git_blob": "f41c9222b6f281a96d37b9536bfa65d8a39bece3",
+    "bytes": 26417,
+    "sha256": "67ffb24bdb946c70161aef36a0d06296a79e2f2897257159824a19685709408b"
+  },
+  "generator": {
+    "git_blob": "2abf2bdbd46ef3f0a0b50506ea3ae0b66dd3cca1",
+    "bytes": 11916,
+    "sha256": "ca41a937fc4920a42389c768695e55798830a2832f1dae08164069b7eea2d097"
+  },
+  "parts": [
+    {
+      "index": 0,
+      "text": "import P196.W20ScalarT240.Terminal22Preimage171EarlierFinite\nimport P196.W20ScalarT240.Terminal22Preimage171EarlierSupport\nimport P196.W20ScalarT240.PersistentColumnActualGuards\n\nnamespace W20ScalarT240.Terminal22Preimage171Earlier\nopen ExceptionalPrefix PrefixWindow45 JointChargeSupport ActualPrefixForward\nopen ActualPrefixGuardedForward PrefixTreeMembership PrefixTreeForest\nopen PrefixTreeMixedDepth PrefixTreeThreeDepth\nopen ThreeColumnFiveRowCarrySupport Terminal22Selected220IncomingCover\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 10000\n\n/-- A gated forest step uses the actual inward carry of this source row. -/\ntheorem caps_forced_one_forward_mem\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 \u2228 b=80 \u2228 b=160)\n    (s : Nat) (hs : s\u226452) (k : Nat) (hk0 : 0<k) (hkw : k\u2264width)\n    (required : Nat) (srcs : List (List Nat)) (dst : Forest)\n    (hsrc : (rows.getD (b+s) []).take k\u2208srcs)\n    (hgate : gateOne required ((rows.getD (b+s) []).take k)\n      (highCarry (b+s) (rows.getD (b+s) []) k)=true)\n    (hguard : oneGuard (s+1)\n      ((rows.getD (b+(s+1)) []).take (k-advance s))=true)\n    (hstep : forcedOneStepClaim s required srcs dst) :\n    (rows.getD (b+(s+1)) []).take (k-advance s)\u2208forestMembers dst := by\n  apply caps_guarded_forward_mem width rows hc b hb s hs k hk0 hkw\n    srcs (forestMembers dst) (gateOne required) (oneGuard (s+1))\n    hsrc hgate hguard\n  intro eta\n  apply List.all_eq_true.mpr\n  intro q hq\n  simp only [decide_eq_true_eq]\n  intro hgate' he hg\n  have certificate := of_decide_eq_true (List.all_eq_true.mp (hstep eta) q hq)\n  exact forest_contains_mem _ dst (certificate hgate' he hg)\n\n/-- The longer row projects its own output; no separately chosen shorter\ninlet is introduced by the one/two destination disjunction. -/\ntheorem caps_forced_two_forward_mem\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 \u2228 b=80 \u2228 b=160)\n    (s : Nat) (hs : s\u226452) (k : Nat) (hk0 : 0<k) (hkw : k\u2264width)\n    (required : Nat) (srcs : List (List Nat)) (oneDst twoDst : Forest)\n    (hsrc : (rows.getD (b+s) []).take k\u2208srcs)\n    (hgate : gateTwo required ((rows.getD (b+s) []).take k)\n      (highCarry (b+s) (rows.getD (b+s) []) k)=true)\n    (hguard : oneGuard (s+1)\n      ((rows.getD (b+(s+1)) []).take ((k-advance s)-1))=true)\n    (hstep : forcedTwoStepClaim s required srcs oneDst twoDst) :\n    (rows.getD (b+(s+1)) []).take ((k-advance s)-1)\u2208forestMembers oneDst \u2228\n      (rows.getD (b+(s+1)) []).take (k-advance s)\u2208forestMembers twoDst := by\n  let src := (rows.getD (b+s) []).take k\n  let dst := (rows.getD (b+(s+1)) []).take (k-advance s)\n  let inward := highCarry (b+s) (rows.getD (b+s) []) k\n  have he : partialEdgeB s src dst inward=true :=\n    caps_window_partial_edge width rows hc b hb s hs k hk0 hkw\n  have hf := ActualPrefixForward.partial_edge_forward s src dst inward he\n  let eta : Fin 2 := \u27e8inward,Nat.lt_succ_of_le hf.1\u27e9\n  have certificate := of_decide_eq_true (List.all_eq_true.mp (hstep eta) src hsrc)\n  change gateTwo required src inward=true \u2192\n    partialEdgeB s src ((partialRaw s src inward).drop (advance s)) inward=true \u2192\n    oneGuard (s+1) (trimLast ((partialRaw s src inward).drop (advance s)))=true \u2192\n    (forestContains (trimLast ((partialRaw s src inward).drop (advance s))) oneDst ||\n      forestContains ((partialRaw s src inward).drop (advance s)) twoDst)=true at certificate\n  rw [\u2190hf.2] at certificate\n  have ht : b+(s+1)<240 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hlen : (rows.getD (b+(s+1)) []).length=width :=\n    (caps_head_data width rows hc (b+(s+1)) ht).source_length\n  have htrim : trimLast dst=(rows.getD (b+(s+1)) []).take ((k-advance s)-1) :=\n    trim_take_eq _ _ (by rw [hlen]; omega)\n  have htrimGuard : oneGuard (s+1) (trimLast dst)=true := by\n    simpa only [htrim] using hguard\n  have hEither := certificate hgate he htrimGuard\n  cases hOne : forestContains (trimLast dst) oneDst with\n  | false =>\n      have hTwo : forestContains dst twoDst=true := by\n        simpa only [hOne,Bool.false_or] using hEither\n      exact Or.inr (forest_contains_mem _ twoDst hTwo)\n  | true =>\n      have membership := forest_contains_mem _ oneDst hOne\n      exact Or.inl (by simpa only [htrim] using membership)\n\n/-- The four earlier-negative choices are exactly the equal phase23/24\ndepth12 carries. CaseFacts and every later guard concern the same rows/base. -/\ntheorem caps_preimage171_earlier_codes_excluded\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 \u2228 b=80 \u2228 b=160) (hw15 : 15\u2264width)\n    (hcase : CaseFacts rows b (0 : Fin 4))\n    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])\n    (h36 : (rows.getD (b+36) []).getD 4 0=13) :\n    highCarry (b+23) (rows.getD (b+23) []) 12 \u2260\n      highCarry (b+24) (rows.getD (b+24) []) 12 := by\n  let Q (s : Nat) := rows.getD (b+s) []\n  have guards := PersistentColumnActualGuards.caps_persistent_one_column_guards\n    width rows hc b hb (by omega) h27 h36\n",
+      "pin": {
+        "git_blob": "dbc98b07b619104035684ec2d15adde05278b4b2",
+        "bytes": 5138,
+        "sha256": "79e9db6bb1ad013e0d791f28eb706149526275f9968556d6faa40be3d0b87315"
+      }
+    },
+    {
+      "index": 1,
+      "text": "  rcases guards with \u27e8g23,g24,g25,g26,g27,g28,g29,g30,g31,g32,g33,g34,g35,g36,g37,g38,g39,g40,g41,g42,g43,g44,g45,g46,g47,g48,g49,g50,g51,g52,g53\u27e9\n",
+      "pin": {
+        "git_blob": "190b62d9354f01d92e0e532172d34ccb63cd5306",
+        "bytes": 151,
+        "sha256": "0650ccd960ef7bc6bf8063a86bffac5a1463f2046dfb224b119289a80d63d6de"
+      }
+    },
+    {
+      "index": 2,
+      "text": "  have impossible : (Q 25).take 12\u2208oneAt25 \u2228 (Q 25).take 13\u2208twoAt25 \u2192 False := by\n    intro m25\n",
+      "pin": {
+        "git_blob": "ce3019af1ca01aa41aeba59ef474186b16e6bb2e",
+        "bytes": 104,
+        "sha256": "b50f836e0ba2bcd83b8882b3dddcde3738c45f27f24f7500836dc6ac641b2085"
+      }
+    },
+    {
+      "index": 3,
+      "text": "    have m26 : (Q 26).take 12\u2208oneAt26 \u2228\n      (Q 26).take 13\u2208twoAt26 := by\n",
+      "pin": {
+        "git_blob": "2173ddcd9c383568213792f9dcf3290df4a81676",
+        "bytes": 81,
+        "sha256": "b5fca993bd48256fc904820271e378ab5fe227cd4f7a59599cd99341b0bdd0c1"
+      }
+    },
+    {
+      "index": 4,
+      "text": "      rcases m25 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "808f96f95a28bf9ac04b1f9a9dfc2ea1835e1759",
+        "bytes": 34,
+        "sha256": "fa00549d54541ed1800eafecceba1e61a5049f3b92429c5de5e71c9504689e8c"
+      }
+    },
+    {
+      "index": 5,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 25 (by decide)\n",
+      "pin": {
+        "git_blob": "070673760a513d6a437aae274a91e907a6f94598",
+        "bytes": 81,
+        "sha256": "ffeb5c208df7afd13cce6ddf2bc69a82f6512f8b976b067c9ce64e70340ff28c"
+      }
+    },
+    {
+      "index": 6,
+      "text": "          12 (by decide) (by omega) oneAt25 oneTree26 (oneGuard 26)\n",
+      "pin": {
+        "git_blob": "1ad2711567c151d18e7aaf4a08dfce78128ae0f7",
+        "bytes": 68,
+        "sha256": "dba4cb01f6d9ecd8603f1a208449995d240d0cb0f33c65f79b0e934c9a90ac73"
+      }
+    },
+    {
+      "index": 7,
+      "text": "          hOne g26 oneStep25)\n",
+      "pin": {
+        "git_blob": "d26cf428da805c476062616c4c0d6d278330f468",
+        "bytes": 30,
+        "sha256": "bb03bc7af57ca1326e5e9f97e3e6e0c45b11d17b2ed4a23f0d034769a4b1191f"
+      }
+    },
+    {
+      "index": 8,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 25 (by decide)\n",
+      "pin": {
+        "git_blob": "cfd9c129f0bcedf1cbf79ab4d11fdc41b2522303",
+        "bytes": 84,
+        "sha256": "34b91b12c2bcf05010dd180c5ae7b339bd434c64843e18488b673e61e5e98955"
+      }
+    },
+    {
+      "index": 9,
+      "text": "          13 (by decide) (by omega) twoAt25 oneTree26 twoTree26\n",
+      "pin": {
+        "git_blob": "96b99606edfd4e28f28076f576afdabc33744de0",
+        "bytes": 64,
+        "sha256": "f89f634f32032e0bcaf4fb012de2737e33e5d3e7adc273b4944ebbe8308abe46"
+      }
+    },
+    {
+      "index": 10,
+      "text": "          (oneGuard 26) hTwo g26 twoStep25\n",
+      "pin": {
+        "git_blob": "285fc3fc2301abd3d68bf1cfca113d03e7cc2123",
+        "bytes": 43,
+        "sha256": "a29104835dc68b055be595a9cab97c6105dd181627f6837b6db2c49a5c9a3acb"
+      }
+    },
+    {
+      "index": 11,
+      "text": "    have m27 : (Q 27).take 12\u2208oneAt27 \u2228\n      (Q 27).take 13\u2208twoAt27 := by\n",
+      "pin": {
+        "git_blob": "bc6ccbb175ddd9d8fa86cfc9611080a9ab901fe1",
+        "bytes": 81,
+        "sha256": "d252a048673e988b2cf8be9c9209e0a4fbbbba475e7a69cc18d18661a9c0e85a"
+      }
+    },
+    {
+      "index": 12,
+      "text": "      rcases m26 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "fbea3d335b0c027bcdb32b874a7a4c8e1bb59e60",
+        "bytes": 34,
+        "sha256": "7d7eeb24781fbb64493372234e65155a385850fb227ac9c284f0c4f70b36d09c"
+      }
+    },
+    {
+      "index": 13,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 26 (by decide)\n",
+      "pin": {
+        "git_blob": "7230e96ebddaa8f790c41d804de532c10cf1a0c5",
+        "bytes": 81,
+        "sha256": "e773569286b56e06600c2a473895bd0e1e831ec0156b8417aa6d7a1257c91e6d"
+      }
+    },
+    {
+      "index": 14,
+      "text": "          12 (by decide) (by omega) oneAt26 oneTree27 (oneGuard 27)\n",
+      "pin": {
+        "git_blob": "9c3f22badbf2931ee1542211ac32415c4ecb4fdc",
+        "bytes": 68,
+        "sha256": "e58f66042f9ed639f88b07a5aa875e3d35f3cf1637fbb9e0375185cb8cd7ad11"
+      }
+    },
+    {
+      "index": 15,
+      "text": "          hOne g27 oneStep26)\n",
+      "pin": {
+        "git_blob": "7894e9d897d865f0c348ee091bf61198d256e4a2",
+        "bytes": 30,
+        "sha256": "1cfd9462726f5cd181744ecca7e78f8703e3f577700164e5828c05f9d917c2ce"
+      }
+    },
+    {
+      "index": 16,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 26 (by decide)\n",
+      "pin": {
+        "git_blob": "0ccc2f7fe6b0f19e22d73fd923f42335833fa19c",
+        "bytes": 84,
+        "sha256": "2343c3ce280da2a9aed58edd0e7924a2d42730375bebaa55474d7a986c489466"
+      }
+    },
+    {
+      "index": 17,
+      "text": "          13 (by decide) (by omega) twoAt26 oneTree27 twoTree27\n",
+      "pin": {
+        "git_blob": "078a880732869988725674eb7c3b72af75b72887",
+        "bytes": 64,
+        "sha256": "14b3f3bd79a7a89632e9cd81670c781fdb4fecd5e641b9a1dd2a3b7cf2b65e24"
+      }
+    },
+    {
+      "index": 18,
+      "text": "          (oneGuard 27) hTwo g27 twoStep26\n",
+      "pin": {
+        "git_blob": "18f29be80986027706efa2daaf6eef474b26c1ec",
+        "bytes": 43,
+        "sha256": "004ffe7927a4c4189d89ff45b2324efe5aa292732ed6ada68758b4ed2deaa2a2"
+      }
+    },
+    {
+      "index": 19,
+      "text": "    have m28 : (Q 28).take 12\u2208oneAt28 \u2228\n      (Q 28).take 13\u2208twoAt28 := by\n",
+      "pin": {
+        "git_blob": "cf5ab7d28bf2fc74845005cc5561a10f0f16fd22",
+        "bytes": 81,
+        "sha256": "c21218ea4fa4c527d921fb4aba399112b0069935470a3b214b488016f4f42e5b"
+      }
+    },
+    {
+      "index": 20,
+      "text": "      rcases m27 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "9750fd3a79149635b787fd5a9cb50e91f7b7a628",
+        "bytes": 34,
+        "sha256": "3a7a5a9ce89a31f7effd45e12924da7ab9d43b9e9e104b2f8a4be8cee42d40cf"
+      }
+    },
+    {
+      "index": 21,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 27 (by decide)\n",
+      "pin": {
+        "git_blob": "eea341b47c2d021be6bcc2b6439d2798d053376d",
+        "bytes": 81,
+        "sha256": "7646bcb96c8773b55e5d18c508b4fb29101cdefbe10fb468a9cbeadad60f56ea"
+      }
+    },
+    {
+      "index": 22,
+      "text": "          12 (by decide) (by omega) oneAt27 oneTree28 (oneGuard 28)\n",
+      "pin": {
+        "git_blob": "44af74e101eab33540f4e0d332386c2e8b78ca69",
+        "bytes": 68,
+        "sha256": "202ee7eb5994409de7401327c5b8de8d0e069af67521be19f195e72c7d9c43b6"
+      }
+    },
+    {
+      "index": 23,
+      "text": "          hOne g28 oneStep27)\n",
+      "pin": {
+        "git_blob": "7e6672c623515d6182fed24fe3b42ca5c3d613ea",
+        "bytes": 30,
+        "sha256": "98e3824ef157d33ed4890db4648386021172d656ceaf0b7e2a35a25184c5c866"
+      }
+    },
+    {
+      "index": 24,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 27 (by decide)\n",
+      "pin": {
+        "git_blob": "a1568d56a9f96dd23ce7aa993982425abf2bfa63",
+        "bytes": 84,
+        "sha256": "28cc857e515bc52bd8c9385fbc090fccb63a0c4874b88324c4daa2f4e8ed93d8"
+      }
+    },
+    {
+      "index": 25,
+      "text": "          13 (by decide) (by omega) twoAt27 oneTree28 twoTree28\n",
+      "pin": {
+        "git_blob": "7bd511c5ad7a45b255e9d34037bb9a031894b890",
+        "bytes": 64,
+        "sha256": "890d9071566c76edd256ccd2b477244df15edc100b9bee7c44989f3a9b1b00df"
+      }
+    },
+    {
+      "index": 26,
+      "text": "          (oneGuard 28) hTwo g28 twoStep27\n",
+      "pin": {
+        "git_blob": "a43c215ea8935ee86ca8bdeae362b8eaeff0f8de",
+        "bytes": 43,
+        "sha256": "62f78cbeb110a4853946983f094ce8befbf8534c7fb94bb9f727fe54e7a3f8fa"
+      }
+    },
+    {
+      "index": 27,
+      "text": "    have m29 : (Q 29).take 11\u2208oneAt29 \u2228\n      (Q 29).take 12\u2208twoAt29 := by\n",
+      "pin": {
+        "git_blob": "0bfb505ed4654b3aa8fb679bf37f6d02aea3a562",
+        "bytes": 81,
+        "sha256": "0088696665b9f711cedd6e5dd13c551a854509a2e39f2077a40b4fe237cc6fce"
+      }
+    },
+    {
+      "index": 28,
+      "text": "      rcases m28 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "e6b181039bca9b01d08795c1a7ca6bd0564cacf5",
+        "bytes": 34,
+        "sha256": "b70adf90a9459d787420622987073e71c402b2d6b9df70c1bfb13d4e30379faf"
+      }
+    },
+    {
+      "index": 29,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 28 (by decide)\n",
+      "pin": {
+        "git_blob": "6d6a34ea01a96a30a1dc101feec05cd7c9f80173",
+        "bytes": 81,
+        "sha256": "9ddbb17ba3f5ee004bf3b53177cadd578dacc7305419b196d1bb5bee46787782"
+      }
+    },
+    {
+      "index": 30,
+      "text": "          12 (by decide) (by omega) oneAt28 oneTree29 (oneGuard 29)\n",
+      "pin": {
+        "git_blob": "5ec94507b92c6edcbff8baf300f56476730186c7",
+        "bytes": 68,
+        "sha256": "af8e6b4423aeef4741b7efc85dcc4764ae0c84165e9fe80be9a0d7abd1ac2b3f"
+      }
+    },
+    {
+      "index": 31,
+      "text": "          hOne g29 oneStep28)\n",
+      "pin": {
+        "git_blob": "c98ce028f2d36ed524c07a5fadb37a7f269ec3e4",
+        "bytes": 30,
+        "sha256": "5de8fcb47759d5429798ef372f3ad98fb30a0a7624d68754c8032d3378ede14f"
+      }
+    },
+    {
+      "index": 32,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 28 (by decide)\n",
+      "pin": {
+        "git_blob": "78984352a402b6e78f642ef836bb7d63873b3e2b",
+        "bytes": 84,
+        "sha256": "b42cb1b2c3304732e54eb6846df4eda9cb1d7335c05d71f4be8122eb1b4a1406"
+      }
+    },
+    {
+      "index": 33,
+      "text": "          13 (by decide) (by omega) twoAt28 oneTree29 twoTree29\n",
+      "pin": {
+        "git_blob": "5249596797fe46b7fc8e81999fcf7dd41df0afe1",
+        "bytes": 64,
+        "sha256": "87471a7ae50eff8e0da820c7f0ad0d94091433fb88e501e46a7c6538b32a3997"
+      }
+    },
+    {
+      "index": 34,
+      "text": "          (oneGuard 29) hTwo g29 twoStep28\n",
+      "pin": {
+        "git_blob": "8b98adf278ee50211979fb1df998707e9283576d",
+        "bytes": 43,
+        "sha256": "89ea9e03d83994370dec10c8af1913e7f3ed537e5ea49d54a909663cc7b1ccb5"
+      }
+    },
+    {
+      "index": 35,
+      "text": "    have m30 : (Q 30).take 11\u2208oneAt30 \u2228\n      (Q 30).take 12\u2208twoAt30 := by\n",
+      "pin": {
+        "git_blob": "c5067cda7c79cb135df4d7625b7af0ece3b5de11",
+        "bytes": 81,
+        "sha256": "d4361d3bf0adefd26a1d8ca5ebb1afb34398feed840f85eb4f3e84e50282fff7"
+      }
+    },
+    {
+      "index": 36,
+      "text": "      rcases m29 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "504eeed73ad8acb5b0d65fc05e81c37a91a1ad3d",
+        "bytes": 34,
+        "sha256": "3d9b52296e36747420ed7e2fb53c3c268804199fef8dd63afb3c4d0a863039e2"
+      }
+    },
+    {
+      "index": 37,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 29 (by decide)\n",
+      "pin": {
+        "git_blob": "c9b151b3459cf774d7460484a8d76ba399cf3be5",
+        "bytes": 81,
+        "sha256": "7496cc2f8b36313f7b9a1d5fa2b87debd6ba2747803e21634be728b1321507a0"
+      }
+    },
+    {
+      "index": 38,
+      "text": "          11 (by decide) (by omega) oneAt29 oneTree30 (oneGuard 30)\n",
+      "pin": {
+        "git_blob": "7911ba5876e259a7f73ffe16cdb263165fa65046",
+        "bytes": 68,
+        "sha256": "014ebe3f534f230d23e1ea4be6fe320335b5ad6368f8c4bb0346fb6bfe2ac952"
+      }
+    },
+    {
+      "index": 39,
+      "text": "          hOne g30 oneStep29)\n",
+      "pin": {
+        "git_blob": "3112401f7be0b9b29bec8d47c88d40d49f1149de",
+        "bytes": 30,
+        "sha256": "e9412e81e0862805d6c49c92374902d476344b7f67369d356d640e89142d360b"
+      }
+    },
+    {
+      "index": 40,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 29 (by decide)\n",
+      "pin": {
+        "git_blob": "d3d79576a3a08466a31192335ca6e8ec40e366ed",
+        "bytes": 84,
+        "sha256": "b5799befec8232185a400a474c7788dd31b2397c9297eef00c0472f2bdfb8668"
+      }
+    },
+    {
+      "index": 41,
+      "text": "          12 (by decide) (by omega) twoAt29 oneTree30 twoTree30\n",
+      "pin": {
+        "git_blob": "c8f1313203f980943912c6bbcefa730bff9ef851",
+        "bytes": 64,
+        "sha256": "e6c236cd0307440a20db5260e482ce63461259ba133b94daebc69f18550d01d4"
+      }
+    },
+    {
+      "index": 42,
+      "text": "          (oneGuard 30) hTwo g30 twoStep29\n",
+      "pin": {
+        "git_blob": "b70e80a89319167f359237b1ca55be435493f69a",
+        "bytes": 43,
+        "sha256": "7a2511e951aed202dedd63b2c05a8ce5a31d6393728e29e062aeae518656dccb"
+      }
+    },
+    {
+      "index": 43,
+      "text": "    have m31 : (Q 31).take 11\u2208oneAt31 \u2228\n      (Q 31).take 12\u2208twoAt31 := by\n",
+      "pin": {
+        "git_blob": "c8ccd11b97182fe24c02a9702ce49de1a31ed8d4",
+        "bytes": 81,
+        "sha256": "cea7768009560e161f339cf0c0949049e676922dfcfdfea34cf5e062e97f03b8"
+      }
+    },
+    {
+      "index": 44,
+      "text": "      rcases m30 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "cebea3e81869ad6bfebbf98089d266f9cb2bc149",
+        "bytes": 34,
+        "sha256": "6a93b12afdde56dd77cc3387815534c3ad895a5cf6e24e7b57ec3d0bb59e5ebd"
+      }
+    },
+    {
+      "index": 45,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 30 (by decide)\n",
+      "pin": {
+        "git_blob": "90641dcc15bfc584f502e036e8e6000afd6b9fa6",
+        "bytes": 81,
+        "sha256": "ce763665ad4fdb2c9d1a2ac842fa545a26f578f8c85d1839ee7c9066ac8576f6"
+      }
+    },
+    {
+      "index": 46,
+      "text": "          11 (by decide) (by omega) oneAt30 oneTree31 (oneGuard 31)\n",
+      "pin": {
+        "git_blob": "62281b363d0fd4b927447016ab59c187d0a07f43",
+        "bytes": 68,
+        "sha256": "240e95ac9d11c879c60d62dd2cfdb62d67e3b5508b5777b55ae436cb403edad7"
+      }
+    },
+    {
+      "index": 47,
+      "text": "          hOne g31 oneStep30)\n",
+      "pin": {
+        "git_blob": "ffd6b3ffb854b789be953f4f095e92208a98343b",
+        "bytes": 30,
+        "sha256": "6ba6a66b682aab0fac8910117580d5f8b6fcc1d313dc306e4258e55867d22848"
+      }
+    },
+    {
+      "index": 48,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 30 (by decide)\n",
+      "pin": {
+        "git_blob": "bfff6a3c5d0c6ab5d8df69669fb9b60445db7a0d",
+        "bytes": 84,
+        "sha256": "0b6be6a666e220f927e4105b93950395b1f080e0e3948edd44ab0b462ac68431"
+      }
+    },
+    {
+      "index": 49,
+      "text": "          12 (by decide) (by omega) twoAt30 oneTree31 twoTree31\n",
+      "pin": {
+        "git_blob": "12f033fee1105bb30c5dbe1629c36d199b8daad6",
+        "bytes": 64,
+        "sha256": "217ac62a9f935e61140576159b41dc6022e017f7b1c11434411b71541aca6bbe"
+      }
+    },
+    {
+      "index": 50,
+      "text": "          (oneGuard 31) hTwo g31 twoStep30\n",
+      "pin": {
+        "git_blob": "b136882c378233c726227e6a140c17a00d051390",
+        "bytes": 43,
+        "sha256": "8c9f5d2b8fe5244dabdeb5212252f9306293a7406e73af8d48eb2d5cabc9c591"
+      }
+    },
+    {
+      "index": 51,
+      "text": "    have m32 : (Q 32).take 11\u2208oneAt32 \u2228\n      (Q 32).take 12\u2208twoAt32 := by\n",
+      "pin": {
+        "git_blob": "0dcd71cf92b6fd0aefea771cbcc1b3ac338d0a34",
+        "bytes": 81,
+        "sha256": "a0b9c1c1fb8b56c2c5726db4224625fab2505386ef9c961eee5c99740bf3f545"
+      }
+    },
+    {
+      "index": 52,
+      "text": "      rcases m31 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "b6429373100262db5727a40b39c98fb0d7188644",
+        "bytes": 34,
+        "sha256": "82663ba9d67f6e687efa7bda244dabbc9f0ad5fe22a15fbd38053fe15f28cd0d"
+      }
+    },
+    {
+      "index": 53,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 31 (by decide)\n",
+      "pin": {
+        "git_blob": "5f936587db3b78942fcd19e5cb4d04df24f4ea72",
+        "bytes": 81,
+        "sha256": "e2e940acce1a1169fb4e9b01b44381b464dd5c4970979a788e3f939ba2c140d5"
+      }
+    },
+    {
+      "index": 54,
+      "text": "          11 (by decide) (by omega) oneAt31 oneTree32 (oneGuard 32)\n",
+      "pin": {
+        "git_blob": "0ea227dbcd10de17c691d86a078c4500db34d8d4",
+        "bytes": 68,
+        "sha256": "7a8c3b93d36f38fbc29d337f9e90fe14747abc5a83f47d5cd4a0c647b0ffcbc8"
+      }
+    },
+    {
+      "index": 55,
+      "text": "          hOne g32 oneStep31)\n",
+      "pin": {
+        "git_blob": "f3df0f2d114f419c2dbee3c663b08267fa616230",
+        "bytes": 30,
+        "sha256": "dcb36d3add78ca3e6e47c45b18aa2b50066b0d9222ae922be5e3a3fd9028e18c"
+      }
+    },
+    {
+      "index": 56,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 31 (by decide)\n",
+      "pin": {
+        "git_blob": "df50a6b7cafb8f3cff713109bf3271e8b8746a61",
+        "bytes": 84,
+        "sha256": "417ab93cc686dc676baa8d1e11d427111fe6515ab841b249db1f7151d7ec8431"
+      }
+    },
+    {
+      "index": 57,
+      "text": "          12 (by decide) (by omega) twoAt31 oneTree32 twoTree32\n",
+      "pin": {
+        "git_blob": "de37ce0943e2a2c4e34611402aafa200d28c3297",
+        "bytes": 64,
+        "sha256": "ec51b1f839305f03ee7a469328c01bb43639bc616f3ba8eb66d7d086bb6ff4a7"
+      }
+    },
+    {
+      "index": 58,
+      "text": "          (oneGuard 32) hTwo g32 twoStep31\n",
+      "pin": {
+        "git_blob": "e25f98c84e522f0b49855f27bc7aa9b20ce4ee0e",
+        "bytes": 43,
+        "sha256": "1b7b1afbad7f6bab28b9ef51efd10a5a5209f40333965cd0ada2115961c29392"
+      }
+    },
+    {
+      "index": 59,
+      "text": "    have m33 : (Q 33).take 10\u2208oneAt33 \u2228\n      (Q 33).take 11\u2208twoAt33 := by\n",
+      "pin": {
+        "git_blob": "e7e38db85efca001a490c3a2f30eaea00f76f717",
+        "bytes": 81,
+        "sha256": "0a1acac6e44a1b4e4d3207d102bb8c8e6307ae64c1ab6446240720c7f7804621"
+      }
+    },
+    {
+      "index": 60,
+      "text": "      rcases m32 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "c8c280789238afc89c7e003dbcea31cdaf01592d",
+        "bytes": 34,
+        "sha256": "2a15ca9e659f7495ca90af38a0f1a8ff5669df930b157ac2bb84791c1e653a5a"
+      }
+    },
+    {
+      "index": 61,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 32 (by decide)\n",
+      "pin": {
+        "git_blob": "61d252a774dcd27d30319da75ea0462b72b53664",
+        "bytes": 81,
+        "sha256": "be174687fe79d6f54f09fa07d97757603f5247e30890fbfd855d7e3613fec511"
+      }
+    },
+    {
+      "index": 62,
+      "text": "          11 (by decide) (by omega) oneAt32 oneTree33 (oneGuard 33)\n",
+      "pin": {
+        "git_blob": "2fa9bb12e8230274818d7b795a6082311b9039e3",
+        "bytes": 68,
+        "sha256": "7f54de211ca88ce36b6c7bec936117b1e9aaf432e8a9c93221df9c5dd164e7db"
+      }
+    },
+    {
+      "index": 63,
+      "text": "          hOne g33 oneStep32)\n",
+      "pin": {
+        "git_blob": "2a34d97321e7462302ff2753de7509e4c9bb9c69",
+        "bytes": 30,
+        "sha256": "317b7faa3c2a87060f01346fdbf9eb0b64acffc690e3a0e32a99c313f78d0c98"
+      }
+    },
+    {
+      "index": 64,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 32 (by decide)\n",
+      "pin": {
+        "git_blob": "a1fe5861afddb99e25e8f9cac79adf49b6d5e1b1",
+        "bytes": 84,
+        "sha256": "dddf4b602b3795a0c28fd1090e6fefcd74ef30147c2791afd1755478b0075fd2"
+      }
+    },
+    {
+      "index": 65,
+      "text": "          12 (by decide) (by omega) twoAt32 oneTree33 twoTree33\n",
+      "pin": {
+        "git_blob": "6fe7718ed289cb8d9d2d481dd2ffda4bc5ecd54a",
+        "bytes": 64,
+        "sha256": "9611ecc72749cb76e9f7bf01361817631d53d52d408298fa26e3a89f0062f785"
+      }
+    },
+    {
+      "index": 66,
+      "text": "          (oneGuard 33) hTwo g33 twoStep32\n",
+      "pin": {
+        "git_blob": "6eb016f020b6353a7837bbc1b03c7270721f1341",
+        "bytes": 43,
+        "sha256": "649ac911f336fc1ef4bbdc60cf9d5c38c9f6381eb08a092edb74f4edc7136c94"
+      }
+    },
+    {
+      "index": 67,
+      "text": "    have m34 : (Q 34).take 10\u2208oneAt34 \u2228\n      (Q 34).take 11\u2208twoAt34 := by\n",
+      "pin": {
+        "git_blob": "8daaf5422433402cb86061458378bfaafddb2003",
+        "bytes": 81,
+        "sha256": "664968609f1a4018ad22d12ae4027d307dde7b3c1961ae4d1608a653ec01ae91"
+      }
+    },
+    {
+      "index": 68,
+      "text": "      rcases m33 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "89a467aad2a02f20c1d763df0cb63b1dbb73f0f6",
+        "bytes": 34,
+        "sha256": "982d54ff74627e2602562fa5f3be27a6bc3816d155f7d7df476875b2aa6edbd5"
+      }
+    },
+    {
+      "index": 69,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 33 (by decide)\n",
+      "pin": {
+        "git_blob": "015fb7e84f724ce64425cc6cab9c919b670e16fe",
+        "bytes": 81,
+        "sha256": "a048a4ec87017cb2c810d21fe6ca40f74b417303e698a313cb287fe916d382e8"
+      }
+    },
+    {
+      "index": 70,
+      "text": "          10 (by decide) (by omega) oneAt33 oneTree34 (oneGuard 34)\n",
+      "pin": {
+        "git_blob": "acab3e4b13ed51c15f775e49d24839a5646332a6",
+        "bytes": 68,
+        "sha256": "7354096a0a276a51be4fb0196f793f35bcbc9bfd98dc0e32e7f9d68ac07d6a20"
+      }
+    },
+    {
+      "index": 71,
+      "text": "          hOne g34 oneStep33)\n",
+      "pin": {
+        "git_blob": "5aeb06cba513ab265349d2b01e44a0c82b4d1787",
+        "bytes": 30,
+        "sha256": "80f4567ab10b6392157ffee65a1f80d20b4efb506fe6ecbcd669d82b79c01623"
+      }
+    },
+    {
+      "index": 72,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 33 (by decide)\n",
+      "pin": {
+        "git_blob": "27340b8b4681ead9101562708c773d846c17a22f",
+        "bytes": 84,
+        "sha256": "42937a1e69b033ae844714d1dd0025b05acceedee8fa6fa7d1d1bdc824ad8d7a"
+      }
+    },
+    {
+      "index": 73,
+      "text": "          11 (by decide) (by omega) twoAt33 oneTree34 twoTree34\n",
+      "pin": {
+        "git_blob": "8c4787c7653631fe0093ac182c279cd69abe656b",
+        "bytes": 64,
+        "sha256": "e26aabda8127fa5a8571a8adadcbbb7042c09408b95cff5c13472309ed226908"
+      }
+    },
+    {
+      "index": 74,
+      "text": "          (oneGuard 34) hTwo g34 twoStep33\n",
+      "pin": {
+        "git_blob": "00fea34a2b7c8d4882519dfa421d4933be02c4aa",
+        "bytes": 43,
+        "sha256": "806715677b4ec186bd6538ce6a6b443efb3b51f4ea35f115d1b3696e2a1b3012"
+      }
+    },
+    {
+      "index": 75,
+      "text": "    have m35 : (Q 35).take 10\u2208oneAt35 \u2228\n      (Q 35).take 11\u2208twoAt35 := by\n",
+      "pin": {
+        "git_blob": "965ffc4eb1b1c2ae25cd1df1500ac06305e61119",
+        "bytes": 81,
+        "sha256": "859fd6fe87b5f1b910065e5aa7b0f19d02f99b024a7a1a398bd549d5b41cc244"
+      }
+    },
+    {
+      "index": 76,
+      "text": "      rcases m34 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "a3c4dd178245a830f245fb85cceb72cf2b45251a",
+        "bytes": 34,
+        "sha256": "38f05a189afd55eb1555c4a3d24e95a28e92adcb5b5bcf65ea8eb11561dfbb4b"
+      }
+    },
+    {
+      "index": 77,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 34 (by decide)\n",
+      "pin": {
+        "git_blob": "3956bb0c3a5f79a7f333954dfe277264885444c6",
+        "bytes": 81,
+        "sha256": "4ccd44eab8197ff234230af61700a7fb2af4273dd29e93e351e10266f85f7e8e"
+      }
+    },
+    {
+      "index": 78,
+      "text": "          10 (by decide) (by omega) oneAt34 oneTree35 (oneGuard 35)\n",
+      "pin": {
+        "git_blob": "84f113d6e200b79530badb358dcb7345af10b642",
+        "bytes": 68,
+        "sha256": "29ef9e6a49afd8d58811cd1630d9119251b7fe4f2691c32a444a5ad9232ad804"
+      }
+    },
+    {
+      "index": 79,
+      "text": "          hOne g35 oneStep34)\n",
+      "pin": {
+        "git_blob": "26930ffc8920e3bea6cda44c3f9dea852231bb49",
+        "bytes": 30,
+        "sha256": "679f0466ef7968952f48381418556311f7b08bb6f4431c33dd746f55599478d3"
+      }
+    },
+    {
+      "index": 80,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 34 (by decide)\n",
+      "pin": {
+        "git_blob": "5d872e4c4a6f6c113414f42a18e1f80127b54906",
+        "bytes": 84,
+        "sha256": "0942f26e521face22af4c0a63f3d9c801e9ff14ed52b5d7f2711593d5848998a"
+      }
+    },
+    {
+      "index": 81,
+      "text": "          11 (by decide) (by omega) twoAt34 oneTree35 twoTree35\n",
+      "pin": {
+        "git_blob": "1c9b8b327edac938dcefa2cab62e18d2ca636124",
+        "bytes": 64,
+        "sha256": "11fb8552876c1852c57563ede320ad674c345e23c740c78130a35ce1a0050a50"
+      }
+    },
+    {
+      "index": 82,
+      "text": "          (oneGuard 35) hTwo g35 twoStep34\n",
+      "pin": {
+        "git_blob": "227e1afb1b79ad070a1a0b7e13b6151fde103c92",
+        "bytes": 43,
+        "sha256": "0c8c18d6480963dcb8ed3afb773ea39f3cb3226b9c26c464aa637d0d58923307"
+      }
+    },
+    {
+      "index": 83,
+      "text": "    have m36 : (Q 36).take 10\u2208oneAt36 \u2228\n      (Q 36).take 11\u2208twoAt36 := by\n",
+      "pin": {
+        "git_blob": "76efe1bfeb06d2879999524f6371eafc89f3f0b9",
+        "bytes": 81,
+        "sha256": "3589c0bd41fa5e96339d815f20d560c7dc0a99a7c73e97bf3b1bb9be222879bd"
+      }
+    },
+    {
+      "index": 84,
+      "text": "      rcases m35 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "fb933488ee3dc296403b97b4570ed59c57fd94dc",
+        "bytes": 34,
+        "sha256": "ac13c0e3d1672c478fd7296dfefe9d7e252ee26724d85979f84b61b3606a0d2f"
+      }
+    },
+    {
+      "index": 85,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 35 (by decide)\n",
+      "pin": {
+        "git_blob": "6a43668700a8df43c495b097cb0e1d82472aa60e",
+        "bytes": 81,
+        "sha256": "739ac82e2a5231d1635ff0d6eedc7f6993ac57a2dcfde42f27e993cc286f337f"
+      }
+    },
+    {
+      "index": 86,
+      "text": "          10 (by decide) (by omega) oneAt35 oneTree36 (oneGuard 36)\n",
+      "pin": {
+        "git_blob": "0590b9c4a9ba6aaa0fa2941d43df624361963953",
+        "bytes": 68,
+        "sha256": "d5c2731c3b59982c1c266de63a8e5a7e5742c9f49810052e5019380b739371a5"
+      }
+    },
+    {
+      "index": 87,
+      "text": "          hOne g36 oneStep35)\n",
+      "pin": {
+        "git_blob": "b014f58a58f146dc4af27651684a508fdbd870e6",
+        "bytes": 30,
+        "sha256": "991b0917aeb56635374452fc1cb03039276f02252eb372e5d9d6df42f52da973"
+      }
+    },
+    {
+      "index": 88,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 35 (by decide)\n",
+      "pin": {
+        "git_blob": "2ef61f9bcdcd1e7a8ed001b7218350214d7a0b40",
+        "bytes": 84,
+        "sha256": "9736a922f76d6d1e3ce937c8c57ad124a7c9a9aca86627290f7a9d36d3b8a0bc"
+      }
+    },
+    {
+      "index": 89,
+      "text": "          11 (by decide) (by omega) twoAt35 oneTree36 twoTree36\n",
+      "pin": {
+        "git_blob": "5ccc473680885a276c6e3f9be76207d2590be4e7",
+        "bytes": 64,
+        "sha256": "8e924cf31ac65b23c867e944f3a7c637d45b03b900ba0393c1700efee9f5e25f"
+      }
+    },
+    {
+      "index": 90,
+      "text": "          (oneGuard 36) hTwo g36 twoStep35\n",
+      "pin": {
+        "git_blob": "502612e6e9ee3b291f631776c8b8d0801af8a90b",
+        "bytes": 43,
+        "sha256": "b1c72583b6822eda1a5f03eb418f831b0f1b4a4393cf2f37b4b6647f04c298f7"
+      }
+    },
+    {
+      "index": 91,
+      "text": "    have m37 : (Q 37).take 9\u2208oneAt37 \u2228\n      (Q 37).take 10\u2208twoAt37 := by\n",
+      "pin": {
+        "git_blob": "478f26838d6db5a28872be8669bfadee4295e04f",
+        "bytes": 80,
+        "sha256": "e5a8d970694f2c9cc9b5c656d767f91e635bb3ca879336c8f4569ccd8e066cfd"
+      }
+    },
+    {
+      "index": 92,
+      "text": "      rcases m36 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "37f93c879d78c451d9f679515dcc77b1ab792fd5",
+        "bytes": 34,
+        "sha256": "ca1c2187cb300fc0b1ff73d63512ff3643c8017179883e4bb0d6b0bb55b21825"
+      }
+    },
+    {
+      "index": 93,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 36 (by decide)\n",
+      "pin": {
+        "git_blob": "0f34a737708846bbf337a1a929ec7eec87d1bbec",
+        "bytes": 81,
+        "sha256": "ec965bed42436ab0db409249f660448b9a03bbca24620ab0f798e9b77da8a8dd"
+      }
+    },
+    {
+      "index": 94,
+      "text": "          10 (by decide) (by omega) oneAt36 oneTree37 (oneGuard 37)\n",
+      "pin": {
+        "git_blob": "93bb4308d7abf6ced55929d9d703ae53d033ab57",
+        "bytes": 68,
+        "sha256": "3d00d01da2e0f08dc9ccde1e1674dd158c110aae039a50bb515d7d149805a177"
+      }
+    },
+    {
+      "index": 95,
+      "text": "          hOne g37 oneStep36)\n",
+      "pin": {
+        "git_blob": "9682332100fb1d759811f849b5f42f3fa2e47c5c",
+        "bytes": 30,
+        "sha256": "a23afb528500b7b125396b52431e48a27072451b379f1750d85a6fc8e11a3434"
+      }
+    },
+    {
+      "index": 96,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 36 (by decide)\n",
+      "pin": {
+        "git_blob": "d8fd44442844fa5d6f71f00d03e08e871e4a32b0",
+        "bytes": 84,
+        "sha256": "bf3e7a7bac85bdb0ee57c477eb8f8ddc2a292331c702db5796a409c5fa6d9262"
+      }
+    },
+    {
+      "index": 97,
+      "text": "          11 (by decide) (by omega) twoAt36 oneTree37 twoTree37\n",
+      "pin": {
+        "git_blob": "2abc1128e8502417a9ee9a3c28cb4f002f46248d",
+        "bytes": 64,
+        "sha256": "161188d20b5e6ec7e6f0b9255b45da92626306bedb583cc359a52ba2a98c6725"
+      }
+    },
+    {
+      "index": 98,
+      "text": "          (oneGuard 37) hTwo g37 twoStep36\n",
+      "pin": {
+        "git_blob": "d79b1cfeeed93652aeef5151933f077816418db5",
+        "bytes": 43,
+        "sha256": "cdb6e7c9418426df8b490284926b1ab3af70b6542a3098ff0ece39c2f86c7e10"
+      }
+    },
+    {
+      "index": 99,
+      "text": "    have m38 : (Q 38).take 9\u2208oneAt38 \u2228\n      (Q 38).take 10\u2208twoAt38 := by\n",
+      "pin": {
+        "git_blob": "63e1cf007e71f00b9eb975be7fcb67237adadf92",
+        "bytes": 80,
+        "sha256": "fd82eaf39bdb14541278806d2c2f790b7ec1f1279d457a876ddb95f821d3dfe5"
+      }
+    },
+    {
+      "index": 100,
+      "text": "      rcases m37 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "5b918e1400aba9c42f3ba701e8a74a42c57fdf51",
+        "bytes": 34,
+        "sha256": "ba47a2c0eca388789831e208fa9260d88f265982c89e5bfe1567100fa7a4b6f9"
+      }
+    },
+    {
+      "index": 101,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 37 (by decide)\n",
+      "pin": {
+        "git_blob": "f1a3ac90b9eacc7b451fb7e7ac4cf702fb535c17",
+        "bytes": 81,
+        "sha256": "c468bba16f74563d749d94ee4027821c87f82b8c1903e42f6981fdea16f45926"
+      }
+    },
+    {
+      "index": 102,
+      "text": "          9 (by decide) (by omega) oneAt37 oneTree38 (oneGuard 38)\n",
+      "pin": {
+        "git_blob": "a7cc8accd82362d3c734a3ab07639c7f7d843606",
+        "bytes": 67,
+        "sha256": "3f964b8ac47ea7c08174e312e356e193d11d629fada27557d17491a6f3a8a8e0"
+      }
+    },
+    {
+      "index": 103,
+      "text": "          hOne g38 oneStep37)\n",
+      "pin": {
+        "git_blob": "df32fa534776737d3bdd4e831c93e40683c71fb6",
+        "bytes": 30,
+        "sha256": "3e9ed9d0603e6486ff16b9f4525c982386f9000ff5b08b94a0d0f604f7c5f475"
+      }
+    },
+    {
+      "index": 104,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 37 (by decide)\n",
+      "pin": {
+        "git_blob": "ae9d29b681451b60df9c05951ce9c824d3bf6e9a",
+        "bytes": 84,
+        "sha256": "348308986eb7e13d99dab0c552dc731bae8e467273e4cb7d57050b5500cf8107"
+      }
+    },
+    {
+      "index": 105,
+      "text": "          10 (by decide) (by omega) twoAt37 oneTree38 twoTree38\n",
+      "pin": {
+        "git_blob": "61b21562bfafaf2674f01ade245923d8c892f8c2",
+        "bytes": 64,
+        "sha256": "dcd83f52559778c743f9136face5d5d72d663909a2c84c99b9776438cff2e108"
+      }
+    },
+    {
+      "index": 106,
+      "text": "          (oneGuard 38) hTwo g38 twoStep37\n",
+      "pin": {
+        "git_blob": "b158890b15ee396ec1fd64441f2217f2da7f8401",
+        "bytes": 43,
+        "sha256": "367ee49ece63d3dd962beee32377453eaf44dc9a84f1d63c0d6459567f22b8da"
+      }
+    },
+    {
+      "index": 107,
+      "text": "    have m39 : (Q 39).take 9\u2208oneAt39 \u2228\n      (Q 39).take 10\u2208twoAt39 := by\n",
+      "pin": {
+        "git_blob": "b85ffbb78752aa2f65cf01af880607831073c54a",
+        "bytes": 80,
+        "sha256": "48083ea2469f297425d4d699cbd9d97c0a0a70a57bd434f0259302842050af6d"
+      }
+    },
+    {
+      "index": 108,
+      "text": "      rcases m38 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "a255b6dc6b698f36fb43f7a85915fcedfe5d9ca5",
+        "bytes": 34,
+        "sha256": "614504f96893c85296d2147ee8f41fc5e03aa94e550cecec14a2cc1fa555a523"
+      }
+    },
+    {
+      "index": 109,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 38 (by decide)\n",
+      "pin": {
+        "git_blob": "d9f32e3b55bcd9218c169a3d91904738a18db14e",
+        "bytes": 81,
+        "sha256": "ce9454fda4886bc0d9cecd29900b06eeab75d6e1017cd1c6951d9a14a01da377"
+      }
+    },
+    {
+      "index": 110,
+      "text": "          9 (by decide) (by omega) oneAt38 oneTree39 (oneGuard 39)\n",
+      "pin": {
+        "git_blob": "53e5a59f01a6ac75410f9c2736a2bcdb631b0578",
+        "bytes": 67,
+        "sha256": "97861e92faf1203b3875a9336ae0bdda30faf0957655389a8af4a1f129be5ef2"
+      }
+    },
+    {
+      "index": 111,
+      "text": "          hOne g39 oneStep38)\n",
+      "pin": {
+        "git_blob": "ed1349357a559cc72e9113c08980b7aa2c87fdc5",
+        "bytes": 30,
+        "sha256": "ebb1f250aefa4dc0a48ab3c141cdff55e185ab2d4e46453a6687777839a69f09"
+      }
+    },
+    {
+      "index": 112,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 38 (by decide)\n",
+      "pin": {
+        "git_blob": "f320537d0c162fb9c035fe6827d1828bb6a2ec25",
+        "bytes": 84,
+        "sha256": "a313c4ca780c4a1685c5965c2774a749312f7a2ebd9c8dd07170f4cc9adcad63"
+      }
+    },
+    {
+      "index": 113,
+      "text": "          10 (by decide) (by omega) twoAt38 oneTree39 twoTree39\n",
+      "pin": {
+        "git_blob": "bff5957c77d3526c1f5688447afc0675f3b78c23",
+        "bytes": 64,
+        "sha256": "4bc07e4b60a4b34ecde41cbc90d1387f8f85f19a206c2e07d5c326dddb566ff0"
+      }
+    },
+    {
+      "index": 114,
+      "text": "          (oneGuard 39) hTwo g39 twoStep38\n",
+      "pin": {
+        "git_blob": "033765e85d1b7dd5dfd5bf0271fbfa13e9f261d7",
+        "bytes": 43,
+        "sha256": "e125e477de16fc72eeafa019320f702f20ba609b25eef43460949242454d1c00"
+      }
+    },
+    {
+      "index": 115,
+      "text": "    have m40 : (Q 40).take 9\u2208oneAt40 \u2228\n      (Q 40).take 10\u2208twoAt40 := by\n",
+      "pin": {
+        "git_blob": "f563768c81c3af049699ca71faeb9176d8939c24",
+        "bytes": 80,
+        "sha256": "5ff9184f6ea03b280495a3d5813faa1f211e6b2252a4235bde727225e52006be"
+      }
+    },
+    {
+      "index": 116,
+      "text": "      rcases m39 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "ed7bf5a9de6bd634c119fe7b5559e866a1bbacf2",
+        "bytes": 34,
+        "sha256": "c83a5304ac1e4201820c44df9f303f43119ece063e2e43fc151b1631e97a3940"
+      }
+    },
+    {
+      "index": 117,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 39 (by decide)\n",
+      "pin": {
+        "git_blob": "f10e990c4c5cd44a51c4b1c75a08fd6c99e13be4",
+        "bytes": 81,
+        "sha256": "f4563b0679c5d42b4a16137079f6f9f13739caccf4eacadc60c96742c97e4bbc"
+      }
+    },
+    {
+      "index": 118,
+      "text": "          9 (by decide) (by omega) oneAt39 oneTree40 (oneGuard 40)\n",
+      "pin": {
+        "git_blob": "cc550667f2a38063fa4893a4ee89efd16bbc31c1",
+        "bytes": 67,
+        "sha256": "495c74dd94a07f7107adffd75fa3f352d7bcc1a6631b74e5282215e811165275"
+      }
+    },
+    {
+      "index": 119,
+      "text": "          hOne g40 oneStep39)\n",
+      "pin": {
+        "git_blob": "36aa9d60f45569efbdbb87f013b9f5dfeeaec76e",
+        "bytes": 30,
+        "sha256": "aa991cab3606d2642bb161e6326f951164253aaba72a71c53a9873aa8349a2ac"
+      }
+    },
+    {
+      "index": 120,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 39 (by decide)\n",
+      "pin": {
+        "git_blob": "6ceb447c4eec8c71d0f2c08693c6b44fd7533501",
+        "bytes": 84,
+        "sha256": "32dc73f3e80a246411fc578a37dff95a38baf2b758864030f9543d98ee790f5b"
+      }
+    },
+    {
+      "index": 121,
+      "text": "          10 (by decide) (by omega) twoAt39 oneTree40 twoTree40\n",
+      "pin": {
+        "git_blob": "369b3dd251d7fd93b5aaa7776b63e233e736815b",
+        "bytes": 64,
+        "sha256": "8a4d170010ea0312b5ae8db942f48dd2d6081c238b6b17b37fc5949d39e6ffb3"
+      }
+    },
+    {
+      "index": 122,
+      "text": "          (oneGuard 40) hTwo g40 twoStep39\n",
+      "pin": {
+        "git_blob": "3fed450b5d4420adcfedd7a1bb9587ef3395dd42",
+        "bytes": 43,
+        "sha256": "0f1bf2f3855203a21f105b7384fb623d1f12a14b6e8d9f7da8cf34e4509f680e"
+      }
+    },
+    {
+      "index": 123,
+      "text": "    have m41 : (Q 41).take 8\u2208oneAt41 \u2228\n      (Q 41).take 9\u2208twoAt41 := by\n",
+      "pin": {
+        "git_blob": "1bcd59210491c9bbddc70c9e02835834b842a38f",
+        "bytes": 79,
+        "sha256": "ac1d15186b61a437020fc891d7926a8faeace60e69e332deb8f8575302ab2faa"
+      }
+    },
+    {
+      "index": 124,
+      "text": "      rcases m40 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "2a3e8e8b203f921eb8d583b4e1328b3c3d90785b",
+        "bytes": 34,
+        "sha256": "eb8cd18cc3beb438d821102df2d81647ecea68df40175500a68ae9f72393f88d"
+      }
+    },
+    {
+      "index": 125,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 40 (by decide)\n",
+      "pin": {
+        "git_blob": "0fb177039b11a69e072f6904c0edc08f3c8b1465",
+        "bytes": 81,
+        "sha256": "a4ce883c8bf4d86ef5758b20f15854e35b3f4a761882ca1ab0a15c76796d2562"
+      }
+    },
+    {
+      "index": 126,
+      "text": "          9 (by decide) (by omega) oneAt40 oneTree41 (oneGuard 41)\n",
+      "pin": {
+        "git_blob": "ebfc7fe2985f67ec08dea80412cf9d55de76b26f",
+        "bytes": 67,
+        "sha256": "8bc8cb2d7163d5f17a27c63fc6409fb9990cca91e5b0b8e10aa27ca8249f765b"
+      }
+    },
+    {
+      "index": 127,
+      "text": "          hOne g41 oneStep40)\n",
+      "pin": {
+        "git_blob": "be3f77b9113f10e76fe85a8869db6cee09bbc2a5",
+        "bytes": 30,
+        "sha256": "4f3431f5eed0ff6799c2bc475b8ace782612480863fb79f0fe7c7ce77118ef15"
+      }
+    },
+    {
+      "index": 128,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 40 (by decide)\n",
+      "pin": {
+        "git_blob": "4f1fad3e270cdacd1d5d9e72dd2c672f5f0146e5",
+        "bytes": 84,
+        "sha256": "c0e16745533dba58817bc9b1ba3c2cfa0e25f27997175106b6918be151c575b4"
+      }
+    },
+    {
+      "index": 129,
+      "text": "          10 (by decide) (by omega) twoAt40 oneTree41 twoTree41\n",
+      "pin": {
+        "git_blob": "d84670c44b5eea89e2af105a748ae8b19822e091",
+        "bytes": 64,
+        "sha256": "02d78f395d2da6122a3a918f64642c8f0d15877f96753360f16ac6880caa7ddc"
+      }
+    },
+    {
+      "index": 130,
+      "text": "          (oneGuard 41) hTwo g41 twoStep40\n",
+      "pin": {
+        "git_blob": "8b32abfa0ce85e8f52bfe6f8c2c27911a3af6bd9",
+        "bytes": 43,
+        "sha256": "6d64235b68bb98554d8e9bae0f2f13ed651d1cd3878a55adf55713523a139820"
+      }
+    },
+    {
+      "index": 131,
+      "text": "    have m42 : (Q 42).take 8\u2208oneAt42 \u2228\n      (Q 42).take 9\u2208twoAt42 := by\n",
+      "pin": {
+        "git_blob": "2774626737f9fcff92c4c937b252cfd0c175e9cd",
+        "bytes": 79,
+        "sha256": "39235ec6cf17a4cb571ecd3e25dd30526f7dfd40faa51654e07acab3203c5838"
+      }
+    },
+    {
+      "index": 132,
+      "text": "      rcases m41 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "9b3b6057498dcdd29ab7d9d687eed7d90f262200",
+        "bytes": 34,
+        "sha256": "9e7ebb151ac9bafebd96074da332c20e87aefdd9eb06423367fe74f5d5cac48a"
+      }
+    },
+    {
+      "index": 133,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 41 (by decide)\n",
+      "pin": {
+        "git_blob": "67dc281c2fc3f05bce5852b2a5196b29138b32c8",
+        "bytes": 81,
+        "sha256": "3ca01332bc5d3ac293d685a17bf77f3e450ae46727be9c12729826e32d179913"
+      }
+    },
+    {
+      "index": 134,
+      "text": "          8 (by decide) (by omega) oneAt41 oneTree42 (oneGuard 42)\n",
+      "pin": {
+        "git_blob": "19e3ff321a30fa38138ebd7bce906dc98a184d3f",
+        "bytes": 67,
+        "sha256": "a0ffc50fbd43c08a869b39a40038509ffcafb1f66e0e989f6018f328d5acdf0d"
+      }
+    },
+    {
+      "index": 135,
+      "text": "          hOne g42 oneStep41)\n",
+      "pin": {
+        "git_blob": "6bac8ebb388f486b41b04bfa9e22767a160ff413",
+        "bytes": 30,
+        "sha256": "f44fd308c7f67d59a69b0b911baffa263bbd46670a523a39656b5f38348b600a"
+      }
+    },
+    {
+      "index": 136,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 41 (by decide)\n",
+      "pin": {
+        "git_blob": "e258dc6e26f70067d814f9f56ea1d33b5b1afaba",
+        "bytes": 84,
+        "sha256": "989d32be0f6310c0b98754ca7b10150fc6ece68acbf9ddf79aebc06b7f2b3204"
+      }
+    },
+    {
+      "index": 137,
+      "text": "          9 (by decide) (by omega) twoAt41 oneTree42 twoTree42\n",
+      "pin": {
+        "git_blob": "889b342ee840787acbc7c2f695f0f3f4f018ee36",
+        "bytes": 63,
+        "sha256": "1bb988640b33a59a953e2a1eb47271a12c1d16bfd4cbd828e1feeddcaa609f02"
+      }
+    },
+    {
+      "index": 138,
+      "text": "          (oneGuard 42) hTwo g42 twoStep41\n",
+      "pin": {
+        "git_blob": "7da4d203b2bf984a112e81162390d7f1e087e2de",
+        "bytes": 43,
+        "sha256": "c8fe35949853ff901205a67daae53f34e64c43bec893eb5e12e7d3376a1be71b"
+      }
+    },
+    {
+      "index": 139,
+      "text": "    have m43 : (Q 43).take 8\u2208oneAt43 \u2228\n      (Q 43).take 9\u2208twoAt43 := by\n",
+      "pin": {
+        "git_blob": "cf3ab7099a4a7d1e4dca12846933342b25f6fe72",
+        "bytes": 79,
+        "sha256": "d2d2eec416884bbfeed9b8a57bdb2b09c20cec8f4592a13eee2e8f7fdd91af6a"
+      }
+    },
+    {
+      "index": 140,
+      "text": "      rcases m42 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "69cf75d641de20a5d5661af039653c78a4500e53",
+        "bytes": 34,
+        "sha256": "cc3e05cc604f8e7627f1968ba1575bc45af2b22991d6cfb1b4366568bdd5f478"
+      }
+    },
+    {
+      "index": 141,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 42 (by decide)\n",
+      "pin": {
+        "git_blob": "3a52243965b998a674cda6835888b3d565f83ad5",
+        "bytes": 81,
+        "sha256": "90ef5db44e5caf1d335508886d3d2d53bbc7c0fa0023d5c3d77505be9eaa2e8d"
+      }
+    },
+    {
+      "index": 142,
+      "text": "          8 (by decide) (by omega) oneAt42 oneTree43 (oneGuard 43)\n",
+      "pin": {
+        "git_blob": "d2d1cf2cb03f26a47922cbf8b7ad012f1520d65b",
+        "bytes": 67,
+        "sha256": "615938ca4be14878e0c12cd8c6cd3b43c0a80ef053259b0504b3f8930f2fed1a"
+      }
+    },
+    {
+      "index": 143,
+      "text": "          hOne g43 oneStep42)\n",
+      "pin": {
+        "git_blob": "cc7b4c02f1049225c75f8c064314608b3a0f5c32",
+        "bytes": 30,
+        "sha256": "be83c76992240a9bbdf3426c63c8e9790533ad2b37a517ba72b02d4f4a8b2067"
+      }
+    },
+    {
+      "index": 144,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 42 (by decide)\n",
+      "pin": {
+        "git_blob": "e676457e068fc84c068a9324da2e7490130b6661",
+        "bytes": 84,
+        "sha256": "bc8df6306ef9d4c2d254d93fded72975bb5d65dfdb112052f292f2939a7a32b2"
+      }
+    },
+    {
+      "index": 145,
+      "text": "          9 (by decide) (by omega) twoAt42 oneTree43 twoTree43\n",
+      "pin": {
+        "git_blob": "ec753c3fc45a39b38909fbcef3ab601453824c28",
+        "bytes": 63,
+        "sha256": "b6e6037ff814a18a4648a9faf8ad9c9a07c2e79bd3a085a93a73df0710d54ddf"
+      }
+    },
+    {
+      "index": 146,
+      "text": "          (oneGuard 43) hTwo g43 twoStep42\n",
+      "pin": {
+        "git_blob": "d925c0a49f0093944a9ffe260d3c1e4a38f29fc4",
+        "bytes": 43,
+        "sha256": "cfc2b3ed86d1344680a02397328e18cf8bc83b4bb6cb0f50fe52c535ff07e81d"
+      }
+    },
+    {
+      "index": 147,
+      "text": "    have m44 : (Q 44).take 8\u2208oneAt44 \u2228\n      (Q 44).take 9\u2208twoAt44 := by\n",
+      "pin": {
+        "git_blob": "5697521450e7cf470bf723da245a0d164320c6d8",
+        "bytes": 79,
+        "sha256": "415a61603cd07af11331a0068e2c28c143aaa66786f4f96d21429b7c4c6d6a6b"
+      }
+    },
+    {
+      "index": 148,
+      "text": "      rcases m43 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "ea16d5843ce690e7a5709324284c572e6949d96e",
+        "bytes": 34,
+        "sha256": "1dc6c84f3d4b90f3fea4229cc1d8ae084ba9aa936cd1b2912eecd3e321568b00"
+      }
+    },
+    {
+      "index": 149,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 43 (by decide)\n",
+      "pin": {
+        "git_blob": "3f85772a0dc86a5d481e6fd1d2e459242cb38e9f",
+        "bytes": 81,
+        "sha256": "a9d9c03b26b0f13e99dfa96215fd2ca6e5b7bfb675c680c7ba922a1299fc3f59"
+      }
+    },
+    {
+      "index": 150,
+      "text": "          8 (by decide) (by omega) oneAt43 oneTree44 (oneGuard 44)\n",
+      "pin": {
+        "git_blob": "4045626ed83935f431bb5f6f96a4544b9ea66841",
+        "bytes": 67,
+        "sha256": "f73d376274e3c735ebfc37b883fff45cdac81635bc07cb732e9bee3c00bd250c"
+      }
+    },
+    {
+      "index": 151,
+      "text": "          hOne g44 oneStep43)\n",
+      "pin": {
+        "git_blob": "9fb7c7c54b48c7f2d61c74ada492c9bfc9dc1106",
+        "bytes": 30,
+        "sha256": "6b10a04fcefbc8cdd8e378f133a45fc8f46ca61904cd301fd6acc73ed5234199"
+      }
+    },
+    {
+      "index": 152,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 43 (by decide)\n",
+      "pin": {
+        "git_blob": "3c740e5badbe75d891d92fc6c97f61098e623814",
+        "bytes": 84,
+        "sha256": "f9695af2096eb729f81f3f2a2248d96f33fe5fd4c0cecbbaa79c7f7c2982bb08"
+      }
+    },
+    {
+      "index": 153,
+      "text": "          9 (by decide) (by omega) twoAt43 oneTree44 twoTree44\n",
+      "pin": {
+        "git_blob": "35ea1a00c20dccb6ee711b8ae7d20a581d5462a0",
+        "bytes": 63,
+        "sha256": "92a92eedfdc2cc3cc893d221b659a70107c3827ac722e51b92dd70fee33ea966"
+      }
+    },
+    {
+      "index": 154,
+      "text": "          (oneGuard 44) hTwo g44 twoStep43\n",
+      "pin": {
+        "git_blob": "774523e0c5154b40b283078ac9f609710fb875d8",
+        "bytes": 43,
+        "sha256": "52bb80452d60af6acf07d355cd0c6f49a883faa39106f4a0422c1fe0a08a10cd"
+      }
+    },
+    {
+      "index": 155,
+      "text": "    have m45 : (Q 45).take 7\u2208oneAt45 \u2228\n      (Q 45).take 8\u2208twoAt45 := by\n",
+      "pin": {
+        "git_blob": "3cbe221bedd5693ea8fc5154f6c7767d7056174f",
+        "bytes": 79,
+        "sha256": "00aef7ba465f90f63345e94a8b366c0a1822ea8a5b4c790e673dfb44ccde8025"
+      }
+    },
+    {
+      "index": 156,
+      "text": "      rcases m44 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "059b74e87900126c8affd500a1eae13504b90abe",
+        "bytes": 34,
+        "sha256": "06837aeb47509d55a84c8c9458787cca39a04930fdfdbaab14c137a29643f46b"
+      }
+    },
+    {
+      "index": 157,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 44 (by decide)\n",
+      "pin": {
+        "git_blob": "16c69a9d510235faf73bc8e5a690f8691b939081",
+        "bytes": 81,
+        "sha256": "e9471121a11837a455d0791e02c60a591a96de3e1c19f87da32cba8440af5eb1"
+      }
+    },
+    {
+      "index": 158,
+      "text": "          8 (by decide) (by omega) oneAt44 oneTree45 (oneGuard 45)\n",
+      "pin": {
+        "git_blob": "cce62ed22d830d9a1d1eb92f5f778d78c03250d6",
+        "bytes": 67,
+        "sha256": "cae2cfd209a409a3864c5d2d3038479b84a3f6727d8e4f95dddb426d1398e485"
+      }
+    },
+    {
+      "index": 159,
+      "text": "          hOne g45 oneStep44)\n",
+      "pin": {
+        "git_blob": "71594e8e0610eabdb6f02ac0a4534a585a94beef",
+        "bytes": 30,
+        "sha256": "d5b2f954248dd3b940d37a23346690f1fff1f449cddc2f20cebfa8c4c9123828"
+      }
+    },
+    {
+      "index": 160,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 44 (by decide)\n",
+      "pin": {
+        "git_blob": "7c825dd0bdca28d68ca07675d16fdb8db866ebc4",
+        "bytes": 84,
+        "sha256": "67d449a0d2bd1c473e7d2407356c75fe94617cc891b92db691510e72da6d544a"
+      }
+    },
+    {
+      "index": 161,
+      "text": "          9 (by decide) (by omega) twoAt44 oneTree45 twoTree45\n",
+      "pin": {
+        "git_blob": "340b2427131779186d74f1b14d6f56719fcaa531",
+        "bytes": 63,
+        "sha256": "36c9c66fd57a41fd5240d7f90581c71b5a807af43fc13731b3a4f8426482f6c9"
+      }
+    },
+    {
+      "index": 162,
+      "text": "          (oneGuard 45) hTwo g45 twoStep44\n",
+      "pin": {
+        "git_blob": "c32a9b7c07d73796f3bfe2c8c91834a7ffd27816",
+        "bytes": 43,
+        "sha256": "a0f2eaebf41d1e369450f662afc15e69c2d3c28cd045f750b77bc0b667550894"
+      }
+    },
+    {
+      "index": 163,
+      "text": "    have m46 : (Q 46).take 7\u2208oneAt46 \u2228\n      (Q 46).take 8\u2208twoAt46 := by\n",
+      "pin": {
+        "git_blob": "ec8f7a2efae3b299946ef09cbbadeaa164ad88b0",
+        "bytes": 79,
+        "sha256": "7ec3c5883040f776a1ac6c21336aac93d3238b8386cb2fbf1e83ada530b67ba6"
+      }
+    },
+    {
+      "index": 164,
+      "text": "      rcases m45 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "fea2558a3e139e545854139eaad4a416eb44f603",
+        "bytes": 34,
+        "sha256": "b7fcbdd7f36764d844893e5f3750e8f54eba97e4245a33cb47c02bb0bee3707f"
+      }
+    },
+    {
+      "index": 165,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 45 (by decide)\n",
+      "pin": {
+        "git_blob": "5f77a3db2b834a4a1a1930a59dcaf4581ea7d602",
+        "bytes": 81,
+        "sha256": "facd40a9e020dbc6e702f46b04dc7086a922d6e59568d8c622707356b3b9dced"
+      }
+    },
+    {
+      "index": 166,
+      "text": "          7 (by decide) (by omega) oneAt45 oneTree46 (oneGuard 46)\n",
+      "pin": {
+        "git_blob": "c50e601cfc2f82a2638b853c40f74680d8aaabca",
+        "bytes": 67,
+        "sha256": "8bf686b52f1d1385eef1d96dcad4b7b380b7308172d00c25b5203ce1d91c07ef"
+      }
+    },
+    {
+      "index": 167,
+      "text": "          hOne g46 oneStep45)\n",
+      "pin": {
+        "git_blob": "4d3c75b89c7d6f3cbf03622707ca4e4e9faa1d67",
+        "bytes": 30,
+        "sha256": "aac3b07cf5d1ff6668a8a81ab20169047a0195a9060f2f96a63be001f17f6f97"
+      }
+    },
+    {
+      "index": 168,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 45 (by decide)\n",
+      "pin": {
+        "git_blob": "0645075834e8395c51c85ba8a18cfa94ef3e8233",
+        "bytes": 84,
+        "sha256": "bf9b1b9af60db3d165cf9ff168c54da833d677c00265cb717b6398b792fe252d"
+      }
+    },
+    {
+      "index": 169,
+      "text": "          8 (by decide) (by omega) twoAt45 oneTree46 twoTree46\n",
+      "pin": {
+        "git_blob": "742776742e9302ef27b361f3c3f1a29e9c3c00b4",
+        "bytes": 63,
+        "sha256": "d4fb3a08b9f65a48f87f4552ceee6b47abfcfc514ab93e0faf8fb39d6e298016"
+      }
+    },
+    {
+      "index": 170,
+      "text": "          (oneGuard 46) hTwo g46 twoStep45\n",
+      "pin": {
+        "git_blob": "a0d90bb2ea4fea62f1c00e8fbaeb1bc1eaca5338",
+        "bytes": 43,
+        "sha256": "0473d1f6099106cf4a219e10102499190ff778412dd1e4ba7a3ba81db7331302"
+      }
+    },
+    {
+      "index": 171,
+      "text": "    have m47 : (Q 47).take 7\u2208oneAt47 \u2228\n      (Q 47).take 8\u2208twoAt47 := by\n",
+      "pin": {
+        "git_blob": "6aad3f6ced819a0d8dcc86d5bbb6c32beb4e371d",
+        "bytes": 79,
+        "sha256": "6cf47b26aed19bf6bdb297f03aa00ed6b543babaaec102ea609b1378e45e4cc1"
+      }
+    },
+    {
+      "index": 172,
+      "text": "      rcases m46 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "b5a490b96ccd764f737592d123d87e3176413ffa",
+        "bytes": 34,
+        "sha256": "25e5d864fc805ec5334c86bbb8b04606e96d9d3d0e25755ebb5878df0d7e549f"
+      }
+    },
+    {
+      "index": 173,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 46 (by decide)\n",
+      "pin": {
+        "git_blob": "e9dd774bfebecfe1e28a42389f3fff3750a2b3e1",
+        "bytes": 81,
+        "sha256": "aeaedab9069485102384b8481d5d8a6d700fb9fe65fe273f4a58f3b874af01e3"
+      }
+    },
+    {
+      "index": 174,
+      "text": "          7 (by decide) (by omega) oneAt46 oneTree47 (oneGuard 47)\n",
+      "pin": {
+        "git_blob": "3ac1c0dca96f01f1961364909639ba7fbe6edfe6",
+        "bytes": 67,
+        "sha256": "95d1e0e73f4819ebf15bf210ab007708b9d91649ddaadd6957d14eb489897b07"
+      }
+    },
+    {
+      "index": 175,
+      "text": "          hOne g47 oneStep46)\n",
+      "pin": {
+        "git_blob": "b9e56e31738a6a8b48a9aa64d19c295ff5c2f96b",
+        "bytes": 30,
+        "sha256": "499dc506853ce5b398af77bde545e9b4cf03f306dd91fd52d8774f5d6160e56f"
+      }
+    },
+    {
+      "index": 176,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 46 (by decide)\n",
+      "pin": {
+        "git_blob": "ff8a831c132d292e8718687b79362aa979267db1",
+        "bytes": 84,
+        "sha256": "434be7e25e2bb30ba4628d0d9729173a1c138773a02b98fe92d49be195d656df"
+      }
+    },
+    {
+      "index": 177,
+      "text": "          8 (by decide) (by omega) twoAt46 oneTree47 twoTree47\n",
+      "pin": {
+        "git_blob": "895f70afea81718242d482dffd04955c0fb9e365",
+        "bytes": 63,
+        "sha256": "83318a6a70bd1e5e6b6053fc48cade61cbfc4091fe687a72ecde51b97da8ec0e"
+      }
+    },
+    {
+      "index": 178,
+      "text": "          (oneGuard 47) hTwo g47 twoStep46\n",
+      "pin": {
+        "git_blob": "a9eb8f7dc162c8271b74a4073094c57696327867",
+        "bytes": 43,
+        "sha256": "6cd75663fd790791d680ecfa88bd39198e929d651c06a931a16b755ea7725b67"
+      }
+    },
+    {
+      "index": 179,
+      "text": "    have m48 : (Q 48).take 7\u2208oneAt48 \u2228\n      (Q 48).take 8\u2208twoAt48 := by\n",
+      "pin": {
+        "git_blob": "0453f8273ede616b73f3cf9a6b8b22cc31d3b526",
+        "bytes": 79,
+        "sha256": "aa95bca320330d5b09a14a88c3a347db5b02de48aeefbaf3e04eed55d59bde8d"
+      }
+    },
+    {
+      "index": 180,
+      "text": "      rcases m47 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "fd1e17e8cc8568f30b7fa411d1f5c177a2254412",
+        "bytes": 34,
+        "sha256": "bf0c6de7db59cccf1fd8c6df411602c568d78023f3eacd160de795983df6288b"
+      }
+    },
+    {
+      "index": 181,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 47 (by decide)\n",
+      "pin": {
+        "git_blob": "3d20b65c673fd7c1ed5419e45423418be56d898e",
+        "bytes": 81,
+        "sha256": "24c124faf4f7232fbb02e9e94a0adf0532ccf4ff2b662651139811262ad64828"
+      }
+    },
+    {
+      "index": 182,
+      "text": "          7 (by decide) (by omega) oneAt47 oneTree48 (oneGuard 48)\n",
+      "pin": {
+        "git_blob": "7bed65e5184e558bfe4ada20301417ed4025ad0b",
+        "bytes": 67,
+        "sha256": "7d0c8004d41d783339b07e871fab4351e813c0496b16f43a24a565a5d75d3d10"
+      }
+    },
+    {
+      "index": 183,
+      "text": "          hOne g48 oneStep47)\n",
+      "pin": {
+        "git_blob": "9fac46abb53b599e42e6f08b75c91c260870e458",
+        "bytes": 30,
+        "sha256": "6e9f55297fcc44ffe8c86cdb79acf26bbed4dc1a27aa3da982e90df5ff8f83d6"
+      }
+    },
+    {
+      "index": 184,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 47 (by decide)\n",
+      "pin": {
+        "git_blob": "68f3db4cc3ff4284c81db84543e79fbded4a2c9d",
+        "bytes": 84,
+        "sha256": "e2d1c5bd161c42e7f1af5e80db646ad4a9aa2ed02f0e98399c3be817f543a8de"
+      }
+    },
+    {
+      "index": 185,
+      "text": "          8 (by decide) (by omega) twoAt47 oneTree48 twoTree48\n",
+      "pin": {
+        "git_blob": "14508e83b2bbc8189c1d9cb08d8f11fa581266b8",
+        "bytes": 63,
+        "sha256": "a7de547a3cf2cab1d052e2e4c4ec1fe7237b566b45890defd5d667e456c76dc7"
+      }
+    },
+    {
+      "index": 186,
+      "text": "          (oneGuard 48) hTwo g48 twoStep47\n",
+      "pin": {
+        "git_blob": "d16736f5ff4e72b044524cd0ceba2aac31e33a30",
+        "bytes": 43,
+        "sha256": "df971a0c1759ac1e1b9439bd1329f53b9b14a2fdce7eb9611cc4ff9c1aa3c0da"
+      }
+    },
+    {
+      "index": 187,
+      "text": "    have m49 : (Q 49).take 6\u2208oneAt49 \u2228\n      (Q 49).take 7\u2208twoAt49 := by\n",
+      "pin": {
+        "git_blob": "355101fc8c6369dd1d5c8bf1c9c2e27edb6332fd",
+        "bytes": 79,
+        "sha256": "ab6e746be152be0c22c27a6a7f96eec8254022f905e06478c90117b98b3850bd"
+      }
+    },
+    {
+      "index": 188,
+      "text": "      rcases m48 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "011ccc99c0957ec770e0efb65f73f26dbc1e4a94",
+        "bytes": 34,
+        "sha256": "44550a44abd05467ad90bd3b642f99e0a930606885b6fa5f3eacee4c29eeb2b3"
+      }
+    },
+    {
+      "index": 189,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 48 (by decide)\n",
+      "pin": {
+        "git_blob": "6ad659a94f2e600108d5e6201bca3c3f8acd6134",
+        "bytes": 81,
+        "sha256": "af0ea8394bda762d18d3c9e73993ca17459881c9a315a54000be6a1c8af3d155"
+      }
+    },
+    {
+      "index": 190,
+      "text": "          7 (by decide) (by omega) oneAt48 oneTree49 (oneGuard 49)\n",
+      "pin": {
+        "git_blob": "e22a65c105e2804417d731e88913010903e46622",
+        "bytes": 67,
+        "sha256": "955da31e1ec74ec25c480a6cb9ded9c0853777da6fb4af5012ed81feaf574aee"
+      }
+    },
+    {
+      "index": 191,
+      "text": "          hOne g49 oneStep48)\n",
+      "pin": {
+        "git_blob": "a531ac5bf9981306d6c8dda4f609bb89ec03eeb4",
+        "bytes": 30,
+        "sha256": "9f4e846debe224af8a56ae70665f534b0ed6b7731fd0ecb038bffa2fd562a322"
+      }
+    },
+    {
+      "index": 192,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 48 (by decide)\n",
+      "pin": {
+        "git_blob": "ca0053e7ad059000cd5dc3a32b27504a18ccc7a3",
+        "bytes": 84,
+        "sha256": "6a64bd45f2e79e1dd79a7dc0f3db51c70043b3c125b00d0921772ecd73f24336"
+      }
+    },
+    {
+      "index": 193,
+      "text": "          8 (by decide) (by omega) twoAt48 oneTree49 twoTree49\n",
+      "pin": {
+        "git_blob": "a7f3b3763c7ae2ae99303534a4f7db96a97d91a9",
+        "bytes": 63,
+        "sha256": "ce59695bc931e4cd3dc9ff1fb3f52c8ef85eea046a6d7b248f3fbc7e8280fcb9"
+      }
+    },
+    {
+      "index": 194,
+      "text": "          (oneGuard 49) hTwo g49 twoStep48\n",
+      "pin": {
+        "git_blob": "0006828afefa079bc1c8454fc9f6781f30aa6de1",
+        "bytes": 43,
+        "sha256": "f3b91728717d58171f4c0d095e4c7da0c1dfd2864e4cea51e4778fcaa63f6144"
+      }
+    },
+    {
+      "index": 195,
+      "text": "    have m50 : (Q 50).take 6\u2208oneAt50 \u2228\n      (Q 50).take 7\u2208twoAt50 := by\n",
+      "pin": {
+        "git_blob": "329f9d2a159f9eb603a6974c9b7311a63dfb33ff",
+        "bytes": 79,
+        "sha256": "4bb450813bee41a0afbf6715b04b8061cd7e156d03d1013365afbf0b17b5d545"
+      }
+    },
+    {
+      "index": 196,
+      "text": "      rcases m49 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "c997aba4fba1792c9506a970981e0217595c6fe0",
+        "bytes": 34,
+        "sha256": "7da19b655db13abb833bd6d67a672f0b9bf1b6fcdb5ed1aa30e24090a1024d26"
+      }
+    },
+    {
+      "index": 197,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 49 (by decide)\n",
+      "pin": {
+        "git_blob": "ffba152f07415c82268adabbc4affc4c7c24a123",
+        "bytes": 81,
+        "sha256": "a63cf000ab23a78078e03d210bd4a076d55f5b6cc67e9b604dfe0f18494fa2ab"
+      }
+    },
+    {
+      "index": 198,
+      "text": "          6 (by decide) (by omega) oneAt49 oneTree50 (oneGuard 50)\n",
+      "pin": {
+        "git_blob": "f3aa926f9a733de1cc90cff8ef771ba973dd3bd6",
+        "bytes": 67,
+        "sha256": "9c55dcd3003123ea1b518f7a71d183c763948042966ca7aea8dc130b2b992f6c"
+      }
+    },
+    {
+      "index": 199,
+      "text": "          hOne g50 oneStep49)\n",
+      "pin": {
+        "git_blob": "9585677df943b934995a2416e3284493d53a853c",
+        "bytes": 30,
+        "sha256": "b349ad24277f8762b3c244ac98066bbed38b2e0f4060281f6f9a0efd401c0a08"
+      }
+    },
+    {
+      "index": 200,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 49 (by decide)\n",
+      "pin": {
+        "git_blob": "21767627429f37f0df508aebc3575e0de4e90306",
+        "bytes": 84,
+        "sha256": "72732eaeb1f54576af5a67418855300ebd50f135ae24a3492dd773bc83cf75d4"
+      }
+    },
+    {
+      "index": 201,
+      "text": "          7 (by decide) (by omega) twoAt49 oneTree50 twoTree50\n",
+      "pin": {
+        "git_blob": "0a66a7edcb328443cc1d71de064d7df2ca8d1572",
+        "bytes": 63,
+        "sha256": "1b523a301c615321c3821a76c75123ea9bb94d040558d9d11403f229916721a8"
+      }
+    },
+    {
+      "index": 202,
+      "text": "          (oneGuard 50) hTwo g50 twoStep49\n",
+      "pin": {
+        "git_blob": "d5d6e54b325455155717e614e8a8e7a8f69442d3",
+        "bytes": 43,
+        "sha256": "26f69dccf8ac8620776d02f067ac546886682360a14d75c9dfd393a84ffdf5dd"
+      }
+    },
+    {
+      "index": 203,
+      "text": "    have m51 : (Q 51).take 6\u2208oneAt51 \u2228\n      (Q 51).take 7\u2208twoAt51 := by\n",
+      "pin": {
+        "git_blob": "631cebc25aac050f808ad435651132fd4edbdd64",
+        "bytes": 79,
+        "sha256": "42436efb7d994a2bc1dd935e74481b42ff484f97c205bfb8bd9a2b297e50bb53"
+      }
+    },
+    {
+      "index": 204,
+      "text": "      rcases m50 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "c27fe6ed669756beff7187fc2c23dc2f24e5324c",
+        "bytes": 34,
+        "sha256": "c4a3e251f19abf8c92c61926e01fa09fb6827076a2e331b9ddff4a5fba9af02b"
+      }
+    },
+    {
+      "index": 205,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 50 (by decide)\n",
+      "pin": {
+        "git_blob": "ccc51ca060a224bd87d4388feba727b57e35d3ec",
+        "bytes": 81,
+        "sha256": "83d96f2e575b72b2afe0b0f55779124204437399a3a19ae3cec300cf971e0d54"
+      }
+    },
+    {
+      "index": 206,
+      "text": "          6 (by decide) (by omega) oneAt50 oneTree51 (oneGuard 51)\n",
+      "pin": {
+        "git_blob": "6f99d63e36d59315375e4b980b5d85e197382e5a",
+        "bytes": 67,
+        "sha256": "474584f40a3f90bb6d69452f51a05eae3410f02a214dc3261cfbba3de49c913b"
+      }
+    },
+    {
+      "index": 207,
+      "text": "          hOne g51 oneStep50)\n",
+      "pin": {
+        "git_blob": "0429f81da9873a998b99be75cc5266977922201d",
+        "bytes": 30,
+        "sha256": "f18649561a033836a5e57d74191c12fff68deb84a541f8f6687a827d8f91afcf"
+      }
+    },
+    {
+      "index": 208,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 50 (by decide)\n",
+      "pin": {
+        "git_blob": "f7a4d99e827a8052b274f68b5e2d5ce24f40ebc0",
+        "bytes": 84,
+        "sha256": "c950e87c381ade82d5f8d377039ff300acc1efa4103c95858e409263d1609b85"
+      }
+    },
+    {
+      "index": 209,
+      "text": "          7 (by decide) (by omega) twoAt50 oneTree51 twoTree51\n",
+      "pin": {
+        "git_blob": "ee925984e8fcdddcc55e38ca136c56f7b91b0147",
+        "bytes": 63,
+        "sha256": "9ec1859a3e9aa496ead8fff9027207b4552e9700b06c29c5fab95f802a73f3e8"
+      }
+    },
+    {
+      "index": 210,
+      "text": "          (oneGuard 51) hTwo g51 twoStep50\n",
+      "pin": {
+        "git_blob": "042d14dba3afe0766adbf0647f02d5f4be9dbf32",
+        "bytes": 43,
+        "sha256": "1f1945f59dc1ea83e5c7a71941b63022988365eba159dbc935f8908cb1e50c83"
+      }
+    },
+    {
+      "index": 211,
+      "text": "    have m52 : (Q 52).take 6\u2208oneAt52 \u2228\n      (Q 52).take 7\u2208twoAt52 := by\n",
+      "pin": {
+        "git_blob": "0a893712e8ecd1632857f3350144accb5936ab4b",
+        "bytes": 79,
+        "sha256": "1e6138d17e71b5c32cd75a7c0075302f9cbbf424ec8619a3e4a1b1101401847d"
+      }
+    },
+    {
+      "index": 212,
+      "text": "      rcases m51 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "4412648f0417bef009df1a4757da9ffbd615fbbd",
+        "bytes": 34,
+        "sha256": "b2805963542edca297d74cbea49d10228cbd50feb149de28ce28948d09397a83"
+      }
+    },
+    {
+      "index": 213,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 51 (by decide)\n",
+      "pin": {
+        "git_blob": "d1ead29c5097d2d72803b0e92a4966e34d34c66e",
+        "bytes": 81,
+        "sha256": "d187063c18733400fb4625dd6f9e1333196f53d43738a128d6a1411796ce9d8c"
+      }
+    },
+    {
+      "index": 214,
+      "text": "          6 (by decide) (by omega) oneAt51 oneTree52 (oneGuard 52)\n",
+      "pin": {
+        "git_blob": "e2701635a0ca2980e689af995d564a84a59fc578",
+        "bytes": 67,
+        "sha256": "cb751e9f9f45f6c1c7fa3c64e4dc8a6cab53b862b90a9798f5355c3b58e7dd14"
+      }
+    },
+    {
+      "index": 215,
+      "text": "          hOne g52 oneStep51)\n",
+      "pin": {
+        "git_blob": "6138abcfda6c990ba9a801cfeaab843049595c87",
+        "bytes": 30,
+        "sha256": "be491ebc642890c73678fb45788ede2bd03db32a3408c78513bfe6173ff988d8"
+      }
+    },
+    {
+      "index": 216,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 51 (by decide)\n",
+      "pin": {
+        "git_blob": "92a8cfeefdca4fc9ca574b993ea1bb53afdabc7f",
+        "bytes": 84,
+        "sha256": "0abdce5a28c20aae9bc18a23481f007cd81c1ecf2021e7158b21f25ba94860a0"
+      }
+    },
+    {
+      "index": 217,
+      "text": "          7 (by decide) (by omega) twoAt51 oneTree52 twoTree52\n",
+      "pin": {
+        "git_blob": "14416fbd39c29fc038300777918450cb5694de53",
+        "bytes": 63,
+        "sha256": "2bd68c5acaf8c9135f51cfbd8275d5933c9e81f66543c1905aa1cfdfc68ff250"
+      }
+    },
+    {
+      "index": 218,
+      "text": "          (oneGuard 52) hTwo g52 twoStep51\n",
+      "pin": {
+        "git_blob": "e9afab310536679dc0486c32c0535d33b11540a1",
+        "bytes": 43,
+        "sha256": "50b521e5fe1311dc91a3082fd61f3a204cd7e3cb15836078e1b2d659b8b6a34a"
+      }
+    },
+    {
+      "index": 219,
+      "text": "    have m53 : (Q 53).take 5\u2208oneAt53 \u2228\n      (Q 53).take 6\u2208twoAt53 := by\n",
+      "pin": {
+        "git_blob": "25ef8b745dc7db7625b096e35f0a95deed34265d",
+        "bytes": 79,
+        "sha256": "87c32e4c636f53f7bbb1ee11d6b8cda182526ab7b63497b62ae5598ec07f16e3"
+      }
+    },
+    {
+      "index": 220,
+      "text": "      rcases m52 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "5308d25a31f2aca11e2549ebc2488fd0fcb121d0",
+        "bytes": 34,
+        "sha256": "571bcdc0e44db0efaa9019626ce725e2336b1b207c88f399294a5aebff73c472"
+      }
+    },
+    {
+      "index": 221,
+      "text": "      \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 52 (by decide)\n",
+      "pin": {
+        "git_blob": "bb960f8dcd2d7dcb7ad6520c7caca3c9086b43fc",
+        "bytes": 81,
+        "sha256": "ad56137f00ff8593909560f3d9a227fbf57137060be81ac72db904a896aa0acb"
+      }
+    },
+    {
+      "index": 222,
+      "text": "          6 (by decide) (by omega) oneAt52 oneTree53 (oneGuard 53)\n",
+      "pin": {
+        "git_blob": "e16d1ce532630677bd69098a9c0f797cec60f39d",
+        "bytes": 67,
+        "sha256": "11560dea0da79db0bad9cfb67e863886d763eeb57dab85c58c88c5169aa6da4f"
+      }
+    },
+    {
+      "index": 223,
+      "text": "          hOne g53 oneStep52)\n",
+      "pin": {
+        "git_blob": "ecce06926ec37b26f4c2d8888c02b0202cb5d519",
+        "bytes": 30,
+        "sha256": "0f13a33ec8918cb4715c5879ea2787675741210e6a74e8099521334541c9afe7"
+      }
+    },
+    {
+      "index": 224,
+      "text": "      \u00b7 exact caps_projected_forests_forward_mem width rows hc b hb 52 (by decide)\n",
+      "pin": {
+        "git_blob": "edaaf72c03ac7b50d6ff575a43298ec2bab80e75",
+        "bytes": 84,
+        "sha256": "53de0af621b0747e05b3eae48029b4679ebc18096b03d3cd18d05b3a38f2a2bf"
+      }
+    },
+    {
+      "index": 225,
+      "text": "          7 (by decide) (by omega) twoAt52 oneTree53 twoTree53\n",
+      "pin": {
+        "git_blob": "ef9b14de4ae5d9b5cea3066698aa7815fb35b606",
+        "bytes": 63,
+        "sha256": "46400a2c17b067a4551f09713dca57cb05cfe0a6b6d85cd19a0130ae9706af6c"
+      }
+    },
+    {
+      "index": 226,
+      "text": "          (oneGuard 53) hTwo g53 twoStep52\n",
+      "pin": {
+        "git_blob": "384b9668d56ebf1d0322144493d62c8c813c93e1",
+        "bytes": 43,
+        "sha256": "24faf7658c07bc2b55d91df3de1bc0754e8dae6e0c41cc0891915920147224e5"
+      }
+    },
+    {
+      "index": 227,
+      "text": "    rcases m53 with hOne | hTwo\n    \u00b7 simpa only [empty_one_53,List.not_mem_nil] using hOne\n    \u00b7 simpa only [empty_two_53,List.not_mem_nil] using hTwo\n  have facts22 := caps_three_column_row_facts width rows hc b hb 22 (by decide) 12 hw15\n  have facts23 := caps_three_column_row_facts width rows hc b hb 23 (by decide) 12 hw15\n  have bound22 := facts22.projected_le\n  have bound23 := facts23.projected_le\n  rw [\u2190facts22.projected_eq] at bound22\n  rw [\u2190facts23.projected_eq] at bound23\n  have carry22 : highCarry (b+22) (Q 22) 12=0 \u2228\n      highCarry (b+22) (Q 22) 12=1 := by omega\n  intro equal\n  have carry23 : highCarry (b+23) (Q 23) 12=0 \u2228\n      highCarry (b+23) (Q 23) 12=1 := by omega\n  rcases carry23 with h23 | h23\n  \u00b7 have h24 : highCarry (b+24) (Q 24) 12=0 := by omega\n    have prefix22 : (Q 22).take 12=seed22 := hcase.2.2.2\n    let x : Fin 19 := \u27e8(Q 22).getD 12 0,Nat.lt_succ_of_le facts22.first_le\u27e9\n    have prefix13 : (Q 22).take 13=seed22++[x.val] := by\n      have crop := congrArg (List.take 13) facts22.prefix_eq\n      rw [List.take_take,prefix22] at crop\n      exact crop\n    rcases carry22 with h22 | h22\n",
+      "pin": {
+        "git_blob": "5e08957febd70990d6ab7548f810fe57ae0b305b",
+        "bytes": 1138,
+        "sha256": "4d1b1ef96634cf1db2bf808bfe00966f4d0a4dc5ddcec52f3b8b50792cd13757"
+      }
+    },
+    {
+      "index": 228,
+      "text": "    \u00b7 have m22 : (Q 22).take 13\u2208forcedOne22_0At := by\n",
+      "pin": {
+        "git_blob": "f44192f8708c8ff6702b26372f742e098aed368b",
+        "bytes": 57,
+        "sha256": "27bd987c0015a4535e45a937da692dd1bfc425f1b85ca025e2e7cd34a3b167ef"
+      }
+    },
+    {
+      "index": 229,
+      "text": "        rw [prefix13]\n        exact forest_contains_mem _ _ (seed_one_zero x)\n",
+      "pin": {
+        "git_blob": "d64d3b24fa7e3bfcc701314df25a1f99b17d6785",
+        "bytes": 78,
+        "sha256": "564b07aeef4a58ffd23c77f3cec8665a70b204645154f865fe96646a6d0042e8"
+      }
+    },
+    {
+      "index": 230,
+      "text": "      have m23 : (Q 23).take 13\u2208forcedOne23_0At :=\n",
+      "pin": {
+        "git_blob": "cfdc8b6650489040a283057276ca7e883edc3bc5",
+        "bytes": 53,
+        "sha256": "14e3970acc89fc79339fd7e6ff4b1c43993cdea299c45f53a4e507cb202d9ab4"
+      }
+    },
+    {
+      "index": 231,
+      "text": "        caps_forced_one_forward_mem width rows hc b hb 22 (by decide)\n",
+      "pin": {
+        "git_blob": "d85f7ca29dcaac50f98b4d30663871174ddeab6a",
+        "bytes": 70,
+        "sha256": "da367457b0f78222893bd1e5e69a7bd0ba519127def7b79ddc0ee6694bfed2f9"
+      }
+    },
+    {
+      "index": 232,
+      "text": "          13 (by decide) (by omega) 0 forcedOne22_0At forcedOne23_0Tree m22\n",
+      "pin": {
+        "git_blob": "f0177a23ef8a346dc4751ede9c4e6d145a15093d",
+        "bytes": 76,
+        "sha256": "6bb42169e65d417e5edfdf8c36bd31f842b708c545b352ba7d648d03ec00d018"
+      }
+    },
+    {
+      "index": 233,
+      "text": "          (caps_gate_one width rows hc b hb 22 (by decide) hw15 0 h22)\n",
+      "pin": {
+        "git_blob": "63e3e1dff42f2ac8c2a53069075d2e7bf062652a",
+        "bytes": 71,
+        "sha256": "4d33c99ef2591a81ce2bea6beab2310ce5d0b0b3583b4d5dcf15d3dd36da5686"
+      }
+    },
+    {
+      "index": 234,
+      "text": "          g23 forcedOne22_0Step\n",
+      "pin": {
+        "git_blob": "b48ef6b0b7aa720114d873f1c309d45ac999d6e6",
+        "bytes": 32,
+        "sha256": "fc60c4cc82459f98eaa463445612d88d61d39195e6c69f998dd02c7f0bd83815"
+      }
+    },
+    {
+      "index": 235,
+      "text": "      have m24 : (Q 24).take 13\u2208forcedOne24_0At :=\n",
+      "pin": {
+        "git_blob": "71565ec5079f0cecec191aa19fa704647660443c",
+        "bytes": 53,
+        "sha256": "fbee4f1806b14d7863045c3f560996357656882383d659c2797b900380794f0c"
+      }
+    },
+    {
+      "index": 236,
+      "text": "        caps_forced_one_forward_mem width rows hc b hb 23 (by decide)\n",
+      "pin": {
+        "git_blob": "90687fe2e524ad5192ef0178c3d0c1550a8266d6",
+        "bytes": 70,
+        "sha256": "281515eddfe663e7c755aeffc99a0904c44b626c0f57affe137195b911fdf104"
+      }
+    },
+    {
+      "index": 237,
+      "text": "          13 (by decide) (by omega) 0 forcedOne23_0At forcedOne24_0Tree m23\n",
+      "pin": {
+        "git_blob": "851d80afcbe8f6c08cbaa07cb6e4e9400a0b6871",
+        "bytes": 76,
+        "sha256": "15c2b565d8d379c42f8f98ba7d6a64455bfccad136fa41cf77ddf151ab6a8e10"
+      }
+    },
+    {
+      "index": 238,
+      "text": "          (caps_gate_one width rows hc b hb 23 (by decide) hw15 0 h23)\n",
+      "pin": {
+        "git_blob": "fcfea109e022c16511f317bb2cf626cb622d40b1",
+        "bytes": 71,
+        "sha256": "82a31a22fc5e25ab468790b0487b314a34ddaf19ac570b074b06537048aabebb"
+      }
+    },
+    {
+      "index": 239,
+      "text": "          g24 forcedOne23_0Step\n",
+      "pin": {
+        "git_blob": "f16aee885a86ce1a9c70c65c3b0c31b8b04abf84",
+        "bytes": 32,
+        "sha256": "f5bced0843f5604d8bff3bad674aac6468c731c43f52b0bd551614073064850b"
+      }
+    },
+    {
+      "index": 240,
+      "text": "      have m25 : (Q 25).take 12\u2208oneAt25 :=\n",
+      "pin": {
+        "git_blob": "fae43648d24e80d1e9e15e071112e8ec45eca3b7",
+        "bytes": 45,
+        "sha256": "6036d7ed8f514e1ab8755cbc567aa0ff433c0b2e52435ab8defacc1ac9e84ee7"
+      }
+    },
+    {
+      "index": 241,
+      "text": "        caps_forced_one_forward_mem width rows hc b hb 24 (by decide)\n",
+      "pin": {
+        "git_blob": "1c0c8480c67b95921d37ed74048d873cf4bb825e",
+        "bytes": 70,
+        "sha256": "37e2e748301e1f57103ba094d7b2db18bbdaa440ded653c44249b9929f38a38f"
+      }
+    },
+    {
+      "index": 242,
+      "text": "          13 (by decide) (by omega) 0 forcedOne24_0At oneTree25 m24\n",
+      "pin": {
+        "git_blob": "fa4867c217392543019c242be767335ac4054413",
+        "bytes": 68,
+        "sha256": "85551ef51ba4cca8d0e1b3eeed87ede27e3fb9c84924b637b031e5714f0e2c6d"
+      }
+    },
+    {
+      "index": 243,
+      "text": "          (caps_gate_one width rows hc b hb 24 (by decide) hw15 0 h24)\n",
+      "pin": {
+        "git_blob": "b6e8bd7e867c8cf23d5c796c63a234eacfa59e6e",
+        "bytes": 71,
+        "sha256": "788e814c67218bd4abf83fb3dea062e065b76ef6d67d5b5a98796c81d9e56430"
+      }
+    },
+    {
+      "index": 244,
+      "text": "          g25 forcedOne24_0Step\n",
+      "pin": {
+        "git_blob": "65502a304824ea7cf65e72668b67aaa5a75be8ef",
+        "bytes": 32,
+        "sha256": "008e5eb89da49a6e418b2b93e854c071fd0cd2f84a9906454185f71ecee7f2dc"
+      }
+    },
+    {
+      "index": 245,
+      "text": "      exact impossible (Or.inl m25)\n",
+      "pin": {
+        "git_blob": "6b248dc9fdb3e67659a722a930ede6e6a30dec4b",
+        "bytes": 36,
+        "sha256": "779fb22c8c1229ae77b7fabfc3439c9d65e006b2d9ba1d60b8146160af85ec0b"
+      }
+    },
+    {
+      "index": 246,
+      "text": "    \u00b7 have m22 : (Q 22).take 13\u2208forcedOne22_1At := by\n",
+      "pin": {
+        "git_blob": "6581f6b189bf452241880381852f73ae053b990a",
+        "bytes": 57,
+        "sha256": "a44649d5509723faef40fa2d6f4b38d9d537845d45dabd6dcca87e092f7bcb21"
+      }
+    },
+    {
+      "index": 247,
+      "text": "        rw [prefix13]\n        exact forest_contains_mem _ _ (seed_one_one x)\n",
+      "pin": {
+        "git_blob": "0f23a007e9dc844c26284408c0c275c8b39b095a",
+        "bytes": 77,
+        "sha256": "48ca0ee5a6a8f1d0df7527c9bdf7d0dc15a5152ddcc761212c88b2b1dca89085"
+      }
+    },
+    {
+      "index": 248,
+      "text": "      have m23 : (Q 23).take 13\u2208forcedOne23_0At :=\n",
+      "pin": {
+        "git_blob": "cfdc8b6650489040a283057276ca7e883edc3bc5",
+        "bytes": 53,
+        "sha256": "14e3970acc89fc79339fd7e6ff4b1c43993cdea299c45f53a4e507cb202d9ab4"
+      }
+    },
+    {
+      "index": 249,
+      "text": "        caps_forced_one_forward_mem width rows hc b hb 22 (by decide)\n",
+      "pin": {
+        "git_blob": "d85f7ca29dcaac50f98b4d30663871174ddeab6a",
+        "bytes": 70,
+        "sha256": "da367457b0f78222893bd1e5e69a7bd0ba519127def7b79ddc0ee6694bfed2f9"
+      }
+    },
+    {
+      "index": 250,
+      "text": "          13 (by decide) (by omega) 1 forcedOne22_1At forcedOne23_0Tree m22\n",
+      "pin": {
+        "git_blob": "34f476b4fe0851963260428924cb33e8258a173a",
+        "bytes": 76,
+        "sha256": "aa77baccfc523bb16da88f9100d5a81a64dcb8419c29999ab86cf5a27153e133"
+      }
+    },
+    {
+      "index": 251,
+      "text": "          (caps_gate_one width rows hc b hb 22 (by decide) hw15 1 h22)\n",
+      "pin": {
+        "git_blob": "a3b13c1b5a7e8c4c054ee557ad02d510c4e2efba",
+        "bytes": 71,
+        "sha256": "8fe424400205251471f6d2c65f314b4b95194a8434dd2f430f6e846f5ba4285d"
+      }
+    },
+    {
+      "index": 252,
+      "text": "          g23 forcedOne22_1Step\n",
+      "pin": {
+        "git_blob": "efbecb05f8f5f1d022f1fa0d21b6da25dd26fbcc",
+        "bytes": 32,
+        "sha256": "0a5e91ae3fed52145cfe27cac29ac870f92c1bf675b0698da9246e681572004a"
+      }
+    },
+    {
+      "index": 253,
+      "text": "      have m24 : (Q 24).take 13\u2208forcedOne24_0At :=\n",
+      "pin": {
+        "git_blob": "71565ec5079f0cecec191aa19fa704647660443c",
+        "bytes": 53,
+        "sha256": "fbee4f1806b14d7863045c3f560996357656882383d659c2797b900380794f0c"
+      }
+    },
+    {
+      "index": 254,
+      "text": "        caps_forced_one_forward_mem width rows hc b hb 23 (by decide)\n",
+      "pin": {
+        "git_blob": "90687fe2e524ad5192ef0178c3d0c1550a8266d6",
+        "bytes": 70,
+        "sha256": "281515eddfe663e7c755aeffc99a0904c44b626c0f57affe137195b911fdf104"
+      }
+    },
+    {
+      "index": 255,
+      "text": "          13 (by decide) (by omega) 0 forcedOne23_0At forcedOne24_0Tree m23\n",
+      "pin": {
+        "git_blob": "851d80afcbe8f6c08cbaa07cb6e4e9400a0b6871",
+        "bytes": 76,
+        "sha256": "15c2b565d8d379c42f8f98ba7d6a64455bfccad136fa41cf77ddf151ab6a8e10"
+      }
+    },
+    {
+      "index": 256,
+      "text": "          (caps_gate_one width rows hc b hb 23 (by decide) hw15 0 h23)\n",
+      "pin": {
+        "git_blob": "fcfea109e022c16511f317bb2cf626cb622d40b1",
+        "bytes": 71,
+        "sha256": "82a31a22fc5e25ab468790b0487b314a34ddaf19ac570b074b06537048aabebb"
+      }
+    },
+    {
+      "index": 257,
+      "text": "          g24 forcedOne23_0Step\n",
+      "pin": {
+        "git_blob": "f16aee885a86ce1a9c70c65c3b0c31b8b04abf84",
+        "bytes": 32,
+        "sha256": "f5bced0843f5604d8bff3bad674aac6468c731c43f52b0bd551614073064850b"
+      }
+    },
+    {
+      "index": 258,
+      "text": "      have m25 : (Q 25).take 12\u2208oneAt25 :=\n",
+      "pin": {
+        "git_blob": "fae43648d24e80d1e9e15e071112e8ec45eca3b7",
+        "bytes": 45,
+        "sha256": "6036d7ed8f514e1ab8755cbc567aa0ff433c0b2e52435ab8defacc1ac9e84ee7"
+      }
+    },
+    {
+      "index": 259,
+      "text": "        caps_forced_one_forward_mem width rows hc b hb 24 (by decide)\n",
+      "pin": {
+        "git_blob": "1c0c8480c67b95921d37ed74048d873cf4bb825e",
+        "bytes": 70,
+        "sha256": "37e2e748301e1f57103ba094d7b2db18bbdaa440ded653c44249b9929f38a38f"
+      }
+    },
+    {
+      "index": 260,
+      "text": "          13 (by decide) (by omega) 0 forcedOne24_0At oneTree25 m24\n",
+      "pin": {
+        "git_blob": "fa4867c217392543019c242be767335ac4054413",
+        "bytes": 68,
+        "sha256": "85551ef51ba4cca8d0e1b3eeed87ede27e3fb9c84924b637b031e5714f0e2c6d"
+      }
+    },
+    {
+      "index": 261,
+      "text": "          (caps_gate_one width rows hc b hb 24 (by decide) hw15 0 h24)\n",
+      "pin": {
+        "git_blob": "b6e8bd7e867c8cf23d5c796c63a234eacfa59e6e",
+        "bytes": 71,
+        "sha256": "788e814c67218bd4abf83fb3dea062e065b76ef6d67d5b5a98796c81d9e56430"
+      }
+    },
+    {
+      "index": 262,
+      "text": "          g25 forcedOne24_0Step\n",
+      "pin": {
+        "git_blob": "65502a304824ea7cf65e72668b67aaa5a75be8ef",
+        "bytes": 32,
+        "sha256": "008e5eb89da49a6e418b2b93e854c071fd0cd2f84a9906454185f71ecee7f2dc"
+      }
+    },
+    {
+      "index": 263,
+      "text": "      exact impossible (Or.inl m25)\n",
+      "pin": {
+        "git_blob": "6b248dc9fdb3e67659a722a930ede6e6a30dec4b",
+        "bytes": 36,
+        "sha256": "779fb22c8c1229ae77b7fabfc3439c9d65e006b2d9ba1d60b8146160af85ec0b"
+      }
+    },
+    {
+      "index": 264,
+      "text": "  \u00b7 have h24 : highCarry (b+24) (Q 24) 12=1 := by omega\n    rcases carry22 with h22 | h22\n",
+      "pin": {
+        "git_blob": "b563ee5814cec9ce3276d2dfaebb0826ad0db1bc",
+        "bytes": 91,
+        "sha256": "e4aaa9aa414dc928af9f4985c8a802f8f822e0fa46942f5ab31c5c533f836158"
+      }
+    },
+    {
+      "index": 265,
+      "text": "    \u00b7 have m22 : (Q 22).take 13\u2208oneAt22 \u2228 (Q 22).take 14\u2208forcedTwo22_6At :=\n",
+      "pin": {
+        "git_blob": "4c21722f6853af0d9611efe301c0e165f48f947c",
+        "bytes": 83,
+        "sha256": "c678c950f382ba4073ba46b28214dcca827125316af587772c84d548f4a083e9"
+      }
+    },
+    {
+      "index": 266,
+      "text": "        caps_initial_pair_cover width rows hc b hb hw15 hcase\n",
+      "pin": {
+        "git_blob": "2ad330bc909f3712bbec57b48771fc7db80ea701",
+        "bytes": 62,
+        "sha256": "d3c63d070c004ae13249d1857110a19d43e8e69f4b467358a5d3c2d756c4d540"
+      }
+    },
+    {
+      "index": 267,
+      "text": "          oneAt22 forcedTwo22_6At seed_pair_membership_six\n",
+      "pin": {
+        "git_blob": "ca0370a73bcc126815bd80202375df42409dc273",
+        "bytes": 59,
+        "sha256": "0ee53ca46e42ccc4657f85583eb253263080c3e14c6c2ab96e5d9ff6b390e65c"
+      }
+    },
+    {
+      "index": 268,
+      "text": "      have m23 : (Q 23).take 13\u2208oneAt23 \u2228\n        (Q 23).take 14\u2208forcedTwo23_3At := by\n",
+      "pin": {
+        "git_blob": "60f09cdb2c54975d603103d8d23a482c8c711744",
+        "bytes": 93,
+        "sha256": "196e5228da56171aa4c224dedbdd2ff4cbcc0e85f7fa4ea4f5d1c28f164ffdbb"
+      }
+    },
+    {
+      "index": 269,
+      "text": "        rcases m22 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "0312db7a9e74b8cf39910bdb2777c08b60454222",
+        "bytes": 36,
+        "sha256": "5b8b92d653c98e31806c17a765321d09e11a9463eb6a9383c38da51cb20dda4d"
+      }
+    },
+    {
+      "index": 270,
+      "text": "        \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 22 (by decide)\n",
+      "pin": {
+        "git_blob": "1a00e9ffb0544df947c8cbd8b1fda6b50e8367ee",
+        "bytes": 83,
+        "sha256": "dd55dc229d78bfb6e4200d8596f413fac3baacaa9b659bc00b95ba32f8608e51"
+      }
+    },
+    {
+      "index": 271,
+      "text": "            13 (by decide) (by omega) oneAt22 oneTree23 (oneGuard 23)\n",
+      "pin": {
+        "git_blob": "7e71cbab11835dba980dcc423841a16d690b044e",
+        "bytes": 70,
+        "sha256": "d9152a14824510f57ff40a986d9589b146fc39696c47603e04eff8820a289c7e"
+      }
+    },
+    {
+      "index": 272,
+      "text": "            hOne g23 oneStep22)\n",
+      "pin": {
+        "git_blob": "4e46996887f33439feb496e7e55e301768e3e0d5",
+        "bytes": 32,
+        "sha256": "0d93bd1ec33f3c4edb00fb381fef155731de7f0b6d63ff7b7ba075e22896b126"
+      }
+    },
+    {
+      "index": 273,
+      "text": "        \u00b7 exact caps_forced_two_forward_mem width rows hc b hb 22 (by decide)\n",
+      "pin": {
+        "git_blob": "28b551ce5530fe92c11784b2ce1b8605212edc65",
+        "bytes": 79,
+        "sha256": "73c5ea7d2e2a0e339e02d75a16b4c03065eebfad9d9feb89729c074ff5243046"
+      }
+    },
+    {
+      "index": 274,
+      "text": "            14 (by decide) (by omega) 0 forcedTwo22_6At oneTree23 forcedTwo23_3Tree hTwo\n",
+      "pin": {
+        "git_blob": "141d9308b552c948d1b56810e433bb98c22e01cb",
+        "bytes": 89,
+        "sha256": "40fb597d0cadfca2b827cfa3d05cbcff6df60fda2cb9b1ddbb0f56fed4a3df83"
+      }
+    },
+    {
+      "index": 275,
+      "text": "            (caps_gate_two width rows hc b hb 22 (by decide) hw15 0 h22)\n",
+      "pin": {
+        "git_blob": "c71bb4007328388161e54821ef1ce4ba95eecbff",
+        "bytes": 73,
+        "sha256": "c2215c6a8a42e9da2e94e1b6bfaefa41563885685d228644e29d247381c67436"
+      }
+    },
+    {
+      "index": 276,
+      "text": "            g23 forcedTwo22_6Step\n",
+      "pin": {
+        "git_blob": "7c4e8c46d7eedd62a1640250f25469221f87a48b",
+        "bytes": 34,
+        "sha256": "039ec54bd5596e5d033d35e6bec5e07a2b77b1fb7ef9537dced23e4416deb17a"
+      }
+    },
+    {
+      "index": 277,
+      "text": "      have m24 : (Q 24).take 13\u2208oneAt24 \u2228\n        (Q 24).take 14\u2208forcedTwo24_1At := by\n",
+      "pin": {
+        "git_blob": "4e03898be9200b1438aecf140fcef4412c60d8a2",
+        "bytes": 93,
+        "sha256": "2813ca727f893eeead49b62e2cedb9b383466fe42d263480931f9d9ad2c91676"
+      }
+    },
+    {
+      "index": 278,
+      "text": "        rcases m23 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "fb79b01e81af789b5fbe64644df120cd4ab1f5ee",
+        "bytes": 36,
+        "sha256": "bd3f62074bf4687500fdc90146d077bcbc04d3b82469c8402604d9d884fee795"
+      }
+    },
+    {
+      "index": 279,
+      "text": "        \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 23 (by decide)\n",
+      "pin": {
+        "git_blob": "b665bcec33a2a2f8ee710d6f0c95dac8533e3ad4",
+        "bytes": 83,
+        "sha256": "bf71e5ed843656d8d377dbcbeb327d7f4dd5161d14d3c9690a487b830c3e5f1c"
+      }
+    },
+    {
+      "index": 280,
+      "text": "            13 (by decide) (by omega) oneAt23 oneTree24 (oneGuard 24)\n",
+      "pin": {
+        "git_blob": "0a652945a2f857491f757e9ae44fc0f0909cb8b9",
+        "bytes": 70,
+        "sha256": "259b2e49640f8a3b1761d049680a3d7c8e91965e1650d4dd3129fe9930ead87e"
+      }
+    },
+    {
+      "index": 281,
+      "text": "            hOne g24 oneStep23)\n",
+      "pin": {
+        "git_blob": "a2c6dd740843872df62158cc9cca2cf50b8ee68e",
+        "bytes": 32,
+        "sha256": "3ad5234c19bf182ad4e422151a1aa44f197b32a155e1c80b5d7477b0f7891ae0"
+      }
+    },
+    {
+      "index": 282,
+      "text": "        \u00b7 exact caps_forced_two_forward_mem width rows hc b hb 23 (by decide)\n",
+      "pin": {
+        "git_blob": "61461b7cfb0b1094d677f0d7776cb6373d393113",
+        "bytes": 79,
+        "sha256": "c1e7f932c53c87c4a755a586bf17d80c0d9918a282b08a30f1f5c3f46bdc0447"
+      }
+    },
+    {
+      "index": 283,
+      "text": "            14 (by decide) (by omega) 1 forcedTwo23_3At oneTree24 forcedTwo24_1Tree hTwo\n",
+      "pin": {
+        "git_blob": "bc17f464202656e0a82ea4804f1575e479427e0b",
+        "bytes": 89,
+        "sha256": "c172c7fb712daffa62bcc8618e8d51e3930224b3e81e00a72edf08958f9f93e5"
+      }
+    },
+    {
+      "index": 284,
+      "text": "            (caps_gate_two width rows hc b hb 23 (by decide) hw15 1 h23)\n",
+      "pin": {
+        "git_blob": "97a716b944f1e011ae6e9fd78a574bb77883ef54",
+        "bytes": 73,
+        "sha256": "dbadcfcf3e59c71899b24c466d38ad98e856445defde16c31a81debc6f5e095c"
+      }
+    },
+    {
+      "index": 285,
+      "text": "            g24 forcedTwo23_3Step\n",
+      "pin": {
+        "git_blob": "ac263bc56fe93bafb4c632ec3a507760701f0733",
+        "bytes": 34,
+        "sha256": "6cea8fb31d3de4cea7f0b016b5c719dfd97aafab4fca676f42e2f921fe276b7e"
+      }
+    },
+    {
+      "index": 286,
+      "text": "      have m25 : (Q 25).take 12\u2208oneAt25 \u2228\n        (Q 25).take 13\u2208twoAt25 := by\n",
+      "pin": {
+        "git_blob": "629f663b4306362b9b4412b2dee2cc5533c941cd",
+        "bytes": 85,
+        "sha256": "8e31f70c93aa91b5839e16a8a611333a5de3df61857288bb8923d2e18fbe9634"
+      }
+    },
+    {
+      "index": 287,
+      "text": "        rcases m24 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "5eaeef0a406d1bdffd748001c23ed370569de77d",
+        "bytes": 36,
+        "sha256": "4a5f76b0e98be4a7d95ba378ccca2ccd8f9a8155f7ebd50db268fe72d642f3a5"
+      }
+    },
+    {
+      "index": 288,
+      "text": "        \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 24 (by decide)\n",
+      "pin": {
+        "git_blob": "251938692f140cf318ad8542ec38481b8e2dc71b",
+        "bytes": 83,
+        "sha256": "251f7707a23b3425ce0d15758cd17dd8071ef16f57171853f056a955e6f59fba"
+      }
+    },
+    {
+      "index": 289,
+      "text": "            13 (by decide) (by omega) oneAt24 oneTree25 (oneGuard 25)\n",
+      "pin": {
+        "git_blob": "49e8969b5b666d1ad0fd68a43ec2113031dd4681",
+        "bytes": 70,
+        "sha256": "097b7eac313a325bf9e258ebcc0be0b8962ecec8f6364fe0440c215b2e809545"
+      }
+    },
+    {
+      "index": 290,
+      "text": "            hOne g25 oneStep24)\n",
+      "pin": {
+        "git_blob": "36ed1c7fd1f643eb63dc26d4a32c901b1475ee01",
+        "bytes": 32,
+        "sha256": "eb8757b081869eeff2c4c3672c21e795fdf2b506705b5927e94a203409208871"
+      }
+    },
+    {
+      "index": 291,
+      "text": "        \u00b7 exact caps_forced_two_forward_mem width rows hc b hb 24 (by decide)\n",
+      "pin": {
+        "git_blob": "a42cc0fb524a555212889f1377fc3eb518f9eaaf",
+        "bytes": 79,
+        "sha256": "e321e301829d741b09e3271c3a90bef973297487d637ae2192323ef21ca57087"
+      }
+    },
+    {
+      "index": 292,
+      "text": "            14 (by decide) (by omega) 1 forcedTwo24_1At oneTree25 twoTree25 hTwo\n",
+      "pin": {
+        "git_blob": "fedfd0f22ae8fce788b2a8b7635d6f04bd2aa3ec",
+        "bytes": 81,
+        "sha256": "d47646859449c1ec8b5b160eac31e59e41ff3550cf13cd1fb5b549aae30dd1a5"
+      }
+    },
+    {
+      "index": 293,
+      "text": "            (caps_gate_two width rows hc b hb 24 (by decide) hw15 1 h24)\n",
+      "pin": {
+        "git_blob": "91a9baa0ed532c35a0705d79899ad1ebf57ecc21",
+        "bytes": 73,
+        "sha256": "7e6791f370914d12c571c2c0cbd44bd451f7a96726e1253242edea8d897a55f5"
+      }
+    },
+    {
+      "index": 294,
+      "text": "            g25 forcedTwo24_1Step\n",
+      "pin": {
+        "git_blob": "79adefa002c99355a2663d7a7dff424bb0aa4873",
+        "bytes": 34,
+        "sha256": "b104ab6a34ed399370b2da34e74590f071c51e7b2585af0bb88b1836be67d69f"
+      }
+    },
+    {
+      "index": 295,
+      "text": "      exact impossible m25\n",
+      "pin": {
+        "git_blob": "20bc33edc9d519c3b95cc1c9b32e448939ca16dc",
+        "bytes": 27,
+        "sha256": "1448ff6d69771054d8264606bfbe7da30734dcf2667599ae53e8a93cff56dd46"
+      }
+    },
+    {
+      "index": 296,
+      "text": "    \u00b7 have m22 : (Q 22).take 13\u2208oneAt22 \u2228 (Q 22).take 14\u2208forcedTwo22_7At :=\n",
+      "pin": {
+        "git_blob": "c88d0ecf191d62b8baddfc5a1821c6c2e99774a5",
+        "bytes": 83,
+        "sha256": "c71bbf88af0008973f16b00173b09f20b85ae7fde99f6f2c5a8fd7a0e901a529"
+      }
+    },
+    {
+      "index": 297,
+      "text": "        caps_initial_pair_cover width rows hc b hb hw15 hcase\n",
+      "pin": {
+        "git_blob": "2ad330bc909f3712bbec57b48771fc7db80ea701",
+        "bytes": 62,
+        "sha256": "d3c63d070c004ae13249d1857110a19d43e8e69f4b467358a5d3c2d756c4d540"
+      }
+    },
+    {
+      "index": 298,
+      "text": "          oneAt22 forcedTwo22_7At seed_pair_membership_seven\n",
+      "pin": {
+        "git_blob": "b55c242920447a5dbfbe5026e90b3780f4a9b85f",
+        "bytes": 61,
+        "sha256": "a934d067d0a750d33a68d662a4cac7e971ee94b51752c7638ca0d43243b73d25"
+      }
+    },
+    {
+      "index": 299,
+      "text": "      have m23 : (Q 23).take 13\u2208oneAt23 \u2228\n        (Q 23).take 14\u2208forcedTwo23_3At := by\n",
+      "pin": {
+        "git_blob": "60f09cdb2c54975d603103d8d23a482c8c711744",
+        "bytes": 93,
+        "sha256": "196e5228da56171aa4c224dedbdd2ff4cbcc0e85f7fa4ea4f5d1c28f164ffdbb"
+      }
+    },
+    {
+      "index": 300,
+      "text": "        rcases m22 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "0312db7a9e74b8cf39910bdb2777c08b60454222",
+        "bytes": 36,
+        "sha256": "5b8b92d653c98e31806c17a765321d09e11a9463eb6a9383c38da51cb20dda4d"
+      }
+    },
+    {
+      "index": 301,
+      "text": "        \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 22 (by decide)\n",
+      "pin": {
+        "git_blob": "1a00e9ffb0544df947c8cbd8b1fda6b50e8367ee",
+        "bytes": 83,
+        "sha256": "dd55dc229d78bfb6e4200d8596f413fac3baacaa9b659bc00b95ba32f8608e51"
+      }
+    },
+    {
+      "index": 302,
+      "text": "            13 (by decide) (by omega) oneAt22 oneTree23 (oneGuard 23)\n",
+      "pin": {
+        "git_blob": "7e71cbab11835dba980dcc423841a16d690b044e",
+        "bytes": 70,
+        "sha256": "d9152a14824510f57ff40a986d9589b146fc39696c47603e04eff8820a289c7e"
+      }
+    },
+    {
+      "index": 303,
+      "text": "            hOne g23 oneStep22)\n",
+      "pin": {
+        "git_blob": "4e46996887f33439feb496e7e55e301768e3e0d5",
+        "bytes": 32,
+        "sha256": "0d93bd1ec33f3c4edb00fb381fef155731de7f0b6d63ff7b7ba075e22896b126"
+      }
+    },
+    {
+      "index": 304,
+      "text": "        \u00b7 exact caps_forced_two_forward_mem width rows hc b hb 22 (by decide)\n",
+      "pin": {
+        "git_blob": "28b551ce5530fe92c11784b2ce1b8605212edc65",
+        "bytes": 79,
+        "sha256": "73c5ea7d2e2a0e339e02d75a16b4c03065eebfad9d9feb89729c074ff5243046"
+      }
+    },
+    {
+      "index": 305,
+      "text": "            14 (by decide) (by omega) 1 forcedTwo22_7At oneTree23 forcedTwo23_3Tree hTwo\n",
+      "pin": {
+        "git_blob": "af530e196f68bef8697a1c96c6c77667aedac599",
+        "bytes": 89,
+        "sha256": "50c9c78eb24e7e39e66527e430e4fa7066142bde102a367339cc4d9711284aab"
+      }
+    },
+    {
+      "index": 306,
+      "text": "            (caps_gate_two width rows hc b hb 22 (by decide) hw15 1 h22)\n",
+      "pin": {
+        "git_blob": "351c04cdb156a07c9a37ff9b02d6d24607c4250f",
+        "bytes": 73,
+        "sha256": "63cb248fcd65c341b69e0f49181a60ea62f5110f1c0bdc0f6490f7b455497604"
+      }
+    },
+    {
+      "index": 307,
+      "text": "            g23 forcedTwo22_7Step\n",
+      "pin": {
+        "git_blob": "c20591b23f541263f5ca41c490d0752d2252883b",
+        "bytes": 34,
+        "sha256": "33fbfe1e74ed79e2f95546ff3fce91b767995263af5d6d2a43fb241d227271d3"
+      }
+    },
+    {
+      "index": 308,
+      "text": "      have m24 : (Q 24).take 13\u2208oneAt24 \u2228\n        (Q 24).take 14\u2208forcedTwo24_1At := by\n",
+      "pin": {
+        "git_blob": "4e03898be9200b1438aecf140fcef4412c60d8a2",
+        "bytes": 93,
+        "sha256": "2813ca727f893eeead49b62e2cedb9b383466fe42d263480931f9d9ad2c91676"
+      }
+    },
+    {
+      "index": 309,
+      "text": "        rcases m23 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "fb79b01e81af789b5fbe64644df120cd4ab1f5ee",
+        "bytes": 36,
+        "sha256": "bd3f62074bf4687500fdc90146d077bcbc04d3b82469c8402604d9d884fee795"
+      }
+    },
+    {
+      "index": 310,
+      "text": "        \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 23 (by decide)\n",
+      "pin": {
+        "git_blob": "b665bcec33a2a2f8ee710d6f0c95dac8533e3ad4",
+        "bytes": 83,
+        "sha256": "bf71e5ed843656d8d377dbcbeb327d7f4dd5161d14d3c9690a487b830c3e5f1c"
+      }
+    },
+    {
+      "index": 311,
+      "text": "            13 (by decide) (by omega) oneAt23 oneTree24 (oneGuard 24)\n",
+      "pin": {
+        "git_blob": "0a652945a2f857491f757e9ae44fc0f0909cb8b9",
+        "bytes": 70,
+        "sha256": "259b2e49640f8a3b1761d049680a3d7c8e91965e1650d4dd3129fe9930ead87e"
+      }
+    },
+    {
+      "index": 312,
+      "text": "            hOne g24 oneStep23)\n",
+      "pin": {
+        "git_blob": "a2c6dd740843872df62158cc9cca2cf50b8ee68e",
+        "bytes": 32,
+        "sha256": "3ad5234c19bf182ad4e422151a1aa44f197b32a155e1c80b5d7477b0f7891ae0"
+      }
+    },
+    {
+      "index": 313,
+      "text": "        \u00b7 exact caps_forced_two_forward_mem width rows hc b hb 23 (by decide)\n",
+      "pin": {
+        "git_blob": "61461b7cfb0b1094d677f0d7776cb6373d393113",
+        "bytes": 79,
+        "sha256": "c1e7f932c53c87c4a755a586bf17d80c0d9918a282b08a30f1f5c3f46bdc0447"
+      }
+    },
+    {
+      "index": 314,
+      "text": "            14 (by decide) (by omega) 1 forcedTwo23_3At oneTree24 forcedTwo24_1Tree hTwo\n",
+      "pin": {
+        "git_blob": "bc17f464202656e0a82ea4804f1575e479427e0b",
+        "bytes": 89,
+        "sha256": "c172c7fb712daffa62bcc8618e8d51e3930224b3e81e00a72edf08958f9f93e5"
+      }
+    },
+    {
+      "index": 315,
+      "text": "            (caps_gate_two width rows hc b hb 23 (by decide) hw15 1 h23)\n",
+      "pin": {
+        "git_blob": "97a716b944f1e011ae6e9fd78a574bb77883ef54",
+        "bytes": 73,
+        "sha256": "dbadcfcf3e59c71899b24c466d38ad98e856445defde16c31a81debc6f5e095c"
+      }
+    },
+    {
+      "index": 316,
+      "text": "            g24 forcedTwo23_3Step\n",
+      "pin": {
+        "git_blob": "ac263bc56fe93bafb4c632ec3a507760701f0733",
+        "bytes": 34,
+        "sha256": "6cea8fb31d3de4cea7f0b016b5c719dfd97aafab4fca676f42e2f921fe276b7e"
+      }
+    },
+    {
+      "index": 317,
+      "text": "      have m25 : (Q 25).take 12\u2208oneAt25 \u2228\n        (Q 25).take 13\u2208twoAt25 := by\n",
+      "pin": {
+        "git_blob": "629f663b4306362b9b4412b2dee2cc5533c941cd",
+        "bytes": 85,
+        "sha256": "8e31f70c93aa91b5839e16a8a611333a5de3df61857288bb8923d2e18fbe9634"
+      }
+    },
+    {
+      "index": 318,
+      "text": "        rcases m24 with hOne | hTwo\n",
+      "pin": {
+        "git_blob": "5eaeef0a406d1bdffd748001c23ed370569de77d",
+        "bytes": 36,
+        "sha256": "4a5f76b0e98be4a7d95ba378ccca2ccd8f9a8155f7ebd50db268fe72d642f3a5"
+      }
+    },
+    {
+      "index": 319,
+      "text": "        \u00b7 exact Or.inl (caps_forest_forward_mem width rows hc b hb 24 (by decide)\n",
+      "pin": {
+        "git_blob": "251938692f140cf318ad8542ec38481b8e2dc71b",
+        "bytes": 83,
+        "sha256": "251f7707a23b3425ce0d15758cd17dd8071ef16f57171853f056a955e6f59fba"
+      }
+    },
+    {
+      "index": 320,
+      "text": "            13 (by decide) (by omega) oneAt24 oneTree25 (oneGuard 25)\n",
+      "pin": {
+        "git_blob": "49e8969b5b666d1ad0fd68a43ec2113031dd4681",
+        "bytes": 70,
+        "sha256": "097b7eac313a325bf9e258ebcc0be0b8962ecec8f6364fe0440c215b2e809545"
+      }
+    },
+    {
+      "index": 321,
+      "text": "            hOne g25 oneStep24)\n",
+      "pin": {
+        "git_blob": "36ed1c7fd1f643eb63dc26d4a32c901b1475ee01",
+        "bytes": 32,
+        "sha256": "eb8757b081869eeff2c4c3672c21e795fdf2b506705b5927e94a203409208871"
+      }
+    },
+    {
+      "index": 322,
+      "text": "        \u00b7 exact caps_forced_two_forward_mem width rows hc b hb 24 (by decide)\n",
+      "pin": {
+        "git_blob": "a42cc0fb524a555212889f1377fc3eb518f9eaaf",
+        "bytes": 79,
+        "sha256": "e321e301829d741b09e3271c3a90bef973297487d637ae2192323ef21ca57087"
+      }
+    },
+    {
+      "index": 323,
+      "text": "            14 (by decide) (by omega) 1 forcedTwo24_1At oneTree25 twoTree25 hTwo\n",
+      "pin": {
+        "git_blob": "fedfd0f22ae8fce788b2a8b7635d6f04bd2aa3ec",
+        "bytes": 81,
+        "sha256": "d47646859449c1ec8b5b160eac31e59e41ff3550cf13cd1fb5b549aae30dd1a5"
+      }
+    },
+    {
+      "index": 324,
+      "text": "            (caps_gate_two width rows hc b hb 24 (by decide) hw15 1 h24)\n",
+      "pin": {
+        "git_blob": "91a9baa0ed532c35a0705d79899ad1ebf57ecc21",
+        "bytes": 73,
+        "sha256": "7e6791f370914d12c571c2c0cbd44bd451f7a96726e1253242edea8d897a55f5"
+      }
+    },
+    {
+      "index": 325,
+      "text": "            g25 forcedTwo24_1Step\n",
+      "pin": {
+        "git_blob": "79adefa002c99355a2663d7a7dff424bb0aa4873",
+        "bytes": 34,
+        "sha256": "b104ab6a34ed399370b2da34e74590f071c51e7b2585af0bb88b1836be67d69f"
+      }
+    },
+    {
+      "index": 326,
+      "text": "      exact impossible m25\n",
+      "pin": {
+        "git_blob": "20bc33edc9d519c3b95cc1c9b32e448939ca16dc",
+        "bytes": 27,
+        "sha256": "1448ff6d69771054d8264606bfbe7da30734dcf2667599ae53e8a93cff56dd46"
+      }
+    },
+    {
+      "index": 327,
+      "text": "\n#print axioms caps_forced_one_forward_mem\n#print axioms caps_forced_two_forward_mem\n#print axioms caps_preimage171_earlier_codes_excluded\nend W20ScalarT240.Terminal22Preimage171Earlier\n",
+      "pin": {
+        "git_blob": "6f6de6b5b1b8aacb6f34ce330eda62cbb57afd34",
+        "bytes": 186,
+        "sha256": "bd34acc0559f997598b24235b927256c23955dec55852bbfc74e872334ae11cf"
+      }
+    }
+  ],
+  "scope": "Same actual caps rows/base, width15, CaseFacts0, phase27 and phase36 guards.",
+  "claim": "The same actual depth12 carries at phases23 and24 are unequal.",
+  "status": "SOURCE_ONLY_NOT_INVOKED",
+  "new_queries": 0,
+  "native_invocations": 0
+}
