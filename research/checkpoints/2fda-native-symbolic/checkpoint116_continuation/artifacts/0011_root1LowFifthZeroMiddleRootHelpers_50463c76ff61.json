@@ -1,0 +1,77 @@
+{
+  "schema": "P196_ROOT_LOW_FIFTH_ZERO_BRANCH_REVIEW_HELPERS_V1",
+  "reviewer": "/root",
+  "candidate_author": "/root/cap_analysis",
+  "independent_check_function": "function(source,A,C,parentA,parentC,pin,H,expected){\nconst checks=[],J=JSON.stringify,eq=(x,y)=>J(x)===J(y),ck=(id,pass)=>checks.push({id,pass:!!pass}),same=(id,x,y)=>ck(id,eq(x,y)),pe=(x,y)=>x&&y&&x.blob===y.blob&&x.sha256===y.sha256&&x.bytes===y.bytes;\nck(\"source-complete-pin\",pe(H(source),pin));same(\"sole-import\",[...source.matchAll(/^import (\\S+)$/gm)].map(m=>m[1]),[parentC.root]);\nconst ns=C.root.slice(5),decls=[...source.matchAll(/^(private )?theorem ([A-Za-z0-9_]+)/gm)],current=A.spans.filter(s=>s.module===C.root),docs=new Map(A.whole_defining_sources.map(d=>[d.module,d]));\nsame(\"source-namespace\",[...source.matchAll(/^namespace (\\S+)$/gm)].map(m=>m[1]),[ns]);ck(\"source-final-end\",source.endsWith(\"end \"+ns+\"\\n\"));\nsame(\"declaration-names\",decls.map(m=>m[2]),current.map(s=>s.name));same(\"declaration-count\",decls.length,expected.declarations);same(\"private-count\",decls.filter(m=>m[1]).length,expected.private);\nconst bare=source.replace(/\\/-[\\s\\S]*?-\\//g,\"\").replace(/--[^\\n]*/g,\"\");\nck(\"no-proof-escape\",!/\\b(?:sorry|admit|axiom|unsafe|native_decide|run_tac|run_meta|partial|opaque)\\b/.test(bare));ck(\"no-inverse-search\",!/\\b(?:pred2|prefixPredecessors|noOverflowPred|overflowPred)\\b/.test(bare));ck(\"no-linter-disable\",!/\\blinter\\b|warningAsError\\s+false/.test(bare));\nsame(\"options\",[...source.matchAll(/^set_option .+$/gm)].map(m=>m[0]),[\"set_option autoImplicit false\",\"set_option Elab.async false\",\"set_option maxRecDepth 100000\",\"set_option maxHeartbeats 4000000\"]);\nfor(const d of A.whole_defining_sources)ck(\"whole-document:\"+d.module,pe(H(d.body),d.pin));\nfor(const s of A.spans){const d=docs.get(s.module);ck(\"span-document:\"+s.module+\".\"+s.name,!!d&&pe(d.pin,s.source));ck(\"span-slice:\"+s.module+\".\"+s.name,!!d&&d.body.slice(s.start,s.end)===s.body);ck(\"span-hash:\"+s.module+\".\"+s.name,pe(H(s.body),s.span_pin));}\nfor(const s of parentA.spans){const r=A.spans.find(x=>x.module===s.module&&x.name===s.name);same(\"inherited-whole-span:\"+s.module+\".\"+s.name,r,s);}\nfor(const d of parentA.whole_defining_sources)same(\"inherited-document:\"+d.module,docs.get(d.module),d);\nfor(const s of current){ck(\"new-full-proof:\"+s.name,s.body.includes(\":= by\\n\"));ck(\"new-exact-header:\"+s.name,s.body.startsWith(s.header));}\nconst printed=[...source.matchAll(/^#print axioms (\\S+)$/gm)].map(m=>m[1]);same(\"print-count\",printed.length,expected.prints);same(\"expanded-endpoints\",printed.map(n=>ns+\".\"+n),C.printed_endpoints);\nfor(const n of printed)ck(\"printed-public:\"+n,current.some(s=>s.name===n&&s.visibility===\"public\"));\nconst locals=new Set(decls.map(m=>m[2]));\nfor(const s of parentA.spans.filter(s=>s.visibility===\"private\"))if(!locals.has(s.name))ck(\"no-private-import-call:\"+s.module+\".\"+s.name,!new RegExp(\"\\\\b\"+s.name.replace(/[.*+?^${}()|[\\]\\\\]/g,\"\\\\$&\")+\"\\\\b\").test(bare));\nsame(\"all-accepted-records\",C.accepted_nodes,parentC.accepted_nodes);same(\"all-prior-pending-records\",C.pending_dependencies.slice(0,parentC.pending_dependencies.length),parentC.pending_dependencies);\nconst newParent=C.pending_dependencies.at(-1);ck(\"new-parent-node\",newParent.module===parentC.root&&pe(newParent.source,parentC.root_source)&&eq(newParent.imports,parentC.root_imports));\nconst nodes=new Map(C.accepted_nodes.map(n=>[n.module,{imports:n.record.imports,source:null}]));for(const n of C.pending_dependencies)nodes.set(n.module,n);nodes.set(C.root,{imports:C.root_imports,source:C.root_source});\nconst visited=new Set(),active=new Set(),edges=[],ext=[];function visit(n){if(active.has(n))throw Error(\"Cycle \"+n);if(visited.has(n))return;const node=nodes.get(n);if(!node)throw Error(\"Unbound \"+n);visited.add(n);active.add(n);for(const to of node.imports){if(to.startsWith(\"P196.\")){edges.push([n,to]);visit(to);}else ext.push([n,to]);}active.delete(n);}visit(C.root);\nconst sorted=x=>x.map(r=>J(r)).sort();same(\"full-graph-project-edges\",sorted(edges),sorted(C.project_edges));same(\"full-graph-external-edges\",sorted(ext),sorted(C.external_edges));same(\"full-reachable-node-set\",[...visited].sort(),[...nodes.keys()].sort());\nsame(\"complete-graph-counts\",[nodes.size,edges.length,ext.length],[expected.nodes,expected.edges,3]);const positions=new Map(C.topological_order.map((n,i)=>[n,i]));ck(\"full-topological-set\",positions.size===nodes.size&&[...nodes.keys()].every(n=>positions.has(n)));\nfor(const [n,to]of edges)ck(\"ordered-edge:\"+n+\"->\"+to,positions.get(to)<positions.get(n));\nfor(const n of C.pending_dependencies){const d=docs.get(n.module);ck(\"pending-whole-source:\"+n.module,!!d&&pe(d.pin,n.source));same(\"pending-imports:\"+n.module,[...d.body.matchAll(/^import (\\S+)$/gm)].map(m=>m[1]),n.imports);}\nck(\"new-source-strict-pending\",C.strict_compilation===\"NOT_INVOKED\"&&C.source_accepted_or_compiled===false&&C.activation===false&&C.actual196_resolved===false);same(\"no-unknown-modules\",C.unknown_modules,[]);same(\"no-cycles\",C.cycles,[]);\nreturn{schema:\"P196_ROOT_COMPLETE_ACTUAL_PREFIX_SOURCE_DATA_AUDIT_V1\",reviewer:\"/root\",source:pin,module:C.root,checks,counts:{DATA:checks.length,failed:checks.filter(x=>!x.pass).length,declarations:decls.length,private:decls.filter(m=>m[1]).length,public:decls.filter(m=>!m[1]).length,prints:printed.length,documents:docs.size,spans:A.spans.length,nodes:nodes.size,project_edges:edges.length,Std_edges:ext.length},strict_compilation:\"NOT_INVOKED\",inverse_queries:0,raw_decodes:0,proof_invocations:0,activation:false,actual196_resolved:false};\n}",
+  "hash_dependencies": {
+    "rootTextPinsFastHelper": "function(raw){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),b=u(raw),h=u(\"blob \"+b.length+\"\\0\"),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(a),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length};}",
+    "DataUtf8Function": "function(s){let n=0;for(const ch of s){const c=ch.codePointAt(0);n+=c<128?1:c<2048?2:c<65536?3:4;}const a=new Uint8Array(n);let i=0;for(const ch of s){let c=ch.codePointAt(0);if(c>=55296&&c<=57343)c=65533;if(c<128)a[i++]=c;else if(c<2048){a[i++]=192|(c>>>6);a[i++]=128|(c&63);}else if(c<65536){a[i++]=224|(c>>>12);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}else{a[i++]=240|(c>>>18);a[i++]=128|((c>>>12)&63);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}}return a;}",
+    "DataSha1BytesFunction": "function(bytes){\n const n=bytes.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(bytes);a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(i*8))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(i*8))&255;\n let H=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];const rol=(x,k)=>(x<<k)|(x>>>(32-k));\n for(let off=0;off<a.length;off+=64){const w=new Array(80);for(let i=0;i<16;i++)w[i]=((a[off+i*4]<<24)|(a[off+i*4+1]<<16)|(a[off+i*4+2]<<8)|a[off+i*4+3])>>>0;for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1)>>>0;let[h0,h1,h2,h3,h4]=H;for(let i=0;i<80;i++){let f,k;if(i<20){f=(h1&h2)|(~h1&h3);k=0x5a827999;}else if(i<40){f=h1^h2^h3;k=0x6ed9eba1;}else if(i<60){f=(h1&h2)|(h1&h3)|(h2&h3);k=0x8f1bbcdc;}else{f=h1^h2^h3;k=0xca62c1d6;}const t=(rol(h0,5)+f+h4+k+w[i])>>>0;h4=h3;h3=h2;h2=rol(h1,30)>>>0;h1=h0;h0=t;}H=H.map((x,i)=>(x+[h0,h1,h2,h3,h4][i])>>>0);}\n return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");\n}",
+    "DataSha256BytesFastFunction": "function sha256(s){const n=s.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(s);const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(8*i))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(8*i))&255;const rr=(x,n)=>(x>>>n)|(x<<(32-n));for(let off=0;off<a.length;off+=64){const w=[];for(let i=0;i<16;i++)w[i]=((a[off+4*i]<<24)|(a[off+4*i+1]<<16)|(a[off+4*i+2]<<8)|a[off+4*i+3])>>>0;for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))>>>0;}let [a0,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,t2=((rr(a0,2)^rr(a0,13)^rr(a0,22))+((a0&b)^(a0&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a0;a0=(t1+t2)>>>0;}H=H.map((v,i)=>(v+[a0,b,c,d,e,f,g,h][i])>>>0);}return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");}"
+  },
+  "input_recipe": {
+    "source": {
+      "blob": "142e9e395cd4cc8cef94b921b4cf2101e1aecb87",
+      "sha256": "70a4bc89fc36a8fb0972b190c1c077ee09fa04dad0e19a4777817bf27cf84114",
+      "bytes": 30606,
+      "mode": 292
+    },
+    "API": {
+      "blob": "811ea6b353074070bfe3f9cd031b082e50d6059a",
+      "sha256": "2eba0d26d081ab6d2f8764af01abd8c02d9b1bc59ef3e565378816b6f9b978e2",
+      "bytes": 1070111,
+      "mode": 292
+    },
+    "closure": {
+      "blob": "99810c9168967105553ba2d774996fc9752633a8",
+      "sha256": "fe4f6a4a617444ce644f8aab8d832a8eaf7896b6947412232862f1ac743b22b2",
+      "bytes": 224240,
+      "mode": 292
+    },
+    "parent_API": {
+      "blob": "4c1a66e00d52888356258aab107a9fad8bebbe8d",
+      "sha256": "f3bd9c7158b2ff687d85a76d8b116c605eb5ffb171eb044f97ac82ba367e021e",
+      "bytes": 865130,
+      "mode": 292
+    },
+    "parent_closure": {
+      "blob": "efb2b4cf933d40f485337f7517c6e9ca841fcc1e",
+      "sha256": "fbd8736f2124a540fdb30df4e79070f05100e2560adb2d7ee3f19d0d88a8f19d",
+      "bytes": 225597,
+      "mode": 292
+    },
+    "parent_review": {
+      "blob": "7bfbfb8655b218aaa32344b83413b7c56d372330",
+      "sha256": "a89b7d33ecc7fc017e31b4f62c387c814991b848cbf1f098efa772ded4e6f6db",
+      "bytes": 30072,
+      "mode": 292
+    },
+    "complete_author_helpers": {
+      "blob": "d120ab117f6781632622796d0159d6ede45c779f",
+      "sha256": "3c424e845503ef43755b1822258f1a7705645cbc4ea26320ce596b43e62e8d96",
+      "bytes": 201549,
+      "mode": 292
+    },
+    "complete_author_audit": {
+      "blob": "25a9417202787e23f71f54b026d85e898fe0d388",
+      "sha256": "7447634317521e279da2c7175325dcef25a4bd0d29a1f0f1fb49efbea68145de",
+      "bytes": 127336,
+      "mode": 292
+    }
+  },
+  "expected": {
+    "declarations": 28,
+    "private": 14,
+    "prints": 8,
+    "nodes": 93,
+    "edges": 156
+  },
+  "author_reproduction": {
+    "api_exact": true,
+    "closure_exact": true,
+    "audit_exact": true,
+    "DATA": 997,
+    "failed": []
+  },
+  "scope": "Full immutable source/API/closure and independently written DATA checks. The source proof was reviewed separately. Neither checker executes Lean, an inverse enumeration or an accepted object."
+}
