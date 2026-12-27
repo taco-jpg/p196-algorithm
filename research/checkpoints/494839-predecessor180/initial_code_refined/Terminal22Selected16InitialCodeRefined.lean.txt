@@ -1,0 +1,156 @@
+import P196.W20ScalarT240.Terminal22Selected16InitialActual
+import P196.W20ScalarT240.Selected220CarryGateSchedule
+
+namespace W20ScalarT240.Terminal22Selected16InitialCodeRefined
+open ExceptionalPrefix PrefixTreeMembership PrefixTreeForest JointChargeSupport
+open ThreeColumnFiveRowCarrySupport Selected220CarryGateSchedule
+open Terminal22Selected16InitialReduced Terminal22Selected16InitialActual
+open Terminal22Selected16ActualCover Terminal22Selected220IncomingCover
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 10000
+
+/-- These two heads have a zero depth12 carry for either actual inward bit. -/
+def evenResidualHeadTree : PrefixTree :=
+  .node .empty [18,11,6,13,16,15,9,7,6,11,18,0,6]
+    (.node .empty [18,11,6,13,16,15,9,7,6,11,18,0,8] .empty)
+
+/-- These four heads have a one depth12 carry for either actual inward bit. -/
+def oddResidualHeadTree : PrefixTree :=
+  .node
+    (.node .empty [18,11,6,13,16,15,9,7,6,11,18,0,15] .empty)
+    [18,11,6,13,16,15,9,7,6,11,18,0,17]
+    (.node (.node .empty [18,11,6,13,16,15,9,7,6,11,18,9,15] .empty)
+      [18,11,6,13,16,15,9,7,6,11,18,9,17] .empty)
+
+def codedResidualHeadTree (code : Nat) : PrefixTree :=
+  if code%2=0 then evenResidualHeadTree else oddResidualHeadTree
+
+def codedOne22 (code : Nat) : Forest :=
+  .join Terminal22Preimage171Earlier.oneTree22 (.leaf (codedResidualHeadTree code))
+
+def InitialCodedCover (rows : List (List Nat)) (b code : Nat) : Prop :=
+  ActualThreeForestSequence.Cover rows b 22 15 (codedOne22 code)
+    (Terminal22Selected16InitialFresh.initialTwoForest code) (three22 code)
+
+/-- This finite implication concerns only six retained heads, eight code
+values and two possible inlets. It evaluates no transition or classifier. -/
+theorem residual_code_gate_all :
+    ∀ code : Fin 8, ∀ eta : Fin 2,
+    (members residualHeadTree).all (fun q =>
+      decide (Terminal22Preimage171Earlier.gateOne (code.val%2) q eta.val=true →
+        q∈members (codedResidualHeadTree code.val)))=true := by
+  decide +kernel
+
+theorem residual_head_code_split
+    (code : Fin 8) (eta : Fin 2) (q : List Nat)
+    (hmem : q∈members residualHeadTree)
+    (hgate : Terminal22Preimage171Earlier.gateOne (code.val%2) q eta.val=true) :
+    q∈members (codedResidualHeadTree code.val) := by
+  have implication := of_decide_eq_true
+    (List.all_eq_true.mp (residual_code_gate_all code eta) q hmem)
+  exact implication hgate
+
+/-- The inlet is the actual depth13 suffix carry of the same row. Its bound
+is obtained from the existing actual RowFacts; no independent bit is chosen. -/
+theorem caps_residual_head_code_split
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (code : Fin 8)
+    (hcode : code.val=
+      highCarry (b+22) (rows.getD (b+22) []) 12+
+        2*highCarry (b+23) (rows.getD (b+23) []) 12+
+        4*highCarry (b+24) (rows.getD (b+24) []) 12)
+    (hmem : (rows.getD (b+22) []).take 13∈members residualHeadTree) :
+    (rows.getD (b+22) []).take 13∈members (codedResidualHeadTree code.val) := by
+  have facts := caps_three_column_row_facts width rows hc b hb 22 (by decide) 12 hw15
+  have bound : highCarry (b+22) (rows.getD (b+22) []) 13≤1 := by
+    have hy := facts.second_le
+    have hz := facts.third_le
+    have heta := facts.inward_le
+    have heq := facts.high_one_eq
+    omega
+  let eta : Fin 2 :=
+    ⟨highCarry (b+22) (rows.getD (b+22) []) 13,by omega⟩
+  have gate : Terminal22Preimage171Earlier.gateOne (code.val%2)
+      ((rows.getD (b+22) []).take 13) eta.val=true :=
+    (caps_packed_future_gates width rows hc b hb hw15 code hcode).1.1
+  exact residual_head_code_split code eta _ hmem gate
+
+/-- Only the residual-head component is narrowed. The earlier one-depth
+forest and both deeper forests retain their exact original sources. -/
+theorem caps_initial_coded_cover
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (code : Fin 8)
+    (hcode : code.val=
+      highCarry (b+22) (rows.getD (b+22) []) 12+
+        2*highCarry (b+23) (rows.getD (b+23) []) 12+
+        4*highCarry (b+24) (rows.getD (b+24) []) 12)
+    (hcover : InitialCover rows b code.val) :
+    InitialCodedCover rows b code.val := by
+  rcases hcover with hOne | hTwo | hThree
+  · change (rows.getD (b+22) []).take 13∈
+      forestMembers Terminal22Preimage171Earlier.oneTree22 ++ members residualHeadTree at hOne
+    rcases List.mem_append.mp hOne with hOld | hResidual
+    · apply Or.inl
+      change (rows.getD (b+22) []).take 13∈
+        forestMembers Terminal22Preimage171Earlier.oneTree22 ++
+          members (codedResidualHeadTree code.val)
+      exact List.mem_append.mpr (Or.inl hOld)
+    · apply Or.inl
+      change (rows.getD (b+22) []).take 13∈
+        forestMembers Terminal22Preimage171Earlier.oneTree22 ++
+          members (codedResidualHeadTree code.val)
+      exact List.mem_append.mpr (Or.inr
+        (caps_residual_head_code_split width rows hc b hb hw15 code hcode hResidual))
+  · exact Or.inr (Or.inl hTwo)
+  · exact Or.inr (Or.inr hThree)
+
+/-- Preserve the complete original premise block and actual witnesses,
+replacing only the final cover by the carry-refined residual-head cover. -/
+theorem caps_original_selected16_initial_coded_cover
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw12 : 12≤width)
+    (h20 : (rows.getD (b+20) []).take 4=[12,15,9,3])
+    (hA : (rows.getD (b+20) []).getD 4 0=3)
+    (hB : (rows.getD (b+20) []).getD 5 0=5 ∨
+      (rows.getD (b+20) []).getD 5 0=14)
+    (hC : (rows.getD (b+20) []).getD 6 0=2 ∨
+      (rows.getD (b+20) []).getD 6 0=11)
+    (hD : (rows.getD (b+20) []).getD 7 0=7 ∨
+      (rows.getD (b+20) []).getD 7 0=16)
+    (h18 : (rows.getD (b+18) []).take 4=[1,15,12,8])
+    (hN : (rows.getD (b+20) []).getD 8 0=15)
+    (h21 : (rows.getD (b+21) []).getD 8 0=12)
+    (h36 : (rows.getD (b+36) []).getD 4 0=13) :
+    15≤width →
+    (rows.getD (b+21) []).getD 9 0=15 →
+    highCarry (b+21) (rows.getD (b+21) []) 10=0 →
+    (((rows.getD (b+22) []).getD 10 0=9 ∧ (rows.getD (b+22) []).getD 11 0=5) ∨
+     ((rows.getD (b+22) []).getD 10 0=18 ∧ (rows.getD (b+22) []).getD 11 0=0) ∨
+     ((rows.getD (b+22) []).getD 10 0=18 ∧ (rows.getD (b+22) []).getD 11 0=9)) →
+    ∃ i : Fin 4, ∃ code : Fin 8,
+      CaseFacts rows b i ∧
+      code.val∈selectedFutureCodeDomain i ∧
+      code.val=highCarry (b+22) (rows.getD (b+22) []) 12+
+        2*highCarry (b+23) (rows.getD (b+23) []) 12+
+        4*highCarry (b+24) (rows.getD (b+24) []) 12 ∧
+      ThreeColumnFiveRowCarrySupport.CorrelatedFiveRows rows b
+        ClockZeroFiveRowCellFinite.extendedCellB ∧
+      InitialCodedCover rows b code.val := by
+  intro hw15 hV hK hxy
+  obtain ⟨i,code,facts,member,code_eq,correlated,initial⟩ :=
+    caps_original_selected16_initial_cover width rows hc b hb hw12
+      h20 hA hB hC hD h18 hN h21 h36 hw15 hV hK hxy
+  have refined := caps_initial_coded_cover
+    width rows hc b hb hw15 code code_eq initial
+  exact ⟨i,code,facts,member,code_eq,correlated,refined⟩
+
+#print axioms residual_code_gate_all
+#print axioms residual_head_code_split
+#print axioms caps_residual_head_code_split
+#print axioms caps_initial_coded_cover
+#print axioms caps_original_selected16_initial_coded_cover
+end W20ScalarT240.Terminal22Selected16InitialCodeRefined
