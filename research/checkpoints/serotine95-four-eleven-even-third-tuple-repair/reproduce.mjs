@@ -6,7 +6,7 @@ const base=dirname(fileURLToPath(import.meta.url));
 const read=p=>readFileSync(join(base,p),"utf8");
 const make=Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")();
 const H=Function("D",read("hash_text.js")+"\nreturn hashText;")(make());
-const L=Function(read("lean_text_helpers.js")+"\nreturn makeSourceReviewHelpers;")();
+const L=Function(read("lean_text_helpers.js")+"\nreturn makeSourceReviewHelpers;")()();
 const m=JSON.parse(read("AUTHOR_INPUTS_MANIFEST.json"));
 const complete=m.parts.map(p=>{const s=read(p.path),h=H(s);for(const k of["bytes","git_blob","sha256"])assert.equal(h[k],p[k]);return s;}).join("");
 for(const k of["bytes","git_blob","sha256"])assert.equal(H(complete)[k],m.complete[k]);
