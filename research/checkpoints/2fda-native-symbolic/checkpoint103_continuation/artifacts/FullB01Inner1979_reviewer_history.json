@@ -1,0 +1,3270 @@
+{
+  "schema": "P196_FULL_B01_INDEPENDENT_INNER_REVIEWER_HISTORY_V1",
+  "candidate_changes": 0,
+  "runtime_replacement": {
+    "event": "Shared V8 runtime replacement after final inner publication",
+    "external_mutation_pending": false,
+    "preserved_component_reviews": [
+      {
+        "blob": "036102b9edf9a1fda79a03dcf746f91c2a06831b",
+        "sha256": "ecc7137e005bde9463cd24c61306e0006cd9ce93e034c63f64cbc887f18ca273",
+        "bytes": 5889
+      },
+      {
+        "blob": "8caec72b9ef6322db37fa46f2209192299e9bbd7",
+        "sha256": "85e9b64453acdc93064e6760bad5f63c47e3cb39a1cac433a7fd3b88bb1c6d21",
+        "bytes": 8436
+      }
+    ],
+    "lost_computed_only_plan_audit": {
+      "reported_checks": 2170,
+      "published": false,
+      "raw_audit_recovered": false,
+      "qualification": "The former computed-only count is historical and is not included in this complete current audit. The current plans were reconstructed from the exact published text sections and independently rebound."
+    }
+  },
+  "schema_projection_correction": {
+    "initial_function": "function({intake,manifest,transport,sections,sectionRawPins,tree,pin,computeTree}){\n const checks=[],check=(id,ok,observed,expected)=>checks.push({id,pass:!!ok,...(observed!==undefined?{observed}:{}),...(expected!==undefined?{expected}:{} )});\n const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n const sorted=x=>[...x].sort();\n const identity=x=>({blob:x.blob,sha256:x.sha256,bytes:x.bytes});\n const rawByPath={},recordByPath={},blobPaths={},seenSections=new Set();\n let total=0;\n check(\"section_count\",sections.length===7&&transport.fetch.length===7,sections.length,7);\n for(let i=0;i<sections.length;i++){\n  const s=sections[i],d=transport.fetch[i],sp=sectionRawPins[i];\n  check(\"section_\"+i+\"_raw_identity\",eq(identity(sp),identity(d)),identity(sp),identity(d));\n  check(\"section_\"+i+\"_index\",s.section===i&&d.section===i&&!seenSections.has(i),s.section,i);seenSections.add(i);\n  check(\"section_\"+i+\"_count\",s.records.length===s.record_count&&s.record_count===d.records,s.records.length,d.records);\n  check(\"section_\"+i+\"_paths\",eq(s.records.map(r=>r.path),d.paths));\n  check(\"section_\"+i+\"_data_only\",s.accepted_binary_records===0&&s.proof_invocations===0);\n  let sb=0;\n  for(const r of s.records){\n   const m=manifest.controls[r.path],p=pin(r.raw);\n   check(r.path+\"_unique\",!Object.hasOwn(rawByPath,r.path));\n   check(r.path+\"_declared_identity\",eq(identity(r),p),p,identity(r));\n   check(r.path+\"_manifest_identity\",!!m&&eq(identity(m),p),p,m&&identity(m));\n   check(r.path+\"_role_and_mode\",!!m&&m.mode===292&&r.mode===292&&m.role===r.role,{record_role:r.role,manifest_role:m?.role,record_mode:r.mode,manifest_mode:m?.mode});\n   check(r.path+\"_text_scope\",typeof r.raw===\"string\"&&!r.path.endsWith(\".olean\")&&!r.path.startsWith(\"/\")&&!r.path.split(\"/\").includes(\"..\"));\n   rawByPath[r.path]=r.raw;recordByPath[r.path]={...r};delete recordByPath[r.path].raw;\n   blobPaths[p.blob]??=[];blobPaths[p.blob].push(r.path);sb+=p.bytes;\n  }\n  check(\"section_\"+i+\"_raw_byte_sum\",sb===s.raw_bytes&&sb===d.raw_bytes,sb,d.raw_bytes);total+=sb;\n }\n check(\"complete_path_set\",eq(sorted(Object.keys(rawByPath)),sorted(Object.keys(manifest.controls))));\n check(\"control_count\",Object.keys(rawByPath).length===42&&manifest.control_count===42&&manifest.raw_text_record_count===42&&transport.complete_text_records===42,Object.keys(rawByPath).length,42);\n check(\"unique_control_blobs\",Object.keys(blobPaths).length===42&&transport.unique_control_blobs===42,Object.keys(blobPaths).length,42);\n check(\"total_control_raw_bytes\",total===3029141&&manifest.total_control_raw_bytes===total&&manifest.raw_text_bytes===total&&transport.raw_text_bytes===total,total,3029141);\n check(\"transport_manifest_identity\",eq(identity(transport.current_manifest),identity(intake.manifest)));\n check(\"section_catalogue_manifest\",eq(manifest.complete_raw_text_sections,transport.fetch));\n check(\"section_catalogue_intake\",eq(intake.complete_text_sections,transport.fetch));\n check(\"tree_root_binding\",tree.sha===transport.current_control_tree&&tree.sha===manifest.current_control_tree&&tree.sha===intake.control_tree);\n check(\"tree_untruncated\",tree.truncated===false);\n const leaves=Object.entries(manifest.controls).map(([path,p])=>({path,...identity(p),mode:\"100644\"}));\n const built=computeTree(leaves);\n check(\"recomputed_root_tree\",built.root===tree.sha,built.root,tree.sha);\n check(\"recomputed_counts\",built.leaf_count===42&&built.directory_count===11,{leaves:built.leaf_count,directories:built.directory_count},{leaves:42,directories:11});\n const expected=[];\n for(const [path,d]of Object.entries(built.directories)){if(path)expected.push({path,mode:\"040000\",type:\"tree\",sha:d.sha});}\n for(const l of leaves)expected.push({path:l.path,mode:\"100644\",type:\"blob\",sha:l.blob,size:l.bytes});\n const got=new Map(tree.tree.map(r=>[r.path,r]));\n check(\"remote_unique_paths\",got.size===tree.tree.length,got.size,tree.tree.length);\n check(\"remote_entry_count\",tree.tree.length===52,tree.tree.length,52);\n check(\"remote_exact_path_set\",eq(sorted(expected.map(x=>x.path)),sorted(got.keys())));\n for(const e of expected){const g=got.get(e.path);check(\"remote_\"+e.path,!!g&&Object.keys(e).every(k=>g[k]===e[k]),g&&Object.fromEntries(Object.keys(e).map(k=>[k,g[k]])),e);}\n return{schema:\"P196_FULL_B01_INDEPENDENT_RAW_SECTIONS_TREE_REVIEW_V1\",checks,counts:{total:checks.length,pass:checks.filter(x=>x.pass).length,fail:checks.filter(x=>!x.pass).length},rawByPath,recordByPath,treeComputed:built};\n}",
+    "initial_audit": {
+      "counts": {
+        "total": 319,
+        "pass": 317,
+        "fail": 2
+      },
+      "checks": [
+        {
+          "id": "section_count",
+          "pass": true,
+          "observed": 7,
+          "expected": 7
+        },
+        {
+          "id": "section_0_raw_identity",
+          "pass": true,
+          "observed": {
+            "blob": "d05ee5cdd5ddd161ab791eced3ca43377d75bfb1",
+            "sha256": "03b597039fb596b9a9b5b53ef826c6bdf7aea6ad8f216406c77e06abca55c5d2",
+            "bytes": 567020
+          },
+          "expected": {
+            "blob": "d05ee5cdd5ddd161ab791eced3ca43377d75bfb1",
+            "sha256": "03b597039fb596b9a9b5b53ef826c6bdf7aea6ad8f216406c77e06abca55c5d2",
+            "bytes": 567020
+          }
+        },
+        {
+          "id": "section_0_index",
+          "pass": true,
+          "observed": 0,
+          "expected": 0
+        },
+        {
+          "id": "section_0_count",
+          "pass": true,
+          "observed": 2,
+          "expected": 2
+        },
+        {
+          "id": "section_0_paths",
+          "pass": true
+        },
+        {
+          "id": "section_0_data_only",
+          "pass": true
+        },
+        {
+          "id": "ACCEPTED_MODULE_METADATA.json_unique",
+          "pass": true
+        },
+        {
+          "id": "ACCEPTED_MODULE_METADATA.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "99d49d925246b2dd10b16a917b11aa06011d8365",
+            "sha256": "c11d586d5e7a7a3f573832a2905aa3949493827b65f7114e51de21fda8533aef",
+            "bytes": 467369
+          },
+          "expected": {
+            "blob": "99d49d925246b2dd10b16a917b11aa06011d8365",
+            "sha256": "c11d586d5e7a7a3f573832a2905aa3949493827b65f7114e51de21fda8533aef",
+            "bytes": 467369
+          }
+        },
+        {
+          "id": "ACCEPTED_MODULE_METADATA.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "99d49d925246b2dd10b16a917b11aa06011d8365",
+            "sha256": "c11d586d5e7a7a3f573832a2905aa3949493827b65f7114e51de21fda8533aef",
+            "bytes": 467369
+          },
+          "expected": {
+            "blob": "99d49d925246b2dd10b16a917b11aa06011d8365",
+            "sha256": "c11d586d5e7a7a3f573832a2905aa3949493827b65f7114e51de21fda8533aef",
+            "bytes": 467369
+          }
+        },
+        {
+          "id": "ACCEPTED_MODULE_METADATA.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "unchanged_complete_accepted158_metadata",
+            "manifest_role": "unchanged_complete_accepted158_metadata",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "ACCEPTED_MODULE_METADATA.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "ACCEPTED_PAIR_REGISTRY.json_unique",
+          "pass": true
+        },
+        {
+          "id": "ACCEPTED_PAIR_REGISTRY.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "07f810abb71c368d552edbc6bd7c9be08a35602a",
+            "sha256": "447fca12fcd79cd3c76bb12881fb9c63f17c785d42d1e54c278525ca58b05e2a",
+            "bytes": 60674
+          },
+          "expected": {
+            "blob": "07f810abb71c368d552edbc6bd7c9be08a35602a",
+            "sha256": "447fca12fcd79cd3c76bb12881fb9c63f17c785d42d1e54c278525ca58b05e2a",
+            "bytes": 60674
+          }
+        },
+        {
+          "id": "ACCEPTED_PAIR_REGISTRY.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "07f810abb71c368d552edbc6bd7c9be08a35602a",
+            "sha256": "447fca12fcd79cd3c76bb12881fb9c63f17c785d42d1e54c278525ca58b05e2a",
+            "bytes": 60674
+          },
+          "expected": {
+            "blob": "07f810abb71c368d552edbc6bd7c9be08a35602a",
+            "sha256": "447fca12fcd79cd3c76bb12881fb9c63f17c785d42d1e54c278525ca58b05e2a",
+            "bytes": 60674
+          }
+        },
+        {
+          "id": "ACCEPTED_PAIR_REGISTRY.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "unchanged_complete_accepted158_registry",
+            "manifest_role": "unchanged_complete_accepted158_registry",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "ACCEPTED_PAIR_REGISTRY.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "section_0_raw_byte_sum",
+          "pass": true,
+          "observed": 528043,
+          "expected": 528043
+        },
+        {
+          "id": "section_1_raw_identity",
+          "pass": true,
+          "observed": {
+            "blob": "d63f51bce40ea19fe3bd7a5f5ddfe1b8eabfe289",
+            "sha256": "d08b9ec14fb1bc35800e5b480713038c10bb0c8527ca3b858544b9676b1b386b",
+            "bytes": 537446
+          },
+          "expected": {
+            "blob": "d63f51bce40ea19fe3bd7a5f5ddfe1b8eabfe289",
+            "sha256": "d08b9ec14fb1bc35800e5b480713038c10bb0c8527ca3b858544b9676b1b386b",
+            "bytes": 537446
+          }
+        },
+        {
+          "id": "section_1_index",
+          "pass": true,
+          "observed": 1,
+          "expected": 1
+        },
+        {
+          "id": "section_1_count",
+          "pass": true,
+          "observed": 1,
+          "expected": 1
+        },
+        {
+          "id": "section_1_paths",
+          "pass": true
+        },
+        {
+          "id": "section_1_data_only",
+          "pass": true
+        },
+        {
+          "id": "actual196_history158_manifest.json_unique",
+          "pass": true
+        },
+        {
+          "id": "actual196_history158_manifest.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "64aabf4040520a77f32222338ab65e31c4cb3235",
+            "sha256": "79b663d9aab4983a81c6cca95ea2fc5a7fbc93f6b3da3bdcae8af3efb145875d",
+            "bytes": 499869
+          },
+          "expected": {
+            "blob": "64aabf4040520a77f32222338ab65e31c4cb3235",
+            "sha256": "79b663d9aab4983a81c6cca95ea2fc5a7fbc93f6b3da3bdcae8af3efb145875d",
+            "bytes": 499869
+          }
+        },
+        {
+          "id": "actual196_history158_manifest.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "64aabf4040520a77f32222338ab65e31c4cb3235",
+            "sha256": "79b663d9aab4983a81c6cca95ea2fc5a7fbc93f6b3da3bdcae8af3efb145875d",
+            "bytes": 499869
+          },
+          "expected": {
+            "blob": "64aabf4040520a77f32222338ab65e31c4cb3235",
+            "sha256": "79b663d9aab4983a81c6cca95ea2fc5a7fbc93f6b3da3bdcae8af3efb145875d",
+            "bytes": 499869
+          }
+        },
+        {
+          "id": "actual196_history158_manifest.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "unchanged_complete_original158_restoration_manifest",
+            "manifest_role": "unchanged_complete_original158_restoration_manifest",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "actual196_history158_manifest.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "section_1_raw_byte_sum",
+          "pass": true,
+          "observed": 499869,
+          "expected": 499869
+        },
+        {
+          "id": "section_2_raw_identity",
+          "pass": true,
+          "observed": {
+            "blob": "d1b3be9cd5c9bb86b18a8f0d9b5c1958800aa85b",
+            "sha256": "8bab24719f0f5fd215e94623f77ca811492dbfa883cf108084eaa485159995cd",
+            "bytes": 478859
+          },
+          "expected": {
+            "blob": "d1b3be9cd5c9bb86b18a8f0d9b5c1958800aa85b",
+            "sha256": "8bab24719f0f5fd215e94623f77ca811492dbfa883cf108084eaa485159995cd",
+            "bytes": 478859
+          }
+        },
+        {
+          "id": "section_2_index",
+          "pass": true,
+          "observed": 2,
+          "expected": 2
+        },
+        {
+          "id": "section_2_count",
+          "pass": true,
+          "observed": 1,
+          "expected": 1
+        },
+        {
+          "id": "section_2_paths",
+          "pass": true
+        },
+        {
+          "id": "section_2_data_only",
+          "pass": true
+        },
+        {
+          "id": "plans/binary_witness.json_unique",
+          "pass": true
+        },
+        {
+          "id": "plans/binary_witness.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "038164e6d8f0a30e667c6083c33197528893bd9e",
+            "sha256": "f89fdd11e1d1743508f41ce41172b36cac1f8c368cebbd8267b2f01c3a1ce311",
+            "bytes": 447105
+          },
+          "expected": {
+            "blob": "038164e6d8f0a30e667c6083c33197528893bd9e",
+            "sha256": "f89fdd11e1d1743508f41ce41172b36cac1f8c368cebbd8267b2f01c3a1ce311",
+            "bytes": 447105
+          }
+        },
+        {
+          "id": "plans/binary_witness.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "038164e6d8f0a30e667c6083c33197528893bd9e",
+            "sha256": "f89fdd11e1d1743508f41ce41172b36cac1f8c368cebbd8267b2f01c3a1ce311",
+            "bytes": 447105
+          },
+          "expected": {
+            "blob": "038164e6d8f0a30e667c6083c33197528893bd9e",
+            "sha256": "f89fdd11e1d1743508f41ce41172b36cac1f8c368cebbd8267b2f01c3a1ce311",
+            "bytes": 447105
+          }
+        },
+        {
+          "id": "plans/binary_witness.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "current_independent_binary_witness_strict_plan",
+            "manifest_role": "current_independent_binary_witness_strict_plan",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "plans/binary_witness.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "section_2_raw_byte_sum",
+          "pass": true,
+          "observed": 447105,
+          "expected": 447105
+        },
+        {
+          "id": "section_3_raw_identity",
+          "pass": true,
+          "observed": {
+            "blob": "3f497b1d2790fd4873f57db82556f05a066407fe",
+            "sha256": "54829a19dddab9e7501c22fccf130b59a49ea52fad151654ee146d3d43a79337",
+            "bytes": 584556
+          },
+          "expected": {
+            "blob": "3f497b1d2790fd4873f57db82556f05a066407fe",
+            "sha256": "54829a19dddab9e7501c22fccf130b59a49ea52fad151654ee146d3d43a79337",
+            "bytes": 584556
+          }
+        },
+        {
+          "id": "section_3_index",
+          "pass": true,
+          "observed": 3,
+          "expected": 3
+        },
+        {
+          "id": "section_3_count",
+          "pass": true,
+          "observed": 7,
+          "expected": 7
+        },
+        {
+          "id": "section_3_paths",
+          "pass": true
+        },
+        {
+          "id": "section_3_data_only",
+          "pass": true
+        },
+        {
+          "id": "plans/full_b.json_unique",
+          "pass": true
+        },
+        {
+          "id": "plans/full_b.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "143c8a68fbba41aaa87616ef517ff133e293b5c7",
+            "sha256": "44512689869c69cbc23a1afa13aadb987d2f6b60f2825e34dfae313dd5d1a06f",
+            "bytes": 497001
+          },
+          "expected": {
+            "blob": "143c8a68fbba41aaa87616ef517ff133e293b5c7",
+            "sha256": "44512689869c69cbc23a1afa13aadb987d2f6b60f2825e34dfae313dd5d1a06f",
+            "bytes": 497001
+          }
+        },
+        {
+          "id": "plans/full_b.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "143c8a68fbba41aaa87616ef517ff133e293b5c7",
+            "sha256": "44512689869c69cbc23a1afa13aadb987d2f6b60f2825e34dfae313dd5d1a06f",
+            "bytes": 497001
+          },
+          "expected": {
+            "blob": "143c8a68fbba41aaa87616ef517ff133e293b5c7",
+            "sha256": "44512689869c69cbc23a1afa13aadb987d2f6b60f2825e34dfae313dd5d1a06f",
+            "bytes": 497001
+          }
+        },
+        {
+          "id": "plans/full_b.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "current_independent_full_b_strict_plan",
+            "manifest_role": "current_independent_full_b_strict_plan",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "plans/full_b.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/accepted158/independent_root729.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/accepted158/independent_root729.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "3b59f376cd145ff9e21208f7809a3ddfb4e5c5af",
+            "sha256": "ec73f56b0ef3c11a103a89c20b4b9a74d9e99fa0835c08df58d286e662a76c3e",
+            "bytes": 2718
+          },
+          "expected": {
+            "blob": "3b59f376cd145ff9e21208f7809a3ddfb4e5c5af",
+            "sha256": "ec73f56b0ef3c11a103a89c20b4b9a74d9e99fa0835c08df58d286e662a76c3e",
+            "bytes": 2718
+          }
+        },
+        {
+          "id": "provenance/accepted158/independent_root729.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "3b59f376cd145ff9e21208f7809a3ddfb4e5c5af",
+            "sha256": "ec73f56b0ef3c11a103a89c20b4b9a74d9e99fa0835c08df58d286e662a76c3e",
+            "bytes": 2718
+          },
+          "expected": {
+            "blob": "3b59f376cd145ff9e21208f7809a3ddfb4e5c5af",
+            "sha256": "ec73f56b0ef3c11a103a89c20b4b9a74d9e99fa0835c08df58d286e662a76c3e",
+            "bytes": 2718
+          }
+        },
+        {
+          "id": "provenance/accepted158/independent_root729.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "unchanged_complete_accepted158_independent_review",
+            "manifest_role": "unchanged_complete_accepted158_independent_review",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/accepted158/independent_root729.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/accepted158/original_seven_admissions.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/accepted158/original_seven_admissions.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "3d8ea9f454bdc44369e8a569b46e1ec0334914ad",
+            "sha256": "3429fd47e606784dd8edddd2ccf3f0ea6cf638cd96c8b7aab68becbfd169d4cd",
+            "bytes": 1771
+          },
+          "expected": {
+            "blob": "3d8ea9f454bdc44369e8a569b46e1ec0334914ad",
+            "sha256": "3429fd47e606784dd8edddd2ccf3f0ea6cf638cd96c8b7aab68becbfd169d4cd",
+            "bytes": 1771
+          }
+        },
+        {
+          "id": "provenance/accepted158/original_seven_admissions.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "3d8ea9f454bdc44369e8a569b46e1ec0334914ad",
+            "sha256": "3429fd47e606784dd8edddd2ccf3f0ea6cf638cd96c8b7aab68becbfd169d4cd",
+            "bytes": 1771
+          },
+          "expected": {
+            "blob": "3d8ea9f454bdc44369e8a569b46e1ec0334914ad",
+            "sha256": "3429fd47e606784dd8edddd2ccf3f0ea6cf638cd96c8b7aab68becbfd169d4cd",
+            "bytes": 1771
+          }
+        },
+        {
+          "id": "provenance/accepted158/original_seven_admissions.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "original_R7_admitted_append_only",
+            "manifest_role": "original_R7_admitted_append_only",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/accepted158/original_seven_admissions.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/accepted158/restoration_intake.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/accepted158/restoration_intake.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "ddba4af5bf39e860aa6d7d0946e328f66c7365f3",
+            "sha256": "092aaf1fc2cc84d203a9b6e199e1de6717c6370da8d1a509831ece4922853f86",
+            "bytes": 13597
+          },
+          "expected": {
+            "blob": "ddba4af5bf39e860aa6d7d0946e328f66c7365f3",
+            "sha256": "092aaf1fc2cc84d203a9b6e199e1de6717c6370da8d1a509831ece4922853f86",
+            "bytes": 13597
+          }
+        },
+        {
+          "id": "provenance/accepted158/restoration_intake.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "ddba4af5bf39e860aa6d7d0946e328f66c7365f3",
+            "sha256": "092aaf1fc2cc84d203a9b6e199e1de6717c6370da8d1a509831ece4922853f86",
+            "bytes": 13597
+          },
+          "expected": {
+            "blob": "ddba4af5bf39e860aa6d7d0946e328f66c7365f3",
+            "sha256": "092aaf1fc2cc84d203a9b6e199e1de6717c6370da8d1a509831ece4922853f86",
+            "bytes": 13597
+          }
+        },
+        {
+          "id": "provenance/accepted158/restoration_intake.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "unchanged_complete158_restoration_intake",
+            "manifest_role": "unchanged_complete158_restoration_intake",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/accepted158/restoration_intake.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/accepted158/restoration_root234.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/accepted158/restoration_root234.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "1151c20c13118d7abc812eafc6354fad86391103",
+            "sha256": "677307ec6f4203224872d3f6513fedb091b1de496b62230e792faca111fb54c2",
+            "bytes": 5036
+          },
+          "expected": {
+            "blob": "1151c20c13118d7abc812eafc6354fad86391103",
+            "sha256": "677307ec6f4203224872d3f6513fedb091b1de496b62230e792faca111fb54c2",
+            "bytes": 5036
+          }
+        },
+        {
+          "id": "provenance/accepted158/restoration_root234.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "1151c20c13118d7abc812eafc6354fad86391103",
+            "sha256": "677307ec6f4203224872d3f6513fedb091b1de496b62230e792faca111fb54c2",
+            "bytes": 5036
+          },
+          "expected": {
+            "blob": "1151c20c13118d7abc812eafc6354fad86391103",
+            "sha256": "677307ec6f4203224872d3f6513fedb091b1de496b62230e792faca111fb54c2",
+            "bytes": 5036
+          }
+        },
+        {
+          "id": "provenance/accepted158/restoration_root234.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "unchanged_complete158_restoration_independent_review",
+            "manifest_role": "unchanged_complete158_restoration_independent_review",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/accepted158/restoration_root234.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/accepted158/union_intake.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/accepted158/union_intake.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "2d28df8ed7f4fcb3b4312aaffef6b21f4bfe4238",
+            "sha256": "b548df596bff6e363a1c5abebc4206b2da526c11eb5d069c718b10b390e38da4",
+            "bytes": 17552
+          },
+          "expected": {
+            "blob": "2d28df8ed7f4fcb3b4312aaffef6b21f4bfe4238",
+            "sha256": "b548df596bff6e363a1c5abebc4206b2da526c11eb5d069c718b10b390e38da4",
+            "bytes": 17552
+          }
+        },
+        {
+          "id": "provenance/accepted158/union_intake.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "2d28df8ed7f4fcb3b4312aaffef6b21f4bfe4238",
+            "sha256": "b548df596bff6e363a1c5abebc4206b2da526c11eb5d069c718b10b390e38da4",
+            "bytes": 17552
+          },
+          "expected": {
+            "blob": "2d28df8ed7f4fcb3b4312aaffef6b21f4bfe4238",
+            "sha256": "b548df596bff6e363a1c5abebc4206b2da526c11eb5d069c718b10b390e38da4",
+            "bytes": 17552
+          }
+        },
+        {
+          "id": "provenance/accepted158/union_intake.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "unchanged_complete_accepted158_union",
+            "manifest_role": "unchanged_complete_accepted158_union",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/accepted158/union_intake.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/baseline_R8/original_activation_receipt.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/baseline_R8/original_activation_receipt.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "8328b05533a965bbfa4081f9b312789f786a0b93",
+            "sha256": "94d94ddd62b0d39f2c18d5dd2c4411f5ee0b067927d3d4579082f4e48ce1b724",
+            "bytes": 5143
+          },
+          "expected": {
+            "blob": "8328b05533a965bbfa4081f9b312789f786a0b93",
+            "sha256": "94d94ddd62b0d39f2c18d5dd2c4411f5ee0b067927d3d4579082f4e48ce1b724",
+            "bytes": 5143
+          }
+        },
+        {
+          "id": "provenance/baseline_R8/original_activation_receipt.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "8328b05533a965bbfa4081f9b312789f786a0b93",
+            "sha256": "94d94ddd62b0d39f2c18d5dd2c4411f5ee0b067927d3d4579082f4e48ce1b724",
+            "bytes": 5143
+          },
+          "expected": {
+            "blob": "8328b05533a965bbfa4081f9b312789f786a0b93",
+            "sha256": "94d94ddd62b0d39f2c18d5dd2c4411f5ee0b067927d3d4579082f4e48ce1b724",
+            "bytes": 5143
+          }
+        },
+        {
+          "id": "provenance/baseline_R8/original_activation_receipt.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "original_parent_activation_identity_no_output_promotion",
+            "manifest_role": "original_parent_activation_identity_no_output_promotion",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/baseline_R8/original_activation_receipt.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "section_3_raw_byte_sum",
+          "pass": true,
+          "observed": 542818,
+          "expected": 542818
+        },
+        {
+          "id": "section_4_raw_identity",
+          "pass": true,
+          "observed": {
+            "blob": "c975e9fd321a1792f0e60e0bd838eaa2c056ac3f",
+            "sha256": "f6cadc6a8d63fa63d37147ccac5cdb039cc4cbe1fc71bf910962939c50bee8fa",
+            "bytes": 292727
+          },
+          "expected": {
+            "blob": "c975e9fd321a1792f0e60e0bd838eaa2c056ac3f",
+            "sha256": "f6cadc6a8d63fa63d37147ccac5cdb039cc4cbe1fc71bf910962939c50bee8fa",
+            "bytes": 292727
+          }
+        },
+        {
+          "id": "section_4_index",
+          "pass": true,
+          "observed": 4,
+          "expected": 4
+        },
+        {
+          "id": "section_4_count",
+          "pass": true,
+          "observed": 13,
+          "expected": 13
+        },
+        {
+          "id": "section_4_paths",
+          "pass": true
+        },
+        {
+          "id": "section_4_data_only",
+          "pass": true
+        },
+        {
+          "id": "provenance/baseline_R8/outer_intake.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/baseline_R8/outer_intake.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "e3d2ec2d6bf2a75ac7ca26d369ecccb1e0313db5",
+            "sha256": "71dc121cdd2d8cab8986e882629379a6aa31831b5c88b6243ea2e014c2436e1f",
+            "bytes": 18513
+          },
+          "expected": {
+            "blob": "e3d2ec2d6bf2a75ac7ca26d369ecccb1e0313db5",
+            "sha256": "71dc121cdd2d8cab8986e882629379a6aa31831b5c88b6243ea2e014c2436e1f",
+            "bytes": 18513
+          }
+        },
+        {
+          "id": "provenance/baseline_R8/outer_intake.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "e3d2ec2d6bf2a75ac7ca26d369ecccb1e0313db5",
+            "sha256": "71dc121cdd2d8cab8986e882629379a6aa31831b5c88b6243ea2e014c2436e1f",
+            "bytes": 18513
+          },
+          "expected": {
+            "blob": "e3d2ec2d6bf2a75ac7ca26d369ecccb1e0313db5",
+            "sha256": "71dc121cdd2d8cab8986e882629379a6aa31831b5c88b6243ea2e014c2436e1f",
+            "bytes": 18513
+          }
+        },
+        {
+          "id": "provenance/baseline_R8/outer_intake.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "immutable_parent_outer_intake",
+            "manifest_role": "immutable_parent_outer_intake",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/baseline_R8/outer_intake.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/baseline_R8/outer_root1206.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/baseline_R8/outer_root1206.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "e0fa7e2bf94009669e91ac31db4f8a109b86479c",
+            "sha256": "3f357c59bd080fc3ec08bcbf817117031948ba998d33a8e9618806d7da049610",
+            "bytes": 8563
+          },
+          "expected": {
+            "blob": "e0fa7e2bf94009669e91ac31db4f8a109b86479c",
+            "sha256": "3f357c59bd080fc3ec08bcbf817117031948ba998d33a8e9618806d7da049610",
+            "bytes": 8563
+          }
+        },
+        {
+          "id": "provenance/baseline_R8/outer_root1206.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "e0fa7e2bf94009669e91ac31db4f8a109b86479c",
+            "sha256": "3f357c59bd080fc3ec08bcbf817117031948ba998d33a8e9618806d7da049610",
+            "bytes": 8563
+          },
+          "expected": {
+            "blob": "e0fa7e2bf94009669e91ac31db4f8a109b86479c",
+            "sha256": "3f357c59bd080fc3ec08bcbf817117031948ba998d33a8e9618806d7da049610",
+            "bytes": 8563
+          }
+        },
+        {
+          "id": "provenance/baseline_R8/outer_root1206.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "immutable_parent_outer_independent_review",
+            "manifest_role": "immutable_parent_outer_independent_review",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/baseline_R8/outer_root1206.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/baseline_R8/runtime_intake.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/baseline_R8/runtime_intake.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "477c5cc81152ba2144423f1c297e938e001316ae",
+            "sha256": "3e2823b73d0f0699dfaf1f2c55f78149f270b63927af72eba4c24c2a2c1e2e4e",
+            "bytes": 6750
+          },
+          "expected": {
+            "blob": "477c5cc81152ba2144423f1c297e938e001316ae",
+            "sha256": "3e2823b73d0f0699dfaf1f2c55f78149f270b63927af72eba4c24c2a2c1e2e4e",
+            "bytes": 6750
+          }
+        },
+        {
+          "id": "provenance/baseline_R8/runtime_intake.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "477c5cc81152ba2144423f1c297e938e001316ae",
+            "sha256": "3e2823b73d0f0699dfaf1f2c55f78149f270b63927af72eba4c24c2a2c1e2e4e",
+            "bytes": 6750
+          },
+          "expected": {
+            "blob": "477c5cc81152ba2144423f1c297e938e001316ae",
+            "sha256": "3e2823b73d0f0699dfaf1f2c55f78149f270b63927af72eba4c24c2a2c1e2e4e",
+            "bytes": 6750
+          }
+        },
+        {
+          "id": "provenance/baseline_R8/runtime_intake.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "immutable_parent_runtime_component",
+            "manifest_role": "immutable_parent_runtime_component",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/baseline_R8/runtime_intake.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/baseline_R8/runtime_root119.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/baseline_R8/runtime_root119.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "caefeeb0130cd661c86ce0c5b01c1e102b7d561e",
+            "sha256": "f56c9611795869ea77344a48179979b2d75fa6e673af6f4d242e5826e4dc0df8",
+            "bytes": 4897
+          },
+          "expected": {
+            "blob": "caefeeb0130cd661c86ce0c5b01c1e102b7d561e",
+            "sha256": "f56c9611795869ea77344a48179979b2d75fa6e673af6f4d242e5826e4dc0df8",
+            "bytes": 4897
+          }
+        },
+        {
+          "id": "provenance/baseline_R8/runtime_root119.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "caefeeb0130cd661c86ce0c5b01c1e102b7d561e",
+            "sha256": "f56c9611795869ea77344a48179979b2d75fa6e673af6f4d242e5826e4dc0df8",
+            "bytes": 4897
+          },
+          "expected": {
+            "blob": "caefeeb0130cd661c86ce0c5b01c1e102b7d561e",
+            "sha256": "f56c9611795869ea77344a48179979b2d75fa6e673af6f4d242e5826e4dc0df8",
+            "bytes": 4897
+          }
+        },
+        {
+          "id": "provenance/baseline_R8/runtime_root119.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "immutable_parent_runtime_independent_review",
+            "manifest_role": "immutable_parent_runtime_independent_review",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/baseline_R8/runtime_root119.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/current_bindings.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/current_bindings.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "cf87ea903ff91783fbb0e8e27fa9da258b2ca74b",
+            "sha256": "c5e1b91ee4dde88d505e3f7c331f6dfae5c08d86c60d487d7db365cdb87ec665",
+            "bytes": 10042
+          },
+          "expected": {
+            "blob": "cf87ea903ff91783fbb0e8e27fa9da258b2ca74b",
+            "sha256": "c5e1b91ee4dde88d505e3f7c331f6dfae5c08d86c60d487d7db365cdb87ec665",
+            "bytes": 10042
+          }
+        },
+        {
+          "id": "provenance/full_b01/current_bindings.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "cf87ea903ff91783fbb0e8e27fa9da258b2ca74b",
+            "sha256": "c5e1b91ee4dde88d505e3f7c331f6dfae5c08d86c60d487d7db365cdb87ec665",
+            "bytes": 10042
+          },
+          "expected": {
+            "blob": "cf87ea903ff91783fbb0e8e27fa9da258b2ca74b",
+            "sha256": "c5e1b91ee4dde88d505e3f7c331f6dfae5c08d86c60d487d7db365cdb87ec665",
+            "bytes": 10042
+          }
+        },
+        {
+          "id": "provenance/full_b01/current_bindings.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "current_complete_component_bindings",
+            "manifest_role": "current_complete_component_bindings",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/current_bindings.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/fresh_source_parent.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/fresh_source_parent.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "26caf8fb5392d4a7fd7d5c9a7e1eb860fbb0d326",
+            "sha256": "f1e821d000cc16b32083fda5921c325bbd5d24fdebea49fc784f7a5b9c2ea11f",
+            "bytes": 1676
+          },
+          "expected": {
+            "blob": "26caf8fb5392d4a7fd7d5c9a7e1eb860fbb0d326",
+            "sha256": "f1e821d000cc16b32083fda5921c325bbd5d24fdebea49fc784f7a5b9c2ea11f",
+            "bytes": 1676
+          }
+        },
+        {
+          "id": "provenance/full_b01/fresh_source_parent.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "26caf8fb5392d4a7fd7d5c9a7e1eb860fbb0d326",
+            "sha256": "f1e821d000cc16b32083fda5921c325bbd5d24fdebea49fc784f7a5b9c2ea11f",
+            "bytes": 1676
+          },
+          "expected": {
+            "blob": "26caf8fb5392d4a7fd7d5c9a7e1eb860fbb0d326",
+            "sha256": "f1e821d000cc16b32083fda5921c325bbd5d24fdebea49fc784f7a5b9c2ea11f",
+            "bytes": 1676
+          }
+        },
+        {
+          "id": "provenance/full_b01/fresh_source_parent.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "fresh_exact_immutable_source_parent",
+            "manifest_role": "fresh_exact_immutable_source_parent",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/fresh_source_parent.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/independent_selection1455.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/independent_selection1455.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "036102b9edf9a1fda79a03dcf746f91c2a06831b",
+            "sha256": "ecc7137e005bde9463cd24c61306e0006cd9ce93e034c63f64cbc887f18ca273",
+            "bytes": 5889
+          },
+          "expected": {
+            "blob": "036102b9edf9a1fda79a03dcf746f91c2a06831b",
+            "sha256": "ecc7137e005bde9463cd24c61306e0006cd9ce93e034c63f64cbc887f18ca273",
+            "bytes": 5889
+          }
+        },
+        {
+          "id": "provenance/full_b01/independent_selection1455.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "036102b9edf9a1fda79a03dcf746f91c2a06831b",
+            "sha256": "ecc7137e005bde9463cd24c61306e0006cd9ce93e034c63f64cbc887f18ca273",
+            "bytes": 5889
+          },
+          "expected": {
+            "blob": "036102b9edf9a1fda79a03dcf746f91c2a06831b",
+            "sha256": "ecc7137e005bde9463cd24c61306e0006cd9ce93e034c63f64cbc887f18ca273",
+            "bytes": 5889
+          }
+        },
+        {
+          "id": "provenance/full_b01/independent_selection1455.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "complete_independent_selection_and_closure_review",
+            "manifest_role": "complete_independent_selection_and_closure_review",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/independent_selection1455.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/runtime_author_audit.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/runtime_author_audit.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "1af67fee2017baba5b7af33282de11959e64b030",
+            "sha256": "5855d6b069e21141b692693d56358ecc796340fb9d1a7318c92f5062005eed75",
+            "bytes": 41558
+          },
+          "expected": {
+            "blob": "1af67fee2017baba5b7af33282de11959e64b030",
+            "sha256": "5855d6b069e21141b692693d56358ecc796340fb9d1a7318c92f5062005eed75",
+            "bytes": 41558
+          }
+        },
+        {
+          "id": "provenance/full_b01/runtime_author_audit.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "1af67fee2017baba5b7af33282de11959e64b030",
+            "sha256": "5855d6b069e21141b692693d56358ecc796340fb9d1a7318c92f5062005eed75",
+            "bytes": 41558
+          },
+          "expected": {
+            "blob": "1af67fee2017baba5b7af33282de11959e64b030",
+            "sha256": "5855d6b069e21141b692693d56358ecc796340fb9d1a7318c92f5062005eed75",
+            "bytes": 41558
+          }
+        },
+        {
+          "id": "provenance/full_b01/runtime_author_audit.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "current_runtime_author_audit",
+            "manifest_role": "current_runtime_author_audit",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/runtime_author_audit.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/runtime_author_helpers.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/runtime_author_helpers.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "994cb4ae4f92d7d575d11737b5ec5d902c49e563",
+            "sha256": "16e95970e4e3e0baa944fb1c86d3082ab80f326924dec5987178d4c6ae9c9603",
+            "bytes": 141127
+          },
+          "expected": {
+            "blob": "994cb4ae4f92d7d575d11737b5ec5d902c49e563",
+            "sha256": "16e95970e4e3e0baa944fb1c86d3082ab80f326924dec5987178d4c6ae9c9603",
+            "bytes": 141127
+          }
+        },
+        {
+          "id": "provenance/full_b01/runtime_author_helpers.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "994cb4ae4f92d7d575d11737b5ec5d902c49e563",
+            "sha256": "16e95970e4e3e0baa944fb1c86d3082ab80f326924dec5987178d4c6ae9c9603",
+            "bytes": 141127
+          },
+          "expected": {
+            "blob": "994cb4ae4f92d7d575d11737b5ec5d902c49e563",
+            "sha256": "16e95970e4e3e0baa944fb1c86d3082ab80f326924dec5987178d4c6ae9c9603",
+            "bytes": 141127
+          }
+        },
+        {
+          "id": "provenance/full_b01/runtime_author_helpers.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "current_runtime_author_helpers",
+            "manifest_role": "current_runtime_author_helpers",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/runtime_author_helpers.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/runtime_delta.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/runtime_delta.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "30101ed6c885b3fa86c8d2a0561bec65218ae3c7",
+            "sha256": "d397411bd01c4a44da2f4f6abcf75fc4f9ee5fb658ce260df7ec8a8e2d76dbb9",
+            "bytes": 5812
+          },
+          "expected": {
+            "blob": "30101ed6c885b3fa86c8d2a0561bec65218ae3c7",
+            "sha256": "d397411bd01c4a44da2f4f6abcf75fc4f9ee5fb658ce260df7ec8a8e2d76dbb9",
+            "bytes": 5812
+          }
+        },
+        {
+          "id": "provenance/full_b01/runtime_delta.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "30101ed6c885b3fa86c8d2a0561bec65218ae3c7",
+            "sha256": "d397411bd01c4a44da2f4f6abcf75fc4f9ee5fb658ce260df7ec8a8e2d76dbb9",
+            "bytes": 5812
+          },
+          "expected": {
+            "blob": "30101ed6c885b3fa86c8d2a0561bec65218ae3c7",
+            "sha256": "d397411bd01c4a44da2f4f6abcf75fc4f9ee5fb658ce260df7ec8a8e2d76dbb9",
+            "bytes": 5812
+          }
+        },
+        {
+          "id": "provenance/full_b01/runtime_delta.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "exact_runtime_reversible_delta",
+            "manifest_role": "exact_runtime_reversible_delta",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/runtime_delta.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/runtime_independent316.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/runtime_independent316.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "8caec72b9ef6322db37fa46f2209192299e9bbd7",
+            "sha256": "85e9b64453acdc93064e6760bad5f63c47e3cb39a1cac433a7fd3b88bb1c6d21",
+            "bytes": 8436
+          },
+          "expected": {
+            "blob": "8caec72b9ef6322db37fa46f2209192299e9bbd7",
+            "sha256": "85e9b64453acdc93064e6760bad5f63c47e3cb39a1cac433a7fd3b88bb1c6d21",
+            "bytes": 8436
+          }
+        },
+        {
+          "id": "provenance/full_b01/runtime_independent316.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "8caec72b9ef6322db37fa46f2209192299e9bbd7",
+            "sha256": "85e9b64453acdc93064e6760bad5f63c47e3cb39a1cac433a7fd3b88bb1c6d21",
+            "bytes": 8436
+          },
+          "expected": {
+            "blob": "8caec72b9ef6322db37fa46f2209192299e9bbd7",
+            "sha256": "85e9b64453acdc93064e6760bad5f63c47e3cb39a1cac433a7fd3b88bb1c6d21",
+            "bytes": 8436
+          }
+        },
+        {
+          "id": "provenance/full_b01/runtime_independent316.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "complete_independent_current_runtime_review",
+            "manifest_role": "complete_independent_current_runtime_review",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/runtime_independent316.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/runtime_intake.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/runtime_intake.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "8b3b48fb77305a3165e86f82de87dedc1eec0ccc",
+            "sha256": "263cea3a4ec61c56fc630da8fce1d2476e429ae2ebff425ac42bda59d412e332",
+            "bytes": 7812
+          },
+          "expected": {
+            "blob": "8b3b48fb77305a3165e86f82de87dedc1eec0ccc",
+            "sha256": "263cea3a4ec61c56fc630da8fce1d2476e429ae2ebff425ac42bda59d412e332",
+            "bytes": 7812
+          }
+        },
+        {
+          "id": "provenance/full_b01/runtime_intake.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "8b3b48fb77305a3165e86f82de87dedc1eec0ccc",
+            "sha256": "263cea3a4ec61c56fc630da8fce1d2476e429ae2ebff425ac42bda59d412e332",
+            "bytes": 7812
+          },
+          "expected": {
+            "blob": "8b3b48fb77305a3165e86f82de87dedc1eec0ccc",
+            "sha256": "263cea3a4ec61c56fc630da8fce1d2476e429ae2ebff425ac42bda59d412e332",
+            "bytes": 7812
+          }
+        },
+        {
+          "id": "provenance/full_b01/runtime_intake.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "current_runtime_intake",
+            "manifest_role": "current_runtime_intake",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/runtime_intake.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_cut_intake.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_cut_intake.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "86d96ab7e1975e7b62b54d1f8916587b787bae97",
+            "sha256": "edfefea8ceff3a5cdc7110197234a9f6b0711283144006919ebc51c8984308eb",
+            "bytes": 4615
+          },
+          "expected": {
+            "blob": "86d96ab7e1975e7b62b54d1f8916587b787bae97",
+            "sha256": "edfefea8ceff3a5cdc7110197234a9f6b0711283144006919ebc51c8984308eb",
+            "bytes": 4615
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_cut_intake.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "86d96ab7e1975e7b62b54d1f8916587b787bae97",
+            "sha256": "edfefea8ceff3a5cdc7110197234a9f6b0711283144006919ebc51c8984308eb",
+            "bytes": 4615
+          },
+          "expected": {
+            "blob": "86d96ab7e1975e7b62b54d1f8916587b787bae97",
+            "sha256": "edfefea8ceff3a5cdc7110197234a9f6b0711283144006919ebc51c8984308eb",
+            "bytes": 4615
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_cut_intake.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "current_source_cut_intake",
+            "manifest_role": "current_source_cut_intake",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_cut_intake.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "section_4_raw_byte_sum",
+          "pass": true,
+          "observed": 265690,
+          "expected": 265690
+        },
+        {
+          "id": "section_5_raw_identity",
+          "pass": true,
+          "observed": {
+            "blob": "a8b113975b892923a4bf8081b055dcc8a19730b5",
+            "sha256": "7a4146c08f728427a97fc03a17b68898dd6397de00fd23e9df627cb7bc7a4c14",
+            "bytes": 522975
+          },
+          "expected": {
+            "blob": "a8b113975b892923a4bf8081b055dcc8a19730b5",
+            "sha256": "7a4146c08f728427a97fc03a17b68898dd6397de00fd23e9df627cb7bc7a4c14",
+            "bytes": 522975
+          }
+        },
+        {
+          "id": "section_5_index",
+          "pass": true,
+          "observed": 5,
+          "expected": 5
+        },
+        {
+          "id": "section_5_count",
+          "pass": true,
+          "observed": 4,
+          "expected": 4
+        },
+        {
+          "id": "section_5_paths",
+          "pass": true
+        },
+        {
+          "id": "section_5_data_only",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_cut.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_cut.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "1170f22593202a4df9fa45b91cef3ea26cca795b",
+            "sha256": "43486230832a60a57453adbf87733c2edbe77ac4206f0cfeef6761edb58ad2d0",
+            "bytes": 358305
+          },
+          "expected": {
+            "blob": "1170f22593202a4df9fa45b91cef3ea26cca795b",
+            "sha256": "43486230832a60a57453adbf87733c2edbe77ac4206f0cfeef6761edb58ad2d0",
+            "bytes": 358305
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_cut.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "1170f22593202a4df9fa45b91cef3ea26cca795b",
+            "sha256": "43486230832a60a57453adbf87733c2edbe77ac4206f0cfeef6761edb58ad2d0",
+            "bytes": 358305
+          },
+          "expected": {
+            "blob": "1170f22593202a4df9fa45b91cef3ea26cca795b",
+            "sha256": "43486230832a60a57453adbf87733c2edbe77ac4206f0cfeef6761edb58ad2d0",
+            "bytes": 358305
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_cut.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "current_complete_source_graph",
+            "manifest_role": "current_complete_source_graph",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_cut.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_graph_author_audit.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_graph_author_audit.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "eb31421e24dee8c10a536d729cc446db155f2ad9",
+            "sha256": "ec992e9b12d64497050a9728bed4fb88e9ec6f46bf3f95de2d53d66d245df672",
+            "bytes": 24266
+          },
+          "expected": {
+            "blob": "eb31421e24dee8c10a536d729cc446db155f2ad9",
+            "sha256": "ec992e9b12d64497050a9728bed4fb88e9ec6f46bf3f95de2d53d66d245df672",
+            "bytes": 24266
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_graph_author_audit.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "eb31421e24dee8c10a536d729cc446db155f2ad9",
+            "sha256": "ec992e9b12d64497050a9728bed4fb88e9ec6f46bf3f95de2d53d66d245df672",
+            "bytes": 24266
+          },
+          "expected": {
+            "blob": "eb31421e24dee8c10a536d729cc446db155f2ad9",
+            "sha256": "ec992e9b12d64497050a9728bed4fb88e9ec6f46bf3f95de2d53d66d245df672",
+            "bytes": 24266
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_graph_author_audit.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "author_complete_graph_DATA201",
+            "manifest_role": "author_complete_graph_DATA201",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_graph_author_audit.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_prebinding119.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_prebinding119.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "0280c16c4cb1d1177291638bdb0ed6b9bab3dc70",
+            "sha256": "dbc2ce4ba028491482be16bb160c64f2cea929446902a60d400ad09494e9bf5e",
+            "bytes": 46139
+          },
+          "expected": {
+            "blob": "0280c16c4cb1d1177291638bdb0ed6b9bab3dc70",
+            "sha256": "dbc2ce4ba028491482be16bb160c64f2cea929446902a60d400ad09494e9bf5e",
+            "bytes": 46139
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_prebinding119.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "0280c16c4cb1d1177291638bdb0ed6b9bab3dc70",
+            "sha256": "dbc2ce4ba028491482be16bb160c64f2cea929446902a60d400ad09494e9bf5e",
+            "bytes": 46139
+          },
+          "expected": {
+            "blob": "0280c16c4cb1d1177291638bdb0ed6b9bab3dc70",
+            "sha256": "dbc2ce4ba028491482be16bb160c64f2cea929446902a60d400ad09494e9bf5e",
+            "bytes": 46139
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_prebinding119.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "independent_exact_source_and_closure_prebinding",
+            "manifest_role": "independent_exact_source_and_closure_prebinding",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_prebinding119.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_preparation_helpers.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_preparation_helpers.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "d42777d3d2403040a8ab106366126b577ed6bf50",
+            "sha256": "1b7584163746ffb19d9ca790cb21303800bd8fb62e3dba79c87d0b8535862284",
+            "bytes": 59412
+          },
+          "expected": {
+            "blob": "d42777d3d2403040a8ab106366126b577ed6bf50",
+            "sha256": "1b7584163746ffb19d9ca790cb21303800bd8fb62e3dba79c87d0b8535862284",
+            "bytes": 59412
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_preparation_helpers.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "d42777d3d2403040a8ab106366126b577ed6bf50",
+            "sha256": "1b7584163746ffb19d9ca790cb21303800bd8fb62e3dba79c87d0b8535862284",
+            "bytes": 59412
+          },
+          "expected": {
+            "blob": "d42777d3d2403040a8ab106366126b577ed6bf50",
+            "sha256": "1b7584163746ffb19d9ca790cb21303800bd8fb62e3dba79c87d0b8535862284",
+            "bytes": 59412
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_preparation_helpers.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "reproducible_source_graph_helpers",
+            "manifest_role": "reproducible_source_graph_helpers",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_preparation_helpers.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "section_5_raw_byte_sum",
+          "pass": true,
+          "observed": 488122,
+          "expected": 488122
+        },
+        {
+          "id": "section_6_raw_identity",
+          "pass": true,
+          "observed": {
+            "blob": "9b3fa9544672d6de524bf6697caf76cc527441ce",
+            "sha256": "d2b756c0f7cad7462ca0347ef133f7c64f555bd5522021a768c8becad2aa5078",
+            "bytes": 272752
+          },
+          "expected": {
+            "blob": "9b3fa9544672d6de524bf6697caf76cc527441ce",
+            "sha256": "d2b756c0f7cad7462ca0347ef133f7c64f555bd5522021a768c8becad2aa5078",
+            "bytes": 272752
+          }
+        },
+        {
+          "id": "section_6_index",
+          "pass": true,
+          "observed": 6,
+          "expected": 6
+        },
+        {
+          "id": "section_6_count",
+          "pass": true,
+          "observed": 14,
+          "expected": 14
+        },
+        {
+          "id": "section_6_paths",
+          "pass": true
+        },
+        {
+          "id": "section_6_data_only",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/25b39d8f7db0a0407ddb3a0f44d4e3bb8408f1bf.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/25b39d8f7db0a0407ddb3a0f44d4e3bb8408f1bf.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "25b39d8f7db0a0407ddb3a0f44d4e3bb8408f1bf",
+            "sha256": "f081d7e332efbf73ded0929340bffa5959a6630a82d475e6994bf6c785c704ba",
+            "bytes": 95999
+          },
+          "expected": {
+            "blob": "25b39d8f7db0a0407ddb3a0f44d4e3bb8408f1bf",
+            "sha256": "f081d7e332efbf73ded0929340bffa5959a6630a82d475e6994bf6c785c704ba",
+            "bytes": 95999
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/25b39d8f7db0a0407ddb3a0f44d4e3bb8408f1bf.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "25b39d8f7db0a0407ddb3a0f44d4e3bb8408f1bf",
+            "sha256": "f081d7e332efbf73ded0929340bffa5959a6630a82d475e6994bf6c785c704ba",
+            "bytes": 95999
+          },
+          "expected": {
+            "blob": "25b39d8f7db0a0407ddb3a0f44d4e3bb8408f1bf",
+            "sha256": "f081d7e332efbf73ded0929340bffa5959a6630a82d475e6994bf6c785c704ba",
+            "bytes": 95999
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/25b39d8f7db0a0407ddb3a0f44d4e3bb8408f1bf.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "current_exact_Bool_normalization_overlay",
+            "manifest_role": "current_exact_Bool_normalization_overlay",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/25b39d8f7db0a0407ddb3a0f44d4e3bb8408f1bf.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/498debe5faaa467863633ef87d5991068f30d0f9.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/498debe5faaa467863633ef87d5991068f30d0f9.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "498debe5faaa467863633ef87d5991068f30d0f9",
+            "sha256": "fb23513a6ec3e862d7af223a1db910aa98147c32edbe11e8e7e66f95baae127a",
+            "bytes": 3882
+          },
+          "expected": {
+            "blob": "498debe5faaa467863633ef87d5991068f30d0f9",
+            "sha256": "fb23513a6ec3e862d7af223a1db910aa98147c32edbe11e8e7e66f95baae127a",
+            "bytes": 3882
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/498debe5faaa467863633ef87d5991068f30d0f9.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "498debe5faaa467863633ef87d5991068f30d0f9",
+            "sha256": "fb23513a6ec3e862d7af223a1db910aa98147c32edbe11e8e7e66f95baae127a",
+            "bytes": 3882
+          },
+          "expected": {
+            "blob": "498debe5faaa467863633ef87d5991068f30d0f9",
+            "sha256": "fb23513a6ec3e862d7af223a1db910aa98147c32edbe11e8e7e66f95baae127a",
+            "bytes": 3882
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/498debe5faaa467863633ef87d5991068f30d0f9.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "current_modulus_compatible_witness_provenance",
+            "manifest_role": "current_modulus_compatible_witness_provenance",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/498debe5faaa467863633ef87d5991068f30d0f9.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/7709ca98cc6ed9587d41d6278665a4af30ef0a79.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/7709ca98cc6ed9587d41d6278665a4af30ef0a79.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "7709ca98cc6ed9587d41d6278665a4af30ef0a79",
+            "sha256": "0229bcdbc17e0c1275ca80cbff566923f6dae3298885e5ca0df3c3a203c823e6",
+            "bytes": 6173
+          },
+          "expected": {
+            "blob": "7709ca98cc6ed9587d41d6278665a4af30ef0a79",
+            "sha256": "0229bcdbc17e0c1275ca80cbff566923f6dae3298885e5ca0df3c3a203c823e6",
+            "bytes": 6173
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/7709ca98cc6ed9587d41d6278665a4af30ef0a79.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "7709ca98cc6ed9587d41d6278665a4af30ef0a79",
+            "sha256": "0229bcdbc17e0c1275ca80cbff566923f6dae3298885e5ca0df3c3a203c823e6",
+            "bytes": 6173
+          },
+          "expected": {
+            "blob": "7709ca98cc6ed9587d41d6278665a4af30ef0a79",
+            "sha256": "0229bcdbc17e0c1275ca80cbff566923f6dae3298885e5ca0df3c3a203c823e6",
+            "bytes": 6173
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/7709ca98cc6ed9587d41d6278665a4af30ef0a79.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "immutable_base_full_B_source_provenance",
+            "manifest_role": "immutable_base_full_B_source_provenance",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/7709ca98cc6ed9587d41d6278665a4af30ef0a79.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/921c0a38daec89aa51c51ef0a208bc7dcace621c.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/921c0a38daec89aa51c51ef0a208bc7dcace621c.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "921c0a38daec89aa51c51ef0a208bc7dcace621c",
+            "sha256": "f26f0a678c4500144afaec9e05aef8a839fb4928f42e42d1746d2827fcbdb643",
+            "bytes": 26996
+          },
+          "expected": {
+            "blob": "921c0a38daec89aa51c51ef0a208bc7dcace621c",
+            "sha256": "f26f0a678c4500144afaec9e05aef8a839fb4928f42e42d1746d2827fcbdb643",
+            "bytes": 26996
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/921c0a38daec89aa51c51ef0a208bc7dcace621c.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "921c0a38daec89aa51c51ef0a208bc7dcace621c",
+            "sha256": "f26f0a678c4500144afaec9e05aef8a839fb4928f42e42d1746d2827fcbdb643",
+            "bytes": 26996
+          },
+          "expected": {
+            "blob": "921c0a38daec89aa51c51ef0a208bc7dcace621c",
+            "sha256": "f26f0a678c4500144afaec9e05aef8a839fb4928f42e42d1746d2827fcbdb643",
+            "bytes": 26996
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/921c0a38daec89aa51c51ef0a208bc7dcace621c.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "current_witness_complete_reversible_delta",
+            "manifest_role": "current_witness_complete_reversible_delta",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_provenance/921c0a38daec89aa51c51ef0a208bc7dcace621c.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_review_audits/full_b_index.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_review_audits/full_b_index.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "d5e35a96950aa0d607eab6c974bf6ac5411da62d",
+            "sha256": "73f1685e4551da00c4c3218868de3dd1d1f5647618fe73444be0f936cb8b679d",
+            "bytes": 2711
+          },
+          "expected": {
+            "blob": "d5e35a96950aa0d607eab6c974bf6ac5411da62d",
+            "sha256": "73f1685e4551da00c4c3218868de3dd1d1f5647618fe73444be0f936cb8b679d",
+            "bytes": 2711
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_review_audits/full_b_index.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "d5e35a96950aa0d607eab6c974bf6ac5411da62d",
+            "sha256": "73f1685e4551da00c4c3218868de3dd1d1f5647618fe73444be0f936cb8b679d",
+            "bytes": 2711
+          },
+          "expected": {
+            "blob": "d5e35a96950aa0d607eab6c974bf6ac5411da62d",
+            "sha256": "73f1685e4551da00c4c3218868de3dd1d1f5647618fe73444be0f936cb8b679d",
+            "bytes": 2711
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_review_audits/full_b_index.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "complete_full_B_independent_audit_index",
+            "manifest_role": "complete_full_B_independent_audit_index",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_review_audits/full_b_index.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_reviews/19cbf5f40191efa4b01317599a0f451cf27e4019.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_reviews/19cbf5f40191efa4b01317599a0f451cf27e4019.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "19cbf5f40191efa4b01317599a0f451cf27e4019",
+            "sha256": "0aa455e585072f07fc302f811caba9d8f0b8e8cbdd7d3a1b643719a90567021c",
+            "bytes": 4088
+          },
+          "expected": {
+            "blob": "19cbf5f40191efa4b01317599a0f451cf27e4019",
+            "sha256": "0aa455e585072f07fc302f811caba9d8f0b8e8cbdd7d3a1b643719a90567021c",
+            "bytes": 4088
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_reviews/19cbf5f40191efa4b01317599a0f451cf27e4019.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "19cbf5f40191efa4b01317599a0f451cf27e4019",
+            "sha256": "0aa455e585072f07fc302f811caba9d8f0b8e8cbdd7d3a1b643719a90567021c",
+            "bytes": 4088
+          },
+          "expected": {
+            "blob": "19cbf5f40191efa4b01317599a0f451cf27e4019",
+            "sha256": "0aa455e585072f07fc302f811caba9d8f0b8e8cbdd7d3a1b643719a90567021c",
+            "bytes": 4088
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_reviews/19cbf5f40191efa4b01317599a0f451cf27e4019.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "complete_independent_binary_witness_review1189",
+            "manifest_role": "complete_independent_binary_witness_review1189",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_reviews/19cbf5f40191efa4b01317599a0f451cf27e4019.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_reviews/fec743ffc459f96b6d7bd731e36ac4f507604313.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_reviews/fec743ffc459f96b6d7bd731e36ac4f507604313.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "fec743ffc459f96b6d7bd731e36ac4f507604313",
+            "sha256": "14d531ec9f3bb0e0fa33dd2d52c85dd886a263c3c9e9d9a7c955216e21c77666",
+            "bytes": 18953
+          },
+          "expected": {
+            "blob": "fec743ffc459f96b6d7bd731e36ac4f507604313",
+            "sha256": "14d531ec9f3bb0e0fa33dd2d52c85dd886a263c3c9e9d9a7c955216e21c77666",
+            "bytes": 18953
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_reviews/fec743ffc459f96b6d7bd731e36ac4f507604313.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "fec743ffc459f96b6d7bd731e36ac4f507604313",
+            "sha256": "14d531ec9f3bb0e0fa33dd2d52c85dd886a263c3c9e9d9a7c955216e21c77666",
+            "bytes": 18953
+          },
+          "expected": {
+            "blob": "fec743ffc459f96b6d7bd731e36ac4f507604313",
+            "sha256": "14d531ec9f3bb0e0fa33dd2d52c85dd886a263c3c9e9d9a7c955216e21c77666",
+            "bytes": 18953
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_reviews/fec743ffc459f96b6d7bd731e36ac4f507604313.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "complete_independent_full_B_source_review768",
+            "manifest_role": "complete_independent_full_B_source_review768",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_reviews/fec743ffc459f96b6d7bd731e36ac4f507604313.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_selection_author_audit.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_selection_author_audit.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "ab42555b8124f17c050267cd9956712f76038f63",
+            "sha256": "267bf5635c2590b471e18a67d1213df35d00c783661f783f48be8cfd080874c9",
+            "bytes": 3101
+          },
+          "expected": {
+            "blob": "ab42555b8124f17c050267cd9956712f76038f63",
+            "sha256": "267bf5635c2590b471e18a67d1213df35d00c783661f783f48be8cfd080874c9",
+            "bytes": 3101
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_selection_author_audit.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "ab42555b8124f17c050267cd9956712f76038f63",
+            "sha256": "267bf5635c2590b471e18a67d1213df35d00c783661f783f48be8cfd080874c9",
+            "bytes": 3101
+          },
+          "expected": {
+            "blob": "ab42555b8124f17c050267cd9956712f76038f63",
+            "sha256": "267bf5635c2590b471e18a67d1213df35d00c783661f783f48be8cfd080874c9",
+            "bytes": 3101
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_selection_author_audit.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "author_selection_DATA28",
+            "manifest_role": "author_selection_DATA28",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_selection_author_audit.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_selection.json_unique",
+          "pass": true
+        },
+        {
+          "id": "provenance/full_b01/source_selection.json_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "cfaacf2c0bb54e18d156705e43ebd11b1e00c12e",
+            "sha256": "15d2950707ca197c97ca0b2d68da3aa96243824e0b332701ba8c4c05d268b0b3",
+            "bytes": 25783
+          },
+          "expected": {
+            "blob": "cfaacf2c0bb54e18d156705e43ebd11b1e00c12e",
+            "sha256": "15d2950707ca197c97ca0b2d68da3aa96243824e0b332701ba8c4c05d268b0b3",
+            "bytes": 25783
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_selection.json_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "cfaacf2c0bb54e18d156705e43ebd11b1e00c12e",
+            "sha256": "15d2950707ca197c97ca0b2d68da3aa96243824e0b332701ba8c4c05d268b0b3",
+            "bytes": 25783
+          },
+          "expected": {
+            "blob": "cfaacf2c0bb54e18d156705e43ebd11b1e00c12e",
+            "sha256": "15d2950707ca197c97ca0b2d68da3aa96243824e0b332701ba8c4c05d268b0b3",
+            "bytes": 25783
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_selection.json_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "current_exact_three_source_selection",
+            "manifest_role": "current_exact_three_source_selection",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "provenance/full_b01/source_selection.json_text_scope",
+          "pass": true
+        },
+        {
+          "id": "sources/P196/Actual196FiveRowBinaryObstruction.lean_unique",
+          "pass": true
+        },
+        {
+          "id": "sources/P196/Actual196FiveRowBinaryObstruction.lean_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "be8fa217d409021d3eb8e7292d9d632cc63c7171",
+            "sha256": "8b2a4a45040eef3942c1e2642578d1a09439ac99c771d1328d8a24224a5ce033",
+            "bytes": 7927
+          },
+          "expected": {
+            "blob": "be8fa217d409021d3eb8e7292d9d632cc63c7171",
+            "sha256": "8b2a4a45040eef3942c1e2642578d1a09439ac99c771d1328d8a24224a5ce033",
+            "bytes": 7927
+          }
+        },
+        {
+          "id": "sources/P196/Actual196FiveRowBinaryObstruction.lean_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "be8fa217d409021d3eb8e7292d9d632cc63c7171",
+            "sha256": "8b2a4a45040eef3942c1e2642578d1a09439ac99c771d1328d8a24224a5ce033",
+            "bytes": 7927
+          },
+          "expected": {
+            "blob": "be8fa217d409021d3eb8e7292d9d632cc63c7171",
+            "sha256": "8b2a4a45040eef3942c1e2642578d1a09439ac99c771d1328d8a24224a5ce033",
+            "bytes": 7927
+          }
+        },
+        {
+          "id": "sources/P196/Actual196FiveRowBinaryObstruction.lean_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "current_reviewed_ordinary_witness_source",
+            "manifest_role": "current_reviewed_ordinary_witness_source",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "sources/P196/Actual196FiveRowBinaryObstruction.lean_text_scope",
+          "pass": true
+        },
+        {
+          "id": "sources/P196/Actual196FullBCentreFinite.lean_unique",
+          "pass": true
+        },
+        {
+          "id": "sources/P196/Actual196FullBCentreFinite.lean_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "dd1d03d2e9f660cd282a7feea107a6fa33d362ce",
+            "sha256": "3c348952e40a7e5435c4f2d55cfd7c64e269cb55a9079ddfa774450326fe21b2",
+            "bytes": 13738
+          },
+          "expected": {
+            "blob": "dd1d03d2e9f660cd282a7feea107a6fa33d362ce",
+            "sha256": "3c348952e40a7e5435c4f2d55cfd7c64e269cb55a9079ddfa774450326fe21b2",
+            "bytes": 13738
+          }
+        },
+        {
+          "id": "sources/P196/Actual196FullBCentreFinite.lean_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "dd1d03d2e9f660cd282a7feea107a6fa33d362ce",
+            "sha256": "3c348952e40a7e5435c4f2d55cfd7c64e269cb55a9079ddfa774450326fe21b2",
+            "bytes": 13738
+          },
+          "expected": {
+            "blob": "dd1d03d2e9f660cd282a7feea107a6fa33d362ce",
+            "sha256": "3c348952e40a7e5435c4f2d55cfd7c64e269cb55a9079ddfa774450326fe21b2",
+            "bytes": 13738
+          }
+        },
+        {
+          "id": "sources/P196/Actual196FullBCentreFinite.lean_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "current_reviewed_new_source",
+            "manifest_role": "current_reviewed_new_source",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "sources/P196/Actual196FullBCentreFinite.lean_text_scope",
+          "pass": true
+        },
+        {
+          "id": "sources/P196/Actual196FullBExclusion.lean_unique",
+          "pass": true
+        },
+        {
+          "id": "sources/P196/Actual196FullBExclusion.lean_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "c469163ebf87eb727fb8c7814e5f6adb3e33d98a",
+            "sha256": "448a8de8e6e1714cca1e8e8aeebab29f07db279c28655d06958ae1befd0437f4",
+            "bytes": 15067
+          },
+          "expected": {
+            "blob": "c469163ebf87eb727fb8c7814e5f6adb3e33d98a",
+            "sha256": "448a8de8e6e1714cca1e8e8aeebab29f07db279c28655d06958ae1befd0437f4",
+            "bytes": 15067
+          }
+        },
+        {
+          "id": "sources/P196/Actual196FullBExclusion.lean_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "c469163ebf87eb727fb8c7814e5f6adb3e33d98a",
+            "sha256": "448a8de8e6e1714cca1e8e8aeebab29f07db279c28655d06958ae1befd0437f4",
+            "bytes": 15067
+          },
+          "expected": {
+            "blob": "c469163ebf87eb727fb8c7814e5f6adb3e33d98a",
+            "sha256": "448a8de8e6e1714cca1e8e8aeebab29f07db279c28655d06958ae1befd0437f4",
+            "bytes": 15067
+          }
+        },
+        {
+          "id": "sources/P196/Actual196FullBExclusion.lean_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "current_reviewed_new_source",
+            "manifest_role": "current_reviewed_new_source",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "sources/P196/Actual196FullBExclusion.lean_text_scope",
+          "pass": true
+        },
+        {
+          "id": "strict_registry_gate.py_unique",
+          "pass": true
+        },
+        {
+          "id": "strict_registry_gate.py_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "5c73166a65376eac93a9ef001dff8975b4cbd18e",
+            "sha256": "736e2eca18766649ff2c6aa007d30f1bb3a603a8182ba6bb95513ee8c7b62729",
+            "bytes": 12080
+          },
+          "expected": {
+            "blob": "5c73166a65376eac93a9ef001dff8975b4cbd18e",
+            "sha256": "736e2eca18766649ff2c6aa007d30f1bb3a603a8182ba6bb95513ee8c7b62729",
+            "bytes": 12080
+          }
+        },
+        {
+          "id": "strict_registry_gate.py_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "5c73166a65376eac93a9ef001dff8975b4cbd18e",
+            "sha256": "736e2eca18766649ff2c6aa007d30f1bb3a603a8182ba6bb95513ee8c7b62729",
+            "bytes": 12080
+          },
+          "expected": {
+            "blob": "5c73166a65376eac93a9ef001dff8975b4cbd18e",
+            "sha256": "736e2eca18766649ff2c6aa007d30f1bb3a603a8182ba6bb95513ee8c7b62729",
+            "bytes": 12080
+          }
+        },
+        {
+          "id": "strict_registry_gate.py_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "current_strict_controller",
+            "manifest_role": "current_strict_controller",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "strict_registry_gate.py_text_scope",
+          "pass": true
+        },
+        {
+          "id": "utility.py_unique",
+          "pass": true
+        },
+        {
+          "id": "utility.py_declared_identity",
+          "pass": true,
+          "observed": {
+            "blob": "deed45c8ca9bcf6ae7815250c20e8e7b1945c673",
+            "sha256": "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9",
+            "bytes": 20996
+          },
+          "expected": {
+            "blob": "deed45c8ca9bcf6ae7815250c20e8e7b1945c673",
+            "sha256": "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9",
+            "bytes": 20996
+          }
+        },
+        {
+          "id": "utility.py_manifest_identity",
+          "pass": true,
+          "observed": {
+            "blob": "deed45c8ca9bcf6ae7815250c20e8e7b1945c673",
+            "sha256": "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9",
+            "bytes": 20996
+          },
+          "expected": {
+            "blob": "deed45c8ca9bcf6ae7815250c20e8e7b1945c673",
+            "sha256": "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9",
+            "bytes": 20996
+          }
+        },
+        {
+          "id": "utility.py_role_and_mode",
+          "pass": true,
+          "observed": {
+            "record_role": "unchanged_strict_stage_utility",
+            "manifest_role": "unchanged_strict_stage_utility",
+            "record_mode": 292,
+            "manifest_mode": 292
+          }
+        },
+        {
+          "id": "utility.py_text_scope",
+          "pass": true
+        },
+        {
+          "id": "section_6_raw_byte_sum",
+          "pass": true,
+          "observed": 257494,
+          "expected": 257494
+        },
+        {
+          "id": "complete_path_set",
+          "pass": true
+        },
+        {
+          "id": "control_count",
+          "pass": true,
+          "observed": 42,
+          "expected": 42
+        },
+        {
+          "id": "unique_control_blobs",
+          "pass": true,
+          "observed": 42,
+          "expected": 42
+        },
+        {
+          "id": "total_control_raw_bytes",
+          "pass": true,
+          "observed": 3029141,
+          "expected": 3029141
+        },
+        {
+          "id": "transport_manifest_identity",
+          "pass": true
+        },
+        {
+          "id": "section_catalogue_manifest",
+          "pass": false
+        },
+        {
+          "id": "section_catalogue_intake",
+          "pass": false
+        },
+        {
+          "id": "tree_root_binding",
+          "pass": true
+        },
+        {
+          "id": "tree_untruncated",
+          "pass": true
+        },
+        {
+          "id": "recomputed_root_tree",
+          "pass": true,
+          "observed": "fff30487c92ed80a8520d8a99fab4b0605036dbb",
+          "expected": "fff30487c92ed80a8520d8a99fab4b0605036dbb"
+        },
+        {
+          "id": "recomputed_counts",
+          "pass": true,
+          "observed": {
+            "leaves": 42,
+            "directories": 11
+          },
+          "expected": {
+            "leaves": 42,
+            "directories": 11
+          }
+        },
+        {
+          "id": "remote_unique_paths",
+          "pass": true,
+          "observed": 52,
+          "expected": 52
+        },
+        {
+          "id": "remote_entry_count",
+          "pass": true,
+          "observed": 52,
+          "expected": 52
+        },
+        {
+          "id": "remote_exact_path_set",
+          "pass": true
+        },
+        {
+          "id": "remote_sources/P196",
+          "pass": true,
+          "observed": {
+            "path": "sources/P196",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "fd8d5a485ab07e1a50a46124d2d6c237c9bc6aae"
+          },
+          "expected": {
+            "path": "sources/P196",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "fd8d5a485ab07e1a50a46124d2d6c237c9bc6aae"
+          }
+        },
+        {
+          "id": "remote_sources",
+          "pass": true,
+          "observed": {
+            "path": "sources",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "8f4f07d5243850f21a84a8e3103717c5783f4e87"
+          },
+          "expected": {
+            "path": "sources",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "8f4f07d5243850f21a84a8e3103717c5783f4e87"
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_reviews",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_reviews",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "b1c27df93317f2fbcfec67cd9dc1cc7f645861ec"
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_reviews",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "b1c27df93317f2fbcfec67cd9dc1cc7f645861ec"
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_review_audits",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_review_audits",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "f7afffe869bfbff2755657227d43fed21b3a640d"
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_review_audits",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "f7afffe869bfbff2755657227d43fed21b3a640d"
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_provenance",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_provenance",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "79d529cedeb278d14c918712595cb135e2262f43"
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_provenance",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "79d529cedeb278d14c918712595cb135e2262f43"
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "49ce31379032066d81689e2285d6b4f7f722595c"
+          },
+          "expected": {
+            "path": "provenance/full_b01",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "49ce31379032066d81689e2285d6b4f7f722595c"
+          }
+        },
+        {
+          "id": "remote_provenance/accepted158",
+          "pass": true,
+          "observed": {
+            "path": "provenance/accepted158",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "7215495c4fa5e3f697a28ee4de9e56a19894e550"
+          },
+          "expected": {
+            "path": "provenance/accepted158",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "7215495c4fa5e3f697a28ee4de9e56a19894e550"
+          }
+        },
+        {
+          "id": "remote_provenance/baseline_R8",
+          "pass": true,
+          "observed": {
+            "path": "provenance/baseline_R8",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "3cdd44dd1fd07b1509793f99295edf404f0747e6"
+          },
+          "expected": {
+            "path": "provenance/baseline_R8",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "3cdd44dd1fd07b1509793f99295edf404f0747e6"
+          }
+        },
+        {
+          "id": "remote_provenance",
+          "pass": true,
+          "observed": {
+            "path": "provenance",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "af7ddc369440f418b72b85c2d3bdeef5db2a3339"
+          },
+          "expected": {
+            "path": "provenance",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "af7ddc369440f418b72b85c2d3bdeef5db2a3339"
+          }
+        },
+        {
+          "id": "remote_plans",
+          "pass": true,
+          "observed": {
+            "path": "plans",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "6595275373552df279df10def637fd122ecad145"
+          },
+          "expected": {
+            "path": "plans",
+            "mode": "040000",
+            "type": "tree",
+            "sha": "6595275373552df279df10def637fd122ecad145"
+          }
+        },
+        {
+          "id": "remote_utility.py",
+          "pass": true,
+          "observed": {
+            "path": "utility.py",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "deed45c8ca9bcf6ae7815250c20e8e7b1945c673",
+            "size": 20996
+          },
+          "expected": {
+            "path": "utility.py",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "deed45c8ca9bcf6ae7815250c20e8e7b1945c673",
+            "size": 20996
+          }
+        },
+        {
+          "id": "remote_ACCEPTED_PAIR_REGISTRY.json",
+          "pass": true,
+          "observed": {
+            "path": "ACCEPTED_PAIR_REGISTRY.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "07f810abb71c368d552edbc6bd7c9be08a35602a",
+            "size": 60674
+          },
+          "expected": {
+            "path": "ACCEPTED_PAIR_REGISTRY.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "07f810abb71c368d552edbc6bd7c9be08a35602a",
+            "size": 60674
+          }
+        },
+        {
+          "id": "remote_ACCEPTED_MODULE_METADATA.json",
+          "pass": true,
+          "observed": {
+            "path": "ACCEPTED_MODULE_METADATA.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "99d49d925246b2dd10b16a917b11aa06011d8365",
+            "size": 467369
+          },
+          "expected": {
+            "path": "ACCEPTED_MODULE_METADATA.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "99d49d925246b2dd10b16a917b11aa06011d8365",
+            "size": 467369
+          }
+        },
+        {
+          "id": "remote_actual196_history158_manifest.json",
+          "pass": true,
+          "observed": {
+            "path": "actual196_history158_manifest.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "64aabf4040520a77f32222338ab65e31c4cb3235",
+            "size": 499869
+          },
+          "expected": {
+            "path": "actual196_history158_manifest.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "64aabf4040520a77f32222338ab65e31c4cb3235",
+            "size": 499869
+          }
+        },
+        {
+          "id": "remote_sources/P196/Actual196FullBCentreFinite.lean",
+          "pass": true,
+          "observed": {
+            "path": "sources/P196/Actual196FullBCentreFinite.lean",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "dd1d03d2e9f660cd282a7feea107a6fa33d362ce",
+            "size": 13738
+          },
+          "expected": {
+            "path": "sources/P196/Actual196FullBCentreFinite.lean",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "dd1d03d2e9f660cd282a7feea107a6fa33d362ce",
+            "size": 13738
+          }
+        },
+        {
+          "id": "remote_sources/P196/Actual196FullBExclusion.lean",
+          "pass": true,
+          "observed": {
+            "path": "sources/P196/Actual196FullBExclusion.lean",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "c469163ebf87eb727fb8c7814e5f6adb3e33d98a",
+            "size": 15067
+          },
+          "expected": {
+            "path": "sources/P196/Actual196FullBExclusion.lean",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "c469163ebf87eb727fb8c7814e5f6adb3e33d98a",
+            "size": 15067
+          }
+        },
+        {
+          "id": "remote_sources/P196/Actual196FiveRowBinaryObstruction.lean",
+          "pass": true,
+          "observed": {
+            "path": "sources/P196/Actual196FiveRowBinaryObstruction.lean",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "be8fa217d409021d3eb8e7292d9d632cc63c7171",
+            "size": 7927
+          },
+          "expected": {
+            "path": "sources/P196/Actual196FiveRowBinaryObstruction.lean",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "be8fa217d409021d3eb8e7292d9d632cc63c7171",
+            "size": 7927
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_selection.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_selection.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "cfaacf2c0bb54e18d156705e43ebd11b1e00c12e",
+            "size": 25783
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_selection.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "cfaacf2c0bb54e18d156705e43ebd11b1e00c12e",
+            "size": 25783
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_cut.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_cut.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "1170f22593202a4df9fa45b91cef3ea26cca795b",
+            "size": 358305
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_cut.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "1170f22593202a4df9fa45b91cef3ea26cca795b",
+            "size": 358305
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_cut_intake.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_cut_intake.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "86d96ab7e1975e7b62b54d1f8916587b787bae97",
+            "size": 4615
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_cut_intake.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "86d96ab7e1975e7b62b54d1f8916587b787bae97",
+            "size": 4615
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_selection_author_audit.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_selection_author_audit.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "ab42555b8124f17c050267cd9956712f76038f63",
+            "size": 3101
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_selection_author_audit.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "ab42555b8124f17c050267cd9956712f76038f63",
+            "size": 3101
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_graph_author_audit.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_graph_author_audit.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "eb31421e24dee8c10a536d729cc446db155f2ad9",
+            "size": 24266
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_graph_author_audit.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "eb31421e24dee8c10a536d729cc446db155f2ad9",
+            "size": 24266
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_preparation_helpers.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_preparation_helpers.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "d42777d3d2403040a8ab106366126b577ed6bf50",
+            "size": 59412
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_preparation_helpers.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "d42777d3d2403040a8ab106366126b577ed6bf50",
+            "size": 59412
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_prebinding119.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_prebinding119.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "0280c16c4cb1d1177291638bdb0ed6b9bab3dc70",
+            "size": 46139
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_prebinding119.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "0280c16c4cb1d1177291638bdb0ed6b9bab3dc70",
+            "size": 46139
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_reviews/fec743ffc459f96b6d7bd731e36ac4f507604313.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_reviews/fec743ffc459f96b6d7bd731e36ac4f507604313.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "fec743ffc459f96b6d7bd731e36ac4f507604313",
+            "size": 18953
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_reviews/fec743ffc459f96b6d7bd731e36ac4f507604313.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "fec743ffc459f96b6d7bd731e36ac4f507604313",
+            "size": 18953
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_reviews/19cbf5f40191efa4b01317599a0f451cf27e4019.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_reviews/19cbf5f40191efa4b01317599a0f451cf27e4019.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "19cbf5f40191efa4b01317599a0f451cf27e4019",
+            "size": 4088
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_reviews/19cbf5f40191efa4b01317599a0f451cf27e4019.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "19cbf5f40191efa4b01317599a0f451cf27e4019",
+            "size": 4088
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_review_audits/full_b_index.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_review_audits/full_b_index.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "d5e35a96950aa0d607eab6c974bf6ac5411da62d",
+            "size": 2711
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_review_audits/full_b_index.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "d5e35a96950aa0d607eab6c974bf6ac5411da62d",
+            "size": 2711
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_provenance/7709ca98cc6ed9587d41d6278665a4af30ef0a79.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_provenance/7709ca98cc6ed9587d41d6278665a4af30ef0a79.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "7709ca98cc6ed9587d41d6278665a4af30ef0a79",
+            "size": 6173
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_provenance/7709ca98cc6ed9587d41d6278665a4af30ef0a79.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "7709ca98cc6ed9587d41d6278665a4af30ef0a79",
+            "size": 6173
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_provenance/25b39d8f7db0a0407ddb3a0f44d4e3bb8408f1bf.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_provenance/25b39d8f7db0a0407ddb3a0f44d4e3bb8408f1bf.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "25b39d8f7db0a0407ddb3a0f44d4e3bb8408f1bf",
+            "size": 95999
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_provenance/25b39d8f7db0a0407ddb3a0f44d4e3bb8408f1bf.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "25b39d8f7db0a0407ddb3a0f44d4e3bb8408f1bf",
+            "size": 95999
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_provenance/498debe5faaa467863633ef87d5991068f30d0f9.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_provenance/498debe5faaa467863633ef87d5991068f30d0f9.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "498debe5faaa467863633ef87d5991068f30d0f9",
+            "size": 3882
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_provenance/498debe5faaa467863633ef87d5991068f30d0f9.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "498debe5faaa467863633ef87d5991068f30d0f9",
+            "size": 3882
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/source_provenance/921c0a38daec89aa51c51ef0a208bc7dcace621c.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/source_provenance/921c0a38daec89aa51c51ef0a208bc7dcace621c.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "921c0a38daec89aa51c51ef0a208bc7dcace621c",
+            "size": 26996
+          },
+          "expected": {
+            "path": "provenance/full_b01/source_provenance/921c0a38daec89aa51c51ef0a208bc7dcace621c.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "921c0a38daec89aa51c51ef0a208bc7dcace621c",
+            "size": 26996
+          }
+        },
+        {
+          "id": "remote_provenance/accepted158/union_intake.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/accepted158/union_intake.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "2d28df8ed7f4fcb3b4312aaffef6b21f4bfe4238",
+            "size": 17552
+          },
+          "expected": {
+            "path": "provenance/accepted158/union_intake.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "2d28df8ed7f4fcb3b4312aaffef6b21f4bfe4238",
+            "size": 17552
+          }
+        },
+        {
+          "id": "remote_provenance/accepted158/independent_root729.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/accepted158/independent_root729.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "3b59f376cd145ff9e21208f7809a3ddfb4e5c5af",
+            "size": 2718
+          },
+          "expected": {
+            "path": "provenance/accepted158/independent_root729.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "3b59f376cd145ff9e21208f7809a3ddfb4e5c5af",
+            "size": 2718
+          }
+        },
+        {
+          "id": "remote_provenance/accepted158/original_seven_admissions.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/accepted158/original_seven_admissions.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "3d8ea9f454bdc44369e8a569b46e1ec0334914ad",
+            "size": 1771
+          },
+          "expected": {
+            "path": "provenance/accepted158/original_seven_admissions.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "3d8ea9f454bdc44369e8a569b46e1ec0334914ad",
+            "size": 1771
+          }
+        },
+        {
+          "id": "remote_provenance/accepted158/restoration_intake.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/accepted158/restoration_intake.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "ddba4af5bf39e860aa6d7d0946e328f66c7365f3",
+            "size": 13597
+          },
+          "expected": {
+            "path": "provenance/accepted158/restoration_intake.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "ddba4af5bf39e860aa6d7d0946e328f66c7365f3",
+            "size": 13597
+          }
+        },
+        {
+          "id": "remote_provenance/accepted158/restoration_root234.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/accepted158/restoration_root234.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "1151c20c13118d7abc812eafc6354fad86391103",
+            "size": 5036
+          },
+          "expected": {
+            "path": "provenance/accepted158/restoration_root234.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "1151c20c13118d7abc812eafc6354fad86391103",
+            "size": 5036
+          }
+        },
+        {
+          "id": "remote_provenance/baseline_R8/runtime_intake.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/baseline_R8/runtime_intake.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "477c5cc81152ba2144423f1c297e938e001316ae",
+            "size": 6750
+          },
+          "expected": {
+            "path": "provenance/baseline_R8/runtime_intake.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "477c5cc81152ba2144423f1c297e938e001316ae",
+            "size": 6750
+          }
+        },
+        {
+          "id": "remote_provenance/baseline_R8/runtime_root119.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/baseline_R8/runtime_root119.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "caefeeb0130cd661c86ce0c5b01c1e102b7d561e",
+            "size": 4897
+          },
+          "expected": {
+            "path": "provenance/baseline_R8/runtime_root119.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "caefeeb0130cd661c86ce0c5b01c1e102b7d561e",
+            "size": 4897
+          }
+        },
+        {
+          "id": "remote_provenance/baseline_R8/outer_intake.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/baseline_R8/outer_intake.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "e3d2ec2d6bf2a75ac7ca26d369ecccb1e0313db5",
+            "size": 18513
+          },
+          "expected": {
+            "path": "provenance/baseline_R8/outer_intake.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "e3d2ec2d6bf2a75ac7ca26d369ecccb1e0313db5",
+            "size": 18513
+          }
+        },
+        {
+          "id": "remote_provenance/baseline_R8/outer_root1206.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/baseline_R8/outer_root1206.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "e0fa7e2bf94009669e91ac31db4f8a109b86479c",
+            "size": 8563
+          },
+          "expected": {
+            "path": "provenance/baseline_R8/outer_root1206.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "e0fa7e2bf94009669e91ac31db4f8a109b86479c",
+            "size": 8563
+          }
+        },
+        {
+          "id": "remote_provenance/baseline_R8/original_activation_receipt.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/baseline_R8/original_activation_receipt.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "8328b05533a965bbfa4081f9b312789f786a0b93",
+            "size": 5143
+          },
+          "expected": {
+            "path": "provenance/baseline_R8/original_activation_receipt.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "8328b05533a965bbfa4081f9b312789f786a0b93",
+            "size": 5143
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/fresh_source_parent.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/fresh_source_parent.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "26caf8fb5392d4a7fd7d5c9a7e1eb860fbb0d326",
+            "size": 1676
+          },
+          "expected": {
+            "path": "provenance/full_b01/fresh_source_parent.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "26caf8fb5392d4a7fd7d5c9a7e1eb860fbb0d326",
+            "size": 1676
+          }
+        },
+        {
+          "id": "remote_strict_registry_gate.py",
+          "pass": true,
+          "observed": {
+            "path": "strict_registry_gate.py",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "5c73166a65376eac93a9ef001dff8975b4cbd18e",
+            "size": 12080
+          },
+          "expected": {
+            "path": "strict_registry_gate.py",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "5c73166a65376eac93a9ef001dff8975b4cbd18e",
+            "size": 12080
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/independent_selection1455.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/independent_selection1455.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "036102b9edf9a1fda79a03dcf746f91c2a06831b",
+            "size": 5889
+          },
+          "expected": {
+            "path": "provenance/full_b01/independent_selection1455.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "036102b9edf9a1fda79a03dcf746f91c2a06831b",
+            "size": 5889
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/runtime_intake.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/runtime_intake.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "8b3b48fb77305a3165e86f82de87dedc1eec0ccc",
+            "size": 7812
+          },
+          "expected": {
+            "path": "provenance/full_b01/runtime_intake.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "8b3b48fb77305a3165e86f82de87dedc1eec0ccc",
+            "size": 7812
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/runtime_delta.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/runtime_delta.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "30101ed6c885b3fa86c8d2a0561bec65218ae3c7",
+            "size": 5812
+          },
+          "expected": {
+            "path": "provenance/full_b01/runtime_delta.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "30101ed6c885b3fa86c8d2a0561bec65218ae3c7",
+            "size": 5812
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/runtime_author_audit.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/runtime_author_audit.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "1af67fee2017baba5b7af33282de11959e64b030",
+            "size": 41558
+          },
+          "expected": {
+            "path": "provenance/full_b01/runtime_author_audit.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "1af67fee2017baba5b7af33282de11959e64b030",
+            "size": 41558
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/runtime_author_helpers.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/runtime_author_helpers.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "994cb4ae4f92d7d575d11737b5ec5d902c49e563",
+            "size": 141127
+          },
+          "expected": {
+            "path": "provenance/full_b01/runtime_author_helpers.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "994cb4ae4f92d7d575d11737b5ec5d902c49e563",
+            "size": 141127
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/runtime_independent316.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/runtime_independent316.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "8caec72b9ef6322db37fa46f2209192299e9bbd7",
+            "size": 8436
+          },
+          "expected": {
+            "path": "provenance/full_b01/runtime_independent316.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "8caec72b9ef6322db37fa46f2209192299e9bbd7",
+            "size": 8436
+          }
+        },
+        {
+          "id": "remote_provenance/full_b01/current_bindings.json",
+          "pass": true,
+          "observed": {
+            "path": "provenance/full_b01/current_bindings.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "cf87ea903ff91783fbb0e8e27fa9da258b2ca74b",
+            "size": 10042
+          },
+          "expected": {
+            "path": "provenance/full_b01/current_bindings.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "cf87ea903ff91783fbb0e8e27fa9da258b2ca74b",
+            "size": 10042
+          }
+        },
+        {
+          "id": "remote_plans/full_b.json",
+          "pass": true,
+          "observed": {
+            "path": "plans/full_b.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "143c8a68fbba41aaa87616ef517ff133e293b5c7",
+            "size": 497001
+          },
+          "expected": {
+            "path": "plans/full_b.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "143c8a68fbba41aaa87616ef517ff133e293b5c7",
+            "size": 497001
+          }
+        },
+        {
+          "id": "remote_plans/binary_witness.json",
+          "pass": true,
+          "observed": {
+            "path": "plans/binary_witness.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "038164e6d8f0a30e667c6083c33197528893bd9e",
+            "size": 447105
+          },
+          "expected": {
+            "path": "plans/binary_witness.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "038164e6d8f0a30e667c6083c33197528893bd9e",
+            "size": 447105
+          }
+        }
+      ]
+    },
+    "explanation": "The first reviewer compared entire descriptor dictionaries. Manifest descriptors use record_count and mode292; transport uses records and has paths; intake omits paths. All exact source pins, paths where present, indices, record counts and raw-byte totals agree under the explicit schema projections. Only the reviewer projection changed."
+  },
+  "outer_summary_qualification": "The final wrapper must include the full42-control dictionary and complete unchanged restoration_manifest pin. Intake.required_outer_contract is a compact summary. Cap confirmed its existing final wrapper builder supplies both; no inner artifact change is needed.",
+  "final_counts": {
+    "raw_tree": {
+      "total": 319,
+      "pass": 319,
+      "fail": 0
+    },
+    "plans": {
+      "total": 1513,
+      "pass": 1513,
+      "fail": 0
+    },
+    "bindings": {
+      "total": 139,
+      "pass": 139,
+      "fail": 0
+    }
+  },
+  "finite_census_repeated": 0,
+  "accepted_binary_decodes": 0,
+  "proof_invocations": 0
+}

@@ -1,0 +1,121 @@
+{
+  "schema": "p196.actual196.b-second-nongrowing.saved-centre-coverage-helpers.v1",
+  "ingest": "function(g,p,pin){\n if(JSON.stringify(g.spec)!==JSON.stringify(p.source_spec))throw Error(\"Spec drift at \"+p.column);\n const added=[];\n for(const r of p.records){if(r.models_agree!==true)throw Error(\"Prior two-engine agreement missing\");const key=JSON.stringify(r.state);if(g.query[key]!==undefined&&JSON.stringify(g.query[key])!==JSON.stringify(r.outputs))throw Error(\"Output inconsistency\");if(g.query[key]===undefined){g.query[key]=r.outputs;added.push(key);}if(!g.origins[key])g.origins[key]=[];g.origins[key].push({column:p.column,packet:pin.blob});}\n const recordKeys=new Set(p.records.map(r=>JSON.stringify(r.state)));\n const inputKeys=p.input.map(s=>JSON.stringify(s));\n const missingInput=inputKeys.filter(k=>g.query[k]===undefined);if(missingInput.length)throw Error(\"Missing saved input records at \"+p.column);\n const next=new Set(),edges=[];\n for(const k of inputKeys)for(const e of g.query[k])if(e.y===0||e.y===11){next.add(JSON.stringify(e.state));edges.push(e);}\n const expected=p.next.map(s=>JSON.stringify(s)).sort();\n if(JSON.stringify([...next].sort())!==JSON.stringify(expected))throw Error(\"Next union mismatch \"+p.column);\n if(p.summary.input!==inputKeys.length||p.summary.new_records!==p.records.length||p.summary.next!==next.size||p.summary.output_edges!==edges.length)throw Error(\"Summary mismatch \"+p.column);\n g.summaries.push({column:p.column,pin,...p.summary,added_unique_queries:added.length,exact_next_union:true,all_saved_input_records:true,new_evaluations:0});\n g.latest_next=p.next;\n return g;\n}",
+  "normalize": "function(g,priorReview){\n const states=[],ids=new Map();\n const id=s=>{const k=JSON.stringify(s);if(ids.has(k))return ids.get(k);const n=states.length;states.push(s.flat());ids.set(k,n);return n;};\n for(const k of Object.keys(g.query))id(JSON.parse(k));\n const transitions=[],queryOrigins=[];\n for(const[k,outputs]of Object.entries(g.query)){const source=id(JSON.parse(k));const binary=outputs.filter(e=>e.y===0||e.y===11).map(e=>[e.a,e.y,id(e.state)]);transitions[source]=binary;queryOrigins[source]={original_records:g.origins[k],all_saved_output_count:outputs.length,binary_count:binary.length};}\n const fronts=[];let f=g.start44.map(id);\n for(let col=9;col<=20;col++){\n  const n=new Set();let count=0;for(const s of f){if(transitions[s]===undefined)throw Error(\"Coverage missing at \"+col);for(const e of transitions[s]){count++;n.add(e[2]);}}\n  const summary=g.summaries.find(x=>x.column===col);if(f.length!==summary.input||n.size!==summary.next||count!==summary.output_edges)throw Error(\"Frontier mismatch\");\n  fronts.push({column:col,input:f,next:[...n],edges:count});f=[...n];\n }\n const missing=f.filter(s=>transitions[s]===undefined);\n const same=[];let s=g.sameY2.map(id);for(let col=9;col<=20;col++){const n=new Set();let edges=0;for(const u of s){if(transitions[u]===undefined)throw Error(\"Same-y missing query\");for(const e of transitions[u]){n.add(e[2]);edges++;}}same.push({column:col,input:s,next:[...n],edges});s=[...n];}\n const missingSame=s.filter(u=>transitions[u]===undefined);\n return{schema:\"p196.actual196.b-second-nongrowing.saved-binary-graph-coverage.v1\",status:\"DATA_REINDEX_ONLY_NO_NEW_CENSUS_NO_GLOBAL_EXCLUSION\",source_spec:g.spec,state_encoding:\"Each 39-entry flat array groups prev,low,high for rows0..12; transition[a,output,target_state_id].\",states,transitions,query_origins:queryOrigins,source_packets:g.summaries.map(x=>({column:x.column,pin:x.pin})),frontiers:fronts,same_y_two_frame_frontiers:same,coverage:{known_outgoing_states:Object.keys(g.query).length,all_saved_outputs:queryOrigins.reduce((n,x)=>n+x.all_saved_output_count,0),binary_edges:transitions.reduce((n,x)=>n+x.length,0),total_indexed_states:states.length,after20:f.length,after20_missing_outgoing:missing.length,same_y_after20:s.length,same_y_missing_outgoing:missingSame.length,stable_stationary_closure:missing.length===0},missing_outgoing_state_ids:missing,prior_physical_centre_review:priorReview,scope:[\"Only previously saved outgoing records are reindexed; no transition or inverse relation is evaluated.\",\"The same-y two-frame restriction rejoins the same48-state frontier after13 and the same3023 after20.\",\"The prior review already records centre/junction rejection for full widths16..42; that old filter is not repeated or reclassified as a new result.\",\"No stationary closure, arbitrary-tail contradiction, actual196 membership, or physical centre witness is claimed.\"]};\n}",
+  "utf8": "function(s){const out=[];for(let i=0;i<s.length;i++){let c=s.charCodeAt(i);if(c>=0xd800&&c<=0xdbff){const d=s.charCodeAt(i+1);if(d>=0xdc00&&d<=0xdfff){c=0x10000+((c-0xd800)<<10)+(d-0xdc00);i++;}else c=0xfffd;}else if(c>=0xdc00&&c<=0xdfff)c=0xfffd;if(c<0x80)out.push(c);else if(c<0x800)out.push(0xc0|(c>>6),0x80|(c&63));else if(c<0x10000)out.push(0xe0|(c>>12),0x80|((c>>6)&63),0x80|(c&63));else out.push(0xf0|(c>>18),0x80|((c>>12)&63),0x80|((c>>6)&63),0x80|(c&63));}return new Uint8Array(out);}",
+  "sha1": "function(bytes){const n=Math.ceil((bytes.length+9)/64)*64,p=new Uint8Array(n);p.set(bytes);p[bytes.length]=128;const v=new DataView(p.buffer);v.setUint32(n-8,Math.floor(bytes.length/0x20000000),false);v.setUint32(n-4,bytes.length*8>>>0,false);const w=new Int32Array(80),rol=(x,n)=>(x<<n)|(x>>>(32-n));let h=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];for(let o=0;o<n;o+=64){for(let i=0;i<16;i++)w[i]=v.getInt32(o+4*i,false);for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let[a,b,c,d,e]=h;for(let i=0;i<80;i++){const f=i<20?((b&c)|(~b&d)):i<40?(b^c^d):i<60?((b&c)|(b&d)|(c&d)):(b^c^d),k=i<20?0x5a827999:i<40?0x6ed9eba1:i<60?0x8f1bbcdc:0xca62c1d6,t=(rol(a,5)+f+e+k+w[i])|0;e=d;d=c;c=rol(b,30);b=a;a=t;}h=h.map((x,i)=>(x+[a,b,c,d,e][i])|0);}return h.map(x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");}",
+  "sha256": "function(bytes){const n=Math.ceil((bytes.length+9)/64)*64,p=new Uint8Array(n);p.set(bytes);p[bytes.length]=128;const v=new DataView(p.buffer);v.setUint32(n-8,Math.floor(bytes.length/0x20000000),false);v.setUint32(n-4,bytes.length*8>>>0,false);const w=new Int32Array(64),rr=(x,n)=>(x>>>n)|(x<<(32-n)),K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];for(let o=0;o<n;o+=64){for(let i=0;i<16;i++)w[i]=v.getInt32(o+4*i,false);for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))|0;}let[a,b,c,d,e,f,g,j]=h;for(let i=0;i<64;i++){const t1=(j+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0,t2=((rr(a,2)^rr(a,13)^rr(a,22))+((a&b)^(a&c)^(b&c)))|0;j=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;}h=h.map((x,i)=>(x+[a,b,c,d,e,f,g,j][i])|0);}return h.map(x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");}",
+  "pin": "function(s,U,H1,H2){const b=U(s),head=U('blob '+b.length+'\\0'),g=new Uint8Array(head.length+b.length);g.set(head);g.set(b,head.length);return{blob:H1(g),sha256:H2(b),bytes:b.length,mode:292};}",
+  "sources": [
+    {
+      "column": 9,
+      "pin": {
+        "blob": "af3eef370e7c819f2d80b91a7036d3022b7400c3",
+        "sha256": "e3f1d988c28f8a25f24c60e7bd72efe08179c8a5435667fb5fcb64847a3c45d8",
+        "bytes": 193960
+      }
+    },
+    {
+      "column": 10,
+      "pin": {
+        "blob": "190a7c0030ebf558a6aebc432a910139efdf43ae",
+        "sha256": "dafd51c76a1877524edc39f66d84efcf7f6559c6f08c6dfb8921e70ba7eeddb4",
+        "bytes": 128063
+      }
+    },
+    {
+      "column": 11,
+      "pin": {
+        "blob": "5fb64a270f5d9f6102b671340d0d12d8a89cc41c",
+        "sha256": "c17fddbfb7c1129ec130692eddd7450d82ee729f5c01afd68c4b2ec4205f35f7",
+        "bytes": 83339
+      }
+    },
+    {
+      "column": 12,
+      "pin": {
+        "blob": "aad8a1638adee6a76e541971dbae85ea5082b7e0",
+        "sha256": "2affaa7bb1d83ad95f34197547712fb785f26abe8809498d4b37e042dd35bd84",
+        "bytes": 118592
+      }
+    },
+    {
+      "column": 13,
+      "pin": {
+        "blob": "81f87d8a2fd3bd695af5f1a1c37588752706298e",
+        "sha256": "9fb0caaefae8ddd095b585b08d6a63fa2eab6825650a89e25b979a7a25eddf69",
+        "bytes": 142423
+      }
+    },
+    {
+      "column": 14,
+      "pin": {
+        "blob": "eb18be654c8abcf6036fe6584d00cbc6700978c4",
+        "sha256": "63d63f0f60db340f73f032e90882ec2437d93ce2b0dfeaabeff9f516be05fbdf",
+        "bytes": 96092,
+        "mode": 292
+      }
+    },
+    {
+      "column": 15,
+      "pin": {
+        "blob": "c8439283cd8cd737f5d3b36e67a0327e9cf32af1",
+        "sha256": "ed1e065908903b0ae20ca4f337b68208f9176660571c60ef89fc57273b7fa250",
+        "bytes": 82180,
+        "mode": 292
+      }
+    },
+    {
+      "column": 16,
+      "pin": {
+        "blob": "186581a2d867c72cd7e1fe093356b4d864da4957",
+        "sha256": "3aabba384b442e8ce13a0913b4ec78861e0520f43324173ab955eab92456e608",
+        "bytes": 306447,
+        "mode": 292
+      }
+    },
+    {
+      "column": 17,
+      "pin": {
+        "blob": "cfe5a07ceb71ac57bd6def9b8fe36893c7d86776",
+        "sha256": "e5ee1e44c10cd9b500fa314ed3c8f9d76032ec8966b595308a9da89602e18870",
+        "bytes": 1026505,
+        "mode": 292
+      }
+    },
+    {
+      "column": 18,
+      "pin": {
+        "blob": "59f125ef39c44a9eac8bd4ad5568ff14aeb4efa1",
+        "sha256": "62151cd5aa09c1d78660f1fd3984fb362c093977d5a6acc6e2f492be9e9731fc",
+        "bytes": 2286328,
+        "mode": 292
+      }
+    },
+    {
+      "column": 19,
+      "pin": {
+        "blob": "da3f7df5866e3d000f10ef9ed95efad8c85c9afe",
+        "sha256": "e73c07dd590dd567680e6c9319af1cb306d81b77f11fc8b41d5d6406f36a0d0f",
+        "bytes": 3171542,
+        "mode": 292
+      }
+    },
+    {
+      "column": 20,
+      "pin": {
+        "blob": "93ddbd00ed675cc39402972ab9b4512e029a2ad7",
+        "sha256": "bdfec43305619d0e3332aed7604bf23c9a2cd1c4dd141aa29ecda8b3365586ff",
+        "bytes": 5941762,
+        "mode": 292
+      }
+    }
+  ],
+  "first_five_records_embedded_in": {
+    "blob": "e7dd39e6c846979bc1ca34c2b76a853ccbfc94ad",
+    "sha256": "ef4aaede8852cbaaba6069baf01acb85aa795044f267b5ebba57d3a8d2cd400a",
+    "bytes": 742554,
+    "mode": 292
+  },
+  "note": "These functions join saved JSON records only. No follow or inverse enumeration is contained."
+}

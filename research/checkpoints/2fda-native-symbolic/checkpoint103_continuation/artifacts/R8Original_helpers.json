@@ -1,0 +1,1701 @@
+{
+  "schema": "P196_R8_ORIGINAL_EVIDENCE_AUDIT_HELPERS_V1",
+  "author": "/root",
+  "reused_method": {
+    "blob": "c0aea5967ef99f135268bf16bfca1f37182faf33",
+    "sha256": "07608655e940e94fcaeb5c58bb7904804e9e88ff878e6a1ff84d93f8a2eeb602",
+    "bytes": 69273
+  },
+  "codec": {
+    "blob": "c730c21af7cff9de7ddbd667d6105909d6e1e3d0",
+    "sha256": "61f7d7ab76d8f29177d16451b1520c34011e98013debde6fbe7c5d70a397cec3",
+    "bytes": 11407
+  },
+  "functions": {
+    "R8Evidence:AuditCommonFunction": "function(section){\n const rows=[];\n const canonical=v=>v===null||typeof v!==\"object\"?v:Array.isArray(v)?v.map(canonical):Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));\n const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));\n const check=(id,ok,evidence={})=>{const row={id,pass:!!ok,...evidence};rows.push(row);if(!ok){store(\"R8Evidence:Audit:\"+section,{section,checks:rows,count:rows.length,status:\"FAILED\"});throw Error(section+\" \"+id);}};\n const finish=()=>{const out={section,status:\"PASS\",checks:rows,count:rows.length};store(\"R8Evidence:Audit:\"+section,out);return {section,count:rows.length,status:\"PASS\"};};\n return {rows,eq,check,finish};\n}",
+    "R8Evidence:GroupAccessFunction": "function(group){\n const cfg=load(\"R8Evidence:PreparationConfig\");if(!cfg.groups[group])throw Error(\"unknown group\");\n const base=\"R8Evidence:decoded:\"+group+\":\";\n const raw=p=>{const v=load(base+p+\":Raw\")??load(\"R8Evidence:\"+group+\":\"+p+\":Raw\");if(typeof v!==\"string\")throw Error(\"Missing coordinated original text \"+group+\"/\"+p);return v;};\n return {cfg,raw,json:p=>JSON.parse(raw(p)),plan:JSON.parse(raw(\"context/runtime-plan.json\")),master:JSON.parse(raw(\"context/original-master.json\")),bootstrap:JSON.parse(raw(\"context/bootstrap-result-\"+group+\".json\")),driver:JSON.parse(raw(\"context/driver-result.json\")),prefix:load(\"R8Evidence:\"+group+\"_prefix:Parsed\"),manifest:load(\"R8Evidence:\"+group+\"_manifest:Parsed\"),map:load(\"R8Evidence:\"+group+\"_all_file_map\")};\n}",
+    "R8Evidence:AuditControlsInputsFunction": "function(groups=[\"a0\",\"b\",\"history\"]){\n if(!Array.isArray(groups)||groups.length===0||new Set(groups).size!==groups.length||groups.some(g=>![\"a0\",\"b\",\"history\"].includes(g)))throw Error(\"invalid original group selection\");\n const {eq,check,finish}=eval(\"(\"+load(\"R8Evidence:AuditCommonFunction\")+\")\")(\"controls_inputs\");\n const cm=load(\"R8Evidence:ControlManifest:Parsed\"),expected=cm.controls;\n const pin=eval(\"(\"+load(\"Gate10GitTextPinFunction\")+\")\");\n check(\"reviewed.control_manifest_counts\",Object.keys(expected).length===686&&cm.accepted_input_pairs===158&&cm.accepted_input_members===316,{controls:Object.keys(expected).length});\n for(const g of groups){\n  const base=\"R8Evidence:decoded:\"+g+\":\",plan=load(base+\"context/runtime-plan.json:Parsed\"),planPin=load(base+\"context/runtime-plan.json:Pin\"),reg=load(base+\"context/runtime-controls/ACCEPTED_PAIR_REGISTRY.json:Parsed\");\n  const mf=load(\"R8Evidence:\"+g+\"_manifest:Parsed\"),map=load(\"R8Evidence:\"+g+\"_all_file_map\"),prefix=load(\"R8Evidence:\"+g+\"_prefix:Parsed\"),dv=mf.data_validation;\n  const own=Object.entries(expected).filter(([p,v])=>v.blob===planPin.blob);\n  check(g+\".own_plan_found\",own.length===1,{plan:planPin.blob});\n  const captured=Object.keys(map).filter(p=>p.startsWith(\"context/runtime-controls/\")).map(p=>p.slice(\"context/runtime-controls/\".length)).sort(),required=[...Object.keys(plan.control_hashes),own[0][0]].sort();\n  check(g+\".captured_control_set\",captured.length===684&&eq(captured,required),{captured:captured.length,shared:Object.keys(plan.control_hashes).length});\n  check(g+\".validated_shared_control_set\",eq(Object.keys(dv.control_files).sort(),Object.keys(plan.control_hashes).sort()),{count:Object.keys(dv.control_files).length});\n  for(const path of captured){\n   const e=expected[path],physical=map[\"context/runtime-controls/\"+path],record=mf.raw_exports[\"context/runtime-controls/\"+path];\n   check(g+\".control.\"+path,!!e&&physical.sha===e.blob&&physical.size===e.bytes&&record.sha256===e.sha256&&record.bytes===e.bytes,{blob:physical.sha,bytes:physical.size});\n   if(path!==own[0][0]){\n    const val=dv.control_files[path];\n    check(g+\".control_observation.\"+path,val.sha256===e.sha256&&val.bytes===e.bytes&&val.mode===292&&plan.control_hashes[path]===e.sha256,{sha256:val.sha256,mode:val.mode});\n   }\n  }\n  check(g+\".plan_counts\",plan.input_pair_count===158&&plan.input_member_count===316&&plan.input_raw_bytes===109290628&&Object.keys(plan.modules).length===158&&reg.count===158&&reg.pairs.length===158);\n  check(g+\".registry_raw_identity\",load(base+\"context/runtime-controls/ACCEPTED_PAIR_REGISTRY.json:Pin\").sha256===plan.registry_sha256&&plan.registry_sha256===\"447fca12fcd79cd3c76bb12881fb9c63f17c785d42d1e54c278525ca58b05e2a\");\n  check(g+\".input_pair_keys\",eq(Object.keys(plan.modules).sort(),Object.keys(dv.input_pairs).sort())&&eq(Object.keys(plan.modules).sort(),reg.pairs.map(p=>p.module).sort()));\n  let rawBytes=0,sourceBytes=0,objectBytes=0,edges=0;\n  for(const [name,m]of Object.entries(plan.modules)){\n   const rp=reg.pairs.find(p=>p.module===name);\n   check(g+\".registry_pair.\"+name,rp.source_sha256===m.source_sha256&&rp.object_sha256===m.object_sha256,{source_sha256:m.source_sha256,object_sha256:m.object_sha256});\n   edges+=(m.imports||[]).filter(x=>plan.modules[x]).length;\n   for(const kind of [\"source\",\"object\"]){\n    const v=dv.input_pairs[name][kind],sha=m[kind+\"_sha256\"],bytes=m[kind+\"_bytes\"],path=m[kind],inv=mf.original_gate_inventory[\"payload/\"+path];\n    const rawPrefix=\"/home/runner/work/_temp/p196-hosted-actual196-a0-history08/\";\n    check(g+\".input_paths.\"+name+\".\"+kind,v.input_path===rawPrefix+\"accepted_inputs/\"+path&&v.payload_path===rawPrefix+plan.output_path+\"/payload/\"+path,{source:path});\n    check(g+\".input_identity.\"+name+\".\"+kind,v.expected_sha256===sha&&v.original.sha256===sha&&v.payload.sha256===sha&&v.original.bytes===bytes&&v.payload.bytes===bytes,{sha256:sha,bytes});\n    check(g+\".input_readonly_copy.\"+name+\".\"+kind,v.original.mode===292&&v.payload.mode===292&&(v.original.inode!==v.payload.inode||v.original.device!==v.payload.device),{original_mode:v.original.mode,payload_mode:v.payload.mode,distinct_inode_or_device:true});\n    check(g+\".input_after_inventory.\"+name+\".\"+kind,!!inv&&inv.sha256===sha&&inv.bytes===bytes&&inv.mode===292&&!inv.report_bytes_exported&&inv.preserved_in_original_artifact===true,{path:\"payload/\"+path});\n    check(g+\".input_not_exported.\"+name+\".\"+kind,!map[\"gate/payload/\"+path]&&!prefix.files[\"gate/payload/\"+path]);\n    rawBytes+=bytes;if(kind===\"source\")sourceBytes+=bytes;else objectBytes+=bytes;\n   }\n  }\n  check(g+\".input_sums\",rawBytes===109290628&&edges===258,{pairs:158,members:316,rawBytes,sourceBytes,objectBytes,edges});\n  store(\"R8Evidence:\"+g+\":AcceptedInputSums\",{pairs:158,members:316,rawBytes,sourceBytes,objectBytes,edges});\n  for(const [path,e]of Object.entries(map)){\n   const x=mf.raw_exports[path];check(g+\".physical_export.\"+path,!!x&&x.bytes===e.size&&mf.sha256[path]===x.sha256,{blob:e.sha,bytes:e.size,sha256:x?.sha256});\n  }\n  check(g+\".export_set\",eq(Object.keys(map).sort(),Object.keys(mf.raw_exports).sort()),{count:Object.keys(map).length});\n  check(g+\".manifest_hash_index_set\",eq(Object.keys(mf.sha256).sort(),[...Object.keys(map),\"complete-prefix.json\"].sort()));\n  check(g+\".manifest_prefix_pin\",mf.sha256[\"complete-prefix.json\"]===load(\"R8Evidence:\"+g+\"_prefix:Pin\").sha256&&mf.complete_prefix_packet.sha256===load(\"R8Evidence:\"+g+\"_prefix:Pin\").sha256&&mf.complete_prefix_packet.bytes===load(\"R8Evidence:\"+g+\"_prefix:Pin\").bytes);\n  const artifact=load(base+\"context/original-artifact-files.json:Parsed\"),inventory=mf.original_gate_inventory;\n  check(g+\".original_artifact_set\",eq(Object.keys(artifact).sort(),Object.keys(inventory).filter(k=>k!==\"artifact_files.json\").sort()),{declared:Object.keys(artifact).length,inventory:Object.keys(inventory).length});\n  for(const [path,sha]of Object.entries(artifact))check(g+\".artifact_declared_hash.\"+path,inventory[path]?.sha256===sha&&inventory[path]?.preserved_in_original_artifact===true,{sha256:sha});\n  for(const [path,v]of Object.entries(inventory)){\n   const exp=mf.raw_exports[\"gate/\"+path],phy=map[\"gate/\"+path];\n   check(g+\".inventory_export_policy.\"+path,!!phy===v.report_bytes_exported&&(!phy||(phy.size===v.bytes&&exp.sha256===v.sha256)),{exported:v.report_bytes_exported});\n  }\n  for(const [name,t]of Object.entries(plan.targets)){\n   const path=\"gate/payload/\"+t.source,phy=map[path],exp=mf.raw_exports[path],inv=inventory[\"payload/\"+t.source];\n   check(g+\".selected_source.\"+name,!!phy&&phy.sha===t.source_blob&&phy.size===t.source_bytes&&exp.sha256===t.source_sha256&&inv.sha256===t.source_sha256,{source_blob:t.source_blob,source_bytes:t.source_bytes});\n  }\n  const newObjects=Object.keys(map).filter(p=>p.endsWith(\".olean\"));\n  const completeObjects=prefix.captured_complete_pairs.map(x=>\"gate/payload/\"+plan.targets[x.module].object),unacceptedObjects=Object.keys(prefix.unaccepted_object_inventory).map(p=>\"gate/\"+p);\n  check(g+\".new_object_inventory\",eq(newObjects.sort(),[...completeObjects,...unacceptedObjects].sort()),{complete_objects:completeObjects,unaccepted_objects:unacceptedObjects});\n  for(const path of unacceptedObjects)check(g+\".unaccepted_object_selected_only.\"+path,Object.values(plan.targets).some(t=>\"gate/payload/\"+t.object===path)&&!completeObjects.includes(path));\n  check(g+\".runtime_hashes\",dv.runtime.compiler.sha256===plan.compiler_sha256&&dv.runtime.checker.sha256===plan.checker_sha256,{compiler:dv.runtime.compiler.sha256,checker:dv.runtime.checker.sha256});\n  check(g+\".collector_no_changes\",mf.capture_errors.length===0&&mf.validation_errors.length===0&&mf.original_files_modified===false&&mf.accepted_dependency_binary_copies_in_report===0&&mf.proof_tool_invocations===0&&mf.project_helper_invocations===0&&mf.query_invocations===0);\n }\n const plans=groups.map(g=>load(\"R8Evidence:decoded:\"+g+\":context/runtime-plan.json:Parsed\"));\n check(\"selected_groups_same_158_inputs\",plans.every(p=>eq(p.modules,plans[0].modules)));\n return finish();\n}",
+    "R8Evidence:AuditGroupMetadataFunction": "function(group){\n const {cfg,raw,plan,master:m,bootstrap:bi,driver:dr,prefix:p,manifest:mf}=eval(\"(\"+load(\"R8Evidence:GroupAccessFunction\")+\")\")(group);\n const {eq,check,finish}=eval(\"(\"+load(\"R8Evidence:AuditCommonFunction\")+\")\")(\"group_metadata_\"+group),H=eval(\"(\"+load(\"Gate10GitTextPinFunction\")+\")\");\n check(\"exact_plan\",H(raw(\"context/runtime-plan.json\")).blob===cfg.groups[group].plan.blob&&H(raw(\"context/runtime-plan.json\")).sha256===cfg.groups[group].plan.sha256);\n for(const [k,x]of [[\"prefix\",p],[\"collector\",mf],[\"bootstrap\",bi]])check(k+\".original_identity\",x.group===group&&x.source_commit===cfg.source_commit&&String(x.run_id)===String(cfg.run_id)&&String(x.run_attempt)===\"1\");\n check(\"driver_source\",dr.group===group&&dr.source_commit===cfg.source_commit);\n check(\"all_plan_hashes\",[m.source_plan_sha256,p.source_plan_sha256,mf.expected_plan_sha256,bi.source_plan_sha256,dr.source_plan_sha256].every(x=>x===cfg.groups[group].plan.sha256));\n check(\"master_physical_copy\",raw(\"context/original-master.json\")===raw(\"gate/strict-object-verification.json\"));\n check(\"strict_preflight_reached\",m.all_preflight_inputs_verified===true&&m.all158_inputs_bound_to_root_registry===true&&m.all316_readonly_inputs_verified===true);\n check(\"one_original_invocation\",bi.gate_invoked===true&&bi.invocation_count===1&&dr.gate_invocation_count===1&&!bi.old_native_controller_invoked&&!dr.old_native_attempt_reinvoked&&!bi.accepted_proofs_rebuilt);\n check(\"restored158\",bi.dependency_pairs===158&&bi.restored_original_dependency_pairs===158&&bi.restored_input_members===316&&bi.restored_raw_bytes===109290628&&bi.new_mathematical_admissions===0);\n check(\"restoration_manifest\",bi.restoration_manifest_sha256===cfg.accepted_inputs.restoration_manifest.sha256);\n check(\"bounded_transport\",bi.dependency_transport_policy===\"SAME_ENDPOINT_IDENTITY_CLASSIFIED_RATE_LIMIT_ONLY\"&&Number.isInteger(bi.dependency_transport_retries_started)&&bi.dependency_transport_retries_started>=0&&bi.dependency_transport_retries_started<=3&&Array.isArray(bi.dependency_transport_diagnostics)&&bi.dependency_transport_diagnostics.length<=4);\n check(\"original_driver_hashes\",bi.driver_result_sha256===H(raw(\"context/driver-result.json\")).sha256&&dr.original_master_sha256===H(raw(\"context/original-master.json\")).sha256&&dr.log_sha256===H(raw(\"context/driver-\"+group+\".log\")).sha256);\n check(\"input_policy\",m.accepted_inputs_materialization===\"verified_readonly_copies\"&&!m.accepted_input_hardlinks_claimed&&!m.all_new_outputs_in_ram&&m.all_new_outputs_under_runner_temp&&!m.existing_modules_recompiled&&!m.existing_modules_replayed&&m.census_or_solver_invocations===0&&m.p196_status===\"UNRESOLVED\");\n check(\"resource_policy\",eq(m.strict_limits,cfg.strict.limits)&&eq(plan.strict_limits,cfg.strict.limits));\n for(const k of [\"controller_sha256\",\"compiler_sha256\",\"checker_sha256\",\"checker_commit\"])check(\"runtime.\"+k,m[k]===plan[k]&&bi[k]===plan[k]);\n check(\"registry_utility\",m.registry_sha256===plan.registry_sha256&&m.strict_utility_sha256===cfg.strict.utility_sha256);\n const complete=m.completed_targets;check(\"completed_prefix\",Array.isArray(complete)&&eq(complete,plan.target_order.slice(0,complete.length))&&eq(m.target_order,plan.target_order));\n check(\"captured_complete_prefix\",[p.original_completed_targets,p.captured_complete_targets,mf.original_completed_targets,mf.exported_complete_targets].every(x=>eq(x,complete)));\n const attempted=Object.keys(m.targets),noncomplete=attempted.filter(n=>!complete.includes(n));check(\"single_next_failed_target\",noncomplete.length<=1&&noncomplete.every(n=>n===plan.target_order[complete.length]));\n let failed=null,blocked=[];\n if(noncomplete.length){failed=noncomplete[0];blocked=plan.target_order.slice(complete.length+1);check(\"original_failure\",m.status===\"failed\"&&m.targets[failed].status===\"failed\"&&bi.status===\"failed\"&&dr.returncode!==0);check(\"blocked_tail\",eq(m.blocked_targets,blocked)&&eq(p.original_blocked_targets,blocked));}\n else{check(\"all_targets_completed_before_final_status\",complete.length===plan.target_order.length);check(\"no_blocked_tail\",!m.blocked_targets||m.blocked_targets.length===0);check(\"terminal_status\",[\"passed\",\"failed\"].includes(m.status));if(m.status===\"passed\")check(\"successful_process\",dr.returncode===0&&bi.returncode===0&&bi.status===\"fresh_group_passed_no_root_acceptance\"&&m.all_input_bytes_unchanged===true&&m.strict_objects_and_replayed_objects_identical===true);}\n check(\"master_capture_status\",p.original_master_status===m.status&&mf.original_master_status===m.status);\n check(\"receipt_set\",eq(attempted.sort(),[...complete,...noncomplete].sort()));\n check(\"capture_integrity\",mf.capture_errors.length===0&&mf.validation_errors.length===0&&mf.original_files_modified===false&&mf.accepted_dependency_binary_copies_in_report===0&&mf.proof_tool_invocations===0&&mf.project_helper_invocations===0&&mf.query_invocations===0);\n check(\"no_synthesized_acceptance\",p.accepted_input_count===158&&!p.accepted_dependency_payloads_embedded&&!p.acceptance_claimed&&p.original_master_was_not_rewritten&&p.terminal_or_missing_outcomes_were_not_synthesized&&!mf.acceptance_claimed);\n const outcome={group,completed:complete,failed,failed_stage:failed?m.targets[failed].stage:null,blocked,master_status:m.status,raw_validation_pending:true};\n store(\"R8Evidence:\"+group+\":MetadataOutcome\",outcome);return {...finish(),outcome};\n}",
+    "R8Evidence:AuditGroupStagesFunction": "function(group){\n const {cfg,raw,plan,master:m,bootstrap:bi,prefix:p,map}=eval(\"(\"+load(\"R8Evidence:GroupAccessFunction\")+\")\")(group),outcome=load(\"R8Evidence:\"+group+\":MetadataOutcome\");\n if(!outcome)throw Error(\"original metadata audit required\");\n const {eq,check,finish}=eval(\"(\"+load(\"R8Evidence:AuditCommonFunction\")+\")\")(\"stages_\"+group),H=eval(\"(\"+load(\"Gate10GitTextPinFunction\")+\")\");\n const complete=outcome.completed,steps=[\"strict-build-\",\"official-same-object-replay-\",\"audit-imported-endpoints-\"],expected=plan.target_order.flatMap((_,i)=>steps.map(s=>s+i)),names=m.actions.map(a=>a.name);\n check(\"complete_action_prefix\",eq(names,expected.slice(0,names.length))&&names.length>=3*complete.length&&names.length<=3*(complete.length+(outcome.failed?1:0)));\n for(const a of m.actions){\n  const rr=raw(\"gate/\"+a.name+\".json\"),lr=raw(\"gate/\"+a.name+\".log\"),i=Number(a.name.split(\"-\").pop()),module=plan.target_order[i],binding=plan.targets[module];\n  check(a.name+\".original_receipt\",eq(a,JSON.parse(rr)));check(a.name+\".original_log\",H(lr).sha256===a.log_sha256&&H(lr).blob===map[\"gate/\"+a.name+\".log\"].sha);\n  check(a.name+\".limits\",a.cpu_limit_seconds===cfg.strict.limits.cpu_seconds&&a.wall_limit_seconds===cfg.strict.limits.wall_seconds&&a.address_space_limit_bytes===cfg.strict.limits.address_space_bytes&&a.LEAN_NUM_THREADS===\"1\");\n  check(a.name+\".environment\",Array.isArray(a.cpu_affinity)&&a.cpu_affinity.length===1&&eq(a.cpu_affinity,bi.cpu_affinity)&&a.cwd===bi.output_path+\"/payload/sources\"&&a.LEAN_PATH===bi.output_path+\"/payload/lib\");\n  const host=\"/home/runner/work/_temp/p196-hosted-actual196-a0-history08/\",command=a.name.startsWith(\"strict-build-\")?[host+plan.compiler_path,\"-j1\",\"-DwarningAsError=true\",\"-o\",bi.output_path+\"/payload/\"+binding.object,bi.output_path+\"/payload/\"+binding.source]:a.name.startsWith(\"official-\")?[host+plan.checker_path,module]:[host+plan.compiler_path,\"-j1\",\"-DwarningAsError=true\",bi.output_path+\"/AuditTarget\"+i+\".lean\"];\n  check(a.name+\".command\",eq(a.command,command));if(i<complete.length)check(a.name+\".passed\",a.status===\"passed\"&&a.exit_code===0&&!a.wall_timeout);\n }\n function axioms(text,endpoints,label){const found={};for(const m of text.matchAll(/'([^']+)' depends on axioms: \\[([^\\]]*)\\]/g)){if(endpoints.includes(m[1])){if(Object.hasOwn(found,m[1]))throw Error(\"duplicate endpoint \"+label);found[m[1]]=m[2].split(\",\").map(s=>s.trim()).filter(Boolean);}}for(const m of text.matchAll(/'([^']+)' does not depend on any axioms/g)){if(endpoints.includes(m[1])){if(Object.hasOwn(found,m[1]))throw Error(\"duplicate endpoint \"+label);found[m[1]]=[];}}check(label+\".endpoints\",eq(Object.keys(found).sort(),[...endpoints].sort()));check(label+\".allowed_axioms\",Object.values(found).every(xs=>xs.every(x=>cfg.strict.allowed_endpoint_axioms.includes(x))));return found;}\n for(const name of Object.keys(m.targets)){\n  const i=plan.target_order.indexOf(name),binding=plan.targets[name],t=m.targets[name],rr=raw(\"gate/target-\"+i+\".json\");\n  check(\"target\"+i+\".exact_receipt\",eq(t,JSON.parse(rr)));\n  check(\"target\"+i+\".source_contract\",t.module===name&&t.source_sha256===binding.source_sha256&&t.source===bi.output_path+\"/payload/\"+binding.source&&t.object===bi.output_path+\"/payload/\"+binding.object&&eq(t.endpoints,binding.endpoints));\n  check(\"target\"+i+\".same_predecessors\",eq(t.completed_predecessors,plan.target_order.slice(0,i)));\n  if(!complete.includes(name))continue;\n  const pair=p.captured_complete_pairs.find(x=>x.module===name);check(\"complete\"+i+\".pair_binding\",!!pair&&pair.index===i&&eq(pair.endpoints,t.endpoints)&&pair.receipt_sha256===H(rr).sha256&&pair.source_sha256===t.source_sha256&&pair.object_sha256===t.object_sha256);\n  check(\"complete\"+i+\".same_object\",t.status===\"passed\"&&t.stage===\"complete\"&&t.object_unchanged_after_replay&&t.source_unchanged&&t.object_unchanged&&t.strict_object_and_replayed_object_identical);\n  for(const [field,stem]of [[\"build\",\"strict-build-\"],[\"replay\",\"official-same-object-replay-\"],[\"endpoint_audit\",\"audit-imported-endpoints-\"]]){const n=stem+i,s=raw(\"gate/\"+n+\".json\"),a=JSON.parse(s),cp=pair.stages.find(x=>x.name===n);check(\"complete\"+i+\".\"+field,eq(t[field],a)&&a.status===\"passed\"&&a.exit_code===0&&cp?.exit_code===0&&cp.receipt_sha256===H(s).sha256&&cp.log_sha256===a.log_sha256);}\n  const axBuild=axioms(raw(\"gate/strict-build-\"+i+\".log\"),t.endpoints,\"complete\"+i+\".build\"),axImport=axioms(raw(\"gate/audit-imported-endpoints-\"+i+\".log\"),t.endpoints,\"complete\"+i+\".import\");\n  check(\"complete\"+i+\".same_axioms\",eq(axBuild,axImport)&&eq(t.build_axioms,axBuild)&&eq(t.axioms,axImport)&&eq(pair.axioms,axImport));\n  const audit=\"import \"+name+\"\\n\"+t.endpoints.map(x=>\"#print axioms \"+x+\"\\n\").join(\"\");check(\"complete\"+i+\".imported_source\",raw(\"gate/AuditTarget\"+i+\".lean\")===audit&&H(audit).sha256===t.audit_source_sha256);\n }\n for(const name of outcome.blocked)check(\"blocked_no_receipt_or_object.\"+name,!m.targets[name]&&!map[\"gate/payload/\"+plan.targets[name].object]);\n const prints=complete.reduce((n,k)=>n+plan.targets[k].endpoints.length,0);check(\"complete_counts\",p.captured_complete_pairs.length===complete.length&&p.captured_endpoint_count===prints);\n const final={...outcome,completed_endpoints:prints,original_stage_evidence_verified:true,new_raw_decodes:0,admission_claimed:false};\n store(\"R8Evidence:\"+group+\":VerifiedStageOutcome\",final);return {...finish(),outcome:final};\n}",
+    "R8Evidence:DecodeMetadataRecordFunction": "function(group,path,record){\n if(path.startsWith(\"gate/payload/\")||path.endsWith(\".olean\"))throw Error(\"metadata-only decode rejects payload \"+path);\n const physical=load(\"R8Evidence:\"+group+\"_all_file_map\")[path],mf=load(\"R8Evidence:\"+group+\"_manifest:Parsed\");\n if(!physical||record.encoding!==\"zlib+base64\"||record.sha256!==mf.raw_exports[path]?.sha256||record.bytes!==physical.size)throw Error(\"metadata original binding \"+path);\n const cache=load(\"R8Evidence:MetadataCache\")||{},journal=load(\"R8Evidence:MetadataDecodeJournal\")||[];let v=cache[record.sha256],reused=!!v;\n if(!v){const z=eval(\"(\"+load(\"DataBase64DecodeFunction\")+\")\")(record.data),bytes=eval(\"(\"+load(\"DataInflateZlibFunction\")+\")\")(z,record.bytes),pin=eval(\"(\"+load(\"R8Evidence:BytesPinFunction\")+\")\")(bytes),raw=eval(\"(\"+load(\"DataUtf8DecodeFunction\")+\")\")(bytes);\n if(pin.sha256!==record.sha256||pin.blob!==physical.sha||pin.bytes!==physical.size||eval(\"(\"+load(\"Gate10GitTextPinFunction\")+\")\")(raw).blob!==pin.blob)throw Error(\"metadata raw identity \"+path);\n v={pin,raw};try{v.parsed=JSON.parse(raw);}catch{}cache[record.sha256]=v;store(\"R8Evidence:MetadataCache\",cache);}\n if(v.pin.blob!==physical.sha||v.pin.bytes!==physical.size)throw Error(\"reused metadata identity\");\n const direct=load(\"R8Evidence:\"+group+\":\"+path+\":Raw\");if(direct!==undefined&&direct!==v.raw)throw Error(\"physical text versus record mismatch\");\n const base=\"R8Evidence:decoded:\"+group+\":\"+path;store(base+\":Pin\",v.pin);store(base+\":Raw\",v.raw);if(v.parsed!==undefined)store(base+\":Parsed\",v.parsed);\n journal.push({group,path,pin:v.pin,encoded_record_pin:eval(\"(\"+load(\"Gate10GitTextPinFunction\")+\")\")(JSON.stringify(record,null,2)+\"\\n\"),reused_decode:reused,kind:\"METADATA_TEXT_ONLY\"});store(\"R8Evidence:MetadataDecodeJournal\",journal);\n return {group,path,bytes:v.pin.bytes,reused};\n}",
+    "R8Evidence:BytesPinFunction": "function(bytes){\n const utf8=eval(\"(\"+load(\"DataUtf8Function\")+\")\"),s1=eval(\"(\"+load(\"DataSha1BytesFunction\")+\")\"),s256=eval(\"(\"+load(\"DataSha256BytesFastFunction\")+\")\");\n const head=utf8(\"blob \"+bytes.length+\"\\0\"),b=new Uint8Array(head.length+bytes.length);b.set(head);b.set(bytes,head.length);\n return {blob:s1(b),sha256:s256(bytes),bytes:bytes.length};\n}",
+    "R8Evidence:CopyPairEncodedCurrentFunction": "function(group,index){\nconst {eq,check,finish}=eval(\"(\"+load(\"R8Evidence:AuditCommonFunction\")+\")\")(group+\"_encoded_copy_\"+index),g=eval(\"(\"+load(\"R8Evidence:GroupAccessFunction\")+\")\")(group),pair=g.prefix.captured_complete_pairs[index],raw=load(\"R8Evidence:\"+group+\"_prefix:Raw\"),H=eval(\"(\"+load(\"Gate10GitTextPinFunction\")+\")\");\ncheck(\"scope.completed_pair\",pair.index===index&&g.master.completed_targets[index]===pair.module&&!g.plan.modules[pair.module]);\nfunction sliceValue(path){const marker=JSON.stringify(path)+\": \";let pos=raw.indexOf(marker);if(pos<0||raw.indexOf(marker,pos+marker.length)!==-1)throw Error(\"path marker not unique\");let start=pos+marker.length;while(/\\s/.test(raw[start]))start++;if(raw[start]!==\"{\")throw Error(\"not object value\");let depth=0,str=false,esc=false,end=-1;for(let i=start;i<raw.length;i++){const c=raw[i];if(str){if(esc)esc=false;else if(c===\"\\\\\")esc=true;else if(c==='\"')str=false;}else{if(c==='\"')str=true;else if(c===\"{\")depth++;else if(c===\"}\"&&--depth===0){end=i+1;break;}}}if(end<0)throw Error(\"unclosed record\");return{start,end_exclusive:end,text:raw.slice(start,end)};}\nconst records={};for(const kind of[\"source\",\"object\"]){const path=pair[kind+\"_path\"],record=g.prefix.files[path],s=sliceValue(path),parsed=JSON.parse(s.text),tree=g.map[path];\ncheck(kind+\".exact_original_value\",eq(parsed,record));\ncheck(kind+\".encoded_identity\",record.encoding===\"zlib+base64\"&&record.bytes===tree.size&&record.sha256===pair[kind+\"_sha256\"],{path,bytes:record.bytes,sha256:record.sha256,tree_blob:tree.sha});\ncheck(kind+\".manifest_identity\",g.manifest.sha256[path]===record.sha256,{path});\nconst info={original_path:path,raw:{blob:tree.sha,sha256:record.sha256,bytes:record.bytes},record_text:H(s.text),original_character_slice:{start:s.start,end_exclusive:s.end_exclusive},canonical_record_sha256:H(JSON.stringify(record)).sha256,compressed_base64_text_sha256:H(record.data).sha256,compressed_base64_characters:record.data.length,raw_record_text:s.text};\nrecords[kind]=info;}\ncheck(\"copy.scope\",Object.keys(records).length===2&&records.source.raw.sha256===g.plan.targets[pair.module].source_sha256);\nconst out={schema:\"P196_R8_ORIGINAL_COMPLETE_PAIR_ENCODED_TEXT_COPY_V1\",status:\"COPY_ONLY_RAW_VALIDATION_AND_ROOT_ADMISSION_SEPARATE\",repository:load(\"RepositoryFullName\"),original_source_commit:g.cfg.source_commit,original_run:g.cfg.run_id,original_attempt:g.cfg.run_attempt,group,original_report_commit:load(\"R8Evidence:\"+({a0:\"A0ReportCommit\",b:\"BReportCommit\",history:\"HistoryReportCommit\"}[group])+\":Parsed\").sha,original_group_tree:load(\"R8Evidence:\"+group+\"_group:Parsed\").sha,original_prefix:load(\"R8Evidence:\"+group+\"_prefix:Pin\"),original_manifest:load(\"R8Evidence:\"+group+\"_manifest:Pin\"),module:pair.module,index,record_count:2,raw_source_object_bytes:records.source.raw.bytes+records.object.raw.bytes,compressed_data_texts_preserved:true,source_object_raw_bytes_decoded_here:0,accepted_binary_decodes:0,admission_claimed:false,records,copy_checks:finish()};\nstore(\"R8Evidence:\"+group+\":PairPacket:\"+index,out);return out;}",
+    "R8Evidence:DecodeNewPairCurrentFunction": "async function(group,index){\nconst g=eval(\"(\"+load(\"R8Evidence:GroupAccessFunction\")+\")\")(group),pair=g.prefix.captured_complete_pairs[index],module=pair.module,packetKey=({a0:\"A0\",b:\"B\",history:\"History\"}[group])+\"EncodedPair\"+index,packet=load(\"R8Evidence:Published:\"+packetKey+\":Parsed\"),packetPin=load(\"R8Evidence:Published:\"+packetKey+\":Pin\");\nif(!packet||!packetPin)throw Error(\"publish original encoded packet before raw decoding\");\nconst label={a0:\"A0\",b:\"B\",history:\"History\"}[group],intent=load(\"R8Evidence:Published:\"+label+\"NewRawIntent:Pin\"),intentBody=load(\"R8Evidence:Published:\"+label+\"NewRawIntent:Parsed\");if(!label||!intent||!intentBody.targets.some(x=>x.module===module&&x.index===index))throw Error(\"raw scope not authorized by current intent\");\nconst outcome=load(\"R8Evidence:\"+group+\":VerifiedStageOutcome\");if(outcome.completed[index]!==module||g.plan.modules[module])throw Error(\"not a newly complete target\");\nconst {eq,check,finish}=eval(\"(\"+load(\"R8Evidence:AuditCommonFunction\")+\")\")(group+\"_raw_pair_\"+index),H=eval(\"(\"+load(\"Gate10GitTextPinFunction\")+\")\"),target=g.json(\"gate/target-\"+index+\".json\"),tp=g.plan.targets[module],results={};\ncheck(\"scope.completed_new_target\",target.status===\"passed\"&&target.stage===\"complete\"&&target.module===module&&!g.plan.modules[module]);\ncheck(\"scope.exact_packet\",packet.module===module&&packet.index===index&&packet.record_count===2&&packet.source_object_raw_bytes_decoded_here===0);\ncheck(\"scope.original_stage_success\",[\"build\",\"replay\",\"endpoint_audit\"].every(k=>target[k].exit_code===0&&target[k].status===\"passed\")&&target.strict_object_and_replayed_object_identical&&target.source_unchanged&&target.object_unchanged);\nfor(const kind of[\"source\",\"object\"]){\n const path=pair[kind+\"_path\"],record=g.prefix.files[path],copy=packet.records[kind],tree=g.map[path],journal=load(\"R8Evidence:NewRawDecodeJournal\")||[];\n check(kind+\".never_decoded_before\",!journal.some(x=>x.group===group&&x.module===module&&x.kind===kind),{path});\n check(kind+\".original_record_binding\",copy.original_path===path&&eq(JSON.parse(copy.raw_record_text),record)&&record.encoding===\"zlib+base64\"&&record.bytes===tree.size&&record.sha256===g.manifest.sha256[path]&&record.sha256===target[kind+\"_sha256\"]);\n check(kind+\".packet_literal_slice\",load(\"R8Evidence:\"+group+\"_prefix:Raw\").slice(copy.original_character_slice.start,copy.original_character_slice.end_exclusive)===copy.raw_record_text);\n const entry={group,module,index,kind,path,status:\"STARTED_NEW_RAW_DECODE_ONCE\",expected:{blob:tree.sha,sha256:record.sha256,bytes:record.bytes},original_prefix:load(\"R8Evidence:\"+group+\"_prefix:Pin\"),encoded_packet:packetPin,raw_intent:intent,accepted_binary:false};journal.push(entry);store(\"R8Evidence:NewRawDecodeJournal\",journal);\n const z=eval(\"(\"+load(\"DataBase64DecodeFunction\")+\")\")(record.data),bytes=eval(\"(\"+load(\"DataInflateZlibFunction\")+\")\")(z,record.bytes),pin=eval(\"(\"+load(\"R8Evidence:BytesPinFunction\")+\")\")(bytes);\n check(kind+\".raw_identity\",pin.blob===tree.sha&&pin.sha256===record.sha256&&pin.bytes===record.bytes&&pin.bytes===tree.size,{...pin});\n check(kind+\".packet_raw_identity\",eq(pin,copy.raw));\n check(kind+\".complete_pair_identity\",pin.sha256===pair[kind+\"_sha256\"]);\n if(kind===\"source\"){\n  const raw=eval(\"(\"+load(\"DataUtf8DecodeFunction\")+\")\")(bytes),sp=H(raw);check(\"source.utf8_roundtrip\",sp.blob===pin.blob&&sp.bytes===pin.bytes&&sp.sha256===pin.sha256);\n  check(\"source.exact_frozen_target\",pin.blob===tp.source_blob&&pin.sha256===tp.source_sha256&&pin.bytes===tp.source_bytes);\n  const imports=[...raw.matchAll(/^import\\s+([^\\r\\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\\s+/)),prints=[...raw.matchAll(/^#print axioms\\s+([^\\r\\n]+)$/gm)].map(m=>m[1].trim()),options=[...raw.matchAll(/^set_option\\s+[^\\r\\n]+$/gm)].map(m=>m[0]);\n  check(\"source.imports_exact\",eq(imports,tp.imports),{imports});\n  check(\"source.imports_accepted_or_prior_original\",imports.every(x=>!!g.plan.modules[x]||g.master.completed_targets.indexOf(x)>=0&&g.master.completed_targets.indexOf(x)<index),{imports});\n  check(\"source.print_literals_exact\",eq(prints,tp.printed_endpoint_literals),{prints});\n  check(\"source.options_exact\",eq(options,tp.resource_options),{options});\n  store(\"R8Evidence:NewSource:\"+module+\":Raw\",raw);store(\"R8Evidence:NewSource:\"+module+\":Pin\",pin);\n }\n entry.status=\"COMPLETE_RAW_IDENTITY_PASS\";entry.actual=pin;entry.decode_count=1;store(\"R8Evidence:NewRawDecodeJournal\",journal);\n results[kind]={path,raw_pin:pin,pass:true,original_tree_blob:tree.sha,original_record_text:copy.record_text,canonical_record_sha256:copy.canonical_record_sha256,compressed_base64_text_sha256:copy.compressed_base64_text_sha256,new_decode_count:1};\n}\ncheck(\"pair.source_object_bytes\",results.source.raw_pin.bytes+results.object.raw_pin.bytes===packet.raw_source_object_bytes);\ncheck(\"pair.endpoints_axioms_exact\",eq(target.endpoints,tp.endpoints)&&eq(target.axioms,pair.axioms));\nconst seal={schema:\"P196_R8_ORIGINAL_NEW_RAW_PAIR_IDENTITY_SEAL_V1\",status:\"PASS_RAW_AND_ORIGINAL_TARGET_IDENTITY_ROOT_ADMISSION_PENDING\",source_commit:g.cfg.source_commit,run:g.cfg.run_id,attempt:g.cfg.run_attempt,group,report_commit:load(\"R8Evidence:\"+({a0:\"A0ReportCommit\",b:\"BReportCommit\",history:\"HistoryReportCommit\"}[group])+\":Parsed\").sha,module,index,encoded_packet:packetPin,raw_intent:intent,...results,imports:tp.imports,endpoints:tp.endpoints,axioms:target.axioms,new_source_decode_count:1,new_object_decode_count:1,new_raw_pair_bytes:packet.raw_source_object_bytes,old_accepted_binary_decodes:0,proof_invocations:0,admission_claimed:false,original_target_receipt:load(\"R8Evidence:decoded:\"+group+\":gate/target-\"+index+\".json:Pin\"),original_master:load(\"R8Evidence:\"+group+\":context/original-master.json:Pin\"),source_binding:tp.current_source_binding,checks:finish()};\nstore(\"R8Evidence:\"+group+\":RawPairSeal:\"+index,seal);\nreturn await eval(\"(\"+load(\"R8Evidence:PublishFunction\")+\")\")(label+\"RawPairSeal\"+index,seal);\n}",
+    "R8Evidence:AuditCurrentRawAggregateFunction": "function(group){\nconst{eq,check,finish}=eval(\"(\"+load(\"R8Evidence:AuditCommonFunction\")+\")\")(group+\"_raw_aggregate\"),g=eval(\"(\"+load(\"R8Evidence:GroupAccessFunction\")+\")\")(group),label={a0:\"A0\",b:\"B\",history:\"History\"}[group],intent=load(\"R8Evidence:Published:\"+label+\"NewRawIntent:Parsed\"),j=load(\"R8Evidence:NewRawDecodeJournal\").filter(x=>x.group===group),seals=g.master.completed_targets.map((_,i)=>load(\"R8Evidence:\"+group+\":RawPairSeal:\"+i));\ncheck(\"only_complete_intent_targets\",eq(seals.map(x=>x.module),g.master.completed_targets)&&eq(seals.map(x=>x.module),intent.targets.map(x=>x.module)));\ncheck(\"journal_two_per_pair\",j.length===2*seals.length);\ncheck(\"journal_unique\",new Set(j.map(x=>x.path)).size===j.length);\ncheck(\"journal_complete_once\",j.every(x=>x.status===\"COMPLETE_RAW_IDENTITY_PASS\"&&x.decode_count===1&&!x.accepted_binary));\ncheck(\"not_frozen_accepted\",j.every(x=>!g.plan.modules[x.module]));\nlet sourceBytes=0,objectBytes=0,edges=0,endpointCount=0;\nfor(const[index,s]of seals.entries()){const tp=g.plan.targets[s.module],p=load(\"R8Evidence:Published:\"+label+\"EncodedPair\"+index+\":Parsed\"),pin=load(\"R8Evidence:Published:\"+label+\"RawPairSeal\"+index+\":Pin\");\ncheck(\"pair\"+index+\".durable_seal\",!!pin&&s.checks.status===\"PASS\"&&s.new_source_decode_count===1&&s.new_object_decode_count===1&&s.old_accepted_binary_decodes===0,{pin});\ncheck(\"pair\"+index+\".original_execution\",p.module===s.module&&p.original_report_commit===s.report_commit&&p.original_source_commit===g.cfg.source_commit&&p.original_run===g.cfg.run_id&&p.original_attempt===1);\ncheck(\"pair\"+index+\".imports_closed\",s.imports.every(m=>!!g.plan.modules[m]||seals.findIndex(x=>x.module===m)>=0&&seals.findIndex(x=>x.module===m)<index),{imports:s.imports});\ncheck(\"pair\"+index+\".source_binding\",eq(s.source_binding,tp.current_source_binding));\ncheck(\"pair\"+index+\".axioms\",Object.values(s.axioms).every(v=>v.every(x=>g.cfg.strict.allowed_endpoint_axioms.includes(x)))&&eq(Object.keys(s.axioms),s.endpoints));\nfor(const kind of[\"source\",\"object\"]){const e=j.find(x=>x.module===s.module&&x.kind===kind);check(\"pair\"+index+\".\"+kind+\".journal_identity\",eq(e.actual,s[kind].raw_pin)&&eq(p.records[kind].raw,s[kind].raw_pin));}\nsourceBytes+=s.source.raw_pin.bytes;objectBytes+=s.object.raw_pin.bytes;edges+=s.imports.length;endpointCount+=s.endpoints.length;}\ncheck(\"count_and_byte_intent\",seals.length===intent.planned_source_decodes&&seals.length===intent.planned_object_decodes&&sourceBytes+objectBytes===intent.raw_source_object_bytes,{new_pairs:seals.length,source_bytes:sourceBytes,object_bytes:objectBytes,total_bytes:sourceBytes+objectBytes,endpoints:endpointCount});\ncheck(\"endpoint_count_original\",endpointCount===g.prefix.captured_endpoint_count);\nconst old=load(\"R8Evidence:\"+group+\":AcceptedInputSums\"),append={pairs:old.pairs+seals.length,members:old.members+2*seals.length,raw_bytes:old.rawBytes+sourceBytes+objectBytes,source_bytes:old.sourceBytes+sourceBytes,object_bytes:old.objectBytes+objectBytes,project_edges:old.edges+edges};\ncheck(\"prospective_arithmetic\",append.raw_bytes===append.source_bytes+append.object_bytes&&append.members===2*append.pairs,append);\ncheck(\"failed_blocked_excluded\",!seals.some(s=>s.module===load(\"R8Evidence:\"+group+\":VerifiedStageOutcome\").failed||load(\"R8Evidence:\"+group+\":VerifiedStageOutcome\").blocked.includes(s.module)));\nstore(\"R8Evidence:\"+group+\":ProspectiveAppend\",append);store(\"R8Evidence:\"+group+\":NewRawTotals\",{pairs:seals.length,source_bytes:sourceBytes,object_bytes:objectBytes,raw_bytes:sourceBytes+objectBytes,edges,endpoints:endpointCount});return finish();}",
+    "R8Evidence:BuildGroupTargetBindingFunction": "function(group){\nconst g=eval(\"(\"+load(\"R8Evidence:GroupAccessFunction\")+\")\")(group),label={a0:\"A0\",b:\"B\",history:\"History\"}[group],outcome=load(\"R8Evidence:\"+group+\":VerifiedStageOutcome\"),totals=load(\"R8Evidence:\"+group+\":NewRawTotals\"),report=load(\"R8Evidence:\"+label+\"ReportCommit:Parsed\");\nconst pairs=g.master.completed_targets.map((module,index)=>{const s=load(\"R8Evidence:\"+group+\":RawPairSeal:\"+index),tp=g.plan.targets[module];return{module,index,source:s.source.raw_pin,object:s.object.raw_pin,imports:tp.imports,namespace:tp.namespace,endpoints:tp.endpoints,printed_endpoint_literals:tp.printed_endpoint_literals,resource_options:tp.resource_options,axioms:s.axioms,original_target_receipt:load(\"R8Evidence:decoded:\"+group+\":gate/target-\"+index+\".json:Pin\"),original_pair_receipt:g.prefix.captured_complete_pairs[index],encoded_original_pair:load(\"R8Evidence:Published:\"+label+\"EncodedPair\"+index+\":Pin\"),independent_new_raw_seal:load(\"R8Evidence:Published:\"+label+\"RawPairSeal\"+index+\":Pin\"),current_source_binding:tp.current_source_binding,source_reviews:tp.source_reviews,source_provenances:tp.source_provenances,status:\"ORIGINAL_STRICT_REPLAY_IMPORTED_AUDIT_AND_RAW_IDENTITY_PASS_ROOT_ADMISSION_PENDING\"};});\nreturn{schema:\"P196_R8_ORIGINAL_GROUP_COMPLETE_PAIR_BINDING_V1\",status:\"INDEPENDENT_ORIGINAL_EVIDENCE_PASS_ROOT_ADMISSION_PENDING\",repository:load(\"RepositoryFullName\"),group,source_commit:g.cfg.source_commit,run:g.cfg.run_id,attempt:g.cfg.run_attempt,job:g.cfg.groups[group].job_id,report_commit:report.sha,report_tree:report.tree.sha,group_tree:load(\"R8Evidence:\"+group+\"_group:Parsed\").sha,report_path:g.cfg.groups[group].report_path,original_master:load(\"R8Evidence:\"+group+\":context/original-master.json:Pin\")??load(\"R8Evidence:decoded:\"+group+\":context/original-master.json:Pin\"),original_manifest:load(\"R8Evidence:\"+group+\"_manifest:Pin\"),original_complete_prefix:load(\"R8Evidence:\"+group+\"_prefix:Pin\"),frozen_plan:g.cfg.groups[group].plan,frozen_accepted_inputs:g.cfg.accepted_inputs,pairs,original_outcome:{planned_targets:g.plan.target_order.length,complete:pairs.length,endpoint_count:totals.endpoints,failed:outcome.failed?1:0,blocked:outcome.blocked.length,failed_module:outcome.failed,failed_stage:outcome.failed_stage,failed_receipt:load(\"R8Evidence:\"+group+\":gate/target-\"+pairs.length+\".json:Pin\")??load(\"R8Evidence:decoded:\"+group+\":gate/target-\"+pairs.length+\".json:Pin\"),blocked_modules:outcome.blocked},raw_validation:{new_source_records:pairs.length,new_object_records:pairs.length,...totals,old_accepted_binary_decodes:0,raw_audit:load(\"R8Evidence:Published:\"+label+\"RawAudit:Pin\")},prospective_append_from_frozen158:load(\"R8Evidence:\"+group+\":ProspectiveAppend\"),admission_claimed:false,qualification:\"Only the original complete-prefix modules listed here are candidates for Root admission. Failed and blocked targets, later repairs and other groups are outside this binding. The prospective counts append this group alone to the frozen158 baseline; they do not replace a later current accepted registry.\"};\n}",
+    "h08OriginalLineageAuditFunction": "function(){const {eq,check,finish}=eval(\"(\"+load(\"R8Evidence:AuditCommonFunction\")+\")\")(\"original_lineage\"),H=eval(\"(\"+load(\"rootGitTreeHashHelper\")+\")\"),stages=load(\"h08OriginalReportStages\"),norm=(t,x)=>t.tree.filter(e=>e.path!==x).map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha})).sort((a,b)=>a.path.localeCompare(b.path));for(const[label,sha]of stages){const c=load(\"h08OriginalCommit_\"+sha);check(label+\".commit_identity\",c.sha===sha&&c.tree.sha===load(\"h08OriginalLineageTree_\"+label+\"_root\").sha);for(const k of[\"root\",\"reports\",\"research\",\"family\",\"run\"]){const t=load(\"h08OriginalLineageTree_\"+label+\"_\"+k);if(t)check(label+\".\"+k+\".direct_tree\",!t.truncated&&H(t.tree)===t.sha,{sha:t.sha,entries:t.tree.length});}}for(let i=1;i<stages.length;i++){const[label,sha]=stages[i],[prior,pSHA]=stages[i-1],c=load(\"h08OriginalCommit_\"+sha);check(label+\".original_parent\",c.parents.length===1&&c.parents[0].sha===pSHA);check(label+\".report_message\",c.message===\"Preserve original hosted actual196 a0 history08 \"+label+\" evidence\");for(const[k,except]of[[\"root\",\"reports\"],[\"reports\",\"research\"],[\"research\",\"TwoFdaActual196A0History08\"]])check(label+\".\"+k+\".other_entries_preserved\",eq(norm(load(\"h08OriginalLineageTree_\"+label+\"_\"+k),except),norm(load(\"h08OriginalLineageTree_\"+prior+\"_\"+k),except)));const fam=load(\"h08OriginalLineageTree_\"+label+\"_family\");check(label+\".sole_original_run\",fam.tree.length===1&&fam.tree[0].path===\"52027582555_1\"&&fam.tree[0].sha===load(\"h08OriginalLineageTree_\"+label+\"_run\").sha);const run=load(\"h08OriginalLineageTree_\"+label+\"_run\"),prev=load(\"h08OriginalLineageTree_\"+prior+\"_run\");check(label+\".group_append_once\",run.tree.length===i&&run.tree.some(e=>e.path===label)&&(!prev||!prev.tree.some(e=>e.path===label)));if(prev)check(label+\".prior_groups_preserved\",eq(norm(run,label),norm(prev,\"\")));const group=load(\"R8Evidence:\"+label+\"_group:Parsed\");check(label+\".exact_group_hash\",run.tree.find(e=>e.path===label).sha===group.sha&&H(group.tree)===group.sha);check(label+\".four_original_group_entries\",eq(group.tree.map(e=>e.path).sort(),[\"complete-prefix.json\",\"context\",\"gate\",\"receipt_manifest.json\"].sort()));for(const part of[\"context\",\"gate\"]){const t=load(\"h08OriginalTree_\"+label+\"_\"+part);check(label+\".\"+part+\".complete_recursive_tree\",!t.truncated&&group.tree.find(e=>e.path===part).sha===t.sha);const dirs=[{path:\"\",sha:t.sha},...t.tree.filter(e=>e.type===\"tree\")];for(const d of dirs){const pref=d.path?d.path+\"/\":\"\";const rows=t.tree.filter(e=>e.path.startsWith(pref)&&!e.path.slice(pref.length).includes(\"/\")).map(e=>({...e,path:e.path.slice(pref.length)}));check(label+\".\"+part+\".\"+d.path+\".hash\",H(rows)===d.sha,{sha:d.sha,entries:rows.length});}}}check(\"source.no_original_report_family\",!!load(\"h08OriginalLineageAbsent_source_family\"));return finish();}",
+    "R8Evidence:PublishFunction": "async function(key,value){const full=\"R8Evidence:Published:\"+key;store(full+\":Parsed\",value);const body=JSON.stringify(value,null,2)+\"\\n\";const p=await eval(\"(\"+load(\"rootPublishTextHelper\")+\")\")(full,body);store(full+\":Pin\",p);store(full+\":Raw\",body);return p;}"
+  },
+  "adapter_delta": [
+    {
+      "from": "R7Evidence:AuditCommonFunction",
+      "to": "R8Evidence:AuditCommonFunction",
+      "changes": [
+        {
+          "from": "R7Evidence",
+          "to": "R8Evidence",
+          "occurrences": 2
+        }
+      ]
+    },
+    {
+      "from": "R7Evidence:GroupAccessFunction",
+      "to": "R8Evidence:GroupAccessFunction",
+      "changes": [
+        {
+          "from": "R7Evidence",
+          "to": "R8Evidence",
+          "occurrences": 6
+        }
+      ]
+    },
+    {
+      "from": "R7Evidence:AuditControlsInputsFunction",
+      "to": "R8Evidence:AuditControlsInputsFunction",
+      "changes": [
+        {
+          "from": "R7Evidence",
+          "to": "R8Evidence",
+          "occurrences": 11
+        },
+        {
+          "from": "history07",
+          "to": "history08",
+          "occurrences": 1
+        },
+        {
+          "from": "627",
+          "to": "686",
+          "occurrences": 1
+        },
+        {
+          "from": "625",
+          "to": "684",
+          "occurrences": 1
+        },
+        {
+          "from": "151",
+          "to": "158",
+          "occurrences": 8
+        },
+        {
+          "from": "302",
+          "to": "316",
+          "occurrences": 4
+        },
+        {
+          "from": "88997065",
+          "to": "109290628",
+          "occurrences": 2
+        },
+        {
+          "from": "248",
+          "to": "258",
+          "occurrences": 1
+        },
+        {
+          "from": "9f00cd1bd9e553279b5c52e837da5589912e858c55b3bfc93fb6a0fe94cfc510",
+          "to": "447fca12fcd79cd3c76bb12881fb9c63f17c785d42d1e54c278525ca58b05e2a",
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "from": "R7Evidence:AuditGroupMetadataFunction",
+      "to": "R8Evidence:AuditGroupMetadataFunction",
+      "changes": [
+        {
+          "from": "R7Evidence",
+          "to": "R8Evidence",
+          "occurrences": 3
+        },
+        {
+          "from": "151",
+          "to": "158",
+          "occurrences": 5
+        },
+        {
+          "from": "302",
+          "to": "316",
+          "occurrences": 2
+        },
+        {
+          "from": "88997065",
+          "to": "109290628",
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "from": "R7Evidence:AuditGroupStagesFunction",
+      "to": "R8Evidence:AuditGroupStagesFunction",
+      "changes": [
+        {
+          "from": "R7Evidence",
+          "to": "R8Evidence",
+          "occurrences": 4
+        },
+        {
+          "from": "history07",
+          "to": "history08",
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "from": "R7Evidence:DecodeMetadataRecordFunction",
+      "to": "R8Evidence:DecodeMetadataRecordFunction",
+      "changes": [
+        {
+          "from": "R7Evidence",
+          "to": "R8Evidence",
+          "occurrences": 9
+        }
+      ]
+    },
+    {
+      "from": "R7Evidence:BytesPinFunction",
+      "to": "R8Evidence:BytesPinFunction",
+      "changes": []
+    }
+  ],
+  "configuration": {
+    "source_commit": "6c47eb6ac0613dbae36fe9f5c441f78a87545e8a",
+    "run_id": 52027582555,
+    "run_attempt": 1,
+    "groups": {
+      "a0": {
+        "plan": {
+          "blob": "6e2929ee6767144f2d2a226588f567d978173def",
+          "sha256": "bdc1155490c2f201604227b45cd1a0d01dd113bf4681bab88d60bb9a97650866",
+          "bytes": 897311,
+          "mode": 292,
+          "role": "CURRENT_R8_EXACT158_GROUP_PLAN"
+        },
+        "job_id": 160866066489,
+        "report_path": "reports/research/TwoFdaActual196A0History08/52027582555_1/a0"
+      },
+      "b": {
+        "plan": {
+          "blob": "ffb96bb1dcdfcb5d59645ee0dd2c7c9a9a46bf4f",
+          "sha256": "42c6820faf5cdfcade2443f39fc0b55b1ea48c56623f49c6654949c66e9d1042",
+          "bytes": 953665,
+          "mode": 292,
+          "role": "CURRENT_R8_EXACT158_GROUP_PLAN"
+        },
+        "job_id": 160866066285,
+        "report_path": "reports/research/TwoFdaActual196A0History08/52027582555_1/b"
+      },
+      "history": {
+        "plan": {
+          "blob": "a6fa7648d1a7082dff46b9be6c532d331b20b2da",
+          "sha256": "f011393b5f8517437715a83b269008e7366819d010b38026301921204870aff5",
+          "bytes": 721251,
+          "mode": 292,
+          "role": "CURRENT_R8_EXACT158_GROUP_PLAN"
+        },
+        "job_id": 160866066655,
+        "report_path": "reports/research/TwoFdaActual196A0History08/52027582555_1/history"
+      }
+    },
+    "accepted_inputs": {
+      "restoration_manifest": {
+        "blob": "64aabf4040520a77f32222338ab65e31c4cb3235",
+        "sha256": "79b663d9aab4983a81c6cca95ea2fc5a7fbc93f6b3da3bdcae8af3efb145875d",
+        "bytes": 499869
+      }
+    },
+    "strict": {
+      "limits": {
+        "cpu_seconds": 1200,
+        "wall_seconds": 1210,
+        "address_space_bytes": 8589934592,
+        "threads": 1,
+        "min_free_output_bytes": 67108864
+      },
+      "utility_sha256": "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9",
+      "allowed_endpoint_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "metadata_journal": [
+    {
+      "group": "a0",
+      "path": "context/driver-result.json",
+      "pin": {
+        "blob": "3998e8fc1d96c7d53c865cd9d67d33a6a64b55d0",
+        "sha256": "916a84d9b8b4aab2cd671b78b8c502d2928fe259ceed6eef34d2420fc09b2622",
+        "bytes": 798
+      },
+      "encoded_record_pin": {
+        "blob": "7a71904be2bf8569ba2c180e21f17380faa4155f",
+        "sha256": "556cc8c1e8ae0d133df8dd5fd127321c811bfea23dc1b8b0e6b2d264111d09f5",
+        "bytes": 798,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "a0",
+      "path": "context/original-artifact-files.json",
+      "pin": {
+        "blob": "488d4433aa025b1fd4c0951f624d318798b1b285",
+        "sha256": "79e387af701cc2343f0d10a45529597c476f9bb3db29963388fb3de1eb3c5872",
+        "bytes": 46952
+      },
+      "encoded_record_pin": {
+        "blob": "60bee4999fb1771bcf09ab408555ba41e59e28d1",
+        "sha256": "8444f049904181036d86bc8b422b9168647d57a067e2488d6a759a134fcaebb1",
+        "bytes": 22692,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "a0",
+      "path": "context/original-master.json",
+      "pin": {
+        "blob": "cb411a9f13a348e9de6e10c817ce86d151dbfe93",
+        "sha256": "803713cef1a63125af21b1142b6e0f01fbe94ad4dc5cc1c13db92e55b8e98112",
+        "bytes": 19445
+      },
+      "encoded_record_pin": {
+        "blob": "ec3e3b53cf725839ac40eb34295abe6543e1e8eb",
+        "sha256": "7b5a4057959c3b25b10a355375dc1b076eae530fd5b5fb089e8a411660182047",
+        "bytes": 4068,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "a0",
+      "path": "context/runtime-controls/ACCEPTED_PAIR_REGISTRY.json",
+      "pin": {
+        "blob": "07f810abb71c368d552edbc6bd7c9be08a35602a",
+        "sha256": "447fca12fcd79cd3c76bb12881fb9c63f17c785d42d1e54c278525ca58b05e2a",
+        "bytes": 60674
+      },
+      "encoded_record_pin": {
+        "blob": "39f784db3efb7b1e84e5da78e2996d32b4c9892f",
+        "sha256": "ff1776c313ae051c59a10e4c6d3018c04b74aed5a1c06632935257fa254cc641",
+        "bytes": 22144,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "a0",
+      "path": "context/runtime-controls/provenance/history08/source_reviews/69dcb3d443d8e7ab35838ef4b456dc9f61a0f977.json",
+      "pin": {
+        "blob": "69dcb3d443d8e7ab35838ef4b456dc9f61a0f977",
+        "sha256": "f9eb94071f1a5165836bfe14c295f7f0e36018dd5afe8db2aceadc4c9c67ef0e",
+        "bytes": 8022
+      },
+      "encoded_record_pin": {
+        "blob": "a5e348d75b6caadeff0a6f6f105b05a723b222c4",
+        "sha256": "231239cfa7a40394a1220abd4f92b971839ca890c09a22035f1f22f05ef8d3ae",
+        "bytes": 4647,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "a0",
+      "path": "context/runtime-controls/strict_registry_gate.py",
+      "pin": {
+        "blob": "8beafe502f0f103a977d3dbe211a72ad3c502182",
+        "sha256": "d1ef9ae095274d7e608292c42a4cf600cd7d3edd2401f061fcad1be59204653b",
+        "bytes": 12091
+      },
+      "encoded_record_pin": {
+        "blob": "c673d4884f067dfd9d5b0d59d4e56cabba2541de",
+        "sha256": "4dc5a534f2a2ea3e05a083623d43dc1de90c57531fa9b84baee0cc000b6def09",
+        "bytes": 5452,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "a0",
+      "path": "context/runtime-controls/utility.py",
+      "pin": {
+        "blob": "deed45c8ca9bcf6ae7815250c20e8e7b1945c673",
+        "sha256": "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9",
+        "bytes": 20996
+      },
+      "encoded_record_pin": {
+        "blob": "98e0995099f55efa440907b15c3f865ba4509ec7",
+        "sha256": "768df539774b39984ff0d18f5894523c461238d1d09cbef920026d043f107860",
+        "bytes": 8844,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "a0",
+      "path": "context/runtime-plan.json",
+      "pin": {
+        "blob": "6e2929ee6767144f2d2a226588f567d978173def",
+        "sha256": "bdc1155490c2f201604227b45cd1a0d01dd113bf4681bab88d60bb9a97650866",
+        "bytes": 897311
+      },
+      "encoded_record_pin": {
+        "blob": "b2a8aab5562433e4e92cd02e1ee61c144545eaa8",
+        "sha256": "a958b34edf692c456fd6c44f89f8fefcda605efa32e6b7aa2577a5aff16cf45a",
+        "bytes": 220921,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "a0",
+      "path": "gate/AuditTarget0.lean",
+      "pin": {
+        "blob": "cb97bd7f77bfa461daa6294594c1820a9690e8b6",
+        "sha256": "c5409a947c18566204c67526aba5f4a04eb4082ceabbd115fbd0bc180efc1a21",
+        "bytes": 190
+      },
+      "encoded_record_pin": {
+        "blob": "4f319f30ece57ad100d373fbf6e3561c764c2c5c",
+        "sha256": "496eeb1f3d03c655d8db159d4a288204c4c21a0607d65d5a5a598dd722cd96bf",
+        "bytes": 302,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "a0",
+      "path": "gate/audit-imported-endpoints-0.json",
+      "pin": {
+        "blob": "407177ca05c9ff8aad4388f278350b4d796c50a4",
+        "sha256": "2219639f7e02d4b34119b9a29e0d9aaee673f94640bd53dfe677ecd4e76e75e7",
+        "bytes": 1235
+      },
+      "encoded_record_pin": {
+        "blob": "a7c28a8013cefd5e7568c519b758123e804b5b0d",
+        "sha256": "f324c23e3fe59ce63d1bd49e6434751a4136f4fb6b818837f32a6a8b109e117d",
+        "bytes": 811,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "a0",
+      "path": "gate/audit-imported-endpoints-0.log",
+      "pin": {
+        "blob": "cc5ebd25d01ec0a6a87dc9be5e0eff7b7d6d8b51",
+        "sha256": "90373f15b3d64c45848122f5811b884c0c57628ee769fce74c1f57fa430cfee2",
+        "bytes": 223
+      },
+      "encoded_record_pin": {
+        "blob": "bd8232a97521a4a77af41ef10989d6f864154046",
+        "sha256": "634dda89a7ecef92e0e6bb2c4075c23a6ae4e87f6cfb4cbfe62d82634b3f8b42",
+        "bytes": 330,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "a0",
+      "path": "gate/official-same-object-replay-0.json",
+      "pin": {
+        "blob": "9feccf550d5e2edd549e7571cbfccea4cccb5019",
+        "sha256": "0e5def26190986cdc52f2927983839ba2238463223b9b874e4d76bab3302f7b0",
+        "bytes": 1115
+      },
+      "encoded_record_pin": {
+        "blob": "dd379f39c06a047add60b019404f83ff6f476ea0",
+        "sha256": "64eb6ae4a551aa610571fd9a5781e11b322047c713be8a18ded7969bf4d60e05",
+        "bytes": 803,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "a0",
+      "path": "gate/official-same-object-replay-0.log",
+      "pin": {
+        "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoded_record_pin": {
+        "blob": "1500dfc4d553edd4320067564517174a1aab04da",
+        "sha256": "116bcff1618754e7a14e480a72f39ccea23268a7ae5ba2c5cce8fe3b88543d86",
+        "bytes": 152,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "a0",
+      "path": "gate/strict-build-0.json",
+      "pin": {
+        "blob": "e71c5a2235e498e12c13de02bf1d1b7bbfd873e6",
+        "sha256": "2b3545b06cd419b4919e6eaad49c22603c2d983987cc8ae8a3a98f8c7ac89e70",
+        "bytes": 1423
+      },
+      "encoded_record_pin": {
+        "blob": "d6ec863f672bf718e512256dddcda976cc96316b",
+        "sha256": "fc362ff41e553b0ca61b5ffd1505188bf8a19deb48309e4f20331d48a71c05e5",
+        "bytes": 843,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "a0",
+      "path": "gate/strict-build-0.log",
+      "pin": {
+        "blob": "cc5ebd25d01ec0a6a87dc9be5e0eff7b7d6d8b51",
+        "sha256": "90373f15b3d64c45848122f5811b884c0c57628ee769fce74c1f57fa430cfee2",
+        "bytes": 223
+      },
+      "encoded_record_pin": {
+        "blob": "bd8232a97521a4a77af41ef10989d6f864154046",
+        "sha256": "634dda89a7ecef92e0e6bb2c4075c23a6ae4e87f6cfb4cbfe62d82634b3f8b42",
+        "bytes": 330,
+        "mode": 292
+      },
+      "reused_decode": true,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "a0",
+      "path": "gate/target-0.json",
+      "pin": {
+        "blob": "135b54e616ccce5d63115f9642a5f5889e601cc1",
+        "sha256": "589ece99d55b7b1eb219fc7b9f7a46f3b24ff8cf4724ddee03fe3c8da9053cdc",
+        "bytes": 5717
+      },
+      "encoded_record_pin": {
+        "blob": "4827daef5e1fc3674d0f7123ba3c4d32363cc14f",
+        "sha256": "34cc79c131cceb9dd7400514486ac207a2db85c6211ce3387d8e3ffba99d57d2",
+        "bytes": 1739,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "context/driver-result.json",
+      "pin": {
+        "blob": "c1c8b5c7c97b2bd225574084d03fb6cb1f172351",
+        "sha256": "7d7cddc6612c7f8b0810405d9a5cad5f3dba4ac285c5ef5660069e1cbfcbbdd9",
+        "bytes": 795
+      },
+      "encoded_record_pin": {
+        "blob": "4df0ef7a94fd1e71acc28efc4cabb197108ced1f",
+        "sha256": "6c6d4a9935bd8de0187733ad936ad0c323cea643723bdc546544a50f46fff545",
+        "bytes": 794,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "context/original-artifact-files.json",
+      "pin": {
+        "blob": "65bc876a80a3a6c02e16c3e17dc986752277b508",
+        "sha256": "e7e01fa6f4b552a04d3a36ac2093178becb76078a0ec396df05956ea135bc0d1",
+        "bytes": 50369
+      },
+      "encoded_record_pin": {
+        "blob": "cfe75693fb70ecee37b46e43bc6c3dc2d719d666",
+        "sha256": "37b80454bcd3866d93a84b706a1e7e53d18b7a293e01fea549f97afc80601e23",
+        "bytes": 24288,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "context/original-master.json",
+      "pin": {
+        "blob": "0c1c02d5a29a06634674bab718738e2d45c6eab4",
+        "sha256": "9da0e3e8f40ffb3e797d13cb7ae0af2b53de32ed9eab8acd3b9a761dc18c1d6a",
+        "bytes": 32258
+      },
+      "encoded_record_pin": {
+        "blob": "a19e3a8a03d89d91d7556c869a5856ee94e39fcc",
+        "sha256": "506b69349564b15d0c9581e8ea74d3e09689d22f4f89f79840ea8c1be10b6ca1",
+        "bytes": 4912,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "context/runtime-controls/ACCEPTED_PAIR_REGISTRY.json",
+      "pin": {
+        "blob": "07f810abb71c368d552edbc6bd7c9be08a35602a",
+        "sha256": "447fca12fcd79cd3c76bb12881fb9c63f17c785d42d1e54c278525ca58b05e2a",
+        "bytes": 60674
+      },
+      "encoded_record_pin": {
+        "blob": "39f784db3efb7b1e84e5da78e2996d32b4c9892f",
+        "sha256": "ff1776c313ae051c59a10e4c6d3018c04b74aed5a1c06632935257fa254cc641",
+        "bytes": 22144,
+        "mode": 292
+      },
+      "reused_decode": true,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "context/runtime-controls/provenance/history07/r7/source_reviews/2df5a356788d765c0ff5de01ce332383e8b0afe1.json",
+      "pin": {
+        "blob": "2df5a356788d765c0ff5de01ce332383e8b0afe1",
+        "sha256": "aefd66096501fa3b20d44f4e6bced4b4f30c53b67f3e4c6d4036e038bb34bd37",
+        "bytes": 6079
+      },
+      "encoded_record_pin": {
+        "blob": "4c3fcf2f729a8c46f8877f007b36a88e0792693f",
+        "sha256": "c0faaabc48bfcf9d6cd051a07fc85537c593aadf37b15acee696db16d2e3490d",
+        "bytes": 3727,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "context/runtime-controls/provenance/history07/r7/source_reviews/97340dfcb889b9c4f544c035694e93e713e9806a.json",
+      "pin": {
+        "blob": "97340dfcb889b9c4f544c035694e93e713e9806a",
+        "sha256": "45a768c3bdcced8e1da1dcbf4e1427f4398668f747e9503e08d828f787606da5",
+        "bytes": 4628
+      },
+      "encoded_record_pin": {
+        "blob": "1d5a0675930d032f99e617fd35223c45dc64f627",
+        "sha256": "a722063f72c13e256a5cbb8297262d5e1db3d280a133a85b489be4406bf63fa5",
+        "bytes": 3119,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "context/runtime-controls/strict_registry_gate.py",
+      "pin": {
+        "blob": "8beafe502f0f103a977d3dbe211a72ad3c502182",
+        "sha256": "d1ef9ae095274d7e608292c42a4cf600cd7d3edd2401f061fcad1be59204653b",
+        "bytes": 12091
+      },
+      "encoded_record_pin": {
+        "blob": "c673d4884f067dfd9d5b0d59d4e56cabba2541de",
+        "sha256": "4dc5a534f2a2ea3e05a083623d43dc1de90c57531fa9b84baee0cc000b6def09",
+        "bytes": 5452,
+        "mode": 292
+      },
+      "reused_decode": true,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "context/runtime-controls/utility.py",
+      "pin": {
+        "blob": "deed45c8ca9bcf6ae7815250c20e8e7b1945c673",
+        "sha256": "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9",
+        "bytes": 20996
+      },
+      "encoded_record_pin": {
+        "blob": "98e0995099f55efa440907b15c3f865ba4509ec7",
+        "sha256": "768df539774b39984ff0d18f5894523c461238d1d09cbef920026d043f107860",
+        "bytes": 8844,
+        "mode": 292
+      },
+      "reused_decode": true,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "context/runtime-plan.json",
+      "pin": {
+        "blob": "ffb96bb1dcdfcb5d59645ee0dd2c7c9a9a46bf4f",
+        "sha256": "42c6820faf5cdfcade2443f39fc0b55b1ea48c56623f49c6654949c66e9d1042",
+        "bytes": 953665
+      },
+      "encoded_record_pin": {
+        "blob": "813aea25b6e96ec8618a1041366bb5cb4c61f1a2",
+        "sha256": "1b68cc5f2a361a0b8042f1a8b052e5f3cd69409c7b74566475895c21940bdfeb",
+        "bytes": 217933,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "gate/AuditTarget0.lean",
+      "pin": {
+        "blob": "6775a78233b2c73dc3001bffc029ed73e264235a",
+        "sha256": "fc767c24aea1a163e9df1d20865ec2e59709f98aee79c1d66314c9129977407d",
+        "bytes": 180
+      },
+      "encoded_record_pin": {
+        "blob": "35626a2f40d29b723912ce33bb5a2462588fc599",
+        "sha256": "05853a807f3c37abc355b2580349a7abad6c59623338766cea7b73ca119ec629",
+        "bytes": 286,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "gate/AuditTarget1.lean",
+      "pin": {
+        "blob": "9945c3c8837665ffb221d443ed08fdffd9fe6985",
+        "sha256": "e27d573b2e7a2fd72277c99cd49df0b63bb58e6dd0cd88da83d8500c6d2f5e77",
+        "bytes": 285
+      },
+      "encoded_record_pin": {
+        "blob": "99d7b642f76b69b4dc8808fee30fbe886a0be3b8",
+        "sha256": "90ea23883523ead312e4ff36916c38fa114e7fe7a10f82505c208437cd7401c3",
+        "bytes": 306,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "gate/audit-imported-endpoints-0.json",
+      "pin": {
+        "blob": "89ac01047eae19a4efca202fc7605fdabe01c1d9",
+        "sha256": "0ee4c7d35bc8c3c3b1b62844ef70ae54431872be32be7ab0e6b80523b597c6b7",
+        "bytes": 1232
+      },
+      "encoded_record_pin": {
+        "blob": "f8d1755b0fa2bdc8cf811c3add481b71f96be388",
+        "sha256": "7beda243bddd04729d8683a7773044bc2fe92f7e968e88ef42c8c5aef0b92867",
+        "bytes": 811,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "gate/audit-imported-endpoints-0.log",
+      "pin": {
+        "blob": "2909afb73fada9a60a651dc8e15400e5ff7d5f61",
+        "sha256": "9e6a48e75e26162fccbf9d0f2144737452e70a5e8345c491b61484607eb854fb",
+        "bytes": 242
+      },
+      "encoded_record_pin": {
+        "blob": "3c8d4be31c7e509ad63a174d2988e3372ec350dd",
+        "sha256": "4f76000195e1f48e125b018c46bae80391a85109103715b04ba59119873782e5",
+        "bytes": 338,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "gate/audit-imported-endpoints-1.json",
+      "pin": {
+        "blob": "420e3e246fd8b80e67e981330a983fa6d79ba491",
+        "sha256": "41ee92aa269345be1b14817612f6686e4605a6b531d120d7c096f7e012cb3482",
+        "bytes": 1232
+      },
+      "encoded_record_pin": {
+        "blob": "6ce253e550db8a92e0c03a4a6f101ae98d86d4c1",
+        "sha256": "3daef74959c853d86539f677c1b5e3e8be55ad21ee58fcbd157914bdce15b37c",
+        "bytes": 807,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "gate/audit-imported-endpoints-1.log",
+      "pin": {
+        "blob": "7e8a05f3900b34050ac549ffc2ba391292164a49",
+        "sha256": "17489ac51be21c41d1afc25d1619f8b72fa2e2b995cb71ea850ce9faccdb017b",
+        "bytes": 383
+      },
+      "encoded_record_pin": {
+        "blob": "a33ca341257f208789e2dda52005e2fe7a797d9f",
+        "sha256": "1c36c8c23a85216cfbd531fb202ffd2e03c2b3e22968f55ecf6120cb2e6eeade",
+        "bytes": 346,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "gate/official-same-object-replay-0.json",
+      "pin": {
+        "blob": "16382a026094c788350e33bef951d81dbeda6c0b",
+        "sha256": "55164d7cace66a700eb6d540708952ab32dd2955c4e76cf1a198670fffc6e202",
+        "bytes": 1102
+      },
+      "encoded_record_pin": {
+        "blob": "d1a79b25a3e71f3fd811230809af3286f6741f7c",
+        "sha256": "3c832255cb2c997d6cdbbdd1b9d3ec597a98e4b08e9f30c52b6c5c455e7f3776",
+        "bytes": 791,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "gate/official-same-object-replay-0.log",
+      "pin": {
+        "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoded_record_pin": {
+        "blob": "1500dfc4d553edd4320067564517174a1aab04da",
+        "sha256": "116bcff1618754e7a14e480a72f39ccea23268a7ae5ba2c5cce8fe3b88543d86",
+        "bytes": 152,
+        "mode": 292
+      },
+      "reused_decode": true,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "gate/official-same-object-replay-1.json",
+      "pin": {
+        "blob": "911b684e0fae9e6b0d32bfe270359bfd5a8f8b11",
+        "sha256": "c155c42e4abf619dadb03311964dfee189f2af7c8c5de1a2d8c6730ecf71c85e",
+        "bytes": 1128
+      },
+      "encoded_record_pin": {
+        "blob": "b01f3890d2a30c65b98886ed19d7221289004bcd",
+        "sha256": "9788f96af584ba4fd019d69bffbc2be092d3927128ffe676e6281b9fbfcde6f3",
+        "bytes": 811,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "gate/official-same-object-replay-1.log",
+      "pin": {
+        "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoded_record_pin": {
+        "blob": "1500dfc4d553edd4320067564517174a1aab04da",
+        "sha256": "116bcff1618754e7a14e480a72f39ccea23268a7ae5ba2c5cce8fe3b88543d86",
+        "bytes": 152,
+        "mode": 292
+      },
+      "reused_decode": true,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "gate/strict-build-0.json",
+      "pin": {
+        "blob": "65534677957c7368e7cb6bda484263946d0fa7eb",
+        "sha256": "06da17fc58f7b4f54428004a544c226e871434393ae0df3a4e0fabc99eca836e",
+        "bytes": 1398
+      },
+      "encoded_record_pin": {
+        "blob": "1d994cc3a14e8ff80159d860895850b131590e0d",
+        "sha256": "713f55313a109ea2cbe927e244696031fe792f2a88525273bb639c4b737cf91d",
+        "bytes": 827,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "gate/strict-build-0.log",
+      "pin": {
+        "blob": "2909afb73fada9a60a651dc8e15400e5ff7d5f61",
+        "sha256": "9e6a48e75e26162fccbf9d0f2144737452e70a5e8345c491b61484607eb854fb",
+        "bytes": 242
+      },
+      "encoded_record_pin": {
+        "blob": "3c8d4be31c7e509ad63a174d2988e3372ec350dd",
+        "sha256": "4f76000195e1f48e125b018c46bae80391a85109103715b04ba59119873782e5",
+        "bytes": 338,
+        "mode": 292
+      },
+      "reused_decode": true,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "gate/strict-build-1.json",
+      "pin": {
+        "blob": "6268e4122f7ece00d1f67623b068a2edee340540",
+        "sha256": "0f2602d0fb25b8257dd1bddb5244887393e330b35e67a54889c02e5a37760dd9",
+        "bytes": 1439
+      },
+      "encoded_record_pin": {
+        "blob": "50d7e01e59b151f708bfbe7b9d77ec123b3f714c",
+        "sha256": "53520fcbf32030857006a8eb2b1023b52a0124b02a4d61e9134b6548f0a9a0ce",
+        "bytes": 843,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "gate/strict-build-1.log",
+      "pin": {
+        "blob": "7e8a05f3900b34050ac549ffc2ba391292164a49",
+        "sha256": "17489ac51be21c41d1afc25d1619f8b72fa2e2b995cb71ea850ce9faccdb017b",
+        "bytes": 383
+      },
+      "encoded_record_pin": {
+        "blob": "a33ca341257f208789e2dda52005e2fe7a797d9f",
+        "sha256": "1c36c8c23a85216cfbd531fb202ffd2e03c2b3e22968f55ecf6120cb2e6eeade",
+        "bytes": 346,
+        "mode": 292
+      },
+      "reused_decode": true,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "gate/target-0.json",
+      "pin": {
+        "blob": "e674e10aa4938f34312a330d6fe0e09d57281c91",
+        "sha256": "72daf936a751d838cf10924fe43ff97d16e21a60cf4429b5aa7010f0d8831b14",
+        "bytes": 5696
+      },
+      "encoded_record_pin": {
+        "blob": "670c8c5c4335b16067c27549e48c495087ac96d9",
+        "sha256": "214f8c51fc30b9e2600fb48f26bb3ff5811d4821cbd34ac3b1d725f9c0664934",
+        "bytes": 1719,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "b",
+      "path": "gate/target-1.json",
+      "pin": {
+        "blob": "cd3492b3a737e62c90c338a4b93a5a7c64a491db",
+        "sha256": "23778b98b3dea8cbd0409f80e06f332bb67ed6e58c9163642df048bb32d561ab",
+        "bytes": 6339
+      },
+      "encoded_record_pin": {
+        "blob": "fb7098bba2981b3cd9178b1c82724a0e7bdb2c3c",
+        "sha256": "ebde87e4bb739e48a77a4fa0e901f2e4b5cc6be8b75c43693a12099df51001bb",
+        "bytes": 1827,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "context/driver-result.json",
+      "pin": {
+        "blob": "94aee411e55db106d8c25c132602a54f8ac262a8",
+        "sha256": "2c185592d5f01e12fd7b77fee6c9e91646a31ec69c3103b54758427e55d50d0e",
+        "bytes": 813
+      },
+      "encoded_record_pin": {
+        "blob": "5a5ba6221cce7dc3be1c4313600720022c7880d9",
+        "sha256": "46b0fcbf1046ca9c5cb7d348eddc0c1f00884af45814c0b65520ef4792f22835",
+        "bytes": 806,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "context/original-artifact-files.json",
+      "pin": {
+        "blob": "7d5016924ed82828b1457bae0da2674cdd721fb0",
+        "sha256": "c3c72b31c90032679d5ae385e39eb505778ca65e41a56d2394d9baea1724b954",
+        "bytes": 44664
+      },
+      "encoded_record_pin": {
+        "blob": "602ca9a98b4af46e31f82a1c87ed18dde656c066",
+        "sha256": "792c1aea155d75cb585d051c38cbd24e29ee2b32bc4838c984b52ecc105fc693",
+        "bytes": 21492,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "context/original-master.json",
+      "pin": {
+        "blob": "4ad92a0fb1a2f1107603e32b1815ed6159343f9f",
+        "sha256": "3f7f177919011d6b430249050f6563e0c9976f5d5516b6e02f928845cabe587c",
+        "bytes": 23633
+      },
+      "encoded_record_pin": {
+        "blob": "cb2ed956db3ae487b8bd0aa58060e65979dfd2a2",
+        "sha256": "507d566f467d19305fa5482957fa4f2763ae07b566e2aebe5f78216ef445c7be",
+        "bytes": 3740,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "context/runtime-controls/ACCEPTED_PAIR_REGISTRY.json",
+      "pin": {
+        "blob": "07f810abb71c368d552edbc6bd7c9be08a35602a",
+        "sha256": "447fca12fcd79cd3c76bb12881fb9c63f17c785d42d1e54c278525ca58b05e2a",
+        "bytes": 60674
+      },
+      "encoded_record_pin": {
+        "blob": "39f784db3efb7b1e84e5da78e2996d32b4c9892f",
+        "sha256": "ff1776c313ae051c59a10e4c6d3018c04b74aed5a1c06632935257fa254cc641",
+        "bytes": 22144,
+        "mode": 292
+      },
+      "reused_decode": true,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "context/runtime-controls/provenance/history08/source_reviews/e84d95dd52b77b0528d7ab69ffd34c6deb8503fb.json",
+      "pin": {
+        "blob": "e84d95dd52b77b0528d7ab69ffd34c6deb8503fb",
+        "sha256": "5799b601c4e5f2c8f5aab88c99e384bb287b5aec64ec4e048b739b800dc46de8",
+        "bytes": 4527
+      },
+      "encoded_record_pin": {
+        "blob": "857d803ed162f64427f08c41ac9e153f6c0b01b2",
+        "sha256": "895cbda967afed2206fe3d359af31bb6d2e59534eb2700ac3cc31fb1ee07bc2b",
+        "bytes": 3023,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "context/runtime-controls/provenance/source_reviews/onset_twelve_exclusion488.json",
+      "pin": {
+        "blob": "519eb235e41533bafd6b3f96861e9acbec18c255",
+        "sha256": "7ce4dc5109a8304e109fa25a14a25ab968d93086a25dc63f432f922166303319",
+        "bytes": 2910
+      },
+      "encoded_record_pin": {
+        "blob": "74431995c55628f34a00eae7532dbfbbce01490d",
+        "sha256": "c13f902be816aae9512d1c6e69bfd85a620fa1219afa5e33b6a9d520f404d71a",
+        "bytes": 2139,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "context/runtime-controls/strict_registry_gate.py",
+      "pin": {
+        "blob": "8beafe502f0f103a977d3dbe211a72ad3c502182",
+        "sha256": "d1ef9ae095274d7e608292c42a4cf600cd7d3edd2401f061fcad1be59204653b",
+        "bytes": 12091
+      },
+      "encoded_record_pin": {
+        "blob": "c673d4884f067dfd9d5b0d59d4e56cabba2541de",
+        "sha256": "4dc5a534f2a2ea3e05a083623d43dc1de90c57531fa9b84baee0cc000b6def09",
+        "bytes": 5452,
+        "mode": 292
+      },
+      "reused_decode": true,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "context/runtime-controls/utility.py",
+      "pin": {
+        "blob": "deed45c8ca9bcf6ae7815250c20e8e7b1945c673",
+        "sha256": "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9",
+        "bytes": 20996
+      },
+      "encoded_record_pin": {
+        "blob": "98e0995099f55efa440907b15c3f865ba4509ec7",
+        "sha256": "768df539774b39984ff0d18f5894523c461238d1d09cbef920026d043f107860",
+        "bytes": 8844,
+        "mode": 292
+      },
+      "reused_decode": true,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "context/runtime-plan.json",
+      "pin": {
+        "blob": "a6fa7648d1a7082dff46b9be6c532d331b20b2da",
+        "sha256": "f011393b5f8517437715a83b269008e7366819d010b38026301921204870aff5",
+        "bytes": 721251
+      },
+      "encoded_record_pin": {
+        "blob": "d06636aff8e64d369c98ad0c565fe6aa3ca44bfe",
+        "sha256": "d1dd59e45b43a687bbf27db3e68c72fa30913706b74e2a5ac21d62c06405b3e1",
+        "bytes": 195581,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "gate/AuditTarget0.lean",
+      "pin": {
+        "blob": "bb85d0c8ad520a058f60f791c8ba99c2b0c25b17",
+        "sha256": "98fea0db91ee0afd49dcd56c78de2eca0d7a5d075ccb7b15932c207c14bb180e",
+        "bytes": 282
+      },
+      "encoded_record_pin": {
+        "blob": "aa42dda8073417db071aeaf89e0de17ebbc384fc",
+        "sha256": "f90459cfa68a706ce34dfafbd228743e7008154817004d31856c08c563c940be",
+        "bytes": 322,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "gate/AuditTarget1.lean",
+      "pin": {
+        "blob": "a17c5746d3a9ddd2603858eb3604ee2a1b1a72b2",
+        "sha256": "3f9e02dcc8468cc8dcbd33d47092fc463561279cdbce7d7611e950d7a0ac6302",
+        "bytes": 207
+      },
+      "encoded_record_pin": {
+        "blob": "eb650fdd6278969405fb903def0491e8a34a7ecf",
+        "sha256": "1649d42587a50b160b4ce9ce9f5d9456516f5dc970c24007036e59f745ecb531",
+        "bytes": 302,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "gate/audit-imported-endpoints-0.json",
+      "pin": {
+        "blob": "773953e97a88a4a51412e583a8195bb7f7d31bb3",
+        "sha256": "48b300e9db71e7bf3a840831a217fd1ac502158ca64255c22ea7adeb4d52debd",
+        "bytes": 1256
+      },
+      "encoded_record_pin": {
+        "blob": "1bb026f5e33f76608db977c4232e7398471c58b8",
+        "sha256": "e9072c783e12f79c5b9a63fff8095a79c7611a0cf9b8a2e68d5d494a0e2a9bbe",
+        "bytes": 815,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "gate/audit-imported-endpoints-0.log",
+      "pin": {
+        "blob": "7b216ea5a33aa985aae699160db627ace64ebe69",
+        "sha256": "56c6a4ff4b7779c4a4382587b8c603998baf6d80feaceb128fec8f69dc08433e",
+        "bytes": 385
+      },
+      "encoded_record_pin": {
+        "blob": "618b34b1cdbf9ecd0c3daa725bff4012b259ed49",
+        "sha256": "01e8667228a0db26405cbabf58dbc2ce12c795f66ca5fc500d2b1245c4039ea3",
+        "bytes": 358,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "gate/audit-imported-endpoints-1.json",
+      "pin": {
+        "blob": "5ac67536101b3499ec2c7837adc1645a81886674",
+        "sha256": "c56eefbf29c3ce6b9d41c1cac7b4864428f597705696f06fa43e98fb896162ca",
+        "bytes": 1258
+      },
+      "encoded_record_pin": {
+        "blob": "847c2bb04bbaa931c685a0feb0eafd3da8cc8f63",
+        "sha256": "fb50f11ece4756a49ab67a8e2bc87dedfef1bea2a2ecb6402b976b81f0227175",
+        "bytes": 815,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "gate/audit-imported-endpoints-1.log",
+      "pin": {
+        "blob": "985b9f90ec88e91769aaf85166b3cc456e923b6e",
+        "sha256": "7b17beea73c19b07631db5927260092c6482986786015b70e979192fbcbe6834",
+        "bytes": 256
+      },
+      "encoded_record_pin": {
+        "blob": "8c83c88c01958ba43b98e57855ae3e7bfbabf44d",
+        "sha256": "fffb9f75f0e34e1087a40d98f1b514e930289e26df94dd3e0c814bc226cfc6dc",
+        "bytes": 346,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "gate/official-same-object-replay-0.json",
+      "pin": {
+        "blob": "3b6b143b333fef3738bd71cb2307474942c3b4d3",
+        "sha256": "2a53b61202c7f94f70fba1fd53ba0a445bb66ef3844ee645ff26c0ae4c8d5f63",
+        "bytes": 1128
+      },
+      "encoded_record_pin": {
+        "blob": "95e2ea098ae554297688f13d0bee894f9c09801e",
+        "sha256": "a856166dfa6ba674556de8e5be7318a5142fd9df7a9eff2e7dbda27c3c6750ec",
+        "bytes": 799,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "gate/official-same-object-replay-0.log",
+      "pin": {
+        "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoded_record_pin": {
+        "blob": "1500dfc4d553edd4320067564517174a1aab04da",
+        "sha256": "116bcff1618754e7a14e480a72f39ccea23268a7ae5ba2c5cce8fe3b88543d86",
+        "bytes": 152,
+        "mode": 292
+      },
+      "reused_decode": true,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "gate/official-same-object-replay-1.json",
+      "pin": {
+        "blob": "27fd319bfee2bb7da550024c7838c8ee49fe8fa0",
+        "sha256": "c29b9cc518c979bf4c187d03391dffc179d5f0ad1dc531a080afc8f13d293a6d",
+        "bytes": 1143
+      },
+      "encoded_record_pin": {
+        "blob": "844969d8e209bc9243755b19be5313bfd2c2d0e2",
+        "sha256": "907c6473bb74356d9396e6beaec2904214e21a9dfe28af796e9dd235cbf8d720",
+        "bytes": 807,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "gate/official-same-object-replay-1.log",
+      "pin": {
+        "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoded_record_pin": {
+        "blob": "1500dfc4d553edd4320067564517174a1aab04da",
+        "sha256": "116bcff1618754e7a14e480a72f39ccea23268a7ae5ba2c5cce8fe3b88543d86",
+        "bytes": 152,
+        "mode": 292
+      },
+      "reused_decode": true,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "gate/strict-build-0.json",
+      "pin": {
+        "blob": "a48b71b83ba991b511800626d3054b948bf28950",
+        "sha256": "716db7cf07c05f9e7ce14a07b564fb2b9c8a9f514b7682a9c4f1099521d5708c",
+        "bytes": 1439
+      },
+      "encoded_record_pin": {
+        "blob": "77a2feb026bbfd19dcc6e5bb35c8f6c7035af4e4",
+        "sha256": "fcc56d08ad4814ce574fc1f6b94f577b789850738c2b3f4aa318537853a0c7d1",
+        "bytes": 835,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "gate/strict-build-0.log",
+      "pin": {
+        "blob": "7b216ea5a33aa985aae699160db627ace64ebe69",
+        "sha256": "56c6a4ff4b7779c4a4382587b8c603998baf6d80feaceb128fec8f69dc08433e",
+        "bytes": 385
+      },
+      "encoded_record_pin": {
+        "blob": "618b34b1cdbf9ecd0c3daa725bff4012b259ed49",
+        "sha256": "01e8667228a0db26405cbabf58dbc2ce12c795f66ca5fc500d2b1245c4039ea3",
+        "bytes": 358,
+        "mode": 292
+      },
+      "reused_decode": true,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "gate/strict-build-1.json",
+      "pin": {
+        "blob": "554333cb50e0fce43611703dabcdf2c3d26dd408",
+        "sha256": "0cb33d230561e52c08b2c431b0d59e27fcc43f8f9565a640b7f449fe358744bf",
+        "bytes": 1454
+      },
+      "encoded_record_pin": {
+        "blob": "84e062f0e8c4c753a7b9815bc8bbb5ed38f62c09",
+        "sha256": "7a68f4a7bf9bd6851a55999513e7c9fc5eab22bd32f8f00bb7a212737485b4ea",
+        "bytes": 843,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "gate/strict-build-1.log",
+      "pin": {
+        "blob": "985b9f90ec88e91769aaf85166b3cc456e923b6e",
+        "sha256": "7b17beea73c19b07631db5927260092c6482986786015b70e979192fbcbe6834",
+        "bytes": 256
+      },
+      "encoded_record_pin": {
+        "blob": "8c83c88c01958ba43b98e57855ae3e7bfbabf44d",
+        "sha256": "fffb9f75f0e34e1087a40d98f1b514e930289e26df94dd3e0c814bc226cfc6dc",
+        "bytes": 346,
+        "mode": 292
+      },
+      "reused_decode": true,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "gate/target-0.json",
+      "pin": {
+        "blob": "9a5d1d6ecae363f1134400284b74bb8d802b651e",
+        "sha256": "f9aea728cf997f10adba69642c2ce15dca7e24609888cac8f66e2d494bb99aef",
+        "bytes": 6226
+      },
+      "encoded_record_pin": {
+        "blob": "3135f19a76d049f2615ae1a4bb98637376031338",
+        "sha256": "8f9170b0d22fffbb21933186419738d4ddce6928f46e9102d67c2cd66fab5b5b",
+        "bytes": 1763,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    },
+    {
+      "group": "history",
+      "path": "gate/target-1.json",
+      "pin": {
+        "blob": "9efa75040740bfbd0e2829cf9355f7caac2ef26f",
+        "sha256": "ce064fb809d7969f57e4cb438ddf0fb049b2ed5d2e7dedadf7daf0427893dd3c",
+        "bytes": 6072
+      },
+      "encoded_record_pin": {
+        "blob": "5f392390b613746d91eb3ed38721204b719033a5",
+        "sha256": "3aa38f21ffc25afd9bf4c6b7a757ea9d6a433270309fd422f5acfb5c1bb99dd6",
+        "bytes": 1807,
+        "mode": 292
+      },
+      "reused_decode": false,
+      "kind": "METADATA_TEXT_ONLY"
+    }
+  ],
+  "new_raw_journal": [
+    {
+      "group": "a0",
+      "module": "P196.Actual196AZeroSixClockGapBound",
+      "index": 0,
+      "kind": "source",
+      "path": "gate/payload/sources/P196/Actual196AZeroSixClockGapBound.lean",
+      "status": "COMPLETE_RAW_IDENTITY_PASS",
+      "expected": {
+        "blob": "1d9a7c354d0bb5d22ab7cc708c53b06b63463916",
+        "sha256": "1742234b8808d57c97868c663c03f77b52981ddd3fae962c1fa4efa461d0e82e",
+        "bytes": 27152
+      },
+      "original_prefix": {
+        "blob": "6c46a365de26c2ef237adb41a93b9826cfd14623",
+        "sha256": "0dce2a188bae66741aa62355c5b355869afa04a56de0fc89117f69adc0fc2a99",
+        "bytes": 1757082
+      },
+      "encoded_packet": {
+        "blob": "6e9507a45a244057e6ca79cca64ee69c35dc5f9a",
+        "sha256": "e564e4a711193461f8376049a8f317edd0cc9b15f5d2179ed38dd69f7e410415",
+        "bytes": 1460193
+      },
+      "raw_intent": {
+        "blob": "3155bffb96ab81e4adbc66c5ea2ee5e2fd4dd8b3",
+        "sha256": "c5cf675cfee27d89caa74b985402cea39a3ea05419be697195ed1ea8f2c3e90a",
+        "bytes": 851
+      },
+      "accepted_binary": false,
+      "actual": {
+        "blob": "1d9a7c354d0bb5d22ab7cc708c53b06b63463916",
+        "sha256": "1742234b8808d57c97868c663c03f77b52981ddd3fae962c1fa4efa461d0e82e",
+        "bytes": 27152
+      },
+      "decode_count": 1
+    },
+    {
+      "group": "a0",
+      "module": "P196.Actual196AZeroSixClockGapBound",
+      "index": 0,
+      "kind": "object",
+      "path": "gate/payload/lib/P196/Actual196AZeroSixClockGapBound.olean",
+      "status": "COMPLETE_RAW_IDENTITY_PASS",
+      "expected": {
+        "blob": "8e0e25b28da5c8ac059ac894b010f0fc1985825a",
+        "sha256": "a5900ca02fe64cde80ffdc17b6678c82f6aafd1d8daa2841a74f030c17785822",
+        "bytes": 3365872
+      },
+      "original_prefix": {
+        "blob": "6c46a365de26c2ef237adb41a93b9826cfd14623",
+        "sha256": "0dce2a188bae66741aa62355c5b355869afa04a56de0fc89117f69adc0fc2a99",
+        "bytes": 1757082
+      },
+      "encoded_packet": {
+        "blob": "6e9507a45a244057e6ca79cca64ee69c35dc5f9a",
+        "sha256": "e564e4a711193461f8376049a8f317edd0cc9b15f5d2179ed38dd69f7e410415",
+        "bytes": 1460193
+      },
+      "raw_intent": {
+        "blob": "3155bffb96ab81e4adbc66c5ea2ee5e2fd4dd8b3",
+        "sha256": "c5cf675cfee27d89caa74b985402cea39a3ea05419be697195ed1ea8f2c3e90a",
+        "bytes": 851
+      },
+      "accepted_binary": false,
+      "actual": {
+        "blob": "8e0e25b28da5c8ac059ac894b010f0fc1985825a",
+        "sha256": "a5900ca02fe64cde80ffdc17b6678c82f6aafd1d8daa2841a74f030c17785822",
+        "bytes": 3365872
+      },
+      "decode_count": 1
+    },
+    {
+      "group": "b",
+      "module": "P196.Actual196BEighteenTwo",
+      "index": 0,
+      "kind": "source",
+      "path": "gate/payload/sources/P196/Actual196BEighteenTwo.lean",
+      "status": "COMPLETE_RAW_IDENTITY_PASS",
+      "expected": {
+        "blob": "84bd344942001f55c99b7ed8ab6daebd3be1133b",
+        "sha256": "2c1bd7522fd707621f714f282987fd65bd9b99a9260105f1ca8ced099d2564dc",
+        "bytes": 22841
+      },
+      "original_prefix": {
+        "blob": "b2e003149c6cd3d4f8f9af8c67450591e56189c4",
+        "sha256": "0242a87224153ff0b71e764f6530d1c9c2c37b22d7bff6fdefaddcfc293ca10e",
+        "bytes": 1329240
+      },
+      "encoded_packet": {
+        "blob": "2ec094986a069e15724fb306aee164b5aefbae56",
+        "sha256": "b98037c97d26bd22e0756d6c072d1ab13bcc459be1aa2e25b4273d9993f20217",
+        "bytes": 853026
+      },
+      "raw_intent": {
+        "blob": "dacf73802144a79159739bfed659f4af2e7641ce",
+        "sha256": "8d0e67ecd9288e1a0a45e6a6b91a594ed66224ce42ba1709935770c8a882191f",
+        "bytes": 1127
+      },
+      "accepted_binary": false,
+      "actual": {
+        "blob": "84bd344942001f55c99b7ed8ab6daebd3be1133b",
+        "sha256": "2c1bd7522fd707621f714f282987fd65bd9b99a9260105f1ca8ced099d2564dc",
+        "bytes": 22841
+      },
+      "decode_count": 1
+    },
+    {
+      "group": "b",
+      "module": "P196.Actual196BEighteenTwo",
+      "index": 0,
+      "kind": "object",
+      "path": "gate/payload/lib/P196/Actual196BEighteenTwo.olean",
+      "status": "COMPLETE_RAW_IDENTITY_PASS",
+      "expected": {
+        "blob": "e97baf56d2506e8cecbd8359178c533438a0a4b5",
+        "sha256": "18a84968e362e05de86cb68f0d4c3eec75b97ce1282babe002f296f58ad79b3b",
+        "bytes": 1889688
+      },
+      "original_prefix": {
+        "blob": "b2e003149c6cd3d4f8f9af8c67450591e56189c4",
+        "sha256": "0242a87224153ff0b71e764f6530d1c9c2c37b22d7bff6fdefaddcfc293ca10e",
+        "bytes": 1329240
+      },
+      "encoded_packet": {
+        "blob": "2ec094986a069e15724fb306aee164b5aefbae56",
+        "sha256": "b98037c97d26bd22e0756d6c072d1ab13bcc459be1aa2e25b4273d9993f20217",
+        "bytes": 853026
+      },
+      "raw_intent": {
+        "blob": "dacf73802144a79159739bfed659f4af2e7641ce",
+        "sha256": "8d0e67ecd9288e1a0a45e6a6b91a594ed66224ce42ba1709935770c8a882191f",
+        "bytes": 1127
+      },
+      "accepted_binary": false,
+      "actual": {
+        "blob": "e97baf56d2506e8cecbd8359178c533438a0a4b5",
+        "sha256": "18a84968e362e05de86cb68f0d4c3eec75b97ce1282babe002f296f58ad79b3b",
+        "bytes": 1889688
+      },
+      "decode_count": 1
+    },
+    {
+      "group": "b",
+      "module": "P196.Actual196BNongrowthSixthPredecessors",
+      "index": 1,
+      "kind": "source",
+      "path": "gate/payload/sources/P196/Actual196BNongrowthSixthPredecessors.lean",
+      "status": "COMPLETE_RAW_IDENTITY_PASS",
+      "expected": {
+        "blob": "09015e37999b32eb16dbc3145120ab69499da965",
+        "sha256": "f46c0ce7c78c3b0de72f4c1dd2982cd4132a6a6f3ba8dafffef5fc67528031d6",
+        "bytes": 8719
+      },
+      "original_prefix": {
+        "blob": "b2e003149c6cd3d4f8f9af8c67450591e56189c4",
+        "sha256": "0242a87224153ff0b71e764f6530d1c9c2c37b22d7bff6fdefaddcfc293ca10e",
+        "bytes": 1329240
+      },
+      "encoded_packet": {
+        "blob": "6ee99ac50c1699be19c3c2d50489d4e594c693dd",
+        "sha256": "937e844cc14047426ff00a9f22254d563030d7331b48ab4391a4b7742784c98f",
+        "bytes": 171507
+      },
+      "raw_intent": {
+        "blob": "dacf73802144a79159739bfed659f4af2e7641ce",
+        "sha256": "8d0e67ecd9288e1a0a45e6a6b91a594ed66224ce42ba1709935770c8a882191f",
+        "bytes": 1127
+      },
+      "accepted_binary": false,
+      "actual": {
+        "blob": "09015e37999b32eb16dbc3145120ab69499da965",
+        "sha256": "f46c0ce7c78c3b0de72f4c1dd2982cd4132a6a6f3ba8dafffef5fc67528031d6",
+        "bytes": 8719
+      },
+      "decode_count": 1
+    },
+    {
+      "group": "b",
+      "module": "P196.Actual196BNongrowthSixthPredecessors",
+      "index": 1,
+      "kind": "object",
+      "path": "gate/payload/lib/P196/Actual196BNongrowthSixthPredecessors.olean",
+      "status": "COMPLETE_RAW_IDENTITY_PASS",
+      "expected": {
+        "blob": "042e82148580b26e61fcee3e1806a32a496c87ed",
+        "sha256": "f57e335f911e17f0682657778a1febd26279c49122ff3beda7a149b12dd8ce67",
+        "bytes": 367312
+      },
+      "original_prefix": {
+        "blob": "b2e003149c6cd3d4f8f9af8c67450591e56189c4",
+        "sha256": "0242a87224153ff0b71e764f6530d1c9c2c37b22d7bff6fdefaddcfc293ca10e",
+        "bytes": 1329240
+      },
+      "encoded_packet": {
+        "blob": "6ee99ac50c1699be19c3c2d50489d4e594c693dd",
+        "sha256": "937e844cc14047426ff00a9f22254d563030d7331b48ab4391a4b7742784c98f",
+        "bytes": 171507
+      },
+      "raw_intent": {
+        "blob": "dacf73802144a79159739bfed659f4af2e7641ce",
+        "sha256": "8d0e67ecd9288e1a0a45e6a6b91a594ed66224ce42ba1709935770c8a882191f",
+        "bytes": 1127
+      },
+      "accepted_binary": false,
+      "actual": {
+        "blob": "042e82148580b26e61fcee3e1806a32a496c87ed",
+        "sha256": "f57e335f911e17f0682657778a1febd26279c49122ff3beda7a149b12dd8ce67",
+        "bytes": 367312
+      },
+      "decode_count": 1
+    },
+    {
+      "group": "history",
+      "module": "P196.Actual196AZeroOnsetTenExclusion",
+      "index": 0,
+      "kind": "source",
+      "path": "gate/payload/sources/P196/Actual196AZeroOnsetTenExclusion.lean",
+      "status": "COMPLETE_RAW_IDENTITY_PASS",
+      "expected": {
+        "blob": "c1150b9f048b6799861edb0b5c034592e5f62c8d",
+        "sha256": "05e97f4de15083a7e46d5d113cb40747c191f719ec0e8dfbade1f2c8f6974718",
+        "bytes": 20468
+      },
+      "original_prefix": {
+        "blob": "68e5803ea447095ec661a03ba1838e908a717186",
+        "sha256": "93dfca2730221189d22cd8098c583ea34384853f6233fdee47dad7b68893c453",
+        "bytes": 2998737
+      },
+      "encoded_packet": {
+        "blob": "69023d8e5ec4429c66a648b220b7dbbf3779f068",
+        "sha256": "ff3a56f9c04cc321ce6a1764ef447a79bf9a4d49564a87983f432f43c30c619c",
+        "bytes": 2253302
+      },
+      "raw_intent": {
+        "blob": "2d95dc91d46bb02dcd5671cb3df8e76ddf4dce34",
+        "sha256": "616556f9afc211cd96d4b7e7efbef142f5e0b117f3228d99d4526a292e8f72b8",
+        "bytes": 1154
+      },
+      "accepted_binary": false,
+      "actual": {
+        "blob": "c1150b9f048b6799861edb0b5c034592e5f62c8d",
+        "sha256": "05e97f4de15083a7e46d5d113cb40747c191f719ec0e8dfbade1f2c8f6974718",
+        "bytes": 20468
+      },
+      "decode_count": 1
+    },
+    {
+      "group": "history",
+      "module": "P196.Actual196AZeroOnsetTenExclusion",
+      "index": 0,
+      "kind": "object",
+      "path": "gate/payload/lib/P196/Actual196AZeroOnsetTenExclusion.olean",
+      "status": "COMPLETE_RAW_IDENTITY_PASS",
+      "expected": {
+        "blob": "354f88c431ada30f989197985a559418ae747c2c",
+        "sha256": "264fd611b5677c13e52d4941fc5e223a01444089ff0cae77b95d6d0992021ecc",
+        "bytes": 5048312
+      },
+      "original_prefix": {
+        "blob": "68e5803ea447095ec661a03ba1838e908a717186",
+        "sha256": "93dfca2730221189d22cd8098c583ea34384853f6233fdee47dad7b68893c453",
+        "bytes": 2998737
+      },
+      "encoded_packet": {
+        "blob": "69023d8e5ec4429c66a648b220b7dbbf3779f068",
+        "sha256": "ff3a56f9c04cc321ce6a1764ef447a79bf9a4d49564a87983f432f43c30c619c",
+        "bytes": 2253302
+      },
+      "raw_intent": {
+        "blob": "2d95dc91d46bb02dcd5671cb3df8e76ddf4dce34",
+        "sha256": "616556f9afc211cd96d4b7e7efbef142f5e0b117f3228d99d4526a292e8f72b8",
+        "bytes": 1154
+      },
+      "accepted_binary": false,
+      "actual": {
+        "blob": "354f88c431ada30f989197985a559418ae747c2c",
+        "sha256": "264fd611b5677c13e52d4941fc5e223a01444089ff0cae77b95d6d0992021ecc",
+        "bytes": 5048312
+      },
+      "decode_count": 1
+    },
+    {
+      "group": "history",
+      "module": "P196.Actual196AZeroOnsetTwelveExclusion",
+      "index": 1,
+      "kind": "source",
+      "path": "gate/payload/sources/P196/Actual196AZeroOnsetTwelveExclusion.lean",
+      "status": "COMPLETE_RAW_IDENTITY_PASS",
+      "expected": {
+        "blob": "5e76045101dedcab820d557a11b6da4e320ab95f",
+        "sha256": "e53555e0b0b73052f1b9230ee3e2e82f2a72a827067c19b50f6a65e0dcddfa35",
+        "bytes": 7962
+      },
+      "original_prefix": {
+        "blob": "68e5803ea447095ec661a03ba1838e908a717186",
+        "sha256": "93dfca2730221189d22cd8098c583ea34384853f6233fdee47dad7b68893c453",
+        "bytes": 2998737
+      },
+      "encoded_packet": {
+        "blob": "ef88d1abaac4f5759be3bf5f485a2621d661ddfc",
+        "sha256": "78db47efd031003d93a46626624d6b5665b7a4a5d6886cbf8c809ad5d9e188cd",
+        "bytes": 470428
+      },
+      "raw_intent": {
+        "blob": "2d95dc91d46bb02dcd5671cb3df8e76ddf4dce34",
+        "sha256": "616556f9afc211cd96d4b7e7efbef142f5e0b117f3228d99d4526a292e8f72b8",
+        "bytes": 1154
+      },
+      "accepted_binary": false,
+      "actual": {
+        "blob": "5e76045101dedcab820d557a11b6da4e320ab95f",
+        "sha256": "e53555e0b0b73052f1b9230ee3e2e82f2a72a827067c19b50f6a65e0dcddfa35",
+        "bytes": 7962
+      },
+      "decode_count": 1
+    },
+    {
+      "group": "history",
+      "module": "P196.Actual196AZeroOnsetTwelveExclusion",
+      "index": 1,
+      "kind": "object",
+      "path": "gate/payload/lib/P196/Actual196AZeroOnsetTwelveExclusion.olean",
+      "status": "COMPLETE_RAW_IDENTITY_PASS",
+      "expected": {
+        "blob": "77315b191f3478699192f11808306d8daab81fd0",
+        "sha256": "72a2486d8982eb154b2763c2a189d337d347f4f857d2b43e63682eb53d3b3555",
+        "bytes": 1050176
+      },
+      "original_prefix": {
+        "blob": "68e5803ea447095ec661a03ba1838e908a717186",
+        "sha256": "93dfca2730221189d22cd8098c583ea34384853f6233fdee47dad7b68893c453",
+        "bytes": 2998737
+      },
+      "encoded_packet": {
+        "blob": "ef88d1abaac4f5759be3bf5f485a2621d661ddfc",
+        "sha256": "78db47efd031003d93a46626624d6b5665b7a4a5d6886cbf8c809ad5d9e188cd",
+        "bytes": 470428
+      },
+      "raw_intent": {
+        "blob": "2d95dc91d46bb02dcd5671cb3df8e76ddf4dce34",
+        "sha256": "616556f9afc211cd96d4b7e7efbef142f5e0b117f3228d99d4526a292e8f72b8",
+        "bytes": 1154
+      },
+      "accepted_binary": false,
+      "actual": {
+        "blob": "77315b191f3478699192f11808306d8daab81fd0",
+        "sha256": "72a2486d8982eb154b2763c2a189d337d347f4f857d2b43e63682eb53d3b3555",
+        "bytes": 1050176
+      },
+      "decode_count": 1
+    }
+  ],
+  "scope": "Original R8 evidence validation and raw identity only; zero proof invocations and zero accepted158 binary decodes."
+}
