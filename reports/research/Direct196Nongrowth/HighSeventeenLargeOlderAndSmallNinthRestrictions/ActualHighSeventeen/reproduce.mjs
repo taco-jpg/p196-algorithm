@@ -1,0 +1,14 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+const specs=[["BUILD_INPUTS.json",{"bytes":814918,"sha256":"d1494c30371e035e9735c146bd171be9ecface46b85414cbab330cbd58f1d786","git_blob":"56c9ebf33b2f37fcd4482d14c13884c38d3a46e0"}],["build.js",{"bytes":4012,"sha256":"0b8fdb6fe51e23d5443a36efca19adac03871d5b7c74e343fb0e8229d691a17a","git_blob":"a10b17fb7de32bcac15adcd6c718a9bc8b946039"}],["REVIEW_INPUTS.json",{"bytes":1786672,"sha256":"3da9bc8ba20baf41947b5f886e683f79a8921717dec3e7bd7372681f4c75afc2","git_blob":"7811640b6bf2fd4be41ed36c68c6fe20dbdfbac3"}],["review.js",{"bytes":15113,"sha256":"571e7912ef2a6ae0806d438b9f32f8c5a899829ff2bafb48122079be0dec867b","git_blob":"e0c6e77d35a1c9edc0ccfaa91512e4177bf74063"}]];
+const pin=s=>({bytes:Buffer.byteLength(s),sha256:crypto.createHash("sha256").update(s).digest("hex"),git_blob:crypto.createHash("sha1").update("blob "+Buffer.byteLength(s)+"\0"+s).digest("hex")});
+const read=name=>fs.readFileSync(name,"utf8");
+for(const[n,p]of specs)if(JSON.stringify(pin(read(n)))!==JSON.stringify(p))throw Error("input pin "+n);
+const B=JSON.parse(read("BUILD_INPUTS.json")),R=JSON.parse(read("REVIEW_INPUTS.json")),build=new Function(read("build.js"))(),review=new Function(read("review.js"))();
+const a=build(B),b=build(JSON.parse(read("BUILD_INPUTS.json")));
+if(JSON.stringify(a)!==JSON.stringify(b))throw Error("build mismatch");
+const x=JSON.stringify(review(R),null,2)+"\n",y=JSON.stringify(review(JSON.parse(read("REVIEW_INPUTS.json"))),null,2)+"\n";
+if(x!==y||pin(x).sha256!=="a376f659e765ef993aa3f0796e8f9008f5b2a69185df5685ce9307837ec0fdc3")throw Error("report mismatch");
+const out=process.argv[2]||"replay";fs.mkdirSync(out,{recursive:true});
+for(const[k,v]of Object.entries(a))fs.writeFileSync(out+"/"+k+(["source","audit"].includes(k)?".lean.txt":k==="note"?".md":".json"),v.raw);
+fs.writeFileSync(out+"/AUTHOR_REVIEW.json",x);console.log(JSON.stringify({counts:JSON.parse(x).counts,source:a.source.pin,audit:a.audit.pin,report:pin(x)}));

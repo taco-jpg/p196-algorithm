@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import path from "node:path";
+const dir=process.argv[2]||".";
+const read=n=>fs.readFileSync(path.join(dir,n),"utf8");
+const run=new Function("X",read("build_ninth_seven_alias_r1.js"));
+const raw=read("BUILD_INPUTS.json");const a=run(JSON.parse(raw)),b=run(JSON.parse(raw));
+if(JSON.stringify(a)!==JSON.stringify(b))throw new Error("whole outputs differ");
+const files={"source":"generic/GroupThreeCutEightNinthSevenObstruction.lean.txt","audit":"generic/ImportedAudit.lean.txt","metadata":"generic/ENDPOINTS.json","actual_source":"actual/GroupThreeCutEightActualSmallNinthObstruction.lean.txt","actual_audit":"actual/ImportedAudit.lean.txt","actual_metadata":"actual/ENDPOINTS.json","delta":"EXACT_DELTA.json","binding":"ACTUAL_BINDING.json","report":"AUTHOR_REVIEW.json"};
+for(const[key,file]of Object.entries(files))if(a[key]!==read(file))throw new Error("differs: "+file);
+const r=JSON.parse(a.report);process.stdout.write(JSON.stringify({status:"PASS",checks:r.checks_passed,findings:r.findings_count,native:0})+"\n");

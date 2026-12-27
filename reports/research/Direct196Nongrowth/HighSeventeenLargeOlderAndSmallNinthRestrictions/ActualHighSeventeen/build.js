@@ -1,0 +1,20 @@
+function build(I){
+ const H=new Function(I.hash_helper+";return {utf8,sha256,gitBlob};")();
+ const P=new Function(I.parser+";return {decl};")();
+ const pin=s=>({bytes:H.utf8(s).length,sha256:H.sha256(H.utf8(s)),git_blob:H.gitBlob(H.utf8(s))});
+ const old=P.decl(I.parent.source.raw,"theorem "+I.parent.endpoint);
+ if(old.header.split(I.sourceOldPal).length!==2||I.parent.audit.raw.split(I.auditOldPal).length!==2)throw Error("nonunique old SAME-stop palindrome node");
+ const header=old.header.replace("theorem "+I.parent.endpoint,"theorem "+I.endpoint).replace(I.sourceOldPal,I.sourceNewPal);
+ const source=["import "+I.parent.module,"import "+I.forward.module,"import "+I.small.module,"",
+ "/-!","SOURCE_ONLY_UNCOMPILED. The entire original24 current954a parent and SAME actual rows/matchedStop remain. Under its existing future palindrome and F7=17 branch, the three following profiles collapse to K8=J8=C8=B8=9, with both M8=6/15 and all ninth carry fields retained. The K8=12 branch uses the SAME older canonical M and X/W/V/S records; K8=13 uses the retained M9 bound. No new actual premise, witness, tail or finite-DATA inference.","-/",
+ I.settings,"namespace "+I.module,"",I.literal_helpers,header+" := "+I.proof,"","#print axioms "+I.endpoint,"end "+I.module,""].join("\n");
+ const oldFq=I.parent.module+"."+I.parent.endpoint,newFq=I.module+"."+I.endpoint;
+ const audit=I.parent.audit.raw.replace("import "+I.parent.module+"\n","import "+I.module+"\n").split(oldFq).join(newFq).replace(I.auditOldPal,I.auditNewPal);
+ const d=P.decl(source,"theorem "+I.endpoint),ad=P.decl(audit,"example");
+ const metadata={schema:"p196-actual-seventeen-nine-following-endpoints-v1",status:I.status,module:I.module,source:pin(source),audit:pin(audit),endpoints:[{name:I.endpoint,fully_qualified_name:newFq,arity:d.names.length,arguments:d.names,complete_type:"∀ "+d.domain+", "+d.result,expanded_audit_type:ad.result}],parent:I.parent.source.pin,dependencies:{forward:I.forward.source.pin,small:I.small.source.pin,older_profiles:I.older_profiles.source.pin,older_f6:I.older_f6.pin},native_stages:0};
+ const ledger={schema:"p196-actual-seventeen-nine-following-ledger-v1",same_witnesses:["j","k","m","w","J","K","N","Q","matchedStop"],domain:d.domain,outer_guards:["r=6","D5=14","Cprefix=[4,14,2,16,8]"],inner_guards:["M1=11","Wprefix=[1,6,8,5,6,14]","F5=6"],new_guard:"existing future Palindrome(orbit196(t+7)), then F7=17",full_parent_inverse:{source_old:pin(I.sourceOldPal),source_current:pin(I.sourceNewPal),audit_old:pin(I.auditOldPal),audit_current:pin(I.auditNewPal)},calls:[{name:"high_seventeen_zero_following_profiles",arity:28},{name:"older_matched_seventh_profiles",arity:27},{name:"older_small_matched_eighth_restrictions",arity:25},{name:"nongrowing_zero_low_one_back_output_bound",arity:10}],case_proofs:[{case:"K8=12,oldM7=3",contradiction:"Old full25 excludesM8=9; M8=18 forcesM9=18 against0/9."},{case:"K8=12,oldM7=12",contradiction:"Old full10 givesM8<=17; M8=9 forcescurrentM7=3."},{case:"K8=13",contradiction:"Retained current M7=3/M8=9 givesM9<=17 against18."}],retained:"F8=0,K/J/C/B8=9, M8=6 or15, low9=0101,back9=1011",canonical_alignment:{M:"sameorbit196(t-8),oldN0=N; columns6/7/8/9",W:"sameorbit196(t-11),oldQ0=Q; six-prefix only"},helper_origins:I.helper_origins,peer_bindings:I.peer_bindings,qualifications:I.qualifications};
+ const note="The full24 theorem retains the entire954a parent at the identical callers and SAME selected tuple and matchedStop. The only new conjunction lies inside the existing future-palindrome conclusion. Exact full28,27,25,10 suppliers remove the two non-nine K8 arms without reconstructing any scalar table. Both M8=6/15 and every ninth carry bit remain. Source-only; independent review and native verification remain separate.\n";
+ const raws={source,audit,metadata:JSON.stringify(metadata,null,2)+"\n",ledger:JSON.stringify(ledger,null,2)+"\n",note};
+ return Object.fromEntries(Object.entries(raws).map(([k,raw])=>[k,{raw,pin:pin(raw)}]));
+}
+return build;

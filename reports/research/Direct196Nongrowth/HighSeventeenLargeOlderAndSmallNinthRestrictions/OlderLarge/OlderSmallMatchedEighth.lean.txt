@@ -1,0 +1,443 @@
+import P196.Foundations.LychrelDigitSums
+import P196.Direct196Nongrowth.OlderHighAdjacentBounds
+
+/-!
+SOURCE_ONLY_UNCOMPILED. SAME older X/W/V/S/M equations exclude M8=9 and force M9=18 when M8=18 in the corrected M6=3,M7=3 profile. No DATA premise or actual witness selection. The opposite reflected S phase gives M8<=17. Exact caller extraction remains separate.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+open DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+namespace P196.Direct196Nongrowth.OlderSmallMatchedEighth
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)
+
+private theorem back_step (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    backCarry q L i = (q i + backCarry q L (i + 1)) / 10 := by
+  have he := (folded_carry_transition q L i hi ha.2.2.2.1).2
+  have hind : L - (i + 1) = L - 1 - i := by omega
+  simpa only [backCarry, hind] using he
+
+private theorem growing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)
+    (hGrow : carry q L = 1) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =
+      q i + q (i - 1) + carry q i + backCarry q L i := by
+  have he := next_column_overflow_interior q L i hi0 hi ha.2.2.2.1 hGrow
+  have hind : L - i + 1 = L - (i - 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i + 1) := by
+  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow
+  have hind : L - 1 - i = L - (i + 1) := by omega
+  rw [hind] at he
+  exact he
+
+
+private theorem growing_matched_next_from_previous_base
+    (x w : Nat → Nat) (N i a b : Nat)
+    (hx : Admissible N x) (hGrow : carry x N = 1)
+    (hMap : nextColumns x N (i+1) = w (i+1))
+    (hRoom : i+1 < N)
+    (hPrevious : x i = a + 9 * backCarry x N i)
+    (hLow : carry x (i+1) = backCarry x N i)
+    (hOutput : w (i+1) = a+b) (hBase : 1≤b ∧ b≤8) :
+    x (i+1) = b + 9 * backCarry x N (i+1) ∧
+    carry x (i+1+1) = backCarry x N (i+1) := by
+  have hPreviousIndex : i+1-1=i := by omega
+  have hBalance := growing_balance x N (i+1) hx (by omega) hRoom hGrow
+  rw [hMap,hPreviousIndex,hPrevious,hLow,hOutput] at hBalance
+  have hBound := hx.2.2.1 (i+1) hRoom
+  have hLowBit := carry_bounded x N hx.2.2.1 (i+1+1) (by omega)
+  have hBackBit := back_bit x N (i+1) hx
+  have hNextBackBit := back_bit x N (i+1+1) hx
+  have hStep := back_step x N (i+1) hx hRoom
+  have hEqual : carry x (i+1+1)=backCarry x N (i+1) := by omega
+  exact ⟨by omega,hEqual⟩
+
+theorem nongrowing_zero_low_one_back_output_bound
+    (q m : Nat → Nat) (Q i : Nat)
+    (hq : Admissible Q q) (hNG : carry q Q=0)
+    (hMap : nextColumns q Q i=m i) (hRoom : i<Q)
+    (hLow : carry q i=0) (hBack : backCarry q Q i=1) :
+    m i≤17 := by
+  have hBound := hq.2.2.1 i hRoom
+  have hNextBit := back_bit q Q (i+1) hq
+  have hStep := back_step q Q i hq hRoom
+  have hLowNext : carry q (i+1)=(q i+carry q i)/10 := rfl
+  have hBalance := nongrowing_balance q Q i hq hRoom hNG
+  rw [hMap,hLow,hBack] at hBalance
+  rw [hLow] at hLowNext
+  omega
+
+
+theorem older_small_matched_eighth_restrictions
+    (x w v s m : Nat → Nat) (P Q : Nat)
+    (hx : Admissible P x) (hw : Admissible Q w)
+    (hv : Admissible Q v) (hs : Admissible Q s)
+    (hroom : 9<P) (hwidth : Q=P+1)
+    (hxg : carry x P=1) (hwng : carry w Q=0)
+    (hvng : carry v Q=0) (hsng : carry s Q=0)
+    (hxw : ∀ i, i<P → nextColumns x P i=w i)
+    (hwv : ∀ i, i<Q → nextColumns w Q i=v i)
+    (hvs : ∀ i, i<Q → nextColumns v Q i=s i)
+    (hsm : ∀ i, i<Q → nextColumns s Q i=m i)
+    (hLow : carry w 8=0 ∧ carry v 8=1 ∧ carry s 8=0)
+    (hBack : backCarry w Q 8=0 ∧ backCarry v Q 8=1 ∧ backCarry s Q 8=0)
+    (hX7 : x 7=2+9*backCarry x P 7)
+    (hXLow8 : carry x 8=backCarry x P 7) :
+    m 8≠9 ∧ (m 8=18 → m 9=18) := by
+  obtain ⟨hWLow8,hVLow8,hSLow8⟩ := hLow
+  obtain ⟨hWBack8,hVBack8,hSBack8⟩ := hBack
+  have hW8Bound := hw.2.2.1 8 (by omega)
+  have hWBack8Eq := back_step w Q 8 hw (by omega)
+  change backCarry w Q 8=(w 8+backCarry w Q 9)/10 at hWBack8Eq
+  have hWLow9Eq : carry w 9=(w 8+carry w 8)/10 := rfl
+  have hW8Eq := nongrowing_balance w Q 8 hw (by omega) hwng
+  rw [hwv 8 (by omega)] at hW8Eq
+  change v 8+10*(carry w 9+backCarry w Q 8)=
+    2*w 8+carry w 8+backCarry w Q 9 at hW8Eq
+  have hW9Bound := hw.2.2.1 9 (by omega)
+  have hWBack9Eq := back_step w Q 9 hw (by omega)
+  change backCarry w Q 9=(w 9+backCarry w Q 10)/10 at hWBack9Eq
+  have hWLow10Eq : carry w 10=(w 9+carry w 9)/10 := rfl
+  have hW9Eq := nongrowing_balance w Q 9 hw (by omega) hwng
+  rw [hwv 9 (by omega)] at hW9Eq
+  change v 9+10*(carry w 10+backCarry w Q 9)=
+    2*w 9+carry w 9+backCarry w Q 10 at hW9Eq
+  have hWBit8 := back_bit w Q 8 hw
+  have hWLow8Bit := carry_bounded w Q hw.2.2.1 8 (by omega)
+  have hWBit9 := back_bit w Q 9 hw
+  have hWLow9Bit := carry_bounded w Q hw.2.2.1 9 (by omega)
+  have hWBit10 := back_bit w Q 10 hw
+  have hWLow10Bit := carry_bounded w Q hw.2.2.1 10 (by omega)
+  rw [hWLow8,hWBack8] at hW8Eq
+  rw [hWLow8] at hWLow9Eq
+  have hV8Bound := hv.2.2.1 8 (by omega)
+  have hVBack8Eq := back_step v Q 8 hv (by omega)
+  change backCarry v Q 8=(v 8+backCarry v Q 9)/10 at hVBack8Eq
+  have hVLow9Eq : carry v 9=(v 8+carry v 8)/10 := rfl
+  have hV8Eq := nongrowing_balance v Q 8 hv (by omega) hvng
+  rw [hvs 8 (by omega)] at hV8Eq
+  change s 8+10*(carry v 9+backCarry v Q 8)=
+    2*v 8+carry v 8+backCarry v Q 9 at hV8Eq
+  have hV9Bound := hv.2.2.1 9 (by omega)
+  have hVBack9Eq := back_step v Q 9 hv (by omega)
+  change backCarry v Q 9=(v 9+backCarry v Q 10)/10 at hVBack9Eq
+  have hVLow10Eq : carry v 10=(v 9+carry v 9)/10 := rfl
+  have hV9Eq := nongrowing_balance v Q 9 hv (by omega) hvng
+  rw [hvs 9 (by omega)] at hV9Eq
+  change s 9+10*(carry v 10+backCarry v Q 9)=
+    2*v 9+carry v 9+backCarry v Q 10 at hV9Eq
+  have hVBit8 := back_bit v Q 8 hv
+  have hVLow8Bit := carry_bounded v Q hv.2.2.1 8 (by omega)
+  have hVBit9 := back_bit v Q 9 hv
+  have hVLow9Bit := carry_bounded v Q hv.2.2.1 9 (by omega)
+  have hVBit10 := back_bit v Q 10 hv
+  have hVLow10Bit := carry_bounded v Q hv.2.2.1 10 (by omega)
+  rw [hVLow8,hVBack8] at hV8Eq
+  rw [hVLow8] at hVLow9Eq
+  have hS8Bound := hs.2.2.1 8 (by omega)
+  have hSBack8Eq := back_step s Q 8 hs (by omega)
+  change backCarry s Q 8=(s 8+backCarry s Q 9)/10 at hSBack8Eq
+  have hSLow9Eq : carry s 9=(s 8+carry s 8)/10 := rfl
+  have hS8Eq := nongrowing_balance s Q 8 hs (by omega) hsng
+  rw [hsm 8 (by omega)] at hS8Eq
+  change m 8+10*(carry s 9+backCarry s Q 8)=
+    2*s 8+carry s 8+backCarry s Q 9 at hS8Eq
+  have hS9Bound := hs.2.2.1 9 (by omega)
+  have hSBack9Eq := back_step s Q 9 hs (by omega)
+  change backCarry s Q 9=(s 9+backCarry s Q 10)/10 at hSBack9Eq
+  have hSLow10Eq : carry s 10=(s 9+carry s 9)/10 := rfl
+  have hS9Eq := nongrowing_balance s Q 9 hs (by omega) hsng
+  rw [hsm 9 (by omega)] at hS9Eq
+  change m 9+10*(carry s 10+backCarry s Q 9)=
+    2*s 9+carry s 9+backCarry s Q 10 at hS9Eq
+  have hSBit8 := back_bit s Q 8 hs
+  have hSLow8Bit := carry_bounded s Q hs.2.2.1 8 (by omega)
+  have hSBit9 := back_bit s Q 9 hs
+  have hSLow9Bit := carry_bounded s Q hs.2.2.1 9 (by omega)
+  have hSBit10 := back_bit s Q 10 hs
+  have hSLow10Bit := carry_bounded s Q hs.2.2.1 10 (by omega)
+  rw [hSLow8,hSBack8] at hS8Eq
+  rw [hSLow8] at hSLow9Eq
+  constructor
+  · intro hM8
+    have hS8 : s 8=4 := by omega
+    have hSBack9 : backCarry s Q 9=1 := by omega
+    have hSLow9 : carry s 9=0 := by omega
+    have hV8 : v 8=11 := by omega
+    have hVBack9 : backCarry v Q 9=1 := by omega
+    have hVLow9 : carry v 9=1 := by omega
+    have hW8 : w 8=5 := by omega
+    have hWBack9 : backCarry w Q 9=1 := by omega
+    have hWLow9 : carry w 9=0 := by omega
+    have hRec := growing_matched_next_from_previous_base
+      x w P 7 2 3 hx hxg (hxw 8 (by omega)) (by omega)
+      hX7 hXLow8 (by omega) (by omega)
+    have hX8 : x 8=3+9*backCarry x P 8 := hRec.1
+    have hW9Bound :=
+      OlderHighAdjacentBounds.growing_next_bound_of_matched_previous
+        x w P 8 3 hx hxg (hxw 9 (by omega)) (by omega) (by omega)
+    change w 9 + backCarry x P 8 ≤ 13 at hW9Bound
+    have hV9 : v 9=9 := by omega
+    have hS9 : s 9=0 := by omega
+    omega
+  · intro hM8
+    have hS8 : s 8=9 := by omega
+    have hSBack9 : backCarry s Q 9=0 := by omega
+    have hSLow9 : carry s 9=0 := by omega
+    have hV8 : v 8=14 := by omega
+    have hVBack9 : backCarry v Q 9=0 := by omega
+    have hVLow9 : carry v 9=1 := by omega
+    have hW8 : w 8=7 := by omega
+    have hWBack9 : backCarry w Q 9=0 := by omega
+    have hWLow9 : carry w 9=0 := by omega
+    have hRec := growing_matched_next_from_previous_base
+      x w P 7 2 5 hx hxg (hxw 8 (by omega)) (by omega)
+      hX7 hXLow8 (by omega) (by omega)
+    have hX8 : x 8=5+9*backCarry x P 8 := hRec.1
+    have hXLow9 : carry x 9=backCarry x P 8 := hRec.2
+    have hXBack8Bit := back_bit x P 8 hx
+    have hXBack9Bit := back_bit x P 9 hx
+    have hX9Eq := growing_balance x P 9 hx (by omega) (by omega) hxg
+    rw [hxw 9 (by omega)] at hX9Eq
+    change w 9+10*(carry x 10+backCarry x P 8)=
+      x 9+x 8+carry x 9+backCarry x P 9 at hX9Eq
+    have hXOut9 := column_equation x 9
+    change output x 9+10*carry x 10=x 9+carry x 9 at hXOut9
+    have hW9Lower : 4≤w 9 := by omega
+    have hW9 : w 9=4 := by omega
+    have hV9 : v 9=9 := by omega
+    have hS9 : s 9=9 := by omega
+    omega
+
+
+/-! Additive corrected large matched M7 phase exclusion. -/
+
+private theorem older_large_matched_eighth_restrictions
+    (x w v s m : Nat → Nat) (P Q : Nat)
+    (hx : Admissible P x) (hw : Admissible Q w)
+    (hv : Admissible Q v) (hs : Admissible Q s)
+    (hroom : 9<P) (hwidth : Q=P+1)
+    (hxg : carry x P=1) (hwng : carry w Q=0)
+    (hvng : carry v Q=0) (hsng : carry s Q=0)
+    (hxw : ∀ i, i<P → nextColumns x P i=w i)
+    (hwv : ∀ i, i<Q → nextColumns w Q i=v i)
+    (hvs : ∀ i, i<Q → nextColumns v Q i=s i)
+    (hsm : ∀ i, i<Q → nextColumns s Q i=m i)
+    (hLow : carry w 8=0 ∧ carry v 8=1 ∧ carry s 8=0)
+    (hBack : backCarry w Q 8=0 ∧ backCarry v Q 8=1 ∧ backCarry s Q 8=1)
+    (hX7 : x 7=3+9*backCarry x P 7)
+    (hXLow8 : carry x 8=backCarry x P 7) :
+    m 8≠15 ∧ (m 8=6 → m 9=9) := by
+  obtain ⟨hWLow8,hVLow8,hSLow8⟩ := hLow
+  obtain ⟨hWBack8,hVBack8,hSBack8⟩ := hBack
+  have hW8Bound := hw.2.2.1 8 (by omega)
+  have hWBack8Eq := back_step w Q 8 hw (by omega)
+  change backCarry w Q 8=(w 8+backCarry w Q 9)/10 at hWBack8Eq
+  have hWLow9Eq : carry w 9=(w 8+carry w 8)/10 := rfl
+  have hW8Eq := nongrowing_balance w Q 8 hw (by omega) hwng
+  rw [hwv 8 (by omega)] at hW8Eq
+  change v 8+10*(carry w 9+backCarry w Q 8)=
+    2*w 8+carry w 8+backCarry w Q 9 at hW8Eq
+  have hW9Bound := hw.2.2.1 9 (by omega)
+  have hWBack9Eq := back_step w Q 9 hw (by omega)
+  change backCarry w Q 9=(w 9+backCarry w Q 10)/10 at hWBack9Eq
+  have hWLow10Eq : carry w 10=(w 9+carry w 9)/10 := rfl
+  have hW9Eq := nongrowing_balance w Q 9 hw (by omega) hwng
+  rw [hwv 9 (by omega)] at hW9Eq
+  change v 9+10*(carry w 10+backCarry w Q 9)=
+    2*w 9+carry w 9+backCarry w Q 10 at hW9Eq
+  have hWBit8 := back_bit w Q 8 hw
+  have hWLow8Bit := carry_bounded w Q hw.2.2.1 8 (by omega)
+  have hWBit9 := back_bit w Q 9 hw
+  have hWLow9Bit := carry_bounded w Q hw.2.2.1 9 (by omega)
+  have hWBit10 := back_bit w Q 10 hw
+  have hWLow10Bit := carry_bounded w Q hw.2.2.1 10 (by omega)
+  rw [hWLow8,hWBack8] at hW8Eq
+  rw [hWLow8] at hWLow9Eq
+  have hV8Bound := hv.2.2.1 8 (by omega)
+  have hVBack8Eq := back_step v Q 8 hv (by omega)
+  change backCarry v Q 8=(v 8+backCarry v Q 9)/10 at hVBack8Eq
+  have hVLow9Eq : carry v 9=(v 8+carry v 8)/10 := rfl
+  have hV8Eq := nongrowing_balance v Q 8 hv (by omega) hvng
+  rw [hvs 8 (by omega)] at hV8Eq
+  change s 8+10*(carry v 9+backCarry v Q 8)=
+    2*v 8+carry v 8+backCarry v Q 9 at hV8Eq
+  have hV9Bound := hv.2.2.1 9 (by omega)
+  have hVBack9Eq := back_step v Q 9 hv (by omega)
+  change backCarry v Q 9=(v 9+backCarry v Q 10)/10 at hVBack9Eq
+  have hVLow10Eq : carry v 10=(v 9+carry v 9)/10 := rfl
+  have hV9Eq := nongrowing_balance v Q 9 hv (by omega) hvng
+  rw [hvs 9 (by omega)] at hV9Eq
+  change s 9+10*(carry v 10+backCarry v Q 9)=
+    2*v 9+carry v 9+backCarry v Q 10 at hV9Eq
+  have hVBit8 := back_bit v Q 8 hv
+  have hVLow8Bit := carry_bounded v Q hv.2.2.1 8 (by omega)
+  have hVBit9 := back_bit v Q 9 hv
+  have hVLow9Bit := carry_bounded v Q hv.2.2.1 9 (by omega)
+  have hVBit10 := back_bit v Q 10 hv
+  have hVLow10Bit := carry_bounded v Q hv.2.2.1 10 (by omega)
+  rw [hVLow8,hVBack8] at hV8Eq
+  rw [hVLow8] at hVLow9Eq
+  have hS8Bound := hs.2.2.1 8 (by omega)
+  have hSBack8Eq := back_step s Q 8 hs (by omega)
+  change backCarry s Q 8=(s 8+backCarry s Q 9)/10 at hSBack8Eq
+  have hSLow9Eq : carry s 9=(s 8+carry s 8)/10 := rfl
+  have hS8Eq := nongrowing_balance s Q 8 hs (by omega) hsng
+  rw [hsm 8 (by omega)] at hS8Eq
+  change m 8+10*(carry s 9+backCarry s Q 8)=
+    2*s 8+carry s 8+backCarry s Q 9 at hS8Eq
+  have hS9Bound := hs.2.2.1 9 (by omega)
+  have hSBack9Eq := back_step s Q 9 hs (by omega)
+  change backCarry s Q 9=(s 9+backCarry s Q 10)/10 at hSBack9Eq
+  have hSLow10Eq : carry s 10=(s 9+carry s 9)/10 := rfl
+  have hS9Eq := nongrowing_balance s Q 9 hs (by omega) hsng
+  rw [hsm 9 (by omega)] at hS9Eq
+  change m 9+10*(carry s 10+backCarry s Q 9)=
+    2*s 9+carry s 9+backCarry s Q 10 at hS9Eq
+  have hSBit8 := back_bit s Q 8 hs
+  have hSLow8Bit := carry_bounded s Q hs.2.2.1 8 (by omega)
+  have hSBit9 := back_bit s Q 9 hs
+  have hSLow9Bit := carry_bounded s Q hs.2.2.1 9 (by omega)
+  have hSBit10 := back_bit s Q 10 hs
+  have hSLow10Bit := carry_bounded s Q hs.2.2.1 10 (by omega)
+  rw [hSLow8,hSBack8] at hS8Eq
+  rw [hSLow8] at hSLow9Eq
+  constructor
+  · intro hM8
+    have hS8 : s 8=17 := by omega
+    have hSBack9 : backCarry s Q 9=1 := by omega
+    have hSLow9 : carry s 9=1 := by omega
+    have hV8 : v 8=18 := by omega
+    have hVBack9 : backCarry v Q 9=0 := by omega
+    have hVLow9 : carry v 9=1 := by omega
+    have hW8 : w 8=9 := by omega
+    have hWBack9 : backCarry w Q 9=0 := by omega
+    have hWLow9 : carry w 9=0 := by omega
+    have hRec := growing_matched_next_from_previous_base
+      x w P 7 3 6 hx hxg (hxw 8 (by omega)) (by omega)
+      hX7 hXLow8 (by omega) (by omega)
+    have hX8 : x 8=6+9*backCarry x P 8 := hRec.1
+    have hXLow9 : carry x 9=backCarry x P 8 := hRec.2
+    have hXBack8Bit := back_bit x P 8 hx
+    have hXBack9Bit := back_bit x P 9 hx
+    have hX9Eq := growing_balance x P 9 hx (by omega) (by omega) hxg
+    rw [hxw 9 (by omega)] at hX9Eq
+    change w 9+10*(carry x 10+backCarry x P 8)=
+      x 9+x 8+carry x 9+backCarry x P 9 at hX9Eq
+    have hXOut9 := column_equation x 9
+    change output x 9+10*carry x 10=x 9+carry x 9 at hXOut9
+    have hW9Lower : 5≤w 9 := by omega
+    have hW9Upper : w 9≤4 := by omega
+    omega
+  · intro hM8
+    have hS8 : s 8=13 := by omega
+    have hSBack9 : backCarry s Q 9=0 := by omega
+    have hSLow9 : carry s 9=1 := by omega
+    have hV8 : v 8=16 := by omega
+    have hVBack9 : backCarry v Q 9=0 := by omega
+    have hVLow9 : carry v 9=1 := by omega
+    have hW8 : w 8=8 := by omega
+    have hWBack9 : backCarry w Q 9=0 := by omega
+    have hWLow9 : carry w 9=0 := by omega
+    have hRec := growing_matched_next_from_previous_base
+      x w P 7 3 5 hx hxg (hxw 8 (by omega)) (by omega)
+      hX7 hXLow8 (by omega) (by omega)
+    have hX8 : x 8=5+9*backCarry x P 8 := hRec.1
+    have hXLow9 : carry x 9=backCarry x P 8 := hRec.2
+    have hXBack8Bit := back_bit x P 8 hx
+    have hXBack9Bit := back_bit x P 9 hx
+    have hX9Eq := growing_balance x P 9 hx (by omega) (by omega) hxg
+    rw [hxw 9 (by omega)] at hX9Eq
+    change w 9+10*(carry x 10+backCarry x P 8)=
+      x 9+x 8+carry x 9+backCarry x P 9 at hX9Eq
+    have hXOut9 := column_equation x 9
+    change output x 9+10*carry x 10=x 9+carry x 9 at hXOut9
+    have hW9Lower : 4≤w 9 := by omega
+    have hW9 : w 9=4 := by omega
+    have hV9 : v 9=9 := by omega
+    have hS9 : s 9=9 := by omega
+    omega
+
+private theorem nongrowing_zero_low_to_zero_back_input_bound
+    (q r : Nat → Nat) (Q i : Nat)
+    (hq : Admissible Q q) (hr : Admissible Q r)
+    (hNG : carry q Q=0) (hMap : nextColumns q Q i=r i)
+    (hRoom : i<Q) (hLow : carry q i=0)
+    (hBackQ : backCarry q Q i=1) (hBackR : backCarry r Q i=0) :
+    q i≤14 := by
+  have hInputBound := hq.2.2.1 i hRoom
+  have hNextBit := back_bit q Q (i+1) hq
+  have hTargetStep := back_step r Q i hr hRoom
+  have hTargetBit := back_bit r Q (i+1) hr
+  have hLowNext : carry q (i+1)=(q i+carry q i)/10 := rfl
+  have hBalance := nongrowing_balance q Q i hq hRoom hNG
+  rw [hMap,hLow,hBackQ] at hBalance
+  rw [hLow] at hLowNext
+  omega
+
+theorem older_large_matched_nine_frame_impossible
+    (x w v s m k j : Nat → Nat) (P Q : Nat)
+    (hx : Admissible P x) (hw : Admissible Q w)
+    (hv : Admissible Q v) (hs : Admissible Q s)
+    (hm : Admissible Q m) (hk : Admissible (Q+1) k)
+    (hj : Admissible (Q+1) j)
+    (hroom : 9<P) (hwidth : Q=P+1)
+    (hxg : carry x P=1) (hwng : carry w Q=0)
+    (hvng : carry v Q=0) (hsng : carry s Q=0)
+    (hmg : carry m Q=1) (hkng : carry k (Q+1)=0)
+    (hxw : ∀ i, i<P → nextColumns x P i=w i)
+    (hwv : ∀ i, i<Q → nextColumns w Q i=v i)
+    (hvs : ∀ i, i<Q → nextColumns v Q i=s i)
+    (hsm : ∀ i, i<Q → nextColumns s Q i=m i)
+    (hmk : nextColumns m Q 9=k 9)
+    (hkj : nextColumns k (Q+1) 9=j 9)
+    (hLow : carry w 8=0 ∧ carry v 8=1 ∧ carry s 8=0)
+    (hBack : backCarry w Q 8=0 ∧ backCarry v Q 8=1 ∧ backCarry s Q 8=1)
+    (hX7 : x 7=3+9*backCarry x P 7)
+    (hXLow8 : carry x 8=backCarry x P 7)
+    (hM8 : m 8=6 ∨ m 8=15)
+    (hNinth : carry k 9=0 ∧ backCarry k (Q+1) 9=1 ∧
+      backCarry j (Q+1) 9=0) : False := by
+  have hOlder := older_large_matched_eighth_restrictions
+    x w v s m P Q hx hw hv hs hroom hwidth hxg hwng hvng hsng
+    hxw hwv hvs hsm hLow hBack hX7 hXLow8
+  have hM8Six : m 8=6 := by
+    rcases hM8 with hSix | hFifteen
+    · exact hSix
+    · exact False.elim (hOlder.1 hFifteen)
+  have hM9 : m 9=9 := hOlder.2 hM8Six
+  have hKUpper := nongrowing_zero_low_to_zero_back_input_bound
+    k j (Q+1) 9 hk hj hkng hkj (by omega)
+    hNinth.1 hNinth.2.1 hNinth.2.2
+  have hMLow8Bit := carry_bounded m Q hm.2.2.1 8 (by omega)
+  have hMLow9Eq : carry m 9=(m 8+carry m 8)/10 := rfl
+  have hMLow9 : carry m 9=0 := by omega
+  have hMLow10Eq : carry m 10=(m 9+carry m 9)/10 := rfl
+  have hMLow10 : carry m 10=0 := by omega
+  have hMBack9Bit := back_bit m Q 9 hm
+  have hMBack8Step := back_step m Q 8 hm (by omega)
+  change backCarry m Q 8=(m 8+backCarry m Q 9)/10 at hMBack8Step
+  have hMBack8 : backCarry m Q 8=0 := by omega
+  have hM9Eq := growing_balance m Q 9 hm (by omega) (by omega) hmg
+  rw [hmk] at hM9Eq
+  change k 9+10*(carry m 10+backCarry m Q 8)=
+    m 9+m 8+carry m 9+backCarry m Q 9 at hM9Eq
+  have hKLower : 15≤k 9 := by omega
+  omega
+
+
+#print axioms nongrowing_zero_low_one_back_output_bound
+#print axioms older_small_matched_eighth_restrictions
+#print axioms older_large_matched_nine_frame_impossible
+end P196.Direct196Nongrowth.OlderSmallMatchedEighth

@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+const [inputPath="INPUTS.json",codePath="review.js",outputPath="REPLAY.json"]=process.argv.slice(2);
+const raw=fs.readFileSync(inputPath,"utf8"),code=fs.readFileSync(codePath,"utf8");
+const pin=s=>({bytes:Buffer.byteLength(s),sha256:crypto.createHash("sha256").update(s).digest("hex"),git_blob:crypto.createHash("sha1").update("blob "+Buffer.byteLength(s)+"\0"+s).digest("hex")});
+if(pin(raw).git_blob!=="84f4442e3708122e71fcb5962abaff2901f0a84b"||pin(code).git_blob!=="ddb00483313aa563e82b8a8e73ee2ce6b3a5dadb")throw Error("input/code pin mismatch");
+const review=new Function(code+";return review;")();
+const a=JSON.stringify(review(JSON.parse(raw)),null,2)+"\n",b=JSON.stringify(review(JSON.parse(raw)),null,2)+"\n";
+if(a!==b||pin(a).sha256!=="fa6a76633e926c16a1779fd3f49d00efc8d9d8cf59bf138678c6297eb326196f")throw Error("whole report mismatch");
+fs.writeFileSync(outputPath,a);console.log(JSON.stringify({counts:JSON.parse(a).counts,pin:pin(a)}));

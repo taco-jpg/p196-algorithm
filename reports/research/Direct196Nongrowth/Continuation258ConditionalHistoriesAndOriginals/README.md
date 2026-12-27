@@ -1,5 +1,5 @@
-# Current continuation: high17 older restrictions and cut8 corridor
+# Current continuation: high17 large older 和 small ninth restrictions
 
-P196 UNDECIDED; Root accepted258 unchanged. CURRENT_PROGRESS v38. Current directory: reports/research/Direct196Nongrowth/HighSeventeenOlderRestrictionsAndCutEightCorridor.
+P196 UNDECIDED; Root accepted258 unchanged. CURRENT_PROGRESS v39. Current directory: reports/research/Direct196Nongrowth/HighSeventeenLargeOlderAndSmallNinthRestrictions.
 
-Continue the sole actual24 chain954a through the Root high17 full28 and corrected older-small full35 constraints after peer review. Do not use blocked R0 source5292 as current. The exact current replacement is9fc02b01; audit unchanged. Direct owns the actual successor. Support owns the shorter cut8/F9=8 S8 guard obstruction; Verification owns independent corridor review. Root checks prior work for the remaining alternating3/6 corridor. Native179 owns the selected Foundation-only full28 and distinct requested full83; all new proof sources remain uncompiled and build-excluded. Full artifacts and correction history are in the current checkpoint.
+Direct386 owns actual24 attachment of independently reviewed Root full36 to current847a, preserving SAME history/stop/callers. Verification387 reviews actual0f0/847a 和 ninth-seven ebd7/b7aa. Support388 continues the four correlated S10 rows of F9=7,F10=0 or18. Root investigates the remaining high17 M7=3 branch after checking existing predecessor/phase results. Native179 owns remaining2/run395 和 the selected Foundation-only full28; separate full83 is acknowledged for a future run. All new source is uncompiled 和 build-excluded; do not relabel source review as Lean verification.

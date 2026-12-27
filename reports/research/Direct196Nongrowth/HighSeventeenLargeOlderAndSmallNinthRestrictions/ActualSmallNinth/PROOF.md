@@ -1,0 +1,1 @@
+The complete previous actual24 theorem remains the first result. The new SAME-cut implication joins the existing full31 following ports with the canonical full7 guard result: F9=8 would force both F10=9 and F10!=9; F9=7 has the preserved large18 branch or the small<=3 branch, now forced0. No generic arithmetic or canonical transport theorem is reproved. Source-only.
