@@ -1,15 +1,23 @@
-# Root179 checkpoint402 — continue immediately
+# Root179 continuation — checkpoint404
 
-P196 UNDECIDED. Root accepted313. Actual399 final adoption013d/independent1443 is preserved; closed LOG8331b2ef must not be fetched again. Current399 archive17995883372 remains UNREQUESTED, reserved solely to one repaired last1 activation.
+P196 UNDECIDED. Root accepted full endpoints314. Continue authorized research immediately.
 
-All exact last1 source interfaces are closed. Runtime host4f245/spec96bb/workflowa795/inactive9ec4 remain literal; native1abc/scope63e3/inactivea491 restore accepted3953objects/8files, install only4dc4 source 和7bce audit, then compile/replay/full-audit one full5 endpoint. Ancestry prior4/231/157, caps1200 unchanged. Current399 high/ray custody stays separate. Root source approval558ea56a7a86b20f732ae9324e002d757e4809c7 binds exact nine roles. Native controls peer496 db133501 和 outer controls peer231 abee059f are closed. Corrected outer d5de97/template d8590b/index ba7f assigns check_count last; oldcfae/799 和 complete narrow correction stay preserved. No actual result or future execution is invented.
+## Actual403 closed
 
-Freshly read terminal399 metadata after this clean commit; save first-intake clearance binding the actual clean base. Activate exactly two paths: add .github/workflows/serotine90-actual196-last1-after-full28.yml from a795 和 modify the existing host run-activation.json. Only one actual run. Poll metadata until terminal; save one original LOG before decoding. Genericf0b, separatea13 binding decoder, separatea0dca ray decoder each receive that same whole original. Native31+host2 remain distinct from the602216-byte ray. Save complete decoder outputs 和 originals, then outer d5de once, native316954 once, independent actual review. No output archive acquisition. The ray binary must remain raw/base64, never UTF8-decoded; its hash becomes a public byte locator only after actual publication/readback.
+Exactly one new full5 endpoint: P196.Direct196Nongrowth.Actual196NineColumnImageExclusion.actual196_nine_prefix_excluded. Source4dc4fec98b0b7776a426afaec55d3047883ed44a, audit7bce6088a565365d6685945c2973455cf070bc16, objectba32ed27fe5b0791fa46ea1293c035363bb66ca8. Full t,d,L,hc,hL statement excludes [10,5,12,11,4,9,13,5,0] along the actual196 orbit. Compile, official replay 和 full audit passed; axioms propext,Classical.choice,Quot.sound only.
 
-The shared exec runtime reset was recovered without repeating originals or accepted proofs. Recovery c09e9e72 retains exact physical401 evidence 和 same179 identity. The original stable join request remains in STATE.serotine_recovery; private session is never published.
+Final Root0183803f4280766f640254718e7cc52f29d76a85; peer3264 aa77b4b9a52881280cf3d4108a83dcb661d018fa; reusable4/11 contextd33a24a6a1edc1dd84432c6378811f095c3a8ea6. Run52167261281/job161313809500/sourcec1b8c5d2e3b79d997aa518f1608477d8a6ac3411/basef5dd3670549f1b0ffd8e73c1797faf5edc2ed1b5/attempt1SUCCESS.
 
-Next frozen Foundation batch selection fe3bbfdd7f8adda45a60f96d13e2b71fa9316829 keeps exact original177 five modules then the existing relaxed ninth-one witness last:6modules/12endpoints/177args/18stages, sole accepted Foundation, prior0, group1200. Gaps builds component; Zero prepares controls. A0 consumer83c8 separately has author1287/independent587 source closure; exact38 byte delivery, whole runtime compatibility, actual destination 和 genuine GitHub binding remain pending. Do not fabricate local workflow identities.
+Original LOG4696d1f078369fa73cab6e4b9ee76a97ed9e80d4,31 native+2 host originals, all inputs/results are published under actual403/. LOG1/outputarchive0/three decoders1each/outer1/native1/peer1 permanently closed. Never repeat these originals/readers. Accepted dependencies were not rerun. Prior4/231wall/157CPU retained; final current35.990594159wall/1.2512470000000002CPU.
 
-Current actual24 contract3784 supplies neither complete fixed X-prefix selector nor X8≤1. Exact11056 closure49453759 is preserved; do not infer these hypotheses or duplicate386. Witnessfe4d remains uncompiled, no orbit196/full-history assertion. Keep all mathematical source status separate from actual Lean acceptance.
+## Next frozen six-module batch
 
-Read current Serotine 和 own issue505 comment8070813629; verify current head 和 leases before mutation. Organizer301 owns main. Publish genuine results, preserve actual work, 和 continue.
+Foundation177AndRelaxedWitness index1d2602e3f10b833e47bbce672df0eb8c9c341eb4; controller838fb7e602899c3e2b496f7e866ccf09c5e5774f/scope3f6d9baed545a434669d22cdf5c7a9120bd1bebd/inactive77352204b40ecda1ee3faba765414ac8c6964351. Exactly6modules/12fullendpoints/177args/18stages, original five177 unchanged, relaxed witness last. Context1/2→1/14→7/20; prior0/caps1200; success121native+2host. NG7 NOT_QUERIED source still requires full imported audit. Author836 和 Root52 source reviews closed; Root inputfffce13ef60e3c8c5cb109b9dc2a54cb972723fb/review972e04f302ff37ce973ac001ec27456d00bd8429.
+
+Gaps owns host, Zero native actual reader, Strip outer controls. Sole future parent403 artifact17998747266,4330557815B,SHA43ecdb13fa134f4a62fea80b67313a8f8a21c586fdc6062aacd4a88daf198acf remains UNREQUESTED. No next activation. Host must emit bounded compact reusable carrier alongside whole-parent primary; no old nested archive extraction.
+
+## A0 consumer 和 limits
+
+A0 component21c9de0655aea47bcabddab9dea748d2068ba6e3/peer587 c47614e5a127c4c020ad9daee194968927cf67ba are source-closed. Accepted ray602216B/c8b6795efb31e5be4b10d73fafafc27c185ab55f is fully present in base64 transport7b8514ec10a4ed8524a6db3c955cee106999e5b4. Binary create exact; binary GET unavailable through UTF8-only connector; full canonical base64 readback exact. Zero new theorem credit. Agent416 owns selected121-member11815226B exact38 transfer; safe Git/base64 delivery requested11070. No duplicate private333MB intake. Genuine R95 destination still required.
+
+Current actual24 lacks complete SAME X-prefix selector 和 X8≤1 bound. Relaxed ninth-one witness does not claim orbit196 membership.370 owns high17/S11/F12,386 actual24,388 cut8,365 A0,416 exact38/disjoint native cohorts,301main. Read fresh issues/Serotine, renew Root179 leases, preserve exact work. Main remains outside this research branch. Current source/claim/recovery details are in STATE.json.
