@@ -23,3 +23,7 @@ SOURCE_INPUTS.json preserves all four complete dependency sources 和 their cont
 ## Remaining obligation
 
 Obtain independent source review, then actual Lean4.19 verification after all pending imports are accepted. This candidate narrows one actual predecessor family; it does not provide an original196 entry, First228 witness, closed invariant, or proof of P196.
+
+## Preventive Std compatibility correction
+
+Independent review requested replacement of the initial by_contra tactic with explicit Decidable.byContradiction 和 intro. The sole proof-line replacement preserves the full public type, audit, 和 all other source text. This is a preventive source revision; a measured Lean failure is not claimed. REVIEW_RESPONSE.json preserves both exact versions 和 the qualification.
