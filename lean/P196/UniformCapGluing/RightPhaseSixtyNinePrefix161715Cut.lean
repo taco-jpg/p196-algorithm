@@ -163,12 +163,16 @@ private theorem phase76_head_selected
   have q75b : (c75+k75)/10≤1 := by omega
   rcases cases74 with ⟨fifteen,lo,hi⟩|⟨sixteen,lo,hi⟩
   · have b75fourteen : b75=14 := by omega
-    omega
+    have cases75 : (c75+k75)/10=0 ∨ (c75+k75)/10=1 := by omega
+    rcases cases75 with hq|hq <;> rw [b75fourteen,hq] at e76 <;>
+      simp only [Nat.reduceAdd,Nat.reduceMod] at e76 <;> omega
   · have b75fifteen : b75=15 := by omega
     have q74one : (c74+k74)/10=1 := by omega
     have c75lo : 10≤c75 := by omega
     have q75one : (c75+k75)/10=1 := by omega
-    omega
+    rw [b75fifteen,q75one] at e76
+    simp only [Nat.reduceAdd,Nat.reduceMod] at e76
+    exact Or.inr (Or.inr e76)
 
 theorem right228_phase69_prefix161715_impossible
     (R : Nat → List Nat) (h : Right228 R 0)

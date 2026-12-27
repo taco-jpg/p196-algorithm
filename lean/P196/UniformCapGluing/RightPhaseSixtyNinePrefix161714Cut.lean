@@ -163,20 +163,25 @@ private theorem phase76_head_selected
       (13+(c73+k73)/10+(c75+k75)/10)%10) :
     a76=8 ∨ a76=9 ∨ a76=10 := by
   have q73b : (c73+k73)/10≤1 := by omega
-  have q74b : (c74+k74)/10≤1 := by omega
   have q75b : (c75+k75)/10≤1 := by omega
-  have a76b : 7≤a76 ∧ a76≤10 := by omega
-  have not_seven : a76≠7 := by
-    intro seven
-    have q73zero : (c73+k73)/10=0 := by omega
-    have q75zero : (c75+k75)/10=0 := by omega
-    have c73nine : c73=9 := by omega
+  have cases73 : (c73+k73)/10=0 ∨ (c73+k73)/10=1 := by omega
+  rcases cases73 with q73zero|q73one
+  · have c73nine : c73=9 := by omega
     have k73zero : k73=0 := by omega
-    have c74eighteen : c74=18 := by omega
+    have c74eighteen : c74=18 := by
+      simpa only [c73nine,k73zero,Nat.reduceAdd,Nat.reduceMod] using e74
     have q74one : (c74+k74)/10=1 := by omega
-    have c75fourteen : c75=14 := by omega
-    omega
-  omega
+    have c75fourteen : c75=14 := by
+      have eq75 := e75
+      rw [q73zero,q74one,c74eighteen] at eq75
+      simpa only [Nat.reduceAdd,Nat.reduceMod] using eq75
+    have q75one : (c75+k75)/10=1 := by omega
+    rw [q73zero,q75one] at e76
+    simp only [Nat.reduceAdd,Nat.reduceMod] at e76
+    exact Or.inl e76
+  · have cases75 : (c75+k75)/10=0 ∨ (c75+k75)/10=1 := by omega
+    rcases cases75 with hq|hq <;> rw [q73one,hq] at e76 <;>
+      simp only [Nat.reduceAdd,Nat.reduceMod] at e76 <;> omega
 
 theorem right228_phase69_prefix161714_impossible
     (R : Nat → List Nat) (h : Right228 R 0)

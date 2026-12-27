@@ -328,7 +328,7 @@ theorem right228_phase69_prefix1616_third_eight_values_impossible
     ([10,10]++R 71) ([2,2]++R 72) at edge71
   rw [row71] at edge71
   have out72 := low_three (tableFrame 71) 10 10 (9+Q) (C 71) 1 1 2
-    (S 71) (R 72) rfl rfl (hw (71 : Fin 228)) edge71
+    (S 71) (R 72) rfl rfl (hw (72 : Fin 228)) edge71
   change lowJointValue 10 (9+Q) 1 ((C 71+K 71)/10)=
       (coeff (R 72) 0,coeff (R 72) 1) ∧
     lowJointValue (9+Q) (C 71) 1 (K 71)=(coeff (R 72) 1,C 72) at out72
