@@ -1,0 +1,23 @@
+async function(tools,load,store,notify){
+ const c=load("JR:activation_config"),run=load("JR:current_run"),job=load("JR:current_job"),old=load("JR:original_log_acquisition");
+ if(!run||!job||run.id!==load("JR:current_run_id")||job.id!==load("JR:current_job_id")||run.head_sha!==c.candidate||run.head_branch!==c.branch||run.run_attempt!==1||run.status!=="completed"||job.status!=="completed"||job.run_id!==run.id)throw Error("Exact owned run and job must both be completed before log acquisition.");
+ if(!old||old.state!=="NOT_ACQUIRED"||old.requests!==0)throw Error("Original log request has already been attempted; inspect preserved state, never retry blindly.");
+ const started=await tools.clock__curr_time({});
+ store("JR:original_log_acquisition",{state:"DISPATCHING_ONCE_ONLY_LOG_REQUEST",run_id:run.id,job_id:job.id,requests:1,started});
+ const ops=load("JR:operations");ops.original_log_acquisition_requests+=1;store("JR:operations",ops);
+ const r=await tools.mcp__codex_apps__github_fetch_workflow_job_logs({repo_full_name:c.repository,job_id:job.id});
+ store("JR:original_log_tool_response",r);
+ if(r.isError){const state={state:"LOG_REQUEST_ERROR_OR_UNKNOWN_NO_AUTOMATIC_RETRY",run_id:run.id,job_id:job.id,requests:1,error:r.structuredContent};store("JR:original_log_acquisition",state);return state;}
+ const body=r.structuredContent?.content;
+ if(typeof body!=="string"||body.length===0){store("JR:original_log_acquisition",{state:"LOG_RESPONSE_UNEXPECTED_NO_AUTOMATIC_RETRY",run_id:run.id,job_id:job.id,requests:1});throw Error("Unexpected original log response shape.");}
+ store("JR:original_log_body",body);
+ const H=Function(load("J:Hfactory")+";return integrityHelpers();")(),pin={run_id:run.id,job_id:job.id,bytes:H.bytes(body),sha256:H.sha256(body),git_blob:H.git(body)};
+ store("JR:original_log_pin",pin);store("JR:original_log_acquisition",{state:"RECEIVED_ONCE_BLOB_SAVE_PENDING",requests:1,...pin});
+ notify({original_log_received_once:true,...pin,blob_save:"PENDING"});
+ const b=await tools.mcp__codex_apps__github_create_blob({repository_full_name:c.repository,encoding:"utf-8",content:body});
+ store("JR:original_log_blob_response",b);
+ if(b.isError||b.structuredContent?.sha!==pin.git_blob){store("JR:original_log_acquisition",{state:"BLOB_SAVE_REQUIRES_ORDINARY_GIT_READBACK_NO_LOG_RETRY",requests:1,...pin,response:b.structuredContent});throw Error("Original raw log save requires inspection of the exact ordinary Git blob.");}
+ const state={state:"ACQUIRED_ONCE_RAW_GIT_BLOB_SAVED",requests:1,...pin,finished:await tools.clock__curr_time({})};store("JR:original_log_acquisition",state);
+ notify({original_raw_log_saved:true,...pin});
+ return state;
+}
