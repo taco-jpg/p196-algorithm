@@ -195,3 +195,7 @@ Native179 reserved the independent full25+44/69-argument Foundation-only package
 ## Current-six forward columns 和 finite zero exits
 
 The current source checkpoint is `../CurrentSixForwardAndFiniteExits/`. It includes the complete actualM8 finite attachment with independent93, actualF6 attachment awaiting independent review, full48 independent333, future-frame independent313, generic66 independent160, shared-phase independent309, finite first-nonzero source, 和 the new full24 E6/D6 one-two point. P196 UNDECIDED; all new source remains uncompiled. Native179 retains execution/intake; main301 unchanged. Read the new checkpoint README 和 CURRENT_PROGRESS v17 for exact scope.
+
+## Matched nine phase 和 current seventh column
+
+The current source checkpoint is `../MatchedNinePhaseAndCurrentSeventh/`. Complete source/review material, finite-phase full10, actual-current-seventh full24, 和 the still-uncompiled short-window full71 candidate are preserved there. Read CURRENT_PROGRESS v18 for exact retained hypotheses, source status 和 ownership.

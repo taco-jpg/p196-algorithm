@@ -1,0 +1,1082 @@
+import P196.Foundations.LychrelDigitSums
+import P196.Direct196Nongrowth.OlderThirdZeroDepartureNineBlock
+import P196.Direct196Nongrowth.OlderThirdZeroDepartureFirstNonzero
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Analytic local carry proof for the group-zero zero departure.
+The separate finite graph is diagnostic DATA and is not imported as a certificate.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+open DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+namespace P196.Direct196Nongrowth.OlderThirdZeroDepartureShortWindow
+
+private structure Cell where
+  value : Nat
+  low : Nat
+  back : Nat
+  nextLow : Nat
+  nextBack : Nat
+  value_bound : value ≤ 18
+  low_bit : low ≤ 1
+  back_bit : back ≤ 1
+  nextLow_bit : nextLow ≤ 1
+  nextBack_bit : nextBack ≤ 1
+  low_lower : 10*nextLow ≤ value+low
+  low_upper : value+low ≤ 10*nextLow+9
+  back_lower : 10*back ≤ value+nextBack
+  back_upper : value+nextBack ≤ 10*back+9
+
+private theorem cell_facts (a : Cell) :
+    a.value≤18 ∧ a.low≤1 ∧ a.back≤1 ∧ a.nextLow≤1 ∧ a.nextBack≤1 ∧
+    10*a.nextLow≤a.value+a.low ∧ a.value+a.low≤10*a.nextLow+9 ∧
+    10*a.back≤a.value+a.nextBack ∧ a.value+a.nextBack≤10*a.back+9 :=
+  ⟨a.value_bound,a.low_bit,a.back_bit,a.nextLow_bit,a.nextBack_bit,
+   a.low_lower,a.low_upper,a.back_lower,a.back_upper⟩
+
+private def NG (a : Cell) (n : Nat) : Prop :=
+  n+10*(a.nextLow+a.back)=2*a.value+a.low+a.nextBack
+
+private def Matched (a : Cell) (base : Nat) : Prop :=
+  a.value=base+9*a.back ∧ a.nextLow=a.back
+
+private def Linked (a b : Cell) : Prop :=
+  b.low=a.nextLow ∧ b.back=a.nextBack
+
+private def Growth (a b : Cell) (n : Nat) : Prop :=
+  n+10*(b.nextLow+a.back)=b.value+b.low+a.value+b.back
+
+private theorem ng_zero_zero (a : Cell) (n : Nat)
+    (hl : a.low=0) (hb : a.back=0) (he : NG a n) :
+    a.value≤9 ∧ a.nextLow=0 ∧ n=2*a.value+a.nextBack := by
+  have h := cell_facts a
+  unfold NG at he
+  omega
+
+private theorem ng_one_one (a : Cell) (n : Nat)
+    (hl : a.low=1) (hb : a.back=1) (he : NG a n) :
+    9≤a.value ∧ a.nextLow=1 ∧ n+19=2*a.value+a.nextBack := by
+  have h := cell_facts a
+  unfold NG at he
+  omega
+
+private theorem ng_zero_one (a : Cell) (n : Nat)
+    (hl : a.low=0) (hb : a.back=1) (he : NG a n) :
+    (a.value=9 ∧ a.nextLow=0 ∧ a.nextBack=1 ∧ n=9) ∨
+    (10≤a.value ∧ a.nextLow=1 ∧ n+20=2*a.value+a.nextBack) := by
+  have h := cell_facts a
+  unfold NG at he
+  by_cases hn : a.value=9
+  · exact Or.inl ⟨hn,by omega,by omega,by omega⟩
+  · exact Or.inr ⟨by omega,by omega,by omega⟩
+
+private theorem ng_one_zero (a : Cell) (n : Nat)
+    (hl : a.low=1) (hb : a.back=0) (he : NG a n) :
+    (a.value=9 ∧ a.nextLow=1 ∧ a.nextBack=0 ∧ n=9) ∨
+    (a.value≤8 ∧ a.nextLow=0 ∧ n=2*a.value+1+a.nextBack) := by
+  have h := cell_facts a
+  unfold NG at he
+  by_cases hn : a.value=9
+  · exact Or.inl ⟨hn,by omega,by omega,by omega⟩
+  · exact Or.inr ⟨by omega,by omega,by omega⟩
+
+private theorem matched_growth (a b : Cell) (base n : Nat)
+    (ha : Matched a base) (hab : Linked a b) (he : Growth a b n) :
+    n+10*b.nextLow=b.value+base+b.back := by
+  unfold Matched at ha
+  unfold Linked at hab
+  unfold Growth at he
+  omega
+
+private theorem matched_growth_bounds (a b : Cell) (base n : Nat)
+    (ha : Matched a base) (hab : Linked a b) (he : Growth a b n) :
+    base≤n+1 ∧ n≤base+10 := by
+  have h := cell_facts b
+  have e := matched_growth a b base n ha hab he
+  omega
+
+private theorem zero_one_output_nine (a : Cell)
+    (hl : a.low=0) (hb : a.back=1) (he : NG a 9) :
+    (a.value=9 ∧ a.nextLow=0 ∧ a.nextBack=1) ∨
+    (a.value=14 ∧ a.nextLow=1 ∧ a.nextBack=1) := by
+  have h := cell_facts a
+  have e := ng_zero_one a 9 hl hb he
+  rcases e with hNine | hLarge
+  · exact Or.inl ⟨hNine.1,hNine.2.1,hNine.2.2.1⟩
+  · exact Or.inr ⟨by omega,hLarge.2.1,by omega⟩
+
+private theorem corner_zero_zero_zero
+    (k j c : Cell)
+    (hk : k.low=0 ∧ k.back=1)
+    (hj : j.low=0 ∧ j.back=1)
+    (hc : c.low=0 ∧ c.back=1)
+    (ek : NG k j.value) (ej : NG j c.value) (ec : NG c 9) :
+    (k.value=9 ∧ j.value=9 ∧ c.value=9) ∨
+    (k.value=14 ∧ j.value=9 ∧ c.value=9) ∨
+    (k.value=17 ∧ j.value=14 ∧ c.value=9) ∨
+    (k.value=18 ∧ j.value=17 ∧ c.value=14) := by
+  have fk := cell_facts k
+  have fj := cell_facts j
+  have fc := cell_facts c
+  have ck := ng_zero_one k j.value hk.1 hk.2 ek
+  have cj := ng_zero_one j c.value hj.1 hj.2 ej
+  have cc := zero_one_output_nine c hc.1 hc.2 ec
+  rcases cc with hC9 | hC14
+  · have jj : j.value=9 ∨ j.value=14 := by
+      rcases cj with hs | hl <;> omega
+    rcases jj with hJ9 | hJ14
+    · have kk : k.value=9 ∨ k.value=14 := by
+        rcases ck with hs | hl <;> omega
+      rcases kk with hK9 | hK14
+      · exact Or.inl ⟨hK9,hJ9,hC9.1⟩
+      · exact Or.inr (Or.inl ⟨hK14,hJ9,hC9.1⟩)
+    · have hK17 : k.value=17 := by
+        rcases ck with hs | hl <;> omega
+      exact Or.inr (Or.inr (Or.inl ⟨hK17,hJ14,hC9.1⟩))
+  · have hJ17 : j.value=17 := by
+      rcases cj with hs | hl <;> omega
+    have hK18 : k.value=18 := by
+      rcases ck with hs | hl <;> omega
+    exact Or.inr (Or.inr (Or.inr ⟨hK18,hJ17,hC14.1⟩))
+
+private theorem corner_one_one_one
+    (k j c : Cell)
+    (hk : k.low=1 ∧ k.back=1)
+    (hj : j.low=1 ∧ j.back=0)
+    (hc : c.low=1 ∧ c.back=1)
+    (ek : NG k j.value) (ej : NG j c.value) (ec : NG c 9) :
+    k.value=12 ∧ j.value=6 ∧ c.value=14 ∧
+    k.nextLow=1 ∧ k.nextBack=1 ∧
+    j.nextLow=0 ∧ j.nextBack=1 ∧
+    c.nextLow=1 ∧ c.nextBack=0 := by
+  have fk := cell_facts k
+  have fj := cell_facts j
+  have fc := cell_facts c
+  have ck := ng_one_one k j.value hk.1 hk.2 ek
+  have cj := ng_one_zero j c.value hj.1 hj.2 ej
+  have cc := ng_one_one c 9 hc.1 hc.2 ec
+  have hC : c.value=14 ∧ c.nextBack=0 := by omega
+  have hJ : j.value=6 ∧ j.nextLow=0 ∧ j.nextBack=1 := by
+    rcases cj with hs | hl <;> omega
+  exact ⟨by omega,hJ.1,hC.1,ck.2.1,by omega,hJ.2.1,hJ.2.2,cc.2.1,hC.2⟩
+
+private theorem corner_one_zero_zero
+    (k j c : Cell)
+    (hk : k.low=1 ∧ k.back=1)
+    (hj : j.low=0 ∧ j.back=1)
+    (hc : c.low=0 ∧ c.back=1)
+    (ek : NG k j.value) (ej : NG j c.value) (ec : NG c 9) :
+    (k.value=14 ∧ j.value=9 ∧ c.value=9) ∨
+    (k.value=16 ∧ j.value=14 ∧ c.value=9) ∨
+    (k.value=18 ∧ j.value=17 ∧ c.value=14) := by
+  have fk := cell_facts k
+  have fj := cell_facts j
+  have fc := cell_facts c
+  have ck := ng_one_one k j.value hk.1 hk.2 ek
+  have cj := ng_zero_one j c.value hj.1 hj.2 ej
+  have cc := zero_one_output_nine c hc.1 hc.2 ec
+  rcases cc with hC9 | hC14
+  · have jj : j.value=9 ∨ j.value=14 := by
+      rcases cj with hs | hl <;> omega
+    rcases jj with hJ9 | hJ14
+    · exact Or.inl ⟨by omega,hJ9,hC9.1⟩
+    · exact Or.inr (Or.inl ⟨by omega,hJ14,hC9.1⟩)
+  · have hJ17 : j.value=17 := by
+      rcases cj with hs | hl <;> omega
+    exact Or.inr (Or.inr ⟨by omega,hJ17,hC14.1⟩)
+
+private theorem corner_one_one_zero_upper
+    (k j c : Cell)
+    (hk : k.low=1 ∧ k.back=0)
+    (hj : j.low=1 ∧ j.back=1)
+    (hc : c.low=0 ∧ c.back=1)
+    (ek : NG k j.value) (ej : NG j c.value) (ec : NG c 9) :
+    k.value≤7 := by
+  have fk := cell_facts k
+  have fj := cell_facts j
+  have fc := cell_facts c
+  have ck := ng_one_zero k j.value hk.1 hk.2 ek
+  have cj := ng_one_one j c.value hj.1 hj.2 ej
+  have cc := zero_one_output_nine c hc.1 hc.2 ec
+  rcases ck with hs | hl
+  · rcases cc with hC9 | hC14 <;> omega
+  · rcases cc with hC9 | hC14 <;> omega
+
+private theorem incoming_a_base (a alpha delta back lowNext c : Nat)
+    (ha : a≤18) (hAlpha : alpha≤1) (hDelta : delta≤1)
+    (hC0 : 1≤c) (hC8 : c≤8)
+    (hBack : back=(a+delta)/10) (hLow : lowNext=(a+alpha)/10)
+    (hBalance : a+back=c+10*lowNext) :
+    a=c+9*back ∧ lowNext=back := by
+  by_cases hSmall : a≤8
+  · have hBDiv : (a+delta)/10=0 := Nat.div_eq_of_lt (by omega)
+    have hLDiv : (a+alpha)/10=0 := Nat.div_eq_of_lt (by omega)
+    rw [hBDiv] at hBack
+    rw [hLDiv] at hLow
+    omega
+  · by_cases hNine : a=9
+    · have hBackBound : back≤1 := by omega
+      have hLowBound : lowNext≤1 := by omega
+      omega
+    · have hBDiv : (a+delta)/10=1 := by
+        clear hBalance
+        omega
+      have hLDiv : (a+alpha)/10=1 := by
+        clear hBalance
+        omega
+      rw [hBDiv] at hBack
+      rw [hLDiv] at hLow
+      omega
+
+def IncomingBaseCases (a e alpha inner back low base : Nat) : Prop :=
+    (e+1=base ∧ a=9 ∧ back=0 ∧ low=1 ∧ alpha=1 ∧ inner=0) ∨
+    (e=base ∧ ((a=0 ∧ back=0 ∧ low=0) ∨
+      (a=9 ∧ back=1 ∧ low=1 ∧ alpha=1 ∧ inner=1))) ∨
+    (base+1≤e ∧ e≤base+8 ∧ a=e-base+9*back ∧ low=back) ∨
+    (e=base+9 ∧ ((a=9 ∧ back=0 ∧ low=0 ∧ alpha=0 ∧ inner=0) ∨
+      (a=18 ∧ back=1 ∧ low=1))) ∨
+    (e=base+10 ∧ a=9 ∧ back=1 ∧ low=0 ∧ alpha=0 ∧ inner=1)
+
+private theorem incoming_a_complete
+    (a e alpha inner back low base : Nat)
+    (ha : a≤18) (hAlpha : alpha≤1) (hInner : inner≤1)
+    (hBack : back=(a+inner)/10) (hLow : low=(a+alpha)/10)
+    (hBalance : a+back+base=e+10*low) :
+    IncomingBaseCases a e alpha inner back low base := by
+  unfold IncomingBaseCases
+  by_cases hSmall : a≤8
+  · have hb : back=0 := by omega
+    have hl : low=0 := by omega
+    by_cases hZero : a=0
+    · exact Or.inr (Or.inl ⟨by omega,Or.inl ⟨hZero,hb,hl⟩⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨by omega,by omega,by omega,by omega⟩))
+  · by_cases hNine : a=9
+    · have hAlphaCases : alpha=0 ∨ alpha=1 := by omega
+      have hInnerCases : inner=0 ∨ inner=1 := by omega
+      rcases hAlphaCases with hA | hA <;> rcases hInnerCases with hI | hI
+      · have hb : back=0 := by omega
+        have hl : low=0 := by omega
+        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega,Or.inl ⟨hNine,hb,hl,hA,hI⟩⟩)))
+      · have hb : back=1 := by omega
+        have hl : low=0 := by omega
+        exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega,hNine,hb,hl,hA,hI⟩)))
+      · have hb : back=0 := by omega
+        have hl : low=1 := by omega
+        exact Or.inl ⟨by omega,hNine,hb,hl,hA,hI⟩
+      · have hb : back=1 := by omega
+        have hl : low=1 := by omega
+        exact Or.inr (Or.inl ⟨by omega,Or.inr ⟨hNine,hb,hl,hA,hI⟩⟩)
+    · have hb : back=1 := by omega
+      have hl : low=1 := by omega
+      by_cases hEighteen : a=18
+      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega,Or.inr ⟨hEighteen,hb,hl⟩⟩)))
+      · exact Or.inr (Or.inr (Or.inl ⟨by omega,by omega,by omega,by omega⟩))
+
+private theorem offset_regular (a : Cell) (n : Nat)
+    (hn : 1≤n ∧ n≤8)
+    (he : a.value+a.back=n+10*a.nextLow) : Matched a n := by
+  have h := cell_facts a
+  have hb : a.back=(a.value+a.nextBack)/10 := by omega
+  have hl : a.nextLow=(a.value+a.low)/10 := by omega
+  exact incoming_a_base a.value a.low a.nextBack a.back a.nextLow n
+    a.value_bound a.low_bit a.nextBack_bit hn.1 hn.2 hb hl he
+
+private theorem offset_nine (a : Cell)
+    (he : a.value+a.back=9+10*a.nextLow) : Matched a 9 := by
+  have h := cell_facts a
+  have hb : a.back=(a.value+a.nextBack)/10 := by omega
+  have hl : a.nextLow=(a.value+a.low)/10 := by omega
+  have hc := incoming_a_complete a.value 9 a.low a.nextBack a.back a.nextLow 0
+    a.value_bound a.low_bit a.nextBack_bit hb hl (by omega)
+  unfold IncomingBaseCases at hc
+  unfold Matched
+  rcases hc with hm | hz | hr | hn | ht
+  · omega
+  · omega
+  · omega
+  · rcases hn.2 with hn | hn <;> omega
+  · omega
+
+private theorem offset_ten (a : Cell)
+    (he : a.value+a.back=10+10*a.nextLow) :
+    a.value=9 ∧ a.back=1 ∧ a.nextLow=0 := by
+  have h := cell_facts a
+  have hb : a.back=(a.value+a.nextBack)/10 := by omega
+  have hl : a.nextLow=(a.value+a.low)/10 := by omega
+  have hc := incoming_a_complete a.value 10 a.low a.nextBack a.back a.nextLow 0
+    a.value_bound a.low_bit a.nextBack_bit hb hl (by omega)
+  unfold IncomingBaseCases at hc
+  rcases hc with hm | hz | hr | hn | ht
+  · omega
+  · omega
+  · omega
+  · rcases hn.2 with hn | hn <;> omega
+  · exact ⟨ht.2.1,ht.2.2.1,ht.2.2.2.1⟩
+
+private structure Window where
+  x : Cell
+  w : Cell
+  v : Cell
+  s : Cell
+  m : Cell
+  k : Cell
+  j : Cell
+  c : Cell
+  b : Nat
+
+private structure WindowStep (p q : Window) : Prop where
+  lx : Linked p.x q.x
+  lw : Linked p.w q.w
+  lv : Linked p.v q.v
+  ls : Linked p.s q.s
+  lm : Linked p.m q.m
+  lk : Linked p.k q.k
+  lj : Linked p.j q.j
+  lc : Linked p.c q.c
+  xw : Growth p.x q.x q.w.value
+  wv : NG q.w q.v.value
+  vs : NG q.v q.s.value
+  sm : NG q.s q.m.value
+  mk : Growth p.m q.m q.k.value
+  kj : NG q.k q.j.value
+  jc : NG q.j q.c.value
+  cb : NG q.c q.b
+
+private def Snap (a : Cell) (q l b : Nat) : Prop :=
+  a.value=q ∧ a.nextLow=l ∧ a.nextBack=b
+
+private def Seed (p : Window) : Prop :=
+  Snap p.k 9 0 1 ∧ Snap p.j 9 0 1 ∧ Snap p.c 9 0 1 ∧
+  ((Matched p.x 3 ∧ Snap p.w 10 1 1 ∧ Snap p.v 2 0 0 ∧
+      Snap p.s 4 0 1 ∧ Snap p.m 9 0 0) ∨
+   (Matched p.x 4 ∧ Snap p.w 11 1 1 ∧ Snap p.v 4 0 1 ∧
+      Snap p.s 9 0 0 ∧ p.m.value=18))
+
+private def FirstCore (q : Window) : Prop :=
+  (q.k.value=18 ∧ q.j.value=17 ∧ q.c.value=14 ∧ Matched q.m 9) ∨
+  (q.w.value=12 ∧ q.v.value=6 ∧ q.s.value=12 ∧ q.m.value=5 ∧
+      q.k.value=14 ∧ q.j.value=9 ∧ q.c.value=9 ∧ Matched q.x 9) ∨
+  (q.w.value=12 ∧ q.v.value=5 ∧ q.s.value=10 ∧ q.m.value=0 ∧
+      q.k.value=9 ∧ q.j.value=9 ∧ q.c.value=9 ∧ Matched q.x 9) ∨
+  (q.w.value=13 ∧ q.v.value=7 ∧ q.s.value=14 ∧ q.m.value=8 ∧
+      q.k.value=17 ∧ q.j.value=14 ∧ q.c.value=9) ∨
+  (q.w.value=14 ∧ q.v.value=10 ∧ q.s.value=0 ∧ q.m.value=0 ∧
+      q.k.value=9 ∧ q.j.value=9 ∧ q.c.value=9 ∧
+      q.x.value=9 ∧ q.x.back=1 ∧ q.x.nextLow=0)
+
+private def FirstCases (q : Window) : Prop :=
+  (q.w.low=1 ∧ q.w.back=1 ∧ q.v.low=0 ∧ q.s.low=0 ∧
+   q.k.low=0 ∧ q.k.back=1 ∧ q.j.low=0 ∧ q.j.back=1 ∧
+   q.c.low=0 ∧ q.c.back=1) ∧
+  (NG q.w q.v.value ∧ NG q.v q.s.value ∧ NG q.s q.m.value ∧
+   NG q.k q.j.value ∧ NG q.j q.c.value ∧ NG q.c 9) ∧ FirstCore q
+
+
+private theorem first_window (p q : Window)
+    (hp : Seed p) (h : WindowStep p q) (hB : q.b=9) :
+    FirstCases q := by
+  have fx := cell_facts q.x
+  have fw := cell_facts q.w
+  have fv := cell_facts q.v
+  have fs := cell_facts q.s
+  have fm := cell_facts q.m
+  have fk := cell_facts q.k
+  have fj := cell_facts q.j
+  have fc := cell_facts q.c
+  have fpm := cell_facts p.m
+  have lx := h.lx
+  have lw := h.lw
+  have lv := h.lv
+  have ls := h.ls
+  have lm := h.lm
+  have lk := h.lk
+  have lj := h.lj
+  have lc := h.lc
+  unfold Linked at lx lw lv ls lm lk lj lc
+  rcases hp with ⟨hpk,hpj,hpc,hRest⟩
+  unfold Snap at hpk hpj hpc
+  have hCuts : q.w.low=1 ∧ q.w.back=1 ∧ q.v.low=0 ∧ q.s.low=0 ∧
+      q.k.low=0 ∧ q.k.back=1 ∧ q.j.low=0 ∧ q.j.back=1 ∧
+      q.c.low=0 ∧ q.c.back=1 := by
+    rcases hRest with hn | he
+    · rcases hn with ⟨_,hw,hv,hs,_⟩
+      unfold Snap at hw hv hs
+      omega
+    · rcases he with ⟨_,hw,hv,hs,_⟩
+      unfold Snap at hw hv hs
+      omega
+  have ec : NG q.c 9 := by simpa only [hB] using h.cb
+  have ht := corner_zero_zero_zero q.k q.j q.c
+    (by omega) (by omega) (by omega) h.kj h.jc ec
+  refine ⟨hCuts,⟨h.wv,h.vs,h.sm,h.kj,h.jc,ec⟩,?_⟩
+  unfold FirstCore
+  rcases hRest with hn | he
+  · rcases hn with ⟨hpx,hpw,hpv,hps,hpm⟩
+    have ex := matched_growth p.x q.x 3 q.w.value hpx h.lx h.xw
+    have exb := matched_growth_bounds p.x q.x 3 q.w.value hpx h.lx h.xw
+    unfold Snap at hpw hpv hps hpm
+    have em := h.mk
+    unfold Growth at em
+    have hM : q.m.low=0 ∧ q.m.back=0 ∧ q.m.nextLow=0 ∧
+        q.k.value=q.m.value+9 := by omega
+    have ew := ng_one_one q.w q.v.value (by omega) (by omega) h.wv
+    have ev := ng_zero_zero q.v q.s.value (by omega) (by omega) h.vs
+    have es := ng_zero_one q.s q.m.value (by omega) (by omega) h.sm
+    rcases ht with ht | ht | ht | ht
+    · have hM0 : q.m.value=0 := by omega
+      have hS10 : q.s.value=10 := by
+        rcases es with hs | hl <;> omega
+      have hV5 : q.v.value=5 := by omega
+      have hW12 : q.w.value=12 := by omega
+      have hx9 : Matched q.x 9 := offset_nine q.x (by omega)
+      exact Or.inr (Or.inr (Or.inl
+        ⟨hW12,hV5,hS10,hM0,ht.1,ht.2.1,ht.2.2,hx9⟩))
+    · have hM5 : q.m.value=5 := by omega
+      have hS12 : q.s.value=12 := by
+        rcases es with hs | hl <;> omega
+      have hV6 : q.v.value=6 := by omega
+      have hW12 : q.w.value=12 := by omega
+      have hx9 : Matched q.x 9 := offset_nine q.x (by omega)
+      exact Or.inr (Or.inl
+        ⟨hW12,hV6,hS12,hM5,ht.1,ht.2.1,ht.2.2,hx9⟩)
+    · have hM8 : q.m.value=8 := by omega
+      have hS14 : q.s.value=14 := by
+        rcases es with hs | hl <;> omega
+      have hV7 : q.v.value=7 := by omega
+      have hW13 : q.w.value=13 := by omega
+      exact Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨hW13,hV7,hS14,hM8,ht.1,ht.2.1,ht.2.2⟩)))
+    · have hm9 : Matched q.m 9 := by
+        unfold Matched
+        omega
+      exact Or.inl ⟨ht.1,ht.2.1,ht.2.2,hm9⟩
+  · rcases he with ⟨hpx,hpw,hpv,hps,hpm⟩
+    have ex := matched_growth p.x q.x 4 q.w.value hpx h.lx h.xw
+    have exb := matched_growth_bounds p.x q.x 4 q.w.value hpx h.lx h.xw
+    unfold Snap at hpw hpv hps
+    have em := h.mk
+    unfold Growth at em
+    have hM : q.m.low=1 ∧
+        q.k.value+10*q.m.nextLow=q.m.value+9+q.m.back := by omega
+    have ew := ng_one_one q.w q.v.value (by omega) (by omega) h.wv
+    have ev := ng_zero_one q.v q.s.value (by omega) (by omega) h.vs
+    have es := ng_zero_zero q.s q.m.value (by omega) (by omega) h.sm
+    have hMChoice : q.m.value≤3 ∨ q.m.value=18 := by
+      rcases ev with hs | hl
+      · have hS9 : q.s.value=9 := hs.2.2.2
+        exact Or.inr (by omega)
+      · have hV10 : q.v.value=10 := by omega
+        exact Or.inl (by omega)
+    rcases hMChoice with hMSmall | hM18
+    · have hM0 : q.m.value=0 := by
+        rcases ht with ht | ht | ht | ht <;> omega
+      have hTail : q.k.value=9 ∧ q.j.value=9 ∧ q.c.value=9 := by
+        rcases ht with ht | ht | ht | ht <;> omega
+      have hS0 : q.s.value=0 := by omega
+      have hV10 : q.v.value=10 := by
+        rcases ev with hs | hl <;> omega
+      have hW14 : q.w.value=14 := by omega
+      have hx10 := offset_ten q.x (by omega)
+      exact Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨hW14,hV10,hS0,hM0,hTail.1,hTail.2.1,hTail.2.2,
+          hx10.1,hx10.2.1,hx10.2.2⟩)))
+    · have hTail : q.k.value=18 ∧ q.j.value=17 ∧ q.c.value=14 := by
+        rcases ht with ht | ht | ht | ht <;> omega
+      have hm9 : Matched q.m 9 := by
+        unfold Matched
+        omega
+      exact Or.inl ⟨hTail.1,hTail.2.1,hTail.2.2,hm9⟩
+
+
+private def Terminal (q : Window) : Prop :=
+  (Matched q.m 3 ∧ q.k.nextLow=1 ∧ q.k.nextBack=1 ∧ q.j.nextBack=1) ∨
+  (q.m.value=9 ∧ q.m.back=0 ∧ q.m.nextLow=0 ∧ q.m.nextBack=0 ∧
+      q.k.nextBack=0 ∧ q.s.nextLow=1 ∧ q.s.nextBack=0) ∨
+  (Matched q.x 5 ∧ q.m.value=18 ∧ q.k.nextBack=0 ∧
+      q.w.nextLow=1 ∧ q.w.nextBack=0 ∧
+      q.v.nextLow=0 ∧ q.v.nextBack=0 ∧
+      q.s.nextLow=1 ∧ q.s.nextBack=1)
+
+private theorem second_window (p q : Window)
+    (hp : FirstCases p) (h : WindowStep p q) (hB : q.b=9) :
+    Terminal q := by
+  have fx := cell_facts q.x
+  have fw := cell_facts q.w
+  have fv := cell_facts q.v
+  have fs := cell_facts q.s
+  have fm := cell_facts q.m
+  have fk := cell_facts q.k
+  have fj := cell_facts q.j
+  have fc := cell_facts q.c
+  have fpw := cell_facts p.w
+  have fpv := cell_facts p.v
+  have fps := cell_facts p.s
+  have fpm := cell_facts p.m
+  have fpk := cell_facts p.k
+  have fpj := cell_facts p.j
+  have fpc := cell_facts p.c
+  have lx := h.lx
+  have lw := h.lw
+  have lv := h.lv
+  have ls := h.ls
+  have lm := h.lm
+  have lk := h.lk
+  have lj := h.lj
+  have lc := h.lc
+  unfold Linked at lx lw lv ls lm lk lj lc
+  rcases hp with ⟨hCuts,hMaps,hCases⟩
+  rcases hMaps with ⟨epw,epv,eps,epk,epj,epc⟩
+  unfold NG at epw epv eps epk epj epc
+  have ec : NG q.c 9 := by simpa only [hB] using h.cb
+  unfold FirstCore at hCases
+  unfold Terminal
+  rcases hCases with hTail | hMiddle | hZero | hEight | hLast
+  · rcases hTail with ⟨hPK,hPJ,hPC,hPM⟩
+    have hct := corner_one_one_one q.k q.j q.c
+      (by omega) (by omega) (by omega) h.kj h.jc ec
+    have em := matched_growth p.m q.m 9 q.k.value hPM h.lm h.mk
+    have hm3 : Matched q.m 3 := offset_regular q.m 3 (by decide) (by omega)
+    exact Or.inl ⟨hm3,hct.2.2.2.1,hct.2.2.2.2.1,hct.2.2.2.2.2.2.1⟩
+  · rcases hMiddle with ⟨hPW,hPV,hPS,hPM,hPK,hPJ,hPC,hPX⟩
+    have hM5 : Matched p.m 5 := by
+      unfold Matched
+      omega
+    have em := matched_growth p.m q.m 5 q.k.value hM5 h.lm h.mk
+    have emb := matched_growth_bounds p.m q.m 5 q.k.value hM5 h.lm h.mk
+    have ht := corner_one_zero_zero q.k q.j q.c
+      (by omega) (by omega) (by omega) h.kj h.jc ec
+    have hTail : q.k.value=14 ∧ q.j.value=9 ∧ q.c.value=9 := by
+      rcases ht with ht | ht | ht <;> omega
+    have hM9 : Matched q.m 9 := offset_nine q.m (by omega)
+    have hMCases : q.m.value=9 ∨ q.m.value=18 := by
+      unfold Matched at hM9
+      omega
+    have ew := ng_one_one q.w q.v.value (by omega) (by omega) h.wv
+    have ev := ng_zero_zero q.v q.s.value (by omega) (by omega) h.vs
+    have es := ng_one_one q.s q.m.value (by omega) (by omega) h.sm
+    have ek := h.kj
+    unfold NG at ek
+    have hKBack : q.k.nextBack=0 := by omega
+    rcases hMCases with hM9v | hM18
+    · have hS14 : q.s.value=14 ∧ q.s.nextBack=0 := by omega
+      unfold Matched at hM9
+      exact Or.inr (Or.inl
+        ⟨hM9v,by omega,by omega,by omega,hKBack,es.2.1,hS14.2⟩)
+    · have hS18 : q.s.value=18 ∧ q.s.nextBack=1 := by omega
+      have hV9 : q.v.value=9 ∧ q.v.nextBack=0 := by omega
+      have hW14 : q.w.value=14 ∧ q.w.nextBack=0 := by omega
+      have ex := matched_growth p.x q.x 9 q.w.value hPX h.lx h.xw
+      have hx5 : Matched q.x 5 := offset_regular q.x 5 (by decide) (by omega)
+      exact Or.inr (Or.inr
+        ⟨hx5,hM18,hKBack,ew.2.1,hW14.2,ev.2.1,hV9.2,es.2.1,hS18.2⟩)
+  · rcases hZero with ⟨hPW,hPV,hPS,hPM,hPK,hPJ,hPC,hPX⟩
+    have hM0 : Matched p.m 0 := by
+      unfold Matched
+      omega
+    have em := matched_growth p.m q.m 0 q.k.value hM0 h.lm h.mk
+    have emb := matched_growth_bounds p.m q.m 0 q.k.value hM0 h.lm h.mk
+    have ht := corner_zero_zero_zero q.k q.j q.c
+      (by omega) (by omega) (by omega) h.kj h.jc ec
+    have hK9 : q.k.value=9 := by
+      rcases ht with ht | ht | ht | ht <;> omega
+    have hM9 : Matched q.m 9 := offset_nine q.m (by omega)
+    have hMCases : q.m.value=9 ∨ q.m.value=18 := by
+      unfold Matched at hM9
+      omega
+    have ew := ng_one_zero q.w q.v.value (by omega) (by omega) h.wv
+    have ev := ng_zero_zero q.v q.s.value (by omega) (by omega) h.vs
+    have es := ng_one_zero q.s q.m.value (by omega) (by omega) h.sm
+    have ex := matched_growth_bounds p.x q.x 9 q.w.value hPX h.lx h.xw
+    have hSmall : q.w.value≤1 := by
+      rcases ew with ew | ew <;>
+        rcases es with es | es <;>
+        rcases hMCases with hm | hm <;> omega
+    omega
+  · rcases hEight with ⟨hPW,hPV,hPS,hPM,hPK,hPJ,hPC⟩
+    have hUpper := corner_one_one_zero_upper q.k q.j q.c
+      (by omega) (by omega) (by omega) h.kj h.jc ec
+    have em := h.mk
+    unfold Growth at em
+    have hLower : 8≤q.k.value := by omega
+    omega
+  · rcases hLast with ⟨hPW,hPV,hPS,hPM,hPK,hPJ,hPC,hPX,hPXB,hPXL⟩
+    have ex := h.xw
+    unfold Growth at ex
+    have hWUpper : q.w.value≤9 := by omega
+    have ew := ng_one_one q.w q.v.value (by omega) (by omega) h.wv
+    have hW9 : q.w.value=9 := by omega
+    have hV0 : q.v.value=0 := by omega
+    have ev := ng_one_zero q.v q.s.value (by omega) (by omega) h.vs
+    have es := ng_zero_zero q.s q.m.value (by omega) (by omega) h.sm
+    have hMUpper : q.m.value≤5 := by
+      rcases ev with ev | ev <;> omega
+    have em := h.mk
+    unfold Growth at em
+    have hKUpper : q.k.value≤6 := by omega
+    have hKLower : 9≤q.k.value := by omega
+    omega
+
+private theorem terminal_no_successor (p q : Window)
+    (hp : Terminal p) (h : WindowStep p q) : False := by
+  have fx := cell_facts q.x
+  have fw := cell_facts q.w
+  have fv := cell_facts q.v
+  have fs := cell_facts q.s
+  have fm := cell_facts q.m
+  have fk := cell_facts q.k
+  have fj := cell_facts q.j
+  have fpm := cell_facts p.m
+  have lx := h.lx
+  have lw := h.lw
+  have lv := h.lv
+  have ls := h.ls
+  have lm := h.lm
+  have lk := h.lk
+  have lj := h.lj
+  unfold Linked at lx lw lv ls lm lk lj
+  rcases hp with ha | hb | hc
+  · rcases ha with ⟨hPM,hKL,hKB,hJB⟩
+    have hmBound := matched_growth_bounds p.m q.m 3 q.k.value hPM h.lm h.mk
+    have hJLower : 9≤q.j.value := by omega
+    have ek := ng_one_one q.k q.j.value (by omega) (by omega) h.kj
+    have hKLower : 14≤q.k.value := by omega
+    omega
+  · rcases hb with ⟨hPM,hPMB,hPML,hPMI,hKB,hSL,hSB⟩
+    have hKUpper : q.k.value≤9 := by omega
+    have em := h.mk
+    unfold Growth at em
+    have hM0 : q.m.value=0 := by omega
+    have es := ng_one_zero q.s q.m.value (by omega) (by omega) h.sm
+    rcases es with es | es <;> omega
+  · rcases hc with ⟨hPX,hPM,hKB,hWL,hWB,hVL,hVB,hSL,hSB⟩
+    have hKUpper : q.k.value≤9 := by omega
+    have em := h.mk
+    unfold Growth at em
+    have hMCases : q.m.value=0 ∨ q.m.value=9 := by
+      by_cases hs : q.m.value≤8
+      · left
+        omega
+      · by_cases hn : q.m.value=9
+        · exact Or.inr hn
+        · omega
+    have ew := ng_one_zero q.w q.v.value (by omega) (by omega) h.wv
+    have ev := ng_zero_zero q.v q.s.value (by omega) (by omega) h.vs
+    have es := ng_one_one q.s q.m.value (by omega) (by omega) h.sm
+    have hWUpper : q.w.value≤3 := by
+      rcases ew with ew | ew <;>
+        rcases hMCases with hm | hm <;> omega
+    have hxBound := matched_growth_bounds p.x q.x 5 q.w.value hPX h.lx h.xw
+    omega
+
+private theorem seed_forbids_two_nines (a b c d : Window)
+    (ha : Seed a)
+    (hab : WindowStep a b) (hbc : WindowStep b c)
+    (hcd : WindowStep c d)
+    (hb : b.b=9) (hc : c.b=9) : False :=
+  terminal_no_successor c d (second_window b c (first_window a b ha hab hb) hbc hc) hcd
+
+
+private theorem zero_seed (p5 p6 p7 p8 : Window)
+    (h56 : WindowStep p5 p6) (h67 : WindowStep p6 p7)
+    (h78 : WindowStep p7 p8)
+    (hX5 : Matched p5.x 7)
+    (hW6 : p6.w.low=1 ∧ p6.w.back=1)
+    (hV6 : p6.v.low=0 ∧ p6.v.back=0)
+    (hS6 : p6.s.low=0 ∧ p6.s.back=0)
+    (hM6 : p6.m.value=0) (hM7 : p7.m.value=0)
+    (hTail : Snap p8.k 9 0 1 ∧ Snap p8.j 9 0 1 ∧ Snap p8.c 9 0 1)
+    (hM8 : p8.m.value=9 ∨ p8.m.value=18) :
+    Seed p8 := by
+  have f6w := cell_facts p6.w
+  have f6v := cell_facts p6.v
+  have f6s := cell_facts p6.s
+  have f7w := cell_facts p7.w
+  have f7v := cell_facts p7.v
+  have f7s := cell_facts p7.s
+  have f7m := cell_facts p7.m
+  have f8w := cell_facts p8.w
+  have f8v := cell_facts p8.v
+  have f8s := cell_facts p8.s
+  have f8m := cell_facts p8.m
+  have e6s := ng_zero_zero p6.s p6.m.value hS6.1 hS6.2 h56.sm
+  have hS6All : p6.s.value=0 ∧ p6.s.nextLow=0 ∧ p6.s.nextBack=0 := by omega
+  have e6v := ng_zero_zero p6.v p6.s.value hV6.1 hV6.2 h56.vs
+  have hV6All : p6.v.value=0 ∧ p6.v.nextLow=0 ∧ p6.v.nextBack=0 := by omega
+  have e6w := ng_one_one p6.w p6.v.value hW6.1 hW6.2 h56.wv
+  have hW6All : p6.w.value=9 ∧ p6.w.nextLow=1 ∧ p6.w.nextBack=1 := by omega
+  have l7w := h67.lw
+  have l7v := h67.lv
+  have l7s := h67.ls
+  unfold Linked at l7w l7v l7s
+  have e7s := ng_zero_zero p7.s p7.m.value (by omega) (by omega) h67.sm
+  have hS7All : p7.s.value=0 ∧ p7.s.nextLow=0 ∧ p7.s.nextBack=0 := by omega
+  have e7v := ng_zero_zero p7.v p7.s.value (by omega) (by omega) h67.vs
+  have hV7All : p7.v.value=0 ∧ p7.v.nextLow=0 ∧ p7.v.nextBack=0 := by omega
+  have e7w := ng_one_one p7.w p7.v.value (by omega) (by omega) h67.wv
+  have hW7All : p7.w.value=9 ∧ p7.w.nextLow=1 ∧ p7.w.nextBack=1 := by omega
+  have ex6 := matched_growth p5.x p6.x 7 p6.w.value hX5 h56.lx h56.xw
+  have hX6 : Matched p6.x 2 := offset_regular p6.x 2 (by decide) (by omega)
+  have ex7 := matched_growth p6.x p7.x 2 p7.w.value hX6 h67.lx h67.xw
+  have hX7 : Matched p7.x 7 := offset_regular p7.x 7 (by decide) (by omega)
+  have l8w := h78.lw
+  have l8v := h78.lv
+  have l8s := h78.ls
+  have l8m := h78.lm
+  unfold Linked at l8w l8v l8s l8m
+  have e8s := ng_zero_zero p8.s p8.m.value (by omega) (by omega) h78.sm
+  have e8v := ng_zero_zero p8.v p8.s.value (by omega) (by omega) h78.vs
+  have e8w := ng_one_one p8.w p8.v.value (by omega) (by omega) h78.wv
+  have e8m := h78.mk
+  unfold Growth at e8m
+  have ex8 := matched_growth p7.x p8.x 7 p8.w.value hX7 h78.lx h78.xw
+  refine ⟨hTail.1,hTail.2.1,hTail.2.2,?_⟩
+  have hK8 : p8.k.value=9 := hTail.1.1
+  rcases hM8 with hm9 | hm18
+  · have hS8 : Snap p8.s 4 0 1 := by
+      unfold Snap
+      omega
+    have hV8 : Snap p8.v 2 0 0 := by
+      unfold Snap at hS8
+      unfold Snap
+      omega
+    have hW8 : Snap p8.w 10 1 1 := by
+      unfold Snap at hV8
+      unfold Snap
+      omega
+    have hM8All : Snap p8.m 9 0 0 := by
+      unfold Snap
+      omega
+    have hX8 : Matched p8.x 3 := offset_regular p8.x 3 (by decide) (by
+      have hw8 : p8.w.value=10 := hW8.1
+      omega)
+    exact Or.inl ⟨hX8,hW8,hV8,hS8,hM8All⟩
+  · have hS8 : Snap p8.s 9 0 0 := by
+      unfold Snap
+      omega
+    have hV8 : Snap p8.v 4 0 1 := by
+      unfold Snap at hS8
+      unfold Snap
+      omega
+    have hW8 : Snap p8.w 11 1 1 := by
+      unfold Snap at hV8
+      unfold Snap
+      omega
+    have hX8 : Matched p8.x 4 := offset_regular p8.x 4 (by decide) (by
+      have hw8 : p8.w.value=11 := hW8.1
+      omega)
+    exact Or.inr ⟨hX8,hW8,hV8,hS8,hm18⟩
+
+private theorem ng_emission (q : Nat → Nat) (L i : Nat)
+    (hng : carry q L = 0) :
+    nextColumns q L i = output q i + backOutput q L i := by
+  simp only [nextColumns, hng, if_true, columnSum, reflected, backOutput]
+
+private theorem low_bounds (q : Nat → Nat) (i : Nat) :
+    10 * carry q (i+1) ≤ q i + carry q i ∧
+    q i + carry q i ≤ 10 * carry q (i+1) + 9 := by
+  have he := column_equation q i
+  have ho := output_bounded q i
+  omega
+
+private theorem back_bounds (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    10 * backCarry q L i ≤ q i + backCarry q L (i+1) ∧
+    q i + backCarry q L (i+1) ≤ 10 * backCarry q L i + 9 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have ho := output_bounded q (L-1-i)
+  change backOutput q L i ≤ 9 at ho
+  omega
+
+private theorem ng_relation (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hng : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i+1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i+1) := by
+  have ef := column_equation q i
+  have eb := back_column_equation q L i ha.2.2.2.1 hi
+  have ee := ng_emission q L i hng
+  omega
+
+private theorem low_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i ≤ L) : carry q i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 i hi
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 (L-i) (Nat.sub_le _ _)
+
+private theorem growth_identity (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hg : carry q N = 1)
+    (hi0 : 0 < i) (hi : i < N) :
+    nextColumns q N i + 10 * carry q (N-(i-1)) =
+      output q i + q (i-1) + carry q (N-i) := by
+  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg
+  have hc := column_equation q i
+  have hind : N-i+1 = N-(i-1) := by omega
+  rw [hind] at he
+  omega
+
+private def actualCell (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i<L) : Cell where
+  value := q i
+  low := carry q i
+  back := backCarry q L i
+  nextLow := carry q (i+1)
+  nextBack := backCarry q L (i+1)
+  value_bound := hq.2.2.1 i hi
+  low_bit := low_bit q L i hq (Nat.le_of_lt hi)
+  back_bit := back_bit q L i hq
+  nextLow_bit := low_bit q L (i+1) hq (by omega)
+  nextBack_bit := back_bit q L (i+1) hq
+  low_lower := (low_bounds q i).1
+  low_upper := (low_bounds q i).2
+  back_lower := (back_bounds q L i hq hi).1
+  back_upper := (back_bounds q L i hq hi).2
+
+private theorem growing_relation (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i+1<L) (hg : carry q L=1) :
+    nextColumns q L (i+1)+10*(carry q (i+1+1)+backCarry q L i)=
+      q (i+1)+carry q (i+1)+q i+backCarry q L (i+1) := by
+  have he := growth_identity q L (i+1) hq hg (by omega) hi
+  simp only [Nat.add_sub_cancel] at he
+  change nextColumns q L (i+1)+10*backCarry q L i=
+    output q (i+1)+q i+backCarry q L (i+1) at he
+  have hc := column_equation q (i+1)
+  omega
+
+private def actualWindow
+    (x w v s m k j c b : Nat → Nat) (N i : Nat)
+    (hx : Admissible (N-1) x)
+    (hw : Admissible N w) (hv : Admissible N v)
+    (hs : Admissible N s) (hm : Admissible N m)
+    (hk : Admissible (N+1) k) (hj : Admissible (N+1) j)
+    (hc : Admissible (N+1) c) (hi : i<N-1) : Window where
+  x := actualCell x (N-1) i hx hi
+  w := actualCell w N i hw (by omega)
+  v := actualCell v N i hv (by omega)
+  s := actualCell s N i hs (by omega)
+  m := actualCell m N i hm (by omega)
+  k := actualCell k (N+1) i hk (by omega)
+  j := actualCell j (N+1) i hj (by omega)
+  c := actualCell c (N+1) i hc (by omega)
+  b := b i
+
+private theorem actual_window_step
+    (x w v s m k j c b : Nat → Nat) (N i : Nat)
+    (hx : Admissible (N-1) x)
+    (hw : Admissible N w) (hv : Admissible N v)
+    (hs : Admissible N s) (hm : Admissible N m)
+    (hk : Admissible (N+1) k) (hj : Admissible (N+1) j)
+    (hc : Admissible (N+1) c)
+    (hXG : carry x (N-1)=1)
+    (hW0 : carry w N=0) (hV0 : carry v N=0) (hS0 : carry s N=0)
+    (hM1 : carry m N=1)
+    (hK0 : carry k (N+1)=0) (hJ0 : carry j (N+1)=0)
+    (hC0 : carry c (N+1)=0)
+    (hXW : ∀ q, q<N → nextColumns x (N-1) q=w q)
+    (hWV : ∀ q, q<N → nextColumns w N q=v q)
+    (hVS : ∀ q, q<N → nextColumns v N q=s q)
+    (hSM : ∀ q, q<N → nextColumns s N q=m q)
+    (hMK : ∀ q, q<N+1 → nextColumns m N q=k q)
+    (hKJ : ∀ q, q<N+1 → nextColumns k (N+1) q=j q)
+    (hJC : ∀ q, q<N+1 → nextColumns j (N+1) q=c q)
+    (hCB : ∀ q, q<N+1 → nextColumns c (N+1) q=b q)
+    (hi : i+1<N-1) :
+    WindowStep
+      (actualWindow x w v s m k j c b N i hx hw hv hs hm hk hj hc (by omega))
+      (actualWindow x w v s m k j c b N (i+1) hx hw hv hs hm hk hj hc hi) := by
+  refine ⟨⟨rfl,rfl⟩,⟨rfl,rfl⟩,⟨rfl,rfl⟩,⟨rfl,rfl⟩,
+    ⟨rfl,rfl⟩,⟨rfl,rfl⟩,⟨rfl,rfl⟩,⟨rfl,rfl⟩,?_,?_,?_,?_,?_,?_,?_,?_⟩
+  · have he := growing_relation x (N-1) i hx hi hXG
+    rw [hXW (i+1) (by omega)] at he
+    exact he
+  · have he := ng_relation w N (i+1) hw (by omega) hW0
+    rw [hWV (i+1) (by omega)] at he
+    exact he
+  · have he := ng_relation v N (i+1) hv (by omega) hV0
+    rw [hVS (i+1) (by omega)] at he
+    exact he
+  · have he := ng_relation s N (i+1) hs (by omega) hS0
+    rw [hSM (i+1) (by omega)] at he
+    exact he
+  · have he := growing_relation m N i hm (by omega) hM1
+    rw [hMK (i+1) (by omega)] at he
+    exact he
+  · have he := ng_relation k (N+1) (i+1) hk (by omega) hK0
+    rw [hKJ (i+1) (by omega)] at he
+    exact he
+  · have he := ng_relation j (N+1) (i+1) hj (by omega) hJ0
+    rw [hJC (i+1) (by omega)] at he
+    exact he
+  · have he := ng_relation c (N+1) (i+1) hc (by omega) hC0
+    rw [hCB (i+1) (by omega)] at he
+    exact he
+
+theorem physical_zero_departure_short_exit
+    (m k j c b f a e : Nat → Nat) (N g : Nat)
+    (hm : Admissible N m)
+    (hk : Admissible (N+1) k)
+    (hj : Admissible (N+1) j)
+    (hc : Admissible (N+1) c)
+    (hb : Admissible (N+1) b)
+    (hf : Admissible (N+1) f)
+    (ha : Admissible (N+2) a)
+    (he : Admissible (N+3) e)
+    (hRoom : 13 ≤ N)
+    (hMGrow : carry m N=1)
+    (hKZero : carry k (N+1)=0)
+    (hJZero : carry j (N+1)=0)
+    (hCZero : carry c (N+1)=0)
+    (hBZero : carry b (N+1)=0)
+    (hFGrow : carry f (N+1)=1)
+    (hAGrow : carry a (N+2)=1)
+    (hMK : ∀ i, i < N+1 → nextColumns m N i=k i)
+    (hKJ : ∀ i, i < N+1 → nextColumns k (N+1) i=j i)
+    (hJC : ∀ i, i < N+1 → nextColumns j (N+1) i=c i)
+    (hCB : ∀ i, i < N+1 → nextColumns c (N+1) i=b i)
+    (hBF : ∀ i, i < N+1 → nextColumns b (N+1) i=f i)
+    (hFA : ∀ i, i < N+2 → nextColumns f (N+1) i=a i)
+    (hAE : ∀ i, i < N+3 → nextColumns a (N+2) i=e i)
+    (hM5 : m 5=6+9*g)
+    (hMLow6 : carry m 6=g)
+    (hKLow6 : carry k 6=1)
+    (hJLow6 : carry j 6=0)
+    (hCLow6 : carry c 6=1)
+    (hBLow6 : carry b 6=0)
+    (hKBack6 : backCarry k (N+1) 6=0)
+    (hJBack6 : backCarry j (N+1) 6=1)
+    (hCBack6 : backCarry c (N+1) 6=0)
+    (hBBack6 : backCarry b (N+1) 6=1)
+    (hF5 : f 5=6)
+    (hA5 : a 5=14)
+    (hEBack6 : backCarry e (N+3) 6=1)
+    (hM6 : m 6=0)
+    (hM7 : m 7=0)
+    (x w v s : Nat → Nat)
+    (hx : Admissible (N-1) x)
+    (hw : Admissible N w) (hv : Admissible N v) (hs : Admissible N s)
+    (hXGrow : carry x (N-1)=1)
+    (hWZero : carry w N=0) (hVZero : carry v N=0) (hSZero : carry s N=0)
+    (hXW : ∀ i, i<N → nextColumns x (N-1) i=w i)
+    (hWV : ∀ i, i<N → nextColumns w N i=v i)
+    (hVS : ∀ i, i<N → nextColumns v N i=s i)
+    (hSM : ∀ i, i<N → nextColumns s N i=m i)
+    (hX5 : x 5=7 ∨ x 5=16)
+    (hW5 : w 5=10) (hV5 : v 5=1) (hS5 : s 5=3)
+    (hWBack6 : backCarry w N 6=1)
+    (hVBack6 : backCarry v N 6=0)
+    (hSBack6 : backCarry s N 6=0) :
+    ((k 6=6 ∧ j 6=13 ∧ c 6=6 ∧ b 6=13 ∧ f 6=7 ∧
+    k 7=0 ∧ j 7=1 ∧ c 7=4 ∧ b 7=9 ∧
+    backCarry k (N+1) 8=1 ∧ backCarry j (N+1) 8=1 ∧
+    backCarry c (N+1) 8=1 ∧ backCarry b (N+1) 8=1 ∧
+    (m 8=9 ∨ m 8=18) ∧ 9 ≤ m 8 ∧
+    k 8=9 ∧ j 8=9 ∧ c 8=9 ∧ b 8=9 ∧ f 8=0 ∧
+    carry k 8=0 ∧ carry j 8=0 ∧ carry c 8=0 ∧ carry b 8=1 ∧
+    carry k 9=0 ∧ carry j 9=0 ∧ carry c 9=0 ∧ carry b 9=1 ∧
+    backCarry k (N+1) 9=1 ∧ backCarry j (N+1) 9=1 ∧
+    backCarry c (N+1) 9=1 ∧ backCarry b (N+1) 9=1) ∧
+    f 7=0 ∧ a 6=13 ∧ e 6=9 ∧ backCarry e (N+3) 7=1 ∧
+    a 7=7 ∧ e 7=11 ∧ a 8=0 ∧ e 8=7 ∧
+    carry e 8=1 ∧ carry e 9=0 ∧ backCarry e (N+3) 8=0) ∧
+    (17≤N ∧ (N=17 → m 8=18)) ∧
+    ¬ (b 9=9 ∧ b 10=9) ∧ ¬ (f 9=0 ∧ f 10=0) ∧
+    (∃ q, q≤10 ∧ 9 ≤ q ∧ q ≤ (N+1)-7 ∧ f q≠0 ∧
+      (∀ i, 7 ≤ i → i < q → f i=0) ∧
+      (∀ i, 7 ≤ i → i < q → b i=9) ∧
+      (∀ i, 7 ≤ i → i ≤ q → carry b i=1 ∧ backCarry b (N+1) i=1) ∧
+      10 ≤ b q ∧ carry b (q+1)=1 ∧
+      f q+20=2*b q+1+backCarry b (N+1) (q+1) ∧
+      (∀ h, (N+1)=2*h+1 → q ≤ h)) := by
+  have hFuture := OlderThirdZeroDepartureNineBlock.physical_zero_zero_future_frame m k j c b f a e N g hm hk hj hc hb hf ha he (by omega) hMGrow hKZero hJZero hCZero hBZero hFGrow hAGrow hMK hKJ hJC hCB hBF hFA hAE hM5 hMLow6 hKLow6 hJLow6 hCLow6 hBLow6 hKBack6 hJBack6 hCBack6 hBBack6 hF5 hA5 hEBack6 hM6 hM7
+  have hBase := hFuture.1
+  have hF6 : f 6=7 := hBase.2.2.2.2.1
+  have hB7 : b 7=9 := hBase.2.2.2.2.2.2.2.2.1
+  have hM8 : m 8=9 ∨ m 8=18 := hBase.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hK8 : k 8=9 := hBase.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hJ8 : j 8=9 := hBase.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hC8 : c 8=9 := hBase.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hF8 : f 8=0 := hBase.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hKL9 : carry k 9=0 := hBase.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hJL9 : carry j 9=0 := hBase.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hCL9 : carry c 9=0 := hBase.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hKB9 : backCarry k (N+1) 9=1 := hBase.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hJB9 : backCarry j (N+1) 9=1 := hBase.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hCB9 : backCarry c (N+1) 9=1 := hBase.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hF7 : f 7=0 := hFuture.2.1
+  have hWidth := OlderThirdZeroDepartureFirstNonzero.physical_zero_pair_reflected_room
+    m N g hm hRoom hM5 hM6 hM7 hM8
+  let R := fun (i : Nat) (hi : i<N-1) =>
+    actualWindow x w v s m k j c b N i hx hw hv hs hm hk hj hc hi
+  have hStep : ∀ (i : Nat) (hi : i+1<N-1),
+      WindowStep (R i (by omega)) (R (i+1) hi) := by
+    intro i hi
+    exact actual_window_step x w v s m k j c b N i hx hw hv hs hm hk hj hc
+      hXGrow hWZero hVZero hSZero hMGrow hKZero hJZero hCZero
+      hXW hWV hVS hSM hMK hKJ hJC hCB hi
+  let p5 := R 5 (by omega)
+  let p6 := R 6 (by omega)
+  let p7 := R 7 (by omega)
+  let p8 := R 8 (by omega)
+  let p9 := R 9 (by omega)
+  let p10 := R 10 (by omega)
+  let p11 := R 11 (by omega)
+  have h56 : WindowStep p5 p6 := hStep 5 (by omega)
+  have h67 : WindowStep p6 p7 := hStep 6 (by omega)
+  have h78 : WindowStep p7 p8 := hStep 7 (by omega)
+  have h89 : WindowStep p8 p9 := hStep 8 (by omega)
+  have h910 : WindowStep p9 p10 := hStep 9 (by omega)
+  have h1011 : WindowStep p10 p11 := hStep 10 (by omega)
+  have hX5Values : p5.x.value=7 ∨ p5.x.value=16 := hX5
+  have hx5Facts := cell_facts p5.x
+  have hX5Matched : Matched p5.x 7 := by
+    unfold Matched
+    rcases hX5Values with hSeven | hSixteen <;> omega
+  have hWLow6 : carry w 6=1 := by
+    have h := low_bounds w 5
+    have hc5 := low_bit w N 5 hw (by omega)
+    simp only [Nat.reduceAdd] at h
+    rw [hW5] at h
+    omega
+  have hVLow6 : carry v 6=0 := by
+    have h := low_bounds v 5
+    have hc5 := low_bit v N 5 hv (by omega)
+    simp only [Nat.reduceAdd] at h
+    rw [hV5] at h
+    omega
+  have hSLow6 : carry s 6=0 := by
+    have h := low_bounds s 5
+    have hc5 := low_bit s N 5 hs (by omega)
+    simp only [Nat.reduceAdd] at h
+    rw [hS5] at h
+    omega
+  have hTail8 : Snap p8.k 9 0 1 ∧ Snap p8.j 9 0 1 ∧ Snap p8.c 9 0 1 :=
+    ⟨⟨hK8,hKL9,hKB9⟩,⟨hJ8,hJL9,hJB9⟩,⟨hC8,hCL9,hCB9⟩⟩
+  have hSeed : Seed p8 := zero_seed p5 p6 p7 p8 h56 h67 h78 hX5Matched
+    ⟨hWLow6,hWBack6⟩ ⟨hVLow6,hVBack6⟩ ⟨hSLow6,hSBack6⟩
+    hM6 hM7 hTail8 hM8
+  have hNoBNines : ¬ (b 9=9 ∧ b 10=9) := by
+    intro hNine
+    exact seed_forbids_two_nines p8 p9 p10 p11 hSeed h89 h910 h1011 hNine.1 hNine.2
+  have hExit := OlderThirdZeroDepartureFirstNonzero.physical_first_nonzero_after_zero_pair
+    b f (N+1) hb hf hBZero hBF (by omega) hB7 hF6 hF7 hF8
+  obtain ⟨q,hq⟩ := hExit
+  have hQUpper : q≤10 := by
+    apply Classical.byContradiction
+    intro hLong
+    apply hNoBNines
+    exact ⟨hq.2.2.2.2.1 9 (by decide) (by omega),
+      hq.2.2.2.2.1 10 (by decide) (by omega)⟩
+  have hNoFZeroPair : ¬ (f 9=0 ∧ f 10=0) := by
+    intro hZeros
+    have hQCases : q=9 ∨ q=10 := by omega
+    apply hq.2.2.1
+    rcases hQCases with hNine | hTen
+    · simpa only [hNine] using hZeros.1
+    · simpa only [hTen] using hZeros.2
+  exact ⟨hFuture,hWidth,hNoBNines,hNoFZeroPair,⟨q,hQUpper,hq⟩⟩
+
+#print axioms physical_zero_departure_short_exit
+end P196.Direct196Nongrowth.OlderThirdZeroDepartureShortWindow
