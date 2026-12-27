@@ -1,0 +1,26 @@
+function checkCurrentStructural32(arg){
+ const s=arg.state,H=arg.identity,o=s.objects,f=s.files,c=s.config,old=arg.oldProjection;
+ const root="/workspace/scratch/41adaf5a294f",runtime=root+"/"+c.runtime,plan=o["plan.json"],inv=o["compile_source/harness/import_inventory.json"],req=o["requirements.json"],inputs=o["compile_source/harness/execution_inputs.json"];
+ const rows=[],canonical=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canonical).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";
+ function ck(id,a,e){const r={id:arg.phase+"/"+id,status:canonical(a)===canonical(e)?"PASS":"FAIL",actual:a,expected:e};rows.push(r);if(arg.onRecord)arg.onRecord(r);if(r.status!=="PASS")throw Error(r.id);}
+ const has=(path,text,id)=>ck(id||path+"/"+text,f[path].raw.includes(text),true),keyed=(a,key)=>Object.fromEntries(a.map(x=>[x[key],x])),pin3=x=>({bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob});
+ try {
+ 
+ const coord="run_first_compile.py",guard="require_actual_dependencies.py",rest="restore_inputs.py",wrap="official/run_same_object.py",harness="compile_source/harness/compile_new_module.py";
+ for(const path of [coord,guard,rest,wrap,"official/replay_owned_module.py",harness,"install_new_source.py","workflow.yml.draft","owned_decoder/decode_owned_original.js","print_retained_diagnostics.py"])ck("no_unbound_tokens/"+path,/__STRUCTURAL32_[A-Z_]+__/.test(f[path].raw),false);
+ has(coord,"PLAN_SHA = '"+f["plan.json"].pin.sha256+"'","coordinator_current_plan");
+ has(coord,"plan['source_api_review_sha256'] == '"+f["compile_source/independent_source_API_review.json"].pin.sha256+"'","coordinator_current_peer");
+ has(coord,"plan['endpoints'] == "+JSON.stringify(c.endpoints),"coordinator_current_endpoints");has(coord,"[\""+c.direct_import+"\"]","coordinator_direct_import");
+ for(const t of ["plan['endpoint_count'] == 7","inventory['required_dependency_modules'] == 14","inventory['prospective_total_module_closure'] == 15","len(parent_inventory['files'])","len(files) == len({row['path'] for row in files}) == 7","official['fresh_endpoint_audits'] == 7","PASS_EXACT_ACCEPTED_CORE_AND_GENERIC16_FULL_IMPORT_BINDING","re.fullmatch('[0-9a-f]{40}', head)","re.fullmatch('[0-9a-f]{40}', dispatch['expected_parent'])"])has(coord,t,"coordinator/"+t);
+ has(guard,"PASS_EXACT_ACCEPTED_CORE_AND_GENERIC16_FULL_IMPORT_BINDING","guard_status");
+ for(const t of ["source_bytes'] == plan['source_bytes'] == 9311","full_record['status'] == 'FULL'","full_record['module'] == ADDITIONAL_MODULE","full_record['accepted_dependencies'] == 13","full_record['total_closure'] == 14","full_record['fresh_imported_axiom_audit']['endpoint_count'] == 5","full_record['prior_failed_original_and_decoder_permanently_closed'] is True","len(aliases) == 0","len(git_rows) == 23","== len(by_name) == 14","== plan['protected_paths'] == 38","len(contents) == 38"])has(guard,t,"guard/"+t);
+ for(const t of ["full_record['schema'] == 'p196.root.rolling_pair_residue_memory0001.repair1.full_acceptance.v1'","def typed_equal(","name != ADDITIONAL_MODULE","verification['source_modules_sha256'][name]","source_row == full_contract['accepted_module_row']"])has(guard,t,"guard_FULL/"+t);
+ for(const t of ["CHECKOUT_INDEX_SHA = '"+f["checkout_payload_index.json"].pin.sha256+"'","CHECKOUT_INDEX_BYTES = "+f["checkout_payload_index.json"].pin.bytes,"len(index['entries']) == 23","index['entry_count'] == 23","index['total_payload_bytes'] == 1602137","index['maximum_payload_bytes'] == 800836","re.fullmatch('[0-9a-f]{40}', row['git_blob'])"])has(rest,t,"restorer/"+t);
+ for(const t of ["len(rows)!=28","extra[\"dependency_count\"]!=14","extra[\"complete_closure_count\"]!=15","len(rows)!=38",f["compile_source/harness/execution_inputs.json"].pin.sha256,f["accepted_imports.json"].pin.sha256])has(harness,t,"harness/"+t);
+ for(const t of ["endpoint['endpoint_count'] == 7","len(inventory['modules']) == 14","len(closure) == 15","len(original) == int('39')","len(before) == int('61')","fresh_endpoint_audits=7","'fresh_endpoint_audits': 7","cr['protected_inputs_before'] == cr['protected_inputs_after']"])has(wrap,t,"official/"+t);
+ has("workflow.yml.draft","  group: research-41ada-rolling-pair-residue-memory32-0001-first-compile","distinct_concurrency");has("workflow.yml.draft","    branches: ["+c.branch+"]","workflow_exact_branch");
+ has("workflow.yml.draft","            "+c.source_prefix+"\n","workflow_exact_parent_source");has("workflow.yml.draft","            "+c.package+"\n","workflow_exact_package");has("workflow.yml.draft","  cancel-in-progress: false","no_cancel");
+ has("official/replay_owned_module.py","timeout=60","official_separate_step_timeout");has(wrap,"cr['timeout_seconds'] == 60","compile_receipt_limit");has(coord,"plan['first_timeout_seconds'] == 60 and plan['official_timeout_per_step'] == 60","current_limits");
+ return {phase:arg.phase,status:"PASS",checks:rows,subject_calls:0,old_successful_checks_replayed:0};
+ } catch(e) {return {phase:arg.phase,status:"FAILED_CURRENT_METADATA_OBLIGATION",error:String(e),checks:rows,subject_calls:0,old_successful_checks_replayed:0};}
+}
