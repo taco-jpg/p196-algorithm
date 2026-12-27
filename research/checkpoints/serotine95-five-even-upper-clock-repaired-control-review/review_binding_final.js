@@ -1,0 +1,50 @@
+function reviewRepairedFiveBindingFinal(i,U,G,S){
+const F=i.files,B=i.bindingFiles,b=JSON.parse(B["FINAL_BINDING_DELTA.json"].content),r=JSON.parse(B["CORE_READBACK_RECEIPT.json"].content),f=JSON.parse(i.finalReceipt),checks=[],c=(name,ok)=>checks.push({name,pass:!!ok}),eq=S.same;
+const pin=s=>{const x=U.utf8encode(s);return{bytes:x.length,sha256:U.sha256(x),git_blob:G(x,U)};};
+const old=n=>JSON.parse(F[n].content),now=n=>JSON.parse(B[n].content),validReads=(a,files,commit)=>a.length===Object.keys(files).length&&new Set(a.map(x=>x.path)).size===a.length&&a.every(x=>{const v=files[x.path.slice(i.prefix.length+1)];if(!v)return false;const p=pin(v.content);return x.commit===commit&&x.complete_read===true&&x.bytes===p.bytes&&x.sha256===p.sha256&&x.git_blob===p.git_blob&&x.actual_path_metadata.sha===p.git_blob;});
+c("actual binding identity and sole core",i.binding.sha==="18a6ac5b61fdea3e9c5dff424237300cb2671d04"&&i.binding.tree.sha==="5b950de20068e88acb75a3aa2f4f869c74357c0f"&&eq(i.binding.parents.map(x=>x.sha),[i.core.sha]));
+c("exact six documentary changes",Object.keys(B).length===6&&i.bindingDelta.changes.length===6&&eq(i.bindingDelta.changes.map(x=>x.path).sort(),b.expected_changes.map(x=>i.prefix+"/"+x.path).sort()));
+for(const[n,x]of Object.entries(B)){const p=pin(x.content),d=i.bindingDelta.changes.find(y=>y.path===i.prefix+"/"+n);c("complete actual binding "+n,p.git_blob===x.sha&&d?.current?.sha===x.sha&&d.current.size===p.bytes&&d.current.type==="blob"&&d.current.mode==="100644");}
+c("four frames six semantic leaves",b.frames.length===4&&b.primary_documentary_frames===4&&b.primary_changed_leaf_count===6&&b.changed_json_leaves.length===6);
+const leaves=[],allowed={"scope.json":["source_commit"],"CONTROL_REVIEW_CONTRACT.json":["reviewed_commit","source_snapshot"],"READINESS.json":["source_commit"],"PREPARATION_MANIFEST.json":["source_commit","reviewed_commit"]};
+for(const x of b.frames){
+c("complete before and after "+x.path,F[x.path]?.content===x.complete_before&&eq(pin(x.complete_before),x.before)&&B[x.path]?.content===x.complete_after&&eq(pin(x.complete_after),x.after));
+const ds=S.semanticChanges(JSON.parse(x.complete_before),JSON.parse(x.complete_after));leaves.push(...ds.map(v=>({file:x.path,...v})));
+c("exact allowed semantic changes "+x.path,eq(ds,x.changes)&&ds.every(v=>v.path.length===1&&allowed[x.path].includes(v.path[0]))&&eq(ds.map(v=>v.path[0]).sort(),allowed[x.path].slice().sort()));
+const d=i.bindingDelta.changes.find(v=>v.path===i.prefix+"/"+x.path);c("actual frame tree bindings "+x.path,d?.old?.sha===x.before.git_blob&&d?.current?.sha===x.after.git_blob);
+}
+c("only six null-to-core leaves",eq(leaves,b.changed_json_leaves)&&leaves.every(x=>x.before===null&&x.after===i.core.sha));
+c("exact two documentary additions",eq(b.added_documentary_paths.slice().sort(),["CORE_READBACK_RECEIPT.json","FINAL_BINDING_DELTA.json"])&&i.bindingDelta.changes.filter(x=>!x.old).length===2);
+const s=now("scope.json"),ct=now("CONTROL_REVIEW_CONTRACT.json"),m=now("PREPARATION_MANIFEST.json"),ready=now("READINESS.json");
+c("all runtime structures unchanged",eq({...s,source_commit:null},old("scope.json"))&&eq({...ct,reviewed_commit:null,source_snapshot:null},old("CONTROL_REVIEW_CONTRACT.json"))&&eq({...m,source_commit:null,reviewed_commit:null},old("PREPARATION_MANIFEST.json"))&&eq({...ready,source_commit:null},old("READINESS.json")));
+c("binding unfrozen and unactivated",s.status==="UNFROZEN"&&s.activation_base===null&&s.root_control_review===null&&s.independent_control_review===null&&ready.activation_allowed===false&&b.activation_base===null&&eq(b.current_control_reviews,{root:null,independent:null})&&b.ref_actions===0);
+c("current source identity throughout",s.source_commit===i.core.sha&&ct.reviewed_commit===i.core.sha&&ct.source_snapshot===i.core.sha&&m.source_commit===i.core.sha&&m.reviewed_commit===i.core.sha&&ready.source_commit===i.core.sha&&b.required_reviewed_core===i.core.sha&&b.source_snapshot===i.core.sha);
+c("receipt actual source and retirement metadata",eq(r.actual_core,i.core)&&eq(r.actual_base,i.actualMetadata["eefe07e6ab34c097d440bbf875cad86a4a5f7ec1"])&&eq(r.expected_actual_parent_vector,i.core.parents.map(x=>x.sha)));
+c("107 complete current core versions",r.complete_core_file_versions===107&&validReads(r.complete_readbacks,F,i.core.sha));
+c("independent164 current core paths",r.exact_immutable_delta.total_files===164&&r.exact_immutable_delta.gate_file_count===123&&r.exact_immutable_delta.outside_file_count===41&&eq(r.exact_immutable_delta.files.map(x=>x.filename).sort(),i.coreDelta.changes.map(x=>x.path).sort()));
+c("author303 reproduction exact",eq(r.serialized_input_reproduction,i.authorReproduction)&&r.serialized_input_reproduction.actual_static_checks_passed===303&&r.serialized_input_reproduction.actual_static_checks_failed===0);
+c("unchanged original member subtree",r.original_graft_subtree_unchanged.baseline.sha==="62b1b5611cee8407d8cb129424e0f6cb4cfefdfc"&&r.original_graft_subtree_unchanged.inactive.sha==="62b1b5611cee8407d8cb129424e0f6cb4cfefdfc"&&r.original_graft_payload_reads===0);
+c("no source audit genuine or runtime mutation",b.unchanged_executable_source_audit_and_genuine_reports===true&&r.source_controller_audit_review_edits_after_core===false);
+c("binding zero prohibited operations",Object.values(r.prohibited_operations).every(x=>x===0)&&r.original196_status==="UNDECIDED");
+const bindingChecks=checks.length,fp=pin(i.finalReceipt);
+c("actual final identity and sole binding",i.final.sha==="ba159773377bd6e888336bdfdd342469c3af0e9d"&&i.final.tree.sha==="ea0ab0786d5456a338e3c3bd919f3f6969b5535d"&&eq(i.final.parents.map(x=>x.sha),[i.binding.sha]));
+c("whole final receipt pin",eq(fp,{bytes:159506,sha256:"b93a1bc92afbfb4c3a35b796a58aa2f69c79a5e82b2e7d7ba302b31fd7397573",git_blob:"789607b865c95c438b2af1e10c3fdb6910f80d72"}));
+c("one final addition only",i.finalDelta.changes.length===1&&!i.finalDelta.changes[0].old&&i.finalDelta.changes[0].path===i.prefix+"/PUBLICATION_READBACK.json"&&i.finalDelta.changes[0].current.sha===fp.git_blob);
+c("final actual core and binding metadata",eq(f.actual_core,i.core)&&eq(f.actual_documentary_binding,i.binding)&&f.required_reviewed_core===i.core.sha&&f.source_snapshot===i.core.sha);
+c("final sole-parent one-path plan fulfilled",f.final_receipt_plan.sole_parent===i.binding.sha&&f.final_receipt_plan.only_added_path===i.prefix+"/PUBLICATION_READBACK.json"&&f.final_receipt_plan.actual_final_commit_pending===true&&f.final_receipt_plan.actual_metadata_and_complete_receipt_read_required===true);
+c("113 complete pre-receipt file versions",eq(f.all107_core_file_versions,r.complete_readbacks)&&validReads(f.all6_binding_file_versions,B,i.binding.sha)&&f.complete_file_versions_before_this_receipt===113);
+c("five modules full5 stages15 old6 graft111",eq(f.core_counts,{new_modules:5,full_public_endpoints:5,stages:15,old_imports:6,grafts:111})&&f.original_imports===6&&f.original_grafts===111&&f.actual_accepted_exclusion_count===55&&new Set(f.known_accepted_targets_excluded).size===55);
+c("final independent164 path delta",f.actual_core_delta.total_files===164&&f.actual_core_delta.gate_file_count===123&&f.actual_core_delta.outside_source_final_files===41&&eq(f.actual_core_delta.files.map(x=>x.filename).sort(),i.coreDelta.changes.map(x=>x.path).sort()));
+const sorted=a=>a.sort((a,b)=>a.path.localeCompare(b.path));
+c("final independent six-path binding delta",f.actual_binding_delta.base===i.core.sha&&f.actual_binding_delta.tree===i.binding.tree.sha&&f.actual_binding_delta.outside_gate_unchanged===true&&eq(sorted(f.actual_binding_delta.files.map(x=>({path:i.prefix+"/"+x.path,old:x.before?.sha||null,current:x.after?.sha||null}))),sorted(i.bindingDelta.changes.map(x=>({path:x.path,old:x.old?.sha||null,current:x.current?.sha||null})))));
+c("final author303 reproduction exact",eq(f.author_reproduction,i.authorReproduction));
+c("final documentary22 checks pass",f.documentary_binding_checks.checks_passed===22&&f.documentary_binding_checks.checks_failed===0&&f.documentary_binding_checks.checks.length===22&&f.documentary_binding_checks.checks.every(x=>x.pass)&&f.documentary_binding_checks.not_native_or_lean_execution===true);
+c("blocked9093 remains unactivated",f.old_blocked_core.commit==="9093f9df732218b877df58b87b0ce38856af7d6f"&&f.old_blocked_core.status==="BLOCKED_UNACTIVATED"&&f.old_blocked_core.observed_lean_failure===false&&f.old_blocked_core.native_actions===0&&f.old_blocked_core.current_binding_or_approval_inferred===false);
+c("full types and standalone audit context retained",f.unchanged_imported_full_types===true&&f.all_five_standalone_audit_namespaces_and_strict_options_checked===true&&f.source_or_executable_or_audit_or_genuine_report_edits_after_core===false);
+c("exact native control contract",ct.target_descriptor_sha256==="8a744f99fafc45ddd16b13325634f4b99ae7f8360663ea86304f4b40143eb303"&&ct.new_module_count===5&&ct.new_endpoint_count===5&&ct.new_native_stages===15&&ct.old_module_count===6);
+c("current source-report-final identities",f.current_source_pairs.length===5&&eq(f.current_source_pairs.map(x=>({module:x.module,pair:x.pair,source_review:x.genuine_source_report.commit,current_final:x.actual_genuine_final})),r.source_report_finals));
+c("zero original payload or native ref operation",Object.values(f.operations).every(x=>x===0)&&f.original_graft_payloads_read===0&&f.actual_original_members_subtree==="62b1b5611cee8407d8cb129424e0f6cb4cfefdfc");
+c("no current controls or activation preclaimed",eq(f.current_control_reviews,{root:null,independent:null})&&f.activation_base===null&&f.scope_status==="UNFROZEN"&&f.activation_allowed===false);
+c("P196 undecided",f.P196_status==="UNDECIDED");
+return{schema:"p196-repaired-five-root-binding-final-review-v1",binding_checks:bindingChecks,final_checks:checks.length-bindingChecks,checks,checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,blockers:checks.filter(x=>!x.pass).map(x=>x.name)};
+}
