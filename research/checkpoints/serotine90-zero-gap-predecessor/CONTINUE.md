@@ -1,3 +1,23 @@
+# P196 Root179 checkpoint363 — actual362 running; output source gates saved
+
+P196 UNRESOLVED. Accepted counter300 unchanged. One audit-only execution was activated atb8e77bc94d7a58942edf8ff66046d86feb5cba95/tree10bc8c3d09a3c99abadb0c59c5d05d2d6a4215ac, sole clean3614eaf785e427a71e05d4cbab10458183a0bb9c3bc. Exactly two activation paths; activationf5ec9c5a3225bddebe42ee0e14f6d7531f9924db; clearancef489f68dd8948157149ccd1cabbc0f1e43fc4467. Actual run52097674970/job161091030492/attempt1 is in progress. Hosted source gate step3 passed; step4 remains in progress at this save. No actual native result is inferred. Current17969286790 is assigned to this sole running intake; never request it separately. Root owns the current original LOG, still UNREQUESTED; all old LOG/archive closures remain closed.
+
+## Actual-output source gates
+
+Host control author324 indexdee516c3be45917226b3fec6fb358f2e050cd874 is now independently reviewed by Root409: reviewc0215a73eaf09bad3ad0621f49c269681fee5981, checksee2e8b97162dd128128caa2cf8c084ca9d3b7d7d/result9bb889e2d7f2d44bf4d848e3df78d39750f79852. Exact actual host verifier98372479cfd2267eff80c64081c22a6b52fd7ac5 和 binding decoder5a1dafb2fe6273ccc7271a06d81aedaf8e882d0a remain unchanged. Author324 reproduced once; no actual or synthetic invocation. Inputa44c32d30a7931b335a3c8b46ceb80a45fd32853 is complete. The pre-invocation reviewer-only inverse-wrapper correction is preserved. Current output requires19 genuine native files plus2 original bindings. Report metadata is not reconstructed raw data.
+
+Native actual19 author222 indexfd71c2c2fa9927d9bbe04c49eeedda8801c41218 is sealed: verifier8ee6ee513ccfdb400e4a9c3b5ef9f1a05173fe9f, templatea77790d7e79115491ebd6e6d89e29504465b72dd, complete source input72b3d1022a522ae6aa76c6b3b60efd2294de682a, inverse26cf6ddec29a156ecba45717b18a4aa10d411fbf. Strip independently reviews this exact source; no actual invocation until that gate completes. The template carries all genuine old64 originals 和 Root86b/peer7714 authority. Populate only its21 external fields 和 actual raw files from genuine current evidence. Genericf0b23 decoder remains literal; its8MiB/file bound is stricter than native16MiB streams, so do not truncate or relabel any larger observation. New full18 success must join old07 source/axioms and08 same-object replay, new01 full audit, both new compilers, exact34/89, 和 cumulative1000/894 under1200.
+
+## Further proof cohorts are separate
+
+Combined Foundation full93 is source-reviewed author405 plus independent510 index52882899870ebd8f2599a54c74cc94f81820a58d/review0e5885ad2f996a21024f23e2b09b1a4024a27b93. Complete independent inputb65c10d084dc7e684b33fdc769388a737f42c272,2376855 bytes, is saved. Controllera02502/scope7e1852/inactiveb78355 are literal. Full24→full69 gives3 public24/25/44 endpoints,6 stages,25/60→25/64→26/65→27/66,one1200group prior0,49 genuine success originals. No native result yet. CurrentGaps prepares an outer source wrapper; current carrier remains unbound.
+
+ZeroGap separately prepares the necessary full34 adapter for the new audit-only producer. Existing381 adapter is tied to remaining3 output 和 cannot be used unchanged. Full34 restores only its admitted34927/66; custody-only current34/89 grants no extra credit. Two intervening archives can stay authenticated virtual views; helper23dae requires one temporary whole349 regular file, protected until close 和 reauthenticated before retirement. All future actual362 output identity/admission fields remain NULL until observed. No current or historical original duplication.
+
+Following361/360/359 text is retained history; current running/source-gate statements above supersede earlier pending activation/review text.
+
+---
+
 # P196 Root179 checkpoint361 — exact audit-only source ready
 
 P196 UNRESOLVED; accepted endpoints300 unchanged. Independent native717 PASS is now sealed at6f449ed780f3c094e595535516e16abd80f5607e, review57f707017302677b5961eedd58f17a607ffe5935. Its complete8721335-byte input is retained across9 authenticated parts; all14 explicit publication files plus index are preserved. Author379 was reproduced exactly once by the independent reviewer; Root did not repeat it. The selected6d494/164b/0bcd source is unchanged; no concrete runtime blocker was found.
