@@ -1,0 +1,87 @@
+{
+  "schema": "p196-native47-archive-custody-deadline-correction-inverse-v1",
+  "status": "SOURCE_ONLY_NO_INVOCATION",
+  "baseline": {
+    "git_blob": "5492eeb9466067397d8208b2cdb59c949a7148fa",
+    "bytes": 38769,
+    "sha256": "43682e0862dc3a1022871ede7aaccb27d967a83493246b620d6b1a70347c53bf"
+  },
+  "current": {
+    "git_blob": "38e658489f302f0242ef2399429d48440484cddd",
+    "bytes": 41521,
+    "sha256": "996a8bb8c7decd4037e5bf6df247bf11f09045f2b8c8fdcf52f200ef92788a56"
+  },
+  "operations": [
+    {
+      "label": "complete bounded archive hash helper",
+      "before": "def validate_frozen(cfg, gate):",
+      "after": "def pin_file(path, maximum, deadline, now=time.monotonic):\n    require(path.is_file() and not path.is_symlink(), \"retained regular file\")\n    size = path.stat().st_size\n    require(0 <= size <= maximum, \"retained file bound\")\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(size).encode() + b\"\\0\")\n    total = 0\n    with path.open(\"rb\") as handle:\n        while True:\n            require(now() <= deadline, \"retained hash wall limit\")\n            chunk = handle.read(65536)\n            if not chunk:\n                break\n            total += len(chunk)\n            require(total <= size, \"retained file grew\")\n            sha.update(chunk)\n            git.update(chunk)\n    require(now() <= deadline and total == size and path.stat().st_size == size,\n            \"complete retained hash and final deadline\")\n    return {\"bytes\": size, \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest()}\n\ndef validate_frozen(cfg, gate):",
+      "count": 1
+    },
+    {
+      "label": "whole-main cooperative deadline",
+      "before": "def main():\n    root = Path",
+      "after": "def main():\n    controller_deadline = time.monotonic() + LIMITS[\"controller_wall_seconds\"]\n    root = Path",
+      "count": 1
+    },
+    {
+      "label": "API uses whole-main deadline",
+      "before": "        api = CustodyAPI(token, output, time.monotonic() + LIMITS[\"controller_wall_seconds\"])",
+      "after": "        api = CustodyAPI(token, output, controller_deadline)",
+      "count": 1
+    },
+    {
+      "label": "bounded initial stable archive hash",
+      "before": "        archive_bytes = archive_path.read_bytes()\n        archive_pin = verify_archive(archive_bytes)\n        result[\"archive_identity_verified\"] = True",
+      "after": "        archive_hash_deadline = min(controller_deadline, time.monotonic() + LIMITS[\"hash_wall_seconds\"])\n        archive_file_pin = pin_file(archive_path, TARGET[\"archive_bytes\"], archive_hash_deadline)\n        archive_bytes = archive_path.read_bytes()\n        archive_pin = verify_archive(archive_bytes)\n        require(archive_pin == archive_file_pin and time.monotonic() <= archive_hash_deadline,\n                \"stable complete archive and initial hash deadline\")\n        result[\"archive_identity_verified\"] = True",
+      "count": 1
+    },
+    {
+      "label": "bounded final archive hash",
+      "before": "                data = archive_path.read_bytes()\n                require(len(data) <= LIMITS[\"maximum_log_bytes\"], \"bounded retained archive file\")\n                result[\"retained_archive_file\"] = pin_bytes(data)",
+      "after": "                final_hash_deadline = min(controller_deadline, time.monotonic() + LIMITS[\"hash_wall_seconds\"])\n                result[\"retained_archive_file\"] = pin_file(\n                    archive_path, LIMITS[\"maximum_log_bytes\"], final_hash_deadline)",
+      "count": 1
+    },
+    {
+      "label": "protected post-receipt deadline",
+      "before": "        atomic_json(output / \"HTTP_READS.json\", HTTP_READS)\n        atomic_json(output / \"RESULT.json\", result)\n        encoded = base64.b64encode((output / \"RESULT.json\").read_bytes()).decode()\n        require(len(encoded) <= 65536, \"bounded custody result marker\")\n        print(\"P196_NATIVE47_ARCHIVE_CUSTODY_RESULT_BASE64=\" + encoded, flush=True)",
+      "after": "        result[\"deadline_policy\"] = {\n            \"cooperative_seconds\": LIMITS[\"controller_wall_seconds\"],\n            \"scope\": \"Whole main through final archive hash and receipt preparation; checked after final writes and serialization.\",\n            \"archive_hash_seconds_per_pass\": LIMITS[\"hash_wall_seconds\"],\n            \"hard_outer_minutes_including_stdout\": LIMITS[\"outer_wall_minutes\"]\n        }\n        try:\n            atomic_json(output / \"HTTP_READS.json\", HTTP_READS)\n            atomic_json(output / \"RESULT.json\", result)\n            encoded = base64.b64encode((output / \"RESULT.json\").read_bytes()).decode()\n            require(len(encoded) <= 65536, \"bounded custody result marker\")\n            require(time.monotonic() <= controller_deadline, \"post-finalization controller deadline\")\n        except BaseException as error:\n            exit_code = 2\n            result[\"status\"] = \"STOPPED_WITH_PRESERVED_ARCHIVE_AND_PUBLICATION_JOURNAL\"\n            result[\"finalization_failure\"] = {\n                \"type\": type(error).__name__, \"complete_receipt_success_revoked\": True,\n                \"archive_and_publication_journal_preserved\": True\n            }\n            atomic_json(output / \"HTTP_READS.json\", HTTP_READS)\n            atomic_json(output / \"RESULT.json\", result)\n            encoded = base64.b64encode((output / \"RESULT.json\").read_bytes()).decode()\n            require(len(encoded) <= 65536, \"bounded stopped custody result marker\")\n        print(\"P196_NATIVE47_ARCHIVE_CUSTODY_RESULT_BASE64=\" + encoded, flush=True)",
+      "count": 1
+    },
+    {
+      "label": "hash failure revokes complete status",
+      "before": "                result[\"retained_archive_hash_failure\"] = {\"type\": type(error).__name__,\n                                                           \"file_preserved\": True}\n                exit_code = 2",
+      "after": "                result[\"retained_archive_hash_failure\"] = {\"type\": type(error).__name__,\n                                                           \"file_preserved\": True,\n                                                           \"complete_receipt_success_revoked\": True}\n                result[\"status\"] = \"STOPPED_WITH_PRESERVED_ARCHIVE_AND_PUBLICATION_JOURNAL\"\n                exit_code = 2",
+      "count": 1
+    }
+  ],
+  "whole_inverse_exact": true,
+  "bounded_pin_file_source": {
+    "git_blob": "51076e9bfee26878b039f3832278c354416e2f7d",
+    "bytes": 23980,
+    "sha256": "f57a652b7c9ab7298c28b07efb2682145af7cfe67fb8a42cbeb3b0df5ed4f103"
+  },
+  "scope_unchanged": true,
+  "limits_unchanged": {
+    "maximum_log_bytes": 33554432,
+    "stream_wall_seconds": 180,
+    "http_timeout_seconds": 30,
+    "metadata_bytes": 2097152,
+    "hash_wall_seconds": 60,
+    "address_space_bytes": 2147483648,
+    "fixture_wall_seconds": 120,
+    "outer_wall_minutes": 20,
+    "job_wall_minutes": 30,
+    "chunk_bytes": 65536,
+    "maximum_archive_entries": 64,
+    "maximum_uncompressed_bytes": 33554432,
+    "maximum_member_bytes": 20971520,
+    "text_part_bytes": 524288,
+    "maximum_network_requests": 160,
+    "maximum_git_blob_writes": 64,
+    "maximum_blob_response_bytes": 46137344,
+    "controller_wall_seconds": 1080
+  },
+  "description": "Enforce the60-second initial/final archive-hash passes and the1080-second cooperative whole-main deadline after final receipt writes and serialization. Late finalization revokes rc0 and writes a stopped receipt. The20-minute outer process limit covers remaining stdout delivery.",
+  "native_or_payload_invocations": 0
+}
