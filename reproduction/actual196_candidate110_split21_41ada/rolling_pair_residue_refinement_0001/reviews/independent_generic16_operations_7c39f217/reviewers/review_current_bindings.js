@@ -1,0 +1,151 @@
+function reviewGeneric16CurrentBindings(bundle,H,gitTree) {
+  const {I,R,DR,M,outer,context}=bundle;
+  const v=p=>I[p].value, raw=p=>I[p].raw, pin=p=>I[p]?.pin || files[p];
+  const files=Object.fromEntries(M.files.map(x=>[x.path,x]));
+  const canon=x=>x===undefined?"<undefined>":JSON.stringify(sort(x));
+  function sort(x){if(Array.isArray(x))return x.map(sort);if(x&&typeof x==="object")return Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])]));return x;}
+  const checks=[];
+  function eq(id,a,b,evidence){checks.push({id,pass:canon(a)===canon(b),actual:a===undefined?"<undefined>":a,expected:b===undefined?"<undefined>":b,evidence});}
+  const yes=(id,a,evidence)=>eq(id,!!a,true,evidence);
+  const identity=x=>x?{bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob}:null;
+  const plain=x=>({path:x.path,sha256:x.sha256,bytes:x.bytes});
+  const sortedRows=xs=>xs.map(plain).sort((a,b)=>a.path.localeCompare(b.path));
+  const plan=v("plan.json"), req=v("requirements.json"), inv=v("compile_source/harness/import_inventory.json"), exe=v("compile_source/harness/execution_inputs.json");
+  const sourcePath="compile_source/RollingPairResidueMemory0001.lean.txt", source=pin(sourcePath), sourceRaw=raw(sourcePath);
+  const sInv=v("reference/accepted_source_inventory.json"), accepted=v("accepted_imports.json"), shape=v("expected_official_protection_shape.json");
+  const index=v("checkout_payload_index.json"), transport=v("checkout_transport_contract.json"), parent=v("history/parent_source_inventory.json");
+  const contract=v("compile_source/first_compile_contract.json"), ep=v("compile_source/harness/endpoint_plan.json"), binding=v("dependency_binding.json");
+  const api=v("compile_source/independent_source_API_review.json"), rootApi=v("reference/current_Root_source_API_review.json"), acceptance=v("acceptance_contracts.json");
+  const config=v("metadata/current_construction_config.json"), budget=v("metadata/first_attempt_budget.json");
+  const scope=v("scope_and_acceptance_contract.json"), named=v("metadata/named_dispatch_fields.json"), dispatch=v("activation_dispatch_contract.json");
+  const donorInv=v("donor_inputs/expected/import_inventory.json"), donorReq=v("donor_inputs/expected/requirements.json"), donorManifest=v("donor_inputs/expected/source_manifest.json");
+  const donorFiles=Object.fromEntries(donorManifest.files.map(x=>[x.path,x]));
+  const ROOT="/workspace/scratch/41adaf5a294f", D=ROOT+"/rolling_pair_residue_memory_0001/first_compile", BASE=ROOT+"/anchored_successor_normalization/native/lean";
+  const MODULE="P196.FoldedDFAMonitor.NativeRefinements.RollingPairResidueMemory0001", NS="Agent104.DFASafety.NativeRefinements.RollingPairResidueMemory0001";
+  const endpointNames=["run_erasure","acceptance_iff","last_two_from_start","current_aliases_separated","original196_invariant_lifts"], endpoints=endpointNames.map(n=>NS+"."+n);
+  const sourceCommit="f4292057c4e32bd8ed85189901d77f004e0a20ab", sourcePrefix="reproduction/actual196_candidate110_split21_41ada/rolling_pair_residue_refinement_0001/source_preparation";
+  const branch="research/41ada-rolling-pair-residue-memory-0001-first-compile", workflow=".github/workflows/research-41ada-rolling-pair-residue-memory-0001-first-compile.yml";
+  const adoptedSource={bytes:6528,sha256:"58c09745da6f335e4d7f53f283ba2a6479f83776825a4ce338cc762bd7854d49",git_blob:"1e8af2fbb42937a437975330bf0da8f8b79a6fdd"};
+  eq("outer.commit",outer.commit.sha,context.commit,"retained immutable commit metadata");
+  eq("outer.root",outer.commit.tree.sha,context.root_tree,"retained immutable commit metadata");
+  eq("outer.sole_parent",outer.commit.parents.map(x=>x.sha),["5e032d5dfd4645266cfbb97a39b101cc3059b2e8"],"retained immutable commit metadata");
+  eq("outer.owned_tree",outer.owned_tree.sha,"4d93262d796d3b8307ca2027715c4e4db73a8a90","author immutable owned subtree");
+  eq("outer.tree_complete",outer.owned_tree.truncated,false,"retained tree");
+  const allRows=[...M.files,{path:"source_manifest.json",...bundle.manifestPin},{path:"review_request.json",...bundle.requestPin},{path:"owned_decoder/review_request.json",...bundle.decoderRequestPin}];
+  const treeFiles=outer.owned_tree.tree.filter(x=>x.type==="blob"), treeMap=Object.fromEntries(treeFiles.map(x=>[x.path,x]));
+  eq("outer.manifest_count",M.file_count,M.files.length,"current manifest");
+  eq("outer.total_path_count",treeFiles.length,330,"current tree");
+  eq("outer.manifest_path_set",Object.keys(treeMap).sort(),allRows.map(x=>x.path).sort(),"current tree and manifest plus outer descriptors");
+  for(const row of allRows)eq("outer.path."+row.path,{git_blob:treeMap[row.path]?.sha,bytes:treeMap[row.path]?.size,mode:treeMap[row.path]?.mode},{git_blob:row.git_blob,bytes:row.bytes,mode:"100644"},"current immutable tree");
+  eq("source.exact",identity(source),adoptedSource,"accepted target bytes");
+  eq("source.parent_commit",parent.commit,sourceCommit,"current source custody inventory");
+  eq("source.parent_prefix",parent.prefix,sourcePrefix,"source inventory and plan");
+  eq("source.parent_prefix_plan",plan.parent_source_prefix,sourcePrefix,"current plan");
+  eq("source.parent_inventory_pin",plan.parent_source_inventory_sha256,pin("history/parent_source_inventory.json").sha256,"current raw inventory");
+  eq("source.parent_owned",outer.source_parent_directory.find(x=>x.path===sourcePrefix)?.sha,outer.source_owned_tree.sha,"commit-bound source directory");
+  eq("source.parent_tree_complete",outer.source_owned_tree.truncated,false,"source tree");
+  const sourceTree=Object.fromEntries(outer.source_owned_tree.tree.filter(x=>x.type==="blob").map(x=>[x.path,x]));
+  eq("source.parent_count",[parent.file_count,parent.files.length,plan.parent_source_files,Object.keys(sourceTree).length],[20,20,20,20],"complete source directory");
+  for(const row of parent.files)eq("source.parent_file."+row.path,{git_blob:sourceTree[row.path]?.sha,bytes:sourceTree[row.path]?.size},{git_blob:row.git_blob,bytes:row.bytes},"current source directory");
+  eq("source.parent_name_set",Object.keys(sourceTree).sort(),parent.files.map(x=>x.path).sort(),"no omitted source sibling");
+  eq("source.direct_imports",Array.from(sourceRaw.matchAll(/^import (P196\.[^\s]+)$/gm),x=>x[1]),["P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"],"unchanged source");
+  eq("source.axiom_prints",Array.from(sourceRaw.matchAll(/^#print axioms (.+)$/gm),x=>x[1]).map(x=>x.includes(".")?x:NS+"."+x),endpoints,"existing source print commands");
+  eq("source.fresh_audit_query",plan.fresh_imported_audit_query,"import "+MODULE+"\n"+endpoints.map(e=>"#print axioms "+e+"\n").join(""),"future fresh imported query");
+  eq("source.endpoint_plan",ep.endpoints.map(x=>x.qualified_name),endpoints,"current endpoint plan");
+  eq("source.endpoint_short_names",ep.endpoints.map(x=>x.name),endpointNames,"current endpoint plan");
+  for(const [key,expected] of Object.entries(acceptance.source_api.required_fields))eq("api.peer_selector."+key,api[key],expected,"current exact accepted peer; no old theorem checks replayed");
+  for(const [key,expected] of Object.entries(acceptance.Root_source_api.required_fields))eq("api.Root_selector."+key,rootApi[key],expected,"current exact Root adoption");
+  eq("api.peer_pin",identity(pin("compile_source/independent_source_API_review.json")),identity(R.source_API.record),"current raw peer");
+  eq("api.Root_pin",identity(pin("reference/current_Root_source_API_review.json")),identity(R.Root_source_API.record),"current raw adoption");
+  eq("api.current_Root_commit",plan.Root_source_API_commit,R.Root_source_API.commit,"current Root selector");
+  eq("api.Root_source",rootApi.source,adoptedSource,"current Root accepted source");
+  eq("api.peer_source",api.generic_source,adoptedSource,"current independent accepted source");
+  eq("api.Root_peer",identity(rootApi.independent_review),identity(pin("compile_source/independent_source_API_review.json")),"current Root source peer link");
+  eq("api.source_status",rootApi.source_status,"UNCOMPILED","source-only adoption");
+  eq("api.numeric_gap",rootApi.numeric_to_typed_correspondence,"PENDING_INHERITED_GAP","scope retained");
+  eq("api.explicit_hypotheses",rootApi.conditional_premises,["Agent104.DFASafety.FinitePrefixCertificate.Closed M","Agent104.DFASafety.FinitePrefixCertificate.Safe M","M.accepts ⟨[7], some 18⟩"],"scope retained");
+  eq("imports.exact_donor_rows",inv.modules,donorInv.modules,"unchanged accepted imports, no recompile");
+  eq("imports.current_source_rows",sInv.modules,inv.modules,"current inventory");
+  eq("imports.accepted_peer_rows",api.generic_import_projection.retained_modules,inv.modules,"accepted exact source review projection");
+  eq("imports.counts",[inv.modules.length,inv.accepted_dependency_modules,inv.required_dependency_modules,inv.prospective_total_module_closure,inv.pending_full_dependency_modules],[13,13,13,14,0],"current dependency counts");
+  eq("imports.source_inventory_digest",inv.source_inventory_sha256,pin("reference/accepted_source_inventory.json").sha256,"current source inventory");
+  eq("imports.aliases",inv.source_path_aliases,[],"exact canonical import paths");
+  const importedByName=Object.fromEntries(inv.modules.map(x=>[x.module,x])), reached=new Set(), todo=[...inv.direct_p196_imports];
+  while(todo.length){const n=todo.pop();if(reached.has(n))continue;reached.add(n);if(importedByName[n])todo.push(...importedByName[n].direct_p196_imports);}
+  eq("imports.exact_transitive_closure",Array.from(reached).sort(),Object.keys(importedByName).sort(),"13 actual inventory rows");
+  yes("imports.target_not_imported",!reached.has(MODULE),"new target only");
+  const importFiles=inv.modules.flatMap(row=>["source","object"].map(role=>({path:ROOT+"/"+row[role],sha256:row[role+"_sha256"],bytes:row[role+"_bytes"]})));
+  eq("imports.protected_pair_receipt",sortedRows(accepted.protected_files),sortedRows(importFiles),"accepted unchanged pair receipt");
+  eq("imports.accepted_receipt_donor_pin",identity(files["accepted_imports.json"]),identity(donorFiles["accepted_imports.json"]),"retained historical schema and digest remain valid");
+  eq("imports.binding_module_pins",binding.accepted_module_pins,Object.fromEntries(inv.modules.map(r=>[r.module,{source:r.source_sha256,object:r.object_sha256}])),"current binding");
+  eq("requirements.unique_paths",new Set(req.destinations.map(x=>x.path)).size,35,"current restoration");
+  eq("requirements.counts",[req.required_paths,req.destinations.length,req.distinct_payloads,Object.keys(req.contents).length],[35,35,35,35],"current restoration");
+  eq("requirements.byte_sum",req.required_bytes,req.destinations.reduce((s,x)=>s+x.bytes,0),"exact current destination sum");
+  eq("requirements.unique_byte_sum",req.unique_bytes,Object.values(req.contents).reduce((s,x)=>s+x.bytes,0),"exact current locator sum");
+  eq("requirements.execution_input_map",sortedRows(exe.protected_files),sortedRows(req.destinations),"complete original map");
+  eq("requirements.shape_fixed",sortedRows(shape.original_fixed_files),sortedRows(req.destinations),"current official fixed identities, including seven target-evidence rows");
+  eq("requirements.shape_paths",shape.original_fixed_paths.slice().sort(),req.destinations.map(x=>x.path).sort(),"current shape path set");
+  eq("requirements.shape_counts",[shape.original_fixed_count,shape.newly_bound_count,shape.expected_complete_count,shape.newly_bound_paths.length],[35,23,58,23],"exact additive official protection");
+  const rmap=Object.fromEntries(req.destinations.map(x=>[x.path,x])), donorMap=Object.fromEntries(donorReq.destinations.map(x=>[x.path,x]));
+  for(const row of importFiles){eq("requirements.import."+row.path,plain(rmap[row.path]),row,"current exact accepted pair");eq("requirements.import_locator."+row.path,req.contents[row.sha256],donorReq.contents[row.sha256],"unchanged accepted provider locator");}
+  for(const row of donorReq.destinations.slice(26,28))eq("requirements.tool."+row.path,rmap[row.path],row,"unchanged compiler/checker executable pins");
+  for(const row of req.destinations){
+    const c=req.contents[row.content_key];
+    eq("requirements.locator_identity."+row.path,c?{sha256:c.sha256,bytes:c.bytes}:null,{sha256:row.sha256,bytes:row.bytes},"current locator matches destination");
+    eq("requirements.content_key."+row.path,row.content_key,row.sha256,"complete content index");
+    if(c?.package_path)eq("requirements.evidence_origin."+row.path,{git_blob:c.blob,sha256:c.sha256,bytes:c.bytes},identity(files[c.package_path]),"current package evidence locator");
+  }
+  eq("requirements.target_object_absent",req.new_target_object_in_inputs,false,"no preexisting target object");
+  const expectedEvidence=[["accepted_imports.json","accepted_imports.json"],["accepted_dependencies/accepted_source_inventory.json","reference/accepted_source_inventory.json"],["accepted_dependencies/native_cnf_verification.json","reference/native_cnf_verification.json"],["accepted_dependencies/native_cnf_canonical_summary.json","reference/native_cnf_canonical_summary.json"],["source_api_review.json","compile_source/independent_source_API_review.json"],["source_Root_API_review.json","reference/current_Root_source_API_review.json"],["reviewed_input/RollingPairResidueMemory0001.lean.txt",sourcePath]];
+  for(const [dest,p] of expectedEvidence)eq("requirements.current_evidence."+dest,plain(rmap[D+"/"+dest]),{path:D+"/"+dest,sha256:files[p].sha256,bytes:files[p].bytes},"seven exact current or retained evidence rows");
+  eq("checkout.count",[index.entries.length,index.entry_count,plan.checkout_payload_count],[20,20,20],"current checkout");
+  const checkoutRows=index.entries.map(r=>({path:r.sha256,mode:"100644",...r})), checkoutTree=gitTree(checkoutRows,H).sha;
+  eq("checkout.tree",checkoutTree,index.git_tree,"computed Git tree identity of current checkout descriptors");
+  eq("checkout.plan_tree",plan.checkout_payload_tree,checkoutTree,"current plan tree");
+  eq("checkout.total",index.total_payload_bytes,index.entries.reduce((s,x)=>s+x.bytes,0),"exact current checkout sum");
+  eq("checkout.maximum",index.maximum_payload_bytes,Math.max(...index.entries.map(x=>x.bytes)),"exact current max");
+  eq("checkout.fixed_scalars",[index.total_payload_bytes,index.maximum_payload_bytes],[1252408,800836],"current executable fixed gates");
+  eq("checkout.origin_requirements",{bytes:index.origin_requirements.bytes,sha256:index.origin_requirements.sha256},{bytes:pin("requirements.json").bytes,sha256:pin("requirements.json").sha256},"current index input identity");
+  const gitContents=Object.values(req.contents).filter(x=>x.kind==="git_blob").map(x=>({git_blob:x.blob,sha256:x.sha256,bytes:x.bytes})).sort((a,b)=>a.sha256.localeCompare(b.sha256));
+  eq("checkout.exact_git_content_projection",index.entries.slice().sort((a,b)=>a.sha256.localeCompare(b.sha256)),gitContents,"all 20 current immutable Git payloads");
+  for(const row of index.entries)eq("checkout.alias."+row.sha256,identity(files["checkout_payloads/"+row.sha256]),identity(row),"exact checkout alias");
+  eq("checkout.transport",[transport.checkout.unique_payloads,transport.checkout.total_payload_bytes,transport.checkout.maximum_payload_bytes,transport.checkout.git_tree],[20,1252408,800836,checkoutTree],"current transport contract");
+  eq("checkout.fallback",transport.network_fallback,false,"no Git payload HTTP fallback");
+  eq("checkout.current_HTTP_calls",transport.git_payload_HTTP_calls,0,"inert transport");
+  for(const helper of Object.values(plan.bootstrap_helpers)){
+    eq("bootstrap.root."+helper.path,identity(files[helper.path]),identity(helper),"root helper alias");
+    eq("bootstrap.consumed."+helper.path,identity(files["helpers/"+helper.path]),identity(helper),"actual restorer helper path");
+    eq("bootstrap.accepted."+helper.path,identity(donorFiles[helper.path]),identity(helper),"unchanged accepted helper");
+  }
+  const currentDescriptors=[];
+  function descriptors(x,at){if(!x||typeof x!=="object")return; if(x.path&&files[x.path]&&x.sha256&&Number.isInteger(x.bytes))currentDescriptors.push({at,value:x});for(const[k,w]of Object.entries(x))if(w&&typeof w==="object")descriptors(w,at+"."+k);}
+  for(const p of ["plan.json","compile_source/first_compile_contract.json","dependency_binding.json","acceptance_contracts.json","checkout_transport_contract.json","scope_and_acceptance_contract.json","owned_decoder/binding_contract.json","original_intake_contract.json","stdout_export_contract.json"])descriptors(v(p),p);
+  for(const {at,value:x}of currentDescriptors){const expected=files[x.path];eq("descriptor."+at,{sha256:x.sha256,bytes:x.bytes,...(x.git_blob?{git_blob:x.git_blob}:{})},{sha256:expected.sha256,bytes:expected.bytes,...(x.git_blob?{git_blob:expected.git_blob}:{})},"current package descriptor");}
+  eq("dispatch.count",[named.field_count,named.bindings.length,dispatch.bindings.length],[27,27,27],"current named hash bindings");
+  eq("dispatch.current_contract",dispatch.bindings,named.bindings,"no stale dispatch descriptor");
+  for(const row of named.bindings){
+    eq("dispatch.pin."+row.field,identity(row.identity),identity(files[row.path]),"current exact file");
+    if(row.field!=="plan_sha256"&&row.field!=="source_manifest_sha256")eq("dispatch.plan."+row.field,plan[row.field],files[row.path].sha256,"plan current named digest");
+  }
+  for(const row of plan.compile_source_files)eq("compile_source_file."+row.path,identity(row),identity(files["compile_source/"+row.path]),"exact installer inputs");
+  const targetPath=BASE+"/"+MODULE.replaceAll(".","/")+".lean", stage="/tmp/p196_rolling_pair_residue_memory_0001_first_compile_staging/RollingPairResidueMemory0001/attempt_0001";
+  const expectedNew=[targetPath,targetPath.slice(0,-5)+".olean",...["receipt.json","started.json","source.lean.snapshot","module.olean","compiler.log","mirrors.json"].map(s=>stage+"/"+s),...["hosted_first_compile/compiled_only_report.json","hosted_first_compile/compile_invocation.json","first_compile_installation.json","harness/compile_new_module.py","harness/execution_inputs.json","harness/import_inventory.json","harness/endpoint_plan.json","first_compile_contract.json","hosted_runtime/NATIVE_RUNTIME_READY.json"].map(s=>D+"/"+s),...["plan.json","source_manifest.json","dispatch.json","independent_hosted_review.json","official/run_same_object.py","official/replay_owned_module.py"].map(s=>"$GITHUB_WORKSPACE/"+context.prefix+"/"+s)];
+  eq("official.complete_new_path_projection",shape.newly_bound_paths.map(x=>x.path),expectedNew,"literal wrapper current_scope path list");
+  yes("official.new_identities_pending",shape.newly_bound_paths.every(x=>x.bytes===null&&x.sha256===null),"future same-object receipts remain unbound");
+  const futureNulls=["actual_source_commit","actual_run_id","actual_job_id","actual_object","actual_compile_receipt","actual_kernel_receipt","actual_axiom_receipt"];
+  for(const [label,obj]of [["plan",plan],["request",R],["scope",scope]])for(const key of futureNulls)eq("future."+label+"."+key,obj[key],null,"no execution claim");
+  for(const [key,x]of Object.entries(rootApi.actual))eq("future.Root_API."+key,x,null,"accepted source-only Root API");
+  const resources={first_timeout_seconds:60,official_timeout_per_step:60,address_space_limit_bytes:8589934592,lean_threads:1,stack_kib:262144,warning_as_error:true,scheduled_proof_stage_budget_seconds:180,compile_child_outer_timeout_seconds:180,official_child_outer_timeout_seconds:180,per_attempt_maximum_seconds:1200};
+  for(const[k,x]of Object.entries(resources))eq("resource.plan."+k,plan[k],x,"bounded first attempt");
+  eq("resource.budget",[budget.first_compile_timeout_seconds,budget.same_object_kernel_timeout_seconds,budget.fresh_five_endpoint_audit_timeout_seconds,budget.address_space_limit_bytes,budget.lean_threads,budget.stack_kib,budget.warning_as_error],[60,60,60,8589934592,1,262144,true],"unmeasured source-only resource proposal");
+  eq("resource.actual_duration",budget.actual_duration,null,"no profiling claim");
+  eq("control.command",plan.compiler_command,["python3","-B","rolling_pair_residue_memory_0001/first_compile/harness/compile_new_module.py",MODULE,"--group","RollingPairResidueMemory0001","--seconds","60","--stack-kib","262144"],"one exact target compile");
+  eq("control.scope_statuses",[plan.required_review_status,plan.required_compile_status,plan.required_decoder_status],[R.required_status,R.required_compile_status,R.required_decoder_status],"consistent current acceptance statuses");
+  eq("control.plan_status_contract",plan.status,contract.status,"installer and coordinator status agreement");
+  eq("control.required_status_map",R.required_review_fields.status,R.required_status,"consumer PASS status, not inert plan status");
+  eq("control.decoder_status_map",DR.required_review_fields.status,DR.required_status,"decoder source PASS status");
+  eq("control.planned_stages",[plan.planned_new_target_compiles,plan.planned_same_object_kernel_replays,plan.planned_fresh_imported_axiom_audits,plan.planned_fresh_endpoint_count],[1,1,1,5],"single new target and same object");
+  eq("control.source_proof_status",plan.source_proof_status,"UNCOMPILED","source-only review");
+  eq("control.no_pending_imports",plan.mathematical_pending_imports,[],"all current 13 imports genuinely accepted");
+  return {schema:"p196.frontier.generic16.current_binding_comparisons.v1",status:checks.some(x=>!x.pass)?"FINDINGS":"PASS",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,reviewed_commit:context.commit,subject_evaluations:0,old_comparisons_replayed:0,derived:{module:MODULE,namespace:NS,source:adoptedSource,endpoint_names:endpointNames,endpoints,source_commit:sourceCommit,source_prefix:sourcePrefix,branch,workflow,accepted_imports:inv.modules.length,restoration_paths:req.destinations.length,compile_protections:req.destinations.length+1,official_protections:expectedNew.length+req.destinations.length,checkout_payloads:index.entries.length,checkout_bytes:index.total_payload_bytes,checkout_maximum:index.maximum_payload_bytes,checkout_tree:checkoutTree}};
+}
