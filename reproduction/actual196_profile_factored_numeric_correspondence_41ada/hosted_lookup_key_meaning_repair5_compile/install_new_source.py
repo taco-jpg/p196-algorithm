@@ -3,7 +3,7 @@ import hashlib,json,os
 R=Path('/workspace/scratch/41adaf5a294f');D=R/'profile_factored_numeric_correspondence/lookup_key_meaning_repair5_compile';P=D/'compile_preparation';B=R/'anchored_successor_normalization/native/lean';target=B/'P196/FoldedDFAMonitor/AnchoredReachableOrder/ProfileFactoredNumericCorrespondence.lean'
 def sha(p):
  with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
-contract_path=P/'first_compile_contract.json';contract_raw=contract_path.read_bytes();assert hashlib.sha256(contract_raw).hexdigest()=='6797146fa8fc742c0746d97017c9e9b98b499c14af606acf95be52cb8029d11a';contract=json.loads(contract_raw)
+contract_path=P/'first_compile_contract.json';contract_raw=contract_path.read_bytes();assert hashlib.sha256(contract_raw).hexdigest()=='fbc48b17ac12c79f83af7145da1f8f5f062fde75dc4a4b8922c73f72a6c1f314';contract=json.loads(contract_raw)
 assert contract['schema']=='p196-profile-factored-numeric-correspondence-new-compile-contract-v1' and contract['status']=='BOUND_MATERIAL_LOOKUP_REPAIRED_SOURCE_FIRST_COMPILE_PENDING_REVIEW' and contract['source_boundary_commit']=='394edfc9973684d8f4f7120af590a9fcb8cc383d'
 assert contract['source_review_sha256']=='2e115d347330cf75cc3f2abc2ddd43fc98f2323b6381add33d1c9eedbe512d80' and type(contract['protected_paths']) is int and contract['protected_paths']==2461
 for name,key in [('harness/compile_new_module.py','harness_sha256'),('harness/execution_inputs.json','execution_inputs_sha256'),('harness/import_inventory.json','inventory_sha256'),('harness/endpoint_plan.json','endpoint_plan_sha256')]:assert sha(P/name)==contract[key]
