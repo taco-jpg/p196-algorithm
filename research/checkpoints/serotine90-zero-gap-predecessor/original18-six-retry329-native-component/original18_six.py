@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 ENGINE = {"bytes":47799,"sha256":"bc9ebea157b0263c56fbfacca2f4853e898ee469d3cf07aa11d98a98ddc46a4e","git_blob":"c7b3fb7c2c39b77bf8826d68fd4e8aa46ac2e29a"}
 EXPORTER = {"bytes":7128,"sha256":"2554ea900f5dba20e27b8a5f60ce6cc734545da98344c0b0fb92a72c4bc757a6","git_blob":"690777b2d99c3ea6284581dbe5f4f1c423d58e91"}
 RUNTIME_HELPER = {"bytes":63641,"sha256":"ecd676641210abc33ee21981c1dfbf8a614ca1e5c703d9b765788466def6a250","git_blob":"9508f5a49a780be7e3a6f3bc698c6cf46ebae62c"}
-SPEC = {"bytes":332103,"sha256":"919421c85481053446961faf5f39330fe9f797b0a49a597e2c8b61f4b5b51307","git_blob":"83314a1e69e47a49ae4be9b0483ce79b9e82fdfc"}
+SPEC = {"bytes":332202,"sha256":"40c1bcf1c1bc3bd733ab68f75534053cf03f0066f277cc885fba511b4da95fda","git_blob":"7ce90f1fe9f715e2cd31546b46e1b6d1ad1eeada"}
 
 
 def require(value, message):
@@ -130,6 +130,7 @@ def load_spec():
             "Wrong original329 authority or exact repaired source selection")
     require(budget["aggregate_debit"] == {"wall_seconds": 76, "cpu_seconds": 76}
             and budget["original_aggregate_caps"] == {"wall_seconds": 1800, "cpu_seconds": 1800}
+            and budget["cumulative_native_group_caps"] == {"wall_seconds": 1200, "cpu_seconds": 1200}
             and spec["limits"]["overall_wall_seconds"] == 1800
             and spec["limits"]["overall_cpu_seconds"] == 1800
             and budget["prior_cpu_is_measured"] is False
@@ -468,11 +469,14 @@ class OriginalSix(g.StandaloneGate):
 
     def remaining(self):
         wall, cpu = super().remaining()
+        group = self.scope["retry_budget"]["cumulative_native_group_caps"]
+        wall = min(wall, group["wall_seconds"] - (self.limits["overall_wall_seconds"] - wall))
+        cpu = min(cpu, group["cpu_seconds"] - (self.limits["overall_cpu_seconds"] - cpu))
         debit = self.scope["retry_budget"]["aggregate_debit"]
         wall -= debit["wall_seconds"]
         cpu -= debit["cpu_seconds"]
-        require(wall > 0, "Original329 plus current attempt exhausted the original wall ceiling")
-        require(cpu >= 1, "Original329 conservative debit plus current CPU exhausted the original ceiling")
+        require(wall > 0, "Original329 plus current attempt exhausted the cumulative native-group wall ceiling")
+        require(cpu >= 1, "Original329 conservative debit plus current CPU exhausted the cumulative native-group ceiling")
         return wall, cpu
 
     def validate_prior_cost(self):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Complete parameterized six-retry adapter. Actual future A0 authority remains unbound."""
+"""Complete six-retry adapter bound to failed actual336 custody; current execution remains unbound."""
 from pathlib import Path
 import ast
 import importlib.util
@@ -13,7 +13,7 @@ import zipfile
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve(strict=True).parent
-SPEC_GIT = "ca3ee4d431f4924d368d223de0fe8692099cc0e6"
+SPEC_GIT = "25bfa42434c0dbbeaaca9eb0cc6a76445fd223d0"
 FUTURE_A0_ADAPTER_IMPLEMENTED = True
 TRANSPORT = {"bytes":80530,"computed_git_blob":"cfacdfe98ddd58095f33d78d23ab0fdf83ac8ed5","sha256":"1d0908a8bb77914fab811c0dc7954345f9b13844c4b0d734df4f7c4896b2f12f"}
 
@@ -52,9 +52,9 @@ def load_spec():
     require(rec["computed_git_blob"] == SPEC_GIT
             and spec["schema"] == "p196-original18-six-retry-future-a0-host-spec-v1"
             and spec["repository"] == "taco-jpg/p196-algorithm", "Wrong exact parameterized six retry specification")
-    require(spec["component"]["controller"]["computed_git_blob"] == "8dd1ac74f263300182127dba09a48a9d2aef32da"
-            and spec["component"]["spec"]["computed_git_blob"] == "83314a1e69e47a49ae4be9b0483ce79b9e82fdfc"
-            and spec["component"]["binding_template"]["computed_git_blob"] == "488026762ac4fdaedbdd06626283d697aa218e01",
+    require(spec["component"]["controller"]["computed_git_blob"] == "ed81be1e6b1a41059ffdb9cad89f7b26a0683e56"
+            and spec["component"]["spec"]["computed_git_blob"] == "7ce90f1fe9f715e2cd31546b46e1b6d1ad1eeada"
+            and spec["component"]["binding_template"]["computed_git_blob"] == "4948e2a9c02765d7edc88711ce6feeecb584f69d",
             "Frozen reviewed six retry component changed")
     require(spec["counts"] == {"base_parent_objects":25,"base_parent_context_files":60,"individually_admitted_supplier_objects":3,"retained_objects":28,"retained_context_files":71,"new_source_compiles":6,"new_object_replays":6,"new_full_audits":6,"new_full_endpoints":8,"explicit_arguments":114,"native_stages":18,"initial_context_files":83,"final_objects":34,"final_context_files":89,"accepted_dependency_compiles":0,"accepted_dependency_replays":0,"accepted_dependency_audits":0,"infrastructure_compiles":0,"canonical_ledger_entries_added":0,"current_job_metadata_requests":1,"compact_archive_endpoint_requests":1,"compact_storage_transfers":1,"historical_archive_requests":0} and len(spec["source_files"]) == 42,
             "Wrong exact six retry context, input closure or stage scope")
