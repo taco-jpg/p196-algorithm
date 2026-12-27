@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.BEleventhGrowthRelation
+#print axioms Direct196Overflow.BEleventhGrowthRelation.finite_forbidden_eleventh_prefixes
+#print axioms Direct196Overflow.BEleventhGrowthRelation.literal_eleventh_growth_rule
+#print axioms Direct196Overflow.BEleventhGrowthRelation.eleventh_growth_balance

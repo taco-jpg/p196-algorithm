@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.BNinthGrowthRelation
+#print axioms Direct196Overflow.BNinthGrowthRelation.finite_forbidden_ninth_prefixes
+#print axioms Direct196Overflow.BNinthGrowthRelation.literal_ninth_growth_rule
+#print axioms Direct196Overflow.BNinthGrowthRelation.ninth_growth_complement

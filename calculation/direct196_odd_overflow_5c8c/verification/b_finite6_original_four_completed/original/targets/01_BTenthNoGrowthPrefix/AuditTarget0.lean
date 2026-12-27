@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.BTenthNoGrowthPrefix
+#print axioms Direct196Overflow.BTenthNoGrowthPrefix.finite_allowed_ninth_tenth_prefix_empty
+#print axioms Direct196Overflow.BTenthNoGrowthPrefix.growing_tenth_four_columns_impossible

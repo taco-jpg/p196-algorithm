@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.BGrowingYThirteenObstruction
+#print axioms Direct196Overflow.BGrowingYThirteenObstruction.finite_thirteen_growing_y_prefix_empty
+#print axioms Direct196Overflow.BGrowingYThirteenObstruction.growing_y_thirteen_five_columns_impossible
