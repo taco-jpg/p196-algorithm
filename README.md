@@ -34,4 +34,8 @@ Root301 retains assembly fence 16, transport fence 18 and physical-organization 
 
 Completion still requires the actual successful FULL result and independent intake, eight native outputs, three pending document adoptions, seventeen accounting outputs, independent actual final-tree review, all eleven final gates, non-forced main publication and inspection of the published physical tree. `CHECKPOINT.json` contains exact active pointers, historical snapshots, outstanding obligations and all preserved artifact identities.
 
-This checkpoint retains all 1,266 preceding artifacts and adds 118, for 1384 artifacts. All source/data approvals are limited to their recorded scope. No P196 theorem or publication success is claimed.
+The accounting recipe's three stale prose identifiers are corrected in `bdf92c44416a5e30f957784f00ca788a29d2ad6d`, with exact active selector `6a08c29b4bce082e599f58c06bb2fcf909af388a`. The narrow independent addendum `217eee69ee73c9728b50ad9cbae62f862e140976` confirms that all structured data, code, budgets, counts and future null fields are preserved.
+
+The next collector's late original receipts require one separately authorized acquisition of its own new custody-backup artifact. The existing postcapture reader binds the old subject and therefore needs an independently reviewed finite subject-selector successor after the new collector metadata is genuine; old originals must not be reacquired. This does not add native proof inputs or replay credit, and it does not require a recursive reader chain.
+
+This checkpoint retains all 1,384 preceding artifacts and adds 8, for 1,392 artifacts. All source/data approvals are limited to their recorded scope. No P196 theorem or publication success is claimed.
