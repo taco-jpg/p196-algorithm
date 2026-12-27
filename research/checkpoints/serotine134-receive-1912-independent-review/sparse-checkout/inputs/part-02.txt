@@ -1,0 +1,420 @@
+2.py",
+          "display_title": "receive_1912.py"
+        },
+        "isError": false
+      },
+      "body": "\"\"\"Receive one already-accepted original object. No Lean or verifier process.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport base64, hashlib, io, json, os, re, stat, subprocess, sys, urllib.error, urllib.parse, urllib.request, zipfile\n\nHERE = Path(__file__).resolve().parent\nROOT = Path(os.environ[\"GITHUB_WORKSPACE\"])\nOUT = Path(os.environ[\"RUNNER_TEMP\"]) / \"r95-receive-1912\"\nREPO = \"taco-jpg/p196-algorithm\"\nCONFIG = HERE / \"RECEIVE_PLAN.json\"\nSTATE = {\"status\": \"PREPARED\", \"original_download_requests\": 0, \"native_processes\": 0, \"accepted_proof_replays\": 0, \"ref_mutations\": 0}\nTOKEN = os.environ.get(\"GITHUB_TOKEN\", \"\")\nSAFE_HEADERS = {\"Accept\": \"application/vnd.github+json\", \"X-GitHub-Api-Version\": \"2022-11-28\", \"User-Agent\": \"p196-single-original-receiving\"}\n\ndef require(condition, message):\n    if not condition:\n        raise RuntimeError(message)\n\ndef sha(data):\n    return hashlib.sha256(data).hexdigest()\n\ndef git_blob(data):\n    return hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest()\n\ndef pins(data):\n    return {\"bytes\": len(data), \"sha256\": sha(data), \"git_blob\": git_blob(data)}\n\ndef json_bytes(value):\n    return (json.dumps(value, ensure_ascii=True, sort_keys=True, indent=2) + \"\\n\").encode()\n\ndef no_duplicates(items):\n    result = {}\n    for key, value in items:\n        require(key not in result, \"Duplicate JSON key\")\n        result[key] = value\n    return result\n\ndef parse(data):\n    return json.loads(data.decode(\"utf-8\"), object_pairs_hook=no_duplicates)\n\ndef bounded_read(stream, maximum):\n    chunks, size = [], 0\n    while True:\n        block = stream.read(min(1024 * 1024, maximum + 1 - size))\n        if not block:\n            return b\"\".join(chunks)\n        size += len(block)\n        require(size <= maximum, \"Input exceeds frozen size limit\")\n        chunks.append(block)\n\ndef rel(name):\n    require(isinstance(name, str) and bool(name) and \"\\0\" not in name and \"\\\\\" not in name, \"Invalid member spelling\")\n    path = PurePosixPath(name)\n    require(not path.is_absolute() and \"..\" not in path.parts and \".\" not in path.parts, \"Unsafe member path\")\n    require(str(path) == name.rstrip(\"/\") and name.rstrip(\"/\") != \"\", \"Noncanonical member path\")\n    return path\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, request, fp, code, message, headers, newurl):\n        return None\n\nOPENER = urllib.request.build_opener(NoRedirect())\n\ndef api(suffix, method=\"GET\", value=None, allow_artifact_redirect=False):\n    require(not suffix.startswith(\"/\") and \"..\" not in suffix, \"Invalid GitHub API suffix\")\n    if method != \"GET\":\n        require(method == \"POST\" and suffix in (\"git/blobs\", \"git/trees\", \"git/commits\"), \"Forbidden GitHub mutation\")\n    data = None if value is None else json_bytes(value)\n    headers = {**SAFE_HEADERS, \"Authorization\": \"Bearer \" + TOKEN}\n    if data is not None:\n        headers[\"Content-Type\"] = \"application/json\"\n    request = urllib.request.Request(\"https://api.github.com/repos/\" + REPO + \"/\" + suffix, data=data, method=method, headers=headers)\n    try:\n        return OPENER.open(request, timeout=60)\n    except urllib.error.HTTPError as exc:\n        if allow_artifact_redirect and exc.code in (301, 302, 303, 307, 308):\n            location = exc.headers.get(\"Location\", \"\")\n            parsed = urllib.parse.urlsplit(location)\n            hostname = parsed.hostname or \"\"\n            allowed_host = hostname.endswith(\".blob.core.windows.net\") or hostname.endswith(\".githubusercontent.com\")\n            require(parsed.scheme == \"https\" and allowed_host and not parsed.username and not parsed.password, \"Invalid artifact redirect destination\")\n            # No Authorization header crosses to the signed object URL.\n            anonymous = urllib.request.Request(location, headers={\"User-Agent\": SAFE_HEADERS[\"User-Agent\"]})\n            try:\n                return OPENER.open(anonymous, timeout=60)\n            except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError):\n                raise RuntimeError(\"Anonymous original transfer failed; no retry\") from None\n        raise RuntimeError(\"GitHub API request failed with HTTP \" + str(exc.code)) from None\n    except (urllib.error.URLError, TimeoutError):\n        raise RuntimeError(\"GitHub API request failed before completion; no retry\") from None\n\ndef api_json(suffix, method=\"GET\", value=None):\n    with api(suffix, method, value) as stream:\n        return parse(bounded_read(stream, 2 * 1024 * 1024))\n\ndef write_new(path, data):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(data)\n\ndef record_state():\n    OUT.mkdir(parents=True, exist_ok=True)\n    temporary = OUT / \"CUSTODY.json.tmp\"\n    temporary.write_bytes(json_bytes(STATE))\n    temporary.replace(OUT / \"CUSTODY.json\")\n\ndef actual_head():\n    return subprocess.check_output([\"git\", \"rev-parse\", \"HEAD\"], cwd=ROOT, text=True).strip()\n\ndef review_gate(config, head):\n    require(config[\"status\"] == \"FROZEN_ONE_ORIGINAL_RECEIVE\", \"Unarmed receiving plan\")\n    require(os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\", \"Push-only receiving\")\n    require(os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\", \"Receiving rerun forbidden\")\n    require(os.environ.get(\"GITHUB_REPOSITORY\") == REPO, \"Wrong repository\")\n    require(os.environ.get(\"GITHUB_REF_NAME\") == config[\"branch\"], \"Wrong execution branch\")\n    require(os.environ.get(\"GITHUB_SHA\") == head, \"Checkout/head mismatch\")\n    require(TOKEN != \"\", \"Missing authorized repository token\")\n    commit = api_json(\"git/commits/\" + head)\n    require(len(commit[\"parents\"]) == 1 and commit[\"parents\"][0][\"sha\"] == config[\"activation_base\"], \"Activation parent mismatch\")\n    require(re.fullmatch(r\"[0-9a-f]{40}\", config[\"reviewed_source_commit\"] or \"\") is not None, \"Missing immutable reviewed source\")\n    reviewers = set()\n    for role in (\"root_review\", \"independent_review\"):\n        expected = config[role]\n        require(isinstance(expected, dict) and expected.get(\"status\") == \"PASS\", \"Missing actual receiver review\")\n        path = rel(expected[\"path\"])\n        raw = subprocess.check_output([\"git\", \"show\", expected[\"commit\"] + \":\" + str(path)], cwd=ROOT)\n        require(pins(raw) == expected[\"pin\"], \"Review bytes changed\")\n        report = parse(raw)\n        require(report[\"status\"] == \"PASS\" and report[\"source_commit\"] == config[\"reviewed_source_commit\"], \"Review source mismatch\")\n        require(report[\"receiver_sha256\"] == sha((HERE / \"receive_1912.py\").read_bytes()), \"Receiver not reviewed\")\n        require(report[\"prepared_plan_sha256\"] == config[\"prepared_plan_sha256\"], \"Frozen plan does not bind reviewed plan\")\n        require(report[\"checks_failed\"] == 0 and report[\"checks_passed\"] > 0, \"Review has failed or missing checks\")\n        require(report[\"workflow_sha256\"] == sha((ROOT / rel(config[\"workflow_path\"])).read_bytes()), \"Workflow not reviewed\")\n        reviewers.add(report[\"reviewer\"])\n    require(len(reviewers) == 2, \"Two distinct receiver reviewers required\")\n    prepared = subprocess.check_output([\"git\", \"show\", config[\"reviewed_source_commit\"] + \":\" + str(CONFIG.relative_to(ROOT))], cwd=ROOT)\n    require(sha(prepared) == config[\"prepared_plan_sha256\"], \"Prepared plan pin mismatch\")\n    frozen = dict(config)\n    for key in (\"status\", \"activation_base\", \"reviewed_source_commit\", \"root_review\", \"independent_review\", \"prepared_plan_sha256\"):\n        frozen.pop(key, None)\n    original = parse(prepared)\n    for key in (\"status\", \"activation_base\", \"reviewed_source_commit\", \"root_review\", \"independent_review\", \"prepared_plan_sha256\"):\n        original.pop(key, None)\n    require(frozen == original, \"Nonbinding prepared-plan edit\")\n    saved_raw = subprocess.check_output([\"git\", \"show\", config[\"native_evidence_commit\"] + \":\" + str(rel(config[\"native_result\"][\"path\"]))], cwd=ROOT)\n    require(pins(saved_raw) == {k: config[\"native_result\"][k] for k in (\"bytes\", \"sha256\", \"git_blob\")}, \"Saved native result pin mismatch\")\n    saved = parse(saved_raw)\n    require(saved[\"transcript_valid\"] is True and saved[\"checks_failed\"] == 0 and saved[\"checks_passed\"] == 1277, \"Saved original parser result is not accepted\")\n    require(saved[\"identity\"][\"head\"] == config[\"original\"][\"head\"] and saved[\"identity\"][\"run_id\"] == config[\"original\"][\"run_id\"] and saved[\"identity\"][\"job_id\"] == config[\"original\"][\"job_id\"], \"Saved native identity differs\")\n    require(config[\"accepted_record\"] in saved[\"accepted\"] and config[\"module\"] in saved[\"verified_accepted_modules\"], \"Selected native record is not established\")\n    require(config[\"source_packet_commit\"] == config[\"accepted_record\"][\"original_source_packet_commit\"], \"Selected source packet differs\")\n\ndef verify_original_metadata(config):\n    original = config[\"original\"]\n    meta = api_json(\"actions/artifacts/\" + str(original[\"artifact_id\"]))\n    run = api_json(\"actions/runs/\" + str(original[\"run_id\"]))\n    jobs = api_json(\"actions/runs/\" + str(original[\"run_id\"]) + \"/jobs?filter=all&per_page=100\")\n    selected = [job for job in jobs[\"jobs\"] if job[\"id\"] == original[\"job_id\"]]\n    require(meta[\"id\"] == original[\"artifact_id\"] and meta[\"name\"] == original[\"artifact_name\"] and meta[\"expired\"] is False, \"Original artifact identity changed\")\n    require(meta[\"size_in_bytes\"] == original[\"zip_bytes\"] and meta[\"digest\"] == \"sha256:\" + original[\"zip_sha256\"], \"Original ZIP identity changed\")\n    require(meta[\"workflow_run\"][\"id\"] == original[\"run_id\"] and meta[\"workflow_run\"][\"head_sha\"] == original[\"head\"], \"Artifact run binding changed\")\n    require(run[\"id\"] == original[\"run_id\"] and run[\"head_sha\"] == original[\"head\"] and run[\"run_attempt\"] == original[\"run_attempt\"], \"Original run identity changed\")\n    require(run[\"status\"] == \"completed\" and run[\"conclusion\"] == \"failure\", \"Original run is not the preserved terminal\")\n    require(len(selected) == 1 and selected[0][\"run_id\"] == original[\"run_id\"] and selected[0][\"status\"] == \"completed\" and selected[0][\"conclusion\"] == \"failure\", \"Original job identity changed\")\n    return {\"artifact\": meta, \"run\": run, \"job\": selected[0]}\n\ndef receive(config):\n    original, limits = config[\"original\"], config[\"limits\"]\n    metadata = verify_original_metadata(config)\n    STATE.update({\"status\": \"IN_FLIGHT\", \"original\": original, \"original_download_requests\": 1, \"receiver_head\": actual_head()})\n    record_state()\n    # This is the sole original-archive request. No fallback or retry exists.\n    archive_path = OUT / \"ORIGINAL_ARTIFACT.zip\"\n    with api(\"actions/artifacts/\" + str(original[\"artifact_id\"]) + \"/zip\", allow_artifact_redirect=True) as stream, archive_path.open(\"xb\") as saved:\n        size = 0\n        while True:\n            block = stream.read(min(1024 * 1024, limits[\"max_zip_bytes\"] + 1 - size))\n            if not block:\n                break\n            saved.write(block)\n            saved.flush()\n            size += len(block)\n            require(size <= limits[\"max_zip_bytes\"], \"Original transfer exceeds frozen size limit; partial bytes retained\")\n    raw = archive_path.read_bytes()\n    STATE.update({\"status\": \"RECEIVED_VERIFYING\", \"actual_zip\": {\"bytes\": len(raw), \"sha256\": sha(raw)}})\n    record_state()\n    require(len(raw) == original[\"zip_bytes\"] and sha(raw) == original[\"zip_sha256\"], \"Actual original ZIP pin mismatch\")\n    members, inventory = {}, []\n    module = config[\"module\"]\n    path = module.replace(\".\", \"/\")\n    wanted = {\n        \"source\": \"actual-target-files/\" + path + \".lean\",\n        \"object\": \"actual-target-files/\" + path + \".olean\",\n        \"audit\": \"original-target-inputs/\" + module + \"/audit.lean.txt\",\n        \"accepted_record\": \"accepted-modules/\" + module + \".json\",\n        \"dependency_context\": \"dependency-context.json\",\n        \"run_identity\": \"actual-run-identity.json\",\n        \"artifact_bindings\": \"artifact-bindings.json\",\n        \"compile_receipt\": \"stages/01-compile.json\",\n        \"replay_receipt\": \"stages/01-replay.json\",\n        \"audit_receipt\": \"stages/01-audit.json\",\n    }\n    with zipfile.ZipFile(io.BytesIO(raw)) as archive:\n        infos = archive.infolist()\n        require(len(infos) <= limits[\"max_archive_members\"], \"Excessive ZIP member count\")\n        names = [item.filename for item in infos]\n        require(len(set(names)) == len(names), \"Duplicate ZIP member\")\n        total = 0\n        for item in infos:\n            rel(item.filename)\n            mode = stat.S_IFMT(item.external_attr >> 16)\n            require(mode in (0, stat.S_IFREG, stat.S_IFDIR) and not item.flag_bits & 1, \"Special or encrypted ZIP member\")\n            require(item.file_size >= 0 and item.compress_size >= 0, \"Invalid ZIP size\")\n            total += item.file_size\n            inventory.append({\"path\": item.filename, \"bytes\": item.file_size, \"compressed_bytes\": item.compress_size, \"crc32\": item.CRC})\n        require(total <= limits[\"max_total_uncompressed_bytes\"], \"ZIP uncompressed size cap exceeded\")\n        selected_total = 0\n        for role, name in wanted.items():\n            info = archive.getinfo(name)\n            require(not info.is_dir() and info.file_size <= limits[\"max_selected_member_bytes\"], \"Invalid selected member size\")\n            with archive.open(info) as stream:\n                data = bounded_read(stream, min(info.file_size, limits[\"max_selected_member_bytes\"]))\n            require(len(data) == info.file_size, \"Truncated selected member\")\n            if role not in (\"source\", \"object\", \"audit\"):\n                require(len(data) <= limits[\"max_json_bytes\"], \"Selected JSON size cap exceeded\")\n            selected_total += len(data)\n            require(selected_total <= limits[\"max_selected_total_bytes\"], \"Selected data cap exceeded\")\n            members[role] = {\"member\": name, \"data\": data, \"pin\": pins(data)}\n    for role in (\"source\", \"audit\"):\n        require(members[role][\"pin\"] == config[role], \"Selected \" + role + \" pin mismatch\")\n    require({k: members[\"object\"][\"pin\"][k] for k in (\"bytes\", \"sha256\")} == config[\"object\"], \"Selected object pin mismatch\")\n    accepted = parse(members[\"accepted_record\"][\"data\"])\n    require(accepted == config[\"accepted_record\"], \"Original accepted record differs from preserved terminal\")\n    binding = parse(members[\"artifact_bindings\"][\"data\"])\n    require(binding[\"head\"] == original[\"head\"] and binding[\"mode\"] == \"standalone\", \"Original artifact bindings mismatch\")\n    for role, member in members.items():\n        if role != \"artifact_bindings\":\n            require(binding[\"files\"][member[\"member\"]] == {k: member[\"pin\"][k] for k in (\"bytes\", \"sha256\")}, \"Original member inventory mismatch\")\n    identity = parse(members[\"run_identity\"][\"data\"])\n    require(identity[\"source_commit\"] == original[\"head\"] and identity[\"github_run_id\"] == str(original[\"run_id\"]) and identity[\"github_run_attempt\"] == str(original[\"run_attempt\"]), \"Actual original run record mismatch\")\n    require(identity[\"mode\"] == \"standalone\" and identity[\"canonical_verifier_invoked\"] is False and identity[\"canonical_ledger_written\"] is False, \"Unexpected original acceptance mode\")\n    context = parse(members[\"dependency_context\"][\"data\"])\n    require(sha(members[\"dependency_context\"][\"data\"]) == accepted[\"dependency_context_sha256\"] and context[\"head\"] == original[\"head\"], \"Original context changed\")\n    require(context[\"old_module_count\"] == 6 and context[\"old_builds\"] == 0 and context[\"old_replays\"] == 0 and context[\"new_tool_builds\"] == 0, \"Original restoration mode changed\")\n    require(any(item[\"sha256\"] == accepted[\"checker\"][\"sha256\"] for item in context[\"toolchain\"].values()), \"Original official checker changed\")\n    for record, role, kind in zip(accepted[\"stage_receipts\"], (\"compile_receipt\", \"replay_receipt\", \"audit_receipt\"), (\"compile\", \"replay\", \"audit\")):\n        data = members[role][\"data\"]\n        require(sha(data) == record[\"sha256\"], \"Original stage receipt pin mismatch\")\n        stage = parse(data)\n        require(members[role][\"member\"] == \"stages/\" + record[\"name\"] + \".json\", \"Original stage filename differs\")\n        require(stage[\"module\"] == module and stage[\"kind\"] == kind and stage[\"status\"] == \"PASS\" and stage[\"returncode\"] == 0, \"Original stage failed\")\n        require(stage[\"timed_out\"] is False and stage[\"interrupted\"] is False and stage[\"failure\"] is None and stage[\"warning_seen\"] is False, \"Unclean original stage\")\n        require(stage[\"dependency_context_sha256\"] == accepted[\"dependency_context_sha256\"], \"Original stage context differs\")\n        require(stage[\"source_hashes_before\"][module] == config[\"source\"][\"sha256\"] and stage[\"source_hashes_after\"][module] == config[\"source\"][\"sha256\"], \"Original stage source differs\")\n        require(stage[\"object_hashes_after\"][module] == config[\"object\"], \"Original stage object differs\")\n        if kind != \"compile\":\n            require(stage[\"object_hashes_before\"][module] == config[\"object\"], \"Original same-object replay mismatch\")\n    require(accepted[\"canonical_replay_key\"] is None and accepted[\"canonical_verifier_invoked\"] is False and accepted[\"ledger_written\"] is False, \"Invented canonical acceptance\")\n    require(all(sorted(v) == [\"Classical.choice\", \"Quot.sound\", \"propext\"] for v in accepted[\"observed_axioms\"].values()), \"Unapproved original axiom\")\n    STATE.update({\"status\": \"VERIFIED\", \"zip\": {\"bytes\": len(raw), \"sha256\": sha(raw)}, \"selected_members\": {k: {\"member\": v[\"member\"], **v[\"pin\"]} for k, v in members.items()}, \"metadata_checked\": True, \"canonical_key\": None})\n    record_state()\n    write_new(OUT / \"ORIGINAL_METADATA.json\", json_bytes(metadata))\n    write_new(OUT / \"ZIP_INVENTORY.json\", json_bytes(inventory))\n    for role, item in members.items():\n        write_new(OUT / \"members\" / role, item[\"data\"])\n    return members\n\ndef publish_blob(data):\n    expected = git_blob(data)\n    result = api_json(\"git/blobs\", \"POST\", {\"content\": base64.b64encode(data).decode(\"ascii\"), \"encoding\": \"base64\"})\n    require(result[\"sha\"] == expected, \"Published Git blob differs\")\n    return expected\n\ndef publish_files(parent, base_tree, paths, message):\n    rows = []\n    for path, data in sorted(paths.items()):\n        rel(path)\n        rows.append({\"path\": path, \"mode\": \"100644\", \"type\": \"blob\", \"sha\": publish_blob(data)})\n    tree = api_json(\"git/trees\", \"POST\", {\"base_tree\": base_tree, \"tree\": rows})\n    commit = api_json(\"git/commits\", \"POST\", {\"message\": message, \"tree\": tree[\"sha\"], \"parents\": [parent]})\n    require(re.fullmatch(r\"[0-9a-f]{40}\", commit.get(\"sha\", \"\")) is not None, \"Missing actual publication commit\")\n    actual = api_json(\"git/commits/\" + commit[\"sha\"])\n    require(actual[\"tree\"][\"sha\"] == tree[\"sha\"] and [p[\"sha\"] for p in actual[\"parents\"]] == [parent], \"Actual publication metadata mismatch\")\n    return actual, rows\n\ndef publish(config, members):\n    head = actual_head()\n    base = api_json(\"git/commits/\" + head)\n    prefix = config[\"output_prefix\"]\n    files = {prefix + \"/members/\" + role: item[\"data\"] for role, item in members.items()}\n    for name in (\"CUSTODY.json\", \"ORIGINAL_METADATA.json\", \"ZIP_INVENTORY.json\"):\n        files[prefix + \"/\" + name] = (OUT / name).read_bytes()\n    core, rows = publish_files(head, base[\"tree\"][\"sha\"], files, \"research: preserve exactly received accepted1912 original members\")\n    STATE[\"data_core_commit\"] = core[\"sha\"]\n    record_state()\n    print(\"R95_RECEIVE1912_DATA_CORE \" + json.dumps({\"commit\": core[\"sha\"], \"tree\": core[\"tree\"][\"sha\"]}), flush=True)\n    descriptor = {\n        \"schema\": \"p196-verified-original-module-receiving-v1\", \"status\": \"VERIFIED\", \"module\": config[\"module\"],\n        \"original\": config[\"original\"], \"source\": members[\"source\"][\"pin\"], \"audit\": members[\"audit\"][\"pin\"], \"object\": members[\"object\"][\"pin\"],\n        \"accepted_record\": config[\"accepted_record\"], \"stage_receipts\": config[\"accepted_record\"][\"stage_receipts\"],\n        \"dependency_context\": members[\"dependency_context\"][\"pin\"], \"original_terminal\": config[\"terminal\"],\n        \"carrier\": {\"format\": \"immutable-git-members\", \"commit\": core[\"sha\"], \"tree\": core[\"tree\"][\"sha\"],\n                    \"members\": {role: {\"commit\": core[\"sha\"], \"path\": prefix + \"/members/\" + role, **item[\"pin\"], \"original_member\": item[\"member\"]} for role, item in members.items()}},\n        \"receiver\": {\"head\": head, \"run_id\": int(os.environ[\"GITHUB_RUN_ID\"]), \"run_attempt\": int(os.environ[\"GITHUB_RUN_ATTEMPT\"]), \"job\": os.environ[\"GITHUB_JOB\"]},\n        \"received_original_requests\": 1, \"accepted_proof_processes\": 0, \"native_processes\": 0, \"canonical_key\": None, \"ref_mutations\": 0,\n        \"original196_status\": \"UNDECIDED\", \"qualification\": \"Exact custody of an already accepted object; no new theorem or fresh Lean process.\"\n    }\n    write_new(OUT / \"VERIFIED1912.json\", json_bytes(descriptor))\n    final, final_rows = publish_files(core[\"sha\"], core[\"tree\"][\"sha\"], {prefix + \"/VERIFIED1912.json\": json_bytes(descriptor)}, \"research: bind immutable accepted1912 receiving descriptor\")\n    STATE.update({\"status\": \"CLOSED_VERIFIED_PUBLISHED\", \"descriptor_commit\": final[\"sha\"], \"descriptor_path\": prefix + \"/VERIFIED1912.json\", \"descriptor_pin\": pins(json_bytes(descriptor))})\n    record_state()\n    print(\"R95_RECEIVE1912_RESULT \" + json.dumps({\"status\": STATE[\"status\"], \"data_core\": core[\"sha\"], \"final_commit\": final[\"sha\"], \"tree\": final[\"tree\"][\"sha\"], \"descriptor_path\": STATE[\"descriptor_path\"], \"descriptor_pin\": STATE[\"descriptor_pin\"], \"original_requests\": 1, \"native_processes\": 0, \"ref_mutations\": 0}), flush=True)\n\ndef main():\n    require(len(sys.argv) == 2 and sys.argv[1] == \"receive\", \"One receiving command only\")\n    require(not OUT.exists(), \"Existing receiving directory; no retry\")\n    OUT.mkdir()\n    config = parse(CONFIG.read_bytes())\n    try:\n        head = actual_head()\n        review_gate(config, head)\n        STATE.update({\"status\": \"ARMED\", \"receiver_head\": head, \"original\": config[\"original\"]})\n        record_state()\n        members = receive(config)\n        publish(config, members)\n    except BaseException as exc:\n        STATE[\"status\"] = \"UNKNOWN_NO_RETRY\" if STATE[\"original_download_requests\"] else \"FAILED_BEFORE_ORIGINAL_REQUEST\"\n        STATE[\"failure_type\"] = type(exc).__name__\n        STATE[\"failure\"] = str(exc) if isinstance(exc, RuntimeError) else \"Receiving process failed; exact local evidence retained\"\n        record_state()\n        print(\"R95_RECEIVE1912_FAILED \" + json.dumps(STATE), flush=True)\n        raise SystemExit(1)\n\nif __name__ == \"__main__\":\n    main()\n",
+      "pin": {
+        "bytes": 22578,
+        "sha256": "c8f688c6ea35a812189e709a912741605136a6ae790c901de5d7ced90045877a",
+        "git_blob": "33cabba46a6fe7ee7a72b75dafedb1b376d7cb6f"
+      }
+    },
+    "plan": {
+      "raw": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Action completed."
+          }
+        ],
+        "structuredContent": {
+          "content": "{\n  \"schema\": \"p196-single-original-1912-receiver-plan-v1\",\n  \"status\": \"PREPARED_NOT_AUTHORIZED_TO_RUN\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"branch\": \"research/serotine95-affine-nine-consumers-r1-native-20261224\",\n  \"activation_base\": null,\n  \"reviewed_source_commit\": null,\n  \"root_review\": null,\n  \"independent_review\": null,\n  \"source_packet_commit\": \"32772e912f4900c5b3c3b96860ffa14792f24269\",\n  \"native_evidence_commit\": \"f06e259953c211cb32c4fdd0667a953c95c76665\",\n  \"original\": {\n    \"artifact_id\": 17962368714,\n    \"artifact_name\": \"serotine95-affine-nine-consumers-evidence-52076345576-1\",\n    \"run_id\": 52076345576,\n    \"job_id\": 161022534305,\n    \"run_attempt\": 1,\n    \"head\": \"121280a017c000da4cc4aa285994e7838b57d05e\",\n    \"zip_bytes\": 12322176,\n    \"zip_sha256\": \"b0b548fd1bc8a13cb4bcc1be48043bc14ce8ee59134232943eb9f9e73ebaf71e\"\n  },\n  \"module\": \"P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile\",\n  \"accepted_record\": {\n    \"status\": \"STANDALONE_ACCEPTED_MODULE\",\n    \"module\": \"P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile\",\n    \"source_commit\": \"121280a017c000da4cc4aa285994e7838b57d05e\",\n    \"original_source_packet_commit\": \"32772e912f4900c5b3c3b96860ffa14792f24269\",\n    \"source_sha256\": \"494644d88c9043e8e40196fbe26a200028435c0cd7361c062f00a020c49211d4\",\n    \"source_bytes\": 9743,\n    \"object\": {\n      \"bytes\": 1389736,\n      \"sha256\": \"e2e32172f1ab0ec5c83fd499e4229482bcf75b341f70105c4437869e35906c70\"\n    },\n    \"trace\": null,\n    \"canonical_replay_key\": null,\n    \"endpoints\": [\n      \"P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile.actual196_one_nine_twelve_incoming_profile\"\n    ],\n    \"explicit_imported_types\": 1,\n    \"observed_axioms\": {\n      \"P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile.actual196_one_nine_twelve_incoming_profile\": [\n        \"Classical.choice\",\n        \"Quot.sound\",\n        \"propext\"\n      ]\n    },\n    \"stage_receipts\": [\n      {\n        \"name\": \"01-compile\",\n        \"sha256\": \"5573654fabf412d19ff306d474f38f4b4dfb63b844b6859f44564d57b3d9c830\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"name\": \"01-replay\",\n        \"sha256\": \"d5ed210ca429d623ea6a0ee8875bc634633d489a49b500e657547335d12e2241\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"name\": \"01-audit\",\n        \"sha256\": \"3f962b6202d6dcb1602aa279b25a4a6abfb6aa53a73f82dc813a012492e8d1bc\",\n        \"status\": \"PASS\"\n      }\n    ],\n    \"dependency_context_sha256\": \"b17702e88bdddb392df8d1c0b7f150bc3578b62d846653eb3f867ce5c36efd9c\",\n    \"checker\": {\n      \"path\": \"/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker\",\n      \"sha256\": \"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\"\n    },\n    \"old_module_builds\": 0,\n    \"old_module_replays\": 0,\n    \"old_mathematical_credit\": 0,\n    \"canonical_verifier_invoked\": false,\n    \"ledger_written\": false\n  },\n  \"source\": {\n    \"bytes\": 9743,\n    \"sha256\": \"494644d88c9043e8e40196fbe26a200028435c0cd7361c062f00a020c49211d4\",\n    \"git_blob\": \"9f604c0616845c42277393a3dda49f3bec50a8c0\"\n  },\n  \"audit\": {\n    \"bytes\": 1431,\n    \"sha256\": \"07af77a1d9c07628ab3e75466d8abcd7393ce353d2d97f3134c6307e75f35d49\",\n    \"git_blob\": \"db3cd92327b72fc0fc94894a42e70dc169c1370c\"\n  },\n  \"object\": {\n    \"bytes\": 1389736,\n    \"sha256\": \"e2e32172f1ab0ec5c83fd499e4229482bcf75b341f70105c4437869e35906c70\"\n  },\n  \"terminal\": {\n    \"bytes\": 383679,\n    \"sha256\": \"09025b7cc8b1f928cb3df761e409c8a79a66f79b8a5e8d8fde4d6cece023ad68\",\n    \"git_blob\": \"bef3dd2dc3409dc510026d3dc7c9ebe01906093f\"\n  },\n  \"native_result\": {\n    \"path\": \"research/checkpoints/serotine95-thirteen-native-result-52076345576/TRANSCRIPT_RESULT.json\",\n    \"bytes\": 507050,\n    \"sha256\": \"7df963e24843375b1e94d16b80396031812a72e0824a0b7b52d931324a80ff97\",\n    \"git_blob\": \"873e59a04731227b9812fb3ebd2b0e6a8ca2c323\",\n    \"checks_passed\": 1277,\n    \"checks_failed\": 0\n  },\n  \"limits\": {\n    \"max_zip_bytes\": 12322176,\n    \"max_archive_members\": 4096,\n    \"max_total_uncompressed_bytes\": 134217728,\n    \"max_selected_member_bytes\": 4194304,\n    \"max_selected_total_bytes\": 16777216,\n    \"max_json_bytes\": 1048576\n  },\n  \"output_prefix\": \"research/checkpoints/serotine95-received-1912-original52076345576\",\n  \"allowed_api_mutations\": [\n    \"git/blobs\",\n    \"git/trees\",\n    \"git/commits\"\n  ],\n  \"forbidden_ref_mutation\": true,\n  \"original_download_limit\": 1,\n  \"automatic_retry\": false,\n  \"native_processes\": 0,\n  \"accepted_proof_replays\": 0,\n  \"canonical_key\": null,\n  \"workflow_path\": \".github/workflows/research-serotine95-receive-1912.yml\",\n  \"workflow_sha256\": \"13a85b2c204814d40e5d17898226a6d53781834e99f30abfa1c892eb25569dd7\",\n  \"output_descriptor_schema\": \"p196-verified-original-module-receiving-v1\"\n}\n"
+        },
+        "isError": false
+      },
+      "body": "{\n  \"schema\": \"p196-single-original-1912-receiver-plan-v1\",\n  \"status\": \"PREPARED_NOT_AUTHORIZED_TO_RUN\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"branch\": \"research/serotine95-affine-nine-consumers-r1-native-20261224\",\n  \"activation_base\": null,\n  \"reviewed_source_commit\": null,\n  \"root_review\": null,\n  \"independent_review\": null,\n  \"source_packet_commit\": \"32772e912f4900c5b3c3b96860ffa14792f24269\",\n  \"native_evidence_commit\": \"f06e259953c211cb32c4fdd0667a953c95c76665\",\n  \"original\": {\n    \"artifact_id\": 17962368714,\n    \"artifact_name\": \"serotine95-affine-nine-consumers-evidence-52076345576-1\",\n    \"run_id\": 52076345576,\n    \"job_id\": 161022534305,\n    \"run_attempt\": 1,\n    \"head\": \"121280a017c000da4cc4aa285994e7838b57d05e\",\n    \"zip_bytes\": 12322176,\n    \"zip_sha256\": \"b0b548fd1bc8a13cb4bcc1be48043bc14ce8ee59134232943eb9f9e73ebaf71e\"\n  },\n  \"module\": \"P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile\",\n  \"accepted_record\": {\n    \"status\": \"STANDALONE_ACCEPTED_MODULE\",\n    \"module\": \"P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile\",\n    \"source_commit\": \"121280a017c000da4cc4aa285994e7838b57d05e\",\n    \"original_source_packet_commit\": \"32772e912f4900c5b3c3b96860ffa14792f24269\",\n    \"source_sha256\": \"494644d88c9043e8e40196fbe26a200028435c0cd7361c062f00a020c49211d4\",\n    \"source_bytes\": 9743,\n    \"object\": {\n      \"bytes\": 1389736,\n      \"sha256\": \"e2e32172f1ab0ec5c83fd499e4229482bcf75b341f70105c4437869e35906c70\"\n    },\n    \"trace\": null,\n    \"canonical_replay_key\": null,\n    \"endpoints\": [\n      \"P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile.actual196_one_nine_twelve_incoming_profile\"\n    ],\n    \"explicit_imported_types\": 1,\n    \"observed_axioms\": {\n      \"P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile.actual196_one_nine_twelve_incoming_profile\": [\n        \"Classical.choice\",\n        \"Quot.sound\",\n        \"propext\"\n      ]\n    },\n    \"stage_receipts\": [\n      {\n        \"name\": \"01-compile\",\n        \"sha256\": \"5573654fabf412d19ff306d474f38f4b4dfb63b844b6859f44564d57b3d9c830\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"name\": \"01-replay\",\n        \"sha256\": \"d5ed210ca429d623ea6a0ee8875bc634633d489a49b500e657547335d12e2241\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"name\": \"01-audit\",\n        \"sha256\": \"3f962b6202d6dcb1602aa279b25a4a6abfb6aa53a73f82dc813a012492e8d1bc\",\n        \"status\": \"PASS\"\n      }\n    ],\n    \"dependency_context_sha256\": \"b17702e88bdddb392df8d1c0b7f150bc3578b62d846653eb3f867ce5c36efd9c\",\n    \"checker\": {\n      \"path\": \"/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker\",\n      \"sha256\": \"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\"\n    },\n    \"old_module_builds\": 0,\n    \"old_module_replays\": 0,\n    \"old_mathematical_credit\": 0,\n    \"canonical_verifier_invoked\": false,\n    \"ledger_written\": false\n  },\n  \"source\": {\n    \"bytes\": 9743,\n    \"sha256\": \"494644d88c9043e8e40196fbe26a200028435c0cd7361c062f00a020c49211d4\",\n    \"git_blob\": \"9f604c0616845c42277393a3dda49f3bec50a8c0\"\n  },\n  \"audit\": {\n    \"bytes\": 1431,\n    \"sha256\": \"07af77a1d9c07628ab3e75466d8abcd7393ce353d2d97f3134c6307e75f35d49\",\n    \"git_blob\": \"db3cd92327b72fc0fc94894a42e70dc169c1370c\"\n  },\n  \"object\": {\n    \"bytes\": 1389736,\n    \"sha256\": \"e2e32172f1ab0ec5c83fd499e4229482bcf75b341f70105c4437869e35906c70\"\n  },\n  \"terminal\": {\n    \"bytes\": 383679,\n    \"sha256\": \"09025b7cc8b1f928cb3df761e409c8a79a66f79b8a5e8d8fde4d6cece023ad68\",\n    \"git_blob\": \"bef3dd2dc3409dc510026d3dc7c9ebe01906093f\"\n  },\n  \"native_result\": {\n    \"path\": \"research/checkpoints/serotine95-thirteen-native-result-52076345576/TRANSCRIPT_RESULT.json\",\n    \"bytes\": 507050,\n    \"sha256\": \"7df963e24843375b1e94d16b80396031812a72e0824a0b7b52d931324a80ff97\",\n    \"git_blob\": \"873e59a04731227b9812fb3ebd2b0e6a8ca2c323\",\n    \"checks_passed\": 1277,\n    \"checks_failed\": 0\n  },\n  \"limits\": {\n    \"max_zip_bytes\": 12322176,\n    \"max_archive_members\": 4096,\n    \"max_total_uncompressed_bytes\": 134217728,\n    \"max_selected_member_bytes\": 4194304,\n    \"max_selected_total_bytes\": 16777216,\n    \"max_json_bytes\": 1048576\n  },\n  \"output_prefix\": \"research/checkpoints/serotine95-received-1912-original52076345576\",\n  \"allowed_api_mutations\": [\n    \"git/blobs\",\n    \"git/trees\",\n    \"git/commits\"\n  ],\n  \"forbidden_ref_mutation\": true,\n  \"original_download_limit\": 1,\n  \"automatic_retry\": false,\n  \"native_processes\": 0,\n  \"accepted_proof_replays\": 0,\n  \"canonical_key\": null,\n  \"workflow_path\": \".github/workflows/research-serotine95-receive-1912.yml\",\n  \"workflow_sha256\": \"13a85b2c204814d40e5d17898226a6d53781834e99f30abfa1c892eb25569dd7\",\n  \"output_descriptor_schema\": \"p196-verified-original-module-receiving-v1\"\n}\n",
+      "data": {
+        "schema": "p196-single-original-1912-receiver-plan-v1",
+        "status": "PREPARED_NOT_AUTHORIZED_TO_RUN",
+        "repository": "taco-jpg/p196-algorithm",
+        "branch": "research/serotine95-affine-nine-consumers-r1-native-20261224",
+        "activation_base": null,
+        "reviewed_source_commit": null,
+        "root_review": null,
+        "independent_review": null,
+        "source_packet_commit": "32772e912f4900c5b3c3b96860ffa14792f24269",
+        "native_evidence_commit": "f06e259953c211cb32c4fdd0667a953c95c76665",
+        "original": {
+          "artifact_id": 17962368714,
+          "artifact_name": "serotine95-affine-nine-consumers-evidence-52076345576-1",
+          "run_id": 52076345576,
+          "job_id": 161022534305,
+          "run_attempt": 1,
+          "head": "121280a017c000da4cc4aa285994e7838b57d05e",
+          "zip_bytes": 12322176,
+          "zip_sha256": "b0b548fd1bc8a13cb4bcc1be48043bc14ce8ee59134232943eb9f9e73ebaf71e"
+        },
+        "module": "P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile",
+        "accepted_record": {
+          "status": "STANDALONE_ACCEPTED_MODULE",
+          "module": "P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile",
+          "source_commit": "121280a017c000da4cc4aa285994e7838b57d05e",
+          "original_source_packet_commit": "32772e912f4900c5b3c3b96860ffa14792f24269",
+          "source_sha256": "494644d88c9043e8e40196fbe26a200028435c0cd7361c062f00a020c49211d4",
+          "source_bytes": 9743,
+          "object": {
+            "bytes": 1389736,
+            "sha256": "e2e32172f1ab0ec5c83fd499e4229482bcf75b341f70105c4437869e35906c70"
+          },
+          "trace": null,
+          "canonical_replay_key": null,
+          "endpoints": [
+            "P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile.actual196_one_nine_twelve_incoming_profile"
+          ],
+          "explicit_imported_types": 1,
+          "observed_axioms": {
+            "P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile.actual196_one_nine_twelve_incoming_profile": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ]
+          },
+          "stage_receipts": [
+            {
+              "name": "01-compile",
+              "sha256": "5573654fabf412d19ff306d474f38f4b4dfb63b844b6859f44564d57b3d9c830",
+              "status": "PASS"
+            },
+            {
+              "name": "01-replay",
+              "sha256": "d5ed210ca429d623ea6a0ee8875bc634633d489a49b500e657547335d12e2241",
+              "status": "PASS"
+            },
+            {
+              "name": "01-audit",
+              "sha256": "3f962b6202d6dcb1602aa279b25a4a6abfb6aa53a73f82dc813a012492e8d1bc",
+              "status": "PASS"
+            }
+          ],
+          "dependency_context_sha256": "b17702e88bdddb392df8d1c0b7f150bc3578b62d846653eb3f867ce5c36efd9c",
+          "checker": {
+            "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+            "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+          },
+          "old_module_builds": 0,
+          "old_module_replays": 0,
+          "old_mathematical_credit": 0,
+          "canonical_verifier_invoked": false,
+          "ledger_written": false
+        },
+        "source": {
+          "bytes": 9743,
+          "sha256": "494644d88c9043e8e40196fbe26a200028435c0cd7361c062f00a020c49211d4",
+          "git_blob": "9f604c0616845c42277393a3dda49f3bec50a8c0"
+        },
+        "audit": {
+          "bytes": 1431,
+          "sha256": "07af77a1d9c07628ab3e75466d8abcd7393ce353d2d97f3134c6307e75f35d49",
+          "git_blob": "db3cd92327b72fc0fc94894a42e70dc169c1370c"
+        },
+        "object": {
+          "bytes": 1389736,
+          "sha256": "e2e32172f1ab0ec5c83fd499e4229482bcf75b341f70105c4437869e35906c70"
+        },
+        "terminal": {
+          "bytes": 383679,
+          "sha256": "09025b7cc8b1f928cb3df761e409c8a79a66f79b8a5e8d8fde4d6cece023ad68",
+          "git_blob": "bef3dd2dc3409dc510026d3dc7c9ebe01906093f"
+        },
+        "native_result": {
+          "path": "research/checkpoints/serotine95-thirteen-native-result-52076345576/TRANSCRIPT_RESULT.json",
+          "bytes": 507050,
+          "sha256": "7df963e24843375b1e94d16b80396031812a72e0824a0b7b52d931324a80ff97",
+          "git_blob": "873e59a04731227b9812fb3ebd2b0e6a8ca2c323",
+          "checks_passed": 1277,
+          "checks_failed": 0
+        },
+        "limits": {
+          "max_zip_bytes": 12322176,
+          "max_archive_members": 4096,
+          "max_total_uncompressed_bytes": 134217728,
+          "max_selected_member_bytes": 4194304,
+          "max_selected_total_bytes": 16777216,
+          "max_json_bytes": 1048576
+        },
+        "output_prefix": "research/checkpoints/serotine95-received-1912-original52076345576",
+        "allowed_api_mutations": [
+          "git/blobs",
+          "git/trees",
+          "git/commits"
+        ],
+        "forbidden_ref_mutation": true,
+        "original_download_limit": 1,
+        "automatic_retry": false,
+        "native_processes": 0,
+        "accepted_proof_replays": 0,
+        "canonical_key": null,
+        "workflow_path": ".github/workflows/research-serotine95-receive-1912.yml",
+        "workflow_sha256": "13a85b2c204814d40e5d17898226a6d53781834e99f30abfa1c892eb25569dd7",
+        "output_descriptor_schema": "p196-verified-original-module-receiving-v1"
+      },
+      "pin": {
+        "bytes": 4775,
+        "sha256": "c561cc2f197220049b2a3026fc6b8835118555d80835ef69304ed1cc26affac6",
+        "git_blob": "0b1d28c96fe1660ec015ed766618f8c879222b69"
+      },
+      "path_bound": {
+        "path": "research/checkpoints/serotine95-receive-1912-original/RECEIVE_PLAN.json",
+        "status": "added",
+        "entry": {
+          "path": "RECEIVE_PLAN.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0b1d28c96fe1660ec015ed766618f8c879222b69",
+          "size": 4775,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/0b1d28c96fe1660ec015ed766618f8c879222b69"
+        }
+      }
+    },
+    "workflow": {
+      "raw": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Action completed."
+          }
+        ],
+        "structuredContent": {
+          "content": "name: Receive exact accepted1912 original object without proof replay\non:\n  push:\n    branches: [research/serotine95-affine-nine-consumers-r1-native-20261224]\npermissions:\n  contents: write\n  actions: read\nconcurrency:\n  group: p196-serotine95-single-original-receive\n  cancel-in-progress: false\njobs:\n  receive:\n    runs-on: ubuntu-latest\n    timeout-minutes: 12\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n          persist-credentials: false\n      - name: Check receiver Python syntax before any original request\n        run: python3 -m py_compile research/checkpoints/serotine95-receive-1912-original/receive_1912.py\n      - name: Receive one pinned original and publish exact accepted members\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: |\n          set -o pipefail\n          ulimit -v 1048576\n          ulimit -s 65536\n          ulimit -t 180\n          timeout --signal=TERM --kill-after=10s 600 python3 -u research/checkpoints/serotine95-receive-1912-original/receive_1912.py receive 2>&1 | tee \"$RUNNER_TEMP/r95-receive-1912.log\"\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with:\n          name: serotine95-received1912-${{ github.run_id }}-${{ github.run_attempt }}\n          path: |\n            ${{ runner.temp }}/r95-receive-1912\n            ${{ runner.temp }}/r95-receive-1912.log\n          include-hidden-files: true\n          if-no-files-found: warn\n          retention-days: 90\n",
+          "encoding": "utf-8",
+          "sha": "2af7fbeab34b391c712151f41147a35fb17488ae",
+          "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/d3212067618a5f673a7169588b4316cf2162658a/research/checkpoints/serotine95-receive-1912-original/workflow_candidate.yml",
+          "display_title": "workflow_candidate.yml"
+        },
+        "isError": false
+      },
+      "body": "name: Receive exact accepted1912 original object without proof replay\non:\n  push:\n    branches: [research/serotine95-affine-nine-consumers-r1-native-20261224]\npermissions:\n  contents: write\n  actions: read\nconcurrency:\n  group: p196-serotine95-single-original-receive\n  cancel-in-progress: false\njobs:\n  receive:\n    runs-on: ubuntu-latest\n    timeout-minutes: 12\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n          persist-credentials: false\n      - name: Check receiver Python syntax before any original request\n        run: python3 -m py_compile research/checkpoints/serotine95-receive-1912-original/receive_1912.py\n      - name: Receive one pinned original and publish exact accepted members\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: |\n          set -o pipefail\n          ulimit -v 1048576\n          ulimit -s 65536\n          ulimit -t 180\n          timeout --signal=TERM --kill-after=10s 600 python3 -u research/checkpoints/serotine95-receive-1912-original/receive_1912.py receive 2>&1 | tee \"$RUNNER_TEMP/r95-receive-1912.log\"\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with:\n          name: serotine95-received1912-${{ github.run_id }}-${{ github.run_attempt }}\n          path: |\n            ${{ runner.temp }}/r95-receive-1912\n            ${{ runner.temp }}/r95-receive-1912.log\n          include-hidden-files: true\n          if-no-files-found: warn\n          retention-days: 90\n",
+      "pin": {
+        "bytes": 1484,
+        "sha256": "13a85b2c204814d40e5d17898226a6d53781834e99f30abfa1c892eb25569dd7",
+        "git_blob": "2af7fbeab34b391c712151f41147a35fb17488ae"
+      }
+    },
+    "correction": {
+      "raw": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Action completed."
+          }
+        ],
+        "structuredContent": {
+          "content": "{\n  \"schema\": \"p196-preexecution-receiver-corrections-v1\",\n  \"status\": \"BOTH_CORRECTED_BEFORE_ORIGINAL_ACCESS\",\n  \"original_requests\": 0,\n  \"corrections\": [\n    {\n      \"status\": \"SOURCE_CORRECTION_BEFORE_ANY_RECEIVING\",\n      \"old_pin\": {\n        \"bytes\": 21837,\n        \"sha256\": \"7c45daf818e4b0cea051569c68f988fd4fe240bc37a71ebf5ce7437f5be8e017\",\n        \"git_blob\": \"55fa9a3277eca7f720122fb1bbe1ed7e57500984\"\n      },\n      \"new_pin\": {\n        \"bytes\": 22498,\n        \"sha256\": \"a386a3d62c64ebec60c0caffee988031b79eabdd6b459a804ae1a063b707f2aa\",\n        \"git_blob\": \"4c1364885969861ba5b99a7bf90567a090bc0e66\"\n      },\n      \"original_requests\": 0,\n      \"changes\": [\n        \"Stream and preserve full/partial original ZIP before later interpretation.\",\n        \"Record measured ZIP bytes and digest before equality assertions.\",\n        \"Enforce the declared selected-JSON size cap.\"\n      ],\n      \"closed_superseded_plan\": {\n        \"request\": {\n          \"repository_full_name\": \"taco-jpg/p196-algorithm\",\n          \"parent_sha\": \"ba3e9bdcd90fad3f2f1c3b4bb5d2e589efa2b431\",\n          \"tree_sha\": \"1cdace2e2ed6e069224acf778eb8ebec47a9d58b\",\n          \"message\": \"research: prepare one exact1912 original-object receiver without proof replay\"\n        },\n        \"raw_result\": {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"text\": \"GitHub API error 404: {\\\"message\\\":\\\"Not Found\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/git/commits#create-a-commit\\\",\\\"status\\\":\\\"404\\\"}\"\n            }\n          ],\n          \"structuredContent\": {\n            \"error\": \"GitHub API error 404: {\\\"message\\\":\\\"Not Found\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/git/commits#create-a-commit\\\",\\\"status\\\":\\\"404\\\"}\",\n            \"error_code\": \"NOT_FOUND\",\n            \"error_data\": {\n              \"message\": \"Not Found\",\n              \"documentation_url\": \"https://docs.github.com/rest/git/commits#create-a-commit\",\n              \"status\": \"404\"\n            }\n          },\n          \"isError\": true\n        },\n        \"returned_commit\": null,\n        \"root_attempts\": 1,\n        \"independent_assists\": 0\n      }\n    },\n    {\n      \"status\": \"CORRECTED_BEFORE_ORIGINAL_REQUEST\",\n      \"reviewer\": \"R134\",\n      \"authentic_controller\": \"32772e912f4900c5b3c3b96860ffa14792f24269\",\n      \"before\": {\n        \"bytes\": 22498,\n        \"sha256\": \"a386a3d62c64ebec60c0caffee988031b79eabdd6b459a804ae1a063b707f2aa\",\n        \"git_blob\": \"4c1364885969861ba5b99a7bf90567a090bc0e66\"\n      },\n      \"after\": {\n        \"bytes\": 22578,\n        \"sha256\": \"c8f688c6ea35a812189e709a912741605136a6ae790c901de5d7ced90045877a\",\n        \"git_blob\": \"33cabba46a6fe7ee7a72b75dafedb1b376d7cb6f\"\n      },\n      \"finding\": \"The authentic saved stage receipt has no name field; only the transcript marker and accepted binding include it.\",\n      \"fix\": \"Bind the accepted stage name to its selected archive filename, then retain raw receipt hash and module/kind/status checks.\",\n      \"superseded_request\": {\n        \"repository_full_name\": \"taco-jpg/p196-algorithm\",\n        \"parent_sha\": \"ba3e9bdcd90fad3f2f1c3b4bb5d2e589efa2b431\",\n        \"tree_sha\": \"cacfaa674e31839f73bc166e7416ce4ba74d88dd\",\n        \"message\": \"research: prepare exact1912 receiving with original-byte preservation and no proof replay\"\n      },\n      \"superseded_raw\": {\n        \"content\": [\n          {\n            \"type\": \"text\",\n            \"text\": \"GitHub API error 404: {\\\"message\\\":\\\"Not Found\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/git/commits#create-a-commit\\\",\\\"status\\\":\\\"404\\\"}\"\n          }\n        ],\n        \"structuredContent\": {\n          \"error\": \"GitHub API error 404: {\\\"message\\\":\\\"Not Found\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/git/commits#create-a-commit\\\",\\\"status\\\":\\\"404\\\"}\",\n          \"error_code\": \"NOT_FOUND\",\n          \"error_data\": {\n            \"message\": \"Not Found\",\n            \"documentation_url\": \"https://docs.github.com/rest/git/commits#create-a-commit\",\n            \"status\": \"404\"\n          }\n        },\n        \"isError\": true\n      },\n      \"returned_commit\": null,\n      \"original_requests\": 0\n    }\n  ]\n}\n",
+          "encoding": "utf-8",
+          "sha": "7e5171b227b079694feb740b12e3c2614f31125c",
+          "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/d3212067618a5f673a7169588b4316cf2162658a/research/checkpoints/serotine95-receive-1912-original/SOURCE_CORRECTION.json",
+          "display_title": "SOURCE_CORRECTION.json"
+        },
+        "isError": false
+      },
+      "body": "{\n  \"schema\": \"p196-preexecution-receiver-corrections-v1\",\n  \"status\": \"BOTH_CORRECTED_BEFORE_ORIGINAL_ACCESS\",\n  \"original_requests\": 0,\n  \"corrections\": [\n    {\n      \"status\": \"SOURCE_CORRECTION_BEFORE_ANY_RECEIVING\",\n      \"old_pin\": {\n        \"bytes\": 21837,\n        \"sha256\": \"7c45daf818e4b0cea051569c68f988fd4fe240bc37a71ebf5ce7437f5be8e017\",\n        \"git_blob\": \"55fa9a3277eca7f720122fb1bbe1ed7e57500984\"\n      },\n      \"new_pin\": {\n        \"bytes\": 22498,\n        \"sha256\": \"a386a3d62c64ebec60c0caffee988031b79eabdd6b459a804ae1a063b707f2aa\",\n        \"git_blob\": \"4c1364885969861ba5b99a7bf90567a090bc0e66\"\n      },\n      \"original_requests\": 0,\n      \"changes\": [\n        \"Stream and preserve full/partial original ZIP before later interpretation.\",\n        \"Record measured ZIP bytes and digest before equality assertions.\",\n        \"Enforce the declared selected-JSON size cap.\"\n      ],\n      \"closed_superseded_plan\": {\n        \"request\": {\n          \"repository_full_name\": \"taco-jpg/p196-algorithm\",\n          \"parent_sha\": \"ba3e9bdcd90fad3f2f1c3b4bb5d2e589efa2b431\",\n          \"tree_sha\": \"1cdace2e2ed6e069224acf778eb8ebec47a9d58b\",\n          \"message\": \"research: prepare one exact1912 original-object receiver without proof replay\"\n        },\n        \"raw_result\": {\n          \"content\": [\n            {\n              \"type\": \"text\",\n              \"text\": \"GitHub API error 404: {\\\"message\\\":\\\"Not Found\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/git/commits#create-a-commit\\\",\\\"status\\\":\\\"404\\\"}\"\n            }\n          ],\n          \"structuredContent\": {\n            \"error\": \"GitHub API error 404: {\\\"message\\\":\\\"Not Found\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/git/commits#create-a-commit\\\",\\\"status\\\":\\\"404\\\"}\",\n            \"error_code\": \"NOT_FOUND\",\n            \"error_data\": {\n              \"message\": \"Not Found\",\n              \"documentation_url\": \"https://docs.github.com/rest/git/commits#create-a-commit\",\n              \"status\": \"404\"\n            }\n          },\n          \"isError\": true\n        },\n        \"returned_commit\": null,\n        \"root_attempts\": 1,\n        \"independent_assists\": 0\n      }\n    },\n    {\n      \"status\": \"CORRECTED_BEFORE_ORIGINAL_REQUEST\",\n      \"reviewer\": \"R134\",\n      \"authentic_controller\": \"32772e912f4900c5b3c3b96860ffa14792f24269\",\n      \"before\": {\n        \"bytes\": 22498,\n        \"sha256\": \"a386a3d62c64ebec60c0caffee988031b79eabdd6b459a804ae1a063b707f2aa\",\n        \"git_blob\": \"4c1364885969861ba5b99a7bf90567a090bc0e66\"\n      },\n      \"after\": {\n        \"bytes\": 22578,\n        \"sha256\": \"c8f688c6ea35a812189e709a912741605136a6ae790c901de5d7ced90045877a\",\n        \"git_blob\": \"33cabba46a6fe7ee7a72b75dafedb1b376d7cb6f\"\n      },\n      \"finding\": \"The authentic saved stage receipt has no name field; only the transcript marker and accepted binding include it.\",\n      \"fix\": \"Bind the accepted stage name to its selected archive filename, then retain raw receipt hash and module/kind/status checks.\",\n      \"superseded_request\": {\n        \"repository_full_name\": \"taco-jpg/p196-algorithm\",\n        \"parent_sha\": \"ba3e9bdcd90fad3f2f1c3b4bb5d2e589efa2b431\",\n        \"tree_sha\": \"cacfaa674e31839f73bc166e7416ce4ba74d88dd\",\n        \"message\": \"research: prepare exact1912 receiving with original-byte preservation and no proof replay\"\n      },\n      \"superseded_raw\": {\n        \"content\": [\n          {\n            \"type\": \"text\",\n            \"text\": \"GitHub API error 404: {\\\"message\\\":\\\"Not Found\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/git/commits#create-a-commit\\\",\\\"status\\\":\\\"404\\\"}\"\n          }\n        ],\n        \"structuredContent\": {\n          \"error\": \"GitHub API error 404: {\\\"message\\\":\\\"Not Found\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/git/commits#create-a-commit\\\",\\\"status\\\":\\\"404\\\"}\",\n          \"error_code\": \"NOT_FOUND\",\n          \"error_data\": {\n            \"message\": \"Not Found\",\n            \"documentation_url\": \"https://docs.github.com/rest/git/commits#create-a-commit\",\n            \"status\": \"404\"\n          }\n        },\n        \"isError\": true\n      },\n      \"returned_commit\": null,\n      \"original_requests\": 0\n    }\n  ]\n}\n",
+      "data": {
+        "schema": "p196-preexecution-receiver-corrections-v1",
+        "status": "BOTH_CORRECTED_BEFORE_ORIGINAL_ACCESS",
+        "original_requests": 0,
+        "corrections": [
+          {
+            "status": "SOURCE_CORRECTION_BEFORE_ANY_RECEIVING",
+            "old_pin": {
+              "bytes": 21837,
+              "sha256": "7c45daf818e4b0cea051569c68f988fd4fe240bc37a71ebf5ce7437f5be8e017",
+              "git_blob": "55fa9a3277eca7f720122fb1bbe1ed7e57500984"
+            },
+            "new_pin": {
+              "bytes": 22498,
+              "sha256": "a386a3d62c64ebec60c0caffee988031b79eabdd6b459a804ae1a063b707f2aa",
+              "git_blob": "4c1364885969861ba5b99a7bf90567a090bc0e66"
+            },
+            "original_requests": 0,
+            "changes": [
+              "Stream and preserve full/partial original ZIP before later interpretation.",
+              "Record measured ZIP bytes and digest before equality assertions.",
+              "Enforce the declared selected-JSON size cap."
+            ],
+            "closed_superseded_plan": {
+              "request": {
+                "repository_full_name": "taco-jpg/p196-algorithm",
+                "parent_sha": "ba3e9bdcd90fad3f2f1c3b4bb5d2e589efa2b431",
+                "tree_sha": "1cdace2e2ed6e069224acf778eb8ebec47a9d58b",
+                "message": "research: prepare one exact1912 original-object receiver without proof replay"
+              },
+              "raw_result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/commits#create-a-commit\",\"status\":\"404\"}"
+                  }
+                ],
+                "structuredContent": {
+                  "error": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/commits#create-a-commit\",\"status\":\"404\"}",
+                  "error_code": "NOT_FOUND",
+                  "error_data": {
+                    "message": "Not Found",
+                    "documentation_url": "https://docs.github.com/rest/git/commits#create-a-commit",
+                    "status": "404"
+                  }
+                },
+                "isError": true
+              },
+              "returned_commit": null,
+              "root_attempts": 1,
+              "independent_assists": 0
+            }
+          },
+          {
+            "status": "CORRECTED_BEFORE_ORIGINAL_REQUEST",
+            "reviewer": "R134",
+            "authentic_controller": "32772e912f4900c5b3c3b96860ffa14792f24269",
+            "before": {
+              "bytes": 22498,
+              "sha256": "a386a3d62c64ebec60c0caffee988031b79eabdd6b459a804ae1a063b707f2aa",
+              "git_blob": "4c1364885969861ba5b99a7bf90567a090bc0e66"
+            },
+            "after": {
+              "bytes": 22578,
+              "sha256": "c8f688c6ea35a812189e709a912741605136a6ae790c901de5d7ced90045877a",
+              "git_blob": "33cabba46a6fe7ee7a72b75dafedb1b376d7cb6f"
+            },
+            "finding": "The authentic saved stage receipt has no name field; only the transcript marker and accepted binding include it.",
+            "fix": "Bind the accepted stage name to its selected archive filename, then retain raw receipt hash and module/kind/status checks.",
+            "superseded_request": {
+              "repository_full_name": "taco-jpg/p196-algorithm",
+              "parent_sha": "ba3e9bdcd90fad3f2f1c3b4bb5d2e589efa2b431",
+              "tree_sha": "cacfaa674e31839f73bc166e7416ce4ba74d88dd",
+              "message": "research: prepare exact1912 receiving with original-byte preservation and no proof replay"
+            },
+            "superseded_raw": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/commits#create-a-commit\",\"status\":\"404\"}"
+                }
+              ],
+              "structuredContent": {
+                "error": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/commits#create-a-commit\",\"status\":\"404\"}",
+                "error_code": "NOT_FOUND",
+                "error_data": {
+                  "message": "Not Found",
+                  "documentation_url": "https://docs.github.com/rest/git/commits#create-a-commit",
+                  "status": "404"
+                }
+              },
+              "isError": true
+            },
+            "returned_commit": null,
+            "original_requests": 0
+          }
+        ]
+      },
+      "pin": {
+        "bytes": 4172,
+        "sha256": "5f6528a4ed47752e968a05bf41777feeca4ed23f195366bea3d4d9b72f0fcfa1",
+        "git_blob": "7e5171b227b079694feb740b12e3c2614f31125c"
+      }
+    },
+    "contract": {
+      "raw": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Action completed."
+          }
+        ],
+        "structuredContent": {
+          "content": "{\n  \"schema\": \"p196-single-original-receiver-review-contract-v1\",\n  \"source_commit\": null,\n  \"required_review_fields\": [\n    \"status\",\n    \"source_commit\",\n    \"reviewer\",\n    \"receiver_sha256\",\n    \"prepared_plan_sha256\",\n    \"workflow_sha256\",\n    \"checks_passed\",\n    \"checks_failed\"\n  ],\n  \"required_report_status\": \"PASS\",\n  \"receiver\": {\n    \"bytes\": 22578,\n    \"sha256\": \"c8f688c6ea35a812189e709a912741605136a6ae790c901de5d7ced90045877a\",\n    \"git_blob\": \"33cabba46a6fe7ee7a72b75dafedb1b376d7cb6f\"\n  },\n  \"prepared_plan\": {\n    \"bytes\": 4775,\n    \"sha256\": \"c561cc2f197220049b2a3026fc6b8835118555d80835ef69304ed1cc26affac6\",\n    \"git_blob\": \"0b1d28c96fe1660ec015ed766618f8c879222b69\"\n  },\n  \"workflow\": {\n    \"bytes\": 1484,\n    \"sha256\": \"13a85b2c204814d40e5d17898226a6d53781834e99f30abfa1c892eb25569dd7\",\n    \"git_blob\": \"2af7fbeab34b391c712151f41147a35fb17488ae\"\n  },\n  \"original\": {\n    \"artifact_id\": 17962368714,\n    \"artifact_name\": \"serotine95-affine-nine-consumers-evidence-52076345576-1\",\n    \"run_id\": 52076345576,\n    \"job_id\": 161022534305,\n    \"run_attempt\": 1,\n    \"head\": \"121280a017c000da4cc4aa285994e7838b57d05e\",\n    \"zip_bytes\": 12322176,\n    \"zip_sha256\": \"b0b548fd1bc8a13cb4bcc1be48043bc14ce8ee59134232943eb9f9e73ebaf71e\"\n  },\n  \"selected_module\": \"P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile\",\n  \"selected_roles\": [\n    \"source\",\n    \"object\",\n    \"audit\",\n    \"accepted_record\",\n    \"dependency_context\",\n    \"run_identity\",\n    \"artifact_bindings\",\n    \"compile_receipt\",\n    \"replay_receipt\",\n    \"audit_receipt\"\n  ],\n  \"invariants\": [\n    \"One exact original archive request; no alternate artifact, retry, original log endpoint or rerun.\",\n    \"Only already accepted1912 source/object and its original custody/three-stage evidence are selected.\",\n    \"No Lean, checker, build, accepted proof replay, canonical key, ledger or ref mutation.\",\n    \"All frozen nonbinding plan fields match the reviewed prepared plan exactly.\",\n    \"Two actual distinct-reviewer reports bind source, workflow and prepared plan.\",\n    \"Existing original source and terminal evidence are reused without re-executing the transcript parser.\",\n    \"Runtime saves an IN_FLIGHT latch before the archive GET and preserves UNKNOWN_NO_RETRY on any later failure.\",\n    \"GitHub token is sent only to api.github.com; signed object redirect uses a new anonymous request.\",\n    \"ZIP and selected bytes are bounded; member names, duplicates, encryption and nonregular members are rejected.\",\n    \"Verified portable source/object and exact evidence are published as Git blobs/trees/commits; no branch is moved by the workflow.\",\n    \"The full original ZIP, or partial bytes on transfer failure, remain in the receiving output before ZIP/member interpretation; always-upload preserves them.\",\n    \"Stage names bind to selected stages/<name>.json members; the authentic saved receipt lacks the name field present in log markers.\"\n  ],\n  \"source_only_qualification\": \"The local execution host is unavailable. This prepared Python has not been executed here; the reviewed workflow performs syntax compilation before any original request. Mathematical acceptance of1912 is already established by the preserved completed native result.\"\n}\n"
+        },
+        "isError": false
+      },
+      "body": "{\n  \"schema\": \"p196-single-original-receiver-review-contract-v1\",\n  \"source_commit\": null,\n  \"required_review_fields\": [\n    \"status\",\n    \"source_commit\",\n    \"reviewer\",\n    \"receiver_sha256\",\n    \"prepared_plan_sha256\",\n    \"workflow_sha256\",\n    \"checks_passed\",\n    \"checks_failed\"\n  ],\n  \"required_report_status\": \"PASS\",\n  \"receiver\": {\n    \"bytes\": 22578,\n    \"sha256\": \"c8f688c6ea35a812189e709a912741605136a6ae790c901de5d7ced90045877a\",\n    \"git_blob\": \"33cabba46a6fe7ee7a72b75dafedb1b376d7cb6f\"\n  },\n  \"prepared_plan\": {\n    \"bytes\": 4775,\n    \"sha256\": \"c561cc2f197220049b2a3026fc6b8835118555d80835ef69304ed1cc26affac6\",\n    \"git_blob\": \"0b1d28c96fe1660ec015ed766618f8c879222b69\"\n  },\n  \"workflow\": {\n    \"bytes\": 1484,\n    \"sha256\": \"13a85b2c204814d40e5d17898226a6d53781834e99f30abfa1c892eb25569dd7\",\n    \"git_blob\": \"2af7fbeab34b391c712151f41147a35fb17488ae\"\n  },\n  \"original\": {\n    \"artifact_id\": 17962368714,\n    \"artifact_name\": \"serotine95-affine-nine-consumers-evidence-52076345576-1\",\n    \"run_id\": 52076345576,\n    \"job_id\": 161022534305,\n    \"run_attempt\": 1,\n    \"head\": \"121280a017c000da4cc4aa285994e7838b57d05e\",\n    \"zip_bytes\": 12322176,\n    \"zip_sha256\": \"b0b548fd1bc8a13cb4bcc1be48043bc14ce8ee59134232943eb9f9e73ebaf71e\"\n  },\n  \"selected_module\": \"P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile\",\n  \"selected_roles\": [\n    \"source\",\n    \"object\",\n    \"audit\",\n    \"accepted_record\",\n    \"dependency_context\",\n    \"run_identity\",\n    \"artifact_bindings\",\n    \"compile_receipt\",\n    \"replay_receipt\",\n    \"audit_receipt\"\n  ],\n  \"invariants\": [\n    \"One exact original archive request; no alternate artifact, retry, original log endpoint or rerun.\",\n    \"Only already accepted1912 source/object and its original custody/three-stage evidence are selected.\",\n    \"No Lean, checker, build, accepted proof replay, canonical key, ledger or ref mutation.\",\n    \"All frozen nonbinding plan fields match the reviewed prepared plan exactly.\",\n    \"Two actual distinct-reviewer reports bind source, workflow and prepared plan.\",\n    \"Existing original source and terminal evidence are reused without re-executing the transcript parser.\",\n    \"Runtime saves an IN_FLIGHT latch before the archive GET and preserves UNKNOWN_NO_RETRY on any later failure.\",\n    \"GitHub token is sent only to api.github.com; signed object redirect uses a new anonymous request.\",\n    \"ZIP and selected bytes are bounded; member names, duplicates, encryption and nonregular members are rejected.\",\n    \"Verified portable source/object and exact evidence are published as Git blobs/trees/commits; no branch is moved by the workflow.\",\n    \"The full original ZIP, or partial bytes on transfer failure, remain in the receiving output before ZIP/member interpretation; always-upload preserves them.\",\n    \"Stage names bind to selected stages/<name>.json members; the authentic saved receipt lacks the name field present in log markers.\"\n  ],\n  \"source_only_qualification\": \"The local execution host is unavailable. This prepared Python has not been executed here; the reviewed workflow performs syntax compilation before any original request. Mathematical acceptance of1912 is already established by the preserved completed native result.\"\n}\n",
+      "data": {
+        "schema": "p196-single-original-receiver-review-contract-v1",
+        "source_commit": null,
+        "required_review_fields": [
+          "status",
+          "source_commit",
+          "reviewer",
+          "receiver_sha256",
+          "prepared_plan_sha256",
+          "workflow_sha256",
+          "checks_passed",
+          "checks_failed"
+        ],
+        "required_report_status": "PASS",
+        "receiver": {
+          "bytes": 22578,
+          "sha256": "c8f688c6ea35a812189e709a912741605136a6ae790c901de5d7ced90045877a",
+          "git_blob": "33cabba46a6fe7ee7a72b75dafedb1b376d7cb6f"
+        },
+        "prepared_plan": {
+          "bytes": 4775,
+          "sha256": "c561cc2f197220049b2a3026fc6b8835118555d80835ef69304ed1cc26affac6",
+          "git_blob": "0b1d28c96fe1660ec015ed766618f8c879222b69"
+        },
+        "workflow": {
+          "bytes": 1484,
+          "sha256": "13a85b2c204814d40e5d17898226a6d53781834e99f30abfa1c892eb25569dd7",
+          "git_blob": "2af7fbeab34b391c712151f41147a35fb17488ae"
+        },
+        "original": {
+          "artifact_id": 17962368714,
+          "artifact_name": "serotine95-affine-nine-consumers-evidence-52076345576-1",
+          "run_id": 52076345576,
+          "job_id": 161022534305,
+          "run_attempt": 1,
+          "head": "121280a017c000da4cc4aa285994e7838b57d05e",
+          "zip_bytes": 12322176,
+          "zip_sha256": "b0b548fd1bc8a13cb4bcc1be48043bc14ce8ee59134232943eb9f9e73ebaf71e"
+        },
+        "selected_module": "P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile",
+        "selected_roles": [
+          "source",
+          "object",
+          "audit",
+          "accepted_record",
+          "dependency_context",
+          "run_identity",
+          "artifact_bindings",
+          "compile_receipt",
+          "replay_receipt",
+          "audit_receipt"
+        ],
+        "invariants": [
+          "One exact original archive request; no alternate artifact, retry, original log endpoint or rerun.",
+          "Only already accepted1912 source/object and its original custody/three-stage evidence are selected.",
+          "No Lean, checker, build, accepted proof replay, canonical key, ledger or ref mutation.",
+          "All frozen nonbinding plan fields match the reviewed prepared plan exactly.",
+          "Two actual distinct-reviewer reports bind source, workflow and prepared plan.",
+          "Existing original source and terminal evidence are reused without re-executing the transcript parser.",
+          "Runtime saves an IN_FLIGHT latch before the archive GET and preserves UNKNOWN_NO_RETRY on any later failure.",
+          "GitHub token is sent only to api.github.com; signed object redirect uses a new anonymous request.",
+          "ZIP and selected bytes are bounded; member names, duplicates, encryption and nonregular members are rejected.",
+          "Verified portable source/object and exact evidence are published as Git blobs/trees/commits; no branch is moved by the workflow.",
+          "The full original ZIP, or partial bytes on transfer failure, remain in the receiving output before ZIP/member interpretation; always-upload preserves them.",
+          "Stage names bind to selected stages/<name>.json members; the authentic saved receipt lacks the name field present in log markers."
+        ],
+        "source_only_qualification": "The local execution host is unavailable. This prepared Python has not been executed here; the reviewed workflow performs syntax compilation before any original request. Mathematical acceptance of1912 is already established by the preserved completed native result."
+      },
+      "pin": {
+        "bytes": 3247,
+        "sha256": "16ee0d8a7bdaa2f71a0a57d5cfe11ae40e0f56671ba423b9e8b7eb3b538f8308",
+        "git_blob": "1f39097e0f957db75ee55f464de9ba34d30c64e2"
+      },
+      "path_bound": {
+        "path": "research/checkpoints/serotine95-receive-1912-original/REVIEW_CONTRACT.json",
+        "status": "added",
+        "entry": {
+          "path": "REVIEW_CONTRACT.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1f39097e0f957db75ee55f464de9ba34d30c64e2",
+          "size": 3247,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/1f39097e0f957db75ee55f464de9ba34d30c64e2"
+        }
+      }
+    }
+  },
+  "inherited_review": {
+    "commit": "b2e591af92faae1a8fa260d3e931adca552b79a6",
+    "path": "research/checkpoints/serotine134-receive-1912-independent-review/COMBINED_REVIEW.json",
+    "body": "{\n  \"schema\": \"p196-single-original-receiver-independent-review-v1\",\n  \"status\": \"PASS\",\n  \"qualification\": \"SOURCE_CONTROL_PASS_EXECUTION_UNVERIFIED\",\n  \"source_commit\": \"d3212067618a5f673a7169588b4316cf2162658a\",\n  \"source_tree\": \"6be6e39f91366c5e94ec8b28e5dcc22c3bf211e8\",\n  \"source_prefix\": \"research/checkpoints/serotine95-receive-1912-original\",\n  \"reviewer\": \"R134\",\n  \"receiver_sha256\": \"c8f688c6ea35a812189e709a912741605136a6ae790c901de5d7ced90045877a\",\n  \"prepared_plan_sha256\": \"c561cc2f197220049b2a3026fc6b8835118555d80835ef69304ed1cc26affac6\",\n  \"workflow_sha256\": \"13a85b2c204814d40e5d17898226a6d53781834e99f30abfa1c892eb25569dd7\",\n  \"checks_passed\": 168,\n  \"checks_failed\": 0,\n  \"independent_check_result\": \"INDEPENDENT_CHECKS.json\",\n  \"report_contract_validation\": \"REPORT_CONTRACT_CHECKS.json\",\n  \"manual_findings\": [\n    {\n      \"id\": \"R134-R1912-01\",\n      \"status\": \"PASS\",\n      \"title\": \"Actual immutable source\",\n      \"finding\": \"Current d3212067618a5f673a7169588b4316cf2162658a is the actual seven-file research-only child of ba3e9bdcd90fad3f2f1c3b4bb5d2e589efa2b431. Complete UTF-8 readbacks, Git-tree paths and all byte/SHA256/Git pins agree. The workflow is a candidate file; publication did not activate it.\",\n      \"evidence\": [\n        \"actual source metadata\",\n        \"complete recursive tree delta\",\n        \"seven source_files pins\"\n      ]\n    },\n    {\n      \"id\": \"R134-R1912-02\",\n      \"status\": \"PASS\",\n      \"title\": \"Prepared state fails closed\",\n      \"finding\": \"The current plan is unarmed with null activation and review bindings. Runtime requires frozen status, push, attempt1, exact repository/branch/head and actual activation parent, then two distinct actual reviewer reports binding source, plan and workflow. Only six enumerated binding fields may differ from the reviewed plan.\",\n      \"evidence\": [\n        \"review_gate\",\n        \"RECEIVE_PLAN.json\"\n      ]\n    },\n    {\n      \"id\": \"R134-R1912-03\",\n      \"status\": \"PASS\",\n      \"title\": \"Saved acceptance remains separate from receiving\",\n      \"finding\": \"The selected1912 record exactly matches the saved 1277/0 result for run52076345576/job161022534305/head121280. Its three stages were accepted before the later FourEven failure. The receiver reuses that saved result without rerunning its parser or upgrading the failed later module.\",\n      \"evidence\": [\n        \"saved_native_result\",\n        \"saved_acceptance_binding\",\n        \"review_gate\"\n      ]\n    },\n    {\n      \"id\": \"R134-R1912-04\",\n      \"status\": \"PASS\",\n      \"title\": \"One exact artifact\",\n      \"finding\": \"Only artifact17962368714 is selected: 12322176 bytes and SHA256 b0b548fd1bc8a13cb4bcc1be48043bc14ce8ee59134232943eb9f9e73ebaf71e. Metadata must match name, nonexpired state, size/digest, original run/head and completed failed run/job. The other artifacts are not fallbacks.\",\n      \"evidence\": [\n        \"verify_original_metadata\",\n        \"saved_artifact_metadata\"\n      ]\n    },\n    {\n      \"id\": \"R134-R1912-05\",\n      \"status\": \"PASS\",\n      \"title\": \"Acquisition latch and recovery\",\n      \"finding\": \"IN_FLIGHT and request count1 are saved before the sole archive request. Bytes stream to an exclusive OUT/ORIGINAL_ARTIFACT.zip, each block flushes before the cap check, and actual full size/hash is recorded before ZIP parsing. Partial bytes remain on transfer failure. Handled later failures become UNKNOWN_NO_RETRY; external termination may retain IN_FLIGHT, which also cannot authorize another original request.\",\n      \"evidence\": [\n        \"receive\",\n        \"main\",\n        \"workflow always-upload\"\n      ]\n    },\n    {\n      \"id\": \"R134-R1912-06\",\n      \"status\": \"PASS\",\n      \"title\": \"Token boundary\",\n      \"finding\": \"Authenticated requests target only api.github.com. Automatic redirects are disabled. The artifact redirect must be HTTPS on an explicitly allowed object-host suffix without user information, and the new request is anonymous except for User-Agent. There is no second redirect fallback or automatic retry.\",\n      \"evidence\": [\n        \"NoRedirect\",\n        \"api\"\n      ]\n    },\n    {\n      \"id\": \"R134-R1912-07\",\n      \"status\": \"PASS\",\n      \"title\": \"Bounded ZIP selection\",\n      \"finding\": \"The frozen caps cover 4096 entries,128MiB declared uncompressed bytes,4MiB per selected member,16MiB selected total and1MiB per selected JSON. Canonical relative names, duplicate detection, regular-file checks and encryption rejection precede selection. Only ten exact members are read; fixed output role names avoid arbitrary extraction paths.\",\n      \"evidence\": [\n        \"rel\",\n        \"bounded_read\",\n        \"receive wanted/inventory/selection\"\n      ]\n    },\n    {\n      \"id\": \"R134-R1912-08\",\n      \"status\": \"PASS\",\n      \"title\": \"Exact source/object/audit join\",\n      \"finding\": \"The full source and literal audit must equal frozen byte/SHA256/Git pins. The object must equal the accepted1389736-byte SHA256 e2e32172f1ab0ec5c83fd499e4229482bcf75b341f70105c4437869e35906c70; its Git identity is computed from received bytes. The accepted-record JSON must equal the saved record. Executed packet32772 and the earlier source-author origin are related by exact source bytes, not conflated.\",\n      \"evidence\": [\n        \"receive source/audit/object checks\",\n        \"accepted_record equality\",\n        \"saved source_packet binding\"\n      ]\n    },\n    {\n      \"id\": \"R134-R1912-09\",\n      \"status\": \"PASS\",\n      \"title\": \"Authentic stage schema correction\",\n      \"finding\": \"The original controller's receipt object has no name field. Current code binds each accepted record name to the selected stages/<name>.json member, then checks actual module/kind/PASS/returncode and clean timeout/interruption/failure/warning fields. This fixes the preventive interface blocker without changing any stage hash or weakening its requirements.\",\n      \"evidence\": [\n        \"authentic_controller stage writer\",\n        \"SOURCE_CORRECTION.json\",\n        \"receive stage loop\"\n      ]\n    },\n    {\n      \"id\": \"R134-R1912-10\",\n      \"status\": \"PASS\",\n      \"title\": \"Same source/object across all three stages\",\n      \"finding\": \"Each stage must match its saved raw SHA256 and dependency-context hash, source hashes before/after and object hash after. Replay and audit additionally require the same object before. The accepted record fixes exactly three stage entries, so the stage zip covers the complete selected compile/replay/audit sequence.\",\n      \"evidence\": [\n        \"accepted_record.stage_receipts\",\n        \"receive same-object checks\"\n      ]\n    },\n    {\n      \"id\": \"R134-R1912-11\",\n      \"status\": \"PASS\",\n      \"title\": \"Existing context and authority\",\n      \"finding\": \"Context hash/head, old-module count6, zero old builds/replays/new tool builds and the accepted official-checker digest are required. Original standalone identity, null canonical key, no canonical verifier/ledger and the three standard axioms are preserved. This adds custody only, not mathematical acceptance.\",\n      \"evidence\": [\n        \"receive identity/context/axioms checks\",\n        \"descriptor qualification\"\n      ]\n    },\n    {\n      \"id\": \"R134-R1912-12\",\n      \"status\": \"PASS\",\n      \"title\": \"Actual portable publication identities\",\n      \"finding\": \"The mutation allowlist contains only Git blobs,trees,commits. Every returned blob SHA must match local Git identity; returned commit tree and sole parent are fetched and checked. Descriptor carrier members use the actual returned data-core commit, exact path/pins and original member name. No ref is moved or prepared-tree identity promoted to a commit.\",\n      \"evidence\": [\n        \"publish_blob\",\n        \"publish_files\",\n        \"publish carrier.members\"\n      ]\n    },\n    {\n      \"id\": \"R134-R1912-13\",\n      \"status\": \"PASS\",\n      \"title\": \"Failure during pub

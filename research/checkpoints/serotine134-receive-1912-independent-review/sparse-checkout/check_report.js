@@ -1,0 +1,34 @@
+function checkSparseReport(R,I,K,P,H){
+ const checks=[],c=(id,v)=>checks.push({id,status:v?"PASS":"FAIL"}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const C=JSON.parse(I.current_files["REVIEW_CONTRACT.json"].body),root=JSON.parse(P.root_report_body);
+ c("all_required_fields",C.required_review_fields.every(k=>Object.prototype.hasOwnProperty.call(R,k)));
+ c("pass_status",R.status===C.required_report_status);
+ c("current_source",R.source_commit===I.source_commit&&R.source_tree===I.source_metadata.tree.sha);
+ c("current_receiver",R.receiver_sha256===C.receiver.sha256);
+ c("current_prepared_plan",R.prepared_plan_sha256===C.prepared_plan.sha256);
+ c("current_workflow",R.workflow_sha256===C.workflow.sha256);
+ c("current_static_check_result",R.checks_passed===K.checks_passed&&R.checks_failed===K.checks_failed&&K.status==="PASS");
+ c("complete_independent_check_rows",eq(R.independent_checks,K));
+ c("ten_manual_findings",R.manual_findings.length===10&&R.manual_findings.every(x=>x.conclusion==="PASS"&&x.finding.length>100&&x.evidence.length>0));
+ c("zero_blockers",R.blockers.length===0&&R.source_corrections_requested===0);
+ c("unchanged_implementation_only_inherited",R.implementation_checks_reexecuted===0&&R.inherited_implementation_checks===168);
+ c("actual_inherited_source_review",eq(R.inherited_implementation_review.pin,I.inherited_review.pin)&&R.inherited_implementation_review.commit===I.inherited_review.commit&&R.inherited_implementation_review.final===I.inherited_review.final);
+ c("unread_original",R.original_state==="UNREAD"&&R.original_download_requests===0);
+ c("original_identity",eq(R.selected_original,JSON.parse(I.current_files["RECEIVE_PLAN.json"].body).original));
+ c("unexecuted_python",R.execution.python_syntax_verified===false&&R.execution.python_execution_performed===false);
+ c("zero_review_effects",["original_endpoint_requests","artifact_payload_reads","binary_reads","lean_processes","accepted_proof_replays","native_processes","ref_mutations"].every(k=>R.execution[k]===0));
+ c("publication_only",R.authorization.publication_only===true&&R.authorization.new_receiver_activation===false);
+ c("no_unread_retry_conflation",R.authorization.unread_original_is_not_a_retry_after_acquisition===true);
+ c("complete_workflow_delta",R.workflow_delta.bytes_added===281&&R.workflow_delta.full_inverse_verified===true&&eq(R.workflow_delta.after,I.current_files["workflow_candidate.yml"].pin));
+ c("prepared_vs_parent_distinction",R.plan_delta.only_changed_value==="workflow_sha256"&&R.plan_delta.immediate_parent_was_frozen===true&&R.plan_delta.current_binding_fields_null===true);
+ c("root_actual_parent",P.metadata.sha===P.commit&&P.metadata.tree.sha===P.tree&&P.metadata.parents.length===1&&P.metadata.parents[0].sha===I.source_commit);
+ c("root_exact_complete_report",eq(H(P.root_report_body),P.root_report_pin)&&P.root_report_pin.git_blob==="24faebe0fa5a073ea732379256c4b09f07e98046");
+ c("root_current_three_digest_binding",root.status==="PASS"&&root.source_commit===R.source_commit&&root.receiver_sha256===R.receiver_sha256&&root.prepared_plan_sha256===R.prepared_plan_sha256&&root.workflow_sha256===R.workflow_sha256&&root.checks_failed===0);
+ c("distinct_reviewers",root.reviewer!==R.reviewer&&R.reviewer.startsWith("R134"));
+ c("actual_root_report_path",P.delta.length===6&&P.delta.every(x=>x.status==="added")&&P.delta.some(x=>x.path===R.current_root_review.report.path&&x.git_blob===P.root_report_pin.git_blob));
+ c("complete_current_file_pins",Object.keys(R.current_source_pins).length===8&&Object.entries(R.current_source_pins).every(([k,v])=>eq(v,I.current_files[k].pin)));
+ c("source_execution_qualification",R.qualification==="SOURCE_WORKFLOW_DELTA_PASS_EXECUTION_UNVERIFIED"&&R.original196_status==="UNDECIDED");
+ c("reproducible_without_old_checker",R.reproduction.old_implementation_checker_executed===false);
+ const failed=checks.filter(x=>x.status==="FAIL").length;
+ return{schema:"p196-receiver-sparse-independent-report-contract-v1",status:failed?"FAIL":"PASS",checks_passed:checks.length-failed,checks_failed:failed,checks};
+}
