@@ -1,0 +1,80 @@
+from pathlib import Path
+import hashlib,json,zipfile,shutil
+
+BASE=Path('/home/agent/uniform_four_fifteenth53_gate_0001')
+WORK=Path('/workspace/scratch/f86b97150128/current-recovery')
+PREP=Path('/home/agent/uniform_four_fifteenth53_prep_0001/packet')
+OUT=BASE/'packet'
+OUT.mkdir(exist_ok=True)
+def dump(path,obj):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n')
+def pin(raw):
+    return {'mode':'100644','bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()}
+def copy(raw,target):
+    target.parent.mkdir(parents=True,exist_ok=True); target.write_bytes(raw)
+bg=json.loads((BASE/'inputs/BASELINE_GIT.json').read_text())
+sg=json.loads((BASE/'inputs/SOURCE_GIT.json').read_text())
+base_rows={r['path']:r for r in bg['packet']['tree'] if r['type']=='blob'}
+source_rows={r['path']:r for r in sg['packet']['tree'] if r['type']=='blob'}
+assert len(base_rows)==2392 and len(source_rows)==42
+prefix='r64-fourteen-fourth-pruning-fifth-bootstrap/'
+archive=WORK/'three-f3-original/ORIGINAL_SEALED_EVIDENCE.zip'
+assert archive.stat().st_size==38595842
+assert hashlib.sha256(archive.read_bytes()).hexdigest()=='c2aeb81d5701ceb4d9841bf00c290957117cffc7f9d7aaeb0dc2c4a08813c16b'
+with zipfile.ZipFile(archive) as z:
+    names=set(z.namelist())
+    pins=json.loads(z.read(prefix+'gate_pins.json'))
+    assert pins['enabled'] is True and len(pins['files'])==2391
+    assert set(pins['files'])|{'gate_pins.json'}==set(base_rows)
+    baseline=[]; locally_present=[]; omitted=[]
+    for name,row in sorted(base_rows.items()):
+        assert row['mode']=='100644' and 'TRANSFER_PRIVATE' not in name
+        expected=pins['files'].get(name,'5e92cb6503c0cf57b9e736ae2879e05f1092e675772a0a8dd50d50325132dbe4')
+        rec={'original_path':name,'current_path':'original51/'+name,'mode':row['mode'],'bytes':row['size'],'sha256':expected,'git_blob_sha1':row['sha']}
+        if prefix+name in names:
+            raw=z.read(prefix+name); p=pin(raw)
+            assert p=={k:rec[k] for k in p},name
+            copy(raw,OUT/'original51'/name);locally_present.append(name)
+        else:
+            assert name.endswith('.olean'),name
+            omitted.append(rec)
+        baseline.append(rec)
+    assert len(locally_present)==2388 and len(omitted)==4
+    run=z.read('r64-fourteen-fourth-pruning-fifth-native/evidence/run.json')
+    copy(run,OUT/'admitted_fourth_pruning/run.json')
+    rd=json.loads(run)
+    for stage in rd['stages']:
+        n='r64-fourteen-fourth-pruning-fifth-native/evidence/'+stage['log']
+        raw=z.read(n);assert hashlib.sha256(raw).hexdigest()==stage['log_sha256']
+        copy(raw,OUT/'admitted_fourth_pruning/logs'/stage['log'])
+    for label in ['Fourth','Pruning']:
+        ar=json.loads((WORK/'three-f3-acceptance/ROOT_NATIVE_ACCEPTANCE.json').read_text())
+        target=next(x for x in ar['targets'] if x['label']==label)
+        for role,folder in [('source','sources'),('audit','audits')]:
+            desc=target[role];rel=desc['path'].split('/selected_originals/',1)[1]
+            raw=z.read(rel);assert pin(raw)['sha256']==desc['sha256'] and len(raw)==desc['bytes']
+            copy(raw,OUT/'admitted_fourth_pruning'/folder/(label+'.lean.txt'))
+    copy(z.read('r64-fourteen-fourth-pruning-fifth-native-export-manifest.json'),OUT/'admitted_fourth_pruning/ORIGINAL_EXPORT_MANIFEST.json')
+for name,row in source_rows.items():
+    candidates=[WORK/'four-fifteenth-full'/name,WORK/'four-fifteenth-review'/name,PREP/'source_current'/name]
+    matches=[p for p in candidates if p.is_file() and pin(p.read_bytes())['git_blob_sha1']==row['sha']]
+    assert matches,name
+    raw=matches[0].read_bytes();p=pin(raw)
+    assert row['mode']==p['mode'] and row['size']==p['bytes']
+    copy(raw,OUT/'source_current'/name)
+for p in PREP.rglob('*'):
+    if p.is_file():
+        rel=p.relative_to(PREP);assert 'TRANSFER_PRIVATE' not in str(rel)
+        copy(p.read_bytes(),OUT/'history/unfinalized53'/rel)
+for name in ['runtime_helpers.py','restore_imports.py','consumer_runtime_hydrate.py','runtime_manifest.json']:
+    copy((OUT/'original51'/name).read_bytes(),OUT/name)
+for name in ['ROOT_NATIVE_ACCEPTANCE.json']:
+    copy((WORK/'three-f3-acceptance'/name).read_bytes(),OUT/'admitted_fourth_pruning'/name)
+for name in ['SELECTED_BODY_BINDINGS.json','BINARY_OBJECT_BINDINGS.json','CUSTODY_SCOPE.json']:
+    copy((WORK/'three-f3-custody-packet/text'/name).read_bytes(),OUT/'admitted_fourth_pruning'/name)
+copy((Path('/home/agent/uniform_four_fifteenth53_prep_0001/admission_received')/'CLAIM_SNAPSHOT.json').read_bytes(),BASE/'inputs/CLAIM_SNAPSHOT.json')
+dump(BASE/'inputs/BASELINE_ROWS.json',baseline)
+dump(BASE/'inputs/SOURCE_ROWS.json',[{'path':n,**pin((OUT/'source_current'/n).read_bytes())} for n in sorted(source_rows)])
+dump(BASE/'MATERIALIZATION.json',{'schema':1,'status':'EXACT_DATA_REUSE_WITH_FOUR_HISTORICAL_BINARY_OMISSIONS','baseline_commit':bg['commit']['sha'],'baseline_packet_tree':bg['packet']['sha'],'baseline_bodies':2392,'complete_saved_archive_body_reads':2388,'unmaterialized_exact_old_blob_rows':omitted,'unmaterialized_preservation':'The new detached Git tree reuses the complete actual original51 tree, including all four omitted old objects. No body is claimed to be present in the sealed export when absent. Future checkout/preflight requires all2392 exact bodies.','source_review_commit':sg['commit']['sha'],'source_bodies':42,'saved_original_archive':{'bytes':archive.stat().st_size,'sha256':hashlib.sha256(archive.read_bytes()).hexdigest()},'original_provider_acquisitions':0,'native_execution':0,'project_helpers_executed':0,'initial_inspection_error':'Read-only gate-pins inspection incorrectly selected missing task key; preserved as a reviewer/author DATA selector error, corrected to native_task_fence. No packet or provider mutation resulted.'})
+print(json.dumps({'baseline':len(baseline),'whole_saved_bootstrap':len(locally_present),'old_binary_rows_reused_by_Git_identity':len(omitted),'source_review_files':len(source_rows),'packet_local_files':sum(x.is_file() for x in OUT.rglob('*'))}))
