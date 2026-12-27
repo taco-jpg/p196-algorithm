@@ -4,7 +4,7 @@ import {fileURLToPath} from "node:url";
 const root=path.dirname(fileURLToPath(import.meta.url));
 const read=p=>fs.readFileSync(path.join(root,p),"utf8");
 const utility=read("evidence_utilities.js");
-const U=Function(utility+";return makeEvidenceUtilities;")();
+const U=Function(utility+";return makeEvidenceUtilities;")()();
 const G=Function(utility+";return defsGitBlob;")();
 const P=Function(read("LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")();
 const H=t=>{const b=U.utf8encode(t);return {bytes:b.length,sha256:U.sha256(b),git_blob:G(b,U)};};
