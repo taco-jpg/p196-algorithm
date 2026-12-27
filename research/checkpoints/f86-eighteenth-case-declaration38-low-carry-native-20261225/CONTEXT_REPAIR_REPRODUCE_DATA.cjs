@@ -1,0 +1,18 @@
+"use strict";
+const fs=require("fs"),path=require("path"),vm=require("vm");
+const [packet,rowsFile,out]=process.argv.slice(2);
+if(!packet||!rowsFile||!out)throw Error("usage: node CONTEXT_REPAIR_REPRODUCE_DATA.cjs PACKET ACTUAL_ROWS_JSON OUTPUT_JSON");
+const recipe=JSON.parse(fs.readFileSync(path.join(packet,"CONTEXT_REPAIR_DATA_INPUT_RECIPE.json"),"utf8"));
+const files={"CONTEXT_REPAIR_DATA_INPUT_RECIPE.json":JSON.stringify(recipe,null,2)+"\n"};
+for(const name of recipe.paths)files[name]=fs.readFileSync(path.join(packet,name),"utf8");
+files["CONTEXT_REPAIR_DATA_INPUT_RECIPE.json"]=fs.readFileSync(path.join(packet,"CONTEXT_REPAIR_DATA_INPUT_RECIPE.json"),"utf8");
+const context={};vm.createContext(context);
+vm.runInContext(fs.readFileSync(path.join(packet,"CONTEXT_REPAIR_HASH_HELPERS.js"),"utf8")+"\nthis.H={fingerprint,canon,buildGitTree,utf8,sha1bytes};",context);
+vm.runInContext(fs.readFileSync(path.join(packet,"CONTEXT_REPAIR_DATA_CHECKER.js"),"utf8")+"\nthis.verify=verifyCaseContextPruning59Gate;",context);
+const raw=JSON.parse(fs.readFileSync(rowsFile,"utf8"));
+const rows=Array.isArray(raw)?raw:raw.rows;
+if(!Array.isArray(rows))throw Error("ACTUAL_ROWS_JSON must be leaf array or {rows:[...]}");
+const report=context.verify(files,rows,context.H);
+fs.writeFileSync(out,JSON.stringify(report,null,2)+"\n");
+console.log(JSON.stringify({status:report.status,check_count:report.check_count,failed:report.failed}));
+if(report.failed)process.exitCode=1;

@@ -1,0 +1,32 @@
+"use strict";
+function verifyCarry57ReviewSchema(main,data,git,H){
+ const checks=[],ck=(name,p)=>checks.push({name,passed:!!p}),same=(a,b)=>H.canon(a)===H.canon(b);
+ ck("genuine_review_schema_status",main.schema===1&&main.status==="PASS_INDEPENDENT_CARRY57_ORIGINAL_DATA_REVIEW");
+ ck("no_reviewer_native_admission",main.native_acceptance===false);
+ ck("exact_actual_run",main.actual.run_id===52057842690&&main.actual.job_id===160963694670&&main.actual.attempt===1&&main.actual.head==="c1dd95fffe34772d1f828214bc0cd7a3fc4dd1e3");
+ ck("exact_actual_scope",same(main.scope,{accepted_inputs:57,new_modules:1,new_endpoints:1,native_stages:3}));
+ ck("actual_data_pass",data.status==="PASS_CARRY57_ORIGINAL_DATA_FOR_ROOT_ADMISSION_REVIEW"&&data.check_count===11732&&data.checks.length===11732&&data.failed.length===0&&data.checks.every(x=>x.passed));
+ ck("actual_git_pass",git.status==="PASS_ACTUAL_ORIGINAL_GIT_BINDINGS"&&git.check_count===28&&git.failed.length===0);
+ ck("literal_source_type",main.complete_source_type===data.full_source_type&&main.complete_source_type.startsWith("\n"));
+ ck("literal_audit_type",main.complete_literal_audit_type===data.full_literal_audit_type&&main.complete_literal_audit_type.startsWith("\n"));
+ ck("original17_14_five",main.original_binders===17&&main.original_premises===14&&main.conclusion_implications===5&&main.additional_public_premises===0);
+ ck("exact_scope_graph",main.source_closure.nodes===58&&main.source_closure.project_edges===95&&main.source_closure.standard_edges===5&&main.source_closure.reachable===58&&Object.keys(main.source_closure.graph).length===58);
+ ck("same_current_object",same(main.new_object,data.new_object)&&main.new_object.bytes===7418200&&main.new_object.sha256==="ca0ccd1f9a151564161e46ffc5b220cec07ec8832407b2f9085cdb2169c75d3c"&&main.new_object.git_blob_sha1==="c789537a0ee75086a9fa3411bf37fa8017278157");
+ ck("exact_object_modes_crc",main.new_object.original_zip_mode_raw===33188&&main.new_object.original_permission_mode===420&&main.new_object.crc32==="10339283");
+ ck("exact_three_stages",same(main.stages.map(x=>x.stage),["compile","official_replay","imported_audit"])&&main.native_process_count===3);
+ ck("accepted57_restore_only",main.restored_inputs.count===57&&main.restored_inputs.records.length===57&&main.accepted_source_compilations===0&&main.accepted_replays===0);
+ ck("runtime5151_exact",main.runtime.declared_records===5145&&main.runtime.guard_entries===5151&&main.runtime.mode_absence_paths.length===12);
+ ck("unknown_runtime_preserved",main.runtime.original_compiler_binary_sha256===null&&main.runtime.original_full_std_inventory===null&&main.runtime.original_unknown_runtime_fields_preserved===true);
+ ck("trace_key_null_absence",main.trace_and_key.trace_sha256===null&&main.trace_and_key.canonical_replay_key===null&&main.trace_and_key.trace_absent_from_original_export_manifest===true);
+ ck("standard_three_axioms",same(main.actual_axioms,["propext","Classical.choice","Quot.sound"]));
+ ck("full_original_log_once",main.actual.original_log.bytes===3625484&&main.actual.original_log.sha256==="f127d1e8cfb8f65ab16f24e5c4798dd7f873e3cddfdd5640115a6fa26c1a2424"&&main.actual.original_log_requests_by_Root===1&&main.actual.original_requests_by_reviewer===0);
+ ck("artifact_untouched",main.actual.artifact.original_requests===0&&main.actual.artifact.whole_archive_verified===false);
+ ck("projection_complete_nine",main.projection.files===9&&main.projection.raw_bytes===8448598&&main.projection.compressed_bytes===2641298&&main.projection.missing.length===0&&data.selected_original_files.length===9);
+ ck("whole_archive_not_claimed",main.projection.complete_archive_digest_independently_recomputed===false&&main.projection.complete_archive_inflation_claimed===false);
+ ck("qualified_decoder_exact",main.authorities.unchanged_decoder_review==="35b8b267690f05310257dc3137651d62c3e276fb"&&main.authorities.unchanged_decoder_source_sha256==="f74f2707edb900509cddf9267bc4f1741b75ba15a5098ee703b839a38d994bcf");
+ ck("frozen_checker_unchanged",main.verification.frozen_checker_changed_after_originals===false&&main.verification.actual_full_DATA_calls===1&&main.verification.frozen_checker.sha256==="73047cb257e4ab1ec5a46b53cdd9919908e89be675f71cac7dab777d37560b43");
+ ck("no_review_project_execution",main.verification.reviewer_native_execution===0&&main.verification.reviewer_controller_or_helper_execution===0&&main.verification.reviewer_model_execution===0&&main.verification.reviewer_provider_requests===0&&main.verification.reviewer_ref_mutations===0);
+ ck("binary_transport_qualified",main.binary_transport_qualification.Root_reported_direct_binary_Git_fetch.includes("Transport closed")&&main.binary_transport_qualification.Audit_binary_acquisition.includes("original job-log"));
+ ck("P196_not_decided",main.global_result==="P196_UNDECIDED");
+ return{schema:1,status:checks.every(x=>x.passed)?"PASS_REVIEW_SCHEMA":"FAILED_REVIEW_SCHEMA",check_count:checks.length,failed:checks.filter(x=>!x.passed),checks};
+}
