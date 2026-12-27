@@ -125,6 +125,12 @@ function buildFivePreparation(input,H,R) {
     utf8_entries:cache.entries.length-opaque,opaque_binary_entries:opaque,unread_saved_log_entries:16,unread_binary_entries:16,
     total_bytes:cache.entries.reduce((s,e)=>s+e.expected.bytes,0),base_eight_addresses:197,
     new_measured_repair_addresses:added.length,current_selected_modules:5,current_source_audit_review_addresses:15};
+  cache.scope.target_source_audit=oldCache.scope.target_source_audit+2;
+  cache.scope.target_reviews=oldCache.scope.target_reviews+1;
+  cache.scope.complete_text_hash_checks=oldCache.scope.complete_text_hash_checks+added.length;
+  ck("current source-audit summary36",cache.scope.target_source_audit===36);
+  ck("current review summary18",cache.scope.target_reviews===18);
+  ck("current complete-text summary168",cache.scope.complete_text_hash_checks===168);
   cache.preservation={...cache.preservation,base197_addresses_retained:true,current_sources_only:5,
     old93_provider_rows_unchanged:true,no_original_log_or_object_acquisition:true};
   files["GIT_ORIGIN_CACHE_MANIFEST.json"]=J(cache);
