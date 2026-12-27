@@ -55,3 +55,10 @@ execution_gate_templates.json is a template, not an activation. Root must fill a
 The independent review must inspect the new code and format bounds, current original/artifact metadata, all 38 member paths, exact required source pins, permissions, source-manifest/dispatch consumers, held-copy barrier, no-retry behavior and compact output reader. All historical accepted proof and source validators remain unreplayed.
 
 This packet leaves compiler success, target object acceptance, same-object replay, imported axiom audit and P196 unresolved. It changes no Lean source or accepted dependency and supplies no proof result.
+
+
+## Current workflow context repair
+
+The previous source-only Python and compact-parser review remains retained. Its first activation, run52073197611 attempt1 at972fc330bc3cc7214f5f703e1a4b67175b31ddca, failed before any job existed: zero artifacts, zero collector executions and zero original archive requests. The workflow put runner.temp in job-level env, which is outside GitHub's documented context availability. The exact provider error annotation was unavailable.
+
+This current repair moves the four collector CUSTODY_DIR bindings into step env and binds the six upload paths directly inside step with. The original integer-millisecond collector, compact parser, selection, bounds, actions, held-copy barrier and original-body request limit remain byte-identical. The old failed branch is preserved; the current inert branch is research/41ada-profile-factored-numeric-correspondence-repair6-first-artifact-custody-context-repair. The new source needs independent delta review and a new Root reservation before activation. This is not a retry of an acquired original body; no body was requested by the zero-job run.
