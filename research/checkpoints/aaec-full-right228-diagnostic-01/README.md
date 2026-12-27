@@ -1,0 +1,39 @@
+# Full original Right228 bounded diagnostic
+
+Status: PREPARED, UNEXECUTED. This package has no solver result or Lean verification result.
+
+The query asks for228 independent original rows at rotation0, with a common width chosen from6,8,12,16,24,32,48,64. Every physical acceptance edge is imposed, including227 to0. Coefficients lie in0..18 and both scanner carry sequences lie in0..1. No half-period row identification is imposed. The input uses the exact76 original frames and all right-frame collars and suffix guards.
+
+The selected source is the reviewed evidence-v2 script. Each width saves its original SMT query and invocation intent before checking; the observed answer is saved immediately afterwards. A SAT model and unverified candidate rows are preserved before independent concrete arithmetic validation. All finite widths and source identities remain unchanged.
+
+One original push may start one search process. That process may call the solver once for each of the eight widths in the fixed order and stops after its first SAT candidate. It does not retry a query. The original branch is recorded below using the repository's reference syntax.
+
+branch: `research/aaec-full-right228-diagnostic-01`
+
+## Limits and dependency
+
+The search process uses one available CPU, an8 GiB address-space limit,900 CPU seconds with a905-second hard CPU limit, a1100-second alarm, and70000 milliseconds per width. The supervisor gives that process1120 wall seconds, then terminates its whole process group. Metadata and dependency stages have separate fixed wall limits. The job has a50-minute limit and the supervisor step a42-minute limit.
+
+The exact Linux x86_64 z3-solver5.5.0.0 wheel is selected by the hash in [requirements.txt](requirements.txt). Download retries are disabled. Installation uses a fresh environment and the already-hashed wheel without further package-network resolution. The wheel and exact runtime version are retained in the original artifact.
+
+## Source and publication boundary
+
+Read [diagnostic_input.json](diagnostic_input.json), [SOURCE_HANDOFF.json.raw](SOURCE_HANDOFF.json.raw), [SOURCE_MODEL_PEER.json.raw](SOURCE_MODEL_PEER.json.raw), [workflow_template.yml](workflow_template.yml), and [run_diagnostic.py](run_diagnostic.py) for the exact proposal. The proposed workflow only reads repository contents. It cannot push, dispatch, update a ref, compile Lean, or accept a replay. Root must independently review the proposed control files, freeze and review the actual Git input, and apply fresh activation guards before creating the temporary branch once.
+
+The canonical catalog is regenerated from its own OUTPUTS declaration. Existing reference, checkpoint, preservation and documentation-language gates remain unchanged. Their generated working-tree files are copied to the original evidence but are never staged or committed by this diagnostic workflow.
+
+## Results and evidence
+
+SAT means an uncompiled candidate, even after direct integer-arithmetic validation of all228 edges. The generated literal Lean certificate must be admitted through a separate reviewed input, compile with the pinned toolchain, and pass official kernel replay before any cap existence claim. A full right cap would still not establish compatible left gluing or entry from the actual196 orbit.
+
+UNSAT applies only to the exact completed width query and is not an accepted theorem. Unknown, timeout, cancellation, resource exhaustion, incomplete logs, and missing outputs remain undecided. No outcome resolves P196 by itself.
+
+The original artifact retains every input, complete subprocess streams, per-query SMT and answer files, optional SAT model and candidate, generated uncompiled Lean, metadata outputs, dependency wheel, an exact file index, and final receipts. Indexed base64 console chunks expose important records and the candidate. Complete console recovery requires every begin, indexed chunk and end record with all byte counts and hashes; a tail alone establishes no complete-file identity. Archive acquisition remains once-only in the observing agent's custody.
+
+## Existing method
+
+The carry encoding and process/evidence pattern reuse established bounded synthesis work. The existing spatial684-row width24 query has a different predicate. This scalar-uniform228-row preparation makes no solver-algorithm novelty claim, and earlier N76 finite seam exclusions do not transfer to this query.
+
+## Reproduction
+
+After the separately approved original input is checked out, the workflow invokes the supervisor shown in its template. The exact search command, dependency identity, complete source input and every query are saved by that one original invocation. The source can also be inspected directly in [search_right228.py](search_right228.py) and [right228_frames.json](right228_frames.json). No run has occurred in this preparation.

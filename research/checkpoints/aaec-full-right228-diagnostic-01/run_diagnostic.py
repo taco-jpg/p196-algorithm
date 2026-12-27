@@ -1,0 +1,488 @@
+#!/usr/bin/env python3
+"""One bounded diagnostic invocation; preserve exact inputs and original outputs.
+This supervisor never invokes Lean, alters refs, or accepts solver results as proofs.
+"""
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import resource
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import traceback
+
+ROOT = Path(__file__).resolve().parents[3]
+PACKAGE = ROOT / "research/checkpoints/aaec-full-right228-diagnostic-01"
+BRANCH = "research/aaec-full-right228-diagnostic-01"
+WORKFLOW = ".github/workflows/research-aaec-full-right228-diagnostic.yml"
+REPOSITORY = "taco-jpg/p196-algorithm"
+WIDTHS = [6, 8, 12, 16, 24, 32, 48, 64]
+CHUNK_BYTES = 3072
+MAX_CONSOLE_FILE_BYTES = 2 * 1024**2
+WHEEL_SHA = "fd14a8733748c4e5a6f8aa458ab592753436c97ee0900a17bcfd6f618bc7d060"
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def identity(path):
+    digest = hashlib.sha256()
+    size = 0
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+            size += len(block)
+    return {"sha256": digest.hexdigest(), "bytes": size}
+
+
+def save(path, value):
+    raw = (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
+    with path.open("xb") as handle:
+        handle.write(raw)
+    return identity(path)
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+
+
+def run_process(out, label, command, timeout):
+    stage = out / label
+    stage.mkdir(exist_ok=False)
+    save(stage / "intent.json", {
+        "status": "INTENDED_NOT_YET_INVOKED", "command": command,
+        "timeout_seconds": timeout, "automatic_retry": False})
+    start = time.monotonic()
+    before = resource.getrusage(resource.RUSAGE_CHILDREN)
+    timed_out = False
+    code = None
+    process = None
+    error = None
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1",
+               PIP_DISABLE_PIP_VERSION_CHECK="1", PIP_CONFIG_FILE=os.devnull)
+    try:
+        with (stage / "stdout.log").open("xb") as stdout, (stage / "stderr.log").open("xb") as stderr:
+            process = subprocess.Popen(command, cwd=ROOT, stdout=stdout, stderr=stderr,
+                                       env=env, start_new_session=True)
+            try:
+                code = process.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                timed_out = True
+                os.killpg(process.pid, signal.SIGTERM)
+                try:
+                    code = process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    code = process.wait(timeout=10)
+    except BaseException as exc:
+        error = {"type": type(exc).__name__, "message": str(exc)}
+        if process is not None and process.poll() is None:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+                code = process.wait(timeout=10)
+            except BaseException as stop:
+                error["termination_error"] = str(stop)
+    after = resource.getrusage(resource.RUSAGE_CHILDREN)
+    receipt = {
+        "status": "ACTUAL_PROCESS_EXIT" if error is None and not timed_out else "FAILED_OR_INCOMPLETE",
+        "command": command, "returncode": code, "wall_timeout": timed_out,
+        "elapsed_seconds": time.monotonic() - start, "timeout_seconds": timeout,
+        "pid": process.pid if process else None, "process_group": process.pid if process else None,
+        "child_cpu_seconds_delta": (after.ru_utime + after.ru_stime) - (before.ru_utime + before.ru_stime),
+        "error": error, "automatic_retry": False, "accepted_Lean_claim": False}
+    for stream in ("stdout.log", "stderr.log"):
+        receipt[stream] = identity(stage / stream) if (stage / stream).is_file() else None
+    save(stage / "receipt.json", receipt)
+    print(json.dumps({"record": label + "/receipt.json",
+                      "identity": identity(stage / "receipt.json"), "value": receipt}, sort_keys=True), flush=True)
+    require(error is None and not timed_out and code == 0,
+            label + " did not exit successfully; original process evidence retained")
+    return receipt
+
+
+def check_payload(manifest):
+    require(manifest["schema"] == "P196.FullRight228.DiagnosticInput.v1", "Wrong manifest schema")
+    require(manifest["branch"] == BRANCH and manifest["workflow_path"] == WORKFLOW, "Input scope changed")
+    require(manifest["widths"] == WIDTHS and manifest["rotation"] == 0, "Query scope changed")
+    require(manifest["solver_script"]["sha256"] ==
+            "8cfc95c5868ebb1d8b73eca096b053450cab3aadc74dc6f6cfad6a7cd40d201a", "Reviewed script changed")
+    require(manifest["frames"]["sha256"] ==
+            "5e22011fc694a89fca3e860466dfaee0aab3c0bdc31af5da09a71ccc8f8dc2bb", "Frame input changed")
+    for name, pin in manifest["payload"].items():
+        require(not name.startswith("/") and ".." not in Path(name).parts, "Unsafe payload path")
+        path = ROOT / name
+        require(path.is_file() and not path.is_symlink(), "Missing regular payload: " + name)
+        require(identity(path) == {"sha256": pin["sha256"], "bytes": pin["bytes"]}, "Payload mismatch: " + name)
+    return set(manifest["payload"])
+
+
+def catalog_state(allowed):
+    changed = set(filter(None, subprocess.check_output(
+        ["git", "diff", "--name-only", "-z"], cwd=ROOT).decode().split("\0")))
+    untracked = set(filter(None, subprocess.check_output(
+        ["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=ROOT).decode().split("\0")))
+    require(changed | untracked <= set(allowed), "Noncatalog working-tree change")
+    require(not git("diff", "--cached", "--name-only"), "Unexpected staged change")
+    return {name: identity(ROOT / name) for name in sorted(allowed) if (ROOT / name).is_file()}
+
+
+def validate_results(out):
+    query = out / "query"
+    summary_path = query / "search_summary.json"
+    require(summary_path.is_file(), "Missing original search summary")
+    summary = json.loads(summary_path.read_bytes())
+    require(summary["widths"] == WIDTHS and summary["P196_decided"] is False, "Summary scope mismatch")
+    require(summary["solver_version"] == "5.5.0.0", "Summary solver version mismatch")
+    require(summary["frame_sha256"] ==
+            "5e22011fc694a89fca3e860466dfaee0aab3c0bdc31af5da09a71ccc8f8dc2bb",
+            "Summary frame identity mismatch")
+    require(summary["limits"] == {"cpu_seconds": 900, "wall_seconds": 1100,
+            "memory_bytes": 8 * 1024**3, "cpu_affinity_count": 1,
+            "per_width_timeout_ms": 70000}, "Summary resource limits differ")
+    records = summary["queries"]
+    require(1 <= len(records) <= len(WIDTHS), "Incomplete or excess query count")
+    require([row["width"] for row in records] == WIDTHS[:len(records)], "Width order mismatch")
+    for row in records:
+        width = row["width"]
+        where = query / ("width_" + str(width))
+        require(row["rotation"] == 0 and row["row_count"] == 228, "Wrong original clock")
+        require(row["accepted_Lean_claim"] is False, "Unexpected acceptance claim")
+        require(row["check_result"] in ("sat", "unsat", "unknown"), "Unexpected solver status")
+        require(identity(where / "original_query.smt2")["sha256"] == row["query_sha256"],
+                "Original query hash mismatch")
+        intent = json.loads((where / "invocation_intent.json").read_bytes())
+        answer = json.loads((where / "observed_answer.json").read_bytes())
+        require(intent["width"] == width and intent["independent_rows"] == 228
+                and intent["rotation"] == 0 and intent["timeout_ms"] == 70000
+                and intent["query_sha256"] == row["query_sha256"]
+                and intent["frame_sha256"] == summary["frame_sha256"]
+                and intent["solver_package"] == "5.5.0.0"
+                and intent["accepted_Lean_claim"] is False, "Query intent mismatch")
+        require(answer["query_sha256"] == row["query_sha256"]
+                and answer["check_result"] == row["check_result"]
+                and answer["check_seconds"] == row["check_seconds"]
+                and answer["accepted_Lean_claim"] is False, "Observed answer mismatch")
+    sat = [row for row in records if row["check_result"] == "sat"]
+    if sat:
+        require(len(sat) == 1 and sat[0] is records[-1], "Search continued after SAT")
+        require(summary["status"] == "CANDIDATE_FULL_RIGHT_CAP_FOUND_LEAN_PENDING",
+                "Wrong candidate status")
+        record = sat[0]
+        where = query / ("width_" + str(record["width"]))
+        require(identity(where / "raw_model.txt")["sha256"] == record["raw_model_sha256"],
+                "Raw model hash mismatch")
+        require(identity(where / "unverified_candidate_rows.json")["sha256"] ==
+                record["unverified_candidate_sha256"], "Raw candidate hash mismatch")
+        candidate = json.loads((query / "candidate_rows.json").read_bytes())
+        require(candidate == json.loads((where / "unverified_candidate_rows.json").read_bytes())
+                and candidate == record["candidate"], "Candidate identities differ")
+        require(len(candidate) == 228 and all(len(row) == record["width"] for row in candidate),
+                "Candidate dimensions differ")
+        require(all(type(value) is int and 0 <= value <= 18 for row in candidate for value in row),
+                "Candidate coefficient outside domain")
+        require(identity(query / "candidate_rows.json")["sha256"] == record["candidate_sha256"],
+                "Verified candidate file hash mismatch")
+        require(identity(query / "Right228SearchWitness.lean")["sha256"] ==
+                record["uncompiled_lean_source_sha256"], "Uncompiled Lean file hash mismatch")
+        verification = json.loads((where / "concrete_verification.json").read_bytes())
+        require(verification == record["concrete_verification"]
+                and verification["complete_edges"] == 228
+                and verification["closing_edge_227_to_0"] is True
+                and verification["independent_rows"] == 228
+                and verification["forced_half_period_identification"] is False,
+                "Independent concrete-verification receipt mismatch")
+        outcome = "DIAGNOSTIC_COMPLETED_WITH_UNCOMPILED_CANDIDATE"
+    else:
+        require(len(records) == len(WIDTHS)
+                and summary["status"] == "NO_CANDIDATE_IN_COMPLETED_BOUNDED_QUERIES_NO_UNIVERSAL_CLAIM",
+                "Incomplete bounded search")
+        outcome = "DIAGNOSTIC_COMPLETED_NO_CANDIDATE"
+    return {
+        "status": outcome, "summary": identity(summary_path),
+        "completed_widths": [row["width"] for row in records],
+        "observed_results": [row["check_result"] for row in records],
+        "accepted_Lean_claim": False, "P196_decided": False,
+        "qualification": "SAT requires separate Lean compilation and official replay; UNSAT is finite diagnostic only."}
+
+
+def console_journal(out):
+    selected = ["HOST_INTENT.json", "SOURCE_PREFLIGHT.json", "DEPENDENCY.json",
+                "HOST_RESULT.json", "query/search_summary.json",
+                "query/candidate_rows.json", "query/Right228SearchWitness.lean"]
+    for width in WIDTHS:
+        prefix = "query/width_" + str(width) + "/"
+        selected.extend(prefix + name for name in (
+            "invocation_intent.json", "observed_answer.json", "concrete_verification.json"))
+    if not (out / "query/candidate_rows.json").is_file():
+        selected.extend("query/width_" + str(width) + "/unverified_candidate_rows.json"
+                        for width in WIDTHS)
+    journal = out / "CONSOLE_CHUNKS.jsonl"
+    with journal.open("x", encoding="utf-8") as handle:
+        for relative in selected:
+            path = out / relative
+            if not path.is_file():
+                continue
+            bound = identity(path)
+            if bound["bytes"] > MAX_CONSOLE_FILE_BYTES:
+                handle.write(json.dumps({"record": "DIAGNOSTIC_FILE_ARCHIVE_ONLY",
+                    "path": relative, **bound, "complete_console_recovery": False}, sort_keys=True) + "\n")
+                continue
+            raw = path.read_bytes()
+            count = max(1, (len(raw) + CHUNK_BYTES - 1) // CHUNK_BYTES)
+            handle.write(json.dumps({"record": "DIAGNOSTIC_FILE_BEGIN", "path": relative,
+                **bound, "chunk_count": count, "encoding": "base64",
+                "accepted_Lean_claim": False}, sort_keys=True) + "\n")
+            for index in range(count):
+                block = raw[index * CHUNK_BYTES:(index + 1) * CHUNK_BYTES]
+                handle.write(json.dumps({"record": "DIAGNOSTIC_FILE_CHUNK", "path": relative,
+                    "index": index, "chunk_count": count, "offset": index * CHUNK_BYTES,
+                    "bytes": len(block), "sha256": hashlib.sha256(block).hexdigest(),
+                    "whole_sha256": bound["sha256"],
+                    "data": base64.b64encode(block).decode("ascii")}, sort_keys=True) + "\n")
+            handle.write(json.dumps({"record": "DIAGNOSTIC_FILE_END", "path": relative,
+                **bound, "chunk_count": count}, sort_keys=True) + "\n")
+    return journal
+
+
+def finalize(out):
+    journal = console_journal(out)
+    files = []
+    excluded = {"ARTIFACT_INDEX.json", "FINAL_RECEIPT.json"}
+    for path in sorted(out.rglob("*")):
+        require(not path.is_symlink(), "Unexpected output symlink")
+        if path.is_file() and path.relative_to(out).as_posix() not in excluded:
+            files.append({"path": path.relative_to(out).as_posix(), **identity(path)})
+    index_pin = save(out / "ARTIFACT_INDEX.json", {
+        "schema": "P196.FullRight228.DiagnosticArtifactIndex.v1",
+        "files": files, "excluded_root_files": sorted(excluded),
+        "input_commit": os.environ["GITHUB_SHA"], "run_id": os.environ["GITHUB_RUN_ID"],
+        "run_attempt": 1, "accepted_Lean_claim": False})
+    receipt = {"status": "ORIGINAL_DIAGNOSTIC_FILES_INDEXED", "index": index_pin,
+        "indexed_files": len(files), "console_journal": identity(journal),
+        "host_result": identity(out / "HOST_RESULT.json"),
+        "raw_artifact_audit_required": True, "accepted_Lean_claim": False}
+    save(out / "FINAL_RECEIPT.json", receipt)
+    for line in journal.read_text(encoding="utf-8").splitlines():
+        print(line, flush=True)
+    print(json.dumps({"record": "FINAL_RECEIPT.json", "identity": identity(out / "FINAL_RECEIPT.json"),
+                      "value": receipt}, sort_keys=True), flush=True)
+
+
+def prepare(out):
+    require(platform.system() == "Linux" and platform.machine() == "x86_64",
+            "This input is pinned to Linux x86_64")
+    require(os.environ.get("GITHUB_ACTIONS") == "true", "Hosted invocation required")
+    require(os.environ.get("GITHUB_EVENT_NAME") == "push", "Only the original push is eligible")
+    require(os.environ.get("GITHUB_RUN_ATTEMPT") == "1", "Refusing a repeated attempt")
+    require(os.environ.get("GITHUB_REPOSITORY") == REPOSITORY, "Wrong repository")
+    require(os.environ.get("GITHUB_REF") == "refs/heads/" + BRANCH, "Wrong branch")
+    require(os.environ.get("GITHUB_WORKFLOW_REF") ==
+            REPOSITORY + "/" + WORKFLOW + "@refs/heads/" + BRANCH, "Wrong workflow identity")
+    head = git("rev-parse", "HEAD")
+    require(re.fullmatch(r"[0-9a-f]{40}", head) is not None
+            and head == os.environ.get("GITHUB_SHA"), "Head identity mismatch")
+    require(not git("status", "--porcelain"), "Checkout is not clean")
+    manifest_path = PACKAGE / "diagnostic_input.json"
+    manifest_pin = identity(manifest_path)
+    require(manifest_pin["sha256"] == os.environ.get("EXPECTED_MANIFEST_SHA256"),
+            "Manifest hash differs from the workflow binding")
+    supervisor_path = PACKAGE / "run_diagnostic.py"
+    require(identity(supervisor_path)["sha256"] == os.environ.get("EXPECTED_SUPERVISOR_SHA256"),
+            "Supervisor hash differs from the workflow binding")
+    manifest = json.loads(manifest_path.read_bytes())
+    payload = check_payload(manifest)
+    parents = git("rev-list", "--parents", "-n", "1", "HEAD").split()
+    require(parents == [head, manifest["baseline_commit"]], "Not the sole-parent reviewed input")
+    require(git("rev-parse", manifest["baseline_commit"] + "^{tree}") ==
+            manifest["baseline_tree"], "Reviewed base tree mismatch")
+    changed = {}
+    for line in git("diff", "--name-status", "--no-renames", parents[1], head).splitlines():
+        status, name = line.split("\t")
+        require(status == "A" and name not in changed, "Input must contain additions only")
+        changed[name] = status
+    expected = payload | {manifest_path.relative_to(ROOT).as_posix(), WORKFLOW}
+    require(set(changed) == expected, "Actual input delta differs from the complete manifest")
+    workflow_raw = (ROOT / WORKFLOW).read_text(encoding="utf-8")
+    bindings = [
+        (os.environ["EXPECTED_MANIFEST_SHA256"], "@MANIFEST_SHA256@"),
+        (os.environ["EXPECTED_SUPERVISOR_SHA256"], "@SUPERVISOR_SHA256@")]
+    for value, placeholder in bindings:
+        require(workflow_raw.count(value) == 1, "Rendered workflow binding count mismatch")
+        workflow_raw = workflow_raw.replace(value, placeholder)
+    template_raw = (PACKAGE / "workflow_template.yml").read_text(encoding="utf-8")
+    require(workflow_raw == template_raw, "Rendered workflow has an unreviewed change")
+    require(shutil.disk_usage(out).free >= 512 * 1024**2, "Less than512 MiB free before launch")
+    event_path = Path(os.environ["GITHUB_EVENT_PATH"])
+    event_raw = event_path.read_bytes()
+    event = json.loads(event_raw)
+    require(event.get("after") == head and event.get("ref") == "refs/heads/" + BRANCH
+            and event.get("deleted") is False, "Original push event mismatch")
+    copied = out / "original_inputs"
+    copied.mkdir(exist_ok=False)
+    input_pins = {}
+    for name in sorted(expected):
+        source = ROOT / name
+        target = copied / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as handle:
+            handle.write(source.read_bytes())
+        input_pins[name] = identity(target)
+    with (out / "original_event.json").open("xb") as handle:
+        handle.write(event_raw)
+    save(out / "SOURCE_PREFLIGHT.json", {
+        "status": "PASS_ORIGINAL_INPUT_NO_QUERY_INVOKED", "head": head,
+        "sole_parent": parents[1], "baseline_tree": manifest["baseline_tree"],
+        "branch": BRANCH, "workflow": WORKFLOW, "manifest": manifest_pin,
+        "complete_input_files": input_pins, "actual_addition_paths": sorted(changed),
+        "event": identity(out / "original_event.json"),
+        "source_model_review": manifest["source_model_review"],
+        "selected_source_handoff": manifest["selected_source_handoff"],
+        "solver_invocations_so_far": 0, "accepted_Lean_claim": False})
+    return manifest
+
+
+def metadata(out):
+    discovery = (
+        "import json,sys;sys.path.insert(0,'tools');"
+        "import research_catalog;"
+        "print(json.dumps([str(p) for p in research_catalog.OUTPUTS]))")
+    run_process(out, "catalog_output_inventory", [sys.executable, "-B", "-c", discovery], 60)
+    names = json.loads((out / "catalog_output_inventory/stdout.log").read_bytes())
+    require(isinstance(names, list) and all(isinstance(name, str) for name in names),
+            "Canonical catalog output inventory is malformed")
+    allowed = []
+    for name in names:
+        path = Path(name)
+        absolute = path if path.is_absolute() else ROOT / path
+        relative = absolute.resolve().relative_to(ROOT).as_posix()
+        require(relative not in allowed, "Duplicate canonical catalog output")
+        allowed.append(relative)
+    commands = [
+        ("repository_maintenance_tests",
+         ["python3", "-B", "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py"]),
+        ("catalog_write", [sys.executable, "-B", "tools/research_catalog.py", "--write"]),
+        ("catalog_check", [sys.executable, "-B", "tools/research_catalog.py", "--check"]),
+        ("references_check", [sys.executable, "-B", "tools/check_references.py", "--check"]),
+        ("checkpoint_check", [sys.executable, "-B", "tools/audit_checkpoints.py", "--check"]),
+        ("preservation_check", [sys.executable, "-B", "tools/audit_preservation.py", "--check"]),
+        ("documentation_language_check",
+         [sys.executable, "-B", "tools/check_documentation_language.py", "--check"])]
+    for label, command in commands:
+        run_process(out, label, command, 120)
+    pins = catalog_state(allowed)
+    generated = out / "generated_catalog"
+    for relative in sorted(pins):
+        target = generated / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as handle:
+            handle.write((ROOT / relative).read_bytes())
+    save(out / "CATALOG_GATE.json", {
+        "status": "PASS_METADATA_ONLY", "canonical_output_paths": allowed,
+        "output_identities": pins, "commands": [command for _, command in commands],
+        "staged_changes": False, "ref_changes": False, "compiler_invocations": 0})
+    return allowed, pins
+
+
+def main():
+    run_id = os.environ.get("GITHUB_RUN_ID", "")
+    attempt = os.environ.get("GITHUB_RUN_ATTEMPT", "")
+    require(run_id.isdigit() and attempt.isdigit(), "Missing original hosted run identity")
+    out = Path(os.environ["RUNNER_TEMP"]) / ("p196-full-right228-" + run_id + "-" + attempt)
+    out.mkdir(parents=False, exist_ok=False)
+    save(out / "HOST_INTENT.json", {
+        "status": "INTENDED_NOT_YET_INVOKED", "repository": os.environ.get("GITHUB_REPOSITORY"),
+        "input_commit": os.environ.get("GITHUB_SHA"), "branch_ref": os.environ.get("GITHUB_REF"),
+        "workflow_ref": os.environ.get("GITHUB_WORKFLOW_REF"),
+        "run_id": run_id, "run_attempt": attempt, "job_label": os.environ.get("GITHUB_JOB"),
+        "diagnostic_search_processes_authorized": 1, "automatic_retry": False,
+        "widths": WIDTHS, "maximum_sequential_solver_checks": len(WIDTHS),
+        "accepted_Lean_claim": False, "P196_decided": False})
+    status = "FAILED_BEFORE_QUERY"
+    failure = None
+    outcome = None
+    query_invoked = False
+    try:
+        affinity = os.sched_getaffinity(0)
+        os.sched_setaffinity(0, {min(affinity)})
+        resource.setrlimit(resource.RLIMIT_AS, (8 * 1024**3, 8 * 1024**3))
+        manifest = prepare(out)
+        allowed, catalog_pins = metadata(out)
+        check_payload(manifest)
+        environment = Path(os.environ["RUNNER_TEMP"]) / ("p196-full-right228-venv-" + run_id + "-" + attempt)
+        require(not environment.exists(), "Refusing an existing diagnostic dependency environment")
+        run_process(out, "venv_creation", [sys.executable, "-B", "-m", "venv", str(environment)], 60)
+        python = environment / "bin/python"
+        wheels = out / "dependency_wheels"
+        wheels.mkdir(exist_ok=False)
+        requirements = str(PACKAGE / "requirements.txt")
+        run_process(out, "dependency_download", [
+            str(python), "-I", "-B", "-m", "pip", "--isolated", "download",
+            "--require-hashes", "--only-binary=:all:", "--no-deps", "--no-cache-dir",
+            "--index-url", "https://pypi.org/simple", "--retries", "0", "--timeout", "30",
+            "--dest", str(wheels),
+            "-r", requirements], 120)
+        wheel_files = list(wheels.iterdir())
+        require(len(wheel_files) == 1 and wheel_files[0].name ==
+                "z3_solver-5.5.0.0-py3-none-manylinux_2_27_x86_64.whl",
+                "Unexpected dependency wheel set")
+        require(identity(wheel_files[0])["sha256"] == WHEEL_SHA, "Wheel digest mismatch")
+        run_process(out, "dependency_install", [
+            str(python), "-I", "-B", "-m", "pip", "--isolated", "install",
+            "--no-index", "--find-links", str(wheels), "--require-hashes",
+            "--only-binary=:all:", "--no-deps", "--no-cache-dir", "-r", requirements], 120)
+        probe = (
+            "import importlib.metadata,json,platform,sys,z3;"
+            "print(json.dumps({'package':importlib.metadata.version('z3-solver'),"
+            "'solver_core':z3.get_version_string(),'python':sys.version,"
+            "'platform':platform.platform(),'machine':platform.machine(),"
+            "'solver_check_invoked':False},sort_keys=True))")
+        run_process(out, "dependency_identity", [str(python), "-I", "-B", "-c", probe], 30)
+        dependency = json.loads((out / "dependency_identity/stdout.log").read_bytes())
+        require(dependency["package"] == "5.5.0.0" and dependency["machine"] == "x86_64"
+                and dependency["solver_check_invoked"] is False, "Dependency identity mismatch")
+        save(out / "DEPENDENCY.json", {
+            "status": "PINNED_WHEEL_INSTALLED_NO_QUERY_YET", "wheel": identity(wheel_files[0]),
+            "wheel_filename": wheel_files[0].name, "runtime": dependency,
+            "requirements": identity(PACKAGE / "requirements.txt"),
+            "package_environment": "fresh_per_original_run_no_cache_reuse"})
+        check_payload(manifest)
+        require(catalog_state(allowed) == catalog_pins, "Catalog changed during dependency setup")
+        require(not (out / "query").exists(), "A query output directory already exists")
+        command = [
+            str(python), "-I", "-B", "-u", str(PACKAGE / "search_right228.py"),
+            "--frames", str(PACKAGE / "right228_frames.json"),
+            "--output", str(out / "query"), "--timeout-ms", "70000"]
+        query_invoked = True
+        status = "QUERY_INVOKED_RESULT_NOT_YET_VALIDATED"
+        run_process(out, "diagnostic_search", command, 1120)
+        outcome = validate_results(out)
+        check_payload(manifest)
+        require(catalog_state(allowed) == catalog_pins, "Search modified repository files")
+        status = outcome["status"]
+    except BaseException as exc:
+        failure = {"type": type(exc).__name__, "message": str(exc),
+                   "traceback": traceback.format_exc()}
+        status = "FAILED_OR_INCOMPLETE_QUERY" if query_invoked else "FAILED_BEFORE_QUERY"
+    save(out / "HOST_RESULT.json", {
+        "status": status, "failure": failure, "diagnostic_result": outcome,
+        "search_process_intended": query_invoked, "automatic_retry": False,
+        "solver_check_maximum": len(WIDTHS), "solver_scope": "fixed widths only",
+        "input_commit": os.environ.get("GITHUB_SHA"), "run_id": run_id,
+        "run_attempt": attempt, "compiler_invocations": 0, "official_replays": 0,
+        "accepted_Lean_claim": False, "P196_decided": False,
+        "qualification": "Only original records and complete raw files support diagnostics. "
+                         "SAT is an uncompiled candidate; finite-width UNSAT is not a theorem."})
+    finalize(out)
+    return 0 if failure is None else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
