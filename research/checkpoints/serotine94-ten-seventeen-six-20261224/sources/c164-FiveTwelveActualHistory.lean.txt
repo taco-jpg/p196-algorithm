@@ -1,0 +1,178 @@
+import P196.Direct196Nongrowth.FiveNongrowingTerminalProduct
+import P196.Direct196Nongrowth.ThreeTwelveIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+
+Extend the retained actual head14 history by one predecessor of its SAME
+head3 row. The accepted 4194-key invariant excludes every [1,15,z] and
+[1,16,z] at a canonical clock at least100. Therefore the complete incoming
+cover forces this earlier row to grow, with head12 and second7,16,or18.
+All earlier witnesses, width equations, column maps, terminal-product
+refinements and the original head9 sibling remain.
+No new closure, global branch selector, or resource option is introduced.
+-/
+namespace Direct196Nongrowth.FiveTwelveActualHistory
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumnProjection SevenColumn.Certificate
+open Agent124.CodeCert Agent124.Forward
+open Direct196Nongrowth.FiveSmallIncoming
+open Direct196Nongrowth.FiveSmallActualHistory
+open Direct196Nongrowth.FourteenSevenIncoming
+open Direct196Nongrowth.FiveGrowingTerminalProduct
+open Direct196Nongrowth.FiveNongrowingTerminalProduct
+open Direct196Nongrowth.ThreeTwelveIncoming
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem one_large_second_absent :
+    ∀ z : Fin 19,
+      lookupC Agent124.FwdW3.fset (wordCode [1, 15, z.val]) = none ∧
+      lookupC Agent124.FwdW3.fset (wordCode [1, 16, z.val]) = none := by
+  decide +kernel
+
+theorem late_one_large_second_impossible
+    (t L : Nat) (d : Nat → Nat)
+    (hcan : Canonical (orbit 196 t) d L) (ht100 : 100 ≤ t)
+    (hhead : columnSum d L 0 = 1)
+    (hsecond : columnSum d L 1 = 15 ∨ columnSum d L 1 = 16) :
+    False := by
+  obtain ⟨hL, hmem⟩ :=
+    Direct196Overflow.ForwardPrefix.late_prefix_mem t L d hcan ht100
+  have hadmissible := canonical_admissible (orbit 196 t) d L hcan
+  have hbound : columnSum d L 2 < 19 := by
+    have htwo := hadmissible.2.2.1 2 (by omega)
+    omega
+  have hprefix : wordPrefix (columnSum d L) 3 =
+      [columnSum d L 0, columnSum d L 1, columnSum d L 2] := by
+    rw [wordPrefix_eq_range_map]
+    rfl
+  have absent := one_large_second_absent ⟨columnSum d L 2, hbound⟩
+  unfold Mem at hmem
+  rw [hprefix, hhead] at hmem
+  rcases hsecond with h15 | h16
+  · rw [h15, absent.1] at hmem
+    exact Bool.false_ne_true hmem
+  · rw [h16, absent.2] at hmem
+    exact Bool.false_ne_true hmem
+
+def ActualFourteenTwelveHistory
+    (t L : Nat) (d : Nat → Nat) : Prop :=
+  ActualFourteenHistory t L d ∧
+  ∃ (a : Nat → Nat) (A : Nat),
+    Canonical (orbit 196 (t - 1)) a A ∧
+    nextWidth (columnSum a A) A = L ∧
+    (∀ i, i < L →
+      nextColumns (columnSum a A) A i = columnSum d L i) ∧
+    FourteenZeroNineIncomingCover (columnSum a A) A ∧
+    ∃ (b : Nat → Nat) (B : Nat),
+      Canonical (orbit 196 ((t - 1) - 1)) b B ∧
+      nextWidth (columnSum b B) B = A ∧
+      (∀ i, i < A →
+        nextColumns (columnSum b B) B i = columnSum a A i) ∧
+      SevenZeroFourIncomingCover (columnSum b B) B ∧
+      ∃ (c : Nat → Nat) (C : Nat),
+        Canonical (orbit 196 (((t - 1) - 1) - 1)) c C ∧
+        nextWidth (columnSum c C) C = B ∧
+        (∀ i, i < B →
+          nextColumns (columnSum c C) C i = columnSum b B i) ∧
+        3 ≤ C ∧ ThreeTenTwelveIncomingCover (columnSum c C) C ∧
+        ThreeTwelveGrowingPorts (columnSum c C) C
+
+theorem actual_fourteen_twelve_history
+    (t L : Nat) (d : Nat → Nat)
+    (ht : 103 ≤ t) (hprior : ActualFourteenHistory t L d) :
+    ActualFourteenTwelveHistory t L d := by
+  refine ⟨hprior, ?_⟩
+  obtain ⟨a, A, ha, awidth, acolumns, acover,
+      b, B, hb, bwidth, bcolumns, bcover⟩ := hprior.2.2.2.2.2
+  refine ⟨a, A, ha, awidth, acolumns, acover,
+    b, B, hb, bwidth, bcolumns, bcover, ?_⟩
+  have hB : 3 ≤ B :=
+    (Direct196Overflow.ForwardPrefix.late_prefix_mem
+      ((t - 1) - 1) B b hb (by omega)).1
+  have bHead : columnSum b B 0 = 3 := bcover.2.2.2.1
+  have bSecond : columnSum b B 1 = 10 ∨ columnSum b B 1 = 12 := by
+    obtain ⟨_, _, _, _, _, _, _, _, _, pairs⟩ := bcover
+    rcases pairs with h10 | h12
+    · exact Or.inl h10.1
+    · exact Or.inr h12.1
+  obtain ⟨c, C, hc, cwidth, ccolumns⟩ :=
+    Direct196Overflow.ZeroGapASecondActual.previous_columns
+      ((t - 1) - 1) B b (by omega) hb
+  have hC : 3 ≤ C :=
+    (Direct196Overflow.ForwardPrefix.late_prefix_mem
+      (((t - 1) - 1) - 1) C c hc (by omega)).1
+  have cHead : nextColumns (columnSum c C) C 0 = 3 :=
+    (ccolumns 0 (by omega)).trans bHead
+  have cSecond : nextColumns (columnSum c C) C 1 = 10 ∨
+      nextColumns (columnSum c C) C 1 = 12 := by
+    rw [ccolumns 1 (by omega)]
+    exact bSecond
+  have cover := three_ten_twelve_incoming_cover
+    (columnSum c C) C (canonical_admissible _ _ _ hc)
+    (by omega) cHead cSecond
+  have growing : ThreeTwelveGrowingPorts (columnSum c C) C := by
+    rcases cover.2.2.2.2 with nongrowing | growth
+    · obtain ⟨_, _, one, _, _, _, _, pairs⟩ := nongrowing
+      have second : columnSum c C 1 = 15 ∨ columnSum c C 1 = 16 := by
+        rcases pairs with h15 | h16
+        · exact Or.inl h15.1
+        · exact Or.inr h16.1
+      exact False.elim (late_one_large_second_impossible
+        (((t - 1) - 1) - 1) C c hc (by omega) one second)
+    · exact growth
+  exact ⟨c, C, hc, cwidth, ccolumns, hC, cover, growing⟩
+
+def StrongFourFiveTwelveHistory
+    (t L W : Nat) (d e g : Nat → Nat) : Prop :=
+  StrongFourFiveBothTerminalProduct t L W d e g ∧
+  ∃ (h : Nat → Nat) (U : Nat),
+    Canonical (orbit 196 (t - 5)) h U ∧
+    nextWidth (columnSum h U) U = W ∧
+    (∀ i, i < W →
+      nextColumns (columnSum h U) U i = columnSum g W i) ∧
+    (((carry (columnSum h U) U = 0 ∧ columnSum h U 0 = 5 ∧
+       carry (columnSum h U) (U - 1) = 0 ∧
+       (columnSum h U 1 = 0 ∨ columnSum h U 1 = 1 ∨
+         columnSum h U 1 = 4 ∨ columnSum h U 1 = 5)) ∧
+      ActualFiveSmallHistory (t - 5) U h ∧
+      ∃ (p : Nat → Nat) (V : Nat),
+        Canonical (orbit 196 ((t - 5) - 1)) p V ∧
+        nextWidth (columnSum p V) V = U ∧
+        (∀ i, i < U →
+          nextColumns (columnSum p V) V i = columnSum h U i) ∧
+        FiveSmallIncomingCover (columnSum p V) V ∧
+        (carry (columnSum p V) V = 1 →
+          ActualFourteenHistory ((t - 5) - 1) V p ∧
+          TerminalPullbackRows (columnSum p V) (columnSum h U)
+            (columnSum g W) (columnSum e L) V U W) ∧
+        (carry (columnSum p V) V = 0 →
+          NongrowingTerminalPullbackRows (columnSum p V) (columnSum h U)
+            (columnSum g W) V U W) ∧
+        (carry (columnSum p V) V = 1 →
+          ActualFourteenTwelveHistory ((t - 5) - 1) V p)) ∨
+     (carry (columnSum h U) U = 1 ∧ columnSum h U 0 = 9 ∧
+       carry (columnSum h U) (U - 1) = 1 ∧
+       (columnSum h U 1 = 9 ∨ columnSum h U 1 = 10 ∨
+         columnSum h U 1 = 11 ∨ columnSum h U 1 = 12)))
+
+theorem strong_four_five_twelve_history
+    (t L W : Nat) (d e g : Nat → Nat)
+    (ht : 110 ≤ t) (hfull : StrongFourFiveBothTerminalProduct t L W d e g) :
+    StrongFourFiveTwelveHistory t L W d e g := by
+  refine ⟨hfull, ?_⟩
+  obtain ⟨h, U, hh, hwidth, hcolumns, hcases⟩ := hfull.2
+  refine ⟨h, U, hh, hwidth, hcolumns, ?_⟩
+  rcases hcases with hng | hover
+  · obtain ⟨p, V, hp, pwidth, pcolumns, pcover, pgrowing, pstaying⟩ := hng.2.2
+    refine Or.inl ⟨hng.1, hng.2.1, p, V, hp, pwidth, pcolumns,
+      pcover, pgrowing, pstaying, ?_⟩
+    intro hgrowth
+    exact actual_fourteen_twelve_history ((t - 5) - 1) V p (by omega)
+      (pgrowing hgrowth).1
+  · exact Or.inr hover
+
+end Direct196Nongrowth.FiveTwelveActualHistory

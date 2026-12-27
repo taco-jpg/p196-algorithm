@@ -1,0 +1,221 @@
+import P196.Direct196Nongrowth.FiveSixActualHistory
+import P196.Direct196Nongrowth.SixPrefixFourStep
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+
+Retain the complete FiveSixActualHistory. Restrict the SAME existing r
+predecessor to six first-three-column values. The proof selects no new
+predecessor, column map, carry bit, terminal-product state, or history.
+
+Four already public prefix-map identities link r -> c -> b -> a -> p.
+Every required width, growth mode and binary reflected carry is obtained
+from the supplied record before those identities are applied. The final
+head14 prefix cases suffice without another terminal-product filter.
+The original head9 sibling and nongrowing-p arm remain byte-literal.
+-/
+namespace Direct196Nongrowth.FiveSixPrefixActualHistory
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open Direct196Nongrowth.FiveSmallIncoming
+open Direct196Nongrowth.FiveSmallActualHistory
+open Direct196Nongrowth.FourteenSevenIncoming
+open Direct196Nongrowth.FiveGrowingTerminalProduct
+open Direct196Nongrowth.FiveNongrowingTerminalProduct
+open Direct196Nongrowth.ThreeTwelveIncoming
+open Direct196Nongrowth.FiveTwelveActualHistory
+open Direct196Nongrowth.TwelveSixIncoming
+
+open Direct196Nongrowth.FiveSixActualHistory
+open Direct196Nongrowth.SixPrefixFourStep
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def ActualFourteenSixPrefixHistory
+    (t L : Nat) (d : Nat → Nat) : Prop :=
+  ActualFourteenSixHistory t L d ∧
+  ∃ (a : Nat → Nat) (A : Nat),
+    Canonical (orbit 196 (t - 1)) a A ∧
+    nextWidth (columnSum a A) A = L ∧
+    (∀ i, i < L →
+      nextColumns (columnSum a A) A i = columnSum d L i) ∧
+    FourteenZeroNineIncomingCover (columnSum a A) A ∧
+    ∃ (b : Nat → Nat) (B : Nat),
+      Canonical (orbit 196 ((t - 1) - 1)) b B ∧
+      nextWidth (columnSum b B) B = A ∧
+      (∀ i, i < A →
+        nextColumns (columnSum b B) B i = columnSum a A i) ∧
+      SevenZeroFourIncomingCover (columnSum b B) B ∧
+      ∃ (c : Nat → Nat) (C : Nat),
+        Canonical (orbit 196 (((t - 1) - 1) - 1)) c C ∧
+        nextWidth (columnSum c C) C = B ∧
+        (∀ i, i < B →
+          nextColumns (columnSum c C) C i = columnSum b B i) ∧
+        3 ≤ C ∧ ThreeTenTwelveIncomingCover (columnSum c C) C ∧
+        ThreeTwelveGrowingPorts (columnSum c C) C ∧
+        ∃ (r : Nat → Nat) (R : Nat),
+          Canonical (orbit 196 ((((t - 1) - 1) - 1) - 1)) r R ∧
+          nextWidth (columnSum r R) R = C ∧
+          (∀ i, i < C →
+            nextColumns (columnSum r R) R i = columnSum c C i) ∧
+          3 ≤ R ∧ TwelveSixIncomingCover (columnSum r R) R ∧
+          SixPrefixCases (firstThree (columnSum r R))
+
+
+theorem actual_fourteen_six_prefix_history
+    (t L : Nat) (d : Nat → Nat)
+    (hprior : ActualFourteenSixHistory t L d) :
+    ActualFourteenSixPrefixHistory t L d := by
+  refine ⟨hprior, ?_⟩
+  obtain ⟨a, A, ha, awidth, acolumns, acover,
+      b, B, hb, bwidth, bcolumns, bcover,
+      c, C, hc, cwidth, ccolumns, hC, ccover, cgrowing,
+      r, R, hr, rwidth, rcolumns, hR, rcover⟩ := hprior.2
+  refine ⟨a, A, ha, awidth, acolumns, acover,
+    b, B, hb, bwidth, bcolumns, bcover,
+    c, C, hc, cwidth, ccolumns, hC, ccover, cgrowing,
+    r, R, hr, rwidth, rcolumns, hR, rcover, ?_⟩
+  have original : ActualFourteenHistory t L d := hprior.1.1
+  have hL : 3 ≤ L := original.2.2.2.1
+  have sameA : A = L := acover.2.2.1.symm.trans awidth
+  have hA : 3 ≤ A := by omega
+  have sameB : B = A := bcover.2.2.1.symm.trans bwidth
+  have hB : 3 ≤ B := by omega
+  have aAdm : Admissible A (columnSum a A) :=
+    canonical_admissible _ _ _ ha
+  have bAdm : Admissible B (columnSum b B) :=
+    canonical_admissible _ _ _ hb
+  have cAdm : Admissible C (columnSum c C) := ccover.1
+  have rcopy := rcover
+  obtain ⟨rAdm, _rLength, _rLowZero, rMode, _rWidth,
+    rHead, _rLowOne, _rLowTwo, _rHighOne, _rOutput, rRows⟩ := rcopy
+  have rSecond : columnSum r R 1 = 3 ∨
+      columnSum r R 1 = 8 ∨ columnSum r R 1 = 9 := by
+    rcases rRows with three | eight | nine
+    · exact Or.inl three.1
+    · exact Or.inr (Or.inl eight.1)
+    · exact Or.inr (Or.inr nine.1)
+  have rThird : columnSum r R 2 ≤ 18 := rAdm.2.2.1 2 (by omega)
+  have rBit : carry (columnSum r R) (R - 3) ≤ 1 :=
+    carry_bounded (columnSum r R) R rAdm.2.2.1 (R - 3) (Nat.sub_le R 3)
+  have cBit : carry (columnSum c C) (C - 3) ≤ 1 :=
+    carry_bounded (columnSum c C) C cAdm.2.2.1 (C - 3) (Nat.sub_le C 3)
+  have bBit : carry (columnSum b B) (B - 3) ≤ 1 :=
+    carry_bounded (columnSum b B) B bAdm.2.2.1 (B - 3) (Nat.sub_le B 3)
+  have aBit : carry (columnSum a A) (A - 3) ≤ 1 :=
+    carry_bounded (columnSum a A) A aAdm.2.2.1 (A - 3) (Nat.sub_le A 3)
+  have rStep : firstThree (columnSum c C) =
+      nongrowingThree (firstThree (columnSum r R))
+        (carry (columnSum r R) (R - 3)) :=
+    (mapped_three (nextColumns (columnSum r R) R) (columnSum c C)
+      C hC rcolumns).symm.trans
+        (nongrowing_three_exact (columnSum r R) R rAdm hR rMode)
+  have cStep : firstThree (columnSum b B) =
+      growingThree (firstThree (columnSum c C))
+        (carry (columnSum c C) (C - 3)) :=
+    (mapped_three (nextColumns (columnSum c C) C) (columnSum b B)
+      B hB ccolumns).symm.trans
+        (growing_three_exact (columnSum c C) C cAdm hC cgrowing.1)
+  have bStep : firstThree (columnSum a A) =
+      nongrowingThree (firstThree (columnSum b B))
+        (carry (columnSum b B) (B - 3)) :=
+    (mapped_three (nextColumns (columnSum b B) B) (columnSum a A)
+      A hA bcolumns).symm.trans
+        (nongrowing_three_exact (columnSum b B) B bAdm hB bcover.2.1)
+  have aStep : firstThree (columnSum d L) =
+      nongrowingThree (firstThree (columnSum a A))
+        (carry (columnSum a A) (A - 3)) :=
+    (mapped_three (nextColumns (columnSum a A) A) (columnSum d L)
+      L hL acolumns).symm.trans
+        (nongrowing_three_exact (columnSum a A) A aAdm hA acover.2.1)
+  have chain : firstThree (columnSum d L) =
+      fourStepPrefix (firstThree (columnSum r R))
+        (carry (columnSum r R) (R - 3))
+        (carry (columnSum c C) (C - 3))
+        (carry (columnSum b B) (B - 3))
+        (carry (columnSum a A) (A - 3)) := by
+    rw [aStep, bStep, cStep, rStep]
+    rfl
+  have finalCases : FourteenPrefixCases (firstThree (columnSum d L)) := by
+    have head : columnSum d L 0 = 14 := original.2.1
+    have third : FourteenThirdCases (columnSum d L) := original.2.2.2.2.1
+    rcases third with zero | nine
+    · exact Or.inl (Prod.ext head (Prod.ext zero.1 zero.2))
+    · rcases nine.2 with n9 | n14 | n15 | n16 | n17
+      · exact Or.inr (Or.inl (Prod.ext head (Prod.ext nine.1 n9)))
+      · exact Or.inr (Or.inr (Or.inl (Prod.ext head (Prod.ext nine.1 n14))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl (Prod.ext head (Prod.ext nine.1 n15)))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+          (Prod.ext head (Prod.ext nine.1 n16))))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+          (Prod.ext head (Prod.ext nine.1 n17))))))
+  have first : firstThree (columnSum r R) =
+      (6, columnSum r R 1, columnSum r R 2) :=
+    Prod.ext rHead rfl
+  rw [chain, first] at finalCases
+  have answer := four_step_six_prefixes
+    (columnSum r R 1) (columnSum r R 2)
+    (carry (columnSum r R) (R - 3))
+    (carry (columnSum c C) (C - 3))
+    (carry (columnSum b B) (B - 3))
+    (carry (columnSum a A) (A - 3))
+    rSecond rThird ⟨rBit, cBit, bBit, aBit⟩ finalCases
+  simpa only [firstThree, rHead] using answer
+
+def StrongFourFiveSixPrefixHistory
+    (t L W : Nat) (d e g : Nat → Nat) : Prop :=
+  StrongFourFiveSixHistory t L W d e g ∧
+  ∃ (h : Nat → Nat) (U : Nat),
+    Canonical (orbit 196 (t - 5)) h U ∧
+    nextWidth (columnSum h U) U = W ∧
+    (∀ i, i < W →
+      nextColumns (columnSum h U) U i = columnSum g W i) ∧
+    (((carry (columnSum h U) U = 0 ∧ columnSum h U 0 = 5 ∧
+       carry (columnSum h U) (U - 1) = 0 ∧
+       (columnSum h U 1 = 0 ∨ columnSum h U 1 = 1 ∨
+         columnSum h U 1 = 4 ∨ columnSum h U 1 = 5)) ∧
+      ActualFiveSmallHistory (t - 5) U h ∧
+      ∃ (p : Nat → Nat) (V : Nat),
+        Canonical (orbit 196 ((t - 5) - 1)) p V ∧
+        nextWidth (columnSum p V) V = U ∧
+        (∀ i, i < U →
+          nextColumns (columnSum p V) V i = columnSum h U i) ∧
+        FiveSmallIncomingCover (columnSum p V) V ∧
+        (carry (columnSum p V) V = 1 →
+          ActualFourteenHistory ((t - 5) - 1) V p ∧
+          TerminalPullbackRows (columnSum p V) (columnSum h U)
+            (columnSum g W) (columnSum e L) V U W) ∧
+        (carry (columnSum p V) V = 0 →
+          NongrowingTerminalPullbackRows (columnSum p V) (columnSum h U)
+            (columnSum g W) V U W) ∧
+        (carry (columnSum p V) V = 1 →
+          ActualFourteenTwelveHistory ((t - 5) - 1) V p) ∧
+        (carry (columnSum p V) V = 1 →
+          ActualFourteenSixHistory ((t - 5) - 1) V p) ∧
+        (carry (columnSum p V) V = 1 →
+          ActualFourteenSixPrefixHistory ((t - 5) - 1) V p)) ∨
+     (carry (columnSum h U) U = 1 ∧ columnSum h U 0 = 9 ∧
+       carry (columnSum h U) (U - 1) = 1 ∧
+       (columnSum h U 1 = 9 ∨ columnSum h U 1 = 10 ∨
+         columnSum h U 1 = 11 ∨ columnSum h U 1 = 12)))
+
+
+theorem strong_four_five_six_prefix_history
+    (t L W : Nat) (d e g : Nat → Nat)
+    (hfull : StrongFourFiveSixHistory t L W d e g) :
+    StrongFourFiveSixPrefixHistory t L W d e g := by
+  refine ⟨hfull, ?_⟩
+  obtain ⟨h, U, hh, hwidth, hcolumns, hcases⟩ := hfull.2
+  refine ⟨h, U, hh, hwidth, hcolumns, ?_⟩
+  rcases hcases with hng | hover
+  · obtain ⟨p, V, hp, pwidth, pcolumns, pcover,
+        pgrowing, pstaying, ptwelve, psix⟩ := hng.2.2
+    refine Or.inl ⟨hng.1, hng.2.1, p, V, hp, pwidth, pcolumns,
+      pcover, pgrowing, pstaying, ptwelve, psix, ?_⟩
+    intro hgrowth
+    exact actual_fourteen_six_prefix_history
+      ((t - 5) - 1) V p (psix hgrowth)
+  · exact Or.inr hover
+
+end Direct196Nongrowth.FiveSixPrefixActualHistory

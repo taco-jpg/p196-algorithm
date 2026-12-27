@@ -1,0 +1,118 @@
+import P196.Direct196Nongrowth.FiveNongrowingTerminalProduct
+import P196.Direct196Nongrowth.TwoTenTwelveIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+
+Retain the complete terminal-product return and its same h and p witnesses.
+Only the already retained nongrowing p branch receives an earlier actual
+predecessor q. The public predecessor API supplies its complete width and
+column map. The reviewed head2 cover is applied at q's own late clock.
+The original head9 sibling and the growing p history remain literal.
+No surviving source pair is asserted to occur on the original orbit.
+-/
+namespace Direct196Nongrowth.FiveTwoActualHistory
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open Direct196Nongrowth.FiveSmallIncoming
+open Direct196Nongrowth.FiveSmallActualHistory
+open Direct196Nongrowth.FiveGrowingTerminalProduct
+open Direct196Nongrowth.FiveNongrowingTerminalProduct
+open Direct196Nongrowth.TwoTenTwelveIncoming
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def ActualTwoTenTwelveHistory
+    (t V : Nat) (p : Nat → Nat) : Prop :=
+  Canonical (orbit 196 t) p V ∧
+  3 ≤ V ∧ columnSum p V 0 = 2 ∧
+  (columnSum p V 1 = 10 ∨ columnSum p V 1 = 12) ∧
+  ∃ (q : Nat → Nat) (Q : Nat),
+    Canonical (orbit 196 (t - 1)) q Q ∧
+    nextWidth (columnSum q Q) Q = V ∧
+    (∀ i, i < V →
+      nextColumns (columnSum q Q) Q i = columnSum p V i) ∧
+    TwoTenTwelveLateCover (columnSum q Q) Q
+
+theorem actual_two_history
+    (t V : Nat) (p : Nat → Nat)
+    (hp : Canonical (orbit 196 t) p V) (ht : 101 ≤ t)
+    (pHead : columnSum p V 0 = 2)
+    (pSecond : columnSum p V 1 = 10 ∨ columnSum p V 1 = 12) :
+    ActualTwoTenTwelveHistory t V p := by
+  have hV : 3 ≤ V :=
+    (Direct196Overflow.ForwardPrefix.late_prefix_mem
+      t V p hp (by omega)).1
+  obtain ⟨q, Q, hq, qwidth, qcolumns⟩ :=
+    Direct196Overflow.ZeroGapASecondActual.previous_columns
+      t V p (by omega) hp
+  have qHead : nextColumns (columnSum q Q) Q 0 = 2 :=
+    (qcolumns 0 (by omega)).trans pHead
+  have qSecond : nextColumns (columnSum q Q) Q 1 = 10 ∨
+      nextColumns (columnSum q Q) Q 1 = 12 := by
+    rw [qcolumns 1 (by omega)]
+    exact pSecond
+  have qcover := late_two_ten_twelve_incoming
+    (t - 1) Q q hq (by omega) qHead qSecond
+  exact ⟨hp, hV, pHead, pSecond, q, Q, hq, qwidth, qcolumns, qcover⟩
+
+def StrongFourFiveTwoHistory
+    (t L W : Nat) (d e g : Nat → Nat) : Prop :=
+  StrongFourFiveBothTerminalProduct t L W d e g ∧
+  ∃ (h : Nat → Nat) (U : Nat),
+    Canonical (orbit 196 (t - 5)) h U ∧
+    nextWidth (columnSum h U) U = W ∧
+    (∀ i, i < W →
+      nextColumns (columnSum h U) U i = columnSum g W i) ∧
+    (((carry (columnSum h U) U = 0 ∧ columnSum h U 0 = 5 ∧
+       carry (columnSum h U) (U - 1) = 0 ∧
+       (columnSum h U 1 = 0 ∨ columnSum h U 1 = 1 ∨
+         columnSum h U 1 = 4 ∨ columnSum h U 1 = 5)) ∧
+      ActualFiveSmallHistory (t - 5) U h ∧
+      ∃ (p : Nat → Nat) (V : Nat),
+        Canonical (orbit 196 ((t - 5) - 1)) p V ∧
+        nextWidth (columnSum p V) V = U ∧
+        (∀ i, i < U →
+          nextColumns (columnSum p V) V i = columnSum h U i) ∧
+        FiveSmallIncomingCover (columnSum p V) V ∧
+        (carry (columnSum p V) V = 1 →
+          ActualFourteenHistory ((t - 5) - 1) V p ∧
+          TerminalPullbackRows (columnSum p V) (columnSum h U)
+            (columnSum g W) (columnSum e L) V U W) ∧
+        (carry (columnSum p V) V = 0 →
+          NongrowingTerminalPullbackRows (columnSum p V) (columnSum h U)
+            (columnSum g W) V U W ∧
+          ActualTwoTenTwelveHistory ((t - 5) - 1) V p)) ∨
+     (carry (columnSum h U) U = 1 ∧ columnSum h U 0 = 9 ∧
+       carry (columnSum h U) (U - 1) = 1 ∧
+       (columnSum h U 1 = 9 ∨ columnSum h U 1 = 10 ∨
+         columnSum h U 1 = 11 ∨ columnSum h U 1 = 12)))
+
+theorem strong_four_five_two_history
+    (t L W : Nat) (d e g : Nat → Nat)
+    (ht : 110 ≤ t)
+    (hfull : StrongFourFiveBothTerminalProduct t L W d e g) :
+    StrongFourFiveTwoHistory t L W d e g := by
+  refine ⟨hfull, ?_⟩
+  obtain ⟨h, U, hh, hwidth, hcolumns, hcases⟩ := hfull.2
+  refine ⟨h, U, hh, hwidth, hcolumns, ?_⟩
+  rcases hcases with hng | hover
+  · obtain ⟨p, V, hp, pwidth, pcolumns, pcover, pgrowing, pnongrowing⟩ :=
+      hng.2.2
+    refine Or.inl ⟨hng.1, hng.2.1, p, V, hp, pwidth, pcolumns,
+      pcover, pgrowing, ?_⟩
+    intro pStay
+    refine ⟨pnongrowing pStay, ?_⟩
+    have pShape : columnSum p V 0 = 2 ∧
+        (columnSum p V 1 = 10 ∨ columnSum p V 1 = 12) := by
+      rcases pcover.2.2.2 with pc | pc
+      · obtain ⟨_pcarry, _pwidth, phead, _pc1, _pd1, _pc2, pairs⟩ := pc
+        exact ⟨phead, pairs.elim (fun x => Or.inl x.1) (fun x => Or.inr x.1)⟩
+      · have impossible := pc.1
+        omega
+    exact actual_two_history ((t - 5) - 1) V p hp (by omega)
+      pShape.1 pShape.2
+  · exact Or.inr hover
+
+end Direct196Nongrowth.FiveTwoActualHistory
