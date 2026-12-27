@@ -1,0 +1,86 @@
+{
+  "schema": "P196_ROOT_CURRENT179_UNION_REVIEW_HELPERS_V1",
+  "function": "function(){\n const I=load(\"h12UnionIntake\"),R=load(\"h12Registry179\"),M=load(\"h12Metadata179\"),BR=load(\"core03Registry173\"),BM=load(\"core03Metadata173\"),D=load(\"h12UnionDelta\"),A=[...load(\"h11RootOriginalAdmission\").accepted_pairs,...load(\"core03RootOriginalAdmission\").accepted_pairs],H=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\"),checks=[],j=x=>x===undefined?\"<undefined>\":JSON.stringify(x),pack=x=>j(x).length>650?{complete_value_pin:H(j(x))}:x,eq=(label,a,b)=>checks.push({label,passed:j(a)===j(b),actual:pack(a),expected:pack(b)}),pin=x=>({blob:x.blob,sha256:x.sha256,bytes:x.bytes});\n eq(\"original173 ordered registry prefix\",R.pairs.slice(0,173),BR.pairs);eq(\"original173 ordered metadata prefix\",Object.keys(M.modules).slice(0,173),Object.keys(BM.modules));eq(\"original173 topological prefix\",M.topological_order.slice(0,173),BM.topological_order);eq(\"original279 ordered edges\",M.accepted_project_edges.slice(0,279),BM.accepted_project_edges);\n for(const[n,m]of Object.entries(BM.modules))eq(\"complete retained metadata \"+n,M.modules[n],m);\n const names=A.map(x=>x.module);eq(\"exact six new registry modules\",R.pairs.slice(173).map(x=>x.module),names);eq(\"exact six new metadata modules\",Object.keys(M.modules).slice(173),names);eq(\"exact six new topological modules\",M.topological_order.slice(173),names);eq(\"all ordered module lists agree\",R.pairs.map(x=>x.module),Object.keys(M.modules));eq(\"topological dictionary coverage\",M.topological_order.slice().sort(),Object.keys(M.modules).sort());eq(\"unique module count\",new Set(R.pairs.map(x=>x.module)).size,179);\n let sourceBytes=0,objectBytes=0;const order=new Map(M.topological_order.map((x,i)=>[x,i]));const edges=[];\n for(const [n,m]of Object.entries(M.modules)){const r=R.pairs.find(x=>x.module===n);eq(\"registry source hash \"+n,r.source_sha256,m.source_sha256);eq(\"registry object hash \"+n,r.object_sha256,m.object_sha256);sourceBytes+=m.source_bytes;objectBytes+=m.object_bytes;for(const dep of m.imports){if(dep.startsWith(\"P196.\")){eq(\"import predecessor \"+n+\" -> \"+dep,order.has(dep)&&order.get(dep)<order.get(n),true);edges.push({from:n,to:dep});}else eq(\"external import \"+n,dep,\"Std\");}}\n eq(\"whole current ordered import graph\",M.accepted_project_edges,edges);eq(\"exact counts\",[R.count,R.pairs.length,Object.keys(M.modules).length,sourceBytes,objectBytes,sourceBytes+objectBytes,edges.length],[179,179,179,2586953,138675904,141262857,289]);eq(\"whole declared counts\",M.counts,I.counts);\n const addedBytes=A.reduce((n,m)=>n+m.source_bytes+m.object_bytes,0);eq(\"six original new raw bytes\",addedBytes,12788706);\n for(let i=0;i<A.length;i++){const a=A[i],m=M.modules[a.module],origin=i<3?\"history11\":\"core03\",admission=load(i<3?\"h11RootOriginalAdmissionPins\":\"core03RootOriginalAdmissionPins\");\n  for(const k of Object.keys(a))eq(\"full original admitted field \"+a.module+\".\"+k,m[k],a[k]);\n  eq(\"original admission \"+a.module,pin(m.original_admission),admission);eq(\"original raw seal \"+a.module,pin(m.original_raw_authority),load(i<3?\"h11RootRawSealPins\":\"core03RootRawSealPins\"));\n  eq(\"original metadata review \"+a.module,pin(m.original_independent_metadata_review),load(i<3?\"h11IndependentOriginalReviewPins\":\"core03IndependentOriginalReviewPins\"));\n  eq(\"original encoded transport \"+a.module,pin(m.original_encoded_transport),load(i<3?\"h11EncodedCopyTransportPins\":\"core03EncodedCopyTransportPins\"));\n  eq(\"restoration source path \"+a.module,m.source_input_path,\"accepted_inputs/\"+a.source);eq(\"restoration object path \"+a.module,m.object_input_path,\"accepted_inputs/\"+a.object);\n  eq(\"restoration source record \"+a.module,m.source_record,{blob:a.source_blob,sha256:a.source_sha256,bytes:a.source_bytes});eq(\"restoration object record \"+a.module,m.object_record,{blob:a.object_git_blob_sha1_computed,sha256:a.object_sha256,bytes:a.object_bytes});\n  const bindings=a.imports.filter(x=>x.startsWith(\"P196.\")).map(n=>({module:n,source_sha256:M.modules[n].source_sha256,object_sha256:M.modules[n].object_sha256}));eq(\"original accepted dependency hashes \"+a.module,m.original_accepted_import_bindings,bindings.filter(x=>Object.hasOwn(BM.modules,x.module)));eq(\"original same-run dependency hashes \"+a.module,m.original_same_run_import_bindings,bindings.filter(x=>!Object.hasOwn(BM.modules,x.module)));\n  eq(\"original new record preparation flags \"+a.module,m.restoration_preparation,{new_compilation:false,new_replay:false,raw_redecoded_by_preparer:false,old_source_reviews_repeated:false,root_admission_only:true,encoded_record_values_preserved:true});\n  eq(\"current intake admission \"+origin,pin(I.original_admissions[origin]),admission);\n }\n for(const [key,b,a,rawBefore,rawAfter]of[[\"registry\",BR,R,load(\"core03Registry173Body\"),load(\"h12Registry179Body\")],[\"metadata\",BM,M,load(\"core03Metadata173Body\"),load(\"h12Metadata179Body\")]]){\n  const d=D[key],appendKeys=d.appends.map(x=>x.key),clone=x=>JSON.parse(JSON.stringify(x)),forward=clone(b),reverse=clone(a);\n  eq(key+\" before raw pin\",pin(d.before),H(rawBefore));eq(key+\" after raw pin\",pin(d.after),H(rawAfter));eq(key+\" before key order\",d.before_order,Object.keys(b));eq(key+\" after key order\",d.after_order,Object.keys(a));\n  const fields=[...new Set([...Object.keys(b),...Object.keys(a)])].filter(k=>!appendKeys.includes(k)&&j(b[k])!==j(a[k]));eq(key+\" complete changed fields\",d.fields.map(x=>x.key),fields);\n  for(const f of d.fields){eq(key+\" field old existence \"+f.key,f.before_exists,Object.hasOwn(b,f.key));eq(key+\" field new existence \"+f.key,f.after_exists,Object.hasOwn(a,f.key));if(f.before_exists)eq(key+\" field prior value \"+f.key,f.before,b[f.key]);if(f.after_exists)eq(key+\" field new value \"+f.key,f.after,a[f.key]);if(f.after_exists)forward[f.key]=clone(f.after);else delete forward[f.key];if(f.before_exists)reverse[f.key]=clone(f.before);else delete reverse[f.key];}\n  for(const x of d.appends){eq(key+\" append base identity \"+x.key,pin(x.old_value_pin),H(JSON.stringify(b[x.key])));if(x.kind===\"array\"){eq(key+\" append old count \"+x.key,b[x.key].length,x.old_count);eq(key+\" exact array append \"+x.key,a[x.key],b[x.key].concat(x.added));forward[x.key]=clone(b[x.key].concat(x.added));reverse[x.key]=clone(a[x.key].slice(0,x.old_count));}else{eq(key+\" append old count \"+x.key,Object.keys(b[x.key]).length,x.old_count);eq(key+\" exact object append \"+x.key,Object.entries(a[x.key]),Object.entries(b[x.key]).concat(x.added_entries));forward[x.key]=Object.fromEntries(Object.entries(b[x.key]).concat(x.added_entries));reverse[x.key]=Object.fromEntries(Object.entries(a[x.key]).slice(0,x.old_count));}}\n  const fraw=JSON.stringify(Object.fromEntries(d.after_order.map(k=>[k,forward[k]])),null,2)+\"\\n\",rraw=JSON.stringify(Object.fromEntries(d.before_order.map(k=>[k,reverse[k]])),null,2)+\"\\n\";eq(key+\" complete forward byte equality\",H(fraw),H(rawAfter));eq(key+\" complete reverse byte equality\",H(rraw),H(rawBefore));\n }\n for(const [k,x]of [[\"registry\",R],[\"metadata\",M]]){eq(k+\" no new proof admission\",x.new_proof_admissions,0);eq(k+\" no raw decode\",x.raw_objects_decoded,0);eq(k+\" no Core04 change\",x.fixed_Core04_inputs_changed,false);eq(k+\" no activation\",x.activation,false);eq(k+\" actual196 remains open\",x.actual196_resolved,false);}\n return{schema:\"P196_ROOT_HISTORY12_CURRENT179_UNION_INDEPENDENT_AUDIT_V1\",checks,passed:checks.filter(x=>x.passed).length,failed:checks.filter(x=>!x.passed).length,raw_decodes:0,proof_invocations:0,actual196_resolved:false};\n}",
+  "self_contained_io": {
+    "blob": "73cec0093784c6ef18d8f3dba4934085375db351",
+    "sha256": "996ea2f49366ca29fe5c0dff477ac45136fd20f7f0d9a827f9364bdc9d4bbb67",
+    "bytes": 9539
+  },
+  "input_bindings": {
+    "h12UnionIntake": {
+      "blob": "3de5fbeec501e4c940d1eddddb719cc879324b97",
+      "sha256": "cb0bd1c952a473f226b5c5a91be8c6b2786d75a8689c1c53c2117409b5406a22",
+      "bytes": 6313
+    },
+    "h12Registry179": {
+      "blob": "cd4671b2b326e625c8aee910d395242c98d7556a",
+      "sha256": "4a70e50f64d7716b6a36e27ea58864718fbed8597fa68ab619212d1c2a4986c9",
+      "bytes": 67481
+    },
+    "h12Metadata179": {
+      "blob": "5c817c2e0c219021a697f97fa33b77eb6141a17e",
+      "sha256": "6f8edd0c2173396dee22794800a66d9c048217914cce2b6833e9c617df6be464",
+      "bytes": 735297
+    },
+    "h12UnionDelta": {
+      "blob": "acdc4ad17323e760c4ac81d6d1847e26a55cd640",
+      "sha256": "2705b95c100da071dbef32612da3f3fea1787e56f4dd8739855ab5e98be8ac29",
+      "bytes": 106677
+    },
+    "core03Registry173": {
+      "blob": "ef1e81fec6387441688beb3b4a25280ea0578bb7",
+      "sha256": "38ba10f4a54a349744acd12ded5dfe4012ae5e839646826c95bddf44995e520f",
+      "bytes": 64973
+    },
+    "core03Metadata173": {
+      "blob": "6a8b07398c544d63558ed0b272ee763c3753c612",
+      "sha256": "76e574e1e260cd1d4d0e3f29bf3061c5aa07664d968ceb13ecb56ebce8455b73",
+      "bytes": 663613
+    },
+    "h11RootOriginalAdmission": {
+      "blob": "e5ea30d8b02b2a165b05a13b33ea33b652a09021",
+      "sha256": "a5414e4b631efa189c306d56e2f7e1a13505b5c4814542ee461f19650da363a1",
+      "bytes": 49313
+    },
+    "core03RootOriginalAdmission": {
+      "blob": "b6da0161afec8c9f7f18d594b5bd33bbcb9592f8",
+      "sha256": "2fd21f5766b9f31fa9f7bddc384464dcf5d3fc68067d902b0b1d69eced959b12",
+      "bytes": 52568
+    },
+    "h11RootRawSeal": {
+      "blob": "c25ae440c34c90f978b69b98bbc7eca29e044c68",
+      "sha256": "dcdde9a97715a2bea14f7e089bd2eac734a243b13ce26c232a305ee00ecad4f1",
+      "bytes": 3518
+    },
+    "core03RootRawSeal": {
+      "blob": "66782ab619709d7413fb9415778ce59117c105a5",
+      "sha256": "22a1e8e3743047957743ec4348c1886435136528d28b1e90f31101ababc36f74",
+      "bytes": 3462
+    },
+    "h11IndependentOriginalReview": {
+      "blob": "73eed2fd1de44312020c6b9e9894d8897ca836d7",
+      "sha256": "84954c2d3782f7af23dd51a25bf52e3b9739510921b3fd4e4d49b813cca81bb1",
+      "bytes": 135891
+    },
+    "core03IndependentOriginalReview": {
+      "blob": "cebc62f2d3deb0348921a8f5334178367ffe2ada",
+      "sha256": "6abbd63c65ccb0b868d2ebf38c819929a3dc49d19332672cf1328ec4f480fc0b",
+      "bytes": 14839
+    },
+    "h11EncodedCopyTransport": {
+      "blob": "4420b53a2a5eb67d1ac88f95d06d582087cb24d7",
+      "sha256": "b1d2607cd561a78e27111013660cb59ad51dc7f24e1a79582cdfab1ae0ebe90c",
+      "bytes": 6712
+    },
+    "core03EncodedCopyTransport": {
+      "blob": "5b12f95afaa3e48e82a04092f29458d6d352eca5",
+      "sha256": "93b974373f149a30e9f48fc7a40872c5680950825f5a789da5168297375590e3",
+      "bytes": 5837
+    }
+  },
+  "instructions": "Fetch complete pinned JSON and retain original raw text. Run DATA function only. No original opaque record decoding, Lean invocation or inverse query.",
+  "operations": {
+    "raw_decodes": 0,
+    "proof_invocations": 0
+  }
+}
