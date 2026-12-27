@@ -1,5 +1,5 @@
-# R126 corrected residual checkpoint
+# R126 current audit-scope repair
 
-Source pair 71c7dd881949e31eabbdd07144bf3987de56e467, full2/9+9 callers, Foundation + accepted Global only. Source 18052 B / Git 602ac28a122bb38ec940c091b042bfabce6d7d20 / SHA 5cfde16562f7533db65626fa9974017ba4b3329786b13aedb30ea896bef547bb. Audit 2939 B / Git 57352f1845f55b85f9d062f86d3ec28032283def / SHA 679eb428c18c7cfc612d001a8c839703ddb9ba443531bf32574b5087c3405446.
+Current source/audit pair 484dcd601d5c620942d8c0abf1caa2dec46c6807; source is unchanged18,052 B/Git602ac28a122bb38ec940c091b042bfabce6d7d20. Audit is3,042 B/Git53971d1711d6d15c0f247b6d235c1ae5aeff022e/SHAf7646268b387c1431c05c4f6fa2a46c2e670a9aa5d5bb037925e284a9b8784ff. Exactly one audit modification adds the namespace open 和 two options. Both raw types831/1426, callers9/9, all source declarations 和 proof bodies remain exact.
 
-The [1,9,11] wrap remains. Both actual callers derive W>=7, with one 和 two SAME nongrowing predecessors respectively. Source-only genuine/native pending. 164 static checks pass; the earlier checker-only pin-projection failure is retained. Thirteen accepted donor bodies 和 all full types are exact. No scalar census, accepted-proof replay, native/original/binary/ref action.
+Current author checks167/0; exact audit/source preservation9/0. The historical initial pin-projection failure 和 Root's later audit finding are retained. Both actual profiles remain source-only/genuine/native pending, preserving [1,9,11]. No scalar census, proof replay, native/original/binary/ref action.

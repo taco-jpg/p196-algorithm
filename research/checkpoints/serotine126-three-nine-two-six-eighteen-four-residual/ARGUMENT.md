@@ -6,7 +6,7 @@ For a supplied actual row at positive clock k 和 width W>=4, prefix [3,9,2] for
 
 For actual prefix [6,18,4] under the same caller guards, the source retains two SAME predecessors: [3,9,2] at k-1 和 [1,9,11] at k-2, both width W>=7. The first predecessor's low 和 reflected cuts are both [0,0,0,0]. Both complete joins are returned, with sixteen row fields. No extra k>=2 caller premise, fourth-column premise or original-history selector is introduced.
 
-The paired source is 71c7dd881949e31eabbdd07144bf3987de56e467. Both public types retain all nine callers. New source remains pending genuine review 和 Lean/native verification.
+The paired source is 484dcd601d5c620942d8c0abf1caa2dec46c6807. Both public types retain all nine callers. New source remains pending genuine review 和 Lean/native verification.
 
 ## The omitted wrap
 
@@ -49,3 +49,7 @@ This verifies the local wrap in ordinary decimal arithmetic. It asserts no ances
 This is an exact escape in the proposed route, not an exhaustive classification of the55 accepted modules. A complete backward-closure proof still needs a supplier for the surviving actual [1,9,11] row with its exact clocks, widths 和 cuts. The precise R94 reply remains in the ownership record: OneFiveSix covers only [1,5,10], [1,5,11], [1,6,12], [1,6,14], not arbitrary third columns. R134's existing ad1a history-width composition 和 Direct/R94's distinct spatial-state graphs are preserved without repetition.
 
 Thirteen private declarations are literal accepted-source reuse: eleven from FiveNineNine 和 two from TwoElevenThirteen R1. Both complete source/acceptance texts are included in the author inputs. Global's source, full5 type 和 saved accepted intake are bound separately. Root proposed the initial closure route; R126 corrected the missing wrap 和 authors the source. Root's [13,16,0] lane, R134's general clock bridge 和 Incoming's fixed FIVE preparation remain separate.
+
+## Genuine-review audit correction
+
+Root found that the imported examples require their own namespace opens. Current pair484d adds exactly those opens 和 two explicit options before the audit commands. The full source, both raw types831/1426 和 all9+9 callers remain exact. Historical71c7/817bc author checks were static evidence, not Lean parsing evidence. The current audit is still pending actual Lean/native verification.

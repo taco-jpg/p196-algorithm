@@ -59,6 +59,9 @@ function checkSource(I,U) {
   eq("two public endpoints",publics.length,2);
   eq("two full imported examples",examples.length,2);
   eq("sole full audit import",[...C.audit.matchAll(/^import (\S+)$/gm)].map(x=>x[1]),[C.module]);
+  ck("audit explicit namespace opens",C.audit.includes("open DecimalDigits FoldedDecimal Lychrel196\n"));
+  ck("audit explicit autoImplicit false",C.audit.includes("set_option autoImplicit false\n"));
+  ck("audit explicit async false",C.audit.includes("set_option Elab.async false\n"));
   eq("full type count",A.full_type_count,2);
   for(let i=0;i<publics.length;i++) {
     const P=C.publics[i],F=C.module+"."+P.name,m=publics[i],raw=C.source.slice(m.index+m[0].length,C.source.indexOf(":=",m.index));
