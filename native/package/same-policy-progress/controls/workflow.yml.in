@@ -1,0 +1,132 @@
+name: Package admitted native evidence
+on:
+  push:
+    branches:
+      - 'maintenance/native-evidence-package301-*'
+permissions:
+  contents: write
+concurrency:
+  group: native-evidence-package-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout exact controller
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        timeout-minutes: 5
+        with:
+          ref: ${{ github.sha }}
+          path: controller
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Authenticate bootstrap and observe seed
+        id: preflight
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import ast, hashlib, os, pathlib, stat
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"]) / "controller/controls/native-evidence-hosted"
+          expected = ("1be71bf58b96fa72d91ee550bf7e8241293b43bfb40c9fd8a6b3bef26b1a3a36", 30765)
+          def read(path, maximum):
+              if path.resolve() != path or path.is_symlink():
+                  raise ValueError("Redirected controller input")
+              before = path.lstat()
+              if not stat.S_ISREG(before.st_mode) or before.st_uid != os.getuid() or before.st_size > maximum:
+                  raise ValueError("Invalid controller input")
+              fields = lambda s: (s.st_dev, s.st_ino, s.st_mode, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+              with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
+                  raw = stream.read(maximum + 1)
+                  if fields(os.fstat(stream.fileno())) != fields(before):
+                      raise ValueError("Controller input changed")
+              if fields(path.lstat()) != fields(before) or len(raw) > maximum:
+                  raise ValueError("Controller input changed after read")
+              return raw
+          raw = read(root / "bootstrap_native.py", 1048576)
+          if (hashlib.sha256(raw).hexdigest(), len(raw)) != expected:
+              raise ValueError("Complete bootstrap differs from reviewed source")
+          ast.parse(raw, filename="bootstrap_native.py")
+          seed = read(root / "seed.json", 1048576)
+          output = pathlib.Path(os.environ["GITHUB_OUTPUT"])
+          if output.resolve() != output or output.is_symlink():
+              raise ValueError("Redirected workflow output")
+          with os.fdopen(os.open(output, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW), "wb") as stream:
+              stream.write(("seed_sha256=" + hashlib.sha256(seed).hexdigest() + "\n").encode())
+              stream.flush(); os.fsync(stream.fileno())
+          print("Complete bootstrap hash and AST checked. Seed approval is checked by the bootstrap.")
+          PY
+      - name: Materialize exact admitted original inputs
+        id: prepare
+        timeout-minutes: 10
+        shell: bash
+        env:
+          PYTHONOPTIMIZE: "0"
+          SEED_SHA256: ${{ steps.preflight.outputs.seed_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B "$GITHUB_WORKSPACE/controller/controls/native-evidence-hosted/bootstrap_native.py" prepare \
+            --request "$GITHUB_WORKSPACE/controller/controls/native-evidence-hosted/seed.json" \
+            --request-sha256 "$SEED_SHA256"
+      - name: Checkout exact isolated candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        timeout-minutes: 10
+        with:
+          ref: ${{ steps.prepare.outputs.candidate }}
+          path: ${{ steps.prepare.outputs.candidate_path }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Invoke the reviewed packager once
+        id: package
+        timeout-minutes: 33
+        shell: bash
+        env:
+          PYTHONOPTIMIZE: "0"
+          SEED_SHA256: ${{ steps.preflight.outputs.seed_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B "$GITHUB_WORKSPACE/controller/controls/native-evidence-hosted/bootstrap_native.py" run \
+            --request "$GITHUB_WORKSPACE/controller/controls/native-evidence-hosted/seed.json" \
+            --request-sha256 "$SEED_SHA256"
+      - name: Preserve complete outputs as immutable DATA
+        id: retain
+        if: always() && steps.prepare.outputs.runtime_path != ''
+        timeout-minutes: 22
+        shell: bash
+        env:
+          PYTHONOPTIMIZE: "0"
+          SEED_SHA256: ${{ steps.preflight.outputs.seed_sha256 }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B "$GITHUB_WORKSPACE/controller/controls/native-evidence-hosted/bootstrap_native.py" retain \
+            --request "$GITHUB_WORKSPACE/controller/controls/native-evidence-hosted/seed.json" \
+            --request-sha256 "$SEED_SHA256"
+      - name: Upload all retained originals
+        if: always() && steps.prepare.outputs.runtime_path != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 5
+        with:
+          name: native-evidence-package-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ steps.prepare.outputs.runtime_path }}/bootstrap
+            ${{ steps.prepare.outputs.runtime_path }}/control
+            ${{ steps.prepare.outputs.runtime_path }}/inputs
+            ${{ steps.prepare.outputs.runtime_path }}/worker
+            ${{ steps.prepare.outputs.runtime_path }}/outer
+            ${{ steps.prepare.outputs.runtime_path }}/transport
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 30
