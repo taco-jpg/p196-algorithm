@@ -1,3 +1,7 @@
+# Current continuation — v20
+
+Latest source checkpoint: `reports/research/Direct196Nongrowth/GroupThreeLocalCycleAndActualShortExit`. Local upper/full13 cycle source 和 actual group0 short-exit source are preserved; full71/74 independent reviews are complete. Native pending; P196 UNDECIDED.
+
 # Continuation258: verified originals 和 complete conditional histories
 
 P196 remains **UNDECIDED**.
