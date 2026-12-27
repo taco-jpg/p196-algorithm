@@ -1,0 +1,12 @@
+const fs=require("fs"),path=require("path");
+const [reviewDir,beforeDir,afterDir,out]=process.argv.slice(2);
+if(!out)throw Error("Usage: node INDEPENDENT_REPRODUCE.cjs REVIEW_DIRECTORY HISTORICAL_PACKET CURRENT_PACKET OUTPUT_JSON");
+const read=(d,n)=>fs.readFileSync(path.join(d,n),"utf8"),recipe=JSON.parse(read(reviewDir,"INDEPENDENT_INPUT_RECIPE.json")),before={},after={};
+for(const n of recipe.before.paths)before[n]=read(beforeDir,n);
+for(const n of recipe.after.paths)after[n]=read(afterDir,n);
+const binds=JSON.parse(read(reviewDir,"INDEPENDENT_BINDINGS.json")),evidence=JSON.parse(read(reviewDir,"INDEPENDENT_GIT_EVIDENCE.json"));
+const H=new Function(read(reviewDir,"DATA_HASH_HELPERS.js")+"\nreturn {fingerprint,canon,utf8,sha1bytes,sha256bytes,buildGitTree,hashEntries};")();
+const verify=new Function(read(reviewDir,"INDEPENDENT_DATA_CHECKER.js")+"\nreturn verifyIndependentEighteenthFence2;")(),report=verify({before,after,rows:binds.rows,oldRows:binds.historical_rows,evidence},H);
+fs.writeFileSync(out,JSON.stringify(report,null,2)+"\n");
+const verifySchema=new Function(read(reviewDir,"REVIEW_SCHEMA_CHECKER.js")+"\nreturn verifyFence2Receipt;")(),schema=verifySchema({review:JSON.parse(read(reviewDir,"INDEPENDENT_CONTROL_REVIEW.json")),after,report,rows:binds.rows},H);
+fs.writeFileSync(out+".schema.json",JSON.stringify(schema,null,2)+"\n");process.stdout.write(JSON.stringify({checks:report.check_count,failed:report.failed,schema_checks:schema.check_count,schema_failed:schema.failed})+"\n");if(report.failed||schema.failed)process.exitCode=1;
