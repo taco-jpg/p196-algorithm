@@ -21,7 +21,7 @@ BASE = ROOT / 'anchored_successor_normalization/native/lean'
 LEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
 CHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'
 STAGING = Path('/tmp/p196_native_seeded_edge_trace_first_compile_staging')
-PLAN_SHA = '7dc15c51b8a73dea779cc99361e8a9df83c4a955e5e967ac89dfb7f0453a20fe'
+PLAN_SHA = '19a6364336da4783fdeeefc5ba4099a733079ed930a7f6a9ded18eb59e47b7c6'
 PROTECTED_COUNT = int('123')
 MODULE = 'P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeSeededEdgeTrace'
 GROUP = 'NativeSeededEdgeTrace'
@@ -367,7 +367,7 @@ def validate_receipt(plan, inputs, old, closure, evidence, provenance):
         'compiler_log_sha256': cr['compiler_log_sha256'], 'source_snapshot_sha256': digest(source_snapshot),
         'harness_sha256': plan['harness_sha256'], 'hosted_plan_sha256': PLAN_SHA,
         'compile_helper_invocations': 1, 'new_target_compilations': 1,
-        'accepted_dependencies': 38, 'complete_closure': new_closure,
+        'accepted_dependencies': 40, 'complete_closure': new_closure,
         'original_protected_paths': PROTECTED_COUNT, 'actual_compile_protection_entries': len(cr['protected_inputs_before']),
         'old_inputs_unchanged': True, 'old_import_compiles': 0, 'old_proof_replays': 0,
         'official_replays': 0, 'fresh_imported_axiom_audits': 0, 'full_kernel_acceptance': False,
