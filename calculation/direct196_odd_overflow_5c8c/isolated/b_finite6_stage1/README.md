@@ -21,7 +21,9 @@ The exact original-four custody descriptor is at d91d554624f8ac26befceff4d794137
 
 The previous selected Short variant0d3a was actually attempted at source2167b3ae575e7b1ecc322f7cf640e5c8bfe24a76, run52090053827/job161066478435. All27 prerequisite commands and6891 tests passed, then its first strict build failed after61.914076848000036seconds with the complete30-byte out-of-memory diagnostic and no source line. No fresh mathematical action completed; Thirteen was unattempted. Exact original evidence is preserved at 1ed3332248a0f05fffff8f798ea0b10eade05e04 under verification/b_finite6_resume_four/original_run_52090053827/. Those successful prerequisite counts are historical for this new candidate and do not replace its own required run.
 
-The newly selected Short repair is a00042a712c7b2271b63d0e195a94e4b0891c2dd, source SHA256 b3bcbf541acdaf6bb81e9e39c7e65af27d08c427cc5581a2fce020c9dd5c322c. It replaces whole-prefix recursive finite evaluation with163 private transition-cover certificates, at most eight prior states each, explicit frontiers, and a symbolic coverage proof. All four public statements, the complete full4 audit, imports, source options and resource limits remain unchanged. Independent source review eaedc301b1c1c737ea1063dba55c7a625d2b9e7f passed197 checks. Its scope is source/API only; actual resource sufficiency remains unmeasured for this revision. The complete previous selected record and its older failed predecessor remain nested in source_inventory.json. Thirteen retains its exact ce3ae39b1e094e723e1acfaf692353931d54c60e source and full2 audit.
+The explicit-frontier Short variant b3bcbf was actually attempted at source874302d11727863a9eb89179608be3d6360ddb12, run52095561456/job161084211575. All27 prerequisite commands and6891 tests passed. Its strict build failed after206.05046989seconds with seventeen unresolved literal Boolean conjunction goals; no fresh mathematical action completed and Thirteen remained unattempted. The exact5304-byte diagnostic and original log are preserved at c932459ab9e7b43ca1897123503ff2f81dbd1ed6, with the complete observation at02ca413d298ea1158731242da3c5de17276a0529. These prerequisite results are historical for the present candidate.
+
+The newly selected Short repair is dd553c577cc66e9cada0dc789a6bd4fb490d75cc, source SHA256 60c48d78ae8b590d46b9e2b79cdf2484c2143b9c259e0c771f6e411052728937. It appends `<;> rfl` only to the seventeen reported private aggregation proof lines. The163 finite certificates, explicit frontiers, helper definitions, all four public statements, complete full4 audit, imports, source options and hard resource limits are unchanged. Independent source review470c09290b571c7f069a383b40b2aa1f89e48e7d passed130 checks and eight assessments. This is source/API evidence only; native acceptance and resource sufficiency remain unclaimed for this revision. The complete previous selected record and all earlier failed predecessors remain nested in source_inventory.json. Thirteen retains its exact ce3ae39b1e094e723e1acfaf692353931d54c60e source and full2 audit.
 
 ## Original334, ready338 and final340
 
@@ -62,7 +64,7 @@ Historical D4716, E5243, F5828 and originalG6234 outcomes remain historical. The
 ## Native and workflow boundary
 
 The only selected native branch is:
-ci/direct196-b-finite6-resume4-retry2-2167b3ae-5c8c105226cc
+ci/direct196-b-finite6-resume4-retry3-874302d1-5c8c105226cc
 
 The native output directory remains b-finite6-stage-isolated, preserving every original absolute command and log path. The output transporter returns to its exact retained manual form. Native concurrency and disabled cancellation remain unchanged.
 
