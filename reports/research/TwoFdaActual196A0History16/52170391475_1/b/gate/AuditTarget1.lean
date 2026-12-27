@@ -1,0 +1,3 @@
+import P196.Actual196BSeventeenShortGapsFinite
+#print axioms Actual196BSeventeenShortGapsFinite.four_gap_impossible
+#print axioms Actual196BSeventeenShortGapsFinite.five_gap_impossible
