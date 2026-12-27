@@ -1,0 +1,88 @@
+"use strict";
+/* Bounded metadata amendment only. Does not invoke project, verifier or decoder code. */
+function verifyTwentieth60Promotion(input,H) {
+  const F=input.files, rows=input.rows, C=[], failed=[];
+  const ck=(name,ok)=>{const r={name,pass:!!ok};C.push(r);if(!r.pass)failed.push(name);};
+  const J=n=>JSON.parse(F[n]), same=(a,b)=>H.canon(a)===H.canon(b);
+  const pin=(text,p)=>{const v=H.fingerprint(text);return ["bytes","sha256","git_blob_sha1","mode"].every(k=>v[k]===p[k]);};
+  const once=(s,x)=>s.split(x).length===2;
+  const M=J("ORIGINAL_API_METADATA_AMENDMENT.json"),P=J("gate_pins.json"),Q=J("CONTROL_REVIEW_REQUIREMENTS.json");
+  const B=J("history/f143_original_api/gate_pins.json"),API=J("ORIGINAL_INPUT_API_CONTRACT.json");
+  const oldAPI=J("history/f143_original_api/ORIGINAL_INPUT_API_CONTRACT.json");
+  const D=J("original_data_current/VERIFIER_SCHEMA_DELTA.json"),S=J("original_data_current/CURRENT_PRODUCER_BINDINGS.json");
+  const recipe=J("AUTHOR_CURRENT_DATA_INPUT_RECIPE.json"),by=Object.fromEntries(rows.map(r=>[r.path,r]));
+  const archive=Object.fromEntries(M.archived_before.map(x=>[x.path,x]));
+  ck("unique complete current rows",rows.length===Object.keys(by).length);
+  ck("current file count",rows.length===Q.current_file_count);
+  ck("pins count",Object.keys(P.files).length===Q.pin_count&&Q.pin_count===rows.length-1);
+  ck("immutable approval count",Q.immutable_approval_count===Q.pin_count-1);
+  ck("only gate pins omitted from current file map",same(Object.keys(P.files).sort(),rows.map(r=>r.path).filter(n=>n!=="gate_pins.json").sort()));
+  ck("every current file hash agrees with complete rows",Object.entries(P.files).every(([n,h])=>by[n]&&by[n].sha256===h));
+  ck("all recipe whole texts authenticated",recipe.paths.every(n=>F[n]!==undefined&&by[n]&&pin(F[n],by[n])));
+  ck("all input texts match declared recipe",same(Object.keys(F).sort(),recipe.paths.slice().sort()));
+  const recovered=[];
+  let recovery=true;
+  for(const n of [...Object.keys(B.files),"gate_pins.json"]){
+    const a=archive[n],r=by[a?a.archive:n],h=n==="gate_pins.json"?archive[n].sha256:B.files[n];
+    if(!r||r.sha256!==h)recovery=false;
+    if(r)recovered.push({...r,path:n});
+  }
+  ck("all 3969 exact f143 identities recover",recovery&&recovered.length===3969);
+  ck("recovered full packet tree equals f143",H.buildGitTree(recovered,H).sha===M.baseline.packet_tree);
+  ck("exact f143 baseline locator",M.baseline.commit==="f143410c014e0a05248dc5d4240789bba9edf512"&&M.baseline.packet_tree==="b8daa600e398413f996268bb99154989f0dcd52d");
+  ck("all nine overwritten whole bodies archived",M.archived_before.length===9&&M.archived_before.every(x=>F[x.archive]!==undefined&&pin(F[x.archive],x)));
+  for(const x of M.archived_before)ck("before-image "+x.path,pin(F[x.archive],x));
+  ck("native pin fields unchanged",same(Object.fromEntries(Object.entries(P).filter(([k])=>k!=="files")),Object.fromEntries(Object.entries(B).filter(([k])=>k!=="files"))));
+  ck("native controller whole unchanged",pin(F["run_gate.py"],M.native_unchanged.controller));
+  ck("workflow whole unchanged",pin(F["WORKFLOW.yml"],M.native_unchanged.workflow));
+  ck("accepted60 manifest whole unchanged",pin(F["accepted_imports.json"],M.native_unchanged.accepted60_manifest));
+  ck("targets unchanged",same(P.targets,M.native_unchanged.targets));
+  ck("all eleven CODE hashes unchanged",Object.keys(P.code_sha256).length===11&&same(P.code_sha256,M.native_unchanged.code_sha256)&&same(P.code_sha256,Q.approved_code_sha256));
+  ck("scope unchanged 60/1/1/3",same(P.new_scope,{accepted_inputs:60,new_modules:1,new_endpoints:1,native_stages:3})&&same(P.new_scope,M.native_unchanged.scope));
+  ck("consumer limits unchanged 1200",same(P.limits,M.native_unchanged.limits)&&same(P.limits,API.consumer_limits)&&P.limits.cpu_seconds===1200&&P.limits.wall_seconds===1200);
+  ck("supplier limits remain 300",same(API.supplier_limits,oldAPI.supplier_limits)&&API.supplier_limits.cpu_seconds===300&&API.supplier_limits.wall_seconds===300);
+  ck("actual native fence remains five",P.native_task_fence===5&&same(J("ACTUAL_NATIVE_CLAIM.json").task,M.native_unchanged.claim)&&M.native_unchanged.claim.fence===5);
+  ck("still disabled",P.enabled===false&&J("CURRENT_GATE_STATUS.json").enabled===false);
+  ck("genuine controls still pending",API.current_genuine_control_review===null&&J("CURRENT_GATE_STATUS.json").current_genuine_control_review===null);
+  ck("actual new head run object remain null",API.actual_new_head===null&&API.actual_new_run===null&&API.actual_new_object===null&&M.actual_new_run===null&&M.actual_new_object===null);
+  ck("Root activation remains exclusive",API.root_alone_finalizes_activates_and_acquires_originals===true&&M.Root_only_activation===true);
+  const old=F[API.historical_verifier.file],current=F[API.verifier.file];
+  ck("old21731 whole preserved",pin(old,D.baseline)&&D.baseline.bytes===21731&&same(API.historical_verifier,oldAPI.verifier));
+  ck("new21751 whole identity",pin(current,D.current)&&pin(current,API.verifier)&&D.current.bytes===21751);
+  ck("current verifier exact published correction",API.verifier.source_commit===M.corrected_original_data.commit&&API.verifier.source_commit==="ce64af0f45bc47c6bf156d6290f8094ac90293ac"&&same(M.corrected_original_data.verifier,H.fingerprint(current)));
+  ck("exactly two literal operations",D.operations.length===2&&D.exact_changes===undefined&&API.verifier.exact_schema_literal_changes===2);
+  let forward=old,inverse=current;
+  for(const op of D.operations){ck("unique forward "+op.label,once(forward,op.before));forward=forward.replace(op.before,op.after);}
+  for(const op of D.operations.slice().reverse()){ck("unique inverse "+op.label,once(inverse,op.after));inverse=inverse.replace(op.after,op.before);}
+  ck("complete verifier forward exact",forward===current);
+  ck("complete verifier inverse exact",inverse===old);
+  ck("current native receipt schema exact",current.includes('run.schema==="p196-r64-fourteen-three-nine-seven-twentieth-native-v1-receipt"'));
+  ck("current export schema exact",current.includes('exported.schema==="p196-r64-fourteen-three-nine-seven-twentieth-evidence-export-v1"'));
+  ck("no old native receipt selector remains",!current.includes(D.operations[0].before));
+  ck("no old export schema selector remains",!current.includes(D.operations[1].before));
+  ck("producer controller whole bound",pin(F["run_gate.py"],S.current_native_producer));
+  ck("producer workflow whole bound",pin(F["WORKFLOW.yml"],S.current_export_producer));
+  const nativeSchema=F["run_gate.py"].match(/^SCHEMA = \'([^\']+)\'$/m);
+  ck("producer native schema literal exists",nativeSchema!==null&&nativeSchema[1]+"-receipt"===S.current_native_producer.schema&&F["run_gate.py"].includes('record = {"schema": SCHEMA + "-receipt"'));
+  ck("producer export schema literal exists",F["WORKFLOW.yml"].includes(S.current_export_producer.schema));
+  ck("current API core unchanged",same(Object.fromEntries(Object.entries(API).filter(([k])=>!["status","verifier","historical_verifier","gate_metadata_amendment_from"].includes(k))),Object.fromEntries(Object.entries(oldAPI).filter(([k])=>!["status","verifier"].includes(k)))));
+  ck("codec whole unchanged",pin(F[API.codec.file],API.codec)&&same(API.codec,oldAPI.codec));
+  ck("all three codec exports declared",same(API.codec.required_exports,["decodeCompactProjection","compactBase64Decode","compactUTF8"]));
+  for(const name of API.codec.required_exports)ck("codec export "+name,F[API.codec.file].includes("function "+name+"("));
+  ck("original hash helpers unchanged",pin(F[API.hash_helpers.file],API.hash_helpers)&&same(API.hash_helpers,oldAPI.hash_helpers));
+  ck("truthful supplier invocation history exact",same(API.prior_Case_invocation_history,oldAPI.prior_Case_invocation_history));
+  ck("current originals codec verifier native all zero",Object.values(API.current_Twentieth_invocations).every(n=>n===0)&&M.verifier_and_decoder_invocations===0);
+  ck("current independent original review pending",API.verifier.independent_code_acceptance===null&&API.verifier.current_independent_review_owner==="Uniform");
+  ck("current control requirements select new verifier",pin(current,Q.current_original_verifier)&&Q.current_original_verifier.file===API.verifier.file);
+  ck("current requirement names exact21751 correction",Q.review_obligations[5].includes("21751-byte")&&Q.review_obligations[5].includes("two"));
+  const oldReport=J("history/f143_original_api/AUTHOR_CURRENT_DATA_CHECKS.json");
+  ck("historical 212 complete report exact",pin(F["history/f143_original_api/AUTHOR_CURRENT_DATA_CHECKS.json"],M.historical212_author_report)&&oldReport.check_count===212&&oldReport.failed_count===0);
+  ck("old212 suite not rerun",M.historical212_not_rerun===true&&J("CURRENT_HISTORY_QUALIFICATION.json").original_verifier_schema_history.reexecuted_for_amendment===false);
+  const cfg=J("CONFIG_DELTA.json");
+  ck("all nine current configuration inverses declared",cfg.operations.length===9&&Q.config_inverse_groups===9&&same(cfg.operations.map(x=>x.path).sort(),M.archived_before.map(x=>x.path).sort()));
+  ck("all inverse before images exact",cfg.operations.every(x=>x.archived_before_file===archive[x.path].archive&&pin(F[x.archived_before_file],x.before)));
+  ck("noncyclic after bodies whole-pinned",cfg.operations.filter(x=>x.after!==null).every(x=>pin(F[x.path],x.after)));
+  ck("cycle-dependent files sealed by current rows",cfg.operations.filter(x=>x.after===null).every(x=>by[x.path]&&F[x.path]!==undefined&&pin(F[x.path],by[x.path])));
+  ck("recipe remains pure metadata DATA",recipe.scope==="BOUNDED_CURRENT_ORIGINAL_API_METADATA_AMENDMENT"&&recipe.historical212_suite_rerun===false);
+  return {schema:1,status:failed.length?"FAIL_TWENTIETH60_ORIGINAL_API_METADATA_AMENDMENT":"PASS_TWENTIETH60_ORIGINAL_API_METADATA_AMENDMENT_INACTIVE",check_count:C.length,failed_count:failed.length,failed,checks:C,execution:"Cloud or Node pure DATA only",qualifications:{historical212_suite_rerun:false,original_verifier_invocations:0,compact_decoder_invocations:0,native_execution:0,current_independent_control_and_context_reviews:"PENDING"}};
+}
