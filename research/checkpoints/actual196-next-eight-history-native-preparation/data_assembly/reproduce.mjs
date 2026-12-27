@@ -1,0 +1,21 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url)),root=path.dirname(here);
+const read=name=>fs.readFileSync(path.join(root,name),"utf8");
+const D=Function(read("data_assembly/streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=Function("D",read("data_assembly/hash_text.js")+"\nreturn hashText;")(D);
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=s=>H(s),check=(s,p)=>{const h=pin(s);if(h.bytes!==p.bytes||h.sha256!==p.sha256||h.git_blob!==p.git_blob)throw Error("Exact input pin mismatch "+(p.path||"serialized"));return s;};
+const manifest=JSON.parse(read("data_assembly/INPUT_MANIFEST.json"));
+const serialized=manifest.parts.map(p=>check(read(p.path),p)).join("");check(serialized,manifest.serialized_input);
+const known=new Map(manifest.text_references.map(p=>[p.path,p])),memo=new Map();
+function hydrate(v){if(Array.isArray(v))return v.map(hydrate);if(v&&typeof v==="object"){if(Object.keys(v).length===1&&v.__p196_text_reference__){const r=v.__p196_text_reference__;if(!same(known.get(r.path),r)||r.path.startsWith("/")||r.path.split("/").some(x=>!x||x===".."||x==="."))throw Error("Unbound text reference");if(!memo.has(r.path))memo.set(r.path,check(read(r.path),r));return memo.get(r.path);}return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,hydrate(x)]));}return v;}
+const input=hydrate(JSON.parse(serialized));
+const cache=Function(read("data_assembly/build_cache_manifest.js")+"\nreturn buildNextEightCache;")();
+const validate=Function(read("data_assembly/validate_source_review_model.js")+"\nreturn validateSourceReviewModel;")();
+const build=Function(read("data_assembly/build_data.js")+"\nreturn buildNextEightData;")();
+const checker=Function(read("data_assembly/check_data.js")+"\nreturn checkNextEightData;")();
+const out=build(input,H,cache,validate),report=checker(input,out,H,validate);
+for(const[name,text]of Object.entries(out.files))if(read(name)!==text)throw Error("Generated complete file mismatch "+name);
+if(!same(report,JSON.parse(read("data_assembly/AUTHOR_CHECKS.json")))||report.checks_failed)throw Error("Current checks differ");
+console.log(JSON.stringify({checks_passed:report.checks_passed,checks_failed:report.checks_failed,outputs:Object.keys(out.files).length,complete_input_texts:memo.size}));
