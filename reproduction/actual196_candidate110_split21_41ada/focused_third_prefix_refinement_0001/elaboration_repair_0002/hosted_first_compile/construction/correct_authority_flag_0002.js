@@ -1,0 +1,13 @@
+function correctFocused385AuthorityFlag(s,H,finding) {
+ const f=s.files,J=x=>JSON.stringify(x,null,2)+'\n',clone=x=>JSON.parse(JSON.stringify(x)),prefix='history/current_metadata_correction_0002/';
+ function add(p,raw){f[p]={raw,pin:H.pinText(raw),existing:false};}function json(p,x){add(p,J(x));}
+ for(const p of ['plan.json','run_first_compile.py','metadata/named_dispatch_fields.json','activation_dispatch_contract.json'])f[prefix+p]=clone(f[p]);
+ const oldPlan=f['plan.json'],plan=JSON.parse(oldPlan.raw);if(plan.source_API_roles_alias_one_exact_Root_record!==false)throw Error('Expected stale boolean');plan.source_API_roles_alias_one_exact_Root_record=true;json('plan.json',plan);s.plan=plan;
+ const before=f['run_first_compile.py'].raw,bp=f['run_first_compile.py'].pin,old=oldPlan.pin.sha256,now=f['plan.json'].pin.sha256;if(before.split(old).length-1!==1)throw Error('Plan consumer count');const at=before.indexOf(old),after=before.replace(old,now);add('run_first_compile.py',after);
+ const dr=s.derivations['run_first_compile.py'];dr.operations.push({kind:'exact_literal_substitution',label:'F385-M02 single-authority flag propagation into exact plan guard',before:old,after:now,count:1,utf16_offsets_before:[at],before_pin:bp,after_pin:f['run_first_compile.py'].pin});dr.operation_count++;dr.substitutions++;dr.current_pin=f['run_first_compile.py'].pin;dr.inverse_exact=after.replace(now,old)===before;json('derivations/run_first_compile.py.json',dr);
+ const ag=JSON.parse(f['metadata/program_source_derivations.json'].raw);ag.programs=s.derivations;ag.operations=Object.values(s.derivations).reduce((n,x)=>n+x.operation_count,0);ag.substitutions=Object.values(s.derivations).reduce((n,x)=>n+x.substitutions,0);json('metadata/program_source_derivations.json',ag);
+ for(const p of ['metadata/named_dispatch_fields.json','activation_dispatch_contract.json']){const n=JSON.parse(f[p].raw);for(const r of n.bindings)if(r.path!=='source_manifest.json')r.identity=f[r.path].pin;if(p.startsWith('metadata/'))n.source=f['run_first_compile.py'].pin;json(p,n);}
+ s.named_bindings=JSON.parse(f['metadata/named_dispatch_fields.json'].raw).bindings;for(const r of s.named_bindings)if(r.path!=='source_manifest.json')s.outer_operations_fields[r.field]=f[r.path].pin.sha256;s.outer_decoder_fields.plan_sha256=f['plan.json'].pin.sha256;
+ json(prefix+'finding.json',finding);json(prefix+'resolution.json',{id:finding.id,status:'CORRECTED_PENDING_CURRENT_METADATA_REVIEW',plan_before:oldPlan.pin,plan_after:f['plan.json'].pin,selector: finding.selector,new_value:true,coordinator_plan_literal_substitutions:1,mathematical_source_change:false,producer_decoder_change:false,old_checks_replayed:0,subject_calls:0});
+ return s;
+}
