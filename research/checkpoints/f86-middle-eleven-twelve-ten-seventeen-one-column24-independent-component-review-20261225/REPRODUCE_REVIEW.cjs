@@ -1,0 +1,11 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path");
+const root=path.resolve(process.argv[2]||"."),output=process.argv[3];
+if(!output)throw Error("Usage: node REPRODUCE_REVIEW.cjs REVIEW_PACKET OUTPUT_JSON");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8"),text=read("INPUT_RECIPE.json"),recipe=JSON.parse(text),files={"INPUT_RECIPE.json":text};
+for(const r of recipe.inputs)files[r.path]=read(r.path);
+const H=new Function(files[recipe.helper]+"\nreturn {fingerprint,canon,utf8,sha1bytes,sha256bytes,buildGitTree,hashEntries};")();
+const fn=new Function(files[recipe.checker]+"\nreturn verifyOneColumn24SavedReview;")();
+const report=fn(files,H);fs.writeFileSync(output,JSON.stringify(report,null,2)+"\n");
+process.stdout.write(JSON.stringify({status:report.status,checks:report.check_count,failed:report.failed})+"\n");
+if(report.failed)process.exitCode=1;
