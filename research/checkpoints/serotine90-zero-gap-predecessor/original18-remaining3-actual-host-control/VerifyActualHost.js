@@ -1,0 +1,58 @@
+function verifyRemainingThreeActualHostBoundary(I,U){
+const checks=[];const req=(v,m)=>{if(!v)throw Error(m);checks.push(m);};
+const norm=r=>({bytes:r.bytes??r.size,computed_git_blob:r.computed_git_blob??r.git_blob,sha256:r.sha256});
+function text(p,label){req(p&&typeof p.body==="string",label+" complete text");const id=U.rawIdentity(U.utf8Encode(p.body,33554432));U.assertIdentity(id,norm(p.record),label);checks.push(label+" exact whole bytes");return JSON.parse(p.body);}
+const jobs=text(I.terminal_jobs,"terminal jobs"),a=text(I.activation,"current activation"),spec=text(I.host_spec,"selected host spec");
+text(I.root_source_review,"Root source review");text(I.fresh_clearance,"fresh clearance");
+const sourceId=U.rawIdentity(U.utf8Encode(I.host_source.body));U.assertIdentity(sourceId,norm(I.host_source.record),"host source");checks.push("Exact reviewed host source body");
+req(sourceId.computed_git_blob==="10d55ad4a6961cbcbe0646502c0c8a0d7ad85ef7"&&norm(I.host_spec.record).computed_git_blob==="e0c10ee8dc97df1f5ebffbbf8b98369a697d6cba","Literal selected current host/spec");
+req(I.host_workflow&&typeof I.host_workflow.body==="string","Complete selected workflow body");const workflowId=U.rawIdentity(U.utf8Encode(I.host_workflow.body));U.assertIdentity(workflowId,norm(I.host_workflow.record),"selected workflow");
+req(workflowId.computed_git_blob==="f8523b6343f5ca0bc253f330115292eaa87ea5bc"&&a.workflow_git_blob===workflowId.computed_git_blob,"Exact reviewed current workflow");
+req(U.equalLosslessValues(spec.component.unchanged_scope,{new_modules:3,full_endpoints:5,explicit_arguments:60,native_stages:9})&&spec.companion.enabled===false&&a.optional_companion_disabled===true,"Exact3/5/60/9 and no current companion");
+
+const logId=U.rawIdentity(U.utf8Encode(I.original_log.body,33554432));U.assertIdentity(logId,norm(I.original_log.record),"original LOG");checks.push("Exact whole original LOG");
+const e=I.execution,job=jobs.jobs.find(x=>x.id===e.job_id);
+req(jobs.total_count===1&&jobs.jobs.length===1&&!!job,"Sole actual terminal job");
+req(job.status==="completed"&&["success","failure"].includes(job.conclusion),"Terminal genuine job outcome");req(e.terminal_outcome===(job.conclusion==="success"?"SUCCESS":"FAILURE"),"External terminal classification");
+req(job.run_id===e.run_id&&job.run_attempt===1&&job.head_sha===e.source_commit,"Terminal exact source run attempt");
+req(job.workflow_name===spec.workflow.name&&job.name===spec.workflow.job_name,"Workflow and displayed job identity");
+req(job.head_branch===spec.branch,"Exact owned research branch");
+for(const n of [2,3,5,6])req(job.steps.some(x=>x.number===n&&x.status==="completed"&&x.conclusion==="success"),"Metadata-completed required source/custody step"+n);if(e.terminal_outcome==="SUCCESS")req(job.steps.some(x=>x.number===4&&x.conclusion==="success"),"Successful native host step");
+req(a.state==="ROOT_BOUND_ONE_CURRENT352_PRIMARY_FOR_REMAINING3"&&a.base_commit===e.base_commit,"Exact active state and sole clean base");
+req(a.workflow_name===spec.workflow.name&&a.job_name===spec.workflow.job_name&&a.job_key===spec.workflow.job_key,"Selected activation workflow identity");
+req(a.controller_git_blob===norm(I.host_source.record).computed_git_blob&&a.spec_git_blob===norm(I.host_spec.record).computed_git_blob,"Activation exact host and spec");
+req(a.root_host_review===norm(I.root_source_review.record).computed_git_blob&&a.fresh_carrier_clearance===norm(I.fresh_clearance.record).computed_git_blob,"Actual source review and fresh clearance bound");
+req(a.parent_artifact_id===17966102054&&spec.parent.artifact.id===17966102054,"Sole selected current parent");
+req(I.activation_delta.length===2&&I.activation_delta.some(x=>x.path===spec.workflow.active_path&&x.before===null&&x.after.sha===a.workflow_git_blob)&&I.activation_delta.some(x=>x.path===spec.workflow.activation_path&&x.before.sha==="ab792e63ca6808caaec6aedf4abdd597b8cb82b8"&&x.after.sha===norm(I.activation.record).computed_git_blob),"Exact two-path activation");
+const native=text(I.native_decoder,"native decoder result"),bindings=text(I.binding_decoder,"binding decoder result");
+U.assertIdentity(norm(native.original_log),norm(I.original_log.record),"native same LOG");U.assertIdentity(norm(bindings.original_log),norm(I.original_log.record),"bindings same LOG");checks.push("Both decoded streams use the same authenticated original LOG");
+req(native.status==="COMPLETE_HASH_JOINED_EXPORTED_MEMBERS"&&native.files.length>0&&native.files.length<=70&&(e.terminal_outcome!=="SUCCESS"||native.files.length===70)&&native.raw_bytes===native.files.reduce((sum,f)=>sum+norm(f.record).bytes,0)&&Number.isSafeInteger(native.chunk_records)&&native.chunk_records>0,"Exact genuine native stream, complete70 required for success");
+req(native.errors.length===0&&native.missing_members.length===0&&native.incomplete_transfers.length===0,"No missing or incomplete native originals");
+const rawNames=native.files.map(x=>x.member);req(new Set(rawNames).size===rawNames.length&&rawNames.every(x=>spec.output_raw_contract.success_native_members.includes(x)),"Only genuine current70 prospective member names");if(e.terminal_outcome==="SUCCESS")req(U.equalLosslessValues(rawNames.slice().sort(),spec.output_raw_contract.success_native_members.slice().sort()),"Exact success70 name set");
+
+req(bindings.status==="BOTH_ORIGINAL_BINDINGS_COMPLETE"&&bindings.files.length===2&&bindings.incomplete.length===0&&bindings.native31_files_added===0,"Two complete separate original bindings");
+const expected=["receipts/current-component-binding.json","receipts/materialized-component-binding.json"];const bv={};
+for(const member of expected){const f=bindings.files.find(x=>x.member===member);req(!!f,"Binding present "+member);U.assertIdentity(U.rawIdentity(U.utf8Encode(f.body)),norm(f.record),member);bv[member]=JSON.parse(f.body);const v=bv[member];req(v.source_commit===e.source_commit&&v.base_commit===e.base_commit&&v.run_id===e.run_id&&v.job_id===e.job_id&&v.attempt===1,"Binding actual execution "+member);req(v.workflow_name===spec.workflow.name&&v.job_name===spec.workflow.job_key&&v.root_input_review===a.root_host_review,"Binding workflow key and Root review "+member);}
+req(bindings.reports.length===1&&bindings.reports[0].report.status==="ALL_TWO_ORIGINAL_BINDINGS_EXPORTED"&&bindings.reports[0].report.missing_originals.length===0&&bindings.reports[0].report.export_errors.length===0,"Original binding export completed");
+const exportReport=bindings.reports[0].report;
+req(exportReport.schema==="p196-remaining3-host-original-component-bindings-export-v1"&&exportReport.source_commit===e.source_commit&&String(exportReport.run_id)===String(e.run_id)&&String(exportReport.attempt)==="1","Exact current binding export identity");
+req(exportReport.native_raw_members_added===0&&exportReport.original_bytes_rewritten===0&&exportReport.missing_originals_synthesized===0&&exportReport.provider_requests===0&&exportReport.native_processes===0&&exportReport.native_acceptance_claimed===false,"Actual native_raw_members_added field and zero extra actions");
+req(U.equalLosslessValues(Object.keys(exportReport.files).sort(),expected.slice().sort()),"Export report exact two binding members");for(const member of expected)U.assertIdentity(norm(bindings.files.find(x=>x.member===member).record),norm(exportReport.files[member]),"complete report binding "+member);
+
+const lines=I.original_log.body.split("\n");function marker(name){const hits=lines.filter(x=>x.includes(" "+name+" "));req(hits.length===1,"One original "+name+" marker");const raw=hits[0].slice(hits[0].indexOf(" "+name+" ")+name.length+2).replace(/\r$/,"");return{raw,record:U.rawIdentity(U.utf8Encode(raw)),value:JSON.parse(raw)};}
+const source=marker("REMAINING3_CURRENT352_SOURCE"),custody=marker("REMAINING3_CURRENT352_CUSTODY");
+req(source.value.status==="EXACT_SOURCE_GATE_PASSED"&&source.value.source_commit===e.source_commit&&source.value.selected_files===110&&source.value.provider_requests===0,"Actual source gate before intake");
+req(source.value.new_modules===3&&source.value.full_endpoints===5&&source.value.explicit_arguments===60,"Actual selected three-module five-endpoint60 scope");
+const c=custody.value;req(c.status==="COMPLETE_OUTPUT_INVENTORY"&&Number.isSafeInteger(c.files)&&c.files>spec.counts.final_context_files&&c.files<=spec.limits.collection_file_limit&&c.custody_errors===0&&c.unverified_files===0&&c.fallback_upload_paths.length===0,"Complete bounded host custody");
+req(c.whole_current352_verified===true&&c.retained_compact320_verified===true,"Whole selected current parent and retained compact authenticated by host");
+req(c.request_counts.current_job_metadata_requests===1&&c.request_counts.parent_archive_endpoint_requests===1&&c.request_counts.parent_storage_transfers===1,"Exactly one observed current parent intake");
+req(c.native_acceptance===false,"Host custody marker does not itself claim native admission");
+const artifactOriginal=text(I.artifacts_metadata_original,"genuine current artifacts metadata");req(U.equalLosslessValues(artifactOriginal,I.artifacts_metadata),"Complete artifacts metadata matches current provider response");const artifacts=I.artifacts_metadata.artifacts;
+req(I.artifacts_metadata.total_count===1&&artifacts.length===1&&artifacts.every(x=>!x.expired&&x.workflow_run.id===e.run_id&&x.workflow_run.head_sha===e.source_commit),"Sole genuine current primary; companion disabled");
+const primary=artifacts[0];
+req(primary.name==="original18-remaining3-retained352-"+e.run_id+"-"+e.attempt&&Number.isSafeInteger(primary.id)&&primary.id>0&&Number.isSafeInteger(primary.size_in_bytes)&&primary.size_in_bytes>0&&/^sha256:[0-9a-f]{64}$/.test(primary.digest),"Exact current primary metadata");
+req(I.original_log.body.includes(primary.digest.slice(7))&&I.original_log.body.includes("Artifact ID is "+primary.id),"Primary metadata joined to original upload receipt");
+const optional={status:"DISABLED_BY_EXACT_SOURCE_NO_COMPANION",artifact:null,manifest_body_held:false,manifest_body_in_primary:false};
+req(I.current_output_archive_body_requests===0&&I.current_output_archive_bodies_held===false,"Current output ZIP bodies remain unrequested");
+req(I.original_log_acquisition_requests===1,"Exactly one completed current original LOG request");
+return{schema:"p196-root179-remaining3-actual-host-boundary-review-v1",status:"PASS_GENUINE_CURRENT_REMAINING3_HOST_OUTPUT_BOUNDARY_NATIVE_ADMISSION_PENDING",execution:e,checks,check_count:checks.length,original_log:I.original_log.record,terminal_jobs:I.terminal_jobs.record,activation:I.activation.record,host_source:I.host_source.record,host_spec:I.host_spec.record,host_workflow:I.host_workflow.record,root_source_review:I.root_source_review.record,fresh_clearance:I.fresh_clearance.record,native_decoder:I.native_decoder.record,binding_decoder:I.binding_decoder.record,current_original_bindings:bindings.files.map(x=>({member:x.member,record:x.record})),original_markers:{source,custody},artifacts_metadata:I.artifacts_metadata,object_payload:"ARTIFACT_ONLY_NOT_ACQUIRED",output_manifest_body:"NO_OPTIONAL_SELECTION_MANIFEST_BY_REVIEWED_SOURCE",primary_binding_body:"ARTIFACT_ONLY",binding_export_report_raw_body:"NOT_EXPORTED_REPORT_METADATA_ONLY_NO_RESERIALIZED_RAW_HASH_CLAIM",optional_companion_upload:optional,output_zip_body_requests:0,original_job_log_requests:1,native_admission:false,p196:"UNRESOLVED"};}
