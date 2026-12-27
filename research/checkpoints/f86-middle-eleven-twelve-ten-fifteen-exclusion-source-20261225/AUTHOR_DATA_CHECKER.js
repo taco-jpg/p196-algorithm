@@ -22,7 +22,13 @@ function verifyTenMirrorFifteenPacket(files,H) {
   check("full parent source type exact",oldType===b.complete_parent_source_type.trim());
   const auditStart=files.audit.indexOf("\nexample"),auditEnd=files.audit.indexOf(":= by",auditStart);
   const auditType=files.audit.slice(auditStart+"\nexample".length,auditEnd).trim();
-  check("literal imported audit exact",auditType===currentType&&auditType===b.complete_literal_audit_type.trim());
+  const literalMarker="columnSum d L 9 = 17 →";
+  const parentAuditStart=files.parent_audit.lastIndexOf("\nexample"),parentAuditEnd=files.parent_audit.indexOf(":= by",parentAuditStart);
+  const parentAuditType=files.parent_audit.slice(parentAuditStart+"\nexample".length,parentAuditEnd).trim();
+  const sourceParentConclusion=oldType.slice(oldType.indexOf(literalMarker)+literalMarker.length).trim();
+  const literalParentConclusion=parentAuditType.slice(parentAuditType.indexOf(literalMarker)+literalMarker.length).trim();
+  const expectedLiteral=currentType.replace(sourceParentConclusion,literalParentConclusion);
+  check("expanded literal imported audit exact",auditType===expectedLiteral&&auditType===b.complete_literal_audit_type.trim());
   check("literal audit imports current module",files.audit.startsWith("import "+b.module+"\n"));
   check("literal audit applies same endpoint",files.audit.includes("exact "+b.module+"."+b.endpoint+"\n"));
   const marker="columnSum d L 9 = 17 →";

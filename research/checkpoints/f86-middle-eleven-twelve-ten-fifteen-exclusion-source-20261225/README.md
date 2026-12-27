@@ -9,3 +9,7 @@ No new global hypothesis, hidden branch realization, axiom, sorry, admit, or nat
 ## Complete reproducible source provenance
 
 The final source and audit remain byte-identical to d11640b8. The exact 11-input portable DATA recipe passes117 current checks, with no new Lean or historical execution. It preserves the full parent source graph and adds only this target:68nodes/105project edges/5standard edges. Its frozen61 source basis plus six pending suppliers is distinct from the separately admitted62 native pool. All parent source bytes are unchanged at final Mirror2c8c2563. Run node REPRODUCE_AUTHOR.cjs PATH_TO_PACKET for current DATA only. Genuine review and whole publication readback are recorded separately. Current Fourteen62/1/1/3 is unchanged; any later63-input five-target batch requires its own complete authority.
+
+## Expanded literal-audit correction
+
+Independent review found that the original17,050-byte audit retained named predicates where the inherited full-literal audit requires their expanded tuple forms. The exact corrected26,901-byte audit replaces only the inherited parent conclusion by Mirror's separately preserved expanded literal conclusion. Source37,079/29a07158 remains unchanged. The old audit, old117 DATA report and old checker are preserved; they did not establish this expanded-literal requirement. The corrected current11-input checker passes117 records and explicitly reconstructs the literal type from the parent's literal audit. No Lean or scalar replay was repeated for this correction; full native compilation remains pending.
