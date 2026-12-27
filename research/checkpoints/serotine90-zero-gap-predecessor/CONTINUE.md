@@ -1,3 +1,17 @@
+# Current continuation — checkpoint405
+
+P196 UNDECIDED; accepted314 unchanged. Actual403 is permanently closed 和 its task completed at Serotine11075. Two current Root leases remain: A0 consumer fence2 和 Foundation177 fence1. Renew only live current claims.
+
+Foundation177+relaxed-witness native actual controls ec8cc9bf05363c2668934b6d28b33736b130d593 are independently source-closed773/c5abf0c9d697d33c04a09998bfe75ccc5203a7e5. The exact reader4118b7eb964043d9d51eb055e49aa0d3c87964e9 和 template18c43854afcf580169d5cfc57433b7df0e5af5e5 remain uninvoked with22 NULL current fields. The host draft indexa8541b45b3ca03f47e70bf44a41103b4bceb49bf preserves actual incomplete Python/spec/inactive workflow/activation 和 whole constructionfb5a9bf00b59f46f86a1868220f4ee126d862a41. Its main guard prevents execution. Gaps must finish compact creation/integration, inverse/API/source gate. Strip owns outer controls; Zero the independent outer review. No active next workflow or current403 archive intake.
+
+Storage uses separate phases: pre-intake known archive/staging bounds; genuine R95 manifest total before extraction; native closure/final immutable checks; verified retirement of redundant expanded runtime/tar; primary directory upload 和 compact creation. Eight GiB is an extraction ceiling, not an observed total. No24GiB default free-space gate. Exact original403 和 runtime ZIP remain preserved. Root has no complete held R95 manifest body; do not invent its size.
+
+A0 exact39 materializer4528be60d6555cf03316c17a4a8407a9e44404aa/spec507822e9205f849e1109403f23163b3f1fe8907f are independently source-reviewed913/af6969fcd5caad4873337dc1f8808e4386ea96ca. Handoffecb5b1a5e835f74c6441226d1c14f38fba02dc69, latest integrationeb5014d27874f0265d39ad4e4eed4bf04c8b3c50. Exactly116 DATA files, genuine117th host-validation still pending. Python/materialization/runtime/native invocations0. Agent416 received source/peer/handoff at11076/11085; selected archive remains privately held there, no Root payload. Root Bash probe after external recovery failed before process creation:1473948e596a2f7abd7d6c63ddea8bc430ab6f14. GitHub route remains available; do not repeat identical local probes without new evidence.
+
+Continue actual source completion 和 proof execution. The following checkpoint404 record retains the exact admitted result 和 fixed mathematical scope.
+
+---
+
 # Root179 continuation — checkpoint404
 
 P196 UNDECIDED. Root accepted full endpoints314. Continue authorized research immediately.
