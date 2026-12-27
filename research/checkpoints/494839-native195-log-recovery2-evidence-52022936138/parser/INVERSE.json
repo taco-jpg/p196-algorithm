@@ -1,0 +1,37 @@
+{
+  "schema": "p196-native195-partial-parser-exact-two-region-inverse-v1",
+  "baseline": {
+    "git_blob": "df0696cb8a232d73ffdd2d68eb051153b4794aec",
+    "bytes": 8340,
+    "sha256": "3ac061b65b9ac795bda73dc062c513f347e85208de1720367a202eccb7590d42"
+  },
+  "current": {
+    "git_blob": "2a824f72c29d412e07a56c20080d13ab2138accc",
+    "bytes": 13665,
+    "sha256": "607de011d1fdd32b53fe7cb073206115199633ba0e5a3b54b101e5606fee255e"
+  },
+  "operations": [
+    {
+      "old": "",
+      "new": "  function partialGroups(log, index, manifest) {\n    require(typeof log === \"string\" && log.length <= 2 * 1024 * 1024 * 1024, \"bounded retained log text\");\n    require(index && index.family === \"native195\" && same(index.protocol, protocols.native195), \"partial intake native195 only\");\n    require(same(index, scan(log, \"native195\")), \"exact original marker index\");\n    require(index.markers.every(m => m.type !== \"RESULT\"), \"partial intake requires absent final result\");\n    require(manifest && manifest.schema === \"p196-five-roots-next-column-original-import-restoration-v1\", \"frozen native195 manifest schema\");\n    require(Array.isArray(manifest.subjects) && manifest.subjects.length === 195, \"exact native195 subject count\");\n    const subjectOrder = new Map();\n    for (let n = 0; n < manifest.subjects.length; n++) {\n      const row = manifest.subjects[n];\n      require(row && row.invocation_order === n && /^[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)+$/.test(row.module), \"exact manifest subject order\");\n      require(!subjectOrder.has(row.module), \"unique manifest subjects\");\n      subjectOrder.set(row.module, n);\n    }\n    const records = index.markers, output = [], seen = new Set();\n    const kinds = [\"stdout\", \"stderr\", \"original_object_envelope\"];\n    require(records.length <= 195 * 3 * 34, \"fixed marker count bound\");\n    let i = 0, previousSubject = -1, previousKind = -1, trailing = null;\n    while (i < records.length) {\n      const begin = records[i++];\n      require(begin.type === \"BEGIN\", \"partial group begins with header\");\n      const header = encodedJSON(log, begin, 65536).value;\n      require(same(Object.keys(header).sort(), [\"kind\", \"module\", \"part_byte_limit\", \"parts\", \"schema\", \"whole\"]), \"partial header exact fields\");\n      require(header.schema === protocols.native195.schema && subjectOrder.has(header.module), \"known native195 header module\");\n      const kindOrder = kinds.indexOf(header.kind);\n      require(kindOrder >= 0, \"partial header kind\");\n      require(header.whole && same(Object.keys(header.whole).sort(), [\"bytes\", \"git_blob\", \"sha256\"]), \"partial whole pin exact fields\");\n      pinEqual(header.whole, header.whole);\n      const limit = header.kind === \"original_object_envelope\" ? 8 * 1024 * 1024 : 2 * 1024 * 1024;\n      require(header.whole.bytes <= limit && header.part_byte_limit === 262144, \"partial fixed retained bounds\");\n      require(header.parts === Math.max(1, Math.ceil(header.whole.bytes / 262144)), \"partial exact part count\");\n      const subject = subjectOrder.get(header.module), key = header.module + \"\\0\" + header.kind;\n      require(!seen.has(key), \"unique partial retained group\");\n      require(subject > previousSubject || (subject === previousSubject && kindOrder > previousKind), \"original subject and kind emission order\");\n      seen.add(key); previousSubject = subject; previousKind = kindOrder;\n      const parts = [];\n      for (let n = 0; n < header.parts && i < records.length; n++) {\n        require(records[i].type === \"PART\", \"partial group ordered part markers\");\n        parts.push(records[i++]);\n      }\n      if (parts.length < header.parts || i === records.length) {\n        require(i === records.length, \"unfinished group must be the original trailing group\");\n        trailing = {key, header, begin, parts, expected_parts: header.parts,\n          observed_part_markers: parts.length, whole_materialized: false,\n          declared_identity_verified: false, proof_or_object_acceptance: false,\n          status: \"TRAILING_GROUP_INCOMPLETE_PRESERVED_WITHOUT_ACCEPTANCE\"};\n        break;\n      }\n      require(records[i].type === \"END\", \"complete partial group end marker\");\n      const end = records[i++], complete = encodedJSON(log, end, 65536).value;\n      require(same(Object.keys(complete).sort(), [\"kind\", \"log_emitted\", \"module\", \"part_byte_limit\", \"part_pins\", \"parts\", \"schema\", \"status\", \"whole\"]), \"partial end exact fields\");\n      require(complete.status === \"EXACT_RETAINED_TEXT_LOG_COPY_COMPLETE\" && complete.log_emitted === true, \"complete original end status\");\n      const projected = Object.fromEntries([\"schema\", \"kind\", \"module\", \"whole\", \"parts\", \"part_byte_limit\"].map(k => [k, complete[k]]));\n      require(same(projected, header) && Array.isArray(complete.part_pins) && complete.part_pins.length === header.parts, \"partial header and end equality\");\n      for (let n = 0; n < complete.part_pins.length; n++) {\n        const part = complete.part_pins[n];\n        require(part && same(Object.keys(part).sort(), [\"bytes\", \"git_blob\", \"index\", \"sha256\"]) && part.index === n, \"partial end ordered pin fields\");\n        pinEqual(part, part);\n        require(part.bytes === Math.min(262144, header.whole.bytes - n * 262144), \"partial end exact chunk length\");\n      }\n      output.push({key, header, begin, parts, end, complete});\n    }\n    return {schema: \"p196-native195-original-log-completed-groups-without-final-v1\",\n      groups: output, complete_group_count: output.length, trailing_group: trailing,\n      original_final_result_present: false, artifact_only_status: \"UNOBSERVED_WITHOUT_FINAL_RESULT\",\n      proof_or_object_acceptance: false, complete_group_payload_verification: \"REQUIRES_UNCHANGED_MATERIALIZE\",\n      manifest_subject_count: manifest.subjects.length};\n  }\n",
+      "before": "  return {protocols, scan, finalResult, groups, materialize, stable, pinEqual};"
+    },
+    {
+      "old": "  return {protocols, scan, finalResult, groups, materialize, stable, pinEqual};",
+      "new": "  return {protocols, scan, finalResult, groups, materialize, stable, pinEqual, partialGroups};"
+    }
+  ],
+  "unchanged_helpers": [
+    "require",
+    "stable",
+    "same",
+    "pinEqual",
+    "encodedJSON",
+    "scan",
+    "finalResult",
+    "groups",
+    "materialize"
+  ],
+  "factory_name_unchanged": true,
+  "subject_or_original_acquisition_invocations": 0
+}
