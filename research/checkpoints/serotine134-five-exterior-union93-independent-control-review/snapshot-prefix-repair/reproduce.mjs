@@ -1,0 +1,31 @@
+import {readFileSync} from "node:fs";
+import {fileURLToPath} from "node:url";
+import {join,dirname} from "node:path";
+const here=dirname(fileURLToPath(import.meta.url));
+const read=p=>readFileSync(join(here,p),"utf8");
+const manifest = JSON.parse(read("INPUT_MANIFEST.json"));
+const H = Function(read("make_hash.js") + ";return makeHash;")()(read("streaming_digests.js"), read("hash_text.js"));
+const eq = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+const must = (ok, label) => { if (!ok) throw Error(label); };
+let whole = "";
+for (const p of manifest.parts) {
+  const text = read(p.path);
+  must(eq(H(text), {bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}), "input part " + p.path);
+  whole += text;
+}
+must(eq(H(whole), manifest.full), "complete input identity");
+const I = JSON.parse(whole);
+const run = Function(read("check_prefix_repair.js") + ";return checkFivePrefixRepair;")();
+const current = run(I,H);
+must(current.checks_failed === 0, "current review checks");
+must(eq(current, JSON.parse(read("CURRENT_CHECKS.json"))), "exact current returned result");
+const report = JSON.parse(read("CONTROL_REVIEW.json"));
+must(report.checks_passed === current.checks_passed, "report current count");
+const contract = JSON.parse(I.current.contract);
+const checkContract = Function(read("check_report_contract.js") + ";return checkReportContract;")();
+const checked = checkContract(report,contract);
+must(checked.checks_failed === 0, "current report contract");
+must(eq(checked,JSON.parse(read("REPORT_CONTRACT_CHECKS.json"))), "exact contract result");
+must(report.parent_control_commit === I.root_metadata.sha, "actual parent");
+const output = {status:"PASS_FOCUSED_PREFIX_REPAIR",independent_checks:current.checks_passed,contract_checks:checked.checks_passed,checks_failed:0,boundary_models:current.models.length,reviewed_commit:report.reviewed_commit,python_executions:0,native_actions:0,original_requests:0,ref_mutations:0};
+console.log(JSON.stringify(output));
