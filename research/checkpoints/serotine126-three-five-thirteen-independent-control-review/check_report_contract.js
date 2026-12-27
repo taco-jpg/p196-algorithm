@@ -1,0 +1,30 @@
+function checkReport(R,U,V,H){
+ const checks=[],C=(id,b)=>checks.push({id,status:b?"PASS":"FAIL"}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),K=JSON.parse(U.binding_files["CONTROL_REVIEW_CONTRACT.json"]),S=JSON.parse(U.core_files["scope.json"]);
+ C("standard required schema/status",R.schema===K.required_schema&&R.status===K.required_status);
+ C("exact executable reviewed/source core",R.reviewed_commit===U.identity.core&&R.source_snapshot===U.identity.core);
+ C("exact binding and final",R.final_binding_commit===U.identity.binding&&R.final_documentary_commit===U.identity.final);
+ C("fixed3/full4/9/old6",R.new_module_count===3&&R.new_endpoint_count===4&&R.new_native_stages===9&&R.old_module_count===6);
+ C("exact descriptor",R.target_descriptor_sha256===K.target_descriptor_sha256);
+ C("sources unchanged and genuine approvals preserved",R.source_api_reviews_preserved===true&&R.source_audit_changed===false);
+ C("485 actual independent checks0",R.checks_passed===485&&R.checks_failed===0&&R.checks.length===485&&eq(R.checks,V.checks)&&R.checks.every(x=>x.status==="PASS"));
+ C("section totals34+191+260",eq(R.sections,{saved_baseline_acceptance:34,current_executable_source_api_control:191,final_metadata_paths_and_publication:260}));
+ C("20 substantive findings",R.findings_count===20&&R.findings.length===20);
+ C("no blockers or candidate correction",R.blockers.length===0&&R.source_corrections_requested.length===0);
+ C("no native acceptance or activation claim",R.native_acceptance===false&&R.current_activation_approved===false);
+ for(const[role,x]of Object.entries(K.roles))C("exact native role "+role,eq(R[role],x)&&["bytes","sha256","git_blob"].every(k=>H(U.core_files[x.path.slice(U.identity.gate.length+1)])[k]===x[k]));
+ C("three exact selected descriptors",eq(R.selected_sources,S.targets));
+ C("all three genuine source pins",eq(R.selected_genuine_source_reports,S.targets.map(x=>x.original_source_review)));
+ C("four complete raw and trimmed type equalities",Object.keys(R.full_public_types).length===4&&eq(R.full_public_types,R.full_expanded_types)&&eq(R.raw_public_types,R.raw_expanded_types));
+ C("13/13/9/13 caller inventory",eq(Object.values(R.explicit_argument_counts),[13,13,9,13]));
+ C("18/3 complete inverses and unchanged routines",R.independent_reconstruction.controller_substitutions===18&&R.independent_reconstruction.workflow_substitutions===3&&R.independent_reconstruction.whole_callables===32&&R.independent_reconstruction.unchanged_whole_callables===27&&R.independent_reconstruction.unchanged_nested_closures===2);
+ C("52 actual exclusions111 original grafts",R.accepted_modules_excluded===52&&R.original_git_grafts===111);
+ C("unfulfilled original core parent plan explicit",R.publication_ancestry.original_core_parent_plan_fulfilled===false&&eq(R.publication_ancestry.actual_core_parents,U.metadata.core.parents.map(x=>x.sha)));
+ C("actual sole-binding final plan fulfilled",R.publication_ancestry.original_final_sole_parent_plan_fulfilled===true&&eq(R.publication_ancestry.actual_final_parents,[U.identity.binding]));
+ C("95 current3historical1joint complete reads",R.readbacks.current_core===87&&R.readbacks.binding===7&&R.readbacks.final_receipt===1&&R.readbacks.historical_inherited===3&&R.readbacks.total_complete_versions===99&&R.readbacks.original_path_bindings===34);
+ C("selected authorship and historical baseline roles disclosed",R.independence_disclosure.historical_baseline_control_author===true&&R.independence_disclosure.current_control_author===false&&R.independence_disclosure.selected_source_authorship.length===2&&R.independence_disclosure.selected_source_mathematics_reexecuted===false);
+ C("actual reviewer corrections retained",R.reviewer_corrections.length===2&&R.reviewer_corrections[0].initial_failures.length===1&&R.reviewer_corrections[1].failed_records.length===4);
+ C("author239 is separate",R.author_static_reproduction.checks_passed===239&&R.author_static_reproduction.distinct_from_current_independent_checks===true);
+ C("Root current checks not substituted",R.current_root_control_review_is_separate===true&&R.checks.every(x=>/^(baseline|core|final): /.test(x.id)));
+ C("all production original proof and ref operations zero",Object.values(R.operations).every(x=>x===0));
+ return{schema:"p196-r126-three-five-thirteen-report-contract-v1",checks_passed:checks.filter(x=>x.status==="PASS").length,checks_failed:checks.filter(x=>x.status==="FAIL").length,checks,failed_checks:checks.filter(x=>x.status==="FAIL")};
+}

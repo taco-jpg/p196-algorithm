@@ -1,0 +1,18 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import {fileURLToPath} from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url)),read=p=>fs.readFileSync(path.join(root,p),"utf8"),J=p=>JSON.parse(read(p));
+const H=s=>{const b=Buffer.from(s,"utf8");return{bytes:b.length,sha256:crypto.createHash("sha256").update(b).digest("hex"),git_blob:crypto.createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex")};};
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),expect=(b,m)=>{if(!b)throw Error(m)},pin=(s,p)=>["bytes","sha256","git_blob"].every(k=>H(s)[k]===p[k]),E=(p,n)=>new Function(read(p)+"\nreturn "+n+";")();
+const manifest=J("REVIEW_INPUTS_MANIFEST.json"),text=manifest.parts.map((p,i)=>{expect(p.index===i,"part order");const s=read(p.path);expect(pin(s,p),"part "+p.path);return s;}).join("");
+expect(pin(text,manifest.whole),"whole serialized input");
+const U=JSON.parse(text),V=E("execute_review.js","executeReview")(U,H,E("check_source_contracts.js","checkPreparedSourceContracts"),E("reconstruct_selection.js","expectedSourceSelection"),E("check_core.js","reviewThreeCore"),E("check_final.js","reviewThreeFinal"),E("check_saved_baseline.js","checkSavedBaselineAndAcceptance"),E("python_regions.js","pythonRegions"));
+expect(same(V,J("CHECK_RESULTS.json")),"complete independent result");
+const R=J("COMBINED_REVIEW.json");for(const[p,h]of Object.entries(R.checker_pins))expect(pin(read(p),h),"checker pin "+p);
+expect(same(E("build_report.js","buildReport")(U,V,J("FINDINGS.json"),manifest.whole,R.checker_pins,R.immutable_publication_plan),R),"whole report reproduction");
+expect(same(E("check_report_contract.js","checkReport")(R,U,V,H),J("REPORT_CONTRACT_CHECKS.json")),"report contract");
+const a=new Function(U.core_files["preparation/reproduce_three_five_thirteen_profiles.js"]+"\nreturn reproduceThreeFiveThirteen;")()(p=>U.core_files[p]);
+expect(same(a,U.author_reproduction),"separate author returned-text reproduction");
+expect(V.checks_passed===485&&V.checks_failed===0,"genuine current result");
+console.log(JSON.stringify({status:"EXACT_COMPLETE_REPRODUCTION_PASS",independent:485,report_contract:33,author_checks:239,author_generated_files:62,native_actions:0,original_actions:0,ref_actions:0},null,2));
