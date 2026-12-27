@@ -1,0 +1,76 @@
+name: research-2fda-original-a6-ledger-recovery01
+"on":
+  push:
+    branches: [research/2fda-original-a6-ledger-recovery01]
+    paths:
+      - 'research/ci/2fda_original_a6_ledger_recovery01/**'
+      - '.github/workflows/2fda-original-a6-ledger-recovery01.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-2fda-original-a6-ledger-recovery01
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      EXPECTED_BRANCH: research/2fda-original-a6-ledger-recovery01
+      EXPECTED_PARENT: 703fda43d1b39b2d1f80b476912b202ecabd2546
+      SCRIPT_SHA256: 9151dabbaa7705572ffcce38960038c3720a511ee43069653a27a6f07cedefdf
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Check exact data-only recovery source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          test "$GITHUB_EVENT_NAME" = "push"
+          test "$(git rev-parse "$GITHUB_SHA^")" = "$EXPECTED_PARENT"
+          test "$(git rev-list --parents -n 1 "$GITHUB_SHA" | wc -w)" = "2"
+          python3 - <<'PY'
+          import ast, hashlib, os
+          from pathlib import Path
+          p=Path("research/ci/2fda_original_a6_ledger_recovery01/recover.py")
+          assert __debug__ and hashlib.sha256(p.read_bytes()).hexdigest()==os.environ["SCRIPT_SHA256"]
+          ast.parse(p.read_text())
+          PY
+      - name: Recover two original UTF-8 JSON ledger records
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/2fda_original_a6_ledger_recovery01/recover.py
+      - name: Publish only two original JSON records and their receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          report="reports/research/TwoFdaOriginalA6LedgerRecovery01/${GITHUB_RUN_ID}_1"
+          test -d "$report"
+          python3 - "$report" <<'PY'
+          import sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          expected={"kernel-replay-ok.json","native_replay_ledger_binding.json","original-ledger-recovery-receipt.json"}
+          assert {x.name for x in p.iterdir()}==expected and all((p/x).is_file() and not (p/x).is_symlink() for x in expected)
+          PY
+          git diff --cached --quiet
+          git diff --exit-code "$GITHUB_SHA" -- lean tools .github research/ci
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$report"
+          git commit -m "Preserve original A6 ledger metadata and binding bytes"
+          git fetch origin "$EXPECTED_BRANCH"
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
+          git diff --exit-code "$GITHUB_SHA" FETCH_HEAD -- lean tools .github research/ci
+          git rebase FETCH_HEAD
+          git push origin "HEAD:refs/heads/$EXPECTED_BRANCH"
