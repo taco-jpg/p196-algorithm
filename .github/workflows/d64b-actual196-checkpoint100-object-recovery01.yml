@@ -1,0 +1,49 @@
+name: Checkpoint100 exact dependency object recovery
+on:
+  push:
+    branches:
+      - research/d64b-actual196-checkpoint100-object-recovery01
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover-and-preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+      actions: read
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONHASHSEED: '0'
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover only exact original accepted object bytes
+        id: recover
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B research/checkpoints/d64b-actual196-checkpoint100-object-recovery01/extract.py
+      - name: Preserve complete recovered bytes as immutable Git blobs
+        if: always()
+        timeout-minutes: 17
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B research/checkpoints/d64b-actual196-checkpoint100-object-recovery01/publish.py
+      - name: Retain exact raw recovery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-actual196-checkpoint100-object-recovery01-${{ github.run_id }}-${{ github.run_attempt }}
+          path: research/checkpoints/d64b-actual196-checkpoint100-object-recovery01/recovery01/
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 30
