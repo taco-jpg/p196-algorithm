@@ -1,0 +1,110 @@
+import P196.Direct196Overflow.BGrowingYEightObstruction
+import P196.Agent124ForwardInvariant.A124W3Tree
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+A literal sixteen-row m=4 return survives the existing three-column table
+restriction on every input row. This is a local relaxation witness only:
+no canonical whole word, middle, actual orbit origin, or binary tail is
+asserted. The full computed endpoint-set equality remains diagnostic.
+-/
+namespace Direct196Overflow.BFirstFamilyAllRowWitness
+
+open Agent107.FoldedTransducer Agent124.CodeCert
+open SevenColumn.Certificate
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 5000000
+
+def firstFamilyGrowth : List Nat := [0,0,0,1,1,0,0,0,1,0,0,0,1,0,0,0]
+
+def firstFamilyInitial : List State := firstFamilyGrowth.map initial
+
+def fourZeroReturn : List Nat := [11,11,0,0,0,0,11,11]
+
+private def cachedState (g code : Nat) : State :=
+  { overflow:=g, low:=(code%4)/2, high:=code%2,
+    delay:=Int.ofNat (code/4)-1, started:=true }
+
+private def cachedRow (codes : List Nat) : List State :=
+  List.zipWith cachedState firstFamilyGrowth codes
+
+def witnessStates : Nat → List State
+  | 0 => firstFamilyInitial
+  | 1 => cachedRow [1,1,0,6,5,1,0,0,6,0,1,0,6,0,1,0]
+  | 2 => cachedRow [3,3,1,37,34,3,0,1,16,1,3,0,20,0,2,1]
+  | 3 => cachedRow [3,2,2,5,8,2,0,3,40,3,3,0,20,0,1,2]
+  | 4 => cachedRow [3,2,2,5,36,1,1,2,8,2,3,0,16,1,3,1]
+  | 5 => cachedRow [3,2,0,22,33,2,3,1,33,1,3,0,12,2,2,3]
+  | 6 => cachedRow [3,2,1,42,19,1,2,2,5,3,3,0,28,1,1,3]
+  | 7 => cachedRow [2,0,3,16,7,1,0,1,10,2,2,1,12,2,3,2]
+  | 8 => cachedRow [0,1,3,32,30,2,0,1,32,0,0,3,36,1,2,0]
+  | _ => []
+
+def witnessInputs : Nat → List Nat
+  | 0 => [5,2,1,10,9,4,2,1,10,5,2,1,10,5,2,1]
+  | 1 => [15,17,8,7,17,18,9,4,3,1,10,5,4,2,11,5]
+  | 2 => [9,14,17,9,1,10,5,12,9,14,16,8,4,2,0,10]
+  | 3 => [9,9,9,9,8,3,1,10,1,10,14,7,3,1,10,4]
+  | 4 => [9,9,4,14,6,13,16,7,6,2,10,5,2,11,15,17]
+  | 5 => [9,9,4,9,12,5,12,16,9,14,16,8,6,2,0,9]
+  | 6 => [15,7,13,3,9,9,4,1,11,15,17,8,2,11,15,17]
+  | 7 => [5,2,10,7,16,18,9,9,7,3,1,10,8,3,11,5]
+  | _ => []
+
+def witnessColumnsCheck : Bool :=
+  (List.range 8).all fun i =>
+    decide ((witnessInputs i,witnessStates (i+1)) ∈
+      productStep (witnessStates i) (fourZeroReturn.getD i 0))
+
+def witnessPrefixesCheck : Bool :=
+  (List.range 16).all fun j =>
+    (lookupC Agent124.FwdW3.fset
+      (wordCode [(witnessInputs 0).getD j 0,(witnessInputs 1).getD j 0,
+        (witnessInputs 2).getD j 0])).isSome
+
+theorem finite_witness_columns : witnessColumnsCheck=true := by
+  decide +kernel
+
+theorem finite_witness_prefixes : witnessPrefixesCheck=true := by
+  decide +kernel
+
+theorem literal_witness_path :
+    witnessStates 0=firstFamilyInitial ∧
+    ∀ i, i<8 →
+      (witnessInputs i,witnessStates (i+1)) ∈
+        productStep (witnessStates i) (fourZeroReturn.getD i 0) := by
+  constructor
+  · rfl
+  · have checked : ∀ i, i∈List.range 8 →
+        (witnessInputs i,witnessStates (i+1)) ∈
+          productStep (witnessStates i) (fourZeroReturn.getD i 0) := by
+      simpa only [witnessColumnsCheck,List.all_eq_true,decide_eq_true_eq] using
+        finite_witness_columns
+    intro i hi
+    exact checked i (by simpa using hi)
+
+/-- A simultaneous witness defeats emptiness of this exact local model.
+This conclusion deliberately makes no canonical-orbit assertion. -/
+theorem local_relaxation_nonempty :
+    ∃ (states : Nat → List State) (inputs : Nat → List Nat),
+      states 0=firstFamilyInitial ∧
+      (∀ i, i<8 →
+        (inputs i,states (i+1)) ∈
+          productStep (states i) (fourZeroReturn.getD i 0)) ∧
+      (List.range 16).all (fun j =>
+        (lookupC Agent124.FwdW3.fset
+          (wordCode [(inputs 0).getD j 0,(inputs 1).getD j 0,
+            (inputs 2).getD j 0])).isSome)=true := by
+  exact ⟨witnessStates,witnessInputs,literal_witness_path.1,
+    literal_witness_path.2,finite_witness_prefixes⟩
+
+#print axioms finite_witness_columns
+#print axioms finite_witness_prefixes
+#print axioms literal_witness_path
+#print axioms local_relaxation_nonempty
+
+end Direct196Overflow.BFirstFamilyAllRowWitness
