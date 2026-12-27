@@ -1,0 +1,50 @@
+
+return function verifyRepair(x){
+ const checks=[],eq=(id,a,b)=>checks.push({id,pass:JSON.stringify(a)===JSON.stringify(b),actual:a,expected:b});
+ const old=x.old.raw,cur=x.current.raw,op=x.delta.data.operations[0],log=x.log.raw,receipt=x.receipt.data,manifest=x.manifest.data;
+ const declarations=s=>[...s.matchAll(/^(theorem|def)\s+([A-Za-z0-9_]+)[\s\S]*?(?::= by|: DFA \(N \* 5\) where)/gm)].map(m=>m[0]);
+ const prints=s=>s.split("\n").filter(z=>z.startsWith("#print axioms "));
+ const imports=s=>s.split("\n").filter(z=>z.startsWith("import "));
+ eq("old_source_pin",x.old.pin,{bytes:4932,sha256:"faf08890734c93ac31ae2be5a9265cb6182c3b7064bb3842261b42eed75ddb5f",git_blob:"f6aa1ae76f1d173a3324b27ada6dfec603fe61d8"});
+ eq("new_source_pin",x.current.pin,{bytes:5067,sha256:"a74ba0342718a2a3bac79af3e99861e714e2320c098b9abc430d71b065052a35",git_blob:"bec8cdf04a1913c4cb9378ef4266ab2501f877ab"});
+ eq("one_edit",x.delta.data.operations.length,1);
+ eq("unique_old_anchor",old.split(op.anchor).length-1,1);
+ eq("unique_new_anchor_and_insertion",cur.split(op.anchor+op.insert).length-1,1);
+ eq("exact_forward_derivative",old.replace(op.anchor,op.anchor+op.insert)===cur,true);
+ eq("exact_inverse_derivative",cur.replace(op.anchor+op.insert,op.anchor)===old,true);
+ eq("inserted_byte_delta",x.current.pin.bytes-x.old.pin.bytes,135);
+ eq("public_declaration_headers_unchanged",declarations(cur),declarations(old));
+ eq("three_public_headers",declarations(cur).length,3);
+ eq("two_theorem_headers",declarations(cur).filter(z=>z.startsWith("theorem ")).length,2);
+ eq("single_public_definition",declarations(cur).filter(z=>z.startsWith("def ")).length,1);
+ eq("direct_imports_unchanged",imports(cur),imports(old));
+ eq("exact_direct_import",imports(cur),["import P196.FoldedDFAMonitor.NativeRefinements.Current398SixCollisionObstruction0001"]);
+ eq("two_ordered_prints_unchanged",prints(cur),prints(old));
+ eq("no_new_declared_axiom_or_admission",/\b(sorry|admit|axiom|native_decide|Classical|classical)\b/.test(cur),false);
+ eq("no_finite_certificate_definition_or_evaluation_added",/\b(checkForwardChain|checkBadChain|decide|native_decide|rfl)\b/.test(op.insert),false);
+ eq("pointwise_instance_exact",op.insert,"  letI (w : Word) : Decidable (M.accepts w) :=\n    inferInstanceAs (Decidable\n      (M.final (M.run M.start w.pairs) w.center = true))\n");
+ eq("accepted_DFA_bool_final_field",x.dfa.raw.includes("  final : Fin N → Option Nat → Bool\n"),true);
+ eq("accepted_DFA_accepts_definition",x.dfa.raw.includes("def accepts {N : Nat} (M : DFA N) (w : Word) : Prop :=\n  M.final (M.run M.start w.pairs) w.center = true\n"),true);
+ eq("accepted_DFA_source_pin",x.dfa.pin,{bytes:2727,sha256:"ac7c5cc82fdbcafb2229ca7408b187da16cb261debe3ef1c2d22ccd4e4c3c202",git_blob:"a5c788f968bbc0d3b77ac908a7276a69bf0a0727"});
+ const definitionStart=old.indexOf("def withLengthFiveFinals");
+ eq("definition_and_entire_second_endpoint_unchanged",cur.slice(cur.indexOf("def withLengthFiveFinals")),old.slice(definitionStart));
+ eq("first_proof_restored_exactly",cur.slice(0,cur.indexOf("def withLengthFiveFinals")).replace(op.anchor+op.insert,op.anchor),old.slice(0,definitionStart));
+ for(let i=0;i<5;i++)eq("unchanged_conditional:"+i,cur.split("if hb"+i+" : M.accepts (incomingWord "+i+") then").length-1,1);
+ eq("actual_five_errors",x.failure.data.five_errors.map(z=>[z.old_line,z.column,z.incoming_index]),[[55,12,4],[53,10,3],[51,8,2],[49,6,1],[47,4,0]]);
+ eq("no_other_error_lines",log.split("\n").filter(z=>z.includes(": error:")).length,5);
+ eq("two_failed_axiom_reports",x.failure.data.printed_failed_axiom_reports.map(z=>z.axioms),[["propext","sorryAx"],["propext","sorryAx"]]);
+ eq("receipt_actual_failure",[receipt.status,receipt.returncode,receipt.module],["COMPILER_ERROR",1,"P196.FoldedDFAMonitor.NativeRefinements.Current398FinalLabelCut0001"]);
+ eq("receipt_original_source_sha",receipt.source_sha256,x.old.pin.sha256);
+ eq("receipt_log_sha",receipt.compiler_log_sha256,x.log.pin.sha256);
+ eq("protected_inputs_report_unchanged",receipt.protected_inputs_unchanged,true);
+ eq("reported_protection_count",Object.keys(receipt.protected_inputs_before).length,45);
+ eq("custody_all_exports_before_semantics",manifest.status,"ALL_DECODER_EXPORTS_PRESERVED_BEFORE_SEMANTIC_REVIEW");
+ eq("actual_custody_scope",[manifest.actual.source_commit,manifest.actual.run_id,manifest.actual.job_id,manifest.actual.run_attempt],["f70223653b7bbe334d06af48fccce2a0e416e3cd",52189984953,161387174959,1]);
+ eq("closed_old_intake",[manifest.original_requests,manifest.decoder_invocations,manifest.archive_requests,manifest.original_and_decoder_permanently_closed],[1,1,0,true]);
+ for(const [role,entry]of [["compiler_stage_log",x.log],["compiler_stage_receipt",x.receipt]]){
+  const row=manifest.files.find(z=>z.role===role);
+  eq("saved_custody_binding:"+role,[row.bytes,row.sha256,row.git_blob],[entry.pin.bytes,entry.pin.sha256,entry.pin.git_blob]);
+ }
+ eq("old_API_retained_scope",[x.rootAPI.data.accepted_imports,x.rootAPI.data.total_closure,x.rootAPI.data.endpoint_count],[16,17,2]);
+ return {schema:"p196.current398_final_label_cut.constructive_decidability.author_delta_checks.v1",checks,passed:checks.filter(z=>z.pass).length,failed:checks.filter(z=>!z.pass).length,subject_compiler_or_kernel_calls:0,old_certificate_or_source_checks_replayed:0};
+};
