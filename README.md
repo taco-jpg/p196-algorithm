@@ -1,23 +1,25 @@
-# P196 repository reorganization — recovery checkpoint
+# P196 physical reorganization recovery
 
-The physical mathematical subject layout is preserved on `maintenance/subject-layout-assembly275`, commit `ee64fbec02c439423e0084d2f985042810c62fbc`. Canonical `main` remains `0ae6850990d02357db94db86282372b9fbede8d1`. Reorganization acceptance and main publication are not complete. P196 remains unresolved.
+P196 remains unresolved. This branch preserves the exact reorganization state; it is not the published canonical research tree.
 
-## Active native verification
+## Canonical physical assembly
 
-Run **52161068173**, attempt1, job **161293885258** is the sole current full native continuation. Its exact controller is `5a3d55c3edcbc1206d1c7baba533fd046d1df6b3`, tree `a6a93632cf0f8e99deefb1e5965ebaa17fe03963`, sole parent `a2903f83b422993271a3160068202fcec2b88621`. Root performed one expected-head, nonforce activation after genuine SOURCE/INPUT, finite authority and independent actual review. Do not restart, redispatch or alter the active branch. Follow `native_continuation_source_current` and `current_native_original_intake` in CHECKPOINT.json.
+The mathematically organized assembly is `ee64fbec02c439423e0084d2f985042810c62fbc`, tree `9dbfc5f4f99edb652af30a87a8cd1abf0ada23b0`: 22,354 files, 7,253 active Lean modules, 656 projects and 13,267 endpoints. The authoritative mathematical obligations are in `docs/OPEN_PROBLEMS.md`; exact path migration is recorded in `docs/history/physical_migration.json`. Main remains `0ae6850990d02357db94db86282372b9fbede8d1`.
 
-All7250 official kernel replays must be fresh; zero inherited replay credit is allowed. Explicit compiler-j1, source/registry/axiom/report/literal checks and the existing time/resource bounds remain. The cache restore and complete census stages succeeded as observed; their original receipts and the final mathematical result remain pending.
+## Current verification
 
-## Closed binding transfer
+FULL run `52161068173`, attempt 1, job `161293885258`, remains active on controller `5a3d55c3edcbc1206d1c7baba533fd046d1df6b3`. Its original finite authority is unchanged. Setup, complete source/cache authentication and official runtime preparation passed; the complete verifier is running. Its required scope is 7,250 fresh official kernel replays with no inherited replay credit. Accepted R3 separately covers three modules. Current native original LOG and ZIP requests are both zero. Do not restart the job or repeat any closed original acquisition.
 
-The exact10,619,398-byte cb325 binding is hosted and independently accepted through assembler52159641597:26 tests,42 exact parts,44 HTTP records, complete whole POST/GET equality, orphan12-leaf custody and successful provider/upload closure. Its sole original terminal LOG is closed; ZIP requests remain0. Every previous producer, collector, inspector and assembler original budget remains closed.
+Current native consumer SOURCE is `41cbf4c`; Final11 SOURCE is `3bc00a1`, with the genuine corrected Root evidence lists `f40205c` and `2f83bc3`. Current downstream DATA is exact parent `f49d1cd` plus finite addendum `5989f1c`, resolved by index `52b02a6` and manifest `2c28d26`. Independent 1,039 checks and Root 231 bounded checks close the finite DATA review; all mathematical payloads and future runtime nulls remain unchanged. Current document binder SOURCE `66e9788` has its independent review and actual synthetic 23-case/210-check evidence.
 
-## Current downstream generation
+The capacity64 original collector is source reviewed. Its minimum transport-fence20 successor and actual 22-test Python run are being prepared before any future original intake. No fit guarantee, actual INPUT or original acquisition authority is implied.
 
-Native packaging41cb and Final11 3bc00 have independent SOURCE acceptance and fresh genuine Root SOURCE records. The two Final11 SOURCE evidence fields were corrected to the existing six alias descriptors; original invalid-shape records remain explicitly historical. Older b31/ab6 approvals remain historical. The six-DATA crossrecipes still require current-selector propagation, and the fixed docs32 binder inputs are being checked. This is an explicit remaining blocker; the old DATA must not be relabelled current. Successful native originals, native8, fourteen real document values, docs3, accounting17, final-tree freeze and actual Final11 remain required.
+## Ownership and preservation
 
-## Recovery and ownership
+The same logical organizer301 owns assembly fence18, transport fence20 and main fence24. These were honestly reclaimed after a shared Functions runtime replacement; expired renewal failures are preserved. Never reuse a private session from another logical agent. The existing separately owned organization automation remains unchanged.
 
-This checkpoint preserves all2850 prior artifact paths exactly and adds258 complete source/control/evidence artifacts. Prior CHECKPOINT.json and README.md are preserved under `checkpoints/39a1cf273ad39ed4802b5a79d42019c9687cf145/`. Root301 owns assembly17, transport19 and main23; lease receipts and finite execution grants remain distinct. Portable owns current DATA propagation, Prior owns original-custody capacity/readiness, and Union owns independent review. The existing organization automation is neither duplicated nor changed.
+All 3,108 artifact paths from parent recovery `7fc1abbdccf94df88919e50b9eacac05645e2353` are preserved exactly. CHECKPOINT.json identifies every artifact and the new source/review records. Both previous root metadata files are archived under `history/recovery/`. Stale inherited operating prose is corrected with its complete before/after record. Current top-level native, Final11, DATA and binder selectors now agree with the authoritative execution selection.
 
-The active native full verifier stage has started. Its actual report and fresh kernel replay result remain pending. Collector capacity preparation does not authorize any original request. The preserved `unpublished-draft-fd21f60b` was never a committed checkpoint.
+## Remaining acceptance
+
+Actual successful full originals, native packaging eight outputs, fourteen real document values, three document adoptions, accounting seventeen outputs, frozen Final11 gates and independent actual-tree review remain required. Publish only the identical verified tree to main, preserving required ancestry, then inspect the published tree. No canonical files may change after successful final gates.
