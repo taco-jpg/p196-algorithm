@@ -1,0 +1,14 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+const [inputPath,checkerPath,reportPath,replayPath]=process.argv.slice(2);
+if(!inputPath||!checkerPath||!reportPath||!replayPath)throw Error("usage: node reproduce.mjs INPUTS.json review_actual_short_matched_stop.js REPORT.json REPLAY.json");
+const pin=s=>({bytes:Buffer.byteLength(s),sha256:crypto.createHash("sha256").update(s).digest("hex"),git_blob:crypto.createHash("sha1").update("blob "+Buffer.byteLength(s)+"\0").update(s).digest("hex")});
+const input=fs.readFileSync(inputPath,"utf8"),code=fs.readFileSync(checkerPath,"utf8");
+const expected={"code":"439cfdc83917fca6d5830900407b1fe5deed3367","input":"6dfff335081a921393583e257c9b005df3b05f44","report":"ab3982aecc7b1adc033f5e16fb0093d0617d7a98"};
+if(pin(input).git_blob!==expected.input||pin(code).git_blob!==expected.code)throw Error("Pinned input/checker mismatch");
+const a=new Function(code+"\nreturn reviewShortMatchedStop;")()(JSON.parse(input));
+const b=new Function(code+"\nreturn reviewShortMatchedStop;")()(JSON.parse(input));
+if(a!==b||pin(a).git_blob!==expected.report)throw Error("Whole report mismatch");
+fs.writeFileSync(reportPath,a);
+fs.writeFileSync(replayPath,JSON.stringify({schema:"p196-short-matched-stop-replay-v1",passed:true,two_whole_reports_exact:true,checker:pin(code),input:pin(input),report:pin(a),actions:{native:0,author_builder:0,old_review_suites:0}},null,2)+"\n");
+process.stdout.write(JSON.stringify({passed:true,report:pin(a)})+"\n");

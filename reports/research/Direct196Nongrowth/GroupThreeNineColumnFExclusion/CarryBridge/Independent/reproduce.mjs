@@ -1,0 +1,13 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+const [inputPath,checkerPath,reportPath,replayPath]=process.argv.slice(2);
+if(!inputPath||!checkerPath||!reportPath||!replayPath)throw Error("usage: node reproduce.mjs INPUTS.json review_short_carry_bridge.js REPORT.json REPLAY.json");
+const pin=s=>({bytes:Buffer.byteLength(s),sha256:crypto.createHash("sha256").update(s).digest("hex"),git_blob:crypto.createHash("sha1").update("blob "+Buffer.byteLength(s)+"\0").update(s).digest("hex")});
+const input=fs.readFileSync(inputPath,"utf8"),code=fs.readFileSync(checkerPath,"utf8"),expected={"code":"9f2e71a2f91e16331aa885c89fc6a70b79e2c99b","input":"2eb5d98d84444c97bdf2303d2eb3165c3c198fad","report":"b1d45ca0f57be5c904be8fd03914610172d0922c"};
+if(pin(input).git_blob!==expected.input||pin(code).git_blob!==expected.code)throw Error("Input/checker mismatch");
+const a=new Function(code+"\nreturn reviewShortCarryBridge;")()(JSON.parse(input));
+const b=new Function(code+"\nreturn reviewShortCarryBridge;")()(JSON.parse(input));
+if(a!==b||pin(a).git_blob!==expected.report)throw Error("Report mismatch");
+fs.writeFileSync(reportPath,a);
+fs.writeFileSync(replayPath,JSON.stringify({schema:"p196-short-carry-bridge-replay-v1",passed:true,two_whole_reports_exact:true,checker:pin(code),input:pin(input),report:pin(a),native:0,author_builder:0,census:0},null,2)+"\n");
+process.stdout.write(JSON.stringify({passed:true,report:pin(a)})+"\n");

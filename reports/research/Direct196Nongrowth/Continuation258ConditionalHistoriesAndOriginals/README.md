@@ -1,11 +1,7 @@
-# Current continuation: exhaustive long-nine exclusion
+# Current continuation: nine-column F exclusion
 
-P196 is UNDECIDED. Root accepted258 is unchanged. Current complete source work is in `reports/research/Direct196Nongrowth/GroupThreeLongNineAndShortMatchedStop`.
+P196 UNDECIDED; Root accepted258 unchanged. Current sources: reports/research/Direct196Nongrowth/GroupThreeNineColumnFExclusion.
 
-The new full3 source covers every actual F6/A7 reflected-carry case, transports the SAME seventh iterate to time t+4, and obtains a candidate future-palindrome exclusion. The full24 attachment preserves the original domain and all SAME witnesses, adding futurePalindrome(t+7) -> matchedStop<13 outside the old selected-frame condition. All new theorem sources remain SOURCE_ONLY_UNCOMPILED.
+Full5/7/15 core 和 full24 attachment give the candidate SAME stop<9, with actual F@t-3/S@t+4/palindrome@t+7 clocks. All are SOURCE_ONLY_UNCOMPILED. Resume Direct cut7, Support cut8/back1, Verification reviews, Root actual DoubleLowGuard transport. Native179 exclusively owns execution 和 original intake.
 
-Complete Lean sources, full imported audits, builders, inputs, independent reports, correction histories, and native handoff700a are physically preserved. Native179 exclusively owns compilation and original intake. Existing Actual dependency objects are not silently assumed authenticated.
-
-Continue Direct386 stops7/8/9, Support388 stops10/11/12 plus finite carry bridge, Verification387 final full3 then full24 reviews. The earlier group0 short windows and2048/3706 local graph are distinct completed work. Do not replay them.
-
-`CURRENT_PROGRESS.json` retains the complete earlier history and all open global obligations. This checkpoint is an intermediate result; no P196 resolution is claimed.
+CURRENT_PROGRESS v30 和 the complete manifest preserve all sources, inputs, reproduction code, peer reports, corrections, drafts 和 open obligations. No old graph/census replay is required.

@@ -1,0 +1,964 @@
+import P196.Foundations.LychrelDigitSums
+import P196.Direct196Nongrowth.GroupThreeEightPrefixBackZeroFuture
+
+/-! SOURCE_ONLY_UNCOMPILED. Uniform actual carry identities. No finite-word realization or actual196 occurrence is asserted. -/
+open DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+namespace P196.Direct196Nongrowth.GroupThreeCutEightHighExit
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)
+
+private theorem back_step (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    backCarry q L i = (q i + backCarry q L (i + 1)) / 10 := by
+  have he := (folded_carry_transition q L i hi ha.2.2.2.1).2
+  have hind : L - (i + 1) = L - 1 - i := by omega
+  simpa only [backCarry, hind] using he
+
+private theorem growing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)
+    (hGrow : carry q L = 1) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =
+      q i + q (i - 1) + carry q i + backCarry q L i := by
+  have he := next_column_overflow_interior q L i hi0 hi ha.2.2.2.1 hGrow
+  have hind : L - i + 1 = L - (i - 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i + 1) := by
+  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow
+  have hind : L - 1 - i = L - (i + 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem frame_f_high_eighth (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hRoom : 9 ≤ L)
+    (hp : [q 0, q 1, q 2, q 3, q 4, q 5, q 6, q 7] = [18, 16, 13, 5, 17, 6, 9, 9])
+    (h8lo : 13 ≤ q 8) (h8hi : q 8 ≤ 18) :
+    carry q L = 1 ∧
+    [nextColumns q L 0, nextColumns q L 1, nextColumns q L 2, nextColumns q L 3, nextColumns q L 4, nextColumns q L 5, nextColumns q L 6, nextColumns q L 7] = [9, 16, 11, 9, 13, 14, 16, 9] ∧
+    nextColumns q L 8 + 10 = q 8 := by
+  have hq0 : q 0 = 18 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hp
+    exact he
+  have hq1 : q 1 = 16 := by
+    have he := congrArg (fun xs : List Nat => xs[1]?.getD 0) hp
+    exact he
+  have hq2 : q 2 = 13 := by
+    have he := congrArg (fun xs : List Nat => xs[2]?.getD 0) hp
+    exact he
+  have hq3 : q 3 = 5 := by
+    have he := congrArg (fun xs : List Nat => xs[3]?.getD 0) hp
+    exact he
+  have hq4 : q 4 = 17 := by
+    have he := congrArg (fun xs : List Nat => xs[4]?.getD 0) hp
+    exact he
+  have hq5 : q 5 = 6 := by
+    have he := congrArg (fun xs : List Nat => xs[5]?.getD 0) hp
+    exact he
+  have hq6 : q 6 = 9 := by
+    have he := congrArg (fun xs : List Nat => xs[6]?.getD 0) hp
+    exact he
+  have hq7 : q 7 = 9 := by
+    have he := congrArg (fun xs : List Nat => xs[7]?.getD 0) hp
+    exact he
+  have hl0 : carry q 0 = 0 := rfl
+  have hl1 : carry q 1 = 1 := by
+    change (q 0 + carry q 0) / 10 = 1
+    rw [hq0, hl0]
+  have hl2 : carry q 2 = 1 := by
+    change (q 1 + carry q 1) / 10 = 1
+    rw [hq1, hl1]
+  have hl3 : carry q 3 = 1 := by
+    change (q 2 + carry q 2) / 10 = 1
+    rw [hq2, hl2]
+  have hl4 : carry q 4 = 0 := by
+    change (q 3 + carry q 3) / 10 = 0
+    rw [hq3, hl3]
+  have hl5 : carry q 5 = 1 := by
+    change (q 4 + carry q 4) / 10 = 1
+    rw [hq4, hl4]
+  have hl6 : carry q 6 = 0 := by
+    change (q 5 + carry q 5) / 10 = 0
+    rw [hq5, hl5]
+  have hl7 : carry q 7 = 0 := by
+    change (q 6 + carry q 6) / 10 = 0
+    rw [hq6, hl6]
+  have hl8 : carry q 8 = 0 := by
+    change (q 7 + carry q 7) / 10 = 0
+    rw [hq7, hl7]
+  have hl9 : carry q 9 = 1 := by
+    change (q 8 + carry q 8) / 10 = 1
+    rw [hl8]
+    omega
+  have hb9Bound := back_bit q L 9 ha
+  have hb8 : backCarry q L 8 = 1 := by
+    have he := back_step q L 8 ha (by omega)
+    omega
+  have hb7 : backCarry q L 7 = 1 := by
+    simpa only [hq7, hb8] using back_step q L 7 ha (by omega)
+  have hb6 : backCarry q L 6 = 1 := by
+    simpa only [hq6, hb7] using back_step q L 6 ha (by omega)
+  have hb5 : backCarry q L 5 = 0 := by
+    simpa only [hq5, hb6] using back_step q L 5 ha (by omega)
+  have hb4 : backCarry q L 4 = 1 := by
+    simpa only [hq4, hb5] using back_step q L 4 ha (by omega)
+  have hb3 : backCarry q L 3 = 0 := by
+    simpa only [hq3, hb4] using back_step q L 3 ha (by omega)
+  have hb2 : backCarry q L 2 = 1 := by
+    simpa only [hq2, hb3] using back_step q L 2 ha (by omega)
+  have hb1 : backCarry q L 1 = 1 := by
+    simpa only [hq1, hb2] using back_step q L 1 ha (by omega)
+  have hb0 : backCarry q L 0 = 1 := by
+    simpa only [hq0, hb1] using back_step q L 0 ha (by omega)
+  have hGrow : carry q L = 1 := by
+    simpa only [backCarry, Nat.sub_zero] using hb0
+  have hn0 : nextColumns q L 0 = 9 := by
+    have he := next_column_overflow_outer q L (by omega) hGrow
+    omega
+  have hn1 : nextColumns q L 1 = 16 := by
+    have he := growing_balance q L 1 ha (by omega) (by omega) hGrow
+    omega
+  have hn2 : nextColumns q L 2 = 11 := by
+    have he := growing_balance q L 2 ha (by omega) (by omega) hGrow
+    omega
+  have hn3 : nextColumns q L 3 = 9 := by
+    have he := growing_balance q L 3 ha (by omega) (by omega) hGrow
+    omega
+  have hn4 : nextColumns q L 4 = 13 := by
+    have he := growing_balance q L 4 ha (by omega) (by omega) hGrow
+    omega
+  have hn5 : nextColumns q L 5 = 14 := by
+    have he := growing_balance q L 5 ha (by omega) (by omega) hGrow
+    omega
+  have hn6 : nextColumns q L 6 = 16 := by
+    have he := growing_balance q L 6 ha (by omega) (by omega) hGrow
+    omega
+  have hn7 : nextColumns q L 7 = 9 := by
+    have he := growing_balance q L 7 ha (by omega) (by omega) hGrow
+    omega
+  have hBoundary : nextColumns q L 8 + 10 = q 8 := by
+    have he := growing_balance q L 8 ha (by omega) (by omega) hGrow
+    omega
+  refine ⟨hGrow, ?_, hBoundary⟩
+  simp only [hn0, hn1, hn2, hn3, hn4, hn5, hn6, hn7]
+
+private theorem frame_a_small_eighth (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hRoom : 9 ≤ L)
+    (hp : [q 0, q 1, q 2, q 3, q 4, q 5, q 6, q 7] = [9, 16, 11, 9, 13, 14, 16, 9])
+    (h8lo : 3 ≤ q 8) (h8hi : q 8 ≤ 8) :
+    carry q L = 1 ∧
+    [nextColumns q L 0, nextColumns q L 1, nextColumns q L 2, nextColumns q L 3, nextColumns q L 4, nextColumns q L 5, nextColumns q L 6, nextColumns q L 7] = [10, 6, 9, 2, 4, 9, 12, 6] ∧
+    nextColumns q L 8 = q 8 + 10 := by
+  have hq0 : q 0 = 9 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hp
+    exact he
+  have hq1 : q 1 = 16 := by
+    have he := congrArg (fun xs : List Nat => xs[1]?.getD 0) hp
+    exact he
+  have hq2 : q 2 = 11 := by
+    have he := congrArg (fun xs : List Nat => xs[2]?.getD 0) hp
+    exact he
+  have hq3 : q 3 = 9 := by
+    have he := congrArg (fun xs : List Nat => xs[3]?.getD 0) hp
+    exact he
+  have hq4 : q 4 = 13 := by
+    have he := congrArg (fun xs : List Nat => xs[4]?.getD 0) hp
+    exact he
+  have hq5 : q 5 = 14 := by
+    have he := congrArg (fun xs : List Nat => xs[5]?.getD 0) hp
+    exact he
+  have hq6 : q 6 = 16 := by
+    have he := congrArg (fun xs : List Nat => xs[6]?.getD 0) hp
+    exact he
+  have hq7 : q 7 = 9 := by
+    have he := congrArg (fun xs : List Nat => xs[7]?.getD 0) hp
+    exact he
+  have hl0 : carry q 0 = 0 := rfl
+  have hl1 : carry q 1 = 0 := by
+    change (q 0 + carry q 0) / 10 = 0
+    rw [hq0, hl0]
+  have hl2 : carry q 2 = 1 := by
+    change (q 1 + carry q 1) / 10 = 1
+    rw [hq1, hl1]
+  have hl3 : carry q 3 = 1 := by
+    change (q 2 + carry q 2) / 10 = 1
+    rw [hq2, hl2]
+  have hl4 : carry q 4 = 1 := by
+    change (q 3 + carry q 3) / 10 = 1
+    rw [hq3, hl3]
+  have hl5 : carry q 5 = 1 := by
+    change (q 4 + carry q 4) / 10 = 1
+    rw [hq4, hl4]
+  have hl6 : carry q 6 = 1 := by
+    change (q 5 + carry q 5) / 10 = 1
+    rw [hq5, hl5]
+  have hl7 : carry q 7 = 1 := by
+    change (q 6 + carry q 6) / 10 = 1
+    rw [hq6, hl6]
+  have hl8 : carry q 8 = 1 := by
+    change (q 7 + carry q 7) / 10 = 1
+    rw [hq7, hl7]
+  have hl9 : carry q 9 = 0 := by
+    change (q 8 + carry q 8) / 10 = 0
+    rw [hl8]
+    omega
+  have hb9Bound := back_bit q L 9 ha
+  have hb8 : backCarry q L 8 = 0 := by
+    have he := back_step q L 8 ha (by omega)
+    omega
+  have hb7 : backCarry q L 7 = 0 := by
+    simpa only [hq7, hb8] using back_step q L 7 ha (by omega)
+  have hb6 : backCarry q L 6 = 1 := by
+    simpa only [hq6, hb7] using back_step q L 6 ha (by omega)
+  have hb5 : backCarry q L 5 = 1 := by
+    simpa only [hq5, hb6] using back_step q L 5 ha (by omega)
+  have hb4 : backCarry q L 4 = 1 := by
+    simpa only [hq4, hb5] using back_step q L 4 ha (by omega)
+  have hb3 : backCarry q L 3 = 1 := by
+    simpa only [hq3, hb4] using back_step q L 3 ha (by omega)
+  have hb2 : backCarry q L 2 = 1 := by
+    simpa only [hq2, hb3] using back_step q L 2 ha (by omega)
+  have hb1 : backCarry q L 1 = 1 := by
+    simpa only [hq1, hb2] using back_step q L 1 ha (by omega)
+  have hb0 : backCarry q L 0 = 1 := by
+    simpa only [hq0, hb1] using back_step q L 0 ha (by omega)
+  have hGrow : carry q L = 1 := by
+    simpa only [backCarry, Nat.sub_zero] using hb0
+  have hn0 : nextColumns q L 0 = 10 := by
+    have he := next_column_overflow_outer q L (by omega) hGrow
+    omega
+  have hn1 : nextColumns q L 1 = 6 := by
+    have he := growing_balance q L 1 ha (by omega) (by omega) hGrow
+    omega
+  have hn2 : nextColumns q L 2 = 9 := by
+    have he := growing_balance q L 2 ha (by omega) (by omega) hGrow
+    omega
+  have hn3 : nextColumns q L 3 = 2 := by
+    have he := growing_balance q L 3 ha (by omega) (by omega) hGrow
+    omega
+  have hn4 : nextColumns q L 4 = 4 := by
+    have he := growing_balance q L 4 ha (by omega) (by omega) hGrow
+    omega
+  have hn5 : nextColumns q L 5 = 9 := by
+    have he := growing_balance q L 5 ha (by omega) (by omega) hGrow
+    omega
+  have hn6 : nextColumns q L 6 = 12 := by
+    have he := growing_balance q L 6 ha (by omega) (by omega) hGrow
+    omega
+  have hn7 : nextColumns q L 7 = 6 := by
+    have he := growing_balance q L 7 ha (by omega) (by omega) hGrow
+    omega
+  have hBoundary : nextColumns q L 8 = q 8 + 10 := by
+    have he := growing_balance q L 8 ha (by omega) (by omega) hGrow
+    omega
+  refine ⟨hGrow, ?_, hBoundary⟩
+  simp only [hn0, hn1, hn2, hn3, hn4, hn5, hn6, hn7]
+
+private theorem frame_e_high_eighth (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hRoom : 9 ≤ L)
+    (hp : [q 0, q 1, q 2, q 3, q 4, q 5, q 6, q 7] = [10, 6, 9, 2, 4, 9, 12, 6])
+    (h8lo : 13 ≤ q 8) (h8hi : q 8 ≤ 18) :
+    carry q L = 1 ∧
+    [nextColumns q L 0, nextColumns q L 1, nextColumns q L 2, nextColumns q L 3, nextColumns q L 4, nextColumns q L 5, nextColumns q L 6, nextColumns q L 7] = [1, 7, 15, 11, 6, 14, 2, 9] ∧
+    nextColumns q L 8 + 3 = q 8 := by
+  have hq0 : q 0 = 10 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hp
+    exact he
+  have hq1 : q 1 = 6 := by
+    have he := congrArg (fun xs : List Nat => xs[1]?.getD 0) hp
+    exact he
+  have hq2 : q 2 = 9 := by
+    have he := congrArg (fun xs : List Nat => xs[2]?.getD 0) hp
+    exact he
+  have hq3 : q 3 = 2 := by
+    have he := congrArg (fun xs : List Nat => xs[3]?.getD 0) hp
+    exact he
+  have hq4 : q 4 = 4 := by
+    have he := congrArg (fun xs : List Nat => xs[4]?.getD 0) hp
+    exact he
+  have hq5 : q 5 = 9 := by
+    have he := congrArg (fun xs : List Nat => xs[5]?.getD 0) hp
+    exact he
+  have hq6 : q 6 = 12 := by
+    have he := congrArg (fun xs : List Nat => xs[6]?.getD 0) hp
+    exact he
+  have hq7 : q 7 = 6 := by
+    have he := congrArg (fun xs : List Nat => xs[7]?.getD 0) hp
+    exact he
+  have hl0 : carry q 0 = 0 := rfl
+  have hl1 : carry q 1 = 1 := by
+    change (q 0 + carry q 0) / 10 = 1
+    rw [hq0, hl0]
+  have hl2 : carry q 2 = 0 := by
+    change (q 1 + carry q 1) / 10 = 0
+    rw [hq1, hl1]
+  have hl3 : carry q 3 = 0 := by
+    change (q 2 + carry q 2) / 10 = 0
+    rw [hq2, hl2]
+  have hl4 : carry q 4 = 0 := by
+    change (q 3 + carry q 3) / 10 = 0
+    rw [hq3, hl3]
+  have hl5 : carry q 5 = 0 := by
+    change (q 4 + carry q 4) / 10 = 0
+    rw [hq4, hl4]
+  have hl6 : carry q 6 = 0 := by
+    change (q 5 + carry q 5) / 10 = 0
+    rw [hq5, hl5]
+  have hl7 : carry q 7 = 1 := by
+    change (q 6 + carry q 6) / 10 = 1
+    rw [hq6, hl6]
+  have hl8 : carry q 8 = 0 := by
+    change (q 7 + carry q 7) / 10 = 0
+    rw [hq7, hl7]
+  have hl9 : carry q 9 = 1 := by
+    change (q 8 + carry q 8) / 10 = 1
+    rw [hl8]
+    omega
+  have hb9Bound := back_bit q L 9 ha
+  have hb8 : backCarry q L 8 = 1 := by
+    have he := back_step q L 8 ha (by omega)
+    omega
+  have hb7 : backCarry q L 7 = 0 := by
+    simpa only [hq7, hb8] using back_step q L 7 ha (by omega)
+  have hb6 : backCarry q L 6 = 1 := by
+    simpa only [hq6, hb7] using back_step q L 6 ha (by omega)
+  have hb5 : backCarry q L 5 = 1 := by
+    simpa only [hq5, hb6] using back_step q L 5 ha (by omega)
+  have hb4 : backCarry q L 4 = 0 := by
+    simpa only [hq4, hb5] using back_step q L 4 ha (by omega)
+  have hb3 : backCarry q L 3 = 0 := by
+    simpa only [hq3, hb4] using back_step q L 3 ha (by omega)
+  have hb2 : backCarry q L 2 = 0 := by
+    simpa only [hq2, hb3] using back_step q L 2 ha (by omega)
+  have hb1 : backCarry q L 1 = 0 := by
+    simpa only [hq1, hb2] using back_step q L 1 ha (by omega)
+  have hb0 : backCarry q L 0 = 1 := by
+    simpa only [hq0, hb1] using back_step q L 0 ha (by omega)
+  have hGrow : carry q L = 1 := by
+    simpa only [backCarry, Nat.sub_zero] using hb0
+  have hn0 : nextColumns q L 0 = 1 := by
+    have he := next_column_overflow_outer q L (by omega) hGrow
+    omega
+  have hn1 : nextColumns q L 1 = 7 := by
+    have he := growing_balance q L 1 ha (by omega) (by omega) hGrow
+    omega
+  have hn2 : nextColumns q L 2 = 15 := by
+    have he := growing_balance q L 2 ha (by omega) (by omega) hGrow
+    omega
+  have hn3 : nextColumns q L 3 = 11 := by
+    have he := growing_balance q L 3 ha (by omega) (by omega) hGrow
+    omega
+  have hn4 : nextColumns q L 4 = 6 := by
+    have he := growing_balance q L 4 ha (by omega) (by omega) hGrow
+    omega
+  have hn5 : nextColumns q L 5 = 14 := by
+    have he := growing_balance q L 5 ha (by omega) (by omega) hGrow
+    omega
+  have hn6 : nextColumns q L 6 = 2 := by
+    have he := growing_balance q L 6 ha (by omega) (by omega) hGrow
+    omega
+  have hn7 : nextColumns q L 7 = 9 := by
+    have he := growing_balance q L 7 ha (by omega) (by omega) hGrow
+    omega
+  have hBoundary : nextColumns q L 8 + 3 = q 8 := by
+    have he := growing_balance q L 8 ha (by omega) (by omega) hGrow
+    omega
+  refine ⟨hGrow, ?_, hBoundary⟩
+  simp only [hn0, hn1, hn2, hn3, hn4, hn5, hn6, hn7]
+
+private theorem frame_d_medium_eighth (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hRoom : 9 ≤ L)
+    (hp : [q 0, q 1, q 2, q 3, q 4, q 5, q 6, q 7] = [1, 7, 15, 11, 6, 14, 2, 9])
+    (h8lo : 10 ≤ q 8) (h8hi : q 8 ≤ 15) :
+    carry q L = 0 ∧
+    [nextColumns q L 0, nextColumns q L 1, nextColumns q L 2, nextColumns q L 3, nextColumns q L 4, nextColumns q L 5, nextColumns q L 6, nextColumns q L 7] = [2, 15, 11, 3, 14, 8, 6, 9] ∧
+    nextColumns q L 8 + 20 = 2 * q 8 + backCarry q L 9 := by
+  have hq0 : q 0 = 1 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hp
+    exact he
+  have hq1 : q 1 = 7 := by
+    have he := congrArg (fun xs : List Nat => xs[1]?.getD 0) hp
+    exact he
+  have hq2 : q 2 = 15 := by
+    have he := congrArg (fun xs : List Nat => xs[2]?.getD 0) hp
+    exact he
+  have hq3 : q 3 = 11 := by
+    have he := congrArg (fun xs : List Nat => xs[3]?.getD 0) hp
+    exact he
+  have hq4 : q 4 = 6 := by
+    have he := congrArg (fun xs : List Nat => xs[4]?.getD 0) hp
+    exact he
+  have hq5 : q 5 = 14 := by
+    have he := congrArg (fun xs : List Nat => xs[5]?.getD 0) hp
+    exact he
+  have hq6 : q 6 = 2 := by
+    have he := congrArg (fun xs : List Nat => xs[6]?.getD 0) hp
+    exact he
+  have hq7 : q 7 = 9 := by
+    have he := congrArg (fun xs : List Nat => xs[7]?.getD 0) hp
+    exact he
+  have hl0 : carry q 0 = 0 := rfl
+  have hl1 : carry q 1 = 0 := by
+    change (q 0 + carry q 0) / 10 = 0
+    rw [hq0, hl0]
+  have hl2 : carry q 2 = 0 := by
+    change (q 1 + carry q 1) / 10 = 0
+    rw [hq1, hl1]
+  have hl3 : carry q 3 = 1 := by
+    change (q 2 + carry q 2) / 10 = 1
+    rw [hq2, hl2]
+  have hl4 : carry q 4 = 1 := by
+    change (q 3 + carry q 3) / 10 = 1
+    rw [hq3, hl3]
+  have hl5 : carry q 5 = 0 := by
+    change (q 4 + carry q 4) / 10 = 0
+    rw [hq4, hl4]
+  have hl6 : carry q 6 = 1 := by
+    change (q 5 + carry q 5) / 10 = 1
+    rw [hq5, hl5]
+  have hl7 : carry q 7 = 0 := by
+    change (q 6 + carry q 6) / 10 = 0
+    rw [hq6, hl6]
+  have hl8 : carry q 8 = 0 := by
+    change (q 7 + carry q 7) / 10 = 0
+    rw [hq7, hl7]
+  have hl9 : carry q 9 = 1 := by
+    change (q 8 + carry q 8) / 10 = 1
+    rw [hl8]
+    omega
+  have hb9Bound := back_bit q L 9 ha
+  have hb8 : backCarry q L 8 = 1 := by
+    have he := back_step q L 8 ha (by omega)
+    omega
+  have hb7 : backCarry q L 7 = 1 := by
+    simpa only [hq7, hb8] using back_step q L 7 ha (by omega)
+  have hb6 : backCarry q L 6 = 0 := by
+    simpa only [hq6, hb7] using back_step q L 6 ha (by omega)
+  have hb5 : backCarry q L 5 = 1 := by
+    simpa only [hq5, hb6] using back_step q L 5 ha (by omega)
+  have hb4 : backCarry q L 4 = 0 := by
+    simpa only [hq4, hb5] using back_step q L 4 ha (by omega)
+  have hb3 : backCarry q L 3 = 1 := by
+    simpa only [hq3, hb4] using back_step q L 3 ha (by omega)
+  have hb2 : backCarry q L 2 = 1 := by
+    simpa only [hq2, hb3] using back_step q L 2 ha (by omega)
+  have hb1 : backCarry q L 1 = 0 := by
+    simpa only [hq1, hb2] using back_step q L 1 ha (by omega)
+  have hb0 : backCarry q L 0 = 0 := by
+    simpa only [hq0, hb1] using back_step q L 0 ha (by omega)
+  have hGrow : carry q L = 0 := by
+    simpa only [backCarry, Nat.sub_zero] using hb0
+  have hn0 : nextColumns q L 0 = 2 := by
+    have he := nongrowing_balance q L 0 ha (by omega) hGrow
+    omega
+  have hn1 : nextColumns q L 1 = 15 := by
+    have he := nongrowing_balance q L 1 ha (by omega) hGrow
+    omega
+  have hn2 : nextColumns q L 2 = 11 := by
+    have he := nongrowing_balance q L 2 ha (by omega) hGrow
+    omega
+  have hn3 : nextColumns q L 3 = 3 := by
+    have he := nongrowing_balance q L 3 ha (by omega) hGrow
+    omega
+  have hn4 : nextColumns q L 4 = 14 := by
+    have he := nongrowing_balance q L 4 ha (by omega) hGrow
+    omega
+  have hn5 : nextColumns q L 5 = 8 := by
+    have he := nongrowing_balance q L 5 ha (by omega) hGrow
+    omega
+  have hn6 : nextColumns q L 6 = 6 := by
+    have he := nongrowing_balance q L 6 ha (by omega) hGrow
+    omega
+  have hn7 : nextColumns q L 7 = 9 := by
+    have he := nongrowing_balance q L 7 ha (by omega) hGrow
+    omega
+  have hBoundary : nextColumns q L 8 + 20 = 2 * q 8 + backCarry q L 9 := by
+    have he := nongrowing_balance q L 8 ha (by omega) hGrow
+    omega
+  refine ⟨hGrow, ?_, hBoundary⟩
+  simp only [hn0, hn1, hn2, hn3, hn4, hn5, hn6, hn7]
+
+private theorem u_eight_frame (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hRoom : 8 ≤ L)
+    (hp : [q 0,q 1,q 2,q 3,q 4,q 5,q 6,q 7] = [2,15,11,3,14,8,6,9]) :
+    carry q L = 0 ∧
+    [nextColumns q L 0,nextColumns q L 1,nextColumns q L 2,
+      nextColumns q L 3,nextColumns q L 4,nextColumns q L 5] = [5,11,3,8,8,17] ∧
+    nextColumns q L 6 = 12 + backCarry q L 8 ∧
+    nextColumns q L 7 + 9 * backCarry q L 8 = 18 := by
+  have hq0 : q 0 = 2 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hp
+    exact he
+  have hq1 : q 1 = 15 := by
+    have he := congrArg (fun xs : List Nat => xs[1]?.getD 0) hp
+    exact he
+  have hq2 : q 2 = 11 := by
+    have he := congrArg (fun xs : List Nat => xs[2]?.getD 0) hp
+    exact he
+  have hq3 : q 3 = 3 := by
+    have he := congrArg (fun xs : List Nat => xs[3]?.getD 0) hp
+    exact he
+  have hq4 : q 4 = 14 := by
+    have he := congrArg (fun xs : List Nat => xs[4]?.getD 0) hp
+    exact he
+  have hq5 : q 5 = 8 := by
+    have he := congrArg (fun xs : List Nat => xs[5]?.getD 0) hp
+    exact he
+  have hq6 : q 6 = 6 := by
+    have he := congrArg (fun xs : List Nat => xs[6]?.getD 0) hp
+    exact he
+  have hq7 : q 7 = 9 := by
+    have he := congrArg (fun xs : List Nat => xs[7]?.getD 0) hp
+    exact he
+  have hl0 : carry q 0 = 0 := rfl
+  have hl1 : carry q 1 = 0 := by
+    change (q 0 + carry q 0) / 10 = 0
+    rw [hq0, hl0]
+  have hl2 : carry q 2 = 1 := by
+    change (q 1 + carry q 1) / 10 = 1
+    rw [hq1, hl1]
+  have hl3 : carry q 3 = 1 := by
+    change (q 2 + carry q 2) / 10 = 1
+    rw [hq2, hl2]
+  have hl4 : carry q 4 = 0 := by
+    change (q 3 + carry q 3) / 10 = 0
+    rw [hq3, hl3]
+  have hl5 : carry q 5 = 1 := by
+    change (q 4 + carry q 4) / 10 = 1
+    rw [hq4, hl4]
+  have hl6 : carry q 6 = 0 := by
+    change (q 5 + carry q 5) / 10 = 0
+    rw [hq5, hl5]
+  have hl7 : carry q 7 = 0 := by
+    change (q 6 + carry q 6) / 10 = 0
+    rw [hq6, hl6]
+  have hl8 : carry q 8 = 0 := by
+    change (q 7 + carry q 7) / 10 = 0
+    rw [hq7, hl7]
+  have hb8Bound := back_bit q L 8 ha
+  have hb7 : backCarry q L 7 = backCarry q L 8 := by
+    have he := back_step q L 7 ha (by omega)
+    omega
+  have hb6 : backCarry q L 6 = 0 := by
+    have he := back_step q L 6 ha (by omega)
+    omega
+  have hb5 : backCarry q L 5 = 0 := by
+    simpa only [hq5,hb6] using back_step q L 5 ha (by omega)
+  have hb4 : backCarry q L 4 = 1 := by
+    simpa only [hq4,hb5] using back_step q L 4 ha (by omega)
+  have hb3 : backCarry q L 3 = 0 := by
+    simpa only [hq3,hb4] using back_step q L 3 ha (by omega)
+  have hb2 : backCarry q L 2 = 1 := by
+    simpa only [hq2,hb3] using back_step q L 2 ha (by omega)
+  have hb1 : backCarry q L 1 = 1 := by
+    simpa only [hq1,hb2] using back_step q L 1 ha (by omega)
+  have hb0 : backCarry q L 0 = 0 := by
+    simpa only [hq0,hb1] using back_step q L 0 ha (by omega)
+  have hNG : carry q L = 0 := by
+    simpa only [backCarry,Nat.sub_zero] using hb0
+  have hn0 : nextColumns q L 0=5 := by
+    have he := nongrowing_balance q L 0 ha (by omega) hNG
+    omega
+  have hn1 : nextColumns q L 1=11 := by
+    have he := nongrowing_balance q L 1 ha (by omega) hNG
+    omega
+  have hn2 : nextColumns q L 2=3 := by
+    have he := nongrowing_balance q L 2 ha (by omega) hNG
+    omega
+  have hn3 : nextColumns q L 3=8 := by
+    have he := nongrowing_balance q L 3 ha (by omega) hNG
+    omega
+  have hn4 : nextColumns q L 4=8 := by
+    have he := nongrowing_balance q L 4 ha (by omega) hNG
+    omega
+  have hn5 : nextColumns q L 5=17 := by
+    have he := nongrowing_balance q L 5 ha (by omega) hNG
+    omega
+  have hn6 : nextColumns q L 6=12+backCarry q L 8 := by
+    have he := nongrowing_balance q L 6 ha (by omega) hNG
+    omega
+  have hn7 : nextColumns q L 7+9*backCarry q L 8=18 := by
+    have he := nongrowing_balance q L 7 ha (by omega) hNG
+    omega
+  refine ⟨hNG,?_,hn6,hn7⟩
+  simp only [hn0,hn1,hn2,hn3,hn4,hn5]
+
+private theorem r_six_frame (q : Nat → Nat) (L b : Nat)
+    (ha : Admissible L q) (hRoom : 8 ≤ L)
+    (hp : [q 0,q 1,q 2,q 3,q 4,q 5] = [5,11,3,8,8,17])
+    (hb : b ≤ 1) (h6 : q 6 = 12+b) (h7 : q 7+9*b=18) :
+    carry q L = 0 ∧
+    [nextColumns q L 0,nextColumns q L 1,nextColumns q L 2,
+      nextColumns q L 3,nextColumns q L 4,nextColumns q L 5] = [11,2,7,16,17,15] ∧
+    (nextColumns q L 6 = 6 ∨ nextColumns q L 6 = 7 ∨
+      (nextColumns q L 6 = 8 ∧ nextColumns q L 7 = 0)) := by
+  have hq0 : q 0 = 5 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hp
+    exact he
+  have hq1 : q 1 = 11 := by
+    have he := congrArg (fun xs : List Nat => xs[1]?.getD 0) hp
+    exact he
+  have hq2 : q 2 = 3 := by
+    have he := congrArg (fun xs : List Nat => xs[2]?.getD 0) hp
+    exact he
+  have hq3 : q 3 = 8 := by
+    have he := congrArg (fun xs : List Nat => xs[3]?.getD 0) hp
+    exact he
+  have hq4 : q 4 = 8 := by
+    have he := congrArg (fun xs : List Nat => xs[4]?.getD 0) hp
+    exact he
+  have hq5 : q 5 = 17 := by
+    have he := congrArg (fun xs : List Nat => xs[5]?.getD 0) hp
+    exact he
+  have hl0 : carry q 0 = 0 := rfl
+  have hl1 : carry q 1 = 0 := by
+    change (q 0 + carry q 0) / 10 = 0
+    rw [hq0, hl0]
+  have hl2 : carry q 2 = 1 := by
+    change (q 1 + carry q 1) / 10 = 1
+    rw [hq1, hl1]
+  have hl3 : carry q 3 = 0 := by
+    change (q 2 + carry q 2) / 10 = 0
+    rw [hq2, hl2]
+  have hl4 : carry q 4 = 0 := by
+    change (q 3 + carry q 3) / 10 = 0
+    rw [hq3, hl3]
+  have hl5 : carry q 5 = 0 := by
+    change (q 4 + carry q 4) / 10 = 0
+    rw [hq4, hl4]
+  have hl6 : carry q 6 = 1 := by
+    change (q 5 + carry q 5) / 10 = 1
+    rw [hq5, hl5]
+  have h6lo : 12≤q 6 := by omega
+  have h6hi : q 6≤13 := by omega
+  have h7lo : 9≤q 7 := by omega
+  have h7hi : q 7≤18 := by omega
+  have hl7 : carry q 7=1 := by
+    change (q 6+carry q 6)/10=1
+    rw [hl6]
+    omega
+  have hl8 : carry q 8=1 := by
+    change (q 7+carry q 7)/10=1
+    rw [hl7]
+    omega
+  have hb7Bound := back_bit q L 7 ha
+  have hb8Bound := back_bit q L 8 ha
+  have hb6 : backCarry q L 6=1 := by
+    have he := back_step q L 6 ha (by omega)
+    omega
+  have hb5 : backCarry q L 5=1 := by
+    simpa only [hq5,hb6] using back_step q L 5 ha (by omega)
+  have hb4 : backCarry q L 4=0 := by
+    simpa only [hq4,hb5] using back_step q L 4 ha (by omega)
+  have hb3 : backCarry q L 3=0 := by
+    simpa only [hq3,hb4] using back_step q L 3 ha (by omega)
+  have hb2 : backCarry q L 2=0 := by
+    simpa only [hq2,hb3] using back_step q L 2 ha (by omega)
+  have hb1 : backCarry q L 1=1 := by
+    simpa only [hq1,hb2] using back_step q L 1 ha (by omega)
+  have hb0 : backCarry q L 0=0 := by
+    simpa only [hq0,hb1] using back_step q L 0 ha (by omega)
+  have hNG : carry q L=0 := by
+    simpa only [backCarry,Nat.sub_zero] using hb0
+  have hn0 : nextColumns q L 0=11 := by
+    have he := nongrowing_balance q L 0 ha (by omega) hNG
+    omega
+  have hn1 : nextColumns q L 1=2 := by
+    have he := nongrowing_balance q L 1 ha (by omega) hNG
+    omega
+  have hn2 : nextColumns q L 2=7 := by
+    have he := nongrowing_balance q L 2 ha (by omega) hNG
+    omega
+  have hn3 : nextColumns q L 3=16 := by
+    have he := nongrowing_balance q L 3 ha (by omega) hNG
+    omega
+  have hn4 : nextColumns q L 4=17 := by
+    have he := nongrowing_balance q L 4 ha (by omega) hNG
+    omega
+  have hn5 : nextColumns q L 5=15 := by
+    have he := nongrowing_balance q L 5 ha (by omega) hNG
+    omega
+  have hSix := nongrowing_balance q L 6 ha (by omega) hNG
+  have hCases : nextColumns q L 6=6 ∨ nextColumns q L 6=7 ∨
+      (nextColumns q L 6=8 ∧ nextColumns q L 7=0) := by
+    by_cases hb0' : b=0
+    · have hq7 : q 7=18 := by omega
+      have hb7 : backCarry q L 7=1 := by
+        have he := back_step q L 7 ha (by omega)
+        omega
+      left
+      omega
+    · have hb1' : b=1 := by omega
+      have hq7 : q 7=9 := by omega
+      by_cases hb7' : backCarry q L 7=0
+      · right
+        left
+        omega
+      · have hb7 : backCarry q L 7=1 := by omega
+        have hb8 : backCarry q L 8=1 := by
+          have he := back_step q L 7 ha (by omega)
+          omega
+        have hSeven := nongrowing_balance q L 7 ha (by omega) hNG
+        right
+        right
+        constructor <;> omega
+  refine ⟨hNG,?_,hCases⟩
+  simp only [hn0,hn1,hn2,hn3,hn4,hn5]
+
+private theorem q_small_sixth_bad (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hRoom : 8 ≤ L)
+    (hp : [q 0,q 1,q 2,q 3,q 4,q 5] = [11,2,7,16,17,15])
+    (hGrow : carry q L=1)
+    (hSPrefix : [nextColumns q L 0,nextColumns q L 1,nextColumns q L 2,
+      nextColumns q L 3,nextColumns q L 4]=[2,4,9,14,15])
+    (hCase : q 6=6 ∨ q 6=7 ∨ (q 6=8 ∧ q 7=0)) :
+    (nextColumns q L 6=12 ∧ carry (nextColumns q L) 6=1) ∨
+    nextColumns q L 6=13 ∨ nextColumns q L 7=8 := by
+  have hq0 : q 0 = 11 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hp
+    exact he
+  have hq1 : q 1 = 2 := by
+    have he := congrArg (fun xs : List Nat => xs[1]?.getD 0) hp
+    exact he
+  have hq2 : q 2 = 7 := by
+    have he := congrArg (fun xs : List Nat => xs[2]?.getD 0) hp
+    exact he
+  have hq3 : q 3 = 16 := by
+    have he := congrArg (fun xs : List Nat => xs[3]?.getD 0) hp
+    exact he
+  have hq4 : q 4 = 17 := by
+    have he := congrArg (fun xs : List Nat => xs[4]?.getD 0) hp
+    exact he
+  have hq5 : q 5 = 15 := by
+    have he := congrArg (fun xs : List Nat => xs[5]?.getD 0) hp
+    exact he
+  have hl0 : carry q 0 = 0 := rfl
+  have hl1 : carry q 1 = 1 := by
+    change (q 0 + carry q 0) / 10 = 1
+    rw [hq0, hl0]
+  have hl2 : carry q 2 = 0 := by
+    change (q 1 + carry q 1) / 10 = 0
+    rw [hq1, hl1]
+  have hl3 : carry q 3 = 0 := by
+    change (q 2 + carry q 2) / 10 = 0
+    rw [hq2, hl2]
+  have hl4 : carry q 4 = 1 := by
+    change (q 3 + carry q 3) / 10 = 1
+    rw [hq3, hl3]
+  have hl5 : carry q 5 = 1 := by
+    change (q 4 + carry q 4) / 10 = 1
+    rw [hq4, hl4]
+  have hl6 : carry q 6 = 1 := by
+    change (q 5 + carry q 5) / 10 = 1
+    rw [hq5, hl5]
+  have h6lo : 6≤q 6 := by
+    rcases hCase with h | h | ⟨h,_⟩ <;> omega
+  have h6hi : q 6≤8 := by
+    rcases hCase with h | h | ⟨h,_⟩ <;> omega
+  have hl7 : carry q 7=0 := by
+    change (q 6+carry q 6)/10=0
+    rw [hl6]
+    omega
+  have hb7Bound := back_bit q L 7 ha
+  have hb6 : backCarry q L 6=0 := by
+    have he := back_step q L 6 ha (by omega)
+    omega
+  have hb5 : backCarry q L 5=1 := by
+    simpa only [hq5,hb6] using back_step q L 5 ha (by omega)
+  have hb4 : backCarry q L 4=1 := by
+    simpa only [hq4,hb5] using back_step q L 4 ha (by omega)
+  have hs5 : nextColumns q L 5=14 := by
+    have he := growing_balance q L 5 ha (by omega) (by omega) hGrow
+    omega
+  have hs6 : nextColumns q L 6=q 6+6 := by
+    have he := growing_balance q L 6 ha (by omega) (by omega) hGrow
+    omega
+  have hs0 : nextColumns q L 0=2 := by
+    have he := congrArg (fun xs : List Nat => xs[0]?.getD 0) hSPrefix
+    exact he
+  have hs1 : nextColumns q L 1=4 := by
+    have he := congrArg (fun xs : List Nat => xs[1]?.getD 0) hSPrefix
+    exact he
+  have hs2 : nextColumns q L 2=9 := by
+    have he := congrArg (fun xs : List Nat => xs[2]?.getD 0) hSPrefix
+    exact he
+  have hs3 : nextColumns q L 3=14 := by
+    have he := congrArg (fun xs : List Nat => xs[3]?.getD 0) hSPrefix
+    exact he
+  have hs4 : nextColumns q L 4=15 := by
+    have he := congrArg (fun xs : List Nat => xs[4]?.getD 0) hSPrefix
+    exact he
+  have hsl0 : carry (nextColumns q L) 0=0 := rfl
+  have hsl1 : carry (nextColumns q L) 1=0 := by
+    change (nextColumns q L 0+carry (nextColumns q L) 0)/10=0
+    rw [hs0,hsl0]
+  have hsl2 : carry (nextColumns q L) 2=0 := by
+    change (nextColumns q L 1+carry (nextColumns q L) 1)/10=0
+    rw [hs1,hsl1]
+  have hsl3 : carry (nextColumns q L) 3=0 := by
+    change (nextColumns q L 2+carry (nextColumns q L) 2)/10=0
+    rw [hs2,hsl2]
+  have hsl4 : carry (nextColumns q L) 4=1 := by
+    change (nextColumns q L 3+carry (nextColumns q L) 3)/10=1
+    rw [hs3,hsl3]
+  have hsl5 : carry (nextColumns q L) 5=1 := by
+    change (nextColumns q L 4+carry (nextColumns q L) 4)/10=1
+    rw [hs4,hsl4]
+  have hsl6 : carry (nextColumns q L) 6=1 := by
+    change (nextColumns q L 5+carry (nextColumns q L) 5)/10=1
+    rw [hs5,hsl5]
+  rcases hCase with h6 | h6 | ⟨h6,h7⟩
+  · left
+    exact ⟨by omega,hsl6⟩
+  · right
+    left
+    omega
+  · have hb8Bound := back_bit q L 8 ha
+    have hb7 : backCarry q L 7=0 := by
+      have he := back_step q L 7 ha (by omega)
+      omega
+    have hl8 : carry q 8=0 := by
+      change (q 7+carry q 7)/10=0
+      rw [h7,hl7]
+    have hSeven := growing_balance q L 7 ha (by omega) (by omega) hGrow
+    right
+    right
+    omega
+
+
+theorem u_eight_prefix_guard_obstruction
+    (u : Nat → Nat) (L : Nat) (hu : Admissible L u) (hL : 8≤L)
+    (hp : [u 0,u 1,u 2,u 3,u 4,u 5,u 6,u 7]=[2,15,11,3,14,8,6,9]) :
+    let r := nextColumns u L
+    let q := nextColumns r L
+    let s := nextColumns q L
+    let t := nextColumns s (L+1)
+    let w := nextColumns t (L+1)
+    carry u L=0 ∧ nextWidth u L=L ∧ Admissible L r ∧
+    carry r L=0 ∧ nextWidth r L=L ∧ Admissible L q ∧
+    [q 0,q 1,q 2,q 3,q 4,q 5]=[11,2,7,16,17,15] ∧
+    carry q L=1 ∧ nextWidth q L=L+1 ∧ Admissible (L+1) s ∧
+    carry s (L+1)=0 ∧ carry t (L+1)=0 ∧ carry w (L+1)=0 ∧
+    ((s 6=12 ∧ carry s 6=1) ∨ s 6=13 ∨ s 7=8) := by
+  let r := nextColumns u L
+  let q := nextColumns r L
+  let s := nextColumns q L
+  let t := nextColumns s (L+1)
+  let w := nextColumns t (L+1)
+  obtain ⟨hUNG,hRPrefix,hR6,hR7⟩ := u_eight_frame u L hu hL hp
+  change [r 0,r 1,r 2,r 3,r 4,r 5]=[5,11,3,8,8,17] at hRPrefix
+  change r 6=12+backCarry u L 8 at hR6
+  change r 7+9*backCarry u L 8=18 at hR7
+  have hwU : nextWidth u L=L := by
+    simp only [nextWidth,hUNG,if_true]
+  have hAdmR : Admissible L r := by
+    have he := NormalizationBridge.admissible_next u L hu
+    simpa only [hwU] using he
+  obtain ⟨hRNG,hQPrefix,hQCases⟩ :=
+    r_six_frame r L (backCarry u L 8) hAdmR hL hRPrefix
+      (back_bit u L 8 hu) hR6 hR7
+  change [q 0,q 1,q 2,q 3,q 4,q 5]=[11,2,7,16,17,15] at hQPrefix
+  change q 6=6 ∨ q 6=7 ∨ (q 6=8 ∧ q 7=0) at hQCases
+  have hwR : nextWidth r L=L := by
+    simp only [nextWidth,hRNG,if_true]
+  have hAdmQ : Admissible L q := by
+    have he := NormalizationBridge.admissible_next r L hAdmR
+    simpa only [hwR] using he
+  have hQFive : [q 0,q 1,q 2,q 3,q 4]=[11,2,7,16,17] := by
+    have he := congrArg (fun xs : List Nat => xs.take 5) hQPrefix
+    exact he
+  obtain ⟨hQGrow,hwQ,hAdmS,hSNG,_hwS,_hAdmT,hTNG,_hwT,
+    _hAdmW,hWNG,_hwW,hSPrefix,_hTPrefix,_hT4,_hWPrefix,_hW4⟩ :=
+    GroupThreeEightPrefixBackZeroFuture.q_five_prefix_three_nongrowth
+      q L hAdmQ (by omega) hQFive
+  have hBad :=
+    q_small_sixth_bad q L hAdmQ hL hQPrefix hQGrow hSPrefix hQCases
+  exact ⟨hUNG,hwU,hAdmR,hRNG,hwR,hAdmQ,hQPrefix,hQGrow,hwQ,
+    hAdmS,hSNG,hTNG,hWNG,hBad⟩
+
+
+theorem high_eighth_exit_guard_obstruction
+    (f : Nat → Nat) (L : Nat) (hf : Admissible L f) (hL : 9≤L)
+    (hp : [f 0,f 1,f 2,f 3,f 4,f 5,f 6,f 7]=[18,16,13,5,17,6,9,9])
+    (h8lo : 13≤f 8) :
+    let s := (iterPairs f L 7).2
+    (iterPairs f L 7).1=L+4 ∧ Admissible (L+4) s ∧
+    carry s (L+4)=0 ∧
+    carry (nextColumns s (L+4)) (L+4)=0 ∧
+    carry (nextColumns (nextColumns s (L+4)) (L+4)) (L+4)=0 ∧
+    ((s 6=12 ∧ carry s 6=1) ∨ s 6=13 ∨ s 7=8) := by
+  let a := nextColumns f L
+  let e := nextColumns a (L+1)
+  let d := nextColumns e (L+2)
+  let u := nextColumns d (L+3)
+  let r := nextColumns u (L+3)
+  let q := nextColumns r (L+3)
+  let s := nextColumns q (L+3)
+  have h8hi : f 8≤18 := hf.2.2.1 8 (by omega)
+  obtain ⟨hFGrow,hAPrefix,hA8⟩ :=
+    frame_f_high_eighth f L hf hL hp h8lo h8hi
+  change [a 0,a 1,a 2,a 3,a 4,a 5,a 6,a 7]=[9,16,11,9,13,14,16,9] at hAPrefix
+  change a 8+10=f 8 at hA8
+  have hwF : nextWidth f L=L+1 := by
+    simp only [nextWidth,hFGrow,Nat.one_ne_zero,if_true,if_false]
+  have hAdmA : Admissible (L+1) a := by
+    have he := NormalizationBridge.admissible_next f L hf
+    simpa only [hwF] using he
+  have hA8lo : 3≤a 8 := by omega
+  have hA8hi : a 8≤8 := by omega
+  obtain ⟨hAGrow,hEPrefix,hE8⟩ :=
+    frame_a_small_eighth a (L+1) hAdmA (by omega) hAPrefix hA8lo hA8hi
+  change [e 0,e 1,e 2,e 3,e 4,e 5,e 6,e 7]=[10,6,9,2,4,9,12,6] at hEPrefix
+  change e 8=a 8+10 at hE8
+  have hwA : nextWidth a (L+1)=L+2 := by
+    simp only [nextWidth,hAGrow,Nat.one_ne_zero,if_true,if_false]
+  have hAdmE : Admissible (L+2) e := by
+    have he := NormalizationBridge.admissible_next a (L+1) hAdmA
+    simpa only [hwA] using he
+  have hE8lo : 13≤e 8 := by omega
+  have hE8hi : e 8≤18 := by omega
+  obtain ⟨hEGrow,hDPrefix,hD8⟩ :=
+    frame_e_high_eighth e (L+2) hAdmE (by omega) hEPrefix hE8lo hE8hi
+  change [d 0,d 1,d 2,d 3,d 4,d 5,d 6,d 7]=[1,7,15,11,6,14,2,9] at hDPrefix
+  change d 8+3=e 8 at hD8
+  have hwE : nextWidth e (L+2)=L+3 := by
+    simp only [nextWidth,hEGrow,Nat.one_ne_zero,if_true,if_false]
+  have hAdmD : Admissible (L+3) d := by
+    have he := NormalizationBridge.admissible_next e (L+2) hAdmE
+    simpa only [hwE] using he
+  have hD8lo : 10≤d 8 := by omega
+  have hD8hi : d 8≤15 := by omega
+  obtain ⟨hDNG,hUPrefix,_hU8⟩ :=
+    frame_d_medium_eighth d (L+3) hAdmD (by omega) hDPrefix hD8lo hD8hi
+  change [u 0,u 1,u 2,u 3,u 4,u 5,u 6,u 7]=[2,15,11,3,14,8,6,9] at hUPrefix
+  have hwD : nextWidth d (L+3)=L+3 := by
+    simp only [nextWidth,hDNG,if_true]
+  have hAdmU : Admissible (L+3) u := by
+    have he := NormalizationBridge.admissible_next d (L+3) hAdmD
+    simpa only [hwD] using he
+  obtain ⟨_hUNG,hwU,_hAdmR,_hRNG,hwR,_hAdmQ,_hQPrefix,_hQGrow,hwQ,
+    hAdmS,hSNG,hTNG,hWNG,hBad⟩ :=
+    u_eight_prefix_guard_obstruction u (L+3) hAdmU (by omega) hUPrefix
+  have hSameS : iterPairs f L 7=(L+4,s) := by
+    simp only [iterPairs,hwF,hwA,hwE,hwD,hwU,hwR,hwQ]
+  refine ⟨?_,?_,?_,?_,?_,?_⟩
+  · exact congrArg (fun st : Nat × (Nat → Nat) => st.1) hSameS
+  · simpa only [hSameS] using hAdmS
+  · simpa only [hSameS] using hSNG
+  · simpa only [hSameS] using hTNG
+  · simpa only [hSameS] using hWNG
+  · simpa only [hSameS] using hBad
+
+#print axioms u_eight_prefix_guard_obstruction
+#print axioms high_eighth_exit_guard_obstruction
+end P196.Direct196Nongrowth.GroupThreeCutEightHighExit
