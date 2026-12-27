@@ -1,0 +1,34 @@
+function checkSource(input,H) {
+ const checks=[],add=(id,pass)=>checks.push({id,pass:!!pass}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const s=input.source,a=input.audit,p=input.parent,f=input.foundation;
+ const pub=input.public_name,oldpub="actual196_three_ten_fourteen_five_nine_growth_refinement";
+ const raw=(text,name)=>{const mark="theorem "+name,at=text.indexOf(mark);if(at<0||text.indexOf(mark,at+mark.length)>=0)throw Error("Unique theorem "+name);return text.slice(at+mark.length,text.indexOf(":=",at));};
+ const old=raw(p,oldpub),cur=raw(s,pub),ex=/^example\b([\s\S]*?)\s*:=/m.exec(a);
+ add("source_pin",same(H(s),input.pins.source));add("audit_pin",same(H(a),input.pins.audit));
+ add("parent_pin",same(H(p),input.pins.parent));add("foundation_pin",same(H(f),input.pins.foundation));
+ add("public_count_one",([...s.matchAll(/^theorem /gm)]).length===1);
+ add("private_count_one",([...s.matchAll(/^private theorem /gm)]).length===1);
+ add("exact_direct_imports",same([...s.matchAll(/^import (.+)$/gm)].map(x=>x[1]),["P196.Foundations.LychrelDigitSums","P196.Actual196NongrowthAdjacency.ThreeTenFourteenFiveNineGrowthRefinement"]));
+ add("exact_full_audit_type",!!ex&&ex[1].trim()===cur.trim());
+ add("one_full_audit_application",a.includes("exact "+input.module+"."+pub+" k W a d ha hcanon h0 h1 h2"));
+ add("exact_axiom_audit",([...a.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1])).join()===input.module+"."+pub);
+ add("one_literal_extension",cur.split(input.extension.added).length===2);
+ add("complete_parent_inverse",cur.replace(input.extension.added,input.extension.needle)===old);
+ add("public_nine_inputs_unchanged",cur.slice(0,cur.indexOf("    5 ≤ W")).trim()===old.slice(0,old.indexOf("    5 ≤ W")).trim());
+ add("same_parent_application",s.includes("ThreeTenFourteenFiveNineGrowthRefinement."+oldpub+"\n      k W a d ha hcanon h0 h1 h2"));
+ add("nongrowing_arm_literal",s.includes("  · exact Or.inl hng7"));
+ add("existing_b7_zero_consumed",s.includes("hpre7,hlow7,hhigh7,hb0,hrest7"));
+ add("same_witness_helper_call",s.includes("N7 (M-1) (columnSum q7 (N7-1)) (columnSum p7 N7)\n      (columnSum r7 N7) (columnSum s14 (M-1)) j7 h7 hN6 hNW"));
+ add("actual_three_full_join_instances",s.includes("(hjoinQ7 3 (by omega)) (hjoinP7 3 (by omega))\n      (hjoinR7 3 (by omega))"));
+ add("all_prior_rows_returned",s.includes("hcanQ7,hadmQ7,hgQ7,hnextQ7,hjoinQ7,hpreQ7,hlowQ7,hhighQ7,hfourths"));
+ add("helper_carry_zero_and_six_conclusions",s.includes("h = 0 ∧ 9 ≤ p 3 ∧ p 3 ≤ 11 ∧ r 3 ≤ 4 ∧\n      5 ≤ s 3 ∧ s 3 ≤ 9"));
+ add("first_growing_delay_exact",s.includes("have hindexQ : (N-1)-1-2 = (N-1)-3")&&s.includes("hq2 : q 2 = 2")&&s.includes("(hqh3 : carry q ((N-1)-3) = j)"));
+ add("second_growing_delay_exact",s.includes("have hindexR : N-1-2 = N-3")&&s.includes("(hr2 : r 2 = 5)")&&s.includes("have hzero : h = 0 := by omega"));
+ add("retained_reflected_s_cut",s.includes("(hsh3 : carry s (S-3) = 0)")&&s.includes("rw [hsh3] at hsh"));
+ add("bounded_intermediate_arithmetic",s.includes("have hpUpper : p 3 ≤ 12")&&s.includes("have hpLower : 9 ≤ p 3")&&s.includes("have hrUpper : r 3 ≤ 6")&&s.includes("have hsUpper : s 3 ≤ 9"));
+ add("no_admitted_proof",!/\b(?:sorry|admit|sorryAx|native_decide)\b/.test(s+"\n"+a)&&!/^axiom /m.test(s+"\n"+a));
+ add("frozen_strict_options",s.includes("set_option autoImplicit false")&&s.includes("set_option Elab.async false")&&s.includes("set_option maxHeartbeats 4000000"));
+ add("source_only_qualification",s.includes("SOURCE_ONLY_UNCOMPILED")&&s.includes("source-reviewed but native pending"));
+ for(const [name,header]of Object.entries(input.foundation_apis))add("exact_api_"+name,f.includes(header)&&s.includes(name));
+ return {schema:"p196-growing-bit-zero-fourths-author-checks-v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks,native_processes:0,original_requests:0,qualification:"Static source/API author checks only; Lean compilation is pending."};
+}
