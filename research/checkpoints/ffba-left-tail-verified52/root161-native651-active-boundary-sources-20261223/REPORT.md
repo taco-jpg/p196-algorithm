@@ -1,0 +1,13 @@
+# Root161: exact native651 activation; same-word NineTen boundary
+
+P196 remains UNDECIDED. Current accepted core693 is unchanged. Native651 checks exactly32 pending modules,371 theorem bodies,210 audits using the360 selected accepted source/object pairs; it does not replay accepted proofs.
+
+Actual candidate7b7c332aa371eb9c4b61ef61a83762655adf5d4d has corrected root tree6ed2c58d2206e6bde0bac09c1f338fdfce32e0a4, sole parentRoot158bd3d6eba955d52e6f3e336c677a18153c23986d6. Branch creation occurred once. Run52164235060/job161304017016/attempt1 is bound to the exact push candidate. Original endpoint acquisitions remain zero. Root owns the eventual single original-log acquisition; originals650 or earlier remain closed.
+
+The complete independent control review contains9205 passing checks. The actual repository tree gate contains2125 passing checks across all1228 destinations plus preserved siblings/workflows. The first uncommitted tree had a caller duplicate-prefix mistake; the saved failure precedes its correction, actual-tree readback, candidate commit/ref. No failing tree was activated. The six execution steps retain8GiB,1200s CPU/wall,-j1,1CPU,4M heartbeats, one artifact transfer, first-failure stopping, partial-evidence preservation.
+
+New source-only mathematical work is the SAME actual o10/t9 NineTen boundary. A phase46 head10 tail permits exactly B=9::C with reverse inlet0, or B=18::C. Complete current-word maps then force L=10::J, E=1::F, J.reverse1=1, E.reverse0=0, F=aligned J 1 1, retaining the full phase48 suffix equation. This avoids identifying suffixes merely from equal head symbols. Both physical wrappers preserve their complete earlier returns. Five raw bodies/four audits plus three adapter bodies/three audits are saved; none is native accepted yet, none belongs to frozen651. The adapter receives only the independent-review requested namespace qualification; exact pre-correction text remains in history.
+
+Tail separately sealed the phase28/30 low-opening peer (Env2798) with full same-Q ports/maps. Its subsequent phase24/26 pair retains both accepted414/417 cases. These are necessary restrictions, not whole-branch exclusions. Accepted557's saved Library bundle is identified, but its archive source member remains unread; no inferred theorem premise is used.
+
+Continuity: exact sources, author17-part evidence, complete Root control/tree reviews, activation metadata, prior owned issue body, correction histories remain immutable here. Root160 retains Copy360 Root5259 review, exact accepted core693, historical metadata correction, prior proofs. Main remains externally owned; no main mutation occurs.
