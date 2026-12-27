@@ -14,7 +14,7 @@ import time
 import zipfile
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve(strict=True).parent
-SPEC_GIT = "5cf27dd712a732e370df10ca323753267cc5960f"
+SPEC_GIT = "2733d40e46ee17dc91978b5387a24b4ba37a463d"
 TRANSPORT = {"bytes":80530,"computed_git_blob":"cfacdfe98ddd58095f33d78d23ab0fdf83ac8ed5","sha256":"1d0908a8bb77914fab811c0dc7954345f9b13844c4b0d734df4f7c4896b2f12f"}
 RUNTIME_HELPER = {"bytes":63641,"computed_git_blob":"9508f5a49a780be7e3a6f3bc698c6cf46ebae62c","sha256":"ecd676641210abc33ee21981c1dfbf8a614ca1e5c703d9b765788466def6a250"}
 def verified_module(path, expected, name):

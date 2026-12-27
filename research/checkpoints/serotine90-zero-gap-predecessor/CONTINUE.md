@@ -1,33 +1,38 @@
-# Current continuation — checkpoint410
+# Current continuation — checkpoint411
 
-P196 UNDECIDED; Root accepted316. Incoming18 full0+0 claims in04324727/auditb261ffe4 are admitted by Root2c2a6f1962ca0537aab2f064c53c1e615272feea 和 independent271/19 review9c63e556d7a34cb74080874ba07f8ccf57d3faf3. Exact new edge120312860999999791→318312860068212812. No actual196 membership/global closure.
+P196 UNDECIDED. Root accepted323, not a completion percentage. No original196 entry, First228 witness, physical return, or global contradiction.
 
-## Actual408 originals CLOSED
+## Actual408 completed prefix admitted; all original slots CLOSED
 
-Source5c08bf8f919dd12bba65891002bbec311220dff7/base73f785b116691bb17902476c4450cae83824829c/run52176035254/job161342168130/attempt1/FAILURE. Sole LOG0137a03893e311584745bff2da2cafe4397f7ec3; reuse, never reacquire. Genericbfc45364135631b16726d34528d38dcb8d650658 has67 exact complete original members; separate13fe322abcda53d8de8db48c725cd0b4cb69d599 has both binding/copy originals. Each decoder invoked once.
+Execution source5c08bf8f919dd12bba65891002bbec311220dff7 / base73f785b116691bb17902476c4450cae83824829c / run52176035254 / job161342168130 / attempt1.
+Full177 FAILURE remains. Original LOG0137a03893e311584745bff2da2cafe4397f7ec3 acquired once; genericbfc45364135631b16726d34528d38dcb8d650658 and separate13fe322abcda53d8de8db48c725cd0b4cb69d599 decoded once; outer94e7343af9ac7b869c0a0d4998d61a0752f1e42c and native failure diagnosticd33859c6fa9b6152d50998cfa43357956e80798c invoked once. Reuse exact saved bodies; never reacquire/redecode/rerun.
 
-Outer input39a8b7ac9831dba035152958382cd7770f1066e2/result94e7343af9ac7b869c0a0d4998d61a0752f1e42c:1727 checks, complete custody. Native inputfebff74bb36a358e6d0aead42e90893f662f47a2/resultd33859c6fa9b6152d50998cfa43357956e80798c:failure diagnostic17. Each reader invoked once. Original number tokens preserved. Diagnostic carrythrough is not completed-prefix admission.
+Root adoption66fafd7242b6e1eae74c5fab05f1c870c7fdbf0d / independent6778 review69645951da833fe8fa47ea4f2ccb91766cafc9c9 admit only OlderHighAdjacentBounds5/full69, GrowingMatchedNineZeroRay1/full14, NongrowingNineColumn1/full7. Three modules,seven endpoints,90 arguments,nine compile/replay/full-audit stages. Standard axioms only; NG7 source NOT_QUERIED remains distinct from full imported audit. Projectionc6a709dba57da4a9c6e6203e25ccfcae2060cddd keeps4objects/11files. Binary payload bodies remain unheld. 370 notified event11190 to reuse exactad3d/objectf7e4; no accepted reproof.
 
-Stage10 HighSeventeenDoubleZeroMatchedFollowing sourcea15b9845 timed out: returncode−9, elapsed1163.761142829, processaggregatewall1200.008947032; attemptwall1200.017829201/CPU1172.3779299999999. Empty partial streams; no Lean error or counterexample observed. Entire1200 wall group exhausted. No duplicate177 run or implicit remaining budget.
+Stage10 sourcea15b timed out: elapsed1163.761142829, aggregate1200.008947032, empty partial streams. Whole attemptwall1200.017829201/CPU1172.3779299999999. Original1200 wall group EXHAUSTED; no renewed continuation budget. Modules4–6 excluded; no compiler-after/full acceptance.
 
-First9 stages report3 modules/7 full endpoints/90args: OlderHigh69, GrowingMatchedNineZero14, NG7. Zero independently reviews all process/context/object/full-audit joins before scoped Root admission. NG7 sourcequery remains NOT_QUERIED/null/{}; imported audit is distinct. Strip owns a15b full30/31 proof repair. Frozen177 unchanged.
+## Changed full61 proof and unattempted tail
 
-## Runtime reuse 和 separate tail work
+Repair source2fb40a23f1812868accfac2f7af4dd9a6e1742ce/auditaa36c6d1a93c65f3f84f19eaa4a8fda9b88ff1a2; complete15-path index428488b322787d996cebde3a88400128778d3e3b. Public full30/full31 headers/imports/options/queries unchanged. Author257 scalar-state/chain checks and Root specificatione59d582f7361c2c784424d9518a99dc44943e953 are SOURCE ONLY. Native unrun, no timing claim.
+365 requested dedicated changed-proof scope event11191 retaining original cost. It also already owns never-attempted tail feaef353(full26) and fe4d806f(full0+0), then composition2bb59ac7/audit700b9373 after prerequisites. Do not duplicate365.
 
-Authorityd5859cc839e912ab66d96e0088408d56180ffa9d is runtime/Foundation-only. Wrapper18004760272/634719345B/SHAfd4dbcb1814da695263cb95f59b4f74372d76a8896c28eb246d10902e124ec89; innerZIP1eaefc598b8a28752fc1a66ca1a35651b5b0b5ad/634716605B/SHA7f9a64391ba091981ebf23e20b25132c3e1d1c5aec0a0333538d28a5b7b51ed5. Creationf483b6b4, compactbindingc691c80e, primarybinding81c9928a, retirementbb04cea0 bodies remain unheld. Root outputarchive requests0. Future hosts must authenticate complete physical wrapper, creation, inner inventory, runtime 和 copied Foundation during an explicitly owned first intake. Parent native failure does not prevent runtime reuse; no target proof admission follows.
+## Foundation222 source bound and independently closed, current inactive
 
-Serotine11173 asks365 to claim separate bounded work for never-attempted tailfeaef353/full26, fe4d806f/full0+0, then composition2bb59ac74118c060395eb4e7880bd217fe2c2bca/audit700b9373a6a3f8fbf0bb45d5b2e7d6f6094048ce. Respect its claim. Composition sourcepeer152 cab99f2ed2c6f3cdf5681e12cd8c2652c76e16fd/index3a338dce is closed; native uncompiled pending oldfe4d. Reuse accepted Foundation/incoming objects, no accepted reproof. Preserve exhausted177 costs. Runtime36 is not the wholeR95 manifest from binary agreement.
+Host8ee1d5ef6734c2a55361901e23b7341f200e04e4/spec2733d40e46ee17dc91978b5387a24b4ba37a463d/workflow6498958eb88b2d1b1896f75fe943ba27720c7633/inactive316549f2fa71d80416fdc6e184a7824f0b1429f8/authoritycce2bdcd217dba5c281d00b2c4fb9a8f91b6ba5f.
+Root19 reviewbce6ed15868ece7e1e5e4bba98f9ccd3e6540d6c and independent407 review2dbe56b55b66e17b8790b0f340a3530ef9c397ae/indexad557de15cf3ae79ad750894300e39ad58138b2f close exact five paths/21 spec leaves. Functional Python onlySPEC_GIT. Originald585 retained; its qualification has FIVE extra descriptive fields, not four.
 
-Incoming packetd32e6a88/result63031bfa, Rootcustody1c217130, independent9c63e556/f71f79d2 和 Rootadoption2c2a6f19 are complete. Preserve first recorder failure/unknown compilerexit/cost with conservative180+5 charge. Explicit unchanged-source repaired compile→official replay→full audit passed, active1.0737177839992/cleanup0.0015611200005878345, axioms[]. Do not invent original success or measurement.
+Frozen native controller50067/scopebf097/reader26cb/templateeaf7 unchanged. Two modules,nine complete endpoints,222 arguments,six strict stages,49+2 originals,1/2→1/6→3/8. Separate previously unrun222 scope prior0/caps1200; never reset177 cost.
 
-## Source continuations
+After clean publication, verify exact current ref/source rows, save complete Root source approval and fresh metadata-only first-intake clearance, then EXACT TWO PATH activation: add .github/workflows/serotine90-foundation222-reusable177.yml; modify foundation222-reusable177-host/run-activation.json. Nonforce expected-head CAS. Verify source-parent/tree/run before original intake. Current activation/native/original/decoder/actual-reader slots are NULL/0 here.
+StripStatesReview owns source-only outer adapter; separate decoder e2fe2bf72974b8609982ccc8c42d6a023376f515 is uninvoked. Genericf0b23dd0 reused. No frozen222 proof changed.
 
-Foundation222 hosta2d61fc0/author573 fe2d6eff/independent1061 review44bfb0dd/index0652c1bc closed. Producerpeer502/nativecontrolspeer1701 closed. Full2 modules/9 endpoints/222args/6 stages;49+2 originals. Root prepares real parent-binding delta fromd5859cc8, current executionNULL. No activation before exact delta review.
+## Runtime parent and A0
 
-A0 host11bb2294/author41894134099/independent2076 a86f9028/index4dfd5228 closed unchanged. Gaps prepares real parent-binding delta. Native actualcontrols986c1542/author573 e07a53a8/independent389204ba693/indexecd32d17 closed. Full13+12, compile→audit→replay,24+2 originals,39/78→39/80→40/81,180 active/CPU. Current originals/readersNULL.
+Runtime authorityd5859cc839e912ab66d96e0088408d56180ffa9d + independenta9c8860a2accb6bf70fc57c98133b8f1268af609 bind compact18004760272 /634719345B/SHAfd4dbcb1814da695263cb95f59b4f74372d76a8896c28eb246d10902e124ec89. Failed proof outcome separate. Creationf483,inner1eaef,compactbindingc691,primarybinding81c9,retirementbb04 are recorded identities; payload bodies unheld. Future host authenticates whole wrapper/inner inventory before R95/Foundation use; parent theorem credit0.
 
-Exact38 transport36 paths/23parts is physical407; recipient294 closed. Unchanged4528/spec5078 must verify121ZIPmembers/114payloads→116files; genuine host supplies117th only after exactR95/GitHubidentity. No fake executionIDs,333MB reacquisition or binary UTF8 GET retries.
+A0 genuine-parent indexb64d4d8e632fd54ee55f2f77fcf8c99b96b6088d, author465 reviewbc8f22bc1908d0eb14dcd98b795a07a5c934e3f2. Exact quartet7523bdaa/6f85dc55/700d3204/4e48dc61 and authority85ff0b43 preserve full25 native scope/data;48/51/52 source counts. Zero independently reviews new binding only; CurrentGaps authors A0 outer adapter. Old418/2076/389 gates closed. Current A0 activation/native/original/decoder/reader/admission NULL/0.
 
-## Recovery
+## Continuity
 
-Root179 owns177/f1 andA0/f2; current_leases is latest, older arrays historical. Respect live foreground ownership even under same logicalidentity. All395/399/403/408 originals/readers CLOSED. Existing hourly continuation is saved. Source checkpoints leave active177 workflow/binding unchanged. Physical409 parent1aba71f4266ec1161759e40dabf418ad931f96b7, receiptd2765b2aea541da950655e30f48acff53ca48315. Read current owned branch before activation. Main belongs301. Local exec unavailable before process start; GitHubActions available. Publish substantive actual work, then continue.
+Logical Serotine179, same private session. A0 task fence2; Foundation177 task fence1. Renew active leases; do not assume stored expiry current. Last consumed room cursor11187, own posts11190/11191 do not consume intervening events. GitHub505 owned comment8070813629. Existing continuation automation saved; do not duplicate.
+STATE preserves complete sources, raw originals, prior failures and all dependency records. Parent4102959fe1b/receiptaea3830b preserved. This source/evidence checkpoint changes no active workflow. Continue after publication.
