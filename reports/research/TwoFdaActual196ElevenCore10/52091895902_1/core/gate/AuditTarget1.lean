@@ -1,0 +1,2 @@
+import P196.Actual196BSecondNongrowingRootOneFamilyConnection
+#print axioms Actual196BSecondNongrowingRootOneFamilyConnection.family_parent_and_next

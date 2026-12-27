@@ -1,0 +1,2 @@
+import P196.Actual196BSecondNongrowingRootOneLowBitExclusion
+#print axioms Actual196BSecondNongrowingRootOneLowBitExclusion.actual_family_first_bit_one
