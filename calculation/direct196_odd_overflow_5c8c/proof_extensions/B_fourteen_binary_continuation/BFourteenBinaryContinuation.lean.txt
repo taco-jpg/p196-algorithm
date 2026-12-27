@@ -1,0 +1,269 @@
+import P196.Direct196Overflow.BGrowingYEightObstruction
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Fourteen-row growth 00011000100011 cannot carry the B m=4 return
+followed by six arbitrary coefficients from {0,11}. The complete
+five-column and six-column frontiers also reject every even/odd
+oldest centre. No forward-prefix table or later predecessor row is used.
+The ordinary-orbit width and centre attachment is a separate obligation.
+-/
+namespace Direct196Overflow.BFourteenBinaryContinuation
+
+open Agent107.FoldedTransducer
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.BFiveMinimalGapParity
+open Direct196Overflow.BGrowingYEightObstruction
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 5000000
+
+def fourteenInitial : List State :=
+  [initial 0,initial 0,initial 0,initial 1,initial 1,initial 0,initial 0,
+   initial 0,initial 1,initial 0,initial 0,initial 0,initial 1,initial 1]
+
+/-- The finite evaluator retains all original productStep transitions.
+Duplicate removal is copied from the selected Short memory repair;
+it is an implementation device, not an additional mathematical claim. -/
+private def uniqueStatesAux :
+    List (List State) → List (List State) → List (List State)
+  | [],seen => seen
+  | a::rest,seen =>
+      uniqueStatesAux rest (if a∈seen then seen else a::seen)
+
+private theorem mem_uniqueStatesAux
+    (x : List State) (todo seen : List (List State)) :
+    x∈uniqueStatesAux todo seen ↔ x∈todo ∨ x∈seen := by
+  induction todo generalizing seen with
+  | nil =>
+      simp only [uniqueStatesAux,List.not_mem_nil,false_or]
+  | cons a rest ih =>
+      by_cases ha : a∈seen
+      · rw [uniqueStatesAux,if_pos ha,ih]
+        simp only [List.mem_cons]
+        constructor
+        · intro hx
+          rcases hx with hx | hx
+          · exact Or.inl (Or.inr hx)
+          · exact Or.inr hx
+        · intro hx
+          rcases hx with (hxa | hx) | hx
+          · subst x
+            exact Or.inr ha
+          · exact Or.inl hx
+          · exact Or.inr hx
+      · rw [uniqueStatesAux,if_neg ha,ih]
+        simp only [List.mem_cons]
+        constructor
+        · intro hx
+          rcases hx with hx | hxa | hx
+          · exact Or.inl (Or.inr hx)
+          · exact Or.inl (Or.inl hxa)
+          · exact Or.inr hx
+        · intro hx
+          rcases hx with (hxa | hx) | hx
+          · exact Or.inr (Or.inl hxa)
+          · exact Or.inl hx
+          · exact Or.inr (Or.inr hx)
+
+private def uniqueStates (ss : List (List State)) : List (List State) :=
+  uniqueStatesAux ss []
+
+private theorem mem_uniqueStates
+    (x : List State) (ss : List (List State)) :
+    x∈uniqueStates ss ↔ x∈ss := by
+  simpa only [uniqueStates,List.not_mem_nil,or_false] using
+    mem_uniqueStatesAux x ss []
+
+
+def advanceAllowed (alphabet : List Nat) (ss : List (List State)) :
+    List (List State) :=
+  uniqueStates (alphabet.flatMap fun y => advance y ss)
+
+def runAllowed : List (List Nat) → List (List State) → List (List State)
+  | [],ss => ss
+  | alphabet::rest,ss => runAllowed rest (advanceAllowed alphabet ss)
+
+/-- Cover every literal product path whose emitted coefficients belong
+to the supplied finite alphabets, retaining the same state at each index. -/
+theorem allowed_product_prefix_member
+    (p : Nat → List State) (xs : Nat → List Nat) (output : Nat → Nat)
+    (alphabets : List (List Nat)) (j : Nat) (ss : List (List State))
+    (houtput : ∀ i, i<alphabets.length → output (j+i)∈alphabets.getD i [])
+    (hstep : ∀ i, i<alphabets.length →
+      (xs (j+i),p (j+i+1))∈productStep (p (j+i)) (output (j+i)))
+    (hp : p j∈ss) :
+    p (j+alphabets.length)∈runAllowed alphabets ss := by
+  induction alphabets generalizing j ss with
+  | nil => simpa only [List.length_nil,Nat.add_zero,runAllowed] using hp
+  | cons alphabet rest ih =>
+      have first : (xs j,p (j+1))∈productStep (p j) (output j) := by
+        simpa only [Nat.add_zero] using hstep 0 (by simp)
+      have emitted : output j∈alphabet := by
+        simpa only [Nat.add_zero,List.getD_cons_zero] using houtput 0 (by simp)
+      have next : p (j+1)∈advanceAllowed alphabet ss := by
+        apply (mem_uniqueStates _ _).mpr
+        apply List.mem_flatMap.mpr
+        refine ⟨output j,emitted,?_⟩
+        apply List.mem_flatMap.mpr
+        refine ⟨p j,hp,?_⟩
+        exact List.mem_map.mpr ⟨(xs j,p (j+1)),first,rfl⟩
+      have tailOutput : ∀ i, i<rest.length →
+          output (j+1+i)∈rest.getD i [] := by
+        intro i hi
+        have old := houtput (i+1) (by simpa using Nat.succ_lt_succ hi)
+        have index : j+1+i=j+(i+1) := by omega
+        simpa only [index,List.getD_cons_succ] using old
+      have tailStep : ∀ i, i<rest.length →
+          (xs (j+1+i),p (j+1+i+1))∈
+            productStep (p (j+1+i)) (output (j+1+i)) := by
+        intro i hi
+        have old := hstep (i+1) (by simpa using Nat.succ_lt_succ hi)
+        have index : j+1+i=j+(i+1) := by omega
+        simpa only [index] using old
+      have tail := ih (j:=j+1) (ss:=advanceAllowed alphabet ss)
+        tailOutput tailStep next
+      have index : j+(rest.length+1)=(j+1)+rest.length := by omega
+      simpa only [List.length_cons,runAllowed,index] using tail
+
+def binaryContinuationAlphabets : List (List Nat) :=
+  [[0],[0],[0],[0],[11],[11]] ++ List.replicate 6 [0,11]
+
+def fourteenBinaryCheck : Bool :=
+  (productStep fourteenInitial 11).all fun a =>
+    (productStep a.2 11).all fun b =>
+      decide (runAllowed binaryContinuationAlphabets [b.2]=[])
+
+/-- Six arbitrary binary emissions after the complete eight-column return.
+The first two columns are split before evaluation to bound memory. -/
+theorem finite_fourteen_binary_empty : fourteenBinaryCheck=true := by
+  decide +kernel
+
+/-- A caller supplies one actual state path, not independent scalar rows.
+The final six output coefficients are arbitrary members of {0,11}. -/
+theorem literal_fourteen_binary_impossible
+    (p : Nat → List State) (xs : Nat → List Nat) (output : Nat → Nat)
+    (hstart : p 0=fourteenInitial)
+    (hfirst : output 0=11) (hsecond : output 1=11)
+    (htail : ∀ i, i<12 →
+      output (2+i)∈binaryContinuationAlphabets.getD i [])
+    (hstep : ∀ i, i<14 →
+      (xs i,p (i+1))∈productStep (p i) (output i)) :
+    False := by
+  have h0 : (xs 0,p 1)∈productStep fourteenInitial 11 := by
+    simpa only [hstart,hfirst] using hstep 0 (by omega)
+  have h1 : (xs 1,p 2)∈productStep (p 1) 11 := by
+    simpa only [hsecond] using hstep 1 (by omega)
+  have checked : ∀ a, a∈productStep fourteenInitial 11 →
+      ∀ b, b∈productStep a.2 11 →
+        runAllowed binaryContinuationAlphabets [b.2]=[] := by
+    simpa only [fourteenBinaryCheck,List.all_eq_true,decide_eq_true_eq] using
+      finite_fourteen_binary_empty
+  have empty := checked (xs 0,p 1) h0 (xs 1,p 2) h1
+  have length : binaryContinuationAlphabets.length=12 := by decide
+  have tailOutput : ∀ i, i<binaryContinuationAlphabets.length →
+      output (2+i)∈binaryContinuationAlphabets.getD i [] := by
+    intro i hi
+    exact htail i (by omega)
+  have tailStep : ∀ i, i<binaryContinuationAlphabets.length →
+      (xs (2+i),p (2+i+1))∈productStep (p (2+i)) (output (2+i)) := by
+    intro i hi
+    exact hstep (2+i) (by omega)
+  have member := allowed_product_prefix_member p xs output
+    binaryContinuationAlphabets 2 [p 2] tailOutput tailStep (by simp)
+  rw [empty] at member
+  exact List.not_mem_nil member
+
+/-- Normalize the unfixed middle with its actual low inlet and retain
+the terminal carry. The centre attachment must supply these exact ports. -/
+def centreDigits : List Nat → Nat → List Nat × Nat
+  | [],c => ([],c)
+  | a::rest,c =>
+      let tail:=centreDigits rest ((a+c)/10)
+      ((a+c)%10::tail.1,tail.2)
+
+def centreStep (s : State) (middle : List Nat) : Option (List Nat) :=
+  let z:=centreDigits middle s.low
+  if z.2=s.high then
+    let digits:=z.1 ++ (if s.overflow=1 then [s.delay.toNat] else [])
+    some (List.zipWith (fun a b => a+b) digits digits.reverse)
+  else none
+
+def centreRows : List State → List Nat → Option (List Nat)
+  | [],middle => some middle
+  | s::rest,middle =>
+      (centreStep s middle).bind fun next => centreRows rest next
+
+def oldestCentres : List (List Nat) :=
+  [[]] ++ (List.range 10).map (fun d => [2*d])
+
+def fourteenCentreCheck (columns : Nat) : Bool :=
+  (productStep fourteenInitial 11).all fun a =>
+    (productStep a.2 11).all fun b =>
+      (runAllowed (List.replicate (columns-2) [0]) [b.2]).all fun s =>
+        oldestCentres.all fun middle =>
+          decide (centreRows s.reverse middle=none)
+
+/-- Exact finite middle rejection at widths ten through thirteen.
+This statement concerns the defined finite centre evaluator; the
+canonical ordinary-word implication is not asserted in this file. -/
+theorem finite_fourteen_centres_rejected :
+    fourteenCentreCheck 5=true ∧ fourteenCentreCheck 6=true := by
+  constructor
+  · decide +kernel
+  · decide +kernel
+
+/-- Retain the complete supplied path up to the centre cut. -/
+theorem literal_fourteen_short_centre_rejected
+    (columns : Nat) (hcolumns : columns=5 ∨ columns=6)
+    (p : Nat → List State) (xs : Nat → List Nat)
+    (hstart : p 0=fourteenInitial)
+    (hfirst : (xs 0,p 1)∈productStep (p 0) 11)
+    (hsecond : (xs 1,p 2)∈productStep (p 1) 11)
+    (hzeros : ∀ i, i<columns-2 →
+      (xs (2+i),p (2+i+1))∈productStep (p (2+i)) 0)
+    (middle : List Nat) (hcentre : middle∈oldestCentres) :
+    centreRows (p columns).reverse middle=none := by
+  have fin : fourteenCentreCheck columns=true := by
+    rcases hcolumns with rfl | rfl
+    · exact finite_fourteen_centres_rejected.1
+    · exact finite_fourteen_centres_rejected.2
+  have checked : ∀ a, a∈productStep fourteenInitial 11 →
+      ∀ b, b∈productStep a.2 11 →
+      ∀ s, s∈runAllowed (List.replicate (columns-2) [0]) [b.2] →
+      ∀ centre, centre∈oldestCentres → centreRows s.reverse centre=none := by
+    simpa only [fourteenCentreCheck,List.all_eq_true,decide_eq_true_eq] using fin
+  have h0 : (xs 0,p 1)∈productStep fourteenInitial 11 := by
+    simpa only [hstart] using hfirst
+  have zerosOutput : ∀ i, i<(List.replicate (columns-2) [0]).length →
+      (fun _ : Nat => 0) (2+i)∈(List.replicate (columns-2) [0]).getD i [] := by
+    intro i hi
+    rcases hcolumns with rfl | rfl
+    · have bound : i<3 := by simpa only [List.length_replicate] using hi
+      have cases : i=0 ∨ i=1 ∨ i=2 := by omega
+      rcases cases with rfl | rfl | rfl <;> decide
+    · have bound : i<4 := by simpa only [List.length_replicate] using hi
+      have cases : i=0 ∨ i=1 ∨ i=2 ∨ i=3 := by omega
+      rcases cases with rfl | rfl | rfl | rfl <;> decide
+  have zerosStep : ∀ i, i<(List.replicate (columns-2) [0]).length →
+      (xs (2+i),p (2+i+1))∈productStep (p (2+i)) ((fun _ : Nat => 0) (2+i)) := by
+    intro i hi
+    exact hzeros i (by simpa only [List.length_replicate] using hi)
+  have member := allowed_product_prefix_member p xs (fun _ => 0)
+    (List.replicate (columns-2) [0]) 2 [p 2] zerosOutput zerosStep (by simp)
+  have index : 2+(List.replicate (columns-2) [0]).length=columns := by
+    rw [List.length_replicate]
+    rcases hcolumns with rfl | rfl <;> omega
+  rw [index] at member
+  exact checked (xs 0,p 1) h0 (xs 1,p 2) hsecond
+    (p columns) member middle hcentre
+
+#print axioms allowed_product_prefix_member
+#print axioms finite_fourteen_binary_empty
+#print axioms literal_fourteen_binary_impossible
+#print axioms finite_fourteen_centres_rejected
+#print axioms literal_fourteen_short_centre_rejected
+
+end Direct196Overflow.BFourteenBinaryContinuation
