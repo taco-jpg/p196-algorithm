@@ -104,7 +104,7 @@ private theorem shifted_five_last_at_least_three
   have full : window (P++[a]) 1 1 [L] [exitCarry A.reverse 1] []=B++[5] := by
     simpa only [L,←eqA] using whole
   rw [shifted_window_snoc] at full
-  obtain ⟨prefix,last⟩ := append_singleton_inj
+  obtain ⟨wordPrefix,last⟩ := append_singleton_inj
     (window P 1 ((a+1)/10) [(a+exitCarry P 1)%10]
       [exitCarry A.reverse 1] [])
     B (L+(a+1)%10) 5 full
@@ -130,7 +130,7 @@ private theorem shifted_five_last_at_least_three
   obtain ⟨Q,b,word,lastLower⟩ :=
     shifted_terminal_lower P 1 ((a+1)/10) ((a+exitCarry P 1)%10)
       (exitCarry A.reverse 1)
-  exact ⟨Q,b,prefix.symm.trans word,Nat.le_trans lower lastLower⟩
+  exact ⟨Q,b,wordPrefix.symm.trans word,Nat.le_trans lower lastLower⟩
 
 private theorem aligned_zero_positive_last_not_one
     (B C P : List Nat) (b : Nat)
