@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Data-only tests of the exact retained-cache guard; no Lean, Lake, checker or network."""
+import ast
+import copy
+import hashlib
+import json
+import os
+from pathlib import Path
+from types import SimpleNamespace
+
+BASE = Path(__file__).resolve().parent
+SOURCE = (BASE / "run_hosted.py").read_text()
+EXPECTED_SOURCE_SHA256 = "983b38e9893633b354c61cbe0b3be53011ac678112dcdb2d912ce70dec18cd23"
+assert hashlib.sha256(SOURCE.encode()).hexdigest() == EXPECTED_SOURCE_SHA256
+TREE = ast.parse(SOURCE)
+FUNCS = {n.name: n for n in TREE.body if isinstance(n, ast.FunctionDef)}
+assigns = {n.targets[0].id: n.value for n in TREE.body if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)}
+CONTRACT = ast.literal_eval(assigns["UNACCEPTED_BUILD_CACHE_CONTRACT"])
+MODULES = ast.literal_eval(assigns["MODULES"])
+EXEC_TREE = ast.Module(body=[FUNCS[x] for x in ("digest", "require", "write_json", "pin", "inspect_unaccepted_build_cache")], type_ignores=[])
+EXEC_CODE = compile(ast.fix_missing_locations(EXEC_TREE), "exact-retained-cache-functions", "exec")
+RESULTS = []
+
+def ident(raw):
+    return {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + bytes([0]) + raw).hexdigest()}
+
+def write(path, raw):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(raw)
+
+def source_tree(root):
+    return {str(p.relative_to(root)): ident(p.read_bytes()) for p in sorted(root.rglob("*")) if p.is_file()}
+
+def fixture(name):
+    case = BASE / "fixtures" / name
+    assert not case.exists(), "Each synthetic case is original and executes once"
+    root, out = case / "repo", case / "receipts"
+    root.mkdir(parents=True)
+    out.mkdir()
+    contract = copy.deepcopy(CONTRACT)
+    for i, row in enumerate(contract["pairs"]):
+        raw_source = ("-- synthetic source " + str(i) + "\n").encode()
+        obj = ("synthetic unaccepted object " + str(i)).encode()
+        trace = ('{"synthetic":' + str(i) + "}\n").encode()
+        row["source"], row["object"], row["trace"] = ident(raw_source), ident(obj), ident(trace)
+        row["unaccepted_replay_key"] = hashlib.sha256(contract["toolchain"].encode() + obj + trace).hexdigest()
+        write(root / row["source_path"], raw_source)
+        base = root / "lean/.lake/build/lib/lean" / row["module"].replace(".", "/")
+        write(Path(str(base) + ".olean"), obj)
+        write(Path(str(base) + ".trace"), trace)
+    ledger = {"Synthetic.Accepted.One": "old-one", "Synthetic.Accepted.Two": "old-two"}
+    ledger_raw = (json.dumps(ledger, sort_keys=True) + "\n").encode()
+    write(root / "lean/.lake/kernel-replay-ok.json", ledger_raw)
+    contract["original_ledger"] = ident(ledger_raw)
+    contract["original_ledger_entry_count"] = len(ledger)
+    env = {"GITHUB_SHA": "synthetic-distinct-input", "AAEC_CACHE_MATCHED_KEY": contract["exact_cache_key"]}
+    ns = {"hashlib": hashlib, "json": json, "Path": Path, "os": SimpleNamespace(environ=env, replace=os.replace),
+          "ROOT": root, "OUT": out, "MODULES": MODULES, "UNACCEPTED_BUILD_CACHE_CONTRACT": contract}
+    exec(EXEC_CODE, ns)
+    m = {"unaccepted_build_cache": copy.deepcopy(contract), "toolchain": contract["toolchain"],
+         "source_sha256": {row["module"]: row["source"]["sha256"] for row in contract["pairs"]}}
+    return {"root": root, "out": out, "contract": contract, "m": m, "env": env, "ns": ns, "case": case}
+
+def object_path(f, suffix=".olean"):
+    row = f["contract"]["pairs"][0]
+    return Path(str(f["root"] / "lean/.lake/build/lib/lean" / row["module"].replace(".", "/")) + suffix)
+
+def seed_preflight(f):
+    result = f["ns"]["inspect_unaccepted_build_cache"](f["m"], "preflight")
+    assert result["status"] == "PASS"
+    pin = f["ns"]["digest"](f["out"] / "UNACCEPTED_BUILD_CACHE_PREFLIGHT.json")
+    f["ns"]["write_json"]("SOURCE_PREFLIGHT.json", {"input_commit": f["env"]["GITHUB_SHA"],
+        "cache_matched_key": f["contract"]["exact_cache_key"], "unaccepted_build_cache_preflight_sha256": pin})
+
+def mutate_ledger(f, selected=False, update_pin=False):
+    p = f["root"] / "lean/.lake/kernel-replay-ok.json"
+    ledger = json.loads(p.read_bytes())
+    ledger[MODULES[0] if selected else "Synthetic.Additional"] = "synthetic-entry"
+    raw = (json.dumps(ledger, sort_keys=True) + "\n").encode()
+    p.write_bytes(raw)
+    if update_pin:
+        f["contract"]["original_ledger"] = ident(raw)
+        f["contract"]["original_ledger_entry_count"] = len(ledger)
+        f["m"]["unaccepted_build_cache"] = copy.deepcopy(f["contract"])
+
+def wrong_preflight(f, key, value):
+    p = f["out"] / "SOURCE_PREFLIGHT.json"
+    row = json.loads(p.read_bytes())
+    row[key] = value
+    p.write_text(json.dumps(row) + "\n")
+
+def run_case(name, phase="preflight", change=None, expected=False):
+    f = fixture(name)
+    if phase in ("before", "after"):
+        seed_preflight(f)
+    if change:
+        change(f)
+    before = source_tree(f["root"])
+    result = f["ns"]["inspect_unaccepted_build_cache"](f["m"], phase)
+    after = source_tree(f["root"])
+    assert (result["status"] == "PASS") is expected, (name, result)
+    assert result["acceptance"] is False
+    assert result["cache_staging_writes"] == result["ledger_writes"] == 0
+    assert before == after, "Guard mutated source/cache inputs"
+    RESULTS.append({"case": name, "phase": phase, "expected_guard_pass": expected,
+        "actual_status": result["status"], "read_only_cache": before == after,
+        "failed_checks": [k for k, v in result["checks"].items() if not v],
+        "error": result["error"], "original_function_executions": 2 if phase in ("before", "after") else 1})
+    return f
+
+run_case("valid_preflight", expected=True)
+good_before = run_case("valid_before", phase="before", expected=True)
+good = run_case("valid_after_with_new_ledger", phase="after",
+    change=lambda f: mutate_ledger(f, selected=True), expected=True)
+run_case("wrong_cache_key", change=lambda f: f["env"].update(AAEC_CACHE_MATCHED_KEY="different"))
+run_case("missing_cache_key", change=lambda f: f["env"].pop("AAEC_CACHE_MATCHED_KEY"))
+run_case("altered_object", change=lambda f: object_path(f).write_bytes(b"wrong"))
+run_case("altered_trace", change=lambda f: object_path(f, ".trace").write_bytes(b"wrong"))
+run_case("altered_source", change=lambda f: (f["root"] / f["contract"]["pairs"][0]["source_path"]).write_bytes(b"wrong"))
+run_case("wrong_source_map", change=lambda f: f["m"]["source_sha256"].update({f["contract"]["pairs"][0]["module"]: "wrong"}))
+run_case("selected_ledger_entry_matching_hash", change=lambda f: mutate_ledger(f, selected=True, update_pin=True))
+run_case("unrelated_ledger_changed", change=lambda f: mutate_ledger(f))
+run_case("contract_changed", change=lambda f: f["m"]["unaccepted_build_cache"].update(exact_cache_key="wrong"))
+run_case("unknown_phase", phase="invalid")
+run_case("before_wrong_input", phase="before", change=lambda f: wrong_preflight(f, "input_commit", "other"))
+run_case("before_receipt_pin_changed", phase="before", change=lambda f: wrong_preflight(f, "unaccepted_build_cache_preflight_sha256", "wrong"))
+run_case("before_selected_ledger_entry", phase="before", change=lambda f: mutate_ledger(f, selected=True, update_pin=True))
+run_case("after_object_changed", phase="after", change=lambda f: object_path(f).write_bytes(b"wrong"))
+run_case("missing_trace", change=lambda f: object_path(f, ".trace").unlink())
+
+def symlink_object(f):
+    p = object_path(f)
+    target = p.with_name(p.name + ".retained")
+    p.rename(target)
+    p.symlink_to(target.name)
+run_case("symlink_object", change=symlink_object)
+
+def dict_value(function_name, dictionary_name, key):
+    for node in ast.walk(FUNCS[function_name]):
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == dictionary_name for t in node.targets) and isinstance(node.value, ast.Dict):
+            for k, v in zip(node.value.keys, node.value.values):
+                if isinstance(k, ast.Constant) and k.value == key:
+                    return compile(ast.Expression(v), "exact-caller-expression", "eval")
+    raise AssertionError((function_name, dictionary_name, key))
+
+guard_expr = dict_value("verify", "checks", "original_unaccepted_pairs_preserved")
+for a, b in (("PASS", "PASS"), ("PASS", "FAILED_OR_INCOMPLETE"), ("FAILED_OR_INCOMPLETE", "PASS"), ("FAILED_OR_INCOMPLETE", "FAILED_OR_INCOMPLETE")):
+    value = eval(guard_expr, {"cache_before": {"status": a}, "cache_after": {"status": b}})
+    assert value is (a == b == "PASS")
+    RESULTS.append({"case": "caller_guard_" + a + "_" + b, "pass": True})
+
+seed = good_before
+mutate_ledger(seed, selected=True)
+assert seed["ns"]["inspect_unaccepted_build_cache"](seed["m"], "after")["status"] == "PASS"
+names = ["UNACCEPTED_BUILD_CACHE_PREFLIGHT.json", "UNACCEPTED_BUILD_CACHE_BEFORE.json", "UNACCEPTED_BUILD_CACHE_AFTER.json"]
+receipts = {name: seed["ns"]["digest"](seed["out"] / name) for name in names}
+binding = {"unaccepted_build_cache": {"contract": copy.deepcopy(seed["contract"]), "receipt_sha256": receipts}}
+env = dict(seed["ns"], binding=binding)
+receipt_expr = dict_value("finalize", "final_checks", "unaccepted_cache_receipts_unchanged")
+assert eval(receipt_expr, env) is True
+RESULTS.append({"case": "final_receipts_valid", "pass": True})
+for name in names:
+    bad = copy.deepcopy(binding)
+    bad["unaccepted_build_cache"]["receipt_sha256"][name] = "wrong"
+    assert eval(receipt_expr, dict(env, binding=bad)) is False
+    RESULTS.append({"case": "final_receipt_changed_" + name, "pass": True})
+bad = copy.deepcopy(binding)
+bad["unaccepted_build_cache"]["receipt_sha256"].pop(names[0])
+assert eval(receipt_expr, dict(env, binding=bad)) is False
+RESULTS.append({"case": "final_missing_receipt", "pass": True})
+exports = {}
+for row in seed["contract"]["pairs"]:
+    stem = "native_output/" + row["module"].rsplit(".", 1)[1]
+    for suffix, kind in ((".olean", "object"), (".trace", "trace")):
+        exports[stem + suffix] = {k: row[kind][k] for k in ("sha256", "bytes")}
+export_expr = dict_value("finalize", "final_checks", "retained_original_pair_exports")
+assert eval(export_expr, dict(env, exports=exports)) is True
+RESULTS.append({"case": "final_original_exports_valid", "pass": True})
+for rel in exports:
+    bad = copy.deepcopy(exports)
+    bad[rel]["sha256"] = "wrong"
+    assert eval(export_expr, dict(env, exports=bad)) is False
+    RESULTS.append({"case": "final_export_changed_" + rel, "pass": True})
+
+inventory = {str(p.relative_to(BASE)): ident(p.read_bytes()) for p in sorted((BASE / "fixtures").rglob("*")) if p.is_file()}
+report = {"schema": "aaec-unaccepted-cache-synthetic-data-test-v1", "status": "PASS",
+    "helper_identity": ident(SOURCE.encode()), "executed_function_names": ["digest", "require", "write_json", "pin", "inspect_unaccepted_build_cache"],
+    "cases": RESULTS, "case_count": len(RESULTS), "fixture_file_count": len(inventory), "fixture_files": inventory,
+    "qualification": "Synthetic non-Lean byte strings only. The exact guard functions and exact selected caller predicates were executed; no helper lifecycle, Lean, Lake, official checker, network, artifact download, ref or real cache/ledger mutation occurred.",
+    "real_native_calls": 0, "real_cache_or_ledger_writes": 0}
+(BASE / "SYNTHETIC_TEST_RESULT.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+print(json.dumps({"status": report["status"], "cases": len(RESULTS), "fixture_files": len(inventory),
+    "result": ident((BASE / "SYNTHETIC_TEST_RESULT.json").read_bytes())}))

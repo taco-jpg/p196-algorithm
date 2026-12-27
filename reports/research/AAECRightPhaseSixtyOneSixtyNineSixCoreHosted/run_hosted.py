@@ -45,11 +45,11 @@ CAPTURE_CONTRACT = {
 
 UNACCEPTED_BUILD_CACHE_CONTRACT = {
     "schema": "aaec-unaccepted-original-cache-retention-v1",
-    "original_input_commit": "85c6259f248837355b007c2694525e02ed2fc26b",
-    "original_run_id": 52035087760,
-    "original_job_id": 160890500058,
+    "original_input_commit": "87747387c4987f66c18f29eb22694218769eac35",
+    "original_run_id": 52039905180,
+    "original_job_id": 160905953933,
     "original_attempt": 1,
-    "exact_cache_key": "lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-85c6259f248837355b007c2694525e02ed2fc26b-52035087760-1",
+    "exact_cache_key": "lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-87747387c4987f66c18f29eb22694218769eac35-52039905180-1",
     "toolchain": "leanprover/lean4:v4.19.0",
     "original_ledger": {
         "git_blob": "6a522900c15bc4327ca74fb395620b2d99a73928",
@@ -58,19 +58,19 @@ UNACCEPTED_BUILD_CACHE_CONTRACT = {
     },
     "original_ledger_entry_count": 186,
     "original_pair_publication": {
-        "sha256": "c6f78d1b6e418950d9ccd7148ebedb27f13834778cc0b9094402bd14574d9d89",
-        "bytes": 11279,
-        "git_blob": "236b8b7dc679db173fd252adabefc1e2d4812364"
+        "sha256": "c54ee170c880d7d5917029cacc5f88d864588d87772932e62bc3e33fef987a2d",
+        "bytes": 7903,
+        "git_blob": "972714590969a476a75a2564a55127b424f3bf48"
     },
     "original_raw_review": {
-        "sha256": "3b2f288443c8aa9225321459e254f8a088c6112357aa2fc2562b6707a8130e30",
-        "bytes": 22427,
-        "git_blob": "c68eda16f535a1e57a510dea86f4e50bc35b3728"
+        "sha256": "43e9b87e7bad40fdfc58da8671b031ba2da92c1a3a35e00fc28a2c1283b35f4e",
+        "bytes": 37180,
+        "git_blob": "50f48be2ff4fc9a4b26d32e4999faefaf916297b"
     },
     "original_terminal": {
-        "sha256": "23bddd0f7ddc58b0d9a4e8f75815278bc2ee573826b2fc9a01af184283f1cd54",
-        "bytes": 37173,
-        "git_blob": "9402e3b329aaf7d3eb13fefbaa2a6c5fbc674d00"
+        "sha256": "b5e415a368493ce22d70beebacb96e0b0117383162310bb54a479cd67bfd4c4e",
+        "bytes": 48581,
+        "git_blob": "f2c0ae62254cd4d943534dc4b062c2b250aa7110"
     },
     "pairs": [
         {
@@ -112,6 +112,26 @@ UNACCEPTED_BUILD_CACHE_CONTRACT = {
                 "bytes": 835
             },
             "unaccepted_replay_key": "146e7d5f2513f91db99f37e41ecd2e1b84ae402195a14517da33bcf4e4e5f345"
+        },
+        {
+            "module": "P196.UniformCapGluing.RightPhaseSixtyNineHeadSelection",
+            "source_path": "lean/P196/UniformCapGluing/RightPhaseSixtyNineHeadSelection.lean",
+            "source": {
+                "git_blob": "18609914559d4ea30c0301974a34908375117c97",
+                "sha256": "6d884e2738bf13d03c06bddb72bbca8e9f4aad4fc0b38bc6e60ed880a659303b",
+                "bytes": 11669
+            },
+            "object": {
+                "git_blob": "e420a0f292ae9a4c6e9e9e27c9eb3b8ab1df966f",
+                "sha256": "31fe9ba3cab399ce685dce2b18aae499fe7972b3e3bb6453016323da1d1578e5",
+                "bytes": 4159888
+            },
+            "trace": {
+                "git_blob": "54b1cf73150208e2ebac3f6e37ecc6c92e812a94",
+                "sha256": "f08730dd0932cc24d709d01749cb6f496d7a128ef10c8451137df7d1dcd1634e",
+                "bytes": 1047
+            },
+            "unaccepted_replay_key": "c3e5009762f78f947ad5c6e88e94ddf4fe305920cf7d9119365022bcee1387cb"
         }
     ],
     "expected_selected_ledger_entries_before": 0,
@@ -120,7 +140,7 @@ UNACCEPTED_BUILD_CACHE_CONTRACT = {
     "canonical_endpoint_inventories_required": 10,
     "staging": "Only the genuine original actions/cache entry is restored. This controller reads and verifies original files; it does not insert objects, traces or ledger entries.",
     "missing_or_mismatched_cache": "Fail before the canonical invocation. No fallback cache, archive acquisition or fabricated ledger.",
-    "acceptance": "The two retained pairs remain unaccepted until all original canonical gates and six fresh official replays succeed."
+    "acceptance": "The three retained pairs remain unaccepted until all original canonical gates and six fresh official replays succeed."
 }
 
 def digest(path):
@@ -283,7 +303,7 @@ def inspect_unaccepted_build_cache(m, phase):
             pin(ledger_path, contract["original_ledger"])
             checks["original_ledger_entry_count"] = len(ledger) == contract["original_ledger_entry_count"]
             checks["no_selected_ledger_entries"] = not (set(MODULES) & set(ledger))
-        checks["exact_pair_count"] = len(pairs) == len(contract["pairs"]) == 2
+        checks["exact_pair_count"] = len(pairs) == len(contract["pairs"]) == 3
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
         error = type(exc).__name__ + ": " + str(exc)
     result = {"status": "PASS" if checks and all(checks.values()) and error is None else "FAILED_OR_INCOMPLETE",
@@ -293,7 +313,7 @@ def inspect_unaccepted_build_cache(m, phase):
         "cache_matched_key": matched_key, "checks": checks, "files": files,
         "pairs": pairs, "selected_ledger_entries": ledger_entries, "error": error,
         "acceptance": False, "cache_staging_writes": 0, "ledger_writes": 0,
-        "scope": "Read-only identity check of two original unaccepted cache pairs. No replay or admission is performed."}
+        "scope": "Read-only identity check of three original unaccepted cache pairs. No replay or admission is performed."}
     write_json(names.get(phase, "UNACCEPTED_BUILD_CACHE_INVALID.json"), result)
     return result
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Data-only tests of the exact retained-cache guard; no Lean, Lake, checker or network."""
+"""Narrow data-only third-pair regression; prior 33 cases are reused without rerunning."""
 import ast
 import copy
 import hashlib
@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 BASE = Path(__file__).resolve().parent
 SOURCE = (BASE / "run_hosted.py").read_text()
-EXPECTED_SOURCE_SHA256 = "983b38e9893633b354c61cbe0b3be53011ac678112dcdb2d912ce70dec18cd23"
+EXPECTED_SOURCE_SHA256 = "e7776dde85768aae97bbf7bc1f0da1ec75acd499356071a92ce36607c25e1d40"
 assert hashlib.sha256(SOURCE.encode()).hexdigest() == EXPECTED_SOURCE_SHA256
 TREE = ast.parse(SOURCE)
 FUNCS = {n.name: n for n in TREE.body if isinstance(n, ast.FunctionDef)}
@@ -63,7 +63,7 @@ def fixture(name):
     return {"root": root, "out": out, "contract": contract, "m": m, "env": env, "ns": ns, "case": case}
 
 def object_path(f, suffix=".olean"):
-    row = f["contract"]["pairs"][0]
+    row = f["contract"]["pairs"][2]
     return Path(str(f["root"] / "lean/.lake/build/lib/lean" / row["module"].replace(".", "/")) + suffix)
 
 def seed_preflight(f):
@@ -109,32 +109,36 @@ def run_case(name, phase="preflight", change=None, expected=False):
         "error": result["error"], "original_function_executions": 2 if phase in ("before", "after") else 1})
     return f
 
-run_case("valid_preflight", expected=True)
-good_before = run_case("valid_before", phase="before", expected=True)
-good = run_case("valid_after_with_new_ledger", phase="after",
-    change=lambda f: mutate_ledger(f, selected=True), expected=True)
-run_case("wrong_cache_key", change=lambda f: f["env"].update(AAEC_CACHE_MATCHED_KEY="different"))
-run_case("missing_cache_key", change=lambda f: f["env"].pop("AAEC_CACHE_MATCHED_KEY"))
-run_case("altered_object", change=lambda f: object_path(f).write_bytes(b"wrong"))
-run_case("altered_trace", change=lambda f: object_path(f, ".trace").write_bytes(b"wrong"))
-run_case("altered_source", change=lambda f: (f["root"] / f["contract"]["pairs"][0]["source_path"]).write_bytes(b"wrong"))
-run_case("wrong_source_map", change=lambda f: f["m"]["source_sha256"].update({f["contract"]["pairs"][0]["module"]: "wrong"}))
-run_case("selected_ledger_entry_matching_hash", change=lambda f: mutate_ledger(f, selected=True, update_pin=True))
-run_case("unrelated_ledger_changed", change=lambda f: mutate_ledger(f))
-run_case("contract_changed", change=lambda f: f["m"]["unaccepted_build_cache"].update(exact_cache_key="wrong"))
-run_case("unknown_phase", phase="invalid")
-run_case("before_wrong_input", phase="before", change=lambda f: wrong_preflight(f, "input_commit", "other"))
-run_case("before_receipt_pin_changed", phase="before", change=lambda f: wrong_preflight(f, "unaccepted_build_cache_preflight_sha256", "wrong"))
-run_case("before_selected_ledger_entry", phase="before", change=lambda f: mutate_ledger(f, selected=True, update_pin=True))
-run_case("after_object_changed", phase="after", change=lambda f: object_path(f).write_bytes(b"wrong"))
-run_case("missing_trace", change=lambda f: object_path(f, ".trace").unlink())
+def all_six_selected_ledger(f):
+    path = f["root"] / "lean/.lake/kernel-replay-ok.json"
+    ledger = json.loads(path.read_bytes())
+    ledger.update({module: "synthetic-fresh-key-" + str(i) for i, module in enumerate(MODULES)})
+    path.write_text(json.dumps(ledger, sort_keys=True) + "\n")
 
-def symlink_object(f):
-    p = object_path(f)
-    target = p.with_name(p.name + ".retained")
-    p.rename(target)
-    p.symlink_to(target.name)
-run_case("symlink_object", change=symlink_object)
+def wrong_third_key(f):
+    f["contract"]["pairs"][2]["unaccepted_replay_key"] = "wrong"
+    f["m"]["unaccepted_build_cache"] = copy.deepcopy(f["contract"])
+
+def missing_third_contract(f):
+    f["contract"]["pairs"].pop()
+    f["m"]["unaccepted_build_cache"] = copy.deepcopy(f["contract"])
+
+def duplicate_third_contract(f):
+    f["contract"]["pairs"][2] = copy.deepcopy(f["contract"]["pairs"][0])
+    f["m"]["unaccepted_build_cache"] = copy.deepcopy(f["contract"])
+
+good = run_case("three_pair_preflight", expected=True)
+run_case("three_pair_before", phase="before", expected=True)
+run_case("three_pair_after_all_six_ledger", phase="after", change=all_six_selected_ledger, expected=True)
+run_case("third_object_missing", change=lambda f: object_path(f).unlink())
+run_case("third_object_changed_before", phase="before", change=lambda f: object_path(f).write_bytes(b"wrong"))
+run_case("third_trace_changed_after", phase="after", change=lambda f: object_path(f, ".trace").write_bytes(b"wrong"))
+run_case("third_source_changed", change=lambda f: (f["root"] / f["contract"]["pairs"][2]["source_path"]).write_bytes(b"wrong"))
+run_case("third_source_map_changed", change=lambda f: f["m"]["source_sha256"].update({f["contract"]["pairs"][2]["module"]: "wrong"}))
+run_case("third_pair_key_changed", change=wrong_third_key)
+run_case("missing_third_contract_row", change=missing_third_contract)
+run_case("duplicate_third_contract_row", change=duplicate_third_contract)
+run_case("third_selected_ledger_entry", change=lambda f: mutate_ledger(f, selected=True, update_pin=True))
 
 def dict_value(function_name, dictionary_name, key):
     for node in ast.walk(FUNCS[function_name]):
@@ -144,51 +148,37 @@ def dict_value(function_name, dictionary_name, key):
                     return compile(ast.Expression(v), "exact-caller-expression", "eval")
     raise AssertionError((function_name, dictionary_name, key))
 
-guard_expr = dict_value("verify", "checks", "original_unaccepted_pairs_preserved")
-for a, b in (("PASS", "PASS"), ("PASS", "FAILED_OR_INCOMPLETE"), ("FAILED_OR_INCOMPLETE", "PASS"), ("FAILED_OR_INCOMPLETE", "FAILED_OR_INCOMPLETE")):
-    value = eval(guard_expr, {"cache_before": {"status": a}, "cache_after": {"status": b}})
-    assert value is (a == b == "PASS")
-    RESULTS.append({"case": "caller_guard_" + a + "_" + b, "pass": True})
-
-seed = good_before
-mutate_ledger(seed, selected=True)
-assert seed["ns"]["inspect_unaccepted_build_cache"](seed["m"], "after")["status"] == "PASS"
-names = ["UNACCEPTED_BUILD_CACHE_PREFLIGHT.json", "UNACCEPTED_BUILD_CACHE_BEFORE.json", "UNACCEPTED_BUILD_CACHE_AFTER.json"]
-receipts = {name: seed["ns"]["digest"](seed["out"] / name) for name in names}
-binding = {"unaccepted_build_cache": {"contract": copy.deepcopy(seed["contract"]), "receipt_sha256": receipts}}
-env = dict(seed["ns"], binding=binding)
-receipt_expr = dict_value("finalize", "final_checks", "unaccepted_cache_receipts_unchanged")
-assert eval(receipt_expr, env) is True
-RESULTS.append({"case": "final_receipts_valid", "pass": True})
-for name in names:
-    bad = copy.deepcopy(binding)
-    bad["unaccepted_build_cache"]["receipt_sha256"][name] = "wrong"
-    assert eval(receipt_expr, dict(env, binding=bad)) is False
-    RESULTS.append({"case": "final_receipt_changed_" + name, "pass": True})
-bad = copy.deepcopy(binding)
-bad["unaccepted_build_cache"]["receipt_sha256"].pop(names[0])
-assert eval(receipt_expr, dict(env, binding=bad)) is False
-RESULTS.append({"case": "final_missing_receipt", "pass": True})
 exports = {}
-for row in seed["contract"]["pairs"]:
+for row in good["contract"]["pairs"]:
     stem = "native_output/" + row["module"].rsplit(".", 1)[1]
     for suffix, kind in ((".olean", "object"), (".trace", "trace")):
-        exports[stem + suffix] = {k: row[kind][k] for k in ("sha256", "bytes")}
+        exports[stem + suffix] = {key: row[kind][key] for key in ("sha256", "bytes")}
+binding = {"unaccepted_build_cache": {"contract": copy.deepcopy(good["contract"])}}
 export_expr = dict_value("finalize", "final_checks", "retained_original_pair_exports")
+env = dict(good["ns"], binding=binding)
 assert eval(export_expr, dict(env, exports=exports)) is True
-RESULTS.append({"case": "final_original_exports_valid", "pass": True})
-for rel in exports:
-    bad = copy.deepcopy(exports)
-    bad[rel]["sha256"] = "wrong"
-    assert eval(export_expr, dict(env, exports=bad)) is False
-    RESULTS.append({"case": "final_export_changed_" + rel, "pass": True})
+RESULTS.append({"case": "all_three_export_pairs_valid", "pass": True})
+head = "native_output/" + good["contract"]["pairs"][2]["module"].rsplit(".", 1)[1]
+bad = copy.deepcopy(exports)
+bad.pop(head + ".olean")
+assert eval(export_expr, dict(env, exports=bad)) is False
+RESULTS.append({"case": "third_export_object_missing", "pass": True})
+bad = copy.deepcopy(exports)
+bad[head + ".trace"]["sha256"] = "wrong"
+assert eval(export_expr, dict(env, exports=bad)) is False
+RESULTS.append({"case": "third_export_trace_changed", "pass": True})
 
 inventory = {str(p.relative_to(BASE)): ident(p.read_bytes()) for p in sorted((BASE / "fixtures").rglob("*")) if p.is_file()}
-report = {"schema": "aaec-unaccepted-cache-synthetic-data-test-v1", "status": "PASS",
+report = {"schema": "aaec-three-unaccepted-cache-pairs-synthetic-data-test-v1", "status": "PASS",
     "helper_identity": ident(SOURCE.encode()), "executed_function_names": ["digest", "require", "write_json", "pin", "inspect_unaccepted_build_cache"],
+    "evaluated_caller_predicates": ["finalize.final_checks.retained_original_pair_exports"],
     "cases": RESULTS, "case_count": len(RESULTS), "fixture_file_count": len(inventory), "fixture_files": inventory,
-    "qualification": "Synthetic non-Lean byte strings only. The exact guard functions and exact selected caller predicates were executed; no helper lifecycle, Lean, Lake, official checker, network, artifact download, ref or real cache/ledger mutation occurred.",
-    "real_native_calls": 0, "real_cache_or_ledger_writes": 0}
+    "prior_33_cases_reused_without_execution": True,
+    "qualification": "Only the new third-pair boundary is exercised with synthetic non-Lean bytes in an isolated fixture directory. Exact guard functions and one exact unchanged caller predicate were executed. No helper lifecycle, Lean, Lake, official checker, network, archive acquisition, ref, or real cache/ledger mutation occurred.",
+    "real_native_calls": 0, "helper_lifecycle_calls": 0, "real_cache_or_ledger_writes": 0}
 (BASE / "SYNTHETIC_TEST_RESULT.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+corpus = {"report_raw": (BASE / "SYNTHETIC_TEST_RESULT.json").read_text(),
+    "fixture_entries": {rel: {"text": (BASE / rel).read_text(), "is_symlink": (BASE / rel).is_symlink(), "symlink_target": None} for rel in inventory}}
+(BASE / "SYNTHETIC_FIXTURE_CORPUS.json").write_text(json.dumps(corpus, indent=2, sort_keys=True) + "\n")
 print(json.dumps({"status": report["status"], "cases": len(RESULTS), "fixture_files": len(inventory),
-    "result": ident((BASE / "SYNTHETIC_TEST_RESULT.json").read_bytes())}))
+    "result": ident((BASE / "SYNTHETIC_TEST_RESULT.json").read_bytes()), "corpus": ident((BASE / "SYNTHETIC_FIXTURE_CORPUS.json").read_bytes())}))

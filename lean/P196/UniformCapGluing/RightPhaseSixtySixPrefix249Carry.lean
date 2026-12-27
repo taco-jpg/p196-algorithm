@@ -381,6 +381,7 @@ theorem right228_phase69_prefix12310_impossible
   simp only [outer72,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Nat.add_zero] at second73
   have remB72 : (B 72)%10=B 72 := Nat.mod_eq_of_lt (by omega)
   rw [remB72] at second73
+  change B 72+2=B 73 at second73
   have b73eq : B 73=9+Q71 := by omega
   have third73 := out73.2.2
   change (C 72+(B 72)/10)%10+(B 72+Q72)%10=C 73 at third73

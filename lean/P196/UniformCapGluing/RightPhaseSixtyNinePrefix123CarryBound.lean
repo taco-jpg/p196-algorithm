@@ -200,6 +200,7 @@ theorem right228_phase71_prefix1013_third_selection
   simp only [outer72,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Nat.add_zero] at second73
   have remB72 : (B 72)%10=B 72 := Nat.mod_eq_of_lt (by omega)
   rw [remB72] at second73
+  change B 72+2=B 73 at second73
   have b73eq : B 73=9+Q71 := by omega
   have third73 := out73.2.2
   change (C 72+(B 72)/10)%10+(B 72+Q72)%10=C 73 at third73
@@ -243,7 +244,15 @@ theorem right228_phase71_prefix1013_third_selection
   have exactQ71 : (C 71+K 71)/10=0 := zeroQ71
   have exactQ72 : Q72=(C 72+K 72)/10 := rfl
   change C 71=0 ∨ (C 71=4 ∧ K 71=1) ∨ (C 71=5 ∧ K 71=0)
-  omega
+  have c71small : C 71≤9 := by omega
+  have casesC71 : C 71=0 ∨ C 71=1 ∨ C 71=2 ∨ C 71=3 ∨ C 71=4 ∨
+      C 71=5 ∨ C 71=6 ∨ C 71=7 ∨ C 71=8 ∨ C 71=9 := by omega
+  have casesK71 : K 71=0 ∨ K 71=1 := by omega
+  dsimp only [Q71,Q72] at c73eq
+  rcases casesC71 with hc|hc|hc|hc|hc|hc|hc|hc|hc|hc <;>
+    rcases casesK71 with hk|hk <;>
+      simp_all only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,
+        Nat.add_zero,Nat.zero_add] <;> omega
 
 /-- Original actual69 pair[12,3] forces its third plus actual suffix carry below10. -/
 theorem right228_phase69_prefix123_third_carry_bound
