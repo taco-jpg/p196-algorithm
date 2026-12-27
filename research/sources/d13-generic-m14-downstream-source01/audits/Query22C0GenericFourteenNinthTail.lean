@@ -1,0 +1,1 @@
+#print axioms UniformSixRelaxationProbe.Query22C0GenericFourteenNinthTail.fourteen_ninth_tail_core

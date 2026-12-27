@@ -1,0 +1,1 @@
+#print axioms UniformSixRelaxationProbe.Query22C0GenericFourteenTerminalPorts.fourteen_terminal_ports_core
