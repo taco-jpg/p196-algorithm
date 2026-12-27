@@ -349,7 +349,9 @@ def validate_prior_normalization57(packet, pins, files):
     need(original["head"] == preservation["head"] and original["run"] == 52044631773
          and original["job"] == 160921217986 and original["attempt"] == 1
          and original["LOG"]["attempts"] == 1 and original["LOG"]["status"] == "COMPLETE_CLOSED_WHOLE_LOG_SAVED"
-         and original["ART"] == {"attempts":0,"status":"UNREQUESTED"}
+         and original["ART"] == {"attempts":0,"status":"UNREQUESTED",
+             "artifact_id":17950355501,"metadata_bytes":48703124,
+             "metadata_sha256":"6f266615a9fa88be277b0da1f7c457e8d4e93f64cbffe78670c9baed51f676da"}
          and original["aggregate_conclusion"] == "failure"
          and run["schema"] == "p196-r64-seventeenth-normalization-native-v1-receipt"
          and run["source_commit"] == preservation["head"] and run["scope"] == SCOPE
