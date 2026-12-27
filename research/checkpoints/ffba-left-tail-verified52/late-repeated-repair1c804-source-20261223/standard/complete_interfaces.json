@@ -1,0 +1,431 @@
+[
+  {
+    "name": "Lean.Parser.Tactic.simpAll",
+    "source_file": "standard/Init/Tactics.lean",
+    "source_pin": {
+      "bytes": 79679,
+      "sha256": "ff9ce5f23f02a99bd4296cccee7829cd8194e779741100be3baffb701649a8d0",
+      "git_blob_computed": "9e6cd0481e279cbe64487714c4302317c99cc463"
+    },
+    "text": "syntax (name := simpAll) \"simp_all\" optConfig (discharger)? (&\" only\")?\n  (\" [\" withoutPosition((simpErase <|> simpLemma),*,?) \"]\")? : tactic",
+    "bytes": 141,
+    "sha256": "0e3ddc0cce2599657710d269d2854ea580e706f67f0139aa50c840db6ccaf269",
+    "git_blob_computed": "65f9f2669cf09d0c20b91ec5ed998347c6286841"
+  },
+  {
+    "name": "Lean.Elab.Tactic.evalSimpAll",
+    "source_file": "standard/Lean/Elab/Tactic/Simp.lean",
+    "source_pin": {
+      "bytes": 23207,
+      "sha256": "d5a79cc41b47ec9b6bf32160e1fc529ecf7dbc2238684b5122386f63fae9476c",
+      "git_blob_computed": "8f28d10863c93a051886170d63a63cef9f6274c9"
+    },
+    "text": "@[builtin_tactic Lean.Parser.Tactic.simpAll] def evalSimpAll : Tactic := fun stx => withMainContext do withSimpDiagnostics do\n  let { ctx, simprocs, .. } ← mkSimpContext stx (eraseLocal := true) (kind := .simpAll) (ignoreStarArg := true)\n  let (result?, stats) ← simpAll (← getMainGoal) ctx (simprocs := simprocs)\n  match result? with\n  | none => replaceMainGoal []\n  | some mvarId => replaceMainGoal [mvarId]\n  if tactic.simp.trace.get (← getOptions) then\n    traceSimpCall stx stats.usedTheorems\n  return stats.diag",
+    "bytes": 525,
+    "sha256": "68c629ebefe5981d4d38d4c563e54d9ed4f023b6114179764c464dc0e8573460",
+    "git_blob_computed": "2b9d6d9a893571ce47d4bde6183d0f191df84598"
+  },
+  {
+    "name": "Lean.Elab.Tactic.mkSimpContext",
+    "source_file": "standard/Lean/Elab/Tactic/Simp.lean",
+    "source_pin": {
+      "bytes": 23207,
+      "sha256": "d5a79cc41b47ec9b6bf32160e1fc529ecf7dbc2238684b5122386f63fae9476c",
+      "git_blob_computed": "8f28d10863c93a051886170d63a63cef9f6274c9"
+    },
+    "text": "def mkSimpContext (stx : Syntax) (eraseLocal : Bool) (kind := SimpKind.simp)\n    (ignoreStarArg : Bool := false) (simpTheorems : CoreM SimpTheorems := getSimpTheorems) :\n    TacticM MkSimpContextResult := do\n  if !stx[2].isNone then\n    if kind == SimpKind.simpAll then\n      throwError \"'simp_all' tactic does not support 'discharger' option\"\n    if kind == SimpKind.dsimp then\n      throwError \"'dsimp' tactic does not support 'discharger' option\"\n  let dischargeWrapper ← mkDischargeWrapper stx[2]\n  let simpOnly := !stx[simpOnlyPos].isNone\n  let simpTheorems ← if simpOnly then\n    simpOnlyBuiltins.foldlM (·.addConst ·) ({} : SimpTheorems)\n  else\n    simpTheorems\n  let simprocs ← if simpOnly then pure {} else Simp.getSimprocs\n  let congrTheorems ← getSimpCongrTheorems\n  let ctx ← Simp.mkContext\n     (config := (← elabSimpConfig stx[1] (kind := kind)))\n     (simpTheorems := #[simpTheorems])\n     congrTheorems\n  let r ← elabSimpArgs stx[4] (eraseLocal := eraseLocal) (kind := kind) (simprocs := #[simprocs]) ctx\n  if !r.starArg || ignoreStarArg then\n    return { r with dischargeWrapper }\n  else\n    let ctx := r.ctx\n    let simprocs := r.simprocs\n    let mut simpTheorems := ctx.simpTheorems\n    /-\n    When using `zetaDelta := false`, we do not expand let-declarations when using `[*]`.\n    Users must explicitly include it in the list.\n    -/\n    let hs ← getPropHyps\n    for h in hs do\n      unless simpTheorems.isErased (.fvar h) do\n        simpTheorems ← simpTheorems.addTheorem (.fvar h) (← h.getDecl).toExpr (config := ctx.indexConfig)\n    let ctx := ctx.setSimpTheorems simpTheorems\n    return { ctx, simprocs, dischargeWrapper }",
+    "bytes": 1669,
+    "sha256": "79b3a60ad1e57d84c522b6f8634c7942cd1c09d8f800608cdaf040c32153aff5",
+    "git_blob_computed": "9809f0958557d4d856dc3b800de0a61451b5e4bf"
+  },
+  {
+    "name": "Lean.Meta.SimpAll.initEntries",
+    "source_file": "standard/Lean/Meta/Tactic/Simp/SimpAll.lean",
+    "source_pin": {
+      "bytes": 6166,
+      "sha256": "0a1feb877019672b16496e0b24bb029295efe594bf92d1566e5624834905b50d",
+      "git_blob_computed": "cefc68f5703cfb0f7b5086339b2b2e6328c4ba48"
+    },
+    "text": "private def initEntries : M Unit := do\n  let hs ←  (← get).mvarId.withContext do getPropHyps\n  let hsNonDeps ← (← get).mvarId.getNondepPropHyps\n  let mut simpThms := (← get).ctx.simpTheorems\n  for h in hs do\n    unless simpThms.isErased (.fvar h) do\n      let localDecl ← h.getDecl\n      let proof  := localDecl.toExpr\n      let ctx := (← get).ctx\n      simpThms ← simpThms.addTheorem (.fvar h) proof (config := ctx.indexConfig)\n      modify fun s => { s with ctx := s.ctx.setSimpTheorems simpThms }\n      if hsNonDeps.contains h then\n        -- We only simplify nondependent hypotheses\n        let type ← instantiateMVars localDecl.type\n        let entry : Entry := { fvarId := h, userName := localDecl.userName, id := .fvar h, origType := type, type, proof }\n        modify fun s => { s with entries := s.entries.push entry }",
+    "bytes": 845,
+    "sha256": "38d7bbf0db4cb13c2870d453c60c5144eb5481cecd52f830e0702ca10bc03dff",
+    "git_blob_computed": "a220ee9e3c209136b50771bd4134b213cedebc75"
+  },
+  {
+    "name": "Lean.Meta.SimpAll.loop",
+    "source_file": "standard/Lean/Meta/Tactic/Simp/SimpAll.lean",
+    "source_pin": {
+      "bytes": 6166,
+      "sha256": "0a1feb877019672b16496e0b24bb029295efe594bf92d1566e5624834905b50d",
+      "git_blob_computed": "cefc68f5703cfb0f7b5086339b2b2e6328c4ba48"
+    },
+    "text": "private partial def loop : M Bool := do\n  modify fun s => { s with modified := false }\n  let simprocs := (← get).simprocs\n  -- simplify entries\n  let entries := (← get).entries\n  for h : i in [:entries.size] do\n    let entry := entries[i]\n    let ctx := (← get).ctx\n    -- We disable the current entry to prevent it to be simplified to `True`\n    let simpThmsWithoutEntry := (← getSimpTheorems).eraseTheorem entry.id\n    let ctx := ctx.setSimpTheorems simpThmsWithoutEntry\n    let (r, stats) ← simpStep (← get).mvarId entry.proof entry.type ctx simprocs (stats := { (← get) with })\n    modify fun s => { s with usedTheorems := stats.usedTheorems, diag := stats.diag }\n    match r with\n    | none => return true -- closed the goal\n    | some (proofNew, typeNew) =>\n      unless typeNew == entry.type do\n        /- We must erase the `id` for the simplified theorem. Otherwise,\n           the previous versions can be used to self-simplify the new version. For example, suppose we have\n           ```\n            x : Nat\n            h : x ≠ 0\n            ⊢ Unit\n           ```\n           In the first round, `h : x ≠ 0` is simplified to `h : ¬ x = 0`.\n\n           It is also important for avoiding identical hypotheses to simplify each other to `True`.\n           Example\n           ```\n           ...\n           h₁ : p a\n           h₂ : p a\n           ⊢ q a\n           ```\n           `h₁` is first simplified to `True`. If we don't remove `h₁` from the set of simp theorems, it will\n           be used to simplify `h₂` to `True` and information is lost.\n\n           We must use `mkExpectedTypeHint` because `inferType proofNew` may not be equal to `typeNew` when\n           we have theorems marked with `rfl`.\n        -/\n        trace[Meta.Tactic.simp.all] \"entry.id: {← ppOrigin entry.id}, {entry.type} => {typeNew}\"\n        let mut simpThmsNew := (← getSimpTheorems).eraseTheorem (.fvar entry.fvarId)\n        let idNew ← mkFreshId\n        simpThmsNew ← simpThmsNew.addTheorem (.other idNew) (← mkExpectedTypeHint proofNew typeNew) (config := ctx.indexConfig)\n        modify fun s => { s with\n          modified         := true\n          ctx              := ctx.setSimpTheorems simpThmsNew\n          entries[i]       := { entry with type := typeNew, proof := proofNew, id := .other idNew }\n        }\n  -- simplify target\n  let mvarId := (← get).mvarId\n  let (r, stats) ← simpTarget mvarId (← get).ctx simprocs (stats := { (← get) with })\n  modify fun s => { s with usedTheorems := stats.usedTheorems, diag := stats.diag }\n  match r with\n  | none => return true\n  | some mvarIdNew =>\n    unless mvarId == mvarIdNew do\n      modify fun s => { s with\n        modified := true\n        mvarId   := mvarIdNew\n      }\n  if (← get).modified then\n    loop\n  else\n    return false",
+    "bytes": 2822,
+    "sha256": "3516106f94ac3e04d70afefa946c031b385d9122ce10442812ecd3581a640d7e",
+    "git_blob_computed": "61666bcb8eb450ea2d2a8618cac7781fcfcf7652"
+  },
+  {
+    "name": "Lean.Meta.SimpAll.main",
+    "source_file": "standard/Lean/Meta/Tactic/Simp/SimpAll.lean",
+    "source_pin": {
+      "bytes": 6166,
+      "sha256": "0a1feb877019672b16496e0b24bb029295efe594bf92d1566e5624834905b50d",
+      "git_blob_computed": "cefc68f5703cfb0f7b5086339b2b2e6328c4ba48"
+    },
+    "text": "def main : M (Option MVarId) := do\n  initEntries\n  if (← loop) then\n    return none -- close the goal\n  else\n    let mvarId := (← get).mvarId\n    -- Prior to #2334, the logic here was to re-assert all hypotheses and call `tryClearMany` on them all.\n    -- This had the effect that the order of hypotheses was sometimes modified, whether or not any where simplified.\n    -- Now we only re-assert the first modified hypothesis,\n    -- along with all subsequent hypotheses, so as to preserve the order of hypotheses.\n    let mut toAssert := #[]\n    let mut toClear := #[]\n    let mut modified := false\n    for e in (← get).entries do\n      if e.type.isTrue then\n        -- Do not assert `True` hypotheses\n        toClear := toClear.push e.fvarId\n      else if modified || e.type != e.origType then\n        toClear := toClear.push e.fvarId\n        toAssert := toAssert.push { userName := e.userName, type := e.type, value := e.proof }\n        modified := true\n    let (_, mvarId) ← mvarId.assertHypotheses toAssert\n    mvarId.tryClearMany toClear",
+    "bytes": 1050,
+    "sha256": "ee62eb8486a094e27e37e485774a05652aa33401bd4dcc16be470b584c3c6ff3",
+    "git_blob_computed": "df6adde0350da753e4af85909aaec4699e9ec2ee"
+  },
+  {
+    "name": "Lean.Meta.simpAll",
+    "source_file": "standard/Lean/Meta/Tactic/Simp/SimpAll.lean",
+    "source_pin": {
+      "bytes": 6166,
+      "sha256": "0a1feb877019672b16496e0b24bb029295efe594bf92d1566e5624834905b50d",
+      "git_blob_computed": "cefc68f5703cfb0f7b5086339b2b2e6328c4ba48"
+    },
+    "text": "def simpAll (mvarId : MVarId) (ctx : Simp.Context) (simprocs : SimprocsArray := #[]) (stats : Stats := {}) : MetaM (Option MVarId × Stats) := do\n  mvarId.withContext do\n    let (r, s) ← SimpAll.main.run { stats with mvarId, ctx, simprocs }\n    if let .some mvarIdNew := r then\n      if ctx.config.failIfUnchanged && mvarId == mvarIdNew then\n        throwError \"simp_all made no progress\"\n    return (r, { s with })",
+    "bytes": 417,
+    "sha256": "6c77267a77854efbea1773c95e3a1f2dc805690bdcd009dd76009118318e3d12",
+    "git_blob_computed": "a739ae9141467ef355b471036072bc6f6abfda34"
+  },
+  {
+    "name": "Nat.reduceBin",
+    "source_file": "standard/Lean/Meta/Tactic/Simp/BuiltinSimprocs/Nat.lean",
+    "source_pin": {
+      "bytes": 15869,
+      "sha256": "3f5242bbc37015bd2b92e8ca6a1688b543950cb41c21e53d76d035ed637b8fe5",
+      "git_blob_computed": "0e3ee007562cd49fafd07cd99beb33ccd24f9845"
+    },
+    "text": "@[inline] def reduceBin (declName : Name) (arity : Nat) (op : Nat → Nat → Nat) (e : Expr) : SimpM DStep := do\n  unless e.isAppOfArity declName arity do return .continue\n  let some n ← fromExpr? e.appFn!.appArg! | return .continue\n  let some m ← fromExpr? e.appArg! | return .continue\n  return .done <| toExpr (op n m)",
+    "bytes": 325,
+    "sha256": "854b94794caedd681c0a5f84a67ec75eaec11ac4139dce27a9c3fca0a69abeed",
+    "git_blob_computed": "678041e97978b53ac0344bfc434c6a0e0b8d4214"
+  },
+  {
+    "name": "Nat.reduceAdd",
+    "source_file": "standard/Lean/Meta/Tactic/Simp/BuiltinSimprocs/Nat.lean",
+    "source_pin": {
+      "bytes": 15869,
+      "sha256": "3f5242bbc37015bd2b92e8ca6a1688b543950cb41c21e53d76d035ed637b8fe5",
+      "git_blob_computed": "0e3ee007562cd49fafd07cd99beb33ccd24f9845"
+    },
+    "text": "builtin_dsimproc [simp, seval] reduceAdd ((_ + _ : Nat)) := reduceBin ``HAdd.hAdd 6 (· + ·)",
+    "bytes": 93,
+    "sha256": "f6ad66019789ee28cdf3465243ecb9dd8b590e0f69caccd11f76a6b71f8d7dda",
+    "git_blob_computed": "5a20ac87330ad8d7e097cac6efc8c5050f249433"
+  },
+  {
+    "name": "Nat.reduceMul",
+    "source_file": "standard/Lean/Meta/Tactic/Simp/BuiltinSimprocs/Nat.lean",
+    "source_pin": {
+      "bytes": 15869,
+      "sha256": "3f5242bbc37015bd2b92e8ca6a1688b543950cb41c21e53d76d035ed637b8fe5",
+      "git_blob_computed": "0e3ee007562cd49fafd07cd99beb33ccd24f9845"
+    },
+    "text": "builtin_dsimproc [simp, seval] reduceMul ((_ * _ : Nat)) := reduceBin ``HMul.hMul 6 (· * ·)",
+    "bytes": 93,
+    "sha256": "dcc72f0f6c69731e503d58b2b15861e506ced3ab252616f1613cc767d3651bd0",
+    "git_blob_computed": "fe25773061b889ccf36051bdb3943c5cfa922aac"
+  },
+  {
+    "name": "Nat.reduceDiv",
+    "source_file": "standard/Lean/Meta/Tactic/Simp/BuiltinSimprocs/Nat.lean",
+    "source_pin": {
+      "bytes": 15869,
+      "sha256": "3f5242bbc37015bd2b92e8ca6a1688b543950cb41c21e53d76d035ed637b8fe5",
+      "git_blob_computed": "0e3ee007562cd49fafd07cd99beb33ccd24f9845"
+    },
+    "text": "builtin_dsimproc [simp, seval] reduceDiv ((_ / _ : Nat)) := reduceBin ``HDiv.hDiv 6 (· / ·)",
+    "bytes": 93,
+    "sha256": "0f7d087d39a56f69b4f88c3737630ba6db4e2eae42595a03294d105539d2c857",
+    "git_blob_computed": "7dfb9d663ba53d0e70cc56247037388df353e02f"
+  },
+  {
+    "name": "Nat.reduceMod",
+    "source_file": "standard/Lean/Meta/Tactic/Simp/BuiltinSimprocs/Nat.lean",
+    "source_pin": {
+      "bytes": 15869,
+      "sha256": "3f5242bbc37015bd2b92e8ca6a1688b543950cb41c21e53d76d035ed637b8fe5",
+      "git_blob_computed": "0e3ee007562cd49fafd07cd99beb33ccd24f9845"
+    },
+    "text": "builtin_dsimproc [simp, seval] reduceMod ((_ % _ : Nat)) := reduceBin ``HMod.hMod 6 (· % ·)",
+    "bytes": 93,
+    "sha256": "80e9a24dc702104177e6887874abbcc5766e3795b1fe93cc9c83d1c20af0d094",
+    "git_blob_computed": "75da3714eb3827bcf45a666ebace16b473f411f4"
+  },
+  {
+    "name": "Nat.reduceEqDiff",
+    "source_file": "standard/Lean/Meta/Tactic/Simp/BuiltinSimprocs/Nat.lean",
+    "source_pin": {
+      "bytes": 15869,
+      "sha256": "3f5242bbc37015bd2b92e8ca6a1688b543950cb41c21e53d76d035ed637b8fe5",
+      "git_blob_computed": "0e3ee007562cd49fafd07cd99beb33ccd24f9845"
+    },
+    "text": "builtin_simproc [simp, seval] reduceEqDiff ((_ : Nat) = _) := fun e => do\n  unless e.isAppOfArity ``Eq 3 do\n    return .continue\n  let x := e.appFn!.appArg!\n  let y := e.appArg!\n  match ← reduceNatEqExpr x y with\n  | none =>\n    return .continue\n  | some (.decide true) =>\n    let d ← mkDecide e\n    let p := mkAppN (mkConst ``eq_true_of_decide)  #[e, d.appArg!, (← mkEqRefl (mkConst ``true))]\n    return .done  { expr := mkConst ``True,  proof? := some p, cache := true }\n  | some (.decide false) =>\n    let d ← mkDecide e\n    let p := mkAppN (mkConst ``eq_false_of_decide) #[e, d.appArg!, (← mkEqRefl (mkConst ``false))]\n    return .done  { expr := mkConst ``False, proof? := some p, cache := true }\n  | some (.false p)  =>\n    return .done  { expr := mkConst ``False, proof? := some p, cache := true }\n  | some (.eq x y p) =>\n    return .visit { expr := mkEqNat x y,     proof? := some p, cache := true }",
+    "bytes": 917,
+    "sha256": "cf59ea18010170ae2523159d6df6b8183fa64e78139c407d3c5d7d7f6583016e",
+    "git_blob_computed": "27fac0ed40957a6186da9eb58895afb36df38c8c"
+  },
+  {
+    "name": "and_true",
+    "source_file": "standard/Init/SimpLemmas.lean",
+    "source_pin": {
+      "bytes": 17555,
+      "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833",
+      "git_blob_computed": "089559d63bbe32abd5a6c279df539557ab39cbc1"
+    },
+    "text": "@[simp] theorem and_true (p : Prop) : (p ∧ True) = p := propext ⟨(·.1), (⟨·, trivial⟩)⟩",
+    "bytes": 99,
+    "sha256": "dea73fb46a6a82147b7c369b9bd592aed6e83a9d9ed9d9b5f977694f1b2689e7",
+    "git_blob_computed": "ce2efbc790b84798aca048fb719628ce644d0227"
+  },
+  {
+    "name": "true_and",
+    "source_file": "standard/Init/SimpLemmas.lean",
+    "source_pin": {
+      "bytes": 17555,
+      "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833",
+      "git_blob_computed": "089559d63bbe32abd5a6c279df539557ab39cbc1"
+    },
+    "text": "@[simp] theorem true_and (p : Prop) : (True ∧ p) = p := propext ⟨(·.2), (⟨trivial, ·⟩)⟩",
+    "bytes": 99,
+    "sha256": "93087170d9c82b7e5edfef96b84adfe05cd2404a6e479ba692028b7958ed09f1",
+    "git_blob_computed": "2b964250942788fb899c26f94fa1e060239f60c2"
+  },
+  {
+    "name": "and_false",
+    "source_file": "standard/Init/SimpLemmas.lean",
+    "source_pin": {
+      "bytes": 17555,
+      "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833",
+      "git_blob_computed": "089559d63bbe32abd5a6c279df539557ab39cbc1"
+    },
+    "text": "@[simp] theorem and_false (p : Prop) : (p ∧ False) = False := eq_false (·.2)",
+    "bytes": 79,
+    "sha256": "a0dba7186e8920847b532761c0664e2f15ff337ba8e7663d314552fc9d18ee89",
+    "git_blob_computed": "e45bf3e2e4bea159c6c32e1d6990cacdebf528d2"
+  },
+  {
+    "name": "false_and",
+    "source_file": "standard/Init/SimpLemmas.lean",
+    "source_pin": {
+      "bytes": 17555,
+      "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833",
+      "git_blob_computed": "089559d63bbe32abd5a6c279df539557ab39cbc1"
+    },
+    "text": "@[simp] theorem false_and (p : Prop) : (False ∧ p) = False := eq_false (·.1)",
+    "bytes": 79,
+    "sha256": "2ae04e9e5b4886fcddc817810849629d972b62ce487e1ab475ba1eac86c3b428",
+    "git_blob_computed": "a860516326ebdc9e537a6c7c515cc048e450e016"
+  },
+  {
+    "name": "or_true",
+    "source_file": "standard/Init/SimpLemmas.lean",
+    "source_pin": {
+      "bytes": 17555,
+      "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833",
+      "git_blob_computed": "089559d63bbe32abd5a6c279df539557ab39cbc1"
+    },
+    "text": "@[simp] theorem or_true (p : Prop) : (p ∨ True) = True := eq_true (.inr trivial)",
+    "bytes": 82,
+    "sha256": "e2001b36d589cdafd97ccd3fd91c1f0d8186297b85f13e4757801f5ef3a4f196",
+    "git_blob_computed": "e9c5bc3dbd379fe526a073cd01cb6a224419735d"
+  },
+  {
+    "name": "true_or",
+    "source_file": "standard/Init/SimpLemmas.lean",
+    "source_pin": {
+      "bytes": 17555,
+      "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833",
+      "git_blob_computed": "089559d63bbe32abd5a6c279df539557ab39cbc1"
+    },
+    "text": "@[simp] theorem true_or (p : Prop) : (True ∨ p) = True := eq_true (.inl trivial)",
+    "bytes": 82,
+    "sha256": "3f38a7ac6087252d3b791a0d52470af69f36655332a97f0281a2eb1380452dc5",
+    "git_blob_computed": "b58bd4396642767b513b3c21c15d67e38898ce19"
+  },
+  {
+    "name": "or_false",
+    "source_file": "standard/Init/SimpLemmas.lean",
+    "source_pin": {
+      "bytes": 17555,
+      "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833",
+      "git_blob_computed": "089559d63bbe32abd5a6c279df539557ab39cbc1"
+    },
+    "text": "@[simp] theorem or_false (p : Prop) : (p ∨ False) = p := propext ⟨fun (.inl h) => h, .inl⟩",
+    "bytes": 96,
+    "sha256": "e0a598e8b769673e7e905eb335dbf8e4f2f126416c69ed9ff32af987b7a86551",
+    "git_blob_computed": "254794d9375d16694950b81628f289b155afdb25"
+  },
+  {
+    "name": "false_or",
+    "source_file": "standard/Init/SimpLemmas.lean",
+    "source_pin": {
+      "bytes": 17555,
+      "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833",
+      "git_blob_computed": "089559d63bbe32abd5a6c279df539557ab39cbc1"
+    },
+    "text": "@[simp] theorem false_or (p : Prop) : (False ∨ p) = p := propext ⟨fun (.inr h) => h, .inr⟩",
+    "bytes": 96,
+    "sha256": "a61f982dedb3281693e60c59d7874693ee80a99226e6b45379f2580a6c2037f4",
+    "git_blob_computed": "568a5c4a504a3c552992ac1a8a5b768fa5210dcf"
+  },
+  {
+    "name": "eq_true_of_decide",
+    "source_file": "standard/Init/SimpLemmas.lean",
+    "source_pin": {
+      "bytes": 17555,
+      "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833",
+      "git_blob_computed": "089559d63bbe32abd5a6c279df539557ab39cbc1"
+    },
+    "text": "theorem eq_true_of_decide {p : Prop} [Decidable p] (h : decide p = true) : p = True :=\n  eq_true (of_decide_eq_true h)",
+    "bytes": 118,
+    "sha256": "3189c49121171b65a13c78b323c4ff8a5c0f180be1059b1082396a2f532e5292",
+    "git_blob_computed": "a607c86d773e9ef2ef4cc1eb5a62270960b4a1e9"
+  },
+  {
+    "name": "eq_false_of_decide",
+    "source_file": "standard/Init/SimpLemmas.lean",
+    "source_pin": {
+      "bytes": 17555,
+      "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833",
+      "git_blob_computed": "089559d63bbe32abd5a6c279df539557ab39cbc1"
+    },
+    "text": "theorem eq_false_of_decide {p : Prop} {_ : Decidable p} (h : decide p = false) : p = False :=\n  eq_false (of_decide_eq_false h)",
+    "bytes": 127,
+    "sha256": "6f7dfd44d9cdf897b852386392e5dbe89844e5a4c8508a8b4d8285d8083909a1",
+    "git_blob_computed": "6838e8c7c2d9d9d62bda753da28891e6ea0e856c"
+  },
+  {
+    "name": "Or",
+    "source_file": "standard/Init/Prelude.lean",
+    "source_pin": {
+      "bytes": 206229,
+      "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c",
+      "git_blob_computed": "1ec8c437524df1895fb9df8b53964409934d987a"
+    },
+    "text": "inductive Or (a b : Prop) : Prop where\n  /-- `Or.inl` is \"left injection\" into an `Or`. If `h : a` then `Or.inl h : a ∨ b`. -/\n  | inl (h : a) : Or a b\n  /-- `Or.inr` is \"right injection\" into an `Or`. If `h : b` then `Or.inr h : a ∨ b`. -/\n  | inr (h : b) : Or a b",
+    "bytes": 269,
+    "sha256": "d11e70d0acc924dbf9895adfa2a4b6b7be160ffb247d4eeb7535272f18c4f231",
+    "git_blob_computed": "17fbd77a0a30f74c0831605ff9e0df08e0e1e551"
+  },
+  {
+    "name": "of_decide_eq_true",
+    "source_file": "standard/Init/Prelude.lean",
+    "source_pin": {
+      "bytes": 206229,
+      "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c",
+      "git_blob_computed": "1ec8c437524df1895fb9df8b53964409934d987a"
+    },
+    "text": "theorem of_decide_eq_true [inst : Decidable p] : Eq (decide p) true → p := fun h =>\n  match (generalizing := false) inst with\n  | isTrue  h₁ => h₁\n  | isFalse h₁ => absurd h (ne_true_of_eq_false (decide_eq_false h₁))",
+    "bytes": 226,
+    "sha256": "6ddf3373014dd122807b9c8517500c543c9d4ac790077b048037612271908f59",
+    "git_blob_computed": "48d82ce5bd21f4b493e64314163c371d21a3be0a"
+  },
+  {
+    "name": "Nat.reduceLTLE",
+    "source_file": "standard/Lean/Meta/Tactic/Simp/BuiltinSimprocs/Nat.lean",
+    "source_pin": {
+      "bytes": 15869,
+      "sha256": "3f5242bbc37015bd2b92e8ca6a1688b543950cb41c21e53d76d035ed637b8fe5",
+      "git_blob": "0e3ee007562cd49fafd07cd99beb33ccd24f9845"
+    },
+    "text": "def reduceLTLE (nm : Name) (arity : Nat) (isLT : Bool) (e : Expr) : SimpM Step := do\n  unless e.isAppOfArity nm arity do\n    return .continue\n  let x := e.appFn!.appArg!\n  let y := e.appArg!\n  let some xno ← NatOffset.fromExpr? x (inc := cond isLT 1 0) | return .continue\n  let some yno ← NatOffset.fromExpr? y | return .continue\n  match xno, yno with\n  | .const xn, .const yn =>\n    Meta.Simp.evalPropStep e (xn ≤ yn)\n  | .offset xb xo xn, .const yn => do\n    if xn ≤ yn then\n      let finExpr := mkLENat xb (toExpr (yn - xn))\n      let leProof ← mkOfDecideEqTrue (mkLENat xo y)\n      applySimprocConst finExpr ``Nat.Simproc.add_le_le #[xb, xo, y, leProof]\n    else\n      let gtProof ← mkOfDecideEqTrue (mkGTNat xo y)\n      applySimprocConst (mkConst ``False) ``Nat.Simproc.add_le_gt #[xb, xo, y, gtProof]\n  | .const xn, .offset yb yo yn => do\n    if xn ≤ yn then\n      let leProof ← mkOfDecideEqTrue (mkLENat x yo)\n      applySimprocConst (mkConst ``True) ``Nat.Simproc.le_add_le #[x, yb, yo, leProof]\n    else\n      let finExpr := mkLENat (toExpr (xn - yn)) yb\n      let geProof ← mkOfDecideEqTrue (mkGENat x yo)\n      applySimprocConst finExpr ``Nat.Simproc.le_add_ge #[x, yb, yo, geProof]\n  | .offset xb xo xn, .offset yb yo yn => do\n    if xn ≤ yn then\n      let finExpr := mkLENat xb (if xn = yn then yb else mkAddNat yb (toExpr (yn - xn)))\n      let leProof ← mkOfDecideEqTrue (mkLENat xo yo)\n      applySimprocConst finExpr ``Nat.Simproc.add_le_add_le  #[xb, yb, xo, yo, leProof]\n    else\n      let finExpr := mkLENat (mkAddNat xb (toExpr (xn - yn))) yb\n      let geProof ← mkOfDecideEqTrue (mkGENat xo yo)\n      applySimprocConst finExpr ``Nat.Simproc.add_le_add_ge  #[xb, yb, xo, yo, geProof]",
+    "bytes": 1727,
+    "sha256": "b0ad81a002cd96a4ea0601b9ea0636afe21cdcc39dfc4a98db099863d83693f2",
+    "git_blob": "c1555170c66a93e0d7e341b94c833033c41e4109"
+  },
+  {
+    "name": "Nat.reduceLeDiff",
+    "source_file": "standard/Lean/Meta/Tactic/Simp/BuiltinSimprocs/Nat.lean",
+    "source_pin": {
+      "bytes": 15869,
+      "sha256": "3f5242bbc37015bd2b92e8ca6a1688b543950cb41c21e53d76d035ed637b8fe5",
+      "git_blob": "0e3ee007562cd49fafd07cd99beb33ccd24f9845"
+    },
+    "text": "builtin_simproc [simp, seval] reduceLeDiff ((_ : Nat) ≤ _) := reduceLTLE ``LE.le 4 false",
+    "bytes": 90,
+    "sha256": "e6ba260334ae929f4d5918d2b007ac405d4a185d9ef601ce9477ac678bf52064",
+    "git_blob": "5986fd3a5f4bbd2d00def5de08fb36b1e5879b1b"
+  },
+  {
+    "name": "Lean.Parser.Tactic.clear",
+    "source_file": "standard/Init/Tactics.lean",
+    "source_pin": {
+      "bytes": 79679,
+      "sha256": "ff9ce5f23f02a99bd4296cccee7829cd8194e779741100be3baffb701649a8d0",
+      "git_blob": "9e6cd0481e279cbe64487714c4302317c99cc463"
+    },
+    "text": "syntax (name := clear) \"clear\" (ppSpace colGt term:max)+ : tactic",
+    "bytes": 65,
+    "sha256": "1ffa9234701086526f29ab5805a2407750b0a7b0e08e8e5698a7976afa5fdeca",
+    "git_blob": "d362e0fa6d1afa6d66602dd29c6fea00091e404e"
+  },
+  {
+    "name": "Lean.Parser.Tactic.subst",
+    "source_file": "standard/Init/Tactics.lean",
+    "source_pin": {
+      "bytes": 79679,
+      "sha256": "ff9ce5f23f02a99bd4296cccee7829cd8194e779741100be3baffb701649a8d0",
+      "git_blob": "9e6cd0481e279cbe64487714c4302317c99cc463"
+    },
+    "text": "syntax (name := subst) \"subst\" (ppSpace colGt term:max)+ : tactic",
+    "bytes": 65,
+    "sha256": "e489d5c13cfaca19e62833de5a532356add08676c2021cc9e8f92c4adab072f8",
+    "git_blob": "a55af1b238906860c4fc6f0aa941595ec8e07ac6"
+  },
+  {
+    "name": "List.reverse_cons",
+    "source_file": "standard_sources/c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77.lean",
+    "source_pin": {
+      "bytes": 86710,
+      "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77",
+      "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64"
+    },
+    "text": "@[simp] theorem reverse_cons {a : α} {as : List α} : reverse (a :: as) = reverse as ++ [a] := by\n  simp [reverse, reverseAux]\n  rw [← reverseAux_eq_append]",
+    "bytes": 159,
+    "sha256": "3b535e111efcf4140604607dbdade028271fac0b361e913ba840c50b4718b68a",
+    "git_blob": "e45293e68a5afb05e59fbb0e6ddce00e1984c691"
+  },
+  {
+    "name": "List.mem_reverse",
+    "source_file": "standard_sources/2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc.lean",
+    "source_pin": {
+      "bytes": 148264,
+      "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+      "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+    },
+    "text": "@[simp] theorem mem_reverse {x : α} {as : List α} : x ∈ reverse as ↔ x ∈ as := by\n  simp [reverse, mem_reverseAux]",
+    "bytes": 122,
+    "sha256": "ed909560172d79b09b8b2c6df150f25ce76d7123a5e718104cbbe790910efe30",
+    "git_blob": "8b8057ef580d1181fb8cec7784c3fb73ba6aebd5"
+  },
+  {
+    "name": "Nat.add_assoc",
+    "source_file": "standard_sources/a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20.lean",
+    "source_pin": {
+      "bytes": 47148,
+      "sha256": "a2700ef4b2531a0ba323fe593f2882ba42f7b8c1a393d43add86836c15c59a20",
+      "git_blob": "fe519d6077d7aba9089af05a9b0eda43005e1f1f"
+    },
+    "text": "protected theorem add_assoc : ∀ (n m k : Nat), (n + m) + k = n + (m + k)\n  | _, _, 0      => rfl\n  | n, m, succ k => congrArg succ (Nat.add_assoc n m k)",
+    "bytes": 154,
+    "sha256": "c6a9d7329941f007152ad179dcf7e278ca81f6446c6e08865b46fac1a6645cef",
+    "git_blob": "f4d6def3296a667153730ec535b3055082946c60"
+  },
+  {
+    "name": "Nat.add_zero",
+    "source_file": "standard_sources/04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b.lean",
+    "source_pin": {
+      "bytes": 95659,
+      "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b",
+      "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404"
+    },
+    "text": "@[simp] protected theorem Nat.add_zero (n : Nat) : n + 0 = n := rfl",
+    "bytes": 67,
+    "sha256": "67713fa90c5e3d17073900cf0be3ffb39a7c0a85f1c10bdd1a4bd32de8508a3e",
+    "git_blob": "401b5e6fbadb5c9d380cfa91fe6f5a05ac28c084"
+  }
+]
