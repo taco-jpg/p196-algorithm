@@ -1,0 +1,139 @@
+name: research-d13-query22-reviewed-remaining45-seventeen-one-depth-twelve-source02-ci
+on:
+  push:
+    branches: [research/d13-query22-reviewed-remaining45-seventeen-one-depth-twelve-source02-ci]
+    paths:
+      - 'research/ci/d13_query22_reviewed_remaining45_seventeen_one_depth_twelve_source02/**'
+      - 'research/checkpoints/d13-query22-reviewed-remaining45-seventeen-one-depth-twelve-source02/**'
+      - '.github/workflows/research-d13-query22-reviewed-remaining45-seventeen-one-depth-twelve-source02-ci.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-d13-query22-reviewed-remaining45-seventeen-one-depth-twelve-source02-ci
+  cancel-in-progress: false
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: chain
+            pins: '23900b455f44040d43e2594dddee22dbf7608fa9fa9ac989402d71063b7d08a3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 165
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/d13-query22-reviewed-remaining45-seventeen-one-depth-twelve-source02-ci
+      P196_LANE: ${{ matrix.lane }}
+      PINS_SHA256: ${{ matrix.pins }}
+      CALLER_ENVELOPE_SHA256: 'f140db0557594261f1ee115e8681f23d5056ab2c362a854168d019ef340d8369'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify all frozen inputs before restoration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          mkdir -p "$RUNNER_TEMP/d13-query22-reviewed-remaining45-seventeen-one-depth-twelve-source02-$P196_LANE"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          root=Path("research/ci/d13_query22_reviewed_remaining45_seventeen_one_depth_twelve_source02")
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pinfile=root/("source_pins_"+os.environ["P196_LANE"]+".json")
+          assert digest(pinfile)==os.environ["PINS_SHA256"]
+          c=json.loads(pinfile.read_text())
+          assert c["branch"]==os.environ["GITHUB_REF_NAME"] and c["lane"]==os.environ["P196_LANE"]
+          assert digest(root/"gate.py")==c["controller_sha256"]
+          for name,pin in c["public_files"].items():
+              p=Path(name)
+              assert p.is_file() and not p.is_symlink()
+              assert p.stat().st_size==pin["bytes"] and digest(p)==pin["sha256"]
+          assert digest(root/"make_report.py")=="4909aefcbf665e423559cdcce18caeaf88349220ae59086c53ae51a5132dae49"
+          assert digest(root/"publish_lane.py")=="ad5c1af4396ad352169cab54a10166033f76bd8953c80e408813499fc3d927f4"
+          assert digest(root/"CONTROLLER_DELTA.json")=="f61451d8701897339cd274f01d5338cd2ac5af4d3f3e6701470acc70e48b27d8"
+          # Insert after the ordinary caller/public-file preflight and before any native gate.
+          # root, pinfile, c, digest, hashlib, json and os are supplied by that preflight.
+          envelope_path = root / "CALLER_ENVELOPE.json"
+          assert envelope_path.is_file() and not envelope_path.is_symlink()
+          assert 0 < envelope_path.stat().st_size <= 8 * 1024**2
+          assert digest(envelope_path) == os.environ["CALLER_ENVELOPE_SHA256"]
+          envelope = json.loads(envelope_path.read_text())
+          assert envelope["schema"] == "p196.exact-publication-caller-envelope.v1"
+          assert envelope["status"] == "BOUND_EXACT_REMAINING45_CALLER"
+          assert envelope["native_guard"] == "query22_reviewed_remaining45_seventeen_one_depth_twelve_source02_native01"
+          assert envelope["inventory_blob"] == "b3ff0899040309f1cd0041d4350997171d35bad7"
+          assert envelope["branch"] == c["branch"] == os.environ["GITHUB_REF_NAME"]
+          assert envelope["repository_path"] == envelope_path.as_posix()
+          assert envelope_path.as_posix() not in c["public_files"]
+          order = c["target_order"]
+          assert order == envelope["target_order"] and len(order) == len(set(order)) == 45
+          assert hashlib.sha256(json.dumps(order, separators=(",", ":")).encode()).hexdigest() == "c9ec41919f72f6efaf1c4c5df96b47f9985348eb24f2c807eb2785c876715818"
+          assert set(c["targets"]) == set(order)
+          assert sum(len(c["targets"][n]["endpoints"]) for n in order) == envelope["endpoint_audit_count"] == 81
+          raw = pinfile.read_bytes()
+          declared = envelope["source_pins"]
+          assert declared["file"] == "source_pins.json" and type(declared["bytes"]) is int
+          assert 0 < len(raw) == declared["bytes"] <= 32 * 1024**2
+          assert hashlib.sha256(raw).hexdigest() == declared["sha256"] == os.environ["PINS_SHA256"]
+          assert hashlib.sha1(("blob " + str(len(raw)) + "\0").encode() + raw).hexdigest() == declared["blob"]
+          helper = c["publication_helper"]
+          assert all(helper[k] == envelope["publication_helper"][k] for k in ("blob", "sha256", "bytes"))
+          helper_path = root / "accepted_object_publication45_envelope.py"
+          assert helper["path"] == helper_path.as_posix()
+          assert helper_path.is_file() and not helper_path.is_symlink()
+          assert helper_path.stat().st_size == helper["bytes"] and digest(helper_path) == helper["sha256"]
+          PY
+      - name: Install the exact Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 --retry-delay 2 --retry-max-time 30 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore official checker runtime cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d13-query22-reviewed-remaining45-seventeen-one-depth-twelve-source02-${{ matrix.lane }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            d13-left-main-
+            d13-local-replay-
+            d13-phase45-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify45 reviewed suffix sources with qualified accepted dependencies
+        timeout-minutes: 155
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/d13_query22_reviewed_remaining45_seventeen_one_depth_twelve_source02/gate.py \
+            "$P196_LANE" "$RUNNER_TEMP/d13-query22-reviewed-remaining45-seventeen-one-depth-twelve-source02-$P196_LANE" "$PINS_SHA256" \
+            2>&1 | tee "$RUNNER_TEMP/d13-query22-reviewed-remaining45-seventeen-one-depth-twelve-source02-$P196_LANE/driver.log"
+      - name: Preserve completed and failed target records
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code "$GITHUB_SHA" -- lean tools .github research/ci research/checkpoints
+          python3 research/ci/d13_query22_reviewed_remaining45_seventeen_one_depth_twelve_source02/make_report.py
+      - name: Publish actual completed and failed target outcomes
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ci/d13_query22_reviewed_remaining45_seventeen_one_depth_twelve_source02/publish_lane.py
+      - name: Preserve exact sources objects logs and every intermediate outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-query22-reviewed-remaining45-seventeen-one-depth-twelve-source02-${{ matrix.lane }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d13-query22-reviewed-remaining45-seventeen-one-depth-twelve-source02-${{ matrix.lane }}/
+          if-no-files-found: warn
+          retention-days: 30
