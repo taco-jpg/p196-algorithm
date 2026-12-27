@@ -1,0 +1,21 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(here,n),"utf8");
+const D=Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=Function("D",read("hash_text.js")+"\nreturn hashText;")(D);
+const R=Function(read("review_helpers.js")+"\nreturn reviewHelpers;")()(H);
+const manifest=JSON.parse(read("INPUTS_MANIFEST.json"));
+let raw="";
+for(const p of manifest.parts){const text=read(p.path),pin=H(text);for(const k of ["bytes","sha256","git_blob"])if(pin[k]!==p[k])throw Error("Part pin "+p.path+" "+k);raw+=text;}
+for(const k of ["bytes","sha256","git_blob"])if(H(raw)[k]!==manifest[k])throw Error("Complete input pin "+k);
+const input=JSON.parse(raw);
+const built=Function(read("build_six_runtime.js")+"\nreturn buildSixRuntime;")()(input.assembly,H,R);
+const result=Function(read("check_six_runtime.js")+"\nreturn checkSixAssembly;")()(input.assembly,built,input.proof,H,R);
+if(result.checks_failed!==0)throw Error("Current author boundary checks failed");
+if(R.stable(result)!==R.stable(JSON.parse(read("../AUTHOR_CHECKS.json"))))throw Error("Saved current author result differs");
+const files={...built.files,"AUTHOR_CHECKS.json":JSON.stringify(result,null,2)+"\n"};
+const pins=Object.fromEntries(Object.entries(files).map(([n,t])=>[n,H(t)]));
+if(R.stable(pins)!==R.stable(JSON.parse(read("GENERATED_FILE_PINS.json")).files))throw Error("Complete generated file pins differ");
+process.stdout.write(JSON.stringify({schema:"p196-six-returned-static-reproduction-v1",status:"PASS",checks_passed:result.checks_passed,checks_failed:result.checks_failed,generated_files:Object.keys(files).length,generated_file_pins:pins,python_executions:0,lean_executions:0,original_requests:0,opaque_payload_reads:0,ref_mutations:0})+"\n");
