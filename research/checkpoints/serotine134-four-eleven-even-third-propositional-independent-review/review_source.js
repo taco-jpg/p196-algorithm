@@ -1,0 +1,77 @@
+function reviewFourEvenPropositional(I,U,G,P){
+ const checks=[],C=(name,p)=>checks.push({name,pass:!!p}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const H=t=>{const z=U.utf8encode(t);return {bytes:z.length,sha256:U.sha256(z),git_blob:G(z,U)};};
+ const S=I.candidate.source.text,A=I.candidate.audit.text,O=I.baseline.source.text,D=I.delta,ds=P.declarations(S),old=P.declarations(O),pub=ds.find(x=>x.name===I.candidate.endpoint),ap=P.auditExamples(A),ep=I.candidate.module+"."+I.candidate.endpoint;
+ const oldChanged=old.find(x=>x.name===D.private_declaration),changed=ds.find(x=>x.name===D.private_declaration);
+ C("current source hash",eq(H(S),I.candidate.source.pin));
+ C("current source20206 exact identity",I.candidate.source.pin.bytes===20206&&I.candidate.source.pin.git_blob==="828e9fb5ee21998275a335104e5cc8938cf278d8"&&I.candidate.source.pin.sha256==="93aebe528f318812e7c0e8c7f21b63f18c57f6a192c686a5c44cbe895df9478e");
+ C("unchanged audit complete hash",eq(H(A),I.candidate.audit.pin)&&I.candidate.audit.pin.bytes===3465&&I.candidate.audit.pin.git_blob==="c3ec913f781262975aee59c6d45ff577f34aa550");
+ C("baseline source full hash",eq(H(O),I.baseline.source.pin)&&I.baseline.source.pin.bytes===20193);
+ C("baseline source true paired origin",I.baseline.source.origin.commit==="35f51dda271bb2ffc265c6923d092ae7b5137aaa");
+ C("unique exact forward frame",O.split(D.before_line).length===2&&O.replace(D.before_line,D.after_line)===S);
+ C("unique exact inverse frame",S.split(D.after_line).length===2&&S.replace(D.after_line,D.before_line)===O);
+ C("only13 added bytes",H(S).bytes-H(O).bytes===13&&D.bytes_added===13);
+ C("complete before private block",D.complete_before===oldChanged.whole);
+ C("complete after private block",D.complete_after===changed.whole);
+ C("all17 declaration names unchanged",ds.length===17&&eq(ds.map(x=>x.name),old.map(x=>x.name)));
+ for(let i=0;i<ds.length;i++){C("unchanged declaration type "+ds[i].name,ds[i].raw_type===old[i].raw_type);if(ds[i].name!==D.private_declaration)C("unchanged whole declaration "+ds[i].name,ds[i].whole===old[i].whole);}
+ C("private declaration stays private",changed.private&&changed.kind==="theorem"&&D.private_declaration==="growing_four_even_third");
+ C("full audit entirely unchanged",A===I.baseline.audit.text);
+ C("one complete standalone example",ap.length===1&&ap[0].raw_type===pub.raw_type);
+ C("raw2911 trim2905 type",H(pub.raw_type).bytes===2911&&H(pub.raw_type.trim()).bytes===2905);
+ C("exact thirteen caller order",eq(P.explicitArguments(pub.raw_type),["k","W","b","c","d","hk","hcanon","hW","hbb","hcb","h0","h1","h2"]));
+ C("exact full audit application",A.replace(/\s+/g," ").includes("by exact "+ep+" k W b c d hk hcanon hW hbb hcb h0 h1 h2"));
+ C("audit imports current module",A.startsWith("import "+I.candidate.module+"\n"));
+ C("audit namespaces open",A.includes("open DecimalDigits FoldedDecimal Lychrel196"));
+ C("strict options remain source and audit",[S,A].every(t=>t.includes("set_option autoImplicit false")&&t.includes("set_option Elab.async false")));
+ C("source imports unchanged",eq(S.match(/^import .+$/gm),O.match(/^import .+$/gm)));
+ C("all option commands unchanged",eq(S.match(/^set_option .+$/gm),O.match(/^set_option .+$/gm)));
+ C("no source proof escape",!/(?:\bsorry\b|\badmit\b|\bunsafe\b|\bnative_decide\b)/.test(S));
+ C("candidate source current actual origin",I.candidate.origin===I.author.core.sha&&I.candidate.source.origin.commit===I.candidate.origin&&I.candidate.audit.origin.commit===I.candidate.origin);
+ for(const b of ["b","c","u","v","t"]){C("same bounded "+b+" split",changed.body.includes("have h"+b+"Cases : "+b+" = 0 ∨ "+b+" = 1 := by omega")&&changed.body.includes("rcases h"+b+"Cases with rfl | rfl <;>"));}
+ C("numeric simp list unchanged",changed.body.includes("simp only [Nat.zero_add, Nat.add_zero, Nat.reduceMul,\n      Nat.reduceAdd, Nat.reduceSub, Nat.reduceMod] at *"));
+ C("exact propositional simplification tail",D.after_line===D.before_line.replace("<;> omega","<;> simp_all <;> omega")&&changed.body.endsWith(D.after_line+"\n\n"));
+ C("no new binder or assumption",changed.raw_type===oldChanged.raw_type);
+ C("same reflected quotient correlation",changed.raw_type.includes("_hback : v = (x+t)/10")&&changed.raw_type.includes("_hbu : b ≤ u"));
+ C("same nongrowing and growing public cover",pub.raw_type===P.declarations(O).find(x=>x.name===I.candidate.endpoint).raw_type);
+ C("same public proof",pub.whole===old.find(x=>x.name===I.candidate.endpoint).whole);
+ C("existing prior genuine bytes",eq(H(I.baseline.review.text),I.baseline.review.pin));
+ const prior=JSON.parse(I.baseline.review.text);
+ C("prior report actual source35f",prior.source.commit===I.baseline.source.origin.commit&&prior.source.sha256===I.baseline.source.pin.sha256);
+ C("prior genuine is source-only historical",prior.native_acceptance===false&&prior.lean_parse_verified===false&&I.baseline.review.origin.commit==="fc5fe21ccb6045f3f02db81bdf6032583dcf5305");
+ C("first genuine4732 preserved",I.baseline.first_review==="4732dc51fc6b41d4da0810dceac4b0ea218a0283");
+ C("both failed native attempts included",I.failures.length===2);
+ const runs=[52048545179,52054649266],heads=["a9eb44f27d221ec24c8c201b8f590f5f209f9fc2","4d109e84a384e302a7537f3eacdabe0fb40bc592"];
+ for(let i=0;i<I.failures.length;i++){const F=I.failures[i],R=JSON.parse(F.text);C("failed"+i+" complete saved result",eq(H(F.text),F.pin));C("failed"+i+" exact identity",R.identity.run_id===runs[i]&&R.identity.head===heads[i]&&R.identity.run_attempt===1);C("failed"+i+"97 valid transcript checks",R.transcript_valid===true&&R.checks_passed===97&&R.checks_failed===0);C("failed"+i+" zero acceptance and four unattempted",R.accepted_module_count===0&&R.partition.accepted.length===0&&R.partition.failed.length===1&&R.partition.failed[0]===I.candidate.module&&R.partition.unattempted.length===4);C("failed"+i+" rejected sorryAx retained",R.failed_stage_axiom_diagnostics.some(x=>x.accepted===false&&x.contains_unapproved_axioms&&Object.values(x.observed_axioms).some(a=>a.includes("sorryAx"))));C("failed"+i+" no original log requested",F.terminal_request_by_reviewer===0);}
+ C("latest result authority retirement",I.failures[1].origin.commit==="d58e4f5fc4525c869515d18bf279f1c16c965315"&&I.failures[1].origin.path.endsWith("/ORIGINAL_RESULT.json"));
+ C("copied failed result exact",I.author.documents.find(x=>x.name==="FAILED_NATIVE_RESULT.json").text===I.failures[1].text);
+ C("copied historical review exact",I.author.documents.find(x=>x.name==="FAILED_SOURCE_REVIEW.json").text===I.baseline.review.text);
+ const L=JSON.parse(I.latest_latch.text);
+ C("latest original latches remain closed",L.original_terminal_requests===1&&L.original_parser_invocations===1&&L.terminal_state==="CLOSED1_BODY_SAVED"&&L.parser_state==="CLOSED1_RESULT_SAVED");
+ C("actual latch filename and directory identity",I.latest_latch.origin.path.endsWith("/INTAKE_LATCH.json")&&I.latest_latch.actual_directory_entry.sha===H(I.latest_latch.text).git_blob);
+ C("four complete primary texts",I.compatibility.primary_sources.length===4);
+ for(const Q of I.compatibility.primary_sources){C("primary full hash "+Q.path,eq(H(Q.text),Q.pin)&&Q.pin.git_blob===Q.git_blob&&Q.pin.sha256===Q.sha256&&Q.pin.bytes===Q.bytes);C("primary exact pinned version "+Q.path,Q.ref==="v4.19.0"&&Q.origin.commit==="08a4a39266d6e39872fb30aad5df58c63602e24d");}
+ const LC=I.compatibility.primary_sources[0].text,OF=I.compatibility.primary_sources[1].text,SP=I.compatibility.primary_sources[2].text;
+ C("local hypotheses filter declaration kind",LC.includes("def isImplementationDetail (d : LocalDecl) : Bool :=\n  d.kind != .default")&&LC.includes("if !d.isImplementationDetail then hs := hs.push d.toExpr"));
+ C("omega uses current local hypotheses",OF.includes("let hyps := (← getLocalHyps).toList")&&OF.includes("g.falseOrByContra"));
+ C("simpAll removes solved goals",SP.includes("| none => replaceMainGoal []")&&SP.includes("| some mvarId => replaceMainGoal [mvarId]")&&SP.includes("def evalSimpAll"));
+ C("compatibility inference qualification retained",I.compatibility.note.includes("not a recorded goal-state trace")&&I.compatibility.note.includes("not a unique compiler-internal-cause claim"));
+ C("R126 note attribution retained",I.compatibility.note.includes("R126 supplied this compatibility analysis"));
+ C("actual core ordered parents",eq(I.author.core.parents.map(x=>x.sha),["d58e4f5fc4525c869515d18bf279f1c16c965315","08a4a39266d6e39872fb30aad5df58c63602e24d"]));
+ C("actual nineteen additions",I.author.delta.files.length===19&&I.author.delta.files.every(x=>x.status==="added"&&x.filename.includes("/serotine95-four-eleven-even-third-propositional-repair/")));
+ for(const d of I.author.documents)C("complete author document "+d.name,eq(H(d.text),d.pin));
+ C("author single input105724",eq(H(I.author.input_text),I.author.manifest.whole)&&I.author.manifest.whole.bytes===105724&&I.author.manifest.parts.length===1);
+ const AI=JSON.parse(I.author.input_text);
+ C("author full current and before bytes",AI.source===S&&AI.before===O&&AI.audit===A);
+ C("author57 separately reproduced",I.author.checks.checks_passed===57&&I.author.checks.checks_failed===0&&I.author.returned_exact);
+ C("reproducer fallback actual-tree verified",I.read_qualification.reproducer_full_blob_fallback_verified===true);
+ C("actual binding sole current core",I.author.binding.metadata.sha===I.author.binding.commit&&I.author.binding.metadata.parents.length===1&&I.author.binding.metadata.parents[0].sha===I.candidate.origin);
+ C("binding exact three documentary changes",I.author.binding.delta.files.length===3&&I.author.binding.delta.files.every(x=>["API_BINDINGS.json","SOURCE_PUBLICATION.json","CORE_READBACK_RECEIPT.json"].includes(x.filename.split("/").pop())));
+ C("binding current source audit origins",I.candidate.api.source_commit===I.candidate.origin&&I.candidate.api.audit_commit===I.candidate.origin);
+ C("binding four full public type maps",[I.candidate.api.raw_public_types[ep],I.candidate.api.raw_expanded_types[ep]].every(x=>x===pub.raw_type)&&[I.candidate.api.full_public_types[ep],I.candidate.api.full_expanded_types[ep]].every(x=>x===pub.raw_type.trim()));
+ C("binding current thirteen callers",I.candidate.api.explicit_argument_counts[ep]===13&&eq(I.candidate.api.argument_order[ep],P.explicitArguments(pub.raw_type)));
+ for(const [name,f] of Object.entries(I.author.binding.files))C("complete binding file "+name,eq(H(f.text),f.pin)&&f.origin.commit===I.author.binding.commit);
+ C("no scalar or operational execution",Object.values(I.operations).every(x=>x===0));
+ C("current native pending and P196 undecided",I.native_acceptance===false&&I.original196_status==="UNDECIDED");
+ return {schema:"p196-four-even-propositional-independent-checks-v1",status:checks.every(x=>x.pass)?"PASS":"BLOCKED",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks,blockers:checks.filter(x=>!x.pass).map(x=>x.name),operations:I.operations};
+}
