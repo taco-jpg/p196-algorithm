@@ -1,0 +1,29 @@
+function core17RuntimeRootAudit(I,H){
+ const checks=[],ck=(id,p)=>checks.push({id,pass:!!p}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),roles=["controller","collector","bootstrap"],rules=[];
+ for(const[role,n,m]of[["controller",1,1],["collector",1,2],["bootstrap",5,2]]){rules.push({role,before:"actual196-eleven-core16",after:"actual196-eleven-core17",count:n},{role,before:"actual196_eleven_core16",after:"actual196_eleven_core17",count:m});}
+ const forward=(role,s)=>rules.filter(r=>r.role===role).reduce((v,r)=>v.split(r.before).join(r.after),s);
+ rules.push({role:"bootstrap",before:H(I.before.controller).sha256,after:H(forward("controller",I.before.controller)).sha256,count:1});
+ const oldDocs=new Map(I.oldAPI.complete_defining_texts.map(d=>[d.role,d])),newDocs=new Map(I.api.complete_defining_texts.map(d=>[d.role,d]));
+ const mask=s=>s.replace(/RECOVERY_SOURCE = r'''[\s\S]*?'''\n/g,m=>m.replace(/[^\n]/g," ")),embedded=s=>s.match(/RECOVERY_SOURCE = r'''([\s\S]*?)'''\n/)?.[1];
+ let fnSame=0,fnChanged=0,globals=0,assertions=0;const kinds={standalone:0,inline:0,embedded:0};
+ for(const role of roles){const b=I.before[role],a=I.after[role],bd=oldDocs.get(role),ad=newDocs.get(role);let tmp=b;
+  for(const r of rules.filter(r=>r.role===role)){ck("literal-count:"+role+":"+r.before,tmp.split(r.before).length-1===r.count);tmp=tmp.split(r.before).join(r.after);}
+  ck("entire-forward:"+role,tmp===a);let rev=a;for(const r of rules.filter(r=>r.role===role).reverse())rev=rev.split(r.after).join(r.before);ck("entire-reverse:"+role,rev===b);
+  ck("old-source-identity:"+role,eq(H(b),I.beforePins[role])&&bd.raw===b&&eq(bd.source,H(b)));ck("new-source-identity:"+role,eq(H(a),I.afterPins[role])&&ad.raw===a&&eq(ad.source,H(a)));
+  ck("no-stale-byte-count:"+role,!a.includes("193337"));ck("unchanged-byte-length:"+role,H(b).bytes===H(a).bytes);
+  ck("function-order:"+role,eq(bd.complete_top_level_functions.map(x=>x.name),ad.complete_top_level_functions.map(x=>x.name)));
+  for(const f of ad.complete_top_level_functions){const old=bd.complete_top_level_functions.find(x=>x.name===f.name);ck("whole-function:"+role+"."+f.name,a.slice(f.start_offset,f.end_offset)===f.body&&eq(H(f.body),f.span));ck("exact-function-change:"+role+"."+f.name,old&&forward(role,old.body)===f.body);if(old.body===f.body)fnSame++;else{fnChanged++;ck("only-main-changes:"+role+"."+f.name,f.name==="main");}}
+  const bg=mask(b).split("\n").filter(s=>/^[A-Za-z_]\w*\s*=/.test(s)),ag=mask(a).split("\n").filter(s=>/^[A-Za-z_]\w*\s*=/.test(s));ck("global-count:"+role,bg.length===ag.length);for(let i=0;i<bg.length;i++){globals++;ck("global:"+role+":"+i,forward(role,bg[i])===ag[i]);}
+  const ba=mask(b).split("\n").filter(s=>/\bassert\b/.test(s)),aa=mask(a).split("\n").filter(s=>/\bassert\b/.test(s));ck("assertion-count:"+role,ba.length===aa.length);for(let i=0;i<ba.length;i++){assertions++;ck("assertion:"+role+":"+i,forward(role,ba[i])===aa[i]);kinds[/^\s*assert\b/.test(aa[i])?"standalone":"inline"]++;}
+ }
+ const be=embedded(I.before.collector),ae=embedded(I.after.collector);ck("whole-embedded-recovery",typeof be==="string"&&be===ae);for(const [i,s]of(be||"").split("\n").filter(s=>/\bassert\b/.test(s)).entries()){assertions++;kinds.embedded++;ck("embedded-assertion:"+i,ae.split("\n").includes(s));}
+ ck("26-unchanged-functions3-mains",fnSame===26&&fnChanged===3);ck("248-assertions",assertions===248&&eq(kinds,{standalone:230,inline:8,embedded:10}));ck("27-globals",globals===27);
+ for(const[k,p]of Object.entries(I.contextPins))ck("context:"+k,eq(H(I.rawContext[k]),p));
+ ck("same-wrapper-fields",eq(I.api.required_wrapper_fields,I.oldAPI.required_wrapper_fields));ck("same-full-hydrator-contract",eq(I.api.exposed_hydrator,I.oldAPI.exposed_hydrator));
+ const q=I.api.required_complete_outer_contract;ck("exact-current-scope",q.schema==="p196.hosted-actual196-eleven-core17.wrapper-pins.v1"&&q.branch==="research/2fda-hosted-actual196-eleven-core17"&&q.dependency_pairs===179&&eq(q.groups,{core:[12,70]})&&q.new_targets===12&&q.endpoint_symbols===70&&q.target_source_bytes===193583);
+ ck("three-script-hashes",q.controller_sha256===H(I.after.controller).sha256&&q.collector_sha256===H(I.after.collector).sha256&&q.bootstrap_sha256===H(I.after.bootstrap).sha256);
+ ck("same-restoration-hashes",q.hydrator_sha256===I.contextPins.hydrator.sha256&&q.registry_sha256===I.contextPins.registry.sha256&&eq(q.restoration_manifest,I.contextPins.manifest));
+ ck("current-source-cut",eq(I.api.current_source_selection,I.contextPins.selection)&&eq(I.api.current_source_cut,I.contextPins.cut));
+ ck("source-only",I.api.proof_invocations===0&&I.api.runtime_invocations===0&&I.api.raw_decodes===0&&!I.api.activation);
+ return{schema:"p196.Core17.Root-complete-runtime-independent-audit.v1",checks,counts:{checks:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,unchanged_functions:fnSame,changed_main_functions:fnChanged,globals,assertions:kinds,total_assertions:assertions},proof_invocations:0,runtime_invocations:0,raw_decodes:0};
+}
