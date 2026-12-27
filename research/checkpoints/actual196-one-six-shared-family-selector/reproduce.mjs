@@ -1,0 +1,10 @@
+import { readFileSync } from "node:fs";
+const H=new Function(readFileSync("hash_runtime.js","utf8")+";return H;")();
+const check=new Function(readFileSync("check_source.js","utf8")+";return checkFamilySelector;")();
+const I=JSON.parse(readFileSync("AUTHOR_INPUTS.json","utf8"));
+const source=readFileSync("sources/OneSixSharedFamilySelector.lean.txt","utf8"),audit=readFileSync("sources/ImportedAudit.lean.txt","utf8");
+if(source!==I.source||audit!==I.audit)throw Error("Complete source/audit binding");
+const actual=check(I,H),saved=JSON.parse(readFileSync("AUTHOR_CHECKS.json","utf8"));
+if(JSON.stringify(actual)!==JSON.stringify(saved))throw Error("Saved author result");
+console.log(JSON.stringify({checks_passed:actual.checks_passed,checks_failed:actual.checks_failed,source:H(source),audit:H(audit),native_acceptance:false,new_census_executions:0}));
+process.exitCode=actual.checks_failed?1:0;
