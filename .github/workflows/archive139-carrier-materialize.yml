@@ -1,0 +1,186 @@
+name: Exact archive139 carrier DATA materialization
+on:
+  push:
+    branches:
+      - maintenance/archive139-carrier261419-materialize301-f18-r1
+permissions:
+  contents: write
+concurrency:
+  group: archive139-carrier261419-301-f18-r1
+  cancel-in-progress: false
+env:
+  P196_SOURCE_MANIFEST: '{"bytes":1679,"sha256":"2d21e2c0a5922a2e0d21810408a9669e89fed257a64c5d1d45895c73a1a710f1","git_blob":"ec789ce0098da22b90e2c3221e75d3751809cf72"}'
+  P196_BINDING: '{"bytes":967,"sha256":"cfa51b2f4d3e371525b3a6c7d75820f629efabbb718556e8a5ce52ff0166014a","git_blob":"d01f173fb8f08970420fb0428c4e3db8b163e017"}'
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Create fresh bounded evidence directory
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/p196-archive139-261419"
+      - name: Checkout exact isolated controller
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        timeout-minutes: 2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Authenticate literal SOURCE and binding files
+        id: source
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          python3 -I - <<'PY'
+          import hashlib, json, os, stat
+          from pathlib import Path
+          root = Path(os.environ["GITHUB_WORKSPACE"]) / ".archive139-carrier"
+          def checked(name, pin):
+              path = root / name
+              if path.is_symlink() or not stat.S_ISREG(path.stat().st_mode) or path.stat().st_size > 262144:
+                  raise SystemExit("nonregular or oversized control")
+              raw = path.read_bytes()
+              got = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                     "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+              if got != pin:
+                  raise SystemExit("control identity mismatch: " + name)
+              return raw
+          manifest = json.loads(checked("source-manifest.json", json.loads(os.environ["P196_SOURCE_MANIFEST"])))
+          checked("binding.json", json.loads(os.environ["P196_BINDING"]))
+          if set(manifest["files"]) != {"assembler.py", "test_assembler.py", "parts-index.json"}:
+              raise SystemExit("unexpected control set")
+          for name, pin in manifest["files"].items():
+              checked(name, pin)
+          print("Exact SOURCE and binding bytes authenticated")
+          PY
+      - name: Validate genuine Root authorization and first push
+        id: authorize
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          timeout --signal=TERM --kill-after=5s 40s python3 -I -B \
+            "$GITHUB_WORKSPACE/.archive139-carrier/assembler.py" authorize \
+            >"$RUNNER_TEMP/p196-archive139-261419/authorization.stdout" \
+            2>"$RUNNER_TEMP/p196-archive139-261419/authorization.stderr"
+      - name: Actual Python syntax checks and 26 synthetic tests
+        id: tests
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          OUT="$RUNNER_TEMP/p196-archive139-261419"
+          set +e
+          timeout --signal=TERM --kill-after=5s 30s python3 -I \
+            -X "pycache_prefix=$RUNNER_TEMP/p196-carrier261419-pycache" -m py_compile \
+            "$GITHUB_WORKSPACE/.archive139-carrier/assembler.py" \
+            "$GITHUB_WORKSPACE/.archive139-carrier/test_assembler.py" \
+            >"$OUT/syntax.stdout" 2>"$OUT/syntax.stderr"
+          P196_SYNTAX_RC=$?
+          : >"$OUT/tests.stdout"
+          : >"$OUT/tests.stderr"
+          if [ "$P196_SYNTAX_RC" -eq 0 ]; then
+            timeout --signal=TERM --kill-after=5s 55s python3 -I -B \
+              "$GITHUB_WORKSPACE/.archive139-carrier/test_assembler.py" \
+              >"$OUT/tests.stdout" 2>"$OUT/tests.stderr"
+            P196_COMMAND_RC=$?
+          else
+            P196_COMMAND_RC="$P196_SYNTAX_RC"
+          fi
+          set -e
+          export P196_COMMAND_RC P196_SYNTAX_RC
+          python3 -I - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "p196-archive139-261419"
+          value = {"schema": "p196.archive139.carrier-assembler.command-exit.v1",
+                   "command": "tests", "returncode": int(os.environ["P196_COMMAND_RC"]),
+                   "syntax_returncode": int(os.environ["P196_SYNTAX_RC"]),
+                   "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+          with (root / "test-exit.json").open("x") as handle:
+              json.dump(value, handle, sort_keys=True)
+              handle.write("\n")
+          PY
+          exit "$P196_COMMAND_RC"
+      - name: Authenticate 12 parts and materialize only the exact whole Git blob
+        id: materialize
+        timeout-minutes: 9
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          OUT="$RUNNER_TEMP/p196-archive139-261419"
+          set +e
+          timeout --signal=TERM --kill-after=5s 490s python3 -I -B \
+            "$GITHUB_WORKSPACE/.archive139-carrier/assembler.py" assemble \
+            >"$OUT/assembly.stdout" 2>"$OUT/assembly.stderr"
+          P196_COMMAND_RC=$?
+          set -e
+          export P196_COMMAND_RC
+          python3 -I - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "p196-archive139-261419"
+          value = {"schema": "p196.archive139.carrier-assembler.command-exit.v1",
+                   "command": "assemble", "returncode": int(os.environ["P196_COMMAND_RC"]),
+                   "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+          with (root / "assembly-exit.json").open("x") as handle:
+              json.dump(value, handle, sort_keys=True)
+              handle.write("\n")
+          PY
+          exit "$P196_COMMAND_RC"
+      - name: Publish one fresh custody ref and retain actual delivery outcome
+        id: publish
+        if: ${{ always() && !cancelled() && steps.authorize.outcome == 'success' && steps.tests.outcome == 'success' }}
+        timeout-minutes: 4
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          OUT="$RUNNER_TEMP/p196-archive139-261419"
+          set +e
+          timeout --signal=TERM --kill-after=5s 190s python3 -I -B \
+            "$GITHUB_WORKSPACE/.archive139-carrier/assembler.py" publish \
+            >"$OUT/publication.stdout" 2>"$OUT/publication.stderr"
+          P196_COMMAND_RC=$?
+          set -e
+          export P196_COMMAND_RC
+          python3 -I - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "p196-archive139-261419"
+          value = {"schema": "p196.archive139.carrier-assembler.command-exit.v1",
+                   "command": "publish", "returncode": int(os.environ["P196_COMMAND_RC"]),
+                   "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+          with (root / "publication-exit.json").open("x") as handle:
+              json.dump(value, handle, sort_keys=True)
+              handle.write("\n")
+          PY
+          cat "$OUT/publication.stdout"
+          exit "$P196_COMMAND_RC"
+      - name: Retain complete bounded evidence even on failure
+        if: ${{ always() }}
+        id: evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: archive139-carrier261419-${{ github.run_id }}-1
+          path: ${{ runner.temp }}/p196-archive139-261419/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+          overwrite: false
+          include-hidden-files: false
