@@ -35,14 +35,43 @@ private theorem orbit_from_three (t : Nat) :
     orbit 196 (3 + t) = orbit 7436 t := by
   rw [LychrelCertificates.orbit_add, Lychrel196.first_steps.2.2]
 
-/-- New finite certificate, restricted to the nineteen possible clocks.
+private theorem value_lt_ten_pow (d : Nat → Nat) :
+    ∀ L : Nat, (∀ i : Nat, i < L → d i ≤ 9) → value d L < 10^L := by
+  intro L
+  induction L with
+  | zero =>
+      intro _hd
+      decide
+  | succ L ih =>
+      intro hd
+      have hprev := ih (fun i hi => hd i (by omega))
+      have htop := hd L (by omega)
+      have hmul := Nat.mul_le_mul_right (10^L) htop
+      change value d L + d L * 10^L < 10^(L+1)
+      rw [Nat.pow_succ]
+      omega
+
+private theorem canonical_width_eleven_bounds
+    (n : Nat) (d : Nat → Nat) (hc : Canonical n d 11) :
+    10000000000 ≤ n ∧ n < 100000000000 := by
+  have hlead : 1 ≤ d 10 := by
+    simpa only [Nat.reduceSub] using hc.2.2.1
+  have hmul := Nat.mul_le_mul_right 10000000000 hlead
+  have hl : 10000000000 ≤ value d 11 := by
+    change 10000000000 ≤ value d 10 + d 10 * 10000000000
+    omega
+  have hu : value d 11 < 100000000000 :=
+    value_lt_ten_pow d 11 hc.2.1
+  simpa only [hc.2.2.2] using And.intro hl hu
+
+/- New numeric-bound certificate, restricted to the nineteen possible clocks.
 Its start is the accepted clock-three value; no accepted prefix proof is
-reproved. The certificate is not executed during source preparation. -/
+reproved. The Lean certificate is not executed during source preparation. -/
 set_option maxRecDepth 100000 in
 private theorem finite_width_eleven_window :
     ∀ j : Fin 19,
-      DecimalQuantitativeMass.decimalLength
-        (orbit 7436 (12 + (j : Nat))) = 11 →
+      10000000000 ≤ orbit 7436 (12 + (j : Nat)) ∧
+        orbit 7436 (12 + (j : Nat)) < 100000000000 →
       (j : Nat) = 4 ∨ (j : Nat) = 5 := by
   decide
 
@@ -97,10 +126,11 @@ theorem actual196_width_eleven_profile
   have hclock : 3 + (12 + (j : Nat)) = k := by
     dsimp only [j]
     omega
-  have hwindow : DecimalQuantitativeMass.decimalLength
-      (orbit 7436 (12 + (j : Nat))) = 11 := by
+  have hwindow :
+      10000000000 ≤ orbit 7436 (12 + (j : Nat)) ∧
+        orbit 7436 (12 + (j : Nat)) < 100000000000 := by
     rw [← orbit_from_three (12 + (j : Nat)), hclock]
-    exact hlength
+    exact canonical_width_eleven_bounds (orbit 196 k) d hcanon
   have hj := finite_width_eleven_window j hwindow
   have hcases : k = 19 ∨ k = 20 := by
     dsimp only [j] at hj
