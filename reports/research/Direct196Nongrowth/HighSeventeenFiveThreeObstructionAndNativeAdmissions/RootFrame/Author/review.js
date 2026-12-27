@@ -1,0 +1,40 @@
+function reviewHigh17FullFrame(input){
+ const {H,U,T}=new Function(input.engine+input.parser+"return {H,U,T};")();
+ const checks=[],findings=[];
+ const ck=(name,ok)=>{if(!ok)throw Error(name);checks.push({name,ok:true});};
+ for(const[n,f]of Object.entries(input.files)){const p=H.textPin(f.raw);ck(n+" whole identity",p.bytes===f.pin.bytes&&p.sha256===f.pin.sha256&&p.git_blob===f.pin.git_blob);}
+ const s=input.files.source.raw,a=input.files.audit.raw,ps=input.files.parent_source.raw,pa=input.files.parent_audit.raw;
+ const d=U.decl(s,input.endpoint),z=U.signature(s,input.endpoint);
+ const add="\n"+input.declaration+"\n#print axioms "+input.endpoint+"\n";
+ ck("complete parent source inverse",s.replace(add,"")===ps);
+ ck("one appended declaration",s.split(add).length===2);
+ ck("complete old audit prefix",a.startsWith(pa));
+ ck("no new imports",s.slice(0,s.indexOf("namespace "))===ps.slice(0,ps.indexOf("namespace ")));
+ ck("full seven original inputs",z.names.join(",")==="f,L,hf,hRoom,hPrefix,hF7,hF8");
+ ck("width only nine",z.binderText.includes("(hRoom : 9≤L)"));
+ ck("exact prefix and F7/F8",z.binderText.includes("[18,16,13,5,17,6,9]")&&z.binderText.includes("(hF7 : f 7=17) (hF8 : f 8=0)"));
+ ck("no later column or guard input",!z.binderText.includes("hF9")&&!z.binderText.includes("Guard"));
+ ck("fully applied imported example",a.includes("example"+z.binderText+" : "+z.returnType+" := by\n  exact "+input.module+"."+input.endpoint+" "+z.names.join(" ")));
+ ck("exact full result after let definitions",z.returnType.endsWith(input.result.trim()));
+ ck("nineteen concrete conclusions",T.split(input.result,"∧").length===19);
+ const parentNames=[...ps.matchAll(/^theorem\s+(\S+)/gm)].map(m=>m[1]);
+ for(const n of parentNames)ck("retained public contract "+n,U.signature(s,n).header===U.signature(ps,n).header);
+ for(const n of input.helpers)ck("literal existing helper "+n,U.decl(s,n)===U.decl(ps,n));
+ ck("same public profile application",d.includes("high_seventeen_zero_forward_guard_profiles\n    f L hf (by omega) hPrefix hF7 hF8"));
+ const base=U.signature(ps,"high_seventeen_zero_forward_guard_profiles").returnType;
+ ck("base supplies exact high ports",base.includes("d 7=8 ∧ d 8=11 ∧ u 7=17 ∧ r 7=14 ∧ q 7=9"));
+ ck("exact growing frame sequence",d.includes("frame_F_seventeen_zero f L hf")&&d.includes("frame_A_seven_eight a (L+1) hA")&&d.includes("frame_E_fourteen_fifteen e (L+2) hE"));
+ ck("exact nongrowing and final growing sequence",d.includes("frame_D_high d N hD")&&d.includes("frame_U_five u N hU")&&d.includes("frame_R_ten_eleven r N hR")&&d.includes("frame_Q_one_four q N hQ"));
+ ck("S-to-V admissibility uses same S nongrowth",d.includes("exact if_pos hSNg")&&d.includes("NormalizationBridge.admissible_next s (N+1) hS")&&d.includes("rw [hSWidth] at hv"));
+ ck("R6 derives from U7 high",d.includes("r 6=10+backCarry u N 7")&&d.includes("hUBack7 : backCarry u N 7=1")&&d.includes("hR6 : r 6=11"));
+ ck("Q6 derives from R7 high",d.includes("q 6+19=2*r 6+backCarry r N 7")&&d.includes("hRBack7 : backCarry r N 7=1")&&d.includes("hQ6 : q 6=4"));
+ ck("explicit exact output assembly",d.includes("exact ⟨hSame,hFG,hAG,hEG,hDNg,hUNg,hRNg,hQG,\n    hA,hE,hD,hU,hR,hQ,hS,hV,hSNg,hVNg,hWNg⟩"));
+ ck("no proof escape in new declaration",!(/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(d)));
+ findings.push("Full7 exposes SAME seven-step clocks and admissibilities from existing private frame theorems; no new later-column or palindrome guard assumption.");
+ findings.push("Whole physical parent and every existing public type/audit prefix remain literal. No helper proof duplicated.");
+ findings.push("The exact high ports d7=8,u7=17,r7=14 fix the already-established D/U/R/Q clock sequence.");
+ findings.push("The public result explicitly exposes all19 facts; consumer may destructure without reconstructing private proof internals.");
+ findings.push("This is a source composition and interface audit, not Lean compilation or a new finite enumeration.");
+ findings.push("Native verification remains pending for this additive physical module and its uncompiled dependency closure.");
+ return JSON.stringify({schema:"p196-root370-high17-full-frame-author-v1",status:"SOURCE_COMPOSITION_REVIEW_ONLY",checks:checks.length,findings:findings.length,details:checks,observations:findings,arity:7,result_conjuncts:19,source:H.textPin(s),audit:H.textPin(a),native:0,P196:"UNDECIDED"},null,2)+"\n";
+}

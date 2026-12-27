@@ -1,17 +1,17 @@
-# P196 continuation258 — current checkpoint v49
+# P196 continuation258 — current checkpoint v50
 
-Current complete work: `reports/research/Direct196Nongrowth/HighSeventeenFiveFourteenAndCutEightNineExclusion`.
+Current work: `reports/research/Direct196Nongrowth/HighSeventeenFiveThreeObstructionAndNativeAdmissions`.
 
-# High17 one-four five/fourteen; cut8 nine-branch exclusion
+# High17 five/three obstruction and native admissions
 
-P196 UNDECIDED. New complete sources remain uncompiled except the separately recorded partial native18 result. No complete new admission is inferred.
+P196 UNDECIDED. New full19/30 source proofs refine the original one-four branch: F13=5 leaves F14 in {2,11,12}; F13=14 leaves F14 in {2,3}. The five/three branch gives B15<=8 versus B15>=9. The fourteen branch reuses the existing three-nongrowing bound. Both original M phases, strict room and SAME functions remain explicit; no extra future guard or matched-ray call is added. Full19 peer273+14 is closed; full30 peer is active. Complete31-file reproduction includes both Lean sources/audits, real author65+9, and one new column15 DATA execution.
 
-Root's new full29/19 point module, physical12 and canonical7 consumer preserve the original interface and same five guards. F11=1,F12=4,F13=5 or14 now forces F14 in {2,3,11,12}, with exact next carry correlations. Existing Support185 point18 excludes the Q13=10 mode; the new29 handles Q13=15. Complete32 files include author41+8/83+9 and the initial canonical-header correction. Independent387 review is active.
+The complete new DATA has18,992 joins and672 linked predecessor states. All7,564,458 compact bytes are preserved by eleven genuine/readback chunks. The original20.9MB transport rejection and compact-readback failure are recorded; reassembly is byte-exact and no producer was repeated. DATA guides discovery and is not a Lean hypothesis.
 
-Support182–185 source work excludes the entire cut8 F14=9 arm. F15=12 contradicts the reflected U16 carry; F15=16 gives D16<=1 versus>=3. The surviving F14=4 arm remains active. Both original M8 phases are retained. The exact back_bit application repair and original history are preserved.
+The full7 public frame now exposes19 SAME clock/admissibility facts without F9/later or guard premises; independent237+12 closes its source review. New one-four full48 peer1356+20 and physical12/canonical7 peer950+20 are complete. The large latter report is retained exactly with seven bounded transport parts. Parent e81b full34 now has independent602+16; prior da1ab full33 remains author-only.
 
-Direct's current original24 8adde derives N>=16 internally and attaches both zero-ray exclusions. Its corrected new20/35 pair has independent1083+20 review; the parent e81b34 proof remains author-only. A disjoint new27/20 pair prepares the nine-arm F12=15,F13=12 branch, preserving both M phases. Its exact author105+14 artifacts are included.
+Direct current fefaa keeps the original24 and whole8adde, attaching the shared full29 to force F14=4 or5 on the nine-arm and retaining the separate one-arm supplier. Support189 source-excludes the entire cut8 F15=14 branch under its existing frame through SAME guardS16;186–188 remain preserved history.
 
-Native365 received complete source reviews. The repaired48 a6ec elaborated both public proofs but failed warningAsError solely on four unused private binders; exact private-label-only source f4dc is selected. The original179.862275417s timeout and subsequent3.603238319s failure stay charged. Point18 cdb2 compiled and passed official default replay; its full imported audit failed solely on an unqualified namespace open. Audit-only f794 correction reuses the exact source pair. Partial rejected .ilean products and all failure results are retained. No repeated source compilation/replay for that successful pair is authorized by this checkpoint.
+Exact native admissions are now usable: repaired HighSeventeenOneThreeLast full29/19, GrowingNineZeroDoubleSmall full18, NongrowingThreeZeroBacksSmall full18, and the first three modules of179's failed177 cohort (seven endpoints/90 arguments: older bounds, zero ray, nine-column outputs). Full compile, official same-object replay and imported audit observations have independent scoped review. Only standard axioms occur. The later177 timeout, prior48 timeout, warning/audit failures and rejected partial products remain failed and charged. No larger consumer or global result is inferred.
 
-Native179 frozen177 remains active and reserved222 separate. Root's host is offline; no new host probe, original-provider acquisition or accepted-proof replay occurred. All artifacts are outside the verified Lean build. Continue from CURRENT_PROGRESS and the actual source/checker/input files, not from this prose alone.
+Root365 has separately requested exact new48/19 handoffs. Root179 owns accepted69 binary materialization needed for the new dependent consumer; accepted proofs are not recompiled. Main301 is untouched. Continue from CURRENT_PROGRESS and actual artifacts; source consumers remain uncompiled until their assigned native scopes complete.
