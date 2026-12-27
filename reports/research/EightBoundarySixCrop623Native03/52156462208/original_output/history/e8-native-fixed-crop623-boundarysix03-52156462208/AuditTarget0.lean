@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkFourEdgeLocalCycles
+#print axioms NeutralNineCap.EightBulkFourEdgeLocalCycles.remaining_parameter_has_four_edge_closed_walk
+#print axioms NeutralNineCap.EightBulkFourEdgeLocalCycles.returning_phase_six_four_edge_steps

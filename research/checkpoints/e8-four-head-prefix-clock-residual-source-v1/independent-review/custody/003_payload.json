@@ -1,0 +1,52 @@
+(function auditSevenRows(api,table) {
+  const checks=[],evidence=[];
+  const check=(name,ok,detail)=>{if(!ok)throw new Error(name+" "+JSON.stringify(detail));checks.push({check:name,result:"PASS",detail});};
+  const clean=s=>s.replace(/\s+/g,"");
+  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const clauses=(u,ranges)=>ranges.flatMap(([lo,hi],i)=>lo===hi?[`A ${u} ${i+8}=${lo}`]:[`${lo}≤A ${u} ${i+8}`,`A ${u} ${i+8}≤${hi}`]);
+  function expr(s,env){
+    s=s.replace(/\b([ALH])\s+(\d+)\s+(\d+)/g,(_,kind,u,j)=>{const v=env[kind+":"+u+":"+j];if(v===undefined)throw new Error("missing scalar "+_);return String(v);}).replace(/\s/g,"");
+    if(!/^[0-9()+%/*-]+$/.test(s))throw new Error("unsupported expression "+s);
+    let i=0;
+    function atom(){if(s[i]==="("){i++;let v=add();if(s[i++]!==")")throw new Error("parenthesis");return v;}const m=s.slice(i).match(/^\d+/);if(!m)throw new Error("atom");i+=m[0].length;return Number(m[0]);}
+    function mul(){let a=atom();while(["*","/","%"].includes(s[i])){let op=s[i++],b=atom();if((op==="/"||op==="%")&&b===0)throw new Error("zero divisor");a=op==="*"?a*b:op==="/"?Math.floor(a/b):a%b;}return a;}
+    function add(){let a=mul();while(["+","-"].includes(s[i])){let op=s[i++],b=mul();a=op==="+"?a+b:Math.max(a-b,0);}return a;}
+    const v=add();if(i!==s.length)throw new Error("trailing expression");return v;
+  }
+  function holds(s,env){return s.split("∧").every(part=>{const m=part.trim().match(/^(.*?)(≤|<=|≥|>=|=|<|>)(.*?)$/);if(!m)throw new Error("unsupported proposition "+part);const a=expr(m[1],env),b=expr(m[3],env);return m[2]==="="?a===b:["≤","<="].includes(m[2])?a<=b:["≥",">="].includes(m[2])?a>=b:m[2]==="<"?a<b:a>b;});}
+  const steps=table.records.flatMap(r=>r.steps);
+  check("all 39 source row helpers covered",steps.length===39&&eq(steps.map(x=>x.name),api.declarations.filter(d=>d.name.startsWith("step_")).map(d=>d.name)),{count:steps.length});
+  let models=0,scalarAssertions=0;
+  for(const step of steps){
+    const decl=api.declarations.find(x=>x.name===step.name);
+    const inputs=[...decl.header.matchAll(/\(_a\d+\s*:\s*([^)]*)\)/g)].map(m=>m[1]);
+    const output=decl.header.slice(decl.header.lastIndexOf(") :")+3).trim();
+    check(step.name+" exact input clauses",eq(inputs.map(clean),clauses(step.u,step.input).map(clean)),{input:step.input});
+    check(step.name+" exact output clauses",eq(output.split("∧").map(clean),clauses(step.u+1,step.output).map(clean)),{output:step.output});
+    const annotations=[...decl.definition.matchAll(/^\s*have (_\w+)\s*:\s*(.*?)\s*:=/gm)].map(m=>({name:m[1],proposition:m[2]}));
+    const actualCalls=[...decl.definition.matchAll(/\btr\.(low|high|step)\s+(\d+)\s+(?:\(by decide\)\s+\(by decide\)\s+)?(\d+)/g)].map(m=>({kind:m[1],u:Number(m[2]),j:Number(m[3])}));
+    check(step.name+" all physical recurrence coordinates",actualCalls.every(c=>c.u===step.u&&8<=c.j&&c.j<=11),{calls:actualCalls});
+    const changes=[...decl.definition.matchAll(/^\s*change (.*?) at eq(\d+)$/gm)].map(m=>({eq:m[1],j:Number(m[2])}));
+    check(step.name+" one exact update per claimed cell",changes.length===step.output.length&&changes.every((c,i)=>c.j===8+i&&clean(c.eq)===clean(step.u%2===0?`A ${step.u+1} ${c.j}=(A ${step.u} ${c.j}+L ${step.u} ${c.j})%10+(A ${step.u} ${c.j-1}+H ${step.u} ${c.j})%10`:`A ${step.u+1} ${c.j}=(A ${step.u} ${c.j}+L ${step.u} ${c.j})%10+(A ${step.u} ${c.j}+H ${step.u} ${c.j+1})%10`)),{changes});
+    const assignments=[];
+    function visit(row,i){if(i<step.input.length){for(let n=step.input[i][0];n<=step.input[i][1];n++)visit([...row,n],i+1);return;}
+      for(let bit=0;bit<=1;bit++){
+        const low=[step.u%2],high=Array(row.length+1).fill(0);high[row.length]=bit;
+        for(let j=0;j<row.length;j++)low[j+1]=Math.floor((row[j]+low[j])/10);
+        for(let j=row.length-1;j>=0;j--)high[j]=Math.floor((row[j]+high[j+1])/10);
+        const next=row.map((a,j)=>(a+low[j])%10+(step.u%2===0?((j===0?0:row[j-1])+high[j])%10:(a+high[j+1])%10));
+        const env={["A:"+step.u+":7"]:0};
+        for(let j=0;j<row.length;j++){env["A:"+step.u+":"+(j+8)]=row[j];env["A:"+(step.u+1)+":"+(j+8)]=next[j];}
+        for(let j=0;j<=row.length;j++){env["L:"+step.u+":"+(j+8)]=low[j];env["H:"+step.u+":"+(j+8)]=high[j];}
+        const failed=[...inputs,...annotations.map(a=>a.proposition),...changes.map(c=>c.eq),output].filter(x=>!holds(x,env));
+        check(step.name+" bounded assignment "+assignments.length,failed.length===0,{row,tail_bit:bit,low,high,next,all_source_auxiliary_propositions:annotations.length});
+        assignments.push({row,tail_bit:bit,low,high,next});models++;scalarAssertions+=annotations.length;
+      }
+    }visit([],0);
+    const extrema=step.output.map((_,i)=>[Math.min(...assignments.map(a=>a.next[i])),Math.max(...assignments.map(a=>a.next[i]))]);
+    check(step.name+" exact output envelope",eq(extrema,step.output),{extrema});
+    evidence.push({name:step.name,clock:step.u,source_header:decl.header,source_auxiliary_propositions:annotations,input_ranges:step.input,output_ranges:step.output,assignments,exact_extrema:extrema});
+  }
+  check("complete bounded model count",models===126,{models,scalar_assertion_instances:scalarAssertions});
+  return {schema:"e8-seven-prefix-independent-bounded-row-audit-v1",status:"PASS_BOUNDED_SOURCE_EQUATIONS_ONLY_UNCOMPILED",checks,evidence,model_count:models,scalar_assertion_instances:scalarAssertions,scope:"Each selected source helper is checked over every explicitly bounded coefficient and terminal bit. This is a local equation audit, not a global graph census or physical realization."};
+})
