@@ -183,11 +183,19 @@ def assemble_archive(here, work, evidence, manifest, root, fetched, reads):
 
 def restore_carrier(here, context, work, evidence, union, root, fetched, reads):
     manifest = read_json(here / "CARRIER85_MANIFEST.json")
-    inventory = read_json(here / "CARRIER85_INVENTORY.json")
+    inventory_raw = (here / "CARRIER85_INVENTORY.json").read_bytes()
+    inventory = parse(inventory_raw)
     native = read_json(here / "CARRIER85_NATIVE_ACCEPTANCES.json")
     require(len(inventory) == manifest["expected_regular_members"] == 605, "Whole inventory count differs")
     require(sum(x["bytes"] for x in inventory.values()) == manifest["expected_regular_file_bytes"] == 105944620, "Whole inventory size differs")
     require(manifest["max_decompressed_bytes"] == 134217728 and manifest["max_member_bytes"] == 13922984 and manifest["max_part_bytes"] == 4194304, "Carrier caps differ")
+    checksum_name = "SHA256SUMS.json"
+    require(checksum_name not in inventory, "Checksum inventory must exclude its own member")
+    require(pins(inventory_raw) == {"bytes": 111032,
+        "sha256": "bdabafc2d9397caabc41396799105d1a16ce4e6756faf722f0093e2bd14ae04a",
+        "git_blob": "3f02e3eb0118670b5197d325f79217d3fb2d56c2"}, "Frozen checksum manifest differs")
+    archive_inventory = dict(inventory)
+    archive_inventory[checksum_name] = {"bytes": len(inventory_raw), "sha256": sha(inventory_raw)}
     selected = validate_authorities(here, union, inventory, native)
     wanted = {}
     for row in selected:
@@ -199,6 +207,8 @@ def restore_carrier(here, context, work, evidence, union, root, fetched, reads):
     for item in native["records"]:
         metadata_names.update(item["stage_prefix"] + name for name in item["record"]["actual_stage_receipts"])
     require(len(wanted) == 170 and len(metadata_names) == 14, "Unexpected selected carrier role count")
+    require(checksum_name not in wanted and checksum_name not in metadata_names, "Checksum member overlaps selected roles")
+    metadata_names.add(checksum_name)
     archive = assemble_archive(here, work, evidence, manifest, root, fetched, reads)
     observed, installed, metadata = set(), {}, {}
     total, selected_bytes, entries = 0, 0, 0
@@ -213,8 +223,8 @@ def restore_carrier(here, context, work, evidence, union, root, fetched, reads):
                     require(any(path.startswith(name + "/") for path in inventory), "Unbound archive directory")
                     continue
                 require(member.isfile() and not member.issparse(), "Nonregular or sparse carrier member")
-                require(name in inventory and name not in observed, "Unexpected or duplicate carrier member")
-                expected = inventory[name]
+                require(name in archive_inventory and name not in observed, "Unexpected or duplicate carrier member")
+                expected = archive_inventory[name]
                 require(member.size == expected["bytes"] and member.size <= manifest["max_member_bytes"], "Carrier member size differs")
                 source = tar.extractfile(member)
                 require(source is not None, "Missing carrier member stream")
@@ -241,12 +251,16 @@ def restore_carrier(here, context, work, evidence, union, root, fetched, reads):
                         installed.setdefault(row["module"], {})[role] = install(context, row, role, data)
                     else:
                         require(len(data) <= 1048576, "Original receipt exceeds JSON/log cap")
+                        if name == checksum_name:
+                            require(data == inventory_raw, "Carrier checksum manifest bytes differ")
                         metadata[name] = data
                         write_new(evidence / "carrier85-original-evidence" / relative(name), data)
         while bounded.read(1024 * 1024):
             pass
         decompressed = bounded.total
-    require(observed == set(inventory) and total == manifest["expected_regular_file_bytes"], "Incomplete whole archive verification")
+    require(observed == set(archive_inventory) and
+        total == manifest["expected_regular_file_bytes"] + len(inventory_raw), "Incomplete whole archive verification")
+    require(metadata[checksum_name] == inventory_raw, "Missing or changed checksum manifest")
     require(set(installed) == {row["module"] for row in selected} and all(set(x) == {"source", "object"} for x in installed.values()), "Incomplete carrier provider restoration")
     for item in native["records"]:
         raw = metadata[item["member"]]
@@ -257,6 +271,8 @@ def restore_carrier(here, context, work, evidence, union, root, fetched, reads):
     return {"status": "VERIFIED_GIT_CARRIER_SOURCE_OBJECTS", "provider_count": 85,
         "whole_archive": {"bytes": manifest["bytes"], "sha256": manifest["sha256"]},
         "parts": 8, "regular_members": len(observed), "regular_file_bytes": total,
+        "inventory_members": len(inventory), "inventory_file_bytes": manifest["expected_regular_file_bytes"],
+        "checksum_manifest": {"member": checksum_name, **pins(inventory_raw)},
         "decompressed_bytes": decompressed, "selected_bytes": selected_bytes, "providers": installed,
         "existing_keys_matched": 83, "native_records_matched": 2, "canonical_keys_recomputed": 0,
         "old_proof_processes": 0, "original_artifact_requests": 0}

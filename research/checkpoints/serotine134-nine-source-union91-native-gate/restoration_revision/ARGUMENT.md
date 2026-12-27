@@ -1,0 +1,13 @@
+# Exact archive self-manifest admission
+
+The original producer enumerates regular nonsymlink files, excludes files named SHA256SUMS.json when creating its inventory, saves the complete inventory as the root checksum manifest, then enumerates regular files again and archives them without recursive directory insertion. The saved605-entry inventory is byte-identical to CARRIER85_INVENTORY.json. Its111032-byte complete Git/SHA256 identity is independently bound at the original carrier commit.
+
+The old restoration loop accepts only names in that605-entry inventory, so the producer's self-manifest is necessarily rejected by that whitelist. The measured failure is compatible with this exact mismatch; its exception did not print the offending name. No archive or binary payload was read during diagnosis.
+
+The new loop adds one explicit whitelist row for the saved self-manifest. It first checks that the payload inventory does not contain that name, authenticates the complete local inventory pin, and confirms that the name cannot overlap a selected source, object or original authority role. The normal regular/nonsparse type, canonical path, entry-count, per-member size/SHA256 and duplicate checks also apply to this row. Its retained bytes must equal the entire local inventory, and final completeness requires every605 payload row plus that one checksum row. No general exception for unknown or duplicate archive members is introduced.
+
+Physical totals become606 regular files and106055652 bytes. Payload authority remains605 rows and105944620 bytes. Selected retained data becomes44973250 bytes, below the existing67108864-byte limit. Entry, decompression, individual member, part, JSON, selected-data and official runtime limits are unchanged. Both saved native authorities,83 existing keys,85 carrier providers, the old6 provider restoration, the1912 receiving binding and all91 final source/object identities are unchanged.
+
+Seven exact reversible frames alter only restore_carrier. The other20 complete top-level restorer blocks are equal. The controller changes only the embedded bytes/SHA256 row for that restorer; all27 complete controller blocks remain equal. Scope resets only its five freeze fields. Nine mathematical source/audit packets, their full public types and genuine source reports, workflow, resources and27 native stages remain unchanged.
+
+Author verification consists of complete source-byte inverses, exact role/source pins and23 regular-member metadata models. It does not execute Python, parse the archive, consume an original, or run Lean. Current Root and independent reports must bind the actual repaired source core and all17 roles before Root may activate it. Prior81/604+59 controls remain historical.

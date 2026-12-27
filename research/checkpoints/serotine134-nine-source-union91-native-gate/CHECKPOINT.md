@@ -1,9 +1,11 @@
-# NINE routing revision for the owned inactive branch
+# NINE exact checksum self-manifest restoration repair
 
-This source-only revision changes exactly three routing values: the controller BRANCH constant, scope.activation_branch, and the workflow push-branch filter. The selected branch is `research/serotine95-affine-nine-consumers-r1-native-20261224`; the unchanged workflow filename and gate prefix remain the NINE names.
+Status: inactive source preparation; current Root and independent control reviews required.
 
-All nine source files, nine literal imported audits, nine genuine source-review packets, 91 provider identities, 111 legacy grafts, and 27 native stages are preserved. All 27 controller callable bodies, the complete union restorer, strict native stage, resource caps, official checker and token permissions retain their preceding bytes.
+The measured run52096908583 passed preflight and failed restoration before every Lean stage. The producer builds605 payload inventory rows, writes that inventory as SHA256SUMS.json, then archives all regular files. The old whitelist rejects this exact extra metadata member; the failed terminal did not name its rejected member.
 
-The actual inactive parent is `8f974c1fbdb44ae806d969bc8d5dabae9496fb4b`, carrying both original control reports. The original author 986 checks, Root 586 checks, and Incoming 1515 plus 42 contract checks are historical measurements. Fresh current routing controls from Root and R134 are required. Current author-only routing checks are in AUTHOR_CHECKS.json and can be reproduced with routing_revision/reproduce.mjs using the complete immutable UTF-8 input references.
+The repair admits exactly the pinned111032-byte self-manifest and requires full byte equality, while retaining the payload whitelist, duplicate/type/path/hash/size/budget checks. Physical archive counts are606 members/106055652 bytes; the605-member payload inventory remains unchanged. Only restore_carrier changes; the controller changes only its embedded restorer byte/hash row. All nine source/audit packets,27 controller callable bodies,91 provider identities,111 legacy grafts, workflow and resources remain exact.
 
-The scope remains PREPARED_INACTIVE. Its source_commit, activation_base, root_control_review and independent_control_review stay null until Root freezes an actual reviewed candidate. No workflow is installed, no ref is changed and no original or binary payload is requested by this preparation. The prior failed new-branch plan is explicitly superseded; no permission or rule is modified. P196 remains UNDECIDED.
+The source core will descend from actual retired f0f60bec443d125d7b6013701382020a04b1082a. Scope is PREPARED_INACTIVE with source/base/control identities null. Earlier source approvals and controls remain historical evidence. No Python/Lean/archive/original/native/ref action is performed by this author packet.
+
+Reproduction: restoration_revision/reproduce.mjs. The complete serialized inputs contain saved result/outcome JSON and producer source; no terminal/log body or artifact payload. Metadata-model cases are explicitly separate from actual Python/archive execution.
