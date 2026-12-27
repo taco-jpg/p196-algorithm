@@ -1,0 +1,3 @@
+import P196.Actual196FullBExclusion
+#print axioms Actual196FullBExclusion.five_rows_centre_impossible
+#print axioms Actual196FullBExclusion.actual_full_B_impossible
