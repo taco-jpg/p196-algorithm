@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 import hashlib, json, re, subprocess
 
 CACHE_PREFIX = "research/checkpoints/nine-source-git-transport-recovery/cache"
-ADDRESS_COUNT, ORIGIN_COUNT, OPAQUE_COUNT = 153, 28, 14
+ADDRESS_COUNT, ORIGIN_COUNT, OPAQUE_COUNT = 153, 26, 14
 MAX_METADATA_BYTES = 8 * 1024 * 1024
 
 def require(condition, message):

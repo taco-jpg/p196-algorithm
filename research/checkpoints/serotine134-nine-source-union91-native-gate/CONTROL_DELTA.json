@@ -1,1413 +1,670 @@
 {
-  "schema": "p196-nine-exact-origin-transport-delta-v1",
-  "source_core": null,
-  "actual_parent": "f0a5fd86f06aff758793cd5719859bb605ce89ba",
-  "actual_data_snapshot": "9bfe9973d15882efeefdb9322686894cca171ef8",
-  "baseline_source_core": "c82286b6b691a2093f6d7350ce3b211e57945fd2",
-  "frames": [
+  "schema": "p196-nine-four-binder-control-delta-v1",
+  "baseline_source_core": "ca6730ce5106da7b5cf28682618ba716590b0a78",
+  "actual_retirement": "0d724d7e12f4392b3dda857f62ff9c981d0064b8",
+  "actual_data_snapshot": "3c0b423ade46b915426a8c203e03a88970a79c39",
+  "whole_file_frames": [
     {
-      "file": "restore_original_members.py",
-      "label": "historical commit verification uses original API metadata",
-      "count": 1,
-      "before": "def fetch_commit(commit):\n    assert is_hex(commit,40)\n    exists=subprocess.run([\"git\",\"-C\",str(ROOT),\"cat-file\",\"-e\",commit+\"^{commit}\"],\n        stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0\n    if not exists:\n        subprocess.run([\"git\",\"-C\",str(ROOT),\"fetch\",\"--no-tags\",\"--depth=1\",\"origin\",commit],check=True)\n\n",
-      "after": "def verify_origin_commit(commit):\n    assert is_hex(commit,40)\n    assert ORIGIN_CACHE.root==ROOT.resolve()\n    return ORIGIN_CACHE.commit_metadata(commit)\n\n"
-    },
-    {
-      "file": "restore_original_members.py",
-      "label": "bound original bytes use exact cached address",
-      "count": 1,
-      "before": "    fetch_commit(binding[\"commit\"])\n    origin=binding[\"commit\"]+\":\"+str(relative(binding[\"path\"]))\n    assert git(\"rev-parse\",origin).decode().strip()==binding[\"git_blob\"]\n    data=git(\"show\",origin)\n",
-      "after": "    verify_origin_commit(binding[\"commit\"])\n    data=ORIGIN_CACHE.read(binding,binding[\"bytes\"])\n"
-    },
-    {
-      "file": "restore_union91.py",
-      "label": "historical commit fetch replaced with API-origin verification",
-      "count": 1,
-      "before": "def ensure_commit(root, commit, fetched):\n    require(re.fullmatch(r\"[0-9a-f]{40}\", commit or \"\") is not None, \"Missing immutable Git commit\")\n    if commit in fetched:\n        return\n    exists = subprocess.run([\"git\", \"-C\", str(root), \"cat-file\", \"-e\", commit + \"^{commit}\"],\n        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60).returncode == 0\n    if not exists:\n        subprocess.run([\"git\", \"-C\", str(root), \"fetch\", \"--no-tags\", \"--depth=1\", \"origin\", commit],\n            check=True, timeout=180)\n    subprocess.run([\"git\", \"-C\", str(root), \"cat-file\", \"-e\", commit + \"^{commit}\"], check=True, timeout=60)\n    fetched.add(commit)\n\n",
-      "after": "def verify_origin_commit(root, commit, verified):\n    require(re.fullmatch(r\"[0-9a-f]{40}\", commit or \"\") is not None, \"Missing immutable origin commit\")\n    require(ORIGIN_CACHE.root == Path(root).resolve(), \"Origin-cache root differs\")\n    metadata = ORIGIN_CACHE.commit_metadata(commit)\n    verified.add(commit)\n    return metadata\n\n"
-    },
-    {
-      "file": "restore_union91.py",
-      "label": "bounded union member read from exact cache",
-      "count": 1,
-      "before": "    ensure_commit(root, commit, fetched)\n    target = commit + \":\" + path\n    actual_blob = subprocess.check_output([\"git\", \"-C\", str(root), \"rev-parse\", target], timeout=60).decode().strip()\n    actual_size = int(subprocess.check_output([\"git\", \"-C\", str(root), \"cat-file\", \"-s\", target], timeout=60))\n    require(actual_blob == origin[\"git_blob\"] and actual_size == origin[\"bytes\"], \"Actual Git path pin mismatch\")\n    data = subprocess.check_output([\"git\", \"-C\", str(root), \"show\", target], timeout=120)\n    require(pins(data) == {k: origin[k] for k in (\"bytes\", \"sha256\", \"git_blob\")}, \"Complete Git bytes mismatch\")\n    reads.append({\"commit\": commit, \"path\": path, **pins(data)})\n",
-      "after": "    verify_origin_commit(root, commit, fetched)\n    data = ORIGIN_CACHE.read(origin, maximum, reads)\n    require(pins(data) == {k: origin[k] for k in (\"bytes\", \"sha256\", \"git_blob\")}, \"Complete original bytes mismatch\")\n"
-    },
-    {
-      "file": "restore_union91.py",
-      "label": "receiver original tree retains actual API identity",
-      "count": 1,
-      "before": "    ensure_commit(root, carrier[\"commit\"], fetched)\n    tree = subprocess.check_output([\"git\", \"-C\", str(root), \"rev-parse\", carrier[\"commit\"] + \"^{tree}\"], timeout=60).decode().strip()\n    require(tree == carrier[\"tree\"], \"Actual receiver data tree differs\")\n",
-      "after": "    original_metadata = verify_origin_commit(root, carrier[\"commit\"], fetched)\n    tree = original_metadata[\"tree\"][\"sha\"]\n    require(tree == carrier[\"tree\"], \"Original receiver API data tree differs\")\n"
+      "file": "git_origin_cache.py",
+      "before": "ADDRESS_COUNT, ORIGIN_COUNT, OPAQUE_COUNT = 153, 28, 14",
+      "after": "ADDRESS_COUNT, ORIGIN_COUNT, OPAQUE_COUNT = 153, 26, 14",
+      "purpose": "Bind the exact current address/API-origin/opaque cardinalities without changing any reader callable."
     },
     {
       "file": "prepare_nine_union91_gate.py",
-      "label": "cache instance",
-      "count": 1,
-      "before": "\ndef sha(",
-      "after": "\n_ORIGIN_CACHE=None\n\ndef sha("
+      "before": "TARGET_DESCRIPTOR_SHA=\"fe45225f68a9f202f35bc20e14856fbd78ef4decd10308532fe798bcc259a10e\"",
+      "after": "TARGET_DESCRIPTOR_SHA=\"61eac624aacdf10ca0cc84fcd8b91093402ff8d0b6e21423e4a6745d6b549aa4\"",
+      "purpose": "Bind four current source/genuine descriptors; exact audit and remaining descriptors retained."
     },
     {
       "file": "prepare_nine_union91_gate.py",
-      "label": "explicit cache loader",
-      "count": 1,
-      "before": "def load_scope(",
-      "after": "def origin_cache():\n    global _ORIGIN_CACHE\n    if _ORIGIN_CACHE is None:\n        path=HERE/\"git_origin_cache.py\"\n        pin=INPUT_PINS[\"git_origin_cache.py\"]\n        check(path,pin[\"sha256\"],pin[\"bytes\"])\n        assert git(\"rev-parse\",\"HEAD:\"+str(path.relative_to(ROOT))).decode().strip()==pin[\"git_blob\"]\n        spec=importlib.util.spec_from_file_location(\"r95_exact_origin_cache\",path)\n        module=importlib.util.module_from_spec(spec)\n        spec.loader.exec_module(module)\n        _ORIGIN_CACHE=module.load(ROOT,HERE,INPUT_PINS[\"ORIGIN_CACHE_BINDING.json\"],INPUT_PINS[\"GIT_ORIGIN_CACHE_MANIFEST.json\"])\n    return _ORIGIN_CACHE\n\n\ndef load_scope("
-    },
-    {
-      "file": "prepare_nine_union91_gate.py",
-      "label": "explicit historical source-review mode; current controls stay Git-bound",
-      "count": 1,
-      "before": "def review_bytes(pin):\n    assert is_hex(pin[\"commit\"],40) and is_hex(pin[\"sha256\"],64) and is_hex(pin[\"git_blob\"],40)\n    origin=pin[\"commit\"]+\":\"+str(relative(pin[\"path\"]))\n    raw=git(\"show\",origin)\n    assert len(raw)==pin[\"bytes\"] and sha(raw)==pin[\"sha256\"]\n    assert git(\"rev-parse\",origin).decode().strip()==pin[\"git_blob\"]\n    if pin.get(\"local_file\") is not None:\n        path=HERE/relative(pin[\"local_file\"])\n        assert path.read_bytes()==raw\n        assert git(\"rev-parse\",\"HEAD:\"+str(path.relative_to(ROOT))).decode().strip()==pin[\"git_blob\"]\n    return raw\n\n\n",
-      "after": "def review_bytes(pin,historical=False):\n    assert is_hex(pin[\"commit\"],40) and is_hex(pin[\"sha256\"],64) and is_hex(pin[\"git_blob\"],40)\n    origin=pin[\"commit\"]+\":\"+str(relative(pin[\"path\"]))\n    raw=origin_cache().read(pin,pin[\"bytes\"]) if historical else git(\"show\",origin)\n    assert len(raw)==pin[\"bytes\"] and sha(raw)==pin[\"sha256\"]\n    if not historical:\n        assert git(\"rev-parse\",origin).decode().strip()==pin[\"git_blob\"]\n    if pin.get(\"local_file\") is not None:\n        path=HERE/relative(pin[\"local_file\"])\n        assert path.read_bytes()==raw\n        assert git(\"rev-parse\",\"HEAD:\"+str(path.relative_to(ROOT))).decode().strip()==pin[\"git_blob\"]\n    return raw\n\n\n"
-    },
-    {
-      "file": "prepare_nine_union91_gate.py",
-      "label": "remove historical mathematical commits from current fetch set",
-      "count": 1,
-      "before": "    commits.update(t[role+\"_origin_commit\"] for t in scope[\"targets\"] for role in (\"source\",\"audit\"))\n    commits.update(pin[\"commit\"] for pin in reviews)\n    commits.update(pin[\"commit\"] for _,pin in control_reviews)\n",
-      "after": "    commits.update(pin[\"commit\"] for _,pin in control_reviews)\n"
-    },
-    {
-      "file": "prepare_nine_union91_gate.py",
-      "label": "authenticate complete cache metadata before source checks",
-      "count": 1,
-      "before": "    binding,received,descriptor_raw=union_module().receiving_ready(HERE)\n",
-      "after": "    cache=origin_cache()\n    record(\"historical-origin-cache.json\",cache.summary())\n    binding,received,descriptor_raw=union_module().receiving_ready(HERE)\n"
-    },
-    {
-      "file": "prepare_nine_union91_gate.py",
-      "label": "source and audit retain original pins and complete equality",
-      "count": 1,
-      "before": "            origin=target[role+\"_origin_commit\"]+\":\"+str(relative(target[role+\"_origin_path\"]))\n            assert git(\"rev-parse\",origin).decode().strip()==target[role+\"_git_blob\"]\n            assert git(\"show\",origin)==path.read_bytes()\n",
-      "after": "            origin={\"commit\":target[role+\"_origin_commit\"],\"path\":str(relative(target[role+\"_origin_path\"])),\n                \"bytes\":target[role+\"_bytes\"],\"sha256\":target[role+\"_sha256\"],\"git_blob\":target[role+\"_git_blob\"]}\n            assert cache.read(origin,target[role+\"_bytes\"])==path.read_bytes()\n"
-    },
-    {
-      "file": "prepare_nine_union91_gate.py",
-      "label": "mathematical source reviews use historical cache",
-      "count": 1,
-      "before": "review_bytes(target[\"original_source_review\"])",
-      "after": "review_bytes(target[\"original_source_review\"],historical=True)"
-    },
-    {
-      "file": "prepare_nine_union91_gate.py",
-      "label": "fresh transport-control literals",
-      "count": 1,
-      "before": "    assert review[\"received1912_binding_ready\"] is True\n",
-      "after": "    assert review[\"received1912_binding_ready\"] is True\n    assert review[\"historical_origin_cache_ready\"] is True\n    assert review[\"historical_git_fetches\"]==0 and review[\"original_authority_preserved\"] is True\n"
-    },
-    {
-      "file": "prepare_nine_union91_gate.py",
-      "label": "20 exact current control roles",
-      "count": 1,
-      "before": "        \"native1912_expected\": \"NATIVE_1912_EXPECTED.json\"\n",
-      "after": "        \"native1912_expected\": \"NATIVE_1912_EXPECTED.json\",\n        \"origin_cache_adapter\": \"git_origin_cache.py\",\n        \"origin_cache_binding\": \"ORIGIN_CACHE_BINDING.json\",\n        \"origin_cache_manifest\": \"GIT_ORIGIN_CACHE_MANIFEST.json\"\n"
-    },
-    {
-      "file": "prepare_nine_union91_gate.py",
-      "label": "inject verified cache into union restorer",
-      "count": 1,
-      "before": "def union_module():\n    path=HERE/\"restore_union91.py\"\n    check(path,INPUT_PINS[\"restore_union91.py\"][\"sha256\"],INPUT_PINS[\"restore_union91.py\"][\"bytes\"])\n    spec=importlib.util.spec_from_file_location(\"r134_union91_restore\",path)\n    module=importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n    return module\n\n\n",
-      "after": "def union_module():\n    path=HERE/\"restore_union91.py\"\n    check(path,INPUT_PINS[\"restore_union91.py\"][\"sha256\"],INPUT_PINS[\"restore_union91.py\"][\"bytes\"])\n    spec=importlib.util.spec_from_file_location(\"r134_union91_restore\",path)\n    module=importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n    module.ORIGIN_CACHE=origin_cache()\n    return module\n\n\n"
-    },
-    {
-      "file": "prepare_nine_union91_gate.py",
-      "label": "inject verified cache into legacy restorer",
-      "count": 1,
-      "before": "    spec.loader.exec_module(adapter)\n    extra=adapter.restore",
-      "after": "    spec.loader.exec_module(adapter)\n    adapter.ORIGIN_CACHE=origin_cache()\n    extra=adapter.restore"
-    },
-    {
-      "file": "prepare_nine_union91_gate.py",
-      "label": "exact embedded transport pins",
-      "count": 1,
-      "before": "INPUT_PINS={\n \"PROJECT_CLOSURE.json\": {\n  \"bytes\": 125191,\n  \"sha256\": \"fc8db75c5cdde5d64f91769f5b8123c6d660244a05de148112204050446277bb\"\n },\n \"FULL_TYPE_INVENTORY.json\": {\n  \"bytes\": 52635,\n  \"sha256\": \"9026e004d3950d744627625887e0ba8eca55a1747e671fbd64c6b4f35d6b5c3c\"\n },\n \"ORIGINAL_GIT_BINDINGS.json\": {\n  \"bytes\": 62519,\n  \"sha256\": \"ea6ff6280645930542796ea416620560aaecc27d6448c05063f9af44c338020f\"\n },\n \"INTAKE.json\": {\n  \"bytes\": 3362,\n  \"sha256\": \"463032d8a26d702c4ac92bca18aee29cd24004237f7baa6b5006713afd4a4924\"\n },\n \"ADDITIONAL_ORIGINAL_IMPORTS.json\": {\n  \"bytes\": 171597,\n  \"sha256\": \"fed8f277ba6480606a69d2d099a43bbb9920e56a5309c26675964a2dcc722894\"\n },\n \"restore_original_members.py\": {\n  \"bytes\": 18441,\n  \"sha256\": \"0230b8cbcabacc3a98a1040479c1431e27819394ec5eba196de1579b646f9e95\"\n },\n \"restore_union91.py\": {\n  \"bytes\": 32925,\n  \"sha256\": \"cce05e85d662864e72e9bb9d408fb24d5bf2eba09ae2d7ed5efa6ff0f379c477\"\n },\n \"PROVIDER_UNION.json\": {\n  \"bytes\": 204502,\n  \"sha256\": \"2cc78f2adc4dcc0b31007d5df1606e42dfd8447526df55212ab4b0f6f7a80f07\"\n },\n \"CARRIER85_MANIFEST.json\": {\n  \"bytes\": 4679,\n  \"sha256\": \"0fe2ea64ff2462a80db52cb4bef02f49de0734d7ad51c476cf3399499df352ba\"\n },\n \"CARRIER85_INVENTORY.json\": {\n  \"bytes\": 111032,\n  \"sha256\": \"bdabafc2d9397caabc41396799105d1a16ce4e6756faf722f0093e2bd14ae04a\"\n },\n \"CARRIER85_NATIVE_ACCEPTANCES.json\": {\n  \"bytes\": 8906,\n  \"sha256\": \"61be7355610beef7e8a76e1675d3ac2331068251017d69d69eecee46fb4e69d9\"\n },\n \"RECEIVING_BINDING.json\": {\n  \"bytes\": 1499,\n  \"sha256\": \"2cc1f98e49f8ffeb4de08c39c40aac541d1a81470db002e8208f5540c30f3666\"\n },\n \"RECEIVED_1912.json\": {\n  \"bytes\": 9084,\n  \"sha256\": \"67f86f3857004c8e2920686e701e5900414af43bc2b9026c7cb9aca5aeb903ba\"\n },\n \"RECEIVER_EXPECTED_PLAN.json\": {\n  \"bytes\": 5709,\n  \"sha256\": \"0280380228a4cbb32be6c9cafff3a5d69add2f4d1894e2edcf728f2e92a37736\"\n },\n \"NATIVE_1912_EXPECTED.json\": {\n  \"bytes\": 8101,\n  \"sha256\": \"e275301bb1032053cbf2a545727bff4832fa44aead36c239a6b34e5d5bd58662\"\n }\n}\nCONTROL_PATHS=",
-      "after": "INPUT_PINS={\n \"PROJECT_CLOSURE.json\": {\n  \"bytes\": 125191,\n  \"sha256\": \"fc8db75c5cdde5d64f91769f5b8123c6d660244a05de148112204050446277bb\"\n },\n \"FULL_TYPE_INVENTORY.json\": {\n  \"bytes\": 52635,\n  \"sha256\": \"9026e004d3950d744627625887e0ba8eca55a1747e671fbd64c6b4f35d6b5c3c\"\n },\n \"ORIGINAL_GIT_BINDINGS.json\": {\n  \"bytes\": 62519,\n  \"sha256\": \"ea6ff6280645930542796ea416620560aaecc27d6448c05063f9af44c338020f\"\n },\n \"INTAKE.json\": {\n  \"bytes\": 3362,\n  \"sha256\": \"463032d8a26d702c4ac92bca18aee29cd24004237f7baa6b5006713afd4a4924\"\n },\n \"ADDITIONAL_ORIGINAL_IMPORTS.json\": {\n  \"bytes\": 171597,\n  \"sha256\": \"fed8f277ba6480606a69d2d099a43bbb9920e56a5309c26675964a2dcc722894\"\n },\n \"restore_original_members.py\": {\n  \"bytes\": 18153,\n  \"sha256\": \"fecfeb4b872f691e90181868a3435f86413b2c3f6d3e1d06c9c51394c2ef0447\"\n },\n \"restore_union91.py\": {\n  \"bytes\": 32078,\n  \"sha256\": \"09893f626f2756356d8c6633caf5a15c4311d4fd3095b4b1d5ab3fe8bf92886e\"\n },\n \"PROVIDER_UNION.json\": {\n  \"bytes\": 204502,\n  \"sha256\": \"2cc78f2adc4dcc0b31007d5df1606e42dfd8447526df55212ab4b0f6f7a80f07\"\n },\n \"CARRIER85_MANIFEST.json\": {\n  \"bytes\": 4679,\n  \"sha256\": \"0fe2ea64ff2462a80db52cb4bef02f49de0734d7ad51c476cf3399499df352ba\"\n },\n \"CARRIER85_INVENTORY.json\": {\n  \"bytes\": 111032,\n  \"sha256\": \"bdabafc2d9397caabc41396799105d1a16ce4e6756faf722f0093e2bd14ae04a\"\n },\n \"CARRIER85_NATIVE_ACCEPTANCES.json\": {\n  \"bytes\": 8906,\n  \"sha256\": \"61be7355610beef7e8a76e1675d3ac2331068251017d69d69eecee46fb4e69d9\"\n },\n \"RECEIVING_BINDING.json\": {\n  \"bytes\": 1499,\n  \"sha256\": \"2cc1f98e49f8ffeb4de08c39c40aac541d1a81470db002e8208f5540c30f3666\"\n },\n \"RECEIVED_1912.json\": {\n  \"bytes\": 9084,\n  \"sha256\": \"67f86f3857004c8e2920686e701e5900414af43bc2b9026c7cb9aca5aeb903ba\"\n },\n \"RECEIVER_EXPECTED_PLAN.json\": {\n  \"bytes\": 5709,\n  \"sha256\": \"0280380228a4cbb32be6c9cafff3a5d69add2f4d1894e2edcf728f2e92a37736\"\n },\n \"NATIVE_1912_EXPECTED.json\": {\n  \"bytes\": 8101,\n  \"sha256\": \"e275301bb1032053cbf2a545727bff4832fa44aead36c239a6b34e5d5bd58662\"\n },\n \"git_origin_cache.py\": {\n  \"bytes\": 12747,\n  \"sha256\": \"c69948d9504d74acd627ff874048aacc1722a0257250a150925d6a1ed1f3360d\",\n  \"git_blob\": \"f4007cf1c8016bd4e4b2576575327d4b0518f898\"\n },\n \"ORIGIN_CACHE_BINDING.json\": {\n  \"bytes\": 4315,\n  \"sha256\": \"9621bbc31e43a2f7c4c1b5c024ea1453fe79b97f85e8ede5e8a7f8ad6f718753\",\n  \"git_blob\": \"df0fbf60be2d946a98237a12844650b6be285c6b\"\n },\n \"GIT_ORIGIN_CACHE_MANIFEST.json\": {\n  \"bytes\": 759723,\n  \"sha256\": \"78114e753d9cd13b48fc9d70dea2d2d866541249d07149ef9768f30a43962412\",\n  \"git_blob\": \"2dd402567181e54ca149d427531a0d315eafe39e\"\n }\n}\nCONTROL_PATHS="
-    },
-    {
-      "file": "prepare_nine_union91_gate.py",
-      "label": "CONTROL_FILES adds exact cache inputs",
-      "count": 1,
-      "before": "CONTROL_FILES=[\n \"scope.json\",\n \"PROJECT_CLOSURE.json\",\n \"FULL_TYPE_INVENTORY.json\",\n \"ORIGINAL_GIT_BINDINGS.json\",\n \"INTAKE.json\",\n \"ADDITIONAL_ORIGINAL_IMPORTS.json\",\n \"restore_original_members.py\",\n \"minimal-dependency-closure.json\",\n \"original92_SHA256SUMS.json\",\n \"original-foundation-acceptance.json\",\n \"original_provider.py\",\n \"prepare_nine_union91_gate.py\",\n \"research-serotine134-nine-source-union91.yml.txt\",\n \"PROVIDER_UNION.json\",\n \"CARRIER85_MANIFEST.json\",\n \"CARRIER85_INVENTORY.json\",\n \"CARRIER85_NATIVE_ACCEPTANCES.json\",\n \"RECEIVING_BINDING.json\",\n \"RECEIVED_1912.json\",\n \"RECEIVER_EXPECTED_PLAN.json\",\n \"NATIVE_1912_EXPECTED.json\",\n \"restore_union91.py\",\n \"reviews/TenEightFourObstruction.COMBINED_REVIEW.json\",\n \"reviews/TenSeventeenThirteenObstruction.COMBINED_REVIEW.json\",\n \"reviews/OneNineTwelveOffDiagonalIncomingProfile.COMBINED_REVIEW.json\",\n \"reviews/TenSeventeenFourIncomingProfile.COMBINED_REVIEW.json\",\n \"reviews/TenEightThirteenIncomingProfile.COMBINED_REVIEW.json\",\n \"reviews/EighteenEighteenFourWidthFiveObstruction.COMBINED_REVIEW.json\",\n \"reviews/OneNineTwelveThreePredecessorProfile.COMBINED_REVIEW.json\",\n \"reviews/FourteenThreeEighteenIncomingObstruction.COMBINED_REVIEW.json\",\n \"reviews/TenSeventeenFourDiagonalIncomingProfile.COMBINED_REVIEW.json\",\n \"CONTROL_DELTA.json\",\n \"FUNCTION_BINDINGS.json\",\n \"AUTHOR_CHECKS.json\",\n \"READINESS.json\",\n \"CONTROL_REVIEW_CONTRACT.json\",\n \"RESTORATION_CONTRACT.json\",\n \"RESTORATION_DELTA.json\",\n \"CHECKPOINT.md\"\n]",
-      "after": "CONTROL_FILES=[\n \"scope.json\",\n \"PROJECT_CLOSURE.json\",\n \"FULL_TYPE_INVENTORY.json\",\n \"ORIGINAL_GIT_BINDINGS.json\",\n \"INTAKE.json\",\n \"ADDITIONAL_ORIGINAL_IMPORTS.json\",\n \"restore_original_members.py\",\n \"minimal-dependency-closure.json\",\n \"original92_SHA256SUMS.json\",\n \"original-foundation-acceptance.json\",\n \"original_provider.py\",\n \"prepare_nine_union91_gate.py\",\n \"research-serotine134-nine-source-union91.yml.txt\",\n \"PROVIDER_UNION.json\",\n \"CARRIER85_MANIFEST.json\",\n \"CARRIER85_INVENTORY.json\",\n \"CARRIER85_NATIVE_ACCEPTANCES.json\",\n \"RECEIVING_BINDING.json\",\n \"RECEIVED_1912.json\",\n \"RECEIVER_EXPECTED_PLAN.json\",\n \"NATIVE_1912_EXPECTED.json\",\n \"restore_union91.py\",\n \"reviews/TenEightFourObstruction.COMBINED_REVIEW.json\",\n \"reviews/TenSeventeenThirteenObstruction.COMBINED_REVIEW.json\",\n \"reviews/OneNineTwelveOffDiagonalIncomingProfile.COMBINED_REVIEW.json\",\n \"reviews/TenSeventeenFourIncomingProfile.COMBINED_REVIEW.json\",\n \"reviews/TenEightThirteenIncomingProfile.COMBINED_REVIEW.json\",\n \"reviews/EighteenEighteenFourWidthFiveObstruction.COMBINED_REVIEW.json\",\n \"reviews/OneNineTwelveThreePredecessorProfile.COMBINED_REVIEW.json\",\n \"reviews/FourteenThreeEighteenIncomingObstruction.COMBINED_REVIEW.json\",\n \"reviews/TenSeventeenFourDiagonalIncomingProfile.COMBINED_REVIEW.json\",\n \"CONTROL_DELTA.json\",\n \"FUNCTION_BINDINGS.json\",\n \"AUTHOR_CHECKS.json\",\n \"READINESS.json\",\n \"CONTROL_REVIEW_CONTRACT.json\",\n \"RESTORATION_CONTRACT.json\",\n \"RESTORATION_DELTA.json\",\n \"CHECKPOINT.md\",\n \"git_origin_cache.py\",\n \"ORIGIN_CACHE_BINDING.json\",\n \"GIT_ORIGIN_CACHE_MANIFEST.json\"\n]"
-    },
-    {
-      "file": "prepare_nine_union91_gate.py",
-      "label": "EXECUTABLE_INPUT_FILES adds exact cache inputs",
-      "count": 1,
-      "before": "EXECUTABLE_INPUT_FILES=[\n \"PROJECT_CLOSURE.json\",\n \"FULL_TYPE_INVENTORY.json\",\n \"ORIGINAL_GIT_BINDINGS.json\",\n \"INTAKE.json\",\n \"ADDITIONAL_ORIGINAL_IMPORTS.json\",\n \"restore_original_members.py\",\n \"minimal-dependency-closure.json\",\n \"original92_SHA256SUMS.json\",\n \"original-foundation-acceptance.json\",\n \"original_provider.py\",\n \"prepare_nine_union91_gate.py\",\n \"research-serotine134-nine-source-union91.yml.txt\",\n \"PROVIDER_UNION.json\",\n \"CARRIER85_MANIFEST.json\",\n \"CARRIER85_INVENTORY.json\",\n \"CARRIER85_NATIVE_ACCEPTANCES.json\",\n \"RECEIVING_BINDING.json\",\n \"RECEIVED_1912.json\",\n \"RECEIVER_EXPECTED_PLAN.json\",\n \"NATIVE_1912_EXPECTED.json\",\n \"restore_union91.py\",\n \"reviews/TenEightFourObstruction.COMBINED_REVIEW.json\",\n \"reviews/TenSeventeenThirteenObstruction.COMBINED_REVIEW.json\",\n \"reviews/OneNineTwelveOffDiagonalIncomingProfile.COMBINED_REVIEW.json\",\n \"reviews/TenSeventeenFourIncomingProfile.COMBINED_REVIEW.json\",\n \"reviews/TenEightThirteenIncomingProfile.COMBINED_REVIEW.json\",\n \"reviews/EighteenEighteenFourWidthFiveObstruction.COMBINED_REVIEW.json\",\n \"reviews/OneNineTwelveThreePredecessorProfile.COMBINED_REVIEW.json\",\n \"reviews/FourteenThreeEighteenIncomingObstruction.COMBINED_REVIEW.json\",\n \"reviews/TenSeventeenFourDiagonalIncomingProfile.COMBINED_REVIEW.json\"\n]",
-      "after": "EXECUTABLE_INPUT_FILES=[\n \"PROJECT_CLOSURE.json\",\n \"FULL_TYPE_INVENTORY.json\",\n \"ORIGINAL_GIT_BINDINGS.json\",\n \"INTAKE.json\",\n \"ADDITIONAL_ORIGINAL_IMPORTS.json\",\n \"restore_original_members.py\",\n \"minimal-dependency-closure.json\",\n \"original92_SHA256SUMS.json\",\n \"original-foundation-acceptance.json\",\n \"original_provider.py\",\n \"prepare_nine_union91_gate.py\",\n \"research-serotine134-nine-source-union91.yml.txt\",\n \"PROVIDER_UNION.json\",\n \"CARRIER85_MANIFEST.json\",\n \"CARRIER85_INVENTORY.json\",\n \"CARRIER85_NATIVE_ACCEPTANCES.json\",\n \"RECEIVING_BINDING.json\",\n \"RECEIVED_1912.json\",\n \"RECEIVER_EXPECTED_PLAN.json\",\n \"NATIVE_1912_EXPECTED.json\",\n \"restore_union91.py\",\n \"reviews/TenEightFourObstruction.COMBINED_REVIEW.json\",\n \"reviews/TenSeventeenThirteenObstruction.COMBINED_REVIEW.json\",\n \"reviews/OneNineTwelveOffDiagonalIncomingProfile.COMBINED_REVIEW.json\",\n \"reviews/TenSeventeenFourIncomingProfile.COMBINED_REVIEW.json\",\n \"reviews/TenEightThirteenIncomingProfile.COMBINED_REVIEW.json\",\n \"reviews/EighteenEighteenFourWidthFiveObstruction.COMBINED_REVIEW.json\",\n \"reviews/OneNineTwelveThreePredecessorProfile.COMBINED_REVIEW.json\",\n \"reviews/FourteenThreeEighteenIncomingObstruction.COMBINED_REVIEW.json\",\n \"reviews/TenSeventeenFourDiagonalIncomingProfile.COMBINED_REVIEW.json\",\n \"git_origin_cache.py\",\n \"ORIGIN_CACHE_BINDING.json\",\n \"GIT_ORIGIN_CACHE_MANIFEST.json\"\n]"
+      "before": "INPUT_PINS={\n \"PROJECT_CLOSURE.json\": {\n  \"bytes\": 125191,\n  \"sha256\": \"fc8db75c5cdde5d64f91769f5b8123c6d660244a05de148112204050446277bb\"\n },\n \"FULL_TYPE_INVENTORY.json\": {\n  \"bytes\": 52635,\n  \"sha256\": \"9026e004d3950d744627625887e0ba8eca55a1747e671fbd64c6b4f35d6b5c3c\"\n },\n \"ORIGINAL_GIT_BINDINGS.json\": {\n  \"bytes\": 62519,\n  \"sha256\": \"ea6ff6280645930542796ea416620560aaecc27d6448c05063f9af44c338020f\"\n },\n \"INTAKE.json\": {\n  \"bytes\": 3362,\n  \"sha256\": \"463032d8a26d702c4ac92bca18aee29cd24004237f7baa6b5006713afd4a4924\"\n },\n \"ADDITIONAL_ORIGINAL_IMPORTS.json\": {\n  \"bytes\": 171597,\n  \"sha256\": \"fed8f277ba6480606a69d2d099a43bbb9920e56a5309c26675964a2dcc722894\"\n },\n \"restore_original_members.py\": {\n  \"bytes\": 18153,\n  \"sha256\": \"fecfeb4b872f691e90181868a3435f86413b2c3f6d3e1d06c9c51394c2ef0447\"\n },\n \"restore_union91.py\": {\n  \"bytes\": 32078,\n  \"sha256\": \"09893f626f2756356d8c6633caf5a15c4311d4fd3095b4b1d5ab3fe8bf92886e\"\n },\n \"PROVIDER_UNION.json\": {\n  \"bytes\": 204502,\n  \"sha256\": \"2cc78f2adc4dcc0b31007d5df1606e42dfd8447526df55212ab4b0f6f7a80f07\"\n },\n \"CARRIER85_MANIFEST.json\": {\n  \"bytes\": 4679,\n  \"sha256\": \"0fe2ea64ff2462a80db52cb4bef02f49de0734d7ad51c476cf3399499df352ba\"\n },\n \"CARRIER85_INVENTORY.json\": {\n  \"bytes\": 111032,\n  \"sha256\": \"bdabafc2d9397caabc41396799105d1a16ce4e6756faf722f0093e2bd14ae04a\"\n },\n \"CARRIER85_NATIVE_ACCEPTANCES.json\": {\n  \"bytes\": 8906,\n  \"sha256\": \"61be7355610beef7e8a76e1675d3ac2331068251017d69d69eecee46fb4e69d9\"\n },\n \"RECEIVING_BINDING.json\": {\n  \"bytes\": 1499,\n  \"sha256\": \"2cc1f98e49f8ffeb4de08c39c40aac541d1a81470db002e8208f5540c30f3666\"\n },\n \"RECEIVED_1912.json\": {\n  \"bytes\": 9084,\n  \"sha256\": \"67f86f3857004c8e2920686e701e5900414af43bc2b9026c7cb9aca5aeb903ba\"\n },\n \"RECEIVER_EXPECTED_PLAN.json\": {\n  \"bytes\": 5709,\n  \"sha256\": \"0280380228a4cbb32be6c9cafff3a5d69add2f4d1894e2edcf728f2e92a37736\"\n },\n \"NATIVE_1912_EXPECTED.json\": {\n  \"bytes\": 8101,\n  \"sha256\": \"e275301bb1032053cbf2a545727bff4832fa44aead36c239a6b34e5d5bd58662\"\n },\n \"git_origin_cache.py\": {\n  \"bytes\": 12747,\n  \"sha256\": \"c69948d9504d74acd627ff874048aacc1722a0257250a150925d6a1ed1f3360d\",\n  \"git_blob\": \"f4007cf1c8016bd4e4b2576575327d4b0518f898\"\n },\n \"ORIGIN_CACHE_BINDING.json\": {\n  \"bytes\": 4315,\n  \"sha256\": \"9621bbc31e43a2f7c4c1b5c024ea1453fe79b97f85e8ede5e8a7f8ad6f718753\",\n  \"git_blob\": \"df0fbf60be2d946a98237a12844650b6be285c6b\"\n },\n \"GIT_ORIGIN_CACHE_MANIFEST.json\": {\n  \"bytes\": 759723,\n  \"sha256\": \"78114e753d9cd13b48fc9d70dea2d2d866541249d07149ef9768f30a43962412\",\n  \"git_blob\": \"2dd402567181e54ca149d427531a0d315eafe39e\"\n }\n}",
+      "after": "INPUT_PINS={\n \"PROJECT_CLOSURE.json\": {\n  \"bytes\": 125191,\n  \"sha256\": \"fc8db75c5cdde5d64f91769f5b8123c6d660244a05de148112204050446277bb\"\n },\n \"FULL_TYPE_INVENTORY.json\": {\n  \"bytes\": 52635,\n  \"sha256\": \"9026e004d3950d744627625887e0ba8eca55a1747e671fbd64c6b4f35d6b5c3c\"\n },\n \"ORIGINAL_GIT_BINDINGS.json\": {\n  \"bytes\": 62519,\n  \"sha256\": \"ea6ff6280645930542796ea416620560aaecc27d6448c05063f9af44c338020f\"\n },\n \"INTAKE.json\": {\n  \"bytes\": 3362,\n  \"sha256\": \"463032d8a26d702c4ac92bca18aee29cd24004237f7baa6b5006713afd4a4924\"\n },\n \"ADDITIONAL_ORIGINAL_IMPORTS.json\": {\n  \"bytes\": 171597,\n  \"sha256\": \"fed8f277ba6480606a69d2d099a43bbb9920e56a5309c26675964a2dcc722894\"\n },\n \"restore_original_members.py\": {\n  \"bytes\": 18153,\n  \"sha256\": \"fecfeb4b872f691e90181868a3435f86413b2c3f6d3e1d06c9c51394c2ef0447\"\n },\n \"restore_union91.py\": {\n  \"bytes\": 32078,\n  \"sha256\": \"09893f626f2756356d8c6633caf5a15c4311d4fd3095b4b1d5ab3fe8bf92886e\"\n },\n \"PROVIDER_UNION.json\": {\n  \"bytes\": 204502,\n  \"sha256\": \"2cc78f2adc4dcc0b31007d5df1606e42dfd8447526df55212ab4b0f6f7a80f07\"\n },\n \"CARRIER85_MANIFEST.json\": {\n  \"bytes\": 4679,\n  \"sha256\": \"0fe2ea64ff2462a80db52cb4bef02f49de0734d7ad51c476cf3399499df352ba\"\n },\n \"CARRIER85_INVENTORY.json\": {\n  \"bytes\": 111032,\n  \"sha256\": \"bdabafc2d9397caabc41396799105d1a16ce4e6756faf722f0093e2bd14ae04a\"\n },\n \"CARRIER85_NATIVE_ACCEPTANCES.json\": {\n  \"bytes\": 8906,\n  \"sha256\": \"61be7355610beef7e8a76e1675d3ac2331068251017d69d69eecee46fb4e69d9\"\n },\n \"RECEIVING_BINDING.json\": {\n  \"bytes\": 1499,\n  \"sha256\": \"2cc1f98e49f8ffeb4de08c39c40aac541d1a81470db002e8208f5540c30f3666\"\n },\n \"RECEIVED_1912.json\": {\n  \"bytes\": 9084,\n  \"sha256\": \"67f86f3857004c8e2920686e701e5900414af43bc2b9026c7cb9aca5aeb903ba\"\n },\n \"RECEIVER_EXPECTED_PLAN.json\": {\n  \"bytes\": 5709,\n  \"sha256\": \"0280380228a4cbb32be6c9cafff3a5d69add2f4d1894e2edcf728f2e92a37736\"\n },\n \"NATIVE_1912_EXPECTED.json\": {\n  \"bytes\": 8101,\n  \"sha256\": \"e275301bb1032053cbf2a545727bff4832fa44aead36c239a6b34e5d5bd58662\"\n },\n \"git_origin_cache.py\": {\n  \"bytes\": 12747,\n  \"sha256\": \"7311b5af70cf6336d577826a764c78e8ba3368543e548a097f2ed8fc45150358\",\n  \"git_blob\": \"b777295cdd4c4cd557cb09f554e595f841386ef2\"\n },\n \"ORIGIN_CACHE_BINDING.json\": {\n  \"bytes\": 4420,\n  \"sha256\": \"d7d17c573af14179e9f4f94fefaff997329671fefdcdccf6d74e7d46a4ad9853\",\n  \"git_blob\": \"c55584b0be825153c326c91b8fe7e384c0c9d8af\"\n },\n \"GIT_ORIGIN_CACHE_MANIFEST.json\": {\n  \"bytes\": 763172,\n  \"sha256\": \"e12e4890387be3799dcd46ad7ff4afbb6d64ab3b73a11d53fae45e2ffb109fca\",\n  \"git_blob\": \"731a0d6e5b77363ceabbdee2dabc12840e6f02a8\"\n }\n}",
+      "purpose": "Three exact cache input pin rows follow the approved current snapshot and fixed reader count."
     }
   ],
-  "complete_inverses_verified": true,
-  "source_audit_changes": 0,
-  "source_review_changes": 0,
-  "workflow_changed": false,
-  "resources_changed": false,
-  "native_stage_changed": false,
-  "provider_selection_changed": false,
-  "source_counts": {
-    "modules": 9,
-    "endpoints": 9,
-    "providers": 91,
-    "stages": 27,
-    "legacy_modules": 6,
-    "legacy_grafts": 111
-  },
-  "scope_before": {
-    "schema": "p196-r134-nine-source-union91-fixed-scope-v1",
-    "status": "FROZEN",
-    "source_commit": "c82286b6b691a2093f6d7350ce3b211e57945fd2",
-    "activation_base": "2c11d9693643c2414726e844a3bc5cbf053ab14c",
-    "activation_branch": "research/serotine95-affine-nine-consumers-r1-native-20261224",
-    "source_api_review": "SOURCE_API_PASS_NATIVE_PENDING",
-    "root_control_review": {
-      "commit": "4d1b569ea6ecde562bdf807a1d7703fddb7807a0",
-      "path": "research/checkpoints/nine-source-self-manifest-root-review/CONTROL_REVIEW.json",
-      "bytes": 13923,
-      "sha256": "023ae25924baa086855f48209c2a077a0319f6b83cb444d3084ae193e120f4fb",
-      "git_blob": "0afe761217900d2cf4d63f7da646770fd0282fce"
+  "scope_leaf_frames": [
+    {
+      "path": "$.targets.0.original_source_review.bytes",
+      "before_present": true,
+      "after_present": true,
+      "before": 83727,
+      "after": 21573
     },
-    "independent_control_review": {
-      "commit": "db5bd038a2300191b1e09e7583aa44e63d265f22",
-      "path": "research/checkpoints/serotine95-nine-union91-self-manifest-independent-review/CONTROL_REVIEW.json",
-      "bytes": 23187,
-      "sha256": "d1400926c888007236c0b94f980b77f0d4aa9300452000e86ac8a093ca8ea37b",
-      "git_blob": "3f045e19924435558b7650c9d5f15014ba5e58f0"
+    {
+      "path": "$.targets.0.original_source_review.commit",
+      "before_present": true,
+      "after_present": true,
+      "before": "63ce217e948b0915f71ee0118f9d824f11e0733c",
+      "after": "d922f74df57308eb8eb04bfd93f192f9de7b10e9"
     },
-    "mode": "standalone-strict-compile-official-same-object-replay-expanded-type-and-axiom-audit",
-    "targets": [
-      {
-        "module": "P196.Actual196NongrowthAdjacency.TenEightFourObstruction",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenEightFourObstruction.actual196_ten_eight_four_impossible"
-        ],
-        "source_origin_commit": "ff43e5bcd946aefe8ad5928481e7f09acc92ff35",
-        "source_origin_path": "research/checkpoints/serotine95-ten-eight-four-obstruction/sources/TenEightFourObstruction.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/TenEightFourObstruction.lean.txt",
-        "source_bytes": 12998,
-        "source_sha256": "76b6c7060a08be135ade988b2776e42316e4e51ea9ebea4f6c42d12792b862a3",
-        "source_git_blob": "10e4da74830ffb37c143ad30b2b0d2030f556c25",
-        "audit_origin_commit": "ff43e5bcd946aefe8ad5928481e7f09acc92ff35",
-        "audit_origin_path": "research/checkpoints/serotine95-ten-eight-four-obstruction/sources/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit1.lean.txt",
-        "audit_bytes": 584,
-        "audit_sha256": "224ea6c2e004d889c65924bba43ab65173a1c87bf191d5ffa58945ec24ad12c8",
-        "audit_git_blob": "81ca9c22f8fb78e964796302289f4ae4df5e9d39",
-        "imports": [
-          "P196.Foundations.LychrelDigitSums",
-          "P196.Direct196Nongrowth.FiveSmallIncoming",
-          "P196.Direct196Nongrowth.TwoTenTwelveIncoming",
-          "P196.Direct196Overflow.ZeroGapASecondActual",
-          "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenEightFourObstruction.actual196_ten_eight_four_impossible"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenEightFourObstruction.actual196_ten_eight_four_impossible"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.TenEightFourObstruction",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenEightFourObstruction.actual196_ten_eight_four_impossible"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "63ce217e948b0915f71ee0118f9d824f11e0733c",
-          "path": "research/checkpoints/serotine134-ten-eight-four-independent-review/COMBINED_REVIEW.json",
-          "bytes": 83727,
-          "sha256": "4ce26b0bf13bdae94c4f591b64912040622b2554e02d9bc6b458dd86a80d4684",
-          "git_blob": "ed025464c59736747649b717ecb787b4a2ad5505",
-          "local_file": "reviews/TenEightFourObstruction.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      },
-      {
-        "module": "P196.Actual196NongrowthAdjacency.TenSeventeenThirteenObstruction",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenThirteenObstruction.actual196_ten_seventeen_thirteen_impossible"
-        ],
-        "source_origin_commit": "33a40c0a00da279772fc32e5c001ca40ba50eee4",
-        "source_origin_path": "research/checkpoints/serotine95-ten-seventeen-thirteen-obstruction/sources/TenSeventeenThirteenObstruction.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/TenSeventeenThirteenObstruction.lean.txt",
-        "source_bytes": 14261,
-        "source_sha256": "8daf88aa84b70ea41ebcc535329364e257cf1d61d52c626c664a6eb2373e24d9",
-        "source_git_blob": "7bb760e82e89db651ffbe588a926b455af30d8f8",
-        "audit_origin_commit": "33a40c0a00da279772fc32e5c001ca40ba50eee4",
-        "audit_origin_path": "research/checkpoints/serotine95-ten-seventeen-thirteen-obstruction/sources/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit2.lean.txt",
-        "audit_bytes": 626,
-        "audit_sha256": "8946329d6a85dc4393f1c3f2ab2a90dba14d99345d7f5828abd052a633f524e7",
-        "audit_git_blob": "aa856c8c30bbc0bd1abb855e1d8088577ec5341e",
-        "imports": [
-          "P196.Foundations.LychrelDigitSums",
-          "P196.Direct196Overflow.ZeroGapASecondActual",
-          "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenThirteenObstruction.actual196_ten_seventeen_thirteen_impossible"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenThirteenObstruction.actual196_ten_seventeen_thirteen_impossible"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.TenSeventeenThirteenObstruction",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenThirteenObstruction.actual196_ten_seventeen_thirteen_impossible"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "8e4a0d9fb101ddca8e5341487982bdba9600f04c",
-          "path": "research/checkpoints/serotine126-ten-seventeen-thirteen-independent-review/COMBINED_REVIEW.json",
-          "bytes": 43472,
-          "sha256": "340fad78e01fae4577a31414c7d3730ce5a10e3e7b0ee895a8602dd0e616899f",
-          "git_blob": "26a114d3e0b4dd50caab831dd13f1ff5685ef158",
-          "local_file": "reviews/TenSeventeenThirteenObstruction.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      },
-      {
-        "module": "P196.Actual196NongrowthAdjacency.OneNineTwelveOffDiagonalIncomingProfile",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveOffDiagonalIncomingProfile.actual196_one_nine_twelve_off_diagonal_incoming_profile"
-        ],
-        "source_origin_commit": "cd6d3749def2859a5e0eabc5848bc10a5a6fd771",
-        "source_origin_path": "research/checkpoints/serotine95-one-nine-twelve-off-diagonal/sources/OneNineTwelveOffDiagonalIncomingProfile.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/OneNineTwelveOffDiagonalIncomingProfile.lean.txt",
-        "source_bytes": 3889,
-        "source_sha256": "3e9973843ad9ef3e7e1ff196022e34e914caac6c13e762397be00f5273217095",
-        "source_git_blob": "bf716bb77e195e28c77919edd960b090acf4c8b2",
-        "audit_origin_commit": "cd6d3749def2859a5e0eabc5848bc10a5a6fd771",
-        "audit_origin_path": "research/checkpoints/serotine95-one-nine-twelve-off-diagonal/sources/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit3.lean.txt",
-        "audit_bytes": 1474,
-        "audit_sha256": "46e158a19df19ffe2bd8188c927a1610141becdf5e9f28454d0896244f09b1e1",
-        "audit_git_blob": "5310d10312b6e3442a0da6402e40d32ca4f93071",
-        "imports": [
-          "P196.Foundations.LychrelDigitSums",
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile",
-          "P196.Actual196NongrowthAdjacency.TenEightFourObstruction",
-          "P196.Actual196NongrowthAdjacency.TenSeventeenThirteenObstruction"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveOffDiagonalIncomingProfile.actual196_one_nine_twelve_off_diagonal_incoming_profile"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveOffDiagonalIncomingProfile.actual196_one_nine_twelve_off_diagonal_incoming_profile"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.OneNineTwelveOffDiagonalIncomingProfile",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveOffDiagonalIncomingProfile.actual196_one_nine_twelve_off_diagonal_incoming_profile"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "d139d50aa88c8aae7a5cbc02d429e1e3d00b223d",
-          "path": "research/checkpoints/serotine134-one-nine-twelve-off-diagonal-independent-review/COMBINED_REVIEW.json",
-          "bytes": 43567,
-          "sha256": "f4ceee38dd1303d5d58bca8c12dcc5ad6cdd0d6e07285a9b547b2bacf9bedea7",
-          "git_blob": "1e7305afa8149e6db055a27ab3e4a42a77dbd485",
-          "local_file": "reviews/OneNineTwelveOffDiagonalIncomingProfile.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      },
-      {
-        "module": "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile.actual196_ten_seventeen_four_incoming_profile"
-        ],
-        "source_origin_commit": "45679a7764e4958d70657375b9a877d7c5215218",
-        "source_origin_path": "research/checkpoints/serotine95-ten-seventeen-four-incoming/sources/TenSeventeenFourIncomingProfile.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/TenSeventeenFourIncomingProfile.lean.txt",
-        "source_bytes": 20465,
-        "source_sha256": "d327fb37ded0f80f31eb936d839f538d701a4320af387d3ea39d8b0f8e8f4252",
-        "source_git_blob": "37dbb3b96b14148cde0e12950880b70e4a8210e7",
-        "audit_origin_commit": "45679a7764e4958d70657375b9a877d7c5215218",
-        "audit_origin_path": "research/checkpoints/serotine95-ten-seventeen-four-incoming/sources/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit4.lean.txt",
-        "audit_bytes": 2152,
-        "audit_sha256": "cc75de40d965e7132f081ce668f482cf2336423240f08de43245ec7915e28912",
-        "audit_git_blob": "ebb2f4b98d01979211981cf4f5f59e6378bc20f7",
-        "imports": [
-          "P196.Foundations.LychrelDigitSums",
-          "P196.Direct196Overflow.ZeroGapASecondActual",
-          "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile.actual196_ten_seventeen_four_incoming_profile"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile.actual196_ten_seventeen_four_incoming_profile"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile.actual196_ten_seventeen_four_incoming_profile"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "90b853480d0eb0e784d010364fcff209d39d1f76",
-          "path": "research/checkpoints/serotine126-ten-seventeen-four-independent-review/COMBINED_REVIEW.json",
-          "bytes": 46333,
-          "sha256": "29f4ce85fccaaf6762b4d19b410b6085d7b9d0ab82fb62f8a30906029e124de2",
-          "git_blob": "e95170e3fdb348afa4d5fb80bb4d10f44a3f5265",
-          "local_file": "reviews/TenSeventeenFourIncomingProfile.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      },
-      {
-        "module": "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile.actual196_ten_eight_thirteen_two_growing_predecessors"
-        ],
-        "source_origin_commit": "731cb0a0dd1300fc43bbc033bc4c8fc47aa51ada",
-        "source_origin_path": "research/checkpoints/serotine134-ten-eight-thirteen-incoming/sources/TenEightThirteenIncomingProfile.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/TenEightThirteenIncomingProfile.lean.txt",
-        "source_bytes": 20393,
-        "source_sha256": "f91fb115d0a9267c2e3f2c4a678d3160e9f2da0386092cd5247073e5d7d1949c",
-        "source_git_blob": "2dbc4283ae7fca856f5020b6615868b167fd8f6e",
-        "audit_origin_commit": "731cb0a0dd1300fc43bbc033bc4c8fc47aa51ada",
-        "audit_origin_path": "research/checkpoints/serotine134-ten-eight-thirteen-incoming/sources/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit5.lean.txt",
-        "audit_bytes": 2081,
-        "audit_sha256": "d5c7443ef07bfef33dd02c2ecdfd23749dcb668139d08ab771bae6db22ff55be",
-        "audit_git_blob": "91b005c3e75bb39b65a86342f71128c88976e126",
-        "imports": [
-          "P196.Foundations.LychrelDigitSums",
-          "P196.Direct196Nongrowth.FiveSmallIncoming",
-          "P196.Direct196Nongrowth.TwoTenTwelveIncoming",
-          "P196.Direct196Overflow.ZeroGapASecondActual",
-          "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile.actual196_ten_eight_thirteen_two_growing_predecessors"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile.actual196_ten_eight_thirteen_two_growing_predecessors"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile.actual196_ten_eight_thirteen_two_growing_predecessors"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "00e32ad4f8889f70066d4a227738da4a02769b15",
-          "path": "research/checkpoints/serotine95-ten-eight-thirteen-independent-review/COMBINED_REVIEW.json",
-          "bytes": 158306,
-          "sha256": "4e38fb129225354258d36d8372eb8ed5251bb360e406810c5b1b4c0a9d455197",
-          "git_blob": "717d28f446ad93ceef978ce8c7fd45de29a28eb2",
-          "local_file": "reviews/TenEightThirteenIncomingProfile.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      },
-      {
-        "module": "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction.actual196_eighteen_eighteen_four_width_five_impossible"
-        ],
-        "source_origin_commit": "decd6757ee90a439eea87934e3e7fe403dfd07c7",
-        "source_origin_path": "research/checkpoints/serotine134-eighteen-eighteen-four-width-five-obstruction/sources/EighteenEighteenFourWidthFiveObstruction.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/EighteenEighteenFourWidthFiveObstruction.lean.txt",
-        "source_bytes": 2385,
-        "source_sha256": "711eff87752e1a2e48f8e6c138c0df68c46c8fc1e375327d219227d490e2ab55",
-        "source_git_blob": "fbe4de1572356777c53915113a41b5f9b747dc3e",
-        "audit_origin_commit": "decd6757ee90a439eea87934e3e7fe403dfd07c7",
-        "audit_origin_path": "research/checkpoints/serotine134-eighteen-eighteen-four-width-five-obstruction/sources/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit6.lean.txt",
-        "audit_bytes": 659,
-        "audit_sha256": "cd3661674a369be869e7fbca7a2a5314797b63344a1c37fe816bdab87920344c",
-        "audit_git_blob": "f15f407f0eab7574ab65a13343a151befb7c2a0a",
-        "imports": [
-          "P196.Foundations.LychrelDigitSums"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction.actual196_eighteen_eighteen_four_width_five_impossible"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction.actual196_eighteen_eighteen_four_width_five_impossible"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction.actual196_eighteen_eighteen_four_width_five_impossible"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "0cceb941e248848c30280a771430161737d46e37",
-          "path": "research/checkpoints/serotine95-eighteen-eighteen-four-width-five-independent-review/COMBINED_REVIEW.json",
-          "bytes": 84717,
-          "sha256": "9226d90cdf5d2c071240766ba483021bb4bd9c86a8d4c610c8795f1c31c78507",
-          "git_blob": "a4ecae3f0b4e6b6041b32b067da4cdaef914302a",
-          "local_file": "reviews/EighteenEighteenFourWidthFiveObstruction.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      },
-      {
-        "module": "P196.Actual196NongrowthAdjacency.OneNineTwelveThreePredecessorProfile",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveThreePredecessorProfile.actual196_one_nine_twelve_three_predecessor_profile"
-        ],
-        "source_origin_commit": "904ed0f6a771b29d8aed97661413febf3acc0a9a",
-        "source_origin_path": "research/checkpoints/serotine95-one-nine-twelve-three-predecessors/OneNineTwelveThreePredecessorProfile.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/OneNineTwelveThreePredecessorProfile.lean.txt",
-        "source_bytes": 10974,
-        "source_sha256": "677814b126133930cd1e3024ae0d9294e9ab2d2d75a9bd8c818f470a77e637af",
-        "source_git_blob": "5da648b5a03599a4cd6c480dbb1839237294ab48",
-        "audit_origin_commit": "904ed0f6a771b29d8aed97661413febf3acc0a9a",
-        "audit_origin_path": "research/checkpoints/serotine95-one-nine-twelve-three-predecessors/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit7.lean.txt",
-        "audit_bytes": 4607,
-        "audit_sha256": "3f24d44cd44e3a43aadcbca7aeafdbce96d120ddde3e19bb3f9e58d3eb0b961b",
-        "audit_git_blob": "ca1fc0587b870a2a253578a4d58a58271a7f616f",
-        "imports": [
-          "P196.Foundations.LychrelDigitSums",
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveOffDiagonalIncomingProfile",
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile",
-          "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile",
-          "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveThreePredecessorProfile.actual196_one_nine_twelve_three_predecessor_profile"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveThreePredecessorProfile.actual196_one_nine_twelve_three_predecessor_profile"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.OneNineTwelveThreePredecessorProfile",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveThreePredecessorProfile.actual196_one_nine_twelve_three_predecessor_profile"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "0cceb941e248848c30280a771430161737d46e37",
-          "path": "research/checkpoints/serotine95-one-nine-twelve-three-predecessors-independent-review/COMBINED_REVIEW.json",
-          "bytes": 146411,
-          "sha256": "a2eb31e359020fdcf4908d766b9edc0d3a44eadc1163042d1fbfbaca28ed66f7",
-          "git_blob": "224b7f50702d2e39b8021bd7d7fcc7c0900e7be3",
-          "local_file": "reviews/OneNineTwelveThreePredecessorProfile.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      },
-      {
-        "module": "P196.Actual196NongrowthAdjacency.FourteenThreeEighteenIncomingObstruction",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.FourteenThreeEighteenIncomingObstruction.actual196_fourteen_three_eighteen_impossible"
-        ],
-        "source_origin_commit": "465b379a251bcde2f2fefaa177872c3e0bcaddb9",
-        "source_origin_path": "research/checkpoints/serotine134-fourteen-three-eighteen-obstruction/sources/FourteenThreeEighteenIncomingObstruction.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/FourteenThreeEighteenIncomingObstruction.lean.txt",
-        "source_bytes": 4936,
-        "source_sha256": "341ee0b83bcf749a2f8ee73391d94268da875806fe1edf529fb32046f5eeb77d",
-        "source_git_blob": "09f3df4a83e318feab966f6547c6e794c1fd3b24",
-        "audit_origin_commit": "465b379a251bcde2f2fefaa177872c3e0bcaddb9",
-        "audit_origin_path": "research/checkpoints/serotine134-fourteen-three-eighteen-obstruction/sources/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit8.lean.txt",
-        "audit_bytes": 702,
-        "audit_sha256": "41d595c96b2199e485a5c0624e3b1e089d5c482b7da21afc5e44ae009367db3e",
-        "audit_git_blob": "671820b94437b96f4288075726e0c8761f072e12",
-        "imports": [
-          "P196.Foundations.LychrelDigitSums",
-          "P196.Direct196Overflow.ZeroGapASecondActual"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.FourteenThreeEighteenIncomingObstruction.actual196_fourteen_three_eighteen_impossible"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.FourteenThreeEighteenIncomingObstruction.actual196_fourteen_three_eighteen_impossible"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.FourteenThreeEighteenIncomingObstruction",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.FourteenThreeEighteenIncomingObstruction.actual196_fourteen_three_eighteen_impossible"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "eaa11aab5a18b72cf574f19a262390b7a6b494ce",
-          "path": "research/checkpoints/serotine126-fourteen-three-eighteen-independent-review/COMBINED_REVIEW.json",
-          "bytes": 61691,
-          "sha256": "1eefc6864a6cc3dea315b4b064ae2e535addb032852fe3000c8120281e67e6fe",
-          "git_blob": "504d1285a4a51f2e0b9fabc3f32b7ad6e610b878",
-          "local_file": "reviews/FourteenThreeEighteenIncomingObstruction.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      },
-      {
-        "module": "P196.Actual196NongrowthAdjacency.TenSeventeenFourDiagonalIncomingProfile",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourDiagonalIncomingProfile.actual196_ten_seventeen_four_diagonal_incoming_profile"
-        ],
-        "source_origin_commit": "d42cb1576582a80366f5a9e181027ad59aebec59",
-        "source_origin_path": "research/checkpoints/serotine134-ten-seventeen-four-diagonal-incoming/sources/TenSeventeenFourDiagonalIncomingProfile.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/TenSeventeenFourDiagonalIncomingProfile.lean.txt",
-        "source_bytes": 3938,
-        "source_sha256": "1cbc0c61b4576f4d932a4473791a780d8f764b9c63f025de58a4b6006e0345e2",
-        "source_git_blob": "dc726363a07493ae040a32c7363b879b3db3ee80",
-        "audit_origin_commit": "d42cb1576582a80366f5a9e181027ad59aebec59",
-        "audit_origin_path": "research/checkpoints/serotine134-ten-seventeen-four-diagonal-incoming/sources/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit9.lean.txt",
-        "audit_bytes": 2249,
-        "audit_sha256": "cc42c4ed258e473f9f284a818c5c363a3a7ccfa87f5fc28fc0f3f18e3bde7d9f",
-        "audit_git_blob": "e040a2fc2d9939e9d2c92d756ab2570de249d65f",
-        "imports": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile",
-          "P196.Actual196NongrowthAdjacency.FourteenThreeEighteenIncomingObstruction"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourDiagonalIncomingProfile.actual196_ten_seventeen_four_diagonal_incoming_profile"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourDiagonalIncomingProfile.actual196_ten_seventeen_four_diagonal_incoming_profile"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.TenSeventeenFourDiagonalIncomingProfile",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourDiagonalIncomingProfile.actual196_ten_seventeen_four_diagonal_incoming_profile"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "11a2988d266b17d529c4013eee076eb5f46d0821",
-          "path": "research/checkpoints/serotine126-ten-seventeen-four-diagonal-independent-review/COMBINED_REVIEW.json",
-          "bytes": 47739,
-          "sha256": "5e2be1eeb59c2bc9a36fc268de8571f78cebc2274bdd38d0dfba467a89f36246",
-          "git_blob": "203ef3a14d08fe7a629e967a01372fc3c89edcfb",
-          "local_file": "reviews/TenSeventeenFourDiagonalIncomingProfile.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      }
-    ],
-    "new_module_count": 9,
-    "new_endpoint_count": 9,
-    "old_module_count": 91,
-    "new_native_stages": 27,
-    "old_builds": 0,
-    "old_replays": 0,
-    "new_tool_builds": 0,
-    "new_trace_files": 0,
-    "new_ledger_entries": 0,
-    "canonical_verifier_invoked": false,
-    "pending119_dependencies": [],
-    "target_sources_unchanged": true,
-    "authentic_original_receipt_binding": true,
-    "provider_union_count": 91,
-    "legacy_module_count": 6,
-    "legacy_graft_count": 111,
-    "receiver_original_requests_in_this_gate": 0,
-    "receiving_binding_required": true
-  },
-  "scope_after": {
-    "schema": "p196-r134-nine-source-union91-fixed-scope-v1",
-    "status": "PREPARED_INACTIVE",
-    "source_commit": null,
-    "activation_base": null,
-    "activation_branch": "research/serotine95-affine-nine-consumers-r1-native-20261224",
-    "source_api_review": "SOURCE_API_PASS_NATIVE_PENDING",
-    "root_control_review": null,
-    "independent_control_review": null,
-    "mode": "standalone-strict-compile-official-same-object-replay-expanded-type-and-axiom-audit",
-    "targets": [
-      {
-        "module": "P196.Actual196NongrowthAdjacency.TenEightFourObstruction",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenEightFourObstruction.actual196_ten_eight_four_impossible"
-        ],
-        "source_origin_commit": "ff43e5bcd946aefe8ad5928481e7f09acc92ff35",
-        "source_origin_path": "research/checkpoints/serotine95-ten-eight-four-obstruction/sources/TenEightFourObstruction.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/TenEightFourObstruction.lean.txt",
-        "source_bytes": 12998,
-        "source_sha256": "76b6c7060a08be135ade988b2776e42316e4e51ea9ebea4f6c42d12792b862a3",
-        "source_git_blob": "10e4da74830ffb37c143ad30b2b0d2030f556c25",
-        "audit_origin_commit": "ff43e5bcd946aefe8ad5928481e7f09acc92ff35",
-        "audit_origin_path": "research/checkpoints/serotine95-ten-eight-four-obstruction/sources/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit1.lean.txt",
-        "audit_bytes": 584,
-        "audit_sha256": "224ea6c2e004d889c65924bba43ab65173a1c87bf191d5ffa58945ec24ad12c8",
-        "audit_git_blob": "81ca9c22f8fb78e964796302289f4ae4df5e9d39",
-        "imports": [
-          "P196.Foundations.LychrelDigitSums",
-          "P196.Direct196Nongrowth.FiveSmallIncoming",
-          "P196.Direct196Nongrowth.TwoTenTwelveIncoming",
-          "P196.Direct196Overflow.ZeroGapASecondActual",
-          "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenEightFourObstruction.actual196_ten_eight_four_impossible"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenEightFourObstruction.actual196_ten_eight_four_impossible"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.TenEightFourObstruction",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenEightFourObstruction.actual196_ten_eight_four_impossible"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "63ce217e948b0915f71ee0118f9d824f11e0733c",
-          "path": "research/checkpoints/serotine134-ten-eight-four-independent-review/COMBINED_REVIEW.json",
-          "bytes": 83727,
-          "sha256": "4ce26b0bf13bdae94c4f591b64912040622b2554e02d9bc6b458dd86a80d4684",
-          "git_blob": "ed025464c59736747649b717ecb787b4a2ad5505",
-          "local_file": "reviews/TenEightFourObstruction.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      },
-      {
-        "module": "P196.Actual196NongrowthAdjacency.TenSeventeenThirteenObstruction",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenThirteenObstruction.actual196_ten_seventeen_thirteen_impossible"
-        ],
-        "source_origin_commit": "33a40c0a00da279772fc32e5c001ca40ba50eee4",
-        "source_origin_path": "research/checkpoints/serotine95-ten-seventeen-thirteen-obstruction/sources/TenSeventeenThirteenObstruction.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/TenSeventeenThirteenObstruction.lean.txt",
-        "source_bytes": 14261,
-        "source_sha256": "8daf88aa84b70ea41ebcc535329364e257cf1d61d52c626c664a6eb2373e24d9",
-        "source_git_blob": "7bb760e82e89db651ffbe588a926b455af30d8f8",
-        "audit_origin_commit": "33a40c0a00da279772fc32e5c001ca40ba50eee4",
-        "audit_origin_path": "research/checkpoints/serotine95-ten-seventeen-thirteen-obstruction/sources/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit2.lean.txt",
-        "audit_bytes": 626,
-        "audit_sha256": "8946329d6a85dc4393f1c3f2ab2a90dba14d99345d7f5828abd052a633f524e7",
-        "audit_git_blob": "aa856c8c30bbc0bd1abb855e1d8088577ec5341e",
-        "imports": [
-          "P196.Foundations.LychrelDigitSums",
-          "P196.Direct196Overflow.ZeroGapASecondActual",
-          "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenThirteenObstruction.actual196_ten_seventeen_thirteen_impossible"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenThirteenObstruction.actual196_ten_seventeen_thirteen_impossible"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.TenSeventeenThirteenObstruction",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenThirteenObstruction.actual196_ten_seventeen_thirteen_impossible"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "8e4a0d9fb101ddca8e5341487982bdba9600f04c",
-          "path": "research/checkpoints/serotine126-ten-seventeen-thirteen-independent-review/COMBINED_REVIEW.json",
-          "bytes": 43472,
-          "sha256": "340fad78e01fae4577a31414c7d3730ce5a10e3e7b0ee895a8602dd0e616899f",
-          "git_blob": "26a114d3e0b4dd50caab831dd13f1ff5685ef158",
-          "local_file": "reviews/TenSeventeenThirteenObstruction.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      },
-      {
-        "module": "P196.Actual196NongrowthAdjacency.OneNineTwelveOffDiagonalIncomingProfile",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveOffDiagonalIncomingProfile.actual196_one_nine_twelve_off_diagonal_incoming_profile"
-        ],
-        "source_origin_commit": "cd6d3749def2859a5e0eabc5848bc10a5a6fd771",
-        "source_origin_path": "research/checkpoints/serotine95-one-nine-twelve-off-diagonal/sources/OneNineTwelveOffDiagonalIncomingProfile.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/OneNineTwelveOffDiagonalIncomingProfile.lean.txt",
-        "source_bytes": 3889,
-        "source_sha256": "3e9973843ad9ef3e7e1ff196022e34e914caac6c13e762397be00f5273217095",
-        "source_git_blob": "bf716bb77e195e28c77919edd960b090acf4c8b2",
-        "audit_origin_commit": "cd6d3749def2859a5e0eabc5848bc10a5a6fd771",
-        "audit_origin_path": "research/checkpoints/serotine95-one-nine-twelve-off-diagonal/sources/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit3.lean.txt",
-        "audit_bytes": 1474,
-        "audit_sha256": "46e158a19df19ffe2bd8188c927a1610141becdf5e9f28454d0896244f09b1e1",
-        "audit_git_blob": "5310d10312b6e3442a0da6402e40d32ca4f93071",
-        "imports": [
-          "P196.Foundations.LychrelDigitSums",
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveIncomingProfile",
-          "P196.Actual196NongrowthAdjacency.TenEightFourObstruction",
-          "P196.Actual196NongrowthAdjacency.TenSeventeenThirteenObstruction"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveOffDiagonalIncomingProfile.actual196_one_nine_twelve_off_diagonal_incoming_profile"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveOffDiagonalIncomingProfile.actual196_one_nine_twelve_off_diagonal_incoming_profile"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.OneNineTwelveOffDiagonalIncomingProfile",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveOffDiagonalIncomingProfile.actual196_one_nine_twelve_off_diagonal_incoming_profile"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "d139d50aa88c8aae7a5cbc02d429e1e3d00b223d",
-          "path": "research/checkpoints/serotine134-one-nine-twelve-off-diagonal-independent-review/COMBINED_REVIEW.json",
-          "bytes": 43567,
-          "sha256": "f4ceee38dd1303d5d58bca8c12dcc5ad6cdd0d6e07285a9b547b2bacf9bedea7",
-          "git_blob": "1e7305afa8149e6db055a27ab3e4a42a77dbd485",
-          "local_file": "reviews/OneNineTwelveOffDiagonalIncomingProfile.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      },
-      {
-        "module": "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile.actual196_ten_seventeen_four_incoming_profile"
-        ],
-        "source_origin_commit": "45679a7764e4958d70657375b9a877d7c5215218",
-        "source_origin_path": "research/checkpoints/serotine95-ten-seventeen-four-incoming/sources/TenSeventeenFourIncomingProfile.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/TenSeventeenFourIncomingProfile.lean.txt",
-        "source_bytes": 20465,
-        "source_sha256": "d327fb37ded0f80f31eb936d839f538d701a4320af387d3ea39d8b0f8e8f4252",
-        "source_git_blob": "37dbb3b96b14148cde0e12950880b70e4a8210e7",
-        "audit_origin_commit": "45679a7764e4958d70657375b9a877d7c5215218",
-        "audit_origin_path": "research/checkpoints/serotine95-ten-seventeen-four-incoming/sources/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit4.lean.txt",
-        "audit_bytes": 2152,
-        "audit_sha256": "cc75de40d965e7132f081ce668f482cf2336423240f08de43245ec7915e28912",
-        "audit_git_blob": "ebb2f4b98d01979211981cf4f5f59e6378bc20f7",
-        "imports": [
-          "P196.Foundations.LychrelDigitSums",
-          "P196.Direct196Overflow.ZeroGapASecondActual",
-          "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile.actual196_ten_seventeen_four_incoming_profile"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile.actual196_ten_seventeen_four_incoming_profile"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile.actual196_ten_seventeen_four_incoming_profile"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "90b853480d0eb0e784d010364fcff209d39d1f76",
-          "path": "research/checkpoints/serotine126-ten-seventeen-four-independent-review/COMBINED_REVIEW.json",
-          "bytes": 46333,
-          "sha256": "29f4ce85fccaaf6762b4d19b410b6085d7b9d0ab82fb62f8a30906029e124de2",
-          "git_blob": "e95170e3fdb348afa4d5fb80bb4d10f44a3f5265",
-          "local_file": "reviews/TenSeventeenFourIncomingProfile.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      },
-      {
-        "module": "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile.actual196_ten_eight_thirteen_two_growing_predecessors"
-        ],
-        "source_origin_commit": "731cb0a0dd1300fc43bbc033bc4c8fc47aa51ada",
-        "source_origin_path": "research/checkpoints/serotine134-ten-eight-thirteen-incoming/sources/TenEightThirteenIncomingProfile.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/TenEightThirteenIncomingProfile.lean.txt",
-        "source_bytes": 20393,
-        "source_sha256": "f91fb115d0a9267c2e3f2c4a678d3160e9f2da0386092cd5247073e5d7d1949c",
-        "source_git_blob": "2dbc4283ae7fca856f5020b6615868b167fd8f6e",
-        "audit_origin_commit": "731cb0a0dd1300fc43bbc033bc4c8fc47aa51ada",
-        "audit_origin_path": "research/checkpoints/serotine134-ten-eight-thirteen-incoming/sources/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit5.lean.txt",
-        "audit_bytes": 2081,
-        "audit_sha256": "d5c7443ef07bfef33dd02c2ecdfd23749dcb668139d08ab771bae6db22ff55be",
-        "audit_git_blob": "91b005c3e75bb39b65a86342f71128c88976e126",
-        "imports": [
-          "P196.Foundations.LychrelDigitSums",
-          "P196.Direct196Nongrowth.FiveSmallIncoming",
-          "P196.Direct196Nongrowth.TwoTenTwelveIncoming",
-          "P196.Direct196Overflow.ZeroGapASecondActual",
-          "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile.actual196_ten_eight_thirteen_two_growing_predecessors"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile.actual196_ten_eight_thirteen_two_growing_predecessors"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile.actual196_ten_eight_thirteen_two_growing_predecessors"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "00e32ad4f8889f70066d4a227738da4a02769b15",
-          "path": "research/checkpoints/serotine95-ten-eight-thirteen-independent-review/COMBINED_REVIEW.json",
-          "bytes": 158306,
-          "sha256": "4e38fb129225354258d36d8372eb8ed5251bb360e406810c5b1b4c0a9d455197",
-          "git_blob": "717d28f446ad93ceef978ce8c7fd45de29a28eb2",
-          "local_file": "reviews/TenEightThirteenIncomingProfile.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      },
-      {
-        "module": "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction.actual196_eighteen_eighteen_four_width_five_impossible"
-        ],
-        "source_origin_commit": "decd6757ee90a439eea87934e3e7fe403dfd07c7",
-        "source_origin_path": "research/checkpoints/serotine134-eighteen-eighteen-four-width-five-obstruction/sources/EighteenEighteenFourWidthFiveObstruction.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/EighteenEighteenFourWidthFiveObstruction.lean.txt",
-        "source_bytes": 2385,
-        "source_sha256": "711eff87752e1a2e48f8e6c138c0df68c46c8fc1e375327d219227d490e2ab55",
-        "source_git_blob": "fbe4de1572356777c53915113a41b5f9b747dc3e",
-        "audit_origin_commit": "decd6757ee90a439eea87934e3e7fe403dfd07c7",
-        "audit_origin_path": "research/checkpoints/serotine134-eighteen-eighteen-four-width-five-obstruction/sources/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit6.lean.txt",
-        "audit_bytes": 659,
-        "audit_sha256": "cd3661674a369be869e7fbca7a2a5314797b63344a1c37fe816bdab87920344c",
-        "audit_git_blob": "f15f407f0eab7574ab65a13343a151befb7c2a0a",
-        "imports": [
-          "P196.Foundations.LychrelDigitSums"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction.actual196_eighteen_eighteen_four_width_five_impossible"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction.actual196_eighteen_eighteen_four_width_five_impossible"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction.actual196_eighteen_eighteen_four_width_five_impossible"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "0cceb941e248848c30280a771430161737d46e37",
-          "path": "research/checkpoints/serotine95-eighteen-eighteen-four-width-five-independent-review/COMBINED_REVIEW.json",
-          "bytes": 84717,
-          "sha256": "9226d90cdf5d2c071240766ba483021bb4bd9c86a8d4c610c8795f1c31c78507",
-          "git_blob": "a4ecae3f0b4e6b6041b32b067da4cdaef914302a",
-          "local_file": "reviews/EighteenEighteenFourWidthFiveObstruction.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      },
-      {
-        "module": "P196.Actual196NongrowthAdjacency.OneNineTwelveThreePredecessorProfile",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveThreePredecessorProfile.actual196_one_nine_twelve_three_predecessor_profile"
-        ],
-        "source_origin_commit": "904ed0f6a771b29d8aed97661413febf3acc0a9a",
-        "source_origin_path": "research/checkpoints/serotine95-one-nine-twelve-three-predecessors/OneNineTwelveThreePredecessorProfile.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/OneNineTwelveThreePredecessorProfile.lean.txt",
-        "source_bytes": 10974,
-        "source_sha256": "677814b126133930cd1e3024ae0d9294e9ab2d2d75a9bd8c818f470a77e637af",
-        "source_git_blob": "5da648b5a03599a4cd6c480dbb1839237294ab48",
-        "audit_origin_commit": "904ed0f6a771b29d8aed97661413febf3acc0a9a",
-        "audit_origin_path": "research/checkpoints/serotine95-one-nine-twelve-three-predecessors/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit7.lean.txt",
-        "audit_bytes": 4607,
-        "audit_sha256": "3f24d44cd44e3a43aadcbca7aeafdbce96d120ddde3e19bb3f9e58d3eb0b961b",
-        "audit_git_blob": "ca1fc0587b870a2a253578a4d58a58271a7f616f",
-        "imports": [
-          "P196.Foundations.LychrelDigitSums",
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveOffDiagonalIncomingProfile",
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile",
-          "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile",
-          "P196.Actual196NongrowthAdjacency.EighteenEighteenFourWidthFiveObstruction"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveThreePredecessorProfile.actual196_one_nine_twelve_three_predecessor_profile"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveThreePredecessorProfile.actual196_one_nine_twelve_three_predecessor_profile"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.OneNineTwelveThreePredecessorProfile",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.OneNineTwelveThreePredecessorProfile.actual196_one_nine_twelve_three_predecessor_profile"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "0cceb941e248848c30280a771430161737d46e37",
-          "path": "research/checkpoints/serotine95-one-nine-twelve-three-predecessors-independent-review/COMBINED_REVIEW.json",
-          "bytes": 146411,
-          "sha256": "a2eb31e359020fdcf4908d766b9edc0d3a44eadc1163042d1fbfbaca28ed66f7",
-          "git_blob": "224b7f50702d2e39b8021bd7d7fcc7c0900e7be3",
-          "local_file": "reviews/OneNineTwelveThreePredecessorProfile.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      },
-      {
-        "module": "P196.Actual196NongrowthAdjacency.FourteenThreeEighteenIncomingObstruction",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.FourteenThreeEighteenIncomingObstruction.actual196_fourteen_three_eighteen_impossible"
-        ],
-        "source_origin_commit": "465b379a251bcde2f2fefaa177872c3e0bcaddb9",
-        "source_origin_path": "research/checkpoints/serotine134-fourteen-three-eighteen-obstruction/sources/FourteenThreeEighteenIncomingObstruction.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/FourteenThreeEighteenIncomingObstruction.lean.txt",
-        "source_bytes": 4936,
-        "source_sha256": "341ee0b83bcf749a2f8ee73391d94268da875806fe1edf529fb32046f5eeb77d",
-        "source_git_blob": "09f3df4a83e318feab966f6547c6e794c1fd3b24",
-        "audit_origin_commit": "465b379a251bcde2f2fefaa177872c3e0bcaddb9",
-        "audit_origin_path": "research/checkpoints/serotine134-fourteen-three-eighteen-obstruction/sources/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit8.lean.txt",
-        "audit_bytes": 702,
-        "audit_sha256": "41d595c96b2199e485a5c0624e3b1e089d5c482b7da21afc5e44ae009367db3e",
-        "audit_git_blob": "671820b94437b96f4288075726e0c8761f072e12",
-        "imports": [
-          "P196.Foundations.LychrelDigitSums",
-          "P196.Direct196Overflow.ZeroGapASecondActual"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.FourteenThreeEighteenIncomingObstruction.actual196_fourteen_three_eighteen_impossible"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.FourteenThreeEighteenIncomingObstruction.actual196_fourteen_three_eighteen_impossible"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.FourteenThreeEighteenIncomingObstruction",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.FourteenThreeEighteenIncomingObstruction.actual196_fourteen_three_eighteen_impossible"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "eaa11aab5a18b72cf574f19a262390b7a6b494ce",
-          "path": "research/checkpoints/serotine126-fourteen-three-eighteen-independent-review/COMBINED_REVIEW.json",
-          "bytes": 61691,
-          "sha256": "1eefc6864a6cc3dea315b4b064ae2e535addb032852fe3000c8120281e67e6fe",
-          "git_blob": "504d1285a4a51f2e0b9fabc3f32b7ad6e610b878",
-          "local_file": "reviews/FourteenThreeEighteenIncomingObstruction.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      },
-      {
-        "module": "P196.Actual196NongrowthAdjacency.TenSeventeenFourDiagonalIncomingProfile",
-        "endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourDiagonalIncomingProfile.actual196_ten_seventeen_four_diagonal_incoming_profile"
-        ],
-        "source_origin_commit": "d42cb1576582a80366f5a9e181027ad59aebec59",
-        "source_origin_path": "research/checkpoints/serotine134-ten-seventeen-four-diagonal-incoming/sources/TenSeventeenFourDiagonalIncomingProfile.lean.txt",
-        "source_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/TenSeventeenFourDiagonalIncomingProfile.lean.txt",
-        "source_bytes": 3938,
-        "source_sha256": "1cbc0c61b4576f4d932a4473791a780d8f764b9c63f025de58a4b6006e0345e2",
-        "source_git_blob": "dc726363a07493ae040a32c7363b879b3db3ee80",
-        "audit_origin_commit": "d42cb1576582a80366f5a9e181027ad59aebec59",
-        "audit_origin_path": "research/checkpoints/serotine134-ten-seventeen-four-diagonal-incoming/sources/ImportedAudit.lean.txt",
-        "audit_path": "research/checkpoints/serotine134-nine-source-union91-native-gate/sources/ImportedAudit9.lean.txt",
-        "audit_bytes": 2249,
-        "audit_sha256": "cc42c4ed258e473f9f284a818c5c363a3a7ccfa87f5fc28fc0f3f18e3bde7d9f",
-        "audit_git_blob": "e040a2fc2d9939e9d2c92d756ab2570de249d65f",
-        "imports": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile",
-          "P196.Actual196NongrowthAdjacency.FourteenThreeEighteenIncomingObstruction"
-        ],
-        "source_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourDiagonalIncomingProfile.actual196_ten_seventeen_four_diagonal_incoming_profile"
-        ],
-        "audit_axiom_commands": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourDiagonalIncomingProfile.actual196_ten_seventeen_four_diagonal_incoming_profile"
-        ],
-        "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.TenSeventeenFourDiagonalIncomingProfile",
-        "source_axiom_resolved_endpoints": [
-          "P196.Actual196NongrowthAdjacency.TenSeventeenFourDiagonalIncomingProfile.actual196_ten_seventeen_four_diagonal_incoming_profile"
-        ],
-        "explicit_imported_types": 1,
-        "original_source_review": {
-          "commit": "11a2988d266b17d529c4013eee076eb5f46d0821",
-          "path": "research/checkpoints/serotine126-ten-seventeen-four-diagonal-independent-review/COMBINED_REVIEW.json",
-          "bytes": 47739,
-          "sha256": "5e2be1eeb59c2bc9a36fc268de8571f78cebc2274bdd38d0dfba467a89f36246",
-          "git_blob": "203ef3a14d08fe7a629e967a01372fc3c89edcfb",
-          "local_file": "reviews/TenSeventeenFourDiagonalIncomingProfile.COMBINED_REVIEW.json"
-        },
-        "source_or_audit_edited": false
-      }
-    ],
-    "new_module_count": 9,
-    "new_endpoint_count": 9,
-    "old_module_count": 91,
-    "new_native_stages": 27,
-    "old_builds": 0,
-    "old_replays": 0,
-    "new_tool_builds": 0,
-    "new_trace_files": 0,
-    "new_ledger_entries": 0,
-    "canonical_verifier_invoked": false,
-    "pending119_dependencies": [],
-    "target_sources_unchanged": true,
-    "authentic_original_receipt_binding": true,
-    "provider_union_count": 91,
-    "legacy_module_count": 6,
-    "legacy_graft_count": 111,
-    "receiver_original_requests_in_this_gate": 0,
-    "receiving_binding_required": true
-  },
-  "contract_before": {
-    "schema": "p196-r134-nine-source-union91-review-contract-v1",
-    "required_report_schema": "p196-r134-nine-source-union91-control-review-v1",
-    "required_status": "CONTROL_SOURCE_PASS_NATIVE_PENDING",
-    "reviewed_commit": "c82286b6b691a2093f6d7350ce3b211e57945fd2",
-    "source_identity_binding_pending": false,
-    "new_module_count": 9,
-    "new_endpoint_count": 9,
-    "old_module_count": 91,
-    "new_native_stages": 27,
-    "legacy_module_count": 6,
-    "legacy_graft_count": 111,
-    "target_descriptor_sha256": "fe45225f68a9f202f35bc20e14856fbd78ef4decd10308532fe798bcc259a10e",
-    "required_literals": {
-      "source_api_reviews_preserved": true,
-      "source_audit_changed": false,
-      "received1912_binding_ready": true,
-      "blockers": [],
-      "checks_failed": 0
+    {
+      "path": "$.targets.0.original_source_review.git_blob",
+      "before_present": true,
+      "after_present": true,
+      "before": "ed025464c59736747649b717ecb787b4a2ad5505",
+      "after": "a0928df7dbe4386af9bafb7aa76e96fc660cd238"
     },
-    "required_positive_fields": [
-      "checks_passed"
-    ],
-    "required_nonempty_fields": [
-      "reviewer"
-    ],
-    "roles": {
-      "controller": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/prepare_nine_union91_gate.py",
-        "bytes": 60596,
-        "sha256": "176175f7e0051797b00a300051c918ebf5986147cc7e0398f0169646b8717058",
-        "git_blob": "761dae6b05b974a2ff0c01de89205625f7f9698a"
-      },
-      "original_provider": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/original_provider.py",
-        "bytes": 21943,
-        "sha256": "ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59",
-        "git_blob": "e969a2dce43251a5076fdee82d5aaaca212e3c95"
-      },
-      "workflow": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/research-serotine134-nine-source-union91.yml.txt",
-        "bytes": 3293,
-        "sha256": "e5d461900f384bf53602b4ee9275108593069c0003592f981b16f0b38669a140",
-        "git_blob": "6e450c6fc12d3f3e09e87be235a3badc0cbd93db"
-      },
-      "project_closure": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/PROJECT_CLOSURE.json",
-        "bytes": 125191,
-        "sha256": "fc8db75c5cdde5d64f91769f5b8123c6d660244a05de148112204050446277bb",
-        "git_blob": "5ab61f1ad37a066dc1a52e0b72137b0a6ec54485"
-      },
-      "original_import_bindings": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/INTAKE.json",
-        "bytes": 3362,
-        "sha256": "463032d8a26d702c4ac92bca18aee29cd24004237f7baa6b5006713afd4a4924",
-        "git_blob": "31d652a462b43c22acae14f94651c06764c2b41b"
-      },
-      "original_graft_bindings": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/ORIGINAL_GIT_BINDINGS.json",
-        "bytes": 62519,
-        "sha256": "ea6ff6280645930542796ea416620560aaecc27d6448c05063f9af44c338020f",
-        "git_blob": "c96bb23defdaf820361109ce422b1bdf7a1d6e1d"
-      },
-      "additional_original_imports": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/ADDITIONAL_ORIGINAL_IMPORTS.json",
-        "bytes": 171597,
-        "sha256": "fed8f277ba6480606a69d2d099a43bbb9920e56a5309c26675964a2dcc722894",
-        "git_blob": "d7c18efd961601ddb3c1c66e481610a585bfdd2f"
-      },
-      "additional_original_restorer": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/restore_original_members.py",
-        "bytes": 18441,
-        "sha256": "0230b8cbcabacc3a98a1040479c1431e27819394ec5eba196de1579b646f9e95",
-        "git_blob": "b5903a0e8335f5e9437008dd15aaf1c754e37398"
-      },
-      "union_restorer": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/restore_union91.py",
-        "bytes": 32925,
-        "sha256": "cce05e85d662864e72e9bb9d408fb24d5bf2eba09ae2d7ed5efa6ff0f379c477",
-        "git_blob": "7bec140a3eb475bfd29ebc97eb08dab08e7595d9"
-      },
-      "provider_union": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/PROVIDER_UNION.json",
-        "bytes": 204502,
-        "sha256": "2cc78f2adc4dcc0b31007d5df1606e42dfd8447526df55212ab4b0f6f7a80f07",
-        "git_blob": "a8117e566a2c19a91e301e6bfae9581b5eab44cd"
-      },
-      "carrier_manifest": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/CARRIER85_MANIFEST.json",
-        "bytes": 4679,
-        "sha256": "0fe2ea64ff2462a80db52cb4bef02f49de0734d7ad51c476cf3399499df352ba",
-        "git_blob": "1f72a4ffb1095b03ff77fdda9a6cd2e6f259c10c"
-      },
-      "carrier_inventory": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/CARRIER85_INVENTORY.json",
-        "bytes": 111032,
-        "sha256": "bdabafc2d9397caabc41396799105d1a16ce4e6756faf722f0093e2bd14ae04a",
-        "git_blob": "3f02e3eb0118670b5197d325f79217d3fb2d56c2"
-      },
-      "carrier_native_acceptances": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/CARRIER85_NATIVE_ACCEPTANCES.json",
-        "bytes": 8906,
-        "sha256": "61be7355610beef7e8a76e1675d3ac2331068251017d69d69eecee46fb4e69d9",
-        "git_blob": "37fef8141fab5e1de06e66f3f40f29c6085fd966"
-      },
-      "receiving_binding": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/RECEIVING_BINDING.json",
-        "bytes": 1499,
-        "sha256": "2cc1f98e49f8ffeb4de08c39c40aac541d1a81470db002e8208f5540c30f3666",
-        "git_blob": "bbd59f55cc1a43209dca94aea7fd8742a52f2774"
-      },
-      "received1912": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/RECEIVED_1912.json",
-        "bytes": 9084,
-        "sha256": "67f86f3857004c8e2920686e701e5900414af43bc2b9026c7cb9aca5aeb903ba",
-        "git_blob": "815d6311a13405585c34812db66d25e14e903829"
-      },
-      "receiving_expected_plan": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/RECEIVER_EXPECTED_PLAN.json",
-        "bytes": 5709,
-        "sha256": "0280380228a4cbb32be6c9cafff3a5d69add2f4d1894e2edcf728f2e92a37736",
-        "git_blob": "ff96fc3db20ae308b5e80994d0a1683ffa3a5be6"
-      },
-      "native1912_expected": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/NATIVE_1912_EXPECTED.json",
-        "bytes": 8101,
-        "sha256": "e275301bb1032053cbf2a545727bff4832fa44aead36c239a6b34e5d5bd58662",
-        "git_blob": "5a37da3dda9ec48c46c6fc4f6eac1a36f9f71560"
-      }
+    {
+      "path": "$.targets.0.original_source_review.path",
+      "before_present": true,
+      "after_present": true,
+      "before": "research/checkpoints/serotine134-ten-eight-four-independent-review/COMBINED_REVIEW.json",
+      "after": "research/checkpoints/serotine134-nine-source-unused-binder-independent-review/reports/TenEightFourObstruction/COMBINED_REVIEW.json"
     },
-    "freeze_fields": [
-      "status",
-      "source_commit",
-      "activation_base",
-      "root_control_review",
-      "independent_control_review"
-    ],
-    "controls_required": [
-      "root",
-      "independent"
-    ],
-    "distinct_reviewer_strings_required": true,
-    "current_approval": false,
-    "review_requirements": [
-      "Inspect the seven exact restorer frames and complete inverse, plus the controller embedded restorer pin row.",
-      "Bind the exact producer self-manifest schema:605 payload entries plus one111032-byte SHA256SUMS.json with complete pinned byte equality.",
-      "Verify exact whitelist completeness, duplicate rejection, regular/nonsparse type, canonical path, per-member byte/hash, total/decompression/selection bounds, authority and stage/context checks remain.",
-      "Authenticate all17 current role pins against the actual repaired source core, not the failed prior revision.",
-      "Verify all27 controller callable bodies and20 other restorer callable/class blocks are unchanged.",
-      "Verify all nine source/audit/genuine packets, full types, target order,91 provider identities,85+5+1 partition,111 grafts and workflow remain exact.",
-      "Inspect the measured failure as a restore failure before any Lean; do not claim the terminal named the unexpected member.",
-      "Require distinct fresh Root and independent current control reports; old author/control counts remain historical.",
-      "Preserve inactive scope and null source/activation/control identities until a later explicit documented binding or Root activation.",
-      "Root alone may freeze the five allowed fields and update the owned branch after both current controls are sealed."
-    ],
-    "restoration_revision": {
-      "baseline_source_core": "fae998114ae56f7db8bc41434d632c34dec585dd",
-      "retirement_parent": "f0f60bec443d125d7b6013701382020a04b1082a",
-      "changed_runtime_roles": [
-        "union_restorer",
-        "controller"
-      ],
-      "changed_restorer_callable": "restore_carrier",
-      "unchanged_restorer_callables": 20,
-      "unchanged_controller_callables": 27,
-      "workflow_unchanged": true,
-      "source_audit_changes": 0,
-      "payload_members": 605,
-      "self_manifest_members": 1,
-      "physical_regular_members": 606,
-      "root_control_pending": true,
-      "independent_control_pending": true,
-      "fresh_root_control_required": true,
-      "fresh_independent_control_required": true,
-      "earlier_controls_historical_only": true
+    {
+      "path": "$.targets.0.original_source_review.sha256",
+      "before_present": true,
+      "after_present": true,
+      "before": "4ce26b0bf13bdae94c4f591b64912040622b2554e02d9bc6b458dd86a80d4684",
+      "after": "c7e8aa1c919b37dbf070960e1a957e44bd2909bab62f38f692ff6bf9b7f513af"
+    },
+    {
+      "path": "$.targets.0.source_bytes",
+      "before_present": true,
+      "after_present": true,
+      "before": 12998,
+      "after": 12999
+    },
+    {
+      "path": "$.targets.0.source_git_blob",
+      "before_present": true,
+      "after_present": true,
+      "before": "10e4da74830ffb37c143ad30b2b0d2030f556c25",
+      "after": "002141562ae63ba45d34f2dc7dc959d4237a174e"
+    },
+    {
+      "path": "$.targets.0.source_origin_commit",
+      "before_present": true,
+      "after_present": true,
+      "before": "ff43e5bcd946aefe8ad5928481e7f09acc92ff35",
+      "after": "76e79ecc604e8840d96f008494f4134e441524f9"
+    },
+    {
+      "path": "$.targets.0.source_origin_path",
+      "before_present": true,
+      "after_present": true,
+      "before": "research/checkpoints/serotine95-ten-eight-four-obstruction/sources/TenEightFourObstruction.lean.txt",
+      "after": "research/checkpoints/nine-source-unused-binder-repair-52109740123/sources/TenEightFourObstruction.lean.txt"
+    },
+    {
+      "path": "$.targets.0.source_sha256",
+      "before_present": true,
+      "after_present": true,
+      "before": "76b6c7060a08be135ade988b2776e42316e4e51ea9ebea4f6c42d12792b862a3",
+      "after": "cea53ab593ba9d78baec8c1c152dce758c812657ff66215de076149bdba547b2"
+    },
+    {
+      "path": "$.targets.1.original_source_review.bytes",
+      "before_present": true,
+      "after_present": true,
+      "before": 43472,
+      "after": 21863
+    },
+    {
+      "path": "$.targets.1.original_source_review.commit",
+      "before_present": true,
+      "after_present": true,
+      "before": "8e4a0d9fb101ddca8e5341487982bdba9600f04c",
+      "after": "d922f74df57308eb8eb04bfd93f192f9de7b10e9"
+    },
+    {
+      "path": "$.targets.1.original_source_review.git_blob",
+      "before_present": true,
+      "after_present": true,
+      "before": "26a114d3e0b4dd50caab831dd13f1ff5685ef158",
+      "after": "dd31304eaac79b983e3cf7206958797400acb3be"
+    },
+    {
+      "path": "$.targets.1.original_source_review.path",
+      "before_present": true,
+      "after_present": true,
+      "before": "research/checkpoints/serotine126-ten-seventeen-thirteen-independent-review/COMBINED_REVIEW.json",
+      "after": "research/checkpoints/serotine134-nine-source-unused-binder-independent-review/reports/TenSeventeenThirteenObstruction/COMBINED_REVIEW.json"
+    },
+    {
+      "path": "$.targets.1.original_source_review.sha256",
+      "before_present": true,
+      "after_present": true,
+      "before": "340fad78e01fae4577a31414c7d3730ce5a10e3e7b0ee895a8602dd0e616899f",
+      "after": "cdbbd5644c3eb25e1f5edc7921bc61559655e470a67cd179cb31594c28482b07"
+    },
+    {
+      "path": "$.targets.1.source_bytes",
+      "before_present": true,
+      "after_present": true,
+      "before": 14261,
+      "after": 14262
+    },
+    {
+      "path": "$.targets.1.source_git_blob",
+      "before_present": true,
+      "after_present": true,
+      "before": "7bb760e82e89db651ffbe588a926b455af30d8f8",
+      "after": "2cefae87396f542d88871216a26bc98fd4e8ca9b"
+    },
+    {
+      "path": "$.targets.1.source_origin_commit",
+      "before_present": true,
+      "after_present": true,
+      "before": "33a40c0a00da279772fc32e5c001ca40ba50eee4",
+      "after": "76e79ecc604e8840d96f008494f4134e441524f9"
+    },
+    {
+      "path": "$.targets.1.source_origin_path",
+      "before_present": true,
+      "after_present": true,
+      "before": "research/checkpoints/serotine95-ten-seventeen-thirteen-obstruction/sources/TenSeventeenThirteenObstruction.lean.txt",
+      "after": "research/checkpoints/nine-source-unused-binder-repair-52109740123/sources/TenSeventeenThirteenObstruction.lean.txt"
+    },
+    {
+      "path": "$.targets.1.source_sha256",
+      "before_present": true,
+      "after_present": true,
+      "before": "8daf88aa84b70ea41ebcc535329364e257cf1d61d52c626c664a6eb2373e24d9",
+      "after": "01386408ca0b7ef54394d6c75f792f28e845735bad50d153a7eeb72ac39fa2d9"
+    },
+    {
+      "path": "$.targets.3.original_source_review.bytes",
+      "before_present": true,
+      "after_present": true,
+      "before": 46333,
+      "after": 28347
+    },
+    {
+      "path": "$.targets.3.original_source_review.commit",
+      "before_present": true,
+      "after_present": true,
+      "before": "90b853480d0eb0e784d010364fcff209d39d1f76",
+      "after": "d922f74df57308eb8eb04bfd93f192f9de7b10e9"
+    },
+    {
+      "path": "$.targets.3.original_source_review.git_blob",
+      "before_present": true,
+      "after_present": true,
+      "before": "e95170e3fdb348afa4d5fb80bb4d10f44a3f5265",
+      "after": "5fce275268092c301f676825dfaf374e69a02440"
+    },
+    {
+      "path": "$.targets.3.original_source_review.path",
+      "before_present": true,
+      "after_present": true,
+      "before": "research/checkpoints/serotine126-ten-seventeen-four-independent-review/COMBINED_REVIEW.json",
+      "after": "research/checkpoints/serotine134-nine-source-unused-binder-independent-review/reports/TenSeventeenFourIncomingProfile/COMBINED_REVIEW.json"
+    },
+    {
+      "path": "$.targets.3.original_source_review.sha256",
+      "before_present": true,
+      "after_present": true,
+      "before": "29f4ce85fccaaf6762b4d19b410b6085d7b9d0ab82fb62f8a30906029e124de2",
+      "after": "a3f820862075345f1965fa5bf227dd1e9aad6c798041d94861f3b4657e01d411"
+    },
+    {
+      "path": "$.targets.3.source_bytes",
+      "before_present": true,
+      "after_present": true,
+      "before": 20465,
+      "after": 20466
+    },
+    {
+      "path": "$.targets.3.source_git_blob",
+      "before_present": true,
+      "after_present": true,
+      "before": "37dbb3b96b14148cde0e12950880b70e4a8210e7",
+      "after": "9c9550c1729261640e8c8a8381bfaca2537b2cce"
+    },
+    {
+      "path": "$.targets.3.source_origin_commit",
+      "before_present": true,
+      "after_present": true,
+      "before": "45679a7764e4958d70657375b9a877d7c5215218",
+      "after": "76e79ecc604e8840d96f008494f4134e441524f9"
+    },
+    {
+      "path": "$.targets.3.source_origin_path",
+      "before_present": true,
+      "after_present": true,
+      "before": "research/checkpoints/serotine95-ten-seventeen-four-incoming/sources/TenSeventeenFourIncomingProfile.lean.txt",
+      "after": "research/checkpoints/nine-source-unused-binder-repair-52109740123/sources/TenSeventeenFourIncomingProfile.lean.txt"
+    },
+    {
+      "path": "$.targets.3.source_sha256",
+      "before_present": true,
+      "after_present": true,
+      "before": "d327fb37ded0f80f31eb936d839f538d701a4320af387d3ea39d8b0f8e8f4252",
+      "after": "871da5dc8897570f06465ad0c001dd3a28b8ea6f5c4122a40e2cbc280c30945d"
+    },
+    {
+      "path": "$.targets.4.original_source_review.bytes",
+      "before_present": true,
+      "after_present": true,
+      "before": 158306,
+      "after": 28297
+    },
+    {
+      "path": "$.targets.4.original_source_review.commit",
+      "before_present": true,
+      "after_present": true,
+      "before": "00e32ad4f8889f70066d4a227738da4a02769b15",
+      "after": "d922f74df57308eb8eb04bfd93f192f9de7b10e9"
+    },
+    {
+      "path": "$.targets.4.original_source_review.git_blob",
+      "before_present": true,
+      "after_present": true,
+      "before": "717d28f446ad93ceef978ce8c7fd45de29a28eb2",
+      "after": "e70025f524cf39743da4dddb426bfec95d956bda"
+    },
+    {
+      "path": "$.targets.4.original_source_review.path",
+      "before_present": true,
+      "after_present": true,
+      "before": "research/checkpoints/serotine95-ten-eight-thirteen-independent-review/COMBINED_REVIEW.json",
+      "after": "research/checkpoints/serotine134-nine-source-unused-binder-independent-review/reports/TenEightThirteenIncomingProfile/COMBINED_REVIEW.json"
+    },
+    {
+      "path": "$.targets.4.original_source_review.sha256",
+      "before_present": true,
+      "after_present": true,
+      "before": "4e38fb129225354258d36d8372eb8ed5251bb360e406810c5b1b4c0a9d455197",
+      "after": "3ae1097eb0a9708fdb1dcec00cbb6feab8ee67a61a1922c0a557caccccc701ad"
+    },
+    {
+      "path": "$.targets.4.source_bytes",
+      "before_present": true,
+      "after_present": true,
+      "before": 20393,
+      "after": 20394
+    },
+    {
+      "path": "$.targets.4.source_git_blob",
+      "before_present": true,
+      "after_present": true,
+      "before": "2dbc4283ae7fca856f5020b6615868b167fd8f6e",
+      "after": "6f0d083da918cdec9dd9fdb794773f7aa93bd41e"
+    },
+    {
+      "path": "$.targets.4.source_origin_commit",
+      "before_present": true,
+      "after_present": true,
+      "before": "731cb0a0dd1300fc43bbc033bc4c8fc47aa51ada",
+      "after": "76e79ecc604e8840d96f008494f4134e441524f9"
+    },
+    {
+      "path": "$.targets.4.source_origin_path",
+      "before_present": true,
+      "after_present": true,
+      "before": "research/checkpoints/serotine134-ten-eight-thirteen-incoming/sources/TenEightThirteenIncomingProfile.lean.txt",
+      "after": "research/checkpoints/nine-source-unused-binder-repair-52109740123/sources/TenEightThirteenIncomingProfile.lean.txt"
+    },
+    {
+      "path": "$.targets.4.source_sha256",
+      "before_present": true,
+      "after_present": true,
+      "before": "f91fb115d0a9267c2e3f2c4a678d3160e9f2da0386092cd5247073e5d7d1949c",
+      "after": "4143059b6336fbff7cb6eab3626ce73fb1c83cd761a9f0484e76144e5f3e6fa2"
     }
-  },
-  "contract_after": {
-    "schema": "p196-r134-nine-source-union91-review-contract-v1",
-    "required_report_schema": "p196-r134-nine-source-union91-control-review-v1",
-    "required_status": "CONTROL_SOURCE_PASS_NATIVE_PENDING",
-    "reviewed_commit": null,
-    "source_identity_binding_pending": true,
-    "new_module_count": 9,
-    "new_endpoint_count": 9,
-    "old_module_count": 91,
-    "new_native_stages": 27,
-    "legacy_module_count": 6,
-    "legacy_graft_count": 111,
-    "target_descriptor_sha256": "fe45225f68a9f202f35bc20e14856fbd78ef4decd10308532fe798bcc259a10e",
-    "required_literals": {
-      "source_api_reviews_preserved": true,
-      "source_audit_changed": false,
-      "received1912_binding_ready": true,
-      "blockers": [],
-      "checks_failed": 0,
-      "historical_origin_cache_ready": true,
-      "historical_git_fetches": 0,
-      "original_authority_preserved": true
-    },
-    "required_positive_fields": [
-      "checks_passed"
-    ],
-    "required_nonempty_fields": [
-      "reviewer"
-    ],
-    "roles": {
-      "controller": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/prepare_nine_union91_gate.py",
-        "bytes": 62539,
-        "sha256": "962bb75e5da7a3c32083a7f87d09ac560ac25f56a291a6ea623e4b3325061d0d",
-        "git_blob": "b9335b3656c0654b699f606dfe7712cd02055536"
-      },
-      "original_provider": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/original_provider.py",
-        "bytes": 21943,
-        "sha256": "ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59",
-        "git_blob": "e969a2dce43251a5076fdee82d5aaaca212e3c95"
-      },
-      "workflow": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/research-serotine134-nine-source-union91.yml.txt",
-        "bytes": 3293,
-        "sha256": "e5d461900f384bf53602b4ee9275108593069c0003592f981b16f0b38669a140",
-        "git_blob": "6e450c6fc12d3f3e09e87be235a3badc0cbd93db"
-      },
-      "project_closure": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/PROJECT_CLOSURE.json",
-        "bytes": 125191,
-        "sha256": "fc8db75c5cdde5d64f91769f5b8123c6d660244a05de148112204050446277bb",
-        "git_blob": "5ab61f1ad37a066dc1a52e0b72137b0a6ec54485"
-      },
-      "original_import_bindings": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/INTAKE.json",
-        "bytes": 3362,
-        "sha256": "463032d8a26d702c4ac92bca18aee29cd24004237f7baa6b5006713afd4a4924",
-        "git_blob": "31d652a462b43c22acae14f94651c06764c2b41b"
-      },
-      "original_graft_bindings": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/ORIGINAL_GIT_BINDINGS.json",
-        "bytes": 62519,
-        "sha256": "ea6ff6280645930542796ea416620560aaecc27d6448c05063f9af44c338020f",
-        "git_blob": "c96bb23defdaf820361109ce422b1bdf7a1d6e1d"
-      },
-      "additional_original_imports": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/ADDITIONAL_ORIGINAL_IMPORTS.json",
-        "bytes": 171597,
-        "sha256": "fed8f277ba6480606a69d2d099a43bbb9920e56a5309c26675964a2dcc722894",
-        "git_blob": "d7c18efd961601ddb3c1c66e481610a585bfdd2f"
-      },
-      "additional_original_restorer": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/restore_original_members.py",
-        "bytes": 18153,
-        "sha256": "fecfeb4b872f691e90181868a3435f86413b2c3f6d3e1d06c9c51394c2ef0447",
-        "git_blob": "7c1d984749a0e8a8f4a90b4087f4fe0ecc0d0014"
-      },
-      "union_restorer": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/restore_union91.py",
-        "bytes": 32078,
-        "sha256": "09893f626f2756356d8c6633caf5a15c4311d4fd3095b4b1d5ab3fe8bf92886e",
-        "git_blob": "4f4e55c8127a0da0dd345c0ba1d31ad72b202ae7"
-      },
-      "provider_union": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/PROVIDER_UNION.json",
-        "bytes": 204502,
-        "sha256": "2cc78f2adc4dcc0b31007d5df1606e42dfd8447526df55212ab4b0f6f7a80f07",
-        "git_blob": "a8117e566a2c19a91e301e6bfae9581b5eab44cd"
-      },
-      "carrier_manifest": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/CARRIER85_MANIFEST.json",
-        "bytes": 4679,
-        "sha256": "0fe2ea64ff2462a80db52cb4bef02f49de0734d7ad51c476cf3399499df352ba",
-        "git_blob": "1f72a4ffb1095b03ff77fdda9a6cd2e6f259c10c"
-      },
-      "carrier_inventory": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/CARRIER85_INVENTORY.json",
-        "bytes": 111032,
-        "sha256": "bdabafc2d9397caabc41396799105d1a16ce4e6756faf722f0093e2bd14ae04a",
-        "git_blob": "3f02e3eb0118670b5197d325f79217d3fb2d56c2"
-      },
-      "carrier_native_acceptances": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/CARRIER85_NATIVE_ACCEPTANCES.json",
-        "bytes": 8906,
-        "sha256": "61be7355610beef7e8a76e1675d3ac2331068251017d69d69eecee46fb4e69d9",
-        "git_blob": "37fef8141fab5e1de06e66f3f40f29c6085fd966"
-      },
-      "receiving_binding": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/RECEIVING_BINDING.json",
-        "bytes": 1499,
-        "sha256": "2cc1f98e49f8ffeb4de08c39c40aac541d1a81470db002e8208f5540c30f3666",
-        "git_blob": "bbd59f55cc1a43209dca94aea7fd8742a52f2774"
-      },
-      "received1912": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/RECEIVED_1912.json",
-        "bytes": 9084,
-        "sha256": "67f86f3857004c8e2920686e701e5900414af43bc2b9026c7cb9aca5aeb903ba",
-        "git_blob": "815d6311a13405585c34812db66d25e14e903829"
-      },
-      "receiving_expected_plan": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/RECEIVER_EXPECTED_PLAN.json",
-        "bytes": 5709,
-        "sha256": "0280380228a4cbb32be6c9cafff3a5d69add2f4d1894e2edcf728f2e92a37736",
-        "git_blob": "ff96fc3db20ae308b5e80994d0a1683ffa3a5be6"
-      },
-      "native1912_expected": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/NATIVE_1912_EXPECTED.json",
-        "bytes": 8101,
-        "sha256": "e275301bb1032053cbf2a545727bff4832fa44aead36c239a6b34e5d5bd58662",
-        "git_blob": "5a37da3dda9ec48c46c6fc4f6eac1a36f9f71560"
-      },
-      "origin_cache_adapter": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/git_origin_cache.py",
-        "bytes": 12747,
-        "sha256": "c69948d9504d74acd627ff874048aacc1722a0257250a150925d6a1ed1f3360d",
-        "git_blob": "f4007cf1c8016bd4e4b2576575327d4b0518f898"
-      },
-      "origin_cache_binding": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/ORIGIN_CACHE_BINDING.json",
-        "bytes": 4315,
-        "sha256": "9621bbc31e43a2f7c4c1b5c024ea1453fe79b97f85e8ede5e8a7f8ad6f718753",
-        "git_blob": "df0fbf60be2d946a98237a12844650b6be285c6b"
-      },
-      "origin_cache_manifest": {
-        "path": "research/checkpoints/serotine134-nine-source-union91-native-gate/GIT_ORIGIN_CACHE_MANIFEST.json",
-        "bytes": 759723,
-        "sha256": "78114e753d9cd13b48fc9d70dea2d2d866541249d07149ef9768f30a43962412",
-        "git_blob": "2dd402567181e54ca149d427531a0d315eafe39e"
-      }
-    },
-    "freeze_fields": [
-      "status",
-      "source_commit",
-      "activation_base",
-      "root_control_review",
-      "independent_control_review"
-    ],
-    "controls_required": [
-      "root",
-      "independent"
-    ],
-    "distinct_reviewer_strings_required": true,
-    "current_approval": false,
-    "review_requirements": [
-      "Inspect the exact mapped reader, complete call-site frames and inverses; missing or duplicate addresses fail closed.",
-      "Authenticate the actual DATA snapshot, all 153 original paths and 28 original API records, and the current-HEAD cache subtree.",
-      "Keep original provenance separate from transport; no historical local-Git existence or availability claim is made.",
-      "Verify complete original byte/SHA256/Git-blob equality and unchanged caller caps. Downstream byte-format parsing remains unchanged.",
-      "Verify all acceptance, stage, dependency, source/audit/full-type, resource, archive and official-checker guards remain outside the bounded replacements.",
-      "Verify repaired restore_carrier is byte-identical and was not claimed to execute in the later Git-preflight failure.",
-      "Authenticate all 20 current roles against the actual new runtime core; c822 control counts remain historical.",
-      "Verify all nine source/audit/genuine packets, 91 providers, 111 grafts, workflow and native stage body remain unchanged.",
-      "Require distinct fresh Root and R126 current controls; DATA author R134 and runtime author Incoming are not independent reviewers of their own work.",
-      "Keep source/activation/review freeze fields null until the documented binding and Root activation."
-    ],
-    "transport_revision": {
-      "baseline_source_core": "c82286b6b691a2093f6d7350ce3b211e57945fd2",
-      "actual_snapshot_commit": "9bfe9973d15882efeefdb9322686894cca171ef8",
-      "original_addresses": 153,
-      "original_api_commits": 28,
-      "opaque_payload_entries": 14,
-      "historical_git_fetches": 0,
-      "current_git_controls_preserved": true,
-      "source_audit_changes": 0,
-      "workflow_changed": false,
-      "native_stage_logic_changed": false,
-      "previous_control_counts_historical_only": true,
-      "root_control_pending": true,
-      "independent_control_pending": true
-    },
-    "historical_restoration_revision": {
-      "baseline_source_core": "fae998114ae56f7db8bc41434d632c34dec585dd",
-      "retirement_parent": "f0f60bec443d125d7b6013701382020a04b1082a",
-      "changed_runtime_roles": [
-        "union_restorer",
-        "controller"
-      ],
-      "changed_restorer_callable": "restore_carrier",
-      "unchanged_restorer_callables": 20,
-      "unchanged_controller_callables": 27,
-      "workflow_unchanged": true,
-      "source_audit_changes": 0,
-      "payload_members": 605,
-      "self_manifest_members": 1,
-      "physical_regular_members": 606,
-      "root_control_pending": true,
-      "independent_control_pending": true,
-      "fresh_root_control_required": true,
-      "fresh_independent_control_required": true,
-      "earlier_controls_historical_only": true
-    }
-  },
-  "old_current_control_counts_historical_only": true,
-  "fresh_controls": [
-    "Root",
-    "R126"
   ],
-  "authorship": {
-    "data_snapshot": "R134",
-    "runtime_adapter": "Incoming",
-    "independent_review": "R126",
-    "first_control": "Root"
-  },
-  "qualification": "Only historical byte transport changes. Original source/API/acceptance authority remains in unchanged pinned bodies and complete original API records."
+  "contract_leaf_frames": [
+    {
+      "path": "$.current_approval",
+      "before_present": true,
+      "after_present": true,
+      "before": false,
+      "after": null
+    },
+    {
+      "path": "$.historical_review_requirements",
+      "before_present": false,
+      "after_present": true,
+      "after": [
+        "Inspect the exact mapped reader, complete call-site frames and inverses; missing or duplicate addresses fail closed.",
+        "Authenticate the actual DATA snapshot, all 153 original paths and 28 original API records, and the current-HEAD cache subtree.",
+        "Keep original provenance separate from transport; no historical local-Git existence or availability claim is made.",
+        "Verify complete original byte/SHA256/Git-blob equality and unchanged caller caps. Downstream byte-format parsing remains unchanged.",
+        "Verify all acceptance, stage, dependency, source/audit/full-type, resource, archive and official-checker guards remain outside the bounded replacements.",
+        "Verify repaired restore_carrier is byte-identical and was not claimed to execute in the later Git-preflight failure.",
+        "Authenticate all 20 current roles against the actual new runtime core; c822 control counts remain historical.",
+        "Verify all nine source/audit/genuine packets, 91 providers, 111 grafts, workflow and native stage body remain unchanged.",
+        "Require distinct fresh Root and R126 current controls; DATA author R134 and runtime author Incoming are not independent reviewers of their own work.",
+        "Keep source/activation/review freeze fields null until the documented binding and Root activation."
+      ]
+    },
+    {
+      "path": "$.historical_transport_revision",
+      "before_present": false,
+      "after_present": true,
+      "after": {
+        "baseline_source_core": "c82286b6b691a2093f6d7350ce3b211e57945fd2",
+        "actual_snapshot_commit": "9bfe9973d15882efeefdb9322686894cca171ef8",
+        "original_addresses": 153,
+        "original_api_commits": 28,
+        "opaque_payload_entries": 14,
+        "historical_git_fetches": 0,
+        "current_git_controls_preserved": true,
+        "source_audit_changes": 0,
+        "workflow_changed": false,
+        "native_stage_logic_changed": false,
+        "previous_control_counts_historical_only": true,
+        "root_control_pending": true,
+        "independent_control_pending": true
+      }
+    },
+    {
+      "path": "$.review_requirements.0",
+      "before_present": true,
+      "after_present": true,
+      "before": "Inspect the exact mapped reader, complete call-site frames and inverses; missing or duplicate addresses fail closed.",
+      "after": "Authenticate the actual four-source repair and four current genuine reports; each complete source is its prior version plus one underscore in the unused private binder."
+    },
+    {
+      "path": "$.review_requirements.1",
+      "before_present": true,
+      "after_present": true,
+      "before": "Authenticate the actual DATA snapshot, all 153 original paths and 28 original API records, and the current-HEAD cache subtree.",
+      "after": "Authenticate the actual DATA snapshot and all153 exact addresses,26 current API origins and14 opaque member identities;145 mappings and every provider/audit address remain unchanged."
+    },
+    {
+      "path": "$.review_requirements.2",
+      "before_present": true,
+      "after_present": true,
+      "before": "Keep original provenance separate from transport; no historical local-Git existence or availability claim is made.",
+      "after": "Review the complete three global frames and their exact inverses: descriptor hash, three cache input pin rows, and the fixed API-origin count."
+    },
+    {
+      "path": "$.review_requirements.3",
+      "before_present": true,
+      "after_present": true,
+      "before": "Verify complete original byte/SHA256/Git-blob equality and unchanged caller caps. Downstream byte-format parsing remains unchanged.",
+      "after": "Verify every controller, reader and restoration callable body remains byte-identical, including all acceptance, stage, full-type, dependency, archive, path, hash and resource guards."
+    },
+    {
+      "path": "$.review_requirements.4",
+      "before_present": true,
+      "after_present": true,
+      "before": "Verify all acceptance, stage, dependency, source/audit/full-type, resource, archive and official-checker guards remain outside the bounded replacements.",
+      "after": "Verify the five other source/genuine packets and all nine full audit files remain unchanged, with literal historical audit origin authorities."
+    },
+    {
+      "path": "$.review_requirements.5",
+      "before_present": true,
+      "after_present": true,
+      "before": "Verify repaired restore_carrier is byte-identical and was not claimed to execute in the later Git-preflight failure.",
+      "after": "The required source_audit_changed=false means no preparation edit to the current approved mathematical source/audit bytes; the four superseded source versions are explicitly qualified by the repair delta."
+    },
+    {
+      "path": "$.review_requirements.6",
+      "before_present": true,
+      "after_present": true,
+      "before": "Authenticate all 20 current roles against the actual new runtime core; c822 control counts remain historical.",
+      "after": "Authenticate all20 current role files against this actual new runtime core; previous transport controls remain historical."
+    },
+    {
+      "path": "$.review_requirements.7",
+      "before_present": true,
+      "after_present": true,
+      "before": "Verify all nine source/audit/genuine packets, 91 providers, 111 grafts, workflow and native stage body remain unchanged.",
+      "after": "Preserve91 accepted providers,111 legacy grafts, the workflow, strict flags, official same-object replay and native-stage body exactly."
+    },
+    {
+      "path": "$.review_requirements.8",
+      "before_present": true,
+      "after_present": true,
+      "before": "Require distinct fresh Root and R126 current controls; DATA author R134 and runtime author Incoming are not independent reviewers of their own work.",
+      "after": "Require distinct fresh Root and R126 current controls; Root authored the binder revision, R134 reviewed those sources, and Incoming authored this preparation."
+    },
+    {
+      "path": "$.review_requirements.9",
+      "before_present": true,
+      "after_present": true,
+      "before": "Keep source/activation/review freeze fields null until the documented binding and Root activation.",
+      "after": "Keep source,activation and current-review freeze fields null until actual binding and Root-owned activation. The prior native outcome accepted zero modules."
+    },
+    {
+      "path": "$.reviewed_commit",
+      "before_present": true,
+      "after_present": true,
+      "before": "ca6730ce5106da7b5cf28682618ba716590b0a78",
+      "after": null
+    },
+    {
+      "path": "$.roles.controller.git_blob",
+      "before_present": true,
+      "after_present": true,
+      "before": "b9335b3656c0654b699f606dfe7712cd02055536",
+      "after": "a0fa9f42c42c7e50520f210d72be9c3bed719411"
+    },
+    {
+      "path": "$.roles.controller.sha256",
+      "before_present": true,
+      "after_present": true,
+      "before": "962bb75e5da7a3c32083a7f87d09ac560ac25f56a291a6ea623e4b3325061d0d",
+      "after": "2a7d9d965aef1a415841baa8f7678ae1483d9211e84231fa03633985da3e0aef"
+    },
+    {
+      "path": "$.roles.origin_cache_adapter.git_blob",
+      "before_present": true,
+      "after_present": true,
+      "before": "f4007cf1c8016bd4e4b2576575327d4b0518f898",
+      "after": "b777295cdd4c4cd557cb09f554e595f841386ef2"
+    },
+    {
+      "path": "$.roles.origin_cache_adapter.sha256",
+      "before_present": true,
+      "after_present": true,
+      "before": "c69948d9504d74acd627ff874048aacc1722a0257250a150925d6a1ed1f3360d",
+      "after": "7311b5af70cf6336d577826a764c78e8ba3368543e548a097f2ed8fc45150358"
+    },
+    {
+      "path": "$.roles.origin_cache_binding.bytes",
+      "before_present": true,
+      "after_present": true,
+      "before": 4315,
+      "after": 4420
+    },
+    {
+      "path": "$.roles.origin_cache_binding.git_blob",
+      "before_present": true,
+      "after_present": true,
+      "before": "df0fbf60be2d946a98237a12844650b6be285c6b",
+      "after": "c55584b0be825153c326c91b8fe7e384c0c9d8af"
+    },
+    {
+      "path": "$.roles.origin_cache_binding.sha256",
+      "before_present": true,
+      "after_present": true,
+      "before": "9621bbc31e43a2f7c4c1b5c024ea1453fe79b97f85e8ede5e8a7f8ad6f718753",
+      "after": "d7d17c573af14179e9f4f94fefaff997329671fefdcdccf6d74e7d46a4ad9853"
+    },
+    {
+      "path": "$.roles.origin_cache_manifest.bytes",
+      "before_present": true,
+      "after_present": true,
+      "before": 759723,
+      "after": 763172
+    },
+    {
+      "path": "$.roles.origin_cache_manifest.git_blob",
+      "before_present": true,
+      "after_present": true,
+      "before": "2dd402567181e54ca149d427531a0d315eafe39e",
+      "after": "731a0d6e5b77363ceabbdee2dabc12840e6f02a8"
+    },
+    {
+      "path": "$.roles.origin_cache_manifest.sha256",
+      "before_present": true,
+      "after_present": true,
+      "before": "78114e753d9cd13b48fc9d70dea2d2d866541249d07149ef9768f30a43962412",
+      "after": "e12e4890387be3799dcd46ad7ff4afbb6d64ab3b73a11d53fae45e2ffb109fca"
+    },
+    {
+      "path": "$.source_binding_revision",
+      "before_present": false,
+      "after_present": true,
+      "after": {
+        "schema": "p196-nine-four-unused-binder-runtime-boundary-v1",
+        "baseline_source_core": "ca6730ce5106da7b5cf28682618ba716590b0a78",
+        "actual_retirement": "0d724d7e12f4392b3dda857f62ff9c981d0064b8",
+        "actual_source_review_final": "4ebadf1ab862d8c0a2060c954078712c3f5c48b4",
+        "actual_data_snapshot": "3c0b423ade46b915426a8c203e03a88970a79c39",
+        "repaired_indexes": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "private_binder_underscore_insertions": 4,
+        "all_public_types_and_proofs_preserved": true,
+        "all_audits_and_audit_origins_preserved": true,
+        "native_callables_unchanged": true,
+        "restoration_callables_unchanged": true,
+        "provider_count": 91,
+        "required_fresh_controls": 2,
+        "historical_controls_not_current_approvals": true
+      }
+    },
+    {
+      "path": "$.source_identity_binding_pending",
+      "before_present": true,
+      "after_present": true,
+      "before": false,
+      "after": true
+    },
+    {
+      "path": "$.target_descriptor_sha256",
+      "before_present": true,
+      "after_present": true,
+      "before": "fe45225f68a9f202f35bc20e14856fbd78ef4decd10308532fe798bcc259a10e",
+      "after": "61eac624aacdf10ca0cc84fcd8b91093402ff8d0b6e21423e4a6745d6b549aa4"
+    },
+    {
+      "path": "$.transport_revision",
+      "before_present": true,
+      "after_present": false,
+      "before": {
+        "baseline_source_core": "c82286b6b691a2093f6d7350ce3b211e57945fd2",
+        "actual_snapshot_commit": "9bfe9973d15882efeefdb9322686894cca171ef8",
+        "original_addresses": 153,
+        "original_api_commits": 28,
+        "opaque_payload_entries": 14,
+        "historical_git_fetches": 0,
+        "current_git_controls_preserved": true,
+        "source_audit_changes": 0,
+        "workflow_changed": false,
+        "native_stage_logic_changed": false,
+        "previous_control_counts_historical_only": true,
+        "root_control_pending": true,
+        "independent_control_pending": true
+      }
+    }
+  ],
+  "source_changes": [
+    {
+      "index": 0,
+      "module": "P196.Actual196NongrowthAdjacency.TenEightFourObstruction",
+      "exact_delta": {
+        "declaration": "private theorem growing_s_second",
+        "line": 93,
+        "offset_utf16": 3454,
+        "inserted": "_",
+        "original_binder": "ha",
+        "repaired_binder": "_ha",
+        "bytes_added": 1,
+        "mathematical_term_or_type_change": false
+      },
+      "before": {
+        "bytes": 12998,
+        "sha256": "76b6c7060a08be135ade988b2776e42316e4e51ea9ebea4f6c42d12792b862a3",
+        "git_blob": "10e4da74830ffb37c143ad30b2b0d2030f556c25"
+      },
+      "after": {
+        "bytes": 12999,
+        "sha256": "cea53ab593ba9d78baec8c1c152dce758c812657ff66215de076149bdba547b2",
+        "git_blob": "002141562ae63ba45d34f2dc7dc959d4237a174e"
+      }
+    },
+    {
+      "index": 1,
+      "module": "P196.Actual196NongrowthAdjacency.TenSeventeenThirteenObstruction",
+      "exact_delta": {
+        "declaration": "private theorem growing_s_second",
+        "line": 91,
+        "offset_utf16": 3361,
+        "inserted": "_",
+        "original_binder": "ha",
+        "repaired_binder": "_ha",
+        "bytes_added": 1,
+        "mathematical_term_or_type_change": false
+      },
+      "before": {
+        "bytes": 14261,
+        "sha256": "8daf88aa84b70ea41ebcc535329364e257cf1d61d52c626c664a6eb2373e24d9",
+        "git_blob": "7bb760e82e89db651ffbe588a926b455af30d8f8"
+      },
+      "after": {
+        "bytes": 14262,
+        "sha256": "01386408ca0b7ef54394d6c75f792f28e845735bad50d153a7eeb72ac39fa2d9",
+        "git_blob": "2cefae87396f542d88871216a26bc98fd4e8ca9b"
+      }
+    },
+    {
+      "index": 3,
+      "module": "P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile",
+      "exact_delta": {
+        "declaration": "private theorem growing_s_second",
+        "line": 91,
+        "offset_utf16": 3361,
+        "inserted": "_",
+        "original_binder": "ha",
+        "repaired_binder": "_ha",
+        "bytes_added": 1,
+        "mathematical_term_or_type_change": false
+      },
+      "before": {
+        "bytes": 20465,
+        "sha256": "d327fb37ded0f80f31eb936d839f538d701a4320af387d3ea39d8b0f8e8f4252",
+        "git_blob": "37dbb3b96b14148cde0e12950880b70e4a8210e7"
+      },
+      "after": {
+        "bytes": 20466,
+        "sha256": "871da5dc8897570f06465ad0c001dd3a28b8ea6f5c4122a40e2cbc280c30945d",
+        "git_blob": "9c9550c1729261640e8c8a8381bfaca2537b2cce"
+      }
+    },
+    {
+      "index": 4,
+      "module": "P196.Actual196NongrowthAdjacency.TenEightThirteenIncomingProfile",
+      "exact_delta": {
+        "declaration": "private theorem growing_s_second",
+        "line": 121,
+        "offset_utf16": 3976,
+        "inserted": "_",
+        "original_binder": "ha",
+        "repaired_binder": "_ha",
+        "bytes_added": 1,
+        "mathematical_term_or_type_change": false
+      },
+      "before": {
+        "bytes": 20393,
+        "sha256": "f91fb115d0a9267c2e3f2c4a678d3160e9f2da0386092cd5247073e5d7d1949c",
+        "git_blob": "2dbc4283ae7fca856f5020b6615868b167fd8f6e"
+      },
+      "after": {
+        "bytes": 20394,
+        "sha256": "4143059b6336fbff7cb6eab3626ce73fb1c83cd761a9f0484e76144e5f3e6fa2",
+        "git_blob": "6f0d083da918cdec9dd9fdb794773f7aa93bd41e"
+      }
+    }
+  ],
+  "unaltered_runtime_files": [
+    "restore_original_members.py",
+    "restore_union91.py",
+    "original_provider.py",
+    "research-serotine134-nine-source-union91.yml.txt"
+  ],
+  "all_nine_audits_unchanged": true,
+  "current_control_approval": null,
+  "original_endpoint_requests": 0,
+  "payload_reads": 0,
+  "native": false
 }

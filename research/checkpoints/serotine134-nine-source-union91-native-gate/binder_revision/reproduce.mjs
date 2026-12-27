@@ -1,0 +1,21 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const author=path.dirname(fileURLToPath(import.meta.url)),root=path.dirname(author);
+const read=n=>fs.readFileSync(path.join(author,n),"utf8");
+const D=Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=Function("D",read("hash_text.js")+"\nreturn hashText;")(D);
+const R=Function(read("review_helpers.js")+"\nreturn reviewHelpers;")()(H);
+const manifest=JSON.parse(read("INPUT_MANIFEST.json"));
+const whole=manifest.parts.map(p=>{const t=read(p.path),v=H(t);if(v.git_blob!==p.git_blob||v.sha256!==p.sha256||v.bytes!==p.bytes)throw Error("Input part pin "+p.path);return t;}).join("");
+const wholePin=H(whole);
+if(wholePin.sha256!==manifest.sha256||wholePin.bytes!==manifest.bytes)throw Error("Whole input pin");
+const I=JSON.parse(whole);
+const dataInput={selected_indexes:[0,1,3,4],repair_core:I.source_repair_core,retirement:I.retirement,review_final:I.source_review_final,baseline_manifest:I.baseline_files["GIT_ORIGIN_CACHE_MANIFEST.json"],baseline_scope:I.baseline_files["scope.json"],repairs:I.repairs,full_types:JSON.parse(I.baseline_files["FULL_TYPE_INVENTORY.json"].text),gate_prefix:I.prefix,data_prefix:I.data_prefix};
+const data=Function(read("build_data.js")+"\nreturn buildNineBinderData;")()(dataInput,H);
+if(data.manifest_text!==I.data.manifest.text)throw Error("Actual DATA manifest does not reproduce");
+if(data.delta_text!==I.data.delta_text)throw Error("Actual DATA delta does not reproduce");
+if(JSON.stringify(data.checks)!==JSON.stringify(I.data.checks))throw Error("Actual DATA checks do not reproduce");
+const result=Function(read("build_runtime.js")+"\nreturn buildNineBinderRuntime;")()(I,H,R);
+for(const [name,text]of Object.entries(result.files)){if(fs.readFileSync(path.join(root,name),"utf8")!==text)throw Error("Generated current runtime text differs "+name);}
+process.stdout.write(JSON.stringify({status:"EXACT_CURRENT_NINE_BINDER_PREPARATION_REPRODUCTION",checks_passed:result.checks.checks_passed,checks_failed:result.checks.checks_failed,data_checks_passed:data.checks.checks_passed,data_checks_failed:data.checks.checks_failed,generated_files:Object.keys(result.files).length,source_changes:4,audit_changes:0,read_addresses:data.manifest.entries.length,api_origins:Object.keys(data.manifest.original_api_commits).length,unchanged_mappings:145,python:0,lean:0,native:0,original_requests:0,opaque_payload_reads:0,ref_actions:0},null,2)+"\n");

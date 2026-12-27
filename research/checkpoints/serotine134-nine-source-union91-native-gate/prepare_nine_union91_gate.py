@@ -149,7 +149,7 @@ BUDGET=1200
 CLOSURE_SHA="08e2f3d77a4fb47d1d8921d49a6177fa533dd9903f5176ab27db196c4187552a"
 PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
-TARGET_DESCRIPTOR_SHA="fe45225f68a9f202f35bc20e14856fbd78ef4decd10308532fe798bcc259a10e"
+TARGET_DESCRIPTOR_SHA="61eac624aacdf10ca0cc84fcd8b91093402ff8d0b6e21423e4a6745d6b549aa4"
 RECOVERY_INPUTS_READY=True
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
@@ -214,18 +214,18 @@ INPUT_PINS={
  },
  "git_origin_cache.py": {
   "bytes": 12747,
-  "sha256": "c69948d9504d74acd627ff874048aacc1722a0257250a150925d6a1ed1f3360d",
-  "git_blob": "f4007cf1c8016bd4e4b2576575327d4b0518f898"
+  "sha256": "7311b5af70cf6336d577826a764c78e8ba3368543e548a097f2ed8fc45150358",
+  "git_blob": "b777295cdd4c4cd557cb09f554e595f841386ef2"
  },
  "ORIGIN_CACHE_BINDING.json": {
-  "bytes": 4315,
-  "sha256": "9621bbc31e43a2f7c4c1b5c024ea1453fe79b97f85e8ede5e8a7f8ad6f718753",
-  "git_blob": "df0fbf60be2d946a98237a12844650b6be285c6b"
+  "bytes": 4420,
+  "sha256": "d7d17c573af14179e9f4f94fefaff997329671fefdcdccf6d74e7d46a4ad9853",
+  "git_blob": "c55584b0be825153c326c91b8fe7e384c0c9d8af"
  },
  "GIT_ORIGIN_CACHE_MANIFEST.json": {
-  "bytes": 759723,
-  "sha256": "78114e753d9cd13b48fc9d70dea2d2d866541249d07149ef9768f30a43962412",
-  "git_blob": "2dd402567181e54ca149d427531a0d315eafe39e"
+  "bytes": 763172,
+  "sha256": "e12e4890387be3799dcd46ad7ff4afbb6d64ab3b73a11d53fae45e2ffb109fca",
+  "git_blob": "731a0d6e5b77363ceabbdee2dabc12840e6f02a8"
  }
 }
 CONTROL_PATHS=("tools/verify.py","tools/lean_source.py","lean/lean-toolchain",
