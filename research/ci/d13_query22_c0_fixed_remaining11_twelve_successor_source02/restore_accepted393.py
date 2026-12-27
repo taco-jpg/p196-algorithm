@@ -1,0 +1,693 @@
+#!/usr/bin/env python3
+"""Copy-only393:391 hosted and two qualified local pairs; only11 remaining reviewed sources are new."""
+from pathlib import Path, PurePosixPath
+import base64, copy, gzip, hashlib, io, json, os, re, runpy
+
+CONTEXT_SHA = '534a59d1f35960a5f0759cc2a38ea750dfc469ce3863ac59c5361d82bf5f6d97'
+BASE390_SHA = 'f24e20458bb84d0db1b0a8fe170a7cda8b8d3d1a0ef04e91586207300176a48b'
+BASE388_SHA = '3bab0545310af3572394a57b15e84fd66ceaebe53e30efefcb41949968aa4870'
+BASE386_SHA = '5e7de3f2905f94d55594dbabaabec30e881a3b57c799cad5b0ecbf41019f7ffa'
+BASE384_SHA = '0e2d9e192a621ab7ae6b9435b5997e08f95dd3c47dc4aa88b7b4272eb7166409'
+BASE382_SHA = '4f27d416f51da3e8564d1bfbcb2f91817a5ecf5706fee94b73ab6797bcd74cff'
+DUAL_HELPER_SHA = '9808c7a2c0019e7cb39c428bd1e06db13964b36d5a57fdad9f3b7492c0e74b6c'
+BASE377_SHA = 'b5d849a12b060dfec05714f09bca7034aec1b72b1aa4ce8c08b027871e72c6a4'
+BASE375_SHA = '8daf4dfae12e440ced9b8e3816d4e8ac04db398e0eef1920c0e7f978c6e381d8'
+BASE373_SHA = '1a6039bc2ce26019b138fb6eb09b33b443a4bd6721c0e07b962c48175c94fc5a'
+BASE369_SHA = '5d76ee2e33d6978cbe6f47d67155df196cd862161bd5dac3366be72426b65338'
+BASE368_SHA = 'd6839e67b3e4fb7842b116e26c4a74d8b2152aae74abf81cf23bbf476c4d4a2b'
+BASE367_SHA = 'c60524a06bab8b7a96f5c48d57f29141535cb6146bbe5745bf0d6760f714aa57'
+BASE365_SHA = 'b6246d552b3b72c35a993e36fdfbc706dcb92693f8989016dc55149d55f75440'
+BASE357_SHA = '97a840704c56196b9c4d086418610f413608a0942e0fe274a37ee5d38e25e5eb'
+LOCAL_ENTRIES_SHA = '18435bd52a43948a16dcc5636478536b362b810b720da1ef9833f0ea4a5e23ec'
+LOCAL_HELPER_SHA = 'f8947617e65084d9e3ef46f903dbb2192d73f6387a69fc8069570474d47a5be1'
+BASE353_SHA = 'f59c74f55cfb167219aa182ef423a8c0ac45c2d573810512e8da7126dfd09851'
+BASE349_SHA = '9e4df2ff5fc2569e2eaf58c19c877d9eb525e961b3a305fefb44e93c969286be'
+BASE347_SHA = 'b4d30a6a907488c03af93a0033a916ea8b5c57d94198a5e039d5ebafd31a5ee0'
+BASE342_SHA = 'fa8075c1972ef4ce91bbc7e64fa25c626f992bae49b3e96500310f43d5f208ee'
+BASE335_SHA = '108ab58b2f68b65d2cd18720cf9aef326fa02c1fd8f16509aa663ef36ded0b49'
+BASE337_SHA = '2172d0a72e0229b75548b3a901854df5d45cf1b18f6b770751611d6cb95540c1'
+PROFILE334_SHA = '2d1c153593a73fbe5ce86c7d8a492b419b2c411c22cc988b485e7def8d7db19d'
+BASE339_SHA = '973b829638005f8667fb473fd367f3ba01ff9ed7c2cc73b3a8a6971abdead273'
+BASE334_SHA = 'd832ab794fcb99d366587e175d599682cb6ee20b6ffa1eba9de40a7250c72992'
+BASE333_SHA = '96b83a7abd0b1c198cdb866af2d36c9e7918299d29bcaf9ffc1a19890634b295'
+BASE331_SHA = 'e5daf1407ab13980c651c8be17964a8b0fdd589af8687d62c717a61eecb6cc06'
+BASE330_SHA = '1fb07d73390b7ddb01845eef71c5eaced642f7405ab7ab16f4857c4f6cf96514'
+BASE328_SHA = '00861ed13430a94ef1626f6c468d28128f4bf9188d477911e36245bf6e4bac51'
+BASE326_SHA = '9915d36cb183b17e5e79cad1f194476cc0b884b0110dddf548c9582c53bad4fa'
+BASE322_SHA = 'da96315cb3c8673b05a1ca15114779760c876715b3ab5590aaa5674c60ee70f7'
+BASE_HELPER_SHA = '3c90f399c488a685edc9fce3fa4ef0ce8ccf4c374328ee7bf31eb8b4f96de2de'
+PUBLISHER_SHA = "dc6a3e64ca95e12ddff476151d62ee91338085d60772de9459193670a06831a3"
+OBJECT_LIMIT = 32 * 1024**2
+LAST = 'P196.UniformSixRelaxationProbe.EvenEightSixteenLastInlet'
+BINARY = 'P196.UniformSixRelaxationProbe.FiniteBinaryMaskProjection'
+ADDED = set([
+  "P196.UniformSixRelaxationProbe.ThirteenSixEighteenProductCycle",
+  "P196.UniformSixRelaxationProbe.FiniteSeventeenSixteenFourteenSparseMonitor",
+  "P196.UniformSixRelaxationProbe.FinitePhysicalSeventeenSixteenFourteenSparseMonitor",
+  "P196.UniformSixRelaxationProbe.FiniteEncodedSeventeenSixteenFourteenSparseMonitor",
+  "P196.UniformSixRelaxationProbe.Query22W12FiniteModel",
+  "P196.UniformSixRelaxationProbe.Query22CoupledTwelveRules",
+  "P196.UniformSixRelaxationProbe.Query22ThreeColumnFiniteModel",
+  "P196.UniformSixRelaxationProbe.Query22TwoLapTwentyFourRules",
+  "P196.UniformSixRelaxationProbe.Query22TwoLapFiniteModel",
+  "P196.UniformSixRelaxationProbe.Query22NinthDepthRules",
+  "P196.UniformSixRelaxationProbe.Query22NinthDepthFiniteModel",
+  "P196.UniformSixRelaxationProbe.Query22FifthPatternTenExclusion",
+  "P196.UniformSixRelaxationProbe.Query22PeriodicTwelveRules",
+  "P196.UniformSixRelaxationProbe.Query22ThirdObservedLapNinthRules",
+  "P196.UniformSixRelaxationProbe.Query22ThirdObservedLapNinthFiniteModel",
+  "P196.UniformSixRelaxationProbe.Query22FourthDepthNecessity",
+  "P196.UniformSixRelaxationProbe.Query22FifthDepthProfile",
+  "P196.UniformSixRelaxationProbe.Query22SixthDepthRigidity",
+  "P196.UniformSixRelaxationProbe.Query22ThirdObservedLapTenthRules",
+  "P196.UniformSixRelaxationProbe.Query22TenthCarryCompatibility",
+  "P196.UniformSixRelaxationProbe.Query22SeventhEighthProfile",
+  "P196.UniformSixRelaxationProbe.Query22LeftCarryOrder",
+  "P196.UniformSixRelaxationProbe.Query22LeftSixthRigidity",
+  "P196.UniformSixRelaxationProbe.Query22LeftCarryZero",
+  "P196.UniformSixRelaxationProbe.Query22SeamSixthRigidity",
+  "P196.UniformSixRelaxationProbe.Query22RowsSevenTenScalar",
+  "P196.UniformSixRelaxationProbe.Query22NinthDepthBoundaryProfile",
+  "P196.UniformSixRelaxationProbe.Query22LeftBoundaryRigidity",
+  "P196.UniformSixRelaxationProbe.Query22ShiftedTenthBoundary",
+  "P196.UniformSixRelaxationProbe.Query22RowsSevenTenSeam",
+  "P196.UniformSixRelaxationProbe.Query22NinthDepthSeamIntersection",
+  "P196.UniformSixRelaxationProbe.Query22NinthOverlapSeamRigidity",
+  "P196.UniformSixRelaxationProbe.Query22NinthOverlapTailProfile",
+  "P196.UniformSixRelaxationProbe.Query22TenthObservedTailBoundary",
+  "P196.UniformSixRelaxationProbe.Query22TenthEleventhTailRefinement",
+  "P196.UniformSixRelaxationProbe.Query22TenthRightCarryOneBoundary",
+  "P196.UniformSixRelaxationProbe.Query22TenthRightCarryOneLowTen",
+  "P196.UniformSixRelaxationProbe.Query22TenthRightCarryZeroBoundary",
+  "P196.UniformSixRelaxationProbe.Query22RightCarryFourteenExcluded",
+  "P196.UniformSixRelaxationProbe.Query22C1LeftEleventhBoundary",
+  "P196.UniformSixRelaxationProbe.Query22C1RightEleventhSuccessors",
+  "P196.UniformSixRelaxationProbe.Query22PositiveRightCarryExcluded",
+  "P196.UniformSixRelaxationProbe.Query22RightCarryZeroSeamRestriction",
+  "P196.UniformSixRelaxationProbe.Query22C0LaterEleventhScalar",
+  "P196.UniformSixRelaxationProbe.Query22C0ZeroPairEleventhProfile",
+  "P196.UniformSixRelaxationProbe.Query22C0HighPairContinuation",
+  "P196.UniformSixRelaxationProbe.Query22C0MiddlePairContinuation",
+  "P196.UniformSixRelaxationProbe.Query22C0HighPairEleventhLifts",
+  "P196.UniformSixRelaxationProbe.Query22C0MiddlePairEleventhLift",
+  "P196.UniformSixRelaxationProbe.Query22C0LaterBoundaryCore",
+  "P196.UniformSixRelaxationProbe.Query22C0ThreeNinthCore",
+  "P196.UniformSixRelaxationProbe.Query22C0NineTailRefinement",
+  "P196.UniformSixRelaxationProbe.Query22C0SevenEleventhRefinement",
+  "P196.UniformSixRelaxationProbe.Query22C0LaterTailPropagation",
+  "P196.UniformSixRelaxationProbe.Query22C0KOneNinthIntersection",
+  "P196.UniformSixRelaxationProbe.Query22C0TenArmEleventhRefinement",
+  "P196.UniformSixRelaxationProbe.Query22C0BoundaryFiveInputProfile",
+  "P196.UniformSixRelaxationProbe.Query22C0FifteenEleventhRefinement",
+  "P196.UniformSixRelaxationProbe.Query22C0SixArmEleventhRefinement",
+  "P196.UniformSixRelaxationProbe.Query22C0LowModeNextLayer",
+  "P196.UniformSixRelaxationProbe.Query22C0SevenLaterNinthRefinement",
+  "P196.UniformSixRelaxationProbe.Query22C0NineTailModeIntersection",
+  "P196.UniformSixRelaxationProbe.Query22C0NineTailSurvivorProfile",
+  "P196.UniformSixRelaxationProbe.Query22C0CompleteSurvivorNinthProfile",
+  "P196.UniformSixRelaxationProbe.Query22C0SurvivorSeamIntersection",
+  "P196.UniformSixRelaxationProbe.Query22ObservedEleventhSurvivorProfile",
+  "P196.UniformSixRelaxationProbe.Query22C0OneOneSeamProjection"
+])
+LATER1 = {"P196.UniformSixRelaxationProbe.Query22C0LaterEleventhScalar"}
+ZERO1 = {"P196.UniformSixRelaxationProbe.Query22C0ZeroPairEleventhProfile"}
+C0PREFIX4 = set([
+  "P196.UniformSixRelaxationProbe.Query22C0HighPairContinuation",
+  "P196.UniformSixRelaxationProbe.Query22C0MiddlePairContinuation",
+  "P196.UniformSixRelaxationProbe.Query22C0HighPairEleventhLifts",
+  "P196.UniformSixRelaxationProbe.Query22C0MiddlePairEleventhLift"
+])
+C0PREFIX2 = set([
+  "P196.UniformSixRelaxationProbe.Query22C0LaterBoundaryCore",
+  "P196.UniformSixRelaxationProbe.Query22C0ThreeNinthCore"
+])
+C0NINE2 = set([
+  "P196.UniformSixRelaxationProbe.Query22C0NineTailRefinement",
+  "P196.UniformSixRelaxationProbe.Query22C0SevenEleventhRefinement"
+])
+C0SEVEN5 = set([
+  "P196.UniformSixRelaxationProbe.Query22C0TenArmEleventhRefinement",
+  "P196.UniformSixRelaxationProbe.Query22C0BoundaryFiveInputProfile",
+  "P196.UniformSixRelaxationProbe.Query22C0FifteenEleventhRefinement",
+  "P196.UniformSixRelaxationProbe.Query22C0SixArmEleventhRefinement",
+  "P196.UniformSixRelaxationProbe.Query22C0LowModeNextLayer"
+])
+C0LAST2 = set([
+  "P196.UniformSixRelaxationProbe.Query22C0LaterTailPropagation",
+  "P196.UniformSixRelaxationProbe.Query22C0KOneNinthIntersection"
+])
+FIXED_PREFIX2 = set([
+  "P196.UniformSixRelaxationProbe.Query22C0SevenLaterNinthRefinement",
+  "P196.UniformSixRelaxationProbe.Query22C0NineTailModeIntersection"
+])
+REMAINING16_PREFIX2 = set([
+  "P196.UniformSixRelaxationProbe.Query22C0NineTailSurvivorProfile",
+  "P196.UniformSixRelaxationProbe.Query22C0CompleteSurvivorNinthProfile"
+])
+REMAINING14_PREFIX3 = set([
+  "P196.UniformSixRelaxationProbe.Query22C0SurvivorSeamIntersection",
+  "P196.UniformSixRelaxationProbe.Query22ObservedEleventhSurvivorProfile",
+  "P196.UniformSixRelaxationProbe.Query22C0OneOneSeamProjection"
+])
+DUAL_MODULES = set([
+  "P196.UniformSixRelaxationProbe.NinePairDualPropagation",
+  "P196.UniformSixRelaxationProbe.NinePairDualBoundary"
+])
+NEW = [
+  "P196.UniformSixRelaxationProbe.Query22C0TwelveSuccessor",
+  "P196.UniformSixRelaxationProbe.Query22C0TwelveDepthTwelve",
+  "P196.UniformSixRelaxationProbe.Query22C0TwelvePhysicalExcluded",
+  "P196.UniformSixRelaxationProbe.Query22C0LowModeSeamRefinement",
+  "P196.UniformSixRelaxationProbe.Query22C0LowModeResidueProfile",
+  "P196.UniformSixRelaxationProbe.Query22C0LowModeSeventeenZeroSuccessor",
+  "P196.UniformSixRelaxationProbe.Query22C0SeventeenZeroPhysical",
+  "P196.UniformSixRelaxationProbe.Query22C0SeventeenZeroNineRefinement",
+  "P196.UniformSixRelaxationProbe.Query22ThirdLapPartialProfile",
+  "P196.UniformSixRelaxationProbe.Query22C0SeventeenZeroExcluded",
+  "P196.UniformSixRelaxationProbe.Query22C0SeventeenZeroBackward"
+]
+PREFIX5 = set([
+  "P196.UniformSixRelaxationProbe.Query22SeventhEighthProfile",
+  "P196.UniformSixRelaxationProbe.Query22LeftCarryOrder",
+  "P196.UniformSixRelaxationProbe.Query22LeftSixthRigidity",
+  "P196.UniformSixRelaxationProbe.Query22LeftCarryZero",
+  "P196.UniformSixRelaxationProbe.Query22SeamSixthRigidity"
+])
+PREFIX2 = set([
+  "P196.UniformSixRelaxationProbe.Query22RowsSevenTenScalar",
+  "P196.UniformSixRelaxationProbe.Query22NinthDepthBoundaryProfile"
+])
+PREFIX4 = set([
+  "P196.UniformSixRelaxationProbe.Query22LeftBoundaryRigidity",
+  "P196.UniformSixRelaxationProbe.Query22ShiftedTenthBoundary",
+  "P196.UniformSixRelaxationProbe.Query22RowsSevenTenSeam",
+  "P196.UniformSixRelaxationProbe.Query22NinthDepthSeamIntersection"
+])
+
+OVERLAP4 = set([
+  "P196.UniformSixRelaxationProbe.Query22NinthOverlapSeamRigidity",
+  "P196.UniformSixRelaxationProbe.Query22NinthOverlapTailProfile",
+  "P196.UniformSixRelaxationProbe.Query22TenthObservedTailBoundary",
+  "P196.UniformSixRelaxationProbe.Query22TenthEleventhTailRefinement"
+])
+
+HOSTED8 = set([
+  "P196.UniformSixRelaxationProbe.Query22TenthRightCarryOneBoundary",
+  "P196.UniformSixRelaxationProbe.Query22TenthRightCarryOneLowTen",
+  "P196.UniformSixRelaxationProbe.Query22TenthRightCarryZeroBoundary",
+  "P196.UniformSixRelaxationProbe.Query22RightCarryFourteenExcluded",
+  "P196.UniformSixRelaxationProbe.Query22C1LeftEleventhBoundary",
+  "P196.UniformSixRelaxationProbe.Query22C1RightEleventhSuccessors",
+  "P196.UniformSixRelaxationProbe.Query22PositiveRightCarryExcluded",
+  "P196.UniformSixRelaxationProbe.Query22RightCarryZeroSeamRestriction"
+])
+LOCAL_MODULES = set([
+  "Query22C0HighPairScalar",
+  "Query22C0HighPairEleventhScalar"
+])
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+def safe(name):
+    p = PurePosixPath(name)
+    assert name and '\\' not in name and not p.is_absolute() and '..' not in p.parts
+    assert p.as_posix() == name
+    return p
+
+def restore(c, repo, out, download, sha):
+    watched = {}
+    def public(pin):
+        path = repo.joinpath(*safe(pin['path']).parts)
+        assert c['public_files'][pin['path']] == {'sha256': pin['sha256'], 'bytes': pin['bytes']}
+        assert path.is_file() and not path.is_symlink()
+        data = path.read_bytes()
+        assert 0 <= len(data) <= OBJECT_LIMIT
+        assert len(data) == pin['bytes'] and digest(data) == pin['sha256']
+        watched[path] = (pin['sha256'], pin['bytes'])
+        return data
+    def put(root, name, data):
+        path = root.joinpath(*safe(name).parts)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        assert not path.exists() and not path.is_symlink()
+        with path.open('xb') as stream:
+            stream.write(data)
+        path.chmod(0o444)
+        return path
+    def hardlink(src, root, name):
+        path = root.joinpath(*safe(name).parts)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        assert not path.exists() and not path.is_symlink()
+        os.link(src, path)
+        return path
+    def pair_tuple(row):
+        return (row['source_sha256'], row['object_sha256'], row['imports'])
+
+    context_raw = public(c['accepted_context'])
+    base390_raw = public(c['base390_context'])
+    assert digest(base390_raw) == BASE390_SHA
+    base390 = json.loads(base390_raw)
+    assert len(base390['modules']) == 390 and len(base390['files']) == 960
+    base388_raw = public(c['base388_context'])
+    assert digest(base388_raw) == BASE388_SHA
+    base388 = json.loads(base388_raw)
+    assert len(base388['modules']) == 388 and len(base388['files']) == 956
+    base386_raw = public(c['base386_context'])
+    assert digest(base386_raw) == BASE386_SHA
+    base386 = json.loads(base386_raw)
+    assert len(base386['modules']) == 386 and len(base386['files']) == 952
+    base384_raw = public(c['base384_context'])
+    assert digest(base384_raw) == BASE384_SHA
+    base384 = json.loads(base384_raw)
+    assert len(base384['modules']) == 384 and len(base384['files']) == 948
+    base382_raw = public(c['base382_context'])
+    assert digest(base382_raw) == BASE382_SHA
+    base382 = json.loads(base382_raw)
+    assert len(base382['modules']) == 382 and len(base382['files']) == 944
+    base377_raw = public(c['base377_context'])
+    assert digest(base377_raw) == BASE377_SHA
+    base377 = json.loads(base377_raw)
+    assert len(base377['modules']) == 377 and len(base377['files']) == 934
+    base375_raw = public(c['base375_context'])
+    assert digest(base375_raw) == BASE375_SHA
+    base375 = json.loads(base375_raw)
+    assert len(base375['modules']) == 375 and len(base375['files']) == 930
+    base373_raw = public(c['base373_context'])
+    assert digest(base373_raw) == BASE373_SHA
+    base373 = json.loads(base373_raw)
+    assert len(base373['modules']) == 373 and len(base373['files']) == 926
+    base369_raw = public(c['base369_context'])
+    assert digest(base369_raw) == BASE369_SHA
+    base369 = json.loads(base369_raw)
+    assert len(base369['modules']) == 369 and len(base369['files']) == 918
+    base368_raw = public(c['base368_context'])
+    assert digest(base368_raw) == BASE368_SHA
+    base368 = json.loads(base368_raw)
+    assert len(base368['modules']) == 368 and len(base368['files']) == 916
+    base367_raw = public(c['base367_context'])
+    assert digest(base367_raw) == BASE367_SHA
+    base367 = json.loads(base367_raw)
+    assert len(base367['modules']) == 367 and len(base367['files']) == 914
+    base365_raw = public(c['base365_context'])
+    base357_raw = public(c['base357_context'])
+    local_entries_raw = public(c['local_original_entries'])
+    assert digest(base365_raw) == BASE365_SHA and digest(base357_raw) == BASE357_SHA
+    assert digest(local_entries_raw) == LOCAL_ENTRIES_SHA
+    base365, base357, local_entries = json.loads(base365_raw), json.loads(base357_raw), json.loads(local_entries_raw)
+    assert len(base365['modules']) == 365 and len(base365['files']) == 910
+    assert len(base357['modules']) == 357 and len(base357['files']) == 894
+    assert set(local_entries['modules']) == LOCAL_MODULES and len(local_entries['files']) == 4
+    base353_raw = public(c['base353_context'])
+    assert digest(base353_raw) == BASE353_SHA
+    base353 = json.loads(base353_raw)
+    assert len(base353['modules']) == 353 and len(base353['files']) == 886
+    base349_raw = public(c['base349_context'])
+    assert digest(base349_raw) == BASE349_SHA
+    base349 = json.loads(base349_raw)
+    assert len(base349['modules']) == 349 and len(base349['files']) == 878
+    base347_raw = public(c['base347_context'])
+    assert digest(base347_raw) == BASE347_SHA
+    base347 = json.loads(base347_raw)
+    assert len(base347['modules']) == 347 and len(base347['files']) == 874
+    base342_raw = public(c['base342_context'])
+    assert digest(base342_raw) == BASE342_SHA
+    base342 = json.loads(base342_raw)
+    assert len(base342['modules']) == 342 and len(base342['files']) == 864
+    base337_raw = public(c['base337_context'])
+    profile334_raw = public(c['profile334_context'])
+    base339_raw = public(c['base339_context'])
+    assert digest(base337_raw) == BASE337_SHA
+    assert digest(profile334_raw) == PROFILE334_SHA
+    assert digest(base339_raw) == BASE339_SHA
+    base337, profile334, base339 = json.loads(base337_raw), json.loads(profile334_raw), json.loads(base339_raw)
+    assert len(base337['modules']) == 337 and len(base337['files']) == 854
+    assert len(profile334['modules']) == 334 and len(profile334['files']) == 848
+    assert len(base339['modules']) == 339 and len(base339['files']) == 858
+    base335_raw = public(c['base335_context'])
+    assert digest(base335_raw) == BASE335_SHA
+    base335 = json.loads(base335_raw)
+    assert len(base335['modules']) == 335 and len(base335['files']) == 850
+    base334_raw = public(c['base334_context'])
+    assert digest(base334_raw) == BASE334_SHA
+    base334 = json.loads(base334_raw)
+    assert len(base334['modules']) == 334 and len(base334['files']) == 848
+    base333_raw = public(c['base333_context'])
+    assert digest(base333_raw) == BASE333_SHA
+    base333 = json.loads(base333_raw)
+    assert len(base333['modules']) == 333 and len(base333['files']) == 846
+    base331_raw = public(c['base331_context'])
+    assert digest(base331_raw) == BASE331_SHA
+    base331 = json.loads(base331_raw)
+    assert len(base331['modules']) == 331 and len(base331['files']) == 842
+    base330_raw = public(c['base330_context'])
+    assert digest(base330_raw) == BASE330_SHA
+    base322_raw = public(c['base322_context'])
+    base328_raw = public(c['base328_context'])
+    assert digest(base328_raw) == BASE328_SHA
+    base326_raw = public(c['base326_context'])
+    assert digest(base326_raw) == BASE326_SHA
+    assert digest(context_raw) == CONTEXT_SHA
+    assert digest(base322_raw) == BASE322_SHA
+    ctx, base322, base326, base328, base330 = json.loads(context_raw), json.loads(base322_raw), json.loads(base326_raw), json.loads(base328_raw), json.loads(base330_raw)
+    assert len(base330['modules']) == 330 and len(base330['files']) == 840
+    assert len(base328['modules']) == 328 and len(base328['files']) == 836
+    assert len(base326['modules']) == 326 and len(base326['files']) == 832
+    assert ctx['modules'] == c['modules'] and len(ctx['modules']) == 393
+    assert len(ctx['files']) == 966
+    assert len(base322['modules']) == 322 and len(base322['files']) == 824
+    assert set(base365['modules']) == set(base322['modules']) | (ADDED - LATER1 - ZERO1 - C0PREFIX4 - C0PREFIX2 - C0NINE2 - C0SEVEN5 - C0LAST2 - FIXED_PREFIX2 - REMAINING16_PREFIX2 - REMAINING14_PREFIX3)
+    assert set(base367['modules']) == set(base365['modules']) | LOCAL_MODULES
+    assert not LATER1 & set(base367['modules'])
+    assert set(base368['modules']) == set(base367['modules']) | LATER1
+    assert not ZERO1 & set(base368['modules'])
+    assert set(base369['modules']) == set(base368['modules']) | ZERO1
+    assert not C0PREFIX4 & set(base369['modules'])
+    assert set(base373['modules']) == set(base369['modules']) | C0PREFIX4
+    assert not C0PREFIX2 & set(base373['modules'])
+    assert set(base375['modules']) == set(base373['modules']) | C0PREFIX2
+    assert not C0NINE2 & set(base375['modules'])
+    assert set(base377['modules']) == set(base375['modules']) | C0NINE2
+    assert not C0SEVEN5 & set(base377['modules'])
+    assert set(base382['modules']) == set(base377['modules']) | C0SEVEN5
+    assert not C0LAST2 & set(base382['modules'])
+    assert set(base384['modules']) == set(base382['modules']) | C0LAST2
+    assert not DUAL_MODULES & set(base384['modules'])
+    assert set(base386['modules']) == set(base384['modules']) | DUAL_MODULES
+    assert not FIXED_PREFIX2 & set(base386['modules'])
+    assert set(base388['modules']) == set(base386['modules']) | FIXED_PREFIX2
+    assert not REMAINING16_PREFIX2 & set(base388['modules'])
+    assert set(base390['modules']) == set(base388['modules']) | REMAINING16_PREFIX2
+    assert not REMAINING14_PREFIX3 & set(base390['modules'])
+    assert set(ctx['modules']) == set(base390['modules']) | REMAINING14_PREFIX3
+    assert set(base342['modules']) == set(base339['modules']) | set(profile334['modules'])
+    assert not PREFIX5 & set(base342['modules'])
+    assert set(base347['modules']) == set(base342['modules']) | PREFIX5
+    assert not PREFIX2 & set(base347['modules'])
+    assert set(base349['modules']) == set(base347['modules']) | PREFIX2
+    assert not PREFIX4 & set(base349['modules'])
+    assert set(base353['modules']) == set(base349['modules']) | PREFIX4
+    assert not OVERLAP4 & set(base353['modules'])
+    assert set(base357['modules']) == set(base353['modules']) | OVERLAP4
+    assert not HOSTED8 & set(base357['modules'])
+    assert set(base365['modules']) == set(base357['modules']) | HOSTED8
+    assert not LOCAL_MODULES & set(base365['modules'])
+    assert not set(local_entries['files']) & set(base365['files'])
+    for module in LOCAL_MODULES:
+        assert ctx['modules'][module] == local_entries['modules'][module]
+    for name, pin in local_entries['files'].items():
+        assert ctx['files'][name] == pin
+    for prior in (base322, base326, base328, base330, base331, base333, base334, base335, base337, profile334, base339, base342, base347, base349, base353, base357, base365, base367, base368, base369, base373, base375, base377, base382, base384, base386, base388, base390):
+        for module, row in prior['modules'].items():
+            assert ctx['modules'][module] == row
+        for name, pin in prior['files'].items():
+            assert ctx['files'][name] == pin
+    assert ctx['runtime']['compiler_sha256'] == c['expected_compiler_sha256']
+    assert ctx['runtime']['checker_sha256'] == c['expected_checker_sha256']
+    assert ctx['runtime']['checker_commit'] == c['checker_source_commit']
+    expected_accepted = dict(base322['files'])
+    for module in ADDED | LOCAL_MODULES | DUAL_MODULES:
+        row = ctx['modules'][module]
+        assert row['new_compilation'] is False
+        for kind in ('source', 'object'):
+            assert row[kind] not in expected_accepted
+            pin = ctx['files'][row[kind]]
+            assert pin['sha256'] == row[kind + '_sha256']
+            assert pin.get('bytes') in (None, row[kind + '_bytes'])
+            expected_accepted[row[kind]] = pin
+    assert expected_accepted == ctx['files']
+
+    # The322 delegate stages exactly the four originally accepted joint sources.
+    # Copy four originals and63 further hosted pairs, then2 local and2 selected Dual pairs; stage11 new sources.
+    assert c['target_order'] == NEW and set(c['targets']) == set(NEW)
+    assert not set(NEW) & set(ctx['modules'])
+    assert len(c['accepted_after322_groups']) == 27
+    assert {m for g in c['accepted_after322_groups'] for m in g['modules']} == ADDED
+    old_plan = json.loads(public(c['base322_plan']))
+    assert old_plan['accepted_context'] == c['base322_context']
+    assert old_plan['restoration_helper'] == c['base322_restoration_helper']
+    assert old_plan['verified_dependency_count'] == 322
+    assert old_plan['modules'] == base322['modules']
+    assert old_plan['target_order'] == c['historical_joint4_source_order']
+    assert old_plan['targets'] == c['historical_joint4_source_targets']
+    assert set(old_plan['target_order']) <= ADDED and len(old_plan['target_order']) == 4
+    expected_old_files = dict(base322['files'])
+    for module in old_plan['target_order']:
+        prior = old_plan['targets'][module]
+        row = ctx['modules'][module]
+        assert prior['source'] == row['source'] and prior['object'] == row['object']
+        assert prior['source_sha256'] == row['source_sha256']
+        assert prior['source_bytes'] == row['source_bytes'] and prior['imports'] == row['imports']
+        assert prior['source'] not in expected_old_files
+        expected_old_files[prior['source']] = {'sha256': prior['source_sha256'], 'bytes': prior['source_bytes']}
+    assert old_plan['files'] == expected_old_files and len(expected_old_files) == 828
+    old_helper_raw = public(c['base322_restoration_helper'])
+    assert digest(old_helper_raw) == BASE_HELPER_SHA
+    original = runpy.run_path(str(repo / c['base322_restoration_helper']['path']),
+                              run_name='accepted322_original_joint4_source_restore')
+    payload, archive_path, recovery322, base_unchanged = original['restore'](
+        old_plan, repo, out, download, sha)
+    assert recovery322['status'] == 'EXACT_322_ACCEPTED_PAIRS_RESTORED_NO_PROOF_CALLS'
+    base_recovery = recovery322['base319_recovery']['base297_recovery']['base288_recovery']['base287_recovery']['base281_recovery']['base275_recovery']['base270_recovery']['base250_recovery']['base245_recovery']['base241_recovery']['base188_recovery']['base148_recovery']
+    publisher_raw = public(c['publication_helper'])
+    assert digest(publisher_raw) == PUBLISHER_SHA
+    publisher = runpy.run_path(str(repo / c['publication_helper']['path']),
+                              run_name='unchanged_accepted_target_validator')
+    recovered, original_contexts, seen_groups = {}, [], set()
+    assert len(c['accepted_after322_groups']) == 27
+    for group in c['accepted_after322_groups']:
+        label = group['label']
+        assert label not in seen_groups
+        seen_groups.add(label)
+        root = Path(group['original_output'])
+        assert root.is_absolute() and root.parent == Path(os.environ['RUNNER_TEMP']).resolve()
+        assert str(root).startswith('/home/runner/work/_temp/d13-')
+        assert root not in {out, Path(base_recovery['original_paths_preserved_under'])}
+        assert not root.exists() and not root.is_symlink()
+        root.mkdir()
+        raw_records = {}
+        for member, pin in group['records'].items():
+            data = public(pin)
+            raw_records[member] = data
+            put(root, member, data)
+        master = json.loads(raw_records['strict-object-verification.json'])
+        pins = json.loads(raw_records['source_pins.json'])
+        for pin in group.get('evidence', []): public(pin)
+        receipt_manifest = json.loads(raw_records['receipt_manifest.json'])
+        assert receipt_manifest['status'] == master['status']
+        assert receipt_manifest['source_commit'] == master['source_commit']
+        assert receipt_manifest['completed_targets'] == master['completed_targets']
+        for member, expected in receipt_manifest['sha256'].items():
+            assert member in raw_records and digest(raw_records[member]) == expected
+        assert digest(raw_records['strict-object-verification.json']) == group['master_sha256']
+        assert digest(raw_records['source_pins.json']) == master['manifest_sha256']
+        assert master['status'] == group['original_master_status']
+        assert master['source_commit'] == group['original_source_commit']
+        assert master['modules'] == pins['modules']
+        assert len(master['modules']) == group['original_dependency_count']
+        assert master['compiler_sha256'] == c['expected_compiler_sha256']
+        assert master['checker_sha256'] == c['expected_checker_sha256']
+        assert master['checker_commit'] == c['checker_source_commit']
+        assert master.get('LEAN_NUM_THREADS') == '1'
+        for module, old in master['modules'].items():
+            assert module in ctx['modules']
+            assert pair_tuple(old) == pair_tuple(ctx['modules'][module])
+        originals = publisher['Inputs'](root)
+        assert originals.document('strict-object-verification.json', group['master_sha256']) == master
+        assert originals.document('source_pins.json', master['manifest_sha256']) == pins
+        assert group['modules'] and set(group['modules']) <= ADDED
+        for module in group['modules']:
+            assert module not in recovered
+            row = ctx['modules'][module]
+            actual = master['targets'][module]
+            binding = pins['targets'][module]
+            spec = group['pairs'][module]
+            index = pins['target_order'].index(module)
+            assert actual['status'] == 'passed' and actual['stage'] == 'complete'
+            assert json.loads(raw_records['target-' + str(index) + '.json']) == actual
+            provenance = row['provenance']
+            if module == 'P196.UniformSixRelaxationProbe.SeventeenTenRowGapProductCycle':
+                # Preserve this original nested provenance schema unchanged.
+                assert provenance['original_master'] == group['records']['strict-object-verification.json']
+                assert provenance['original_target'] == group['records']['target-' + str(index) + '.json']
+                master_hash = provenance['original_master']['sha256']
+                target_hash = provenance['original_target']['sha256']
+            else:
+                master_hash = provenance['master_sha256']
+                target_hash = provenance['target_sha256']
+            assert master_hash == group['master_sha256']
+            assert target_hash == digest(raw_records['target-' + str(index) + '.json'])
+            assert row['provenance']['source_commit'] == group['original_source_commit']
+            assert row['provenance']['receipt_commit'] == group['original_receipt_commit']
+            assert row['provenance']['selector'] == ['targets', module]
+            assert actual['source_sha256'] == binding['source_sha256'] == row['source_sha256']
+            assert actual['object_sha256'] == row['object_sha256']
+            assert binding['source'] == row['source'] and binding['object'] == row['object']
+            assert binding['imports'] == row['imports']
+            assert spec['object_sha256'] == row['object_sha256']
+            assert spec['object_bytes'] == row['object_bytes']
+            source = public(spec['source'])
+            assert digest(source) == row['source_sha256'] and len(source) == row['source_bytes']
+            assert re.findall(r'^\s*import\s+([A-Za-z0-9_.]+)\s*$', source.decode(), re.M) == row['imports']
+            encoded = public(spec['encoded_object'])
+            compressed = base64.b64decode(b''.join(encoded.split()), validate=True)
+            if spec.get('gzip_sha256') is not None:
+                assert digest(compressed) == spec['gzip_sha256']
+                assert len(compressed) == spec['gzip_bytes']
+            with gzip.GzipFile(fileobj=io.BytesIO(compressed), mode='rb') as stream:
+                obj = stream.read(OBJECT_LIMIT + 1)
+            assert 0 < len(obj) <= OBJECT_LIMIT
+            assert len(obj) == row['object_bytes'] and digest(obj) == row['object_sha256']
+            src = payload / row['source']
+            if src.exists():
+                assert module in ADDED  # preserve any already staged exact accepted source
+                assert src.is_file() and not src.is_symlink()
+                assert src.read_bytes() == source
+            else:
+                put(payload, row['source'], source)
+            object_path = put(payload, row['object'], obj)
+            hardlink(src, root, 'payload/' + row['source'])
+            hardlink(object_path, root, 'payload/' + row['object'])
+            assert actual['source'] == str(root / 'payload' / row['source'])
+            assert actual['object'] == str(root / 'payload' / row['object'])
+            for key, prefix in [('build', 'strict-build-'), ('replay', 'official-same-object-replay-'),
+                                ('endpoint_audit', 'audit-imported-endpoints-')]:
+                action = actual[key]
+                assert json.loads(raw_records[prefix + str(index) + '.json']) == action
+                assert action in master['actions']
+                assert action['exit_code'] == 0 and action['status'] == 'passed'
+                assert action['wall_timeout'] is False
+                assert action['cpu_limit_seconds'] == 1200 and action['wall_limit_seconds'] == 1210
+                assert action['address_space_limit_bytes'] == 8 * 1024**3
+                assert action['LEAN_NUM_THREADS'] == '1' and len(action['cpu_affinity']) == 1
+                assert action['cwd'] == str(root / 'payload/sources')
+                assert action['LEAN_PATH'] == str(root / 'payload/lib')
+                assert action['log'] == str(root / (prefix + str(index) + '.log'))
+                if key == 'build':
+                    expected = [master['compiler'], '-j1', '-DwarningAsError=true',
+                                '-o', actual['object'], actual['source']]
+                elif key == 'replay':
+                    expected = [master['checker'], module]
+                else:
+                    expected = [master['compiler'], '-j1', '-DwarningAsError=true',
+                                str(root / ('AuditTarget' + str(index) + '.lean'))]
+                assert action['command'] == expected
+            checked = publisher['new_target'](originals, pins, master, module)
+            assert checked is not None
+            assert checked['axioms'] == actual['axioms'] == row['provenance']['axioms']
+            assert checked['selector'] == ['targets', module]
+            recovered[module] = {
+                'source_sha256': row['source_sha256'], 'object_sha256': row['object_sha256'],
+                'object_bytes': row['object_bytes'], 'master_sha256': group['master_sha256'],
+                'target_sha256': target_hash,
+                'original_master_status': master['status'], 'original_output': str(root),
+                'selected_raw_target_and_actions_unchanged': True,
+                'source_object_same_as_original_accepted_bytes': True,
+                'old_compiler_calls': 0, 'old_replay_calls': 0,
+            }
+        originals.unchanged()
+        original_contexts.append(originals)
+    assert set(recovered) == ADDED
+    local_helper_raw = public(c['local_original_scalar_copy']['helper'])
+    assert digest(local_helper_raw) == LOCAL_HELPER_SHA
+    local_helper = runpy.run_path(str(repo / c['local_original_scalar_copy']['helper']['path']),
+                                 run_name='fixed_local_original_scalar_copy_only')
+    local_recovery, local_unchanged = local_helper['restore_local_original_scalars'](c, repo, payload, out)
+    assert local_recovery['status'] == 'TWO_ORIGINAL_LOCAL_SCALAR_PAIRS_COPIED_NO_PROOF_CALLS'
+    assert [x['module'] for x in local_recovery['modules']] == c['local_original_scalar_copy']['module_order']
+    assert local_recovery['original_provider_reads'] == local_recovery['proof_calls'] == 0
+    # Preserve the exact prior384-to386 selective-helper contract inside the independently checked full393 wrapper.
+    dual_helper_raw = public(c['selected_hosted_dual_copy']['helper'])
+    assert digest(dual_helper_raw) == DUAL_HELPER_SHA
+    dual_helper = runpy.run_path(str(repo / c['selected_hosted_dual_copy']['helper']['path']),
+                                run_name='fixed_selected_hosted_dual_copy_only')
+    dual_c = dict(c)
+    dual_c['accepted_context'] = c['base386_context']
+    dual_c['modules'] = base386['modules']
+    assert {k for k in c if dual_c[k] != c[k]} == {'accepted_context', 'modules'}
+    dual_recovery, dual_unchanged = dual_helper['restore_selected_hosted_dual'](
+        dual_c, repo, payload, out, base_recovery)
+    assert dual_recovery['status'] == 'TWO_ACCEPTED_HOSTED_PAIRS_COPIED_NO_PROOF_CALLS'
+    assert set(dual_recovery['selected_modules']) == DUAL_MODULES
+    assert dual_recovery['original_provider_requests'] == dual_recovery['compiler_calls'] == 0
+    assert dual_recovery['replay_calls'] == dual_recovery['audit_calls'] == 0
+    # Stage only the11 remaining reviewed sources; no accepted source is compiled.
+    for module in NEW:
+        row = c['targets'][module]
+        data = public({'path': row['public_source_path'],
+                       'sha256': row['source_sha256'], 'bytes': row['source_bytes']})
+        assert re.findall(r'^\s*import\s+([A-Za-z0-9_.]+)\s*$', data.decode(), re.M) == row['imports']
+        put(payload, row['source'], data)
+    expected_files = dict(ctx['files'])
+    for module in c['target_order']:
+        row = c['targets'][module]
+        assert row['source'] not in expected_files
+        expected_files[row['source']] = {'sha256': row['source_sha256'], 'bytes': row['source_bytes']}
+    assert expected_files == c['files'] and len(expected_files) == 977
+    for name, pin in expected_files.items():
+        path = payload / name
+        assert path.is_file() and not path.is_symlink()
+        assert pin.get('bytes') is None or path.stat().st_size == pin['bytes']
+        assert sha(path) == pin['sha256']
+    expected_objects = {row['object'] for row in ctx['modules'].values()}
+    actual_objects = {path.relative_to(payload).as_posix()
+                      for path in (payload / 'lib').rglob('*.olean')}
+    assert expected_objects == actual_objects
+    def unchanged():
+        base_unchanged()
+        local_unchanged()
+        dual_unchanged()
+        for original_input in original_contexts:
+            original_input.unchanged()
+        for path, (expected, size) in watched.items():
+            assert path.is_file() and not path.is_symlink()
+            assert path.stat().st_size == size and sha(path) == expected
+        for module in ADDED | LOCAL_MODULES | DUAL_MODULES:
+            row = ctx['modules'][module]
+            assert sha(payload / row['source']) == row['source_sha256']
+            assert sha(payload / row['object']) == row['object_sha256']
+    unchanged()
+    recovery = {
+        'status': 'EXACT_391_HOSTED_PLUS_2_LOCAL_PAIRS_RESTORED_NO_PROOF_CALLS',
+        'base322_recovery': recovery322,
+        'accepted_context_sha256': digest(context_raw),
+        'base390_context_sha256': digest(base390_raw),
+        'base388_context_sha256': digest(base388_raw),
+        'base386_context_sha256': digest(base386_raw),
+        'base384_context_sha256': digest(base384_raw),
+        'base382_context_sha256': digest(base382_raw),
+        'selected_dual_recovery': dual_recovery,
+        'base377_context_sha256': digest(base377_raw),
+        'base375_context_sha256': digest(base375_raw),
+        'base373_context_sha256': digest(base373_raw),
+        'base369_context_sha256': digest(base369_raw),
+        'base368_context_sha256': digest(base368_raw),
+        'base367_context_sha256': digest(base367_raw),
+        'base365_context_sha256': digest(base365_raw),
+        'base357_context_sha256': digest(base357_raw),
+        'local_original_entries_sha256': digest(local_entries_raw),
+        'local_original_recovery': local_recovery,
+        'hosted_accepted_pairs': 391, 'qualified_local_original_pairs': 2,
+        'local_original_warning_as_error_flag_recorded': False,
+        'local_hosted_receipt_invented': False,
+        'base353_context_sha256': digest(base353_raw),
+        'base349_context_sha256': digest(base349_raw),
+        'base347_context_sha256': digest(base347_raw),
+        'base342_context_sha256': digest(base342_raw),
+        'base322_context_sha256': digest(base322_raw),
+        'base326_context_sha256': digest(base326_raw),
+        'base328_context_sha256': digest(base328_raw),
+        'base330_context_sha256': digest(base330_raw),
+        'base331_context_sha256': digest(base331_raw),
+        'base333_context_sha256': digest(base333_raw),
+        'base334_context_sha256': digest(base334_raw),
+        'base335_context_sha256': digest(base335_raw),
+        'base337_context_sha256': digest(base337_raw),
+        'profile334_context_sha256': digest(profile334_raw),
+        'base339_context_sha256': digest(base339_raw),
+        'copied_original_pairs': 322, 'copied_additional_accepted_pairs': recovered,
+        'old_module_records_preserved': True, 'original_receipts_not_rebound': True,
+        'dependency_compilations': 0, 'dependency_replays': 0,
+        'historical_native_attempts_preserved': c['interrupted_native_attempts'],
+    }
+    (out / 'accepted393-mixed-recovery.json').write_text(json.dumps(recovery, indent=2) + '\n')
+    return payload, archive_path, recovery, unchanged
