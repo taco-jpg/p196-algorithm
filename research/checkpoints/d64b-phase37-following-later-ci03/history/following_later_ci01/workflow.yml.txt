@@ -1,0 +1,82 @@
+name: D64B phase37 linked tail and return paths
+
+on:
+  push:
+    branches:
+      - research/d64b-phase37-following-later-ci01
+
+permissions:
+  contents: write
+
+concurrency:
+  group: d64b-phase37-following-later-ci01
+  cancel-in-progress: false
+
+jobs:
+  checked-chain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 175
+    steps:
+      - name: Checkout exact trigger commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install pinned toolchain manager
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Install exact Lean 4.19.0 toolchain
+        shell: bash
+        working-directory: lean
+        run: |
+          set -euo pipefail
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.19.0"
+          elan toolchain install leanprover/lean4:v4.19.0
+          elan which lean > "$RUNNER_TEMP/d64b-phase37-following-later-ci01-compiler.txt"
+
+      - name: Check FollowingFour then LaterPorts
+        timeout-minutes: 145
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/d64b-phase37-following-later-ci01/runner.py \
+            --bundle research/checkpoints/d64b-phase37-following-later-ci01 \
+            --work "$RUNNER_TEMP/d64b-phase37-following-later-ci01" \
+            --compiler "$(cat "$RUNNER_TEMP/d64b-phase37-following-later-ci01-compiler.txt")"
+
+      - name: Preserve evidence without compiler replay
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/d64b-phase37-following-later-ci01/collect.py \
+            --bundle research/checkpoints/d64b-phase37-following-later-ci01 \
+            --work "$RUNNER_TEMP/d64b-phase37-following-later-ci01"
+
+      - name: Publish exact evidence without proof execution
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/d64b-phase37-following-later-ci01/publish.py \
+            --bundle research/checkpoints/d64b-phase37-following-later-ci01 \
+            --work "$RUNNER_TEMP/d64b-phase37-following-later-ci01"
+
+      - name: Upload complete evidence and new checked objects
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-phase37-following-later-ci01-evidence
+          path: |
+            ${{ runner.temp }}/d64b-phase37-following-later-ci01/evidence
+            ${{ runner.temp }}/d64b-phase37-following-later-ci01/raw_outputs
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
