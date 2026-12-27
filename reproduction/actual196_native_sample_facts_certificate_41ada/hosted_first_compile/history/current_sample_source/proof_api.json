@@ -1,0 +1,104 @@
+{
+  "schema": "p196-native-sample-unit-continuation-source-api-v1",
+  "status": "UNCOMPILED_SOURCE_ONLY",
+  "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeSampleUnitContinuation",
+  "source": {
+    "bytes": 14346,
+    "sha256": "28cdd97d7fec270844e5ec35f6a8428a0b09a29aaf3a9930960a1fb2507b5e9b",
+    "git_blob": "e7590e2c680a2ab4751489be7b92301a935e55d6"
+  },
+  "endpoints": [
+    {
+      "name": "Agent104.DFASafety.NativeCNF.NativeSampleUnitContinuation.checked_sample_call_exact",
+      "statement": "theorem checked_sample_call_exact {N : Nat} (facts : Facts)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cache : SampleCache) (call : SampleCall)\n    (hcache : cacheCheck pool cache.numeric = true)\n    (hcheck : checkSampleCall facts pool label cache call = true) :\n    cacheCheck pool (sampleCacheAfter cache call).numeric = true ∧\n    (call.request.key ∉ recordedSamples cache call.positive →\n      0 < returnedId cache.numeric call.request call.receipt ∧\n      returnedId cache.numeric call.request call.receipt = acceptanceId pool call.request) ∧\n    signedCNF (sampleDelta N pool cache call) =\n      (if call.request.key ∈ recordedSamples cache call.positive then []\n       else signedCNF (callDelta N pool (forgetValues cache.numeric) call.request) ++\n         [[if call.positive then Int.ofNat (acceptanceId pool call.request)\n           else -Int.ofNat (acceptanceId pool call.request)]])",
+      "statement_sha256": "e8e07ae7fd5601e4d425200e58798a0f0dde3aab02c8f3707748bc9d11c54875"
+    },
+    {
+      "name": "Agent104.DFASafety.NativeCNF.NativeSampleUnitContinuation.checked_sample_preserves_same_assignment",
+      "statement": "theorem checked_sample_preserves_same_assignment {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (facts : Facts) (hfacts : FactsSound M facts)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cache : SampleCache) (call : SampleCall)\n    (hcache : cacheCheck pool cache.numeric = true)\n    (hcheck : checkSampleCall facts pool label cache call = true)\n    (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ sampleDelta N pool cache call)",
+      "statement_sha256": "7c3793e85e91e28b9803a2e2e7f7417f3f4108db9bf116787ffb8da0ddf76d8d"
+    },
+    {
+      "name": "Agent104.DFASafety.NativeCNF.NativeSampleUnitContinuation.checked_sample_trace_preserves_same_assignment",
+      "statement": "theorem checked_sample_trace_preserves_same_assignment {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (facts : Facts) (hfacts : FactsSound M facts)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cache : SampleCache) (calls : List SampleCall)\n    (hcache : cacheCheck pool cache.numeric = true)\n    (hcheck : checkSampleTrace facts pool label cache calls = true)\n    (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    cacheCheck pool (sampleTraceAfter cache calls).numeric = true ∧\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ sampleTraceDelta N pool cache calls)",
+      "statement_sha256": "9a0f3888182ae07a09ea532165966bb5ad6344798849baa37f8a0bea68e5d95f"
+    }
+  ],
+  "imported_exact_API_evidence": [
+    {
+      "path": "reference/NativeAcceptanceCacheTrace.lean.txt",
+      "source": {
+        "bytes": 19540,
+        "sha256": "aa5bd3cb33f0d76e14697706fe5b1be9377ad5b063e15b23e34928fc36cd0964",
+        "git_blob": "93dbe7c5239e0651fb818ee9e87e5d7e4648dc53"
+      },
+      "excerpt": "theorem checked_acceptance_cache_call (N : Nat) (pool : PhysicalKey → Nat)\n    (cache : NumericCache) (w : Request) (receipt : Option Nat)\n    (hcache : cacheCheck pool cache = true)\n    (hcall : callCheck pool cache w receipt = true) :\n    (0 < returnedId cache w receipt ∧\n      returnedId cache w receipt = acceptanceId pool w) ∧\n    cacheCheck pool (callCacheAfter cache w receipt) = true ∧\n    forgetValues (callCacheAfter cache w receipt) =\n      acceptanceCacheAfter (forgetValues cache) w ∧\n    numericCallDelta N pool cache w receipt =\n      callDelta N pool (forgetValues cache) w :=\n  ⟨checked_return_id pool cache w receipt hcache hcall,\n   checked_cache_after_call pool cache w receipt hcache hcall,\n   call_cache_projection cache w receipt,\n   checked_call_delta N pool cache w receipt hcache hcall⟩\n\n/-- There are at most two acceptance-ID reads. Both must be absent for a\nduplicate edge; each cache hit likewise requires an absent read. -/\nstructure Event where\n  edge : Edge\n  sourceLookup : Option Nat\n  targetLookup : Option Nat\n  deriving DecidableEq, Repr\n\ndef markedCache (cache : NumericCache) (e : Edge) : NumericCache :=\n  { cache with implications := e.key :: cache.implications }\n\ndef targetNumericCache (cache : NumericCache) (event : Event) : NumericCache :=\n  callCacheAfter (markedCache cache event.edge)\n    event.edge.source event.sourceLookup\n\ndef numericEdgeCacheAfter (cache : NumericCache) (event : Event) : NumericCache :=\n  if event.edge.key ∈ cache.implications then cache\n  else callCacheAfter (targetNumericCache cache event)\n    event.edge.target event.targetLookup\n\ndef edgeReceiptCheck (pool : PhysicalKey → Nat)\n    (cache : NumericCache) (event : Event) : Bool :=\n  if event.edge.key ∈ cache.implications\n  then decide (event.sourceLookup = none ∧ event.targetLookup = none)\n  else callCheck pool (markedCache cache event.edge)\n      event.edge.source event.sourceLookup &&\n    callCheck pool (targetNumericCache cache event)\n      event.edge.target event.targetLookup\n\ndef numericEdgeDelta (N : Nat) (pool : PhysicalKey → Nat)\n    (cache : NumericCache) (event : Event) : Std.Sat.CNF Nat :=\n  if event.edge.key ∈ cache.implications then []\n  else\n    (numericCallDelta N pool (markedCache cache event.edge)\n      event.edge.source event.sourceLookup ++\n     numericCallDelta N pool (targetNumericCache cache event)\n      event.edge.target event.targetLookup) ++\n    [[(returnedId (markedCache cache event.edge)\n        event.edge.source event.sourceLookup, false),\n      (returnedId (targetNumericCache cache event)\n        event.edge.target event.targetLookup, true)]]\n\nprivate theorem target_cache_projection (cache : NumericCache) (event : Event) :\n    forgetValues (targetNumericCache cache event) =\n      targetCache (forgetValues cache) event.edge := by\n  exact call_cache_projection (markedCache cache event.edge)\n    event.edge.source event.sourceLookup\n\n/-- Cached numeric IDs, including a target just inserted by the source call,\ngive the exact existing edge delta. No return-ID equality is a theorem premise. -/\n"
+    },
+    {
+      "path": "reference/NativeFiniteLabelAgreement.lean.txt",
+      "source": {
+        "bytes": 9623,
+        "sha256": "d4fc9273b4193451e5aa65655e07a505766e4288cfc525ad03a8689fcb548832",
+        "git_blob": "032ddde338027fcf11298b26cd98f67d0b8621d0"
+      },
+      "excerpt": "theorem checked_acceptance_label_agreement {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (rev : List (Fin 19)) (slot : Fin 11)\n    (certificate : List ObservedBinding)\n    (hcheck : checkAcceptanceLabels pool label rev slot certificate = true) :\n    AcceptanceAgreement pool label rev slot := by\n  have hall := checkBindings_sound pool label (acceptanceBindings N rev slot)\n    certificate hcheck\n  refine ⟨?_, ?_, ?_⟩\n  · apply prefixAgreement_of_bindings pool label rev\n    intro entry hmem\n    exact hall entry (List.mem_append.mpr (Or.inl hmem))\n  · intro a\n    exact hall (PhysicalKey.e a.val slot.val, Atom.e a slot)\n      (List.mem_append.mpr (Or.inr\n        (List.mem_append.mpr (Or.inl (mem_terminalBindings slot a)))))\n  · exact hall\n      (PhysicalKey.accept (letters rev) (nativeCenter slot),\n        Atom.accept (requestedSample rev slot))\n      (List.mem_append.mpr (Or.inr\n        (List.mem_append.mpr (Or.inr (List.mem_singleton.mpr rfl)))))\n\n"
+    },
+    {
+      "path": "reference/PrefixAcceptanceContinuation.lean.txt",
+      "source": {
+        "bytes": 17533,
+        "sha256": "a21897e7e0d3da0afb4bd96c712fcceaab21c18f3b41ec2c575cbf80085537ba",
+        "git_blob": "89afc3fed3b4069ef83cedfa3373f662e96743fd"
+      },
+      "excerpt": "theorem acceptance_delta_preserves_same_assignment {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cachedPrefixes : List (List Nat))\n    (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11)\n    (h : AcceptanceAgreement pool label rev slot) (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ acceptanceDelta N pool cachedPrefixes cachedWords rev slot) := by\n  have hr : ∀ r ∈ acceptanceRules N cachedPrefixes cachedWords rev slot,\n      Holds M rc x r.clause := by\n    intro r hm\n    by_cases hc : wordKey rev slot ∈ cachedWords\n    · simp only [acceptanceRules, hc, ite_true] at hm\n      cases hm\n    · simp only [acceptanceRules, hc, ite_false] at hm\n      rcases List.mem_append.mp hm with hp | ha\n      · exact prefix_rules_hold M rc x cachedPrefixes rev r hp\n      · exact acceptance_rows_hold M rc x rev slot r ha\n  have hnew := transfer_same_assignment M rc x label\n    (acceptanceDelta N pool cachedPrefixes cachedWords rev slot)\n    (acceptanceRules N cachedPrefixes cachedWords rev slot)\n    (acceptance_delta_relabel pool label cachedPrefixes cachedWords rev slot h) hr\n  change Std.Sat.CNF.eval (truthAssignment (Meaning M rc x) ∘ label) old = true at hold\n  change Std.Sat.CNF.eval (truthAssignment (Meaning M rc x) ∘ label)\n    (acceptanceDelta N pool cachedPrefixes cachedWords rev slot) = true at hnew\n  change Std.Sat.CNF.eval (truthAssignment (Meaning M rc x) ∘ label)\n    (old ++ acceptanceDelta N pool cachedPrefixes cachedWords rev slot) = true\n  rw [Std.Sat.CNF.eval_append, hold, hnew]\n  rfl\n\n"
+    },
+    {
+      "path": "reference/ClauseSemantics.lean.txt",
+      "source": {
+        "bytes": 11068,
+        "sha256": "9fc55bc17dde7d6408b8acb52eae5860233b3ca069acfbdc599126c31b6024da",
+        "git_blob": "1d4bad7763af388e0aa94ba021fba070d6f39e1c"
+      },
+      "excerpt": "theorem accept_positive (w : Sample) (h : M.accepts w.word) :\n    Holds M rc x [(Atom.accept w, true)] :=\n  positive_unit _ _ h\n\ntheorem accept_negative (w : Sample) (h : ¬ M.accepts w.word) :\n    Holds M rc x [(Atom.accept w, false)] :=\n  negative_unit _ _ h\n\n"
+    },
+    {
+      "path": "reference/ClauseSemantics.lean.txt",
+      "source": {
+        "bytes": 11068,
+        "sha256": "9fc55bc17dde7d6408b8acb52eae5860233b3ca069acfbdc599126c31b6024da",
+        "git_blob": "1d4bad7763af388e0aa94ba021fba070d6f39e1c"
+      },
+      "excerpt": "theorem cnfHolds_sat {α : Type} (P : α → Prop)\n    (f : Std.Sat.CNF α) (h : ∀ c ∈ f, ClauseHolds P c) :\n    Std.Sat.CNF.Sat (truthAssignment P) f := by\n  apply List.all_eq_true.mpr\n  intro c hc\n  exact clauseHolds_eval P c (h c hc)\n\n"
+    },
+    {
+      "path": "reference/ClauseRules.lean.txt",
+      "source": {
+        "bytes": 9233,
+        "sha256": "6f44b2758bf4327c47a3905a84ea984732d97b53ff251bfa93819be3fb62baad",
+        "git_blob": "9084694205a0edde1649dde85fe217e3d5437882"
+      },
+      "excerpt": "structure FactsSound {N : Nat} (M : DFA N) (f : Facts) : Prop where\n  positive : ∀ w ∈ f.positive, M.accepts w\n  negative : ∀ w ∈ f.negative, ¬ M.accepts w\n  implications : ∀ e ∈ f.implications, M.accepts e.1 → M.accepts e.2\n  required : ∀ p ∈ f.required, (M.run M.start p.1).val = p.2\n  forbidden : ∀ p ∈ f.forbidden, (M.run M.start p.1).val ≠ p.2\n\n"
+    },
+    {
+      "path": "reference/NativeLookupClauseCapture.lean.txt",
+      "source": {
+        "bytes": 22119,
+        "sha256": "2ac1897d7200a2a21c3df329ac954d16124247b04854e12131962beef511adfb",
+        "git_blob": "ed2c9c5967f8b8ca122636f005472f9fe035a8cd"
+      },
+      "excerpt": "def signedLiteral (literal : Nat × Bool) : Int :=\n  if literal.2 then Int.ofNat literal.1 else -Int.ofNat literal.1\n\ndef signedClause (clause : Std.Sat.CNF.Clause Nat) : List Int :=\n  clause.map signedLiteral\n\ndef signedCNF (cnf : Std.Sat.CNF Nat) : List (List Int) :=\n  cnf.map signedClause\n\n"
+    }
+  ],
+  "proof_outline": {
+    "checked_sample_call_exact": "Split the outer sample membership branch. In the new branch adopt checked_acceptance_cache_call: cache coherence, positive returned ID, equality to the same pool and exact acceptance delta. Map the CNF to existing signedCNF and append the signed singleton.",
+    "checked_sample_preserves_same_assignment": "Derive existing AcceptanceAgreement from checkAcceptanceLabels for the same pool and label. FactsSound plus finite selected-fact membership proves the typed positive/negative unit using accept_positive/accept_negative. Transport that singleton through the same label, append it after the accepted acceptance delta and preserve old satisfaction.",
+    "checked_sample_trace_preserves_same_assignment": "Induct on the ordered call list, carrying updated numeric/sample caches and the same pool, label, M, rc, x and old assignment. The two cache-hit kinds remain distinct."
+  },
+  "no_assumed_AcceptanceAgreement": true,
+  "no_new_assignment_or_witness": true,
+  "no_global_positive_pool_premise": true,
+  "negative_chain_theorem_not_claimed": true,
+  "source_compiler_calls": 0,
+  "proof_calls": 0,
+  "actual_axioms": null
+}
