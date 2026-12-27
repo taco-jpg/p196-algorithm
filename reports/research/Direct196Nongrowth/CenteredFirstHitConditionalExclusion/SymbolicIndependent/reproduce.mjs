@@ -1,0 +1,17 @@
+import {readFileSync,writeFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+const [inputPath,checkerPath,expectedPath,replayedPath]=process.argv.slice(2);
+if(!inputPath||!checkerPath||!expectedPath||!replayedPath)throw Error("Usage: node reproduce.mjs INPUTS.json review_centered_profile_intervals.js REPORT.json REPLAY.json");
+const pin=s=>{const b=Buffer.from(s,"utf8");return{bytes:b.length,sha256:createHash("sha256").update(b).digest("hex"),git_blob:createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex")};};
+const requirePin=(label,raw,want)=>{if(JSON.stringify(pin(raw))!==JSON.stringify(want))throw Error(label+" complete pin mismatch");};
+const inputPin={"bytes":1831417,"sha256":"8e0043b12ad928168337a6fcd775b47d152d390523d1db7020cf18bcd3537f58","git_blob":"47a216d513a6160f8fa23b1ee6df790bed939622"};
+const checkerPin={"bytes":30192,"sha256":"16e76d81367a64a794421e84989633b864bad46e438762713554c059a92d5c01","git_blob":"e1841939da4d35e5bb77c4500e2754128160ef67"};
+const reportPin={"bytes":798371,"sha256":"b7a2dadd4654d8ec8dbf01f3ab31d5e5f430085a8ad0b60c3f9503b5e3f778eb","git_blob":"8460fcc6a6d94534382e148947feed121653a6b2"};
+const inputRaw=readFileSync(inputPath,"utf8"),checkerRaw=readFileSync(checkerPath,"utf8"),expectedRaw=readFileSync(expectedPath,"utf8");
+requirePin("input",inputRaw,inputPin);requirePin("checker",checkerRaw,checkerPin);requirePin("report",expectedRaw,reportPin);
+const out=new Function(checkerRaw+"\nreturn reviewCenteredProfileIntervals;")()(JSON.parse(inputRaw));
+requirePin("replayed report",out.report,reportPin);
+if(out.report!==expectedRaw)throw Error("Whole independent report differs");
+writeFileSync(replayedPath,out.report,"utf8");
+const r=JSON.parse(out.report);
+process.stdout.write(JSON.stringify({status:r.status,checks:r.checks_passed,findings:r.findings_count,report:pin(out.report),whole_report_exact:true,Root_producer_executions:0,native:0})+"\n");

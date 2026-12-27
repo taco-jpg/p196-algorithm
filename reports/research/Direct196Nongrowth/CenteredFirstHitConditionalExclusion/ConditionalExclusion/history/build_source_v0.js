@@ -1,0 +1,12 @@
+function buildCenteredExclusion(input) {
+ const {H,U,T}=new Function(input.engine+input.parser+"return {H,U,T};")();
+ for(const d of input.dependencies) U.exactPin(d.raw,d.pin,d.role);
+ const p="import P196.Direct196Nongrowth.GroupThreeCenteredFutureProfile\nimport P196.Direct196Nongrowth.CenteredFirstHitSameRows\n\n/-!\nSOURCE_ONLY_UNCOMPILED.\nConditional exclusion of a centered F profile inside the SAME actual\nlength-three terminal frame at time t+6. This theorem does not supply\nthe centered shape, the selected k=3 frame, or a global exclusion.\n-/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen Direct196Nongrowth.FullProfiledFrontier\nnamespace "+input.module+"\n\n";
+ const source=p+input.header+" := "+input.proof+"\n\n#print axioms "+input.endpoint+"\nend "+input.module+"\n";
+ const sig=U.signature(source,input.endpoint);
+ if(JSON.stringify(sig.names)!==JSON.stringify(input.expected_arguments)) throw Error("full17 domain");
+ if(T.compact(sig.returnType)!=="False") throw Error("not exact False result");
+ const audit="import "+input.module+"\n\nset_option autoImplicit false\nopen Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen Direct196Nongrowth.FullProfiledFrontier\n\nexample"+sig.binderText+" : "+sig.returnType+" := by\n  exact "+input.module+"."+input.endpoint+" "+sig.names.join(" ")+"\n\n#print axioms "+input.module+"."+input.endpoint+"\n";
+ const metadata={schema:"p196-centered-first-hit-exclusion-endpoints-v1",status:"SOURCE_ONLY_UNCOMPILED",module:input.module,source:H.textPin(source),audit:H.textPin(audit),endpoints:[{name:input.endpoint,arguments:sig.names,arity:sig.names.length,binder_groups:sig.groups,return_type:sig.returnType}],dependencies:input.dependencies.map(d=>({role:d.role,module:d.module,...d.pin})),scope:{conditional_actual_rows:true,global_time:"t+6",F_time:"t-3",guard_start_time:"t+4",guard_length:3,shape_not_supplied:true,global_conjecture_unresolved:true},pending:["Native elaboration, replay and imported audit."]};
+ return {source,audit,metadata:U.json(metadata)};
+}
