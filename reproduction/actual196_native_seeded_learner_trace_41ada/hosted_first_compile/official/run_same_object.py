@@ -279,7 +279,7 @@ def main():
         need(after == before and helper.closure(MODULE) == closure, 'No protected source, object or evidence changed')
         invocation.update(status='PASS', protected_after=after, official_receipt_sha256=sha(rp),
                           ordered_axioms=axioms, separate_stage_receipts=separate,
-                          official_replays=1, fresh_imported_axiom_audits=1, fresh_endpoint_audits=2)
+                          official_replays=1, fresh_imported_axiom_audits=1, fresh_endpoint_audits=3)
         write(G / 'invocation.json', invocation)
         write(STATE / 'official_report.json', {
             'schema': 'p196-native-seeded-learner-trace-first-compile-official-report-v1',
