@@ -1,0 +1,15 @@
+# Compact Phase75 CI02: inert two-leaf check
+
+This distinct case proposes one sequential run of repaired Compact0 followed by unchanged unconditional Compact75. The repair packet is df35d4c79bafbc2a26fadff62bf028cc3ff4509d. The repair changes only the equivalence proof, adds one logical helper and six boundary markers, and preserves all representation definitions, 99 witnesses, 418 facts and the unconditional original-Q endpoint. Independent repair SOURCE/API peer e29bc7b3cd8fa6c942a7f7ac8e1dd5486d064f25 passed 685 checks with no failures, reusing the earlier 944-check source review. The runtime input binds that exact peer.
+
+The sole ancestry parent is b6c5d4f316c9a568da62e1defdab288621a26064, tree 41715c6c11cc20f06b7b6780544b1500218b84b4, the failed Compact75CI01 candidate. In that run the isolated Local75 kernel passed Lean and its audit. Compact0 then reached its 1200-second wall limit with no captured compiler text or object. Compact75 was not attempted. The internal timeout location remains unknown, and no performance improvement is claimed for this new construction.
+
+This adapter reuses exactly 108 successful objects in 55 already retained packs: the earlier 107 objects and the single successful Local75 object. The full inventory remains 110 sources, with 109 selected sources (107 checked dependencies and two fresh targets). Boundary37 remains the sole extra cache-only module. Local75 and full Phase0 are never rebuilt. RootCompact74 is outside this case.
+
+The preflight preserves the older partial CI06 success checks and additionally binds the exact Compact75CI01 manifest, 107 reused source/object pairs, successful Local75 raw record, clean audit, completion marker and retention. It checks the original Compact0 timeout separately and requires a different source hash for the repaired fresh target. A partial run is never treated as wholly successful.
+
+Each fresh module has at most one compiler call with an 8 GiB address-space cap, 1200 CPU seconds, 1200 wall seconds and one thread. The workflow compiler step retains its 145-minute limit and the whole job retains 175 minutes; these are separate limits. The runner stops on the first failed execution or audit, and a fresh parent must pass before its child runs. No dependency reconstruction, retry or fallback is permitted.
+
+Eight public axiom audits, eight marker strings (six new boundary markers plus the two existing completion markers) and two original-Q endpoints are required. All sources, controls, dispatch records, raw results, complete logs and partial successful objects use the existing collector, immutable Git-blob publisher and always-upload artifact step. Raw outputs are preserved before audit; audit failures remain separate from successful objects.
+
+All 55 pack bodies already exist under exact Root retention authority. Preparation performs no pack retrieval or decompression, compiler, finite evaluator, host probe, original evidence request or ref action. Root owns independent runtime review, actual candidate construction, fresh guards, exact release and the single branch activation. The executable root_ci_release.json is absent until that binding.
