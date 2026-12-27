@@ -25,7 +25,7 @@ theorem eighteen_future_exclusions_scalar
     rcases hA with hA | hA <;>
       rcases hB with hB | hB <;>
       rcases hC with hC | hC <;>
-      subst a b c <;> omega
+      subst a b c <;> subst x y <;> omega
 
 theorem eighteen_successor_scalar
     (p u v w q a b c : Nat)
@@ -70,7 +70,7 @@ theorem eighteen_successor_scalar
     rcases hA with hA | hA <;>
     rcases hB with hB | hB <;>
     rcases hC with hC | hC <;>
-    subst p a b c <;> omega
+    subst p a b c <;> subst u v w q <;> omega
 
 theorem eighteen_ancestor24_scalar
     (p z e f k n v u : Nat)
@@ -89,7 +89,7 @@ theorem eighteen_ancestor24_scalar
     rcases hF with hF | hF <;>
     rcases hK with hK | hK <;>
     rcases hN with hN | hN <;>
-    subst p e f k n <;> omega
+    subst p e f k n <;> subst v u <;> omega
 
 #print axioms eighteen_future_exclusions_scalar
 #print axioms eighteen_successor_scalar
