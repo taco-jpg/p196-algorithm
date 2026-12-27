@@ -1,0 +1,24 @@
+"use strict";
+const fs=require("fs"),path=require("path"),vm=require("vm");
+const [packet,review,out]=process.argv.slice(2);
+if(!packet||!review||!out)throw Error("usage: node REPRODUCE_REVIEW.cjs CANDIDATE_PACKET REVIEW_PACKET OUTPUT_JSON");
+const read=(root,p)=>fs.readFileSync(path.join(root,p),"utf8"),J=(root,p)=>JSON.parse(read(root,p));
+const binding=J(review,"REVIEW_INPUT_BINDINGS.json"),files={};
+for(const p of binding.paths)files[p]=read(packet,p);
+const c={};vm.createContext(c);
+vm.runInContext(read(review,"DATA_HASH_HELPERS.js")+"\nthis.H={fingerprint,canon,utf8,sha1bytes,hashEntries,buildGitTree};",c);
+for(const p of binding.paths){const a=c.H.fingerprint(files[p]),b=binding.bindings[p];if(c.H.canon(a)!==c.H.canon(b))throw Error("Whole input identity: "+p);}
+const recipe=JSON.parse(files["CONTEXT_REPAIR_DATA_INPUT_RECIPE.json"]),authorFiles={"CONTEXT_REPAIR_DATA_INPUT_RECIPE.json":files["CONTEXT_REPAIR_DATA_INPUT_RECIPE.json"]};
+for(const p of recipe.paths)authorFiles[p]=files[p];
+vm.runInContext(files["CONTEXT_REPAIR_DATA_CHECKER.js"]+"\nthis.author=verifyCaseContextPruning59Gate;",c);
+const rows=J(review,"ACTUAL_ROWS.json"),author=c.author(authorFiles,rows,c.H),authorText=JSON.stringify(author,null,2)+"\n";
+if(authorText!==read(review,"AUTHOR_REPRODUCED_DATA.json"))throw Error("Author ordered report differs");
+vm.runInContext(read(review,"INDEPENDENT_DATA_CHECKER.js")+"\nthis.verify=verifyCaseContextPruningControls;",c);
+const report=c.verify({files,rows,git:J(review,"ACTUAL_GIT_INPUTS.json"),author_report_text:authorText,author_readback:J(review,"AUTHOR_PUBLICATION_READBACK.json")},c.H);
+const text=JSON.stringify(report,null,2)+"\n";fs.writeFileSync(out,text);
+if(text!==read(review,"INDEPENDENT_DATA_CHECKS.json"))throw Error("Independent report differs");
+vm.runInContext(read(review,"VERIFY_FINAL_REVIEW_SCHEMA.js")+"\nthis.schema=verifyFinalContextPruningReview;",c);
+const schema=c.schema(J(review,"INDEPENDENT_CONTROL_REVIEW.json"),files,rows,c.H);
+if(JSON.stringify(schema,null,2)+"\n"!==read(review,"REVIEW_SCHEMA_CHECKS.json"))throw Error("Schema report differs");
+console.log(JSON.stringify({independent:report.check_count,author:author.check_count,schema:schema.check_count,failed:report.failed+author.failed+schema.failed,historical_suites_reexecuted:false}));
+if(report.failed||author.failed||schema.failed)process.exitCode=1;
