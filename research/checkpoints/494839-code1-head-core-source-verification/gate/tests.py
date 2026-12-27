@@ -392,6 +392,42 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(result["all_regular_members"], 2)
         self.assertEqual(result["unselected_payload_hashes_computed"], 0)
         self.assertEqual((library / C.module_file(self.module, ".olean")).read_bytes(), self.data)
+        # Exercise the exact restoration total predicate and progress record, using no archive.
+        syntax = ast.parse(Path(C.__file__).read_text())
+        restore = next(node for node in syntax.body
+                       if isinstance(node, ast.FunctionDef) and node.name == "restore_foundation")
+        predicates = [node for node in restore.body if isinstance(node, ast.Expr)
+                      and isinstance(node.value, ast.Call)
+                      and isinstance(node.value.func, ast.Name) and node.value.func.id == "require"
+                      and len(node.value.args) == 2
+                      and isinstance(node.value.args[1], ast.Constant)
+                      and node.value.args[1].value == "foundation restoration totals"]
+        updates = [node for node in restore.body if isinstance(node, ast.Expr)
+                   and isinstance(node.value, ast.Call)
+                   and isinstance(node.value.func, ast.Attribute)
+                   and isinstance(node.value.func.value, ast.Name)
+                   and node.value.func.value.id == "progress" and node.value.func.attr == "update"
+                   and any(keyword.arg == "selected_objects" for keyword in node.value.keywords)]
+        self.assertEqual(len(predicates), 1)
+        self.assertEqual(len(updates), 1)
+        block = ast.fix_missing_locations(ast.Module(
+            body=[copy.deepcopy(predicates[0]), copy.deepcopy(updates[0])], type_ignores=[]))
+        exact_block = compile(block, str(Path(C.__file__)) + ":synthetic-restoration-totals", "exec")
+        for count, total, accepted in ((50, 321, True), (0, 321, False), (1, 321, False),
+                                       (49, 321, False), (51, 321, False), (104, 321, False),
+                                       (50, 320, False), (50, 322, False)):
+            with self.subTest(selected_count=count, declared_bytes=total):
+                progress = {}
+                context = {"require": C.require, "progress": progress,
+                           "bundle": {"selected": [{} for _ in range(50)], "cache_regular_bytes": 321},
+                           "inventory": {"selected_object_files": count, "declared_regular_bytes": total}}
+                if accepted:
+                    exec(exact_block, context)
+                    self.assertEqual(progress, {"status": "EXACT_50_ORIGINALS_RESTORED", "selected_objects": 50})
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "^foundation restoration totals$"):
+                        exec(exact_block, context)
+                    self.assertEqual(progress, {})
 
     def test_13_tar_links_refused(self):
         path, ignored_path, ignored, cache, selected = self.tar_records()

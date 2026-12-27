@@ -1789,7 +1789,7 @@ def restore_foundation(bundle, work, output, library, token, deadline):
     progress.update(status="READING_EXACT_INNER_ONCE", inner_stream_started=True)
     atomic_json(output / "FOUNDATION_PROGRESS.json", progress)
     inventory = read_foundation_tar(tar_path, cache["files"], bundle["selected"], library, 4096, 536870912, deadline)
-    require(inventory["selected_object_files"] == 104 and
+    require(inventory["selected_object_files"] == 50 and
             inventory["declared_regular_bytes"] == bundle["cache_regular_bytes"],
             "foundation restoration totals")
     receipt = {"retained_commit": bundle["retained_commit"], "original_run_id": bundle["original_run_id"],
@@ -1799,7 +1799,7 @@ def restore_foundation(bundle, work, output, library, token, deadline):
         "old_source_compiles": 0, "old_proof_replays": 0, "old_kernel_object_keys_recomputed": 0,
         "ledger_read_or_installed": False, "old_acceptance_reclassified": False}
     atomic_json(output / "FOUNDATION_RESTORATION.json", receipt)
-    progress.update(status="EXACT_104_ORIGINALS_RESTORED", selected_objects=104)
+    progress.update(status="EXACT_50_ORIGINALS_RESTORED", selected_objects=50)
     atomic_json(output / "FOUNDATION_PROGRESS.json", progress)
     outer.unlink()
     inner.unlink()
