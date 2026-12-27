@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url)),read=n=>fs.readFileSync(path.join(root,n),"utf8");
+const U=new Function(read("evidence_utilities.js")+";return makeEvidenceUtilities;")()(),G=new Function(read("evidence_utilities.js")+";return defsGitBlob;")(),P=new Function(read("LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")();
+const m=JSON.parse(read("INPUT_MANIFEST.json")),verify=(s,p)=>{const b=U.utf8encode(s);if(b.length!==p.bytes||U.sha256(b)!==p.sha256||G(b,U)!==p.git_blob)throw Error("input pin");};
+const text=m.parts.map(p=>{const s=read(p.path);verify(s,p);return s;}).join("");verify(text,m.input);const i=JSON.parse(text),r=JSON.parse(read("COMBINED_REVIEW.json"));
+const source=new Function(read("review_source.js")+";return reviewSixThirteenNine;")()(i,U,G,P),contract=new Function(read("review_report.js")+";return checkSixThirteenReport;")()(i,r,P);
+if(JSON.stringify(source)!==JSON.stringify(JSON.parse(read("SOURCE_CHECKS.json")))||JSON.stringify(contract)!==JSON.stringify(JSON.parse(read("REPORT_CHECKS.json")))||source.checks_failed||contract.checks_failed)throw Error("review reproduction");
+console.log(JSON.stringify({source_checks:source.checks_passed,report_contract_checks:contract.checks_passed,checks_failed:0,native_acceptance:false,original_requests:0,scalar_censuses:0}));
