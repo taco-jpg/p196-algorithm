@@ -1,0 +1,32 @@
+(function(input,U){
+ const base=eval(input.generic_checker.raw)(input.generic_inputs,U);
+ const checks=[...base.checks];
+ function check(name,pass,evidence){checks.push({name,pass:!!pass,evidence});}
+ function ident(r){return U.bytes(r.raw)===r.pin.bytes&&U.git(r.raw)===r.pin.blob&&U.sha256(r.raw)===r.pin.sha256;}
+ const s=input.consumer_source.raw,a=input.consumer_audit.raw;
+ const norm=x=>x.replace(/\s+/g," ").trim();
+ const sh=s.match(/theorem actual196_padded_bzero_c_nonoccurrence\s+([\s\S]*?) := by/);
+ const ah=a.match(/example\s+([\s\S]*?) :=/);
+ for(const[name,record]of Object.entries({generic_checker:input.generic_checker,consumer_source:input.consumer_source,consumer_audit:input.consumer_audit,residue_source:input.residue_source,residue_audit:input.residue_audit}))check("whole_identity_"+name,ident(record),record.pin);
+ check("full7_source_audit_header",!!sh&&!!ah&&norm(sh[1])===norm(ah[1])&&norm(sh[1])===norm(input.consumer_header));
+ check("full7_ordered_application",a.includes("    n tC dC LC canC widthC columnsC\n"),input.consumer_ordered_inputs);
+ check("one_full8_transport_call",(s.match(/canonical_orbit_folded_word_mod3_nonzero/g)||[]).length===1&&s.includes("196 tC dC (n + 21) (c n) canC (by decide) columnsC"));
+ check("one_full1_residue_call",(s.match(/oldest_padded_value_mod_three n/g)||[]).length===1);
+ check("width_only_substitution",s.includes("  subst LC\n")&&!/\binduction\b|\brcases\b/.test(s));
+ check("same_distinct_canonical_digits",sh&&sh[1].includes("Canonical (orbit 196 tC) dC LC")&&sh[1].includes("columnSum dC LC i = c n i"));
+ check("no_added_late_clock",sh&&!/\b(?:100|101|11|5)\s*≤\s*tC/.test(sh[1]));
+ check("no_new_padding_construction",!/^def |^private def /m.test(s));
+ check("consumer_qualified_queries",["#check","#print axioms"].every(p=>a.includes(p+" "+input.consumer_qualified_name)));
+ const rs=input.residue_source.raw,ra=input.residue_audit.raw;
+ const rh=rs.match(/theorem oldest_padded_value_mod_three\s+([\s\S]*?) := by/),rah=ra.match(/example\s+([\s\S]*?) := by/);
+ check("residue_full1_type_match",!!rh&&!!rah&&norm(rh[1])===norm(rah[1])&&norm(rh[1])==="(n : Nat) : value (c n) (n + 21) % 3 = 0");
+ check("residue_literal_family_import",rs.split("\n").filter(x=>/^import /.test(x)).join("\n")==="import P196.Direct196Nongrowth.NineNineElevenBZeroPaddedFamily");
+ check("complete25_context_identities",input.context.length===25&&input.context.every(c=>U.bytes(c.complete_text)===c.pin.bytes&&U.git(c.complete_text)===c.pin.blob&&U.sha256(c.complete_text)===c.pin.sha256));
+ check("whole21_parent_records",U.eq(input.context.slice(0,21),input.parent_context));
+ const nodes=input.context.map(c=>c.module),set=new Set(nodes),edges=input.context.flatMap(c=>c.direct_imports.filter(x=>set.has(x)).map(to=>({from:c.module,to}))),external=input.context.flatMap(c=>c.direct_imports.filter(x=>!set.has(x)).map(to=>({from:c.module,to})));
+ check("exact25_nodes38_edges",set.size===25&&edges.length===38&&U.eq(nodes,input.graph.nodes)&&U.eq(edges,input.graph.edges));
+ check("whole33_parent_edges",U.eq(edges.slice(0,33),input.parent_edges));
+ check("exact_one_Std_edge",external.length===1&&external[0].from==="P196.Foundations.LychrelDigitSums"&&external[0].to==="Std");
+ check("whole19_original_bindings",input.original_bindings.length===19&&U.eq(input.original_bindings,input.parent_original_bindings));
+ return {checks,check_count:checks.length,all_checks_pass:checks.every(c=>c.pass),role:"AUTHOR_STATIC",independent_review:"PENDING",native:"NOT_RUN"};
+})

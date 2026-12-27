@@ -1,0 +1,43 @@
+function reviewCentral18Actual(c,parent,u){
+ const checks=[];const ck=(name,ok)=>{checks.push({name,pass:!!ok});if(!ok)throw Error(name);};
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b), norm=s=>s.replace(/\s+/g," ").trim();
+ const pin=p=>({path:p.path,blob:p.blob,bytes:p.bytes,sha256:p.sha256});
+ ck("two new source modules and two complete public endpoints",c.modules.length===2&&c.public_interfaces.length===2);
+ ck("full explicit callers are eight and seven",eq(c.public_interfaces.map(x=>x.explicit_inputs),[8,7]));
+ for(const m of c.modules){
+  for(const [p,t,k]of[[m.source,m.complete_source,"source"],[m.audit,m.complete_audit,"audit"]]){
+   ck(m.module+" "+k+" exact Git identity",u.git(t)===p.blob);
+   ck(m.module+" "+k+" exact bytes and SHA256",u.bytes(t)===p.bytes&&u.sha256(t)===p.sha256);
+  }
+  ck(m.module+" no forbidden proof command",!/^\s*(axiom|sorry|admit)\b/m.test(m.complete_source)&&!m.complete_source.includes("native_decide"));
+  ck(m.module+" literal direct imports",eq([...m.complete_source.matchAll(/^import ([^\n]+)$/gm)].flatMap(x=>x[1].trim().split(/\s+/)),m.direct_imports));
+  const api=m.public_interfaces[0],short=api.name.split(".").at(-1),start=m.complete_source.indexOf("theorem "+short),end=m.complete_source.indexOf(" := by",start);
+  ck(m.module+" complete public type",m.complete_source.slice(start,end)===api.header);
+  const e=m.complete_audit.indexOf("example"),ee=m.complete_audit.indexOf(" :=",e),auditHeader=m.complete_audit.slice(e+7,ee).trim(),sourceHeader=api.header.slice(("theorem "+short).length).trim();
+  ck(m.module+" complete imported audit type",norm(auditHeader)===norm(sourceHeader));
+  ck(m.module+" full ordered explicit caller",norm(m.complete_audit).includes(api.name+" "+api.ordered_inputs.join(" ")));
+  ck(m.module+" axiom query names exact public endpoint",m.complete_audit.includes("#print axioms "+api.name));
+ }
+ const context=c.complete_source_context;const names=context.map(x=>x.module);
+ ck("all 25 source contexts unique and exact",context.length===25&&new Set(names).size===25&&context.every(x=>u.git(x.complete_text)===x.pin.blob&&u.bytes(x.complete_text)===x.pin.bytes&&u.sha256(x.complete_text)===x.pin.sha256));
+ ck("old 21 source records byte-for-byte retained",eq(context.slice(0,21),parent.complete_source_context));
+ ck("19 original dependency records literal",eq(c.original_dependency_bindings,parent.original_dependency_bindings));
+ const edges=[];const external=[];for(const x of context)for(const i of [...x.complete_text.matchAll(/^import ([^\n]+)$/gm)].flatMap(y=>y[1].trim().split(/\s+/))){(names.includes(i)?edges:external).push({from:x.module,to:i});}
+ ck("all source-derived project edges exactly match 38",edges.length===38&&eq(edges,c.literal_import_graph.edges));
+ ck("only external import is Std",eq(external,[{from:"P196.Foundations.LychrelDigitSums",to:"Std"}]));
+ ck("source graph node list exact",eq(names,c.literal_import_graph.nodes));
+ ck("parent 33 edges literal prefix",eq(c.literal_import_graph.edges.slice(0,33),parent.literal_import_graph.edges));
+ const source=c.modules[0].complete_source;
+ ck("one existing orbit-invariant use at actual successor clock",source.split("Agent423.TemporalResidues.orbit_mod3_nonzero n (t + 1) hn").length===2);
+ ck("no new orbit induction in either consumer",c.modules.every(m=>!m.complete_source.includes("induction ")));
+ ck("exact canonical representation and same fitted columns",source.includes("congrArg step hcan.2.2.2.symm")&&source.includes("value_congr (columnSum d L) q L columns"));
+ ck("overflow term retained by value_output transport",source.includes("carry (columnSum d L) L * 10 ^ L")&&source.includes("value_output (columnSum d L) L"));
+ const consumer=c.modules[1].complete_source;
+ ck("exact old-family width and word retained",consumer.includes("widthC : LC = n + 21")&&consumer.includes("columnSum dC LC i = c n i"));
+ ck("nonzero196mod3 plus exact family residue supplier",consumer.includes("196 tC dC (n + 21) (c n) canC (by decide) columnsC")&&consumer.includes("NineNineElevenBZeroPaddedResidue.oldest_padded_value_mod_three n"));
+ ck("TemporalResidues source exact existing pin",c.existing_mod3_reuse.selected_source.blob==="4fb5a951d5ebac9f3d102a3ed1e0a7f67d4c4940");
+ const temporal=context.find(x=>x.module==="P196.Agent119EightFamilies.TemporalResidues");
+ ck("existing invariant exact complete header present",temporal.complete_text.includes(c.existing_mod3_reuse.exact_general_header));
+ ck("TemporalResidues imports the exact common Foundation",eq(temporal.direct_imports,["P196.Foundations.LychrelDigitSums"])&&context[0].pin.blob==="8a865176625283648a8a20dd2411ed77670eb0a2");
+ return checks;
+}

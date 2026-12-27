@@ -1,0 +1,21 @@
+function exactCarryR2Patch(a,U){
+ const clone=x=>JSON.parse(JSON.stringify(x)),eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+ const fail=m=>{throw Error(m);};
+ const p=a.base.pin,s=a.base.raw;
+ if(U.git(s)!==p.blob||U.bytes(s)!==p.bytes||U.sha256(s)!==p.sha256)fail("base identity");
+ const locate=(x,path)=>{let o=x;for(const k of path.slice(0,-1)){if(!(k in o))fail("missing parent");o=o[k];}return[o,path.at(-1)];};
+ function apply(x,ops,inverse){
+  const out=clone(x);
+  for(const op of inverse?[...ops].reverse():ops){
+   const[o,k]=locate(out,op.path);
+   if(op.op==="replace"){if(!eq(o[k],inverse?op.after:op.before))fail("replace guard "+op.path.join("/"));o[k]=clone(inverse?op.before:op.after);}
+   else if(op.op==="add"){if(inverse){if(!eq(o[k],op.after))fail("added-value inverse guard");delete o[k];}else{if(Object.prototype.hasOwnProperty.call(o,k))fail("add existing key");o[k]=clone(op.after);}}
+   else if(op.op==="splice"){const rm=inverse?op.after:op.before,ins=inverse?op.before:op.after;if(!Array.isArray(o[k])||!eq(o[k].slice(op.index,op.index+rm.length),rm))fail("splice guard");o[k].splice(op.index,rm.length,...clone(ins));}
+   else fail("unknown op");
+  }return out;
+ }
+ const before=JSON.parse(s),after=apply(before,a.operations,false),raw=U.canonical(after),inverse=U.canonical(apply(after,a.operations,true));
+ if(inverse!==s)fail("full serialized inverse");
+ if(a.expected&&(U.git(raw)!==a.expected.blob||U.bytes(raw)!==a.expected.bytes||U.sha256(raw)!==a.expected.sha256))fail("expected result identity");
+ return {artifact:after,raw,whole_serialized_inverse_exact:true,operation_count:a.operations.length};
+}

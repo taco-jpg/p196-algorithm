@@ -1,0 +1,321 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_NOT_RUN. A Nat-index adapter for symmetric central-18 words.
+No actual-orbit occurrence or infinite trajectory is asserted.
+-/
+
+namespace Direct196Nongrowth.SaturatedSymmetricPadding
+
+open DecimalDigits FoldedDecimal
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def padded (k m : Nat) (p : Nat → Nat) (i : Nat) : Nat :=
+  if i < k then p i
+  else if i < k + m then 18
+  else p (2 * k + m - 1 - i)
+
+private theorem padded_left (k m : Nat) (p : Nat → Nat) (i : Nat)
+    (hi : i < k) : padded k m p i = p i := by
+  simp only [padded, if_pos hi]
+
+private theorem padded_middle (k m : Nat) (p : Nat → Nat) (i : Nat)
+    (hlo : k ≤ i) (hhi : i < k + m) : padded k m p i = 18 := by
+  have hnot : ¬ i < k := by omega
+  simp only [padded, if_neg hnot, if_pos hhi]
+
+private theorem padded_right (k m : Nat) (p : Nat → Nat) (i : Nat)
+    (hi : k + m ≤ i) :
+    padded k m p i = p (2 * k + m - 1 - i) := by
+  have hnot : ¬ i < k := by omega
+  have hnotMiddle : ¬ i < k + m := by omega
+  simp only [padded, if_neg hnot, if_neg hnotMiddle]
+
+private theorem padded_symmetric (k m : Nat) (p : Nat → Nat) :
+    ∀ i, i < 2 * k + m →
+      padded k m p i = padded k m p (2 * k + m - 1 - i) := by
+  intro i hi
+  by_cases left : i < k
+  · have right : k + m ≤ 2 * k + m - 1 - i := by omega
+    rw [padded_left k m p i left,
+      padded_right k m p (2 * k + m - 1 - i) right]
+    have reflect : 2 * k + m - 1 - (2 * k + m - 1 - i) = i := by omega
+    rw [reflect]
+  · by_cases middle : i < k + m
+    · have reflectedLow : k ≤ 2 * k + m - 1 - i := by omega
+      have reflectedHigh : 2 * k + m - 1 - i < k + m := by omega
+      rw [padded_middle k m p i (by omega) middle,
+        padded_middle k m p (2 * k + m - 1 - i) reflectedLow reflectedHigh]
+    · have reflectedLeft : 2 * k + m - 1 - i < k := by omega
+      rw [padded_right k m p i (by omega),
+        padded_left k m p (2 * k + m - 1 - i) reflectedLeft]
+
+theorem padded_admissible (k m : Nat) (p : Nat → Nat)
+    (hk : 0 < k) (head : 0 < p 0)
+    (bounded : ∀ i, i < k → p i ≤ 18) :
+    Admissible (2 * k + m) (padded k m p) := by
+  refine ⟨by omega, ?_, ?_, padded_symmetric k m p, ?_⟩
+  · rw [padded_left k m p 0 hk]
+    exact head
+  · intro i hi
+    by_cases left : i < k
+    · rw [padded_left k m p i left]
+      exact bounded i left
+    · by_cases middle : i < k + m
+      · rw [padded_middle k m p i (by omega) middle]
+        decide
+      · rw [padded_right k m p i (by omega)]
+        exact bounded (2 * k + m - 1 - i) (by omega)
+  · intro i hi central
+    have lower : k ≤ i := by omega
+    have upper : i < k + m := by omega
+    rw [padded_middle k m p i lower upper]
+    decide
+
+def CarryProfile (k : Nat) (p lo hi : Nat → Nat) : Prop :=
+  lo 0 = 0 ∧
+  (∀ i, i < k → lo (i + 1) = (p i + lo i) / 10) ∧
+  lo k ≤ 1 ∧ hi 0 = 1 ∧
+  (∀ j, j < k → hi (j + 1) = (p (k - 1 - j) + hi j) / 10)
+
+theorem padded_carries (k m : Nat) (p lo hi : Nat → Nat)
+    (hm : 0 < m) (profileData : CarryProfile k p lo hi) :
+    (∀ i, i ≤ k → carry (padded k m p) i = lo i) ∧
+    (∀ i, k < i → i ≤ k + m → carry (padded k m p) i = 1) ∧
+    (∀ j, j ≤ k → carry (padded k m p) (k + m + j) = hi j) := by
+  obtain ⟨loZero, loStep, loBound, hiZero, hiStep⟩ := profileData
+  have leftCarry : ∀ i, i ≤ k → carry (padded k m p) i = lo i := by
+    intro i
+    induction i with
+    | zero =>
+      intro _
+      simpa only [carry] using loZero.symm
+    | succ i ih =>
+      intro fits
+      have before : i < k := by omega
+      change (padded k m p i + carry (padded k m p) i) / 10 = lo (i + 1)
+      rw [padded_left k m p i before, ih (by omega)]
+      exact (loStep i before).symm
+  have centralCarry : ∀ j, j < m → carry (padded k m p) (k + 1 + j) = 1 := by
+    intro j
+    induction j with
+    | zero =>
+      intro _
+      simp only [Nat.add_zero]
+      change (padded k m p k + carry (padded k m p) k) / 10 = 1
+      rw [padded_middle k m p k (by omega) (by omega), leftCarry k (by omega)]
+      omega
+    | succ j ih =>
+      intro fits
+      have before : j < m := by omega
+      have previous := ih before
+      have next : carry (padded k m p) ((k + 1 + j) + 1) = 1 := by
+        change (padded k m p (k + 1 + j) +
+          carry (padded k m p) (k + 1 + j)) / 10 = 1
+        rw [padded_middle k m p (k + 1 + j) (by omega) (by omega), previous]
+        decide
+      have index : k + 1 + (j + 1) = (k + 1 + j) + 1 := by omega
+      rw [index]
+      exact next
+  have middleCarry :
+      ∀ i, k < i → i ≤ k + m → carry (padded k m p) i = 1 := by
+    intro i lower upper
+    have index : k + 1 + (i - (k + 1)) = i := by omega
+    have fits : i - (k + 1) < m := by omega
+    have result := centralCarry (i - (k + 1)) fits
+    simpa only [index] using result
+  have rightCarry :
+      ∀ j, j ≤ k → carry (padded k m p) (k + m + j) = hi j := by
+    intro j
+    induction j with
+    | zero =>
+      intro _
+      have result := middleCarry (k + m) (by omega) (by omega)
+      simpa only [Nat.add_zero] using result.trans hiZero.symm
+    | succ j ih =>
+      intro fits
+      have before : j < k := by omega
+      have cell : padded k m p (k + m + j) = p (k - 1 - j) := by
+        rw [padded_right k m p (k + m + j) (by omega)]
+        have index : 2 * k + m - 1 - (k + m + j) = k - 1 - j := by omega
+        rw [index]
+      have index : k + m + (j + 1) = (k + m + j) + 1 := by omega
+      rw [index]
+      change (padded k m p (k + m + j) +
+        carry (padded k m p) (k + m + j)) / 10 = hi (j + 1)
+      rw [cell, ih (by omega)]
+      exact (hiStep j before).symm
+  exact ⟨leftCarry, middleCarry, rightCarry⟩
+
+private theorem padded_eq_of_front_middle
+    (k m : Nat) (p f : Nat → Nat)
+    (symmetric : ∀ i, i < 2 * k + m → f i = f (2 * k + m - 1 - i))
+    (front : ∀ i, i < k → f i = p i)
+    (middle : ∀ i, k ≤ i → i < k + m → f i = 18) :
+    ∀ i, i < 2 * k + m → padded k m p i = f i := by
+  intro i fits
+  by_cases left : i < k
+  · rw [padded_left k m p i left, front i left]
+  · by_cases center : i < k + m
+    · rw [padded_middle k m p i (by omega) center, middle i (by omega) center]
+    · have reflected : 2 * k + m - 1 - i < k := by omega
+      rw [padded_right k m p i (by omega)]
+      exact (front (2 * k + m - 1 - i) reflected).symm.trans
+        (symmetric i fits).symm
+
+theorem padded_nongrowing_step
+    (k m : Nat) (p lo hi target : Nat → Nat)
+    (hm : 3 ≤ m) (profileData : CarryProfile k p lo hi)
+    (noGrowth : hi k = 0)
+    (front : ∀ i, i < k →
+      target i = (p i + lo i) % 10 + (p i + hi (k - 1 - i)) % 10)
+    (boundary : target k = 17 + lo k) :
+    nextWidth (padded k m p) (2 * k + m) = 2 * k + m ∧
+    ∀ i, i < 2 * k + m →
+      padded (k + 1) (m - 2) target i =
+        nextColumns (padded k m p) (2 * k + m) i := by
+  have ports := padded_carries k m p lo hi (by omega) profileData
+  have total : carry (padded k m p) (2 * k + m) = 0 := by
+    have high := ports.2.2 k (by omega)
+    have index : k + m + k = 2 * k + m := by omega
+    rw [index, noGrowth] at high
+    exact high
+  have width : nextWidth (padded k m p) (2 * k + m) = 2 * k + m := by
+    simp only [nextWidth, total, if_pos (show (0 : Nat) = 0 from rfl)]
+  have symNext : ∀ i, i < 2 * k + m →
+      nextColumns (padded k m p) (2 * k + m) i =
+        nextColumns (padded k m p) (2 * k + m) (2 * k + m - 1 - i) := by
+    intro i fits
+    simpa only [nextColumns, total, if_pos (show (0 : Nat) = 0 from rfl)] using
+      columnSum_symmetric (output (padded k m p)) (2 * k + m) i fits
+  have leftValues : ∀ i, i < k + 1 →
+      nextColumns (padded k m p) (2 * k + m) i = target i := by
+    intro i fits
+    have emission := folded_emission_no_overflow (padded k m p) (2 * k + m)
+      i (by omega) (padded_symmetric k m p) total
+    by_cases before : i < k
+    · have reflected : carry (padded k m p) (2 * k + m - 1 - i) =
+          hi (k - 1 - i) := by
+        have index : 2 * k + m - 1 - i = k + m + (k - 1 - i) := by omega
+        rw [index]
+        exact ports.2.2 (k - 1 - i) (by omega)
+      simp only [padded_left k m p i before, ports.1 i (by omega), reflected] at emission
+      exact emission.trans (front i before).symm
+    · have index : i = k := by omega
+      subst i
+      simp only [padded_middle k m p k (by omega) (by omega),
+        ports.1 k (by omega),
+        ports.2.1 (2 * k + m - 1 - k) (by omega) (by omega)] at emission
+      have lowBound : lo k ≤ 1 := profileData.2.2.1
+      omega
+  have middleValues : ∀ i, k + 1 ≤ i → i < k + 1 + (m - 2) →
+      nextColumns (padded k m p) (2 * k + m) i = 18 := by
+    intro i lower upper
+    have emission := folded_emission_no_overflow (padded k m p) (2 * k + m)
+      i (by omega) (padded_symmetric k m p) total
+    simp only [padded_middle k m p i (by omega) (by omega),
+      ports.2.1 i (by omega) (by omega),
+      ports.2.1 (2 * k + m - 1 - i) (by omega) (by omega)] at emission
+    exact emission
+  have lengthEq : 2 * (k + 1) + (m - 2) = 2 * k + m := by omega
+  have symTarget : ∀ i, i < 2 * (k + 1) + (m - 2) →
+      nextColumns (padded k m p) (2 * k + m) i =
+        nextColumns (padded k m p) (2 * k + m)
+          (2 * (k + 1) + (m - 2) - 1 - i) := by
+    simpa only [lengthEq] using symNext
+  have equal := padded_eq_of_front_middle (k + 1) (m - 2) target
+    (nextColumns (padded k m p) (2 * k + m)) symTarget leftValues middleValues
+  refine ⟨width, ?_⟩
+  intro i fits
+  exact equal i (by omega)
+
+theorem padded_growing_step
+    (k m : Nat) (p lo hi target : Nat → Nat)
+    (hk : 0 < k) (hm : 3 ≤ m)
+    (profileData : CarryProfile k p lo hi) (growth : hi k = 1)
+    (head : target 0 = (p 0 + lo 0) % 10 + 1)
+    (front : ∀ i, 0 < i → i < k →
+      target i = (p i + lo i) % 10 + (p (i - 1) + hi (k - i)) % 10)
+    (boundary : target k = 8 + lo k + (p (k - 1) + 1) % 10) :
+    nextWidth (padded k m p) (2 * k + m) = 2 * k + m + 1 ∧
+    ∀ i, i < 2 * k + m + 1 →
+      padded (k + 1) (m - 1) target i =
+        nextColumns (padded k m p) (2 * k + m) i := by
+  have ports := padded_carries k m p lo hi (by omega) profileData
+  have total : carry (padded k m p) (2 * k + m) = 1 := by
+    have high := ports.2.2 k (by omega)
+    have index : k + m + k = 2 * k + m := by omega
+    rw [index, growth] at high
+    exact high
+  have nonzero : ¬ (1 : Nat) = 0 := by decide
+  have width : nextWidth (padded k m p) (2 * k + m) = 2 * k + m + 1 := by
+    simp only [nextWidth, total, if_neg nonzero]
+  have symNext : ∀ i, i < 2 * k + m + 1 →
+      nextColumns (padded k m p) (2 * k + m) i =
+        nextColumns (padded k m p) (2 * k + m)
+          (2 * k + m + 1 - 1 - i) := by
+    intro i fits
+    simpa only [nextColumns, total, if_neg nonzero] using
+      columnSum_symmetric (extended (padded k m p) (2 * k + m))
+        (2 * k + m + 1) i fits
+  have leftValues : ∀ i, i < k + 1 →
+      nextColumns (padded k m p) (2 * k + m) i = target i := by
+    intro i fits
+    have emission := folded_emission_overflow (padded k m p)
+      (2 * k + m) i (by omega) total
+    by_cases zero : i = 0
+    · subst i
+      simp only [Nat.sub_zero, extended, if_neg (Nat.lt_irrefl (2 * k + m)),
+        total, padded_left k m p 0 hk, ports.1 0 (by omega)] at emission
+      exact emission.trans head.symm
+    · have positive : 0 < i := by omega
+      by_cases before : i < k
+      · have delay := folded_delay_update (padded k m p) (2 * k + m)
+          (i - 1) (by omega) (padded_symmetric k m p)
+        have previous : i - 1 + 1 = i := by omega
+        have reflected : 2 * k + m - 1 - (i - 1) =
+            k + m + (k - i) := by omega
+        rw [previous, padded_left k m p (i - 1) (by omega),
+          reflected, ports.2.2 (k - i) (by omega)] at delay
+        simp only [padded_left k m p i before, ports.1 i (by omega), delay] at emission
+        exact emission.trans (front i positive before).symm
+      · have index : i = k := by omega
+        subst i
+        have delay := folded_delay_update (padded k m p) (2 * k + m)
+          (k - 1) (by omega) (padded_symmetric k m p)
+        have previous : k - 1 + 1 = k := by omega
+        have reflected : 2 * k + m - 1 - (k - 1) = k + m := by omega
+        rw [previous, padded_left k m p (k - 1) (by omega), reflected,
+          ports.2.1 (k + m) (by omega) (by omega)] at delay
+        simp only [padded_middle k m p k (by omega) (by omega),
+          ports.1 k (by omega), delay] at emission
+        have lowBound : lo k ≤ 1 := profileData.2.2.1
+        omega
+  have middleValues : ∀ i, k + 1 ≤ i → i < k + 1 + (m - 1) →
+      nextColumns (padded k m p) (2 * k + m) i = 18 := by
+    intro i lower upper
+    have emission := folded_emission_overflow (padded k m p)
+      (2 * k + m) i (by omega) total
+    have delay := folded_delay_update (padded k m p) (2 * k + m)
+      (i - 1) (by omega) (padded_symmetric k m p)
+    have previous : i - 1 + 1 = i := by omega
+    rw [previous, padded_middle k m p (i - 1) (by omega) (by omega),
+      ports.2.1 (2 * k + m - 1 - (i - 1)) (by omega) (by omega)] at delay
+    simp only [padded_middle k m p i (by omega) (by omega),
+      ports.2.1 i (by omega) (by omega), delay] at emission
+    exact emission
+  have lengthEq : 2 * (k + 1) + (m - 1) = 2 * k + m + 1 := by omega
+  have symTarget : ∀ i, i < 2 * (k + 1) + (m - 1) →
+      nextColumns (padded k m p) (2 * k + m) i =
+        nextColumns (padded k m p) (2 * k + m)
+          (2 * (k + 1) + (m - 1) - 1 - i) := by
+    simpa only [lengthEq] using symNext
+  have equal := padded_eq_of_front_middle (k + 1) (m - 1) target
+    (nextColumns (padded k m p) (2 * k + m)) symTarget leftValues middleValues
+  refine ⟨width, ?_⟩
+  intro i fits
+  exact equal i (by omega)
+
+end Direct196Nongrowth.SaturatedSymmetricPadding

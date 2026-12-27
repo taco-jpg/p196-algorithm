@@ -1,0 +1,99 @@
+function buildCarryRepair14Manifest(old, checkpointBindings, extraBindings, pins) {
+  const clone=x=>JSON.parse(JSON.stringify(x)),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const gate="research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/";
+  const workflow=".github/workflows/serotine94-ten-seventeen-one.yml";
+  const cyclePaths=[gate+"gate_manifest.json",workflow,pins.manifest_path,pins.workflow_path,pins.selection_path];
+  if(old.targets.length!==14 || old.targets.reduce((s,x)=>s+x.endpoints.length,0)!==22 ||
+     old.execution.full_explicit_audit_arguments!==218 || old.pending_later_targets.length!==65 ||
+     old.execution.accepted_dependency_modules!==226 ||
+     old.execution.accepted_dependency_source_rebuilds!==0 ||
+     old.execution.accepted_dependency_kernel_replays!==0)throw Error("changed gate scope");
+  if(pins.parent_commit!=="d37661e3288fe1bb8b81fb00810033f81f67a584" ||
+     pins.parent_tree!=="bf47c701fdf4fb374a4d44faa9a0194e9221a188")throw Error("wrong actual failure parent");
+  const expected={source:"850fccda3916eed1d72c9c48c9dad63318f3423e",
+    source_peer:"2bd224b8a01a1dad6971abf7dc58fbadcd97c7e3",
+    repair:"6dc5f666c65f7a6970903e8a670b5b51ad184f48",
+    workflow_template:"32f238333aa2b829813677f986442862d04e5b15",
+    failure:"ebdcf96786d50fbb62c5c3b4d0ef0d6a12466025",
+    closure:"148df22f441d7d01a15b5b516d917e363c66fce7",
+    previous_manifest:"aa6cb0c7ff507896a6a876ca79e9e88d5ee1e5b2"};
+  for(const[k,v]of Object.entries(expected))if(pins[k]?.blob!==v)throw Error("wrong selected pin "+k);
+  if(old.targets[0].source.blob!=="781322f2fb92f211f3c5f47a231c8102110fa31f")throw Error("wrong old source");
+  const byPath=new Map();for(const p of [...checkpointBindings,...extraBindings]){
+    if(byPath.has(p.path)&&!eq(byPath.get(p.path),p))throw Error("immutable binding collision "+p.path);
+    byPath.set(p.path,clone(p));
+  }
+  byPath.set(gate+"dependency-carriers.json",{...clone(pins.READY),path:gate+"dependency-carriers.json"});
+  for(const path of cyclePaths)byPath.delete(path);
+  const M=clone(old);M.files=[...byPath.values()].sort((a,b)=>a.path.localeCompare(b.path));
+  const operations=[];
+  function edit(path,value){
+    let a=M,b=old;for(const k of path.slice(0,-1)){a=a[k];b=b[k];}
+    const k=path.at(-1),had=Object.hasOwn(b,k);if(had&&eq(b[k],value))return;
+    operations.push({path,before_exists:had,...(had?{before:clone(b[k])}:{}),after:clone(value)});
+    a[k]=clone(value);
+  }
+  edit(["targets",0,"source"],pins.source);
+  for(const[k,v]of[
+    ["actual_parent_commit",pins.parent_commit],["actual_parent_tree",pins.parent_tree],
+    ["source_inventory",pins.inventory],["source_inventory_conservation",pins.inventory_conservation],
+    ["current_control_fragments",pins.controls],["selected_READY",pins.READY],
+    ["READY_conservation",pins.READY_conservation],["independent_DATA",pins.DATA_peer],
+    ["independent_source_assembly",pins.DATA_peer],["independent_control_delta",pins.DATA_peer],
+    ["changed_source_independent",pins.source_peer],
+    ["source_reviews",[...old.provenance.source_reviews,clone(pins.source_peer)]],
+    ["selected_workflow_template",pins.workflow_template],
+    ["source_checkpoint",pins.checkpoint],["source_checkpoint_commit",pins.checkpoint_commit],
+    ["source_checkpoint_publication",pins.checkpoint_publication],["build_program",pins.builder]
+  ])edit(["provenance",k],v);
+  edit(["provenance","carry_case_retry"],{
+    schema:"p196-r94-carry-R2-after-measured-first-source-failure-v1",
+    previous_executed_manifest:pins.previous_manifest,
+    previous_executed_candidate:"50e76d3c8fd763e7169ef995010cec3650e4d066",
+    previous_executed_tree:"6786e87bdb0ab05053dda0728698552dfda824d2",
+    original_failure:pins.failure,original_metadata_peer:pins.failure_peer,
+    original_log_closure:pins.closure,old_original_endpoint:"CLOSED1",
+    old_proof_processes:1,old_acceptances:0,old_replays:0,old_axiom_audits:0,
+    failed_source:clone(old.targets[0].source),unattempted_suffix:old.targets.slice(1).map(x=>x.module),
+    new_original_endpoint:"UNREQUESTED0",repaired_source:pins.source,
+    exact_private_body_repair:pins.repair,genuine_source_review:pins.source_peer,
+    full_public_types_and_audits_unchanged:true,
+    sorted33_root_order_unchanged:true,original226_descriptors_unchanged:true,
+    runner_and_registry_unchanged:true,runtime_unchanged:true,
+    current_DATA_peer:pins.DATA_peer,current_workflow_template:pins.workflow_template,
+    exact_workflow_one_watch_repair:pins.workflow_repair,
+    historical_provenance_fields_preserved:true,actual_retry_parent:{commit:pins.parent_commit,tree:pins.parent_tree},
+    native_result:null,p196:"UNDECIDED"
+  });
+  edit(["evidence_publication","original_packet_review"],
+    old.evidence_publication.original_packet_review+
+    " Sorted run52172611111/job161331022185 passed preflight/import/toolchain/checker setup but failed its first Lean source at123:24. The original is permanently CLOSED1; one compile ran, zero modules were accepted, and thirteen modules were unattempted. This successor changes only that private scalar proof body by explicitly splitting the second bounded carry, plus exact source/provenance/watch joins. It preserves all public types/audits, the sorted33 policy, all226 originals, runner, registry and resource limits.");
+  const oldFiles=new Map(old.files.map(p=>[p.path,p])),fileDelta=[];
+  for(const path of [...new Set([...oldFiles.keys(),...byPath.keys()])].sort((a,b)=>a.localeCompare(b))){
+    const before=oldFiles.get(path)??null,after=byPath.get(path)??null;
+    if(!eq(before,after))fileDelta.push({path,before,after});
+  }
+  const inverse=clone(M),inverseFiles=new Map(inverse.files.map(p=>[p.path,p]));
+  for(const op of fileDelta.slice().reverse()){
+    if(!eq(inverseFiles.get(op.path)??null,op.after))throw Error("file inverse "+op.path);
+    if(op.before===null)inverseFiles.delete(op.path);else inverseFiles.set(op.path,clone(op.before));
+  }
+  inverse.files=[...inverseFiles.values()].sort((a,b)=>a.path.localeCompare(b.path));
+  for(const op of operations.slice().reverse()){
+    let obj=inverse;for(const k of op.path.slice(0,-1))obj=obj[k];
+    const k=op.path.at(-1);if(!eq(obj[k],op.after))throw Error("field inverse "+op.path.join("."));
+    if(op.before_exists)obj[k]=clone(op.before);else delete obj[k];
+  }
+  if(!eq(inverse,old))throw Error("full old manifest inverse");
+  for(const k of Object.keys(old).filter(k=>!["files","provenance","evidence_publication","targets"].includes(k)))
+    if(!eq(M[k],old[k]))throw Error("protected top-level "+k);
+  const restoredTargets=clone(M.targets);restoredTargets[0].source=clone(old.targets[0].source);
+  if(!eq(restoredTargets,old.targets))throw Error("target change outside source pin");
+  for(const t of [...M.targets,...M.pending_later_targets])
+    for(const k of ["source","audit"])if(!eq(byPath.get(t[k].path),t[k]))throw Error("source/audit binding "+t.module);
+  for(const path of [gate+"run_gate.py",gate+"target-registry.json"])
+    if(!eq(byPath.get(path),oldFiles.get(path)))throw Error("runner or registry changed");
+  for(const p of pins.extra_manifest_pins)if(!eq(byPath.get(p.path),p))throw Error("missing exact new artifact "+p.path);
+  return{manifest:M,operations,file_delta:fileDelta,cycle_paths:cyclePaths,
+    inverse_matches_previous_manifest:true,only_fresh_source_body_changed:true};
+}
