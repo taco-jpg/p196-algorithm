@@ -1,0 +1,22 @@
+(function buildRemaining9ByteMetadata(){
+ const H=eval(load("i16:hash_helpers_source"))(),plan=load("n9intake:plan").data,state=load("n9intake:state").data,master=load("n9intake:META:bc03349425ab89b2c363d5aacac54d9368860353"),publication=load("n9intake:META:15ecde900b96830c27918d65e9d2ee52a3b18143");
+ const dir="research/results/d13-query22-c0-remaining9-nine-tail-source02-control02-run52059279460",artifacts={},bare=p=>({blob:p.blob,sha256:p.sha256,bytes:p.bytes});
+ function artifact(name,data){const text=JSON.stringify(data,null,2)+"\n",pin={path:dir+"/"+name,...H.pinText(text)};artifacts[name]={data,text,pin};return pin;}
+ if(!state.closed||JSON.stringify(state.original_acquisition_counts)!==JSON.stringify({log:1,carrier:2,decode:2}))throw Error("original custody not closed");
+ const records={};
+ for(const row of load("n9intake:ORIGINAL_TREE_ROWS")){
+  const ci=state.targets.findIndex(t=>t.carrier.identity?.blob===row.blob),identity=ci>=0?load("n9intake:carrier"+ci+":identity"):load("n9intake:META:"+row.blob+"_identity");
+  if(!identity||identity.blob!==row.blob||identity.bytes!==row.bytes)throw Error("original identity missing "+row.relative);
+  records[row.relative]={path:dir+"/original/"+row.relative,...bare(identity),original_path:row.path,verification:ci>=0?"Original new carrier acquired and decoded exactly once; encoded/gzip/object identities, CRC, and exact extent pass.":"Preserved exact saved bytes; authenticated metadata only."};
+ }
+ const rawInventory=artifact("RAW_INVENTORY.json",{schema:"p196.saved-original-record-inventory.v1",status:"EXACT_66_ORIGINAL_PATHS",source_commit:state.candidate,receipt_commit:load("n9intake:RECEIPT"),record_count:Object.keys(records).length,unique_blob_count:new Set(Object.values(records).map(x=>x.blob)).size,records,original_acquisition_counts:state.original_acquisition_counts});
+ const byteEntries=[],bytePins=[];
+ for(let i=0;i<2;i++){
+  const t=state.targets[i],v=load("n9intake:byte"+i),pub=publication.published[t.module],spec=plan.source_records[i];
+  const entry={schema:"p196.original-object-byte-intake.v3",status:"PASS",index:i,module:t.module,source_commit:state.candidate,receipt_commit:load("n9intake:RECEIPT"),run_id:state.run_id,job_id:state.job_id,run_attempt:1,carrier:t.carrier.identity,carrier_first_response:t.carrier.first_response,carrier_consumed_guard:t.carrier.consumed_guard,decode_consumed_guard:t.decode.consumed_guard,decoder:plan.decoder_contract_locator.source,expected:{gzip_sha256:pub.gzip_sha256,gzip_bytes:pub.gzip_bytes,object_sha256:pub.object_sha256,object_bytes:pub.object_bytes},observed:{gzip_sha256:v.data.gzip.sha256,gzip_bytes:v.data.gzip.bytes,object_sha256:v.data.object.sha256,object_bytes:v.data.object.bytes,gzip_crc32:v.data.crc32,deflate_symbols:v.data.deflate_symbols,gzip_header_mtime_zero:v.data.gzip.mtime_zero,gzip_crc_isize_and_deflate_extent_verified:true},source_sha256:spec.source.sha256,source_bytes:spec.source.bytes,source_original_identity_unchanged:true,carrier_requests:t.carrier.invocations,decode_invocations:t.decode.invocations,old_object_acquisitions:0,proof_calls:0,native_calls:0,query_calls:0,decoded_binary_artifact_saved:false,encoded_carrier_reuse_only:true,original_preserved_byte_receipt:v.pin,qualification:"Metadata-only schema projection of the preserved once-only byte receipt; no second acquisition or decoder invocation."};
+  byteEntries.push(entry);bytePins.push(artifact("BYTE_TARGET"+i+".json",entry));
+ }
+ const byte={schema:"p196.original-object-byte-custody-aggregate.v3",status:"PASS_CLOSED_ORIGINAL_BYTES",run_id:state.run_id,run_attempt:1,job_id:state.job_id,source_commit:state.candidate,receipt_commit:load("n9intake:RECEIPT"),entries:byteEntries,individual_receipts:bytePins,accepted_targets:master.completed_targets,total_new_object_bytes:byteEntries.reduce((n,x)=>n+x.observed.object_bytes,0),original_log_requests:1,original_carrier_requests:2,original_decode_invocations:2,old_objects_acquired:0,old_objects_decoded:0,intake_compiler_calls:0,intake_replay_calls:0,intake_query_calls:0,all_budgets_closed:true,decoder:plan.decoder_contract_locator.source,encoded_carrier_reuse_only:true,decoded_binary_artifact_saved:false,decoder_contract_qualification:"Two consumed decoder guards and two preserved original results establish actual once-only byte checks. The v3 entries are metadata schema projections only."};
+ const bytePin=artifact("BYTE_INTAKE.json",byte);
+ return {dir,artifacts,records,rawInventory,byteEntries,bytePins,byte,bytePin};
+})

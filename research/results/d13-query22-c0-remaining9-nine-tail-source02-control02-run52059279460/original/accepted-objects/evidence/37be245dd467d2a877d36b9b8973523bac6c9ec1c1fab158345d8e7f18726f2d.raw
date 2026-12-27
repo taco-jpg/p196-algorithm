@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22C0SevenEleventhRefinement
+#print axioms UniformSixRelaxationProbe.Query22C0SevenEleventhRefinement.seven_eleventh_refinement_core
+#print axioms UniformSixRelaxationProbe.Query22C0SevenEleventhRefinement.observed_c0_seven_eleventh_refinement
