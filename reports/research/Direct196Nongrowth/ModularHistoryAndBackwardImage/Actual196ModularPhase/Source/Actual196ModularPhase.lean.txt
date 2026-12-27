@@ -1,0 +1,141 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Exact modular necessities for the original196 orbit and the SAME ancestor X(t-12).
+The concrete modular certificate does not assert actual196 reachability.
+-/
+namespace P196.Direct196Nongrowth.Actual196ModularPhase
+open DecimalDigits FoldedDecimal
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def nineResidue (t : Nat) : Nat :=
+  match t % 6 with
+  | 0 => 7
+  | 1 => 5
+  | 2 => 1
+  | 3 => 2
+  | 4 => 4
+  | _ => 8
+
+def ninetyNineResidue (t : Nat) : Nat :=
+  match t % 6 with
+  | 0 => 88
+  | 1 => 77
+  | 2 => 55
+  | 3 => 11
+  | 4 => 22
+  | _ => 44
+
+private theorem nine_residue_next (t : Nat) :
+    nineResidue (t+1) = (2*nineResidue t) % 9 := by
+  have hCases : t%6=0 ∨ t%6=1 ∨ t%6=2 ∨
+      t%6=3 ∨ t%6=4 ∨ t%6=5 := by omega
+  have hNext : (t+1)%6 = (t%6+1)%6 := by omega
+  rcases hCases with h | h | h | h | h | h
+  all_goals simp [nineResidue,hNext,h]
+
+theorem actual196_residue_nine (t : Nat) :
+    Lychrel196.orbit 196 t % 9 = nineResidue t := by
+  induction t with
+  | zero => decide
+  | succ t ih =>
+      change Lychrel196.step (Lychrel196.orbit 196 t) % 9 =
+        nineResidue (t+1)
+      rw [Lychrel196.step_mod9, Nat.mul_mod, ih]
+      exact (nine_residue_next t).symm
+
+theorem late_actual196_residue_ninety_nine (t : Nat) (ht : 6≤t) :
+    Lychrel196.orbit 196 t % 99 = ninetyNineResidue t := by
+  have hNine : (Lychrel196.orbit 196 t % 99) % 9 = nineResidue t := by
+    rw [Nat.mod_mod_of_dvd _ (by decide : 9 ∣ 99)]
+    exact actual196_residue_nine t
+  have hEleven : (Lychrel196.orbit 196 t % 99) % 11 = 0 := by
+    rw [Nat.mod_mod_of_dvd _ (by decide : 11 ∣ 99)]
+    exact AstraModular.orbit_mod11_eq_zero_of_six_le 196 t (by decide) ht
+  have hBound : Lychrel196.orbit 196 t % 99 < 99 :=
+    Nat.mod_lt _ (by decide)
+  have hCases : t%6=0 ∨ t%6=1 ∨ t%6=2 ∨
+      t%6=3 ∨ t%6=4 ∨ t%6=5 := by omega
+  rcases hCases with h | h | h | h | h | h
+  all_goals simp only [nineResidue,h] at hNine
+  all_goals simp only [ninetyNineResidue,h]
+  all_goals omega
+
+theorem actual_X_modular_transport
+    (t : Nat) (x : Nat → Nat) (T : Nat)
+    (hx : Canonical (Lychrel196.orbit 196 (t-12)) x T)
+    (ht : 18≤t) :
+    value x T % 9 = nineResidue t ∧
+    value x T % 11 = 0 ∧
+    value x T % 99 = ninetyNineResidue t ∧
+    value (columnSum x T) T % 9 = nineResidue (t+1) ∧
+    value (columnSum x T) T % 11 = 0 ∧
+    value (columnSum x T) T % 99 = ninetyNineResidue (t+1) := by
+  have hPhase : (t-12)%6=t%6 := by omega
+  have hFollowingPhase : (t-11)%6=(t+1)%6 := by omega
+  have hX9 := actual196_residue_nine (t-12)
+  have hX99 := late_actual196_residue_ninety_nine (t-12) (by omega)
+  have hX11 := AstraModular.orbit_mod11_eq_zero_of_six_le
+    196 (t-12) (by decide) (by omega)
+  have hStep := step_eq_word_value
+    (Lychrel196.orbit 196 (t-12)) x (columnSum x T) T hx (fun _ _ => rfl)
+  have hFold : value (columnSum x T) T =
+      Lychrel196.orbit 196 (t-11) := by
+    rw [← hStep]
+    change Lychrel196.orbit 196 ((t-12)+1) =
+      Lychrel196.orbit 196 (t-11)
+    rw [show (t-12)+1=t-11 by omega]
+  have hFold9 := actual196_residue_nine (t-11)
+  have hFold99 := late_actual196_residue_ninety_nine (t-11) (by omega)
+  have hFold11 := AstraModular.orbit_mod11_eq_zero_of_six_le
+    196 (t-11) (by decide) (by omega)
+  refine ⟨?_,?_,?_,?_,?_,?_⟩
+  · rw [hx.2.2.2]
+    simpa only [nineResidue,hPhase] using hX9
+  · rw [hx.2.2.2]
+    exact hX11
+  · rw [hx.2.2.2]
+    simpa only [ninetyNineResidue,hPhase] using hX99
+  · rw [hFold]
+    simpa only [nineResidue,hFollowingPhase] using hFold9
+  · rw [hFold]
+    exact hFold11
+  · rw [hFold]
+    simpa only [ninetyNineResidue,hFollowingPhase] using hFold99
+
+theorem finite_seed_actual_time_phase
+    (t : Nat) (ht : 12≤t)
+    (hX : Lychrel196.orbit 196 (t-12) =
+      10320040000990739990059949959) :
+    t % 6 = 0 := by
+  have hNine := actual196_residue_nine (t-12)
+  rw [hX] at hNine
+  have hSeed : 10320040000990739990059949959 % 9 = 7 := by decide
+  rw [hSeed] at hNine
+  have hCases : (t-12)%6=0 ∨ (t-12)%6=1 ∨ (t-12)%6=2 ∨
+      (t-12)%6=3 ∨ (t-12)%6=4 ∨ (t-12)%6=5 := by omega
+  rcases hCases with h | h | h | h | h | h
+  · omega
+  · simp [nineResidue,h] at hNine
+  · simp [nineResidue,h] at hNine
+  · simp [nineResidue,h] at hNine
+  · simp [nineResidue,h] at hNine
+  · simp [nineResidue,h] at hNine
+
+theorem finite_history_modular_values :
+    ([10320040000990739990059949959,106315035010984449890063952260,168574395109928938900594465861,337138890119768768802187941722,564288671328636636713286773455,1118666353646273273536463655920,1414229999999997000000000324031,2718460000000004999999999548172,5436919999999999000000000196344,9873830000000008999999999392689,19736770000000006999999999776478,107204569999999967000000007540269,1069250270000000736999999972942970] : List Nat).map (fun n => n % 3) = [1,2,1,2,1,2,1,2,1,2,1,2,1] ∧
+    ([10320040000990739990059949959,106315035010984449890063952260,168574395109928938900594465861,337138890119768768802187941722,564288671328636636713286773455,1118666353646273273536463655920,1414229999999997000000000324031,2718460000000004999999999548172,5436919999999999000000000196344,9873830000000008999999999392689,19736770000000006999999999776478,107204569999999967000000007540269,1069250270000000736999999972942970] : List Nat).map (fun n => n % 9) = [7,5,1,2,4,8,7,5,1,2,4,8,7] ∧
+    ([10320040000990739990059949959,106315035010984449890063952260,168574395109928938900594465861,337138890119768768802187941722,564288671328636636713286773455,1118666353646273273536463655920,1414229999999997000000000324031,2718460000000004999999999548172,5436919999999999000000000196344,9873830000000008999999999392689,19736770000000006999999999776478,107204569999999967000000007540269,1069250270000000736999999972942970] : List Nat).map (fun n => n % 11) = [0,0,0,0,0,0,0,0,0,0,0,0,0] ∧
+    ([10320040000990739990059949959,106315035010984449890063952260,168574395109928938900594465861,337138890119768768802187941722,564288671328636636713286773455,1118666353646273273536463655920,1414229999999997000000000324031,2718460000000004999999999548172,5436919999999999000000000196344,9873830000000008999999999392689,19736770000000006999999999776478,107204569999999967000000007540269,1069250270000000736999999972942970] : List Nat).map (fun n => n % 99) = [88,77,55,11,22,44,88,77,55,11,22,44,88] := by
+  decide
+
+#print axioms actual196_residue_nine
+#print axioms late_actual196_residue_ninety_nine
+#print axioms actual_X_modular_transport
+#print axioms finite_seed_actual_time_phase
+#print axioms finite_history_modular_values
+end P196.Direct196Nongrowth.Actual196ModularPhase

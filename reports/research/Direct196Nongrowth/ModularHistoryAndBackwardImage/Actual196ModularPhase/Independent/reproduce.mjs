@@ -1,0 +1,18 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {createHash} from "node:crypto";
+const root=path.resolve(process.argv[2]||path.dirname(fileURLToPath(import.meta.url)));
+const read=n=>fs.readFileSync(path.join(root,n),"utf8");
+const pin=s=>{const b=Buffer.from(s,"utf8");return {bytes:b.length,sha256:createHash("sha256").update(b).digest("hex"),git_blob:createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex")};};
+const eq=(a,b,n)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(n);};
+const code=read("independent_review.js"),input=read("INPUTS.json");
+eq(pin(code),{"bytes":22319,"sha256":"6a2733d7822beeca92feaedc0fb61e182fed20248f96bb4e9440db8feecfc003","git_blob":"6a6bc09889a45f495d06315f0b15236ccd43872b"},"checker identity");
+eq(pin(input),{"bytes":366150,"sha256":"9bf9f9e8c9b0adfcd0bb2bf7c1f6d3f37f6e65246f49c28216c90c64308ccf2d","git_blob":"c16bb2807e52bdf20d99f218d4fef2e1d050acd1"},"input identity");
+const review=new Function(code+"\nreturn review;")();
+const first=JSON.stringify(review(JSON.parse(input)),null,2)+"\n";
+const second=JSON.stringify(review(JSON.parse(input)),null,2)+"\n";
+if(first!==second)throw Error("two independent reports differ");
+eq(pin(first),{"bytes":49078,"sha256":"e464a065b52ede663773e92eef5e0f3086037d859001508677aa4cf2f56c8ec3","git_blob":"516fa8cf02e12dde70c9d7dc56f88facd1bb676d"},"whole expected report");
+fs.writeFileSync(path.join(root,"REVIEW.json"),first);
+console.log(JSON.stringify({status:"PASS_SOURCE_API_MATH_ONLY",checks:282,findings:16,two_whole_reports_identical:true,native:0},null,2));

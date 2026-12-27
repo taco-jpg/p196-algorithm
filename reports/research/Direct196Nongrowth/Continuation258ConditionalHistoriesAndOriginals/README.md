@@ -242,3 +242,8 @@ Previous42b279 actualcompare101paths99added/2modified, freshref, wholemanifest å
 
 
 Pre-freeze additions: finite-word residue source independent201/13; the new finite seed passes mod3=1/mod9=7/mod99=88 with fulltrace88,77,55,11,22,44,88,77,55,11,22,44,88. Exact actual196 time-phase application å’Œ finite Lean certificate remain in progress. Direct now investigates later SAMEactual rows after Q rather than assuming the initial non-nine-prefix interface gap persists forever.
+
+
+## Modular history and reverse-add ancestry
+
+Current research checkpoint: `../ModularHistoryAndBackwardImage/`. Finite mod99 full3 has independent586; actual196 modular phase full5 has independent282; deterministic actual cascade full4 has independent338. The new fixed-word inverse trace empties at column8 in both width cases. Its first-six Lean supplier is author123 with independent review active; the generic9 obstruction and actual196 bridge are being completed. No new native acceptance is asserted. Read CURRENT_PROGRESS v23 for exact source, reproduction, and ownership pins.

@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+const [inputPath,checkerPath,expectedPath,outputPath='REPLAY.json']=process.argv.slice(2);
+if(!inputPath||!checkerPath||!expectedPath) throw new Error('Usage: node reproduce.mjs INPUTS.json check_source.js AUTHOR_REPORT.json REPLAY.json');
+const input=JSON.parse(fs.readFileSync(inputPath,'utf8'));
+const code=fs.readFileSync(checkerPath,'utf8');
+const report=new Function(code+'\nreturn review;')()(input);
+const raw=JSON.stringify(report,null,2)+'\n';
+fs.writeFileSync(outputPath,raw);
+if(raw!==fs.readFileSync(expectedPath,'utf8')) throw new Error('Complete report differs');
+console.log(JSON.stringify({whole_report_exact:true,passed:report.passed,findings:report.findings_count,native:false}));

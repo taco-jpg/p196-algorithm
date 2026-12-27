@@ -1,0 +1,408 @@
+import P196.Foundations.LychrelDigitSums
+
+/-! SOURCE_ONLY_UNCOMPILED. A deterministic four-step outer-prefix transport.
+All clocks are derived from the same actual folded row. The input small
+fifth column is available from the preceding Q cascade. No selected exit,
+uniform smallness, actual196 occurrence or recurrence is claimed. -/
+namespace P196.Direct196Nongrowth.FourNinesSmallFifthForward
+open DecimalDigits FoldedDecimal DecimalZeroGap
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem ng_emission (q : Nat → Nat) (L i : Nat)
+    (hng : carry q L = 0) :
+    nextColumns q L i = output q i + backOutput q L i := by
+  simp only [nextColumns, hng, if_true, columnSum, reflected, backOutput]
+
+private theorem ng_relation (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hng : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i+1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i+1) := by
+  have ef := column_equation q i
+  have eb := back_column_equation q L i ha.2.2.2.1 hi
+  have ee := ng_emission q L i hng
+  omega
+
+private theorem low_bounds (q : Nat → Nat) (i : Nat) :
+    10 * carry q (i+1) ≤ q i + carry q i ∧
+    q i + carry q i ≤ 10 * carry q (i+1) + 9 := by
+  have he := column_equation q i
+  have ho := output_bounded q i
+  omega
+
+private theorem back_bounds (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    10 * backCarry q L i ≤ q i + backCarry q L (i+1) ∧
+    q i + backCarry q L (i+1) ≤ 10 * backCarry q L i + 9 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have ho := output_bounded q (L-1-i)
+  change backOutput q L i ≤ 9 at ho
+  omega
+
+private theorem low_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i ≤ L) : carry q i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 i hi
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 (L-i) (Nat.sub_le _ _)
+
+private theorem small_column_carries
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hi : i < L) (hSmall : q i ≤ 8) :
+    carry q (i+1)=0 ∧ backCarry q L i=0 := by
+  have hLow := low_bounds q i
+  have hBack := back_bounds q L i hq hi
+  have hLowBit := low_bit q L i hq (Nat.le_of_lt hi)
+  have hBackBit := back_bit q L (i+1) hq
+  constructor <;> omega
+
+private theorem large_column_carries
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hi : i < L) (hLarge : 10 ≤ q i) :
+    carry q (i+1)=1 ∧ backCarry q L i=1 := by
+  have hLow := low_bounds q i
+  have hBack := back_bounds q L i hq hi
+  have hLowBit := low_bit q L i hq (Nat.le_of_lt hi)
+  have hBackBit := back_bit q L (i+1) hq
+  have hBound : q i ≤ 18 := hq.2.2.1 i hi
+  constructor <;> omega
+
+private theorem cascade_growth_relation
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hi0 : 0 < i) (hi : i < L) (hg : carry q L = 1) :
+    nextColumns q L i + 10 * (carry q (i+1) + backCarry q L (i-1)) =
+      q i + q (i-1) + carry q i + backCarry q L i := by
+  have he := next_column_overflow_interior q L i hi0 hi hq.2.2.2.1 hg
+  have hind : L-i+1 = L-(i-1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem four_nines_to_eighteens
+    (w : Nat → Nat) (N : Nat) (hw : Admissible N w) (hN : 5 ≤ N)
+    (hp : [w 0,w 1,w 2,w 3] = [9,9,9,9]) (hSmall : w 4 ≤ 8) :
+    let y := nextColumns w N
+    carry w N = 0 ∧ nextWidth w N = N ∧ Admissible N y ∧ carry y N = 1 ∧
+    [y 0,y 1,y 2,y 3] = [18,18,18,18] := by
+  let y := nextColumns w N
+  rcases List.cons.inj hp with ⟨hw0, hp⟩
+  rcases List.cons.inj hp with ⟨hw1, hp⟩
+  rcases List.cons.inj hp with ⟨hw2, hp⟩
+  have hw3 := (List.cons.inj hp).1
+  have hwl0 : carry w 0 = 0 := rfl
+  have hwc4 := small_column_carries w N 4 hw (by omega) (by omega)
+  change carry w 5 = 0 ∧ backCarry w N 4 = 0 at hwc4
+  rcases hwc4 with ⟨hwl5, hwb4⟩
+  have hwl1 : carry w 1 = 0 := by
+    have he := low_bounds w 0
+    change 10 * carry w 1 ≤ w 0 + carry w 0 ∧
+      w 0 + carry w 0 ≤ 10 * carry w 1 + 9 at he
+    rw [hw0,hwl0] at he
+    omega
+  have hwl2 : carry w 2 = 0 := by
+    have he := low_bounds w 1
+    change 10 * carry w 2 ≤ w 1 + carry w 1 ∧
+      w 1 + carry w 1 ≤ 10 * carry w 2 + 9 at he
+    rw [hw1,hwl1] at he
+    omega
+  have hwl3 : carry w 3 = 0 := by
+    have he := low_bounds w 2
+    change 10 * carry w 3 ≤ w 2 + carry w 2 ∧
+      w 2 + carry w 2 ≤ 10 * carry w 3 + 9 at he
+    rw [hw2,hwl2] at he
+    omega
+  have hwl4 : carry w 4 = 0 := by
+    have he := low_bounds w 3
+    change 10 * carry w 4 ≤ w 3 + carry w 3 ∧
+      w 3 + carry w 3 ≤ 10 * carry w 4 + 9 at he
+    rw [hw3,hwl3] at he
+    omega
+  have hwb3 : backCarry w N 3 = 0 := by
+    have he := back_bounds w N 3 hw (by omega)
+    change 10 * backCarry w N 3 ≤ w 3 + backCarry w N 4 ∧
+      w 3 + backCarry w N 4 ≤ 10 * backCarry w N 3 + 9 at he
+    rw [hw3,hwb4] at he
+    omega
+  have hwb2 : backCarry w N 2 = 0 := by
+    have he := back_bounds w N 2 hw (by omega)
+    change 10 * backCarry w N 2 ≤ w 2 + backCarry w N 3 ∧
+      w 2 + backCarry w N 3 ≤ 10 * backCarry w N 2 + 9 at he
+    rw [hw2,hwb3] at he
+    omega
+  have hwb1 : backCarry w N 1 = 0 := by
+    have he := back_bounds w N 1 hw (by omega)
+    change 10 * backCarry w N 1 ≤ w 1 + backCarry w N 2 ∧
+      w 1 + backCarry w N 2 ≤ 10 * backCarry w N 1 + 9 at he
+    rw [hw1,hwb2] at he
+    omega
+  have hwb0 : backCarry w N 0 = 0 := by
+    have he := back_bounds w N 0 hw (by omega)
+    change 10 * backCarry w N 0 ≤ w 0 + backCarry w N 1 ∧
+      w 0 + backCarry w N 1 ≤ 10 * backCarry w N 0 + 9 at he
+    rw [hw0,hwb1] at he
+    omega
+  have hwng : carry w N = 0 := by
+    change carry w N = 0 at hwb0
+    exact hwb0
+  have hy0 : y 0 = 18 := by
+    have he := ng_relation w N 0 hw (by omega) hwng
+    change y 0 + 10 * (carry w 1 + backCarry w N 0) =
+      2 * w 0 + carry w 0 + backCarry w N 1 at he
+    rw [hw0,hwl1,hwb0,hwl0,hwb1] at he
+    omega
+  have hy1 : y 1 = 18 := by
+    have he := ng_relation w N 1 hw (by omega) hwng
+    change y 1 + 10 * (carry w 2 + backCarry w N 1) =
+      2 * w 1 + carry w 1 + backCarry w N 2 at he
+    rw [hw1,hwl2,hwb1,hwl1,hwb2] at he
+    omega
+  have hy2 : y 2 = 18 := by
+    have he := ng_relation w N 2 hw (by omega) hwng
+    change y 2 + 10 * (carry w 3 + backCarry w N 2) =
+      2 * w 2 + carry w 2 + backCarry w N 3 at he
+    rw [hw2,hwl3,hwb2,hwl2,hwb3] at he
+    omega
+  have hy3 : y 3 = 18 := by
+    have he := ng_relation w N 3 hw (by omega) hwng
+    change y 3 + 10 * (carry w 4 + backCarry w N 3) =
+      2 * w 3 + carry w 3 + backCarry w N 4 at he
+    rw [hw3,hwl4,hwb3,hwl3,hwb4] at he
+    omega
+  have hww : nextWidth w N = N := by
+    unfold nextWidth
+    exact if_pos hwng
+  have hy : Admissible N y := by
+    have he := NormalizationBridge.admissible_next w N hw
+    rw [hww] at he
+    exact he
+  have hyg : carry y N = 1 :=
+    OverflowNormalizationNine.outer_large_overflow y N hy (by omega)
+  exact ⟨hwng,hww,hy,hyg,by rw [hy0,hy1,hy2,hy3]⟩
+
+private theorem eighteens_to_nine_eighteens
+    (y : Nat → Nat) (N : Nat) (hy : Admissible N y) (hN : 4 ≤ N)
+    (hp : [y 0,y 1,y 2,y 3] = [18,18,18,18]) :
+    let z := nextColumns y N
+    carry y N = 1 ∧ nextWidth y N = N+1 ∧ Admissible (N+1) z ∧
+    carry z (N+1) = 1 ∧ [z 0,z 1,z 2,z 3] = [9,18,18,18] := by
+  let z := nextColumns y N
+  rcases List.cons.inj hp with ⟨hy0, hp⟩
+  rcases List.cons.inj hp with ⟨hy1, hp⟩
+  rcases List.cons.inj hp with ⟨hy2, hp⟩
+  have hy3 := (List.cons.inj hp).1
+  have hyc0 := large_column_carries y N 0 hy (by omega) (by omega)
+  change carry y 1 = 1 ∧ backCarry y N 0 = 1 at hyc0
+  rcases hyc0 with ⟨hyl1, hyb0⟩
+  have hyc1 := large_column_carries y N 1 hy (by omega) (by omega)
+  change carry y 2 = 1 ∧ backCarry y N 1 = 1 at hyc1
+  rcases hyc1 with ⟨hyl2, hyb1⟩
+  have hyc2 := large_column_carries y N 2 hy (by omega) (by omega)
+  change carry y 3 = 1 ∧ backCarry y N 2 = 1 at hyc2
+  rcases hyc2 with ⟨hyl3, hyb2⟩
+  have hyc3 := large_column_carries y N 3 hy (by omega) (by omega)
+  change carry y 4 = 1 ∧ backCarry y N 3 = 1 at hyc3
+  rcases hyc3 with ⟨hyl4, hyb3⟩
+  have hyg : carry y N = 1 :=
+    OverflowNormalizationNine.outer_large_overflow y N hy (by omega)
+  have hz0 : z 0 = 9 := by
+    have he := next_column_overflow_outer y N (by omega) hyg
+    change z 0 + 10 * carry y 1 = y 0 + 1 at he
+    rw [hyl1,hy0] at he
+    omega
+  have hz1 : z 1 = 18 := by
+    have he := cascade_growth_relation y N 1 hy (by omega) (by omega) hyg
+    change z 1 + 10 * (carry y 2 + backCarry y N 0) =
+      y 1 + y 0 + carry y 1 + backCarry y N 1 at he
+    rw [hy1,hy0,hyl2,hyb0,hyl1,hyb1] at he
+    omega
+  have hz2 : z 2 = 18 := by
+    have he := cascade_growth_relation y N 2 hy (by omega) (by omega) hyg
+    change z 2 + 10 * (carry y 3 + backCarry y N 1) =
+      y 2 + y 1 + carry y 2 + backCarry y N 2 at he
+    rw [hy2,hy1,hyl3,hyb1,hyl2,hyb2] at he
+    omega
+  have hz3 : z 3 = 18 := by
+    have he := cascade_growth_relation y N 3 hy (by omega) (by omega) hyg
+    change z 3 + 10 * (carry y 4 + backCarry y N 2) =
+      y 3 + y 2 + carry y 3 + backCarry y N 3 at he
+    rw [hy3,hy2,hyl4,hyb2,hyl3,hyb3] at he
+    omega
+  have hwy : nextWidth y N = N+1 := by
+    unfold nextWidth
+    exact if_neg (by omega)
+  have hz : Admissible (N+1) z := by
+    have he := NormalizationBridge.admissible_next y N hy
+    rw [hwy] at he
+    exact he
+  have hzb1 : backCarry z (N+1) 1 = 1 :=
+    (large_column_carries z (N+1) 1 hz (by omega) (by omega)).2
+  have hzg : carry z (N+1) = 1 := by
+    have hb := back_bounds z (N+1) 0 hz (by omega)
+    change 10 * backCarry z (N+1) 0 ≤ z 0 + backCarry z (N+1) 1 ∧
+      z 0 + backCarry z (N+1) 1 ≤ 10 * backCarry z (N+1) 0 + 9 at hb
+    rw [hz0,hzb1] at hb
+    change carry z (N+1) = 1
+    change 10 * carry z (N+1) ≤ 10 ∧ 10 ≤ 10 * carry z (N+1) + 9 at hb
+    omega
+  exact ⟨hyg,hwy,hz,hzg,by rw [hz0,hz1,hz2,hz3]⟩
+
+private theorem nine_eighteens_to_ten_eight
+    (z : Nat → Nat) (N : Nat) (hz : Admissible N z) (hN : 4 ≤ N)
+    (hp : [z 0,z 1,z 2,z 3] = [9,18,18,18]) (hzg : carry z N = 1) :
+    let a := nextColumns z N
+    nextWidth z N = N+1 ∧ Admissible (N+1) a ∧
+    carry a (N+1) = 1 ∧ [a 0,a 1,a 2,a 3] = [10,8,18,18] := by
+  let a := nextColumns z N
+  rcases List.cons.inj hp with ⟨hz0, hp⟩
+  rcases List.cons.inj hp with ⟨hz1, hp⟩
+  rcases List.cons.inj hp with ⟨hz2, hp⟩
+  have hz3 := (List.cons.inj hp).1
+  have hzl0 : carry z 0 = 0 := rfl
+  have hzl1 : carry z 1 = 0 := by
+    have he := low_bounds z 0
+    change 10 * carry z 1 ≤ z 0 + carry z 0 ∧
+      z 0 + carry z 0 ≤ 10 * carry z 1 + 9 at he
+    rw [hz0,hzl0] at he
+    omega
+  have hzc1 := large_column_carries z N 1 hz (by omega) (by omega)
+  change carry z 2 = 1 ∧ backCarry z N 1 = 1 at hzc1
+  rcases hzc1 with ⟨hzl2, hzb1⟩
+  have hzc2 := large_column_carries z N 2 hz (by omega) (by omega)
+  change carry z 3 = 1 ∧ backCarry z N 2 = 1 at hzc2
+  rcases hzc2 with ⟨hzl3, hzb2⟩
+  have hzc3 := large_column_carries z N 3 hz (by omega) (by omega)
+  change carry z 4 = 1 ∧ backCarry z N 3 = 1 at hzc3
+  rcases hzc3 with ⟨hzl4, hzb3⟩
+  have hzb0 : backCarry z N 0 = 1 := by
+    change carry z N = 1
+    exact hzg
+  have ha0 : a 0 = 10 := by
+    have he := next_column_overflow_outer z N (by omega) hzg
+    change a 0 + 10 * carry z 1 = z 0 + 1 at he
+    rw [hzl1,hz0] at he
+    omega
+  have ha1 : a 1 = 8 := by
+    have he := cascade_growth_relation z N 1 hz (by omega) (by omega) hzg
+    change a 1 + 10 * (carry z 2 + backCarry z N 0) =
+      z 1 + z 0 + carry z 1 + backCarry z N 1 at he
+    rw [hz1,hz0,hzl2,hzb0,hzl1,hzb1] at he
+    omega
+  have ha2 : a 2 = 18 := by
+    have he := cascade_growth_relation z N 2 hz (by omega) (by omega) hzg
+    change a 2 + 10 * (carry z 3 + backCarry z N 1) =
+      z 2 + z 1 + carry z 2 + backCarry z N 2 at he
+    rw [hz2,hz1,hzl3,hzb1,hzl2,hzb2] at he
+    omega
+  have ha3 : a 3 = 18 := by
+    have he := cascade_growth_relation z N 3 hz (by omega) (by omega) hzg
+    change a 3 + 10 * (carry z 4 + backCarry z N 2) =
+      z 3 + z 2 + carry z 3 + backCarry z N 3 at he
+    rw [hz3,hz2,hzl4,hzb2,hzl3,hzb3] at he
+    omega
+  have hwz : nextWidth z N = N+1 := by
+    unfold nextWidth
+    exact if_neg (by omega)
+  have ha : Admissible (N+1) a := by
+    have he := NormalizationBridge.admissible_next z N hz
+    rw [hwz] at he
+    exact he
+  have hag : carry a (N+1) = 1 :=
+    OverflowNormalizationNine.outer_large_overflow a (N+1) ha (by omega)
+  exact ⟨hwz,ha,hag,by rw [ha0,ha1,ha2,ha3]⟩
+
+private theorem ten_eight_to_one_nine
+    (a : Nat → Nat) (N : Nat) (ha : Admissible N a) (hN : 4 ≤ N)
+    (hp : [a 0,a 1,a 2,a 3] = [10,8,18,18]) :
+    let p := nextColumns a N
+    carry a N = 1 ∧ nextWidth a N = N+1 ∧ Admissible (N+1) p ∧
+    carry p (N+1) = 0 ∧ nextWidth p (N+1) = N+1 ∧
+    [p 0,p 1,p 2,p 3] = [1,9,17,18] := by
+  let p := nextColumns a N
+  rcases List.cons.inj hp with ⟨ha0, hp⟩
+  rcases List.cons.inj hp with ⟨ha1, hp⟩
+  rcases List.cons.inj hp with ⟨ha2, hp⟩
+  have ha3 := (List.cons.inj hp).1
+  have hac0 := large_column_carries a N 0 ha (by omega) (by omega)
+  change carry a 1 = 1 ∧ backCarry a N 0 = 1 at hac0
+  rcases hac0 with ⟨hal1, hab0⟩
+  have hac1 := small_column_carries a N 1 ha (by omega) (by omega)
+  change carry a 2 = 0 ∧ backCarry a N 1 = 0 at hac1
+  rcases hac1 with ⟨hal2, hab1⟩
+  have hac2 := large_column_carries a N 2 ha (by omega) (by omega)
+  change carry a 3 = 1 ∧ backCarry a N 2 = 1 at hac2
+  rcases hac2 with ⟨hal3, hab2⟩
+  have hac3 := large_column_carries a N 3 ha (by omega) (by omega)
+  change carry a 4 = 1 ∧ backCarry a N 3 = 1 at hac3
+  rcases hac3 with ⟨hal4, hab3⟩
+  have hag : carry a N = 1 :=
+    OverflowNormalizationNine.outer_large_overflow a N ha (by omega)
+  have hp0 : p 0 = 1 := by
+    have he := next_column_overflow_outer a N (by omega) hag
+    change p 0 + 10 * carry a 1 = a 0 + 1 at he
+    rw [hal1,ha0] at he
+    omega
+  have hp1 : p 1 = 9 := by
+    have he := cascade_growth_relation a N 1 ha (by omega) (by omega) hag
+    change p 1 + 10 * (carry a 2 + backCarry a N 0) =
+      a 1 + a 0 + carry a 1 + backCarry a N 1 at he
+    rw [ha1,ha0,hal2,hab0,hal1,hab1] at he
+    omega
+  have hp2 : p 2 = 17 := by
+    have he := cascade_growth_relation a N 2 ha (by omega) (by omega) hag
+    change p 2 + 10 * (carry a 3 + backCarry a N 1) =
+      a 2 + a 1 + carry a 2 + backCarry a N 2 at he
+    rw [ha2,ha1,hal3,hab1,hal2,hab2] at he
+    omega
+  have hp3 : p 3 = 18 := by
+    have he := cascade_growth_relation a N 3 ha (by omega) (by omega) hag
+    change p 3 + 10 * (carry a 4 + backCarry a N 2) =
+      a 3 + a 2 + carry a 3 + backCarry a N 3 at he
+    rw [ha3,ha2,hal4,hab2,hal3,hab3] at he
+    omega
+  have hwa : nextWidth a N = N+1 := by
+    unfold nextWidth
+    exact if_neg (by omega)
+  have hp : Admissible (N+1) p := by
+    have he := NormalizationBridge.admissible_next a N ha
+    rw [hwa] at he
+    exact he
+  have hpng : carry p (N+1) = 0 :=
+    NormalizationBridge.outer_small_no_overflow p (N+1) hp (by omega)
+  have hwp : nextWidth p (N+1) = N+1 := by
+    unfold nextWidth
+    exact if_pos hpng
+  exact ⟨hag,hwa,hp,hpng,hwp,by rw [hp0,hp1,hp2,hp3]⟩
+
+theorem physical_four_nines_small_fifth_forward
+    (w : Nat → Nat) (N : Nat) (hw : Admissible N w) (hN : 5 ≤ N)
+    (hPrefix : [w 0,w 1,w 2,w 3] = [9,9,9,9]) (hSmall : w 4 ≤ 8) :
+    let y := nextColumns w N
+    let z := nextColumns y N
+    let a := nextColumns z (N+1)
+    let p := nextColumns a (N+2)
+    carry w N = 0 ∧ nextWidth w N = N ∧
+    Admissible N y ∧ carry y N = 1 ∧ nextWidth y N = N+1 ∧
+    Admissible (N+1) z ∧ carry z (N+1) = 1 ∧ nextWidth z (N+1) = N+2 ∧
+    Admissible (N+2) a ∧ carry a (N+2) = 1 ∧ nextWidth a (N+2) = N+3 ∧
+    Admissible (N+3) p ∧ carry p (N+3) = 0 ∧ nextWidth p (N+3) = N+3 ∧
+    [y 0,y 1,y 2,y 3] = [18,18,18,18] ∧
+    [z 0,z 1,z 2,z 3] = [9,18,18,18] ∧
+    [a 0,a 1,a 2,a 3] = [10,8,18,18] ∧
+    [p 0,p 1,p 2,p 3] = [1,9,17,18] := by
+  let y := nextColumns w N
+  let z := nextColumns y N
+  let a := nextColumns z (N+1)
+  obtain ⟨hwng,hww,hy,_hyg,hYP⟩ :=
+    four_nines_to_eighteens w N hw hN hPrefix hSmall
+  obtain ⟨hyg,hwy,hz,hzg,hZP⟩ :=
+    eighteens_to_nine_eighteens y N hy (by omega) hYP
+  obtain ⟨hwz,ha,_hag,hAP⟩ :=
+    nine_eighteens_to_ten_eight z (N+1) hz (by omega) hZP hzg
+  obtain ⟨hag,hwa,hp,hpng,hwp,hPP⟩ :=
+    ten_eight_to_one_nine a (N+2) ha (by omega) hAP
+  exact ⟨hwng,hww,hy,hyg,hwy,hz,hzg,hwz,ha,hag,hwa,hp,hpng,hwp,hYP,hZP,hAP,hPP⟩
+
+#print axioms physical_four_nines_small_fifth_forward
+end P196.Direct196Nongrowth.FourNinesSmallFifthForward
