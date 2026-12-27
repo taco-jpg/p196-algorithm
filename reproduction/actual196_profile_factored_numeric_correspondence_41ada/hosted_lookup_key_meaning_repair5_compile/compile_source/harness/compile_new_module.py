@@ -35,7 +35,7 @@ def protected_snapshot(target):
     for p in (BASE/"P196/FoldedDFAMonitor/AnchoredReachableOrder").glob("*"):
         if p.suffix in {".lean",".olean"} and p != target.with_suffix(".olean"):checked[str(p)]=sha(p)
     extra_path=ROOT/"profile_factored_numeric_correspondence/lookup_key_meaning_repair5_compile/harness/execution_inputs.json"
-    if sha(extra_path)!="82288ada99733ed8bf551eebed209dc9abdfd4e17f8bc454a29f7180d20ae6fe":raise RuntimeError("native witness execution input pin")
+    if sha(extra_path)!="0ffb86da811576e58233aa4d7cc11893a52c4db10cd4f57ef0f7958395e1fc17":raise RuntimeError("native witness execution input pin")
     extra=json.loads(extra_path.read_bytes())
     if extra["status"]!="FROZEN_ACCEPTED_IMPORTS_ONLY" or extra["dependency_count"]!=87 or extra["complete_closure_count"]!=88:raise RuntimeError("native witness import scope")
     if sha(target)!=extra["source_sha256"]:raise RuntimeError("reviewed native witness source changed")
