@@ -1,0 +1,12 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=process.argv[2],out=process.argv[3];
+if(!root||!out)throw new Error("Usage: node REPRODUCE_DATA.cjs REVIEW_DIRECTORY OUTPUT_JSON");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const recipe=JSON.parse(read("DATA_INPUT_RECIPE.json"));
+const files=Object.fromEntries(recipe.ordered_paths.map(p=>[p,read(p)]));
+const H=vm.runInNewContext(read("DATA_HASH_HELPERS.js")+"\n({fingerprint,canon,utf8,sha1bytes,sha256bytes,hashEntries,buildGitTree})");
+const verify=vm.runInNewContext(read("INDEPENDENT_DATA_CHECKER.js"));
+const report=verify(files,H);
+fs.writeFileSync(out,JSON.stringify(report,null,2)+"\n");
+if(report.failed_count!==0)process.exitCode=1;
