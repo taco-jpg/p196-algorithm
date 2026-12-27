@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+const build=new Function(fs.readFileSync('build.js','utf8')+'\nreturn buildActualPortModule;')();
+const review=new Function(fs.readFileSync('review.js','utf8')+'\nreturn reviewFiniteRay;')();
+const names={source:'GrowingMatchedNineFiniteRay.lean.txt',audit:'ImportedAudit.lean.txt',metadata:'ENDPOINTS.json'};
+const input=fs.readFileSync('BUILD_INPUTS.json','utf8');
+const a=build(JSON.parse(input)),b=build(JSON.parse(input));
+if(JSON.stringify(a)!==JSON.stringify(b))throw Error('whole build mismatch');
+for(const [k,path]of Object.entries(names))if(a[k]!==fs.readFileSync(path,'utf8'))throw Error('saved output mismatch '+path);
+const ri=fs.readFileSync('REVIEW_INPUTS.json','utf8');
+const x=JSON.stringify(review(JSON.parse(ri)),null,2)+'\n',y=JSON.stringify(review(JSON.parse(ri)),null,2)+'\n';
+if(x!==y||x!==fs.readFileSync('AUTHOR_REVIEW.json','utf8'))throw Error('whole review mismatch');
+console.log('Two exact source builds and source reviews; no Lean compilation.');

@@ -1,0 +1,24 @@
+"use strict";
+function build(input){
+ const H=new Function(input.hash_helper+";return {utf8,sha256,gitBlob};")(),P=new Function(input.parser+";return {decl};")(),pin=s=>({bytes:H.utf8(s).length,sha256:H.sha256(H.utf8(s)),git_blob:H.gitBlob(H.utf8(s))});
+ const old=P.decl(input.parent.source.raw,"theorem "+input.parent.endpoint);
+ for(const [where,raw,key]of[["source",old.header,"sourceOldPal"],["audit",input.parent.audit.raw,"auditOldPal"]])if(raw.split(input[key]).length!==2)throw Error(where+" unique node");
+ const header=old.header.replace("theorem "+input.parent.endpoint,"theorem "+input.endpoint).replace(input.sourceOldPal,input.sourceNewPal);
+ const source=["import "+input.parent.module,"import P196.Direct196Nongrowth.GroupThreeHighMatchedFollowing","",
+ "/-!","SOURCE_ONLY_UNCOMPILED. Single additive original24 successor of the complete small-following parent. The SAME eight existential witnesses and matchedStop are retained. Under the existing future-palindrome guard, a high F7 forces the retained stop to7 and receives the entire full27 high result, including F17 -> F8=0. No new domain premise or separate actual witness is introduced.","-/",
+ input.settings,"namespace "+input.module,"",
+ input.literal_helpers,header+" := "+input.proof,"","#print axioms "+input.endpoint,"end "+input.module,""].join("\n");
+ const oldFq=input.parent.module+"."+input.parent.endpoint,newFq=input.module+"."+input.endpoint;
+ const audit=input.parent.audit.raw.replace("import "+input.parent.module+"\n","import "+input.module+"\n").split(oldFq).join(newFq).replace(input.auditOldPal,input.auditNewPal);
+ const d=P.decl(source,"theorem "+input.endpoint),ad=P.decl(audit,"example");
+ const metadata={schema:"p196-actual-high-matched-endpoints-v1",status:"SOURCE_ONLY_UNCOMPILED",module:input.module,source_path:"ActualElevenOlderThirdHighMatchedFollowing.lean.txt",audit_path:"ImportedAudit.lean.txt",source:pin(source),audit:pin(audit),endpoints:[{name:input.endpoint,fully_qualified_name:newFq,arity:d.names.length,arguments:d.names,complete_type:"∀ "+d.domain+", "+d.result,expanded_audit_type:ad.result}],parent_source:input.parent.source.pin,parent_audit:input.parent.audit.pin,generic_source:input.generic.source.pin,generic_audit:input.generic.audit.pin,native_stages:0};
+ const ledger={schema:"p196-actual-high-matched-map-ledger-v1",same_witnesses:["j","k","m","w","J","K","N","Q","matchedStop"],outer_guards:input.outer_guards,inner_guards:input.inner_guards,existing_future_guard:"Palindrome (orbit 196 (t+7))",new_conclusion_guard:"14≤columnSum f U7",derived_stop:"matchedStop=7 from existing lower7 and nine interval",derived_room:"14≤N from SAME midpoint, hence9<N; no stop8-only16 bound",derived_time:"Existing canonical width bound and L=N+4 imply8≤t",rows:[{row:"m",time:"t-8",width:"N",clock:1},{row:"k",time:"t-7",width:"N+1",clock:0},{row:"j",time:"t-6",width:"N+1",clock:0},{row:"c",time:"t-5",width:"N+1",clock:0},{row:"b",time:"t-4",width:"N+1",clock:0},{row:"f",time:"t-3",width:"N+1"}],literal_canonical_frame:pin(input.canonical_frame),literal_helpers:pin(input.literal_helpers),high_family:7,retained_families:8,normalized_low8:[0,1,0,1],normalized_backKJ8:[1,0],phase:"phaseBase0=3; same phase record gives M7=3+9backM7",exact_supplier_arguments:input.generic_arguments,new_result:input.extra,source_inverse:{old_pal:pin(input.sourceOldPal),new_pal:pin(input.sourceNewPal)},audit_inverse:{old_pal:pin(input.auditOldPal),new_pal:pin(input.auditNewPal)},native_stages:0};
+ const note=["# Actual high matched following","",
+ "The original24 domain and complete preceding result are preserved. The original j/k/m/w rows, all eight existential values and matchedStop are returned unchanged.",
+ "Only the current conclusion-side future-palindrome branch receives a new high-F7 implication. Its existing nine interval forces the SAME stop to7. The midpoint gives N>=14, sufficient for every index8/9 map; no extra room assumption is added.",
+ "All five actual adjacent maps and clocks are derived by the five literal parent helpers and its unchanged canonical-frame proof. The seventh existing exit family supplies the four low8 bits, the two K/J reflected8 bits and the high-exit formula. The SAME phase3 record supplies M7.",
+ "The entire generic full27 result is appended, including F17=>F8=0. Generic and all newly written ancestors remain source-only; older independent reviews are not native admission.",
+ "The new small-following parent delta is preserved with its pending-review qualifications. No old census, graph, host, native or ref action.",""].join("\n");
+ const out={source:{raw:source,pin:pin(source)},audit:{raw:audit,pin:pin(audit)},metadata:{raw:JSON.stringify(metadata,null,2)+"\n"},ledger:{raw:JSON.stringify(ledger,null,2)+"\n"},note:{raw:note}};
+ for(const x of Object.values(out))if(!x.pin)x.pin=pin(x.raw);return out;
+}
