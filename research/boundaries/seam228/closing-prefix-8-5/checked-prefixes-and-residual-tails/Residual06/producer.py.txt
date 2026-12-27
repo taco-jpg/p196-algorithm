@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""One bounded sequential diagnostic; no network or retry path."""
+import hashlib,json,os,pathlib,platform,re,resource,signal,subprocess,sys,time
+
+def pin(data):
+    return {"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),
+      "git_blob":hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()}
+def need(ok,message):
+    if not ok: raise RuntimeError(message)
+def read(path,expected):
+    p=pathlib.Path(path)
+    need(p.is_file() and not p.is_symlink(),"Missing/symlink input: "+str(p))
+    b=p.read_bytes(); actual=pin(b)
+    for k in ("bytes","sha256","git_blob"):
+        if k in expected: need(actual[k]==expected[k],"Identity mismatch: "+str(p)+" "+k)
+    return b
+def obj(path,expected=None):
+    b=read(path,expected or {}); return json.loads(b),pin(b)
+def write_once(path,value):
+    b=(json.dumps(value,indent=2,sort_keys=True)+"\n").encode()
+    with os.fdopen(os.open(str(path),os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600),"wb") as f:
+        f.write(b); f.flush(); os.fsync(f.fileno())
+    need(pathlib.Path(path).read_bytes()==b,"Evidence readback mismatch")
+    return pin(b)
+def limits():
+    resource.setrlimit(resource.RLIMIT_AS,(8589934592,8589934592))
+    resource.setrlimit(resource.RLIMIT_CPU,(1200,1200))
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+def audits(text):
+    found={}
+    for m in re.finditer(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",text,re.S):
+        n=m.group(1); need(n not in found,"Duplicate audit")
+        found[n]=[x.strip() for x in m.group(2).split(",") if x.strip()]
+    for m in re.finditer(r"'([^']+)' does not depend on any axioms",text):
+        n=m.group(1); need(n not in found,"Duplicate audit"); found[n]=[]
+    return found
+
+def main():
+    need(len(sys.argv)==6,"Arguments: context.json context_sha256 peer.json root_release.json intent.json")
+    context_path,context_sha,peer_path,release_path,intent_path=sys.argv[1:]
+    c,cp=obj(context_path,{"sha256":context_sha})
+    need(c["schema"]=="p196-carry-residual1-cached-mixed-runtime-context-v1","Context schema")
+    read(__file__,c["driver"])
+    p,pp=obj(c["plan_path"],c["plan"])
+    peer,peerpin=obj(peer_path); release,rp=obj(release_path); intent,ip=obj(intent_path)
+    need(peer["status"]=="PASS_LOCAL_RUNTIME_CONTEXT","Independent runtime review missing")
+    need(peer["runtime_context_sha256"]==cp["sha256"],"Peer context")
+    need(peer["driver_sha256"]==c["driver"]["sha256"],"Peer driver")
+    need(peer["plan_sha256"]==pp["sha256"],"Peer plan")
+    need(peer["execution_authorized"] is False,"Peer cannot release execution")
+    need(release["status"]=="PASS_LOCAL_RUNTIME_RELEASE","Root release missing")
+    need(release["runtime_context_sha256"]==cp["sha256"],"Release context")
+    need(release["independent_peer_sha256"]==peerpin["sha256"],"Release peer")
+    need(release["driver_sha256"]==c["driver"]["sha256"],"Release driver")
+    need(release["plan_sha256"]==pp["sha256"],"Release plan")
+    need(release["compiler_slot_release"]=="GRANTED" and release["execution_authorized"] is True,"Compiler slot held")
+    need(intent["status"]=="DURABLE_EXACT_SINGLE_ATTEMPT_INTENT","Intent missing")
+    for k,v in {"runtime_context_sha256":cp["sha256"],"independent_peer_sha256":peerpin["sha256"],
+      "root_release_sha256":rp["sha256"],"driver_sha256":c["driver"]["sha256"],"plan_sha256":pp["sha256"]}.items():
+        need(intent[k]==v,"Intent binding: "+k)
+    need(intent["attempt"]==1 and intent["maximum_source_invocations"]==1,"Attempt ceiling")
+    need(intent["retry_authorized"] is False and bool(intent["remote_exact_readback_receipt"]),"Intent durability/no-retry")
+    need(c["owner"]=="/root/carry_invariant" and c["execution_authorized"] is False,"Frozen context scope")
+    need(platform.node()==c["host"]==release["host"]==intent["host"],"Host changed")
+    root=pathlib.Path(c["root"]); srcroot=root/"sources"; build=root/"build01"; run=root/"run01"
+    need(root.is_dir() and not root.is_symlink(),"Preparation root")
+    need(str(run)==release["run_root"]==intent["run_root"],"Run root")
+    need(not run.exists() and not build.exists() and not (root/"attempt01.intent.json").exists(),"Consumed/ambiguous output state")
+    fs=os.statvfs(root); need(fs.f_bavail*fs.f_frsize>=c["minimum_free_disk_bytes"],"Insufficient disk")
+    compiler=pathlib.Path(c["compiler"]["path"]); read(compiler,c["compiler"])
+    need(os.access(compiler,os.X_OK),"Compiler not executable")
+    need(p["counts"]==c["counts"]=={"closure":6,"accepted_dependencies":4,"new_modules":2,"new_audits":7,"original_Q_finals":0},"Exact scope")
+    need(p["order"]==c["order"] and len(c["sources"])==6 and len(c["order"])==6,"DAG cardinality")
+    need(c["build_order"]==p["build_order"]==c["order"][5:] and len(c["build_order"])==1,"Exact new build order")
+    need(set(c["cached_dependency_objects"])==set(c["order"][:5]),"Exact cached dependency scope")
+    need(p["cached_dependency_objects"]==c["cached_dependency_objects"],"Plan cached objects")
+    need(p["fresh_audits"]==c["fresh_audits"]==5 and p["reused_mixed_audits"]==c["reused_mixed_audits"]==2,"Fresh/reused audit split")
+    need(p["maximum_source_invocations"]==c["maximum_source_invocations"]==1,"One fresh leaf only")
+    need(p["allowed_axioms"]==["propext","Classical.choice","Quot.sound"],"Allowed axioms")
+    need(p["limits"]=={"address_space_bytes":8589934592,"cpu_seconds_per_file":1200,
+      "wall_seconds_per_file":1200,"parallel_compilers":1},"Limits changed")
+    def sources_exact():
+        for module in c["order"]:
+            row=c["sources"][module]
+            need(row["relative_path"]==module.replace(".","/")+".lean","Module path")
+            read(srcroot/row["relative_path"],row)
+            for dep in row["imports"]:
+                need(dep=="Std" or dep in c["order"][:c["order"].index(module)],"Missing/forward import")
+    cache_root=pathlib.Path(c["cache_root"])
+    need(cache_root.is_dir() and not cache_root.is_symlink(),"Cached object root")
+    def cached_objects_exact():
+        expected=set()
+        for module in c["order"][:5]:
+            row=c["cached_dependency_objects"][module]
+            target=cache_root/(module.replace(".","/")+".olean")
+            need(str(target)==row["path"],"Cached object path")
+            read(target,row["pin"]); expected.add(target)
+        need(set(cache_root.rglob("*.olean"))==expected,"Unexpected or missing cached objects")
+    sources_exact(); cached_objects_exact()
+    mixed=c["order"][4]
+    need(c["reused_mixed_result"]==p["reused_mixed_result"] and c["reused_mixed_log"]==p["reused_mixed_log"],"Mixed saved-result bindings")
+    mr,mrp=obj(c["reused_mixed_result"]["path"],c["reused_mixed_result"]["pin"])
+    ml=read(c["reused_mixed_log"]["path"],c["reused_mixed_log"]["pin"])
+    need(mr["module"]==mixed and mr["returncode"]==0 and mr["wall_timeout"] is False,"Mixed prior success")
+    for key in ("bytes","sha256","git_blob"):
+        need(mr["source"][key]==c["sources"][mixed][key],"Mixed source identity "+key)
+    need(mr["output"]==c["cached_dependency_objects"][mixed]["pin"],"Mixed output object")
+    need(mr["log"]==c["reused_mixed_log"]["pin"],"Mixed saved log identity")
+    mt=ml.decode("utf-8",errors="strict")
+    need("sorryAx" not in mt and "declaration uses 'sorry'" not in mt,"Mixed failed audit")
+    mixedaudits=audits(mt)
+    mixed_expected=[n for n in p["expected_new_audits"] if n.startswith(mixed.removeprefix("P196.")+".")]
+    need(len(mixedaudits)==2 and set(mixedaudits)==set(mixed_expected),"Mixed reused audit names")
+    for name,ax in mixedaudits.items(): need(set(ax)<=set(p["allowed_axioms"]),"Mixed reused axioms: "+name)
+
+    intentbytes=read(intent_path,ip)
+    with os.fdopen(os.open(str(root/"attempt01.intent.json"),os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600),"wb") as f:
+        f.write(intentbytes); f.flush(); os.fsync(f.fileno())
+    need((root/"attempt01.intent.json").read_bytes()==intentbytes,"Intent mirror")
+    run.mkdir(); build.mkdir()
+    staged={}
+    for module in c["order"][:5]:
+        row=c["cached_dependency_objects"][module]
+        original=pathlib.Path(row["path"]); target=build/(module.replace(".","/")+".olean")
+        need(not target.exists(),"Existing staged dependency object")
+        data=read(original,row["pin"]); target.parent.mkdir(parents=True,exist_ok=True)
+        with target.open("xb") as f:
+            f.write(data); f.flush(); os.fsync(f.fileno())
+        read(target,row["pin"]); staged[module]={"path":str(target),"pin":row["pin"]}
+    def staged_objects_exact():
+        for module,row in staged.items(): read(row["path"],row["pin"])
+    staged_objects_exact(); cached_objects_exact()
+    need(set(build.rglob("*.olean"))=={pathlib.Path(r["path"]) for r in staged.values()},
+      "Unexpected object before first compiler invocation")
+    write_once(run/"cached_objects_staged.json",{"status":"FIVE_EXACT_OBJECTS_STAGED_SAME_BUILD_ROOT",
+      "objects":staged,"accepted_dependency_rebuilds":0,"compiler_invocations":0})
+    write_once(run/"start.json",{"status":"STARTED_SINGLE_ATTEMPT","context":cp,"peer":peerpin,
+      "release":rp,"intent":ip,"host":platform.node(),"time_utc":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),
+      "compiler_source_invocations":0,"original_operations":0,"queries":0})
+    env={"PATH":str(compiler.parent)+":/usr/bin:/bin","LEAN_PATH":str(build),"LANG":"C.UTF-8","LC_ALL":"C.UTF-8","TZ":"UTC"}
+    results=[]; newaudits={}; allowed=set(p["allowed_axioms"])
+    for i,module in enumerate(c["build_order"],1):
+        row=c["sources"][module]; src=srcroot/row["relative_path"]
+        sources_exact(); cached_objects_exact(); staged_objects_exact(); read(compiler,c["compiler"])
+        output=build/(module.replace(".","/")+".olean")
+        need(not output.exists(),"Existing compiler output")
+        output.parent.mkdir(parents=True,exist_ok=True)
+        stem=str(i).zfill(2); log=run/(stem+"_"+module+".log")
+        argv=[str(compiler),"--root="+str(srcroot),"-j","1","-o",str(output),str(src)]
+        write_once(run/(stem+"_dispatch.json"),{"module":module,"argv":argv,"source":row,
+          "address_space_bytes":8589934592,"cpu_seconds":1200,"wall_seconds":1200,"retry":False})
+        started=time.monotonic()
+        with log.open("xb") as f:
+            try:
+                proc=subprocess.Popen(argv,cwd=srcroot,env=env,stdin=subprocess.DEVNULL,
+                  stdout=f,stderr=subprocess.STDOUT,start_new_session=True,preexec_fn=limits)
+            except BaseException as err:
+                write_once(run/(stem+"_launch_failure.json"),{"status":"NO_RETRY_LAUNCH_FAILURE",
+                  "module":module,"exception":type(err).__name__,"message":str(err)})
+                raise
+            timedout=False
+            try: code=proc.wait(timeout=1200)
+            except subprocess.TimeoutExpired:
+                timedout=True; os.killpg(proc.pid,signal.SIGKILL); code=proc.wait()
+            f.flush(); os.fsync(f.fileno())
+        logbytes=log.read_bytes()
+        result={"module":module,"returncode":code,"wall_timeout":timedout,"seconds":time.monotonic()-started,
+          "log":pin(logbytes),"source":row,"output":pin(output.read_bytes()) if output.is_file() else None}
+        write_once(run/(stem+"_result.json"),result); results.append(result)
+        need(code==0 and not timedout,"Compiler failure: "+module)
+        need(output.is_file(),"No object after successful compiler exit")
+        text=logbytes.decode("utf-8",errors="strict")
+        need("sorryAx" not in text and "declaration uses 'sorry'" not in text,"Forbidden admission")
+        found=audits(text)
+        for n,ax in found.items(): need(set(ax)<=allowed,"Unapproved axioms: "+n)
+        if module in p["new_modules"]:
+            expected=[n for n in p["expected_new_audits"] if n.startswith(module.removeprefix("P196.")+".")]
+            need(set(found)==set(expected),"New audit names/count: "+module); newaudits.update(found)
+        sources_exact(); cached_objects_exact(); staged_objects_exact()
+    need(len(newaudits)==5 and not (set(newaudits)&set(mixedaudits)),"Five fresh audits required")
+    need(set(newaudits)|set(mixedaudits)==set(p["expected_new_audits"]),"Seven fresh/reused audit identities")
+    final={"status":"PASS_LOCAL_DIAGNOSTIC_ONLY","compiler_source_invocations":1,
+      "new_source_invocations":1,"accepted_dependency_object_builds":0,
+      "accepted_dependency_object_reuses":4,"locally_checked_new_object_reuses":1,
+      "cached_object_reuses":5,"cached_dependency_objects":c["cached_dependency_objects"],
+      "staged_dependency_objects":staged,"new_audits":newaudits,"reused_mixed_audits":mixedaudits,
+      "reused_mixed_result":mrp,"reused_mixed_log":c["reused_mixed_log"]["pin"],
+      "results":results,"context":cp,"intent":ip,"original_operations":0,"queries":0,
+      "canonical_acceptance":False,"repository_publication_authorized":False,"original_Q_finals":0}
+    write_once(run/"result.json",final)
+    print(json.dumps({"status":final["status"],"result":str(run/"result.json"),
+      "new_audits":5,"reused_mixed_audits":2,"compiler_source_invocations":1},sort_keys=True),flush=True)
+if __name__=="__main__":
+    main()
