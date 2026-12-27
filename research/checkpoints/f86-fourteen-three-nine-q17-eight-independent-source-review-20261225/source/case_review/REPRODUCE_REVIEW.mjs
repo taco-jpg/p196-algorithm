@@ -1,0 +1,18 @@
+import fs from "node:fs";
+import path from "node:path";
+const [root,out]=process.argv.slice(2);
+if(!root||!out)throw Error("Usage: node REPRODUCE_REVIEW.mjs REVIEW_ROOT OUTPUT_JSON");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const recipe=JSON.parse(read("REVIEW_INPUT_RECIPE.json")),files={};
+for(const p of recipe.ordered_candidate_paths)files[p]=read(recipe.candidate_graft+"/"+p);
+const H=eval(read("DATA_HASH_HELPERS.js")+"\n({fingerprint,canon,utf8,sha1bytes,sha256bytes,hashEntries,buildGitTree})");
+const ar=JSON.parse(files["DATA_INPUT_RECIPE.json"]),af={};for(const r of ar.files)af[r.path]=files[r.path];af["DATA_INPUT_RECIPE.json"]=files["DATA_INPUT_RECIPE.json"];
+const author=eval(files["AUTHOR_DATA_CHECKER.js"]+"\nverifyCaseTimeoutContextRepair")(af,H),authorText=JSON.stringify(author,null,2)+"\n";
+if(authorText!==read("REPRODUCED_AUTHOR_DATA_CHECKS.json"))throw Error("Exact author report mismatch");
+const verify=eval(read("INDEPENDENT_DATA_CHECKER.js")+"\nverifyCaseTimeoutRepairReview");
+const result=verify({files,git:JSON.parse(read("ACTUAL_GIT_INPUTS.json")),author_report_text:authorText},H),text=JSON.stringify(result,null,2)+"\n";
+fs.writeFileSync(out,text);
+if(result.failed.length||result.check_count!==483||text!==read("INDEPENDENT_DATA_CHECKS.json"))throw Error("Independent report mismatch");
+const schema=eval(read("CHECK_SOURCE_REVIEW_SCHEMA.js")+"\ncheckCaseTimeoutReviewSchema")(JSON.parse(read("INDEPENDENT_SOURCE_REVIEW.json")),JSON.parse(files["PUBLIC_TYPES.json"]),result,H);
+if(schema.failed.length||JSON.stringify(schema,null,2)+"\n"!==read("SOURCE_REVIEW_SCHEMA_CHECKS.json"))throw Error("Schema report mismatch");
+process.stdout.write(JSON.stringify({status:"PASS_UNCOMPILED",independent:483,author:484,schema:schema.check_count,native_executions:0,original_requests:0,report:H.fingerprint(text)})+"\n");
