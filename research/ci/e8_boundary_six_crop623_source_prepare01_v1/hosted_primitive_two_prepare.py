@@ -2486,22 +2486,38 @@ def scoped_endpoints(text, expected, literal=False):
     ns = re.findall(r"^\s*namespace\s+([A-Za-z0-9_.]+)\s*$", text, re.M)
     ends = re.findall(r"^\s*end\s+([A-Za-z0-9_.]+)\s*$", text, re.M)
     assert len(ns) == 1 and ends == ns
-    active, resolved = None, []
+    active, closed, resolved = None, False, []
     for line in text.splitlines():
         begin = re.fullmatch(r"\s*namespace\s+([A-Za-z0-9_.]+)\s*", line)
         end = re.fullmatch(r"\s*end\s+([A-Za-z0-9_.]+)\s*", line)
         printed = re.fullmatch(r"\s*#print\s+axioms\s+([A-Za-z0-9_.]+)\s*", line)
         if begin:
-            assert active is None
+            assert active is None and not closed
             active = begin[1]
         elif end:
             assert active == end[1]
             active = None
+            closed = True
         elif printed:
-            assert active == ns[0]
-            name = printed[1] if "." in printed[1] else active+"."+printed[1]
-            assert name.startswith(active+".")
-            assert re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*",name[len(active)+1:])
+            if active == ns[0]:
+                name = printed[1] if "." in printed[1] else active+"."+printed[1]
+            else:
+                assert active is None and closed and not literal
+                bindings = [TARGET_BINDINGS[module] for module in (
+                    "P196.NeutralNineCap.EightBulkFourEdgeLocalCycles",
+                    "P196.NeutralNineCap.EightBulkRightBoundaryPorts",
+                    "P196.NeutralNineCap.EightBulkAnchoredFourEdgeCertificates",
+                    "P196.NeutralNineCap.EightBulkFullCapAlternatingExclusion",
+                    "P196.NeutralNineCap.EightBulkPhaseSevenNineDefect")
+                    if TARGET_BINDINGS[module]["endpoints"] == expected]
+                assert len(bindings) == 1
+                raw = text.encode("utf-8")
+                assert (len(raw) == bindings[0]["bytes"] and
+                        hashlib.sha256(raw).hexdigest() == bindings[0]["sha256"])
+                name = printed[1]
+                assert name in expected
+            assert name.startswith(ns[0]+".")
+            assert re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*",name[len(ns[0])+1:])
             resolved.append(name)
         elif re.match(r"^\s*#print\b",line):
             raise ValueError("Unsupported endpoint print")
