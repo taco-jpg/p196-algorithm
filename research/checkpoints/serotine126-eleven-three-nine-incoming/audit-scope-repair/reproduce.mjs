@@ -1,0 +1,15 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(root,n),"utf8");
+const U=new Function("return "+read("evidence_utils.js"))();
+const M=JSON.parse(read("AUTHOR_INPUTS_MANIFEST.json"));
+const verify=(s,p)=>{const a=U.pin(s);for(const k of ["bytes","sha256","git_blob_sha1"])if(a[k]!==p[k])throw Error("Pin mismatch: "+k);};
+let text="";for(const p of M.ordered_parts){const s=read(p.path);verify(s,p);text+=s;}verify(text,M.concatenated_json);
+verify(read("check_repair.js"),M.checker);verify(read("evidence_utils.js"),M.evidence_utility);
+const check=new Function("return "+read("check_repair.js"))();
+const actual=JSON.stringify(check(JSON.parse(text),U),null,2)+"\n";
+if(actual!==read("AUTHOR_CHECKS.json"))throw Error("Returned-text reproduction differs");
+verify(actual,M.expected_checks);const r=JSON.parse(actual);if(r.checks_failed)throw Error("Static checks failed");
+process.stdout.write(JSON.stringify({checks_passed:r.checks_passed,checks_failed:r.checks_failed,exact_serialized_reproduction:true,native_acceptance:false})+"\n");
