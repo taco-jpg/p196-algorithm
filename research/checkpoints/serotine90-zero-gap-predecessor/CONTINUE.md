@@ -1,4 +1,24 @@
-# Root179 — checkpoint350
+# Root179 — checkpoint351
+
+P196 remains UNRESOLVED. Actual349 next18 full9+9 is admitted; accepted endpoint counter294. This clean checkpoint publishes the reviewed primary-only remaining5 host and the complete author full34 component. It starts no native execution.
+
+## Immediate continuation
+
+Activate the remaining5 host only after this clean commit is physically verified and fresh Root179 primary custody clearance is saved. Root source adoption31f8b5a98a4d7e9a3cc2ae095de2ac10e4c02eff adopts author9d8cca54b004e112e292333a97a39ea141ab5ebb and independent572 index84994270fba7f8e950421d07fdabb6105b5e94cc/reviewc098758e5d78905668e265aa5d333b0f11640685. Selected hosta444c2b56ec61c2c4995eebad6e7cb92a74c3aa4/spec4393b1f8521ea128c2b233294171fafc2c838b0c/selector29381b23a74f735b0464dd8f15bfb46045a71985/workflow0cf8712ec07b42742db0541f17ea41208e3c73c2/inactiveb92bab7012dbcc7af98a3488bd0b63b2190f2201 remain literal. The next activation commit must have this clean checkpoint as its sole parent and change exactly the active workflow addition plus run-activation.json modification. Bind state ROOT_BOUND_ONE_NEXT18_PRIMARY_FOR_REMAINING5_AFTER340, base_commit, root_host_review and fresh_carrier_clearance. No proof/helper/STATE edits belong in that activation commit.
+
+Sole input is primary17964920078,2178043270 bytes,SHA256 dfcafa010b1ac0360c66a40672ee4ccd6bef080c98ec27c9e0ba0d232ca66b48 from source7ab35a36e2048d2d73598ce7c0e16427434d18a5/run52080664428/a1/job161036356606. UNREQUESTED here; Root179 sole custodian. Authenticate all951 payloads plus binding53a73fd7edffcb935d7a440e59587727cf0cb625. No next18 compact artifact exists. Its optional manifest was created after primary upload and remains unheld; never fabricate it or request old companion17962474776 again.
+
+Frozen native scope: five modules, seven full endpoints,96 explicit arguments,15 native stages; arities18,18,0,6,18,18,18. Restore25/60→28/71→accepted34029/74→initial29/84→final34/89. Prior221 wall/202CPU counts against1200 group limits. Accepted prefixes, A0 and next18 native reruns0. Success requires106 original native files plus two separately framed original host bindings. Native decoderf0b23dd08e96aaad9b3dd705396340ac211bfee1 is unchanged; binding decoderdd5ab8b8ed55a02dc1694733b35572ba9d680a4d has only namespace changes. Corrected actual verifier3d32219b7e1bb1f535627e1ec3695b259409baa0/template2d6a23961d971bf5e1f8afb58cd5e16a70e62bed, peer117 review01dd81f823501dba7377c94bea26ec55c0acf2e7, must consume only genuine current output. No current native invocation yet. Large derived records may use the existing32MiB logical transport803f227bdddcca71d7c93f355f86e7e82cc4c7bd; no parser/native bound changes.
+
+## Queued full34 and full24
+
+Full34 component index572d937f1f6dda8ff3bd731098baf971a8a963df is physically included, author174 retained plus focused80, independent review active. Two existing modules/two full17 endpoints/34 arguments/six stages restore the genuine34927-object66-file parent into27/70 and finish29/72. Accepted core helper23dae717b3a191fb3300581373dd86eb1bbe8087 restores38 exact local evidence files. Neither prefix helper is recompiled. Its output contract is49 native originals plus two host bindings. Future outer host must use the remaining5 output carrier after its genuine custody closure; all current fields stay NULL until then.
+
+Separate Foundation-only full24 reservation6b99407d93ff6ef6567248cf33f766eecea5e08e and complete handoffb0a5948110fa4495ae30667c25ec6119b87a953a remain queued. Sourcee8ce32de39cc2be83fc6b2aee7b1b8cb44fce645/audita5e3ce7fd060a1c1b2ef0d94e728ec7b52899591 use Foundation only. Do not import the separate Actual24 adapter. One new module/one full endpoint/three stages; no current compilation.
+
+Manager365 adopted actual349 with31 bounded checks/e01237d46d30919251d2841eff04635285ce173c. The next even-width exclusion under original17 is already source3261b0e0e09845cde9c3e8005cd5548d39ff4ef6, owner297. Do not duplicate it or treat it as compiled. The smaller hcan/hp/hc/hpal-only center condition is a different interface and has no new assignment.
+
+## Prior complete checkpoint350 evidence
 
 P196 remains UNRESOLVED. Actual349 next18 is now Root-and-independent ADMITTED. Accepted endpoint counter294. Continue the primary-only remaining5 route, then the two existing full17 consumers; no accepted proof rerun.
 
