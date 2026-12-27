@@ -1,0 +1,23 @@
+function verifyCriticalAncestrySecondScalarRepairSource(I,U){
+const checks=[],c=(p,n)=>{if(!p)throw Error(n);checks.push({label:n,status:"PASS"});},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const whole=(x,n)=>{U.assertIdentity(U.rawIdentity(U.utf8Encode(x.body,33554432)),x.record,n);c(true,n+" identity");return x.body;};
+const B=whole(I.before,"0d7 original"),A=whole(I.after,"selected9cee"),audit=whole(I.audit,"literal audit");whole(I.utility,"utility");
+c(I.after.record.computed_git_blob==="9cee5f34b621bf38ed279e395b10b9eaa441e5e6","selected source");const V=I.inverse;c(eq(V.counts,{pairs:1,stages:3,positions:30}),"inverse count");let f=B,total=0;
+for(const [n,s] of V.stages.entries()){whole(s.before,n+" before");whole(s.after,n+" after");c(f===s.before.body,n+" chain");let limit=f.length+1;
+for(const e of s.edits.slice().sort((a,b)=>b.offset_utf16-a.offset_utf16)){c(e.offset_utf16>=0&&e.offset_utf16+e.removed.length<=limit,n+" disjoint "+e.offset_utf16);c(f.slice(e.offset_utf16,e.offset_utf16+e.removed.length)===e.removed,n+" removal "+e.offset_utf16);f=f.slice(0,e.offset_utf16)+e.inserted+f.slice(e.offset_utf16+e.removed.length);limit=e.offset_utf16;total++;}
+c(f===s.after.body,n+" forward");let r=f,d=0;const es=s.edits.slice().sort((a,b)=>a.offset_utf16-b.offset_utf16).map(e=>{const x={...e,at:e.offset_utf16+d};d+=e.inserted.length-e.removed.length;return x;});for(const e of es.reverse()){c(r.slice(e.at,e.at+e.inserted.length)===e.inserted,n+" insertion "+e.offset_utf16);r=r.slice(0,e.at)+e.removed+r.slice(e.at+e.inserted.length);}c(r===s.before.body,n+" reverse");}
+c(total===30&&f===A,"complete source inverse");
+const first="private theorem ng_ninth_positive",mark="/- These column6–8 and branch arithmetic lemmas see only scalar Nat parameters. -/";
+c(B.slice(0,B.indexOf(first))===A.slice(0,A.indexOf(mark)),"generic helpers/imports/options unchanged");
+c(I.scalar_transitions.length===10&&V.stages[2].edits[0].inserted===mark+"\n"+I.scalar_transitions.map(x=>x.lemma_body).join("\n")+"\n","ten literal private scalar lemmas");
+for(const x of I.scalar_transitions){c(x.lemma_body.startsWith("private theorem "+x.name+" (")&&!/\b(?:carry|backCarry|backOutput|output|nextColumns|Admissible|q|L)\b/.test(x.lemma_body),x.name+" scalar-only");c(x.variables.length<=9&&x.premises.length<=10&&x.lemma_body.includes("("+x.variables.map(v=>v.name).join(" ")+" : Nat)"),x.name+" bounded Nat parameters");
+const restore=s=>s.replace(/\bs\d+\b/g,n=>{const v=x.variables.find(v=>v.name===n);if(!v)throw Error(n);return v.actual;});for(const [j,p] of x.premises.entries()){c(restore(p.scalar_type)===p.actual_type,x.name+" exact premise "+j);c(x.lemma_body.includes("(_h"+j+" : "+p.scalar_type+")"),x.name+" full binder "+j);}c(restore(x.scalar_goal)===x.actual_goal,x.name+" exact conclusion");c(x.lemma_body.endsWith(" := by\n  omega\n"),x.name+" scalar proof");c(A.includes(x.application),x.name+" complete call");c(V.stages[1].edits.filter(e=>e.scalar_lemma===x.name).length===1,x.name+" single replacement");}
+c(!/\bomega\b/.test(A.slice(A.indexOf(first))),"no concrete column or public omega");
+c(V.stages[0].edits.length===19,"nineteen direct guards");
+for(const e of V.stages[0].edits){c(e.removed.includes("by omega")&&!e.inserted.includes("omega"),"direct guard "+e.offset_utf16);c(e.inserted.includes(" hL)")&&e.inserted.includes("Nat."),"guard uses supplied width "+e.offset_utf16);}
+const decl=s=>Array.from(s.matchAll(/^theorem\s+(\w+)/gm),x=>x[1]);c(eq(decl(A),decl(B))&&decl(A).length===3,"all public declarations unchanged");c(eq(I.scope_row.audit_example_arities,[5,5,0]),"full5/full5/full0 interfaces");
+for(const t of I.scope_row.full_statements){c(B.includes(t.public_header+" := by")&&A.includes(t.public_header+" := by"),t.endpoint+" public header");c(audit.includes(t.full_block),t.endpoint+" full imported caller");}
+const numeric="theorem whole_x_word_no_numeric_predecessor";c(B.slice(B.indexOf(numeric))===A.slice(A.indexOf(numeric)),"whole numeric lift and all axiom prints unchanged");
+c(!/\b(?:sorry|admit|sorryAx)\b/.test(A)&&!/^axiom /m.test(A),"no placeholder/axiom");c(Object.values(I.operations).every(v=>v===0),"no native/provider/old suite");
+return {schema:"p196-critical-ancestry3-second-source-scalar-repair-checks-v1",status:"PASS_SOURCE_ONLY_UNATTEMPTED",check_count:checks.length,checks,source:I.after.record,audit:I.audit.record,full_public_endpoints:3,explicit_arguments:10,inverse:V.counts,scalar_lemmas:10,source_gate_invocations:1,native_runs:0,qualification:I.qualification};
+}

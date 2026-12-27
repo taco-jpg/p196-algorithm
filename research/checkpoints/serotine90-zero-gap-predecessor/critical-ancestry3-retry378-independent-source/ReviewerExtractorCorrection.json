@@ -1,0 +1,2456 @@
+{
+  "schema": "p196-critical378-independent-source-extractor-correction-v1",
+  "before": {
+    "body": "function Critical378SourceReviewTools(U) {\n  const rows=[];\n  function check(name,pass,details=null){rows.push({name,pass:!!pass,details});}\n  function same(a,b){return JSON.stringify(a)===JSON.stringify(b);}\n  function identity(body){const r=U.rawIdentity(U.utf8Encode(body,33554432));return {bytes:r.bytes,computed_git_blob:r.computed_git_blob,sha256:r.sha256};}\n  function pin(r){return {bytes:r.bytes??r.size,computed_git_blob:r.computed_git_blob??r.git_blob,sha256:r.sha256};}\n  function record(label,o){check(label+\" full byte identity\",typeof o?.body===\"string\"&&same(identity(o.body),pin(o.record)),o?.record);return o?.body;}\n  function unique(text,needle){return text.split(needle).length===2;}\n  function declaration(source,name,privateOnly=false){\n    const head=(privateOnly?\"private theorem \":\"theorem \")+name;\n    const start=source.indexOf(head);if(start<0)return null;\n    const rest=source.slice(start+head.length),next=rest.search(/\\n(?:private theorem |theorem |#print |end )/);\n    return source.slice(start,next<0?source.length:start+head.length+next).trimEnd();\n  }\n  function header(source,name,privateOnly=false){const d=declaration(source,name,privateOnly);return d?d.slice(0,d.indexOf(\" := by\")).trimEnd():null;}\n  function inverse(label,v) {\n    record(label+\" initial\",v.before);record(label+\" selected\",v.after);\n    let current=v.before.body,edits=0;\n    for(const [i,s] of v.stages.entries()){\n      record(label+\" stage\"+i+\" before\",s.before);record(label+\" stage\"+i+\" after\",s.after);\n      check(label+\" stage\"+i+\" adjacency\",current===s.before.body);\n      const ordered=s.edits.every((e,j)=>!j||s.edits[j-1].offset_utf16>=e.offset_utf16);\n      check(label+\" stage\"+i+\" positioned descending edits\",ordered);\n      for(const [j,e]of s.edits.entries()){\n        check(label+\" stage\"+i+\" edit\"+j+\" removed bytes\",current.slice(e.offset_utf16,e.offset_utf16+e.removed.length)===e.removed);\n        current=current.slice(0,e.offset_utf16)+e.inserted+current.slice(e.offset_utf16+e.removed.length);edits++;\n      }\n      check(label+\" stage\"+i+\" exact forward\",current===s.after.body);\n      let back=current;\n      for(const [j,e]of [...s.edits].reverse().entries()){\n        check(label+\" stage\"+i+\" reverse\"+j+\" inserted bytes\",back.slice(e.offset_utf16,e.offset_utf16+e.inserted.length)===e.inserted);\n        back=back.slice(0,e.offset_utf16)+e.removed+back.slice(e.offset_utf16+e.inserted.length);\n      }\n      check(label+\" stage\"+i+\" exact reverse\",back===s.before.body);\n    }\n    check(label+\" complete selected body\",current===v.after.body);\n    return {stages:v.stages.length,positions:edits};\n  }\n  function firstPacket(q,M){\n    for(const k of [\"before\",\"pruned\",\"after\",\"audit\",\"foundation\",\"utility\"])record(\"first \"+k,q[k]);\n    const b=q.before.body,a=q.after.body;\n    check(\"first exact original/source/audit pins\",q.before.record.computed_git_blob===\"e5731216bd821564a1c704d19e0362e6a25922c5\"&&q.after.record.computed_git_blob===\"b2ed91291823b22dc8068c14bb5c4e02bb35d2ec\"&&q.audit.record.computed_git_blob===\"6b2ed1b2d33c7bc79eb0ec06e1021a803f1b80b0\");\n    const optionLines=s=>s.split(\"\\n\").filter(x=>/^(import |open |set_option |namespace |end |#print axioms )/.test(x));\n    check(\"first import/options/namespaces/queries literal\",same(optionLines(b),optionLines(a)));\n    check(\"first exactly seventeen scalar descriptors\",q.scalar_transitions.length===17);\n    const originals=[...b.matchAll(/^private theorem (\\S+)/gm)].map(x=>x[1]);\n    check(\"first original seven generic helpers\",originals.length===7);\n    for(const name of originals)check(\"first literal helper \"+name,declaration(b,name,true)===declaration(a,name,true));\n    check(\"first two public declarations\",same([...a.matchAll(/^theorem (\\S+)/gm)].map(x=>x[1]),[\"nongrowing_predecessor_prefix\",\"growing_predecessor_prefix\"]));\n    const typeRows=q.types.full_statements;\n    check(\"first complete full6+6 argument arities\",same(typeRows.map(r=>r.explicit_arguments),[6,6]));\n    for(const t of typeRows){\n      const name=t.endpoint.split(\".\").pop();\n      check(\"first exact complete header \"+name,header(b,name)===t.public_header&&header(a,name)===t.public_header);\n      check(\"first unchanged complete imported example \"+name,unique(q.audit.body,t.full_block));\n      check(\"first full six-argument application \"+name,t.argument_names.length===6&&t.full_call.endsWith(\" \"+t.argument_names.join(\" \")));\n      const body=declaration(a,name);\n      check(\"first public recursive-carry arithmetic is not passed to omega \"+name,!/\\bomega\\b/.test(body));\n      check(\"first six explicit finite width witnesses \"+name,[0,1,2,3,4,5].every(i=>body.includes(\"(by decide : \"+i+\" < 6) hL\")));\n      check(\"first clears all superseded list hypotheses \"+name,[\"hp\",\"hp1\",\"hp2\",\"hp3\",\"hp4\",\"hp5\"].every(x=>body.includes(\"clear \"+x+\"\\n\")));\n    }\n    const math=[];\n    for(const t of q.scalar_transitions){\n      check(\"first exact scalar lemma \"+t.name,unique(a,t.lemma_body));\n      check(\"first exact scalar application \"+t.name,unique(a,t.application));\n      check(\"first scalar-only arithmetic \"+t.name,!/\\b(?:carry|backCarry|backOutput|nextColumns|Admissible|q|L)\\b/.test(t.lemma_body)&&t.lemma_body.endsWith(\"  omega\\n\"));\n      const expected=\"exact \"+t.name+\" \"+t.variables.map(v=>\"(\"+v.actual+\")\").join(\" \")+\" \"+t.premises.map(p=>p.actual_name).join(\" \");\n      check(\"first all literal scalar actual arguments \"+t.name,t.application.replace(/\\s+/g,\" \").trim()===expected);\n      let r;try{r=M.review(t);check(\"first exact scalar arithmetic \"+t.name,true,{mode:r.mode,tested:r.tested??null,satisfying:r.satisfying??null});}catch(e){r={name:t.name,error:String(e)};check(\"first exact scalar arithmetic \"+t.name,false,r);} math.push(r);\n    }\n    check(\"first no proof escapes\",!/\\b(?:sorry|admit|axiom|unsafe|native_decide)\\b/.test(a.replace(/\\/-[\\s\\S]*?-\\//g,\"\").replace(/^#print axioms .*$/gm,\"\")));\n    const iv=inverse(\"first full original-to-selected inverse\",q.inverse);\n    check(\"first full inverse counts\",iv.stages===5&&iv.positions===85);\n    return {math,inverse:iv,original_helpers:originals};\n  }\n  return {rows,check,same,identity,pin,record,unique,declaration,header,inverse,firstPacket};\n}",
+    "record": {
+      "bytes": 6227,
+      "computed_git_blob": "283f88197f7a14792b8b6fcd932b380ecbe5d566",
+      "sha256": "76f0c7348c6fff82c06d0555e2fd867daa303db8eaf1d29625effe26481172b8"
+    },
+    "created": true,
+    "readback": true
+  },
+  "after": {
+    "body": "function Critical378SourceReviewTools(U) {\n  const rows=[];\n  function check(name,pass,details=null){rows.push({name,pass:!!pass,details});}\n  function same(a,b){return JSON.stringify(a)===JSON.stringify(b);}\n  function identity(body){const r=U.rawIdentity(U.utf8Encode(body,33554432));return {bytes:r.bytes,computed_git_blob:r.computed_git_blob,sha256:r.sha256};}\n  function pin(r){return {bytes:r.bytes??r.size,computed_git_blob:r.computed_git_blob??r.git_blob,sha256:r.sha256};}\n  function record(label,o){check(label+\" full byte identity\",typeof o?.body===\"string\"&&same(identity(o.body),pin(o.record)),o?.record);return o?.body;}\n  function unique(text,needle){return text.split(needle).length===2;}\n  function declaration(source,name,privateOnly=false){\n    const head=(privateOnly?\"private theorem \":\"theorem \")+name;\n    const start=source.indexOf(head);if(start<0)return null;\n    const rest=source.slice(start+head.length),next=rest.search(/\\n(?:private theorem |theorem |#print |end |\\/-)/);\n    return source.slice(start,next<0?source.length:start+head.length+next).trimEnd();\n  }\n  function header(source,name,privateOnly=false){const d=declaration(source,name,privateOnly);return d?d.slice(0,d.indexOf(\" := by\")).trimEnd():null;}\n  function inverse(label,v) {\n    record(label+\" initial\",v.before);record(label+\" selected\",v.after);\n    let current=v.before.body,edits=0;\n    for(const [i,s] of v.stages.entries()){\n      record(label+\" stage\"+i+\" before\",s.before);record(label+\" stage\"+i+\" after\",s.after);\n      check(label+\" stage\"+i+\" adjacency\",current===s.before.body);\n      const ordered=s.edits.every((e,j)=>!j||s.edits[j-1].offset_utf16>=e.offset_utf16);\n      check(label+\" stage\"+i+\" positioned descending edits\",ordered);\n      for(const [j,e]of s.edits.entries()){\n        check(label+\" stage\"+i+\" edit\"+j+\" removed bytes\",current.slice(e.offset_utf16,e.offset_utf16+e.removed.length)===e.removed);\n        current=current.slice(0,e.offset_utf16)+e.inserted+current.slice(e.offset_utf16+e.removed.length);edits++;\n      }\n      check(label+\" stage\"+i+\" exact forward\",current===s.after.body);\n      let back=current;\n      for(const [j,e]of [...s.edits].reverse().entries()){\n        check(label+\" stage\"+i+\" reverse\"+j+\" inserted bytes\",back.slice(e.offset_utf16,e.offset_utf16+e.inserted.length)===e.inserted);\n        back=back.slice(0,e.offset_utf16)+e.removed+back.slice(e.offset_utf16+e.inserted.length);\n      }\n      check(label+\" stage\"+i+\" exact reverse\",back===s.before.body);\n    }\n    check(label+\" complete selected body\",current===v.after.body);\n    return {stages:v.stages.length,positions:edits};\n  }\n  function firstPacket(q,M){\n    for(const k of [\"before\",\"pruned\",\"after\",\"audit\",\"foundation\",\"utility\"])record(\"first \"+k,q[k]);\n    const b=q.before.body,a=q.after.body;\n    check(\"first exact original/source/audit pins\",q.before.record.computed_git_blob===\"e5731216bd821564a1c704d19e0362e6a25922c5\"&&q.after.record.computed_git_blob===\"b2ed91291823b22dc8068c14bb5c4e02bb35d2ec\"&&q.audit.record.computed_git_blob===\"6b2ed1b2d33c7bc79eb0ec06e1021a803f1b80b0\");\n    const optionLines=s=>s.split(\"\\n\").filter(x=>/^(import |open |set_option |namespace |end |#print axioms )/.test(x));\n    check(\"first import/options/namespaces/queries literal\",same(optionLines(b),optionLines(a)));\n    check(\"first exactly seventeen scalar descriptors\",q.scalar_transitions.length===17);\n    const originals=[...b.matchAll(/^private theorem (\\S+)/gm)].map(x=>x[1]);\n    check(\"first original seven generic helpers\",originals.length===7);\n    for(const name of originals)check(\"first literal helper \"+name,declaration(b,name,true)===declaration(a,name,true));\n    check(\"first two public declarations\",same([...a.matchAll(/^theorem (\\S+)/gm)].map(x=>x[1]),[\"nongrowing_predecessor_prefix\",\"growing_predecessor_prefix\"]));\n    const typeRows=q.types.full_statements;\n    check(\"first complete full6+6 argument arities\",same(typeRows.map(r=>r.explicit_arguments),[6,6]));\n    for(const t of typeRows){\n      const name=t.endpoint.split(\".\").pop();\n      check(\"first exact complete header \"+name,header(b,name)===t.public_header&&header(a,name)===t.public_header);\n      check(\"first unchanged complete imported example \"+name,unique(q.audit.body,t.full_block));\n      check(\"first full six-argument application \"+name,t.argument_names.length===6&&t.full_call.endsWith(\" \"+t.argument_names.join(\" \")));\n      const body=declaration(a,name);\n      check(\"first public recursive-carry arithmetic is not passed to omega \"+name,!/\\bomega\\b/.test(body));\n      check(\"first six explicit finite width witnesses \"+name,[0,1,2,3,4,5].every(i=>body.includes(\"(by decide : \"+i+\" < 6) hL\")));\n      check(\"first clears all superseded list hypotheses \"+name,[\"hp\",\"hp1\",\"hp2\",\"hp3\",\"hp4\",\"hp5\"].every(x=>body.includes(\"clear \"+x+\"\\n\")));\n    }\n    const math=[];\n    for(const t of q.scalar_transitions){\n      check(\"first exact scalar lemma \"+t.name,unique(a,t.lemma_body));\n      check(\"first exact scalar application \"+t.name,unique(a,t.application));\n      check(\"first scalar-only arithmetic \"+t.name,!/\\b(?:carry|backCarry|backOutput|nextColumns|Admissible|q|L)\\b/.test(t.lemma_body)&&t.lemma_body.endsWith(\"  omega\\n\"));\n      const expected=\"exact \"+t.name+\" \"+t.variables.map(v=>\"(\"+v.actual+\")\").join(\" \")+\" \"+t.premises.map(p=>p.actual_name).join(\" \");\n      check(\"first all literal scalar actual arguments \"+t.name,t.application.replace(/\\s+/g,\" \").trim()===expected);\n      let r;try{r=M.review(t);check(\"first exact scalar arithmetic \"+t.name,true,{mode:r.mode,tested:r.tested??null,satisfying:r.satisfying??null});}catch(e){r={name:t.name,error:String(e)};check(\"first exact scalar arithmetic \"+t.name,false,r);} math.push(r);\n    }\n    check(\"first no proof escapes\",!/\\b(?:sorry|admit|axiom|unsafe|native_decide)\\b/.test(a.replace(/\\/-[\\s\\S]*?-\\//g,\"\").replace(/^#print axioms .*$/gm,\"\")));\n    const iv=inverse(\"first full original-to-selected inverse\",q.inverse);\n    check(\"first full inverse counts\",iv.stages===5&&iv.positions===85);\n    return {math,inverse:iv,original_helpers:originals};\n  }\n  return {rows,check,same,identity,pin,record,unique,declaration,header,inverse,firstPacket};\n}",
+    "record": {
+      "bytes": 6231,
+      "computed_git_blob": "1af23be2b3716256900bd29f23c8f920c39a9a24",
+      "sha256": "84d499138f9563443a27722efe4d50edbb54c53bd52efe4354bd237ac6395958"
+    }
+  },
+  "edits": [
+    {
+      "offset_utf16": 890,
+      "removed": "const rest=source.slice(start+head.length),next=rest.search(/\\n(?:private theorem |theorem |#print |end )/);",
+      "inserted": "const rest=source.slice(start+head.length),next=rest.search(/\\n(?:private theorem |theorem |#print |end |\\/-)/);"
+    }
+  ],
+  "initial_result": {
+    "rows": [
+      {
+        "name": "first before full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 14133,
+          "computed_git_blob": "e5731216bd821564a1c704d19e0362e6a25922c5",
+          "sha256": "ed8818c322888b4957b026e923853e247a62e1d496f0ed2da6b494829face30a"
+        }
+      },
+      {
+        "name": "first pruned full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 20270,
+          "computed_git_blob": "f9b3159c7701e5cb7d22c544ad09976e1a33ad6b",
+          "sha256": "cce4d4c780a69f13680d6070e91d6076d89071c5ce851b075a23828523ceead7"
+        }
+      },
+      {
+        "name": "first after full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 23964,
+          "computed_git_blob": "b2ed91291823b22dc8068c14bb5c4e02bb35d2ec",
+          "sha256": "a38a957dee4944cc9947ba07e903712f90c1d8d14ae502dd85274d13ad9e4149"
+        }
+      },
+      {
+        "name": "first audit full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 1795,
+          "computed_git_blob": "6b2ed1b2d33c7bc79eb0ec06e1021a803f1b80b0",
+          "sha256": "e238e1bf1abfc54e3e70f229c0a4847355e8023988566ac411bde73ca6c4969a"
+        }
+      },
+      {
+        "name": "first foundation full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 218799,
+          "computed_git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        }
+      },
+      {
+        "name": "first utility full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 20373,
+          "computed_git_blob": "1d78ea55b85fed2cc301e3a398b0a5569ad07dfa",
+          "sha256": "c2c6b6131c542f09d33e4a0fa45ad6e6cbb05f2bc8ca60b2e0b937b5eb366425"
+        }
+      },
+      {
+        "name": "first exact original/source/audit pins",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first import/options/namespaces/queries literal",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exactly seventeen scalar descriptors",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first original seven generic helpers",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first literal helper ng_emission",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first literal helper ng_relation",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first literal helper low_bounds",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first literal helper back_bounds",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first literal helper low_bit",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first literal helper back_bit",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first literal helper g_relation",
+        "pass": false,
+        "details": null
+      },
+      {
+        "name": "first two public declarations",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first complete full6+6 argument arities",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact complete header nongrowing_predecessor_prefix",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first unchanged complete imported example nongrowing_predecessor_prefix",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full six-argument application nongrowing_predecessor_prefix",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first public recursive-carry arithmetic is not passed to omega nongrowing_predecessor_prefix",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first six explicit finite width witnesses nongrowing_predecessor_prefix",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first clears all superseded list hypotheses nongrowing_predecessor_prefix",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact complete header growing_predecessor_prefix",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first unchanged complete imported example growing_predecessor_prefix",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full six-argument application growing_predecessor_prefix",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first public recursive-carry arithmetic is not passed to omega growing_predecessor_prefix",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first six explicit finite width witnesses growing_predecessor_prefix",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first clears all superseded list hypotheses growing_predecessor_prefix",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar lemma scalar_ng_hs0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_ng_hs0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_ng_hs0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_ng_hs0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_ng_hs0",
+        "pass": true,
+        "details": {
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "tested": 12,
+          "satisfying": 1
+        }
+      },
+      {
+        "name": "first exact scalar lemma scalar_ng_hs1",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_ng_hs1",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_ng_hs1",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_ng_hs1",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_ng_hs1",
+        "pass": true,
+        "details": {
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "tested": 6,
+          "satisfying": 1
+        }
+      },
+      {
+        "name": "first exact scalar lemma scalar_ng_hs2",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_ng_hs2",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_ng_hs2",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_ng_hs2",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_ng_hs2",
+        "pass": true,
+        "details": {
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "tested": 136,
+          "satisfying": 1
+        }
+      },
+      {
+        "name": "first exact scalar lemma scalar_ng_hs3",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_ng_hs3",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_ng_hs3",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_ng_hs3",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_ng_hs3",
+        "pass": true,
+        "details": {
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "tested": 24,
+          "satisfying": 1
+        }
+      },
+      {
+        "name": "first exact scalar lemma scalar_ng_hs4",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_ng_hs4",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_ng_hs4",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_ng_hs4",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_ng_hs4",
+        "pass": true,
+        "details": {
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "tested": 6,
+          "satisfying": 1
+        }
+      },
+      {
+        "name": "first exact scalar lemma scalar_ng_hs5",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_ng_hs5",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_ng_hs5",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_ng_hs5",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_ng_hs5",
+        "pass": true,
+        "details": {
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "tested": 10,
+          "satisfying": 1
+        }
+      },
+      {
+        "name": "first exact scalar lemma scalar_g_hs0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_g_hs0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_g_hs0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_g_hs0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_g_hs0",
+        "pass": true,
+        "details": {
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "tested": 80,
+          "satisfying": 1
+        }
+      },
+      {
+        "name": "first exact scalar lemma scalar_g_hs1",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_g_hs1",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_g_hs1",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_g_hs1",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_g_hs1",
+        "pass": true,
+        "details": {
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "tested": 3040,
+          "satisfying": 2
+        }
+      },
+      {
+        "name": "first exact scalar lemma scalar_g_hq2",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_g_hq2",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_g_hq2",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_g_hq2",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_g_hq2",
+        "pass": true,
+        "details": {
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "tested": 9728,
+          "satisfying": 4
+        }
+      },
+      {
+        "name": "first exact scalar lemma scalar_g_hl3",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_g_hl3",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_g_hl3",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_g_hl3",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_g_hl3",
+        "pass": true,
+        "details": {
+          "mode": "EXACT_INTEGER_LINEAR_EQUALITY_CONSEQUENCE",
+          "tested": null,
+          "satisfying": null
+        }
+      },
+      {
+        "name": "first exact scalar lemma scalar_g_hq3param",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_g_hq3param",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_g_hq3param",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_g_hq3param",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_g_hq3param",
+        "pass": true,
+        "details": {
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "tested": 9728,
+          "satisfying": 8
+        }
+      },
+      {
+        "name": "first exact scalar lemma scalar_g_hl4param",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_g_hl4param",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_g_hl4param",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_g_hl4param",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_g_hl4param",
+        "pass": true,
+        "details": {
+          "mode": "EXACT_INTEGER_LINEAR_EQUALITY_CONSEQUENCE",
+          "tested": null,
+          "satisfying": null
+        }
+      },
+      {
+        "name": "first exact scalar lemma scalar_g_hs4",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_g_hs4",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_g_hs4",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_g_hs4",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_g_hs4",
+        "pass": true,
+        "details": {
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "tested": 9120,
+          "satisfying": 1
+        }
+      },
+      {
+        "name": "first exact scalar lemma scalar_g_hq3",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_g_hq3",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_g_hq3",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_g_hq3",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_g_hq3",
+        "pass": true,
+        "details": {
+          "mode": "EXACT_INTEGER_LINEAR_EQUALITY_CONSEQUENCE",
+          "tested": null,
+          "satisfying": null
+        }
+      },
+      {
+        "name": "first exact scalar lemma scalar_g_hl4",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_g_hl4",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_g_hl4",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_g_hl4",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_g_hl4",
+        "pass": true,
+        "details": {
+          "mode": "EXACT_INTEGER_LINEAR_EQUALITY_CONSEQUENCE",
+          "tested": null,
+          "satisfying": null
+        }
+      },
+      {
+        "name": "first exact scalar lemma scalar_g_hs5",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_g_hs5",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_g_hs5",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_g_hs5",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_g_hs5",
+        "pass": true,
+        "details": {
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "tested": 800,
+          "satisfying": 1
+        }
+      },
+      {
+        "name": "first exact scalar lemma scalar_g_hDelayed",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar application scalar_g_hDelayed",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first scalar-only arithmetic scalar_g_hDelayed",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first all literal scalar actual arguments scalar_g_hDelayed",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first exact scalar arithmetic scalar_g_hDelayed",
+        "pass": true,
+        "details": {
+          "mode": "EXACT_INTEGER_LINEAR_EQUALITY_CONSEQUENCE",
+          "tested": null,
+          "satisfying": null
+        }
+      },
+      {
+        "name": "first no proof escapes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse initial full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 14133,
+          "computed_git_blob": "e5731216bd821564a1c704d19e0362e6a25922c5",
+          "sha256": "ed8818c322888b4957b026e923853e247a62e1d496f0ed2da6b494829face30a"
+        }
+      },
+      {
+        "name": "first full original-to-selected inverse selected full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 23964,
+          "computed_git_blob": "b2ed91291823b22dc8068c14bb5c4e02bb35d2ec",
+          "sha256": "a38a957dee4944cc9947ba07e903712f90c1d8d14ae502dd85274d13ad9e4149"
+        }
+      },
+      {
+        "name": "first full original-to-selected inverse stage0 before full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 14133,
+          "computed_git_blob": "e5731216bd821564a1c704d19e0362e6a25922c5",
+          "sha256": "ed8818c322888b4957b026e923853e247a62e1d496f0ed2da6b494829face30a"
+        }
+      },
+      {
+        "name": "first full original-to-selected inverse stage0 after full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 14295,
+          "computed_git_blob": "39be335d3ee99c64d274726e9aa89ec87418df13",
+          "sha256": "74936b9918852778ce9b140b99ed4d4c0fb4336a11fb9f01fe9347313f826dec"
+        }
+      },
+      {
+        "name": "first full original-to-selected inverse stage0 adjacency",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage0 positioned descending edits",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage0 edit0 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage0 edit1 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage0 exact forward",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage0 reverse0 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage0 reverse1 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage0 exact reverse",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 before full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 14295,
+          "computed_git_blob": "39be335d3ee99c64d274726e9aa89ec87418df13",
+          "sha256": "74936b9918852778ce9b140b99ed4d4c0fb4336a11fb9f01fe9347313f826dec"
+        }
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 after full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 15836,
+          "computed_git_blob": "e83e243ee4c50f96987f1b72bf10e76e7436a471",
+          "sha256": "c7854344c42dba4da086bca099e255832804677fc6e7f2346fd8ae65608e1d22"
+        }
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 adjacency",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 positioned descending edits",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit0 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit1 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit2 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit3 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit4 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit5 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit6 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit7 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit8 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit9 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit10 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit11 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit12 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit13 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit14 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit15 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit16 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit17 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit18 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit19 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit20 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit21 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit22 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit23 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit24 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit25 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit26 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit27 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit28 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit29 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit30 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit31 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit32 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit33 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit34 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit35 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit36 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit37 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit38 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit39 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit40 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit41 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit42 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit43 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit44 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit45 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit46 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 edit47 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 exact forward",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse0 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse1 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse2 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse3 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse4 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse5 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse6 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse7 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse8 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse9 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse10 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse11 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse12 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse13 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse14 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse15 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse16 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse17 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse18 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse19 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse20 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse21 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse22 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse23 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse24 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse25 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse26 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse27 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse28 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse29 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse30 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse31 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse32 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse33 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse34 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse35 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse36 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse37 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse38 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse39 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse40 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse41 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse42 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse43 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse44 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse45 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse46 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 reverse47 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage1 exact reverse",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 before full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 15836,
+          "computed_git_blob": "e83e243ee4c50f96987f1b72bf10e76e7436a471",
+          "sha256": "c7854344c42dba4da086bca099e255832804677fc6e7f2346fd8ae65608e1d22"
+        }
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 after full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 20270,
+          "computed_git_blob": "f9b3159c7701e5cb7d22c544ad09976e1a33ad6b",
+          "sha256": "cce4d4c780a69f13680d6070e91d6076d89071c5ce851b075a23828523ceead7"
+        }
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 adjacency",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 positioned descending edits",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit0 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit1 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit2 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit3 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit4 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit5 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit6 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit7 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit8 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit9 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit10 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit11 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit12 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit13 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit14 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit15 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 edit16 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 exact forward",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse0 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse1 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse2 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse3 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse4 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse5 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse6 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse7 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse8 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse9 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse10 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse11 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse12 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse13 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse14 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse15 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 reverse16 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage2 exact reverse",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage3 before full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 20270,
+          "computed_git_blob": "f9b3159c7701e5cb7d22c544ad09976e1a33ad6b",
+          "sha256": "cce4d4c780a69f13680d6070e91d6076d89071c5ce851b075a23828523ceead7"
+        }
+      },
+      {
+        "name": "first full original-to-selected inverse stage3 after full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 25948,
+          "computed_git_blob": "ebfc5814e84ff005496bc076db0df403667634f5",
+          "sha256": "d75a98ea3a50461838f850cde7a28ba0ef3107b1410a7828fdf0b5f1b269974c"
+        }
+      },
+      {
+        "name": "first full original-to-selected inverse stage3 adjacency",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage3 positioned descending edits",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage3 edit0 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage3 exact forward",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage3 reverse0 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage3 exact reverse",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 before full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 25948,
+          "computed_git_blob": "ebfc5814e84ff005496bc076db0df403667634f5",
+          "sha256": "d75a98ea3a50461838f850cde7a28ba0ef3107b1410a7828fdf0b5f1b269974c"
+        }
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 after full byte identity",
+        "pass": true,
+        "details": {
+          "bytes": 23964,
+          "computed_git_blob": "b2ed91291823b22dc8068c14bb5c4e02bb35d2ec",
+          "sha256": "a38a957dee4944cc9947ba07e903712f90c1d8d14ae502dd85274d13ad9e4149"
+        }
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 adjacency",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 positioned descending edits",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit0 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit1 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit2 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit3 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit4 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit5 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit6 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit7 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit8 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit9 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit10 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit11 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit12 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit13 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit14 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit15 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 edit16 removed bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 exact forward",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse0 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse1 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse2 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse3 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse4 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse5 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse6 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse7 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse8 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse9 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse10 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse11 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse12 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse13 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse14 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse15 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 reverse16 inserted bytes",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse stage4 exact reverse",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full original-to-selected inverse complete selected body",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "first full inverse counts",
+        "pass": true,
+        "details": null
+      }
+    ],
+    "result": {
+      "math": [
+        {
+          "name": "scalar_ng_hs0",
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "substitution": true,
+          "upper_bounds": [
+            5,
+            0,
+            1,
+            0,
+            0
+          ],
+          "tested": 12,
+          "satisfying": 1,
+          "goal_rows": [
+            [
+              5,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "qualification": "A bounded source-level arithmetic cross-check, not a Lean compilation or actual-row existence assertion."
+        },
+        {
+          "name": "scalar_ng_hs1",
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "substitution": true,
+          "upper_bounds": [
+            2,
+            0,
+            1,
+            0,
+            0
+          ],
+          "tested": 6,
+          "satisfying": 1,
+          "goal_rows": [
+            [
+              2,
+              0,
+              1,
+              0,
+              0
+            ]
+          ],
+          "qualification": "A bounded source-level arithmetic cross-check, not a Lean compilation or actual-row existence assertion."
+        },
+        {
+          "name": "scalar_ng_hs2",
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "substitution": true,
+          "upper_bounds": [
+            16,
+            1,
+            1,
+            0,
+            1
+          ],
+          "tested": 136,
+          "satisfying": 1,
+          "goal_rows": [
+            [
+              16,
+              1,
+              0,
+              0,
+              1
+            ]
+          ],
+          "qualification": "A bounded source-level arithmetic cross-check, not a Lean compilation or actual-row existence assertion."
+        },
+        {
+          "name": "scalar_ng_hs3",
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "substitution": true,
+          "upper_bounds": [
+            5,
+            0,
+            1,
+            1,
+            0
+          ],
+          "tested": 24,
+          "satisfying": 1,
+          "goal_rows": [
+            [
+              5,
+              0,
+              0,
+              1,
+              0
+            ]
+          ],
+          "qualification": "A bounded source-level arithmetic cross-check, not a Lean compilation or actual-row existence assertion."
+        },
+        {
+          "name": "scalar_ng_hs4",
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "substitution": true,
+          "upper_bounds": [
+            2,
+            0,
+            1,
+            0,
+            0
+          ],
+          "tested": 6,
+          "satisfying": 1,
+          "goal_rows": [
+            [
+              2,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "qualification": "A bounded source-level arithmetic cross-check, not a Lean compilation or actual-row existence assertion."
+        },
+        {
+          "name": "scalar_ng_hs5",
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "substitution": true,
+          "upper_bounds": [
+            4,
+            0,
+            1,
+            0,
+            0
+          ],
+          "tested": 10,
+          "satisfying": 1,
+          "goal_rows": [
+            [
+              4,
+              0,
+              1,
+              0,
+              0
+            ]
+          ],
+          "qualification": "A bounded source-level arithmetic cross-check, not a Lean compilation or actual-row existence assertion."
+        },
+        {
+          "name": "scalar_g_hs0",
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "substitution": true,
+          "upper_bounds": [
+            9,
+            0,
+            1,
+            0,
+            1,
+            1
+          ],
+          "tested": 80,
+          "satisfying": 1,
+          "goal_rows": [
+            [
+              9,
+              0,
+              1,
+              0,
+              1,
+              1
+            ]
+          ],
+          "qualification": "A bounded source-level arithmetic cross-check, not a Lean compilation or actual-row existence assertion."
+        },
+        {
+          "name": "scalar_g_hs1",
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "substitution": true,
+          "upper_bounds": [
+            18,
+            1,
+            1,
+            0,
+            1,
+            1,
+            9
+          ],
+          "tested": 3040,
+          "satisfying": 2,
+          "goal_rows": [
+            [
+              15,
+              1,
+              0,
+              0,
+              1,
+              1,
+              9
+            ],
+            [
+              15,
+              1,
+              1,
+              0,
+              1,
+              1,
+              9
+            ]
+          ],
+          "qualification": "A bounded source-level arithmetic cross-check, not a Lean compilation or actual-row existence assertion."
+        },
+        {
+          "name": "scalar_g_hq2",
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "substitution": true,
+          "upper_bounds": [
+            18,
+            1,
+            1,
+            1,
+            1,
+            1,
+            15
+          ],
+          "tested": 9728,
+          "satisfying": 4,
+          "goal_rows": [
+            [
+              6,
+              0,
+              0,
+              0,
+              1,
+              1,
+              15
+            ],
+            [
+              6,
+              0,
+              0,
+              1,
+              1,
+              1,
+              15
+            ],
+            [
+              15,
+              1,
+              1,
+              0,
+              1,
+              1,
+              15
+            ],
+            [
+              15,
+              1,
+              1,
+              1,
+              1,
+              1,
+              15
+            ]
+          ],
+          "qualification": "A bounded source-level arithmetic cross-check, not a Lean compilation or actual-row existence assertion."
+        },
+        {
+          "name": "scalar_g_hl3",
+          "mode": "EXACT_INTEGER_LINEAR_EQUALITY_CONSEQUENCE",
+          "substitution": true,
+          "goals": 1,
+          "certificates": [
+            {
+              "pass": true,
+              "inconsistent": false,
+              "basis": [
+                {
+                  "pivot": 0,
+                  "row": [
+                    "10",
+                    "10",
+                    "-1",
+                    "-1",
+                    "-1",
+                    "-1",
+                    "12"
+                  ]
+                },
+                {
+                  "pivot": 1,
+                  "row": [
+                    "0",
+                    "1",
+                    "0",
+                    "0",
+                    "0",
+                    "0",
+                    "-1"
+                  ]
+                },
+                {
+                  "pivot": 2,
+                  "row": [
+                    "0",
+                    "0",
+                    "1",
+                    "0",
+                    "0",
+                    "-9",
+                    "-6"
+                  ]
+                },
+                {
+                  "pivot": 3,
+                  "row": [
+                    "0",
+                    "0",
+                    "0",
+                    "1",
+                    "0",
+                    "0",
+                    "-15"
+                  ]
+                },
+                {
+                  "pivot": 4,
+                  "row": [
+                    "0",
+                    "0",
+                    "0",
+                    "0",
+                    "1",
+                    "0",
+                    "-1"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "scalar_g_hq3param",
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "substitution": true,
+          "upper_bounds": [
+            18,
+            1,
+            1,
+            1,
+            1,
+            1,
+            15
+          ],
+          "tested": 9728,
+          "satisfying": 8,
+          "goal_rows": [
+            [
+              5,
+              0,
+              0,
+              0,
+              0,
+              0,
+              6
+            ],
+            [
+              5,
+              0,
+              0,
+              0,
+              1,
+              0,
+              6
+            ],
+            [
+              5,
+              0,
+              1,
+              0,
+              0,
+              1,
+              15
+            ],
+            [
+              5,
+              0,
+              1,
+              0,
+              1,
+              1,
+              15
+            ],
+            [
+              14,
+              1,
+              0,
+              1,
+              0,
+              0,
+              6
+            ],
+            [
+              14,
+              1,
+              0,
+              1,
+              1,
+              0,
+              6
+            ],
+            [
+              14,
+              1,
+              1,
+              1,
+              0,
+              1,
+              15
+            ],
+            [
+              14,
+              1,
+              1,
+              1,
+              1,
+              1,
+              15
+            ]
+          ],
+          "qualification": "A bounded source-level arithmetic cross-check, not a Lean compilation or actual-row existence assertion."
+        },
+        {
+          "name": "scalar_g_hl4param",
+          "mode": "EXACT_INTEGER_LINEAR_EQUALITY_CONSEQUENCE",
+          "substitution": true,
+          "goals": 1,
+          "certificates": [
+            {
+              "pass": true,
+              "inconsistent": false,
+              "basis": [
+                {
+                  "pivot": 0,
+                  "row": [
+                    "10",
+                    "10",
+                    "-1",
+                    "-1",
+                    "-1",
+                    "-1",
+                    "11"
+                  ]
+                },
+                {
+                  "pivot": 1,
+                  "row": [
+                    "0",
+                    "9",
+                    "0",
+                    "-1",
+                    "0",
+                    "0",
+                    "6"
+                  ]
+                },
+                {
+                  "pivot": 2,
+                  "row": [
+                    "0",
+                    "0",
+                    "1",
+                    "0",
+                    "0",
+                    "-9",
+                    "-5"
+                  ]
+                },
+                {
+                  "pivot": 3,
+                  "row": [
+                    "0",
+                    "0",
+                    "0",
+                    "1",
+                    "-9",
+                    "0",
+                    "-6"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "scalar_g_hs4",
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "substitution": true,
+          "upper_bounds": [
+            18,
+            1,
+            1,
+            1,
+            1,
+            1,
+            14
+          ],
+          "tested": 9120,
+          "satisfying": 1,
+          "goal_rows": [
+            [
+              9,
+              1,
+              1,
+              0,
+              0,
+              1,
+              14
+            ]
+          ],
+          "qualification": "A bounded source-level arithmetic cross-check, not a Lean compilation or actual-row existence assertion."
+        },
+        {
+          "name": "scalar_g_hq3",
+          "mode": "EXACT_INTEGER_LINEAR_EQUALITY_CONSEQUENCE",
+          "substitution": true,
+          "goals": 1,
+          "certificates": [
+            {
+              "pass": true,
+              "inconsistent": false,
+              "basis": [
+                {
+                  "pivot": 0,
+                  "row": [
+                    "1",
+                    "-9",
+                    "-5"
+                  ]
+                },
+                {
+                  "pivot": 1,
+                  "row": [
+                    "0",
+                    "1",
+                    "-1"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "scalar_g_hl4",
+          "mode": "EXACT_INTEGER_LINEAR_EQUALITY_CONSEQUENCE",
+          "substitution": true,
+          "goals": 1,
+          "certificates": [
+            {
+              "pass": true,
+              "inconsistent": false,
+              "basis": [
+                {
+                  "pivot": 0,
+                  "row": [
+                    "1",
+                    "-1",
+                    "0"
+                  ]
+                },
+                {
+                  "pivot": 1,
+                  "row": [
+                    "0",
+                    "1",
+                    "-1"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "scalar_g_hs5",
+          "mode": "EXHAUSTIVE_SCALAR_NAT_DOMAIN_DERIVED_FROM_LITERAL_HYPOTHESES",
+          "substitution": true,
+          "upper_bounds": [
+            9,
+            1,
+            1,
+            1,
+            0,
+            0,
+            9
+          ],
+          "tested": 800,
+          "satisfying": 1,
+          "goal_rows": [
+            [
+              9,
+              1,
+              0,
+              1,
+              0,
+              0,
+              9
+            ]
+          ],
+          "qualification": "A bounded source-level arithmetic cross-check, not a Lean compilation or actual-row existence assertion."
+        },
+        {
+          "name": "scalar_g_hDelayed",
+          "mode": "EXACT_INTEGER_LINEAR_EQUALITY_CONSEQUENCE",
+          "substitution": true,
+          "goals": 1,
+          "certificates": [
+            {
+              "pass": true,
+              "inconsistent": false,
+              "basis": [
+                {
+                  "pivot": 0,
+                  "row": [
+                    "1",
+                    "10",
+                    "-1",
+                    "-1",
+                    "0"
+                  ]
+                },
+                {
+                  "pivot": 1,
+                  "row": [
+                    "0",
+                    "1",
+                    "0",
+                    "0",
+                    "0"
+                  ]
+                },
+                {
+                  "pivot": 2,
+                  "row": [
+                    "0",
+                    "0",
+                    "1",
+                    "0",
+                    "-9"
+                  ]
+                },
+                {
+                  "pivot": 3,
+                  "row": [
+                    "0",
+                    "0",
+                    "0",
+                    "1",
+                    "0"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "inverse": {
+        "stages": 5,
+        "positions": 85
+      },
+      "original_helpers": [
+        "ng_emission",
+        "ng_relation",
+        "low_bounds",
+        "back_bounds",
+        "low_bit",
+        "back_bit",
+        "g_relation"
+      ]
+    },
+    "author_gate_invocations": 0,
+    "Lean_compilations": 0
+  },
+  "reason": "The declaration extractor included the newly inserted following top-level explanatory comment as part of unchanged g_relation. Stop at the top-level comment boundary. No Lean/source/component change."
+}
