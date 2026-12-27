@@ -18,7 +18,7 @@ import urllib.request
 
 REPOSITORY = "taco-jpg/p196-algorithm"
 REF = "refs/heads/maintenance/subject-migration-final-b1e-j1-f16-20261226-r1"
-KEY = "p196-final-j1-progress-c1b758a6d9df3b53fe53eaec2ee690dc73957985d22c0deaeacb754fdf73825a-52062831401-1"
+KEY = "p196-final-j1-progress-7f776ae618a6f3fd5f11d93c553481604bdf18fa2a2755f6937507acc4ead112-52110621271-1"
 API_VERSION = "2026-03-10"
 URL = "https://api.github.com/repos/" + REPOSITORY + "/actions/caches?" + urllib.parse.urlencode(
     {"key": KEY, "ref": REF, "per_page": 100, "page": 1})
