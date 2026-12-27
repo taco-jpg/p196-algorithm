@@ -1,0 +1,335 @@
+import P196.N228ClosingPrefix85.C14Phase45InnerFourSources
+
+/-! Boundary cases on the complete actual phase44 edge.
+The first two correlated phase45 prefixes identify the preceding third
+and fourth coefficients, together with the physical reverse suffix carry.
+The full window equality and suffix length remain in the original-lap
+endpoint; the other two correlated branches are retained unchanged. -/
+namespace N228ClosingPrefix85.C14Phase44BoundaryTails
+open N152CarrySeparation NeutralRunInverse NeutralEvenBarrier TerminalPrefixProduct
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.RenewalPrefixBarrier
+open N76LiteralBridge
+open N228ClosingPrefix85.C14Phase45InnerFourSources
+
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+private theorem last14_four_source
+    (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)
+    (U T : List Nat) (x y z w : Nat) (hg : Geometry f)
+    (h : Accept f U (x::y::z::w::T)) :
+    ∃ a b c d A, U=a::b::c::d::A := by
+  have hn := accepted_length f U (x::y::z::w::T) hg h
+  cases U with
+  | nil => simp at hn
+  | cons a U =>
+    cases U with
+    | nil => simp at hn
+    | cons b U =>
+      cases U with
+      | nil => simp at hn
+      | cons c U =>
+        cases U with
+        | nil => simp at hn
+        | cons d A => exact ⟨a,b,c,d,A,rfl⟩
+
+private theorem last14_prefix_four
+    (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)
+    (a b c d x y z w : Nat) (A B : List Nat) (ht : f.targetLeft=[])
+    (h : Accept f (a::b::c::d::A) (x::y::z::w::B)) :
+    prefixFrame f [a,b,c,d] (exitCarry A.reverse f.highIn)=[x,y,z,w] := by
+  have hp := take_window_prefix f [a,b,c,d] A
+  have hw := h.2.2.1
+  change frameWindow f ([a,b,c,d]++A)=f.targetLeft++(x::y::z::w::B)++f.targetRight at hw
+  rw [hw] at hp
+  simpa [ht] using hp.symm
+
+private theorem last14_phase44_four_data
+    (U T : List Nat) (x y z u : Nat)
+    (h : Accept closing44 U (x::y::z::u::T)) :
+    ∃ a b c d F, bounded F ∧
+      a≤18 ∧ b≤18 ∧ c≤18 ∧ d≤18 ∧
+      U=a::b::c::d::F ∧ exitCarry F.reverse 1≤1 ∧
+      (a+1)%10+4+(a+(b+(c+(d+exitCarry F.reverse 1)/10)/10)/10)/10=x ∧
+      (b+(a+1)/10)%10+(a+(b+(c+(d+exitCarry F.reverse 1)/10)/10)/10)%10=y ∧
+      (c+(b+(a+1)/10)/10)%10+(b+(c+(d+exitCarry F.reverse 1)/10)/10)%10=z ∧
+      (d+(c+(b+(a+1)/10)/10)/10)%10+(c+(d+exitCarry F.reverse 1)/10)%10=u := by
+  obtain ⟨a,b,c,d,F,rfl⟩ :=
+    last14_four_source closing44 U T x y z u (by decide) h
+  have ha : a≤18 := h.1 a (by simp)
+  have hb : b≤18 := h.1 b (by simp)
+  have hc : c≤18 := h.1 c (by simp)
+  have hd : d≤18 := h.1 d (by simp)
+  have bF : bounded F := fun x hx => h.1 x (by simp [hx])
+  have hk : exitCarry F.reverse 1≤1 :=
+    exit_bound _ 1 (by decide) (fun x hx => bF x (List.mem_reverse.mp hx))
+  have q3 : (d+exitCarry F.reverse 1)/10≤1 := by omega
+  have q2 : (c+(d+exitCarry F.reverse 1)/10)/10≤1 := by omega
+  have q1 : (b+(c+(d+exitCarry F.reverse 1)/10)/10)/10≤1 := by omega
+  have q0 : (a+(b+(c+(d+exitCarry F.reverse 1)/10)/10)/10)/10=0 ∨ (a+(b+(c+(d+exitCarry F.reverse 1)/10)/10)/10)/10=1 := by omega
+  have hp := last14_prefix_four closing44
+    a b c d x y z u F T rfl h
+  have hp1 :
+      [(a+1)%10+4+(a+(b+(c+(d+exitCarry F.reverse 1)/10)/10)/10)/10,
+       (b+(a+1)/10)%10+(a+(b+(c+(d+exitCarry F.reverse 1)/10)/10)/10)%10,
+       (c+(b+(a+1)/10)/10)%10+(b+(c+(d+exitCarry F.reverse 1)/10)/10)%10,
+       (d+(c+(b+(a+1)/10)/10)/10)%10+(c+(d+exitCarry F.reverse 1)/10)%10]=[x,y,z,u] := by
+    rcases q0 with q0|q0
+    all_goals simpa [prefixFrame,closing44,digits,exitCarry,q0,Nat.add_assoc] using hp
+  simp only [List.cons.injEq] at hp1
+  exact ⟨a,b,c,d,F,bF,ha,hb,hc,hd,rfl,hk,hp1.1,hp1.2.1,hp1.2.2.1,hp1.2.2.2.1⟩
+
+private theorem closing44_complete_window (E A : List Nat)
+    (h44 : Accept closing44 E A) :
+    window E 1 1 [exitCarry E 1] [4+exitCarry E.reverse 1] []=A++[5] := by
+  have hlo := exit_bound E 1 (by decide) h44.1
+  have hhi := exit_bound E.reverse 1 (by decide)
+    (fun x hx => h44.1 x (List.mem_reverse.mp hx))
+  have hl : exitCarry E 1=0 ∨ exitCarry E 1=1 := by omega
+  have hh : exitCarry E.reverse 1=0 ∨ exitCarry E.reverse 1=1 := by omega
+  have hw := h44.2.2.1
+  rcases hl with hl|hl <;> rcases hh with hh|hh
+  all_goals simpa [frameWindow,closing44,hl,hh] using hw
+
+private theorem closing44_suffix_four
+    (a b c d x y z w : Nat) (E T : List Nat)
+    (h44 : Accept closing44 (a::b::c::d::E) (x::y::z::w::T)) :
+    window E ((d+(c+(b+(a+1)/10)/10)/10)/10) 1
+      [exitCarry E ((d+(c+(b+(a+1)/10)/10)/10)/10)]
+      [(d+exitCarry E.reverse 1)%10] []=T++[5] := by
+  have hw := closing44_complete_window (a::b::c::d::E) (x::y::z::w::T) h44
+  have ht := congrArg (List.drop 4) hw
+  simpa [window_cons,exitCarry] using ht
+
+private theorem phase44_prefix848_source_heads
+    (a b c d k : Nat)
+    (ha : a≤18) (hb : b≤18) (hc : c≤18) (hd : d≤18) (hk : k≤1)
+    (h0 : (a+1)%10+(4+(a+(b+(c+(d+k)/10)/10)/10)/10)=8)
+    (h1 : (b+(a+1)/10)%10+(a+(b+(c+(d+k)/10)/10)/10)%10=4)
+    (h2 : (c+(b+(a+1)/10)/10)%10+(b+(c+(d+k)/10)/10)%10=8) :
+    (a=3 ∨ a=12) ∧ (b=1 ∨ b=10) ∧ (c=7 ∨ c=16) := by
+  have hrD : (d+k)/10≤1 := by omega
+  have hrC : (c+(d+k)/10)/10≤1 := by omega
+  have hrB : (b+(c+(d+k)/10)/10)/10≤1 := by omega
+  have hrA : (a+(b+(c+(d+k)/10)/10)/10)/10≤1 := by omega
+  have hlA : (a+1)/10≤1 := by omega
+  have hlB : (b+(a+1)/10)/10≤1 := by omega
+  have hlC : (c+(b+(a+1)/10)/10)/10≤1 := by omega
+  have la : (a+1)/10=0 ∨ (a+1)/10=1 := by omega
+  have ra : (a+(b+(c+(d+k)/10)/10)/10)/10=0 ∨ (a+(b+(c+(d+k)/10)/10)/10)/10=1 := by omega
+  have lb : (b+(a+1)/10)/10=0 ∨ (b+(a+1)/10)/10=1 := by omega
+  have rb : (b+(c+(d+k)/10)/10)/10=0 ∨ (b+(c+(d+k)/10)/10)/10=1 := by omega
+  have rc : (c+(d+k)/10)/10=0 ∨ (c+(d+k)/10)/10=1 := by omega
+  have lc : (c+(b+(a+1)/10)/10)/10=0 ∨ (c+(b+(a+1)/10)/10)/10=1 := by omega
+  have rd : (d+k)/10=0 ∨ (d+k)/10=1 := by omega
+  have haCases : a=3 ∨ a=12 := by
+    have da := Nat.mod_add_div (a+1) 10
+    have ea := Nat.mod_add_div (a+(b+(c+(d+k)/10)/10)/10) 10
+    rcases la with la|la <;> rcases ra with ra|ra
+    all_goals simp only [la,ra,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at da ea h0
+    all_goals omega
+  have hbCases : b=1 ∨ b=10 := by
+    have db := Nat.mod_add_div (b+(a+1)/10) 10
+    have eb := Nat.mod_add_div (b+(c+(d+k)/10)/10) 10
+    rcases haCases with rfl|rfl <;> rcases lb with lb|lb <;> rcases rb with rb|rb
+    all_goals simp only [lb,rb,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at db eb h1
+    all_goals omega
+  have hcCases : c=7 ∨ c=16 := by
+    have dc := Nat.mod_add_div (c+(b+(a+1)/10)/10) 10
+    have ec := Nat.mod_add_div (c+(d+k)/10) 10
+    rcases haCases with rfl|rfl <;> rcases hbCases with rfl|rfl <;>
+      rcases lc with lc|lc <;> rcases rc with rc|rc
+    all_goals simp only [lc,rc,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at dc ec h2
+    all_goals omega
+  exact ⟨haCases,hbCases,hcCases⟩
+
+private theorem phase44_boundary84312_scalar
+    (a b c d k : Nat)
+    (ha : a≤18) (hb : b≤18) (hc : c≤18) (hd : d≤18) (hk : k≤1)
+    (h0 : (a+1)%10+4+(a+(b+(c+(d+k)/10)/10)/10)/10=8)
+    (h1 : (b+(a+1)/10)%10+(a+(b+(c+(d+k)/10)/10)/10)%10=4)
+    (h2 : (c+(b+(a+1)/10)/10)%10+(b+(c+(d+k)/10)/10)%10=3)
+    (h3 : (d+(c+(b+(a+1)/10)/10)/10)%10+(c+(d+k)/10)%10=12) :
+    (a=3 ∨ a=12) ∧ (b=1 ∨ b=10) ∧ c=2 ∧ d=9 ∧ k=1 := by
+  have hq : (d+k)/10≤1 := by omega
+  obtain ⟨haCases,hbCases,hcCases⟩ :=
+    N228ClosingPrefix85.C14EarlierShifted40To44.phase44_prefix843_source_heads
+      a b c ((d+k)/10) ha hb hc hq h0 h1 h2
+  refine ⟨haCases,hbCases,?_⟩
+  have hqCases : (d+k)/10=0 ∨ (d+k)/10=1 := by omega
+  have hdCases : d/10=0 ∨ d/10=1 := by omega
+  have hmod := Nat.mod_add_div d 10
+  rcases haCases with rfl|rfl <;> rcases hbCases with rfl|rfl <;>
+    rcases hcCases with rfl|rfl
+  all_goals rcases hqCases with hq|hq
+  all_goals rcases hdCases with hdiv|hdiv
+  all_goals simp only [hq,hdiv,Nat.reduceDiv,Nat.reduceAdd,
+    Nat.reduceMod,Nat.add_zero] at h3 hmod
+  all_goals omega
+
+private theorem phase44_boundary8486_scalar
+    (a b c d k : Nat)
+    (ha : a≤18) (hb : b≤18) (hc : c≤18) (hd : d≤18) (hk : k≤1)
+    (h0 : (a+1)%10+4+(a+(b+(c+(d+k)/10)/10)/10)/10=8)
+    (h1 : (b+(a+1)/10)%10+(a+(b+(c+(d+k)/10)/10)/10)%10=4)
+    (h2 : (c+(b+(a+1)/10)/10)%10+(b+(c+(d+k)/10)/10)%10=8)
+    (h3 : (d+(c+(b+(a+1)/10)/10)/10)%10+(c+(d+k)/10)%10=6) :
+    (a=3 ∨ a=12) ∧ (b=1 ∨ b=10) ∧ c=16 ∧ d=9 ∧ k=0 := by
+  obtain ⟨haCases,hbCases,hcCases⟩ :=
+    phase44_prefix848_source_heads a b c d k ha hb hc hd hk
+      (by simpa only [Nat.add_assoc] using h0) h1 h2
+  refine ⟨haCases,hbCases,?_⟩
+  have hqCases : (d+k)/10=0 ∨ (d+k)/10=1 := by omega
+  have hdCases : (d+1)/10=0 ∨ (d+1)/10=1 := by omega
+  have hmod := Nat.mod_add_div (d+1) 10
+  rcases haCases with rfl|rfl <;> rcases hbCases with rfl|rfl <;>
+    rcases hcCases with rfl|rfl
+  all_goals rcases hqCases with hq|hq
+  all_goals rcases hdCases with hdiv|hdiv
+  all_goals simp only [hq,hdiv,Nat.reduceDiv,Nat.reduceAdd,
+    Nat.reduceMod,Nat.add_zero] at h3 hmod
+  all_goals omega
+
+
+/-- The actual phase44 prefix 8,4,3,12 fixes the third and fourth source
+cells and the reverse port of its full remaining suffix. -/
+theorem phase44_prefix84312_full_window (U T : List Nat)
+    (h : Accept closing44 U (8::4::3::12::T)) :
+    ∃ a b E, bounded E ∧ (a=3 ∨ a=12) ∧ (b=1 ∨ b=10) ∧
+      U=a::b::2::9::E ∧ E.length=T.length ∧
+      exitCarry E.reverse 1=1 ∧
+      window E 0 1 [exitCarry E 0] [0] []=T++[5] ∧
+      Accept closing44 (a::b::2::9::E) (8::4::3::12::T) := by
+  obtain ⟨a,b,c,d,E,bE,ha,hb,hc,hd,hU,hk,h0,h1,h2,h3⟩ :=
+    last14_phase44_four_data U T 8 4 3 12 h
+  obtain ⟨haCases,hbCases,rfl,rfl,hkE⟩ :=
+    phase44_boundary84312_scalar a b c d (exitCarry E.reverse 1)
+      ha hb hc hd hk h0 h1 h2 h3
+  have hE : Accept closing44 (a::b::2::9::E) (8::4::3::12::T) := by
+    simpa only [hU] using h
+  have hn := accepted_length closing44 (a::b::2::9::E)
+    (8::4::3::12::T) (by decide) hE
+  have hlen : E.length=T.length := by
+    simp only [List.length_cons] at hn
+    omega
+  have hw := closing44_suffix_four a b 2 9 8 4 3 12 E T hE
+  have hw' : window E 0 1 [exitCarry E 0] [0] []=T++[5] := by
+    rcases haCases with rfl|rfl <;> rcases hbCases with rfl|rfl
+    all_goals simpa only [hkE,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] using hw
+  exact ⟨a,b,E,bE,haCases,hbCases,hU,hlen,hkE,hw',hE⟩
+
+/-- The actual phase44 prefix 8,4,8,6 has a different residual inlet and
+high border. The original complete accepted edge remains available. -/
+theorem phase44_prefix8486_full_window (U T : List Nat)
+    (h : Accept closing44 U (8::4::8::6::T)) :
+    ∃ a b E, bounded E ∧ (a=3 ∨ a=12) ∧ (b=1 ∨ b=10) ∧
+      U=a::b::16::9::E ∧ E.length=T.length ∧
+      exitCarry E.reverse 1=0 ∧
+      window E 1 1 [exitCarry E 1] [9] []=T++[5] ∧
+      Accept closing44 (a::b::16::9::E) (8::4::8::6::T) := by
+  obtain ⟨a,b,c,d,E,bE,ha,hb,hc,hd,hU,hk,h0,h1,h2,h3⟩ :=
+    last14_phase44_four_data U T 8 4 8 6 h
+  obtain ⟨haCases,hbCases,rfl,rfl,hkE⟩ :=
+    phase44_boundary8486_scalar a b c d (exitCarry E.reverse 1)
+      ha hb hc hd hk h0 h1 h2 h3
+  have hE : Accept closing44 (a::b::16::9::E) (8::4::8::6::T) := by
+    simpa only [hU] using h
+  have hn := accepted_length closing44 (a::b::16::9::E)
+    (8::4::8::6::T) (by decide) hE
+  have hlen : E.length=T.length := by
+    simp only [List.length_cons] at hn
+    omega
+  have hw := closing44_suffix_four a b 16 9 8 4 8 6 E T hE
+  have hw' : window E 1 1 [exitCarry E 1] [9] []=T++[5] := by
+    rcases haCases with rfl|rfl <;> rcases hbCases with rfl|rfl
+    all_goals simpa only [hkE,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] using hw
+  exact ⟨a,b,E,bE,haCases,hbCases,hU,hlen,hkE,hw',hE⟩
+
+/-- The first two correlated phase45 branches determine the complete
+physical phase44 suffix window. The other two branches, every prior suffix
+field, and all seven complete edges stay on the same original lap. -/
+theorem first228_phase59_prefix911_prefix111214_prefix12124_phase44_boundary_tails
+    (Q : Nat → List Nat) (h : N228Construction.First228 Q)
+    (k : Fin 3) (T59 U A : List Nat)
+    (h59 : Q ((76*k.val+211)%228)=9::11::T59)
+    (h50word : Q ((76*k.val+202)%228)=11::12::14::U)
+    (h48target : Q ((76*k.val+200)%228)=12::12::4::A) :
+    ∃ H J G F v d,
+    (
+      bounded H ∧ bounded J ∧ bounded G ∧ bounded F ∧ bounded A ∧
+      bounded (aligned H 0 0) ∧ J≠[] ∧
+      H.length=U.length+1 ∧ G.length=F.length ∧ F.length=A.length ∧
+      exitCarry G.reverse 0≤1 ∧
+      Q ((76*k.val+197)%228)=8::(H++[v]) ∧
+      Q ((76*k.val+198)%228)=aligned H 0 0++[d,10] ∧
+      Q ((76*k.val+199)%228)=15::15::11::F ∧
+      exitCarry H 0=0 ∧ exitCarry H.reverse 0=0 ∧
+      exitCarry F.reverse 0=1 ∧ exitCarry F 1=0 ∧ aligned F 1 0=A ∧
+      ((v=5 ∧ d=10 ∧ (Q ((76*k.val+199)%228)).getLastD 0=2) ∨
+       (v=7 ∧ d=14 ∧ (Q ((76*k.val+199)%228)).getLastD 0=6)) ∧
+      ((H=4::3::12::J ∧ Q ((76*k.val+198)%228)=8::7::4::G ∧
+        exitCarry J 1=0 ∧ exitCarry J.reverse 0=0 ∧
+        G=aligned J 1 0++[d,10]) ∨
+       (H=4::8::6::J ∧ Q ((76*k.val+198)%228)=8::16::13::G ∧
+        exitCarry J 0=0 ∧ exitCarry J.reverse 0=1 ∧
+        G=aligned J 0 0++[d,10]) ∨
+       (H=8::13::11::J ∧ Q ((76*k.val+198)%228)=17::7::4::G ∧
+        exitCarry J 1=0 ∧ exitCarry J.reverse 0=1 ∧
+        G=aligned J 1 0++[d,10]) ∨
+       (H=8::13::16::J ∧ Q ((76*k.val+198)%228)=17::7::13::G ∧
+        exitCarry J 1=0 ∧ exitCarry J.reverse 0=0 ∧
+        G=aligned J 1 0++[d,10])) ∧
+      Accept closing44 (Q ((76*k.val+196)%228)) (Q ((76*k.val+197)%228)) ∧
+      Accept closing45 (Q ((76*k.val+197)%228)) (Q ((76*k.val+198)%228)) ∧
+      Accept closing46 (Q ((76*k.val+198)%228)) (Q ((76*k.val+199)%228)) ∧
+      Accept closing47 (Q ((76*k.val+199)%228)) (Q ((76*k.val+200)%228)) ∧
+      Accept closing48 (Q ((76*k.val+200)%228)) (Q ((76*k.val+201)%228)) ∧
+      Accept closing49 (Q ((76*k.val+201)%228)) (Q ((76*k.val+202)%228)) ∧
+      Accept closing50 (Q ((76*k.val+202)%228)) (Q ((76*k.val+203)%228))) ∧
+      ((H=4::3::12::J ∧
+        ∃ a b E, bounded E ∧ (a=3 ∨ a=12) ∧ (b=1 ∨ b=10) ∧
+          Q ((76*k.val+196)%228)=a::b::2::9::E ∧
+          E.length=J.length+1 ∧ exitCarry E.reverse 1=1 ∧
+          window E 0 1 [exitCarry E 0] [0] []=(J++[v])++[5] ∧
+          Accept closing44 (a::b::2::9::E) (8::4::3::12::(J++[v]))) ∨
+       (H=4::8::6::J ∧
+        ∃ a b E, bounded E ∧ (a=3 ∨ a=12) ∧ (b=1 ∨ b=10) ∧
+          Q ((76*k.val+196)%228)=a::b::16::9::E ∧
+          E.length=J.length+1 ∧ exitCarry E.reverse 1=0 ∧
+          window E 1 1 [exitCarry E 1] [9] []=(J++[v])++[5] ∧
+          Accept closing44 (a::b::16::9::E) (8::4::8::6::(J++[v]))) ∨
+       H=8::13::11::J ∨ H=8::13::16::J) := by
+  obtain ⟨H,J,G,F,v,d,hparent⟩ :=
+    first228_phase59_prefix911_prefix111214_prefix12124_phase45_inner_four_sources
+      Q h k T59 U A h59 h50word h48target
+  refine ⟨H,J,G,F,v,d,hparent,?_⟩
+  obtain ⟨bH,bJ,bG,bF,bA,bAH,hJne,hlen,hGF,hFA,hGhi,
+      h45word,h46image,h47word,hHlo,hHhi,hFhi,hFlo,hFAword,hterminal,
+      hinner,e44,e45,e46,e47,e48,e49,e50⟩ := hparent
+  rcases hinner with ⟨hH,hw,hlo,hhi,hG⟩|⟨hH,hw,hlo,hhi,hG⟩|
+    ⟨hH,hw,hlo,hhi,hG⟩|⟨hH,hw,hlo,hhi,hG⟩
+  · have h44 : Accept closing44 (Q ((76*k.val+196)%228))
+        (8::4::3::12::(J++[v])) := by
+      simpa only [h45word,hH,List.cons_append] using e44
+    obtain ⟨a,b,E,bE,ha,hb,hE,hEL,hEhi,hEW,hEA⟩ :=
+      phase44_prefix84312_full_window (Q ((76*k.val+196)%228)) (J++[v]) h44
+    have hEL' : E.length=J.length+1 := by
+      simpa only [List.length_append,List.length_cons,List.length_nil,Nat.zero_add] using hEL
+    exact Or.inl ⟨hH,a,b,E,bE,ha,hb,hE,hEL',hEhi,hEW,hEA⟩
+  · have h44 : Accept closing44 (Q ((76*k.val+196)%228))
+        (8::4::8::6::(J++[v])) := by
+      simpa only [h45word,hH,List.cons_append] using e44
+    obtain ⟨a,b,E,bE,ha,hb,hE,hEL,hEhi,hEW,hEA⟩ :=
+      phase44_prefix8486_full_window (Q ((76*k.val+196)%228)) (J++[v]) h44
+    have hEL' : E.length=J.length+1 := by
+      simpa only [List.length_append,List.length_cons,List.length_nil,Nat.zero_add] using hEL
+    exact Or.inr (Or.inl ⟨hH,a,b,E,bE,ha,hb,hE,hEL',hEhi,hEW,hEA⟩)
+  · exact Or.inr (Or.inr (Or.inl hH))
+  · exact Or.inr (Or.inr (Or.inr hH))
+
+#print axioms phase44_prefix84312_full_window
+#print axioms phase44_prefix8486_full_window
+#print axioms first228_phase59_prefix911_prefix111214_prefix12124_phase44_boundary_tails
+end N228ClosingPrefix85.C14Phase44BoundaryTails

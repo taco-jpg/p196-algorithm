@@ -1,0 +1,235 @@
+import P196.N152CarrySeparation.NeutralEvenBarrier
+
+/-! Terminal constraints for actual aligned words with explicit inlet bits.
+The complete terminal-five or terminal-two equality is retained. The
+high-left border is arbitrary; no reverse-exit assumption or orbit claim
+is needed. The three list/window helpers are exact copies from the
+checked C14ResidualNextTerminal source 7a50e12f. -/
+namespace N228ClosingPrefix85.AlignedPortTerminals
+open N152CarrySeparation
+open N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.NeutralEvenBarrier
+
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+private theorem append_last_of_ne_nil (F : List Nat) (hne : F≠[]) :
+    ∃ P a, F=P++[a] := by
+  cases hr : F.reverse with
+  | nil =>
+    have hf : F=[] := by
+      have ht := congrArg (fun L : List Nat => L.reverse) hr
+      simpa only [List.reverse_reverse,List.reverse_nil] using ht
+    exact False.elim (hne hf)
+  | cons a P =>
+    refine ⟨P.reverse,a,?_⟩
+    have ht := congrArg (fun L : List Nat => L.reverse) hr
+    simpa only [List.reverse_reverse,List.reverse_cons] using ht
+
+private theorem window_append_last (P : List Nat) (a l h L H : Nat) :
+    window (P++[a]) l h [L] [H] [] =
+      window P l ((a+h)/10) [(a+exitCarry P l)%10] [H] [] ++
+        [L+(a+h)%10] := by
+  unfold window
+  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,
+    List.nil_append,List.singleton_append,digits,List.append_nil]
+  rw [digits_append]
+  simp only [digits,List.append_nil]
+  change List.zipWith (·+·)
+      ((digits P l++[(a+exitCarry P l)%10])++[L])
+      (([H]++(digits P.reverse ((a+h)/10)).reverse)++[(a+h)%10])=_
+  rw [List.zipWith_append (by simp [digits_length,Nat.add_comm])]
+  rfl
+
+private theorem window_last_lower (P : List Nat) (l h L H : Nat) :
+    L≤(window P l h [L] [H] []).getLastD 0 := by
+  by_cases hp : P=[]
+  · simp [hp,window,digits]
+  · obtain ⟨A,a,hP⟩ := append_last_of_ne_nil P hp
+    rw [hP,window_append_last,List.getLastD_concat]
+    omega
+
+private theorem terminal_last_equation (P Z : List Nat) (a l H n : Nat)
+    (hw : window (P++[a]) l 1 [exitCarry (P++[a]) l] [H] []=Z++[n]) :
+    exitCarry (P++[a]) l+(a+1)%10=n := by
+  have hlast :
+      (window (P++[a]) l 1 [exitCarry (P++[a]) l] [H] []).getLastD 0=
+        exitCarry (P++[a]) l+(a+1)%10 := by
+    unfold window
+    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,
+      List.nil_append,List.singleton_append,digits,List.append_nil]
+    change (List.zipWith (·+·)
+      (digits (P++[a]) l++[exitCarry (P++[a]) l])
+      (([H]++(digits P.reverse ((a+1)/10)).reverse)++[(a+1)%10])).getLastD 0=_
+    rw [List.zipWith_append (by simp [digits_length,Nat.add_comm])]
+    simp
+  have he := congrArg (fun L : List Nat => L.getLastD 0) hw
+  change (window (P++[a]) l 1 [exitCarry (P++[a]) l] [H] []).getLastD 0=
+    (Z++[n]).getLastD 0 at he
+  rw [hlast,List.getLastD_concat] at he
+  exact he
+
+private theorem terminal_five_last (P Z : List Nat) (a l H : Nat)
+    (hl : l≤1) (bA : ∀ x ∈ P++[a], x≤18)
+    (hw : window (P++[a]) l 1 [exitCarry (P++[a]) l] [H] []=Z++[5]) :
+    (a=4 ∧ exitCarry (P++[a]) l=0) ∨
+    (a=13 ∧ exitCarry (P++[a]) l=1) := by
+  have ha : a≤18 := bA a (by simp)
+  have bP : ∀ x ∈ P, x≤18 := fun x hx => bA x (List.mem_append_left [a] hx)
+  have hb : exitCarry P l≤1 := exit_bound P l hl bP
+  have hlo := exit_bound (P++[a]) l hl bA
+  have hcases : exitCarry (P++[a]) l=0 ∨ exitCarry (P++[a]) l=1 := by omega
+  have he := terminal_last_equation P Z a l H 5 hw
+  have hdiv : exitCarry (P++[a]) l=(a+exitCarry P l)/10 := by
+    simp only [exit_append,exitCarry]
+  have qa : (a+1)/10=0 ∨ (a+1)/10=1 := by omega
+  have da := Nat.mod_add_div (a+1) 10
+  rcases hcases with hl0|hl1 <;> rcases qa with qa|qa
+  all_goals rw [qa] at da
+  all_goals omega
+
+private theorem terminal_two_last (P Z : List Nat) (a l H : Nat)
+    (hl : l≤1) (bA : ∀ x ∈ P++[a], x≤18)
+    (hw : window (P++[a]) l 1 [exitCarry (P++[a]) l] [H] []=Z++[2]) :
+    (a=1 ∧ exitCarry (P++[a]) l=0) ∨
+    (a=10 ∧ exitCarry (P++[a]) l=1) := by
+  have ha : a≤18 := bA a (by simp)
+  have bP : ∀ x ∈ P, x≤18 := fun x hx => bA x (List.mem_append_left [a] hx)
+  have hb : exitCarry P l≤1 := exit_bound P l hl bP
+  have hlo := exit_bound (P++[a]) l hl bA
+  have hcases : exitCarry (P++[a]) l=0 ∨ exitCarry (P++[a]) l=1 := by omega
+  have he := terminal_last_equation P Z a l H 2 hw
+  have hdiv : exitCarry (P++[a]) l=(a+exitCarry P l)/10 := by
+    simp only [exit_append,exitCarry]
+  have qa : (a+1)/10=0 ∨ (a+1)/10=1 := by omega
+  have da := Nat.mod_add_div (a+1) 10
+  rcases hcases with hl0|hl1 <;> rcases qa with qa|qa
+  all_goals rw [qa] at da
+  all_goals omega
+
+private theorem aligned_zero_exit_last (X Y : List Nat) (l : Nat)
+    (hl : l≤1) (bX : ∀ x ∈ X, x≤18) (bY : ∀ x ∈ Y, x≤18)
+    (hXne : X≠[]) (hXl : exitCarry X l=0) (hY : Y=aligned X l 0) :
+    ∃ P a, (∀ x ∈ P, x≤18) ∧ (∀ x ∈ aligned P l 0, x≤18) ∧
+      X=P++[a] ∧ Y=aligned P l 0++[2*a+exitCarry P l] ∧ exitCarry P l≤1 := by
+  obtain ⟨P,a,hXlast⟩ := append_last_of_ne_nil X hXne
+  have ha : a≤18 := bX a (by rw [hXlast]; simp)
+  have bP : ∀ x ∈ P, x≤18 := fun x hx =>
+    bX x (by rw [hXlast]; exact List.mem_append_left [a] hx)
+  have hu : exitCarry P l≤1 := exit_bound P l hl bP
+  have hq : (a+exitCarry P l)/10=0 := by
+    have ht := hXl
+    rw [hXlast] at ht
+    simpa only [exit_append,exitCarry] using ht
+  have hsum : a+exitCarry P l<10 := by omega
+  have hasmall : a<10 := by omega
+  have hadiv : a/10=0 := by omega
+  have hz : exitCarry [a].reverse 0=0 := by
+    simp only [List.reverse_cons,List.reverse_nil,List.nil_append,
+      exitCarry,Nat.add_zero,hadiv]
+  have himage : aligned [a] (exitCarry P l) 0=[2*a+exitCarry P l] := by
+    simp [aligned_cons,N152CarrySeparation.NeutralRunInverse.aligned,exitCarry,digits,
+      Nat.mod_eq_of_lt hsum,Nat.mod_eq_of_lt hasmall,
+      Nat.two_mul,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+  have hYlast : Y=aligned P l 0++[2*a+exitCarry P l] := by
+    rw [hY,hXlast,aligned_append,hz,himage]
+  have bS : ∀ x ∈ aligned P l 0, x≤18 := fun x hx =>
+    bY x (by rw [hYlast]; exact List.mem_append_left [2*a+exitCarry P l] hx)
+  exact ⟨P,a,bP,bS,hXlast,hYlast,hu⟩
+
+/-- The actual aligned source of a complete terminal-five window ends
+in two or six. Both inlet bits and the high border remain explicit. -/
+theorem aligned_terminal_five_sources (X Y Z : List Nat) (l m H : Nat)
+    (hl : l≤1) (hm : m≤1)
+    (bX : ∀ x ∈ X, x≤18) (bY : ∀ x ∈ Y, x≤18)
+    (hXne : X≠[]) (hXl : exitCarry X l=0) (hY : Y=aligned X l 0)
+    (hw : window Y m 1 [exitCarry Y m] [H] []=Z++[5]) :
+    ∃ P a, (∀ x ∈ P, x≤18) ∧ (∀ x ∈ aligned P l 0, x≤18) ∧
+      X=P++[a] ∧ Y=aligned P l 0++[2*a+exitCarry P l] ∧
+      ((a=2 ∧ exitCarry P l=0 ∧ exitCarry Y m=0) ∨
+       (a=6 ∧ exitCarry P l=1 ∧ exitCarry Y m=1)) := by
+  obtain ⟨P,a,bP,bA,hXlast,hYlast,hu⟩ :=
+    aligned_zero_exit_last X Y l hl bX bY hXne hXl hY
+  have bYL : ∀ x ∈ aligned P l 0++[2*a+exitCarry P l], x≤18 := by
+    simpa only [hYlast] using bY
+  have hwL :
+      window (aligned P l 0++[2*a+exitCarry P l]) m 1
+        [exitCarry (aligned P l 0++[2*a+exitCarry P l]) m] [H] []=Z++[5] := by
+    simpa only [hYlast] using hw
+  have ht := terminal_five_last (aligned P l 0) Z (2*a+exitCarry P l) m H hm bYL hwL
+  have hexit : exitCarry (aligned P l 0++[2*a+exitCarry P l]) m=exitCarry Y m := by
+    rw [hYlast]
+  rw [hexit] at ht
+  exact ⟨P,a,bP,bA,hXlast,hYlast,by omega⟩
+
+/-- The corresponding terminal-two window forces the same actual source
+to end in zero or five. The preceding prefix may be empty. -/
+theorem aligned_terminal_two_sources (X Y Z : List Nat) (l m H : Nat)
+    (hl : l≤1) (hm : m≤1)
+    (bX : ∀ x ∈ X, x≤18) (bY : ∀ x ∈ Y, x≤18)
+    (hXne : X≠[]) (hXl : exitCarry X l=0) (hY : Y=aligned X l 0)
+    (hw : window Y m 1 [exitCarry Y m] [H] []=Z++[2]) :
+    ∃ P a, (∀ x ∈ P, x≤18) ∧ (∀ x ∈ aligned P l 0, x≤18) ∧
+      X=P++[a] ∧ Y=aligned P l 0++[2*a+exitCarry P l] ∧
+      ((a=0 ∧ exitCarry P l=1 ∧ exitCarry Y m=0) ∨
+       (a=5 ∧ exitCarry P l=0 ∧ exitCarry Y m=1)) := by
+  obtain ⟨P,a,bP,bA,hXlast,hYlast,hu⟩ :=
+    aligned_zero_exit_last X Y l hl bX bY hXne hXl hY
+  have bYL : ∀ x ∈ aligned P l 0++[2*a+exitCarry P l], x≤18 := by
+    simpa only [hYlast] using bY
+  have hwL :
+      window (aligned P l 0++[2*a+exitCarry P l]) m 1
+        [exitCarry (aligned P l 0++[2*a+exitCarry P l]) m] [H] []=Z++[2] := by
+    simpa only [hYlast] using hw
+  have ht := terminal_two_last (aligned P l 0) Z (2*a+exitCarry P l) m H hm bYL hwL
+  have hexit : exitCarry (aligned P l 0++[2*a+exitCarry P l]) m=exitCarry Y m := by
+    rw [hYlast]
+  rw [hexit] at ht
+  exact ⟨P,a,bP,bA,hXlast,hYlast,by omega⟩
+
+/-- A nonempty complete terminal-five window already forces its actual
+output to end at a coefficient at least three. No aligned preimage or
+reverse carry is assumed for this bound. -/
+theorem terminal_five_output_last_ge_three (Y Z : List Nat) (m H : Nat)
+    (hm : m≤1) (bY : ∀ x ∈ Y, x≤18) (hYne : Y≠[])
+    (hw : window Y m 1 [exitCarry Y m] [H] []=Z++[5]) :
+    3≤Z.getLastD 0 := by
+  obtain ⟨P,a,hYlast⟩ := append_last_of_ne_nil Y hYne
+  have bP : ∀ x ∈ P, x≤18 := fun x hx =>
+    bY x (by rw [hYlast]; exact List.mem_append_left [a] hx)
+  have bYL : ∀ x ∈ P++[a], x≤18 := by simpa only [hYlast] using bY
+  have hwL : window (P++[a]) m 1 [exitCarry (P++[a]) m] [H] []=Z++[5] := by
+    simpa only [hYlast] using hw
+  have ht := terminal_five_last P Z a m H hm bYL hwL
+  have hcases : (a=4 ∧ exitCarry Y m=0) ∨ (a=13 ∧ exitCarry Y m=1) := by
+    simpa only [hYlast] using ht
+  have hu : exitCarry P m≤1 := exit_bound P m hm bP
+  rcases hcases with ⟨rfl,hY0⟩|⟨rfl,hY1⟩
+  · have hv := hw
+    rw [hY0,hYlast,window_append_last] at hv
+    have hp : window P m 0 [(4+exitCarry P m)%10] [H] []=Z := by
+      have hh : window P m 0 [(4+exitCarry P m)%10] [H] []++[5]=Z++[5] := by
+        simpa only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Nat.zero_add] using hv
+      exact List.append_cancel_right hh
+    have hl := window_last_lower P m 0 ((4+exitCarry P m)%10) H
+    rw [hp] at hl
+    have hmod : (4+exitCarry P m)%10=4+exitCarry P m := Nat.mod_eq_of_lt (by omega)
+    omega
+  · have hv := hw
+    rw [hY1,hYlast,window_append_last] at hv
+    have hp : window P m 1 [(13+exitCarry P m)%10] [H] []=Z := by
+      have hh : window P m 1 [(13+exitCarry P m)%10] [H] []++[5]=Z++[5] := by
+        simpa only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] using hv
+      exact List.append_cancel_right hh
+    have hl := window_last_lower P m 1 ((13+exitCarry P m)%10) H
+    rw [hp] at hl
+    have hd := Nat.mod_add_div (13+exitCarry P m) 10
+    have hq : (13+exitCarry P m)/10=1 := by omega
+    rw [hq] at hd
+    omega
+
+#print axioms aligned_terminal_five_sources
+#print axioms aligned_terminal_two_sources
+#print axioms terminal_five_output_last_ge_three
+end N228ClosingPrefix85.AlignedPortTerminals

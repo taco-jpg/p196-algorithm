@@ -1,0 +1,459 @@
+import P196.N228ClosingPrefix85.Phase43Prefix668Phase17Sources
+
+namespace N228ClosingPrefix85.C5Earlier15To16
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+def second15 (b r : Nat) : Nat := (b+1)%10+(b+r)%10
+def head16 (v s : Nat) : Nat := v%10+3+(v+s)/10
+
+def rows15 (c b v r : Nat) : Prop :=
+  (c=4 ∧ b=10 ∧ v=1 ∧ r=0) ∨
+  (c=4 ∧ b=14 ∧ v=10 ∧ r=1) ∨
+  (c=9 ∧ b=12 ∧ v=6 ∧ r=1) ∨
+  (c=9 ∧ b=17 ∧ v=15 ∧ r=0)
+
+/-- The fixed target-left coefficient and the actual reverse gate are used
+together. No finite evaluator or supplied carry is used. -/
+private theorem head15_three
+    (a r : Nat) (ha : a≤18) (hr : r≤1)
+    (hgate : (a+r)/10=1) (he : a%10+(a+r)%10=3) :
+    a=11 ∧ r=1 := by
+  have hm := Nat.mod_add_div a 10
+  have hmr := Nat.mod_add_div (a+r) 10
+  have hq : a/10=0 ∨ a/10=1 := by omega
+  have hrc : r=0 ∨ r=1 := by omega
+  rcases hq with hq|hq <;> rcases hrc with hrc|hrc <;> omega
+
+private theorem head16_four_nine
+    (v s c : Nat) (hv : v≤18) (hs : s≤1)
+    (hc : c=4 ∨ c=9) (he : head16 v s=c) :
+    (c=4 ∧ v=1) ∨ (c=4 ∧ v=10) ∨
+      (c=9 ∧ v=6) ∨ (c=9 ∧ v=15) := by
+  unfold head16 at he
+  have hm := Nat.mod_add_div v 10
+  have hq : v/10=0 ∨ v/10=1 := by omega
+  have hqs : (v+s)/10=0 ∨ (v+s)/10=1 := by omega
+  rcases hc with hc|hc <;> rcases hq with hq|hq <;>
+    rcases hqs with hqs|hqs <;> omega
+
+private theorem second15_four_rows
+    (b r v s c : Nat) (hb : b≤18) (hr : r≤1)
+    (hv : v≤18) (hs : s≤1)
+    (hgate : (b+r)/10=1) (hp : second15 b r=v)
+    (hc : c=4 ∨ c=9) (he : head16 v s=c) :
+    rows15 c b v r := by
+  have hvrows := head16_four_nine v s c hv hs hc he
+  have hq : (b+1)/10=1 := by omega
+  have hm := Nat.mod_add_div (b+1) 10
+  have hmr := Nat.mod_add_div (b+r) 10
+  unfold second15 at hp
+  have hlin : 2*b+r=v+19 := by omega
+  unfold rows15
+  rcases hvrows with ⟨hc,hv⟩|⟨hc,hv⟩|⟨hc,hv⟩|⟨hc,hv⟩ <;> omega
+
+private theorem terminal_exit_zero
+    (t p : Nat) (ht : t≤1) (hp : p≤1)
+    (he : (10+t+p)/10+(10+t+1)%10=2) :
+    t=0 := by
+  have htc : t=0 ∨ t=1 := by omega
+  rcases htc with h0|h1
+  · exact h0
+  · subst t
+    omega
+
+end N228ClosingPrefix85.C5Earlier15To16
+
+namespace N228ClosingPrefix85
+open N152CarrySeparation NeutralRunInverse TerminalPrefixProduct
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.RenewalPrefixBarrier
+open N76LiteralBridge
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+def closing16Earlier668 : LiteralBridge.Frame :=
+  ⟨0,1,0,[0],[3],[],true,true,[1],[4],[],true,true,[],[2]⟩
+
+private theorem table16Earlier668 : tableFrame 16=closing16Earlier668 := rfl
+
+private theorem phase15_reverse_one (A B : List Nat) (h15 : Accept f15 A B) :
+    exitCarry A.reverse 0=1 := by
+  have hh : exitCarry A.reverse 0≤1 :=
+    exit_bound _ 0 (by decide) (fun x hx => h15.1 x (List.mem_reverse.mp hx))
+  have hg := h15.2.1
+  change (if exitCarry A.reverse 0=0 then false else true)=true at hg
+  have hn : exitCarry A.reverse 0≠0 := by
+    intro he
+    rw [if_pos he] at hg
+    cases hg
+  omega
+
+private theorem phase15_head_eleven (A B : List Nat) (h15 : Accept f15 A B) :
+    ∃ F, bounded F ∧ A=11::F ∧ exitCarry F.reverse 0=1 := by
+  have hhigh := phase15_reverse_one A B h15
+  obtain ⟨a,F,rfl⟩ : ∃ a F, A=a::F := by
+    cases A with
+    | nil =>
+      change (0:Nat)=1 at hhigh
+      omega
+    | cons a F => exact ⟨a,F,rfl⟩
+  have ha : a≤18 := h15.1 a (by simp)
+  have bF : bounded F := fun n hn => h15.1 n (by simp [hn])
+  have hr : exitCarry F.reverse 0≤1 :=
+    exit_bound _ 0 (by decide) (fun n hn => bF n (List.mem_reverse.mp hn))
+  have hgate : (a+exitCarry F.reverse 0)/10=1 := by
+    simpa only [high_cons] using hhigh
+  have hp := take_window_prefix f15 [a] F
+  have hw := h15.2.2.1
+  change frameWindow f15 ([a]++F)=[3]++B++[] at hw
+  rw [hw] at hp
+  have eqn : [a%10+(a+exitCarry F.reverse 0)%10]=[3] := by
+    simpa [prefixFrame,f15,digits,exitCarry] using hp.symm
+  obtain ⟨ha11,hF1⟩ := C5Earlier15To16.head15_three a
+    (exitCarry F.reverse 0) ha hr hgate (List.cons.inj eqn).1
+  subst a
+  exact ⟨F,bF,rfl,hF1⟩
+
+private theorem phase15_aligned_window (A : List Nat) (l h x y : Nat) :
+    window A l h [x] [] [y]=NeutralRunInverse.aligned A l h++[x+y] := by
+  unfold window NeutralRunInverse.aligned
+  simp only [List.nil_append]
+  rw [List.zipWith_append (by simp [digits_length])]
+  rfl
+
+private theorem phase15_full_aligned (A B : List Nat) (h15 : Accept f15 A B) :
+    NeutralRunInverse.aligned A 0 0++[10+exitCarry A 0]=3::B := by
+  have ht : exitCarry A 0≤1 := exit_bound A 0 (by decide) h15.1
+  have htc : exitCarry A 0=0 ∨ exitCarry A 0=1 := by omega
+  have hw : window A 0 0 [5+exitCarry A 0] [] [5]=3::B := by
+    rcases htc with ht0|ht1
+    · simpa only [frameWindow,f15,ht0,ite_true,ite_self,Nat.add_zero,
+        List.append_nil,List.singleton_append] using h15.2.2.1
+    · simpa only [frameWindow,f15,ht1,Nat.one_ne_zero,ite_false,ite_self,
+        Nat.reduceAdd,List.append_nil,List.singleton_append] using h15.2.2.1
+  rw [phase15_aligned_window] at hw
+  have hsum : 5+exitCarry A 0+5=10+exitCarry A 0 := by omega
+  simpa only [hsum] using hw
+
+/-- This exact arbitrary-prefix helper is copied from the accepted
+PhaseTwentyRightEnd proof, with only its local declaration name changed. -/
+private theorem phase16_shifted_window_last (P : List Nat) (a l h k : Nat) :
+    (window (P++[a]) l h [exitCarry (P++[a]) l] [k] []).getLastD 0 =
+      exitCarry (P++[a]) l + (a+h)%10 := by
+  unfold window
+  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,List.nil_append,
+    List.singleton_append,digits,List.append_nil]
+  change (List.zipWith (·+·)
+    (digits (P++[a]) l ++ [exitCarry (P++[a]) l])
+    (([k] ++ (digits P.reverse ((a+h)/10)).reverse) ++ [(a+h)%10])).getLastD 0 = _
+  rw [List.zipWith_append (by simp [digits_length, Nat.add_comm])]
+  simp
+
+private theorem phase16_right_border_equation (P C : List Nat) (z : Nat)
+    (h16 : Accept closing16Earlier668 (P++[z]) C) :
+    (z+exitCarry P 0)/10+(z+1)%10=2 := by
+  have hlo := exit_bound (P++[z]) 0 (by decide) h16.1
+  have hhi := exit_bound (P++[z]).reverse 1 (by decide)
+    (fun x hx => h16.1 x (List.mem_reverse.mp hx))
+  have hl : exitCarry (P++[z]) 0=0 ∨ exitCarry (P++[z]) 0=1 := by omega
+  have hh : exitCarry (P++[z]).reverse 1=0 ∨
+      exitCarry (P++[z]).reverse 1=1 := by omega
+  have hw : window (P++[z]) 0 1 [exitCarry (P++[z]) 0]
+      [3+exitCarry (P++[z]).reverse 1] []=C++[2] := by
+    rcases hl with hl|hl <;> rcases hh with hh|hh
+    all_goals simpa only [frameWindow,closing16Earlier668,hl,hh,Nat.one_ne_zero,
+      ite_true,ite_false,Nat.reduceAdd,List.nil_append] using h16.2.2.1
+  have he := congrArg (fun L : List Nat => L.getLastD 0) hw
+  have he' : exitCarry (P++[z]) 0+(z+1)%10=2 := by
+    simpa only [phase16_shifted_window_last,List.getLastD_concat] using he
+  simpa only [exit_append,exitCarry] using he'
+
+/-- Complete phase15 and phase16 edges force the forward exit of the
+phase15 word and the terminal coefficient of the same phase16 word. -/
+theorem phases15_16_full_right_tail (A B C : List Nat)
+    (h15 : Accept f15 A B) (h16 : Accept closing16Earlier668 B C) :
+    exitCarry A 0=0 ∧ ∃ P, B=P++[10] ∧
+      NeutralRunInverse.aligned A 0 0=3::P ∧ exitCarry B 0=1 := by
+  obtain ⟨F,bF,hA,hF1⟩ := phase15_head_eleven A B h15
+  have hn := accepted_length f15 A B (by decide) h15
+  have hBne : B≠[] := by
+    intro he
+    rw [he,hA] at hn
+    simp only [List.length_nil,List.length_cons] at hn
+    omega
+  obtain ⟨P,z,hB⟩ : ∃ P z, B=P++[z] := by
+    cases he : B.reverse with
+    | nil =>
+      have hz := congrArg List.reverse he
+      have hb : B=[] := by simpa only [List.reverse_reverse,List.reverse_nil] using hz
+      exact (hBne hb).elim
+    | cons z D =>
+      refine ⟨D.reverse,z,?_⟩
+      have hz := congrArg List.reverse he
+      simpa only [List.reverse_reverse,List.reverse_cons] using hz
+  subst B
+  have hw := phase15_full_aligned A (P++[z]) h15
+  have hzlast := congrArg (fun L : List Nat => L.getLastD 0) hw
+  change (NeutralRunInverse.aligned A 0 0++[10+exitCarry A 0]).getLastD 0=
+    ((3::P)++[z]).getLastD 0 at hzlast
+  have hz : z=10+exitCarry A 0 := by
+    have hz' : 10+exitCarry A 0=z := by
+      simpa only [List.cons_append,List.getLastD_concat] using hzlast
+    exact hz'.symm
+  have ht : exitCarry A 0≤1 := exit_bound A 0 (by decide) h15.1
+  have hp : exitCarry P 0≤1 :=
+    exit_bound P 0 (by decide) (fun n hn => h16.1 n (List.mem_append_left [z] hn))
+  have he := phase16_right_border_equation P C z h16
+  rw [hz] at he
+  have hA0 := C5Earlier15To16.terminal_exit_zero
+    (exitCarry A 0) (exitCarry P 0) ht hp he
+  have hz10 : z=10 := by simpa only [hA0,Nat.add_zero] using hz
+  subst z
+  have hc : NeutralRunInverse.aligned A 0 0++[10]=(3::P)++[10] := by
+    simpa only [hA0,Nat.add_zero,List.cons_append] using hw
+  have halign := List.append_cancel_right hc
+  have hB1 : exitCarry (P++[10]) 0=1 := by
+    rw [exit_append]
+    change (10+exitCarry P 0)/10=1
+    omega
+  exact ⟨hA0,P,rfl,halign,hB1⟩
+
+/-- Four correlated source rows and an exact full tail, for the same
+complete phase15/16 edges leading to a phase17 head 4 or 9. -/
+theorem phases15_16_head49_sources
+    (A B F : List Nat) (c : Nat)
+    (h15 : Accept f15 A B) (h16 : Accept closing16Earlier668 B (c::F))
+    (hc : c=4 ∨ c=9) :
+    ∃ b R v S, bounded R ∧ bounded S ∧
+      A=11::b::R ∧ B=v::S ∧
+      C5Earlier15To16.rows15 c b v (exitCarry R.reverse 0) ∧
+      exitCarry R 1=0 ∧ R≠[] ∧
+      S=NeutralRunInverse.aligned R 1 0++[10] ∧ S≠[] ∧
+      exitCarry A 0=0 ∧ exitCarry B 0=1 ∧
+      exitCarry A.reverse 0=1 ∧
+      (b+exitCarry R.reverse 0)/10=1 ∧
+      C5Earlier15To16.second15 b (exitCarry R.reverse 0)=v ∧
+      C5Earlier15To16.head16 v (exitCarry S.reverse 1)=c ∧
+      Accept f15 (11::b::R) (v::S) ∧
+      Accept closing16Earlier668 (v::S) (c::F) := by
+  obtain ⟨F15,bF15,hA,hF1⟩ := phase15_head_eleven A B h15
+  have hFne : F15≠[] := by
+    intro he
+    subst F15
+    change (0:Nat)=1 at hF1
+    omega
+  obtain ⟨b,R,rfl⟩ : ∃ b R, F15=b::R := by
+    cases F15 with
+    | nil => exact (hFne rfl).elim
+    | cons b R => exact ⟨b,R,rfl⟩
+  subst A
+  have hb : b≤18 := h15.1 b (by simp)
+  have bR : bounded R := fun n hn => h15.1 n (by simp [hn])
+  have hr : exitCarry R.reverse 0≤1 :=
+    exit_bound _ 0 (by decide) (fun n hn => bR n (List.mem_reverse.mp hn))
+  have hgate : (b+exitCarry R.reverse 0)/10=1 := by
+    simpa only [high_cons] using hF1
+  have hn := accepted_length f15 (11::b::R) B (by decide) h15
+  obtain ⟨v,S,rfl⟩ : ∃ v S, B=v::S := by
+    cases B with
+    | nil =>
+      simp only [List.length_nil,List.length_cons] at hn
+      omega
+    | cons v S => exact ⟨v,S,rfl⟩
+  have hv : v≤18 := h16.1 v (by simp)
+  have bS : bounded S := fun n hn => h16.1 n (by simp [hn])
+  have hs : exitCarry S.reverse 1≤1 :=
+    exit_bound _ 1 (by decide) (fun n hn => bS n (List.mem_reverse.mp hn))
+  have hp15 := take_window_prefix f15 [11,b] R
+  have hw15 := h15.2.2.1
+  change frameWindow f15 ([11,b]++R)=[3]++(v::S)++[] at hw15
+  rw [hw15] at hp15
+  have eq15 : [3,C5Earlier15To16.second15 b (exitCarry R.reverse 0)]=[3,v] := by
+    simpa [prefixFrame,f15,digits,exitCarry,hgate,C5Earlier15To16.second15] using hp15.symm
+  have e15 : C5Earlier15To16.second15 b (exitCarry R.reverse 0)=v :=
+    (List.cons.inj (List.cons.inj eq15).2).1
+  have hp16 := take_window_prefix closing16Earlier668 [v] S
+  have hw16 := h16.2.2.1
+  change frameWindow closing16Earlier668 ([v]++S)=(c::F)++[2] at hw16
+  rw [hw16] at hp16
+  have eq16 : [C5Earlier15To16.head16 v (exitCarry S.reverse 1)]=[c] := by
+    have hq : (v+exitCarry S.reverse 1)/10=0 ∨
+        (v+exitCarry S.reverse 1)/10=1 := by omega
+    rcases hq with hq|hq
+    · simpa [prefixFrame,closing16Earlier668,digits,exitCarry,hq,
+        C5Earlier15To16.head16,Nat.add_assoc] using hp16.symm
+    · simpa [prefixFrame,closing16Earlier668,digits,exitCarry,hq,
+        C5Earlier15To16.head16,Nat.add_assoc] using hp16.symm
+  have e16 : C5Earlier15To16.head16 v (exitCarry S.reverse 1)=c :=
+    (List.cons.inj eq16).1
+  have rows := C5Earlier15To16.second15_four_rows b (exitCarry R.reverse 0) v
+    (exitCarry S.reverse 1) c hb hr hv hs hgate e15 hc e16
+  obtain ⟨hA0,P,hBend,halign,hB1⟩ :=
+    phases15_16_full_right_tail (11::b::R) (v::S) (c::F) h15 h16
+  have hbq : (b+1)/10=1 := by omega
+  have hR0 : exitCarry R 1=0 := by
+    simpa only [exitCarry,Nat.reduceAdd,Nat.reduceDiv,hbq] using hA0
+  have hRne : R≠[] := by
+    intro he
+    subst R
+    change (1:Nat)=0 at hR0
+    omega
+  have ha : NeutralRunInverse.aligned (11::b::R) 0 0=
+      3::v::NeutralRunInverse.aligned R 1 0 := by
+    rw [NeutralRunInverse.aligned_cons,NeutralRunInverse.aligned_cons]
+    simp only [hF1,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,hbq]
+    change 3::C5Earlier15To16.second15 b (exitCarry R.reverse 0)::
+      NeutralRunInverse.aligned R 1 0=_
+    rw [e15]
+  have hfull := phase15_full_aligned (11::b::R) (v::S) h15
+  rw [ha,hA0] at hfull
+  have htail : S=NeutralRunInverse.aligned R 1 0++[10] := by
+    have he : 3::v::(NeutralRunInverse.aligned R 1 0++[10])=3::v::S := by
+      simpa only [Nat.add_zero,List.cons_append] using hfull
+    exact ((List.cons.inj (List.cons.inj he).2).2).symm
+  have hSne : S≠[] := by
+    rw [htail]
+    simp
+  have hhigh := phase15_reverse_one (11::b::R) (v::S) h15
+  exact ⟨b,R,v,S,bR,bS,rfl,rfl,rows,hR0,hRne,htail,hSne,hA0,hB1,hhigh,
+    hgate,e15,e16,h15,h16⟩
+
+/-- Prepend complete phase15/16 words, four correlated second-cell rows and
+the exact terminal-aligned suffix to the entire reviewed phase17 conclusion.
+All indices and complete literal edges are constructed before parent rows. -/
+theorem first228_phase43_prefix668_phase15_full_tail
+    (Q : Nat → List Nat) (h : N228Construction.First228 Q)
+    (k : Fin 3) (T : List Nat)
+    (h43 : Q ((76*k.val+195)%228)=6::6::8::T) :
+    ∃ b15 R15 v16 S16 c17 A17 B18 a19 v20 x21 R S W e c d K U V w z x y a b p q u v L M X Y F G H,
+      bounded R15 ∧ bounded S16 ∧
+      Q ((76*k.val+167)%228)=11::b15::R15 ∧
+      Q ((76*k.val+168)%228)=v16::S16 ∧
+      C5Earlier15To16.rows15 c17 b15 v16 (exitCarry R15.reverse 0) ∧
+      exitCarry R15 1=0 ∧ R15≠[] ∧
+      S16=NeutralRunInverse.aligned R15 1 0++[10] ∧ S16≠[] ∧
+      exitCarry (11::b15::R15) 0=0 ∧ exitCarry (v16::S16) 0=1 ∧
+      exitCarry (11::b15::R15).reverse 0=1 ∧
+      (b15+exitCarry R15.reverse 0)/10=1 ∧
+      C5Earlier15To16.second15 b15 (exitCarry R15.reverse 0)=v16 ∧
+      C5Earlier15To16.head16 v16 (exitCarry S16.reverse 1)=c17 ∧
+      Accept f15 (11::b15::R15) (v16::S16) ∧
+      Accept closing16Earlier668 (v16::S16) (c17::A17) ∧
+      bounded A17 ∧ bounded B18 ∧
+      Q ((76*k.val+169)%228)=c17::A17 ∧
+      Q ((76*k.val+170)%228)=9::B18 ∧
+      (c17=4 ∨ c17=9) ∧
+      exitCarry A17.reverse 0=0 ∧ exitCarry B18.reverse 0=1 ∧
+      A17≠[] ∧ B18≠[] ∧
+      (c17+exitCarry A17.reverse 0)/10=0 ∧
+      C5Earlier17To18.prefix17 c17 (exitCarry A17.reverse 0)=9 ∧
+      C5Earlier17To18.head18 9 (exitCarry B18.reverse 0)=13 ∧
+      a19=13 ∧ v20=7 ∧ x21=7 ∧ e=15 ∧
+      exitCarry R.reverse 0=0 ∧ exitCarry W.reverse 0=1 ∧
+      Accept closing17Earlier668 (c17::A17) (9::B18) ∧
+      Accept closing18Earlier668 (9::B18) (13::R) ∧
+      bounded R ∧ bounded S ∧ bounded W ∧
+      Q ((76*k.val+171)%228)=a19::R ∧
+      Q ((76*k.val+172)%228)=v20::S ∧
+      Q ((76*k.val+173)%228)=x21::W ∧
+      (a19+exitCarry R.reverse 0)/10=1 ∧
+      C5Earlier19To21.prefix19 a19 (exitCarry R.reverse 0)=v20 ∧
+      C5Earlier19To21.head20 v20 (exitCarry S.reverse 1)=x21 ∧
+      (x21+exitCarry W.reverse 0)/10=0 ∧
+      C5Earlier19To21.prefix21 x21 (exitCarry W.reverse 0)=e ∧
+      C5Earlier19To21.rows21 e a19 v20 x21
+        (exitCarry R.reverse 0) (exitCarry W.reverse 0) ∧
+      Accept closing19Earlier668 (a19::R) (v20::S) ∧
+      Accept closing20Earlier668 (v20::S) (x21::W) ∧
+      Accept closing21Earlier668 (x21::W) (e::K) ∧
+      (e=6 → ∃ J N, bounded J ∧ bounded N ∧
+        x21::W=3::5::J ∧ K=10::N ∧ exitCarry J.reverse 0=0 ∧
+        c=7 ∧ (w=7 ∨ w=8)) ∧
+      bounded K ∧ bounded U ∧ bounded V ∧
+      Q ((76*k.val+174)%228)=e::K ∧
+      Q ((76*k.val+175)%228)=c::U ∧
+      Q ((76*k.val+176)%228)=d::V ∧
+      (e=6 ∨ e=15) ∧
+      e%10+4+(e+exitCarry K.reverse 1)/10=10 ∧
+      (K=[] → c=7) ∧ 5≤c ∧
+      (c+exitCarry U.reverse 0)/10=0 ∧
+      C5Earlier22To24.prefix23 c (exitCarry U.reverse 0)=d ∧
+      C5Earlier22To24.head24 d (exitCarry V.reverse 1)=w ∧
+      C5Earlier22To24.rows23 w c (exitCarry U.reverse 0) ∧
+      Accept closing22Earlier668 (e::K) (c::U) ∧
+      Accept closing23Earlier668 (c::U) (d::V) ∧
+      Accept closing24Earlier668 (d::V) (w::L) ∧
+      bounded L ∧ bounded M ∧ bounded X ∧ bounded Y ∧
+      bounded F ∧ bounded G ∧ bounded H ∧
+      Q ((76*k.val+177)%228)=w::L ∧
+      Q ((76*k.val+178)%228)=z::M ∧
+      Q ((76*k.val+179)%228)=x::X ∧
+      Q ((76*k.val+180)%228)=y::Y ∧
+      Q ((76*k.val+181)%228)=a::b::F ∧
+      Q ((76*k.val+183)%228)=p::q::G ∧
+      Q ((76*k.val+185)%228)=u::v::H ∧
+      (w+exitCarry L.reverse 0)/10=0 ∧
+      (z+exitCarry M.reverse 1)/10=1 ∧
+      C5Earlier25To26.prefix25 w (exitCarry L.reverse 0)=z ∧
+      z%10=x ∧
+      C5Earlier25To26.rows25 x w z (exitCarry L.reverse 0) ∧
+      (x+exitCarry X.reverse 0)/10=0 ∧
+      C5Earlier27To28.prefix27 x (exitCarry X.reverse 0)=y ∧
+      C5Earlier27To28.head28 y (exitCarry Y.reverse 0)=a ∧
+      C5Earlier27To28.rows27 a x (exitCarry X.reverse 0) ∧
+      C5Earlier28Pruning.rows29Eleven a b (exitCarry F.reverse 0) p ∧
+      C5Earlier31To32.rows31 p q (exitCarry G.reverse 0) u v ∧
+      ((u=10 ∧ v=9 ∧ exitCarry H.reverse 0=0) ∨
+       (u=12 ∧ v=9 ∧ exitCarry H.reverse 0=1) ∨
+       (u=12 ∧ v=10 ∧ exitCarry H.reverse 0=0) ∨
+       (u=12 ∧ v=14 ∧ exitCarry H.reverse 0=1)) := by
+  let s : Nat := (76*k.val+167)%228
+  have hk : k.val<3 := k.isLt
+  have hs : s<228 := Nat.mod_lt _ (by decide)
+  have hs1 : s+1<228 := by dsimp [s]; omega
+  have hs2 : s+2<228 := by dsimp [s]; omega
+  have hm15 : s%76=15 := by dsimp [s]; omega
+  have hm16 : (s+1)%76=16 := by dsimp [s]; omega
+  have hr1 : (76*k.val+168)%228=s+1 := by dsimp [s]; omega
+  have hr2 : (76*k.val+169)%228=s+2 := by dsimp [s]; omega
+  have hn : s+1+1=s+2 := by omega
+  have literal := (literal_first228_iff_original Q).mpr h
+  have h15 : Accept f15 (Q s) (Q (s+1)) := by
+    simpa only [hm15,frame15_eq,Nat.mod_eq_of_lt hs,Nat.mod_eq_of_lt hs1]
+      using literal s hs
+  have h16 : Accept closing16Earlier668 (Q (s+1)) (Q (s+2)) := by
+    simpa only [hm16,table16Earlier668,hn,Nat.mod_eq_of_lt hs1,Nat.mod_eq_of_lt hs2]
+      using literal (s+1) hs1
+  obtain ⟨c17,A17,B18,a19,v20,x21,R,S,W,e,c,d,K,U,V,w,z,x,y,a,b,p,q,u,v,
+      L,M,X,Y,F,G,H,hparent⟩ :=
+    first228_phase43_prefix668_phase17_two_sources Q h k T h43
+  have h17word : Q ((76*k.val+169)%228)=c17::A17 := hparent.2.2.1
+  have hc17 : c17=4 ∨ c17=9 := hparent.2.2.2.2.1
+  have h17local : Q (s+2)=c17::A17 := by
+    simpa only [hr2] using h17word
+  rw [h17local] at h16
+  obtain ⟨b15,R15,v16,S16,bR15,bS16,h15word,h16word,rows15,hR0,hRne,
+      htail,hSne,hA0,hB1,hhigh,hgate,e15,e16,h15full,h16full⟩ :=
+    phases15_16_head49_sources (Q s) (Q (s+1)) A17 c17 h15 h16 hc17
+  have h15original : Q ((76*k.val+167)%228)=11::b15::R15 := by
+    simpa only [s] using h15word
+  have h16original : Q ((76*k.val+168)%228)=v16::S16 := by
+    simpa only [hr1] using h16word
+  have hA0' : exitCarry (11::b15::R15) 0=0 := by
+    simpa only [h15word] using hA0
+  have hB1' : exitCarry (v16::S16) 0=1 := by
+    simpa only [h16word] using hB1
+  have hhigh' : exitCarry (11::b15::R15).reverse 0=1 := by
+    simpa only [h15word] using hhigh
+  exact ⟨b15,R15,v16,S16,c17,A17,B18,a19,v20,x21,R,S,W,e,c,d,K,U,V,w,z,x,y,
+    a,b,p,q,u,v,L,M,X,Y,F,G,H,bR15,bS16,h15original,h16original,rows15,
+    hR0,hRne,htail,hSne,hA0',hB1',hhigh',hgate,e15,e16,h15full,h16full,hparent⟩
+
+#print axioms phases15_16_full_right_tail
+#print axioms phases15_16_head49_sources
+#print axioms first228_phase43_prefix668_phase15_full_tail
+#check "D64B_C5_PHASE15_FULL_TAIL_ORIGINAL_Q01_COMPLETE"
+end N228ClosingPrefix85
