@@ -1,0 +1,197 @@
+ader,packages = helpers(root,policy)
+    for path,wanted in policy["program_sha256"].items():
+        helper.current_bytes(root,path,wanted)
+    for path,wanted in policy["original"]["protected_sha256"].items():
+        helper.current_bytes(root,path,wanted)
+    canonical,prior = canonical_packages(root,out,policy,arch,helper,reader,create)
+    isolated = packages.prepare_packages(root,out,policy,arch,reader,create)
+    localpath = policy["local_carry_helper_path"]
+    local = load_module(root/localpath,policy["program_sha256"][localpath],"original_local18_contracts")
+    isolated["Local18"] = local.prepare(root,out,policy,arch,reader,packages,create)
+    centrepath = policy["centre_loop_helper_path"]
+    centre = load_module(root/centrepath,policy["program_sha256"][centrepath],
+                         "original_centre5_contracts")
+    isolated["Centre5"] = centre.prepare(root,out,policy,arch,reader,packages,create)
+    suffixpath = policy["suffix_helper_path"]
+    suffix = load_module(root/suffixpath,policy["program_sha256"][suffixpath],
+                         "original_suffix19_contracts")
+    isolated["Suffix19"] = suffix.prepare(root,out,policy,arch,reader,packages,create)
+    ninepath = policy["nine_runs_helper_path"]
+    nine = load_module(root/ninepath,policy["program_sha256"][ninepath],"original_nine17_contracts")
+    isolated["NineRuns17"] = nine.prepare(root,out,policy,arch,reader,packages,create)
+    compatible = selected_context_compatibility(canonical["History"]["rows"],isolated,policy)
+    bindings,origins,counts = build_bindings(policy,canonical,prior,isolated,arch,helper)
+    expected = json.loads(helper.current_bytes(root,policy["context_bindings_file"],
+                                               policy["context_bindings_sha256"]))
+    require(set(expected) == set(bindings), "exact independently reviewed accepted-context map")
+    for name,pin in expected.items():
+        actual = bindings[name]
+        require(all(actual[key] == pin[key] for key in pin if key != "imports") and
+                [d for d in actual["imports"] if d.startswith("P196.")] ==
+                [d for d in pin["imports"] if d.startswith("P196.")],
+                "reviewed original source object receipt and import pin: " + name)
+    parser = load_module(root/"tools/lean_source.py",
+                         policy["original"]["protected_sha256"]["tools/lean_source.py"],
+                         "unchanged_95d3_import_parser")
+    imports = parse_closure(root,policy,bindings,helper,parser)
+    return bindings,origins,counts,canonical,isolated,compatible,imports,helper
+
+def validate_prepared_inputs(root, out, policy):
+    bindings,origins,counts,canonical,isolated,compatible,imports,helper = inspect_inputs(root,out,policy,False)
+    accepted = json.loads((out/"accepted_inputs.json").read_bytes())
+    require(accepted == bindings and json.loads((out/"parsed_imports.json").read_bytes()) == imports,
+            "complete original314-input map unchanged")
+    for name,b in bindings.items():
+        source,obj = out/"payload"/b["source"],out/"payload"/b["object"]
+        require(source.is_file() and obj.is_file() and not source.is_symlink() and not obj.is_symlink() and
+                digest(source) == b["source_sha256"] and digest(obj) == b["object_sha256"],
+                "same staged accepted source/object")
+    receipt = json.loads((out/"intake.json").read_bytes())
+    require(receipt["status"] == "EXACT_ORIGINAL_INPUTS_PREPARED_NO_LEAN" and
+            receipt["source_commit"] == os.environ["GITHUB_SHA"] and
+            receipt["policy_sha256"] == os.environ["PINS_SHA256"] and
+            receipt["accepted_provenance_counts"] == counts and
+            receipt["context_compatibility"] == compatible and
+            receipt["accepted_inputs"] == 314 and receipt["parsed_closure_count"] == 350 and
+            receipt["new_mathematical_targets"] == 33 and receipt["new_mathematical_endpoints"] == 58 and
+            receipt["cumulative_source_successors"] == 3 and receipt["retained_previous_endpoints"] == 4 and
+            receipt["fresh_source_targets"] == 36 and receipt["full_type_assertions"] == 62,
+            "same successful exact preparation")
+    return accepted,counts
+
+def copy_original(path, dest, wanted):
+    require(path.is_file() and not path.is_symlink() and digest(path) == wanted and not dest.exists(),
+            "exact original input before copy")
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    with path.open("rb") as source,dest.open("xb") as target:
+        for block in iter(lambda:source.read(1048576),b""):
+            target.write(block)
+    require(digest(dest) == wanted and digest(path) == wanted, "same original bytes after copy")
+    dest.chmod(0o444)
+
+def prepare(root, out, policy, policy_raw):
+    current_path = root / "calculation/direct196_odd_overflow_5c8c/isolated/b_odd_gap_eleven_stage1/policy.json"
+    current_raw = current_path.read_bytes()
+    current = json.loads(current_raw)
+    require(sha(current_raw) == os.environ["CURRENT_PINS_SHA256"] and
+            current["repository"] == os.environ["GITHUB_REPOSITORY"] ==
+                policy["repository"] == "taco-jpg/p196-algorithm" and
+            current["branch"] == os.environ["GITHUB_REF_NAME"] ==
+                "ci/direct196-b-odd-gap-eleven-31-retry1-65c2ee8f-5c8c105226cc" and
+            policy["branch"] == "research/direct196-a-suffix-outputs5-5c8c105226cc" and
+            os.environ["GITHUB_RUN_ATTEMPT"] == "1" and
+            sha(policy_raw) == os.environ["PINS_SHA256"] ==
+                "9bf38d3cc4716f396a186012be8bc1677309253b4d067b983ed3fdcfa19a7f6c",
+            "exact temporary workflow and unchanged original314 policy")
+    require(current["legacy_policy"] == {
+                "path":"calculation/direct196_odd_overflow_5c8c/isolated/post17/policy.json",
+                "sha256":"9bf38d3cc4716f396a186012be8bc1677309253b4d067b983ed3fdcfa19a7f6c"} and
+            current["program_sha256"]["calculation/direct196_odd_overflow_5c8c/isolated/post17/prepare.py"] ==
+                "a19f464784eef476a7bcf11e2d638328b4beec75015122d6b0469b6894a3e41e" and
+            digest(root / "calculation/direct196_odd_overflow_5c8c/isolated/post17/prepare.py") ==
+                "a19f464784eef476a7bcf11e2d638328b4beec75015122d6b0469b6894a3e41e" and
+            digest(Path(__file__)) ==
+                current["program_sha256"]["calculation/direct196_odd_overflow_5c8c/isolated/b_odd_gap_eleven_stage1/prepare_original314.py"] and
+            subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() ==
+                os.environ["GITHUB_SHA"],
+            "exact current entry and original validator before acquisition")
+    bindings,origins,counts,canonical,isolated,compatible,imports,helper = inspect_inputs(root,out,policy,True)
+    payload = out/"payload"
+    (payload/"sources").mkdir(parents=True)
+    (payload/"lib").mkdir()
+    for label,pack in canonical.items():
+        with zipfile.ZipFile(pack["archive"]) as z:
+            for name,(kind,owner,row) in origins.items():
+                if kind != "canonical" or owner != label:
+                    continue
+                b,stem = bindings[name],"lean/"+name.replace(".","/")
+                files = {x["path"]:x for x in row["files"]}
+                require(set(files) == {stem+ext for ext in (".lean",".olean",".trace")},
+                        "complete original canonical triple")
+                helper.copy_member(z,stem+".lean",files[stem+".lean"],payload/b["source"])
+                helper.copy_member(z,stem+".olean",files[stem+".olean"],payload/b["object"])
+    for name,(kind,label,old) in origins.items():
+        if kind != "isolated":
+            continue
+        pack = isolated[label]
+        b,source_root = bindings[name],pack.get("directories",{}).get(name,pack["directory"])/"payload"
+        copy_original(source_root/old["source"],payload/b["source"],b["source_sha256"])
+        copy_original(source_root/old["object"],payload/b["object"],b["object_sha256"])
+    audits = out/"audits"
+    audits.mkdir()
+    for name in policy["target_order"]:
+        t = policy["targets"][name]
+        raw = helper.current_bytes(root,t["source_file"],t["source_sha256"])
+        dest = payload/t["source"]
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        dest.write_bytes(raw)
+        dest.chmod(0o444)
+        require(not (payload/t["object"]).exists(), "new target has no reused object")
+        audit = helper.current_bytes(root,t["audit_file"],t["audit_sha256"])
+        (audits/(name.rsplit(".",1)[1]+".lean")).write_bytes(audit)
+    (out/"policy.json").write_bytes(policy_raw)
+    atomic(out/"accepted_inputs.json",bindings)
+    atomic(out/"original_pins.json",canonical["History"]["pins"])
+    atomic(out/"parsed_imports.json",imports)
+    atomic(out/"accepted_input_origin_receipt.json",{
+        "status":"EXACT_ORIGINAL_HISTORY_GATE12_FOLLOWER_LOCAL18_CENTRE_SUFFIX_AND_NINE_RECORDS_REUSED",
+        "history_source_commit":policy["original"]["source_commit"],
+        "history_run_id":policy["original"]["run_id"],
+        "history_report_sha256":policy["original"]["report_sha256"],
+        "history_module_count":287,"history_ledger_count":218,"Gate12_count":69,
+        "follower_module_count":2,"local_carry_module_count":8,
+        "centre_loop_module_count":1,"suffix_module_count":6,"nine_runs_module_count":10,
+        "authenticated_original_follower_contracts":8,"authenticated_original_local_carry_contracts":18,
+        "authenticated_original_centre_contracts":5,"authenticated_original_suffix_contracts":19,
+        "authenticated_original_nine_runs_contracts":17,
+        "new_replay":False,"ledger_writes":False,
+        "replay_keys_checked_from_original_bytes":287})
+    receipt = {"schema":"p196.post17.original-isolated-intake.v1",
+        "status":"EXACT_ORIGINAL_INPUTS_PREPARED_NO_LEAN",
+        "source_commit":os.environ["GITHUB_SHA"],"policy_sha256":sha(policy_raw),
+        "original_validations":{k:p["validation"] for k,p in canonical.items()},
+        "original_pins":canonical["History"]["pins"],
+        "context_compatibility":compatible,"accepted_provenance_counts":counts,
+        "accepted_inputs":314,"parsed_closure_count":350,"new_mathematical_targets":33,
+        "new_mathematical_endpoints":58,"cumulative_source_successors":3,
+        "retained_previous_endpoints":4,"fresh_source_targets":36,"full_type_assertions":62,
+        "context_revalidation_targets":0,
+        "original_isolated_contracts":{k:{"modules":cfg["modules"],
+             "selected_inputs":policy[{"Follower11":"required_follower_modules",
+                                       "Local18":"required_local_modules",
+                                       "Centre5":"required_centre_modules",
+                                       "Suffix19":"required_suffix_modules",
+                                        "NineRuns17":"required_nine_modules"}[k]],
+             "original_run":cfg["original"]["run_id"],
+             "original_execution_sha256":cfg["original_execution_sha256"],
+             "repeated_native_actions":0} for k,cfg in
+             dict(policy["isolated_packages"],Local18=policy["local_carry_package"],
+                  Centre5=policy["centre_loop_package"],Suffix19=policy["suffix_package"],
+                   NineRuns17=policy["nine_runs_package"]).items()},
+        "protected_parser_executed":True,"all_original_canonical_files_validated":867,
+        "original_ledger_entries_created":False,"traces_created":False,
+        "auxiliaries_required":False,"cache_writes":False,"Lean_invocations":0,
+        "new_proof_acceptance_claimed":False}
+    atomic(out/"intake.json",receipt)
+    validate_prepared_inputs(root,out,policy)
+    print(json.dumps(receipt,sort_keys=True),flush=True)
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--policy",required=True)
+    ap.add_argument("--out",required=True)
+    args = ap.parse_args()
+    root,out = Path.cwd().resolve(),Path(args.out).resolve()
+    require(out.is_relative_to(Path(os.environ["RUNNER_TEMP"]).resolve()) and
+            not out.is_relative_to(root) and not out.exists(), "fresh isolated destination")
+    out.mkdir()
+    raw = Path(args.policy).read_bytes()
+    try:
+        prepare(root,out,json.loads(raw),raw)
+    except BaseException as error:
+        atomic(out/"intake_failure.json",{"status":"REJECTED","error":repr(error),
+                "Lean_invocations":0,"new_proof_acceptance_claimed":False})
+        raise
+
+if __name__ == "__main__":
+    main()

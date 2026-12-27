@@ -1,0 +1,200 @@
+d":1',text)
+        self.assertIn('"original_i_actions_reused":4',text)
+        self.assertIn('"reused_input_actions":48',text)
+
+    def test_current_workflow_orders_all_fixtures_before_any_acquisition(self):
+        text=(self.root/WORKFLOW).read_text()
+        for name in ("test_b_odd_gap_eleven.py","test_historical_contracts.py",
+                     "test_original_three.py","test_original_i.py"):
+            command='python3 -B "$CONTROL/'+name+'"'
+            self.assertEqual(text.count(command),1)
+            self.assertLess(text.index(command),text.index('python3 -B tools/verify.py --rules-only'))
+            self.assertLess(text.index(command),text.index('python3 -B "$CONTROL/prepare_original314.py"'))
+        self.assertLess(text.index('python3 -B "$CONTROL/prepare.py"'),
+                        text.index('python3 -u -B "$CONTROL/run.py"'))
+        self.assertLess(text.index('python3 -u -B "$CONTROL/run.py"'),
+                        text.index('python3 -B "$CONTROL/accept.py"'))
+        self.assertNotIn("GITHUB_REF_NAME=",text)
+        self.assertIn("timeout-minutes: 40",text)
+        self.assertIn("ulimit -v 8388608",text)
+        self.assertIn("ulimit -v 2097152",text)
+        self.assertIn("ulimit -t 300",text)
+
+    def test_declared_current_and_historical_fixture_counts(self):
+        item=self.policy["prerequisites"]
+        prerequisite=json.loads(self.common.pinned(self.root,item["path"],item["sha256"]).read_bytes())
+        self.assertEqual(prerequisite["retained_C_test_count"],4332)
+        self.assertEqual(prerequisite["retained_C_command_count"],23)
+        self.assertEqual(prerequisite["historical_F_test_count"],5828)
+        self.assertEqual(prerequisite["historical_F_command_count"],27)
+        self.assertIs(prerequisite["historical_F_admission_repeated"],False)
+        self.assertEqual(prerequisite["historical_I_test_count"],6194)
+        self.assertIs(prerequisite["historical_I_admission_repeated"],False)
+        self.assertEqual(prerequisite["fresh_control_command"]["test_count"],MAIN_TEST_COUNT)
+        self.assertEqual(prerequisite["fresh_historical_contract_command"]["test_count"],1320)
+        self.assertEqual(prerequisite["fresh_original_three_command"]["test_count"],316)
+        self.assertEqual(prerequisite["fresh_original_i_command"]["test_count"],492)
+        self.assertEqual(prerequisite["required_command_count"],27)
+        self.assertEqual(prerequisite["required_test_count"],
+            4332+MAIN_TEST_COUNT+1320+316+prerequisite["fresh_original_i_command"]["test_count"])
+        for key in ("fresh_control_command","fresh_historical_contract_command",
+                    "fresh_original_three_command","fresh_original_i_command"):
+            command=prerequisite[key]
+            self.assertEqual(self.common.digest(self.root/command["path"]),command["sha256"])
+
+    def test_historical_adapter_rejects_a_current_policy_substitution(self):
+        path=CONTROL+"/historical_f_contract_fixtures.py"
+        adapter=self.common.load(self.root,path,self.policy["program_sha256"][path],"g_historical_policy_test")
+        with self.assertRaises(AssertionError):
+            adapter._policy_context(self.policy)
+        _,historical=self.common.historical_context(self.root,self.policy)
+        self.assertEqual(adapter._policy_context(historical),historical)
+
+    def test_all_fifty_historical_admission_obligations_have_real_J_replacements(self):
+        path=CONTROL+"/historical_exclusion_replacements.json"
+        records=json.loads(self.common.pinned(self.root,path,self.policy["program_sha256"][path]).read_bytes())
+        self.assertEqual(records["total"],50)
+        self.assertEqual(len(records["replacements"]),50)
+        names=set(unittest.defaultTestLoader.getTestCaseNames(type(self)))
+        seen=set()
+        for item in records["replacements"]:
+            key=(item["historical_group"],item["historical_test"])
+            self.assertNotIn(key,seen)
+            seen.add(key)
+            self.assertTrue(item["current_J_tests"])
+            self.assertTrue(set(item["current_J_tests"]).issubset(names))
+        self.assertIs(records["old_F_admission_executed"],False)
+        self.assertIs(records["actual_event_identity_rewritten"],False)
+
+    def test_selected_source_inventory_binds_all_original_and_new_sources(self):
+        pin=self.policy["source_inventory"]
+        inventory=json.loads(self.common.pinned(self.root,pin["path"],pin["sha256"]).read_bytes())
+        self.assertEqual(inventory["selected_order"],self.policy["target_order"])
+        self.assertEqual((inventory["accepted_original_context"],inventory["complete_context"]),(335,366))
+        self.assertEqual((inventory["new_mathematical_modules"],inventory["full_type_assertions"],
+                          inventory["fresh_action_count"]),(30,98,124))
+        self.assertEqual((inventory["new_definition_support_modules"],
+                          inventory["definition_signature_checks"],inventory["definition_theorem_credit"]),(1,3,0))
+        self.assertEqual(inventory["accepted_Y_source_sha256"],
+            self.descriptor["accepted334"]["original_three_bindings"][
+                "P196.Direct196Overflow.BGrowingYEightObstruction"]["source_sha256"])
+        self.assertEqual(inventory["original_i_binding"],
+            self.descriptor["accepted335"]["original_i_bindings"]["P196.Direct196Overflow.BFiveMFourReturnUpperCut"])
+        self.assertEqual(len(inventory["selected"]),31)
+        for item in inventory["selected"]:
+            binding=self.policy["targets"][item["module"]]
+            self.assertEqual(item["source"]["sha256"],binding["source_sha256"])
+            self.assertEqual(item["audit"]["sha256"],binding["audit_sha256"])
+            self.assertEqual(item["imports"],binding["imports"])
+            self.assertEqual(item["endpoints"],binding["endpoints"])
+            self.assertEqual(item["definition_endpoints"],binding["definition_endpoints"])
+            self.assertEqual(item["source_api_review"]["status"],"SOURCE_ONLY_PEER_COMPLETE")
+
+
+    def test_short_audit_routes_require_literal_owner_openings(self):
+        for name,owner in SHORT_AUDIT_ROUTES.items():
+            text=(self.root/self.policy["targets"][name]["audit_file"]).read_text()
+            self.assertEqual(audited_endpoint_names(name,text),self.policy["targets"][name]["endpoints"])
+            changed=text.replace("open "+owner+"\n","")
+            self.assertNotEqual(changed,text)
+            with self.assertRaises(ValueError):
+                audited_endpoint_names(name,changed)
+
+    def test_short_audit_routes_reject_foreign_and_unknown_owners(self):
+        for name in SHORT_AUDIT_ROUTES:
+            text=(self.root/self.policy["targets"][name]["audit_file"]).read_text()
+            token=re.findall(r"^#print axioms\s+([A-Za-z0-9_.]+)",text,re.M)[0]
+            for foreign in ("Foreign."+token,"Direct196Overflow.Foreign."+token):
+                changed=text.replace("#print axioms "+token,"#print axioms "+foreign,1)
+                with self.assertRaises(ValueError):
+                    audited_endpoint_names(name,changed)
+            with self.assertRaises(ValueError):
+                audited_endpoint_names("P196.Direct196Overflow.UnknownOwner",text)
+
+    def test_definition_support_import_audit_is_empty_but_full_signature_audit_is_not(self):
+        name=self.policy["new_definition_support_modules"][0]
+        b=self.policy["targets"][name]
+        self.assertEqual(b["endpoints"],[])
+        self.assertEqual(b["new_endpoints"],[])
+        self.assertEqual(b["retained_endpoints"],[])
+        self.assertEqual(len(b["definition_endpoints"]),3)
+        self.assertEqual(self.utility.audit_axioms("",[]),{})
+        raw=(self.root/b["audit_file"]).read_text()
+        self.assertEqual(re.findall(r"^#check\s+\(([A-Za-z0-9_.]+)\s*:",raw,re.M),b["definition_endpoints"])
+        self.assertEqual(re.findall(r"^#print axioms",raw,re.M),[])
+        self.assertEqual(len(raw.strip())>0,True)
+        self.assertEqual(self.policy["scope"]["zero_endpoint_support_import_audits"],1)
+
+    def test_historical_I_pure_fixtures_have_explicit_context_after_current_admission(self):
+        text=(self.root/CONTROL/"test_original_three.py").read_text()
+        self.assertLess(text.index("common.verify("),text.index("common.historical_i_context("))
+        self.assertIn("adapter.load_suite(root,historical_policy,historical_common,restorer)",text)
+        self.assertNotIn("os.environ[",text[text.index("common.verify("):])
+        self.assertNotIn("patch.dict",text)
+
+MAIN_TEST_COUNT = 622
+
+def install_mutation(case):
+    def test(self):
+        p=copy.deepcopy(self.policy)
+        target=p
+        for key in case["path"][:-1]:
+            self.assertIn(key,target)
+            target=target[key]
+        leaf=case["path"][-1]
+        self.assertIn(leaf,target)
+        canonical=lambda value:json.dumps(value,sort_keys=True,separators=(",",":"))
+        self.assertEqual(canonical(target[leaf]),canonical(case["before"]))
+        self.assertNotEqual(canonical(target[leaf]),canonical(case["value"]))
+        target[leaf]=copy.deepcopy(case["value"])
+        with self.assertRaises(ValueError):
+            if case["validator"]=="scope":
+                self.common.scope(p)
+            elif case["validator"]=="retained_controls":
+                self.common.retained_controls(self.root,p)
+            else:
+                self.fail("unknown fixed mutation validator")
+    return test
+
+def install_admission(case):
+    def test(self):
+        with self.assertRaises(ValueError):
+            self.verified(env=case["env"])
+        reader,_=self.boundary(environment=case["env"])
+        reader.get.assert_not_called()
+    return test
+
+def install_entry(case):
+    def test(self):
+        self.original_entry_boundary(case["env"],False)
+    return test
+
+def install_existing(case):
+    def test(self):
+        reader,_=self.boundary(existing=case["path"])
+        reader.get.assert_not_called()
+    return test
+
+def install_api(case):
+    def test(self):
+        reader,urls=self.boundary(metadata=case)
+        self.assertEqual([call.args[0] for call in reader.get.call_args_list],urls[:3])
+    return test
+
+for case in MUTATIONS:
+    setattr(OddGapElevenControls,"test_scope_rejects_"+case["label"],install_mutation(case))
+for case in ADMISSION_CASES:
+    setattr(OddGapElevenControls,"test_admission_rejects_"+case["label"],install_admission(case))
+for case in ENTRY_CASES:
+    setattr(OddGapElevenControls,"test_original_entry_rejects_"+case["label"],install_entry(case))
+for case in EXISTING_CASES:
+    setattr(OddGapElevenControls,"test_existing_"+case["label"]+"_blocks_requests",install_existing(case))
+for case in API_CASES:
+    setattr(OddGapElevenControls,"test_transport_rejects_"+case["label"],install_api(case))
+
+if __name__ == "__main__":
+    suite=unittest.defaultTestLoader.loadTestsFromTestCase(OddGapElevenControls)
+    if suite.countTestCases()!=MAIN_TEST_COUNT:
+        raise AssertionError("complete current odd-gap eleven control declaration count")
+    result=unittest.TextTestRunner(verbosity=1).run(suite)
+    raise SystemExit(0 if result.wasSuccessful() else 1)
