@@ -1,0 +1,2 @@
+import P196.Actual196BSecondNongrowingRootOneFourColumnObstruction
+#print axioms Actual196BSecondNongrowingRootOneFourColumnObstruction.actual_family_bit_escape
