@@ -14,4 +14,4 @@ The private profiles are Root's actual ac87 work. The public lift follows the es
 
 ## Outstanding research
 
-After genuine review and native acceptance, attach the two-step endpoint to the SAME e0 at parent clock k-7 and width W-3 in the reserved v0/u0=0 arm. The generic H_h and other guards remain in the separate v1 assignment. A uniform earlier B return and the original P196 problem remain unresolved. This module is outside the current seven-module native cohort. No accepted proof replay, native process, original request, parser action, workflow change or ref mutation occurred during this preparation.
+The remaining composition should attach the two-step endpoint to the SAME e0 at parent clock k-7 and width W-3 in the reserved v0/u0=0 arm. The generic H_h and other guards remain in the separate v1 assignment. A uniform earlier B return and the original P196 problem remain unresolved. This module is outside the current seven-module native cohort. No accepted proof replay, native process, original request, parser action, workflow change or ref mutation occurred during this preparation.
