@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {execFileSync} from "node:child_process";
+const here=path.dirname(fileURLToPath(import.meta.url)),read=n=>fs.readFileSync(path.join(here,n),"utf8"),json=n=>JSON.parse(read(n));
+const U=new Function(read("evidence_utilities.js")+";return makeEvidenceUtilities;")()(),G=new Function(read("evidence_utilities.js")+";return defsGitBlob;")(),P=new Function(read("python_regions.js")+";return pythonRegions;")();
+const build=new Function(read("reconstruct_inputs.js")+";return reconstructFourInputs;")(),check=new Function(read("review_current.js")+";return reviewFourCurrent;")();
+const repo=process.argv[2]||process.cwd(),cache=new Map();
+const original=r=>{const k=r.commit+":"+r.path;if(!cache.has(k)){const s=execFileSync("git",["-C",repo,"show",k],{encoding:"utf8",maxBuffer:64*1024*1024}),b=U.utf8encode(s);if(b.length!==r.bytes||U.sha256(b)!==r.sha256||G(b,U)!==r.git_blob)throw Error("Input mismatch "+k);cache.set(k,s);}return cache.get(k);};
+const result=check(build(json("REVIEW_METADATA.json"),json("INPUT_REFERENCES.json"),original),U,G,P);
+if(JSON.stringify(result)!==JSON.stringify(json("COMBINED_REVIEW.json"))||result.checks_failed)throw Error("Review reproduction mismatch");
+process.stdout.write(JSON.stringify({checks_passed:result.checks_passed,checks_failed:result.checks_failed,immutable_input_versions:cache.size,native_runs:0})+"\n");
