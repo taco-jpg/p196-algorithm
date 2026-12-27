@@ -1,0 +1,71 @@
+function checkBinderRepair(input,H) {
+  const checks=[];
+  const check=(name,ok,detail)=>checks.push({name,pass:Boolean(ok),...(detail===undefined?{}:{detail})});
+  const old=input.old_source.content, cur=input.current_source.content, audit=input.audit.content;
+  const prior=JSON.parse(input.prior_review.content), cfg=input.config;
+  const endpoint=prior.endpoints[0],short=endpoint.split(".").at(-1);
+  const pinOK=(r)=>{const p=H(r.content),e=r.expected;return p.bytes===e.bytes&&p.sha256===e.sha256&&p.git_blob===(e.git_blob||e.git_blob_sha1);};
+  check("old complete source pin",pinOK(input.old_source));
+  check("current complete source pin",pinOK(input.current_source));
+  check("unchanged authoritative audit pin",pinOK(input.audit));
+  check("complete historical mathematical review pin",pinOK(input.prior_review));
+  check("historical review module and source",prior.module===cfg.module&&prior.source.commit===input.old_source.origin.commit&&prior.source.path===input.old_source.origin.path);
+  check("historical source review source pin",prior.source.bytes===input.old_source.expected.bytes&&prior.source.sha256===input.old_source.expected.sha256&&(prior.source.git_blob_sha1||prior.source.git_blob)===input.old_source.expected.git_blob);
+  check("historical audit authority retained",prior.audit.commit===input.audit.origin.commit&&prior.audit.path===input.audit.origin.path&&prior.audit.sha256===input.audit.expected.sha256);
+  check("new source origin equals actual repair commit",input.current_source.origin.commit===input.actual_repair_metadata.sha);
+  check("actual repair commit has expected sole retirement parent",input.actual_repair_metadata.parents.length===1&&input.actual_repair_metadata.parents[0].sha===cfg.retirement_commit);
+  check("actual current leaf binds complete source",input.actual_source_leaf.type==="blob"&&input.actual_source_leaf.mode==="100644"&&input.actual_source_leaf.sha===input.current_source.expected.git_blob&&input.actual_source_leaf.size===input.current_source.expected.bytes);
+  check("one old declaration frame",old.split(cfg.frame_before).length===2);
+  check("one current declaration frame",cur.split(cfg.frame_after).length===2);
+  check("exact declared one-character source edit",old.replace(cfg.frame_before,cfg.frame_after)===cur);
+  check("inverse restores every original byte",cur.replace(cfg.frame_after,cfg.frame_before)===old);
+  check("exactly one additional ASCII byte",H(cur).bytes===H(old).bytes+1);
+  check("line count unchanged",cur.split("\n").length===old.split("\n").length);
+  check("private bound and implicitness preserved",cfg.frame_before.replace("(ha : a ≤ 1)","(_ha : a ≤ 1)")===cfg.frame_after);
+  const beforeAt=old.indexOf(cfg.frame_before),afterAt=cur.indexOf(cfg.frame_after);
+  check("complete prefix before edit unchanged",beforeAt===afterAt&&old.slice(0,beforeAt)===cur.slice(0,afterAt));
+  check("complete suffix after edit unchanged",old.slice(beforeAt+cfg.frame_before.length)===cur.slice(afterAt+cfg.frame_after.length));
+  const declarations=s=>{
+    const ms=[...s.matchAll(/^(?:(?:private|protected|noncomputable)\s+)*(?:theorem|def|lemma)\s+([A-Za-z0-9_'.]+)/gm)];
+    return ms.map((m,i)=>({name:m[1],block:s.slice(m.index,i+1<ms.length?ms[i+1].index:s.length)}));
+  };
+  const od=declarations(old),cd=declarations(cur);
+  check("complete declaration order unchanged",JSON.stringify(od.map(x=>x.name))===JSON.stringify(cd.map(x=>x.name))&&od.length===cfg.declaration_count);
+  for(let i=0;i<od.length;i++){
+    if(od[i].name==="growing_s_second"){
+      const x=od[i].block,y=cd[i].block;
+      check("private growing_s_second header changes only binder name",x.slice(0,x.indexOf(":=")).replace("(ha : a ≤ 1)","(_ha : a ≤ 1)")===y.slice(0,y.indexOf(":=")));
+      check("private growing_s_second complete proof body unchanged",x.slice(x.indexOf(":="))===y.slice(y.indexOf(":=")));
+    } else check("whole declaration unchanged: "+od[i].name,od[i].block===cd[i].block);
+  }
+  const uses=s=>s.split("\n").flatMap((line,i,arr)=>line.includes("growing_s_second")&&!line.startsWith("private theorem")?[{line:i+1,text:arr.slice(i,i+5).join("\n")}]:[]);
+  const calls=uses(cur);
+  check("private helper caller remains exact positional application",calls.length===1&&JSON.stringify(calls)===JSON.stringify(uses(old)));
+  check("no renamed private named-argument caller",calls.every(x=>!/\(\s*(?:ha|_ha)\s*:=/.test(x.text)));
+  const publicType=s=>{const start=s.indexOf("theorem "+short)+"theorem ".length+short.length;return s.slice(start,s.indexOf(":=",start));};
+  const auditStart=audit.indexOf("example")+"example".length,auditType=audit.slice(auditStart,audit.indexOf(":=",auditStart));
+  check("complete current public theorem type equals historical type",publicType(cur)===prior.raw_public_types[endpoint]);
+  check("complete source public type unchanged",publicType(cur)===publicType(old));
+  check("complete original audit type equals historical expanded type",auditType===prior.raw_expanded_types[endpoint]);
+  check("complete source and imported audit types byte-identical",publicType(cur)===auditType);
+  const args=prior.argument_order[endpoint];
+  check("all seven explicit callers retained",Array.isArray(args)&&args.length===7&&prior.explicit_argument_counts[endpoint]===7&&args.join(" ")==="k W d hcanon h0 h1 h2");
+  check("literal imported call retains argument order",audit.includes(endpoint+" "+args.join(" ")));
+  const imports=s=>[...s.matchAll(/^import (.+)$/gm)].map(m=>m[1]);
+  check("direct imports unchanged",JSON.stringify(imports(cur))===JSON.stringify(imports(old))&&JSON.stringify(imports(cur))===JSON.stringify(prior.direct_imports));
+  const opts=s=>[...s.matchAll(/^set_option (.+)$/gm)].map(m=>m[1]);
+  check("all source options unchanged",JSON.stringify(opts(cur))===JSON.stringify(opts(old)));
+  check("no linter option suppression introduced",!/^set_option\s+linter\./m.test(cur)&&!/\b(?:set_option\s+warningAsError\s+false|set_option\s+compiler\.extract_closed\s+false)\b/.test(cur));
+  check("no sorry admit or new axiom declaration",!/\b(?:sorry|admit)\b/.test(cur.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,""))&&!/^\s*(?:private\s+)?axiom\s/m.test(cur));
+  const prints=s=>[...s.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]);
+  check("source axiom command unchanged",JSON.stringify(prints(cur))===JSON.stringify(prints(old))&&JSON.stringify(prints(cur))===JSON.stringify([endpoint]));
+  check("audit axiom command unchanged and exact",JSON.stringify(prints(audit))===JSON.stringify([endpoint]));
+  check("module namespace unchanged",cur.includes("namespace "+cfg.module)&&cur.includes("end "+cfg.module));
+  check("audit importer opens required namespaces",audit.includes("open DecimalDigits FoldedDecimal Lychrel196")&&audit.includes("set_option autoImplicit false")&&audit.includes("set_option Elab.async false"));
+  check("audit authority remains historical rather than documentary copy",input.audit.origin.commit!==input.current_source.origin.commit&&input.audit.origin.kind==="unchanged_authoritative_original_audit");
+  check("current reviewer and revision author are distinct",cfg.reviewer==="R134"&&cfg.revision_author==="Root95");
+  check("historical authorship explicitly disclosed",typeof cfg.independence_disclosure==="string"&&cfg.independence_disclosure.includes("historical")&&cfg.independence_disclosure.includes("not repeated"));
+  check("measured failure separated from preventive identical copies",cfg.module==="P196.Actual196NongrowthAdjacency.TenEightFourObstruction"?cfg.repair_basis==="measured unused binder failure":cfg.repair_basis==="byte-identical declaration in an unattempted module");
+  check("native pending and no execution claims",cfg.native_acceptance===false&&cfg.lean_parse_verified===false&&cfg.accepted_proof_replays===0&&cfg.scalar_runs===0&&cfg.original_endpoint_requests===0);
+  return {schema:"p196-private-binder-repair-independent-checks-v1",module:cfg.module,status:checks.every(c=>c.pass)?"PASS":"FAIL",passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,checks};
+}

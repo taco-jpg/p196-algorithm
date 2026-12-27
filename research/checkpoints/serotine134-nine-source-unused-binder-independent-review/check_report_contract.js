@@ -1,0 +1,35 @@
+function checkBinderReport(input,result,report,H) {
+ const checks=[],c=(name,ok)=>checks.push({name,pass:Boolean(ok)}),prior=JSON.parse(input.prior_review.content),ep=prior.endpoints[0],cfg=input.config;
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ c("required review schema",report.schema==="p196-independent-source-api-review-v1");
+ c("current passing source/API status",report.status==="SOURCE_API_PASS_NATIVE_PENDING"&&result.failed===0);
+ c("actual repaired source commit",report.reviewed_commit===input.actual_repair_metadata.sha&&report.source.commit===input.current_source.origin.commit&&report.source_commit===input.current_source.origin.commit);
+ c("actual author final bound",report.reviewed_author_final===input.actual_author_final_metadata.sha&&report.reviewed_author_documents===input.actual_repair_metadata.sha);
+ c("current source path/pin exact",report.source.path===input.current_source.origin.path&&report.source.bytes===H(input.current_source.content).bytes&&report.source.sha256===H(input.current_source.content).sha256&&report.source.git_blob_sha1===H(input.current_source.content).git_blob);
+ c("original audit authority exact",report.audit.commit===input.audit.origin.commit&&report.audit.path===input.audit.origin.path&&report.audit_commit===input.audit.origin.commit);
+ c("original audit pin exact",report.audit.bytes===H(input.audit.content).bytes&&report.audit.sha256===H(input.audit.content).sha256&&report.audit.git_blob_sha1===H(input.audit.content).git_blob);
+ c("module and endpoint exact",report.module===cfg.module&&same(report.endpoints,prior.endpoints));
+ c("all raw types retained",same(report.raw_public_types,prior.raw_public_types)&&same(report.raw_expanded_types,prior.raw_expanded_types));
+ c("all full types retained",same(report.full_public_types,prior.full_public_types)&&same(report.full_expanded_types,prior.full_expanded_types));
+ c("full imported type count",report.full_type_count===1&&report.explicit_imported_types===1);
+ c("all callers retained",same(report.argument_order,prior.argument_order)&&same(report.explicit_argument_counts,prior.explicit_argument_counts)&&report.explicit_argument_counts[ep]===7);
+ c("audit/source full equality flags",report.raw_public_and_audit_byte_identical&&report.full_expanded_audit_matches_public_type_byte_for_byte);
+ c("complete reads and scope checked",report.source_read_completely&&report.audit_read_completely&&report.audit_importer_scope_checked);
+ c("fresh checks reproduced without inherited count",report.checks_passed===result.passed&&report.checks_failed===result.failed&&same(report.checks,result.checks));
+ c("historical review exactly attributed",report.inherited_mathematical_review.origin.commit===input.prior_review.origin.commit&&report.inherited_mathematical_review.pin.git_blob===H(input.prior_review.content).git_blob);
+ c("no mathematical re-review credit",report.inherited_mathematical_review.claimed_as_fresh_independent_mathematical_review===false&&report.old_mathematics_reexecuted===false);
+ c("historical authorship disclosed",report.historical_source_author===cfg.historical_source_author&&report.independence_disclosure===cfg.independence_disclosure);
+ c("current revision author/reviewer distinct",report.source_author.startsWith("Root95")&&report.reviewer.startsWith("R134"));
+ c("exact single binder change identified",report.exact_delta.helper==="growing_s_second"&&report.exact_delta.old_binder==="ha"&&report.exact_delta.new_binder==="_ha"&&report.exact_delta.added_bytes===1);
+ c("one measured failure distinguished from unattempted copies",report.exact_delta.repair_basis===cfg.repair_basis);
+ c("private premise retained",report.exact_delta.hypothesis==="a ≤ 1"&&report.exact_delta.inverse_exact&&report.exact_delta.proof_body_unchanged);
+ c("current nine findings retained",report.current_findings_count===9&&report.findings.length===9);
+ c("no current source blocker",report.blockers.length===0&&report.source_corrections_requested.length===0);
+ c("native acceptance not inferred",report.native_acceptance===false&&report.lean_parse_verified===false&&report.observed_native_axioms===null);
+ c("runtime and payload operations remain zero",Object.values(report.operations).every(x=>x===0));
+ c("dependency imports unchanged",same(report.direct_imports,prior.direct_imports)&&same(report.imports,prior.direct_imports));
+ c("source and audit axiom prints bound",same(report.source_axiom_commands,[ep])&&same(report.audit_axiom_commands,[ep]));
+ c("original problem status unchanged",report.original196_status==="UNDECIDED");
+ c("original terminal excluded from reviewer input",cfg.author_checks_attributed.original_terminal_bearing_INPUTS_read===false);
+ return{schema:"p196-private-binder-repair-report-contract-v1",module:cfg.module,status:checks.every(x=>x.pass)?"PASS":"FAIL",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks};
+}
