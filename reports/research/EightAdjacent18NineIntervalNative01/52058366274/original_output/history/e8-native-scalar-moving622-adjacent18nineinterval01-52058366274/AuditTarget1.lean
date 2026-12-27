@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkEvenNineBalance
+#print axioms NeutralNineCap.EightBulkEvenNineBalance.returning_phase_seven_nine_pair_balance
+#print axioms NeutralNineCap.EightBulkEvenNineBalance.returning_phase_eight_eighteen_pair_balanced_predecessor
