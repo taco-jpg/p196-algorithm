@@ -1,0 +1,64 @@
+(function(){
+"use strict";
+const copy=x=>JSON.parse(JSON.stringify(x)),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),canonical=x=>JSON.stringify(x,null,2)+"\n";
+function need(ok,m){if(!ok)throw new Error(m);}
+function at(x,keys){for(const k of keys){need(x!==null&&Object.prototype.hasOwnProperty.call(x,k),"missing path "+keys.join("/"));x=x[k];}return x;}
+function apply(before,operations,inverse=false){
+ const out=copy(before);
+ for(const o of inverse?operations.slice().reverse():operations){
+  const exists=Object.prototype.hasOwnProperty.call(out,o.key);
+  if(o.op==="add"){if(inverse){need(exists&&eq(out[o.key],o.after),"inverse add "+o.key);delete out[o.key];}else{need(!exists,"new key "+o.key);out[o.key]=copy(o.after);}}
+  else if(o.op==="replace"){need(exists&&eq(out[o.key],inverse?o.after:o.before),"replace preimage "+o.key);out[o.key]=copy(inverse?o.before:o.after);}
+  else throw new Error("unsupported source inventory operation");
+ }
+ return out;
+}
+function build(a,u,api){
+ const B=a.previous_inventory,R=a.previous_READY,P=a.provider;
+ const p=a.admission_paths,A=a.root_admission;
+ need(at(A,p.pass)===true&&at(A,p.before)===326&&at(A,p.after)===327&&at(A,p.additions)===1,"genuine exact root admission327");
+ need(a.provider_peer.all_checks_pass===true,"genuine provider peer");
+ need(R.modules.length===225&&R.archives.length===30&&R.raw_intakes.length===19&&R.reports.length===1,"literal original225 basis");
+ need(P.rows.length===1&&P.archives.length===1&&P.raw_intakes.length===1&&P.reports.length===0,"actual one original collections");
+ const admitted=P.rows.map(r=>r.module);
+ need(eq(at(A,p.names),admitted)&&eq(admitted,B.selected_fresh_modules.slice(0,1).map(r=>r.module)),"exact original one order");
+ const I=apply(B,a.operations);
+ need(eq(apply(I,a.operations,true),B),"whole inventory inverse");
+ need(I.scope.modules===14&&I.scope.endpoints===22&&I.scope.explicit_inputs===218,"exact declared fresh scope");
+ const sources=I.selected_fresh_modules,targets=I.selected_target_records,ifs=I.complete_public_interfaces;
+ need(sources.length===14&&targets.length===14&&ifs.length===22&&ifs.reduce((n,e)=>n+e.explicit_inputs,0)===218,"derived full source interface scope");
+ need(eq(sources.slice(1),B.selected_fresh_modules.slice(2))&&eq(targets.slice(1),B.selected_target_records.slice(2)),"thirteen unattempted records literal");
+ need(eq(I.pending_unattempted_queue,B.pending_unattempted_queue),"all pending65 literal");
+ need(eq(I.original_descriptor_tuple_bindings.slice(0,225),B.original_descriptor_tuple_bindings),"all225 tuple records literal");
+ const originals=R.modules.concat(P.rows),names=new Set(originals.map(r=>r.module));
+ need(names.size===226&&!sources.some(s=>names.has(s.module)),"226 originals disjoint from fresh");
+ const all=originals.map(r=>({module:r.module,direct_imports:r.direct_imports})).concat(sources.map(r=>({module:r.module,direct_imports:r.direct_imports})));
+ const G=I.complete_import_graph,full=api.graph(all,G.requested_roots.concat(sources.map(s=>s.module))),original=api.graph(all,G.requested_roots),minimal=api.graph(all,sources.map(s=>s.module));
+ need(full.project_nodes===240&&full.project_edges===403&&full.explicit_nodes===242&&full.explicit_edges===410&&full.runtime_edges===411&&!full.unreached.length,"exact complete graph");
+ need(original.project_nodes===226&&original.project_edges===380&&original.explicit_edges===387,"complete original226 closure");
+ need(eq(G.edges,all.flatMap(r=>r.direct_imports.map(d=>[r.module,d])))&&eq(G.topological_order,full.topological_order)&&eq(G.original_topological_order,original.topological_order),"literal import edges and order");
+ need(eq(G.runtime_augmented_edges,G.edges.concat([["Std","Lean"]])),"unchanged runtime-only edge");
+ need(G.requested_roots.length===33&&G.conserved_original_restore_roots.length===30&&G.retained_original_restore_roots.length===3,"explicit root policy");
+ const by=new Map(I.original_dependency_source_map.map(r=>[r.module,r]));
+ need(by.size===226,"all226 source/object bindings");
+ for(const r of originals){const m=by.get(r.module);need(m&&eq(m.source,r.source)&&eq(m.object,r.object)&&eq(m.direct_imports,r.direct_imports),"original tuple identity "+r.module);}
+ const seen=new Set(names);
+ for(let j=0;j<sources.length;j++){
+  const s=sources[j],t=targets[j],es=ifs.filter(e=>e.module===s.module);
+  need(s.direct_imports.every(d=>seen.has(d)||d==="Lean"||d==="Std"),"topological fresh order");seen.add(s.module);
+  for(const x of [s.source,s.audit])need(u.git(x.complete_text)===(x.pin.blob||x.pin.blob_sha)&&u.bytes(x.complete_text)===x.pin.bytes&&u.sha256(x.complete_text)===x.pin.sha256,"whole source/audit identity");
+  need(eq(s.source.pin,t.source)&&eq(s.audit.pin,t.audit)&&eq(s.direct_imports,t.imports)&&eq(t.endpoints,es.map(e=>e.name)),"whole target joins");
+  for(const e of es){const q=api.inputs(e.complete_source_header);need(q.explicit_inputs===e.explicit_inputs&&eq(q.ordered_arguments,e.ordered_inputs),"full source argument order");}
+ }
+ need(eq(G.requested_roots.slice(0,32),B.complete_import_graph.requested_roots)&&G.requested_roots[32]===P.rows[0].module,"literal32 roots plus actual import");
+ need(eq(G.topological_order,B.complete_import_graph.topological_order)&&eq(G.edges,B.complete_import_graph.edges),"literal complete graph and edge order");
+ need(eq(I.original_dependency_source_map.slice(0,225),B.original_dependency_source_map),"whole old225 source maps");
+ need(eq(sources.map(s=>s.audit),B.selected_fresh_modules.slice(1).map(s=>s.audit))&&eq(ifs,B.complete_public_interfaces.slice(1)),"all14 audits and22 interfaces literal");
+ need(a.repair_peer.decision.all_checks_pass===true&&eq(sources[0].source,a.repair_contract.selected_source)&&eq(sources[0].audit,a.repair_contract.unchanged_audit),"exact reviewed proof-only repair");
+ need(eq(sources[0].endpoints,B.selected_fresh_modules[1].endpoints)&&eq(sources[0].direct_imports,B.selected_fresh_modules[1].direct_imports),"repair types/imports literal");
+ need(I.source_assembly.author==="proof_inventory"&&I.source_assembly_independent_review===null,"author role and external peer boundary");
+ for(const k of Object.keys(B))if(k.startsWith("original_failed_"))need(eq(I[k],B[k]),"literal old failure "+k);
+ return I;
+}
+return {build,apply,canonical};
+})()

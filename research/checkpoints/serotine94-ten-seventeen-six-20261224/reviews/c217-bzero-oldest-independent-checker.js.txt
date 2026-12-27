@@ -1,0 +1,51 @@
+function reviewB0OldestIndependent(B,P,u){
+ const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const check=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);};
+ const identity=(raw,p)=>u.bytes(raw)===p.bytes&&u.git(raw)===p.blob&&u.sha256(raw)===p.sha256;
+ const norm=s=>s.replace(/\s+/g," ").trim();
+ check("exact two-module full9 plus full23 scope",B.modules.length===2&&B.scope.endpoints===2&&B.scope.full_inputs===32&&eq(B.scope.per_endpoint,[9,23]));
+ check("whole31 parent context literal",P.complete_source_context.length===31&&eq(B.complete_source_context.slice(0,31),P.complete_source_context));
+ check("complete33 source identities",B.complete_source_context.length===33&&B.complete_source_context.every(x=>identity(x.complete_text,x.pin)));
+ const names=B.complete_source_context.map(x=>x.module),set=new Set(names);
+ check("unique33 project modules",set.size===33&&B.literal_import_graph.project_nodes===33&&eq(B.literal_import_graph.nodes,names));
+ const edges=B.complete_source_context.flatMap(x=>x.direct_imports.filter(t=>set.has(t)).map(to=>({from:x.module,to})));
+ check("all49 project edges from literal imports",edges.length===49&&B.literal_import_graph.project_edges===49&&eq(edges,B.literal_import_graph.edges));
+ check("only inherited Std external edge",eq(B.literal_import_graph.external_edges,P.literal_import_graph.external_edges)&&B.literal_import_graph.external_edges.length===1&&B.literal_import_graph.external_edges[0].to==="Std");
+ const position=new Map(names.map((n,i)=>[n,i]));
+ check("every project import topologically earlier",edges.every(e=>position.get(e.to)<position.get(e.from)));
+ for(const m of B.modules){
+  check(m.module+" source identity",identity(m.complete_source,m.source));
+  check(m.module+" audit identity",identity(m.complete_audit,m.audit));
+  check(m.module+" literal selected context record",B.complete_source_context.some(x=>x.module===m.module&&eq(x.pin,m.source)&&x.complete_text===m.complete_source));
+  const exports=[...m.complete_source.matchAll(/^theorem (\w+)/gm)].map(x=>x[1]);
+  check(m.module+" exactly one public theorem",exports.length===1&&m.public_interfaces.length===1);
+  const pi=m.public_interfaces[0],start=m.complete_source.indexOf("theorem "+pi.short_name),end=m.complete_source.indexOf(":= by",start);
+  const h=m.complete_source.slice(start,end).trim(),a=m.complete_audit.indexOf("example"),ae=m.complete_audit.indexOf(":= by",a),ah=m.complete_audit.slice(a,ae).trim();
+  check(m.module+" exact source header",h===pi.complete_source_header);
+  check(m.module+" whole audit expected type",norm(h.replace(/^theorem \w+/,"example"))===norm(ah));
+  check(m.module+" exact applied exported endpoint",m.complete_audit.includes("exact "+pi.name+" "+pi.ordered_inputs.join(" ")));
+  check(m.module+" sole check and axiom query",m.complete_audit.split("#check "+pi.name).length===2&&m.complete_audit.split("#print axioms "+pi.name).length===2);
+  check(m.module+" strict source options",eq(m.complete_source.match(/^set_option .+$/gm),["set_option autoImplicit false","set_option Elab.async false"]));
+  check(m.module+" no proof bypass declarations",!/^\s*(?:axiom|unsafe|opaque)\b|\b(?:sorry|admit|native_decide)\b/m.test(m.complete_source));
+ }
+ const files=new Map(B.modules.flatMap(m=>[[m.source.path,m.complete_source],[m.audit.path,m.complete_audit]]));
+ const c=B.complete_conservation;
+ check("four additive files from empty",c.new_file_operations.length===4&&c.new_file_operations.every(o=>o.previous_text===""&&files.get(o.path)===o.complete_text&&identity(o.complete_text,o.pin)));
+ for(const s of [...c.source_span_construction,...c.audit_span_construction]){
+  let raw="";for(const x of s.ordered_append_spans){if(x.offset!==raw.length)throw Error("append offset");raw+=x.text;}
+  const desired=files.get(s.pin.path);check(s.pin.path+" full forward spans",raw===desired&&identity(raw,s.pin));
+  for(const x of s.ordered_append_spans.slice().reverse()){if(raw.slice(x.offset)!==x.text)throw Error("inverse suffix");raw=raw.slice(0,x.offset);}
+  check(s.pin.path+" full inverse spans",raw==="");
+ }
+ const replace=(raw,ops)=>{for(const o of ops){if(raw.split(o.old).length!==2)throw Error("predicate unique preimage");raw=raw.replace(o.old,o.new);}return raw;};
+ check("both predicate whole forward inverses",c.predicates.length===2&&c.predicates.every(p=>replace(p.complete_parent_definition,p.forward_operations)===p.complete_new_definition&&replace(p.complete_new_definition,p.inverse_operations)===p.complete_parent_definition));
+ check("no inherited source edits or caller assumptions",c.old_source_or_audit_edits===0&&Array.isArray(c.new_caller_premises)&&c.new_caller_premises.length===0);
+ check("original parent peer separately attributed",B.parent_independent43.blob==="4467cf7aaa82b4fac598ae29c766bd82ab905287");
+ const generic=B.modules[0].complete_source,consumer=B.modules[1].complete_source;
+ check("eleven isolated Nat scalar lemmas",([...generic.matchAll(/^private theorem \w+_scalar/gm)]).length===11);
+ check("public generic retains data admissibility and exact c-to-b edge",generic.includes("GrowingThirteenOlderIncomingData b a LB LA ∧\n  Admissible LC c ∧ PhysicalStep c b LC LB ∧ 8 ≤ LC"));
+ check("consumer retains whole older incoming parent",consumer.includes("NineNineElevenMiddleNineBZeroOlderIncomingData c b a u v w q r\n    LC LB LA LU LV LW L N ∧"));
+ check("same conclusion-side q9 B0 guards",consumer.includes("(q 3 = 9 → carry v (LV - 2) = 0 →"));
+ check("same full23 parent and same c-to-b application",consumer.includes("c b a u v w q r LC LB LA LU LV LW L N data haC haB haA cb ba au")&&consumer.includes("exact growing_thirteen_oldest_incoming c b a LC LB LA haC cb incoming"));
+ return {checks,check_count:checks.length,all_checks_pass:true,source_correction_required:false,native:"NOT_RUN"};
+}

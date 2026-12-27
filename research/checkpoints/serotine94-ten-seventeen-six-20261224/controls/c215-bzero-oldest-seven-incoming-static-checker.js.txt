@@ -1,0 +1,131 @@
+function checkB0Oldest(d,h) {
+  const checks=[];
+  const check=(name,pass)=>{checks.push({name,pass:!!pass});};
+  const same=(a,b)=>h.canonical(a)===h.canonical(b);
+  const identity=(raw,p)=>h.bytes(raw)===p.bytes&&h.git(raw)===p.blob&&h.sha256(raw)===p.sha256;
+  const imports=t=>t.split("\n").filter(x=>x.startsWith("import ")).flatMap(x=>x.slice(7).trim().split(/\s+/));
+  const bodyDecl=(t,name)=>{
+    const re=new RegExp("^(?:(?:private )?theorem|def) "+name+"\\b","m");
+    const i=t.search(re);if(i<0)throw Error("missing declaration "+name);
+    const next=t.slice(i+1).search(/^(?:(?:private )?theorem|def|end )/m);
+    return t.slice(i,next<0?t.length:i+1+next).trimEnd()+"\n";
+  };
+  const apply=(t,ops)=>{for(const o of ops){if(t.split(o.old).length!==2)throw Error("nonunique operation");t=t.replace(o.old,o.new);}return t;};
+  const modules=d.modules,context=d.complete_source_context,cons=d.complete_conservation;
+  check("Exactly two new modules, two endpoints and 32 explicit inputs",
+    modules.length===2&&modules.flatMap(x=>x.public_interfaces).length===2&&
+    modules.flatMap(x=>x.public_interfaces).reduce((s,x)=>s+x.explicit_inputs,0)===32);
+  for(const m of modules){
+    const i=m.public_interfaces[0],s=m.complete_source,a=m.complete_audit;
+    check(m.module+": source identity",identity(s,m.source));
+    check(m.module+": audit identity",identity(a,m.audit));
+    const start=s.indexOf("theorem "+i.short_name+"\n"),end=s.indexOf(" := by",start);
+    const ast=a.indexOf("example\n"),aend=a.indexOf(" := by",ast);
+    const st=s.slice(start+("theorem "+i.short_name).length,end).trim();
+    const at=a.slice(ast+"example".length,aend).trim();
+    const groups=[...st.matchAll(/\(([^:()]+)\s*:\s*([^()]*(?:\([^)]*\)[^()]*)*)\)/g)].map(x=>x[1].trim().split(/\s+/));
+    check(m.module+": complete full type is literal in audit",st===at&&st===i.complete_type);
+    check(m.module+": every explicit binder is ordered and counted",
+      same(groups.flat(),i.ordered_inputs)&&groups.flat().length===i.explicit_inputs);
+    check(m.module+": exact ordered audit application",
+      a.includes("exact "+i.name+" "+i.ordered_inputs.join(" "))&&
+      i.complete_audit_application===i.name+" "+i.ordered_inputs.join(" "));
+    check(m.module+": qualified check and axiom query",
+      a.includes("#check "+i.name)&&a.includes("#print axioms "+i.name));
+    check(m.module+": existing options and no proof/resource escapes",
+      s.includes("set_option autoImplicit false\nset_option Elab.async false")&&
+      a.includes("set_option autoImplicit false\nset_option Elab.async false")&&
+      !/\bsorry\b|\badmit\b|native_decide|\bby_contra\b|\bhave prefix\b|set_option\s+(maxHeartbeats|maxRecDepth)/.test(s));
+  }
+  const nodes=context.map(x=>x.module);
+  const edges=context.flatMap(x=>imports(x.complete_text).filter(to=>nodes.includes(to)).map(to=>({from:x.module,to})));
+  const external=context.flatMap(x=>imports(x.complete_text).filter(to=>!nodes.includes(to)).map(to=>({from:x.module,to})));
+  check("All 33 complete source identities authenticate",context.length===33&&context.every(x=>identity(x.complete_text,x.pin)));
+  check("All recorded direct imports are literal",context.every(x=>same(imports(x.complete_text),x.direct_imports)));
+  check("Exact 33-node / 49-edge union graph",nodes.length===33&&edges.length===49&&same(nodes,d.literal_import_graph.nodes)&&same(edges,d.literal_import_graph.edges));
+  check("Only the inherited Std external edge",same(external,[{from:"P196.Foundations.LychrelDigitSums",to:"Std"}])&&same(external,d.literal_import_graph.external_edges));
+  const inherited=context.slice(0,31);
+  check("Complete 31 parent records remain literal by canonical byte commitment",
+    cons.parent_source_records===31&&h.bytes(h.canonical(inherited))===cons.parent_context_canonical_bytes&&
+    h.sha256(h.canonical(inherited))===cons.parent_context_canonical_sha256);
+  check("Only two source records appended",
+    same(context.slice(31).map(x=>x.pin),modules.map(x=>x.source))&&new Set(nodes).size===33);
+  check("Four complete new-file additions and no prior edits",
+    cons.new_file_operations.length===4&&cons.new_file_operations.every(x=>x.kind==="ADD"&&x.previous_text===""&&identity(x.complete_text,x.pin))&&cons.old_source_or_audit_edits===0);
+  let sourceSpans=0;
+  for(const entry of cons.source_span_construction){
+    let t="";for(const op of entry.ordered_append_spans){if(op.offset!==t.length)throw Error("span offset");t+=op.text;}
+    check(entry.module+": ordered source construction is exact",identity(t,entry.pin));
+    for(const op of [...entry.ordered_append_spans].reverse()){if(!t.endsWith(op.text))throw Error("source inverse");t=t.slice(0,t.length-op.text.length);}
+    check(entry.module+": complete source inverse returns empty",t==="");
+    sourceSpans+=entry.ordered_append_spans.length;
+  }
+  check("Exactly 23 ordered source spans",sourceSpans===23);
+  check("Both audit constructions and inverses are exact",cons.audit_span_construction.length===2&&cons.audit_span_construction.every(x=>x.ordered_append_spans.length===1&&x.ordered_append_spans[0].offset===0&&identity(x.ordered_append_spans[0].text,x.pin)));
+  check("Both complete predicate definitions are taken from selected source",
+    cons.predicates.length===2&&
+    bodyDecl(modules[0].complete_source,"GrowingThirteenOldestIncomingData")===cons.predicates[0].complete_new_definition&&
+    bodyDecl(modules[1].complete_source,"NineNineElevenMiddleNineBZeroOldestIncomingData")===cons.predicates[1].complete_new_definition);
+  check("Six exact predicate forward and inverse operations",
+    cons.predicates.every(x=>x.inverse_operations.length===3&&x.forward_operations.length===3&&
+      apply(x.complete_new_definition,x.inverse_operations)===x.complete_parent_definition&&
+      apply(x.complete_parent_definition,x.forward_operations)===x.complete_new_definition));
+  const parentGeneric=context.find(x=>x.module==="P196.Direct196Nongrowth.FiveTwelveTenThirteenOlderIncoming");
+  const parentActual=context.find(x=>x.module==="P196.Direct196Nongrowth.NineNineElevenMiddleNineBZeroOlderIncoming");
+  check("Predicate inverses recover the exact complete parent definitions",
+    bodyDecl(parentGeneric.complete_text,"GrowingThirteenOlderIncomingData")===cons.predicates[0].complete_parent_definition&&
+    bodyDecl(parentActual.complete_text,"NineNineElevenMiddleNineBZeroOlderIncomingData")===cons.predicates[1].complete_parent_definition);
+  const parentType=cons.complete_parent_public_full23.complete_type;
+  const currentType=modules[1].public_interfaces[0].complete_type;
+  const binderPart=t=>t.slice(0,t.lastIndexOf(") :\n")+1);
+  check("Full23 original caller binders remain literal",binderPart(parentType)===binderPart(currentType));
+  const gs=modules[0].complete_source,as=modules[1].complete_source;
+  check("Generic retains the exact parent, admissibility and SAME cb first",
+    gs.includes("GrowingThirteenOlderIncomingData b a LB LA ∧\n  Admissible LC c ∧ PhysicalStep c b LC LB"));
+  check("Consumer retains its complete immediate parent first",
+    as.includes("NineNineElevenMiddleNineBZeroOlderIncomingData c b a u v w q r\n    LC LB LA LU LV LW L N ∧"));
+  check("Full23 has exactly the old two conclusion-side guards",
+    as.includes("q 3 = 9 → carry v (LV - 2) = 0 →\n    GrowingThirteenOldestIncomingData c b a LC LB LA"));
+  check("Consumer uses one old full23 call and the original cb",
+    as.includes("have parent := nine_nine_eleven_middle_nine_bzero_older_incoming\n    c b a u v w q r LC LB LA LU LV LW L N data haC haB haA cb ba au")&&
+    as.includes("exact growing_thirteen_oldest_incoming c b a LC LB LA haC cb incoming")&&
+    as.includes("refine ⟨parent, ?_⟩"));
+  check("Derived source fit precedes the only public mode dispatch",
+    gs.includes("have widthA : 9 ≤ LA := data.2.2.2.1")&&
+    gs.includes("have widthBA : LB = LA := data.2.2.2.2.1")&&
+    gs.indexOf("have fit : 8 ≤ LC := by omega")<gs.indexOf("exact Or.inl (nongrowing_rows"));
+  check("Both mode proofs fit target width before all four map applications",
+    ["nongrowing_rows","growing_rows"].every(name=>{
+      const t=bodyDecl(gs,name);return t.indexOf("have targetFit : 9 ≤ LB")<t.indexOf("have map0")&&
+      [0,1,2,3].every(i=>t.includes("cb.2 "+i+" (by omega)"));}));
+  check("Eleven scalar helpers plus two mode proofs are private",
+    [...gs.matchAll(/^private theorem /gm)].length===13&&[...gs.matchAll(/^theorem /gm)].length===1&&d.complete_scalar_headers.length===11);
+  check("All eleven scalar full headers match selected source",
+    d.complete_scalar_headers.every(x=>{const t=bodyDecl(gs,x.name);return t.slice(0,t.indexOf(" := by"))===x.header;}));
+  check("Growing third-one correlation is retained",
+    gs.includes("(carry c (LC - 2) = 1 →\n    carry c (LC - 1) = 1 ∧ carry c (LC - 3) = 1)"));
+  check("Growing fourth18 leaves high-four bit free",
+    gs.includes("(carry c (LC - 3) = 1 ∧ c 3 = 18 ∧ carry c 4 = 1)")&&
+    gs.includes("carry c (LC - 3) ≤ 1 ∧ carry c (LC - 4) ≤ 1"));
+  check("No additional predecessor or actual-clock premise",
+    d.scope.no_new_actual_caller_premises&&d.scope.no_new_predecessor&&
+    cons.new_caller_premises.length===0&&!/\bCanonical\b|\borbit\b|previous_columns|canonical_exists/.test(gs+as));
+  check("Ten exact supplier headers are bound to complete source texts",
+    d.complete_called_public_interfaces.length===10&&d.complete_called_public_interfaces.every(x=>{
+      const row=context.find(y=>y.module===x.module);return row&&row.pin.blob===x.source.blob&&
+        row.complete_text.includes(x.complete_header||x.complete_source_header);}));
+  check("Historical failed head5 context is explicit and not silently rebound",
+    context.find(x=>x.module==="P196.Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming").pin.blob==="acc284726e468a297ee0f6b4274c07bb6b5fff44"&&
+    d.dependency_boundary.head5_literal_context.available_source.blob==="781322f2fb92f211f3c5f47a231c8102110fa31f"&&
+    d.dependency_boundary.head5_literal_context.selected_in_this_context===false);
+  check("Parent genuine review is scoped separately",
+    d.parent_independent43.blob==="4467cf7aaa82b4fac598ae29c766bd82ab905287"&&
+    d.parent_review_attribution.checks_passed===43&&d.parent_review_attribution.findings.length===0);
+  check("Native, table-query and current-cohort boundaries remain explicit",
+    d.native.status==="NOT_RUN"&&d.native.performance==="UNMEASURED"&&
+    d.actions.new_table_queries===0&&d.actions.native_executions===0&&d.actions.ref_changes===0&&
+    d.actions.original_endpoint_requests===0&&d.actions.opaque_payload_requests===0&&
+    d.actions.current_native_cohort_changed===false);
+  const failed=checks.filter(x=>!x.pass);if(failed.length)throw Error(JSON.stringify(failed));
+  return {checks,count:checks.length,all_pass:true,proof_or_native_execution:false};
+}

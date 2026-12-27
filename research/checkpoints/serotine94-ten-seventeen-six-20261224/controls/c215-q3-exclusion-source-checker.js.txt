@@ -1,0 +1,33 @@
+function checkQ3Exclusion(a,u,endpointRecords) {
+ const checks=[],check=(name,test)=>{checks.push({name,passed:!!test});if(!test)throw Error(name);};
+ const context=a.context,old=a.parent.complete_source_context;
+ const names=context.map(r=>r.module),by=new Map(context.map(r=>[r.module,r]));
+ const edges=context.flatMap(r=>r.direct_imports.map(d=>[r.module,d]));
+ const project=edges.filter(e=>by.has(e[1])),external=edges.filter(e=>!by.has(e[1]));
+ const order=[],done=new Set(),active=new Set();
+ function visit(n){if(done.has(n))return;check("acyclic_"+n,!active.has(n));active.add(n);for(const d of by.get(n).direct_imports)if(by.has(d))visit(d);active.delete(n);done.add(n);order.push(n);}
+ for(const n of names)visit(n);
+ check("exact41_distinct_source_modules",context.length===41&&by.size===41);
+ check("exact65_project_edges",project.length===65);
+ check("all41_complete_source_integrities",context.every(r=>u.bytes(r.complete_text)===r.pin.bytes&&u.sha256(r.complete_text)===r.pin.sha256&&u.git(r.complete_text)===r.pin.blob));
+ check("all41_literal_direct_imports",context.every(r=>u.eq([...r.complete_text.matchAll(/^import ([A-Za-z0-9_.]+)\s*$/gm)].map(m=>m[1]),r.direct_imports)));
+ const changed=old.filter((r,i)=>!u.eq(r,context[i]));
+ check("one_explicit_context_repair",changed.length===1&&changed[0].module===a.repair.module);
+ check("head5_old_exact",changed[0].pin.blob===a.repair.old_source.pin.blob);
+ check("head5_selected_exact",u.eq(by.get(a.repair.module).pin,a.repair.selected_source.pin)&&by.get(a.repair.module).complete_text===a.repair.selected_source.complete_text);
+ check("head5_genuine_peer",a.repairPeer.decision.all_checks_pass===true);
+ check("source_audit_integrity",[a.source,a.audit].every(r=>u.bytes(r.text)===r.pin.bytes&&u.sha256(r.text)===r.pin.sha256&&u.git(r.text)===r.pin.blob));
+ const interfaces=endpointRecords(a.module,a.source.text,a.audit.text);
+ check("one_endpoint_full23_original_input_order",interfaces.length===1&&interfaces[0].explicit_inputs===23&&u.eq(interfaces[0].ordered_inputs,["c","b","a","u","v","w","q","r","LC","LB","LA","LU","LV","LW","L","N","data","haC","haB","haA","cb","ba","au"]));
+ check("full_parent_retained",a.source.text.includes("LC LB LA LU LV LW L N ∧ q 3 ≠ 3"));
+ check("only_fixed_options",u.eq([...a.source.text.matchAll(/^set_option (.*)$/gm)].map(m=>m[1]),["autoImplicit false","Elab.async false"]));
+ check("no_escape_declarations",!/\b(sorry|admit|axiom|native_decide|unsafe|implemented_by)\b/.test(a.source.text));
+ check("original_fifth_parent_source_literal",by.get("P196.Direct196Nongrowth.NineNineElevenMiddleThreeFifthRefinement").pin.blob==="8efc223adb33c27c7cdc7dfe9ed439f3933d1900");
+ check("extended911fb_still_exact_and_unaccepted",by.get("P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTwoSixteenSevenObstruction").pin.blob==="911fb61dcee393da6777ffcfcc736534b2173d7b");
+ const rows={nongrowing:[],growing:[],final:[],last_contradiction:[]};
+ for(const X of [9,10])for(const H of [0,1]){if(Math.floor((X+H)/10)!==1)continue;const Y=2*X+H-10*(Math.floor(X/10)+1);if(Y<0)continue;check("first_scalar_"+X+"_"+H,Y===9||Y<=1);rows.nongrowing.push({X,H,Y});}
+ for(const X of [0,1,9])for(const K of [0,1]){const H=Math.floor((X+K)/10),Y=X+19+H-10*(Math.floor((X+1)/10)+1);if(Y<0)continue;check("middle_scalar_"+X+"_"+K,Y<=10);rows.growing.push({X,H,K,Y});}
+ for(let X=0;X<=10;X++)for(const H of [0,1]){if(Math.floor((X+H)/10)!==1)continue;const Y=2*X+1+H-10*(Math.floor((X+1)/10)+1);if(Y<0)continue;check("final_scalar_"+X+"_"+H,Y<=2);rows.final.push({X,H,Y});}
+ for(let X=0;X<=2;X++)for(const H of [0,1]){check("last_contradiction_"+X+"_"+H,Math.floor((X+H)/10)!==1);rows.last_contradiction.push({X,H,quotient:Math.floor((X+H)/10)});}
+ return {status:"SOURCE_ONLY_AUTHOR_CHECKS_PASSED_NATIVE_PENDING",checks,check_count:checks.length,all_checks_pass:checks.every(c=>c.passed),interfaces,graph:{project_nodes:context.length,project_edges:project.length,nodes:names,edges:project,external_imports:external,dependency_first_order:order},scalar_corroboration:{status:"FINITE_ARITHMETIC_CORROBORATION_NOT_LEAN_ACCEPTANCE",rows,scope:"Exact bounded scalar antecedents only; no physical realization or P196 conclusion."},native:null};
+}

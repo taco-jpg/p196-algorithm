@@ -1,0 +1,49 @@
+function checkFiveLargeBudget(d,h) {
+  const out=[],ck=(id,yes,detail)=>{out.push({id,pass:!!yes,detail});if(!yes)throw Error(id);};
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),norm=s=>s.replace(/\s+/g," ").trim();
+  const id=(raw,p)=>h.git(raw)===p.blob&&h.bytes(raw)===p.bytes&&h.sha256(raw)===p.sha256;
+  const old=d.old_source.complete_text,src=d.selected_source.complete_text,audit=d.unchanged_audit.complete_text,c=d.conservation;
+  ck("01-original-source-identity",id(old,d.old_source.pin),"Exact executed original source.");
+  ck("02-selected-source-identity",id(src,d.selected_source.pin),"Exact selected proof-only successor.");
+  ck("03-unchanged-audit-identity",id(audit,d.unchanged_audit.pin),"Complete old full6/full9 audit.");
+  ck("04-saved-failure-identity",id(d.measured_failure.complete_saved_decoded_log,d.measured_failure.saved_decoded_log),"Root-owned saved ordinary log only.");
+  ck("05-two-complete-operations",c.operations.length===2&&c.operations[0].before===""&&c.operations[1].before.length>0,"One insertion and one public-body replacement.");
+  let f=old;for(const op of c.operations){if(op.before===""){if(f.split(op.anchor).length!==2)throw Error("insert anchor");f=f.replace(op.anchor,op.after+op.anchor);}else{if(f.split(op.before).length!==2)throw Error("old body");f=f.replace(op.before,op.after);}}
+  ck("06-full-forward",f===src,"Both exact spans reproduce the complete selected source.");
+  let inv=src;for(const op of [...c.operations].reverse()){if(inv.split(op.after).length!==2)throw Error("inverse span");inv=inv.replace(op.after,op.before);}
+  ck("07-full-inverse",inv===old,"All original source bytes restored.");
+  const outside=old.replace(c.operations[1].before,"");
+  ck("08-literal-outside",h.bytes(outside)===c.outside.bytes&&h.sha256(outside)===c.outside.sha256&&c.outside.bytes===3096,"Literal original outside bytes.");
+  ck("09-complete-conservation-texts",c.complete_old_source===old&&c.complete_selected_source===src&&c.complete_unchanged_audit===audit,"No truncated conservation bodies.");
+  ck("10-unselected-draft-identity",id(c.complete_unselected_extraction_draft,d.author_extraction_draft.source),"Earlier author extraction draft preserved unselected.");
+  const fix=d.author_extraction_draft.correction;
+  ck("11-author-extraction-correction",c.complete_unselected_extraction_draft.split(fix.before).length===2&&c.complete_unselected_extraction_draft.replace(fix.before,fix.after)===src&&src.replace(fix.after,fix.before)===c.complete_unselected_extraction_draft,"Exact indentation-only author correction; not a peer/native finding.");
+  const decl=s=>[...s.matchAll(/^(?!private )(def|theorem) (\w+)[\s\S]*?(?=^private theorem |^def |^theorem |^end )/gm)].map(x=>({kind:x[1],name:x[2],whole:x[0],header:x[1]==="theorem"?x[0].slice(0,x[0].indexOf(" := by")):null}));
+  const od=decl(old),nd=decl(src);
+  ck("12-public-surface",same(od.map(x=>[x.kind,x.name]),nd.map(x=>[x.kind,x.name]))&&od.length===4,"Two definitions and two theorems, unchanged names.");
+  ck("13-FiveLargeTarget-literal",od[0].whole===nd[0].whole,"Both exact emitted tail alternatives.");
+  ck("14-FiveLargeIncomingCover-literal",od[1].whole===nd[1].whole,"All correlated nongrowing/growing branches retained.");
+  ck("15-public-headers-literal",od.filter(x=>x.kind==="theorem").every(x=>x.header===nd.find(y=>x.name===y.name).header),"Complete full6/full9 types unchanged.");
+  ck("16-physical-wrapper-literal",od.find(x=>x.name==="physical_five_large_incoming").whole===nd.find(x=>x.name==="physical_five_large_incoming").whole,"Whole proof, target fits and caller retention literal.");
+  const scalarNames=["nongrowing_head_scalar","nongrowing_second_twelve_scalar","nongrowing_second_seventeen_scalar","nongrowing_third_ten_scalar","nongrowing_third_zero_scalar","growing_head_scalar","growing_head_remainder","growing_second_bound","growing_second_scalar","growing_third_scalar"];
+  const priv=[...src.matchAll(/^private theorem (\w+)/gm)].map(x=>x[1]);
+  ck("17-private-helper-surface",same(priv,[...scalarNames,"nongrowing_cover","growing_cover"]),"Ten scalar declarations and two mode declarations are private.");
+  ck("18-mode-dispatch",c.operations[1].after.includes("by_cases hng : carry p L = 0")&&c.operations[1].after.includes("exact nongrowing_cover p L ha hL hhead htail hng")&&c.operations[1].after.includes("exact growing_cover p L ha hL hhead htail hg"),"Only original top-carry cases, no added caller premise.");
+  const ats=[...audit.matchAll(/example\n([\s\S]*?) := by/g)].map(x=>x[1].trim());
+  ck("19-audit-types",ats.length===2&&d.public_interfaces.every((z,i)=>ats[i]===z.complete_type.trim()&&src.includes(z.complete_source_header+" := by")),"Complete imported example types match selected headers.");
+  ck("20-ordered-audit-applications",d.public_interfaces.every(z=>norm(audit).includes("exact "+norm(z.complete_audit_application))),"All six/nine arguments occur in order.");
+  ck("21-qualified-audit-queries",d.public_interfaces.every(z=>audit.includes("#check "+z.name+"\n")&&audit.includes(z.qualified_axiom_query+"\n")),"Qualified checks and axiom queries unchanged.");
+  ck("22-full-counts",same(d.public_interfaces.map(z=>z.binder_groups.reduce((n,g)=>n+g.names.length,0)),[6,9])&&same(d.scope.full_argument_counts,[6,9])&&d.scope.explicit_inputs===15,"Two endpoints/full15; no caller addition.");
+  ck("23-imports-literal",same(old.match(/^import .*/gm),src.match(/^import .*/gm)),"Same sole PhysicalTransport direct import.");
+  ck("24-options-literal",same(old.match(/^set_option .*/gm),src.match(/^set_option .*/gm)),"autoImplicit and Elab.async unchanged.");
+  ck("25-no-proof-escapes-or-caps",!/\bsorry\b|\badmit\b|\baxiom\b|\bnative_decide\b|\bmaxHeartbeats\b|\bmaxRecDepth\b/.test(src),"No new axioms, native proof tactics or resource settings.");
+  ck("26-context-identities",d.complete_source_context.length===3&&d.complete_source_context.every(x=>id(x.complete_text,x.pin)),"Whole two original suppliers plus selected module.");
+  const byModule=Object.fromEntries(d.complete_source_context.map(x=>[x.module,x]));const edges=[];
+  for(const x of d.complete_source_context){const imports=[...x.complete_text.matchAll(/^import ([^\n]+)/gm)].flatMap(m=>m[1].trim().split(/\s+/));if(!same(imports,x.direct_imports))throw Error("import record");for(const dep of imports)if(dep!=="Std")edges.push([x.module,dep]);}
+  ck("27-unchanged-project-graph",same(edges.sort(),[...d.literal_import_graph.project_edges].sort())&&edges.length===2&&Object.keys(byModule).length===3,"Same three-node/two-edge project closure plus Std.");
+  ck("28-called-Foundation-headers",d.complete_called_public_interfaces.length===6&&d.complete_called_public_interfaces.every(z=>d.complete_source_context.some(x=>x.pin.blob===z.source.blob&&x.complete_text.includes(z.complete_header))),"All six exact public carry/emission supplier headers retained.");
+  ck("29-original-diagnostics",d.measured_failure.exact_error_lines.length===5&&d.measured_failure.exact_error_lines.every(x=>d.measured_failure.complete_saved_decoded_log.includes(x))&&d.measured_failure.exact_error_lines[0].includes(":106:72:")&&d.measured_failure.default_heartbeat_limit===200000,"Measured first error and downstream diagnostics bound to complete saved log.");
+  ck("30-publication-provenance",d.measured_failure.complete_saved_decoded_log.includes(d.measured_failure.source_commit)&&d.measured_failure.complete_saved_decoded_log.includes(d.measured_failure.evidence_commit)&&d.measured_failure.complete_saved_decoded_log.includes("run-"+d.measured_failure.run_id+"-1"),"Original source/evidence/run attribution from saved ordinary text.");
+  ck("31-native-and-action-boundary",d.native.status==="NOT_RUN"&&d.native.performance==="UNMEASURED"&&!d.native.resource_changes&&!d.actions.native_execution&&!d.actions.original_endpoint_acquisition&&!d.actions.original_reproof&&!d.actions.queries_or_census&&!d.actions.refs_or_controller_changes&&!d.actions.admission,"Source repair only; no native or acceptance inference.");
+  return out;
+}

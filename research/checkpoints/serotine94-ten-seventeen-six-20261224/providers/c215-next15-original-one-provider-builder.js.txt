@@ -1,0 +1,40 @@
+function buildNext15Provider(intake) {
+ const id="next15-original-partial-one";
+ if(intake.run_id!==52158936186||intake.job_id!==161287033956||intake.attempt!==1||intake.scope.completed_modules!==1)throw Error("native identity");
+ const records=new Map(intake.ordinary_records.map(r=>[r.name,r]));
+ const member=(name,pin)=>{const r=pin??records.get(name)?.pin;if(!r)throw Error("missing member "+name);return {archive_id:id,member:name,bytes:r.bytes,sha256:r.sha256};};
+ const rows=intake.complete_individual_acceptances.map(a=>{
+   const t=intake.whole_original_target_records.find(r=>r.module===a.module);
+   if(!t||a.status!=="passed"||!a.same_object_preserved)throw Error("individual original acceptance");
+   const name=t.name,path=t.module.replaceAll(".","/");
+   const stages={};
+   for(const [kind,prefix] of [["compile","compile-"],["replay","official-replay-"],["audit","imported-type-audit-"]])
+     stages[kind]={receipt:member(prefix+name+".json"),log:member(prefix+name+".log")};
+   return {
+     module:t.module,acceptance_kind:"RAW_OFFICIAL_CHECKER_RECEIPTS",
+     source:member("target-work/sources/"+path+".lean",t.source),
+     object:member("target-work/objects/"+path+".olean",a.object),
+     trace:null,replay_key:null,report_id:null,direct_imports:t.imports,
+     raw_provenance:{kind:"partial94",intake_id:id,source_commit:intake.source_commit,run_id:intake.run_id,attempt:intake.attempt,
+       original_origin:{evidence_commit:intake.evidence_commit,publication:intake.publication,job_id:intake.job_id},
+       summary:member("acceptance-"+name+".json"),runtime:member("official-checker-identity.json"),
+       compiler_runtime:member("runtime-identity.json"),postcheck:member("import-postcheck.json"),stages,
+       audit_source:member("target-work/audits/Audit_"+name+".lean",t.audit),
+       audit_kind:"IMPORTED_EXPECTED_TYPES_AND_AXIOMS",endpoints:t.endpoints,observed_axioms:a.observed_axioms,supporting_files:[]},
+     original_individual_acceptance:records.get("acceptance-"+name+".json").pin,
+     selected_source:t.source,selected_audit:t.audit,status:"ORIGINAL_NATIVE_PASS_CURRENT_TARGET_ONLY_NO_CANONICAL_KEY"
+   };
+ });
+ const a=intake.complete_publication.archive;
+ const archive={id,format:"tar.gz",bytes:a.bytes,sha256:a.sha256,
+   parts:a.parts.map(p=>({path:p.path,blob:p.blob_sha,bytes:p.bytes,sha256:p.sha256,index:p.index,offset:p.offset})),
+   original_custody_run:String(intake.run_id),original_custody_source_commit:intake.source_commit,
+   original_evidence_commit:intake.evidence_commit,original_publication:intake.publication,
+   original_parts_manifest:intake.parts_manifest,binary_acquisition_during_preparation:0,accepted_proof_processes:0};
+ const rawIntake={id,...intake.publication,content_status:"EXACT_ORIGINAL_PARTIAL_PUBLICATION",raw:intake.complete_publication};
+ return {rows,archives:[archive],raw_intakes:[rawIntake],reports:[],accepted_modules:rows.map(r=>r.module),
+   completed_modules:1,completed_endpoints:1,completed_explicit_inputs:6,
+   original_failure:{module:intake.failed_module.module,source:intake.failed_module.source,audit:intake.failed_module.audit,
+     compile_receipt:intake.failed_compile.pin,compile_log:intake.failed_log.pin,stage:"strict_compile",line:106,column:72,diagnostic:"deterministic timeout at whnf, maximum number of heartbeats (200000) reached; additional diagnostics at 108:6 and 44:34, with downstream unknown-identifier/unsolved-goal cascades"},
+   unattempted_modules:intake.unattempted_modules,global_acceptance:null};
+}

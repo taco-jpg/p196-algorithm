@@ -1,0 +1,57 @@
+(function(){
+"use strict";
+function need(ok,msg){if(!ok)throw Error(msg);}
+function eq(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+function id(raw,p,u){return u.bytes(raw)===p.bytes&&u.sha256(raw)===p.sha256&&u.git(raw)===(p.blob||p.blob_sha);}
+function imports(s){return [...s.matchAll(/^import[ \t]+([^\r\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));}
+function run(input,u,api){
+ const {subject,parent,parentPeer,artifacts}=input,d=subject.d,checks=[];
+ function check(name,pass,evidence){need(pass,name);checks.push({name,pass:true,evidence});}
+ check("Complete subject identity",id(subject.raw,subject.pin,u),subject.pin);
+ check("Exact complete inherited width contract",id(parent.raw,parent.pin,u)&&eq(d.parent,parent.pin),parent.pin);
+ check("Genuine inherited width peer",id(parentPeer.raw,parentPeer.pin,u)&&eq(d.parent_independent37,parentPeer.pin)&&parentPeer.d.all_checks_pass&&parentPeer.d.findings.length===0,parentPeer.pin);
+ const files=d.modules.flatMap(m=>[{pin:m.source,complete_text:m.complete_source},{pin:m.audit,complete_text:m.complete_audit}]);
+ files.forEach((f,i)=>check("Complete source/audit identity "+i,id(f.complete_text,f.pin,u)&&artifacts[i].raw===f.complete_text,f.pin));
+ const con=artifacts[4].d;
+ check("Complete additive conservation identity",id(artifacts[4].raw,d.conservation,u),d.conservation);
+ check("Complete paper argument identity",id(d.complete_argument,d.argument,u)&&d.complete_argument===artifacts[5].raw,d.argument);
+ const apiChecks=d.modules.map((m,i)=>{
+  const row={record:{module:m.module,source:m.source,audit:m.audit,imports:imports(m.complete_source),endpoints:m.public_interfaces.map(e=>e.name)},source_text:m.complete_source,audit_text:m.complete_audit,interface_group:{module:m.module,source:m.source,endpoints:m.public_interfaces.map(e=>({name:e.short_name,complete_header:e.complete_source_header,ordered_arguments:e.ordered_inputs,explicit_inputs:e.explicit_inputs}))}};
+  const r=api.moduleCheck(row,u);
+  check("Whole public type/application/query "+i,true,{module:r.module,endpoints:r.endpoint_count,explicit_inputs:r.full_argument_count});
+  return r;
+ });
+ check("Exact two-module full7+23 scope",apiChecks.length===2&&apiChecks.reduce((n,r)=>n+r.endpoint_count,0)===2&&apiChecks.reduce((n,r)=>n+r.full_argument_count,0)===30,{modules:2,endpoints:2,explicit_inputs:30});
+ check("All public interface metadata literal",eq(d.public_interfaces,d.modules.flatMap(m=>m.public_interfaces)),d.public_interfaces.map(e=>e.name));
+ check("Generic caller has exactly the seven inherited premises",eq(d.modules[0].public_interfaces[0].ordered_inputs,["b","a","LB","LA","haB","ba","data"]),d.modules[0].public_interfaces[0].complete_source_header);
+ check("Consumer preserves complete full23 caller binders",eq(d.modules[1].public_interfaces[0].binder_groups,parent.d.public_interfaces[1].binder_groups),d.modules[1].public_interfaces[0].complete_source_header);
+ const ctx=d.complete_source_context,by=new Map(ctx.map(r=>[r.module,r]));
+ check("Every complete context source identity",ctx.length===31&&by.size===31&&ctx.every(r=>id(r.complete_text,r.pin,u)),ctx.map(r=>({module:r.module,pin:r.pin})));
+ check("Every direct import literal",ctx.every(r=>eq(imports(r.complete_text),r.direct_imports)),ctx.map(r=>({module:r.module,direct_imports:r.direct_imports})));
+ check("All29 prior context records byte literal",u.canonical(ctx.slice(0,29))===u.canonical(parent.d.complete_source_context),{parent_rows:29,serialized_bytes:u.bytes(u.canonical(ctx.slice(0,29))),sha256:u.sha256(u.canonical(ctx.slice(0,29)))});
+ check("Exactly two source-context additions",ctx.slice(29).every((r,i)=>r.module===d.modules[i].module&&eq(r.pin,d.modules[i].source)&&r.complete_text===d.modules[i].complete_source)&&ctx.slice(29).length===2,ctx.slice(29).map(r=>r.module));
+ const graph=api.graph(ctx,d.modules.map(m=>m.module)),sort=e=>e.map(x=>(x.module||x.from)+" -> "+(x.imports||x.to)).sort();
+ check("Exact closed31/46 graph",graph.project_nodes===31&&graph.project_edges===46&&graph.unreached.length===0&&eq(sort(graph.edges),sort(d.literal_import_graph.edges)),{project_nodes:graph.project_nodes,project_edges:graph.project_edges,explicit_nodes:graph.explicit_nodes,explicit_edges:graph.explicit_edges,runtime_nodes:graph.runtime_nodes,runtime_edges:graph.runtime_edges});
+ const added=new Set(d.modules.map(m=>m.module));
+ check("Old44 project edges literal",eq(sort(graph.edges.filter(e=>!added.has(e.module))),sort(parent.d.literal_import_graph.project_edges)),{old_edges:44,added_edges:2});
+ check("Four new source/audit files literal in conservation",eq(con.parent,parent.pin)&&eq(con.complete_added_files,files),files.map(f=>f.pin));
+ const forwardContext=parent.d.complete_source_context.concat(ctx.slice(29)),inverseContext=ctx.slice(0,-2);
+ check("Complete context forward/inverse",u.canonical(forwardContext)===u.canonical(ctx)&&u.canonical(inverseContext)===u.canonical(parent.d.complete_source_context),{added_context_records:2,removed_files:4});
+ const options=files.map(f=>[...f.complete_text.matchAll(/^set_option[^\r\n]*$/gm)].map(m=>m[0]));
+ check("Strict source/audit options unchanged",options.every(x=>eq(x,["set_option autoImplicit false","set_option Elab.async false"])),options);
+ check("No proof holes/native evaluator or resource escalation",files.every(f=>!/\b(sorry|admit|axiom|native_decide)\b/.test(f.complete_text)&&!/set_option\s+(maxHeartbeats|maxRecDepth)/.test(f.complete_text)),{files:4});
+ const s0=d.modules[0].complete_source,s1=d.modules[1].complete_source;
+ const whole="NineNineElevenMiddleNineBZeroWidthData c b a u v w q r\n    LC LB LA LU LV LW L N ∧";
+ check("Consumer keeps complete width parent first",s1.includes(whole)&&s1.includes("refine ⟨parent, ?_⟩"),whole);
+ const call="c b a u v w q r LC LB LA LU LV LW L N data haC haB haA cb ba au";
+ check("SAME full23 parent and full7 donor calls",s1.includes(call)&&s1.includes("have saturated := parent.1.2 qNine highTwoZero")&&s1.includes("growing_thirteen_older_incoming b a LB LA haB ba saturated"),{parent_call:call,guard:["q 3 = 9","carry v (LV - 2) = 0"],donor_call:"b a LB LA haB ba saturated"});
+ check("Fit derived before physical column access",s0.indexOf("have widthA")<s0.indexOf("have fit : 8 ≤ LB")&&s0.indexOf("have fit : 8 ≤ LB")<s0.indexOf("ba.2 0")&&s0.indexOf("ba.2 3")<s0.indexOf("folded_carry_transition b LB 3"),{target_fit:9,source_initial_fit:8,columns:[0,1,2,3]});
+ check("Two called parent interfaces are public and exact",eq(d.complete_called_parent_interfaces,parent.d.public_interfaces)&&d.complete_called_parent_interfaces.every(e=>parent.d.complete_source.includes(e.complete_source_header)&&!parent.d.complete_source.includes("private "+e.complete_source_header)),d.complete_called_parent_interfaces.map(e=>e.name));
+ const growing=by.get("P196.Direct196Nongrowth.FiveTwelveTenThirteenGrowing"),bound=by.get("P196.Direct196Nongrowth.FiveTwelveTenFourthEighteenObstruction");
+ check("Admissibility comes from the whole inherited saturation",s0.includes("have haA : Admissible LA a := data.1.2.1")&&growing.complete_text.includes("FiveTwelveTenFourthBound p L ∧")&&bound.complete_text.includes("FiveLargeIncomingCover p L ∧ Admissible L p ∧ 4 ≤ L ∧"),{projection:"data.1.2.1",growing:growing.pin,bound:bound.pin});
+ check("All six standalone ordinary readbacks exact",artifacts.length===6&&artifacts.every(a=>a.full_readback_exact),artifacts.map(a=>a.pin));
+ check("Unresolved extended911fb remains excluded",ctx.every(r=>r.pin.blob!=="911fb61dcee393da6777ffcfcc736534b2173d7b"&&!/IncomingPredecessorPrefix|TwoSixteenSevenObstruction/.test(r.module)),{extended_supplier_selected:false});
+ return {checks,apiChecks,graph,context_identity_manifest:ctx.map(r=>({module:r.module,pin:r.pin,direct_imports:r.direct_imports})),count:checks.length,all_checks_pass:true};
+}
+return {run};
+})()

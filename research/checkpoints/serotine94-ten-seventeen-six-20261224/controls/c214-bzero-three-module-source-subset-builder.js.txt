@@ -1,0 +1,112 @@
+(function () {
+"use strict";
+function need(ok,msg){if(!ok)throw new Error(msg);}
+function eq(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+function clone(x){return JSON.parse(JSON.stringify(x));}
+function identity(raw,p,u){need(u.bytes(raw)===p.bytes&&u.sha256(raw)===p.sha256&&u.git(raw)===(p.blob||p.blob_sha),"identity "+p.path);}
+function digest(x,u){const raw=u.canonical(x);return {bytes:u.bytes(raw),sha256:u.sha256(raw),serialization:"JSON.stringify(value, null, 2) plus newline"};}
+function imports(raw){return [...raw.matchAll(/^import[ \t]+([^\r\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));}
+function build(args,u,api){
+ const {base,basePin,readyPin,basePeer,packets,peers}=args;
+ identity(u.canonical(base),basePin,u);
+ identity(u.canonical(basePeer.d),basePeer.pin,u);
+ need(basePeer.d.all_checks_pass===true&&basePeer.d.findings.length===0,"genuine base DATA");
+ need(eq(basePeer.d.subjects.inventory,basePin)&&eq(basePeer.d.subjects.READY,readyPin),"exact base peer subjects");
+ need(base.original_dependency_source_map.length===225&&base.original_descriptor_tuple_bindings.length===225,"current original225");
+ need(base.selected_target_records.length===15&&base.complete_public_interfaces.length===23,"current pending15/23");
+ need(base.original_status_and_provenance.current_pool===326,"current admitted326");
+ need(base.pending_unattempted_queue.modules===65&&base.pending_unattempted_queue.endpoints===98&&base.pending_unattempted_queue.explicit_inputs===655,"literal old pending65");
+ const expected=[
+  "P196.Direct196Nongrowth.NineNineElevenMiddleNineBZeroSaturation",
+  "P196.Direct196Nongrowth.NineNineElevenMiddleNineBZeroWidth",
+  "P196.Direct196Nongrowth.NineNineElevenActualBZeroWidth"];
+ need(packets.length===3&&peers.length===3&&eq(packets.map(p=>p.d.module),expected),"exact ordered B0 subset");
+ const basisKeys=["original_dependency_source_map","original_descriptor_tuple_bindings","original_status_and_provenance","selected_fresh_modules","selected_target_records","complete_public_interfaces","complete_import_graph","pending_unattempted_queue"];
+ const beforeBasis=basisKeys.map(key=>({pointer:"/"+key,identity:digest(base[key],u)}));
+ const checks=[],newRows=[],interfaces=[];
+ packets.forEach((p,i)=>{
+  identity(u.canonical(p.d),p.pin,u);identity(p.d.complete_source,p.d.source,u);identity(p.d.complete_audit,p.d.audit,u);
+  identity(u.canonical(peers[i].d),peers[i].pin,u);
+  need(peers[i].d.all_checks_pass===true&&peers[i].d.findings.length===0,"genuine source peer "+i);
+  const subject=peers[i].d.subject;
+  need(subject&&(subject.blob||subject.blob_sha)===p.pin.blob,"exact source peer subject "+i);
+  const d=p.d,im=imports(d.complete_source);
+  const row={record:{module:d.module,source:d.source,audit:d.audit,imports:im,endpoints:d.public_interfaces.map(e=>e.name)},source_text:d.complete_source,audit_text:d.complete_audit,interface_group:{module:d.module,source:d.source,endpoints:d.public_interfaces.map(e=>({name:e.short_name,complete_header:e.complete_source_header,ordered_arguments:e.ordered_inputs,explicit_inputs:e.explicit_inputs}))}};
+  const checked=api.moduleCheck(row,u);checks.push(checked);interfaces.push(...checked.complete_public_interfaces.map(e=>({module:d.module,...e})));
+  newRows.push({module:d.module,name:d.module.split(".").pop(),source:d.source,audit:d.audit,imports:im,endpoints:row.record.endpoints,endpoint_count:checked.endpoint_count,explicit_inputs:checked.full_argument_count,complete_source:d.complete_source,complete_audit:d.complete_audit,author_contract:p.pin,genuine_source_review:peers[i].pin,native_status:"NOT_RUN",selected:false});
+ });
+ need(interfaces.length===4&&interfaces.reduce((s,x)=>s+x.explicit_inputs,0)===55,"exact full23+3+23+6");
+ const context=packets[2].d.complete_source_context,by=new Map(context.map(r=>[r.module,r]));
+ need(by.size===36,"complete context36");
+ context.forEach(r=>{identity(r.complete_text,r.pin,u);need(eq(imports(r.complete_text),r.direct_imports),"context imports "+r.module);});
+ const contextComparisons=packets.slice(0,2).map(p=>{
+  let n=0;
+  p.d.complete_source_context.forEach(r=>{const s=by.get(r.module);need(s&&eq(s.pin,r.pin)&&s.complete_text===r.complete_text&&eq(s.direct_imports,r.direct_imports),"parent context literal "+r.module);n++;});
+  return {contract:p.pin,rows:n,source_pin_text_imports_literal:true};
+ });
+ const orig=new Map(base.original_dependency_source_map.map(r=>[r.module,r])),fresh=new Map(base.selected_target_records.map(r=>[r.module,r])),added=new Map(newRows.map(r=>[r.module,r]));
+ const joins=context.map(r=>{
+  const o=orig.get(r.module),f=fresh.get(r.module),a=added.get(r.module),matches=[o,f,a].filter(Boolean);
+  need(matches.length===1,"one source role "+r.module);
+  const x=matches[0],s=a?a.source:x.source,im=a?a.imports:(o?o.direct_imports:f.imports);
+  need(s.bytes===r.pin.bytes&&s.sha256===r.pin.sha256&&eq(im,r.direct_imports),"exact source/tuple/import join "+r.module);
+  if(s.blob||s.blob_sha)need((s.blob||s.blob_sha)===r.pin.blob,"exact ordinary Git identity "+r.module);
+  return {module:r.module,role:o?"CURRENT225_ORIGINAL":f?"CURRENT15_PENDING":"UNSELECTED_NEW_B0",context_source:r.pin,base_source:s,direct_imports:r.direct_imports,identity_and_imports_exact:true};
+ });
+ const count=role=>joins.filter(r=>r.role===role).length;
+ need(count("CURRENT225_ORIGINAL")===19&&count("CURRENT15_PENDING")===14&&count("UNSELECTED_NEW_B0")===3,"19+14+3 roles");
+ const graph=api.graph(context,expected);need(graph.project_nodes===36&&graph.project_edges===58&&graph.unreached.length===0,"complete minimal graph");
+ const declared=packets[2].d.literal_import_graph.edges.map(e=>({module:e.from||e.module,imports:e.to||e.imports}));
+ const sorted=x=>x.map(e=>e.module+" -> "+e.imports).sort();
+ need(eq(sorted(graph.edges),sorted(declared)),"declared complete graph");
+ newRows.forEach((r,i)=>r.imports.forEach(m=>need(!expected.includes(m)||expected.indexOf(m)<i,"new modules topological")));
+ need(context.every(r=>r.pin.blob!=="911fb61dcee393da6777ffcfcc736534b2173d7b"&&!/IncomingPredecessorPrefix|TwoSixteenSevenObstruction/.test(r.module)),"unresolved extended supplier excluded");
+ const rebase=packets[2].d.construction.complete.context_rebase,live=fresh.get(rebase.module);
+ need(live&&eq(rebase.after.pin,live.source)&&eq(by.get(rebase.module).pin,live.source),"private width R1 selected literally");
+ need(rebase.before.pin.blob==="c44d6336cd386cf09e8ed7073d99528dad5e5d78"&&rebase.after.pin.blob==="b6a8b08b3e75373648bb46f7f480a1932cc9453b","explicit c44 to b6 only");
+ need(eq(rebase.before.audit,rebase.after.audit)&&eq(rebase.after.audit.pin,live.audit),"unchanged full6 audit in rebase");
+ const originalModules=new Set(joins.filter(r=>r.role==="CURRENT225_ORIGINAL").map(r=>r.module)),pendingModules=new Set(joins.filter(r=>r.role==="CURRENT15_PENDING").map(r=>r.module));
+ const operations=[];
+ newRows.forEach((row,i)=>operations.push({kind:"insert",path:["new_module_records",i],before_absent:true,after:row}));
+ interfaces.forEach((row,i)=>operations.push({kind:"insert",path:["complete_public_interfaces",i],before_absent:true,after:row}));
+ const empty={new_module_records:[],complete_public_interfaces:[]},forward=clone(empty);
+ for(const op of operations){const [k,i]=op.path;need(forward[k].length===i,"append order");forward[k].splice(i,0,clone(op.after));}
+ const selected={new_module_records:newRows,complete_public_interfaces:interfaces};
+ need(u.canonical(forward)===u.canonical(selected),"seven additions forward");
+ const inverse=clone(selected);
+ for(const op of operations.slice().reverse()){const[k,i]=op.path;need(eq(inverse[k][i],op.after),"inverse guard");inverse[k].splice(i,1);}
+ need(u.canonical(inverse)===u.canonical(empty),"seven additions inverse");
+ const afterBasis=basisKeys.map(key=>({pointer:"/"+key,identity:digest(base[key],u)}));
+ need(eq(beforeBasis,afterBasis),"base identities unchanged");
+ return {
+  construction:{builder:args.builderPin,API_parser:args.apiPin,integrity_helper:args.integrityPin},
+  schema:"p196-bzero-three-module-source-subset-unselected-v1",
+  path:args.outputPath,
+  status:"SOURCE_ONLY_UNSELECTED_NO_NATIVE_OUTCOME_ASSUMED",
+  author:"verification_route",
+  attribution:{source_assembly_author:"verification_route",prior_saturation_reviewer:"verification_route",width_and_actual_bridge_reviewer:"boundary_physical",base_source_inventory_author:"verification_route",genuine_base_DATA_reviewer:"proof_inventory",new_source_mathematics_repeated:false},
+  scope:{new_modules:3,new_endpoints:4,new_explicit_inputs:55,ordered_full_inputs:[23,3,23,6],current_original_modules:225,current_pending_modules:15,required_current_original_modules:19,required_current_pending_modules:14,admitted_pool:326,admission_change:0,old_pending_queue_modules:65,old_pending_queue_endpoints:98,old_pending_queue_explicit_inputs:655},
+  base:{inventory:basePin,READY:readyPin,genuine_DATA:basePeer.pin,admission:base.original_status_and_provenance.root_admission,full_originals_preserved_by_immutable_base:true,pending_current15_status:"NO_SUCCESS_OR_PROMOTION_ASSUMED",pending65_status:"UNCHANGED_IN_IMMUTABLE_BASE"},
+  base_section_conservation:beforeBasis,
+  new_module_records:newRows,
+  complete_public_interfaces:interfaces,
+  complete_source_context:context,
+  literal_import_graph:graph,
+  parent_context_conservation:contextComparisons,
+  prerequisite_identity_resolution:joins,
+  required_original_source_object_rows:base.original_dependency_source_map.filter(r=>originalModules.has(r.module)),
+  required_original_tuple_bindings:base.original_descriptor_tuple_bindings.filter(r=>originalModules.has(r.module)),
+  required_current15_pending_records:base.selected_fresh_modules.filter(r=>pendingModules.has(r.module)),
+  complete_current15_target_records:base.selected_target_records,
+  complete_current15_public_interfaces:base.complete_public_interfaces,
+  unused_current15_modules:base.selected_target_records.filter(r=>!pendingModules.has(r.module)).map(r=>r.module),
+  explicit_private_width_context_rebase:{construction:packets[2].d.construction.pin,complete_rebase:rebase,whole_public_interface_and_audit_unchanged:true,base_selection_matches:true},
+  complete_API_identity_checks:checks,
+  source_only_addition_conservation:{before:empty,operations,forward:digest(selected,u),inverse:digest(empty,u),whole_forward_exact:true,whole_inverse_exact:true,base_fields_changed:0},
+  boundaries:{selected_READY_created:false,selected_controller_created:false,selected_manifest_created:false,candidate_created:false,ref_mutation:false,native_execution:false,original_endpoint_acquisition:false,opaque_payload_acquisition:false,accepted_proof_reexecution:false,extended_911fb_included:false,new_incoming_B0_source_included:false},
+  checks:{all_source_and_audit_identities:true,all_contract_and_peer_identities:true,all_public_headers_ordered_applications_and_queries:true,complete_graph:true,all_prerequisite_roles_and_identities:true,explicit_private_repair_rebase:true,all_base_sections_literal:true,seven_additions_forward_inverse:true,all_checks_pass:true},
+  later_integration_obligations:["Use the actual current15 outcome and separate original-admission receipts; do not turn pending prerequisite records into original rows from this packet.","Recompute actual original closure, runtime restoration contexts, pool and availability from that measured future base before any READY/controller/manifest selection.","Retain every current225 original and old pending65 record literally unless a separate explicit conservation authorizes a change.","The new B0 incoming full7 source remains outside this exact three-module subset."]
+ };
+}
+return {build};
+})()

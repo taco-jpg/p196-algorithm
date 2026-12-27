@@ -1,0 +1,61 @@
+(function(){
+"use strict";
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function review(x,U){
+ const checks=[],evidence={};
+ function ck(id,ok,data){checks.push({id,pass:!!ok,evidence:data});if(!ok)throw Error(id);}
+ function pinok(raw,p){return U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;}
+ const C=x.contract,I=x.inventory,R=x.ready,D=x.DATA,M=x.oldManifest,K=x.controls;
+ ck("complete_subject_and_basis_identities",pinok(x.contractRaw,x.pins.contract)&&pinok(x.oldManifestRaw,x.pins.oldManifest),{contract:x.pins.contract,basis:x.pins.oldManifest});
+ ck("complete_current_join_input_identities",pinok(x.inventoryRaw,x.pins.inventory)&&pinok(x.readyRaw,x.pins.READY)&&pinok(x.controlsRaw,x.pins.controls)&&pinok(x.DATARaw,x.pins.DATA),{inventory:x.pins.inventory,READY:x.pins.READY,controls:x.pins.controls,DATA:x.pins.DATA});
+ const names=["builder","file_assembler","selection_constructor","delta_helper"],expected=[23,1,4,0],parts=[];
+ for(let i=0;i<names.length;i++){
+  const k=names[i],before=C.old_complete_helper_sources[k],after=C.new_complete_helper_sources[k],ops=C.operations[k],pin=C.new_program_pins[k];
+  ck(k+"_selected_complete_source_identity",pinok(after,pin)&&after===x.currentProgramSources[k],pin);
+  const oldPin={blob:U.git(before),bytes:U.bytes(before),sha256:U.sha256(before)};
+  const oldMatches=M.files.filter(p=>p.blob===oldPin.blob&&p.bytes===oldPin.bytes&&p.sha256===oldPin.sha256);
+  ck(k+"_old_source_bound_by_executed_manifest",oldMatches.length===1,{...oldPin,path:oldMatches[0]?.path});
+  let f=before,b=after,m0=before,m1=after;
+  for(const op of ops){if(f.split(op.before).length!==2)throw Error(k+" nonunique forward "+op.name);f=f.replace(op.before,op.after);}
+  for(const op of ops.slice().reverse()){if(b.split(op.after).length!==2)throw Error(k+" nonunique reverse "+op.name);b=b.replace(op.after,op.before);}
+  for(let j=0;j<ops.length;j++){const tag="@@PI_HELPER_EDIT_"+j+"@@";if(m0.split(ops[j].before).length!==2||m1.split(ops[j].after).length!==2)throw Error(k+" mask ambiguity");m0=m0.replace(ops[j].before,tag);m1=m1.replace(ops[j].after,tag);}
+  const outside=m0.replace(/@@PI_HELPER_EDIT_\d+@@/g,"");
+  ck(k+"_whole_unique_forward_inverse_and_outside",ops.length===expected[i]&&f===after&&b===before&&m0===m1,{operations:ops.length,outside_bytes:U.bytes(outside),outside_sha256:U.sha256(outside),whole_forward:true,whole_inverse:true});
+  parts.push({part:k,old_source_pin:{...oldPin,path:oldMatches[0].path},selected_pin:pin,operations:ops.length,outside_bytes:U.bytes(outside),outside_sha256:U.sha256(outside)});
+ }
+ evidence.source_conservation=parts;
+ const bsrc=C.new_complete_helper_sources.builder,asrc=C.new_complete_helper_sources.file_assembler,ssrc=C.new_complete_helper_sources.selection_constructor,dsrc=C.new_complete_helper_sources.delta_helper;
+ const build=eval("("+bsrc+")"),assemble=eval("("+asrc+")"),selector=eval(ssrc),delta=eval(dsrc);
+ ck("closed_helper_sources_parse_without_invocation",typeof build==="function"&&typeof assemble==="function"&&typeof selector.select==="function"&&typeof delta.delta==="function"&&typeof delta.apply==="function",{build:build.name,assembler:assemble.name,selector_exports:Object.keys(selector),delta_exports:Object.keys(delta)});
+ ck("source_and_READY_authorship_separate_from_genuine_DATA",D.reviewer==="verification_route"&&D.all_checks_pass===true&&eq(D.findings,[]),{DATA:x.pins.DATA,reviewer:D.reviewer,PI_role:"source/READY author; independent only of root-authored helpers"});
+ ck("DATA_directly_binds_exact_three_current_subjects",eq(D.subjects.inventory,x.pins.inventory)&&eq(D.subjects.READY,x.pins.READY)&&eq(D.subjects.controls,x.pins.controls),D.subjects);
+ const observed=new Set();(function visit(v){if(!v||typeof v!=="object")return;if(typeof v.blob==="string"&&Number.isInteger(v.bytes)&&typeof v.sha256==="string")observed.add(v.blob+":"+v.bytes+":"+v.sha256);for(const z of Object.values(v))if(z&&typeof z==="object")visit(z);})(D);
+ ck("selector_recursive_real_DATA_identity_gate_satisfied",[x.pins.inventory,x.pins.READY,x.pins.controls].every(p=>observed.has(p.blob+":"+p.bytes+":"+p.sha256)),{recursive_pin_count:observed.size});
+ ck("complete_scope_guards_match_real_selected_inputs",I.scope.modules===14&&I.scope.endpoints===22&&I.scope.explicit_inputs===218&&R.modules.length===226&&R.archives.length===31&&R.raw_intakes.length===20&&R.reports.length===1&&R.original_current_accepted_total===327,{inventory:I.scope,restore:{modules:R.modules.length,archives:R.archives.length,intakes:R.raw_intakes.length,reports:R.reports.length,pool:R.original_current_accepted_total}});
+ ck("real_availability_and_READY_schema_guard",R.available_R94_originals.available_row_count===104&&R.available_R94_originals.available_whole_context_count===40&&R.schema==="p196-r94-repair14-twentytwo-mixed226-dependencies-v1",{rows:104,contexts:40,schema:R.schema});
+ ck("exact_first_success_promoted_restore_only",M.targets.length===15&&I.selected_target_records.length===14&&eq(M.targets.slice(0,1).map(t=>t.module),R.modules.slice(225,226).map(t=>t.module))&&!I.selected_target_records.some(t=>R.modules.some(r=>r.module===t.module)),{promoted:M.targets[0].module});
+ const oldFirst=M.targets[1],newFirst=I.selected_target_records[0];
+ ck("exact_selected_private_repair_and_public_record_literal",oldFirst.source.blob==="acc284726e468a297ee0f6b4274c07bb6b5fff44"&&newFirst.source.blob==="781322f2fb92f211f3c5f47a231c8102110fa31f"&&eq({...oldFirst,source:null},{...newFirst,source:null}),{old_source:oldFirst.source,new_source:newFirst.source,audit:newFirst.audit});
+ ck("all_thirteen_suffix_target_records_literal",eq(M.targets.slice(2),I.selected_target_records.slice(1)),{records:13});
+ ck("complete_pending65_guard",I.pending_unattempted_queue.modules===65&&I.pending_unattempted_queue.endpoints===98&&I.pending_unattempted_queue.explicit_inputs===655&&eq(M.pending_later_targets,I.pending_unattempted_queue.selected_target_records)&&eq(R.pending_source_queue.complete_target_records,I.pending_unattempted_queue.selected_target_records),{modules:65,endpoints:98,inputs:655});
+ ck("source_inventory_intentional_null_control_field_and_pool",I.repair14_precision.current_controls===null&&I.repair14_precision.current_admitted_pool===327,{current_controls:null,current_admitted_pool:327,binding_path:"selected READY and external DATA"});
+ ck("changed_source_peer_and_root_admission_exact",C.bound_source.blob===newFirst.source.blob&&eq(C.bound_source,newFirst.source)&&C.bound_source_peer.blob==="11fcc48eb15c0fe3fb2bb840e46ab159265569c6"&&R.current_original_extension.root_admission.blob==="5c40535ef2f0a438de72f449ecd7e506ab9ff9ba"&&eq(C.bound_source_peer,R.selection_review.selected_proof_repair_independent),{source:C.bound_source,peer:C.bound_source_peer,admission:R.current_original_extension.root_admission});
+ ck("complete_READY_current_control_pin_joins",eq(R.selection_review.source_inventory,x.pins.inventory)&&eq(R.selected_current_control_pins.runner,K.runner.pin)&&eq(R.selected_current_control_pins.registry,K.registry.pin)&&eq(R.selected_current_control_pins.workflow_template,K.workflow_template.pin)&&eq(R.selection_review.current_controls,x.pins.controls),R.selected_current_control_pins);
+ ck("actual_parent_literal_matches_current_READY",R.selection_review.actual_parent_commit==="6c7d565fc29986966031a1c13dcfdef01c9e77db"&&R.selection_review.actual_parent_tree==="fe35a4ee47f87f9f9a0e19e420e89e2f0930ee55"&&bsrc.includes('actual_parent_commit:"6c7d565fc29986966031a1c13dcfdef01c9e77db"')&&bsrc.includes('actual_parent_tree:"fe35a4ee47f87f9f9a0e19e420e89e2f0930ee55"'),{commit:R.selection_review.actual_parent_commit,tree:R.selection_review.actual_parent_tree});
+ const ordered=I.selected_target_records.flatMap(t=>[t.source.path,t.audit.path]),template=K.workflow_template.complete_source;
+ const actual=template.split("\n").filter(l=>/^      - 'research\/checkpoints\/.*\/(?:sources|audits)\//.test(l)).map(l=>l.slice(9,-1));
+ ck("all28_template_watches_fit_selector",ordered.length===28&&new Set(ordered).size===28&&eq(actual,ordered),{ordered_source_audit_watches:ordered});
+ ck("one_exact_repair14_manifest_placeholder",template.split("__P196_REPAIR14_MANIFEST_SHA256__").length===2&&ssrc.includes('const marker="__P196_REPAIR14_MANIFEST_SHA256__";'),{marker:"__P196_REPAIR14_MANIFEST_SHA256__"});
+ const extra=K.required_extra_manifest_pins;
+ ck("all13_extra_manifest_identities_are_complete_normalized",extra.length===13&&new Set(extra.map(p=>p.path)).size===13&&extra.every(p=>typeof p.path==="string"&&/^[a-f0-9]{40}$/.test(p.blob)&&Number.isInteger(p.bytes)&&/^[a-f0-9]{64}$/.test(p.sha256)&&p.blob_sha===undefined),{required_extra_manifest_pins:extra});
+ ck("new5_extra_pins_equal_complete_current_extension",eq(extra.slice(5,10),Object.values(R.current_original_extension)),{current_extension:R.current_original_extension});
+ ck("original_failure_and_closed_endpoint_preserved_by_helper",bsrc.includes("original_failed_next15:clone(ready.original_failed_next15)")&&bsrc.includes('original15_original_log_endpoint:"CLOSED1"')&&bsrc.includes("original_whole_global_acceptance:null")&&bsrc.includes('Object.keys(old.provenance).filter(k=>k.startsWith("original_failed_"))'),{failed_context:R.original_failed_next15,global:null});
+ ck("all_noncounter_execution_and_resource_fields_are_preserved",bsrc.includes('for(const key of Object.keys(old.execution))if(!(key in counters)')&&eq(M.execution.accepted_dependency_source_rebuilds,0)&&eq(M.execution.accepted_dependency_kernel_replays,0)&&bsrc.includes('["runtime","policy","source_parser","verification_scope","canonical_active_integration","finite_branch","base_commit","p196"]'),{original_execution:M.execution});
+ ck("publisher_unchanged_except_explicit_packet_prose",bsrc.includes('for(const key of Object.keys(old.evidence_publication))if(key!=="original_packet_review"'),{protected_publisher_keys:Object.keys(M.evidence_publication).filter(k=>k!=="original_packet_review")});
+ ck("assembler_collision_live3_and_cycle_behavior_retained",C.operations.file_assembler.length===1&&asrc.includes('throw Error("immutable pin collision "+p.path)')&&asrc.includes('for(const path of cyclePaths)map.delete(path)')&&ssrc.includes("cyclePaths.length===6")&&ssrc.includes('need(exact(cyclePaths,requiredCycles),"explicit current cycle paths")'),{live_replacements:["dependency-carriers.json","run_gate.py","target-registry.json"],cycle_paths:"explicit ordered six checked at invocation"});
+ ck("selector_whole_core_file_and_serialized_inverse_guards_retained",ssrc.includes('"whole core inverse"')&&ssrc.includes('"whole sorted file-array inverse"')&&ssrc.includes('"whole manifest forward bytes"')&&ssrc.includes('"whole manifest inverse bytes"'),{delta_helper_literal:C.old_complete_helper_sources.delta_helper===dsrc});
+ ck("no_actual_candidate_or_native_claim_in_source_packet",C.candidate===null&&C.native===null&&C.ref_mutation===false&&C.original_endpoint_acquisition===false&&ssrc.includes("actual_candidate:null,native_execution:false,ref_mutation:false,original_endpoint_acquisition:false"),{source_only:true});
+ return {all_checks_pass:checks.every(c=>c.pass),check_count:checks.length,findings:[],checks,evidence,scope:"Independent helper-source/inverse/current-input joins only; no independent credit for PI-authored source/READY DATA, no actual M/selection/candidate execution."};
+}
+return {review};
+})()

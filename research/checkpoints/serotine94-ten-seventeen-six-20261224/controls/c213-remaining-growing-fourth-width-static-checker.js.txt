@@ -1,0 +1,59 @@
+function checkGrowingFourthWidths(d,h){
+ const out=[],c=(id,b,detail)=>{out.push({id,pass:!!b,detail});if(!b)throw Error(id+": "+detail);};
+ const n=(s,t)=>s.split(t).length-1,norm=s=>s.replace(/\s+/g," ").trim(),identity=(s,p)=>h.git(s)===p.blob&&h.bytes(s)===p.bytes&&h.sha256(s)===p.sha256;
+ const imports=s=>[...s.matchAll(/^import\s+([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+ const head=(s,name)=>{const i=s.indexOf("theorem "+name+"\n"),j=s.indexOf(" := by",i);return i>=0&&j>i?s.slice(i,j):"";};
+ const binders=s=>{let i=0,a=[];while(i<s.length){while(/\s/.test(s[i]||""))i++;if(s[i]!=="(")break;let j=++i,k=1;while(k&&i<s.length){if(s[i]==="(")k++;if(s[i]===")")k--;i++;}const b=s.slice(j,i-1);a.push(...b.slice(0,b.indexOf(":")).trim().split(/\s+/));}return{names:a,text:s.slice(0,i).trim()};};
+ const once=(s,b,a)=>{if(!b||n(s,b)!==1)throw Error("nonunique delta");return s.replace(b,a);};
+ c("01_six_identities",d.modules.every(m=>identity(m.complete_source,m.source)&&identity(m.complete_audit,m.audit)),"All six selected file identities.");
+ c("02_readbacks",d.modules.every(m=>m.source_readback_verified&&m.audit_readback_verified),"All complete source/audit readbacks.");
+ const int=d.modules.flatMap(m=>m.public_interfaces);
+ c("03_scope",d.modules.length===3&&JSON.stringify(int.map(x=>x.explicit_inputs))===JSON.stringify([4,4,5,23,23]),"Three modules/five endpoints/fifty-nine inputs.");
+ for(let i=0;i<int.length;i++){const x=int[i],m=d.modules.find(m=>m.module===x.module),b=binders(x.complete_type);
+ c("04_full_type_"+i,head(m.complete_source,x.name)===x.complete_source_header&&norm(x.complete_source_header.replace("theorem "+x.name,""))===norm(x.complete_audit_header.replace("example","")),"Full source and audit header match.");
+ c("05_arguments_"+i,b.names.length===x.explicit_inputs&&JSON.stringify(b.names)===JSON.stringify(x.ordered_inputs),"All ordered explicit inputs.");
+ c("06_application_queries_"+i,n(norm(m.complete_audit),x.complete_audit_application)===1&&m.complete_audit.includes("#check "+x.qualified+"\n")&&m.complete_audit.includes("#print axioms "+x.qualified+"\n"),"One full ordered application and both qualified queries.");}
+ c("07_callers_literal",d.parent_public_interfaces.every((x,i)=>binders(x.complete_type).text===binders(int[3+i].complete_type).text),"Both old twenty-three-input callers are byte-literal.");
+ const ctx=d.complete_source_context,by=new Map(ctx.map(x=>[x.module,x]));
+ c("08_context_identity",ctx.every(x=>identity(x.complete_text,x.pin)&&JSON.stringify(imports(x.complete_text))===JSON.stringify(x.direct_imports)),"All complete source identities and parsed direct imports.");
+ c("09_old35_literal",h.bytes(h.canonical(ctx.slice(0,35)))===d.conservation.preserved_parent_context.canonical_bytes&&h.sha256(h.canonical(ctx.slice(0,35)))===d.conservation.preserved_parent_context.canonical_sha256,"Thirty-five inherited records remain literal.");
+ const edges=[],ext=new Set(),mark=new Map(),order=[];for(const x of ctx)for(const y of x.direct_imports)if(by.has(y))edges.push({from:x.module,to:y});else ext.add(y);
+ function visit(m){if(mark.get(m)===1)throw Error("cycle");if(mark.get(m)===2)return;mark.set(m,1);for(const y of by.get(m).direct_imports)if(by.has(y))visit(y);mark.set(m,2);order.push(m);}ctx.forEach(x=>visit(x.module));
+ c("10_graph",by.size===38&&edges.length===61&&JSON.stringify(edges)===JSON.stringify(d.literal_import_graph.edges)&&JSON.stringify(order)===JSON.stringify(d.literal_import_graph.dependency_first_order)&&[...ext].join(",")==="Std","Exact acyclic38-node/61-edge graph.");
+ c("11_minimal_closures",d.minimal_graphs[0].project_nodes===5&&d.minimal_graphs[0].project_edges===4&&d.minimal_graphs[1].project_nodes===4&&d.minimal_graphs[1].project_edges===3,"Standalone small generic closures.");
+ c("12_no_escapes",d.modules.every(m=>!/\b(?:sorry|admit|axiom|native_decide|by_contra)\b/.test(m.complete_source)&&!/set_option\s+(?:maxHeartbeats|maxRecDepth|warningAsError)/.test(m.complete_source)),"No proof escape, new resource limit, suppression or unconfirmed tactic.");
+ c("13_options",d.modules.every(m=>m.complete_source.includes("set_option autoImplicit false\nset_option Elab.async false")&&m.complete_audit.includes("set_option autoImplicit false\nset_option Elab.async false")),"Default source/audit option pair.");
+ const seven=d.modules[0].complete_source,eight=d.modules[1].complete_source,actual=d.modules[2].complete_source;
+ c("14_seven_cases",seven.includes("L = 4 ∨ L = 5 ∨ L = 6 ∨ L = 7 ∨ L = 8")&&seven.includes("ha.2.2.2.2 3 (by omega) (by omega)")&&seven.includes("rw [index] at highFour"),"Five width aliases/central parity cases retain all ports.");
+ c("15_seven_parent",seven.includes("have dataKeep := data")&&seven.includes("exact ⟨data, seven, ports, width⟩"),"Complete lower data and exact-seven ports retained.");
+ c("16_eight_modes",eight.includes("have coverKeep := cover")&&eight.includes("rcases ports with nongrowing | growing")&&eight.includes("have noOverflow := nongrowing.1"),"Growing mode is selected only by its explicit total carry.");
+ c("17_eight_fit",eight.includes("L = 4 ∨ L = 5 ∨ L = 6")&&eight.includes("p 3 = 9 * carry p (L - 3)"),"Width4/5/6 contradictions use the original folded-column formulas.");
+ c("18_eight_central",eight.includes("highThreeBound : carry p (L - 3) ≤ 1 := three.2.2.2.1")&&eight.includes("exact ⟨highZero, fourthZero, lowFour.trans highZero⟩"),"Width7 uses the retained high3 bit bound and central parity; no high4-zero claim.");
+ c("19_middle_fit",eight.indexOf("have fitFour : 4 < L")<eight.indexOf("next_column_overflow_interior")&&eight.includes("p L 4 (by decide) fitFour ha.2.2.2.1 overflow"),"Column4 fits before the same-source physical equation.");
+ c("20_middle_aliases",eight.includes("L - 1 - 4 = 3")&&eight.includes("L - 3 = 5")&&eight.includes("L - 4 = 4")&&eight.includes("L - 4 + 1 = 5"),"All four width8 index aliases are explicit.");
+ c("21_middle_equation",eight.includes("nextColumns p L 4 + 10 * (carry p 5 + carry p 5)")&&eight.includes("rw [reflected, pFourthFive, lowFourFive] at normalized")&&eight.includes("exact ⟨cover, overflow, widthEight, middleZero⟩"),"The complete input cover is preserved; identical20*C terms cancel.");
+ c("22_parent_calls",n(actual,"have parent := nine_nine_eleven_middle_three_remaining_growth\n")===1&&n(actual,"have parent := nine_nine_eleven_middle_nine_seven_growth\n")===1&&n(actual,"refine ⟨parent, ?_⟩")===2,"One unchanged parent call per endpoint; whole parent returned first.");
+ c("23_growth_records",n(actual,"have growthKeep := growth")===2&&n(actual,"_growFit, _growHead, _growTail, _growCover,")===2,"Both width equalities come from copied same c,b,a,u growth records.");
+ c("24_q3_call",actual.includes("five_remaining_growing_fourth_eight_width a LA cover overflow")&&actual.includes("sourceFit : 7 ≤ LA := refined.2.2.2.1"),"Q3 uses the exact retained fourth cover and total carry.");
+ c("25_q3_target_carries",actual.includes("uLowFour : carry u 4 = 0 := rows.2.2.2.2.1")&&actual.includes("uHighFour : carry u (LU - 4) = 1 := rows.2.2.2.2.2"),"Both carried facts are the SAME retained u row.");
+ c("26_q3_width7",actual.includes("sourceSeven : LA = 7")&&actual.includes("targetEight : LU = 8")&&actual.includes("index : LU - 4 = 4"),"LA7/LU8 is excluded by the exact target carry alias.");
+ c("27_q3_width8",actual.includes("sourceEight : LA = 8")&&actual.includes("targetNine : LU = 9")&&actual.includes("a LA cover overflow sourceEight"),"The full5 middle-zero theorem consumes the same conditional width8 source.");
+ c("28_q3_fifth_map",actual.indexOf("targetNine : LU = 9")<actual.indexOf("columnFour : u 4")&&actual.includes("columnFour : u 4 = nextColumns a LA 4 := au.2 4 (by omega)"),"Target width9 fits the SAME column4 map before use.");
+ c("29_q3_carry_recursion",actual.includes("lowFive : carry u 5 = (u 4 + carry u 4) / 10 := rfl")&&actual.includes("rw [uMiddleZero, uLowFour] at lowFive")&&actual.includes("rw [highIndex] at uHighFour"),"Universal carry recursion contradicts the same reflected4=1.");
+ c("30_q3_final",actual.includes("exact ⟨refined, finalSourceFit, by omega⟩")&&d.complete_new_definitions.find(x=>x.name==="NineNineElevenMiddleThreeGrowthWidthData").complete_definition.includes("9 ≤ LA ∧ 10 ≤ LU"),"Both stronger q3 widths are exposed without changing callers.");
+ c("31_q9_map",actual.includes("uFit : 6 ≤ LU := data.2.2.2.2.1")&&actual.includes("columnThree.symm.trans uSeven"),"Q9 fits and transfers only the retained fourth map.");
+ c("32_q9_final",actual.includes("five_remaining_growing_fourth_seven_width a LA lower outputSeven")&&actual.includes("sourceFit : 9 ≤ LA := refined.2.2.2")&&actual.includes("exact ⟨refined, by omega⟩"),"Q9/B1 retains the complete width result and SAME growth target bound.");
+ for(let i=0;i<d.conservation.predicate_conservation.length;i++){const p=d.conservation.predicate_conservation[i];let inv=p.complete_new_definition;for(const op of p.inverse_operations)inv=once(inv,op.before,op.after);c("33_predicate_inverse_"+i,inv===p.complete_parent_definition&&p.inverse_operations.length===3,"Complete parent recovered in three exact inverse operations.");let f=inv;for(const op of p.forward_operations){if(op.kind==="replace_once")f=once(f,op.before,op.after);else{if(f!==op.before_complete)throw Error("append basis");f+=op.append;}}c("34_predicate_forward_"+i,f===p.complete_new_definition,"Complete child predicate reproduced.");}
+ c("35_new_file_inverse",d.conservation.new_file_operations.length===6&&d.conservation.new_file_operations.every(x=>x.operation.before===""&&x.operation.after===x.inverse.before&&x.inverse.after===""&&identity(x.operation.after,x.pin)),"Six exact new-file inverses.");
+ const comment=d.conservation.comment_precision_delta;
+ c("36_comment_inverse",comment.complete_superseded_source.replace(comment.before,comment.after)===d.conservation.additive_middle_zero_source.complete_old_source,"Comment-only R0/R1 precision inverse exact.");
+ const add=d.conservation.additive_middle_zero_source,auditAdd=d.conservation.cumulative_eight_audit_append;
+ c("37_additive_source_audit",eight.replace(add.insertion,"")===add.complete_old_source&&d.modules[1].complete_audit===auditAdd.complete_old_audit+auditAdd.append,"Old full4 source bodies and audit remain literal before the additive full5.");
+ let staged=d.conservation.same_history_strengthening_deltas[0].complete_superseded_source;
+ for(const delta of d.conservation.same_history_strengthening_deltas){const start=staged;for(const op of delta.operations)staged=once(staged,op.before,op.after);c("38_development_delta_"+delta.new_source.blob,identity(staged,delta.new_source),"Exact saved strengthening source identity.");let inv=staged;for(const op of [...delta.operations].reverse())inv=once(inv,op.after,op.before);if(inv!==start)throw Error("Development inverse");}
+ c("39_selected_development",staged===actual,"Both preserved weak drafts lead exactly to selected R2.");
+ c("40_called_headers",d.complete_called_interfaces.every(x=>by.get(x.module).complete_text.includes(x.complete_source_header)),"Every public supplier header is literal in its selected complete source.");
+ c("41_defs",d.complete_new_definitions.every(x=>d.modules.some(m=>m.source.blob===x.source.blob&&m.complete_source.includes(x.complete_definition))),"Every complete new definition is bound to its source.");
+ c("42_scope_boundary",d.native==="NOT_RUN"&&d.independent_review==="PENDING"&&d.dependency_boundary.extended_native_acceptance==="NOT_ESTABLISHED"&&!d.conservation.current15_changed&&!d.conservation.root_B0_source_changed&&d.conservation.additional_consumer_caller_premises.length===0,"No native/custody/cohort credit or additional caller premise.");
+ return out;
+}

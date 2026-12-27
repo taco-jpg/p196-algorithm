@@ -1,0 +1,76 @@
+(function reviewHead5Repair(c,d,e,u,api){
+const checks=[];
+const ck=(id,ok,evidence)=>{if(!ok)throw Error(id);checks.push({id,passed:true,evidence});};
+const id=(s,p)=>u.bytes(s)===p.bytes&&u.sha256(s)===p.sha256&&u.git(s)===(p.blob||p.blob_sha);
+const pinEq=(a,b)=>["blob","bytes","sha256"].every(k=>a[k]===b[k]);
+const count=(s,x)=>x?s.split(x).length-1:0;
+const rep=(s,a,b,label)=>{if(count(s,a)!==1)throw Error(label+" unique span");return s.replace(a,b);};
+const old=c.old_source.complete_text,sel=c.selected_source.complete_text,audit=c.unchanged_audit.complete_text;
+ck("01-old-source",id(old,c.old_source.pin),c.old_source.pin);
+ck("02-selected-source",id(sel,c.selected_source.pin)&&sel===e.selected,c.selected_source.pin);
+ck("03-unchanged-audit",id(audit,c.unchanged_audit.pin)&&audit===e.audit,c.unchanged_audit.pin);
+ck("04-conservation-identity",id(e.conservation_raw,c.conservation_pin)&&u.eq(JSON.parse(e.conservation_raw),d),c.conservation_pin);
+ck("05-embedded-whole-texts",d.complete_old_source===old&&d.complete_selected_source===sel&&d.complete_unchanged_audit===audit,{old:c.old_source.pin,selected:c.selected_source.pin,audit:c.unchanged_audit.pin});
+const ops=d.operations;
+ck("06-two-operation-shape",ops.length===2&&ops[0].before===""&&ops[0].after.startsWith("private theorem nongrowing_head_scalar\n")&&ops[1].before.startsWith("  have fitOne")&&ops[1].after.startsWith("  have hd0"),ops.map(x=>({id:x.id,before_bytes:u.bytes(x.before),after_bytes:u.bytes(x.after)})));
+let forward=rep(old,ops[0].anchor,ops[0].after+ops[0].anchor,"insert");forward=rep(forward,ops[1].before,ops[1].after,"body");
+ck("07-whole-forward",forward===sel,{bytes:u.bytes(forward),sha256:u.sha256(forward)});
+let inverse=rep(sel,ops[1].after,ops[1].before,"inverse body");inverse=rep(inverse,ops[0].after,"","inverse insert");
+ck("08-whole-inverse",inverse===old,{bytes:u.bytes(inverse),sha256:u.sha256(inverse)});
+const outside=rep(old,ops[1].before,"","old outside");
+const newOutside=rep(rep(sel,ops[0].after,"","new insert outside"),ops[1].after,"","new body outside");
+ck("09-whole-outside",outside===newOutside&&u.bytes(outside)===d.outside.bytes&&u.sha256(outside)===d.outside.sha256,d.outside);
+const defs=s=>s.slice(s.indexOf("def FiveLargeTarget"),s.indexOf("\n\n",s.indexOf("    p 2 = 3 + 9 * carry p (L - 2)"))+2);
+ck("10-two-predicates",defs(old)===defs(sel)&&defs(old).includes("def FiveLargeIncomingCover"),{bytes:u.bytes(defs(old)),sha256:u.sha256(defs(old))});
+const names=s=>[...s.matchAll(/^(?:def|theorem) ([A-Za-z0-9_]+)/gm)].map(m=>m[1]);
+ck("11-public-declaration-inventory",u.eq(names(old),names(sel))&&u.eq(names(sel),d.public_declarations),names(sel));
+const header=(s,n)=>{let a=s.indexOf("theorem "+n+"\n"),b=s.indexOf(" := by",a);if(a<0||b<0)throw Error(n+" header");return s.slice(a,b);};
+ck("12-complete-public-headers",c.public_interfaces.length===2&&c.public_interfaces.every(x=>header(old,x.short_name)===header(sel,x.short_name)&&header(sel,x.short_name)===x.complete_source_header),c.public_interfaces.map(x=>({name:x.name,explicit_inputs:x.explicit_inputs,ordered_inputs:x.ordered_inputs})));
+const wrapper=s=>s.slice(s.indexOf("/-- Preserve the supplied physical caller"));
+ck("13-physical-wrapper-and-end",wrapper(old)===wrapper(sel),{bytes:u.bytes(wrapper(old)),sha256:u.sha256(wrapper(old))});
+const imports=s=>[...s.matchAll(/^import ([^\n]+)$/gm)].map(m=>m[1]);
+const opts=s=>[...s.matchAll(/^set_option [^\n]+$/gm)].map(m=>m[0]);
+ck("14-direct-import",u.eq(imports(old),imports(sel))&&u.eq(imports(sel),["P196.Prefix10171.Branch1279.PhysicalTransport"]),imports(sel));
+ck("15-options-and-resources",u.eq(opts(old),opts(sel))&&u.eq(opts(sel),["set_option autoImplicit false","set_option Elab.async false"])&&!/maxHeartbeats|maxRecDepth/.test(sel)&&d.resource_changes===false,opts(sel));
+ck("16-no-proof-bypass",!/\b(sorry|admit|axiom|unsafe|native_decide|run_tac|evalExpr)\b/.test(sel),{whole_source_scanned:true,matches:[]});
+const priv=[...sel.matchAll(/^private theorem ([A-Za-z0-9_]+)/gm)].map(m=>m[1]);
+ck("17-private-helper-inventory",u.eq(priv,d.new_private_declarations)&&priv.length===12&&priv.slice(-2).join(",")==="nongrowing_cover,growing_cover",priv);
+const privateRecords=priv.map((name,i)=>{let a=sel.indexOf("private theorem "+name+"\n"),b=i+1<priv.length?sel.indexOf("private theorem "+priv[i+1]+"\n"):sel.indexOf("theorem five_large_incoming_cover\n",a);let raw=sel.slice(a,b);return{name,raw,bytes:u.bytes(raw),sha256:u.sha256(raw)};});
+ck("18-closed-insertion",privateRecords.map(x=>x.raw).join("")===ops[0].after&&!ops[0].after.includes("theorem five_large_incoming_cover"),privateRecords.map(({raw,...x})=>x));
+ck("19-exact-public-dispatch",ops[1].after==="  have hd0 := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n  by_cases hng : carry p L = 0\n  · exact nongrowing_cover p L ha hL hhead htail hng\n  · have hg : carry p L = 1 := by omega\n    exact growing_cover p L ha hL hhead htail hg\n",{bytes:u.bytes(ops[1].after),sha256:u.sha256(ops[1].after)});
+
+const apiResult=api.moduleCheck({record:{module:c.module,source:c.selected_source.pin,audit:c.unchanged_audit.pin,imports:imports(sel),endpoints:c.public_interfaces.map(x=>x.name)},source_text:sel,audit_text:audit,interface_group:{module:c.module,source:c.selected_source.pin,endpoints:c.public_interfaces.map(x=>({name:x.short_name,complete_header:x.complete_source_header,ordered_arguments:x.ordered_inputs,explicit_inputs:x.explicit_inputs}))}},u);
+ck("20-public-api-audit",apiResult.endpoint_count===2&&apiResult.full_argument_count===15,apiResult);
+ck("21-complete-context-identities",c.complete_source_context.length===3&&c.complete_source_context.every(r=>id(r.complete_text,r.pin)&&u.eq(imports(r.complete_text),r.direct_imports)),c.complete_source_context.map(r=>({module:r.module,pin:r.pin,direct_imports:r.direct_imports})));
+ck("22-selected-context-member",c.complete_source_context.filter(r=>r.module===c.module).length===1&&c.complete_source_context.find(r=>r.module===c.module).complete_text===sel,{module:c.module,pin:c.selected_source.pin});
+const graph=api.graph(c.complete_source_context.map(r=>({module:r.module,direct_imports:r.direct_imports})),[c.module]);
+const edge=e=>e.module+"\n"+e.imports;
+const declared=c.literal_import_graph.project_edges.map(([module,imports])=>({module,imports}));
+ck("23-exact-context-graph",graph.project_nodes===3&&graph.project_edges===2&&u.eq(graph.edges.map(edge).sort(),declared.map(edge).sort()),graph);
+ck("24-six-public-supplier-headers",c.complete_called_public_interfaces.length===6&&c.complete_called_public_interfaces.every(x=>{const r=c.complete_source_context.find(r=>pinEq(r.pin,x.source));return r&&r.complete_text.includes(x.complete_header+" := by")&&!r.complete_text.includes("private "+x.complete_header);}),c.complete_called_public_interfaces);
+ck("25-nongrowing-same-port-calls",[
+"nongrowing_head_scalar (p 0) (carry p 1) (carry p (L - 1))",
+"nongrowing_second_twelve_scalar\n      (p 1) (carry p 2) (carry p (L - 2)) hp1 hc2 hd2 low2 high1",
+"nongrowing_second_seventeen_scalar\n      (p 1) (carry p 2) (carry p (L - 2)) hp1 hc2 hd2 low2 high1",
+"nongrowing_third_ten_scalar\n      (p 2) (carry p 3) (carry p (L - 3)) hp2 hc3 hd3",
+"nongrowing_third_zero_scalar\n      (p 2) (carry p 3) (carry p (L - 3)) hp2 hc3 hd3"
+].every(x=>sel.includes(x)),{same_word:"p",positions:[0,1,2],retains_all_actual_low_and_reflected_ports:true});
+ck("26-growing-actual-quotient-calls",[
+"hp0 hc1 hd1 low1 (by simpa only [hg] using high0) outerLaw",
+"hp1 hc2 hd1 hd2 low2 high1",
+"(carry p (L - 3)) hp2 hc3 hd1 hd2 hd3",
+"(by simpa only [lowTwo] using low3) high2",
+"(by simpa only [third, lowTwo, pSecond] using emitted2)"
+].every(x=>sel.includes(x)),{actual_head_overflow_quotient:true,actual_second_high_quotient:true,actual_third_high_quotient:true});
+const correction=d.author_extraction_draft_correction;
+ck("27-unselected-draft-identity",id(d.complete_unselected_extraction_draft,correction.unselected_source),correction.unselected_source);
+ck("28-draft-one-line-forward-and-inverse",rep(d.complete_unselected_extraction_draft,correction.before,correction.after,"draft correction")===sel&&rep(sel,correction.after,correction.before,"draft inverse")===d.complete_unselected_extraction_draft,{before:correction.before,after:correction.after,status:correction.status});
+const f=c.measured_failure;
+ck("29-saved-diagnostic-identity",id(f.complete_saved_decoded_log,f.saved_decoded_log),{pin:f.saved_decoded_log,owner:f.original_owner,endpoint_state:f.original_endpoint_state,new_reviewer_acquisition:false});
+ck("30-original-failure-binding",pinEq(f.source,c.old_source.pin)&&f.run_id===52158936186&&f.source_commit==="56413d13bb2787a06e2a3660401c7eda9453677e"&&f.evidence_commit==="6c7d565fc29986966031a1c13dcfdef01c9e77db"&&f.exact_error_lines.length===5&&f.exact_error_lines.every(x=>f.complete_saved_decoded_log.includes(x)),{source_commit:f.source_commit,run_id:f.run_id,attempt:f.attempt,evidence_commit:f.evidence_commit,first_primary_location:f.first_primary_location,default_heartbeat_limit:f.default_heartbeat_limit,exact_error_lines:f.exact_error_lines});
+ck("31-execution-limits",f.new_original_endpoint_requests===0&&c.native.status==="NOT_RUN"&&c.native.performance==="UNMEASURED"&&c.native.resource_changes===false,{native:c.native,reviewer_original_endpoint_requests:0,reviewer_native_actions:0});
+ck("32-prior-source-contract",c.original_source_contract.blob==="ccc35f27f1d63369d8f12415a4172ab6db604672"&&c.original_source_contract.bytes===287063&&c.original_source_contract.sha256==="51d143bb02b22f6157b0e8407b4b2efde22202097219a27f14a7e65165cbd42a",c.original_source_contract);
+ck("33-complete-argument-identity",id(c.argument.complete_text,c.argument.pin),c.argument.pin);
+ck("34-unchanged-source-scope",c.scope.changed_modules===1&&c.scope.new_modules===0&&c.scope.endpoints===2&&c.scope.explicit_inputs===15&&c.scope.new_public_hypotheses===0&&c.scope.new_private_scalar_declarations===10&&c.scope.new_private_mode_declarations===2,c.scope);
+return {checks,all_checks_pass:true,findings:[],api:apiResult,graph,complete_private_declarations:privateRecords,operations:ops,forward_identity:{bytes:u.bytes(forward),sha256:u.sha256(forward),blob:u.git(forward)},inverse_identity:{bytes:u.bytes(inverse),sha256:u.sha256(inverse),blob:u.git(inverse)},outside:{bytes:u.bytes(outside),sha256:u.sha256(outside)}};
+})

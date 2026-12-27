@@ -1,0 +1,54 @@
+function reviewB0Width(input,h){
+
+const checks=[],ck=(id,pass,evidence)=>{checks.push({id,pass:!!pass,evidence});if(!pass)throw Error(id+": "+evidence);};
+const norm=s=>s.replace(/\s+/g," ").trim(),n=(s,t)=>s.split(t).length-1;
+const identity=(raw,p)=>h.git(raw)===p.blob&&h.bytes(raw)===p.bytes&&h.sha256(raw)===p.sha256;
+const d=input.subject.parsed,p=input.parent.parsed,peer=input.parent_peer.parsed,s=input.source.raw,a=input.audit.raw;
+const imports=s=>[...s.matchAll(/^import\s+([^\n]+)$/gm)].flatMap(x=>x[1].trim().split(/\s+/));
+const header=(raw,name)=>{const i=raw.indexOf("theorem "+name+"\n"),j=raw.indexOf(" := by",i);if(i<0||j<i)throw Error("Missing theorem "+name);return raw.slice(i,j);};
+const binders=type=>{let i=0,names=[];while(i<type.length){while(/\s/.test(type[i]||""))i++;if(type[i]!=="(")break;const start=++i;let level=1;while(i<type.length&&level){if(type[i]==="(")level++;if(type[i]===")")level--;i++;}if(level)throw Error("unbalanced binder");const inside=type.slice(start,i-1);names.push(...inside.slice(0,inside.indexOf(":")).trim().split(/\s+/));}return{names,raw:type.slice(0,i).trim()};};
+const decl=(raw,kind,name)=>{const i=raw.indexOf(kind+" "+name);if(i<0)throw Error("missing "+name);const from=i+kind.length+name.length+1;const tail=raw.slice(from),m=/\n(?:private\s+)?(?:theorem|def)\s|\nend\s/.exec(tail);return raw.slice(i,m?from+m.index:raw.length).trimEnd();};
+ck("01_subject_identity",identity(input.subject.raw,input.subject.pin),"Complete f37c79 contract readback.");
+ck("02_components",["source","audit","argument","parent","parent_peer"].every(k=>input[k].readback_verified&&identity(input[k].raw,input[k].pin)),"Five complete independent artifact reads match Git/bytes/SHA256.");
+ck("03_embedded_bodies",d.complete_source===s&&d.complete_audit===a&&d.complete_argument===input.argument.raw,"Standalone and embedded selected files match exactly.");
+const names=[...s.matchAll(/^theorem\s+([A-Za-z0-9_']+)/gm)].map(x=>x[1]),ahs=[...a.matchAll(/^example[\s\S]*?(?= := by)/gm)].map(x=>x[0]);
+ck("04_public_surface",JSON.stringify(names)===JSON.stringify(["growing_thirteen_width","nine_nine_eleven_middle_nine_bzero_width"])&&ahs.length===2,"Exactly two theorems and two full applied examples.");
+const derived=[];
+for(let i=0;i<names.length;i++){const head=header(s,names[i]),type=head.slice(("theorem "+names[i]).length).trim(),b=binders(type),r=d.public_interfaces[i],qualified="Direct196Nongrowth.NineNineElevenMiddleNineBZeroWidth."+names[i],application=qualified+" "+b.names.join(" ");
+ck("05_full_type_"+i,head===r.complete_source_header&&ahs[i]===r.complete_audit_header&&type===ahs[i].slice(7).trim(),"Complete source/audit types independently parsed and literal.");
+ck("06_inputs_"+i,b.names.length===[3,23][i]&&JSON.stringify(b.names)===JSON.stringify(r.ordered_inputs)&&r.explicit_inputs===b.names.length,"Full ordered inputs match.");
+ck("07_application_"+i,n(norm(a),"exact "+application)===1&&n(a,"#check "+qualified+"\n")===1&&n(a,"#print axioms "+qualified+"\n")===1,"Exact full application and both qualified queries.");
+derived.push({name:qualified,explicit_inputs:b.names.length,ordered_inputs:b.names,complete_source_header:head,complete_audit_header:ahs[i],complete_application:application});}
+const ph=header(p.complete_source,"nine_nine_eleven_middle_nine_bzero_saturation");
+ck("08_parent_callers",binders(ph.slice("theorem nine_nine_eleven_middle_nine_bzero_saturation".length).trim()).raw===binders(derived[1].complete_source_header.slice("theorem nine_nine_eleven_middle_nine_bzero_width".length).trim()).raw,"The entire old full23 caller is byte-literal.");
+ck("09_imports_options",JSON.stringify(imports(s))===JSON.stringify([p.module])&&JSON.stringify(imports(a))===JSON.stringify([d.module])&&s.includes("set_option autoImplicit false\nset_option Elab.async false")&&a.includes("set_option autoImplicit false\nset_option Elab.async false"),"Only exact parent import; unchanged default options.");
+ck("10_no_escapes",!/\b(?:sorry|admit|axiom|native_decide|by_contra|unsafe)\b/.test(s)&&!/^set_option (?!autoImplicit false|Elab\.async false)/m.test(s),"No escape, unconfirmed tactic, resource override or suppression.");
+const context=d.complete_source_context,by=new Map(context.map(x=>[x.module,x])),edges=[],external=new Set(),mark=new Map(),order=[];
+ck("11_context_identities",context.every(x=>identity(x.complete_text,x.pin)&&JSON.stringify(imports(x.complete_text))===JSON.stringify(x.direct_imports)),"All29 complete source identities and direct imports.");
+ck("12_parent28_literal",JSON.stringify(context.slice(0,-1))===JSON.stringify(p.complete_source_context)&&p.complete_source_context.length===28,"All28 old records/statuses/bodies/imports are literal.");
+for(const x of context)for(const y of imports(x.complete_text))if(by.has(y))edges.push({from:x.module,to:y});else external.add(y);
+const visit=m=>{if(mark.get(m)===1)throw Error("cycle");if(mark.get(m)===2)return;mark.set(m,1);for(const y of by.get(m).direct_imports)if(by.has(y))visit(y);mark.set(m,2);order.push(m);};context.forEach(x=>visit(x.module));
+ck("13_graph",by.size===29&&edges.length===44&&JSON.stringify(edges)===JSON.stringify(d.literal_import_graph.project_edges)&&JSON.stringify(context.map(x=>x.module))===JSON.stringify(d.literal_import_graph.nodes)&&JSON.stringify([...external])===JSON.stringify(["Std"]),"Exact acyclic29-node/44-edge graph plus Std.");
+ck("14_file_inverse",context.at(-1).complete_text===s&&d.conservation.new_source_exact===s&&d.conservation.new_audit_exact===a,"Removing the two added files returns exact parent context.");
+ck("15_scope",d.scope.modules===1&&d.scope.endpoints===2&&d.scope.explicit_inputs===26&&JSON.stringify(d.scope.full_inputs)===JSON.stringify([3,23]),"One module, full3+23, no added endpoint.");
+
+const sat=by.get("P196.Direct196Nongrowth.FiveTwelveTenThirteenGrowing").complete_text,bound=by.get("P196.Direct196Nongrowth.FiveTwelveTenFourthEighteenObstruction").complete_text,foundation=by.get("P196.Foundations.LychrelDigitSums").complete_text,physical=by.get("P196.Prefix10171.Branch1279.PhysicalTransport").complete_text;
+const saturationDef=decl(sat,"def","FiveTwelveTenThirteenGrowingData"),boundDef=decl(bound,"def","FiveTwelveTenFourthBound"),admissibleDef=decl(foundation,"def","Admissible"),physicalDef=decl(physical,"def","PhysicalStep");
+ck("16_projection_layout",boundDef.includes("FiveLargeIncomingCover p L ∧ Admissible L p ∧ 4 ≤ L ∧")&&saturationDef.includes("FiveTwelveTenFourthBound p L ∧"),"The exact old layouts supply data.1.2.1 admissibility and data.1.2.2.1 fit4.");
+ck("17_data_copy",s.includes("have dataKeep := data\n")&&s.includes("⟨_bound, overflow, _width, _emittedFourth, _head, second,\n    _third, fourth, _lowOne, lowTwo, lowThree, lowFour,\n    _highTwo, highThree, highFour⟩ := dataKeep")&&s.includes("refine ⟨data, ?_⟩"),"Copy before destructuring, with whole original saturation retained.");
+ck("18_width_cases",s.includes("L = 4 ∨ L = 5 ∨ L = 6 ∨ L = 7 ∨ L = 8")&&s.includes("rcases widths with rfl | rfl | rfl | rfl | rfl"),"Exactly the five fitted short widths are split.");
+ck("19_same_symmetry",admissibleDef.includes("∀ i, i < L → q i = q (L - 1 - i)")&&s.includes("ha.2.2.2.1 1 (by decide : 1 < 5)")&&s.includes("simpa only [Nat.reduceSub]"),"The L5 reflection uses the SAME admissible p, fitted at index1.");
+const childDef=decl(s,"def","NineNineElevenMiddleNineBZeroWidthData"),parentDef=decl(p.complete_source,"def","NineNineElevenMiddleNineBZeroSaturatedData");
+const suffix=" ∧\n  (q 3 = 9 → carry v (LV - 2) = 0 → 9 ≤ LA ∧ 10 ≤ LU)",bodyCall="NineNineElevenMiddleNineBZeroSaturatedData c b a u v w q r\n    LC LB LA LU LV LW L N",parentBody=parentDef.slice(parentDef.indexOf(":=")+2).trim();
+const operations=[{before:suffix,after:""},{before:bodyCall,after:parentBody},{before:"def NineNineElevenMiddleNineBZeroWidthData",after:"def NineNineElevenMiddleNineBZeroSaturatedData"}];
+let inverse=childDef;for(const op of operations){if(n(inverse,op.before)!==1)throw Error("Nonunique predicate inverse");inverse=inverse.replace(op.before,op.after);}
+ck("20_predicate_inverse",inverse===parentDef,"Three exact inverse spans recover the complete parent definition.");
+let forward=inverse;for(const op of [...operations].reverse()){if(op.after==="")forward+=op.before;else{if(n(forward,op.after)!==1)throw Error("Nonunique predicate forward");forward=forward.replace(op.after,op.before);}}
+ck("21_predicate_forward",forward===childDef,"Exact forward spans reproduce the selected guarded result.");
+ck("22_parent_guards",n(s,"have parent := nine_nine_eleven_middle_nine_bzero_saturation\n")===1&&s.includes("c b a u v w q r LC LB LA LU LV LW L N data haC haB haA cb ba au\n  refine ⟨parent, ?_⟩\n  intro qNine highTwoZero")&&s.includes("parent.2 qNine highTwoZero"),"One unchanged full23 call, whole parent first, conclusion-side q9/B0 guards.");
+ck("23_same_width",physicalDef.includes("N = nextWidth q W")&&saturationDef.includes("nextWidth p L = L + 1")&&s.includes("growing_thirteen_width a LA saturated")&&s.includes("LU = LA + 1 := au.1.trans saturated.2.2.1"),"SAME a/LA supplies the width, and exact au transposes it to LU.");
+ck("24_prior_peer",JSON.stringify(peer.subject)===JSON.stringify(d.parent)&&peer.all_checks_pass&&peer.checks_passed===25&&peer.findings.length===0&&JSON.stringify(peer.complete_subject_packet)===JSON.stringify(p)&&peer.source.blob===p.source.blob&&peer.audit.blob===p.audit.blob,"Genuine VR25 independently binds the exact whole parent; its native status remains separate.");
+ck("25_no_scope_promotion",d.status==="SOURCE_ONLY_NOT_RUN"&&d.native==="NOT_RUN"&&d.independent_review==="PENDING"&&d.selection==="OUTSIDE_FROZEN_NEXT15"&&d.p196==="UNDECIDED"&&Object.values(d.actions).every(v=>v===0),"No native, occurrence, restore admission, or fixed-cohort credit.");
+return {checks,derived_public_interfaces:derived,derived_graph:{nodes:context.map(x=>x.module),edges,external_imports:[...external],dependency_first_order:order},declarations:{saturationDef,boundDef,admissibleDef,physicalDef,childDef,parentDef},predicate_conservation:{inverse_operations:operations,complete_child:childDef,complete_parent:parentDef},context_identity_manifest:context.map(x=>({module:x.module,status:x.status,pin:x.pin,direct_imports:x.direct_imports})),parent_context_canonical:{bytes:h.bytes(h.canonical(p.complete_source_context)),sha256:h.sha256(h.canonical(p.complete_source_context))}};
+
+}

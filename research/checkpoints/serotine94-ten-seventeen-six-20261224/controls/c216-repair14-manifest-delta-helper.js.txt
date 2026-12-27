@@ -1,0 +1,43 @@
+(function(){
+"use strict";
+const clone=x=>JSON.parse(JSON.stringify(x)),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+function delta(a,b,path=[],out=[]){
+ if(eq(a,b))return out;
+ if(Array.isArray(a)&&Array.isArray(b)){
+  let first=0;while(first<a.length&&first<b.length&&eq(a[first],b[first]))first++;
+  let last=0;while(last<a.length-first&&last<b.length-first&&eq(a[a.length-1-last],b[b.length-1-last]))last++;
+  out.push({op:"splice",path,index:first,before:clone(a.slice(first,a.length-last)),after:clone(b.slice(first,b.length-last))});return out;
+ }
+ if(a&&b&&typeof a==="object"&&typeof b==="object"&&!Array.isArray(a)&&!Array.isArray(b)){
+  const ak=Object.keys(a),bk=Object.keys(b);
+  if(ak.every(k=>own(b,k))&&eq(bk.filter(k=>own(a,k)),ak)&&eq(bk.slice(0,ak.length),ak)){
+   for(const k of ak)delta(a[k],b[k],path.concat(k),out);
+   for(const k of bk)if(!own(a,k))out.push({op:"add",path:path.concat(k),after:clone(b[k])});
+   return out;
+  }
+ }
+ out.push({op:"replace",path,before:clone(a),after:clone(b)});return out;
+}
+function apply(value,ops,reverse=false){
+ let x=clone(value);const work=reverse?ops.slice().reverse():ops;
+ for(const o of work){
+  let p=x;for(const k of o.path.slice(0,-1))p=p[k];
+  const k=o.path[o.path.length-1],current=o.path.length?p[k]:x;
+  if(o.op==="splice"){
+   const target=current,before=reverse?o.after:o.before,after=reverse?o.before:o.after;
+   if(!eq(target.slice(o.index,o.index+before.length),before))throw Error("splice preimage");
+   target.splice(o.index,before.length,...clone(after));
+  }else if(o.op==="replace"){
+   const before=reverse?o.after:o.before,after=reverse?o.before:o.after;
+   if(!eq(current,before))throw Error("replace preimage "+o.path.join("/"));
+   if(o.path.length)p[k]=clone(after);else x=clone(after);
+  }else if(o.op==="add"){
+   if(reverse){if(!own(p,k)||!eq(p[k],o.after))throw Error("add inverse");delete p[k];}
+   else{if(own(p,k))throw Error("add preimage");p[k]=clone(o.after);}
+  }else throw Error("unknown operation");
+ }
+ return x;
+}
+return {delta,apply};
+})()

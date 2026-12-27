@@ -1,0 +1,5 @@
+SOURCE ONLY; native NOT_RUN; P196 remains undecided.
+
+The existing FiveTwelveTenThirteenGrowingData already contains Admissible L p and 4<=L inside its whole fourth bound. No new premise is added to the full3 supplier. At L4, overflow=1 contradicts low4=0. At L6 and L7, high3=1 aliases low3=0 or low4=0. At L8, high4=1 aliases low4=0. At L5, high3=low2=1 forces high1=1; the fixed second is then16, while symmetry identifies it with the fixed fourth9. Thus L>=9. The entire saturation record is retained.
+
+The full23 consumer calls the previous whole B0 saturation theorem with its exact23 arguments and retains that parent. Under the same q3=9,B=0 guard it applies the full3 result to the SAME a,LA. The existing physical a→u width and saturation growth identity give LU=LA+1, hence LU>=10. No clock, occurrence, fit, admissibility or predecessor premise is introduced. B1 and q3 are outside this disjoint source. Both endpoints have full applied audits and explicit axiom queries; the file is outside frozen next15.

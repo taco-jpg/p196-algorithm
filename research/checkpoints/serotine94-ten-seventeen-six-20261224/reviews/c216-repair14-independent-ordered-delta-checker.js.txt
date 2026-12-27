@@ -1,0 +1,13 @@
+function applyOrdered(raw,ops,inverse=false){
+ let out=JSON.parse(raw);const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const o of inverse?[...ops].reverse():ops){
+  if(o.path.length===0){if(o.op!=="replace"||!eq(out,inverse?o.after:o.before))throw Error("root preimage");out=inverse?o.before:o.after;continue;}
+  let parent=out;for(const k of o.path.slice(0,-1)){if(!Object.hasOwn(parent,k))throw Error("parent");parent=parent[k];}
+  const k=o.path.at(-1);
+  if(o.op==="replace"){if(!Object.hasOwn(parent,k)||!eq(parent[k],inverse?o.after:o.before))throw Error("replace "+o.path.join("/"));parent[k]=inverse?o.before:o.after;}
+  else if(o.op==="add"){if(inverse){if(!Object.hasOwn(parent,k)||!eq(parent[k],o.after))throw Error("inverse add");delete parent[k];}else{if(Object.hasOwn(parent,k))throw Error("add exists");parent[k]=o.after;}}
+  else if(o.op==="append"){const a=parent[k];if(!Array.isArray(a))throw Error("append type");if(inverse){if(a.length!==o.before_length+o.values.length||!eq(a.slice(o.before_length),o.values))throw Error("inverse append");a.splice(o.before_length);}else{if(a.length!==o.before_length)throw Error("append length");a.push(...o.values);}}
+  else throw Error("unknown op");
+ }
+ return JSON.stringify(out,null,2)+"\n";
+}
