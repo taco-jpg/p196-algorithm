@@ -399,7 +399,7 @@ class Restorer:
         dump(STATE / 'restored_inputs.json', {
             'schema': 'p196-hosted-rolling-pair-residue-memory-0001-restored-inputs-v1',
             'status': 'EXACT_ALL_ACCEPTED_PRIOR_PATHS_RESTORED',
-            'requirements_sha256': REQUIREMENTS_SHA, 'source_object_import_pairs': 13,
+            'requirements_sha256': REQUIREMENTS_SHA, 'source_object_import_pairs': 14,
             'restored_files': observed, 'original_bytes_reconstructed_or_recompiled': False,
             'git_blob_transport_maximum_attempts': 1,
             'git_blob_transport_http_requests': 0,
@@ -420,7 +420,7 @@ def main():
     need(requirements['workspace_root'] == str(ROOT) and requirements['required_paths'] == int('38') and
          requirements['accepted_dependencies'] == 14 and requirements['target_closure'] == 15,
          'Exact prepared scope')
-    need(requirements['status'] == 'BOUND_EXACT_ACCEPTED_CORE_INPUTS' and
+    need(requirements['status'] == 'BOUND_EXACT_ACCEPTED_CORE_AND_GENERIC16_FULL_INPUTS' and
          requirements['source_api_review_pending'] is False,
          'Genuine source/API-bound restoration inputs required')
     token = os.environ.get('GH_TOKEN', '')
