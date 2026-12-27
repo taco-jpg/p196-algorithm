@@ -1,0 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(here,n),"utf8");
+const make=new Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")();
+const H=new Function("D",read("hash_text.js")+"\nreturn hashText;")(make());
+const review=new Function(read("root_sparse_review.js")+"\nreturn reviewSparseReceiver;")();
+const R=review(JSON.parse(read("INPUTS.json")),H),E=JSON.parse(read("CONTROL_REVIEW.json"));
+if(R.checks_failed||JSON.stringify(R.checks)!==JSON.stringify(E.checks))throw Error("Review reproduction mismatch");
+console.log(JSON.stringify({status:R.status,checks_passed:R.checks_passed,checks_failed:R.checks_failed,original_requests:0,native_processes:0}));
