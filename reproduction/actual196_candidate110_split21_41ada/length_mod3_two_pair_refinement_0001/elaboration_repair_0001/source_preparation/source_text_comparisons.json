@@ -1,0 +1,351 @@
+{
+  "schema": "p196.generic_length.repair1.new_source_comparisons.v1",
+  "status": "PASS_SOURCE_TEXT_DELTA_ONLY",
+  "declaration_count": 15,
+  "definition_count": 4,
+  "declaration_names": [
+    "embedState",
+    "projectState",
+    "clockState",
+    "withLengthMod",
+    "project_embed",
+    "clock_embed",
+    "step_projection",
+    "run_erasure",
+    "acceptance_iff",
+    "clock_step",
+    "clock_run",
+    "length_from_start",
+    "lengths_distinguish",
+    "current_aliases_separated",
+    "original196_invariant_lifts"
+  ],
+  "checks": [
+    {
+      "id": "single_old_span",
+      "pass": true,
+      "observed": 1,
+      "expected": 1
+    },
+    {
+      "id": "single_new_span",
+      "pass": true,
+      "observed": 1,
+      "expected": 1
+    },
+    {
+      "id": "forward_exact",
+      "pass": true,
+      "observed": "import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core\n\n/-! A generic positive-modulus length register. Both run erasure and the\nlength correspondence are proved once for arbitrary modulus m. The current\ncandidate specializes m=3 to separate all three saved aliases, including\nthe repeated two-9 block. This is not an original-196 trajectory claim. -/\nnamespace Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nvariable {N m : Nat}\n\ndef embedState (a : Fin N) (r : Fin m) : Fin (N * m) :=\n  ⟨a.val * m + r.val, by\n    calc\n      a.val * m + r.val < a.val * m + m := Nat.add_lt_add_left r.isLt _\n      _ = (a.val + 1) * m := (Nat.succ_mul a.val m).symm\n      _ ≤ N * m := Nat.mul_le_mul_right m (Nat.succ_le_of_lt a.isLt)⟩\n\ndef projectState (hm : 0 < m) (s : Fin (N * m)) : Fin N :=\n  ⟨s.val / m, (Nat.div_lt_iff_lt_mul hm).mpr s.isLt⟩\n\ndef clockState (hm : 0 < m) (s : Fin (N * m)) : Fin m :=\n  ⟨s.val % m, Nat.mod_lt _ hm⟩\n\ndef withLengthMod (m : Nat) (hm : 0 < m) (M : DFA N) : DFA (N * m) where\n  positive := Nat.mul_pos M.positive hm\n  step s q := embedState (M.step (projectState hm s) q)\n    ⟨((clockState hm s).val + 1) % m, Nat.mod_lt _ hm⟩\n  final s c := M.final (projectState hm s) c\n\nprivate theorem project_embed (hm : 0 < m) (a : Fin N) (r : Fin m) :\n    projectState hm (embedState a r) = a := by\n  apply Fin.ext\n  change (a.val * m + r.val) / m = a.val\n  rw [Nat.add_comm, Nat.add_mul_div_right _ _ hm,\n    Nat.div_eq_of_lt r.isLt, Nat.zero_add]\n\nprivate theorem clock_embed (hm : 0 < m) (a : Fin N) (r : Fin m) :\n    clockState hm (embedState a r) = r := by\n  apply Fin.ext\n  change (a.val * m + r.val) % m = r.val\n  rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt r.isLt]\n\nprivate theorem step_projection (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (q : Nat) :\n    projectState hm ((withLengthMod m hm M).step s q) =\n      M.step (projectState hm s) q := by\n  exact project_embed hm _ _\n\ntheorem run_erasure (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (xs : List Nat) :\n    projectState hm ((withLengthMod m hm M).run s xs) =\n      M.run (projectState hm s) xs := by\n  induction xs generalizing s with\n  | nil => rfl\n  | cons q xs ih =>\n      simpa only [DFA.run_cons, step_projection] using\n        ih ((withLengthMod m hm M).step s q)\n\ntheorem acceptance_iff (hm : 0 < m) (M : DFA N) (w : Word) :\n    (withLengthMod m hm M).accepts w ↔ M.accepts w := by\n  change M.final\n    (projectState hm ((withLengthMod m hm M).run (withLengthMod m hm M).start w.pairs))\n    w.center = true ↔ M.final (M.run M.start w.pairs) w.center = true\n  rw [run_erasure]\n  have hp : projectState hm (withLengthMod m hm M).start = M.start := by\n    apply Fin.ext\n    exact Nat.zero_div m\n  rw [hp]\n\nprivate theorem clock_step (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (q : Nat) :\n    (clockState hm ((withLengthMod m hm M).step s q)).val =\n      ((clockState hm s).val + 1) % m := by\n  change (clockState hm (embedState (M.step (projectState hm s) q)\n    ⟨((clockState hm s).val + 1) % m, Nat.mod_lt _ hm⟩)).val = _\n  rw [clock_embed]\n\ntheorem clock_run (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (xs : List Nat) :\n    (clockState hm ((withLengthMod m hm M).run s xs)).val =\n      ((clockState hm s).val + xs.length) % m := by\n  induction xs generalizing s with\n  | nil =>\n      change (clockState hm s).val = ((clockState hm s).val + 0) % m\n      rw [Nat.add_zero, Nat.mod_eq_of_lt (clockState hm s).isLt]\n  | cons q xs ih =>\n      rw [DFA.run_cons, ih, clock_step]\n      change ((((clockState hm s).val + 1) % m) + xs.length) % m =\n        ((clockState hm s).val + (xs.length + 1)) % m\n      calc\n        ((((clockState hm s).val + 1) % m) + xs.length) % m =\n            ((((clockState hm s).val + 1) % m) % m + xs.length % m) % m :=\n          Nat.add_mod _ _ _\n        _ = (((clockState hm s).val + 1) % m + xs.length % m) % m := by\n          rw [Nat.mod_mod]\n        _ = ((clockState hm s).val + 1 + xs.length) % m :=\n          (Nat.add_mod _ _ _).symm\n        _ = ((clockState hm s).val + (xs.length + 1)) % m := by\n          rw [Nat.add_assoc, Nat.add_comm 1 xs.length]\n\ntheorem length_from_start (hm : 0 < m) (M : DFA N) (xs : List Nat) :\n    (clockState hm ((withLengthMod m hm M).run (withLengthMod m hm M).start xs)).val =\n      xs.length % m := by\n  simpa only [clockState, DFA.start, Nat.zero_mod, Nat.zero_add] using\n    clock_run hm M (withLengthMod m hm M).start xs\n\ntheorem lengths_distinguish (hm : 0 < m) (M : DFA N) (xs ys : List Nat)\n    (hne : xs.length % m ≠ ys.length % m) :\n    (withLengthMod m hm M).run (withLengthMod m hm M).start xs ≠\n      (withLengthMod m hm M).run (withLengthMod m hm M).start ys := by\n  intro he\n  exact hne ((length_from_start hm M xs).symm.trans\n    ((congrArg (fun s => (clockState hm s).val) he).trans\n      (length_from_start hm M ys)))\n\ntheorem current_aliases_separated (M : DFA N) :\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 13] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 9, 9, 13]) ∧\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [16, 16, 4, 13, 7, 0, 0, 18, 0, 8] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [16, 16, 4, 2, 0, 8]) ∧\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 11, 6, 2, 8] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 13, 2]) := by\n  exact ⟨lengths_distinguish (m := 3) (by decide) M _ _ (by decide),\n    lengths_distinguish (m := 3) (by decide) M _ _ (by decide),\n    lengths_distinguish (m := 3) (by decide) M _ _ (by decide)⟩\n\ntheorem original196_invariant_lifts (hm : 0 < m) (M : DFA N)\n    (hc : Agent104.DFASafety.FinitePrefixCertificate.Closed M)\n    (hs : Agent104.DFASafety.FinitePrefixCertificate.Safe M)\n    (hseed : M.accepts ⟨[7], some 18⟩) :\n    Agent104.DFASafety.FinitePrefixCertificate.Closed (withLengthMod m hm M) ∧\n    Agent104.DFASafety.FinitePrefixCertificate.Safe (withLengthMod m hm M) ∧\n    (withLengthMod m hm M).accepts ⟨[7], some 18⟩ := by\n  refine ⟨?_, ?_, (acceptance_iff hm M _).mpr hseed⟩\n  · intro L q hAd ha\n    apply (acceptance_iff hm M _).mpr\n    exact hc L q hAd ((acceptance_iff hm M _).mp ha)\n  · intro L q hAd ha\n    exact hs L q hAd ((acceptance_iff hm M _).mp ha)\n\n#print axioms run_erasure\n#print axioms acceptance_iff\n#print axioms length_from_start\n#print axioms current_aliases_separated\n#print axioms original196_invariant_lifts\nend Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001\n",
+      "expected": "import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core\n\n/-! A generic positive-modulus length register. Both run erasure and the\nlength correspondence are proved once for arbitrary modulus m. The current\ncandidate specializes m=3 to separate all three saved aliases, including\nthe repeated two-9 block. This is not an original-196 trajectory claim. -/\nnamespace Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nvariable {N m : Nat}\n\ndef embedState (a : Fin N) (r : Fin m) : Fin (N * m) :=\n  ⟨a.val * m + r.val, by\n    calc\n      a.val * m + r.val < a.val * m + m := Nat.add_lt_add_left r.isLt _\n      _ = (a.val + 1) * m := (Nat.succ_mul a.val m).symm\n      _ ≤ N * m := Nat.mul_le_mul_right m (Nat.succ_le_of_lt a.isLt)⟩\n\ndef projectState (hm : 0 < m) (s : Fin (N * m)) : Fin N :=\n  ⟨s.val / m, (Nat.div_lt_iff_lt_mul hm).mpr s.isLt⟩\n\ndef clockState (hm : 0 < m) (s : Fin (N * m)) : Fin m :=\n  ⟨s.val % m, Nat.mod_lt _ hm⟩\n\ndef withLengthMod (m : Nat) (hm : 0 < m) (M : DFA N) : DFA (N * m) where\n  positive := Nat.mul_pos M.positive hm\n  step s q := embedState (M.step (projectState hm s) q)\n    ⟨((clockState hm s).val + 1) % m, Nat.mod_lt _ hm⟩\n  final s c := M.final (projectState hm s) c\n\nprivate theorem project_embed (hm : 0 < m) (a : Fin N) (r : Fin m) :\n    projectState hm (embedState a r) = a := by\n  apply Fin.ext\n  change (a.val * m + r.val) / m = a.val\n  rw [Nat.add_comm, Nat.add_mul_div_right _ _ hm,\n    Nat.div_eq_of_lt r.isLt, Nat.zero_add]\n\nprivate theorem clock_embed (hm : 0 < m) (a : Fin N) (r : Fin m) :\n    clockState hm (embedState a r) = r := by\n  apply Fin.ext\n  change (a.val * m + r.val) % m = r.val\n  rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt r.isLt]\n\nprivate theorem step_projection (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (q : Nat) :\n    projectState hm ((withLengthMod m hm M).step s q) =\n      M.step (projectState hm s) q := by\n  exact project_embed hm _ _\n\ntheorem run_erasure (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (xs : List Nat) :\n    projectState hm ((withLengthMod m hm M).run s xs) =\n      M.run (projectState hm s) xs := by\n  induction xs generalizing s with\n  | nil => rfl\n  | cons q xs ih =>\n      simpa only [DFA.run_cons, step_projection] using\n        ih ((withLengthMod m hm M).step s q)\n\ntheorem acceptance_iff (hm : 0 < m) (M : DFA N) (w : Word) :\n    (withLengthMod m hm M).accepts w ↔ M.accepts w := by\n  change M.final\n    (projectState hm ((withLengthMod m hm M).run (withLengthMod m hm M).start w.pairs))\n    w.center = true ↔ M.final (M.run M.start w.pairs) w.center = true\n  rw [run_erasure]\n  have hp : projectState hm (withLengthMod m hm M).start = M.start := by\n    apply Fin.ext\n    exact Nat.zero_div m\n  rw [hp]\n\nprivate theorem clock_step (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (q : Nat) :\n    (clockState hm ((withLengthMod m hm M).step s q)).val =\n      ((clockState hm s).val + 1) % m := by\n  change (clockState hm (embedState (M.step (projectState hm s) q)\n    ⟨((clockState hm s).val + 1) % m, Nat.mod_lt _ hm⟩)).val = _\n  rw [clock_embed]\n\ntheorem clock_run (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (xs : List Nat) :\n    (clockState hm ((withLengthMod m hm M).run s xs)).val =\n      ((clockState hm s).val + xs.length) % m := by\n  induction xs generalizing s with\n  | nil =>\n      change (clockState hm s).val = ((clockState hm s).val + 0) % m\n      rw [Nat.add_zero, Nat.mod_eq_of_lt (clockState hm s).isLt]\n  | cons q xs ih =>\n      rw [DFA.run_cons, ih, clock_step]\n      change ((((clockState hm s).val + 1) % m) + xs.length) % m =\n        ((clockState hm s).val + (xs.length + 1)) % m\n      calc\n        ((((clockState hm s).val + 1) % m) + xs.length) % m =\n            ((((clockState hm s).val + 1) % m) % m + xs.length % m) % m :=\n          Nat.add_mod _ _ _\n        _ = (((clockState hm s).val + 1) % m + xs.length % m) % m := by\n          rw [Nat.mod_mod]\n        _ = ((clockState hm s).val + 1 + xs.length) % m :=\n          (Nat.add_mod _ _ _).symm\n        _ = ((clockState hm s).val + (xs.length + 1)) % m := by\n          rw [Nat.add_assoc, Nat.add_comm 1 xs.length]\n\ntheorem length_from_start (hm : 0 < m) (M : DFA N) (xs : List Nat) :\n    (clockState hm ((withLengthMod m hm M).run (withLengthMod m hm M).start xs)).val =\n      xs.length % m := by\n  simpa only [clockState, DFA.start, Nat.zero_mod, Nat.zero_add] using\n    clock_run hm M (withLengthMod m hm M).start xs\n\ntheorem lengths_distinguish (hm : 0 < m) (M : DFA N) (xs ys : List Nat)\n    (hne : xs.length % m ≠ ys.length % m) :\n    (withLengthMod m hm M).run (withLengthMod m hm M).start xs ≠\n      (withLengthMod m hm M).run (withLengthMod m hm M).start ys := by\n  intro he\n  exact hne ((length_from_start hm M xs).symm.trans\n    ((congrArg (fun s => (clockState hm s).val) he).trans\n      (length_from_start hm M ys)))\n\ntheorem current_aliases_separated (M : DFA N) :\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 13] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 9, 9, 13]) ∧\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [16, 16, 4, 13, 7, 0, 0, 18, 0, 8] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [16, 16, 4, 2, 0, 8]) ∧\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 11, 6, 2, 8] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 13, 2]) := by\n  exact ⟨lengths_distinguish (m := 3) (by decide) M _ _ (by decide),\n    lengths_distinguish (m := 3) (by decide) M _ _ (by decide),\n    lengths_distinguish (m := 3) (by decide) M _ _ (by decide)⟩\n\ntheorem original196_invariant_lifts (hm : 0 < m) (M : DFA N)\n    (hc : Agent104.DFASafety.FinitePrefixCertificate.Closed M)\n    (hs : Agent104.DFASafety.FinitePrefixCertificate.Safe M)\n    (hseed : M.accepts ⟨[7], some 18⟩) :\n    Agent104.DFASafety.FinitePrefixCertificate.Closed (withLengthMod m hm M) ∧\n    Agent104.DFASafety.FinitePrefixCertificate.Safe (withLengthMod m hm M) ∧\n    (withLengthMod m hm M).accepts ⟨[7], some 18⟩ := by\n  refine ⟨?_, ?_, (acceptance_iff hm M _).mpr hseed⟩\n  · intro L q hAd ha\n    apply (acceptance_iff hm M _).mpr\n    exact hc L q hAd ((acceptance_iff hm M _).mp ha)\n  · intro L q hAd ha\n    exact hs L q hAd ((acceptance_iff hm M _).mp ha)\n\n#print axioms run_erasure\n#print axioms acceptance_iff\n#print axioms length_from_start\n#print axioms current_aliases_separated\n#print axioms original196_invariant_lifts\nend Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001\n"
+    },
+    {
+      "id": "inverse_exact",
+      "pass": true,
+      "observed": "import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core\n\n/-! A generic positive-modulus length register. Both run erasure and the\nlength correspondence are proved once for arbitrary modulus m. The current\ncandidate specializes m=3 to separate all three saved aliases, including\nthe repeated two-9 block. This is not an original-196 trajectory claim. -/\nnamespace Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nvariable {N m : Nat}\n\ndef embedState (a : Fin N) (r : Fin m) : Fin (N * m) :=\n  ⟨a.val * m + r.val, by\n    calc\n      a.val * m + r.val < a.val * m + m := Nat.add_lt_add_left r.isLt _\n      _ = (a.val + 1) * m := (Nat.succ_mul a.val m).symm\n      _ ≤ N * m := Nat.mul_le_mul_right m (Nat.succ_le_of_lt a.isLt)⟩\n\ndef projectState (hm : 0 < m) (s : Fin (N * m)) : Fin N :=\n  ⟨s.val / m, (Nat.div_lt_iff_lt_mul hm).mpr s.isLt⟩\n\ndef clockState (hm : 0 < m) (s : Fin (N * m)) : Fin m :=\n  ⟨s.val % m, Nat.mod_lt _ hm⟩\n\ndef withLengthMod (m : Nat) (hm : 0 < m) (M : DFA N) : DFA (N * m) where\n  positive := Nat.mul_pos M.positive hm\n  step s q := embedState (M.step (projectState hm s) q)\n    ⟨((clockState hm s).val + 1) % m, Nat.mod_lt _ hm⟩\n  final s c := M.final (projectState hm s) c\n\nprivate theorem project_embed (hm : 0 < m) (a : Fin N) (r : Fin m) :\n    projectState hm (embedState a r) = a := by\n  apply Fin.ext\n  change (a.val * m + r.val) / m = a.val\n  rw [Nat.add_comm, Nat.add_mul_div_right _ _ hm,\n    Nat.div_eq_of_lt r.isLt, Nat.zero_add]\n\nprivate theorem clock_embed (hm : 0 < m) (a : Fin N) (r : Fin m) :\n    clockState hm (embedState a r) = r := by\n  apply Fin.ext\n  change (a.val * m + r.val) % m = r.val\n  rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt r.isLt]\n\nprivate theorem step_projection (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (q : Nat) :\n    projectState hm ((withLengthMod m hm M).step s q) =\n      M.step (projectState hm s) q := by\n  exact project_embed hm _ _\n\ntheorem run_erasure (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (xs : List Nat) :\n    projectState hm ((withLengthMod m hm M).run s xs) =\n      M.run (projectState hm s) xs := by\n  induction xs generalizing s with\n  | nil => rfl\n  | cons q xs ih =>\n      simpa only [DFA.run_cons, step_projection] using\n        ih ((withLengthMod m hm M).step s q)\n\ntheorem acceptance_iff (hm : 0 < m) (M : DFA N) (w : Word) :\n    (withLengthMod m hm M).accepts w ↔ M.accepts w := by\n  change M.final\n    (projectState hm ((withLengthMod m hm M).run (withLengthMod m hm M).start w.pairs))\n    w.center = true ↔ M.final (M.run M.start w.pairs) w.center = true\n  rw [run_erasure]\n  have hp : projectState hm (withLengthMod m hm M).start = M.start := by\n    apply Fin.ext\n    exact Nat.zero_div m\n  rw [hp]\n\nprivate theorem clock_step (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (q : Nat) :\n    (clockState hm ((withLengthMod m hm M).step s q)).val =\n      ((clockState hm s).val + 1) % m := by\n  change (clockState hm (embedState (M.step (projectState hm s) q)\n    ⟨((clockState hm s).val + 1) % m, Nat.mod_lt _ hm⟩)).val = _\n  rw [clock_embed]\n\ntheorem clock_run (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (xs : List Nat) :\n    (clockState hm ((withLengthMod m hm M).run s xs)).val =\n      ((clockState hm s).val + xs.length) % m := by\n  induction xs generalizing s with\n  | nil =>\n      change (clockState hm s).val = ((clockState hm s).val + 0) % m\n      rw [Nat.add_zero, Nat.mod_eq_of_lt (clockState hm s).isLt]\n  | cons q xs ih =>\n      rw [DFA.run_cons, ih, clock_step]\n      change ((((clockState hm s).val + 1) % m) + xs.length) % m =\n        ((clockState hm s).val + (xs.length + 1)) % m\n      calc\n        ((((clockState hm s).val + 1) % m) + xs.length) % m =\n            ((((clockState hm s).val + 1) % m) % m + xs.length % m) % m :=\n          Nat.add_mod _ _ _\n        _ = (((clockState hm s).val + 1) % m + xs.length % m) % m := by\n          rw [Nat.mod_mod]\n        _ = ((clockState hm s).val + 1 + xs.length) % m :=\n          (Nat.add_mod _ _ _).symm\n        _ = ((clockState hm s).val + (xs.length + 1)) % m := by\n          rw [Nat.add_assoc, Nat.add_comm 1 xs.length]\n\ntheorem length_from_start (hm : 0 < m) (M : DFA N) (xs : List Nat) :\n    (clockState hm ((withLengthMod m hm M).run (withLengthMod m hm M).start xs)).val =\n      xs.length % m := by\n  simpa only [clockState, DFA.start, Nat.zero_mod, Nat.zero_add] using\n    clock_run hm M (withLengthMod m hm M).start xs\n\ntheorem lengths_distinguish (hm : 0 < m) (M : DFA N) (xs ys : List Nat)\n    (hne : xs.length % m ≠ ys.length % m) :\n    (withLengthMod m hm M).run (withLengthMod m hm M).start xs ≠\n      (withLengthMod m hm M).run (withLengthMod m hm M).start ys := by\n  intro he\n  have hc := congrArg (fun s => (clockState hm s).val) he\n  rw [length_from_start, length_from_start] at hc\n  exact hne hc\n\ntheorem current_aliases_separated (M : DFA N) :\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 13] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 9, 9, 13]) ∧\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [16, 16, 4, 13, 7, 0, 0, 18, 0, 8] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [16, 16, 4, 2, 0, 8]) ∧\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 11, 6, 2, 8] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 13, 2]) := by\n  exact ⟨lengths_distinguish (m := 3) (by decide) M _ _ (by decide),\n    lengths_distinguish (m := 3) (by decide) M _ _ (by decide),\n    lengths_distinguish (m := 3) (by decide) M _ _ (by decide)⟩\n\ntheorem original196_invariant_lifts (hm : 0 < m) (M : DFA N)\n    (hc : Agent104.DFASafety.FinitePrefixCertificate.Closed M)\n    (hs : Agent104.DFASafety.FinitePrefixCertificate.Safe M)\n    (hseed : M.accepts ⟨[7], some 18⟩) :\n    Agent104.DFASafety.FinitePrefixCertificate.Closed (withLengthMod m hm M) ∧\n    Agent104.DFASafety.FinitePrefixCertificate.Safe (withLengthMod m hm M) ∧\n    (withLengthMod m hm M).accepts ⟨[7], some 18⟩ := by\n  refine ⟨?_, ?_, (acceptance_iff hm M _).mpr hseed⟩\n  · intro L q hAd ha\n    apply (acceptance_iff hm M _).mpr\n    exact hc L q hAd ((acceptance_iff hm M _).mp ha)\n  · intro L q hAd ha\n    exact hs L q hAd ((acceptance_iff hm M _).mp ha)\n\n#print axioms run_erasure\n#print axioms acceptance_iff\n#print axioms length_from_start\n#print axioms current_aliases_separated\n#print axioms original196_invariant_lifts\nend Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001\n",
+      "expected": "import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core\n\n/-! A generic positive-modulus length register. Both run erasure and the\nlength correspondence are proved once for arbitrary modulus m. The current\ncandidate specializes m=3 to separate all three saved aliases, including\nthe repeated two-9 block. This is not an original-196 trajectory claim. -/\nnamespace Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nvariable {N m : Nat}\n\ndef embedState (a : Fin N) (r : Fin m) : Fin (N * m) :=\n  ⟨a.val * m + r.val, by\n    calc\n      a.val * m + r.val < a.val * m + m := Nat.add_lt_add_left r.isLt _\n      _ = (a.val + 1) * m := (Nat.succ_mul a.val m).symm\n      _ ≤ N * m := Nat.mul_le_mul_right m (Nat.succ_le_of_lt a.isLt)⟩\n\ndef projectState (hm : 0 < m) (s : Fin (N * m)) : Fin N :=\n  ⟨s.val / m, (Nat.div_lt_iff_lt_mul hm).mpr s.isLt⟩\n\ndef clockState (hm : 0 < m) (s : Fin (N * m)) : Fin m :=\n  ⟨s.val % m, Nat.mod_lt _ hm⟩\n\ndef withLengthMod (m : Nat) (hm : 0 < m) (M : DFA N) : DFA (N * m) where\n  positive := Nat.mul_pos M.positive hm\n  step s q := embedState (M.step (projectState hm s) q)\n    ⟨((clockState hm s).val + 1) % m, Nat.mod_lt _ hm⟩\n  final s c := M.final (projectState hm s) c\n\nprivate theorem project_embed (hm : 0 < m) (a : Fin N) (r : Fin m) :\n    projectState hm (embedState a r) = a := by\n  apply Fin.ext\n  change (a.val * m + r.val) / m = a.val\n  rw [Nat.add_comm, Nat.add_mul_div_right _ _ hm,\n    Nat.div_eq_of_lt r.isLt, Nat.zero_add]\n\nprivate theorem clock_embed (hm : 0 < m) (a : Fin N) (r : Fin m) :\n    clockState hm (embedState a r) = r := by\n  apply Fin.ext\n  change (a.val * m + r.val) % m = r.val\n  rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt r.isLt]\n\nprivate theorem step_projection (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (q : Nat) :\n    projectState hm ((withLengthMod m hm M).step s q) =\n      M.step (projectState hm s) q := by\n  exact project_embed hm _ _\n\ntheorem run_erasure (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (xs : List Nat) :\n    projectState hm ((withLengthMod m hm M).run s xs) =\n      M.run (projectState hm s) xs := by\n  induction xs generalizing s with\n  | nil => rfl\n  | cons q xs ih =>\n      simpa only [DFA.run_cons, step_projection] using\n        ih ((withLengthMod m hm M).step s q)\n\ntheorem acceptance_iff (hm : 0 < m) (M : DFA N) (w : Word) :\n    (withLengthMod m hm M).accepts w ↔ M.accepts w := by\n  change M.final\n    (projectState hm ((withLengthMod m hm M).run (withLengthMod m hm M).start w.pairs))\n    w.center = true ↔ M.final (M.run M.start w.pairs) w.center = true\n  rw [run_erasure]\n  have hp : projectState hm (withLengthMod m hm M).start = M.start := by\n    apply Fin.ext\n    exact Nat.zero_div m\n  rw [hp]\n\nprivate theorem clock_step (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (q : Nat) :\n    (clockState hm ((withLengthMod m hm M).step s q)).val =\n      ((clockState hm s).val + 1) % m := by\n  change (clockState hm (embedState (M.step (projectState hm s) q)\n    ⟨((clockState hm s).val + 1) % m, Nat.mod_lt _ hm⟩)).val = _\n  rw [clock_embed]\n\ntheorem clock_run (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (xs : List Nat) :\n    (clockState hm ((withLengthMod m hm M).run s xs)).val =\n      ((clockState hm s).val + xs.length) % m := by\n  induction xs generalizing s with\n  | nil =>\n      change (clockState hm s).val = ((clockState hm s).val + 0) % m\n      rw [Nat.add_zero, Nat.mod_eq_of_lt (clockState hm s).isLt]\n  | cons q xs ih =>\n      rw [DFA.run_cons, ih, clock_step]\n      change ((((clockState hm s).val + 1) % m) + xs.length) % m =\n        ((clockState hm s).val + (xs.length + 1)) % m\n      calc\n        ((((clockState hm s).val + 1) % m) + xs.length) % m =\n            ((((clockState hm s).val + 1) % m) % m + xs.length % m) % m :=\n          Nat.add_mod _ _ _\n        _ = (((clockState hm s).val + 1) % m + xs.length % m) % m := by\n          rw [Nat.mod_mod]\n        _ = ((clockState hm s).val + 1 + xs.length) % m :=\n          (Nat.add_mod _ _ _).symm\n        _ = ((clockState hm s).val + (xs.length + 1)) % m := by\n          rw [Nat.add_assoc, Nat.add_comm 1 xs.length]\n\ntheorem length_from_start (hm : 0 < m) (M : DFA N) (xs : List Nat) :\n    (clockState hm ((withLengthMod m hm M).run (withLengthMod m hm M).start xs)).val =\n      xs.length % m := by\n  simpa only [clockState, DFA.start, Nat.zero_mod, Nat.zero_add] using\n    clock_run hm M (withLengthMod m hm M).start xs\n\ntheorem lengths_distinguish (hm : 0 < m) (M : DFA N) (xs ys : List Nat)\n    (hne : xs.length % m ≠ ys.length % m) :\n    (withLengthMod m hm M).run (withLengthMod m hm M).start xs ≠\n      (withLengthMod m hm M).run (withLengthMod m hm M).start ys := by\n  intro he\n  have hc := congrArg (fun s => (clockState hm s).val) he\n  rw [length_from_start, length_from_start] at hc\n  exact hne hc\n\ntheorem current_aliases_separated (M : DFA N) :\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 13] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 9, 9, 13]) ∧\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [16, 16, 4, 13, 7, 0, 0, 18, 0, 8] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [16, 16, 4, 2, 0, 8]) ∧\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 11, 6, 2, 8] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 13, 2]) := by\n  exact ⟨lengths_distinguish (m := 3) (by decide) M _ _ (by decide),\n    lengths_distinguish (m := 3) (by decide) M _ _ (by decide),\n    lengths_distinguish (m := 3) (by decide) M _ _ (by decide)⟩\n\ntheorem original196_invariant_lifts (hm : 0 < m) (M : DFA N)\n    (hc : Agent104.DFASafety.FinitePrefixCertificate.Closed M)\n    (hs : Agent104.DFASafety.FinitePrefixCertificate.Safe M)\n    (hseed : M.accepts ⟨[7], some 18⟩) :\n    Agent104.DFASafety.FinitePrefixCertificate.Closed (withLengthMod m hm M) ∧\n    Agent104.DFASafety.FinitePrefixCertificate.Safe (withLengthMod m hm M) ∧\n    (withLengthMod m hm M).accepts ⟨[7], some 18⟩ := by\n  refine ⟨?_, ?_, (acceptance_iff hm M _).mpr hseed⟩\n  · intro L q hAd ha\n    apply (acceptance_iff hm M _).mpr\n    exact hc L q hAd ((acceptance_iff hm M _).mp ha)\n  · intro L q hAd ha\n    exact hs L q hAd ((acceptance_iff hm M _).mp ha)\n\n#print axioms run_erasure\n#print axioms acceptance_iff\n#print axioms length_from_start\n#print axioms current_aliases_separated\n#print axioms original196_invariant_lifts\nend Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001\n"
+    },
+    {
+      "id": "declaration_names",
+      "pass": true,
+      "observed": [
+        "embedState",
+        "projectState",
+        "clockState",
+        "withLengthMod",
+        "project_embed",
+        "clock_embed",
+        "step_projection",
+        "run_erasure",
+        "acceptance_iff",
+        "clock_step",
+        "clock_run",
+        "length_from_start",
+        "lengths_distinguish",
+        "current_aliases_separated",
+        "original196_invariant_lifts"
+      ],
+      "expected": [
+        "embedState",
+        "projectState",
+        "clockState",
+        "withLengthMod",
+        "project_embed",
+        "clock_embed",
+        "step_projection",
+        "run_erasure",
+        "acceptance_iff",
+        "clock_step",
+        "clock_run",
+        "length_from_start",
+        "lengths_distinguish",
+        "current_aliases_separated",
+        "original196_invariant_lifts"
+      ]
+    },
+    {
+      "id": "header/embedState",
+      "pass": true,
+      "observed": "def embedState (a : Fin N) (r : Fin m) : Fin (N * m) ",
+      "expected": "def embedState (a : Fin N) (r : Fin m) : Fin (N * m) "
+    },
+    {
+      "id": "unchanged_body/embedState",
+      "pass": true,
+      "observed": ":=\n  ⟨a.val * m + r.val, by\n    calc\n      a.val * m + r.val < a.val * m + m := Nat.add_lt_add_left r.isLt _\n      _ = (a.val + 1) * m := (Nat.succ_mul a.val m).symm\n      _ ≤ N * m := Nat.mul_le_mul_right m (Nat.succ_le_of_lt a.isLt)⟩\n\n",
+      "expected": ":=\n  ⟨a.val * m + r.val, by\n    calc\n      a.val * m + r.val < a.val * m + m := Nat.add_lt_add_left r.isLt _\n      _ = (a.val + 1) * m := (Nat.succ_mul a.val m).symm\n      _ ≤ N * m := Nat.mul_le_mul_right m (Nat.succ_le_of_lt a.isLt)⟩\n\n"
+    },
+    {
+      "id": "header/projectState",
+      "pass": true,
+      "observed": "def projectState (hm : 0 < m) (s : Fin (N * m)) : Fin N ",
+      "expected": "def projectState (hm : 0 < m) (s : Fin (N * m)) : Fin N "
+    },
+    {
+      "id": "unchanged_body/projectState",
+      "pass": true,
+      "observed": ":=\n  ⟨s.val / m, (Nat.div_lt_iff_lt_mul hm).mpr s.isLt⟩\n\n",
+      "expected": ":=\n  ⟨s.val / m, (Nat.div_lt_iff_lt_mul hm).mpr s.isLt⟩\n\n"
+    },
+    {
+      "id": "header/clockState",
+      "pass": true,
+      "observed": "def clockState (hm : 0 < m) (s : Fin (N * m)) : Fin m ",
+      "expected": "def clockState (hm : 0 < m) (s : Fin (N * m)) : Fin m "
+    },
+    {
+      "id": "unchanged_body/clockState",
+      "pass": true,
+      "observed": ":=\n  ⟨s.val % m, Nat.mod_lt _ hm⟩\n\n",
+      "expected": ":=\n  ⟨s.val % m, Nat.mod_lt _ hm⟩\n\n"
+    },
+    {
+      "id": "header/withLengthMod",
+      "pass": true,
+      "observed": "def withLengthMod (m : Nat) (hm : 0 < m) (M : DFA N) : DFA (N * m)",
+      "expected": "def withLengthMod (m : Nat) (hm : 0 < m) (M : DFA N) : DFA (N * m)"
+    },
+    {
+      "id": "unchanged_body/withLengthMod",
+      "pass": true,
+      "observed": " where\n  positive := Nat.mul_pos M.positive hm\n  step s q := embedState (M.step (projectState hm s) q)\n    ⟨((clockState hm s).val + 1) % m, Nat.mod_lt _ hm⟩\n  final s c := M.final (projectState hm s) c\n\n",
+      "expected": " where\n  positive := Nat.mul_pos M.positive hm\n  step s q := embedState (M.step (projectState hm s) q)\n    ⟨((clockState hm s).val + 1) % m, Nat.mod_lt _ hm⟩\n  final s c := M.final (projectState hm s) c\n\n"
+    },
+    {
+      "id": "header/project_embed",
+      "pass": true,
+      "observed": "private theorem project_embed (hm : 0 < m) (a : Fin N) (r : Fin m) :\n    projectState hm (embedState a r) = a ",
+      "expected": "private theorem project_embed (hm : 0 < m) (a : Fin N) (r : Fin m) :\n    projectState hm (embedState a r) = a "
+    },
+    {
+      "id": "unchanged_body/project_embed",
+      "pass": true,
+      "observed": ":= by\n  apply Fin.ext\n  change (a.val * m + r.val) / m = a.val\n  rw [Nat.add_comm, Nat.add_mul_div_right _ _ hm,\n    Nat.div_eq_of_lt r.isLt, Nat.zero_add]\n\n",
+      "expected": ":= by\n  apply Fin.ext\n  change (a.val * m + r.val) / m = a.val\n  rw [Nat.add_comm, Nat.add_mul_div_right _ _ hm,\n    Nat.div_eq_of_lt r.isLt, Nat.zero_add]\n\n"
+    },
+    {
+      "id": "header/clock_embed",
+      "pass": true,
+      "observed": "private theorem clock_embed (hm : 0 < m) (a : Fin N) (r : Fin m) :\n    clockState hm (embedState a r) = r ",
+      "expected": "private theorem clock_embed (hm : 0 < m) (a : Fin N) (r : Fin m) :\n    clockState hm (embedState a r) = r "
+    },
+    {
+      "id": "unchanged_body/clock_embed",
+      "pass": true,
+      "observed": ":= by\n  apply Fin.ext\n  change (a.val * m + r.val) % m = r.val\n  rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt r.isLt]\n\n",
+      "expected": ":= by\n  apply Fin.ext\n  change (a.val * m + r.val) % m = r.val\n  rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt r.isLt]\n\n"
+    },
+    {
+      "id": "header/step_projection",
+      "pass": true,
+      "observed": "private theorem step_projection (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (q : Nat) :\n    projectState hm ((withLengthMod m hm M).step s q) =\n      M.step (projectState hm s) q ",
+      "expected": "private theorem step_projection (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (q : Nat) :\n    projectState hm ((withLengthMod m hm M).step s q) =\n      M.step (projectState hm s) q "
+    },
+    {
+      "id": "unchanged_body/step_projection",
+      "pass": true,
+      "observed": ":= by\n  exact project_embed hm _ _\n\n",
+      "expected": ":= by\n  exact project_embed hm _ _\n\n"
+    },
+    {
+      "id": "header/run_erasure",
+      "pass": true,
+      "observed": "theorem run_erasure (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (xs : List Nat) :\n    projectState hm ((withLengthMod m hm M).run s xs) =\n      M.run (projectState hm s) xs ",
+      "expected": "theorem run_erasure (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (xs : List Nat) :\n    projectState hm ((withLengthMod m hm M).run s xs) =\n      M.run (projectState hm s) xs "
+    },
+    {
+      "id": "unchanged_body/run_erasure",
+      "pass": true,
+      "observed": ":= by\n  induction xs generalizing s with\n  | nil => rfl\n  | cons q xs ih =>\n      simpa only [DFA.run_cons, step_projection] using\n        ih ((withLengthMod m hm M).step s q)\n\n",
+      "expected": ":= by\n  induction xs generalizing s with\n  | nil => rfl\n  | cons q xs ih =>\n      simpa only [DFA.run_cons, step_projection] using\n        ih ((withLengthMod m hm M).step s q)\n\n"
+    },
+    {
+      "id": "header/acceptance_iff",
+      "pass": true,
+      "observed": "theorem acceptance_iff (hm : 0 < m) (M : DFA N) (w : Word) :\n    (withLengthMod m hm M).accepts w ↔ M.accepts w ",
+      "expected": "theorem acceptance_iff (hm : 0 < m) (M : DFA N) (w : Word) :\n    (withLengthMod m hm M).accepts w ↔ M.accepts w "
+    },
+    {
+      "id": "unchanged_body/acceptance_iff",
+      "pass": true,
+      "observed": ":= by\n  change M.final\n    (projectState hm ((withLengthMod m hm M).run (withLengthMod m hm M).start w.pairs))\n    w.center = true ↔ M.final (M.run M.start w.pairs) w.center = true\n  rw [run_erasure]\n  have hp : projectState hm (withLengthMod m hm M).start = M.start := by\n    apply Fin.ext\n    exact Nat.zero_div m\n  rw [hp]\n\n",
+      "expected": ":= by\n  change M.final\n    (projectState hm ((withLengthMod m hm M).run (withLengthMod m hm M).start w.pairs))\n    w.center = true ↔ M.final (M.run M.start w.pairs) w.center = true\n  rw [run_erasure]\n  have hp : projectState hm (withLengthMod m hm M).start = M.start := by\n    apply Fin.ext\n    exact Nat.zero_div m\n  rw [hp]\n\n"
+    },
+    {
+      "id": "header/clock_step",
+      "pass": true,
+      "observed": "private theorem clock_step (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (q : Nat) :\n    (clockState hm ((withLengthMod m hm M).step s q)).val =\n      ((clockState hm s).val + 1) % m ",
+      "expected": "private theorem clock_step (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (q : Nat) :\n    (clockState hm ((withLengthMod m hm M).step s q)).val =\n      ((clockState hm s).val + 1) % m "
+    },
+    {
+      "id": "unchanged_body/clock_step",
+      "pass": true,
+      "observed": ":= by\n  change (clockState hm (embedState (M.step (projectState hm s) q)\n    ⟨((clockState hm s).val + 1) % m, Nat.mod_lt _ hm⟩)).val = _\n  rw [clock_embed]\n\n",
+      "expected": ":= by\n  change (clockState hm (embedState (M.step (projectState hm s) q)\n    ⟨((clockState hm s).val + 1) % m, Nat.mod_lt _ hm⟩)).val = _\n  rw [clock_embed]\n\n"
+    },
+    {
+      "id": "header/clock_run",
+      "pass": true,
+      "observed": "theorem clock_run (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (xs : List Nat) :\n    (clockState hm ((withLengthMod m hm M).run s xs)).val =\n      ((clockState hm s).val + xs.length) % m ",
+      "expected": "theorem clock_run (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (xs : List Nat) :\n    (clockState hm ((withLengthMod m hm M).run s xs)).val =\n      ((clockState hm s).val + xs.length) % m "
+    },
+    {
+      "id": "unchanged_body/clock_run",
+      "pass": true,
+      "observed": ":= by\n  induction xs generalizing s with\n  | nil =>\n      change (clockState hm s).val = ((clockState hm s).val + 0) % m\n      rw [Nat.add_zero, Nat.mod_eq_of_lt (clockState hm s).isLt]\n  | cons q xs ih =>\n      rw [DFA.run_cons, ih, clock_step]\n      change ((((clockState hm s).val + 1) % m) + xs.length) % m =\n        ((clockState hm s).val + (xs.length + 1)) % m\n      calc\n        ((((clockState hm s).val + 1) % m) + xs.length) % m =\n            ((((clockState hm s).val + 1) % m) % m + xs.length % m) % m :=\n          Nat.add_mod _ _ _\n        _ = (((clockState hm s).val + 1) % m + xs.length % m) % m := by\n          rw [Nat.mod_mod]\n        _ = ((clockState hm s).val + 1 + xs.length) % m :=\n          (Nat.add_mod _ _ _).symm\n        _ = ((clockState hm s).val + (xs.length + 1)) % m := by\n          rw [Nat.add_assoc, Nat.add_comm 1 xs.length]\n\n",
+      "expected": ":= by\n  induction xs generalizing s with\n  | nil =>\n      change (clockState hm s).val = ((clockState hm s).val + 0) % m\n      rw [Nat.add_zero, Nat.mod_eq_of_lt (clockState hm s).isLt]\n  | cons q xs ih =>\n      rw [DFA.run_cons, ih, clock_step]\n      change ((((clockState hm s).val + 1) % m) + xs.length) % m =\n        ((clockState hm s).val + (xs.length + 1)) % m\n      calc\n        ((((clockState hm s).val + 1) % m) + xs.length) % m =\n            ((((clockState hm s).val + 1) % m) % m + xs.length % m) % m :=\n          Nat.add_mod _ _ _\n        _ = (((clockState hm s).val + 1) % m + xs.length % m) % m := by\n          rw [Nat.mod_mod]\n        _ = ((clockState hm s).val + 1 + xs.length) % m :=\n          (Nat.add_mod _ _ _).symm\n        _ = ((clockState hm s).val + (xs.length + 1)) % m := by\n          rw [Nat.add_assoc, Nat.add_comm 1 xs.length]\n\n"
+    },
+    {
+      "id": "header/length_from_start",
+      "pass": true,
+      "observed": "theorem length_from_start (hm : 0 < m) (M : DFA N) (xs : List Nat) :\n    (clockState hm ((withLengthMod m hm M).run (withLengthMod m hm M).start xs)).val =\n      xs.length % m ",
+      "expected": "theorem length_from_start (hm : 0 < m) (M : DFA N) (xs : List Nat) :\n    (clockState hm ((withLengthMod m hm M).run (withLengthMod m hm M).start xs)).val =\n      xs.length % m "
+    },
+    {
+      "id": "unchanged_body/length_from_start",
+      "pass": true,
+      "observed": ":= by\n  simpa only [clockState, DFA.start, Nat.zero_mod, Nat.zero_add] using\n    clock_run hm M (withLengthMod m hm M).start xs\n\n",
+      "expected": ":= by\n  simpa only [clockState, DFA.start, Nat.zero_mod, Nat.zero_add] using\n    clock_run hm M (withLengthMod m hm M).start xs\n\n"
+    },
+    {
+      "id": "header/lengths_distinguish",
+      "pass": true,
+      "observed": "theorem lengths_distinguish (hm : 0 < m) (M : DFA N) (xs ys : List Nat)\n    (hne : xs.length % m ≠ ys.length % m) :\n    (withLengthMod m hm M).run (withLengthMod m hm M).start xs ≠\n      (withLengthMod m hm M).run (withLengthMod m hm M).start ys ",
+      "expected": "theorem lengths_distinguish (hm : 0 < m) (M : DFA N) (xs ys : List Nat)\n    (hne : xs.length % m ≠ ys.length % m) :\n    (withLengthMod m hm M).run (withLengthMod m hm M).start xs ≠\n      (withLengthMod m hm M).run (withLengthMod m hm M).start ys "
+    },
+    {
+      "id": "header/current_aliases_separated",
+      "pass": true,
+      "observed": "theorem current_aliases_separated (M : DFA N) :\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 13] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 9, 9, 13]) ∧\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [16, 16, 4, 13, 7, 0, 0, 18, 0, 8] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [16, 16, 4, 2, 0, 8]) ∧\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 11, 6, 2, 8] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 13, 2]) ",
+      "expected": "theorem current_aliases_separated (M : DFA N) :\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 13] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 9, 9, 13]) ∧\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [16, 16, 4, 13, 7, 0, 0, 18, 0, 8] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [16, 16, 4, 2, 0, 8]) ∧\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 11, 6, 2, 8] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 13, 2]) "
+    },
+    {
+      "id": "unchanged_body/current_aliases_separated",
+      "pass": true,
+      "observed": ":= by\n  exact ⟨lengths_distinguish (m := 3) (by decide) M _ _ (by decide),\n    lengths_distinguish (m := 3) (by decide) M _ _ (by decide),\n    lengths_distinguish (m := 3) (by decide) M _ _ (by decide)⟩\n\n",
+      "expected": ":= by\n  exact ⟨lengths_distinguish (m := 3) (by decide) M _ _ (by decide),\n    lengths_distinguish (m := 3) (by decide) M _ _ (by decide),\n    lengths_distinguish (m := 3) (by decide) M _ _ (by decide)⟩\n\n"
+    },
+    {
+      "id": "header/original196_invariant_lifts",
+      "pass": true,
+      "observed": "theorem original196_invariant_lifts (hm : 0 < m) (M : DFA N)\n    (hc : Agent104.DFASafety.FinitePrefixCertificate.Closed M)\n    (hs : Agent104.DFASafety.FinitePrefixCertificate.Safe M)\n    (hseed : M.accepts ⟨[7], some 18⟩) :\n    Agent104.DFASafety.FinitePrefixCertificate.Closed (withLengthMod m hm M) ∧\n    Agent104.DFASafety.FinitePrefixCertificate.Safe (withLengthMod m hm M) ∧\n    (withLengthMod m hm M).accepts ⟨[7], some 18⟩ ",
+      "expected": "theorem original196_invariant_lifts (hm : 0 < m) (M : DFA N)\n    (hc : Agent104.DFASafety.FinitePrefixCertificate.Closed M)\n    (hs : Agent104.DFASafety.FinitePrefixCertificate.Safe M)\n    (hseed : M.accepts ⟨[7], some 18⟩) :\n    Agent104.DFASafety.FinitePrefixCertificate.Closed (withLengthMod m hm M) ∧\n    Agent104.DFASafety.FinitePrefixCertificate.Safe (withLengthMod m hm M) ∧\n    (withLengthMod m hm M).accepts ⟨[7], some 18⟩ "
+    },
+    {
+      "id": "unchanged_body/original196_invariant_lifts",
+      "pass": true,
+      "observed": ":= by\n  refine ⟨?_, ?_, (acceptance_iff hm M _).mpr hseed⟩\n  · intro L q hAd ha\n    apply (acceptance_iff hm M _).mpr\n    exact hc L q hAd ((acceptance_iff hm M _).mp ha)\n  · intro L q hAd ha\n    exact hs L q hAd ((acceptance_iff hm M _).mp ha)\n\n",
+      "expected": ":= by\n  refine ⟨?_, ?_, (acceptance_iff hm M _).mpr hseed⟩\n  · intro L q hAd ha\n    apply (acceptance_iff hm M _).mpr\n    exact hc L q hAd ((acceptance_iff hm M _).mp ha)\n  · intro L q hAd ha\n    exact hs L q hAd ((acceptance_iff hm M _).mp ha)\n\n"
+    },
+    {
+      "id": "import_header",
+      "pass": true,
+      "observed": [
+        "import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+      ],
+      "expected": [
+        "import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+      ]
+    },
+    {
+      "id": "resource_options",
+      "pass": true,
+      "observed": [
+        "set_option Elab.async false",
+        "set_option maxRecDepth 10000",
+        "set_option maxHeartbeats 4000000"
+      ],
+      "expected": [
+        "set_option Elab.async false",
+        "set_option maxRecDepth 10000",
+        "set_option maxHeartbeats 4000000"
+      ]
+    },
+    {
+      "id": "ordered_axiom_prints",
+      "pass": true,
+      "observed": [
+        "#print axioms run_erasure",
+        "#print axioms acceptance_iff",
+        "#print axioms length_from_start",
+        "#print axioms current_aliases_separated",
+        "#print axioms original196_invariant_lifts"
+      ],
+      "expected": [
+        "#print axioms run_erasure",
+        "#print axioms acceptance_iff",
+        "#print axioms length_from_start",
+        "#print axioms current_aliases_separated",
+        "#print axioms original196_invariant_lifts"
+      ]
+    },
+    {
+      "id": "no_new_sorry_admit_axiom",
+      "pass": true,
+      "observed": false,
+      "expected": false
+    },
+    {
+      "id": "no_new_import",
+      "pass": true,
+      "observed": false,
+      "expected": false
+    },
+    {
+      "id": "repair_has_explicit_transitivity",
+      "pass": true,
+      "observed": true,
+      "expected": true
+    },
+    {
+      "id": "source_snapshot_pin",
+      "pass": true,
+      "observed": {
+        "bytes": 6869,
+        "sha256": "ba71732621598ac0dfd3b4976b1444cae3916eb4002aa0dfe515b9506285847e",
+        "git_blob": "246dbd3da5b44f1730e33f986728bff505cd500f"
+      },
+      "expected": {
+        "bytes": 6869,
+        "sha256": "ba71732621598ac0dfd3b4976b1444cae3916eb4002aa0dfe515b9506285847e",
+        "git_blob": "246dbd3da5b44f1730e33f986728bff505cd500f"
+      }
+    },
+    {
+      "id": "failed_log_link",
+      "pass": true,
+      "observed": "193d399fdc0f46128beafce996b03bb7cde32f3d2b000f102dda08d3758f660c",
+      "expected": "193d399fdc0f46128beafce996b03bb7cde32f3d2b000f102dda08d3758f660c"
+    },
+    {
+      "id": "failed_source_link",
+      "pass": true,
+      "observed": "ba71732621598ac0dfd3b4976b1444cae3916eb4002aa0dfe515b9506285847e",
+      "expected": "ba71732621598ac0dfd3b4976b1444cae3916eb4002aa0dfe515b9506285847e"
+    }
+  ],
+  "passed": 43,
+  "failed": 0,
+  "proof_or_compiler_calls": 0,
+  "old_validators_replayed": 0
+}
