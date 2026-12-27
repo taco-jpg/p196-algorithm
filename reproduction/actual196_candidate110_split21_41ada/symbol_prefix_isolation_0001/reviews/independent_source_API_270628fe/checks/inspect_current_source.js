@@ -1,0 +1,92 @@
+function inspectFreshSymbolCurrentSource(o,emit) {
+  const records=[];
+  const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+  const eq=(id,actual,expected)=>{const rec={id,pass:actual!==undefined&&JSON.stringify(canonical(actual))===JSON.stringify(canonical(expected)),actual:actual===undefined?null:actual,expected};records.push(rec);if(emit)emit(rec);};
+  const includes=(id,body,span)=>eq(id,body.includes(span),true);
+  const req=o.request.value,src=o.source.raw,old=o.donor_source.raw,delta=o.source_delta.value,correction=o.reflexivity_correction.value;
+  const short=["acceptance_iff","symbol_prefix_unique","original196_invariant_lifts","seed_and_first_successor_unique"];
+  const ns="Agent104.DFASafety.NativeRefinements.FreshSymbolPrefixIsolation0001";
+  eq("identity/current_source",o.source.pin,req.source);
+  eq("identity/current_commit",o.source_commit_metadata.value.sha,o.expectedCommit);
+  eq("identity/current_root_tree",o.source_commit_metadata.value.tree.sha,o.expectedTree);
+  eq("identity/accepted_Core",o.Core.pin,req.accepted_Core);
+  eq("identity/donor_source",o.donor_source.pin,req.prior_source);
+  eq("identity/donor_API",o.donor_review.pin,{bytes:req.prior_source_API.bytes,sha256:req.prior_source_API.sha256,git_blob:req.prior_source_API.git_blob});
+  eq("adoption/donor_status",o.donor_review.value.status,"PASS_FRESH_SEED_PREFIX_ISOLATION_0001_SOURCE_API");
+  eq("adoption/donor_uncompiled",o.donor_review.value.Lean_status,"UNCOMPILED");
+  eq("adoption/Core_closure",[o.donor_review.value.accepted_dependencies,o.donor_review.value.target_closure],[13,14]);
+  eq("identity/superseded_parameterization",o.superseded_source.pin,req.prior_unreviewed_parameterization.pin);
+  eq("identity/current_correction",o.reflexivity_correction.pin,req.current_source_correction);
+  eq("identity/author_current_request",o.author_handoff.value.source_request,req);
+  eq("identity/author_current_commit",o.author_handoff.value.source_publication.commit,o.expectedCommit);
+  eq("identity/author_current_tree",o.author_handoff.value.source_publication.tree,o.expectedTree);
+  eq("identity/author_source_paths",o.author_handoff.value.source_paths_read_back,10);
+  eq("identity/current_path_count",o.subject_rows.length,10);
+  for(const row of o.author_handoff.value.source_publication.rows) {
+    const found=o.subject_rows.find(x=>x.path===row.path);
+    eq("identity/current_subject_path/"+row.path,found,{path:row.path,git_blob:row.git_blob,bytes:row.bytes,mode:row.mode});
+  }
+  eq("derivation/donor_identity",delta.old,o.donor_source.pin);
+  eq("derivation/current_identity",delta.current,o.source.pin);
+  let forward=old;
+  for(let n=0;n<delta.edits.length;n++) {
+    const edit=delta.edits[n];
+    eq("derivation/forward_span/"+n,forward.slice(edit.start,edit.start+edit.before.length),edit.before);
+    forward=forward.slice(0,edit.start)+edit.after+forward.slice(edit.start+edit.before.length);
+  }
+  eq("derivation/complete_forward",forward,src);
+  let inverse=src;
+  for(let n=delta.edits.length-1;n>=0;n--) {
+    const edit=delta.edits[n];
+    eq("derivation/inverse_span/"+n,inverse.slice(edit.start,edit.start+edit.after.length),edit.after);
+    inverse=inverse.slice(0,edit.start)+edit.before+inverse.slice(edit.start+edit.after.length);
+  }
+  eq("derivation/complete_inverse",inverse,old);
+  const edit=correction.edit;
+  eq("correction/prior_identity",correction.prior,o.superseded_source.pin);
+  eq("correction/current_identity",correction.current,o.source.pin);
+  eq("correction/exact_prior_span",o.superseded_source.raw.slice(edit.start,edit.start+edit.before.length),edit.before);
+  eq("correction/one_edit_forward",o.superseded_source.raw.slice(0,edit.start)+edit.after+o.superseded_source.raw.slice(edit.start+edit.before.length),src);
+  eq("correction/one_edit_inverse",src.slice(0,edit.start)+edit.before+src.slice(edit.start+edit.after.length),o.superseded_source.raw);
+  eq("correction/source_inspection_only",correction.status,"SOURCE_INSPECTION_CORRECTION_NOT_OBSERVED_COMPILER_FAILURE");
+  eq("scope/logical_module",req.logical_module,"P196.FoldedDFAMonitor.NativeRefinements.FreshSymbolPrefixIsolation0001");
+  eq("scope/canonical_source",req.canonical_path,"anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeRefinements/FreshSymbolPrefixIsolation0001.lean");
+  eq("scope/direct_imports",Array.from(src.matchAll(/^import (.+)$/gm),x=>x[1]),req.direct_imports);
+  eq("scope/only_Core",req.direct_imports,["P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"]);
+  eq("API/public_names",Array.from(src.matchAll(/^theorem ([A-Za-z0-9_]+)/gm),x=>x[1]),short);
+  eq("API/ordered_endpoints",req.ordered_endpoints,short.map(n=>ns+"."+n));
+  eq("API/ordered_prints",Array.from(src.matchAll(/^#print axioms ([A-Za-z0-9_]+)/gm),x=>x[1]),short);
+  includes("API/namespace",src,"namespace "+ns+"\n");
+  includes("API/arbitrary_symbol",src,"variable (symbol : Nat)\nvariable {N : Nat}");
+  includes("API/all_Word",src,"theorem acceptance_iff (M : DFA N) (w : Word)");
+  includes("API/all_center_preserved",src,"final s c := M.final (projectState symbol M s) c");
+  includes("API/N_plus_two",src,"def withFreshSymbol (M : DFA N) : DFA (N + 2)");
+  includes("API/old_state_embedding",src,"⟨a.val + 2, by have ha := a.isLt; omega⟩");
+  includes("API/fresh_one",src,"def freshState (N : Nat) : Fin (N + 2) := ⟨1, by omega⟩");
+  includes("API/symbol_projection",src,"else if h1 : s.val = 1 then M.step M.start symbol");
+  includes("API/total_transition",src,"step s q :=\n    if s.val = 0 then\n      if q = symbol then freshState N else embedState (M.step M.start q)");
+  includes("API/projected_run_equality",src,"have hp := congrArg (projectState symbol M) h\n  rw [run_projection, run_projection] at hp");
+  includes("API/explicit_symbolic_reflexivity",src,"rw [DFA.run_cons]\n                      change (withFreshSymbol symbol M).run\n                        (if symbol = symbol then freshState N\n                         else embedState (M.step M.start symbol)) (r :: zs) = _\n                      rw [if_pos rfl]");
+  includes("API/selected_symbol_not_literal_seven",src,"xs = [symbol] := by");
+  includes("API/exact_original_Closed",src,"(hc : Agent104.DFASafety.FinitePrefixCertificate.Closed M)");
+  includes("API/exact_original_Safe",src,"(hs : Agent104.DFASafety.FinitePrefixCertificate.Safe M)");
+  includes("API/exact_original_seed",src,"(hseed : M.accepts ⟨[7], some 18⟩)");
+  includes("API/composed_lift_order",src,"let A := withFreshSymbol 7 M\n    let B := withFreshSymbol 15 A");
+  includes("API/first_isolation_survives",src,"have hp := run_equality_projects 15 (withFreshSymbol 7 M) xs [7] h");
+  includes("API/second_isolation",src,"freshState (N + 2) at h\n    exact symbol_prefix_unique 15 (withFreshSymbol 7 M) xs h");
+  includes("accepted/DFA_total_Nat",o.DFA.raw,"step : Fin N → Nat → Fin N");
+  includes("accepted/DFA_full_center",o.DFA.raw,"final : Fin N → Option Nat → Bool");
+  includes("accepted/DFA_zero_start",o.DFA.raw,"def start {N : Nat} (M : DFA N) : Fin N := ⟨0, M.positive⟩");
+  includes("accepted/DFA_run_cons",o.DFA.raw,"M.run a (q :: xs) = M.run (M.step a q) xs := rfl");
+  includes("accepted/Core_Closed",o.Core.raw,"def Closed {N : Nat} (M : DFA N) : Prop :=\n  ∀ L q, Admissible L q → M.accepts (foldPrefix L q) →");
+  includes("accepted/Core_Safe",o.Core.raw,"def Safe {N : Nat} (M : DFA N) : Prop :=\n  ∀ L q, Admissible L q → M.accepts (foldPrefix L q) → ¬ BadWord L q");
+  eq("scope/no_new_unsafe_assumptions",/\b(sorry|admit|axiom|native_decide|run_tac|unsafe|partial)\b/.test(src),false);
+  eq("scope/no_physical_replay",[req.physical_edges_reproved,req.physical_evaluations,req.compiler_calls,req.source_execution],[0,0,0,0]);
+  eq("scope/uncompiled",req.Lean_status,"UNCOMPILED");
+  eq("scope/P196",req.p196,"UNRESOLVED");
+  eq("scope/future_limits",req.limits,{seconds:60,memory_GiB:8,threads:1,stack:262144,fatal_warnings:true});
+  eq("scope/state_count_formula",o.construction_scope.value.two_constructions_state_count,"(N+2)+2");
+  eq("scope/no_invariant_constructed",o.construction_scope.value.actual_existing_invariant,null);
+  eq("scope/no_candidate_closure_claim",o.construction_scope.value.current_candidates_are_globally_closed,false);
+  return {schema:"p196.fresh_symbol_prefix.current_source_metadata_comparisons.v1",records,passed:records.filter(x=>x.pass).length,failed:records.filter(x=>!x.pass).length,source_execution:0,donor_checks_replayed:0,derivation_edit_count:delta.edits.length};
+}
