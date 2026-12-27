@@ -91,3 +91,15 @@ The zero-insertion source in finite_histories/zero_insertion preserves the state
 ## Ranked sixth-column ancestry
 
 [RankedSixthColumnAncestry](../RankedSixthColumnAncestry/README.md) saves the first rank-two sources, the third251-node six-prefix certificate, complete source reviews and the fixed15-module native dependency inventory. The third family narrows to six correlated M/S rows. The current width16 obstruction is saved as exact DATA with its actual predecessor argument, while its Lean corollaries are being formalized. All new modules remain uncompiled; accepted258 is unchanged.
+
+
+## Current rank-three and nine-tail continuation (v8)
+
+P196 remains **UNDECIDED**. Accepted lane **258** and the frozen 15-module/full18 native closure are unchanged. All modules below are source candidates, excluded from the verified source tree.
+
+- First-family rank-three pair: complete51-node/35-edge certificate cuts17 of18 P5 candidates. The actual24 extension preserves the entire parent and SAME j/J,k/K,p/P; P5=[15,7,6,4,9], K5=[6,13,13,10,14], J5=[13,7,8,2,9], P grows, K=P+1 and L=P+5. Under the existing current-six guards exactly two correlated sixth rows remain. Author303+24, independent review active.
+- Current-six width17 candidate: full24 and direct6, independent292+24. SAME J12 center gives two H13 words whose exact actual successors force current coefficient5 or13 rather than14.
+- Third six-prefix pair: independent1766+25 validates251 complete rank nodes and six SAME M/S pairs; its parent319+22 review is reused.
+- Third nine-tail pair: full8/24, complete189-node/rank9 earlier-prefix cuts and finite induction on SAME V remove S5=9. Five correlated M/S/V triples remain. Author1303+23, independent review pending.
+
+Complete source, literal imported audits, actual mathematical data, executable checkers, whole input parts, and reproduction manifests are in [the current checkpoint](../CurrentSixRankThreeAndNineTail/README.md). The separate six-node obstruction for the final two first-family P6 words is in progress; it is not admitted by this checkpoint.
