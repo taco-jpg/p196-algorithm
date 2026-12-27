@@ -1,0 +1,320 @@
+    def test_37_forward_official_same_object_metadata_only(self):
+        manifest = C.strict_json((HERE / "RESTORATION.json").read_bytes())
+        pins = {
+            "FORWARD_OFFICIAL_ORIGINALS_API.json": C.FORWARD_OFFICIAL_API_PIN,
+            "FORWARD_PROVENANCE_BINDING.json": C.FORWARD_PROVENANCE_BINDING,
+            "FORWARD_PROVENANCE_REVIEW.json": C.FORWARD_PROVENANCE_REVIEW,
+            **C.FORWARD_OFFICIAL_METADATA_BINDINGS,
+        }
+        self.assertEqual(len(pins), 8)
+        self.assertEqual(len(C.FORWARD_OFFICIAL_METADATA_BINDINGS), 5)
+        raw_docs, docs = {}, {}
+        for filename, pin in pins.items():
+            self.assertEqual(Path(filename).name, filename)
+            raw = (HERE / filename).read_bytes()
+            C.verify_bytes(raw, pin, "fixture exact official Forward metadata " + filename)
+            raw_docs[filename] = raw
+            docs[filename] = C.strict_json(raw)
+        api_name = "FORWARD_OFFICIAL_ORIGINALS_API.json"
+        api = docs[api_name]
+        batch = api["batches"]["forward_official"]
+        result_name = batch["result_file"]
+        auth_name = batch["authentication_file"]
+        objects_name = batch["object_inventory_file"]
+        publication_name = batch["publication_file"]
+        forward_module = "P196.W20ScalarT240.ActualPrefixForward"
+        self.assertEqual(list(C.SELECTED_FORWARD_OFFICIAL_MODULES), [forward_module])
+        self.assertEqual(api["counts"], {
+            "batches": 1, "historical_subjects": 1, "selected_subjects": 1,
+            "metadata_files": 5, "historical_axiom_reports": 3, "selected_axiom_reports": 3})
+        self.assertEqual(api["historical_original_row"], C.HISTORICAL_FORWARD_ROW)
+        self.assertEqual(api["historical_qualified_forward_original"],
+                         manifest["qualified_forward_original"])
+        self.assertEqual(docs[auth_name]["checks"], {"total": 576, "passed": 576, "failed": 0})
+        self.assertEqual(docs[result_name]["historical_object_comparison"]["status"], "MATCH")
+        self.assertEqual(docs[result_name]["historical_object_comparison"]["historical_raw_object"],
+                         docs[result_name]["historical_object_comparison"]["new_official_raw_object"])
+        before = copy.deepcopy((manifest, docs))
+        original_bytes = dict(raw_docs)
+        calls = []
+
+        def invoke(current_manifest, current_docs, label, semantic_only=False, overlap=False,
+                   corrupt_file=None):
+            # The real pin verifier is used for the positive case and byte-corruption case.
+            # Semantic negatives separately mock only that already-checked byte gate.
+            gate = self.root / ("forward-gate-" + label)
+            output = self.root / ("forward-output-" + label)
+            gate.mkdir()
+            output.mkdir()
+            payloads = {}
+            for filename in pins:
+                payload = (json.dumps(current_docs[filename], sort_keys=True) + "\n").encode() \
+                    if semantic_only else raw_docs[filename]
+                if filename == corrupt_file:
+                    payload += b" "
+                payloads[filename] = payload
+                (gate / filename).write_bytes(payload)
+
+            def semantic_pin_gate(data, expected, identity):
+                self.assertIsInstance(data, bytes)
+                self.assertIn(expected, list(pins.values()))
+                self.assertIsInstance(identity, str)
+                calls.append((label, identity, expected))
+            with ExitStack() as local:
+                if semantic_only:
+                    local.enter_context(mock.patch.object(C, "verify_bytes", side_effect=semantic_pin_gate))
+                if overlap:
+                    local.enter_context(mock.patch.object(
+                        C, "SUBJECTS", tuple(C.SUBJECTS) + ((forward_module, "0"*40),)))
+                value = C.authenticate_forward_official_originals(current_manifest, gate, output)
+            self.assertEqual({name: (gate / name).read_bytes() for name in pins}, payloads)
+            return value, output, payloads
+
+        with ExitStack() as denied:
+            for helper in ("git_blob", "api_json", "bounded_gzip", "decode_object",
+                           "copy_original", "read_foundation_tar", "run_process", "download_toolchain"):
+                denied.enter_context(mock.patch.object(
+                    C, helper, side_effect=AssertionError("metadata fixture forbids " + helper)))
+            denied.enter_context(mock.patch.object(
+                C.urllib.request, "urlopen", side_effect=AssertionError("no real network")))
+            denied.enter_context(mock.patch.object(
+                C.subprocess, "Popen", side_effect=AssertionError("no subprocess")))
+            receipt, output, payloads = invoke(manifest, docs, "positive")
+            selected = api["original_objects"][0]
+            expected = {
+                "schema": "p196-head25-thirteen-cover-forward-official-authentication-v1",
+                "status": "EXACT_ONE_OFFICIAL_FORWARD_METADATA_ROW_AUTHENTICATED_RAW_VERIFICATION_PENDING",
+                "api": C.FORWARD_OFFICIAL_API_PIN,
+                "metadata_bindings": C.FORWARD_OFFICIAL_METADATA_BINDINGS,
+                "objects": [{
+                    "module": forward_module, "source": selected["source"], "object": selected["object"],
+                    "transport": selected["transport"], "original_execution": selected["original_execution"],
+                    "printed_axioms": selected["printed_axioms"], "batch": "forward_official",
+                    "raw_decode_and_identity_verification": "REQUIRED_BEFORE_INSTALL"}],
+                "historical_batch_subjects": 1, "selected_originals": 1,
+                "new_compile_count": 0, "old_proof_replays": 0,
+                "raw_decode_and_identity_verification": "REQUIRED_BEFORE_INSTALL",
+                "canonical_acceptance": False, "ledger_adoption": False}
+            self.assertEqual(receipt, expected)
+            self.assertEqual(C.strict_json(
+                (output / "FORWARD_OFFICIAL_ORIGINAL_AUTHENTICATION.json").read_bytes()), expected)
+            retained = output / "forward-official-original-metadata"
+            self.assertEqual(sorted(p.name for p in retained.iterdir()), sorted(pins))
+            self.assertEqual({name: (retained / name).read_bytes() for name in pins}, payloads)
+            self.assertEqual(sorted(p.name for p in output.iterdir()), [
+                "FORWARD_OFFICIAL_ORIGINAL_AUTHENTICATION.json", "forward-official-original-metadata"])
+            self.assertEqual((manifest, docs), before)
+            self.assertEqual(raw_docs, original_bytes)
+            # A second baseline checks that the semantic-gate mock alone changes no outcome.
+            semantic_receipt, _, _ = invoke(copy.deepcopy(manifest), copy.deepcopy(docs),
+                                           "semantic-baseline", semantic_only=True)
+            self.assertEqual(semantic_receipt, expected)
+            self.assertEqual(len([x for x in calls if x[0] == "semantic-baseline"]), 8)
+            with self.assertRaises(RuntimeError):
+                invoke(manifest, docs, "raw-pin-corruption", corrupt_file=auth_name)
+            with self.assertRaises(RuntimeError):
+                invoke(manifest, docs, "subject-overlap", overlap=True)
+            variants = (
+                "manifest_api", "manifest_bindings", "manifest_selection", "api_schema", "api_status",
+                "api_count", "api_raw_claim", "api_compile", "api_replay", "api_payload", "api_canonical",
+                "api_ledger", "api_selection", "api_metadata", "api_batch_set", "api_contract",
+                "manifest_rows", "manifest_history", "historical_row", "historical_qualification",
+                "duplicate_original", "current_row", "binding_historical", "binding_current",
+                "binding_identity", "binding_rewrite", "binding_adoption", "review_status",
+                "review_candidate", "review_source", "review_raw", "review_compressed",
+                "review_failed", "review_rewrite", "batch_modules", "batch_run", "result_schema",
+                "result_scope", "result_activation", "result_native", "result_replay",
+                "result_acquisition", "toolchain", "auth_identity", "locator_identity", "locator_pin",
+                "success_set", "auth_status", "auth_checks", "auth_qualification",
+                "auth_historical", "comparison_status", "comparison_object", "comparison_adoption",
+                "axiom_count", "duplicate_locator", "process_returncode", "process_limit",
+                "process_cost", "process_thread", "process_module", "forbidden_axiom",
+                "duplicate_axiom", "authentication_raw", "authentication_stdout",
+                "locator_compressed", "locator_promotion", "selected_transport",
+                "publication_commit", "publication_reference", "publication_tree", "publication_parent",
+                "publication_post_ref", "publication_status")
+            self.assertEqual(len(variants), 74)
+            for name in variants:
+                bm, bd = copy.deepcopy((manifest, docs))
+                ba = bd[api_name]
+                bb = ba["batches"]["forward_official"]
+                br = bd[result_name]
+                bh = bd[auth_name]
+                bl = bd[objects_name]
+                bp = bd[publication_name]
+                binding = bd["FORWARD_PROVENANCE_BINDING.json"]
+                review = bd["FORWARD_PROVENANCE_REVIEW.json"]
+                subject = br["subjects"][0]
+                auth_subject = bh["subject"]
+                located = bl["objects"][0]
+                if name == "manifest_api":
+                    bm["forward_official_originals_api"]["sha256"] = "0"*64
+                elif name == "manifest_bindings":
+                    bm["forward_official_metadata_bindings"].pop(auth_name)
+                elif name == "manifest_selection":
+                    bm["selected_forward_official_modules"] = []
+                elif name == "api_schema":
+                    ba["schema"] = "synthetic-invalid"
+                elif name == "api_status":
+                    ba["status"] = "RAW_ALREADY_INSTALLED"
+                elif name == "api_count":
+                    ba["counts"]["selected_subjects"] = 2
+                elif name == "api_raw_claim":
+                    ba["raw_verification_completed"] = True
+                elif name in ("api_compile", "api_replay", "api_payload"):
+                    key = {"api_compile": "new_source_compiles", "api_replay": "old_proof_replays",
+                           "api_payload": "original_payload_actions"}[name]
+                    ba[key] = 1
+                elif name in ("api_canonical", "api_ledger"):
+                    ba["canonical_acceptance" if name == "api_canonical" else "ledger_adoption"] = True
+                elif name == "api_selection":
+                    ba["selected_modules"] = []
+                elif name == "api_metadata":
+                    ba["metadata_bindings"].pop(auth_name)
+                elif name == "api_batch_set":
+                    ba["batches"]["unexpected"] = copy.deepcopy(bb)
+                elif name == "api_contract":
+                    ba["batch_contracts"]["forward_official"]["subject_count"] = 2
+                elif name == "manifest_rows":
+                    bm["forward_official_originals"] = []
+                elif name == "manifest_history":
+                    bm["prior_forward_official_verifications"] = {}
+                elif name == "historical_row":
+                    ba["historical_original_row"]["qualification"] = "PROMOTED"
+                elif name == "historical_qualification":
+                    ba["historical_qualified_forward_original"]["original_status"] = "PROMOTED"
+                elif name == "duplicate_original":
+                    ba["original_objects"].append(copy.deepcopy(ba["original_objects"][0]))
+                    bm["forward_official_originals"] = copy.deepcopy(ba["original_objects"])
+                elif name == "current_row":
+                    next(r for r in bm["original_objects"] if r["module"] == forward_module)["qualification"] = "PROMOTED"
+                elif name == "binding_historical":
+                    binding["historical_original_row"]["qualification"] = "PROMOTED"
+                elif name == "binding_current":
+                    binding["current_official_original_row"]["qualification"] = "PROMOTED"
+                elif name == "binding_identity":
+                    binding["evidence"]["source_and_raw_identity_equal"] = False
+                elif name == "binding_rewrite":
+                    binding["binding_rules"]["historical_records_rewritten"] = True
+                elif name == "binding_adoption":
+                    binding["binding_rules"]["automatic_global_adoption"] = True
+                elif name == "review_status":
+                    review["status"] = "UNREVIEWED"
+                elif name == "review_candidate":
+                    review["candidate"] = "0"*40
+                elif name in ("review_source", "review_raw", "review_compressed"):
+                    key = {"review_source": "exact_source", "review_raw": "exact_raw",
+                           "review_compressed": "exact_compressed"}[name]
+                    review[key]["sha256"] = "0"*64
+                elif name == "review_failed":
+                    review["failed"] = 1
+                elif name == "review_rewrite":
+                    review["historical_records_rewritten"] = True
+                elif name == "batch_modules":
+                    bb["modules"] = []
+                    bm["prior_forward_official_verifications"] = copy.deepcopy(ba["batches"])
+                elif name == "batch_run":
+                    bb["original_run"]["run_id"] += 1
+                    bm["prior_forward_official_verifications"] = copy.deepcopy(ba["batches"])
+                elif name == "result_schema":
+                    br["schema"] = "invalid"
+                elif name == "result_scope":
+                    br["restored_original_count"] += 1
+                elif name == "result_activation":
+                    br["activation"]["ready_only_inverse"] = False
+                elif name == "result_native":
+                    br["native_invocations"] = 2
+                elif name == "result_replay":
+                    br["old_proof_replays"] = 1
+                elif name == "result_acquisition":
+                    br["original_actions_artifact_downloads"] = 1
+                elif name == "toolchain":
+                    br["toolchain"]["asset_id"] += 1
+                    bb["original_toolchain"] = copy.deepcopy(br["toolchain"])
+                    bm["prior_forward_official_verifications"] = copy.deepcopy(ba["batches"])
+                elif name == "auth_identity":
+                    bh["identity"]["job_id"] += 1
+                elif name == "locator_identity":
+                    bl["original_run"]["run_id"] += 1
+                elif name == "locator_pin":
+                    bl["source_result"]["sha256"] = "0"*64
+                elif name == "success_set":
+                    br["successful_subjects"] = []
+                elif name == "auth_status":
+                    bh["status"] = "RAW_INSTALLED"
+                elif name == "auth_checks":
+                    bh["checks"]["failed"] = 1
+                elif name == "auth_qualification":
+                    bh["qualification"]["automatic_downstream_adoption"] = True
+                elif name == "auth_historical":
+                    bh["historical_diagnostic"]["history"]["original_row"]["qualification"] = "PROMOTED"
+                elif name == "comparison_status":
+                    br["historical_object_comparison"]["status"] = "DIFFERENT"
+                    bh["historical_object_comparison"] = copy.deepcopy(br["historical_object_comparison"])
+                elif name == "comparison_object":
+                    br["historical_object_comparison"]["new_official_raw_object"]["sha256"] = "0"*64
+                    bh["historical_object_comparison"] = copy.deepcopy(br["historical_object_comparison"])
+                elif name == "comparison_adoption":
+                    br["historical_object_comparison"]["automatic_downstream_adoption"] = True
+                    bh["historical_object_comparison"] = copy.deepcopy(br["historical_object_comparison"])
+                elif name == "axiom_count":
+                    subject["axioms"].pop()
+                    bb["original_subjects"] = copy.deepcopy(br["subjects"])
+                    bm["prior_forward_official_verifications"] = copy.deepcopy(ba["batches"])
+                elif name == "duplicate_locator":
+                    bl["objects"].append(copy.deepcopy(located))
+                elif name in ("process_returncode", "process_limit", "process_cost",
+                              "process_thread", "process_module"):
+                    process = subject["execution"]
+                    if name == "process_returncode":
+                        process["returncode"] = 1
+                    elif name == "process_limit":
+                        process["address_space_limit_bytes"] += 1
+                    elif name == "process_cost":
+                        process["elapsed_seconds"] = 1201
+                    elif name == "process_thread":
+                        process["command"][1] = "-j2"
+                    else:
+                        process["command"][-1] = "P196/Wrong.lean"
+                    bb["original_subjects"] = copy.deepcopy(br["subjects"])
+                    bm["prior_forward_official_verifications"] = copy.deepcopy(ba["batches"])
+                elif name == "forbidden_axiom":
+                    subject["axioms"][0]["axioms"] = ["sorryAx"]
+                    bb["original_subjects"] = copy.deepcopy(br["subjects"])
+                    bm["prior_forward_official_verifications"] = copy.deepcopy(ba["batches"])
+                elif name == "duplicate_axiom":
+                    subject["axioms"][1]["declaration"] = subject["axioms"][0]["declaration"]
+                    bb["original_subjects"] = copy.deepcopy(br["subjects"])
+                    bm["prior_forward_official_verifications"] = copy.deepcopy(ba["batches"])
+                elif name == "authentication_raw":
+                    auth_subject["raw_object_declared"]["sha256"] = "0"*64
+                elif name == "authentication_stdout":
+                    auth_subject["stdout"]["sha256"] = "0"*64
+                elif name == "locator_compressed":
+                    located["compressed"]["sha256"] = "0"*64
+                elif name == "locator_promotion":
+                    located["canonical_acceptance"] = True
+                elif name == "selected_transport":
+                    ba["original_objects"][0]["transport"]["pin"]["sha256"] = "0"*64
+                    bm["forward_official_originals"] = copy.deepcopy(ba["original_objects"])
+                    bm["original_objects"] = [copy.deepcopy(ba["original_objects"][0])
+                        if r["module"] == forward_module else r for r in bm["original_objects"]]
+                    binding["current_official_original_row"] = copy.deepcopy(ba["original_objects"][0])
+                    review["exact_compressed"] = copy.deepcopy(ba["original_objects"][0]["transport"]["pin"])
+                elif name == "publication_commit":
+                    bp["commit"] = "0"*40
+                elif name == "publication_reference":
+                    bp["reference"] = "refs/heads/synthetic-unapproved"
+                elif name == "publication_tree":
+                    bp["tree"] = "0"*40
+                elif name == "publication_parent":
+                    bp["sole_parent"] = "0"*40
+                elif name == "publication_post_ref":
+                    bp["post_reference"]["object"]["sha"] = "0"*40
+                else:
+                    bp["status"] = "UNPUBLISHED"
+                with self.subTest(official_forward=name), self.assertRaises(RuntimeError):
+                    invoke(bm, bd, "semantic-" + name, semantic_only=True)
+            self.assertEqual((manifest, docs), before)
+            self.assertEqual(raw_docs, original_bytes)
+
