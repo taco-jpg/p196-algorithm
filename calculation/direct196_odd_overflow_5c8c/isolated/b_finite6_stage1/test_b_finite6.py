@@ -59,6 +59,8 @@ class BFiniteSixControls(unittest.TestCase):
         cls.utility = load(cls.policy["utility_path"],"finite8_unchanged_action_utility")
         cls.restorer = load(CONTROL+"/restore_three.py","b_finite6_original_three_test")
         cls.descriptor = cls.restorer.load_descriptor(cls.root,cls.common,cls.policy)
+        cls.resumer = load(CONTROL+"/resume_four.py","b_finite6_original_four_test")
+        cls.original_four = cls.resumer.load_descriptor(cls.root,cls.common,cls.policy)
         with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as directory:
             cls.common.verify(cls.root,Path(directory),cls.policy_path,cls.policy)
         cls.original_policy = cls.common.old_policy(cls.root)
@@ -317,7 +319,7 @@ class BFiniteSixControls(unittest.TestCase):
 
 
     def boundary(self,metadata=None,environment=None,existing=None):
-        t=self.descriptor["transport"]
+        t=self.original_four["transport"]
         # Explicit synthetic API records containing only the validated fields.
         meta={"artifact":{"id":t["artifact_id"],"name":t["artifact_name"],
               "size_in_bytes":t["artifact_bytes"],"digest":"sha256:"+t["artifact_sha256"],
@@ -353,8 +355,8 @@ class BFiniteSixControls(unittest.TestCase):
                         side_effect=AssertionError("no copy before complete authentication")) as copied:
                     expected=ValueError if metadata or environment or existing else IntakeBoundaryReached
                     with self.assertRaises(expected):
-                        self.restorer.restore(self.root,out,self.common,self.policy,
-                                              self.descriptor,reader,self.utility)
+                        self.resumer.acquire_originals(self.root,out,self.common,self.policy,
+                                                       self.original_four,reader,self.utility)
                     copied.assert_not_called()
         return reader,urls
 
@@ -378,6 +380,21 @@ class BFiniteSixControls(unittest.TestCase):
         self.assertEqual(record["historical_current_restoration_records"],
                          self.descriptor["current_restoration_records"])
         self.assertEqual(record["origins"],self.descriptor["original_contract_origins"])
+        outer=self.resumer.restoration_fields(self.policy,self.original_four)
+        self.assertEqual(outer["source_commit"],os.environ["GITHUB_SHA"])
+        self.assertEqual(outer["run_id"],os.environ["GITHUB_RUN_ID"])
+        self.assertEqual(outer["policy_sha256"],os.environ["PINS_SHA256"])
+        self.assertEqual(outer["fresh_modules"],self.policy["target_order"][4:])
+        self.assertEqual((outer["fresh_actions"],outer["fresh_mathematical_assertions"]),(8,6))
+        self.assertEqual((outer["original_actions_reused"],outer["original_mathematical_assertions"]),(16,10))
+        self.assertEqual((outer["accepted_inputs"],outer["ready_context_after_install"],
+                          outer["complete_context"]),(334,338,340))
+        self.assertEqual(outer["origins"],self.original_four["original_contract_origins"])
+        self.assertEqual(outer["current_child_plan"]["fresh_modules"],record["fresh_modules"])
+        self.assertEqual((outer["current_child_plan"]["fresh_actions"],
+                          outer["current_child_plan"]["fresh_mathematical_assertions"]),(24,16))
+        self.assertEqual(outer["current_child_plan"]["interpretation"],
+                         "RETAINED_LEGACY_G_PLAN_NOT_CURRENT_FRESH_CREDIT")
         self.assertIs(record["historical_child_plans_retained"],True)
         self.assertIs(record["new_acceptance_claimed"],False)
         for key in ("original_actions_repeated","prior_finite8_actions_repeated",
@@ -401,7 +418,7 @@ class BFiniteSixControls(unittest.TestCase):
     def test_prepare_authenticates_all_original_contracts_before_payload(self):
         text=inspect.getsource(self.prepare.prepare)
         self.assertLess(text.index("common.verify("),text.index("common.original_inputs("))
-        self.assertLess(text.index("restorer.restore("),text.index('payload = out/"payload"'))
+        self.assertLess(text.index("resumer.acquire_originals("),text.index('payload = out/"payload"'))
         self.assertLess(text.index("bindings == original334"),text.index('payload = out/"payload"'))
         self.assertLess(text.index('payload = out/"payload"'),text.index("common.copy_exact("))
         self.assertIn("dict(finite_locations,**three_locations)",text)
@@ -421,6 +438,22 @@ class BFiniteSixControls(unittest.TestCase):
         self.assertLess(restore.index("common.verify("),restore.index("fetch_current_metadata("))
         self.assertLess(restore.index("cache_names ="),restore.index("fetch_current_metadata("))
         self.assertLess(restore.index("validate_all("),restore.index("common.atomic("))
+        outer=inspect.getsource(self.resumer.validate_all)
+        self.assertIn("previous.validate_all(",outer)
+        self.assertIn("validate_original_contract(",outer)
+        self.assertIn("validate_original_context(",outer)
+        self.assertNotIn("common.copy_exact(",outer)
+        acquire=inspect.getsource(self.resumer.acquire_originals)
+        self.assertLess(acquire.index("common.verify("),acquire.index("fetch_current_metadata("))
+        self.assertLess(acquire.index("cache_names ="),acquire.index("fetch_current_metadata("))
+        self.assertLess(acquire.index("validate_all("),acquire.index("common.atomic("))
+        install=inspect.getsource(self.resumer.install_original_targets)
+        self.assertLess(install.index("validate_restored("),install.index("common.copy_exact("))
+        self.assertLess(install.index('"exact334 object inventory before original-four copies"'),
+                        install.index("common.copy_exact("))
+        self.assertLess(install.index('"all four current sources and full audits match originals before copying"'),
+                        install.index("common.copy_exact("))
+        self.assertIn("validate_installed(",install)
 
     def test_nested_carriers_are_authenticated_before_metadata_and_not_reacquired(self):
         seed=inspect.getsource(self.restorer.seed_nested)
@@ -433,25 +466,38 @@ class BFiniteSixControls(unittest.TestCase):
         self.assertIn('cache_names = (CACHE,two.CACHE,one.CACHE,eight.CACHE)',restore)
         self.assertIn('out/eight.CACHE/"original/original_four/original.zip"',restore)
         self.assertIn('out/eight.CACHE/"prior_four"',restore)
+        acquire=inspect.getsource(self.resumer.acquire_originals)
+        self.assertEqual(acquire.count("previous.seed_nested("),4)
+        self.assertEqual(inspect.getsource(self.resumer).count('"/zip"'),1)
+        self.assertIn("cache_names = (CACHE, previous.CACHE, two.CACHE, one.CACHE, eight.CACHE)",acquire)
+        self.assertNotIn("previous.restore(",acquire)
+        self.assertNotIn("one.acquire(",acquire)
+        self.assertNotIn("two.acquire(",acquire)
+        self.assertNotIn("eight.restore(",acquire)
 
     def test_original334_preload_precedes_every_fresh_action(self):
         text=(self.root/CONTROL/"run.py").read_text()
         self.assertLess(text.index("restorer.validate_restored("),text.index("fixed_files ="))
+        self.assertLess(text.index("resumer.install_original_targets("),text.index("fixed_files ="))
         self.assertLess(text.index("ready = dict(accepted)"),text.index("        check_inputs({})"))
+        self.assertLess(text.index("ready[name] = dict(targets[name],object_sha256=completed[name])"),
+                        text.index("        check_inputs({})"))
         self.assertIn("accepted == original334",text)
-        self.assertIn("completed = {}",text)
+        self.assertNotIn("completed = {}",text)
+        self.assertIn("len(ready) == 338 and set(completed) == set(original_modules)",text)
         self.assertIn('config = {"modules":ready,"targets":{name:b},"target_order":[name]}',text)
         self.assertLess(text.index("for index,name in enumerate(order):"),text.index("node.mkdir("))
-        self.assertNotIn("if name in restored",text)
-        self.assertNotIn("if name in original_modules",text)
-        self.assertIn('record["fresh_action_count"] = 24',text)
+        self.assertLess(text.index("if name in original_modules:"),text.index("node.mkdir("))
+        self.assertLess(text.index('                continue'),text.index('            record["active_target"]'))
+        self.assertIn('record["fresh_action_count"] = 8',text)
+        self.assertIn('"original_G_actions_reused":16,"original_G_actions_repeated":0',text)
         self.assertIn('"original_b_finite3_actions_repeated":0',text)
 
     def test_acceptance_requires_six_complete_actions_and_exact340_objects(self):
         text=(self.root/CONTROL/"accept.py").read_text()
         for token in ("inputs==original334==verified_inputs and len(inputs)==334",
                       "actual_objects==expected_objects and len(actual_objects)==340",
-                      "actions_seen==24",'len(actions)==4',
+                      "actions_seen==8 and original_actions_seen==16",'len(actions)==4',
                       '"complete_object_context":340','"native_targets":6',
                       '"new_mathematical_endpoints":16'):
             self.assertIn(token,text)
@@ -460,10 +506,14 @@ class BFiniteSixControls(unittest.TestCase):
         self.assertIn('"original_b_finite3_contracts_reused":3',text)
         self.assertIn('"original_b_finite3_actions_reused":12',text)
         self.assertIn('"reused_input_actions":44',text)
+        self.assertIn("resumer.validate_installed(",text)
+        self.assertIn("if name in original_modules:",text)
+        self.assertIn('"original_G_contracts_reused":4,"original_G_actions_reused":16',text)
+        self.assertIn('"original_four_restoration_sha256"',text)
 
     def test_current_workflow_orders_all_fixtures_before_any_acquisition(self):
         text=(self.root/WORKFLOW).read_text()
-        for name in ("test_b_finite6.py","test_historical_contracts.py","test_original_three.py"):
+        for name in ("test_b_finite6.py","test_historical_contracts.py","test_original_three.py","test_original_four.py"):
             command='python3 -B "$CONTROL/'+name+'"'
             self.assertEqual(text.count(command),1)
             self.assertLess(text.index(command),text.index('python3 -B tools/verify.py --rules-only'))
@@ -488,9 +538,10 @@ class BFiniteSixControls(unittest.TestCase):
         self.assertIs(prerequisite["historical_F_admission_repeated"],False)
         self.assertEqual(prerequisite["fresh_control_command"]["test_count"],MAIN_TEST_COUNT)
         self.assertEqual(prerequisite["fresh_historical_contract_command"]["test_count"],1320)
-        self.assertEqual(prerequisite["required_command_count"],26)
+        self.assertEqual(prerequisite["required_command_count"],27)
         self.assertEqual(prerequisite["required_test_count"],
-            4332+MAIN_TEST_COUNT+1320+prerequisite["fresh_original_three_command"]["test_count"])
+            4332+MAIN_TEST_COUNT+1320+prerequisite["fresh_original_three_command"]["test_count"]+
+            prerequisite["fresh_original_four_command"]["test_count"])
 
     def test_historical_adapter_rejects_a_current_policy_substitution(self):
         path=CONTROL+"/historical_f_contract_fixtures.py"
@@ -522,7 +573,11 @@ class BFiniteSixControls(unittest.TestCase):
         self.assertEqual(inventory["selected_order"],self.policy["target_order"])
         self.assertEqual((inventory["accepted_original_context"],inventory["complete_context"]),(334,340))
         self.assertEqual((inventory["new_mathematical_modules"],inventory["full_type_assertions"],
-                          inventory["fresh_action_count"]),(6,16,24))
+                          inventory["fresh_action_count"]),(6,16,8))
+        self.assertEqual((inventory["fresh_mathematical_modules"],inventory["fresh_full_type_assertions"]),
+                         (2,6))
+        self.assertEqual((inventory["reused_mathematical_modules"],inventory["reused_full_type_assertions"],
+                          inventory["reused_action_count"]),(4,10,16))
         self.assertEqual(inventory["accepted_Y_source_sha256"],
             self.descriptor["source_targets"]["P196.Direct196Overflow.BGrowingYEightObstruction"]["source_sha256"])
         self.assertEqual(len(inventory["selected"]),6)
@@ -534,7 +589,7 @@ class BFiniteSixControls(unittest.TestCase):
             self.assertEqual(item["endpoints"],binding["endpoints"])
             self.assertEqual(item["source_api_review"]["status"],"SOURCE_ONLY_PEER_COMPLETE")
 
-MAIN_TEST_COUNT = 266
+MAIN_TEST_COUNT = 292
 
 def install_mutation(case):
     def test(self):

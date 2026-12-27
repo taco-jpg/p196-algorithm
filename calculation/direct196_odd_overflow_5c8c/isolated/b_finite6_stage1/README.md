@@ -1,56 +1,71 @@
-# G: six finite B modules over 334 original inputs
+# G continuation: four original contracts and two fresh targets
 
-Status: authored and unexecuted. This source packet does not claim a Python fixture result, a Lean result, a kernel replay result, or a solution of P196. Only the exact reviewed candidate may be activated after fresh ownership, policy, ref, run, concurrency and current AGENTS checks.
+Status: the original first four G contracts are preserved and independently reviewed. This continuation candidate is authored and unexecuted. It does not yet claim a fixture result, a new Lean result, a kernel replay result, final340 acceptance, or a solution of P196.
 
-## Fixed new scope
+## Fixed six-module cohort
 
-| Module | Complete mathematical assertions | Immutable source checkpoint |
+| Module | Complete assertions | Current treatment |
 | --- | ---: | --- |
-| `BNinthGrowthRelation` | 3 | `6482843d1888568f8375a4b676e3f8a312bc6381` |
-| `BTenthNoGrowthPrefix` | 2 | `3dd219b5dfa5953900def33793231628a1247538` |
-| `BEleventhGrowthRelation` | 3 | `4c85dc2aef619254fd8c201d9205904620ade6ce` |
-| `BGrowingYThirteenObstruction` | 2 | `2e5e4e7ed7f00f92a78b3ef1cb6c629f660e6a2a` |
-| `BShortReturnObstructions` | 4 | `4a49ef94842d60b01273ed173eedc81ee9452c36` |
-| `BThirteenGrowthRelation` | 2 | `ce3ae39b1e094e723e1acfaf692353931d54c60e` |
+| BNinthGrowthRelation | 3 | Reuse the complete original contract |
+| BTenthNoGrowthPrefix | 2 | Reuse the complete original contract |
+| BEleventhGrowthRelation | 3 | Reuse the complete original contract |
+| BGrowingYThirteenObstruction | 2 | Reuse the complete original contract |
+| BShortReturnObstructions | 4 | Run the selected proof-only memory repair |
+| BThirteenGrowthRelation | 2 | Run the unchanged, previously unattempted source |
 
-The six selected source bodies and all six complete audits are copied byte-for-byte from those checkpoints. Their independent source/API receipts are pinned in `source_inventory.json`; those receipts provide no native credit. The order is topological. There are sixteen mathematical assertions, six full audits and twenty-four fresh proof actions. No definition-support target, old theorem revalidation, original-history attachment, Finite110, or newer finite source joins this scope.
+The cumulative cohort remains six modules, sixteen mathematical assertions, six complete audits and twenty-four proof actions. This attempt executes only Short and Thirteen: two modules, six complete assertions and eight actions. The other four modules, ten assertions and sixteen actions are reused with their whole original records and objects.
 
-## Original inputs and current acceptance boundary
+The original G run was 52075205974, job161018927794, at dfb46641e52ecfbe3f65cea02e8706f614f1d66e. It passed 6234 prerequisite tests and all four phases for each of the first four targets. Short failed during strict compilation with the 30-byte out-of-memory diagnostic; Thirteen was not attempted. The original whole execution remains FAILED_INCOMPLETE and has no final acceptance.
 
-The input context contains the unchanged original 323 modules, the eight completed finite modules, and the completed BFive/W/Y modules. The exact 334-module import graph is preserved as a prefix of the complete 340-module graph. All new module names are absent from the accepted input set.
+The exact original-four custody descriptor is at d91d554624f8ac26befceff4d7941376076d4bf0, under verification/b_finite6_original_four_completed/original_four.json. Its independent custody review is 18099bb26b58aeb40538fb7f84c6461b09d3c1e1, with 671 checks and sixteen assessments. The exact descriptor is installed separately as original_four.json. Source-origin paths and installation paths are distinct in source_inventory.json.
 
-The BFive/W/Y descriptor is the corrected immutable original-three record at `9ffb9fa8db6621fde90f0c510d2c33710bdf3a91`, reviewed independently at `08fb1a40554882aa579e4e1becc719cde03beeb2` with 611 checks and twelve source assessments. It retains three original contracts, fifteen mathematical assertions and twelve original actions. The finite-eight record retains seven mathematical modules/full19 plus one definitions module/API2/zero theorem credit and thirty-two original actions. Those forty-four input actions are reused without execution. The much earlier original323 authority remains intact and is independently reconstructed by the unchanged validators.
+The selected Short repair is 1d1681dd4909ddf8118452641c8a1acd0c2c0d13, source SHA256 0d3a1a7a24814b7cbbec6a17aa958cdba026f8dfb2d387ef4c27676fa47b547b. It adds a private duplicate-removing evaluator with a proved membership bridge, preserving all four public statements, the complete full4 audit, imports, source options and resource limits. Independent source review e459f326f3058a3aee578eb59b5c63d714f4ff4b passed59 checks. That source review makes no new native or resource-success claim. Thirteen retains its exact ce3ae39b1e094e723e1acfaf692353931d54c60e source and full2 audit.
 
-The accepted Y source is `bd1dcae9f9a182c17a8ca5b1aa8e34c0db2ebf9677220237f0d232e86414640b`, from its actual successful original run. It supersedes the pending Y source noted by the earlier six-module inventory. W uses its successful `e472b2f5…` source. No source peer or inventory is treated as an original object acceptance.
+## Original334, ready338 and final340
 
-## Original-three restoration
+The base input dictionary remains the exact original323 plus the eight completed finite modules and the three completed BFive/W/Y modules. Their original forty-four finite/F proof actions remain reused. The eight-module provenance retains its definitions-only module with two API checks and zero theorem credit.
 
-The new restorer authenticates the outer completed-three carrier and its nested original-two, original-one, original-eight and original-four carriers. Only the outer completed-three ZIP is requested anew; the nested ZIP bytes are authenticated and materialized from that carrier. Fresh read-only artifact/run/job metadata checks remain for all four transport layers.
+The complete graph remains 340 modules. Before any fresh action, the new adapter restores the four passed G objects and whole target records, producing ready338. The first four global indices are skipped before node creation or action dispatch. Fresh Short and Thirteen retain global indices04 and05, while each unchanged one-target utility invocation retains local target-0.json, AuditTarget0.lean and phase0 names.
 
-The unchanged F pure contract validators receive the exact historical F policy. They do not receive a substituted current policy or a fabricated event identity. G retains its own real branch, repository, attempt, policy hash and checkout checks. The old helper installation/admission routes are not reused as current G routes.
+The final accepter requires exact334 base bindings, all four original contracts, both fresh four-action contracts, the unchanged complete graph and exactly340 objects. It separates the sixteen reused G actions from eight fresh actions. It neither credits an original source peer as execution nor promotes the historical failed whole run to acceptance.
 
-All four compact-cache paths must be absent before the first request. All original sources, objects, receipts, action logs, full audits, nested provenance and the complete 334 bindings are validated before G creates its payload or copies any accepted object. Three historical F current-restoration contexts remain original evidence; G writes a separate current restoration envelope with its six/full16/24 accounting. The three unavailable producer API raw hashes remain explicitly unavailable.
+## Single outer acquisition and complete validation
 
-The original314 validator and original36/FullHigh preparation retain their existing interfaces and provenance. They acquire and validate existing objects once; they do not rebuild accepted proofs. Only selected new sources and audits are copied after all accepted input checks pass.
+The original-four carrier is the successful compact artifact from transport run52080660898/job161036344463: artifact17963504034, 1659148 bytes, SHA256 24e4e89156860743606239f929b3de3f7e0a6dfe70a122ac721e8a41d3274d2e. It contains56 original text members, four passed objects and the opaque original-three ZIP, with separate transporter receipt/API metadata.
 
-## Fixture boundary
+Only this outer ZIP is requested by the continuation adapter. The nested three, two, one, eight and four carriers are reused from its authenticated bytes. Existing read-only metadata checks remain for each transport layer; the old base334 acquisition protocol remains unchanged. No accepted proof is compiled or replayed again.
 
-The actual G workflow runs twenty-three unchanged, context-independent C commands containing 4332 tests under their genuine retained C policy. The original D4716, E5243 and F5828 whole-suite outcomes remain historical.
+All five compact-cache paths must be absent before the first request: original_g_four, original_three, original_two, original_one and original_eight. The adapter validates all fifteen finite/F/G contracts, source/audit/log/object joins, original whole leaves, runtime identities, nested provenance and base334 authority before preparing any payload object copy. Before installing the four G objects it additionally requires the exact334 object root and all four destination/source/audit checks. All four contracts are authenticated before the first G-object copy.
 
-G runs a new control suite with 266 authored cases. It checks the real G event identity, current policy and program pins, all six exact sources/full audits, the complete340 graph, stale-cache rejection, transport metadata rejection, restoration-before-copy ordering, unchanged resources and the four-action acceptance boundary.
+The unchanged restore_three.py helper and reuse_three policy retain their historical six-target/full16/24 plan. The new current outer record explicitly labels that child plan as retained history and owns the two-target/full6/eight-action continuation. Both current records use the genuine current checkout, run ID and policy digest. Original historical current-restoration bytes remain inside the original custody. No event identity or live policy is rewritten.
 
-The exact historical pure-contract adapter contains 1320 cases: 730 original-eight, 258 BFive and 332 W cases. It preserves those pure assertions with an explicitly authenticated historical F context. Fifty old current-context cases are individually listed in `historical_exclusion_replacements.json` and mapped to real G checks. Old fixture setup functions and their event/policy rereads are not executed. No GITHUB_REF_NAME rewriting occurs.
+## Authored prerequisite boundary
 
-A separate new original-three suite contains 316 authored cases: nineteen static checks, 258 genuine mutations, twenty-seven text corruptions, three text-shape rejections and nine synthetic member-name rejections. It checks the Y contract, whole inherited BFive/W records, three current historical restoration contexts and original334 authority. The actual G total is 6234 authored tests across twenty-six commands: 4332 unchanged C, 266 current G, 1320 historical pure-contract and 316 original-three cases. These exact declarations are recorded in `prerequisites.json`. All authored counts require actual CI execution before they become results. Fixtures receive no original objects and request no archives or proof actions.
+The native workflow declares27 prerequisite commands and6891 tests:
 
-## Native and acceptance contract
+| Suite | Commands | Authored tests |
+| --- | ---: | ---: |
+| Unchanged context-independent C fixtures | 23 | 4332 |
+| Current G admission, scope, ordering and acceptance controls | 1 | 292 |
+| Exact historical F pure-contract assertions | 1 | 1320 |
+| Original-three contract fixtures, with explicit child/current plans | 1 | 316 |
+| Original-four contract and restoration fixtures | 1 | 631 |
 
-The actual new workflow is `.github/workflows/research-direct196-b-finite6-native.yml`, selected only by `ci/direct196-b-finite6-stage1-72dd1406-5c8c105226cc`. The old F native workflow remains manual and unchanged; the old output transporter returns to its exact manual form. The native concurrency group is unchanged and cancellation remains disabled.
+The new original-four suite contains590 exact original negative vectors, thirty current-runtime restoration field mutations and eleven positive cases. Each original negative case first validates its genuine baseline outside the rejection context. It reads only pinned original text fixtures; it receives no objects or archives and performs no acquisition or proof action.
 
-Every new target uses the unchanged one-target utility: strict warning-as-error compilation, official same-object replay, imported endpoint/axiom audit, and its exact complete-type/axiom audit. Global target indices remain 0–5 while each one-target invocation retains local `target-0.json` and `AuditTarget0.lean`. Accepted input modules receive no actions.
+The current control suite retains all fifty replacements for old F current-context tests. It adds exact resume-four policy mutations and the outer stale-cache rejection. The existing316 original-three cases remain present, including all historical contracts and child-plan assertions; their new outer-plan checks distinguish current2/full6/eight from historical6/full16/24.
 
-Lean4.19, the compiler and official checker identities, one CPU, one thread, 8 GiB, and 1200 seconds CPU/wall per proof action remain fixed. The six selected sources retain their existing maxHeartbeats5000000 and maxRecDepth100000 options. The allowed axiom set is unchanged.
+Historical D4716, E5243, F5828 and originalG6234 outcomes remain historical. The current6891 declarations require genuine CI execution. All prerequisites and protected rules run before any original acquisition. No GITHUB_REF_NAME rewriting or old-suite setup substitution occurs.
 
-The runner snapshots original source/object/program/protected bytes, requires the complete object root before each action, and records the first actual failure without advancing later targets. The final accepter requires all six complete contracts, twenty-four successful fresh actions, unchanged originals and exactly 340 objects. Acceptance is exclusive and never overwrites an earlier result. Canonical build/replay state, native ledgers, traces and the unfinished Stage1 proof scope remain separate.
+## Native and workflow boundary
 
-No original actions have been replayed while preparing this packet. P196 remains undecided.
+The only selected native branch is:
+ci/direct196-b-finite6-resume4-d91d5546-5c8c105226cc
+
+The native output directory remains b-finite6-stage-isolated, preserving every original absolute command and log path. The output transporter returns to its exact retained manual form. Native concurrency and disabled cancellation remain unchanged.
+
+Each fresh target receives strict warning-as-error compilation, official same-object replay, imported endpoint/axiom audit and its exact complete-type/axiom audit. Lean4.19, compiler/checker identities, one CPU/thread, 8 GiB and1200 seconds CPU/wall per action remain fixed. Existing source options maxHeartbeats5000000 and maxRecDepth100000 remain unchanged. No option or resource escalation is part of this continuation.
+
+The runner snapshots programs, original sources/objects, audits, historical receipts and restored target-node files. It stops at the first actual fresh failure and records that boundary without advancing later targets. Acceptance is exclusive and cannot overwrite an existing result. Canonical build/replay state, native ledgers, traces and the unfinished Stage1 cohort remain separate.
+
+P196 remains undecided.

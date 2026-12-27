@@ -140,8 +140,10 @@ def intake_record(policy,bindings,counts):
         "status":"EXACT_ORIGINAL_INPUTS_PREPARED_NO_LEAN",
         "source_commit":os.environ["GITHUB_SHA"],"policy_sha256":os.environ["PINS_SHA256"],
         "accepted_inputs":334,"accepted_provenance_counts":counts,"parsed_closure_count":340,
-        "fresh_source_targets":6,"full_type_assertions":16,"fresh_full_type_assertions":16,
-        "fresh_actions":24,"new_mathematical_modules":6,"new_definition_support_modules":0,
+        "fresh_source_targets":2,"full_type_assertions":16,"fresh_full_type_assertions":6,
+        "fresh_actions":8,"new_mathematical_modules":6,"new_definition_support_modules":0,
+        "original_G_four_contracts":4,"original_G_actions_reused":16,
+        "original_G_full_assertions":10,"original_G_actions_repeated":0,
         "definition_signature_checks":0,"stage1_target_objects_restored":0,
         "selected_original_finite8_modules":8,"original_finite8_actions_reused":32,
         "original_finite8_actions_repeated":0,"original_finite8_mathematical_assertions":19,
@@ -172,6 +174,11 @@ def validate_prepared_inputs(root,out,policy):
     descriptor = restorer.load_descriptor(root,common,policy)
     finite8,finite_locations,three,three_locations,original323,original334 = restorer.validate_restored(
         root,out,common,policy,descriptor,utility)
+    resumer = common.load(root,CONTROL+"/resume_four.py",
+        policy["program_sha256"][CONTROL+"/resume_four.py"],"b_finite6_original_four_validator")
+    original_four = resumer.load_descriptor(root,common,policy)
+    four_base,_,_ = resumer.validate_restored(root,out,common,policy,original_four,utility)
+    require(four_base[-1] == original334, "same334 authority and all four original G contracts")
     bindings,counts = selections(root,policy,common,accepted,prior,external,finite8,three)
     require(bindings == original334 and
             {n:b for n,b in bindings.items() if n not in finite8 and n not in three} == original323 and
@@ -231,8 +238,11 @@ def prepare(root,out,policy_path,policy,raw):
     restorer = common.load(root,CONTROL+"/restore_three.py",
         policy["program_sha256"][CONTROL+"/restore_three.py"],"b_finite6_original_three_preparation")
     descriptor = restorer.load_descriptor(root,common,policy)
-    finite8,finite_locations,three,three_locations,original323,original334 = restorer.restore(
-        root,out,common,policy,descriptor,reader,utility)
+    resumer = common.load(root,CONTROL+"/resume_four.py",
+        policy["program_sha256"][CONTROL+"/resume_four.py"],"b_finite6_original_four_preparation")
+    original_four = resumer.load_descriptor(root,common,policy)
+    finite8,finite_locations,three,three_locations,original323,original334 = resumer.acquire_originals(
+        root,out,common,policy,original_four,reader,utility)
     bindings,counts = selections(root,policy,common,accepted,prior,external,finite8,three)
     require(bindings == original334 and
             {n:b for n,b in bindings.items() if n not in finite8 and n not in three} == original323,

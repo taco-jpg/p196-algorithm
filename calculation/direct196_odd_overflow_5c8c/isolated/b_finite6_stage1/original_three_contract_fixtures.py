@@ -68,6 +68,10 @@ def _read_context(root, policy, common, restorer):
     _need(policy["reuse_three"]["descriptor_sha256"] == DESCRIPTOR_SHA256,
           "exact original-three authority")
     descriptor = restorer.load_descriptor(root, common, policy)
+    outer_path = common.CONTROL + "/resume_four.py"
+    resumer = common.load(root, outer_path, policy["program_sha256"][outer_path],
+                          "original_three_current_outer_four")
+    original_four = resumer.load_descriptor(root, common, policy)
     historical_common, historical, eight, one, two, d8, d1, d2, previous = \
         restorer.historical_helpers(root, common, policy)
     _need(policy["retained_b_finite3"]["policy_sha256"] == HISTORICAL_POLICY_SHA256,
@@ -144,6 +148,7 @@ def _read_context(root, policy, common, restorer):
         return common.pinned(root, path, policy["program_sha256"][path]).read_text()
 
     return SimpleNamespace(root=root, policy=policy, common=common, restorer=restorer,
+        resumer=resumer, original_four=original_four,
         descriptor=descriptor, historical=historical, historical_common=historical_common,
         eight=eight, one=one, two=two, d8=d8, d1=d1, d2=d2, previous=previous,
         utility=utility, texts=texts, records=records, source_map=source_map,
@@ -389,6 +394,20 @@ class OriginalThreeContracts(unittest.TestCase):
         self.assertEqual(result["historical_current_restoration_records"], before)
         self.assertEqual(c.descriptor["current_restoration_records"], before)
         self.assertEqual(result["origins"], c.descriptor["original_contract_origins"])
+        outer = c.resumer.restoration_fields(c.policy, c.original_four)
+        self.assertEqual(outer["source_commit"], observed["GITHUB_SHA"])
+        self.assertEqual(outer["run_id"], observed["GITHUB_RUN_ID"])
+        self.assertEqual(outer["policy_sha256"], observed["PINS_SHA256"])
+        self.assertEqual((len(outer["fresh_modules"]), outer["fresh_actions"],
+                          outer["fresh_mathematical_assertions"]), (2, 8, 6))
+        self.assertEqual((outer["original_actions_reused"],
+                          outer["original_mathematical_assertions"]), (16, 10))
+        self.assertEqual(outer["ready_context_after_install"], 338)
+        self.assertEqual(outer["current_child_plan"]["fresh_modules"], result["fresh_modules"])
+        self.assertEqual((outer["current_child_plan"]["fresh_actions"],
+                          outer["current_child_plan"]["fresh_mathematical_assertions"]), (24, 16))
+        self.assertEqual(outer["current_child_plan"]["interpretation"],
+                         "RETAINED_LEGACY_G_PLAN_NOT_CURRENT_FRESH_CREDIT")
         self.assertFalse(result["new_acceptance_claimed"])
         self.assertEqual((result["Lean_invocations"], result["ledger_writes"],
                           result["nested_archive_acquisitions"]), (0, 0, 0))
@@ -419,9 +438,10 @@ class OriginalThreeContracts(unittest.TestCase):
         fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
                   and node.name == "prepare")
         source = ast.get_source_segment(c.prepare_source, fn)
-        self.assertEqual(source.count("restorer.restore("), 1)
+        self.assertEqual(source.count("resumer.acquire_originals("), 1)
+        self.assertNotIn("restorer.restore(", source)
         self.assertIn("bindings == original334", source)
-        self.assertLess(source.index("restorer.restore("), source.index("common.copy_exact("))
+        self.assertLess(source.index("resumer.acquire_originals("), source.index("common.copy_exact("))
         self.assertLess(source.index("bindings == original334"), source.index("common.copy_exact("))
 
     def test_runner_revalidates_original_context_before_object_inventory(self):
@@ -430,6 +450,10 @@ class OriginalThreeContracts(unittest.TestCase):
         self.assertLess(c.run_source.index("restorer.validate_restored("),
                         c.run_source.index('for path in (payload/"lib").rglob("*")'))
         self.assertLess(c.run_source.index("accepted == original334"),
+                        c.run_source.index("        check_inputs({})"))
+        self.assertLess(c.run_source.index("resumer.install_original_targets("),
+                        c.run_source.index("fixed_files ="))
+        self.assertLess(c.run_source.index("ready[name] = dict(targets[name],object_sha256=completed[name])"),
                         c.run_source.index("        check_inputs({})"))
 
 
@@ -562,7 +586,9 @@ def load_suite(root, policy, common, restorer):
         "descriptor_sha256": DESCRIPTOR_SHA256,
         "historical_F_policy_sha256": HISTORICAL_POLICY_SHA256,
         "original_context": 331, "restored_original_context": 334,
-        "fresh_G_modules": 6, "fresh_G_actions": 24, "fresh_G_full_assertions": 16,
+        "fresh_G_modules": 2, "fresh_G_actions": 8, "fresh_G_full_assertions": 6,
+        "legacy_G_child_planned_modules": 6, "legacy_G_child_planned_actions": 24,
+        "legacy_G_child_planned_full_assertions": 16,
         "complete_G_context": 340, "actual_environment_preserved": True,
         "original_success_API_vectors": "derived identities, not raw response bytes",
         "original_archive_or_object_access": False, "native_actions": 0,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Require six new four-action contracts over334 authenticated original inputs."""
+"""Require four original and two fresh G contracts over334 unchanged original inputs."""
 import argparse, hashlib, importlib.util, json, os, sys
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -35,8 +35,15 @@ def main():
     descriptor=restorer.load_descriptor(root,common,p)
     finite8,finite_locations,three,three_locations,original323,original334=restorer.validate_restored(
         root,out,common,p,descriptor,utility)
+    resumer=common.load(root,CONTROL+"/resume_four.py",p["program_sha256"][CONTROL+"/resume_four.py"],
+                         "b_finite6_original_four_accept")
+    original_four=resumer.load_descriptor(root,common,p)
+    four_base,_,_=resumer.validate_installed(root,out,common,p,original_four,utility)
+    need(four_base[-1]==original334,"same334 originals in the complete four-target restoration")
+    original_modules=list(resumer.COMPLETED)
     original_origins={name:binding["original_origin"] for name,binding in finite8.items()}
-    all_origins=dict(original_origins,**descriptor["original_contract_origins"])
+    all_origins=dict(original_origins,**descriptor["original_contract_origins"],
+                     **original_four["original_contract_origins"])
     provenance=common.load(root,CONTROL+"/prepare.py",p["program_sha256"][CONTROL+"/prepare.py"],
                            "b_finite6_accept_original_provenance")
     verified_inputs,verified_counts=provenance.validate_prepared_inputs(root,out,p)
@@ -44,12 +51,12 @@ def main():
         "source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
         "run_attempt":1,"policy_sha256":os.environ["PINS_SHA256"],
         "completed_targets":order,"completed_full_type_audits":order,
-        "fresh_native_modules":order,"reused_native_modules":[],
+        "fresh_native_modules":order[4:],"reused_native_modules":original_modules,
         "reused_input_native_modules":list(finite8)+list(three),
-        "fresh_native_targets":6,"reused_native_targets":0,
-        "fresh_full_type_audit_count":6,"reused_full_type_audit_count":0,
-        "fresh_mathematical_module_count":6,"fresh_mathematical_endpoint_count":16,
-        "reused_mathematical_module_count":0,"reused_mathematical_endpoint_count":0,
+        "fresh_native_targets":2,"reused_native_targets":4,
+        "fresh_full_type_audit_count":2,"reused_full_type_audit_count":4,
+        "fresh_mathematical_module_count":2,"fresh_mathematical_endpoint_count":6,
+        "reused_mathematical_module_count":4,"reused_mathematical_endpoint_count":10,
         "reused_definition_signature_check_count":0,
         "original_finite8_input_contracts":8,"original_finite8_mathematical_assertions":19,
         "original_finite8_definition_signatures":2,"original_finite8_definition_theorem_credit":0,
@@ -64,16 +71,18 @@ def main():
         "zero_endpoint_support_import_audit_count":0,"definition_support_audit_count":0,
         "preserved_stage1":p["retained_stage1"],"stage1_target_objects_restored":0,
         "preserved_finite8":p["retained_finite8"],"preserved_b_finite3":p["retained_b_finite3"],
-        "original_completed_actions_reused":44,"original_actions_repeated":0,
+        "original_completed_actions_reused":60,"original_actions_repeated":0,
+        "original_G_actions_reused":16,"original_G_actions_repeated":0,
         "original_finite8_actions_reused":32,"original_b_finite3_actions_reused":12,
         "original_b_finite3_actions_repeated":0,"reused_contract_origins":all_origins,
         "reused_mixed_phase_origins":{},
         "original_three_restoration_sha256":digest(out/"original_three/restoration.json"),
+        "original_four_restoration_sha256":digest(out/resumer.CACHE/"restoration.json"),
         "accepted_inputs":334,"accepted_provenance_counts":p["expected_provenance_counts"],
         "canonical_full_gate_pass":False,"p196_status":"UNDECIDED",
         "accepted_dependency_compilation":False,"accepted_dependency_replay":False,
-        "native_ledger_entries_created":False,"fresh_action_count":24,"reused_action_count":0,
-        "reused_input_action_count":44}, "complete six-new scope and current native identity")
+        "native_ledger_entries_created":False,"fresh_action_count":8,"reused_action_count":16,
+        "reused_input_action_count":44}, "complete mixed six-target scope and current native identity")
     need(set(r["targets"])==set(order) and len(r["targets"])==6,"exact six new target records")
     need(digest(out/"accepted323_inputs.json")==ACCEPTED_INPUTS_SHA256 and len(original323)==323 and
          inputs==original334==verified_inputs and len(inputs)==334 and
@@ -90,9 +99,19 @@ def main():
     expected_objects={b["object"]:b["object_sha256"] for b in inputs.values()}
     for name,b in inputs.items():
         need(digest(payload/b["source"])==b["source_sha256"],"unchanged original source: "+name)
-    actions_seen=0
+    actions_seen,original_actions_seen=0,0
     for index,name in enumerate(order):
         b,leaf=p["targets"][name],r["targets"][name]
+        if name in original_modules:
+            need(index<4 and common.exact_json(leaf,original_four["original_global_bindings"][name]),
+                 "whole original G leaf preserved without new execution credit")
+            need(leaf["source_sha256"]==b["source_sha256"] and
+                 leaf["full_type_audit_sha256"]==b["audit_sha256"] and
+                 leaf["object_sha256"]==original_four["object_pins"][name]["sha256"],
+                 "original source, full audit and exact object remain selected")
+            expected_objects[b["object"]]=leaf["object_sha256"]
+            original_actions_seen+=4
+            continue
         short=name.rsplit(".",1)[1]
         node=out/"targets"/(str(index).zfill(2)+"_"+short)
         expected_receipt=(node/"execution.json").relative_to(out).as_posix()
@@ -156,7 +175,8 @@ def main():
             actual_objects[path.relative_to(payload).as_posix()]=digest(path)
     need(actual_objects==expected_objects and len(actual_objects)==340,
          "complete334 original inputs plus exactly six new objects")
-    need(actions_seen==24,"twenty-four fresh successful actions and zero original proof replay")
+    need(actions_seen==8 and original_actions_seen==16,
+         "eight fresh and sixteen original actions with zero accepted proof replay")
     rules=common.jread(Path(args.rules).resolve())
     need(rules["phases"]["rules"]["status"]=="passed" and
          all(rules["phases"][k]["status"]=="not-run" for k in ("build","kernel_replay","axioms")),
@@ -167,9 +187,10 @@ def main():
         "source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
         "policy_sha256":os.environ["PINS_SHA256"],"execution_sha256":digest(out/"execution.json"),
         "accepted_inputs":334,"complete_object_context":340,"native_targets":6,
-        "fresh_actions":24,"reused_actions":0,"reused_input_actions":44,
-        "fresh_native_targets":6,"reused_native_targets":0,
-        "fresh_mathematical_modules":6,"fresh_mathematical_endpoints":16,
+        "fresh_actions":8,"reused_actions":16,"reused_input_actions":44,
+        "fresh_native_targets":2,"reused_native_targets":4,
+        "fresh_mathematical_modules":2,"fresh_mathematical_endpoints":6,
+        "reused_mathematical_modules":4,"reused_mathematical_endpoints":10,
         "new_mathematical_modules":6,"new_mathematical_endpoints":16,
         "new_definition_support_modules":0,"definition_signature_checks":0,"full_type_audits":6,
         "original_finite8_contracts_reused":8,"original_finite8_actions_reused":32,
@@ -179,6 +200,10 @@ def main():
         "original_b_finite3_mathematical_assertions":15,
         "original_b_finite3_origins":descriptor["original_contract_origins"],
         "original_three_restoration_sha256":digest(out/"original_three/restoration.json"),
+        "original_G_contracts_reused":4,"original_G_actions_reused":16,
+        "original_G_mathematical_assertions":10,"original_G_actions_repeated":0,
+        "original_G_origins":original_four["original_contract_origins"],
+        "original_four_restoration_sha256":digest(out/resumer.CACHE/"restoration.json"),
         "canonical_full_gate_pass":False,"p196_status":"UNDECIDED",
         "original_input_actions_repeated":0,"stage1_original_actions_repeated":0,
         "stage1_complete_originals_preserved":23,"stage1_status":"FAILED_INCOMPLETE",

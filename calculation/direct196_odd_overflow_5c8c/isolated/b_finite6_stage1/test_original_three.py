@@ -28,8 +28,10 @@ def main():
     expected={"authored_cases":316,"constructed_cases":316,"executed_by_loader":0,
               "static_cases":19,"mutation_cases":258,"text_corruption_cases":27,
               "text_shape_cases":3,"archive_name_cases":9,"original_context":331,
-              "restored_original_context":334,"fresh_G_modules":6,"fresh_G_actions":24,
-              "fresh_G_full_assertions":16,"complete_G_context":340,"native_actions":0}
+              "restored_original_context":334,"fresh_G_modules":2,"fresh_G_actions":8,
+              "fresh_G_full_assertions":6,"legacy_G_child_planned_modules":6,
+              "legacy_G_child_planned_actions":24,"legacy_G_child_planned_full_assertions":16,
+              "complete_G_context":340,"native_actions":0}
     if suite.countTestCases()!=316 or any(metadata.get(key)!=value for key,value in expected.items()):
         raise AssertionError("complete exact original-three fixture inventory")
     if metadata["actual_environment_preserved"] is not True or metadata["active_admission_owned_by_caller"] is not True:
