@@ -1,0 +1,18 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(here,n),"utf8");
+const evaluate=n=>new Function("return ("+read(n)+")")();
+const H=evaluate("hash_factory.js")(read("streaming_digests.js"),read("hash_text.js"));
+const samePin=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+const manifest=JSON.parse(read("INPUT_MANIFEST.json"));
+const whole=manifest.parts.map(p=>{const t=read(p.path);if(!samePin(H(t),p))throw Error("Input part pin");return t;}).join("");
+if(!samePin(H(whole),manifest.whole))throw Error("Whole input pin");
+const I=JSON.parse(whole),C=evaluate("check_review.js")(I,H);
+if(C.checks_failed!==0||JSON.stringify(C)!==JSON.stringify(JSON.parse(read("INDEPENDENT_CHECKS.json"))))throw Error("Current review result mismatch");
+const R=JSON.parse(read("COMBINED_REVIEW.json")),K=evaluate("check_contract.js")(R,C,I,H);
+if(K.checks_failed!==0||JSON.stringify(K)!==JSON.stringify(JSON.parse(read("CONTRACT_CHECKS.json"))))throw Error("Report contract mismatch");
+const f=new Function("return ("+I.records["author/verify_repair.js"].content+")")(),A=f(JSON.parse(I.records["author/REPAIR_INPUT.json"].content));
+if(A.failed!==0||JSON.stringify(A)!==JSON.stringify(JSON.parse(read("AUTHOR_STRUCTURAL_REPRODUCTION.json"))))throw Error("Author structural result mismatch");
+process.stdout.write(JSON.stringify({status:"PASS",independent:C.checks_passed,contract:K.checks_passed,failed:0,author_structural_separate:A.passed,author_semantic_separate:10,input_pin:H(whole),source_pin:I.records.current_source.pin,audit_pin:I.records.original_audit.pin,qualification:"Complete static source/API reconstruction only. No Lean, original log, accepted proof replay, scalar census, opaque payload or ref operation."})+"\n");
