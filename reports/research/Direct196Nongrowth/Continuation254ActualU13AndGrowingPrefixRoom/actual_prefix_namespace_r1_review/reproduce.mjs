@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+const d=path.dirname(new URL(import.meta.url).pathname);
+const I=JSON.parse(fs.readFileSync(path.join(d,'INPUTS.json'),'utf8'));
+const review=new Function(fs.readFileSync(path.join(d,'review.js'),'utf8'))();
+const out=JSON.stringify(review(I),null,2)+'\n';
+if(out!==fs.readFileSync(path.join(d,'REVIEW.json'),'utf8'))throw new Error('Whole independent report differs');
+const r=JSON.parse(out),b=Buffer.from(out);
+const receipt={schema:'p196-data-only-whole-report-replay-v1',node:process.version,report:{bytes:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex'),git_blob:crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob '+b.length+'\0'),b])).digest('hex')},passed:r.passed,findings:r.findings_count,whole_report_exact:true,native:0,provider_originals:0,refs:0};
+fs.writeFileSync(path.join(d,'LOCAL_REPRODUCTION.json'),JSON.stringify(receipt,null,2)+'\n');
+console.log(JSON.stringify(receipt));
