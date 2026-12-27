@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Require31 new four-action contracts over335 authenticated original inputs."""
+"""Require three unchanged original J contracts and28 fresh contracts over335 base inputs."""
 import argparse, hashlib, importlib.util, json, os, sys
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -30,15 +30,19 @@ def main():
     runtime=common.jread(out/"runtime.json")
     order=p["target_order"]
     utility=common.load(root,p["utility_path"],p["utility_sha256"],"b_odd_gap_eleven_accept_unchanged_utility")
-    restorer=common.load(root,CONTROL+"/restore_i.py",p["program_sha256"][CONTROL+"/restore_i.py"],
-                         "b_odd_gap_eleven_original_i_accept")
+    restorer=common.load(root,CONTROL+"/restore_j_three.py",p["program_sha256"][CONTROL+"/restore_j_three.py"],
+                         "b_odd_gap_eleven_original_j_three_accept")
     descriptor=restorer.load_descriptor(root,common,p)
     finite8,finite_locations,three,three_locations,original_i,i_locations,original323,original335=restorer.validate_restored(
         root,out,common,p,descriptor,utility)
     original_origins={name:binding["original_origin"] for name,binding in finite8.items()}
     original_three_origins={name:binding["original_origin"] for name,binding in three.items()}
-    original_i_origins=descriptor["original_contract_origins"]
-    all_origins=dict(original_origins,**original_three_origins,**original_i_origins)
+    original_i_origins=descriptor["prior_i"]["original_contract_origins"]
+    original_j_origins=descriptor["original_contract_origins"]
+    original_modules=p["reuse_j_three"]["completed_modules"]
+    need(original_modules==order[:3] and len(original_modules)==3,
+         "exact original J prefix3")
+    all_origins=dict(original_origins,**original_three_origins,**original_i_origins,**original_j_origins)
     provenance=common.load(root,CONTROL+"/prepare.py",p["program_sha256"][CONTROL+"/prepare.py"],
                            "b_odd_gap_eleven_accept_original_provenance")
     verified_inputs,verified_counts=provenance.validate_prepared_inputs(root,out,p)
@@ -46,18 +50,19 @@ def main():
         "source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
         "run_attempt":1,"policy_sha256":os.environ["PINS_SHA256"],"target_order":order,
         "completed_targets":order,"completed_full_type_audits":order,
-        "fresh_native_modules":order,"reused_native_modules":[],
+        "fresh_native_modules":order[3:],"reused_native_modules":order[:3],
         "reused_input_native_modules":list(finite8)+list(three)+list(original_i),
-        "fresh_native_targets":31,"reused_native_targets":0,
-        "fresh_full_type_audit_count":31,"reused_full_type_audit_count":0,
-        "fresh_mathematical_module_count":30,"fresh_mathematical_endpoint_count":98,
+        "fresh_native_targets":28,"reused_native_targets":3,
+        "fresh_full_type_audit_count":28,"reused_full_type_audit_count":3,
+        "fresh_mathematical_module_count":27,"fresh_mathematical_endpoint_count":92,
         "fresh_definition_support_module_count":1,"fresh_definition_signature_check_count":3,
-        "reused_mathematical_module_count":0,"reused_mathematical_endpoint_count":0,
+        "reused_mathematical_module_count":3,"reused_mathematical_endpoint_count":6,
         "reused_definition_signature_check_count":0,
         "original_finite8_input_contracts":8,"original_finite8_mathematical_assertions":19,
         "original_finite8_definition_signatures":2,"original_finite8_definition_theorem_credit":0,
         "original_b_finite3_input_contracts":3,"original_b_finite3_mathematical_assertions":15,
         "original_i_input_contracts":1,"original_i_mathematical_assertions":2,
+        "original_j_target_contracts":3,"original_j_mathematical_assertions":6,
         "new_mathematical_targets":p["new_mathematical_modules"],
         "new_definition_targets":p["new_definition_support_modules"],
         "new_mathematical_module_count":30,"new_mathematical_endpoint_count":98,
@@ -70,20 +75,24 @@ def main():
         "zero_endpoint_support_import_audit_count":1,"definition_support_audit_count":1,
         "preserved_stage1":p["retained_stage1"],"stage1_target_objects_restored":0,
         "preserved_finite8":p["retained_finite8"],"preserved_b_finite3":p["retained_b_finite3"],
-        "preserved_i":p["retained_i"],
-        "original_completed_actions_reused":48,"original_actions_repeated":0,
+        "preserved_i":p["retained_i"],"preserved_j":p["retained_j"],
+        "original_completed_actions_reused":60,"original_actions_repeated":0,
+        "original_j_actions_reused":12,"original_j_actions_repeated":0,
         "original_finite8_actions_reused":32,"original_b_finite3_actions_reused":12,
         "original_b_finite3_actions_repeated":0,"original_i_actions_reused":4,
         "original_i_actions_repeated":0,"reused_contract_origins":all_origins,
         "reused_mixed_phase_origins":{},
         "original_three_restoration_sha256":digest(out/"original_three/restoration.json"),
         "original_i_restoration_sha256":digest(out/"original_i/restoration.json"),
-        "accepted_inputs":335,"accepted_provenance_counts":p["expected_provenance_counts"],
+        "original_j_three_restoration_sha256":digest(out/"original_j_three/restoration.json"),
+        "accepted_inputs":335,"ready_inputs":338,"accepted_provenance_counts":p["expected_provenance_counts"],
         "canonical_full_gate_pass":False,"p196_status":"UNDECIDED",
         "accepted_dependency_compilation":False,"accepted_dependency_replay":False,
-        "native_ledger_entries_created":False,"fresh_action_count":124,"reused_action_count":0,
+        "native_ledger_entries_created":False,"fresh_action_count":112,"reused_action_count":12,
         "reused_input_action_count":48}, "complete31 scope and current native identity")
-    need(set(r["targets"])==set(order) and len(r["targets"])==31,"exact31 new target records")
+    need(set(r["targets"])==set(order) and len(r["targets"])==31,"exact31 cumulative target records")
+    need(all(common.exact_json(r["targets"][name],descriptor["original_global_bindings"][name])
+             for name in original_modules), "whole original J target bindings remain unchanged")
     need(digest(out/"accepted323_inputs.json")==ACCEPTED_INPUTS_SHA256 and len(original323)==323 and
          inputs==original335==verified_inputs and len(inputs)==335 and
          verified_counts==p["expected_provenance_counts"] and
@@ -99,7 +108,7 @@ def main():
     expected_objects={b["object"]:b["object_sha256"] for b in inputs.values()}
     for name,b in inputs.items():
         need(digest(payload/b["source"])==b["source_sha256"],"unchanged original source: "+name)
-    actions_seen=0
+    actions_seen=fresh_actions_seen=reused_actions_seen=0
     for index,name in enumerate(order):
         b,leaf=p["targets"][name],r["targets"][name]
         short=name.rsplit(".",1)[1]
@@ -147,6 +156,10 @@ def main():
             need(log.is_file() and not log.is_symlink() and digest(log)==action["log_sha256"] and
                  len(action["cpu_affinity"])==1,"original log identity and one CPU")
             actions_seen+=1
+            if name in original_modules:
+                reused_actions_seen+=1
+            else:
+                fresh_actions_seen+=1
         expected_audit=("import "+name+"\n"+"".join("#print axioms "+e+"\n" for e in b["endpoints"])).encode()
         need((node/"AuditTarget0.lean").read_bytes()==expected_audit and
              target["audit_source_sha256"]==hashlib.sha256(expected_audit).hexdigest(),
@@ -165,7 +178,8 @@ def main():
             actual_objects[path.relative_to(payload).as_posix()]=digest(path)
     need(actual_objects==expected_objects and len(actual_objects)==366,
          "complete335 original inputs plus exactly31 new objects")
-    need(actions_seen==124,"124 fresh successful actions and zero original proof replay")
+    need(actions_seen==124 and fresh_actions_seen==112 and reused_actions_seen==12,
+         "112 fresh actions plus12 unchanged original J actions; zero original proof replay")
     rules=common.jread(Path(args.rules).resolve())
     need(rules["phases"]["rules"]["status"]=="passed" and
          all(rules["phases"][k]["status"]=="not-run" for k in ("build","kernel_replay","axioms")),
@@ -175,10 +189,12 @@ def main():
     result={"schema":"p196.b-odd-gap-eleven-isolated-acceptance.v1","status":"ISOLATED_ACCEPTANCE",
         "source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
         "policy_sha256":os.environ["PINS_SHA256"],"execution_sha256":digest(out/"execution.json"),
-        "accepted_inputs":335,"complete_object_context":366,"native_targets":31,
-        "fresh_actions":124,"reused_actions":0,"reused_input_actions":48,
-        "fresh_native_targets":31,"reused_native_targets":0,
-        "fresh_mathematical_modules":30,"fresh_mathematical_endpoints":98,
+        "accepted_inputs":335,"ready_inputs":338,"complete_object_context":366,"native_targets":31,
+        "fresh_actions":112,"reused_actions":12,"reused_input_actions":48,
+        "fresh_native_targets":28,"reused_native_targets":3,
+        "fresh_mathematical_modules":27,"fresh_mathematical_endpoints":92,
+        "reused_mathematical_modules":3,"reused_mathematical_endpoints":6,
+        "fresh_full_type_audits":28,"reused_full_type_audits":3,
         "fresh_definition_support_modules":1,"fresh_definition_signature_checks":3,
         "new_mathematical_modules":30,"new_mathematical_endpoints":98,
         "new_definition_support_modules":1,"definition_signature_checks":3,
@@ -192,13 +208,17 @@ def main():
         "original_b_finite3_origins":original_three_origins,
         "original_i_contracts_reused":1,"original_i_actions_reused":4,
         "original_i_mathematical_assertions":2,"original_i_origins":original_i_origins,
+        "original_j_contracts_reused":3,"original_j_actions_reused":12,
+        "original_j_mathematical_assertions":6,"original_j_origins":original_j_origins,
+        "original_j_global_status":"FAILED_INCOMPLETE",
         "original_three_restoration_sha256":digest(out/"original_three/restoration.json"),
         "original_i_restoration_sha256":digest(out/"original_i/restoration.json"),
+        "original_j_three_restoration_sha256":digest(out/"original_j_three/restoration.json"),
         "canonical_full_gate_pass":False,"p196_status":"UNDECIDED",
         "original_input_actions_repeated":0,"stage1_original_actions_repeated":0,
         "stage1_complete_originals_preserved":23,"stage1_status":"FAILED_INCOMPLETE",
         "prior_finite8_status":"ISOLATED_ACCEPTANCE","prior_b_finite3_status":"ISOLATED_ACCEPTANCE",
-        "prior_i_status":"ISOLATED_ACCEPTANCE"}
+        "prior_i_status":"ISOLATED_ACCEPTANCE","original_j_actions_repeated":0}
     need(not (out/"acceptance.json").exists(),"never replace an acceptance result")
     common.atomic(out/"acceptance.json",result)
     print(json.dumps(result,sort_keys=True),flush=True)

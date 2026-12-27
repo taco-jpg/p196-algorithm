@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage335 authenticated original inputs and31 new sources without Lean."""
+"""Authenticate335 base inputs and three original J contracts; stage31 sources without Lean."""
 import argparse, hashlib, importlib.util, json, os, re, sys
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -146,8 +146,13 @@ def intake_record(policy,bindings,counts):
         "status":"EXACT_ORIGINAL_INPUTS_PREPARED_NO_LEAN",
         "source_commit":os.environ["GITHUB_SHA"],"policy_sha256":os.environ["PINS_SHA256"],
         "accepted_inputs":335,"accepted_provenance_counts":counts,"parsed_closure_count":366,
-        "fresh_source_targets":31,"full_type_assertions":98,"fresh_full_type_assertions":98,
-        "fresh_actions":124,"new_mathematical_modules":30,"new_definition_support_modules":1,
+        "fresh_source_targets":28,"selected_source_targets":31,
+        "full_type_assertions":98,"fresh_full_type_assertions":92,
+        "fresh_actions":112,"new_mathematical_modules":27,"selected_mathematical_modules":30,
+        "new_definition_support_modules":1,
+        "authenticated_original_j_targets":3,"original_j_actions_reused":12,
+        "original_j_actions_repeated":0,"original_j_mathematical_assertions":6,
+        "planned_ready_object_context":338,
         "definition_signature_checks":3,"total_type_signature_and_theorem_assertions":101,
         "stage1_target_objects_restored":0,
         "selected_original_finite8_modules":8,"original_finite8_actions_reused":32,
@@ -158,7 +163,8 @@ def intake_record(policy,bindings,counts):
         "selected_original_i_modules":1,"original_i_actions_reused":4,
         "original_i_actions_repeated":0,"original_i_mathematical_assertions":2,
         "preserved_finite8":policy["retained_finite8"],"preserved_b_finite3":policy["retained_b_finite3"],
-        "preserved_i":policy["retained_i"],"preserved_stage1":policy["retained_stage1"],
+        "preserved_i":policy["retained_i"],"preserved_j":policy["retained_j"],
+        "preserved_stage1":policy["retained_stage1"],
         "selected_original314_modules":311,"selected_completed36_modules":11,
         "selected_external_original_modules":1,"authenticated_completed36_original_contracts":36,
         "authenticated_completed36_original_actions":144,"earlier_nine_original_actions":68,
@@ -176,15 +182,15 @@ def validate_prepared_inputs(root,out,policy):
     prior = completed.validate(root,out,policy,old,common)
     cfg = common.jread(common.pinned(root,policy["full_high_file"],policy["full_high_sha256"]))
     external = fullhigh.validate(root,out,cfg,original_runtime(out,policy,common),accepted,utility)
-    restorer = common.load(root,CONTROL+"/restore_i.py",
-        policy["program_sha256"][CONTROL+"/restore_i.py"],"b_odd_gap_eleven_original_i_validator")
+    restorer = common.load(root,CONTROL+"/restore_j_three.py",
+        policy["program_sha256"][CONTROL+"/restore_j_three.py"],"b_odd_gap_eleven_original_j_three_validator")
     descriptor = restorer.load_descriptor(root,common,policy)
     finite8,finite_locations,three,three_locations,original_i,i_locations,original323,original335 = restorer.validate_restored(
         root,out,common,policy,descriptor,utility)
     bindings,counts = selections(root,policy,common,accepted,prior,external,finite8,three,original_i)
     require(bindings == original335 and
             {n:b for n,b in bindings.items() if n not in finite8 and n not in three and n not in original_i} == original323 and
-            digest(out/"accepted323_inputs.json") == descriptor["accepted334"]["original323"]["sha256"] and
+            digest(out/"accepted323_inputs.json") == descriptor["accepted335"]["original323"]["sha256"] and
             common.jread(out/"accepted323_inputs.json") == original323,
             "unchanged raw323, eight whole bindings, three F contracts and one I contract")
     require(common.jread(out/"accepted_inputs.json") == bindings,
@@ -237,8 +243,8 @@ def prepare(root,out,policy_path,policy,raw):
     prior = completed.prepare(root,out,policy,old,reader,common)
     cfg = common.jread(common.pinned(root,policy["full_high_file"],policy["full_high_sha256"]))
     external = fullhigh.prepare(root,out,cfg,original_runtime(out,policy,common),accepted,reader,utility)
-    restorer = common.load(root,CONTROL+"/restore_i.py",
-        policy["program_sha256"][CONTROL+"/restore_i.py"],"b_odd_gap_eleven_original_i_preparation")
+    restorer = common.load(root,CONTROL+"/restore_j_three.py",
+        policy["program_sha256"][CONTROL+"/restore_j_three.py"],"b_odd_gap_eleven_original_j_three_preparation")
     descriptor = restorer.load_descriptor(root,common,policy)
     finite8,finite_locations,three,three_locations,original_i,i_locations,original323,original335 = restorer.restore(
         root,out,common,policy,descriptor,reader,utility)
@@ -261,14 +267,15 @@ def prepare(root,out,policy_path,policy,raw):
     binding = bindings["P196.Direct196Overflow.AZeroFullHighTrap"]
     for kind in ("source","object"):
         common.copy_exact(external[kind],payload/binding[kind],binding[kind+"_sha256"])
-    # All twelve original finite/F/I contracts passed before any such object is copied.
+    # All fifteen original finite/F/I/J contracts passed before any base object is copied.
+    # J target objects are installed separately in run.py after all source absence checks.
     locations = dict(finite_locations,**three_locations,**i_locations)
     for name in list(finite8)+list(three)+list(original_i):
         binding = bindings[name]
         for kind in ("source","object"):
             common.copy_exact(locations[name][kind],payload/binding[kind],binding[kind+"_sha256"])
     common.copy_exact(out/"original_eight/prior_four/accepted_inputs.json",
-                      out/"accepted323_inputs.json",descriptor["accepted334"]["original323"]["sha256"])
+                      out/"accepted323_inputs.json",descriptor["accepted335"]["original323"]["sha256"])
     audits = out/"audits"
     audits.mkdir()
     for name in policy["target_order"]:
@@ -295,10 +302,14 @@ def prepare(root,out,policy_path,policy,raw):
         "original_finite8_bindings":finite8,"original_b_finite3_bindings":three,
         "original_i_bindings":original_i,
         "original_three_origins":{name:b["original_origin"] for name,b in three.items()},
-        "original_i_origins":descriptor["original_contract_origins"],
+        "original_i_origins":descriptor["prior_i"]["original_contract_origins"],
+        "authenticated_original_j_selected":policy["reuse_j_three"]["completed_modules"],
+        "authenticated_original_j_origins":descriptor["original_contract_origins"],
+        "original_j_three_restoration_sha256":digest(out/"original_j_three/restoration.json"),
+        "original_j_objects_installed":0,
         "original_three_restoration_sha256":digest(out/"original_three/restoration.json"),
         "original_i_restoration_sha256":digest(out/"original_i/restoration.json"),
-        "original323_sha256":descriptor["accepted334"]["original323"]["sha256"],
+        "original323_sha256":descriptor["accepted335"]["original323"]["sha256"],
         "completed36_staging_receipt_sha256":digest(out/"completed36/staging_receipt.json"),
         "fullhigh_staging_receipt":external["receipt"],"old_policy_sha256":common.OLD_POLICY_SHA,
         "new_compilations":0,"new_replays":0,"ledger_writes":False,"traces_created":False})

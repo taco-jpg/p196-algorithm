@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reuse335 original inputs and verify31 ordered odd-gap modules."""
+"""Reuse335 base inputs and three original J contracts; verify28 remaining modules."""
 import argparse, hashlib, importlib.util, json, os, subprocess, sys, traceback, zipfile
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -67,15 +67,23 @@ def main():
     targets = policy["targets"]
     order = policy["target_order"]
     common.scope(policy)
-    restorer = common.load(root,common.CONTROL+"/restore_i.py",
-        policy["program_sha256"][common.CONTROL+"/restore_i.py"],"b_odd_gap_eleven_original_i_runner")
+    restorer = common.load(root,common.CONTROL+"/restore_j_three.py",
+        policy["program_sha256"][common.CONTROL+"/restore_j_three.py"],"b_odd_gap_eleven_original_j_three_runner")
     descriptor = restorer.load_descriptor(root,common,policy)
     finite8,finite_locations,three,three_locations,original_i,i_locations,original323,original335 = restorer.validate_restored(
         root,out,common,policy,descriptor,utility)
     require(accepted == original335, "all335 inputs retain complete original authority")
     original_origins = {name:binding["original_origin"] for name,binding in finite8.items()}
     original_target_origins = {name:binding["original_origin"] for name,binding in three.items()}
-    original_i_origins = descriptor["original_contract_origins"]
+    original_i_origins = descriptor["prior_i"]["original_contract_origins"]
+    original_j_origins = descriptor["original_contract_origins"]
+    completed, restored_targets = restorer.install_original_targets(
+        root,out,common,policy,descriptor,utility)
+    original_modules = policy["reuse_j_three"]["completed_modules"]
+    require(list(completed) == original_modules == order[:3] and
+            set(restored_targets) == set(original_modules) and
+            common.exact_json(restored_targets,descriptor["original_global_bindings"]),
+            "three unchanged original GLOBAL bindings and object hashes before inventory")
     source_snapshot = {name: (payload / b["source"], b["source_sha256"])
                        for name,b in dict(accepted, **targets).items()}
     fixed_files = {root / rel: wanted for rel,wanted in policy["program_sha256"].items()}
@@ -86,6 +94,15 @@ def main():
     fixed_files.update({root / rel: wanted for rel,wanted in policy["protected_sha256"].items()})
     fixed_files.update(provenance.fixed_inputs(out))
     fixed_files.update(restorer.fixed_inputs(out))
+    for name in original_modules:
+        node = (out/restored_targets[name]["receipt"]).parent
+        require(node.is_relative_to(out/"targets") and node.is_dir() and not node.is_symlink(),
+                "confined unchanged original J target directory")
+        for path in node.rglob("*"):
+            require(not path.is_symlink(), "no mutable original J target evidence")
+            if path.is_file():
+                fixed_files[path] = digest(path)
+        fixed_files[out/"audits"/(name.rsplit(".",1)[1]+".lean")] = targets[name]["audit_sha256"]
     fixed_files.update({root / rel: wanted for rel,wanted in policy["preserved_file_sha256"].items()})
     env = dict(os.environ)
     for key in list(env):
@@ -96,31 +113,43 @@ def main():
                LEAN_SYSROOT=str(compiler.parent.parent),PYTHONNOUSERSITE="1",
                PYTHONDONTWRITEBYTECODE="1",ELAN_TOOLCHAIN=runtime["toolchain"])
     env["PATH"] = str(compiler.parent) + ":" + env.get("PATH","")
-    completed = {}
     ready = dict(accepted)
+    for name,wanted in completed.items():
+        binding = descriptor["accepted338"]["original_j_three_bindings"][name]
+        require(binding["object_sha256"] == wanted and
+                binding["new_compilation"] is False and binding["new_replay"] is False,
+                "unchanged origin-rich original J input binding")
+        ready[name] = dict(binding)
+    require(len(ready) == 338 and set(ready) == set(accepted)|set(original_modules),
+            "ready338 before the first object inventory")
     record = {"schema":"p196.b-odd-gap-eleven-isolated-execution.v1","status":"running",
         "source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
         "run_attempt":1,"policy_sha256":os.environ["PINS_SHA256"],
-        "accepted_inputs":335,"target_order":order,"completed_targets":[],
-        "completed_full_type_audits":[],"reused_native_modules":[],"fresh_native_modules":[],
+        "accepted_inputs":335,"ready_inputs":338,"target_order":order,
+        "completed_targets":list(original_modules),
+        "completed_full_type_audits":list(original_modules),
+        "reused_native_modules":list(original_modules),"fresh_native_modules":[],
         "reused_input_native_modules":list(finite8)+list(three)+list(original_i),
         "preserved_finite8":policy["retained_finite8"],"preserved_b_finite3":policy["retained_b_finite3"],
-        "preserved_i":policy["retained_i"],
+        "preserved_i":policy["retained_i"],"preserved_j":policy["retained_j"],
         "new_mathematical_targets":policy["new_mathematical_modules"],
         "new_definition_targets":policy["new_definition_support_modules"],
         "preserved_stage1":policy["retained_stage1"],"stage1_target_objects_restored":0,
         "cumulative_source_successors":policy["cumulative_successor_modules"],
         "context_revalidation_targets":policy["context_revalidation_modules"],
-        "accepted_provenance_counts":provenance_counts,"targets":{},
+        "accepted_provenance_counts":provenance_counts,"targets":dict(restored_targets),
         "canonical_full_gate_pass":False,"native_ledger_entries_created":False,
         "accepted_dependency_compilation":False,"accepted_dependency_replay":False,"p196_status":"UNDECIDED",
         "utility_sha256":policy["utility_sha256"],
-        "original_completed_actions_reused":48,"original_finite8_actions_reused":32,
+        "original_completed_actions_reused":60,"original_finite8_actions_reused":32,
+        "original_j_actions_reused":12,"original_j_actions_repeated":0,
         "original_b_finite3_actions_reused":12,"original_b_finite3_actions_repeated":0,
         "original_i_actions_reused":4,"original_i_actions_repeated":0,
-        "original_actions_repeated":0,"reused_contract_origins":dict(original_origins,**original_target_origins,**original_i_origins),
+        "original_actions_repeated":0,"reused_contract_origins":dict(
+            original_origins,**original_target_origins,**original_i_origins,**original_j_origins),
         "original_three_restoration_sha256":digest(out/"original_three/restoration.json"),
         "original_i_restoration_sha256":digest(out/"original_i/restoration.json"),
+        "original_j_three_restoration_sha256":digest(out/"original_j_three/restoration.json"),
         "reused_mixed_phase_origins":{}}
     receipt = out / "execution.json"
     atomic(receipt, record)
@@ -163,6 +192,11 @@ def main():
     try:
         check_inputs({})
         for index,name in enumerate(order):
+            if name in original_modules:
+                require(index < 3 and name in completed and name in ready and
+                        common.exact_json(record["targets"][name],restored_targets[name]),
+                        "skip each exact original J contract without a proof action")
+                continue
             b = targets[name]
             record["active_target"] = name
             atomic(receipt,record)
@@ -215,23 +249,23 @@ def main():
                 policy["legacy_history_zip_sha256"], "original History archive changed")
         require(record["completed_targets"] == order and
                 record["completed_full_type_audits"] == order and
-                record["reused_native_modules"] == [] and record["fresh_native_modules"] == order and
+                record["reused_native_modules"] == order[:3] and record["fresh_native_modules"] == order[3:] and
                 record["reused_input_native_modules"] == list(finite8)+list(three)+list(original_i),
-                "all31 fresh contracts completed with all twelve original input contracts reused")
+                "three original J contracts plus28 fresh contracts and twelve original input contracts")
         record["status"] = "ISOLATED_ACCEPTANCE"
-        record["fresh_native_targets"] = 31
-        record["fresh_action_count"] = 124
-        record["reused_action_count"] = 0
+        record["fresh_native_targets"] = 28
+        record["fresh_action_count"] = 112
+        record["reused_action_count"] = 12
         record["reused_input_action_count"] = 48
-        record["reused_native_targets"] = 0
-        record["fresh_full_type_audit_count"] = 31
-        record["reused_full_type_audit_count"] = 0
-        record["fresh_mathematical_module_count"] = 30
-        record["fresh_mathematical_endpoint_count"] = 98
+        record["reused_native_targets"] = 3
+        record["fresh_full_type_audit_count"] = 28
+        record["reused_full_type_audit_count"] = 3
+        record["fresh_mathematical_module_count"] = 27
+        record["fresh_mathematical_endpoint_count"] = 92
         record["fresh_definition_support_module_count"] = 1
         record["fresh_definition_signature_check_count"] = 3
-        record["reused_mathematical_module_count"] = 0
-        record["reused_mathematical_endpoint_count"] = 0
+        record["reused_mathematical_module_count"] = 3
+        record["reused_mathematical_endpoint_count"] = 6
         record["reused_definition_signature_check_count"] = 0
         record["original_finite8_input_contracts"] = 8
         record["original_finite8_mathematical_assertions"] = 19
@@ -241,6 +275,8 @@ def main():
         record["original_b_finite3_mathematical_assertions"] = 15
         record["original_i_input_contracts"] = 1
         record["original_i_mathematical_assertions"] = 2
+        record["original_j_target_contracts"] = 3
+        record["original_j_mathematical_assertions"] = 6
         record["new_mathematical_module_count"] = 30
         record["new_definition_support_module_count"] = 1
         record["definition_signature_check_count"] = 3

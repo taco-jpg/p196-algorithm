@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run492 original-I contract and current-envelope cases after genuine J admission."""
+"""Run492 original-I contract cases in exact historical J context after live admission."""
 import hashlib, importlib.util, json, os, sys, tempfile, unittest
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -24,7 +24,8 @@ def main():
     restorer=common.load(root,path,policy["program_sha256"][path],"j_original_i_fixture_restorer")
     path=CONTROL+"/original_i_contract_fixtures.py"
     adapter=common.load(root,path,policy["program_sha256"][path],"j_original_i_contracts")
-    suite,counts=adapter.load_suite(root,policy,common,restorer)
+    historical_common,historical_policy=common.historical_j_context(root,policy)
+    suite,counts=adapter.load_suite(root,historical_policy,historical_common,restorer)
     expected={"positive_cases":9,"typed_original_negative_cases":378,
         "original_text_corruption_cases":29,"current_envelope_negative_cases":76,
         "negative_cases":483,"total_cases":492,

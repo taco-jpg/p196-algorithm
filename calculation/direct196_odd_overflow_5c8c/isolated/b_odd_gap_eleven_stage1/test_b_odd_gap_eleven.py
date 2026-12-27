@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test real odd-gap eleven admission,31-source scope, original335 boundary and366 graph.
+"""Test live J prefix3 continuation,31-source scope, ready338 boundary and366 graph.
 
 Synthetic graph and API metadata cases exercise explicit rejection boundaries.
 They are not original objects, acceptance evidence or native proof execution.
@@ -130,10 +130,15 @@ class OddGapElevenControls(unittest.TestCase):
         cls.prepare = load(CONTROL+"/prepare.py","finite8_prepare_test")
         cls.entry = load(CONTROL+"/prepare_original314.py","finite8_original_entry_test")
         cls.utility = load(cls.policy["utility_path"],"finite8_unchanged_action_utility")
-        cls.restorer = load(CONTROL+"/restore_i.py","b_odd_gap_eleven_original_i_test")
-        cls.descriptor = cls.restorer.load_descriptor(cls.root,cls.common,cls.policy)
         with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as directory:
             cls.common.verify(cls.root,Path(directory),cls.policy_path,cls.policy)
+        cls.historical_j_common,cls.historical_j_policy = cls.common.historical_j_context(
+            cls.root,cls.policy)
+        cls.restorer = load(CONTROL+"/restore_i.py","b_odd_gap_eleven_original_i_test")
+        cls.descriptor = cls.restorer.load_descriptor(
+            cls.root,cls.historical_j_common,cls.historical_j_policy)
+        cls.resumer = load(CONTROL+"/restore_j_three.py","b_odd_gap_eleven_original_j_three_test")
+        cls.resume_descriptor = cls.resumer.load_descriptor(cls.root,cls.common,cls.policy)
         cls.original_policy = cls.common.old_policy(cls.root)
         cls.original_raw = (cls.root/cls.common.OLD_POLICY).read_bytes()
 
@@ -424,7 +429,7 @@ class OddGapElevenControls(unittest.TestCase):
 
 
     def boundary(self,metadata=None,environment=None,existing=None):
-        t=self.descriptor["transport"]
+        t=self.resume_descriptor["transport"]
         # Explicit synthetic API records containing only the validated fields.
         meta={"artifact":{"id":t["artifact_id"],"name":t["artifact_name"],
               "size_in_bytes":t["artifact_bytes"],"digest":"sha256:"+t["artifact_sha256"],
@@ -456,12 +461,14 @@ class OddGapElevenControls(unittest.TestCase):
                 path=out/existing
                 path.write_text("{}") if existing.endswith(".json") else path.mkdir()
             with mock.patch.dict(os.environ,environment or {},clear=False):
-                with mock.patch.object(self.common,"copy_exact",
+                # This synthetic path substitutes only the fixed output constant; live admission stays real.
+                with mock.patch.object(self.resumer,"ORIGINAL_OUT",out.resolve()), \
+                     mock.patch.object(self.common,"copy_exact",
                         side_effect=AssertionError("no copy before complete authentication")) as copied:
                     expected=ValueError if metadata or environment or existing else IntakeBoundaryReached
                     with self.assertRaises(expected):
-                        self.restorer.restore(self.root,out,self.common,self.policy,
-                                              self.descriptor,reader,self.utility)
+                        self.resumer.restore(self.root,out,self.common,self.policy,
+                                              self.resume_descriptor,reader,self.utility)
                     copied.assert_not_called()
         return reader,urls
 
@@ -470,7 +477,7 @@ class OddGapElevenControls(unittest.TestCase):
         self.assertEqual([call.args[0] for call in reader.get.call_args_list],urls)
 
     def test_current_J_restoration_has_exact_identity_and_separate_child_I_plan(self):
-        record=self.restorer.restoration_fields(self.policy,self.descriptor)
+        record=self.restorer.restoration_fields(self.historical_j_policy,self.descriptor)
         self.assertEqual(record["source_commit"],os.environ["GITHUB_SHA"])
         self.assertEqual(record["run_id"],os.environ["GITHUB_RUN_ID"])
         self.assertEqual(record["policy_sha256"],os.environ["PINS_SHA256"])
@@ -514,7 +521,8 @@ class OddGapElevenControls(unittest.TestCase):
         self.assertEqual(three.restoration_fields(i_policy,d3),child)
 
     def test_historical_F_and_I_cannot_replace_current_J_policy(self):
-        for context in (self.common.historical_context,self.common.historical_i_context):
+        for context in (self.common.historical_context,self.common.historical_i_context,
+                        self.common.historical_j_context):
             old_common,historical=context(self.root,self.policy)
             self.assertNotEqual(historical["branch"],self.policy["branch"])
             with self.assertRaises(ValueError):
@@ -560,6 +568,28 @@ class OddGapElevenControls(unittest.TestCase):
         self.assertLess(restore.index("cache_names ="),restore.index("three.fetch_current_metadata("))
         self.assertLess(restore.index("validate_all("),restore.index("common.atomic("))
         self.assertLess(restore.index("validate_all("),restore.index("return result"))
+        outer=inspect.getsource(self.resumer.validate_all)
+        for token in ("previous.validate_all(","validate_texts(","validate_original_context(",
+                      "validate_original_contract(","validate_context_api(","validate_current_metadata(",
+                      "bindings_and_locations("):
+            self.assertIn(token,outer)
+        self.assertLess(outer.index("previous.validate_all("),outer.index("validate_original_contract("))
+        self.assertLess(outer.index("validate_original_context("),outer.index("bindings_and_locations("))
+        self.assertLess(outer.index("validate_original_contract("),outer.index("bindings_and_locations("))
+        self.assertNotIn("common.copy_exact(",outer)
+        acquire=inspect.getsource(self.resumer.acquire_originals)
+        self.assertLess(acquire.index("common.verify("),acquire.index("three.fetch_current_metadata("))
+        self.assertLess(acquire.index("cache_names ="),acquire.index("three.fetch_current_metadata("))
+        self.assertLess(acquire.index("validate_all("),acquire.index("common.atomic("))
+        self.assertNotIn("previous.restore(",acquire)
+        self.assertNotIn("old_common.verify(",inspect.getsource(self.resumer))
+        install=inspect.getsource(self.resumer.install_original_targets)
+        self.assertLess(install.index("_validate_restored_bundle("),install.index("common.copy_exact("))
+        self.assertLess(install.index("actual == expected"),install.index("common.copy_exact("))
+        self.assertLess(install.index("all three current sources"),install.index("common.copy_exact("))
+        self.assertIn("dict(records[\"execution.json\"][\"targets\"])",install)
+        self.assertEqual(str(self.resumer.ORIGINAL_OUT),
+                         "/home/runner/work/_temp/b-odd-gap-eleven-stage-isolated")
 
     def test_nested_carriers_are_authenticated_before_metadata_and_not_reacquired(self):
         i_common,i_policy=self.common.historical_i_context(self.root,self.policy)
@@ -578,28 +608,44 @@ class OddGapElevenControls(unittest.TestCase):
         self.assertNotIn("three.restore(",restore)
         for source in ("run.py","accept.py"):
             current=(self.root/CONTROL/source).read_text()
+            self.assertIn('"original_j_three/restoration.json"',current)
             self.assertIn('"original_i/restoration.json"',current)
             self.assertIn('"original_three/restoration.json"',current)
+        acquire=inspect.getsource(self.resumer.acquire_originals)
+        self.assertEqual(acquire.count("three.seed_nested("),5)
+        self.assertEqual(inspect.getsource(self.resumer).count('"/zip"'),1)
+        self.assertIn("cache_names = (CACHE, previous.CACHE, three.CACHE, two.CACHE, one.CACHE, eight.CACHE)",acquire)
+        self.assertIn('cache / "original/original_i/original.zip"',acquire)
+        self.assertIn('out / eight.CACHE / "original/original_four/original.zip"',acquire)
+        self.assertIn('out / eight.CACHE / "prior_four"',acquire)
+        self.assertNotIn("previous.restore(",acquire)
+        self.assertNotIn("three.restore(",acquire)
 
     def test_original335_preload_precedes_every_fresh_action(self):
         text=(self.root/CONTROL/"run.py").read_text()
-        self.assertLess(text.index("restorer.validate_restored("),text.index("fixed_files ="))
+        self.assertLess(text.index("restorer.validate_restored("),text.index("restorer.install_original_targets("))
+        self.assertLess(text.index("restorer.install_original_targets("),text.index("fixed_files ="))
         self.assertLess(text.index("ready = dict(accepted)"),text.index("        check_inputs({})"))
+        self.assertLess(text.index("len(ready) == 338"),text.index("        check_inputs({})"))
         self.assertIn("accepted == original335",text)
-        self.assertIn("completed = {}",text)
         self.assertIn('config = {"modules":ready,"targets":{name:b},"target_order":[name]}',text)
-        self.assertLess(text.index("for index,name in enumerate(order):"),text.index("node.mkdir("))
-        self.assertNotIn("if name in restored",text)
-        self.assertNotIn("if name in original_modules",text)
-        self.assertIn('record["fresh_action_count"] = 124',text)
+        loop=text[text.index("for index,name in enumerate(order):"):]
+        self.assertLess(loop.index("if name in original_modules:"),loop.index('record["active_target"] = name'))
+        self.assertLess(loop.index("continue"),loop.index("node.mkdir("))
+        self.assertIn('common.exact_json(record["targets"][name],restored_targets[name])',loop)
+        self.assertIn('"targets":dict(restored_targets)',text)
+        self.assertIn('record["fresh_action_count"] = 112',text)
+        self.assertIn('record["reused_action_count"] = 12',text)
+        self.assertIn('"original_j_actions_repeated":0',text)
         self.assertIn('"original_i_actions_repeated":0',text)
         self.assertIn('"original_b_finite3_actions_repeated":0',text)
+
 
     def test_acceptance_requires31_complete_contracts_and_exact366_objects(self):
         text=(self.root/CONTROL/"accept.py").read_text()
         for token in ("inputs==original335==verified_inputs and len(inputs)==335",
                       "actual_objects==expected_objects and len(actual_objects)==366",
-                      "actions_seen==124",'len(actions)==4',
+                      "actions_seen==124 and fresh_actions_seen==112 and reused_actions_seen==12",'len(actions)==4',
                       '"complete_object_context":366','"native_targets":31',
                       '"new_mathematical_endpoints":98',
                       '"new_definition_support_modules":1',
@@ -612,11 +658,15 @@ class OddGapElevenControls(unittest.TestCase):
         self.assertIn('"original_i_contracts_reused":1',text)
         self.assertIn('"original_i_actions_reused":4',text)
         self.assertIn('"reused_input_actions":48',text)
+        self.assertIn('"original_j_contracts_reused":3',text)
+        self.assertIn('"original_j_actions_reused":12',text)
+        self.assertIn('"fresh_actions":112,"reused_actions":12',text)
+        self.assertIn('descriptor["original_global_bindings"][name]',text)
 
     def test_current_workflow_orders_all_fixtures_before_any_acquisition(self):
         text=(self.root/WORKFLOW).read_text()
         for name in ("test_b_odd_gap_eleven.py","test_historical_contracts.py",
-                     "test_original_three.py","test_original_i.py"):
+                     "test_original_three.py","test_original_i.py","test_original_j_three.py"):
             command='python3 -B "$CONTROL/'+name+'"'
             self.assertEqual(text.count(command),1)
             self.assertLess(text.index(command),text.index('python3 -B tools/verify.py --rules-only'))
@@ -641,15 +691,28 @@ class OddGapElevenControls(unittest.TestCase):
         self.assertIs(prerequisite["historical_F_admission_repeated"],False)
         self.assertEqual(prerequisite["historical_I_test_count"],6194)
         self.assertIs(prerequisite["historical_I_admission_repeated"],False)
+        self.assertEqual(prerequisite["historical_J_test_count"],7082)
+        self.assertEqual(prerequisite["historical_J_command_count"],27)
+        self.assertIs(prerequisite["historical_J_admission_repeated"],False)
+        self.assertEqual(prerequisite["historical_J_source_commit"],self.common.RETAINED_J["source_commit"])
         self.assertEqual(prerequisite["fresh_control_command"]["test_count"],MAIN_TEST_COUNT)
         self.assertEqual(prerequisite["fresh_historical_contract_command"]["test_count"],1320)
         self.assertEqual(prerequisite["fresh_original_three_command"]["test_count"],316)
         self.assertEqual(prerequisite["fresh_original_i_command"]["test_count"],492)
-        self.assertEqual(prerequisite["required_command_count"],27)
-        self.assertEqual(prerequisite["required_test_count"],
-            4332+MAIN_TEST_COUNT+1320+316+prerequisite["fresh_original_i_command"]["test_count"])
+        self.assertEqual(prerequisite["fresh_original_i_command"]["explicit_protocol_context"],
+                         "HISTORICAL_J_AFTER_GENUINE_CURRENT_CONTINUATION_ADMISSION")
+        current=prerequisite["fresh_original_j_three_command"]
+        self.assertEqual(current["test_count"],869)
+        self.assertEqual((current["positive_cases"],current["typed_original_negative_cases"],
+                          current["original_text_corruption_cases"],current["current_envelope_negative_cases"]),
+                         (11,684,51,123))
+        self.assertEqual(current["excluded_catalog_candidates"],89)
+        self.assertIs(current["materialization_stub_used_only_for_current_envelope_tests"],True)
+        self.assertIs(current["current_admission_or_acquisition_credit"],False)
+        self.assertEqual(prerequisite["required_command_count"],28)
+        self.assertEqual(prerequisite["required_test_count"],6460+MAIN_TEST_COUNT+current["test_count"])
         for key in ("fresh_control_command","fresh_historical_contract_command",
-                    "fresh_original_three_command","fresh_original_i_command"):
+                    "fresh_original_three_command","fresh_original_i_command","fresh_original_j_three_command"):
             command=prerequisite[key]
             self.assertEqual(self.common.digest(self.root/command["path"]),command["sha256"])
 
@@ -683,7 +746,7 @@ class OddGapElevenControls(unittest.TestCase):
         self.assertEqual(inventory["selected_order"],self.policy["target_order"])
         self.assertEqual((inventory["accepted_original_context"],inventory["complete_context"]),(335,366))
         self.assertEqual((inventory["new_mathematical_modules"],inventory["full_type_assertions"],
-                          inventory["fresh_action_count"]),(30,98,124))
+                          inventory["fresh_action_count"]),(30,98,112))
         self.assertEqual((inventory["new_definition_support_modules"],
                           inventory["definition_signature_checks"],inventory["definition_theorem_credit"]),(1,3,0))
         self.assertEqual(inventory["accepted_Y_source_sha256"],
@@ -691,6 +754,10 @@ class OddGapElevenControls(unittest.TestCase):
                 "P196.Direct196Overflow.BGrowingYEightObstruction"]["source_sha256"])
         self.assertEqual(inventory["original_i_binding"],
             self.descriptor["accepted335"]["original_i_bindings"]["P196.Direct196Overflow.BFiveMFourReturnUpperCut"])
+        self.assertEqual((inventory["original_j_target_modules"],inventory["ready_object_context"],
+                          inventory["fresh_target_modules"],inventory["fresh_full_type_assertions"]),
+                         (3,338,28,92))
+        self.assertEqual(inventory["reused_target_actions"],12)
         self.assertEqual(len(inventory["selected"]),31)
         for item in inventory["selected"]:
             binding=self.policy["targets"][item["module"]]
@@ -743,7 +810,76 @@ class OddGapElevenControls(unittest.TestCase):
         self.assertNotIn("os.environ[",text[text.index("common.verify("):])
         self.assertNotIn("patch.dict",text)
 
-MAIN_TEST_COUNT = 622
+    def test_original_J_context_and_live_pins_are_separate(self):
+        historical_common,historical=self.common.historical_j_context(self.root,self.policy)
+        self.assertEqual(historical,self.historical_j_policy)
+        self.assertEqual(historical["branch"],"ci/direct196-b-odd-gap-eleven-31-retry1-65c2ee8f-5c8c105226cc")
+        self.assertNotEqual(historical["branch"],self.policy["branch"])
+        for file_key,hash_key in (("policy_file","policy_sha256"),("common_file","common_sha256"),
+                                  ("restore_i_file","restore_i_sha256")):
+            retained=self.common.RETAINED_J
+            self.assertEqual(self.policy["program_sha256"][retained[file_key]],retained[hash_key])
+        self.assertEqual((self.policy["scope"]["accepted_inputs"],self.policy["scope"]["ready_inputs"],
+                          self.policy["scope"]["closure_modules"]),(335,338,366))
+        self.assertEqual(self.policy["reuse_j_three"]["completed_modules"],self.policy["target_order"][:3])
+        self.assertEqual(self.policy["reuse_j_three"]["fresh_modules"],self.policy["target_order"][3:])
+        historical_common.scope(historical)
+        with self.assertRaises(ValueError):
+            self.common.scope(historical)
+        with self.assertRaises(ValueError):
+            historical_common.scope(self.policy)
+
+    def test_unchanged_I_fixtures_use_historical_J_after_live_admission(self):
+        text=(self.root/CONTROL/"test_original_i.py").read_text()
+        self.assertLess(text.index("common.verify("),text.index("common.historical_j_context("))
+        self.assertLess(text.index('policy["program_sha256"][path]'),
+                        text.index("common.historical_j_context("))
+        self.assertIn("adapter.load_suite(root,historical_policy,historical_common,restorer)",text)
+        self.assertNotIn("os.environ[",text[text.index("common.verify("):])
+        self.assertNotIn("patch.dict",text)
+
+    def test_current_outer_J3_writer_binds_both_exact_historical_child_writers(self):
+        record=self.resumer.restoration_fields(self.policy,self.resume_descriptor)
+        self.assertEqual(record["source_commit"],os.environ["GITHUB_SHA"])
+        self.assertEqual(record["run_id"],os.environ["GITHUB_RUN_ID"])
+        self.assertEqual(record["policy_sha256"],os.environ["PINS_SHA256"])
+        self.assertEqual((record["accepted_inputs"],record["ready_context_after_install"],
+                          record["complete_context"]),(335,338,366))
+        self.assertEqual(record["completed_modules"],self.policy["target_order"][:3])
+        self.assertEqual(record["fresh_modules"],self.policy["target_order"][3:])
+        self.assertEqual((record["fresh_actions"],record["fresh_mathematical_modules"],
+                          record["fresh_mathematical_assertions"],record["fresh_definition_modules"],
+                          record["fresh_definition_signatures"]),(112,27,92,1,3))
+        self.assertEqual((record["original_actions_reused"],record["original_mathematical_modules"],
+                          record["original_mathematical_assertions"]),(12,3,6))
+        self.assertEqual((record["prior_original_input_actions_reused"],record["all_original_actions_reused"]),
+                         (48,60))
+        self.assertEqual((record["current_api_snapshot_count"],record["current_restoration_envelope_count"]),(18,3))
+        self.assertEqual(record["origins"],self.resume_descriptor["original_contract_origins"])
+        self.assertEqual(record["historical_current_restoration_records"],
+                         self.resume_descriptor["current_restoration_records"])
+        self.assertEqual(record["original_global_status"],"FAILED_INCOMPLETE")
+        self.assertIs(record["historical_child_plans_retained"],True)
+        self.assertIs(record["new_acceptance_claimed"],False)
+        for field in ("original_actions_repeated","prior_original_input_actions_repeated",
+                      "original_definition_signatures","definition_theorem_credit","Lean_invocations",
+                      "ledger_writes","nested_archive_acquisitions"):
+            self.assertEqual(record[field],0)
+        child_i,child_three=self.resumer.child_restoration_fields(self.resume_descriptor)
+        self.assertEqual(child_i,self.restorer.restoration_fields(self.historical_j_policy,self.descriptor))
+        self.assertEqual(child_three,self.restorer.child_three_fields(self.descriptor))
+        self.assertEqual((child_i["fresh_actions"],child_i["fresh_mathematical_assertions"],
+                          child_i["fresh_definition_signatures"]),(124,98,3))
+        self.assertEqual((child_three["fresh_actions"],child_three["fresh_mathematical_assertions"]),(4,2))
+        for child,hash_key in ((child_i,"current_original_i_restoration_sha256"),
+                               (child_three,"current_original_three_restoration_sha256")):
+            raw=(json.dumps(child,indent=2,sort_keys=True)+"\n").encode()
+            self.assertEqual(self.resumer.writer_bytes(child),raw)
+            self.assertEqual(hashlib.sha256(raw).hexdigest(),record[hash_key])
+        self.assertEqual(child_i["current_original_three_restoration_sha256"],
+                         record["current_original_three_restoration_sha256"])
+
+MAIN_TEST_COUNT = 693
 
 def install_mutation(case):
     def test(self):
