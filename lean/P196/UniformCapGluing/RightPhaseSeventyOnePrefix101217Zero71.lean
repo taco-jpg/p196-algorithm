@@ -1,0 +1,302 @@
+import P196.UniformCapGluing.RightPhaseSeventySixPrefix148Cut
+
+/-!
+SOURCE ONLY, UNCOMPILED, UNSELECTED.
+Original actual71[10,12,17] with its actual third-suffix carry0 gives
+original76[14,5+2*K73+K75]. The independently supplied original76[14,8]
+cut rules out simultaneous K73=K75=1. The original74 edge is stationary
+high and original75 is moving low; no clock reset or fixed width is used.
+Eight exact routine supports retain zero repeated mathematical credit.
+-/
+namespace N76RightPhaseSeventyOnePrefix101217Zero71
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76UniformCapGluing N76UniformCapAccounting N76LiteralBridge
+open N76UniformCapPrefixGraph N76RightInteriorCoherence
+open N76RightSpatialFifthCoherence N76RightHighPairProjection
+open N76RightLowJointProjection N76RightLowPairProjection
+set_option warningAsError true
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 30000
+set_option maxHeartbeats 8000000
+
+private theorem reverse_exit (a : Nat) (T : List Nat) (h : Nat) :
+    exitCarry (a::T).reverse h=(a+exitCarry T.reverse h)/10 := by
+  rw [List.reverse_cons,exit_append]
+  rfl
+
+private theorem actual_high_value
+    (f : CapFrame) (P T Z : List Nat) (a q l d v n : Nat)
+    (hH : f.highLeft0.length=1)
+    (hn : P.length+1=f.targetLeft.length+n) (hz : n<Z.length)
+    (hcap : Accept (rightFrame f l d v) (P++a::q::T) Z) :
+    highPairValue a q (exitCarry P l) (exitCarry T.reverse f.highIn)=coeff Z n := by
+  have he := accepted_shifted_coefficient f P T Z a q l d v
+    f.targetLeft.length n hH rfl hn hz hcap
+  rw [reverse_exit] at he
+  exact he
+
+private theorem actual_low_value
+    (f : CapFrame) (P T Z : List Nat) (a q l d v n : Nat)
+    (hH : f.highLeft0.length=0)
+    (hn : P.length=f.targetLeft.length+n) (hz : n+1<Z.length)
+    (hcap : Accept (rightFrame f l d v) (P++a::q::T) Z) :
+    lowJointValue a q (exitCarry P l) (exitCarry T.reverse f.highIn)=
+      (coeff Z n,coeff Z (n+1)) := by
+  obtain ⟨hu,hv⟩ := accepted_aligned_pair f P T Z a q l d v
+    f.targetLeft.length n hH rfl hn hz hcap
+  rw [reverse_exit] at hu
+  apply Prod.ext
+  · exact hu
+  · exact hv
+
+private theorem actual_suffix_bound
+    (R : Nat → List Nat) (h : Right228 R 0) (t : Fin 228) (j : Nat) :
+    exitCarry ((R t).drop j).reverse (tableFrame (t.val%76)).highIn≤1 := by
+  have hb : bounded ((R t).drop j).reverse := by
+    intro x hx
+    have hm : x∈R t := List.mem_of_mem_drop (List.mem_reverse.mp hx)
+    exact (h t t.isLt).1 x (by simp [hm])
+  exact exit_bound _ _
+    (table_shape _ (Nat.mod_lt _ (by decide))).highIn hb
+
+private theorem split_three (V : List Nat) (hv : 3<=V.length) :
+    V=coeff V 0::coeff V 1::coeff V 2::V.drop 3 := by
+  match V with
+  | a::b::c::T => rfl
+  | [] => simp at hv
+  | [_] => simp at hv
+  | [_,_] => simp at hv
+
+private theorem padded_three_bound
+    (u : Nat) (V : List Nat) (hw : 3≤V.length) :
+    4<([u,u]++V).length := by
+  simp only [List.length_append,List.length_cons,List.length_nil]
+  omega
+
+private theorem high_three
+    (f : CapFrame) (u a b c l d v : Nat) (T Z : List Nat)
+    (hh : f.highLeft0.length=1) (hm : f.targetLeft.length=0)
+    (hz : 3≤Z.length)
+    (he : Accept (rightFrame f l d v)
+      (u::u::a::b::c::T) ([v,v]++Z)) :
+    let k := exitCarry T.reverse f.highIn
+    highPairValue u a (exitCarry [u] l) ((b+(c+k)/10)/10)=coeff Z 0 ∧
+    highPairValue a b (exitCarry [u,u] l) ((c+k)/10)=coeff Z 1 ∧
+    highPairValue b c (exitCarry [u,u,a] l) k=coeff Z 2 := by
+  have bound : 4<([v,v]++Z).length := by
+    simp only [List.length_append,List.length_cons,List.length_nil]
+    omega
+  have h0 := actual_high_value f [u] (b::c::T) ([v,v]++Z)
+    u a l d v 2 hh
+    (by simpa only [hm] using (show ([u] : List Nat).length+1=0+2 from rfl))
+    (by omega) he
+  have h1 := actual_high_value f [u,u] (c::T) ([v,v]++Z)
+    a b l d v 3 hh
+    (by simpa only [hm] using (show ([u,u] : List Nat).length+1=0+3 from rfl))
+    (by omega) he
+  have h2 := actual_high_value f [u,u,a] T ([v,v]++Z)
+    b c l d v 4 hh
+    (by simpa only [hm] using (show ([u,u,a] : List Nat).length+1=0+4 from rfl))
+    bound he
+  rw [reverse_exit,reverse_exit] at h0
+  rw [reverse_exit] at h1
+  exact ⟨h0,h1,h2⟩
+
+private theorem low_three
+    (f : CapFrame) (u a b c l d v : Nat) (T Z : List Nat)
+    (hh : f.highLeft0.length=0) (hm : f.targetLeft.length=0)
+    (hz : 3≤Z.length)
+    (he : Accept (rightFrame f l d v)
+      (u::u::a::b::c::T) ([v,v]++Z)) :
+    let k := exitCarry T.reverse f.highIn
+    lowJointValue a b (exitCarry [u,u] l) ((c+k)/10)=
+      (coeff Z 0,coeff Z 1) ∧
+    lowJointValue b c (exitCarry [u,u,a] l) k=
+      (coeff Z 1,coeff Z 2) := by
+  have bound : 4<([v,v]++Z).length := by
+    simp only [List.length_append,List.length_cons,List.length_nil]
+    omega
+  have h0 := actual_low_value f [u,u] (c::T) ([v,v]++Z)
+    a b l d v 2 hh
+    (by simpa only [hm] using (show ([u,u] : List Nat).length=0+2 from rfl))
+    (by omega) he
+  have h1 := actual_low_value f [u,u,a] T ([v,v]++Z)
+    b c l d v 3 hh
+    (by simpa only [hm] using (show ([u,u,a] : List Nat).length=0+3 from rfl))
+    bound he
+  rw [reverse_exit] at h0
+  exact ⟨h0,h1⟩
+
+theorem right228_phase71_prefix101217_zero71_late_carries
+    (R : Nat → List Nat) (h : Right228 R 0)
+    (hw : ∀ p : Fin 228,3≤(R p).length)
+    (a71 : coeff (R 71) 0=10) (b71 : coeff (R 71) 1=12)
+    (c71 : coeff (R 71) 2=17)
+    (zero71 : exitCarry ((R 71).drop 3).reverse (tableFrame 71).highIn=0) :
+    let K := fun t : Nat =>
+      exitCarry ((R t).drop 3).reverse (tableFrame (t%76)).highIn
+    coeff (R 74) 2=4+K 73 ∧ coeff (R 75) 2=12+K 73 ∧
+      coeff (R 76) 0=14 ∧ coeff (R 76) 1=5+2*K 73+K 75 ∧
+      (K 73=0 ∨ K 75=0) ∧
+      (coeff (R 76) 1=5 ∨ coeff (R 76) 1=6 ∨ coeff (R 76) 1=7) := by
+  let C := fun t : Nat => coeff (R t) 2
+  let S := fun t : Nat => (R t).drop 3
+  let K := fun t : Nat =>
+    exitCarry (S t).reverse (tableFrame (t%76)).highIn
+  change K 71=0 at zero71
+  change C 74=4+K 73 ∧ C 75=12+K 73 ∧
+    coeff (R 76) 0=14 ∧ coeff (R 76) 1=5+2*K 73+K 75 ∧
+    (K 73=0 ∨ K 75=0) ∧
+    (coeff (R 76) 1=5 ∨ coeff (R 76) 1=6 ∨ coeff (R 76) 1=7)
+  have k72b : K 72≤1 := actual_suffix_bound R h (72 : Fin 228) 3
+  have k73b : K 73≤1 := actual_suffix_bound R h (73 : Fin 228) 3
+  have k74b : K 74≤1 := actual_suffix_bound R h (74 : Fin 228) 3
+  have k75b : K 75≤1 := actual_suffix_bound R h (75 : Fin 228) 3
+
+  have row71 := split_three (R 71) (hw (71 : Fin 228))
+  rw [a71,b71,c71] at row71
+  change R 71=10::12::17::S 71 at row71
+  have edge71 := h 71 (by decide)
+  change Accept (rightFrame (tableFrame 71) 1 1 2)
+    ([10,10]++R 71) ([2,2]++R 72) at edge71
+  rw [row71] at edge71
+  have out72 := low_three (tableFrame 71) 10 10 12 17 1 1 2
+    (S 71) (R 72) rfl rfl (hw (72 : Fin 228)) edge71
+  change lowJointValue 10 12 1 ((17+K 71)/10)=
+      (coeff (R 72) 0,coeff (R 72) 1) ∧
+    lowJointValue 12 17 1 (K 71)=(coeff (R 72) 1,C 72) at out72
+  have a72 : coeff (R 72) 0=2 := by
+    simpa only [zero71,lowJointValue,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
+      using (congrArg Prod.fst out72.1).symm
+  have b72 : coeff (R 72) 1=6 := by
+    simpa only [zero71,lowJointValue,lowPairValue,Nat.reduceAdd,
+      Nat.reduceDiv,Nat.reduceMod] using (congrArg Prod.snd out72.1).symm
+  have c72 : C 72=15 := by
+    simpa only [zero71,lowJointValue,lowPairValue,Nat.reduceAdd,
+      Nat.reduceDiv,Nat.reduceMod] using (congrArg Prod.snd out72.2).symm
+  clear row71 edge71 out72
+
+  have row72 := split_three (R 72) (hw (72 : Fin 228))
+  rw [a72,b72,show coeff (R 72) 2=15 from c72] at row72
+  change R 72=2::6::15::S 72 at row72
+  have edge72 := h 72 (by decide)
+  change Accept (rightFrame (tableFrame 72) 0 2 4)
+    ([2,2]++R 72) ([4,4]++R 73) at edge72
+  rw [row72] at edge72
+  have out73 := high_three (tableFrame 72) 2 2 6 15 0 2 4
+    (S 72) (R 73) rfl rfl (hw (73 : Fin 228)) edge72
+  change highPairValue 2 2 0 ((6+(15+K 72)/10)/10)=coeff (R 73) 0 ∧
+    highPairValue 2 6 0 ((15+K 72)/10)=coeff (R 73) 1 ∧
+    highPairValue 6 15 0 (K 72)=C 73 at out73
+  have q72one : (15+K 72)/10=1 := by omega
+  have a73 : coeff (R 73) 0=4 := by
+    simpa only [highPairValue,q72one,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
+      using out73.1.symm
+  have b73 : coeff (R 73) 1=8 := by
+    simpa only [highPairValue,q72one,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
+      using out73.2.1.symm
+  have c73 : C 73=12 := by
+    simpa only [highPairValue,q72one,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
+      using out73.2.2.symm
+  clear row72 edge72 out73
+
+  have row73 := split_three (R 73) (hw (73 : Fin 228))
+  rw [a73,b73,show coeff (R 73) 2=12 from c73] at row73
+  change R 73=4::8::12::S 73 at row73
+  have edge73 := h 73 (by decide)
+  change Accept (rightFrame (tableFrame 73) 0 4 8)
+    ([4,4]++R 73) ([8,8]++R 74) at edge73
+  rw [row73] at edge73
+  have out74 := low_three (tableFrame 73) 4 4 8 12 0 4 8
+    (S 73) (R 74) rfl rfl (hw (74 : Fin 228)) edge73
+  change lowJointValue 4 8 0 ((12+K 73)/10)=
+      (coeff (R 74) 0,coeff (R 74) 1) ∧
+    lowJointValue 8 12 0 (K 73)=(coeff (R 74) 1,C 74) at out74
+  have q73one : (12+K 73)/10=1 := by omega
+  have a74 : coeff (R 74) 0=8 := by
+    simpa only [lowJointValue,q73one,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
+      using (congrArg Prod.fst out74.1).symm
+  have b74 : coeff (R 74) 1=17 := by
+    simpa only [lowJointValue,lowPairValue,q73one,Nat.reduceAdd,
+      Nat.reduceDiv,Nat.reduceMod] using (congrArg Prod.snd out74.1).symm
+  have rem73 : (12+K 73)%10=2+K 73 := by omega
+  have c74 : C 74=4+K 73 := by
+    have third74 := congrArg Prod.snd out74.2
+    simp only [lowJointValue,lowPairValue,rem73,Nat.reduceAdd,Nat.reduceDiv,
+      Nat.reduceMod] at third74
+    omega
+  clear row73 edge73 out74
+
+  have row74 := split_three (R 74) (hw (74 : Fin 228))
+  rw [a74,b74] at row74
+  change R 74=8::17::C 74::S 74 at row74
+  have edge74 := h 74 (by decide)
+  change Accept (rightFrame (tableFrame 74) 0 8 16)
+    ([8,8]++R 74) ([16,16]++R 75) at edge74
+  rw [row74] at edge74
+  have out75 := high_three (tableFrame 74) 8 8 17 (C 74) 0 8 16
+    (S 74) (R 75) rfl rfl (hw (75 : Fin 228)) edge74
+  change highPairValue 8 8 0 ((17+(C 74+K 74)/10)/10)=coeff (R 75) 0 ∧
+    highPairValue 8 17 0 ((C 74+K 74)/10)=coeff (R 75) 1 ∧
+    highPairValue 17 (C 74) 0 (K 74)=C 75 at out75
+  have q74zero : (C 74+K 74)/10=0 := by omega
+  have a75 : coeff (R 75) 0=16 := by
+    simpa only [highPairValue,q74zero,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
+      using out75.1.symm
+  have b75 : coeff (R 75) 1=16 := by
+    simpa only [highPairValue,q74zero,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
+      using out75.2.1.symm
+  have rem74 : (C 74+1)%10=C 74+1 := Nat.mod_eq_of_lt (by omega)
+  have c75 : C 75=12+K 73 := by
+    have third75 := out75.2.2
+    simp only [highPairValue,q74zero,Nat.reduceAdd,Nat.reduceDiv,
+      Nat.reduceMod,Nat.add_zero,rem74] at third75
+    omega
+  clear row74 edge74 out75
+
+  have row75 := split_three (R 75) (hw (75 : Fin 228))
+  rw [a75,b75] at row75
+  change R 75=16::16::C 75::S 75 at row75
+  have edge75 := h 75 (by decide)
+  change Accept (rightFrame (tableFrame 75) 1 7 14)
+    ([16,16]++R 75) ([14,14]++R 76) at edge75
+  rw [row75] at edge75
+  have target76 : 4<([14,14]++R (76 : Nat)).length :=
+    padded_three_bound 14 (R 76) (hw (76 : Fin 228))
+  have pair76 := actual_low_value (tableFrame 75) [16,16,16]
+    (S 75) ([14,14]++R 76) 16 (C 75) 1 7 14 2 rfl rfl
+    (by omega) edge75
+  change lowJointValue 16 (C 75) 1 (K 75)=
+    (coeff (R 76) 0,coeff (R 76) 1) at pair76
+  have q75one : (C 75+K 75)/10=1 := by omega
+  have a76 : coeff (R 76) 0=14 := by
+    simpa only [lowJointValue,q75one,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
+      using (congrArg Prod.fst pair76).symm
+  have rem75left : (C 75+1)%10=C 75-9 := by omega
+  have rem75right : (C 75+K 75)%10=C 75+K 75-10 := by omega
+  have b76 : coeff (R 76) 1=5+2*K 73+K 75 := by
+    have second76 := congrArg Prod.snd pair76
+    change (C 75+1)%10+(C 75+K 75)%10=coeff (R 76) 1 at second76
+    rw [rem75left,rem75right] at second76
+    omega
+  clear row75 edge75 pair76
+  have carry_cases : K 73=0 ∨ K 75=0 := by
+    by_cases h73 : K 73=0
+    · exact Or.inl h73
+    have one73 : K 73=1 := by omega
+    by_cases h75 : K 75=0
+    · exact Or.inr h75
+    have one75 : K 75=1 := by omega
+    have b76eight : coeff (R 76) 1=8 := by omega
+    exact False.elim
+      (N76RightPhaseSeventySixPrefix148Cut.right228_phase76_prefix148_impossible
+        R h hw a76 b76eight)
+  have second_cases : coeff (R 76) 1=5 ∨ coeff (R 76) 1=6 ∨
+      coeff (R 76) 1=7 := by
+    rcases carry_cases with hk|hk <;> omega
+  exact ⟨c74,c75,a76,b76,carry_cases,second_cases⟩
+
+end N76RightPhaseSeventyOnePrefix101217Zero71
+#print axioms N76RightPhaseSeventyOnePrefix101217Zero71.right228_phase71_prefix101217_zero71_late_carries
