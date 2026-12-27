@@ -1,0 +1,179 @@
+import P196.W20ScalarT240.Terminal73WholeSuffixDefs
+
+/-! Exact one-letter interface. Four binary choices are the next actual high
+cuts. No graph is evaluated. -/
+namespace W20ScalarT240.Terminal73WholeSuffix
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+def emitB (s : State) (a nextHighA : Nat) : Nat :=
+  (a+s.loA)%10 + (a+nextHighA)%10
+
+def emitC (s : State) (a nextHighA : Nat) : Nat :=
+  (emitB s a nextHighA+s.loB)%10 + s.prevB
+
+def emitD (s : State) (a nextHighA nextHighC : Nat) : Nat :=
+  (emitC s a nextHighA+s.loC)%10 + (emitC s a nextHighA+nextHighC)%10
+
+def candidate (s : State) (a hA hB hC hD : Nat) : State where
+  loA := (a+s.loA)/10
+  hiA := hA
+  loB := (emitB s a hA+s.loB)/10
+  hiB := hB
+  loC := (emitC s a hA+s.loC)/10
+  hiC := hC
+  loD := (emitD s a hA hC+s.loD)/10
+  hiD := hD
+  prevB := (emitB s a hA+hB)%10
+
+def branchB (s : State) (a : Nat) (hA hB hC hD : Fin 2) : Bool :=
+  decide (Column s (candidate s a hA.val hB.val hC.val hD.val)
+    a (emitB s a hA.val) (emitC s a hA.val) (emitD s a hA.val hC.val))
+
+theorem column_letters (s n : State) (a b c d : Nat)
+    (h : Column s n a b c d) :
+    emitB s a n.hiA = b ∧ emitC s a n.hiA = c ∧
+      emitD s a n.hiA n.hiC = d := by
+  rcases h with ⟨_hs, _hn, _ba, _bb, _bc, _bd,
+    _lA, _hA, ab, _lB, _hB, bc, _lC, _hC, cd, _lD, _hD, _prev⟩
+  have bo : emitB s a n.hiA = b := ab.symm
+  have co : emitC s a n.hiA = c := by
+    unfold emitC
+    rw [bo]
+    exact bc.symm
+  have do' : emitD s a n.hiA n.hiC = d := by
+    unfold emitD
+    rw [co]
+    exact cd.symm
+  exact ⟨bo, co, do'⟩
+
+theorem candidate_eq_of_column (s n : State) (a b c d : Nat)
+    (h : Column s n a b c d) :
+    candidate s a n.hiA n.hiB n.hiC n.hiD = n := by
+  rcases column_letters s n a b c d h with ⟨bo, co, do'⟩
+  rcases h with ⟨_hs, _hn, _ba, _bb, _bc, _bd,
+    lA, _hA, _ab, lB, _hB, _bc', lC, _hC, _cd, lD, _hD, prev⟩
+  simp only [candidate, bo, co, do', ← lA, ← lB, ← lC, ← lD, ← prev]
+
+/-- Every actual column has one of16 binary-next-high branches. -/
+theorem column_branch (s n : State) (a b c d : Nat)
+    (h : Column s n a b c d) :
+    ∃ hA hB hC hD : Fin 2,
+      candidate s a hA.val hB.val hC.val hD.val = n ∧
+      emitB s a hA.val = b ∧ emitC s a hA.val = c ∧
+      emitD s a hA.val hC.val = d ∧ branchB s a hA hB hC hD = true := by
+  have hn := h.2.1
+  rcases hn with ⟨_la, ha, _lb, hb, _lc, hc, _ld, hd, _prev⟩
+  let hA : Fin 2 := ⟨n.hiA, Nat.lt_succ_of_le ha⟩
+  let hB : Fin 2 := ⟨n.hiB, Nat.lt_succ_of_le hb⟩
+  let hC : Fin 2 := ⟨n.hiC, Nat.lt_succ_of_le hc⟩
+  let hD : Fin 2 := ⟨n.hiD, Nat.lt_succ_of_le hd⟩
+  have eqn := candidate_eq_of_column s n a b c d h
+  rcases column_letters s n a b c d h with ⟨bo, co, do'⟩
+  have step : branchB s a hA hB hC hD = true := by
+    change decide (Column s (candidate s a n.hiA n.hiB n.hiC n.hiD)
+      a (emitB s a n.hiA) (emitC s a n.hiA) (emitD s a n.hiA n.hiC)) = true
+    simpa only [eqn, bo, co, do', decide_eq_true_eq] using h
+  exact ⟨hA, hB, hC, hD, eqn, bo, co, do', step⟩
+
+theorem branchB_column (s : State) (a : Nat) (hA hB hC hD : Fin 2)
+    (h : branchB s a hA hB hC hD = true) :
+    Column s (candidate s a hA.val hB.val hC.val hD.val)
+      a (emitB s a hA.val) (emitC s a hA.val) (emitD s a hA.val hC.val) := by
+  simpa only [branchB, decide_eq_true_eq] using h
+
+instance (base : Nat) (s : State) : Decidable (Initial base s) := by
+  unfold Initial
+  infer_instance
+
+instance (base : Nat) (s : State) : Decidable (Terminal base s) := by
+  unfold Terminal
+  infer_instance
+
+def initialB (base : Nat) (s : State) : Bool := decide (Initial base s)
+
+def endB (base : Nat) (s n : State) (a : Nat) : Bool :=
+  decide (Column s n a (emitB s a n.hiA) (emitC s a n.hiA) (emitD s a n.hiA n.hiC) ∧
+    Terminal base n ∧
+    a = scalar (base+73) ∧ emitB s a n.hiA = scalar (base+74) ∧
+    emitC s a n.hiA = scalar (base+75) ∧ emitD s a n.hiA n.hiC = scalar (base+76))
+
+theorem initialB_iff (base : Nat) (s : State) :
+    initialB base s = true ↔ Initial base s := by
+  simp only [initialB, decide_eq_true_eq]
+
+theorem endB_of_column (base : Nat) (s n : State) (a b c d : Nat)
+    (h : Column s n a b c d) (ht : Terminal base n)
+    (ha : a = scalar (base+73)) (hb : b = scalar (base+74))
+    (hc : c = scalar (base+75)) (hd : d = scalar (base+76)) :
+    endB base s n a = true := by
+  rcases column_letters s n a b c d h with ⟨bo, co, do'⟩
+  simpa only [endB, bo, co, do', decide_eq_true_eq] using
+    (show Column s n a b c d ∧ Terminal base n ∧
+      a = scalar (base+73) ∧ b = scalar (base+74) ∧
+      c = scalar (base+75) ∧ d = scalar (base+76) from ⟨h, ht, ha, hb, hc, hd⟩)
+
+def prefixLetterB (i a b c d : Nat) : Bool :=
+  if i = 0 then decide (a = 11 ∧ b = 4 ∧ c = 10 ∧ d = 1)
+  else if i = 1 then decide (a = 12 ∧ (b = 6 ∨ b = 15) ∧ c = 10 ∧ d = 2)
+  else if i = 2 then decide (11 ≤ a ∧ a ≤ 18)
+  else true
+
+private theorem take_getD (q : List Nat) (n i : Nat) (hi : i < n) :
+    (q.take n).getD i 0 = q.getD i 0 := by
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_take, hi, ↓reduceIte]
+
+private theorem pair_cells (q : List Nat) (x y : Nat)
+    (h : q.take 2 = [x,y]) :
+    q.getD 0 0 = x ∧ q.getD 1 0 = y := by
+  have h0 := congrArg (fun u : List Nat => u.getD 0 0) h
+  have h1 := congrArg (fun u : List Nat => u.getD 1 0) h
+  change (q.take 2).getD 0 0 = x at h0
+  change (q.take 2).getD 1 0 = y at h1
+  rw [take_getD q 2 0 (by decide)] at h0
+  rw [take_getD q 2 1 (by decide)] at h1
+  exact ⟨h0, h1⟩
+
+theorem prefixLetterB_of_prefixes
+    (A B C D : List Nat) (h : Prefixes A B C D) (i : Nat) :
+    prefixLetterB i (A.getD i 0) (B.getD i 0) (C.getD i 0) (D.getD i 0) = true := by
+  rcases h with ⟨pa, lower, upper, pb, pc, pd⟩
+  have aa := pair_cells A 11 12 pa
+  have bb : B.getD 0 0 = 4 ∧ (B.getD 1 0 = 6 ∨ B.getD 1 0 = 15) := by
+    rcases pb with h6 | h15
+    · have hp := pair_cells B 4 6 h6
+      exact ⟨hp.1, Or.inl hp.2⟩
+    · have hp := pair_cells B 4 15 h15
+      exact ⟨hp.1, Or.inr hp.2⟩
+  have cc := pair_cells C 10 10 pc
+  have dd := pair_cells D 1 2 pd
+  rw [take_getD A 3 2 (by decide)] at lower upper
+  by_cases h0 : i = 0
+  · subst i
+    change decide (A.getD 0 0 = 11 ∧ B.getD 0 0 = 4 ∧
+      C.getD 0 0 = 10 ∧ D.getD 0 0 = 1) = true
+    simp only [decide_eq_true_eq]
+    exact ⟨aa.1, bb.1, cc.1, dd.1⟩
+  · by_cases h1 : i = 1
+    · subst i
+      change decide (A.getD 1 0 = 12 ∧ (B.getD 1 0 = 6 ∨ B.getD 1 0 = 15) ∧
+        C.getD 1 0 = 10 ∧ D.getD 1 0 = 2) = true
+      simp only [decide_eq_true_eq]
+      exact ⟨aa.2, bb.2, cc.2, dd.2⟩
+    · by_cases h2 : i = 2
+      · subst i
+        change decide (11 ≤ A.getD 2 0 ∧ A.getD 2 0 ≤ 18) = true
+        simp only [decide_eq_true_eq]
+        exact ⟨lower, upper⟩
+      · simp only [prefixLetterB, if_neg h0, if_neg h1, if_neg h2]
+
+#print axioms column_letters
+#print axioms candidate_eq_of_column
+#print axioms column_branch
+#print axioms branchB_column
+#print axioms initialB_iff
+#print axioms endB_of_column
+#print axioms prefixLetterB_of_prefixes
+end W20ScalarT240.Terminal73WholeSuffix
