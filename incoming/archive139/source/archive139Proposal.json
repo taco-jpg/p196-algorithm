@@ -1,0 +1,391 @@
+{
+  "schema": "d64b-post-root130-archive139-portable-review-packet-v1",
+  "status": "PREPARED_INERT_SOURCE_AND_PAYLOAD_REQUIRES_INDEPENDENT_CONTROLS_REVIEW",
+  "repository": "taco-jpg/p196-algorithm",
+  "base_commit": "3e0c7263518870ccc0c21c3b7e2b8156b75a9623",
+  "base_tree": "18a3510890cd7cee40db569365febfe2ee9eaf21",
+  "branch_proposal": "research/d64b-post-root130-archive139-ci01",
+  "archive_root": "research/checkpoints/d64b-post-root130-through139",
+  "scope": {
+    "selected_record_roles": 882,
+    "unique_original_bodies": 434,
+    "generated_metadata_files": 4,
+    "archive_files": 438,
+    "inert_lean_snapshots": 59,
+    "payload_bytes": 14680157,
+    "payload_parts": 37,
+    "existing_base_references": 289,
+    "shared_new_body_references": 159,
+    "complete_record_bundles": 12,
+    "reused_cache_receipts_referenced": 1138,
+    "ci_staging_entries_without_root_release": 43
+  },
+  "payload_index": {
+    "git_blob": "e16481245278579fde496cb0bc8d73cbd93e16ae",
+    "sha256": "8d2307fc5461b659acd9f095bf446e9fdd439ca56539a0a99b4da8f8cfce5d82",
+    "bytes": 118482
+  },
+  "payload_whole": {
+    "git_blob": "e3ead42aa3adb4bc8261c0aad6b8f6f0c5c06c43",
+    "sha256": "3b8e1e89f5abc30e501c8e4d3d7f50f93d15550dac2638ecf42fdb4c80a82342",
+    "bytes": 14680157
+  },
+  "payload_whole_remote_availability": "COMPUTED_ONLY_DO_NOT_FETCH",
+  "part_readbacks": "All 37 exact bodies saved and independently fetched byte-for-byte before this packet",
+  "metadata": {
+    "record_index.json": {
+      "git_blob": "34fa5e824c254e62f8538c4f52fdd42e0a7a1d5a",
+      "sha256": "82a9e1d868c715d43f10d135284b9020eaa71dcf0dde84b2ea159e34a3e98d7a",
+      "bytes": 910028
+    },
+    "source_status.json": {
+      "git_blob": "fe2e370fb9bbcd648562bb9b217ec689dcd0e505",
+      "sha256": "9da582a86c62438d85afc3ee088207e6a63b51429bd688cfc3a3a5f6312b7445",
+      "bytes": 8025
+    },
+    "README.md": {
+      "git_blob": "2a1ed9af34e1899b2f1002283277cf6d8efe03fc",
+      "sha256": "8039b9cecd200d455842fa68d2de70efc15a0e7707f5846fd30f8a3a1634f6f0",
+      "bytes": 6584
+    },
+    "archive_manifest.json": {
+      "git_blob": "bc96bf9ad19db5dc0e1d33e1fcd00c149efef069",
+      "sha256": "8bcc8e8e4cbec25d929b95b7532173f1f046565744a429c2f6898d131783c8e7",
+      "bytes": 106395
+    }
+  },
+  "tree_index": {
+    "git_blob": "48695f0291588a19154202385afe1edb1a5d8c02",
+    "sha256": "11e3196ae3ffc2798e2bc8bea955cf2e0d23718f2342aa03d4c47add981702ec",
+    "bytes": 14673
+  },
+  "programs": {
+    "runner": {
+      "pin": {
+        "git_blob": "41ada8ac90dd931bcf962b87143863fea7119053",
+        "sha256": "a3718d5ee5ffa672b82330a7cdc645c47903942d51f23dcd9765fa6d1156b482",
+        "bytes": 12547
+      },
+      "body": "#!/usr/bin/env python3\n\"\"\"Prepare only the fixed archive and run the seven unchanged maintenance gates once.\"\"\"\nfrom pathlib import Path\nimport argparse,base64,hashlib,json,os,re,signal,subprocess,sys,time\n\nCASE=\"d64b-post-root130-archive139-ci01\"\nREPO=\"taco-jpg/p196-algorithm\"\nBASE=\"3e0c7263518870ccc0c21c3b7e2b8156b75a9623\"\nTREE=\"18a3510890cd7cee40db569365febfe2ee9eaf21\"\nARCHIVE=\"research/checkpoints/d64b-post-root130-through139\"\nCOMMANDS=[\n [\"python3\",\"tools/research_catalog.py\",\"--write\"],\n [\"python3\",\"tools/research_catalog.py\",\"--check\"],\n [\"python3\",\"tools/check_references.py\",\"--check\"],\n [\"python3\",\"tools/audit_checkpoints.py\",\"--check\"],\n [\"python3\",\"tools/audit_preservation.py\",\"--check\"],\n [\"python3\",\"tools/check_documentation_language.py\",\"--check\"],\n [\"python3\",\"tools/verify.py\",\"--changed\",BASE]\n]\nENV={\"PATH\":\"/usr/bin:/bin\",\"LANG\":\"C.UTF-8\",\"LC_ALL\":\"C.UTF-8\",\"TZ\":\"UTC\",\n     \"GIT_NO_LAZY_FETCH\":\"1\",\"GIT_TERMINAL_PROMPT\":\"0\",\"PYTHONDONTWRITEBYTECODE\":\"1\"}\n\ndef identity(data):\n return {\"git_blob\":hashlib.sha1(b\"blob \"+str(len(data)).encode()+b\"\\0\"+data).hexdigest(),\n         \"sha256\":hashlib.sha256(data).hexdigest(),\"bytes\":len(data)}\n\ndef exact(data,pin):\n actual=identity(data)\n assert all(actual[k]==pin[k] for k in (\"git_blob\",\"sha256\",\"bytes\")),(\"identity\",actual,pin)\n return actual\n\ndef rawjson(value):\n return (json.dumps(value,ensure_ascii=False,indent=2)+\"\\n\").encode()\n\ndef once(path,data):\n path.parent.mkdir(parents=True,exist_ok=True)\n with path.open(\"xb\") as out:out.write(data);out.flush();os.fsync(out.fileno())\n\ndef put(path,value):\n once(path,rawjson(value))\n\ndef relative(root,name):\n assert re.fullmatch(r\"[A-Za-z0-9._/-]+\",name),name\n r=Path(name);assert not r.is_absolute() and \"..\" not in r.parts and \".\" not in r.parts,name\n path=(root/r).resolve();path.relative_to(root.resolve())\n return path\n\ndef command(argv,cwd,timeout=120):\n out=subprocess.run(argv,cwd=cwd,env=ENV,stdin=subprocess.DEVNULL,\n                    stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout)\n if out.returncode:raise RuntimeError(\"metadata command failed: \"+repr(argv)+\": \"+out.stderr.decode(\"utf-8\",errors=\"replace\")[-2000:])\n return out.stdout\n\ndef names(data):\n return [p.decode(\"utf-8\") for p in data.split(b\"\\0\") if p]\n\ndef staged_delta(work):\n chunks=names(command([\"git\",\"diff\",\"--cached\",\"--name-status\",\"--no-renames\",\"-z\",BASE,\"--\"],work))\n assert len(chunks)%2==0\n return [{\"status\":chunks[i],\"path\":chunks[i+1]} for i in range(0,len(chunks),2)]\n\ndef check_scope(work,archive_files,outputs):\n expected=set(archive_files)\n allowed=expected|set(outputs)\n delta=staged_delta(work)\n assert delta and len({r[\"path\"] for r in delta})==len(delta)\n assert expected<={r[\"path\"] for r in delta}\n for row in delta:\n  assert row[\"path\"] in allowed and row[\"status\"] in (\"A\",\"M\"),row\n  if row[\"path\"] in expected:assert row[\"status\"]==\"A\",row\n  assert not row[\"path\"].endswith(\".lean\"),row\n assert not command([\"git\",\"diff\",\"--name-only\",\"-z\",\"--\"],work),\"unstaged change\"\n assert not command([\"git\",\"ls-files\",\"--others\",\"--exclude-standard\",\"-z\"],work),\"untracked file\"\n return delta\n\ndef run_gate(number,argv,work,evidence):\n logpath=evidence/\"gates\"/(str(number).zfill(2)+\"_\"+Path(argv[1]).stem+\".log\")\n put(evidence/\"gates\"/(str(number).zfill(2)+\"_dispatch.json\"),\n     {\"gate\":number,\"argv\":argv,\"timeout_seconds\":1800,\"retry\":False})\n started=time.monotonic();code=None;timed=False;error=None\n logpath.parent.mkdir(parents=True,exist_ok=True)\n with logpath.open(\"xb\") as log:\n  try:\n   process=subprocess.Popen(argv,cwd=work,env=ENV,stdin=subprocess.DEVNULL,\n                            stdout=log,stderr=subprocess.STDOUT,start_new_session=True)\n   try:code=process.wait(timeout=1800)\n   except subprocess.TimeoutExpired:\n    timed=True\n    try:os.killpg(process.pid,signal.SIGKILL)\n    except ProcessLookupError:pass\n    code=process.wait()\n  except BaseException as exc:error=repr(exc)\n  log.flush();os.fsync(log.fileno())\n record={\"gate\":number,\"argv\":argv,\"returncode\":code,\"wall_timeout\":timed,\n         \"error\":error,\"seconds\":time.monotonic()-started,\n         \"log\":identity(logpath.read_bytes()),\"retry\":False}\n put(evidence/\"gates\"/(str(number).zfill(2)+\"_raw_result.json\"),record)\n print(\"D64B_ARCHIVE_GATE \"+json.dumps(record,separators=(\",\",\":\")),flush=True)\n return record\n\ndef run(bundle,root):\n bundle=bundle.resolve();root=root.resolve();repo=bundle.parents[2]\n assert not root.exists(),\"fresh runtime directory required\"\n input_bytes=(bundle/\"archive_ci_input.json\").read_bytes();p=json.loads(input_bytes)\n assert p[\"schema\"]==\"d64b-post-root130-archive-ci-input-v1\" and p[\"case_id\"]==CASE\n assert p[\"repository\"]==REPO and p[\"base_commit\"]==BASE and p[\"base_tree\"]==TREE\n assert p[\"archive_root\"]==ARCHIVE and p[\"commands\"]==COMMANDS\n assert p[\"archive_file_count\"]==438 and p[\"gate_timeout_seconds\"]==1800\n assert p[\"compiler_invocations\"]==0 and p[\"ref_mutations\"]==0\n assert os.environ[\"GITHUB_REPOSITORY\"]==REPO and os.environ[\"GITHUB_EVENT_NAME\"]==\"push\"\n assert os.environ[\"GITHUB_REF\"]==\"refs/heads/\"+p[\"branch\"] and os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"\n assert bundle==repo/p[\"controls_root\"]\n head=command([\"git\",\"rev-parse\",\"HEAD\"],repo).decode().strip()\n assert head==os.environ[\"GITHUB_SHA\"] and re.fullmatch(r\"[0-9a-f]{40}\",head)\n assert command([\"git\",\"show\",\"-s\",\"--format=%P\",head],repo).decode().strip()==BASE\n assert command([\"git\",\"rev-parse\",BASE+\"^{tree}\"],repo).decode().strip()==TREE\n for name,pin in p[\"controls\"].items():exact(relative(bundle,name).read_bytes(),pin)\n exact(Path(__file__).read_bytes(),p[\"controls\"][\"runner.py\"])\n assert relative(repo,p[\"workflow_path\"]).read_bytes()==(bundle/\"workflow.yml.txt\").read_bytes()\n release_bytes=(bundle/\"root_archive_release.json\").read_bytes();release=json.loads(release_bytes)\n assert release[\"status\"].startswith(\"PASS\") and release[\"execution_authorized\"] is True\n assert release[\"case_id\"]==CASE and release[\"branch\"]==p[\"branch\"] and release[\"base_commit\"]==BASE\n assert release[\"base_tree\"]==TREE and release[\"commands\"]==COMMANDS\n assert release[\"compiler_invocations\"]==0 and release[\"ref_mutations\"]==0 and release[\"retries\"]==0\n exact(input_bytes,release[\"input\"])\n for name in (\"runner.py\",\"payload_index.json\"):\n  assert release[\"controls\"][name]==p[\"controls\"][name]\n assert release[\"gate_invocations\"]==7 and release[\"archive_file_count\"]==438\n index_bytes=(bundle/\"payload_index.json\").read_bytes();exact(index_bytes,p[\"controls\"][\"payload_index.json\"])\n index=json.loads(index_bytes)\n assert index[\"base_commit\"]==BASE and index[\"base_tree\"]==TREE and index[\"archive_root\"]==ARCHIVE\n assert index[\"file_count\"]==438 and len(index[\"files\"])==438 and len(index[\"parts\"])==37\n assert [r[\"part\"] for r in index[\"parts\"]]==list(range(1,38))\n assert index[\"payload\"]==p[\"payload\"]\n parts=[]\n for row in index[\"parts\"]:\n  data=relative(bundle,row[\"path\"]).read_bytes();exact(data,row[\"pin\"]);parts.append(data)\n payload_bytes=b\"\".join(parts);exact(payload_bytes,index[\"payload\"]);payload=json.loads(payload_bytes)\n assert payload[\"base_commit\"]==BASE and payload[\"base_tree\"]==TREE and payload[\"archive_root\"]==ARCHIVE\n assert payload[\"file_count\"]==438 and set(payload[\"files\"])==set(index[\"files\"])\n for name,row in payload[\"files\"].items():\n  assert row[\"pin\"]==index[\"files\"][name];exact(row[\"body\"].encode(\"utf-8\"),row[\"pin\"])\n root.mkdir();evidence=root/\"evidence\";evidence.mkdir();work=root/\"worktree\"\n put(evidence/\"invoked.json\",{\"case_id\":CASE,\"candidate\":head,\"base_commit\":BASE,\"base_tree\":TREE,\n      \"input\":identity(input_bytes),\"root_release\":identity(release_bytes),\"runner\":identity(Path(__file__).read_bytes()),\n      \"archive_files\":438,\"maintenance_gates_requested\":7,\"compiler_invocations\":0,\n      \"original_evidence_requests\":0,\"remote_ref_mutations\":0,\"retries\":0})\n command([\"git\",\"worktree\",\"add\",\"--detach\",str(work),BASE],repo,180)\n assert command([\"git\",\"rev-parse\",\"HEAD\"],work).decode().strip()==BASE\n assert command([\"git\",\"status\",\"--porcelain\"],work)==b\"\"\n for name,pin in p[\"base_tools\"].items():exact(relative(work,name).read_bytes(),pin)\n destination=relative(work,ARCHIVE);assert not destination.exists(),\"archive already exists at base\"\n archive_files=[]\n for name,row in payload[\"files\"].items():\n  target=relative(destination,name);once(target,row[\"body\"].encode(\"utf-8\"))\n  exact(target.read_bytes(),row[\"pin\"]);archive_files.append(ARCHIVE+\"/\"+name)\n command([\"git\",\"add\",\"--\",*archive_files],work)\n outputs=[];delta=check_scope(work,archive_files,outputs)\n put(evidence/\"materialization.json\",{\"archive_root\":ARCHIVE,\"files\":index[\"files\"],\"initial_delta\":delta,\n      \"payload\":index[\"payload\"],\"maintenance_gates_invoked\":0,\"compiler_invocations\":0})\n gates=[]\n for number,argv in enumerate(COMMANDS,1):\n  check_scope(work,archive_files,outputs)\n  for name,pin in p[\"base_tools\"].items():exact(relative(work,name).read_bytes(),pin)\n  row=run_gate(number,argv,work,evidence);gates.append(row)\n  if row[\"returncode\"]!=0 or row[\"wall_timeout\"] or row[\"error\"] is not None:\n   put(evidence/\"result.json\",{\"status\":\"STOPPED_AT_FIRST_MAINTENANCE_FAILURE\",\"base_commit\":BASE,\n       \"gates\":gates,\"compiler_invocations\":0,\"remote_ref_mutations\":0,\"retries\":0})\n   return 1\n  if number==1:\n   sys.path.insert(0,str(work/\"tools\"))\n   import research_catalog\n   assert Path(research_catalog.__file__).resolve()==(work/\"tools/research_catalog.py\").resolve()\n   outputs=[str(x.relative_to(work)) if isinstance(x,Path) and x.is_absolute() else str(x) for x in research_catalog.OUTPUTS]\n   assert outputs and len(set(outputs))==len(outputs)\n   for name in outputs:\n    relative(work,name);assert name.startswith(\"docs/\") and not name.endswith(\".lean\")\n   command([\"git\",\"add\",\"--\",*outputs],work)\n   put(evidence/\"catalog_outputs.json\",{\"authority\":p[\"base_tools\"][\"tools/research_catalog.py\"],\"outputs\":outputs})\n  delta=check_scope(work,archive_files,outputs)\n for name,row in payload[\"files\"].items():exact(relative(destination,name).read_bytes(),row[\"pin\"])\n delta=check_scope(work,archive_files,outputs)\n generated={};file_rows=[]\n for row in delta:\n  name=row[\"path\"];data=relative(work,name).read_bytes();pin=identity(data)\n  stage=command([\"git\",\"ls-files\",\"--stage\",\"--\",name],work).decode().rstrip(\"\\n\")\n  fields=stage.split(\"\\t\");assert len(fields)==2 and fields[1]==name\n  mode,blob,level=fields[0].split()\n  assert mode==\"100644\" and blob==pin[\"git_blob\"] and level==\"0\"\n  file_rows.append({**row,\"mode\":mode,\"pin\":pin})\n  if name in outputs:generated[name]={\"pin\":pin,\"encoding\":\"base64\",\"data\":base64.b64encode(data).decode(\"ascii\")}\n put(evidence/\"generated_catalog_payload.json\",{\"schema\":\"d64b-archive139-generated-catalog-v1\",\n     \"files\":generated,\"count\":len(generated),\"base_commit\":BASE})\n tree=command([\"git\",\"write-tree\"],work).decode().strip();assert re.fullmatch(r\"[0-9a-f]{40}\",tree)\n result={\"status\":\"PASS_SEVEN_UNCHANGED_ARCHIVE_MAINTENANCE_GATES\",\"case_id\":CASE,\"base_commit\":BASE,\n         \"base_tree\":TREE,\"candidate\":head,\"publication_tree\":tree,\"sole_expected_publication_parent\":BASE,\n         \"gates\":gates,\"catalog_outputs\":outputs,\"changed_files\":file_rows,\"archive_files\":438,\n         \"generated_changed_files\":len(generated),\"active_lean_changes\":0,\"registry_changes\":0,\n         \"compiler_invocations\":0,\"kernel_replays\":0,\"axiom_audits\":0,\"remote_ref_mutations\":0,\n         \"commit_created\":False,\"publication_authorized\":False,\"P196_status\":\"UNRESOLVED\"}\n put(evidence/\"result.json\",result)\n print(\"D64B_ARCHIVE_RESULT \"+json.dumps({\"status\":result[\"status\"],\"tree\":tree,\"changed_files\":len(file_rows),\n       \"archive_files\":438,\"gates\":7,\"result\":identity(rawjson(result))},separators=(\",\",\":\")),flush=True)\n return 0\n\ndef main():\n a=argparse.ArgumentParser();a.add_argument(\"--bundle\",required=True);a.add_argument(\"--work\",required=True);v=a.parse_args()\n root=Path(v.work).resolve();preexisting=root.exists()\n try:return run(Path(v.bundle),root)\n except BaseException as exc:\n  if preexisting:\n   print(\"D64B_ARCHIVE_FRESH_ROOT_GUARD \"+type(exc).__name__,flush=True);return 1\n  evidence=root/\"evidence\";evidence.mkdir(parents=True,exist_ok=True)\n  if not (evidence/\"wrapper_failure.json\").exists():\n   put(evidence/\"wrapper_failure.json\",{\"status\":\"ARCHIVE_WRAPPER_FAILURE\",\"error_type\":type(exc).__name__,\n       \"error\":str(exc),\"retries\":0,\"compiler_invocations\":0,\"remote_ref_mutations\":0})\n  print(\"D64B_ARCHIVE_FAILURE \"+type(exc).__name__,flush=True);return 1\nif __name__==\"__main__\":sys.exit(main())\n"
+    },
+    "workflow": {
+      "pin": {
+        "git_blob": "492c6cc3c7cd3d8d4ef6513ad81c65a40281d0f9",
+        "sha256": "f483e4f46c96a0b808c89a1eb0c03a8bbeadead7ae85def1ac953cc0ebc09c72",
+        "bytes": 1300
+      },
+      "body": "name: D64B archival maintenance through Root139\n\non:\n  push:\n    branches:\n      - research/d64b-post-root130-archive139-ci01\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: d64b-post-root130-archive139-ci01\n  cancel-in-progress: false\n\njobs:\n  archive-maintenance:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 225\n    steps:\n      - name: Checkout exact reviewed controls and their base\n        uses: actions/checkout@v4\n        with:\n          fetch-depth: 2\n          persist-credentials: false\n\n      - name: Materialize the fixed archive and run seven maintenance gates\n        timeout-minutes: 215\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 research/checkpoints/d64b-post-root130-archive139-ci01/runner.py \\\n            --bundle research/checkpoints/d64b-post-root130-archive139-ci01 \\\n            --work \"$RUNNER_TEMP/d64b-post-root130-archive139-ci01\"\n\n      - name: Preserve complete maintenance evidence and generated catalog bytes\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: d64b-post-root130-archive139-maintenance\n          path: ${{ runner.temp }}/d64b-post-root130-archive139-ci01/evidence\n          include-hidden-files: true\n          if-no-files-found: error\n          retention-days: 90\n"
+    },
+    "input": {
+      "pin": {
+        "git_blob": "f3be7ede8d000e932a3bfc27ac088c5005e628d8",
+        "sha256": "5daed2c41da16bcf8e8ae44b3642e5885a4f7cb6fe375c15fd87748f991c7636",
+        "bytes": 4773
+      },
+      "body": "{\n  \"schema\": \"d64b-post-root130-archive-ci-input-v1\",\n  \"case_id\": \"d64b-post-root130-archive139-ci01\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"branch\": \"research/d64b-post-root130-archive139-ci01\",\n  \"base_commit\": \"3e0c7263518870ccc0c21c3b7e2b8156b75a9623\",\n  \"base_tree\": \"18a3510890cd7cee40db569365febfe2ee9eaf21\",\n  \"archive_root\": \"research/checkpoints/d64b-post-root130-through139\",\n  \"controls_root\": \"research/checkpoints/d64b-post-root130-archive139-ci01\",\n  \"workflow_path\": \".github/workflows/d64b-post-root130-archive139-ci01.yml\",\n  \"archive_file_count\": 438,\n  \"gate_timeout_seconds\": 1800,\n  \"commands\": [\n    [\n      \"python3\",\n      \"tools/research_catalog.py\",\n      \"--write\"\n    ],\n    [\n      \"python3\",\n      \"tools/research_catalog.py\",\n      \"--check\"\n    ],\n    [\n      \"python3\",\n      \"tools/check_references.py\",\n      \"--check\"\n    ],\n    [\n      \"python3\",\n      \"tools/audit_checkpoints.py\",\n      \"--check\"\n    ],\n    [\n      \"python3\",\n      \"tools/audit_preservation.py\",\n      \"--check\"\n    ],\n    [\n      \"python3\",\n      \"tools/check_documentation_language.py\",\n      \"--check\"\n    ],\n    [\n      \"python3\",\n      \"tools/verify.py\",\n      \"--changed\",\n      \"3e0c7263518870ccc0c21c3b7e2b8156b75a9623\"\n    ]\n  ],\n  \"controls\": {\n    \"runner.py\": {\n      \"git_blob\": \"41ada8ac90dd931bcf962b87143863fea7119053\",\n      \"sha256\": \"a3718d5ee5ffa672b82330a7cdc645c47903942d51f23dcd9765fa6d1156b482\",\n      \"bytes\": 12547\n    },\n    \"workflow.yml.txt\": {\n      \"git_blob\": \"492c6cc3c7cd3d8d4ef6513ad81c65a40281d0f9\",\n      \"sha256\": \"f483e4f46c96a0b808c89a1eb0c03a8bbeadead7ae85def1ac953cc0ebc09c72\",\n      \"bytes\": 1300\n    },\n    \"payload_index.json\": {\n      \"git_blob\": \"e16481245278579fde496cb0bc8d73cbd93e16ae\",\n      \"sha256\": \"8d2307fc5461b659acd9f095bf446e9fdd439ca56539a0a99b4da8f8cfce5d82\",\n      \"bytes\": 118482\n    },\n    \"README.md\": {\n      \"git_blob\": \"b622dd5f2cecd73028e3a4a5894e59d829df8acc\",\n      \"sha256\": \"aeb989f300b4fb49b3f727d0f139e243084d93143f662ef77fb5da4ced2e37f4\",\n      \"bytes\": 2400\n    }\n  },\n  \"base_tools\": {\n    \"tools/research_catalog.py\": {\n      \"git_blob\": \"ca216b91f58b2c4a30a4609466ffee38591aecf0\",\n      \"sha256\": \"cfcae7c040ab58e8d6b8238e4dbe9d69ce75fce53b49fa59a292dcfb679b11d8\",\n      \"bytes\": 96483\n    },\n    \"tools/check_references.py\": {\n      \"git_blob\": \"d4a341d6c57057fe3f8eb6cef1068bfc26e58227\",\n      \"sha256\": \"db33e519f5f519ef681ed8743c32716ca03a9c76128bbd7e62c9197e611a6c3e\",\n      \"bytes\": 14312\n    },\n    \"tools/audit_checkpoints.py\": {\n      \"git_blob\": \"bea83026fbe4b9b1cf39dbc0c969913236825436\",\n      \"sha256\": \"6565b3d3ff9616d16314128b7a89b6568dde6be6cbef9e2fbb94e28b53309859\",\n      \"bytes\": 218732\n    },\n    \"tools/audit_preservation.py\": {\n      \"git_blob\": \"fc2a41fb27c131aa281f14ef620837d1839575b4\",\n      \"sha256\": \"93f7256e2bbbea09271bf9154836438dce3a6a7ace3b7718ec089b5f080971db\",\n      \"bytes\": 5533\n    },\n    \"tools/check_documentation_language.py\": {\n      \"git_blob\": \"266db6627979fdf05ccac445865e617753b87cfa\",\n      \"sha256\": \"5666a15ffbe36dd6e2b3e762eb3ffb1e1240be5ee4b4789f0dc15462238323b9\",\n      \"bytes\": 25649\n    },\n    \"tools/verify.py\": {\n      \"git_blob\": \"10fbd2b28ebef21370adac7f9a18f0a91632b5d3\",\n      \"sha256\": \"825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9\",\n      \"bytes\": 26746\n    },\n    \"docs/audit/documentation_language_exceptions.json\": {\n      \"git_blob\": \"73978e5a45095fa50fe2142dc36cccdc5a5bc885\",\n      \"sha256\": \"3d2a06ae96dbc8405e00b1a2c6239f28401721db2d141c624c3d48fa0b6fc1a5\",\n      \"bytes\": 16674\n    }\n  },\n  \"payload\": {\n    \"git_blob\": \"e3ead42aa3adb4bc8261c0aad6b8f6f0c5c06c43\",\n    \"sha256\": \"3b8e1e89f5abc30e501c8e4d3d7f50f93d15550dac2638ecf42fdb4c80a82342\",\n    \"bytes\": 14680157\n  },\n  \"publication_scope\": {\n    \"archive_files\": 438,\n    \"generated_paths\": \"Dynamically loaded from exact research_catalog.OUTPUTS after gate1 succeeds\",\n    \"active_lean_changes\": 0,\n    \"registry_changes\": 0,\n    \"existing_workflow_changes\": 0,\n    \"tool_or_policy_changes\": 0\n  },\n  \"prior_archive\": {\n    \"final\": \"62de4aa87386f9fe67fa904e8ce70ffa9b161670\",\n    \"root_review\": \"57efe177db9e1acf08460b10a8734f97906bf9da\",\n    \"publication\": \"7ab94ba10ad04485646f4354cd39a38d3151fa5d\",\n    \"first_runner\": \"7dc88394191a3a203802a31a38affe1463617d5e\",\n    \"successful_resume\": \"c02b8fc3ffc9c4cbf3c421dbac2be0dbcce319ce\",\n    \"qualification\": \"Command order and per-command timeout are retained. New portable guard/materialization/evidence code requires independent review; no whole-runner equivalence is claimed.\"\n  },\n  \"compiler_invocations\": 0,\n  \"kernel_replays\": 0,\n  \"axiom_audits\": 0,\n  \"ref_mutations\": 0,\n  \"execution_authorized\": false,\n  \"root_release_required\": true,\n  \"P196_status\": \"UNRESOLVED\"\n}\n"
+    },
+    "README": {
+      "body": "# Fixed archival maintenance candidate\n\nThis directory contains inert controls for preserving the fixed post-Root130 archive through Root139 and its explicit completed CI5 evidence addendum. It does not activate any Lean source. P196 and First228 remain unresolved.\n\nThe payload has 438 archival files, including 59 inert Lean snapshots. Its 14,680,157 exact UTF-8 bytes are split into 37 independently saved parts. The complete payload identity is computed-only; use payload_index.json and concatenate the part bodies in order without separators. Every payload file is independently bound by bytes, SHA256 and Git blob identity.\n\nThe runner requires a fresh branch push on research/d64b-post-root130-archive139-ci01, attempt 1, an exact Root release, and a candidate whose sole parent is main commit 3e0c7263518870ccc0c21c3b7e2b8156b75a9623. Root must separately review the candidate tree and inherited workflow triggers before activation. Nothing in this preparation authorizes a ref update.\n\nThe runner creates a detached local worktree at that base, adds only the fixed archive, and invokes the seven existing maintenance commands once in their original order. Each gate has the existing 1,800-second timeout; the workflow timeout accommodates all seven commands and evidence upload. It stops on the first failure and preserves the raw result before parsing. There is no gate retry, dependency rebuild, Lean compiler dispatch, kernel replay, axiom audit, original evidence request, or remote publication.\n\nCatalog output paths are loaded dynamically from the unchanged tools/research_catalog.py OUTPUTS after its write gate succeeds. Binary and text outputs are preserved as exact base64 bytes. All other changes are rejected. The unchanged verify.py --changed command is run without --report-json and with no changed active Lean, registry, verifier, Lake, toolchain or axiom-policy file.\n\nThe runner emits the exact publication tree, staged path identities, all gate logs and generated catalog bodies. It creates no commit and performs no push or remote ref operation. Root owns the later fresh main guard, independent final binding and one expected-parent publication.\n\nThe historical Archive130 import-wrapper failure is retained as provenance. This runner uses the corrected sys.path import mechanism from the successful continuation. No prior maintenance or compiler invocation is replayed.\n",
+      "pin": {
+        "git_blob": "b622dd5f2cecd73028e3a4a5894e59d829df8acc",
+        "sha256": "aeb989f300b4fb49b3f727d0f139e243084d93143f662ef77fb5da4ced2e37f4",
+        "bytes": 2400
+      },
+      "status": "DRAFT_UNEXECUTED",
+      "remote_readback_exact": true
+    }
+  },
+  "author_static_review": {
+    "input": {
+      "git_blob": "d08f79f3a15b80b354bc87f74c491750ecd8b5a8",
+      "sha256": "2d135d3cf99c0b7ae4dc2431413b3d8745df5f6d8ab0bd18e7be5513b8bc74fd",
+      "bytes": 1698
+    },
+    "producer": {
+      "git_blob": "a2f9284e5df8b5011b234a674b805460c38bd695",
+      "sha256": "d87cf44707b184d0967dcc773bac1aa727d3c38dc92b5627abae001f05afa10d",
+      "bytes": 5337
+    },
+    "comparison": {
+      "git_blob": "c29677a350e10e392b8211eb3e66a9a0f23ad3d3",
+      "sha256": "f71ba46491cf9683d7d0c9902594e7305544d6f2f38e993c1847c1188c96bff8",
+      "bytes": 117434
+    },
+    "status": "PASS_STATIC_ARCHIVE_PREPARATION",
+    "checks": 1006,
+    "failures": 0,
+    "invocations": 1,
+    "qualification": "Static byte, path, ancestry, command and control comparison only. No Python AST parser, runner, repository maintenance tool, Lean process or host probe was invoked.",
+    "effective_checks": 1892,
+    "narrow_reference_binding": {
+      "input": {
+        "git_blob": "fcfbbb9dcb2f6f9f1bde48c7a6146f7bbe630fee",
+        "sha256": "98c0d87774b504a4ab38c109e122d4b0c0887b223235c885720aca68086e65ef",
+        "bytes": 1140
+      },
+      "producer": {
+        "git_blob": "0c5ea92aa24c91ebb6b8f7921302937fc2fefc74",
+        "sha256": "ba51c117f016f38aa892bf9c547747136818b420467701389a7954c8cfc7797a",
+        "bytes": 1364
+      },
+      "comparison": {
+        "git_blob": "945d9629d9bb149e231ccea647340c769472db3e",
+        "sha256": "c98661efaa8031063a9bc0f6f6db21460acc36059585c23e1c163b3b69dcf9cc",
+        "bytes": 392541
+      },
+      "checks": 886,
+      "failures": 0,
+      "invocations": 1,
+      "prior1006_reused": true,
+      "full_replay": false
+    }
+  },
+  "preseal_history": {
+    "program_draft_review": {
+      "original": {
+        "body": "#!/usr/bin/env python3\n\"\"\"Prepare only the fixed archive and run the seven unchanged maintenance gates once.\"\"\"\nfrom pathlib import Path\nimport argparse,hashlib,json,os,re,signal,subprocess,sys,time\n\nCASE=\"d64b-post-root130-archive139-ci01\"\nREPO=\"taco-jpg/p196-algorithm\"\nBASE=\"3e0c7263518870ccc0c21c3b7e2b8156b75a9623\"\nTREE=\"18a3510890cd7cee40db569365febfe2ee9eaf21\"\nARCHIVE=\"research/checkpoints/d64b-post-root130-through139\"\nCOMMANDS=[\n [\"python3\",\"tools/research_catalog.py\",\"--write\"],\n [\"python3\",\"tools/research_catalog.py\",\"--check\"],\n [\"python3\",\"tools/check_references.py\",\"--check\"],\n [\"python3\",\"tools/audit_checkpoints.py\",\"--check\"],\n [\"python3\",\"tools/audit_preservation.py\",\"--check\"],\n [\"python3\",\"tools/check_documentation_language.py\",\"--check\"],\n [\"python3\",\"tools/verify.py\",\"--changed\",BASE]\n]\nENV={\"PATH\":\"/usr/bin:/bin\",\"LANG\":\"C.UTF-8\",\"LC_ALL\":\"C.UTF-8\",\"TZ\":\"UTC\",\n     \"GIT_NO_LAZY_FETCH\":\"1\",\"GIT_TERMINAL_PROMPT\":\"0\",\"PYTHONDONTWRITEBYTECODE\":\"1\"}\n\ndef identity(data):\n return {\"git_blob\":hashlib.sha1(b\"blob \"+str(len(data)).encode()+b\"\\0\"+data).hexdigest(),\n         \"sha256\":hashlib.sha256(data).hexdigest(),\"bytes\":len(data)}\n\ndef exact(data,pin):\n actual=identity(data)\n assert all(actual[k]==pin[k] for k in (\"git_blob\",\"sha256\",\"bytes\")),(\"identity\",actual,pin)\n return actual\n\ndef rawjson(value):\n return (json.dumps(value,ensure_ascii=False,indent=2)+\"\\n\").encode()\n\ndef once(path,data):\n path.parent.mkdir(parents=True,exist_ok=True)\n with path.open(\"xb\") as out:out.write(data);out.flush();os.fsync(out.fileno())\n\ndef put(path,value):\n once(path,rawjson(value))\n\ndef relative(root,name):\n assert re.fullmatch(r\"[A-Za-z0-9._/-]+\",name),name\n r=Path(name);assert not r.is_absolute() and \"..\" not in r.parts and \".\" not in r.parts,name\n path=(root/r).resolve();path.relative_to(root.resolve())\n return path\n\ndef command(argv,cwd,timeout=120):\n out=subprocess.run(argv,cwd=cwd,env=ENV,stdin=subprocess.DEVNULL,\n                    stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout)\n if out.returncode:raise RuntimeError(\"metadata command failed: \"+repr(argv)+\": \"+out.stderr.decode(\"utf-8\",errors=\"replace\")[-2000:])\n return out.stdout\n\ndef names(data):\n return [p.decode(\"utf-8\") for p in data.split(b\"\\0\") if p]\n\ndef staged_delta(work):\n chunks=names(command([\"git\",\"diff\",\"--cached\",\"--name-status\",\"--no-renames\",\"-z\",BASE,\"--\"],work))\n assert len(chunks)%2==0\n return [{\"status\":chunks[i],\"path\":chunks[i+1]} for i in range(0,len(chunks),2)]\n\ndef check_scope(work,archive_files,outputs):\n expected=set(archive_files)\n allowed=expected|set(outputs)\n delta=staged_delta(work)\n assert delta and len({r[\"path\"] for r in delta})==len(delta)\n assert expected<={r[\"path\"] for r in delta}\n for row in delta:\n  assert row[\"path\"] in allowed and row[\"status\"] in (\"A\",\"M\"),row\n  if row[\"path\"] in expected:assert row[\"status\"]==\"A\",row\n  assert not row[\"path\"].endswith(\".lean\"),row\n assert not command([\"git\",\"diff\",\"--name-only\",\"-z\",\"--\"],work),\"unstaged change\"\n assert not command([\"git\",\"ls-files\",\"--others\",\"--exclude-standard\",\"-z\"],work),\"untracked file\"\n return delta\n\ndef run_gate(number,argv,work,evidence):\n logpath=evidence/\"gates\"/(str(number).zfill(2)+\"_\"+Path(argv[1]).stem+\".log\")\n put(evidence/\"gates\"/(str(number).zfill(2)+\"_dispatch.json\"),\n     {\"gate\":number,\"argv\":argv,\"timeout_seconds\":1800,\"retry\":False})\n started=time.monotonic();code=None;timed=False;error=None\n logpath.parent.mkdir(parents=True,exist_ok=True)\n with logpath.open(\"xb\") as log:\n  try:\n   process=subprocess.Popen(argv,cwd=work,env=ENV,stdin=subprocess.DEVNULL,\n                            stdout=log,stderr=subprocess.STDOUT,start_new_session=True)\n   try:code=process.wait(timeout=1800)\n   except subprocess.TimeoutExpired:\n    timed=True\n    try:os.killpg(process.pid,signal.SIGKILL)\n    except ProcessLookupError:pass\n    code=process.wait()\n  except BaseException as exc:error=repr(exc)\n  log.flush();os.fsync(log.fileno())\n record={\"gate\":number,\"argv\":argv,\"returncode\":code,\"wall_timeout\":timed,\n         \"error\":error,\"seconds\":time.monotonic()-started,\n         \"log\":identity(logpath.read_bytes()),\"retry\":False}\n put(evidence/\"gates\"/(str(number).zfill(2)+\"_raw_result.json\"),record)\n print(\"D64B_ARCHIVE_GATE \"+json.dumps(record,separators=(\",\",\":\")),flush=True)\n return record\n\ndef run(bundle,root):\n bundle=bundle.resolve();root=root.resolve();repo=bundle.parents[2]\n assert not root.exists(),\"fresh runtime directory required\"\n input_bytes=(bundle/\"archive_ci_input.json\").read_bytes();p=json.loads(input_bytes)\n assert p[\"schema\"]==\"d64b-post-root130-archive-ci-input-v1\" and p[\"case_id\"]==CASE\n assert p[\"repository\"]==REPO and p[\"base_commit\"]==BASE and p[\"base_tree\"]==TREE\n assert p[\"archive_root\"]==ARCHIVE and p[\"commands\"]==COMMANDS\n assert p[\"archive_file_count\"]==438 and p[\"gate_timeout_seconds\"]==1800\n assert p[\"compiler_invocations\"]==0 and p[\"ref_mutations\"]==0\n assert os.environ[\"GITHUB_REPOSITORY\"]==REPO and os.environ[\"GITHUB_EVENT_NAME\"]==\"push\"\n assert os.environ[\"GITHUB_REF\"]==\"refs/heads/\"+p[\"branch\"] and os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"\n assert bundle==repo/p[\"controls_root\"]\n head=command([\"git\",\"rev-parse\",\"HEAD\"],repo).decode().strip()\n assert head==os.environ[\"GITHUB_SHA\"] and re.fullmatch(r\"[0-9a-f]{40}\",head)\n assert command([\"git\",\"show\",\"-s\",\"--format=%P\",head],repo).decode().strip()==BASE\n assert command([\"git\",\"rev-parse\",BASE+\"^{tree}\"],repo).decode().strip()==TREE\n for name,pin in p[\"controls\"].items():exact(relative(bundle,name).read_bytes(),pin)\n exact(Path(__file__).read_bytes(),p[\"controls\"][\"runner.py\"])\n assert relative(repo,p[\"workflow_path\"]).read_bytes()==(bundle/\"workflow.yml.txt\").read_bytes()\n release_bytes=(bundle/\"root_archive_release.json\").read_bytes();release=json.loads(release_bytes)\n assert release[\"status\"].startswith(\"PASS\") and release[\"execution_authorized\"] is True\n assert release[\"case_id\"]==CASE and release[\"branch\"]==p[\"branch\"] and release[\"base_commit\"]==BASE\n assert release[\"base_tree\"]==TREE and release[\"commands\"]==COMMANDS\n assert release[\"compiler_invocations\"]==0 and release[\"ref_mutations\"]==0 and release[\"retries\"]==0\n exact(input_bytes,release[\"input\"])\n for name in (\"runner.py\",\"payload_index.json\"):\n  assert release[\"controls\"][name]==p[\"controls\"][name]\n assert release[\"gate_invocations\"]==7 and release[\"archive_file_count\"]==438\n index_bytes=(bundle/\"payload_index.json\").read_bytes();exact(index_bytes,p[\"controls\"][\"payload_index.json\"])\n index=json.loads(index_bytes)\n assert index[\"base_commit\"]==BASE and index[\"base_tree\"]==TREE and index[\"archive_root\"]==ARCHIVE\n assert index[\"file_count\"]==438 and len(index[\"files\"])==438 and len(index[\"parts\"])==37\n assert [r[\"part\"] for r in index[\"parts\"]]==list(range(1,38))\n assert index[\"payload\"]==p[\"payload\"]\n parts=[]\n for row in index[\"parts\"]:\n  data=relative(bundle,row[\"path\"]).read_bytes();exact(data,row[\"pin\"]);parts.append(data)\n payload_bytes=b\"\".join(parts);exact(payload_bytes,index[\"payload\"]);payload=json.loads(payload_bytes)\n assert payload[\"base_commit\"]==BASE and payload[\"base_tree\"]==TREE and payload[\"archive_root\"]==ARCHIVE\n assert payload[\"file_count\"]==438 and set(payload[\"files\"])==set(index[\"files\"])\n for name,row in payload[\"files\"].items():\n  assert row[\"pin\"]==index[\"files\"][name];exact(row[\"body\"].encode(\"utf-8\"),row[\"pin\"])\n root.mkdir();evidence=root/\"evidence\";evidence.mkdir();work=root/\"worktree\"\n put(evidence/\"invoked.json\",{\"case_id\":CASE,\"candidate\":head,\"base_commit\":BASE,\"base_tree\":TREE,\n      \"input\":identity(input_bytes),\"root_release\":identity(release_bytes),\"runner\":identity(Path(__file__).read_bytes()),\n      \"archive_files\":438,\"maintenance_gates_requested\":7,\"compiler_invocations\":0,\n      \"original_evidence_requests\":0,\"remote_ref_mutations\":0,\"retries\":0})\n command([\"git\",\"worktree\",\"add\",\"--detach\",str(work),BASE],repo,180)\n assert command([\"git\",\"rev-parse\",\"HEAD\"],work).decode().strip()==BASE\n assert command([\"git\",\"status\",\"--porcelain\"],work)==b\"\"\n for name,pin in p[\"base_tools\"].items():exact(relative(work,name).read_bytes(),pin)\n destination=relative(work,ARCHIVE);assert not destination.exists(),\"archive already exists at base\"\n archive_files=[]\n for name,row in payload[\"files\"].items():\n  target=relative(destination,name);once(target,row[\"body\"].encode(\"utf-8\"))\n  exact(target.read_bytes(),row[\"pin\"]);archive_files.append(ARCHIVE+\"/\"+name)\n command([\"git\",\"add\",\"--\",*archive_files],work)\n outputs=[];delta=check_scope(work,archive_files,outputs)\n put(evidence/\"materialization.json\",{\"archive_root\":ARCHIVE,\"files\":index[\"files\"],\"initial_delta\":delta,\n      \"payload\":index[\"payload\"],\"maintenance_gates_invoked\":0,\"compiler_invocations\":0})\n gates=[]\n for number,argv in enumerate(COMMANDS,1):\n  check_scope(work,archive_files,outputs)\n  for name,pin in p[\"base_tools\"].items():exact(relative(work,name).read_bytes(),pin)\n  row=run_gate(number,argv,work,evidence);gates.append(row)\n  if row[\"returncode\"]!=0 or row[\"wall_timeout\"] or row[\"error\"] is not None:\n   put(evidence/\"result.json\",{\"status\":\"STOPPED_AT_FIRST_MAINTENANCE_FAILURE\",\"base_commit\":BASE,\n       \"gates\":gates,\"compiler_invocations\":0,\"remote_ref_mutations\":0,\"retries\":0})\n   return 1\n  if number==1:\n   sys.path.insert(0,str(work/\"tools\"))\n   import research_catalog\n   assert Path(research_catalog.__file__).resolve()==(work/\"tools/research_catalog.py\").resolve()\n   outputs=[str(x.relative_to(work)) if isinstance(x,Path) and x.is_absolute() else str(x) for x in research_catalog.OUTPUTS]\n   assert outputs and len(set(outputs))==len(outputs)\n   for name in outputs:\n    relative(work,name);assert name.startswith(\"docs/\") and not name.endswith(\".lean\")\n   command([\"git\",\"add\",\"--\",*outputs],work)\n   put(evidence/\"catalog_outputs.json\",{\"authority\":p[\"base_tools\"][\"tools/research_catalog.py\"],\"outputs\":outputs})\n  delta=check_scope(work,archive_files,outputs)\n for name,row in payload[\"files\"].items():exact(relative(destination,name).read_bytes(),row[\"pin\"])\n delta=check_scope(work,archive_files,outputs)\n generated={};file_rows=[]\n for row in delta:\n  name=row[\"path\"];data=relative(work,name).read_bytes();pin=identity(data)\n  stage=command([\"git\",\"ls-files\",\"--stage\",\"--\",name],work).decode().rstrip(\"\\n\")\n  fields=stage.split(\"\\t\");assert len(fields)==2 and fields[1]==name\n  mode,blob,level=fields[0].split()\n  assert mode==\"100644\" and blob==pin[\"git_blob\"] and level==\"0\"\n  file_rows.append({**row,\"mode\":mode,\"pin\":pin})\n  if name in outputs:generated[name]={\"pin\":pin,\"body\":data.decode(\"utf-8\")}\n put(evidence/\"generated_catalog_payload.json\",{\"schema\":\"d64b-archive139-generated-catalog-v1\",\n     \"files\":generated,\"count\":len(generated),\"base_commit\":BASE})\n tree=command([\"git\",\"write-tree\"],work).decode().strip();assert re.fullmatch(r\"[0-9a-f]{40}\",tree)\n result={\"status\":\"PASS_SEVEN_UNCHANGED_ARCHIVE_MAINTENANCE_GATES\",\"case_id\":CASE,\"base_commit\":BASE,\n         \"base_tree\":TREE,\"candidate\":head,\"publication_tree\":tree,\"sole_expected_publication_parent\":BASE,\n         \"gates\":gates,\"catalog_outputs\":outputs,\"changed_files\":file_rows,\"archive_files\":438,\n         \"generated_changed_files\":len(generated),\"active_lean_changes\":0,\"registry_changes\":0,\n         \"compiler_invocations\":0,\"kernel_replays\":0,\"axiom_audits\":0,\"remote_ref_mutations\":0,\n         \"commit_created\":False,\"publication_authorized\":False,\"P196_status\":\"UNRESOLVED\"}\n put(evidence/\"result.json\",result)\n print(\"D64B_ARCHIVE_RESULT \"+json.dumps({\"status\":result[\"status\"],\"tree\":tree,\"changed_files\":len(file_rows),\n       \"archive_files\":438,\"gates\":7,\"result\":identity(rawjson(result))},separators=(\",\",\":\")),flush=True)\n return 0\n\ndef main():\n a=argparse.ArgumentParser();a.add_argument(\"--bundle\",required=True);a.add_argument(\"--work\",required=True);v=a.parse_args()\n root=Path(v.work).resolve()\n try:return run(Path(v.bundle),root)\n except BaseException as exc:\n  evidence=root/\"evidence\";evidence.mkdir(parents=True,exist_ok=True)\n  if not (evidence/\"wrapper_failure.json\").exists():\n   put(evidence/\"wrapper_failure.json\",{\"status\":\"ARCHIVE_WRAPPER_FAILURE\",\"error_type\":type(exc).__name__,\n       \"error\":str(exc),\"retries\":0,\"compiler_invocations\":0,\"remote_ref_mutations\":0})\n  print(\"D64B_ARCHIVE_FAILURE \"+type(exc).__name__,flush=True);return 1\nif __name__==\"__main__\":sys.exit(main())\n",
+        "pin": {
+          "git_blob": "2eed9692749657ddf3c8dc8c29648821f7a326fc",
+          "sha256": "a19d3485b664d478239d9349cfa8c6e08c46dcd2121f32dd4f77b2c57bb50e94",
+          "bytes": 12376
+        },
+        "status": "SOURCE_DRAFT_NOT_EXECUTED"
+      },
+      "edits": [
+        {
+          "from": "import argparse,hashlib,json,os,re,signal,subprocess,sys,time",
+          "to": "import argparse,base64,hashlib,json,os,re,signal,subprocess,sys,time"
+        },
+        {
+          "from": "if name in outputs:generated[name]={\"pin\":pin,\"body\":data.decode(\"utf-8\")}",
+          "to": "if name in outputs:generated[name]={\"pin\":pin,\"encoding\":\"base64\",\"data\":base64.b64encode(data).decode(\"ascii\")}"
+        },
+        {
+          "from": " root=Path(v.work).resolve()\n try:return run(Path(v.bundle),root)\n except BaseException as exc:\n  evidence=root/\"evidence\";evidence.mkdir(parents=True,exist_ok=True)",
+          "to": " root=Path(v.work).resolve();preexisting=root.exists()\n try:return run(Path(v.bundle),root)\n except BaseException as exc:\n  if preexisting:\n   print(\"D64B_ARCHIVE_FRESH_ROOT_GUARD \"+type(exc).__name__,flush=True);return 1\n  evidence=root/\"evidence\";evidence.mkdir(parents=True,exist_ok=True)"
+        }
+      ],
+      "reason": "Pre-seal review: preserve binary catalog outputs as base64 and avoid writing into a preexisting invocation root.",
+      "compiler_invocations": 0,
+      "maintenance_invocations": 0
+    },
+    "javascript_construction_failure": {
+      "status": "UNEXECUTED_JAVASCRIPT_TEMPLATE_PARSE_FAILURE",
+      "error": "SyntaxError: Unexpected token '.'",
+      "cause": "Unescaped GitHub expression in a JavaScript template literal",
+      "correction": "Literal placeholder replacement, no program or runtime invocation",
+      "compiler_invocations": 0,
+      "maintenance_invocations": 0,
+      "remote_mutations_in_failed_cell": 0
+    },
+    "uninvoked_comparison_fixture_edits": {
+      "old_pin": {
+        "git_blob": "23b56e58480dec6757b6a73d70d74f5139f5668c",
+        "sha256": "37ac4e231e570930370e9509a6da0aff2c77742cffdef8d3f9b5d086e0f1f476",
+        "bytes": 5344
+      },
+      "new_pin": {
+        "git_blob": "a2f9284e5df8b5011b234a674b805460c38bd695",
+        "sha256": "d87cf44707b184d0967dcc773bac1aa727d3c38dc92b5627abae001f05afa10d",
+        "bytes": 5337
+      },
+      "edits": [
+        [
+          "files[path]={body:b?.body,pin:row.pin};",
+          "files[path]={pin:row.pin,body:b?.body};"
+        ],
+        [
+          "files[path]={body:row.body,pin:row.pin};",
+          "files[path]={pin:row.pin,body:row.body};"
+        ],
+        [
+          "'assert release[\"execution_authorized\"] is True'",
+          "'release[\"execution_authorized\"] is True'"
+        ]
+      ],
+      "reason": "Pre-invocation exact JSON key order and combined-assert substring corrections",
+      "comparison_invocations": 0
+    },
+    "reference_count_correction": {
+      "unpublished_draft": {
+        "git_blob": "437a86584e862f47aebab2168505eaf35c7e85c8",
+        "sha256": "384ad78bbab94b197ac1a47d115c0f707765a318cc04b0a0086a15cc1b6e571e",
+        "bytes": 49550
+      },
+      "issue": "The review-packet generator and original comparison used two obsolete disposition labels. Payload/index/selection bodies are correct. As a result, the draft packet reported zero reference counts and the original comparison did not visit those reference rows.",
+      "correction_scope": "Use the exact current three disposition labels and independently bind every role's retained path. Preserve 1006 prior checks without replay.",
+      "old_packet_reference_counts": [
+        0,
+        0
+      ],
+      "current_reference_counts": [
+        289,
+        159
+      ],
+      "author_payload_and_program_changes": 0
+    }
+  },
+  "historical_archive_authority": {
+    "final": "62de4aa87386f9fe67fa904e8ce70ffa9b161670",
+    "root_review": "57efe177db9e1acf08460b10a8734f97906bf9da",
+    "publication": "7ab94ba10ad04485646f4354cd39a38d3151fa5d",
+    "first_runner": "7dc88394191a3a203802a31a38affe1463617d5e",
+    "successful_resume": "c02b8fc3ffc9c4cbf3c421dbac2be0dbcce319ce",
+    "qualification": "Command order and per-command timeout are retained. New portable guard/materialization/evidence code requires independent review; no whole-runner equivalence is claimed."
+  },
+  "base_tools": {
+    "tools/research_catalog.py": {
+      "git_blob": "ca216b91f58b2c4a30a4609466ffee38591aecf0",
+      "sha256": "cfcae7c040ab58e8d6b8238e4dbe9d69ce75fce53b49fa59a292dcfb679b11d8",
+      "bytes": 96483
+    },
+    "tools/check_references.py": {
+      "git_blob": "d4a341d6c57057fe3f8eb6cef1068bfc26e58227",
+      "sha256": "db33e519f5f519ef681ed8743c32716ca03a9c76128bbd7e62c9197e611a6c3e",
+      "bytes": 14312
+    },
+    "tools/audit_checkpoints.py": {
+      "git_blob": "bea83026fbe4b9b1cf39dbc0c969913236825436",
+      "sha256": "6565b3d3ff9616d16314128b7a89b6568dde6be6cbef9e2fbb94e28b53309859",
+      "bytes": 218732
+    },
+    "tools/audit_preservation.py": {
+      "git_blob": "fc2a41fb27c131aa281f14ef620837d1839575b4",
+      "sha256": "93f7256e2bbbea09271bf9154836438dce3a6a7ace3b7718ec089b5f080971db",
+      "bytes": 5533
+    },
+    "tools/check_documentation_language.py": {
+      "git_blob": "266db6627979fdf05ccac445865e617753b87cfa",
+      "sha256": "5666a15ffbe36dd6e2b3e762eb3ffb1e1240be5ee4b4789f0dc15462238323b9",
+      "bytes": 25649
+    },
+    "tools/verify.py": {
+      "git_blob": "10fbd2b28ebef21370adac7f9a18f0a91632b5d3",
+      "sha256": "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9",
+      "bytes": 26746
+    },
+    "docs/audit/documentation_language_exceptions.json": {
+      "git_blob": "73978e5a45095fa50fe2142dc36cccdc5a5bc885",
+      "sha256": "3d2a06ae96dbc8405e00b1a2c6239f28401721db2d141c624c3d48fa0b6fc1a5",
+      "bytes": 16674
+    }
+  },
+  "ci5_actual_addendum": {
+    "manifest": {
+      "git_blob": "ba9da95df796f201f47573ab8d94951db59faafc",
+      "sha256": "59ea7974314a2feb49e79988b0c569ce5a90e832e20bf6e0a3006b79f03491b7",
+      "bytes": 177700
+    },
+    "complete_records": {
+      "git_blob": "cd9618d5e1a807c1f3ed5ba0f823e6a59ca3d9fb",
+      "sha256": "227488a1ba7b6f019c2075e54f64b2655a77992c3c6172077a5d79a8d63cf4c2",
+      "bytes": 385023
+    },
+    "root_audit_supplement": {
+      "git_blob": "1772f334b515a04266fe4de44ff5f6a7aca505ea",
+      "sha256": "67fa100420bd87dfe984a854b4097cb03ca75aa2bfd967dd21dca4fccd05a97b",
+      "bytes": 15608
+    },
+    "missing_Phase17_object_finding": {
+      "git_blob": "2c78c34cf22f305faa93119097f80096a65e8d47",
+      "sha256": "45aaab6cc069d1ec0cac6b92555772d40a420c4689070e061bd316d4329202b2",
+      "bytes": 6439
+    },
+    "observed_Lean_successes": 3,
+    "clean_audits": 16,
+    "original_Q_endpoints": 2,
+    "overall_original_workflow": "FAILURE_RETAINED_WRAPPER_PRIVATE_NAME_MISMATCH",
+    "unattempted": [
+      "Phase15",
+      "Phase14"
+    ],
+    "qualification": "The completed successful Phase17 object body was not retained in the original artifact. The standalone identity is recorded without implying recovered bytes. Any separately authorized cache reconstruction remains outside this archive runtime."
+  },
+  "review_requirements": [
+    "Independently review complete runner/input/workflow and the fixed payload index.",
+    "Bind all unchanged base tools and the exact seven command arrays; generated catalog paths come only from the current OUTPUTS.",
+    "Confirm the detached-worktree publication delta excludes CI controls and the new workflow.",
+    "Fresh inherited-trigger inventory, absent branch, current main/tree and exact candidate ancestry remain Root-owned.",
+    "Bind a distinct Root release file before one CI activation; no existing workflow edit.",
+    "After successful gates, separately review final tree/generated bytes and authorize one expected-parent main publication."
+  ],
+  "root_release_schema_required": {
+    "status": "PASS...",
+    "execution_authorized": true,
+    "case_id": "d64b-post-root130-archive139-ci01",
+    "branch": "research/d64b-post-root130-archive139-ci01",
+    "base_commit": "3e0c7263518870ccc0c21c3b7e2b8156b75a9623",
+    "base_tree": "18a3510890cd7cee40db569365febfe2ee9eaf21",
+    "input": {
+      "git_blob": "f3be7ede8d000e932a3bfc27ac088c5005e628d8",
+      "sha256": "5daed2c41da16bcf8e8ae44b3642e5885a4f7cb6fe375c15fd87748f991c7636",
+      "bytes": 4773
+    },
+    "controls": {
+      "runner.py": {
+        "git_blob": "41ada8ac90dd931bcf962b87143863fea7119053",
+        "sha256": "a3718d5ee5ffa672b82330a7cdc645c47903942d51f23dcd9765fa6d1156b482",
+        "bytes": 12547
+      },
+      "payload_index.json": {
+        "git_blob": "e16481245278579fde496cb0bc8d73cbd93e16ae",
+        "sha256": "8d2307fc5461b659acd9f095bf446e9fdd439ca56539a0a99b4da8f8cfce5d82",
+        "bytes": 118482
+      }
+    },
+    "commands": [
+      [
+        "python3",
+        "tools/research_catalog.py",
+        "--write"
+      ],
+      [
+        "python3",
+        "tools/research_catalog.py",
+        "--check"
+      ],
+      [
+        "python3",
+        "tools/check_references.py",
+        "--check"
+      ],
+      [
+        "python3",
+        "tools/audit_checkpoints.py",
+        "--check"
+      ],
+      [
+        "python3",
+        "tools/audit_preservation.py",
+        "--check"
+      ],
+      [
+        "python3",
+        "tools/check_documentation_language.py",
+        "--check"
+      ],
+      [
+        "python3",
+        "tools/verify.py",
+        "--changed",
+        "3e0c7263518870ccc0c21c3b7e2b8156b75a9623"
+      ]
+    ],
+    "gate_invocations": 7,
+    "archive_file_count": 438,
+    "compiler_invocations": 0,
+    "ref_mutations": 0,
+    "retries": 0
+  },
+  "expected_peer_path": "/workspace/library-files/.scratch-d64b-post-root130-archive139/ci/reviews/independent_portable_controls_review.json",
+  "physical_status": "HOST_OFFLINE_NOT_MATERIALIZED",
+  "candidate_commit": null,
+  "candidate_tree": null,
+  "gate_invocations": 0,
+  "compiler_invocations": 0,
+  "original_evidence_requests": 0,
+  "ref_mutations": 0,
+  "execution_authorized": false,
+  "publication_authorized": false,
+  "P196_status": "UNRESOLVED"
+}
