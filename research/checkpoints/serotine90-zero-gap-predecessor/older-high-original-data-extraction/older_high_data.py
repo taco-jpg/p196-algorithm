@@ -2,6 +2,7 @@
 """DATA ONLY: recover the originally admitted OlderHighAdjacentBounds bytes once."""
 from pathlib import Path
 import ast
+import base64
 import contextlib
 import hashlib
 import importlib.util
@@ -179,9 +180,16 @@ def validate_authorities(spec,workspace):
     return {"compact_authority":compact_authority,"admission":admission,"projection":projection,
             "producer_spec":producer_spec,"admission_raw":admission_raw,"projection_raw":projection_raw}
 
-def root_document(workspace,pin,label):
+def root_document(pin,label,encoded):
     require(type(pin) is str and re.fullmatch("[0-9a-f]{40}",pin),"Unbound Root "+label)
-    raw = h.git(workspace,["cat-file","blob",pin],1024*1024)
+    require(type(encoded) is str and 0 < len(encoded) <= 21848 and encoded.isascii(),
+            "Unbound or oversized inline Root "+label)
+    try:
+        raw = base64.b64decode(encoded,validate=True)
+    except Exception:
+        raise RuntimeError("Malformed inline Root "+label) from None
+    require(0 < len(raw) <= 16384 and base64.b64encode(raw).decode("ascii") == encoded,
+            "Noncanonical or oversized inline Root "+label)
     record = identity(raw)
     require(record["computed_git_blob"] == pin,"Wrong exact Root "+label+" bytes")
     return original_json(raw,label),record
@@ -196,7 +204,8 @@ def source_preflight(spec,raw):
     activation,_,activation_record = read_json(workspace/safe_relative(w["activation_path"]),65536)
     fields = {"schema","state","repository","branch","workflow_name","job_key","job_name",
               "workflow_path","workflow_git_blob","spec_git_blob","controller_git_blob",
-              "parent_artifact_id","base_commit","root_host_review","fresh_carrier_clearance"}
+              "parent_artifact_id","base_commit","root_host_review","fresh_carrier_clearance",
+              "root_document_bodies"}
     require(set(activation) == fields
             and activation["schema"] == "p196-older-high-original-data-activation-v1"
             and activation["state"] == "ROOT_BOUND_SINGLE_DATA_ONLY_OLDER_HIGH_EXTRACTION",
@@ -204,6 +213,9 @@ def source_preflight(spec,raw):
     for key in ("base_commit","root_host_review","fresh_carrier_clearance"):
         require(type(activation[key]) is str and re.fullmatch("[0-9a-f]{40}",activation[key]),
                 "Unbound exact clean base, source review or first-intake clearance")
+    delivery = activation["root_document_bodies"]
+    require(type(delivery) is dict and set(delivery) == {"root_host_review","fresh_carrier_clearance"},
+            "Exactly two inline Root document bodies are required")
     values = {"repository":spec["repository"],"branch":spec["branch"],"workflow_name":w["name"],
               "job_key":w["job_key"],"job_name":w["job_name"],"workflow_path":w["active_path"],
               "spec_git_blob":SPEC_GIT,"parent_artifact_id":spec["parent"]["artifact"]["id"]}
@@ -223,7 +235,8 @@ def source_preflight(spec,raw):
             "Exactly two new DATA-only activation paths may change")
     require(h.git(workspace,["status","--porcelain=v1","--untracked-files=all"]) == b"","Dirty DATA-only checkout")
     inactive_value = dict(activation)
-    inactive_value.update(state="INACTIVE_SOURCE_ONLY",base_commit=None,root_host_review=None,fresh_carrier_clearance=None)
+    inactive_value.update(state="INACTIVE_SOURCE_ONLY",base_commit=None,root_host_review=None,
+                          fresh_carrier_clearance=None,root_document_bodies=None)
     require(json.loads(h.git(workspace,["show",activation["base_commit"]+":"+w["activation_path"]])) == inactive_value,
             "Clean base lacks the exact inactive DATA-only activation")
     records = {w["controller_path"]:own,w["spec_path"]:identity(raw),w["inactive_path"]:wr}
@@ -240,8 +253,10 @@ def source_preflight(spec,raw):
         expected_record(identity(h.git(workspace,["show",activation["base_commit"]+":"+name])),
                         record,"Clean-base original "+name)
     authorities = validate_authorities(spec,workspace)
-    review,review_record = root_document(workspace,activation["root_host_review"],"DATA-only source review")
-    clearance,clearance_record = root_document(workspace,activation["fresh_carrier_clearance"],"separate DATA first intake")
+    review,review_record = root_document(activation["root_host_review"],"DATA-only source review",
+                                         delivery["root_host_review"])
+    clearance,clearance_record = root_document(activation["fresh_carrier_clearance"],"separate DATA first intake",
+                                               delivery["fresh_carrier_clearance"])
     require(review["schema"] == "p196-root179-older-high-data-source-approval-v1"
             and review["status"] == "ROOT_APPROVED_SINGLE_DATA_ONLY_EXTRACTION"
             and review["selected"] == {"controller":own,"spec":identity(raw),"workflow":wr}

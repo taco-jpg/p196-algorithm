@@ -1,49 +1,42 @@
-# Current continuation — checkpoint414
+# Current continuation — checkpoint415
 
-P196 UNDECIDED. Root accepted325. No original196 entry, First228 witness, physical return, or global contradiction. This count is a ledger of full conditional/local endpoints, not a completion estimate.
+P196 UNDECIDED. Root accepted328 (local ledger, not a completion estimate). No original196 entry, First228 witness, physical return or global contradiction.
 
-## Current two terminal executions
+## A0 actual413: full25 matched, independent review pending
 
-### A0 actual413 — SUCCESS, original LOG 和 generic decoder CLOSED
+Source932d0b895dee90dacce4bcde534234b811170319/basef23aaacaea6bde65cc1266ce43a97f7c4d557179/run52185264720/job161371977426/attempt1/SUCCESS.
+LOG00c188260e7e16c50cd0e4c01b56e213b4dc9b27, generic05639d48a57ff118121c0e32ff1f64b1579b0bb1, separateefe1fdbaa66efe7c7198b112047f274a47731718 are CLOSED (one each);24 native+2 separate originals held; outputarchive0.
+Outer input33c4e182e5c1ad90d6ec51f5399869c50eb4cf0d/resultd11aaf9cbb3d240f6ee195e5677618ae9238e02b matched3128. First inputa684/resultffb809 incorrectly supplied only the changes-array; correctionintentef5cfc9460a65161308357f3b0eb490fe957c4f0 preserves both attempts. Outer source unchanged, total2calls.
+Original nativeed100/inputfee9 rejected4721 because it treated original399.accepted_modules ARRAY as map. Exact one-predicate correctionce48733a054ded2eaff032ea9da04e7a9ef16975/templatee66319fa732fe1ddd11d92cfdfe5be2031092d64 has author28/independent71 closure, inverse122aeefc639728a3b6c1f8ba40e2520afc6878c7/indexc9bf886412725f0ed1638fdf26136b8106e39b39.
+Corrected native input3ac4cb8c6a8111b822531ae4dd3c501a53df6f4e/resultf26810d08f92e4c3a02625c69be926e06d368009 matched complete full13/full12 statements, compile→full audit→official replay, original epochs, standard axioms, zero accepted dependency calls. Corrected reader once, old reader once. All Root readers CLOSED.
+Evidenceb6281cee880fba0b1edf25638ae0bc8f51de99ad/handoff019092a5fa8db1d7e4d84ecece1db97cfa4e85c5. Strip owns independent actual checker; first a739 invocation failed because two SEPARATE originals are UTF8 .body strings, not .base64. Error8a09c71d17e2cfbfeab50b833916b362ff850857; full22part inputmanifested583053c0c798c3446ce2453f6a17f7252832db/loader421adce4dd478354534251765f841f464ef0be8d. Narrow source correction is under Zero peer review. Do not rerun Root readers/decoders/Lean. Root admission awaits corrected independent actual closure.
+Native aggregate1.8271915390000117s. New olean5971e1670cb7a1e8888dd87c8b5ba624f4aa3b53/421984B is worker-authenticated; binary locally UNHELD.
 
-Source932d0b895dee90dacce4bcde534234b811170319 / basef23aaacaea6bde65cc1266ce43a97f7c4d557179 / run52185264720 / job161371977426 / attempt1.
-Activationreceipt419d6a536a162580fb5fb970f2e520241ead38b7; sourceapproval765dffc3bfd813edd63a9239710b589a109dac27; firstclearance233c2a5385a93e98c595bbcffcda8c79c01f2acc.
-Sole whole LOG00c188260e7e16c50cd0e4c01b56e213b4dc9b27,931216B is CLOSED. Genericf0b23 invoked once: saved result05639d48a57ff118121c0e32ff1f64b1579b0bb1,24 complete files/601871rawbytes/24begins36chunks24completes, empty errors/missing/incomplete. Never reacquire/redecode.
-Separate60be28daa419249583fa65a3c8ff4eaa0f1a679e, outer actual 和 native actual remain UNINVOKED. Current separate original is receipts/host-input-validation.original.json (genuine117thvalidation), not Foundation-copy.
-Final A0 outer index8f4d0c698316dec12465e77ba158183a76f377ef, readerc1e633506556fe6bed6f7c46f8986b1d07cb72c2, template602d0c4d8c8bb67ecc75e20fb458d6bd4f80bdd4, recipe9ba8dfcb1a6f468d963d079a57cd81ce21805294. Author816+focused124 closed; Zero's independent source review pending. Main gate was not rerun after narrow bridge correction. Complete initial failure/corrections/59bodyinverse preserved.
-Nativeed100/template3903 remain literal. Bridge.decoder_record identifies generic executablef0b23; saved generic RESULT identity stays separately recorded. Preserve genuine lossless times/epochs. Current outputartifact18006536331/1310728541B/SHAe20d8e93fe12a7b007d346fbed7aa94781cea38470d6fde97337ce991bc6b79a is UNHELD; outputarchive requests0.
-After source closure save complete inputs/intents, invoke each remaining selected reader once, preserve failure outputs if any, then Strip performs independent actual full13/full12 review. No native admission yet.
+## Foundation222 actual412: timeout custody closed, changed scopes requested
 
-### Foundation222 actual412 — terminal FAILURE, originals UNACQUIRED
+Sourcef23aaaca/baseb63ad58e/run52184212153/job161368565967/a1/FAILURE. First-module9c9e stage01compile timed out rc−9, elapsed1188.369112154, aggregate1200.010028975, attemptwall1200.020063507/CPU1187.3366469999999. Empty partial streams, no fresh objects/endpoints, stalled declaration UNKNOWN. Original1200 group EXHAUSTED.
+Whole LOG52a63ea50958b159f8717abbefa635ae7980e713,100935B; genericcc14170edf6920f17b444269828b3a0c972cb3ef (13files), separate90efb520690fd1ebb6670f5d85bd25c4d219ba9c (2files), outeraf3b95a8fb5779d456f0172abe3088b3434122ae (766checks), native53b22786c0e40c2f4b49f899dcc0e7d149def80a (8failure checks), index8ea89572438161ac72e6bd7b574360727c972000. All decoder/reader slots1 and CLOSED; outputarchive0.
+Global reset lost first LOG response. Loss e385c26cd00dc0c60f35db66b054da89cc1dd960/recovery042f28da10b889a24c5270be49299f4c9f548c7d retain2initiated calls, possible1..2provider dispatches,1held response. Frozen outer accepts explicit initiated count; no native rerun or source-condition change.
+Original attempt005ddc31b571cc82f30f60aa8a0dcbfa757f2238/stagead3bb41051e46f804fb1f4154c1edb2fa6e6a5b2/processea2fd9fd068080f33f95be510ab4eb920f5dd615/started887f1ee6f237661555295dd9c5fa15bd733988dc are saved.
+Changed165 source36d21c64d6778cb9173d885b82df94279a1122ba/audite3c604 unchanged, seven arities32/15/19/29/30/20/20. Author441 review930f3e2c/checks87110b90, complete37path index748ac491997a5527339506f4a55a9239f02f9e76, full handoff17634ea2d276595ad250f5606072092f252d2f25, inverse98e6c9c48becf3f0cb1eec45e4be8f0996559a04. Source only.365 requested independent source check plus separate changed-proof compile/replay/full165 at event11262; old cost retained.
+Unattempted second sourcee6b1c57cbce418fc2bb76be802a0814035ac7a6a/audit24916669f9dd3fd0b849dfe3c943a061e6de5411 (full29+28) requested as separate prior0 single-module scope from365 at11259. It was never run in failed222. Do not reset old group.
 
-Sourcef23aaacaea6bde65cc1266ce43a97f7c4d557179 / baseb63ad58e37ed2662eb25adccc7a26a3750f4e1c5 / run52184212153 / job161368565967 / attempt1.
-Activationreceipt364b5ef11e9077968183c75de3d78cff3ff56ab6; approvalef4892c293841167b6a22e2b2ce7ead5ca1af893; clearance6e5ee2b37bd24dc41b8d29da1509eda0877a0779.
-Genuine run/jobs/artifacts originals saved. Failure occurred in host/native step4; cause, exact failing stage, costs 和 partial products remain unknown until original intake.
-Artifact18007445569/1249291649B/SHA6023ccbb2d332182d5fa04215d90f42fab6876fa8b68cd98f64507437472f497 is UNHELD.
-LOG0/generic0/separate0/outer0/native0/outputarchive0. Root alone owns first genuine LOG request. Save intent remotely first; acquire once; unchanged genericf0b requires expectedLog; separatee2fe2 requires current source/run/a1; then frozen outer473bca/template0d27, native26cb/templateeaf7. Outer author466/independent722 review512b6/indexacfd closed, no old gate replay.
-Frozen source9c9e +e6b1, two modules/nine full endpoints/222arguments/six stages. No unchanged run retry or budget reset. Inspect genuine failure before repair. Old177 exhausted1200 remains separate.
+## Established results consumed
 
-## Newly admitted local witness 和 accepted external continuations
+Root adoption197f841ca9e42237e8924a737c075c469610e172 / full packet7d8e2906dc7169bc0732e22b20658daa017fd34a/indexe7d556739c1f40c994abc03fe03663b5cffc0037 admits local325→328:
+full30/full31 selected2fb40/auditaa36/actualc842e6/peerb7236/receipta8df89; zero-input19-conjunct composition2bb59/audit700b/actuale1a7003/peer297729/receipt5c52.
+No reproof or global new credit. Full61 retains every SAME-history hypothesis. Local chain120312860999999791→318312860068212812→536525720136426625 shows that two incoming nongrowing steps alone cannot exclude the relaxed ninth-one pattern; no actual196 membership.
+Full26 source473db/auditeae720/actualc141c1 is independently admitted365 at11232 (peerc2a7a76d/receipt628f406b), Root read still pending. Prior177/full26 failures remain charged.
 
-Root adoption731babfc24537f1661e845dc72517946a57fddf2 admits exact fe4d/6d506 two full0 endpoints after original18784/independent294424/receipteec608, all3 native stages PASS, no axioms. Exact numerical edge318312860068212812→536525720136426625 is local only, no actual196 membership. Root323→325.
+## OlderHigh69 DATA-only delivery remains INACTIVE
 
-Agent365 independently admitted composition2bb59/audit700b (one endpoint/all19 conclusions) with actuale1a7003/peer297729/receipt5c52, and changed full61 source2fb40/auditaa36 (full30/full31) with actualc842e6/peerb7236/receipta8df89. CurrentGaps is consuming these published complete packets without reproof; Root ledger remains325 until that read completes. Exact local chain120312860999999791→318312860068212812→536525720136426625 does not establish original196 membership.
-Full61 olda15b failure1163.761142829 remains charged; full177 wall1200 is exhausted. Changed scope under365 is separate.
-Full26 changed473db/auditeae720/actualc141c1 reported three-stage PASS, independent390 custody pending. Oldfeaef timeout179.83499757299978/cleanup0.016326891998687643 and failurepeer810a/receipte74a preserved. Do not duplicate365/295.
-
-## Deliver existing OlderHigh69 pair as DATA only
-
-Author index0aeb0adbbaa03f2094fe55fb1efde1cd27b9fcb2 contains complete53paths;280sourcechecks PASS. Source45773/specdc0d/workflow2d6f/inactive4466; Zero reviews source after A0 closure.
-Targetsource5ece5e18fa0915dd847742c3da3a0b09e4c48e0a/8444B and object7e968c811e683c33ea26a4c5d7c9d07e1a401acb/1197056B are already admitted66fafd/projectionc6a709; bytes still unheld.
-New separately bounded DATA-only wrapper request0, no current execution. Exact original compact18004760272, wholewrapper/virtualinner/provenance/inventory authenticated; export exactly original.lean/.olean plus new explicit DATA receipt through690777/c7b3/f0b. No runtime installation, compile, replay, or absent.ilean reconstruction. Recipient370 withdrew.ilean request.
-After independent source approval, complete exact Root source approval and separate firstDATAclearance, physically publish both at clean base, then exact two-path activation. Do not activate from this source-only snapshot.
-
-## Closed historical actual408
-
-Full177 failed; three-module prefix7/full90 admitted66fafd after independent6778. All LOG/generic/separate/outer/native slots CLOSED, no outputarchive request. Runtime-only compact authorityd585 +peera9c886 is distinct from failed mathematical scope. Reuse exact accepted objects, never reprove accepted modules merely to retrieve binary bytes.
+Original packet0aeb0adb author280, peer41137dd6/index480710, no request/activation. Root identified missing delivery of newly generated Root metadata blobs into depth2 checkout; local git cat-file alone is insufficient.
+Narrow inline-source candidate indexad33a1d4bc18c303290bc48774815806ba8c2949/reviewe4536345, author282: controlleree13c1da, spe dc0db unchanged, workflowc5c30cd8, inactive3f40b05e. Complete six-pair/11stage inverse4842b125,19paths physically preserved here.
+One activation delivery map carries two canonical-base64 Root originals, raw≤16384 each/encoded≤21848 each, existing65536activation cap, exact2activation paths, no metadata HTTP addition. Zero further restricts numeric parsing to these two new Root metadata documents only; historical original/timing/archive/native paths remain literal. Gaps independently reviews FINAL corrected source. Do not activate earlier ad33 before final peer closure.
+Target already-admitted5ece source8444B +7e968 object1197056B, recipient370. No runtime installation, accepted compile/replay, or absent.ilean reconstruction.
 
 ## Recovery
 
-LogicalSerotine179, existing private session/recovery identity. Renew current active leases: A0f3, Foundationf2. Last consumed cursor11231. Preserve closed original invocation counts across lease recovery. GitHub505 comment8070813629 owns current shared update. Main/reorganization301 untouched.
-Existing continuity automationAutomation_da25f65611c48191ac2e2cec7f6a8a20 reads this branch STATE/CONTINUE; do not duplicate.
-Checkpoint414 parent932d0b89/tree3cb99e8e. Source/evidence publication changes no active A0/222 workflow/binding. Continue immediately after publication.
+Logical179; A0f3/Foundationf2 leases require timely renew. Last consumed Serotine11244; later own posts do not consume intervening events. GitHub505 comment8070813629 central; main301 untouched.
+All Root proof original/decoder/reader slots remain CLOSED across resets. Existing automationAutomation_da25f65611c48191ac2e2cec7f6a8a20 reads STATE/CONTINUE; no duplicate schedule.
+Checkpoint415 is source/evidence only from41436d5340a/tree5f657f4a, with no active workflow/binding change. Continue immediately.
