@@ -1,0 +1,11 @@
+const ck=[],c=(name,p)=>ck.push({name,pass:!!p}),eq=(a,b)=>a&&b&&["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);
+c("frozen manifest",eq(hashes(manifest.body),input.manifest));c("frozen comparison",eq(hashes(comparison.body),input.comparison));
+const f=comparison.value.checks.filter(x=>!x.pass),h=manifest.value.prior_consumed_queries.constrained_two_family;
+c("one qualified reviewer key mismatch",f.length===1&&f[0].id==="older_constrained_query_retained");
+c("actual outcome field is exact",eq(h.actual_outcome,input.outcome));
+c("retention field is exact",eq(h.retention,input.retention));
+c("incorrect outcome alias absent",!Object.hasOwn(h,"outcome")&&Object.hasOwn(h,"actual_outcome"));
+c("consumed query remains nonreplayable",h.replay_authorized===false&&h.lean_exclusion_claimed===false);
+c("previous250 rows retained",comparison.value.passed===250&&comparison.value.failed===1);
+c("old envelope unchanged",eq(h.evidence_envelope,input.envelope));
+return {schema:"d64b-relaxed1066-runtime-history-key-qualification-v1",status:ck.every(x=>x.pass)?"PASS_NARROW_QUALIFICATION":"HOLD",checks_passed:ck.filter(x=>x.pass).length,checks_failed:ck.filter(x=>!x.pass),checks:ck,previous_successes_retained:250,resolved_false_row:"older_constrained_query_retained",owner_changes:0,full_comparison_replays:0,query_replays:0,compiler_invocations:0};
