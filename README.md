@@ -43,19 +43,37 @@ Original FULL LOG acquisitions: **1 of 1, CLOSED**. Original FULL ZIP acquisitio
 
 Collector `52097343226` succeeded and delivered DATA commit `42a433e045c4e7c6c4547196cf9645d9c917f1e9`, tree `1ede13306a701efc4a941e66af0593a1ccde1ef8`, through claim `8e19fb33c01750166cbdef3b490274f66aa7ccea`. Independent failure review `dafd28233e4b6a32f8e87c29c56673d92d99e777` authenticates the failure and preservation scope. The distinct postcapture run52099690399/job161097463075 completed successfully after all21actual synthetic tests. Its78selected originals authenticate the collector's28command ledger, exact final push/readback, both literal zero exits and complete180-file backup map. Root's282check evidence is `c746dc3fb970d288efe28736dcc90fcd1b811ee5`; original custody is closed.
 
-## Saved build progress and finite recovery
+## Exact saved cache recovered
 
-The failed run saved exact key:
+Read-only inspector `52103267395/a1/job161108943817` succeeded from controller `ff48a98e9adb1420278669f4bcf443233ba8b685`, tree `5427c76dc80e70d5281600f27293a9064228ecd3`, sole parent a096. The actual19-leaf controller was independently reviewed before one expected-head nonforce update on the existing producer ref.
+
+The exact saved key is:
 
 ```text
 p196-final-j1-progress-c1b758a6d9df3b53fe53eaec2ee690dc73957985d22c0deaeacb754fdf73825a-52062831401-1
 ```
 
-The source guard identifies its new marker as **6,317,827 bytes**, SHA256 `a82324f0ef5670b6ae23a53836177a01d07c7370198d213e1cdda32d5a0cd2d5`. The uploaded original archive omits that complete new marker and census. Its included marker/census describe the older restored donor. The donor contains 2,069 OLEAN artifacts with complete companions; these are available files, not completed-build or accepted-replay counts. The new saved compressed size is 897,153,055 bytes and supplies no module count.
+The complete marker is `e45609cc03f85ae415cec77900a419de342cf2f3`,6,317,827bytes,SHA256 `a82324f0ef5670b6ae23a53836177a01d07c7370198d213e1cdda32d5a0cd2d5`. Census `7f844979cf44864d25cce7fa11ac8257b853a2c6` records26,470exact file tuples and1,354directories totaling4,903,650,075bytes. Its3,781OLEAN files are structural cache entries, not completed modules or replay credit. There is no replay ledger. Runtime binding `da56d21cf5055d216f4e370a5bfd60b118579c23` remains exact.
 
-Union is authoring a finite read-only census using the existing reviewed `cache_census` method and the same producer ref. Root alone owns activation. DATA inspection must not call `stage_progress`, retire metadata, prepare a runtime, run Lean/Lake/checker, or save a cache. A legitimate continuation requires exact recovered evidence and separate actual source/input admission.
+All32synthetic tests and16provider steps succeeded. The workflow restored only the exact four paths and checked the complete marker/census twice without retirement, native execution or cache save. DATA orphan `1fa277ee69bea80b660fd22a251522268d939d6b`, tree `6a01c83870baeb19c6a1cd22c3c455afcc077695`, has exactly5leaves.
 
-The distinct collector artifact `17970858153` and reader job log each have **1 of 1, CLOSED** intake budgets. Actual DATA `38b3dd1521beda31e6f416e231906451496dc053`, tree `4f296184dc92965abf89bfa5094228fea269cb61`, preserves all selected receipts. Every one of its123non-control leaves is included here through a meaningful path map. The complete target census is187members/20,293,423expanded bytes;78selected bodies total217,534bytes. Both reader uploads and terminal provider steps succeeded. The reader's own fallback and opaque backup artifacts remain unrequested; no recursive custody reader is required. Its source correction retained every ordinary bound, and no native acceptance is inferred.
+One separately authorized original terminal LOG `1f272e6106f32b4121e2a1ca8ec1496f5df9e449` (61,029bytes) is CLOSED. Its three exact runtime frames preserve publication.json and the publication phase/log. All23capsule roles plus3tail roles are retained. Artifact17974150202 is metadata-only and UNREQUESTED; no original ZIP or recursive reader was required. Root99-check review `ec40a6624d05b9d493a42076a4a80daf38050a6a` and independent137-check review `e646e25a3c00153200454c81267ea842dec87469` close DATA custody. Future cache availability and native acceptance remain separate.
+
+See [cache-census](native/full-52062831401/cache-census/) for complete source, controls, originals and reviews. Superseded unactivated controls remain historical evidence.
+
+## Next native continuation prepared, not activated
+
+SOURCE `479bf8eb26f107861c62af80db4abf62d0cbf425` has independent review `985621febcef02497d96b1fcccb68c82d87f93f2` and Root SOURCE `af68dda4187e4f870171756e7e5c0534245e0396`. Only four controls change to the exact current donor; the other eight controls, compiler policy, audits, scheduling and limits stay exact. All7,250official kernel replays must be fresh, with zero inherited credit. Actual syntax and39tests remain mandatory runtime gates.
+
+Root authenticated all42bounded part bodies, complete original10,619,393-byte BFA and complete10,619,397-byte successor. Only `compiler_policy_execution` and `control_files` changed; whole forward/inverse and unchanged source inventory pass. New identity `20aa111eacedf7e6efe88b665bf84d8c20ab47f9`, SHA256 `7f776ae618a6f3fd5f11d93c553481604bdf18fa2a2755f6937507acc4ead112`, is COMPUTED-ONLY pending reviewed whole-object hosting. All42parts are retained under [continuation-source/binding](native/full-52062831401/continuation-source/binding/).
+
+No next-native INPUT, authority, controller or run is issued here. The next controller must have actual completed inspector ff48 as sole parent, with a fresh expected-head check on the same producer ref. Inspector authority grants no native execution; the native workflow repeats its own exact metadata/restore/census/runtime admission.
+
+## Concurrent source packets preserved
+
+Complete A0 arbitrary-reset/compatibility (225embedded files) and K1 minimal native-preparation (17embedded files) packets and receipts are physically retained under [research/source-compatibility](research/source-compatibility/). Every embedded identity was checked. They remain explicitly uncompiled/source-only; no active Lean dependency was duplicated or theorem status promoted. Researcher179 retains associated native/original work.
+
+The distinct postcapture17970858153 ZIP and reader LOG remain1of1,CLOSED. Independent actual review `332ab0a1c734edeb458e511ab69c329dbb987eaf` closes the earlier38b3dd DATA custody. Reader fallback and opaque artifacts stay unrequested.
 
 ## Remaining acceptance
 
@@ -67,6 +85,6 @@ Root301 retains assembly fence16, transport fence18 and organization fence22. Cu
 
 ## Checkpoint preservation
 
-This checkpoint preserves all previous **1571** artifact paths and exact identities and adds **272** artifacts, for **1843** artifacts plus this README and CHECKPOINT.json. The complete path/identity table is in [CHECKPOINT.json](CHECKPOINT.json). Its previous immutable checkpoint is `846fa84044eb84c89dc5f20bb14c193fe5929160`, tree `3aa3e2a427ecad8b28f3060d8b345f35a79487df`.
+This checkpoint preserves all1843previous artifact paths and exact identities and adds166artifacts, for2009artifacts plus README.md and CHECKPOINT.json. The exact path/identity table is in [CHECKPOINT.json](CHECKPOINT.json). Its parent is `16d38be78c717d13a452758ff72f32905681e344`, tree `7cbaebe9700cd8c1b32c823b70a409b511196fc8`.
 
-Original failures and superseded source generations remain immutable historical evidence. This recovery publication does not move main or claim the user's acceptance criteria are met.
+Original failures and superseded source generations remain immutable history. This recovery publication does not move main or claim the user's acceptance criteria are met.
