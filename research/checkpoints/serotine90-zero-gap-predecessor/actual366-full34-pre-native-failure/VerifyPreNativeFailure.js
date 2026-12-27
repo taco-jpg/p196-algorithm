@@ -1,0 +1,53 @@
+function verifyActual366PreNativeFailure(I,U){
+const checks=[];function ok(v,s){if(!v)throw Error("366 diagnostic: "+s);checks.push(s);}
+const eq=(a,b,s)=>ok(U.equalLosslessValues(a,b),s),norm=r=>({bytes:r.bytes??r.size,computed_git_blob:r.computed_git_blob??r.git_blob,sha256:r.sha256}),id=s=>U.rawIdentity(U.utf8Encode(s,U.LIMITS.logical_record_bytes));
+function raw(w,n){ok(w&&typeof w.body==="string"&&w.record,n+" complete raw");U.assertIdentity(id(w.body),norm(w.record),n);checks.push(n+" exact identity");return w.body;}
+function js(w,n){return U.parseLosslessJSON(raw(w,n)).value;}
+function block(s,n){const a=s.split("\n"),k=a.findIndex(x=>x.startsWith("    def "+n+"("));ok(k>=0,"method "+n);let end=k+1;while(end<a.length&&(!a[end].trim()||a[end].trim().startsWith("#")||a[end].search(/\S/)>4))end++;return a.slice(k,end).join("\n");}
+const log=raw(I.log,"whole original LOG"),jobs=js(I.jobs,"terminal jobs"),run=js(I.run,"terminal run"),arts=js(I.artifacts,"artifact metadata"),H=raw(I.host,"host"),S=js(I.spec,"spec"),Y=raw(I.workflow,"workflow"),B=js(I.activation,"activation"),R=js(I.source_review,"source review"),C=js(I.clearance,"clearance"),N=raw(I.native_controller,"native controller"),X=raw(I.raw_exporter,"raw exporter"),e=I.execution;
+eq([id(H).computed_git_blob,id(I.spec.body).computed_git_blob,id(Y).computed_git_blob,id(N).computed_git_blob,id(X).computed_git_blob],["e6ba04880bc55518bbc2355fae5b8d9a1977a492","d5ba308d58939c82181c8f953b77e2a52179533f","9235667cdf321f797558b417beb310f14a71c6b2","ca84f90bdde5de381222acac8453315bcfb59194","690777b2d99c3ea6284581dbe5f4f1c423d58e91"],"all selected failed366 and literal native source pins");
+eq([e.source_commit,e.base_commit,e.run_id,e.job_id,e.attempt],["704aed58f7515882ed5e4aaf40f57780d2729947","ffe10c631ec287a70afdfac223895ebdcddbdc49",52101848951,161104443219,1],"exact source/base/run/job/attempt");
+ok(run.id===e.run_id&&run.head_sha===e.source_commit&&run.run_attempt===1&&run.status==="completed"&&run.conclusion==="failure","terminal run failure");
+ok(jobs.total_count===1&&jobs.jobs.length===1,"sole terminal job");const j=jobs.jobs[0];
+ok(j.id===e.job_id&&j.run_id===e.run_id&&j.head_sha===e.source_commit&&j.run_attempt===1&&j.status==="completed"&&j.conclusion==="failure"&&j.name===S.workflow.job_name&&j.workflow_name===S.workflow.name&&j.head_branch===S.branch,"terminal job identity and failure");
+for(const n of [2,3,5,6,7])ok(j.steps.some(s=>s.number===n&&s.status==="completed"&&s.conclusion==="success"),"completed source/custody step"+n);
+ok(j.steps.some(s=>s.number===4&&s.conclusion==="failure")&&j.steps.some(s=>s.number===8&&s.conclusion==="skipped"),"failed host and skipped optional upload");
+ok(B.state==="ROOT_BOUND_ONE_AUDIT_PRIMARY_FOR_FULL34"&&B.base_commit===e.base_commit&&B.controller_git_blob===id(H).computed_git_blob&&B.spec_git_blob===id(I.spec.body).computed_git_blob&&B.workflow_git_blob===id(Y).computed_git_blob&&B.root_host_review===id(I.source_review.body).computed_git_blob&&B.fresh_carrier_clearance===id(I.clearance.body).computed_git_blob&&B.parent_artifact_id===17971991313,"exact reviewed activation");
+ok(R.independent_source_gate.check_count===852&&C.owner===179&&C.source_base===e.base_commit,"prior source and one-carrier authority");
+const lines=log.split(/\r?\n/).map(s=>s.replace(/^\uFEFF/,"").replace(/^\d{4}-\d{2}-\d{2}T\S+\s/,""));
+function marker(n){const f=lines.map((s,i)=>({s,i})).filter(x=>x.s.startsWith(n+" "));eq(f.length,1,"one "+n);const b=f[0].s.slice(n.length+1);return{line_index:f[0].i,body:b,record:id(b),value:U.parseLosslessJSON(b).value};}
+const source=marker("FULL34_AUDIT_SOURCE"),failure=marker("FULL34_AUDIT_HOST_FAILURE"),exp=marker("FULL34_HOST_BINDING_EXPORT"),custody=marker("FULL34_AUDIT_CUSTODY"),compact=marker("FULL34_AUDIT_COMPACT");
+eq(source.value,{explicit_arguments:34,full_endpoints:2,new_modules:2,provider_requests:0,selected_files:26,source_commit:e.source_commit,status:"EXACT_SOURCE_GATE_PASSED"},"genuine source26 passed");
+const stale=[];function walk(v,p="$"){if(typeof v==="string"){if(v.includes("a0-full34-post-remaining3-host"))stale.push(p);}else if(Array.isArray(v))v.forEach((x,i)=>walk(x,p+"["+i+"]"));else if(v&&typeof v==="object")for(const[k,x]of Object.entries(v))walk(x,p+"."+k);}
+walk(S);eq(stale.sort(),["$.accepted_next18_input.peer_review_file","$.accepted_next18_input.root_review_file"],"only two stale runtime paths");
+for(const [key,file,pin]of [["root_review_file","root.original.json",S.accepted_next18.root_admission_record],["peer_review_file","peer.original.json",S.accepted_next18.independent_review_record]]){
+ eq(S.accepted_next18_input[key],"research/checkpoints/serotine90-zero-gap-predecessor/a0-full34-post-remaining3-host/accepted349/"+file,"exact stale path "+key);
+ const row=S.source_files.find(r=>r.path===S.workflow.packet_directory+"/accepted349/"+file);ok(!!row,"current reviewed source already exists "+key);U.assertIdentity(norm(row),norm(pin),"same prior349 review "+key);
+}
+eq(failure.value,{message:"[Errno 2] No such file or directory: '/home/runner/work/p196-algorithm/p196-algorithm/research/checkpoints/serotine90-zero-gap-predecessor/a0-full34-post-remaining3-host'",type:"FileNotFoundError"},"exact original missing-directory error");
+ok(source.line_index<failure.line_index&&failure.line_index<exp.line_index&&exp.line_index<custody.line_index&&custody.line_index<compact.line_index,"original chronological marker order");
+const mat=block(H,"materialize_parent27"),bind=block(H,"actual_component_binding"),execute=block(H,"execute_component");
+ok(mat.includes("file_record(self.workspace/safe_relative(inp[role])")&&mat.includes('("root_review_file","root_admission_record"'),"exact failed source authority read");
+ok(bind.indexOf("self.materialize_parent27()")<bind.indexOf("binding.update(")&&bind.indexOf("self.materialize_parent27()")<bind.indexOf("new_bytes(path,raw,self.out,readonly=True)"),"materialization before binding creation");
+for(const later of ["self.component.CompactInput(","prepared.authenticate().materialize_runtime()","self.component.AZeroFullConsumers(","gate.run()"])ok(execute.indexOf("self.actual_component_binding()")>=0&&execute.indexOf("self.actual_component_binding()")<execute.indexOf(later),"failure precedes "+later);
+ok(X.includes("ORIGINAL18_NATIVE_RAW"),"native exporter prefix identified");
+ok(!lines.some(s=>/^ORIGINAL18_NATIVE_RAW_(BEGIN|CHUNK|COMPLETE|EXPORT) /.test(s)),"no compiler/native raw frame");
+ok(!lines.some(s=>/^FULL34_HOST_BINDING_(BEGIN|CHUNK|COMPLETE) /.test(s)),"no raw binding frame");
+const r=exp.value.report;
+ok(r.schema===S.host_binding_export.schema&&r.status==="PRESENT_ORIGINAL_BINDINGS_ONLY_NO_NATIVE_ACCEPTANCE"&&r.source_commit===e.source_commit&&r.run_id===String(e.run_id)&&r.attempt==="1","honest missing-original export");
+eq(r.files,{},"no binding original files");eq(r.missing_originals,["receipts/current-component-binding.json","receipts/materialized-component-binding.json"],"both original bindings missing");eq(r.export_errors,[],"no exporter error");
+for(const k of ["raw_original_bytes_read","raw_frame_console_bytes","native_raw_members_added","original_bytes_rewritten","missing_originals_synthesized","provider_requests","native_processes"])eq(r[k],0,"export zero "+k);
+eq(r.native_acceptance_claimed,false,"no export acceptance");eq(r.caps,S.host_binding_export,"literal export limits");
+const c=custody.value;
+ok(c.status==="COMPLETE_OUTPUT_INVENTORY"&&c.files===1871&&c.custody_errors===0&&c.unverified_files===0&&c.fallback_upload_paths.length===0&&c.whole_audit_verified===true&&c.retained_compact320_verified===true&&c.native_acceptance===false,"complete failed-run current custody");
+eq(c.request_counts,{current_job_metadata_requests:1,parent_archive_endpoint_requests:1,parent_storage_transfers:1},"old362 acquired once");
+eq(norm(c.binding_record),{bytes:745791,computed_git_blob:"5a480c9bbf5cb46e0a8eb85bc11ec7c8a6a20ada",sha256:"c31e87a03f642f81419ac9a643e62e7bba1e19b3e491310cdbfc79e6f60be915"},"complete original binding pointer");
+const o=compact.value;
+ok(o.status==="OMITTED_NO_PARTIAL_COMPANION_SELECTION"&&o.primary_retained===true&&o.native_acceptance_changed===false&&o.native_processes===0&&o.provider_requests===0,"honest optional omission");
+eq(o.failure,{message:"Required original current member is absent: receipts/accepted349-input-materialization.json",type:"RuntimeError"},"successful materialization receipt absent");
+ok(arts.total_count===1&&arts.artifacts.length===1,"one output primary");const a=arts.artifacts[0];
+ok(a.id===17972463584&&a.name==="a0-full34-post-audit-52101848951-1"&&a.size_in_bytes===7259174803&&a.digest==="sha256:2b5d3627f46e00ea2fde12d23f0e6026379c47013fecefb399ccee87bf3da4f9"&&!a.expired&&a.workflow_run.id===e.run_id&&a.workflow_run.head_sha===e.source_commit,"exact genuine new366 primary");
+ok(log.includes("Artifact ID is "+a.id)&&log.includes(a.digest.slice(7)),"LOG upload and artifact metadata join");
+eq(I.original_log_requests,1,"one LOG acquired and closed");eq(I.current_output_archive_requests,0,"new366 archive unrequested");
+return{schema:"p196-root179-actual366-pre-native-failure-custody-review-v1",status:"VERIFIED_PRE_NATIVE_PATH_FAILURE_COMPLETE_CUSTODY_ZERO_PROOF_CREDIT",execution:e,checks,check_count:checks.length,original_log:I.log.record,terminal_jobs:I.jobs.record,terminal_run:I.run.record,artifacts_metadata:I.artifacts.record,source_marker:source,host_failure:failure,binding_export_metadata:exp,custody_marker:custody,optional_companion:compact,output_primary:a,payload_files:1871,regular_files:1872,current_output_binding_record:c.binding_record,current_output_binding_body:"ARTIFACT_ONLY_UNREQUESTED",native_stages:0,source_compiles:0,replays:0,full_audits:0,compiler_observations:0,native_wall_debit:0,native_cpu_debit:0,zero_native_basis:"Exact failure occurs in materialize_parent27 before binding creation, CompactInput/runtime preparation and native gate. The whole original stream has no native frames and explicitly reports both binding originals missing.",stale_runtime_paths:stale,repair_scope:"Two source authority paths plus required source pins; unchanged theorem sources and same fixed native cohort.",old362_archive:"CONSUMED_ONCE_CLOSED",new366_archive:"UNREQUESTED_ROOT179_ONLY",original_LOG:"ONE_REQUEST_CLOSED",raw_receipt_limit:"Only genuine raw LOG marker envelopes are held; nested export report is metadata, not an invented raw receipt-file body.",native_acceptance:false,accepted_endpoint_count:301,p196:"UNRESOLVED"};
+}
