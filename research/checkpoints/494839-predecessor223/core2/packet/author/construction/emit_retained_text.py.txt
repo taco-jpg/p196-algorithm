@@ -1,0 +1,31 @@
+def emit_retained_text(kind, module, path, byte_limit):
+    require(kind in ("stdout", "stderr", "original_object_envelope"), "retained text kind")
+    require(MODULE_RE.fullmatch(module) is not None, "retained text module")
+    require(byte_limit in (2 * 1024 * 1024, 8 * 1024 * 1024), "retained text fixed limit")
+    require(path.is_file() and not path.is_symlink(), "retained text regular file")
+    size = path.stat().st_size
+    if size > byte_limit:
+        return {"kind": kind, "module": module, "status": "COMPLETE_FILE_RETAINED_IN_ARTIFACT_ONLY",
+                "bytes": size, "log_byte_limit": byte_limit, "log_emitted": False}
+    data = path.read_bytes()
+    require(len(data) == size and len(data) <= byte_limit, "retained text stable bounded bytes")
+    whole = pin_bytes(data)
+    count = max(1, (len(data) + 262143) // 262144)
+    header = {"schema": "p196-remaining97-core-two-retained-text-parts-v1", "kind": kind, "module": module,
+              "whole": whole, "parts": count, "part_byte_limit": 262144}
+    def emit(marker, value):
+        raw = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+        print(marker + base64.b64encode(raw).decode(), flush=True)
+    emit("P196_REMAINING97_CORE_TWO_RETAINED_BEGIN_BASE64=", header)
+    parts = []
+    for index in range(count):
+        chunk = data[index * 262144:(index + 1) * 262144]
+        part = {"index": index, **pin_bytes(chunk)}
+        emit("P196_REMAINING97_CORE_TWO_RETAINED_PART_BASE64=",
+             {**header, "part": part, "content_base64": base64.b64encode(chunk).decode()})
+        parts.append(part)
+    complete = {**header, "status": "EXACT_RETAINED_TEXT_LOG_COPY_COMPLETE",
+                "part_pins": parts, "log_emitted": True}
+    emit("P196_REMAINING97_CORE_TWO_RETAINED_END_BASE64=", complete)
+    return complete
+

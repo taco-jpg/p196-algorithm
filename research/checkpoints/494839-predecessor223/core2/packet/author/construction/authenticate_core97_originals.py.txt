@@ -1,0 +1,47 @@
+def authenticate_core97_originals(manifest, gate, output):
+    require(manifest["current_recent_selection"] == CORE97_CURRENT_RECENT_SELECTION and
+            manifest["original_objects"] == EXPECTED_ORIGINAL_ROWS,
+            "all eight current original records and explicit historical-only projection")
+    originals = {r["module"]: r for r in manifest["original_objects"]}
+    historical_rows = CORE97_CURRENT_RECENT_SELECTION["metadata_only_rows"]
+    historical_modules = CORE97_CURRENT_RECENT_SELECTION["metadata_only_modules"]
+    require(len(originals) == 8 and len(historical_rows) == len(historical_modules) == 2 and
+            [r["module"] for r in historical_rows] == historical_modules and
+            not set(historical_modules).intersection(originals) and
+            not set(historical_modules).intersection(dict(SUBJECTS)) and
+            CORE97_CURRENT_RECENT_SELECTION["metadata_only_rows_never_restored"] is True,
+            "two complete Local2 historical rows are excluded from restoration and compilation")
+    historical_manifest = dict(manifest)
+    historical_manifest["original_objects"] = list(manifest["original_objects"]) + historical_rows
+    inherited = authenticate_recent_originals(historical_manifest, gate, output)
+    require([r["module"] for r in inherited["objects"]] == list(SELECTED_RECENT_MODULES) and
+            set(SELECTED_RECENT_MODULES) ==
+            set(CORE97_CURRENT_RECENT_SELECTION["historical_api_modules"]),
+            "complete unchanged inherited five-original metadata authentication")
+    atomic_json(output / "HISTORICAL_RECENT_METADATA_AUTHENTICATION.json", inherited)
+    additions = authenticate_core97_additions(manifest, gate, output)
+    inherited_selected = [r for r in inherited["objects"] if r["module"] not in historical_modules]
+    require(len(inherited_selected) == 3 and
+            all(r["module"] in originals and r["source"] == originals[r["module"]]["source"] and
+                r["object"] == originals[r["module"]]["object"] and
+                r["transport"] == originals[r["module"]]["transport"] for r in inherited_selected),
+            "all three inherited current payload rows match the complete restoration")
+    current = inherited_selected + additions["objects"]
+    require(len(current) == 5 and len({r["module"] for r in current}) == 5 and
+            [r["module"] for r in current] == CORE97_CURRENT_RECENT_SELECTION["current_modules"] and
+            not set(historical_modules).intersection(r["module"] for r in current) and
+            all(r["raw_decode_and_identity_verification"] == "REQUIRED_BEFORE_INSTALL" for r in current),
+            "exact five current payloads; historical Local2 remains metadata-only")
+    receipt = {"schema": "p196-remaining97-core-two-current-original-authentication-v1",
+        "status": "FIVE_CURRENT_ORIGINAL_METADATA_ROWS_AUTHENTICATED_RAW_VERIFICATION_PENDING",
+        "objects": current, "selected_originals": 5,
+        "historical_recent_metadata_authentication": inherited,
+        "additional_pre_install_metadata_authentication": additions,
+        "historical_only_modules": historical_modules,
+        "historical_only_payloads_restored": False,
+        "raw_decode_and_identity_verification": "REQUIRED_BEFORE_INSTALL",
+        "source_or_native_invocations": 0, "canonical_acceptance": False, "ledger_adoption": False}
+    atomic_json(output / "RECENT_ORIGINAL_AUTHENTICATION.json", receipt)
+    return receipt
+
+
