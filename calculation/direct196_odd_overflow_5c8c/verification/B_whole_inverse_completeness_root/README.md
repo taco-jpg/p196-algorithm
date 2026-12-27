@@ -1,0 +1,3 @@
+# Whole-word inverse completeness: independent source review
+
+Root independently checked candidate186b98d21609478ea2df3c3a2c37387fe9b5ad09 and source coreff2e400d0212cc112e003f2dce21bd072b51d5b1. The complete report closes93 source/body/API/type checks with12 substantive assessments. No correction is requested. Native compilation, same-object replay and full4 audit remain pending; the unchanged executable enumerator is also a new native prerequisite. No concrete inverse layer is claimed empty. Both contradiction endpoints require an explicit empty-list premise and preserve the same supplied whole physical history.
