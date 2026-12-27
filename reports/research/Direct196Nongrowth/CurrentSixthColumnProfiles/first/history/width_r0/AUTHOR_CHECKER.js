@@ -1,0 +1,46 @@
+function review(input){
+ const H=new Function(input.hash_source)();
+ const P=new Function(input.parser+";return {compact,declaration,firstConj,privatePart,argumentsOf};")();
+ const checks=[];const ok=(name,pass,evidence)=>{checks.push({name,pass:!!pass,...(evidence===undefined?{}:{evidence})});if(!pass)throw Error(name);};
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),flat=P.compact;
+ const pin=(body,p)=>same(H.textPin(body),{bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob});
+ ok("exact revised parent source",pin(input.parent_source,input.parent_pins.source));
+ ok("exact revised parent expanded audit",pin(input.parent_audit,input.parent_pins.audit));
+ ok("exact Foundation source",pin(input.foundation,input.foundation_pin));
+ ok("actual reflected carry definition",input.foundation.includes("def backCarry (q : Nat → Nat) (L i : Nat) : Nat := carry q (L - i)"));
+ const s=P.declaration(input.source,"theorem actual196_first_older_width_sixteen"),a=P.declaration(input.audit,"example");
+ const ps=P.declaration(input.parent_source,"theorem actual196_first_older_sixth_refinement"),pa=P.declaration(input.parent_audit,"example");
+ ok("complete24 caller preserved",s.args.length===24&&same(s.args,ps.args)&&same(s.groups,ps.groups));
+ ok("complete24 audit caller preserved",a.args.length===24&&same(a.args,pa.args)&&same(a.groups,pa.groups)&&same(a.groups,s.groups));
+ function balanced(t){const stack=[],pair={")":"(","]":"[","}":"{"};for(const c of t){if("([{".includes(c))stack.push(c);else if(")]}".includes(c)&&stack.pop()!==pair[c])return false;}return stack.length===0;}
+ for(const [k,t] of [["source result",s.result],["audit result",a.result],["parent source result",ps.result],["parent audit result",pa.result]])ok("balanced "+k,balanced(t));
+ const sc=P.firstConj(s.result),ac=P.firstConj(a.result);
+ ok("whole parent source consequence retained",sc.first===ps.result);
+ ok("whole literal parent audit retained",ac.first===pa.result);
+ const extra="∧ (r = 6 → columnSum d L 5 = 14 → wordPrefix (columnSum c C) 5 = [4,11,15,10,11] → 13 ≤ C ∧ 16 ≤ L)";
+ ok("source exact new conclusion",flat(sc.tail)===flat(extra));
+ ok("audit exact new conclusion",flat(ac.tail)===flat(extra));
+ ok("single exact import",same(input.source.match(/^import .+$/gm),["import P196.Direct196Nongrowth.ActualElevenFirstOlderSixthColumn"]));
+ ok("audit imports only current module",same(input.audit.match(/^import .+$/gm),["import P196.Direct196Nongrowth.ActualElevenFirstMinimumWidth"]));
+ ok("no trust bypass",!(/\b(sorry|admit|axiom|unsafe|native_decide)\b|implemented_by|warningAsError\s+false/.test(input.source+"\n"+input.audit)));
+ ok("required source options",["set_option autoImplicit false","set_option Elab.async false"].every(x=>input.source.includes(x)&&input.audit.includes(x)));
+ ok("helper exact and local",P.privatePart(input.source,"sixth_carry_overlap")===input.helper.trim());
+ ok("whole new proof preserved",input.source.includes(input.proof));
+ const inheritedCall="ActualElevenFirstOlderSixthColumn.actual196_first_older_sixth_refinement\n      t c b f a e d C B U V W L r hc hb hf ha he hd hL hr0 hr1 hcurrent";
+ ok("single unchanged parent call",input.proof.includes(inheritedCall)&&(input.proof.match(/actual196_first_older_sixth_refinement/g)||[]).length===1);
+ ok("same canonical predecessor used",input.proof.includes("obtain ⟨hL13, j, J, hj, hBranches⟩ := hOld.2")&&input.proof.includes("hParent.2 hrSix hD5 j J hj hFirst"));
+ ok("no replacement canonical witness",!input.proof.includes("canonical_exists"));
+ ok("same width relation reused",input.proof.includes("⟨_hClock, _hHolder, hLC, _hClock5, _hOldQuad⟩ := hOld.1.1")&&ps.result.includes("L = C+3"));
+ ok("both F5 cases force same back6",input.proof.includes("(hIfSix hSix).2.2.1")&&input.proof.includes("(hIfFifteen hFifteen).2.2.1"));
+ ok("all three low carries retained",["carry (columnSum c C) 4 = 1","carry (columnSum c C) 5 = 1","carry (columnSum c C) 6 = 1"].every(x=>ps.result.includes(x)));
+ ok("supplier has both exact back6 implications",(ps.result.match(/backCarry \(columnSum c C\) C 6 = 0/g)||[]).length===2);
+ ok("overlap theorem supplies actual row",input.proof.includes("sixth_carry_overlap (columnSum c C) C\n      (by omega) hLow4 hLow5 hLow6 hBack6"));
+ ok("other branch disposed by first prefix coordinate",input.proof.includes("columnSum c C 1 = 11")&&(input.proof.match(/columnSum c C 1 = 14/g)||[]).length===2&&ps.result.includes("[4,14,2,16,6]")&&ps.result.includes("[4,14,2,16,8]"));
+ const overlap=[10,11,12].map(C=>({C,reflected_index:Math.max(C-6,0),low_carry:1,required_back_carry:0,contradiction:true}));
+ ok("complete small-width cases",same(overlap.map(x=>x.reflected_index),[4,5,6])&&input.helper.includes("C = 10 ∨ C = 11 ∨ C = 12"));
+ ok("symbolic width argument not a bounded orbit claim",input.helper.includes("by_contra hSmall")&&input.helper.includes("change carry q (C-6) = 0 at hBack")&&!input.proof.includes("decide"));
+ const auditCall="P196.Direct196Nongrowth.ActualElevenFirstMinimumWidth.actual196_first_older_width_sixteen\n    t c b f a e d C B U V W L r hc hb hf ha he hd hL hr0 hr1 hcurrent";
+ ok("full imported audit calls exact24 endpoint",input.audit.includes(auditCall));
+ ok("single primary axiom print in each file",(input.source.match(/#print axioms /g)||[]).length===1&&(input.audit.match(/#print axioms /g)||[]).length===1);
+ return {schema:"p196-first-minimum-width-author-source-review.v1",status:"PASS_SOURCE_ONLY_UNCOMPILED",passed:checks.length,failed:0,checks,source:H.textPin(input.source),audit:H.textPin(input.audit),public_arguments:s.args,explicit_arguments:24,whole_parent_preserved:true,parent_packet:input.parent_packet,overlap,mathematics:"Same retained first-family carries at4,5,6 are1 while reflected6 is0. C>=10 and the three possible aliases exclude C10,11,12. Hence C>=13 and L=C+3>=16 under conclusion-side r6/D5=14/first-prefix guards.",scope:"No new caller premise; both first F5 alternatives retained; no whole P196 conclusion.",parent_native:"PENDING",native:0,host:false};
+}

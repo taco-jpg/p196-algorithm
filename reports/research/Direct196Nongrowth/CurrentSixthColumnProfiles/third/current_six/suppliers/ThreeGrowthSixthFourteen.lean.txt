@@ -1,0 +1,102 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The SAME three growing edges transfer the actual current sixth coefficient14
+to the sixth ancestor coefficients. The two explicit join premises retain
+their original functions; no separately selected predecessor is introduced.
+The actual r=6 caller supplies F4=8 or17,A4=13,E4=4.
+-/
+namespace P196.Direct196Nongrowth.ThreeGrowthSixthFourteen
+open DecimalDigits FoldedDecimal
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem growing_sixth_emission
+    (q : Nat → Nat) (L : Nat) (hq : Admissible L q)
+    (hL : 6 ≤ L) (hG : carry q L = 1) :
+    nextColumns q L 5 =
+      (q 5 + carry q 5) % 10 + (q 4 + carry q (L-5)) % 10 := by
+  have hEmit := folded_emission_overflow q L 5 (by omega) hG
+  have hDelay := folded_delay_update q L 4 (by omega) hq.2.2.2.1
+  simp only [Nat.reduceAdd] at hDelay
+  have hIndex : L-1-4 = L-5 := by omega
+  rw [hIndex] at hDelay
+  rw [hDelay] at hEmit
+  exact hEmit
+
+theorem three_growth_fourteen_forces_six_or_fifteen
+    (f a e : Nat → Nat) (N : Nat)
+    (hf : Admissible N f) (ha : Admissible (N+1) a)
+    (he : Admissible (N+2) e) (hN : 6 ≤ N)
+    (hfG : carry f N = 1) (haG : carry a (N+1) = 1)
+    (heG : carry e (N+2) = 1)
+    (hFA : ∀ i, i < N+1 → nextColumns f N i = a i)
+    (hAE : ∀ i, i < N+2 → nextColumns a (N+1) i = e i)
+    (hD5 : nextColumns e (N+2) 5 = 14)
+    (hF4 : f 4 = 8 ∨ f 4 = 17)
+    (hA4 : a 4 = 13) (hE4 : e 4 = 4) :
+    a 5 = 14 ∧ e 5 = 9 ∧ (f 5 = 6 ∨ f 5 = 15) := by
+  have hLowE4 : carry e 4 ≤ 1 :=
+    carry_bounded e (N+2) he.2.2.1 4 (by omega)
+  have hLowE5 : carry e 5 = 0 := by
+    change (e 4 + carry e 4) / 10 = 0
+    rw [hE4]
+    omega
+  have hE5Bound : e 5 ≤ 18 := he.2.2.1 5 (by omega)
+  have hBackE5 : carry e ((N+2)-5) ≤ 1 :=
+    carry_bounded e (N+2) he.2.2.1 ((N+2)-5) (by omega)
+  have hEEmit := growing_sixth_emission e (N+2) he (by omega) heG
+  rw [hD5, hE4, hLowE5] at hEEmit
+  have hEValue : e 5 = 9 := by omega
+
+  have hLowA4 : carry a 4 ≤ 1 :=
+    carry_bounded a (N+1) ha.2.2.1 4 (by omega)
+  have hLowA5 : carry a 5 = 1 := by
+    change (a 4 + carry a 4) / 10 = 1
+    rw [hA4]
+    omega
+  have hA5Bound : a 5 ≤ 18 := ha.2.2.1 5 (by omega)
+  have hBackA5 : carry a ((N+1)-5) ≤ 1 :=
+    carry_bounded a (N+1) ha.2.2.1 ((N+1)-5) (by omega)
+  have hBackA6 : carry a ((N+1)-1-5) ≤ 1 :=
+    carry_bounded a (N+1) ha.2.2.1 ((N+1)-1-5) (by omega)
+  have hAFold :=
+    (folded_carry_transition a (N+1) 5 (by omega) ha.2.2.2.1).2
+  have hAEmit := growing_sixth_emission a (N+1) ha (by omega) haG
+  rw [hAE 5 (by omega), hEValue, hA4, hLowA5] at hAEmit
+  have hAChoices : a 5 = 5 ∨ a 5 = 14 := by omega
+
+  have hBackF5 : carry f (N-5) ≤ 1 :=
+    carry_bounded f N hf.2.2.1 (N-5) (by omega)
+  have hFEmit := growing_sixth_emission f N hf hN hfG
+  rw [hFA 5 (by omega)] at hFEmit
+  have hALower : 7 ≤ a 5 := by
+    rcases hF4 with hEight | hSeventeen
+    · rw [hEight] at hFEmit
+      omega
+    · rw [hSeventeen] at hFEmit
+      omega
+  have hAValue : a 5 = 14 := by omega
+
+  have hLowF4 : carry f 4 ≤ 1 :=
+    carry_bounded f N hf.2.2.1 4 (by omega)
+  have hLowF5 : carry f 5 = (f 4 + carry f 4) / 10 := rfl
+  have hF5Bound : f 5 ≤ 18 := hf.2.2.1 5 (by omega)
+  have hBackF6 : carry f (N-1-5) ≤ 1 :=
+    carry_bounded f N hf.2.2.1 (N-1-5) (by omega)
+  have hFFold :=
+    (folded_carry_transition f N 5 (by omega) hf.2.2.2.1).2
+  rw [hAValue] at hFEmit
+  have hFChoices : f 5 = 6 ∨ f 5 = 15 := by
+    rcases hF4 with hEight | hSeventeen
+    · rw [hEight] at hLowF5 hFEmit
+      omega
+    · rw [hSeventeen] at hLowF5 hFEmit
+      omega
+  exact ⟨hAValue, hEValue, hFChoices⟩
+
+#print axioms three_growth_fourteen_forces_six_or_fifteen
+end P196.Direct196Nongrowth.ThreeGrowthSixthFourteen

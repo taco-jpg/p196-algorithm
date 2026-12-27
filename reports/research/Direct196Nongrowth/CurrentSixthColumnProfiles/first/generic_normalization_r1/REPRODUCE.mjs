@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import path from "node:path";
+const root=path.resolve(process.argv[2]||".");
+const read=n=>fs.readFileSync(path.join(root,n),"utf8");
+const INPUT=JSON.parse(read("INPUTS.json"));
+for(const [name,body]of [["FirstOlderForkSixthColumn.lean.txt",INPUT.current.source],["ImportedAudit.lean.txt",INPUT.current.audit],["ENDPOINTS.json",JSON.stringify(INPUT.current.metadata,null,2)+"\n"],["REPAIR.json",JSON.stringify(INPUT.repair,null,2)+"\n"]])if(read(name)!==body)throw Error("artifact mismatch "+name);
+const HASH=new Function(read("BYTE_HASH.js")+";return{utf8,sha256,gitBlob}")();
+const actual=JSON.stringify(new Function("INPUT","HASH",read("AUTHOR_DATA.js"))(INPUT,HASH),null,2)+"\n";
+if(actual!==read("AUTHOR_DATA_REPORT.json"))throw Error("whole report mismatch");
+process.stdout.write(actual);

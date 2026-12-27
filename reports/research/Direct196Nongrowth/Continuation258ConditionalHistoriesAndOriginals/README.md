@@ -76,3 +76,8 @@ The zero-insertion source in finite_histories/zero_insertion preserves the state
 ## Sixth-column source checkpoint
 
 [OlderSixthColumnConstraints](../OlderSixthColumnConstraints/README.md) preserves six new modules, seven endpoints, complete audits, 和 reproducible independent source reviews. The middle-family actual candidate narrows its guarded branch to r=8. A shared three-growth candidate forces A5=14,E5=9,F5∈{6,15} from the sixth current column14. First- 和 third-family sixth-column profiles are retained for the active actual consumers. All new modules remain uncompiled; accepted258 is unchanged. The backward19 R1 is a reviewed one-line proof normalization with unchanged public type 和 audit. Historical R0 bindings remain preserved.
+
+
+## Current sixth-column profiles
+
+[CurrentSixthColumnProfiles](../CurrentSixthColumnProfiles/README.md) preserves the corrected first actual24 consumer, third actual24 two-row consequence, first actual24 minimum-width candidate, complete independent reports, 和 exact blocked-source history. First/third current-six consumers pass253+22/186+20 source reviews. Width16 和 first generic numeral-normalization remain separate source-review obligations. All native admissions remain pending; accepted258 unchanged.
