@@ -35,3 +35,9 @@ Each selected source has a complete audit. Reviews preserve exact bytes 和 scop
 The native owner's40e/full9 fixture is separate. Every new module still requires strict Lean4.19 compilation, full-type/standard-axiom audit, same-object replay, 和 exact dependency admission. No acceptance credit is inferred from source review.
 
 The interrupted large seventeen-row guided-search queue was lost during the shared runtime reset. This checkpoint does not represent that queue as resumable. Complete recovered or newly authored work is retained here.
+
+## Forward-prefix strengthening check
+
+The ordinary failed-low witness also satisfies the original FwdW3 table guard on every one of its five source rows. The exact first triples are `[5,15,9]`, `[2,17,14]`, `[1,8,17]`, `[10,7,9]`, and `[9,17,1]`; their original base-19 word codes are `8958`, `7918`, `7389`, `10611`, and `10432`. The original lookup tree returns `some 0` for all five. Consequently, adding these five existing table guards does not force fifth-row carry 1 at the return. No actual196 origin, late clock, or full seventeen-row extension is claimed.
+
+The failed-strengthening module now contains five public statements, with a complete full5 audit. Its previous four statements and their proofs are unchanged. The exact-source check and standalone reproduction function are saved beside this checkpoint. This addition is source-only and awaits native execution; the existing independent review applies to the earlier four endpoints only. The package now contains seven modules and 24 public theorem statements, all still native-pending.
