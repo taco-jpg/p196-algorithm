@@ -1,0 +1,1 @@
+function tree(rows,lo=0,hi=rows.length,depth=1){if(hi-lo===1)return JSON.stringify(rows[lo]);const mid=Math.floor((lo+hi)/2),pad="  ".repeat(depth);return "if i < "+mid+" then\n"+pad+"  "+tree(rows,lo,mid,depth+1)+"\n"+pad+"else\n"+pad+"  "+tree(rows,mid,hi,depth+1);}

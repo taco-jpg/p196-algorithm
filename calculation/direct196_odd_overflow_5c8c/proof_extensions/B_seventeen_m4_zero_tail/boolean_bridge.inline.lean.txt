@@ -1,0 +1,43 @@
+open Agent107.FoldedTransducer
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.AZeroProductChoiceCompleteness
+
+/-- Check exactly the supplied states, inputs and successor states.
+The input at one row is the required output at the next row. -/
+private def productColumnCheck : List State → List Nat → List State → Nat → Bool
+  | [],[],[],_ => true
+  | s::ss,x::xs,t::ts,y =>
+      decide (Transition s x t ∧ emit s x t.high=y) &&
+        productColumnCheck ss xs ts x
+  | _,_,_,_ => false
+
+/-- Retain the complete established column predicate from the Boolean check. -/
+private theorem productColumnCheck_sound
+    (ss ts : List State) (xs : List Nat) (y : Nat)
+    (h : productColumnCheck ss xs ts y=true) :
+    ProductColumn ss xs ts y := by
+  induction ss generalizing xs ts y with
+  | nil =>
+      cases xs <;> cases ts <;> simp_all [productColumnCheck,ProductColumn]
+  | cons s rest ih =>
+      cases xs with
+      | nil => simp [productColumnCheck] at h
+      | cons x tail =>
+          cases ts with
+          | nil => simp [productColumnCheck] at h
+          | cons t next =>
+              have both :
+                  (Transition s x t ∧ emit s x t.high=y) ∧
+                    productColumnCheck rest tail next x=true := by
+                simpa only [productColumnCheck,Bool.and_eq_true,
+                  decide_eq_true_eq] using h
+              exact ⟨both.1.1,both.1.2,
+                ih (xs := tail) (ts := next) (y := x) both.2⟩
+
+/-- Reuse existing completeness; do not enumerate the vertical product. -/
+private theorem productColumnCheck_productStep
+    (ss ts : List State) (xs : List Nat) (y : Nat)
+    (h : productColumnCheck ss xs ts y=true) :
+    ProductColumn ss xs ts y ∧ (xs,ts) ∈ productStep ss y := by
+  have whole := productColumnCheck_sound ss ts xs y h
+  exact ⟨whole,productStep_complete ss ts xs y whole⟩

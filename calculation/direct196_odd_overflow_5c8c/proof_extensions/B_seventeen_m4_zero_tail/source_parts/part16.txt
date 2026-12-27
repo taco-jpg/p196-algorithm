@@ -1,0 +1,185 @@
+lock_70 : blockCheck 70=true := by
+  decide +kernel
+
+private theorem block_71 : blockCheck 71=true := by
+  decide +kernel
+
+private theorem block_72 : blockCheck 72=true := by
+  decide +kernel
+
+private theorem block_73 : blockCheck 73=true := by
+  decide +kernel
+
+private theorem block_74 : blockCheck 74=true := by
+  decide +kernel
+
+private theorem block_75 : blockCheck 75=true := by
+  decide +kernel
+
+private theorem block_76 : blockCheck 76=true := by
+  decide +kernel
+
+private theorem block_77 : blockCheck 77=true := by
+  decide +kernel
+
+private theorem block_78 : blockCheck 78=true := by
+  decide +kernel
+
+private theorem block_79 : blockCheck 79=true := by
+  decide +kernel
+
+private theorem block_80 : blockCheck 80=true := by
+  decide +kernel
+
+private theorem block_81 : blockCheck 81=true := by
+  decide +kernel
+
+private theorem block_82 : blockCheck 82=true := by
+  decide +kernel
+
+private theorem block_83 : blockCheck 83=true := by
+  decide +kernel
+
+private theorem blocks_valid : blockIds.all blockCheck=true := by
+  simp only [blockIds,List.all_cons,List.all_nil,
+    block_0,block_1,block_2,block_3,block_4,block_5,block_6,block_7,block_8,block_9,block_10,block_11,block_12,block_13,block_14,block_15,block_16,block_17,block_18,block_19,block_20,block_21,block_22,block_23,block_24,block_25,block_26,block_27,block_28,block_29,block_30,block_31,block_32,block_33,block_34,block_35,block_36,block_37,block_38,block_39,block_40,block_41,block_42,block_43,block_44,block_45,block_46,block_47,block_48,block_49,block_50,block_51,block_52,block_53,block_54,block_55,block_56,block_57,block_58,block_59,block_60,block_61,block_62,block_63,block_64,block_65,block_66,block_67,block_68,block_69,block_70,block_71,block_72,block_73,block_74,block_75,block_76,block_77,block_78,block_79,block_80,block_81,block_82,block_83]
+  <;> rfl
+
+def columnsCheck : Bool := (List.range 1764).all columnCheck
+
+theorem finite_columns_valid : columnsCheck=true := by
+  apply List.all_eq_true.mpr
+  intro i hi
+  have hn : i<1764 := List.mem_range.mp hi
+  have hq : i/21<84 := by omega
+  have hqm : i/21 ∈ blockIds := by
+    rw [blockIds_eq_range]
+    exact List.mem_range.mpr hq
+  have hb : (List.range 21).all (fun r => columnCheck (21*(i/21)+r))=true :=
+    (List.all_eq_true.mp blocks_valid) (i/21) hqm
+  have hr : i%21<21 := Nat.mod_lt i (by decide)
+  have hc := (List.all_eq_true.mp hb) (i%21) (List.mem_range.mpr hr)
+  have he : 21*(i/21)+i%21=i := by omega
+  simpa only [he] using hc
+
+def initialPrefixesCheck : Bool :=
+  (List.range 17).all fun j =>
+    (lookupC Agent124.FwdW3.fset
+      (wordCode [(sampleInputs 0).getD j 0,(sampleInputs 1).getD j 0,
+        (sampleInputs 2).getD j 0])).isSome
+
+theorem finite_initial_prefixes : initialPrefixesCheck=true := by
+  decide +kernel
+
+theorem finite_wrap_valid : sampleStates 1764=sampleStates 726 := by
+  rfl
+
+theorem literal_finite_path :
+    ∀ i, i<1764 →
+      (sampleInputs i,sampleStates (i+1)) ∈
+        productStep (sampleStates i) (streamOutput i) := by
+  intro i hi
+  have checked : columnCheck i=true :=
+    (List.all_eq_true.mp finite_columns_valid) i (List.mem_range.mpr hi)
+  exact (productColumnCheck_productStep (sampleStates i) (sampleStates (i+1))
+    (sampleInputs i) (streamOutput i) checked).2
+
+private def loopIndex (i : Nat) : Nat :=
+  if i<726 then i else 726+(i-726)%1038
+
+private theorem loopIndex_lt (i : Nat) : loopIndex i<1764 := by
+  unfold loopIndex
+  split_ifs with h
+  · omega
+  · have hm := Nat.mod_lt (i-726) (by decide : 0<1038)
+    omega
+
+private theorem loopIndex_succ (i : Nat) :
+    loopIndex (i+1)=
+      if loopIndex i+1=1764 then 726 else loopIndex i+1 := by
+  unfold loopIndex
+  split_ifs <;> omega
+
+private theorem loopIndex_output (i : Nat) :
+    streamOutput (loopIndex i)=streamOutput i := by
+  unfold streamOutput loopIndex
+  split_ifs <;> omega
+
+private theorem sampleStates_loop_succ (i : Nat) :
+    sampleStates (loopIndex (i+1))=sampleStates (loopIndex i+1) := by
+  rw [loopIndex_succ]
+  split_ifs with h
+  · rw [h]
+    exact finite_wrap_valid.symm
+  · rfl
+
+def witnessStates (i : Nat) : List State := sampleStates (loopIndex i)
+def witnessInputs (i : Nat) : List Nat := sampleInputs (loopIndex i)
+
+theorem infinite_product_path :
+    witnessStates 0=seventeenInitial ∧
+    ∀ i, (witnessInputs i,witnessStates (i+1)) ∈
+      productStep (witnessStates i) (streamOutput i) := by
+  constructor
+  · rfl
+  · intro i
+    change (sampleInputs (loopIndex i),sampleStates (loopIndex (i+1))) ∈
+      productStep (sampleStates (loopIndex i)) (streamOutput i)
+    rw [sampleStates_loop_succ]
+    have h := literal_finite_path (loopIndex i) (loopIndex_lt i)
+    simpa only [loopIndex_output] using h
+
+theorem output_shape :
+    (List.range 8).map streamOutput=[11,11,0,0,0,0,11,11] ∧
+    (∀ i, 10≤i → streamOutput i=0) ∧
+    (∀ i, streamOutput i=0 ∨ streamOutput i=11) := by
+  constructor
+  · decide +kernel
+  constructor
+  · intro i hi
+    unfold streamOutput
+    split_ifs <;> omega
+  · intro i
+    unfold streamOutput
+    split_ifs <;> simp
+
+theorem eventually_periodic :
+    ∀ i, 726≤i →
+      witnessStates (i+1038)=witnessStates i ∧
+      witnessInputs (i+1038)=witnessInputs i := by
+  intro i hi
+  have h : loopIndex (i+1038)=loopIndex i := by
+    unfold loopIndex
+    split_ifs <;> omega
+  constructor
+  · change sampleStates (loopIndex (i+1038))=sampleStates (loopIndex i)
+    rw [h]
+  · change sampleInputs (loopIndex (i+1038))=sampleInputs (loopIndex i)
+    rw [h]
+
+/-- The exact local finite-prefix-plus-binary-tail model has an infinite
+extension. No finite canonical decimal word is asserted. -/
+theorem local_relaxation_has_infinite_extension :
+    ∃ (states : Nat → List State) (inputs : Nat → List Nat),
+      states 0=seventeenInitial ∧
+      (∀ i, (inputs i,states (i+1)) ∈
+        productStep (states i) (streamOutput i)) ∧
+      (List.range 17).all (fun j =>
+        (lookupC Agent124.FwdW3.fset
+          (wordCode [(inputs 0).getD j 0,(inputs 1).getD j 0,
+            (inputs 2).getD j 0])).isSome)=true := by
+  refine ⟨witnessStates,witnessInputs,infinite_product_path.1,
+    infinite_product_path.2,?_⟩
+  change initialPrefixesCheck=true
+  exact finite_initial_prefixes
+
+#print axioms finite_columns_valid
+#print axioms finite_initial_prefixes
+#print axioms finite_wrap_valid
+#print axioms literal_finite_path
+#print axioms infinite_product_path
+#print axioms output_shape
+#print axioms eventually_periodic
+#print axioms local_relaxation_has_infinite_extension
+
+end Direct196Overflow.BSeventeenMFourZeroTail
