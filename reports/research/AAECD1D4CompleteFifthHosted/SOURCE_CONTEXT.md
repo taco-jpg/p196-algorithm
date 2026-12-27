@@ -4,9 +4,9 @@ Owned branch: `research/aaec-d1-d4-complete-fifth-native-01`
 Owned workflow: `.github/workflows/research-aaec-d1-d4-complete-fifth.yml`
 Project: `UniformCapD1D4CompleteFifthClosure`
 
-## Frozen first-run selection
+## Frozen retry02 selection
 
-This inactive input binds exact source intake ce1dfe2d2618b175fc00490571e23613ee4db784. Its 34 source bodies, 45 complete endpoint types and all accepted contexts remain unchanged. Later follow-on sources are outside this selection.
+This inactive retry binds the original fixed34 intake 和 exact One77 performance repair 6a118a73b900372ac7460acd6a1f996face20c70. Only source1894 is replaced by3f854; all45 complete endpoint types,33 companion bodies 和103 accepted contexts remain exact. The public proof delegates24 arithmetic calls to11 closed scalar helpers; no measured performance claim is made. Later sources remain outside this selection.
 1. `P196.UniformCapGluing.RightPhaseSeventySixPrefix148Cut` — Git e14806ce78198ce2753f9ef94f79fb6dc3aab929, SHA-256 4801669dcb31882d201af46304968a55cb0e10dfd3fde08ab3bc8b71000b3fb4, 17366 bytes.
 2. `P196.UniformCapGluing.RightPhaseSeventyOnePrefix101217Zero71` — Git dbd8592b32e189c73f60a7f27be24588b05f639a, SHA-256 aeec2c4086ba0cb20fc5d1c9af46b2a6a298f84c13607ec2482539a2f01f8015, 12962 bytes.
 3. `P196.UniformCapGluing.RightPhaseEightyHead8SecondCut` — Git 43b5fe50f983e2ed165a9b3d91b1dc11d91decce, SHA-256 b68da82f075928119ab90450c8ce69a645f4b3a1cf3b375b37483c3e0717854a, 6605 bytes.
@@ -38,32 +38,35 @@ This inactive input binds exact source intake ce1dfe2d2618b175fc00490571e23613ee
 29. `P196.UniformCapGluing.RightPhaseSeventySixPrefix1459129Cut` — Git ee147c3b329dfe7fb273128a4605d0ea61e0dfc2, SHA-256 b1f702461d7e555750802bb81cc303f8fb6c07028ff43fa492c4e811a4d3b69b, 29762 bytes.
 30. `P196.UniformCapGluing.RightPhaseSeventyFourPrefix8174149NoOneFifth` — Git ca232d6cf8e604fbeaf27551cde97c4c75944ec6, SHA-256 c87ef209d2ccdb7b9617ed2a5bedb23adc9a8bdd873be5acafd3d9d1fa7a5d14, 16521 bytes.
 31. `P196.UniformCapGluing.RightPhaseSeventyTwoPrefix26159ExactlyOneFifth` — Git 25c484a61e2bb86f5e6ce219ae1e02750c35779a, SHA-256 c9a9cffad81ffc489b21e83619ca164d3cf50458331a7450ee3e9343b73d20b7, 13877 bytes.
-32. `P196.UniformCapGluing.RightPhaseSeventySixPrefix1459Fourth1011One77` — Git 1894a12c967a7a1fd85d1087c10f25815f4d17f5, SHA-256 d6b44039f591d2608ef89ebee99c78335ea82c50c3fcc9723d381d4ad316dfb4, 24502 bytes.
+32. `P196.UniformCapGluing.RightPhaseSeventySixPrefix1459Fourth1011One77` — Git 3f854b7000ec09bb266a9c1469dacc2623240a9c, SHA-256 0916881b0e28a1bf62460f9a1b5ebcf553c30e69464970cbfaaf27e92d2ab1db, 27066 bytes.
 33. `P196.UniformCapGluing.RightPhaseSeventySixPrefix1459Fourth1011FifthOptions` — Git b50d61715f9d3c78f98b8ecea8fc5d68379b5765, SHA-256 75a6f5422ede516b3cb7b463dfa89a2247914e672d3f9a51a14ba3b1717beed4, 7456 bytes.
 34. `P196.UniformCapGluing.RightPhaseSeventySixPrefix147161FifthStrip` — Git 7b484f3ffef16aba52be92b56523a98981ab40a7, SHA-256 757e41d176d0222bbe3ab1fe97488f9a5f0de88de3bb6f419c2b8a778ef6e772, 7028 bytes.
 
 The fixed scope is 34 targets, 45 endpoint inventories, 103 accepted imported contexts, 0 pending unselected contexts, 137 closed modules, 235 P196 import edges 和 5 SDK edges. Nine prior native-success dependencies remain raw-pending, are explicitly selected fresh, and receive zero repeated mathematical credit. The other 25 sources have no native-success overlay.
-The complete independent intake review is ee7a06a287e52749ab77edbb7bbd9dbfdc57c320. Exact semantic reviews are reused from the frozen source handoff; this control preparation changes no mathematics.
+The original complete intake peer ee7a06a287e52749ab77edbb7bbd9dbfdc57c320 remains retained. Root independently reviewed the exact One77 repair:65c2cc98c8c95fa17fbfdbaa54888e5d31f75ba4,327 checks 和11 findings. Public mathematical statements are unchanged; source compilation 和 runtime performance remain unestablished.
 
-## Accepted parent 和 registry
+## Failed original parent 和 accepted comparison
 
-Sole parent 和 changed-source comparison: 32591a78f937b59f75947d88daf87b527ba96045. Exact parent tree: b55392cf76524a6bf50cbf395d5cfd1d9ca350b6. Checkout depth is 2. All 417 protected bindings 和 50 proposed path absences are resolved from 64 complete retained parent trees. Actual child preservation 和 fresh release guards remain separate.
+Sole parent is failed original db5266ab1241324a95ce05ea532ab1ae5a4a354b, tree9ef926c7b1320ce0d56213dd31ea5be78c2e7104. The unchanged accepted comparison is32591a78f937b59f75947d88daf87b527ba96045, treeb55392cf76524a6bf50cbf395d5cfd1d9ca350b6. Checkout depth is3. All417 protected baseline bindings 和467 prior path identities are retained. Original evidence is archived underoriginal_attempt01; actual child preservation 和 fresh release guards remain separate.
 Source registry 78c7998518cb0f35c18e646204646694ee814173 retains all 45 full endpoint records. The native project registry is an explicit module/order/ownership projection only.
 
 ## Original proof 和 resource contract
 
-The protected verifier, compiler, official checker, complete-build observer, command, cache rules 和 exact source/object/trace/replay checks remain unchanged. Acceptance requires all canonical phases, 34 fresh same-export official replays, 0 selected replay reuse 和 45 allowed-axiom inventories.
+The protected verifier, compiler, official checker, command, cache rules 和 exact source/object/trace/replay checks remain unchanged. The observer gains a separate bounded raw-prefix copy; its old completed-return capture remains exact 和 mandatory. Acceptance still requires all canonical phases,34 fresh same-export official replays,0 selected replay reuse 和45 allowed-axiom inventories.
 Limits remain one CPU, 8 GiB address space, 1200 CPU seconds, 1200 invocation wall seconds 和 180 MiB prelaunch disk headroom. Workflow job, verification 和 finalization limits are unchanged.
-All 18 prior complete helper functions are retained; inputs binds the extra capture contract, verify changes only selected-count/scope labels, and finalize adds capture gating/emission. Fifteen complete old functions 和 the dispatcher remain exact. One reviewed console_journal function is added.
+All19 prior helper functions remain. The new inspector binds partial-build evidence without any process invocation. Inputs, preflight, capture setup, verify, console selection 和 finalization receive explicit additive changes;13 other complete functions 和 the dispatcher remain exact. Every old17 acceptance check 和10 final preservation check stays byte-exact. Existing preflight parses the pinned observer for syntax only before the native call; no observer code executes in that syntax check.
 
 ## Complete indexed original evidence
 
+The separate partial_build directory retains stdout.raw 和 stderr.raw as the original CPython communicate reads them. START binds command/input/config/source identities; END can claim COMPLETE_RAW_COPY only after a normal return, exact original-buffer identity/count/EOF checks 和 returned-text hashes. Missing END after termination means partial prefixes only. The outer inspector uses bounded owned-file reads 和 a cooperative30-second evidence-inspection limit; it never replaces the unchanged complete_build receipt or proof gates. Its explicit usable_for_acceptance flag is always false.
+Observer component2c537b55fde33822248c371ad02a6306aba0d3c7 has root static peer31005cb213cf7059f474d3065f7b6b4a2c565217. Caller/inspector integration is a separate review gate; frozen pending-at-authoring labels must be resolved externally.
+
 The complete original native stdout/stderr/receipt, complete returned Lake build text, raw verification_report.json 和 ACCEPTANCE_BINDING.json are mandatory indexed console files. Their full proof inventories remain subject to the original proof checks. Each file has BEGIN, indexed base64 chunks, END, byte lengths 和 SHA-256 identities.
-Capture contract 29617798030333ffb142951e194300e15af9133a bounds 3072-byte chunks, 64 MiB per file, 128 MiB total source bytes, 256 MiB journal, 256 files 和 a cooperative 240-second journal-generation limit. No mandatory file falls back to archive-only status. Missing, changed, oversized, partial or timed-out capture fails its added final gate.
+The indexed contract retains3072-byte chunks,64 MiB per file,128 MiB total source bytes,256 MiB journal,256 files 和 a cooperative240-second journal-generation limit. It adds eight mandatory partial-progress evidence files, including the setup, original child record 和 copied observer; END 和 ERROR are indexed when present. The original contract29617798030333ffb142951e194300e15af9133a remains archived. No limit is raised. No mandatory file falls back to archive-only status. Missing, changed, oversized, partial or timed-out capture fails its added final gate.
 Component 97643edd57ce1bb999f59e8a84fd415a1b8e95ce 和 independent component review c5d83e46067960fb713af45b0564a97895d16cc7 are exact. The rejected draft and its two observed static blockers remain in control history. Full caller integration is reviewed separately. Local COMPLETE does not certify provider transport; downstream review still requires every chunk/hash/end and the final status envelope.
 OUTPUT_STATUS.json remains outside the mandatory capture set to avoid a circular result/capture dependency; its original full projection and indexed archive file remain. No prior original is replayed or re-acquired.
 
 ## Ownership
 
-Root alone may activate the new branch after source/control/actual reviews 和 fresh guards. Runtime prepares immutable Git data and observes one original push; repo owns one original artifact GET. No native/compiler/checker/helper/fixture/host/ref action occurs in this preparation.
-Full04 is closed after eight original unknown timeout outcomes. Its evidence and once-acquired artifact remain separate. No whole-P196 or cap-existence conclusion is made.
+Root alone may advance the existing branch once by an expected-db5266 nonforce update after source/control/actual reviews 和 fresh guards. Runtime prepares immutable Git data and observes one original push; repo owns one original artifact GET. No native/compiler/checker/helper/fixture/host/ref action occurs in this preparation.
+Fixed34 original run52178212643/job161349204676 is closed: native return-9, wall1200.053522715, WHOLE_INVOCATION_WALL_LIMIT. Exact terminal3a0ae7777090760986c7cec761f506693c9c1816 和 once-custodydea84e91dbc3acc17152538d2d689458bec3c9a3 remain immutable. The sampled One77 process used1181.36 CPU seconds; this identifies a dominant module, not a failing declaration. Its40 indexed files/369 chunks are intact; the three completed-return build files were genuinely absent. Six partial object/trace pairs remain unaccepted. No original polling, rerun or artifact GET occurs. Full04 和 all earlier originals remain separately closed. No whole-P196 or cap-existence conclusion is made.

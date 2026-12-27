@@ -180,6 +180,51 @@ private theorem zero77_fourth83_small
     simp_all only [Nat.reduceAdd,Nat.reduceMul,Nat.reduceDiv,Nat.reduceMod] <;>
     omega
 
+private theorem one77_bit_cases (e : Nat) (he : e≤1) : e=0 ∨ e=1 := by
+  omega
+
+private theorem one77_bit_zero (e : Nat) (he : e≤1) (hne : e≠1) : e=0 := by
+  omega
+
+private theorem one77_leading_carry (d e k : Nat)
+    (hd : d=10 ∨ d=11) (he : e≤1) (hk : k=(d+e)/10) : k=1 := by
+  omega
+
+private theorem one77_small_sum (d e : Nat) (hd : d≤8) (he : e≤1) :
+    (d+e)/10=0 ∧ (d+e)%10=d+e := by
+  omega
+
+private theorem one77_early_bounds (d : Nat) (hd : d=0 ∨ d=1) :
+    d≤1 ∧ 1+2*d≤3 ∧ 3+2*d≤5 := by
+  omega
+
+private theorem one77_fourth79 (d77 d78 d79 : Nat)
+    (h78 : d78=1+2*d77) (h79 : d78+1+1=d79) :
+    d79=3+2*d77 := by
+  omega
+
+private theorem one77_fourth80 (d77 d79 e79 d80 : Nat)
+    (h79 : d79=3+2*d77) (h80 : d79+(d79+e79)=d80) :
+    d80=6+4*d77+e79 := by
+  omega
+
+private theorem one77_sixteen (k : Nat) (hk : k≤1) :
+    (16+k)/10=1 ∧ (16+k)%10=6+k := by
+  omega
+
+private theorem one77_associate_sum (a b k c : Nat) (hc : a+(b+k)=c) :
+    c=(a+b)+k := by
+  omega
+
+private theorem one77_exchange_sum (a k b c : Nat) (hc : (a+k)+b=c) :
+    c=(a+b)+k := by
+  omega
+
+private theorem one77_thirteen (c k j : Nat)
+    (hc : c=13+k) (hk : k≤1) (hj : j≤1) :
+    (c+j)/10=1 ∧ (c+1)%10=4+k ∧ (c+1)/10=1 := by
+  omega
+
 theorem right228_phase76_prefix1459_fourth1011_one77
     (R : Nat → List Nat) (h : Right228 R 0)
     (hw : ∀ p : Fin 228,4≤(R p).length)
@@ -204,11 +249,12 @@ theorem right228_phase76_prefix1459_fourth1011_one77
   have e77b : E 77≤1 := boundE (77 : Fin 228)
   by_cases one77 : E 77=1
   · exact one77
-  have e77zero : E 77=0 := by omega
+  have e77zero : E 77=0 := one77_bit_zero (E 77) e77b one77
   exfalso
   have e76b : E 76≤1 := boundE (76 : Fin 228)
   have k76eq : K 76=(D 76+E 76)/10 := relK (76 : Fin 228)
-  have k76one : K 76=1 := by omega
+  have k76one : K 76=1 :=
+    one77_leading_carry (D 76) (E 76) (K 76) d76 e76b k76eq
 
   have row76three := split_three (R 76) (hw3 (76 : Fin 228))
   rw [a76,b76,c76] at row76three
@@ -244,15 +290,21 @@ theorem right228_phase76_prefix1459_fourth1011_one77
     ((R 76).drop 4) ([10,10]++R 77) 9 (D 76) 1 5 10 5 rfl rfl
     (padded_four_bound 10 (R 77) (hw (77 : Fin 228))) edge76four
   change D 76%10+(9+(D 76+E 76)/10)%10=D 77 at fourth77
-  have q76 : (D 76+E 76)/10=1 := by omega
+  have q76 : (D 76+E 76)/10=1 := k76eq.symm.trans k76one
   rw [q76] at fourth77
   simp only [Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] at fourth77
   have d77cases : D 77=0 ∨ D 77=1 := by
-    rcases d76 with hd|hd <;> rw [hd] at fourth77 <;>
-      simp only [Nat.reduceMod] at fourth77 <;> omega
+    rcases d76 with hd|hd
+    · left
+      simpa only [hd,Nat.reduceMod] using fourth77.symm
+    · right
+      simpa only [hd,Nat.reduceMod] using fourth77.symm
+  have earlyBounds := one77_early_bounds (D 77) d77cases
   clear row76four edge76four fourth77
   have k77eq : K 77=(D 77+E 77)/10 := relK (77 : Fin 228)
-  have k77zero : K 77=0 := by omega
+  have k77zero : K 77=0 :=
+    k77eq.trans (one77_small_sum (D 77) (E 77)
+      (Nat.le_trans earlyBounds.1 (by decide : 1≤8)) e77b).1
 
   have row77three := split_three (R 77) (hw3 (77 : Fin 228))
   rw [a77,b77,c77] at row77three
@@ -292,11 +344,16 @@ theorem right228_phase76_prefix1459_fourth1011_one77
   change (D 77+1)%10+(D 77+E 77)%10=D 78 at fourth78
   have d78 : D 78=1+2*D 77 := by
     rcases d77cases with hd|hd <;> rw [hd,e77zero] at fourth78 <;>
-      simp only [Nat.reduceAdd,Nat.reduceMod] at fourth78 <;> omega
+      simpa only [hd,Nat.reduceAdd,Nat.reduceMul,Nat.reduceMod] using fourth78.symm
+  have d78b : D 78≤3 := by
+    rw [d78]
+    exact earlyBounds.2.1
   clear row77four edge77four fourth78
   have e78b : E 78≤1 := boundE (78 : Fin 228)
   have k78eq : K 78=(D 78+E 78)/10 := relK (78 : Fin 228)
-  have k78zero : K 78=0 := by omega
+  have k78zero : K 78=0 :=
+    k78eq.trans (one77_small_sum (D 78) (E 78)
+      (Nat.le_trans d78b (by decide : 3≤8)) e78b).1
 
   have row78three := split_three (R 78) (hw3 (78 : Fin 228))
   rw [a78,b78,c78] at row78three
@@ -334,13 +391,20 @@ theorem right228_phase76_prefix1459_fourth1011_one77
   change (D 78+1)%10+(11+(D 78+E 78)/10)%10=D 79 at fourth79
   rw [←k78eq,k78zero] at fourth79
   simp only [Nat.reduceAdd,Nat.reduceMod] at fourth79
-  have rem78 : (D 78+1)%10=D 78+1 := Nat.mod_eq_of_lt (by omega)
+  have rem78 : (D 78+1)%10=D 78+1 :=
+    (one77_small_sum (D 78) 1 (Nat.le_trans d78b (by decide : 3≤8))
+      (by decide : 1≤1)).2
   rw [rem78] at fourth79
-  have d79 : D 79=3+2*D 77 := by omega
+  have d79 : D 79=3+2*D 77 := one77_fourth79 (D 77) (D 78) (D 79) d78 fourth79
+  have d79b : D 79≤5 := by
+    rw [d79]
+    exact earlyBounds.2.2
   clear row78four edge78four fourth79
   have e79b : E 79≤1 := boundE (79 : Fin 228)
   have k79eq : K 79=(D 79+E 79)/10 := relK (79 : Fin 228)
-  have k79zero : K 79=0 := by omega
+  have k79zero : K 79=0 :=
+    k79eq.trans (one77_small_sum (D 79) (E 79)
+      (Nat.le_trans d79b (by decide : 5≤8)) e79b).1
 
   have row79three := split_three (R 79) (hw3 (79 : Fin 228))
   rw [a79,b79,c79] at row79three
@@ -378,15 +442,20 @@ theorem right228_phase76_prefix1459_fourth1011_one77
       ((R 79).drop 4) ([8,8]++R 80) 4 (D 79) 0 4 8 4 rfl rfl
       (padded_four_bound 8 (R 80) (hw (80 : Fin 228))) edge79four)
   change D 79%10+(D 79+E 79)%10=D 80 at fourth80
-  have rem79a : D 79%10=D 79 := Nat.mod_eq_of_lt (by omega)
-  have rem79b : (D 79+E 79)%10=D 79+E 79 := Nat.mod_eq_of_lt (by omega)
+  have rem79a : D 79%10=D 79 :=
+    Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt d79b (by decide : 5<10))
+  have rem79b : (D 79+E 79)%10=D 79+E 79 :=
+    (one77_small_sum (D 79) (E 79)
+      (Nat.le_trans d79b (by decide : 5≤8)) e79b).2
   rw [rem79a,rem79b] at fourth80
-  have d80 : D 80=6+4*D 77+E 79 := by omega
+  have d80 : D 80=6+4*D 77+E 79 :=
+    one77_fourth80 (D 77) (D 79) (E 79) (D 80) d79 fourth80
   clear row79four edge79four fourth80
   have e80b : E 80≤1 := boundE (80 : Fin 228)
   have k80b : K 80≤1 := boundK (80 : Fin 228)
   have k80eq : K 80=(D 80+E 80)/10 := relK (80 : Fin 228)
-  have q80zero : (8+K 80)/10=0 := by omega
+  have q80zero : (8+K 80)/10=0 :=
+    (one77_small_sum 8 (K 80) (by decide : 8≤8) k80b).1
 
   have row80three := split_three (R 80) (hw3 (80 : Fin 228))
   rw [a80,b80,c80] at row80three
@@ -427,7 +496,8 @@ theorem right228_phase76_prefix1459_fourth1011_one77
   have e81b : E 81≤1 := boundE (81 : Fin 228)
   have k81b : K 81≤1 := boundK (81 : Fin 228)
   have k81eq : K 81=(D 81+E 81)/10 := relK (81 : Fin 228)
-  have q81one : (16+K 81)/10=1 := by omega
+  have arithmetic81 := one77_sixteen (K 81) k81b
+  have q81one : (16+K 81)/10=1 := arithmetic81.1
 
   have row81three := split_three (R 81) (hw3 (81 : Fin 228))
   rw [a81,b81,c81] at row81three
@@ -447,12 +517,12 @@ theorem right228_phase76_prefix1459_fourth1011_one77
     simpa only [lowJointValue,lowPairValue,q81one,
       Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
       using (congrArg Prod.snd out82.1).symm
-  have rem81 : (16+K 81)%10=6+K 81 := by omega
+  have rem81 : (16+K 81)%10=6+K 81 := arithmetic81.2
   have c82 : C 82=13+K 81 := by
     have third82 := congrArg Prod.snd out82.2
     simp only [lowJointValue,lowPairValue,rem81,
       Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at third82
-    omega
+    exact one77_associate_sum 7 6 (K 81) (C 82) third82
   clear row81three edge81three out82
 
   have row81four := split_four (R 81) (hw (81 : Fin 228))
@@ -472,7 +542,8 @@ theorem right228_phase76_prefix1459_fourth1011_one77
   have e82b : E 82≤1 := boundE (82 : Fin 228)
   have k82b : K 82≤1 := boundK (82 : Fin 228)
   have k82eq : K 82=(D 82+E 82)/10 := relK (82 : Fin 228)
-  have q82one : (C 82+K 82)/10=1 := by omega
+  have arithmetic82 := one77_thirteen (C 82) (K 81) (K 82) c82 k81b k82b
+  have q82one : (C 82+K 82)/10=1 := arithmetic82.1
 
   have row82three := split_three (R 82) (hw3 (82 : Fin 228))
   rw [a82,b82] at row82three
@@ -492,12 +563,12 @@ theorem right228_phase76_prefix1459_fourth1011_one77
   have b83 : coeff (R 83) 1=10 := by
     simpa only [highPairValue,q82one,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
       using out83.2.1.symm
-  have rem82 : (C 82+1)%10=4+K 81 := by omega
+  have rem82 : (C 82+1)%10=4+K 81 := arithmetic82.2.1
   have c83 : C 83=9+K 81 := by
     have third83 := out83.2.2
     simp only [highPairValue,q82one,rem82,
       Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at third83
-    omega
+    exact one77_exchange_sum 4 (K 81) 5 (C 83) third83
   clear row82three edge82three out83
 
   have row82four := split_four (R 82) (hw (82 : Fin 228))
@@ -512,7 +583,7 @@ theorem right228_phase76_prefix1459_fourth1011_one77
     (padded_four_bound 10 (R 83) (hw (83 : Fin 228))) edge82four
   change (D 82+(C 82+1)/10)%10+
     (C 82+(D 82+E 82)/10)%10=D 83 at fourth83
-  have forward82 : (C 82+1)/10=1 := by omega
+  have forward82 : (C 82+1)/10=1 := arithmetic82.2.2
   rw [forward82,←k82eq] at fourth83
   have d83 : D 83=(D 82+1)%10+(C 82+K 82)%10 := fourth83.symm
   clear row82four edge82four fourth83
@@ -522,7 +593,8 @@ theorem right228_phase76_prefix1459_fourth1011_one77
       d77cases e79b e80b e81b e82b d80 k80eq d81 k81eq c82 d82 k82eq d83
   have e83b : E 83≤1 := boundE (83 : Fin 228)
   have k83eq : K 83=(D 83+E 83)/10 := relK (83 : Fin 228)
-  have k83zero : K 83=0 := by omega
+  have k83zero : K 83=0 :=
+    k83eq.trans (one77_small_sum (D 83) (E 83) small83 e83b).1
 
   have row83three := split_three (R 83) (hw3 (83 : Fin 228))
   rw [a83,b83] at row83three
@@ -535,11 +607,11 @@ theorem right228_phase76_prefix1459_fourth1011_one77
     padded_four_bound 2 (R 84) (hw (84 : Fin 228))
   have pair84 := actual_low_value (tableFrame 7) [10,10,10]
     ((R 83).drop 3) ([2,2]++R 84) 10 (C 83) 1 1 2 2
-    rfl rfl (by omega) edge83three
+    rfl rfl (Nat.lt_trans (by decide : 3<5) target84) edge83three
   change lowJointValue 10 (C 83) 1 (K 83)=
     (coeff (R 84) 0,coeff (R 84) 1) at pair84
   rw [k83zero,c83] at pair84
-  have cases81 : K 81=0 ∨ K 81=1 := by omega
+  have cases81 : K 81=0 ∨ K 81=1 := one77_bit_cases (K 81) k81b
   rcases cases81 with zero81|one81
   · rw [zero81] at pair84
     have a84 : coeff (R 84) 0=1 := by

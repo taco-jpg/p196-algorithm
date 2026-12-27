@@ -26,22 +26,32 @@ MODULES = ["P196.UniformCapGluing.RightPhaseSeventySixPrefix148Cut","P196.Unifor
 PROJECT = "UniformCapD1D4CompleteFifthClosure"
 BRANCH = "research/aaec-d1-d4-complete-fifth-native-01"
 
-CAPTURE_OBSERVER_SHA256 = "9dc75f1dcfc073904b2dd56d21bd119138fac63dea9d9e0fb9df5f51df258eda"
-CAPTURE_OBSERVER_BYTES = 8666
+CAPTURE_OBSERVER_SHA256 = "9e6a05cd12d3959e4f5b2e87b36141986970be3370008f3c6f6dedb56df575e9"
+CAPTURE_OBSERVER_BYTES = 20371
 CAPTURE_VERIFIER_SHA256 = "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
 CAPTURE_BUILD_LINE = "    r = subprocess.run([\"lake\", \"build\", *sorted(targets or [])], cwd=LEAN, capture_output=True, text=True)"
 CAPTURE_NEXT_LINE = "sys.stdout.write(r.stdout[-4000:]); sys.stderr.write(r.stderr[-4000:])"
 CAPTURE_CONTRACT = {
     "schema": "aaec-complete-build-capture-v1",
     "observer_path": "reports/research/AAECD1D4CompleteFifthHosted/complete_build_capture.py",
-    "observer_sha256": "9dc75f1dcfc073904b2dd56d21bd119138fac63dea9d9e0fb9df5f51df258eda",
-    "observer_bytes": 8666,
+    "observer_sha256": "9e6a05cd12d3959e4f5b2e87b36141986970be3370008f3c6f6dedb56df575e9",
+    "observer_bytes": 20371,
     "verifier_sha256": "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9",
     "build_line": 307,
     "capture_line": 308,
     "maximum_stream_utf8_bytes": 67108864,
     "maximum_total_utf8_bytes": 134217728,
     "scope": "Complete text returned by the original selected Lake build; killed builds are incomplete."
+}
+
+PARTIAL_CAPTURE_CONTRACT = {
+    "schema": "aaec-partial-build-progress-v1",
+    "maximum_stream_bytes": 67108864,
+    "maximum_total_bytes": 134217728,
+    "minimum_free_bytes": 188743680,
+    "method": "copy_exact_original_os_read_result_for_selected_Popen_communicate",
+    "completed_return_gate_required": True,
+    "partial_prefix_is_acceptance": False,
 }
 
 CHUNK_BYTES = 3072
@@ -53,7 +63,7 @@ INDEXED_CONSOLE_CONTRACT = {
     "maximum_journal_bytes": 268435456,
     "maximum_files": 256,
     "journal_build_seconds": 240,
-    "mandatory_files": ["SOURCE_PREFLIGHT.json", "METADATA_RECEIPT.json", "canonical_verify/START.json", "canonical_verify/receipt.json", "canonical_verify/stdout.log", "canonical_verify/stderr.log", "complete_build/config.json", "complete_build/INSTALL.json", "complete_build/BUILD_START.json", "complete_build/CAPTURE_RECEIPT.json", "complete_build/build.stdout.log", "complete_build/build.stderr.log", "COMPLETE_BUILD_CAPTURE_BINDING.json", "verification_report.json", "ACCEPTANCE_BINDING.json"],
+    "mandatory_files": ["SOURCE_PREFLIGHT.json","METADATA_RECEIPT.json","canonical_verify/START.json","canonical_verify/receipt.json","canonical_verify/stdout.log","canonical_verify/stderr.log","complete_build/config.json","complete_build/INSTALL.json","complete_build/BUILD_START.json","complete_build/CAPTURE_RECEIPT.json","complete_build/build.stdout.log","complete_build/build.stderr.log","COMPLETE_BUILD_CAPTURE_BINDING.json","verification_report.json","ACCEPTANCE_BINDING.json","PARTIAL_BUILD_BINDING.json","partial_build/INSTALL.json","partial_build/START.json","partial_build/stdout.raw","partial_build/stderr.raw","COMPLETE_BUILD_CAPTURE_SETUP.json","canonical_verify/CHILD.json","complete_build/injection/sitecustomize.py"],
     "proof_inventory_source": "verification_report.json: endpoint_audits[PROJECT].requested and observed_axioms",
     "proof_inventory_binding": "ACCEPTANCE_BINDING.json: endpoint_axioms, per-module endpoint_axioms, endpoint_scope and allowed_axioms checks",
     "success_and_failure_original_streams": True,
@@ -96,6 +106,7 @@ def inputs():
     require(m["modules"] == MODULES and m["project"] == PROJECT and m["branch"] == BRANCH, "Scope drift")
     require(m["diagnostic_capture"] == CAPTURE_CONTRACT, "Complete-build capture contract changed")
     require(m["indexed_console_capture"] == INDEXED_CONSOLE_CONTRACT, "Indexed-console capture contract changed")
+    require(m["partial_progress_capture"] == PARTIAL_CAPTURE_CONTRACT, "Partial-build capture contract changed")
     require(m["resources"] == {"one_cpu": True, "address_space_bytes": MEMORY,
             "cpu_seconds": SECONDS, "invocation_wall_seconds": SECONDS,
             "prelaunch_free_bytes": FLOOR}, "Resource drift")
@@ -162,6 +173,14 @@ def runtime_identity():
 def preflight(m):
     require(not OUT.exists(), "Fresh output directory already exists")
     OUT.mkdir(parents=True)
+    observer = PACKAGE / "complete_build_capture.py"
+    require(observer.is_file() and not observer.is_symlink()
+            and observer.stat().st_size == CAPTURE_OBSERVER_BYTES, "Observer syntax input changed")
+    observer_raw = observer.read_bytes()
+    require(len(observer_raw) == CAPTURE_OBSERVER_BYTES
+            and hashlib.sha256(observer_raw).hexdigest() == CAPTURE_OBSERVER_SHA256,
+            "Observer syntax input digest changed")
+    compile(observer_raw, str(observer), "exec", dont_inherit=True, optimize=0)
     require(command(["git", "status", "--porcelain", "--untracked-files=all"]) == "", "Input checkout is not clean")
     subprocess.run(["git", "merge-base", "--is-ancestor", m["baseline_commit"], "HEAD"], cwd=ROOT, check=True)
     expected = set(m["payload_files"]) | {
@@ -197,6 +216,8 @@ def preflight(m):
         "manifest_sha256": digest(MANIFEST), "helper_sha256": digest(__file__),
         "workflow_sha256": digest(WORKFLOW), "runtime": actual_runtime,
         "free_bytes": floor(), "actual_build_started": False,
+        "capture_syntax": {"status": "PASS", "observer_sha256": CAPTURE_OBSERVER_SHA256,
+            "observer_code_executed": False, "helper_parsed_from_exact_pinned_source": True},
         "cache_matched_key": os.environ.get("AAEC_CACHE_MATCHED_KEY", "")})
 
 def process_group_sample(group):
@@ -374,6 +395,9 @@ def prepare_build_capture(m, argv, env):
     require(directory == directory.resolve() and Path(os.environ["RUNNER_TEMP"]).resolve() in directory.parents,
             "Complete-build output is outside the owned temporary root")
     directory.mkdir(mode=0o700, parents=False, exist_ok=False)
+    partial_directory = OUT / "partial_build"
+    require(partial_directory == partial_directory.resolve(), "Partial-build directory is not canonical")
+    partial_directory.mkdir(mode=0o700, parents=False, exist_ok=False)
     injection = directory / "injection"
     injection.mkdir(mode=0o700, exist_ok=False)
     copied = injection / "sitecustomize.py"
@@ -389,6 +413,8 @@ def prepare_build_capture(m, argv, env):
         "build_argv": ["lake", "build", *sorted(MODULES)],
         "build_line": 307, "capture_line": 308,
         "expected_build_line": CAPTURE_BUILD_LINE, "expected_capture_line": CAPTURE_NEXT_LINE,
+        "partial_output_directory": str(partial_directory),
+        "partial_progress_capture": PARTIAL_CAPTURE_CONTRACT,
     }
     config_raw = (json.dumps(config, indent=2, sort_keys=True) + "\n").encode("utf-8")
     require(len(config_raw) <= 65536, "Capture config exceeds bound")
@@ -471,6 +497,613 @@ def inspect_build_capture(setup, report):
     write_json("COMPLETE_BUILD_CAPTURE_BINDING.json", result)
     return result
 
+def inspect_partial_build_capture(setup, native):
+    """Bind a separate raw copy or interrupted prefix; never admit proofs."""
+    begun = time.monotonic()
+    deadline = begun + 30.0
+    record_limit = 65536
+    stream_limit = 67108864
+    total_limit = 134217728
+    floor_bytes = 188743680
+    observer_sha = "9e6a05cd12d3959e4f5b2e87b36141986970be3370008f3c6f6dedb56df575e9"
+    verifier_sha = "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
+    expected_modules = ["P196.UniformCapGluing.AlignedOneZeroShiftedNineBarrier","P196.UniformCapGluing.RightPhaseEightyFourHeadOneCut","P196.UniformCapGluing.RightPhaseEightyFourPrefix117Cut","P196.UniformCapGluing.RightPhaseEightyFourPrefix21Cut","P196.UniformCapGluing.RightPhaseEightyHead8SecondCut","P196.UniformCapGluing.RightPhaseEightyOnePrefix161611ZeroCut","P196.UniformCapGluing.RightPhaseEightyPrefix812ThirdSelection","P196.UniformCapGluing.RightPhaseSeventyFourPrefix8174149NoOneFifth","P196.UniformCapGluing.RightPhaseSeventyFourPrefix8174149NoZeroFifth","P196.UniformCapGluing.RightPhaseSeventyOneFourthOneTripleOneFifth","P196.UniformCapGluing.RightPhaseSeventyOneFourthOneTripleOneLateCarries","P196.UniformCapGluing.RightPhaseSeventyOneFourthOneTripleOneOne75","P196.UniformCapGluing.RightPhaseSeventyOneFourthOneTripleOnePredecessor","P196.UniformCapGluing.RightPhaseSeventyOneFourthOneTripleOneZero73Cut","P196.UniformCapGluing.RightPhaseSeventyOnePrefix101217FourthOneOneRefinement","P196.UniformCapGluing.RightPhaseSeventyOnePrefix101217FourthOneOptions","P196.UniformCapGluing.RightPhaseSeventyOnePrefix101217Zero71","P196.UniformCapGluing.RightPhaseSeventySixPrefix1459129Cut","P196.UniformCapGluing.RightPhaseSeventySixPrefix1459Fourth1011FifthOptions","P196.UniformCapGluing.RightPhaseSeventySixPrefix1459Fourth1011One77","P196.UniformCapGluing.RightPhaseSeventySixPrefix145To147Carries","P196.UniformCapGluing.RightPhaseSeventySixPrefix146ThirdSelection","P196.UniformCapGluing.RightPhaseSeventySixPrefix147160Cut","P196.UniformCapGluing.RightPhaseSeventySixPrefix147161FifthStrip","P196.UniformCapGluing.RightPhaseSeventySixPrefix147161LateCarries","P196.UniformCapGluing.RightPhaseSeventySixPrefix147One77","P196.UniformCapGluing.RightPhaseSeventySixPrefix147UpperThirdCarries","P196.UniformCapGluing.RightPhaseSeventySixPrefix148Cut","P196.UniformCapGluing.RightPhaseSeventyThreePrefix48121014ZeroChain","P196.UniformCapGluing.RightPhaseSeventyTwoPrefix261549ZeroChainCut","P196.UniformCapGluing.RightPhaseSeventyTwoPrefix26159ExactlyOneFifth","P196.UniformCapGluing.RightPhaseSeventyTwoPrefix26159FifthDescent","P196.UniformCapGluing.RightPhaseSeventyTwoPrefix26159Fourth76","P196.UniformCapGluing.RightWidthConservation"]
+    contract = {
+        "schema": "aaec-partial-build-progress-v1",
+        "maximum_stream_bytes": stream_limit,
+        "maximum_total_bytes": total_limit,
+        "minimum_free_bytes": floor_bytes,
+        "method": "copy_exact_original_os_read_result_for_selected_Popen_communicate",
+        "completed_return_gate_required": True,
+        "partial_prefix_is_acceptance": False,
+    }
+    checks = {}
+    files = {}
+    source_files = {}
+    errors = []
+    records = {}
+    seen = {}
+    raw_identities = {}
+    incomplete_reads = {}
+    descriptors = []
+    root_fd = None
+    out_fd = None
+    partial_fd = None
+    end_exists = None
+    input_commit = os.environ.get("GITHUB_SHA")
+    output = Path(OUT)
+    root = Path(ROOT)
+    missing = set()
+
+    def guard_time():
+        if time.monotonic() > deadline:
+            raise RuntimeError("Partial-build inspection deadline exceeded")
+
+    def insist(condition, message):
+        if not condition:
+            raise RuntimeError(message)
+
+    def check(name, condition):
+        checks[name] = bool(condition)
+        return checks[name]
+
+    def note(name, exc):
+        checks[name] = False
+        message = type(exc).__name__ + ": " + str(exc)
+        errors.append((name + ": " + message)[:1024])
+
+    def integer(value, minimum=0):
+        return type(value) is int and minimum <= value < 2**63
+
+    def hex_digest(value, size=64):
+        return type(value) is str and len(value) == size and all(
+            c in "0123456789abcdef" for c in value)
+
+    def identity_shape(value, maximum):
+        return (type(value) is dict and set(value) == {"sha256", "bytes"}
+                and hex_digest(value.get("sha256"))
+                and integer(value.get("bytes")) and value["bytes"] <= maximum)
+
+    def same_contract(value):
+        return (type(value) is dict and set(value) == set(contract)
+                and all(type(value[key]) is type(expected) and value[key] == expected
+                        for key, expected in contract.items()))
+
+    def stat_identity(info):
+        return (info.st_dev, info.st_ino, info.st_mode, info.st_uid,
+                info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+    def directory_identity(info):
+        return (info.st_dev, info.st_ino, info.st_mode, info.st_uid)
+
+    def open_directory(path):
+        guard_time()
+        insist(path.is_absolute() and str(path) == os.path.abspath(str(path))
+               and len(path.parts) <= 64 and ".." not in path.parts,
+               "Noncanonical directory path")
+        fd = os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            for component in path.parts[1:]:
+                guard_time()
+                next_fd = os.open(component, os.O_RDONLY | os.O_DIRECTORY |
+                                  os.O_NOFOLLOW, dir_fd=fd)
+                os.close(fd)
+                fd = next_fd
+            info = os.fstat(fd)
+            insist((info.st_mode & 0o170000) == 0o040000,
+                   "Expected a regular directory")
+            guard_time()
+            descriptors.append(fd)
+            return fd
+        except Exception:
+            os.close(fd)
+            raise
+
+    def open_parent(base_fd, relative):
+        parts = relative.split("/")
+        insist(parts and len(parts) <= 8 and all(
+            p and p not in (".", "..") for p in parts),
+            "Invalid owned relative path")
+        fd = os.dup(base_fd)
+        try:
+            for component in parts[:-1]:
+                guard_time()
+                next_fd = os.open(component, os.O_RDONLY | os.O_DIRECTORY |
+                                  os.O_NOFOLLOW, dir_fd=fd)
+                os.close(fd)
+                fd = next_fd
+            return fd, parts[-1]
+        except Exception:
+            os.close(fd)
+            raise
+
+    def read_file(base_fd, relative, maximum, keep, destination):
+        guard_time()
+        parent_fd, name = open_parent(base_fd, relative)
+        fd = None
+        size = 0
+        digest = hashlib.sha256()
+        chunks = [] if keep else None
+        try:
+            before = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+            insist((before.st_mode & 0o170000) == 0o100000
+                   and before.st_uid == os.geteuid() and before.st_nlink == 1
+                   and 0 <= before.st_size <= maximum,
+                   "Expected a bounded owned regular non-symlink file: " + relative)
+            fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                         dir_fd=parent_fd)
+            opened = os.fstat(fd)
+            insist(stat_identity(opened) == stat_identity(before),
+                   "File replaced before reading: " + relative)
+            while True:
+                guard_time()
+                block = os.read(fd, min(131072, maximum - size + 1))
+                guard_time()
+                if not block:
+                    break
+                insist(size + len(block) <= maximum,
+                       "File exceeded bound while reading: " + relative)
+                digest.update(block)
+                size += len(block)
+                if keep:
+                    chunks.append(block)
+            after = os.fstat(fd)
+            path_after = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+            insist(size == opened.st_size
+                   and stat_identity(after) == stat_identity(opened)
+                   and stat_identity(path_after) == stat_identity(opened),
+                   "File changed during reading: " + relative)
+            guard_time()
+            row = {"sha256": digest.hexdigest(), "bytes": size}
+            destination[relative] = row
+            seen[(base_fd, relative)] = stat_identity(opened)
+            return b"".join(chunks) if keep else row
+        except Exception:
+            if not keep and size:
+                incomplete_reads[relative] = {
+                    "prefix_bytes_hashed": size, "prefix_sha256": digest.hexdigest(),
+                    "whole_file_identity_established": False,
+                    "usable_for_acceptance": False,
+                }
+            raise
+        finally:
+            if fd is not None:
+                os.close(fd)
+            os.close(parent_fd)
+
+    def unique_object(pairs):
+        value = {}
+        for key, item in pairs:
+            if key in value:
+                raise ValueError("Duplicate JSON object key")
+            value[key] = item
+        return value
+
+    def invalid_constant(value):
+        raise ValueError("Nonfinite JSON value: " + value)
+
+    def read_record(relative, optional=False):
+        try:
+            raw = read_file(out_fd, relative, record_limit, True, files)
+            guard_time()
+            value = json.loads(raw, object_pairs_hook=unique_object,
+                               parse_constant=invalid_constant)
+            insist(type(value) is dict, "Expected a JSON object: " + relative)
+            guard_time()
+            records[relative] = value
+            checks["read:" + relative] = True
+            return value
+        except FileNotFoundError as exc:
+            missing.add(relative)
+            if not optional:
+                note("read:" + relative, exc)
+        except Exception as exc:
+            note("read:" + relative, exc)
+        return None
+
+    def inspect(label, action):
+        try:
+            guard_time()
+            action()
+            guard_time()
+        except Exception as exc:
+            note(label, exc)
+
+    try:
+        check("exact_input_commit", hex_digest(input_commit, 40))
+        insist(checks["exact_input_commit"], "Missing or invalid GITHUB_SHA")
+        root_fd = open_directory(root)
+        out_fd = open_directory(output)
+        output_info = os.fstat(out_fd)
+        insist(output_info.st_uid == os.geteuid(), "Output directory is not owned")
+        temporary = Path(os.environ["RUNNER_TEMP"])
+        temporary_fd = open_directory(temporary)
+        insist(temporary != output and temporary in output.parents,
+               "Output is outside the declared runner temporary directory")
+        check("owned_output_directory", True)
+        partial_path = output / "partial_build"
+        partial_fd = os.open("partial_build", os.O_RDONLY | os.O_DIRECTORY |
+                             os.O_NOFOLLOW, dir_fd=out_fd)
+        descriptors.append(partial_fd)
+        partial_info = os.fstat(partial_fd)
+        insist(partial_info.st_uid == os.geteuid()
+               and directory_identity(partial_info) == directory_identity(
+                   os.stat("partial_build", dir_fd=out_fd, follow_symlinks=False)),
+               "Partial output directory binding changed")
+        check("exact_owned_partial_directory", True)
+        names = set()
+        with os.scandir(partial_fd) as entries:
+            for entry in entries:
+                guard_time()
+                names.add(entry.name)
+                insist(len(names) <= 6, "Unexpected extra partial output files")
+        allowed_names = {"INSTALL.json", "START.json", "END.json", "ERROR.json",
+                         "stdout.raw", "stderr.raw"}
+        check("partial_directory_names", names <= allowed_names)
+        end_exists = "END.json" in names
+        check("partial_start_files_present",
+              {"INSTALL.json", "START.json", "stdout.raw", "stderr.raw"} <= names)
+
+        # Raw prefix retention proceeds before parsing possibly absent records.
+        for stream_name in ("stdout", "stderr"):
+            relative = "partial_build/" + stream_name + ".raw"
+            try:
+                raw_identities[stream_name] = read_file(
+                    out_fd, relative, stream_limit, False, files)
+                checks["raw_file:" + stream_name] = True
+            except Exception as exc:
+                note("raw_file:" + stream_name, exc)
+        check("raw_stream_total_bound", sum(
+            row["bytes"] for row in raw_identities.values()) <= total_limit)
+
+        setup_record = read_record("COMPLETE_BUILD_CAPTURE_SETUP.json")
+        config = read_record("complete_build/config.json")
+        native_record = read_record("canonical_verify/receipt.json")
+        native_start = read_record("canonical_verify/START.json")
+        native_child = read_record("canonical_verify/CHILD.json")
+        original_install = read_record("complete_build/INSTALL.json")
+        original_start = read_record("complete_build/BUILD_START.json")
+        install = read_record("partial_build/INSTALL.json")
+        start = read_record("partial_build/START.json")
+        end = read_record("partial_build/END.json", optional=True)
+        copy_error = read_record("partial_build/ERROR.json", optional=True)
+        complete = read_record("complete_build/CAPTURE_RECEIPT.json", optional=True)
+        completed_error = read_record("complete_build/CAPTURE_ERROR.json", optional=True)
+
+        check("setup_argument_exact_original",
+              type(setup_record) is dict and
+              (setup is None or type(setup) is dict and setup == setup_record))
+        check("native_argument_exact_original",
+              type(native_record) is dict and
+              (native is None or type(native) is dict and native == native_record))
+        check("no_partial_error_record", "ERROR.json" not in names)
+        check("no_completed_capture_error_record",
+              "complete_build/CAPTURE_ERROR.json" in missing)
+        if copy_error is not None:
+            check("partial_error_record_shape",
+                  copy_error.get("status") == "FAILED_OR_INCOMPLETE"
+                  and type(copy_error.get("error")) is str
+                  and copy_error.get("native_result_not_modified") is True
+                  and copy_error.get("partial_prefix_is_acceptance") is False)
+
+        def setup_checks():
+            insist(type(setup_record) is dict and type(config) is dict,
+                   "Original setup or config record is absent")
+            insist(type(setup_record.get("config")) is dict,
+                   "Setup config must be an object")
+            check("setup_schema", setup_record.get("schema") ==
+                  "aaec-complete-build-capture-setup-v1")
+            check("setup_owned_directory",
+                  setup_record.get("directory") == str(output / "complete_build"))
+            check("exact_config_bytes",
+                  setup_record["config"] == config
+                  and files["complete_build/config.json"]["sha256"] ==
+                  setup_record.get("config_sha256"))
+            check("unchanged_setup_flags",
+                  setup_record.get("canonical_verifier_bytes_changed") is False
+                  and setup_record.get("canonical_verifier_argv_changed") is False
+                  and setup_record.get("resource_limits_changed") is False)
+            check("exact_config_schema_input",
+                  config.get("schema") == "aaec-complete-build-capture-v1"
+                  and config.get("input_commit") == input_commit)
+            check("exact_repository_and_owned_paths",
+                  config.get("repository_root") == str(root)
+                  and config.get("verifier") == str(root / "tools/verify.py")
+                  and config.get("lean_directory") == str(root / "lean")
+                  and config.get("output_directory") == str(output / "complete_build")
+                  and config.get("partial_output_directory") == str(partial_path))
+            check("exact_partial_contract", same_contract(config.get("partial_progress_capture")))
+            check("exact_observer_verifier_bindings",
+                  config.get("observer_sha256") == observer_sha
+                  and setup_record.get("copied_observer_sha256") == observer_sha
+                  and config.get("verifier_sha256") == verifier_sha)
+            check("exact_canonical_verifier_arguments", config.get("verifier_argv") == [
+                "tools/verify.py", "--changed",
+                "32591a78f937b59f75947d88daf87b527ba96045",
+                "--report-json", str(output / "verification_report.json")])
+            check("exact_34_selected_build_arguments",
+                  config.get("build_argv") == ["lake", "build", *expected_modules])
+            check("exact_capture_boundary", type(config.get("build_line")) is int
+                  and config["build_line"] == 307
+                  and type(config.get("capture_line")) is int
+                  and config["capture_line"] == 308
+                  and config.get("expected_build_line") ==
+                  '    r = subprocess.run(["lake", "build", *sorted(targets or [])], cwd=LEAN, capture_output=True, text=True)'
+                  and config.get("expected_capture_line") ==
+                  'sys.stdout.write(r.stdout[-4000:]); sys.stderr.write(r.stderr[-4000:])')
+            copied = read_file(out_fd, "complete_build/injection/sitecustomize.py",
+                               record_limit, False, files)
+            check("exact_observer_copy", copied["sha256"] == observer_sha
+                  and copied["bytes"] == 20371)
+            verifier = read_file(root_fd, "tools/verify.py", record_limit,
+                                 True, source_files)
+            check("exact_canonical_verifier_source",
+                  source_files["tools/verify.py"]["sha256"] == verifier_sha
+                  and source_files["tools/verify.py"]["bytes"] == 26746)
+            guard_time()
+            lines = verifier.decode("utf-8").splitlines()
+            check("exact_canonical_source_lines",
+                  len(lines) >= 308 and lines[306] == config.get("expected_build_line")
+                  and lines[307] == config.get("expected_capture_line"))
+
+        inspect("setup_source_bindings", setup_checks)
+
+        def original_checks():
+            insist(type(config) is dict and type(native_record) is dict
+                   and type(native_start) is dict and type(native_child) is dict
+                   and type(original_install) is dict and type(original_start) is dict,
+                   "Original native/build records are absent")
+            resources = native_start.get("resources")
+            insist(type(resources) is dict, "Native resources must be an object")
+            affinity = resources.get("affinity")
+            check("native_original_command",
+                  native_start.get("status") == "RUNNING"
+                  and native_start.get("argv") == ["python3", "-B", *config["verifier_argv"]]
+                  and native_start.get("cwd") == str(root))
+            check("native_original_fixed_resources",
+                  type(affinity) is list and len(affinity) == 1
+                  and integer(affinity[0])
+                  and type(resources.get("address_space_bytes_per_process")) is int
+                  and resources["address_space_bytes_per_process"] == 8589934592
+                  and type(resources.get("cpu_seconds")) is int
+                  and resources["cpu_seconds"] == 1200
+                  and type(resources.get("whole_invocation_wall_seconds")) is int
+                  and resources["whole_invocation_wall_seconds"] == 1200
+                  and type(native_start.get("free_bytes")) is dict
+                  and set(native_start["free_bytes"]) == {str(root), str(output.parent)}
+                  and len(native_start["free_bytes"]) == 2
+                  and all(integer(value, floor_bytes)
+                          for value in native_start["free_bytes"].values()))
+            check("native_original_receipt",
+                  native_record.get("status") in ("PASS", "FAILED_OR_INCOMPLETE")
+                  and type(native_record.get("native_returncode")) is int
+                  and hex_digest(native_record.get("stdout_sha256"))
+                  and hex_digest(native_record.get("stderr_sha256")))
+            check("native_original_process",
+                  integer(native_child.get("pid"), 1)
+                  and integer(native_child.get("process_group"), 1)
+                  and native_child["process_group"] == native_child["pid"])
+            check("original_install_binding",
+                  original_install.get("status") == "INSTALLED"
+                  and original_install.get("input_commit") == input_commit
+                  and original_install.get("observer_sha256") == observer_sha
+                  and original_install.get("verifier_sha256") == verifier_sha
+                  and original_install.get("argv") == config["verifier_argv"]
+                  and integer(original_install.get("pid"), 1)
+                  and original_install["pid"] == native_child["pid"])
+            check("original_build_start_binding",
+                  original_start.get("argv") == config["build_argv"]
+                  and original_start.get("cwd") == config["lean_directory"]
+                  and type(original_start.get("verifier_line")) is int
+                  and original_start["verifier_line"] == 307
+                  and original_start.get("native_command_not_modified") is True)
+
+        inspect("original_native_build_bindings", original_checks)
+
+        def partial_checks():
+            insist(type(config) is dict and type(setup_record) is dict
+                   and type(install) is dict and type(start) is dict
+                   and type(original_install) is dict,
+                   "Partial installation/start or source records are absent")
+            check("partial_install_binding",
+                  install.get("status") == "INSTALLED"
+                  and install.get("input_commit") == input_commit
+                  and install.get("observer_sha256") == observer_sha
+                  and install.get("config_sha256") == setup_record["config_sha256"]
+                  and same_contract(install.get("contract"))
+                  and install.get("python_version") == original_install.get("python_version")
+                  and type(install.get("python_version")) is str
+                  and bool(install["python_version"]))
+            check("partial_install_source_receipt",
+                  identity_shape(install.get("subprocess_source"), 262144)
+                  and install["subprocess_source"]["bytes"] > 0)
+            check("partial_install_semantics",
+                  install.get("method_replacement") == "communicate forwarding wrapper"
+                  and install.get("command_arguments_changed") is False
+                  and install.get("read_return_bytes_changed") is False)
+            check("partial_start_binding",
+                  start.get("schema") == contract["schema"]
+                  and start.get("input_commit") == input_commit
+                  and start.get("config_sha256") == setup_record["config_sha256"]
+                  and start.get("observer_sha256") == observer_sha
+                  and start.get("verifier_sha256") == verifier_sha
+                  and start.get("argv") == config["build_argv"]
+                  and start.get("cwd") == config["lean_directory"]
+                  and same_contract(start.get("contract"))
+                  and start.get("native_command_not_modified") is True)
+            check("partial_original_process_and_pipes",
+                  integer(start.get("writer_pid"), 1)
+                  and integer(start.get("build_pid"), 1)
+                  and start["writer_pid"] == original_install.get("pid")
+                  and start["writer_pid"] != start["build_pid"]
+                  and integer(start.get("stdout_pipe_fd"))
+                  and integer(start.get("stderr_pipe_fd"))
+                  and start["stdout_pipe_fd"] != start["stderr_pipe_fd"])
+            check("partial_prefix_semantics",
+                  start.get("stream_semantics") ==
+                  "Raw prefixes copied after original os.read returns. A killed build has no completeness claim.")
+
+        inspect("partial_start_bindings", partial_checks)
+
+        def completion_checks():
+            insist(type(config) is dict and type(setup_record) is dict
+                   and type(end) is dict and type(complete) is dict,
+                   "END or original completed-return receipt is absent")
+            check("complete_raw_copy_receipt",
+                  end.get("schema") == contract["schema"]
+                  and end.get("status") == "COMPLETE_RAW_COPY"
+                  and end.get("complete_live_copy") is True
+                  and end.get("communicate_returned") is True
+                  and end.get("error") is None
+                  and type(end.get("returncode")) is int)
+            check("end_source_bindings",
+                  end.get("input_commit") == input_commit
+                  and end.get("config_sha256") == setup_record["config_sha256"]
+                  and end.get("argv") == config["build_argv"]
+                  and end.get("cwd") == config["lean_directory"])
+            check("end_acceptance_limits",
+                  end.get("completed_return_capture_still_required") is True
+                  and end.get("native_result_not_modified") is True
+                  and end.get("partial_prefix_is_acceptance") is False)
+            check("original_completed_return_binding",
+                  complete.get("status") == "COMPLETE"
+                  and complete.get("complete") is True
+                  and complete.get("input_commit") == input_commit
+                  and complete.get("config_sha256") == setup_record["config_sha256"]
+                  and complete.get("observer_sha256") == observer_sha
+                  and complete.get("verifier_sha256") == verifier_sha
+                  and complete.get("build_argv") == config["build_argv"]
+                  and complete.get("cwd") == config["lean_directory"]
+                  and type(complete.get("subprocess_count")) is int
+                  and complete["subprocess_count"] == 1
+                  and type(complete.get("returncode")) is int
+                  and complete["returncode"] == end["returncode"]
+                  and complete.get("native_result_not_modified") is True)
+            streams = end.get("streams")
+            returned = end.get("returned_text_utf8")
+            insist(type(streams) is dict and set(streams) == {"stdout", "stderr"}
+                   and type(returned) is dict and set(returned) == {"stdout", "stderr"},
+                   "Complete stream maps must contain both original streams")
+            for stream_name in ("stdout", "stderr"):
+                row = streams[stream_name]
+                insist(type(row) is dict, "Stream row must be an object")
+                check("complete_raw_identity:" + stream_name,
+                      stream_name in raw_identities
+                      and row.get("sha256") == raw_identities[stream_name]["sha256"]
+                      and type(row.get("bytes")) is int
+                      and row["bytes"] == raw_identities[stream_name]["bytes"]
+                      and integer(row.get("reads"), 1)
+                      and row.get("eof") is True
+                      and row.get("matches_original_communicate_raw_buffer") is True)
+                check("complete_raw_text_mode:" + stream_name,
+                      type(row.get("encoding")) is str
+                      and 0 < len(row["encoding"]) <= 128
+                      and row.get("errors") == "strict")
+                check("returned_text_identity:" + stream_name,
+                      identity_shape(returned[stream_name], stream_limit)
+                      and returned[stream_name] == complete.get(stream_name))
+            check("returned_text_total_bound",
+                  sum(returned[name]["bytes"] for name in ("stdout", "stderr")) <= total_limit)
+
+        inspect("complete_raw_copy_bindings", completion_checks)
+        try:
+            guard_time()
+            fs = os.fstatvfs(out_fd)
+            check("unchanged_free_space_floor", fs.f_bavail * fs.f_frsize >= floor_bytes)
+            for (base_fd, relative), identity in seen.items():
+                guard_time()
+                parent_fd, name = open_parent(base_fd, relative)
+                try:
+                    info = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+                    insist(stat_identity(info) == identity,
+                           "Evidence file changed before binding: " + relative)
+                finally:
+                    os.close(parent_fd)
+            final_names = set()
+            with os.scandir(partial_fd) as entries:
+                for entry in entries:
+                    guard_time()
+                    final_names.add(entry.name)
+                    insist(len(final_names) <= 6, "Partial output directory gained extra files")
+            check("partial_directory_membership_stable", final_names == names)
+            check("all_read_file_identities_stable", True)
+            insist(directory_identity(os.fstat(partial_fd)) ==
+                   directory_identity(os.stat("partial_build", dir_fd=out_fd,
+                                              follow_symlinks=False)),
+                   "Partial directory was replaced")
+            insist(directory_identity(os.fstat(out_fd)) == directory_identity(output.lstat())
+                   and not output.is_symlink(), "Owned output directory was replaced")
+            check("owned_directories_stable", True)
+            guard_time()
+        except Exception as exc:
+            note("final_evidence_identity_check", exc)
+    except Exception as exc:
+        note("inspection", exc)
+
+    complete_ok = (bool(checks) and all(checks.values()) and not errors
+                   and end_exists is True
+                   and set(raw_identities) == {"stdout", "stderr"})
+    if complete_ok:
+        status = "PASS"
+    elif end_exists is False and raw_identities:
+        status = "PARTIAL_PREFIX_ONLY"
+    else:
+        status = "FAILED_OR_INCOMPLETE"
+    failed_names = [name for name, passed in checks.items() if not passed]
+    if failed_names:
+        errors.append("Failed checks: " + ", ".join(failed_names)[:4096])
+    result = {
+        "schema": "aaec-partial-build-binding-v1",
+        "status": status,
+        "input_commit": input_commit,
+        "usable_for_acceptance": False,
+        "files": files,
+        "checks": checks,
+        "error": "; ".join(errors)[:8192] if errors else None,
+        "native_receipt_sha256": files.get("canonical_verify/receipt.json", {}).get("sha256"),
+        "original_setup_sha256": files.get("COMPLETE_BUILD_CAPTURE_SETUP.json", {}).get("sha256"),
+        "source_files": source_files,
+        "raw_stream_identities": raw_identities,
+        "incomplete_inspection_reads": incomplete_reads,
+        "raw_scope": "COMPLETE_RAW_COPY" if complete_ok else "PARTIAL_PREFIX_ONLY",
+        "complete_live_copy": complete_ok,
+        "completed_return_gate_still_required": True,
+        "original_build_returncode": records.get("complete_build/CAPTURE_RECEIPT.json", {}).get("returncode"),
+        "native_returncode": records.get("canonical_verify/receipt.json", {}).get("native_returncode"),
+        "native_and_build_returncodes_have_distinct_scope": True,
+        "fallback_setup_requested": setup is None,
+        "fallback_native_requested": native is None,
+        "inspection_deadline_seconds": 30,
+        "inspection_seconds": time.monotonic() - begun,
+        "limits": contract,
+        "new_process_invocations": 0,
+        "complete_build_files_written": 0,
+        "canonical_verifier_changed": False,
+        "native_resource_limits_changed": False,
+    }
+    try:
+        insist(out_fd is not None, "No safe owned directory for the binding")
+        insist(directory_identity(os.fstat(out_fd)) == directory_identity(output.lstat())
+               and not output.is_symlink(), "Output directory changed before writing binding")
+        encoded = (json.dumps(result, indent=2, sort_keys=True) + "\n").encode("utf-8")
+        insist(len(encoded) <= record_limit, "Partial-build binding exceeds record bound")
+        fd = os.open("PARTIAL_BUILD_BINDING.json", os.O_WRONLY | os.O_CREAT |
+                     os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=out_fd)
+        try:
+            offset = 0
+            while offset < len(encoded):
+                amount = os.write(fd, encoded[offset:])
+                insist(amount > 0, "Partial-build binding write made no progress")
+                offset += amount
+            os.fsync(fd)
+            insist(os.fstat(fd).st_size == len(encoded), "Partial-build binding short write")
+        finally:
+            os.close(fd)
+    finally:
+        for fd in reversed(descriptors):
+            os.close(fd)
+    return result
+
 def verify(m):
     require(json.loads((OUT / "METADATA_RECEIPT.json").read_bytes())["status"] == "PASS", "Metadata incomplete")
     working_tree_catalog_only()
@@ -491,6 +1124,7 @@ def verify(m):
             "--report-json", str(report_path)]
     capture_setup = prepare_build_capture(m, argv, env)
     native = bounded("canonical_verify", argv, env)
+    partial_binding = inspect_partial_build_capture(capture_setup, native)
     inputs()
     working_tree_catalog_only()
     for rel, row in catalog.items():
@@ -513,6 +1147,8 @@ def verify(m):
     checks = {
         "native_command_and_resources": native["status"] == "PASS",
         "complete_original_build_diagnostics": capture_binding["status"] == "PASS",
+        "partial_original_build_progress_copy": partial_binding.get("status") == "PASS"
+            and partial_binding.get("usable_for_acceptance") is False,
         "canonical_pass": report.get("status") == "passed" and not report.get("errors"),
         "changed_mode": report.get("mode") == "changed" and report.get("base") == m["baseline_commit"],
         "exact_input_head": report.get("source_commit") == os.environ["GITHUB_SHA"],
@@ -574,6 +1210,8 @@ def verify(m):
         "endpoint_axioms": axioms, "checks": checks,
         "complete_build_capture": capture_binding,
         "complete_build_capture_binding_sha256": digest(OUT / "COMPLETE_BUILD_CAPTURE_BINDING.json"),
+        "partial_build_capture": partial_binding,
+        "partial_build_capture_binding_sha256": digest(OUT / "PARTIAL_BUILD_BINDING.json"),
         "raw_report_sha256": digest(report_path) if report_path.exists() else None,
         "native_receipt_sha256": digest(OUT / "canonical_verify/receipt.json"),
         "checker_mode": checker_mode,
@@ -637,7 +1275,8 @@ def console_journal(out):
                         "Console file-count limit exceeded")
         for name in ("RUNTIME_BEFORE.json", "RUNTIME_AFTER.json", "REPORT_PARSE_FAILURE.json",
                      "BINDING_PARSE_FAILURE.json", "FINAL_INTEGRITY_FAILURE.json",
-                     "complete_build/CAPTURE_ERROR.json", "kernel-replay-ok.before.json",
+                     "complete_build/CAPTURE_ERROR.json", "partial_build/END.json",
+                     "partial_build/ERROR.json", "kernel-replay-ok.before.json",
                      "kernel-replay-ok.after.json"):
             deadline()
             if (out / name).exists():
@@ -786,6 +1425,8 @@ def finalize():
         final_integrity = False
         write_json("FINAL_INTEGRITY_FAILURE.json", {"error": str(exc),
             "raw_evidence_exported": True, "no_acceptance_inferred": True})
+    if not (OUT / "PARTIAL_BUILD_BINDING.json").exists():
+        inspect_partial_build_capture(None, None)
     exports = {}
     for module in MODULES:
         base = ROOT / "lean/.lake/build/lib/lean" / module.replace(".", "/")
@@ -808,11 +1449,24 @@ def finalize():
         except (OSError, ValueError) as exc:
             write_json("BINDING_PARSE_FAILURE.json", {"error": str(exc), "raw_binding_preserved": True})
     capture = binding.get("complete_build_capture", {})
+    partial_capture = binding.get("partial_build_capture", {})
+    partial_names = {"partial_build/" + x for x in ("INSTALL.json", "START.json",
+        "END.json", "stdout.raw", "stderr.raw")}
     capture_names = {"complete_build/" + x for x in ("config.json", "injection/sitecustomize.py",
         "INSTALL.json", "BUILD_START.json", "CAPTURE_RECEIPT.json", "build.stdout.log", "build.stderr.log")}
     final_checks = {
         "all_control_and_source_pins_unchanged": final_integrity,
         "accepted_binding": binding.get("status") == "PASS",
+        "partial_build_capture_binding_unchanged": (OUT / "PARTIAL_BUILD_BINDING.json").is_file() and
+            not (OUT / "PARTIAL_BUILD_BINDING.json").is_symlink() and
+            digest(OUT / "PARTIAL_BUILD_BINDING.json") == binding.get("partial_build_capture_binding_sha256"),
+        "partial_build_capture_preserved": partial_capture.get("status") == "PASS" and
+            partial_capture.get("usable_for_acceptance") is False and
+            partial_names <= set(partial_capture.get("files", {})) and
+            not (OUT / "partial_build/ERROR.json").exists() and
+            all((OUT / rel).is_file() and not (OUT / rel).is_symlink() and
+                (OUT / rel).stat().st_size == row.get("bytes") and digest(OUT / rel) == row.get("sha256")
+                for rel, row in partial_capture.get("files", {}).items()),
         "complete_build_capture_binding_unchanged": (OUT / "COMPLETE_BUILD_CAPTURE_BINDING.json").is_file() and
             digest(OUT / "COMPLETE_BUILD_CAPTURE_BINDING.json") == binding.get("complete_build_capture_binding_sha256"),
         "complete_build_capture_preserved": capture.get("status") == "PASS" and
@@ -849,7 +1503,8 @@ def finalize():
         "scope": "An exported object alone is not acceptance; no reverse646 state is used.",
         "log_scope": "Original verifier stdout/stderr and separately retained complete returned Lake build text; the canonical verifier and its own tail fields are unchanged. Missing or interrupted build capture is incomplete."})
     for name in ("SOURCE_PREFLIGHT.json", "METADATA_RECEIPT.json", "canonical_verify/receipt.json",
-                 "COMPLETE_BUILD_CAPTURE_BINDING.json", "ACCEPTANCE_BINDING.json", "OUTPUT_STATUS.json"):
+                 "COMPLETE_BUILD_CAPTURE_BINDING.json", "PARTIAL_BUILD_BINDING.json",
+                 "ACCEPTANCE_BINDING.json", "OUTPUT_STATUS.json"):
         path = OUT / name
         if path.is_file():
             try:
