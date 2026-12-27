@@ -1,0 +1,11 @@
+import fs from "node:fs";
+const root = new URL(".", import.meta.url);
+const read = n => fs.readFileSync(new URL(n, root), "utf8");
+const utils = read("evidence_utilities.js");
+const U = new Function(utils+"\nreturn makeEvidenceUtilities;")()();
+const G = new Function(utils+"\nreturn defsGitBlob;")();
+const F = new Function(read("check_source.js")+"\n"+read("complete_review.js")+"\nreturn completeFiveThirteenReview;")();
+const result = F(JSON.parse(read("INPUTS.json")),JSON.parse(read("MANUAL_FINDINGS.json")),U,G);
+const actual = JSON.stringify(result,null,2)+"\n";
+if(actual!==read("COMBINED_REPORT.json")||result.blockers.length)throw new Error("Independent source/API reproduction mismatch");
+process.stdout.write(JSON.stringify({status:result.status,source_checks:result.checks_passed,contract_checks:result.contract_checks_passed,failed:result.checks_failed,exact:true})+"\n");
