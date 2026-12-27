@@ -1,0 +1,11 @@
+const fs=require("fs"),path=require("path"),vm=require("vm");
+const [root,out]=process.argv.slice(2);if(!root||!out)throw Error("Usage: node REPRODUCE_REVIEW.cjs REVIEW_ROOT OUTPUT_JSON");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const bindings=JSON.parse(read("REVIEW_INPUT_BINDINGS.json")),I=JSON.parse(read("REVIEW_CONTEXT.json"));I.files={};
+for(const r of bindings.inputs)I.files[r.input_key]=read(r.path);
+I.author_readback=JSON.parse(read("authority/AUTHOR_SOURCE_READBACK.json"));
+I.author_reproduced_text=read("AUTHOR_DATA_REPRODUCED.json");
+const H=vm.runInNewContext(read("INDEPENDENT_HASH_HELPERS.js")+"\n({fingerprint,canon,utf8,sha1bytes,sha256bytes,buildGitTree,hashEntries})",{});
+const verify=vm.runInNewContext(read("INDEPENDENT_DATA_CHECKER.js")+"\nverifyIndependentMiddleSixSource",{});
+const report=verify(I,H);fs.writeFileSync(out,JSON.stringify(report,null,2)+"\n");
+if(report.failed)process.exitCode=1;
