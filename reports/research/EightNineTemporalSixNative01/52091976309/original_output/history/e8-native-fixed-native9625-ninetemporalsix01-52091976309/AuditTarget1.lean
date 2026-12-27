@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkNineIntervalExceptionalPredecessor
+#print axioms NeutralNineCap.EightBulkNineIntervalExceptionalPredecessor.returning_phase_six_interior_nine_phase_five_sync
