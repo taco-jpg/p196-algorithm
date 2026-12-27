@@ -1,0 +1,10 @@
+import fs from "node:fs";
+const read=n=>fs.readFileSync(new URL(n,import.meta.url),"utf8");
+const util=read("evidence_utilities.js");
+const U=new Function(util+"\nreturn makeEvidenceUtilities;")()();
+const G=new Function(util+"\nreturn defsGitBlob;")();
+const check=new Function(read("check_author.js")+"\nreturn checkNineEvenAuthor;")();
+const actual=check(JSON.parse(read("AUTHOR_INPUTS.json")),U,G);
+const expected=JSON.parse(read("AUTHOR_CHECKS.json"));
+if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error("Author report differs");
+console.log(JSON.stringify({status:actual.status,checks_passed:actual.checks_passed,checks_failed:actual.checks_failed,exact:true}));

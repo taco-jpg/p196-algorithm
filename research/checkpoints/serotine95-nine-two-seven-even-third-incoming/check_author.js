@@ -1,0 +1,57 @@
+function checkNineEvenAuthor(I,U,G) {
+  const checks=[]; const check=(name,pass,detail=null)=>checks.push({name,pass:!!pass,detail});
+  const utf=s=>U.utf8encode(s); const pin=s=>({bytes:utf(s).length,sha256:U.sha256(utf(s)),git_blob:G(utf(s),U)});
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  function declarations(s){const ms=[...s.matchAll(/^(?:private )?(?:def|theorem) ([A-Za-z_0-9]+)/gm)];return Object.fromEntries(ms.map((m,i)=>[m[1],s.slice(m.index,ms[i+1]?.index??s.length).trimEnd()]));}
+  function rawType(s,start){const i=s.indexOf(start);if(i<0)throw Error("missing "+start);const a=i+start.length,b=s.indexOf(":= by",a);if(b<a)throw Error("type terminator");return s.slice(a,b);}
+  const src=I.source,aud=I.audit,short="actual196_nine_two_seven_even_third_incoming_profile";
+  check("source whole pin",same(pin(src),I.source_pin));
+  check("audit whole pin",same(pin(aud),I.audit_pin));
+  check("accepted donor whole pin",same(pin(I.donor),I.donor_pin));
+  check("saved donor acceptance whole pin",same(pin(I.donor_acceptance),I.donor_acceptance_pin));
+  check("Foundation-only direct import",same(src.match(/^import .+$/gm),["import P196.Foundations.LychrelDigitSums"]));
+  check("audit imports exactly new module",same(aud.match(/^import .+$/gm),["import "+I.module]));
+  check("one public endpoint",same([...src.matchAll(/^theorem ([A-Za-z_0-9]+)/gm)].map(x=>x[1]),[short]));
+  check("public raw type literal",rawType(src,"theorem "+short)===I.raw_type);
+  check("imported audit raw type literal",rawType(aud,"example")===I.raw_type);
+  check("all thirteen explicit callers",aud.includes(I.endpoint+" k W b c d hk hcanon hW hb hc h0 h1 h2"));
+  check("source endpoint axioms request",src.includes("#print axioms "+short));
+  check("audit endpoint axioms request",aud.includes("#print axioms "+I.endpoint));
+  check("forbidden proof escapes absent",!(/\b(?:sorry|admit|native_decide|unsafe)\b/.test(src+"\n"+aud)));
+  check("no new axiom declarations",!(/^\s*(?:axiom|opaque)\s/m.test(src+"\n"+aud)));
+  check("asynchronous elaboration disabled",src.includes("set_option Elab.async false")&&aud.includes("set_option Elab.async false"));
+  check("implicit binders disabled",src.includes("set_option autoImplicit false")&&aud.includes("set_option autoImplicit false"));
+  const a=declarations(src),d=declarations(I.donor);
+  check("exactly eleven named literal donors",I.donors.length===11&&new Set(I.donors).size===11);
+  for(const name of I.donors)check("literal accepted donor:"+name,a[name]===d[name]);
+  const accepted=JSON.parse(I.donor_acceptance);
+  const rec=accepted.accepted.find(x=>x.module===I.donor_module);
+  check("donor partial result valid",accepted.transcript_valid===true&&accepted.partial_acceptance_verified===true);
+  check("donor belongs to verified accepted partition",accepted.verified_accepted_modules.includes(I.donor_module));
+  check("accepted donor source identity",rec?.source_sha256===I.donor_pin.sha256&&rec?.source_bytes===I.donor_pin.bytes);
+  check("accepted donor three PASS stages",rec?.stage_receipts.length===3&&rec.stage_receipts.every(x=>x.status==="PASS"));
+  check("accepted donor full endpoint",same(rec?.endpoints,[I.donor_module+".actual196_nine_two_seven_affine_incoming_profile"])&&rec.explicit_imported_types===1);
+  check("accepted donor approved axioms",Object.values(rec?.observed_axioms??{}).every(xs=>xs.every(x=>["Classical.choice","Quot.sound","propext"].includes(x))));
+  check("old public theorem uses fifth coefficient and fourth premise",d.actual196_nine_two_seven_affine_incoming_profile.includes("(h2 : columnSum d W 2 = 2+10*(1-b)+5*c)")&&d.actual196_nine_two_seven_affine_incoming_profile.includes("(h3 : columnSum d W 3 ="));
+  check("new public theorem no fourth-column premise",!I.raw_type.includes("(h3 :")&&!I.raw_type.includes("columnSum d W 3"));
+  check("new public third uses four*c",I.raw_type.includes("(h2 : columnSum d W 2 = 2+10*(1-b)+4*c)"));
+  check("new scalar exact conclusion",a.ng_two_seven_even_third.includes("x = 5+5*b+2*c ∧ a = b ∧ z = 1"));
+  check("new scalar complete bit cases",a.ng_two_seven_even_third.includes("rcases hbCases with rfl | rfl <;> rcases hcCases with rfl | rfl"));
+  check("width4 reflection excluded before canonical predecessor",src.indexOf("have hW5 : 5 ≤ W")<src.lastIndexOf("actual_predecessor k W d hk hcanon hW5")&&src.includes("rw [hi,h1,h2] at hs"));
+  check("growth ruled out by accepted helper",src.includes("exact growing_nine_small_second_impossible\n      (columnSum r L) L ha (by omega) hg ht0 hsmall"));
+  check("width5 actual center parity retained",src.includes("change r 2 + r 2 = 5+5*b+2*c at hcenter"));
+  check("width6 SAME carry equality retained",src.includes("exact hl3.symm.trans hsame"));
+  check("positive actual canonical caller",I.raw_type.includes("(hk : 0 < k)")&&I.raw_type.includes("Canonical (orbit 196 k) d W"));
+  check("same actual k-1 predecessor",I.raw_type.includes("Canonical (orbit 196 (k-1)) r W"));
+  check("admissibility retained",I.raw_type.includes("Admissible W (columnSum r W)"));
+  check("no growth and unchanged width retained",I.raw_type.includes("carry (columnSum r W) W = 0")&&I.raw_type.includes("nextWidth (columnSum r W) W = W"));
+  check("full all-column join retained",I.raw_type.includes("(∀ i : Nat, i < W →\n        nextColumns (columnSum r W) W i = columnSum d W i)"));
+  check("complete low and reflected cuts",I.raw_type.includes("= [0,0,1,b]")&&I.raw_type.includes("= [0,1,b,1]"));
+  check("width5 and width6 bit restrictions",I.raw_type.includes("5 ≤ W ∧ (W = 5 → b = 1) ∧ (W = 6 → b = 1)"));
+  check("new-only diagnostic previously closed once",I.diagnostic.execution_count===1&&I.diagnostic.assignments===304&&I.diagnostic.antecedents===4&&I.diagnostic.failures.length===0);
+  check("new-only diagnostic includes all four bit rows",same(I.diagnostic.accepted.map(x=>[x.b,x.c,x.x,x.a,x.z]),[[0,0,5,0,1],[0,1,7,0,1],[1,0,10,1,1],[1,1,12,1,1]]));
+  check("actual paired parent is inactive accepted six",same(I.pair.parents.map(x=>x.sha),["8f890395e2d699a5a74602965b9b3e01ef4cfba3"]));
+  check("paired tree contains exactly two additions",I.pair_delta.changes.length===2&&I.pair_delta.changes.every(x=>!x.old&&x.path.startsWith(I.prefix+"/sources/")));
+  const passed=checks.filter(x=>x.pass).length,failed=checks.length-passed;
+  return {schema:"p196-nine-even-third-author-checks-v1",status:failed?"SOURCE_CHECKS_FAILED":"SOURCE_ONLY_GENUINE_REVIEW_AND_NATIVE_PENDING",module:I.module,endpoint:I.endpoint,checks_passed:passed,checks_failed:failed,checks,source:I.source_pin,audit:I.audit_pin,full_statement_count:1,explicit_argument_count:13,raw_type_bytes:utf(I.raw_type).length,trimmed_type_bytes:utf(I.raw_type.trim()).length,literal_accepted_donors:I.donors,diagnostic_execution_in_this_checker:0,accepted_proofs_reexecuted:0,original_endpoints_requested:0,native_actions:0,lean_compilation_verified:false,original196_status:"UNDECIDED"};
+}
