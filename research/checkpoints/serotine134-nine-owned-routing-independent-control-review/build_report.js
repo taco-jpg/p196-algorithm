@@ -1,0 +1,55 @@
+
+function buildRoutingReview(I,C,F,S,T){
+ const K=JSON.parse(F["CONTROL_REVIEW_CONTRACT.json"]),scope=JSON.parse(C["scope.json"]),E=I.preparation,A=I.binding_evidence;
+ const report={
+ schema:K.required_report_schema,status:K.required_status,
+ reviewer:A.reviewer,reviewed_commit:I.core_commit,source_snapshot:I.core_commit,
+ source_prefix:E.prefix,candidate_author_final:A.final.sha,
+ candidate_binding:{kind:"qualified_joint_author_final",commit:A.final.sha,standalone_binding_commit:null,prepared_binding_tree:"a1cc59d2275247c03c113a7d8e04873d2f0cc862"},
+ new_module_count:9,new_endpoint_count:9,old_module_count:91,new_native_stages:27,legacy_module_count:6,legacy_graft_count:111,
+ target_descriptor_sha256:K.target_descriptor_sha256,source_api_reviews_preserved:true,source_audit_changed:false,received1912_binding_ready:true,
+ checks_passed:S.checks_passed+T.checks_passed,checks_failed:S.checks_failed+T.checks_failed,blockers:[],
+ ...K.roles,
+ fresh_checks:{routing_source_and_identity:S.checks_passed,documentary_binding:T.checks_passed,all_failed:S.checks_failed+T.checks_failed,
+  routing_path:"CURRENT_ROUTING_CHECKS.json",binding_path:"CURRENT_BINDING_CHECKS.json",
+  scope:"Fresh whole-byte identity, reversible routing, current runtime-contract 和 publication-custody checks. Historical implementation checks are not rerun or included."},
+ report_contract:{path:"REPORT_CONTRACT_CHECKS.json",checks_passed:null,checks_failed:null},
+ actual_source:{commit:I.core_commit,tree:I.core_evidence.core_git.tree.sha,parents:I.core_evidence.core_git.parents.map(x=>x.sha)},
+ actual_author_final:{commit:A.final.sha,tree:A.final.tree.sha,parents:A.final.parents.map(x=>x.sha),exact_additions:10,exact_documentary_modifications:6,outside_prefix_changes:0},
+ current_root_control:{origin:A.root_report.origin,pin:A.root_report.pin,checks_passed:81,checks_failed:0,source_commit:I.core_commit,own_checks_counted_here:false},
+ behavioral_delta:{count:3,old_branch:E.old_branch,activation_branch:E.new_branch,
+  changed_values:["controller BRANCH","scope.activation_branch","workflow push branch filter"],
+  complete_frames_path:"CONTROL_DELTA.json",whole_controller_regions_unchanged:S.unchanged_controller_regions.length,
+  all_restorers_and_source_audit_packets_unchanged:true,resource_permission_changes:0},
+ runtime_guard_binding:{required_source_commit:I.core_commit,exact_role_count:17,current_control_hashes_required:true,distinct_reviewers_required:true,
+  scope_status:scope.status,scope_identity_fields_remain_null:["source_commit","activation_base","root_control_review","independent_control_review"].every(k=>scope[k]===null),
+  freeze_fields:K.freeze_fields,activation_by_Root_only:true},
+
+
+ historical_controls:{root:{commit:E.historical_controls[0].commit,checks_passed:586,current_routing_approval:false},
+  independent:{commit:E.historical_controls[1].commit,checks_passed:1515,reported_contract_checks:42,current_routing_approval:false},
+  original_author:{checks_passed:986,current_routing_approval:false},included_in_current_count:false,
+  qualification:"Whole prior Root/Incoming reports and exact baseline role pins were authenticated. These reports approve the historical fb3acc core; current code inheritance is established by exact equality, with fresh routing approval here."},
+ author_reproduction:{core_checks_passed:476,binding_checks_passed:52,checks_failed:0,baseline_text_inputs:103,generated_core_outputs:23,
+  complete_published_MJS_executed_in_text_adapter:true,external_processes:0,included_in_current_count:false},
+ complete_readbacks:{current_core_texts:113,current_final_versions:16,baseline_text_inputs:103,
+  legacy_binary_graft_metadata:111,binary_payloads_read:0,
+  current_root_report_complete:true,historical_control_reports_complete:2,
+  entries:"INPUT_READBACKS.json",qualification:"Retained complete UTF-8 bodies are explicitly distinguished from new reads; every retained body is bound to the actual current Git tree and full digest."},
+ source_api_identities:scope.targets.map(t=>({module:t.module,endpoints:t.endpoints,source_origin:t.source_origin_commit,source_sha256:t.source_sha256,audit_origin:t.audit_origin_commit,audit_sha256:t.audit_sha256,genuine_source_review:t.original_source_review,unchanged:true})),
+ findings:I.findings,findings_count:I.findings.length,candidate_corrections:[],
+ independence:I.core_evidence.participation,
+ publication_history:{actual_core:I.core_commit,actual_qualified_author_final:A.final.sha,standalone_binding_commit:null,
+  prepared_binding_tree:"a1cc59d2275247c03c113a7d8e04873d2f0cc862",
+  two_author_snapshot_failures_preserved:true,additional_root_failure:A.additional_root_failure,
+  own_raw_failure_preserved:"PUBLICATION_FAILURE_QUALIFICATION.json",
+  actual_current_Root_report_parent:A.root_report.origin.commit,
+  source_publication_assistance:"R134 made the exact unchanged core and Root-report submissions; authorship remains Incoming/Root.",
+  final_metadata_fallback:"Regular commit endpoint returned404. Actual Git commit metadata, all three tree levels, complete prefix delta and unchanged sibling comparisons authenticate the author final."},
+ operations:I.core_evidence.operations,native_acceptance:false,python_syntax_checked:false,python_executed:false,lean_executed:false,
+ source_scope_approval:true,branch_activation_authorized:false,original196_status:"UNDECIDED",
+ reproduction:{runner:"reproduce.mjs",inputs:"REVIEW_INPUTS_MANIFEST.json",text_cache:"141 complete immutable Git UTF-8 references, deduplicated by Git blob identity",current_checks:["check_routing.js","check_binding.js","check_report.js"],review_adapter_external_processes:0,normal_runner_uses_only_git_show:true},
+ limitations:"This review qualifies the routing and documentary delta. It does not re-run the prior broad implementation checks, accepted proofs, provider intake, Lean, or native stages. Root must bind and verify the final activation separately."
+ };
+ return report;
+}

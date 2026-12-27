@@ -1,0 +1,12 @@
+function assembleRouting(B,E,H,S){
+ const J=x=>JSON.stringify(x,null,2)+"\n",O=buildRouting(B,E,H),report=checkRouting(B,E,O,H);
+ if(report.checks_failed)throw Error("Routing preparation blocked");
+ O["AUTHOR_CHECKS.json"]=J(report);
+ for(const [n,t] of Object.entries(S))O[n]=t;
+ O["routing_revision/REPRODUCTION.json"]=J({schema:"p196-nine-owned-routing-reproduction-v1",checks_passed:report.checks_passed,checks_failed:report.checks_failed,author_report:H(O["AUTHOR_CHECKS.json"]),baseline_commit:E.base,input_text_count:E.baseline_text_references.length,input_mode:"Complete immutable UTF-8 Git references, each fully authenticated before construction; reproduce.mjs reads only these retained Git objects.",outputs:"Deterministic complete routing and documentary package. CURRENT_FILE_PINS excludes only itself.",python_or_lean_executed:false});
+ O["routing_revision/DOCUMENTARY_DELTA.json"]=J({schema:"p196-nine-owned-routing-documentary-delta-v1",baseline_commit:E.base,qualification:"The three full behavioral before/after frames are in CONTROL_DELTA.json. All documentary before bodies are complete immutable UTF-8 inputs, not synthesized excerpts. The saved builder recreates every complete after body. The current core manifest and this generated delta are self-excluded from this inventory.",modified:Object.keys(O).filter(n=>Object.hasOwn(B,n)&&!["prepare_nine_union91_gate.py","scope.json","research-serotine134-nine-source-union91.yml.txt"].includes(n)).map(n=>({path:E.prefix+"/"+n,before:{commit:E.base,path:E.prefix+"/"+n,...H(B[n])},after:H(O[n])})),added:Object.keys(O).filter(n=>!Object.hasOwn(B,n)).map(n=>({path:E.prefix+"/"+n,...H(O[n])})),source_audit_changes:0,current_control_reports:[]});
+ const merged={...B,...O};
+ const files=Object.keys(merged).filter(n=>n!=="CURRENT_FILE_PINS.json").sort().map(n=>({path:E.prefix+"/"+n,...H(merged[n])}));
+ O["CURRENT_FILE_PINS.json"]=J({schema:"p196-nine-owned-routing-core-file-pins-v1",source_origin:null,source_identity_binding_pending:true,baseline_commit:E.base,files,legacy_grafts:JSON.parse(B["CURRENT_FILE_PINS.json"]).legacy_grafts,qualification:"Complete immutable core text manifest, excluding only itself. The later SOURCE_PUBLICATION and CORE_READBACK_RECEIPT bind the actual core. Subsequent documentary binding/receipt versions are qualified separately; this immutable core inventory is not rewritten after publication."});
+ return {files:O,checks:report};
+}
