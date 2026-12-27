@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+const [inputPath,checkerPath,reportPath,outPath]=process.argv.slice(2);
+if(!inputPath||!checkerPath||!reportPath||!outPath)throw Error('Usage: node reproduce.mjs INPUTS.json CHECKER.js REPORT.json REPLAY.json');
+const input=JSON.parse(fs.readFileSync(inputPath,'utf8')),checker=fs.readFileSync(checkerPath,'utf8'),expected=fs.readFileSync(reportPath,'utf8');
+const run=()=>new Function(checker+'\nreturn reviewActual24Nine;')()(JSON.parse(JSON.stringify(input)));
+const a=JSON.stringify(run(),null,2)+'\n',b=JSON.stringify(run(),null,2)+'\n';
+if(a!==b||a!==expected||!JSON.parse(a).passed)throw Error('Whole report mismatch or failed checks');
+fs.writeFileSync(outPath,a);
+console.log(JSON.stringify({passed:true,two_whole_reports_identical:true,exact_expected_report:true,bytes:Buffer.byteLength(a),sha256:crypto.createHash('sha256').update(a).digest('hex'),native:false}));

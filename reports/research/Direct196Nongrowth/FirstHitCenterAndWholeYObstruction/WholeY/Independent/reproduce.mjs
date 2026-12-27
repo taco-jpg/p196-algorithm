@@ -1,0 +1,17 @@
+import {readFileSync,writeFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+const [inputPath,checkerPath,expectedPath,replayedPath]=process.argv.slice(2);
+if(!inputPath||!checkerPath||!expectedPath||!replayedPath)throw Error("Usage: node reproduce.mjs INPUTS.json review_whole_y_obstruction.js REPORT.json REPLAY.json");
+const pin=s=>{const b=Buffer.from(s,"utf8");return {bytes:b.length,sha256:createHash("sha256").update(b).digest("hex"),git_blob:createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex")};};
+const requirePin=(label,raw,want)=>{const got=pin(raw);if(JSON.stringify(got)!==JSON.stringify(want))throw Error(label+" whole pin mismatch");return got;};
+const expectedInput={"bytes":1191820,"sha256":"4737cb247dd32c70927d9b9a74d333b1008127087c66913801bec05b1b09aabb","git_blob":"73dedf6ce0440e4260d289c7352874c6a0e1c22a"};
+const expectedChecker={"bytes":40651,"sha256":"3ea009ad15e55114da08f7a8ea50f058ebb2708e072dde1ef2ff13e5dafb826d","git_blob":"c000d8b88288e5f64ff3d00103fcecb60709774e"};
+const expectedReport={"bytes":244081,"sha256":"baa46c599e1e6fd9fd82b58d6d4b534ebec927cce8d277b2109b182948b6778d","git_blob":"3e84d294653203b3f3833c5cd817b3afee191eb9"};
+const inputRaw=readFileSync(inputPath,"utf8"),checkerRaw=readFileSync(checkerPath,"utf8"),expectedRaw=readFileSync(expectedPath,"utf8");
+requirePin("input",inputRaw,expectedInput);requirePin("checker",checkerRaw,expectedChecker);requirePin("expected report",expectedRaw,expectedReport);
+const actual=new Function(checkerRaw+"\nreturn reviewWholeYObstruction;")()(JSON.parse(inputRaw));
+requirePin("replayed report",actual.report,expectedReport);
+if(actual.report!==expectedRaw)throw Error("Entire report differs");
+writeFileSync(replayedPath,actual.report,"utf8");
+const r=JSON.parse(actual.report);
+process.stdout.write(JSON.stringify({status:r.status,checks:r.checks_passed,findings:r.findings_count,report:pin(actual.report),whole_report_exact:true,native:0,host_proof_execution:0})+"\n");

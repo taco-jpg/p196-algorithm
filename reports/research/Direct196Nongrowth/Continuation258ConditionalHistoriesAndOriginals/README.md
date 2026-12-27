@@ -1,9 +1,9 @@
-# Current continuation — v24
+# Current continuation — v25
 
-P196 UNDECIDED; accepted Root lane258 unchanged. Latest checkpoint directory: `reports/research/Direct196Nongrowth/ActualNinePrefixAndFourteenRowHistory`.
+P196 UNDECIDED; Root accepted258 unchanged. Latest directory: `reports/research/Direct196Nongrowth/FirstHitCenterAndWholeYObstruction`.
 
-New source chain: generic9 image obstruction → all-time actual196 exclusion → SAME-X full24 attachment. FirstSix/generic9/actual5 independent reviews are233/479/127; full24 independent review pending. A new finite14-row center history survives mod99 and one ancestry step; source author163 complete, peer pending. Its ninth X column is1, so prior0 exclusion remains intact. Every source remains uncompiled.
+Completed source reviews: SAME-Xfull24 independent102; positive14-row independent768; new whole-qY obstruction independent610. All remain uncompiled. Read CURRENT_PROGRESS.json and complete source/reproduction files.
 
-Native179 owns exact compilation/original intake. Critical3 handoff d5417634eabe94c0a7ed151a0684a4ecfee989b8 is delivered in Serotine10757, source-only future request, no runtime bindings. Activefull93 andStd9 unchanged. Root host is OFFLINE; cloud work continues.
+The key active mathematical direction is conditional first-hit exact-center exclusion. Correct clock is D@tau, Q@tau+3growth, S@tau+4 terminalguard start, terminal@tau+6, palindrome@tau+7. Root's exact affine profile certificate328 covers every cut>=13; uniform Lean12-argument leaf is actively being authored bySupport. Direct composes only the SAME canonical F→S rows and retains hGroup/hF6/F5=6 actual supplier guards. Verification independently checks interval exhaustion. No generalFalse or fullP196 conclusion yet.
 
-Continue from CURRENT_PROGRESS.json and the complete source/reproduction directory, without rerunning old graph/census or already-complete source reviews. Root finishes SAME-X24 peer; Verification finishes14-row peer; Support investigates fixedY/wholeqY only; Direct/365 locate the existing first-palindrome condition. Main/assembly belong to301. Five Root leases use fences7/2/2/3/2.
+Native179 owns compilation/original intake. Critical3 handoffd541 futurepriority acknowledged10768 with exact Foundation object/copy authority; runtimebindingsNULL. Actualfull93 attempt372 failed;179 handles its original evidence and repair. No duplicate original or native action. Root hostOFFLINE, cloudavailable; five Root fences7/2/2/3/2. Main/assembly301-owned.

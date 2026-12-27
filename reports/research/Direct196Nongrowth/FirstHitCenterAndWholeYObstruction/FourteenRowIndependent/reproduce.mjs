@@ -1,0 +1,16 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+const [inputPath,checkerPath,expectedPath,outputPath="REPLAY.json"]=process.argv.slice(2);
+if(!inputPath||!checkerPath||!expectedPath)throw Error("Usage: node reproduce.mjs INPUTS.json review_fourteen_row_certificate.js REPORT.json [REPLAY.json]");
+const inputRaw=fs.readFileSync(inputPath,"utf8");
+const checkerRaw=fs.readFileSync(checkerPath,"utf8");
+const expectedRaw=fs.readFileSync(expectedPath,"utf8");
+const sha=s=>crypto.createHash("sha256").update(s,"utf8").digest("hex");
+if(sha(inputRaw)!=="8c0b5a397d7effcbe7c4630e4db77ba8f63a072f3266b61db8d3e96a9eb27525")throw Error("Input identity mismatch");
+if(sha(checkerRaw)!=="65cd964f76a05c746843a88127b48f75fbdcaaf2ebea98579b3cd493bceb5ba6")throw Error("Checker identity mismatch");
+if(sha(expectedRaw)!=="8e6e048dc74926b0dd81b1b5a182f2d2c4d5037b71342a2469f464f59e92196f")throw Error("Expected report identity mismatch");
+const result=new Function(checkerRaw+"\nreturn reviewFourteenRowCertificate;")()(JSON.parse(inputRaw));
+if(result.report!==expectedRaw)throw Error("Whole report differs");
+fs.writeFileSync(outputPath,result.report);
+const r=JSON.parse(result.report);
+process.stdout.write(JSON.stringify({status:r.status,checks:r.checks_passed,findings:r.findings_count,bytes:Buffer.byteLength(result.report),sha256:sha(result.report),whole_report_identical:true,native:0,search:0,author_builder:0})+"\n");

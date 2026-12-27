@@ -1,0 +1,164 @@
+
+function utf8(s){const a=[];for(const c of s){const n=c.codePointAt(0);if(n<128)a.push(n);else if(n<2048)a.push(192|(n>>6),128|(n&63));else if(n<65536)a.push(224|(n>>12),128|((n>>6)&63),128|(n&63));else a.push(240|(n>>18),128|((n>>12)&63),128|((n>>6)&63),128|(n&63));}return a;}
+function b64decode(s){const tab="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",a=[];let n=0,b=0;for(const c of s){const v=tab.indexOf(c);if(v<0)continue;n=(n<<6)|v;b+=6;if(b>=8){b-=8;a.push((n>>b)&255);}}return a;}
+function padded(a){const n=a.length,z=new Uint8Array(Math.ceil((n+9)/64)*64);z.set(a);z[n]=128;const h=Math.floor(n/536870912),l=(n*8)>>>0;for(let i=0;i<4;i++){z[z.length-8+i]=(h>>>((3-i)*8))&255;z[z.length-4+i]=(l>>>((3-i)*8))&255;}return z;}
+const hex32=n=>(n>>>0).toString(16).padStart(8,"0"),rotr=(n,k)=>(n>>>k)|(n<<(32-k));
+function sha256(a){const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];const z=padded(a);for(let o=0;o<z.length;o+=64){const w=[];for(let i=0;i<16;i++)w[i]=(z[o+4*i]<<24)|(z[o+4*i+1]<<16)|(z[o+4*i+2]<<8)|z[o+4*i+3];for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rotr(x,7)^rotr(x,18)^(x>>>3))+w[i-7]+(rotr(y,17)^rotr(y,19)^(y>>>10)))|0;}let [a,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(rotr(e,6)^rotr(e,11)^rotr(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0,t2=((rotr(a,2)^rotr(a,13)^rotr(a,22))+((a&b)^(a&c)^(b&c)))|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;}H=H.map((v,i)=>(v+[a,b,c,d,e,f,g,h][i])|0);}return H.map(hex32).join("");}
+function sha1(a){let H=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];const z=padded(a),rol=(x,n)=>(x<<n)|(x>>>(32-n));for(let o=0;o<z.length;o+=64){const w=[];for(let i=0;i<16;i++)w[i]=(z[o+i*4]<<24)|(z[o+i*4+1]<<16)|(z[o+i*4+2]<<8)|z[o+i*4+3];for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let[a,b,c,d,e]=H;for(let i=0;i<80;i++){const f=i<20?((b&c)|(~b&d)):i<40?(b^c^d):i<60?((b&c)|(b&d)|(c&d)):(b^c^d),k=i<20?0x5a827999:i<40?0x6ed9eba1:i<60?0x8f1bbcdc:0xca62c1d6,t=(rol(a,5)+f+e+k+w[i])|0;e=d;d=c;c=rol(b,30);b=a;a=t;}H=H.map((x,i)=>(x+[a,b,c,d,e][i])|0);}return H.map(hex32).join("");}
+function gitBlob(a){const h=utf8("blob "+a.length+"\0"),b=new Uint8Array(h.length+a.length);b.set(h);b.set(a,h.length);return sha1(b);}
+function raw(result){const r=result.structuredContent||result;return r.encoding==="base64"?b64decode(r.content):utf8(r.content);}
+function pin(result){const a=raw(result);return{bytes:a.length,sha256:sha256(a)};}
+function canon(x){if(Array.isArray(x))return"["+x.map(canon).join(",")+"]";if(x&&typeof x==="object")return"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canon(x[k])).join(",")+"}";return JSON.stringify(x);}
+function eq(a,b,l){if(canon(a)!==canon(b))throw Error("Mismatch: "+l);}
+function check(v,l){if(!v)throw Error("Check failed: "+l);}
+
+function inspectContracts(I) {
+  const checks=[];
+  const need=(name,ok,evidence)=>{checks.push({name,pass:!!ok,evidence});if(!ok)throw Error("contract check failed: "+name);};
+  const C=s=>s.replace(/\s+/g,"");
+  const pin=s=>({bytes:utf8(s).length,sha256:sha256(utf8(s)),git_blob:gitBlob(utf8(s))});
+  for(const [name,b] of Object.entries(I.bodies)){
+    const p=pin(b.raw);need("whole source "+name,p.bytes===b.pin.bytes&&p.sha256===b.pin.sha256&&p.git_blob===b.pin.git_blob,p);
+  }
+  const P=new Function(I.parser_code+";return {topAt,binders};")();
+  function theorem(name,source){
+    const re=new RegExp("^theorem "+name+"(?=[ \\n(])","m"),m=re.exec(source);
+    if(!m)throw Error("theorem absent: "+name);
+    const rest=source.slice(m.index+("theorem "+name).length);
+    const next=rest.search(/\n(?:(?:private )?(?:def|theorem|structure|inductive) |#print axioms |end )/);
+    const tail=next<0?rest:rest.slice(0,next),colon=P.topAt(tail,":");
+    const proofBy=P.topAt(tail,":= by");
+    const assign=proofBy>=0?proofBy:P.topAt(tail,":=");
+    if(colon<0||assign<=colon)throw Error("theorem delimiters "+name);
+    const domain=tail.slice(0,colon).trim(),result=tail.slice(colon+1,assign).trim();
+    return {name,domain,result,header:source.slice(m.index,m.index+("theorem "+name).length+assign).trim(),...P.binders(domain)};
+  }
+  function block(kind,name,source){
+    const re=new RegExp("^"+kind+" "+name+"(?=[ \\n(])","m"),m=re.exec(source);
+    if(!m)throw Error("block absent "+name);
+    const tail=source.slice(m.index),next=tail.slice(1).search(/\n(?:(?:private )?(?:def|theorem|structure|inductive) |#print axioms |end )/);
+    return next<0?tail:tail.slice(0,next+1).trimEnd();
+  }
+  const B=Object.fromEntries(Object.entries(I.bodies).map(([k,v])=>[k,v.raw]));
+  const contracts={
+    first_hit_existence:theorem("exists_first_hit_canonical_of_not_conjecture",B.FirstHitReduction),
+    final_cases:theorem("first_hit_final_cases",B.FirstHitReduction),
+    original_goal_equivalence:theorem("conjecture_iff_excluded_first_hit_frontier",B.FirstHitReduction),
+    global_cases:theorem("first_hit_global_cases",B.GlobalFrontier),
+    profiled_run:theorem("profiled_run_of_first_hit",B.ProfiledFrontier),
+    terminal_iff:theorem("nongrowth_palindrome_iff_terminal_guard",B.FullProfiledFrontier),
+    complete_profile:theorem("complete_profiled_run",B.FullProfiledFrontier),
+    full_cases:theorem("first_hit_full_cases",B.FullProfiledFrontier),
+    actual_three_iff:theorem("three_nongrowth_palindrome_iff",B.Actual),
+    two_ng_low_iff:theorem("two_nongrowth_small_iff",B.DoubleProfiles),
+    incoming_binding:theorem("incoming_overflow_binding",B.EntryFrontier),
+    canonical_join:theorem("canonical_columns_agree",B.PrefixObstruction),
+    original24:theorem("actual196_older_third_four_nongrowing_history",B.Actual24Parent),
+    original13:theorem("actual196_q_sixteen_five_nine_swapped_r_five_four_paired_thirteen_return",B.Actual13),
+    actual_selected:theorem("actual196_q_sixteen_five_nine_swapped_r_five_four_mirrored_exit",B.ActualMirroredExit),
+    generic_selected:theorem("same_rows_five_four_nine_has_mirrored_exit",B.GenericMirroredExit),
+    finite_selected:theorem("mirrored_nine_run_has_first_exit",B.MirrorAPI)
+  };
+  const defs={
+    FinalCases:block("def","FinalCases",B.FirstHitReduction),
+    NongrowthRun:block("structure","NongrowthRun",B.GlobalFrontier),
+    ProfiledRun:block("structure","ProfiledRun",B.ProfiledFrontier),
+    ThreeProfile:block("def","ThreeProfile",B.ProfiledFrontier),
+    TerminalGuard:block("def","TerminalGuard",B.FullProfiledFrontier),
+    FullProfiledRun:block("structure","FullProfiledRun",B.FullProfiledFrontier),
+    FullNongrowthBranch:block("def","FullNongrowthBranch",B.FullProfiledFrontier),
+    DoubleLowGuard:block("def","DoubleLowGuard",B.Double),
+    TwoSourceGuard:block("def","TwoSourceGuard",B.Scalar)
+  };
+  need("Foundation no named FirstPalindrome declaration",!/^\s*(?:def|structure|theorem) FirstPalindrome\b/m.test(B.Foundation),"The reduction represents first hit by explicit hfirst/hpal.");
+  need("Actual24 full caller retained",JSON.stringify(contracts.original24.names)===JSON.stringify(I.fixed_callers.original24),contracts.original24.names);
+  need("Actual13 full caller",JSON.stringify(contracts.original13.names)===JSON.stringify(I.fixed_callers.original13),contracts.original13.names);
+  need("Original actual13 future palindrome at seven",C(contracts.original13.domain).includes(C("(hpal : Palindrome (orbit 196 (t+7)))")),"Not t+3.");
+  need("Actual13 current-six premise",C(contracts.original13.domain).includes(C("[columnSum d L 0,columnSum d L 1,columnSum d L 2,columnSum d L 3,columnSum d L 4,columnSum d L 5] = [1,7,15,11,6,14]")),"Explicit hp premise.");
+  need("Actual24 current-five premise",C(contracts.original24.domain).includes(C("[columnSum d L 0,columnSum d L 1,columnSum d L 2,columnSum d L 3,columnSum d L 4] = [1,7,15,11,r]")),"Current-six is the r=6 / D5=14 conclusion-side branch.");
+  const finalDomain=C(contracts.final_cases.domain);
+  for(const term of ["(ht : 110 ≤ t)","(hfirst : ∀ s, s ≤ t → ¬ Palindrome (orbit 196 s))","(hpal : Palindrome (orbit 196 (t + 1)))"])
+    need("First-hit field "+term,finalDomain.includes(C(term)),term);
+  need("Global source first-hit failure equivalence",C(contracts.original_goal_equivalence.result).startsWith(C("Decimal196Conjecture ↔"))&&C(contracts.original_goal_equivalence.result).endsWith("FinalCasestLd→False"),contracts.original_goal_equivalence.result);
+  need("NongrowthRun selected start",C(defs.NongrowthRun).includes(C("start : Canonical (orbit 196 (t-k+1)) e L")),"Start time t-k+1.");
+  for(const field of ["positive","start","width","actual","zero","final_columns"])
+    need("NongrowthRun field "+field,new RegExp("^  "+field+"\\s*:","m").test(defs.NongrowthRun),field);
+  for(const field of ["run","earlier_high","final_low","two","three"])
+    need("ProfiledRun field "+field,new RegExp("^  "+field+"\\s*:","m").test(defs.ProfiledRun),field);
+  need("Earlier-high only j<k-1",C(defs.ProfiledRun).includes(C("earlier_high : ∀ j, j < k-1 → ∃ i, i<L ∧ 10 ≤ (iterPairs (columnSum e L) L j).2 i")),"For k=3, rows S4 and Z5.");
+  need("Final-low complete word",C(defs.ProfiledRun).includes(C("final_low : ∀ i, i < L → (iterPairs (columnSum e L) L (k-1)).2 i ≤ 9")),"For k=3, W6 at all columns.");
+  need("FullProfiledRun retains profile",C(defs.FullProfiledRun).includes(C("profiled : ProfiledRun t L k d e")),"Entire run/history remains.");
+  need("FullProfiledRun terminal field",C(defs.FullProfiledRun).includes(C("terminal_guard : TerminalGuard k L e")),"Same k,L,e.");
+  need("Complete-profile producer same source",
+    C(contracts.complete_profile.result)==="FullProfiledRuntLkde"&&contracts.complete_profile.names.includes("hprofiled")&&contracts.complete_profile.names.includes("hpal"),
+    contracts.complete_profile.header);
+  const tg3=C("| 3 => ∀ i, i < L → DoubleLowGuard (columnSum e L i) (carry (columnSum e L) i + carry (columnSum e L) (L - 1 - i)) (carry (nextColumns (columnSum e L) L) i + carry (nextColumns (columnSum e L) L) (L - 1 - i))");
+  need("Exact k3 terminal guard",C(defs.TerminalGuard).includes(tg3),"Both actual mirrored inlet sums, at the start and its literal next row.");
+  for(const term of ["a % 5 = 0","(a % 5 = 1 ∧ 2 * s + t ≤ 5)","(a % 5 = 2 ∧ s = 0 ∧ t ≤ 1)","(a % 5 = 4 ∧ (s = 2 ∨ (s = 1 ∧ 1 ≤ t)))"])
+    need("DoubleLowGuard branch "+term,C(defs.DoubleLowGuard).includes(C(term)),term);
+  need("ThreeProfile retains source exclusions",["≠3","≠8","≠13","≠18"].every(x=>C(defs.ThreeProfile).includes(x)),defs.ThreeProfile);
+  need("Full nongrowth latest growth",C(defs.FullNongrowthBranch).includes(C("Canonical (orbit 196 (t-k)) g W ∧ carry (columnSum g W) W = 1")),"Latest growing source at t-k.");
+  need("Full nongrowth all later zero carries",C(defs.FullNongrowthBranch).includes(C("∀ s, t-k < s → s ≤ t → ∀ (f : Nat → Nat) (K : Nat), Canonical (orbit 196 s) f K → carry (columnSum f K) K = 0")),"Every canonical representation in interval.");
+  need("Incoming width binding",C(contracts.incoming_binding.result).startsWith("W+1=L∧"),contracts.incoming_binding.result);
+  need("Canonical equality joins width and columns",C(contracts.canonical_join.result)==="L=W∧∀i,i<L→columnSumdLi=columnSumeWi",contracts.canonical_join.header);
+  need("Original24 has no hfirst/hpal field",!contracts.original24.names.includes("hfirst")&&!contracts.original24.names.includes("hpal"),contracts.original24.names);
+  need("Original13 has no first-hit-minimality field",!contracts.original13.names.includes("hfirst"),contracts.original13.names);
+  need("Actual selected producer keeps same13 domain",contracts.actual_selected.domain===contracts.original13.domain,"Byte-identical full13 domain.");
+  for(const t of ["intro h16 hU10 hQ11 f a e F A E hf ha he","change Q 5=16 at h16","change u 10=5 at hU10","change Q 11=9 at hQ11","intro hQNextNine hThirteen","intro hFive"])
+    need("Actual selected branch guard "+t,B.ActualMirroredExit.includes(t),t);
+  need("Actual producer calls exact generic",B.ActualMirroredExit.includes("ElevenSixFourteenSwappedRFiveFourMirroredExit.same_rows_five_four_nine_has_mirrored_exit"),I.bodies.GenericMirroredExit.pin);
+  need("Actual producer uses complete W-small field",B.ActualMirroredExit.includes("have hSmall : ∀ j, j<L+1 → W j≤9 := hGeneric.2.1"),"No arbitrary low-word assumption introduced.");
+  need("Generic producer calls accepted finite API",B.GenericMirroredExit.includes("exact Q1127161716MirroredNineTailStep.mirrored_nine_run_has_first_exit"),I.bodies.MirrorAPI.pin);
+  need("Generic conclusion keeps Q4/Q9 guards",C(contracts.generic_selected.result).includes("Qj=4→Qm=9→"),"Selected certificate is conditional.");
+  need("Finite selected previous-nine and whole prefix",C(contracts.finite_selected.result).includes("q(j-1)=9")&&C(contracts.finite_selected.result).includes("∀k,i≤k→k<j→qk=9"),contracts.finite_selected.result);
+  need("Historical finite diagnostic assumes only hpal7",C(B.SevenBeforeDiagnostic).includes(C("(t : Nat) (hpal : Palindrome (orbit 196 (t+7)))")),"It is not a global first-hit producer.");
+  const offset=6,k=3;
+  const clock={
+    terminal_source:offset,hit:offset+1,incoming_growth:offset-k,
+    run_start:offset-k+1,run_rows:[0,1,2,3].map(j=>offset-k+1+j),
+    current_d:0,earlier_X:-12,actual_Q:3,earlier_X_to_Q:15,
+    width_current:"L",width_Q:"L",width_run:"L+1",
+    global_time_lower_bound:110,current_time_lower_bound:110-offset
+  };
+  need("Exact seven-step clock arithmetic",clock.hit===7&&clock.incoming_growth===3&&clock.run_start===4&&JSON.stringify(clock.run_rows)==="[4,5,6,7]",clock);
+  need("Current first-hit age offset",clock.current_time_lower_bound===104,"110<=tau+6 iff104<=tau over Nat.");
+  need("Earlier X distinct from selected Q",clock.actual_Q-clock.earlier_X===15,"X at tau-12; Q at tau+3.");
+  const four=[B.FirstHitReduction,B.GlobalFrontier,B.ProfiledFrontier,B.FullProfiledFrontier];
+  need("No literal current-six selector in four supplied reducers",four.every(s=>!C(s).includes("[1,7,15,11,6,14]")),"Only this exact literal lookup is claimed; no global theorem absence.");
+  return {
+    schema:"p196-first-hit-contract-clock-report-v1",verdict:"PASS_EXACT_EXISTING_CONTRACT_EXTRACTION",
+    checks_passed:checks.length,checks,clock,
+    original24_domain:contracts.original24.domain,original13_domain:contracts.original13.domain,
+    contracts:Object.fromEntries(Object.entries(contracts).map(([name,c])=>[name,c.result.length>5000?
+      {name:c.name,domain:c.domain,names:c.names,result_pin:pin(c.result),header_pin:pin(c.header),complete_result:"Retained without truncation in the pinned source body of complete inputs."}:c])),definitions:defs,
+    current_six_mapping:{
+      baseline:"Current-six is the original24 conclusion-side r=6 and D5=14 branch, at tau.",
+      global:"For the relevant k=3 future block, global final source time is tau+6; global start e is S4, not any of the six original24 row variables.",
+      canonical_joins:"Use the exact public DecimalPrefixObstruction.canonical_columns_agree only after normalizing each shared orbit time. It supplies width equality and all in-range folded columns.",
+      terminal_guard:"For every i<L+1, DoubleLowGuard (S4 i) (carry S4 i + carry S4 (L-i)) (carry Z5 i + carry Z5 (L-i)). In backCarry notation, reflected inlets are at i+1.",
+      no_attachment:"No new actual theorem, guard application, center contradiction or global source selection is asserted here."
+    },
+    additional_first_hit_information:[
+      "Global terminal-source age at least110, hence current age tau at least104 under the seven-step binding.",
+      "No palindrome at any ordinary time through tau+6; first palindrome at tau+7.",
+      "Selected k=3 latest growth on SAME Q3 at tau+3; each later source S4,Z5,W6 has zero terminal carry.",
+      "Fixed-width canonical literal run S4,Z5,W6,palindrome, all at L+1, with exact ordinary-orbit and iterPairs maps.",
+      "Earlier-high witnesses somewhere in each complete S4 and Z5 row.",
+      "All coefficients of W6 are at most9.",
+      "Exact DoubleLowGuard at every S4 column, using actual S4 and Z5 mirrored inlet sums.",
+      "ThreeProfile also retains TwoSourceGuard and excludes coefficients3,8,13,18 at every S4 position.",
+      "The incoming width/output binding identifies Q3 width L and S4 width L+1.",
+      "The selected mirrored exit additionally requires its existing spatial branch guards; none is promoted to the original24 domain."
+    ],
+    limits:[
+      "This is a source contract inventory, not native verification or a re-review of supplier proofs.",
+      "Current-six selection and the earlier000 clock are not supplied by the four generic first-hit reduction headers themselves.",
+      "The historical actual13 endpoint assumes the current-six prefix, the six future carries000100 and the seventh-step palindrome.",
+      "The exact global consumer choosing this earlier current-six branch remains external; manager365 retains its coordination.",
+      "The finite diagnostic and earlier positive histories are not identified with actual196 occurrences.",
+      "No old numeric model, graph census, original run or author construction was replayed."
+    ],
+    checker_history:[{original_checker:"52ff172f9355001bdf6f770b2ba7ddd84947ffd6",diagnostic:"c3d83e8b6eb834425f564015b7bbe85647fe0bb1",correction:"Bound each theorem to the next global declaration; use its := by proof delimiter before term-proof fallback. Earlier first := incorrectly truncated a let-bound result. No research source changed."}],
+    source_pins:Object.fromEntries(Object.entries(I.bodies).map(([k,v])=>[k,v.pin]))
+  };
+}
