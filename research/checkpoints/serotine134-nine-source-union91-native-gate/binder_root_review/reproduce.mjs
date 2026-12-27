@@ -1,0 +1,20 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import {fileURLToPath} from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const read=p=>fs.readFileSync(path.join(here,p),"utf8");
+const H=s=>{const b=Buffer.from(s,"utf8");return {bytes:b.length,sha256:crypto.createHash("sha256").update(b).digest("hex"),git_blob:crypto.createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex")};};
+const require=(x,m)=>{if(!x)throw Error(m);};
+const manifest=JSON.parse(read("INPUT_MANIFEST.json"));
+const raw=manifest.parts.map(p=>{const s=read(p.path),h=H(s);require(h.bytes===p.bytes&&h.sha256===p.sha256&&h.git_blob===p.git_blob,"Input part identity: "+p.path);return s;}).join("");
+require(JSON.stringify(H(raw))===JSON.stringify(manifest.full_input),"Complete input identity");
+const source=new Function(read("check_current.js")+";return reviewCurrent;")()(JSON.parse(raw),H);
+const binding=new Function(read("check_binding.js")+";return reviewBinding;")()(JSON.parse(read("BINDING_INPUTS.json")),H);
+require(JSON.stringify(source)===JSON.stringify(JSON.parse(read("SOURCE_DELTA_CHECKS.json"))),"Current source review reproducibility");
+require(JSON.stringify(binding)===JSON.stringify(JSON.parse(read("BINDING_CHECKS.json"))),"Current actual binding reproducibility");
+const report=JSON.parse(read("CONTROL_REVIEW.json"));
+require(source.checks_failed===0&&binding.checks_failed===0,"Review failure");
+require(report.checks_passed===source.checks_passed+binding.checks_passed&&report.checks_failed===0,"Report counts");
+console.log(JSON.stringify({source_checks:source.checks_passed,binding_checks:binding.checks_passed,failed:0,native_executed:false,original_requests:0,opaque_reads:0}));
+
