@@ -1,0 +1,92 @@
+{
+  "schema": "p196-literal-source-assembly-v1",
+  "header": "import P196.Foundations.LychrelDigitSums\n\nnamespace P196.Actual196NongrowthAdjacency.ThirteenSixteenNineIncomingProfile\n\nopen DecimalDigits FoldedDecimal Lychrel196\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n",
+  "donor_separator": "\n\n",
+  "ordered_donors": [
+    {
+      "name": "NgCell",
+      "text": "private def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b",
+      "bytes": 172,
+      "sha256": "da3b0658f3e77e3ddbf168c8d3de8ea470c9f003fd6c02616827b2fc3fb4b1d3",
+      "git_blob": "911e12ff6f806ee4882355e2787e5def0d41addf"
+    },
+    {
+      "name": "ng_cell",
+      "text": "private theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he",
+      "bytes": 715,
+      "sha256": "5ef42228628a56d889054fbdfb42b760207e8a29b5b110564d99309c60379a77",
+      "git_blob": "d6a89ecadccb45a15781ca883f8c369a55fd1683"
+    },
+    {
+      "name": "same_canonical_columns",
+      "text": "private theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]",
+      "bytes": 402,
+      "sha256": "59276b6d4b35b98c516cde0d3d5074c473c4a941e28fa66945eb59b4406bec95",
+      "git_blob": "5b4fdc627b0d10bf3eb164dc01956e277becf68f"
+    },
+    {
+      "name": "actual_predecessor",
+      "text": "private theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm",
+      "bytes": 1508,
+      "sha256": "2d2a170d5a34ec6e7efea41cf22ef890ae74aced697fbe217e446a86da757ba5",
+      "git_blob": "94079b194bfea5404b193ca4c9599d7abefd2a5d"
+    },
+    {
+      "name": "growing_outer_at_most_ten",
+      "text": "private theorem growing_outer_at_most_ten\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) : nextColumns p L 0 ≤ 10 := by\n  have he := next_column_overflow_outer p L ha.1 hg\n  have ht : carry p 1 = p 0 / 10 := by\n    simp only [carry, Nat.add_zero]\n  omega",
+      "bytes": 288,
+      "sha256": "db444f7f529204b3b1e58951bd34a5e13740060baa2e8a55f437363a6603b36f",
+      "git_blob": "09a085683b69a5918cf3e5a8b1ad443909112fa5"
+    },
+    {
+      "name": "ng_0_0_thirteen",
+      "text": "private theorem ng_0_0_thirteen\n    (x a b : Nat) (h : NgCell x 0 0 13 a b) :\n    x = 6 ∧ a = 0 ∧ b = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  exact ⟨by omega, by omega, by omega⟩",
+      "bytes": 207,
+      "sha256": "8819e1e5cee1bf6f5ecaa5883b4efc04d25b68498eb1891d5c503ce36b283221",
+      "git_blob": "a6fbeef3f8c5dc01a69c720ad723165ed8c683e6"
+    },
+    {
+      "name": "ng_0_1_sixteen",
+      "text": "private theorem ng_0_1_sixteen\n    (x a b : Nat) (h : NgCell x 0 1 16 a b) :\n    x = 18 ∧ a = 1 ∧ b = 0 := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  exact ⟨by omega, by omega, by omega⟩",
+      "bytes": 207,
+      "sha256": "5a9aadd3faa482dad2da8360d4bab23c56266f1f50c71784ff6f3df5d20fb258",
+      "git_blob": "8a9d4a96778b53ef520e35bc4b61476393ff2893"
+    }
+  ],
+  "new_declarations_separator": "\n\n",
+  "new_declarations": [
+    {
+      "name": "ng_1_0_nine",
+      "private": true,
+      "text": "private theorem ng_1_0_nine\n    (x a b : Nat) (h : NgCell x 1 0 9 a b) :\n    x = 4+5*a ∧ b = 0 := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  exact ⟨by omega, by omega⟩",
+      "bytes": 186,
+      "sha256": "6aa17150146a9895ef7ec6d72d9a1195abfcbb0741ee80a392e49888a49a3d7e",
+      "git_blob": "9853e6f740a945755f18ef3bbb66e8729e3b8cbf"
+    },
+    {
+      "name": "admissible_thirteen_sixteen_nine_profile",
+      "private": true,
+      "text": "private theorem admissible_thirteen_sixteen_nine_profile\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (hL : 3 ≤ L)\n    (h0 : nextColumns p L 0 = 13)\n    (h1 : nextColumns p L 1 = 16)\n    (h2 : nextColumns p L 2 = 9) :\n    carry p L = 0 ∧ p 0 = 6 ∧ p 1 = 18 ∧\n    p 2 = 4+5*carry p 3 ∧\n    carry p 1 = 0 ∧ carry p 2 = 1 ∧\n    carry p (L-1) = 1 ∧ carry p (L-2) = 0 ∧\n    carry p (L-3) = 0 := by\n  have hng : carry p L = 0 := by\n    by_cases hz : carry p L = 0\n    · exact hz\n    · have hg : carry p L = 1 := by\n        have hbit := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n        omega\n      have hout := growing_outer_at_most_ten p L ha hg\n      omega\n  have hl0 : carry p 0 = 0 := rfl\n  obtain ⟨hp0,hl1,hh1⟩ := ng_0_0_thirteen _ _ _\n    (ng_cell p L 0 0 0 13 ha (by omega) hng hl0\n      (by simpa only [Nat.sub_zero] using hng) h0)\n  obtain ⟨hp1,hl2,hh2⟩ := ng_0_1_sixteen _ _ _\n    (ng_cell p L 1 0 1 16 ha (by omega) hng hl1 hh1 h1)\n  obtain ⟨hp2,hh3⟩ := ng_1_0_nine _ _ _\n    (ng_cell p L 2 1 0 9 ha (by omega) hng hl2 hh2 h2)\n  exact ⟨hng,hp0,hp1,hp2,hl1,hl2,hh1,hh2,hh3⟩",
+      "bytes": 1125,
+      "sha256": "c596bfc05fe0ac5f6aff2f8a804e6053f3afef90202a2e6d5fad409abdfe09ad",
+      "git_blob": "aeb5597cf7322cc71b511ddb793d59ce1e4f01ad"
+    },
+    {
+      "name": "actual196_thirteen_sixteen_nine_incoming_profile",
+      "private": false,
+      "text": "theorem actual196_thirteen_sixteen_nine_incoming_profile\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (h0 : columnSum d W 0 = 13)\n    (h1 : columnSum d W 1 = 16)\n    (h2 : columnSum d W 2 = 9) :\n    6 ≤ W ∧ ∃ r : Nat → Nat, ∃ L z : Nat,\n      Canonical (orbit 196 (k-1)) r L ∧\n      Admissible L (columnSum r L) ∧ 6 ≤ L ∧ L = W ∧\n      carry (columnSum r L) L = 0 ∧\n      nextWidth (columnSum r L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\n      z ≤ 1 ∧\n      [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [6,18,4+5*z] ∧\n      [carry (columnSum r L) 0,carry (columnSum r L) 1,\n       carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,0,1,z] ∧\n      [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n       carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [0,1,0,0] ∧\n      (L = 6 → z = 0) := by\n  have hW5 : 5 ≤ W := by\n    by_cases hfour : W = 4\n    · have hs := columnSum_symmetric d W 1 (by omega)\n      have hi : W-1-1 = 2 := by omega\n      rw [hi,h1,h2] at hs\n      omega\n    · omega\n  obtain ⟨r,L,hprev,ha,hL,hwidth,hcols⟩ :=\n    actual_predecessor k W d hk hcanon hW5\n  obtain ⟨hng,hp0,hp1,hp2,hl1,hl2,hh1,hh2,hh3⟩ :=\n    admissible_thirteen_sixteen_nine_profile\n      (columnSum r L) L ha (by omega)\n      ((hcols 0 (by omega)).trans h0)\n      ((hcols 1 (by omega)).trans h1)\n      ((hcols 2 (by omega)).trans h2)\n  have hLW : L = W := by\n    simpa only [nextWidth,if_pos hng] using hwidth\n  have hL5 : 5 ≤ L := by omega\n  have hnot5 : L ≠ 5 := by\n    intro hfive\n    have hsame : carry (columnSum r L) 2 = 0 := by\n      simpa only [hfive,Nat.reduceSub] using hh3\n    have hbad : (1 : Nat) = 0 := hl2.symm.trans hsame\n    cases hbad\n  have hL6 : 6 ≤ L := by omega\n  have hW6 : 6 ≤ W := by omega\n  have hz : carry (columnSum r L) 3 ≤ 1 :=\n    carry_bounded (columnSum r L) L ha.2.2.1 3 (by omega)\n  have hcut6 : L = 6 → carry (columnSum r L) 3 = 0 := by\n    intro hsix\n    simpa only [hsix,Nat.reduceSub] using hh3\n  have hl0 : carry (columnSum r L) 0 = 0 := rfl\n  refine ⟨hW6,r,L,carry (columnSum r L) 3,hprev,ha,hL6,hLW,\n    hng,hwidth,hcols,hz,?_,?_,?_,hcut6⟩\n  · simp only [hp0,hp1,hp2]\n  · simp only [hl0,hl1,hl2]\n  · simp only [hng,hh1,hh2,hh3]",
+      "bytes": 2371,
+      "sha256": "faa078663c401328c8d4b5c7009c3320e793583f8b4a7ba2c297100401662a76",
+      "git_blob": "2702bcc28f2d4a23eb7ecd211ed363207b188f7f"
+    }
+  ],
+  "between_donors_and_new": "\n\n",
+  "suffix": "\n\n#print axioms P196.Actual196NongrowthAdjacency.ThirteenSixteenNineIncomingProfile.actual196_thirteen_sixteen_nine_incoming_profile\n\nend P196.Actual196NongrowthAdjacency.ThirteenSixteenNineIncomingProfile\n",
+  "source_pin": {
+    "bytes": 7693,
+    "sha256": "42f585c2c08cfca9c2931ef7c51053fbef637bc9b48d3c1082c643732d2f6501",
+    "git_blob": "8345aebc316263f728d0103a975e715ae85131e8"
+  },
+  "source_author": "Incoming /root/incoming_repair_gate",
+  "no_private_copy_of_existing_public_endpoint": true
+}
