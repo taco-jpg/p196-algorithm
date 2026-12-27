@@ -28,11 +28,11 @@ function verifyDepartureZero54Gate(files,H){
  eq('hash_abc_sha256',H.fingerprint('abc').sha256,'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
  check('inactive_current_gate',pins.enabled===false&&pins.activation_blockers.length===2);
  eq('exact_scope',pins.new_scope,scope);eq('exact_limits',pins.limits,limits);
- eq('actual_task_fence',pins.native_task_fence,1);
+ eq('actual_task_fence',pins.native_task_fence,2);
  eq('fresh_branch',pins.proposed_branch,branch);
  eq('fresh_workflow',pins.proposed_workflow,'.github/workflows/research-f86-fourteen-first-departure-zero-exclusion-native-20261225.yml');
  const claim=J('ACTUAL_NATIVE_CLAIM.json').task;
- eq('exact_actual_issuance',claim,{taskId:'p196-r64-fourteen-first-departure-zero-exclusion-native-54-2-2',agentNumber:64,owner:'bowen',fence:1,expiresAt:1798329687528,status:'active',resultEventId:null,updatedAt:1798328787528});
+ eq('exact_actual_issuance',claim,{taskId:'p196-r64-fourteen-first-departure-zero-exclusion-native-54-2-2',agentNumber:64,owner:'bowen',fence:2,expiresAt:1798331259663,status:'active',resultEventId:null,updatedAt:1798330359663});
  check('issuance_interval',claim.expiresAt-claim.updatedAt===900000);
  eq('readiness_scope',J('READINESS.json').scope,scope);
  check('not_live_authority_claim',J('FINALIZATION_CONTRACT.json').snapshot_is_not_a_live_lease_claim===true);
@@ -100,7 +100,7 @@ function verifyDepartureZero54Gate(files,H){
  const unit=s=>s.slice(s.indexOf('        def stage('),s.indexOf('        need(len(record["targets"])'));
  eq('native_unit_exact',unit(code),unit(oldcode));eq('native_unit_identity',H.fingerprint(unit(code)),J('NATIVE_BODY_BINDING.json').identity);
  check('native3921_hash',H.fingerprint(unit(code)).bytes===3921&&H.fingerprint(unit(code)).sha256==='cf701320973affb53622df91766874e6afdcfec3c8a74501eb03154af646cfa4');
- check('strict_current_fence_guard',code.includes('type(claim.get("fence")) is int and claim["fence"] == 1')&&code.includes('type(pins.get("native_task_fence")) is int and pins["native_task_fence"] == 1'));
+ check('strict_current_fence_guard',code.includes('type(claim.get("fence")) is int and claim["fence"] == 2')&&code.includes('type(pins.get("native_task_fence")) is int and pins["native_task_fence"] == 2'));
  check('strict_complete_packet_guard',code.includes('set(files)|{"gate_pins.json"}')&&code.includes('review.get("approved_immutable_input_sha256") == immutable'));
  check('strict_descriptor_guard',code.includes('pins["control_review"] == {"file":"INDEPENDENT_CONTROL_REVIEW.json",')&&code.includes('"expected_import_count":54'));
  check('stage_order_stop_preserve',unit(code).indexOf('"compile"')<unit(code).indexOf('"official_replay"')&&unit(code).indexOf('"official_replay"')<unit(code).indexOf('"imported_audit"')&&unit(code).includes('raise RuntimeError("Actual stage failure: " + label)')&&unit(code).includes('Same-object imported audit identity changed'));
@@ -212,6 +212,24 @@ function verifyDepartureZero54Gate(files,H){
  const policy=J('OUTPUT_AND_PRESERVATION_POLICY.json');eq('exact_two_projected_objects',policy.exact_new_object_paths,targets.map(t=>'r64-fourteen-first-departure-zero-exclusion-native/objects/'+t.module.replaceAll('.','/')+'.olean'));
  for(const t of targets){const n='r64-fourteen-first-departure-zero-exclusion-native/lean/'+t.module.replaceAll('.','/')+'.lean',a='r64-fourteen-first-departure-zero-exclusion-native/lean/Audits/'+t.module.split('.').at(-1)+'.lean';eq('projection_source:'+t.module,policy.post_seal_projection_expectations[n],{bytes:t.source_bytes,sha256:t.source_sha256});eq('projection_audit:'+t.module,policy.post_seal_projection_expectations[a],{bytes:t.audit_bytes,sha256:t.audit_sha256});}
  check('original_endpoints_untouched',policy.new_original_log_acquisitions===0&&policy.new_original_artifact_acquisitions===0&&policy.new_native_attempts===0);
+ const amendment=J('AUTHORITY_FENCE2_AMENDMENT.json'),fenceDelta=J('AUTHORITY_FENCE_DELTA.json');
+ eq('fence2_genuine_issuance',amendment.current_claim,claim);
+ eq('fence1_historical_issuance',J('authority_history/fence1/ACTUAL_NATIVE_CLAIM.json').task,amendment.historical_claim);
+ check('fence2_no_activation_or_original',amendment.activation_before_recovery===0&&amendment.original_acquisitions===0&&amendment.current_independent_review===null);
+ const fg=fenceDelta.groups[0],beforeCode=files[fenceDelta.before_file];
+ check('fence2_exact_one_group',fenceDelta.groups.length===1&&beforeCode.split(fg.before).length-1===1&&code.split(fg.after).length-1===1);
+ eq('fence2_whole_forward',beforeCode.replace(fg.before,fg.after),code);
+ eq('fence2_whole_inverse',code.replace(fg.after,fg.before),beforeCode);
+ check('fence2_controller_identities',pinEq(F(fenceDelta.before_file),fenceDelta.before)&&pinEq(F('run_gate.py'),fenceDelta.after));
+ eq('fence2_workflow_exact',F('WORKFLOW.yml'),fenceDelta.workflow_unchanged);
+ for(const r of amendment.preserved_overwrites)check('fence1_exact_history:'+r.original_path,pinEq(F(r.file),r));
+ const oldmap=J('authority_history/fence1/BODY_BINDINGS.json'),changedNames=new Set(amendment.changed_existing_paths);
+ const unchanged=oldmap.rows.filter(r=>!changedNames.has(r.path));
+ check('fence2_all_other_parent_rows_exact',unchanged.every(r=>byPath[r.path]&&pinEq(r,byPath[r.path])));
+ eq('fence2_no_scope_change',J('authority_history/fence1/gate_pins.json').new_scope,pins.new_scope);
+ eq('fence2_no_resource_change',J('authority_history/fence1/gate_pins.json').limits,pins.limits);
+ eq('fence2_no_runtime_change',J('authority_history/fence1/gate_pins.json').runtime,pins.runtime);
+ eq('fence2_no_route_change',J('authority_history/fence1/gate_pins.json').proposed_branch,pins.proposed_branch);
  const failed=checks.filter(x=>!x.pass);
  return {schema:1,status:failed.length?'FAIL_CURRENT_DEPARTURE_ZERO54_DATA':'PASS_CURRENT_DEPARTURE_ZERO54_DATA',scope,check_count:checks.length,checks,failed,qualification:'Pure DATA author verification. No project/controller/helper/AST/Lean/model/provider/ref execution and no current independent control approval.',execution:{native:0,controller:0,project_helpers:0,AST:0,models:0,original_provider_requests:0,ref_mutations:0}};
 }
