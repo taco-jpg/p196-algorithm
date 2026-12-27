@@ -1,0 +1,167 @@
+import P196.W20ScalarT240.Mass
+
+/-!
+Exact unreduced arithmetic around the complete W20/scalar T240 cap.
+The accepted local mass theorem is reused, including both actual normalization
+exits, scalar terms, moving cuts, and the physical239-to0 edge.
+No shorter row period, free carry, cap witness, or global exclusion is assumed.
+The fixed constants below are independently tied to the retained PhaseMass
+export; their new kernel certificates and this module remain native pending.
+-/
+namespace W20ScalarT240.CycleMass
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 10000
+
+def rowMass (rows : List (List Nat)) (t : Nat) : Nat :=
+  (rows.getD (t % 240) []).sum
+
+def carryMass (rows : List (List Nat)) (t : Nat) : Nat :=
+  edgeCarryMass t (rows.getD (t % 240) [])
+
+def total (f : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | n + 1 => total f n + f n
+
+/-- The coefficient of f(t) at n is 2^(n-1-t), for t<n. -/
+def weighted (f : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | n + 1 => 2 * weighted f n + f n
+
+def multiplier : Nat :=
+  196316340530931592175921944526990946203053766319513217569067355699179975
+
+def offset : Nat :=
+  32060567219578798476369569538986654704149420839467062243976268857580866
+
+private theorem caps_step_mass (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (t : Nat) (ht : t < 240) :
+    rowMass rows (t + 1) + massDebit t + 9 * carryMass rows t =
+      2 * rowMass rows t + massCredit t := by
+  have h := hc
+  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h
+  have he := (List.all_eq_true.mp h.2) t (List.mem_range.mpr ht)
+  simpa only [rowMass, carryMass, Nat.mod_eq_of_lt ht] using
+    edge_mass_exact width t (rows.getD t []) (rows.getD ((t + 1) % 240) []) ht he
+
+/-- Prefix identity before cyclic cancellation; all actual rows stay distinct. -/
+theorem caps_total_prefix (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (n : Nat) (hn : n ≤ 240) :
+    rowMass rows n + total massDebit n + 9 * total (carryMass rows) n =
+      rowMass rows 0 + total (rowMass rows) n + total massCredit n := by
+  induction n with
+  | zero =>
+      simp only [total, Nat.mul_zero, Nat.add_zero]
+  | succ n ih =>
+      have hp := ih (by omega)
+      have he := caps_step_mass width rows hc n (by omega)
+      simp only [total, Nat.mul_add]
+      omega
+
+/-- Unreduced temporal weighting of every physical mass equation. -/
+theorem caps_weighted_prefix (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (n : Nat) (hn : n ≤ 240) :
+    rowMass rows n + weighted massDebit n + 9 * weighted (carryMass rows) n =
+      2 ^ n * rowMass rows 0 + weighted massCredit n := by
+  induction n with
+  | zero =>
+      simp only [weighted, Nat.pow_zero, Nat.one_mul, Nat.mul_zero, Nat.add_zero]
+  | succ n ih =>
+      have hp := ih (by omega)
+      have he := caps_step_mass width rows hc n (by omega)
+      have hpow : 2 ^ (n + 1) * rowMass rows 0 =
+          2 * (2 ^ n * rowMass rows 0) := by
+        rw [Nat.pow_succ]
+        ac_rfl
+      simp only [weighted, hpow, Nat.mul_add]
+      omega
+
+/-- Fixed schedule only, not an enumeration of cap rows or transitions. -/
+theorem fixed_boundary_totals :
+    total massDebit 240 = 1233 ∧ total massCredit 240 = 1260 := by
+  decide +kernel
+
+/-- Exact arithmetic of the weighting multiplier. -/
+theorem fixed_multiplier :
+    2 ^ 240 = 9 * multiplier + 1 := by
+  decide +kernel
+
+/-- The nonzero weighted boundary term must not be discarded. -/
+theorem fixed_weighted_boundary :
+    weighted massCredit 240 = weighted massDebit 240 + 9 * offset := by
+  decide +kernel
+
+theorem fixed_offset_bounds : 0 < offset ∧ offset < multiplier := by
+  decide +kernel
+
+/-- Both actual carry directions over240 rows have this exact total budget.
+The additive27 is the fixed boundary credit minus debit, not a free parameter. -/
+theorem caps_cycle_total (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) :
+    9 * total (carryMass rows) 240 = total (rowMass rows) 240 + 27 := by
+  have h := caps_total_prefix width rows hc 240 (by decide)
+  have hw : rowMass rows 240 = rowMass rows 0 := by rfl
+  rw [hw, fixed_boundary_totals.1, fixed_boundary_totals.2] at h
+  omega
+
+/-- The actual binary-weighted carry budget determines the exact initial
+whole-row mass. The239-to0 equality is used only at this final cancellation. -/
+theorem caps_cycle_weighted (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) :
+    weighted (carryMass rows) 240 = multiplier * rowMass rows 0 + offset := by
+  have h := caps_weighted_prefix width rows hc 240 (by decide)
+  have hw : rowMass rows 240 = rowMass rows 0 := by rfl
+  rw [hw, fixed_multiplier, fixed_weighted_boundary] at h
+  have hm : (9 * multiplier + 1) * rowMass rows 0 =
+      9 * (multiplier * rowMass rows 0) + rowMass rows 0 := by
+    simp only [Nat.add_mul, Nat.one_mul, Nat.mul_assoc]
+  rw [hm] at h
+  omega
+
+/-- A fixed necessary congruence for the two actual carry-mass sequences. -/
+theorem caps_cycle_carry_residue (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) :
+    weighted (carryMass rows) 240 % multiplier = offset := by
+  rw [caps_cycle_weighted width rows hc]
+  simpa only [Nat.add_mod, Nat.mul_mod, Nat.mod_self, Nat.zero_mul,
+    Nat.zero_mod, Nat.zero_add, Nat.mod_mod] using
+    Nat.mod_eq_of_lt fixed_offset_bounds.2
+
+private theorem bounded_row_sum (q : List Nat)
+    (hq : ∀ x ∈ q, x ≤ 18) : q.sum ≤ 18 * q.length := by
+  induction q with
+  | nil => simp
+  | cons x xs ih =>
+      have hx := hq x (by simp)
+      have ht := ih (by intro y hy; exact hq y (by simp [hy]))
+      simp only [List.sum_cons, List.length_cons, Nat.mul_succ]
+      omega
+
+/-- Necessary finite-width inequality in terms of the exact actual carry
+budget. It is not a numerical upper bound on all possible cap widths. -/
+theorem caps_cycle_width_constraint (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) :
+    weighted (carryMass rows) 240 ≤ multiplier * (18 * width) + offset := by
+  have h := hc
+  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h
+  have he := (List.all_eq_true.mp h.2) 0 (List.mem_range.mpr (by decide))
+  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at he
+  rcases he with ⟨⟨⟨⟨⟨⟨⟨_hw, hs⟩, _hd⟩, hb⟩, _hbd⟩, _hl⟩, _hh⟩, _hout⟩
+  have hb' : ∀ x ∈ rows.getD 0 [], x ≤ 18 := by
+    simpa only [List.all_eq_true, decide_eq_true_eq] using hb
+  have hbnd := bounded_row_sum (rows.getD 0 []) hb'
+  rw [hs] at hbnd
+  have hbnd' : rowMass rows 0 ≤ 18 * width := by
+    simpa only [rowMass, Nat.zero_mod] using hbnd
+  rw [caps_cycle_weighted width rows hc]
+  exact Nat.add_le_add_right (Nat.mul_le_mul_left multiplier hbnd') offset
+
+#print axioms caps_total_prefix
+#print axioms caps_weighted_prefix
+#print axioms fixed_boundary_totals
+#print axioms fixed_weighted_boundary
+#print axioms caps_cycle_total
+#print axioms caps_cycle_weighted
+#print axioms caps_cycle_carry_residue
+#print axioms caps_cycle_width_constraint
+end W20ScalarT240.CycleMass
