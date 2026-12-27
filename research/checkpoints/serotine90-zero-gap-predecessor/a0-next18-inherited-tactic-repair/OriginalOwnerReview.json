@@ -1,0 +1,137 @@
+{
+  "schema": "manager358-a0-palindromic-source-review-v1",
+  "status": "SOURCE_REVIEW_PASS_UNCOMPILED",
+  "reviewer": 358,
+  "author": 297,
+  "independence": "Root proposed the boundary direction but did not author the Lean source. Owner source/API review, not independent kernel verification.",
+  "members": {
+    "PalindromicCore.lean": {
+      "bytes": 8222,
+      "sha256": "75573afaed6aac1cf012ce83111824e565c8c70fc2293fc6b81f6d756dbccb7e",
+      "git_blob": "b7c8fd8464a7327322040cdf1987fe357bdb378b",
+      "content": "import P196.Direct196Overflow.AZeroMinimumWidthResidueCore\n\n/-!\n# Palindromicity excludes the next NonfullA0 boundary\n\nAt width2*m+11 the centre is m+5. The existing exact overflow-palindrome\ncriterion gives coefficient0 or11, while a paired central column is even.\nThus the centre is0 and the complete paired-word mass is66. The original196\nmodulo3 contradiction applies again. The earlier7-input core remains unchanged.\nThe separate full17 consumer preserves its entire16-field result and appends2*m+12≤L.\n-/\nnamespace Direct196Overflow.AZeroMinimumWidthPalindromicCore\n\nopen Lychrel196 DecimalDigits FoldedDecimal DecimalMass\n\nset_option autoImplicit false\nset_option Elab.async false\n\nprivate theorem range_prefix_value (q : Nat → Nat) (k : Nat) (w : List Nat)\n    (hp : (List.range k).map q = w) (i : Nat) (hi : i < k) :\n    q i = w.getD i 0 := by\n  have hv : ((List.range k).map q).getD i 0 = q i := by\n    simp [List.getD_eq_getElem?_getD, List.getElem?_map, hi]\n  exact hv.symm.trans (congrArg (fun a : List Nat => a.getD i 0) hp)\n\nprivate def listMass : List Nat → Nat\n  | [] => 0\n  | a :: w => a + listMass w\n\nprivate theorem listMass_zero_run (m : Nat) (w : List Nat) :\n    listMass (List.replicate m 0 ++ w) = listMass w := by\n  induction m with\n  | zero => rfl\n  | succ m ih =>\n      simpa only [List.replicate_succ, List.cons_append, listMass,\n        Nat.zero_add] using ih\n\nprivate theorem wordSum_getD (w : List Nat) :\n    wordSum (fun i => w.getD i 0) w.length = listMass w := by\n  induction w with\n  | nil => rfl\n  | cons a w ih =>\n      change wordSum (fun i => (a :: w).getD i 0) (w.length + 1) =\n        a + listMass w\n      rw [wordSum_shift]\n      change a + wordSum (fun i => w.getD i 0) w.length =\n        a + listMass w\n      exact congrArg (fun n => a + n) ih\n\nprivate theorem prefix_wordSum (q : Nat → Nat) (k : Nat) (w : List Nat)\n    (hp : (List.range k).map q = w) (hlen : w.length = k) :\n    wordSum q k = listMass w := by\n  calc\n    wordSum q k = wordSum (fun i => w.getD i 0) k :=\n      wordSum_congr q (fun i => w.getD i 0) k\n        (fun i hi => range_prefix_value q k w hp i hi)\n    _ = listMass w := by\n      rw [← hlen]\n      exact wordSum_getD w\n\nprivate theorem target_prefix_mass (q : Nat → Nat) (m : Nat)\n    (hp : (List.range (m + 5)).map q = (11 :: 0 :: 11 :: (List.replicate m 0 ++ [11, 0]))) :\n    wordSum q (m + 5) = 33 := by\n  have hlen : ((11 :: 0 :: 11 :: (List.replicate m 0 ++ [11, 0]))).length = m + 5 := by\n    simp only [List.length_cons, List.length_append,\n      List.length_replicate, List.length_nil]\n    omega\n  have hm := prefix_wordSum q (m + 5) ((11 :: 0 :: 11 :: (List.replicate m 0 ++ [11, 0]))) hp hlen\n  have hv : listMass ((11 :: 0 :: 11 :: (List.replicate m 0 ++ [11, 0]))) = 33 := by\n    change 11 + (0 + (11 + listMass (List.replicate m 0 ++ [11,0]))) = 33\n    rw [listMass_zero_run] <;> rfl\n  exact hm.trans hv\n\nprivate theorem mass_split (q : Nat → Nat) (a k : Nat) :\n    wordSum q (a + k) =\n      wordSum q a + wordSum (fun i => q (a + i)) k := by\n  induction k with\n  | zero => simp only [Nat.add_zero, wordSum]\n  | succ k ih =>\n      change wordSum q (a + k) + q (a + k) =\n        wordSum q a + (wordSum (fun i => q (a + i)) k + q (a + k))\n      rw [ih]\n      omega\n\nprivate theorem symmetric_odd_mass (q : Nat → Nat) (h : Nat)\n    (hs : ∀ i, i < 2 * h + 1 → q i = q (2 * h + 1 - 1 - i)) :\n    wordSum q (2 * h + 1) = 2 * wordSum q h + q h := by\n  have htail : wordSum (fun i => q (h + 1 + i)) h =\n      wordSum (reflected q h) h := by\n    apply wordSum_congr\n    intro i hi\n    have hh := hs (h + 1 + i) (by omega)\n    simpa only [reflected,\n      show 2 * h + 1 - 1 - (h + 1 + i) = h - 1 - i by omega] using hh\n  have hsplit := mass_split q (h + 1) h\n  rw [show h + 1 + h = 2 * h + 1 by omega, htail,\n    wordSum_reflected] at hsplit\n  change wordSum q (2 * h + 1) =\n    (wordSum q h + q h) + wordSum q h at hsplit\n  omega\n\nprivate theorem ten_pow_mod_three (k : Nat) : 10 ^ k % 3 = 1 := by\n  induction k with\n  | zero => rfl\n  | succ k ih =>\n      simpa only [Nat.pow_succ, Nat.mul_mod, ih] using\n        (show (1 * (10 % 3)) % 3 = 1 by decide)\n\nprivate theorem value_mod_three (q : Nat → Nat) (L : Nat) :\n    value q L % 3 = wordSum q L % 3 := by\n  induction L with\n  | zero => rfl\n  | succ L ih =>\n      change (value q L + q L * 10 ^ L) % 3 =\n        (wordSum q L + q L) % 3\n      simp only [Nat.add_mod, Nat.mul_mod, ih, ten_pow_mod_three,\n        Nat.mul_one, Nat.mod_mod]\n\nprivate theorem step_mod_three (n : Nat) :\n    step n % 3 = (2 * n) % 3 := by\n  have h := congrArg (fun x : Nat => x % 3) (Lychrel196.step_mod9 n)\n  simpa only [Nat.mod_mod_of_dvd _ (by decide : 3 ∣ 9)] using h\n\nprivate theorem orbit196_mod_three_ne_zero (t : Nat) :\n    orbit 196 t % 3 ≠ 0 := by\n  induction t with\n  | zero => decide\n  | succ t ih =>\n      change step (orbit 196 t) % 3 ≠ 0\n      rw [step_mod_three, Nat.mul_mod]\n      have hb : orbit 196 t % 3 < 3 := Nat.mod_lt _ (by decide)\n      have hc : orbit 196 t % 3 = 1 ∨ orbit 196 t % 3 = 2 := by omega\n      rcases hc with hc | hc <;> rw [hc] <;> decide\n\n/-- The existing palindrome premise forces the odd central coefficient to0. -/\ntheorem actual_A0_palindromic_boundary_impossible\n    (t L m : Nat) (d : Nat → Nat)\n    (hcan : Canonical (orbit 196 t) d L)\n    (hp : (List.range (m + 5)).map (columnSum d L) =\n      (11 :: 0 :: 11 :: (List.replicate m 0 ++ [11, 0])))\n    (hc : DecimalDigits.carry (columnSum d L) L = 1)\n    (hpal : Palindrome (orbit 196 (t + 1)))\n    (hwidth : L = 2 * m + 11) : False := by\n  rcases hwidth with rfl\n  have hpalValue : Palindrome (step (value d (2 * m + 11))) := by\n    rw [hcan.2.2.2]\n    exact hpal\n  have hvalues :=\n    (DecimalDigits.step_palindrome_iff_overflow d (2 * m + 11)\n      hcan.1 hcan.2.1 hcan.2.2.1 hc).mp hpalValue\n  have hcentre : columnSum d (2 * m + 11) (m + 5) = 0 := by\n    have hv := hvalues.2 (m + 5) (by omega)\n    have hreflect : 2 * m + 11 - 1 - (m + 5) = m + 5 := by omega\n    have hdouble : columnSum d (2 * m + 11) (m + 5) =\n        d (m + 5) + d (m + 5) := by\n      simp only [columnSum, reflected, hreflect]\n    rcases hv with hz | heleven\n    · exact hz\n    · omega\n  have hhalf := target_prefix_mass (columnSum d (2 * m + 11)) m hp\n  have hsym : ∀ i, i < 2 * (m + 5) + 1 →\n      columnSum d (2 * m + 11) i =\n        columnSum d (2 * m + 11) (2 * (m + 5) + 1 - 1 - i) := by\n    simpa only [show 2 * (m + 5) + 1 = 2 * m + 11 by omega] using\n      columnSum_symmetric d (2 * m + 11)\n  have hm := symmetric_odd_mass (columnSum d (2 * m + 11)) (m + 5) hsym\n  rw [hhalf, hcentre] at hm\n  have hmass : wordSum (columnSum d (2 * m + 11)) (2 * m + 11) = 66 := by\n    simpa only [show 2 * (m + 5) + 1 = 2 * m + 11 by omega,\n      Nat.reduceMul, Nat.add_zero] using hm\n  have hv : value (columnSum d (2 * m + 11)) (2 * m + 11) % 3 = 0 := by\n    simpa only [hmass] using\n      value_mod_three (columnSum d (2 * m + 11)) (2 * m + 11)\n  have hstep := step_eq_word_value (orbit 196 t) d\n    (columnSum d (2 * m + 11)) (2 * m + 11) hcan (fun _ _ => rfl)\n  change orbit 196 (t + 1) =\n    value (columnSum d (2 * m + 11)) (2 * m + 11) at hstep\n  have hzero : orbit 196 (t + 1) % 3 = 0 := by\n    rw [hstep]\n    exact hv\n  exact orbit196_mod_three_ne_zero (t + 1) hzero\n\n/-- Strengthen the unchanged7-input core with the already retained\nfinal-carry and palindrome premises. -/\ntheorem actual_A0_palindromic_strict_width\n    (t L m : Nat) (d : Nat → Nat)\n    (hcan : Canonical (orbit 196 t) d L)\n    (hp : (List.range (m + 5)).map (columnSum d L) =\n      (11 :: 0 :: 11 :: (List.replicate m 0 ++ [11, 0])))\n    (hc : DecimalDigits.carry (columnSum d L) L = 1)\n    (hpal : Palindrome (orbit 196 (t + 1)))\n    (hwide : 2 * m + 9 ≤ L) : 2 * m + 12 ≤ L := by\n  have hprior := AZeroMinimumWidthResidueCore.actual_A0_strict_width\n    t L m d hcan hp hwide\n  by_cases h : 2 * m + 12 ≤ L\n  · exact h\n  · have hwidth : L = 2 * m + 11 := by omega\n    exact False.elim\n      (actual_A0_palindromic_boundary_impossible t L m d hcan hp hc hpal hwidth)\n\n#print axioms actual_A0_palindromic_boundary_impossible\n#print axioms actual_A0_palindromic_strict_width\n\nend Direct196Overflow.AZeroMinimumWidthPalindromicCore\n"
+    },
+    "Palindromic.lean": {
+      "bytes": 2885,
+      "sha256": "36a5fd5a5b1486d5dec08372021e2c0c2dc313b3a692db67b075b7570c7afaad",
+      "git_blob": "dee81bee919345cb92bc17c129df1615dbae535a",
+      "content": "import P196.Direct196Overflow.AZeroMinimumWidthResidue\nimport P196.Direct196Overflow.AZeroMinimumWidthPalindromicCore\n\n/-!\n# The full17 palindrome-aware NonfullA0 consumer\n\nThe complete old16-field result on SAME e/d is retained and2*m+12≤L is appended.\nNo new caller assumption or row selection is introduced.\n-/\nnamespace Direct196Overflow.AZeroMinimumWidthPalindromic\n\nopen Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection DecimalMass\n\nset_option autoImplicit false\nset_option Elab.async false\n\n/-- Retain every old result field on the supplied SAME e/d history. -/\ntheorem supplied_first_hit_A0_palindromic_strict_width\n    (t L m : Nat) (d e : Nat → Nat)\n    (ht : 110 ≤ t) (hm : 4 ≤ m) (hfit : m + 5 ≤ L)\n    (hcan : Canonical (orbit 196 t) d L)\n    (hc : DecimalDigits.carry (columnSum d L) L = 1)\n    (hfirst : ∀ s, s ≤ t → ¬ Palindrome (orbit 196 s))\n    (hpal : Palindrome (orbit 196 (t + 1)))\n    (hp : wordPrefix (columnSum d L) (m + 5) = (11 :: 0 :: 11 :: (List.replicate m 0 ++ [11, 0])))\n    (he : Canonical (orbit 196 (t - 1)) e L)\n    (hce : DecimalDigits.carry (columnSum e L) L = 0)\n    (hsource : wordPrefix (columnSum e L) (m + 5) = (5 :: 10 :: 5 :: (List.replicate m 0 ++ [5, 10])))\n    (hwide : 2 * m + 9 ≤ L) :\n    110 ≤ t ∧ 4 ≤ m ∧ m + 5 ≤ L ∧\n      Canonical (orbit 196 t) d L ∧\n      DecimalDigits.carry (columnSum d L) L = 1 ∧\n      (∀ s, s ≤ t → ¬ Palindrome (orbit 196 s)) ∧\n      Palindrome (orbit 196 (t + 1)) ∧\n      wordPrefix (columnSum d L) (m + 5) = (11 :: 0 :: 11 :: (List.replicate m 0 ++ [11, 0])) ∧\n      Canonical (orbit 196 (t - 1)) e L ∧\n      DecimalDigits.carry (columnSum e L) L = 0 ∧\n      wordPrefix (columnSum e L) (m + 5) = (5 :: 10 :: 5 :: (List.replicate m 0 ++ [5, 10])) ∧\n      2 * m + 9 ≤ L ∧\n      2 * m + 11 ≤ L ∧\n      nextWidth (columnSum e L) L = L ∧\n      (∀ i, i < L → DecimalDigits.output (columnSum e L) i = d i) ∧\n      (∀ i, i < L → nextColumns (columnSum e L) L i = columnSum d L i) ∧\n      2 * m + 12 ≤ L := by\n  have hOld := AZeroMinimumWidthResidue.supplied_first_hit_A0_strict_width\n    t L m d e ht hm hfit hcan hc hfirst hpal hp he hce hsource hwide\n  have hpRange : (List.range (m + 5)).map (columnSum d L) =\n      (11 :: 0 :: 11 :: (List.replicate m 0 ++ [11, 0])) := by\n    simpa only [wordPrefix_eq_range_map] using hp\n  have hstrong := AZeroMinimumWidthPalindromicCore.actual_A0_palindromic_strict_width\n    t L m d hcan hpRange hc hpal hwide\n  obtain ⟨ht',hm',hfit',hcan',hc',hfirst',hpal',hp',he',hce',hsource',hwide',\n    hprior',hwidth',hdigits',hcolumns'⟩ := hOld\n  exact ⟨ht',hm',hfit',hcan',hc',hfirst',hpal',hp',he',hce',hsource',hwide',\n    hprior',hwidth',hdigits',hcolumns',hstrong⟩\n\n#print axioms supplied_first_hit_A0_palindromic_strict_width\n\nend Direct196Overflow.AZeroMinimumWidthPalindromic\n"
+    },
+    "Core.full2.lean": {
+      "bytes": 1313,
+      "sha256": "0642fea49c312d4ba4d6fe40217d9a756cb1450376954dd6501195758d708d0a",
+      "git_blob": "d3535f0fae42d48fb3766eeb0a42e41065ebe034",
+      "content": "import P196.Direct196Overflow.AZeroMinimumWidthPalindromicCore\n\nopen Lychrel196 DecimalDigits FoldedDecimal DecimalMass\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (t L m : Nat) (d : Nat → Nat)\n    (hcan : Canonical (orbit 196 t) d L)\n    (hp : (List.range (m + 5)).map (columnSum d L) =\n      (11 :: 0 :: 11 :: (List.replicate m 0 ++ [11, 0])))\n    (hc : DecimalDigits.carry (columnSum d L) L = 1)\n    (hpal : Palindrome (orbit 196 (t + 1)))\n    (hwidth : L = 2 * m + 11) : False :=\n  Direct196Overflow.AZeroMinimumWidthPalindromicCore.actual_A0_palindromic_boundary_impossible t L m d hcan hp hc hpal hwidth\n\n#print axioms Direct196Overflow.AZeroMinimumWidthPalindromicCore.actual_A0_palindromic_boundary_impossible\n\nexample\n    (t L m : Nat) (d : Nat → Nat)\n    (hcan : Canonical (orbit 196 t) d L)\n    (hp : (List.range (m + 5)).map (columnSum d L) =\n      (11 :: 0 :: 11 :: (List.replicate m 0 ++ [11, 0])))\n    (hc : DecimalDigits.carry (columnSum d L) L = 1)\n    (hpal : Palindrome (orbit 196 (t + 1)))\n    (hwide : 2 * m + 9 ≤ L) : 2 * m + 12 ≤ L :=\n  Direct196Overflow.AZeroMinimumWidthPalindromicCore.actual_A0_palindromic_strict_width t L m d hcan hp hc hpal hwide\n\n#print axioms Direct196Overflow.AZeroMinimumWidthPalindromicCore.actual_A0_palindromic_strict_width\n"
+    },
+    "Caller.full17.lean": {
+      "bytes": 1905,
+      "sha256": "c1cd3d71aa465d6a24a19ac8248ebaa1598afe1952c5acc028323da54e299fa8",
+      "git_blob": "74b1a4f33d2ebc0e70a9b82c5b8750a26f9278fa",
+      "content": "import P196.Direct196Overflow.AZeroMinimumWidthPalindromic\n\nopen Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection DecimalMass\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (t L m : Nat) (d e : Nat → Nat)\n    (ht : 110 ≤ t) (hm : 4 ≤ m) (hfit : m + 5 ≤ L)\n    (hcan : Canonical (orbit 196 t) d L)\n    (hc : DecimalDigits.carry (columnSum d L) L = 1)\n    (hfirst : ∀ s, s ≤ t → ¬ Palindrome (orbit 196 s))\n    (hpal : Palindrome (orbit 196 (t + 1)))\n    (hp : wordPrefix (columnSum d L) (m + 5) = (11 :: 0 :: 11 :: (List.replicate m 0 ++ [11, 0])))\n    (he : Canonical (orbit 196 (t - 1)) e L)\n    (hce : DecimalDigits.carry (columnSum e L) L = 0)\n    (hsource : wordPrefix (columnSum e L) (m + 5) = (5 :: 10 :: 5 :: (List.replicate m 0 ++ [5, 10])))\n    (hwide : 2 * m + 9 ≤ L) :\n    110 ≤ t ∧ 4 ≤ m ∧ m + 5 ≤ L ∧\n      Canonical (orbit 196 t) d L ∧\n      DecimalDigits.carry (columnSum d L) L = 1 ∧\n      (∀ s, s ≤ t → ¬ Palindrome (orbit 196 s)) ∧\n      Palindrome (orbit 196 (t + 1)) ∧\n      wordPrefix (columnSum d L) (m + 5) = (11 :: 0 :: 11 :: (List.replicate m 0 ++ [11, 0])) ∧\n      Canonical (orbit 196 (t - 1)) e L ∧\n      DecimalDigits.carry (columnSum e L) L = 0 ∧\n      wordPrefix (columnSum e L) (m + 5) = (5 :: 10 :: 5 :: (List.replicate m 0 ++ [5, 10])) ∧\n      2 * m + 9 ≤ L ∧\n      2 * m + 11 ≤ L ∧\n      nextWidth (columnSum e L) L = L ∧\n      (∀ i, i < L → DecimalDigits.output (columnSum e L) i = d i) ∧\n      (∀ i, i < L → nextColumns (columnSum e L) L i = columnSum d L i) ∧\n      2 * m + 12 ≤ L :=\n  Direct196Overflow.AZeroMinimumWidthPalindromic.supplied_first_hit_A0_palindromic_strict_width t L m d e ht hm hfit hcan hc hfirst hpal hp he hce hsource hwide\n\n#print axioms Direct196Overflow.AZeroMinimumWidthPalindromic.supplied_first_hit_A0_palindromic_strict_width\n"
+    },
+    "Old16.full17.lean": {
+      "bytes": 2022,
+      "sha256": "cf6080b080387cfc04c39bd6fffe203ca5f238006922e99f0c283c281bd44abf",
+      "git_blob": "07dc45705a8c8a29071ecf1a7ce76e87852902cb",
+      "content": "import P196.Direct196Overflow.AZeroMinimumWidthPalindromic\n\nopen Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection DecimalMass\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (t L m : Nat) (d e : Nat → Nat)\n    (ht : 110 ≤ t) (hm : 4 ≤ m) (hfit : m + 5 ≤ L)\n    (hcan : Canonical (orbit 196 t) d L)\n    (hc : DecimalDigits.carry (columnSum d L) L = 1)\n    (hfirst : ∀ s, s ≤ t → ¬ Palindrome (orbit 196 s))\n    (hpal : Palindrome (orbit 196 (t + 1)))\n    (hp : wordPrefix (columnSum d L) (m + 5) = (11 :: 0 :: 11 :: (List.replicate m 0 ++ [11, 0])))\n    (he : Canonical (orbit 196 (t - 1)) e L)\n    (hce : DecimalDigits.carry (columnSum e L) L = 0)\n    (hsource : wordPrefix (columnSum e L) (m + 5) = (5 :: 10 :: 5 :: (List.replicate m 0 ++ [5, 10])))\n    (hwide : 2 * m + 9 ≤ L) :\n    110 ≤ t ∧ 4 ≤ m ∧ m + 5 ≤ L ∧\n      Canonical (orbit 196 t) d L ∧\n      DecimalDigits.carry (columnSum d L) L = 1 ∧\n      (∀ s, s ≤ t → ¬ Palindrome (orbit 196 s)) ∧\n      Palindrome (orbit 196 (t + 1)) ∧\n      wordPrefix (columnSum d L) (m + 5) = (11 :: 0 :: 11 :: (List.replicate m 0 ++ [11, 0])) ∧\n      Canonical (orbit 196 (t - 1)) e L ∧\n      DecimalDigits.carry (columnSum e L) L = 0 ∧\n      wordPrefix (columnSum e L) (m + 5) = (5 :: 10 :: 5 :: (List.replicate m 0 ++ [5, 10])) ∧\n      2 * m + 9 ≤ L ∧\n      2 * m + 11 ≤ L ∧\n      nextWidth (columnSum e L) L = L ∧\n      (∀ i, i < L → DecimalDigits.output (columnSum e L) i = d i) ∧\n      (∀ i, i < L → nextColumns (columnSum e L) L i = columnSum d L i) := by\n  obtain ⟨ht',hm',hfit',hcan',hc',hfirst',hpal',hp',he',hce',hsource',hwide',\n    hprior',hwidth',hdigits',hcolumns',_⟩ :=\n    Direct196Overflow.AZeroMinimumWidthPalindromic.supplied_first_hit_A0_palindromic_strict_width t L m d e ht hm hfit hcan hc hfirst hpal hp he hce hsource hwide\n  exact ⟨ht',hm',hfit',hcan',hc',hfirst',hpal',hp',he',hce',hsource',hwide',\n    hprior',hwidth',hdigits',hcolumns'⟩\n"
+    }
+  },
+  "checks": {
+    "private_reuse": [
+      {
+        "name": "range_prefix_value",
+        "literal": true
+      },
+      {
+        "name": "listMass",
+        "literal": true
+      },
+      {
+        "name": "listMass_zero_run",
+        "literal": true
+      },
+      {
+        "name": "wordSum_getD",
+        "literal": true
+      },
+      {
+        "name": "prefix_wordSum",
+        "literal": true
+      },
+      {
+        "name": "target_prefix_mass",
+        "literal": true
+      },
+      {
+        "name": "mass_split",
+        "literal": true
+      },
+      {
+        "name": "symmetric_odd_mass",
+        "literal": true
+      },
+      {
+        "name": "ten_pow_mod_three",
+        "literal": true
+      },
+      {
+        "name": "value_mod_three",
+        "literal": true
+      },
+      {
+        "name": "step_mod_three",
+        "literal": true
+      },
+      {
+        "name": "orbit196_mod_three_ne_zero",
+        "literal": true
+      }
+    ],
+    "full17_exact_old16_plus_width": true,
+    "core_imports": [
+      "import P196.Direct196Overflow.AZeroMinimumWidthResidueCore"
+    ],
+    "one_old_caller_application": true,
+    "root_full_sources_and_audits_read": true,
+    "native": false
+  },
+  "parent": {
+    "source": "a0a22ca5f85f08e200d3601cc96a6758d24bb020",
+    "independent": "83a4e827424f314c13f9e08ba02913b139ce8300",
+    "suite_repeated": false
+  },
+  "findings": [
+    "Exact Foundation overflow-palindrome criterion consumes the original caller's canonical facts/carry/palindrome.",
+    "AtL=2m+11, centre m+5 is a doubled digit. Its0/11 alternative forces0.",
+    "The retained lower-half mass33 and centre0 give total66, contradicting actual196's internally proved nonzero mod3.",
+    "The9-input strict theorem consumes frozen7-input core plus already-supplied carry/palindrome.",
+    "The full17 caller invokes the old caller once on SAME parameters, retaining all16 outputs and appending2m+12<=L.",
+    "Projection discards only the last width bound; all12 helper blocks are exact parent copies."
+  ],
+  "scope": {
+    "primary": [
+      9,
+      9,
+      17
+    ],
+    "primary_arguments": 35,
+    "projection": 17,
+    "core_nodes": 3,
+    "core_edges": 2,
+    "full_nodes": 7,
+    "full_edges": 8,
+    "core_native_after_parent": "1 module/2 endpoints/18 arguments/3 stages"
+  },
+  "author_packet": "8d8ec60c5e2aa417ce2f969cae2935112ef075ec",
+  "author_receipt": {
+    "bytes": 7428,
+    "sha256": "b7274ccdf2d96c5a1643bf00000a5c6c7946b4032110a72f182c37737e07b241",
+    "git_blob": "cebfffe3a9a5ea36852b6b331b120fbc93c71866"
+  },
+  "author217_repeated": false,
+  "limitations": [
+    "No native execution, replay, compiled audit, object or activation.",
+    "Full17 contexts and historical gaps remain separate.",
+    "WiderA0 and global196 remain open; next central11/11 is a symbolic survivor, not occurrence."
+  ]
+}
