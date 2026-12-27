@@ -21,7 +21,7 @@ BASE = ROOT / 'anchored_successor_normalization/native/lean'
 LEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
 CHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'
 STAGING = Path('/tmp/p196_adaptive_third_prefix_register_0001_elaboration_repair1_compile_staging')
-PLAN_SHA = 'e7f800343cf12c1961bbfb3325833d31b4dcc4a61a7fe591610883da9f078695'
+PLAN_SHA = '2ea5f9fccfca16108804d871abb2a1b746305c5d010e37c76d336fb1564ab9cd'
 PROTECTED_COUNT = int('38')
 MODULE = 'P196.FoldedDFAMonitor.NativeRefinements.AdaptiveThirdPrefixRegister0001'
 GROUP = 'AdaptiveThirdPrefixRegister0001'
@@ -140,7 +140,7 @@ def installed_closure(inventory, source, old):
          'Actual14-pair accepted dependency inventory')
     direct = imported(source.read_text())
     need(direct == inventory['direct_p196_imports'] ==
-         ["P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"], 'Exact new direct imports')
+         ["P196.FoldedDFAMonitor.NativeRefinements.PersistentPrefixRegister0001"], 'Exact new direct imports')
     observed = {}
     for name, row in by_name.items():
         sp = ROOT / safe_relative(row['source'])
