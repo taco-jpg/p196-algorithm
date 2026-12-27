@@ -1,0 +1,21 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const dir=path.dirname(fileURLToPath(import.meta.url));
+const read=p=>fs.readFileSync(path.join(dir,p),"utf8");
+const utility=read("evidence_utilities.js");
+const U=Function(utility+";return makeEvidenceUtilities();")();
+const G=Function(utility+";return defsGitBlob;")();
+const H=t=>{const b=U.utf8encode(t);return{bytes:b.length,sha256:U.sha256(b),git_blob:G(b,U)};};
+const P=Function(read("LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")();
+const M=JSON.parse(read("AUTHOR_INPUTS_MANIFEST.json"));
+const pin=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+let joined="";
+for(const p of M.parts){const t=read(p.path);if(!pin(H(t),p))throw Error("part pin mismatch: "+p.path);joined+=t;}
+if(!pin(H(joined),M.concatenated))throw Error("input pin mismatch");
+const I=JSON.parse(joined);
+if(I.source!==read("sources/TenSeventeenThirteenObstruction.lean.txt")||I.audit!==read("sources/ImportedAudit.lean.txt"))throw Error("candidate differs from full inputs");
+const check=Function(read("check_source.js")+";return checkSource;")();
+const result=check(I,P,H),expected=JSON.parse(read("AUTHOR_CHECKS.json"));
+if(JSON.stringify(result)!==JSON.stringify(expected)||result.checks_failed)throw Error("author static reproduction mismatch");
+console.log(JSON.stringify({status:result.status,checks_passed:result.checks_passed,checks_failed:result.checks_failed,lean_runs:0,scalar_census_runs:0},null,2));

@@ -1,0 +1,96 @@
+function checkSource(I,P,H) {
+ const checks=[],c=(name,pass)=>checks.push({name,pass:!!pass});
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+ const ds=P.declarations(I.source),by=Object.fromEntries(ds.map(x=>[x.name,x])),pub=ds.filter(x=>!x.private&&x.kind==="theorem"),audit=P.auditExamples(I.audit);
+ c("complete candidate source pin",pin(H(I.source),I.source_pin));
+ c("complete candidate audit pin",pin(H(I.audit),I.audit_pin));
+ c("one exact public endpoint",pub.length===1&&I.endpoint===I.module+"."+pub[0].name&&pub[0].name==="actual196_ten_seventeen_thirteen_impossible");
+ c("seven exact explicit callers",same(P.explicitArguments(pub[0].raw_type),I.full_public_callers));
+ c("literal standalone full audit",audit.length===1&&audit[0].raw_type===pub[0].raw_type);
+ c("audit exact application",audit[0].body.trim()===I.endpoint+" "+I.full_public_callers.join(" "));
+ c("raw public type saved exactly",I.raw_public_type===pub[0].raw_type);
+ c("raw182 trimmed176",H(pub[0].raw_type).bytes===182&&H(pub[0].raw_type.trim()).bytes===176);
+ c("all-times no supplied width or time guard",!/[≤<>]/.test(pub[0].raw_type));
+ c("precise101713 coefficients",["columnSum d W 0 = 10","columnSum d W 1 = 17","columnSum d W 2 = 13"].every(x=>pub[0].raw_type.includes(x)));
+ c("conclusion False",pub[0].raw_type.trim().endsWith(": False"));
+ c("exact three imports",same([...I.source.matchAll(/^import (\S+)$/gm)].map(x=>x[1]),I.direct_imports));
+ c("audit imports only new module",same([...I.audit.matchAll(/^import (\S+)$/gm)].map(x=>x[1]),[I.module]));
+ for(const [label,text]of [["source",I.source],["audit",I.audit]]){
+  c(label+" opens required namespaces",/^open DecimalDigits FoldedDecimal Lychrel196$/m.test(text));
+  c(label+" explicit autoImplicit false",/^set_option autoImplicit false$/m.test(text));
+  c(label+" explicit asynchronous elaboration false",/^set_option Elab.async false$/m.test(text));
+  c(label+" endpoint axiom print",text.includes("#print axioms "+I.endpoint));
+  c(label+" no proof admission",!/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(text));
+  c(label+" no linter relaxation",!/set_option\s+linter\./.test(text));
+ }
+ c("twenty declarations and nineteen private",ds.length===20&&ds.filter(x=>x.private).length===19);
+ const donor=P.declarations(I.root104.source),accepted=P.declarations(I.accepted_reuse_sources.up_to_eight_source.body);
+ for(const n of I.root_private_helper_names)c("ten exact root private literal "+n,by[n].whole===donor.find(x=>x.name===n).whole);
+ for(const n of I.accepted_helper_names)c("accepted complete private literal "+n,by[n].whole===accepted.find(x=>x.name===n).whole);
+ c("NgCell interface identical across accepted donor",by.NgCell.whole===accepted.find(x=>x.name==="NgCell").whole);
+ c("GrowingHead interface identical across accepted donor",by.GrowingHead.whole===accepted.find(x=>x.name==="GrowingHead").whole);
+ c("public previous_columns adapter literal",by.previous_wide.whole===donor.find(x=>x.name==="previous_wide").whole);
+ const begin=I.partial_source.indexOf("private theorem ten_seventeen_thirteen_predecessor"),end=I.partial_source.lastIndexOf("\nend ");
+ const first=I.partial_source.slice(begin,end);
+ c("Root first-edge declaration preserved",by.ten_seventeen_thirteen_predecessor.whole.trimEnd()===first.trimEnd());
+ c("partial source full pin",pin(H(I.partial_source),I.partial.source_pin)&&I.partial.source_pin.bytes===5339);
+ c("partial source tree exact blob",I.partial.source_entry.sha===I.partial.source_pin.git_blob&&I.partial.source_entry.size===5339);
+ for(const [p,x]of Object.entries(I.partial.documents))c("historical partial document "+p,pin(H(x.body),x.pin)&&x.entry.sha===x.pin.git_blob);
+ for(const [k,x]of Object.entries(I.accepted_reuse_sources))c("accepted complete source/receipt pin "+k,pin(H(x.body),x.pin));
+ const rec=I.accepted_selected_records.eight,acc=I.accepted_reuse_sources.up_to_eight_source;
+ c("accepted helper source matches saved result",rec.source_sha256===acc.pin.sha256&&rec.source_bytes===acc.pin.bytes);
+ c("accepted helper all three stages",rec.status==="STANDALONE_ACCEPTED_MODULE"&&rec.stage_receipts.length===3&&rec.stage_receipts.every(x=>x.status==="PASS"));
+ c("accepted exact helper record in complete receipt",JSON.parse(I.accepted_reuse_sources.up_to_eight_acceptance.body).accepted.some(x=>same(x,rec)));
+ for(const [k,x]of Object.entries(I.external_public_sources))c("complete saved public source/receipt "+k,pin(H(x.body),x.pin));
+ const f=P.declarations(I.external_public_sources.foundation.body);
+ const prev=P.declarations(I.external_public_sources.previous_columns_source.body).find(x=>x.name==="previous_columns");
+ const glob=P.declarations(I.external_public_sources.global_source.body).find(x=>x.name==="actual196_outer_one_tail");
+ c("public previous_columns five arguments",same(P.explicitArguments(prev.raw_type),["t","L","d","ht","hcan"]));
+ c("previous_columns exact all-column join",prev.raw_type.includes("∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i"));
+ c("legacy previous_columns acceptance source matches",I.legacy_previous_columns_acceptance.current_carrier_row.source.sha256===I.external_public_sources.previous_columns_source.pin.sha256);
+ c("Global exact five arguments",same(P.explicitArguments(glob.raw_type),["t","d","W","hc","hzero"]));
+ c("Global no positive-time premise",!glob.raw_type.includes("0 < t"));
+ c("Global exact positive-second bound",glob.raw_type.includes("columnSum d W 1 ≤ columnSum d W 2 + 2"));
+ const grec=JSON.parse(I.external_public_sources.global_acceptance.body);
+ c("Global saved acceptance source matches",grec.source_bytes===I.external_public_sources.global_source.pin.bytes&&grec.source_sha256===I.external_public_sources.global_source.pin.sha256);
+ c("Global saved stages pass",grec.stage_receipts.every(x=>x.status==="PASS")&&grec.stage_receipts.length===3);
+ c("Foundation two width bounds",f.find(x=>x.name==="numeric196_width_bounds").raw_type.includes("K+11 ≤ 4*W ∧ 2*W ≤ K+7"));
+ const need=(name,label,xs)=>c(label,xs.every(x=>by[name].body.includes(x)));
+ need("five_eight_sixteen_predecessor","middle NG accepted generic head",["ng_zero_zero _ 5 _ _","ng_cell p L 0 0 0 5","have hp02 : p 0 = 2"]);
+ need("five_eight_sixteen_predecessor","middle NG accepted generic second",["ng_zero_one_up_to_eight _ 8 _ _","ng_cell p L 1 0 1 8","have hp114 : p 1 = 14","have hh20 : carry p (L-2) = 0"]);
+ need("five_eight_sixteen_predecessor","middle NG new exact third",["ng_one_zero_sixteen _ _ _","ng_cell p L 2 1 0 16","exact ⟨hng,hp02,hp114,hp2⟩"]);
+ need("five_eight_sixteen_predecessor","middle G keeps SAME reflected quotient",["growing_head_small","have hp014 : p 0 = 14","carry p (L-1) = (p 1+carry p (L-2))/10","hb1 hc2 hback he1"]);
+ need("five_eight_sixteen_predecessor","middle G delayed and low remainders bounded",["growing_five_eight_delayed_bound","growing_emission p L 2","rw [h2] at he2","(p 2+carry p 2)%10 < 10"]);
+ c("new delayed bound no unnecessary x upper premise",!by.growing_five_eight_delayed_bound.raw_type.includes("x ≤")&&by.growing_five_eight_delayed_bound.raw_type.includes("(hback : b = (x+c)/10)"));
+ need("growing_five_eight_delayed_bound","new bound retains both reflected bit arms",["b = 0 ∨ b = 1","c = 0 ∨ c = 1","rcases hbCases with rfl | rfl","rcases hcCases with rfl | rfl"]);
+ c("new third scalar complete carry conclusion",by.ng_one_zero_sixteen.raw_type.includes("NgCell x 1 0 16 a b")&&by.ng_one_zero_sixteen.raw_type.includes("x = 7 ∧ a = 0 ∧ b = 1"));
+ for(const y of [2,14,7])need("two_fourteen_seven_predecessor","last NG directly reuses accepted generic cell "+y,["ng_zero_zero _ "+y+" _ _"]);
+ need("two_fourteen_seven_predecessor","last NG exact173 result",["have hp01 : p 0 = 1","have hp17 : p 1 = 7","have hp23 : p 2 = 3","exact ⟨hng,hp01,hp17,hp23⟩"]);
+ need("two_fourteen_seven_predecessor","last G second14 impossible with head11",["growing_head_small","have hp011 : p 0 = 11","rw [h1,hp011,hl1] at he1","(11+carry p (L-1))%10 ≤ 2","(p 1+1)%10 < 10"]);
+ let framed=I.source_public_template_delta.before;
+ for(const x of I.source_public_template_delta.frames){c("unique public template forward frame "+x.before,framed.split(x.before).length===2);framed=framed.replace(x.before,x.after);}
+ c("complete public template forward exact",framed===I.source_public_template_delta.after&&by[pub[0].name].whole===framed);
+ for(const x of [...I.source_public_template_delta.frames].reverse())framed=framed.replace(x.after,x.before);
+ c("complete public template inverse exact",framed===I.source_public_template_delta.before);
+ need(pub[0].name,"actual numeric clock derivation",["numeric196_width_bounds k","have hWV : W = V","have hW3 : 3 ≤ W","have hW5 : 5 ≤ W","have hk3 : 3 ≤ k"]);
+ need(pub[0].name,"width3 and4 exact symmetry contradictions",["W = 3","rw [hi,h0,h2] at hs","W = 4","rw [hi,h1,h2] at hs"]);
+ for(const [r,w,call,sel]of [["r","L","previous_wide k W d","ten_seventeen_thirteen_predecessor"],["s","M","previous_wide (k-1) W r","five_eight_sixteen_predecessor"],["u","N","previous_wide (k-2) W s","two_fourteen_seven_predecessor"]]){
+ need(pub[0].name,"SAME actual predecessor "+r,[call,sel+" (columnSum "+r+" "+w+")",w+" = W","subst "+w]);
+ }
+ for(const [join,from]of [["hcolsR","h"],["hcolsS","hr"],["hcolsU","hs"]])for(const n of [0,1,2])need(pub[0].name,"exact actual column transport "+join+n,["(("+join+" "+n+" (by omega)).trans "+from+n+")"]);
+ need(pub[0].name,"both canonical clock rewrites",["(k-1)-1 = k-2","rw [htime2] at hs","(k-2)-1 = k-3","rw [htime3] at hu"]);
+ need(pub[0].name,"SAME terminal Global application",["(k-3) u W hu hu0","(htail.2.2.2 hpositive).1","rw [hu1,hu2] at hbound"]);
+ function balanced(t){const st=[],a="([{⟨",b=")]}⟩";for(const z of t){if(a.includes(z))st.push(z);else if(b.includes(z)&&st.pop()!==a[b.indexOf(z)])return false;}return st.length===0;}
+ for(const d of ds)c("balanced declaration type "+d.name,balanced(d.raw_type));
+ c("balanced complete public audit",balanced(audit[0].raw_type));
+ c("no finite table or late guard invocation",!/\b(lookupC|wordCode|FwdW3|late_prefix_mem|First228|PalStartsL)\b/.test(I.source));
+ c("lookup handoff exact full body",pin(H(I.residual_lookup.body),I.residual_lookup.pin));
+ c("lookup unpublished origin retained",I.residual_lookup.standalone_commit===null);
+ c("104 receipt unchanged",pin(H(I.carry104.receipt_text),I.carry104.receipt_pin));
+ c("104 three failed sole-parent plans retained",I.carry104.failures.length===3&&I.carry104.standalone_receipt_final_commit===null);
+ c("actual parent is104 genuine review",I.carry104.qualified_receiving_parent==="63ce217e948b0915f71ee0118f9d824f11e0733c");
+ c("no native or scalar execution",Object.values(I.operations).every(x=>x===0)&&I.native_compiled===false);
+ c("independent review pending",I.proof_review_pending===true);
+ c("P196 remains undecided",I.original196_status==="UNDECIDED");
+ return{schema:"p196-r134-ten-seventeen-thirteen-author-checks-v1",status:checks.every(x=>x.pass)?"SOURCE_COMPLETE_NATIVE_PENDING":"BLOCKED",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks,source:H(I.source),audit:H(I.audit),scalar_census_runs:0,lean_runs:0,original196_status:"UNDECIDED"};
+}
