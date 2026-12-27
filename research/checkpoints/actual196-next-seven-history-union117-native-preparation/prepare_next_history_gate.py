@@ -409,7 +409,7 @@ BUDGET=1200
 CLOSURE_SHA="08e2f3d77a4fb47d1d8921d49a6177fa533dd9903f5176ab27db196c4187552a"
 PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
-TARGET_DESCRIPTOR_SHA="9a7965ecd6052e68dab63ee5cbc70e9c91082f64ca3f7b1e32dc5b658f7bff56"
+TARGET_DESCRIPTOR_SHA="5fd3c03894428c96f5d516389f780dafc3e4b10e6d1c3fe89ff774abf2f9a9eb"
 RECOVERY_INPUTS_READY=True
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
@@ -489,18 +489,18 @@ INPUT_PINS={
  },
  "git_origin_cache.py": {
   "bytes": 12754,
-  "sha256": "7501b272bf3eab2ca8a32c20a6e2b2f164d71c9fdaddff11242b388f429b06bf",
-  "git_blob": "c01a6f5bf1f2069663d57cf435bcfc98add334d2"
+  "sha256": "3cc277730fefb282968cc5e06dcc7cf8dff6f4fb16e1b697e45866aa721c57ed",
+  "git_blob": "688d7de07dfc647901c87652703147535fdad54a"
  },
  "ORIGIN_CACHE_BINDING.json": {
-  "bytes": 4376,
-  "sha256": "2b33623060dde2f51593739c1c133aae8d88eb47407ffca9531382351317ee78",
-  "git_blob": "b0e092a672fb28ea0ca733fdaaeb5acee3136fb7"
+  "bytes": 4430,
+  "sha256": "b173d3e3f136c3a2b5ea2c27275a148ec71385b1da9324b2becb315ee1110798",
+  "git_blob": "7a915edb9341bde7b67c3156fdaf940e69a72fb3"
  },
  "GIT_ORIGIN_CACHE_MANIFEST.json": {
-  "bytes": 1907502,
-  "sha256": "4231a4383af1f829077d80164cacfe9fc403ad8c28b4db9d1feb03b9f5aa6704",
-  "git_blob": "81b300d6ad0ee71420ed4d44d422dbd18a30db27"
+  "bytes": 1917429,
+  "sha256": "a53d5fc7688c07d48ac6f12f418cc12ec7962fbe7d103215cd4818562fb55d5a",
+  "git_blob": "b80dfde6b656ea669c5c117be27dae8199c53135"
  },
  "PROVIDER_UNION94.json": {
   "bytes": 226600,
@@ -519,8 +519,8 @@ INPUT_PINS={
  },
  "SOURCE_REVIEW_SCHEMA_ALLOWLIST.json": {
   "bytes": 3513,
-  "sha256": "e32c3527ea7289f48e83bccb86e200ac0e0a50939642df391f9e087644f2c35c",
-  "git_blob": "56d923e89bd1e5a603746b5e9fdbe11c5a3523d8"
+  "sha256": "ea9a11254c47d6688719355a2a27824b6a19add8d1dfa4baf5f04a5706f8a5bf",
+  "git_blob": "0ec23140ad7d3ca166aa39e56ffad53108c4c1eb"
  },
  "PROVIDER_UNION98.json": {
   "bytes": 266470,

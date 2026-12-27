@@ -1,11 +1,13 @@
-# Narrow W11 retry over the functioning union117 runtime
+# Second narrow W11 native117 retry preparation
 
-This inactive source-only preparation keeps the exact seven modules, eleven full endpoint types, twenty-one native stages,117 restored accepted providers and124-module prospective dependency graph. The prior actual run52181903970/job161361124344 restored all117 providers, then failed the first W11 compile; it accepted zero new modules and left the other six unattempted.
+Status: PREPARED_INACTIVE_CURRENT_CONTROLS_PENDING.
 
-The sole mathematical source substitution is R134's measured W11 repair atfe4b7cebbf9d016fa46a807c6e1607911e3e4e8a. Its original imported audit authority remains0deb5686023c895e8702182f240da76c662602a9. Root95's genuine current review iscfbf3ccec1379ea7cf64e421a502e33c980d3560, sealed by1405ee552790b62985574c58e7356a2bcaffe93b; it checks both complete types and caller counts3/5. The later author finalb0ebaf is documentary. The other six source/audit/review selections are literal.
+This source-only preparation continues the functioning 43d0e88a runtime and complete bb8fe4ac author binding. Run 52186168221 restored all 117 accepted imports, then W11 stopped at its zero-case decide tactic; it accepted zero new modules.
 
-All28 controller callable blocks, seven native methods and the5290-byte strict stage are unchanged fromaf78dcf. Runtime changes are limited to the target descriptor constant, four exact input pins and cache counters. Two ordinary cache addresses are added, giving386 addresses,69 origins and39 opaque members. Every earlier cache mapping remains literal. The entire117 restoration pipeline and its original authorities remain intact.
+The selected W11 source is cdab7505376c38aaf40eb62ee4570618c7e956de, and its current independent review is e04ee3424b72f24eb06189d4264d36447545422c. The source adds exactly the explicit zero-case goal before decide. The original audit remains 0deb5686023c895e8702182f240da76c662602a9. Both public/imported types and caller counts 3/5 remain literal. The other six targets and all eleven full types are unchanged.
 
-Current author reproduction is reference-based: retry_assembly/reproduce.mjs loads authenticated Git inputs and checks the narrow reversible delta. It does not execute Lean, fetch historical commits or acquire originals. Earlier data_assembly, restoration_assembly and runtime_assembly packets retain the historical preparation evidence.
+The executable delta changes the target descriptor constant, four input pins and cache counts only. All 28 controller callable blocks, all seven NativeGate methods and the complete 5290-byte stage remain literal. The flags -j1, -DautoImplicit=false, -DElab.async=false and -DwarningAsError=true, one core, 8 GiB and 1200 seconds remain literal.
 
-Two actual current control addenda must bind the new executable source core before Root freezes the five allowed fields and activates the owned workflow. This packet claims no native acceptance and has performed no original endpoint request, opaque payload read, parser action or ref mutation.
+Exactly two ordinary text addresses are appended to the existing cache. The totals are 388 addresses, 71 origins and 39 opaque members. Every earlier mapping, provider and original authority is retained. No original terminal/log, opaque payload or received artifact is acquired.
+
+The scope remains seven new modules, eleven full types, twenty-one native stages, 117 existing imports and a prospective 124-module union. Root owns two current control bindings, activation, any future native run and its one-shot original/parser closure. No new native acceptance is asserted here.
