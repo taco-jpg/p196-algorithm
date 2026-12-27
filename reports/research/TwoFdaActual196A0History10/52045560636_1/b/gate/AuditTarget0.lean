@@ -1,0 +1,3 @@
+import P196.Actual196BNongrowthSixthFinite
+#print axioms Actual196BNongrowthSixthFinite.nine_prefix_impossible
+#print axioms Actual196BNongrowthSixthFinite.eight_B_return_impossible
