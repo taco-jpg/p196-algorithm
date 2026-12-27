@@ -1,0 +1,21 @@
+import {readFile} from "node:fs/promises";
+const read=p=>readFile(new URL(p,import.meta.url),"utf8");
+const utility=await read("evidence_utilities.js");
+const U=Function(utility+";return makeEvidenceUtilities;")()();
+const G=Function(utility+";return defsGitBlob;")();
+const P=Function(await read("LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")();
+const pin=t=>{const b=U.utf8encode(t);return {bytes:b.length,sha256:U.sha256(b),git_blob:G(b,U)};};
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const m=JSON.parse(await read("REVIEW_INPUTS_MANIFEST.json")),parts=[];
+for(const p of m.parts){const t=await read(p.path);const {path,...expected}=p;if(!eq(pin(t),expected))throw Error("Part mismatch: "+path);parts.push(t);}
+const joined=parts.join("");if(!eq(pin(joined),m.whole))throw Error("Whole input mismatch");
+const I=JSON.parse(joined),R=JSON.parse(await read("COMBINED_REVIEW.json"));
+const fresh=Function(await read("review_source.js")+";return reviewThreeSixNineIndependent;")()(I,U,G,P);
+const contract=Function(await read("check_report.js")+";return checkThreeSixNineReport;")()(R,I,U,G,P);
+if(!eq(fresh,JSON.parse(await read("REVIEW_CHECKS.json")))||!eq(contract,JSON.parse(await read("REPORT_CONTRACT_CHECKS.json"))))throw Error("Independent result mismatch");
+const doc=n=>I.documents.find(x=>x.name===n).text;
+const au=Function(doc("evidence_utilities.js")+";return makeEvidenceUtilities;")()(),ag=Function(doc("evidence_utilities.js")+";return defsGitBlob;")(),ap=Function(doc("LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")();
+const author=Function(doc("review_source.js")+";return reviewThreeSixNine;")()(JSON.parse(I.author.input_text),au,ag,ap);
+if(!eq(author,I.author.returned_reproduction))throw Error("Author static reproduction mismatch");
+if(fresh.checks_failed||contract.checks_failed||author.checks_failed)throw Error("Check blocker");
+process.stdout.write(JSON.stringify({fresh,contract,author_static_attributed:{checks_passed:author.checks_passed,checks_failed:author.checks_failed}},null,2)+"\n");
