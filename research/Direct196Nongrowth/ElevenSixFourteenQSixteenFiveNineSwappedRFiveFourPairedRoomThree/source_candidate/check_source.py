@@ -1,0 +1,65 @@
+from pathlib import Path
+import json,re,hashlib,importlib.util,contextlib,io
+P=Path(__file__).resolve().parent
+def read(n):return(P/n).read_text()
+def pin(s):
+ b=s.encode();return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+checks=[]
+def check(n,t):
+ checks.append({'label':n,'pass':bool(t)})
+ if not t:raise AssertionError(n)
+def eq(n,a,b):check(n,a==b)
+m=json.loads(read('ENDPOINTS.json'));source_name=m['module'].split('.')[-1]+'.lean.txt'
+generated=[source_name,'ImportedAudit.lean.txt','CONSTRUCTION.json','ENDPOINTS.json','PROVENANCE.json','CONTEXT_MANIFEST.json','PROOF.md','Header.lean.inc','PublicHeader.lean.inc','PublicProof.lean.inc'];saved={n:read(n) for n in generated}
+spec=importlib.util.spec_from_file_location('build',P/'build_source.py');B=importlib.util.module_from_spec(spec);spec.loader.exec_module(B)
+with contextlib.redirect_stdout(io.StringIO()):B.main()
+for n,t in saved.items():eq('exact regeneration '+n,read(n),t)
+U=B.U;s=read(source_name);a=read('ImportedAudit.lean.txt');m=json.loads(read('ENDPOINTS.json'));c=json.loads(read('CONSTRUCTION.json'));p=json.loads(read('PROVENANCE.json'));parent=read('context/Parent.lean.txt');pa=read('context/ParentAudit.lean.txt');pm=json.loads(read('context/ParentEndpoints.json'))
+eq('exact parent source pin',pm['source'],pin(parent));eq('exact parent audit pin',pm['audit'],pin(pa));eq('parent packet identity',json.loads(read('context/ParentPacketPin.json'))['git_blob'],'bdc7bf8f9746ce1922f4f9138f3d91a5d4e7bbf5')
+eq('source pin',m['source'],pin(s));eq('audit pin',m['audit'],pin(a));eq('source provenance',p['source'],pin(s));eq('audit provenance',p['audit'],pin(a))
+eq('one complete13 endpoint',[x['argument_count'] for x in m['endpoints']],[13])
+typ=U.theorem(s,B.NAME);args,result=U.split_type(typ);oldargs,oldresult=U.split_type(U.theorem(parent,B.OLDNAME))
+eq('entire original13 argument bytes',args,oldargs);eq('original13 argument order',U.binders(args),['t','d','L','hd','hL','hp','hcU','hcT','hcR','hcQ','hcS','hcZ','hpal'])
+eq('domain recorded exactly',c['parent_argument_bytes'],oldargs);eq('no new domain premises',c['new_domain_premises'],0)
+for text in ['hTThree','carry (nextColumns (columnSum d L) L) 3','pairCount','k+2']:check('no new public premise '+text,text not in args)
+eq('source complete type inverse',result.replace(c['new_tail'],c['old_tail']),oldresult)
+eq('source tail one exact extension',c['new_header'].count(c['new_tail']),1)
+eq('entire header inverse',c['new_header'].replace(c['new_tail'],c['old_tail']).replace('theorem '+B.NAME,'theorem '+B.OLDNAME,1),c['original_header'])
+eq('actual parent header record',c['original_header'],parent[parent.index('theorem '+B.OLDNAME):parent.index(' := by\n',parent.index('theorem '+B.OLDNAME))])
+eq('whole literal audit inverse',a.replace(c['new_full_audit_extension'],c['old_full_audit_extension']).replace(B.MODULE,B.PARENT).replace(B.NAME,B.OLDNAME),pa)
+eq('one full audit extension',a.count(c['new_full_audit_extension']),1)
+inverse=read('PublicProof.lean.inc');eq('one final proof replacement',inverse.count(c['new_final_proof']),1);inverse=inverse.replace(c['new_final_proof'],c['original_final_proof'],1)
+eq('one actual prefix insertion',inverse.count(c['proof_prefix_insertion']),1);inverse=inverse.replace(c['proof_prefix_insertion'],'',1)
+eq('one parent call replacement',inverse.count(c['proof_parent_call']['after']),1);inverse=inverse.replace(c['proof_parent_call']['after'],c['proof_parent_call']['before'],1)
+eq('entire parent proof inverse exact',inverse,c['original_proof'])
+eq('original proof actual source',c['original_proof'],parent[parent.index(' := by\n',parent.index('theorem '+B.OLDNAME)):parent.index('\n#print axioms')])
+eq('source settings unchanged',re.findall(r'(?m)^set_option .+$',s),re.findall(r'(?m)^set_option .+$',parent));eq('audit settings unchanged',re.findall(r'(?m)^set_option .+$',a),re.findall(r'(?m)^set_option .+$',pa))
+eq('audit inherited namespace scope exact',re.findall(r'(?m)^open .+$',a),re.findall(r'(?m)^open .+$',pa))
+check('UniformNineRun audit opening retained','open P196.Direct196Nongrowth.ElevenSixFourteenUniformNineRun' in a)
+eq('all alternatingPhase occurrences retained',len(re.findall(r'\balternatingPhase\b',a)),len(re.findall(r'\balternatingPhase\b',pa)))
+prefix=read('PrefixExtraction.lean.inc');final=read('FinalProof.lean.inc');proof=read('PublicProof.lean.inc')
+for index,value in [(0,1),(1,7),(2,15)]:
+ check('original prefix value '+str(index),f'getD {index} 0) hp' in prefix);eq('literal original supplied list projection '+str(index),[1,7,15,11,6,14][index],value)
+check('three-bound from original six-bound','Nat.le_trans (by decide : (3:Nat)≤6) hL' in prefix)
+check('same canonical row admissibility retained','NormalizationBridge.canonical_admissible (orbit 196 t) d L hd' in proof)
+check('same local U nongrowth alias retained','change carry u L=0 at hcU' in proof)
+check('actual width equality exists in retained type','E=A+1 ∧ L=E+1' in result)
+check('existing width proof remains at same position','hEA,hLE,hroomA,hroomE,hroomL' in proof)
+check('one original selected witness consumed','obtain ⟨hStrict,pairCount,hStop,hTerminal⟩ := hOldSelected selected hSelectedExit' in final)
+check('exact15 physical call','(columnSum e E) u E L k selected pairCount hu hLThree hcU hLE hZero hOne hTwo hStop' in final)
+check('same pair count and whole terminal returned','⟨hStrict,pairCount,hWithRoom.1,hTerminal,hWithRoom.2⟩' in final)
+eq('one new point call',final.count('paired_stop_two_successors_below_ancestor'),1);eq('no new finite search',final.count('first_non_nine'),0)
+eq('no new private theorem',len(re.findall(r'(?m)^private theorem',s)),0);eq('no new scalar tactic in added spans',(prefix+final).count('omega'),0)
+gm=json.loads(read('context/GenericEndpoints.json'));eq('full15 generic scope',[x['argument_count'] for x in gm['endpoints']],[15]);eq('generic source exact',gm['source'],pin(read('context/Generic.lean.txt')))
+eq('generic exact15 header order',gm['endpoints'][0]['argument_names'],['e','u','E','L','k','selected','pairCount','hu','hL','hU0','hEL','hZero','hOne','hTwo','hStop'])
+gpub=json.loads(read('context/GenericPublication.json'));eq('genuine new packet',gpub['packet']['sha'],'b6d4c5e63354f9a44660123b9d67bbd07b5de1f9');eq('generic created',gpub['packet']['created'],True);eq('generic full readback',gpub['packet']['full_readback'],True)
+for n,v in json.loads(read('CONTEXT_MANIFEST.json')).items():eq('exact raw input '+n,pin(read('context/'+n)),v)
+for predicate in ['MirroredPairedStop','MirroredPairRecord','PairedTerminalProfile','MirroredStrictTerminalRows','MirroredSelectedTerminalRows','MirroredSeventeenRows']:check('full audit expanded '+predicate,predicate not in a)
+ep=m['endpoints'][0];eq('complete source type stored',typ,ep['source_type']);check('complete audit example stored',ep['complete_audit_example'] in a)
+eq('one source endpoint',len(re.findall(r'(?m)^theorem ',s)),1);eq('one audit example',len(re.findall(r'(?m)^example\b',a)),1);eq('one source axiom query',len(re.findall(r'(?m)^#print axioms',s)),1);eq('one audit axiom query',len(re.findall(r'(?m)^#print axioms',a)),1)
+for n,t in [('source',s),('audit',a)]:check(n+' no holes/custom axioms',not re.search(r'\b(?:sorry|admit|axiom|unsafe|native_decide|extern|implemented_by)\b',t));check(n+' final LF',t.endswith('\n'))
+for k in ['native','provider_original','ref_main','new_scalar_table']:eq('no operation '+k,p['actions'][k],0)
+eq('no admission claim',p['actions']['acceptance_claim'],False)
+findings=['The exact original13 public domain is unchanged.','The complete bdc7 source type and imported audit invert exactly after removing only the new room conjunct and endpoint rename.','The inherited proof body inverts exactly after the parent-call switch, prefix extraction and final point composition.','The same x/r/n/selected/pairCount are destructured and returned.','The original hp supplies digits1,7,15 without a new premise.','The original6<=L supplies the generic3<=L premise.','Canonical admissibility and actual U nongrowth use the original row.','The ancestor width L=E+1 is the retained parent proof at its original position.','The generic full15 endpoint is called once with the same existing stop.','The original complete terminal profile remains unchanged.','The existing stop, ordered history and strict/equality selected alternatives remain.','No paired witness is selected again.','No T carry3 or extra room premise is introduced.','The inherited audit namespace scope, including alternatingPhase, remains exact.','No ancestor transport or U12 proof is duplicated.','New source/native verification remains pending; no new native/provider/ref/admission action occurred.']
+report={'schema':'p196-actual13-paired-third-room-author-v1','module':m['module'],'status':'PASS_SOURCE_DATA_NATIVE_PENDING','source':pin(s),'audit':pin(a),'checks_passed':len(checks),'findings_count':len(findings),'checks':checks,'findings':findings,'native':0,'provider_original':0,'ref_main':0,'acceptance_claim':False}
+(P/'AUTHOR_CHECKS.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n');print(json.dumps({'checks':len(checks),'findings':len(findings),'source':pin(s),'audit':pin(a),'report':pin(read('AUTHOR_CHECKS.json'))}))

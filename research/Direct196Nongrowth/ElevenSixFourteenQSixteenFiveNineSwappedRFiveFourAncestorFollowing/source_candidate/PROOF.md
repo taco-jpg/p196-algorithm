@@ -1,0 +1,3 @@
+# Actual first mirrored ancestor following
+
+The complete thirteen-premise parent, terminal classification and stronger room are retained for the same witness. If the first incoming column k+1 precedes the same selected exit, accepted MirroredNext gives every correlated A/E/U case. The U9 branch invokes accepted MirroredNineAdvance at k+1, retaining both E8/A1 and exceptional E17/A9 alternatives. The U12 branch invokes accepted TwelveExitBound with room derived from the same paired stop, forcing selected at most k+3; E(k+1)=4 forces selected=k+2. No terminal-equality case or later paired-stop branch is excluded. No uniform ancestor return is asserted.
