@@ -1,0 +1,30 @@
+"use strict";
+function checkCaseTimeoutReviewSchema(r,t,d,H){
+ const c=[],q=(name,pass)=>c.push({name,pass:!!pass}),eq=(a,b)=>H.canon(a)===H.canon(b);
+ q("schema",r.schema===1);q("source_only_status",r.status==="PASS_UNCOMPILED");
+ q("current_candidate",r.candidate.commit==="282f9f6f4d76dcd70af709928f0813f8f0c4558e"&&r.candidate_commit===r.candidate.commit);
+ q("actual_packet",r.candidate.packet_tree==="60f54b31d629f4b2e9101adb6e1a7820f1b397ad");
+ q("source_pin",["file","bytes","sha256","git_blob_sha1","mode"].every(k=>r.source[k]===t.source[k]));
+ q("audit_pin",["file","bytes","sha256","git_blob_sha1","mode"].every(k=>r.audit[k]===t.audit[k]));
+ q("module",r.module===t.module);q("endpoint",r.endpoint===t.endpoint);
+ q("scope",eq(r.exact_source_scope,{new_modules:1,endpoints:1}));
+ q("accepted59",r.scope.accepted_inputs===59);q("graph60_97_5",r.scope.total_nodes===60&&r.scope.project_edges===97&&r.scope.standard_edges===5);
+ q("original17",r.original_binders===17);q("original14",r.original_premises===14);q("conclusion5",r.conclusion_implications===5&&r.original_conclusion_implications===5);
+ q("no_new_premises",eq(r.new_public_premises,[])&&eq(r.additional_public_premises,[]));
+ q("source_full_type",r.complete_source_type===t.complete_source_type&&r.full_type===t.complete_source_type);
+ q("audit_full_literal",r.complete_literal_audit_type===t.complete_literal_audit_type&&r.full_literal_type===t.complete_literal_audit_type);
+ q("telescope_initial_LF",r.public_telescope.startsWith("\n")&&r.complete_source_type.startsWith(r.public_telescope)&&r.complete_literal_audit_type.startsWith(r.public_telescope));
+ q("public_statement_unchanged",r.public_statement_unchanged===true&&r.whole_prior_conclusion_preserved===true);
+ q("public_proof_delta_qualified",r.public_proof_changed===true&&r.entire_public_suffix_unchanged===false);
+ q("all44_headers42_bodies",r.declarations.unchanged_headers===44&&r.declarations.unchanged_bodies===42&&r.declarations.changed_bodies===2);
+ q("four_groups",r.repair.exact_groups===4&&r.repair.exact_whole_source_inverse===true);
+ q("no_performance_measurement",r.repair.measured_hotspot===null&&r.repair.performance_improvement_measured===false);
+ q("actual_independent_checks",r.static_verification.check_count===d.check_count&&d.check_count===483&&d.failed.length===0&&r.static_verification.failed===0);
+ q("actual484_author",r.static_verification.author_checks_reproduced===484&&r.static_verification.author_report_whole_equal===true);
+ q("no_current_object_or_native_admission",r.native_acceptance===null&&r.new_object===null&&r.trace===null&&r.canonical_replay_key===null);
+ q("not_compiled_or_control_approved",r.compiled===false&&r.control_approval===false);
+ q("source_roles",r.independence.source_author==="/root/cap_continuation"&&r.independence.reviewer==="/root/audit_existing"&&r.independence.current_source_authorship===false);
+ q("no_requested_correction",r.candidate_correction_requested===false&&eq(r.current_findings,[]));
+ q("P196_undecided",r.P196==="UNDECIDED");
+ return {schema:1,status:c.every(x=>x.pass)?"PASS_SOURCE_REVIEW_SCHEMA":"FAIL_SOURCE_REVIEW_SCHEMA",check_count:c.length,checks:c,failed:c.filter(x=>!x.pass)};
+}
