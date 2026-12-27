@@ -1,0 +1,55 @@
+(function checkSplit(I,U,checkHistorical){
+ const inherited=checkHistorical(I.historical,U);
+ const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const C=(name,pass)=>checks.push({name,pass:!!pass});
+ const H=s=>U.pin(s);
+ const pin=(s,p)=>eq(H(s),p);
+ const raw=(s,n)=>{const m="theorem "+n,at=s.indexOf(m);return s.slice(at+m.length,s.indexOf(":=",at));};
+ const imports=s=>[...s.matchAll(/^import (\S+)$/gm)].map(x=>x[1]);
+ const S=I.split.standalone,Q=I.split.consumer,h=I.historical;
+ C("historical source checker is preserved and passes",inherited.checks_passed===128&&inherited.checks_failed===0);
+ C("historical joint pair remains immutable provenance",I.split.historical_joint_pair===h.pair&&h.pair==="08dca0ee339cd21d66076efaf0725040642b9dd1");
+ C("historical joint packet is superseded without native approval",I.split.historical_joint_status==="SUPERSEDED_SOURCE_ONLY_NO_NATIVE_OR_GENUINE_APPROVAL");
+ C("standalone imports only available Foundation and Global",eq(imports(S.source),["P196.Foundations.LychrelDigitSums","P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal"]));
+ C("consumer imports its three exact public providers",eq(imports(Q.source),["P196.Foundations.LychrelDigitSums","P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile","P196.Actual196NongrowthAdjacency.FiveThirteenThreeAffineIncomingProfile",S.module]));
+ C("standalone has one public endpoint",(S.source.match(/^theorem /gm)||[]).length===1);
+ C("consumer has one public endpoint",(Q.source.match(/^theorem /gm)||[]).length===1);
+ C("standalone retains ten accepted private declarations",(S.source.match(/^private (?:theorem|def) /gm)||[]).length===10);
+ C("consumer has no private proof copies",!/^private (?:theorem|def) /m.test(Q.source));
+ C("standalone complete public proof is byte-identical",S.proof===h.assembly.publics[0]&&S.source.includes(S.proof));
+ const fr=I.split.consumer_call_qualification_frame;
+ C("consumer frame before is exact original proof",fr.before===h.assembly.publics[1]);
+ C("consumer frame after is exact current proof",fr.after===Q.proof&&Q.source.includes(Q.proof));
+ C("consumer qualification is a unique forward replacement",fr.before.split(fr.replacement_before).length===2&&fr.before.replace(fr.replacement_before,fr.replacement_after)===fr.after);
+ C("consumer qualification has exact inverse",fr.after.split(fr.replacement_after).length===2&&fr.after.replace(fr.replacement_after,fr.replacement_before)===fr.before);
+ C("standalone full assembly exact",S.source===S.header+h.assembly.donors.map(x=>x.text).join("")+S.proof+"#print axioms "+S.module+"."+S.endpoint+"\n\nend "+S.module+"\n");
+ C("consumer full assembly exact",Q.source===Q.header+Q.proof+"#print axioms "+Q.module+"."+Q.endpoint+"\n\nend "+Q.module+"\n");
+ for(const d of h.assembly.donors)C("standalone literal accepted donor: "+d.name,S.source.split(d.text).length===2);
+ for(const [name,p] of [["standalone",S],["consumer",Q]]){
+  C(name+" source full pin",pin(p.source,p.source_pin));
+  C(name+" audit full pin",pin(p.audit,p.audit_pin));
+  C(name+" unchanged literal public type",raw(p.source,p.endpoint)===p.raw_type&&p.raw_type===h.api.raw_types[p.endpoint]);
+  C(name+" audit literal public type",p.audit.includes("example"+p.raw_type+":="));
+  C(name+" audit imports exactly current module",eq(imports(p.audit),[p.module]));
+  C(name+" audit exact complete caller",p.audit.includes(p.module+"."+p.endpoint+" "+p.callers.join(" ")+"\n"));
+  C(name+" exact one imported example",(p.audit.match(/^example/gm)||[]).length===1);
+  C(name+" source full axiom-inspection name",p.source.includes("#print axioms "+p.module+"."+p.endpoint+"\n"));
+  C(name+" audit full axiom-inspection name",p.audit.includes("#print axioms "+p.module+"."+p.endpoint+"\n"));
+  C(name+" full source and audit readbacks",p.readbacks.length===2&&p.readbacks.every(r=>r.exact&&r.commit===p.pair)&&p.readbacks[0].text===p.source&&p.readbacks[1].text===p.audit);
+  C(name+" actual immutable paired commit",p.metadata.sha===p.pair);
+  C(name+" exact two new paths",p.delta.length===2&&p.delta.every(x=>x.status==="added"&&x.path.startsWith(p.prefix+"/sources/")));
+ }
+ C("standalone original nine callers",S.callers.length===9&&H(S.raw_type).bytes===209&&H(S.raw_type.trim()).bytes===203);
+ C("consumer original thirteen callers",Q.callers.length===13&&H(Q.raw_type).bytes===261&&H(Q.raw_type.trim()).bytes===255);
+ C("standalone actual sole joint-provenance parent",eq(S.metadata.parents.map(x=>x.sha),[h.pair]));
+ C("consumer actual sole standalone parent",eq(Q.metadata.parents.map(x=>x.sha),[S.pair]));
+ C("no old source pair path overwritten",[...S.delta,...Q.delta].every(x=>!x.path.includes("eleven-six-eight-zero-branch-obstruction")));
+ C("consumer uses newly qualified obstruction once",Q.proof.split("TwoSixteenElevenObstruction.actual196_two_sixteen_eleven_impossible").length===2);
+ C("no mathematical or scalar change in split",I.split.scalar_or_mathematical_changes===0);
+ C("standalone context is already available",eq(I.dependency_schedule.standalone_available_imports,["Foundation","Actual196OuterOneGlobal"]));
+ C("consumer unavailable object dependencies explicit",I.dependency_schedule.consumer_pending_imports.length===3&&I.dependency_schedule.consumer_pending_imports.some(x=>x.includes("UNREAD0")));
+ C("new sources remain genuine/native pending",I.source_status==="SOURCE_ONLY_GENUINE_REVIEW_AND_NATIVE_PENDING");
+ for(const [k,v] of Object.entries(I.activity))C("activity zero: "+k,v===0);
+ const failures=checks.filter(x=>!x.pass);
+ return {schema:"p196-r126-two-sixteen-eleven-split-source-checks-v1",status:failures.length||inherited.checks_failed?"FAIL":"PASS",historical_source_checks:inherited.checks_passed,historical_source_failures:inherited.checks_failed,current_split_checks:checks.length-failures.length,current_split_failures:failures.length,checks_passed:inherited.checks_passed+checks.length-failures.length,checks_failed:inherited.checks_failed+failures.length,current_checks:checks,inherited_checks:inherited.checks,blockers:[...inherited.blockers,...failures],scalar_census:false,native_execution:false};
+})
