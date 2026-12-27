@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22C0ThreeNinthCore
+#print axioms UniformSixRelaxationProbe.Query22C0ThreeNinthRefinement.three_ninth_refinement_core
