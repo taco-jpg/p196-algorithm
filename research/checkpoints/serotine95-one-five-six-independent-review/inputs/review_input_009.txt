@@ -1,0 +1,633 @@
+ k with\n  | zero => exact h\n  | succ k ih => exact step_preserves_dvd11 (orbit n k) ih\n\n/-- If all widths seen so far are odd, width cannot yet have increased. -/\ntheorem all_odd_widths_constant (q : Nat → Nat) (L K : Nat)\n    (h : ∀ k, k ≤ K → (iterPairs q L k).1 % 2 ≠ 0) :\n    (iterPairs q L K).1 = L := by\n  induction K with\n  | zero => rfl\n  | succ K ih =>\n    have hi := ih (fun k hk => h k (by omega))\n    have ho := h K (by omega)\n    have hn := h (K + 1) (by omega)\n    simp only [iterPairs, nextWidth] at hn ⊢\n    by_cases hb : carry (iterPairs q L K).2 (iterPairs q L K).1 = 0\n    · simp only [if_pos hb] at hn ⊢\n      omega\n    · simp only [if_neg hb] at hn ⊢\n      omega\n\n/-- Every admissible decimal orbit encounters an even input width by time 5. -/\ntheorem exists_even_width_by_five (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) :\n    ∃ k, k ≤ 5 ∧ (iterPairs q L k).1 % 2 = 0 := by\n  apply Classical.byContradiction\n  intro h\n  have ho : ∀ k, k ≤ 5 → (iterPairs q L k).1 % 2 ≠ 0 := by\n    intro k hk he\n    exact h ⟨k, hk, he⟩\n  have hc := all_odd_widths_constant q L 5 ho\n  have hg := DecimalWidthGrowth.width_lower_bound q L 5 ha\n  omega\n\n/-- Uniform numeric theorem: after six reverse-and-add steps every positive\ninteger is divisible by 11, and this remains true at every later time. -/\ntheorem orbit_six_dvd11 (n : Nat) (hn : 0 < n) : 11 ∣ orbit n 6 := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have ha := NormalizationBridge.canonical_admissible n d L hc\n  obtain ⟨k, hk, he⟩ := exists_even_width_by_five (columnSum d L) L ha\n  obtain ⟨e, hec, _⟩ := iterPairs_representation n d (columnSum d L) L k hc\n    (fun _ _ => rfl)\n  have hd : 11 ∣ orbit n (k + 1) := even_width_step_dvd11\n    (orbit n k) e (iterPairs (columnSum d L) L k).1 hec he\n  have ht := orbit_preserves_dvd11 (orbit n (k + 1)) (5 - k) hd\n  rw [← LychrelCertificates.orbit_add] at ht\n  have hi : k + 1 + (5 - k) = 6 := by omega\n  rwa [hi] at ht\n\ntheorem orbit_eventually_dvd11 (n k : Nat) (hn : 0 < n) :\n    11 ∣ orbit n (6 + k) := by\n  have h := orbit_preserves_dvd11 (orbit n 6) k (orbit_six_dvd11 n hn)\n  simpa only [← LychrelCertificates.orbit_add] using h\n\ntheorem orbit_mod11_eq_zero_of_six_le (n k : Nat) (hn : 0 < n)\n    (hk : 6 ≤ k) : orbit n k % 11 = 0 := by\n  have h := orbit_eventually_dvd11 n (k - 6) hn\n  have he : 6 + (k - 6) = k := by omega\n  rw [he] at h\n  exact Nat.mod_eq_zero_of_dvd h\n\nset_option maxHeartbeats 0 in\n/-- Six cannot be replaced by five in the uniform theorem. -/\ntheorem six_step_bound_sharp :\n    (∀ k ∈ List.range 6, ¬ 11 ∣ orbit 100 k) ∧ 11 ∣ orbit 100 6 := by\n  decide\n\n/-- The units digit of an ordinary reversal is its nonzero original lead. -/\ntheorem reverse10_mod10 (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : reverse10 n % 10 = d (L - 1) := by\n  rcases hc with ⟨hL, hd, hp, rfl⟩\n  rw [reverse10_value d L hd (Or.inr hp)]\n  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : L ≠ 0)\n  rw [value_shift]\n  have hb := hd k (by omega)\n  simp only [reflected, Nat.add_sub_cancel, Nat.succ_sub_one, Nat.sub_zero]\n  omega\n\n/-- A zero units digit cannot persist for two successive positive iterates. -/\ntheorem zero_units_step_nonzero (n : Nat) (hn : 0 < n)\n    (hz : n % 10 = 0) : step n % 10 ≠ 0 := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hr := reverse10_mod10 n d L hc\n  have hp := hc.2.2.1\n  have hL := hc.1\n  have hb := hc.2.1 (L - 1) (by omega)\n  change (n + reverse10 n) % 10 ≠ 0\n  omega\n\ntheorem no_consecutive_zero_units (n : Nat) (hn : 0 < n) (k : Nat) :\n    ¬ (10 ∣ orbit n k ∧ 10 ∣ orbit n (k + 1)) := by\n  intro h\n  have hpos := DecimalDigits.orbit_positive n hn k\n  have hh := zero_units_step_nonzero (orbit n k) hpos\n    (Nat.mod_eq_zero_of_dvd h.1)\n  exact hh (Nat.mod_eq_zero_of_dvd h.2)\n\n/-- At every sufficiently late time, one of two consecutive iterates meets\nboth local compatibility conditions of fixed-modulus palindrome saturation. -/\ntheorem late_compatible_state (n k : Nat) (hn : 0 < n) :\n    ∃ j, 6 + k ≤ j ∧ j ≤ 7 + k ∧\n      11 ∣ orbit n j ∧ ¬ 10 ∣ orbit n j := by\n  by_cases hz : 10 ∣ orbit n (6 + k)\n  · refine ⟨7 + k, by omega, by omega, ?_, ?_⟩\n    · have h := orbit_eventually_dvd11 n (k + 1) hn\n      have hi : 6 + (k + 1) = 7 + k := by omega\n      rwa [hi] at h\n    · intro hb\n      apply no_consecutive_zero_units n hn (6 + k)\n      refine ⟨hz, ?_⟩\n      have hi : 6 + k + 1 = 7 + k := by omega\n      rwa [hi]\n  · exact ⟨6 + k, by omega, by omega, orbit_eventually_dvd11 n k hn, hz⟩\n\n/-- Actual orbit states satisfy all the arithmetic compatibility conditions\nat arbitrarily large canonical widths, with an explicit linear time bound.\nThis is not a palindrome-existence or palindrome-avoidance theorem. -/\ntheorem large_width_compatible_state (n B : Nat) (hn : 0 < n) :\n    ∃ j e W, 6 + 4 * B ≤ j ∧ j ≤ 7 + 4 * B ∧\n      Canonical (orbit n j) e W ∧ B ≤ W ∧\n      11 ∣ orbit n j ∧ ¬ 10 ∣ orbit n j := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  obtain ⟨j, hjlo, hjhi, h11, h10⟩ := late_compatible_state n (4 * B) hn\n  obtain ⟨e, W, he, hg, _⟩ := DecimalWidthGrowth.numeric_width_bounds n d L j hc\n  refine ⟨j, e, W, hjlo, hjhi, he, ?_, h11, h10⟩\n  omega\n\n/-- The preceding orbit state also meets the compatibility conditions after\nreduction modulo any fixed M, including the even-width factor gcd(M,11). -/\ntheorem large_width_compatible_residue (M n B : Nat) (hn : 0 < n) :\n    ∃ j e W, 6 + 4 * B ≤ j ∧ j ≤ 7 + 4 * B ∧\n      Canonical (orbit n j) e W ∧ B ≤ W ∧\n      ¬ (10 ∣ M ∧ 10 ∣ (orbit n j % M)) ∧\n      (W % 2 = 0 → Nat.gcd M 11 ∣ (orbit n j % M)) := by\n  obtain ⟨j, e, W, hjlo, hjhi, hc, hB, h11, h10⟩ :=\n    large_width_compatible_state n B hn\n  refine ⟨j, e, W, hjlo, hjhi, hc, hB, ?_, ?_⟩\n  · intro h\n    exact h10 ((Nat.dvd_mod_iff h.1).mp h.2)\n  · intro _\n    exact (Nat.dvd_mod_iff (Nat.gcd_dvd_left M 11)).mpr\n      (Nat.dvd_trans (Nat.gcd_dvd_right M 11) h11)\n\n/-- Every symmetric even-width coefficient word has value divisible by 11;\ncoefficients can be arbitrary natural numbers, not just decimal digits. -/\ntheorem even_symmetric_value_dvd11 (d : Nat → Nat) (L : Nat)\n    (he : L % 2 = 0) (hs : ∀ i, i < L → d i = d (L - 1 - i)) :\n    11 ∣ value d L := by\n  have hv : value (reflected d L) L = value d L := by\n    apply value_congr\n    intro i hi\n    exact (hs i hi).symm\n  have hr := reflected_mod99 d L\n  rw [hv, if_pos he] at hr\n  apply Nat.dvd_of_mod_eq_zero\n  omega\n\ntheorem value_scale (a : Nat) (d : Nat → Nat) (L : Nat) :\n    value (fun i => a * d i) L = a * value d L := by\n  induction L with\n  | zero => simp [value]\n  | succ L ih => simp only [value, ih, Nat.mul_add, Nat.mul_assoc]\n\n/-- An overflow to a palindrome from an even input width forces a second\nfactor of 11, beyond the universal eventual single factor. -/\ntheorem even_width_palindromic_overflow_dvd121\n    (n : Nat) (d : Nat → Nat) (L : Nat) (hc : Canonical n d L)\n    (he : L % 2 = 0) (ho : carry (columnSum d L) L = 1)\n    (hp : Palindrome (step n)) : 121 ∣ step n := by\n  have hpc : Palindrome (step (value d L)) := by rwa [hc.2.2.2]\n  have hq := (step_palindrome_iff_overflow d L hc.1 hc.2.1 hc.2.2.1 ho).mp hpc\n  let b : Nat → Nat := fun i => columnSum d L i / 11\n  have hb : ∀ i, i < L → b i = b (L - 1 - i) := by\n    intro i hi\n    exact congrArg (fun x => x / 11) (columnSum_symmetric d L i hi)\n  have hd := even_symmetric_value_dvd11 b L he hb\n  have hscale : value (columnSum d L) L = 11 * value b L := by\n    rw [← value_scale]\n    apply value_congr\n    intro i hi\n    have hqi := hq.2 i hi\n    dsimp [b]\n    omega\n  have hstep := FoldedDecimal.step_eq_word_value n d (columnSum d L) L hc\n    (fun _ _ => rfl)\n  rcases hd with ⟨k, hk⟩\n  refine ⟨k, ?_⟩\n  rw [hstep, hscale, hk]\n  omega\n\ntheorem even_width_overflow_not_palindrome_of_not_dvd121\n    (n : Nat) (d : Nat → Nat) (L : Nat) (hc : Canonical n d L)\n    (he : L % 2 = 0) (ho : carry (columnSum d L) L = 1)\n    (h : ¬ 121 ∣ step n) : ¬ Palindrome (step n) := by\n  intro hp\n  exact h (even_width_palindromic_overflow_dvd121 n d L hc he ho hp)\n\n#print axioms reverse10_mod99\n#print axioms step_mod99\n#print axioms orbit_eventually_dvd11\n#print axioms orbit_mod11_eq_zero_of_six_le\n#print axioms six_step_bound_sharp\n#print axioms no_consecutive_zero_units\n#print axioms late_compatible_state\n#print axioms large_width_compatible_residue\n#print axioms even_width_palindromic_overflow_dvd121\n\nend AstraModular\n\n\n/-! Astra research pass: correlated-column identities and counterexamples. -/\n\n/-!\nExact local carry-complement identities and a checked obstruction to a\ncorrelated folded-word candidate.  This file does not prove a Lychrel number\nexists.  It imports no unproved research hypotheses.\n-/\n\nnamespace AstraLanguages\n\ndef carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10\n\ndef digit (q : Nat → Nat) (i : Nat) : Nat :=\n  (q i + carry q i) % 10\n\ntheorem complementary_column (q r a b : Nat)\n    (hq : q + r = 18) (ha : a + b = 1) :\n    (q + a) / 10 + (r + b) / 10 = 1 ∧\n    (q + a) % 10 + (r + b) % 10 = 9 := by\n  omega\n\n/-- Equal zero incoming carries are repaired at the first non-neutral\ncomplementary pair.  At that pair the output digits sum to eight. -/\ntheorem mismatched_column_repair (q r : Nat)\n    (hq : q + r = 18) (hne : q ≠ 9) :\n    q / 10 + r / 10 = 1 ∧ q % 10 + r % 10 = 8 := by\n  omega\n\ntheorem neutral_column_preserves_mismatch :\n    9 / 10 + 9 / 10 = 0 ∧ 9 % 10 + 9 % 10 = 18 := by\n  decide\n\n/-- A half-word carry of one makes an anti-complementary q word produce\ncomplementary digit halves, at every finite width. -/\ntheorem half_complement_carries (q : Nat → Nat) (s : Nat)\n    (hp : ∀ i, i < s → q i + q (s + i) = 18)\n    (hm : carry q s = 1) :\n    ∀ i, i ≤ s → carry q i + carry q (s + i) = 1 := by\n  intro i\n  induction i with\n  | zero =>\n      intro _\n      simpa [carry] using hm\n  | succ i ih =>\n      intro hi\n      have ha := ih (by omega)\n      have hx := (complementary_column (q i) (q (s + i))\n        (carry q i) (carry q (s + i)) (hp i (by omega)) ha).1\n      have hs : s + (i + 1) = (s + i) + 1 := by omega\n      simpa only [hs, carry] using hx\n\ntheorem half_complement_digits (q : Nat → Nat) (s : Nat)\n    (hp : ∀ i, i < s → q i + q (s + i) = 18)\n    (hm : carry q s = 1) :\n    ∀ i, i < s → digit q i + digit q (s + i) = 9 := by\n  intro i hi\n  exact (complementary_column (q i) (q (s + i))\n    (carry q i) (carry q (s + i)) (hp i hi)\n    (half_complement_carries q s hp hm i (by omega))).2\n\ntheorem half_complement_no_overflow (q : Nat → Nat) (s : Nat)\n    (hp : ∀ i, i < s → q i + q (s + i) = 18)\n    (hm : carry q s = 1) : carry q (2 * s) = 0 := by\n  have hx := half_complement_carries q s hp hm s (by omega)\n  have hs : s + s = 2 * s := by omega\n  rw [hm, hs] at hx\n  omega\n\ndef addColumns : List Nat → Nat → List Nat\n  | [], 0 => []\n  | [], c => [c]\n  | q :: qs, c => (q + c) % 10 :: addColumns qs ((q + c) / 10)\n\ndef qstep (q : List Nat) : List Nat :=\n  let d := addColumns q 0\n  List.zipWith (fun a b => a + b) d d.reverse\n\ndef lowOnly (q : List Nat) : Prop := ∀ x ∈ q, x ≤ 9\n\n/-- An anti-complementary folded seed with a nonzero marked adjacency\ndefect loses that defect and reaches the low-only bad language in four\nexact q transitions. -/\ntheorem correlated_seed_counterexample :\n    qstep [2,3,15,16,16,15,3,2] = [4,7,11,14,14,11,7,4] ∧\n    qstep [4,7,11,14,14,11,7,4] = [8,15,3,10,10,3,15,8] ∧\n    qstep [8,15,3,10,10,3,15,8] = [17,10,8,1,1,8,10,17] ∧\n    qstep [17,10,8,1,1,8,10,17] = [8,9,9,9,2,9,9,9,8] ∧\n    lowOnly [8,9,9,9,2,9,9,9,8] := by\n  refine ⟨by decide, by decide, by decide, by decide, ?_⟩\n  simp [lowOnly]\n\n/-- Even in the odd-width correlated phase, a marked non-nine symbol\ncan disappear in a single non-overflow step. -/\ntheorem odd_marked_defect_counterexample :\n    qstep [3,4,9,14,12,14,9,4,3] = [6,9,9,9,6,9,9,9,6] ∧\n    lowOnly [6,9,9,9,6,9,9,9,6] := by\n  refine ⟨by decide, ?_⟩\n  simp [lowOnly]\n\n#print axioms complementary_column\n#print axioms mismatched_column_repair\n#print axioms half_complement_carries\n#print axioms half_complement_digits\n#print axioms half_complement_no_overflow\n#print axioms correlated_seed_counterexample\n#print axioms odd_marked_defect_counterexample\n\nend AstraLanguages\n\n\n/- Source module: MassCriterion.lean -/\n\n/-!\n# Decimal digit-sum obstruction to a palindromic reverse-and-add output\n\nThis file is a sidecar to `Lychrel196Research.lean`, checked using Lean 4.19\nand Std only. `digitSum` is the usual terminating decimal digit-sum\nalgorithm. Its connection to bounded positional decimal digits is proved.\n\nIf the actual reverse-and-add output is a palindrome, its digit sum is\neither twice the input digit sum, or four elevenths of it. In particular,\na positive step preserving digit sum cannot output a palindrome.\n\nThe all-time consequences are CONDITIONAL: no integer with the required\nall-time digit-sum invariant is exhibited or asserted to exist. The later\nunbounded-digit-sum theorem in this continuation rules out that invariant\nfor every positive finite seed. These implications remain valid but cannot\nsupply an existence witness. Because\n`IsLychrel` includes time zero, the unconditional starting-state conclusion\nfrom that invariant is `IsLychrel (step n)`, not `IsLychrel n`.\n-/\n\nnamespace DecimalMass\n\nopen DecimalDigits Lychrel196\n\n/-- Ordinary decimal digit sum, including `digitSum 0 = 0`. -/\ndef digitSum (n : Nat) : Nat :=\n  if h : n = 0 then 0 else n % 10 + digitSum (n / 10)\ntermination_by n\ndecreasing_by\n  exact Nat.div_lt_self (Nat.pos_of_ne_zero h) (by decide)\n\ntheorem digitSum_zero : digitSum 0 = 0 := by\n  rw [digitSum]\n  simp\n\n/-- The decimal recursion is valid at zero as well. -/\ntheorem digitSum_mod_div (n : Nat) :\n    digitSum n = n % 10 + digitSum (n / 10) := by\n  by_cases hn : n = 0\n  · subst n\n    simp\n  · rw [digitSum]\n    simp [hn]\n\n/-- Sum of a finite positional word. The coefficients need not be digits. -/\ndef wordSum (d : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | L + 1 => wordSum d L + d L\n\ntheorem wordSum_congr (a b : Nat → Nat) (L : Nat)\n    (h : ∀ i, i < L → a i = b i) : wordSum a L = wordSum b L := by\n  induction L with\n  | zero => rfl\n  | succ L ih =>\n    simp only [wordSum, ih (fun i hi => h i (by omega)), h L (by omega)]\n\ntheorem wordSum_add (a b : Nat → Nat) (L : Nat) :\n    wordSum (fun i => a i + b i) L = wordSum a L + wordSum b L := by\n  induction L with\n  | zero => rfl\n  | succ L ih => simp only [wordSum, ih]; omega\n\ntheorem wordSum_mul (a : Nat → Nat) (L c : Nat) :\n    wordSum (fun i => c * a i) L = c * wordSum a L := by\n  induction L with\n  | zero => simp [wordSum]\n  | succ L ih => simp [wordSum, ih, Nat.mul_add]\n\ntheorem wordSum_zero (L : Nat) : wordSum (fun _ => 0) L = 0 := by\n  induction L with\n  | zero => rfl\n  | succ L ih => simp [wordSum, ih]\n\ntheorem wordSum_shift (d : Nat → Nat) (L : Nat) :\n    wordSum d (L + 1) = d 0 + wordSum (fun i => d (i + 1)) L := by\n  induction L with\n  | zero => simp [wordSum]\n  | succ L ih => simp only [wordSum] at ih ⊢; omega\n\n/-- Positional reflection preserves the unweighted digit sum. -/\ntheorem wordSum_reflected (d : Nat → Nat) (L : Nat) :\n    wordSum (reflected d L) L = wordSum d L := by\n  induction L generalizing d with\n  | zero => rfl\n  | succ L ih =>\n    have hr : wordSum (reflected d (L + 1)) L =\n        wordSum (reflected (fun i => d (i + 1)) L) L := by\n      apply wordSum_congr\n      intro i hi\n      simp only [reflected]\n      congr 1\n      omega\n    rw [wordSum, hr, ih, wordSum_shift]\n    simp [reflected, Nat.add_comm]\n\n/-- The mirrored pair-sum word has twice the ordinary digit sum. -/\ntheorem wordSum_columns (d : Nat → Nat) (L : Nat) :\n    wordSum (columnSum d L) L = 2 * wordSum d L := by\n  unfold columnSum\n  rw [wordSum_add, wordSum_reflected]\n  omega\n\n/-- The recursive decimal sum agrees with every bounded positional\nrepresentation, even one containing additional leading zeroes. -/\ntheorem digitSum_value (d : Nat → Nat) (L : Nat)\n    (hd : ∀ i, i < L → d i ≤ 9) :\n    digitSum (value d L) = wordSum d L := by\n  induction L generalizing d with\n  | zero => exact digitSum_zero\n  | succ L ih =>\n    have hd0 := hd 0 (by omega)\n    have hm : value d (L + 1) % 10 = d 0 := by\n      rw [value_shift]\n      omega\n    have hv : value d (L + 1) / 10 = value (fun i => d (i + 1)) L := by\n      rw [value_shift]\n      omega\n    rw [digitSum_mod_div, hm, hv, ih, wordSum_shift]\n    intro i hi\n    exact hd (i + 1) (by omega)\n\ntheorem digitSum_positive (n : Nat) (hn : 0 < n) : 0 < digitSum n := by\n  obtain ⟨d, L, hL, hd, hlead, hv⟩ := canonical_exists n hn\n  rw [← hv, digitSum_value d L hd]\n  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : L ≠ 0)\n  have hlead' : 0 < d k := by simpa using hlead\n  simp only [wordSum]\n  omega\n\n/-- Total count of the actual carries out of the first `L` columns. -/\ndef carryCount (q : Nat → Nat) (L : Nat) : Nat :=\n  wordSum (fun i => carry q (i + 1)) L\n\n/-- Summing all actual decimal column equations includes the final carry.\nNo coefficient bounds or palindrome assumption are required. -/\ntheorem wordSum_output (q : Nat → Nat) (L : Nat) :\n    wordSum (output q) L + carry q L + 9 * carryCount q L = wordSum q L := by\n  induction L with\n  | zero => simp [wordSum, carry, carryCount]\n  | succ L ih =>\n    have hc := column_equation q L\n    simp only [carryCount, wordSum] at ih ⊢\n    omega\n\ntheorem wordSum_extended (q : Nat → Nat) (L : Nat) :\n    wordSum (extended q L) (L + 1) = wordSum (output q) L + carry q L := by\n  rw [wordSum]\n  have h : wordSum (extended q L) L = wordSum (output q) L := by\n    apply wordSum_congr\n    intro i hi\n    simp [extended, hi]\n  rw [h]\n  simp [extended]\n\n/-- Exact general mass balance for the actual decimal reverse-and-add map.\nEvery outgoing carry removes nine from the input pair-sum total. -/\ntheorem digitSum_step_balance (d : Nat → Nat) (L : Nat)\n    (hd : ∀ i, i < L → d i ≤ 9)\n    (hlead : L = 0 ∨ 0 < d (L - 1)) :\n    digitSum (step (value d L)) + 9 * carryCount (columnSum d L) L =\n      2 * digitSum (value d L) := by\n  have hc := carry_bounded (columnSum d L) L (columnSum_bounded d L hd) L\n    (Nat.le_refl L)\n  have he : ∀ i, i < L + 1 → extended (columnSum d L) L i ≤ 9 := by\n    intro i hi\n    unfold extended\n    split\n    · exact output_bounded _ _\n    · omega\n  rw [step_value d L hd hlead, ← value_extended, digitSum_value _ _ he,\n    wordSum_extended, digitSum_value d L hd]\n  rw [← wordSum_columns d L]\n  exact wordSum_output _ _\n\n/-- In the low-column predecessor branch all actual carries vanish. -/\ntheorem carryCount_zero_of_small (d : Nat → Nat) (L : Nat)\n    (hsmall : ∀ i, i < L → columnSum d L i ≤ 9) :\n    carryCount (columnSum d L) L = 0 := by\n  obtain ⟨hz, _⟩ := DecimalCarry.small_digit_sums_give_palindrome\n    L (columnSum d L) (carry (columnSum d L)) (output (columnSum d L))\n    (columnSum_symmetric d L) hsmall\n    (fun i _ => column_equation _ i) rfl\n  unfold carryCount\n  calc\n    wordSum (fun i => carry (columnSum d L) (i + 1)) L =\n        wordSum (fun _ => 0) L := wordSum_congr _ _ L (fun i hi => hz _ (by omega))\n    _ = 0 := wordSum_zero L\n\n/-- In the exceptional palindrome branch each column sum is eleven\ntimes its actual outgoing carry. -/\ntheorem columns_eq_eleven_carry (d : Nat → Nat) (L : Nat)\n    (hd : ∀ i, i < L → d i ≤ 9)\n    (hvalues : ∀ i, i < L → columnSum d L i = 0 ∨ columnSum d L i = 11) :\n    ∀ i, i < L → columnSum d L i = 11 * carry (columnSum d L) (i + 1) := by\n  intro i hi\n  have hv := hvalues i hi\n  have hc := carry_bounded (columnSum d L) L (columnSum_bounded d L hd) i\n    (by omega)\n  have ho := output_bounded (columnSum d L) i\n  have ha := column_equation (columnSum d L) i\n  omega\n\n/-- Sharp necessary digit-sum alternatives for every positive actual input.\nThe disjunction is necessary, not a sufficient palindrome test. -/\ntheorem palindrome_step_digitSum (n : Nat) (hn : 0 < n)\n    (hp : Palindrome (step n)) :\n    digitSum (step n) = 2 * digitSum n ∨\n      11 * digitSum (step n) = 4 * digitSum n := by\n  obtain ⟨d, L, hL, hd, hlead, hv⟩ := canonical_exists n hn\n  subst n\n  have hb := digitSum_step_balance d L hd (Or.inr hlead)\n  rcases (step_palindrome_iff d L hL hd hlead).mp hp with hsmall | hspecial\n  · left\n    rw [carryCount_zero_of_small d L hsmall] at hb\n    simpa using hb\n  · right\n    have hlocal := columns_eq_eleven_carry d L hd hspecial.2\n    have hsum : wordSum (columnSum d L) L = 11 * carryCount (columnSum d L) L := by\n      calc\n        wordSum (columnSum d L) L =\n            wordSum (fun i => 11 * carry (columnSum d L) (i + 1)) L :=\n          wordSum_congr _ _ L hlocal\n        _ = 11 * carryCount (columnSum d L) L := wordSum_mul _ _ _\n    rw [wordSum_columns, ← digitSum_value d L hd] at hsum\n    omega\n\n/-- Zero also obeys the same alternatives; no positivity assumption is\nneeded for the sharp necessary transition itself. -/\ntheorem palindrome_step_digitSum_all (n : Nat)\n    (hp : Palindrome (step n)) :\n    digitSum (step n) = 2 * digitSum n ∨\n      11 * digitSum (step n) = 4 * digitSum n := by\n  by_cases hn : n = 0\n  · subst n\n    left\n    simp [step, reverse10, reverseFuel, digitSum_zero]\n  · exact palindrome_step_digitSum n (by omega) hp\n\n/-- A positive reverse-and-add step preserving digit sum has a\nnonpalindromic output. -/\ntheorem nonpalindrome_of_digitSum_preserved (n : Nat) (hn : 0 < n)\n    (hs : digitSum (step n) = digitSum n) : ¬ Palindrome (step n) := by\n  intro hp\n  have hpos := digitSum_positive n hn\n  rcases palindrome_step_digitSum n hn hp with h | h <;> omega\n\n/-- A positive all-time constant-digit-sum orbit yields a Lychrel witness\nat its first output. The invariant remains an explicit hypothesis. -/\ntheorem step_isLychrel_of_constant_digitSum (n : Nat) (hn : 0 < n)\n    (hs : ∀ k, digitSum (orbit n k) = digitSum n) : IsLychrel (step n) := by\n  intro k\n  rw [orbit_from_step]\n  apply nonpalindrome_of_digitSum_preserved (orbit n k) (orbit_positive n hn k)\n  change digitSum (orbit n (k + 1)) = digitSum (orbit n k)\n  rw [hs, hs]\n\n/-- Including a nonpalindromic starting value yields the time-zero version. -/\ntheorem isLychrel_of_constant_digitSum (n : Nat) (hn : 0 < n)\n    (hzero : ¬ Palindrome n)\n    (hs : ∀ k, digitSum (orbit n k) = digitSum n) : IsLychrel n := by\n  intro k\n  cases k with\n  | zero => exact hzero\n  | succ k =>\n    have h := step_isLychrel_of_constant_digitSum n hn hs k\n    rwa [orbit_from_step] at h\n\n/-- This is a conditional extraction theorem, not an existence assertion. -/\ntheorem existence_of_constant_digitSum_orbit\n    (h : ∃ n, 0 < n ∧ ∀ k, digitSum (orbit n k) = digitSum n) :\n    DecimalLychrelExistence := by\n  obtain ⟨n, hn, hs⟩ := h\n  exact ⟨step n, step_isLychrel_of_constant_digitSum n hn hs⟩\n\nset_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\n/-- The doubling alternative is attained by an actual palindrome output. -/\ntheorem doubling_ratio_attained :\n    step 12 = 33 ∧ Palindrome (step 12) ∧\n      digitSum 12 = 3 ∧ digitSum (step 12) = 6 := by\n  have hs : step 12 = 33 := by decide\n  refine ⟨hs, ?_, ?_, ?_⟩\n  · rw [hs]; decide\n  · simp [digitSum]\n  · rw [hs]; simp [digitSum]\n\nset_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\n/-- The four-elevenths alternative is also attained, so the exceptional\nbranch cannot be omitted or replaced by strict digit-sum growth. -/\ntheorem exceptional_ratio_attained :\n    step 605 = 1111 ∧ Palindrome (step 605) ∧\n      digitSum 605 = 11 ∧ digitSum (step 605) = 4 := by\n  have hs : step 605 = 1111 := by decide\n  refine ⟨hs, ?_, ?_, ?_⟩\n  · rw [hs]; decide\n  · simp [digitSum]\n  · rw [hs]; simp [digitSum]\n\nset_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\n/-- The scalar disjunction is only a necessary test: its exceptional\nequality can hold even when the actual output is not a palindrome. -/\ntheorem exceptional_ratio_not_sufficient :\n    step 119 = 1030 ∧ ¬ Palindrome (step 119) ∧\n      11 * digitSum (step 119) = 4 * digitSum 119 := by\n  have hs : step 119 = 1030 := by decide\n  refine ⟨hs, ?_, ?_⟩\n  · rw [hs]; decide\n  · rw [hs]; simp [digitSum]\n\n#print axioms digitSum_value\n#print axioms digitSum_positive\n#print axioms digitSum_step_balance\n#print axioms palindrome_step_digitSum\n#print axioms palindrome_step_digitSum_all\n#print axioms nonpalindrome_of_digitSum_preserved\n#print axioms step_isLychrel_of_constant_digitSum\n#print axioms isLychrel_of_constant_digitSum\n#print axioms existence_of_constant_digitSum_orbit\n#print axioms doubling_ratio_attained\n#print axioms exceptional_ratio_attained\n#print axioms exceptional_ratio_not_sufficient\n\nend DecimalMass\n\n\n/- Source module: ZeroGap.lean -/\n\n/-!\n# A bound on zero gaps is preserved by actual decimal reverse-and-add\n\nThe update here is `FoldedDecimal.nextColumns`, including its actual final\ncarry and width. No orbit hypothesis or finite search is used.\n-/\n\nnamespace DecimalZeroGap\n\nopen DecimalDigits FoldedDecimal DecimalMass\n\n/-- Every nonempty interval of zero coefficients has length at most `K`. -/\ndef ZeroBound (q : Nat → Nat) (L K : Nat) : Prop :=\n  ∀ a k, 0 < k → a + k ≤ L →\n    (∀ i, a ≤ i → i < a + k → q i = 0) → k ≤ K\n\n/-- The input word itself always supplies an initial zero-gap bound. -/\ntheorem zeroBound_length (q : Nat → Nat) (L : Nat) : ZeroBound q L L := by\n  intro a k _ hk _\n  omega\n\n/-- Reflection of the actual carries, indexed at column boundaries. -/\ndef backCarry (q : Nat → Nat) (L i : Nat) : Nat := carry q (L - i)\n\n/-- Reflection of the actual output digits. -/\ndef backOutput (q : Nat → Nat) (L i : Nat) : Nat := output q (L - 1 - i)\n\ntheorem back_column_equation (q : Nat → Nat) (L i : Nat)\n    (hs : ∀ j, j < L → q j = q (L - 1 - j)) (hi : i < L) :\n    backOutput q L i + 10 * backCarry q L i = q i + backCarry q L (i + 1) := by\n  have he := column_equation q (L - 1 - i)\n  have h₁ : L - 1 - i + 1 = L - i := by omega\n  have h₂ : L - (i + 1) = L - 1 - i := by omega\n  simpa only [backOutput, backCarry, h₁, h₂, ← hs i hi] using he\n\ntheorem backCarry_bounded (q : Nat → Nat) (L i : Nat)\n    (hq : ∀ j, j < L → q j ≤ 18) : backCarry q L i ≤ 1 := by\n  exact carry_bounded q L hq (L - i) (by omega)\n\n/-- Simultaneous zero digits interchange the two binary carry states. -/\ntheorem simultaneous_zero_carries (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i < L)\n    (hr : output q i = 0) (hu : backOutput q L i = 0) :\n    carry q (i + 1) = backCarry q L i ∧\n      carry q i = backCarry q L (i + 1) := by\n  have hf := column_equation q i\n  have hb := back_column_equation q L i ha.2.2.2.1 hi\n  have hci := carry_bounded q L ha.2.2.1 i (by omega)\n  have hcn := carry_bounded q L ha.2.2.1 (i + 1) (by omega)\n  have hbi := backCarry_bounded q L i ha.2.2.1\n  have hbn := backCarry_bounded q L (i + 1) ha.2.2.1\n  omega\n\n/-- Two adjacent simultaneous zero digits have identical old coefficients,\nwhich must be zero or nine. An isolated simultaneous zero is insufficient. -/\ntheorem adjacent_zero_columns (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i + 1 < L)\n    (hr : output q i = 0) (hu : backOutput q L i = 0)\n    (hrn : output q (i + 1) = 0) (hun : backOutput q L (i + 1) = 0) :\n    q i = q (i + 1) ∧ (q i = 0 ∨ q i = 9) := by\n  have h₁ := simultaneous_zero_carries q L i ha (by omega) hr hu\n  have h₂ := simultaneous_zero_carries q L (i + 1) ha hi hrn hun\n  have he₁ := column_equation q i\n  have he₂ := column_equation q (i + 1)\n  have hci := carry_bounded q L ha.2.2.1 i (by omega)\n  have hcn := carry_bounded q L ha.2.2.1 (i + 1) (by omega)\n  omega\n\n/-- A simultaneous zero interval of length at least two is entirely zero\nor entirely nine in the old pair-sum word. -/\ntheorem simultaneous_zero_interval (q : Nat → Nat) (L a k : Nat)\n    (ha : Admissible L q) (hk : 2 ≤ k) (hbound : a + k ≤ L)\n    (hz : ∀ i, a ≤ i → i < a + k → output q i = 0 ∧ backOutput q L i = 0) :\n    (∀ i, a ≤ i → i < a + k → q i = 0) ∨\n      (∀ i, a ≤ i → i < a + k → q i = 9) := by\n  have hadj : ∀ i, a ≤ i → i + 1 < a + k →\n      q i = q (i + 1) ∧ (q i = 0 ∨ q i = 9) := by\n    intro i hia hik\n    have h₁ := hz i hia (by omega)\n    have h₂ := hz (i + 1) (by omega) hik\n    exact adjacent_zero_columns q L i ha (by omega) h₁.1 h₁.2 h₂.1 h₂.2\n  have heq : ∀ j, j < k → q (a + j) = q a := by\n    intro j\n    induction j with\n    | zero => intro _; simp\n    | succ j ih =>\n      intro hj\n      have he := (hadj (a + j) (by omega) (by omega)).1\n      have hp := ih (by omega)\n      simpa only [Nat.add_assoc] using he.symm.trans hp\n  rcases (hadj a (by omega) (by omega)).2 with hzero | hnine\n  · left\n    intro i hia hik\n    have he := heq (i - a) (by omega)\n    have hind : a + (i - a) = i := by omega\n    rw [hind] at he\n    exact he.trans hzero\n  · right\n    intro i hia hik\n    have he := heq (i - a) (by omega)\n    have hind : a + (i - a) = i := by omega\n    rw [hind] at he\n    exact he.trans hnine\n\n\ntheorem wordSum_mono_length (q : Nat → Nat) (a b : Nat) (hab : a ≤ b) :\n    wordSum q a ≤ wordSum q b := by\n  induction b generalizing a with\n  | zero =>\n    have ha : a = 0 := by omega\n    subst a\n    exact Nat.le_refl _\n  | succ b ih =>\n    by_cases h : a ≤ b\n    · have he := ih a h\n      simp only [wordSum]\n      omega\n    · have he : a = b + 1 := by omega\n      subst a\n      exact Nat.le_refl _\n\n/-- Every interval of positive coefficients costs at least its length. -/\ntheorem interval_length_le_mass (q : Nat → Nat) (L a k : Nat)\n    (hbound : a + k ≤ L)\n    (hpos : ∀ i, a ≤ i → i < a + k → 0 < q i) :\n    k ≤ wordSum q L := by\n  have hp : k ≤ wordSum q (a + k) := by\n    induction k with\n    | zero => omega\n    | succ k ih =>\n      have hb : a + k ≤ L := by omega\n      have hi := ih hb (fun i hia hik => hpos i hia (by omega))\n      have hlast := hpos (a + k) (by omega) (by omega)\n      simpa only [Nat.add_assoc, wordSum] using (by omega : k + 1 ≤ wordSum q (a + k) + q (a + k))\n  exact Nat.le_trans hp (wordSum_mono_length q (a + k) L hbound)\n\n/-- Without overflow a new zero is precisely a simultaneous old output zero. -/\ntheorem next_zero_no_overflow (q : Nat → Nat) (L i : Nat)\n    (hc : carry q L = 0) (hz : nextColumns q L i = 0) :\n    output q i = 0 ∧ backOutput q L i = 0 := by\n  simpa only [nextColumns, hc, if_true, columnSum, reflected, backOutput,\n    Nat.add_eq_zero_iff] using hz\n\n/-- Every zero in an overflowing next word is strictly internal; its two\nvanishing output digits have the one-column shifted alignment. -/\ntheorem next_zero_overflow (q : Nat → Nat) (L i : Nat)\n    (hL : 0 < L) (hc : carry q L = 1) (hi : i < L + 1)\n    (hz : nextColumns q L i = 0) :\n    0 < i ∧ i < L ∧ output q i = 0 ∧ backOutput q L (i - 1) = 0 := by\n  have hzero : i ≠ 0 := by\n    intro he\n    subst i\n    simp [nextColumns, hc, columnSum, reflected, extended, hL] at hz\n  have hlast : i ≠ L := by\n    intro he\n    subst i\n    simp [nextColumns, hc, columnSum, reflected, extended, hL] at hz\n  have hil : i < L := by omega\n  have hmir : L - i < L := by omega\n  have hind : L - 1 - (i - 1) = L - i := by omega\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel, extended, hil, hmir, if_true] at hz\n  refine ⟨by omega, hil, by omega, ?_⟩\n  simp only [backOutput, hind]\n  omega\n\n/-- A zero input column with two zero output digits has four zero carries. -/\ntheorem zero_column_carries (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i < L)\n    (hq : q i = 0) (hr : output q i = 0) (hu : backOutput q L i = 0) :\n    carry q i = 0 ∧ carry q (i + 1) = 0 ∧\n      backCarry q L i = 0 ∧ backCarry q L (i + 1) = 0 := by\n  have hs := simultaneous_zero_carries q L i ha hi hr hu\n  have he := column_equation q i\n  have hb := carry_bounded q L ha.2.2.1 i (by omega)\n  omega\n\n/-- In the overflowing alignment, an all-zero core extends by one old\nzero column at each end. This prevents merging unrelated old gaps. -/\ntheorem zero_core_extends (q : Nat → Nat) (L a k : Nat)\n    (ha : Admissible L q) (ha0 : 0 < a) (hk : 0 < k) (hbound : a + k < L)\n    (hcore : ∀ i, a ≤ i → i < a + k → q i = 0)\n    (hz : ∀ i, a ≤ i → i < a + k → output q i = 0 ∧ backOutput q L i = 0)\n    (hleft : backOutput q L (a - 1) = 0) (hright : output q (a + k) = 0) :\n    ∀ i, a - 1 ≤ i → i < a + k + 1 → q i = 0 := by\n  have hca := zero_column_carries q L a ha (by omega)\n    (hcore a (by omega) (by omega))\n    (hz a (by omega) (by omega)).1 (hz a (by omega) (by omega)).2\n  have hcb := zero_column_carries q L (a + k - 1) ha (by omega)\n    (hcore (a + k - 1) (by omega) (by omega))\n    (hz (a + k - 1) (by omega) (by omega)).1\n    (hz (a + k - 1) (by omega) (by omega)).2\n  have hlind : a - 1 + 1 = a := by omega\n  have hrind : a + k - 1 + 1 = a + k := by omega\n  rw [hrind] at hcb\n  have hql : q (a - 1) = 0 := by\n    have hf := column_equation q (a - 1)\n    have hb := back_column_equation q L (a - 1) ha.2.2.2.1 (by omega)\n    have hd := output_bounded q (a - 1)\n    rw [hlind] at hf hb\n    omega\n  have hqr : q (a + k) = 0 := by\n    have hf := column_equation q (a + k)\n    have hb := back_column_equation q L (a + k) ha.2.2.2.1 hbound\n    have hd : backOutput q L (a + k) ≤ 9 := output_bounded q _\n    omega\n  intro i hia hik\n  by_cases hi₁ : i = a - 1\n  · exact hi₁ ▸ hql\n  by_cases hi₂ : i = a + k\n  · exact hi₂ ▸ hqr\n  exact hcore i (by omega) (by omega)\n\n\n/-- A uniform input mass bound and an initial zero-gap bound propagate\nthrough the actual overflow-dependent pair-sum update. The deliberately\ncoarse condition `M + 2 ≤ K` handles every short-run exception. -/\ntheorem zeroBound_next (q : Nat → Nat) (L M K : Nat)\n    (ha : Admissible L q) (hm : wordSum q L ≤ M)\n    (hz : ZeroBound q L K) (hK : M + 2 ≤ K) :\n    ZeroBound (nextColumns q L) (nextWidth q L) K := by\n  intro a k hk hbound hzero\n  by_cases hshort : k ≤ K\n  · exact hshort\n  have hlong : 3 ≤ k := by omega\n  by_cases hc : carry q L = 0\n  · have hb : a + k ≤ L := by simpa only [nextWidth, hc, if_true] using hbound\n    have hboth : ∀ i, a ≤ i → i < a + k →\n        output q i = 0 ∧ backOutput q L i = 0 := by\n      intro i hia hik\n      exact next_zero_no_overflow q L i hc (hzero i hia hik)\n    rcases simultaneous_zero_interval q L a k ha (by omega) hb hboth with ho | hn\n    · exact hz a k hk hb ho\n    · have hmass := interval_length_le_mass q L a k hb\n        (fun i hia hik => by rw [hn i hia hik]; decide)\n      omega\n  · have hcb := carry_bounded q L ha.2.2.1 L (by omega)\n    have hc1 : carry q L = 1 := by omega\n    have hb : a + k ≤ L + 1 := by\n      simpa only [nextWidth, hc, if_false] using hbound\n    have hout : ∀ i, a ≤ i → i < a + k →\n        0 < i ∧ i < L ∧ output q i = 0 ∧ backOutput q L (i - 1) = 0 := by\n      intro i hia hik\n      exact next_zero_overflow q L i ha.1 hc1 (by omega) (hzero i hia hik)\n    have hfirst := hout a (by omega) (by omega)\n    have hlast := hout (a + k - 1) (by omega) (by omega)\n    have ha0 : 0 < a := hfirst.1\n    have hbk : a + k ≤ L := by omega\n    have hcore : ∀ i, a ≤ i → i < a + (k - 1) →\n        output q i = 0 ∧ backOutput q L i = 0 := by\n      intro i hia hik\n      have hr := (hout i hia (by omega)).2.2.1\n      have hu := (hout (i + 1) (by omega) (by omega)).2.2.2\n      exact ⟨hr, by simpa only [Nat.add_sub_cancel] using hu⟩\n    rcases simultaneous_zero_interval q L a (k - 1) ha (by omega) (by omega) hcore\n      with ho | hn\n    · have hright : output q (a + (k - 1)) = 0 :=\n        (hout (a + (k - 1)) (by omega) (by omega)).2.2.1\n      have hext := zero_core_extends q L a (k - 1) ha ha0 (by omega)\n        (by omega) ho hcore hfirst.2.2.2 hright\n      have hold : k + 1 ≤ K := hz (a - 1) (k + 1) (by omega) (by omega)\n        (fun i hia hik => hext i hia (by omega))\n      omega\n    · have hmass := interval_length_le_mass q L a (k - 1) (by omega)\n        (fun i hia hik => by rw [hn i hia hik]; decide)\n      omega\n\n#print axioms simultaneous_zero_interval\n#print axioms zero_core_extends\n#print axioms zeroBound_next\n\nend DecimalZeroGap\n\n\n/- Source module: UnboundedMass.lean -/\n\n/-!\n# Unbounded digit sums in every positive decimal reverse-and-add orbit\n\nThe combinatorial estimate says that bounded mass and a uniform bound on\nzero runs force a finite word to have bounded length. Combined with exact\nzero-run propagation and the existing quantitative width growth theorem,\nthis rules out bounded digit sums along any positive orbit.\n-/\n\nnamespace DecimalUnboundedMass\n\nopen DecimalDigits DecimalMass FoldedDecimal OverflowCarryNormalization\n  CarryHistory Lychrel196\n\n/-- Splitting an unweighted finite word sum at any position. -/\ntheorem wordSum_split (q : Nat → Nat) (a k : Nat) :\n    wordSum q (a + k) =\n      wordSum q a + wordSum (fun i => q (a + i)) k := by\n  induction k with\n  | zero => simp [wordSum]\n  | succ k ih =>\n    change wordSum q (a + k) + q (a + k) =\n      wordSum q a + (wordSum (fun i => q (a + i)) k + q (a + k))\n    rw [ih]\n    omega\n\n/-- A finite word with no zero run longer than `K` has length at most\n`(mass + 1) * (K + 1)`. Endpoint assumptions are unnecessary. -/\ntheorem length_le_of_zero_runs (q : Nat → Nat) (L K : Nat)\n    (hz : ∀ a k, 0 < k → a + k ≤ L →\n      (∀ i, a ≤ i → i < a + k → q i = 0) → k ≤ K) :\n    L ≤ (wordSum q L + 1) * (K + 1) := by\n  induction L using Nat.strongRecOn generalizing q with\n  | ind L ih =>\n    by_cases hshort : L ≤ K\n    · have hm := Nat.mul_le_mul_right (K + 1)\n        (show 1 ≤ wordSum q L + 1 by omega)\n      simp only [Nat.one_mul] at hm\n      omega\n    · have hnonzero : ∃ i, i ≤ K ∧ 0 < q i := by\n        apply Classical.byContradiction\n        intro hn\n        have hzprefix : ∀ i, 0 ≤ i → i < 0 + (K + 1) → q i = 0 := by\n          intro i _ hi\n          have hnot : ¬ 0 < q i := by\n            intro hpos\n            exact hn ⟨i, by omega, hpos⟩\n          omega\n        have hbad := hz 0 (K + 1) (by omega) (by omega) hzprefix\n        omega\n      obtain ⟨i, hi, hqi⟩ := hnonzero\n      let a := i + 1\n      let R := L - a\n      have ha : 0 < a := by dsimp [a]; omega\n      have haL : a ≤ L := by dsimp [a]; omega\n      have hR : R < L := by dsimp [R]; omega\n      have hsplit : a + R = L := by dsimp [R]; omega\n      have htail : ∀ b k, 0 < k → b + k ≤ R →\n          (∀ j, b ≤ j → j < b + k → (fun x => q (a + x)) j = 0) →\n          k ≤ K := by\n        intro b k hk hbk hzero\n        apply hz (a + b) k hk (by omega)\n        intro j hjlo hjhi\n        have heq : a + (j - a) = j := by omega\n        have hh := hzero (j - a) (by omega) (by omega)\n        simpa only [heq] using hh\n      have hbound := ih R hR (fun j => q (a + j)) htail\n      have hmass : wordSum (fun j => q (a + j)) R + 1 ≤ wordSum q L := by\n        have hs := wordSum_split q a R\n        rw [hsplit] at hs\n        have hp : wordSum q a = wordSum q i + q i := by rfl\n        omega\n      have hmul := Nat.mul_le_mul_right (K + 1) hmass\n      have halim : a ≤ K + 1 := by dsimp [a]; omega\n      rw [Nat.add_mul, Nat.one_mul]\n      omega\n\n/-- The mass of each exact pair-sum state is twice the ordinary decimal\ndigit sum of the actual numeric iterate. -/\ntheorem iterPairs_wordSum (n : Nat) (d q : Nat → Nat) (L t : Nat)\n    (hc : Canonical n d L)\n    (hr : ∀ i, i < L → columnSum d L i = q i) :\n    wordSum (iterPairs q L t).2 (iterPairs q L t).1 =\n      2 * digitSum (orbit n t) := by\n  obtain ⟨e, he, hrep⟩ := iterPairs_representation n d q L t hc hr\n  calc\n    wordSum (iterPairs q L t).2 (iterPairs q L t).1 =\n        wordSum (columnSum e (iterPairs q L t).1) (iterPairs q L t).1 :=\n      (wordSum_congr _ _ _ hrep).symm\n    _ = 2 * wordSum e (iterPairs q L t).1 := wordSum_columns _ _\n    _ = 2 * digitSum (orbit n t) := by\n      rw [← digitSum_value e _ he.2.1, he.2.2.2]\n\n/-- A bounded mass sharpens the purely combinatorial length estimate. -/\ntheorem length_le_of_mass_zero_runs (q : Nat → Nat) (L M K : Nat)\n    (hm : wordSum q L ≤ M)\n    (hz : ∀ a k, 0 < k → a + k ≤ L →\n      (∀ i, a ≤ i → i < a + k → q i = 0) → k ≤ K) :\n    L ≤ (M + 1) * (K + 1) := by\n  apply Nat.le_trans (length_le_of_zero_runs q L K hz)\n  exact Nat.mul_le_mul_right (K + 1) (by omega)\n\n/-- The already established growth theorem excludes a uniform width\nbound on an exact admissible pair-sum orbit. -/\ntheorem iterPairs_width_unbounded (q : Nat → Nat) (L H : Nat)\n    (ha : Admissible L q) : ∃ t, H < (iterPairs q L t).1 := by\n  refine ⟨4 * H + 5, ?_⟩\n  have hg := DecimalWidthGrowth.width_lower_bound q L (4 * H + 5) ha\n  omega\n\n/-- The last argument is the local zero-run propagation theorem. This\nauxiliary statement isolates the numeric connection and iteration. -/\ntheorem digitSum_unbounded_of_zero_run_propagation\n    (hnext : ∀ (q : Nat → Nat) (L M K : Nat),\n      Admissible L q → wordSum q L ≤ M →\n      (∀ a k, 0 < k → a + k ≤ L →\n        (∀ i, a ≤ i → i < a + k → q i = 0) → k ≤ K) →\n      M + 2 ≤ K →\n      (∀ a k, 0 < k → a + k ≤ nextWidth q L →\n        (∀ i, a ≤ i → i < a + k → nextColumns q L i = 0) → k ≤ K))\n    (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, B < digitSum (orbit n t) := by\n  apply Classical.byContradiction\n  intro hnone\n  have hs : ∀ t, digitSum (orbit n t) ≤ B := by\n    intro t\n    have hnot : ¬ B < digitSum (orbit n t) := by\n      intro hgt\n      exact hnone ⟨t, hgt⟩\n    omega\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  let q := columnSum d L\n  let K := max L (2 * B + 2)\n  let H := (2 * B + 1) * (K + 1)\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n d L hc\n  have hK : 2 * B + 2 ≤ K := Nat.le_max_right _ _\n  have hLK : L ≤ K := Nat.le_max_left _ _\n  have hm : ∀ t, wordSum (iterPairs q L t).2 (iterPairs q L t).1 ≤ 2 * B := by\n    intro t\n    rw [iterPairs_wordSum n d q L t hc (fun _ _ => rfl)]\n    exact Nat.mul_le_mul_left 2 (hs t)\n  have hz : ∀ t a k, 0 < k → a + k ≤ (iterPairs q L t).1 →\n      (∀ i, a ≤ i → i < a + k → (iterPairs q L t).2 i = 0) → k ≤ K := by\n    intro t\n    induction t with\n    | zero =>\n      intro a k _ hlen _\n      change a + k ≤ L at hlen\n      omega\n    | succ t ih =>\n      exact hnext (iterPairs q L t).2 (iterPairs q L t).1 (2 * B) K\n        (iterPairs_admissible q L t ha) (hm t) ih hK\n  have hw : ∀ t, (iterPairs q L t).1 ≤ H := by\n    intro t\n    exact length_le_of_mass_zero_runs (iterPairs q L t).2\n      (iterPairs q L t).1 (2 * B) K (hm t) (hz t)\n  obtain ⟨t, ht⟩ := iterPairs_width_unbounded q L H ha\n  have hb := hw t\n  omega\n\n/-- Every positive decimal reverse-and-add orbit has unbounded ordinary\ndigit sums. This is unconditional and concerns the actual numeric orbit. -/\ntheorem digitSum_unbounded (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, B < digitSum (orbit n t) :=\n  digitSum_unbounded_of_zero_run_propagation DecimalZeroGap.zeroBound_next n hn B\n\n/-- In particular, a positive reverse-and-add orbit cannot have constant\ndigit sum at every time. -/\ntheorem not_constant_digitSum (n : Nat) (hn : 0 < n) :\n    ¬ (∀ t, digitSum (orbit n t) = digitSum n) := by\n  intro hconstant\n  obtain ⟨t, ht⟩ := digitSum_unbounded n hn (digitSum n)\n  rw [hconstant t] at ht\n  omega\n\n#print axioms length_le_of_zero_runs\n#print axioms iterPairs_wordSum\n#print axioms digitSum_unbounded\n#print axioms not_constant_digitSum\n\nend DecimalUnboundedMass\n\n\n/- Source module: MassConsequences.lean -/\n\nnamespace DecimalUnboundedMass\n\nopen DecimalMass DecimalDigits Lychrel196\n\n/-- The digit sums exceed any bound arbitrarily late in every positive\nordinary decimal reverse-and-add orbit. -/\ntheorem digitSum_unbounded_after (n : Nat) (hn : 0 < n) (B start : Nat) :\n    ∃ t, start ≤ t ∧ B < digitSum (orbit n t) := by\n  obtain ⟨k, hk⟩ := digitSum_unbounded (orbit n start)\n    (orbit_positive n hn start) B\n  refine ⟨start + k, by omega, ?_⟩\n  rw [LychrelCertificates.orbit_add]\n  exact hk\n\n/-- No positive orbit can eventually remain below a fixed digit-sum bound. -/\ntheorem not_eventually_bounded_digitSum (n : Nat) (hn : 0 < n) :\n    ¬ ∃ start B, ∀ t, start ≤ t → digitSum (orbit n t) ≤ B := by\n  rintro ⟨start, B, hb⟩\n  obtain ⟨t, ht, hgt⟩ := digitSum_unbounded_after n hn B start\n  have hle := hb t ht\n  omega\n\n/-- A genuine all-time statement about 196, independent of whether its\norbit ever reaches a palindrome. -/\ntheorem digitSum_196_unbounded_after (B start : Nat) :\n    ∃ t, start ≤ t ∧ B < digitSum (orbit 196 t) :=\n  digitSum_unbounded_after 196 (by decide) B start\n\n#print axioms digitSum_unbounded_after\n#print axioms not_eventually_bounded_digitSum\n#print axioms digitSum_196_unbounded_after\n\nend DecimalUnboundedMass\n\n\n/- Source module: QuantitativeMass.lean -/\n\n/-!\n# Effective digit-sum escape and running-maximum bounds\n\nThis continuation uses only Lean 4.19 and Std. It supplies a computable\ndecimal length, an explicit finite-time escape bound for the ordinary\ndecimal reverse-and-add orbit, and an exact inequality for its running\nmaximum digit sum. All carry propagation and numeric representation\nhypotheses are discharged using the imported theorems.\n-/\n\nnamespace DecimalQuantitativeMass\n\nopen DecimalDigits DecimalMass FoldedDecimal OverflowCarryNormalization\n  CarryHistory Lychrel196 DecimalZeroGap DecimalUnboundedMass\n\n/-- Canonical decimal length; zero has length zero. -/\ndef decimalLength (n : Nat) : Nat :=\n  if h : n = 0 then 0 else decimalLength (n / 10) + 1\ntermination_by n\ndecreasing_by\n  exact Nat.div_lt_self (Nat.pos_of_ne_zero h) (by decide)\n\ntheorem decimalLength_zero : decimalLength 0 = 0 := by\n  rw [decimalLength]\n  simp\n\n/-- The ordinary division algorithm counts the length of every decimal\nrepresentation whose leading digit is nonzero. -/\ntheorem decimalLength_value (d : Nat → Nat) (L : Nat)\n    (hd : ∀ i, i < L → d i ≤ 9)\n    (hlead : L = 0 ∨ 0 < d (L - 1)) :\n    decimalLength (value d L) = L := by\n  induction L generalizing d with\n  | zero => exact decimalLength_zero\n  | succ L ih =>\n    have hlead' : 0 < d L := by simpa using hlead\n    have hp : 0 < value d (L + 1) :=\n      value_positive d (L + 1) (by omega) (by simpa using hlead')\n    have hd0 := hd 0 (by omega)\n    have hdiv : value d (L + 1) / 10 = value (fun i => d (i + 1)) L := by\n      rw [value_shift]\n      omega\n    have htail : L = 0 ∨ 0 < (fun i => d (i + 1)) (L - 1) := by\n      by_cases hL : L = 0\n      · exact Or.inl hL\n      · right\n        have heq : L - 1 + 1 = L := by omega\n        simpa only [heq] using hlead'\n    rw [decimalLength]\n    simp only [Nat.ne_of_gt hp, ↓reduceDIte]\n    rw [hdiv, ih (fun i => d (i + 1)) (fun i hi => hd (i + 1) (by omega)) htail]\n\ntheorem decimalLength_of_canonical (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : decimalLength n = L := by\n  rw [← hc.2.2.2]\n  exact decimalLength_value d L hc.2.1 (Or.inr hc.2.2.1)\n\n/-- Uniform zero-run budget for a digit-sum ceiling `B`. -/\ndef gapBound (L B : Nat) : Nat := max L (2 * B + 2)\n\n/-- A coarse width bound whenever all digit sums remain at most `B`. -/\ndef widthBound (L B : Nat) : Nat := (2 * B + 1) * (gapBound L B + 1)\n\n/-- The guaranteed digit-sum escape horizon, retaining the initial width. -/\ndef escapeBound (L B : Nat) : Nat := 4 * (widthBound L B - L) + 5\n\ntheorem initial_le_widthBound (L B : Nat) : L ≤ widthBound L B := by\n  have hgap : L ≤ gapBound L B := Nat.le_max_left _ _\n  have hm := Nat.mul_le_mul_right (gapBound L B + 1)\n    (show 1 ≤ 2 * B + 1 by omega)\n  simp only [Nat.one_mul] at hm\n  unfold widthBound\n  omega\n\n/-- A digit-sum bound through a finite horizon gives the same uniform\nwidth bound at every time up to that horizon. -/\ntheorem bounded_prefix_width (n : Nat) (d : Nat → Nat) (L B N : Nat)\n    (hc : Canonical n d L)\n    (hs : ∀ t, t ≤ N → digitSum (orbit n t) ≤ B) :\n    ∀ t, t ≤ N → (iterPairs (columnSum d L) L t).1 ≤ widthBound L B := by\n  let q := columnSum d L\n  let K := gapBound L B\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n d L hc\n  have hK : 2 * B + 2 ≤ K := Nat.le_max_right _ _\n  have hLK : L ≤ K := Nat.le_max_left _ _\n  have hm : ∀ t, t ≤ N →\n      wordSum (iterPairs q L t).2 (iterPairs q L t).1 ≤ 2 * B := by\n    intro t ht\n    rw [iterPairs_wordSum n d q L t hc (fun _ _ => rfl)]\n    exact Nat.mul_le_mul_left 2 (hs t ht)\n  have hz : ∀ t, t ≤ N → ZeroBound (iterPairs q L t).2 (iterPairs q L t).1 K := by\n    intro t\n    induction t with\n    | zero =>\n      intro _ a k _ hlen _\n      change a + k ≤ L at hlen\n      omega\n    | succ t ih =>\n      intro ht\n      exact zeroBound_next (iterPairs q L t).2 (iterPairs q L t).1 (2 * B) K\n        (iterPairs_admissible q L t ha) (hm t (by omega)) (ih (by omega)) hK\n  intro t ht\n  exact length_le_of_mass_zero_runs (iterPairs q L t).2\n    (iterPairs q L t).1 (2 * B) K (hm t ht) (hz t ht)\n\n/-- A finite digit-sum ceiling constrains the elapsed time. -/\ntheorem bounded_prefix_time (n : Nat) (d : Nat → Nat) (L B N : Nat)\n    (hc : Canonical n d L)\n    (hs : ∀ t, t ≤ N → digitSum (orbit n t) ≤ B) :\n    N + 4 * L ≤ 4 * widthBound L B + 4 := by\n  have ha := NormalizationBridge.canonical_admissible n d L hc\n  have hg := DecimalWidthGrowth.width_lower_bound (columnSum d L) L N ha\n  have hw := bounded_prefix_width n d L B N hc hs N (Nat.le_refl N)\n  omega\n\n/-- Explicit escape for every canonical positive input. No initial\ndigit-sum bound is needed: if it already exceeds `B`, time zero works. -/\ntheorem digitSum_escape_of_canonical (n : Nat) (d : Nat → Nat) (L B : Nat)\n    (hc : Canonical n d L) :\n    ∃ t, t ≤ escapeBound L B ∧ B < digitSum (orbit n t) := by\n  apply Classical.byContradiction\n  intro hnone\n  have hs : ∀ t, t ≤ escapeBound L B → digitSum (orbit n t) ≤ B := by\n    intro t ht\n    have hnot : ¬ B < digitSum (orbit n t) := by\n      intro hgt\n      exact hnone ⟨t, ht, hgt⟩\n    omega\n  have hh := bounded_prefix_time n d L B (escapeBound L B) hc hs\n  have hinit := initial_le_widthBound L B\n  unfold escapeBound at hh\n  omega\n\n/-- Fully numeric finite-time escape: a positive ordinary integer orbit\nexceeds every digit-sum ceiling by an explicit computable horizon. -/\ntheorem digitSum_escape (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ escapeBound (decimalLength n) B ∧ B < digitSum (orbit n t) := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact digitSum_escape_of_canonical n d L B hc\n\n/-- The slightly simpler coarse horizon requested without a subtraction. -/\ntheorem digitSum_escape_coarse (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ 4 * widthBound (decimalLength n) B + 5 ∧\n      B < digitSum (orbit n t) := by\n  obtain ⟨t, ht, hgt⟩ := digitSum_escape n hn B\n  refine ⟨t, ?_, hgt⟩\n  unfold escapeBound at ht\n  omega\n\n/-- The maximum ordinary digit sum among the first `N + 1` orbit states. -/\ndef runningMax (n : Nat) : Nat → Nat\n  | 0 => digitSum n\n  | N + 1 => max (runningMax n N) (digitSum (orbit n (N + 1)))\n\ntheorem digitSum_le_runningMax (n N t : Nat) (ht : t ≤ N) :\n    digitSum (orbit n t) ≤ runningMax n N := by\n  induction N with\n  | zero =>\n    have heq : t = 0 := by omega\n    subst t\n    exact Nat.le_refl _\n  | succ N ih =>\n    by_cases htN : t ≤ N\n    · exact Nat.le_trans (ih htN) (Nat.le_max_left _ _)\n    · have heq : t = N + 1 := by omega\n      subst t\n      exact Nat.le_max_right _ _\n\n/-- The recursively computed running maximum is attained by an actual\nstate within the claimed finite horizon. -/\ntheorem runningMax_attained (n N : Nat) :\n    ∃ t, t ≤ N ∧ digitSum (orbit n t) = runningMax n N := by\n  induction N with\n  | zero => exact ⟨0, Nat.le_refl _, rfl⟩\n  | succ N ih =>\n    by_cases hnew : runningMax n N ≤ digitSum (orbit n (N + 1))\n    · refine ⟨N + 1, Nat.le_refl _, ?_⟩\n      simp only [runningMax, Nat.max_eq_right hnew]\n    · obtain ⟨t, ht, heq⟩ := ih\n      refine ⟨t, by omega, ?_⟩\n      have hold : digitSum (orbit n (N + 1)) ≤ runningMax n N := by omega\n      simpa only [runningMax, Nat.max_eq_left hold] using heq\n\n/-- Exact lower-growth constraint on the running maximum. For fixed\ninitial length its right side is quadratic in the maximum digit sum. -/\ntheorem runningMax_lower_bound (n : Nat) (hn : 0 < n) (N : Nat) :\n    N + 4 * decimalLength n ≤\n      4 * ((2 * runningMax n N + 1) *\n        (max (decimalLength n) (2 * runningMax n N + 2) + 1)) + 4 := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact bounded_prefix_time n d L (runningMax n N) N hc\n    (fun t ht => digitSum_le_runningMax n N t ht)\n\n#print axioms decimalLength_of_canonical\n#print axioms bounded_prefix_time\n#print axioms digitSum_escape\n#print axioms digitSum_escape_coarse\n#print axioms runningMax_attained\n#print axioms runningMax_lower_bound\n\nend DecimalQuantitativeMass\n",
+    "api_git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+    "locator": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/8a865176625283648a8a20dd2411ed77670eb0a2",
+    "context": {
+      "current_context_commit": "99e42cc793b20ce98352dc3ddb904543f6dc0b92",
+      "project_closure_record": {
+        "content": "{\n  \"schema\": \"p196-r95-affine-nine-consumers-project-closure-v1\",\n  \"status\": \"REVIEWED_SOURCES_AND_SIX_ORIGINAL_IMPORTS_BOUND_NATIVE_PENDING\",\n  \"old_module_count\": 6,\n  \"new_module_count\": 6,\n  \"new_endpoint_count\": 7,\n  \"new_native_stages\": 18,\n  \"old_modules\": [\n    {\n      \"module\": \"P196.Foundations.LychrelDigitSums\",\n      \"imports\": [\n        \"Std\"\n      ],\n      \"object_bytes\": 13922984,\n      \"object_sha256\": \"a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4\",\n      \"original_trace_sha256\": \"9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea\",\n      \"provenance\": \"Existing original92 archive 和 original Foundation receipt/key; only Foundation source/object is selected from that archive.\",\n      \"source_bytes\": 218799,\n      \"source_sha256\": \"ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57\",\n      \"canonical_replay_key\": \"24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7\",\n      \"status\": \"EXISTING_ORIGINAL_ACCEPTED_CONTEXT\",\n      \"new_native_calls\": 0\n    },\n    {\n      \"module\": \"P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary\",\n      \"imports\": [\n        \"P196.Foundations.LychrelDigitSums\"\n      ],\n      \"source_bytes\": 4946,\n      \"source_sha256\": \"4e06c9a4c124b9d02cd229740cb0ada4c3b9f8f57548b5004754e4ecbe5724b1\",\n      \"object_bytes\": 364648,\n      \"object_sha256\": \"402d712d3aad4bda63c12d561de637c77b34454b4a38b80392608b2d4b3d9853\",\n      \"status\": \"EXISTING_ORIGINAL_ACCEPTED_CONTEXT\",\n      \"provenance\": \"Previously completed genuine byte intake and original compile/replay/full-audit receipts; immutable stored member restoration only.\",\n      \"carrier\": {\n        \"commit\": \"1fc6e8a822b0fe1be0b8de2263d8443eb2dec75c\",\n        \"prefix\": \"research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51844442989-1/original-byte-carrier\"\n      },\n      \"intake_review\": {\n        \"commit\": \"75f80e16dc7321add4546049c7dbf666fce9ce21\",\n        \"path\": \"research/checkpoints/serotine95-head312-fourth-incoming4-gate/original-boundary-forward17-finite1-intake-review.json\",\n        \"bytes\": 51678,\n        \"sha256\": \"ede9cd7abe09e6a0e56f15160dc0ef686c620c31d458c359c171afc25226c545\",\n        \"git_blob\": \"999dd4f4bebff52dfd9517ed10571a9dc4d2a767\",\n        \"local_file\": \"original-members/boundary/INTAKE_REVIEW.json\"\n      },\n      \"trace\": null,\n      \"canonical_replay_key\": null,\n      \"new_native_calls\": 0\n    },\n    {\n      \"module\": \"P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage\",\n      \"imports\": [\n        \"P196.Foundations.LychrelDigitSums\"\n      ],\n      \"source_bytes\": 11163,\n      \"source_sha256\": \"c85323a84fae0f427df945076e95668e55901bbdb740be9a461bba86b924ac96\",\n      \"object_bytes\": 590160,\n      \"object_sha256\": \"25c3961e82497f261ff32e3714eccd6870bb5a03f2cd77d8f65ab8bbea606a62\",\n      \"status\": \"EXISTING_ORIGINAL_ACCEPTED_CONTEXT\",\n      \"provenance\": \"Previously completed genuine byte intake and original compile/replay/full-audit receipts; immutable stored member restoration only.\",\n      \"carrier\": {\n        \"commit\": \"41cec6b853101d066174d6f075309020d51ec64a\",\n        \"prefix\": \"research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier\"\n      },\n      \"intake_review\": {\n        \"commit\": \"8c471c131e596787ab9340c0d8e310776455409e\",\n        \"path\": \"research/checkpoints/serotine95-outer-one-native-gate/transport-outer-one-original/intake_result/INTAKE_REVIEW.json\",\n        \"bytes\": 81486,\n        \"sha256\": \"01bef9a6a7d4e222549f84fda1df929af0fecb8a39a7042b38eabbb4d3b25e84\",\n        \"git_blob\": \"ef32dc2122b422a77f559be0138a68bac221b350\",\n        \"local_file\": \"original-members/outer/INTAKE_REVIEW.json\"\n      },\n      \"trace\": null,\n      \"canonical_replay_key\": null,\n      \"new_native_calls\": 0\n    },\n    {\n      \"module\": \"P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal\",\n      \"imports\": [\n        \"P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage\"\n      ],\n      \"source_bytes\": 3700,\n      \"source_sha256\": \"e66e4e7a630bc1c04b75a97d46e5d2015cda7763109ef114f685743d0bd9a699\",\n      \"object_bytes\": 133256,\n      \"object_sha256\": \"aa92855fcc6c9edbcefa2694396ba6b89add412703854735ba6e8d44a744fe13\",\n      \"status\": \"EXISTING_ORIGINAL_ACCEPTED_CONTEXT\",\n      \"provenance\": \"Previously completed genuine byte intake and original compile/replay/full-audit receipts; immutable stored member restoration only.\",\n      \"carrier\": {\n        \"commit\": \"41cec6b853101d066174d6f075309020d51ec64a\",\n        \"prefix\": \"research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier\"\n      },\n      \"intake_review\": {\n        \"commit\": \"8c471c131e596787ab9340c0d8e310776455409e\",\n        \"path\": \"research/checkpoints/serotine95-outer-one-native-gate/transport-outer-one-original/intake_result/INTAKE_REVIEW.json\",\n        \"bytes\": 81486,\n        \"sha256\": \"01bef9a6a7d4e222549f84fda1df929af0fecb8a39a7042b38eabbb4d3b25e84\",\n        \"git_blob\": \"ef32dc2122b422a77f559be0138a68bac221b350\",\n        \"local_file\": \"original-members/outer/INTAKE_REVIEW.json\"\n      },\n      \"trace\": null,\n      \"canonical_replay_key\": null,\n      \"new_native_calls\": 0\n    },\n    {\n      \"module\": \"P196.Actual196NongrowthAdjacency.ReturnedNineFourteenIncomingProfile\",\n      \"imports\": [\n        \"P196.Foundations.LychrelDigitSums\"\n      ],\n      \"source_bytes\": 17437,\n      \"source_sha256\": \"e58ce03fdf138956d33bbbb2b566eb2a5d787387949e7b0cc6f998d23ed8b62c\",\n      \"object_bytes\": 1487472,\n      \"object_sha256\": \"655d9c4f5c4d5dfd6edd13c7cd5e2e5363be98295dfd1f6afcb6c364d8fa225a\",\n      \"status\": \"EXISTING_ORIGINAL_ACCEPTED_CONTEXT\",\n      \"provenance\": \"Previously completed genuine byte intake and original compile/replay/full-audit receipts; immutable stored member restoration only.\",\n      \"carrier\": {\n        \"commit\": \"0e487f46347f9743d63b04dfa5568b0aeed3712f\",\n        \"prefix\": \"research/checkpoints/serotine95-deeper-nine-fourteen-native-gate/evidence/run-51924611049-1/original-byte-carrier\"\n      },\n      \"intake_review\": {\n        \"commit\": \"2b93877fbe07cf504a511ef09f094dee62d672c3\",\n        \"path\": \"research/checkpoints/serotine95-deeper-nine-fourteen-native-gate/transport-v141-original/intake_results/INTAKE_REVIEW.json\",\n        \"bytes\": 92881,\n        \"sha256\": \"de59d6c4a0fc9c8b0bcc1d37282f2fdcab12b6e534dd753a831e041a797b95f3\",\n        \"git_blob\": \"b02d54ca03fd174d415a37dd5a58148f02a57339\",\n        \"local_file\": \"original-members/returned/INTAKE_REVIEW.json\"\n      },\n      \"trace\": null,\n      \"canonical_replay_key\": null,\n      \"new_native_calls\": 0\n    },\n    {\n      \"module\": \"P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile\",\n      \"imports\": [\n        \"P196.Foundations.LychrelDigitSums\",\n        \"P196.Actual196NongrowthAdjacency.ReturnedNineFourteenIncomingProfile\"\n      ],\n      \"source_bytes\": 23451,\n      \"source_sha256\": \"0d1ff5715c3b430d768df201d792bf209168f5fdd10e9a82e0df29fbc63453ef\",\n      \"object_bytes\": 2243912,\n      \"object_sha256\": \"4376289a0e18ae89c58cee3fbad275356301737885e1f8baf788f3c1f2f9a273\",\n      \"status\": \"EXISTING_ORIGINAL_ACCEPTED_CONTEXT\",\n      \"provenance\": \"Actual 739-check saved-byte intake and three original PASS receipts; the original cohort failed on its second module. Restore this one accepted module only.\",\n      \"carrier\": {\n        \"commit\": \"a6ba29137887546c808cbf3a32438a953c84978c\",\n        \"prefix\": \"research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51948507121-1/original-byte-carrier\"\n      },\n      \"intake_review\": {\n        \"commit\": \"fa6773b24ef4ad44223c7feafdf7c65daa1f6dac\",\n        \"path\": \"research/checkpoints/serotine95-affine-nine-consumers-native-gate/transport-nine-fourteen-original/intake_result/INTAKE_REVIEW.json\",\n        \"bytes\": 128339,\n        \"sha256\": \"8a0377139531a6d217596def5580319a56fa237b967759e9a86504d240f3da01\",\n        \"git_blob\": \"73ef0a74067da0dd111d7b5fa205548a8b5271fa\",\n        \"local_file\": \"original-members/nine-fourteen/INTAKE_REVIEW.json\"\n      },\n      \"ready_descriptor\": {\n        \"commit\": \"81b04b6177610ace5174097e2e370919d8f29111\",\n        \"path\": \"research/checkpoints/serotine95-affine-nine-consumers-native-gate/transport-nine-fourteen-original/intake_result/RESTORATION_DESCRIPTOR.json\",\n        \"bytes\": 17622,\n        \"sha256\": \"7355b2a7a526c5e2f1e7142b398b2618a9b98e0f3e56fb059d6e34494d2f9ac7\",\n        \"git_blob\": \"e6eb701ecbbafd0f712cc14c6c5eca4a8d416de2\",\n        \"local_file\": \"original-members/nine-fourteen/RESTORATION_DESCRIPTOR.json\"\n      },\n      \"trace\": null,\n      \"canonical_replay_key\": null,\n      \"new_native_calls\": 0\n    }\n  ],\n  \"new_modules\": [\n    {\n      \"module\": \"P196.Actual196NongrowthAdjacency.NineFourteenNineEighteenIncomingProfile\",\n      \"imports\": [\n        \"P196.Foundations.LychrelDigitSums\"\n      ],\n      \"endpoints\": [\n        \"P196.Actual196NongrowthAdjacency.NineFourteenNineEighteenIncomingProfile.actual196_nine_fourteen_nine_incoming_profile\",\n        \"P196.Actual196NongrowthAdjacency.NineFourteenNineEighteenIncomingProfile.actual196_nine_fourteen_eighteen_incoming_profile\"\n      ]\n    },\n    {\n      \"module\": \"P196.Actual196NongrowthAdjacency.FourSeventeenEightIncomingProfile\",\n      \"imports\": [\n        \"P196.Foundations.LychrelDigitSums\"\n      ],\n      \"endpoints\": [\n        \"P196.Actual196NongrowthAdjacency.FourSeventeenEightIncomingProfile.actual196_four_seventeen_eight_incoming_profile\"\n      ]\n    },\n    {\n      \"module\": \"P196.Actual196NongrowthAdjacency.OneFourSevenIncomingProfile\",\n      \"imports\": [\n        \"P196.Foundations.LychrelDigitSums\"\n      ],\n      \"endpoints\": [\n        \"P196.Actual196NongrowthAdjacency.OneFourSevenIncomingProfile.actual196_one_four_seven_incoming_profile\"\n      ]\n    },\n    {\n      \"module\": \"P196.Actual196NongrowthAdjacency.EighteenFiveFourAffineIncomingProfile\",\n      \"imports\": [\n        \"P196.Foundations.LychrelDigitSums\"\n      ],\n      \"endpoints\": [\n        \"P196.Actual196NongrowthAdjacency.EighteenFiveFourAffineIncomingProfile.actual196_eighteen_five_four_affine_incoming_profile\"\n      ]\n    },\n    {\n      \"module\": \"P196.Actual196NongrowthAdjacency.FourSeventeenFourNineIncomingProfile\",\n      \"imports\": [\n        \"P196.Foundations.LychrelDigitSums\"\n      ],\n      \"endpoints\": [\n        \"P196.Actual196NongrowthAdjacency.FourSeventeenFourNineIncomingProfile.actual196_four_seventeen_four_nine_incoming_profile\"\n      ]\n    },\n    {\n      \"module\": \"P196.Actual196NongrowthAdjacency.TwoEightFourteenIncomingProfile\",\n      \"imports\": [\n        \"P196.Foundations.LychrelDigitSums\"\n      ],\n      \"endpoints\": [\n        \"P196.Actual196NongrowthAdjacency.TwoEightFourteenIncomingProfile.actual196_two_eight_fourteen_incoming_profile\"\n      ]\n    }\n  ],\n  \"project_order\": [\n    \"P196.Foundations.LychrelDigitSums\",\n    \"P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary\",\n    \"P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage\",\n    \"P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal\",\n    \"P196.Actual196NongrowthAdjacency.ReturnedNineFourteenIncomingProfile\",\n    \"P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile\",\n    \"P196.Actual196NongrowthAdjacency.NineFourteenNineEighteenIncomingProfile\",\n    \"P196.Actual196NongrowthAdjacency.FourSeventeenEightIncomingProfile\",\n    \"P196.Actual196NongrowthAdjacency.OneFourSevenIncomingProfile\",\n    \"P196.Actual196NongrowthAdjacency.EighteenFiveFourAffineIncomingProfile\",\n    \"P196.Actual196NongrowthAdjacency.FourSeventeenFourNineIncomingProfile\",\n    \"P196.Actual196NongrowthAdjacency.TwoEightFourteenIncomingProfile\"\n  ],\n  \"project_edges\": {\n    \"P196.Foundations.LychrelDigitSums\": [],\n    \"P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary\": [\n      \"P196.Foundations.LychrelDigitSums\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage\": [\n      \"P196.Foundations.LychrelDigitSums\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal\": [\n      \"P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.ReturnedNineFourteenIncomingProfile\": [\n      \"P196.Foundations.LychrelDigitSums\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile\": [\n      \"P196.Foundations.LychrelDigitSums\",\n      \"P196.Actual196NongrowthAdjacency.ReturnedNineFourteenIncomingProfile\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.NineFourteenNineEighteenIncomingProfile\": [\n      \"P196.Foundations.LychrelDigitSums\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.FourSeventeenEightIncomingProfile\": [\n      \"P196.Foundations.LychrelDigitSums\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.OneFourSevenIncomingProfile\": [\n      \"P196.Foundations.LychrelDigitSums\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.EighteenFiveFourAffineIncomingProfile\": [\n      \"P196.Foundations.LychrelDigitSums\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.FourSeventeenFourNineIncomingProfile\": [\n      \"P196.Foundations.LychrelDigitSums\"\n    ],\n    \"P196.Actual196NongrowthAdjacency.TwoEightFourteenIncomingProfile\": [\n      \"P196.Foundations.LychrelDigitSums\"\n    ]\n  },\n  \"standard_modules\": [\n    \"Std\"\n  ],\n  \"unselected_dependencies\": [],\n  \"native_reexecution_of_old\": 0,\n  \"historical_archive_modules_not_restored\": [\n    \"P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction\"\n  ],\n  \"qualification\": \"Foundation uses the unchanged original92 restorer. Five additional modules use already-intaken original Git members and receipts, including the accepted first module of the failed NineFourteen cohort. No old compilation, replay, new intake, archive reconstruction or original endpoint request.\"\n}\n",
+        "pin": {
+          "bytes": 13734,
+          "sha256": "d5551c2a53d189259cb57130c2c7f382ad217f410849267556ad5d66acea6ea8",
+          "git_blob": "aa3e095f7c635919cbab6b72f80cc0ba71243484"
+        },
+        "complete_read": true
+      },
+      "selected_original_module": {
+        "module": "P196.Foundations.LychrelDigitSums",
+        "imports": [
+          "Std"
+        ],
+        "object_bytes": 13922984,
+        "object_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+        "original_trace_sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea",
+        "provenance": "Existing original92 archive 和 original Foundation receipt/key; only Foundation source/object is selected from that archive.",
+        "source_bytes": 218799,
+        "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "canonical_replay_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+        "status": "EXISTING_ORIGINAL_ACCEPTED_CONTEXT",
+        "new_native_calls": 0
+      }
+    },
+    "pin": {
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+    },
+    "complete_read": true
+  },
+  "foundation_api_excerpts": {
+    "Canonical": {
+      "name": "Canonical",
+      "private": false,
+      "kind": "def",
+      "raw_type": " (n : Nat) (d : Nat → Nat) (L : Nat) : Prop ",
+      "text": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop :=\n  0 < L ∧ (∀ i, i < L → d i ≤ 9) ∧ 0 < d (L - 1) ∧ value d L = n",
+      "qualified_name": "DecimalDigits.Canonical",
+      "pin": {
+        "bytes": 138,
+        "sha256": "cc04182c070eda50c62529bbf7eca0ce52b35cdcd086929ea52c030d37fd4fba",
+        "git_blob": "9cb3e5954ce6ad3ef4fa9084a5c07e6ad92e5f59"
+      }
+    },
+    "Admissible": {
+      "name": "Admissible",
+      "private": false,
+      "kind": "def",
+      "raw_type": " (L : Nat) (q : Nat → Nat) : Prop ",
+      "text": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)",
+      "qualified_name": "FoldedDecimal.Admissible",
+      "pin": {
+        "bytes": 206,
+        "sha256": "ebdf3054c4b516ca7ae3586743e7b35f978d76074b1acba4aefb0c669644feca",
+        "git_blob": "81d0a2911e8b1b55812c42e662c10943684a6be7"
+      }
+    },
+    "carry": {
+      "name": "carry",
+      "private": false,
+      "kind": "def",
+      "raw_type": " (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 1",
+      "text": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10",
+      "qualified_name": "DecimalDigits.carry",
+      "pin": {
+        "bytes": 88,
+        "sha256": "e9fe66a0d122d0d399626b367d4d0f66b32b4619488351b915f8661934abbf73",
+        "git_blob": "79b61aacd4bc1e72097f7b275b462e2c080798f9"
+      }
+    },
+    "nextWidth": {
+      "name": "nextWidth",
+      "private": false,
+      "kind": "def",
+      "raw_type": " (q : Nat → Nat) (L : Nat) : Nat ",
+      "text": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1",
+      "qualified_name": "FoldedDecimal.nextWidth",
+      "pin": {
+        "bytes": 87,
+        "sha256": "b43f94029d0dda27bcc4551097a4df56445c5e1a2580ac3dcabeaec0263f1e86",
+        "git_blob": "b76530540cc26738f19f144b6595375813c37ed0"
+      }
+    },
+    "columnSum": {
+      "name": "columnSum",
+      "private": false,
+      "kind": "def",
+      "raw_type": " (d : Nat → Nat) (L : Nat) (i : Nat) : Nat ",
+      "text": "def columnSum (d : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  d i + reflected d L i",
+      "qualified_name": "DecimalDigits.columnSum",
+      "pin": {
+        "bytes": 84,
+        "sha256": "a2598e356205cd8361d51ff893a350f6071f4b19a01c913d4341ab469a581f59",
+        "git_blob": "21da88d7d212917acb2992847203d1b3cc8c6038"
+      }
+    },
+    "reflected": {
+      "name": "reflected",
+      "private": false,
+      "kind": "def",
+      "raw_type": " (d : Nat → Nat) (L : Nat) (i : Nat) : Nat ",
+      "text": "def reflected (d : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  d (L - 1 - i)",
+      "qualified_name": "DecimalDigits.reflected",
+      "pin": {
+        "bytes": 76,
+        "sha256": "ec2cb3c2ffbad9d02de7f57aa52822daa6166ab28e3815e5beb35c843921c02f",
+        "git_blob": "846b673d306c7cf41ee98980582b7e14ad801223"
+      }
+    },
+    "carry_bounded": {
+      "name": "carry_bounded",
+      "private": false,
+      "kind": "theorem",
+      "raw_type": " (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 ",
+      "text": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega",
+      "qualified_name": "DecimalDigits.carry_bounded",
+      "pin": {
+        "bytes": 321,
+        "sha256": "a1a3c10b1a49eafb9d5c7cde743f30dff4710bd32a96ffc098f2ecfe729d53d0",
+        "git_blob": "0b5e60d22043a50ba0390c4b968de78c09038459"
+      }
+    },
+    "folded_carry_transition": {
+      "name": "folded_carry_transition",
+      "private": false,
+      "kind": "theorem",
+      "raw_type": " (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10 ",
+      "text": "theorem folded_carry_transition (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10 := by\n  constructor\n  · rfl\n  · have hind : L - i = (L - 1 - i) + 1 := by omega\n    rw [hind, carry, ← hs i hi]",
+      "qualified_name": "FoldedDecimal.folded_carry_transition",
+      "pin": {
+        "bytes": 344,
+        "sha256": "f2a3b52f8fa2282d7023391ee56d6df27b170722fdec0e6c63ad8a7ca6ee9819",
+        "git_blob": "3e4961d29e3c3905ab7a9acdbfadee0018872fbd"
+      }
+    },
+    "folded_emission_no_overflow": {
+      "name": "folded_emission_no_overflow",
+      "private": false,
+      "kind": "theorem",
+      "raw_type": " (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + (q i + carry q (L - 1 - i)) % 10 ",
+      "text": "theorem folded_emission_no_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + (q i + carry q (L - 1 - i)) % 10 := by\n  simp only [nextColumns, hc, ite_true, columnSum, reflected, output]\n  rw [← hs i hi]",
+      "qualified_name": "FoldedDecimal.folded_emission_no_overflow",
+      "pin": {
+        "bytes": 336,
+        "sha256": "1fc3f2b88df59e8722bbda361423b7f8beb7d91e04101ef51bee6be9607f4f22",
+        "git_blob": "c83a565d9acbf16a5384b651b971458e1c1855c5"
+      }
+    },
+    "folded_emission_overflow": {
+      "name": "folded_emission_overflow",
+      "private": false,
+      "kind": "theorem",
+      "raw_type": " (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hc : carry q L = 1) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + extended q L (L - i) ",
+      "text": "theorem folded_emission_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hc : carry q L = 1) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + extended q L (L - i) := by\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel, extended, hi, if_pos, output]",
+      "qualified_name": "FoldedDecimal.folded_emission_overflow",
+      "pin": {
+        "bytes": 317,
+        "sha256": "bd7543d3b782ed772b59ac8099aa6a671b872661f6e399db9a91c746920b9bd5",
+        "git_blob": "1b22aa2867d3605ff6e8caa6cadcbbc33cc82207"
+      }
+    },
+    "next_column_overflow_outer": {
+      "name": "next_column_overflow_outer",
+      "private": false,
+      "kind": "theorem",
+      "raw_type": " (q : Nat → Nat) (L : Nat)\n    (hL : 0 < L) (hc : carry q L = 1) :\n    nextColumns q L 0 + 10 * carry q 1 = q 0 + 1 ",
+      "text": "theorem next_column_overflow_outer (q : Nat → Nat) (L : Nat)\n    (hL : 0 < L) (hc : carry q L = 1) :\n    nextColumns q L 0 + 10 * carry q 1 = q 0 + 1 := by\n  have h := column_equation q 0\n  have hc0 : carry q 0 = 0 := rfl\n  rw [hc0] at h\n  simp only [Nat.zero_add, Nat.add_zero] at h\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel, Nat.sub_zero]\n  simp only [extended, hL, if_pos, Nat.lt_irrefl, if_false, hc]\n  omega",
+      "qualified_name": "FoldedDecimal.next_column_overflow_outer",
+      "pin": {
+        "bytes": 474,
+        "sha256": "b4dd03c20f9892ce4cd522829b60c10e63dccfd52f3858ac54ad9ee96f92166f",
+        "git_blob": "7acbc7d4bf3d9c9e623630ba7454b26be8bb5c12"
+      }
+    },
+    "folded_delay_update": {
+      "name": "folded_delay_update",
+      "private": false,
+      "kind": "theorem",
+      "raw_type": " (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    extended q L (L - (i + 1)) =\n      (q i + carry q (L - 1 - i)) % 10 ",
+      "text": "theorem folded_delay_update (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    extended q L (L - (i + 1)) =\n      (q i + carry q (L - 1 - i)) % 10 := by\n  have hind : L - (i + 1) = L - 1 - i := by omega\n  have hm : L - 1 - i < L := by omega\n  rw [hind]\n  simp only [extended, hm, if_pos, output, ← hs i hi]",
+      "qualified_name": "FoldedDecimal.folded_delay_update",
+      "pin": {
+        "bytes": 354,
+        "sha256": "53e3a1468979a3d6538e0010096a7d2e95d2d8098480ef932d876d395c20d6ac",
+        "git_blob": "eed5a19f3a6e1e18a6995eb5b8cd8cf6aaeb3382"
+      }
+    },
+    "representation_next": {
+      "name": "representation_next",
+      "private": false,
+      "kind": "theorem",
+      "raw_type": " (n : Nat) (d q : Nat → Nat) (L : Nat)\n    (hcan : Canonical n d L)\n    (hrep : ∀ i, i < L → columnSum d L i = q i) :\n    ∃ e, Canonical (Lychrel196.step n) e (nextWidth q L) ∧\n      ∀ i, i < nextWidth q L → columnSum e (nextWidth q L) i = nextColumns q L i ",
+      "text": "theorem representation_next (n : Nat) (d q : Nat → Nat) (L : Nat)\n    (hcan : Canonical n d L)\n    (hrep : ∀ i, i < L → columnSum d L i = q i) :\n    ∃ e, Canonical (Lychrel196.step n) e (nextWidth q L) ∧\n      ∀ i, i < nextWidth q L → columnSum e (nextWidth q L) i = nextColumns q L i := by\n  have hcarry := carry_congr_upto (columnSum d L) q L hrep L (Nat.le_refl L)\n  rcases actual_overflow_cases d L hcan.2.1 with hc | hc\n  · have hq : carry q L = 0 := hcarry.symm.trans hc\n    have hw : nextWidth q L = L := by simp [nextWidth, hq]\n    rw [hw]\n    refine ⟨output (columnSum d L), canonical_next_no_overflow n d L hcan hc, ?_⟩\n    intro i hi\n    have hm : L - 1 - i < L := by omega\n    simp only [nextColumns, hq, ite_true, columnSum, reflected]\n    rw [output_congr_upto (columnSum d L) q L hrep i hi,\n      output_congr_upto (columnSum d L) q L hrep (L - 1 - i) hm]\n  · have hq : carry q L = 1 := hcarry.symm.trans hc\n    have hw : nextWidth q L = L + 1 := by simp [nextWidth, hq]\n    rw [hw]\n    refine ⟨extended (columnSum d L) L, canonical_next_overflow n d L hcan hc, ?_⟩\n    intro i _\n    simp only [nextColumns, hq, Nat.one_ne_zero, if_false, columnSum, reflected]\n    rw [extended_congr_upto (columnSum d L) q L hrep i,\n      extended_congr_upto (columnSum d L) q L hrep (L + 1 - 1 - i)]",
+      "qualified_name": "FoldedDecimal.representation_next",
+      "pin": {
+        "bytes": 1323,
+        "sha256": "3375b9e06d138b8e2250b150d9bac4b11b102add9ab1c749f3c5c3c0d4354c60",
+        "git_blob": "c08d6d8e134962bb9364780313fde1d272d09cbf"
+      }
+    },
+    "columnSum_symmetric": {
+      "name": "columnSum_symmetric",
+      "private": false,
+      "kind": "theorem",
+      "raw_type": " (d : Nat → Nat) (L i : Nat) (hi : i < L) :\n    columnSum d L i = columnSum d L (L - 1 - i) ",
+      "text": "theorem columnSum_symmetric (d : Nat → Nat) (L i : Nat) (hi : i < L) :\n    columnSum d L i = columnSum d L (L - 1 - i) := by\n  have h : L - 1 - (L - 1 - i) = i := by omega\n  simp only [columnSum, reflected, h]\n  omega",
+      "qualified_name": "DecimalDigits.columnSum_symmetric",
+      "pin": {
+        "bytes": 219,
+        "sha256": "1012a712bc77678373611f75f7cb382256f1fc7d01da6325881525b207014f92",
+        "git_blob": "f05e9d75b90fe769a91cd11ac02d6650497e25aa"
+      }
+    },
+    "value_injective": {
+      "name": "value_injective",
+      "private": false,
+      "kind": "theorem",
+      "raw_type": " (a b : Nat → Nat) (L : Nat)\n    (ha : ∀ i, i < L → a i ≤ 9) (hb : ∀ i, i < L → b i ≤ 9)\n    (heq : value a L = value b L) : ∀ i, i < L → a i = b i ",
+      "text": "theorem value_injective (a b : Nat → Nat) (L : Nat)\n    (ha : ∀ i, i < L → a i ≤ 9) (hb : ∀ i, i < L → b i ≤ 9)\n    (heq : value a L = value b L) : ∀ i, i < L → a i = b i := by\n  induction L generalizing a b with\n  | zero => intro i hi; omega\n  | succ L ih =>\n    have ha0 := ha 0 (by omega)\n    have hb0 := hb 0 (by omega)\n    rw [value_shift, value_shift] at heq\n    have hz : a 0 = b 0 := by omega\n    have ht : value (fun i => a (i + 1)) L = value (fun i => b (i + 1)) L := by omega\n    intro i hi\n    cases i with\n    | zero => exact hz\n    | succ i =>\n      apply ih (fun j => a (j + 1)) (fun j => b (j + 1))\n        (fun j hj => ha (j + 1) (by omega))\n        (fun j hj => hb (j + 1) (by omega)) ht i (by omega)",
+      "qualified_name": "DecimalDigits.value_injective",
+      "pin": {
+        "bytes": 736,
+        "sha256": "161a72a94f01ecb572c5dde656f979c0895ac3079cedbd77c90a37febe7a3042",
+        "git_blob": "ab4c633eef3ca8a564f30581d572a142beb3359e"
+      }
+    },
+    "canonical_exists": {
+      "name": "canonical_exists",
+      "private": false,
+      "kind": "theorem",
+      "raw_type": " (n : Nat) (hn : 0 < n) :\n    ∃ d L, Canonical n d L ",
+      "text": "theorem canonical_exists (n : Nat) (hn : 0 < n) :\n    ∃ d L, Canonical n d L := by\n  induction n using Nat.strongRecOn with\n  | ind n ih =>\n    by_cases hsmall : n < 10\n    · refine ⟨(fun _ => n), 1, by decide, ?_, ?_, ?_⟩\n      · intro i hi\n        change n ≤ 9\n        omega\n      · simpa using hn\n      · simp [value]\n    · have hquot : 0 < n / 10 := by omega\n      have hlt := Nat.div_lt_self hn (by decide : 1 < 10)\n      obtain ⟨d, L, hL, hd, hlead, hv⟩ := ih (n / 10) hlt hquot\n      let e : Nat → Nat := fun i => match i with\n        | 0 => n % 10\n        | j + 1 => d j\n      refine ⟨e, L + 1, by omega, ?_, ?_, ?_⟩\n      · intro i hi\n        cases i with\n        | zero => dsimp [e]; omega\n        | succ j => exact hd j (by omega)\n      · have : e L = d (L - 1) := by\n          cases L with\n          | zero => omega\n          | succ k => simp [e]\n        simpa only [Nat.add_sub_cancel, this] using hlead\n      · rw [value_shift]\n        change n % 10 + 10 * value d L = n\n        rw [hv]\n        exact Nat.mod_add_div n 10",
+      "qualified_name": "DecimalDigits.canonical_exists",
+      "pin": {
+        "bytes": 1061,
+        "sha256": "f008b2b43d56f6ed4044cc3cb283ac0855c962445fde3b4c838e9651c8b8f70d",
+        "git_blob": "1a52e51e14c56a603b0fd3f8e8a3371054eef091"
+      }
+    },
+    "canonical_admissible": {
+      "name": "canonical_admissible",
+      "private": false,
+      "kind": "theorem",
+      "raw_type": " (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : Admissible L (columnSum d L) ",
+      "text": "theorem canonical_admissible (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : Admissible L (columnSum d L) := by\n  refine ⟨hc.1, ?_, columnSum_bounded d L hc.2.1, columnSum_symmetric d L, ?_⟩\n  · have hl := hc.2.2.1\n    simp only [columnSum, reflected, Nat.sub_zero]\n    omega\n  · intro i hi heq\n    simp only [columnSum, reflected, ← heq]\n    omega",
+      "qualified_name": "NormalizationBridge.canonical_admissible",
+      "pin": {
+        "bytes": 375,
+        "sha256": "a77b8db3d2e0436cb5d857f1e9838cf526ac11ba294050cfa18b67b128ccfa7b",
+        "git_blob": "a587dbe536bf19ba005a7e64e519bde396fb5123"
+      }
+    },
+    "decimalLength_of_canonical": {
+      "name": "decimalLength_of_canonical",
+      "private": false,
+      "kind": "theorem",
+      "raw_type": " (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : decimalLength n = L ",
+      "text": "theorem decimalLength_of_canonical (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : decimalLength n = L := by\n  rw [← hc.2.2.2]\n  exact decimalLength_value d L hc.2.1 (Or.inr hc.2.2.1)",
+      "qualified_name": "DecimalQuantitativeMass.decimalLength_of_canonical",
+      "pin": {
+        "bytes": 204,
+        "sha256": "a9ff42a67311440df2d470addaa699943543a75358f0d79cde70c425a240369e",
+        "git_blob": "78f09cc20ed1a79af497a5e89141a637b10d988a"
+      }
+    },
+    "orbit_positive": {
+      "name": "orbit_positive",
+      "private": false,
+      "kind": "theorem",
+      "raw_type": " (n : Nat) (hn : 0 < n) (k : Nat) :\n    0 < Lychrel196.orbit n k ",
+      "text": "theorem orbit_positive (n : Nat) (hn : 0 < n) (k : Nat) :\n    0 < Lychrel196.orbit n k := by\n  induction k with\n  | zero => exact hn\n  | succ k ih =>\n    change 0 < Lychrel196.orbit n k + Lychrel196.reverse10 (Lychrel196.orbit n k)\n    omega",
+      "qualified_name": "DecimalDigits.orbit_positive",
+      "pin": {
+        "bytes": 241,
+        "sha256": "5cc8be507513cccee2bf9419856a6e6a8002eaccb3750f75a03a2961d2695050",
+        "git_blob": "6b09159054c6e84901be92222acf942ecf08f430"
+      }
+    }
+  },
+  "metadata": {
+    "pair": {
+      "sha": "344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+      "node_id": "C_kwDOVHvrqNoAKDM0NGFiNDY2NGE0OWU4NGUyYmMwMGZmYjczM2JiMmU4ZTdhOWMwZTA",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:49:57Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:49:57Z"
+      },
+      "tree": {
+        "sha": "8558ed8549388925475003ec656a0ba6d9a120f1",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/8558ed8549388925475003ec656a0ba6d9a120f1"
+      },
+      "message": "research: pair generic one-five-six actual incoming source and full audit",
+      "parents": [
+        {
+          "sha": "c725463618ea0d122cbdc62c939038c32f5138c9",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/c725463618ea0d122cbdc62c939038c32f5138c9",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/c725463618ea0d122cbdc62c939038c32f5138c9"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "docs": {
+      "sha": "fcb0e592d1a0aa4d7222d072a1bdf71d6cb2eb1d",
+      "node_id": "C_kwDOVHvrqNoAKGZjYjBlNTkyZDFhMGFhNGQ3MjIyZDA3MmExYmRmNzFkNmNiMmViMWQ",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/fcb0e592d1a0aa4d7222d072a1bdf71d6cb2eb1d",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/fcb0e592d1a0aa4d7222d072a1bdf71d6cb2eb1d",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:55:51Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:55:51Z"
+      },
+      "tree": {
+        "sha": "80428c4b51f5d9c843275ea4f21fbbd7dfbb82e5",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/80428c4b51f5d9c843275ea4f21fbbd7dfbb82e5"
+      },
+      "message": "research: document one-five-six incoming profile, exact API and accepted reuse",
+      "parents": [
+        {
+          "sha": "344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "final": {
+      "sha": "32130769ca01070d6214bf258d573830978d7610",
+      "node_id": "C_kwDOVHvrqNoAKDMyMTMwNzY5Y2EwMTA3MGQ2MjE0YmYyNThkNTczODMwOTc4ZDc2MTA",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/32130769ca01070d6214bf258d573830978d7610",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/32130769ca01070d6214bf258d573830978d7610",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:56:26Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:56:26Z"
+      },
+      "tree": {
+        "sha": "07a4165e7ecc5cdb8c5d6168f1550507c4ce3000",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/07a4165e7ecc5cdb8c5d6168f1550507c4ce3000"
+      },
+      "message": "research: seal one-five-six source and author document readbacks",
+      "parents": [
+        {
+          "sha": "fcb0e592d1a0aa4d7222d072a1bdf71d6cb2eb1d",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/fcb0e592d1a0aa4d7222d072a1bdf71d6cb2eb1d",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/fcb0e592d1a0aa4d7222d072a1bdf71d6cb2eb1d"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    }
+  },
+  "publication": {
+    "pair": {
+      "repository_full_name": "taco-jpg/p196-algorithm",
+      "base": "c725463618ea0d122cbdc62c939038c32f5138c9",
+      "head": "344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+      "status": "ahead",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "total_commits": 1,
+      "too_large": null,
+      "base_commit": {
+        "sha": "c725463618ea0d122cbdc62c939038c32f5138c9",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/c725463618ea0d122cbdc62c939038c32f5138c9",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/c725463618ea0d122cbdc62c939038c32f5138c9"
+      },
+      "merge_base_commit": {
+        "sha": "c725463618ea0d122cbdc62c939038c32f5138c9",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/c725463618ea0d122cbdc62c939038c32f5138c9",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/c725463618ea0d122cbdc62c939038c32f5138c9"
+      },
+      "files": [
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/sources/ImportedAudit.lean.txt",
+          "status": "added",
+          "additions": 32,
+          "deletions": 0,
+          "changes": 32,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/sources/OneFiveSixAffineIncomingProfile.lean.txt",
+          "status": "added",
+          "additions": 318,
+          "deletions": 0,
+          "changes": 318,
+          "previous_filename": null
+        }
+      ]
+    },
+    "docs": {
+      "repository_full_name": "taco-jpg/p196-algorithm",
+      "base": "344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+      "head": "fcb0e592d1a0aa4d7222d072a1bdf71d6cb2eb1d",
+      "status": "ahead",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "total_commits": 1,
+      "too_large": null,
+      "base_commit": {
+        "sha": "344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0"
+      },
+      "merge_base_commit": {
+        "sha": "344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0"
+      },
+      "files": [
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/API_BINDINGS.json",
+          "status": "added",
+          "additions": 62,
+          "deletions": 0,
+          "changes": 62,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/ARGUMENT.md",
+          "status": "added",
+          "additions": 59,
+          "deletions": 0,
+          "changes": 59,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/AUTHOR_CHECKS.json",
+          "status": "added",
+          "additions": 485,
+          "deletions": 0,
+          "changes": 485,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/AUTHOR_INPUTS.json",
+          "status": "added",
+          "additions": 491,
+          "deletions": 0,
+          "changes": 491,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/BOUNDED_OWNERSHIP.json",
+          "status": "added",
+          "additions": 1367,
+          "deletions": 0,
+          "changes": 1367,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/CHECKPOINT.json",
+          "status": "added",
+          "additions": 69,
+          "deletions": 0,
+          "changes": 69,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/DIGESTS.js",
+          "status": "added",
+          "additions": 47,
+          "deletions": 0,
+          "changes": 47,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/HASH_TEXT.js",
+          "status": "added",
+          "additions": 1,
+          "deletions": 0,
+          "changes": 1,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/INPUT_MANIFEST.json",
+          "status": "added",
+          "additions": 128,
+          "deletions": 0,
+          "changes": 128,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/LEAN_TEXT.js",
+          "status": "added",
+          "additions": 14,
+          "deletions": 0,
+          "changes": 14,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/NEW_SCALAR_CHECKS.json",
+          "status": "added",
+          "additions": 23,
+          "deletions": 0,
+          "changes": 23,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/PRELIMINARY_CORRECTION.json",
+          "status": "added",
+          "additions": 16,
+          "deletions": 0,
+          "changes": 16,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/PUBLIC_INTERFACE_INSPECTION.json",
+          "status": "added",
+          "additions": 23,
+          "deletions": 0,
+          "changes": 23,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/REPRODUCE.md",
+          "status": "added",
+          "additions": 7,
+          "deletions": 0,
+          "changes": 7,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/REUSE_AND_DEPENDENCY_BINDINGS.json",
+          "status": "added",
+          "additions": 212,
+          "deletions": 0,
+          "changes": 212,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/SAME_HISTORY_DERIVATION.json",
+          "status": "added",
+          "additions": 61,
+          "deletions": 0,
+          "changes": 61,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/SOURCE_ASSEMBLY.json",
+          "status": "added",
+          "additions": 107,
+          "deletions": 0,
+          "changes": 107,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/SOURCE_PUBLICATION.json",
+          "status": "added",
+          "additions": 103,
+          "deletions": 0,
+          "changes": 103,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/diagnose_new_scalars.mjs",
+          "status": "added",
+          "additions": 22,
+          "deletions": 0,
+          "changes": 22,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/reproduce_source_packet.mjs",
+          "status": "added",
+          "additions": 10,
+          "deletions": 0,
+          "changes": 10,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-one-five-six-affine-incoming/verify_source_packet.js",
+          "status": "added",
+          "additions": 78,
+          "deletions": 0,
+          "changes": 78,
+          "previous_filename": null
+        }
+      ]
+    },
+    "final": {
+      "repository_full_name": "taco-jpg/p196-algorithm",
+      "base": "fcb0e592d1a0aa4d7222d072a1bdf71d6cb2eb1d",
+      "head": "32130769ca01070d6214bf258d573830978d7610",
+      "status": "ahead",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "total_commits": 1,
+      "too_large": null,
+      "base_commit": {
+        "sha": "fcb0e592d1a0aa4d7222d072a1bdf71d6cb2e
