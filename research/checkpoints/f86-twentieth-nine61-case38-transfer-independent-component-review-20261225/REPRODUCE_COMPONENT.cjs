@@ -1,0 +1,10 @@
+const fs=require("node:fs"),path=require("node:path");
+const [packet,review,out]=process.argv.slice(2); if(!packet||!review||!out)throw Error("Usage: node REPRODUCE_COMPONENT.cjs CANDIDATE_PACKET REVIEW_PACKET OUTPUT_JSON");
+const read=(r,p)=>fs.readFileSync(path.join(r,p),"utf8");
+const bindings=JSON.parse(read(review,"INDEPENDENT_INPUT_BINDINGS.json")), files={};
+for(const row of bindings.rows)files[row.path]=read(packet,row.path);
+const H=eval(files["DATA_HASH_HELPERS.js"]+"\n({fingerprint,canon,utf8,sha1bytes,sha256bytes,buildGitTree,hashEntries})");
+const checker=eval(read(review,"INDEPENDENT_COMPONENT_CHECKER.js")+"\nverifyNine61BlockedTransfer");
+const result=checker(files,JSON.parse(read(review,"ACTUAL_GIT_EVIDENCE.json")),H);
+fs.writeFileSync(out,JSON.stringify(result,null,2)+"\n");
+if(result.failed_count)process.exitCode=1;
