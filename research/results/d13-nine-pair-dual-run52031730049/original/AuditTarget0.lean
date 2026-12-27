@@ -1,0 +1,6 @@
+import P196.UniformSixRelaxationProbe.NinePairDualPropagation
+#print axioms UniformSixRelaxationProbe.NinePairDualPropagation.step_left
+#print axioms UniformSixRelaxationProbe.NinePairDualPropagation.propagate_left
+#print axioms UniformSixRelaxationProbe.NinePairDualPropagation.segment
+#print axioms UniformSixRelaxationProbe.NinePairDualPropagation.eighteen_after_seed
+#print axioms UniformSixRelaxationProbe.NinePairDualPropagation.step_left_with_eighteen
