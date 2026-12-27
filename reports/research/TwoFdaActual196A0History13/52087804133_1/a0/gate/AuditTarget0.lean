@@ -1,0 +1,4 @@
+import P196.Actual196AZeroTagTwoEarlierGrowth
+#print axioms Actual196AZeroTagTwoEarlierGrowth.tenth_source_ports
+#print axioms Actual196AZeroTagTwoEarlierGrowth.actual_tenth_earlier_overflow
+#print axioms Actual196AZeroTagTwoEarlierGrowth.actual_tag_two_two_before

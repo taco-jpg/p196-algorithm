@@ -1,0 +1,4 @@
+import P196.Actual196FourteenBackwardSelector
+#print axioms Actual196FourteenBackwardSelector.fourteen_source_ports
+#print axioms Actual196FourteenBackwardSelector.seven_source_ports
+#print axioms Actual196FourteenBackwardSelector.actual_fourteen_two_before
