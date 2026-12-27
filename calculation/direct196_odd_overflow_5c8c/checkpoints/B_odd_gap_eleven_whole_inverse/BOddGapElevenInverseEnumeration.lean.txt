@@ -1,0 +1,55 @@
+import P196.Foundations.LychrelDigitSums
+
+/-! SOURCE_ONLY_UNCOMPILED. Executable inverse enumeration; its completeness
+and the large finite counts are unproved. No P196 conclusion is asserted. -/
+namespace Direct196Overflow.BOddGapElevenInverseEnumeration
+set_option autoImplicit false
+set_option Elab.async false
+structure Partial where
+  low : Nat
+  high : Nat
+  delay : Nat
+  half : List Nat
+  deriving DecidableEq
+def expand (target : List Nat) (growth i : Nat) (s : Partial) : List Partial :=
+  (List.range 19).flatMap (fun a =>
+    (List.range 2).filterMap (fun h =>
+      if (i=0 → 0<a) ∧ (a+h)/10=s.high ∧
+          (if growth=0 then (a+s.low)%10+(a+h)%10
+           else (a+s.low)%10+s.delay)=target.getD i 0 then
+        some ⟨(a+s.low)/10,h,(a+h)%10,s.half++[a]⟩
+      else none))
+def finish (target : List Nat) (growth : Nat) (s : Partial) : List (List Nat) :=
+  let n := target.length-growth
+  if n%2=0 then
+    if s.low=s.high ∧ (growth=0 ∨ 2*s.delay=target.getD (n/2) 0) then
+      [s.half++s.half.reverse]
+    else []
+  else
+    (List.range 10).filterMap (fun d =>
+      let a := 2*d
+      if (a+s.low)/10=s.high ∧
+          (if growth=0 then 2*((a+s.low)%10)
+           else (a+s.low)%10+s.delay)=target.getD (n/2) 0 then
+        some (s.half++[a]++s.half.reverse)
+      else none)
+def stableDistinct (words : List (List Nat)) : List (List Nat) :=
+  words.foldl (fun out word => if word∈out then out else out++[word]) []
+def inverseWords (target : List Nat) (growth : Nat) : List (List Nat) :=
+  let n := target.length-growth
+  if n=0 then [] else
+    let partials := (List.range (n/2)).foldl
+      (fun states i => states.flatMap (expand target growth i))
+      [({low:=0,high:=growth,delay:=1,half:=[]} : Partial)]
+    stableDistinct ((partials.flatMap (finish target growth)).filter
+      (fun word => decide (0<word.getD 0 0)))
+def backwards (target growths : List Nat) : List (List Nat) :=
+  growths.foldl (fun words growth =>
+    words.flatMap (fun word => inverseWords word growth)) [target]
+def gapElevenWord (m : Nat) : List Nat :=
+  [11,11]++List.replicate m 0++[11,11,11,0,11,11,11]++
+    List.replicate m 0++[11,11]
+#check (inverseWords : List Nat → Nat → List (List Nat))
+#check (backwards : List Nat → List Nat → List (List Nat))
+#check (gapElevenWord : Nat → List Nat)
+end Direct196Overflow.BOddGapElevenInverseEnumeration
