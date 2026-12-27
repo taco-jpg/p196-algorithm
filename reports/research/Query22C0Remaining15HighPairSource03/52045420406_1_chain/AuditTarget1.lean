@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22C0MiddlePairContinuation
+#print axioms UniformSixRelaxationProbe.Query22C0MiddlePairContinuation.c0_middle_pair_continuation_core
+#print axioms UniformSixRelaxationProbe.Query22C0MiddlePairContinuation.observed_c0_middle_pair_continuation
