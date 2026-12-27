@@ -1,0 +1,84 @@
+name: research-d13-query22-c0-remaining7-artifact-recovery-ci
+on:
+  push:
+    branches: [research/d13-query22-c0-remaining7-artifact-recovery-ci]
+    paths:
+      - 'research/ci/d13_query22_c0_remaining7_artifact_recovery/**'
+      - '.github/workflows/research-d13-query22-c0-remaining7-artifact-recovery-ci.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: d13-query22-c0-remaining7-artifact-recovery-ci
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPECTED_BRANCH: research/d13-query22-c0-remaining7-artifact-recovery-ci
+      P196_LANE: transport
+      PLAN_SHA256: 922402d8ad4b329ea085155eebaa5dd0f1ebaec3402750c6a407d9acc9ea24ab
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Authenticate exact transport controls and metadata
+        id: preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          root=Path("research/ci/d13_query22_c0_remaining7_artifact_recovery")
+          checks={"research/ci/d13_query22_c0_remaining7_artifact_recovery/PLAN.json":{"sha256":"922402d8ad4b329ea085155eebaa5dd0f1ebaec3402750c6a407d9acc9ea24ab","bytes":8109},"research/ci/d13_query22_c0_remaining7_artifact_recovery/recover_objects.py":{"sha256":"46124c605686fe06c26b6ce4f406c2166020c9f85177914a10d94b6423a98088","bytes":19393},"research/ci/d13_query22_c0_remaining7_artifact_recovery/publish_recovery.py":{"sha256":"95a051e32e7a4ca37363030bc36c50dd44db13c41154d5a1c29713a9603a8c39","bytes":3574},"research/ci/d13_query22_c0_remaining7_artifact_recovery/INPUTS.json":{"sha256":"c009b85c33ae3b75d28258181f87ef554d0a7112c470cb48604eda7c33ee86d3","bytes":36940}}
+          for name,pin in checks.items():
+              path=Path(name)
+              assert path.is_file() and not path.is_symlink()
+              assert path.stat().st_size==pin['bytes'] and hashlib.sha256(path.read_bytes()).hexdigest()==pin['sha256']
+          assert os.environ['PLAN_SHA256']==checks[str(root/'PLAN.json')]['sha256']
+          data=json.loads((root/'INPUTS.json').read_text())
+          for pin in data['metadata_files']:
+              path=Path(pin['path'])
+              assert path.is_file() and not path.is_symlink()
+              assert path.stat().st_size==pin['bytes'] and hashlib.sha256(path.read_bytes()).hexdigest()==pin['sha256']
+          PY
+      - name: Recover only five original object bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I research/ci/d13_query22_c0_remaining7_artifact_recovery/recover_objects.py
+      - name: Publish transport receipt and selected carriers
+        if: always() && steps.preflight.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I research/ci/d13_query22_c0_remaining7_artifact_recovery/publish_recovery.py
+      - name: Preserve transport records without the original ZIP
+        if: always() && steps.preflight.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-query22-c0-remaining7-object-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/research/d13-query22-c0-remaining7-artifact-recovery/${{ github.run_id }}_1_transport/
+            ${{ runner.temp }}/d13-query22-c0-remaining7-artifact-recovery/publication_commit.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve the one acquired original archive and its status
+        if: always() && steps.preflight.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-query22-c0-remaining7-original-archive-preserved-${{ github.run_id }}-${{ github.run_attempt }}
+          compression-level: 0
+          path: |
+            ${{ runner.temp }}/d13-query22-c0-remaining7-artifact-recovery/private/original.zip
+            reports/research/d13-query22-c0-remaining7-artifact-recovery/${{ github.run_id }}_1_transport/RECOVERY_STATE.json
+            reports/research/d13-query22-c0-remaining7-artifact-recovery/${{ github.run_id }}_1_transport/ARCHIVE_VERIFIED.json
+            reports/research/d13-query22-c0-remaining7-artifact-recovery/${{ github.run_id }}_1_transport/DOWNLOAD_ENTERED.json
+          if-no-files-found: warn
+          retention-days: 30
