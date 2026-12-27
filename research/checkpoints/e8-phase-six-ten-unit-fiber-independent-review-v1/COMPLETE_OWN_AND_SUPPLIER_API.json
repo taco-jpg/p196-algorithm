@@ -1,0 +1,452 @@
+{
+  "schema": "e8-early-clock-current-complete-source-and-supplier-api-v1",
+  "source": {
+    "git_blob": "f47cbcdb1fe768c5586d8c6633da94752fec480a",
+    "sha256": "e5536fd73714be3c36743a870ca76513cf6d47fb92eb3d837f0f8cab22110823",
+    "bytes": 15807
+  },
+  "prior_source": {
+    "git_blob": "1b1210156e5c3b3c291d8e5a039aa95ba555bf08",
+    "sha256": "821d53b16c8e5b975400d8ba50dc272724517d04e7e4e2563f1adbbbd5efe1a7",
+    "bytes": 15803
+  },
+  "inverse": {
+    "git_blob": "165bc9030192cd25f90c2c9098fb653027892777",
+    "sha256": "82302fa8a2c6ffc3a4d19d4af2e49e1c58e10c4adc182459edb33ca46b8a7151",
+    "bytes": 728
+  },
+  "declarations": [
+    {
+      "name": "EarlyTrace",
+      "start": 770,
+      "end": 1312,
+      "text": "private structure EarlyTrace (A L H : Nat → Nat → Nat) : Prop where\n  bounds : ∀ u j, A u j≤18\n  bits : ∀ u j, H u j≤1\n  low : ∀ u j, 8≤j → j≤11 → L u (j+1)=(A u j+L u j)/10\n  high : ∀ u j, 8≤j → j≤11 → H u j=(A u j+H u (j+1))/10\n  step : ∀ u, 2≤u → u≤5 → ∀ j, 9≤j → j≤11 →\n    A (u+1) j=if u%2=0 then\n      (A u j+L u j)%10+(A u (j-1)+H u j)%10\n    else (A u j+L u j)%10+(A u j+H u (j+1))%10\n  low_ports : ∀ u, 2≤u → u≤5 → L u 8=if u%2=0 then 1 else 0\n  first_cells : A 2 8=0 ∧ A 3 8=10 ∧ A 4 8=0 ∧ A 5 8=10\n  odd_ports : H 3 9=0 ∧ H 5 9=0\n\n",
+      "pin": {
+        "git_blob": "7e0b5e427365e51ae07eedcac8fdc3313c14a9e6",
+        "sha256": "0447ebb5c18232750bc9387283d036dd0c64a7579a7f48c26a9a40bb43ae2c47",
+        "bytes": 612
+      }
+    },
+    {
+      "name": "actual_early_trace",
+      "start": 1312,
+      "end": 3181,
+      "text": "private theorem actual_early_trace\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hw : 4≤(R 0).length) :\n    EarlyTrace\n      (fun u j => cell (fullRow k R u) j)\n      (fun u j => lowAt (fullRow k R u) (rightFrameAt u).lowIn j)\n      (fun u j => highAt (fullRow k R u) (rightFrameAt u).highIn j) := by\n  have profile := returning_phase_two_seven_first_cap_zero_profile\n    k R hk h (by omega)\n  rcases profile with ⟨a2,a3,a4,a5,_a6,_a7,h3,h5,_h7⟩\n  refine { bounds := ?_, bits := ?_, low := ?_, high := ?_, step := ?_,\n    low_ports := ?_, first_cells := ⟨a2,a3,a4,a5⟩, odd_ports := ⟨h3,h5⟩ }\n  · intro u j\n    exact existingSeamHeadCellBound (fullRow k R u)\n      (existingSeamHeadEdge k R hk h u).1 j\n  · intro u j\n    exact existingSeamHeadHighBound (fullRow k R u)\n      (existingSeamHeadEdge k R hk h u).1\n      (rightFrameAt u).highIn j (existingSeamHeadFrameHigh u)\n  · intro u j _hj0 hj1\n    exact existingSeamHeadLowSucc (fullRow k R u) (rightFrameAt u).lowIn j\n      (by rw [existingSeamHeadLength k R hk h]; omega)\n  · intro u j _hj0 hj1\n    exact existingSeamHeadHighSucc (fullRow k R u) (rightFrameAt u).highIn j\n      (by rw [existingSeamHeadLength k R hk h]; omega)\n  · intro u hu0 hu1 j hj0 hj1\n    have crop : (rightFrameAt u).targetLeft.length=0 := by\n      have cases : u=2 ∨ u=3 ∨ u=4 ∨ u=5 := by omega\n      rcases cases with rfl | rfl | rfl | rfl <;> rfl\n    have edge := right_cap_interior_step u j\n      (fullRow k R u) (fullRow k R (u+1)) (existingSeamHeadEdge k R hk h u)\n      (by omega) (by rw [existingSeamHeadLength k R hk h]; omega)\n      (by rw [crop]; omega)\n      (by rw [crop,Nat.sub_zero,existingSeamHeadLength k R hk h]; omega)\n    simpa only [cell,crop,Nat.sub_zero] using edge\n  · intro u hu0 hu1\n    exact (returning_phase_two_six_left_ports k R hk h u hu0 (by omega)).1\n\n",
+      "pin": {
+        "git_blob": "51451de717336b60e4b3c3d0089afff8c22dd415",
+        "sha256": "e179c6568e04fb7a6934c51a037d165bb4e0e95c0c3bb024d1a67b2650cb3d05",
+        "bytes": 1897
+      }
+    },
+    {
+      "name": "second_profile",
+      "start": 3181,
+      "end": 4540,
+      "text": "private theorem second_profile\n    (w c b g y f : Nat)\n    (hw : w≤18) (hc : c≤1) (hb : b≤18) (hg : g≤1)\n    (hy : y≤18) (hf : f≤1)\n    (qw : (w+c)/10=0) (qy : (y+f)/10=0)\n    (eb : b=(w+1)%10+(w+c)%10)\n    (ey : y=b%10+(b+g)/10)\n    (out : 10=(y+1)%10+(y+f)%10) :\n    y=4 ∧ f=1 ∧ ((w=1 ∧ c=1 ∧ b=4) ∨ (w=6 ∧ c=0 ∧ b=13)) := by\n  have ysmall : y≤8 := by\n    have bound : y≤9 := by omega\n    by_contra bad\n    have nine : y=9 := by omega\n    subst y\n    omega\n  have ym1 : (y+1)%10=y+1 := Nat.mod_eq_of_lt (by omega)\n  have ymf : (y+f)%10=y+f := Nat.mod_eq_of_lt (by omega)\n  rw [ym1,ymf] at out\n  have yf : y=4 ∧ f=1 := by omega\n  have bf : b=4 ∨ b=13 := by\n    by_cases small : b≤8\n    · have quotient : (b+g)/10=0 := by omega\n      rw [quotient,Nat.mod_eq_of_lt (show b<10 by omega)] at ey\n      omega\n    · by_cases nine : b=9\n      · subst b\n        omega\n      · have quotient : (b+g)/10=1 := by omega\n        rw [quotient] at ey\n        omega\n  have wsmall : w≤8 := by\n    have bound : w≤9 := by omega\n    by_contra bad\n    have nine : w=9 := by omega\n    subst w\n    rcases bf with four | thirteen <;> omega\n  rw [Nat.mod_eq_of_lt (show w+1<10 by omega),\n    Nat.mod_eq_of_lt (show w+c<10 by omega)] at eb\n  refine ⟨yf.1,yf.2,?_⟩\n  rcases bf with four | thirteen\n  · exact Or.inl ⟨by omega,by omega,four⟩\n  · exact Or.inr ⟨by omega,by omega,thirteen⟩\n\n",
+      "pin": {
+        "git_blob": "123f1146c3a655f942771af71df79340759ee890",
+        "sha256": "668d70b0fe36f37c6b68d38197e38e17c37acd5129ebaa7f90d63654e1410d6b",
+        "bytes": 1417
+      }
+    },
+    {
+      "name": "normalized_one_six",
+      "start": 4540,
+      "end": 5066,
+      "text": "private theorem normalized_one_six\n    (a h w : Nat) (ha : a≤18) (hh : h≤1)\n    (heq : w=a%10+(a+h)/10) :\n    (w=1 → a=1 ∨ a=10) ∧ (w=6 → a=6 ∨ a=15) := by\n  by_cases small : a≤8\n  · have quotient : (a+h)/10=0 := by omega\n    rw [quotient,Nat.mod_eq_of_lt (show a<10 by omega)] at heq\n    constructor <;> intro value <;> omega\n  · by_cases nine : a=9\n    · subst a\n      constructor <;> intro value <;> omega\n    · have quotient : (a+h)/10=1 := by omega\n      rw [quotient] at heq\n      constructor <;> intro value <;> omega\n\n",
+      "pin": {
+        "git_blob": "6f885e925f83cc0cf2276fd3f74f034c30f7e3bb",
+        "sha256": "a31e49d90d288d0bcd89013bc13e2164f43c9e34d33d287bf18c3a71ef8628a5",
+        "bytes": 546
+      }
+    },
+    {
+      "name": "third_profile",
+      "start": 5066,
+      "end": 6056,
+      "text": "private theorem third_profile\n    (b x g u f z : Nat)\n    (hb : b=4 ∨ b=13) (hx : x≤18) (hg : g≤1)\n    (hu : u≤18) (hf : f≤1) (hz : z=1 ∨ z=10)\n    (eu : u=(x+b/10)%10+(b+(x+g)/10)%10)\n    (quotient : (u+f)/10=1)\n    (ez : z=u%10+(u+f)%10) :\n    u=10 ∧ f=1 ∧ z=1 ∧ (x=6 ∨ x=15) := by\n  have qbit : (x+g)/10≤1 := by omega\n  have digit : (x+b/10)%10<10 := Nat.mod_lt _ (by decide)\n  have upper : u≤14 := by rcases hb with four | thirteen <;> omega\n  have not_nine : u≠9 := by\n    intro nine\n    subst u\n    rcases hz with one | ten <;> omega\n  have lower : 10≤u := by omega\n  have uf : u=10 ∧ f=1 ∧ z=1 := by\n    rcases hz with one | ten <;> omega\n  refine ⟨uf.1,uf.2.1,uf.2.2,?_⟩\n  by_cases small : x≤8\n  · have q : (x+g)/10=0 := by omega\n    rw [q] at eu\n    rcases hb with four | thirteen <;> omega\n  · by_cases nine : x=9\n    · subst x\n      rcases hb with four | thirteen <;> omega\n    · have q : (x+g)/10=1 := by omega\n      rw [q] at eu\n      rcases hb with four | thirteen <;> omega\n\n",
+      "pin": {
+        "git_blob": "39668d787a0b4f4de7923cef8b2a1178cebbc5c4",
+        "sha256": "6a96f0d495ebbf0027704c5cd83db88900eae96e9e70af49b15b9238241be3bd",
+        "bytes": 1032
+      }
+    },
+    {
+      "name": "high_six_fifteen",
+      "start": 6056,
+      "end": 6263,
+      "text": "private theorem high_six_fifteen\n    (z f x : Nat) (hz : z≤18) (hf : f≤1)\n    (quotient : (z+f)/10=1)\n    (heq : x=z%10+(z+f)%10)\n    (hx : x=6 ∨ x=15) : 13≤z := by\n  rcases hx with six | fifteen <;> omega\n\n",
+      "pin": {
+        "git_blob": "b9ca9e32ec9821fd98d08ad6d8862d96486316d5",
+        "sha256": "9a76570263630886a952d0025db4f70365f77d938e08d22692e33ea848610c81",
+        "bytes": 215
+      }
+    },
+    {
+      "name": "low_six_fifteen",
+      "start": 6263,
+      "end": 6711,
+      "text": "private theorem low_six_fifteen\n    (z f x : Nat) (hz : z≤18) (hf : f≤1)\n    (quotient : (z+f)/10=0)\n    (heq : x=z%10+(z+f)%10)\n    (hx : x=6 ∨ x=15) :\n    (z=3 ∧ f=0 ∧ x=6) ∨ (z=7 ∧ f=1 ∧ x=15) := by\n  have zm : z%10=z := Nat.mod_eq_of_lt (by omega)\n  have zfm : (z+f)%10=z+f := Nat.mod_eq_of_lt (by omega)\n  rw [zm,zfm] at heq\n  rcases hx with six | fifteen\n  · exact Or.inl ⟨by omega,by omega,six⟩\n  · exact Or.inr ⟨by omega,by omega,fifteen⟩\n\n",
+      "pin": {
+        "git_blob": "43d188c8705ca20671c95928ec5da8b520f5ad8b",
+        "sha256": "266e2ad6e0763f9ac2ea2f513b6c2b30b1761a7dbd80bb654743cc427a6555ac",
+        "bytes": 474
+      }
+    },
+    {
+      "name": "even_six_seven",
+      "start": 6711,
+      "end": 7201,
+      "text": "private theorem even_six_seven\n    (b z f : Nat) (hb : b=6 ∨ b=15) (hz : z≤18) (hf : f≤1)\n    (heq : 7=(z+b/10)%10+(b+(z+f)/10)%10) :\n    z=1 ∨ z=10 := by\n  by_cases small : z≤8\n  · have quotient : (z+f)/10=0 := by omega\n    rw [quotient] at heq\n    rcases hb with six | fifteen <;> omega\n  · by_cases nine : z=9\n    · subst z\n      rcases hb with six | fifteen <;> omega\n    · have quotient : (z+f)/10=1 := by omega\n      rw [quotient] at heq\n      rcases hb with six | fifteen <;> omega\n\n",
+      "pin": {
+        "git_blob": "cdd4d9c787e85fb8ff383414b6d33c14007f776b",
+        "sha256": "dbe73dc3d7def22e7f735d3eea7ebaee6522eb037de22c3e2d3403328f7c81ed",
+        "bytes": 504
+      }
+    },
+    {
+      "name": "last_small_output",
+      "start": 7201,
+      "end": 7575,
+      "text": "private theorem last_small_output\n    (a h x g v : Nat) (ha : a≤11) (hh : h≤1) (hg : g≤1)\n    (quotient : (a+h)/10=1)\n    (ex : x=a%10+(a+h)%10)\n    (ev : v=(x+1)%10+(15+(x+g)/10)%10) : v≤9 := by\n  have alternatives : x=9 ∨ x≤3 := by omega\n  rcases alternatives with nine | small\n  · rw [nine] at ev\n    omega\n  · have q : (x+g)/10=0 := by omega\n    rw [q] at ev\n    omega\n\n",
+      "pin": {
+        "git_blob": "009f233fd409622b887d88b708cc4473eadd233f",
+        "sha256": "7de88efd6f414ad0338a5adc0e81a29c3c1436c551e3013f84116b2211d5f85f",
+        "bytes": 388
+      }
+    },
+    {
+      "name": "early_ten_unit_impossible",
+      "start": 7575,
+      "end": 14895,
+      "text": "private theorem early_ten_unit_impossible\n    (A L H : Nat → Nat → Nat) (tr : EarlyTrace A L H)\n    (h9 : A 6 9=10) (h10 : A 6 10=1 ∨ A 6 10=10)\n    (h11 : A 6 11=1 ∨ A 6 11=10) : False := by\n  rcases tr.first_cells with ⟨a28,a38,a48,a58⟩\n  rcases tr.odd_ports with ⟨h39,h59⟩\n  have digit (u j : Nat) : H u j%10=H u j := by\n    have bit := tr.bits u j\n    exact Nat.mod_eq_of_lt (by omega)\n  have l29 : L 2 9=0 := by\n    have step := tr.low 2 8 (by decide) (by decide)\n    have port := tr.low_ports 2 (by decide) (by decide)\n    omega\n  have l39 : L 3 9=1 := by\n    have step := tr.low 3 8 (by decide) (by decide)\n    have port := tr.low_ports 3 (by decide) (by decide)\n    omega\n  have l49 : L 4 9=0 := by\n    have step := tr.low 4 8 (by decide) (by decide)\n    have port := tr.low_ports 4 (by decide) (by decide)\n    omega\n  have l59 : L 5 9=1 := by\n    have step := tr.low 5 8 (by decide) (by decide)\n    have port := tr.low_ports 5 (by decide) (by decide)\n    omega\n  have second3 := tr.step 2 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 3 9=(A 2 9+L 2 9)%10+(A 2 8+H 2 9)%10 at second3\n  rw [l29,a28,Nat.add_zero,Nat.zero_add,digit 2 9,\n    tr.high 2 9 (by decide) (by decide)] at second3\n  have second4 := tr.step 3 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 4 9=(A 3 9+L 3 9)%10+(A 3 9+H 3 10)%10 at second4\n  rw [l39] at second4\n  have second5 := tr.step 4 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 5 9=(A 4 9+L 4 9)%10+(A 4 8+H 4 9)%10 at second5\n  rw [l49,a48,Nat.add_zero,Nat.zero_add,digit 4 9,\n    tr.high 4 9 (by decide) (by decide)] at second5\n  have second6 := tr.step 5 (by decide) (by decide) 9 (by decide) (by decide)\n  change A 6 9=(A 5 9+L 5 9)%10+(A 5 9+H 5 10)%10 at second6\n  rw [l59,h9] at second6\n  have quotient3 : (A 3 9+H 3 10)/10=0 := by\n    rw [← tr.high 3 9 (by decide) (by decide)]\n    exact h39\n  have quotient5 : (A 5 9+H 5 10)/10=0 := by\n    rw [← tr.high 5 9 (by decide) (by decide)]\n    exact h59\n  rcases second_profile (A 3 9) (H 3 10) (A 4 9) (H 4 10) (A 5 9) (H 5 10)\n    (tr.bounds 3 9) (tr.bits 3 10) (tr.bounds 4 9) (tr.bits 4 10)\n    (tr.bounds 5 9) (tr.bits 5 10) quotient3 quotient5 second4 second5 second6 with\n    ⟨a594,h510,choices⟩\n  have l510 : L 5 10=0 := by\n    have step := tr.low 5 9 (by decide) (by decide)\n    rw [a594,l59] at step\n    exact step\n  have l410 : L 4 10=A 4 9/10 := by\n    have step := tr.low 4 9 (by decide) (by decide)\n    rw [l49,Nat.add_zero] at step\n    exact step\n  have third5 := tr.step 4 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 5 10=(A 4 10+L 4 10)%10+(A 4 9+H 4 10)%10 at third5\n  rw [l410,tr.high 4 10 (by decide) (by decide)] at third5\n  have third6 := tr.step 5 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 6 10=(A 5 10+L 5 10)%10+(A 5 10+H 5 11)%10 at third6\n  rw [l510,Nat.add_zero] at third6\n  have q510 : (A 5 10+H 5 11)/10=1 := by\n    rw [← tr.high 5 10 (by decide) (by decide)]\n    exact h510\n  have b4 : A 4 9=4 ∨ A 4 9=13 := by\n    rcases choices with first | second\n    · exact Or.inl first.2.2\n    · exact Or.inr second.2.2\n  rcases third_profile (A 4 9) (A 4 10) (H 4 11) (A 5 10) (H 5 11) (A 6 10)\n    b4 (tr.bounds 4 10) (tr.bits 4 11) (tr.bounds 5 10) (tr.bits 5 11)\n    h10 third5 q510 third6 with ⟨a510,h511,_a610,third4fiber⟩\n  have second2fibers := normalized_one_six (A 2 9) (H 2 10) (A 3 9)\n    (tr.bounds 2 9) (tr.bits 2 10) second3\n  have third3 := tr.step 2 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 3 10=(A 2 10+L 2 10)%10+(A 2 9+H 2 10)%10 at third3\n  have third4 := tr.step 3 (by decide) (by decide) 10 (by decide) (by decide)\n  change A 4 10=(A 3 10+L 3 10)%10+(A 3 10+H 3 11)%10 at third4\n  rcases choices with ⟨w1,c1,_b4⟩ | ⟨w6,c0,b13⟩\n  · have second2 := second2fibers.1 w1\n    have small3 : A 3 10≤11 := by\n      have bit := tr.bits 2 10\n      have mod_bound : (A 2 10+L 2 10)%10<10 := Nat.mod_lt _ (by decide)\n      rcases second2 with one | ten <;> omega\n    have l310 : L 3 10=0 := by\n      have step := tr.low 3 9 (by decide) (by decide)\n      rw [w1,l39] at step\n      exact step\n    rw [l310,Nat.add_zero] at third4\n    have q310 : (A 3 10+H 3 11)/10=1 := by\n      rw [← tr.high 3 10 (by decide) (by decide)]\n      exact c1\n    have large3 := high_six_fifteen (A 3 10) (H 3 11) (A 4 10)\n      (tr.bounds 3 10) (tr.bits 3 11) q310 third4 third4fiber\n    omega\n  · have second2 := second2fibers.2 w6\n    have lower3 : 5≤A 3 10 := by\n      have bit := tr.bits 2 10\n      rcases second2 with six | fifteen <;> omega\n    have l310 : L 3 10=0 := by\n      have step := tr.low 3 9 (by decide) (by decide)\n      rw [w6,l39] at step\n      exact step\n    rw [l310,Nat.add_zero] at third4\n    have q310 : (A 3 10+H 3 11)/10=0 := by\n      rw [← tr.high 3 10 (by decide) (by decide)]\n      exact c0\n    have smallfibers := low_six_fifteen (A 3 10) (H 3 11) (A 4 10)\n      (tr.bounds 3 10) (tr.bits 3 11) q310 third4 third4fiber\n    have forced : A 3 10=7 ∧ H 3 11=1 ∧ A 4 10=15 := by\n      rcases smallfibers with three | seven\n      · omega\n      · exact seven\n    have l210 : L 2 10=A 2 9/10 := by\n      have step := tr.low 2 9 (by decide) (by decide)\n      rw [l29,Nat.add_zero] at step\n      exact step\n    rw [forced.1,l210,tr.high 2 10 (by decide) (by decide)] at third3\n    have third2 := even_six_seven (A 2 9) (A 2 10) (H 2 11)\n      second2 (tr.bounds 2 10) (tr.bits 2 11) third3\n    have fourth3 := tr.step 2 (by decide) (by decide) 11 (by decide) (by decide)\n    change A 3 11=(A 2 11+L 2 11)%10+(A 2 10+H 2 11)%10 at fourth3\n    have small4 : A 3 11≤11 := by\n      have bit := tr.bits 2 11\n      have mod_bound : (A 2 11+L 2 11)%10<10 := Nat.mod_lt _ (by decide)\n      rcases third2 with one | ten <;> omega\n    have l311 : L 3 11=0 := by\n      have step := tr.low 3 10 (by decide) (by decide)\n      rw [forced.1,l310] at step\n      exact step\n    have fourth4 := tr.step 3 (by decide) (by decide) 11 (by decide) (by decide)\n    change A 4 11=(A 3 11+L 3 11)%10+(A 3 11+H 3 12)%10 at fourth4\n    rw [l311,Nat.add_zero] at fourth4\n    have q311 : (A 3 11+H 3 12)/10=1 := by\n      rw [← tr.high 3 11 (by decide) (by decide)]\n      exact forced.2.1\n    have low410 : L 4 10=1 := by rw [b13] at l410; exact l410\n    have l411 : L 4 11=1 := by\n      have step := tr.low 4 10 (by decide) (by decide)\n      rw [forced.2.2,low410] at step\n      exact step\n    have fourth5 := tr.step 4 (by decide) (by decide) 11 (by decide) (by decide)\n    change A 5 11=(A 4 11+L 4 11)%10+(A 4 10+H 4 11)%10 at fourth5\n    rw [l411,forced.2.2,tr.high 4 11 (by decide) (by decide)] at fourth5\n    have small5 := last_small_output (A 3 11) (H 3 12) (A 4 11) (H 4 12) (A 5 11)\n      small4 (tr.bits 3 12) (tr.bits 4 12) q311 fourth4 fourth5\n    have q511 : (A 5 11+H 5 12)/10=1 := by\n      rw [← tr.high 5 11 (by decide) (by decide)]\n      exact h511\n    have last_pair : A 5 11=9 ∧ H 5 12=1 := by\n      have bit := tr.bits 5 12\n      omega\n    have l511 : L 5 11=1 := by\n      have step := tr.low 5 10 (by decide) (by decide)\n      rw [a510,l510] at step\n      exact step\n    have fourth6 := tr.step 5 (by decide) (by decide) 11 (by decide) (by decide)\n    change A 6 11=(A 5 11+L 5 11)%10+(A 5 11+H 5 12)%10 at fourth6\n    rw [last_pair.1,last_pair.2,l511] at fourth6\n    rcases h11 with one | ten <;> omega\n\n",
+      "pin": {
+        "git_blob": "d52c8136dd534dd8c91c440084a9733794c9c29d",
+        "sha256": "4d79c10fd6483f79fa514ff10e54db0ae7f945273ce9659e44b100179e392356",
+        "bytes": 7386
+      }
+    },
+    {
+      "name": "returning_phase_six_ten_unit_fiber_impossible",
+      "start": 14895,
+      "end": 15335,
+      "text": "theorem returning_phase_six_ten_unit_fiber_impossible\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hw : 4≤(R 0).length)\n    (h9 : cell (fullRow k R 6) 9=10)\n    (h10 : cell (fullRow k R 6) 10=1 ∨ cell (fullRow k R 6) 10=10)\n    (h11 : cell (fullRow k R 6) 11=1 ∨ cell (fullRow k R 6) 11=10) : False :=\n  early_ten_unit_impossible _ _ _ (actual_early_trace k R hk h hw) h9 h10 h11\n\n",
+      "pin": {
+        "git_blob": "713166174ea2bfb55874b5a08e55dce40e266fd4",
+        "sha256": "b24699d0a9697e1f158a841a1bfb5435f39b66b30b355d2cd7f6787405acc644",
+        "bytes": 448
+      }
+    }
+  ],
+  "supplier_spans": [
+    {
+      "name": "cell_bound",
+      "start": 1516,
+      "end": 1836,
+      "text": "private theorem cell_bound (Q : List Nat) (hQ : bounded Q) (j : Nat) :\n    cell Q j<=18 := by\n  induction Q generalizing j with\n  | nil => change 0<=18; omega\n  | cons a Q ih =>\n    cases j with\n    | zero => exact hQ a List.mem_cons_self\n    | succ j =>\n      exact ih (fun x hx => hQ x (List.mem_cons_of_mem a hx)) j\n\n",
+      "module": "P196.NeutralNineCap.EightBulkLocalColumns",
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      }
+    },
+    {
+      "name": "low_succ",
+      "start": 2246,
+      "end": 2732,
+      "text": "private theorem low_succ (Q : List Nat) (li j : Nat) (hj : j<Q.length) :\n    lowAt Q li (j+1)=(cell Q j+lowAt Q li j)/10 := by\n  induction Q generalizing li j with\n  | nil => simp only [List.length_nil] at hj; omega\n  | cons a Q ih =>\n    cases j with\n    | zero => rfl\n    | succ j =>\n      change exitCarry (Q.take (j+1)) ((a+li)/10)=\n        (Q.getD j 0+exitCarry (Q.take j) ((a+li)/10))/10\n      exact ih ((a+li)/10) j (by\n        simp only [List.length_cons] at hj\n        omega)\n\n",
+      "module": "P196.NeutralNineCap.EightBulkLocalColumns",
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      }
+    },
+    {
+      "name": "high_succ",
+      "start": 2732,
+      "end": 3282,
+      "text": "private theorem high_succ (Q : List Nat) (hi j : Nat) (hj : j<Q.length) :\n    highAt Q hi j=(cell Q j+highAt Q hi (j+1))/10 := by\n  induction Q generalizing j with\n  | nil => simp only [List.length_nil] at hj; omega\n  | cons a Q ih =>\n    cases j with\n    | zero =>\n      change exitCarry (a::Q).reverse hi=(a+exitCarry Q.reverse hi)/10\n      simp only [List.reverse_cons,exit_append,exitCarry]\n    | succ j =>\n      change highAt Q hi j=(cell Q j+highAt Q hi (j+1))/10\n      exact ih j (by\n        simp only [List.length_cons] at hj\n        omega)\n\n",
+      "module": "P196.NeutralNineCap.EightBulkLocalColumns",
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      }
+    },
+    {
+      "name": "high_bound",
+      "start": 2029,
+      "end": 2246,
+      "text": "private theorem high_bound (Q : List Nat) (hQ : bounded Q) (hi j : Nat)\n    (hhi : hi<=1) : highAt Q hi j<=1 := by\n  apply exit_bound _ _ hhi\n  intro x hx\n  exact hQ x (List.mem_of_mem_drop (List.mem_reverse.mp hx))\n\n",
+      "module": "P196.NeutralNineCap.EightBulkLocalColumns",
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      }
+    },
+    {
+      "name": "right_cap_interior_step",
+      "start": 8267,
+      "end": 10597,
+      "text": "theorem right_cap_interior_step (u j : Nat) (Q Z : List Nat)\n    (h : Accept (rightFrameAt u) Q Z)\n    (hpos : 0<j) (hsource : j<Q.length)\n    (hleft : (rightFrameAt u).targetLeft.length<=j)\n    (htarget : j-(rightFrameAt u).targetLeft.length<Z.length) :\n    Z.getD (j-(rightFrameAt u).targetLeft.length) 0=\n      if u%2=0 then\n        (cell Q j+lowAt Q (rightFrameAt u).lowIn j)%10+\n        (cell Q (j-1)+highAt Q (rightFrameAt u).highIn j)%10\n      else\n        (cell Q j+lowAt Q (rightFrameAt u).lowIn j)%10+\n        (cell Q j+highAt Q (rightFrameAt u).highIn (j+1))%10 := by\n  let F := rightFrameAt u\n  let L := if exitCarry Q F.lowIn=0 then F.lowHead0 else F.lowHead1\n  let R := if exitCarry Q F.lowIn=0 then F.highRight0 else F.highRight1\n  have hi : F.targetLeft.length+(j-F.targetLeft.length)=j := by\n    dsimp only [F]\n    omega\n  have ht := middle_get F.targetLeft Z F.targetRight\n    (j-F.targetLeft.length) htarget\n  rw [hi] at ht\n  have hout : (frameWindow F Q).getD j 0=\n      Z.getD (j-F.targetLeft.length) 0 :=\n    (congrArg (fun W : List Nat => W.getD j 0) h.2.2.1).trans ht\n  by_cases he : u%2=0\n  · have hh : F.highLeft0=[highA u] ∧ F.highLeft1=[highA u] := by\n      constructor <;>\n        simp only [F,rightFrameAt,PeriodicCapGluing.rightFrame,\n          high_prefix_length,he,Nat.sub_zero,\n          List.replicate_succ,List.replicate_zero]\n    have hw : frameWindow F Q=window Q F.lowIn F.highIn L [highA u] R := by\n      simp only [frameWindow,hh.1,hh.2,ite_self,L,R]\n    have hs := window_even_cell Q L R F.lowIn F.highIn (highA u) (j-1)\n      (by omega)\n    have hj : j-1+1=j := by omega\n    rw [hj] at hs\n    have heq := hout.symm.trans\n      ((congrArg (fun W : List Nat => W.getD j 0) hw).trans hs)\n    simpa only [he,ite_true,F] using heq\n  · have ho : u%2=1 := by omega\n    have hh : F.highLeft0=[] ∧ F.highLeft1=[] := by\n      constructor <;>\n        simp only [F,rightFrameAt,PeriodicCapGluing.rightFrame,\n          high_prefix_length,ho,Nat.sub_self,List.replicate_zero]\n    have hw : frameWindow F Q=window Q F.lowIn F.highIn L [] R := by\n      simp only [frameWindow,hh.1,hh.2,ite_self,L,R]\n    have hs := window_odd_cell Q L R F.lowIn F.highIn j hsource\n    have heq := hout.symm.trans\n      ((congrArg (fun W : List Nat => W.getD j 0) hw).trans hs)\n    simpa only [he,ite_false,F] using heq\n\n",
+      "module": "P196.NeutralNineCap.EightBulkLocalColumns",
+      "source": {
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+        "bytes": 15156
+      }
+    },
+    {
+      "name": "periodic_edge",
+      "start": 2346,
+      "end": 3186,
+      "text": "private theorem periodic_edge (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    Accept (rightFrameAt t)\n      (word t++periodicRow (304*k) R t)\n      (word (t+1)++periodicRow (304*k) R (t+1)) := by\n  let j := t%(304*k)\n  have hj : j<304*k := Nat.mod_lt _ (by omega)\n  have hc : j%304=t%304 :=\n    Nat.mod_mod_of_dvd t (show 304∣304*k from ⟨k,rfl⟩)\n  have hcn : (j+1)%304=(t+1)%304 := by\n    simp only [Nat.add_mod,Nat.mod_mod,hc]\n  have hs : (j+1)%(304*k)=(t+1)%(304*k) := by\n    simp only [j,Nat.add_mod,Nat.mod_mod]\n  have ha := h j hj\n  rw [existingEightCutWordNext j] at ha\n  have hf := existingEightCutFrameCongr j t hc\n  have hw := existingEightCutWordCongr j t hc\n  have hwn := existingEightCutWordCongr (j+1) (t+1) hcn\n  simpa only [hf,hw,hwn,hs,periodicRow,j] using ha\n\n",
+      "module": "P196.NeutralNineCap.EightBulkPrefixReturn",
+      "source": {
+        "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+        "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033",
+        "bytes": 6514
+      }
+    },
+    {
+      "name": "frame_high_bound",
+      "start": 3485,
+      "end": 3765,
+      "text": "private theorem frame_high_bound (t : Nat) : (rightFrameAt t).highIn≤1 := by\n  exact (table_shape (t%76) (Nat.mod_lt _ (by decide))).highIn\n\n/-- The actual omitted tail supplies a binary inlet at every row. The\nsource coefficient bounds come from complete physical acceptance. -/\n",
+      "module": "P196.NeutralNineCap.EightBulkPrefixReturn",
+      "source": {
+        "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+        "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033",
+        "bytes": 6514
+      }
+    },
+    {
+      "name": "full_length",
+      "start": 2404,
+      "end": 2758,
+      "text": "private theorem full_length\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R) (u : Nat) :\n    (fullRow k R u).length=8+(R 0).length := by\n  have hw : (word u).length=8 := (existingPhaseTwoSixPorts u).1\n  have width := existingPhaseTwoSixWidth k R hk h u\n  simp only [fullRow,List.length_append,hw,width]\n\n",
+      "module": "P196.NeutralNineCap.EightBulkPhaseTwoSixLeftBoundaryPorts",
+      "source": {
+        "git_blob": "462427e9b1f1f8bb34810521ed97169e464eb67e",
+        "sha256": "c0e6e940a533154cfc1192129bcecd2d4e384a33522ed5b0628a55255578b649",
+        "bytes": 21847
+      }
+    },
+    {
+      "name": "returning_phase_two_six_left_ports",
+      "start": 6218,
+      "end": 7000,
+      "text": "theorem returning_phase_two_six_left_ports\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (u : Nat) (hlo : 2≤u) (hhi : u≤6) :\n    lowAt (fullRow k R u) (rightFrameAt u).lowIn 8=\n      (if u%2=0 then 1 else 0) ∧\n    highAt (fullRow k R u) (rightFrameAt u).highIn 8=\n      (if u%2=0 then 0 else 1) := by\n  have hcases : u=2 ∨ u=3 ∨ u=4 ∨ u=5 ∨ u=6 := by omega\n  rcases hcases with rfl | rfl | rfl | rfl | rfl\n  · exact ⟨rfl,(even_bulk_reverse k R hk h 2 (Or.inl rfl)).2⟩\n  · exact ⟨rfl,odd_bulk_reverse k R hk h 3 (Or.inl rfl)⟩\n  · exact ⟨rfl,(even_bulk_reverse k R hk h 4 (Or.inr (Or.inl rfl))).2⟩\n  · exact ⟨rfl,odd_bulk_reverse k R hk h 5 (Or.inr rfl)⟩\n  · exact ⟨rfl,(even_bulk_reverse k R hk h 6 (Or.inr (Or.inr rfl))).2⟩\n\n",
+      "module": "P196.NeutralNineCap.EightBulkPhaseTwoSixLeftBoundaryPorts",
+      "source": {
+        "git_blob": "462427e9b1f1f8bb34810521ed97169e464eb67e",
+        "sha256": "c0e6e940a533154cfc1192129bcecd2d4e384a33522ed5b0628a55255578b649",
+        "bytes": 21847
+      }
+    },
+    {
+      "name": "returning_phase_two_seven_first_cap_zero_profile",
+      "start": 6036,
+      "end": 7147,
+      "text": "theorem returning_phase_two_seven_first_cap_zero_profile\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hw : 0<(R 0).length) :\n    cell (fullRow k R 2) 8=0 ∧\n      cell (fullRow k R 3) 8=10 ∧\n      cell (fullRow k R 4) 8=0 ∧\n      cell (fullRow k R 5) 8=10 ∧\n      cell (fullRow k R 6) 8=0 ∧\n      cell (fullRow k R 7) 8=10 ∧\n      highAt (fullRow k R 3) (rightFrameAt 3).highIn 9=0 ∧\n      highAt (fullRow k R 5) (rightFrameAt 5).highIn 9=0 ∧\n      highAt (fullRow k R 7) (rightFrameAt 7).highIn 9=0 := by\n  have clamp := returning_phase_six_zero_first_cap k R hk h hw\n  have profile := returning_phase_six_small_first_cap_profile\n    k R hk h hw (by rw [clamp.1]; decide)\n  simp only [clamp.1,Nat.zero_div,Nat.zero_mod,Nat.add_zero] at profile\n  rcases profile with ⟨a2,a3,a4,a5,h3,h5⟩\n  exact ⟨a2,a3,a4,a5,clamp.1,clamp.2.1,h3,h5,clamp.2.2⟩\n\n#print axioms returning_phase_seven_crop_seam\n#print axioms returning_phase_six_zero_first_cap\n#print axioms returning_phase_two_seven_first_cap_zero_profile\nend NeutralNineCap.EightBulkPhaseSevenLeftCropSeam\n",
+      "module": "P196.NeutralNineCap.EightBulkPhaseSevenLeftCropSeam",
+      "source": {
+        "git_blob": "6d7013b8343eac9031278589d226d13a26895120",
+        "sha256": "5492c563ca920204096be2b323cd8139932f546f50cff626f7aa9c36b6c1c426",
+        "bytes": 7212
+      }
+    }
+  ],
+  "required_pending_providers": [
+    {
+      "module": "EightBulkPhaseTwoSixLeftBoundaryPorts",
+      "source": "462427e9b1f1f8bb34810521ed97169e464eb67e"
+    },
+    {
+      "module": "EightBulkPhaseSevenLeftCropSeam",
+      "source": "6d7013b8343eac9031278589d226d13a26895120"
+    },
+    {
+      "module": "EightBulkPhaseSevenSeamHeadRestrictions",
+      "source": "9ceeae862f59d13a8aea80efc489b30e59c794f4"
+    }
+  ],
+  "static_checks": [
+    {
+      "name": "single exact conjunction projection correction",
+      "pass": true
+    },
+    {
+      "name": "exact fullcurrent source identity",
+      "pass": true
+    },
+    {
+      "name": "only unchanged pendingHeads import",
+      "pass": true
+    },
+    {
+      "name": "no proof bypass tokens",
+      "pass": true
+    },
+    {
+      "name": "single exact endpoint audit",
+      "pass": true
+    },
+    {
+      "name": "all10 actual supplier declarations retained",
+      "pass": true
+    },
+    {
+      "name": "unchanged declaration header EarlyTrace",
+      "pass": true
+    },
+    {
+      "name": "unchanged whole declaration EarlyTrace",
+      "pass": true
+    },
+    {
+      "name": "unchanged declaration header actual_early_trace",
+      "pass": true
+    },
+    {
+      "name": "unchanged whole declaration actual_early_trace",
+      "pass": true
+    },
+    {
+      "name": "unchanged declaration header second_profile",
+      "pass": true
+    },
+    {
+      "name": "unchanged whole declaration second_profile",
+      "pass": true
+    },
+    {
+      "name": "unchanged declaration header normalized_one_six",
+      "pass": true
+    },
+    {
+      "name": "unchanged whole declaration normalized_one_six",
+      "pass": true
+    },
+    {
+      "name": "unchanged declaration header third_profile",
+      "pass": true
+    },
+    {
+      "name": "unchanged declaration header high_six_fifteen",
+      "pass": true
+    },
+    {
+      "name": "unchanged whole declaration high_six_fifteen",
+      "pass": true
+    },
+    {
+      "name": "unchanged declaration header low_six_fifteen",
+      "pass": true
+    },
+    {
+      "name": "unchanged whole declaration low_six_fifteen",
+      "pass": true
+    },
+    {
+      "name": "unchanged declaration header even_six_seven",
+      "pass": true
+    },
+    {
+      "name": "unchanged whole declaration even_six_seven",
+      "pass": true
+    },
+    {
+      "name": "unchanged declaration header last_small_output",
+      "pass": true
+    },
+    {
+      "name": "unchanged whole declaration last_small_output",
+      "pass": true
+    },
+    {
+      "name": "unchanged declaration header early_ten_unit_impossible",
+      "pass": true
+    },
+    {
+      "name": "unchanged whole declaration early_ten_unit_impossible",
+      "pass": true
+    },
+    {
+      "name": "unchanged declaration header returning_phase_six_ten_unit_fiber_impossible",
+      "pass": true
+    },
+    {
+      "name": "unchanged whole declaration returning_phase_six_ten_unit_fiber_impossible",
+      "pass": true
+    },
+    {
+      "name": "actual source/successor margin w4 j8",
+      "pass": true
+    },
+    {
+      "name": "actual source/successor margin w4 j9",
+      "pass": true
+    },
+    {
+      "name": "actual source/successor margin w4 j10",
+      "pass": true
+    },
+    {
+      "name": "actual source/successor margin w4 j11",
+      "pass": true
+    },
+    {
+      "name": "actual source/successor margin w5 j8",
+      "pass": true
+    },
+    {
+      "name": "actual source/successor margin w5 j9",
+      "pass": true
+    },
+    {
+      "name": "actual source/successor margin w5 j10",
+      "pass": true
+    },
+    {
+      "name": "actual source/successor margin w5 j11",
+      "pass": true
+    },
+    {
+      "name": "actual source/successor margin w8 j8",
+      "pass": true
+    },
+    {
+      "name": "actual source/successor margin w8 j9",
+      "pass": true
+    },
+    {
+      "name": "actual source/successor margin w8 j10",
+      "pass": true
+    },
+    {
+      "name": "actual source/successor margin w8 j11",
+      "pass": true
+    },
+    {
+      "name": "actual source/successor margin w16 j8",
+      "pass": true
+    },
+    {
+      "name": "actual source/successor margin w16 j9",
+      "pass": true
+    },
+    {
+      "name": "actual source/successor margin w16 j10",
+      "pass": true
+    },
+    {
+      "name": "actual source/successor margin w16 j11",
+      "pass": true
+    }
+  ],
+  "compiled": false
+}
