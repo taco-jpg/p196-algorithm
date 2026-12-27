@@ -1,0 +1,208 @@
+def original_failed_metadata(meta, descriptor):
+    n = descriptor["original_native"]
+    fields(meta["artifact"], {"id": n["artifact_id"],
+        "name": n["artifact_name"],
+        "size_in_bytes": n["artifact_bytes"], "digest": "sha256:" + n["artifact_sha256"],
+        "expired": False}, "original failed native artifact identity")
+    fields(meta["artifact"]["workflow_run"], {"id": n["run_id"], "head_sha": n["source_commit"]},
+           "original artifact producer")
+    fields(meta["run"], {"id": n["run_id"], "head_sha": n["source_commit"], "run_attempt": 1,
+        "status": "completed", "conclusion": "failure"}, "original failed native run")
+    fields(meta["job"], {"id": n["job_id"], "run_id": n["run_id"],
+        "status": "completed", "conclusion": "failure"}, "original failed native job")
+
+def validate_context_api(texts, records, descriptor, descriptors, transport_api_metadata):
+    expected = {context + "/" + key + ".current.json"
+                for context in descriptors for key in API_KEYS}
+    need(set(descriptor["current_api_records"]) == expected and len(expected) == 15,
+         "exact fifteen historical J-current API records")
+    for path in expected:
+        pin = descriptor["current_api_records"][path]
+        need(pin["path"] == path and len(texts[path]) == pin["bytes"] and
+             sha(texts[path]) == pin["sha256"] and same(records[path], pin["fields"]),
+             "whole saved current API bytes and parsed identity: " + path)
+    for context, prior in descriptors.items():
+        transport_api_metadata({key: records[context + "/" + key + ".current.json"]
+                                for key in API_KEYS}, prior)
+
+def validate_current_metadata(out, common, descriptors, transport_api_metadata):
+    need(len(descriptors) == 6, "one outer J3 and five nested carrier contexts")
+    for context, prior in descriptors.items():
+        meta = {}
+        for key in API_KEYS:
+            path = out / context / (key + ".current.json")
+            need(path.is_file() and not path.is_symlink() and path.stat().st_size <= 1048576,
+                 "all eighteen bounded current API snapshots")
+            meta[key] = common.jread(path)
+        transport_api_metadata(meta, prior)
+
+def bindings_and_locations(out, descriptor):
+    bindings,locations = {},{}
+    for name in COMPLETED:
+        source,origin = descriptor["source_targets"][name],descriptor["original_contract_origins"][name]
+        route = descriptor["contract_locations"][name]
+        need(route == {"carrier_members":[],
+            "receipt_member":origin["receipt"],"source_member":"payload/"+source["source"],
+            "audit_member":"audits/"+name.rsplit(".",1)[1]+".lean",
+            "object_member":"payload/"+source["object"]}, "exact original contract materialization route")
+        bindings[name] = {"source":source["source"],"object":source["object"],
+            "source_sha256":source["source_sha256"],"object_sha256":origin["object"]["sha256"],
+            "imports":source["imports"],"endpoints":source["endpoints"],
+            "acceptance_source":"original_b_odd_gap_eleven_prefix3_isolated_contract",
+            "new_compilation":False,"new_replay":False,
+            "original_source_commit":origin["source_commit"],"original_run_id":origin["run_id"],
+            "original_job_id":origin["job_id"],"original_policy_sha256":origin["policy_sha256"],
+            "original_receipt_sha256":origin["receipt_sha256"],
+            "original_full_type_audit_sha256":source["audit_sha256"],
+            "verification_role":source["verification_role"],
+            "original_definition_endpoints":source["definition_endpoints"],
+            "definition_theorem_credit":0,"original_origin":origin}
+        locations[name] = {kind:out/CACHE/"original/payload"/source[kind] for kind in ("source","object")}
+    need(same(bindings,descriptor["accepted338"]["original_j_three_bindings"]),
+         "complete original J prefix-three reuse bindings preserve their original identities")
+    return bindings,locations
+
+def validate_all(root, out, common, policy, descriptor, utility):
+    need(same(descriptor, load_descriptor(root, common, policy)), "live selected whole J3 descriptor")
+    history = historical_helpers(root, common, policy)
+    old_common, old, previous, prior = history[:4]
+    i_common, i_policy, three, d3, f_common, f_policy, eight, one, two, d8, d1, d2, substrate = history[4:]
+    # This is a pure validation call, never historical restore or historical verify.
+    result = previous.validate_all(root, out, old_common, old, prior, utility)
+    need(isinstance(result, tuple) and len(result) == 8, "unchanged eight-value base335 preparation result")
+    original323, original335 = result[-2:]
+    raw323 = out / eight.CACHE / "prior_four/accepted_inputs.json"
+    need(raw323.is_file() and not raw323.is_symlink() and
+         raw323.stat().st_size == descriptor["accepted335"]["original323"]["bytes"] and
+         common.digest(raw323) == descriptor["accepted335"]["original323"]["sha256"],
+         "exact saved raw323 remains separate from reconstructed335 metadata")
+    cache, outer = out / CACHE, out / CACHE / "original"
+    texts = {}
+    for path in descriptor["text_pins"]:
+        source = outer / path
+        need(source.is_file() and not source.is_symlink() and source.stat().st_size <= 1048576,
+             "bounded saved original J text")
+        texts[path] = source.read_bytes()
+    validate_texts(texts, descriptor)
+    records = {path: json.loads(raw) for path, raw in texts.items() if path.endswith(".json")}
+    validate_original_context(texts, records, descriptor, policy, old, prior, result)
+    for name in COMPLETED:
+        validate_original_contract(name, texts, records, descriptor, policy, utility.audit_axioms)
+    nested = {previous.CACHE: prior, three.CACHE: d3, two.CACHE: d2, one.CACHE: d1, eight.CACHE: d8}
+    validate_context_api(texts, records, descriptor, nested, substrate.transport_api_metadata)
+    validate_current_metadata(out, common, {CACHE: descriptor, **nested}, substrate.transport_api_metadata)
+    for path, pin in descriptor["binary_pins"].items():
+        source = outer / path
+        need(source.is_file() and not source.is_symlink() and
+             source.stat().st_size == pin["bytes"] <= 16 * 1048576 and
+             common.digest(source) == pin["sha256"], "exact original J object or opaque I member")
+    need(descriptor["metadata_members"]["paths"] ==
+         ["artifact.original.json", "run.original.json", "job.original.json"],
+         "separate original producer metadata members")
+    original_failed_metadata({key: common.jread(outer / (key + ".original.json"))
+                              for key in API_KEYS}, descriptor)
+    receipt = outer / "receipt.json"
+    need(receipt.is_file() and not receipt.is_symlink() and
+         same(common.jread(receipt), descriptor["original_transport_receipt"]) and
+         receipt.stat().st_size == descriptor["receipt_writer"]["bytes"] and
+         common.digest(receipt) == descriptor["receipt_writer"]["sha256"],
+         "complete original stream receipt and exact selected writer bytes")
+    actual = set()
+    for path in outer.rglob("*"):
+        need(not path.is_symlink(), "no original J3 cache symlink")
+        if path.is_file():
+            actual.add(path.relative_to(outer).as_posix())
+    need(actual == substrate.expected_archive_files(archive_view(descriptor)),
+         "complete59-member compact J3 carrier inventory")
+    archive = cache / "original.zip"
+    need(archive.is_file() and not archive.is_symlink() and
+         archive.stat().st_size == descriptor["transport"]["artifact_bytes"] <= 2 * 1048576 and
+         common.digest(archive) == descriptor["transport"]["artifact_sha256"],
+         "whole exact bounded original J3 compact archive")
+    original_j, j_locations = bindings_and_locations(out, descriptor)
+    need(not set(original_j).intersection(original335), "three distinct original J target names")
+    ready = dict(original335, **original_j)
+    counts = {}
+    for binding in ready.values():
+        key = binding["acceptance_source"]
+        counts[key] = counts.get(key, 0) + 1
+    need(len(ready) == 338 and counts == descriptor["accepted338"]["provenance_counts"] and
+         all(b["new_compilation"] is False and b["new_replay"] is False for b in ready.values()),
+         "base335 plus three original contracts gives338 without repeated proof credit")
+    for name in COMPLETED:
+        for kind in ("source", "object"):
+            source = j_locations[name][kind]
+            need(source.is_file() and not source.is_symlink() and
+                 common.digest(source) == original_j[name][kind + "_sha256"],
+                 "all three original J sources and objects pass before payload copies")
+    return result, texts, records
+
+def writer_bytes(fields_now):
+    return (json.dumps(fields_now, indent=2, sort_keys=True) + "\n").encode()
+
+def child_restoration_fields(descriptor):
+    """Preserve both historical plans; update current identities and the child-byte join."""
+    current = {"source_commit": os.environ["GITHUB_SHA"], "run_id": os.environ["GITHUB_RUN_ID"],
+               "policy_sha256": os.environ["PINS_SHA256"]}
+    child_three = json.loads(json.dumps(descriptor["current_restoration_records"]["original_three"]["fields"]))
+    child_three.update(current)
+    child_i = json.loads(json.dumps(descriptor["current_restoration_records"]["original_i"]["fields"]))
+    child_i.update(current)
+    child_i["current_original_three_restoration_sha256"] = sha(writer_bytes(child_three))
+    return child_i, child_three
+
+def restoration_fields(policy, descriptor):
+    child_i, child_three = child_restoration_fields(descriptor)
+    return {"schema": "p196.b-odd-gap-eleven.original-j-three-restoration.v1",
+        "status": "ORIGINAL_J_THREE_CONTRACTS_AUTHENTICATED_NO_LEAN",
+        "source_commit": os.environ["GITHUB_SHA"], "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": 1,
+        "policy_sha256": os.environ["PINS_SHA256"],
+        "descriptor_sha256": policy["reuse_j_three"]["descriptor_sha256"],
+        "completed_modules": COMPLETED, "original_actions_reused": 12, "original_actions_repeated": 0,
+        "original_mathematical_modules": 3, "original_mathematical_assertions": 6,
+        "original_definition_signatures": 0, "definition_theorem_credit": 0,
+        "prior_original_input_actions_reused": 48, "prior_original_input_actions_repeated": 0,
+        "all_original_actions_reused": 60, "accepted_inputs": 335,
+        "ready_context_after_install": 338, "complete_context": 366,
+        "fresh_modules": FRESH, "fresh_actions": 112, "fresh_mathematical_modules": 27,
+        "fresh_mathematical_assertions": 92, "fresh_definition_modules": 1,
+        "fresh_definition_signatures": 3, "origins": descriptor["original_contract_origins"],
+        "original_global_status": "FAILED_INCOMPLETE", "historical_J_policy_sha256": HISTORICAL_J_POLICY_SHA,
+        "historical_current_restoration_records": descriptor["current_restoration_records"],
+        "child_original_i_context": {"kind": "UNCHANGED_LEGACY_RESTORE_PROTOCOL",
+            "current_execution_plan_owner": "restore_j_three", "planned_fresh_modules": COMPLETED + FRESH,
+            "planned_fresh_actions": 124, "planned_fresh_mathematical_assertions": 98,
+            "planned_fresh_definition_signatures": 3, "accepted_inputs": 335, "complete_context": 366},
+        "child_original_three_context": {"kind": "UNCHANGED_LEGACY_RESTORE_PROTOCOL",
+            "current_execution_plan_owner": "restore_j_three",
+            "planned_fresh_modules": descriptor["prior_i"]["completed_modules"],
+            "planned_fresh_actions": 4, "planned_fresh_mathematical_assertions": 2,
+            "accepted_inputs": 334, "complete_context": 335},
+        "current_original_i_restoration_sha256": sha(writer_bytes(child_i)),
+        "current_original_three_restoration_sha256": sha(writer_bytes(child_three)),
+        "current_api_snapshot_count": 18, "current_restoration_envelope_count": 3,
+        "historical_child_plans_retained": True, "new_acceptance_claimed": False,
+        "Lean_invocations": 0, "ledger_writes": 0, "nested_archive_acquisitions": 0}
+
+def validate_restored(root, out, common, policy, descriptor, utility):
+    result, texts, records = validate_all(root, out, common, policy, descriptor, utility)
+    history = historical_helpers(root, common, policy)
+    old_common, old, previous, prior = history[:4]
+    i_common, i_policy, three, d3, f_common, f_policy, eight, one, two, d8, d1, d2, substrate = history[4:]
+    child_i, child_three = child_restoration_fields(descriptor)
+    need(same(three.restoration_fields(i_policy, d3), child_three) and
+         same(previous.restoration_fields(old, prior), child_i),
+         "exact retained child writers have current identities and unchanged historical plans")
+    previous.validate_restored(root, out, old_common, old, prior, utility)
+    fields_now = restoration_fields(policy, descriptor)
+    for context, expected, hash_key in (
+            (previous.CACHE, child_i, "current_original_i_restoration_sha256"),
+            (three.CACHE, child_three, "current_original_three_restoration_sha256")):
+        path = out / context / "restoration.json"
+        need(path.is_file() and not path.is_symlink() and path.read_bytes() == writer_bytes(expected) and
+             common.digest(path) == fields_now[hash_key], "exact current child envelope bytes")
+    path = out / CACHE / "restoration.json"
+    need(path.is_file() and not path.is_symlink() and path.read_bytes() == writer_bytes(fields_now),
+         "current outer J3 writer exclusively owns the28/full92/definitions3/112 continuation")
+    return result, texts, records
+
