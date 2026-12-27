@@ -1,0 +1,17 @@
+import {readFileSync} from "node:fs";
+import {dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
+const here=dirname(fileURLToPath(import.meta.url));
+const read=p=>readFileSync(join(here,p),"utf8");
+const H=Function(read("make_hash.js")+";return makeHash;")()(read("streaming_digests.js"),read("hash_text.js"));
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const M=JSON.parse(read("INPUT_MANIFEST.json"));
+const parts=M.parts.map(p=>{const t=read(p.path);if(!same(H(t),{bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}))throw Error("Part pin "+p.path);return t;});
+const whole=parts.join("");if(!same(H(whole),M.whole))throw Error("Whole input pin");
+const I=JSON.parse(whole),run=Function(read("check_review.js")+";return reviewFiniteClock;")(),result=run(I,H);
+if(result.checks_failed||!same(result,JSON.parse(read("CURRENT_CHECKS.json"))))throw Error("Current review result");
+const R=JSON.parse(read("COMBINED_REVIEW.json"));
+if(R.checks_passed!==result.checks_passed)throw Error("Report count");
+const check=Function(read("check_report_contract.js")+";return checkClockReviewReport;")(),contract=check(R,I,H);
+if(contract.checks_failed||!same(contract,JSON.parse(read("REPORT_CONTRACT.json"))))throw Error("Report contract");
+console.log(JSON.stringify({status:"PASS_FINITE_CLOCK_SOURCE_API",checks_passed:result.checks_passed,contract_checks_passed:contract.checks_passed,checks_failed:0,source_origin:I.current_pair.sha,full_types:2,callers:[6,9],new_closed_step_checks:4,canonical_numeral_checks:3,accepted_proof_replays:0,lean_executions:0,native_actions:0,original_requests:0,ref_mutations:0}));
