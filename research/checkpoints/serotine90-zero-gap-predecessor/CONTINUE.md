@@ -1,3 +1,27 @@
+# Current continuation — checkpoint409
+
+P196 remains UNDECIDED; Root accepted314.
+
+## ACTIVE408 — recover before any provider intake
+
+Genuine source5c08bf8f919dd12bba65891002bbec311220dff7/base73f785b116691bb17902476c4450cae83824829c/run52176035254/job161342168130/attempt1 is IN PROGRESS. Preflight passed; step4 parent authentication/native group is active. Read live terminal state first; do not activate a duplicate. Workflow/binding remain unchanged by409, so the run's exact source stays408.
+
+Activationreceiptb148890e, complete approval099610a1 和 finalclearance18d38da2 are saved. Root terminalLOG requests0; decoders/outer/native readers0; outputarchive requests0. The host may already have consumed parent403; exact request count awaits its genuine evidence.
+
+After terminal: save complete run/jobs/artifact metadata, record one originalLOG intent, acquire whole LOG once 和 save immediately. Use genericf0b23dd0/separateac915e0e, outera207a45c, then native4118b7eb only if ready. Zero has prepared independent actual reviewbccfa523. Closed395/399/403 originals remain closed.
+
+## Published source continuation
+
+Foundation222 producer independent502/indexfaf0609c/review2ed890a4 和 native controls independent1701/indexbd1fa83d/review88af0406 are closed without selected changes. Strip drafts the next compact-parent host. Its current fields remain NULL until genuine177 compact wrapper, innerZIP/binding/creation, primarybinding, retirement 和 custody observations exist.
+
+Zero drafts A0 host using forthcoming177 compact for exact R95 runtime only; native context remains selected38+acceptedray. Exact23parts are physical407; unchanged4528/spec5078 must validate121members/114payloads, materialize116files, then a genuine host supplies117th authority. Root179 retains83c8/f2 和177/f1. No fake GitHubIDs or Runtime36=R95 assumption.
+
+New sourceindexb27bc48c is SOURCE_ONLY_UNCOMPILED:120312860999999791→318312860068212812, whose existing successor is536525720136426625. Source04324727/auditb261ffe4 have two complete zero-argument publics; computatione86b703a/constructionf64e06b7 retained. Gaps reviews;365 was asked for a separate existing-runtime native scope after closure. No actual196 or complete high-history claim. Frozen177/222 unchanged.
+
+## Retained407 contract — preactivation wording is historical
+
+Current408 instructions above supersede407's activation-pending wording below.
+
 # Current continuation — checkpoint407
 
 P196 remains UNDECIDED; Root accepted314. Actual403 full5 is admitted by Root0183803f 和 peeraa77b4b9. All395/399/403 originalLOG, decoder 和 reader slots remain CLOSED. Reuse saved evidence without accepted proof reruns.
