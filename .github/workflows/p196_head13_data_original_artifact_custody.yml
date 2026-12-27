@@ -1,0 +1,151 @@
+name: Retain the original Head13 Data artifact
+"on":
+  push:
+    branches:
+      - ci/494839-head13-data-original-artifact-custody
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-head13-data-original-artifact-custody
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      P196_INPUTS_SHA256: 4afc43d005da9089d9e191d0a6ce5f6d513aeb7a1529ec2c1c723fdd153b0e8f
+      GIT_CONFIG_COUNT: "3"
+      GIT_CONFIG_KEY_0: core.packedGitWindowSize
+      GIT_CONFIG_VALUE_0: 1m
+      GIT_CONFIG_KEY_1: core.packedGitLimit
+      GIT_CONFIG_VALUE_1: 32m
+      GIT_CONFIG_KEY_2: pack.deltaCacheSize
+      GIT_CONFIG_VALUE_2: 8m
+    steps:
+      - name: Check out the exact custody activation and its two ancestors
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/494839-head13-data-original-artifact-custody/
+            /.github/workflows/p196_head13_data_original_artifact_custody.yml
+      - name: Verify frozen files and run12 synthetic custody cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/p196-head13-data-artifact-custody-fixtures" "$RUNNER_TEMP/p196-head13-data-artifact-custody-control"
+          python3 - <<'PY'
+          import ast, hashlib, json, os, re
+          from pathlib import Path
+          gate = Path("research/checkpoints/494839-head13-data-original-artifact-custody/gate")
+          raw = (gate / "INPUTS.json").read_bytes()
+          if hashlib.sha256(raw).hexdigest() != os.environ["P196_INPUTS_SHA256"]:
+              raise RuntimeError("workflow INPUTS digest")
+          cfg = json.loads(raw)
+          if cfg["ready"] is not True or os.environ["GITHUB_RUN_ATTEMPT"] != "1":
+              raise RuntimeError("inert or repeated custody invocation refused")
+          if (cfg["required_synthetic_tests"] != 12 or cfg["current_archive_transfer_ordinal"] != 1
+                  or cfg["maximum_current_archive_requests"] != 1
+                  or cfg["original_job_log_requests"] != 0 or cfg["Lean_invocations"] != 0
+                  or cfg["source_invocations"] != 0 or cfg["raw_object_gzip_decodes"] != 0
+                  or cfg["object_installations"] != 0):
+              raise RuntimeError("fixed12 and existing-archive-only scope")
+          def verify(data, pin):
+              actual = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+                        "git_blob": hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()}
+              if any(actual[k] != pin[k] for k in ("bytes", "sha256", "git_blob")):
+                  raise RuntimeError("frozen file pin")
+          for filename, field in (("reader.py", "reader"), ("tests.py", "tests"),
+                                  ("SOURCE_PEER.json", "source_peer"), ("FIXTURE_PEER.json", "fixture_peer"),
+                                  ("CONTRACT.json", "contract")):
+              verify((gate / filename).read_bytes(), cfg[field])
+          for filename, pin in cfg["bindings"].items():
+              if re.fullmatch(r"[A-Z][A-Z0-9_]*\.json", filename) is None:
+                  raise RuntimeError("fixed metadata basename")
+              verify((gate / filename).read_bytes(), pin)
+          ast_records = []
+          for filename in ("reader.py", "tests.py"):
+              data = (gate / filename).read_bytes()
+              ast.parse(data.decode("utf-8"), filename=str(gate / filename))
+              ast_records.append({"filename": filename, "bytes": len(data),
+                                  "sha256": hashlib.sha256(data).hexdigest()})
+          record = {"schema": "p196-head13-data-artifact-custody-hosted-ast-v1",
+                    "status": "TWO_EXACT_SOURCES_PARSED_NO_CONTROLLER_INVOCATION",
+                    "records": ast_records, "metadata_bindings": len(cfg["bindings"]),
+                    "original_job_log_requests": 0, "archive_requests": 0, "Lean_invocations": 0}
+          target = Path(os.environ["RUNNER_TEMP"]) / "p196-head13-data-artifact-custody-control" / "AST.json"
+          target.write_text(json.dumps(record, indent=2)+"\n")
+          print("Exact custody reader, fixture, two peers, contract and eight original metadata files verified.")
+          PY
+          set +e
+          timeout --signal=TERM --kill-after=5s 120s python3 - \
+            research/checkpoints/494839-head13-data-original-artifact-custody/gate/tests.py \
+            --report "$RUNNER_TEMP/p196-head13-data-artifact-custody-fixtures/RESULT.json" \
+            >"$RUNNER_TEMP/p196-head13-data-artifact-custody-fixtures/STDOUT.txt" \
+            2>"$RUNNER_TEMP/p196-head13-data-artifact-custody-fixtures/STDERR.txt" <<'PY'
+          import os, resource, sys
+          resource.setrlimit(resource.RLIMIT_AS, (2147483648, 2147483648))
+          resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+          os.execv(sys.executable, [sys.executable, *sys.argv[1:]])
+          PY
+          fixture_rc=$?
+          set -e
+          cat "$RUNNER_TEMP/p196-head13-data-artifact-custody-fixtures/STDOUT.txt"
+          cat "$RUNNER_TEMP/p196-head13-data-artifact-custody-fixtures/STDERR.txt" >&2
+          exit "$fixture_rc"
+      - name: Retain the complete original archive and selected Data gzip evidence
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -c 0
+          reader_started=$(date +%s)
+          set +e
+          timeout --signal=TERM --kill-after=30s 20m python3 -u \
+            research/checkpoints/494839-head13-data-original-artifact-custody/gate/reader.py \
+            2>"$RUNNER_TEMP/p196-head13-data-artifact-custody-control/STDERR.txt" | \
+            tee "$RUNNER_TEMP/p196-head13-data-artifact-custody-control/STDOUT.txt"
+          reader_pipeline=("${PIPESTATUS[@]}")
+          reader_rc="${reader_pipeline[0]}"
+          stdout_tee_rc="${reader_pipeline[1]}"
+          set -e
+          python3 - "$reader_rc" "$reader_started" "$stdout_tee_rc" <<'PY'
+          import hashlib, json, os, sys, time
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "p196-head13-data-artifact-custody-control"
+          def pin(path):
+              data = path.read_bytes()
+              return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+          record = {"schema": "p196-head13-data-artifact-custody-outer-process-v1",
+                    "returncode": int(sys.argv[1]), "elapsed_seconds": time.time()-int(sys.argv[2]),
+                    "stdout_tee_returncode": int(sys.argv[3]),
+                    "wall_limit_minutes": 20, "kill_grace_seconds": 30,
+                    "stdout": pin(root/"STDOUT.txt"), "stderr": pin(root/"STDERR.txt"),
+                    "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+                    "current_archive_transfer_ordinal": 1, "original_job_log_requests": 0,
+                    "Lean_invocations": 0, "prior_original_artifact_acquisitions": 0,
+                    "raw_object_gzip_decodes": 0, "object_installations": 0}
+          (root/"PROCESS.json").write_text(json.dumps(record, indent=2)+"\n")
+          PY
+          cat "$RUNNER_TEMP/p196-head13-data-artifact-custody-control/STDERR.txt" >&2
+          if [ "$reader_rc" -ne 0 ]; then exit "$reader_rc"; fi
+          exit "$stdout_tee_rc"
+      - name: Preserve complete archive, publication journal and custody receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-head13-data-original-artifact-custody-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-head13-data-artifact-custody-fixtures/
+            ${{ runner.temp }}/p196-head13-data-artifact-custody-control/
+            ${{ runner.temp }}/p196-head13-data-artifact-custody-evidence/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+          overwrite: false
