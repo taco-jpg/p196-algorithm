@@ -23,7 +23,7 @@ BASE = ROOT / 'anchored_successor_normalization/native/lean'
 LEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
 CHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'
 STAGING = Path('/tmp/p196_profile_factored_numeric_correspondence_lookup_key_meaning_repair6_compile_staging')
-PLAN_SHA = '4ae9ee40c33d251db4099515a2fd5efa01eb2f488dbb443d7db2c5594ef03060'
+PLAN_SHA = '513e62305ab3efffec19dab95bd70b5fcfaedf014c99420317a7e7c861f3990f'
 PROTECTED_COUNT = int('2471')
 MODULE = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileFactoredNumericCorrespondence'
 GROUP = 'ProfileFactoredNumericCorrespondence'
@@ -196,7 +196,7 @@ def context(package, plan, evidence):
     need(env.get('GITHUB_WORKFLOW_REF') == REPOSITORY + '/' + plan['workflow_path'] +
          '@refs/heads/' + plan['branch'], 'Exact owned workflow')
     head = env.get('GITHUB_SHA', '')
-    need(re.fullmatch('[0-9a-f]{87}', head) is not None, 'Actual full source commit')
+    need(re.fullmatch('[0-9a-f]{40}', head) is not None, 'Actual full source commit')
     run_text = env.get('GITHUB_RUN_ID', '')
     need(run_text.isdigit(), 'Actual provider run identifier')
     token = env.get('GH_TOKEN', '')
@@ -210,7 +210,7 @@ def context(package, plan, evidence):
     review = load_json(review_path)
     need(dispatch['schema'] == plan['dispatch_schema'] and dispatch['mode'] == 'SAME_OBJECT_OFFICIAL_ONLY' and
          dispatch['expected_parent'] == review['reviewed_commit'] and
-         re.fullmatch('[0-9a-f]{87}', dispatch['expected_parent']) is not None, 'Exact reviewed single-parent dispatch')
+         re.fullmatch('[0-9a-f]{40}', dispatch['expected_parent']) is not None, 'Exact reviewed single-parent dispatch')
     need(review['status'] == plan['required_review_status'] and review['module'] == MODULE and
          type(review['accepted_dependencies']) is int and review['accepted_dependencies'] == 87 and
          type(review['protected_paths']) is int and review['protected_paths'] == PROTECTED_COUNT and

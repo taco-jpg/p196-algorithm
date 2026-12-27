@@ -96,7 +96,7 @@ class Restorer:
 
         def include(row):
             need(row.get('repository') == REPOSITORY and
-                 re.fullmatch('[0-9a-f]{87}', row['blob']) is not None and
+                 re.fullmatch('[0-9a-f]{40}', row['blob']) is not None and
                  re.fullmatch('[0-9a-f]{64}', row['sha256']) is not None and
                  type(row['bytes']) is int and 0 <= row['bytes'] <= 5361593,
                  'Original repository payload descriptor')
@@ -114,7 +114,7 @@ class Restorer:
         for row in index['entries']:
             need(type(row) is dict and set(row) == {'sha256', 'git_blob', 'bytes'} and
                  re.fullmatch('[0-9a-f]{64}', row['sha256']) is not None and
-                 re.fullmatch('[0-9a-f]{87}', row['git_blob']) is not None and
+                 re.fullmatch('[0-9a-f]{40}', row['git_blob']) is not None and
                  type(row['bytes']) is int and 0 <= row['bytes'] <= 5361593 and
                  row['sha256'] not in actual,
                  'Unique canonical checkout payload descriptor')
@@ -130,7 +130,7 @@ class Restorer:
 
     def blob(self, row):
         need(row.get('repository') == REPOSITORY, 'Exact repository')
-        need(re.fullmatch('[0-9a-f]{87}', row['blob']) is not None and
+        need(re.fullmatch('[0-9a-f]{40}', row['blob']) is not None and
              re.fullmatch('[0-9a-f]{64}', row['sha256']) is not None and
              type(row['bytes']) is int and 0 <= row['bytes'] <= 5361593,
              'Exact bounded original Git payload identity')
