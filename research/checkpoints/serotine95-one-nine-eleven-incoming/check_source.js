@@ -32,6 +32,10 @@ function checkOneNineEleven(I,U,G,P) {
  add("complete archived original receipt pin",pin(I.donor_receipt.content,I.donor_receipt.pin));
  add("unique exact accepted module",accepted.length===1&&accepted[0].source_bytes===donor.pin.bytes&&accepted[0].source_commit===donor.commit);
  add("selected compile replay full-audit pass",accepted.length===1&&accepted[0].stage_receipts.length===3&&accepted[0].stage_receipts.every(x=>x.status==="PASS"));
+ add("actual saved receipt origin metadata",I.donor_receipt.commit==="4078b4b1fd7f201e4f17e866ab87f764bcd04a74"&&I.receipt_origin_correction.actual_receipt_commit_metadata.sha===I.donor_receipt.commit&&I.receipt_origin_correction.actual_receipt_path===I.donor_receipt.path);
+ add("corrected receipt complete exact readback",I.receipt_origin_correction.actual_receipt_read_complete===true&&I.receipt_origin_correction.actual_receipt_content_equal===true&&I.donor_receipt.reported_git===I.donor_receipt.pin.git_blob);
+ add("source and run head remain original",I.donor_source.commit==="aa4818a6696893faee5a1cfa507018c1ed2da15b"&&selected.identity.head===I.donor_source.commit);
+ add("provenance-only correction no source receipt or diagnostic change",I.receipt_origin_correction.source_changed===false&&I.receipt_origin_correction.audit_changed===false&&I.receipt_origin_correction.receipt_bytes_changed===false&&I.receipt_origin_correction.scalar_diagnostic_replays===0);
  add("partial cohort status preserved",saved.status==="TRANSCRIPT_VALID_PARTIAL_NATIVE_RESULT"&&saved.checks_failed===0&&selected.receipt_status===saved.status);
  add("actual selected record and identity",eq(selected.record,accepted[0])&&eq(selected.identity,saved.identity));
  const old=P.declarations(donor.content);

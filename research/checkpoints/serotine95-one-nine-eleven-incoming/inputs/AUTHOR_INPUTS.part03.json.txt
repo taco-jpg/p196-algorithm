@@ -1,4 +1,4 @@
-).2 (iterPairs q L t).1 (2 * B) K\n        (iterPairs_admissible q L t ha) (hm t (by omega)) (ih (by omega)) hK\n  intro t ht\n  exact length_le_of_mass_zero_runs (iterPairs q L t).2\n    (iterPairs q L t).1 (2 * B) K (hm t ht) (hz t ht)\n\n/-- A finite digit-sum ceiling constrains the elapsed time. -/\ntheorem bounded_prefix_time (n : Nat) (d : Nat → Nat) (L B N : Nat)\n    (hc : Canonical n d L)\n    (hs : ∀ t, t ≤ N → digitSum (orbit n t) ≤ B) :\n    N + 4 * L ≤ 4 * widthBound L B + 4 := by\n  have ha := NormalizationBridge.canonical_admissible n d L hc\n  have hg := DecimalWidthGrowth.width_lower_bound (columnSum d L) L N ha\n  have hw := bounded_prefix_width n d L B N hc hs N (Nat.le_refl N)\n  omega\n\n/-- Explicit escape for every canonical positive input. No initial\ndigit-sum bound is needed: if it already exceeds `B`, time zero works. -/\ntheorem digitSum_escape_of_canonical (n : Nat) (d : Nat → Nat) (L B : Nat)\n    (hc : Canonical n d L) :\n    ∃ t, t ≤ escapeBound L B ∧ B < digitSum (orbit n t) := by\n  apply Classical.byContradiction\n  intro hnone\n  have hs : ∀ t, t ≤ escapeBound L B → digitSum (orbit n t) ≤ B := by\n    intro t ht\n    have hnot : ¬ B < digitSum (orbit n t) := by\n      intro hgt\n      exact hnone ⟨t, ht, hgt⟩\n    omega\n  have hh := bounded_prefix_time n d L B (escapeBound L B) hc hs\n  have hinit := initial_le_widthBound L B\n  unfold escapeBound at hh\n  omega\n\n/-- Fully numeric finite-time escape: a positive ordinary integer orbit\nexceeds every digit-sum ceiling by an explicit computable horizon. -/\ntheorem digitSum_escape (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ escapeBound (decimalLength n) B ∧ B < digitSum (orbit n t) := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact digitSum_escape_of_canonical n d L B hc\n\n/-- The slightly simpler coarse horizon requested without a subtraction. -/\ntheorem digitSum_escape_coarse (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ 4 * widthBound (decimalLength n) B + 5 ∧\n      B < digitSum (orbit n t) := by\n  obtain ⟨t, ht, hgt⟩ := digitSum_escape n hn B\n  refine ⟨t, ?_, hgt⟩\n  unfold escapeBound at ht\n  omega\n\n/-- The maximum ordinary digit sum among the first `N + 1` orbit states. -/\ndef runningMax (n : Nat) : Nat → Nat\n  | 0 => digitSum n\n  | N + 1 => max (runningMax n N) (digitSum (orbit n (N + 1)))\n\ntheorem digitSum_le_runningMax (n N t : Nat) (ht : t ≤ N) :\n    digitSum (orbit n t) ≤ runningMax n N := by\n  induction N with\n  | zero =>\n    have heq : t = 0 := by omega\n    subst t\n    exact Nat.le_refl _\n  | succ N ih =>\n    by_cases htN : t ≤ N\n    · exact Nat.le_trans (ih htN) (Nat.le_max_left _ _)\n    · have heq : t = N + 1 := by omega\n      subst t\n      exact Nat.le_max_right _ _\n\n/-- The recursively computed running maximum is attained by an actual\nstate within the claimed finite horizon. -/\ntheorem runningMax_attained (n N : Nat) :\n    ∃ t, t ≤ N ∧ digitSum (orbit n t) = runningMax n N := by\n  induction N with\n  | zero => exact ⟨0, Nat.le_refl _, rfl⟩\n  | succ N ih =>\n    by_cases hnew : runningMax n N ≤ digitSum (orbit n (N + 1))\n    · refine ⟨N + 1, Nat.le_refl _, ?_⟩\n      simp only [runningMax, Nat.max_eq_right hnew]\n    · obtain ⟨t, ht, heq⟩ := ih\n      refine ⟨t, by omega, ?_⟩\n      have hold : digitSum (orbit n (N + 1)) ≤ runningMax n N := by omega\n      simpa only [runningMax, Nat.max_eq_left hold] using heq\n\n/-- Exact lower-growth constraint on the running maximum. For fixed\ninitial length its right side is quadratic in the maximum digit sum. -/\ntheorem runningMax_lower_bound (n : Nat) (hn : 0 < n) (N : Nat) :\n    N + 4 * decimalLength n ≤\n      4 * ((2 * runningMax n N + 1) *\n        (max (decimalLength n) (2 * runningMax n N + 2) + 1)) + 4 := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact bounded_prefix_time n d L (runningMax n N) N hc\n    (fun t ht => digitSum_le_runningMax n N t ht)\n\n#print axioms decimalLength_of_canonical\n#print axioms bounded_prefix_time\n#print axioms digitSum_escape\n#print axioms digitSum_escape_coarse\n#print axioms runningMax_attained\n#print axioms runningMax_lower_bound\n\nend DecimalQuantitativeMass\n",
+ =>\n      intro ht\n      exact zeroBound_next (iterPairs q L t).2 (iterPairs q L t).1 (2 * B) K\n        (iterPairs_admissible q L t ha) (hm t (by omega)) (ih (by omega)) hK\n  intro t ht\n  exact length_le_of_mass_zero_runs (iterPairs q L t).2\n    (iterPairs q L t).1 (2 * B) K (hm t ht) (hz t ht)\n\n/-- A finite digit-sum ceiling constrains the elapsed time. -/\ntheorem bounded_prefix_time (n : Nat) (d : Nat → Nat) (L B N : Nat)\n    (hc : Canonical n d L)\n    (hs : ∀ t, t ≤ N → digitSum (orbit n t) ≤ B) :\n    N + 4 * L ≤ 4 * widthBound L B + 4 := by\n  have ha := NormalizationBridge.canonical_admissible n d L hc\n  have hg := DecimalWidthGrowth.width_lower_bound (columnSum d L) L N ha\n  have hw := bounded_prefix_width n d L B N hc hs N (Nat.le_refl N)\n  omega\n\n/-- Explicit escape for every canonical positive input. No initial\ndigit-sum bound is needed: if it already exceeds `B`, time zero works. -/\ntheorem digitSum_escape_of_canonical (n : Nat) (d : Nat → Nat) (L B : Nat)\n    (hc : Canonical n d L) :\n    ∃ t, t ≤ escapeBound L B ∧ B < digitSum (orbit n t) := by\n  apply Classical.byContradiction\n  intro hnone\n  have hs : ∀ t, t ≤ escapeBound L B → digitSum (orbit n t) ≤ B := by\n    intro t ht\n    have hnot : ¬ B < digitSum (orbit n t) := by\n      intro hgt\n      exact hnone ⟨t, ht, hgt⟩\n    omega\n  have hh := bounded_prefix_time n d L B (escapeBound L B) hc hs\n  have hinit := initial_le_widthBound L B\n  unfold escapeBound at hh\n  omega\n\n/-- Fully numeric finite-time escape: a positive ordinary integer orbit\nexceeds every digit-sum ceiling by an explicit computable horizon. -/\ntheorem digitSum_escape (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ escapeBound (decimalLength n) B ∧ B < digitSum (orbit n t) := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact digitSum_escape_of_canonical n d L B hc\n\n/-- The slightly simpler coarse horizon requested without a subtraction. -/\ntheorem digitSum_escape_coarse (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ 4 * widthBound (decimalLength n) B + 5 ∧\n      B < digitSum (orbit n t) := by\n  obtain ⟨t, ht, hgt⟩ := digitSum_escape n hn B\n  refine ⟨t, ?_, hgt⟩\n  unfold escapeBound at ht\n  omega\n\n/-- The maximum ordinary digit sum among the first `N + 1` orbit states. -/\ndef runningMax (n : Nat) : Nat → Nat\n  | 0 => digitSum n\n  | N + 1 => max (runningMax n N) (digitSum (orbit n (N + 1)))\n\ntheorem digitSum_le_runningMax (n N t : Nat) (ht : t ≤ N) :\n    digitSum (orbit n t) ≤ runningMax n N := by\n  induction N with\n  | zero =>\n    have heq : t = 0 := by omega\n    subst t\n    exact Nat.le_refl _\n  | succ N ih =>\n    by_cases htN : t ≤ N\n    · exact Nat.le_trans (ih htN) (Nat.le_max_left _ _)\n    · have heq : t = N + 1 := by omega\n      subst t\n      exact Nat.le_max_right _ _\n\n/-- The recursively computed running maximum is attained by an actual\nstate within the claimed finite horizon. -/\ntheorem runningMax_attained (n N : Nat) :\n    ∃ t, t ≤ N ∧ digitSum (orbit n t) = runningMax n N := by\n  induction N with\n  | zero => exact ⟨0, Nat.le_refl _, rfl⟩\n  | succ N ih =>\n    by_cases hnew : runningMax n N ≤ digitSum (orbit n (N + 1))\n    · refine ⟨N + 1, Nat.le_refl _, ?_⟩\n      simp only [runningMax, Nat.max_eq_right hnew]\n    · obtain ⟨t, ht, heq⟩ := ih\n      refine ⟨t, by omega, ?_⟩\n      have hold : digitSum (orbit n (N + 1)) ≤ runningMax n N := by omega\n      simpa only [runningMax, Nat.max_eq_left hold] using heq\n\n/-- Exact lower-growth constraint on the running maximum. For fixed\ninitial length its right side is quadratic in the maximum digit sum. -/\ntheorem runningMax_lower_bound (n : Nat) (hn : 0 < n) (N : Nat) :\n    N + 4 * decimalLength n ≤\n      4 * ((2 * runningMax n N + 1) *\n        (max (decimalLength n) (2 * runningMax n N + 2) + 1)) + 4 := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact bounded_prefix_time n d L (runningMax n N) N hc\n    (fun t ht => digitSum_le_runningMax n N t ht)\n\n#print axioms decimalLength_of_canonical\n#print axioms bounded_prefix_time\n#print axioms digitSum_escape\n#print axioms digitSum_escape_coarse\n#print axioms runningMax_attained\n#print axioms runningMax_lower_bound\n\nend DecimalQuantitativeMass\n",
     "pin": {
       "bytes": 218799,
       "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
@@ -177,5 +177,64 @@
   },
   "native_acceptance": false,
   "lean_parse_verified": false,
-  "original196_status": "UNDECIDED"
+  "original196_status": "UNDECIDED",
+  "receipt_origin_correction": {
+    "schema": "p196-accepted-receipt-origin-correction-v1",
+    "source_changed": false,
+    "audit_changed": false,
+    "receipt_bytes_changed": false,
+    "previous_donor_receipt_commit": "aa4818a6696893faee5a1cfa507018c1ed2da15b",
+    "correct_donor_receipt_commit": "4078b4b1fd7f201e4f17e866ab87f764bcd04a74",
+    "source_and_accepted_run_head_unchanged": "aa4818a6696893faee5a1cfa507018c1ed2da15b",
+    "previous_author_final": "7fb772eace72fa8b7acd04c33881b0d7afb81df8",
+    "previous_author_checks": 91,
+    "discovered_by": "R134 genuine source review; actual original head evidence tree lacks the later saved receipt",
+    "actual_receipt_commit_metadata": {
+      "sha": "4078b4b1fd7f201e4f17e866ab87f764bcd04a74",
+      "node_id": "C_kwDOVHvrqNoAKDQwNzhiNGIxZmQ3ZjIwMWU0ZjE3ZTg2NmFiODdmNzY0YmNkMDRhNzQ",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/4078b4b1fd7f201e4f17e866ab87f764bcd04a74",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/4078b4b1fd7f201e4f17e866ab87f764bcd04a74",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T16:20:52Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T16:20:52Z"
+      },
+      "tree": {
+        "sha": "85fba248c2daea6c5328e2520b6b8e4ab5ab133a",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/85fba248c2daea6c5328e2520b6b8e4ab5ab133a"
+      },
+      "message": "Preserve original OneNine and TenSeventeen acceptance, fourth failure, current repair and inactive recovery169",
+      "parents": [
+        {
+          "sha": "aa4818a6696893faee5a1cfa507018c1ed2da15b",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/aa4818a6696893faee5a1cfa507018c1ed2da15b",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/aa4818a6696893faee5a1cfa507018c1ed2da15b"
+        },
+        {
+          "sha": "32b0edda424d43e4df7ed853a8e4d7aaf74e3a80",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/32b0edda424d43e4df7ed853a8e4d7aaf74e3a80",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/32b0edda424d43e4df7ed853a8e4d7aaf74e3a80"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "actual_receipt_path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51973942418-1/ORIGINAL_ACCEPTANCE.json",
+    "actual_receipt_read_complete": true,
+    "actual_receipt_content_equal": true,
+    "original_endpoint_requests": 0,
+    "accepted_proof_replays": 0,
+    "scalar_diagnostic_replays": 0,
+    "reason": "Original author metadata incorrectly reused the source/run head as the saved receipt origin; the static checker did not authenticate that saved-path locator."
+  }
 }

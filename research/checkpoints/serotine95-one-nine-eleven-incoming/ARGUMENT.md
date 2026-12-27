@@ -1,6 +1,6 @@
 # One-nine-eleven incoming profile
 
-Status: complete authored Lean source and literal imported audit;91 author static checks pass. Lean parsing, native compilation, official same-object kernel replay, and full imported-type/axiom verification remain pending. P196 is UNDECIDED.
+Status: complete authored Lean source and literal imported audit;95 author static checks pass. Lean parsing, native compilation, official same-object kernel replay, and full imported-type/axiom verification remain pending. P196 is UNDECIDED.
 
 For positive k and the supplied canonical actual196 row of width W>=4 with folded prefix [1,9,11], the endpoint constructs ONE canonical predecessor at k-1. It proves W>=6, predecessor width L>=5 with L+1=W, and growth on the recorded step. The entire next-column function agrees with the supplied row at every valid index. For correlated bits u,v,t, the predecessor prefix is [10,8+9u,3+9v], the low carries are [0,1,u,v], and the reflected carries are [1,u,v,t]. If L=5, then v=1 and t=u. If L=6, then t=v. Exactly nine caller arguments remain: k,W,d,hk,hcanon,hW,h0,h1,h2.
 
@@ -15,3 +15,5 @@ A predecessor of width4 would reflect8+9u into3+9v, impossible for bits. Thus L>
 Seven complete accepted private declarations are copied from actual executed OneNineSeven source aa4818a6696893faee5a1cfa507018c1ed2da15b. The saved run51973942418/job160694916550/attempt1 receipt remains a PARTIAL cohort result; only this selected module's three passing stages are used. Complete accepted blocks are unchanged, with one separator newline inserted between declarations. The inspected public donor endpoint concerns [1,9,7] and does not itself supply this result.
 
 This is a continuation of the residual [6,18,4] <- [3,9,2] <- [1,9,11] history. The new incoming family remains unresolved. No backward closure, original196 Entry, First228 witness, physical realization, or global P196 proof is claimed.
+
+Receipt provenance correction: the actual saved acceptance receipt is at commit4078b4b1fd7f201e4f17e866ab87f764bcd04a74 under the declared run51973942418 evidence path. The source and accepted run head remain aa4818a6696893faee5a1cfa507018c1ed2da15b. The original metadata incorrectly named that source/run head as the later saved receipt origin. R134 identified the error; the complete saved receipt bytes and selected acceptance remain unchanged. No source, audit, original endpoint or scalar diagnostic was rerun.
