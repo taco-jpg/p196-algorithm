@@ -1,0 +1,4 @@
+
+#print axioms growing_two_zero_middle_exclusions
+#print axioms growing_base_two_zero_requires_back_one
+end P196.Direct196Nongrowth.ElevenFiveFourGrowingAncestorZeroObstruction
