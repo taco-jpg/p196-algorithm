@@ -1,0 +1,290 @@
+{
+  "schema": "d64b-seed100-catalog-search02-whole-runtime-delta-v1",
+  "case_id": "d64b-actual196-checkpoint100-catalog20-search02",
+  "prior_packet": {
+    "bytes": 10963,
+    "sha256": "a241409e940df50c15d3e459fa900eed5c416e5b70ad3b12504f7612006ed6e3",
+    "git_blob": "69abebdf95d3ad10c3aa0502140dcae263745ba4"
+  },
+  "prior_bundle": {
+    "bytes": 391266,
+    "sha256": "111cbf0b8321312979823b2930287a81918582e06c2aaf8f114ad4d2594d6040",
+    "git_blob": "65c7fac87e0b6560ff0089d8ef6d8952f8ff396e"
+  },
+  "prior_runtime_peer": {
+    "bytes": 4912,
+    "sha256": "8e21633ea6223313f19ce4fe9c36c8f31f16fa1f63e0f10bdbf09f4c0d82b49c",
+    "git_blob": "8aafccea0eb4c3cb19052f8e3e029e0414f8900f"
+  },
+  "source_delta": {
+    "bytes": 20418,
+    "sha256": "6f07495551309f0e89faf4f022921f3c894807c025b858d115900ed2a0585d3b",
+    "git_blob": "27796cbf77c8281e3c3434eb71d6e17152d299bc"
+  },
+  "programs": {
+    "worker": {
+      "prior_path": "research/checkpoints/d64b-actual196-checkpoint100-native20-search01/worker.py",
+      "path": "research/checkpoints/d64b-actual196-checkpoint100-catalog20-search02/worker.py",
+      "prior": {
+        "bytes": 9235,
+        "sha256": "11f496280e69d67582ad2a34309e887f916191271b2ba5c694518f344b1952ab",
+        "git_blob": "9fbb7ec17c3b4b01efb17049294fe421705a5a12"
+      },
+      "pin": {
+        "bytes": 9613,
+        "sha256": "dd477e8c957116bdb3cf5fdba79f764eb363a80d716fddcca324a5958c984ce9",
+        "git_blob": "da7944ce3209631e21ebc2b41f0b350e79d08722"
+      },
+      "old_body": "\"\"\"One future bounded query. Launched only by the reviewed release-checking wrapper.\"\"\"\nfrom pathlib import Path\nimport hashlib\nimport importlib.metadata\nimport json\nimport resource\nimport sys\nimport time\nimport traceback\n\nfrom seed100_common import CASE as PREDICATE_CASE, STATES, require\nfrom seed100_native_adapter import build as build_seed100\nfrom seed100_candidate import check as check_seed100\nfrom seed100_export import emit as emit_seed100\nfrom pysat.solvers import Cadical153\n\nCASE_ID = \"d64b-actual196-checkpoint100-native20-search01\"\n\ndef body_pin(data):\n    prefix = b\"blob \" + str(len(data)).encode(\"ascii\") + b\"\\0\"\n    return {\"bytes\": len(data), \"sha256\": hashlib.sha256(data).hexdigest(),\n            \"git_blob\": hashlib.sha1(prefix + data).hexdigest()}\n\ndef save_json(path, value):\n    data = (json.dumps(value, indent=2) + \"\\n\").encode(\"utf-8\")\n    with path.open(\"xb\") as handle:\n        handle.write(data)\n    return body_pin(data)\n\ndef file_pin(path):\n    sha256 = hashlib.sha256()\n    git = hashlib.sha1()\n    size = path.stat().st_size\n    git.update(b\"blob \" + str(size).encode(\"ascii\") + b\"\\0\")\n    with path.open(\"rb\") as handle:\n        while True:\n            data = handle.read(1024*1024)\n            if not data:\n                break\n            sha256.update(data)\n            git.update(data)\n    return {\"bytes\": size, \"sha256\": sha256.hexdigest(), \"git_blob\": git.hexdigest()}\n\ndef main():\n    if len(sys.argv) != 3:\n        raise SystemExit(\"Expected exact repository root and fresh evidence directory\")\n    repo, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()\n    if not out.is_dir() or not (out / \"invocation.json\").is_file():\n        raise SystemExit(\"Missing wrapper invocation intent\")\n    start = time.monotonic()\n    result = {\"case_id\": CASE_ID, \"status\": \"STARTING_NEW_QUERY\",\n              \"solver_instances\": 0, \"solve_calls\": 0, \"cnf_build_calls\": 0,\n              \"candidate_checks\": 0, \"certificate_emissions\": 0, \"lean_invocations\": 0,\n              \"predicate_case\": PREDICATE_CASE, \"states\": STATES,\n              \"p196_conclusion\": False, \"kernel_checked\": False,\n              \"mathematical_witness_accepted\": False}\n    solver = None\n    exit_code = 1\n    try:\n        version = importlib.metadata.version(\"python-sat\")\n        if version != \"1.9.dev27\":\n            raise RuntimeError(\"python-sat version differs from the reviewed pin\")\n        if sys.version_info[:2] != (3, 12):\n            raise RuntimeError(\"Expected the reviewed Python3.12 runtime\")\n        save_json(out / \"runtime.json\", {\n            \"python\": sys.version, \"python_sat\": version, \"solver\": \"Cadical153\",\n            \"address_space_limit\": resource.getrlimit(resource.RLIMIT_AS),\n            \"cpu_limit\": resource.getrlimit(resource.RLIMIT_CPU),\n            \"threads\": 1,\n        })\n        case_dir = Path(__file__).resolve().parent\n        scope_path = case_dir / \"seed100_scope.json\"\n        vendor_dir = case_dir / \"vendor\"\n        build_dir = out / \"build\"\n        print(\"D64B_CONSTRUCTION_BUILD_BEGIN\", flush=True)\n        result[\"cnf_build_calls\"] = 1\n        metadata = build_seed100(scope_path, vendor_dir, build_dir)\n        require(metadata[\"case\"] == PREDICATE_CASE and metadata[\"states\"] == STATES,\n                \"exact source-approved seed100 relation\")\n        save_json(out / \"build_metadata.json\", metadata)\n        dimacs = build_dir / \"query.cnf\"\n        cnf_pin = file_pin(dimacs)\n        require(cnf_pin[\"bytes\"] == metadata[\"query_cnf\"][\"bytes\"]\n                and cnf_pin[\"sha256\"] == metadata[\"query_cnf\"][\"sha256\"],\n                \"complete built CNF identity\")\n        result[\"cnf\"] = cnf_pin\n        save_json(out / \"cnf_pin.json\", cnf_pin)\n        print(\"D64B_CONSTRUCTION_BUILD_END\", json.dumps(cnf_pin, sort_keys=True), flush=True)\n        save_json(out / \"solver_construction_intent.json\", {\n            \"case_id\": CASE_ID, \"predicate_case\": PREDICATE_CASE,\n            \"provider\": \"Cadical153\", \"maximum_instances\": 1,\n            \"cnf\": cnf_pin, \"automatic_retry\": False,\n        })\n        result[\"solver_instances\"] = 1\n        solver = Cadical153()\n        # Feed the same complete DIMACS stream without retaining a second\n        # Python list of millions of clauses. This is not another build.\n        ingest_sha256 = hashlib.sha256()\n        count = 0\n        with dimacs.open(\"rb\") as handle:\n            header = handle.readline()\n            ingest_sha256.update(header)\n            require(header == (\"p cnf %d %d\\n\" %\n                    (metadata[\"variables\"], metadata[\"clauses\"])).encode(\"ascii\"),\n                    \"exact complete DIMACS header\")\n            for line in handle:\n                ingest_sha256.update(line)\n                require(0 < len(line) <= 1024, \"bounded clause line\")\n                fields = line.decode(\"ascii\").split()\n                require(fields and fields[-1] == \"0\" and len(fields) <= 65,\n                        \"complete bounded clause terminator\")\n                clause = [int(token) for token in fields[:-1]]\n                require(clause and all(0 < abs(x) <= metadata[\"variables\"] for x in clause),\n                        \"clause literal bounds\")\n                require(count < metadata[\"clauses\"], \"no additional CNF clause\")\n                solver.add_clause(clause)\n                count += 1\n        require(count == metadata[\"clauses\"] and ingest_sha256.hexdigest() == cnf_pin[\"sha256\"],\n                \"same full CNF loaded before sole solve\")\n        save_json(out / \"solve_intent.json\", {\n            \"case_id\": CASE_ID, \"predicate_case\": PREDICATE_CASE,\n            \"solve_call\": 1, \"maximum_solve_calls\": 1, \"cnf\": cnf_pin,\n            \"scope\": file_pin(scope_path),\n            \"builder\": file_pin(case_dir / \"seed100_native_adapter.py\"),\n        })\n        result[\"solve_calls\"] = 1\n        print(\"D64B_CONSTRUCTION_SOLVE_BEGIN\", flush=True)\n        solved = solver.solve()\n        result[\"solver_return\"] = solved\n        result[\"solver_statistics\"] = solver.accum_stats()\n        save_json(out / \"solver_return.json\", {\n            \"case_id\": CASE_ID, \"return\": solved,\n            \"statistics\": result[\"solver_statistics\"], \"solve_calls\": 1,\n        })\n        print(\"D64B_CONSTRUCTION_SOLVE_END\", repr(solved), flush=True)\n        if solved is True:\n            model = solver.get_model()\n            if model is None:\n                raise RuntimeError(\"SAT return without a complete model\")\n            save_json(out / \"sat_model.json\", {\"literals\": model})\n            require(len(model) == metadata[\"variables\"]\n                    and {abs(v) for v in model} == set(range(1, metadata[\"variables\"]+1)),\n                    \"complete assignment to every allocated variable\")\n            model_path = out / \"sat_model.dimacs\"\n            with model_path.open(\"x\", encoding=\"ascii\", newline=\"\\n\") as handle:\n                handle.write(\"s SATISFIABLE\\n\")\n                for begin in range(0, len(model), 4096):\n                    group = model[begin:begin+4096]\n                    handle.write(\"v \" + \" \".join(map(str, group)))\n                    handle.write(\" 0\\n\" if begin+4096 >= len(model) else \"\\n\")\n            solver.delete()\n            solver = None\n            del model\n            # The reviewed checker requires a fresh verified vendor-module\n            # context; the builder's modules have completed their work.\n            for name in (\"folded\", \"_seed100_synth\", \"_seed100_check\"):\n                sys.modules.pop(name, None)\n            result[\"candidate_checks\"] = 1\n            checked = out / \"checked\"\n            report = check_seed100(scope_path, vendor_dir, build_dir, model_path,\n                                  case_dir / \"canonical_rows.json\", checked)\n            require(report[\"status\"] == \"PASS_NUMERIC_CANDIDATE_KERNEL_PENDING\",\n                    \"all reviewed native and canonical candidate gates\")\n            result[\"certificate_emissions\"] = 1\n            emit_seed100(scope_path, checked, out / \"lean_candidate\")\n            result[\"status\"] = \"SAT_CANDIDATE_CHECKED_LEAN_CERTIFICATE_UNCOMPILED\"\n            result[\"kernel_gate_held\"] = \"All 51 exact dependency objects, interface compilation and seven generated audits remain required\"\n            exit_code = 0\n        elif solved is False:\n            result[\"status\"] = \"UNSAT_COMPUTED_UNFORMALIZED_FOR_EXACT_NEW_RELATION\"\n            result[\"lean_exclusion_claimed\"] = False\n            result[\"unsat_certificate_checked\"] = False\n            exit_code = 0\n        else:\n            result[\"status\"] = \"UNKNOWN_SOLVER_RETURN\"\n    except BaseException as exc:\n        result[\"status\"] = \"QUERY_OR_CHECK_ERROR\"\n        result[\"exception_type\"] = type(exc).__name__\n        result[\"exception\"] = str(exc)\n        traceback.print_exc()\n    finally:\n        if solver is not None:\n            solver.delete()\n        result[\"seconds\"] = time.monotonic()-start\n        result[\"max_rss_kib\"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss\n        save_json(out / \"worker_result.json\", result)\n        print(\"D64B_CONSTRUCTION_WORKER_RESULT\", json.dumps(result, sort_keys=True), flush=True)\n    return exit_code\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "body": "\"\"\"One future bounded query. Launched only by the reviewed release-checking wrapper.\"\"\"\nfrom pathlib import Path\nimport hashlib\nimport importlib.metadata\nimport json\nimport resource\nimport sys\nimport time\nimport traceback\n\nfrom seed100_common import CASE as PREDICATE_CASE, STATES, require\nfrom seed100_native_adapter import build as build_seed100\nfrom seed100_candidate import check as check_seed100\nfrom seed100_export import emit as emit_seed100\nfrom pysat.solvers import Cadical153\n\nCASE_ID = \"d64b-actual196-checkpoint100-catalog20-search02\"\n\ndef body_pin(data):\n    prefix = b\"blob \" + str(len(data)).encode(\"ascii\") + b\"\\0\"\n    return {\"bytes\": len(data), \"sha256\": hashlib.sha256(data).hexdigest(),\n            \"git_blob\": hashlib.sha1(prefix + data).hexdigest()}\n\ndef save_json(path, value):\n    data = (json.dumps(value, indent=2) + \"\\n\").encode(\"utf-8\")\n    with path.open(\"xb\") as handle:\n        handle.write(data)\n    return body_pin(data)\n\ndef file_pin(path):\n    sha256 = hashlib.sha256()\n    git = hashlib.sha1()\n    size = path.stat().st_size\n    git.update(b\"blob \" + str(size).encode(\"ascii\") + b\"\\0\")\n    with path.open(\"rb\") as handle:\n        while True:\n            data = handle.read(1024*1024)\n            if not data:\n                break\n            sha256.update(data)\n            git.update(data)\n    return {\"bytes\": size, \"sha256\": sha256.hexdigest(), \"git_blob\": git.hexdigest()}\n\ndef main():\n    if len(sys.argv) != 3:\n        raise SystemExit(\"Expected exact repository root and fresh evidence directory\")\n    repo, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()\n    if not out.is_dir() or not (out / \"invocation.json\").is_file():\n        raise SystemExit(\"Missing wrapper invocation intent\")\n    start = time.monotonic()\n    result = {\"case_id\": CASE_ID, \"status\": \"STARTING_NEW_QUERY\",\n              \"solver_instances\": 0, \"solve_calls\": 0, \"cnf_build_calls\": 0,\n              \"candidate_checks\": 0, \"certificate_emissions\": 0, \"lean_invocations\": 0,\n              \"predicate_case\": PREDICATE_CASE, \"states\": STATES,\n              \"p196_conclusion\": False, \"kernel_checked\": False,\n              \"mathematical_witness_accepted\": False}\n    solver = None\n    exit_code = 1\n    try:\n        version = importlib.metadata.version(\"python-sat\")\n        if version != \"1.9.dev27\":\n            raise RuntimeError(\"python-sat version differs from the reviewed pin\")\n        if sys.version_info[:2] != (3, 12):\n            raise RuntimeError(\"Expected the reviewed Python3.12 runtime\")\n        save_json(out / \"runtime.json\", {\n            \"python\": sys.version, \"python_sat\": version, \"solver\": \"Cadical153\",\n            \"address_space_limit\": resource.getrlimit(resource.RLIMIT_AS),\n            \"cpu_limit\": resource.getrlimit(resource.RLIMIT_CPU),\n            \"threads\": 1,\n        })\n        case_dir = Path(__file__).resolve().parent\n        scope_path = case_dir / \"seed100_scope.json\"\n        vendor_dir = case_dir / \"vendor\"\n        build_dir = out / \"build\"\n        print(\"D64B_CONSTRUCTION_BUILD_BEGIN\", flush=True)\n        result[\"cnf_build_calls\"] = 1\n        metadata = build_seed100(scope_path, vendor_dir, build_dir)\n        require(metadata[\"case\"] == PREDICATE_CASE and metadata[\"states\"] == STATES,\n                \"exact source-approved seed100 relation\")\n        require(metadata[\"schema\"] == \"d64b-seed100-catalog-build-result-v1\"\n                and metadata[\"catalog_negative_units\"] == 1491\n                and metadata[\"catalog_implications\"] == 877\n                and metadata[\"seed_clause_count\"] == 1,\n                \"complete reviewed shared-prefix Catalog representation\")\n        save_json(out / \"build_metadata.json\", metadata)\n        dimacs = build_dir / \"query.cnf\"\n        cnf_pin = file_pin(dimacs)\n        require(cnf_pin[\"bytes\"] == metadata[\"query_cnf\"][\"bytes\"]\n                and cnf_pin[\"sha256\"] == metadata[\"query_cnf\"][\"sha256\"],\n                \"complete built CNF identity\")\n        result[\"cnf\"] = cnf_pin\n        save_json(out / \"cnf_pin.json\", cnf_pin)\n        print(\"D64B_CONSTRUCTION_BUILD_END\", json.dumps(cnf_pin, sort_keys=True), flush=True)\n        save_json(out / \"solver_construction_intent.json\", {\n            \"case_id\": CASE_ID, \"predicate_case\": PREDICATE_CASE,\n            \"provider\": \"Cadical153\", \"maximum_instances\": 1,\n            \"cnf\": cnf_pin, \"automatic_retry\": False,\n        })\n        result[\"solver_instances\"] = 1\n        solver = Cadical153()\n        # Feed the same complete DIMACS stream without retaining a second\n        # Python list of millions of clauses. This is not another build.\n        ingest_sha256 = hashlib.sha256()\n        count = 0\n        with dimacs.open(\"rb\") as handle:\n            header = handle.readline()\n            ingest_sha256.update(header)\n            require(header == (\"p cnf %d %d\\n\" %\n                    (metadata[\"variables\"], metadata[\"clauses\"])).encode(\"ascii\"),\n                    \"exact complete DIMACS header\")\n            for line in handle:\n                ingest_sha256.update(line)\n                require(0 < len(line) <= 1024, \"bounded clause line\")\n                fields = line.decode(\"ascii\").split()\n                require(fields and fields[-1] == \"0\" and len(fields) <= 65,\n                        \"complete bounded clause terminator\")\n                clause = [int(token) for token in fields[:-1]]\n                require(clause and all(0 < abs(x) <= metadata[\"variables\"] for x in clause),\n                        \"clause literal bounds\")\n                require(count < metadata[\"clauses\"], \"no additional CNF clause\")\n                solver.add_clause(clause)\n                count += 1\n        require(count == metadata[\"clauses\"] and ingest_sha256.hexdigest() == cnf_pin[\"sha256\"],\n                \"same full CNF loaded before sole solve\")\n        save_json(out / \"solve_intent.json\", {\n            \"case_id\": CASE_ID, \"predicate_case\": PREDICATE_CASE,\n            \"solve_call\": 1, \"maximum_solve_calls\": 1, \"cnf\": cnf_pin,\n            \"scope\": file_pin(scope_path),\n            \"builder\": file_pin(case_dir / \"seed100_native_adapter.py\"),\n        })\n        result[\"solve_calls\"] = 1\n        print(\"D64B_CONSTRUCTION_SOLVE_BEGIN\", flush=True)\n        solved = solver.solve()\n        result[\"solver_return\"] = solved\n        result[\"solver_statistics\"] = solver.accum_stats()\n        save_json(out / \"solver_return.json\", {\n            \"case_id\": CASE_ID, \"return\": solved,\n            \"statistics\": result[\"solver_statistics\"], \"solve_calls\": 1,\n        })\n        print(\"D64B_CONSTRUCTION_SOLVE_END\", repr(solved), flush=True)\n        if solved is True:\n            model = solver.get_model()\n            if model is None:\n                raise RuntimeError(\"SAT return without a complete model\")\n            save_json(out / \"sat_model.json\", {\"literals\": model})\n            require(len(model) == metadata[\"variables\"]\n                    and {abs(v) for v in model} == set(range(1, metadata[\"variables\"]+1)),\n                    \"complete assignment to every allocated variable\")\n            model_path = out / \"sat_model.dimacs\"\n            with model_path.open(\"x\", encoding=\"ascii\", newline=\"\\n\") as handle:\n                handle.write(\"s SATISFIABLE\\n\")\n                for begin in range(0, len(model), 4096):\n                    group = model[begin:begin+4096]\n                    handle.write(\"v \" + \" \".join(map(str, group)))\n                    handle.write(\" 0\\n\" if begin+4096 >= len(model) else \"\\n\")\n            solver.delete()\n            solver = None\n            del model\n            # The reviewed checker requires a fresh verified vendor-module\n            # context; the builder's modules have completed their work.\n            for name in (\"folded\", \"_seed100_synth\", \"_seed100_check\"):\n                sys.modules.pop(name, None)\n            result[\"candidate_checks\"] = 1\n            checked = out / \"checked\"\n            report = check_seed100(scope_path, vendor_dir, build_dir, model_path,\n                                  case_dir / \"canonical_rows.json\", checked)\n            require(report[\"status\"] == \"PASS_NUMERIC_CANDIDATE_KERNEL_PENDING\",\n                    \"all reviewed native and canonical candidate gates\")\n            result[\"certificate_emissions\"] = 1\n            emit_seed100(scope_path, checked, out / \"lean_candidate\")\n            result[\"status\"] = \"SAT_CANDIDATE_CHECKED_LEAN_CERTIFICATE_UNCOMPILED\"\n            result[\"kernel_gate_held\"] = \"All 51 exact dependency objects, interface compilation and seven generated audits remain required\"\n            exit_code = 0\n        elif solved is False:\n            result[\"status\"] = \"SOLVER_FALSE_UNCHECKED_NO_UNSAT_CONCLUSION\"\n            result[\"unsat_conclusion_claimed\"] = False\n            result[\"lean_exclusion_claimed\"] = False\n            result[\"unsat_certificate_checked\"] = False\n            exit_code = 0\n        else:\n            result[\"status\"] = \"UNKNOWN_SOLVER_RETURN\"\n    except BaseException as exc:\n        result[\"status\"] = \"QUERY_OR_CHECK_ERROR\"\n        result[\"exception_type\"] = type(exc).__name__\n        result[\"exception\"] = str(exc)\n        traceback.print_exc()\n    finally:\n        if solver is not None:\n            solver.delete()\n        result[\"seconds\"] = time.monotonic()-start\n        result[\"max_rss_kib\"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss\n        save_json(out / \"worker_result.json\", result)\n        print(\"D64B_CONSTRUCTION_WORKER_RESULT\", json.dumps(result, sort_keys=True), flush=True)\n    return exit_code\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "mode": "100644",
+      "edits": [
+        {
+          "label": "distinct Catalog query case",
+          "before": "d64b-actual196-checkpoint100-native20-search01",
+          "after": "d64b-actual196-checkpoint100-catalog20-search02",
+          "count": 1,
+          "positions_before": [
+            498
+          ]
+        },
+        {
+          "label": "require the reviewed Catalog material encoding before solver construction",
+          "before": "        save_json(out / \"build_metadata.json\", metadata)\n",
+          "after": "        require(metadata[\"schema\"] == \"d64b-seed100-catalog-build-result-v1\"\n                and metadata[\"catalog_negative_units\"] == 1491\n                and metadata[\"catalog_implications\"] == 877\n                and metadata[\"seed_clause_count\"] == 1,\n                \"complete reviewed shared-prefix Catalog representation\")\n        save_json(out / \"build_metadata.json\", metadata)\n",
+          "count": 1,
+          "positions_before": [
+            3320
+          ]
+        },
+        {
+          "label": "record false return without an UNSAT conclusion",
+          "before": "            result[\"status\"] = \"UNSAT_COMPUTED_UNFORMALIZED_FOR_EXACT_NEW_RELATION\"\n            result[\"lean_exclusion_claimed\"] = False\n",
+          "after": "            result[\"status\"] = \"SOLVER_FALSE_UNCHECKED_NO_UNSAT_CONCLUSION\"\n            result[\"unsat_conclusion_claimed\"] = False\n            result[\"lean_exclusion_claimed\"] = False\n",
+          "count": 1,
+          "positions_before": [
+            8637
+          ]
+        }
+      ]
+    },
+    "launcher": {
+      "prior_path": "research/checkpoints/d64b-actual196-checkpoint100-native20-search01/run_once.py",
+      "path": "research/checkpoints/d64b-actual196-checkpoint100-catalog20-search02/run_once.py",
+      "prior": {
+        "bytes": 9052,
+        "sha256": "d795a6074e8bc8b2fba9189f91d75b3c392864aa6c7c466cfe8eed0876007f30",
+        "git_blob": "89358a4303be125308f8ed11eaffffc6b4af5ed5"
+      },
+      "pin": {
+        "bytes": 10408,
+        "sha256": "bb89dd7f59f282c19d61616faf1c905695200106b396e8be3a52b590bff9eded",
+        "git_blob": "d1a40248a52f324d4f9a689e3db8e8ed69325a4e"
+      },
+      "old_body": "\"\"\"Minimal release-bound launcher; one worker, no retry, complete local artifacts.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport base64\nimport hashlib\nimport json\nimport os\nimport resource\nimport signal\nimport subprocess\nimport sys\nimport time\nimport traceback\n\nCASE_ID = \"d64b-actual196-checkpoint100-native20-search01\"\nBRANCH = \"research/\" + CASE_ID\nCAP_BYTES = 8*1024*1024*1024\nCPU_SECONDS = 1200\nWALL_SECONDS = 1200\n\ndef pin(data):\n    git_input = b\"blob \" + str(len(data)).encode(\"ascii\") + b\"\\0\" + data\n    return {\"bytes\": len(data), \"sha256\": hashlib.sha256(data).hexdigest(),\n            \"git_blob\": hashlib.sha1(git_input).hexdigest()}\n\ndef file_pin(path):\n    size = path.stat().st_size\n    sha256, git = hashlib.sha256(), hashlib.sha1()\n    git.update(b\"blob \" + str(size).encode(\"ascii\") + b\"\\0\")\n    with path.open(\"rb\") as handle:\n        while True:\n            part = handle.read(1024*1024)\n            if not part:\n                break\n            sha256.update(part)\n            git.update(part)\n    return {\"bytes\": size, \"sha256\": sha256.hexdigest(), \"git_blob\": git.hexdigest()}\n\ndef write_json(path, value):\n    data = (json.dumps(value, indent=2) + \"\\n\").encode(\"utf-8\")\n    with path.open(\"xb\") as handle:\n        handle.write(data)\n    return pin(data)\n\ndef limits():\n    resource.setrlimit(resource.RLIMIT_AS, (CAP_BYTES, CAP_BYTES))\n    resource.setrlimit(resource.RLIMIT_CPU, (CPU_SECONDS, CPU_SECONDS))\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n\ndef emit_saved_evidence(out):\n    files, artifact_only = {}, {}\n    for path in sorted(out.rglob(\"*\")):\n        if not path.is_file() or path.name.startswith(\"evidence_envelope\"):\n            continue\n        rel = path.relative_to(out).as_posix()\n        if rel in (\"build/query.cnf\", \"build/clauses.body\", \"build/variables.json\",\n                   \"sat_model.json\", \"sat_model.dimacs\"):\n            artifact_only[rel] = file_pin(path)\n            continue\n        data = path.read_bytes()\n        try:\n            body, encoding = data.decode(\"utf-8\"), \"utf-8\"\n        except UnicodeDecodeError:\n            body, encoding = base64.b64encode(data).decode(\"ascii\"), \"base64\"\n        files[rel] = {\"pin\": pin(data), \"encoding\": encoding, \"body\": body}\n    envelope = {\n        \"schema\": \"d64b-new-construction-search-evidence-v1\",\n        \"case_id\": CASE_ID, \"files\": files,\n        \"artifact_only_files\": artifact_only,\n        \"artifact_only_qualification\":\n            \"The complete CNF, clause-body spool, variable map and SAT model, if produced, \"\n            \"are in the uploaded artifact with exact identities here. All numeric candidate \"\n            \"checks, witnesses, raw worker outputs, source snapshots and generated Lean \"\n            \"source are included here. No compiler was invoked.\",\n    }\n    raw = (json.dumps(envelope, separators=(\",\", \":\"), ensure_ascii=False)+\"\\n\").encode(\"utf-8\")\n    with (out / \"evidence_envelope.json\").open(\"xb\") as handle:\n        handle.write(raw)\n    metadata = {\"pin\": pin(raw), \"encoding\": \"base64-utf8-json\",\n                \"chunk_characters\": 12000, \"artifact\": \"evidence_envelope.json\"}\n    if len(raw) > 2*1024*1024:\n        metadata[\"status\"] = \"ENVELOPE_OVERSIZE_FULL_BODY_ARTIFACT_ONLY\"\n        print(\"D64B_NEW_SEARCH_EVIDENCE_OVERSIZE\", json.dumps(metadata, sort_keys=True), flush=True)\n        return\n    encoded = base64.b64encode(raw).decode(\"ascii\")\n    chunks = [encoded[i:i+12000] for i in range(0, len(encoded), 12000)]\n    metadata[\"chunks\"] = len(chunks)\n    print(\"D64B_NEW_SEARCH_EVIDENCE_BEGIN\", json.dumps(metadata, sort_keys=True), flush=True)\n    for index, chunk in enumerate(chunks, 1):\n        print(\"D64B_NEW_SEARCH_EVIDENCE_CHUNK %d/%d %s\" % (index, len(chunks), chunk), flush=True)\n    print(\"D64B_NEW_SEARCH_EVIDENCE_END\", metadata[\"pin\"][\"sha256\"], flush=True)\n\ndef main():\n    case_dir = Path(__file__).resolve().parent\n    repo = Path(os.environ.get(\"GITHUB_WORKSPACE\", \".\")).resolve()\n    out = case_dir / \"evidence\"\n    out.mkdir(exist_ok=False)\n    raw = {\"case_id\": CASE_ID, \"status\": \"PREPARING\", \"worker_started\": False,\n           \"returncode\": None, \"wall_timeout\": False, \"error\": None,\n           \"max_worker_calls\": 1, \"max_solver_calls\": 1, \"compiler_calls\": 0,\n           \"mathematical_witness_accepted\": False}\n    result_code = 1\n    start = time.monotonic()\n    try:\n        if (os.environ.get(\"GITHUB_EVENT_NAME\") != \"push\"\n                or os.environ.get(\"GITHUB_REF_NAME\") != BRANCH\n                or os.environ.get(\"GITHUB_RUN_ATTEMPT\") != \"1\"):\n            raise RuntimeError(\"Only the exact new-branch first push attempt is allowed\")\n        manifest_bytes = (case_dir / \"source_manifest.json\").read_bytes()\n        manifest = json.loads(manifest_bytes)\n        release_bytes = (case_dir / \"root_search_release.json\").read_bytes()\n        release = json.loads(release_bytes)\n        if (release.get(\"case_id\") != CASE_ID\n                or release.get(\"execution_authorized\") is not True\n                or release.get(\"operation\") != \"ONE_NEW_CONSTRUCTION_SEARCH\"\n                or release.get(\"maximum_solver_calls\") != 1\n                or release.get(\"source_manifest\") != pin(manifest_bytes)):\n            raise RuntimeError(\"Missing exact independent Root release\")\n        if manifest.get(\"case_id\") != CASE_ID:\n            raise RuntimeError(\"Manifest case mismatch\")\n        if release.get(\"resource_caps\") != {\n                \"address_space_bytes\": CAP_BYTES, \"cpu_seconds\": CPU_SECONDS,\n                \"wall_seconds\": WALL_SECONDS, \"threads\": 1}:\n            raise RuntimeError(\"Release changed the fixed resource caps\")\n        for item in manifest[\"files\"]:\n            rel = PurePosixPath(item[\"path\"])\n            if rel.is_absolute() or \"..\" in rel.parts:\n                raise RuntimeError(\"Unsafe manifest path\")\n            source = repo / str(rel)\n            data = source.read_bytes()\n            if pin(data) != item[\"pin\"]:\n                raise RuntimeError(\"Exact source mismatch: \" + str(rel))\n            target = out / \"input_snapshot\" / str(rel)\n            target.parent.mkdir(parents=True, exist_ok=True)\n            with target.open(\"xb\") as handle:\n                handle.write(data)\n        (out / \"source_manifest.json\").write_bytes(manifest_bytes)\n        (out / \"root_search_release.json\").write_bytes(release_bytes)\n        invocation = {\n            \"case_id\": CASE_ID, \"branch\": BRANCH,\n            \"candidate\": os.environ.get(\"GITHUB_SHA\"),\n            \"run_id\": os.environ.get(\"GITHUB_RUN_ID\"),\n            \"run_attempt\": os.environ.get(\"GITHUB_RUN_ATTEMPT\"),\n            \"release\": pin(release_bytes), \"source_manifest\": pin(manifest_bytes),\n            \"maximum_worker_calls\": 1, \"maximum_solver_calls\": 1,\n            \"resource_caps\": release[\"resource_caps\"],\n            \"automatic_retry\": False, \"old_query_replay\": False,\n        }\n        write_json(out / \"invocation.json\", invocation)\n        environment = dict(os.environ)\n        environment.update({\"OMP_NUM_THREADS\": \"1\", \"OPENBLAS_NUM_THREADS\": \"1\"})\n        with (out / \"worker.stdout\").open(\"xb\") as stdout, (out / \"worker.stderr\").open(\"xb\") as stderr:\n            process = subprocess.Popen(\n                [sys.executable, str(case_dir / \"worker.py\"), str(repo), str(out)],\n                cwd=repo, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,\n                env=environment, preexec_fn=limits, start_new_session=True)\n            raw[\"worker_started\"] = True\n            raw[\"pid\"] = process.pid\n            try:\n                raw[\"returncode\"] = process.wait(timeout=WALL_SECONDS)\n            except subprocess.TimeoutExpired:\n                raw[\"wall_timeout\"] = True\n                os.killpg(process.pid, signal.SIGKILL)\n                raw[\"returncode\"] = process.wait()\n        raw[\"status\"] = (\"WALL_TIMEOUT_UNKNOWN_MATHEMATICAL_RESULT\"\n                         if raw[\"wall_timeout\"] else \"WORKER_TERMINATED\")\n        if raw[\"returncode\"] is not None and raw[\"returncode\"] < 0:\n            raw[\"signal\"] = -raw[\"returncode\"]\n            raw[\"signal_cause\"] = (\"WRAPPER_WALL_TIMEOUT\" if raw[\"wall_timeout\"]\n                                   else \"UNKNOWN_NO_OOM_INFERENCE\")\n        worker_result = out / \"worker_result.json\"\n        if worker_result.is_file():\n            raw[\"worker_result\"] = file_pin(worker_result)\n            raw[\"reported_status\"] = json.loads(worker_result.read_bytes()).get(\"status\")\n        result_code = 0 if raw[\"returncode\"] == 0 and not raw[\"wall_timeout\"] else 1\n    except BaseException as exc:\n        raw[\"status\"] = \"PREFLIGHT_OR_LAUNCH_ERROR\"\n        raw[\"error\"] = {\"type\": type(exc).__name__, \"message\": str(exc)}\n        with (out / \"launcher_error.txt\").open(\"x\", encoding=\"utf-8\") as handle:\n            traceback.print_exc(file=handle)\n    finally:\n        raw[\"wall_seconds\"] = time.monotonic()-start\n        write_json(out / \"raw_result.json\", raw)\n        emit_saved_evidence(out)\n    return result_code\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "body": "\"\"\"Minimal release-bound launcher; one worker, no retry, complete local artifacts.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport base64\nimport hashlib\nimport json\nimport os\nimport resource\nimport signal\nimport subprocess\nimport sys\nimport time\nimport traceback\n\nCASE_ID = \"d64b-actual196-checkpoint100-catalog20-search02\"\nBRANCH = \"research/\" + CASE_ID\nCAP_BYTES = 8*1024*1024*1024\nCPU_SECONDS = 1200\nWALL_SECONDS = 1200\n\ndef pin(data):\n    git_input = b\"blob \" + str(len(data)).encode(\"ascii\") + b\"\\0\" + data\n    return {\"bytes\": len(data), \"sha256\": hashlib.sha256(data).hexdigest(),\n            \"git_blob\": hashlib.sha1(git_input).hexdigest()}\n\ndef file_pin(path):\n    size = path.stat().st_size\n    sha256, git = hashlib.sha256(), hashlib.sha1()\n    git.update(b\"blob \" + str(size).encode(\"ascii\") + b\"\\0\")\n    with path.open(\"rb\") as handle:\n        while True:\n            part = handle.read(1024*1024)\n            if not part:\n                break\n            sha256.update(part)\n            git.update(part)\n    return {\"bytes\": size, \"sha256\": sha256.hexdigest(), \"git_blob\": git.hexdigest()}\n\ndef write_json(path, value):\n    data = (json.dumps(value, indent=2) + \"\\n\").encode(\"utf-8\")\n    with path.open(\"xb\") as handle:\n        handle.write(data)\n    return pin(data)\n\ndef limits():\n    resource.setrlimit(resource.RLIMIT_AS, (CAP_BYTES, CAP_BYTES))\n    resource.setrlimit(resource.RLIMIT_CPU, (CPU_SECONDS, CPU_SECONDS))\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n\ndef emit_saved_evidence(out):\n    files, artifact_only = {}, {}\n    for path in sorted(out.rglob(\"*\")):\n        if not path.is_file() or path.name.startswith(\"evidence_envelope\"):\n            continue\n        rel = path.relative_to(out).as_posix()\n        if rel in (\"build/query.cnf\", \"build/clauses.body\", \"build/variables.json\",\n                   \"sat_model.json\", \"sat_model.dimacs\"):\n            artifact_only[rel] = file_pin(path)\n            continue\n        data = path.read_bytes()\n        try:\n            body, encoding = data.decode(\"utf-8\"), \"utf-8\"\n        except UnicodeDecodeError:\n            body, encoding = base64.b64encode(data).decode(\"ascii\"), \"base64\"\n        files[rel] = {\"pin\": pin(data), \"encoding\": encoding, \"body\": body}\n    envelope = {\n        \"schema\": \"d64b-new-construction-search-evidence-v1\",\n        \"case_id\": CASE_ID, \"files\": files,\n        \"artifact_only_files\": artifact_only,\n        \"artifact_only_qualification\":\n            \"The complete CNF, clause-body spool, variable map and SAT model, if produced, \"\n            \"are in the uploaded artifact with exact identities here. All numeric candidate \"\n            \"checks, witnesses, raw worker outputs, source snapshots and generated Lean \"\n            \"source are included here. No compiler was invoked.\",\n    }\n    raw = (json.dumps(envelope, separators=(\",\", \":\"), ensure_ascii=False)+\"\\n\").encode(\"utf-8\")\n    with (out / \"evidence_envelope.json\").open(\"xb\") as handle:\n        handle.write(raw)\n    metadata = {\"pin\": pin(raw), \"encoding\": \"base64-utf8-json\",\n                \"chunk_characters\": 12000, \"artifact\": \"evidence_envelope.json\"}\n    if len(raw) > 2*1024*1024:\n        metadata[\"status\"] = \"ENVELOPE_OVERSIZE_FULL_BODY_ARTIFACT_ONLY\"\n        print(\"D64B_NEW_SEARCH_EVIDENCE_OVERSIZE\", json.dumps(metadata, sort_keys=True), flush=True)\n        return\n    encoded = base64.b64encode(raw).decode(\"ascii\")\n    chunks = [encoded[i:i+12000] for i in range(0, len(encoded), 12000)]\n    metadata[\"chunks\"] = len(chunks)\n    print(\"D64B_NEW_SEARCH_EVIDENCE_BEGIN\", json.dumps(metadata, sort_keys=True), flush=True)\n    for index, chunk in enumerate(chunks, 1):\n        print(\"D64B_NEW_SEARCH_EVIDENCE_CHUNK %d/%d %s\" % (index, len(chunks), chunk), flush=True)\n    print(\"D64B_NEW_SEARCH_EVIDENCE_END\", metadata[\"pin\"][\"sha256\"], flush=True)\n\ndef main():\n    case_dir = Path(__file__).resolve().parent\n    repo = Path(os.environ.get(\"GITHUB_WORKSPACE\", \".\")).resolve()\n    out = case_dir / \"evidence\"\n    out.mkdir(exist_ok=False)\n    raw = {\"case_id\": CASE_ID, \"status\": \"PREPARING\", \"worker_started\": False,\n           \"returncode\": None, \"wall_timeout\": False, \"error\": None,\n           \"max_worker_calls\": 1, \"max_solver_calls\": 1, \"compiler_calls\": 0,\n           \"mathematical_witness_accepted\": False}\n    result_code = 1\n    start = time.monotonic()\n    try:\n        if (os.environ.get(\"GITHUB_EVENT_NAME\") != \"push\"\n                or os.environ.get(\"GITHUB_REF_NAME\") != BRANCH\n                or os.environ.get(\"GITHUB_RUN_ATTEMPT\") != \"1\"):\n            raise RuntimeError(\"Only the exact new-branch first push attempt is allowed\")\n        manifest_bytes = (case_dir / \"source_manifest.json\").read_bytes()\n        manifest = json.loads(manifest_bytes)\n        release_bytes = (case_dir / \"root_search_release.json\").read_bytes()\n        release = json.loads(release_bytes)\n        if (release.get(\"case_id\") != CASE_ID\n                or release.get(\"execution_authorized\") is not True\n                or release.get(\"operation\") != \"ONE_NEW_CATALOG_ENCODING_SEARCH\"\n                or release.get(\"maximum_solver_calls\") != 1\n                or release.get(\"source_manifest\") != pin(manifest_bytes)):\n            raise RuntimeError(\"Missing exact independent Root release\")\n        if (manifest.get(\"case_id\") != CASE_ID\n                or manifest.get(\"schema\") != \"d64b-seed100-catalog-search-source-manifest-v1\"\n                or manifest.get(\"operation\") != \"ONE_NEW_CATALOG_ENCODING_SEARCH\"\n                or manifest.get(\"source_peer\") != release.get(\"source_peer\")\n                or manifest.get(\"predicate\", {}).get(\"encoding\") != \"shared_prefix_catalog_propagation_v1\"):\n            raise RuntimeError(\"Manifest case, source authority or material encoding mismatch\")\n        if release.get(\"resource_caps\") != {\n                \"address_space_bytes\": CAP_BYTES, \"cpu_seconds\": CPU_SECONDS,\n                \"wall_seconds\": WALL_SECONDS, \"threads\": 1}:\n            raise RuntimeError(\"Release changed the fixed resource caps\")\n        for item in manifest[\"files\"]:\n            rel = PurePosixPath(item[\"path\"])\n            if rel.is_absolute() or \"..\" in rel.parts:\n                raise RuntimeError(\"Unsafe manifest path\")\n            source = repo / str(rel)\n            if not source.is_file() or source.is_symlink() or not source.resolve().is_relative_to(repo):\n                raise RuntimeError(\"Manifest input is not a contained regular file\")\n            data = source.read_bytes()\n            if pin(data) != item[\"pin\"]:\n                raise RuntimeError(\"Exact source mismatch: \" + str(rel))\n            target = out / \"input_snapshot\" / str(rel)\n            target.parent.mkdir(parents=True, exist_ok=True)\n            with target.open(\"xb\") as handle:\n                handle.write(data)\n        source_peer_bytes = (case_dir / \"reviews\" / \"independent_source_review.json\").read_bytes()\n        source_peer = json.loads(source_peer_bytes)\n        if (pin(source_peer_bytes) != manifest[\"source_peer\"]\n                or source_peer.get(\"source_review_passed\") is not True\n                or source_peer.get(\"predicate_source_review_passed\") is not True\n                or source_peer.get(\"source\") != manifest.get(\"catalog_lean_source\")):\n            raise RuntimeError(\"Missing exact Catalog SOURCE/API authority\")\n        (out / \"source_manifest.json\").write_bytes(manifest_bytes)\n        (out / \"root_search_release.json\").write_bytes(release_bytes)\n        invocation = {\n            \"case_id\": CASE_ID, \"branch\": BRANCH,\n            \"candidate\": os.environ.get(\"GITHUB_SHA\"),\n            \"run_id\": os.environ.get(\"GITHUB_RUN_ID\"),\n            \"run_attempt\": os.environ.get(\"GITHUB_RUN_ATTEMPT\"),\n            \"release\": pin(release_bytes), \"source_manifest\": pin(manifest_bytes),\n            \"maximum_worker_calls\": 1, \"maximum_solver_calls\": 1,\n            \"resource_caps\": release[\"resource_caps\"],\n            \"automatic_retry\": False, \"old_query_replay\": False,\n        }\n        write_json(out / \"invocation.json\", invocation)\n        environment = {key: os.environ[key] for key in\n                       (\"PATH\", \"LANG\", \"LC_ALL\", \"TZ\", \"TMPDIR\", \"TMP\", \"TEMP\", \"SYSTEMROOT\")\n                       if key in os.environ}\n        environment.update({\"OMP_NUM_THREADS\": \"1\", \"OPENBLAS_NUM_THREADS\": \"1\",\n                            \"PYTHONHASHSEED\": \"0\", \"PYTHONUNBUFFERED\": \"1\"})\n        with (out / \"worker.stdout\").open(\"xb\") as stdout, (out / \"worker.stderr\").open(\"xb\") as stderr:\n            process = subprocess.Popen(\n                [sys.executable, str(case_dir / \"worker.py\"), str(repo), str(out)],\n                cwd=repo, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,\n                env=environment, preexec_fn=limits, start_new_session=True)\n            raw[\"worker_started\"] = True\n            raw[\"pid\"] = process.pid\n            try:\n                raw[\"returncode\"] = process.wait(timeout=WALL_SECONDS)\n            except subprocess.TimeoutExpired:\n                raw[\"wall_timeout\"] = True\n                os.killpg(process.pid, signal.SIGKILL)\n                raw[\"returncode\"] = process.wait()\n        raw[\"status\"] = (\"WALL_TIMEOUT_UNKNOWN_MATHEMATICAL_RESULT\"\n                         if raw[\"wall_timeout\"] else \"WORKER_TERMINATED\")\n        if raw[\"returncode\"] is not None and raw[\"returncode\"] < 0:\n            raw[\"signal\"] = -raw[\"returncode\"]\n            raw[\"signal_cause\"] = (\"WRAPPER_WALL_TIMEOUT\" if raw[\"wall_timeout\"]\n                                   else \"UNKNOWN_NO_OOM_INFERENCE\")\n        worker_result = out / \"worker_result.json\"\n        if worker_result.is_file():\n            raw[\"worker_result\"] = file_pin(worker_result)\n            raw[\"reported_status\"] = json.loads(worker_result.read_bytes()).get(\"status\")\n        result_code = 0 if raw[\"returncode\"] == 0 and not raw[\"wall_timeout\"] else 1\n    except BaseException as exc:\n        raw[\"status\"] = \"PREFLIGHT_OR_LAUNCH_ERROR\"\n        raw[\"error\"] = {\"type\": type(exc).__name__, \"message\": str(exc)}\n        with (out / \"launcher_error.txt\").open(\"x\", encoding=\"utf-8\") as handle:\n            traceback.print_exc(file=handle)\n    finally:\n        raw[\"wall_seconds\"] = time.monotonic()-start\n        write_json(out / \"raw_result.json\", raw)\n        emit_saved_evidence(out)\n    return result_code\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "mode": "100644",
+      "edits": [
+        {
+          "label": "distinct Catalog query case",
+          "before": "d64b-actual196-checkpoint100-native20-search01",
+          "after": "d64b-actual196-checkpoint100-catalog20-search02",
+          "count": 1,
+          "positions_before": [
+            277
+          ]
+        },
+        {
+          "label": "new explicit Root operation",
+          "before": "release.get(\"operation\") != \"ONE_NEW_CONSTRUCTION_SEARCH\"",
+          "after": "release.get(\"operation\") != \"ONE_NEW_CATALOG_ENCODING_SEARCH\"",
+          "count": 1,
+          "positions_before": [
+            5011
+          ]
+        },
+        {
+          "label": "bind reviewed source and material encoding before invocation",
+          "before": "        if manifest.get(\"case_id\") != CASE_ID:\n            raise RuntimeError(\"Manifest case mismatch\")\n",
+          "after": "        if (manifest.get(\"case_id\") != CASE_ID\n                or manifest.get(\"schema\") != \"d64b-seed100-catalog-search-source-manifest-v1\"\n                or manifest.get(\"operation\") != \"ONE_NEW_CATALOG_ENCODING_SEARCH\"\n                or manifest.get(\"source_peer\") != release.get(\"source_peer\")\n                or manifest.get(\"predicate\", {}).get(\"encoding\") != \"shared_prefix_catalog_propagation_v1\"):\n            raise RuntimeError(\"Manifest case, source authority or material encoding mismatch\")\n",
+          "count": 1,
+          "positions_before": [
+            5281
+          ]
+        },
+        {
+          "label": "no symlinked or missing manifest input",
+          "before": "            source = repo / str(rel)\n            data = source.read_bytes()\n",
+          "after": "            source = repo / str(rel)\n            if not source.is_file() or source.is_symlink() or not source.resolve().is_relative_to(repo):\n                raise RuntimeError(\"Manifest input is not a contained regular file\")\n            data = source.read_bytes()\n",
+          "count": 1,
+          "positions_before": [
+            6243
+          ]
+        },
+        {
+          "label": "check fixed SOURCE peer identity and verdict",
+          "before": "        (out / \"source_manifest.json\").write_bytes(manifest_bytes)\n",
+          "after": "        source_peer_bytes = (case_dir / \"reviews\" / \"independent_source_review.json\").read_bytes()\n        source_peer = json.loads(source_peer_bytes)\n        if (pin(source_peer_bytes) != manifest[\"source_peer\"]\n                or source_peer.get(\"source_review_passed\") is not True\n                or source_peer.get(\"predicate_source_review_passed\") is not True\n                or source_peer.get(\"source\") != manifest.get(\"catalog_lean_source\")):\n            raise RuntimeError(\"Missing exact Catalog SOURCE/API authority\")\n        (out / \"source_manifest.json\").write_bytes(manifest_bytes)\n",
+          "count": 1,
+          "positions_before": [
+            6820
+          ]
+        },
+        {
+          "label": "pass only noncredential worker environment",
+          "before": "        environment = dict(os.environ)\n        environment.update({\"OMP_NUM_THREADS\": \"1\", \"OPENBLAS_NUM_THREADS\": \"1\"})\n",
+          "after": "        environment = {key: os.environ[key] for key in\n                       (\"PATH\", \"LANG\", \"LC_ALL\", \"TZ\", \"TMPDIR\", \"TMP\", \"TEMP\", \"SYSTEMROOT\")\n                       if key in os.environ}\n        environment.update({\"OMP_NUM_THREADS\": \"1\", \"OPENBLAS_NUM_THREADS\": \"1\",\n                            \"PYTHONHASHSEED\": \"0\", \"PYTHONUNBUFFERED\": \"1\"})\n",
+          "count": 1,
+          "positions_before": [
+            8068
+          ]
+        }
+      ]
+    },
+    "workflow": {
+      "prior_path": ".github/workflows/d64b-actual196-checkpoint100-native20-search01.yml",
+      "path": ".github/workflows/d64b-actual196-checkpoint100-catalog20-search02.yml",
+      "prior": {
+        "bytes": 1269,
+        "sha256": "a6c7dbacaf9b99d552771e980e0a8350aafe412bc06e9585e2c3329b4d9b23d3",
+        "git_blob": "f71344b93e428536db819ea740005680aa1c246e"
+      },
+      "pin": {
+        "bytes": 1336,
+        "sha256": "016a1232edd7ef9ba77d300b0685431dd5a790000cc07b89d7781fc49c11d62c",
+        "git_blob": "7d22640e67423c02520d811b494673bc0ca7057f"
+      },
+      "old_body": "name: D64B actual196 checkpoint100 native20 search01\non:\n  push:\n    branches:\n      - research/d64b-actual196-checkpoint100-native20-search01\npermissions:\n  contents: read\nconcurrency:\n  group: d64b-actual196-checkpoint100-native20-search01\n  cancel-in-progress: false\njobs:\n  search:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 35\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: '3.12'\n      - name: Install exact existing solver provider\n        timeout-minutes: 5\n        run: python3 -m pip install --disable-pip-version-check -r research/checkpoints/d64b-actual196-checkpoint100-native20-search01/requirements.txt\n      - name: One released construction query\n        timeout-minutes: 23\n        run: python3 research/checkpoints/d64b-actual196-checkpoint100-native20-search01/run_once.py\n      - name: Preserve complete evidence on every outcome\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: d64b-actual196-checkpoint100-native20-${{ github.run_id }}\n          path: research/checkpoints/d64b-actual196-checkpoint100-native20-search01/evidence\n          if-no-files-found: warn\n          retention-days: 90\n          compression-level: 0\n",
+      "body": "name: D64B actual196 checkpoint100 Catalog20 search02\non:\n  push:\n    branches:\n      - research/d64b-actual196-checkpoint100-catalog20-search02\npermissions:\n  contents: read\nconcurrency:\n  group: d64b-actual196-checkpoint100-catalog20-search02\n  cancel-in-progress: false\njobs:\n  search:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 35\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n      - uses: actions/setup-python@v5\n        with:\n          python-version: '3.12'\n      - name: Install exact existing solver provider\n        timeout-minutes: 5\n        run: python3 -m pip install --disable-pip-version-check -r research/checkpoints/d64b-actual196-checkpoint100-catalog20-search02/requirements.txt\n      - name: One released construction query\n        timeout-minutes: 23\n        run: python3 research/checkpoints/d64b-actual196-checkpoint100-catalog20-search02/run_once.py\n      - name: Preserve complete evidence on every outcome\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: d64b-actual196-checkpoint100-catalog20-search02-${{ github.run_id }}\n          path: research/checkpoints/d64b-actual196-checkpoint100-catalog20-search02/evidence\n          if-no-files-found: warn\n          retention-days: 90\n          compression-level: 0\n",
+      "mode": "100644",
+      "edits": [
+        {
+          "label": "case, paths and exact branch",
+          "before": "d64b-actual196-checkpoint100-native20-search01",
+          "after": "d64b-actual196-checkpoint100-catalog20-search02",
+          "count": 5,
+          "positions_before": [
+            96,
+            195,
+            634,
+            814,
+            1119
+          ]
+        },
+        {
+          "label": "descriptive workflow name",
+          "before": "D64B actual196 checkpoint100 native20 search01",
+          "after": "D64B actual196 checkpoint100 Catalog20 search02",
+          "count": 1,
+          "positions_before": [
+            6
+          ]
+        },
+        {
+          "label": "distinct output artifact",
+          "before": "d64b-actual196-checkpoint100-native20-${{ github.run_id }}",
+          "after": "d64b-actual196-checkpoint100-catalog20-search02-${{ github.run_id }}",
+          "count": 1,
+          "positions_before": [
+            1028
+          ]
+        },
+        {
+          "label": "do not persist checkout credentials",
+          "before": "      - uses: actions/checkout@v4\n",
+          "after": "      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n",
+          "count": 1,
+          "positions_before": [
+            350
+          ]
+        }
+      ]
+    },
+    "requirements": {
+      "prior_path": "research/checkpoints/d64b-actual196-checkpoint100-native20-search01/requirements.txt",
+      "path": "research/checkpoints/d64b-actual196-checkpoint100-catalog20-search02/requirements.txt",
+      "prior": {
+        "bytes": 22,
+        "sha256": "3b8505bd1d94a0118249a2628d0912496b959ee6039e6f342ba486bc7cf7e50c",
+        "git_blob": "8fd61de72eaf65477847b1967d62a9267aeff948"
+      },
+      "pin": {
+        "bytes": 22,
+        "sha256": "3b8505bd1d94a0118249a2628d0912496b959ee6039e6f342ba486bc7cf7e50c",
+        "git_blob": "8fd61de72eaf65477847b1967d62a9267aeff948"
+      },
+      "old_body": "python-sat==1.9.dev27\n",
+      "body": "python-sat==1.9.dev27\n",
+      "mode": "100644",
+      "edits": []
+    }
+  },
+  "exact_source_files": {
+    "seed100_common.py": {
+      "bytes": 4921,
+      "sha256": "f6d0dc28586e95246fc582dd0e951f3010e62c078a3ca0441bd32388c090619f",
+      "git_blob": "312be723a477f58c4a740a961e2c7e937513bbaf"
+    },
+    "seed100_scope.json": {
+      "bytes": 5006,
+      "sha256": "3e1a0d2b2523396de294f876c5207b1defe02f9bcd5350de1ff325f434a1ca41",
+      "git_blob": "07d3a5e968e80b4e48b1a84860de2b79aed9b51b"
+    },
+    "seed100_native_adapter.py": {
+      "bytes": 6294,
+      "sha256": "0898a9adf8f8f65f03d50709bc7ab0986d03bd91886ea1875648a4fd3fa33610",
+      "git_blob": "fd6c920490069b1f3a4291c8e38ac19682f6f7ee"
+    },
+    "seed100_candidate.py": {
+      "bytes": 11734,
+      "sha256": "b9d00af049ac1f4f0f5b978163868b402a156b9735360f3274ae371c64c39a2a",
+      "git_blob": "3f8d9e9b9396e89cd2701ef8f46fcd425b3811a3"
+    },
+    "seed100_export.py": {
+      "bytes": 7569,
+      "sha256": "181c49e3dc16da4e75f19a9c600b9c58e148cccd1d72498dc7dffbfdfd7333ad",
+      "git_blob": "b610bfb827ff7931c94b85aeb5e4ca56ee9526af"
+    },
+    "canonical_rows.json": {
+      "bytes": 60618,
+      "sha256": "38eb7710039a72320ee54a6011a20c7a7951bc1e1b6d60db0553ed8bdfe0669c",
+      "git_blob": "536fde3a26762e70d64f3e76727b77b1ae21d9b6"
+    },
+    "seed100_catalog.py": {
+      "bytes": 6482,
+      "sha256": "69cc5ff4cd918abd39acaf8b2c79b1ac9087518cbfdadd43248b81966df3c40b",
+      "git_blob": "ecedcf43d10b40e6dba52ebee50c5e24de57da3b"
+    },
+    "catalog_rows.json": {
+      "bytes": 264671,
+      "sha256": "9cd06be14f482629cc16623f73b52af07599f9fd5015f7adbdf695fb26b5f385",
+      "git_blob": "9318bfbe41fd28120110eb3d46b11ebab4dcbb37"
+    },
+    "Checkpoint100CatalogPropagation.lean": {
+      "bytes": 4540,
+      "sha256": "8077a8014ccad1abb10f0710ace042bcd26e6560052c710556746d725e5adb26",
+      "git_blob": "2782b024927afdc9b9d27dd170961b7b466129d5"
+    }
+  },
+  "source_bodies_changed_by_runtime_author": 0,
+  "resource_caps_unchanged": {
+    "address_space_bytes": 8589934592,
+    "cpu_seconds": 1200,
+    "wall_seconds": 1200,
+    "threads": 1
+  },
+  "new_guard_scope": [
+    "Fixed Catalog material encoding",
+    "Exact new SOURCE authority",
+    "Contained regular inputs",
+    "No credentials forwarded to worker",
+    "No persisted checkout credentials",
+    "No UNSAT conclusion from false solver return"
+  ],
+  "whole_inverse_convention": "Each listed literal edit uses the sequential pre-edit offsets; inverse in reverse group order restores complete prior program bytes.",
+  "source_execution": 0,
+  "compiler_invocations": 0,
+  "cnf_generation": 0,
+  "solver_calls": 0,
+  "ref_actions": 0
+}

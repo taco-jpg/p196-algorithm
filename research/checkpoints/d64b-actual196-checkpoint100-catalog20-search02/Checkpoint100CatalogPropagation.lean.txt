@@ -1,0 +1,107 @@
+import P196.FoldedDFAMonitor.Actual196Checkpoint100
+import P196.FoldedDFAMonitor.NativeSamples.Catalog
+
+/-!
+Catalog propagation for the complete actual196 checkpoint100 target.
+
+The saved negative and implication catalogs are consequences of global
+Closed/Safe and require no earlier accepted seed. The same Boolean DFA,
+safety relation and Horn relation are retained in both directions. This
+module supplies no satisfying certificate and performs no finite search.
+-/
+namespace Agent104.DFASafety.Actual196Checkpoint100.CatalogPropagation
+
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent107.FoldedDFA.Encoding
+open FinitePrefixCertificate NativeEncodingCompleteness
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private def acceptsBool {N : Nat} (M : DFA N) (w : Word) : Bool :=
+  M.final (M.run M.start w.pairs) w.center
+
+private theorem acceptsBool_iff {N : Nat} (M : DFA N) (w : Word) :
+    acceptsBool M w = true ↔ M.accepts w := Iff.rfl
+
+private theorem not_true_iff (b : Bool) :
+    (!b) = true ↔ ¬ b = true := by
+  cases b <;> simp
+
+private theorem implies_true_iff (a b : Bool) :
+    (!a || b) = true ↔ (a = true → b = true) := by
+  cases a <;> cases b <;> simp
+
+/-- Complete accepted catalogs; no positive sample or original-seed anchor. -/
+def checkCatalog {N : Nat} (M : DFA N) : Bool :=
+  NativeSamples.Catalog.negativeWords.all (fun w => !acceptsBool M w) &&
+    NativeSamples.Catalog.implicationEdges.all
+      (fun e => !acceptsBool M e.1 || acceptsBool M e.2)
+
+theorem checkCatalog_iff {N : Nat} (M : DFA N) :
+    checkCatalog M = true ↔
+      (∀ w ∈ NativeSamples.Catalog.negativeWords, ¬ M.accepts w) ∧
+      (∀ e ∈ NativeSamples.Catalog.implicationEdges,
+        M.accepts e.1 → M.accepts e.2) := by
+  simp only [checkCatalog, Bool.and_eq_true, List.all_eq_true,
+    not_true_iff, implies_true_iff, acceptsBool_iff]
+
+/-- The required premises are global; acceptance of 196 is not a premise. -/
+theorem checkCatalog_of_closed_safe {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M) :
+    checkCatalog M = true := by
+  exact (checkCatalog_iff M).mpr
+    ⟨NativeSamples.Catalog.every_saved_negative_rejected M hc hs,
+      NativeSamples.Catalog.every_saved_implication_respected M hc⟩
+
+/-- A propagation-strengthened presentation of the identical finite target. -/
+def checkWithCatalog {N : Nat} (B : BooleanDFA N)
+    (raw : Fin N → MonitorState → Bool)
+    (rb : State → Fin N → Fin N → Bool) : Bool :=
+  checkCertificate100 B raw rb && checkCatalog B.toDFA
+
+/-- Exact equivalence for the same B, raw and rb, not just existence. -/
+theorem checkWithCatalog_iff {N : Nat} (B : BooleanDFA N)
+    (raw : Fin N → MonitorState → Bool)
+    (rb : State → Fin N → Fin N → Bool) :
+    checkWithCatalog B raw rb = true ↔
+      checkCertificate100 B raw rb = true := by
+  constructor
+  · intro h
+    change (checkCertificate100 B raw rb && checkCatalog B.toDFA) = true at h
+    exact (Bool.and_eq_true.mp h).1
+  · intro h
+    have hparts := h
+    simp only [checkCertificate100, Bool.and_eq_true, and_assoc] at hparts
+    rcases hparts with ⟨hone, hsafety, hhorn, _hseed⟩
+    have hhot := (checkOneHot_iff B).mp hone
+    have hc : Closed B.toDFA :=
+      (closed_iff_exists_boolean_horn B.toDFA).mpr ⟨rb, hhorn⟩
+    have hs : Safe B.toDFA := safety_rows_sound B raw hsafety hhot
+    change (checkCertificate100 B raw rb && checkCatalog B.toDFA) = true
+    exact Bool.and_eq_true.mpr
+      ⟨h, checkCatalog_of_closed_safe B.toDFA hc hs⟩
+
+theorem checkWithCatalog_sound {N : Nat} (B : BooleanDFA N)
+    (raw : Fin N → MonitorState → Bool)
+    (rb : State → Fin N → Fin N → Bool)
+    (h : checkWithCatalog B raw rb = true) :
+    Lychrel196.Decimal196Conjecture := by
+  exact checkCertificate100_sound B raw rb
+    ((checkWithCatalog_iff B raw rb).mp h)
+
+theorem checkWithCatalog_complete {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M) (hseed : M.accepts word100) :
+    ∃ raw : Fin N → MonitorState → Bool,
+      ∃ rb : State → Fin N → Fin N → Bool,
+        checkWithCatalog (booleanOfDFA M) raw rb = true := by
+  obtain ⟨raw, rb, h⟩ := certificate100_complete M hc hs hseed
+  exact ⟨raw, rb, (checkWithCatalog_iff (booleanOfDFA M) raw rb).mpr h⟩
+
+#print axioms checkCatalog_iff
+#print axioms checkCatalog_of_closed_safe
+#print axioms checkWithCatalog_iff
+#print axioms checkWithCatalog_sound
+#print axioms checkWithCatalog_complete
+
+end Agent104.DFASafety.Actual196Checkpoint100.CatalogPropagation
