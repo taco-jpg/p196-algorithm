@@ -1,0 +1,285 @@
+import P196.Direct196Nongrowth.FiveSixTwoOneTenActualHistory
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+
+The fourth ordinary column of the existing x -> w -> v -> u chain
+rules out two carry patterns. The argument precedes either y mode.
+The exact late x cover gives x.head=10 and x.third=12 or13; symmetry
+therefore gives X>=4. All three ordinary column3 maps are fitted before use.
+
+This module reuses the accepted public folded-carry and full-column
+identities. Two small private scalar lemmas keep their arithmetic contexts
+separate. No predecessor, terminal product, new clock premise, finite
+orbit computation, resource change or claim of occurrence is introduced.
+-/
+namespace Direct196Nongrowth.OneTenFourthColumn
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open Direct196Nongrowth.FiveFourteenIncoming
+open Direct196Nongrowth.FiveSixTwoSeventeenActualHistory
+open Direct196Nongrowth.TwoSeventeenSmallIncoming
+open Direct196Nongrowth.FiveSixTwoOneEightActualHistory
+open Direct196Nongrowth.OneEightTenElevenIncoming
+open Direct196Nongrowth.FiveSixTwoOneTenActualHistory
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- All existing covers, SAME-row maps, widths and correlated third rows. -/
+structure OneTenFourthContext
+    (x w v u q p : Nat → Nat) (X T S R : Nat) : Prop where
+  xCover : OneEightTenElevenLateCover x X
+  wCover : TwoSeventeenSmallLateCover w T
+  vCover : FiveFourteenLateCover v S
+  vStay : FiveFourteenNongrowingCase v S
+  uAdmissible : Admissible R u
+  xWidth : T = X + 1
+  wWidth : S = T
+  vWidth : R = S
+  xColumns : ∀ i, i < T → nextColumns x X i = w i
+  wColumns : ∀ i, i < S → nextColumns w T i = v i
+  vColumns : ∀ i, i < R → nextColumns v S i = u i
+  vRows : TwoSeventeenThirdRows v u q p S R
+  xRows : OneTenThirdRows x w v u q p X T S R
+
+/-- Exact fourth-column equations and every bound used by the scalar step. -/
+structure FourthColumnData
+    (w v u : Nat → Nat) (T S R : Nat) : Prop where
+  wLower : 2 ≤ w 3
+  wUpper : w 3 ≤ 13
+  vUpper : v 3 ≤ 18
+  uUpper : u 3 ≤ 18
+  wTailBound : carry w (T - 4) ≤ 1
+  vTailBound : carry v (S - 4) ≤ 1
+  uTailBound : carry u (R - 4) ≤ 1
+  dBound : carry w (T - 3) ≤ 1
+  cBound : carry v (S - 3) ≤ 1
+  aBound : carry u (R - 3) ≤ 1
+  wLowFour : carry w 4 = (w 3 + 1) / 10
+  wHighThree : carry w (T - 3) = (w 3 + carry w (T - 4)) / 10
+  wEmit : v 3 + 10 * (carry w 4 + carry w (T - 3)) =
+    2 * w 3 + 1 + carry w (T - 4)
+  vLowFour : carry v 4 = v 3 / 10
+  vHighThree : carry v (S - 3) = (v 3 + carry v (S - 4)) / 10
+  vEmit : u 3 + 10 * (carry v 4 + carry v (S - 3)) =
+    2 * v 3 + carry v (S - 4)
+  uHighThree : carry u (R - 3) = (u 3 + carry u (R - 4)) / 10
+
+def FourthCarryCondition (d c a : Nat) : Prop :=
+  (d = 1 → c = 0) ∧ (d = 0 → c = 0 → a = 1)
+
+/-- Five remaining correlated arms; neither y mode is selected. -/
+def OneTenFourthCases (z d c a r s : Nat) : Prop :=
+  (z = 12 ∧ d = 0 ∧ c = 0 ∧ a = 1 ∧ r = 4 ∧ s = 12) ∨
+  (z = 12 ∧ d = 0 ∧ c = 1 ∧ r = 5 + a ∧ s = 13 + a) ∨
+  (z = 13 ∧ d = 0 ∧ c = 0 ∧ a = 1 ∧ r = 12 ∧ s = 11) ∨
+  (z = 13 ∧ d = 0 ∧ c = 1 ∧ r = 13 + a ∧ s = 12 + a) ∨
+  (z = 13 ∧ d = 1 ∧ c = 0 ∧ a = 0 ∧ r = 15 ∧ s = 14)
+
+/-- The complete old rows stay first, followed by fitted fourth-column data. -/
+def OneTenFourthRows
+    (x w v u q p : Nat → Nat) (X T S R : Nat) : Prop :=
+  OneTenThirdRows x w v u q p X T S R ∧
+  4 ≤ X ∧ 5 ≤ T ∧ 5 ≤ S ∧ 5 ≤ R ∧
+  FourthColumnData w v u T S R ∧
+  FourthCarryCondition
+    (carry w (T - 3)) (carry v (S - 3)) (carry u (R - 3)) ∧
+  OneTenFourthCases (x 2) (carry w (T - 3)) (carry v (S - 3))
+    (carry u (R - 3)) (q 2) (p 2) ∧
+  (q 2 = 4 ∨ q 2 = 5 ∨ q 2 = 6 ∨ q 2 = 12 ∨
+    q 2 = 13 ∨ q 2 = 14 ∨ q 2 = 15)
+
+private theorem scalar_high_forces_zero
+    (W V e f l D C : Nat)
+    (hW : W ≤ 13) (he : e ≤ 1) (hf : f ≤ 1)
+    (hl : l = (W + 1) / 10)
+    (hD : D = (W + e) / 10)
+    (hC : C = (V + f) / 10)
+    (hem : V + 10 * (l + D) = 2 * W + 1 + e)
+    (one : D = 1) :
+    C = 0 := by
+  have lower : 9 ≤ W := by omega
+  have lowOne : l = 1 := by omega
+  have upper : V ≤ 8 := by omega
+  omega
+
+private theorem scalar_zero_zero_forces_one
+    (W V U e f g l m D C A : Nat)
+    (hW : 2 ≤ W) (hU : U ≤ 18)
+    (he : e ≤ 1) (hg : g ≤ 1)
+    (hl : l = (W + 1) / 10)
+    (hm : m = V / 10)
+    (hD : D = (W + e) / 10)
+    (hC : C = (V + f) / 10)
+    (hA : A = (U + g) / 10)
+    (hemW : V + 10 * (l + D) = 2 * W + 1 + e)
+    (hemV : U + 10 * (m + C) = 2 * V + f)
+    (dZero : D = 0) (cZero : C = 0) :
+    A = 1 := by
+  have wUpper : W ≤ 9 := by omega
+  have vLower : 5 ≤ V := by
+    by_cases nine : W = 9
+    · have eZero : e = 0 := by omega
+      have lowOne : l = 1 := by omega
+      omega
+    · have eight : W ≤ 8 := by omega
+      have lowZero : l = 0 := by omega
+      omega
+  have vUpper : V ≤ 9 := by omega
+  have mZero : m = 0 := by omega
+  have uLower : 10 ≤ U := by omega
+  omega
+
+private theorem fourth_carry_condition
+    (w v u : Nat → Nat) (T S R : Nat)
+    (h : FourthColumnData w v u T S R) :
+    FourthCarryCondition
+      (carry w (T - 3)) (carry v (S - 3)) (carry u (R - 3)) := by
+  constructor
+  · intro one
+    exact scalar_high_forces_zero
+      (w 3) (v 3) (carry w (T - 4)) (carry v (S - 4))
+      (carry w 4) (carry w (T - 3)) (carry v (S - 3))
+      h.wUpper h.wTailBound h.vTailBound
+      h.wLowFour h.wHighThree h.vHighThree h.wEmit one
+  · intro dZero cZero
+    exact scalar_zero_zero_forces_one
+      (w 3) (v 3) (u 3)
+      (carry w (T - 4)) (carry v (S - 4)) (carry u (R - 4))
+      (carry w 4) (carry v 4)
+      (carry w (T - 3)) (carry v (S - 3)) (carry u (R - 3))
+      h.wLower h.uUpper h.wTailBound h.uTailBound
+      h.wLowFour h.vLowFour h.wHighThree h.vHighThree h.uHighThree
+      h.wEmit h.vEmit dZero cZero
+
+private theorem x_width_at_least_four
+    (x : Nat → Nat) (X : Nat)
+    (ha : Admissible X x) (hX : 3 ≤ X)
+    (head : x 0 = 10) (third : x 2 = 12 ∨ x 2 = 13) :
+    4 ≤ X := by
+  have notThree : X ≠ 3 := by
+    intro eq
+    have symmetric : x 0 = x 2 := by
+      simpa only [eq, Nat.reduceSub] using ha.2.2.2.1 0 (by omega)
+    rcases third with twelve | thirteen <;> omega
+  omega
+
+private theorem growing_fourth_bound
+    (x w : Nat → Nat) (X : Nat)
+    (ha : Admissible X x) (fit : 3 < X)
+    (mode : carry x X = 1)
+    (highTwo : carry x (X - 2) = 1)
+    (third : x 2 = 12 ∨ x 2 = 13)
+    (map : nextColumns x X 3 = w 3) :
+    2 ≤ w 3 ∧ w 3 ≤ 13 := by
+  have back : X - 3 + 1 = X - 2 := by omega
+  have htail := carry_bounded x X ha.2.2.1 (X - 3) (Nat.sub_le X 3)
+  have emitted := next_column_overflow_interior
+    x X 3 (by decide) fit ha.2.2.2.1 mode
+  have exactColumn :
+      w 3 + 10 * (carry x 4 + 1) =
+        x 3 + x 2 + carry x 3 + carry x (X - 3) := by
+    simpa only [Nat.reduceAdd, Nat.reduceSub, back, highTwo, map] using emitted
+  have digit : output x 3 + 10 * carry x 4 = x 3 + carry x 3 :=
+    column_equation x 3
+  have digitBound : output x 3 ≤ 9 := output_bounded x 3
+  rcases third with twelve | thirteen <;> constructor <;> omega
+
+private theorem fitted_fourth_data
+    (w v u : Nat → Nat) (T S R : Nat)
+    (hw : Admissible T w) (hv : Admissible S v)
+    (hu : Admissible R u)
+    (hT : 3 < T) (hS : 3 < S) (hR : 3 < R)
+    (wStay : carry w T = 0) (vStay : carry v S = 0)
+    (wLow : carry w 3 = 1) (vLow : carry v 3 = 0)
+    (bounds : 2 ≤ w 3 ∧ w 3 ≤ 13)
+    (wv : nextColumns w T 3 = v 3)
+    (vu : nextColumns v S 3 = u 3) :
+    FourthColumnData w v u T S R := by
+  have iw : T - 1 - 3 = T - 4 := by omega
+  have iv : S - 1 - 3 = S - 4 := by omega
+  have iu : R - 1 - 3 = R - 4 := by omega
+  have sw := folded_carry_transition w T 3 hT hw.2.2.2.1
+  have sv := folded_carry_transition v S 3 hS hv.2.2.2.1
+  have su := folded_carry_transition u R 3 hR hu.2.2.2.1
+  have ew := next_column_no_overflow w T 3 hT hw.2.2.2.1 wStay
+  have ev := next_column_no_overflow v S 3 hS hv.2.2.2.1 vStay
+  exact {
+    wLower := bounds.1
+    wUpper := bounds.2
+    vUpper := hv.2.2.1 3 hS
+    uUpper := hu.2.2.1 3 hR
+    wTailBound := carry_bounded w T hw.2.2.1 (T - 4) (Nat.sub_le T 4)
+    vTailBound := carry_bounded v S hv.2.2.1 (S - 4) (Nat.sub_le S 4)
+    uTailBound := carry_bounded u R hu.2.2.1 (R - 4) (Nat.sub_le R 4)
+    dBound := carry_bounded w T hw.2.2.1 (T - 3) (Nat.sub_le T 3)
+    cBound := carry_bounded v S hv.2.2.1 (S - 3) (Nat.sub_le S 3)
+    aBound := carry_bounded u R hu.2.2.1 (R - 3) (Nat.sub_le R 3)
+    wLowFour := by simpa only [Nat.reduceAdd, wLow] using sw.1
+    wHighThree := by simpa only [iw] using sw.2
+    wEmit := by simpa only [Nat.reduceAdd, iw, wLow, wv] using ew
+    vLowFour := by simpa only [Nat.reduceAdd, vLow, Nat.add_zero] using sv.1
+    vHighThree := by simpa only [iv] using sv.2
+    vEmit := by simpa only [Nat.reduceAdd, iv, vLow, Nat.add_zero, vu] using ev
+    uHighThree := by simpa only [iu] using su.2
+  }
+
+private theorem refine_third_cases
+    (z d c a r s : Nat)
+    (old : OneTenThirdCases z d c a r s)
+    (condition : FourthCarryCondition d c a) :
+    OneTenFourthCases z d c a r s := by
+  unfold OneTenFourthCases
+  rcases old with h00 | h01 | h11 | h20 | h21 | h30
+  · have one := condition.2 h00.2.1 h00.2.2.1
+    exact Or.inl ⟨h00.1, h00.2.1, h00.2.2.1, one, by omega, by omega⟩
+  · exact Or.inr (Or.inl h01)
+  · have zero := condition.1 h11.2.1
+    have one := h11.2.2.1
+    omega
+  · have one := condition.2 h20.2.1 h20.2.2.1
+    exact Or.inr (Or.inr (Or.inl
+      ⟨h20.1, h20.2.1, h20.2.2.1, one, by omega, by omega⟩))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl h21)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr h30)))
+
+private theorem surviving_q_thirds
+    (z d c a r s : Nat) (ha : a ≤ 1)
+    (hcases : OneTenFourthCases z d c a r s) :
+    r = 4 ∨ r = 5 ∨ r = 6 ∨ r = 12 ∨ r = 13 ∨ r = 14 ∨ r = 15 := by
+  rcases hcases with h00 | h01 | h20 | h21 | h30 <;> omega
+
+theorem one_ten_fourth_rows
+    (x w v u q p : Nat → Nat) (X T S R : Nat)
+    (h : OneTenFourthContext x w v u q p X T S R) :
+    OneTenFourthRows x w v u q p X T S R := by
+  have old := h.xRows
+  obtain ⟨_oldRows, _ports, xHead, _second, xThird, _link, oldCases⟩ := old
+  have hX : 4 ≤ X :=
+    x_width_at_least_four x X h.xCover.1.1 h.xCover.1.2.1 xHead xThird
+  have hT : 5 ≤ T := by have eq := h.xWidth; omega
+  have hS : 5 ≤ S := by have eq := h.wWidth; omega
+  have hR : 5 ≤ R := by have eq := h.vWidth; omega
+  have xMode : carry x X = 1 := h.xCover.1.2.2.2.2.2.2.1
+  have xHighTwo : carry x (X - 2) = 1 := h.xCover.2.2.2.1
+  have bounds := growing_fourth_bound
+    x w X h.xCover.1.1 (by omega) xMode xHighTwo xThird
+    (h.xColumns 3 (by omega))
+  have wPorts : TwoSeventeenSmallPorts w T := h.wCover.1.2.2.2.2.2.2
+  obtain ⟨wStay, _wWidth, _wHead, _wSecond, _wl1, _wl2, wLow,
+    _wh1, _wh2, _wh3, _wThird, _wFormula, _wSplit⟩ := wPorts
+  have data := fitted_fourth_data
+    w v u T S R h.wCover.1.1 h.vCover.1.1 h.uAdmissible
+    (by omega) (by omega) (by omega)
+    wStay h.vStay.1 wLow h.vRows.2.1 bounds
+    (h.wColumns 3 (by omega)) (h.vColumns 3 (by omega))
+  have condition := fourth_carry_condition w v u T S R data
+  have survivors := refine_third_cases
+    (x 2) (carry w (T - 3)) (carry v (S - 3))
+    (carry u (R - 3)) (q 2) (p 2) oldCases condition
+  exact ⟨h.xRows, hX, hT, hS, hR, data, condition, survivors,
+    surviving_q_thirds (x 2) (carry w (T - 3)) (carry v (S - 3))
+      (carry u (R - 3)) (q 2) (p 2) data.aBound survivors⟩
+
+end Direct196Nongrowth.OneTenFourthColumn

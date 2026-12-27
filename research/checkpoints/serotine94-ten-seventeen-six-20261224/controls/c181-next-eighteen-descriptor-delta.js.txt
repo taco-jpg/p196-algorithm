@@ -1,0 +1,20 @@
+function descriptorDelta(a,b,path=[]){
+if(JSON.stringify(a)===JSON.stringify(b))return[];
+if(Array.isArray(a)&&Array.isArray(b)&&b.length>=a.length&&a.every((x,i)=>JSON.stringify(x)===JSON.stringify(b[i])))return[{op:"append",path,before_length:a.length,values:b.slice(a.length)}];
+if(a&&b&&!Array.isArray(a)&&!Array.isArray(b)&&typeof a==="object"&&typeof b==="object"){
+ const ak=Object.keys(a),bk=Object.keys(b),shared=bk.filter(k=>ak.includes(k)),extras=bk.filter(k=>!ak.includes(k));
+ if(JSON.stringify(shared)===JSON.stringify(ak)&&JSON.stringify(bk)===JSON.stringify([...ak,...extras])){
+  const out=ak.flatMap(k=>descriptorDelta(a[k],b[k],[...path,k]));
+  for(const k of extras)out.push({op:"add",path:[...path,k],value:b[k]});return out;
+ }}
+return[{op:"replace",path,before:a,after:b}];
+}
+
+function descriptorReplay(input,ops,reverse=false){
+let root=JSON.parse(JSON.stringify(input));const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+for(const op of reverse?[...ops].reverse():ops){let parent=root;for(const key of op.path.slice(0,-1))parent=parent[key];const key=op.path.at(-1),value=op.path.length?parent[key]:root;
+ if(op.op==="append"){if(!Array.isArray(value))throw Error("append type");if(reverse){if(value.length!==op.before_length+op.values.length||!eq(value.slice(op.before_length),op.values))throw Error("append inverse");value.splice(op.before_length);}else{if(value.length!==op.before_length)throw Error("append length");value.push(...JSON.parse(JSON.stringify(op.values)));}}
+ else if(op.op==="add"){if(reverse){if(!eq(parent[key],op.value))throw Error("add inverse");delete parent[key];}else{if(Object.hasOwn(parent,key))throw Error("add exists");parent[key]=JSON.parse(JSON.stringify(op.value));}}
+ else {const expected=reverse?op.after:op.before,replacement=reverse?op.before:op.after;if(!eq(value,expected))throw Error("replace value");const copy=JSON.parse(JSON.stringify(replacement));if(op.path.length)parent[key]=copy;else root=copy;}
+}return root;
+}

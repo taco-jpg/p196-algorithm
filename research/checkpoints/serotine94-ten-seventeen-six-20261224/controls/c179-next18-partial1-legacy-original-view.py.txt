@@ -1,0 +1,220 @@
+def legacy_original_view():
+    expected={"descriptor":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c163-head5-three-selected-READY.json","blob":"fd604a0dc35799cccfaa49626ef2401da191fd84","bytes":3209255,"sha256":"b4fbcbab19d0b225465c9394c38d1690a559932f4b7afdeee358472d8435faec"},"manifest":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c163-head5-three-selected-gate-manifest.json","blob":"bb836f4a47086d17fec1e84368e19df5f3ac91c3","bytes":1592766,"sha256":"a45f60f070c8bfa0582a160a6c755eb5af5e5cb42ba3afdbe7d7b281dbd92689"}}
+    assert DEPS["legacy_original_view"]==expected,"The legacy adapter view must be the exact executed head5 descriptor/manifest pair"
+    files={row["path"]:row for row in MANIFEST["files"]}
+    assert len(files)==len(MANIFEST["files"]),"Current manifest file paths must be unique"
+    values={}
+    for role,pin in expected.items():
+        assert pin["path"] in files,"The historical adapter input must be pinned by the current manifest"
+        assert all(files[pin["path"]][key]==pin[key] for key in ["blob","bytes","sha256"])
+        path=ROOT/relative(pin["path"]);assert path.is_file() and not path.is_symlink()
+        data=path.read_bytes();match(data,pin,"exact historical legacy "+role)
+        values[role]=json.loads(data)
+    legacy=values["descriptor"];historical=values["manifest"]
+    assert legacy["status"]=="READY_EXACT_ORIGINAL_INPUTS" and legacy["selected_module_count"]==166
+    assert DEPS["original_schema_adapter"]==legacy["original_schema_adapter"],"The entire legacy adapter envelope must remain literal"
+    assert [row for row in DEPS["modules"] if row["acceptance_kind"]=="LEGACY_ORIGINAL_ACCEPTED"]==legacy["modules"]
+    legacy_ids=[row["id"] for row in legacy["archives"]]
+    assert len(set(legacy_ids))==len(legacy_ids)==10
+    assert [row for row in DEPS["archives"] if row["id"] in legacy_ids]==legacy["archives"]
+    assert len({row["id"] for row in DEPS["archives"]})==len(DEPS["archives"])==16
+    assert len(DEPS["original_schema_adapter"]["metadata_files"])==14
+    for pin in [DEPS["original_schema_adapter"]["pin"]]+DEPS["original_schema_adapter"]["metadata_files"]:
+        assert pin["path"] in files and all(files[pin["path"]][key]==pin[key] for key in ["blob","bytes","sha256"])
+    assert DEPS["reports"]==legacy["reports"]==[] and legacy["raw_intakes"]==[]
+    assert DEPS["original_cache_provenance"] is legacy["original_cache_provenance"] is None
+    assert DEPS["comparison_base_commit"]==MANIFEST["base_commit"]=="65c04074009dfc15152cc169b9ed002d34653964"
+    assert historical["base_commit"]==legacy["comparison_base_commit"]==legacy["original_schema_adapter"]["context"]["base_commit"]=="d47a1f88ff0e4a81d6839e8519a135a3e5f0fa37"
+    assert historical["runtime"]==MANIFEST["runtime"]==legacy["fixed_runtime"]==DEPS["fixed_runtime"]
+    original_targets=historical["targets"];original_names=[row["module"] for row in original_targets]
+    assert original_names==["P196.Direct196Nongrowth.FiveSmallIncoming","P196.Direct196Nongrowth.FiveSmallActualIncoming","P196.Direct196Nongrowth.StrongFourFiveIncoming"]
+    assert len(original_targets)==3 and sum(len(row["endpoints"]) for row in original_targets)==3
+    raw_rows={row["module"]:row for row in DEPS["modules"] if row["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS"}
+    partial_names=["P196.Direct196Nongrowth.FourteenSevenIncoming","P196.Direct196Nongrowth.FourteenPrefixGuard","P196.Direct196Nongrowth.FiveSmallActualHistory"]
+    terminal_names=["P196.Direct196Nongrowth.FiveGrowingTerminalProduct","P196.Direct196Nongrowth.FiveNongrowingTerminalProduct"]
+    continuation_names=["P196.Direct196Nongrowth.ThreeTwelveIncoming","P196.Direct196Nongrowth.FiveTwelveActualHistory","P196.Direct196Nongrowth.TwelveSixIncoming","P196.Direct196Nongrowth.FiveSixActualHistory","P196.Direct196Nongrowth.TwoTenTwelveIncoming","P196.Direct196Nongrowth.FiveTwoActualHistory","P196.Direct196Nongrowth.SixPrefixFourStep","P196.Direct196Nongrowth.FiveSixPrefixActualHistory","P196.Direct196Nongrowth.FiveSixTwoActualHistory"]
+    repaired_names=["P196.Direct196Nongrowth.StrongFourNineTerminalProduct","P196.Direct196Nongrowth.ElevenEightIncoming"]
+    next14_names=["P196.Direct196Nongrowth.FiveFourteenIncoming"]
+    assert len(raw_rows)==20 and set(raw_rows)==set(original_names+partial_names+terminal_names+continuation_names+repaired_names+next14_names)
+    assert len(DEPS["raw_intakes"])==6 and len({row["id"] for row in DEPS["raw_intakes"]})==6
+    intake_pin=DEPS["raw_intakes"][0]
+    assert intake_pin["path"] in files and all(files[intake_pin["path"]][key]==intake_pin[key] for key in ["blob","bytes","sha256"])
+    intake_data=(ROOT/relative(intake_pin["path"])).read_bytes();match(intake_data,intake_pin,"original complete head5 intake")
+    intake=json.loads(intake_data)
+    assert intake["status"]=="passed" and intake["verification_scope"]=="TARGET_ONLY"
+    assert intake["source_commit"]=="b4e280b86d6c6335706b5c3fd5f187c7ad9edda3" and intake["base"]==historical["base_commit"]
+    assert intake["targets"]==original_names and [row["module"] for row in intake["modules"]]==original_names
+    assert intake["endpoint_count"]==3 and intake["fresh_target_compilations"]==3 and intake["fresh_target_official_replays"]==3 and intake["explicit_imported_type_audits"]==3
+    assert intake["canonical_verifier_invoked"] is False and intake["accepted_dependency_rebuilds"]==intake["accepted_dependency_replays"]==0
+    for target,accepted in zip(original_targets,intake["modules"]):
+        row=raw_rows[target["module"]];raw=row["raw_provenance"]
+        assert row["direct_imports"]==target["imports"] and raw["endpoints"]==target["endpoints"]
+        assert raw["kind"]=="pair94" and raw["intake_id"]==intake_pin["id"]
+        assert raw["source_commit"]==intake["source_commit"] and str(raw["run_id"])=="52031705742"
+        assert accepted["status"]=="passed" and accepted["verification_scope"]=="TARGET_ONLY" and accepted["same_object_preserved"] is True
+        assert accepted["source_commit"]==intake["source_commit"] and str(accepted["run_id"])=="52031705742" and str(accepted["attempt"])=="1"
+        assert accepted["source"]==target["source"] and accepted["imported_audit_source"]==target["audit"] and accepted["endpoints"]==target["endpoints"]
+        assert all(row["source"][key]==target["source"][key] for key in ["bytes","sha256"])
+        assert all(raw["audit_source"][key]==target["audit"][key] for key in ["bytes","sha256"])
+        assert all(row["object"][key]==accepted["object"][key] for key in ["bytes","sha256"])
+    partial_targets=[{"module":"P196.Direct196Nongrowth.FourteenSevenIncoming","name":"FourteenSevenIncoming","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c162-FourteenSevenIncoming.lean.txt","blob":"d5ca953748719190ef4f0ce2bd3704199bc110b4","bytes":7579,"sha256":"e7fa2a0feb830651ee80736ea9dce890a549b9009e16953b47ca29b9c906fad9"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c162-FourteenSevenIncoming-full6-6.lean.txt","blob":"40ea902ebf9f587f2afcf6236f70c60b5bde9806","bytes":1022,"sha256":"71d2cf3ec284749d9aafb1187e6b14d90f394aa9d681be59a487474146bd56d3"},"imports":["P196.Foundations.LychrelDigitSums"],"endpoints":["Direct196Nongrowth.FourteenSevenIncoming.fourteen_zero_nine_incoming_cover","Direct196Nongrowth.FourteenSevenIncoming.seven_zero_four_incoming_cover"],"verification_scope":"TARGET_ONLY"},{"module":"P196.Direct196Nongrowth.FourteenPrefixGuard","name":"FourteenPrefixGuard","source":{"blob":"9be00c1ac1fe46d162cade6fc5bf5ac098e237ba","bytes":3125,"sha256":"99648f1881561cb37e07f9fc04ee05ae5dd83a94dc2c846897bd5a8121ad5f12","path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c163-FourteenPrefixGuard.lean.txt"},"audit":{"blob":"544c36ddadda10c2822612ee6e8d01cf16f1b917","bytes":1127,"sha256":"dc00437842955f097aacde6c4038ba18cc2f5152f391255b755aa483027b2370","path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c163-FourteenPrefixGuard-full7-7.lean.txt"},"imports":["P196.Direct196Overflow.ForwardPrefix"],"endpoints":["Direct196Nongrowth.FourteenPrefixGuard.late_fourteen_zero_third_eighteen","Direct196Nongrowth.FourteenPrefixGuard.late_fourteen_nine_third_cases"],"verification_scope":"TARGET_ONLY"},{"module":"P196.Direct196Nongrowth.FiveSmallActualHistory","name":"FiveSmallActualHistory","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c163-FiveSmallActualHistory-preserve-input-R1.lean.txt","blob":"075cc0f51ee5f549aca55b2cd9aa4d93a446473a","bytes":6592,"sha256":"590202efccc110665107e47f548c2b43194ead208aa136b960f4fb0ceaa04cff"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c163-FiveSmallActualHistory-full7-5-8.lean.txt","blob":"79eafef6c909712fe0de4e15d683a8ebed6590d3","bytes":1368,"sha256":"7c077fe09d61fab22c7c161a4f92d96dccf0b3b9016f72d67eeade45c73e7040"},"imports":["P196.Direct196Nongrowth.StrongFourFiveIncoming","P196.Direct196Nongrowth.FourteenSevenIncoming","P196.Direct196Nongrowth.FourteenPrefixGuard"],"endpoints":["Direct196Nongrowth.FiveSmallActualHistory.actual_fourteen_history","Direct196Nongrowth.FiveSmallActualHistory.actual_five_small_history","Direct196Nongrowth.FiveSmallActualHistory.strong_four_five_history"],"verification_scope":"TARGET_ONLY"}]
+    assert [target["module"] for target in partial_targets]==partial_names
+    assert sum(len(target["endpoints"]) for target in partial_targets)==7
+    partial_pin=DEPS["raw_intakes"][1]
+    assert partial_pin["path"] in files and all(files[partial_pin["path"]][key]==partial_pin[key] for key in ["blob","bytes","sha256"])
+    partial_data=(ROOT/relative(partial_pin["path"])).read_bytes();match(partial_data,partial_pin,"original terminal-five partial3 publication")
+    partial=json.loads(partial_data)
+    assert partial["status"]=="EVIDENCE_PREPARED_FOR_SAME_FINITE_BRANCH"
+    assert partial["mathematical_status"]=="incomplete_or_failed" and partial["mathematical_acceptance"] is None
+    assert partial["source_commit"]=="39d837c1023ced6e548e3a79eb73832978e91323" and str(partial["run_id"])=="52036133198" and str(partial["attempt"])=="1"
+    assert partial["source_commit"]!=intake["source_commit"]
+    assert "acceptance.json" not in partial["readable_files"]
+    partial_acceptances={name for name in partial["readable_files"] if name.startswith("acceptance-") and name.endswith(".json")}
+    assert partial_acceptances=={"acceptance-"+target["name"]+".json" for target in partial_targets}
+    for target in partial_targets:
+        row=raw_rows[target["module"]];raw=row["raw_provenance"]
+        assert row["direct_imports"]==target["imports"] and raw["endpoints"]==target["endpoints"]
+        assert raw["kind"]=="partial94" and raw["intake_id"]==partial_pin["id"]
+        assert raw["source_commit"]==partial["source_commit"] and str(raw["run_id"])=="52036133198"
+        assert all(row["source"][key]==target["source"][key] for key in ["bytes","sha256"])
+        assert all(raw["audit_source"][key]==target["audit"][key] for key in ["bytes","sha256"])
+        assert raw["summary"]["member"]=="acceptance-"+target["name"]+".json"
+        original=partial["readable_files"][raw["summary"]["member"]]
+        assert all(original[key]==raw["summary"][key] for key in ["bytes","sha256"])
+    terminal_targets=[{"module":"P196.Direct196Nongrowth.FiveGrowingTerminalProduct","name":"FiveGrowingTerminalProduct","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c166-FiveGrowingTerminalProduct-finite-cases-R2.lean.txt","blob":"cf468c9aace63417b9f4191638a3b17fb6105455","bytes":19116,"sha256":"98e6977704e18cbfe2cd1d503e1cd59bfe92aa697f17a6b0ae78e5c5cc7fbaa5"},"audit":{"blob":"96af7d15d02a0ab35fe53525897992cf9a6ed0c5","bytes":1893,"sha256":"96c3fdaa7a8b30862db1667d72678ce982f055041031e5d7678fea9e59068574","path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c163-FiveGrowingTerminalProduct-full8-4-5-5-5-R1.lean.txt"},"imports":["P196.Direct196Nongrowth.FiveSmallActualHistory","P196.Direct196Nongrowth.TripleProductProfiles"],"endpoints":["Direct196Nongrowth.FiveGrowingTerminalProduct.strong_four_five_terminal_product","Direct196Nongrowth.FiveGrowingTerminalProduct.actual_ports_exact","Direct196Nongrowth.FiveGrowingTerminalProduct.growing_three_exact","Direct196Nongrowth.FiveGrowingTerminalProduct.nongrowing_three_exact","Direct196Nongrowth.FiveGrowingTerminalProduct.mapped_three"],"verification_scope":"TARGET_ONLY"},{"module":"P196.Direct196Nongrowth.FiveNongrowingTerminalProduct","name":"FiveNongrowingTerminalProduct","source":{"key":"nongrowing_source","blob":"0e8a508d5f5040b9869630e03c48729524f4d4e5","bytes":10454,"sha256":"c4f6688c2ea436937f1fbec472786734a7590f610ba6063804b68b32365fd63c","path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c163-FiveNongrowingTerminalProduct.lean.txt"},"audit":{"key":"nongrowing_audit","blob":"884025f2da80241cc75db0c8c1b589ac70c3a9b0","bytes":610,"sha256":"abdc79ac43626c13c8a0d6a9d406b09f3bfa1b50dabe77052947c7dcf7e6ef88","path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c163-FiveNongrowingTerminalProduct-full8.lean.txt"},"imports":["P196.Direct196Nongrowth.FiveGrowingTerminalProduct"],"endpoints":["Direct196Nongrowth.FiveNongrowingTerminalProduct.strong_four_five_both_terminal_product"],"verification_scope":"TARGET_ONLY"}]
+    assert [target["module"] for target in terminal_targets]==terminal_names
+    assert len(terminal_targets)==2 and sum(len(target["endpoints"]) for target in terminal_targets)==6
+    terminal_pin=DEPS["raw_intakes"][2]
+    assert terminal_pin["path"] in files and all(files[terminal_pin["path"]][key]==terminal_pin[key] for key in ["blob","bytes","sha256"])
+    terminal_data=(ROOT/relative(terminal_pin["path"])).read_bytes();match(terminal_data,terminal_pin,"original complete terminal pair2 intake")
+    terminal=json.loads(terminal_data)
+    assert terminal["status"]=="passed" and terminal["verification_scope"]=="TARGET_ONLY"
+    assert terminal["source_commit"]=="ca3b8dc3d9aba81d653259d51edd01efdd6b6458" and terminal["base"]=="bbe1843f686172f71d5f3fae72288c68bedc8466"
+    assert terminal["source_commit"] not in {intake["source_commit"],partial["source_commit"]}
+    assert terminal["targets"]==terminal_names and [row["module"] for row in terminal["modules"]]==terminal_names
+    assert terminal["endpoint_count"]==terminal["explicit_imported_type_audits"]==terminal["explicit_imported_type_examples"]==6
+    assert terminal["fresh_target_compilations"]==terminal["fresh_target_official_replays"]==terminal["fresh_target_imported_audit_processes"]==2
+    assert terminal["canonical_verifier_invoked"] is False and terminal["accepted_dependency_rebuilds"]==terminal["accepted_dependency_replays"]==0
+    for target,accepted in zip(terminal_targets,terminal["modules"]):
+        row=raw_rows[target["module"]];raw=row["raw_provenance"]
+        assert row["direct_imports"]==target["imports"] and raw["endpoints"]==target["endpoints"]
+        assert raw["kind"]=="pair94" and raw["intake_id"]==terminal_pin["id"]
+        assert raw["source_commit"]==terminal["source_commit"] and str(raw["run_id"])=="52042714763"
+        assert accepted["status"]=="passed" and accepted["verification_scope"]=="TARGET_ONLY" and accepted["same_object_preserved"] is True
+        assert accepted["source_commit"]==terminal["source_commit"] and str(accepted["run_id"])=="52042714763" and str(accepted["attempt"])=="1"
+        assert accepted["source"]==target["source"] and accepted["imported_audit_source"]==target["audit"] and accepted["endpoints"]==target["endpoints"]
+        assert all(row["source"][key]==target["source"][key] for key in ["bytes","sha256"])
+        assert all(raw["audit_source"][key]==target["audit"][key] for key in ["bytes","sha256"])
+        assert all(row["object"][key]==accepted["object"][key] for key in ["bytes","sha256"])
+    continuation_targets=[{"module":"P196.Direct196Nongrowth.ThreeTwelveIncoming","name":"ThreeTwelveIncoming","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c164-ThreeTwelveIncoming.lean.txt","blob":"0de835a75ae6f99918ca0338afaf971b088c4e56","bytes":5736,"sha256":"f07b8ce2f4275c5944139999c76b50a4205fd9416c6f0c725f525d7191401955"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c164-ThreeTwelveIncoming-full6.lean.txt","blob":"54add0ffac9ae30f44f5cb6f54ca0dfcdd4b00c0","bytes":598,"sha256":"e6c5f6bddca8620582eafde6799e3766e99ba06d394776eda97569fa5be3e9a5"},"imports":["P196.Foundations.LychrelDigitSums"],"endpoints":["Direct196Nongrowth.ThreeTwelveIncoming.three_ten_twelve_incoming_cover"],"verification_scope":"TARGET_ONLY"},{"module":"P196.Direct196Nongrowth.FiveTwelveActualHistory","name":"FiveTwelveActualHistory","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c164-FiveTwelveActualHistory.lean.txt","blob":"baedaba7eb12f863006ab8ddb6690ad040897465","bytes":7655,"sha256":"5ed473019edc330ede5ea1223f77df2a8e71f401607877eb4cdb37ac98701f5f"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c164-FiveTwelveActualHistory-full7-5-8.lean.txt","blob":"88158ecbdb8eaac0b1b1b84d36a3b0aefb206c5a","bytes":1423,"sha256":"bc1038887c77723b18cdc3ad678eff7b0865dfbcfcd1f00ff95a9b17b4c1ff7b"},"imports":["P196.Direct196Nongrowth.FiveNongrowingTerminalProduct","P196.Direct196Nongrowth.ThreeTwelveIncoming"],"endpoints":["Direct196Nongrowth.FiveTwelveActualHistory.late_one_large_second_impossible","Direct196Nongrowth.FiveTwelveActualHistory.actual_fourteen_twelve_history","Direct196Nongrowth.FiveTwelveActualHistory.strong_four_five_twelve_history"],"verification_scope":"TARGET_ONLY"},{"module":"P196.Direct196Nongrowth.TwelveSixIncoming","name":"TwelveSixIncoming","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c165-TwelveSixIncoming.lean.txt","blob":"cbbdef3baf14a553af330ebf4c5b8eb91afc3e67","bytes":5254,"sha256":"d12889a12aa68d8e7d077c375394c8cfd674e7d3a597e946c90712cfbd7f73b5"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c165-TwelveSixIncoming-full6.lean.txt","blob":"1e2bd98396fd2575505db45d45074022b07d716e","bytes":642,"sha256":"94ea1980585bf2798463cf5ecb29fc74fac98d74f740747b0232800545070ce6"},"imports":["P196.Foundations.LychrelDigitSums"],"endpoints":["Direct196Nongrowth.TwelveSixIncoming.twelve_seven_sixteen_eighteen_incoming_cover"],"verification_scope":"TARGET_ONLY"},{"module":"P196.Direct196Nongrowth.FiveSixActualHistory","name":"FiveSixActualHistory","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c165-FiveSixActualHistory.lean.txt","blob":"e31c36167e2453d87a47affe01ad79870c16dac5","bytes":6596,"sha256":"a123fdefcf8ee461f5bbec8a0c48ba511ae82dc42ec0dd38975a93559fbbdcf2"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c165-FiveSixActualHistory-full5-8.lean.txt","blob":"5f222de572e8b4cb43c56a6af78c4a5b3f1efb3a","bytes":909,"sha256":"27fc68cf3665cca6b99e3567c0e76c7f603876577cfc5bf86c75c65397103f32"},"imports":["P196.Direct196Nongrowth.FiveTwelveActualHistory","P196.Direct196Nongrowth.TwelveSixIncoming"],"endpoints":["Direct196Nongrowth.FiveSixActualHistory.actual_fourteen_six_history","Direct196Nongrowth.FiveSixActualHistory.strong_four_five_six_history"],"verification_scope":"TARGET_ONLY"},{"module":"P196.Direct196Nongrowth.TwoTenTwelveIncoming","name":"TwoTenTwelveIncoming","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c166-TwoTenTwelveIncoming.lean.txt","blob":"c3a668f899a0762b4e048eec73ec8adda01b67aa","bytes":7419,"sha256":"5cf8b0574841333de1964c9863d72bc6fbdafa14e9e59a83af6a48748d8a183d"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c166-TwoTenTwelveIncoming-full6-7.lean.txt","blob":"0261fa77ca2fe8a8a85e6498a93f2de16fba6e7e","bytes":1100,"sha256":"28387bc468d90eb26593adc5b9cfc3e0b8f6e155bfdd1be2ffdb676be943b698"},"imports":["P196.Direct196Overflow.ForwardPrefix"],"endpoints":["Direct196Nongrowth.TwoTenTwelveIncoming.two_ten_twelve_incoming_cover","Direct196Nongrowth.TwoTenTwelveIncoming.late_two_ten_twelve_incoming"],"verification_scope":"TARGET_ONLY"},{"module":"P196.Direct196Nongrowth.FiveTwoActualHistory","name":"FiveTwoActualHistory","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c167-FiveTwoActualHistory-public-constructor-R2.lean.txt","blob":"de5ed95f9210c701603017cd5d7a1e50afd66d21","bytes":4985,"sha256":"a54945dcfa49a88a8ae0b6ca56edbb0f5af39dbfa946d11603c4db0e95ddba0b"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c167-FiveTwoActualHistory-full7-8-R2.lean.txt","blob":"eed638ac654eb03707c2e3fb7122395a957d7269","bytes":1010,"sha256":"08f9eaf39a865afdece03e8a3cee2ccdf13207e5a34be7fdc5c1bcd7cc75b818"},"imports":["P196.Direct196Nongrowth.FiveNongrowingTerminalProduct","P196.Direct196Nongrowth.TwoTenTwelveIncoming"],"endpoints":["Direct196Nongrowth.FiveTwoActualHistory.actual_two_history","Direct196Nongrowth.FiveTwoActualHistory.strong_four_five_two_history"],"verification_scope":"TARGET_ONLY"},{"module":"P196.Direct196Nongrowth.SixPrefixFourStep","name":"SixPrefixFourStep","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c166-SixPrefixFourStep.lean.txt","blob":"1ed2d01cc9ff4a9ca9da0e2a8963f1634dfed04b","bytes":9198,"sha256":"ff6bdd80405719789856fc49b61b082db1a293b9e230643eecc3c2e51aeb7c31"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c166-SixPrefixFourStep-full10.lean.txt","blob":"47dd74e22dd7686c227d0d0cd783aecde07b5d1e","bytes":571,"sha256":"b8c637da06fa18e926a056538e541f60de7f2f9abdc5af67f23fd28b3c299a6d"},"imports":["P196.Direct196Nongrowth.FiveGrowingTerminalProduct"],"endpoints":["Direct196Nongrowth.SixPrefixFourStep.four_step_six_prefixes"],"verification_scope":"TARGET_ONLY"},{"module":"P196.Direct196Nongrowth.FiveSixPrefixActualHistory","name":"FiveSixPrefixActualHistory","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c166-FiveSixPrefixActualHistory.lean.txt","blob":"52fd678b035f0e005c60035d42fdc3d4ac23cea6","bytes":10073,"sha256":"c2ff8e1dc147e4b48ea3caa49a12a95cca9ad7b83273352a5049150d62afedde"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c166-FiveSixPrefixActualHistory-full4-7.lean.txt","blob":"aaec4ba957e39f712d4eece6c2e8edbbe402a39d","bytes":936,"sha256":"73723096daa5e7eba27c6770a7aa4840159d22ed6daa3d6cf079e276ead7bd39"},"imports":["P196.Direct196Nongrowth.FiveSixActualHistory","P196.Direct196Nongrowth.SixPrefixFourStep"],"endpoints":["Direct196Nongrowth.FiveSixPrefixActualHistory.actual_fourteen_six_prefix_history","Direct196Nongrowth.FiveSixPrefixActualHistory.strong_four_five_six_prefix_history"],"verification_scope":"TARGET_ONLY"},{"module":"P196.Direct196Nongrowth.FiveSixTwoActualHistory","name":"FiveSixTwoActualHistory","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c167-FiveSixTwoActualHistory.lean.txt","blob":"b3408f6901de089b7593f6a6ec26511c268c935b","bytes":4493,"sha256":"23f184e0834b2bedf332496fc5f07569be0439bec8519236ddba4b82deee1f0d"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c167-FiveSixTwoActualHistory-full8.lean.txt","blob":"ac582ba40cc8a645bd1f6152b0d73405077d7677","bytes":584,"sha256":"6de58c66a2f8ff656e48d62c0b841bc40a6b259053f08114cf689522627afe52"},"imports":["P196.Direct196Nongrowth.FiveSixPrefixActualHistory","P196.Direct196Nongrowth.FiveTwoActualHistory"],"endpoints":["Direct196Nongrowth.FiveSixTwoActualHistory.strong_four_five_six_two_history"],"verification_scope":"TARGET_ONLY"}]
+    assert [target["module"] for target in continuation_targets]==continuation_names
+    assert len(continuation_targets)==9 and sum(len(target["endpoints"]) for target in continuation_targets)==15
+    continuation_pin=DEPS["raw_intakes"][3]
+    assert continuation_pin["id"]=="next-ten-original-partial-nine-publication"
+    assert continuation_pin["path"] in files and all(files[continuation_pin["path"]][key]==continuation_pin[key] for key in ["blob","bytes","sha256"])
+    continuation_data=(ROOT/relative(continuation_pin["path"])).read_bytes();match(continuation_data,continuation_pin,"original next-ten partial9 publication")
+    continuation=json.loads(continuation_data)
+    assert continuation["status"]=="EVIDENCE_PREPARED_FOR_SAME_FINITE_BRANCH"
+    assert continuation["mathematical_status"]=="incomplete_or_failed" and continuation["mathematical_acceptance"] is None
+    assert continuation["source_commit"]=="13945d7ca9a0987eddf6cd305241b243b0e85a91" and str(continuation["run_id"])=="52047528309" and str(continuation["attempt"])=="1"
+    assert continuation["source_commit"] not in {intake["source_commit"],partial["source_commit"],terminal["source_commit"]}
+    assert "acceptance.json" not in continuation["readable_files"]
+    continuation_acceptances={name for name in continuation["readable_files"] if name.startswith("acceptance-") and name.endswith(".json")}
+    assert continuation_acceptances=={"acceptance-"+target["name"]+".json" for target in continuation_targets}
+    for target in continuation_targets:
+        row=raw_rows[target["module"]];raw=row["raw_provenance"]
+        assert row["direct_imports"]==target["imports"] and raw["endpoints"]==target["endpoints"]
+        assert raw["kind"]=="partial94" and raw["intake_id"]==continuation_pin["id"]
+        assert raw["source_commit"]==continuation["source_commit"] and str(raw["run_id"])=="52047528309" and str(raw["attempt"])=="1"
+        assert all(row["source"][key]==target["source"][key] for key in ["bytes","sha256"])
+        assert all(raw["audit_source"][key]==target["audit"][key] for key in ["bytes","sha256"])
+        assert raw["summary"]["member"]=="acceptance-"+target["name"]+".json"
+        original=continuation["readable_files"][raw["summary"]["member"]]
+        assert all(original[key]==raw["summary"][key] for key in ["bytes","sha256"])
+    repaired_targets=[{"module":"P196.Direct196Nongrowth.StrongFourNineTerminalProduct","name":"StrongFourNineTerminalProduct","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c173-StrongFourNineTerminalProduct-natural-cases-R3.lean.txt","blob":"765489d6d262c2b5f455011ecd0d100f6312ec60","bytes":20559,"sha256":"9d0d087980ed2b2c9c3e61210534c3de460dfb4fc13362a05f61df643b19a770"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c167-StrongFourNineTerminalProduct-full8.lean.txt","blob":"7cf0a69abe632da867bf5d2451d1d0de1326a05e","bytes":629,"sha256":"697b9333c8c8057b8a5e28f810b3c3de6c2e93767548cbb35ba7f1bbc42af178"},"imports":["Lean","P196.Direct196Nongrowth.FiveTwoActualHistory"],"endpoints":["Direct196Nongrowth.StrongFourNineTerminalProduct.strong_four_nine_terminal_product"],"verification_scope":"TARGET_ONLY"},{"module":"P196.Direct196Nongrowth.ElevenEightIncoming","name":"ElevenEightIncoming","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c168-ElevenEightIncoming-core-cases-R1.lean.txt","blob":"854b0e444a14e8a56d8c7ec2deacc4e524478298","bytes":7305,"sha256":"5970187f6cc0f7f2bffd43742d5b9fd6839031af4c90a581fa793a27e6de245f"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c168-ElevenEightIncoming-full6-7-7.lean.txt","blob":"a4f03888a2b37009dbfdbc8ba4b529a4b69e18ea","bytes":1413,"sha256":"03084d332179f7e7e133f8802a993c188ea494fd7f9ae9cc165b2360e4539785"},"imports":["P196.Direct196Overflow.ForwardPrefix","P196.Direct196Overflow.ZeroGapASecondActual"],"endpoints":["Direct196Nongrowth.ElevenEightIncoming.eleven_eight_incoming_cover","Direct196Nongrowth.ElevenEightIncoming.late_eleven_eight_incoming","Direct196Nongrowth.ElevenEightIncoming.actual_eleven_eight_history"],"verification_scope":"TARGET_ONLY"}]
+    assert [target["module"] for target in repaired_targets]==repaired_names
+    assert len(repaired_targets)==2 and sum(len(target["endpoints"]) for target in repaired_targets)==4
+    repaired_pin=DEPS["raw_intakes"][4]
+    assert repaired_pin["id"]=="fixed-seven-r3-original-partial-two-publication"
+    assert repaired_pin["path"] in files and all(files[repaired_pin["path"]][key]==repaired_pin[key] for key in ["blob","bytes","sha256"])
+    repaired_data=(ROOT/relative(repaired_pin["path"])).read_bytes();match(repaired_data,repaired_pin,"original corrected fixed7 R3 partial2 publication")
+    repaired=json.loads(repaired_data)
+    assert repaired["status"]=="EVIDENCE_PREPARED_FOR_SAME_FINITE_BRANCH"
+    assert repaired["mathematical_status"]=="incomplete_or_failed" and repaired["mathematical_acceptance"] is None
+    assert repaired["source_commit"]=="0d0b78b610421587d05ada640742175d885ac026" and str(repaired["run_id"])=="52058090071" and str(repaired["attempt"])=="1"
+    assert repaired["source_commit"] not in {intake["source_commit"],partial["source_commit"],terminal["source_commit"],continuation["source_commit"]}
+    assert "acceptance.json" not in repaired["readable_files"]
+    repaired_acceptances={name for name in repaired["readable_files"] if name.startswith("acceptance-") and name.endswith(".json")}
+    assert repaired_acceptances=={"acceptance-"+target["name"]+".json" for target in repaired_targets}
+    for target in repaired_targets:
+        row=raw_rows[target["module"]];raw=row["raw_provenance"]
+        assert row["direct_imports"]==target["imports"] and raw["endpoints"]==target["endpoints"]
+        assert raw["kind"]=="partial94" and raw["intake_id"]==repaired_pin["id"]
+        assert raw["source_commit"]==repaired["source_commit"] and str(raw["run_id"])=="52058090071" and str(raw["attempt"])=="1"
+        assert all(row["source"][key]==target["source"][key] for key in ["bytes","sha256"])
+        assert all(raw["audit_source"][key]==target["audit"][key] for key in ["bytes","sha256"])
+        assert raw["summary"]["member"]=="acceptance-"+target["name"]+".json"
+        original=repaired["readable_files"][raw["summary"]["member"]]
+        assert all(original[key]==raw["summary"][key] for key in ["bytes","sha256"])
+    next14_targets=[{"module":"P196.Direct196Nongrowth.FiveFourteenIncoming","name":"FiveFourteenIncoming","source":{"blob":"66405ae13b7b3b12ac6f26e7b91e21ddbce2ff84","bytes":12083,"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c175-FiveFourteenIncoming-growing-private-split-R2.lean.txt","sha256":"b0fdc55fd09fa28c628c870dd47568d4913badd68baf5748aa3e45d44740a331"},"audit":{"blob":"a981b1ac1d35fe85df1464e4a4fc7189ac179313","bytes":1430,"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c169-FiveFourteenIncoming-full6-7-7.lean.txt","sha256":"05026f6848432c43148629cbc200b18d62ba9627298baa9561f2ec9183961a8a"},"imports":["P196.Direct196Overflow.ForwardPrefix","P196.Direct196Overflow.ZeroGapASecondActual"],"endpoints":["Direct196Nongrowth.FiveFourteenIncoming.five_fourteen_incoming_cover","Direct196Nongrowth.FiveFourteenIncoming.late_five_fourteen_incoming","Direct196Nongrowth.FiveFourteenIncoming.actual_five_fourteen_history"],"object":{"bytes":2057704,"sha256":"50af510e1a120d73208157f48ff22aea74b305ba534a6528e461a40a21622a74"},"verification_scope":"TARGET_ONLY"}]
+    assert [target["module"] for target in next14_targets]==next14_names
+    assert len(next14_targets)==1 and sum(len(target["endpoints"]) for target in next14_targets)==3
+    next14_pin=DEPS["raw_intakes"][5]
+    assert next14_pin["id"]=="next14-original-partial-one"
+    assert {key:next14_pin[key] for key in ["path","blob","bytes","sha256"]}=={"path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52064136451-1/PUBLICATION.json","blob":"008405f38ae2ea6f2cdb47c6ca4a3951743074bb","bytes":21693,"sha256":"969732ee3e41d1db07b2f429ac6ce58f59f7596f843a7e98e4a86f4fefcdbde0"}
+    assert next14_pin["path"] in files and all(files[next14_pin["path"]][key]==next14_pin[key] for key in ["blob","bytes","sha256"])
+    next14_data=(ROOT/relative(next14_pin["path"])).read_bytes();match(next14_data,next14_pin,"original next14 partial1 publication")
+    next14=json.loads(next14_data)
+    assert next14["status"]=="EVIDENCE_PREPARED_FOR_SAME_FINITE_BRANCH"
+    assert next14["mathematical_status"]=="incomplete_or_failed" and next14["mathematical_acceptance"] is None
+    assert next14["source_commit"]=="ca3366ef3d5298cf9024402a263c6ddf999bdc71" and str(next14["run_id"])=="52064136451" and str(next14["attempt"])=="1"
+    assert next14["source_commit"] not in {intake["source_commit"],partial["source_commit"],terminal["source_commit"],continuation["source_commit"],repaired["source_commit"]}
+    assert "acceptance.json" not in next14["readable_files"]
+    next14_acceptances={name for name in next14["readable_files"] if name.startswith("acceptance-") and name.endswith(".json")}
+    assert next14_acceptances=={"acceptance-"+target["name"]+".json" for target in next14_targets}
+    next14_stage_files={name for name in next14["readable_files"] if name.startswith(("compile-","official-replay-","imported-type-audit-")) and name.endswith((".json",".log"))}
+    assert next14_stage_files==set(["compile-FiveFourteenIncoming.json","compile-FiveFourteenIncoming.log","compile-FiveSixTwoElevenActualHistory.json","compile-FiveSixTwoElevenActualHistory.log","imported-type-audit-FiveFourteenIncoming.json","imported-type-audit-FiveFourteenIncoming.log","official-replay-FiveFourteenIncoming.json","official-replay-FiveFourteenIncoming.log"])
+    next14_failed_module="P196.Direct196Nongrowth.FiveSixTwoElevenActualHistory"
+    next14_unattempted_modules=["P196.Direct196Nongrowth.FiveSixTwoSeventeenActualHistory","P196.Direct196Nongrowth.TwoSeventeenSmallIncoming","P196.Direct196Nongrowth.FiveSixTwoOneEightActualHistory","P196.Direct196Nongrowth.OneEightTenElevenIncoming","P196.Direct196Nongrowth.TenSevenSixteenIncoming","P196.Direct196Nongrowth.FiveSixTwoOneTenActualHistory","P196.Direct196Nongrowth.FiveSixTwoOneTenSevenActualHistory","P196.Direct196Nongrowth.FiveEightSixIncoming","P196.Direct196Nongrowth.FiveSixTwoOneTenSevenFiveActualHistory","P196.Direct196Nongrowth.FourteenThreeIncoming","P196.Direct196Nongrowth.FiveSixTwoOneFourteenThreeActualHistory","P196.Direct196Nongrowth.SevenOneElevenSixteenIncoming"]
+    assert len(next14_unattempted_modules)==len(set(next14_unattempted_modules))==12
+    assert not set(next14_unattempted_modules)&set(next14_names+[next14_failed_module])
+    next14_archive=next(row for row in DEPS["archives"] if row["id"]=="next14-original-partial-one")
+    assert next14_archive["bytes"]==next14["archive"]["bytes"]==33699234
+    assert next14_archive["sha256"]==next14["archive"]["sha256"]=="f4b7acaa518ea249e6c5a50a72ebabc2cedefea4c81e134e0d23b08f6cdaf55b"
+    assert len(next14_archive["parts"])==len(next14["archive"]["parts"])==9
+    for declared,published in zip(next14_archive["parts"],next14["archive"]["parts"]):
+        assert all(declared[key]==published[key] for key in ["path","bytes","sha256","index","offset"]) and declared["blob"]==published["blob_sha"]
+    for target in next14_targets:
+        row=raw_rows[target["module"]];raw=row["raw_provenance"]
+        assert row["direct_imports"]==target["imports"] and raw["endpoints"]==target["endpoints"]
+        assert raw["kind"]=="partial94" and raw["intake_id"]==next14_pin["id"]
+        assert raw["source_commit"]==next14["source_commit"] and str(raw["run_id"])=="52064136451" and str(raw["attempt"])=="1"
+        assert all(row["source"][key]==target["source"][key] for key in ["bytes","sha256"])
+        assert all(raw["audit_source"][key]==target["audit"][key] for key in ["bytes","sha256"])
+        assert all(row["object"][key]==target["object"][key] for key in ["bytes","sha256"])
+        assert row["source"]["archive_id"]==row["object"]["archive_id"]==raw["audit_source"]["archive_id"]==raw["summary"]["archive_id"]==next14_archive["id"]
+        assert raw["summary"]["member"]=="acceptance-"+target["name"]+".json"
+        original=next14["readable_files"][raw["summary"]["member"]]
+        assert all(original[key]==raw["summary"][key] for key in ["bytes","sha256"])
+    assert {row["raw_provenance"]["intake_id"] for row in raw_rows.values()}=={intake_pin["id"],partial_pin["id"],terminal_pin["id"],continuation_pin["id"],repaired_pin["id"],next14_pin["id"]}
+
+    save("legacy-original-view-binding.json",{"status":"EXACT_EXECUTED_LEGACY_VIEW_BOUND_TO_CURRENT_MIXED_SCOPE",
+      "view":expected,"historical_base":historical["base_commit"],"current_base":MANIFEST["base_commit"],
+      "historical_target_modules":original_names,"original_intake":intake_pin,
+      "partial_original_target_modules":partial_names,"partial_original_intake":partial_pin,
+      "partial_original_source_commit":partial["source_commit"],"partial_original_global_acceptance":None,
+      "terminal_original_target_modules":terminal_names,"terminal_original_intake":terminal_pin,
+      "terminal_original_source_commit":terminal["source_commit"],"terminal_original_global_acceptance_present":True,
+      "continuation_original_target_modules":continuation_names,"continuation_original_intake":continuation_pin,
+      "continuation_original_source_commit":continuation["source_commit"],"continuation_original_global_acceptance":None,
+      "repaired_original_target_modules":repaired_names,"repaired_original_intake":repaired_pin,
+      "repaired_original_source_commit":repaired["source_commit"],"repaired_original_global_acceptance":None,
+      "next14_original_target_modules":next14_names,"next14_original_intake":next14_pin,
+      "next14_original_source_commit":next14["source_commit"],"next14_original_global_acceptance":None,
+      "next14_original_failed_module":next14_failed_module,"next14_original_failed_stage":"strict_compile",
+      "next14_original_failure_heartbeat_limit":200000,"next14_original_unattempted_modules":next14_unattempted_modules,
+      "next14_original_completed_modules":1,"next14_original_completed_endpoints":3,"next14_original_completed_explicit_inputs":20,
+      "current_legacy_modules":166,"current_raw_modules":20,"legacy_manifest_files_are_not_current_controls":True,
+      "adapter_code_changed":False,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0})
+    return legacy,historical
+
