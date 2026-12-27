@@ -1,3 +1,9 @@
+# Current source correction: integer elapsed journal
+
+The original source at9a9d05e1 has a blocking cross-phase defect: it records a floating duration but rejects floats when the next phase reloads the journal. The collector now stores integer milliseconds. Strict JSON and all acquisition/custody limits are unchanged. The historical285author and209Root source projections remain retained; they did not cover this journal-type mismatch. The current17comparison delta and blocking finding are in validation/integer_elapsed_delta_result.json and history/integer_elapsed_finding.json. Independent review of this exact corrected packet is still required. No archive or collector call has occurred.
+
+---
+
 # Factored repair6: distinct first-artifact custody preparation
 
 ## Status and scope

@@ -466,7 +466,7 @@ class Custody:
             response.close()
             self.state["archive_bytes_staged"] = count
             self.state["archive_staged_sha256"] = digest.hexdigest()
-            self.state["download_seconds"] = time.monotonic() - start
+            self.state["download_milliseconds"] = int((time.monotonic() - start) * 1000)
             self.save()
         need(count == ORIGINAL_BYTES and digest.hexdigest() == ORIGINAL_SHA, "WHOLE_ARCHIVE_IDENTITY")
         final = self.root / "held" / "original_artifact.zip"
