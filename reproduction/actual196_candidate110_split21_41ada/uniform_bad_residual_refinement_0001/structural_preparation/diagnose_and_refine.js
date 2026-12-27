@@ -1,0 +1,22 @@
+function diagnoseAndRefineByBadResidual(model,analysis,data,corpus){
+ const badMasks=[60,63,3,0],badRows=Array.from({length:4},(_,g)=>Array.from({length:19},(_,q)=>g===0?(q>=1&&q<=9?1:q===11?2:3):g===1?(q<=9?1:3):g===2?(q===0||q===11?2:3):3));
+ const badRun=xs=>xs.reduce((g,q)=>badRows[g][q],0),R=analysis.relation;
+ const inputModes=Array(R.queue.length).fill(0),outputModes=Array(R.queue.length).fill(0);
+ for(let i=0;i<R.queue.length;i++)if(R.parent[i]>=0){const p=R.parent[i],e=data.edges[R.parentEdge[i]];inputModes[i]=badRows[inputModes[p]][e.input];outputModes[i]=badRows[outputModes[p]][e.output];}
+ function words(index,terminal){const ins=[],outs=[];while(R.parent[index]>=0){const e=data.edges[R.parentEdge[index]];ins.push(e.input);outs.push(e.output);index=R.parent[index];}ins.reverse();outs.reverse();if(terminal.extra!==null)outs.push(terminal.extra);return{input:{pairs:ins,center:terminal.center},output:{pairs:outs,center:terminal.outputCenter}};}
+ const forbidden=new Map(R.forbidden),rootState=new Map(model.representatives.map((r,i)=>[r,i])),anchors=new Map();
+ for(const w of corpus.positives){const state=rootState.get(model.original_node_classes[w.node]),slot=state*11+w.slot;if(!anchors.has(slot))anchors.set(slot,[]);anchors.get(slot).push({pairs:w.pairs,center:w.center,bad_mode:badRun(w.pairs),node:w.node});}
+ const rows=[],sourceGroups=new Map(),targetGroups=new Map();
+ for(let i=0;i<R.implications.length;i++){const e=R.implications[i],a=Math.floor(e.from/11),c=e.from%11,b=Math.floor(e.to/11),d=e.to%11;
+  // Select the failure records already represented by the saved result.
+  if(!model.terminals[a][c]||model.terminals[b][d])continue;
+  const terminal=data.terminalRows[e.terminalIndex],im=inputModes[e.productIndex],om=terminal.extra===null?outputModes[e.productIndex]:badRows[outputModes[e.productIndex]][terminal.extra],bad=forbidden.get(e.to),bm=bad?badRun(bad.pairs):null,as=anchors.get(e.from)||[];
+  const row={retained_implication_index:i,from:e.from,to:e.to,product_index:e.productIndex,terminal_index:e.terminalIndex,...words(e.productIndex,terminal),input_bad_mode:im,output_bad_mode:om,output_is_actual_bad:!!(badMasks[om]&(1<<d)),target_bad_witness:bad||null,target_bad_mode:bm,output_bad_alias_separated:bad!==undefined&&om!==bm,positive_anchors:as,positive_anchor_aliases_separated:as.filter(x=>x.bad_mode!==im)};
+  rows.push(row);if(!sourceGroups.has(e.from))sourceGroups.set(e.from,[]);sourceGroups.get(e.from).push(rows.length-1);if(!targetGroups.has(e.to))targetGroups.set(e.to,[]);targetGroups.get(e.to).push(rows.length-1);
+ }
+ const ids=new Map(),pairs=[],transitions=[];
+ function add(a,g){const key=a*4+g;if(ids.has(key))return ids.get(key);const i=pairs.length;ids.set(key,i);pairs.push([a,g]);return i;}
+ add(0,0);for(let i=0;i<pairs.length;i++){const[a,g]=pairs[i];transitions.push(Array.from({length:19},(_,q)=>add(model.transitions[a][q],badRows[g][q])));}
+ const oldStateModes=Array.from({length:model.states},()=>[]);for(const[a,g]of pairs)oldStateModes[a].push(g);
+ return{schema:"uniform-direct-Bad-residual-refinement-diagnosis-v1",status:"TRANSITION_REFINEMENT_ONLY_NO_NEW_INVARIANT_YET",retained_failure_count:analysis.candidateClosureViolationCount,selected_saved_failure_records:rows.length,source_slot_groups:[...sourceGroups].map(([slot,indices])=>({slot,count:indices.length,indices})),target_slot_groups:[...targetGroups].map(([slot,indices])=>({slot,count:indices.length,indices})),output_aliases_with_bad_witness:rows.filter(x=>x.target_bad_witness!==null).length,output_bad_aliases_separated:rows.filter(x=>x.output_bad_alias_separated).length,actually_bad_outputs:rows.filter(x=>x.output_is_actual_bad).length,positive_anchored_failure_records:rows.filter(x=>x.positive_anchors.length).length,positive_anchor_aliases_separated:rows.filter(x=>x.positive_anchor_aliases_separated.length).length,failures:rows,uniform_partition:{old_states:model.states,new_reachable_states:pairs.length,residual_states:4,bad_terminal_masks:badMasks,bad_transition_rows:badRows,state_pairs:pairs,transitions,old_state_residual_classes:oldStateModes,old_classes_split:oldStateModes.filter(x=>x.length>1).length,finals:null},old_product_replays:0,physical_evaluations:0,old_proof_calls:0,scope:"A uniform residual-language partition, not additional singleton prefix exceptions. The next construction may compute least closure on this new transition skeleton; a product check of the unchanged cloned language is not performed."};
+}
