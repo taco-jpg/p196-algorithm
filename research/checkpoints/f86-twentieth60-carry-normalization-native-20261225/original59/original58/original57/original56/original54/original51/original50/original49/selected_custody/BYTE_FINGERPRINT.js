@@ -1,0 +1,1 @@
+function byteFingerprint(bytes,H){const header=H.utf8("blob "+bytes.length+"\0"),all=new Uint8Array(header.length+bytes.length);all.set(header);all.set(bytes,header.length);return {bytes:bytes.length,sha256:H.sha256bytes(bytes),git_blob_sha1:H.sha1bytes(all),mode:"100644"};}

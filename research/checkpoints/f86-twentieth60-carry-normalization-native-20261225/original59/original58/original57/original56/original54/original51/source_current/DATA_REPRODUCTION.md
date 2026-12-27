@@ -1,0 +1,5 @@
+# Pure DATA reproduction
+
+Supply every complete UTF8 body listed in AUTHOR_DATA_INPUT_RECIPE.json under its exact packet-relative path. The checker is verifyFifthSource(files,H). H exposes pins, canon and treeFromFiles from the pinned AUTHOR_HASH_HELPERS.js. Evaluate only these two ordinary JavaScript DATA sources. The recipe explicitly fixes every traversed array; insertion order of the caller's body map does not affect the report.
+
+The expected report is AUTHOR_DATA_CHECKS.json: 937 predicates, zero failed, PASS_SOURCE_DATA_ONLY_UNCOMPILED. It binds exact current source/audit/type strings, sixteen copies, nine adaptation inverses, ten project API headers, complete old50 identity authority, new genuine Third admission, current51+2+target graph, and historical pending labels. No finite arithmetic census, Lean elaboration, proof-checker process, project helper, controller, native process, original request or ref mutation is performed. This author DATA report is not independent source approval.
