@@ -1,0 +1,12 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path");
+const [packet,rowsFile,out]=process.argv.slice(2);
+if(!packet||!rowsFile||!out)throw Error("Usage: node OWNER_RETRY_REPRODUCE.cjs PACKET ACTUAL_GIT_ROWS.json OUTPUT.json");
+const read=n=>fs.readFileSync(path.join(packet,n),"utf8"),recipe=JSON.parse(read("OWNER_RETRY_DATA_INPUT_RECIPE.json"));
+const files=Object.fromEntries(recipe.paths.map(n=>[n,read(n)])),rows=JSON.parse(fs.readFileSync(rowsFile,"utf8"));
+const H=new Function(read("AUTHOR_HASH_HELPERS.js")+";return {fingerprint,canon,buildGitTree,utf8,sha1bytes,sha256bytes};")();
+const verify=new Function(read("OWNER_RETRY_DATA_CHECKER.js")+";return verifyTwentiethOwnerRetry;")();
+const report=verify({files,rows:Array.isArray(rows)?rows:rows.rows},H);
+fs.writeFileSync(out,JSON.stringify(report,null,2)+"\n");
+process.stdout.write(JSON.stringify({status:report.status,checks:report.check_count,failed:report.failed_count})+"\n");
+if(report.failed_count)process.exitCode=1;

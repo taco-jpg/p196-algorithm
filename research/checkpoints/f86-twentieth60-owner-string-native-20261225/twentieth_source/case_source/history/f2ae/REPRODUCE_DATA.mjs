@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
+const root=path.resolve(process.argv[2]||".");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const recipe=JSON.parse(read("AUTHOR_DATA_INPUT_RECIPE.json"));
+const files=Object.fromEntries(recipe.paths.map(p=>[p,read(p)]));
+const H=(0,eval)(files["DATA_HASH_HELPERS.js"]+"\n({fingerprint,canon,utf8})");
+const verify=(0,eval)(files["AUTHOR_DATA_CHECKER.js"]+"\nverifyCaseOutputQualification");
+const actual=verify(files,H),expected=JSON.parse(read("AUTHOR_DATA_CHECKS.json"));
+if(H.canon(actual)!==H.canon(expected))throw new Error("Exact DATA report mismatch");
+if(actual.failed.length)throw new Error("Failed DATA predicates: "+JSON.stringify(actual.failed));
+process.stdout.write(JSON.stringify({status:actual.status,check_count:actual.check_count,failed:actual.failed,recipe_inputs:recipe.paths.length})+"\n");
