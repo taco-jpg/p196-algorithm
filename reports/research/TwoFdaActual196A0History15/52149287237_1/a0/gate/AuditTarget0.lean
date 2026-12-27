@@ -1,0 +1,3 @@
+import P196.Actual196AZeroTagTwoFourteenActual
+#print axioms Actual196AZeroTagTwoFourteenActual.joined_tag_two_no_fourth
+#print axioms Actual196AZeroTagTwoFourteenActual.actual_A0_tagged_gap_three
