@@ -10,7 +10,7 @@ import sys
 import time
 
 HERE = Path(__file__).resolve().parent
-SPEC_GIT = "38e28ad03aec5b47642ab1ced6e25f57e46457bf"
+SPEC_GIT = "24fbdbb723c9ef31301240efa7503fa95105bbce"
 EXPORTER_GIT = "690777b2d99c3ea6284581dbe5f4f1c423d58e91"
 LIVE = object()
 

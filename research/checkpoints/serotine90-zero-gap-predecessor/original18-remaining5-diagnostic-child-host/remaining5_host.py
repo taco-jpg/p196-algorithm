@@ -20,7 +20,7 @@ import zipfile
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve(strict=True).parent
-SPEC_GIT = "06b5c2c591b164bb0bd3c816308f04f0007eb4e3"
+SPEC_GIT = "b57125256eff85b35a56082dec084de1af35a9de"
 REPOSITORY = "taco-jpg/p196-algorithm"
 
 def require(condition, message):
