@@ -1,0 +1,15 @@
+import fs from "node:fs";
+const root=new URL(".",import.meta.url),read=p=>fs.readFileSync(new URL(p,root),"utf8"),json=x=>JSON.stringify(x,null,2)+"\n";
+const D=Function(read("DIGESTS.js")+";return makeStreamingDigests();")();
+const H=Function("D",read("HASH_TEXT.js")+";return hashText;")(D);
+const P=Function(read("LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")();
+const index=JSON.parse(read("REVIEW_INPUTS_INDEX.json"));
+const parts=index.parts.map(p=>{const t=read(p.path),h=H(t);if(h.bytes!==p.bytes||h.sha256!==p.sha256||h.git_blob!==p.git_blob)throw Error("input part mismatch "+p.path);return t;});
+const text=parts.join(""),whole=H(text);
+if(JSON.stringify(whole)!==JSON.stringify(index.complete_input))throw Error("complete input mismatch");
+const I=JSON.parse(text),R=JSON.parse(read("COMBINED_REVIEW.json"));
+const C=Function(read("check_review.js")+";return runReview;")()(I,H,P);
+const K=Function(read("check_report_contract.js")+";return checkReport;")()(R,I,C,H,P);
+if(json(C)!==read("INDEPENDENT_CHECKS.json")||json(K)!==read("REPORT_CONTRACT_CHECKS.json"))throw Error("review reproduction mismatch");
+if(C.checks_failed||K.checks_failed)throw Error("review blocker");
+console.log(JSON.stringify({status:"PASS",source_checks:C.checks_passed,report_contract_checks:K.checks_passed,scalar_diagnostics:0,accepted_proofs:0,native_execution:0,original_requests:0},null,2));
