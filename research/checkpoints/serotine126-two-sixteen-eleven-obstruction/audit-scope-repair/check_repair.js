@@ -1,0 +1,88 @@
+(function checkAuditScopeRepair(I,U){
+ const checks=[];const ck=(id,ok,detail)=>checks.push({id,pass:ok===true,...(detail===undefined?{}:{detail})});
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const cp=(id,t,p)=>{const q=U.pin(t);for(const k of ["bytes","sha256","git_blob_sha1"])ck(id+"."+k,q[k]===p[k]);};
+ const C=I.current,H=I.historical,E=I.endpoint;
+ const importLine="import "+I.module+"\n\n";
+ const inserted="open DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\n\n";
+ ck("schema",I.schema==="p196-audit-scope-repair-author-inputs-v1");
+ ck("source.byte_exact",C.source===H.source);
+ cp("source.current",C.source,C.source_pin);cp("source.historical",H.source,H.source_pin);
+ cp("audit.current",C.audit,C.audit_pin);cp("audit.historical",H.audit,H.audit_pin);
+ ck("source.pin_identity",eq(C.source_pin,H.source_pin));
+ ck("audit.exact_insert",C.audit===importLine+inserted+H.audit.slice(importLine.length));
+ ck("audit.exact_inverse",C.audit.replace(inserted,"")===H.audit);
+ ck("audit.insertion_occurs_once",C.audit.split(inserted).length===2);
+ ck("audit.delta_103",C.audit_pin.bytes-H.audit_pin.bytes===103);
+ ck("audit.old_scope_missing",!H.audit.includes("open DecimalDigits FoldedDecimal Lychrel196"));
+ ck("audit.old_autoimplicit_missing",!H.audit.includes("set_option autoImplicit false"));
+ ck("audit.old_async_missing",!H.audit.includes("set_option Elab.async false"));
+ ck("audit.sole_import",eq([...C.audit.matchAll(/^import\s+([^\n]+)/gm)].map(m=>m[1]),[I.module]));
+ ck("audit.exact_prelude",C.audit.startsWith(importLine+inserted));
+ ck("audit.scope_before_commands",C.audit.indexOf(inserted)<C.audit.indexOf("#print axioms"));
+ ck("audit.scope_before_example",C.audit.indexOf(inserted)<C.audit.indexOf("example"));
+ ck("audit.sole_axiom_print",eq([...C.audit.matchAll(/^#print axioms\s+([^\n]+)/gm)].map(m=>m[1]),[E.fqn]));
+ ck("audit.sole_example",[...C.audit.matchAll(/^example\b/gm)].length===1);
+ ck("audit.no_added_namespace",![...C.audit.matchAll(/^namespace\s+/gm)].length);
+ function sourceRaw(s){const mark="theorem "+E.name;const i=s.indexOf(mark);return s.slice(i+mark.length,s.indexOf(":=",i+mark.length));}
+ function auditRaw(s){const m=/^example\b/m.exec(s);return s.slice(m.index+m[0].length,s.indexOf(":=",m.index+m[0].length));}
+ const sr=sourceRaw(C.source),ar=auditRaw(C.audit);
+ ck("type.source_current_expected",sr===E.raw_type);
+ ck("type.audit_current_expected",ar===E.raw_type);
+ ck("type.source_old_expected",sourceRaw(H.source)===E.raw_type);
+ ck("type.audit_old_expected",auditRaw(H.audit)===E.raw_type);
+ ck("type.raw_byte_equality",sr===ar);
+ ck("type.trimmed_byte_equality",sr.trim()===ar.trim());
+ cp("type.raw",sr,E.raw_type_pin);cp("type.trimmed",sr.trim(),E.trimmed_type_pin);
+ const am=/^example\b/m.exec(C.audit);const ab=C.audit.slice(C.audit.indexOf(":=",am.index)+2).trim();
+ const bm=/^example\b/m.exec(H.audit);const bb=H.audit.slice(H.audit.indexOf(":=",bm.index)+2).trim();
+ ck("audit.proof_body_exact",ab===bb);
+ ck("audit.direct_fqn_application",ab===E.fqn+" "+E.callers.join(" "));
+ ck("callers.exact_count",E.callers.length===9);
+ ck("callers.original_order",eq(E.callers,["k","W","d","hk","hcanon","hW","h0","h1","h2"]));
+ const pub=[...C.source.matchAll(/^theorem\s+([A-Za-z0-9_]+)/gm)].map(m=>m[1]);
+ ck("public.sole_endpoint",eq(pub,[E.name]));
+ function declarations(s){const ms=[...s.matchAll(/^(?:private\s+)?(?:def|theorem|abbrev|structure)\s+([A-Za-z0-9_]+)/gm)];return ms.map((m,j)=>({name:m[1],text:s.slice(m.index,j+1<ms.length?ms[j+1].index:s.length)}));}
+ const ds=declarations(C.source),old=declarations(H.source);
+ ck("declarations.names_exact",eq(ds.map(x=>x.name),old.map(x=>x.name)));
+ ck("declarations.count_expected",ds.length===I.expected_declarations);
+ for(let i=0;i<ds.length;i++)ck("declaration."+ds[i].name,ds[i].text===old[i].text);
+ const imports=[...C.source.matchAll(/^import\s+([^\n]+)/gm)].map(m=>m[1]);
+ ck("imports.source_exact",eq(imports,I.direct_imports));
+ ck("imports.source_old_exact",eq(imports,[...H.source.matchAll(/^import\s+([^\n]+)/gm)].map(m=>m[1])));
+ ck("scope.fixed_module",I.blocked_selection.module===I.module);
+ ck("scope.blocked_core",I.blocked_core==="9093f9df732218b877df58b87b0ce38856af7d6f");
+ ck("scope.no_old_control_approval",I.old_core_status==="BLOCKED_UNACTIVATED");
+ const A=I.current_api;ck("api.current_pair",A.source.commit===C.commit&&A.audit.commit===C.commit);
+ ck("api.source_pin",eq({bytes:A.source.bytes,sha256:A.source.sha256,git_blob_sha1:A.source.git_blob_sha1},C.source_pin));
+ ck("api.audit_pin",eq({bytes:A.audit.bytes,sha256:A.audit.sha256,git_blob_sha1:A.audit.git_blob_sha1},C.audit_pin));
+ for(const field of ["raw_public_types","raw_expanded_types"])ck("api."+field,A[field][E.fqn]===E.raw_type);
+ for(const field of ["full_public_types","full_expanded_types"])ck("api."+field,A[field][E.fqn]===E.raw_type.trim());
+ ck("api.argument_order",eq(A.argument_order[E.fqn],E.callers));
+ ck("api.argument_count",A.explicit_argument_counts[E.fqn]===9);
+ ck("api.full_count",A.explicit_imported_types===1);
+ ck("api.imports",eq(A.direct_imports,imports)&&eq(A.imports,imports));
+ ck("api.native_pending",A.native_acceptance===false&&A.lean_parse_verified===false);
+ ck("api.byte_flags",A.raw_public_and_audit_byte_identical===true&&A.full_expanded_audit_matches_public_type_byte_for_byte===true);
+ const G=JSON.parse(I.historical_review.text);cp("historical_peer",I.historical_review.text,I.historical_review.pin);
+ ck("historical_peer.status",G.status==="SOURCE_API_PASS_NATIVE_PENDING");
+ ck("historical_peer.not_native",G.native_acceptance===false&&G.lean_parse_verified===false);
+ for(const f of ["raw_public_types","raw_expanded_types"])ck("historical_peer."+f,G[f][E.fqn]===E.raw_type);
+ for(const f of ["full_public_types","full_expanded_types"])ck("historical_peer."+f,G[f][E.fqn]===E.raw_type.trim());
+ ck("historical_peer.callers",eq(G.argument_order[E.fqn],E.callers));
+ ck("historical_peer.scope_qualification",I.prior_review_qualification==="HISTORICAL_SOURCE_API_REVIEW_NOT_LEAN_PARSE_EVIDENCE_FOR_OLD_AUDIT");
+ ck("current_peer.not_assumed",I.current_genuine_review===null);
+ ck("root_finding.preserved",I.finding.discoverer==="Root95"&&I.finding.kind==="UNQUALIFIED_IMPORTED_AUDIT_NAMES_WITHOUT_OPEN"&&I.finding.observed_native_failure===false);
+ cp("literal_reuse_provenance",I.historical_reuse.text,I.historical_reuse.pin);
+ ck("donor_reexecution.none",I.activity.accepted_proof_replays===0&&I.activity.scalar_censuses===0&&I.activity.scalar_diagnostics===0);
+ for(const f of ["lean_executions","native_actions","original_endpoint_requests","binary_reads","intake_invocations","ref_mutations"])ck("activity."+f,I.activity[f]===0);
+ ck("pair.commit_matches_metadata",I.pair_metadata.sha===C.commit);
+ ck("pair.tree_matches",I.pair_metadata.tree.sha===C.tree);
+ ck("pair.actual_sole_parent",eq(I.pair_metadata.parents.map(x=>x.sha),[H.author_final]));
+ ck("pair.only_audit_modification",I.pair_delta.length===1&&I.pair_delta[0].path===C.audit_path&&I.pair_delta[0].status==="modified");
+ ck("pair.delta_before",I.pair_delta[0].before.sha===H.audit_pin.git_blob_sha1);
+ ck("pair.delta_after",I.pair_delta[0].after.sha===C.audit_pin.git_blob_sha1);
+ for(const role of ["source","audit"]){const b=I.pair_paths[role];ck("path."+role+".commit",b.commit===C.commit);ck("path."+role+".path",b.path===C[role+"_path"]);ck("path."+role+".blob",b.entry.sha===C[role+"_pin"].git_blob_sha1);}
+ for(const role of ["source","audit"]){cp("returned."+role,I.pair_returned[role].content,C[role+"_pin"]);ck("returned."+role+".whole",I.pair_returned[role].content===C[role]);}
+ return {schema:"p196-audit-scope-repair-static-checks-v1",scope:"Static exact-source/API/audit preservation only; no Lean parser or proof execution",checks,checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,native_acceptance:false,lean_parse_verified:false};
+})

@@ -1,9 +1,11 @@
-# R126 standalone obstruction 和 deferred selector
+# Audit scope correction
 
-Current standalone source/audit pair: 3affd6ceb0e2977b5802afa4bfd02cbedb517f25. Module P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction; full1 with nine callers, raw209/trim203 bytes. Only Foundation 和 accepted Global are imported.
+Current source/audit commit: `6b54c6adc04c330e812463535d5f5795e2fa0c9d`.
 
-Separate pure consumer source/audit pair: 309a8e697d4afaaed4c91a2e2217949aa69dbef6. Module P196.Actual196NongrowthAdjacency.ElevenSixEightNonzeroSelector; full1 with thirteen callers, raw261/trim255 bytes. It directly reuses accepted ElevenSixEight, pending FiveThirteen, 和 the new obstruction. Accepted Eleven objects remain outside the stable old-object closure; the consumer is deferred until the needed original-object custody is authenticated.
+The source remains byte-for-byte unchanged. The imported audit adds exactly the namespace opening and `autoImplicit false` / `Elab.async false` options. Its full public type, nine caller arguments and direct theorem application are unchanged.
 
-Historical joint pair08dca is preserved without native or genuine approval. The standalone proof is byte-identical; the consumer differs only by qualifying the moved public theorem. No new scalar proof/census or native operation occurred. Both exact two-path source deltas 和 all four complete source/audit readbacks pass.
+Root identified the missing imported-audit namespace scope before the selected FIVE core `9093f9df732218b877df58b87b0ce38856af7d6f` was activated. That core is blocked. Earlier source/API reviews and author checks remain historical evidence; they did not establish Lean parsing of the old audit.
 
-The complete source checker reproduces128 historical structural checks 和67 current split checks,195 total with zero failures, from 7 complete input parts. Both new modules remain genuine-review/native pending. Root owns native, original, binary, intake 和 ref actions. Current next THREE controls are the next R126 duty; their selection is unchanged.
+Current exact repair evidence is in `audit-scope-repair/`, including complete inputs, the executed static checker, full before/after inverses and source readbacks. `API_BINDINGS.json` and `AUTHOR_SCOPE.json` bind the new actual revision. Inherited original checkers, inputs and `PUBLICATION_READBACK.json` describe the historical packet. The new repair final receipt is `audit-scope-repair/PUBLICATION_READBACK.json`.
+
+No Lean, native, accepted-proof replay, scalar census, binary, original endpoint, intake or ref action occurred. Current genuine review and native acceptance remain pending.
