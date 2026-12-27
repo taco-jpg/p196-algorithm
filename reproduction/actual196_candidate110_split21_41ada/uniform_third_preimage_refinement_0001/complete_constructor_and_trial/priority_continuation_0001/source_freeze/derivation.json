@@ -1,0 +1,67 @@
+{
+  "schema": "p196.exact_priority_scheduling_derivation.v1",
+  "parent": {
+    "bytes": 13583,
+    "sha256": "a314515dd8a7208d992efff50bfdd95c31e87b5240d174e6a1a4086ef41f97f7",
+    "git_blob": "7cca6b6e5cb580020809811d61a8f4732db81540"
+  },
+  "child": {
+    "bytes": 16647,
+    "sha256": "8d83b645ba790cee7b8884f80bb7a4985a7adbce7451301bcb169d1dc87a64a1",
+    "git_blob": "158677e4c738993a713c68d4bf5fd8d09e2370c9"
+  },
+  "edits": [
+    {
+      "from": "function sparseThirdProfileCertificateHornStep(",
+      "to": "function sparseThirdProfilePriorityHornStep(",
+      "occurrences": 1
+    },
+    {
+      "from": "  if (s.status !== \"RUNNING\") throw Error(\"Closed frontier cannot be replayed\");",
+      "to": "  if (s.status !== \"RUNNING\") throw Error(\"Closed frontier cannot be replayed\");\n  const upgradingPriority = !s.priorityScan;\n  if (upgradingPriority) {\n    if (!s.certificateAcceleration) throw Error(\"Continue only after the saved accepted-certificate acceleration\");\n    s.priorityScan = { sequentialCursor:s.productCursor, completed:[], pending:[], pendingCursor:0, priorityStates:[],\n      prefixesAreNotAccepted:true, upgradedAfterBatch:s.batches };\n  }",
+      "occurrences": 1
+    },
+    {
+      "from": "  const forcedIndex = new Map(s.forced.map((key, i) => [key, i]));",
+      "to": "  const forcedIndex = new Map(s.forced.map((key, i) => [key, i]));\n  const scan=s.priorityScan, completed=new Set(scan.completed), priorityStates=new Set(scan.priorityStates);\n  const pendingIndex=new Set(scan.pending.slice(scan.pendingCursor)), inputIndex=new Map();\n  s.queue.forEach((key,i)=>{const q=decode(key).a;if(!inputIndex.has(q))inputIndex.set(q,[]);inputIndex.get(q).push(i);});\n  function enqueuePriority(i){\n    if(i<s.productCursor && i<scan.sequentialCursor)return;\n    if(i===s.productCursor||i<scan.sequentialCursor||completed.has(i)||pendingIndex.has(i))return;\n    pendingIndex.add(i);scan.pending.push(i);\n  }\n  function prioritizeState(q){\n    if(priorityStates.has(q))return;\n    priorityStates.add(q);scan.priorityStates.push(q);\n    for(const i of inputIndex.get(q)||[])enqueuePriority(i);\n  }\n  function prioritizeWord(w){\n    let q=0;prioritizeState(q);\n    for(const a of w.pairs){q=step(q,a);prioritizeState(q);}\n  }\n  function prioritizeImplicationOutput(ei){\n    const e=s.implications[ei],indices=[];let i=e.productIndex;\n    while(i!==-1){indices.push(i);i=s.parent[i];}\n    indices.reverse();\n    for(const j of indices)prioritizeState(decode(s.queue[j]).b);\n    prioritizeState(Math.floor(e.to/K));\n  }\n  function finishCurrentNode(){\n    const i=s.productCursor;\n    if(i<scan.sequentialCursor||completed.has(i))throw Error(\"A completed product node would be replayed\");\n    if(i===scan.sequentialCursor){\n      scan.sequentialCursor++;\n      while(completed.has(scan.sequentialCursor)){completed.delete(scan.sequentialCursor);scan.sequentialCursor++;}\n    }else completed.add(i);\n    while(scan.pendingCursor<scan.pending.length){\n      const j=scan.pending[scan.pendingCursor++];pendingIndex.delete(j);\n      if(j<scan.sequentialCursor||completed.has(j))continue;\n      s.productCursor=j;s.productPhase=\"terminals\";s.productSubcursor=0;return;\n    }\n    s.productCursor=scan.sequentialCursor;s.productPhase=\"terminals\";s.productSubcursor=0;\n  }\n  if(upgradingPriority){\n    for(const r of accepted.positives)prioritizeWord(r.word);\n    for(const ei of s.forceEdge)if(ei>=0)prioritizeImplicationOutput(ei);\n  }",
+      "occurrences": 1
+    },
+    {
+      "from": "    forcedIndex.set(target, i); s.forced.push(target); s.forceParent.push(fromIndex); s.forceEdge.push(implication);",
+      "to": "    forcedIndex.set(target, i); s.forced.push(target); s.forceParent.push(fromIndex); s.forceEdge.push(implication);\n    if(implication>=0)prioritizeImplicationOutput(implication);",
+      "occurrences": 1
+    },
+    {
+      "from": "      if (s.productSubcursor >= list.length) { s.productCursor++; s.productPhase = \"terminals\"; s.productSubcursor = 0; continue; }",
+      "to": "      if (s.productSubcursor >= list.length) { finishCurrentNode(); continue; }",
+      "occurrences": 1
+    },
+    {
+      "from": "        nodeIndex.set(key, s.queue.length); s.queue.push(key); s.parent.push(i); s.parentEdge.push(ei);",
+      "to": "        const ni=s.queue.length;\n        nodeIndex.set(key, ni); s.queue.push(key); s.parent.push(i); s.parentEdge.push(ei);\n        const inputState=decode(key).a;\n        if(!inputIndex.has(inputState))inputIndex.set(inputState,[]);\n        inputIndex.get(inputState).push(ni);\n        if(priorityStates.has(inputState))enqueuePriority(ni);",
+      "occurrences": 1
+    },
+    {
+      "from": "  const header = Object.fromEntries(Object.entries(s).filter(([k]) => !arrays.includes(k)));",
+      "to": "  scan.completed=Array.from(completed).sort((a,b)=>a-b);\n  scan.pending=scan.pending.slice(scan.pendingCursor);scan.pendingCursor=0;\n  const header = Object.fromEntries(Object.entries(s).filter(([k]) => !arrays.includes(k)));",
+      "occurrences": 1
+    },
+    {
+      "from": "batch:s.batches, actions,\n    newProductNodes:",
+      "to": "batch:s.batches, actions,\n    priorityScheduling:true, linearFrontier:scan.sequentialCursor, completedOutOfOrder:scan.completed.length,\n    priorityStateCount:scan.priorityStates.length, priorityPending:scan.pending.length, prefixesNotPromoted:true,\n    newProductNodes:",
+      "occurrences": 1
+    }
+  ],
+  "forward_exact": true,
+  "inverse_exact": true,
+  "candidate_transitions_unchanged": true,
+  "terminal_constraints_unchanged": true,
+  "tuple_encoders_unchanged": true,
+  "accepted_prefixes_not_promoted": true,
+  "old_product_events_replayed": 0,
+  "base_checkpoint": {
+    "bytes": 9615465,
+    "sha256": "a77b7a2d39d4437e05c0469ff1194ba7a76b6e3f19c92370c453ee5617510430",
+    "git_blob": "270dbb3bd29247288f53790edbd35826aa047390"
+  }
+}
