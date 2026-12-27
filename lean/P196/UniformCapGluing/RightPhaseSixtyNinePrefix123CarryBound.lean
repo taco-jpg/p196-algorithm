@@ -253,8 +253,12 @@ theorem right228_phase71_prefix1013_third_selection
   rcases casesC71 with hc|hc|hc|hc|hc|hc|hc|hc|hc|hc <;>
     rcases casesK71 with hk|hk <;>
       rcases casesK72 with hk72|hk72 <;>
-        simp_all only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,
-          Nat.add_zero,Nat.zero_add] <;> omega
+        first
+        | exact Or.inl hc
+        | exact Or.inr (Or.inl ⟨hc,hk⟩)
+        | exact Or.inr (Or.inr ⟨hc,hk⟩)
+        | simp_all only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,
+            Nat.add_zero,Nat.zero_add] <;> omega
 
 /-- Original actual69 pair[12,3] forces its third plus actual suffix carry below10. -/
 theorem right228_phase69_prefix123_third_carry_bound

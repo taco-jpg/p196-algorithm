@@ -45,11 +45,11 @@ CAPTURE_CONTRACT = {
 
 UNACCEPTED_BUILD_CACHE_CONTRACT = {
     "schema": "aaec-unaccepted-original-cache-retention-v1",
-    "original_input_commit": "c9ac254a5ad9eb84d496edc14d6360939f9a9357",
-    "original_run_id": 52047135889,
-    "original_job_id": 160929306401,
+    "original_input_commit": "efdea3fa4c7e4586943070b279b3e741abaa63a3",
+    "original_run_id": 52054266134,
+    "original_job_id": 160952257795,
     "original_attempt": 1,
-    "exact_cache_key": "lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-c9ac254a5ad9eb84d496edc14d6360939f9a9357-52047135889-1",
+    "exact_cache_key": "lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-efdea3fa4c7e4586943070b279b3e741abaa63a3-52054266134-1",
     "toolchain": "leanprover/lean4:v4.19.0",
     "original_ledger": {
         "git_blob": "6a522900c15bc4327ca74fb395620b2d99a73928",
@@ -58,33 +58,28 @@ UNACCEPTED_BUILD_CACHE_CONTRACT = {
     },
     "original_ledger_entry_count": 186,
     "original_pair_publication": {
-        "sha256": "3ab3fa733bb2360b9e386914b1583d311731c9c9c9cd7387c634fb0b521f4b6a",
-        "bytes": 13889,
-        "git_blob": "0ae35cf3ce0ab43eb030df5a01ced716ff6d5512"
+        "sha256": "d1ddcf001ad44c6836c0a1b7c1b8ab681d2503ad5497c2dd9f746cf5658efa89",
+        "bytes": 9036,
+        "git_blob": "ce6556c77110105c5a1bba69269088b83114f2ce"
     },
     "original_raw_review": {
         "status": "PENDING_OFFLINE",
         "original_artifact_custody": {
-            "sha256": "4950b50bb6b3a1c3a97277674502961a5403723ec9b7f1e45ee1a54907d40dfc",
-            "bytes": 2219,
-            "git_blob": "b2279789c9c2adf3ca87a8e46552eaba2031c176"
+            "sha256": "5ad511faf28990b69e35f728f8cb5cc503d58747e0ee438144a23a3d3e89b2e8",
+            "bytes": 4585,
+            "git_blob": "817558622676182bc988cc08b643781c2e1f05d2"
         },
-        "console_terminal": {
-            "sha256": "6c8430e14344f57a0fb7267e46b06534a45417134ec15c7766cac42e0c594d06",
-            "bytes": 33541,
-            "git_blob": "dc6cd1aee959ef2393da9adfcacb0b45eab92009"
+        "terminal_custody_addendum": {
+            "sha256": "5277cefcb0e930abd24034a98367efa2779c38b2200bb860fc56d05f6749bc74",
+            "bytes": 1010,
+            "git_blob": "36a2180fc89ca885de9a21d1bd37f3fec78d99be"
         },
-        "previous_three_pair_raw_review": {
-            "sha256": "43e9b87e7bad40fdfc58da8671b031ba2da92c1a3a35e00fc28a2c1283b35f4e",
-            "bytes": 37180,
-            "git_blob": "50f48be2ff4fc9a4b26d32e4999faefaf916297b"
-        },
-        "qualification": "Current c9ac original raw archive audit is pending. All four restored pairs must pass actual byte/key checks before the unchanged canonical invocation; no raw-byte audit or acceptance is presumed."
+        "qualification": "Five original pairs remain unaccepted. The fourth and fifth raw pairs are console-bound; actual restored-byte identities and all keys must pass the unchanged read-only guard before canonical proof work."
     },
     "original_terminal": {
-        "sha256": "6c8430e14344f57a0fb7267e46b06534a45417134ec15c7766cac42e0c594d06",
-        "bytes": 33541,
-        "git_blob": "dc6cd1aee959ef2393da9adfcacb0b45eab92009"
+        "sha256": "ebb7d558636850b7a0f46410980ec17fc098fcc90900b8e9a59d6ec1b359c1f8",
+        "bytes": 48883,
+        "git_blob": "08087e2fea87a35697aa0a9f7b3c7be81325a36e"
     },
     "pairs": [
         {
@@ -164,6 +159,24 @@ UNACCEPTED_BUILD_CACHE_CONTRACT = {
                 "bytes": 1049
             },
             "unaccepted_replay_key": "994950f487f508d762a33d8020599d7b59c44a628b91bdc7999a74f483d82717"
+        },
+        {
+            "module": "P196.UniformCapGluing.RightPhaseSixtyOnePrefix267FourthOne",
+            "source_path": "lean/P196/UniformCapGluing/RightPhaseSixtyOnePrefix267FourthOne.lean",
+            "source": {
+                "git_blob": "ae08656f82ddd65d8e2a9f8f6959115239c8470d",
+                "sha256": "787cbaa8dab5c880522aaff5b9a51f179d9328989f9c653a59a74239feb004f5",
+                "bytes": 34628
+            },
+            "object": {
+                "bytes": 4881808,
+                "sha256": "0578e85c5e86ee90fa62835e2d946f33d0597310d66b836f3faf0af533d6bde9"
+            },
+            "trace": {
+                "bytes": 1091,
+                "sha256": "6b7d89943ff1f5e05c35cb5a7340a1b282677e5c91773ffe3fc1efd344d604e9"
+            },
+            "unaccepted_replay_key": "785a515fdb114f8719284ae6f90ea2b842855b1062498a1e1bfb51df677f28ed"
         }
     ],
     "expected_selected_ledger_entries_before": 0,
@@ -172,7 +185,7 @@ UNACCEPTED_BUILD_CACHE_CONTRACT = {
     "canonical_endpoint_inventories_required": 10,
     "staging": "Only the genuine original actions/cache entry is restored. This controller reads and verifies original files; it does not insert objects, traces or ledger entries.",
     "missing_or_mismatched_cache": "Fail before the canonical invocation. No fallback cache, archive acquisition or fabricated ledger.",
-    "acceptance": "The four retained pairs remain unaccepted until all original canonical gates and six fresh official replays succeed."
+    "acceptance": "The five retained pairs remain unaccepted until all original canonical gates and six fresh official replays succeed."
 }
 
 def digest(path):
@@ -335,7 +348,7 @@ def inspect_unaccepted_build_cache(m, phase):
             pin(ledger_path, contract["original_ledger"])
             checks["original_ledger_entry_count"] = len(ledger) == contract["original_ledger_entry_count"]
             checks["no_selected_ledger_entries"] = not (set(MODULES) & set(ledger))
-        checks["exact_pair_count"] = len(pairs) == len(contract["pairs"]) == 4
+        checks["exact_pair_count"] = len(pairs) == len(contract["pairs"]) == 5
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
         error = type(exc).__name__ + ": " + str(exc)
     result = {"status": "PASS" if checks and all(checks.values()) and error is None else "FAILED_OR_INCOMPLETE",
@@ -345,7 +358,7 @@ def inspect_unaccepted_build_cache(m, phase):
         "cache_matched_key": matched_key, "checks": checks, "files": files,
         "pairs": pairs, "selected_ledger_entries": ledger_entries, "error": error,
         "acceptance": False, "cache_staging_writes": 0, "ledger_writes": 0,
-        "scope": "Read-only identity check of four original unaccepted cache pairs. No replay or admission is performed."}
+        "scope": "Read-only identity check of five original unaccepted cache pairs. No replay or admission is performed."}
     write_json(names.get(phase, "UNACCEPTED_BUILD_CACHE_INVALID.json"), result)
     return result
 
