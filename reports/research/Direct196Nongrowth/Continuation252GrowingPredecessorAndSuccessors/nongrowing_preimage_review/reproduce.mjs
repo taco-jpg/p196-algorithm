@@ -1,0 +1,17 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const D=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(D,n),"utf8");
+const pin=s=>{const b=Buffer.from(s,"utf8");return {bytes:b.length,sha256:crypto.createHash("sha256").update(b).digest("hex"),git_blob:crypto.createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex")};};
+const checker=read("review_source.js"),input=read("INPUTS.json"),expected=read("REVIEW.json");
+const report=new Function(checker)()(JSON.parse(input));
+const actual=JSON.stringify(report,null,2)+"\n";
+if(actual!==expected)throw new Error("Whole reproduced review differs");
+const receipt={schema:"p196-independent-nongrowing-review-local-reproduction-v1",status:"PASS",node_version:process.version,checker:pin(checker),inputs:pin(input),report:pin(actual),checks:report.check_count,findings:report.finding_count,whole_report_equal:true,native:0,provider_original_acquisitions:0,ref_mutations:0};
+const raw=JSON.stringify(receipt,null,2)+"\n";
+const out=path.join(D,"LOCAL_REPRODUCTION.json");
+if(fs.existsSync(out)){if(fs.readFileSync(out,"utf8")!==raw)throw new Error("Existing local reproduction receipt differs");}else fs.writeFileSync(out,raw);
+if(fs.readFileSync(out,"utf8")!==raw)throw new Error("Receipt readback differs");
+console.log(raw);
