@@ -1,0 +1,92 @@
+name: research-d13-query22-reviewed-remaining45-publication-recovery-ci
+on:
+  push:
+    branches: [research/d13-query22-reviewed-remaining45-publication-recovery-ci]
+    paths:
+      - 'research/ci/d13_query22_reviewed_remaining45_publication_recovery/**'
+      - '.github/workflows/research-d13-query22-reviewed-remaining45-publication-recovery-ci.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: d13-query22-reviewed-remaining45-publication-recovery-ci
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPECTED_BRANCH: research/d13-query22-reviewed-remaining45-publication-recovery-ci
+      P196_LANE: transport
+      PLAN_SHA256: 8ebf38829973b9daee5221886438d0f3e48c2acd0499d1d1786a3148ddca924f
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Authenticate exact transport controls and metadata
+        id: preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          root=Path("research/ci/d13_query22_reviewed_remaining45_publication_recovery")
+          checks={"research/ci/d13_query22_reviewed_remaining45_publication_recovery/PLAN.json":{"sha256":"8ebf38829973b9daee5221886438d0f3e48c2acd0499d1d1786a3148ddca924f","bytes":13925},"research/ci/d13_query22_reviewed_remaining45_publication_recovery/recover_publication.py":{"sha256":"591babbcfa2f86da9190ff7955f9b47e000b20f23a6b3c192b8acd1527631831","bytes":37930},"research/ci/d13_query22_reviewed_remaining45_publication_recovery/publish_recovery.py":{"sha256":"c521faf2ae27b2ae4912efbcaf75b8f228f0169c76181cbf32588c2c88e4133f","bytes":3605},"research/ci/d13_query22_reviewed_remaining45_publication_recovery/INPUTS.json":{"sha256":"ceb233d9dcbef11330223517d0b4bacd733276d3cb18e4fee24ef9b0ec9639e3","bytes":40127},"research/ci/d13_query22_reviewed_remaining45_publication_recovery/NATIVE_METADATA_CAPTURE.json":{"sha256":"f2898aa6bb7e993102a7f8449a4dae0b85ffc0f2119345873167b643a2cd9b93","bytes":275521},"research/ci/d13_query22_reviewed_remaining45_publication_recovery/controls/ORIGINAL_PUBLICATION_HELPER.py":{"sha256":"f132b372c9d00237d13a51d87d020675f92372a2cc3e9aa3f6b24d6c7bc92a72","bytes":23472},"research/ci/d13_query22_reviewed_remaining45_publication_recovery/controls/publication45_count_source02.py":{"sha256":"cb1ab0d042cf00cb4b9cc7e4df82f63cf9401c8cc7ea106be9f74c3af1975c77","bytes":23472},"research/ci/d13_query22_reviewed_remaining45_publication_recovery/inputs/ORIGINAL_STATE04.json":{"sha256":"baeef175e0ebb5855807c1c55079320708021eb48f371a1e6f8e4cc4aa49807e","bytes":34607},"research/ci/d13_query22_reviewed_remaining45_publication_recovery/inputs/native/publication-caller-envelope.json":{"sha256":"f140db0557594261f1ee115e8681f23d5056ab2c362a854168d019ef340d8369","bytes":4228},"research/ci/d13_query22_reviewed_remaining45_publication_recovery/PUBLICATION_CONTROL_DELTA.json":{"sha256":"ac3d136e69cd99214b8855774a87c6f2430737173a001e84932254e1ab05bf64","bytes":2187},"research/ci/d13_query22_reviewed_remaining45_publication_recovery/controls/ORIGINAL_REPORTER.py":{"sha256":"4909aefcbf665e423559cdcce18caeaf88349220ae59086c53ae51a5132dae49","bytes":6843},"research/ci/d13_query22_reviewed_remaining45_publication_recovery/controls/REPORTER_BINDING_ONLY_NOT_INVOKED.py":{"sha256":"d7d23f9a1181188fe340823c121ad8556e068bb9b1576b341ebf1927130fecab","bytes":6843}}
+          for name,pin in checks.items():
+              path=Path(name)
+              assert path.is_file() and not path.is_symlink()
+              assert path.stat().st_size==pin['bytes'] and hashlib.sha256(path.read_bytes()).hexdigest()==pin['sha256']
+          assert os.environ['PLAN_SHA256']==checks[str(root/'PLAN.json')]['sha256']
+          plan=json.loads((root/'PLAN.json').read_text())
+          assert plan['branch']==os.environ['EXPECTED_BRANCH'] and plan['guard_label']=='query22_reviewed_remaining45_publication_recovery01'
+          assert plan['operation_id']=='remaining45-52171125123-exact-two-originals-publication-recovery01' and plan['mode']=='HOSTED_PUBLICATION_RECOVERY_ONLY'
+          assert plan['original']['run']==52171125123 and plan['original']['job']==161326247585
+          assert plan['artifact']['id']==18001331476 and plan['artifact']['size_in_bytes']==155209265
+          assert plan['artifact']['sha256']=='1ed58707cb9413daed1963bb1a8d392043492a5265679c3be2d4d61bdc7eed9f'
+          data=json.loads((root/'INPUTS.json').read_text())
+          assert len(data['selected_objects'])==2
+          for pin in data['metadata_files']:
+              path=root/pin['path']
+              assert path.is_file() and not path.is_symlink()
+              assert path.stat().st_size==pin['bytes'] and hashlib.sha256(path.read_bytes()).hexdigest()==pin['sha256']
+          PY
+      - name: Recover only two original object bytes and qualify publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I research/ci/d13_query22_reviewed_remaining45_publication_recovery/recover_publication.py
+      - name: Publish transport receipt and selected carriers
+        if: always() && steps.preflight.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I research/ci/d13_query22_reviewed_remaining45_publication_recovery/publish_recovery.py
+      - name: Preserve transport records without the original ZIP
+        if: always() && steps.preflight.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-query22-reviewed-remaining45-publication-recovered-objects-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/research/d13-query22-reviewed-remaining45-publication-recovery/${{ github.run_id }}_1_transport/
+            ${{ runner.temp }}/d13-query22-reviewed-remaining45-publication-recovery/publication_commit.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve the one acquired original archive and its status
+        if: always() && steps.preflight.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-query22-reviewed-remaining45-original-archive-preserved-${{ github.run_id }}-${{ github.run_attempt }}
+          compression-level: 0
+          path: |
+            ${{ runner.temp }}/d13-query22-reviewed-remaining45-publication-recovery/private/original.zip
+            reports/research/d13-query22-reviewed-remaining45-publication-recovery/${{ github.run_id }}_1_transport/RECOVERY_STATE.json
+            reports/research/d13-query22-reviewed-remaining45-publication-recovery/${{ github.run_id }}_1_transport/ARCHIVE_VERIFIED.json
+            reports/research/d13-query22-reviewed-remaining45-publication-recovery/${{ github.run_id }}_1_transport/ARCHIVE_RETENTION.json
+            reports/research/d13-query22-reviewed-remaining45-publication-recovery/${{ github.run_id }}_1_transport/DOWNLOAD_ENTERED.json
+          if-no-files-found: warn
+          retention-days: 30
