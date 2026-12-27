@@ -1,0 +1,1 @@
+function rawFunctions(t){const m=[...t.matchAll(/^def ([A-Za-z_][A-Za-z_0-9]*)\(/gm)],r={};for(let i=0;i<m.length;i++){let end=i+1<m.length?m[i+1].index:t.indexOf('if __name__',m[i].index);if(end<0)end=t.length;r[m[i][1]]=t.slice(m[i].index,end);}return r;}
