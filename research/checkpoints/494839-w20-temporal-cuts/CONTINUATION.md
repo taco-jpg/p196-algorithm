@@ -1,33 +1,35 @@
-# P196 continuation 182
+# P196 continuation 183
 
-P196, ordinary196, wholeW20cap and originalN12 remain UNDECIDED. This is an intermediate checkpoint. Continue from the actual saved sources and results without repeating computations or accepted proofs.
+P196, ordinary196, wholeW20cap and originalN12 remain UNDECIDED. Continue mathematics and original native verification; this checkpoint is not an endpoint.
 
-## New mathematical reduction
+## Conditional residual exclusions
 
-The sole phase27–36 calculation completed: RESULT0bb519087477550ce8ecc04c0931c911068142da, EXECUTION3bafc332e5f9994456eb6c111578060f5db65ab2, SUMMARYcd3436d923f8fb74792b9997f74382426bd45b8a. All five original custody records have full readbacks in INDEX31a5c424c1e1cf16a4699b833ee0af9a7e41a561. It recorded312 nodes,540 bit obligations,460 accepted edges and42 terminal depth10 rows.
+The complete phase27–36 proof packet is sealed: HANDOFFb0e2db2f7c2883317cf5b970c9b86f3f288d1d87,167-fileINDEX7ae7284d6f122565a16dd9d5bf0c9b391d570ae8,SOURCE_INDEX92d00a016ca0040fa78c702627728afb03a0d92b. Root independent peerffc1b328b3451af71f4e6fdb0eeaefe36f0aacfc closes1455 source/API/saved-literal checks. All12 whole sources,287 own/115 retained full interfaces,60 phase/root tables,54 finite parts/steps,42 local paths and140 requested prints are preserved. Native remains NOT_INVOKED.
 
-Five of six phase27 endpoints fail by36. Only [14,13,6,4,6,5,2,8,13,9,9,6] survives, retaining original(seed0,code4),(seed2,code5),(seed4,code5). All126 terminal/context witnesses and complete DAG are saved. This computationally excludes original heads1/3/5 under the unchanged constraints. Semantic is authoring finite and SAME-actual-row Lean exclusions; no kernel acceptance or actual-cap existence is claimed.
+Actual57a0ce462b42403d617bd5dca8f6fac94d77a46e and Consequences6b9a49c07a168a4781f31111d7d849da75d19acd retain the same original caps,rows,width>=15,base0/80/160,h27take7,h36fifth13 and actual packed carry. Five phase27 roots and original heads1/3/5 are excluded under these premises. Only [14,13,6,4,6,5,2,8,13,9,9,6] survives at27, with42 exact take10 rows at36. The original calculation remains once completed; do not rerun it.
 
-The preceding22–27 packet has11 complete Lean sources,81own/34called declarations,30 finite transitions and53 axiom-print commands. Independent Frontier peer a6c3ea52003d4a6d98451db1fcf1aabb8fa93622 passes3274 static checks. Actual source2bfc6149ccdfcd4be50a270896b788d9e228ce9f keeps identical caps,rows,width,base,h27,h36 and packed actual code. Reuse it; native remains pending.
+New root adapter584b8e78c9e19ce4a4c8dc1958b2269651abc05e has independent301-check peer63b9ee02feabbfc0dea827361e44b76aa16a2a9b. SOURCE_INDEX522eafdebdc2c7014e90ff7bc75be959f3aa2bf6, APIece7c8041d419d43c118598c9d039969cbc39bc5. It constructs Fin8 from the actual weighted carries, each bounded by1 using existing RowFacts. Three new theorem bodies preserve all original correlations and remove only the extra supplied-code premise. Native remains pending; original source stays immutable before the separate import overlay.
 
-The new scope was reserved in505 before its sole call. Input3ff03aac, evaluatorfa0123c3, control953b788f, root reviewc07c819d and consumed037bf908 are preserved. Existing-provider lookup finds the six27take12 rows absent from320literal oneTree27 and empty oneStops27. Original4238 contains no requested phase27 ONE root; its internal descendants remain UNOBSERVED. Do not repeat either computation or4238. First compare saved36 endpoints against existing providers before any further bounded continuation.
+## Phase36 provider split
 
-## Context-sensitive phase25 entry
+Exact saved-literal lookup binds20 of42 rows to Earlier.oneTree36. The22 remaining rows match neither exact initial frozen request roots nor published FREE65oneStops36. Input9ce89 was losslessly recovered once; subset6b667afb9b3df8a170825861cf9053ab7daa791c contains91 deduplicated phase36 ONE records. The producer's92 counts repeated occurrences. Boundary78269dc08db6f366aaaf5e04f51940c1f68eeb49 and supplement92382e88d4b7c08e61b170a16d10856cc0f5b1a5 preserve the correction/history.
 
-Frontier's sourceca07537a58943d2764bf17b07a05dedc2dacf79a records1512 Fresh25take14 rows disjoint from40 FREE65at25 rows, with three empty stops25. This refutes blanket literal inclusion only, not capsB.
+Semantic is composing an actual exclusion for the20 memberships from existing oneStep36..52 and empty_one_53. Membership alone is not exclusion. Original FREE65stop-binding metadata remains to be checked before any new horizon for22. Do not inspect/retry the consumed4238 attempt or infer its internal descendants.
 
-Frontier owns saved-literal projection into earlier ONEtake12/TWOtake13 forests at25, preserving original selection_mask provenance. Exact UNION_GRAPH_TRANSPORT f5ada7b1ed857f7b8e67cb8cc6e1f22cbe551f01 remains inCP175; no compact mask subset is located yet. Reuse ForcedTransport.caps_forced22_to25, retaining concrete h22/h23/h24 certificate obligations. No recurrence, classifier or4238 retry.
+## Phase25 entry
 
-## Current native47
+Frontier's exact saved-data projection found all1512 Fresh25take14 rows miss both EarlierONEtake12 andTWOtake13. All16 selection masks survive. The minimum row has mask5, preimage171choices1/5,codes4/5. HANDOFFbfdcd92ac8d7a16b3eb8c33f0eb42cebca8b85fd and122-fileINDEXf752af6bf1562bec02c3acc4bc3c45ce87b6aec3 contain the full original78-part NODES recovery, genuine recovery-error history, one literal result and source18beca022198b5fa6a9740ca6bef974b3fd6d9d4. This closes only the proposed direct-inclusion route, not actual capsB.
 
-Corrected activationa1f678718e305034d8019c1df10ead9a6974c77e, parent7828e0d6e31a04bd838a4ba9c7b946135ca2b44a, is run52058838562/job160966882526/attempt1. Hosted35preflight succeeded; restore73/verify47 is IN_PROGRESS at the saved observation. No individual result is inferred. Root1203-check boundary peer f92ecaa3, comparison4b01ae6c and release226912f2 are retained.
+After the native light slices, Frontier follows the existing Fresh25-to-later graph/certificates and actual-sequence interfaces, preserving unresolved shorter exits. No fresh recurrence/classifier or more unrelated projection trials.
 
-Earlier run52056183310 failed fixture06 and skipped compilation. Exact original log and single acquisition are preserved. Controllerce6cfb63 changes only the UNKNOWN-history-object comparison. No failed proof source was replayed unchanged.
+## Native and exact import reduction
 
-Runtime alone owns original logs/artifacts and raw decoding/install. Root must not reacquire originals. Runtime also prepares a separate minimal closure for InitialReduced, InitialActual, InitialCodeRefined, ShorterReuse, ShorterProvidersConsumer and eleven22–27 sources. Do not widen frozen47 or adopt Native195. Existing18 successes are restored, not recompiled.
+Corrected native47 remains run52058838562/job160966882526/attempt1, activationa1f678718e305034d8019c1df10ead9a6974c77e. Runtime's05:11 metadata still showed hosted35preflight success and restore73/verify47 active. No original log/artifact or individual proof result is inferred. Runtime remains sole original intake/decode owner.
 
-## Recovery
+Runtime's29-file source split packet c63f12f448232b290f3a577c64c3249dbce6c626/add0ad1bd7a961178f7a7c6603e63d653ab47cb5 preserves exact Shorter guard and forced-one theorem bodies, three compatibility successors and import-only Through27/NoCode changes. Frontier's13-declaration packed-gate/RowFacts and Std-only residualHeads companions are pending. Combined peer and native scope are UNFROZEN.
 
-Host OFFLINE; no host probes. Forest7 has seven original Lean successes with exact custody; raw decode is Runtime-owned. All1067 FREE65 source bodies are durable. Escaped-at overlay is source-reviewed/native-pending. Original4238 remains consumed and UNOBSERVED.
+The provisional Through36Consequences closure is185 modules:153 exact reusable originals and32 still-unaccepted subjects, plus the NoCode final consumer. Three Native195 suppliers keep their process-success/global-receipt-gap qualification; no raws or broad Native195 acceptance are adopted. Do not mutate active47 or activate a new native candidate before exact source/closure review.
 
-MATH_RESULTS.json and RUNTIME.json contain full pins/status/history. PACKET_ALIASES.json maps new logical paths to immutable retained bodies and linksCP181; all parent files remain. Keep505/comment8075880930 current and publish substantive checkpoints while continuing mathematics. No checkpoint is an endpoint.
+Host remains OFFLINE; no host probes. All earlier failures, UNKNOWN results, original7 Forest successes,1067 FREE65 source bodies and original4238 consumed status persist through the linkedCP182 state.
+
+MATH_RESULTS.json/RUNTIME.json contain exact pins and current statuses. PACKET_ALIASES.json gives complete new logical-to-retained path mapping and the inheritedCP182 index. Keep505/comment8075880930 current. Resume immediately after publication.

@@ -1,0 +1,92 @@
+import P196.W20ScalarT240.Terminal22Selected16ResidualThrough36Consequences
+import P196.W20ScalarT240.ThreeColumnFiveRowCarrySupport
+
+namespace W20ScalarT240.Terminal22Selected16ResidualActualNoCode
+open JointChargeSupport ThreeColumnFiveRowCarrySupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 10000
+
+/-- The packed value uses three high carries of the identical actual rows. -/
+def packedCarries (rows : List (List Nat)) (b : Nat) : Nat :=
+  highCarry (b+22) (rows.getD (b+22) []) 12+
+    2*highCarry (b+23) (rows.getD (b+23) []) 12+
+    4*highCarry (b+24) (rows.getD (b+24) []) 12
+
+/-- Existing actual row facts put the packed value in Fin8 without any
+selected-case, saved-tree, phase27 or phase36 premise. -/
+theorem caps_packed_code_exists
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width) :
+    ∃ code : Fin 8, code.val=packedCarries rows b := by
+  have f22 := caps_three_column_row_facts width rows hc b hb 22 (by decide) 12 hw15
+  have f23 := caps_three_column_row_facts width rows hc b hb 23 (by decide) 12 hw15
+  have f24 := caps_three_column_row_facts width rows hc b hb 24 (by decide) 12 hw15
+  have h22 : highCarry (b+22) (rows.getD (b+22) []) 12≤1 := by
+    rw [f22.projected_eq]
+    exact f22.projected_le
+  have h23 : highCarry (b+23) (rows.getD (b+23) []) 12≤1 := by
+    rw [f23.projected_eq]
+    exact f23.projected_le
+  have h24 : highCarry (b+24) (rows.getD (b+24) []) 12≤1 := by
+    rw [f24.projected_eq]
+    exact f24.projected_le
+  have hlt : packedCarries rows b<8 := by
+    dsimp only [packedCarries]
+    omega
+  exact ⟨⟨packedCarries rows b,hlt⟩,rfl⟩
+
+/-- Keep the exact head/code correlation and both actual endpoints, now
+without asking the caller to supply an auxiliary Fin8 witness. -/
+theorem caps_residual_actual_restrictions
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13)
+    (hhead : (rows.getD (b+22) []).take 13∈
+      Terminal22Selected16ResidualProjection.residualHeads) :
+    (((rows.getD (b+22) []).take 13=
+        Terminal22Selected16ResidualThrough27.seed (⟨0,by decide⟩ : Fin 6) ∧
+        packedCarries rows b=4) ∨
+     ((rows.getD (b+22) []).take 13=
+        Terminal22Selected16ResidualThrough27.seed (⟨2,by decide⟩ : Fin 6) ∧
+        packedCarries rows b=5) ∨
+     ((rows.getD (b+22) []).take 13=
+        Terminal22Selected16ResidualThrough27.seed (⟨4,by decide⟩ : Fin 6) ∧
+        packedCarries rows b=5)) ∧
+    (rows.getD (b+27) []).take 12=
+      Terminal22Selected16ResidualThrough36.survivingPhase27 ∧
+    (rows.getD (b+36) []).take 10∈
+      Terminal22Selected16ResidualThrough36.allTerminalRows := by
+  obtain ⟨code,hcode⟩ := caps_packed_code_exists width rows hc b hb hw15
+  have choices := Terminal22Selected16ResidualThrough36.caps_original_head_choices
+    width rows hc b hb hw15 h27 h36 code hcode hhead
+  have previous := Terminal22Selected16ResidualThrough27.caps_residual_code_and_endpoint
+    width rows hc b hb hw15 h27 h36 code hcode hhead
+  have phase27 := Terminal22Selected16ResidualThrough36.caps_phase27_unique
+    width rows hc b hb hw15 h27 h36 previous.2
+  have endpoint := Terminal22Selected16ResidualThrough36.caps_residual_code_and_endpoint
+    width rows hc b hb hw15 h27 h36 code hcode hhead
+  refine ⟨?_,phase27,endpoint.2⟩
+  simpa only [hcode] using choices
+
+/-- The three original residual-head exclusions need no additional
+existence or correctness assumption about a carry code. -/
+theorem caps_original_odd_head_impossible
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13)
+    (i : Fin 6) (hi : i.val=1 ∨ i.val=3 ∨ i.val=5)
+    (hseed : (rows.getD (b+22) []).take 13=
+      Terminal22Selected16ResidualThrough27.seed i) :
+    False := by
+  obtain ⟨code,hcode⟩ := caps_packed_code_exists width rows hc b hb hw15
+  exact Terminal22Selected16ResidualThrough36.caps_seed_one_three_five_impossible
+    width rows hc b hb hw15 h27 h36 code hcode i hi hseed
+
+#print axioms caps_packed_code_exists
+#print axioms caps_residual_actual_restrictions
+#print axioms caps_original_odd_head_impossible
+end W20ScalarT240.Terminal22Selected16ResidualActualNoCode
