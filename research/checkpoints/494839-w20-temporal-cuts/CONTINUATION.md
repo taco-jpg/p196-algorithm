@@ -1,15 +1,17 @@
-# CP223 continuation
+# CP224 continuation
 
-P196 UNDECIDED. Latest packet: research/checkpoints/494839-predecessor223.
-Read STATE.json 和 ARTIFACTS.json; aliases resolve each logical path to stored_path.
-Parent6653e1f5e3a0fc8a4b54c7e532edeb4eebe5d37e is CP222.
+Latest durable root snapshot: `research/checkpoints/494839-predecessor224/`.
+Parent: e0b28d6efa0f22de8d9e328eb915a75a68adccfc.
+Current state: P196 UNDECIDED.
 
-Current Terminal73 source is cf44b9b81c4762be6350d3f1994fa0436f9ca074, source/API peer CLOSED1215/0, native pending. Old834cc is FAILED_SOURCE_SPECIFICATION, never compiled. Its local[1,11] phase76 counterexample 和 corrected weak/backward/forward chain are preserved. Future leaf scope is1 source/25 originals/26 modules/8 audits.
+Use STATE.json 和 ARTIFACTS.json. ARTIFACTS preserves all167 logical paths as114 unique complete payloads; aliases identify exact stored paths. Earlier actual mathematical packets remain reachable in CP223 和 its parents.
 
-The concrete48-module depth6 provider is source/API peer CLOSED80808/0. Five-prefix projection is Root peer CLOSED64/0. Both still require all new dependencies to compile. Do not label them established Lean theorems prematurely.
+The immediate critical path is Runtime's final Core97 candidate. All source peers are closed: controller345, templates/parser365, fixture Root284; the frozen scope is2/45/47/4/fixed38. Stage6cd32744 is inert. Root must review only the actual final stage/candidate/ready bindings before Runtime performs its exclusive first activation. Do not add optional source reviews or change the frozen subjects. Hosted parsing 和38 synthetic executions precede native compilation within the already designed workflow.
 
-Runtime owns Core2: controller345/0 CLOSED, scope2/45/47/4 unchanged; Frontier authors fixed38; Semantic handles current inert template/parser review; Root handles fixture/final actual-boundary review. Continue directly to genuine Lean execution when those concrete gates close.
+After Core97, Runtime queues corrected Terminal73cf44b9, one new module/25 originals/26 total/8 prints. Old834cc is failed-source and must never be invoked. The exact import cone9a3560dc is retained in CP223. Root's availability question8129569172 is read-only; no external execution assignment was granted.
 
-Head13 custody is published17d726ba87a991f4770781d72794cfea32ae097e. Existing Data gzip is durable, raw identity/install pending. Original133, original97, original Head13/Guard4 logs, original artifact17993445260 和 the new terminal73 query remain consumed. No automatic original retries.
+Semantic owns the actual phase79→next-base bridge, Issue505 comment8129722301. Frontier owns the new38-root depth3 terminal73→83 continuation. Read their fresh substantive messages before duplicate work. Preserve their new actual source/input/output packets when available.
 
-Continue substantive work after publication. No P196 proof/disproof, canonical acceptance, or claim-ledger promotion is asserted.
+Host execution remains unavailable; do not repeat host probes. Continue with callable GitHub/CI resources. No original finite query, original job log, original artifact transfer or accepted proof should be rerun. Partial research stays explicitly source-only until native Lean compilation 和 printed axiom audits succeed.
+
+This checkpoint is an intermediate save. Continue the active work immediately.
