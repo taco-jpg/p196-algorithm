@@ -1,0 +1,18 @@
+async function(tools,load,store){
+ const c=load("JP:config"),r=load("JP:current_run"),j=load("JP:current_job"),H=Function(load("J:Hfactory")+";return integrityHelpers();")();
+ if(load("JP:collector_log_acquisition"))throw Error("An original collector log request already has a state; recover saved bytes or inspect actual effects, never repeat it.");
+ if(!r||!j||r.head_sha!==c.candidate||r.head_branch!==c.branch||r.run_attempt!==1||r.status!=="completed"||j.run_id!==r.id||j.status!=="completed")throw Error("Exact completed collector identity is required.");
+ const acquisition={state:"DISPATCHING_ONCE_ORIGINAL_COLLECTOR_LOG",requests:1,run_id:r.id,job_id:j.id,started:await tools.clock__curr_time({})};
+ store("JP:collector_log_acquisition",acquisition);
+ const ops=load("JP:operations");ops.original_collector_log_requests+=1;store("JP:operations",ops);
+ const result=await tools.mcp__codex_apps__github_fetch_workflow_job_logs({repo_full_name:c.repository,job_id:j.id});
+ store("JP:collector_log_response",result);
+ if(result.isError||typeof result.structuredContent?.content!=="string"){store("JP:collector_log_acquisition",{...acquisition,state:"ORIGINAL_LOG_REPLY_ERROR_NO_RETRY",reply:result.structuredContent});throw Error("Original log reply unavailable; request state is preserved.");}
+ const body=result.structuredContent.content,pin={bytes:H.bytes(body),sha256:H.sha256(body),git_blob:H.git(body)};
+ store("JP:collector_log_body",body);store("JP:collector_log_pin",pin);
+ store("JP:collector_log_acquisition",{...acquisition,state:"ACQUIRED_ONCE_RAW_SAVED_IN_RUNTIME",...pin});
+ const saved=await tools.mcp__codex_apps__github_create_blob({repository_full_name:c.repository,encoding:"utf-8",content:body});
+ store("JP:collector_raw_blob_response",saved);
+ if(saved.isError||saved.structuredContent?.sha!==pin.git_blob)throw Error("Raw blob response is not exact; recover by deterministic saved Git identity, not by original endpoint.");
+ const complete={...acquisition,state:"ACQUIRED_ONCE_RAW_GIT_BLOB_SAVED",...pin,finished:await tools.clock__curr_time({})};store("JP:collector_log_acquisition",complete);return complete;
+}
