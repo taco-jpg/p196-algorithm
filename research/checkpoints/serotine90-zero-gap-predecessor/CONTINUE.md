@@ -1,58 +1,33 @@
-# P196 continuation — checkpoint377
+# P196 continuation — checkpoint379
 
-P196 UNRESOLVED. Accepted standalone endpoints306. Actual376 is accepted; immediately continue the authorized critical3 native activation from this clean checkpoint. Do not recompile the admitted full93 targets or refetch closed original endpoints.
+P196 UNRESOLVED. Accepted standalone endpoints306 remain unchanged after actual378 failed its first source compile. Continue proof repair 和 bounded recovery after this checkpoint.
 
-## Accepted actual376
+## Genuine actual378 failure
 
-Source b966b92ce697b154df10f020e3bef3b7d739b009, clean base21bc79f10bd21aa147a27621f6d991bc1aa21132, run52120507222/job161164041588/attempt1 SUCCESS. Root admission2c90b786137e4fa02dec540a4828456795c6df06 combines host470 reviewb54a522a4865b371ae363e9db8292ad8eaf53d25, unchanged native15 review93f8dfece23211f9c631df6672f0accdc11134dc, independent2303 indexfbf0546dc281fb8c17f40a65c2df5318d4b04cba/review788fcf5bbfd9ec060c5737e1f3bbefb09b9789e4. All19 peer bodies were fully read and authenticated. Its complete input is preserved in14 exact parts plus loader/manifest.
+Source01e4f5675d348f8bebfaace5f9beb3c1348305b2, cleanbasea9ebddc965e633fd8a1cb03eb2e14853e5468c0a, run52125243745/job161179168473/attempt1 FAILURE. First GroupThreeXPrefixPredecessor compile sourcee5731216bd821564a1c704d19e0362e6a25922c5 returned1 with empty stdout 和 exactly `INTERNAL PANIC: out of memory\n`. No fresh object, replay, full audit, or endpoint was accepted. The first compiler-version observation passed; the final observation is absent. Its missing final CPU measurement remains NULL.
 
-Exact two modules and three full endpoints24+25+44=93:
-- FourNongrowingThirdSeventhObstruction.third_sixth_history_impossible.
-- OlderThirdSecondProfileSeventhExclusion.physical_fifteen_forward_necessity.
-- OlderThirdSecondProfileSeventhExclusion.physical_second_profile_fifteen_impossible.
+Original LOG03d28d0d7a7dde56ba34e79a98e98c7e03c3fdfb/105477B was acquired once 和 is CLOSED. Intentfb45c3bb7629b4fca2ba44e1d7f9fc1ae9a8789d precedes dispatch; closure8ecbfebc0543a52f1716fe9e593ce795b67d8a43. All13 present native originals 和 two separate current binding/Foundation-copy originals are in actual378/originals/. Generic14e9cf23dd2adfad304a8e1d13e39904948922d5 和 separate86c1fdcff76918c26db65c814378bffc6fd22117 decoders each ran once. Do not rerun them or reconstruct any missing stage.
 
-All six native stages and both compiler observations passed; same objects d34e7e58bf21baaa5d39ae8e0393836e0bd807d7/580688B and9d73b224d61345a221298939f0764fd63eda5c4f/2443920B. Context25/60→25/64→26/65→27/66. Standard propext/Classical.choice/Quot.sound only. Wall original lexeme77.111899021; no final measured CPU value invented. All original hypotheses, SAME histories, widths and carries are retained. These do not close original196 or any globalFalse.
+Outer cf8b first invocation produced diagnostic PASS7478d1530bb161a62c805f41c680cd7ecfc5bcc724f from fullinput728ae3a565d3e2bd15aecc3f142813fb6803f233. Unchanged native66bc first invocation produced diagnostic PASS8 704d73333466f4f8aa1e81f28abecc4c3e01be51 from c28d62b2c97912ad1208df1633a02be8acfc1c6d. Rootdiagnostic0707f1adb59ba0d194c89363b86a1c8f5c6efacf 和 evidenceindex1d0f34ed72601fb55089db89283fe13a2530c665 preserve complete inputs, results, costs, scopes 和 originals. Independent actual review by CurrentGaps is pending. No admission follows from diagnostic checks.
 
-EvidenceIndexe116a9b676b6710d014b3f5173fcd32229acab04 and actual376/ retain full sources of review input/output, complete original LOG,49 native original bytes and two binding originals. LOG1f45682067d3fee558c024df356856d5d5b3e588 was acquired once and is CLOSED; closure3e9ca275c095d059f40c3e16d7231b0ee4ef60ae. Each decoder and actual verifier ran once; no repeat. Input372 primary17977269883 was consumed once by this host and is CLOSED. New outputs17980569407 primary and17981385223 runtime companion remain UNREQUESTED; no output ZIP, object binary, manifest or primary-binding body is held here.
+## Active repair 和 exact next input
 
-## Critical ancestry3 source ready
+Zero saved first proof-body repair f9b3159c7701e5cb7d22c544ad09976e1a33ad6b/20270B in critical-ancestry3-native-component/repair378/PrefixDraft.lean. All public statements 和 full audit are unchanged.48 ambient-width omega sites use direct Nat witnesses;17 scalar goals clear unrelated hypotheses; two list-tail blocks clear consumed tails. Complete positioned source review is still being sealed. Native success is unclaimed; original source remains preserved.
 
-Final bound kit indexe0d19220bfe3ba86ad13a2e72d6b23ec29c813b7, author505; independent518 index40090f200447305b363eb83e393e68ef91890908/reviewb8af776a19618c58238d4796e7d57cd75751383f. Root read all44 author and7 peer bodies; Root final source review2865b4d594128ce0ab152be307e770e0935b63bf. Fresh selected-carrier clearance440542ac2a3154d1aded5032c0385876e1872e9b. Exact selected sources:
-host6c1a5e4e3e27b37e6afd9c981267adbc866980be
-specacfd6a9f62dc65e6a29bded72f945ec82d1992a3
-workflow5958f4028e35c1040731592155cba341d24f36dc
-inactive67f247804f464ea96c08122f2c529f927df1c5d5
-runtimeauthority88233106440bb30bff9fa38678509b641c10c665.
+Gaps independently reviews the failure then authors a bounded recovery host. The retry retains prior attempt1, original wall token153.95206555099998 和 measured child CPU token140.23218999999997 inside the same1200 wall/CPU group. Foundation copying grants no new proof credit 和 no accepted dependency is recompiled.
 
-Only genuine prior376 state/parent authority and dependent pins changed. Fullinverse94140af87e6a65aef1dd197de658886506ef7b65 preserves5 derivations/21 positions. Existing outer479, lookup correction61, independent613, and native199 remain established source results; do not rerun them.
+New primary17982840804 is UNREQUESTED:1221232920B,SHA25673d5793430abad5f0c33aefce4548fd73d3fe76e07403bcef63ece7c06009202,expiry2027-01-10T14:51:49Z. Complete bindingae0a55699eef3b18476b2b25ecba56866a8b17e7/31784B,SHAedd0eecdc5edf039287e9a2b846fc1ddc12ea944e1db9d83f165e77eda93b9f9 describes106payloadfiles. Literal custody marker649bb8365888c411d222a9920c4d781be781832a/512B reports complete/noerrors, wholecompanion 和 exactruntime retained. Payload bodies remain unheld here. Consumed companion17981385223 is CLOSED; recover its whole retained bytes only through the new primary. Do not reopen it or any older endpoint. Reviewed recovery source, independent review 和 fresh clearance remain required before separate activation. This clean checkpoint removes the completed378 workflow 和 resets its binding inactive.
 
-Next input is ONLY new runtime companion17981385223,622667940B,SHA2566eed7fd0379bfab3565953467bc2acf56e48343e7c197b10c5deadecf47100a4. The three reported members are compact320622486777B, primary binding179014B, and manifest1699B. Root authority preserves all four original observations. Actual intake must authenticate the complete archive, exact three-member bijection, complete212-member compact, exact R95 runtime, and one Foundation pair. Reported manifest/binding identities are not held bodies. Primary17980569407 is not selected input. All earlier endpoints remain closed.
+## Saved controls 和 next mathematics
 
-Native b9b2bc84d84000076dd5ae0182e6e7ce0e767464/scopee0a1225ace0de40d1951a16058f9a1fc9fba61eb/inactived21657b1df0faacb9db44839eab82a5d9d1cbaa3 remain literal:3modules/6full/27args, arities6/6/5/5/0/5,9stages,2compiler observations,67native+2separate originals. Strict Foundation1/2→1/8→4/11, prior0,cumulative1200wall/CPU,8GiB,j1,audit60. No other accepted project object is restored and no accepted native proof reruns.
+Critical outer actual controls: author854 indexe4423c7b0e433d61786c52eaf8376c3a015de96c, independent742 indexc6616196e6b3e40822b03bfee6de101fd556586d, Rootsourceadoptionbe1f4b06208da01bfdfd15b8256041755fced743. Both complete publication packets 和13-piece6.394MB input are saved. Native66bc/7774 remains unchanged.
 
-Exact actual196 theorem: for Canonical(orbit196 t)dL and9≤L, the first9 column sums are not[10,5,12,11,4,9,13,5,0]. Source3f403e842587902872ffb61583aad0b5845b1b0e remains native-unrun with its exact generic suppliers. No general first-hit exclusion is asserted.
+Uniformcenter full12 component8661/75aa retains independent788. Native31 actual-controls author1148 indexb59a6479e85b1eb6996133a3d1fda9613815e6a8 is saved; independent source review pending, all22 actual slots NULL. The generic theorem has no actual orbit clock; actual F@t−3/S@t+4 applications retain explicit rebase. Native scope1module/1full12/3stages/31originals. Source dependency observation is NOT_QUERIED/null with empty print-observation map; the imported full audit after replay supplies dependencies.
 
-## Exact activation from clean377
+Long-nine handoff700a085129901427f53922e5fda1ae65fe6168e5 contains six target sources/audits plus five context modules. Scalar/Profiles/Double/DoubleProfiles/Actual objects are absent from actual37666-entry context 和 UNBOUND. Strip prepares11freshmodules/30endpoints/193args/33stages after one copied Foundation pair. Exact FOneAZero audit repair appends ` f L hf hL hp h4 hFBack6 hABack7` to the original @call: newd912c669eca24436d93a7b903ccf5e9883856a1b, old92c8ab1356b6df69f62d01e7393f611baca74b0b, completeamendment205c35bf6781ea14208adb3c2cca65688e11c8c0. Proofsource46997 unchanged. These are source-only.
 
-Use a separate sole-parent commit with exactly:
-ADD .github/workflows/serotine90-critical-ancestry3-runtime-companion.yml from5958f4028e35c1040731592155cba341d24f36dc.
-MODIFY critical-ancestry3-runtime-companion-host/run-activation.json from67f247804f464ea96c08122f2c529f927df1c5d5.
-Change only state to ROOT_BOUND_ONE_SELECTED_RUNTIME_COMPANION_FOR_ANCESTRY3, base_commit to clean377, root_host_review to2865b4d594128ce0ab152be307e770e0935b63bf, fresh_carrier_clearance to440542ac2a3154d1aded5032c0385876e1872e9b. Parentartifact17981385223 and all source pins are already fixed in the inactive base. Verify exact two-path delta, sole parent and nonforce expected-head update. Root179 exclusively owns this current intake.
+## Established actual376 和 unresolved global statements
 
-After terminal metadata, save durable intent before the sole original-LOG fetch. Save raw complete LOG first, close the request, and decode only saved actual bytes. Native actual control66bcbd42ae96d944edc79f02e3f726e00729099d/template777427411ddad6039cc3fd50e9f43d673c9bc80a has author741, independent539 indexa8eaf92f52429a9233699dc5d95edbaac028da25 and Rootadoption9d13cd5e0465fd5d3d13eefe8c8b94510b2635c6. All22 external fields stayNULL until genuine current records exist. Separate originals are ONE materialized component binding and the genuine Foundation-copy receipt, not two component bindings.
+Root2c90b786137e4fa02dec540a4828456795c6df06 plus peer2303 at clean377 admits the full24/full25/full44 endpoints; do not repeat accepted compilation or replay. Context27objects/66files is historical376, separate from the failed ancestry context. Full44 retains SAME c backCarry6=1; no matching admitted supplier was found. Active group3 Wprefix differs. Keep every conditional premise. No original196 entry witness, First228 witness, physical return-cycle realization, or global False has been established.
 
-Zero completes outer actual controls from checkpoint093f6cc7c42d49720b026f5820dcabed59b60ae5; Gaps independently reviews. These remain a prerequisite for mathematical admission, while the fixed native run may proceed after current source approval. Preserve all failures and partial originals; no synthetic missing-byte fill or whole-batch acceptance from partial success.
-
-## Uniform full12 immediately follows critical3
-
-Owner370 handoffc4a5dfc03e4aa2d9f210ebc3ad3c6144930f7a15 and source4a2326e2e4e784e724c4b5688ea2e4adccf5381d/audit1b7359bcc99fff345b52769e8be652fa9a78ce39 are fixed. Source proof changes only the original canonical Foundation import; all proof bytes and full12 audit stay exact.
-
-Final component index40da2f84b29d6d323f45ded94a7ea54bdf821f55, controller8661f05a7e99acbb2527c4f816bd463d3dbceff1, scope75aadd47e1d36f5d790c9f450d8b5be10318a68a, inactivead4b9f4b5e57f791f56bca73e2455c25ed5b5668. Independent788 index233ee7c1b5be5b7eba5336c627229917fb09f958; Root adoption099a249b1ea92399ba6c3588bf46d2bd31f5c240 after44 whole readbacks. Original scalar12 and successor[12] guards remain distinct.
-
-One module/full12/3stages/31originals, strict1/2→1/4→2/5. Source has no axiom query: NOT_QUERIED and source_observed_axiomsNULL; empty compile print observations do not mean an empty dependency set. Only the unchanged imported full12 audit after same-object replay supplies actual observed axioms. Strip authors separate31 native actual controls; Gaps prepares a future outer host using the future complete critical3 primary with its retained whole companion. All actualuniformexecution/copy/carrier fields remainNULL.
-
-## Coordination and continuity
-
-Root179 stable identity continues.15active leases were recovered with fresh fences; three tasks are completed, including full24/full69 via result10823 and earlier full17 via10719. Do not renew completed tasks. Latest room cursor10826; issue505 owncomment8070813629 is central. Manager400 caller crosswalk66b53d8c notes the full93 hypotheses differ from activegroup3; Root's precise backCarry6 question to370 is event10814, awaiting exact existing supplier.
-
-Main/assembly belongs to301; no main mutation. Existing std9 flattened-path blocker remains source-only. Whole corrected176 runtime remains unbound. Preserve exact code, source bytes, original records and complete checkpoint before interruptions, then resume actual research immediately.
+Continue GitHub505 和 Serotine coordination; owncomment8070813629 contains current findings. Renew current active fences; completed full17/full24/full69 leases remain completed. Main belongs to manager301. Save actual research periodically 和 immediately resume.
