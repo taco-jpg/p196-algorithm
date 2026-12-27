@@ -1,0 +1,195 @@
+{
+  "schema": "P196_HIGHHISTORY_ROOT_COMPLETE_REVIEW_HELPERS_V1",
+  "reviewer": "/root",
+  "author_helpers": {
+    "blob": "f1a8ca64b16f12121288bb68b21d42930bcfb022",
+    "sha256": "e24e07aa3680844792a0d8144f60022ec13505f63e02def44a70ec06c4095190",
+    "bytes": 128288
+  },
+  "author_reproduction": {
+    "blob": "b957e057f88ee842509847a1d9eba4ec52b5704d",
+    "sha256": "e273d278fb2eb770a0321142ce770fba33f9d53f4e819d88c8616b6047f44cc5",
+    "bytes": 1764
+  },
+  "independent_source_review_function": "function(input,hash){\n const checks=[],add=(name,pass,evidence)=>checks.push({name,pass:!!pass,...(evidence===undefined?{}:{evidence})}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=(a,b)=>!!a&&!!b&&a.blob===b.blob&&a.sha256===b.sha256&&a.bytes===b.bytes;\n const S=input.source,A=input.api,C=input.closure,M=input.metadata,H=input.helpers;\n const docs=new Map(A.whole_defining_sources.map(x=>[x.module,x])),nodes=new Map(C.nodes.map(x=>[x.module,x]));\n add(\"whole root text matches independently recovered source pin\",pin(hash(S),input.sourcePin));\n add(\"root source is the exact API document body\",docs.get(A.module)?.body===S&&pin(docs.get(A.module)?.pin,input.sourcePin));\n const decl=[...S.matchAll(/^(private )?(theorem|def|abbrev|structure|inductive)\\s+([A-Za-z0-9_]+)/gm)];\n add(\"independent root declaration inventory\",decl.length===input.expected.declarations,decl.map(x=>({name:x[3],kind:x[2],visibility:x[1]?\"private\":\"public\"})));\n add(\"private/public inventory\",decl.filter(x=>x[1]).length===input.expected.private&&decl.filter(x=>!x[1]).length===input.expected.public);\n const fresh=A.spans.filter(x=>x.module===A.module);\n add(\"one complete root span per declaration\",fresh.length===decl.length&&new Set(fresh.map(x=>x.name)).size===decl.length);\n for(let i=0;i<decl.length;i++){\n  const d=decl[i],sp=fresh.find(x=>x.name===d[3]);let end=decl[i+1]?.index??S.length;\n  const after=S.slice(d.index,end),stop=after.search(/^#print axioms|^end /m);if(stop>=0)end=d.index+stop;\n  add(\"independent declaration extent \"+d[3],!!sp&&sp.start===d.index&&sp.end===end&&sp.body===S.slice(d.index,end)&&sp.kind===d[2]&&sp.visibility===(d[1]?\"private\":\"public\"));\n }\n add(\"unique full API source documents\",docs.size===A.whole_defining_sources.length);\n for(const d of A.whole_defining_sources)add(\"full defining document identity \"+d.module,pin(hash(d.body),d.pin));\n for(const sp of A.spans){const d=docs.get(sp.module);add(\"full span source and text identity \"+sp.module+\".\"+sp.name,!!d&&pin(sp.source,d.pin)&&d.body.slice(sp.start,sp.end)===sp.body&&pin(hash(sp.body),sp.span_pin));}\n add(\"imports match root closure node\",same([...S.matchAll(/^import\\s+(\\S+)$/gm)].map(x=>x[1]),nodes.get(A.module)?.imports));\n const seen=new Set(),active=new Set(),dfsErrors=[],visit=m=>{if(active.has(m)){dfsErrors.push(\"cycle:\"+m);return;}if(seen.has(m))return;const n=nodes.get(m);if(!n){dfsErrors.push(\"missing:\"+m);return;}seen.add(m);active.add(m);for(const p of n.imports)if(p.startsWith(\"P196.\"))visit(p);active.delete(m);};\n visit(A.module);add(\"independent full root reachability and acyclicity\",dfsErrors.length===0&&seen.size===nodes.size,{reachable:seen.size,errors:dfsErrors});\n const positions=new Map(C.topological_order.map((x,i)=>[x,i]));\n add(\"topological inventory is a bijection\",positions.size===nodes.size&&C.topological_order.length===nodes.size&&[...positions.keys()].every(x=>nodes.has(x)));\n let accepted=0,pending=0;const edges=[],external=[];\n for(const n of C.nodes){\n  const record=M.modules[n.module];\n  if(record){accepted++;add(\"complete fixed176 accepted record \"+n.module,same(record,n.record)&&same(record.imports,n.imports));}\n  else{pending++;const d=docs.get(n.module);add(\"pending full source and exact import list \"+n.module,!!d&&pin(d.pin,n.source)&&same([...d.body.matchAll(/^import\\s+(\\S+)$/gm)].map(x=>x[1]),n.imports));}\n  for(const dep of n.imports){if(dep.startsWith(\"P196.\")){edges.push({from:n.module,to:dep});add(\"strict dependency ordering \"+n.module+\" -> \"+dep,positions.get(dep)<positions.get(n.module));}else external.push({from:n.module,to:dep});}\n }\n add(\"complete project edge inventory\",same(edges.map(x=>JSON.stringify(x)).sort(),C.project_edges.map(x=>JSON.stringify(x)).sort()));add(\"complete external edge inventory\",same(external,C.external_edges));\n add(\"independently counted closure\",same({nodes:nodes.size,accepted,pending,project_edges:edges.length,Std_edges:external.length},input.expected.closure)&&same(C.counts,input.expected.closure));\n add(\"external imports are Std only\",external.every(x=>x.to===\"Std\"));\n add(\"closure root identity\",C.root===A.module&&pin(C.root_source,input.sourcePin));\n for(const u of H.used_public_apis){const found=A.spans.filter(x=>x.module===u.module&&x.name===u.name);add(\"called public API remains public \"+u.module+\".\"+u.name,found.length>=1&&found.every(x=>x.visibility!==\"private\"));}\n const imports=new Set(C.nodes.map(x=>x.module));for(const u of H.used_public_apis)add(\"called API defining module is in actual import closure \"+u.module+\".\"+u.name,imports.has(u.module));\n for(const reuse of A.utility_reuse||[]){const donor=docs.get(reuse.from);add(\"attributed copied utility \"+reuse.name,!!donor&&pin(reuse.source,donor.pin)&&S.includes(reuse.text)&&pin(hash(reuse.text),reuse.copy_pin));}\n const prints=[...S.matchAll(/^#print axioms\\s+(.+)$/gm)].map(x=>x[1]);add(\"exact public endpoint print inventory\",same(prints,H.printed_endpoints)&&prints.every(x=>fresh.some(y=>y.name===x&&y.visibility===\"public\")));\n add(\"source has no proof bypass\",!/\\b(sorry|admit|axiom|native_decide|unsafe)\\b|#eval/.test(S));\n add(\"source has no finite inverse query\",!/\\b(pred2|noPred2|ovPred2|noOverflowPred|overflowTailPred|prefixPredecessors)\\b/.test(S));\n add(\"source ends at the declared namespace\",S.endsWith(\"end \"+A.module.replace(/^P196\\./,\"\")+\"\\n\"));\n add(\"complete author output reproduction\",Object.values(input.reproduction.results).every(x=>x===true));\n return {schema:\"p196.independent.complete-source-api-closure-review.v1\",reviewer:\"/root\",source:input.sourcePin,checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass),counts:{declarations:decl.length,documents:docs.size,spans:A.spans.length,nodes:nodes.size,accepted,pending,project_edges:edges.length,Std_edges:external.length},scope:{Lean_invocations:0,inverse_queries:0,raw_decodes:0,strict_admission:false,actual196_resolved:false}};\n}",
+  "original_source_review_function": "function(input,hash){\n const checks=[],add=(name,pass,evidence)=>checks.push({name,pass:!!pass,...(evidence===undefined?{}:{evidence})}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=(a,b)=>!!a&&!!b&&a.blob===b.blob&&a.sha256===b.sha256&&a.bytes===b.bytes;\n const S=input.source,A=input.api,C=input.closure,M=input.metadata,H=input.helpers;\n const docs=new Map(A.whole_defining_sources.map(x=>[x.module,x])),nodes=new Map(C.nodes.map(x=>[x.module,x]));\n add(\"whole root text matches independently recovered source pin\",pin(hash(S),input.sourcePin));\n add(\"root source is the exact API document body\",docs.get(A.module)?.body===S&&pin(docs.get(A.module)?.pin,input.sourcePin));\n const decl=[...S.matchAll(/^(private )?(theorem|def|abbrev|structure|inductive)\\s+([A-Za-z0-9_]+)/gm)];\n add(\"independent root declaration inventory\",decl.length===input.expected.declarations,decl.map(x=>({name:x[3],kind:x[2],visibility:x[1]?\"private\":\"public\"})));\n add(\"private/public inventory\",decl.filter(x=>x[1]).length===input.expected.private&&decl.filter(x=>!x[1]).length===input.expected.public);\n const fresh=A.spans.filter(x=>x.module===A.module);\n add(\"one complete root span per declaration\",fresh.length===decl.length&&new Set(fresh.map(x=>x.name)).size===decl.length);\n for(let i=0;i<decl.length;i++){\n  const d=decl[i],sp=fresh.find(x=>x.name===d[3]);let end=decl[i+1]?.index??S.length;\n  const after=S.slice(d.index,end),stop=after.search(/^#print axioms|^end /m);if(stop>=0)end=d.index+stop;\n  add(\"independent declaration extent \"+d[3],!!sp&&sp.start===d.index&&sp.end===end&&sp.body===S.slice(d.index,end)&&sp.kind===d[2]&&sp.visibility===(d[1]?\"private\":\"public\"));\n }\n add(\"unique full API source documents\",docs.size===A.whole_defining_sources.length);\n for(const d of A.whole_defining_sources)add(\"full defining document identity \"+d.module,pin(hash(d.body),d.pin));\n for(const sp of A.spans){const d=docs.get(sp.module);add(\"full span source and text identity \"+sp.module+\".\"+sp.name,!!d&&pin(sp.source,d.pin)&&d.body.slice(sp.start,sp.end)===sp.body&&pin(hash(sp.body),sp.span_pin));}\n add(\"imports match root closure node\",same([...S.matchAll(/^import\\s+(\\S+)$/gm)].map(x=>x[1]),nodes.get(A.module)?.imports));\n const seen=new Set(),active=new Set(),dfsErrors=[],visit=m=>{if(active.has(m)){dfsErrors.push(\"cycle:\"+m);return;}if(seen.has(m))return;const n=nodes.get(m);if(!n){dfsErrors.push(\"missing:\"+m);return;}seen.add(m);active.add(m);for(const p of n.imports)if(p.startsWith(\"P196.\"))visit(p);active.delete(m);};\n visit(A.module);add(\"independent full root reachability and acyclicity\",dfsErrors.length===0&&seen.size===nodes.size,{reachable:seen.size,errors:dfsErrors});\n const positions=new Map(C.topological_order.map((x,i)=>[x,i]));\n add(\"topological inventory is a bijection\",positions.size===nodes.size&&C.topological_order.length===nodes.size&&[...positions.keys()].every(x=>nodes.has(x)));\n let accepted=0,pending=0;const edges=[],external=[];\n for(const n of C.nodes){\n  const record=M.modules[n.module];\n  if(record){accepted++;add(\"complete fixed176 accepted record \"+n.module,same(record,n.record)&&same(record.imports,n.imports));}\n  else{pending++;const d=docs.get(n.module);add(\"pending full source and exact import list \"+n.module,!!d&&pin(d.pin,n.source)&&same([...d.body.matchAll(/^import\\s+(\\S+)$/gm)].map(x=>x[1]),n.imports));}\n  for(const dep of n.imports){if(dep.startsWith(\"P196.\")){edges.push({from:n.module,to:dep});add(\"strict dependency ordering \"+n.module+\" -> \"+dep,positions.get(dep)<positions.get(n.module));}else external.push({from:n.module,to:dep});}\n }\n add(\"complete project edge inventory\",same(edges,C.project_edges));add(\"complete external edge inventory\",same(external,C.external_edges));\n add(\"independently counted closure\",same({nodes:nodes.size,accepted,pending,project_edges:edges.length,Std_edges:external.length},input.expected.closure)&&same(C.counts,input.expected.closure));\n add(\"external imports are Std only\",external.every(x=>x.to===\"Std\"));\n add(\"closure root identity\",C.root===A.module&&pin(C.root_source,input.sourcePin));\n for(const u of H.used_public_apis){const found=A.spans.filter(x=>x.module===u.module&&x.name===u.name);add(\"called public API remains public \"+u.module+\".\"+u.name,found.length>=1&&found.every(x=>x.visibility!==\"private\"));}\n const imports=new Set(C.nodes.map(x=>x.module));for(const u of H.used_public_apis)add(\"called API defining module is in actual import closure \"+u.module+\".\"+u.name,imports.has(u.module));\n for(const reuse of A.utility_reuse||[]){const donor=docs.get(reuse.from);add(\"attributed copied utility \"+reuse.name,!!donor&&pin(reuse.source,donor.pin)&&S.includes(reuse.text)&&pin(hash(reuse.text),reuse.copy_pin));}\n const prints=[...S.matchAll(/^#print axioms\\s+(.+)$/gm)].map(x=>x[1]);add(\"exact public endpoint print inventory\",same(prints,H.printed_endpoints)&&prints.every(x=>fresh.some(y=>y.name===x&&y.visibility===\"public\")));\n add(\"source has no proof bypass\",!/\\b(sorry|admit|axiom|native_decide|unsafe)\\b|#eval/.test(S));\n add(\"source has no finite inverse query\",!/\\b(pred2|noPred2|ovPred2|noOverflowPred|overflowTailPred|prefixPredecessors)\\b/.test(S));\n add(\"source ends at the declared namespace\",S.endsWith(\"end \"+A.module.replace(/^P196\\./,\"\")+\"\\n\"));\n add(\"complete author output reproduction\",Object.values(input.reproduction.results).every(x=>x===true));\n return {schema:\"p196.independent.complete-source-api-closure-review.v1\",reviewer:\"/root\",source:input.sourcePin,checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass),counts:{declarations:decl.length,documents:docs.size,spans:A.spans.length,nodes:nodes.size,accepted,pending,project_edges:edges.length,Std_edges:external.length},scope:{Lean_invocations:0,inverse_queries:0,raw_decodes:0,strict_admission:false,actual196_resolved:false}};\n}",
+  "supplement_function": "function(A,C,oldAPI,oldC,M,S,repairAPI,repairPin,repairSource,H){\nconst checks=[],eq=(id,x,y)=>checks.push({id,pass:JSON.stringify(x)===JSON.stringify(y)}),p=x=>({blob:x.blob,sha256:x.sha256,bytes:x.bytes});let acceptedDocs=0;\nfor(const d of A.whole_defining_sources){const r=M.modules[d.module];if(r){acceptedDocs++;eq(\"accepted.API.body.\"+d.module,p(d.pin),{blob:r.source_blob,sha256:r.source_sha256,bytes:r.source_bytes});}}\nfor(const u of A.utility_copies){const d=A.whole_defining_sources.find(x=>x.module===u.module);eq(\"copy.full.source.\"+u.name,p(d.pin),p(u.source));eq(\"copy.original.range.plus.two.newlines.\"+u.name,d.body.slice(u.original_start,u.original_end)+\"\\n\\n\",u.body);eq(\"copy.pin.\"+u.name,H(u.body),u.copy_pin);eq(\"copy.actual.text.\"+u.name,S.includes(u.body),true);}\nconst low=repairAPI.module;eq(\"unrelated.API.docs.exact\",A.whole_defining_sources.filter(x=>x.module!==low),oldAPI.whole_defining_sources.filter(x=>x.module!==low));eq(\"unrelated.API.spans.exact\",A.spans.filter(x=>x.module!==low),oldAPI.spans.filter(x=>x.module!==low));eq(\"low.current.body\",A.whole_defining_sources.find(x=>x.module===low).pin,repairSource);eq(\"low.current.spans\",A.spans.filter(x=>x.module===low),repairAPI.spans.filter(x=>x.module===low));eq(\"low.repair.API.authority\",A.current_LowReturn_proof_binding.complete_repair_API,repairPin);\nconst headers=x=>x.spans.filter(s=>s.module===low).map(s=>({name:s.name,header:s.body.slice(0,s.body.indexOf(\":=\"))}));eq(\"low.all.headers.unchanged\",headers(A),headers(oldAPI));\neq(\"closure.edges.original\",C.project_edges,oldC.project_edges);eq(\"closure.order.original\",C.topological_order,oldC.topological_order);eq(\"copy.donor.not.imported\",C.nodes.some(x=>x.module===\"P196.Actual196BSecondNongrowingRootOneLowFiveSixSixTransport\"),false);\nreturn{schema:\"P196_HIGHHISTORY_ROOT_CURRENT_API_AND_COPY_BINDING_SUPPLEMENT_V1\",reviewer:\"/root\",checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass),accepted_defining_documents:acceptedDocs,metadata_overlay_only:true,source_changes:0};\n}",
+  "API_overlay_function": "function(parent,repair,repairPin){\n const out=JSON.parse(JSON.stringify(parent)),m=repair.module;\n const d=repair.whole_defining_sources.find(x=>x.module===m),sp=repair.spans.filter(x=>x.module===m);\n const original=out.whole_defining_sources.find(x=>x.module===m);if(!original)throw Error(\"missing parent source\");\n out.whole_defining_sources=out.whole_defining_sources.map(x=>x.module===m?JSON.parse(JSON.stringify(d)):x);\n let inserted=false;out.spans=out.spans.flatMap(x=>{if(x.module!==m)return[x];if(inserted)return[];inserted=true;return JSON.parse(JSON.stringify(sp));});\n out.current_LowReturn_proof_binding={before:original.pin,after:d.pin,complete_repair_API:repairPin,reason:\"Observed Core14 strict failure; only predecessor lemma proof body changed; all mathematical headers unchanged\",strict:\"PENDING\"};if(out.counts.spans!==out.spans.length)throw Error(\"span count changed\");return out;\n}",
+  "closure_overlay_function": "function(old,source,review){const out=JSON.parse(JSON.stringify(old)),m=\"P196.Actual196BSecondNongrowingRootOneLowReturnObstruction\",n=out.nodes.find(x=>x.module===m);if(!n)throw Error(\"missing LowReturn\");const before=n.source;n.source=source;out.current_LowReturn_proof_binding={before,after:source,complete_repair_review:review,reason:\"One observed Core14 proof body repair, all interfaces and all dependency edges unchanged\",strict:\"PENDING\"};return out;}",
+  "hash_function": "function(raw){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),b=u(raw),h=u(\"blob \"+b.length+\"\\0\"),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(a),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length};}",
+  "input_pins": {
+    "source": {
+      "blob": "3018df810a05f5ce8be547841b4a20cb7e741184",
+      "sha256": "f43782b0f4f48d07c35adbc14221884695d45eb8d23870955d40a9195b0dbb72",
+      "bytes": 15956
+    },
+    "original_API": {
+      "blob": "4c3ba847273f0811a62fdc7161a43d36a179052a",
+      "sha256": "31f72646edf27633c7502bc786d0b23fc8201dd35c5fa6bde9c9715b9f57ed06",
+      "bytes": 1684535
+    },
+    "original_closure": {
+      "blob": "3f12477d8dd5cec1a274718918793e21bf1cfe50",
+      "sha256": "ef6a31bddfc614b93c129d11de83c1c01804f68ab3fbe321efb9da726336a8ea",
+      "bytes": 276239
+    },
+    "current_API": {
+      "blob": "695706222fd580585fa5770b5f182a17bdf893b2",
+      "sha256": "e13008d2cfe6d1ba360c071d63d5548db602311502372501cb11d76fed98dafd",
+      "bytes": 1680347
+    },
+    "current_closure": {
+      "blob": "c3c8f39140e04871cfdb42551ce4ee60546ac576",
+      "sha256": "19af4288401001d0416e612677bc1c89ea3d22e0e6901a4b5fc6ff1e5fc88f93",
+      "bytes": 276983
+    },
+    "metadata": {
+      "blob": "c32cbbc32f2b03744e0a0ece037212895cb97944",
+      "sha256": "415f1b58df266faa87cd26bb948a5ca8c2e57c1e7594660b5aa6ba679b9b6c48",
+      "bytes": 713464
+    },
+    "repair_API": {
+      "blob": "43583334a508bc1fe0a2c28cee57193a514c4780",
+      "sha256": "0dfa7f064322b6760c87d6da0a6d043577fec8f222a2110203e9e5fd1e65fdf9",
+      "bytes": 387088
+    },
+    "repair_review": {
+      "blob": "6fadf0ecdb79d12f0055966ac8f466809e25457e",
+      "sha256": "c7c6fe68f433c982ddb7a7849f669edeb96715171f2babe8ffac74db7c6256b6",
+      "bytes": 6686
+    },
+    "repair_source": {
+      "blob": "d3200fc1fea2c0ca59fbb3d8e0749a479959ea12",
+      "sha256": "4f0ed3a1c9fe9318aaafcbd24b105fe0eccea18b6af6248143112933ce395924",
+      "bytes": 12726
+    }
+  },
+  "review_input_adapter": {
+    "used_public_apis": [
+      {
+        "module": "P196.Actual196BSecondNongrowingRootOneLowFourStepMode",
+        "name": "actual_head_one_growing_predecessor"
+      },
+      {
+        "module": "P196.Actual196BSecondNongrowingRootOneLowReturnObstruction",
+        "name": "growing_minus_one_balance"
+      },
+      {
+        "module": "P196.Actual196BSecondNongrowingRootOneGrowingRestriction",
+        "name": "growing_source_balance"
+      },
+      {
+        "module": "P196.Direct196Overflow.ZeroGapASecondActual",
+        "name": "previous_columns"
+      },
+      {
+        "module": "P196.Agent104P620Witness.PrefixInverse",
+        "name": "OverflowTail.outer_carry"
+      },
+      {
+        "module": "P196.Agent104P620Witness.PrefixInverse",
+        "name": "overflowFirst_eq"
+      },
+      {
+        "module": "P196.Agent104P620Witness.ActualPrefix",
+        "name": "actual_overflowTail"
+      },
+      {
+        "module": "P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+        "name": "nongrowing_inverse_unique"
+      },
+      {
+        "module": "P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+        "name": "nine_zero_ports"
+      },
+      {
+        "module": "P196.Agent104P620Witness.ActualPrefix",
+        "name": "actual_noOverflow"
+      },
+      {
+        "module": "P196.Actual196BSecondNongrowingRootOneLowNineThirteenTransport",
+        "name": "actual_nine_thirteen_fifth_history"
+      },
+      {
+        "module": "P196.Actual196BSecondNongrowingRootOneLowSixthTwelve",
+        "name": "growing_plus_ten_balance"
+      }
+    ],
+    "printed_endpoints": [
+      "two_eight_nine_two_small_growing_impossible",
+      "two_eight_nine_nongrowing_source",
+      "two_eight_nine_forward_nongrowing",
+      "actual_two_eight_nine_fifth_predecessor",
+      "one_four_four_eleven_growing_source",
+      "actual_one_four_four_eleven_predecessor",
+      "actual_nine_thirteen_seventeen_four_step_history"
+    ],
+    "expected": {
+      "declarations": 13,
+      "private": 6,
+      "public": 7,
+      "closure": {
+        "nodes": 100,
+        "accepted": 86,
+        "pending": 14,
+        "project_edges": 166,
+        "Std_edges": 3
+      }
+    },
+    "reproduction": {
+      "results": {
+        "source": true,
+        "API": true,
+        "closure": true,
+        "audit": true,
+        "contract": true,
+        "original_audit": true
+      }
+    }
+  },
+  "expected_outputs": {
+    "data": {
+      "blob": "77149ed757c98d2498544239d7e1c0ab2e2fb9aa",
+      "sha256": "30a1ed465f5d4b8ca5ee7e45fd19c622e5f70da1d14adc4723468a951bcbb681",
+      "bytes": 96497
+    },
+    "supplement": {
+      "blob": "769bd5c6b1ddb1b4eda42e4acd9ec1235cab91c1",
+      "sha256": "7d10b79d039628a0deabd61a08e2f3ea06ddba4a69dbf47149e54622ab4e2f6a",
+      "bytes": 3636
+    },
+    "math": {
+      "blob": "185244f60a0d8c976089673002ac020b6be77c95",
+      "sha256": "2d341c13c1dab450791f2fabde46a02ece3c5b01659f953c4e44e4c2f71b9230",
+      "bytes": 3879
+    }
+  },
+  "reviewer_only_history": [
+    {
+      "initial": {
+        "blob": "d3decebb3e05d6c8dee839eba8251aeec88333e2",
+        "sha256": "7a5ebe0c6f14ca23cc45f406b74899caa6a6d117173d61eb5d5150379f9e05fb",
+        "bytes": 96582
+      },
+      "finding": "Same166 distinct project edges were serialized in traversal order rather than node order.",
+      "correction": "Compare complete edge multisets; retain original order in all candidate artifacts.",
+      "candidate_changes": 0
+    },
+    {
+      "initial": {
+        "blob": "81436f1200a07074713382bf5d6d140ca8cb192e",
+        "sha256": "a33c8a3b324f99e31a8cfed2780d5fe2ee0ef843e9d81b2e6cdc4e13af256105",
+        "bytes": 3891
+      },
+      "finding": "Six copied declaration offsets exclude the two appended formatting newlines.",
+      "correction": "Compare the exact original substring plus exactly two newline bytes to the complete copied body.",
+      "candidate_changes": 0
+    }
+  ],
+  "recovery": {
+    "blob": "5dc64f01f4d2a6d9938dfd1c0140aaf8a5765a48",
+    "sha256": "be1795d13459e639df1ea96bb9fad4e34e7b20186757fe40b828b050ffa25a81",
+    "bytes": 16730
+  },
+  "strict_admission": false
+}

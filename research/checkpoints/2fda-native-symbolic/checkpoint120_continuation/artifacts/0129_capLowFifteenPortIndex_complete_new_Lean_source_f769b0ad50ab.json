@@ -1,0 +1,555 @@
+import P196.Actual196BSecondNongrowingRootOneLowFourteenOneBits
+
+/-!
+Further necessary port restrictions in the surviving fifteen-headed actual row.
+The SAME nongrowing predecessor and its SAME growing predecessor are retained.
+All restrictions follow from public scalar carry identities and genuine ancestry.
+No suffix is truncated as an assumption, and no inverse enumeration is performed.
+This is a source candidate, with independent review and strict compilation pending.
+-/
+namespace Actual196BSecondNongrowingRootOneLowFifteenPortRestriction
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow
+open OverflowCarryNormalization SevenColumn Agent124.FastPred
+open Actual196BSecondNongrowingRootOneGrowingRestriction
+open Actual196BSecondNongrowingRootOneNongrowingUniqueness
+open Actual196BSecondNongrowingRootOneLowFifthZeroBranch
+open Actual196BSecondNongrowingRootOneLowFourteenOneHistory
+open Actual196BSecondNongrowingRootOneLowFourteenOneBits
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/- Seven local private utilities are exact attributed copies from the
+   LowFiveSixSixTransport and LowFifthFirstPort complete defining sources. -/
+private theorem nongrowing_uncons
+    {v x y : Nat} {p s : List Nat}
+    (h : NoOverflow (v :: p) s x y) :
+    ∃ a z r, s = a :: r ∧ a < 19 ∧ z < 2 ∧
+      SevenColumn.carry a z = y ∧
+      v = lowDigit a x + lowDigit a z ∧
+      NoOverflow p r (SevenColumn.carry a x) z := by
+  cases h with
+  | cons ha hz hy hv tail => exact ⟨_,_,_,rfl,ha,hz,hy,hv,tail⟩
+
+private theorem overflow_uncons
+    {v prev x y : Nat} {p s : List Nat}
+    (h : OverflowTail (v :: p) s prev x y) :
+    ∃ a z r, s = a :: r ∧ a < 19 ∧ z < 2 ∧
+      SevenColumn.carry prev z = y ∧
+      v = lowDigit a x + lowDigit prev z ∧
+      OverflowTail p r a (SevenColumn.carry a x) z := by
+  cases h with
+  | cons ha hz hy hv tail => exact ⟨_,_,_,rfl,ha,hz,hy,hv,tail⟩
+
+private theorem prefix_five (q : Nat → Nat) :
+    wordPrefix q 5 = [q 0,q 1,q 2,q 3,q 4] := by
+  rw [wordPrefix_eq_range_map]
+  rfl
+
+private theorem image_five
+    (q : Nat → Nat) (K L : Nat) (d : Nat → Nat)
+    (hL : 5 ≤ L)
+    (hcols : ∀ i, i < L → nextColumns q K i = columnSum d L i) :
+    wordPrefix (nextColumns q K) 5 = wordPrefix (columnSum d L) 5 := by
+  rw [prefix_five,prefix_five,hcols 0 (by omega),hcols 1 (by omega),
+    hcols 2 (by omega),hcols 3 (by omega),hcols 4 (by omega)]
+
+private theorem nongrowing_five
+    (q : Nat → Nat) (K : Nat) (p : List Nat)
+    (ha : Admissible K q) (hK : 5 ≤ K)
+    (ho : DecimalDigits.carry q K = 0)
+    (hp : wordPrefix (nextColumns q K) 5 = p) :
+    NoOverflow p (wordPrefix q 5) 0 0 := by
+  have h := actual_noOverflow q K 0 5 ha (by omega) ho
+  simp only [Nat.sub_zero] at h
+  rw [ho] at h
+  change NoOverflow (wordPrefix (nextColumns q K) 5) (wordPrefix q 5) 0 0 at h
+  rw [hp] at h
+  exact h
+
+private theorem growing_five_frame
+    (v a b c d : Nat) (hv1 : 1 ≤ v) (hv9 : v ≤ 9)
+    (q : Nat → Nat) (K : Nat)
+    (ha : Admissible K q) (hK : 5 ≤ K)
+    (ho : DecimalDigits.carry q K = 1)
+    (hp : wordPrefix (nextColumns q K) 5 = [v,a,b,c,d]) :
+    q 0 = v+9 ∧
+      OverflowTail [a,b,c,d] (segment q 1 4) (v+9) 1 1 := by
+  have htail := actual_overflowTail q K 1 4 ha (by decide) (by omega) ho
+  have hidx : K-1+1 = K := by omega
+  rw [Nat.sub_self,hidx,ho] at htail
+  change OverflowTail (segment (nextColumns q K) 1 4) (segment q 1 4)
+    (q 0) (SevenColumn.carry (q 0) 0) 1 at htail
+  have hhead := congrArg (fun w : List Nat => w.headD 0) hp
+  change nextColumns q K 0 = v at hhead
+  have hemit := folded_emission_overflow q K 0 ha.1 ho
+  have houter : v = 1 + SevenColumn.lowDigit (q 0) 0 := by
+    rw [← hhead]
+    simpa only [Nat.sub_zero,extended,Nat.lt_irrefl,if_false,ho,
+      DecimalDigits.carry,SevenColumn.lowDigit,Nat.add_comm] using hemit
+  have hq0 : q 0 < 19 := by
+    have hh := ha.2.2.1 0 ha.1
+    omega
+  obtain ⟨z,hz,hy⟩ := htail.outer_carry
+  obtain ⟨_hv,heq⟩ := overflowFirst_eq hq0 hz hy houter
+  have hzero : q 0 = v+9 := by
+    simpa only [overflowFirst,if_pos hv9] using heq.symm
+  have hport : SevenColumn.carry (v+9) 0 = 1 := by
+    simp only [SevenColumn.carry]
+    omega
+  have hrest := congrArg List.tail hp
+  change segment (nextColumns q K) 1 4 = [a,b,c,d] at hrest
+  rw [hrest,hzero,hport] at htail
+  exact ⟨hzero,htail⟩
+
+private theorem prefix_two (q : Nat → Nat) :
+    wordPrefix q 2 = [q 0,q 1] := by
+  rw [wordPrefix_eq_range_map]
+  rfl
+
+private theorem image_two
+    (q : Nat → Nat) (K L : Nat) (d : Nat → Nat)
+    (hL : 2 ≤ L)
+    (hcols : ∀ i, i < L → nextColumns q K i = columnSum d L i) :
+    wordPrefix (nextColumns q K) 2 = wordPrefix (columnSum d L) 2 := by
+  rw [prefix_two,prefix_two,hcols 0 (by omega),hcols 1 (by omega)]
+
+private theorem nongrowing_two
+    (q : Nat → Nat) (K : Nat) (p : List Nat)
+    (ha : Admissible K q) (hK : 2 ≤ K)
+    (ho : DecimalDigits.carry q K = 0)
+    (hp : wordPrefix (nextColumns q K) 2 = p) :
+    NoOverflow p (wordPrefix q 2) 0 0 := by
+  have h := actual_noOverflow q K 0 2 ha (by omega) ho
+  simp only [Nat.sub_zero] at h
+  rw [ho] at h
+  change NoOverflow (wordPrefix (nextColumns q K) 2) (wordPrefix q 2) 0 0 at h
+  rw [hp] at h
+  exact h
+
+/-- A positive compatible row headed by one has second output at most eleven. -/
+theorem one_large_impossible (v : Nat) (hv : 11 < v) (s : List Nat)
+    (h : LongCompatible [1,v] s) : False := by
+  cases h with
+  | noOverflow hpositive hno =>
+      cases hno with
+      | cons _ha _hz hy he _tail =>
+          simp only [SevenColumn.carry,SevenColumn.lowDigit] at hy he
+          omega
+  | overflow _hpositive ha he tail0 =>
+      obtain ⟨z,hz,hy⟩ := tail0.outer_carry
+      obtain ⟨_hbound,heq⟩ := overflowFirst_eq ha hz hy he
+      rw [← heq] at tail0
+      change OverflowTail [v] _ 10 1 1 at tail0
+      obtain ⟨a1,z1,_s1,_hs1,_ha1,hz1,hy1,hv1,_tail1⟩ := overflow_uncons tail0
+      have hb := growing_output_bounds 1 1 v a1 z1 (by decide) hz1 hy1 hv1
+      omega
+
+/-- The two-column obstruction applies at every positive actual time. -/
+theorem actual_one_large_impossible
+    (v t L : Nat) (d : Nat → Nat) (hv : 11 < v)
+    (ht : 0 < t) (hL : 3 ≤ L)
+    (hd : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 2 = [1,v]) : False := by
+  obtain ⟨e,K,he,hwidth,hcols⟩ :=
+    ZeroGapASecondActual.previous_columns t L d ht hd
+  have hmax : nextWidth (columnSum e K) K ≤ K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have hK : 2 ≤ K := by omega
+  have h := actual_longCompatible (columnSum e K) K 2
+    (canonical_admissible _ _ _ he) (by decide) hK
+  rw [image_two (columnSum e K) K L d (by omega) hcols,hp] at h
+  exact one_large_impossible v hv _ h
+
+private theorem seven_high_witness (a : Nat) (ha : a ≤ 1) :
+    NoOverflow [7,11+4*a] [3,15+2*a] 0 0 := by
+  have ha01 : a = 0 ∨ a = 1 := by omega
+  rcases ha01 with rfl | rfl
+  all_goals
+    refine NoOverflow.cons (z := 1)
+      (by decide) (by decide) (by decide) (by decide) ?_
+    exact NoOverflow.cons (z := 1)
+      (by decide) (by decide) (by decide) (by decide) (NoOverflow.nil _ _)
+
+private theorem three_high_witness (a : Nat) (ha : a ≤ 1) :
+    NoOverflow [3,15+2*a] [1,17+a] 0 0 := by
+  have ha01 : a = 0 ∨ a = 1 := by omega
+  rcases ha01 with rfl | rfl
+  all_goals
+    refine NoOverflow.cons (z := 1)
+      (by decide) (by decide) (by decide) (by decide) ?_
+    exact NoOverflow.cons (z := 1)
+      (by decide) (by decide) (by decide) (by decide) (NoOverflow.nil _ _)
+
+/-- The only nongrowing source of the high second output has a dead actual prefix. -/
+theorem actual_three_high_impossible
+    (a t L : Nat) (d : Nat → Nat) (ha : a ≤ 1)
+    (ht : 2 ≤ t) (hL : 3 ≤ L)
+    (hd : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 2 = [3,15+2*a]) : False := by
+  obtain ⟨e,K,he,hwidth,hcols⟩ :=
+    ZeroGapASecondActual.previous_columns t L d (by omega) hd
+  let q := columnSum e K
+  have hq : Admissible K q := canonical_admissible _ _ _ he
+  change nextWidth q K = L at hwidth
+  have hmax : nextWidth q K ≤ K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have hK : 2 ≤ K := by omega
+  have hip := (image_two q K L d (by omega) hcols).trans hp
+  have h0 := congrArg (fun s : List Nat => s.headD 0) hip
+  have h1 := congrArg (fun s : List Nat => s.getD 1 0) hip
+  change nextColumns q K 0 = 3 at h0
+  change nextColumns q K 1 = 15+2*a at h1
+  have ho := forward_large_second_nongrowing q K 3 (15+2*a) hq hK
+    (by decide) (by decide) (by omega) h0 h1
+  have hKeq : K = L := by simpa [nextWidth,ho] using hwidth
+  have hno := nongrowing_two q K [3,15+2*a] hq hK ho hip
+  have hsafe : ∀ v, v ∈ [3,15+2*a] → 1 ≤ v ∧ v ≤ 17 ∧ v ≠ 9 := by
+    intro v hv
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hv
+    rcases hv with rfl | rfl <;> omega
+  have hsource := interior_nongrowing_unique [3,15+2*a]
+    (wordPrefix q 2) [1,17+a] 0 0 hsafe
+    (by decide) (by decide) hno (three_high_witness a ha)
+  exact actual_one_large_impossible (17+a) (t-1) K e
+    (by omega) (by omega) (by omega) he hsource
+
+/-- Both binary high-second cases force the SAME actual predecessor to grow. -/
+theorem actual_seven_high_growing_previous
+    (a t L : Nat) (d : Nat → Nat) (ha : a ≤ 1)
+    (ht : 3 ≤ t) (hL : 3 ≤ L)
+    (hd : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 2 = [7,11+4*a]) :
+    ∃ e K, Canonical (orbit 196 (t-1)) e K ∧
+      K+1 = L ∧ nextWidth (columnSum e K) K = L ∧
+      (∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i) ∧
+      DecimalDigits.carry (columnSum e K) K = 1 := by
+  obtain ⟨e,K,he,hwidth,hcols⟩ :=
+    ZeroGapASecondActual.previous_columns t L d (by omega) hd
+  let q := columnSum e K
+  have hq : Admissible K q := canonical_admissible _ _ _ he
+  change nextWidth q K = L at hwidth
+  have hmax : nextWidth q K ≤ K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have hK : 2 ≤ K := by omega
+  have hip := (image_two q K L d (by omega) hcols).trans hp
+  have ho : DecimalDigits.carry q K = 1 := by
+    by_cases hn : DecimalDigits.carry q K = 0
+    · have hKeq : K = L := by simpa [nextWidth,hn] using hwidth
+      have hno := nongrowing_two q K [7,11+4*a] hq hK hn hip
+      have hsafe : ∀ v, v ∈ [7,11+4*a] → 1 ≤ v ∧ v ≤ 17 ∧ v ≠ 9 := by
+        intro v hv
+        simp only [List.mem_cons,List.not_mem_nil,or_false] at hv
+        rcases hv with rfl | rfl <;> omega
+      have hsource := interior_nongrowing_unique [7,11+4*a]
+        (wordPrefix q 2) [3,15+2*a] 0 0 hsafe
+        (by decide) (by decide) hno (seven_high_witness a ha)
+      exact False.elim (actual_three_high_impossible a (t-1) K e
+        ha (by omega) (by omega) he hsource)
+    · have hc := DecimalDigits.carry_bounded q K hq.2.2.1 K (Nat.le_refl K)
+      omega
+  have hKeq : K+1 = L := by simpa [nextWidth,ho] using hwidth
+  exact ⟨e,K,he,hKeq,hwidth,hcols,ho⟩
+
+/-- The exact nongrowing row retains all four original binary ports. -/
+theorem fifteen_binary_nongrowing_source
+    (a b c z : Nat) (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1) (hz : z ≤ 1)
+    (s : List Nat)
+    (h : NoOverflow [15,2+9*a,3+9*b,2+9*c,2+9*z] s 0 0) :
+    s = [7,11+4*a,1+10*a+4*b,
+      10*b+(2+9*c-a)/2,
+      10*((2+9*c-a)%2)+(2+9*z-b)/2] := by
+  obtain ⟨a0,z0,_s1,hs0,ha0,hz0,hy0,hv0,tail0⟩ := nongrowing_uncons h
+  obtain ⟨heq0,hport0,hlow0⟩ := nongrowing_inverse_unique 15 a0 0 0 z0
+    (by decide) (by decide) (by decide) ha0 (by decide) hz0 hy0 hv0
+  have heq0' : a0 = 7 := by simpa using heq0
+  have hport0' : z0 = 1 := by simpa using hport0
+  rw [hlow0,hport0'] at tail0
+  obtain ⟨a1,z1,_s2,hs1,ha1,hz1,hy1,hv1,tail1⟩ := nongrowing_uncons tail0
+  obtain ⟨heq1,hport1,hlow1⟩ := nongrowing_inverse_unique (2+9*a) a1 0 1 z1
+    (by omega) (by omega) (by omega) ha1 (by decide) hz1 hy1 hv1
+  have heq1' : a1 = 11+4*a := by omega
+  have hport1' : z1 = a := by omega
+  rw [hlow1,hport1'] at tail1
+  obtain ⟨a2,z2,_s3,hs2,ha2,hz2,hy2,hv2,tail2⟩ := nongrowing_uncons tail1
+  obtain ⟨heq2,hport2,hlow2⟩ := nongrowing_inverse_unique (3+9*b) a2 1 a z2
+    (by omega) (by omega) (by omega) ha2 (by decide) hz2 hy2 hv2
+  have heq2' : a2 = 1+10*a+4*b := by omega
+  have hport2' : z2 = b := by omega
+  rw [hlow2,hport2'] at tail2
+  obtain ⟨a3,z3,_s4,hs3,ha3,hz3,hy3,hv3,tail3⟩ := nongrowing_uncons tail2
+  obtain ⟨heq3,hport3,hlow3⟩ := nongrowing_inverse_unique (2+9*c) a3 a b z3
+    (by omega) (by omega) (by omega) ha3 (by omega) hz3 hy3 hv3
+  rw [hlow3,hport3] at tail3
+  obtain ⟨a4,z4,_s5,hs4,ha4,hz4,hy4,hv4,tail4⟩ := nongrowing_uncons tail3
+  obtain ⟨heq4,_hport4,_hlow4⟩ :=
+    nongrowing_inverse_unique (2+9*z) a4 b ((2+9*c-a)%2) z4
+      (by omega) (by omega) (by omega) ha4 (by omega) hz4 hy4 hv4
+  cases tail4
+  rw [hs0,hs1,hs2,hs3,hs4,heq0',heq1',heq2',heq3,heq4]
+
+/-- Head fifteen forces the SAME actual predecessor to be nongrowing. -/
+theorem actual_fifteen_binary_previous
+    (a b c z t L : Nat) (d : Nat → Nat)
+    (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1) (hz : z ≤ 1)
+    (ht : 0 < t) (hL : 5 ≤ L)
+    (hd : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 5 = [15,2+9*a,3+9*b,2+9*c,2+9*z]) :
+    ∃ e K, Canonical (orbit 196 (t-1)) e K ∧
+      K = L ∧ nextWidth (columnSum e K) K = L ∧
+      (∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i) ∧
+      DecimalDigits.carry (columnSum e K) K = 0 ∧
+      wordPrefix (columnSum e K) 5 =
+        [7,11+4*a,1+10*a+4*b,
+          10*b+(2+9*c-a)/2,
+          10*((2+9*c-a)%2)+(2+9*z-b)/2] := by
+  obtain ⟨e,K,he,hwidth,hcols⟩ :=
+    ZeroGapASecondActual.previous_columns t L d ht hd
+  let q := columnSum e K
+  have hq : Admissible K q := canonical_admissible _ _ _ he
+  change nextWidth q K = L at hwidth
+  have hip := (image_five q K L d hL hcols).trans hp
+  have hhead := congrArg (fun s : List Nat => s.headD 0) hip
+  change nextColumns q K 0 = 15 at hhead
+  have ho := forward_head_gt_ten_nongrowing q K hq (by omega)
+  have hKeq : K = L := by simpa [nextWidth,ho] using hwidth
+  have hno := nongrowing_five q K _ hq (by omega) ho hip
+  have hsource := fifteen_binary_nongrowing_source a b c z ha hb hc hz _ hno
+  exact ⟨e,K,he,hKeq,hwidth,hcols,ho,hsource⟩
+
+/-- The later genuine growing row restricts the original four ports. -/
+theorem fifteen_binary_tail_restriction
+    (a b c z : Nat) (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1) (hz : z ≤ 1)
+    (s : List Nat)
+    (h : OverflowTail
+      [11+4*a,1+10*a+4*b,10*b+(2+9*c-a)/2,
+        10*((2+9*c-a)%2)+(2+9*z-b)/2] s 16 1 1) :
+    (a = 0 ∧ b = 1 ∧ c = 0) ∨
+    (a = 1 ∧ b = 0 ∧ c = 1) ∨
+    (a = 1 ∧ b = 1 ∧ c = 0 ∧ z = 0) := by
+  have ha01 : a = 0 ∨ a = 1 := by omega
+  rcases ha01 with rfl | rfl
+  · obtain ⟨a1,z1,_s1,_hs1,ha1,hz1,hy1,hv1,tail1⟩ := overflow_uncons h
+    obtain ⟨r1,hr1,hrev1⟩ := tail1.outer_carry
+    obtain ⟨heq1,hlow1⟩ := growing_source_balance 7 4 1 a1 z1 r1
+      (by decide) (by decide) (by decide) ha1 hz1 hr1 hy1 hv1 hrev1
+    rw [hlow1,heq1] at tail1
+    obtain ⟨a2,z2,_s2,_hs2,ha2,hz2,hy2,hv2,tail2⟩ := overflow_uncons tail1
+    have hbound2 := growing_output_bounds 4 z1 (1+4*b) a2 z2 hz1 hz2 hy2 hv2
+    have hb1 : b = 1 := by omega
+    have hv2' : 5 = lowDigit a2 z1 + lowDigit (4+9*z1) z2 := by
+      simpa only [hb1] using hv2
+    obtain ⟨r2,hr2,hrev2⟩ := tail2.outer_carry
+    obtain ⟨heq2,hlow2⟩ := growing_source_balance 4 1 z1 a2 z2 r2
+      (by decide) (by decide) hz1 ha2 hz2 hr2 hy2 hv2' hrev2
+    rw [hlow2,heq2] at tail2
+    obtain ⟨a3,z3,_s3,_hs3,_ha3,hz3,hy3,hv3,_tail3⟩ := overflow_uncons tail2
+    have hbound3 := growing_output_bounds 1 z2 (10*b+(2+9*c-0)/2)
+      a3 z3 hz2 hz3 hy3 hv3
+    have hc0 : c = 0 := by omega
+    exact Or.inl ⟨rfl,hb1,hc0⟩
+  · obtain ⟨a1,z1,_s1,_hs1,ha1,hz1,hy1,hv1,tail1⟩ := overflow_uncons h
+    obtain ⟨r1,hr1,hrev1⟩ := tail1.outer_carry
+    obtain ⟨heq1,hlow1⟩ := growing_source_balance 7 8 1 a1 z1 r1
+      (by decide) (by decide) (by decide) ha1 hz1 hr1 hy1 hv1 hrev1
+    rw [hlow1,heq1] at tail1
+    have hb01 : b = 0 ∨ b = 1 := by omega
+    rcases hb01 with rfl | rfl
+    · obtain ⟨a2,z2,_s2,_hs2,ha2,hz2,hy2,hv2,tail2⟩ := overflow_uncons tail1
+      obtain ⟨r2,hr2,hrev2⟩ := tail2.outer_carry
+      obtain ⟨heq2,hlow2⟩ := growing_source_balance 8 3 z1 a2 z2 r2
+        (by decide) (by decide) hz1 ha2 hz2 hr2 hy2 hv2 hrev2
+      rw [hlow2,heq2] at tail2
+      obtain ⟨a3,z3,_s3,_hs3,_ha3,hz3,hy3,hv3,_tail3⟩ := overflow_uncons tail2
+      have hbound3 := growing_output_bounds 3 z2 (10*0+(2+9*c-1)/2)
+        a3 z3 hz2 hz3 hy3 hv3
+      have hc1 : c = 1 := by omega
+      exact Or.inr (Or.inl ⟨rfl,rfl,hc1⟩)
+    · obtain ⟨a2,z2,_s2,_hs2,ha2,hz2,hy2,hv2,tail2⟩ := overflow_uncons tail1
+      obtain ⟨r2,hr2,hrev2⟩ := tail2.outer_carry
+      obtain ⟨heq2,hlow2⟩ := growing_source_balance 8 7 z1 a2 z2 r2
+        (by decide) (by decide) hz1 ha2 hz2 hr2 hy2 hv2 hrev2
+      rw [hlow2,heq2] at tail2
+      obtain ⟨a3,z3,_s3,_hs3,ha3,hz3,hy3,hv3,tail3⟩ := overflow_uncons tail2
+      have hc0 : c = 0 := by
+        by_cases hzero : c = 0
+        · exact hzero
+        · have hc1 : c = 1 := by omega
+          have hv3' : 15 = lowDigit a3 z2 + lowDigit (7+9*z2) z3 := by
+            simpa only [hc1] using hv3
+          obtain ⟨r3,hr3,hrev3⟩ := tail3.outer_carry
+          obtain ⟨heq3,hlow3⟩ := growing_source_balance 7 8 z2 a3 z3 r3
+            (by decide) (by decide) hz2 ha3 hz3 hr3 hy3 hv3' hrev3
+          rw [hlow3,heq3] at tail3
+          obtain ⟨a4,z4,_s4,_hs4,_ha4,hz4,hy4,hv4,_tail4⟩ := overflow_uncons tail3
+          have hbound4 := growing_output_bounds 8 z3
+            (10*((2+9*c-1)%2)+(2+9*z-1)/2) a4 z4 hz3 hz4 hy4 hv4
+          omega
+      have hv3' : 10 = lowDigit a3 z2 + lowDigit (7+9*z2) z3 := by
+        simpa only [hc0] using hv3
+      obtain ⟨r3,hr3,hrev3⟩ := tail3.outer_carry
+      obtain ⟨heq3,hlow3⟩ := growing_source_balance 7 3 z2 a3 z3 r3
+        (by decide) (by decide) hz2 ha3 hz3 hr3 hy3 hv3' hrev3
+      rw [hlow3,heq3] at tail3
+      obtain ⟨a4,z4,_s4,_hs4,_ha4,hz4,hy4,hv4,_tail4⟩ := overflow_uncons tail3
+      have hbound4 := growing_output_bounds 3 z3
+        (10*((2+9*c-1)%2)+(2+9*z-1)/2) a4 z4 hz3 hz4 hy4 hv4
+      have hz0 : z = 0 := by omega
+      exact Or.inr (Or.inr ⟨rfl,rfl,hc0,hz0⟩)
+
+/-- Two SAME genuine rows impose the conditional port restrictions. -/
+theorem actual_fifteen_binary_history
+    (a b c z t L : Nat) (d : Nat → Nat)
+    (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1) (hz : z ≤ 1)
+    (ht : 4 ≤ t) (hL : 6 ≤ L)
+    (hd : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 5 = [15,2+9*a,3+9*b,2+9*c,2+9*z]) :
+    ∃ e K, Canonical (orbit 196 (t-1)) e K ∧
+      K = L ∧ nextWidth (columnSum e K) K = L ∧
+      (∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i) ∧
+      DecimalDigits.carry (columnSum e K) K = 0 ∧
+      wordPrefix (columnSum e K) 5 =
+        [7,11+4*a,1+10*a+4*b,
+          10*b+(2+9*c-a)/2,
+          10*((2+9*c-a)%2)+(2+9*z-b)/2] ∧
+      ∃ f H, Canonical (orbit 196 (t-2)) f H ∧
+        H+1 = K ∧ nextWidth (columnSum f H) H = K ∧
+        (∀ i, i < K → nextColumns (columnSum f H) H i = columnSum e K i) ∧
+        DecimalDigits.carry (columnSum f H) H = 1 ∧
+        columnSum f H 0 = 16 ∧
+        ((a = 0 ∧ b = 1 ∧ c = 0) ∨
+         (a = 1 ∧ b = 0 ∧ c = 1) ∨
+         (a = 1 ∧ b = 1 ∧ c = 0 ∧ z = 0)) := by
+  obtain ⟨e,K,he,hKeq,hewidth,hecols,heo,heprefix⟩ :=
+    actual_fifteen_binary_previous a b c z t L d
+      ha hb hc hz (by omega) (by omega) hd hp
+  have htwo := congrArg (List.take 2) heprefix
+  change wordPrefix (columnSum e K) 2 = [7,11+4*a] at htwo
+  obtain ⟨f,H,hf,hHeq,hfwidth,hfcols,hfo⟩ :=
+    actual_seven_high_growing_previous a (t-1) K e
+      ha (by omega) (by omega) he htwo
+  have hftime : (t-1)-1 = t-2 := by omega
+  have hf' : Canonical (orbit 196 (t-2)) f H := by
+    simpa only [hftime] using hf
+  have hip := (image_five (columnSum f H) H K e (by omega) hfcols).trans heprefix
+  obtain ⟨hhead,htail⟩ := growing_five_frame
+    7 (11+4*a) (1+10*a+4*b) (10*b+(2+9*c-a)/2)
+      (10*((2+9*c-a)%2)+(2+9*z-b)/2)
+    (by decide) (by decide) (columnSum f H) H
+    (canonical_admissible _ _ _ hf') (by omega) hfo hip
+  have hports := fifteen_binary_tail_restriction a b c z ha hb hc hz _ htail
+  exact ⟨e,K,he,hKeq,hewidth,hecols,heo,heprefix,
+    f,H,hf',hHeq,hfwidth,hfcols,hfo,hhead,hports⟩
+
+/-- Reflection removes the otherwise lowest width in the parent hypothesis. -/
+theorem actual_fourteen_one_width_eight
+    (t L : Nat) (d : Nat → Nat) (hL : 7 ≤ L)
+    (hd : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 5 = [14,1,14,9,0]) : 8 ≤ L := by
+  have ha := canonical_admissible _ _ _ hd
+  have h2 := congrArg (fun s : List Nat => s.getD 2 0) hp
+  have h4 := congrArg (fun s : List Nat => s.getD 4 0) hp
+  change columnSum d L 2 = 14 at h2
+  change columnSum d L 4 = 0 at h4
+  by_cases h8 : 8 ≤ L
+  · exact h8
+  · have h7 : L = 7 := by omega
+    have hsym := ha.2.2.2.1 2 (by omega)
+    have hidx : L-1-2 = 4 := by omega
+    rw [hidx] at hsym
+    omega
+
+/-- Seven SAME actual rows retain all links and the new conditional port bounds. -/
+theorem actual_fourteen_one_seven_step_restriction
+    (t L : Nat) (d : Nat → Nat) (ht : 9 ≤ t) (hL : 7 ≤ L)
+    (hd : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 5 = [14,1,14,9,0]) :
+    ∃ e K, Canonical (orbit 196 (t-1)) e K ∧
+      K = L ∧ nextWidth (columnSum e K) K = L ∧
+      (∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i) ∧
+      DecimalDigits.carry (columnSum e K) K = 0 ∧
+      wordPrefix (columnSum e K) 5 = [7,0,17,4,0] ∧
+      ∃ f J, Canonical (orbit 196 (t-2)) f J ∧
+        J = K ∧ nextWidth (columnSum f J) J = K ∧
+        (∀ i, i < K → nextColumns (columnSum f J) J i = columnSum e K i) ∧
+        DecimalDigits.carry (columnSum f J) J = 0 ∧
+        wordPrefix (columnSum f J) 5 = [3,10,8,2,0] ∧
+        ∃ g H, Canonical (orbit 196 (t-3)) g H ∧
+          H+1 = J ∧ nextWidth (columnSum g H) H = J ∧
+          (∀ i, i < J → nextColumns (columnSum g H) H i = columnSum f J i) ∧
+          DecimalDigits.carry (columnSum g H) H = 1 ∧
+          wordPrefix (columnSum g H) 5 = [12,16,10,10,9] ∧
+          ∃ h N, Canonical (orbit 196 (t-4)) h N ∧
+            N = H ∧ nextWidth (columnSum h N) N = H ∧
+            (∀ i, i < H → nextColumns (columnSum h N) N i = columnSum g H i) ∧
+            DecimalDigits.carry (columnSum h N) N = 0 ∧
+            wordPrefix (columnSum h N) 5 = [6,8,5,5,4] ∧
+            ∃ j M, Canonical (orbit 196 (t-5)) j M ∧
+              M+1 = N ∧ nextWidth (columnSum j M) M = N ∧
+              (∀ i, i < N → nextColumns (columnSum j M) M i = columnSum h N i) ∧
+              DecimalDigits.carry (columnSum j M) M = 1 ∧
+              ∃ a b c z, a ≤ 1 ∧ b ≤ 1 ∧ c ≤ 1 ∧ z ≤ 1 ∧
+                wordPrefix (columnSum j M) 5 =
+                  [15,2+9*a,3+9*b,2+9*c,2+9*z] ∧
+                ∃ k P, Canonical (orbit 196 (t-6)) k P ∧
+                  P = M ∧ nextWidth (columnSum k P) P = M ∧
+                  (∀ i, i < M → nextColumns (columnSum k P) P i = columnSum j M i) ∧
+                  DecimalDigits.carry (columnSum k P) P = 0 ∧
+                  wordPrefix (columnSum k P) 5 =
+                    [7,11+4*a,1+10*a+4*b,
+                      10*b+(2+9*c-a)/2,
+                      10*((2+9*c-a)%2)+(2+9*z-b)/2] ∧
+                  ∃ l Q, Canonical (orbit 196 (t-7)) l Q ∧
+                    Q+1 = P ∧ nextWidth (columnSum l Q) Q = P ∧
+                    (∀ i, i < P → nextColumns (columnSum l Q) Q i = columnSum k P i) ∧
+                    DecimalDigits.carry (columnSum l Q) Q = 1 ∧
+                    columnSum l Q 0 = 16 ∧
+                    ((a = 0 ∧ b = 1 ∧ c = 0) ∨
+                     (a = 1 ∧ b = 0 ∧ c = 1) ∨
+                     (a = 1 ∧ b = 1 ∧ c = 0 ∧ z = 0)) := by
+  have hL8 := actual_fourteen_one_width_eight t L d hL hd hp
+  obtain ⟨e,K,he,hKeq,hewidth,hecols,heo,heprefix,
+      f,J,hf,hJeq,hfwidth,hfcols,hfo,hfprefix,
+      g,H,hg,hHeq,hgwidth,hgcols,hgo,hgprefix,
+      h,N,hh,hNeq,hhwidth,hhcols,hho,hhprefix,
+      j,M,hj,hMeq,hjwidth,hjcols,hjo,
+      a,b,c,z,ha,hb,hc,hz,hjprefix⟩ :=
+    actual_fourteen_one_five_step_history t L d (by omega) hL hd hp
+  obtain ⟨k,P,hk,hPeq,hkwidth,hkcols,hko,hkprefix,
+      l,Q,hl,hQeq,hlwidth,hlcols,hlo,hlhead,hports⟩ :=
+    actual_fifteen_binary_history a b c z (t-5) M j
+      ha hb hc hz (by omega) (by omega) hj hjprefix
+  have hktime : (t-5)-1 = t-6 := by omega
+  have hk' : Canonical (orbit 196 (t-6)) k P := by
+    simpa only [hktime] using hk
+  have hltime : (t-5)-2 = t-7 := by omega
+  have hl' : Canonical (orbit 196 (t-7)) l Q := by
+    simpa only [hltime] using hl
+  exact ⟨e,K,he,hKeq,hewidth,hecols,heo,heprefix,
+    f,J,hf,hJeq,hfwidth,hfcols,hfo,hfprefix,
+    g,H,hg,hHeq,hgwidth,hgcols,hgo,hgprefix,
+    h,N,hh,hNeq,hhwidth,hhcols,hho,hhprefix,
+    j,M,hj,hMeq,hjwidth,hjcols,hjo,
+    a,b,c,z,ha,hb,hc,hz,hjprefix,
+    k,P,hk',hPeq,hkwidth,hkcols,hko,hkprefix,
+    l,Q,hl',hQeq,hlwidth,hlcols,hlo,hlhead,hports⟩
+
+#print axioms one_large_impossible
+#print axioms actual_one_large_impossible
+#print axioms actual_three_high_impossible
+#print axioms actual_seven_high_growing_previous
+#print axioms fifteen_binary_nongrowing_source
+#print axioms actual_fifteen_binary_previous
+#print axioms fifteen_binary_tail_restriction
+#print axioms actual_fifteen_binary_history
+#print axioms actual_fourteen_one_width_eight
+#print axioms actual_fourteen_one_seven_step_restriction
+
+end Actual196BSecondNongrowingRootOneLowFifteenPortRestriction
