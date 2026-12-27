@@ -100,7 +100,7 @@ function verifyMirror23Packet(files,H) {
   check("generic_primary_source",fpEq(get("reference/GenericMirrorTail.lean.txt"),rec.source));
   check("generic_existing_object",rec.object.bytes===610800&&rec.object.sha256==="b81e46d8a86a5f819284d046a85ee109abddd45747ecff86084ce632408ef811");
   const gn="growing_nine_mirror_boundary_forces_high_output_cut",gs=get("reference/GenericMirrorTail.lean.txt"),gstart=gs.indexOf("theorem "+gn),gend=gs.indexOf(" := by",gstart);
-  check("generic_full_public_type",gs.slice(gstart+("theorem "+gn).length,gend)===rec.full_public_type);
+  check("generic_full_public_type",gs.slice(gstart+("theorem "+gn).length,gend)===rec.original_acceptance.full_public_type);
   check("generic_in_parent_graph",eq(priorGraph.graph[genericModule],["P196.Foundations.LychrelDigitSums"]));
   check("additive_full_graph",eq(graph.graph,{...priorGraph.graph,[types.module]:[parent.module]}));
   check("graph_counts",Object.keys(graph.graph).length===67&&Object.values(graph.graph).reduce((n,a)=>n+a.filter(x=>x.startsWith("P196.")).length,0)===104&&Object.values(graph.graph).reduce((n,a)=>n+a.filter(x=>!x.startsWith("P196.")).length,0)===5);
