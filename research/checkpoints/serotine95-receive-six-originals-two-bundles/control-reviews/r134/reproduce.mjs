@@ -1,0 +1,16 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url)),read=p=>fs.readFileSync(path.join(here,p),"utf8");
+const D=Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=Function("D",read("hash_text.js")+"\nreturn hashText;")(D),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const manifest=JSON.parse(read("INPUT_MANIFEST.json"));
+const raw=manifest.parts.map(x=>{const t=read(x.path);if(!eq(H(t),x.pin))throw Error("Input part pin "+x.path);return t;}).join("");
+if(!eq(H(raw),manifest.whole_pin))throw Error("Complete review input pin");
+const I=JSON.parse(raw),report=JSON.parse(read("CONTROL_REVIEW.json"));
+const checks=Function(read("check_current.js")+"\nreturn reviewReceiver6;")()(I,H);
+const boundaries=Function(read("check_boundaries.js")+"\nreturn independentReceiver6Boundaries;")()(I);
+const contract=Function(read("check_contract.js")+"\nreturn checkReportContract;")()(report,I,H);
+for(const [name,result]of [["CHECKS.json",checks],["BOUNDARY_MODELS.json",boundaries],["CONTRACT_CHECKS.json",contract]])if(result.checks_failed||!eq(result,JSON.parse(read(name))))throw Error("Current review reproduction "+name);
+if(report.checks_passed!==checks.checks_passed+boundaries.checks_passed)throw Error("Report counters");
+process.stdout.write(JSON.stringify({status:"PASS",source_commit:I.source_commit,current_source_checks:checks.checks_passed,current_boundary_models:boundaries.checks_passed,current_report_checks:report.checks_passed,contract_checks:contract.checks_passed,checks_failed:0,input_pin:H(raw),report_pin:H(read("CONTROL_REVIEW.json")),external_processes:0,original_requests:0,native_processes:0,ref_mutations:0})+"\n");

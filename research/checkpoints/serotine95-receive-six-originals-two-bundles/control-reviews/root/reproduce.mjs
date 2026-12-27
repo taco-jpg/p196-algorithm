@@ -1,0 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import {fileURLToPath} from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const H=text=>{const b=Buffer.from(text,"utf8");return {bytes:b.length,sha256:crypto.createHash("sha256").update(b).digest("hex"),git_blob:crypto.createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex")};};
+const manifest=JSON.parse(fs.readFileSync(path.join(root,"INPUT_MANIFEST.json"),"utf8"));
+const text=manifest.parts.map(p=>{const s=fs.readFileSync(path.join(root,p.path),"utf8"),h=H(s);if(h.bytes!==p.bytes||h.sha256!==p.sha256||h.git_blob!==p.git_blob)throw Error("Part mismatch");return s;}).join("");
+if(JSON.stringify(H(text))!==JSON.stringify(manifest.whole_pin))throw Error("Input mismatch");
+const result=new Function("I","H",fs.readFileSync(path.join(root,"check_receiver.js"),"utf8")+";return combinedReceiverReview(I,H);")(JSON.parse(text),H);
+const expected=JSON.parse(fs.readFileSync(path.join(root,"CONTROL_REVIEW.json"),"utf8"));
+if(JSON.stringify(result)!==JSON.stringify(expected))throw Error("Review mismatch");
+process.stdout.write(JSON.stringify({status:result.status,checks:result.checks_passed,failed:result.checks_failed})+"\n");
