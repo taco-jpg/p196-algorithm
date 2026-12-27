@@ -1,0 +1,20 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const read=p=>fs.readFileSync(path.join(here,p),"utf8");
+const D=Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=Function("D",read("hash_text.js")+"\nreturn hashText;")(D);
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const manifest=JSON.parse(read("AUTHOR_INPUTS_MANIFEST.json"));
+const text=manifest.parts.map(p=>{const t=read(p.path);if(!eq(H(t),p.pin))throw Error("Input part mismatch "+p.path);return t;}).join("");
+if(!eq(H(text),manifest.whole_pin))throw Error("Complete input mismatch");
+const I=JSON.parse(text);
+const B=Function(read("build_receiver.js")+"\nreturn buildSixReceiver;")()(I,H);
+const outputs=JSON.parse(read("GENERATED_OUTPUTS.json"));
+if(!eq(Object.keys(B.files).sort(),outputs.outputs.map(p=>p.path).sort()))throw Error("Generated file set differs");
+for(const row of outputs.outputs){if(!eq(H(B.files[row.path]),row.pin)||B.files[row.path]!==read(row.path))throw Error("Generated complete body differs "+row.path);}
+const report=Function(read("check_receiver.js")+"\nreturn checkSixReceiver;")()(I,B,H);
+const models=Function(read("check_models.js")+"\nreturn receiverBoundaryModels;")()(B);
+if(report.checks_failed||models.checks_failed||!eq(report,JSON.parse(read("AUTHOR_CHECKS.json")))||!eq(models,JSON.parse(read("BOUNDARY_MODELS.json"))))throw Error("Returned static reports differ");
+process.stdout.write(JSON.stringify({source_checks_passed:report.checks_passed,source_checks_failed:report.checks_failed,boundary_models_passed:models.checks_passed,boundary_models_failed:models.checks_failed,generated_files:outputs.outputs.length,whole_input_pin:H(text),receiver_pin:H(B.files["receive_originals.py"]),validator_pin:H(B.files["validate_originals.py"]),workflow_pin:H(B.files["workflow_candidate.yml.txt"]),prepared_plan_pin:H(B.files["RECEIVE_PLAN.json"]),original_requests:0,native_processes:0,ref_mutations:0})+"\n");
