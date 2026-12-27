@@ -1,0 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const manifestText=read("REVIEW_FILE_MANIFEST.json");
+const manifest=JSON.parse(manifestText);
+const files={"REVIEW_FILE_MANIFEST.json":manifestText};
+for(const item of manifest.files)files[item.path]=read(item.path);
+const run=Function("return ("+files["reproduce_review.js"]+")")();
+process.stdout.write(JSON.stringify(run(files))+"\n");
