@@ -1,0 +1,134 @@
+{
+  "schema": "P196_ROOT_CORE12_COMPLETE_SOURCECUT_HELPERS_V1",
+  "reviewer": "/root",
+  "review_function": "function(){\n const I=load(\"core12CurrentSourceCutIntake\"),S=load(\"core12CurrentSourceSelection\"),C=load(\"core12CurrentSourceCut\"),F=load(\"core12CurrentSourceContracts\"),D=load(\"core12CurrentSourceCutDelta\"),inputs=load(\"core12RootSourceCutInputs\"),M=load(\"core12Fixed174Metadata\"),intent=load(\"core12SelectionIntent\"),H=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\"),J=JSON.stringify,id=p=>({blob:p.blob,sha256:p.sha256,bytes:p.bytes}),rows=[],compact=x=>J(x)?.length>1000?H(J(x)):x,eq=(label,a,b)=>rows.push({label,pass:J(a)===J(b),actual:compact(a),expected:compact(b)}),order=intent.target_order,amends=load(\"core12PendingCarryNormalizationIndependentIntake\"),overrides=Object.fromEntries(amends.sources.map(x=>[x.module,x.current]));\n function verified(x,path){if(Array.isArray(x)){x.forEach((v,i)=>verified(v,path+\"/\"+i));return;}if(x&&typeof x===\"object\"){if(typeof x.raw===\"string\"&&x.pin?.blob){eq(\"whole input UTF8 \"+path,H(x.raw),id(x.pin));return;}for(const[k,v]of Object.entries(x))if(k!==\"obj\")verified(v,path+\"/\"+k);}}\n verified(inputs,\"inputs\");\n for(const [k,p]of [[\"registry\",load(\"core12Fixed174RegistryPins\")],[\"metadata\",load(\"core12Fixed174MetadataPins\")],[\"intent\",load(\"core12SelectionIntentPins\")],[\"union_review\",load(\"core12RootUnionReviewPins\")],[\"admission\",load(\"core11RootOriginalAdmissionPins\")],[\"normalization_review\",amends.review]])eq(\"independent full authority \"+k,id(inputs[k].pin),id(p));\n eq(\"whole current target order\",S.target_order,order);eq(\"cut same order\",C.target_order,order);eq(\"intake same order\",I.target_order,order);eq(\"all complete raw source rows\",F.sources.map(x=>x.module),order);eq(\"literal target map order\",Object.keys(S.targets),order);\n let bytes=0,prints=0;\n const strip=s=>s.replace(/\\/-[\\s\\S]*?-\\//g,\"\").replace(/--[^\\n]*/g,\"\");\n for(const r of F.sources){const n=r.module,t=S.targets[n],chosen=intent.targets.find(x=>x.module===n),p=overrides[n]||id(chosen.source),raw=r.raw,code=strip(raw);bytes+=r.pin.bytes;prints+=t.endpoints.length;\n  eq(\"exact current source \"+n,H(raw),id(p));eq(\"source row pin \"+n,id(r.pin),id(p));eq(\"same source text in authority \"+n,raw,inputs.sources[n].raw);eq(\"current selected source \"+n,{blob:t.source_blob,sha256:t.source_sha256,bytes:t.source_bytes},id(p));eq(\"whole cut target \"+n,C.targets[n],t);\n  const imports=[...code.matchAll(/^import\\s+(.+)$/gm)].flatMap(m=>m[1].trim().split(/\\s+/)),ns=[...code.matchAll(/^namespace (\\S+)$/gm)].map(m=>m[1]),options=[...code.matchAll(/^set_option .+$/gm)].map(m=>m[0]),lits=[...code.matchAll(/^#print axioms (\\S+)$/gm)].map(m=>m[1]);\n  const contract={module:n,source:{...id(p),mode:292},imports,namespace:ns[0],namespace_declarations:ns,resource_options:options,printed_endpoint_literals:lits,endpoints:lits.map(x=>ns[0]+\".\"+x)};\n  eq(\"complete raw-derived contract \"+n,r.contract,contract);eq(\"whole selection contract \"+n,S.contracts[n],contract);eq(\"whole graph pending node \"+n,C.global_graph.nodes.find(x=>x.module===n),{module:n,kind:\"NEW_REVIEWED_SOURCE_STRICT_PENDING\",contract});\n  for(const k of [\"imports\",\"namespace\",\"namespace_declarations\",\"resource_options\",\"printed_endpoint_literals\",\"endpoints\"])eq(\"selected exact literal \"+n+\"/\"+k,t[k],contract[k]);\n  eq(\"same public intent controls \"+n,[imports,ns[0],lits],[chosen.imports,chosen.namespace,chosen.printed_endpoint_literals]);eq(\"no skipped proof token \"+n,/\\b(?:sorry|admit|axiom|unsafe|native_decide)\\b/.test(code),false);\n  eq(\"strict options \"+n,options,[\"set_option autoImplicit false\",\"set_option Elab.async false\",\"set_option maxRecDepth 100000\",\"set_option maxHeartbeats 4000000\"]);\n  eq(\"new target remains pending \"+n,[t.accepted,t.new_strict_execution,t.status],[false,\"NOT_INVOKED\",\"SOURCE_REVIEWED_STRICT_PENDING\"]);\n  eq(\"source and object logical paths \"+n,[t.source,t.control_source,t.object],[\"sources/\"+n.replaceAll(\".\",\"/\")+\".lean\",\"sources/\"+n.replaceAll(\".\",\"/\")+\".lean\",\"lib/\"+n.replaceAll(\".\",\"/\")+\".olean\"]);\n  eq(\"source row whole review list \"+n,r.complete_independent_reviews,inputs.review_bindings[n]);eq(\"exact review pin order \"+n,t.source_reviews.map(id),inputs.review_bindings[n].map(id));eq(\"current source binding \"+n,id(t.current_source_binding.source),id(p));eq(\"complete binding review order \"+n,t.current_source_binding.independent_reviews.map(id),inputs.review_bindings[n].map(id));\n  for(const rev of t.source_reviews){const v=inputs.reviews[rev.blob];eq(\"full review authentic \"+n+\"/\"+rev.blob,id(v.pin),id(rev));eq(\"original complete review status \"+n+\"/\"+rev.blob,[rev.reviewer,rev.original_review_status],[v.obj.reviewer,v.obj.status]);}\n  for(const api of t.current_source_binding.complete_API_references){const v=inputs.reviews[api.review.blob];eq(\"exact API reference in full review \"+n+\"/\"+api.field,id(v.obj[api.field]),id(api.pin));}\n  if(overrides[n])eq(\"source scan not observed \"+n,t.classification,\"SOURCE_SCAN_CARRY_NORMALIZATION\");\n }\n const nodes=[],seen=new Set(),active=new Set(),edges=[],external=[],unknown=[],cycles=[];\n function visit(n){if(active.has(n)){cycles.push(n);return;}if(seen.has(n))return;seen.add(n);active.add(n);const im=S.targets[n]?.imports||M.modules[n]?.imports;if(!im){unknown.push(n);active.delete(n);return;}for(const dep of im){if(dep.startsWith(\"P196.\")){edges.push({from:n,to:dep});visit(dep);}else external.push({from:n,to:dep});}active.delete(n);nodes.push(n);}\n order.forEach(visit);const accepted=nodes.filter(n=>!S.targets[n]),sort=x=>x.map(J).sort();\n eq(\"full closure node order\",C.global_graph.nodes.map(x=>x.module),nodes);eq(\"complete topological order\",C.global_graph.topological_order,nodes);eq(\"all project edges\",C.global_graph.project_edges,edges);eq(\"all external edges\",C.global_graph.external_edges,external);eq(\"zero unknowns and cycles\",[unknown,cycles,C.global_graph.unknown_modules,C.global_graph.cycles],[[],[],[],[]]);\n for(const n of accepted)eq(\"whole accepted input record \"+n,C.global_graph.nodes.find(x=>x.module===n),{module:n,kind:\"CURRENT174_ACCEPTED_INPUT_ONLY\",record:M.modules[n]});\n const pos=new Map(nodes.map((n,i)=>[n,i]));eq(\"all edge topologies\",edges.every(e=>pos.get(e.to)<pos.get(e.from)),true);eq(\"target order topology\",order.every((n,i)=>S.targets[n].imports.every(dep=>!S.targets[dep]||order.indexOf(dep)<i)),true);\n const targetEdges=edges.filter(e=>S.targets[e.from]),targetToTarget=targetEdges.filter(e=>S.targets[e.to]).length,counts={targets:order.length,prints,source_bytes:bytes,input_pairs:174,input_members:348,input_raw_bytes:129713829,consumed_accepted_modules:accepted.length,restored_unused_accepted_modules:174-accepted.length,pending_history_dependencies:unknown.length,closure_nodes:nodes.length,project_edges:edges.length,external_edges:external.length,direct_target_imports:targetEdges.length,direct_target_to_target_edges:targetToTarget,direct_target_to_accepted_edges:targetEdges.length-targetToTarget};\n eq(\"derived target totals\",[order.length,prints,bytes,nodes.length,edges.length,external.length,accepted.length],[11,36,111021,96,160,3,85]);for(const[k,v]of[[\"intake\",I.counts],[\"selection\",S.counts],[\"cut\",C.counts]])eq(\"all computed counts \"+k,v,counts);\n const g=C.group_graphs.core;eq(\"only one group\",Object.keys(C.group_graphs),[\"core\"]);eq(\"group exact accepted order\",g.input_modules,accepted);eq(\"group target order\",g.target_order,order);eq(\"group consumed project edges\",g.all_closure_edges,edges);eq(\"group accepted edges\",g.accepted_project_edges,edges.filter(e=>!S.targets[e.from]));eq(\"group target edges\",g.target_project_edges,targetEdges);eq(\"group external edges\",g.external_edges,external);eq(\"group standard imports\",g.standard_imports,[...new Set(external.map(e=>e.to))]);eq(\"group exact counts\",[g.full_restored_input_pairs,g.full_restored_input_files,g.full_restored_input_raw_bytes,g.consumed_accepted_module_count,g.consumed_target_count,g.closure_edge_count],[174,348,129713829,85,11,160]);eq(\"selection full group\",S.groups,{core:{target_order:order,targets:11,prints:36,source_bytes:111021}});\n for(const n of [S,C]){eq(\"same original terminal parent\",n.parent,\"00f2f05ad17ba24ed2b2370589fde03d05e3d956\");eq(\"same approved placement\",n.placement,I.placement);eq(\"fixed174 registry\",id(n.input_authority.registry),load(\"core12Fixed174RegistryPins\"));eq(\"fixed174 metadata\",id(n.input_authority.metadata),load(\"core12Fixed174MetadataPins\"));eq(\"union Root626\",id(n.input_authority.independent_union_review),load(\"core12RootUnionReviewPins\"));eq(\"strict compiler checker limits exact\",n.strict_components,inputs.baseline_selection.obj.strict_components);}\n eq(\"independent source scan complete authority\",S.current_binding_amendment.independent_review,amends.review);eq(\"only two source scan changed identities\",S.current_binding_amendment.changed_sources,amends.sources.map(({module,before,current,classification})=>({module,before,current,classification})));eq(\"source scan amendment same in cut\",C.current_binding_amendment,S.current_binding_amendment);\n eq(\"full original baseline authority\",C.baseline_Core11,S.baseline_Core11);eq(\"original baseline failure not promoted\",S.baseline_Core11.original_one_failed_three_blocked_preserved,true);eq(\"accepted Growing restored only\",[S.execution_overlay.restored_completed_module,S.execution_overlay.restored_module_recompiled,Object.hasOwn(S.targets,\"P196.Actual196BSecondNongrowingRootOneGrowingRestriction\")],[\"P196.Actual196BSecondNongrowingRootOneGrowingRestriction\",false,false]);\n for(const b of S.execution_overlay.parent_dependency_bindings){eq(\"every parent dependency included \"+b.module,b.imports.map(x=>x.module),S.targets[b.module].imports);for(const r of b.imports){if(S.targets[r.module])eq(\"current pending prerequisite \"+b.module+\"/\"+r.module,id(r.source),id(S.contracts[r.module].source));else eq(\"exact accepted prerequisite \"+b.module+\"/\"+r.module,[r.source_sha256,r.object_sha256],[M.modules[r.module].source_sha256,M.modules[r.module].object_sha256]);}}\n eq(\"cut full dependency overlay\",C.execution_overlay,S.execution_overlay);eq(\"same restoration boundary\",C.restoration,S.restoration);eq(\"complete baseline173 restoration mapping\",S.restoration.baseline173,{registry:load(\"core12Fixed174BaselineRegistryPins\"),metadata:load(\"core12Fixed174BaselineMetadataPins\"),hydrator:inputs.baseline_cut.obj.restoration.helper,restoration_manifest:inputs.baseline_cut.obj.restoration.manifest,restoration_review:inputs.baseline_cut.obj.restoration.independent_review,union_review:load(\"core11OuterIntake\").current_component_reviews.union});\n const apply=(body,d,reverse)=>{let o=JSON.parse(body);for(const c of d.changes){if(c.kind!==\"field\")throw Error(\"unexpected cut delta kind\");const side=reverse?\"before\":\"after\";if(c[side+\"_exists\"])o[c.key]=c[side];else delete o[c.key];}return J(Object.fromEntries((reverse?d.before_order:d.after_order).map(k=>[k,o[k]])),null,2)+\"\\n\";};\n for(const[k,base,current,pin]of[[\"selection\",inputs.baseline_selection,load(\"core12CurrentSourceSelectionBody\"),load(\"core12CurrentSourceSelectionPins\")],[\"cut\",inputs.baseline_cut,load(\"core12CurrentSourceCutBody\"),load(\"core12CurrentSourceCutPins\")]]){eq(\"delta exact before \"+k,id(D[k].before_raw),id(base.pin));eq(\"delta exact after \"+k,id(D[k].after_raw),id(pin));eq(\"whole forward delta \"+k,H(apply(base.raw,D[k],false)),id(pin));eq(\"whole reverse delta \"+k,H(apply(current,D[k],true)),id(base.pin));for(const c of D[k].changes){eq(\"delta original full field \"+k+\"/\"+c.key,c.before_exists?c.before:undefined,c.before_exists?base.obj[c.key]:undefined);eq(\"delta current full field \"+k+\"/\"+c.key,c.after_exists?c.after:undefined,c.after_exists?JSON.parse(current)[c.key]:undefined);}}\n eq(\"complete source reviews14\",C.complete_source_reviews,Object.values(inputs.reviews).map(v=>({pin:v.pin,reviewer:v.obj.reviewer,status:v.obj.status})));\n return{schema:\"P196_CORE12_ROOT_COMPLETE_SOURCECUT_AUDIT_V1\",status:rows.every(x=>x.pass)?\"PASS_COMPLETE_SOURCE_CONTRACT_GRAPH_AND_PACKAGING_REVIEW_STRICT_PENDING\":\"REVIEW_FINDING\",checks:rows,counts:{DATA:rows.length,failed:rows.filter(x=>!x.pass).length,...counts},raw_decodes:0,accepted_rebuilds:0,proof_invocations:0,inverse_queries:0,actual196_resolved:false};\n}",
+  "input_sections": [
+    {
+      "index": 0,
+      "pin": {
+        "blob": "8ae8524ecd1818cb7ef85770640f998204627ec6",
+        "sha256": "34dbf844c8d4c636eda72ad5f48bc7056c9fa4ff7c6e839f97b61b115fcd0ecb",
+        "bytes": 1410905
+      },
+      "keys": [
+        "intent",
+        "registry",
+        "metadata",
+        "union_intake",
+        "admission",
+        "original_metadata_review",
+        "original_target_binding",
+        "original_source_contracts",
+        "baseline_selection",
+        "baseline_cut",
+        "baseline_cut_review"
+      ]
+    },
+    {
+      "index": 1,
+      "pin": {
+        "blob": "f98a2a70ddb2e6ff1b1c493b330164fc5dc6c417",
+        "sha256": "2ef213480ea857d229c0ea39f24f3729dabb31577c74a24fcd488dcab2125791",
+        "bytes": 818795
+      },
+      "keys": [
+        "sources",
+        "reviews",
+        "review_bindings",
+        "union_review",
+        "normalization_intake",
+        "normalization_review",
+        "normalization_API",
+        "normalization_delta",
+        "original_sources_before_normalization"
+      ]
+    }
+  ],
+  "input_reassembly": "Merge entries by key; recursively validate every raw/pin record and parse JSON into obj. Preserve source text. Store as core12RootSourceCutInputs.",
+  "input_pins": {
+    "core12CurrentSourceCutIntake": {
+      "blob": "b152aba4a87edfb997705f01ad194ae1a69ac38a",
+      "sha256": "401eda752dda59a4f1a556994c07a875ba5c086234ba4c82f41d161304fa8b24",
+      "bytes": 10836
+    },
+    "core12CurrentSourceSelection": {
+      "blob": "3e69bbbf193b8cd6e76231e4843827d33f09c627",
+      "sha256": "043300247b0281521c1f3ebdb34aa5bcc6d1510837eade45255e77aea9a38e84",
+      "bytes": 87505
+    },
+    "core12CurrentSourceCut": {
+      "blob": "d6c40086fefaa56904c3ef69921e9a8282c2a49b",
+      "sha256": "7f5eee5a96973130734fd96350c0bbc7615afc97f54b8f727ba0eb783a679498",
+      "bytes": 397763
+    },
+    "core12CurrentSourceContracts": {
+      "blob": "172dea78b164fe576eee31985e0670ca8df26909",
+      "sha256": "089c5c4a7ef12ff2ce5a2d5ae377ae3e7aa09a798cc0b8977fbb99721508dc01",
+      "bytes": 135715
+    },
+    "core12CurrentSourceCutDelta": {
+      "blob": "a0e581921f1b398381e624489d2bec0ce564fcfb",
+      "sha256": "b2601011a7a5db3cb37d65252bbdb0ed2c84aa706aff6a615bf35e43dbd9e4c1",
+      "bytes": 990140
+    },
+    "core12Fixed174Metadata": {
+      "blob": "d9d99676955b90accd34326a9198a1f778a8d2ef",
+      "sha256": "812d17f041930658ba57deed4cc7b1f8104db351120302fc4fd7328d4d2cd434",
+      "bytes": 684341
+    },
+    "core12Fixed174BaselineRegistry": {
+      "blob": "ef1e81fec6387441688beb3b4a25280ea0578bb7",
+      "sha256": "38ba10f4a54a349744acd12ded5dfe4012ae5e839646826c95bddf44995e520f",
+      "bytes": 64973
+    },
+    "core12Fixed174BaselineMetadata": {
+      "blob": "6a8b07398c544d63558ed0b272ee763c3753c612",
+      "sha256": "76e574e1e260cd1d4d0e3f29bf3061c5aa07664d968ceb13ecb56ebce8455b73",
+      "bytes": 663613
+    },
+    "core12SelectionIntent": {
+      "blob": "6e9232fb6b2a91971c3987414227d677a6d2b96b",
+      "sha256": "b5fe041ce2dffe76cac9535996861ba97221178c9a5c0ad90c3cbabe0700dcd0",
+      "bytes": 18697
+    },
+    "core12PendingCarryNormalizationIndependentIntake": {
+      "blob": "2edef467647c44033bb67aed17709a1414b04ef5",
+      "sha256": "111fe64d6010e2e012c6ca1bc229b5cd46dcd3aff1589f8560e569acf22b24e6",
+      "bytes": 2275
+    },
+    "core12RootUnionReview": {
+      "blob": "375d0b19ed28f5df74a18cc02865c977c77ede36",
+      "sha256": "43bea71848636a0144d26330ae2f317c6333844e6ed02242a19b6540fa52a3a7",
+      "bytes": 2503
+    },
+    "core11RootOriginalAdmission": {
+      "blob": "6f75e50a492c980a4fa42ee5b6ba0c4a6e4a0000",
+      "sha256": "0d6608dc0d27990a8492ab006b0d1e52f1cead3d83d1bc3f14df0ed089d019bf",
+      "bytes": 18819
+    },
+    "core11OuterIntake": {
+      "blob": "35fdabbe778d838fdc138ec55e119c409000ab1e",
+      "sha256": "b451edfdc37dc2cf107a5622bc0a78d49cd93d2ee50eceaeb3340bd447ddf835",
+      "bytes": 24923
+    }
+  },
+  "hash_functions": {
+    "DataUtf8Function": "function(s){let n=0;for(const ch of s){const c=ch.codePointAt(0);n+=c<128?1:c<2048?2:c<65536?3:4;}const a=new Uint8Array(n);let i=0;for(const ch of s){let c=ch.codePointAt(0);if(c>=55296&&c<=57343)c=65533;if(c<128)a[i++]=c;else if(c<2048){a[i++]=192|(c>>>6);a[i++]=128|(c&63);}else if(c<65536){a[i++]=224|(c>>>12);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}else{a[i++]=240|(c>>>18);a[i++]=128|((c>>>12)&63);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}}return a;}",
+    "DataSha1BytesFunction": "function(bytes){\n const n=bytes.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(bytes);a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(i*8))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(i*8))&255;\n let H=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];const rol=(x,k)=>(x<<k)|(x>>>(32-k));\n for(let off=0;off<a.length;off+=64){const w=new Array(80);for(let i=0;i<16;i++)w[i]=((a[off+i*4]<<24)|(a[off+i*4+1]<<16)|(a[off+i*4+2]<<8)|a[off+i*4+3])>>>0;for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1)>>>0;let[h0,h1,h2,h3,h4]=H;for(let i=0;i<80;i++){let f,k;if(i<20){f=(h1&h2)|(~h1&h3);k=0x5a827999;}else if(i<40){f=h1^h2^h3;k=0x6ed9eba1;}else if(i<60){f=(h1&h2)|(h1&h3)|(h2&h3);k=0x8f1bbcdc;}else{f=h1^h2^h3;k=0xca62c1d6;}const t=(rol(h0,5)+f+h4+k+w[i])>>>0;h4=h3;h3=h2;h2=rol(h1,30)>>>0;h1=h0;h0=t;}H=H.map((x,i)=>(x+[h0,h1,h2,h3,h4][i])>>>0);}\n return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");\n}",
+    "DataSha256BytesFastFunction": "function sha256(s){const n=s.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(s);const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(8*i))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(8*i))&255;const rr=(x,n)=>(x>>>n)|(x<<(32-n));for(let off=0;off<a.length;off+=64){const w=[];for(let i=0;i<16;i++)w[i]=((a[off+4*i]<<24)|(a[off+4*i+1]<<16)|(a[off+4*i+2]<<8)|a[off+4*i+3])>>>0;for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))>>>0;}let [a0,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,t2=((rr(a0,2)^rr(a0,13)^rr(a0,22))+((a0&b)^(a0&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a0;a0=(t1+t2)>>>0;}H=H.map((v,i)=>(v+[a0,b,c,d,e,f,g,h][i])>>>0);}return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");}",
+    "rootTextPinsFastHelper": "function(raw){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),b=u(raw),h=u(\"blob \"+b.length+\"\\0\"),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(a),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length};}"
+  },
+  "whole_author_reproduction": {
+    "blob": "bb7fe1386a31d2df02c0947b3816f023d1084caf",
+    "sha256": "7cc0925b746cb2076423397bcc9b109326e49f72dd1606e34a46462c98379c03",
+    "bytes": 1999
+  },
+  "reviewer_setup_history": {
+    "initial_audit": {
+      "blob": "b99bc9e199d3fcee90126354fdfcbbb94a8f0995",
+      "sha256": "e4536965b547817f3a94d83227cca8501b9e1659653f605916106081d5006315",
+      "bytes": 369930
+    },
+    "correction": "The prior restoration envelope used helper/manifest/independent_review; the current baseline173 projection uses hydrator/restoration_manifest/restoration_review plus registry/metadata/union review. Each renamed field is now bound to its complete prior authority. Candidate bytes unchanged."
+  }
+}
