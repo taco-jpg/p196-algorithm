@@ -102,7 +102,14 @@ private theorem phase76_head9_to12_impossible
     Nat.le_of_lt_succ (B 76).isLt
   have q76bound : ((B 76 : Nat)+k76)/10≤1 := by omega
   simp only [Nat.reduceDiv] at first76
-  have a77bound : (A (77 : Fin 228) : Nat)≤8 := by omega
+  have a77bound : (A (77 : Fin 228) : Nat)≤8 := by
+    have acases : (A (76 : Fin 228) : Nat)=9 ∨
+        (A 76 : Nat)=10 ∨ (A 76 : Nat)=11 ∨ (A 76 : Nat)=12 := by omega
+    have qcases : ((B 76 : Nat)+k76)/10=0 ∨
+        ((B 76 : Nat)+k76)/10=1 := by omega
+    rcases acases with ha|ha|ha|ha <;> rcases qcases with hq|hq <;>
+      rw [hq,ha] at first76 <;>
+      simp only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at first76 <;> omega
   have e77 := h (77 : Fin 228)
   change LocalEdge false false 10 (A 77) (B 77) (A 78) (B 78) at e77
   obtain ⟨k77,hk77,_first77,_second77,collar77⟩ :=
@@ -131,7 +138,14 @@ theorem prefix_orbit_phase72_head2_second8_to10_impossible
   simp only [a72,Nat.reduceDiv,Nat.reduceAdd,Nat.add_zero,Nat.reduceMod]
     at second72
   have b73cases : (B (73 : Fin 228) : Nat)=3 ∨
-      (B 73 : Nat)=10 ∨ (B 73 : Nat)=11 ∨ (B 73 : Nat)=12 := by omega
+      (B 73 : Nat)=10 ∨ (B 73 : Nat)=11 ∨ (B 73 : Nat)=12 := by
+    have bcases : (B (72 : Fin 228) : Nat)=8 ∨
+        (B 72 : Nat)=9 ∨ (B 72 : Nat)=10 := by omega
+    have qcases : ((B 72 : Nat)+k72)/10=0 ∨
+        ((B 72 : Nat)+k72)/10=1 := by omega
+    rcases bcases with hb|hb|hb <;> rcases qcases with hq|hq <;>
+      rw [hq,hb] at second72 <;>
+      simp only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at second72 <;> omega
   have e73 := h (73 : Fin 228)
   change LocalEdge false false 4 (A 73) (B 73) (A 74) (B 74) at e73
   obtain ⟨k73,hk73,first73,second73,_collar73⟩ :=
