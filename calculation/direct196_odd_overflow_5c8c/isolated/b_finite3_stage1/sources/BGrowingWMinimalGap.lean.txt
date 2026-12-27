@@ -266,9 +266,10 @@ private theorem badV_input
     have he := congrArg State.low eqState
     simpa only [badV,nextState] using he.symm
   have delayEq : (q+1)%10=3 := by
-    have he := congrArg State.delay eqState
-    simp only [badV,nextState,ho,Nat.one_ne_zero,if_false] at he
-    omega
+    have he := congrArg (fun z : State => z.delay.toNat) eqState
+    dsimp only [badV,nextState] at he
+    rw [ho] at he
+    exact he.symm
   have bound := ht.1
   omega
 
@@ -278,17 +279,25 @@ private theorem badW_cannot_emit_twelve
     (ho : s.overflow=1) (hd : s.delay.toNat≤9)
     (ht : Transition s q w) :
     emit s q w.high≠12 := by
+  have lowEq : w.low=(q+s.low)/10 :=
+    congrArg State.low ht.2.2.2.2
+  have delayEq : w.delay.toNat=(q+w.high)%10 := by
+    have he := congrArg (fun z : State => z.delay.toNat) ht.2.2.2.2
+    change w.delay.toNat=
+      (if s.overflow=0 then (-1 : Int)
+       else Int.ofNat ((q+w.high)%10)).toNat at he
+    rw [ho] at he
+    exact he
+  have emitEq : emit s q w.high=(q+s.low)%10+s.delay.toNat := by
+    simp only [emit,ho,Nat.one_ne_zero,if_false]
+  have bound := ht.1
   have casesW : w=⟨1,0,0,1,true⟩ ∨ w=⟨1,0,1,2,true⟩ ∨
       w=⟨1,1,0,0,true⟩ ∨ w=⟨1,1,1,1,true⟩ := by
-    simpa only [badW,List.mem_cons,List.mem_singleton] using hw
+    simpa [badW] using hw
   rcases casesW with rfl | rfl | rfl | rfl
   all_goals
-    have eqState := ht.2.2.2.2
-    have lowEq := congrArg State.low eqState
-    have delayEq := congrArg State.delay eqState
-    simp only [nextState,ho,Nat.one_ne_zero,if_false] at lowEq delayEq
-    have bound := ht.1
-    simp only [emit,ho,Nat.one_ne_zero,if_false]
+    dsimp only at lowEq delayEq
+    rw [emitEq]
     omega
 
 /-- These exceptions violate the preceding SAME adjacent W/V map.
