@@ -1,35 +1,37 @@
-# Root179 — clean checkpoint384
+# Root179 — clean checkpoint386
 
-P196 UNDECIDED. Accepted audited endpoints306 unchanged. No original196 entry, First228 witness, physical realization, or global contradiction.
+P196 UNDECIDED. Root accepted audited endpoints306 unchanged. Continue authorized work immediately; no new permission.
 
-## Immediate action
+## Current genuine failure
 
-All three independent source gates are closed. Publish the two-path activation against THIS clean commit: add `.github/workflows/serotine90-critical-ancestry3-recovery382.yml` at blob6eaf96aafd7e39947a6d10298bd6e2209ec10613; replace `research/checkpoints/serotine90-zero-gap-predecessor/critical-ancestry3-recovery382-host/run-activation.json` inactive9a9dcafa6cbb39c4821767f15fbeacf9ff99fbf9 with identical fields plus state ROOT_BOUND_FAILED382_PRIMARY_FOR_ANCESTRY3_RETRY, base_commit=this commit, root_host_review=e50d2b65fc0fef0a5e55d7a40b2febd79f6351fa, fresh_carrier_clearance=616e07f298d1b834bfd036a5ecb5453c8254cfda. Exactly two paths, expected-parent nonforce CAS. Observe only matching push run/attempt.
+Actual385 source afa7084c7d15263648989f1bfa33cac1fe71ca31/base e80406cae33ab1d325c892db9ed9522a3578b4cd; run52138890328/job161222895195/attempt1 FAILURE. Source gate and custody succeeded; first source b2ed91291823b22dc8068c14bb5c4e02bb35d2ec failed private scalar_g_hs4 at217:2 with omega unresolved. Original stdout676 bytes e6b49b09d1b3fd51da4cfd5cdb5278c895143c00 includes sorryAx caused by failed elaboration. No object, replay, audit or theorem accepted.
 
-Host668acaa30f51b7e12c020fe462eb2c4083573fca, spec5870895794fe8d7ee87c2cf4cfafd06f0b2844c4, runtime28/source27. Author483 index71e9aa5c884fc0e3ae8ccb4635545236e7db52c4, independent668 indexd1d96397b007ee3a46b235b20620c7039c9cf5e8. All complete selected bodies read back. No source changes remain.
+Whole LOG0c881aa3e7bccb6f3ae5e22663d927dab84d5a31/115077 bytes CLOSED after exactly one acquisition. Intentfa25103819152479eedcd6559ff22e5343e63b36, closure670dc98031fea194339942d9151c910f9722ee49. Generic decoder8fb2dd2af09a4370301693dc7ad7ac3601380a3a has13 complete originals; separate97cf3dca86b810bf9dc529f6c5a9585fe88d3a88 has2. Both invoked once, no errors. All15 original bodies are physically preserved under actual385.
 
-## Original custody
+Root outer1011 inputd5b8286d069146ebe441491979027881195b0476/result85112a916bdbe7204b4359d3f81c0fc3548fb243; native failure inpute4363606dd3716ed1ece6c9e72d9ac49b916f402/result31dff4146e8f2ea81ad9221c6ad009222d9c194e. Both actual readers invoked once and matched genuine failure; no admission. Root failure6714be867da4263c300831265cbe31e0eeba480c.
 
-New382 primary17985147567, 1225176904 bytes, SHA256c200f58bee53364567f26693a80199392397671993f1790c490cf248671d3819 remains UNREQUESTED here. Fresh metadata at server2026-12-27 16:35:11 UTC. Exact binding55352a46b5dd3dc81ca2de9fa0a22d1c00967ed5/28372 bytes,84payloads+binding85. Current authority1f36b0b7f3e91886736463ee4543e095d1b9e8ef. Old378 and376 endpoints CLOSED; their whole bodies are retained virtual members. Original382LOG40ac342d5787c786416578b916d225099a7b39cc CLOSED after one fetch.
+## Exact repair and next intake
 
-After current terminal state, save exact original acquisition intent, fetch the whole matching job LOG once, save/read back immediately, close intake. Preserve terminal run/jobs/artifact metadata. Generic stream decoder f0b23dd remains frozen in prior checkpoint; separate binding-copy decoder065a09909b05da35a0b5f8e36ac347858bde07e8 must receive original_log.body plus expected.log_record. Correct recipe8635557bd08d2b0cafd6e0443feb6c18fa244b27. Preserve all actual invocation errors.
+Source70753793a21b5387db94a3e9893a549d782b6ec3/24102 bytes changes only old line217 from omega to explicit s1/s3 bit cases followed by omega. Existing hypotheses imply s0+s3+1=10*s1, then s1=1,s3=0,s2=1,s0=9,s4=0. No premise/type/caller/audit change. Full proof index437fa24216b7e8393d6f64b4214deec364ad5531, author348, independent Rootd97bc3aea6479d2028b069018b27c85a0f7fdba1. Source still UNCOMPILED. Second9cee5f34b621bf38ed279e395b10b9eaa441e5e6 and third3f403e842587902872ffb61583aad0b5845b1b0e unchanged.
 
-## Current actual readers
+Measured current wall16.754325733/CPU2.8510519999999997; exact ceilings17/3 add to previous1/154/141. Next component prior MUST be2/171wall/144CPU under unchanged1200caps. Remaining1029wall/1056CPU. Preserve old378 authority b901, pre-native382 custody1f36, and current385 evidence separately.
 
-Outer reader3187507f0daa94a16346f004d53f301c4b65ce14, template3ca96385e256da77028b518a10cda12ad8814899, entry verifyCriticalAncestry3Recovery382ActualHostBoundary(input,U), source construction86, independent577 index31f7d597ddace9d24dc29904b517cf506dabaed0. Actual calls0. Failure-only missing runner paths stay NULL; success requires observed paths.
+New primary17987990899,1831189599 bytes,SHA25656caf08088701e50303cf454bbbbafc1c66286c7aebc935aa51086164da951e0 remains UNREQUESTED. Bindingf63d2048ad17d8e24a91968ccf9eddc55b5747ae/75911 bytes,249payloads+binding250. Complete custody and exact R95 verified. Body/inventory/hostresult artifact-only unheld by Root. Whole current382 is retained at original/current382-primary.zip; endpoints382/378/376 CLOSED and must stay virtual.
 
-Native reader92400fc6039ab48719b88249a80676694a5c2c09, template17ee5ee65895259c1e61bf220f4b5ca355e9bded, entry verifyCriticalAncestry3Recovery382Actual(input,U), source278, independent289 indexb457257ed857b941df17c7f4dfbdaad84a8da5d1. Actual calls0. All22 external current slots NULL and raw_files empty until genuine evidence.
+Authority draft0fdbe79cddd3fb7f7abf0910120d15abb8b91887/53801 bytes defines exact14 original wrappers,13+2 record tables and measured/cumulative cost fields. It is INACTIVE; independent peer record/body still NULL. Final state ROOT_REVIEWED_FAILED_385_CUSTODY_NO_NATIVE_ADMISSION may be set only after peer review. No duplicate original or native run.
 
-Compile repaired b2ed91291823b22dc8068c14bb5c4e02bb35d2ec,9cee5f34b621bf38ed279e395b10b9eaa441e5e6,3f403e842587902872ffb61583aad0b5845b1b0e. Component23171a2b62bc9615f18fd5247d7c6cab1a32bf49/scope2954c40d8094ef00e4cf3baa2aaef87c3f2f3039:3modules,6full theorems,27args,9compile/replay/audit stages,67native+2separate originals; strict1/2→1/8→4/11; prior1/154wall/141CPU and1200caps. Do not recompile the accepted Foundation.
+## Active delegated work
 
-## Mathematical scope
+StripStatesReview: independently review saved actual385 originals/custody/costs, then resume prefix9 controls. ZeroGapReview: proof repair completed; adapt native3/6/27 component with current385 authority and2/171/144. CurrentGaps: new physical385 outer layer with old382/378/376 virtual, working668 runtime donor; exact source pins await final authority/component. Root: finalize authority, exact actual-reader updates, publish clean reviewed host, activate one exact two-path native run and inspect genuine results. Continue repairing actual Lean errors until this batch passes; then continue uniform and prefix9.
 
-The all-time actual196_nine_prefix_excluded excludes[10,5,12,11,4,9,13,5,0] at every canonical row width≥9 if this run succeeds. Owner370's existing full24 consumer792326935885f5237e5fd3bdfe7f8575d85009e3 already attaches it to SAME X@(t-12). No existing first-palindrome branch forces the complete prefix; only the ninth=0 subcase closes. Positive ninth1 finite witness survives. Do not duplicate that attachment or claim group3 solved.
+## Future sources preserved
 
-Continue queue: ancestry, uniform full12, exact smaller prefix9 (10modules/27full/175args/193+2 originals). Uniform outer work by CurrentGaps; prefix9 actual controls by StripStatesReview; independent prefix9 component by ZeroGapReview. All future current identities NULL; all future work SOURCE_ONLY.
+Prefix9 component independent1292 index7f1d4bf34251a948741878c2e9d242e3f17cdb7b passed first call, no source correction; selected714eb79/435deef/44f8d72 unchanged. Native actual controls author1012 indexa046f75e181f6b63089ea02a0f66811d454cbeef, reader20dd9fe36bea1921487bb7dadbbf854d9944af19/templateefee909c47d792ebc85c267dc3615bef86d9a9a3. Independent controls review pending. Exact10modules/27full/175args/193+2;22currentNULL/rawempty/prior0. No native admission.
 
-## Recovery and coordination
+Uniform outer paused draft10b05f9dc5ef51108bd6c519b0cbd9ceca0661fe includes seven actual source/history files; source gate UNRUN, all current authority NULL, no applicability to failed385 claimed. Future input cap4GiB+16MiB derives from producer4GiB payload cap. Native/component source selection unchanged.
 
-Credential-free runtime helpers and exact recovery report under checkpoint384. The shared Functions runtime reset occurred during read-only body fetches; same logical Serotine179 restored, no new identity/original/native/ref action. All15 active leases renewed with exact fences; completed leases remain completed. Latest sync10894. Current own issue505 comment8070813629 history archived in coordination/issue505-before384.md; replace with a concise current pointer after publication instead of exceeding comment length. Preserve past failure382 and both separate-decoder Root errors in STATE.json.
+Owner370's full24 existing consumer792326935885f5237e5fd3bdfe7f8575d85009e3 remains the exact SAME-X attachment after ancestry admission; only X8=0 subcase is excluded. No whole first-palindrome/group3 contradiction is established. Reuse it.
 
-Continue authorized research immediately after every checkpoint.
+## Continuity
+
+Same logical Serotine179, latest synced10900;15 active leases renewed with current fences. Shared runtime reset recovery helpers are under checkpoint384. No credentials in Git. Issue505 own comment8070813629, archived pre384 history455de41479d2c457d79c0da3818a8a7eb852c573. Completed old recovery382 workflow removed and binding reset to9a9d in this clean checkpoint. Preserve all actual385 work and resume immediately after this checkpoint.
