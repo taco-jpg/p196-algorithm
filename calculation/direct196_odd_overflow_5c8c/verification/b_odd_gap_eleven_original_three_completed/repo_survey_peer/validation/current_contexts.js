@@ -1,0 +1,37 @@
+function(){
+ const {c,d,p,e,check,hash,H,body,read,eq}=eval("("+load("JCustody3:ContextSource")+")")();
+ const prior=load("JCustody3:PriorI"),ri=read("original_i/restoration.json"),r3=read("original_three/restoration.json"),origin=read("accepted_input_origin_receipt.json"),intake=read("intake.json");
+ const policyHash=hash(body("policy.json"));
+ check("current.policy_all_bindings",policyHash===d.source_policy_sha256&&policyHash===e.policy_sha256&&policyHash===intake.policy_sha256&&policyHash===ri.policy_sha256&&policyHash===r3.policy_sha256,{policy_sha256:policyHash});
+ for(const [name,r]of [["original_i",ri],["original_three",r3]]){
+  const path=name+"/restoration.json",s=body(path),expected={path,bytes:H(s).bytes(s),sha256:hash(s),git_blob:H(s).git(s),fields:r};
+  check("current."+name+".whole_record",eq(d.current_restoration_records[name],expected),{path,bytes:expected.bytes,sha256:expected.sha256,git_blob:expected.git_blob});
+  check("current."+name+".identity_no_lean",r.source_commit===e.source_commit&&r.run_id===e.run_id&&typeof r.run_id==="string"&&r.run_attempt===1&&r.policy_sha256===e.policy_sha256&&r.Lean_invocations===0&&r.original_actions_repeated===0&&r.nested_archive_acquisitions===0&&r.ledger_writes===0&&r.new_acceptance_claimed===false,{source_commit:r.source_commit,run_id:r.run_id,run_id_type:typeof r.run_id,Lean_invocations:r.Lean_invocations,nested_archive_acquisitions:r.nested_archive_acquisitions});
+ }
+ check("current.outer_original335_context",ri.status==="ORIGINAL335_CONTEXT_AUTHENTICATED_NO_LEAN"&&ri.accepted_inputs===335&&ri.complete_context===366&&ri.fresh_modules.length===31&&eq(ri.fresh_modules,p.target_order)&&ri.fresh_mathematical_modules===30&&ri.fresh_mathematical_assertions===98&&ri.fresh_definition_modules===1&&ri.fresh_definition_signatures===3&&ri.fresh_actions===124&&ri.current_api_snapshot_count===15,{status:ri.status,accepted_inputs:ri.accepted_inputs,complete_context:ri.complete_context,fresh_modules:ri.fresh_modules.length,full:ri.fresh_mathematical_assertions,definitions:ri.fresh_definition_signatures,actions:ri.fresh_actions});
+ check("current.outer_prior_I_whole",ri.descriptor_sha256===d.prior_i.descriptor_pin.sha256&&ri.historical_I_policy_sha256===prior.source_policy_sha256&&eq(ri.completed_modules,prior.completed_modules)&&eq(ri.origins,prior.original_contract_origins)&&ri.original_actions_reused===4&&ri.original_mathematical_assertions===2&&ri.original_mathematical_modules===1&&ri.original_definition_signatures===0,{descriptor_sha256:ri.descriptor_sha256,historical_I_policy_sha256:ri.historical_I_policy_sha256,completed_modules:ri.completed_modules,actions:ri.original_actions_reused,full:ri.original_mathematical_assertions});
+ check("current.outer_all_historical_contexts_preserved",ri.historical_child_plans_retained===true&&eq(ri.historical_current_restoration_records,prior.current_restoration_records),{historical_context_names:Object.keys(ri.historical_current_restoration_records)});
+ const expectedChild={...prior.current_restoration_records.original_three.fields,source_commit:e.source_commit,run_id:e.run_id,policy_sha256:e.policy_sha256};
+ check("current.child_exact_historical_plan_context_rebind",eq(r3,expectedChild),{only_current_rebindings:["source_commit","run_id","policy_sha256"],retained_child_scope:{accepted_inputs:r3.accepted_inputs,complete_context:r3.complete_context,fresh_modules:r3.fresh_modules,full:r3.fresh_mathematical_assertions,actions:r3.fresh_actions}});
+ check("current.child_plan_annotation_exact",eq(ri.child_original_three_context,{accepted_inputs:334,complete_context:335,current_execution_plan_owner:"restore_i",kind:"UNCHANGED_LEGACY_RESTORE_PROTOCOL",planned_fresh_actions:4,planned_fresh_mathematical_assertions:2,planned_fresh_modules:prior.completed_modules}),{annotation:ri.child_original_three_context});
+ check("current.child_older_history_whole",eq(r3.historical_current_restoration_records,prior.prior_three.current_restoration_records)&&eq(r3.origins,prior.prior_three.original_contract_origins)&&r3.descriptor_sha256===prior.prior_three.descriptor_pin.sha256,{history_names:Object.keys(r3.historical_current_restoration_records),descriptor_sha256:r3.descriptor_sha256});
+ const hI=hash(body("original_i/restoration.json")),h3=hash(body("original_three/restoration.json"));
+ check("current.both_envelopes_join_execution_origin",e.original_i_restoration_sha256===hI&&origin.original_i_restoration_sha256===hI&&e.original_three_restoration_sha256===h3&&origin.original_three_restoration_sha256===h3&&ri.current_original_three_restoration_sha256===h3,{current_original_i_sha256:hI,current_original_three_sha256:h3});
+ check("current.all48_prior_actions_reused",ri.all_original_input_actions_reused===48&&ri.prior_finite8_actions_reused===32&&ri.prior_b_finite3_actions_reused===12&&ri.prior_finite8_actions_repeated===0&&ri.prior_b_finite3_actions_repeated===0&&ri.prior_finite8_mathematical_assertions===19&&ri.prior_finite8_definition_signatures===2&&ri.prior_b_finite3_mathematical_assertions===15&&ri.definition_theorem_credit===0,{all_original_actions:ri.all_original_input_actions_reused,finite8:32,F3:12,I:4});
+ const apiPaths=["original_i","original_three","original_two","original_one","original_eight"].flatMap(dir=>["artifact","run","job"].map(k=>dir+"/"+k+".current.json"));
+ check("current.exact15_API_path_set",eq(Object.keys(d.current_api_records).sort(),apiPaths.slice().sort()),{paths:apiPaths});
+ const apiSummaries=[];
+ for(const dir of ["original_i","original_three","original_two","original_one","original_eight"]){
+  const a=read(dir+"/artifact.current.json"),r=read(dir+"/run.current.json"),j=read(dir+"/job.current.json");
+  for(const [kind,fields]of [["artifact",a],["run",r],["job",j]]){
+   const path=dir+"/"+kind+".current.json",s=body(path),expected={path,bytes:H(s).bytes(s),sha256:hash(s),git_blob:H(s).git(s),fields};
+   check("current.api."+path+".whole_fields_and_bytes",eq(d.current_api_records[path],expected),{path,bytes:expected.bytes,sha256:expected.sha256,git_blob:expected.git_blob});
+   if(dir!=="original_i")check("current.api."+path+".same_prior_snapshot",eq(prior.current_api_records[path],expected),{path,prior_sha256:prior.current_api_records[path]?.sha256,current_sha256:expected.sha256});
+  }
+  check("current.api."+dir+".successful_transport_metadata",a.expired===false&&a.size_in_bytes>0&&r.status==="completed"&&r.conclusion==="success"&&r.event==="push"&&r.run_attempt===1&&j.status==="completed"&&j.conclusion==="success"&&j.run_attempt===1&&j.run_id===r.id&&a.workflow_run.id===r.id&&a.workflow_run.head_sha===r.head_sha&&a.workflow_run.head_branch===r.head_branch&&j.head_sha===r.head_sha&&j.head_branch===r.head_branch,{run:r.id,job:j.id,artifact:a.id,source_commit:r.head_sha,branch:r.head_branch,artifact_bytes:a.size_in_bytes,run_status:r.status,run_conclusion:r.conclusion});
+  if(dir==="original_i")check("current.api.I_matches_prior_custody_transport",r.id===prior.transport.run_id&&j.id===prior.transport.job_id&&a.id===prior.transport.artifact_id&&a.size_in_bytes===prior.transport.artifact_bytes&&r.head_sha===prior.transport.source_commit&&a.name===prior.transport.artifact_name,{prior_transport:prior.transport});
+  apiSummaries.push({context:dir,run_id:r.id,job_id:j.id,artifact_id:a.id,artifact_bytes:a.size_in_bytes,head_sha:r.head_sha});
+ }
+ store("JCustody3:ApiSummaries",apiSummaries);
+ return{checks:load("JCustody3:Checks").length,failures:load("JCustody3:Checks").filter(x=>!x.pass)};
+}
