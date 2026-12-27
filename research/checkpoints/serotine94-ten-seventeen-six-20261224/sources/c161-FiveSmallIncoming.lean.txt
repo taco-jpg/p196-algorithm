@@ -1,0 +1,141 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+
+A complete two-column incoming cover for a next folded word with head 5
+and second column in {0, 1, 4, 5}. The four input-pair classes retain both
+growth modes and every low/high carry port for the two processed columns.
+The inner high carry remains free exactly where the public equations allow it.
+
+Only public Foundation formulas are used. This module does not choose an
+orbit predecessor, attach a first-hit witness, or exclude an actual orbit.
+-/
+namespace Direct196Nongrowth.FiveSmallIncoming
+
+open DecimalDigits FoldedDecimal
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Four pair classes, with the complete two-column carry correlations.
+Writing c_i = carry p i and d_i = carry p (L-i), the retained ports are
+c_0,c_1,c_2 and d_0,d_1,d_2. The common d_2 bound retains both binary values. -/
+def FiveSmallIncomingCover (p : Nat → Nat) (L : Nat) : Prop :=
+  carry p 0 = 0 ∧ carry p (L - 2) ≤ 1 ∧
+  nextColumns p L 0 = 5 ∧
+  ((carry p L = 0 ∧ nextWidth p L = L ∧
+    p 0 = 2 ∧ carry p 1 = 0 ∧ carry p (L - 1) = 1 ∧
+    carry p 2 = 1 ∧
+    ((p 1 = 10 ∧ nextColumns p L 1 = carry p (L - 2)) ∨
+     (p 1 = 12 ∧ nextColumns p L 1 = 4 + carry p (L - 2)))) ∨
+   (carry p L = 1 ∧ nextWidth p L = L + 1 ∧
+    p 0 = 14 ∧ carry p 1 = 1 ∧
+    ((p 1 = 0 ∧ carry p 2 = 0 ∧ carry p (L - 1) = 0 ∧
+      nextColumns p L 1 = 5) ∨
+     (p 1 = 9 ∧ carry p 2 = 1 ∧
+      carry p (L - 1) = carry p (L - 2) ∧
+      nextColumns p L 1 = 4 + carry p (L - 2)))))
+
+/-- Every admissible actual predecessor with these two emitted columns
+lies in the complete cover. No terminal-carry mode or inner carry is chosen
+as an extra premise. The exact next width is returned in each mode. -/
+theorem five_small_incoming_cover
+    (p : Nat → Nat) (L : Nat)
+    (ha : Admissible L p) (hL : 2 ≤ L)
+    (hhead : nextColumns p L 0 = 5)
+    (hsecond : nextColumns p L 1 = 0 ∨ nextColumns p L 1 = 1 ∨
+      nextColumns p L 1 = 4 ∨ nextColumns p L 1 = 5) :
+    FiveSmallIncomingCover p L := by
+  have hfit : 1 < L := by omega
+  have hindex : L - 1 - 1 = L - 2 := by omega
+  have hzero : carry p 0 = 0 := rfl
+  have hp0 := ha.2.2.1 0 ha.1
+  have hp1 := ha.2.2.1 1 hfit
+  have hc1 := carry_bounded p L ha.2.2.1 1 (by omega)
+  have hc2 := carry_bounded p L ha.2.2.1 2 hL
+  have hd0 := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  have hd1 := carry_bounded p L ha.2.2.1 (L - 1) (Nat.sub_le L 1)
+  have hd2 := carry_bounded p L ha.2.2.1 (L - 2) (Nat.sub_le L 2)
+  have step0 := folded_carry_transition p L 0 ha.1 ha.2.2.2.1
+  have step1 := folded_carry_transition p L 1 hfit ha.2.2.2.1
+  have low1 : carry p 1 = p 0 / 10 := by
+    simpa only [Nat.zero_add, hzero, Nat.add_zero] using step0.1
+  have high0 : carry p L = (p 0 + carry p (L - 1)) / 10 := by
+    simpa only [Nat.sub_zero] using step0.2
+  have low2 : carry p 2 = (p 1 + carry p 1) / 10 := step1.1
+  have high1 : carry p (L - 1) = (p 1 + carry p (L - 2)) / 10 := by
+    simpa only [hindex] using step1.2
+  have secondBound : nextColumns p L 1 ≤ 5 := by omega
+  unfold FiveSmallIncomingCover
+  refine ⟨hzero, hd2, hhead, ?_⟩
+  by_cases hng : carry p L = 0
+  · have emitted0 := next_column_no_overflow p L 0 ha.1 ha.2.2.2.1 hng
+    have outerLaw : 5 + 10 * carry p 1 = 2 * p 0 + carry p (L - 1) := by
+      simpa only [Nat.zero_add, Nat.sub_zero, hhead, hzero, hng,
+        Nat.add_zero] using emitted0
+    have pHead : p 0 = 2 := by omega
+    have lowOne : carry p 1 = 0 := by omega
+    have highOne : carry p (L - 1) = 1 := by omega
+    have emitted1 := next_column_no_overflow p L 1 hfit ha.2.2.2.1 hng
+    have secondLaw : nextColumns p L 1 + 10 * (carry p 2 + 1) =
+        2 * p 1 + carry p (L - 2) := by
+      simpa only [Nat.reduceAdd, hindex, lowOne, highOne,
+        Nat.add_zero] using emitted1
+    have lowTwo : carry p 2 = 1 := by omega
+    have pairs :
+        (p 1 = 10 ∧ nextColumns p L 1 = carry p (L - 2)) ∨
+        (p 1 = 12 ∧ nextColumns p L 1 = 4 + carry p (L - 2)) := by
+      rcases hsecond with h | h | h | h
+      · exact Or.inl ⟨by omega, by omega⟩
+      · exact Or.inl ⟨by omega, by omega⟩
+      · exact Or.inr ⟨by omega, by omega⟩
+      · exact Or.inr ⟨by omega, by omega⟩
+    have width : nextWidth p L = L := by simp [nextWidth, hng]
+    exact Or.inl ⟨hng, width, pHead, lowOne, highOne, lowTwo, pairs⟩
+  · have hg : carry p L = 1 := by omega
+    have emitted0 := next_column_overflow_outer p L ha.1 hg
+    have outerLaw : 5 + 10 * carry p 1 = p 0 + 1 := by
+      simpa only [hhead] using emitted0
+    have pHead : p 0 = 14 := by omega
+    have lowOne : carry p 1 = 1 := by omega
+    have delayed : extended p L (L - 1) =
+        (p 0 + carry p (L - 1)) % 10 := by
+      simpa only [Nat.zero_add, Nat.sub_zero] using
+        (folded_delay_update p L 0 ha.1 ha.2.2.2.1)
+    have emitted1 := folded_emission_overflow p L 1 hfit hg
+    rw [delayed, pHead, lowOne] at emitted1
+    have highCases : carry p (L - 1) = 0 ∨ carry p (L - 1) = 1 := by omega
+    have secondPair : p 1 = 0 ∨ p 1 = 9 := by
+      rcases highCases with hhigh | hhigh
+      · have exactEmission : nextColumns p L 1 = (p 1 + 1) % 10 + 4 := by
+          simpa only [hhigh, Nat.add_zero, Nat.reduceMod] using emitted1
+        rcases hsecond with h | h | h | h <;> omega
+      · have exactEmission : nextColumns p L 1 = (p 1 + 1) % 10 + 5 := by
+          simpa only [hhigh, Nat.reduceAdd, Nat.reduceMod] using emitted1
+        rcases hsecond with h | h | h | h <;> omega
+    have pairs :
+        (p 1 = 0 ∧ carry p 2 = 0 ∧ carry p (L - 1) = 0 ∧
+          nextColumns p L 1 = 5) ∨
+        (p 1 = 9 ∧ carry p 2 = 1 ∧
+          carry p (L - 1) = carry p (L - 2) ∧
+          nextColumns p L 1 = 4 + carry p (L - 2)) := by
+      rcases secondPair with pZero | pNine
+      · have highZero : carry p (L - 1) = 0 := by omega
+        have outputFive : nextColumns p L 1 = 5 := by
+          simpa only [pZero, highZero, Nat.zero_add, Nat.add_zero,
+            Nat.reduceAdd, Nat.reduceMod] using emitted1
+        exact Or.inl ⟨pZero, by omega, highZero, outputFive⟩
+      · have sameHigh : carry p (L - 1) = carry p (L - 2) := by omega
+        have output : nextColumns p L 1 = 4 + carry p (L - 2) := by
+          have innerCases : carry p (L - 2) = 0 ∨ carry p (L - 2) = 1 := by omega
+          rcases innerCases with innerZero | innerOne
+          · simpa only [pNine, sameHigh, innerZero, Nat.add_zero,
+              Nat.reduceAdd, Nat.reduceMod] using emitted1
+          · simpa only [pNine, sameHigh, innerOne,
+              Nat.reduceAdd, Nat.reduceMod] using emitted1
+        exact Or.inr ⟨pNine, by omega, sameHigh, output⟩
+    have width : nextWidth p L = L + 1 := by simp [nextWidth, hg]
+    exact Or.inr ⟨hg, width, pHead, lowOne, pairs⟩
+
+end Direct196Nongrowth.FiveSmallIncoming
