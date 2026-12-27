@@ -1,0 +1,16 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const author=path.dirname(fileURLToPath(import.meta.url)),root=path.dirname(author);
+const delta=JSON.parse(fs.readFileSync(path.join(author,"BINDING_DELTA.json"),"utf8"));
+if(delta.whole_frames.length!==2)throw Error("Expected exact two documented core identity frames");
+const frames=new Map(delta.whole_frames.map(f=>[path.join(root,f.path),f]));
+const virtualFS={readFileSync(p,encoding){const text=fs.readFileSync(p,encoding),frame=frames.get(p);if(!frame)return text;if(encoding!=="utf8"||text!==frame.after)throw Error("Current binding frame differs "+p);return frame.before;}};
+const source=fs.readFileSync(path.join(author,"reproduce.mjs"),"utf8");
+const originalURL="file://"+path.join(author,"reproduce.mjs");
+const program=source.replace(/^import .*;\n/gm,"").replace(/import\.meta\.url/g,JSON.stringify(originalURL));
+let output="";
+Function("fs","path","fileURLToPath","process",program)(virtualFS,path,fileURLToPath,{stdout:{write:s=>output+=s}});
+const result=JSON.parse(output);
+if(result.checks_passed!==287||result.checks_failed!==0||result.data_checks_passed!==90||result.data_checks_failed!==0)throw Error("Core reproduction counts");
+process.stdout.write(JSON.stringify({...result,exact_documentary_inverse_frames:2,bound_source_core:delta.actual_core},null,2)+"\n");
