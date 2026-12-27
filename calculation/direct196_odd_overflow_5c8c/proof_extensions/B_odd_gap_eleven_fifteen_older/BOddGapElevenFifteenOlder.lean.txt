@@ -1,0 +1,91 @@
+import P196.Direct196Overflow.BOddGapElevenFifteenOlderPrefix
+import P196.Direct196Overflow.BOddGapElevenFifteenPump
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Only the explicit m=51+32*k fifteen-row pump words are considered.
+The complete oldest word is read from the unchanged published input data.
+Every physical-width predecessor alternative is retained.
+-/
+namespace Direct196Overflow.BOddGapElevenFifteenOlder
+
+open DecimalDigits FoldedDecimal
+open Direct196Overflow.BOddGapElevenFifteenPump
+open Direct196Overflow.BOddGapElevenFifteenOlderPrefix
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def oldestPrefix : List Nat := prefixData.map fun z => z.1.getD 14 0
+def oldestLoop : List Nat := cycleData.map fun z => z.1.getD 14 0
+def oldestSuffix : List Nat := suffixData.map fun z => z.1.getD 14 0
+
+def repeatedOldestLoop : Nat → List Nat
+  | 0 => []
+  | k+1 => oldestLoop++repeatedOldestLoop k
+
+def oldestHalf (k : Nat) : List Nat :=
+  oldestPrefix++repeatedOldestLoop k++oldestSuffix
+
+def oldestWord (k : Nat) : List Nat :=
+  oldestHalf k++[14,14]++(oldestHalf k).reverse
+
+private theorem repeated_loop_length (k : Nat) :
+    (repeatedOldestLoop k).length=32*k := by
+  have hloop : oldestLoop.length=32 := by decide +kernel
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+      simp only [repeatedOldestLoop,List.length_append,ih,hloop]
+      omega
+
+theorem oldest_word_length (k : Nat) :
+    (oldestWord k).length=2*(51+32*k)+6 := by
+  have hp : oldestPrefix.length=41 := by decide +kernel
+  have hs : oldestSuffix.length=12 := by decide +kernel
+  simp only [oldestWord,oldestHalf,List.length_append,List.length_reverse,
+    repeated_loop_length,hp,hs,List.length_cons,List.length_nil]
+  omega
+
+theorem oldest_word_shared_prefix (k : Nat) :
+    (oldestWord k).take 20=sharedPrefix := by
+  rfl
+
+private theorem getD_take_at
+    (l : List Nat) (n i : Nat) (hi : i<n) :
+    (l.take n).getD i 0=l.getD i 0 := by
+  induction n generalizing l i with
+  | zero => omega
+  | succ n ih =>
+      cases l with
+      | nil => rfl
+      | cons _a rest =>
+          cases i with
+          | zero => rfl
+          | succ i => exact ih rest i (by omega)
+
+/-- The exact whole-width equation supplies the prefix room; neither
+nongrowth nor growth is imposed as an additional caller hypothesis. -/
+theorem oldest_word_no_admissible_predecessor
+    (k W : Nat) (q : Nat → Nat) (ha : Admissible W q)
+    (hwidth : nextWidth q W=(oldestWord k).length)
+    (hmap : ∀ i, i<(oldestWord k).length →
+      nextColumns q W i=(oldestWord k).getD i 0) :
+    False := by
+  have widthBound : (oldestWord k).length≤W+1 := by
+    rw [←hwidth]
+    unfold nextWidth
+    split <;> omega
+  have length := oldest_word_length k
+  have fit : 20≤W := by omega
+  apply admissible_oldest_prefix_impossible W q ha fit
+  intro i hi
+  have same := congrArg (fun w : List Nat => w.getD i 0)
+    (oldest_word_shared_prefix k)
+  rw [getD_take_at (oldestWord k) 20 i hi] at same
+  exact (hmap i (by omega)).trans same
+
+#print axioms Direct196Overflow.BOddGapElevenFifteenOlder.oldest_word_length
+#print axioms Direct196Overflow.BOddGapElevenFifteenOlder.oldest_word_shared_prefix
+#print axioms Direct196Overflow.BOddGapElevenFifteenOlder.oldest_word_no_admissible_predecessor
+end Direct196Overflow.BOddGapElevenFifteenOlder
