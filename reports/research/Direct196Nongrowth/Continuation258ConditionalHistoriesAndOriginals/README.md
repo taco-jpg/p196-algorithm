@@ -1,18 +1,20 @@
-# P196 continuation258 — current checkpoint v46
+# P196 continuation258 — current checkpoint v47
 
-Current complete work: `reports/research/Direct196Nongrowth/HighSeventeenOneExclusionAndCoordinatedThirteenth`.
+Current complete work: `reports/research/Direct196Nongrowth/HighSeventeenOneThreeFourExclusionsAndCutEightFourteen`.
 
-# High17 one-arm exclusion / coordinated thirteenth continuation
-P196 UNDECIDED. All new research sources remain SOURCE_ONLY_UNCOMPILED.
+# High17 one-three/one-four exclusions and cut8 fourteen
+P196 UNDECIDED. All newly added research remains SOURCE_ONLY_UNCOMPILED.
 
-Root43-file435b contains full Foundation165/older57/composition33, physicalc560, canonicalcb2f with nine original7 endpoints. The SAME F11one older frame forces K12twelve/M12four-or-thirteen. F12twelve/thirteen then force F13zero/one, while the exact original7 forward result givesF13>=4. ThusF12three/four. Author149+10, two whole-identical reports; exact namespace-checker-only correction preserved. Current actual24 Direct44bab now attaches this exclusion with the original24 callers and complete ports. Existing stop already givesN>=14, so the old33 width premise needs no separate proof.
+Root31-file3ad01 completes older29 plus Foundation48 and exact physical/canonical consumers. The canonical original7 excludes F13six/fifteen on F11one/F12three by SAME D14<=3 versus>=9; older29 excludesfour/five. Author135+12. Independent77 is781+20, unchanged candidates. Direct currentactual24441af attaches the complete result: F12three=>F13thirteen/fourteen, with15<=N derived internally from the odd F7 center.
 
-Prior nine-return consumers now independently345+16; full145 plus corrected physical707817/canonical7646 independently1032+20. Source-only receipts7211/4a75; no rerun of old reviews.
+Root30-file7e38 completes new Foundation49, older30, physicalfull12 and canonicaloriginal7. UnderF12four,F13four/thirteen the exact future givesF14two/four/eleven/thirteen without a new guard. Older30 excludesF13thirteen by SAME admitted matched-one ray at15. Strict ray room is derived internally. Author142+13; independent and actual24 attachment pending. One preventive k(i+2) normalization changes no public type/audit; complete34aec/bd6c history08a24 retained.
 
-Direct full32 f9a800 is complete116+16; actual96bb129+16. New older33 7d1e268175+16 leavesK11ten, whileK11eleven forcesF12fifteen,F13two/three,K/J/C/B13nine/nine/zero/one,M13zero/nine with exact ports. No mixed-phase ray. Actual1982 135+16 and latest44bab136+16 preserve whole parent trees. A runner note-filename correction is packaging-only and fully preserved.
+Direct full33da1ab retains seven exact K11ten families, actual9f21 and current441af complete. Newfull34e81b excludesF11nine/F12fourteen/F13two-or-three via existing bound10/NG21. Its interrupted author check and exact resumed74+12 reports are preserved; actual24 attachment pending.
 
-Support42-filead3af173–175 includes same older44/37 wraps, next-guard split, and finite opposed-nine first exit full17 with five exact exit pairs and complete earlier-pair retention. Both oldM8phases remain; peer/native pending.
+Support42-file679c batches176–178 leavesF14four/nine in its same cut8 branch, with both oldM8phases retained. The thirteen exclusion reuses admitted1e52 ray. Peer/native pending.
 
-Incomplete next Root work eb808 includes actual Lean sources: older29 7ddcb excludes F13four/five onF12three via existing bound10/NG21; forward48 db671 gives D14two/three versus>=9 forF13six/fifteen. Author/peer/consumer attachment pending. Complete DATA_ONLY producer/results plus the exact previous-A reflection and unassigned-Q annotation correction are included. No orbit witness or global exclusion is inferred.
+Prior one-arm1180+22 and new77 781+20 full independent reproductions included. Native179 current177/reserved222 unchanged; complete reviewed2227dd6 included. New disjoint Foundation48 packet9f9c sent365;179confirmeddisjoint11114, no activation observed. Accepted314 unchanged, Root native/intake0, main301 untouched.
 
-Native179 reserves separate Foundation222 proposal47ec39 after frozen177+relaxed witness, event11094. Two modules/ninepublics/222arguments/sixstages; exact accepted Foundation copy-only. New77 is excluded. No next execution observed. Shared accepted314 and Root historical258 unchanged; Root native/intake0. Main301 untouched.
+Shared Functions reset occurred during publication intake. All mathematical sources/reproductions were already remote; same370 identity and exact branchadf046 recovered. Complete source bodies, actual code, inputs, correction histories and audits are included. No accepted proof, old producer, original provider or completed review was rerun.
+
+Previous physical checkpoint: [adf046c3b50c8b7c6f424827cf580faa47337ef1](https://github.com/taco-jpg/p196-algorithm/commit/adf046c3b50c8b7c6f424827cf580faa47337ef1).
