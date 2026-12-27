@@ -1,0 +1,391 @@
+{
+  "schema": "d64b-tail-residual-source-packet01",
+  "author": "/root/carry_invariant",
+  "status": "SOURCE_ONLY_UNCOMPILED_PARENT_REPAIR_REQUIRED",
+  "module": "P196.N228ClosingPrefix85.Phase75TailResidualPath",
+  "source": {
+    "bytes": 16111,
+    "sha256": "a7f90c3ff3a43a7edd44e8fcba3cdd030fa8b5379c8a40ebac59a5f8854bd3a8",
+    "git_blob": "9a9935cd82403cfcdd4ebb0b85790ea64d944dd5"
+  },
+  "source_sha256": "a7f90c3ff3a43a7edd44e8fcba3cdd030fa8b5379c8a40ebac59a5f8854bd3a8",
+  "sources": {
+    "P196.N228ClosingPrefix85.Phase75TailResidualColumns": {
+      "bytes": 15439,
+      "sha256": "93fba0d2e15d4fcec062171b50a30b94d3d020938636ee1b3b5f315f32898837",
+      "git_blob": "80b4dc1b5b9ed7e357f76908ed68e6bd7190e8d4"
+    },
+    "P196.N228ClosingPrefix85.Phase75TailResidualPath": {
+      "bytes": 16111,
+      "sha256": "a7f90c3ff3a43a7edd44e8fcba3cdd030fa8b5379c8a40ebac59a5f8854bd3a8",
+      "git_blob": "9a9935cd82403cfcdd4ebb0b85790ea64d944dd5"
+    }
+  },
+  "new_sources": [
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75TailResidualColumns",
+      "path": "P196/N228ClosingPrefix85/Phase75TailResidualColumns.lean",
+      "pin": {
+        "bytes": 15439,
+        "sha256": "93fba0d2e15d4fcec062171b50a30b94d3d020938636ee1b3b5f315f32898837",
+        "git_blob": "80b4dc1b5b9ed7e357f76908ed68e6bd7190e8d4"
+      },
+      "body": "import P196.N76LiteralBridge.Adapter\n\n/-! Exact two-end residual columns. The outer coefficients remain explicit\nparameters; each inner inlet and each border choice is computed from the\nsame physical middle word. No coefficient search is used. -/\nnamespace N228ClosingPrefix85.Phase75TailResidualColumns\nopen N152CarrySeparation NeutralRunInverse NeutralEvenBarrier TerminalPrefixProduct\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76LiteralBridge\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\nabbrev LiteralFrame :=\n  N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame\n\ndef innerLow (f : LiteralFrame) (p : Nat) : Nat := (p+f.lowIn)/10\ndef innerHigh (f : LiteralFrame) (q : Nat) : Nat := (q+f.highIn)/10\ndef outerLow (f : LiteralFrame) (p q : Nat) (X : List Nat) : Nat :=\n  (q+exitCarry X (innerLow f p))/10\ndef outerHigh (f : LiteralFrame) (p q : Nat) (X : List Nat) : Nat :=\n  (p+exitCarry X.reverse (innerHigh f q))/10\ndef innerLeft (f : LiteralFrame) (p q : Nat) (X : List Nat) : Nat :=\n  (p+exitCarry X.reverse (innerHigh f q))%10\ndef innerRight (f : LiteralFrame) (p q : Nat) (X : List Nat) : Nat :=\n  (q+exitCarry X (innerLow f p))%10\ndef pickedLow (f : LiteralFrame) (p q : Nat) (X : List Nat) : List Nat :=\n  if outerLow f p q X=0 then f.lowHead0 else f.lowHead1\ndef pickedLeft (f : LiteralFrame) (p q : Nat) (X : List Nat) : List Nat :=\n  if outerHigh f p q X=0 then f.highLeft0 else f.highLeft1\ndef pickedRight (f : LiteralFrame) (p q : Nat) (X : List Nat) : List Nat :=\n  if outerLow f p q X=0 then f.highRight0 else f.highRight1\n\nprivate theorem reverse_append_cell (X : List Nat) (q h : Nat) :\n    exitCarry (X++[q]).reverse h=exitCarry X.reverse ((q+h)/10) := by\n  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n    List.nil_append,exit_append,exitCarry]\n\nprivate theorem exit_two_ends (p q l : Nat) (X : List Nat) :\n    exitCarry (p::(X++[q])) l=(q+exitCarry X ((p+l)/10))/10 := by\n  simp only [exitCarry,exit_append]\n\nprivate theorem reverse_exit_two_ends (p q h : Nat) (X : List Nat) :\n    exitCarry (p::(X++[q])).reverse h=\n      (p+exitCarry X.reverse ((q+h)/10))/10 := by\n  rw [high_cons,reverse_append_cell]\n\nprivate theorem window_append_last_residual (P : List Nat) (a l h L H : Nat) :\n    window (P++[a]) l h [L] [H] [] =\n      window P l ((a+h)/10) [(a+exitCarry P l)%10] [H] [] ++\n        [L+(a+h)%10] := by\n  unfold window\n  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n    List.nil_append,List.singleton_append,digits,List.append_nil]\n  rw [digits_append]\n  simp only [digits,List.append_nil]\n  change List.zipWith (·+·)\n      ((digits P l++[(a+exitCarry P l)%10])++[L])\n      (([H]++(digits P.reverse ((a+h)/10)).reverse)++[(a+h)%10])=_\n  rw [List.zipWith_append (by simp [digits_length,Nat.add_comm])]\n  rfl\n\nprivate theorem even_two_ends (p q l h L H : Nat) (X : List Nat) :\n    window (p::(X++[q])) l h [L] [H] []=\n      ((p+l)%10+H)::\n        (window X ((p+l)/10) ((q+h)/10)\n          [(q+exitCarry X ((p+l)/10))%10]\n          [(p+exitCarry X.reverse ((q+h)/10))%10] []++\n          [L+(q+h)%10]) := by\n  rw [window_cons,reverse_append_cell,window_append_last_residual]\n\nprivate theorem odd_two_ends (p q l h L H : Nat) (X : List Nat) :\n    window (p::(X++[q])) l h [L] [] [H]=\n      ((p+l)%10+(p+exitCarry X.reverse ((q+h)/10))%10)::\n        ((NeutralRunInverse.aligned X ((p+l)/10) ((q+h)/10)++\n          [(q+exitCarry X ((p+l)/10))%10+(q+h)%10])++[L+H]) := by\n  rw [odd_window,aligned_cons,reverse_append_cell,aligned_append]\n  simp only [NeutralRunInverse.aligned,digits,exitCarry,\n    List.reverse_cons,List.reverse_nil,List.nil_append,List.zipWith_cons_cons,\n    List.zipWith_nil_left,List.append_nil,List.cons_append,List.append_assoc,\n    List.singleton_append]\n\nprivate theorem append_cell_iff (X Y : List Nat) (a b : Nat) :\n    X++[a]=Y++[b] ↔ X=Y ∧ a=b := by\n  constructor\n  · intro h\n    have hr := congrArg List.reverse h\n    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n      List.nil_append,List.singleton_append] at hr\n    have hp := congrArg List.reverse (List.cons.inj hr).2\n    exact ⟨by simpa only [List.reverse_reverse] using hp,(List.cons.inj hr).1⟩\n  · rintro ⟨rfl,rfl⟩\n    rfl\n\nprivate theorem even_right_columns (p q l h L H u v t : Nat) (X Y : List Nat) :\n    window (p::(X++[q])) l h [L] [H] []=(u::(Y++[v]))++[t] ↔\n      (p+l)%10+H=u ∧ L+(q+h)%10=t ∧\n      window X ((p+l)/10) ((q+h)/10)\n        [(q+exitCarry X ((p+l)/10))%10]\n        [(p+exitCarry X.reverse ((q+h)/10))%10] []=Y++[v] := by\n  rw [even_two_ends]\n  constructor\n  · intro he\n    have hc := List.cons.inj he\n    have ht := (append_cell_iff _ _ _ _).mp hc.2\n    exact ⟨hc.1,ht.2,ht.1⟩\n  · rintro ⟨ha,hb,hm⟩\n    simp only [ha,hb,hm,List.cons_append]\n\nprivate theorem even_left_columns (p q l h L H u v t : Nat) (X Y : List Nat) :\n    window (p::(X++[q])) l h [L] [H] []=[t]++(u::(Y++[v])) ↔\n      (p+l)%10+H=t ∧ L+(q+h)%10=v ∧\n      window X ((p+l)/10) ((q+h)/10)\n        [(q+exitCarry X ((p+l)/10))%10]\n        [(p+exitCarry X.reverse ((q+h)/10))%10] []=u::Y := by\n  rw [even_two_ends]\n  constructor\n  · intro he\n    have hc := List.cons.inj he\n    have ht := (append_cell_iff _ _ _ _).mp hc.2\n    exact ⟨hc.1,ht.2,ht.1⟩\n  · rintro ⟨ha,hb,hm⟩\n    simp only [ha,hb,hm,List.cons_append,List.singleton_append]\n\nprivate theorem odd_right_columns (p q l h L H u v t : Nat) (X Y : List Nat) :\n    window (p::(X++[q])) l h [L] [] [H]=(u::(Y++[v]))++[t] ↔\n      (p+l)%10+(p+exitCarry X.reverse ((q+h)/10))%10=u ∧\n      (q+exitCarry X ((p+l)/10))%10+(q+h)%10=v ∧ L+H=t ∧\n      NeutralRunInverse.aligned X ((p+l)/10) ((q+h)/10)=Y := by\n  rw [odd_two_ends]\n  constructor\n  · intro he\n    have hc := List.cons.inj he\n    have hlast := (append_cell_iff _ _ _ _).mp hc.2\n    have hmid := (append_cell_iff _ _ _ _).mp hlast.1\n    exact ⟨hc.1,hmid.2,hlast.2,hmid.1⟩\n  · rintro ⟨ha,hb,hc,hm⟩\n    simp only [ha,hb,hc,hm,List.cons_append,List.append_assoc,List.singleton_append]\n\nprivate theorem odd_left_columns (p q l h L H u v t : Nat) (X Y : List Nat) :\n    window (p::(X++[q])) l h [L] [] [H]=[t]++(u::(Y++[v])) ↔\n      (p+l)%10+(p+exitCarry X.reverse ((q+h)/10))%10=t ∧ L+H=v ∧\n      NeutralRunInverse.aligned X ((p+l)/10) ((q+h)/10)++\n        [(q+exitCarry X ((p+l)/10))%10+(q+h)%10]=u::Y := by\n  rw [odd_two_ends]\n  constructor\n  · intro he\n    have hc := List.cons.inj he\n    have ht := (append_cell_iff _ _ _ _).mp hc.2\n    exact ⟨hc.1,ht.2,ht.1⟩\n  · rintro ⟨ha,hb,hm⟩\n    have hh := congrArg (fun Z : List Nat => Z++[v]) hm\n    simpa only [List.cons_append,List.append_assoc,List.singleton_append,ha,hb] using\n      congrArg (List.cons t) hh\n\n/-- The four exact residual layouts. In the odd/right case the middle\nremains aligned; the other layouts retain the emitted boundary cell. -/\ndef ResidualColumns (f : LiteralFrame) (p q u v : Nat) (X Y : List Nat) : Prop :=\n  ∃ L H t : Nat, pickedLow f p q X=[L] ∧\n    ((pickedLeft f p q X=[H] ∧ pickedRight f p q X=[] ∧\n      f.targetLeft=[] ∧ f.targetRight=[t] ∧\n      (p+f.lowIn)%10+H=u ∧ L+(q+f.highIn)%10=t ∧\n      window X (innerLow f p) (innerHigh f q)\n        [innerRight f p q X] [innerLeft f p q X] []=Y++[v]) ∨\n     (pickedLeft f p q X=[H] ∧ pickedRight f p q X=[] ∧\n      f.targetLeft=[t] ∧ f.targetRight=[] ∧\n      (p+f.lowIn)%10+H=t ∧ L+(q+f.highIn)%10=v ∧\n      window X (innerLow f p) (innerHigh f q)\n        [innerRight f p q X] [innerLeft f p q X] []=u::Y) ∨\n     (pickedLeft f p q X=[] ∧ pickedRight f p q X=[H] ∧\n      f.targetLeft=[] ∧ f.targetRight=[t] ∧\n      (p+f.lowIn)%10+innerLeft f p q X=u ∧\n      innerRight f p q X+(q+f.highIn)%10=v ∧ L+H=t ∧\n      NeutralRunInverse.aligned X (innerLow f p) (innerHigh f q)=Y) ∨\n     (pickedLeft f p q X=[] ∧ pickedRight f p q X=[H] ∧\n      f.targetLeft=[t] ∧ f.targetRight=[] ∧\n      (p+f.lowIn)%10+innerLeft f p q X=t ∧ L+H=v ∧\n      NeutralRunInverse.aligned X (innerLow f p) (innerHigh f q)++\n        [innerRight f p q X+(q+f.highIn)%10]=u::Y))\n\n/-- No acceptance gate is discarded when the outer coefficients are removed. -/\nstructure ResidualEdge (f : LiteralFrame) (p q u v : Nat) (X Y : List Nat) : Prop where\n  bound : bounded (p::(X++[q]))\n  prefix : (if outerHigh f p q X=0 then f.prefix0 else f.prefix1)=true\n  suffix : (if outerLow f p q X=0 then f.suffix0 else f.suffix1)=true\n  columns : ResidualColumns f p q u v X Y\n\nprivate theorem singleton_of_length (X : List Nat) (h : X.length=1) :\n    ∃ x : Nat, X=[x] := by\n  cases X with\n  | nil => cases h\n  | cons x X =>\n    have hx : X.length=0 := by\n      simp only [List.length_cons] at h\n      omega\n    have he : X=[] := List.length_eq_zero.mp hx\n    exact ⟨x,by rw [he]⟩\n\nprivate theorem one_border_pair (X Y : List Nat) (h : X.length+Y.length=1) :\n    (∃ x : Nat, X=[x] ∧ Y=[]) ∨ (∃ y : Nat, X=[] ∧ Y=[y]) := by\n  have hx : X.length=0 ∨ X.length=1 := by omega\n  rcases hx with hx|hx\n  · have hX : X=[] := List.length_eq_zero.mp hx\n    have hy : Y.length=1 := by omega\n    rcases singleton_of_length Y hy with ⟨y,hY⟩\n    exact Or.inr ⟨y,hX,hY⟩\n  · have hY : Y=[] := List.length_eq_zero.mp (by omega)\n    rcases singleton_of_length X hx with ⟨x,hX⟩\n    exact Or.inl ⟨x,hX,hY⟩\n\nprivate theorem residual_columns_of_equation\n    (f : LiteralFrame) (p q u v : Nat) (X Y : List Nat)\n    (g : RenewalPrefixBarrier.Geometry f)\n    (hw : window (p::(X++[q])) f.lowIn f.highIn\n      (pickedLow f p q X) (pickedLeft f p q X) (pickedRight f p q X)=\n        f.targetLeft++(u::(Y++[v]))++f.targetRight) :\n    ResidualColumns f p q u v X Y := by\n  rcases g with ⟨gl0,gl1,gh00,gh01,gh10,gh11,gt⟩\n  have gl : (pickedLow f p q X).length=1 := by\n    unfold pickedLow\n    split\n    · exact gl0\n    · exact gl1\n  have gh : (pickedLeft f p q X).length+(pickedRight f p q X).length=1 := by\n    unfold pickedLeft pickedRight\n    split <;> split\n    · exact gh00\n    · exact gh01\n    · exact gh10\n    · exact gh11\n  rcases singleton_of_length _ gl with ⟨L,hL⟩\n  rcases one_border_pair _ _ gh with ⟨H,hHL,hHR⟩|⟨H,hHL,hHR⟩\n  · rcases one_border_pair _ _ gt with ⟨t,hTL,hTR⟩|⟨t,hTL,hTR⟩\n    · have he := (even_left_columns p q f.lowIn f.highIn L H u v t X Y).mp\n        (by simpa only [hL,hHL,hHR,hTL,hTR,List.append_nil] using hw)\n      exact ⟨L,H,t,hL,Or.inr (Or.inl ⟨hHL,hHR,hTL,hTR,he⟩)⟩\n    · have he := (even_right_columns p q f.lowIn f.highIn L H u v t X Y).mp\n        (by simpa only [hL,hHL,hHR,hTL,hTR,List.nil_append] using hw)\n      exact ⟨L,H,t,hL,Or.inl ⟨hHL,hHR,hTL,hTR,he⟩⟩\n  · rcases one_border_pair _ _ gt with ⟨t,hTL,hTR⟩|⟨t,hTL,hTR⟩\n    · have he := (odd_left_columns p q f.lowIn f.highIn L H u v t X Y).mp\n        (by simpa only [hL,hHL,hHR,hTL,hTR,List.append_nil] using hw)\n      exact ⟨L,H,t,hL,Or.inr (Or.inr (Or.inr ⟨hHL,hHR,hTL,hTR,he⟩))⟩\n    · have he := (odd_right_columns p q f.lowIn f.highIn L H u v t X Y).mp\n        (by simpa only [hL,hHL,hHR,hTL,hTR,List.nil_append] using hw)\n      exact ⟨L,H,t,hL,Or.inr (Or.inr (Or.inl ⟨hHL,hHR,hTL,hTR,he⟩))⟩\n\nprivate theorem equation_of_residual_columns\n    (f : LiteralFrame) (p q u v : Nat) (X Y : List Nat)\n    (h : ResidualColumns f p q u v X Y) :\n    window (p::(X++[q])) f.lowIn f.highIn\n      (pickedLow f p q X) (pickedLeft f p q X) (pickedRight f p q X)=\n        f.targetLeft++(u::(Y++[v]))++f.targetRight := by\n  rcases h with ⟨L,H,t,hL,hc⟩\n  rcases hc with hc|hc|hc|hc\n  · rcases hc with ⟨hHL,hHR,hTL,hTR,ha,hb,hm⟩\n    have he := (even_right_columns p q f.lowIn f.highIn L H u v t X Y).mpr\n      ⟨ha,hb,hm⟩\n    simpa only [hL,hHL,hHR,hTL,hTR,List.nil_append] using he\n  · rcases hc with ⟨hHL,hHR,hTL,hTR,ha,hb,hm⟩\n    have he := (even_left_columns p q f.lowIn f.highIn L H u v t X Y).mpr\n      ⟨ha,hb,hm⟩\n    simpa only [hL,hHL,hHR,hTL,hTR,List.append_nil] using he\n  · rcases hc with ⟨hHL,hHR,hTL,hTR,ha,hb,hc,hm⟩\n    have he := (odd_right_columns p q f.lowIn f.highIn L H u v t X Y).mpr\n      ⟨ha,hb,hc,hm⟩\n    simpa only [hL,hHL,hHR,hTL,hTR,List.nil_append] using he\n  · rcases hc with ⟨hHL,hHR,hTL,hTR,ha,hb,hm⟩\n    have he := (odd_left_columns p q f.lowIn f.highIn L H u v t X Y).mpr\n      ⟨ha,hb,hm⟩\n    simpa only [hL,hHL,hHR,hTL,hTR,List.append_nil] using he\n\n/-- A complete literal edge is equivalent to the four explicit residual layouts. -/\ntheorem accept_iff_residual_edge\n    (f : LiteralFrame) (p q u v : Nat) (X Y : List Nat)\n    (g : RenewalPrefixBarrier.Geometry f) :\n    Accept f (p::(X++[q])) (u::(Y++[v])) ↔ ResidualEdge f p q u v X Y := by\n  constructor\n  · intro h\n    refine ⟨h.1,?_,?_,?_⟩\n    · simpa only [outerHigh,innerHigh,reverse_exit_two_ends] using h.2.1\n    · simpa only [outerLow,innerLow,exit_two_ends] using h.2.2.2\n    · apply residual_columns_of_equation f p q u v X Y g\n      simpa only [frameWindow,pickedLow,pickedLeft,pickedRight,\n        outerLow,outerHigh,innerLow,innerHigh,exit_two_ends,reverse_exit_two_ends]\n        using h.2.2.1\n  · intro h\n    refine ⟨h.bound,?_,?_,?_⟩\n    · simpa only [outerHigh,innerHigh,reverse_exit_two_ends] using h.prefix\n    · have he := equation_of_residual_columns f p q u v X Y h.columns\n      simpa only [frameWindow,pickedLow,pickedLeft,pickedRight,\n        outerLow,outerHigh,innerLow,innerHigh,exit_two_ends,reverse_exit_two_ends]\n        using he\n    · simpa only [outerLow,innerLow,exit_two_ends] using h.suffix\n\n/-- The geometry comes from the already checked original border identities,\nrather than a fresh enumeration of the 76 literal records. -/\ntheorem table_geometry (i : Nat) (hi : i<76) :\n    RenewalPrefixBarrier.Geometry (tableFrame i) := by\n  have hg := N76CycleLift.border_geometry i (by omega)\n  have hgrowth := N76CycleLift.growth_bound i\n  have ht := N76Construction.targetMiddle_length_any i [] hg.before_le_target\n    hg.seamMove_le_one hg.length_balance\n  have htarget : (N76CycleLift.targetLeft i).length+\n      (N76CycleLift.targetRight i).length=1 := by\n    simpa only [N76CycleLift.targetMiddle,List.length_append,List.length_nil,\n      Nat.zero_add,Nat.add_zero] using ht\n  have hh : ∀ a b : Nat, (N76CycleLift.highLeft i a).length+\n      (N76CycleLift.highRight i b).length=1 := by\n    intro a b\n    rw [N76CycleLift.highLeft_length i a hg.outer_length,\n      N76CycleLift.highRight_length i b hg.inner_length]\n    omega\n  unfold tableFrame\n  rw [← N76Construction.WidthFour.frames_checked ⟨i,hi⟩]\n  change (N76CycleLift.lowHead i 0).length=1 ∧\n    (N76CycleLift.lowHead i 1).length=1 ∧\n    (N76CycleLift.highLeft i 0).length+(N76CycleLift.highRight i 0).length=1 ∧\n    (N76CycleLift.highLeft i 0).length+(N76CycleLift.highRight i 1).length=1 ∧\n    (N76CycleLift.highLeft i 1).length+(N76CycleLift.highRight i 0).length=1 ∧\n    (N76CycleLift.highLeft i 1).length+(N76CycleLift.highRight i 1).length=1 ∧\n    (N76CycleLift.targetLeft i).length+(N76CycleLift.targetRight i).length=1\n  exact ⟨N76CycleLift.lowHead_length i 0 hg.inner_length,\n    N76CycleLift.lowHead_length i 1 hg.inner_length,\n    hh 0 0,hh 0 1,hh 1 0,hh 1 1,htarget⟩\n\n#print axioms accept_iff_residual_edge\n#print axioms table_geometry\n#check \"D64B_PHASE75_TAIL_RESIDUAL_COLUMNS01_COMPLETE\"\nend N228ClosingPrefix85.Phase75TailResidualColumns\n",
+      "imports": [
+        "P196.N76LiteralBridge.Adapter"
+      ]
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75TailResidualPath",
+      "path": "P196/N228ClosingPrefix85/Phase75TailResidualPath.lean",
+      "pin": {
+        "bytes": 16111,
+        "sha256": "a7f90c3ff3a43a7edd44e8fcba3cdd030fa8b5379c8a40ebac59a5f8854bd3a8",
+        "git_blob": "9a9935cd82403cfcdd4ebb0b85790ea64d944dd5"
+      },
+      "body": "import P196.N228ClosingPrefix85.Phase75TailBoundarySources\nimport P196.N228ClosingPrefix85.Phase75TailResidualColumns\nimport P196.N228ClosingPrefix85.Phase75PairedResidualSeam\n\n/-! Removing both boundary coefficients gives a smaller physical word at\nevery step, but not the original tail-lap boundary condition. This file\nretains the exact four-layout residual relation and the same chosen middle. -/\nnamespace N228ClosingPrefix85.Phase75TailResidualPath\nopen N152CarrySeparation NeutralRunInverse TerminalPrefixProduct\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76LiteralBridge Phase75ThreeTailReturn Phase75TailLapCycle\nopen Phase75TailTerminalSources Phase75TailBoundarySources Phase75TailResidualColumns\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\ndef peel (Q : List Nat) : List Nat := Q.tail.reverse.tail.reverse\n\nprivate theorem peel_cons_append (p q : Nat) (X : List Nat) :\n    peel (p::(X++[q]))=X := by\n  simp only [peel,List.tail_cons,List.reverse_append,List.reverse_cons,\n    List.reverse_nil,List.nil_append,List.singleton_append,List.reverse_reverse]\n\nprivate theorem two_end_decomposition (Q : List Nat) (hlen : 2≤Q.length) :\n    ∃ p q : Nat, ∃ X : List Nat, Q=p::(X++[q]) := by\n  cases Q with\n  | nil =>\n    exact False.elim (by have hh : (2 : Nat)≤0 := hlen; omega)\n  | cons p T =>\n    cases hr : T.reverse with\n    | nil =>\n      have hh := congrArg List.reverse hr\n      have ht : T=[] := by\n        simpa only [List.reverse_reverse,List.reverse_nil] using hh\n      have hshort : (p::T).length=1 := by\n        simp only [ht,List.length_cons,List.length_nil]\n      exact False.elim (by omega)\n    | cons q N =>\n      have hh := congrArg List.reverse hr\n      rw [List.reverse_reverse] at hh\n      have ht : T=N.reverse++[q] := by\n        simpa only [List.reverse_cons] using hh\n      exact ⟨p,q,N.reverse,by rw [ht]⟩\n\nprivate theorem word_from_peel (Q : List Nat) (hlen : 2≤Q.length) :\n    Q=Q.headD 0::(peel Q++[Q.getLastD 0]) := by\n  rcases two_end_decomposition Q hlen with ⟨p,q,X,hQ⟩\n  subst Q\n  rw [peel_cons_append]\n  change p::(X++[q])=p::(X++[((p::X)++[q]).getLastD 0])\n  simp only [List.getLastD_concat]\n\nprivate theorem peel_length (Q : List Nat) (hlen : 2≤Q.length) :\n    (peel Q).length+2=Q.length := by\n  have hh := congrArg List.length (word_from_peel Q hlen)\n  simp only [List.length_cons,List.length_append,List.length_singleton] at hh\n  omega\n\nstructure MiddleState (R : List Nat) (r a : Nat) (M : List Nat) : Prop where\n  bound : bounded M\n  source : R=r::(M++[a])\n  head : (r=4 ∧ exitCarry M.reverse 0=0) ∨\n    (r=8 ∧ exitCarry M.reverse 0=1) ∨\n    (r=9 ∧ exitCarry M.reverse 0=0)\n  tail : (a=0 ∧ exitCarry M 0=1) ∨ (a=5 ∧ exitCarry M 0=0)\n  zero_case : a=5 → r≠8 → ZeroPortTail M\n\nprivate theorem middle_state_of_lap (R S : List Nat) (A : Nat → List Nat)\n    (h : TailLap R S A) : ∃ r a : Nat, ∃ M : List Nat, MiddleState R r a M := by\n  rcases (tail_lap_boundary_sources R S A h).2.2.2.2 with\n    ⟨r,a,M,bM,hR,hh,ht,hz⟩\n  exact ⟨r,a,M,bM,hR,hh,ht,hz⟩\n\nprivate theorem middle_is_physical (R : List Nat) (r a : Nat) (M : List Nat)\n    (h : MiddleState R r a M) : M=peel R := by\n  rw [h.source,peel_cons_append]\n\nprivate theorem reverse_append_cell_path (X : List Nat) (q h : Nat) :\n    exitCarry (X++[q]).reverse h=exitCarry X.reverse ((q+h)/10) := by\n  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n    List.nil_append,exit_append,exitCarry]\n\nprivate theorem paired_start_formula (R : List Nat) (A : Nat → List Nat)\n    (r a : Nat) (M : List Nat) (h : MiddleState R r a M)\n    (hstart : A 0=NeutralRunInverse.aligned R 0 0++[4]) :\n    A 0=(2*r+exitCarry M.reverse 0)::\n      (NeutralRunInverse.aligned M 0 0++[2*a+exitCarry M 0,4]) := by\n  have hrsmall : r<10 := by rcases h.head with hh|hh|hh <;> omega\n  have hsum : r+exitCarry M.reverse 0<10 := by\n    rcases h.head with hh|hh|hh <;> omega\n  have hasmall : a<10 := by rcases h.tail with ht|ht <;> omega\n  have hrdiv : r/10=0 := by omega\n  have hadiv : a/10=0 := by omega\n  have hreverse : exitCarry (M++[a]).reverse 0=exitCarry M.reverse 0 := by\n    simp only [reverse_append_cell_path,Nat.add_zero,hadiv]\n  have hlast : NeutralRunInverse.aligned (M++[a]) 0 0=\n      NeutralRunInverse.aligned M 0 0++[2*a+exitCarry M 0] := by\n    rcases h.tail with ⟨ha,hlo⟩|⟨ha,hlo⟩\n    · rw [ha,aligned_append]\n      simp only [NeutralRunInverse.aligned,digits,exitCarry,hlo,List.reverse_cons,\n        List.reverse_nil,List.nil_append,List.zipWith_cons_cons,List.zipWith_nil_left,\n        List.append_nil,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Nat.reduceMul]\n    · rw [ha,aligned_append]\n      simp only [NeutralRunInverse.aligned,digits,exitCarry,hlo,List.reverse_cons,\n        List.reverse_nil,List.nil_append,List.zipWith_cons_cons,List.zipWith_nil_left,\n        List.append_nil,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Nat.reduceMul]\n  have himage : NeutralRunInverse.aligned R 0 0=\n      (2*r+exitCarry M.reverse 0)::\n        (NeutralRunInverse.aligned M 0 0++[2*a+exitCarry M 0]) := by\n    rw [h.source,aligned_cons,hreverse]\n    simp only [Nat.add_zero,hrdiv,Nat.mod_eq_of_lt hrsmall,\n      Nat.mod_eq_of_lt hsum,hlast,Nat.two_mul,Nat.add_assoc]\n  simpa only [himage,List.cons_append,List.append_assoc,List.singleton_append] using hstart\n\nprivate theorem tail_lap_lengths (R S : List Nat) (A : Nat → List Nat)\n    (h : TailLap R S A) : ∀ i, i≤75 → (A i).length=R.length+1 := by\n  intro i\n  induction i with\n  | zero =>\n    intro hi\n    rw [h.start]\n    simp [NeutralRunInverse.aligned,digits_length]\n  | succ i ih =>\n    intro hi\n    have he := h.edges i (by omega)\n    have hw := RenewalPrefixBarrier.accepted_length (tableFrame i) (A i) (A (i+1))\n      (table_geometry i (by omega)) he\n    exact hw.trans (ih (by omega))\n\nprivate theorem tail_lap_min_length (R S : List Nat) (A : Nat → List Nat)\n    (h : TailLap R S A) : ∀ i, i≤75 → 3≤(A i).length := by\n  rcases middle_state_of_lap R S A h with ⟨r,a,M,hm⟩\n  intro i hi\n  have hl := tail_lap_lengths R S A h i hi\n  have hr := congrArg List.length hm.source\n  simp only [List.length_cons,List.length_append,List.length_singleton] at hr\n  omega\n\ndef ResidualLap (p q : Nat → Nat) (B : Nat → List Nat) : Prop :=\n  ∀ i, i<75 →\n    ResidualEdge (tableFrame i) (p i) (q i) (p (i+1)) (q (i+1)) (B i) (B (i+1))\n\n/-- The paths share exactly the original middle at each phase. -/\nstructure ResidualTailData (R : List Nat) (A : Nat → List Nat)\n    (r a : Nat) (M : List Nat) : Prop where\n  middle : MiddleState R r a M\n  same_middle : M=peel R\n  words : ∀ i, i≤75 →\n    A i=(A i).headD 0::(peel (A i)++[(A i).getLastD 0])\n  widths : ∀ i, i≤75 → (peel (A i)).length=M.length+1\n  edges : ResidualLap (fun i => (A i).headD 0)\n    (fun i => (A i).getLastD 0) (fun i => peel (A i))\n  start : peel (A 0)=NeutralRunInverse.aligned M 0 0++[2*a+exitCarry M 0]\n  first : (A 0).headD 0=2*r+exitCarry M.reverse 0\n  last : (A 0).getLastD 0=4\n  border : 2*a+exitCarry M 0=1 ∨ 2*a+exitCarry M 0=10\n  not_canonical : ∀ N : List Nat, ¬TailLap M N (fun i => peel (A i))\n\n/-- Actual full edges yield a residual path. Its boundary is 1 or10,\nrather than the canonical4, so naive two-end descent is impossible. -/\ntheorem tail_lap_residual_data (R S : List Nat) (A : Nat → List Nat)\n    (h : TailLap R S A) :\n    TailLap R S A ∧ ∃ r a : Nat, ∃ M : List Nat, ResidualTailData R A r a M := by\n  rcases middle_state_of_lap R S A h with ⟨r,a,M,hm⟩\n  have hw : ∀ i, i≤75 →\n      A i=(A i).headD 0::(peel (A i)++[(A i).getLastD 0]) := by\n    intro i hi\n    exact word_from_peel (A i) (by have hp := tail_lap_min_length R S A h i hi; omega)\n  have hwidth : ∀ i, i≤75 → (peel (A i)).length=M.length+1 := by\n    intro i hi\n    have hp := tail_lap_min_length R S A h i hi\n    have hlen := tail_lap_lengths R S A h i hi\n    have he := peel_length (A i) (by omega)\n    have hr := congrArg List.length hm.source\n    simp only [List.length_cons,List.length_append,List.length_singleton] at hr\n    omega\n  have he : ResidualLap (fun i => (A i).headD 0)\n      (fun i => (A i).getLastD 0) (fun i => peel (A i)) := by\n    intro i hi\n    have hh := h.edges i hi\n    rw [hw i (by omega),hw (i+1) (by omega)] at hh\n    exact (accept_iff_residual_edge (tableFrame i)\n      ((A i).headD 0) ((A i).getLastD 0)\n      ((A (i+1)).headD 0) ((A (i+1)).getLastD 0)\n      (peel (A i)) (peel (A (i+1))) (table_geometry i (by omega))).mp hh\n  have hA := paired_start_formula R A r a M hm h.start\n  have hs : peel (A 0)=NeutralRunInverse.aligned M 0 0++[2*a+exitCarry M 0] := by\n    rw [hA]\n    simpa only [List.append_assoc,List.singleton_append] using\n      peel_cons_append (2*r+exitCarry M.reverse 0) 4\n        (NeutralRunInverse.aligned M 0 0++[2*a+exitCarry M 0])\n  have hf : (A 0).headD 0=2*r+exitCarry M.reverse 0 := by rw [hA]\n  have hl : (A 0).getLastD 0=4 := by\n    have heq : A 0=\n        ((2*r+exitCarry M.reverse 0)::(NeutralRunInverse.aligned M 0 0++\n          [2*a+exitCarry M 0]))++[4] := by\n      simpa only [List.cons_append,List.append_assoc,List.singleton_append] using hA\n    rw [heq,List.getLastD_concat]\n  have hd : 2*a+exitCarry M 0=1 ∨ 2*a+exitCarry M 0=10 := by\n    rcases hm.tail with ht|ht\n    · left\n      omega\n    · right\n      omega\n  have hn : ∀ N : List Nat, ¬TailLap M N (fun i => peel (A i)) := by\n    intro N hc\n    have hx : NeutralRunInverse.aligned M 0 0++[2*a+exitCarry M 0]=\n        NeutralRunInverse.aligned M 0 0++[4] := hs.symm.trans hc.start\n    have hpair := List.append_cancel_left hx\n    have hz : 2*a+exitCarry M 0=4 := (List.cons.inj hpair).1\n    rcases hd with hd|hd <;> omega\n  exact ⟨h,r,a,M,hm,middle_is_physical R r a M hm,hw,hwidth,he,hs,hf,hl,hd,hn⟩\n\n/-- The actual phase75 seam supplies the changed boundary rule on the SAME\nmiddle, without forcing either forward-zero or reverse-zero middle ports. -/\ntheorem middle_actual75_residual (R : List Nat) (r a : Nat) (M : List Nat)\n    (h : MiddleState R r a M) :\n    ResidualEdge (tableFrame 75) 6 a (2*r+exitCarry M.reverse 0) 4\n      (r::M) (NeutralRunInverse.aligned M 0 0++[2*a+exitCarry M 0]) ∧\n    NeutralRunInverse.aligned (r::M) 0 0++[2*a+exitCarry M 0]=\n      (2*r+exitCarry M.reverse 0)::\n        (NeutralRunInverse.aligned M 0 0++[2*a+exitCarry M 0]) := by\n  have hs := N228ClosingPrefix85.Phase75PairedResidualSeam.paired_phase75_seam\n    M r a h.bound h.head h.tail\n  constructor\n  · apply (accept_iff_residual_edge (tableFrame 75) 6 a\n      (2*r+exitCarry M.reverse 0) 4 (r::M)\n      (NeutralRunInverse.aligned M 0 0++[2*a+exitCarry M 0])\n      (table_geometry 75 (by decide))).mp\n    simpa only [List.cons_append,List.append_assoc,List.singleton_append] using hs.1\n  · exact hs.2\n\n/-- The endpoint middle is the same successor suffix. A cyclic step therefore\nends with the successor's r coefficient, which is never the canonical6. -/\ntheorem tail_cycle_residual_data (R : Fin 3 → List Nat)\n    (A : Fin 3 → Nat → List Nat) (h : TailCycle R A) :\n    TailCycle R A ∧ ∀ k, ∃ r a s b : Nat, ∃ M N : List Nat,\n      ResidualTailData (R k) (A k) r a M ∧\n      MiddleState (R (nextLap k)) s b N ∧ N=peel (R (nextLap k)) ∧\n      peel (A k 75)=s::N ∧ peel (A k 75)≠6::N ∧\n      peel (A (nextLap k) 0)=NeutralRunInverse.aligned N 0 0++[2*b+exitCarry N 0] ∧\n      ResidualEdge (tableFrame 75) 6 b (2*s+exitCarry N.reverse 0) 4\n        (s::N) (NeutralRunInverse.aligned N 0 0++[2*b+exitCarry N 0]) := by\n  refine ⟨h,?_⟩\n  intro k\n  rcases (tail_lap_residual_data (R k) (R (nextLap k)) (A k) (h k)).2 with\n    ⟨r,a,M,hm⟩\n  rcases (tail_lap_residual_data (R (nextLap k)) (R (nextLap (nextLap k)))\n      (A (nextLap k)) (h (nextLap k))).2 with ⟨s,b,N,hnData⟩\n  have hn := hnData.middle\n  have hend : peel (A k 75)=s::N := by\n    rw [(h k).finish,hn.source]\n    simpa only [List.cons_append] using peel_cons_append 6 b (s::N)\n  have hne : peel (A k 75)≠6::N := by\n    intro he\n    have hs : s=6 := (List.cons.inj (hend.symm.trans he)).1\n    rcases hn.head with hh|hh|hh <;> omega\n  exact ⟨r,a,s,b,M,N,hm,hn,hnData.same_middle,hend,hne,hnData.start,\n    (middle_actual75_residual _ _ _ _ hn).1⟩\n\ndef restoredWords (p q : Nat → Nat) (B : Nat → List Nat) (i : Nat) : List Nat :=\n  p i::(B i++[q i])\n\n/-- All228 edges use the original literal phase and original modulo228 return.\nThe three laps are not identified. -/\ndef ResidualCycle (p q : Nat → Nat) (B : Nat → List Nat) : Prop :=\n  ∀ t, t<228 →\n    ResidualEdge (tableFrame (t%76))\n      (p (t%228)) (q (t%228)) (p ((t+1)%228)) (q ((t+1)%228))\n      (B (t%228)) (B ((t+1)%228))\n\n/-- A residual certificate with its boundary traces reconstructs every\noriginal edge, including the three actual phase75 seams. -/\ntheorem residual_cycle_restores_first228\n    (p q : Nat → Nat) (B : Nat → List Nat) (h : ResidualCycle p q B) :\n    N228Construction.First228 (restoredWords p q B) := by\n  apply (literal_first228_iff_original (restoredWords p q B)).mp\n  intro t ht\n  change Accept (tableFrame (t%76))\n    (p (t%228)::(B (t%228)++[q (t%228)]))\n    (p ((t+1)%228)::(B ((t+1)%228)++[q ((t+1)%228)]))\n  exact (accept_iff_residual_edge (tableFrame (t%76))\n    (p (t%228)) (q (t%228)) (p ((t+1)%228)) (q ((t+1)%228))\n    (B (t%228)) (B ((t+1)%228))\n    (table_geometry (t%76) (Nat.mod_lt _ (by decide)))).mpr (h t ht)\n\nprivate theorem first228_word_min_length\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    ∀ t, t<228 → 3≤(Q t).length := by\n  have hc := first228_tail_cycle Q h\n  have hbase := tail_lap_min_length _ _ _ (hc ⟨2,by decide⟩) 0 (by decide)\n  change 3≤(Q 0).length at hbase\n  have hLit := (literal_first228_iff_original Q).mpr h\n  have hlen : ∀ n, n<228 → (Q n).length=(Q 0).length := by\n    intro n\n    induction n with\n    | zero =>\n      intro hn\n      rfl\n    | succ n ih =>\n      intro hn\n      have hn0 : n<228 := by omega\n      have he := hLit n hn0\n      change Accept (tableFrame (n%76)) (Q (n%228)) (Q ((n+1)%228)) at he\n      rw [Nat.mod_eq_of_lt hn0,Nat.mod_eq_of_lt (by omega : n+1<228)] at he\n      have hw := RenewalPrefixBarrier.accepted_length (tableFrame (n%76))\n        (Q n) (Q (n+1)) (table_geometry (n%76) (Nat.mod_lt _ (by decide))) he\n      exact hw.trans (ih hn0)\n  intro t ht\n  rw [hlen t ht]\n  exact hbase\n\n/-- The same physical Q yields a strictly shorter residual word at every\nphase, with true outer gates retained and a reconstructible228-edge return. -/\ntheorem first228_residual_cycle\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    N228Construction.First228 Q ∧\n    ResidualCycle (fun i => (Q i).headD 0) (fun i => (Q i).getLastD 0)\n      (fun i => peel (Q i)) ∧\n    ∀ i, i<228 →\n      Q i=(Q i).headD 0::(peel (Q i)++[(Q i).getLastD 0]) ∧\n      (peel (Q i)).length+2=(Q i).length := by\n  have hmin := first228_word_min_length Q h\n  have hw : ∀ i, i<228 →\n      Q i=(Q i).headD 0::(peel (Q i)++[(Q i).getLastD 0]) := by\n    intro i hi\n    exact word_from_peel (Q i) (by have hm := hmin i hi; omega)\n  refine ⟨h,?_,?_⟩\n  · intro t ht\n    have hLit := (literal_first228_iff_original Q).mpr h\n    have he := hLit t ht\n    change Accept (tableFrame (t%76)) (Q (t%228)) (Q ((t+1)%228)) at he\n    rw [hw (t%228) (Nat.mod_lt _ (by decide)),\n      hw ((t+1)%228) (Nat.mod_lt _ (by decide))] at he\n    exact (accept_iff_residual_edge (tableFrame (t%76))\n      ((Q (t%228)).headD 0) ((Q (t%228)).getLastD 0)\n      ((Q ((t+1)%228)).headD 0) ((Q ((t+1)%228)).getLastD 0)\n      (peel (Q (t%228))) (peel (Q ((t+1)%228)))\n      (table_geometry (t%76) (Nat.mod_lt _ (by decide)))).mp he\n  · intro i hi\n    exact ⟨hw i hi,peel_length (Q i) (by have hm := hmin i hi; omega)⟩\n\n#print axioms tail_lap_residual_data\n#print axioms middle_actual75_residual\n#print axioms tail_cycle_residual_data\n#print axioms residual_cycle_restores_first228\n#print axioms first228_residual_cycle\n#check \"D64B_PHASE75_TAIL_RESIDUAL_PATH01_COMPLETE\"\nend N228ClosingPrefix85.Phase75TailResidualPath\n",
+      "imports": [
+        "P196.N228ClosingPrefix85.Phase75TailBoundarySources",
+        "P196.N228ClosingPrefix85.Phase75TailResidualColumns",
+        "P196.N228ClosingPrefix85.Phase75PairedResidualSeam"
+      ]
+    }
+  ],
+  "independently_reviewed_root_source": {
+    "module": "P196.N228ClosingPrefix85.Phase75PairedResidualSeam",
+    "path": "P196/N228ClosingPrefix85/Phase75PairedResidualSeam.lean",
+    "pin": {
+      "bytes": 5021,
+      "sha256": "970f09ff7583943c9b8475fbe7a7aa385f6786e51eab379efbb44674bc1b38f3",
+      "git_blob": "aaa46de7314adbe3132fc9e3f8d50158135827ea"
+    },
+    "imports": [
+      "P196.N76LiteralBridge.Adapter"
+    ],
+    "status": "uncompiled_source_candidate",
+    "body": "import P196.N76LiteralBridge.Adapter\n\n/-! The exact phase75 seam for the same physical two-end decomposition.\nAll six correlated head/last alternatives are retained. The reduced residual\nwindow is explicit; no interior edge or smaller TailLap is asserted. -/\nnamespace N228ClosingPrefix85.Phase75PairedResidualSeam\nopen N152CarrySeparation NeutralRunInverse TerminalPrefixProduct\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76LiteralBridge\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\nprivate def seamFrame :\n    N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame :=\n  ⟨1,0,1,[2],[],[2],true,true,[3],[],[2],false,true,[13],[]⟩\n\nprivate theorem table75_seam : tableFrame 75=seamFrame := rfl\n\n-- Exact reuse of the private zero_tail_step75 proof from Phase75ThreeTailReturn.\n-- The reused shell receives no new mathematical credit.\nprivate theorem zero_tail_step75 (R : List Nat) (hR : bounded R)\n    (hlo : exitCarry R 0=0) (hhi : exitCarry R.reverse 0=0) :\n    Accept (tableFrame 75) (6::R)\n      (NeutralRunInverse.aligned R 0 0++[4]) := by\n  have hB : bounded (6::R) := by\n    intro x hx\n    rcases List.mem_cons.mp hx with hx|hx\n    · omega\n    · exact hR x hx\n  have hl : exitCarry (6::R) 1=0 := by\n    simpa only [exitCarry,Nat.reduceAdd,Nat.reduceDiv] using hlo\n  have hh : exitCarry (6::R).reverse 0=0 := by\n    simp only [high_cons,hhi,Nat.reduceAdd,Nat.reduceDiv]\n  have ha : NeutralRunInverse.aligned (6::R) 1 0=\n      13::NeutralRunInverse.aligned R 0 0 := by\n    simp only [NeutralRunInverse.aligned_cons,hhi,\n      Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]\n  have hw : window (6::R) 1 0 [2] [] [2]=\n      [13]++(NeutralRunInverse.aligned R 0 0++[4]) := by\n    rw [NeutralRunInverse.odd_window,ha] <;> rfl\n  rw [table75_seam]\n  simpa [Accept,frameWindow,seamFrame,hB,hl,hh] using hw\n\ntheorem paired_phase75_seam (M : List Nat) (r a : Nat)\n    (hM : bounded M)\n    (hr : (r=4 ∧ exitCarry M.reverse 0=0) ∨\n      (r=8 ∧ exitCarry M.reverse 0=1) ∨\n      (r=9 ∧ exitCarry M.reverse 0=0))\n    (ha : (a=0 ∧ exitCarry M 0=1) ∨\n      (a=5 ∧ exitCarry M 0=0)) :\n    Accept (tableFrame 75) (6::(r::(M++[a])))\n      ((2*r+exitCarry M.reverse 0)::\n        (NeutralRunInverse.aligned M 0 0++[2*a+exitCarry M 0,4])) ∧\n    NeutralRunInverse.aligned (r::M) 0 0++[2*a+exitCarry M 0]=\n      (2*r+exitCarry M.reverse 0)::\n        (NeutralRunInverse.aligned M 0 0++[2*a+exitCarry M 0]) := by\n  have hrsmall : r<10 := by\n    rcases hr with h|h|h <;> omega\n  have hasmall : a<10 := by\n    rcases ha with h|h <;> omega\n  have hrdiv : r/10=0 := by omega\n  have hadiv : a/10=0 := by omega\n  have hsum : r+exitCarry M.reverse 0<10 := by\n    rcases hr with h|h|h <;> omega\n  have hright : (a+exitCarry M 0)/10=0 := by\n    rcases ha with h|h <;> omega\n  have hheadarith :\n      r+(r+exitCarry M.reverse 0)=2*r+exitCarry M.reverse 0 := by omega\n  have hhead :\n      NeutralRunInverse.aligned (r::M) 0 0=\n        (2*r+exitCarry M.reverse 0)::NeutralRunInverse.aligned M 0 0 := by\n    simp only [NeutralRunInverse.aligned_cons,Nat.add_zero,\n      Nat.mod_eq_of_lt hrsmall,Nat.mod_eq_of_lt hsum,hrdiv,hheadarith]\n  have hheadlow : exitCarry (r::M) 0=exitCarry M 0 := by\n    simp only [exitCarry,Nat.add_zero,hrdiv]\n  have hlastreverse : exitCarry [a].reverse 0=0 := by\n    simp only [List.reverse_cons,List.reverse_nil,List.nil_append,\n      exitCarry,Nat.add_zero,hadiv]\n  have hlastaligned :\n      NeutralRunInverse.aligned [a] (exitCarry M 0) 0=\n        [2*a+exitCarry M 0] := by\n    rcases ha with ⟨rfl,h⟩|⟨rfl,h⟩ <;>\n      simp [NeutralRunInverse.aligned,digits,h]\n  have haligned :\n      NeutralRunInverse.aligned (r::(M++[a])) 0 0=\n        NeutralRunInverse.aligned (r::M) 0 0++[2*a+exitCarry M 0] := by\n    change NeutralRunInverse.aligned ((r::M)++[a]) 0 0=_\n    rw [NeutralRunInverse.aligned_append,hlastreverse,hheadlow,hlastaligned]\n  have hreverse :\n      exitCarry (M++[a]).reverse 0=exitCarry M.reverse 0 := by\n    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n      List.nil_append,exit_append,exitCarry,Nat.add_zero,hadiv]\n  have hlow : exitCarry (r::(M++[a])) 0=0 := by\n    simp only [exitCarry,Nat.add_zero,hrdiv,exit_append,hright]\n  have hhigh : exitCarry (r::(M++[a])).reverse 0=0 := by\n    rw [high_cons,hreverse]\n    exact Nat.div_eq_of_lt hsum\n  have hbound : bounded (r::(M++[a])) := by\n    intro x hx\n    rcases List.mem_cons.mp hx with hx|hx\n    · omega\n    · rcases List.mem_append.mp hx with hx|hx\n      · exact hM x hx\n      · have hxa : x=a := by simpa only [List.mem_singleton] using hx\n        omega\n  have hedge := zero_tail_step75 (r::(M++[a])) hbound hlow hhigh\n  constructor\n  · simpa only [haligned,hhead,List.cons_append,List.append_assoc,\n      List.singleton_append] using hedge\n  · simpa only [hhead,List.cons_append]\n\n#print axioms paired_phase75_seam\n#check \"D64B_PHASE75_PAIRED_RESIDUAL_SEAM01_COMPLETE\"\nend N228ClosingPrefix85.Phase75PairedResidualSeam\n",
+    "peer": {
+      "bytes": 5527,
+      "sha256": "a5936cad88369e17babaeb5fab4d0de72e20b5009efa47ec1ab70f79dd12f11d",
+      "git_blob": "a94a79aea2515c3dca950fff380ff6ab4940184a"
+    },
+    "checks": 91,
+    "source_compiled": false
+  },
+  "raw_sources": {
+    "bytes": 1035150,
+    "sha256": "c3f256a6916a3a0b2cc315a3cd84d658a2a2cc7ba0a11c62bbb19b4b73df3e1f",
+    "git_blob": "1f488df7b4d1227d0598f45122bb32ac0eaabd41"
+  },
+  "closure": {
+    "bytes": 59096,
+    "sha256": "f61eb6dc6bb2450e93c59967c35a8059f21c7f1d234e2d0b3ec49e2a62062519",
+    "git_blob": "76e4b441813d44434b67fd28afc6a25700883a7d"
+  },
+  "complete_API": {
+    "bytes": 55566,
+    "sha256": "634c00e3b6f076b1168f9c17071d0cc809f11468ee2a2317993abe6253b52b3e",
+    "git_blob": "b01543a40aaa4756c2102e38af09578b0227354e"
+  },
+  "metadata": {
+    "bytes": 85669,
+    "sha256": "246ec0b47b8eed537faa5c641eeabf585edd8e7653fef963f98fe9e8cc2a7a73",
+    "git_blob": "757f14df573e5c20dab4c59a9e6f6c15a49bbdcc"
+  },
+  "provenance": {
+    "bytes": 50576,
+    "sha256": "2522a99bd85fae4f28c3cd06668be521cdda23adcead3c33013a559fe727fe50",
+    "git_blob": "ca8a3576ba59427150624920a6a9050c12198b1d"
+  },
+  "scope": {
+    "sources": 107,
+    "unchanged_parent_sources": 104,
+    "new_sources": 3,
+    "owner_new_sources": 2,
+    "independently_reviewed_root_source": 1,
+    "current_checked_parent_count_reported": 95,
+    "current_other_parent_sources": 9,
+    "new_owner_declarations": 51,
+    "new_owner_audits": 7,
+    "new_owner_markers": 2,
+    "all_three_new_declarations": 55,
+    "all_three_new_audits": 8,
+    "all_three_new_markers": 3,
+    "complete_consumed_APIs": 41
+  },
+  "public_types": [
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75PairedResidualSeam",
+      "name": "paired_phase75_seam",
+      "type": "theorem paired_phase75_seam (M : List Nat) (r a : Nat)\n    (hM : bounded M)\n    (hr : (r=4 ∧ exitCarry M.reverse 0=0) ∨\n      (r=8 ∧ exitCarry M.reverse 0=1) ∨\n      (r=9 ∧ exitCarry M.reverse 0=0))\n    (ha : (a=0 ∧ exitCarry M 0=1) ∨\n      (a=5 ∧ exitCarry M 0=0)) :\n    Accept (tableFrame 75) (6::(r::(M++[a])))\n      ((2*r+exitCarry M.reverse 0)::\n        (NeutralRunInverse.aligned M 0 0++[2*a+exitCarry M 0,4])) ∧\n    NeutralRunInverse.aligned (r::M) 0 0++[2*a+exitCarry M 0]=\n      (2*r+exitCarry M.reverse 0)::\n        (NeutralRunInverse.aligned M 0 0++[2*a+exitCarry M 0])\n",
+      "pin": {
+        "bytes": 599,
+        "sha256": "ad1aa93ddb86ae6d11d342b9094c01b3402d4e834f6f412df861eda097a233af",
+        "git_blob": "fb076688e92264d78f04aaaacd75fbb8f8a3e88d"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75TailResidualColumns",
+      "name": "accept_iff_residual_edge",
+      "type": "theorem accept_iff_residual_edge\n    (f : LiteralFrame) (p q u v : Nat) (X Y : List Nat)\n    (g : RenewalPrefixBarrier.Geometry f) :\n    Accept f (p::(X++[q])) (u::(Y++[v])) ↔ ResidualEdge f p q u v X Y\n",
+      "pin": {
+        "bytes": 205,
+        "sha256": "81197671fe7948e05daf190a1fdf3a28987e9c4de17a1e81c8da526884b1187c",
+        "git_blob": "f66623d79ccd7d8190ea0dbb27a2492e357b93ca"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75TailResidualColumns",
+      "name": "table_geometry",
+      "type": "theorem table_geometry (i : Nat) (hi : i<76) :\n    RenewalPrefixBarrier.Geometry (tableFrame i)\n",
+      "pin": {
+        "bytes": 96,
+        "sha256": "1e6ef3cd7b1d6e9f2f40af64189e68384f1feab1760dcd577fb6ec26ac68abf5",
+        "git_blob": "51e6cf50a14496237cb1a3960e6028da483004ce"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75TailResidualPath",
+      "name": "tail_lap_residual_data",
+      "type": "theorem tail_lap_residual_data (R S : List Nat) (A : Nat → List Nat)\n    (h : TailLap R S A) :\n    TailLap R S A ∧ ∃ r a : Nat, ∃ M : List Nat, ResidualTailData R A r a M\n",
+      "pin": {
+        "bytes": 179,
+        "sha256": "a440f954eb4bdb66716d7b902ef49bb7af6c98d1fe8911356b8003188a46333a",
+        "git_blob": "a270d49511bf53bd1b9a8ec7589a5e1b16cd696b"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75TailResidualPath",
+      "name": "middle_actual75_residual",
+      "type": "theorem middle_actual75_residual (R : List Nat) (r a : Nat) (M : List Nat)\n    (h : MiddleState R r a M) :\n    ResidualEdge (tableFrame 75) 6 a (2*r+exitCarry M.reverse 0) 4\n      (r::M) (NeutralRunInverse.aligned M 0 0++[2*a+exitCarry M 0]) ∧\n    NeutralRunInverse.aligned (r::M) 0 0++[2*a+exitCarry M 0]=\n      (2*r+exitCarry M.reverse 0)::\n        (NeutralRunInverse.aligned M 0 0++[2*a+exitCarry M 0])\n",
+      "pin": {
+        "bytes": 408,
+        "sha256": "f70840a44158176af39298564e04c1d5c3e8b38de74adc8c8b5f28555e00cfa5",
+        "git_blob": "7a66aa4f7a01f6368d7e0c4b8505fe8bce9a012b"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75TailResidualPath",
+      "name": "tail_cycle_residual_data",
+      "type": "theorem tail_cycle_residual_data (R : Fin 3 → List Nat)\n    (A : Fin 3 → Nat → List Nat) (h : TailCycle R A) :\n    TailCycle R A ∧ ∀ k, ∃ r a s b : Nat, ∃ M N : List Nat,\n      ResidualTailData (R k) (A k) r a M ∧\n      MiddleState (R (nextLap k)) s b N ∧ N=peel (R (nextLap k)) ∧\n      peel (A k 75)=s::N ∧ peel (A k 75)≠6::N ∧\n      peel (A (nextLap k) 0)=NeutralRunInverse.aligned N 0 0++[2*b+exitCarry N 0] ∧\n      ResidualEdge (tableFrame 75) 6 b (2*s+exitCarry N.reverse 0) 4\n        (s::N) (NeutralRunInverse.aligned N 0 0++[2*b+exitCarry N 0])\n",
+      "pin": {
+        "bytes": 580,
+        "sha256": "504113317b9a696e0aa032ec692dd43fb3235472751a440dda48501f9b711af1",
+        "git_blob": "cd3d950634115e32045c096821052aa5c42e7dc0"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75TailResidualPath",
+      "name": "residual_cycle_restores_first228",
+      "type": "theorem residual_cycle_restores_first228\n    (p q : Nat → Nat) (B : Nat → List Nat) (h : ResidualCycle p q B) :\n    N228Construction.First228 (restoredWords p q B)\n",
+      "pin": {
+        "bytes": 168,
+        "sha256": "9386b91b3af2ac6150aebfb699d44eeb7ba9778770d8e1b953fd5d267428ec02",
+        "git_blob": "c7bd261b5d4faf2dd7de46d0f6666abab0314652"
+      }
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75TailResidualPath",
+      "name": "first228_residual_cycle",
+      "type": "theorem first228_residual_cycle\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    N228Construction.First228 Q ∧\n    ResidualCycle (fun i => (Q i).headD 0) (fun i => (Q i).getLastD 0)\n      (fun i => peel (Q i)) ∧\n    ∀ i, i<228 →\n      Q i=(Q i).headD 0::(peel (Q i)++[(Q i).getLastD 0]) ∧\n      (peel (Q i)).length+2=(Q i).length\n",
+      "pin": {
+        "bytes": 358,
+        "sha256": "7365e178e78bc86743c42450440003c68dc40c543333a33ff7e087746a0ebe6e",
+        "git_blob": "27eb1214f60294c361326ab368ae5b811b1ff8d9"
+      }
+    }
+  ],
+  "audits": [
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75PairedResidualSeam",
+      "names": [
+        "paired_phase75_seam"
+      ],
+      "markers": [
+        "D64B_PHASE75_PAIRED_RESIDUAL_SEAM01_COMPLETE"
+      ]
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75TailResidualColumns",
+      "names": [
+        "accept_iff_residual_edge",
+        "table_geometry"
+      ],
+      "markers": [
+        "D64B_PHASE75_TAIL_RESIDUAL_COLUMNS01_COMPLETE"
+      ]
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase75TailResidualPath",
+      "names": [
+        "tail_lap_residual_data",
+        "middle_actual75_residual",
+        "tail_cycle_residual_data",
+        "residual_cycle_restores_first228",
+        "first228_residual_cycle"
+      ],
+      "markers": [
+        "D64B_PHASE75_TAIL_RESIDUAL_PATH01_COMPLETE"
+      ]
+    }
+  ],
+  "author_binding": {
+    "producer": {
+      "bytes": 7227,
+      "sha256": "6dcca7fa9e7d46ef996c8645a8939213032393b2a2bc902a1d965daffc69979b",
+      "git_blob": "ff5ef4466bccfe2565ff9217d8576190c00e828f"
+    },
+    "input": {
+      "bytes": 4401,
+      "sha256": "5ae50758ce56eb8c15c70967b55ab69df3f712e7b0f52a911af58220ed058762",
+      "git_blob": "ea219fce2f28ee5c7c8944c36d4b9f0946627214"
+    },
+    "intent": {
+      "bytes": 1031,
+      "sha256": "546322acbe8be5539eee6610d31fac3cd8a1d857556a388b8cbd05a2f1b80976",
+      "git_blob": "296752232889964437ab3196a2052013cf33b923"
+    },
+    "preparation_failure": {
+      "bytes": 1213,
+      "sha256": "447efe3af527fe0ac9fa2f1576c2fe1c1888b89cb346fb983344f46743a2b4dd",
+      "git_blob": "d505227c29241090574ea8f16a39d7a8cbb25e00"
+    },
+    "corrected_loader": {
+      "bytes": 346,
+      "sha256": "63d2131e6093054368362dc22e646217fea569511b09ffdc61dd36f17f228fc4",
+      "git_blob": "13e139039ec91934cbf848c32071eba3faa955f6"
+    },
+    "intent_addendum": {
+      "bytes": 1187,
+      "sha256": "49cdd0cce9f2788848f8294c8f3a888b40951008edc35db7814838e8f383bc88",
+      "git_blob": "33660b098a0b295e5ea1d8adfa93afdebb13dbae"
+    },
+    "result": {
+      "bytes": 67342,
+      "sha256": "e4390732016a865ddf6d1114bf671460700dd45735ba8c73f91d431968d8df63",
+      "git_blob": "e4a0fb44ff3b9f29facf5bf1c246b45a400b7668"
+    },
+    "checks_passed": 647,
+    "checks_failed": [],
+    "comparison_invocations": 1,
+    "main_comparison_replayed": false,
+    "preparation_qualification": "The initial loader attempted JSON.parse on a Lean source and failed before comparison dispatch. Only the typed loader changed; source, input and comparison program were frozen and unchanged."
+  },
+  "parent_peers": {
+    "Boundary": {
+      "bytes": 51243,
+      "sha256": "cad9289ed84f9d743268dfb1e33f78b686abce32a7ac1f2ba8c231e1a329fcaa",
+      "git_blob": "bdf392999c3c0c9e390d7db405655b41e6cd26d8"
+    },
+    "Terminal": {
+      "bytes": 11546,
+      "sha256": "930ad9c1320f7859cd461abcaa36224285c4539aa79dc007cf7278b387192374",
+      "git_blob": "648a50f7c4b8e66190d024416e78c99f08d7cdab"
+    },
+    "PairedSeam": {
+      "bytes": 5527,
+      "sha256": "a5936cad88369e17babaeb5fab4d0de72e20b5009efa47ec1ab70f79dd12f11d",
+      "git_blob": "a94a79aea2515c3dca950fff380ff6ab4940184a"
+    }
+  },
+  "current_parent_authority": {
+    "issuance": {
+      "source": "Root retained message after Terminal SOURCE review",
+      "LaterPorts": {
+        "git_blob": "442307c92eba629b03365dcd13654a0cccd69b80",
+        "status": "ACTUAL_LEAN_SUCCESS_REPORTED_BY_ROOT",
+        "audits": 2,
+        "original_Q": 1,
+        "current_cache_objects": 121,
+        "current_cache_packs": 63
+      },
+      "LaterSix": {
+        "git_blob": "48c0a8238d2dc1a43d30b1b3acfb806e590a1fbf",
+        "status": "ACTUAL_LEAN_FAILURE_REPORTED_BY_ROOT_REPAIR_OWNED_BY_ENTRY",
+        "diagnosis": [
+          "line150:32 Omega",
+          "line292:21 plus-zero rewrite"
+        ],
+        "current_source_overlay_pending": true
+      },
+      "current_checked_parent_count_reported_by_Root": 95,
+      "current_other_parent_count": 8,
+      "qualification": "The immutable103 source rows preserve their issuance labels. Root's newer actual report is additive; no failed LaterSix source is marked accepted, and no compiler release is requested here."
+    },
+    "Terminal": {
+      "source": {
+        "bytes": 15515,
+        "sha256": "56d677f8be8f535280a98d95c3475a80ac42e245840e2bf9a8d11582d81ae101",
+        "git_blob": "4d721d8be6033ac483ff7f81e9706a56ae85b8bf"
+      },
+      "peer": {
+        "bytes": 11546,
+        "sha256": "930ad9c1320f7859cd461abcaa36224285c4539aa79dc007cf7278b387192374",
+        "git_blob": "648a50f7c4b8e66190d024416e78c99f08d7cdab"
+      },
+      "checks": 316,
+      "prior": 199,
+      "compiled": false
+    },
+    "Boundary": {
+      "source": {
+        "bytes": 13971,
+        "sha256": "c5947ff894667efdc5206b78b742568657ee354a561efd5a1e45398b9e12ecde",
+        "git_blob": "60e1b376a928c78b13e203e1e85e1c4e19af9471"
+      },
+      "peer": {
+        "bytes": 51243,
+        "sha256": "cad9289ed84f9d743268dfb1e33f78b686abce32a7ac1f2ba8c231e1a329fcaa",
+        "git_blob": "bdf392999c3c0c9e390d7db405655b41e6cd26d8"
+      },
+      "checks": 668,
+      "compiled": false
+    },
+    "PairedSeam": {
+      "source": {
+        "bytes": 5021,
+        "sha256": "970f09ff7583943c9b8475fbe7a7aa385f6786e51eab379efbb44674bc1b38f3",
+        "git_blob": "aaa46de7314adbe3132fc9e3f8d50158135827ea"
+      },
+      "peer": {
+        "bytes": 5527,
+        "sha256": "a5936cad88369e17babaeb5fab4d0de72e20b5009efa47ec1ab70f79dd12f11d",
+        "git_blob": "a94a79aea2515c3dca950fff380ff6ab4940184a"
+      },
+      "checks": 91,
+      "compiled": false
+    },
+    "runtime_hold": "The inherited LaterSix48c0 is an observed failed source. Its explicit current4056 repair overlay is required before any runtime, along with actual accepted pending ancestors. This packet requests SOURCE review only."
+  },
+  "import_separation": {
+    "bytes": 1298,
+    "sha256": "bccd75215afdb5fb951b76ab9313162af106c398cfd2c2b4f51eb931bb0487c8",
+    "git_blob": "649ea4e9a750cd9c557d605b185c224a8ff327b8"
+  },
+  "seam_integration": {
+    "bytes": 4946,
+    "sha256": "9a48f95c6dca78aabf0184653daa99967ef30242ffe6b15701c183478d414232",
+    "git_blob": "b49ae247d292ef5c890e1b6964dae1a7486b1565"
+  },
+  "mathematical_scope": {
+    "generic": "Exact equivalence between a complete actual Accept edge on p::(X++[q]) and the four residual layouts, including original bound, prefix and suffix gates.",
+    "same_middle": "M is the uniquely peeled physical tail R; all 75 residual words are the original A words with their two actual outer coefficients removed.",
+    "obstruction": "The peeled start has right coefficient 1 or 10, rather than 4. The cyclic finish begins with the successor coefficient 4, 8 or 9, rather than 6. The naive peeled path cannot satisfy TailLap M N.",
+    "corrected_seam": "The same successor N, its true reverse/forward ports and the complete actual phase75 seam determine the next residual start.",
+    "closure": "A complete 228-edge residual certificate with its physical boundary traces reconstructs the original First228. Conversely, an original First228 produces a residual certificate shorter by two cells at every phase.",
+    "unresolved": "No residual periodic certificate, further closed descent, unconditional First228 witness, global exclusion or original196 conclusion is claimed."
+  },
+  "expected_peer_path": "/workspace/library-files/.scratch-d64b-carry-tail-residual/source01/reviews/independent_source_review.json",
+  "physical_mirror": "OFFLINE_NO_PROBE",
+  "source_compiled": false,
+  "kernel_accepted": false,
+  "execution_authorized": false,
+  "operations": {
+    "compiler_invocations": 0,
+    "finite_evaluations": 0,
+    "host_operations": 0,
+    "original_requests": 0,
+    "ref_mutations": 0,
+    "pack_operations": 0
+  }
+}
