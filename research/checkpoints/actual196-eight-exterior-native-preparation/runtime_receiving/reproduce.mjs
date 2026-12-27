@@ -1,0 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url)),root=path.dirname(here);
+const read=n=>fs.readFileSync(path.join(here,n),"utf8");
+const common=n=>fs.readFileSync(path.join(root,"runtime_integration",n),"utf8");
+const D=Function(common("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=Function("D",common("hash_text.js")+"\nreturn hashText;")(D);
+const input=JSON.parse(read("RECEIVING_INPUTS.json"));
+const build=Function(read("receive_runtime.js")+"\nreturn receiveEightRuntime;")();
+const files=build(input,H);
+for(const[n,t]of Object.entries(files))if(fs.readFileSync(path.join(root,n),"utf8")!==t)throw Error("Receiving output differs "+n);
+process.stdout.write(JSON.stringify({status:"PASS",checks_passed:JSON.parse(files["runtime_receiving/RECEIVING_CHECKS.json"]).checks_passed,checks_failed:0,outputs:Object.keys(files).length})+"\n");

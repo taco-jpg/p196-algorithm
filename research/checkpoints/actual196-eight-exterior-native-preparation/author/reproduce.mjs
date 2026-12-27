@@ -1,0 +1,22 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+const base=dirname(fileURLToPath(import.meta.url));
+const read=name=>readFileSync(resolve(base,name),"utf8");
+const D=Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=Function("D",read("hash_text.js")+"\nreturn hashText;")(D);
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const require=(ok,message)=>{if(!ok)throw Error(message);};
+const manifest=JSON.parse(read("INPUT_MANIFEST.json"));
+let whole="";
+for(const p of manifest.parts){const text=read(p.path);require(same(H(text),{bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}),"input part pin "+p.path);whole+=text;}
+require(same(H(whole),manifest.whole),"whole input pin");
+const input=JSON.parse(whole);
+const C=Function(read("check_inputs.js")+"\nreturn checkEightPreparation;")();
+const B=Function(read("build_preparation.js")+"\nreturn buildEightPreparation;")();
+const F=Function(read("finish_preparation.js")+"\nreturn finishEightPreparation;")();
+const built=B(input,H,C,read("restore_existing_git2.py.template.txt"));
+const result=F(input,built,H);
+for(const [name,text]of Object.entries(result.files))require(read("../"+name)===text,"generated whole file "+name);
+const summary={status:"EXACT_SOURCE_PREPARATION_REPRODUCTION",checks_passed:result.checks_passed,checks_failed:result.checks_failed,source_checks:result.source_checks,boundary_checks:result.boundary_checks,generated_files:Object.keys(result.files).length,cache_links:result.links.length,original_commits:result.counts.original_commits,opaque_objects_unread:result.counts.opaque,native:0,python:0,lean:0,original_requests:0,artifact_payload_reads:0,ref_mutations:0};
+console.log(JSON.stringify(summary));

@@ -1,0 +1,13 @@
+import {readFileSync} from "node:fs";
+import {dirname,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+const base=dirname(fileURLToPath(import.meta.url));
+const read=n=>readFileSync(resolve(base,n),"utf8");
+const D=Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=Function("D",read("hash_text.js")+"\nreturn hashText;")(D);
+const C=Function(read("check_current_binding.js")+"\nreturn checkCurrentBinding;")();
+const names=["ORIGIN_CACHE_BINDING.json","SOURCE_CORE_BINDING.json","READINESS.json","GIT_ORIGIN_CACHE_MANIFEST.json","scope.json","CORE_READBACK_RECEIPT.json","git_origin_cache.py","restore_existing_git2.py"];
+const files=Object.fromEntries(names.map(n=>[n,read("../"+n)]));
+const result=C(files,H);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("../CURRENT_BINDING_CHECKS.json"))))throw Error("saved current binding report differs");
+console.log(JSON.stringify({checks_passed:result.checks_passed,checks_failed:result.checks_failed,native:false,python:false,originals:0,payloads:0,refs:0}));
