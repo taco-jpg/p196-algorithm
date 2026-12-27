@@ -1,0 +1,11 @@
+# Actual Eighteenth58 original DATA review
+
+This receipt reviews the actual successful original run 52065923517 / job 160989408155 / attempt 1 at head 5612974443bd9191dcbc5f43bc05e3c87a273f20. The frozen 21,609-byte verifier executed once over the complete saved Root log and current metadata. All 12,254 original DATA checks pass, together with 43 actual Git joins and 26 receipt-schema checks. Root admission remains separate.
+
+The exact original source, full literal imported audit and the same 8,725,072-byte new object pass all three original stages. The full original17/14/five contract, 58 restored inputs, 59/96/5 source graph, 5,151 runtime guards and original resource limits are preserved. Trace and canonical replay key are explicitly absent/null. No accepted proof was recompiled or replayed.
+
+`ACTUAL_REPRODUCTION_RECIPE.json` gives the complete saved-file DATA input recipe and exact report serialization. `prepared/` is the immutable 66-file preparation. `actual/` is the exact 24-file Root custody tree, with all four original parents retained in the receipt. The new review files contain the executed current results; historical inactive preparation wording does not negate this actual evidence.
+
+The binary was fully decoded from the complete saved original log and bound to its actual physical Git leaf. Root and Audit made zero direct binary Git fetch attempts for this run. LOG1 was acquired by Root and is closed; ART0 remains unused. The nine selected original members are complete, but the reported inner ZIP digest is not independently recomputed and omitted archive members are not inflated. Old restored-object/runtime binaries remain pinned receipt joins, not fresh projected binary reads. The unchanged reviewed decoder retains its undersubscribed-tree qualification, without a universal malformed-DEFLATE rejection claim. Root's corrected helper-bundle omission is retained in actual/ROOT_DECODER_INPUT_CORRECTION.json.
+
+The reviewer performed no native, Lean, controller, project-helper, model, provider-original or ref action. The portable wrapper is retained but was not executed on the offline host. Original51 full archive inflation remains pending and independent. P196 remains UNDECIDED.

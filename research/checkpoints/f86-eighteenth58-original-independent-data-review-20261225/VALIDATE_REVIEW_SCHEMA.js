@@ -1,0 +1,31 @@
+"use strict";
+function validateEighteenthActualReview(M,R,E,H){
+ const checks=[],same=(a,b)=>H.canon(a)===H.canon(b),ck=(name,passed)=>checks.push({name,passed:!!passed});
+ ck("schema_status_actual_phase",M.schema===1&&M.status==="PASS_INDEPENDENT_EIGHTEENTH58_ORIGINAL_DATA_REVIEW"&&M.phase==="ACTUAL_ORIGINAL_EVIDENCE_REVIEW");
+ ck("Root_admission_separate",M.native_acceptance===false&&typeof M.root_admission_recommendation==="string");
+ ck("exact_current_scope",same(M.scope,{accepted_inputs:58,new_modules:1,new_endpoints:1,native_stages:3}));
+ ck("actual12254_pass",M.verification.actual_checks===12254&&M.verification.actual_failed===0&&R.check_count===12254&&R.failed.length===0);
+ ck("unchanged_frozen_checker_once",M.verification.actual_full_DATA_calls===1&&M.verification.frozen_checker_changed_after_originals===false&&M.verification.frozen_checker.sha256==="0ab78098d7f49dab8759d371cc9cbf6aff389cfcea4572050b3c6c72ea96df36");
+ ck("full_source_type",M.complete_source_type===R.full_source_type&&M.complete_source_type===E.endpoint.literal_type);
+ ck("full_literal_audit_type",M.complete_literal_audit_type===R.full_literal_audit_type&&M.complete_literal_audit_type===E.endpoint.audit_literal_type);
+ ck("public_telescope_initial_LF",M.public_telescope===E.endpoint.public_telescope&&M.public_telescope.startsWith("\n"));
+ ck("original17_14_five_zero_added",M.original_binders===17&&M.original_premises===14&&M.conclusion_implications===5&&M.additional_public_premises===0);
+ ck("source_audit_exact",M.source.bytes===69833&&M.source.sha256===E.target.source_sha256&&M.audit.bytes===11535&&M.audit.sha256===E.target.audit_sha256);
+ ck("actual_identity",same(Object.fromEntries(["head","run_id","job_id","attempt","workflow_id"].map(k=>[k,M.actual[k]])),R.actual));
+ ck("custody_four_parents",M.actual.original_custody.actual_parents.length===4&&M.actual.original_custody.actual_parents[0]===M.actual.head);
+ ck("one_original_log_no_artifact",M.actual.original_log_requests_by_Root===1&&M.actual.artifact.original_requests===0&&M.actual.original_requests_by_reviewer===0);
+ ck("exact_three_stages",same(M.stages,R.stages)&&same(M.stages.map(x=>x.stage),["compile","official_replay","imported_audit"])&&M.native_process_count===3);
+ ck("same_object_identity",same(M.new_object,R.new_object)&&M.new_object.original_zip_mode_raw===33188&&M.new_object.original_permission_mode===420);
+ ck("all58_restore_only",M.restored_inputs.count===58&&M.restored_inputs.records.length===58&&M.accepted_source_compilations===0&&M.accepted_replays===0);
+ ck("exact59_96_5_graph",M.source_closure.nodes===59&&M.source_closure.project_edges===96&&M.source_closure.standard_edges===5&&same(M.source_closure.graph,R.source_graph));
+ ck("runtime5151_12_absent_modes",M.runtime.guard_entries===5151&&M.runtime.symlinks===12&&M.runtime.mode_absence_paths.length===12&&M.runtime.all_pre_and_post_guards_exact===true);
+ ck("explicit_null_trace_key",M.trace_and_key.trace_sha256===null&&M.trace_and_key.canonical_replay_key===null&&M.trace_and_key.trace_absent_from_original_export_manifest===true);
+ ck("strict_modes_separate",M.new_object.original_zip_mode===420&&M.new_object.original_permission_mode===420&&M.new_object.original_zip_mode_raw!==420);
+ ck("complete_projection_subset",M.projection.file_count===9&&M.projection.raw_bytes===9845609&&M.projection.compressed_bytes===3080930&&M.projection.missing_files.length===0&&R.archive_full_inflation_claimed===false);
+ ck("no_direct_binary_fetch_claim",M.binary_transport_qualification.Root_direct_binary_Git_fetch_attempts===0&&M.binary_transport_qualification.Audit_direct_binary_Git_fetch_attempts===0);
+ ck("historical_preparation_separate",M.phase_boundary.historical_labels_do_not_negate_current_evidence===true&&M.phase_boundary.current_original_custody===M.actual.original_custody.commit&&!M.qualifications.includes("This is inactive DATA preparation, not current run evidence or native approval."));
+ ck("decoder_qualification_retained",M.qualifications.some(x=>x.includes("zlib-equivalent"))&&M.qualifications.some(x=>x.includes("does not independently recompute")));
+ ck("original51_separate",M.qualifications.some(x=>x.includes("original51")));
+ ck("global_undecided",M.global_result==="P196_UNDECIDED");
+ return{schema:1,status:checks.every(x=>x.passed)?"PASS_ACTUAL_REVIEW_SCHEMA":"FAIL_ACTUAL_REVIEW_SCHEMA",check_count:checks.length,failed:checks.filter(x=>!x.passed),checks};
+}
