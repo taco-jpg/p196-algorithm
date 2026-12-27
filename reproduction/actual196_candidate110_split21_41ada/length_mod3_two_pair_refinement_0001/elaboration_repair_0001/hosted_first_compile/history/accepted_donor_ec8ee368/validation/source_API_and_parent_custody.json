@@ -1,0 +1,1088 @@
+{
+  "phase": "source_API_and_parent_custody",
+  "checks": [
+    {
+      "id": "exact unchanged source",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "bytes": 6869,
+        "sha256": "ba71732621598ac0dfd3b4976b1444cae3916eb4002aa0dfe515b9506285847e",
+        "git_blob": "246dbd3da5b44f1730e33f986728bff505cd500f"
+      },
+      "expected": {
+        "bytes": 6869,
+        "sha256": "ba71732621598ac0dfd3b4976b1444cae3916eb4002aa0dfe515b9506285847e",
+        "git_blob": "246dbd3da5b44f1730e33f986728bff505cd500f"
+      }
+    },
+    {
+      "id": "source complete raw alias",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core\n\n/-! A generic positive-modulus length register. Both run erasure and the\nlength correspondence are proved once for arbitrary modulus m. The current\ncandidate specializes m=3 to separate all three saved aliases, including\nthe repeated two-9 block. This is not an original-196 trajectory claim. -/\nnamespace Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nvariable {N m : Nat}\n\ndef embedState (a : Fin N) (r : Fin m) : Fin (N * m) :=\n  ⟨a.val * m + r.val, by\n    calc\n      a.val * m + r.val < a.val * m + m := Nat.add_lt_add_left r.isLt _\n      _ = (a.val + 1) * m := (Nat.succ_mul a.val m).symm\n      _ ≤ N * m := Nat.mul_le_mul_right m (Nat.succ_le_of_lt a.isLt)⟩\n\ndef projectState (hm : 0 < m) (s : Fin (N * m)) : Fin N :=\n  ⟨s.val / m, (Nat.div_lt_iff_lt_mul hm).mpr s.isLt⟩\n\ndef clockState (hm : 0 < m) (s : Fin (N * m)) : Fin m :=\n  ⟨s.val % m, Nat.mod_lt _ hm⟩\n\ndef withLengthMod (m : Nat) (hm : 0 < m) (M : DFA N) : DFA (N * m) where\n  positive := Nat.mul_pos M.positive hm\n  step s q := embedState (M.step (projectState hm s) q)\n    ⟨((clockState hm s).val + 1) % m, Nat.mod_lt _ hm⟩\n  final s c := M.final (projectState hm s) c\n\nprivate theorem project_embed (hm : 0 < m) (a : Fin N) (r : Fin m) :\n    projectState hm (embedState a r) = a := by\n  apply Fin.ext\n  change (a.val * m + r.val) / m = a.val\n  rw [Nat.add_comm, Nat.add_mul_div_right _ _ hm,\n    Nat.div_eq_of_lt r.isLt, Nat.zero_add]\n\nprivate theorem clock_embed (hm : 0 < m) (a : Fin N) (r : Fin m) :\n    clockState hm (embedState a r) = r := by\n  apply Fin.ext\n  change (a.val * m + r.val) % m = r.val\n  rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt r.isLt]\n\nprivate theorem step_projection (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (q : Nat) :\n    projectState hm ((withLengthMod m hm M).step s q) =\n      M.step (projectState hm s) q := by\n  exact project_embed hm _ _\n\ntheorem run_erasure (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (xs : List Nat) :\n    projectState hm ((withLengthMod m hm M).run s xs) =\n      M.run (projectState hm s) xs := by\n  induction xs generalizing s with\n  | nil => rfl\n  | cons q xs ih =>\n      simpa only [DFA.run_cons, step_projection] using\n        ih ((withLengthMod m hm M).step s q)\n\ntheorem acceptance_iff (hm : 0 < m) (M : DFA N) (w : Word) :\n    (withLengthMod m hm M).accepts w ↔ M.accepts w := by\n  change M.final\n    (projectState hm ((withLengthMod m hm M).run (withLengthMod m hm M).start w.pairs))\n    w.center = true ↔ M.final (M.run M.start w.pairs) w.center = true\n  rw [run_erasure]\n  have hp : projectState hm (withLengthMod m hm M).start = M.start := by\n    apply Fin.ext\n    exact Nat.zero_div m\n  rw [hp]\n\nprivate theorem clock_step (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (q : Nat) :\n    (clockState hm ((withLengthMod m hm M).step s q)).val =\n      ((clockState hm s).val + 1) % m := by\n  change (clockState hm (embedState (M.step (projectState hm s) q)\n    ⟨((clockState hm s).val + 1) % m, Nat.mod_lt _ hm⟩)).val = _\n  rw [clock_embed]\n\ntheorem clock_run (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (xs : List Nat) :\n    (clockState hm ((withLengthMod m hm M).run s xs)).val =\n      ((clockState hm s).val + xs.length) % m := by\n  induction xs generalizing s with\n  | nil =>\n      change (clockState hm s).val = ((clockState hm s).val + 0) % m\n      rw [Nat.add_zero, Nat.mod_eq_of_lt (clockState hm s).isLt]\n  | cons q xs ih =>\n      rw [DFA.run_cons, ih, clock_step]\n      change ((((clockState hm s).val + 1) % m) + xs.length) % m =\n        ((clockState hm s).val + (xs.length + 1)) % m\n      calc\n        ((((clockState hm s).val + 1) % m) + xs.length) % m =\n            ((((clockState hm s).val + 1) % m) % m + xs.length % m) % m :=\n          Nat.add_mod _ _ _\n        _ = (((clockState hm s).val + 1) % m + xs.length % m) % m := by\n          rw [Nat.mod_mod]\n        _ = ((clockState hm s).val + 1 + xs.length) % m :=\n          (Nat.add_mod _ _ _).symm\n        _ = ((clockState hm s).val + (xs.length + 1)) % m := by\n          rw [Nat.add_assoc, Nat.add_comm 1 xs.length]\n\ntheorem length_from_start (hm : 0 < m) (M : DFA N) (xs : List Nat) :\n    (clockState hm ((withLengthMod m hm M).run (withLengthMod m hm M).start xs)).val =\n      xs.length % m := by\n  simpa only [clockState, DFA.start, Nat.zero_mod, Nat.zero_add] using\n    clock_run hm M (withLengthMod m hm M).start xs\n\ntheorem lengths_distinguish (hm : 0 < m) (M : DFA N) (xs ys : List Nat)\n    (hne : xs.length % m ≠ ys.length % m) :\n    (withLengthMod m hm M).run (withLengthMod m hm M).start xs ≠\n      (withLengthMod m hm M).run (withLengthMod m hm M).start ys := by\n  intro he\n  have hc := congrArg (fun s => (clockState hm s).val) he\n  rw [length_from_start, length_from_start] at hc\n  exact hne hc\n\ntheorem current_aliases_separated (M : DFA N) :\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 13] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 9, 9, 13]) ∧\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [16, 16, 4, 13, 7, 0, 0, 18, 0, 8] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [16, 16, 4, 2, 0, 8]) ∧\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 11, 6, 2, 8] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 13, 2]) := by\n  exact ⟨lengths_distinguish (m := 3) (by decide) M _ _ (by decide),\n    lengths_distinguish (m := 3) (by decide) M _ _ (by decide),\n    lengths_distinguish (m := 3) (by decide) M _ _ (by decide)⟩\n\ntheorem original196_invariant_lifts (hm : 0 < m) (M : DFA N)\n    (hc : Agent104.DFASafety.FinitePrefixCertificate.Closed M)\n    (hs : Agent104.DFASafety.FinitePrefixCertificate.Safe M)\n    (hseed : M.accepts ⟨[7], some 18⟩) :\n    Agent104.DFASafety.FinitePrefixCertificate.Closed (withLengthMod m hm M) ∧\n    Agent104.DFASafety.FinitePrefixCertificate.Safe (withLengthMod m hm M) ∧\n    (withLengthMod m hm M).accepts ⟨[7], some 18⟩ := by\n  refine ⟨?_, ?_, (acceptance_iff hm M _).mpr hseed⟩\n  · intro L q hAd ha\n    apply (acceptance_iff hm M _).mpr\n    exact hc L q hAd ((acceptance_iff hm M _).mp ha)\n  · intro L q hAd ha\n    exact hs L q hAd ((acceptance_iff hm M _).mp ha)\n\n#print axioms run_erasure\n#print axioms acceptance_iff\n#print axioms length_from_start\n#print axioms current_aliases_separated\n#print axioms original196_invariant_lifts\nend Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001\n",
+      "expected": "import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core\n\n/-! A generic positive-modulus length register. Both run erasure and the\nlength correspondence are proved once for arbitrary modulus m. The current\ncandidate specializes m=3 to separate all three saved aliases, including\nthe repeated two-9 block. This is not an original-196 trajectory claim. -/\nnamespace Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nvariable {N m : Nat}\n\ndef embedState (a : Fin N) (r : Fin m) : Fin (N * m) :=\n  ⟨a.val * m + r.val, by\n    calc\n      a.val * m + r.val < a.val * m + m := Nat.add_lt_add_left r.isLt _\n      _ = (a.val + 1) * m := (Nat.succ_mul a.val m).symm\n      _ ≤ N * m := Nat.mul_le_mul_right m (Nat.succ_le_of_lt a.isLt)⟩\n\ndef projectState (hm : 0 < m) (s : Fin (N * m)) : Fin N :=\n  ⟨s.val / m, (Nat.div_lt_iff_lt_mul hm).mpr s.isLt⟩\n\ndef clockState (hm : 0 < m) (s : Fin (N * m)) : Fin m :=\n  ⟨s.val % m, Nat.mod_lt _ hm⟩\n\ndef withLengthMod (m : Nat) (hm : 0 < m) (M : DFA N) : DFA (N * m) where\n  positive := Nat.mul_pos M.positive hm\n  step s q := embedState (M.step (projectState hm s) q)\n    ⟨((clockState hm s).val + 1) % m, Nat.mod_lt _ hm⟩\n  final s c := M.final (projectState hm s) c\n\nprivate theorem project_embed (hm : 0 < m) (a : Fin N) (r : Fin m) :\n    projectState hm (embedState a r) = a := by\n  apply Fin.ext\n  change (a.val * m + r.val) / m = a.val\n  rw [Nat.add_comm, Nat.add_mul_div_right _ _ hm,\n    Nat.div_eq_of_lt r.isLt, Nat.zero_add]\n\nprivate theorem clock_embed (hm : 0 < m) (a : Fin N) (r : Fin m) :\n    clockState hm (embedState a r) = r := by\n  apply Fin.ext\n  change (a.val * m + r.val) % m = r.val\n  rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt r.isLt]\n\nprivate theorem step_projection (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (q : Nat) :\n    projectState hm ((withLengthMod m hm M).step s q) =\n      M.step (projectState hm s) q := by\n  exact project_embed hm _ _\n\ntheorem run_erasure (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (xs : List Nat) :\n    projectState hm ((withLengthMod m hm M).run s xs) =\n      M.run (projectState hm s) xs := by\n  induction xs generalizing s with\n  | nil => rfl\n  | cons q xs ih =>\n      simpa only [DFA.run_cons, step_projection] using\n        ih ((withLengthMod m hm M).step s q)\n\ntheorem acceptance_iff (hm : 0 < m) (M : DFA N) (w : Word) :\n    (withLengthMod m hm M).accepts w ↔ M.accepts w := by\n  change M.final\n    (projectState hm ((withLengthMod m hm M).run (withLengthMod m hm M).start w.pairs))\n    w.center = true ↔ M.final (M.run M.start w.pairs) w.center = true\n  rw [run_erasure]\n  have hp : projectState hm (withLengthMod m hm M).start = M.start := by\n    apply Fin.ext\n    exact Nat.zero_div m\n  rw [hp]\n\nprivate theorem clock_step (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (q : Nat) :\n    (clockState hm ((withLengthMod m hm M).step s q)).val =\n      ((clockState hm s).val + 1) % m := by\n  change (clockState hm (embedState (M.step (projectState hm s) q)\n    ⟨((clockState hm s).val + 1) % m, Nat.mod_lt _ hm⟩)).val = _\n  rw [clock_embed]\n\ntheorem clock_run (hm : 0 < m) (M : DFA N)\n    (s : Fin (N * m)) (xs : List Nat) :\n    (clockState hm ((withLengthMod m hm M).run s xs)).val =\n      ((clockState hm s).val + xs.length) % m := by\n  induction xs generalizing s with\n  | nil =>\n      change (clockState hm s).val = ((clockState hm s).val + 0) % m\n      rw [Nat.add_zero, Nat.mod_eq_of_lt (clockState hm s).isLt]\n  | cons q xs ih =>\n      rw [DFA.run_cons, ih, clock_step]\n      change ((((clockState hm s).val + 1) % m) + xs.length) % m =\n        ((clockState hm s).val + (xs.length + 1)) % m\n      calc\n        ((((clockState hm s).val + 1) % m) + xs.length) % m =\n            ((((clockState hm s).val + 1) % m) % m + xs.length % m) % m :=\n          Nat.add_mod _ _ _\n        _ = (((clockState hm s).val + 1) % m + xs.length % m) % m := by\n          rw [Nat.mod_mod]\n        _ = ((clockState hm s).val + 1 + xs.length) % m :=\n          (Nat.add_mod _ _ _).symm\n        _ = ((clockState hm s).val + (xs.length + 1)) % m := by\n          rw [Nat.add_assoc, Nat.add_comm 1 xs.length]\n\ntheorem length_from_start (hm : 0 < m) (M : DFA N) (xs : List Nat) :\n    (clockState hm ((withLengthMod m hm M).run (withLengthMod m hm M).start xs)).val =\n      xs.length % m := by\n  simpa only [clockState, DFA.start, Nat.zero_mod, Nat.zero_add] using\n    clock_run hm M (withLengthMod m hm M).start xs\n\ntheorem lengths_distinguish (hm : 0 < m) (M : DFA N) (xs ys : List Nat)\n    (hne : xs.length % m ≠ ys.length % m) :\n    (withLengthMod m hm M).run (withLengthMod m hm M).start xs ≠\n      (withLengthMod m hm M).run (withLengthMod m hm M).start ys := by\n  intro he\n  have hc := congrArg (fun s => (clockState hm s).val) he\n  rw [length_from_start, length_from_start] at hc\n  exact hne hc\n\ntheorem current_aliases_separated (M : DFA N) :\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 13] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 9, 9, 13]) ∧\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [16, 16, 4, 13, 7, 0, 0, 18, 0, 8] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [16, 16, 4, 2, 0, 8]) ∧\n    ((withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 11, 6, 2, 8] ≠\n      (withLengthMod 3 (by decide) M).run (withLengthMod 3 (by decide) M).start\n        [7, 14, 7, 2, 3, 9, 13, 2]) := by\n  exact ⟨lengths_distinguish (m := 3) (by decide) M _ _ (by decide),\n    lengths_distinguish (m := 3) (by decide) M _ _ (by decide),\n    lengths_distinguish (m := 3) (by decide) M _ _ (by decide)⟩\n\ntheorem original196_invariant_lifts (hm : 0 < m) (M : DFA N)\n    (hc : Agent104.DFASafety.FinitePrefixCertificate.Closed M)\n    (hs : Agent104.DFASafety.FinitePrefixCertificate.Safe M)\n    (hseed : M.accepts ⟨[7], some 18⟩) :\n    Agent104.DFASafety.FinitePrefixCertificate.Closed (withLengthMod m hm M) ∧\n    Agent104.DFASafety.FinitePrefixCertificate.Safe (withLengthMod m hm M) ∧\n    (withLengthMod m hm M).accepts ⟨[7], some 18⟩ := by\n  refine ⟨?_, ?_, (acceptance_iff hm M _).mpr hseed⟩\n  · intro L q hAd ha\n    apply (acceptance_iff hm M _).mpr\n    exact hc L q hAd ((acceptance_iff hm M _).mp ha)\n  · intro L q hAd ha\n    exact hs L q hAd ((acceptance_iff hm M _).mp ha)\n\n#print axioms run_erasure\n#print axioms acceptance_iff\n#print axioms length_from_start\n#print axioms current_aliases_separated\n#print axioms original196_invariant_lifts\nend Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001\n"
+    },
+    {
+      "id": "one genuine Root record alias compile_source/independent_source_API_review.json",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "bytes": 4652,
+        "sha256": "c6f7f7a5ac809ae67f3a5610bd3b96daf5d908ddf257e1a9436c12b5f62d4d91",
+        "git_blob": "899bf5d632f94da149951274159ac645e3a86e7d"
+      },
+      "expected": {
+        "bytes": 4652,
+        "sha256": "c6f7f7a5ac809ae67f3a5610bd3b96daf5d908ddf257e1a9436c12b5f62d4d91",
+        "git_blob": "899bf5d632f94da149951274159ac645e3a86e7d"
+      }
+    },
+    {
+      "id": "one genuine Root record alias reference/current_Root_source_API_review.json",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "bytes": 4652,
+        "sha256": "c6f7f7a5ac809ae67f3a5610bd3b96daf5d908ddf257e1a9436c12b5f62d4d91",
+        "git_blob": "899bf5d632f94da149951274159ac645e3a86e7d"
+      },
+      "expected": {
+        "bytes": 4652,
+        "sha256": "c6f7f7a5ac809ae67f3a5610bd3b96daf5d908ddf257e1a9436c12b5f62d4d91",
+        "git_blob": "899bf5d632f94da149951274159ac645e3a86e7d"
+      }
+    },
+    {
+      "id": "source_api exact descriptor",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "path": "compile_source/independent_source_API_review.json",
+        "bytes": 4652,
+        "sha256": "c6f7f7a5ac809ae67f3a5610bd3b96daf5d908ddf257e1a9436c12b5f62d4d91"
+      },
+      "expected": {
+        "path": "compile_source/independent_source_API_review.json",
+        "bytes": 4652,
+        "sha256": "c6f7f7a5ac809ae67f3a5610bd3b96daf5d908ddf257e1a9436c12b5f62d4d91"
+      }
+    },
+    {
+      "id": "source_api field type schema",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "string",
+      "expected": "string"
+    },
+    {
+      "id": "source_api actual field schema",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "p196.root.generic_length_modulo_memory0001.source_api_review.v1",
+      "expected": "p196.root.generic_length_modulo_memory0001.source_api_review.v1"
+    },
+    {
+      "id": "source_api field type status",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "string",
+      "expected": "string"
+    },
+    {
+      "id": "source_api actual field status",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "PASS_GENERIC_LENGTH_MODULO_MEMORY_SOURCE_API",
+      "expected": "PASS_GENERIC_LENGTH_MODULO_MEMORY_SOURCE_API"
+    },
+    {
+      "id": "source_api field type reviewer",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "string",
+      "expected": "string"
+    },
+    {
+      "id": "source_api actual field reviewer",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "Root",
+      "expected": "Root"
+    },
+    {
+      "id": "source_api field type reviewed_source_commit",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "string",
+      "expected": "string"
+    },
+    {
+      "id": "source_api actual field reviewed_source_commit",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "1d514872c485c650e0bbc51a74a6e7f295e96d0f",
+      "expected": "1d514872c485c650e0bbc51a74a6e7f295e96d0f"
+    },
+    {
+      "id": "source_api field type source",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "object",
+      "expected": "object"
+    },
+    {
+      "id": "source_api actual field source",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "bytes": 6869,
+        "sha256": "ba71732621598ac0dfd3b4976b1444cae3916eb4002aa0dfe515b9506285847e",
+        "git_blob": "246dbd3da5b44f1730e33f986728bff505cd500f"
+      },
+      "expected": {
+        "bytes": 6869,
+        "sha256": "ba71732621598ac0dfd3b4976b1444cae3916eb4002aa0dfe515b9506285847e",
+        "git_blob": "246dbd3da5b44f1730e33f986728bff505cd500f"
+      }
+    },
+    {
+      "id": "source_api field type module",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "string",
+      "expected": "string"
+    },
+    {
+      "id": "source_api actual field module",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "P196.FoldedDFAMonitor.NativeRefinements.GenericLengthModuloMemory0001",
+      "expected": "P196.FoldedDFAMonitor.NativeRefinements.GenericLengthModuloMemory0001"
+    },
+    {
+      "id": "source_api field type direct_imports",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "array",
+      "expected": "array"
+    },
+    {
+      "id": "source_api actual field direct_imports",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": [
+        "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+      ],
+      "expected": [
+        "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+      ]
+    },
+    {
+      "id": "source_api field type endpoint_order",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "array",
+      "expected": "array"
+    },
+    {
+      "id": "source_api actual field endpoint_order",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": [
+        "run_erasure",
+        "acceptance_iff",
+        "length_from_start",
+        "current_aliases_separated",
+        "original196_invariant_lifts"
+      ],
+      "expected": [
+        "run_erasure",
+        "acceptance_iff",
+        "length_from_start",
+        "current_aliases_separated",
+        "original196_invariant_lifts"
+      ]
+    },
+    {
+      "id": "source_api field type required_fields",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "object",
+      "expected": "object"
+    },
+    {
+      "id": "source_api actual field required_fields",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "arbitrary_positive_modulus": true,
+        "N_times_modulus_state_bound": true,
+        "exact_division_projection": true,
+        "clock_increments_at_every_pair_label": true,
+        "generic_all_word_clock_induction": true,
+        "all_Nat_old_run_erasure": true,
+        "center_bits_unchanged": true,
+        "three_current_aliases_separated_at_modulus3": true,
+        "copied_finals_only_preserve_language": true,
+        "conditional_Closed_Safe_seed_lifting": true,
+        "exact_Lean419_division_API": true,
+        "no_old_physics_or_product_replay": true,
+        "safe_single_slots_and_string_pairs": true,
+        "no_admitted_axiom_sorry_native_decide": true,
+        "five_ordered_endpoints": true
+      },
+      "expected": {
+        "arbitrary_positive_modulus": true,
+        "N_times_modulus_state_bound": true,
+        "exact_division_projection": true,
+        "clock_increments_at_every_pair_label": true,
+        "generic_all_word_clock_induction": true,
+        "all_Nat_old_run_erasure": true,
+        "center_bits_unchanged": true,
+        "three_current_aliases_separated_at_modulus3": true,
+        "copied_finals_only_preserve_language": true,
+        "conditional_Closed_Safe_seed_lifting": true,
+        "exact_Lean419_division_API": true,
+        "no_old_physics_or_product_replay": true,
+        "safe_single_slots_and_string_pairs": true,
+        "no_admitted_axiom_sorry_native_decide": true,
+        "five_ordered_endpoints": true
+      }
+    },
+    {
+      "id": "source_api field type required_field_count",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "number",
+      "expected": "number"
+    },
+    {
+      "id": "source_api actual field required_field_count",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": 15,
+      "expected": 15
+    },
+    {
+      "id": "source_api field type source_unchanged",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "boolean",
+      "expected": "boolean"
+    },
+    {
+      "id": "source_api actual field source_unchanged",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "source_api field type source_qualifications",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "object",
+      "expected": "object"
+    },
+    {
+      "id": "source_api actual field source_qualifications",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "arbitrary_modulus_requires_positive": true,
+        "arbitrary_Nat_symbols": true,
+        "copying_finals_preserves_language": true,
+        "alias_separation_is_state_separation_only": true,
+        "Closed_Safe_seed_lifting_is_conditional": true,
+        "no_infinite_orbit_claim": true,
+        "old_modulus3_aliases_retained": true,
+        "new_modulus5_specialization_will_be_separate": true
+      },
+      "expected": {
+        "arbitrary_modulus_requires_positive": true,
+        "arbitrary_Nat_symbols": true,
+        "copying_finals_preserves_language": true,
+        "alias_separation_is_state_separation_only": true,
+        "Closed_Safe_seed_lifting_is_conditional": true,
+        "no_infinite_orbit_claim": true,
+        "old_modulus3_aliases_retained": true,
+        "new_modulus5_specialization_will_be_separate": true
+      }
+    },
+    {
+      "id": "source_api field type accepted_prior_checks_replayed",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "number",
+      "expected": "number"
+    },
+    {
+      "id": "source_api actual field accepted_prior_checks_replayed",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "id": "source_api field type compiler_invocations",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "number",
+      "expected": "number"
+    },
+    {
+      "id": "source_api actual field compiler_invocations",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "id": "source_api field type kernel_invocations",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "number",
+      "expected": "number"
+    },
+    {
+      "id": "source_api actual field kernel_invocations",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "id": "source_api field type original_requests",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "number",
+      "expected": "number"
+    },
+    {
+      "id": "source_api actual field original_requests",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "id": "source_api field type decoder_invocations",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "number",
+      "expected": "number"
+    },
+    {
+      "id": "source_api actual field decoder_invocations",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "id": "source_api field type full_kernel_acceptance",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "boolean",
+      "expected": "boolean"
+    },
+    {
+      "id": "source_api actual field full_kernel_acceptance",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": false,
+      "expected": false
+    },
+    {
+      "id": "source_api field type actual_object",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "null",
+      "expected": "null"
+    },
+    {
+      "id": "source_api actual field actual_object",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": null,
+      "expected": null
+    },
+    {
+      "id": "source_api field type P196",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "string",
+      "expected": "string"
+    },
+    {
+      "id": "source_api actual field P196",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "UNRESOLVED",
+      "expected": "UNRESOLVED"
+    },
+    {
+      "id": "Root_source_api exact descriptor",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "path": "reference/current_Root_source_API_review.json",
+        "bytes": 4652,
+        "sha256": "c6f7f7a5ac809ae67f3a5610bd3b96daf5d908ddf257e1a9436c12b5f62d4d91"
+      },
+      "expected": {
+        "path": "reference/current_Root_source_API_review.json",
+        "bytes": 4652,
+        "sha256": "c6f7f7a5ac809ae67f3a5610bd3b96daf5d908ddf257e1a9436c12b5f62d4d91"
+      }
+    },
+    {
+      "id": "Root_source_api field type schema",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "string",
+      "expected": "string"
+    },
+    {
+      "id": "Root_source_api actual field schema",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "p196.root.generic_length_modulo_memory0001.source_api_review.v1",
+      "expected": "p196.root.generic_length_modulo_memory0001.source_api_review.v1"
+    },
+    {
+      "id": "Root_source_api field type status",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "string",
+      "expected": "string"
+    },
+    {
+      "id": "Root_source_api actual field status",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "PASS_GENERIC_LENGTH_MODULO_MEMORY_SOURCE_API",
+      "expected": "PASS_GENERIC_LENGTH_MODULO_MEMORY_SOURCE_API"
+    },
+    {
+      "id": "Root_source_api field type reviewer",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "string",
+      "expected": "string"
+    },
+    {
+      "id": "Root_source_api actual field reviewer",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "Root",
+      "expected": "Root"
+    },
+    {
+      "id": "Root_source_api field type reviewed_source_commit",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "string",
+      "expected": "string"
+    },
+    {
+      "id": "Root_source_api actual field reviewed_source_commit",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "1d514872c485c650e0bbc51a74a6e7f295e96d0f",
+      "expected": "1d514872c485c650e0bbc51a74a6e7f295e96d0f"
+    },
+    {
+      "id": "Root_source_api field type source",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "object",
+      "expected": "object"
+    },
+    {
+      "id": "Root_source_api actual field source",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "bytes": 6869,
+        "sha256": "ba71732621598ac0dfd3b4976b1444cae3916eb4002aa0dfe515b9506285847e",
+        "git_blob": "246dbd3da5b44f1730e33f986728bff505cd500f"
+      },
+      "expected": {
+        "bytes": 6869,
+        "sha256": "ba71732621598ac0dfd3b4976b1444cae3916eb4002aa0dfe515b9506285847e",
+        "git_blob": "246dbd3da5b44f1730e33f986728bff505cd500f"
+      }
+    },
+    {
+      "id": "Root_source_api field type module",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "string",
+      "expected": "string"
+    },
+    {
+      "id": "Root_source_api actual field module",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "P196.FoldedDFAMonitor.NativeRefinements.GenericLengthModuloMemory0001",
+      "expected": "P196.FoldedDFAMonitor.NativeRefinements.GenericLengthModuloMemory0001"
+    },
+    {
+      "id": "Root_source_api field type direct_imports",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "array",
+      "expected": "array"
+    },
+    {
+      "id": "Root_source_api actual field direct_imports",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": [
+        "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+      ],
+      "expected": [
+        "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+      ]
+    },
+    {
+      "id": "Root_source_api field type endpoint_order",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "array",
+      "expected": "array"
+    },
+    {
+      "id": "Root_source_api actual field endpoint_order",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": [
+        "run_erasure",
+        "acceptance_iff",
+        "length_from_start",
+        "current_aliases_separated",
+        "original196_invariant_lifts"
+      ],
+      "expected": [
+        "run_erasure",
+        "acceptance_iff",
+        "length_from_start",
+        "current_aliases_separated",
+        "original196_invariant_lifts"
+      ]
+    },
+    {
+      "id": "Root_source_api field type required_fields",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "object",
+      "expected": "object"
+    },
+    {
+      "id": "Root_source_api actual field required_fields",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "arbitrary_positive_modulus": true,
+        "N_times_modulus_state_bound": true,
+        "exact_division_projection": true,
+        "clock_increments_at_every_pair_label": true,
+        "generic_all_word_clock_induction": true,
+        "all_Nat_old_run_erasure": true,
+        "center_bits_unchanged": true,
+        "three_current_aliases_separated_at_modulus3": true,
+        "copied_finals_only_preserve_language": true,
+        "conditional_Closed_Safe_seed_lifting": true,
+        "exact_Lean419_division_API": true,
+        "no_old_physics_or_product_replay": true,
+        "safe_single_slots_and_string_pairs": true,
+        "no_admitted_axiom_sorry_native_decide": true,
+        "five_ordered_endpoints": true
+      },
+      "expected": {
+        "arbitrary_positive_modulus": true,
+        "N_times_modulus_state_bound": true,
+        "exact_division_projection": true,
+        "clock_increments_at_every_pair_label": true,
+        "generic_all_word_clock_induction": true,
+        "all_Nat_old_run_erasure": true,
+        "center_bits_unchanged": true,
+        "three_current_aliases_separated_at_modulus3": true,
+        "copied_finals_only_preserve_language": true,
+        "conditional_Closed_Safe_seed_lifting": true,
+        "exact_Lean419_division_API": true,
+        "no_old_physics_or_product_replay": true,
+        "safe_single_slots_and_string_pairs": true,
+        "no_admitted_axiom_sorry_native_decide": true,
+        "five_ordered_endpoints": true
+      }
+    },
+    {
+      "id": "Root_source_api field type required_field_count",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "number",
+      "expected": "number"
+    },
+    {
+      "id": "Root_source_api actual field required_field_count",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": 15,
+      "expected": 15
+    },
+    {
+      "id": "Root_source_api field type source_unchanged",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "boolean",
+      "expected": "boolean"
+    },
+    {
+      "id": "Root_source_api actual field source_unchanged",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "Root_source_api field type source_qualifications",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "object",
+      "expected": "object"
+    },
+    {
+      "id": "Root_source_api actual field source_qualifications",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "arbitrary_modulus_requires_positive": true,
+        "arbitrary_Nat_symbols": true,
+        "copying_finals_preserves_language": true,
+        "alias_separation_is_state_separation_only": true,
+        "Closed_Safe_seed_lifting_is_conditional": true,
+        "no_infinite_orbit_claim": true,
+        "old_modulus3_aliases_retained": true,
+        "new_modulus5_specialization_will_be_separate": true
+      },
+      "expected": {
+        "arbitrary_modulus_requires_positive": true,
+        "arbitrary_Nat_symbols": true,
+        "copying_finals_preserves_language": true,
+        "alias_separation_is_state_separation_only": true,
+        "Closed_Safe_seed_lifting_is_conditional": true,
+        "no_infinite_orbit_claim": true,
+        "old_modulus3_aliases_retained": true,
+        "new_modulus5_specialization_will_be_separate": true
+      }
+    },
+    {
+      "id": "Root_source_api field type accepted_prior_checks_replayed",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "number",
+      "expected": "number"
+    },
+    {
+      "id": "Root_source_api actual field accepted_prior_checks_replayed",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "id": "Root_source_api field type compiler_invocations",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "number",
+      "expected": "number"
+    },
+    {
+      "id": "Root_source_api actual field compiler_invocations",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "id": "Root_source_api field type kernel_invocations",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "number",
+      "expected": "number"
+    },
+    {
+      "id": "Root_source_api actual field kernel_invocations",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "id": "Root_source_api field type original_requests",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "number",
+      "expected": "number"
+    },
+    {
+      "id": "Root_source_api actual field original_requests",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "id": "Root_source_api field type decoder_invocations",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "number",
+      "expected": "number"
+    },
+    {
+      "id": "Root_source_api actual field decoder_invocations",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "id": "Root_source_api field type full_kernel_acceptance",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "boolean",
+      "expected": "boolean"
+    },
+    {
+      "id": "Root_source_api actual field full_kernel_acceptance",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": false,
+      "expected": false
+    },
+    {
+      "id": "Root_source_api field type actual_object",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "null",
+      "expected": "null"
+    },
+    {
+      "id": "Root_source_api actual field actual_object",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": null,
+      "expected": null
+    },
+    {
+      "id": "Root_source_api field type P196",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "string",
+      "expected": "string"
+    },
+    {
+      "id": "Root_source_api actual field P196",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "UNRESOLVED",
+      "expected": "UNRESOLVED"
+    },
+    {
+      "id": "Root subject selector",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "1d514872c485c650e0bbc51a74a6e7f295e96d0f",
+      "expected": "1d514872c485c650e0bbc51a74a6e7f295e96d0f"
+    },
+    {
+      "id": "both API roles same actual acceptance commit",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "f5be6c526dee49c851dc4e43b6feea7edfef68dc",
+      "expected": "f5be6c526dee49c851dc4e43b6feea7edfef68dc"
+    },
+    {
+      "id": "same Root acceptance commit",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "f5be6c526dee49c851dc4e43b6feea7edfef68dc",
+      "expected": "f5be6c526dee49c851dc4e43b6feea7edfef68dc"
+    },
+    {
+      "id": "dual-role plan declared",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "dual-role contract declared",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "dual-role binding declared",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": true,
+      "expected": true
+    },
+    {
+      "id": "current parent commit consumed",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "1d514872c485c650e0bbc51a74a6e7f295e96d0f",
+      "expected": "1d514872c485c650e0bbc51a74a6e7f295e96d0f"
+    },
+    {
+      "id": "current parent prefix",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "reproduction/actual196_candidate110_split21_41ada/length_mod3_two_pair_refinement_0001/source_preparation",
+      "expected": "reproduction/actual196_candidate110_split21_41ada/length_mod3_two_pair_refinement_0001/source_preparation"
+    },
+    {
+      "id": "exact nine parent paths",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": 9,
+      "expected": 9
+    },
+    {
+      "id": "plan parent count",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": 9,
+      "expected": 9
+    },
+    {
+      "id": "parent whole pin GenericLengthModuloMemory0001.lean",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "bytes": 6869,
+        "sha256": "ba71732621598ac0dfd3b4976b1444cae3916eb4002aa0dfe515b9506285847e",
+        "git_blob": "246dbd3da5b44f1730e33f986728bff505cd500f"
+      },
+      "expected": {
+        "bytes": 6869,
+        "sha256": "ba71732621598ac0dfd3b4976b1444cae3916eb4002aa0dfe515b9506285847e",
+        "git_blob": "246dbd3da5b44f1730e33f986728bff505cd500f"
+      }
+    },
+    {
+      "id": "parent whole pin LengthThreeTwoPairCandidate0001.lean",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "bytes": 1148,
+        "sha256": "5fc7945cdd8aa9d77fad4d3d871207273515bcd1165c2f815eab1dfca9f67abd",
+        "git_blob": "56bcb328ab4bc0076ffaa032f84d630af34630ae"
+      },
+      "expected": {
+        "bytes": 1148,
+        "sha256": "5fc7945cdd8aa9d77fad4d3d871207273515bcd1165c2f815eab1dfca9f67abd",
+        "git_blob": "56bcb328ab4bc0076ffaa032f84d630af34630ae"
+      }
+    },
+    {
+      "id": "parent whole pin construct.js",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "bytes": 1657,
+        "sha256": "1edafbcdae9962f3365b1ef684d6cdcb65630f9af3b6eb5f42365734190b0440",
+        "git_blob": "cd9c2e67cfc1b1037a234584047272624fd6b5ef"
+      },
+      "expected": {
+        "bytes": 1657,
+        "sha256": "1edafbcdae9962f3365b1ef684d6cdcb65630f9af3b6eb5f42365734190b0440",
+        "git_blob": "cd9c2e67cfc1b1037a234584047272624fd6b5ef"
+      }
+    },
+    {
+      "id": "parent whole pin construction_result.json",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "bytes": 48368,
+        "sha256": "c7a3eae5abd0ad84332adab18b22f581eed4004107eb0da524067bae6c30bf08",
+        "git_blob": "1908be05c8cca716f7c6bb5cf79ef15a47c04831"
+      },
+      "expected": {
+        "bytes": 48368,
+        "sha256": "c7a3eae5abd0ad84332adab18b22f581eed4004107eb0da524067bae6c30bf08",
+        "git_blob": "1908be05c8cca716f7c6bb5cf79ef15a47c04831"
+      }
+    },
+    {
+      "id": "parent whole pin exact_Lean_API.json",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "bytes": 919,
+        "sha256": "7a37eca1578d123369b6d1c2274c2f5646e95aa6ae29a680f5fc0fd4523537b0",
+        "git_blob": "e252f52f78d45326ee6e0aebd69431893f0be7f7"
+      },
+      "expected": {
+        "bytes": 919,
+        "sha256": "7a37eca1578d123369b6d1c2274c2f5646e95aa6ae29a680f5fc0fd4523537b0",
+        "git_blob": "e252f52f78d45326ee6e0aebd69431893f0be7f7"
+      }
+    },
+    {
+      "id": "parent whole pin review_request.json",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "bytes": 1809,
+        "sha256": "3b13f132bc092bdfda8c02a101b5db5b6efc46c67afac8c8d64eba4d3da04d43",
+        "git_blob": "df96cfc04956166ab60405e825fd5ccab0477ac0"
+      },
+      "expected": {
+        "bytes": 1809,
+        "sha256": "3b13f132bc092bdfda8c02a101b5db5b6efc46c67afac8c8d64eba4d3da04d43",
+        "git_blob": "df96cfc04956166ab60405e825fd5ccab0477ac0"
+      }
+    },
+    {
+      "id": "parent whole pin inputs/Fin_Basic_4_19.lean",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "bytes": 11793,
+        "sha256": "d90f20709f156e0cf226b8527e6043f1bd1ce27e737550f2d781fd13d19989ef",
+        "git_blob": "e0c478a50835fb24783021ec833fce3b0def4dff"
+      },
+      "expected": {
+        "bytes": 11793,
+        "sha256": "d90f20709f156e0cf226b8527e6043f1bd1ce27e737550f2d781fd13d19989ef",
+        "git_blob": "e0c478a50835fb24783021ec833fce3b0def4dff"
+      }
+    },
+    {
+      "id": "parent whole pin inputs/Nat_Div_Basic_4_19.lean",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "bytes": 21294,
+        "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f",
+        "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf"
+      },
+      "expected": {
+        "bytes": 21294,
+        "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f",
+        "git_blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf"
+      }
+    },
+    {
+      "id": "parent whole pin inputs/TwoPairTrieCandidate0001.lean",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": {
+        "bytes": 1279,
+        "sha256": "5a23c872cd05fc18b3830e5ad0d20c9b35a16ee92d68153af0b172c2c605aa52",
+        "git_blob": "356f8a1075bd3234009439557cee6dbf56a075ae"
+      },
+      "expected": {
+        "bytes": 1279,
+        "sha256": "5a23c872cd05fc18b3830e5ad0d20c9b35a16ee92d68153af0b172c2c605aa52",
+        "git_blob": "356f8a1075bd3234009439557cee6dbf56a075ae"
+      }
+    },
+    {
+      "id": "parent inventory pin",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "c675189bd29315aed9eada35fbb7f7ecabdfe4cb01e26c887658b3a081d73d8b",
+      "expected": "c675189bd29315aed9eada35fbb7f7ecabdfe4cb01e26c887658b3a081d73d8b"
+    },
+    {
+      "id": "direct import literal",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": [
+        "import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+      ],
+      "expected": [
+        "import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core"
+      ]
+    },
+    {
+      "id": "five preserved source prints",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": [
+        "run_erasure",
+        "acceptance_iff",
+        "length_from_start",
+        "current_aliases_separated",
+        "original196_invariant_lifts"
+      ],
+      "expected": [
+        "run_erasure",
+        "acceptance_iff",
+        "length_from_start",
+        "current_aliases_separated",
+        "original196_invariant_lifts"
+      ]
+    },
+    {
+      "id": "qualified fresh ordered endpoints",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": [
+        "Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.run_erasure",
+        "Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.acceptance_iff",
+        "Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.length_from_start",
+        "Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.current_aliases_separated",
+        "Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.original196_invariant_lifts"
+      ],
+      "expected": [
+        "Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.run_erasure",
+        "Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.acceptance_iff",
+        "Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.length_from_start",
+        "Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.current_aliases_separated",
+        "Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.original196_invariant_lifts"
+      ]
+    },
+    {
+      "id": "fresh exact imported query",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": "import P196.FoldedDFAMonitor.NativeRefinements.GenericLengthModuloMemory0001\n#print axioms Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.run_erasure\n#print axioms Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.acceptance_iff\n#print axioms Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.length_from_start\n#print axioms Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.current_aliases_separated\n#print axioms Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.original196_invariant_lifts\n",
+      "expected": "import P196.FoldedDFAMonitor.NativeRefinements.GenericLengthModuloMemory0001\n#print axioms Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.run_erasure\n#print axioms Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.acceptance_iff\n#print axioms Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.length_from_start\n#print axioms Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.current_aliases_separated\n#print axioms Agent104.DFASafety.NativeRefinements.GenericLengthModuloMemory0001.original196_invariant_lifts\n"
+    },
+    {
+      "id": "target source audit mutation",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": false,
+      "expected": false
+    },
+    {
+      "id": "new target prints",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "id": "source remains uncompiled",
+      "phase": "source_API_and_parent_custody",
+      "status": "PASS",
+      "actual": false,
+      "expected": false
+    }
+  ],
+  "passed": 113,
+  "failed": 0,
+  "source_programs_executed": 0,
+  "old_validators_replayed": 0
+}
