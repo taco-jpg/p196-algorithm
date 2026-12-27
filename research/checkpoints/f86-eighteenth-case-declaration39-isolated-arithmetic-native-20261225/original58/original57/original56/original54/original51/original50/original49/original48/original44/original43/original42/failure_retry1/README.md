@@ -1,0 +1,3 @@
+# Eight17 retry1 original failure
+
+Complete data-only custody of the original 51875381058/1 failure. The sole compile returned -6 after 12.495926419 seconds; its 36-byte log contains only a stack-overflow message. No declaration is localized and no object, replay, imported audit or endpoint is accepted. All original input/runtime guards passed. The complete original archive remains in its exact Library version; every archive member, export record, native bootstrap blob and projected byte was checked. TRANSFER_PRIVATE is excluded. The verifier authored the staged source and makes no independent source-approval claim here.

@@ -1,0 +1,349 @@
+"""Pure DATA gate assembly. This file never imports or executes project/controller/helper code."""
+from pathlib import Path
+import copy,difflib,hashlib,json,re,shutil
+
+ROOT=Path(__file__).resolve().parent
+REC=Path('/workspace/scratch/f86b97150128/current-recovery')
+OUT=ROOT/'packet'
+BASE=ROOT/'active_baseline'
+REPO='taco-jpg/p196-algorithm'
+BASE_COMMIT='e544234ae062f8cd81dfd683bb16dd33e19eb1bd'
+BASE_ROOT='research/checkpoints/f86-fourteen-three-zero-cut-native-20261225'
+BASE_TREE='a9d3b0db21c7b1607c14842ee01d6695595726ad'
+PACKET_ROOT='research/checkpoints/f86-fourteen-three-fifteenth-seventeenth-native-20261225'
+BRANCH='research/f86-fourteen-three-fifteenth-seventeenth-native-20261225'
+WORKFLOW='.github/workflows/research-f86-fourteen-three-fifteenth-seventeenth-native-20261225.yml'
+SCHEMA='p196-r64-fourteen-three-fifteenth-seventeenth-native-v1'
+TASK='p196-r64-fourteen-three-fifteenth-seventeenth-native-56-2-2'
+STATUS='PASS_FOURTEEN_THREE_FIFTEENTH_SEVENTEENTH56_SOURCE_CONTROL_REVIEW_INACTIVE'
+ADMISSION='c05c9a2afab3c2f199f21abbe0805d3099344787'
+SCOPE=dict(accepted_inputs=56,new_modules=2,new_endpoints=2,native_stages=6)
+ZERO=dict(controller=0,helper=0,Python_AST=0,Lean=0,replay=0,model=0,original_endpoint=0,ref=0)
+FIRST_COMMIT='a42a05cb5db71675306a6ff5761b034103b013a8'
+SECOND_COMMIT='3d7608206cec5c4989f445c2ad6d47128b332f78'
+FIRST_REVIEW='c5af71e85a981f36c2637736b7a00b943dac03da'
+SECOND_REVIEW_LOCATOR=ROOT/'SECOND_REVIEW_LOCATOR.json'
+
+def load(p):return json.loads(p.read_text())
+def dump(x):return json.dumps(x,indent=2,ensure_ascii=False)+'\n'
+def fp(x):
+    b=x.encode() if isinstance(x,str) else x
+    return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),git_blob_sha1=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),mode='100644')
+def tree(rows):
+    root={}
+    for r in rows:
+        d=root
+        for part in r['path'].split('/')[:-1]:d=d.setdefault(part,{})
+        name=r['path'].split('/')[-1];assert name not in d;d[name]=(r['mode'],r['git_blob_sha1'])
+    def go(d):
+        es=[]
+        for n,v in d.items():
+            m,s=('40000',go(v)) if isinstance(v,dict) else v
+            es.append(((n+'/' if m=='40000' else n).encode(),m.encode()+b' '+n.encode()+b'\0'+bytes.fromhex(s)))
+        b=b''.join(e[1] for e in sorted(es));return hashlib.sha1(b'tree '+str(len(b)).encode()+b'\0'+b).hexdigest()
+    return go(root)
+def imports(text):return re.findall(r'(?m)^import\s+(\S+)\s*$',text)
+def replace_once(text,old,new):
+    assert text.count(old)==1,(old[:100],text.count(old));return text.replace(old,new,1)
+def inverse_delta(before,after,label):
+    a=before.splitlines(keepends=True);b=after.splitlines(keepends=True)
+    groups=[]
+    for tag,i,j,k,l in difflib.SequenceMatcher(None,a,b,autojunk=False).get_opcodes():
+        if tag!='equal':groups.append(dict(before_line=i,after_line=k,before=''.join(a[i:j]),after=''.join(b[k:l])))
+    reconstructed=list(b)
+    for g in reversed(groups):
+        i=g['after_line'];n=len(g['after'].splitlines(keepends=True));assert ''.join(reconstructed[i:i+n])==g['after'];reconstructed[i:i+n]=g['before'].splitlines(keepends=True)
+    assert ''.join(reconstructed)==before
+    return dict(schema=1,status='EXACT_WHOLE_FORWARD_AND_INVERSE',label=label,before=fp(before),after=fp(after),groups=groups,whole_inverse_exact=True)
+def native_unit(text):return text[text.index('        def stage('):text.index('        need(len(record["targets"])')]
+
+base_rows=load(ROOT/'ACTUAL_BASELINE_ROWS.json');base_index={r['path']:r for r in base_rows}
+assert len(base_rows)==2522 and tree(base_rows)==BASE_TREE
+base={p.relative_to(BASE).as_posix():p.read_text() for p in BASE.rglob('*') if p.is_file()}
+assert len(base)==130
+for n,b in base.items():assert all(fp(b)[k]==base_index[n][k] for k in fp(b)),n
+old_pins=load(BASE/'gate_pins.json');pins=copy.deepcopy(old_pins)
+assert old_pins['enabled'] and old_pins['control_review']['sha256']=='af0b43bb76ce5001febf94e919c56d7a0761f601b5015d2abc6b211e2f76aad6'
+claim=load(ROOT/'ACTUAL_NATIVE_CLAIM_ORIGINAL.json')
+assert claim['taskId']==TASK and claim['fence']==1 and claim['expiresAt']-claim['updatedAt']==900000
+admission=load(ROOT/'accepted_pair/ROOT_NATIVE_ACCEPTANCE.json')
+assert fp((ROOT/'accepted_pair/ROOT_NATIVE_ACCEPTANCE.json').read_bytes())['sha256']=='452f4541cbfc80857650e75844b45e45605e5a744abeff5f9ce30491a837023e'
+assert admission['accepted_modules']==admission['accepted_endpoints']==2
+authored={};grafts=[]
+def put(n,v):authored[n]=v if isinstance(v,str) else dump(v)
+def graft(prefix,directory,commit,root,expected_tree=None,expected_rows=None):
+    rs=[]
+    wanted={r['path']:r for r in expected_rows} if expected_rows is not None else None
+    paths=[directory/r['path'] for r in expected_rows] if expected_rows is not None else [p for p in sorted(directory.rglob('*')) if p.is_file()]
+    for p in paths:
+        name=p.relative_to(directory).as_posix();assert name!='TRANSFER_PRIVATE.json' and not p.is_symlink()
+        r=dict(path=name,**fp(p.read_bytes()))
+        if wanted:assert all(r[k]==wanted[name][k] for k in ['mode','bytes','sha256','git_blob_sha1']),name
+        rs.append(r)
+    sha=tree(rs)
+    if expected_tree:assert sha==expected_tree,(prefix,sha,expected_tree)
+    item=dict(prefix=prefix,directory=directory,commit=commit,root=root,packet_tree=sha,rows=rs,file_count=len(rs))
+    grafts.append(item);return item
+
+first_g=graft('first_source',ROOT/'first_source',FIRST_COMMIT,'research/checkpoints/f86-fourteen-three-fifteenth-support-source-20261225','442d5f5f04158582440a45f269242387c34180c8')
+first_r=graft('first_review',ROOT/'first_review',FIRST_REVIEW,'research/checkpoints/f86-fourteen-three-fifteenth-independent-source-review-20261225','3564961e3dd8f264b8cc80ecf11ca694b43efa96')
+second_g=graft('second_source',ROOT/'second_source',SECOND_COMMIT,'research/checkpoints/f86-fourteen-three-fifteenth-nine-seventeenth-source-20261225','333893af125e380161de5e0aa2be530460dc0654')
+review_complete=SECOND_REVIEW_LOCATOR.exists()
+second_locator=load(SECOND_REVIEW_LOCATOR) if review_complete else None
+second_r=None
+if review_complete:
+    second_r=graft('second_review',ROOT/'second_review',second_locator['commit'],second_locator['root'],second_locator['packet_tree'])
+
+ad_tree=load(ROOT/'ACTUAL_ADMISSION_TREE.json')
+ad_dir=ROOT/'accepted_pair'
+ad_rows=[]
+for row in ad_tree['tree']:
+    if row['type']!='blob':continue
+    raw=(REC/'three-zero-f1-acceptance'/row['path']).read_bytes();ident=fp(raw)
+    assert (ident['bytes'],ident['git_blob_sha1'],ident['mode'])==(row['size'],row['sha'],row['mode'])
+    (ad_dir/row['path']).write_bytes(raw);ad_rows.append(dict(path=row['path'],**ident))
+graft('accepted_pair',ad_dir,ADMISSION,'research/checkpoints/f86-fourteen-three-zero-cut-original-native-acceptance-20261225',ad_tree['sha'],ad_rows)
+graft('accepted_custody',ROOT/'accepted_custody','f84bbee48b2bf3d121ede4c70256819d95c1e66d','research/checkpoints/f86-fourteen-three-zero-cut-original-selected-custody-20261225','8bad6e6ab841ad2f05e32f685ab01bda2a5f947b',load(ROOT/'ACCEPTED_CUSTODY_VERIFIED_ROWS.json'))
+
+root_auth_dir=ROOT/'first_root_auth_saved'
+root_auth_pub=load(root_auth_dir/'PUBLICATION.json');ra_rows=[]
+for name,blob in root_auth_pub['blobs'].items():
+    ident=fp((root_auth_dir/name).read_bytes());assert ident['git_blob_sha1']==blob;ra_rows.append(dict(path=name,**ident))
+graft('first_root_authentication',root_auth_dir,root_auth_pub['commit'],root_auth_pub['root'],expected_rows=ra_rows)
+
+targets=[];endpoints=[];signatures={};authorities={};contracts=[]
+for folder,candidate,review_folder,review_commit in [('first_source',FIRST_COMMIT,'first_review',FIRST_REVIEW),('second_source',SECOND_COMMIT,'second_review',second_locator['commit'] if review_complete else None)]:
+    public=load(ROOT/folder/'PUBLIC_TYPES.json');contract=load(ROOT/folder/'ENDPOINT_CONTRACT.json')
+    name=public['module'];endpoint=public['endpoint'];short=endpoint.split('.')[-1]
+    source_file=name.split('.')[-1]+'.lean.txt';audit_file='FullTypeAudit.lean.txt'
+    source=(ROOT/folder/source_file).read_text();audit=(ROOT/folder/audit_file).read_text()
+    marker='theorem '+short;assert source.count(marker)==audit.count('\nexample\n')==1
+    st=source.split(marker,1)[1].split(' := by',1)[0];at=audit.split('\nexample',1)[1].split(' :=',1)[0]
+    assert st==public['complete_source_type']==contract['complete_source_type'] and at==public['complete_literal_audit_type']==contract['complete_literal_audit_type']
+    telescope=load(ROOT/'first_source/ENDPOINT_CONTRACT.json')['public_telescope']
+    assert st.startswith(telescope) and at.startswith(telescope)
+    t=dict(label='ThreeFifteenth' if folder=='first_source' else 'ThreeNineSeventeenth',module=name,source_file=folder+'/'+source_file,source_bytes=fp(source)['bytes'],source_sha256=fp(source)['sha256'],audit_file=folder+'/'+audit_file,audit_bytes=fp(audit)['bytes'],audit_sha256=fp(audit)['sha256'],source_imports=imports(source),audit_imports=imports(audit),endpoints=[endpoint],audit_print_names={endpoint:re.findall(r'(?m)^#print axioms\s+(\S+)\s*$',audit)[0]})
+    targets.append(t)
+    sig=dict(explicit_arguments=17,proof_premises=14,conclusion_implications=5,explicit_argument_names=[n for g in re.findall(r'\(([^()\n:]+)\s*:',telescope) for n in g.split()],source_print_names=re.findall(r'(?m)^#print axioms\s+(\S+)\s*$',source),audit_print_names=re.findall(r'(?m)^#print axioms\s+(\S+)\s*$',audit))
+    assert len(sig['explicit_argument_names'])==17;signatures[name]=sig
+    endpoints.append(dict(module=name,endpoint=endpoint,source_sha256=t['source_sha256'],audit_sha256=t['audit_sha256'],literal_type=st,full_declaration=marker+st,literal_type_sha256=fp(st)['sha256'],audit_literal_type=at,audit_literal_type_sha256=fp(at)['sha256'],public_telescope=telescope,explicit_arguments=17,proof_premises=14,conclusion_implications=5,additional_public_premises=0,native_acceptance=None))
+    contracts.append(dict(module=name,endpoint=endpoint,source_candidate=candidate,source=dict(file=t['source_file'],**fp(source)),audit=dict(file=t['audit_file'],**fp(audit)),original_binders=17,original_premises=14,conclusion_implications=5,complete_source_type=st,complete_literal_audit_type=at,public_telescope=telescope,whole_prior_conclusion_retained=True,native_acceptance=None))
+    if review_commit is None:
+        authorities[name]=dict(status='PENDING_GENUINE_SOURCE_REVIEW',candidate_commit=candidate,review_commit=None,source_file=t['source_file'],audit_file=t['audit_file'])
+        continue
+    rp=ROOT/review_folder/'INDEPENDENT_SOURCE_REVIEW.json';bp=ROOT/review_folder/'INDEPENDENT_BINDINGS.json'
+    review=load(rp);bindings=load(bp)
+    assert review['schema']==1 and review['status']=='PASS_UNCOMPILED' and review['candidate']['commit']==candidate and review['candidate']==bindings['candidate']
+    assert review['module']==name and review['endpoint']==endpoint and review['exact_source_scope']==dict(new_modules=1,endpoints=1)
+    assert review['complete_source_type']==review['full_type']==st and review['complete_literal_audit_type']==review['full_literal_type']==at
+    telescope_kind='object_text' if folder=='first_source' else 'string'
+    if telescope_kind=='object_text':
+        assert isinstance(review['public_telescope'],dict) and review['public_telescope']['text']==telescope
+    else:
+        assert isinstance(review['public_telescope'],str) and review['public_telescope']==telescope
+    assert (review['original_binders'],review['original_premises'],review['original_conclusion_implications'])==(17,14,5)
+    import_fields={key:review[key] for key in ['source_imports','audit_imports'] if key in review}
+    assert set(import_fields)==({'source_imports','audit_imports'} if folder=='first_source' else set())
+    assert all(value==t[key] for key,value in import_fields.items())
+    assert review['native_acceptance'] is review['new_object'] is None and review['static_verification']['failed']==0
+    for role,body in [('source',source),('audit',audit)]:assert all(review[role][k]==fp(body)[k] for k in fp(body))
+    ident=fp(rp.read_bytes());bi=fp(bp.read_bytes())
+    authorities[name]=dict(review_commit=review_commit,candidate_commit=candidate,file=review_folder+'/INDEPENDENT_SOURCE_REVIEW.json',**ident,bindings_file=review_folder+'/INDEPENDENT_BINDINGS.json',bindings_bytes=bi['bytes'],bindings_sha256=bi['sha256'],bindings_git_blob_sha1=bi['git_blob_sha1'],exact_source_scope=dict(new_modules=1,endpoints=1),source_file=t['source_file'],audit_file=t['audit_file'],public_telescope_schema=review['public_telescope'],public_telescope_kind=telescope_kind,review_import_fields=import_fields,review_source=review['source'],review_audit=review['audit'],check_count=review['static_verification']['check_count'])
+
+put('ENDPOINTS.json',dict(schema=1,status='TWO_FULL_ORIGINAL17_14_FIVE_ENDPOINTS',endpoints=endpoints,new_scope=SCOPE,native_acceptance=None))
+put('TARGET_CONTRACTS.json',dict(schema=1,status='TWO_SOURCE_ONLY_COMPLETE_LITERAL_CONTRACTS',targets=contracts))
+
+run_rel=admission['native_receipt']['path'][len(admission['original_selected_custody']['root'])+1:]
+run=load(ROOT/'accepted_custody'/run_rel)
+assert fp((ROOT/'accepted_custody'/run_rel).read_bytes())['sha256']==admission['native_receipt']['sha256']
+receipt_provider=dict(kind='repository_file',repository=REPO,commit=ADMISSION,path='research/checkpoints/f86-fourteen-three-zero-cut-original-native-acceptance-20261225/ROOT_NATIVE_ACCEPTANCE.json',bytes=59474,sha256=fp((ROOT/'accepted_pair/ROOT_NATIVE_ACCEPTANCE.json').read_bytes())['sha256'],git_blob='e050e20b97376a16f0517a3c2f3002b65bf3d525')
+pair_rows=[]
+for i,t in enumerate(admission['targets']):
+    original=dict(cohort='ROOT_GENERIC_THREE_ZERO_CUT_ORIGINAL_BOTH',commit=ADMISSION,sha256=receipt_provider['sha256'],receipt=copy.deepcopy(receipt_provider),accepted_modules=2,accepted_endpoints=2,selected_target_index=i,original_target_record=copy.deepcopy(t),source_control_authorities=copy.deepcopy(admission['source_control_authorities']),original_run=copy.deepcopy(admission['original_run']),original_selected_custody=copy.deepcopy(admission['original_selected_custody']),original_target=copy.deepcopy(run['targets'][i]),stages=copy.deepcopy(run['stages'][3*i:3*i+3]),full_public_type=t['complete_source_type'],full_audit_type=t['complete_literal_audit_type'],public_telescope=t['public_telescope'],audit=copy.deepcopy(t['audit']),endpoint_axioms=copy.deepcopy(t['endpoint_axioms']),trace_sha256=None,canonical_replay_key=None,qualifications=copy.deepcopy(admission['qualifications']),original_evidence_qualifications=copy.deepcopy(admission['original_evidence_qualifications']))
+    pair_rows.append(dict(module=t['module'],imports=t['source_imports'],source={**copy.deepcopy(t['source']),'git_blob':t['source']['git_blob_sha1']},object={**copy.deepcopy(t['object']),'git_blob':t['object']['git_blob_sha1']},original_acceptance=original))
+    assert original['original_target_record']==t
+authority=dict(root_acceptance_commit=ADMISSION,root_acceptance_sha256=receipt_provider['sha256'],selected_original_custody=admission['original_selected_custody']['commit'],accepted_modules=2,accepted_endpoints=2,accepted_input_count_before=54,accepted_input_count_after=56,original_run=admission['original_run'],full_original_records_unchanged=True,restore_only=True,new_native_actions=0,global_union_count_claimed=False)
+component=dict(schema=1,status='GENUINE_ACCEPTED_GENERIC_THREE_ZERO_CUT_RESTORE_ONLY',root_acceptance_commit=ADMISSION,root_acceptance=admission,selected_modules=[t['module'] for t in admission['targets']],rows=pair_rows,receipt_provider=receipt_provider,authority=authority)
+put('TWO_ACCEPTED_COMPONENTS.json',component)
+old_manifest=load(BASE/'accepted_imports.json');manifest=copy.deepcopy(old_manifest)
+manifest['purpose']='Restore56 exact admitted inputs; run only ThreeFifteenth then ThreeNineSeventeenth complete endpoints'
+manifest['imports']=copy.deepcopy(old_manifest['imports'])+pair_rows
+manifest['accepted_roots']=[pair_rows[-1]['module']]
+manifest['authority']={**copy.deepcopy(old_manifest['authority']),'historical54_authority_unchanged':True,'current_extension':'pair_extension_authority'}
+manifest['pair_extension_authority']=authority
+assert len(manifest['imports'])==56 and manifest['imports'][:54]==old_manifest['imports']
+put('accepted_imports.json',manifest)
+graph={r['module']:r['imports'] for r in manifest['imports']}
+target_graph={t['module']:t['source_imports'] for t in targets};full_graph={**graph,**target_graph}
+order=[];active=set();done=set()
+def visit(n):
+    if n=='Std':return
+    assert n in full_graph and n not in active,n
+    if n in done:return
+    active.add(n)
+    for child in full_graph[n]:visit(child)
+    active.remove(n);done.add(n);order.append(n)
+visit(targets[-1]['module'])
+assert len(graph)==56 and len(full_graph)==len(done)==58 and set(full_graph)==done
+assert sum(x.startswith(('P196.','P196Research13.')) for ds in full_graph.values() for x in ds)==95
+assert sum(x=='Std' for ds in full_graph.values() for x in ds)==5
+closure=dict(schema=1,status='EXACT56_ACCEPTED_PLUS_TWO_ORDERED_NEW_SOURCE_ONLY',accepted_inputs=56,pending_inputs=0,pending_admission_inputs=0,new_modules=2,endpoints=2,native_stages=6,total_nodes=58,project_edges=95,standard_edges=5,accepted_graph=graph,target_graph=target_graph,graph=full_graph,topological_order=order,current_dependency_admission=ADMISSION,source_history_unchanged=True,native_acceptance=None,new_object=None)
+put('EXACT_SOURCE_CLOSURE.json',closure)
+put('ACCEPTED56_HANDOFF.json',dict(schema=1,status='GENUINE_ACCEPTED56_INPUT_BINDING',original54_head=BASE_COMMIT,original54_manifest_sha256=fp(base['accepted_imports.json'])['sha256'],accepted56_manifest_sha256=fp(authored['accepted_imports.json'])['sha256'],root_pair_acceptance_commit=ADMISSION,original54_records_and_providers_unchanged=True,new_consumers_accepted=False,new_scope=SCOPE,accepted_pair_restore_only=True,original_receipt_counts=dict(accepted_modules=2,accepted_endpoints=2),full_closure=dict(nodes=58,project_edges=95,standard_edges=5),all_original_accepted_stages_restore_only=True,old_source_compilations=0,old_replays=0))
+put('DEPENDENCY_ADMISSION_RESOLUTION.json',dict(schema=1,status='EXPLICIT_PAIR_NATIVE_ADMISSION_TWO_NEW_SOURCE_ONLY',root_pair_acceptance_commit=ADMISSION,current_accepted_rows=pair_rows,current_target_modules=[t['module'] for t in targets],current_new_source_order=[t['module'] for t in targets],current_accepted_input_count=56,historical_source_freeze_labels_unchanged=True,source_reviews_are_not_native_admission=True,native_acceptance_of_new_targets=None,known_historical_qualifications=admission['qualifications']))
+put('ACCEPTED_PAIR_PROVIDER_INTERFACE.json',dict(schema=1,status='EXACT_PROVIDER_DESCRIPTORS_WITH_EXPLICIT_RESOLVER_ALIASES',original_provider_fields_unchanged=True,original_full_target_records_unchanged=True,top_level_only_additions={'source.git_blob':'Exact alias of original source.git_blob_sha1','object.git_blob':'Exact alias of original object.git_blob_sha1'},original_zip_mode=33188,original_permission_mode=420,current_restored_file_mode=292,source_modes_not_invented=True,objects_read_locally_and_git_authenticated=True,original_endpoints_reacquired=0))
+
+code=['run_gate.py','runtime_helpers.py','restore_imports.py','consumer_runtime_hydrate.py','original54/run_gate.py','original54/original51/run_gate.py','original54/original51/original50/run_gate.py']
+controller=base['run_gate.py']
+controller=replace_once(controller,'"""Disabled full16/full17 cohort with genuine current source reviews; 54 admitted inputs restore-only and independent current controls still required."""','"""Disabled original17/14/five two-target gate; 56 admitted inputs restore-only and genuine current independent controls still required."""')
+old_constants=controller[controller.index('SCHEMA = '):controller.index('\n\ndef need(')]
+constants=[]
+def const(name,value):constants.append(name+' = '+repr(value))
+const('SCHEMA',SCHEMA);const('TASK',TASK);const('BRANCH',BRANCH);const('SCOPE',SCOPE);const('LIMITS',old_pins['limits'])
+const('EXACT_HELPERS',{n:old_pins['files'][n] for n in ['runtime_helpers.py','restore_imports.py','consumer_runtime_hydrate.py']})
+const('RUNTIME_SHA','7154b71e041de76d279a6c899c8d9114d44f21c5232816535e91bec44c7750c9')
+const('RUNTIME_RECORD_SHA','8a28c68d6e0ffd72f4f4096f85ea807acb6862762bffc1eeacaec073424b5229')
+const('CODE',tuple(code));const('EXACT_TARGETS',[[t['module'],t['source_sha256'],t['audit_sha256']] for t in targets])
+const('EXACT_ENDPOINTS',{t['module']:t['endpoints'][0] for t in targets});const('EXACT_TARGET_IMPORTS',target_graph);const('EXACT_SIGNATURES',signatures)
+const('CURRENT_SOURCE_REVIEW_COMPLETE',review_complete);const('EXACT_SOURCE_AUTHORITIES',authorities)
+const('ADMISSION_COMMIT',ADMISSION);const('ADMITTED_SCOPE_TARGETS',[t['module'] for t in admission['targets']])
+const('EXACT_ACCEPTED_PAIR',{t['module']:dict(source_bytes=t['source']['bytes'],source_sha256=t['source']['sha256'],audit_sha256=t['audit']['sha256'],object_bytes=t['object']['bytes'],object_sha256=t['object']['sha256']) for t in admission['targets']})
+controller=replace_once(controller,old_constants,'\n'.join(constants)+'\n')
+start=controller.index('def validate_reviewed_original51(');end=controller.index('def validate_current_source_boundary(')
+controller=controller[:start]+(ROOT/'design/authority.py.txt').read_text()+controller[end:]
+start=controller.index('def validate_current_source_boundary(');end=controller.index('def preflight(')
+controller=controller[:start]+(ROOT/'design/source_boundary.py.txt').read_text()+controller[end:]
+start=controller.index('        need(source_review["schema"]');end=controller.index('        need(endpoint["source_sha256"]',start)
+controller=controller[:start]+(ROOT/'design/source_review_guard.py.txt').read_text()+controller[end:]
+for old,new in [
+ ('.github/workflows/research-f86-fourteen-three-zero-cut-native-20261225.yml',WORKFLOW),
+ ('"BASELINE51_PRESERVATION.json"','"BASELINE54_PRESERVATION.json"'),
+ ('"admitted_three/ROOT_NATIVE_ACCEPTANCE.json"','"accepted_pair/ROOT_NATIVE_ACCEPTANCE.json"'),
+ ('"THREE_ACCEPTED_COMPONENTS.json"','"TWO_ACCEPTED_COMPONENTS.json"'),
+ ('"ACCEPTED54_HANDOFF.json"','"ACCEPTED56_HANDOFF.json"'),
+ ('PASS_FOURTEEN_THREE_ZERO_CUT54_SOURCE_CONTROL_REVIEW_INACTIVE',STATUS),
+ ('"expected_import_count":54','"expected_import_count":56'),
+ ('"Exactly two complete full16/full17 endpoints required"','"Exactly two complete original17/14/five endpoints required"'),
+ ('and len(intake["modules"]) == 54, "Fifty-four original inputs were not restored"','and len(intake["modules"]) == 56, "Fifty-six original inputs were not restored"'),
+ ('accepted_fourth_column_count=1, accepted_fourth_pruning_count=1, accepted_fifth_column_count=1,','accepted_fourth_column_count=1, accepted_fourth_pruning_count=1, accepted_fifth_column_count=1,\n                      accepted_generic_mirror_tail_count=1, accepted_three_zero_cut_count=1,'),
+ ('"Only the unchanged full16 generic and full17/14/five ThreeZeroCut specialization, in that dependency order. Exactly54 admitted inputs remain unchanged. Stop at first failure, preserving earlier successful objects/receipts for separate original admission. No accepted recompilation/replay, canonical key or main publication."','"Only ThreeFifteenth then ThreeNineSeventeenth, both unchanged original17/14/five full endpoints. Exactly56 admitted inputs remain unchanged and are restore-only, including the original generic and ThreeZeroCut objects. Stop at first failure, preserving earlier successful objects/receipts for separate original admission. No accepted recompilation/replay, canonical key or main publication."')]:
+    # The preserved nested54 validator has its own status literal; change only the current preflight portion.
+    if old== 'PASS_FOURTEEN_THREE_ZERO_CUT54_SOURCE_CONTROL_REVIEW_INACTIVE':
+        cut=controller.index('def preflight(');controller=controller[:cut]+replace_once(controller[cut:],old,new)
+    elif old=='"ACCEPTED54_HANDOFF.json"':
+        cut=controller.index('def preflight(');controller=controller[:cut]+controller[cut:].replace(old,new)
+    else:
+        assert old in controller,old;controller=controller.replace(old,new)
+assert native_unit(controller)==native_unit(base['run_gate.py'])
+assert fp(native_unit(controller))['bytes']==3921 and fp(native_unit(controller))['sha256']=='cf701320973affb53622df91766874e6afdcfec3c8a74501eb03154af646cfa4'
+put('run_gate.py',controller)
+for name in ['runtime_helpers.py','restore_imports.py','consumer_runtime_hydrate.py','runtime_manifest.json']:put(name,base[name])
+
+workflow=base['WORKFLOW.yml'].replace('f86-fourteen-three-zero-cut','f86-fourteen-three-fifteenth-seventeenth').replace('r64-fourteen-three-zero-cut','r64-fourteen-three-fifteenth-seventeenth').replace('p196-r64-fourteen-three-zero-cut-native-v1',SCHEMA)
+workflow=workflow.replace('fifty-four-input','fifty-six-input').replace('Disabled or mismatched GenericMirrorTail-ThreeZeroCut gate','Disabled or mismatched ThreeFifteenth-ThreeNineSeventeenth gate')
+old_ast="('run_gate.py', 'runtime_helpers.py', 'restore_imports.py', 'consumer_runtime_hydrate.py', 'original51/run_gate.py', 'original51/original50/run_gate.py')"
+workflow=replace_once(workflow,old_ast,repr(tuple(code)))
+workflow=replace_once(workflow,'Verify generic then ThreeZeroCut: two new modules and two complete full16/full17 endpoints','Verify ThreeFifteenth then ThreeNineSeventeenth: two complete original17/14/five endpoints')
+basename='r64-fourteen-three-fifteenth-seventeenth'
+allowed={basename+'-native/objects/'+t['module'].replace('.','/')+'.olean' for t in targets}
+a=workflow.index('          allowed_objects=');b=workflow.index('\n          paths={}',a)
+workflow=workflow[:a]+'          allowed_objects={'+','.join(repr(x) for x in sorted(allowed))+'}'+workflow[b:]
+projection={basename+'-bootstrap.log':None}
+for t in targets:
+    mod=t['module'].replace('.','/');short=t['module'].split('.')[-1]
+    projection[basename+'-native/objects/'+mod+'.olean']=None
+    projection[basename+'-native/lean/'+mod+'.lean']=dict(bytes=t['source_bytes'],sha256=t['source_sha256'])
+    projection[basename+'-native/lean/Audits/'+short+'.lean']=dict(bytes=t['audit_bytes'],sha256=t['audit_sha256'])
+    for stage in ['compile','official_replay','imported_audit']:projection[basename+'-native/evidence/'+short+'.'+stage+'.log']=None
+projection[basename+'-native/evidence/run.json']=None;projection[basename+'-native-export-manifest.json']=None
+assert len(projection)==15
+a=workflow.index('          text_targets={');b=workflow.index('\n          try:',a)
+workflow=workflow[:a]+'          text_targets='+repr(projection)+workflow[b:]
+put('WORKFLOW.yml',workflow)
+cd=inverse_delta(base['run_gate.py'],controller,'run_gate.py');wd=inverse_delta(base['WORKFLOW.yml'],workflow,'WORKFLOW.yml')
+put('CONTROLLER_DELTA.json',cd);put('WORKFLOW_DELTA.json',wd)
+
+source_grafts=[g for g in grafts if g['prefix'] in ['first_source','first_review','second_source','second_review']]
+put('SOURCE_CURRENT_BINDINGS.json',dict(schema=1,status='TWO_GENUINE_SOURCE_REVIEWS_NATIVE_PENDING' if review_complete else 'SECOND_GENUINE_SOURCE_REVIEW_PENDING',source_authorities=authorities,target_order=[t['module'] for t in targets],native_acceptance=None,historical_pending_labels_unchanged=True,grafts=[{k:v for k,v in g.items() if k!='directory'} for g in source_grafts],graft_prefixes=[g['prefix'] for g in source_grafts]))
+put('ACTUAL_NATIVE_CLAIM.json',dict(schema=1,status='GENUINE_ROOT_OWNED_ISSUANCE_SNAPSHOT',task=claim,live_status_not_inferred=True,original_issuance_file='THREE_FIFTEENTH_SEVENTEENTH_NATIVE_OWNERSHIP.json',root_only_current_authority_and_route_check=True,strict_executable_fence=1))
+put('BASELINE54_PRESERVATION.json',dict(schema=1,baseline_commit=BASE_COMMIT,baseline_root=BASE_ROOT,baseline_packet_tree=BASE_TREE,baseline_file_count=2522,whole_tree_preserved=True,current_prefix='original54',files=[dict(original_path=r['path'],current_path='original54/'+r['path'],**{k:r[k] for k in ['mode','bytes','sha256','git_blob_sha1']}) for r in base_rows]))
+put('ACTUAL_BASELINE_ROWS.json',base_rows)
+put('BASELINE_CONTRACT.json',dict(schema=1,baseline_commit=BASE_COMMIT,baseline_root=BASE_ROOT,baseline_packet_tree=BASE_TREE,current_prefix='original54',current_complete_Git_body_count=2522,current_locally_present_whole_body_count=130,whole_original_tree_reused=True,original_genuine_controls=dict(commit='0cfaeaba335357d126ce502ca893867a3999cbbc',root='research/checkpoints/f86-fourteen-three-zero-cut-independent-control-review-20261225',file='original54/INDEPENDENT_CONTROL_REVIEW.json',**fp(base['INDEPENDENT_CONTROL_REVIEW.json'])),current_scope=SCOPE,original_native_status='SUCCESS_BOTH_ORIGINAL_TARGETS_ROOT_ADMITTED_AT_c05c9a2a',original_native_log_attempts=0,original_artifact_attempts=1,historical_source_and_control_pending_labels_preserved=True,current_control_review=None,unchanged_binary_qualification='Only the two newly admitted original object bodies were reread here. Other unchanged historical binaries reuse exact actual original54 tree identity and genuine0cfa control/c05 original admission evidence.'))
+put('AUTHORITY_AND_ROLES.json',dict(schema=1,current_controls_author='audit_existing',current_controls_independent_reviewer='root/cap_continuation',current_source_authors={'first':'audit_existing','second':'uniform_gluing'},genuine_first_source_reviewer='cap_continuation',current_second_source_reviewer='cap_continuation' if review_complete else 'assigned_cap_continuation_pending',root_final_authentication_activation_and_original_intake='root64',prior_roles_disclosed=['The controls author authored the first new mathematical source; genuinec5af independently reviews it.','The controls author has historical DATA/control/source-review roles in ancestor packets; every historical receipt is retained unchanged.','Cap reviewed the source pair and the actual54 baseline controls; Cap did not author this new56 controller.'],self_approval_claimed=False,source_only_reviews_are_not_native_acceptance=True,execution=ZERO))
+put('NATIVE_AND_RESTORATION_BINDINGS.json',dict(schema=1,native_stage_body=fp(native_unit(controller)),native_stage_body_exact_old=True,helpers_unchanged={n:fp(base[n]) for n in ['runtime_helpers.py','restore_imports.py','consumer_runtime_hydrate.py']},runtime=old_pins['runtime'],limits=old_pins['limits'],ordered_native_stages=[dict(module=t['module'],stage=s) for t in targets for s in ['compile','official_replay','imported_audit']],previous_new_objects_preserved_after_every_later_stage=True,stop_on_first_failure=True,accepted_source_compilations=0,accepted_replays=0,admitted_generic_and_three_zero_cut_restore_only=True,execution=ZERO))
+put('OUTPUT_AND_PERMISSION_POLICY.json',dict(schema=1,scope=SCOPE,targets=[t['module'] for t in targets],native_stages=6,allowed_new_objects=sorted(allowed),projection_members=projection,projection_member_count=15,per_member_projection_limit=16777216,aggregate_projection_limit=16777216,complete_zip_sealed_before_projection=True,projection_failure_does_not_change_sealed_archive=True,upload_always=True,upload_label='f86-fourteen-three-fifteenth-seventeenth-${{ github.run_id }}-${{ github.run_attempt }}',old_import_roots_exported=False,provider_cache_exported=False,runtime_binary_archive_exported=False,accepted_bootstrap_olean_copies_omitted=True,original_log_artifact_slots_separate=True,root_sole_original_intake=True,current_original_slots=None,ref_actions_by_author=0))
+put('GRAFT_PROVENANCE.json',dict(schema=1,status='COMPLETE_IMMUTABLE_BODY_REUSE',grafts=[{k:v for k,v in g.items() if k!='directory'} for g in grafts],baseline=dict(commit=BASE_COMMIT,root=BASE_ROOT,packet_tree=BASE_TREE,rows=2522,prefix='original54'),fresh_all_baseline_whole_read_claimed=False,current_source_normalization=False,execution=ZERO))
+put('FIRST_SOURCE_ROOT_AUTHENTICATION.json',dict(schema=1,root_authentication_commit=root_auth_pub['commit'],root_authentication_root=root_auth_pub['root'],prefix='first_root_authentication',original_candidate=FIRST_COMMIT,genuine_independent_review=FIRST_REVIEW,full_original_root_bodies_preserved=True))
+put('AUTHOR_PREPARATION_HISTORY.json',dict(schema=1,status='DATA_ONLY_PREPARATION',original54_current_pins_freshly_read=True,full2522_actual_Git_rows_verified=True,new_selected29_custody_bodies_whole_local_reads=True,first_source46_and_second_source69_whole_local_reads=True,first_review23_whole_local_reads=True,second_review_status='genuine_bound' if review_complete else 'pending_no_approval_inferred',source_schema_binding='Actual per-target receipt fields, exact complete_source_type/complete_literal_audit_type/public_telescope, and exact source/audit bytes; no generic16 schema transplantation.',initial_long_source_validator_write='Aborted before tool dispatch on incoming peer message; no file or Git mutation resulted. The same intended boundary was saved in smaller DATA-template files.',preseed_transport_change=False,existing_resolver_and_workflow_runtime_restoration_unchanged=True,execution=ZERO))
+
+pins.update(schema=SCHEMA,enabled=False,new_scope=SCOPE,closure=dict(file='accepted_imports.json',sha256=fp(authored['accepted_imports.json'])['sha256'],expected_import_count=56),targets=targets,control_review=dict(file='INDEPENDENT_CONTROL_REVIEW.json',sha256=None),native_task_fence=1,activation_blockers=([] if review_complete else ['Second genuine current source review pending'])+['Genuine independent current controls and Root live authority/unused route/finalization required'],proposed_branch=BRANCH,proposed_workflow=WORKFLOW,source_authorities=authorities,current_source_commits=[FIRST_COMMIT,SECOND_COMMIT],current_source_context_commit=None,current_source_review_commit=None,current_source_review_commits=[FIRST_REVIEW,second_locator['commit'] if review_complete else None],accepted56_root_acceptance_commit=ADMISSION,accepted_generic_three_zero_cut_custody_commit=admission['original_selected_custody']['commit'],original_accepted54_bootstrap=dict(commit=BASE_COMMIT,root=BASE_ROOT,packet_tree=BASE_TREE,current_prefix='original54'))
+put('INDEPENDENT_CONTROL_REVIEW.json',dict(schema=1,status='PENDING_INDEPENDENT_CURRENT_CONTROL_REVIEW',candidate_scope=SCOPE,designated_reviewer='root/cap_continuation',approved_scope=None,approved_limits=None,approved_code_sha256=None,approved_immutable_input_sha256=None,approved_workflow_sha256=None,approved_input_handoff_sha256=None,author_is_not_approver=True,native_execution=0))
+put('FINALIZATION_CONTRACT.json',dict(schema=1,status='PENDING_GENUINE_CURRENT_INDEPENDENT_CONTROL_REVIEW',scope=SCOPE,actual_frozen_claim=claim,snapshot_is_not_a_live_lease_claim=True,claim_recovery_requires_explicit_current_authority_amendment=True,branch=BRANCH,workflow=WORKFLOW,packet_root=PACKET_ROOT,required_control_status=STATUS,control_descriptor_exact_keys=['file','sha256'],source_review_still_required=not review_complete,current_source_reviews=authorities,current_control_review=None,root_only_dispatch_and_intake=True,current_workflow_is_inactive_packet_text=True,future_preflight_required=True,optional_local_project_preflight_executed=False,no_proof_acceptance_from_data_checks=True,approved_immutable_map_excludes_only='INDEPENDENT_CONTROL_REVIEW.json',permitted_finalization=['Replace only INDEPENDENT_CONTROL_REVIEW.json with the complete genuine current independent approval and update that file hash and the exact file/sha256 descriptor in gate_pins.json.','Root alone verifies current same-task owner64/bowen/fence1, unused route and whole immutable/code approval; only then set enabled true and clear activation_blockers.','Root alone copies reviewed WORKFLOW.yml byte-for-byte to the proposed active path and performs the single new owned activation and original intake. No accepted dependency may compile or replay.']))
+req=dict(schema=1,required_status=STATUS,approved_scope=SCOPE,limits=old_pins['limits'],current_claim=claim,current_file_count=None,pin_count=None,immutable_approval_count=None,immutable_approval_excludes_only='INDEPENDENT_CONTROL_REVIEW.json',approved_handoff_file='ACCEPTED56_HANDOFF.json',descriptor_exact_keys=['file','sha256'],code_files=code,approved_code_sha256={n:(fp(authored[n])['sha256'] if n in authored else base_index[n[len('original54/'):]]['sha256']) for n in code},source_authorities=authorities,controller_inverse_groups=len(cd['groups']),workflow_inverse_groups=len(wd['groups']),config_inverse_groups=None,whole_native_body_bytes=3921,whole_native_body_sha256=fp(native_unit(controller))['sha256'],baseline_complete_body_count=2522,baseline_whole_current_local_text_count=130,current_target_native_approval=None,required_review_fields=['schema','status','approved_scope','approved_limits','approved_code_sha256','approved_immutable_input_sha256','approved_workflow_sha256','approved_input_handoff_sha256'],reviewer_must_read_whole_current_code_and_real_authority_schemas=True,prior_roles=json.loads(authored['AUTHORITY_AND_ROLES.json']),author_data_recipe='DATA_INPUT_RECIPE.json',review_obligations=['Authenticate actual e544 original54 full tree and genuine0cfa controls; every one of2522 bodies is preserved byte-exact under original54.','Join actual c05 pair admission, f84 selected originals, six ordered original stages, cumulative object/runtime54 guards, full16 generic and17/14 consumer audits, modes/nulls/LOG0/ART1 and Library8 qualifications.','Check exactly56 resolver inputs, source-authority schemas, both full17/14/five literal audits and58/95/5 graph; historical pending source labels remain unchanged.','Inspect the complete current controller/workflow and every whole inverse. Native3921 unit, runtime/resources and helpers stay exact; prior accepted objects never compile or replay.','Check complete disabled pins, exact file/sha256 control descriptor, seven code bodies and Root-only live-fence/route finalization.','Reproduce only the pure current DATA checker; no controller, helper, AST, Lean, model or original endpoint execution.'])
+put('CONTROL_REVIEW_REQUIREMENTS.json',req)
+put('README.md','# ThreeFifteenth → ThreeNineSeventeenth: disabled native preparation\n\nThis exact gate restores56 admitted inputs and prospectively verifies only two complete original17/14/five endpoints in dependency order. Both original generic/ThreeZeroCut objects remain restore-only. The retained whole original54 subtree and c05/f84 authority keep all earlier accepted records, modes, unknowns and original evidence qualifications exact.\n\nThe author performs DATA assembly and verification only. Current independent controls and Root live authority/unused route/finalization are required before any native action.\n')
+put('PACKET_BUILDER.py.txt',Path(__file__).read_text())
+for p in sorted((ROOT/'design').glob('*')):
+    if p.is_file():put('author_design/'+p.name,p.read_text())
+for p in sorted((ROOT/'author_preparation').glob('*')):
+    if p.is_file():put('author_preparation/'+p.name,p.read_text())
+for name in ['ACTUAL_BASELINE_COMMIT.json','ACTUAL_BASELINE_TREE.json','ACTUAL_FIRST_SOURCE.json','ACTUAL_SECOND_SOURCE.json','ACTUAL_ACCEPTED_CUSTODY.json','ACTUAL_FIRST_REVIEW_COMMIT.json','ACTUAL_FIRST_REVIEW_SPINE.json','ACTUAL_ADMISSION_COMMIT.json','ACTUAL_ADMISSION_SPINE.json','ACTUAL_ADMISSION_TREE.json','INPUT_PREPARATION_DATA_CHECKS.json']:
+    put('author_git/'+name,(ROOT/name).read_text())
+if review_complete:
+    for name in ['ACTUAL_SECOND_REVIEW_COMMIT.json','ACTUAL_SECOND_REVIEW_TREE.json','ACTUAL_SECOND_REVIEW_SPINE.json','SECOND_REVIEW_VERIFIED_ROWS.json']:
+        put('author_git/'+name,(ROOT/name).read_text())
+for name in ['DATA_CHECKER.js','DATA_HASH_HELPERS.js','REPRODUCE_DATA.cjs']:
+    if (ROOT/name).exists():put(name,(ROOT/name).read_text())
+report=ROOT/'CURRENT_AUTHOR_REPORT.json'
+put('AUTHOR_DATA_CHECKS.json',report.read_text() if report.exists() else dict(schema=1,status='AUTHOR_DATA_PENDING',checks=[],check_count=0,failed=[],placeholder=True))
+for name in ['gate_pins.json','BODY_BINDINGS.json','SOURCE_MANIFEST.json','CONFIG_DELTA.json','DATA_INPUT_RECIPE.json','METADATA_DELTA.json','PIN_EXPORT_DATA_MODEL.json']:
+    put(name,{})
+
+rows={};files={};binary_sources={}
+for r in base_rows:rows['original54/'+r['path']]=dict(r,path='original54/'+r['path'])
+for n,b in base.items():files['original54/'+n]=b
+for g in grafts:
+    for r in g['rows']:
+        n=g['prefix']+'/'+r['path'];assert n not in rows;rows[n]=dict(r,path=n)
+        q=g['directory']/r['path'];raw=q.read_bytes()
+        try:files[n]=raw.decode('utf8')
+        except UnicodeDecodeError:binary_sources[n]=str(q)
+for n,b in authored.items():
+    assert n not in rows,n
+    files[n]=b;rows[n]=dict(path=n,**fp(b))
+def seal_put(n,v):
+    b=v if isinstance(v,str) else dump(v);authored[n]=files[n]=b;rows[n]=dict(path=n,**fp(b))
+pins['control_review']['sha256']=fp(files['INDEPENDENT_CONTROL_REVIEW.json'])['sha256']
+before={k:v for k,v in old_pins.items() if k!='files'};after={k:v for k,v in pins.items() if k!='files'}
+groups=[dict(field=k,before=before.get(k),after=after.get(k),before_present=k in before,after_present=k in after) for k in sorted(set(before)|set(after)) if before.get(k)!=after.get(k) or (k in before)!=(k in after)]
+restored=copy.deepcopy(after)
+for g in groups:
+    if g['before_present']:restored[g['field']]=g['before']
+    else:restored.pop(g['field'],None)
+assert restored==before
+seal_put('CONFIG_DELTA.json',dict(schema=1,status='EXACT_NON_FILE_CONFIG_FORWARD_AND_INVERSE',baseline_commit=BASE_COMMIT,before=before,after=after,groups=groups,whole_inverse_exact=True,files_map_rule='Every current file is pinned; the entire exact original2522-file packet is retained under original54.'))
+req.update(current_file_count=len(rows),pin_count=len(rows)-1,immutable_approval_count=len(rows)-2,config_inverse_groups=len(groups))
+seal_put('CONTROL_REVIEW_REQUIREMENTS.json',req)
+omitted=sorted(n for n in rows if n.endswith('.olean'))
+seal_put('PIN_EXPORT_DATA_MODEL.json',dict(schema=1,status='DATA_ONLY_TRANSLATION_OF_UNCHANGED_BOOTSTRAP_EXPORT_RULE',bootstrap_files=len(rows),pin_rows=len(rows)-1,present_pin_rows=len(rows)-1-len(omitted),omitted_pin_rows=len(omitted),omitted_paths=omitted,native_execution=0,archive_execution=0,qualification='Accepted bootstrap .olean copies are intentionally omitted from the future evidence ZIP; raw inputs remain pinned and original accepted objects are restored without proof execution. No future archive outcome is asserted.'))
+seal_put('METADATA_DELTA.json',dict(schema=1,status='NEW_PACKET_WITH_EXACT_WHOLE_BASELINE_SUBTREE',baseline_commit=BASE_COMMIT,baseline_root=BASE_ROOT,baseline_packet_tree=BASE_TREE,baseline_current_prefix='original54',baseline_files=2522,baseline_files_modified=0,current_files=len(rows),current_top_level_authored=sorted(authored),all_originals_recoverable=True,whole_current_bindings='BODY_BINDINGS.json',whole_original_bindings='ACTUAL_BASELINE_ROWS.json',preservation_map='BASELINE54_PRESERVATION.json',controller_delta='CONTROLLER_DELTA.json',workflow_delta='WORKFLOW_DELTA.json',config_delta='CONFIG_DELTA.json'))
+ordered=['gate_pins.json']+sorted(n for n in files if n!='gate_pins.json')
+seal_put('DATA_INPUT_RECIPE.json',dict(schema=1,status='EXACT_PURE_DATA_ONLY_RECIPE',entrypoint='DATA_CHECKER.js',hash_helpers='DATA_HASH_HELPERS.js',call='verifyThreeFifteenth56Gate({files,rows,binary},H)',binary_input='Exactly the two complete selected original object identities, SHA256/Git/CRC computed directly by the pure DATA wrapper from the saved packet files.',whole_text_paths=ordered,whole_text_count=len(ordered),row_order='ASCII path order',current_file_count=len(rows),whole_binary_reads='Both newly admitted original objects were read wholly and matched exact saved Git/SHA256/CRC records. Other unchanged original54 binary bodies are explicit tree/approval reuse.',source_review_complete=review_complete,execution=ZERO))
+excluded=['SOURCE_MANIFEST.json','BODY_BINDINGS.json','gate_pins.json','INDEPENDENT_CONTROL_REVIEW.json']
+bound=[rows[n] for n in sorted(rows) if n not in excluded]
+seal_put('BODY_BINDINGS.json',dict(schema=1,status='COMPLETE_CURRENT56_BODY_BINDINGS',root=PACKET_ROOT,exclusions=excluded,files=bound))
+seal_put('SOURCE_MANIFEST.json',dict(schema=1,status='COMPLETE_CURRENT56_BODY_BINDINGS',root=PACKET_ROOT,exclusions=excluded,files=bound))
+pins['files']={n:rows[n]['sha256'] for n in sorted(rows) if n!='gate_pins.json'}
+seal_put('gate_pins.json',pins)
+for n,b in files.items():
+    q=OUT/n;q.parent.mkdir(parents=True,exist_ok=True);q.write_text(b)
+for n,src in binary_sources.items():
+    q=OUT/n;q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,q)
+final_rows=[rows[n] for n in sorted(rows)]
+(ROOT/'CURRENT_GIT_ROWS.json').write_text(dump(final_rows))
+(ROOT/'AUTHORED_PATHS.json').write_text(dump(sorted(authored)))
+(ROOT/'GRAFTS.json').write_text(dump([{k:v for k,v in g.items() if k!='directory'} for g in grafts]))
+(ROOT/'LOCAL_BODY_PATHS.json').write_text(dump(ordered))
+summary=dict(schema=1,status='INACTIVE_DATA_ASSEMBLED_SOURCE_REVIEW_COMPLETE' if review_complete else 'INACTIVE_DRAFT_SECOND_SOURCE_REVIEW_PENDING',files=len(rows),pins=len(rows)-1,immutable=len(rows)-2,code=len(code),whole_texts=len(ordered),new_binary_whole_reads=len(binary_sources),packet_tree=tree(final_rows),scope=SCOPE,closure=dict(nodes=58,project_edges=95,standard_edges=5),controller=fp(controller),workflow=fp(workflow),native_unit=fp(native_unit(controller)),inverse_groups=dict(controller=len(cd['groups']),workflow=len(wd['groups']),config=len(groups)),disabled=pins['enabled'] is False,current_source_reviews_complete=review_complete,execution=ZERO)
+(ROOT/'ASSEMBLY_STATE.json').write_text(dump(summary))
+print(dump(summary))

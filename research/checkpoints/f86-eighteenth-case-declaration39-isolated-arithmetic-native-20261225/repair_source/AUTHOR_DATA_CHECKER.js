@@ -1,0 +1,98 @@
+function verifyCase39Repair(files,H) {
+  const checks=[]; const c=(id,pass)=>checks.push({id,pass:!!pass});
+  const J=p=>JSON.parse(files[p]); const equal=(a,b)=>H.canon(a)===H.canon(b);
+  const sourcePath="draft/OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport.lean.txt";
+  const src=files[sourcePath], old=files["prior/diagnostic_source/"+sourcePath];
+  const audit=files["draft/FullTypeAudit.lean.txt"], delta=J("SOURCE_DELTA.json");
+  const T=J("PUBLIC_TYPES.json"), oldT=J("prior/diagnostic_source/PUBLIC_TYPES.json");
+  const M=J("PHYSICAL_MARKERS.json"), DB=J("DECLARATION_BINDINGS.json");
+  const scope=J("SOURCE_SCOPE.json"), contexts=J("ARITHMETIC_CONTEXTS.json");
+  c("one_operation",delta.operations.length===1);
+  const op=delta.operations[0];
+  c("unique_original_span",old.split(op.before).length===2);
+  c("unique_current_span",src.split(op.after).length===2);
+  c("complete_forward",old.replace(op.before,op.after)===src);
+  c("complete_inverse",src.replace(op.after,op.before)===old);
+  c("original_hash",equal(H.fingerprint(old),delta.original_source));
+  c("current_hash",equal(H.fingerprint(src),delta.current_source));
+  c("original_span_hash",equal(H.fingerprint(op.before),op.before_pin));
+  c("current_span_hash",equal(H.fingerprint(op.after),op.after_pin));
+  c("unchanged_header",op.before.slice(0,op.before.indexOf(":="))===op.after.slice(0,op.after.indexOf(":=")));
+  c("one_private_name",op.declaration==="future_eighteen_eighteen_scalar");
+  c("no_added_admission_tokens",!/(?:^|\s)(?:sorry|admit|native_decide|unsafe)(?:\s|$)/m.test(op.after));
+  c("audit_exact",audit===files["prior/diagnostic_source/draft/FullTypeAudit.lean.txt"]);
+  c("marker_count",M.count===50&&M.markers.length===50&&M.lines.length===50);
+  c("declaration_count",DB.declarations.length===49&&DB.existing_headers===49);
+  for(let i=0;i<50;i++) {
+    const m=M.markers[i];
+    c("marker_unique_"+i,old.split(m.text).length===2&&src.split(m.text).length===2);
+    c("marker_hash_"+i,equal(H.fingerprint(m.text),{bytes:m.bytes,sha256:m.sha256,git_blob_sha1:m.git_blob_sha1,mode:m.mode}));
+    if(i===49) continue;
+    const a=old.slice(old.indexOf(m.text)+m.text.length,old.indexOf(M.markers[i+1].text));
+    const b=src.slice(src.indexOf(m.text)+m.text.length,src.indexOf(M.markers[i+1].text));
+    const row=DB.declarations[i];
+    c("declaration_binding_"+i,equal(H.fingerprint(a),row.before)&&equal(H.fingerprint(b),row.after));
+    c("header_exact_"+i,a.slice(0,a.indexOf(":="))===b.slice(0,b.indexOf(":=")));
+    c("body_scope_"+i,i===38?a===op.before+"\n"&&b===op.after+"\n":a===b);
+  }
+  const clearLines=op.after.split("\n").filter(x=>x.trim().startsWith("clear "));
+  c("twelve_clear_lines",clearLines.length===12);
+  c("context_count",contexts.scopes.length===13);
+  for(const s of contexts.scopes) {
+    c("context_available_unique_"+s.id,new Set(s.available).size===s.available.length);
+    c("context_cleared_defined_"+s.id,s.cleared.every(x=>s.available.includes(x)));
+    c("context_retained_"+s.id,equal(s.available.filter(x=>!s.cleared.includes(x)).sort(),s.retained.slice().sort()));
+    c("context_literal_"+s.id,s.clear_line===null||clearLines.filter(x=>x===s.clear_line).length===1);
+  }
+  c("old_omega_count",(op.before.match(/\bomega\b/g)||[]).length===15);
+  c("current_omega_count",(op.after.match(/\bomega\b/g)||[]).length===12);
+  c("all_clear_lines_bound",clearLines.every(x=>contexts.scopes.filter(s=>s.clear_line===x).length===1));
+  for(const k of ["module","endpoint","literal_type","full_declaration","literal_type_sha256","audit_literal_type","audit_literal_type_sha256","public_telescope","explicit_arguments","proof_premises","conclusion_implications","additional_public_premises"]) c("public_field_"+k,equal(T[k],oldT[k]));
+  c("source_type_literal",src.includes(T.literal_type)&&src.includes(T.full_declaration));
+  c("audit_type_literal",audit.includes(T.audit_literal_type));
+  c("source_type_hash",H.fingerprint(T.literal_type).sha256===T.literal_type_sha256);
+  c("audit_type_hash",H.fingerprint(T.audit_literal_type).sha256===T.audit_literal_type_sha256);
+  c("public_boundary",T.explicit_arguments===17&&T.proof_premises===14&&T.conclusion_implications===5&&equal(T.additional_public_premises,[]));
+  const declarationStart="theorem "+T.endpoint.split(".").pop();
+  c("public_suffix_exact",src.slice(src.indexOf(declarationStart))===old.slice(old.indexOf(declarationStart))&&src.indexOf(declarationStart)>=0);
+  c("imports_exact",equal(src.match(/^import .+$/gm),old.match(/^import .+$/gm)));
+  c("logging_exact",files["LOGGING_REQUIREMENTS.json"]===files["prior/diagnostic_source/LOGGING_REQUIREMENTS.json"]);
+  const G=J("EXACT_SOURCE_CLOSURE.json");
+  c("graph_whole_reuse",files["EXACT_SOURCE_CLOSURE.json"]===files["prior/diagnostic_source/EXACT_SOURCE_CLOSURE.json"]);
+  c("graph_counts",Object.keys(G.graph).length===60&&Object.keys(G.accepted_graph).length===59);
+  c("edge_counts",Object.values(G.graph).flat().filter(x=>x!=="Std").length===97&&Object.values(G.graph).flat().filter(x=>x==="Std").length===5);
+  const seen=new Set();function visit(n){if(n==="Std"||seen.has(n))return;seen.add(n);for(const d of G.graph[n]||[])visit(d);}visit(T.module);
+  c("reachable_cone",seen.size===60&&Object.keys(G.graph).every(x=>seen.has(x)));
+  c("target_imports",equal(src.match(/^import .+$/gm).map(x=>x.slice(7)),G.target_graph[T.module]));
+  c("scope_boundary",scope.scope.accepted_modules===59&&scope.scope.new_modules===1&&scope.scope.endpoints===1&&scope.scope.maximum_native_stages===3);
+  c("resources_exact",equal(scope.resources,{cpu_seconds:300,wall_seconds:300,memory_bytes:8589934592,cpus:1,stack_bytes:67108864}));
+  c("status_uncompiled",scope.native_execution===false&&scope.native_acceptance===null&&scope.performance_measured===false);
+  const fail=J("original_failure/FAILURE_ASSESSMENT.json");
+  const log=files["original_failure/"+fail.compile.log_path];
+  c("actual_failure_identity",fail.actual.head==="3efac5a7ebb9542ead0e87fa76a442df3d0dd244"&&fail.actual.run_id===52106846824&&fail.actual.job_id===161120505044&&fail.actual.attempt===1);
+  c("actual_compile_timeout",fail.compile.returncode===124&&fail.compile.timeout===true&&fail.compile.seconds===300.01872802400004);
+  c("actual_log_hash",equal(H.fingerprint(log),fail.compile.log_binding));
+  c("actual_markers_exact",log===fail.compile.first_line+"\n"+M.lines.slice(0,39).join(""));
+  c("marker40_absent",!log.includes(M.lines[39]));
+  c("no_object_or_acceptance",fail.checks.no_new_objects===true&&fail.checks.native_acceptance_false===true);
+  const prior=J("prior/diagnostic_source_review/INDEPENDENT_SOURCE_REVIEW.json");
+  c("prior_actual_review",prior.schema===1&&prior.status==="PASS_UNCOMPILED"&&prior.candidate.commit==="9eb31e62412a27013a7d6c1e2bf929142ac632c5");
+  c("prior_source_binding",prior.source.sha256===H.fingerprint(old).sha256&&prior.audit.sha256===H.fingerprint(audit).sha256);
+  c("prior_public_types",prior.complete_source_type===T.literal_type&&prior.complete_literal_audit_type===T.audit_literal_type);
+  c("prior_original_contract",prior.original_binders===17&&prior.original_premises===14&&prior.original_conclusion_implications===5);
+  const auth=J("prior/ROOT_SOURCE_AUTHENTICATION.json");
+  c("prior_Root_review",auth.review_commit==="f67eb39d839c802adcfcabcd2a38657a29848604");
+  const claim=J("ACTUAL_SOURCE_CLAIM.json");
+  c("actual_source_claim",claim.taskId==="p196-r64-eighteenth-case-declaration39-isolated-arithmetic-source"&&claim.agentNumber===64&&claim.owner==="bowen"&&claim.fence===1&&claim.updatedAt===1798374683033&&claim.expiresAt===1798375583033&&claim.status==="active"&&claim.resultEventId===null);
+  const authorities=J("PRIOR_AUTHORITIES.json");
+  for(const g of authorities.grafts) {
+    c("prior_tree_"+g.prefix,H.buildGitTree(g.rows,H).sha===g.packet_tree);
+    for(const row of g.rows) c("prior_body_"+g.prefix+"/"+row.path,equal(H.fingerprint(files[g.prefix+"/"+row.path]),{bytes:row.bytes,sha256:row.sha256,git_blob_sha1:row.git_blob_sha1,mode:row.mode}));
+  }
+  const recipe=J("AUTHOR_DATA_INPUT_RECIPE.json");
+  c("recipe_entrypoint",recipe.entrypoint==="verifyCase39Repair(files,H)");
+  c("recipe_unique",new Set(recipe.rows.map(x=>x.path)).size===recipe.rows.length);
+  for(const row of recipe.rows) c("whole_input_"+row.path,equal(H.fingerprint(files[row.path]),{bytes:row.bytes,sha256:row.sha256,git_blob_sha1:row.git_blob_sha1,mode:row.mode}));
+  const failed=checks.filter(x=>!x.pass).length;
+  return {schema:1,status:failed===0?"PASS_STRUCTURAL_DATA_ONLY":"FAIL",check_count:checks.length,failed,checks,source:H.fingerprint(src),audit:H.fingerprint(audit),changed_private_body:"future_eighteen_eighteen_scalar",original_binders:17,original_premises:14,original_conclusion_implications:5,compiled:false,performance_measured:false,Lean_executions:0,controller_executions:0,native_executions:0,original_requests:0,historical_suites_rerun:0};
+}

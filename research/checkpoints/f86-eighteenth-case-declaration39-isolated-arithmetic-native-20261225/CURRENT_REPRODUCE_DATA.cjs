@@ -1,0 +1,10 @@
+"use strict";
+const fs=require("fs"),path=require("path");
+if(process.argv.length!==4)throw Error("Usage: node CURRENT_REPRODUCE_DATA.cjs PACKET REPORT");
+const packet=path.resolve(process.argv[2]),out=process.argv[3],read=n=>fs.readFileSync(path.join(packet,n),"utf8");
+const recipe=JSON.parse(read("CURRENT_DATA_INPUT_RECIPE.json")),files={};
+for(const row of recipe.inputs)files[row.path]=read(row.path);
+files["CURRENT_DATA_INPUT_RECIPE.json"]=read("CURRENT_DATA_INPUT_RECIPE.json");
+const H=new Function(read(recipe.hash_helpers)+";return {fingerprint,canon,buildGitTree,utf8,sha1bytes};")();
+const verify=new Function(read(recipe.checker)+";return verifyCase59Gate;")();
+const result=verify(files,H);fs.writeFileSync(out,JSON.stringify(result,null,2)+"\n");if(result.failed)process.exitCode=1;
