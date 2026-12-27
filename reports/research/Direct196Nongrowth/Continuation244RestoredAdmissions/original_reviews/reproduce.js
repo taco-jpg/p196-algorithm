@@ -1,0 +1,14 @@
+const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto');
+const dir=process.argv[2]||__dirname;
+const manifest=JSON.parse(fs.readFileSync(path.join(dir,'REPRODUCTION_RESULT.json'),'utf8'));
+const older=manifest.schema==='p196-older-ancestor-original-independent-reproduction-v1';
+const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+const check=(b,p,label)=>{if(b.length!==p.bytes||sha(b)!==p.sha256)throw Error(label+' identity differs');};
+const parts=manifest.parts.map(p=>{const b=fs.readFileSync(path.join(dir,p.name));check(b,p,p.name);return b;});
+const encoded=Buffer.concat(parts);check(encoded,manifest.artifacts['INPUTS.json.gz.b64'],'encoded inputs');
+const raw=zlib.gunzipSync(Buffer.from(encoded.toString(),'base64'));check(raw,manifest.artifacts['INPUTS.json'],'complete inputs');
+const programName=older?'review_original.js':'review_originals.js',reportName=older?'REVIEW.json':'BATCH_REVIEW.json';
+const program=fs.readFileSync(path.join(dir,programName));check(program,manifest.artifacts[programName],'checker');
+const report=eval(program.toString())(JSON.parse(raw)),out=Buffer.from(JSON.stringify(report,null,2)+'\n');check(out,manifest.artifacts[reportName],'whole regenerated report');
+const original=fs.readFileSync(path.join(dir,reportName));if(!out.equals(original))throw Error('Whole saved report differs');
+console.log(JSON.stringify({status:'PASS_EXACT_WHOLE_REPORT',bytes:out.length,sha256:sha(out),checks:older?report.check_count:report.total_check_count,findings:report.finding_count,native_processes:0,provider_original_acquisitions:0}));
