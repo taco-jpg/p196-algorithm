@@ -1,97 +1,80 @@
 {
-  "schema": "p196-nine-self-manifest-restoration-delta-v1",
+  "schema": "p196-nine-origin-cache-restoration-delta-v1",
+  "actual_data_snapshot": "9bfe9973d15882efeefdb9322686894cca171ef8",
   "restorer_frames": [
     {
-      "before": "    inventory = read_json(here / \"CARRIER85_INVENTORY.json\")\n",
-      "after": "    inventory_raw = (here / \"CARRIER85_INVENTORY.json\").read_bytes()\n    inventory = parse(inventory_raw)\n"
+      "file": "restore_original_members.py",
+      "label": "historical commit verification uses original API metadata",
+      "count": 1,
+      "before": "def fetch_commit(commit):\n    assert is_hex(commit,40)\n    exists=subprocess.run([\"git\",\"-C\",str(ROOT),\"cat-file\",\"-e\",commit+\"^{commit}\"],\n        stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0\n    if not exists:\n        subprocess.run([\"git\",\"-C\",str(ROOT),\"fetch\",\"--no-tags\",\"--depth=1\",\"origin\",commit],check=True)\n\n",
+      "after": "def verify_origin_commit(commit):\n    assert is_hex(commit,40)\n    assert ORIGIN_CACHE.root==ROOT.resolve()\n    return ORIGIN_CACHE.commit_metadata(commit)\n\n"
     },
     {
-      "before": "    selected = validate_authorities(here, union, inventory, native)\n",
-      "after": "    checksum_name = \"SHA256SUMS.json\"\n    require(checksum_name not in inventory, \"Checksum inventory must exclude its own member\")\n    require(pins(inventory_raw) == {\"bytes\": 111032,\n        \"sha256\": \"bdabafc2d9397caabc41396799105d1a16ce4e6756faf722f0093e2bd14ae04a\",\n        \"git_blob\": \"3f02e3eb0118670b5197d325f79217d3fb2d56c2\"}, \"Frozen checksum manifest differs\")\n    archive_inventory = dict(inventory)\n    archive_inventory[checksum_name] = {\"bytes\": len(inventory_raw), \"sha256\": sha(inventory_raw)}\n    selected = validate_authorities(here, union, inventory, native)\n"
+      "file": "restore_original_members.py",
+      "label": "bound original bytes use exact cached address",
+      "count": 1,
+      "before": "    fetch_commit(binding[\"commit\"])\n    origin=binding[\"commit\"]+\":\"+str(relative(binding[\"path\"]))\n    assert git(\"rev-parse\",origin).decode().strip()==binding[\"git_blob\"]\n    data=git(\"show\",origin)\n",
+      "after": "    verify_origin_commit(binding[\"commit\"])\n    data=ORIGIN_CACHE.read(binding,binding[\"bytes\"])\n"
     },
     {
-      "before": "    require(len(wanted) == 170 and len(metadata_names) == 14, \"Unexpected selected carrier role count\")\n",
-      "after": "    require(len(wanted) == 170 and len(metadata_names) == 14, \"Unexpected selected carrier role count\")\n    require(checksum_name not in wanted and checksum_name not in metadata_names, \"Checksum member overlaps selected roles\")\n    metadata_names.add(checksum_name)\n"
+      "file": "restore_union91.py",
+      "label": "historical commit fetch replaced with API-origin verification",
+      "count": 1,
+      "before": "def ensure_commit(root, commit, fetched):\n    require(re.fullmatch(r\"[0-9a-f]{40}\", commit or \"\") is not None, \"Missing immutable Git commit\")\n    if commit in fetched:\n        return\n    exists = subprocess.run([\"git\", \"-C\", str(root), \"cat-file\", \"-e\", commit + \"^{commit}\"],\n        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60).returncode == 0\n    if not exists:\n        subprocess.run([\"git\", \"-C\", str(root), \"fetch\", \"--no-tags\", \"--depth=1\", \"origin\", commit],\n            check=True, timeout=180)\n    subprocess.run([\"git\", \"-C\", str(root), \"cat-file\", \"-e\", commit + \"^{commit}\"], check=True, timeout=60)\n    fetched.add(commit)\n\n",
+      "after": "def verify_origin_commit(root, commit, verified):\n    require(re.fullmatch(r\"[0-9a-f]{40}\", commit or \"\") is not None, \"Missing immutable origin commit\")\n    require(ORIGIN_CACHE.root == Path(root).resolve(), \"Origin-cache root differs\")\n    metadata = ORIGIN_CACHE.commit_metadata(commit)\n    verified.add(commit)\n    return metadata\n\n"
     },
     {
-      "before": "                require(name in inventory and name not in observed, \"Unexpected or duplicate carrier member\")\n                expected = inventory[name]\n",
-      "after": "                require(name in archive_inventory and name not in observed, \"Unexpected or duplicate carrier member\")\n                expected = archive_inventory[name]\n"
+      "file": "restore_union91.py",
+      "label": "bounded union member read from exact cache",
+      "count": 1,
+      "before": "    ensure_commit(root, commit, fetched)\n    target = commit + \":\" + path\n    actual_blob = subprocess.check_output([\"git\", \"-C\", str(root), \"rev-parse\", target], timeout=60).decode().strip()\n    actual_size = int(subprocess.check_output([\"git\", \"-C\", str(root), \"cat-file\", \"-s\", target], timeout=60))\n    require(actual_blob == origin[\"git_blob\"] and actual_size == origin[\"bytes\"], \"Actual Git path pin mismatch\")\n    data = subprocess.check_output([\"git\", \"-C\", str(root), \"show\", target], timeout=120)\n    require(pins(data) == {k: origin[k] for k in (\"bytes\", \"sha256\", \"git_blob\")}, \"Complete Git bytes mismatch\")\n    reads.append({\"commit\": commit, \"path\": path, **pins(data)})\n",
+      "after": "    verify_origin_commit(root, commit, fetched)\n    data = ORIGIN_CACHE.read(origin, maximum, reads)\n    require(pins(data) == {k: origin[k] for k in (\"bytes\", \"sha256\", \"git_blob\")}, \"Complete original bytes mismatch\")\n"
     },
     {
-      "before": "                        require(len(data) <= 1048576, \"Original receipt exceeds JSON/log cap\")\n                        metadata[name] = data\n",
-      "after": "                        require(len(data) <= 1048576, \"Original receipt exceeds JSON/log cap\")\n                        if name == checksum_name:\n                            require(data == inventory_raw, \"Carrier checksum manifest bytes differ\")\n                        metadata[name] = data\n"
-    },
-    {
-      "before": "    require(observed == set(inventory) and total == manifest[\"expected_regular_file_bytes\"], \"Incomplete whole archive verification\")\n",
-      "after": "    require(observed == set(archive_inventory) and\n        total == manifest[\"expected_regular_file_bytes\"] + len(inventory_raw), \"Incomplete whole archive verification\")\n    require(metadata[checksum_name] == inventory_raw, \"Missing or changed checksum manifest\")\n"
-    },
-    {
-      "before": "        \"parts\": 8, \"regular_members\": len(observed), \"regular_file_bytes\": total,\n",
-      "after": "        \"parts\": 8, \"regular_members\": len(observed), \"regular_file_bytes\": total,\n        \"inventory_members\": len(inventory), \"inventory_file_bytes\": manifest[\"expected_regular_file_bytes\"],\n        \"checksum_manifest\": {\"member\": checksum_name, **pins(inventory_raw)},\n"
+      "file": "restore_union91.py",
+      "label": "receiver original tree retains actual API identity",
+      "count": 1,
+      "before": "    ensure_commit(root, carrier[\"commit\"], fetched)\n    tree = subprocess.check_output([\"git\", \"-C\", str(root), \"rev-parse\", carrier[\"commit\"] + \"^{tree}\"], timeout=60).decode().strip()\n    require(tree == carrier[\"tree\"], \"Actual receiver data tree differs\")\n",
+      "after": "    original_metadata = verify_origin_commit(root, carrier[\"commit\"], fetched)\n    tree = original_metadata[\"tree\"][\"sha\"]\n    require(tree == carrier[\"tree\"], \"Original receiver API data tree differs\")\n"
     }
   ],
-  "old_pin": {
-    "bytes": 31720,
-    "sha256": "8eba6770f92c1852355d5a4c6c815636fbc42a78b94895cc0bfc2201ff57f7ac",
-    "git_blob": "0da2184b4c3101af2645abef0d7a4324d527a7a7"
+  "legacy_before": {
+    "bytes": 18441,
+    "sha256": "0230b8cbcabacc3a98a1040479c1431e27819394ec5eba196de1579b646f9e95",
+    "git_blob": "b5903a0e8335f5e9437008dd15aaf1c754e37398"
   },
-  "new_pin": {
+  "legacy_after": {
+    "bytes": 18153,
+    "sha256": "fecfeb4b872f691e90181868a3435f86413b2c3f6d3e1d06c9c51394c2ef0447",
+    "git_blob": "7c1d984749a0e8a8f4a90b4087f4fe0ecc0d0014"
+  },
+  "union_before": {
     "bytes": 32925,
     "sha256": "cce05e85d662864e72e9bb9d408fb24d5bf2eba09ae2d7ed5efa6ff0f379c477",
     "git_blob": "7bec140a3eb475bfd29ebc97eb08dab08e7595d9"
   },
-  "payload_inventory_unchanged": true,
-  "carrier_parts_unchanged": true,
-  "producer_inventory_excludes_checksum": true,
-  "self_manifest_exact": {
-    "bytes": 111032,
-    "sha256": "bdabafc2d9397caabc41396799105d1a16ce4e6756faf722f0093e2bd14ae04a",
-    "git_blob": "3f02e3eb0118670b5197d325f79217d3fb2d56c2"
+  "union_after": {
+    "bytes": 32078,
+    "sha256": "09893f626f2756356d8c6633caf5a15c4311d4fd3095b4b1d5ab3fe8bf92886e",
+    "git_blob": "4f4e55c8127a0da0dd345c0ba1d31ad72b202ae7"
   },
-  "model": {
-    "schema": "p196-carrier85-exact-self-manifest-model-v1",
-    "payload_inventory": {
-      "members": 605,
-      "bytes": 105944620
-    },
-    "checksum_manifest": {
-      "member": "SHA256SUMS.json",
-      "bytes": 111032,
-      "sha256": "bdabafc2d9397caabc41396799105d1a16ce4e6756faf722f0093e2bd14ae04a",
-      "git_blob": "3f02e3eb0118670b5197d325f79217d3fb2d56c2",
-      "required": true,
-      "duplicate_allowed": false
-    },
-    "physical_archive": {
-      "regular_members": 606,
-      "regular_file_bytes": 106055652
-    },
-    "selection": {
-      "provider_members": 170,
-      "original_authority_members": 14,
-      "self_manifest_metadata_members": 1,
-      "retained_bytes": 44973250
-    },
-    "preserved": {
-      "archive_bytes": 30703875,
-      "parts": 8,
-      "provider_count": 85,
-      "union_count": 91,
-      "old6": 6,
-      "legacy_grafts": 111,
-      "max_entries": 4096,
-      "max_decompressed_bytes": 134217728,
-      "max_member_bytes": 13922984,
-      "max_selected_bytes": 67108864,
-      "json_cap": 1048576
-    },
-    "runtime_execution": false,
-    "qualification": "Derived from complete saved inventory and producer source; no tar payload, object bytes, Python restorer, Lean, or original endpoint was executed or read."
-  },
-  "physical_counts_are_inventory_plus_self": true,
-  "bounds_relaxed": false,
-  "unexpected_guard_retained": true,
-  "duplicate_guard_retained": true,
-  "source_or_object_selection_changed": false,
-  "received1912_unchanged": true
+  "changed_old_legacy_callables": [
+    "fetch_commit renamed verify_origin_commit",
+    "bound_origin"
+  ],
+  "changed_old_union_callables": [
+    "ensure_commit renamed verify_origin_commit",
+    "git_member",
+    "restore_received original tree lookup"
+  ],
+  "restore_carrier_complete_body_unchanged": true,
+  "original_archive_whitelist_unchanged": true,
+  "all_caps_unchanged": true,
+  "source_object_acceptance_context_checks_unchanged": true,
+  "original_receiver_tree_guard": "same exact tree from authenticated original API metadata",
+  "original_acceptance_authority": "Unchanged original saved bodies and byte/hash pins; cache snapshot is transport only.",
+  "historical_commit_availability_claimed": false,
+  "new_original_requests": 0,
+  "new_intake_requests": 0,
+  "accepted_proof_processes": 0
 }

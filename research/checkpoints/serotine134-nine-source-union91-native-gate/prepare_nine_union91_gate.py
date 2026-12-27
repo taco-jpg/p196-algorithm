@@ -173,12 +173,12 @@ INPUT_PINS={
   "sha256": "fed8f277ba6480606a69d2d099a43bbb9920e56a5309c26675964a2dcc722894"
  },
  "restore_original_members.py": {
-  "bytes": 18441,
-  "sha256": "0230b8cbcabacc3a98a1040479c1431e27819394ec5eba196de1579b646f9e95"
+  "bytes": 18153,
+  "sha256": "fecfeb4b872f691e90181868a3435f86413b2c3f6d3e1d06c9c51394c2ef0447"
  },
  "restore_union91.py": {
-  "bytes": 32925,
-  "sha256": "cce05e85d662864e72e9bb9d408fb24d5bf2eba09ae2d7ed5efa6ff0f379c477"
+  "bytes": 32078,
+  "sha256": "09893f626f2756356d8c6633caf5a15c4311d4fd3095b4b1d5ab3fe8bf92886e"
  },
  "PROVIDER_UNION.json": {
   "bytes": 204502,
@@ -211,6 +211,21 @@ INPUT_PINS={
  "NATIVE_1912_EXPECTED.json": {
   "bytes": 8101,
   "sha256": "e275301bb1032053cbf2a545727bff4832fa44aead36c239a6b34e5d5bd58662"
+ },
+ "git_origin_cache.py": {
+  "bytes": 12747,
+  "sha256": "c69948d9504d74acd627ff874048aacc1722a0257250a150925d6a1ed1f3360d",
+  "git_blob": "f4007cf1c8016bd4e4b2576575327d4b0518f898"
+ },
+ "ORIGIN_CACHE_BINDING.json": {
+  "bytes": 4315,
+  "sha256": "9621bbc31e43a2f7c4c1b5c024ea1453fe79b97f85e8ede5e8a7f8ad6f718753",
+  "git_blob": "df0fbf60be2d946a98237a12844650b6be285c6b"
+ },
+ "GIT_ORIGIN_CACHE_MANIFEST.json": {
+  "bytes": 759723,
+  "sha256": "78114e753d9cd13b48fc9d70dea2d2d866541249d07149ef9768f30a43962412",
+  "git_blob": "2dd402567181e54ca149d427531a0d315eafe39e"
  }
 }
 CONTROL_PATHS=("tools/verify.py","tools/lean_source.py","lean/lean-toolchain",
@@ -254,7 +269,10 @@ CONTROL_FILES=[
  "CONTROL_REVIEW_CONTRACT.json",
  "RESTORATION_CONTRACT.json",
  "RESTORATION_DELTA.json",
- "CHECKPOINT.md"
+ "CHECKPOINT.md",
+ "git_origin_cache.py",
+ "ORIGIN_CACHE_BINDING.json",
+ "GIT_ORIGIN_CACHE_MANIFEST.json"
 ]
 EXECUTABLE_INPUT_FILES=[
  "PROJECT_CLOSURE.json",
@@ -286,9 +304,14 @@ EXECUTABLE_INPUT_FILES=[
  "reviews/EighteenEighteenFourWidthFiveObstruction.COMBINED_REVIEW.json",
  "reviews/OneNineTwelveThreePredecessorProfile.COMBINED_REVIEW.json",
  "reviews/FourteenThreeEighteenIncomingObstruction.COMBINED_REVIEW.json",
- "reviews/TenSeventeenFourDiagonalIncomingProfile.COMBINED_REVIEW.json"
+ "reviews/TenSeventeenFourDiagonalIncomingProfile.COMBINED_REVIEW.json",
+ "git_origin_cache.py",
+ "ORIGIN_CACHE_BINDING.json",
+ "GIT_ORIGIN_CACHE_MANIFEST.json"
 ]
 FREEZE_FIELDS={"status","source_commit","activation_base","root_control_review","independent_control_review"}
+
+_ORIGIN_CACHE=None
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -345,6 +368,20 @@ def canonical_json(value):
     return json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=True).encode()
 
 
+def origin_cache():
+    global _ORIGIN_CACHE
+    if _ORIGIN_CACHE is None:
+        path=HERE/"git_origin_cache.py"
+        pin=INPUT_PINS["git_origin_cache.py"]
+        check(path,pin["sha256"],pin["bytes"])
+        assert git("rev-parse","HEAD:"+str(path.relative_to(ROOT))).decode().strip()==pin["git_blob"]
+        spec=importlib.util.spec_from_file_location("r95_exact_origin_cache",path)
+        module=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _ORIGIN_CACHE=module.load(ROOT,HERE,INPUT_PINS["ORIGIN_CACHE_BINDING.json"],INPUT_PINS["GIT_ORIGIN_CACHE_MANIFEST.json"])
+    return _ORIGIN_CACHE
+
+
 def load_scope(armed=True):
     scope=json.loads(SCOPE.read_text())
     assert scope["schema"]=="p196-r134-nine-source-union91-fixed-scope-v1"
@@ -371,12 +408,13 @@ def load_scope(armed=True):
     return scope
 
 
-def review_bytes(pin):
+def review_bytes(pin,historical=False):
     assert is_hex(pin["commit"],40) and is_hex(pin["sha256"],64) and is_hex(pin["git_blob"],40)
     origin=pin["commit"]+":"+str(relative(pin["path"]))
-    raw=git("show",origin)
+    raw=origin_cache().read(pin,pin["bytes"]) if historical else git("show",origin)
     assert len(raw)==pin["bytes"] and sha(raw)==pin["sha256"]
-    assert git("rev-parse",origin).decode().strip()==pin["git_blob"]
+    if not historical:
+        assert git("rev-parse",origin).decode().strip()==pin["git_blob"]
     if pin.get("local_file") is not None:
         path=HERE/relative(pin["local_file"])
         assert path.read_bytes()==raw
@@ -396,6 +434,8 @@ def bind_control_review(pin,scope,label):
     assert review["target_descriptor_sha256"]==TARGET_DESCRIPTOR_SHA
     assert review["source_api_reviews_preserved"] is True and review["source_audit_changed"] is False
     assert review["received1912_binding_ready"] is True
+    assert review["historical_origin_cache_ready"] is True
+    assert review["historical_git_fetches"]==0 and review["original_authority_preserved"] is True
     assert review["blockers"]==[] and review["checks_failed"]==0 and review["checks_passed"]>0
     assert isinstance(review["reviewer"],str) and review["reviewer"].strip()
     expected={
@@ -415,7 +455,10 @@ def bind_control_review(pin,scope,label):
         "receiving_binding": "RECEIVING_BINDING.json",
         "received1912": "RECEIVED_1912.json",
         "receiving_expected_plan": "RECEIVER_EXPECTED_PLAN.json",
-        "native1912_expected": "NATIVE_1912_EXPECTED.json"
+        "native1912_expected": "NATIVE_1912_EXPECTED.json",
+        "origin_cache_adapter": "git_origin_cache.py",
+        "origin_cache_binding": "ORIGIN_CACHE_BINDING.json",
+        "origin_cache_manifest": "GIT_ORIGIN_CACHE_MANIFEST.json"
     }
     for role,name in expected.items():
         item=review[role]
@@ -442,8 +485,6 @@ def preflight():
     reviews=[t["original_source_review"] for t in scope["targets"]]
     control_reviews=[("root",scope["root_control_review"]),("independent",scope["independent_control_review"])]
     commits={scope["source_commit"],scope["activation_base"]}
-    commits.update(t[role+"_origin_commit"] for t in scope["targets"] for role in ("source","audit"))
-    commits.update(pin["commit"] for pin in reviews)
     commits.update(pin["commit"] for _,pin in control_reviews)
     for commit in sorted(commits):
         assert is_hex(commit,40)
@@ -462,6 +503,8 @@ def preflight():
     check(HERE/"original_provider.py",PROVIDER_SHA,21943)
     for name,pin in INPUT_PINS.items():
         check(HERE/name,pin["sha256"],pin["bytes"])
+    cache=origin_cache()
+    record("historical-origin-cache.json",cache.summary())
     binding,received,descriptor_raw=union_module().receiving_ready(HERE)
     assert received["accepted_record"]==json.loads((HERE/"NATIVE_1912_EXPECTED.json").read_text())["accepted_record"]
     assert binding["descriptor_origin"]["bytes"]==len(descriptor_raw)
@@ -516,9 +559,9 @@ def preflight():
         for role in ("source","audit"):
             path=ROOT/relative(target[role+"_path"])
             check(path,target[role+"_sha256"],target[role+"_bytes"])
-            origin=target[role+"_origin_commit"]+":"+str(relative(target[role+"_origin_path"]))
-            assert git("rev-parse",origin).decode().strip()==target[role+"_git_blob"]
-            assert git("show",origin)==path.read_bytes()
+            origin={"commit":target[role+"_origin_commit"],"path":str(relative(target[role+"_origin_path"])),
+                "bytes":target[role+"_bytes"],"sha256":target[role+"_sha256"],"git_blob":target[role+"_git_blob"]}
+            assert cache.read(origin,target[role+"_bytes"])==path.read_bytes()
         body=(ROOT/target["source_path"]).read_text()
         audit=(ROOT/target["audit_path"]).read_text()
         assert [s.strip()[7:] for s in body.splitlines() if s.strip().startswith("import ")]==target["imports"]
@@ -541,7 +584,7 @@ def preflight():
             resolved.append(command if "." in command else target["module"]+"."+command)
         assert resolved==target["source_axiom_resolved_endpoints"]==target["endpoints"]
         assert len(re.findall(r"(?m)^example\b",audit))==target["explicit_imported_types"]==len(target["endpoints"])
-        reviewed=json.loads(review_bytes(target["original_source_review"]))
+        reviewed=json.loads(review_bytes(target["original_source_review"],historical=True))
         assert 0<=index<len(EXPECTED_MODULES)==9
         assert reviewed["schema"]=="p196-independent-source-api-review-v1"
         assert reviewed["status"]=="SOURCE_API_PASS_NATIVE_PENDING"
@@ -602,6 +645,7 @@ def union_module():
     spec=importlib.util.spec_from_file_location("r134_union91_restore",path)
     module=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    module.ORIGIN_CACHE=origin_cache()
     return module
 
 
@@ -704,6 +748,7 @@ def prepare():
     spec=importlib.util.spec_from_file_location("r95_affine_nine_original_members",HERE/"restore_original_members.py")
     adapter=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(adapter)
+    adapter.ORIGIN_CACHE=origin_cache()
     extra=adapter.restore(HERE,CONTEXT,EVIDENCE,closure,old,{
         "ROOT":ROOT,"sha":sha,"digest":digest,"git":git,"check":check,"put":put,
         "record":record,"relative":relative,"is_hex":is_hex,"module_path":module_path,

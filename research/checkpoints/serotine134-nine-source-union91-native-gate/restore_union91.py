@@ -54,31 +54,21 @@ def write_new(path, data):
 def write_json(path, value):
     write_new(path, (json.dumps(value, sort_keys=True, indent=2) + "\n").encode())
 
-def ensure_commit(root, commit, fetched):
-    require(re.fullmatch(r"[0-9a-f]{40}", commit or "") is not None, "Missing immutable Git commit")
-    if commit in fetched:
-        return
-    exists = subprocess.run(["git", "-C", str(root), "cat-file", "-e", commit + "^{commit}"],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60).returncode == 0
-    if not exists:
-        subprocess.run(["git", "-C", str(root), "fetch", "--no-tags", "--depth=1", "origin", commit],
-            check=True, timeout=180)
-    subprocess.run(["git", "-C", str(root), "cat-file", "-e", commit + "^{commit}"], check=True, timeout=60)
-    fetched.add(commit)
+def verify_origin_commit(root, commit, verified):
+    require(re.fullmatch(r"[0-9a-f]{40}", commit or "") is not None, "Missing immutable origin commit")
+    require(ORIGIN_CACHE.root == Path(root).resolve(), "Origin-cache root differs")
+    metadata = ORIGIN_CACHE.commit_metadata(commit)
+    verified.add(commit)
+    return metadata
 
 def git_member(root, origin, maximum, fetched, reads):
     commit, path = origin["commit"], str(relative(origin["path"]))
     require(isinstance(origin["bytes"], int) and 0 <= origin["bytes"] <= maximum, "Pinned Git member exceeds cap")
     require(re.fullmatch(r"[0-9a-f]{40}", origin["git_blob"]) is not None, "Missing Git blob pin")
     require(re.fullmatch(r"[0-9a-f]{64}", origin["sha256"]) is not None, "Missing SHA256 pin")
-    ensure_commit(root, commit, fetched)
-    target = commit + ":" + path
-    actual_blob = subprocess.check_output(["git", "-C", str(root), "rev-parse", target], timeout=60).decode().strip()
-    actual_size = int(subprocess.check_output(["git", "-C", str(root), "cat-file", "-s", target], timeout=60))
-    require(actual_blob == origin["git_blob"] and actual_size == origin["bytes"], "Actual Git path pin mismatch")
-    data = subprocess.check_output(["git", "-C", str(root), "show", target], timeout=120)
-    require(pins(data) == {k: origin[k] for k in ("bytes", "sha256", "git_blob")}, "Complete Git bytes mismatch")
-    reads.append({"commit": commit, "path": path, **pins(data)})
+    verify_origin_commit(root, commit, fetched)
+    data = ORIGIN_CACHE.read(origin, maximum, reads)
+    require(pins(data) == {k: origin[k] for k in ("bytes", "sha256", "git_blob")}, "Complete original bytes mismatch")
     return data
 
 class BoundedReader:
@@ -311,9 +301,9 @@ def restore_received(here, context, evidence, union, root, fetched, reads):
     require({k: descriptor["object"][k] for k in ("bytes", "sha256")} == expected["object"], "Received object pin differs")
     carrier = descriptor["carrier"]
     require(carrier["format"] == "immutable-git-members", "Nonportable receiving format")
-    ensure_commit(root, carrier["commit"], fetched)
-    tree = subprocess.check_output(["git", "-C", str(root), "rev-parse", carrier["commit"] + "^{tree}"], timeout=60).decode().strip()
-    require(tree == carrier["tree"], "Actual receiver data tree differs")
+    original_metadata = verify_origin_commit(root, carrier["commit"], fetched)
+    tree = original_metadata["tree"]["sha"]
+    require(tree == carrier["tree"], "Original receiver API data tree differs")
     path = RECEIVED.replace(".", "/")
     wanted = {"source": "actual-target-files/" + path + ".lean",
         "object": "actual-target-files/" + path + ".olean",

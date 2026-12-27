@@ -12,12 +12,10 @@ ADDITIONAL_MODULES=[
 ]
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 
-def fetch_commit(commit):
+def verify_origin_commit(commit):
     assert is_hex(commit,40)
-    exists=subprocess.run(["git","-C",str(ROOT),"cat-file","-e",commit+"^{commit}"],
-        stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
-    if not exists:
-        subprocess.run(["git","-C",str(ROOT),"fetch","--no-tags","--depth=1","origin",commit],check=True)
+    assert ORIGIN_CACHE.root==ROOT.resolve()
+    return ORIGIN_CACHE.commit_metadata(commit)
 
 def bound_origin(binding):
     assert isinstance(binding,dict)
@@ -25,10 +23,8 @@ def bound_origin(binding):
     assert is_hex(binding["sha256"],64) and type(binding["bytes"]) is int
     path=HERE/relative(binding["local_file"])
     check(path,binding["sha256"],binding["bytes"])
-    fetch_commit(binding["commit"])
-    origin=binding["commit"]+":"+str(relative(binding["path"]))
-    assert git("rev-parse",origin).decode().strip()==binding["git_blob"]
-    data=git("show",origin)
+    verify_origin_commit(binding["commit"])
+    data=ORIGIN_CACHE.read(binding,binding["bytes"])
     assert data==path.read_bytes()
     return data
 
