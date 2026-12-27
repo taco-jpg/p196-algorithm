@@ -1,0 +1,427 @@
+"]==[] and reviewed[\"checks_failed\"]==0\n        assert reviewed[\"native_acceptance\"] is False\n        assert reviewed[\"full_expanded_audit_matches_public_type_byte_for_byte\"] is True\n        for role in (\"source\",\"audit\"):\n            entry=reviewed[role]\n            assert entry[\"commit\"]==target[role+\"_origin_commit\"]\n            assert entry[\"path\"]==target[role+\"_origin_path\"]\n            assert entry[\"bytes\"]==target[role+\"_bytes\"] and entry[\"sha256\"]==target[role+\"_sha256\"]\n            assert entry[\"git_blob_sha1\"]==target[role+\"_git_blob\"]\n        public={}\n        for match in re.finditer(r\"(?m)^theorem ([A-Za-z0-9_]+)\\b\",body):\n            name=target[\"module\"]+\".\"+match.group(1)\n            assert name not in public\n            end=body.index(\":=\",match.end())\n            public[name]=body[match.end():end].strip()\n        expanded={}\n        examples=list(re.finditer(r\"(?m)^example\\b\",audit))\n        assert len(examples)==len(target[\"endpoints\"])\n        for name,match in zip(target[\"endpoints\"],examples):\n            end=audit.index(\":=\",match.end())\n            expanded[name]=audit[match.end():end].strip()\n        assert set(public)==set(target[\"endpoints\"])\n        assert reviewed[\"full_public_types\"]==public\n        assert reviewed[\"full_expanded_types\"]==expanded\n        assert public==expanded\n    for name in CONTROL_FILES:\n        put(EVIDENCE/\"controls\"/name,(HERE/name).read_bytes())\n    record(\"preflight.json\",{\"status\":\"PASS\",\"head\":git(\"rev-parse\",\"HEAD\").decode().strip(),\n        \"base\":base,\"scope_sha256\":digest(SCOPE),\"intake_sha256\":digest(INTAKE),\n        \"closure_sha256\":digest(CLOSURE),\"project_closure_sha256\":digest(PROJECT),\n        \"canonical_verifier_sha256\":digest(ROOT/\"tools/verify.py\"),\n        \"mode\":\"standalone\",\"canonical_verifier_invoked\":False,\"changed_paths\":paths,\n        \"original_source_reviews\":reviews,\"control_reviews\":[{\"role\":label,**pin} for label,pin in control_reviews],\n        \"new_modules\":EXPECTED_MODULES,\"new_endpoints\":EXPECTED_ENDPOINTS,\n        \"old_modules\":EXPECTED_OLD_MODULES,\"source_audit_edits\":0})\n    return scope\n\n\n\ndef provider_module():\n    check(HERE/\"original_provider.py\",PROVIDER_SHA,21943)\n    spec=importlib.util.spec_from_file_location(\"r11_original_provider\",HERE/\"original_provider.py\")\n    module=importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n    return module\n\n\ndef restore_original_imports(closure,intake):\n    assert closure[\"project_module_count\"]==2\n    assert closure[\"project_order\"]==[FOUNDATION,PREFIX]\n    assert [m[\"module\"] for m in closure[\"modules\"]]==[FOUNDATION,PREFIX]\n    old={m[\"module\"]:m for m in closure[\"modules\"]}\n    assert old[FOUNDATION][\"imports\"]==[\"Std\"] and old[PREFIX][\"imports\"]==[FOUNDATION]\n    spec=intake[\"archive\"]\n    archive=HERE/relative(spec[\"file\"])\n    check(archive,spec[\"sha256\"],spec[\"bytes\"])\n    assert git(\"rev-parse\",\"HEAD:\"+str(archive.relative_to(ROOT))).decode().strip()==spec[\"git_blob\"]\n    manifest_path=HERE/relative(spec[\"manifest_file\"])\n    check(manifest_path,spec[\"manifest_sha256\"],spec[\"manifest_bytes\"])\n    assert git(\"rev-parse\",\"HEAD:\"+str(manifest_path.relative_to(ROOT))).decode().strip()==spec[\"manifest_git_blob\"]\n    pins=json.loads(manifest_path.read_text())\n    assert len(pins)==spec[\"original_pinned_members\"]==66\n    bodies={}\n    with tarfile.open(archive,\"r:gz\") as tar:\n        names=tar.getnames()\n        assert len(names)==len(set(names))\n        for name,pin in pins.items():\n            relative(name)\n            member=tar.getmember(name)\n            assert member.isfile()\n            data=tar.extractfile(member).read()\n            assert len(data)==pin[\"bytes\"] and sha(data)==pin[\"sha256\"],name\n            bodies[name]=data\n    accepted=json.loads(bodies[\"acceptance.json\"])\n    dep=json.loads(bodies[\"dependency-acceptance.json\"])\n    report=json.loads(bodies[\"verification.json\"])\n    assert accepted[\"status\"]==report[\"status\"]==\"passed\"\n    assert accepted[\"source_commit\"]==report[\"source_commit\"]==spec[\"source_commit\"]\n    assert report[\"toolchain\"]==\"leanprover/lean4:v4.19.0\"\n    assert accepted[\"prefix_key\"]==dep[\"prefix_key\"]==old[PREFIX][\"original_accepted_key\"]\n    assert accepted[\"foundation_key\"]==old[FOUNDATION][\"original_accepted_key\"]\n    assert dep[\"status\"]==\"freshly-checked-regeneration\"\n    assert dep[\"new_mathematical_credit\"]==0 and dep[\"ledger_manually_changed\"] is False\n    assert all(set(v)<=ALLOWED for v in dep[\"observed_axioms\"].values())\n    for role in (\"source\",\"object\",\"trace\"):\n        assert dep[role+\"_sha256\"]==old[PREFIX][role+\"_sha256\"]\n    receipt_spec=intake[\"foundation_acceptance\"]\n    receipt_path=HERE/relative(receipt_spec[\"file\"])\n    check(receipt_path,receipt_spec[\"sha256\"],receipt_spec[\"bytes\"])\n    assert git(\"rev-parse\",\"HEAD:\"+str(receipt_path.relative_to(ROOT))).decode().strip()==receipt_spec[\"git_blob\"]\n    foundation_record=json.loads(receipt_path.read_text())\n    assert foundation_record[\"status\"]==\"EXACT_ACCEPTED_DEPENDENCY_RESTORATION_ONLY\"\n    assert foundation_record[\"toolchain\"]==\"leanprover/lean4:v4.19.0\"\n    assert foundation_record[\"new_compilation_performed\"] is False\n    assert foundation_record[\"new_kernel_replay_performed\"] is False\n    entry=receipt_spec[\"expected_entry\"]\n    assert contains_node(foundation_record,entry)\n    assert entry[\"module\"]==FOUNDATION\n    assert entry[\"accepted_kernel_key\"]==old[FOUNDATION][\"original_accepted_key\"]\n    for item in [old[FOUNDATION]]:\n        module=item[\"module\"]\n        for role,suffix in ((\"source\",\".lean\"),(\"object\",\".olean\")):\n            data=bodies[item[role+\"_member\"]]\n            assert len(data)==item[role+\"_bytes\"] and sha(data)==item[role+\"_sha256\"]\n            dest=CONTEXT/module_path(module,suffix)\n            put(dest,data);dest.chmod(0o444)\n        source=bodies[item[\"source_member\"]].decode()\n        assert [line.strip()[7:] for line in source.splitlines() if line.strip().startswith(\"import \")]==item[\"imports\"]\n        trace=bodies[item[\"trace_member\"]]\n        assert len(trace)==item[\"trace_bytes\"] and sha(trace)==item[\"trace_sha256\"]\n        assert sha(b\"leanprover/lean4:v4.19.0\"+bodies[item[\"object_member\"]]+trace)==item[\"original_accepted_key\"]\n        put(EVIDENCE/\"original-import-traces\"/(module+\".trace\"),trace)\n    foundation_item=old[FOUNDATION]\n    for role,suffix in ((\"source\",\".lean\"),(\"object\",\".olean\"),(\"trace\",\".trace\")):\n        expected={\"bytes\":foundation_item[role+\"_bytes\"],\"sha256\":foundation_item[role+\"_sha256\"]}\n        entry_pin=next(v for v in entry[\"files\"] if v[\"path\"]==\"lean/\"+str(module_path(FOUNDATION,suffix)))\n        assert {k:entry_pin[k] for k in expected}==expected\n    put(EVIDENCE/\"original-inputs\"/archive.name,archive.read_bytes())\n    put(EVIDENCE/\"original-accepted-records\"/receipt_path.name,receipt_path.read_bytes())\n    for name in (\"verification.json\",\"acceptance.json\",\"dependency-acceptance.json\",\n                 \"prefix-object-recovery-official-replay.json\",\"prefix-object-recovery-imported-audit.json\",\n                 \"official-checker-identity.json\",\"actual-kernel-replay-ok.json\"):\n        put(EVIDENCE/\"original92\"/name,bodies[name])\n    record(\"original-foundation-import.json\",{\"status\":\"REUSED_ORIGINAL_ACCEPTED_SOURCE_OBJECTS\",\n        \"selected_modules\":[FOUNDATION],\"source_object_files\":2,\n        \"historical_archive_modules\":[FOUNDATION,PREFIX],\"unused_prefix_not_restored\":True,\n        \"original_archive_sha256\":digest(archive),\"original_manifest_sha256\":digest(manifest_path),\n        \"original_manifest_members_checked\":66,\"original_foundation_receipt_sha256\":digest(receipt_path),\n        \"original_accepted_keys\":{FOUNDATION:old[FOUNDATION][\"original_accepted_key\"]},\n        \"new_compilations\":0,\"new_replays\":0,\"new_mathematical_credit\":0,\n        \"unused_original_f9_not_restored\":True,\"original_traces_kept_as_evidence_only\":True,\n        \"ledger_written\":False})\n    return {FOUNDATION:old[FOUNDATION]}\n\ndef prepare():\n    scope=preflight()\n    closure=json.loads(CLOSURE.read_text())\n    intake=json.loads(INTAKE.read_text())\n    project=json.loads(PROJECT.read_text())\n    WORK.mkdir(exist_ok=False)\n    CONTEXT.mkdir()\n    old=restore_original_imports(closure,intake)\n    assert set(old)=={FOUNDATION}\n    spec=importlib.util.spec_from_file_location(\"r95_affine_nine_original_members\",HERE/\"restore_original_members.py\")\n    adapter=importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(adapter)\n    extra=adapter.restore(HERE,CONTEXT,EVIDENCE,closure,old,{\n        \"ROOT\":ROOT,\"sha\":sha,\"digest\":digest,\"git\":git,\"check\":check,\"put\":put,\n        \"record\":record,\"relative\":relative,\"is_hex\":is_hex,\"module_path\":module_path,\n        \"observed_axioms\":observed_axioms,\"ALLOWED\":ALLOWED,\"FLAGS\":FLAGS,\"CAP\":CAP,\"BUDGET\":BUDGET})\n    assert set(extra)==set(EXPECTED_OLD_MODULES[1:])\n    assert set(old)==set(EXPECTED_OLD_MODULES)\n    provider=provider_module()\n    config={\"archives\":closure[\"providers\"],\"runtime\":closure[\"runtime\"]}\n    assert set(config[\"archives\"])=={\"runtime\"}\n    token=os.environ.get(\"GITHUB_TOKEN\",\"\")\n    assert token, \"read-only repository/artifact token is required\"\n    inputs=provider.Inputs(config,ROOT,WORK/\"inputs\",token)\n    complete=False\n    try:\n        runtime_root=provider.restore_runtime(inputs,WORK)\n        toolchain={}\n        for role,item in closure[\"toolchain\"].items():\n            path=runtime_root/relative(closure[\"runtime\"][role+\"_path\"])\n            check(path,item[\"sha256\"])\n            toolchain[role]={\"path\":str(path),\"sha256\":item[\"sha256\"]}\n        standard=[]\n        for item in closure[\"standard_imports\"]:\n            path=runtime_root/\"runtime/toolchain/lib/lean\"/module_path(item[\"module\"],\".olean\")\n            check(path,item[\"sha256\"])\n            standard.append({\"module\":item[\"module\"],\"path\":str(path),\"sha256\":item[\"sha256\"]})\n        put(EVIDENCE/\"runtime_manifest.original.json\",(WORK/\"runtime_manifest.json\").read_bytes())\n        dependencies={}\n        for module,item in old.items():\n            source=CONTEXT/module_path(module,\".lean\")\n            obj=CONTEXT/module_path(module,\".olean\")\n            dependencies[module]={\"source\":file_binding(source),\"object\":file_binding(obj),\n                \"source_relative_path\":str(source.relative_to(CONTEXT)),\n                \"object_relative_path\":str(obj.relative_to(CONTEXT))}\n            assert dependencies[module][\"source\"][\"sha256\"]==item[\"source_sha256\"]\n            assert dependencies[module][\"object\"][\"sha256\"]==item[\"object_sha256\"]\n        assert len(dependencies)==6 and set(dependencies)==set(EXPECTED_OLD_MODULES)\n        for index,target in enumerate(scope[\"targets\"],1):\n            source=CONTEXT/module_path(target[\"module\"],\".lean\")\n            put(source,(ROOT/target[\"source_path\"]).read_bytes());source.chmod(0o444)\n            assert not source.with_suffix(\".olean\").exists()\n            put(EVIDENCE/\"target-sources\"/(str(module_path(target[\"module\"],\".lean\"))+\".txt\"),source.read_bytes())\n            audit_name=\"ImportedAudit\"+str(index)+\".lean\"\n            put(CONTEXT/audit_name,(ROOT/target[\"audit_path\"]).read_bytes())\n            put(EVIDENCE/(audit_name+\".txt\"),(ROOT/target[\"audit_path\"]).read_bytes())\n        assert not list(CONTEXT.rglob(\"*.trace\"))\n        assert not list(CONTEXT.rglob(\"kernel-replay-ok.json\"))\n        record(\"dependency-context.json\",{\n            \"status\":\"RESTORED_ORIGINAL_ACCEPTED_CONTEXT\",\"mode\":\"standalone\",\n            \"head\":git(\"rev-parse\",\"HEAD\").decode().strip(),\"scope_sha256\":digest(SCOPE),\n            \"closure_sha256\":digest(CLOSURE),\"intake_sha256\":digest(INTAKE),\n            \"project_closure_sha256\":digest(PROJECT),\"original_input_provenance\":project[\"old_modules\"],\n            \"additional_original_imports_sha256\":digest(HERE/\"ADDITIONAL_ORIGINAL_IMPORTS.json\"),\n            \"additional_original_restorer_sha256\":digest(HERE/\"restore_original_members.py\"),\n            \"dependencies\":dependencies,\"toolchain\":toolchain,\"standard_imports\":standard,\n            \"checker_source_commit\":closure[\"runtime\"][\"checker_commit\"],\n            \"old_module_count\":6,\"old_builds\":0,\"old_replays\":0,\"new_tool_builds\":0,\n            \"source_object_files\":12,\"lake_trace_synthesized\":False,\"ledger_written\":False})\n        complete=True\n    finally:\n        record(\"provider-downloads.json\",{\"complete\":complete,\"records\":inputs.records,\n            \"original_provider_sha256\":PROVIDER_SHA,\"new_native_processes\":0})\n\ndef native_limits():\n    assert len(os.sched_getaffinity(0))==1\n    assert os.environ.get(\"LEAN_NUM_THREADS\")==\"1\"\n    assert os.environ.get(\"KERNEL_REPLAY_JOBS\")==\"1\"\n    assert os.environ.get(\"KERNEL_REPLAY_BATCH_SIZE\")==\"1\"\n    assert 0<resource.getrlimit(resource.RLIMIT_AS)[0]<=CAP\n    assert 0<resource.getrlimit(resource.RLIMIT_CPU)[0]<=BUDGET\n\ndef child_limits():\n    resource.setrlimit(resource.RLIMIT_AS,(CAP,CAP))\n    resource.setrlimit(resource.RLIMIT_CPU,(BUDGET,BUDGET))\n    resource.setrlimit(resource.RLIMIT_CORE,(0,0))\n\ndef observed_axioms(raw):\n    result={}\n    for name,values in re.findall(r\"'([^']+)' depends on axioms:\\s*\\[([^\\]]*)\\]\",raw):\n        assert name not in result, \"duplicate endpoint axiom output\"\n        result[name]=sorted(v.strip() for v in values.split(\",\") if v.strip())\n    for name in re.findall(r\"'([^']+)' does not depend on any axioms\",raw):\n        assert name not in result, \"duplicate endpoint axiom output\"\n        result[name]=[]\n    assert all(set(v)<=ALLOWED for v in result.values()), \"unapproved axiom\"\n    return result\n\nclass NativeGate:\n    def __init__(self,scope):\n        self.scope=scope\n        self.bound=json.loads((EVIDENCE/\"dependency-context.json\").read_text())\n        assert self.bound[\"status\"]==\"RESTORED_ORIGINAL_ACCEPTED_CONTEXT\"\n        assert self.bound[\"head\"]==git(\"rev-parse\",\"HEAD\").decode().strip()\n        assert self.bound[\"scope_sha256\"]==digest(SCOPE)\n        assert self.bound[\"closure_sha256\"]==digest(CLOSURE) and self.bound[\"intake_sha256\"]==digest(INTAKE)\n        assert self.bound[\"old_module_count\"]==6 and len(self.bound[\"dependencies\"])==6\n        assert self.bound[\"additional_original_imports_sha256\"]==digest(HERE/\"ADDITIONAL_ORIGINAL_IMPORTS.json\")\n        assert self.bound[\"additional_original_restorer_sha256\"]==digest(HERE/\"restore_original_members.py\")\n        assert self.bound[\"project_closure_sha256\"]==digest(PROJECT)\n        self.lean=self.bound[\"toolchain\"][\"lean\"][\"path\"]\n        self.checker=self.bound[\"toolchain\"][\"checker\"][\"path\"]\n        self.env={\"LEAN_PATH\":str(CONTEXT),\"LEAN_SYSROOT\":str(Path(self.lean).parent.parent),\n            \"PATH\":str(Path(self.lean).parent)+os.pathsep+os.defpath,\n            \"LC_ALL\":\"C\",\"LEAN_NUM_THREADS\":\"1\",\"KERNEL_REPLAY_JOBS\":\"1\",\"KERNEL_REPLAY_BATCH_SIZE\":\"1\",\n            \"TMPDIR\":str(TEMP)}\n        if os.environ.get(\"RUNNER_TRACKING_ID\"):\n            self.env[\"RUNNER_TRACKING_ID\"]=os.environ[\"RUNNER_TRACKING_ID\"]\n        self.produced={}\n        self.accepted={}\n        self.receipts=[]\n        self.started=time.monotonic()\n        self.require_integrity()\n        assert all(not (CONTEXT/module_path(m,\".olean\")).exists() for m in EXPECTED_MODULES)\n\n    def sources(self):\n        return {t[\"module\"]:digest(CONTEXT/module_path(t[\"module\"],\".lean\")) for t in self.scope[\"targets\"]}\n\n    def objects(self):\n        result={}\n        for module in EXPECTED_MODULES:\n            path=CONTEXT/module_path(module,\".olean\")\n            result[module]=file_binding(path) if path.is_file() else None\n        return result\n\n    def require_integrity(self):\n        for entry in self.bound[\"dependencies\"].values():\n            for role in (\"source\",\"object\"):\n                check(CONTEXT/relative(entry[role+\"_relative_path\"]),\n                      entry[role][\"sha256\"],entry[role][\"bytes\"])\n        for item in self.bound[\"toolchain\"].values(): check(item[\"path\"],item[\"sha256\"])\n        for item in self.bound[\"standard_imports\"]: check(item[\"path\"],item[\"sha256\"])\n        for target in self.scope[\"targets\"]:\n            check(CONTEXT/module_path(target[\"module\"],\".lean\"),target[\"source_sha256\"],target[\"source_bytes\"])\n        for index,target in enumerate(self.scope[\"targets\"],1):\n            check(CONTEXT/(\"ImportedAudit\"+str(index)+\".lean\"),target[\"audit_sha256\"],target[\"audit_bytes\"])\n        for module,pin in self.produced.items():\n            check(CONTEXT/module_path(module,\".olean\"),pin[\"sha256\"],pin[\"bytes\"])\n        assert not list(CONTEXT.rglob(\"*.trace\"))\n        assert not list(CONTEXT.rglob(\"kernel-replay-ok.json\"))\n\n    def direct_dependencies(self,target):\n        result={}\n        for module in target[\"imports\"]:\n            if module==\"Std\":\n                originals=[item for item in self.bound[\"standard_imports\"] if item[\"module\"]==\"Std\"]\n                assert len(originals)==1\n                item=originals[0]\n                path=Path(self.lean).parent.parent/\"lib/lean\"/module_path(\"Std\",\".olean\")\n                assert item[\"path\"]==str(path)\n                assert item[\"sha256\"]==\"7d3771da25b893da62564bf8198487ff28f01af5cbd410be88d493a4921b2bb1\"\n                check(path,item[\"sha256\"])\n                result[module]=file_binding(path)\n                continue\n            if module in self.bound[\"dependencies\"]:\n                result[module]=self.bound[\"dependencies\"][module][\"object\"]\n            else:\n                assert module in self.accepted, \"new import has not completed its own expanded audit\"\n                result[module]=self.produced[module]\n            check(CONTEXT/module_path(module,\".olean\"),result[module][\"sha256\"],result[module][\"bytes\"])\n        return result\n\n    def stage(self,index,kind,target):\n        native_limits()\n        self.require_integrity()\n        module=target[\"module\"]\n        if kind==\"compile\":\n            assert module not in self.produced\n            assert not (CONTEXT/module_path(module,\".olean\")).exists()\n            command=[self.lean,*FLAGS,\"-o\",str(module_path(module,\".olean\")),str(module_path(module,\".lean\"))]\n        elif kind==\"replay\":\n            assert module in self.produced\n            command=[self.checker,\"-v\",module]\n        else:\n            assert kind==\"audit\" and module in self.produced\n            command=[self.lean,*FLAGS,\"ImportedAudit\"+str(index)+\".lean\"]\n        remaining=BUDGET-(time.monotonic()-self.started)\n        assert remaining>0, \"aggregate native wall budget exhausted\"\n        name=str(index).zfill(2)+\"-\"+kind\n        before_source=self.sources()\n        before_object=self.objects()\n        direct=self.direct_dependencies(target)\n        log=EVIDENCE/\"logs\"/(name+\".log\")\n        log.parent.mkdir(parents=True,exist_ok=True)\n        record(\"stages/\"+name+\".started.json\",{\"command\":command,\"cwd\":str(CONTEXT),\n            \"environment\":self.env,\"module\":module,\"kind\":kind,\"started_at_epoch\":time.time(),\n            \"timeout_seconds\":remaining,\"source_sha256\":target[\"source_sha256\"],\n            \"source_hashes_before\":before_source,\"object_hashes_before\":before_object,\n            \"direct_dependency_bindings\":direct})\n        process=None;timed=False;interrupted=False;failure=None;rc=None\n        t=time.monotonic()\n        previous={}\n        def kill_group():\n            if process is not None and process.poll() is None:\n                try: os.killpg(process.pid,signal.SIGKILL)\n                except ProcessLookupError: pass\n        def interrupt(signum,frame):\n            nonlocal interrupted\n            interrupted=True;kill_group()\n            raise RuntimeError(name+\" interrupted by signal \"+str(signum))\n        try:\n            with log.open(\"xb\") as output:\n                process=subprocess.Popen(command,cwd=CONTEXT,env=self.env,stdout=output,\n                    stderr=subprocess.STDOUT,start_new_session=True,preexec_fn=child_limits)\n                previous={sig:signal.getsignal(sig) for sig in (signal.SIGTERM,signal.SIGINT)}\n                for sig in previous: signal.signal(sig,interrupt)\n                try:\n                    process.wait(timeout=remaining)\n                except subprocess.TimeoutExpired:\n                    timed=True;kill_group();process.wait()\n                except BaseException:\n                    kill_group();process.wait();raise\n                finally:\n                    rc=process.returncode\n                    output.flush()\n        except BaseException as error:\n            failure=type(error).__name__+\": \"+str(error)\n        finally:\n            kill_group()\n            if process is not None: process.wait();rc=process.returncode\n            for sig,handler in previous.items(): signal.signal(sig,handler)\n        raw=log.read_text(errors=\"replace\") if log.exists() else \"\"\n        warning=bool(re.search(r\"(?im)\\bwarning\\s*:|declaration uses ['\\\"]sorry\",raw))\n        after_source=None;after_object=None\n        try:\n            self.require_integrity()\n            after_source=self.sources();after_object=self.objects()\n            assert after_source==before_source\n            for other in EXPECTED_MODULES:\n                if kind!=\"compile\" or other!=module:\n                    assert after_object[other]==before_object[other], \"object changed outside its single compile stage\"\n            if kind==\"compile\":\n                assert after_object[module] is not None\n            else:\n                assert after_object==before_object, \"same-object replay/audit changed an object\"\n        except BaseException as error:\n            failure=(failure+\"; \" if failure else \"\")+\"integrity: \"+type(error).__name__+\": \"+str(error)\n        passed=rc==0 and not timed and not interrupted and failure is None and not warning\n        receipt={\"status\":\"PASS\" if passed else \"FAILED\",\"module\":module,\"kind\":kind,\n            \"command\":command,\"cwd\":str(CONTEXT),\"environment\":self.env,\"returncode\":rc,\n            \"timed_out\":timed,\"interrupted\":interrupted,\"failure\":failure,\"warning_seen\":warning,\n            \"elapsed_seconds\":time.monotonic()-t,\"aggregate_wall_seconds\":time.monotonic()-self.started,\n            \"source_hashes_before\":before_source,\"source_hashes_after\":after_source,\n            \"object_hashes_before\":before_object,\"object_hashes_after\":after_object,\n            \"dependency_context_sha256\":digest(EVIDENCE/\"dependency-context.json\"),\n            \"direct_dependency_bindings\":direct,\"log_sha256\":digest(log) if log.exists() else None,\n            \"cpu_affinity\":sorted(os.sched_getaffinity(0)),\"address_space_limit_bytes\":CAP}\n        record(\"stages/\"+name+\".json\",receipt)\n        self.receipts.append({\"name\":name,\"sha256\":digest(EVIDENCE/\"stages\"/(name+\".json\")),\"status\":receipt[\"status\"]})\n        print(raw,flush=True)\n        print(\"R95_HEAD117_STAGE \"+json.dumps({\"name\":name,**receipt}),flush=True)\n        assert passed, name+\" failed; actual evidence retained\"\n        if kind==\"compile\":\n            self.produced[module]=after_object[module]\n        return raw\n\n    def execute(self):\n        for index,target in enumerate(self.scope[\"targets\"],1):\n            compiled=self.stage(index,\"compile\",target)\n            compile_axioms=observed_axioms(compiled)\n            assert set(compile_axioms)==set(target[\"endpoints\"])\n            self.stage(index,\"replay\",target)\n            audited=self.stage(index,\"audit\",target)\n            audit_axioms=observed_axioms(audited)\n            assert set(audit_axioms)==set(target[\"endpoints\"])\n            assert audit_axioms==compile_axioms\n            module=target[\"module\"]\n            self.require_integrity()\n            accepted={\"status\":\"STANDALONE_ACCEPTED_MODULE\",\"module\":module,\n                \"source_commit\":git(\"rev-parse\",\"HEAD\").decode().strip(),\n                \"original_source_packet_commit\":self.scope[\"source_commit\"],\n                \"source_sha256\":target[\"source_sha256\"],\"source_bytes\":target[\"source_bytes\"],\n                \"object\":self.produced[module],\"trace\":None,\"canonical_replay_key\":None,\n                \"endpoints\":target[\"endpoints\"],\"explicit_imported_types\":len(target[\"endpoints\"]),\n                \"observed_axioms\":audit_axioms,\"stage_receipts\":self.receipts[-3:],\n                \"dependency_context_sha256\":digest(EVIDENCE/\"dependency-context.json\"),\n                \"checker\":self.bound[\"toolchain\"][\"checker\"],\n                \"old_module_builds\":0,\"old_module_replays\":0,\"old_mathematical_credit\":0,\n                \"canonical_verifier_invoked\":False,\"ledger_written\":False}\n            record(\"accepted-modules/\"+module+\".json\",accepted)\n            self.accepted[module]=accepted\n            print(\"R95_HEAD117_MODULE_ACCEPTED \"+json.dumps(accepted),flush=True)\n        self.require_integrity()\n        assert len(self.receipts)==15 and len(self.accepted)==5\n        assert set(self.accepted)==set(EXPECTED_MODULES)\n        assert [e for t in self.scope[\"targets\"] for e in t[\"endpoints\"]]==EXPECTED_ENDPOINTS\n        preflight()\n        record(\"accepted-targets.json\",{\"status\":\"STANDALONE_ACCEPTED_ALL_TARGETS\",\n            \"mode\":\"standalone-strict-compile-official-same-object-replay-expanded-type-and-axiom-audit\",\n            \"source_commit\":git(\"rev-parse\",\"HEAD\").decode().strip(),\n            \"original_source_packet_commit\":self.scope[\"source_commit\"],\n            \"modules\":self.accepted,\"endpoint_count\":5,\"explicit_imported_types\":5,\n            \"strict_compilations\":5,\"official_same_object_replays\":5,\"native_processes\":15,\n            \"old_source_object_files_unchanged\":12,\"old_module_builds\":0,\"old_module_replays\":0,\n            \"old_mathematical_credit\":0,\"new_tool_builds\":0,\"canonical_verifier_invoked\":False,\n            \"canonical_replay_ledger_used\":False,\"new_trace_files\":0,\"new_ledger_entries\":0,\n            \"scope_sha256\":digest(SCOPE),\"dependency_context_sha256\":digest(EVIDENCE/\"dependency-context.json\"),\n            \"aggregate_wall_seconds\":time.monotonic()-self.started})\n\ndef execute():\n    scope=preflight()\n    native_limits()\n    record(\"native-attempt-started.json\",{\"head\":git(\"rev-parse\",\"HEAD\").decode().strip(),\n        \"started_at_epoch\":time.time(),\"scope_sha256\":digest(SCOPE),\"mode\":\"standalone\"})\n    gate=NativeGate(scope)\n    status=\"FAILED\"\n    try:\n        gate.execute()\n        status=\"STANDALONE_ACCEPTED_ALL_TARGETS\"\n    finally:\n        record(\"native-attempt-result.json\",{\"status\":status,\"receipts\":gate.receipts,\n            \"completed_modules\":list(gate.accepted),\"produced_objects\":gate.produced,\n            \"native_stage_count\":len(gate.receipts),\"mode\":\"standalone\",\n            \"aggregate_wall_seconds\":time.monotonic()-gate.started})\n\ndef collect():\n    scope=load_scope(armed=False)\n    EVIDENCE.mkdir(parents=True,exist_ok=True)\n    for target in scope[\"targets\"]:\n        for role in (\"source\",\"audit\"):\n            path=ROOT/target[role+\"_path\"]\n            if path.is_file():\n                put(EVIDENCE/\"original-target-inputs\"/target[\"module\"]/(role+\".lean.txt\"),path.read_bytes())\n        for suffix in (\".lean\",\".olean\",\".ilean\",\".trace\"):\n            rel=module_path(target[\"module\"],suffix)\n            path=CONTEXT/rel\n            if path.is_file(): put(EVIDENCE/\"actual-target-files\"/rel,path.read_bytes())\n    for index in range(1,6):\n        path=CONTEXT/(\"ImportedAudit\"+str(index)+\".lean\")\n        if path.is_file(): put(EVIDENCE/\"actual-imported-audits\"/(path.name+\".txt\"),path.read_bytes())\n    for name in CONTROL_FILES:\n        path=HERE/name\n        if path.is_file(): put(EVIDENCE/\"controls\"/name,path.read_bytes())\n    if CONTEXT.is_dir():\n        record(\"actual-context-inventory.json\",{\n            \"files\":{str(p.relative_to(CONTEXT)):file_binding(p) for p in sorted(CONTEXT.rglob(\"*\")) if p.is_file()},\n            \"context_artifact_name\":\"serotine95-affine-nine-consumers-context-\"+os.environ.get(\"GITHUB_RUN_ID\",\"unknown\")+\"-\"+os.environ.get(\"GITHUB_RUN_ATTEMPT\",\"unknown\"),\n            \"original_dependency_native_calls\":0})\n    for name in (\"runtime_manifest.json\",):\n        path=WORK/name\n        if path.is_file(): put(EVIDENCE/\"actual-provider-files\"/name,path.read_bytes())\n    for name in (\"r95-affine-nine-consumers-preflight.log\",\"r95-affine-nine-consumers-preparation.log\",\"r95-affine-nine-consumers-native.log\"):\n        path=TEMP/name\n        if path.is_file(): put(EVIDENCE/\"workflow-logs\"/name,path.read_bytes())\n    current={\"source_commit\":git(\"rev-parse\",\"HEAD\").decode().strip(),\n        \"github_run_id\":os.environ.get(\"GITHUB_RUN_ID\"),\"github_run_attempt\":os.environ.get(\"GITHUB_RUN_ATTEMPT\"),\n        \"github_job\":os.environ.get(\"GITHUB_JOB\"),\"mode\":\"standalone\",\n        \"full_cohort_acceptance_present\":(EVIDENCE/\"accepted-targets.json\").is_file(),\n        \"canonical_verifier_invoked\":False,\"canonical_ledger_written\":False}\n    record(\"actual-run-identity.json\",current)\n    files={str(p.relative_to(EVIDENCE)):file_binding(p) for p in sorted(EVIDENCE.rglob(\"*\"))\n           if p.is_file() and p!=EVIDENCE/\"artifact-bindings.json\"}\n    record(\"artifact-bindings.json\",{\"head\":current[\"source_commit\"],\"base\":scope.get(\"activation_base\"),\n        \"mode\":\"standalone\",\"files\":files})\n    bundle=TEMP/\"r95-affine-nine-consumers-evidence.tar.gz\"\n    with tarfile.open(bundle,\"w:gz\") as tar:\n        for path in sorted(EVIDENCE.rglob(\"*\")):\n            if path.is_file(): tar.add(path,arcname=str(path.relative_to(EVIDENCE)),recursive=False)\n    raw=bundle.read_bytes()\n    print(\"R95_HEAD117_BUNDLE \"+json.dumps({\"bytes\":len(raw),\"sha256\":sha(raw),\"mode\":\"standalone\"}),flush=True)\n\ndef main():\n    assert len(sys.argv)==2\n    command=sys.argv[1]\n    commands={\"preflight\":preflight,\"prepare\":prepare,\"execute\":execute,\"collect\":collect}\n    assert command in commands\n    try:\n        commands[command]()\n    except BaseException as error:\n        if command!=\"collect\":\n            record(\"phase-\"+command+\"-failure.json\",{\"status\":\"FAILED\",\"phase\":command,\n                \"type\":type(error).__name__,\"message\":str(error),\"epoch\":time.time(),\n                \"source_commit\":git(\"rev-parse\",\"HEAD\").decode().strip(),\n                \"canonical_verifier_invoked\":False})\n        raise\n\nif __name__==\"__main__\":\n    main()\n",
+    "workflow": "name: Verify Serotine95 five new affine consumers with five complete endpoints\non:\n  push:\n    branches: [research/serotine95-affine-nine-consumers-r1-native-20261224]\npermissions:\n  contents: read\n  actions: read\nconcurrency:\n  group: p196-serotine95-affine-nine-consumers\n  cancel-in-progress: false\njobs:\n  standalone:\n    runs-on: ubuntu-latest\n    timeout-minutes: 40\n    env:\n      LEAN_NUM_THREADS: \"1\"\n      KERNEL_REPLAY_JOBS: \"1\"\n      KERNEL_REPLAY_BATCH_SIZE: \"1\"\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 2\n      - name: Check five reviewed modules, five endpoints and six original imports\n        run: |\n          set -o pipefail\n          python3 -u research/checkpoints/serotine95-affine-nine-consumers-native-gate/prepare_affine_nine_consumers_gate.py preflight 2>&1 | tee \"$RUNNER_TEMP/r95-affine-nine-consumers-preflight.log\"\n      - name: Restore six accepted original modules and original official runtime\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: |\n          set -o pipefail\n          python3 -u research/checkpoints/serotine95-affine-nine-consumers-native-gate/prepare_affine_nine_consumers_gate.py prepare 2>&1 | tee \"$RUNNER_TEMP/r95-affine-nine-consumers-preparation.log\"\n      - name: Five strict compiles, official same-object replays and five-type imported audits\n        run: |\n          set -o pipefail\n          ulimit -v 8388608\n          ulimit -s 65536\n          ulimit -t 1200\n          R95_CPU=\"$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')\"\n          taskset -c \"$R95_CPU\" timeout --signal=TERM --kill-after=10s 1200 python3 -u research/checkpoints/serotine95-affine-nine-consumers-native-gate/prepare_affine_nine_consumers_gate.py execute 2>&1 | tee \"$RUNNER_TEMP/r95-affine-nine-consumers-native.log\"\n      - name: Preserve actual receipts, sources, objects, and failures\n        if: always()\n        run: python3 -u research/checkpoints/serotine95-affine-nine-consumers-native-gate/prepare_affine_nine_consumers_gate.py collect\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with:\n          name: serotine95-affine-nine-consumers-evidence-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/r95-affine-nine-consumers-evidence\n          include-hidden-files: true\n          if-no-files-found: error\n          retention-days: 90\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with:\n          name: serotine95-affine-nine-consumers-context-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/r95-affine-nine-consumers-work/context\n          include-hidden-files: true\n          if-no-files-found: warn\n          retention-days: 90\n\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with:\n          name: serotine95-affine-nine-consumers-bundle-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/r95-affine-nine-consumers-evidence.tar.gz\n          include-hidden-files: true\n          if-no-files-found: error\n          retention-days: 90\n",
+    "frozen_scope": {
+      "schema": "p196-r95-affine-nine-consumers-fixed-five-scope-v1",
+      "status": "FROZEN",
+      "source_commit": "c03a5bf5af0ea5adebbd7e3604bb07bbb1d8a7e9",
+      "activation_base": "c0968c4bfdf9c742eb94dcd6b334eae83e0b1275",
+      "activation_branch": "research/serotine95-affine-nine-consumers-r1-native-20261224",
+      "source_api_review": "SOURCE_API_PASS_NATIVE_PENDING",
+      "root_control_review": {
+        "commit": "c0968c4bfdf9c742eb94dcd6b334eae83e0b1275",
+        "path": "research/checkpoints/serotine95-five-reordered-propositional-control-review/COMBINED_REVIEW.json",
+        "bytes": 75696,
+        "sha256": "ddcc4686f30f3e3f216434f65acbe7508fc3aa1a5a1028032319c10addb5e02a",
+        "git_blob": "0fb2f3c5f857c1ca7d0193618e092723af1b9ccd"
+      },
+      "independent_control_review": {
+        "commit": "c0968c4bfdf9c742eb94dcd6b334eae83e0b1275",
+        "path": "research/checkpoints/serotine126-five-propositional-reorder-independent-control-review/COMBINED_REVIEW.json",
+        "bytes": 178581,
+        "sha256": "d3144ad32bf88e5b0dbd0426a4df04ac4c7cf5cbb685ec1b6049bcc4d7dc1695",
+        "git_blob": "886d8696baa96200d1882a61e18257b14c201121"
+      },
+      "mode": "standalone-strict-compile-official-same-object-replay-expanded-type-and-axiom-audit",
+      "targets": [
+        {
+          "module": "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock",
+          "endpoints": [
+            "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock.actual196_width_four_positive_clock"
+          ],
+          "source_origin_commit": "f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+          "source_origin_path": "research/checkpoints/serotine134-actual-width-positive-clock/sources/Actual196WidthPositiveClock.lean.txt",
+          "source_path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/Actual196WidthPositiveClock.lean.txt",
+          "source_bytes": 791,
+          "source_sha256": "b101b32c6682ba1e3cc31b4fbbafc97e28e6c3ec935b3e859526b724c845685b",
+          "source_git_blob": "5d10cb58710c06d3e958afd269e8299f38ab3986",
+          "audit_origin_commit": "f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+          "audit_origin_path": "research/checkpoints/serotine134-actual-width-positive-clock/sources/ImportedAudit.lean.txt",
+          "audit_path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/ImportedAudit1.lean.txt",
+          "audit_bytes": 523,
+          "audit_sha256": "e45537b7a3f32587407701e7216b33fbbbb20672a03742667f1c3f2c8bc7dca0",
+          "audit_git_blob": "e624d5ef36ce5267eef6b6604e67fe1f137b6e9a",
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "source_axiom_commands": [
+            "actual196_width_four_positive_clock"
+          ],
+          "audit_axiom_commands": [
+            "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock.actual196_width_four_positive_clock"
+          ],
+          "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock",
+          "source_axiom_resolved_endpoints": [
+            "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock.actual196_width_four_positive_clock"
+          ],
+          "explicit_imported_types": 1,
+          "original_source_review": {
+            "commit": "72a354a33d687c351fddf8b6e0e2278faa40398c",
+            "path": "research/checkpoints/serotine95-actual-width-positive-clock-independent-review/COMBINED_REVIEW.json",
+            "bytes": 17766,
+            "sha256": "5a176e3a642874e7a7cb647109c4eb8aa883b2e508ff79c1b71332aca8424aed",
+            "git_blob": "6ce5f016787e456115c23b85caad0ac96807956d",
+            "local_file": "reviews/Actual196WidthPositiveClock.COMBINED_REVIEW.json"
+          },
+          "source_or_audit_edited": false
+        },
+        {
+          "module": "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction",
+          "endpoints": [
+            "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction.actual196_two_sixteen_eleven_impossible"
+          ],
+          "source_origin_commit": "6b54c6adc04c330e812463535d5f5795e2fa0c9d",
+          "source_origin_path": "research/checkpoints/serotine126-two-sixteen-eleven-obstruction/sources/TwoSixteenElevenObstruction.lean.txt",
+          "source_path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/TwoSixteenElevenObstruction.lean.txt",
+          "source_bytes": 7477,
+          "source_sha256": "b539cc10055c9e8ae04d67e6c6fae625f23394c0003a5e202d8b0e57c5286c5f",
+          "source_git_blob": "5e1d473661019b0d720c201dce357e849b1f18e6",
+          "audit_origin_commit": "6b54c6adc04c330e812463535d5f5795e2fa0c9d",
+          "audit_origin_path": "research/checkpoints/serotine126-two-sixteen-eleven-obstruction/sources/ImportedAudit.lean.txt",
+          "audit_path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/ImportedAudit2.lean.txt",
+          "audit_bytes": 638,
+          "audit_sha256": "1a20060d3a4305b8bb351d58828e5d79ccb4c9c1fb7f913001d12c756076c756",
+          "audit_git_blob": "2b9a5848336bd8bc5c6db998c3b0d7f78a854e24",
+          "imports": [
+            "P196.Foundations.LychrelDigitSums",
+            "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal"
+          ],
+          "source_axiom_commands": [
+            "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction.actual196_two_sixteen_eleven_impossible"
+          ],
+          "audit_axiom_commands": [
+            "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction.actual196_two_sixteen_eleven_impossible"
+          ],
+          "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction",
+          "source_axiom_resolved_endpoints": [
+            "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction.actual196_two_sixteen_eleven_impossible"
+          ],
+          "explicit_imported_types": 1,
+          "original_source_review": {
+            "commit": "95921b4fe28b6299053ad8c4275c62b2e3db1e80",
+            "path": "research/checkpoints/serotine95-two-sixteen-eleven-audit-scope-independent-review/COMBINED_REVIEW.json",
+            "bytes": 22985,
+            "sha256": "ffc7c67f3e5250dae6bd387e7747d2feb6455ae02b6586bf76eef7009c96f7fb",
+            "git_blob": "aec3248c4b5ab2d007ad0a04b8cc5843a26752f3",
+            "local_file": "reviews/TwoSixteenElevenObstruction.COMBINED_REVIEW.json"
+          },
+          "source_or_audit_edited": false
+        },
+        {
+          "module": "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile",
+          "endpoints": [
+            "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile.actual196_eleven_three_nine_incoming_profile"
+          ],
+          "source_origin_commit": "a87b2dac7fb5a76578b00ad4d8c4eab2a7675894",
+          "source_origin_path": "research/checkpoints/serotine126-eleven-three-nine-incoming/sources/ElevenThreeNineIncomingProfile.lean.txt",
+          "source_path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/ElevenThreeNineIncomingProfile.lean.txt",
+          "source_bytes": 9027,
+          "source_sha256": "86324e6972523d34c6f97d238cdaab791b986f0e7a9fe077d5cd7474dbb74771",
+          "source_git_blob": "9e94377b63ff5996428791eaa729c383a7f21692",
+          "audit_origin_commit": "a87b2dac7fb5a76578b00ad4d8c4eab2a7675894",
+          "audit_origin_path": "research/checkpoints/serotine126-eleven-three-nine-incoming/sources/ImportedAudit.lean.txt",
+          "audit_path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/ImportedAudit3.lean.txt",
+          "audit_bytes": 1279,
+          "audit_sha256": "0792fd63b4d7e0df78ac6de85a0d1497d8d74f57c991cb55a9c5e98920e3b158",
+          "audit_git_blob": "0cc15a534b31ddedc429bfddbaea3dea59996e34",
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "source_axiom_commands": [
+            "actual196_eleven_three_nine_incoming_profile"
+          ],
+          "audit_axiom_commands": [
+            "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile.actual196_eleven_three_nine_incoming_profile"
+          ],
+          "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile",
+          "source_axiom_resolved_endpoints": [
+            "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile.actual196_eleven_three_nine_incoming_profile"
+          ],
+          "explicit_imported_types": 1,
+          "original_source_review": {
+            "commit": "0cea5c7a9eb0ff069f7fda4d79d82848f09f04a3",
+            "path": "research/checkpoints/serotine134-eleven-three-nine-audit-scope-independent-review/COMBINED_REVIEW.json",
+            "bytes": 54221,
+            "sha256": "259b5eddf1fe231d6cd6db234b6bea6907e489ff2fd2d8c62454b65e6dcbc289",
+            "git_blob": "1e85fc264acfe4777ba690169d88fc2d856453c1",
+            "local_file": "reviews/ElevenThreeNineIncomingProfile.COMBINED_REVIEW.json"
+          },
+          "source_or_audit_edited": false
+        },
+        {
+          "module": "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile",
+          "endpoints": [
+            "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile.actual196_two_five_upper_even_incoming_profile"
+          ],
+          "source_origin_commit": "84af5329357bcefa8e71d78747aa441cb09a8307",
+          "source_origin_path": "research/checkpoints/serotine134-two-five-upper-even-incoming/sources/TwoFiveUpperEvenIncomingProfile.lean.txt",
+          "source_path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/TwoFiveUpperEvenIncomingProfile.lean.txt",
+          "source_bytes": 21194,
+          "source_sha256": "002d3440624bc7c6cc40f6401dd2cd4e57262d472fa566a876a3a6624b83a7d4",
+          "source_git_blob": "afa5ace84e6a829a91ca471a4ebb52896ddaec96",
+          "audit_origin_commit": "84af5329357bcefa8e71d78747aa441cb09a8307",
+          "audit_origin_path": "research/checkpoints/serotine134-two-five-upper-even-incoming/sources/ImportedAudit.lean.txt",
+          "audit_path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/ImportedAudit4.lean.txt",
+          "audit_bytes": 3294,
+          "audit_sha256": "96780f0198b84ddf34f8c6e73d8a0c6d654db556fb9a68010a7769f7a50818b2",
+          "audit_git_blob": "c9a0f35fccad4cdd516d02a8d963ef3516508ece",
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "source_axiom_commands": [
+            "actual196_two_five_upper_even_incoming_profile"
+          ],
+          "audit_axiom_commands": [
+            "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile.actual196_two_five_upper_even_incoming_profile"
+          ],
+          "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile",
+          "source_axiom_resolved_endpoints": [
+            "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile.actual196_two_five_upper_even_incoming_profile"
+          ],
+          "explicit_imported_types": 1,
+          "original_source_review": {
+            "commit": "9508e87637613b29f288dd4d7ebf3e57a05ca305",
+            "path": "research/checkpoints/serotine95-two-five-upper-even-independent-review/COMBINED_REVIEW.json",
+            "bytes": 38979,
+            "sha256": "487989e5f066d6dfb094c99ac10594cc5721beeafe3c770b40bbb2e7afd9a31d",
+            "git_blob": "d21837902a19347eb5a975cdc6f364ea0a0812ce",
+            "local_file": "reviews/TwoFiveUpperEvenIncomingProfile.COMBINED_REVIEW.json"
+          },
+          "source_or_audit_edited": false
+        },
+        {
+          "module": "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile",
+          "endpoints": [
+            "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile.actual196_four_eleven_even_third_incoming_profile"
+          ],
+          "source_origin_commit": "bbad34dfec19bf87b4f8af99692924d4365a01be",
+          "source_origin_path": "research/checkpoints/serotine95-four-eleven-even-third-propositional-repair/sources/FourElevenEvenThirdIncomingProfile.lean.txt",
+          "source_path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/FourElevenEvenThirdIncomingProfile.lean.txt",
+          "source_bytes": 20206,
+          "source_sha256": "93aebe528f318812e7c0e8c7f21b63f18c57f6a192c686a5c44cbe895df9478e",
+          "source_git_blob": "828e9fb5ee21998275a335104e5cc8938cf278d8",
+          "audit_origin_commit": "bbad34dfec19bf87b4f8af99692924d4365a01be",
+          "audit_origin_path": "research/checkpoints/serotine95-four-eleven-even-third-propositional-repair/sources/ImportedAudit.lean.txt",
+          "audit_path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/ImportedAudit5.lean.txt",
+          "audit_bytes": 3465,
+          "audit_sha256": "8482198719cdc604649a5e90fca459287f7e2be6affd2a2ad80dee34068c2a81",
+          "audit_git_blob": "c3ec913f781262975aee59c6d45ff577f34aa550",
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "source_axiom_commands": [
+            "actual196_four_eleven_even_third_incoming_profile"
+          ],
+          "audit_axiom_commands": [
+            "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile.actual196_four_eleven_even_third_incoming_profile"
+          ],
+          "source_axiom_namespace": "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile",
+          "source_axiom_resolved_endpoints": [
+            "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile.actual196_four_eleven_even_third_incoming_profile"
+          ],
+          "explicit_imported_types": 1,
+          "original_source_review": {
+            "commit": "f788f1ac111a638a1aabd79133e17a188bc20073",
+            "path": "research/checkpoints/serotine134-four-eleven-even-third-propositional-independent-review/COMBINED_REVIEW.json",
+            "bytes": 45211,
+            "sha256": "0fd2e97ef25a9670f90c24a9b916e16b12387285610efcfc1fc6d8b7ffd66ef5",
+            "git_blob": "d9006ece35c873b95ff85085d78e3123a8dfd42d",
+            "local_file": "reviews/FourElevenEvenThirdIncomingProfile.COMBINED_REVIEW.json"
+          },
+          "source_or_audit_edited": false
+        }
+      ],
+      "new_module_count": 5,
+      "new_endpoint_count": 5,
+      "old_module_count": 6,
+      "new_native_stages": 15,
+      "old_builds": 0,
+      "old_replays": 0,
+      "new_tool_builds": 0,
+      "new_trace_files": 0,
+      "new_ledger_entries": 0,
+      "canonical_verifier_invoked": false,
+      "pending119_dependencies": [],
+      "target_sources_unchanged": true,
+      "authentic_original_receipt_binding": true
+    },
+    "project": {
+      "schema": "p196-r95-affine-nine-consumers-project-closure-v1",
+      "status": "REVIEWED_SOURCES_AND_SIX_ORIGINAL_IMPORTS_BOUND_NATIVE_PENDING",
+      "old_module_count": 6,
+      "new_module_count": 5,
+      "new_endpoint_count": 5,
+      "new_native_stages": 15,
+      "old_modules": [
+        {
+          "module": "P196.Foundations.LychrelDigitSums",
+          "imports": [
+            "Std"
+          ],
+          "object_bytes": 13922984,
+          "object_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+          "original_trace_sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea",
+          "provenance": "Existing original92 archive 和 original Foundation receipt/key; only Foundation source/object is selected from that archive.",
+          "source_bytes": 218799,
+          "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+          "canonical_replay_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+          "status": "EXISTING_ORIGINAL_ACCEPTED_CONTEXT",
+          "new_native_calls": 0
+        },
+        {
+          "module": "P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary",
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "source_bytes": 4946,
+          "source_sha256": "4e06c9a4c124b9d02cd229740cb0ada4c3b9f8f57548b5004754e4ecbe5724b1",
+          "object_bytes": 364648,
+          "object_sha256": "402d712d3aad4bda63c12d561de637c77b34454b4a38b80392608b2d4b3d9853",
+          "status": "EXISTING_ORIGINAL_ACCEPTED_CONTEXT",
+          "provenance": "Previously completed genuine byte intake and original compile/replay/full-audit receipts; immutable stored member restoration only.",
+          "carrier": {
+            "commit": "1fc6e8a822b0fe1be0b8de2263d8443eb2dec75c",
+            "prefix": "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51844442989-1/original-byte-carrier"
+          },
+          "intake_review": {
+            "commit": "75f80e16dc7321add4546049c7dbf666fce9ce21",
+            "path": "research/checkpoints/serotine95-head312-fourth-incoming4-gate/original-boundary-forward17-finite1-intake-review.json",
+            "bytes": 51678,
+            "sha256": "ede9cd7abe09e6a0e56f15160dc0ef686c620c31d458c359c171afc25226c545",
+            "git_blob": "999dd4f4bebff52dfd9517ed10571a9dc4d2a767",
+            "local_file": "original-members/boundary/INTAKE_REVIEW.json"
+          },
+          "trace": null,
+          "canonical_replay_key": null,
+          "new_native_calls": 0
+        },
+        {
+          "module": "P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage",
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "source_bytes": 11163,
+          "source_sha256": "c85323a84fae0f427df945076e95668e55901bbdb740be9a461bba86b924ac96",
+          "object_bytes": 590160,
+          "object_sha256": "25c3961e82497f261ff32e3714eccd6870bb5a03f2cd77d8f65ab8bbea606a62",
+          "status": "EXISTING_ORIGINAL_ACCEPTED_CONTEXT",
+          "provenance": "Previously completed genuine byte intake and original compile/replay/full-audit receipts; immutable stored member restoration only.",
+          "carrier": {
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "prefix": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier"
+          },
+          "intake_review": {
+            "commit": "8c471c131e596787ab9340c0d8e310776455409e",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/transport-outer-one-original/intake_result/INTAKE_REVIEW.json",
+            "bytes": 81486,
+            "sha256": "01bef9a6a7d4e222549f84fda1df929af0fecb8a39a7042b38eabbb4d3b25e84",
+            "git_blob": "ef32dc2122b422a77f559be0138a68bac221b350",
+            "local_file": "original-members/outer/INTAKE_REVIEW.json"
+          },
+          "trace": null,
+          "canonical_replay_key": null,
+          "new_native_calls": 0
+        },
+        {
+          "module": "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal",
+          "imports": [
+            "P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage"
+          ],
+          "source_bytes": 3700,
+          "source_sha256": "e66e4e7a630bc1c04b75a97d46e5d2015cda7763109ef114f685743d0bd9a699",
+          "object_bytes": 133256,
+          "object_sha256": "aa92855fcc6c9edbcefa2694396ba6b89add412703854735ba6e8d44a744fe13",
+          "status": "EXISTING_ORIGINAL_ACCEPTED_CONTEXT",
+          "provenance": "Previously completed genuine byte intake and original compile/replay/full-audit receipts; immutable stored member restoration only.",
+          "carrier": {
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "prefix": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier"
+          },
+          "intake_review": {
+            "commit": "8c471c131e596787ab9340c0d8e310776455409e",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/transport-outer-one-original/intake_result/INTAKE_REVIEW.json",
+            "bytes": 81486,
+            "sha256": "01bef9a6a7d4e222549f84fda1df929af0fecb8a39a7042b38eabbb4d3b25e84",
+            "git_blob": "ef32dc2122b422a77f559be0138a68bac221b350",
+            "local_file": "original-members/outer/INTAKE_REVIEW.json"
+          },
+          "trace": null,
+          "canonical_replay_key": null,
+          "new_native_calls": 0
+        },
+        {
+          "module": "P196.Actual196NongrowthAdjacency.ReturnedNineFourteenIncomingProfile",
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "source_bytes": 17437,
+          "source_sha256": "e58ce03fdf138956d33bbbb2b566eb2a5d787387949e7b0cc6f998d23ed8b62c",
+          "object_bytes": 1487472,
+          "object_sha256": "655d9c4f5c4d5dfd6edd13c7cd5e2e5363be98295dfd1f6afcb6c364d8fa225a",
+          "status": "EXISTING_ORIGINAL_ACCEPTED_CONTEXT",
+          "provenance": "Previously completed genuine byte intake and original compile/replay/full-audit receipts; immutable stored member restoration only.",
+          "carrier": {
+            "commit": "0e487f46347f9743d63b04dfa5568b0aeed3712f",
+            "prefix": "research/checkpoints/serotine95-deeper-nine-fourteen-native-gate/evidence/run-51924611049-1/original-byte-carrier"
+          },
+          "intake_review": {
+            "commit": "2b93877fbe07cf504a511ef09f094dee62d672c3",
+            "path": "research/checkpoints/serotine95-deeper-nine-fourteen-native-gate/transport-v141-original/intake_results/INTAKE_REVIEW.json",
+            "bytes": 92881,
+            "sha256": "de59d6c4a0fc9c8b0bcc1d37282f2fdcab12b6e534dd753a831e041a797b95f3",
+            "git_blob": "b02d54ca03fd174d415a37dd5a58148f02a57339",
+            "local_file": "original-members/returned/INTAKE_REVIEW.json"
+          },
+          "trace": null,
+          "canonical_replay_key": null,
+          "new_native_calls": 0
+        },
+        {
+          "module": "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile",
+          "imports": [
+            "P196.Foundations.LychrelDigitSums",
+            "P196.Actual196NongrowthAdjacency.ReturnedNineFourteenIncomingProfile"
+          ],
+          "source_bytes": 23451,
+          "source_sha256": "0d1ff5715c3b430d768df201d792bf209168f5fdd10e9a82e0df29fbc63453ef",
+          "object_bytes": 2243912,
+          "object_sha256": "4376289a0e18ae89c58cee3fbad275356301737885e1f8baf788f3c1f2f9a273",
+          "status": "EXISTING_ORIGINAL_ACCEPTED_CONTEXT",
+          "provenance": "Actual 739-check saved-byte intake and three original PASS receipts; the original cohort failed on its second module. Restore this one accepted module only.",
+          "carrier": {
+            "commit": "a6ba29137887546c808cbf3a32438a953c84978c",
+            "prefix": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51948507121-1/original-byte-carrier"
+          },
+          "intake_review": {
+            "commit": "fa6773b24ef4ad44223c7feafdf7c65daa1f6dac",
+            "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/transport-nine-fourteen-original/intake_result/INTAKE_REVIEW.json",
+            "bytes": 128339,
+            "sha256": "8a0377139531a6d217596def5580319a56fa237b967759e9a86504d240f3da01",
+            "git_blob": "73ef0a74067da0dd111d7b5fa205548a8b5271fa",
+            "local_file": "original-members/nine-fourteen/INTAKE_REVIEW.json"
+          },
+          "ready_descriptor": {
+            "commit": "81b04b6177610ace5174097e2e370919d8f29111",
+            "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/transport-nine-fourteen-original/intake_result/RESTORATION_DESCRIPTOR.json",
+            "bytes": 17622,
+            "sha256": "7355b2a7a526c5e2f1e7142b398b2618a9b98e0f3e56fb059d6e34494d2f9ac7",
+            "git_blob": "e6eb701ecbbafd0f712cc14c6c5eca4a8d416de2",
+            "local_file": "original-members/nine-fourteen/RESTORATION_DESCRIPTOR.json"
+          },
+          "trace": null,
+          "canonical_replay_key": null,
+          "new_native_calls": 0
+        }
+      ],
+      "new_modules": [
+        {
+          "module": "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock",
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "endpoints": [
+            "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock.actual196_width_four_positive_clock"
+          ]
+        },
+        {
+          "module": "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction",
+          "i

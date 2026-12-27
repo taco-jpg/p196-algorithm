@@ -1,0 +1,12 @@
+import fs from "node:fs";
+const read=p=>fs.readFileSync(new URL(p,import.meta.url),"utf8");
+const H=new Function(read("hash_factory.js")+";return makeHash;")()(read("streaming_digests.js"),read("hash_text.js"));
+const L=new Function(read("declarations.js")+";return {declarations,auditExamples,explicitArguments};")();
+const PY=new Function(read("python_regions.js")+";return pythonRegions;")();
+const M=JSON.parse(read("INPUTS_MANIFEST.json"));
+const parts=M.parts.map(p=>{const s=read(p.path);if(JSON.stringify(H(s))!==JSON.stringify({bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}))throw Error(p.path+" pin mismatch");return s;});
+const text=parts.join("");if(JSON.stringify(H(text))!==JSON.stringify(M.concatenated))throw Error("Combined input mismatch");
+const R=new Function(read("root_control_review.js")+";return rootSixteenControlReview;")()(JSON.parse(text),H,L,PY);
+const saved=JSON.parse(read("CONTROL_REVIEW.json"));for(const k of Object.keys(R))if(JSON.stringify(R[k])!==JSON.stringify(saved[k]))throw Error("Report field mismatch "+k);
+console.log(JSON.stringify({status:R.status,checks_passed:R.checks_passed,checks_failed:R.checks_failed,blockers:R.blockers}));
+if(R.checks_failed)process.exitCode=1;
