@@ -1,0 +1,7 @@
+# Current declaration39 inactive control approval
+
+Candidate: fb7c9bccb84694fe23f7736259fc9195460e0c2b. The genuine current approval binds 59 restored inputs, one new module, one full endpoint and three stages at current fence 2. All 398 independent DATA checks, the exact 733-record author reproduction and 18 review-schema checks pass. The eight author map seals are bound. No historical suite, controller, project helper, Lean, decoder, original verifier or original endpoint was run.
+
+The approved immutable map contains 4,999 entries and the current code map has 14 entries. The complete current tree has 5,001 leaves. All 78 review input texts were freshly recovered from saved Git after the Cloud replacement. The complete 4,684-leaf reviewed baseline and 4,961-leaf rejected projection candidate are reconstructed by exact Git identities; this does not claim fresh download of every inherited binary.
+
+Run only the DATA wrapper: node REPRODUCE_REVIEW.cjs PACKET REPORT_JSON. It evaluates this review's hash and DATA checker and reads the saved evidence. It does not rerun author or historical suites. Root alone performs live ownership and unused-route checks, finalization, activation, original intake and native admission. The old declaration39 timeout and three resolved preparation defects remain preserved. See the main receipt for role, stale prose, source-history and codec qualifications.
