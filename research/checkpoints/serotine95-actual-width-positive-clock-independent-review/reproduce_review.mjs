@@ -1,0 +1,11 @@
+import {readFile} from "node:fs/promises";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const directory=path.dirname(fileURLToPath(import.meta.url));
+const read=name=>readFile(path.join(directory,name),"utf8");
+const manifestText=await read("REVIEW_INPUTS_MANIFEST.json"),manifest=JSON.parse(manifestText);
+const names=["REVIEW_PROGRAM.json","streaming_digests.js","hash_text.js","declarations.js","source_helpers.js","check_review.js","CHECK_RESULTS.json","MATHEMATICAL_FINDINGS.json","REVIEW_CONTEXT.json","REPORT_EVIDENCE_BINDINGS.json","REPORT_CONTRACT_CHECKS.json","build_report.js","check_report.js","COMBINED_REVIEW.json","INPUT_READBACKS.json","reproduce_review.js","REPRODUCTION.json",...manifest.parts.map(x=>x.path)];
+const files=Object.fromEntries(await Promise.all(names.map(async n=>[n,await read(n)])));files["REVIEW_INPUTS_MANIFEST.json"]=manifestText;
+const run=new Function(files["reproduce_review.js"]+"\nreturn reproduceCompositionSourceReview;")(),r=run(files);
+if(JSON.stringify(r)!==JSON.stringify(JSON.parse(files["REPRODUCTION.json"])))throw Error("saved reproduction differs");
+process.stdout.write(JSON.stringify(r,null,2)+"\n");

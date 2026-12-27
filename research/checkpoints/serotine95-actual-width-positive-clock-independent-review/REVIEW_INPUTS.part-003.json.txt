@@ -1,0 +1,731 @@
+ Canonical n d L)\n    (hr : ∀ i, i < L → columnSum d L i = q i) :\n    wordSum (iterPairs q L t).2 (iterPairs q L t).1 =\n      2 * digitSum (orbit n t) := by\n  obtain ⟨e, he, hrep⟩ := iterPairs_representation n d q L t hc hr\n  calc\n    wordSum (iterPairs q L t).2 (iterPairs q L t).1 =\n        wordSum (columnSum e (iterPairs q L t).1) (iterPairs q L t).1 :=\n      (wordSum_congr _ _ _ hrep).symm\n    _ = 2 * wordSum e (iterPairs q L t).1 := wordSum_columns _ _\n    _ = 2 * digitSum (orbit n t) := by\n      rw [← digitSum_value e _ he.2.1, he.2.2.2]\n\n/-- A bounded mass sharpens the purely combinatorial length estimate. -/\ntheorem length_le_of_mass_zero_runs (q : Nat → Nat) (L M K : Nat)\n    (hm : wordSum q L ≤ M)\n    (hz : ∀ a k, 0 < k → a + k ≤ L →\n      (∀ i, a ≤ i → i < a + k → q i = 0) → k ≤ K) :\n    L ≤ (M + 1) * (K + 1) := by\n  apply Nat.le_trans (length_le_of_zero_runs q L K hz)\n  exact Nat.mul_le_mul_right (K + 1) (by omega)\n\n/-- The already established growth theorem excludes a uniform width\nbound on an exact admissible pair-sum orbit. -/\ntheorem iterPairs_width_unbounded (q : Nat → Nat) (L H : Nat)\n    (ha : Admissible L q) : ∃ t, H < (iterPairs q L t).1 := by\n  refine ⟨4 * H + 5, ?_⟩\n  have hg := DecimalWidthGrowth.width_lower_bound q L (4 * H + 5) ha\n  omega\n\n/-- The last argument is the local zero-run propagation theorem. This\nauxiliary statement isolates the numeric connection and iteration. -/\ntheorem digitSum_unbounded_of_zero_run_propagation\n    (hnext : ∀ (q : Nat → Nat) (L M K : Nat),\n      Admissible L q → wordSum q L ≤ M →\n      (∀ a k, 0 < k → a + k ≤ L →\n        (∀ i, a ≤ i → i < a + k → q i = 0) → k ≤ K) →\n      M + 2 ≤ K →\n      (∀ a k, 0 < k → a + k ≤ nextWidth q L →\n        (∀ i, a ≤ i → i < a + k → nextColumns q L i = 0) → k ≤ K))\n    (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, B < digitSum (orbit n t) := by\n  apply Classical.byContradiction\n  intro hnone\n  have hs : ∀ t, digitSum (orbit n t) ≤ B := by\n    intro t\n    have hnot : ¬ B < digitSum (orbit n t) := by\n      intro hgt\n      exact hnone ⟨t, hgt⟩\n    omega\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  let q := columnSum d L\n  let K := max L (2 * B + 2)\n  let H := (2 * B + 1) * (K + 1)\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n d L hc\n  have hK : 2 * B + 2 ≤ K := Nat.le_max_right _ _\n  have hLK : L ≤ K := Nat.le_max_left _ _\n  have hm : ∀ t, wordSum (iterPairs q L t).2 (iterPairs q L t).1 ≤ 2 * B := by\n    intro t\n    rw [iterPairs_wordSum n d q L t hc (fun _ _ => rfl)]\n    exact Nat.mul_le_mul_left 2 (hs t)\n  have hz : ∀ t a k, 0 < k → a + k ≤ (iterPairs q L t).1 →\n      (∀ i, a ≤ i → i < a + k → (iterPairs q L t).2 i = 0) → k ≤ K := by\n    intro t\n    induction t with\n    | zero =>\n      intro a k _ hlen _\n      change a + k ≤ L at hlen\n      omega\n    | succ t ih =>\n      exact hnext (iterPairs q L t).2 (iterPairs q L t).1 (2 * B) K\n        (iterPairs_admissible q L t ha) (hm t) ih hK\n  have hw : ∀ t, (iterPairs q L t).1 ≤ H := by\n    intro t\n    exact length_le_of_mass_zero_runs (iterPairs q L t).2\n      (iterPairs q L t).1 (2 * B) K (hm t) (hz t)\n  obtain ⟨t, ht⟩ := iterPairs_width_unbounded q L H ha\n  have hb := hw t\n  omega\n\n/-- Every positive decimal reverse-and-add orbit has unbounded ordinary\ndigit sums. This is unconditional and concerns the actual numeric orbit. -/\ntheorem digitSum_unbounded (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, B < digitSum (orbit n t) :=\n  digitSum_unbounded_of_zero_run_propagation DecimalZeroGap.zeroBound_next n hn B\n\n/-- In particular, a positive reverse-and-add orbit cannot have constant\ndigit sum at every time. -/\ntheorem not_constant_digitSum (n : Nat) (hn : 0 < n) :\n    ¬ (∀ t, digitSum (orbit n t) = digitSum n) := by\n  intro hconstant\n  obtain ⟨t, ht⟩ := digitSum_unbounded n hn (digitSum n)\n  rw [hconstant t] at ht\n  omega\n\n#print axioms length_le_of_zero_runs\n#print axioms iterPairs_wordSum\n#print axioms digitSum_unbounded\n#print axioms not_constant_digitSum\n\nend DecimalUnboundedMass\n\n\n/- Source module: MassConsequences.lean -/\n\nnamespace DecimalUnboundedMass\n\nopen DecimalMass DecimalDigits Lychrel196\n\n/-- The digit sums exceed any bound arbitrarily late in every positive\nordinary decimal reverse-and-add orbit. -/\ntheorem digitSum_unbounded_after (n : Nat) (hn : 0 < n) (B start : Nat) :\n    ∃ t, start ≤ t ∧ B < digitSum (orbit n t) := by\n  obtain ⟨k, hk⟩ := digitSum_unbounded (orbit n start)\n    (orbit_positive n hn start) B\n  refine ⟨start + k, by omega, ?_⟩\n  rw [LychrelCertificates.orbit_add]\n  exact hk\n\n/-- No positive orbit can eventually remain below a fixed digit-sum bound. -/\ntheorem not_eventually_bounded_digitSum (n : Nat) (hn : 0 < n) :\n    ¬ ∃ start B, ∀ t, start ≤ t → digitSum (orbit n t) ≤ B := by\n  rintro ⟨start, B, hb⟩\n  obtain ⟨t, ht, hgt⟩ := digitSum_unbounded_after n hn B start\n  have hle := hb t ht\n  omega\n\n/-- A genuine all-time statement about 196, independent of whether its\norbit ever reaches a palindrome. -/\ntheorem digitSum_196_unbounded_after (B start : Nat) :\n    ∃ t, start ≤ t ∧ B < digitSum (orbit 196 t) :=\n  digitSum_unbounded_after 196 (by decide) B start\n\n#print axioms digitSum_unbounded_after\n#print axioms not_eventually_bounded_digitSum\n#print axioms digitSum_196_unbounded_after\n\nend DecimalUnboundedMass\n\n\n/- Source module: QuantitativeMass.lean -/\n\n/-!\n# Effective digit-sum escape and running-maximum bounds\n\nThis continuation uses only Lean 4.19 and Std. It supplies a computable\ndecimal length, an explicit finite-time escape bound for the ordinary\ndecimal reverse-and-add orbit, and an exact inequality for its running\nmaximum digit sum. All carry propagation and numeric representation\nhypotheses are discharged using the imported theorems.\n-/\n\nnamespace DecimalQuantitativeMass\n\nopen DecimalDigits DecimalMass FoldedDecimal OverflowCarryNormalization\n  CarryHistory Lychrel196 DecimalZeroGap DecimalUnboundedMass\n\n/-- Canonical decimal length; zero has length zero. -/\ndef decimalLength (n : Nat) : Nat :=\n  if h : n = 0 then 0 else decimalLength (n / 10) + 1\ntermination_by n\ndecreasing_by\n  exact Nat.div_lt_self (Nat.pos_of_ne_zero h) (by decide)\n\ntheorem decimalLength_zero : decimalLength 0 = 0 := by\n  rw [decimalLength]\n  simp\n\n/-- The ordinary division algorithm counts the length of every decimal\nrepresentation whose leading digit is nonzero. -/\ntheorem decimalLength_value (d : Nat → Nat) (L : Nat)\n    (hd : ∀ i, i < L → d i ≤ 9)\n    (hlead : L = 0 ∨ 0 < d (L - 1)) :\n    decimalLength (value d L) = L := by\n  induction L generalizing d with\n  | zero => exact decimalLength_zero\n  | succ L ih =>\n    have hlead' : 0 < d L := by simpa using hlead\n    have hp : 0 < value d (L + 1) :=\n      value_positive d (L + 1) (by omega) (by simpa using hlead')\n    have hd0 := hd 0 (by omega)\n    have hdiv : value d (L + 1) / 10 = value (fun i => d (i + 1)) L := by\n      rw [value_shift]\n      omega\n    have htail : L = 0 ∨ 0 < (fun i => d (i + 1)) (L - 1) := by\n      by_cases hL : L = 0\n      · exact Or.inl hL\n      · right\n        have heq : L - 1 + 1 = L := by omega\n        simpa only [heq] using hlead'\n    rw [decimalLength]\n    simp only [Nat.ne_of_gt hp, ↓reduceDIte]\n    rw [hdiv, ih (fun i => d (i + 1)) (fun i hi => hd (i + 1) (by omega)) htail]\n\ntheorem decimalLength_of_canonical (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : decimalLength n = L := by\n  rw [← hc.2.2.2]\n  exact decimalLength_value d L hc.2.1 (Or.inr hc.2.2.1)\n\n/-- Uniform zero-run budget for a digit-sum ceiling `B`. -/\ndef gapBound (L B : Nat) : Nat := max L (2 * B + 2)\n\n/-- A coarse width bound whenever all digit sums remain at most `B`. -/\ndef widthBound (L B : Nat) : Nat := (2 * B + 1) * (gapBound L B + 1)\n\n/-- The guaranteed digit-sum escape horizon, retaining the initial width. -/\ndef escapeBound (L B : Nat) : Nat := 4 * (widthBound L B - L) + 5\n\ntheorem initial_le_widthBound (L B : Nat) : L ≤ widthBound L B := by\n  have hgap : L ≤ gapBound L B := Nat.le_max_left _ _\n  have hm := Nat.mul_le_mul_right (gapBound L B + 1)\n    (show 1 ≤ 2 * B + 1 by omega)\n  simp only [Nat.one_mul] at hm\n  unfold widthBound\n  omega\n\n/-- A digit-sum bound through a finite horizon gives the same uniform\nwidth bound at every time up to that horizon. -/\ntheorem bounded_prefix_width (n : Nat) (d : Nat → Nat) (L B N : Nat)\n    (hc : Canonical n d L)\n    (hs : ∀ t, t ≤ N → digitSum (orbit n t) ≤ B) :\n    ∀ t, t ≤ N → (iterPairs (columnSum d L) L t).1 ≤ widthBound L B := by\n  let q := columnSum d L\n  let K := gapBound L B\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n d L hc\n  have hK : 2 * B + 2 ≤ K := Nat.le_max_right _ _\n  have hLK : L ≤ K := Nat.le_max_left _ _\n  have hm : ∀ t, t ≤ N →\n      wordSum (iterPairs q L t).2 (iterPairs q L t).1 ≤ 2 * B := by\n    intro t ht\n    rw [iterPairs_wordSum n d q L t hc (fun _ _ => rfl)]\n    exact Nat.mul_le_mul_left 2 (hs t ht)\n  have hz : ∀ t, t ≤ N → ZeroBound (iterPairs q L t).2 (iterPairs q L t).1 K := by\n    intro t\n    induction t with\n    | zero =>\n      intro _ a k _ hlen _\n      change a + k ≤ L at hlen\n      omega\n    | succ t ih =>\n      intro ht\n      exact zeroBound_next (iterPairs q L t).2 (iterPairs q L t).1 (2 * B) K\n        (iterPairs_admissible q L t ha) (hm t (by omega)) (ih (by omega)) hK\n  intro t ht\n  exact length_le_of_mass_zero_runs (iterPairs q L t).2\n    (iterPairs q L t).1 (2 * B) K (hm t ht) (hz t ht)\n\n/-- A finite digit-sum ceiling constrains the elapsed time. -/\ntheorem bounded_prefix_time (n : Nat) (d : Nat → Nat) (L B N : Nat)\n    (hc : Canonical n d L)\n    (hs : ∀ t, t ≤ N → digitSum (orbit n t) ≤ B) :\n    N + 4 * L ≤ 4 * widthBound L B + 4 := by\n  have ha := NormalizationBridge.canonical_admissible n d L hc\n  have hg := DecimalWidthGrowth.width_lower_bound (columnSum d L) L N ha\n  have hw := bounded_prefix_width n d L B N hc hs N (Nat.le_refl N)\n  omega\n\n/-- Explicit escape for every canonical positive input. No initial\ndigit-sum bound is needed: if it already exceeds `B`, time zero works. -/\ntheorem digitSum_escape_of_canonical (n : Nat) (d : Nat → Nat) (L B : Nat)\n    (hc : Canonical n d L) :\n    ∃ t, t ≤ escapeBound L B ∧ B < digitSum (orbit n t) := by\n  apply Classical.byContradiction\n  intro hnone\n  have hs : ∀ t, t ≤ escapeBound L B → digitSum (orbit n t) ≤ B := by\n    intro t ht\n    have hnot : ¬ B < digitSum (orbit n t) := by\n      intro hgt\n      exact hnone ⟨t, ht, hgt⟩\n    omega\n  have hh := bounded_prefix_time n d L B (escapeBound L B) hc hs\n  have hinit := initial_le_widthBound L B\n  unfold escapeBound at hh\n  omega\n\n/-- Fully numeric finite-time escape: a positive ordinary integer orbit\nexceeds every digit-sum ceiling by an explicit computable horizon. -/\ntheorem digitSum_escape (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ escapeBound (decimalLength n) B ∧ B < digitSum (orbit n t) := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact digitSum_escape_of_canonical n d L B hc\n\n/-- The slightly simpler coarse horizon requested without a subtraction. -/\ntheorem digitSum_escape_coarse (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ 4 * widthBound (decimalLength n) B + 5 ∧\n      B < digitSum (orbit n t) := by\n  obtain ⟨t, ht, hgt⟩ := digitSum_escape n hn B\n  refine ⟨t, ?_, hgt⟩\n  unfold escapeBound at ht\n  omega\n\n/-- The maximum ordinary digit sum among the first `N + 1` orbit states. -/\ndef runningMax (n : Nat) : Nat → Nat\n  | 0 => digitSum n\n  | N + 1 => max (runningMax n N) (digitSum (orbit n (N + 1)))\n\ntheorem digitSum_le_runningMax (n N t : Nat) (ht : t ≤ N) :\n    digitSum (orbit n t) ≤ runningMax n N := by\n  induction N with\n  | zero =>\n    have heq : t = 0 := by omega\n    subst t\n    exact Nat.le_refl _\n  | succ N ih =>\n    by_cases htN : t ≤ N\n    · exact Nat.le_trans (ih htN) (Nat.le_max_left _ _)\n    · have heq : t = N + 1 := by omega\n      subst t\n      exact Nat.le_max_right _ _\n\n/-- The recursively computed running maximum is attained by an actual\nstate within the claimed finite horizon. -/\ntheorem runningMax_attained (n N : Nat) :\n    ∃ t, t ≤ N ∧ digitSum (orbit n t) = runningMax n N := by\n  induction N with\n  | zero => exact ⟨0, Nat.le_refl _, rfl⟩\n  | succ N ih =>\n    by_cases hnew : runningMax n N ≤ digitSum (orbit n (N + 1))\n    · refine ⟨N + 1, Nat.le_refl _, ?_⟩\n      simp only [runningMax, Nat.max_eq_right hnew]\n    · obtain ⟨t, ht, heq⟩ := ih\n      refine ⟨t, by omega, ?_⟩\n      have hold : digitSum (orbit n (N + 1)) ≤ runningMax n N := by omega\n      simpa only [runningMax, Nat.max_eq_left hold] using heq\n\n/-- Exact lower-growth constraint on the running maximum. For fixed\ninitial length its right side is quadratic in the maximum digit sum. -/\ntheorem runningMax_lower_bound (n : Nat) (hn : 0 < n) (N : Nat) :\n    N + 4 * decimalLength n ≤\n      4 * ((2 * runningMax n N + 1) *\n        (max (decimalLength n) (2 * runningMax n N + 2) + 1)) + 4 := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact bounded_prefix_time n d L (runningMax n N) N hc\n    (fun t ht => digitSum_le_runningMax n N t ht)\n\n#print axioms decimalLength_of_canonical\n#print axioms bounded_prefix_time\n#print axioms digitSum_escape\n#print axioms digitSum_escape_coarse\n#print axioms runningMax_attained\n#print axioms runningMax_lower_bound\n\nend DecimalQuantitativeMass\n",
+    "bytes": 218799,
+    "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+    "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+    "pin": {
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+    },
+    "api_git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+    "complete_read": true
+  },
+  "foundation_public_bindings": {
+    "schema": "p196-direct-foundation-public-bindings-v1",
+    "foundation": {
+      "commit": "5b3610c79b5a21b925b4a7f8017a43ec315db753",
+      "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+      "pin": {
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+      }
+    },
+    "public_apis": [
+      {
+        "name": "numeric196_width_bounds",
+        "raw_type": " (K : Nat) :\n    ∃ e W, Canonical (Lychrel196.orbit 196 K) e W ∧\n      K+11 ≤ 4*W ∧ 2*W ≤ K+7 ",
+        "full_declaration": "theorem numeric196_width_bounds (K : Nat) :\n    ∃ e W, Canonical (Lychrel196.orbit 196 K) e W ∧\n      K+11 ≤ 4*W ∧ 2*W ≤ K+7 := by\n  let q := columnSum digits196 3\n  have ha : Admissible 3 q := NormalizationBridge.canonical_admissible\n    196 digits196 3 canonical196\n  obtain ⟨e, he, _⟩ := iterPairs_representation 196 digits196 q 3 K canonical196\n    (fun _ _ => rfl)\n  have hl := width_lower_potential q 3 K ha\n  have hu := width_upper_potential q 3 K ha\n  have hlp : lowerPotential (q 0)=1 := by decide\n  have hup : outerPotential (q 0)=1 := by decide\n  refine ⟨e, (iterPairs q 3 K).1, he, ?_, ?_⟩ <;> omega\n\n#print axioms lower_potential_step\n#print axioms width_lower_bound\n#print axioms width_upper_bound\n#print axioms numeric_width_bounds\n#print axioms numeric196_width_bounds\nend DecimalWidthGrowth\n\n\n/-! Astra research pass: independently checked modular ingredients. -/\n\n/-!\nUnconditional decimal modular theorems, connected to the executable ordinary\nreversal and canonical numeral semantics in `Lychrel196Research`.\n\nThis file does not formalize arbitrary-modulus palindrome residue saturation,\nand does not prove a decimal Lychrel existence statement.\n-/\n\nnamespace AstraModular\n\nset_option maxRecDepth 10000\n\nopen Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization\n\n",
+        "pin": {
+          "bytes": 1314,
+          "sha256": "2570eb9e3c377db07ef149f6d6574ed4a669358fd687d8151e09ad926179bc61",
+          "git_blob": "4d3aed23feedaa41d9c8dd999904ba115b36ebdf"
+        },
+        "source": {
+          "commit": "5b3610c79b5a21b925b4a7f8017a43ec315db753",
+          "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+          "pin": {
+            "bytes": 218799,
+            "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+            "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+          }
+        },
+        "role": "Direct public application; source body preserved as evidence only, not copied or reexecuted."
+      },
+      {
+        "name": "decimalLength_of_canonical",
+        "raw_type": " (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : decimalLength n = L ",
+        "full_declaration": "theorem decimalLength_of_canonical (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : decimalLength n = L := by\n  rw [← hc.2.2.2]\n  exact decimalLength_value d L hc.2.1 (Or.inr hc.2.2.1)\n\n/-- Uniform zero-run budget for a digit-sum ceiling `B`. -/\n",
+        "pin": {
+          "bytes": 266,
+          "sha256": "f15db876085f23fe355eed462148538f4f2803ec2f9bc591bb91b77096fec5b9",
+          "git_blob": "7e7018801a5be27843fa5688a7f067649f85008b"
+        },
+        "source": {
+          "commit": "5b3610c79b5a21b925b4a7f8017a43ec315db753",
+          "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+          "pin": {
+            "bytes": 218799,
+            "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+            "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+          }
+        },
+        "role": "Direct public application; source body preserved as evidence only, not copied or reexecuted."
+      }
+    ],
+    "private_copy_count": 0,
+    "accepted_proof_execution": 0
+  },
+  "author_contributions": {
+    "root_preliminary_observation": "Use the actual width to eliminate clock zero and discharge the positive-predecessor requirement.",
+    "R134_implementation": "Found and directly applied the stronger existing Foundation numeric196_width_bounds API plus decimalLength_of_canonical; authored separate bridge and selected-growth consumer.",
+    "independent_discovery_claimed": false,
+    "private_donor_copy_count": 0,
+    "new_scalar_proofs": 0,
+    "new_scalar_diagnostics": 0
+  },
+  "metadata": {
+    "bridge": {
+      "sha": "f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+      "node_id": "C_kwDOVHvrqNoAKGYzZGZiMzljNWM4Y2M0N2I1MGE4ZDcyMGRhMDgyNzhlOWVmNWI5Nzg",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-27T01:21:36Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-27T01:21:36Z"
+      },
+      "tree": {
+        "sha": "506791bffe0fd413f341d1d0d78b3dd6cad08231",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/506791bffe0fd413f341d1d0d78b3dd6cad08231"
+      },
+      "message": "research: add Foundation-only actual width positive-clock bridge",
+      "parents": [
+        {
+          "sha": "de8e170d9c158833d375c558acb47a12795ab7e8",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/de8e170d9c158833d375c558acb47a12795ab7e8",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/de8e170d9c158833d375c558acb47a12795ab7e8"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "consumer": {
+      "sha": "71ebee771c6c5a8578257652eaed387b31be6425",
+      "node_id": "C_kwDOVHvrqNoAKDcxZWJlZTc3MWM2YzVhODU3ODI1NzY1MmVhZWQzODdiMzFiZTY0MjU",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/71ebee771c6c5a8578257652eaed387b31be6425",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/71ebee771c6c5a8578257652eaed387b31be6425",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-27T01:21:42Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-27T01:21:42Z"
+      },
+      "tree": {
+        "sha": "63de4d182ee30d6bcdb43e2135a973aaafcd802e",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/63de4d182ee30d6bcdb43e2135a973aaafcd802e"
+      },
+      "message": "research: select FourEleven even-third growing alternatives by accepted obstruction",
+      "parents": [
+        {
+          "sha": "f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/f3dfb39c5c8cc47b50a8d720da08278e9ef5b978"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "docs": {
+      "sha": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "node_id": "C_kwDOVHvrqNoAKDIyODJjZDI4OGFjZmYzMGQ3YjczNDQ1NTIzZThjOWQxZGM0YWI5YmY",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-27T01:25:59Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-27T01:25:59Z"
+      },
+      "tree": {
+        "sha": "8d46a7aee051c91deb9c456a54612801fe30bd62",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/8d46a7aee051c91deb9c456a54612801fe30bd62"
+      },
+      "message": "research: bind direct width-clock bridge and FourEven selected-growth consumer",
+      "parents": [
+        {
+          "sha": "71ebee771c6c5a8578257652eaed387b31be6425",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/71ebee771c6c5a8578257652eaed387b31be6425",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/71ebee771c6c5a8578257652eaed387b31be6425"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "author_final": {
+      "sha": "1f3ee0ec783a88c3888931d8f63dabcdc5af207a",
+      "node_id": "C_kwDOVHvrqNoAKDFmM2VlMGVjNzgzYTg4YzM4ODg5MzFkOGY2M2RhYmNkYzVhZjIwN2E",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/1f3ee0ec783a88c3888931d8f63dabcdc5af207a",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/1f3ee0ec783a88c3888931d8f63dabcdc5af207a",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-27T01:26:34Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-27T01:26:34Z"
+      },
+      "tree": {
+        "sha": "0ad227877396a896ee0dfd5bcffbbe0265dfd09e",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/0ad227877396a896ee0dfd5bcffbbe0265dfd09e"
+      },
+      "message": "research: seal width-clock and selected-growth source readbacks",
+      "parents": [
+        {
+          "sha": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/2282cd288acff30d7b73445523e8c9d1dc4ab9bf"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    }
+  },
+  "comparisons": {
+    "bridge": {
+      "repository_full_name": "taco-jpg/p196-algorithm",
+      "base": "de8e170d9c158833d375c558acb47a12795ab7e8",
+      "head": "f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+      "status": "ahead",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "total_commits": 1,
+      "too_large": null,
+      "base_commit": {
+        "sha": "de8e170d9c158833d375c558acb47a12795ab7e8",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/de8e170d9c158833d375c558acb47a12795ab7e8",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/de8e170d9c158833d375c558acb47a12795ab7e8"
+      },
+      "merge_base_commit": {
+        "sha": "de8e170d9c158833d375c558acb47a12795ab7e8",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/de8e170d9c158833d375c558acb47a12795ab7e8",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/de8e170d9c158833d375c558acb47a12795ab7e8"
+      },
+      "files": [
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/sources/Actual196WidthPositiveClock.lean.txt",
+          "status": "added",
+          "additions": 25,
+          "deletions": 0,
+          "changes": 25,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/sources/ImportedAudit.lean.txt",
+          "status": "added",
+          "additions": 13,
+          "deletions": 0,
+          "changes": 13,
+          "previous_filename": null
+        }
+      ]
+    },
+    "consumer": {
+      "repository_full_name": "taco-jpg/p196-algorithm",
+      "base": "f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+      "head": "71ebee771c6c5a8578257652eaed387b31be6425",
+      "status": "ahead",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "total_commits": 1,
+      "too_large": null,
+      "base_commit": {
+        "sha": "f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/f3dfb39c5c8cc47b50a8d720da08278e9ef5b978"
+      },
+      "merge_base_commit": {
+        "sha": "f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/f3dfb39c5c8cc47b50a8d720da08278e9ef5b978"
+      },
+      "files": [
+        {
+          "filename": "research/checkpoints/serotine134-four-eleven-even-third-selected-growth/sources/FourElevenEvenThirdSelectedGrowth.lean.txt",
+          "status": "added",
+          "additions": 79,
+          "deletions": 0,
+          "changes": 79,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-four-eleven-even-third-selected-growth/sources/ImportedAudit.lean.txt",
+          "status": "added",
+          "additions": 52,
+          "deletions": 0,
+          "changes": 52,
+          "previous_filename": null
+        }
+      ]
+    },
+    "docs": {
+      "repository_full_name": "taco-jpg/p196-algorithm",
+      "base": "71ebee771c6c5a8578257652eaed387b31be6425",
+      "head": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "status": "ahead",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "total_commits": 1,
+      "too_large": null,
+      "base_commit": {
+        "sha": "71ebee771c6c5a8578257652eaed387b31be6425",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/71ebee771c6c5a8578257652eaed387b31be6425",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/71ebee771c6c5a8578257652eaed387b31be6425"
+      },
+      "merge_base_commit": {
+        "sha": "71ebee771c6c5a8578257652eaed387b31be6425",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/71ebee771c6c5a8578257652eaed387b31be6425",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/71ebee771c6c5a8578257652eaed387b31be6425"
+      },
+      "files": [
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/API_BINDINGS.json",
+          "status": "added",
+          "additions": 54,
+          "deletions": 0,
+          "changes": 54,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/ARGUMENT.md",
+          "status": "added",
+          "additions": 29,
+          "deletions": 0,
+          "changes": 29,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/AUTHOR_CHECKS.json",
+          "status": "added",
+          "additions": 407,
+          "deletions": 0,
+          "changes": 407,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/AUTHOR_INPUTS.json",
+          "status": "added",
+          "additions": 806,
+          "deletions": 0,
+          "changes": 806,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/BOUNDED_OWNERSHIP.json",
+          "status": "added",
+          "additions": 87,
+          "deletions": 0,
+          "changes": 87,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/CHECKPOINT.json",
+          "status": "added",
+          "additions": 48,
+          "deletions": 0,
+          "changes": 48,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/DIGESTS.js",
+          "status": "added",
+          "additions": 47,
+          "deletions": 0,
+          "changes": 47,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/FOUNDATION_PUBLIC_BINDINGS.json",
+          "status": "added",
+          "additions": 56,
+          "deletions": 0,
+          "changes": 56,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/HASH_TEXT.js",
+          "status": "added",
+          "additions": 1,
+          "deletions": 0,
+          "changes": 1,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/INPUT_MANIFEST.json",
+          "status": "added",
+          "additions": 108,
+          "deletions": 0,
+          "changes": 108,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/LEAN_TEXT.js",
+          "status": "added",
+          "additions": 14,
+          "deletions": 0,
+          "changes": 14,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/PREPUBLICATION_NOTES.json",
+          "status": "added",
+          "additions": 9,
+          "deletions": 0,
+          "changes": 9,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/REPRODUCE.md",
+          "status": "added",
+          "additions": 3,
+          "deletions": 0,
+          "changes": 3,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/SOURCE_PUBLICATION.json",
+          "status": "added",
+          "additions": 200,
+          "deletions": 0,
+          "changes": 200,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/reproduce_source_packet.mjs",
+          "status": "added",
+          "additions": 13,
+          "deletions": 0,
+          "changes": 13,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/verify_source_packet.js",
+          "status": "added",
+          "additions": 82,
+          "deletions": 0,
+          "changes": 82,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-four-eleven-even-third-selected-growth/API_BINDINGS.json",
+          "status": "added",
+          "additions": 64,
+          "deletions": 0,
+          "changes": 64,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-four-eleven-even-third-selected-growth/ARGUMENT.md",
+          "status": "added",
+          "additions": 44,
+          "deletions": 0,
+          "changes": 44,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-four-eleven-even-third-selected-growth/CHECKPOINT.json",
+          "status": "added",
+          "additions": 50,
+          "deletions": 0,
+          "changes": 50,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-four-eleven-even-third-selected-growth/PROVIDER_BINDINGS.json",
+          "status": "added",
+          "additions": 219,
+          "deletions": 0,
+          "changes": 219,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-four-eleven-even-third-selected-growth/TYPE_REFINEMENT_DELTA.json",
+          "status": "added",
+          "additions": 36,
+          "deletions": 0,
+          "changes": 36,
+          "previous_filename": null
+        }
+      ]
+    },
+    "author_final": {
+      "repository_full_name": "taco-jpg/p196-algorithm",
+      "base": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "head": "1f3ee0ec783a88c3888931d8f63dabcdc5af207a",
+      "status": "ahead",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "total_commits": 1,
+      "too_large": null,
+      "base_commit": {
+        "sha": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/2282cd288acff30d7b73445523e8c9d1dc4ab9bf"
+      },
+      "merge_base_commit": {
+        "sha": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/commits/2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/2282cd288acff30d7b73445523e8c9d1dc4ab9bf"
+      },
+      "files": [
+        {
+          "filename": "research/checkpoints/serotine134-actual-width-positive-clock/PUBLICATION_READBACK.json",
+          "status": "added",
+          "additions": 862,
+          "deletions": 0,
+          "changes": 862,
+          "previous_filename": null
+        },
+        {
+          "filename": "research/checkpoints/serotine134-four-eleven-even-third-selected-growth/PUBLICATION_READBACK.json",
+          "status": "added",
+          "additions": 862,
+          "deletions": 0,
+          "changes": 862,
+          "previous_filename": null
+        }
+      ]
+    }
+  },
+  "readbacks": [
+    {
+      "key": "bridge/sources/Actual196WidthPositiveClock.lean.txt",
+      "commit": "f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/sources/Actual196WidthPositiveClock.lean.txt",
+      "bytes": 791,
+      "sha256": "b101b32c6682ba1e3cc31b4fbbafc97e28e6c3ec935b3e859526b724c845685b",
+      "git_blob": "5d10cb58710c06d3e958afd269e8299f38ab3986",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/sources/ImportedAudit.lean.txt",
+      "commit": "f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/sources/ImportedAudit.lean.txt",
+      "bytes": 523,
+      "sha256": "e45537b7a3f32587407701e7216b33fbbbb20672a03742667f1c3f2c8bc7dca0",
+      "git_blob": "e624d5ef36ce5267eef6b6604e67fe1f137b6e9a",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/API_BINDINGS.json",
+      "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/API_BINDINGS.json",
+      "bytes": 2207,
+      "sha256": "cb4e2ba31729f0978d25f96bf697f5e10a0a3659e082ec70233a1070be89263f",
+      "git_blob": "554e1a1d474bc8daab56f6d9cf9809c685be2e70",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/ARGUMENT.md",
+      "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/ARGUMENT.md",
+      "bytes": 2644,
+      "sha256": "c70be82b7e0eb8092e77cd25c43d03effeb7855f970a13d1461f1af7e86bf0bc",
+      "git_blob": "e37d690f104029fa6345562236765064df4ce003",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/AUTHOR_CHECKS.json",
+      "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/AUTHOR_CHECKS.json",
+      "bytes": 9767,
+      "sha256": "2e8735fb32b8087096b9411e0057a8aaab73d19b6ef6bab3e3d61aba6335d54e",
+      "git_blob": "ff183a609aef91bb1c6b2d9e1cf2317c0884aae1",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/AUTHOR_INPUTS.json",
+      "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/AUTHOR_INPUTS.json",
+      "bytes": 550454,
+      "sha256": "80655690230332a33f23c71c65a01a722a079c8a8cfbeab475ad53506fd8931b",
+      "git_blob": "df55139cdc6bdd2d26f954f5f87723ab4a5cec15",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/BOUNDED_OWNERSHIP.json",
+      "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/BOUNDED_OWNERSHIP.json",
+      "bytes": 11359,
+      "sha256": "ccf99228f022df4f0f8bc9782b5d9adb83dac3f3141018cf3b11de5fbad0a2a1",
+      "git_blob": "bac35d22aae27affc594f794aaaa03094bd50063",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/CHECKPOINT.json",
+      "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/CHECKPOINT.json",
+      "bytes": 1972,
+      "sha256": "66a8609a11df8894adac41c57514146c880ba967deeca8293ae4e5cf121a1957",
+      "git_blob": "03da51b9fb5a4acc052d8b71ff342370e07d1bc9",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/DIGESTS.js",
+      "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/DIGESTS.js",
+      "bytes": 4105,
+      "sha256": "0e4a6cdd47038c83ab2dd7fb5ad6e007e4d9619c19d840258f0eaea1615ae45f",
+      "git_blob": "61673f54bd6d6a12c1f616daebf82f2fbe972f58",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/FOUNDATION_PUBLIC_BINDINGS.json",
+      "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/FOUNDATION_PUBLIC_BINDINGS.json",
+      "bytes": 3831,
+      "sha256": "cd860958818d296735cf4904b72c8c10e6bcafadb8e969f51cd2395f9c6e5482",
+      "git_blob": "7adf310b5d8f0c46c921b86cdc299ebc6f428099",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/HASH_TEXT.js",
+      "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/HASH_TEXT.js",
+      "bytes": 463,
+      "sha256": "5492ab5506111badedc35f1d2080c7e8bf69ab3f06a447a3dac7578465444a26",
+      "git_blob": "77722d576c7b56fabfb5aabde90a4728aec35b7a",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/INPUT_MANIFEST.json",
+      "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/INPUT_MANIFEST.json",
+      "bytes": 5523,
+      "sha256": "905c1cf0a7a307532b4c38c6980fa2e46f806a27f795bbf8ebe02957e14a6bca",
+      "git_blob": "2ea8f4d7bf94b65c8c55006985163514dc04461b",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/LEAN_TEXT.js",
+      "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/LEAN_TEXT.js",
+      "bytes": 1278,
+      "sha256": "e7cb7743b119e81babe20bd0760261e260c06b347adc1dace7d8720949136f1a",
+      "git_blob": "386a2598733ddf03f6d029678679710169c0e5c1",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/PREPUBLICATION_NOTES.json",
+      "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/PREPUBLICATION_NOTES.json",
+      "bytes": 401,
+      "sha256": "d022a7c898d1a100647f5ebe7b64668c86ef18fdbdd6ccad4db6377b161eca27",
+      "git_blob": "f4be83d5d596a883893f81334398c843bd21ec0c",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/REPRODUCE.md",
+      "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/REPRODUCE.md",
+      "bytes": 439,
+      "sha256": "d7d9006020ecab53a5d476ef0a3a2d62f17444b0226c0c42b561891f61f8d49f",
+      "git_blob": "3133f0c74c6222472aafbe7d8e1b50d306567f8c",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/SOURCE_PUBLICATION.json",
+      "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/SOURCE_PUBLICATION.json",
+      "bytes": 8367,
+      "sha256": "70bd3211c33176e7173b309b9e56058e01e81298a026eb9a71a3c3cdec00db80",
+      "git_blob": "7db1d9c7b69dc51dc6f9f00855633b012ac3069e",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/reproduce_source_packet.mjs",
+      "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/reproduce_source_packet.mjs",
+      "bytes": 981,
+      "sha256": "183d134ffe484b62648c07424cc0c8310f9406a4312435fed1d130878d59d91d",
+      "git_blob": "0ad8766a3a4b47c3048110116ca6802229c5a8d2",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/verify_source_packet.js",
+      "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/verify_source_packet.js",
+      "bytes": 10852,
+      "sha256": "e173975d596d18b4aa6c657e4f46b2d4f9a64b33cddfae5878b027f4cd40db6a",
+      "git_blob": "d7e22a5c6e534bd3790351e67e3c8f90cc562b09",
+      "complete_read": true
+    },
+    {
+      "key": "bridge/PUBLICATION_READBACK.json",
+      "commit": "1f3ee0ec783a88c3888931d8f63dabcdc5af207a",
+      "path": "research/checkpoints/serotine134-actual-width-positive-clock/PUBLICATION_READBACK.json",
+      "bytes": 32715,
+      "sha256": "47bf696b560d199e7fa947ced5aaaa6d7f2c0b57fbd284b2a84e078b92ccd3b5",
+      "git_blob": "dfcf81f1b05a59308dd3ef7907c42638d02f4666",
+      "complete_read": true
+    },
+    {
+      "key": "foundation",
+      "commit": "5b3610c79b5a21b925b4a7f8017a43ec315db753",
+      "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "complete_read": true
+    }
+  ],
+  "reviewer_operations": {
+    "native_actions": 0,
+    "ref_mutations": 0,
+    "original_endpoint_actions": 0,
+    "binary_reads": 0,
+    "intake_actions": 0,
+    "accepted_proof_reexecutions": 0,
+    "scalar_census_invocations": 0
+  },
+  "source_status": {
+    "native_acceptance": false,
+    "lean_parse_verified": false,
+    "accepted_proof_execution": 0,
+    "scalar_diagnostics": 0,
+    "current_three_changed": false,
+    "separate_consumer_approved": false
+  },
+  "author_input_blob": {
+    "commit": "2282cd288acff30d7b73445523e8c9d1dc4ab9bf",
+    "path": "research/checkpoints/serotine134-actual-width-positive-clock/AUTHOR_INPUTS.json",
+    "bytes": 550454,
+    "git_blob": "df55139cdc6bdd2d26f954f5f87723ab4a5cec15",
+    "sha256": "80655690230332a33f23c71c65a01a722a079c8a8cfbeab475ad53506fd8931b"
+  }
+}
