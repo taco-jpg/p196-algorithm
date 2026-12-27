@@ -1,0 +1,230 @@
+import P196.Direct196Overflow.OrdinaryPrefixHistory
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Export a SAME actual ordinary history using the physical width of every
+source row, without reserving one full output column for each predecessor.
+The accepted interval width bound supplies the sufficient condition
+2*word.length+r+3 <= 2*currentWidth. No frontier is recomputed here.
+-/
+namespace Direct196Overflow.OrdinaryPrefixPhysicalFit
+
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroProductChoiceCompleteness
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.BGrowingYEightObstruction
+open Direct196Overflow.OrdinaryPrefixHistory
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem history_physical_column
+    (W : Nat) (q : Nat → Nat) (rows : List Row)
+    (hh : History W q rows) (i : Nat)
+    (hcurrent : i<W)
+    (hrows : ∀ row, row∈rows → i<row.1) :
+    ProductColumn (rowStates rows i) (rowInputs rows i)
+      (rowStates rows (i+1)) (q i) := by
+  induction rows generalizing W q with
+  | nil => trivial
+  | cons row rest ih =>
+      rcases row with ⟨K,p⟩
+      obtain ⟨ha,_hw,hm,ht⟩ := hh
+      have hiK : i<K := hrows (K,p) (by simp)
+      have tailFit : ∀ row, row∈rest → i<row.1 := by
+        intro row hr
+        exact hrows row (List.mem_cons_of_mem (K,p) hr)
+      change
+        Transition (actualState K p i) (p i) (actualState K p (i+1)) ∧
+        emit (actualState K p i) (p i) (actualState K p (i+1)).high=q i ∧
+        ProductColumn (rowStates rest i) (rowInputs rest i)
+          (rowStates rest (i+1)) (p i)
+      exact ⟨actual_transition_full K p ha i hiK,
+        (actual_emit_full K p ha i hiK).trans (hm i hcurrent).symm,
+        ih K p ht hiK tailFit⟩
+
+/-- Exact physical fit: every source row need only contain the consumed
+prefix. All original state fields and the actual initialized vector are
+preserved, including when the prefix crosses an older folded midpoint. -/
+theorem history_physical_prefix_member
+    (W : Nat) (q : Nat → Nat) (rows : List Row)
+    (hh : History W q rows) (word : List Nat)
+    (hcurrent : word.length≤W)
+    (hrows : ∀ row, row∈rows → word.length≤row.1)
+    (hword : ∀ i, i<word.length → q i=word.getD i 0)
+    (ss : List (List State)) (hstart : initialStates rows∈ss) :
+    rowStates rows word.length∈runOutputs word ss := by
+  have steps : ∀ i, i<word.length →
+      (rowInputs rows (0+i),rowStates rows (0+i+1))∈
+        productStep (rowStates rows (0+i)) (word.getD i 0) := by
+    intro i hi
+    have fits : ∀ row, row∈rows → i<row.1 := by
+      intro row hr
+      have bound := hrows row hr
+      omega
+    have whole := history_physical_column W q rows hh i (by omega) fits
+    rw [hword i hi] at whole
+    have member := productStep_complete _ _ _ _ whole
+    simpa only [Nat.zero_add] using member
+  have start : rowStates rows 0∈ss := by
+    rw [history_start_eq W q rows hh]
+    exact hstart
+  have reached := literal_product_prefix_member
+    (rowStates rows) (rowInputs rows) word 0 ss steps start
+  simpa only [Nat.zero_add] using reached
+
+private theorem rowsFrom_physical_fit
+    (W : Nat → Nat) (d : Nat → Nat → Nat) (j r n : Nat)
+    (hfit : ∀ a, j<a → a≤j+r → n≤W a) :
+    ∀ row, row∈rowsFrom W d j r → n≤row.1 := by
+  induction r generalizing j with
+  | zero =>
+      intro row hr
+      simp [rowsFrom] at hr
+  | succ r ih =>
+      intro row hr
+      change row∈(W (j+1),columnSum (d (j+1)) (W (j+1)))::
+        rowsFrom W d (j+1) r at hr
+      rcases List.mem_cons.mp hr with he | ht
+      · subst row
+        exact hfit (j+1) (by omega) (by omega)
+      · apply ih (j+1) (by
+          intro a hlo hhi
+          exact hfit a (by omega) (by omega)) row ht
+
+/-- Supplied canonical rows are retained exactly. Their individual widths,
+rather than a width budget proportional to depth, control admissibility
+of the consumed physical columns. -/
+theorem canonical_physical_prefix_member
+    (N t r : Nat) (W : Nat → Nat) (d : Nat → Nat → Nat)
+    (hr : r≤t)
+    (hc : ∀ j, j≤r →
+      Canonical (Lychrel196.orbit N (t-j)) (d j) (W j))
+    (word : List Nat) (hfit : ∀ j, j≤r → word.length≤W j)
+    (hword : ∀ i, i<word.length →
+      columnSum (d 0) (W 0) i=word.getD i 0) :
+    History (W 0) (columnSum (d 0) (W 0)) (rowsFrom W d 0 r) ∧
+    rowStates (rowsFrom W d 0 r) word.length∈
+      runOutputs word (binaryInitials r) := by
+  have hh := canonical_history N t W d 0 r
+    (by omega) (by simpa only [Nat.zero_add] using hc)
+  refine ⟨hh,?_⟩
+  apply history_physical_prefix_member (W 0) (columnSum (d 0) (W 0))
+    (rowsFrom W d 0 r) hh word
+  · exact hfit 0 (by omega)
+  · apply rowsFrom_physical_fit W d 0 r word.length
+    intro a _ha hbound
+    exact hfit a (by omega)
+  · exact hword
+  · simpa only [rowsFrom_length_eq] using
+      history_initial_binary_member (W 0) (columnSum (d 0) (W 0))
+        (rowsFrom W d 0 r) hh
+
+private theorem canonical_previous_width_lower
+    (N t j W K : Nat) (d e : Nat → Nat) (hj : j≤t)
+    (hd : Canonical (Lychrel196.orbit N t) d W)
+    (he : Canonical (Lychrel196.orbit N (t-j)) e K) :
+    2*W≤2*K+j+3 := by
+  obtain ⟨f,V,hf,_hl,hu⟩ := DecimalWidthGrowth.numeric_width_bounds
+    (Lychrel196.orbit N (t-j)) e K j he
+  have clock : t-j+j=t := by omega
+  have sameOrbit :
+      Lychrel196.orbit (Lychrel196.orbit N (t-j)) j=Lychrel196.orbit N t := by
+    rw [←LychrelCertificates.orbit_add,clock]
+  rw [sameOrbit] at hf
+  have sameWidth : V=W :=
+    (DecimalQuantitativeMass.decimalLength_of_canonical
+      (Lychrel196.orbit N t) f V hf).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (Lychrel196.orbit N t) d W hd)
+  omega
+
+/-- The accepted interval upper width bound gives every required physical
+fit at once. This changes no orbit, canonical digits, or source state. -/
+theorem canonical_interval_prefix_member
+    (N t r : Nat) (W : Nat → Nat) (d : Nat → Nat → Nat)
+    (hr : r≤t)
+    (hc : ∀ j, j≤r →
+      Canonical (Lychrel196.orbit N (t-j)) (d j) (W j))
+    (word : List Nat) (hfit : 2*word.length+r+3≤2*W 0)
+    (hword : ∀ i, i<word.length →
+      columnSum (d 0) (W 0) i=word.getD i 0) :
+    History (W 0) (columnSum (d 0) (W 0)) (rowsFrom W d 0 r) ∧
+    rowStates (rowsFrom W d 0 r) word.length∈
+      runOutputs word (binaryInitials r) := by
+  apply canonical_physical_prefix_member N t r W d hr hc word
+  · intro j hj
+    have current : Canonical (Lychrel196.orbit N t) (d 0) (W 0) := by
+      simpa only [Nat.sub_zero] using hc 0 (by omega)
+    have upper := canonical_previous_width_lower
+      N t j (W 0) (W j) (d 0) (d j) (by omega) current (hc j hj)
+    omega
+  · exact hword
+
+/-- An existing empty depth-r frontier excludes an occurrence when the
+interval width budget fits. No new finite decision is used in this proof. -/
+theorem positive_orbit_interval_prefix_not_empty
+    (N t r W : Nat) (d : Nat → Nat) (word : List Nat)
+    (hN : 0<N) (hr : r≤t)
+    (hc : Canonical (Lychrel196.orbit N t) d W)
+    (hfit : 2*word.length+r+3≤2*W)
+    (hword : ∀ i, i<word.length → columnSum d W i=word.getD i 0)
+    (hempty : runOutputs word (binaryInitials r)=[]) :
+    False := by
+  classical
+  let e : Nat → Nat → Nat := fun j =>
+    Classical.choose (canonical_exists (Lychrel196.orbit N (t-j))
+      (orbit_positive N hN (t-j)))
+  have choiceWidth : ∀ j, ∃ L,
+      Canonical (Lychrel196.orbit N (t-j)) (e j) L := by
+    intro j
+    exact Classical.choose_spec
+      (canonical_exists (Lychrel196.orbit N (t-j))
+        (orbit_positive N hN (t-j)))
+  let L : Nat → Nat := fun j => Classical.choose (choiceWidth j)
+  have chosen : ∀ j,
+      Canonical (Lychrel196.orbit N (t-j)) (e j) (L j) := by
+    intro j
+    exact Classical.choose_spec (choiceWidth j)
+  let widths : Nat → Nat := fun j => if j=0 then W else L j
+  let digits : Nat → Nat → Nat := fun j => if j=0 then d else e j
+  have selected : ∀ j, j≤r →
+      Canonical (Lychrel196.orbit N (t-j)) (digits j) (widths j) := by
+    intro j _hj
+    by_cases hz : j=0
+    · subst j
+      simpa only [widths,digits,if_pos rfl,Nat.sub_zero] using hc
+    · simpa only [widths,digits,if_neg hz] using chosen j
+  have reached := canonical_interval_prefix_member N t r widths digits hr selected
+    word (by simpa only [widths,if_pos rfl] using hfit)
+    (by simpa only [widths,digits,if_pos rfl] using hword)
+  have member := reached.2
+  rw [hempty] at member
+  simp at member
+
+/-- For the actual196 orbit, a prefix of length at least two makes the
+accepted numeric width bound supply the required r predecessor clocks. -/
+theorem actual196_interval_prefix_not_empty
+    (t r W : Nat) (d : Nat → Nat) (word : List Nat)
+    (hc : Canonical (Lychrel196.orbit 196 t) d W)
+    (hfit : 2*word.length+r+3≤2*W) (hlength : 2≤word.length)
+    (hword : ∀ i, i<word.length → columnSum d W i=word.getD i 0)
+    (hempty : runOutputs word (binaryInitials r)=[]) :
+    False := by
+  obtain ⟨e,V,he,_hl,hu⟩ := DecimalWidthGrowth.numeric196_width_bounds t
+  have sameWidth : V=W :=
+    (DecimalQuantitativeMass.decimalLength_of_canonical
+      (Lychrel196.orbit 196 t) e V he).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (Lychrel196.orbit 196 t) d W hc)
+  have hr : r≤t := by omega
+  exact positive_orbit_interval_prefix_not_empty
+    196 t r W d word (by decide) hr hc hfit hword hempty
+
+#print axioms history_physical_prefix_member
+#print axioms canonical_physical_prefix_member
+#print axioms canonical_interval_prefix_member
+#print axioms positive_orbit_interval_prefix_not_empty
+#print axioms actual196_interval_prefix_not_empty
+end Direct196Overflow.OrdinaryPrefixPhysicalFit
