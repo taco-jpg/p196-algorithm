@@ -1,0 +1,320 @@
+"""Pure DATA authoring; never imports, parses or executes the prospective controller."""
+from pathlib import Path
+import copy, hashlib, json, re
+
+W=Path('/home/agent/audit_zero_exclusion54_output_native_0001')
+B=W/'active_baseline'; P=W/'packet'; S=W/'state'
+def J(p): return json.loads(Path(p).read_text())
+def enc(x): return (json.dumps(x,ensure_ascii=False,indent=2)+'\n').encode()
+def pin(b):
+    if isinstance(b,str): b=b.encode()
+    return {'mode':'100644','bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),
+            'git_blob_sha1':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def git_tree(rows):
+    root={}
+    for r in rows:
+        t=root; parts=r['path'].split('/')
+        for n in parts[:-1]: t=t.setdefault(n,{})
+        assert parts[-1] not in t
+        t[parts[-1]]=r
+    def build(t):
+        es=[]
+        for n,v in t.items():
+            es.append((n,'100644',v['git_blob_sha1'],False) if 'git_blob_sha1' in v else (n,'40000',build(v),True))
+        raw=b''.join(m.encode()+b' '+n.encode()+b'\0'+bytes.fromhex(s)
+                     for n,m,s,d in sorted(es,key=lambda e:(e[0]+('/' if e[3] else '')).encode()))
+        return hashlib.sha1(b'tree '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+    return build(root)
+C=J(S/'CONTEXT.json'); base_rows=J(S/'ACTUAL_BASELINE_ROWS.json')
+if isinstance(base_rows,dict): base_rows=base_rows['rows']
+base={r['path']:r for r in base_rows}
+assert len(base)==2975 and git_tree(base_rows)=='3ef5da8bf1619cd6329ec3fc0b2bb31318595101'
+archived=set()
+def archive(n):
+    if n not in base: return
+    b=(B/n).read_bytes(); assert pin(b)['git_blob_sha1']==base[n]['git_blob_sha1'],n
+    dest=P/'prior_paired54'/n; dest.parent.mkdir(parents=True,exist_ok=True)
+    dest.write_bytes(b); archived.add(n)
+def write(n,b):
+    if isinstance(b,str): b=b.encode()
+    if n in base and pin(b)['git_blob_sha1']!=base[n]['git_blob_sha1']: archive(n)
+    q=P/n;q.parent.mkdir(parents=True,exist_ok=True);q.write_bytes(b)
+def put(n,x):write(n,enc(x))
+def change(body,groups,label,before,after):
+    assert before and after and before!=after,label
+    count=body.count(before);assert count>0,(label,count)
+    groups.append({'label':label,'before':before,'after':after,'occurrences':count})
+    return body.replace(before,after)
+def inverse(body,groups):
+    for g in reversed(groups):
+        assert body.count(g['after'])==g['occurrences'],g['label']
+        body=body.replace(g['after'],g['before'])
+    return body
+def segment(body,a,b):return body[body.index(a):body.index(b)]
+
+oldpins=J(B/'gate_pins.json'); oldreq=J(B/'CONTROL_REVIEW_REQUIREMENTS.json')
+scope={'accepted_inputs':54,'new_modules':1,'new_endpoints':1,'native_stages':3}
+schema='p196-r64-fourteen-four-zero-output-qualification-native-v1'
+status='PASS_FOURTEEN_FOUR_ZERO_OUTPUT_QUALIFICATION54_SOURCE_CONTROL_REVIEW_INACTIVE'
+claim=J(S/'ACTUAL_NATIVE_CLAIM.json');claim=claim.get('task',claim)
+assert claim['taskId']==C['task'] and claim['fence']==1 and claim['expiresAt']-claim['updatedAt']==900000
+review=J(P/'current_zero_review/INDEPENDENT_SOURCE_REVIEW.json')
+auth=J(P/'current_zero_root_authentication/ROOT_SOURCE_AUTHENTICATION.json')
+target=copy.deepcopy(oldpins['targets'][1]);name=target['module']
+first=oldpins['targets'][0]['module']
+assert review['module']==name and review['candidate']['commit']==C['source']
+target.update(source_file='current_zero_source/'+review['source']['path'],source_bytes=review['source']['bytes'],
+              source_sha256=review['source']['sha256'],audit_file='current_zero_source/'+review['audit']['path'],
+              audit_bytes=review['audit']['bytes'],audit_sha256=review['audit']['sha256'])
+targets=[target]
+endpoint=copy.deepcopy(J(B/'ENDPOINTS.json')['endpoints'][1]);endpoint['source_sha256']=target['source_sha256']
+assert endpoint['literal_type']==review['complete_source_type']
+assert endpoint['audit_literal_type']==review['complete_literal_audit_type']
+assert endpoint['public_telescope']==review['public_telescope']
+a={'review_commit':C['review'],'candidate_commit':C['source'],
+   'file':'current_zero_review/INDEPENDENT_SOURCE_REVIEW.json',**pin((P/'current_zero_review/INDEPENDENT_SOURCE_REVIEW.json').read_bytes()),
+   'bindings_file':'current_zero_review/INDEPENDENT_SOURCE_REVIEW_BINDINGS.json',
+   'source_file':target['source_file'],'audit_file':target['audit_file'],'source_root':'current_zero_source',
+   'contract_file':'contracts/zero_exclusion.json','exact_source_scope':{'new_modules':1,'endpoints':1},
+   'complete_source_type_field':'complete_source_type','complete_literal_audit_type_field':'complete_literal_audit_type',
+   'initial_LF_retained':True,'static_verification':review['static_verification'],
+   'root_authentication_file':'current_zero_root_authentication/ROOT_SOURCE_AUTHENTICATION.json',
+   'root_authentication_commit':C['rootAuthentication'],'root_authentication_root':C['rootAuthenticationRoot'],
+   'root_authentication_identity':pin((P/'current_zero_root_authentication/ROOT_SOURCE_AUTHENTICATION.json').read_bytes()),
+   'root_authentication_status':auth['status'],'retention_field':'retained_entire_prior_conclusion'}
+bp=pin((P/a['bindings_file']).read_bytes())
+a.update(bindings_bytes=bp['bytes'],bindings_sha256=bp['sha256'],bindings_git_blob_sha1=bp['git_blob_sha1'])
+authorities={name:a}
+assert auth['genuine_source_review']['commit']==C['review'] and auth['source']['commit']==C['source']
+assert auth['source_binding']==review['source'] and auth['audit_binding']==review['audit']
+grafts=J(S/'GRAFTS.json')
+for g in grafts:
+    actual=git_tree(g['files'])
+    if g['packet_tree'] is None:
+        assert g['prefix']=='current_zero_root_authentication' and actual=='acfd55dc40cf4208b7f6fbf03494e800f0e4f775'
+        g['packet_tree']=actual
+    assert actual==g['packet_tree']
+    for row in g['files']:
+        assert pin((P/row['current_path']).read_bytes())=={k:row[k] for k in ('mode','bytes','sha256','git_blob_sha1')}
+(S/'GRAFTS.json').write_bytes(enc(grafts))
+
+code=(B/'run_gate.py').read_text(); oldcode=code; cg=[]
+code=change(code,cg,'current_single_target_module_description',
+    '"""Two full original17/14/five endpoints: FirstDeparture then ZeroExclusion; exact54 inputs restore-only."""',
+    '"""One full original17/14/five ZeroExclusion endpoint; exact54 inputs restore-only; FirstDeparture excluded."""')
+start=code.index('SCHEMA = ');end=code.index('BASELINE_COMMIT = ')
+constants=code[start:end]
+vals={'SCHEMA':schema,'TASK':C['task'],'BRANCH':C['branch'],'SCOPE':scope,
+      'EXACT_TARGETS':[[name,target['source_sha256'],target['audit_sha256']]],
+      'EXACT_ENDPOINTS':{name:target['endpoints'][0]},'EXACT_TARGET_IMPORTS':{name:target['source_imports']},
+      'EXACT_SOURCE_AUTHORITIES':authorities,'EXACT_CONTRACTS':{name:'contracts/zero_exclusion.json'},
+      'EXACT_SOURCE_GROUPS':[(g['prefix'],g['packet_tree'],len(g['files'])) for g in grafts],
+      'EXACT_GRAPH_COUNTS':{'total_nodes':55,'project_edges':91,'standard_edges':5}}
+newconstants=constants
+for k,v in vals.items():
+    lines=re.findall(r'^'+re.escape(k)+r' = .*$',newconstants,re.M);assert len(lines)==1,k
+    newconstants=newconstants.replace(lines[0],k+' = '+repr(v))
+newconstants+='FIRST_DEPARTURE_MODULE = '+repr(first)+'\n'
+code=change(code,cg,'single_target_constants_current_authorities_and_graph',constants,newconstants)
+before='and (closure["accepted_inputs"],closure["pending_inputs"],closure["pending_admission_inputs"],closure["new_modules"],closure["endpoints"],closure["native_stages"]) == (54,0,0,2,2,6)'
+code=change(code,cg,'current_single_consumer_closure',before,before.replace('(54,0,0,2,2,6)','(54,0,0,1,1,3)'))
+code=change(code,cg,'single_consumer_closure_diagnostic','"Exact54-input/two-target source closure differs"','"Exact54-input/single-target source closure differs"')
+code=change(code,cg,'current_single_resolution_status','resolution["status"] == "EXPLICIT_ADMITTED54_TWO_SOURCE_ONLY_TARGETS"','resolution["status"] == "EXPLICIT_ADMITTED54_SINGLE_ZERO_OUTPUT_TARGET"')
+before=segment(code,'def validate_current_source_boundary(','def validate_output_qualification_revision(')
+code=change(code,cg,'complete_current_single_source_boundary',before,(W/'ZERO_CURRENT_BOUNDARY.txt').read_text())
+before=segment(code,'def validate_output_qualification_revision(','def preflight(')
+code=change(code,cg,'complete_failed_paired54_and_source_repair_boundary',before,(W/'ZERO_REVISION_GUARD.txt').read_text())
+before=segment(code,'def preflight(','def bind_restored(');after=before
+after=after.replace(oldpins['proposed_workflow'],C['workflow'])
+after=after.replace('PASS_FOURTEEN_FIRST_DEPARTURE_OUTPUT_QUALIFICATION54_SOURCE_CONTROL_REVIEW_INACTIVE',status)
+after=after.replace('and len(targets) == 2 and pins["source_authorities"]','and len(targets) == 1 and pins["source_authorities"]')
+after=after.replace('Exact FirstDeparture/ZeroExclusion sources or genuine review bindings differ','Exact repaired ZeroExclusion source or genuine review bindings differ')
+after=after.replace('need(len(endpoints) == 2 and','need(len(endpoints) == 1 and')
+after=after.replace('Exactly two complete original17/14/five endpoints required','Exactly one complete original17/14/five endpoint required')
+after=after.replace('and source_review["native_acceptance"] is None,','and source_review["native_acceptance"] is False,')
+after=after.replace('"CONTROLLER_DELTA.json","WORKFLOW_DELTA.json","CONFIG_DELTA.json"}',
+ '"CONTROLLER_DELTA.json","WORKFLOW_DELTA.json","CONFIG_DELTA.json",\n        "ZERO_OUTPUT_BASELINE_PRESERVATION.json","ZERO_OUTPUT_CONTROLLER_DELTA.json",\n        "ZERO_OUTPUT_WORKFLOW_DELTA.json","ZERO_OUTPUT_CONFIG_DELTA.json","ZERO_OUTPUT_SOURCE_AUTHORITY.json"}')
+authbefore='''             and auth["review_commit"] == authority["review_commit"]
+             and auth["candidate"]["commit"] == authority["candidate_commit"]
+             and auth["source"]["sha256"] == target["source_sha256"]
+             and auth["audit"]["sha256"] == target["audit_sha256"]'''
+authafter='''             and auth["genuine_source_review"]["commit"] == authority["review_commit"]
+             and auth["genuine_source_review"]["sha256"] == authority["sha256"]
+             and auth["source"]["commit"] == authority["candidate_commit"]
+             and auth["source_binding"] == source_review["source"]
+             and auth["audit_binding"] == source_review["audit"]
+             and auth["module"] == name and auth["endpoint"] == target["endpoints"][0]
+             and (auth["original_binders"],auth["original_premises"],auth["conclusion_implications"]) == (17,14,5)
+             and auth["complete_source_type"] == source_type
+             and auth["complete_literal_audit_type"] == audit_type
+             and auth["public_telescope"] == endpoint["public_telescope"]
+             and auth["new_public_premises"] == 0 and auth["additional_public_premises"] == []
+             and auth["current_scope"] == source_review["scope"]
+             and auth["root_actual_reproduction"]["independent_records"] == 500
+             and auth["root_actual_reproduction"]["author_records"] == 100
+             and auth["root_actual_reproduction"]["schema_checks"] == 31
+             and auth["root_actual_reproduction"]["failed"] == 0
+             and auth["root_actual_reproduction"]["byte_exact_to_saved_genuine_report"] is True
+             and auth["root_actual_reproduction"]["complete_output"]["sha256"] ==
+                 source_review["static_verification"]["report_pin"]["sha256"]'''
+assert after.count(authbefore)==1;after=after.replace(authbefore,authafter)
+code=change(code,cg,'current_preflight_single_target_and_actual_root_authentication_schema',before,after)
+before=segment(code,'        need(len(record["targets"])','        save()\n        return 0')
+after='''        need(len(record["targets"]) == 1 and len(record["stages"]) == 3
+             and record["native_processes_started"] == 3 and record["native_launch_attempts"] == 3
+             and len(objects) == 1 and sum(len(t["endpoint_axioms"]) for t in record["targets"]) == 1
+             and [(r["module"], r["stage"]) for r in record["stages"]] ==
+             [(t["module"], stage_name) for t in targets for stage_name in ("compile", "official_replay", "imported_audit")],
+             "Exact one-module/one-endpoint/three-stage scope differs")
+        record["status"] = "passed"
+        record["acceptance_scope"] = "Only repaired ZeroExclusion, one full original17/14/five endpoint and three sequential stages. Exactly54 admitted inputs include original Fifteenth and exclude Fifth. FirstDeparture is neither an input nor a target. Stop at first failure. No accepted recompilation/replay, model execution, canonical key or main publication."
+'''
+code=change(code,cg,'single_native_success_scope_and_counts',before,after)
+assert inverse(code,cg)==oldcode
+unit=lambda s:segment(s,'        def stage(','        need(len(record["targets"])')
+assert unit(code)==unit(oldcode) and pin(unit(code))['bytes']==3921
+assert pin(unit(code))['sha256']=='cf701320973affb53622df91766874e6afdcfec3c8a74501eb03154af646cfa4'
+assert segment(code,'def main():','        def stage(')==segment(oldcode,'def main():','        def stage(')
+write('run_gate.py',code)
+put('ZERO_OUTPUT_CONTROLLER_DELTA.json',{'schema':1,'baseline_commit':C['baseline'],'baseline_file':'prior_paired54/run_gate.py',
+   'current_file':'run_gate.py','before':pin(oldcode),'after':pin(code),'groups':cg,'whole_forward_inverse_verified':True})
+
+wf=(B/'WORKFLOW.yml').read_text();oldwf=wf;wg=[]
+wf=change(wf,wg,'fresh_owned_routes_schema_and_evidence_basenames','fourteen-first-departure-output-qualification','fourteen-four-zero-output-qualification')
+wf=change(wf,wg,'single_target_bootstrap_diagnostic','Disabled or mismatched FirstDeparture-ZeroExclusion same-history gate','Disabled or mismatched ZeroExclusion output-qualification gate')
+wf=change(wf,wg,'single_target_native_step_label','Verify FirstDeparture then ZeroExclusion: two new modules and two complete endpoints','Verify repaired ZeroExclusion: one new module and one complete endpoint')
+before=re.search(r'^          allowed_objects=.*$',wf,re.M).group(0)
+after='          allowed_objects={'+json.dumps('r64-fourteen-four-zero-output-qualification-native/objects/'+name.replace('.','/')+'.olean')+'}'
+wf=change(wf,wg,'exact_single_new_export_object',before,after)
+before=segment(wf,'          text_targets={','          try:\n              texts={}')
+lines=[l for l in before.splitlines(True) if first.rsplit('.',1)[1] not in l]
+after=''.join(lines).replace('"bytes":63819,"sha256":"'+oldpins['targets'][1]['source_sha256']+'"',
+                          '"bytes":63833,"sha256":"'+target['source_sha256']+'"')
+assert after.count(':None,')==7 and after.count('"bytes":')==2
+wf=change(wf,wg,'nine_exact_projection_members_current_source_and_unchanged_audit',before,after)
+assert inverse(wf,wg)==oldwf
+assert 'timeout-minutes: 150' in wf and wf.count('16*1024*1024')==2
+write('WORKFLOW.yml',wf)
+put('ZERO_OUTPUT_WORKFLOW_DELTA.json',{'schema':1,'baseline_commit':C['baseline'],'baseline_file':'prior_paired54/WORKFLOW.yml',
+   'current_file':'WORKFLOW.yml','before':pin(oldwf),'after':pin(wf),'groups':wg,'whole_forward_inverse_verified':True})
+
+put('contracts/zero_exclusion.json',endpoint)
+put('ENDPOINTS.json',{'schema':1,'scope':scope,'endpoints':[endpoint]})
+put('SELECTED_TARGETS.json',targets)
+put('SOURCE_CURRENT_BINDINGS.json',{'schema':1,'status':'EXACT_SINGLE_GENUINELY_REVIEWED_ZERO_OUTPUT_SOURCE',
+    'groups':grafts,'authorities':authorities,'old_source_freeze_labels_unchanged':True,'target_native_acceptance':None,
+    'current_revision':{'source_repair_operations':1,'executable_identifier_qualifications':1,
+       'source_bytes':63833,'audit_bytes':8429,'actual_failure_commit':'aad1c7e0ab3ca841381f715a79fca25493834c59',
+       'FirstDeparture_is_input':False,'FirstDeparture_is_target':False}})
+closure=copy.deepcopy(J(B/'EXACT_SOURCE_CLOSURE.json'))
+closure.update(status='EXACT54_ACCEPTED_SINGLE_ZERO_OUTPUT_SOURCE_CLOSURE',new_modules=1,endpoints=1,native_stages=3,
+               total_nodes=55,project_edges=91,standard_edges=5,target_graph={name:target['source_imports']})
+closure['graph']={**closure['accepted_graph'],**closure['target_graph']}
+closure['topological_order']=[n for n in closure['topological_order'] if n!=first]
+closure.update(FirstDeparture_dependency=False,FirstDeparture_target=False)
+assert closure['graph']==J(P/'current_zero_review/EXACT_CURRENT_CLOSURE.json')['graph']
+put('EXACT_SOURCE_CLOSURE.json',closure)
+resolution=copy.deepcopy(J(B/'DEPENDENCY_ADMISSION_RESOLUTION.json'))
+resolution.update(status='EXPLICIT_ADMITTED54_SINGLE_ZERO_OUTPUT_TARGET',
+    historical_source_closures={'zero_exclusion':resolution['historical_source_closures']['zero_exclusion']},
+    current_source_authorities=authorities,current_target_modules=[name],FirstDeparture_dependency=False,FirstDeparture_target=False,
+    output_qualification_repair={'commit':C['source'],'source_review':C['review'],'root_source_authentication':C['rootAuthentication'],
+       'current_accepted_inputs':54,'source_repair_operations':1,'source_only_uncompiled':True,
+       'original54_records_providers_unchanged':True,'prior_paired54_scope_preserved_as_history':True})
+put('DEPENDENCY_ADMISSION_RESOLUTION.json',resolution)
+put('ACTUAL_NATIVE_CLAIM.json',{'schema':1,'task':claim,'source':'Actual Root64 claim response relayed by Root.',
+    'snapshot_is_historical_issuance_not_live_lookup':True,'root_checks_live_ownership_before_activation':True})
+pending={'schema':1,'status':'PENDING_GENUINE_CURRENT_INDEPENDENT_CONTROL_REVIEW','required_status':status,
+    'scope':scope,'current_control_author':'Audit','current_control_reviewer':'Uniform','root_finalization_required':True,
+    'source_only_review_is_not_control_approval':True,'approved':False,'native_execution':0}
+put('INDEPENDENT_CONTROL_REVIEW.json',pending)
+pins=copy.deepcopy(oldpins)
+pins.update(schema=schema,enabled=False,new_scope=scope,targets=targets,source_authorities=authorities,
+    native_task_fence=1,activation_blockers=['Genuine current Uniform independent control approval is pending.',
+      'Root final authentication, live ownership, unused route reservation and explicit one-shot activation are required.'],
+    proposed_branch=C['branch'],proposed_workflow=C['workflow'],current_source_commits=[C['source']],files={})
+pins['control_review']={'file':'INDEPENDENT_CONTROL_REVIEW.json','sha256':pin(enc(pending))['sha256']}
+put('gate_pins.json',pins)
+config=[]
+for k in sorted((set(oldpins)|set(pins))-{'files'}):
+    if (k in oldpins)!=(k in pins) or oldpins.get(k)!=pins.get(k):
+        config.append({'key':k,'had_before':k in oldpins,'had_after':k in pins,'before':oldpins.get(k),'after':pins.get(k)})
+put('ZERO_OUTPUT_CONFIG_DELTA.json',{'schema':1,'baseline_commit':C['baseline'],'before_file':'prior_paired54/gate_pins.json',
+    'after_file':'gate_pins.json','excluded_map_key':'files','groups':config,'whole_non_map_inverse_verified':True})
+roles=('Root authored the one-token qualification. Audit independently reviewed it at2f4e8fd4 and authors current controls. '
+       'Uniform independently reviews current controls; Root retains final authentication, live authority, activation and original intake. '
+       'Audit authored historical FirstDeparture source and related controls. Prior Cap/Uniform source and control reviews retain their actual roles and earlier missed collision. '
+       'No self-control approval or current native acceptance is supplied.')
+req=copy.deepcopy(oldreq)
+req.update(required_status=status,approved_scope=scope,current_claim=claim,source_authorities=authorities,
+    current_file_count=None,pin_count=None,immutable_approval_count=None,
+    approved_code_sha256={n:pin((P/n).read_bytes())['sha256'] for n in oldreq['code_files']},
+    controller_inverse_groups=len(cg),workflow_inverse_groups=len(wg),config_inverse_groups=len(config),
+    current_source_body_count=12,current_review_body_count=31,current_root_authentication_bodies=4,
+    current_failure_body_count=32,baseline_complete_body_count=2975,baseline_current_whole_local_body_count=429,
+    baseline_complete_local_text_count=None,baseline_four_binary_reuse_qualification='Historical nested qualification only; current baseline has429 whole local bodies and2546 exact Git/approval reuses, not just four absent binaries.',
+    baseline_local_coverage='ZERO_OUTPUT_BASELINE_LOCAL_COVERAGE.json',
+    author_data_entrypoint='verifyZeroOutput54Gate(files,rows,H)',author_data_recipe='ZERO_OUTPUT_DATA_INPUT_RECIPE.json',
+    author_data_report='ZERO_OUTPUT_AUTHOR_DATA_CHECKS.json',prior_roles=roles)
+put('CONTROL_REVIEW_REQUIREMENTS.json',req)
+final=copy.deepcopy(J(B/'FINALIZATION_CONTRACT.json'))
+final.update(required_status=status,scope=scope,current_claim_snapshot=claim,current_control_author='Audit',
+    current_control_reviewer='Uniform',current_source_author='Root',current_source_reviewer='Audit',root_final_authentication_required=True)
+put('FINALIZATION_CONTRACT.json',final)
+put('ZERO_OUTPUT_SOURCE_AUTHORITY.json',{'schema':1,'target':a,'source_scope':review['scope'],
+    'genuine_source_review':C['review'],'genuine_root_source_authentication':C['rootAuthentication'],
+    'actual_root_schema_fields':{'source_candidate':'source.commit','review':'genuine_source_review.commit',
+       'source_identity':'source_binding','audit_identity':'audit_binding','scope':'current_scope'},
+    'full_literal_types_and_original17_14_five_retained':True,'source_only_uncompiled':True,'control_approval':None})
+put('ZERO_OUTPUT_NATIVE_BINDINGS.json',{'schema':1,'native_unit':pin(unit(code)),
+    'start':'        def stage(','end':'        need(len(record["targets"])','baseline_file':'prior_paired54/run_gate.py',
+    'restoration_main_prefix_start':'def main():','restoration_main_prefix_end':'        def stage(',
+    'restoration_main_prefix':pin(segment(code,'def main():','        def stage(')),
+    'restoration_main_prefix_byte_exact':True,'native_unit_byte_exact':True,'limits':oldpins['limits'],'runtime':oldpins['runtime'],
+    'prospective_stages':['compile','official_replay','imported_audit'],'target_modules':[name],
+    'projection_member_count':9,'projection_per_member_bytes':16777216,'projection_aggregate_bytes':16777216,
+    'outer_timeout_minutes':150,'projection_after_sealed_archive':True,'projection_failure_preserves_raw_archive':True,
+    'current_project_execution':False})
+put('ZERO_OUTPUT_ROLES_AND_HISTORY.json',{'schema':1,'roles':roles,'actual_failed_head':C['baseline'],
+    'actual_run':52040519477,'actual_job':160907910093,'actual_attempt':1,
+    'failure_custody':'aad1c7e0ab3ca841381f715a79fca25493834c59','actual_stage_codes':[0,0,0,1],
+    'successful_FirstDeparture_stages_are_historical_only':True,'FirstDeparture_input':False,'FirstDeparture_target':False,
+    'old_original_LOG_attempts':1,'old_original_ART_attempts':1,'old_original_slots_closed':True,
+    'new_native_attempts':0,'new_original_requests':0,'provider_requests':0,'ref_mutations':0,
+    'historical_author_reports_are_not_current':True,'operative_author_report':'ZERO_OUTPUT_AUTHOR_DATA_CHECKS.json',
+    'preparation_history':J(S/'PREPARATION_HISTORY.json'),'P196':'UNDECIDED'})
+put('ZERO_OUTPUT_BASELINE_LOCAL_COVERAGE.json',J(S/'BASELINE_LOCAL_COVERAGE.json'))
+put('ZERO_OUTPUT_CURRENT_GRAFTS.json',{'schema':1,'groups':grafts,'current_whole_bodies':79,
+   'failure_graft_includes_one_original_object_as_historical_DATA_only':True,'current_native_acceptance':None})
+put('READINESS.json',{'schema':1,'status':'DISABLED_PENDING_GENUINE_CURRENT_CONTROLS','scope':scope,
+    'current_source_review':C['review'],'root_source_authentication':C['rootAuthentication'],'claim':claim,
+    'branch':C['branch'],'workflow':C['workflow'],'runtime_and54_inputs_are_restore_only':True,
+    'native_processes':0,'original_requests':0,'ref_mutations':0,'P196':'UNDECIDED'})
+write('README.md','''# Disabled ZeroExclusion output-qualification continuation
+
+This packet prepares exactly54 accepted inputs, one repaired ZeroExclusion module, one complete original17/14/five endpoint and three native stages. FirstDeparture is neither an input nor a target. The failed paired54 run and all of its original packet bodies remain preserved as immutable history.
+
+Root authored the exact one-token qualification; Audit supplied the genuine current source review, separately reproduced by Root. Audit authors these controls; Uniform must review them independently. Root alone authenticates, checks live ownership, reserves the unused route, finalizes, activates and acquires original evidence. Current gate_pins.enabled is false.
+
+SOURCE_CURRENT_BINDINGS, ZERO_OUTPUT_SOURCE_AUTHORITY and the actual current source/review/authentication grafts are operative. Older OUTPUT_QUALIFICATION files, old source directories and old author reports remain historical. The accepted54 manifest, every provider record, runtime manifest, three restoration/runtime helpers and3921-byte native stage unit remain byte-exact. No project/native/controller/helper/AST/model execution or original request occurred during preparation.
+
+The one target imports the already admitted Fifteenth input. The entire literal source/audit type, original17 binders,14 premises and five implications remain unchanged. The current source is uncompiled. DATA checks do not establish native acceptance. P196 remains UNDECIDED.
+''')
+# Reserve complete old self-excluded maps before final sealing.
+for n in ['SOURCE_MANIFEST.json','BODY_BINDINGS.json','gate_pins.json','INDEPENDENT_CONTROL_REVIEW.json']:
+    archive(n)
+rows=[{**r,'retained_at':('prior_paired54/'+r['path']) if r['path'] in archived else r['path']} for r in base_rows]
+put('ZERO_OUTPUT_BASELINE_PRESERVATION.json',{'schema':1,'baseline_commit':C['baseline'],'baseline_root':C['baselineRoot'],
+    'baseline_packet_tree':'3ef5da8bf1619cd6329ec3fc0b2bb31318595101','baseline_file_count':2975,
+    'genuine_control_review':'08afe0d39aa3fbbeaa862a15bd5b259aeaed1eb2','genuine_report_sha256':'bdafa9b6a029e3c4aa857f9fdb9b1bf81423c4b2e8c854736a41b67b89de6c3a',
+    'whole_local_baseline_bodies':429,'actual_Git_identity_and_prior_approval_reuses':2546,
+    'overwritten_paths':sorted(archived),'rows':rows})
+put('ZERO_OUTPUT_PREPARATION_STATE.json',{'schema':1,'status':'DISABLED_CURRENT_CODE_AND_METADATA_MAPS_AND_CHECKER_PENDING',
+    'scope':scope,'claim':claim,'controller':pin(code),'workflow':pin(wf),'controller_groups':len(cg),
+    'workflow_groups':len(wg),'config_groups':len(config),'baseline_archived_count':len(archived),
+    'current_control_approval':None,'native_execution':0})
+(S/'BUILDER_STATE.json').write_bytes(enc({'schema':1,'archived_paths':sorted(archived),'scope':scope,
+    'controller':pin(code),'workflow':pin(wf),'controller_groups':len(cg),'workflow_groups':len(wg),
+    'config_groups':len(config),'code_files':oldreq['code_files'],'grafts':grafts}))
+print(json.dumps({'status':'DATA_AUTHORING_COMPLETE_UNSEALED','controller':pin(code),'workflow':pin(wf),
+    'controller_groups':len(cg),'workflow_groups':len(wg),'config_groups':len(config),'archives':len(archived)}))

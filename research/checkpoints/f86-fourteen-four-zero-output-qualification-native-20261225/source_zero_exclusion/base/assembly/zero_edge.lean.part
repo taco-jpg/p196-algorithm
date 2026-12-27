@@ -1,0 +1,63 @@
+private theorem incoming_zero_base (x alpha delta back low : Nat)
+    (hx : x ≤ 18) (hAlpha : alpha ≤ 1) (hDelta : delta ≤ 1)
+    (hBack : back = (x + delta) / 10)
+    (hLow : low = (x + alpha) / 10)
+    (hBalance : x + back = 10 * low) :
+    x = 9 * back ∧ low = back := by
+  by_cases hSmall : x ≤ 8
+  · have hB : (x + delta) / 10 = 0 := Nat.div_eq_of_lt (by omega)
+    have hL : (x + alpha) / 10 = 0 := Nat.div_eq_of_lt (by omega)
+    rw [hB] at hBack
+    rw [hL] at hLow
+    constructor <;> omega
+  · by_cases hNine : x = 9
+    · have hb : back ≤ 1 := by omega
+      have hl : low ≤ 1 := by omega
+      constructor <;> omega
+    · have hB : (x + delta) / 10 = 1 := by omega
+      have hL : (x + alpha) / 10 = 1 := by omega
+      rw [hB] at hBack
+      rw [hL] at hLow
+      constructor <;> omega
+
+private theorem matched_zero_step
+    (e : Nat → Nat) (E i base : Nat)
+    (he : Admissible E e) (hi0 : 0 < i) (hi : i < E)
+    (heg : carry e E = 1)
+    (hPrevious : e (i - 1) = base + 9 * carry e (E - (i - 1)))
+    (hLow : carry e i = carry e (E - (i - 1)))
+    (hNext : nextColumns e E i = base) :
+    e i = 9 * carry e (E - i) ∧
+      carry e (i + 1) = carry e (E - i) := by
+  have hAlpha : carry e (E - (i - 1)) ≤ 1 :=
+    carry_bounded e E he.2.2.1 (E - (i - 1)) (Nat.sub_le _ _)
+  have hDelta : carry e (E - (i + 1)) ≤ 1 :=
+    carry_bounded e E he.2.2.1 (E - (i + 1)) (Nat.sub_le _ _)
+  have hGrowth := growth_identity e E i he heg hi0 hi
+  rw [hNext, hPrevious] at hGrowth
+  have hColumn := column_equation e i
+  rw [hLow] at hColumn
+  have hBalance : e i + carry e (E - i) = 10 * carry e (i + 1) := by
+    omega
+  have hBack := back_equation e E i he hi
+  have hLowEquation : carry e (i + 1) =
+      (e i + carry e (E - (i - 1))) / 10 := by
+    change (e i + carry e i) / 10 = _
+    rw [hLow]
+  exact incoming_zero_base (e i) (carry e (E - (i - 1)))
+    (carry e (E - (i + 1))) (carry e (E - i)) (carry e (i + 1))
+    (he.2.2.1 i hi) hAlpha hDelta hBack hLowEquation hBalance
+
+private theorem growing_emission_adjacent
+    (q : Nat → Nat) (N i : Nat) (hq : Admissible N q)
+    (hg : carry q N = 1) (hi0 : 0 < i) (hi : i < N) :
+    nextColumns q N i = (q i + carry q i) % 10 +
+      (q (i - 1) + carry q (N - i)) % 10 := by
+  have hPrev : i - 1 + 1 = i := by omega
+  have hIndex : N - 1 - (i - 1) = N - i := by omega
+  have hd := folded_delay_update q N (i - 1) (by omega) hq.2.2.2.1
+  rw [hPrev, hIndex] at hd
+  have he := folded_emission_overflow q N i hi hg
+  rw [hd] at he
+  exact he
+

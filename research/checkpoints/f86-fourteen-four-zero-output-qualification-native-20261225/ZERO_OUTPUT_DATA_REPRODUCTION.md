@@ -1,0 +1,9 @@
+# Pure DATA reproduction
+
+Run `python3 ZERO_OUTPUT_REPRODUCE_DATA.py PACKET OUTPUT_JSON`. The wrapper loads only ZERO_OUTPUT_AUTHOR_DATA_CHECKER.py. Controller, workflow, runtime/restoration helpers, source/audit and original log bodies are DATA; no project/controller/helper/AST/Lean/model execution occurs. Recipe paths preserve exact ordered UTF-8 bytes. BODY_BINDINGS supplies all current identities; fingerprints of the four named self-excluded bodies complete the current map.
+
+The full2,975-file actual paired54 baseline is retained by unchanged path or exact prior_paired54 alias.429 complete baseline bodies were available locally;2,546 others reuse actual Git identities and genuine prior approval. This is not a claim of fresh whole reads of every inherited file. All current source/review/Root authentication and32 failure-custody bodies are complete local exact copies. The one saved FirstDeparture object in failed_paired54 remains historical DATA and is neither an accepted input nor a target.
+
+The accepted54 resolver manifest, original provider records, runtime and native3921-byte unit remain exact. The sole current source imports the admitted Fifteenth. FirstDeparture and Fifth are outside the current graph. Source review2f4e8fd4 and Root authenticatione668545f describe the current complete54-input source cone separately from the historical51+3 freeze. No native acceptance follows from these checks.
+
+Root authored the proof repair. Audit independently reviewed source and authored current controls. Uniform supplies genuine current control review; Root retains final authentication/live ownership/activation/original intake. gate_pins.enabled remains false. Earlier source and control errors remain historical. Original LOG1 and ART1 slots for the paired failure are closed.

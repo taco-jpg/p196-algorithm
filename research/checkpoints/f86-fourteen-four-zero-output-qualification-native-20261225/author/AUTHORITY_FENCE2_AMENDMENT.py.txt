@@ -1,0 +1,93 @@
+"""Author-owned JSON/string/hash amendment; never execute project code."""
+from pathlib import Path
+import json,hashlib,shutil,sys
+R=Path('/home/agent/uniform_departure_zero54_fence2_0001');P=R/'packet'
+B=Path('/home/agent/uniform_departure_zero54_gate_0001/packet')
+parent='7eba07a590e6dcf19890edfc1b4631cb06f7d73a'
+claim={'taskId':'p196-r64-fourteen-first-departure-zero-exclusion-native-54-2-2','agentNumber':64,'owner':'bowen','fence':2,'expiresAt':1798331259663,'status':'active','resultEventId':None,'updatedAt':1798330359663}
+changed=['ACTUAL_NATIVE_CLAIM.json','run_gate.py','CONTROLLER_DELTA.json','CONFIG_DELTA.json','gate_pins.json','AUTHOR_DATA_CHECKER.js','AUTHOR_DATA_CHECKS.json','AUTHOR_DATA_INPUT_RECIPE.json','CONTROL_REVIEW_REQUIREMENTS.json','FINALIZATION_CONTRACT.json','READINESS.json','BODY_BINDINGS.json','SOURCE_MANIFEST.json']
+def J(p):return json.loads(p.read_text())
+def fp(b):return {'mode':'100644','bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def write(n,v):
+ p=P/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(v if isinstance(v,str) else json.dumps(v,ensure_ascii=False,indent=2)+'\n')
+def ident(n):return fp((P/n).read_bytes())
+def one(s,a,b):
+ assert s.count(a)==1,(a,s.count(a));return s.replace(a,b)
+if sys.argv[1]=='initialize':
+ assert not P.exists()
+ shutil.copytree(B,P)
+ history=[]
+ for n in changed:
+  h='authority_history/fence1/'+n
+  write(h,(B/n).read_text());history.append({'original_path':n,'file':h,**ident(h)})
+ write('ACTUAL_NATIVE_CLAIM.json',{'schema':1,'task':claim})
+ before='         and type(claim.get("fence")) is int and claim["fence"] == 1\n         and type(pins.get("native_task_fence")) is int and pins["native_task_fence"] == 1'
+ after=before.replace('== 1','== 2')
+ old=(B/'run_gate.py').read_text();current=one(old,before,after);write('run_gate.py',current)
+ cd=J(B/'CONTROLLER_DELTA.json');matches=[]
+ for i,g in enumerate(cd['groups']):
+  if before in g['after']:
+   g['after']=one(g['after'],before,after);g['after_identity']=fp(g['after'].encode());matches.append(i)
+ assert matches==[4],matches
+ cd['after']=ident('run_gate.py');write('CONTROLLER_DELTA.json',cd)
+ d={'schema':1,'parent_commit':parent,'before_file':'authority_history/fence1/run_gate.py','after_file':'run_gate.py','before':fp(old.encode()),'after':ident('run_gate.py'),'groups':[{'label':'strict_matching_current_fence2','before':before,'after':after,'occurrences':1,'before_identity':fp(before.encode()),'after_identity':fp(after.encode())}],'whole_forward_inverse_exact':one(current,after,before)==old,'workflow_unchanged':fp((B/'WORKFLOW.yml').read_bytes()),'all_source_audit_input_runtime_native_resource_route_bytes_unchanged':True}
+ write('AUTHORITY_FENCE_DELTA.json',d)
+ a=(B/'AUTHOR_DATA_CHECKER.js').read_text()
+ a=one(a,"eq('actual_task_fence',pins.native_task_fence,1);","eq('actual_task_fence',pins.native_task_fence,2);")
+ a=one(a,"fence:1,expiresAt:1798329687528,status:'active',resultEventId:null,updatedAt:1798328787528","fence:2,expiresAt:1798331259663,status:'active',resultEventId:null,updatedAt:1798330359663")
+ oldline='check(\'strict_current_fence_guard\',code.includes(\'type(claim.get("fence")) is int and claim["fence"] == 1\')&&code.includes(\'type(pins.get("native_task_fence")) is int and pins["native_task_fence"] == 1\'));'
+ a=one(a,oldline,oldline.replace('== 1','== 2'))
+ extra=''' const amendment=J('AUTHORITY_FENCE2_AMENDMENT.json'),fenceDelta=J('AUTHORITY_FENCE_DELTA.json');
+ eq('fence2_genuine_issuance',amendment.current_claim,claim);
+ eq('fence1_historical_issuance',J('authority_history/fence1/ACTUAL_NATIVE_CLAIM.json').task,amendment.historical_claim);
+ check('fence2_no_activation_or_original',amendment.activation_before_recovery===0&&amendment.original_acquisitions===0&&amendment.current_independent_review===null);
+ const fg=fenceDelta.groups[0],beforeCode=files[fenceDelta.before_file];
+ check('fence2_exact_one_group',fenceDelta.groups.length===1&&beforeCode.split(fg.before).length-1===1&&code.split(fg.after).length-1===1);
+ eq('fence2_whole_forward',beforeCode.replace(fg.before,fg.after),code);
+ eq('fence2_whole_inverse',code.replace(fg.after,fg.before),beforeCode);
+ check('fence2_controller_identities',pinEq(F(fenceDelta.before_file),fenceDelta.before)&&pinEq(F('run_gate.py'),fenceDelta.after));
+ eq('fence2_workflow_exact',F('WORKFLOW.yml'),fenceDelta.workflow_unchanged);
+ for(const r of amendment.preserved_overwrites)check('fence1_exact_history:'+r.original_path,pinEq(F(r.file),r));
+ const oldmap=J('authority_history/fence1/BODY_BINDINGS.json'),changedNames=new Set(amendment.changed_existing_paths);
+ const unchanged=oldmap.rows.filter(r=>!changedNames.has(r.path));
+ check('fence2_all_other_parent_rows_exact',unchanged.every(r=>byPath[r.path]&&pinEq(r,byPath[r.path])));
+ eq('fence2_no_scope_change',J('authority_history/fence1/gate_pins.json').new_scope,pins.new_scope);
+ eq('fence2_no_resource_change',J('authority_history/fence1/gate_pins.json').limits,pins.limits);
+ eq('fence2_no_runtime_change',J('authority_history/fence1/gate_pins.json').runtime,pins.runtime);
+ eq('fence2_no_route_change',J('authority_history/fence1/gate_pins.json').proposed_branch,pins.proposed_branch);
+'''
+ a=one(a,' const failed=checks.filter(x=>!x.pass);',extra+' const failed=checks.filter(x=>!x.pass);');write('AUTHOR_DATA_CHECKER.js',a)
+ for n,key in [('READINESS.json','current_claim_snapshot'),('FINALIZATION_CONTRACT.json','current_claim_snapshot'),('CONTROL_REVIEW_REQUIREMENTS.json','current_claim')]:
+  v=J(B/n);v[key]=claim;write(n,v)
+ pin=J(B/'gate_pins.json');pin['native_task_fence']=2;write('gate_pins.json',pin)
+ oldconfig=J(B/'original53/gate_pins.json');oldconfig.pop('files');newconfig=dict(pin);newconfig.pop('files');groups=[]
+ for k in sorted(set(oldconfig)|set(newconfig)):
+  if k not in oldconfig or k not in newconfig or oldconfig[k]!=newconfig[k]:groups.append({'key':k,'had_before':k in oldconfig,'had_after':k in newconfig,'before':oldconfig.get(k),'after':newconfig.get(k)})
+ cfg=J(B/'CONFIG_DELTA.json');cfg['groups']=groups;write('CONFIG_DELTA.json',cfg)
+ amendment={'schema':1,'status':'INACTIVE_CURRENT_FENCE2_AUTHOR_AMENDMENT_PENDING_INDEPENDENT_REVIEW','parent_commit':parent,'parent_packet_tree':'72fee7f54202352e8730ebd54ff6289298b907ee','historical_claim':J(B/'ACTUAL_NATIVE_CLAIM.json')['task'],'current_claim':claim,'current_claim_source':'Root actual service recovery copied from current-recovery/V172_EXPLICIT_LEASE_RECOVERY.json','current_claim_is_frozen_issuance_not_live_check':True,'changed_existing_paths':changed,'preserved_overwrites':history,'controller_delta':'AUTHORITY_FENCE_DELTA.json','current_full_controller_delta':'CONTROLLER_DELTA.json','current_config_delta':'CONFIG_DELTA.json','current_workflow_unchanged':True,'old_complete_author_check_count':11477,'old_full_readback':'586726a28cd3857c27acfcd8faba2d877c855c20','historical_fence1_retained_without_current_authority':True,'activation_before_recovery':0,'original_acquisitions':0,'current_independent_review':None,'source_audit_types_inputs_runtime_helpers_resources_native_route_unchanged':True,'parent_full_body_coverage_reused':True,'four_historical_binary_omissions_preserved':True,'execution':{'controller':0,'helpers':0,'AST':0,'Lean':0,'native':0,'models':0,'original_endpoints':0,'refs':0}}
+ write('AUTHORITY_FENCE2_AMENDMENT.json',amendment)
+ write('author/AUTHORITY_FENCE2_AMENDMENT.py.txt',Path(__file__).read_text())
+elif sys.argv[1]!='seal':raise ValueError('Unknown DATA assembly operation')
+oldrows={r['path']:r for r in J(R.parent/'uniform_departure_zero54_gate_0001'/'FINAL_MAP.json')}
+paths=sorted({p.relative_to(P).as_posix() for p in P.rglob('*') if p.is_file()}|set(oldrows))
+excluded=['SOURCE_MANIFEST.json','BODY_BINDINGS.json','gate_pins.json']
+recipe=J(P/'AUTHOR_DATA_INPUT_RECIPE.json');newpaths=[n for n in paths if not n.startswith('original53/') and n!='AUTHOR_DATA_CHECKS.json']
+oldrecipe=J(B/'AUTHOR_DATA_INPUT_RECIPE.json')['paths'];newpaths+= [n for n in oldrecipe if n.startswith('original53/')]
+recipe['paths']=['gate_pins.json']+sorted(set(newpaths)-{'gate_pins.json'});write('AUTHOR_DATA_INPUT_RECIPE.json',recipe)
+requirements=J(P/'CONTROL_REVIEW_REQUIREMENTS.json');requirements.update({'current_claim':claim,'current_file_count':len(paths),'pin_count':len(paths)-1,'immutable_approval_count':len(paths)-2,'config_inverse_groups':len(J(P/'CONFIG_DELTA.json')['groups'])})
+requirements['approved_code_sha256']={n:ident(n)['sha256'] for n in requirements['code_files']};write('CONTROL_REVIEW_REQUIREMENTS.json',requirements)
+rows=[]
+for n in paths:
+ if n in excluded:continue
+ rows.append(oldrows[n] if n.startswith('original53/') else {'path':n,**ident(n)})
+maps=J(B/'BODY_BINDINGS.json');maps['rows']=rows;maps['current_total_files']=len(paths);write('BODY_BINDINGS.json',maps);write('SOURCE_MANIFEST.json',maps)
+pins=J(P/'gate_pins.json');pins['files']={r['path']:r['sha256'] for r in rows}
+for n in excluded[:2]:pins['files'][n]=ident(n)['sha256']
+pins['files']=dict(sorted(pins['files'].items()));write('gate_pins.json',pins)
+full=sorted(rows+[{'path':n,**ident(n)} for n in excluded],key=lambda r:r['path'])
+(R/'FINAL_MAP.json').write_text(json.dumps(full,ensure_ascii=False,indent=2)+'\n')
+changes=[r for r in full if r['path'] not in oldrows or r!=oldrows[r['path']]]
+mods=[r['path'] for r in changes if r['path'] in oldrows];adds=[r['path'] for r in changes if r['path'] not in oldrows]
+assert set(mods)<=set(changed) and set(changed)-set(mods)<=set(['AUTHOR_DATA_CHECKS.json']),(mods,changed)
+summary={'files':len(full),'pins':len(pins['files']),'immutable':len(pins['files'])-1,'code':len(requirements['code_files']),'recipe_paths':len(recipe['paths']),'modifications':mods,'additions':adds,'controller_groups':9,'workflow_groups':8,'config_groups':len(J(P/'CONFIG_DELTA.json')['groups']),'total_bytes':sum(r['bytes'] for r in full)}
+(R/'SUMMARY.json').write_text(json.dumps(summary,indent=2)+'\n');(R/'CHANGED_ROWS.json').write_text(json.dumps(changes,indent=2)+'\n');print(json.dumps(summary))

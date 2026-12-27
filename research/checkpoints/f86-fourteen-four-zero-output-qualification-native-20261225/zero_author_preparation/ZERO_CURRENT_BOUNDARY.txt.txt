@@ -1,0 +1,58 @@
+def validate_current_source_boundary(packet, pins, files, targets, helper):
+    bindings = read_json(packet/"SOURCE_CURRENT_BINDINGS.json")
+    need(bindings["status"] == "EXACT_SINGLE_GENUINELY_REVIEWED_ZERO_OUTPUT_SOURCE"
+         and bindings["authorities"] == EXACT_SOURCE_AUTHORITIES
+         and bindings["old_source_freeze_labels_unchanged"] is True
+         and bindings["target_native_acceptance"] is None
+         and [(g["prefix"],g["packet_tree"],len(g["files"])) for g in bindings["groups"]] == EXACT_SOURCE_GROUPS,
+         "Complete current source/review/failure groups or genuine authorities differ")
+    for group in bindings["groups"]:
+        source_root = packet/relative(group["prefix"])
+        need({p.relative_to(source_root).as_posix() for p in source_root.rglob("*") if p.is_file()} ==
+                  {r["path"] for r in group["files"]}
+             and not any(p.is_symlink() for p in source_root.rglob("*")),
+             "Current source/review/failure subtree has extra or missing bodies")
+        for spec in group["files"]:
+            need(spec["current_path"] == group["prefix"]+"/"+spec["path"],"Current source path substitution differs")
+            path = packet/relative(spec["current_path"]);raw = path.read_bytes()
+            need(regular(path) and spec["mode"] == "100644" and len(raw) == spec["bytes"]
+                 and digest(path) == spec["sha256"] == files[spec["current_path"]]
+                 and hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest() == spec["git_blob_sha1"],
+                 "Exact current source, authority or preserved failure body differs: "+spec["current_path"])
+    endpoints = read_json(packet/"ENDPOINTS.json")["endpoints"]
+    need(len(endpoints) == len(targets) == 1,"Exactly one current complete endpoint required")
+    target,endpoint = targets[0],endpoints[0]
+    name = target["module"]
+    contract = read_json(packet/EXACT_CONTRACTS[name])
+    review = read_json(packet/EXACT_SOURCE_AUTHORITIES[name]["file"])
+    need(contract == endpoint
+         and contract["literal_type"] == review["complete_source_type"]
+         and contract["audit_literal_type"] == review["complete_literal_audit_type"]
+         and contract["public_telescope"] == review["public_telescope"]
+         and contract["additional_public_premises"] == 0
+         and contract["entire_prior_conclusion_retained"] is True
+         and contract["native_acceptance"] is None,
+         "Exact complete source/literal audit contract differs")
+    zero = read_json(packet/"source_zero_exclusion/base/EXACT_SOURCE_CLOSURE.json")
+    zero_current = read_json(packet/"source_zero_exclusion/current/INHERITED_SOURCE_CLOSURE.json")
+    closure = read_json(packet/"EXACT_SOURCE_CLOSURE.json")
+    resolved_review_closure = read_json(packet/"current_zero_review/EXACT_CURRENT_CLOSURE.json")
+    resolution = read_json(packet/"DEPENDENCY_ADMISSION_RESOLUTION.json")
+    old51 = read_json(packet/"original53/original51/accepted_imports.json")
+    graph51 = {r["module"]:r["imports"] for r in old51["imports"]}
+    need(zero["accepted_graph"] == graph51 and zero_current == zero
+         and (zero["accepted_inputs"],zero["pending_inputs"],zero["new_modules"],zero["endpoints"]) == (51,3,1,1)
+         and (zero["total_nodes"],zero["project_edges"],zero["standard_edges"]) == (55,91,5)
+         and zero["native_acceptance"] is None and zero["new_object"] is None
+         and {**zero["accepted_graph"],**zero["pending_graph"]} == closure["accepted_graph"]
+         and zero["graph"] == closure["graph"] == resolved_review_closure["graph"]
+         and resolved_review_closure["accepted_inputs"] == 54 and resolved_review_closure["pending_inputs"] == 0
+         and resolution["historical_source_closures"] == {"zero_exclusion":zero}
+         and resolution["current_source_authorities"] == EXACT_SOURCE_AUTHORITIES
+         and resolution["current_fifteenth_admission"]["commit"] == ADMISSION_COMMIT
+         and resolution["current_fifteenth_admission"]["sha256"] == digest(packet/"admitted_fifteenth/ROOT_NATIVE_ACCEPTANCE.json")
+         and resolution["current_fourth_pruning_admission"]["commit"] == "f2127f41d18ac88a128ac2e1d67f8c4a5ad375d3"
+         and resolution["Fifth_dependency"] is False
+         and FIRST_DEPARTURE_MODULE not in closure["graph"],
+         "Historical source labels, current54 graph or no-FirstDeparture boundary differs")
+
