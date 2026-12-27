@@ -156,7 +156,7 @@ function verifyCompact25FreshTwoSource(input) {
     check("whole inverse "+short,backward===(row.before??""));
     if(row.before===null)created++;else{unchanged++;check("unchanged supplied copy "+short,row.before===row.after&&equal(row.before_record,row.after_record));}
   }
-  check("derived7copies3creations8stages",unchanged===7&&created===3&&stages===8);
+  check("derived7copies3creations10stages",unchanged===7&&created===3&&stages===10);
   for(const row of inv.component_derivations){
     check("literal donor identity "+row.name,identify(row.donor_body).computed_git_blob===row.donor_git);
     check("literal donor range "+row.name,row.donor_body.slice(row.donor_start_utf16,row.donor_start_utf16+row.exact_text.length)===row.exact_text);
@@ -170,6 +170,11 @@ function verifyCompact25FreshTwoSource(input) {
   check("primary binding still independently pinned",code.includes('valid_pin(c["primary_binding_record"], "primary binding record")')&&code.includes('g.require_identity(primary_record, b["primary_binding_record"]'));
   check("all selected records still join primary",code.includes('pin(primary["files"][relative]) == pin(expected)')&&code.includes('expected_selection == set(relative_rows)'));
   check("initial author228 history preserved",inv.selection_resolution.initial_author228.checks==="405c67e8f6002a7e6764265d71c49e87344bb51f");
+  check("literal copied-validator helper alias",occurrences(code,"checked_pin = valid_pin")===1&&code.indexOf("checked_pin = valid_pin")<code.indexOf("    def validate_parent_receipt"));
+  check("local helper retains exact validator body",code.includes('def valid_pin(record, label):')&&code.includes('def sha_record(record, label):'));
+  check("all three donor helper calls have explicit alias",occurrences(code,"checked_pin(")===3&&code.includes("checked_pin = valid_pin"));
+  check("historical undefined-name body retained",inv.helper_alias_correction.historical_controller==="0f6d2fc7fc9ca845605e8cbe17a414223b6594cc"&&inv.helper_alias_correction.historical_author246.checks==="28b932165d9b3e2e7f66eecdb01d3bd31ba40465");
+  check("corrected source and binding are exact final pins",identify(code).computed_git_blob==="b4e2995be267cdf4e78021758f8340a33b4337f2"&&identify(files["run-binding.inactive.json"].body).computed_git_blob==="805dd75bd48ac58ed7d474d9cee80fbf94b71a3d");
   const failed=results.filter(x=>!x.pass);
   return {schema:"p196-compact25-two-fresh-source-checks-v1",status:failed.length?"FAIL_SOURCE_ONLY":"PASS_SOURCE_ONLY",
     scope:{new_modules:2,full_endpoints:2,explicit_arguments:63,native_stages:6,retained_objects:25,final_objects:27},

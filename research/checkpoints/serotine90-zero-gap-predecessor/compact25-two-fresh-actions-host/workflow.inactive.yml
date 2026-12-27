@@ -1,0 +1,73 @@
+name: Compile two four-incoming endpoints in compact R95
+on:
+  push:
+    branches:
+      - research/serotine90-zero-gap-predecessor-20261224
+    paths:
+      - .github/workflows/serotine90-compact25-two-fresh.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: compact25-two-fresh-endpoints
+  cancel-in-progress: false
+jobs:
+  fresh2_r95:
+    name: Two new full32 and full31 endpoints
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      LC_ALL: C
+    steps:
+      - name: Checkout exact isolated sources
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/
+            /research/checkpoints/serotine90-zero-gap-predecessor/compact25-two-fresh-native-component/
+            /research/checkpoints/serotine90-zero-gap-predecessor/compact25-two-fresh-actions-host/
+      - name: Verify immutable component and host before any intake
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/compact25-two-fresh-actions-host/fresh2_host.py)" = "46da8a3302d7983133bea3f07e028e78d926bd56"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/compact25-two-fresh-actions-host/host-spec.json)" = "f3a9bc9ec15c077a54b961cb7905ebfe6447adb2"
+          python research/checkpoints/serotine90-zero-gap-predecessor/compact25-two-fresh-actions-host/fresh2_host.py preflight
+      - name: Authenticate compact25 and run only two new compile replay audit sequences
+        id: native
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python research/checkpoints/serotine90-zero-gap-predecessor/compact25-two-fresh-actions-host/fresh2_host.py run
+      - name: Preserve complete or partial compact25 and all current stage evidence
+        id: collect
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python research/checkpoints/serotine90-zero-gap-predecessor/compact25-two-fresh-actions-host/fresh2_host.py collect
+      - name: Upload complete primary custody
+        id: primary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compact25-fresh2-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-compact25-fresh2-host-evidence
+            ${{ runner.temp }}/p196-original18-standalone
+            ${{ runner.temp }}/p196-fresh2-compact25-input
+          include-hidden-files: true
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14

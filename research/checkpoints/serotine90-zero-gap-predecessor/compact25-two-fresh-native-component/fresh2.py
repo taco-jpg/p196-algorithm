@@ -63,6 +63,10 @@ def valid_pin(record, label):
     return pin(record)
 
 
+# Preserve the unchanged parent validator's original helper name.
+checked_pin = valid_pin
+
+
 def sha_record(record, label):
     require(isinstance(record, dict) and type(record.get("bytes")) is int
             and record["bytes"] > 0 and isinstance(record.get("sha256"), str)
