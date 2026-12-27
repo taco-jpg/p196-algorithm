@@ -1347,7 +1347,7 @@ def authenticate_native65_originals(manifest, metadata_bytes):
             previous["foundation_bundle"] == manifest["foundation_bundle"],
             "unchanged old history, foundation carrier and limits")
     require(original["prior_native103_unknown"] == previous["prior_native103_unknown"] and
-            auth["prior_native103_unknown_preserved"] is True,
+            auth["prior_native103_unknown_preserved"] == previous["prior_native103_unknown"],
             "earlier Native103 UNKNOWN remains unchanged")
     require(prior["original_counts"] == {"subjects": 65, "successful": 18,
                 "failed": 33, "blocked": 14, "actual_invocations": 51} and
