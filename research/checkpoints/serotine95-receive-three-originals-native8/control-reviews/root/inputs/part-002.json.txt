@@ -1,0 +1,368 @@
+(actual[\"tree\"][\"sha\"], path, cache)\n        require(leaf is not None and leaf[\"type\"] == \"blob\" and leaf[\"mode\"] == \"100644\" and\n            leaf[\"sha\"] == pins(raw)[\"git_blob\"] and leaf[\"size\"] == len(raw), \"Actual receiving leaf metadata\")\n    write_new(OUT / \"publication\" / (str(number) + \"-actual-commit.json\"), json_bytes(actual))\n    return actual\n\ndef publish_group(config, case, members, verified, work, parent):\n    base = api_json(\"git/commits/\" + parent)\n    prefix = case[\"output_prefix\"]\n    files = {prefix + \"/members/\" + name: raw for name, raw in members.items()}\n    for name in (\"ORIGINAL_METADATA.json\", \"ZIP_INVENTORY.json\", \"TAR_INVENTORY.json\", \"VALIDATION.json\"):\n        files[prefix + \"/\" + name] = (work / name).read_bytes()\n    files[prefix + \"/CASE.json\"] = (HERE / \"cases\" / case[\"case_id\"] / \"CASE.json\").read_bytes()\n    files[prefix + \"/CUSTODY_AT_VERIFICATION.json\"] = json_bytes(STATE[\"groups\"][case[\"case_id\"]])\n    require(len(files) == case[\"selected_member_count\"] + 6, \"Exact per-group publication count\")\n    core = publish_files(parent, base[\"tree\"][\"sha\"], files,\n        \"research: preserve exact accepted original members from \" + case[\"case_id\"], prefix)\n    group_state = STATE[\"groups\"][case[\"case_id\"]]\n    group_state[\"data_core_commit\"] = core[\"sha\"]\n    record_state()\n    print(\"R95_RECEIVE3_NATIVE8_GROUP_DATA \" + json.dumps({\"case\": case[\"case_id\"], \"commit\": core[\"sha\"],\n        \"tree\": core[\"tree\"][\"sha\"]}), flush=True)\n    origins = {}\n    for role, name in case[\"shared_member_paths\"].items():\n        origins[role] = {\"commit\": core[\"sha\"], \"path\": prefix + \"/members/\" + name,\n            **pins(members[name]), \"original_member\": name}\n    for provider in case[\"providers\"]:\n        for role, name in provider[\"member_paths\"].items():\n            origins[provider[\"module\"] + \"/\" + role] = {\"commit\": core[\"sha\"],\n                \"path\": prefix + \"/members/\" + name, **pins(members[name]), \"original_member\": name}\n    carrier = {\"format\": \"immutable-git-members\", \"commit\": core[\"sha\"], \"tree\": core[\"tree\"][\"sha\"], \"members\": origins}\n    descriptor = {\n        \"schema\": \"p196-verified-original-modules-receiving-v2\", \"status\": \"VERIFIED\",\n        \"case_id\": case[\"case_id\"], \"purpose\": case[\"purpose\"], \"module_order\": list(verified),\n        \"original\": case[\"original\"], \"original_partition\": case[\"original_partition\"],\n        \"original_source_packet_commit\": case[\"original_source_packet_commit\"],\n        \"providers\": verified, \"accepted_records\": [row[\"accepted_record\"] for row in case[\"providers\"]],\n        \"full_public_types\": {row[\"module\"]: row[\"full_type\"] for row in case[\"providers\"]},\n        \"dependency_context_sha256\": case[\"dependency_context_sha256\"],\n        \"historical_context_provider_count\": case[\"original_old_module_count\"],\n        \"expected_old_objects\": case[\"expected_old_objects\"], \"carrier\": carrier,\n        \"case_origin\": {\"commit\": core[\"sha\"], \"path\": prefix + \"/CASE.json\", **pins(files[prefix + \"/CASE.json\"])},\n        \"receiver\": {\"head\": actual_head(), \"reviewed_source_commit\": config[\"reviewed_source_commit\"],\n            \"run_id\": int(os.environ[\"GITHUB_RUN_ID\"]), \"run_attempt\": int(os.environ[\"GITHUB_RUN_ATTEMPT\"]),\n            \"job\": os.environ[\"GITHUB_JOB\"]},\n        \"received_original_requests\": 1, \"accepted_proof_processes\": 0, \"native_processes\": 0,\n        \"canonical_keys\": {module: None for module in verified}, \"ref_mutations\": 0,\n        \"selected_member_count\": case[\"selected_member_count\"], \"original_stage_receipts\": 3 * len(verified),\n        \"original196_status\": \"UNDECIDED\",\n        \"qualification\": \"Portable custody of only the exact selected accepted modules. Historical contexts are retained; no failed or unattempted module is promoted.\"\n    }\n    raw = json_bytes(descriptor)\n    write_new(work / \"VERIFIED_ORIGINALS.json\", raw)\n    published = publish_files(core[\"sha\"], core[\"tree\"][\"sha\"],\n        {prefix + \"/VERIFIED_ORIGINALS.json\": raw},\n        \"research: bind exact accepted original descriptor for \" + case[\"case_id\"], prefix)\n    origin = {\"commit\": published[\"sha\"], \"path\": prefix + \"/VERIFIED_ORIGINALS.json\", **pins(raw)}\n    group_state.update({\"status\": \"CLOSED_VERIFIED_PUBLISHED\", \"descriptor_origin\": origin,\n        \"final_commit\": published[\"sha\"]})\n    STATE[\"published_groups\"].append({\"case_id\": case[\"case_id\"], \"descriptor_origin\": origin,\n        \"module_order\": list(verified), \"data_core_commit\": core[\"sha\"]})\n    record_state()\n    print(\"R95_RECEIVE3_NATIVE8_GROUP_RESULT \" + json.dumps(STATE[\"published_groups\"][-1]), flush=True)\n    return published[\"sha\"]\n\ndef publish_batch(config, cases, parent):\n    require(STATE[\"original_download_requests\"] == 1 and len(STATE[\"published_groups\"]) == 1, \"Complete exact batch\")\n    require(all(row[\"status\"] == \"CLOSED_VERIFIED_PUBLISHED\" and row[\"original_download_requests\"] == 1\n        for row in STATE[\"groups\"].values()), \"The original latch closed once\")\n    result = {\"schema\": \"p196-verified-one-original-native8-bundle-batch-v1\", \"status\": \"VERIFIED\",\n        \"groups\": STATE[\"published_groups\"], \"module_order\": config[\"module_order\"],\n        \"group_count\": 1, \"selected_module_count\": 3, \"selected_member_count\": 24,\n        \"full_endpoint_count\": sum(len(p[\"endpoints\"]) for case in cases for p in case[\"providers\"]),\n        \"original_stage_receipts\": 9,\n        \"received_original_requests\": 1, \"native_processes\": 0, \"accepted_proof_processes\": 0, \"ref_mutations\": 0,\n        \"native8_accepted_provider_modules\": [p[\"module\"] for case in cases if case[\"case_id\"] ==\n            \"run-52170111601\" for p in case[\"providers\"]],\n        \"qualification\": \"Receiving does not activate any future native selection or widen its import closure.\"}\n    base = api_json(\"git/commits/\" + parent)\n    raw = json_bytes(result)\n    write_new(OUT / \"VERIFIED_BATCH.json\", raw)\n    final = publish_files(parent, base[\"tree\"][\"sha\"],\n        {config[\"output_prefix\"] + \"/VERIFIED_BATCH.json\": raw},\n        \"research: seal three accepted objects from one one-shot original bundle\", config[\"output_prefix\"])\n    STATE.update({\"status\": \"CLOSED_VERIFIED_PUBLISHED\", \"final_commit\": final[\"sha\"],\n        \"batch_origin\": {\"commit\": final[\"sha\"], \"path\": config[\"output_prefix\"] + \"/VERIFIED_BATCH.json\", **pins(raw)}})\n    record_state()\n    print(\"R95_RECEIVE3_NATIVE8_RESULT \" + json.dumps({\"status\": STATE[\"status\"], \"final_commit\": final[\"sha\"],\n        \"tree\": final[\"tree\"][\"sha\"], \"batch_origin\": STATE[\"batch_origin\"], \"groups\": STATE[\"published_groups\"],\n        \"original_requests\": 1, \"native_processes\": 0, \"ref_mutations\": 0}), flush=True)\n\ndef interrupted(signum, frame):\n    raise RuntimeError(\"Receiving interrupted by signal \" + str(signum) + \"; no retry\")\n\ndef main():\n    require(len(sys.argv) == 2 and sys.argv[1] == \"receive\", \"One receiving command only\")\n    require(not OUT.exists() and not OUT.is_symlink(), \"Existing receiving directory; no retry\")\n    OUT.mkdir()\n    signal.signal(signal.SIGTERM, interrupted)\n    signal.signal(signal.SIGINT, interrupted)\n    try:\n        config = parse(CONFIG.read_bytes())\n        head = actual_head()\n        cases, validator = review_gate(config, head)\n        STATE.update({\"status\": \"ARMED\", \"receiver_head\": head, \"groups\": {\n            row[\"case_id\"]: {\"status\": \"UNREQUESTED0\", \"original\": row[\"original\"],\n                \"original_download_requests\": 0, \"original_bytes_verified\": False,\n                \"selected_members_verified\": False} for row in cases}})\n        record_state()\n        parent = head\n        for case in cases:\n            STATE[\"current_case\"] = case[\"case_id\"]\n            record_state()\n            members, verified, work = receive(case, validator)\n            parent = publish_group(config, case, members, verified, work, parent)\n        publish_batch(config, cases, parent)\n    except BaseException as error:\n        group = STATE[\"groups\"].get(STATE.get(\"current_case\"))\n        if group is not None and group[\"status\"] != \"CLOSED_VERIFIED_PUBLISHED\":\n            if group[\"original_download_requests\"] == 0:\n                group[\"status\"] = \"FAILED_BEFORE_ORIGINAL_REQUEST\"\n            elif group[\"selected_members_verified\"]:\n                group[\"status\"] = \"CLOSED_VERIFIED_PUBLICATION_INCOMPLETE\"\n            elif group[\"original_bytes_verified\"]:\n                group[\"status\"] = \"CLOSED_BYTES_VERIFIED_MEMBERS_REJECTED\"\n            else:\n                group[\"status\"] = \"UNKNOWN_NO_RETRY\"\n            work = OUT / STATE[\"current_case\"]\n            for name, key in ((\"ORIGINAL_ARTIFACT.zip\", \"retained_zip\"), (\"ORIGINAL_BUNDLE.tar.gz\", \"retained_tar_gzip\")):\n                path = work / name\n                if path.is_file():\n                    group[key] = pins(path.read_bytes())\n        STATE[\"status\"] = \"FAILED_NO_AUTOMATIC_RETRY\"\n        STATE[\"failure_type\"] = type(error).__name__\n        STATE[\"failure\"] = str(error) if isinstance(error, RuntimeError) else \"Receiving failed; exact local evidence retained\"\n        record_state()\n        print(\"R95_RECEIVE3_NATIVE8_FAILED \" + json.dumps(STATE), flush=True)\n        raise SystemExit(1)\n\nif __name__ == \"__main__\":\n    main()\n",
+  "validator": "#!/usr/bin/env python3\n\"\"\"Validate pinned accepted members; no compiler, original endpoint or ref operation.\"\"\"\nimport hashlib, json, math, re\nfrom pathlib import PurePosixPath\n\nALLOWED = {\"propext\", \"Classical.choice\", \"Quot.sound\"}\nMAX_METADATA_BYTES = 1048576\nKINDS = (\"compile\", \"replay\", \"audit\")\n\ndef require(condition, message):\n    if not condition:\n        raise RuntimeError(message)\n\ndef sha(data):\n    return hashlib.sha256(data).hexdigest()\n\ndef pins(data):\n    return {\"bytes\": len(data), \"sha256\": sha(data),\n        \"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode(\"ascii\") + b\"\\0\" + data).hexdigest()}\n\ndef pair(value):\n    return {key: value[key] for key in (\"bytes\", \"sha256\")}\n\ndef no_duplicates(pairs):\n    result = {}\n    for key, value in pairs:\n        require(key not in result, \"Duplicate JSON key\")\n        result[key] = value\n    return result\n\ndef parse(data):\n    require(len(data) <= MAX_METADATA_BYTES, \"JSON size cap\")\n    return json.loads(data.decode(\"utf-8\"), object_pairs_hook=no_duplicates,\n        parse_constant=lambda value: (_ for _ in ()).throw(RuntimeError(\"Nonfinite JSON number\")))\n\ndef relative(value):\n    require(type(value) is str and value and \"\\0\" not in value and \"\\\\\" not in value, \"Invalid path spelling\")\n    path = PurePosixPath(value)\n    require(not path.is_absolute() and \"..\" not in path.parts and \".\" not in path.parts and str(path) == value, \"Unsafe path\")\n    return path\n\ndef expected_member_paths(case):\n    require(case[\"schema\"] == \"p196-original-group-receiving-case-v1\", \"Case schema\")\n    shared = {\"dependency_context\": \"dependency-context.json\", \"run_identity\": \"actual-run-identity.json\",\n        \"artifact_bindings\": \"artifact-bindings.json\"}\n    require(case[\"shared_member_paths\"] == shared, \"Exact shared member paths\")\n    wanted = {name: {\"role\": role, \"max_bytes\": MAX_METADATA_BYTES} for role, name in shared.items()}\n    targets = case[\"original_scope\"][\"targets\"]\n    previous_index = 0\n    for provider in case[\"providers\"]:\n        module, index = provider[\"module\"], provider[\"original_target_index\"]\n        require(type(index) is int and previous_index < index <= len(targets), \"Original topological index\")\n        previous_index = index\n        require(targets[index-1][\"module\"] == module, \"Original target position\")\n        path = module.replace(\".\", \"/\")\n        paths = {\"source\": \"actual-target-files/\" + path + \".lean\",\n            \"object\": \"actual-target-files/\" + path + \".olean\",\n            \"audit\": \"original-target-inputs/\" + module + \"/audit.lean.txt\",\n            \"accepted_record\": \"accepted-modules/\" + module + \".json\"}\n        for kind in KINDS:\n            paths[kind + \"_receipt\"] = \"stages/\" + str(index).zfill(2) + \"-\" + kind + \".json\"\n        require(provider[\"member_paths\"] == paths, \"Selected original member names\")\n        for role, name in paths.items():\n            relative(name)\n            require(name not in wanted, \"Duplicate selected path\")\n            bound = provider[role][\"bytes\"] if role in (\"source\", \"object\", \"audit\") else MAX_METADATA_BYTES\n            require(type(bound) is int and bound > 0, \"Frozen selected member bound\")\n            wanted[name] = {\"role\": role, \"module\": module, \"max_bytes\": bound,\n                \"exact_bytes\": provider[role][\"bytes\"] if role in (\"source\", \"object\", \"audit\") else None}\n    require(len(wanted) == case[\"selected_member_count\"] == 3 + 7 * len(case[\"providers\"]), \"Exact selected member count\")\n    require(case[\"limits\"][\"max_object_bytes\"] == max(row[\"object\"][\"bytes\"] for row in case[\"providers\"]), \"Measured object cap\")\n    return wanted\n\ndef validate_original_members(case, members):\n    wanted = expected_member_paths(case)\n    require(set(members) == set(wanted), \"Exact selected original member set\")\n    require(sum(len(raw) for raw in members.values()) <= case[\"limits\"][\"max_selected_total_bytes\"], \"Selected aggregate cap\")\n    for name, spec in wanted.items():\n        raw = members[name]\n        require(type(raw) is bytes and 0 < len(raw) <= spec[\"max_bytes\"], \"Selected member size\")\n        if spec.get(\"exact_bytes\") is not None:\n            require(len(raw) == spec[\"exact_bytes\"], \"Exact selected member length\")\n    shared, original = case[\"shared_member_paths\"], case[\"original\"]\n    artifact = parse(members[shared[\"artifact_bindings\"]])\n    require(artifact[\"head\"] == original[\"head\"] and artifact[\"mode\"] == \"standalone\", \"Original artifact identity\")\n    for name, raw in members.items():\n        if name != shared[\"artifact_bindings\"]:\n            require(artifact[\"files\"][name] == pair(pins(raw)), \"Original artifact member pin\")\n    identity = parse(members[shared[\"run_identity\"]])\n    require(identity[\"source_commit\"] == original[\"head\"] and identity[\"github_run_id\"] == str(original[\"run_id\"])\n        and identity[\"github_run_attempt\"] == str(original[\"run_attempt\"]), \"Original run identity\")\n    require(identity[\"github_job\"] == \"standalone\" and identity[\"mode\"] == \"standalone\", \"Original job mode\")\n    require(identity[\"full_cohort_acceptance_present\"] is case[\"full_cohort_acceptance_present\"], \"Original complete/partial partition\")\n    require(identity[\"canonical_verifier_invoked\"] is False and identity[\"canonical_ledger_written\"] is False, \"No canonical authority promotion\")\n    context_raw = members[shared[\"dependency_context\"]]\n    require(sha(context_raw) == case[\"dependency_context_sha256\"], \"Exact complete historical context hash\")\n    context = parse(context_raw)\n    require(context[\"status\"] == \"RESTORED_ORIGINAL_ACCEPTED_CONTEXT\" and context[\"head\"] == original[\"head\"]\n        and context[\"mode\"] == \"standalone\", \"Historical context identity\")\n    require(context[\"old_module_count\"] == case[\"original_old_module_count\"]\n        and context[\"source_object_files\"] == 2 * case[\"original_old_module_count\"], \"Historical context counts\")\n    require(context[\"old_builds\"] == context[\"old_replays\"] == context[\"new_tool_builds\"] == 0, \"No accepted proof replay\")\n    require(context[\"lake_trace_synthesized\"] is False and context[\"ledger_written\"] is False, \"Historical context authority\")\n    require(context[\"scope_sha256\"] == case[\"original_scope_pin\"][\"sha256\"], \"Exact original frozen scope\")\n    runtime = case[\"runtime\"]\n    require(context[\"toolchain\"][\"checker\"][\"sha256\"] == runtime[\"checker_sha256\"]\n        and context[\"toolchain\"][\"lean\"][\"sha256\"] == runtime[\"lean_sha256\"], \"Original official runtime pins\")\n    require(set(context[\"dependencies\"]) == set(case[\"expected_old_objects\"]), \"Exact historical context membership\")\n    for module, expected in case[\"expected_old_objects\"].items():\n        require(pair(context[\"dependencies\"][module][\"object\"]) == expected, \"Historical object substitution\")\n    targets = case[\"original_scope\"][\"targets\"]\n    target_by = {row[\"module\"]: row for row in targets}\n    require(len(target_by) == len(targets), \"Unique original target list\")\n    source_hashes = {row[\"module\"]: row[\"source_sha256\"] for row in targets}\n    accepted = {row[\"module\"]: row for row in case[\"original_accepted_records\"]}\n    require(len(accepted) == len(case[\"original_accepted_records\"]), \"Unique original accepted records\")\n    available = {module: {\"source\": pair(row[\"source\"]), \"object\": pair(row[\"object\"])}\n        for module, row in context[\"dependencies\"].items()}\n    verified = {}\n    for provider in case[\"providers\"]:\n        module, paths, index = provider[\"module\"], provider[\"member_paths\"], provider[\"original_target_index\"]\n        require(module not in available and module not in verified, \"Duplicate selected provider\")\n        require(provider[\"accepted_key\"] is None and provider[\"acceptance_kind\"] ==\n            \"ORIGINAL_STANDALONE_ACCEPTANCE_RECEIVED_GIT\", \"Exact standalone authority\")\n        for role in (\"source\", \"audit\"):\n            require(pins(members[paths[role]]) == provider[role], \"Exact accepted source/audit bytes\")\n        require(pair(pins(members[paths[\"object\"]])) == provider[\"object\"], \"Exact original object\")\n        record = parse(members[paths[\"accepted_record\"]])\n        require(record == provider[\"accepted_record\"] == accepted[module], \"Literal saved accepted record\")\n        require(record[\"status\"] == \"STANDALONE_ACCEPTED_MODULE\" and record[\"module\"] == module, \"Accepted module identity\")\n        require(record[\"source_commit\"] == original[\"head\"] and record[\"original_source_packet_commit\"] ==\n            case[\"original_source_packet_commit\"], \"Accepted origin binding\")\n        require(record[\"source_bytes\"] == provider[\"source\"][\"bytes\"] and record[\"source_sha256\"] ==\n            provider[\"source\"][\"sha256\"] and record[\"object\"] == provider[\"object\"], \"Accepted source/object pins\")\n        require(record[\"endpoints\"] == provider[\"endpoints\"] == provider[\"full_type\"][\"endpoints\"]\n            and record[\"explicit_imported_types\"] == len(record[\"endpoints\"]), \"Complete endpoint count\")\n        require(set(provider[\"full_type\"][\"full_public_types\"]) == set(record[\"endpoints\"]), \"All full public types retained\")\n        require(set(record[\"observed_axioms\"]) == set(record[\"endpoints\"]) and\n            all(len(values) == len(set(values)) and set(values) <= ALLOWED\n                for values in record[\"observed_axioms\"].values()), \"Original axiom contract\")\n        require(record[\"trace\"] is None and record[\"canonical_replay_key\"] is None and\n            record[\"canonical_verifier_invoked\"] is False and record[\"ledger_written\"] is False, \"No invented canonical key\")\n        require(record[\"old_module_builds\"] == record[\"old_module_replays\"] == record[\"old_mathematical_credit\"] == 0, \"Original process boundary\")\n        require(record[\"dependency_context_sha256\"] == case[\"dependency_context_sha256\"] and\n            record[\"checker\"] == context[\"toolchain\"][\"checker\"], \"Original checker/context equality\")\n        imports = [line.strip()[7:] for line in members[paths[\"source\"]].decode(\"utf-8\").splitlines()\n            if line.strip().startswith(\"import \")]\n        require(imports == provider[\"imports\"] and len(imports) == len(set(imports)), \"Exact accepted direct imports\")\n        require(set(provider[\"direct_dependency_pins\"]) == set(imports), \"Exact projected direct dependency set\")\n        for dep in imports:\n            require(dep in available and available[dep] == provider[\"direct_dependency_pins\"][dep], \"Direct accepted dependency identity\")\n        before = {row[\"module\"]: accepted[row[\"module\"]][\"object\"] if offset < index-1 and row[\"module\"] in accepted else None\n            for offset, row in enumerate(targets)}\n        after = dict(before)\n        require(before[module] is None, \"Fresh original target object\")\n        after[module] = provider[\"object\"]\n        receipts = record[\"stage_receipts\"]\n        require(len(receipts) == 3, \"Three original stages\")\n        for receipt, kind in zip(receipts, KINDS):\n            name = str(index).zfill(2) + \"-\" + kind\n            raw = members[paths[kind + \"_receipt\"]]\n            require(receipt[\"name\"] == name and receipt[\"status\"] == \"PASS\" and\n                receipt[\"sha256\"] == sha(raw), \"Original stage receipt hash/name\")\n            stage = parse(raw)\n            saved = [row for row in provider[\"saved_stage_records\"] if row[\"kind\"] == kind]\n            require(len(saved) <= 1, \"Unique saved stage metadata\")\n            if saved:\n                require(stage == saved[0], \"Complete saved stage metadata equality\")\n            require(stage[\"module\"] == module and stage[\"kind\"] == kind and stage[\"status\"] == \"PASS\" and stage[\"returncode\"] == 0, \"Original stage identity\")\n            require(stage[\"failure\"] is None and stage[\"warning_seen\"] is False and\n                stage[\"timed_out\"] is False and stage[\"interrupted\"] is False, \"Original stage failure flags\")\n            require(stage[\"source_hashes_before\"] == stage[\"source_hashes_after\"] == source_hashes, \"Whole original source map\")\n            require(stage[\"object_hashes_before\"] == (before if kind == \"compile\" else after)\n                and stage[\"object_hashes_after\"] == after, \"Original same-object stages\")\n            require(stage[\"dependency_context_sha256\"] == case[\"dependency_context_sha256\"], \"Stage context\")\n            require(stage[\"direct_dependency_bindings\"] == {dep: available[dep][\"object\"] for dep in imports}, \"Original direct object bindings\")\n            lean, checker = context[\"toolchain\"][\"lean\"][\"path\"], context[\"toolchain\"][\"checker\"][\"path\"]\n            path = module.replace(\".\", \"/\")\n            command = ([lean, *runtime[\"flags\"], \"-o\", path + \".olean\", path + \".lean\"] if kind == \"compile\"\n                else [checker, \"-v\", module] if kind == \"replay\"\n                else [lean, *runtime[\"flags\"], \"ImportedAudit\" + str(index) + \".lean\"])\n            require(stage[\"command\"] == command and stage[\"cwd\"] == runtime[\"context_path\"], \"Official original command\")\n            env = stage[\"environment\"]\n            env_keys = {\"LEAN_PATH\", \"LEAN_SYSROOT\", \"PATH\", \"LC_ALL\", \"LEAN_NUM_THREADS\",\n                \"KERNEL_REPLAY_JOBS\", \"KERNEL_REPLAY_BATCH_SIZE\", \"TMPDIR\"}\n            require(set(env) in (env_keys, env_keys | {\"RUNNER_TRACKING_ID\"}), \"Original environment key set\")\n            require(env[\"LEAN_PATH\"] == runtime[\"context_path\"] and env[\"LEAN_SYSROOT\"] ==\n                str(PurePosixPath(lean).parent.parent) and env[\"LC_ALL\"] == \"C\", \"Original environment paths\")\n            require(env[\"LEAN_NUM_THREADS\"] == env[\"KERNEL_REPLAY_JOBS\"] == env[\"KERNEL_REPLAY_BATCH_SIZE\"] == \"1\", \"Original thread limits\")\n            require(stage[\"address_space_limit_bytes\"] == runtime[\"address_space_limit_bytes\"]\n                and len(stage[\"cpu_affinity\"]) == 1 and type(stage[\"cpu_affinity\"][0]) is int\n                and stage[\"cpu_affinity\"][0] >= 0, \"Original resource limits\")\n            for key in (\"elapsed_seconds\", \"aggregate_wall_seconds\"):\n                value = stage[key]\n                require(type(value) in (int, float) and math.isfinite(value) and\n                    0 <= value <= runtime[\"max_native_wall_seconds\"], \"Original bounded clock\")\n            require(re.fullmatch(r\"[0-9a-f]{64}\", stage[\"log_sha256\"]) is not None, \"Original log hash only\")\n        verified[module] = {\"source\": pair(provider[\"source\"]), \"object\": provider[\"object\"],\n            \"imports\": imports, \"accepted_key\": None,\n            \"acceptance_kind\": \"ORIGINAL_STANDALONE_ACCEPTANCE_RECEIVED_GIT\"}\n        available[module] = {\"source\": pair(provider[\"source\"]), \"object\": provider[\"object\"]}\n    require(list(verified) == [row[\"module\"] for row in case[\"providers\"]], \"Exact selected order\")\n    return verified\n",
+  "workflow": "name: Receive three accepted modules from one exact original bundle\non:\n  push:\n    branches: [research/serotine95-affine-nine-consumers-r1-native-20261224]\npermissions:\n  contents: write\n  actions: read\nconcurrency:\n  group: p196-serotine95-three-native8-original-receive\n  cancel-in-progress: false\njobs:\n  receive:\n    runs-on: ubuntu-latest\n    timeout-minutes: 12\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n          persist-credentials: false\n          sparse-checkout: |\n            .github/workflows\n            research/checkpoints/serotine95-receive-three-originals-native8\n      - name: Check both data-only Python programs before original access\n        run: python3 -m py_compile research/checkpoints/serotine95-receive-three-originals-native8/receive_originals.py research/checkpoints/serotine95-receive-three-originals-native8/validate_originals.py\n      - name: Receive one pinned bundle and publish only exact accepted members\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: |\n          set -o pipefail\n          ulimit -v 1048576\n          ulimit -s 65536\n          ulimit -t 180\n          timeout --signal=TERM --kill-after=10s 600 python3 -u research/checkpoints/serotine95-receive-three-originals-native8/receive_originals.py receive 2>&1 | tee \"$RUNNER_TEMP/r95-receive-three-originals-native8.log\"\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with:\n          name: serotine95-received-three-native8-${{ github.run_id }}-${{ github.run_attempt }}\n          path: |\n            ${{ runner.temp }}/r95-receive-three-originals-native8\n            ${{ runner.temp }}/r95-receive-three-originals-native8.log\n          include-hidden-files: true\n          if-no-files-found: warn\n          retention-days: 90\n",
+  "plan": "{\n  \"schema\": \"p196-one-bundle-three-native8-receiver-plan-v1\",\n  \"status\": \"PREPARED_NOT_AUTHORIZED_TO_RUN\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"branch\": \"research/serotine95-affine-nine-consumers-r1-native-20261224\",\n  \"activation_base\": null,\n  \"reviewed_source_commit\": null,\n  \"root_review\": null,\n  \"independent_review\": null,\n  \"prepared_plan_sha256\": null,\n  \"input_pins\": {\n    \"INPUT_AUTHORITY.json\": {\n      \"bytes\": 5497,\n      \"sha256\": \"27c7147d5b095b7661442b7e6325336bfce57ad231ba64ca2f0f4396667aa321\",\n      \"git_blob\": \"8fd6df6c01bf65d572dcbcc4eb8b5ba25bd797ef\"\n    },\n    \"NativeGate.stage.py.txt\": {\n      \"bytes\": 5290,\n      \"sha256\": \"70080dd2d6620a526914134aa1823674e0bb9be56857b2817c4f62e409ff6edc\",\n      \"git_blob\": \"c42ff67d89c91817eccde743721f1a97c8fcdb7d\"\n    },\n    \"STAGE_RECORD_CORRECTION.json\": {\n      \"bytes\": 7538,\n      \"sha256\": \"24c9a5f46537e35546e55b31908c4f1fff9e1cbbc21a70d55754f790ebee7800\",\n      \"git_blob\": \"bed9939682d6bb0102579a00472222f80eeff4c9\"\n    },\n    \"cases/run-52170111601/CASE.json\": {\n      \"bytes\": 356988,\n      \"sha256\": \"b85e6f121afddb692a4a28b6a9b086290a2fced9e78df59ff10a046b0cb632b7\",\n      \"git_blob\": \"d030cea174841d849c69fe2366d9240a0b47266c\"\n    },\n    \"cases/run-52170111601/ORIGINAL_SCOPE.json\": {\n      \"bytes\": 35604,\n      \"sha256\": \"94221ddb85a3e3d9c550f82fd486fde1aa501a78d8e32d3def647879a7de1226\",\n      \"git_blob\": \"dc73a7c883fb7c78237f301d1cb6dc62f9078916\"\n    },\n    \"cases/run-52170111601/audits/ThreeTenFourteenFiveNineGrowthRefinement.lean.txt\": {\n      \"bytes\": 17357,\n      \"sha256\": \"ab167347cfabf364770b47b843147db61b62f44ed8ace41ecd901b2043683331\",\n      \"git_blob\": \"f47ba33a5f837879bc75f3524e4a4bbfa0e40429\"\n    },\n    \"cases/run-52170111601/audits/ThreeTenFourteenFiveNineNongrowingSelection.lean.txt\": {\n      \"bytes\": 17051,\n      \"sha256\": \"d559a4131e0b699663bc0d7854e840500f097412afcbe228abd908c0f7ac931d\",\n      \"git_blob\": \"89813e103befc7f946ac130ad346cd43f5382108\"\n    },\n    \"cases/run-52170111601/audits/ThreeTenFourteenGrowingBitZeroFourthProfile.lean.txt\": {\n      \"bytes\": 16998,\n      \"sha256\": \"b0a70b4bb5a26c42d34373ecf35851939a462ef46cda4862ef892b8d0c58ae65\",\n      \"git_blob\": \"688415269d58b3b18b845dad8e6eda72eaacf438\"\n    },\n    \"cases/run-52170111601/sources/ThreeTenFourteenFiveNineGrowthRefinement.lean.txt\": {\n      \"bytes\": 30098,\n      \"sha256\": \"f185cc19e852a227295c3133a3c2d68b06503a00d28d69a08919591976d828a2\",\n      \"git_blob\": \"b7a0ed5df7331ea51ff78d9fb2ddaf3245347859\"\n    },\n    \"cases/run-52170111601/sources/ThreeTenFourteenFiveNineNongrowingSelection.lean.txt\": {\n      \"bytes\": 22107,\n      \"sha256\": \"078fa83f54a0f2a884c168f6b2fcb43ec60ed8180e514e200eddd546a085f96f\",\n      \"git_blob\": \"1821b6188aa3f0839dd19cac897c0c7df1febdec\"\n    },\n    \"cases/run-52170111601/sources/ThreeTenFourteenGrowingBitZeroFourthProfile.lean.txt\": {\n      \"bytes\": 23192,\n      \"sha256\": \"5df9f946befc17ea05c159c34b4c8c7543a11bf40cf96ac73c51f7dd4b66d618\",\n      \"git_blob\": \"e8a9fb6a58980db7cc909b502158763ab508e60a\"\n    }\n  },\n  \"cases\": [\n    {\n      \"case_id\": \"run-52170111601\",\n      \"path\": \"cases/run-52170111601/CASE.json\",\n      \"pin\": {\n        \"bytes\": 356988,\n        \"sha256\": \"b85e6f121afddb692a4a28b6a9b086290a2fced9e78df59ff10a046b0cb632b7\",\n        \"git_blob\": \"d030cea174841d849c69fe2366d9240a0b47266c\"\n      }\n    }\n  ],\n  \"module_order\": [\n    \"P196.Actual196NongrowthAdjacency.ThreeTenFourteenFiveNineGrowthRefinement\",\n    \"P196.Actual196NongrowthAdjacency.ThreeTenFourteenGrowingBitZeroFourthProfile\",\n    \"P196.Actual196NongrowthAdjacency.ThreeTenFourteenFiveNineNongrowingSelection\"\n  ],\n  \"group_count\": 1,\n  \"selected_module_count\": 3,\n  \"selected_member_count\": 24,\n  \"original_download_limit\": 1,\n  \"per_original_download_limit\": 1,\n  \"automatic_retry\": false,\n  \"forbidden_ref_mutation\": true,\n  \"native_processes\": 0,\n  \"accepted_proof_replays\": 0,\n  \"allowed_api_mutations\": [\n    \"git/blobs\",\n    \"git/trees\",\n    \"git/commits\"\n  ],\n  \"output_prefix\": \"research/checkpoints/serotine95-received-three-originals-native8\",\n  \"workflow_path\": \".github/workflows/research-serotine95-receive-three-originals-native8.yml\",\n  \"workflow_pin\": {\n    \"bytes\": 1813,\n    \"sha256\": \"035e12c0130a8f1ae22dedd57f707f7d9c5665672d21bb7aa94c7672ee261180\",\n    \"git_blob\": \"0e13dfa8eae486191c862f9dcd30085ce2e37c19\"\n  },\n  \"forbidden_active_workflows\": [\n    \".github/workflows/research-serotine95-eight-exterior-union93.yml\",\n    \".github/workflows/research-serotine134-nine-source-union91.yml\",\n    \".github/workflows/research-serotine95-affine-nine-consumers.yml\",\n    \".github/workflows/research-serotine95-receive-1912.yml\",\n    \".github/workflows/research-serotine95-five-exterior-union93.yml\",\n    \".github/workflows/research-serotine134-receive-three-originals.yml\",\n    \".github/workflows/research-serotine95-six-source-union94.yml\",\n    \".github/workflows/research-serotine95-five-source-union95.yml\",\n    \".github/workflows/research-serotine95-receive-seven-originals.yml\",\n    \".github/workflows/research-serotine95-five-composition-union104.yml\",\n    \".github/workflows/research-serotine95-next-history.yml\",\n    \".github/workflows/research-serotine95-receive-six-originals.yml\"\n  ],\n  \"descriptor_schema\": \"p196-verified-original-modules-receiving-v2\",\n  \"batch_schema\": \"p196-verified-one-original-native8-bundle-batch-v1\",\n  \"last_known_inactive_parent\": null,\n  \"owner\": \"Root95\",\n  \"source_author\": \"R134 /root/verification_access\",\n  \"case_member_selection\": \"7 roles per selected module plus3 shared metadata members per original group\",\n  \"full_endpoint_count\": 4,\n  \"purpose\": \"Portable custody of only the three accepted modules and four full endpoints from native8 run52170111601; the complete historical114 context and selected topological dependencies remain exact.\",\n  \"prepared_input_parent\": \"1aef39fd2276b59ad8510dcfcbddcb3e9fb1de73\",\n  \"parent_qualification\": \"The author core has this exact input parent. Only Root may bind the actual inactive activation base.\"\n}\n",
+  "contract": {
+    "schema": "p196-one-bundle-three-native8-receiver-review-contract-v1",
+    "status": "AUTHOR_SOURCE_COMPLETE_CURRENT_CONTROLS_PENDING",
+    "reviewed_source_commit": null,
+    "author": "R134 /root/verification_access",
+    "baseline_receiver_author": "Incoming / incoming_repair_gate; R134 reviewed the earlier two-bundle receiver. Current adaptation is authored by R134 and requires two other current reviewers.",
+    "two_distinct_non_author_reviewers_required": true,
+    "report_schema": "p196-one-bundle-three-native8-receiver-control-review-v1",
+    "required_report_fields": [
+      "schema",
+      "status",
+      "source_commit",
+      "reviewer",
+      "checks_passed",
+      "checks_failed",
+      "receiver_sha256",
+      "validator_sha256",
+      "workflow_sha256",
+      "prepared_plan_sha256"
+    ],
+    "report_directory": "research/checkpoints/serotine95-receive-three-originals-native8/control-reviews/",
+    "receiver_pin": {
+      "bytes": 32815,
+      "sha256": "d14aed527360224221ffd8e2d1c2e86fbab52c3e066e2a41466440a694608eb9",
+      "git_blob": "e6d7f7d90bdd68b429b19c63c2d115bc185f4b5f"
+    },
+    "validator_pin": {
+      "bytes": 14690,
+      "sha256": "782317c559491a5fa97397cc79f037e96d630809b496661c2a4e5eef309a8eeb",
+      "git_blob": "a8167954ca8451bdab4cc1f75341918e0f822349"
+    },
+    "workflow_pin": {
+      "bytes": 1813,
+      "sha256": "035e12c0130a8f1ae22dedd57f707f7d9c5665672d21bb7aa94c7672ee261180",
+      "git_blob": "0e13dfa8eae486191c862f9dcd30085ce2e37c19"
+    },
+    "prepared_plan_pin": {
+      "bytes": 6026,
+      "sha256": "166883d5931f0aa71e33549a5b376f1119158e240399c0ebce94c1348ff9219e",
+      "git_blob": "b549e233d112e8b609567802f95c0b554e88c96b"
+    },
+    "required_findings": [
+      "One exact original identity with a Root-owned UNREQUESTED0 archive latch",
+      "Three accepted providers/four full endpoints/24 original members/nine original PASS stages",
+      "Literal corrected Root CASE and all eleven supplied ordinary input files; saved stages omit marker-only name and match all nine accepted receipt hashes",
+      "Exact ZIP/raw-tar/source/object/audit/stage/context pins and measured6170680-byte maximum object",
+      "Literal accepted validator and complete same-object compile/replay/full-audit receipt checks",
+      "Persisted one-shot request latch, preserved partial bytes and no automatic retry",
+      "Complete original114 context and selected topological imports retained without native execution",
+      "Literal group-v2 descriptor with actual Git member origins only after successful receiving",
+      "Only six activation fields mutable; two distinct current controls excluding source author R134",
+      "Exact workflow/source prefixes, forbidden consumed workflows and unchanged resource limits"
+    ],
+    "forbidden_active_workflows": [
+      ".github/workflows/research-serotine95-eight-exterior-union93.yml",
+      ".github/workflows/research-serotine134-nine-source-union91.yml",
+      ".github/workflows/research-serotine95-affine-nine-consumers.yml",
+      ".github/workflows/research-serotine95-receive-1912.yml",
+      ".github/workflows/research-serotine95-five-exterior-union93.yml",
+      ".github/workflows/research-serotine134-receive-three-originals.yml",
+      ".github/workflows/research-serotine95-six-source-union94.yml",
+      ".github/workflows/research-serotine95-five-source-union95.yml",
+      ".github/workflows/research-serotine95-receive-seven-originals.yml",
+      ".github/workflows/research-serotine95-five-composition-union104.yml",
+      ".github/workflows/research-serotine95-next-history.yml",
+      ".github/workflows/research-serotine95-receive-six-originals.yml"
+    ],
+    "native_processes": 0,
+    "original_requests_by_author": 0
+  },
+  "frames": [
+    {
+      "file": "receive_originals.py",
+      "label": "doc",
+      "before": "Receive two exact original bundles and publish six accepted module carriers.",
+      "after": "Receive one exact original bundle and publish three accepted module carriers.",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "output-directory",
+      "before": "\"r95-receive-six-originals\"",
+      "after": "\"r95-receive-three-originals-native8\"",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "source-prefix",
+      "before": "\"research/checkpoints/serotine95-receive-six-originals-two-bundles\"",
+      "after": "\"research/checkpoints/serotine95-receive-three-originals-native8\"",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "user-agent",
+      "before": "\"p196-exact-six-original-receiving\"",
+      "after": "\"p196-exact-three-native8-original-receiving\"",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "original-identities",
+      "before": "ORIGINAL_IDS = ((52148455639, 17991352850), (52155028193, 17994600286))",
+      "after": "ORIGINAL_IDS = ((52170111601, 17999184046),)",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "plan-schema",
+      "before": "\"p196-two-bundle-six-receiver-plan-v1\"",
+      "after": "\"p196-one-bundle-three-native8-receiver-plan-v1\"",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "frozen-status",
+      "before": "\"FROZEN_TWO_ORIGINAL_RECEIVE\"",
+      "after": "\"FROZEN_ONE_ORIGINAL_RECEIVE\"",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "request-limit",
+      "before": "config[\"original_download_limit\"] == 2",
+      "after": "config[\"original_download_limit\"] == 1",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "request-label",
+      "before": "\"Two independent one-shot latches\"",
+      "after": "\"One persisted one-shot latch\"",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "report-schema",
+      "before": "\"p196-two-bundle-six-receiver-control-review-v1\"",
+      "after": "\"p196-one-bundle-three-native8-receiver-control-review-v1\"",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "current-author-exclusion",
+      "before": "report[\"reviewer\"] != \"Incoming / incoming_repair_gate\"",
+      "after": "report[\"reviewer\"] != \"R134 /root/verification_access\"",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "case-counts",
+      "before": "sum(len(row[\"providers\"]) for row in cases) == 6 and\n        sum(row[\"selected_member_count\"] for row in cases) == 48, \"Six providers and48 original members\")\n    require(config[\"group_count\"] == len(cases) == 2 and config[\"selected_module_count\"] == 6 and\n        config[\"selected_member_count\"] == 48 and config[\"full_endpoint_count\"] == 8 and\n        sum(len(p[\"endpoints\"]) for case in cases for p in case[\"providers\"]) == 8,\n        \"Exact two-group six-module eight-endpoint contract\")",
+      "after": "sum(len(row[\"providers\"]) for row in cases) == 3 and\n        sum(row[\"selected_member_count\"] for row in cases) == 24, \"Three providers and24 original members\")\n    require(config[\"group_count\"] == len(cases) == 1 and config[\"selected_module_count\"] == 3 and\n        config[\"selected_member_count\"] == 24 and config[\"full_endpoint_count\"] == 4 and\n        sum(len(p[\"endpoints\"]) for case in cases for p in case[\"providers\"]) == 4,\n        \"Exact one-group three-module four-endpoint contract\")",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "distinct-modules",
+      "before": "len(set(modules)) == 6 and modules == config[\"module_order\"]",
+      "after": "len(set(modules)) == 3 and modules == config[\"module_order\"]",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "single-archive-cap",
+      "before": "STATE[\"original_download_requests\"] <= 2",
+      "after": "STATE[\"original_download_requests\"] <= 1",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "result-markers",
+      "before": "R95_RECEIVE6_",
+      "after": "R95_RECEIVE3_NATIVE8_",
+      "count": 4
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "completed-count",
+      "before": "STATE[\"original_download_requests\"] == 2 and len(STATE[\"published_groups\"]) == 2",
+      "after": "STATE[\"original_download_requests\"] == 1 and len(STATE[\"published_groups\"]) == 1",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "closed-latch-label",
+      "before": "\"Both original latches closed once\"",
+      "after": "\"The original latch closed once\"",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "batch-schema",
+      "before": "\"p196-verified-two-original-bundle-batch-v1\"",
+      "after": "\"p196-verified-one-original-native8-bundle-batch-v1\"",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "batch-counts",
+      "before": "\"group_count\": 2, \"selected_module_count\": 6, \"selected_member_count\": 48",
+      "after": "\"group_count\": 1, \"selected_module_count\": 3, \"selected_member_count\": 24",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "stage-receipts",
+      "before": "\"original_stage_receipts\": 18",
+      "after": "\"original_stage_receipts\": 9",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "batch-request-count",
+      "before": "\"received_original_requests\": 2, \"native_processes\": 0, \"accepted_proof_processes\": 0, \"ref_mutations\": 0,",
+      "after": "\"received_original_requests\": 1, \"native_processes\": 0, \"accepted_proof_processes\": 0, \"ref_mutations\": 0,",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "accepted-group-label",
+      "before": "        \"five95_accepted_provider_modules\": [p[\"module\"] for case in cases if case[\"case_id\"] ==\n            \"run-52148455639\" for p in case[\"providers\"]],\n        \"five104_accepted_provider_modules\": [p[\"module\"] for case in cases if case[\"case_id\"] ==\n            \"run-52155028193\" for p in case[\"providers\"]],",
+      "after": "        \"native8_accepted_provider_modules\": [p[\"module\"] for case in cases if case[\"case_id\"] ==\n            \"run-52170111601\" for p in case[\"providers\"]],",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "publication-message",
+      "before": "research: seal six accepted objects from two one-shot original bundles",
+      "after": "research: seal three accepted objects from one one-shot original bundle",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "result-request-count",
+      "before": "\"original_requests\": 2",
+      "after": "\"original_requests\": 1",
+      "count": 1
+    },
+    {
+      "file": "receive_originals.py",
+      "label": "batch-qualification",
+      "before": "Receiving does not activate either future native selection or widen its import closure.",
+      "after": "Receiving does not activate any future native selection or widen its import closure.",
+      "count": 1
+    },
+    {
+      "file": "workflow_candidate.yml.txt",
+      "label": "workflow:title",
+      "before": "Receive six accepted modules from two exact original bundles",
+      "after": "Receive three accepted modules from one exact original bundle",
+      "count": 1
+    },
+    {
+      "file": "workflow_candidate.yml.txt",
+      "label": "workflow:concurrency",
+      "before": "p196-serotine95-two-original-receive",
+      "after": "p196-serotine95-three-native8-original-receive",
+      "count": 1
+    },
+    {
+      "file": "workflow_candidate.yml.txt",
+      "label": "workflow:source-prefix",
+      "before": "research/checkpoints/serotine95-receive-six-originals-two-bundles",
+      "after": "research/checkpoints/serotine95-receive-three-originals-native8",
+      "count": 4
+    },
+    {
+      "file": "workflow_candidate.yml.txt",
+      "label": "workflow:step",
+      "before": "Receive two pinned bundles and publish only exact accepted members",
+      "after": "Receive one pinned bundle and publish only exact accepted members",
+      "count": 1
+    },
+    {
+      "file": "workflow_candidate.yml.txt",
+      "label": "workflow:output",
+      "before": "r95-receive-six-originals",
+      "after": "r95-receive-three-originals-native8",
+      "count": 3
+    },
+    {
+      "file": "workflow_candidate.yml.txt",
+      "label": "workflow:artifact",
+      "before": "serotine95-received-six-",
+      "after": "serotine95-received-three-native8-",
+      "count": 1
+    }
+  ],
+  "blocks": [
+    {
+      "name": "require",
+      "status": "UNCHANGED",
+      "before_pin": {
+        "bytes": 92,
+        "sha256": "cf979107e3a10d4faa2bb6985ec7949c60692a6faeaab4eb1a600dd52f5827b0",
+        "git_blob": "25d110ccdefd480f023501eb909bfdb35b019e58"
+      },
+      "after_pin": {
+        "bytes": 92,
+        "sha256": "cf979107e3a10d4faa2bb6985ec7949c60692a6faeaab4eb1a600dd52f5827b0",
+        "git_blob": "25d110ccdefd480f023501eb909bfdb35b019e58"
+      },
+      "before": "def require(condition, message):\n    if not condition:\n        raise RuntimeError(message)\n\n",
+      "after": "def require(condition, message):\n    if not condition:\n        raise RuntimeError(message)\n\n"
+    },
+    {
+      "name": "sha",
+      "status": "UNCHANGED",
+      "before_pin": {
+        "bytes": 58,
+        "sha256": "cd3c8cfc66055850200a221aa85c87316a720df83acd24c761183a97206b3ead",
+        "git_blob": "26e721e70984b544bcf6274cdbbc8c7610b8ab0c"
+      },
+      "after_pin": {
+        "bytes": 58,
+        "sha256": "cd3c8cfc66055850200a221aa85c87316a720df83acd24c761183a97206b3ead",
+        "git_blob": "26e721e70984b544bcf6274cdbbc8c7610b8ab0c"
+      },
+      "before": "def sha(raw):\n    return hashlib.sha256(raw).hexdigest()\n\n",
+      "after": "def sha(raw):\n    return hashlib.sha256(raw).hexdigest()\n\n"
+    },
+    {
+      "name": "pins",
+      "status": "UNCHANGED",
+      "before_pin": {
+        "bytes": 169,
+        "sha256": "dc2deb97cbe6db2a4883d603c95d8e96c94a4818d2822cadf60968af98fb58fe",
+        "git_blob": "1cf6b92e75c1c159de64227be2a22ac2332d5a87"
+      },
+      "after_pin": {
+        "bytes": 169,
+        "sha256": "dc2deb97cbe6db2a4883d603c95d8e96c94a4818d2822cadf60968af98fb58fe",
+        "git_blob": "1cf6b92e75c1c159de64227be2a22ac2332d5a87"
+      },
+      "before": "def pins(raw):\n    return {\"bytes\": len(raw), \"sha256\": sha(raw),\n        \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw).hexdigest()}\n\n",
+      "after": "def pins(raw):\n    return {\"bytes\": len(raw), \"sha256\": sha(raw),\n        \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw).hexdigest()}\n\n"
+    },
+    {
+      "name": "json_bytes",
+      "status": "UNCHANGED",
+      "before_pin": {
+        "bytes": 123,
+        "sha256": "d958b17d512cc8e4e8feb814a57a0bb8c05d3f7c83f669fae87f30ff92a8c144",
+        "git_blob": "8f1ae4d63ca3520741040f27e795647fa97e1fc2"
+      },
+      "after_pin": {
+        "bytes": 123,
+        "sha256": "d958b17d512cc8e4e8feb814a57a0bb8c05d3f7c83f669fae87f30ff92a8c144",
+        "git_blob": "8f1ae4d63ca3520741040f27e795647fa97e1fc2"
+      },
+      "before": "def json_bytes(value):\n    return (json.dumps(value, ensure_ascii=True, sort_keys=True, indent=2) + \"\\n\").encode(\"utf-8\")\n\n",
+      "after": "def json_bytes(value):\n    return (json.dumps(value, ensure_ascii=True, sort_keys=True, indent=2) + \"\\n\").encode(\"utf-8\")\n\n"
+    },
+    {
+      "name": "no_duplicates",
+      "status": "UNCHANGED",
+      "before_pin": {
+        "bytes": 175,
+        "sha256": "558c3706899ee2cc550a40b80d2d96a236c26d9a86fd4f582bf8733c0fbcf8ce",
+        "git_blob": "0a44f7df9113643f5978397df3f21732d99a57d7"
+      },
+      "after_pin": {
+    

@@ -1,0 +1,11 @@
+import fs from "node:fs";
+const root=new URL(".",import.meta.url),read=n=>fs.readFileSync(new URL(n,root),"utf8");
+const H=new Function(read("hash_text.js")+";return H;")();
+const m=JSON.parse(read("INPUTS_MANIFEST.json")),raw=m.parts.map(p=>{const s=read(p.path);if(JSON.stringify(H(s))!==JSON.stringify({bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}))throw new Error("Part pin");return s;}).join("");
+if(JSON.stringify(H(raw))!==JSON.stringify(m.whole))throw new Error("Whole input pin");
+const I=JSON.parse(raw);
+const core=new Function("I","H",read("check_current.js")+";return reviewReceiver3(I,H);")(I,H);
+const binding=new Function("I","H",read("check_binding.js")+";return reviewReceiverBinding(I,H);")(I,H);
+if(JSON.stringify(core)!==JSON.stringify(JSON.parse(read("CORE_CHECKS.json")))||JSON.stringify(binding)!==JSON.stringify(JSON.parse(read("BINDING_CHECKS.json"))))throw new Error("Returned report mismatch");
+console.log(JSON.stringify({checks_passed:core.checks_passed+binding.checks_passed,checks_failed:core.checks_failed+binding.checks_failed,core,binding},null,2));
+if(core.checks_failed||binding.checks_failed)process.exitCode=1;
