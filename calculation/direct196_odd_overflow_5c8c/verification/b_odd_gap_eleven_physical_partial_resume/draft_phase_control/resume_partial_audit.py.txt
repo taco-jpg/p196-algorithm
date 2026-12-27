@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Run only the selected repaired full-type audit for the original pending object."""
+import os, traceback
+
+PARTIAL = "P196.Direct196Overflow.BFivePhysicalGap"
+ACTION = "explicit-full-type-and-axiom-audit"
+ORIGINAL_ACTIONS = ["strict-build-0", "official-same-object-replay-0", "audit-imported-endpoints-0"]
+
+def origin_record(policy, descriptor, action):
+    return {
+        "schema": "p196.b-odd-gap-eleven.mixed-three-original-one-current.v1",
+        "module": PARTIAL, "global_index": 3, "local_index": 0,
+        "original_three_action_origin": descriptor["partial_origin"],
+        "original_actions_reused": 3, "original_actions_repeated": 0,
+        "original_action_names": ORIGINAL_ACTIONS,
+        "current_full_type_audit_origin": {
+            "source_commit": os.environ["GITHUB_SHA"],
+            "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": 1,
+            "policy_sha256": os.environ["PINS_SHA256"],
+            "name": ACTION, "action_count": 1,
+            "audit_sha256": policy["targets"][PARTIAL]["audit_sha256"],
+            "action": action},
+        "same_object_sha256": descriptor["object_pins"][PARTIAL]["sha256"],
+        "same_source_sha256": policy["targets"][PARTIAL]["source_sha256"],
+        "historical_failed_full_type_audit": descriptor["original_failed_full_type_audit"],
+        "new_compilation": False, "new_replay": False,
+        "new_imported_endpoint_audit": False}
+
+def run_pending_full_audit(root, out, common, policy, descriptor, restorer,
+                           utility, compiler, env, check_inputs, execute):
+    """Return local evidence and one existing object hash; never change the ready map."""
+    common.verify(root, out, root / common.CONTROL / "policy.json", policy)
+    need = common.need
+    pending = restorer.validate_staged(root, out, common, policy, descriptor, utility)
+    binding = policy["targets"][PARTIAL]
+    need(policy["target_order"][3] == PARTIAL and
+         policy["reuse_j_partial"]["partial_module"] == PARTIAL and
+         policy["reuse_j_partial"]["fresh_audit_only_actions"] == 1 and
+         pending["status"] == "ORIGINAL_THREE_ACTIONS_PENDING_FULL_TYPE_AUDIT" and
+         pending["full_type_acceptance"] is False and
+         pending["completed_module"] is False and pending["ready_membership"] is False and
+         pending["complete_inputs"] == 338 and pending["staged_object_files"] == 339,
+         "the exact original object is pending, not a ready input")
+    payload = out / "payload"
+    node = out / "targets/03_BFivePhysicalGap"
+    receipt = node / "execution.json"
+    audit = out / "audits/BFivePhysicalGap.lean"
+    log = node / (ACTION + ".log")
+    need(node.is_dir() and not node.is_symlink() and
+         not receipt.exists() and not receipt.is_symlink() and
+         not log.exists() and not log.is_symlink(),
+         "one fresh local receipt and audit log; original failure stays in custody")
+    target = pending["original_target"]
+    actions = pending["successful_original_actions"]
+    need(common.exact_json(target, descriptor["original_partial_target"]) and
+         common.exact_json(actions, descriptor["original_partial_successful_actions"]) and
+         common.exact_json(actions, [target["build"], target["replay"], target["endpoint_audit"]]) and
+         [a["name"] for a in actions] == ORIGINAL_ACTIONS and
+         all(a["status"] == "passed" and a["exit_code"] == 0 for a in actions) and
+         common.exact_json(common.jread(node / "target-0.json"), target) and
+         target["source_sha256"] == binding["source_sha256"] and
+         target["object_sha256"] == pending["object_pin"]["sha256"] and
+         target["completed_predecessors"] == [] and target["predecessor_objects"] == {},
+         "three complete original actions and target receipt remain unchanged")
+    need(common.digest(compiler) == policy["runtime"]["compiler_sha256"] and
+         common.digest(audit) == binding["audit_sha256"] ==
+             policy["reuse_j_partial"]["repaired_audit_sha256"] and
+         common.digest(payload / binding["object"]) == pending["object_pin"]["sha256"] and
+         env["LEAN_NUM_THREADS"] == "1" and env["LEAN_PATH"] == str(payload / "lib"),
+         "same original object, pinned compiler, repaired audit and one-thread environment")
+    local = {
+        "schema": "p196.b-odd-gap-eleven.partial-audit-continuation-local.v1",
+        "status": "running", "actions": actions, "targets": {PARTIAL: target},
+        "completed_targets": [], "original_three_action_completed_targets": [PARTIAL],
+        "source_commit": os.environ["GITHUB_SHA"], "run_id": os.environ["GITHUB_RUN_ID"],
+        "run_attempt": 1, "policy_sha256": os.environ["PINS_SHA256"],
+        "original_actions_reused": 3, "fresh_action_count": 0,
+        "original_actions_repeated": 0, "full_type_acceptance": False,
+        "ready_membership": False, "pending_identity": pending}
+    common.atomic(receipt, local)
+    generated = {PARTIAL: pending["object_pin"]["sha256"]}
+    command = [str(compiler), "-j1", "-DwarningAsError=true", str(audit)]
+    try:
+        check_inputs({})
+        action = execute(ACTION, command, node, env, payload / "sources")
+        local["full_type_audit"] = action
+        local["fresh_action_count"] = 1
+        common.atomic(receipt, local)
+        check_inputs(generated)
+        expected_action = {
+            "name": ACTION, "command": command, "status": "passed", "exit_code": 0,
+            "wall_timeout": False, "cwd": str(payload / "sources"), "log": str(log),
+            "LEAN_NUM_THREADS": "1", "LEAN_PATH": str(payload / "lib"),
+            "cpu_limit_seconds": 1200, "wall_limit_seconds": 1200,
+            "address_space_limit_bytes": 8589934592}
+        need(all(k in action and common.exact_json(action[k], value)
+                 for k, value in expected_action.items()) and
+             type(action.get("cpu_affinity")) is list and len(action["cpu_affinity"]) == 1,
+             "only one successful repaired full-type audit under the unchanged limits")
+        need(log.is_file() and not log.is_symlink() and
+             common.digest(log) == action["log_sha256"],
+             "the current repaired full-audit log matches its action digest")
+        axioms = utility.audit_axioms(log.read_text(), binding["endpoints"])
+        need(common.exact_json(axioms, target["axioms"]) and
+             common.digest(audit) == binding["audit_sha256"] and
+             common.exact_json(restorer.validate_staged(
+                 root, out, common, policy, descriptor, utility), pending),
+             "full6 audit agrees with the unchanged original target and three passed logs")
+        local["completed_targets"] = [PARTIAL]
+        local["mixed_phase_origins"] = origin_record(policy, descriptor, action)
+        local["full_type_acceptance"] = True
+        # The caller checks the whole inventory again before adding this object to ready.
+        common.atomic(receipt, local)
+        return local, generated, axioms
+    except BaseException as error:
+        local.update(status="FAILED_INCOMPLETE", error=repr(error),
+                     traceback=traceback.format_exc(),
+                     full_type_acceptance=False, ready_membership=False)
+        raise
+    finally:
+        common.atomic(receipt, local)
