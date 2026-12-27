@@ -1,0 +1,5 @@
+# J retry owner admission — source and preliminary live guards
+
+The frozen candidate remains fc72bf2e1cab7bb54019ed068db28625f623165e. Both independent bounded control reviews are complete, and their whole immutable receipts have been authenticated. The exact candidate15 bodies and61 text carrier bodies are read back. The first J failure and all selected mathematical bytes remain unchanged.
+
+The fresh preliminary checks cover the actual owned reservation, current main/AGENTS, supported rulesets, ordinary push permission, absent reserved branch and zero prior candidate/branch runs, exact available original-I carrier/run/job metadata, and complete live status collections with exact-source noncollision bindings. The immediately repeated final guards in immediate_guard.js.txt must pass before one ordinary branch creation. Unknown source versions or changed authority stop activation. No ref mutation, proof action, archive/object acquisition or retry fixture execution is claimed by this receipt. Metadata children are not activation candidates.
