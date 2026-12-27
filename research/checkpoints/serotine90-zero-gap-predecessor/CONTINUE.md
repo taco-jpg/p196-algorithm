@@ -1,28 +1,36 @@
-# P196 continuation — clean319
+# P196 continuation — clean321
 
-P196 remains UNRESOLVED. Native317 scoped admission d06efefc91a98e9d7b1c8c749182c71212160a20 remains the latest established result:4 modules/5 full statements/69 arguments. All12 stages passed. Complete raw86 和 full log are committed in clean318 9e9e3fb82cf008396c5b13e900f2b30eb0092568. LOG1 CLOSED; current317 artifact17949691791 ART0, exclusively179. No old311/314 reacquisition. Main belongs to301.
+P196 remains UNRESOLVED. Preserve all original work. Native317 remains the latest new mathematical admission:4 modules/5 full statements/69 arguments, all12 stages PASS, Rootd06efefc91a98e9d7b1c8c749182c71212160a20. Main belongs to301.
 
-## Activate the reviewed interoperability job next
+## Actual320 completed: established objects now reusable in R95
 
-Author host index2466514f12e71bba4dac4134801c707d92823703 holds the complete final source packet (author344). Final hostc53a11812ad84a1415c505e361631a1b8a78bd44, spec56f6be40bd6080a18c5ee4ae81f84abf205a9d3c, workflowab0b262e0e3ad312b7a54ddeef5eb37a3e3dbe84, inactive9c1c4c2b166090919d0b0c80c079074357f811cd. Superseded initial0332/2279/10a2 must not be activated.
-Root review4414aea188a4aead57ef9a652c3c0f42376caaa9; clearance1ff5ba084d31761da85e4899b372a4c6c96c6d53. After clean publication, add only .github/workflows/serotine90-retained317-r95-interoperability.yml 和 replace only runtime36-two-object-r95-actions-host/run-activation.json under this checkpoint directory. The active binding selects the actual clean base; current source/run/job come only from real metadata.
+Activation24480b4b14d9c3e90f155ced1e959dbd8e7308a2, base319e44e633d737082066e595a0b24e92780a65182b7, run52048424960/job160933437764/attempt1. All4 native stages passed: OrderedBits replay/full3 audit, FirstBitZero replay/full5 audit. Full8/68, exact25→27 objects/60→68 files. Source compiles0, old dependency replays0, new math credit0. Root141 admission6444be764fb34dca51c023dca78d1976549ca4df; independent review is pending with Zero.
 
-Unchanged component0259/specadaac: exactly2 accepted-object replays +2 full imported audits, full8/68, no source compile, retained replay0, mathematical credit0. Parent25/60; successful final27/68. Exact317 whole carrier is requested once, all813 members authenticated, no nested archive copied. Original R95 runtime 和 genuine ledger remain exact. Workflow name: Replay two retained objects in exact R95; job keyinterop_r95/nameTwo Runtime36 objects in retained R95. Component review41f09baacf872af18b6bb5a423dfc734e8d0c997 has Root91 + author229. Never infer compatibility from source checks.
+The full987829B original log783b1a7883a1b3d59357d06fe7b524fefa10078e is saved. LOG1 CLOSED. Exact raw37 index2ef4b7be10e42a8adca571c45348af26537801e0 and decoder2d2cd1ea56593a1172cf37488d07d2d632a79fa9 preserve37BEGIN/43CHUNK/37COMPLETE,31 unique blobs/630815B. Every original is published here. Do not fetch this log again. Original317 artifact was acquired once in320; its endpoint is closed.
 
-Primary custody retains whole317 和 current original evidence even on failure. Optional compact25 is a bounded authenticated parent25 subset, excludes new child27, makes no compatibility claim, 和 uploads only after complete primary custody. It can support the next fresh mathematical job independently of interoperability outcome.
+Primary320 artifact17951910982:5398616627B/SHAa9d884a839e4eee3d7993482ebbade4e24f527c0f61ccbf36a986f72bc97d2e6. Compact25 artifact17951617177:622486777B/SHA5f130206584b02d846e1f8cba1adbcba82095bae6e1a15538a3f13d7b3d599a3. Compact is the original25 context, not the new27. Both payload endpoints remain ART0 outside the original host, exclusively179. The primary binding033691bdcc963099ab0754ec3067e1ce2d5011cc has106759B/SHAef2fc39df51ba4aca060e84e6be209a301079947fab8afb43094d7c340337b02. Original compact console reports211 selected files/622352851B. Selection JSON has no exported prehash: a future host must resolve only its fixed member from the authenticated ZIP and join the complete selected set to the exact primary binding.
 
-## New mathematical work — all source-only/native pending
+## Next fresh mathematical gate — repair before activation
 
-Complete packets:
-- actual260 independent247: e961a61690191aa9ebc7d34636ca4cb9b87a59ea.
-- mask48 generic full10/24 + actual261 full18:82b51442bb33d710279db0f2a6fedab737c18640. Preserves260→261/SAME35; adds sb=sc=sd=0→se+sf≤1. Author444.
-- mask16 generic full24:71a201dc2473949440773414faab17d19a60af8d. Selected sourceff1804/audit3c4054, independent102 index63f788b04268fa9caa4b7c15555245ceecd1e481. Four edges into[10,4,6,6,4,16,8] force first growth. Only Std proof-opener repair331c3 changed old2ee20; old complete body survives.
-- actual262 full18:9a480809934f16231185e86e1c8d0e8c6357f523. Source29c4487c4a6edeaf59f27725a9f089794bc67abe/audit293f26fc130d16fd3803d62a60beee5afea703da. Preserves261/SAME35; sb=sc=sd=0,se=1 implies sf=0 和 carry(columnSum s1 S1) S1=1. Author383, closure64/98.
-- early-sb generic full32:71516ee74e5ffc08ae604652594a7db48b1ec937. Source33a66f183d07ce8a219b345ea4e3015cdb785efc/audit1c7db0451fd060fa8ec62f8bc21d113a1d06b0cc. Four edges into[10,4,15,6+9c,4+9d], width≥6, force c=d=0. Author133; Current Gaps owns independent review 和 original18 attachment.
-- Strip's new full31 source9004e7b8edf4694d12c615b54ad865fe5803e371/audited4f2dc30090563e935726d511e5d5187fad9187 gives e=0 for four edges into[10,4,6,15,13,7+9e], width≥7; seventh unrestricted. Packet sealing.
+Initial complete component5993d46867e2c015268499ac22ebf149080c3c23 is published as SOURCE ONLY. Controller0f6d2fc7fc9ca845605e8cbe17a414223b6594cc/spec889d096e4c244ab96239003edff580196c223449/inactivee528c46c9665b7d9b50510858a1cb5aab8c0a836 have a concrete source-review blocker: three undefined checked_pin calls in validate_parent_receipt. Current Gaps reviews remaining path/schema obligations; Zero owns a minimal repair and executable host. Do not activate this frozen blocked version. No fresh2 native attempt has occurred.
 
-The next separate fresh native child should contain only full32/full31 (six stages); both need accepted R95 Foundation/25137/M3 only. Zero owns preparation. Do not expand the already frozen current interoperability job. Repaired N2/N3/N4 plus genericfull10 remain under82; spatialfull9/full0 remains under334. Do not duplicate those native runs.
+Scope stays exactly2 new modules/full2/63 arguments/six native stages: early-sb full32 (33a66f183d07ce8a219b345ea4e3015cdb785efc /1c7db0451fd060fa8ec62f8bc21d113a1d06b0cc), masks28/60 full31 (9004e7b8edf4694d12c615b54ad865fe5803e371 /ed4f2dc30090563e935726d511e5d5187fad9187). Only accepted Foundation/25137/M3 dependencies. Parent25/60→final27/66. New mask15/full19 suppliers remain separate follow-ons.
 
-All exact source pins, complete dependency bodies, before/after transforms, repair records, authored inputs, independent evidence 和 publication paths are in STATE 和 packet indexes. Source work stays outside the verified main build. Saved graph analysis is necessary-prefix data only, not actual196 occurrence.
+## New source mathematics preserved here
 
-Seven current lease fences4,3,9,10,6,6,4; Renew320 receipts in STATE expire at raw producer≈03:13UTC. Session is private. Sync from cursor10095, update existing issue505 comment8070813629, preserve real run originals 和 latest checkpoint as work proceeds. No original196 entry, First228 witness, global exclusion or resolution exists. Continue immediately after publication.
+All new entries below are source-only/native pending, with complete Lean sources, full audits, APIs, source closures, whole inverses 和 actual author/peer records:
+
+- Masks28/60 generic31 index689bf8b0868a6a1acd1fec4cf4f2ac2a945f37ef; independent111cae3a5c8b3f41002a420d57a55af8a25f4588a24.
+- Actual263 indexc5812210e77f88a0c8000d33292f58c910695723: preserves262/SAME35; appends sb=1→sc=sd=0.
+- Actual264 index62af3f4500df0337b6040792d703e3492ccaf35a: preserves263/SAME35; appends sc=sd=1→sb=se=0.
+- Full15 necessary17-mask cover index54090ed06ade2af867593ab2cd59b6bf800a30d4; source749dad0deacc4385fa17298a6395ffa83d19ee8f/audit4b1f99f340980748ef0ec76ac0a66a6d400b20d2. Author24, peer41aaffdae87eea06bd3c1b08f6ad61f248c2f48780. Necessary mask values0,2,4,8,12,16,18,20,24,32,34,36,40,44,50,52,56. No converse or temporal closure.
+- Actual265 index558db5ffc73b2645efc6b2d5a55921d7f7056674: source7b4f417937f35180cdda6575376bad942e0e53a4/full18audit1764593a603cb4f14c61a38bf556d3c55ba0941d; retains264/SAME35 和 appends the exact17-value cover. Its original NULL generic author-index field is historical; the complete current supplier index is54090.
+- Remaining one-edge full19 index534b398fc9eb4c6021f0d2b185135ab3ccd7e966: source3253404413adc5c599bfe6c6ef9eee2092a4f5cb/auditd436cc6258d199a8c4b57a577ebdc79eb47d42c3. SAME target[10,4,6,6,13,7+9e,8+9f] keeps both clocks. G/e0 forces f1 with suffix[17,9,7]. Thus mask8 forces NG. Strip owns the actual266 application to existing s1→s, retaining265/SAME35.
+
+No graph inversion was rerun. Original18 selection/occurrence, First228 witness, physical realization 和 global exclusion remain absent.
+
+## Coordination/recovery
+
+Update existing issue505 comment8070813629. Root179 owns original320/future compact custody and research branch,82 owns repairedN2/N3/N4/full10 native,334 owns spatialfull9 repair/native,301 owns main. N2 final admission56f1ed63fa95c938ae0c5745c8ed9f793bcf8067 is recorded; never transfer its admission to an uncompiled consumer.
+
+Current seven fences4,3,9,10,6,6,4 are renewed through raw producer expiry≈03:33UTC; exact receipts are in STATE. Keep the private Serotine session private. Resume immediately after publication: complete the reviewed compact host and compile the new full32/full31.
