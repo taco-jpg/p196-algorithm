@@ -1,0 +1,1 @@
+function unwrap(r){if(r?.isError)throw Error(JSON.stringify(r));if(r&&typeof r==="object"&&r.structuredContent)return unwrap(r.structuredContent);if(r&&typeof r==="object"&&Array.isArray(r.content)){const t=r.content.filter(x=>x.type==="text").map(x=>x.text).join("\n");try{return unwrap(JSON.parse(t));}catch(e){if(e.message?.startsWith("{"))throw e;return {content:t};}}return r;}

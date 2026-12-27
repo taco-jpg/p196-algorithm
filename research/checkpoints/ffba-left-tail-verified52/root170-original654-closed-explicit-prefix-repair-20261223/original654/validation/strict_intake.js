@@ -1,0 +1,32 @@
+function(H,x){
+ const checks=[];function C(name,v){checks.push({name,pass:!!v});if(!v)throw Error(name);}const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),r=x.batch,f=r.active_target,b=f.original_builder_result,t=x.plan.targets[0];
+ C("one closed original acquisition",x.calls===1&&x.closed===true&&x.closure.original_endpoint_calls===1&&x.closure.permanently_closed===true);
+ C("complete saved raw and decoded log",H.id(x.raw).sha256===x.closure.full_raw_tool_response.sha256&&H.id(x.log).sha256===x.closure.exact_decoded_log.sha256);
+ C("exact terminal run head attempt",x.run.id===52180504849&&x.run.run_attempt===1&&x.run.status==="completed"&&x.run.conclusion==="failure"&&x.run.head_sha==="76e4d13270775ee635cf7fda840532b5a999c9d0");
+ C("exact terminal failed job",x.job.id===161356564743&&x.job.status==="completed"&&x.job.conclusion==="failure");
+ C("zero successes one attempt28 unattempted",r.completed_targets.length===0&&r.builder_call_attempts===1&&x.plan.targets.length===29&&eq(r.builder_targets,[t.module]));
+ C("strict failed prefix result",r.schema==="p196-native654-ordered-target-original/v1"&&r.status==="FAILED_OR_INCOMPLETE_BATCH_PREFIX_EVIDENCE_RETAINED");
+ C("all700 accepted authority unchanged",x.core.accepted_count===700&&x.core.pairs.length===700&&r.accepted_catalog_unchanged===700&&r.core_sha256===H.id(x.coreText).sha256);
+ C("exact367 closure retained",r.selected_accepted_pairs===367&&r.provider_union_pairs===367&&r.closure_sha256===H.id(x.closureText).sha256);
+ C("exact reviewed plan",r.plan_sha256===H.id(x.planText).sha256);
+ C("all provider/runtime inputs unchanged",r.all367_provider_pairs_runtime_zip_and_receipts_unchanged===true);
+ C("all sources/tools/prefix unchanged",r.all367_and29_sources_tools_and_verified_prefix_unchanged===true);
+ C("no automatic admission",r.automatic_catalog_append===false&&r.root_intake_pending===true);
+ C("same pinned tools before/after",eq(r.tools_before,r.tools_after)&&r.tools_before.lean.sha256==="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"&&r.tools_before.checker.sha256==="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9");
+ const sid=H.id(x.failedSource);C("exact failed first source",f.position===1&&f.module===t.module&&b.module===t.module&&sid.bytes===t.source_bytes&&sid.sha256===t.source_sha256&&sid.git_blob===t.source_git_blob&&f.source_sha256===sid.sha256&&b.source_sha256===sid.sha256);
+ C("failed source unchanged",b.source_unchanged===true);
+ C("failed compile only, no official replay",b.passed===false&&b.steps.length===1&&b.steps[0].name==="compile"&&b.steps[0].exit_code===1&&!b.olean_sha256&&!f.object_sha256);
+ C("exact compile command",eq(b.steps[0].command,[r.tools_before.lean.path,"-j1","-o",b.source.replace(/\.lean$/,".olean"),b.source]));
+ C("exact job on failed receipt",f.new_job.GITHUB_RUN_ID==="52180504849"&&f.new_job.GITHUB_RUN_ATTEMPT==="1"&&f.new_job.GITHUB_SHA===x.run.head_sha&&f.new_job.GITHUB_REF_NAME==="ci/ffba-middle-fifteen-native654-20261223");
+ C("no predecessor object or retry",f.new_predecessor_objects.length===0&&f.automatic_retry===false);
+ C("complete seven planned audits retained",eq(f.expected_audits,t.expected_audits)&&f.expected_audits.length===7);
+ C("exact original receipt reconstruction",H.id(x.receipt).sha256===f.original_builder_receipt.sha256);
+ C("exact unresolved omega diagnostic",x.log.includes("RootEightPhaseThirtyNinePrefixFilters.lean:51:2: error: omega could not prove the goal:")&&x.log.includes("sorryAx"));
+ const pre=x.rows.find(y=>y.value.schema==="p196-native654-static-resource-preflight/v1").value,copy=x.rows.find(y=>y.value.schema==="p196-original652-selected367-byte-copy-receipt/v1").value,rt=x.rows.find(y=>y.value.schema==="p196-native654-runtime-restoration/v1").value;
+ C("static preflight passed",pre.status==="PASS_STATIC_INPUTS_AST_AND_REAL_RESOURCES");
+ C("complete byte provider passed",copy.status==="PASS_BYTE_COPY_ORIGINAL652_SELECTED367_AND_RUNTIME_ONLY"&&copy.copied_pairs===367&&copy.opened_archive_member_bodies===735&&copy.selected_pair_bytes===304191108);
+ for(const k of ["compiler_calls","checker_calls","installer_calls","runtime_builds","old_intake_calls","acceptance_assessments","accepted_replays","original_log_reads"])C("provider zero "+k,copy[k]===0);
+ C("runtime restoration passed",rt.status==="PASS_EXISTING_RUNTIME_RESTORED_WITHOUT_TOOL_EXECUTION"&&rt.download_attempts===0&&rt.compiler_calls===0&&rt.checker_calls===0);
+ C("artifact binds actual original candidate",x.artifact.workflow_run.id===52180504849&&x.artifact.workflow_run.head_sha===x.run.head_sha&&x.artifact.id===18004562034&&x.artifact.size_in_bytes===1331612047);
+ return {schema:"p196-root-native654-strict-zero-intake/v1",status:"PASS_ZERO_ADMITTED_FIRST_FAILURE_RETAINED",checks_count:checks.length,checks,accepted_before:700,accepted_after:700,admitted:[],failed:{position:1,module:f.module,source:sid,receipt_sha256:f.original_builder_receipt.sha256,compile:b.steps[0],reason:"Private excess_ten_cell omega still fails at51:2 despite two quotient bounds; no official replay or accepted object. Dependent sorryAx audit output is rejected."},unattempted:x.plan.targets.slice(1).map(t=>t.module),original:{run:52180504849,job:161356564743,attempt:1,closed:true,calls:1,raw:x.closure.full_raw_tool_response,log:x.closure.exact_decoded_log},P196:"UNRESOLVED",unrestricted_First228:"UNRESOLVED",original196_entry:"UNRESOLVED"};
+}
