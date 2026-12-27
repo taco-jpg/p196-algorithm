@@ -1,0 +1,26 @@
+function makeEightThirteenFiveReport(E,H,L,C){
+ if(!E.author||!E.author.metadata?.sha)throw Error("Actual author binding is required");
+ const module="P196.Actual196NongrowthAdjacency.EightThirteenFiveIncomingProfile",ep=module+".actual196_eight_thirteen_five_incoming_profile",pub=L.declarationList(E.current_source.text).filter(x=>!x.private)[0],aud=L.auditList(E.current_audit.text)[0],args=L.binderInfo(pub.raw_type).arguments;
+ const pin=r=>({commit:r.commit,path:r.path,bytes:r.bytes,sha256:r.sha256,git_blob_sha1:r.git_blob,git_blob:r.git_blob});
+ return {
+ schema:"p196-independent-source-api-review-v1",status:"SOURCE_API_PASS_NATIVE_PENDING",
+ reviewed_commit:E.current_metadata.sha,current_author_commit:E.author.metadata.sha,original_source_commit:E.original_pair.sha,
+ module,endpoints:[ep],source:pin(E.current_source),audit:pin(E.current_audit),explicit_imported_types:1,
+ explicit_arguments:{[ep]:args},explicit_argument_counts:{[ep]:args.length},
+ full_public_types:{[ep]:pub.raw_type.trim()},full_expanded_types:{[ep]:aud.raw_type.trim()},
+ raw_public_types:{[ep]:pub.raw_type},raw_expanded_types:{[ep]:aud.raw_type},
+ literal_pre_colon_public_types:{[ep]:pub.raw_type},literal_pre_colon_expanded_types:{[ep]:aud.raw_type},
+ full_expanded_audit_matches_public_type_byte_for_byte:pub.raw_type===aud.raw_type,
+ type_lengths:{[ep]:{raw_characters:pub.raw_type.length,trimmed_characters:pub.raw_type.trim().length,raw_utf8_bytes:H(pub.raw_type).bytes,trimmed_utf8_bytes:H(pub.raw_type.trim()).bytes,raw_sha256:H(pub.raw_type).sha256,trimmed_sha256:H(pub.raw_type.trim()).sha256}},
+ caller_premises_added:[],shared_witnesses:["r","L"],growing_witnesses:["b","t"],public_field_inventory:C.public_field_inventory,
+ direct_imports:["P196.Foundations.LychrelDigitSums","P196.Direct196Overflow.ZeroGapASecondActual"],
+ blockers:[],checks_passed:C.checks_passed,checks_failed:C.checks_failed,independent_source_checks:C,author_checks:E.author.check_summary,author_reproduction:E.author.reproduction,
+ repair:{old_origin:E.original_pair.sha,current_origin:E.current_metadata.sha,kind:"preventive_NgCell_closed_index_normalization",bytes_added:37,exact_frame:{before:E.preventive_finding.before,after:E.preventive_finding.after},declaration_types_unchanged:13,other_complete_declarations_unchanged:12,accepted_helper_wholes_unchanged:9,public_theorem_whole_unchanged:true,audit_whole_unchanged:true,observed_native_failure:false,source_author:"Root",reviewer_request:E.preventive_finding},
+ dependencies:{generic_donor:{source:pin(E.generic_source),saved_acceptance:pin(E.generic_acceptance),literal_private_declarations:["NgCell","ng_cell","GrowingHead","growing_head","growing_emission","high_transition","growing_head_small","ng_zero_zero","ng_zero_one_up_to_eight"],direct_import:false},foundation:{source:pin(E.foundation_source),saved_acceptance:E.legacy_acceptance_origin},previous_columns:{complete_source_blob:{bytes:E.zero_gap_source_blob.bytes,sha256:E.zero_gap_source_blob.sha256,git_blob_sha1:E.zero_gap_source_blob.git_blob},accepted_provider:E.zero_gap_provider,provider_manifest:E.provider_manifest_origin,qualification:"Complete retained UTF-8 source and accepted-key/provider metadata are bound. No archive or object payload was acquired."}},
+ findings:E.findings,independence:{source_author:"Root",reviewer:"Incoming / incoming_repair_gate",independent_implementation_specification_api_review:true,independent_discovery_claim:false,shared_contributions:"Root proposed and authored the 8135 profile and17140 image obstruction. Incoming independently checked the preliminary algebra and actual-row guards, then inspected the actual implementation and requested one preventive normalization. Root authored and published that source correction. Incoming mechanically submitted the unchanged current author tree after Root's reported404; this does not transfer source authorship."},
+ publication:{original_pair:E.original_pair,original_delta:E.original_delta,current_metadata:E.current_metadata,current_delta:E.current_delta,current_author_metadata:E.author.metadata,current_author_delta:E.author.delta,current_author_assist:E.author.publication_assist},
+ computational_corroboration:{record_pin:H(E.author.files["NEW_LOCAL_EQUATIONS.json"]),program_pin:H(E.author.files["incoming_prefix.js"]),original_only:true,scalar_program_read_as_text:true,scalar_program_executed:false,review_reexecutions:0,qualification:"The author's six local8135 rows and zero17140 rows are retained as computational corroboration only. They are not actual orbit witnesses, and this review does not execute their enumeration."},
+ prior_symbolic_assessment:E.prior_symbolic_assessment,parser_qualification:"Large accepted dependency files are inspected through exact named interfaces over complete retained UTF-8 bodies. The prior769 compact-parser limitation is historical; this review makes no claim of executing the Lean elaborator.",
+ native_acceptance:false,lean_executed:false,official_checker_executed:false,scalar_enumeration_reexecutions:0,accepted_module_replays:0,accepted_module_rebuilds:0,original_endpoint_requests:0,object_payload_reads:0,ref_mutations:0,operations:E.operations,original196_status:"UNDECIDED"
+ };
+}

@@ -1,0 +1,24 @@
+import {readFileSync} from "node:fs";
+const read=n=>readFileSync(new URL(n,import.meta.url),"utf8");
+const D=Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=Function("D",read("hash_text.js")+"\nreturn hashText;")(D);
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const manifest=JSON.parse(read("REVIEW_INPUTS_MANIFEST.json"));
+let input="";
+for(const p of manifest.parts){const t=read(p.path),got=H(t);if(!same(got,p.pin))throw Error("Input part mismatch "+p.path);input+=t;}
+if(!same(H(input),manifest.complete_input))throw Error("Complete input mismatch");
+const E=JSON.parse(input);
+const L=Function(read("lean_text_helpers.js")+"\nreturn makeSourceReviewHelpers;")()();
+const named=Function(read("named_header.js")+"\nreturn named;")();
+const check=Function(read("check_source.js")+"\nreturn checkSevenSixNineReview;")();
+const make=Function(read("make_report.js")+"\nreturn makeSevenSixNineReport;")();
+const contract=Function(read("check_report_contract.js")+"\nreturn checkSevenSixNineContract;")();
+const reproduceAuthor=Function(read("reproduce_current_author.js")+"\nreturn reproduceCurrentAuthor;")();
+const author=reproduceAuthor(E);
+if(!same(author,E.current.author_reproduction))throw Error("Current author reproduction mismatch");
+const C=check(E,H,L,named),R=make(E,H,L,C),K=contract(R,E,H,L,C);
+R.report_contract_checks={checks_passed:K.checks_passed,checks_failed:K.checks_failed};
+R.reviewer_report_correction=E.reviewer_report_correction;
+for(const [path,result] of [["SOURCE_CHECKS.json",C],["REPORT_CONTRACT_CHECKS.json",K],["COMBINED_REVIEW.json",R]])if(!same(result,JSON.parse(read(path))))throw Error("Returned review reproduction mismatch "+path);
+if(C.checks_failed||K.checks_failed)throw Error("Current review blocker");
+process.stdout.write(JSON.stringify({status:R.status,source_checks:C.checks_passed,contract_checks:K.checks_passed,checks_failed:0,current_author_boundary_checks:JSON.parse(author.stdout).checks,historical_author72_rerun:false,scalar_enumeration_reexecutions:0,native_acceptance:false})+"\n");

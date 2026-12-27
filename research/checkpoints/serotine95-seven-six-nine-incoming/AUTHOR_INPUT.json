@@ -1,0 +1,3199 @@
+{
+  "schema": "p196-r95-seven-six-nine-author-input-v1",
+  "source_commit": "86fc0361759f535463702464d2ece7b681d7e0fd",
+  "source": "import P196.Foundations.LychrelDigitSums\nimport P196.Direct196Overflow.ZeroGapASecondActual\nimport P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile\n\n/-!\nAll-times necessary incoming profile for the SAME actual canonical [7,6,9] row.\nThe predecessor must grow from [16,9,9], with width at least7 and exact cuts.\nThe accepted public [3,13] obstruction excludes the nongrowing branch directly.\nNine accepted private helpers are literal reuse; no accepted proof is reexecuted.\n-/\n\nnamespace P196.Actual196NongrowthAdjacency.SevenSixNineIncomingProfile\n\nopen DecimalDigits FoldedDecimal Lychrel196\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option linter.unusedVariables true\n\nprivate def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b\n\nprivate theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he\n\nprivate def GrowingHead (x a b y : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  y + 10*a = x+1 ∧ 1 = (x+b)/10\n\nprivate theorem growing_head\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :\n    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by\n  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have he := next_column_overflow_outer p L ha.1 hg\n  refine ⟨ha.2.2.1 0 ha.1,\n    carry_bounded p L ha.2.2.1 1 ha.1,\n    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩\n  · simpa only [hy] using he\n  · simpa only [Nat.sub_zero, hg] using ht\n\nprivate theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by\n  have hprev : i-1 < L := by omega\n  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1\n  have hi1 : i-1+1 = i := by omega\n  have hi2 : L-1-(i-1) = L-i := by omega\n  rw [hi1, hi2] at hdelay\n  have he := folded_emission_overflow p L i hfit hg\n  rw [hdelay] at he\n  exact he\n\nprivate theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2\n\nprivate theorem growing_head_small\n    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)\n    (h : GrowingHead x a b y) :\n    x = y+9 ∧ a = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩\n  omega\n\nprivate theorem ng_zero_zero\n    (x y a b : Nat) (hn : NgCell x 0 0 y a b) :\n    x = y/2 ∧ a = 0 ∧ b = y%2 := by\n  rcases hn with ⟨_hx,_ha,_hb,_hl,_hu,_he⟩\n  refine ⟨?_,?_,?_⟩ <;> omega\n\nprivate theorem ng_zero_one_up_to_eight\n    (x u a b : Nat) (_huBound : u ≤ 8) (hn : NgCell x 0 1 u a b) :\n    x = 10+u/2 ∧ a = 1 ∧ b = u%2 := by\n  rcases hn with ⟨_hx,_ha,_hb,_hl,_hu,_he⟩\n  refine ⟨?_,?_,?_⟩ <;> omega\n\nprivate theorem growing_seven_six_nine_profile\n    (p : Nat → Nat) (L : Nat)\n    (hp : Admissible L p) (hL : 4 ≤ L)\n    (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 7)\n    (h1 : nextColumns p L 1 = 6)\n    (h2 : nextColumns p L 2 = 9) :\n    7 ≤ L ∧ p 0 = 16 ∧ p 1 = 9 ∧ p 2 = 9 ∧\n    carry p 1 = 1 ∧ carry p 2 = 1 ∧ carry p 3 = 1 ∧\n    carry p (L-1) = 0 ∧ carry p (L-2) = 0 ∧\n    carry p (L-3) = 0 := by\n  obtain ⟨hp0, hl1⟩ :=\n    growing_head_small (p 0) (carry p 1) (carry p (L-1)) 7\n      (by omega) (by omega) (growing_head p L 7 hp hg h0)\n  have hp0' : p 0 = 16 := by omega\n  have hb1 := carry_bounded p L hp.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hx1 := hp.2.2.1 1 (by omega)\n  have he1 := growing_emission p L 1 hp (by omega) (by omega) hg\n  have hres1 : (16+carry p (L-1))%10 = 6+carry p (L-1) := by omega\n  simp only [Nat.sub_self, hp0', hl1] at he1\n  rw [h1, hres1] at he1\n  have hp1 : p 1 = 9 := by omega\n  have hh1 : carry p (L-1) = 0 := by omega\n  have hl2 : carry p 2 = 1 := by\n    have ht := (folded_carry_transition p L 1 (by omega) hp.2.2.2.1).1\n    rw [hp1, hl1] at ht\n    exact ht\n  have hb2 := carry_bounded p L hp.2.2.1 (L-2) (Nat.sub_le L 2)\n  have hh2 : carry p (L-2) = 0 := by\n    have ht := high_transition p L 1 hp (by omega)\n    rw [hh1, hp1] at ht\n    omega\n  have hx2 := hp.2.2.1 2 (by omega)\n  have he2 := growing_emission p L 2 hp (by omega) (by omega) hg\n  change nextColumns p L 2 =\n    (p 2 + carry p 2)%10 + (p 1 + carry p (L-2))%10 at he2\n  rw [h2, hl2, hp1, hh2] at he2\n  have hp2 : p 2 = 9 := by omega\n  have hl3 : carry p 3 = 1 := by\n    have ht := (folded_carry_transition p L 2 (by omega) hp.2.2.2.1).1\n    rw [hp2, hl2] at ht\n    exact ht\n  have hb3 := carry_bounded p L hp.2.2.1 (L-3) (Nat.sub_le L 3)\n  have hh3 : carry p (L-3) = 0 := by\n    have ht := high_transition p L 2 hp (by omega)\n    rw [hh2, hp2] at ht\n    omega\n  have hL7 : 7 ≤ L := by\n    by_cases hfour : L = 4\n    · have hcut : L-1 = 3 := by omega\n      have hc := hh1\n      rw [hcut, hl3] at hc\n      omega\n    by_cases hfive : L = 5\n    · have heven := hp.2.2.2.2 2 (by omega) (by omega)\n      rw [hp2] at heven\n      omega\n    by_cases hsix : L = 6\n    · have hcut : L-3 = 3 := by omega\n      have hc := hh3\n      rw [hcut, hl3] at hc\n      omega\n    omega\n  exact ⟨hL7, hp0', hp1, hp2, hl1, hl2, hl3, hh1, hh2, hh3⟩\n\ntheorem actual196_seven_six_nine_incoming_profile\n    (k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W)\n    (h0 : columnSum d W 0 = 7)\n    (h1 : columnSum d W 1 = 6)\n    (h2 : columnSum d W 2 = 9) :\n    8 ≤ W ∧ 9 ≤ k ∧\n    ∃ (r : Nat → Nat) (L : Nat),\n      L+1 = W ∧ 7 ≤ L ∧\n      Canonical (orbit 196 (k-1)) r L ∧\n      Admissible L (columnSum r L) ∧\n      nextWidth (columnSum r L) L = W ∧\n      (∀ i, i < W →\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\n      carry (columnSum r L) L = 1 ∧\n      columnSum r L 0 = 16 ∧\n      columnSum r L 1 = 9 ∧\n      columnSum r L 2 = 9 ∧\n      carry (columnSum r L) 0 = 0 ∧\n      carry (columnSum r L) 1 = 1 ∧\n      carry (columnSum r L) 2 = 1 ∧\n      carry (columnSum r L) 3 = 1 ∧\n      carry (columnSum r L) (L-1) = 0 ∧\n      carry (columnSum r L) (L-2) = 0 ∧\n      carry (columnSum r L) (L-3) = 0 := by\n  obtain ⟨e, V, hcanE, hlo, hhi⟩ :=\n    DecimalWidthGrowth.numeric196_width_bounds k\n  have hVW : V = W :=\n    (DecimalQuantitativeMass.decimalLength_of_canonical\n      (orbit 196 k) e V hcanE).symm.trans\n    (DecimalQuantitativeMass.decimalLength_of_canonical\n      (orbit 196 k) d W hcanon)\n  have hloW : k + 11 ≤ 4 * W := by\n    simpa only [hVW] using hlo\n  have hhiW : 2 * W ≤ k + 7 := by\n    simpa only [hVW] using hhi\n  have hW3 : 3 ≤ W := by omega\n  have hW5 : 5 ≤ W := by\n    by_cases hw3 : W = 3\n    · have hs := columnSum_symmetric d W 0 (by omega)\n      have hs02 : columnSum d W 0 = columnSum d W 2 := by\n        simpa only [hw3] using hs\n      omega\n    by_cases hw4 : W = 4\n    · have hs := columnSum_symmetric d W 1 (by omega)\n      have hs12 : columnSum d W 1 = columnSum d W 2 := by\n        simpa only [hw4] using hs\n      omega\n    omega\n  have hk3 : 3 ≤ k := by omega\n  have hk : 0 < k := by omega\n  obtain ⟨r, L, hcanR, hwidth, hcolumns⟩ :=\n    Direct196Overflow.ZeroGapASecondActual.previous_columns\n      k W d hk hcanon\n  let p : Nat → Nat := columnSum r L\n  have hp : Admissible L p :=\n    NormalizationBridge.canonical_admissible\n      (orbit 196 (k-1)) r L hcanR\n  have hwidthP : nextWidth p L = W := hwidth\n  have hstep : nextWidth p L ≤ L+1 := by\n    unfold nextWidth\n    split <;> omega\n  have hL : 4 ≤ L := by omega\n  have he0 : nextColumns p L 0 = 7 :=\n    (hcolumns 0 (by omega)).trans h0\n  have he1 : nextColumns p L 1 = 6 :=\n    (hcolumns 1 (by omega)).trans h1\n  have he2 : nextColumns p L 2 = 9 :=\n    (hcolumns 2 (by omega)).trans h2\n  have hcarry : carry p L ≤ 1 :=\n    carry_bounded p L hp.2.2.1 L (Nat.le_refl L)\n  have hg : carry p L = 1 := by\n    by_cases hng : carry p L = 0\n    · have hLW : L = W := by\n        simpa [nextWidth, hng] using hwidthP\n      have hn0 : p 0 = 3 ∧ carry p 1 = 0 ∧ carry p (L-1) = 1 :=\n        ng_zero_zero (p 0) 7 (carry p 1) (carry p (L-1))\n          (ng_cell p L 0 0 0 7 hp (by omega) hng rfl\n            (by simpa only [Nat.sub_zero] using hng) he0)\n      have hn1 : p 1 = 13 ∧ carry p 2 = 1 ∧ carry p (L-2) = 0 :=\n        ng_zero_one_up_to_eight (p 1) 6 (carry p 2) (carry p (L-2))\n          (by omega)\n          (ng_cell p L 1 0 1 6 hp (by omega) hng hn0.2.1 hn0.2.2 he1)\n      exact False.elim\n        (SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible\n          (k-1) L r (by omega) hcanR (by omega) hn0.1 hn1.1)\n    · omega\n  have hLW : L+1 = W := by\n    simpa [nextWidth, hg] using hwidthP\n  obtain ⟨hL7, hp0, hp1, hp2, hl1, hl2, hl3, hh1, hh2, hh3⟩ :=\n    growing_seven_six_nine_profile p L hp hL hg he0 he1 he2\n  have hW8 : 8 ≤ W := by omega\n  have hk9 : 9 ≤ k := by omega\n  exact ⟨hW8, hk9, r, L, hLW, hL7, hcanR, hp, hwidthP, hcolumns,\n    hg, hp0, hp1, hp2, rfl, hl1, hl2, hl3, hh1, hh2, hh3⟩\n\n#print axioms P196.Actual196NongrowthAdjacency.SevenSixNineIncomingProfile.actual196_seven_six_nine_incoming_profile\n\nend P196.Actual196NongrowthAdjacency.SevenSixNineIncomingProfile\n",
+  "audit": "import P196.Actual196NongrowthAdjacency.SevenSixNineIncomingProfile\n\nopen DecimalDigits FoldedDecimal Lychrel196\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W)\n    (h0 : columnSum d W 0 = 7)\n    (h1 : columnSum d W 1 = 6)\n    (h2 : columnSum d W 2 = 9) :\n    8 ≤ W ∧ 9 ≤ k ∧\n    ∃ (r : Nat → Nat) (L : Nat),\n      L+1 = W ∧ 7 ≤ L ∧\n      Canonical (orbit 196 (k-1)) r L ∧\n      Admissible L (columnSum r L) ∧\n      nextWidth (columnSum r L) L = W ∧\n      (∀ i, i < W →\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\n      carry (columnSum r L) L = 1 ∧\n      columnSum r L 0 = 16 ∧\n      columnSum r L 1 = 9 ∧\n      columnSum r L 2 = 9 ∧\n      carry (columnSum r L) 0 = 0 ∧\n      carry (columnSum r L) 1 = 1 ∧\n      carry (columnSum r L) 2 = 1 ∧\n      carry (columnSum r L) 3 = 1 ∧\n      carry (columnSum r L) (L-1) = 0 ∧\n      carry (columnSum r L) (L-2) = 0 ∧\n      carry (columnSum r L) (L-3) = 0 := by\n  exact P196.Actual196NongrowthAdjacency.SevenSixNineIncomingProfile.actual196_seven_six_nine_incoming_profile k W d hcanon h0 h1 h2\n\n#print axioms P196.Actual196NongrowthAdjacency.SevenSixNineIncomingProfile.actual196_seven_six_nine_incoming_profile\n",
+  "generic_source": "import P196.Foundations.LychrelDigitSums\n\nnamespace P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n/-! Necessary incoming cover for the SAME actual [2,11+2*a,5*a+3*c] row.\nTen private utilities are literal accepted reuse. The small-cell bound7 is\nextended to8 as a new proof obligation. No scalar census is rerun.\nBoth incoming modes and all small-width overlaps remain explicit. -/\n\nprivate def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b\n\nprivate theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he\n\nprivate def GrowingHead (x a b y : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  y + 10*a = x+1 ∧ 1 = (x+b)/10\n\nprivate theorem growing_head\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :\n    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by\n  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have he := next_column_overflow_outer p L ha.1 hg\n  refine ⟨ha.2.2.1 0 ha.1,\n    carry_bounded p L ha.2.2.1 1 ha.1,\n    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩\n  · simpa only [hy] using he\n  · simpa only [Nat.sub_zero, hg] using ht\n\nprivate theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by\n  have hprev : i-1 < L := by omega\n  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1\n  have hi1 : i-1+1 = i := by omega\n  have hi2 : L-1-(i-1) = L-i := by omega\n  rw [hi1, hi2] at hdelay\n  have he := folded_emission_overflow p L i hfit hg\n  rw [hdelay] at he\n  exact he\n\nprivate theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2\n\nprivate theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]\n\nprivate theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm\n\nprivate theorem growing_head_small\n    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)\n    (h : GrowingHead x a b y) :\n    x = y+9 ∧ a = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩\n  omega\n\nprivate theorem ng_zero_zero\n    (x y a b : Nat) (hn : NgCell x 0 0 y a b) :\n    x = y/2 ∧ a = 0 ∧ b = y%2 := by\n  rcases hn with ⟨_hx,_ha,_hb,_hl,_hu,_he⟩\n  refine ⟨?_,?_,?_⟩ <;> omega\n\nprivate theorem ng_zero_one_up_to_eight\n    (x u a b : Nat) (_huBound : u ≤ 8) (hn : NgCell x 0 1 u a b) :\n    x = 10+u/2 ∧ a = 1 ∧ b = u%2 := by\n  rcases hn with ⟨_hx,_ha,_hb,_hl,_hu,_he⟩\n  refine ⟨?_,?_,?_⟩ <;> omega\n\nprivate theorem growing_two_eleven_thirteen_impossible\n    (p : Nat → Nat) (L a c : Nat)\n    (ha : Admissible L p) (hL : 4 ≤ L)\n    (_hab : a ≤ 1) (hcb : c ≤ 1) (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 2)\n    (h1 : nextColumns p L 1 = 11+2*a)\n    (h2 : nextColumns p L 2 = 5*a+3*c) : False := by\n  obtain ⟨hp0,hl1⟩ := growing_head_small\n    (p 0) (carry p 1) (carry p (L-1)) 2 (by decide) (by decide)\n    (growing_head p L 2 ha hg h0)\n  change p 0 = 11 at hp0\n  have hh1bound := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hh2bound := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)\n  have he1 := growing_emission p L 1 ha (by decide) (by omega) hg\n  change nextColumns p L 1 =\n    (p 1+carry p 1)%10 + (p 0+carry p (L-1))%10 at he1\n  rw [h1,hp0,hl1] at he1\n  have hfront := Nat.mod_lt (p 1+1) (by decide : 0 < 10)\n  have hdelay : (11+carry p (L-1))%10 = 1+carry p (L-1) := by omega\n  have ha0 : a = 0 := by omega\n  have hh1 : carry p (L-1) = 1 := by omega\n  have hrem : (p 1+1)%10 = 9 := by omega\n  have hp1bound := ha.2.2.1 1 (by omega)\n  have hback1 := high_transition p L 1 ha (by omega)\n  change carry p (L-1) = (p 1+carry p (L-2))/10 at hback1\n  have hp1 : p 1 = 18 := by omega\n  have he2 := growing_emission p L 2 ha (by decide) (by omega) hg\n  change nextColumns p L 2 =\n    (p 2+carry p 2)%10 + (p 1+carry p (L-2))%10 at he2\n  rw [h2,hp1,ha0] at he2\n  have hdelay2 : 8 ≤ (18+carry p (L-2))%10 := by omega\n  omega\n\ntheorem actual196_two_eleven_thirteen_affine_incoming_profile\n    (k W a c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 4 ≤ W) (hab : a ≤ 1) (hcb : c ≤ 1)\n    (h0 : columnSum d W 0 = 2)\n    (h1 : columnSum d W 1 = 11+2*a)\n    (h2 : columnSum d W 2 = 5*a+3*c) :\n    5 ≤ W ∧ (W = 5 → a = c) ∧ (W = 6 → a+c = 1) ∧ ∃ r : Nat → Nat,\n      Canonical (orbit 196 (k-1)) r W ∧\n      Admissible W (columnSum r W) ∧\n      carry (columnSum r W) W = 0 ∧\n      nextWidth (columnSum r W) W = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] =\n        [1,5+a,10+(5*a+3*c)/2] ∧\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,0,1] ∧\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,0,1,(a+c)%2] := by\n  have hW5 : 5 ≤ W := by\n    by_cases hfour : W = 4\n    · have hs := columnSum_symmetric d W 1 (by omega)\n      have hi : W-1-1 = 2 := by omega\n      rw [hi,h1,h2] at hs\n      omega\n    · omega\n  obtain ⟨r,L,hprev,ha,hL,hstep,hcols⟩ :=\n    actual_predecessor k W d hk hcanon hW5\n  have ht0 : nextColumns (columnSum r L) L 0 = 2 :=\n    (hcols 0 (by omega)).trans h0\n  have ht1 : nextColumns (columnSum r L) L 1 = 11+2*a :=\n    (hcols 1 (by omega)).trans h1\n  have ht2 : nextColumns (columnSum r L) L 2 = 5*a+3*c :=\n    (hcols 2 (by omega)).trans h2\n  have hng : carry (columnSum r L) L = 0 := by\n    have hbound := carry_bounded (columnSum r L) L ha.2.2.1 L (Nat.le_refl L)\n    by_cases hzero : carry (columnSum r L) L = 0\n    · exact hzero\n    · have hg : carry (columnSum r L) L = 1 := by omega\n      exact False.elim (growing_two_eleven_thirteen_impossible\n        (columnSum r L) L a c ha hL hab hcb hg ht0 ht1 ht2)\n  have hwidth : L = W := by\n    simpa only [nextWidth,if_pos hng] using hstep\n  have hl0 : carry (columnSum r L) 0 = 0 := rfl\n  have hh0 : carry (columnSum r L) (L-0) = 0 := by\n    simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_zero_zero\n    (columnSum r L 0) 2 (carry (columnSum r L) 1) (carry (columnSum r L) (L-1))\n    (ng_cell (columnSum r L) L 0 0 0 2 ha (by omega) hng hl0 hh0 ht0)\n  change columnSum r L 0 = 1 at hp0\n  change carry (columnSum r L) (L-1) = 0 at hh1\n  obtain ⟨hp1raw,hl2,hh2raw⟩ := ng_zero_zero\n    (columnSum r L 1) (11+2*a) (carry (columnSum r L) 2) (carry (columnSum r L) (L-2))\n    (ng_cell (columnSum r L) L 1 0 0 (11+2*a) ha (by omega) hng hl1 hh1 ht1)\n  have hp1 : columnSum r L 1 = 5+a := by omega\n  have hh2 : carry (columnSum r L) (L-2) = 1 := by omega\n  have hsmall : 5*a+3*c ≤ 8 := by omega\n  obtain ⟨hp2,hl3,hh3raw⟩ := ng_zero_one_up_to_eight\n    (columnSum r L 2) (5*a+3*c) (carry (columnSum r L) 3) (carry (columnSum r L) (L-3))\n    hsmall (ng_cell (columnSum r L) L 2 0 1 (5*a+3*c) ha (by omega) hng hl2 hh2 ht2)\n  have hh3 : carry (columnSum r L) (L-3) = (a+c)%2 := by omega\n  have hW5cut : W = 5 → a = c := by\n    intro hfive\n    have hL5 : L = 5 := by omega\n    have hsame : carry (columnSum r L) 2 = (a+c)%2 := by\n      simpa only [hL5,Nat.reduceSub] using hh3\n    have hparity : (a+c)%2 = 0 := hsame.symm.trans hl2\n    omega\n  have hW6cut : W = 6 → a+c = 1 := by\n    intro hsix\n    have hL6 : L = 6 := by omega\n    have hsame : carry (columnSum r L) 3 = (a+c)%2 := by\n      simpa only [hL6,Nat.reduceSub] using hh3\n    have hparity : (a+c)%2 = 1 := hsame.symm.trans hl3\n    omega\n  have hprefix :\n      [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [1,5+a,10+(5*a+3*c)/2] := by\n    simp only [hp0,hp1,hp2]\n  have hlow :\n      [carry (columnSum r L) 0,carry (columnSum r L) 1,\n       carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,0,0,1] := by\n    simp only [hl0,hl1,hl2,hl3]\n  have hhigh :\n      [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n       carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [0,0,1,(a+c)%2] := by\n    simp only [hng,hh1,hh2,hh3]\n  refine ⟨hW5,hW5cut,hW6cut,r,?_,?_,?_,?_,?_,?_,?_,?_⟩\n  · simpa only [hwidth] using hprev\n  · simpa only [hwidth] using ha\n  · simpa only [hwidth] using hng\n  · simpa only [hwidth] using hstep\n  · simpa only [hwidth] using hcols\n  · simpa only [hwidth] using hprefix\n  · simpa only [hwidth] using hlow\n  · simpa only [hwidth] using hhigh\n\n#print axioms actual196_two_eleven_thirteen_affine_incoming_profile\n\nend P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile\n",
+  "generic_acceptance": {
+    "schema": "p196-root95-original-native-transcript-review-v1",
+    "parser_schema": "p196-pure-js-native-transcript-parser-recovery-v1",
+    "status": "TRANSCRIPT_VALID_FULL_NATIVE_RESULT",
+    "identity": {
+      "head": "9295608625cc9bcc28b0ab5e97631dbebcbda549",
+      "run_id": 52032726183,
+      "job_id": 160882818613,
+      "run_attempt": 1
+    },
+    "original_job_conclusion": "success",
+    "stages": [
+      {
+        "name": "01-compile",
+        "status": "PASS",
+        "module": "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile",
+        "kind": "compile",
+        "command": [
+          "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin/lean",
+          "-j1",
+          "-DautoImplicit=false",
+          "-DElab.async=false",
+          "-DwarningAsError=true",
+          "-o",
+          "P196/Actual196NongrowthAdjacency/ElevenSixEightAffineIncomingProfile.olean",
+          "P196/Actual196NongrowthAdjacency/ElevenSixEightAffineIncomingProfile.lean"
+        ],
+        "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+        "environment": {
+          "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+          "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+          "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+          "LC_ALL": "C",
+          "LEAN_NUM_THREADS": "1",
+          "KERNEL_REPLAY_JOBS": "1",
+          "KERNEL_REPLAY_BATCH_SIZE": "1",
+          "TMPDIR": "/home/runner/work/_temp",
+          "RUNNER_TRACKING_ID": "github_9ce2f46a-b697-4b56-a7a8-3518a90d10e4"
+        },
+        "returncode": 0,
+        "timed_out": false,
+        "interrupted": false,
+        "failure": null,
+        "warning_seen": false,
+        "elapsed_seconds": 2.266772567000004,
+        "aggregate_wall_seconds": 2.4591953990000093,
+        "source_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "source_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "object_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "object_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "dependency_context_sha256": "dcd7cd309829385cd91b7fa778a2ffb0bb5d471359ee482b48f34c5a05f29624",
+        "direct_dependency_bindings": {
+          "P196.Foundations.LychrelDigitSums": {
+            "bytes": 13922984,
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          }
+        },
+        "log_sha256": "f52103cbb8a8e66c79061082f72e1761423bd2c945638592cd4ad8e166f13b83",
+        "cpu_affinity": [
+          0
+        ],
+        "address_space_limit_bytes": 8589934592
+      },
+      {
+        "name": "01-replay",
+        "status": "PASS",
+        "module": "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile",
+        "kind": "replay",
+        "command": [
+          "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "-v",
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile"
+        ],
+        "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+        "environment": {
+          "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+          "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+          "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+          "LC_ALL": "C",
+          "LEAN_NUM_THREADS": "1",
+          "KERNEL_REPLAY_JOBS": "1",
+          "KERNEL_REPLAY_BATCH_SIZE": "1",
+          "TMPDIR": "/home/runner/work/_temp",
+          "RUNNER_TRACKING_ID": "github_9ce2f46a-b697-4b56-a7a8-3518a90d10e4"
+        },
+        "returncode": 0,
+        "timed_out": false,
+        "interrupted": false,
+        "failure": null,
+        "warning_seen": false,
+        "elapsed_seconds": 1.4155063999999982,
+        "aggregate_wall_seconds": 3.9769020600000005,
+        "source_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "source_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "object_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "object_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "dependency_context_sha256": "dcd7cd309829385cd91b7fa778a2ffb0bb5d471359ee482b48f34c5a05f29624",
+        "direct_dependency_bindings": {
+          "P196.Foundations.LychrelDigitSums": {
+            "bytes": 13922984,
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          }
+        },
+        "log_sha256": "caacaa484daf43f27fd7b1f08075972f5139bcf12106cbd4410d5b5a89e33a77",
+        "cpu_affinity": [
+          0
+        ],
+        "address_space_limit_bytes": 8589934592
+      },
+      {
+        "name": "01-audit",
+        "status": "PASS",
+        "module": "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile",
+        "kind": "audit",
+        "command": [
+          "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin/lean",
+          "-j1",
+          "-DautoImplicit=false",
+          "-DElab.async=false",
+          "-DwarningAsError=true",
+          "ImportedAudit1.lean"
+        ],
+        "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+        "environment": {
+          "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+          "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+          "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+          "LC_ALL": "C",
+          "LEAN_NUM_THREADS": "1",
+          "KERNEL_REPLAY_JOBS": "1",
+          "KERNEL_REPLAY_BATCH_SIZE": "1",
+          "TMPDIR": "/home/runner/work/_temp",
+          "RUNNER_TRACKING_ID": "github_9ce2f46a-b697-4b56-a7a8-3518a90d10e4"
+        },
+        "returncode": 0,
+        "timed_out": false,
+        "interrupted": false,
+        "failure": null,
+        "warning_seen": false,
+        "elapsed_seconds": 0.31456255799999155,
+        "aggregate_wall_seconds": 4.393497096000004,
+        "source_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "source_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "object_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "object_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "dependency_context_sha256": "dcd7cd309829385cd91b7fa778a2ffb0bb5d471359ee482b48f34c5a05f29624",
+        "direct_dependency_bindings": {
+          "P196.Foundations.LychrelDigitSums": {
+            "bytes": 13922984,
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          }
+        },
+        "log_sha256": "f52103cbb8a8e66c79061082f72e1761423bd2c945638592cd4ad8e166f13b83",
+        "cpu_affinity": [
+          0
+        ],
+        "address_space_limit_bytes": 8589934592
+      },
+      {
+        "name": "02-compile",
+        "status": "PASS",
+        "module": "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile",
+        "kind": "compile",
+        "command": [
+          "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin/lean",
+          "-j1",
+          "-DautoImplicit=false",
+          "-DElab.async=false",
+          "-DwarningAsError=true",
+          "-o",
+          "P196/Actual196NongrowthAdjacency/FiveTwoSixAffineIncomingProfile.olean",
+          "P196/Actual196NongrowthAdjacency/FiveTwoSixAffineIncomingProfile.lean"
+        ],
+        "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+        "environment": {
+          "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+          "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+          "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+          "LC_ALL": "C",
+          "LEAN_NUM_THREADS": "1",
+          "KERNEL_REPLAY_JOBS": "1",
+          "KERNEL_REPLAY_BATCH_SIZE": "1",
+          "TMPDIR": "/home/runner/work/_temp",
+          "RUNNER_TRACKING_ID": "github_9ce2f46a-b697-4b56-a7a8-3518a90d10e4"
+        },
+        "returncode": 0,
+        "timed_out": false,
+        "interrupted": false,
+        "failure": null,
+        "warning_seen": false,
+        "elapsed_seconds": 3.873105797000008,
+        "aggregate_wall_seconds": 8.466232973000004,
+        "source_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "source_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "object_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "object_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "dependency_context_sha256": "dcd7cd309829385cd91b7fa778a2ffb0bb5d471359ee482b48f34c5a05f29624",
+        "direct_dependency_bindings": {
+          "P196.Foundations.LychrelDigitSums": {
+            "bytes": 13922984,
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          }
+        },
+        "log_sha256": "9a2da951901ec0bd6e6135498d2cb4c3b057494a7c17188e844200f22f78a84f",
+        "cpu_affinity": [
+          0
+        ],
+        "address_space_limit_bytes": 8589934592
+      },
+      {
+        "name": "02-replay",
+        "status": "PASS",
+        "module": "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile",
+        "kind": "replay",
+        "command": [
+          "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "-v",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile"
+        ],
+        "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+        "environment": {
+          "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+          "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+          "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+          "LC_ALL": "C",
+          "LEAN_NUM_THREADS": "1",
+          "KERNEL_REPLAY_JOBS": "1",
+          "KERNEL_REPLAY_BATCH_SIZE": "1",
+          "TMPDIR": "/home/runner/work/_temp",
+          "RUNNER_TRACKING_ID": "github_9ce2f46a-b697-4b56-a7a8-3518a90d10e4"
+        },
+        "returncode": 0,
+        "timed_out": false,
+        "interrupted": false,
+        "failure": null,
+        "warning_seen": false,
+        "elapsed_seconds": 2.2186031840000027,
+        "aggregate_wall_seconds": 10.788466850000006,
+        "source_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "source_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "object_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "object_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "dependency_context_sha256": "dcd7cd309829385cd91b7fa778a2ffb0bb5d471359ee482b48f34c5a05f29624",
+        "direct_dependency_bindings": {
+          "P196.Foundations.LychrelDigitSums": {
+            "bytes": 13922984,
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          }
+        },
+        "log_sha256": "388daf210f88578a1080da1ee2bf71b6def72de7da09d56c0ad99b66e20dfe28",
+        "cpu_affinity": [
+          0
+        ],
+        "address_space_limit_bytes": 8589934592
+      },
+      {
+        "name": "02-audit",
+        "status": "PASS",
+        "module": "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile",
+        "kind": "audit",
+        "command": [
+          "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin/lean",
+          "-j1",
+          "-DautoImplicit=false",
+          "-DElab.async=false",
+          "-DwarningAsError=true",
+          "ImportedAudit2.lean"
+        ],
+        "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+        "environment": {
+          "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+          "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+          "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+          "LC_ALL": "C",
+          "LEAN_NUM_THREADS": "1",
+          "KERNEL_REPLAY_JOBS": "1",
+          "KERNEL_REPLAY_BATCH_SIZE": "1",
+          "TMPDIR": "/home/runner/work/_temp",
+          "RUNNER_TRACKING_ID": "github_9ce2f46a-b697-4b56-a7a8-3518a90d10e4"
+        },
+        "returncode": 0,
+        "timed_out": false,
+        "interrupted": false,
+        "failure": null,
+        "warning_seen": false,
+        "elapsed_seconds": 0.36479556599999796,
+        "aggregate_wall_seconds": 11.257469916000005,
+        "source_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "source_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "object_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "object_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "dependency_context_sha256": "dcd7cd309829385cd91b7fa778a2ffb0bb5d471359ee482b48f34c5a05f29624",
+        "direct_dependency_bindings": {
+          "P196.Foundations.LychrelDigitSums": {
+            "bytes": 13922984,
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          }
+        },
+        "log_sha256": "9a2da951901ec0bd6e6135498d2cb4c3b057494a7c17188e844200f22f78a84f",
+        "cpu_affinity": [
+          0
+        ],
+        "address_space_limit_bytes": 8589934592
+      },
+      {
+        "name": "03-compile",
+        "status": "PASS",
+        "module": "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile",
+        "kind": "compile",
+        "command": [
+          "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin/lean",
+          "-j1",
+          "-DautoImplicit=false",
+          "-DElab.async=false",
+          "-DwarningAsError=true",
+          "-o",
+          "P196/Actual196NongrowthAdjacency/TwoElevenThirteenAffineIncomingProfile.olean",
+          "P196/Actual196NongrowthAdjacency/TwoElevenThirteenAffineIncomingProfile.lean"
+        ],
+        "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+        "environment": {
+          "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+          "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+          "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+          "LC_ALL": "C",
+          "LEAN_NUM_THREADS": "1",
+          "KERNEL_REPLAY_JOBS": "1",
+          "KERNEL_REPLAY_BATCH_SIZE": "1",
+          "TMPDIR": "/home/runner/work/_temp",
+          "RUNNER_TRACKING_ID": "github_9ce2f46a-b697-4b56-a7a8-3518a90d10e4"
+        },
+        "returncode": 0,
+        "timed_out": false,
+        "interrupted": false,
+        "failure": null,
+        "warning_seen": false,
+        "elapsed_seconds": 3.370629810000011,
+        "aggregate_wall_seconds": 14.830374171000003,
+        "source_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "source_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "object_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": null,
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "object_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": {
+            "bytes": 1403664,
+            "sha256": "1d87f507b0d44c4c0d4d753d4ea7983caf756c459753e93913e1fefa194c0139"
+          },
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "dependency_context_sha256": "dcd7cd309829385cd91b7fa778a2ffb0bb5d471359ee482b48f34c5a05f29624",
+        "direct_dependency_bindings": {
+          "P196.Foundations.LychrelDigitSums": {
+            "bytes": 13922984,
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          }
+        },
+        "log_sha256": "07a937edbcb5f0d0a00c6402b6718e480ba6d234a72c44cb4f3129e5bb964164",
+        "cpu_affinity": [
+          0
+        ],
+        "address_space_limit_bytes": 8589934592
+      },
+      {
+        "name": "03-replay",
+        "status": "PASS",
+        "module": "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile",
+        "kind": "replay",
+        "command": [
+          "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "-v",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile"
+        ],
+        "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+        "environment": {
+          "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+          "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+          "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+          "LC_ALL": "C",
+          "LEAN_NUM_THREADS": "1",
+          "KERNEL_REPLAY_JOBS": "1",
+          "KERNEL_REPLAY_BATCH_SIZE": "1",
+          "TMPDIR": "/home/runner/work/_temp",
+          "RUNNER_TRACKING_ID": "github_9ce2f46a-b697-4b56-a7a8-3518a90d10e4"
+        },
+        "returncode": 0,
+        "timed_out": false,
+        "interrupted": false,
+        "failure": null,
+        "warning_seen": false,
+        "elapsed_seconds": 1.9688457310000018,
+        "aggregate_wall_seconds": 16.902779287,
+        "source_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "source_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "object_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": {
+            "bytes": 1403664,
+            "sha256": "1d87f507b0d44c4c0d4d753d4ea7983caf756c459753e93913e1fefa194c0139"
+          },
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "object_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": {
+            "bytes": 1403664,
+            "sha256": "1d87f507b0d44c4c0d4d753d4ea7983caf756c459753e93913e1fefa194c0139"
+          },
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "dependency_context_sha256": "dcd7cd309829385cd91b7fa778a2ffb0bb5d471359ee482b48f34c5a05f29624",
+        "direct_dependency_bindings": {
+          "P196.Foundations.LychrelDigitSums": {
+            "bytes": 13922984,
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          }
+        },
+        "log_sha256": "41273e9f2b940855a756be4f5c6c56dba5cec92b5f98df7d14b5527c7d12e454",
+        "cpu_affinity": [
+          0
+        ],
+        "address_space_limit_bytes": 8589934592
+      },
+      {
+        "name": "03-audit",
+        "status": "PASS",
+        "module": "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile",
+        "kind": "audit",
+        "command": [
+          "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin/lean",
+          "-j1",
+          "-DautoImplicit=false",
+          "-DElab.async=false",
+          "-DwarningAsError=true",
+          "ImportedAudit3.lean"
+        ],
+        "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+        "environment": {
+          "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+          "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+          "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+          "LC_ALL": "C",
+          "LEAN_NUM_THREADS": "1",
+          "KERNEL_REPLAY_JOBS": "1",
+          "KERNEL_REPLAY_BATCH_SIZE": "1",
+          "TMPDIR": "/home/runner/work/_temp",
+          "RUNNER_TRACKING_ID": "github_9ce2f46a-b697-4b56-a7a8-3518a90d10e4"
+        },
+        "returncode": 0,
+        "timed_out": false,
+        "interrupted": false,
+        "failure": null,
+        "warning_seen": false,
+        "elapsed_seconds": 0.3141051089999962,
+        "aggregate_wall_seconds": 17.321568008,
+        "source_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "source_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "object_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": {
+            "bytes": 1403664,
+            "sha256": "1d87f507b0d44c4c0d4d753d4ea7983caf756c459753e93913e1fefa194c0139"
+          },
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "object_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": {
+            "bytes": 1403664,
+            "sha256": "1d87f507b0d44c4c0d4d753d4ea7983caf756c459753e93913e1fefa194c0139"
+          },
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "dependency_context_sha256": "dcd7cd309829385cd91b7fa778a2ffb0bb5d471359ee482b48f34c5a05f29624",
+        "direct_dependency_bindings": {
+          "P196.Foundations.LychrelDigitSums": {
+            "bytes": 13922984,
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          }
+        },
+        "log_sha256": "07a937edbcb5f0d0a00c6402b6718e480ba6d234a72c44cb4f3129e5bb964164",
+        "cpu_affinity": [
+          0
+        ],
+        "address_space_limit_bytes": 8589934592
+      },
+      {
+        "name": "04-compile",
+        "status": "PASS",
+        "module": "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile",
+        "kind": "compile",
+        "command": [
+          "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin/lean",
+          "-j1",
+          "-DautoImplicit=false",
+          "-DElab.async=false",
+          "-DwarningAsError=true",
+          "-o",
+          "P196/Actual196NongrowthAdjacency/OneFiveSixAffineIncomingProfile.olean",
+          "P196/Actual196NongrowthAdjacency/OneFiveSixAffineIncomingProfile.lean"
+        ],
+        "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+        "environment": {
+          "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+          "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+          "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+          "LC_ALL": "C",
+          "LEAN_NUM_THREADS": "1",
+          "KERNEL_REPLAY_JOBS": "1",
+          "KERNEL_REPLAY_BATCH_SIZE": "1",
+          "TMPDIR": "/home/runner/work/_temp",
+          "RUNNER_TRACKING_ID": "github_9ce2f46a-b697-4b56-a7a8-3518a90d10e4"
+        },
+        "returncode": 0,
+        "timed_out": false,
+        "interrupted": false,
+        "failure": null,
+        "warning_seen": false,
+        "elapsed_seconds": 5.028509596999996,
+        "aggregate_wall_seconds": 22.556682675000005,
+        "source_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "source_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "object_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": {
+            "bytes": 1403664,
+            "sha256": "1d87f507b0d44c4c0d4d753d4ea7983caf756c459753e93913e1fefa194c0139"
+          },
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": null
+        },
+        "object_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": {
+            "bytes": 1403664,
+            "sha256": "1d87f507b0d44c4c0d4d753d4ea7983caf756c459753e93913e1fefa194c0139"
+          },
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": {
+            "bytes": 1751000,
+            "sha256": "e71cccefaceae4b20dfb0f172f93bfc680ee41de72720134855dda02efaa65e5"
+          }
+        },
+        "dependency_context_sha256": "dcd7cd309829385cd91b7fa778a2ffb0bb5d471359ee482b48f34c5a05f29624",
+        "direct_dependency_bindings": {
+          "P196.Foundations.LychrelDigitSums": {
+            "bytes": 13922984,
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          }
+        },
+        "log_sha256": "60d4f909c86b441c9146189dbc8bd0d793353ac4651d23ba59130aea25e83fb3",
+        "cpu_affinity": [
+          0
+        ],
+        "address_space_limit_bytes": 8589934592
+      },
+      {
+        "name": "04-replay",
+        "status": "PASS",
+        "module": "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile",
+        "kind": "replay",
+        "command": [
+          "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "-v",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile"
+        ],
+        "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+        "environment": {
+          "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+          "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+          "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+          "LC_ALL": "C",
+          "LEAN_NUM_THREADS": "1",
+          "KERNEL_REPLAY_JOBS": "1",
+          "KERNEL_REPLAY_BATCH_SIZE": "1",
+          "TMPDIR": "/home/runner/work/_temp",
+          "RUNNER_TRACKING_ID": "github_9ce2f46a-b697-4b56-a7a8-3518a90d10e4"
+        },
+        "returncode": 0,
+        "timed_out": false,
+        "interrupted": false,
+        "failure": null,
+        "warning_seen": false,
+        "elapsed_seconds": 2.321694222000005,
+        "aggregate_wall_seconds": 24.986638357000004,
+        "source_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "source_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "object_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": {
+            "bytes": 1403664,
+            "sha256": "1d87f507b0d44c4c0d4d753d4ea7983caf756c459753e93913e1fefa194c0139"
+          },
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": {
+            "bytes": 1751000,
+            "sha256": "e71cccefaceae4b20dfb0f172f93bfc680ee41de72720134855dda02efaa65e5"
+          }
+        },
+        "object_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": {
+            "bytes": 1403664,
+            "sha256": "1d87f507b0d44c4c0d4d753d4ea7983caf756c459753e93913e1fefa194c0139"
+          },
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": {
+            "bytes": 1751000,
+            "sha256": "e71cccefaceae4b20dfb0f172f93bfc680ee41de72720134855dda02efaa65e5"
+          }
+        },
+        "dependency_context_sha256": "dcd7cd309829385cd91b7fa778a2ffb0bb5d471359ee482b48f34c5a05f29624",
+        "direct_dependency_bindings": {
+          "P196.Foundations.LychrelDigitSums": {
+            "bytes": 13922984,
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          }
+        },
+        "log_sha256": "179522e68a62346b081b1063f046858deaacfd0018e52eeeb9848f2f8f9ebdf9",
+        "cpu_affinity": [
+          0
+        ],
+        "address_space_limit_bytes": 8589934592
+      },
+      {
+        "name": "04-audit",
+        "status": "PASS",
+        "module": "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile",
+        "kind": "audit",
+        "command": [
+          "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin/lean",
+          "-j1",
+          "-DautoImplicit=false",
+          "-DElab.async=false",
+          "-DwarningAsError=true",
+          "ImportedAudit4.lean"
+        ],
+        "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+        "environment": {
+          "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+          "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+          "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+          "LC_ALL": "C",
+          "LEAN_NUM_THREADS": "1",
+          "KERNEL_REPLAY_JOBS": "1",
+          "KERNEL_REPLAY_BATCH_SIZE": "1",
+          "TMPDIR": "/home/runner/work/_temp",
+          "RUNNER_TRACKING_ID": "github_9ce2f46a-b697-4b56-a7a8-3518a90d10e4"
+        },
+        "returncode": 0,
+        "timed_out": false,
+        "interrupted": false,
+        "failure": null,
+        "warning_seen": false,
+        "elapsed_seconds": 0.317307986000003,
+        "aggregate_wall_seconds": 25.41227302600001,
+        "source_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "source_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0"
+        },
+        "object_hashes_before": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": {
+            "bytes": 1403664,
+            "sha256": "1d87f507b0d44c4c0d4d753d4ea7983caf756c459753e93913e1fefa194c0139"
+          },
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": {
+            "bytes": 1751000,
+            "sha256": "e71cccefaceae4b20dfb0f172f93bfc680ee41de72720134855dda02efaa65e5"
+          }
+        },
+        "object_hashes_after": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile": {
+            "bytes": 967448,
+            "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+          },
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile": {
+            "bytes": 1599776,
+            "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+          },
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile": {
+            "bytes": 1403664,
+            "sha256": "1d87f507b0d44c4c0d4d753d4ea7983caf756c459753e93913e1fefa194c0139"
+          },
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile": {
+            "bytes": 1751000,
+            "sha256": "e71cccefaceae4b20dfb0f172f93bfc680ee41de72720134855dda02efaa65e5"
+          }
+        },
+        "dependency_context_sha256": "dcd7cd309829385cd91b7fa778a2ffb0bb5d471359ee482b48f34c5a05f29624",
+        "direct_dependency_bindings": {
+          "P196.Foundations.LychrelDigitSums": {
+            "bytes": 13922984,
+            "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+          }
+        },
+        "log_sha256": "60d4f909c86b441c9146189dbc8bd0d793353ac4651d23ba59130aea25e83fb3",
+        "cpu_affinity": [
+          0
+        ],
+        "address_space_limit_bytes": 8589934592
+      }
+    ],
+    "accepted": [
+      {
+        "status": "STANDALONE_ACCEPTED_MODULE",
+        "module": "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile",
+        "source_commit": "9295608625cc9bcc28b0ab5e97631dbebcbda549",
+        "original_source_packet_commit": "4a58c954f3fcb80d7365d97f8240b01b2bebf831",
+        "source_sha256": "50cbe53db1417494165c9993cb0d629cf4eca2f012f06e05c9f5b581a7ffa4c7",
+        "source_bytes": 9409,
+        "object": {
+          "bytes": 967448,
+          "sha256": "889dd7fc3839b4bf088d85157854cf58c25785dd6a453fa2762fe6c7151e1b6e"
+        },
+        "trace": null,
+        "canonical_replay_key": null,
+        "endpoints": [
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile.actual196_eleven_six_eight_affine_incoming_profile"
+        ],
+        "explicit_imported_types": 1,
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile.actual196_eleven_six_eight_affine_incoming_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "stage_receipts": [
+          {
+            "name": "01-compile",
+            "sha256": "9b06f095cd8b73742c4a7975bdf77353a18137c9fe99e34f8956ade2494805eb",
+            "status": "PASS"
+          },
+          {
+            "name": "01-replay",
+            "sha256": "4b769119d10bc84551071aaf10072504fb350cc0d7635e62b1a7446623b4d8b6",
+            "status": "PASS"
+          },
+          {
+            "name": "01-audit",
+            "sha256": "0a6d263246b5a0e9467cf868056aa046539405f6f79208c0e42b497f5cdd03a2",
+            "status": "PASS"
+          }
+        ],
+        "dependency_context_sha256": "dcd7cd309829385cd91b7fa778a2ffb0bb5d471359ee482b48f34c5a05f29624",
+        "checker": {
+          "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+        },
+        "old_module_builds": 0,
+        "old_module_replays": 0,
+        "old_mathematical_credit": 0,
+        "canonical_verifier_invoked": false,
+        "ledger_written": false
+      },
+      {
+        "status": "STANDALONE_ACCEPTED_MODULE",
+        "module": "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile",
+        "source_commit": "9295608625cc9bcc28b0ab5e97631dbebcbda549",
+        "original_source_packet_commit": "4a58c954f3fcb80d7365d97f8240b01b2bebf831",
+        "source_sha256": "d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5",
+        "source_bytes": 14184,
+        "object": {
+          "bytes": 1599776,
+          "sha256": "5ec8fc611ee59d1b1e09acc210f04ac82e9fdcf8552c500a8dfff40e62512a4e"
+        },
+        "trace": null,
+        "canonical_replay_key": null,
+        "endpoints": [
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile.actual196_five_two_six_affine_incoming_profile"
+        ],
+        "explicit_imported_types": 1,
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile.actual196_five_two_six_affine_incoming_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "stage_receipts": [
+          {
+            "name": "02-compile",
+            "sha256": "11c03cb49e52d4f1a9ea81dcd6a1940d1643b986c564b1c4705c7b83fa1ef93e",
+            "status": "PASS"
+          },
+          {
+            "name": "02-replay",
+            "sha256": "6bc497c4764386c1719d3141223582b9758045e13068c6e5da9bd41b591a8842",
+            "status": "PASS"
+          },
+          {
+            "name": "02-audit",
+            "sha256": "46ee6f38aff1aae38af77dc05998baef63457a6ea1bb451f73d0524551af177d",
+            "status": "PASS"
+          }
+        ],
+        "dependency_context_sha256": "dcd7cd309829385cd91b7fa778a2ffb0bb5d471359ee482b48f34c5a05f29624",
+        "checker": {
+          "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+        },
+        "old_module_builds": 0,
+        "old_module_replays": 0,
+        "old_mathematical_credit": 0,
+        "canonical_verifier_invoked": false,
+        "ledger_written": false
+      },
+      {
+        "status": "STANDALONE_ACCEPTED_MODULE",
+        "module": "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile",
+        "source_commit": "9295608625cc9bcc28b0ab5e97631dbebcbda549",
+        "original_source_packet_commit": "4a58c954f3fcb80d7365d97f8240b01b2bebf831",
+        "source_sha256": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+        "source_bytes": 11526,
+        "object": {
+          "bytes": 1403664,
+          "sha256": "1d87f507b0d44c4c0d4d753d4ea7983caf756c459753e93913e1fefa194c0139"
+        },
+        "trace": null,
+        "canonical_replay_key": null,
+        "endpoints": [
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile.actual196_two_eleven_thirteen_affine_incoming_profile"
+        ],
+        "explicit_imported_types": 1,
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile.actual196_two_eleven_thirteen_affine_incoming_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "stage_receipts": [
+          {
+            "name": "03-compile",
+            "sha256": "10d9b64f75c60ef005934ecd51b2db1ce2a471a16b4843baaa6d32c9fb2bc503",
+            "status": "PASS"
+          },
+          {
+            "name": "03-replay",
+            "sha256": "511e2eec676ad3a97d859847c839d0dc7312294b97e0ed9401da09768c7fcdef",
+            "status": "PASS"
+          },
+          {
+            "name": "03-audit",
+            "sha256": "a8ffb7927608b245a568491def0cefe81558e61830f5739a0a368d841e57e31c",
+            "status": "PASS"
+          }
+        ],
+        "dependency_context_sha256": "dcd7cd309829385cd91b7fa778a2ffb0bb5d471359ee482b48f34c5a05f29624",
+        "checker": {
+          "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+        },
+        "old_module_builds": 0,
+        "old_module_replays": 0,
+        "old_mathematical_credit": 0,
+        "canonical_verifier_invoked": false,
+        "ledger_written": false
+      },
+      {
+        "status": "STANDALONE_ACCEPTED_MODULE",
+        "module": "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile",
+        "source_commit": "9295608625cc9bcc28b0ab5e97631dbebcbda549",
+        "original_source_packet_commit": "4a58c954f3fcb80d7365d97f8240b01b2bebf831",
+        "source_sha256": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0",
+        "source_bytes": 13944,
+        "object": {
+          "bytes": 1751000,
+          "sha256": "e71cccefaceae4b20dfb0f172f93bfc680ee41de72720134855dda02efaa65e5"
+        },
+        "trace": null,
+        "canonical_replay_key": null,
+        "endpoints": [
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile.actual196_one_five_six_affine_incoming_profile"
+        ],
+        "explicit_imported_types": 1,
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile.actual196_one_five_six_affine_incoming_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "stage_receipts": [
+          {
+            "name": "04-compile",
+            "sha256": "5a6a5488942d405efc864d137b74589f6ec39060ec1a97fa4f544e647f00e686",
+            "status": "PASS"
+          },
+          {
+            "name": "04-replay",
+            "sha256": "c3fc1685fdcbdc20041334cc700eb3abe1e422b1c7e6c6f76180906f50a6adda",
+            "status": "PASS"
+          },
+          {
+            "name": "04-audit",
+            "sha256": "e6bae436844e6251264b93a4e9971dcf6e39d418c5061b86aad69ba2c57c8b45",
+            "status": "PASS"
+          }
+        ],
+        "dependency_context_sha256": "dcd7cd309829385cd91b7fa778a2ffb0bb5d471359ee482b48f34c5a05f29624",
+        "checker": {
+          "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+          "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+        },
+        "old_module_builds": 0,
+        "old_module_replays": 0,
+        "old_mathematical_credit": 0,
+        "canonical_verifier_invoked": false,
+        "ledger_written": false
+      }
+    ],
+    "stage_record_bindings": [
+      {
+        "name": "01-compile",
+        "line": 236,
+        "raw_segment_start_line": 1,
+        "receipt_sha256": "9b06f095cd8b73742c4a7975bdf77353a18137c9fe99e34f8956ade2494805eb",
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile.actual196_eleven_six_eight_affine_incoming_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "status": "PASS",
+        "checks_passed": true
+      },
+      {
+        "name": "01-replay",
+        "line": 239,
+        "raw_segment_start_line": 237,
+        "receipt_sha256": "4b769119d10bc84551071aaf10072504fb350cc0d7635e62b1a7446623b4d8b6",
+        "observed_axioms": {},
+        "status": "PASS",
+        "checks_passed": true
+      },
+      {
+        "name": "01-audit",
+        "line": 244,
+        "raw_segment_start_line": 240,
+        "receipt_sha256": "0a6d263246b5a0e9467cf868056aa046539405f6f79208c0e42b497f5cdd03a2",
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile.actual196_eleven_six_eight_affine_incoming_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "status": "PASS",
+        "checks_passed": true
+      },
+      {
+        "name": "02-compile",
+        "line": 250,
+        "raw_segment_start_line": 246,
+        "receipt_sha256": "11c03cb49e52d4f1a9ea81dcd6a1940d1643b986c564b1c4705c7b83fa1ef93e",
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile.actual196_five_two_six_affine_incoming_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "status": "PASS",
+        "checks_passed": true
+      },
+      {
+        "name": "02-replay",
+        "line": 253,
+        "raw_segment_start_line": 251,
+        "receipt_sha256": "6bc497c4764386c1719d3141223582b9758045e13068c6e5da9bd41b591a8842",
+        "observed_axioms": {},
+        "status": "PASS",
+        "checks_passed": true
+      },
+      {
+        "name": "02-audit",
+        "line": 258,
+        "raw_segment_start_line": 254,
+        "receipt_sha256": "46ee6f38aff1aae38af77dc05998baef63457a6ea1bb451f73d0524551af177d",
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile.actual196_five_two_six_affine_incoming_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "status": "PASS",
+        "checks_passed": true
+      },
+      {
+        "name": "03-compile",
+        "line": 264,
+        "raw_segment_start_line": 260,
+        "receipt_sha256": "10d9b64f75c60ef005934ecd51b2db1ce2a471a16b4843baaa6d32c9fb2bc503",
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile.actual196_two_eleven_thirteen_affine_incoming_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "status": "PASS",
+        "checks_passed": true
+      },
+      {
+        "name": "03-replay",
+        "line": 267,
+        "raw_segment_start_line": 265,
+        "receipt_sha256": "511e2eec676ad3a97d859847c839d0dc7312294b97e0ed9401da09768c7fcdef",
+        "observed_axioms": {},
+        "status": "PASS",
+        "checks_passed": true
+      },
+      {
+        "name": "03-audit",
+        "line": 272,
+        "raw_segment_start_line": 268,
+        "receipt_sha256": "a8ffb7927608b245a568491def0cefe81558e61830f5739a0a368d841e57e31c",
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile.actual196_two_eleven_thirteen_affine_incoming_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "status": "PASS",
+        "checks_passed": true
+      },
+      {
+        "name": "04-compile",
+        "line": 278,
+        "raw_segment_start_line": 274,
+        "receipt_sha256": "5a6a5488942d405efc864d137b74589f6ec39060ec1a97fa4f544e647f00e686",
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile.actual196_one_five_six_affine_incoming_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "status": "PASS",
+        "checks_passed": true
+      },
+      {
+        "name": "04-replay",
+        "line": 281,
+        "raw_segment_start_line": 279,
+        "receipt_sha256": "c3fc1685fdcbdc20041334cc700eb3abe1e422b1c7e6c6f76180906f50a6adda",
+        "observed_axioms": {},
+        "status": "PASS",
+        "checks_passed": true
+      },
+      {
+        "name": "04-audit",
+        "line": 286,
+        "raw_segment_start_line": 282,
+        "receipt_sha256": "e6bae436844e6251264b93a4e9971dcf6e39d418c5061b86aad69ba2c57c8b45",
+        "observed_axioms": {
+          "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile.actual196_one_five_six_affine_incoming_profile": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "status": "PASS",
+        "checks_passed": true
+      }
+    ],
+    "checks": [
+      {
+        "name": "terminal_exact_bytes_and_sha256",
+        "pass": true
+      },
+      {
+        "name": "identity_exact_ids_and_head",
+        "pass": true
+      },
+      {
+        "name": "original_run_identity",
+        "pass": true
+      },
+      {
+        "name": "original_job_identity",
+        "pass": true
+      },
+      {
+        "name": "original_metadata_completed",
+        "pass": true
+      },
+      {
+        "name": "original_conclusions_consistent",
+        "pass": true
+      },
+      {
+        "name": "scope_frozen_and_source_bound",
+        "pass": true
+      },
+      {
+        "name": "scope_strict_mode",
+        "pass": true
+      },
+      {
+        "name": "scope_no_old_or_canonical_work",
+        "pass": true
+      },
+      {
+        "name": "scope_original_sources_and_receipts",
+        "pass": true
+      },
+      {
+        "name": "scope_unique_modules",
+        "pass": true
+      },
+      {
+        "name": "scope_unique_endpoints",
+        "pass": true
+      },
+      {
+        "name": "scope_exact_counts",
+        "pass": true
+      },
+      {
+        "name": "full_type_inventory_counts",
+        "pass": true
+      },
+      {
+        "name": "old_object_scope_exact_count",
+        "pass": true
+      },
+      {
+        "name": "official_checker_pin",
+        "pass": true
+      },
+      {
+        "name": "target_1_source_audit_pins",
+        "pass": true
+      },
+      {
+        "name": "target_1_endpoint_inventory",
+        "pass": true
+      },
+      {
+        "name": "target_1_axiom_print_inventory",
+        "pass": true
+      },
+      {
+        "name": "target_1_source_not_edited",
+        "pass": true
+      },
+      {
+        "name": "target_1_full_type_module",
+        "pass": true
+      },
+      {
+        "name": "target_1_full_public_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_1_full_expanded_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_1_raw_public_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_1_raw_expanded_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_1_full_types_exact",
+        "pass": true
+      },
+      {
+        "name": "target_1_direct_import_order",
+        "pass": true
+      },
+      {
+        "name": "target_2_source_audit_pins",
+        "pass": true
+      },
+      {
+        "name": "target_2_endpoint_inventory",
+        "pass": true
+      },
+      {
+        "name": "target_2_axiom_print_inventory",
+        "pass": true
+      },
+      {
+        "name": "target_2_source_not_edited",
+        "pass": true
+      },
+      {
+        "name": "target_2_full_type_module",
+        "pass": true
+      },
+      {
+        "name": "target_2_full_public_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_2_full_expanded_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_2_raw_public_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_2_raw_expanded_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_2_full_types_exact",
+        "pass": true
+      },
+      {
+        "name": "target_2_direct_import_order",
+        "pass": true
+      },
+      {
+        "name": "target_3_source_audit_pins",
+        "pass": true
+      },
+      {
+        "name": "target_3_endpoint_inventory",
+        "pass": true
+      },
+      {
+        "name": "target_3_axiom_print_inventory",
+        "pass": true
+      },
+      {
+        "name": "target_3_source_not_edited",
+        "pass": true
+      },
+      {
+        "name": "target_3_full_type_module",
+        "pass": true
+      },
+      {
+        "name": "target_3_full_public_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_3_full_expanded_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_3_raw_public_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_3_raw_expanded_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_3_full_types_exact",
+        "pass": true
+      },
+      {
+        "name": "target_3_direct_import_order",
+        "pass": true
+      },
+      {
+        "name": "target_4_source_audit_pins",
+        "pass": true
+      },
+      {
+        "name": "target_4_endpoint_inventory",
+        "pass": true
+      },
+      {
+        "name": "target_4_axiom_print_inventory",
+        "pass": true
+      },
+      {
+        "name": "target_4_source_not_edited",
+        "pass": true
+      },
+      {
+        "name": "target_4_full_type_module",
+        "pass": true
+      },
+      {
+        "name": "target_4_full_public_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_4_full_expanded_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_4_raw_public_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_4_raw_expanded_types_keys",
+        "pass": true
+      },
+      {
+        "name": "target_4_full_types_exact",
+        "pass": true
+      },
+      {
+        "name": "target_4_direct_import_order",
+        "pass": true
+      },
+      {
+        "name": "01-compile_record_fields",
+        "pass": true
+      },
+      {
+        "name": "01-compile_ordered_identity",
+        "pass": true
+      },
+      {
+        "name": "01-compile_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "01-compile_not_after_failure",
+        "pass": true
+      },
+      {
+        "name": "01-compile_source_before",
+        "pass": true
+      },
+      {
+        "name": "01-compile_objects_before",
+        "pass": true
+      },
+      {
+        "name": "01-compile_context_hash",
+        "pass": true
+      },
+      {
+        "name": "01-compile_log_pin",
+        "pass": true
+      },
+      {
+        "name": "01-compile_strict_resources",
+        "pass": true
+      },
+      {
+        "name": "01-compile_timing_fields",
+        "pass": true
+      },
+      {
+        "name": "01-compile_environment_keys",
+        "pass": true
+      },
+      {
+        "name": "01-compile_single_thread_environment",
+        "pass": true
+      },
+      {
+        "name": "01-compile_standalone_context_paths",
+        "pass": true
+      },
+      {
+        "name": "01-compile_stable_context_environment",
+        "pass": true
+      },
+      {
+        "name": "01-compile_exact_strict_command",
+        "pass": true
+      },
+      {
+        "name": "01-compile_exact_direct_dependencies",
+        "pass": true
+      },
+      {
+        "name": "01-compile_status_equation",
+        "pass": true
+      },
+      {
+        "name": "01-compile_within_total_wall_budget",
+        "pass": true
+      },
+      {
+        "name": "01-compile_source_after",
+        "pass": true
+      },
+      {
+        "name": "01-compile_object_after_keys",
+        "pass": true
+      },
+      {
+        "name": "01-compile_other_objects_unchanged",
+        "pass": true
+      },
+      {
+        "name": "01-compile_fresh_object",
+        "pass": true
+      },
+      {
+        "name": "01-compile_axiom_output_unique",
+        "pass": true
+      },
+      {
+        "name": "01-compile_axiom_output_exact_endpoints",
+        "pass": true
+      },
+      {
+        "name": "01-compile_only_standard_axioms",
+        "pass": true
+      },
+      {
+        "name": "01-replay_record_fields",
+        "pass": true
+      },
+      {
+        "name": "01-replay_ordered_identity",
+        "pass": true
+      },
+      {
+        "name": "01-replay_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "01-replay_not_after_failure",
+        "pass": true
+      },
+      {
+        "name": "01-replay_source_before",
+        "pass": true
+      },
+      {
+        "name": "01-replay_objects_before",
+        "pass": true
+      },
+      {
+        "name": "01-replay_context_hash",
+        "pass": true
+      },
+      {
+        "name": "01-replay_log_pin",
+        "pass": true
+      },
+      {
+        "name": "01-replay_strict_resources",
+        "pass": true
+      },
+      {
+        "name": "01-replay_timing_fields",
+        "pass": true
+      },
+      {
+        "name": "01-replay_environment_keys",
+        "pass": true
+      },
+      {
+        "name": "01-replay_single_thread_environment",
+        "pass": true
+      },
+      {
+        "name": "01-replay_standalone_context_paths",
+        "pass": true
+      },
+      {
+        "name": "01-replay_stable_context_environment",
+        "pass": true
+      },
+      {
+        "name": "01-replay_exact_strict_command",
+        "pass": true
+      },
+      {
+        "name": "01-replay_exact_direct_dependencies",
+        "pass": true
+      },
+      {
+        "name": "01-replay_status_equation",
+        "pass": true
+      },
+      {
+        "name": "01-replay_within_total_wall_budget",
+        "pass": true
+      },
+      {
+        "name": "01-replay_source_after",
+        "pass": true
+      },
+      {
+        "name": "01-replay_object_after_keys",
+        "pass": true
+      },
+      {
+        "name": "01-replay_other_objects_unchanged",
+        "pass": true
+      },
+      {
+        "name": "01-replay_same_object",
+        "pass": true
+      },
+      {
+        "name": "01-replay_official_replay_output",
+        "pass": true
+      },
+      {
+        "name": "01-audit_record_fields",
+        "pass": true
+      },
+      {
+        "name": "01-audit_ordered_identity",
+        "pass": true
+      },
+      {
+        "name": "01-audit_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "01-audit_not_after_failure",
+        "pass": true
+      },
+      {
+        "name": "01-audit_source_before",
+        "pass": true
+      },
+      {
+        "name": "01-audit_objects_before",
+        "pass": true
+      },
+      {
+        "name": "01-audit_context_hash",
+        "pass": true
+      },
+      {
+        "name": "01-audit_log_pin",
+        "pass": true
+      },
+      {
+        "name": "01-audit_strict_resources",
+        "pass": true
+      },
+      {
+        "name": "01-audit_timing_fields",
+        "pass": true
+      },
+      {
+        "name": "01-audit_environment_keys",
+        "pass": true
+      },
+      {
+        "name": "01-audit_single_thread_environment",
+        "pass": true
+      },
+      {
+        "name": "01-audit_standalone_context_paths",
+        "pass": true
+      },
+      {
+        "name": "01-audit_stable_context_environment",
+        "pass": true
+      },
+      {
+        "name": "01-audit_exact_strict_command",
+        "pass": true
+      },
+      {
+        "name": "01-audit_exact_direct_dependencies",
+        "pass": true
+      },
+      {
+        "name": "01-audit_status_equation",
+        "pass": true
+      },
+      {
+        "name": "01-audit_within_total_wall_budget",
+        "pass": true
+      },
+      {
+        "name": "01-audit_source_after",
+        "pass": true
+      },
+      {
+        "name": "01-audit_object_after_keys",
+        "pass": true
+      },
+      {
+        "name": "01-audit_other_objects_unchanged",
+        "pass": true
+      },
+      {
+        "name": "01-audit_same_object",
+        "pass": true
+      },
+      {
+        "name": "01-audit_axiom_output_unique",
+        "pass": true
+      },
+      {
+        "name": "01-audit_axiom_output_exact_endpoints",
+        "pass": true
+      },
+      {
+        "name": "01-audit_only_standard_axioms",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_record_fields",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_ordered_module",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_after_own_audit",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_exact_three_pass_stages",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_actual_heads",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_status_and_source",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_exact_endpoint_count_and_names",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_axiom_coverage",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_allowed_axioms",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_compile_audit_axioms_agree",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_same_accepted_object",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_three_original_receipt_hashes",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_same_dependency_context",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_official_checker_binding",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_no_old_native_credit",
+        "pass": true
+      },
+      {
+        "name": "accepted_1_standalone_no_trace_or_ledger",
+        "pass": true
+      },
+      {
+        "name": "02-compile_record_fields",
+        "pass": true
+      },
+      {
+        "name": "02-compile_ordered_identity",
+        "pass": true
+      },
+      {
+        "name": "02-compile_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "02-compile_not_after_failure",
+        "pass": true
+      },
+      {
+        "name": "02-compile_prior_module_accepted",
+        "pass": true
+      },
+      {
+        "name": "02-compile_source_before",
+        "pass": true
+      },
+      {
+        "name": "02-compile_objects_before",
+        "pass": true
+      },
+      {
+        "name": "02-compile_context_hash",
+        "pass": true
+      },
+      {
+        "name": "02-compile_log_pin",
+        "pass": true
+      },
+      {
+        "name": "02-compile_strict_resources",
+        "pass": true
+      },
+      {
+        "name": "02-compile_timing_fields",
+        "pass": true
+      },
+      {
+        "name": "02-compile_environment_keys",
+        "pass": true
+      },
+      {
+        "name": "02-compile_single_thread_environment",
+        "pass": true
+      },
+      {
+        "name": "02-compile_standalone_context_paths",
+        "pass": true
+      },
+      {
+        "name": "02-compile_stable_context_environment",
+        "pass": true
+      },
+      {
+        "name": "02-compile_exact_strict_command",
+        "pass": true
+      },
+      {
+        "name": "02-compile_exact_direct_dependencies",
+        "pass": true
+      },
+      {
+        "name": "02-compile_status_equation",
+        "pass": true
+      },
+      {
+        "name": "02-compile_within_total_wall_budget",
+        "pass": true
+      },
+      {
+        "name": "02-compile_source_after",
+        "pass": true
+      },
+      {
+        "name": "02-compile_object_after_keys",
+        "pass": true
+      },
+      {
+        "name": "02-compile_other_objects_unchanged",
+        "pass": true
+      },
+      {
+        "name": "02-compile_fresh_object",
+        "pass": true
+      },
+      {
+        "name": "02-compile_axiom_output_unique",
+        "pass": true
+      },
+      {
+        "name": "02-compile_axiom_output_exact_endpoints",
+        "pass": true
+      },
+      {
+        "name": "02-compile_only_standard_axioms",
+        "pass": true
+      },
+      {
+        "name": "02-replay_record_fields",
+        "pass": true
+      },
+      {
+        "name": "02-replay_ordered_identity",
+        "pass": true
+      },
+      {
+        "name": "02-replay_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "02-replay_not_after_failure",
+        "pass": true
+      },
+      {
+        "name": "02-replay_source_before",
+        "pass": true
+      },
+      {
+        "name": "02-replay_objects_before",
+        "pass": true
+      },
+      {
+        "name": "02-replay_context_hash",
+        "pass": true
+      },
+      {
+        "name": "02-replay_log_pin",
+        "pass": true
+      },
+      {
+        "name": "02-replay_strict_resources",
+        "pass": true
+      },
+      {
+        "name": "02-replay_timing_fields",
+        "pass": true
+      },
+      {
+        "name": "02-replay_environment_keys",
+        "pass": true
+      },
+      {
+        "name": "02-replay_single_thread_environment",
+        "pass": true
+      },
+      {
+        "name": "02-replay_standalone_context_paths",
+        "pass": true
+      },
+      {
+        "name": "02-replay_stable_context_environment",
+        "pass": true
+      },
+      {
+        "name": "02-replay_exact_strict_command",
+        "pass": true
+      },
+      {
+        "name": "02-replay_exact_direct_dependencies",
+        "pass": true
+      },
+      {
+        "name": "02-replay_status_equation",
+        "pass": true
+      },
+      {
+        "name": "02-replay_within_total_wall_budget",
+        "pass": true
+      },
+      {
+        "name": "02-replay_source_after",
+        "pass": true
+      },
+      {
+        "name": "02-replay_object_after_keys",
+        "pass": true
+      },
+      {
+        "name": "02-replay_other_objects_unchanged",
+        "pass": true
+      },
+      {
+        "name": "02-replay_same_object",
+        "pass": true
+      },
+      {
+        "name": "02-replay_official_replay_output",
+        "pass": true
+      },
+      {
+        "name": "02-audit_record_fields",
+        "pass": true
+      },
+      {
+        "name": "02-audit_ordered_identity",
+        "pass": true
+      },
+      {
+        "name": "02-audit_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "02-audit_not_after_failure",
+        "pass": true
+      },
+      {
+        "name": "02-audit_source_before",
+        "pass": true
+      },
+      {
+        "name": "02-audit_objects_before",
+        "pass": true
+      },
+      {
+        "name": "02-audit_context_hash",
+        "pass": true
+      },
+      {
+        "name": "02-audit_log_pin",
+        "pass": true
+      },
+      {
+        "name": "02-audit_strict_resources",
+        "pass": true
+      },
+      {
+        "name": "02-audit_timing_fields",
+        "pass": true
+      },
+      {
+        "name": "02-audit_environment_keys",
+        "pass": true
+      },
+      {
+        "name": "02-audit_single_thread_environment",
+        "pass": true
+      },
+      {
+        "name": "02-audit_standalone_context_paths",
+        "pass": true
+      },
+      {
+        "name": "02-audit_stable_context_environment",
+        "pass": true
+      },
+      {
+        "name": "02-audit_exact_strict_command",
+        "pass": true
+      },
+      {
+        "name": "02-audit_exact_direct_dependencies",
+        "pass": true
+      },
+      {
+        "name": "02-audit_status_equation",
+        "pass": true
+      },
+      {
+        "name": "02-audit_within_total_wall_budget",
+        "pass": true
+      },
+      {
+        "name": "02-audit_source_after",
+        "pass": true
+      },
+      {
+        "name": "02-audit_object_after_keys",
+        "pass": true
+      },
+      {
+        "name": "02-audit_other_objects_unchanged",
+        "pass": true
+      },
+      {
+        "name": "02-audit_same_object",
+        "pass": true
+      },
+      {
+        "name": "02-audit_axiom_output_unique",
+        "pass": true
+      },
+      {
+        "name": "02-audit_axiom_output_exact_endpoints",
+        "pass": true
+      },
+      {
+        "name": "02-audit_only_standard_axioms",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_record_fields",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_ordered_module",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_after_own_audit",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_exact_three_pass_stages",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_actual_heads",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_status_and_source",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_exact_endpoint_count_and_names",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_axiom_coverage",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_allowed_axioms",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_compile_audit_axioms_agree",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_same_accepted_object",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_three_original_receipt_hashes",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_same_dependency_context",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_official_checker_binding",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_no_old_native_credit",
+        "pass": true
+      },
+      {
+        "name": "accepted_2_standalone_no_trace_or_ledger",
+        "pass": true
+      },
+      {
+        "name": "03-compile_record_fields",
+        "pass": true
+      },
+      {
+        "name": "03-compile_ordered_identity",
+        "pass": true
+      },
+      {
+        "name": "03-compile_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "03-compile_not_after_failure",
+        "pass": true
+      },
+      {
+        "name": "03-compile_prior_module_accepted",
+        "pass": true
+      },
+      {
+        "name": "03-compile_source_before",
+        "pass": true
+      },
+      {
+        "name": "03-compile_objects_before",
+        "pass": true
+      },
+      {
+        "name": "03-compile_context_hash",
+        "pass": true
+      },
+      {
+        "name": "03-compile_log_pin",
+        "pass": true
+      },
+      {
+        "name": "03-compile_strict_resources",
+        "pass": true
+      },
+      {
+        "name": "03-compile_timing_fields",
+        "pass": true
+      },
+      {
+        "name": "03-compile_environment_keys",
+        "pass": true
+      },
+      {
+        "name": "03-compile_single_thread_environment",
+        "pass": true
+      },
+      {
+        "name": "03-compile_standalone_context_paths",
+        "pass": true
+      },
+      {
+        "name": "03-compile_stable_context_environment",
+        "pass": true
+      },
+      {
+        "name": "03-compile_exact_strict_command",
+        "pass": true
+      },
+      {
+        "name": "03-compile_exact_direct_dependencies",
+        "pass": true
+      },
+      {
+        "name": "03-compile_status_equation",
+        "pass": true
+      },
+      {
+        "name": "03-compile_within_total_wall_budget",
+        "pass": true
+      },
+      {
+        "name": "03-compile_source_after",
+        "pass": true
+      },
+      {
+        "name": "03-compile_object_after_keys",
+        "pass": true
+      },
+      {
+        "name": "03-compile_other_objects_unchanged",
+        "pass": true
+      },
+      {
+        "name": "03-compile_fresh_object",
+        "pass": true
+      },
+      {
+        "name": "03-compile_axiom_output_unique",
+        "pass": true
+      },
+      {
+        "name": "03-compile_axiom_output_exact_endpoints",
+        "pass": true
+      },
+      {
+        "name": "03-compile_only_standard_axioms",
+        "pass": true
+      },
+      {
+        "name": "03-replay_record_fields",
+        "pass": true
+      },
+      {
+        "name": "03-replay_ordered_identity",
+        "pass": true
+      },
+      {
+        "name": "03-replay_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "03-replay_not_after_failure",
+        "pass": true
+      },
+      {
+        "name": "03-replay_source_before",
+        "pass": true
+      },
+      {
+        "name": "03-replay_objects_before",
+        "pass": true
+      },
+      {
+        "name": "03-replay_context_hash",
+        "pass": true
+      },
+      {
+        "name": "03-replay_log_pin",
+        "pass": true
+      },
+      {
+        "name": "03-replay_strict_resources",
+        "pass": true
+      },
+      {
+        "name": "03-replay_timing_fields",
+        "pass": true
+      },
+      {
+        "name": "03-replay_environment_keys",
+        "pass": true
+      },
+      {
+        "name": "03-replay_single_thread_environment",
+        "pass": true
+      },
+      {
+        "name": "03-replay_standalone_context_paths",
+        "pass": true
+      },
+      {
+        "name": "03-replay_stable_context_environment",
+        "pass": true
+      },
+      {
+        "name": "03-replay_exact_strict_command",
+        "pass": true
+      },
+      {
+        "name": "03-replay_exact_direct_dependencies",
+        "pass": true
+      },
+      {
+        "name": "03-replay_status_equation",
+        "pass": true
+      },
+      {
+        "name": "03-replay_within_total_wall_budget",
+        "pass": true
+      },
+      {
+        "name": "03-replay_source_after",
+        "pass": true
+      },
+      {
+        "name": "03-replay_object_after_keys",
+        "pass": true
+      },
+      {
+        "name": "03-replay_other_objects_unchanged",
+        "pass": true
+      },
+      {
+        "name": "03-replay_same_object",
+        "pass": true
+      },
+      {
+        "name": "03-replay_official_replay_output",
+        "pass": true
+      },
+      {
+        "name": "03-audit_record_fields",
+        "pass": true
+      },
+      {
+        "name": "03-audit_ordered_identity",
+        "pass": true
+      },
+      {
+        "name": "03-audit_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "03-audit_not_after_failure",
+        "pass": true
+      },
+      {
+        "name": "03-audit_source_before",
+        "pass": true
+      },
+      {
+        "name": "03-audit_objects_before",
+        "pass": true
+      },
+      {
+        "name": "03-audit_context_hash",
+        "pass": true
+      },
+      {
+        "name": "03-audit_log_pin",
+        "pass": true
+      },
+      {
+        "name": "03-audit_strict_resources",
+        "pass": true
+      },
+      {
+        "name": "03-audit_timing_fields",
+        "pass": true
+      },
+      {
+        "name": "03-audit_environment_keys",
+        "pass": true
+      },
+      {
+        "name": "03-audit_single_thread_environment",
+        "pass": true
+      },
+      {
+        "name": "03-audit_standalone_context_paths",
+        "pass": true
+      },
+      {
+        "name": "03-audit_stable_context_environment",
+        "pass": true
+      },
+      {
+        "name": "03-audit_exact_strict_command",
+        "pass": true
+      },
+      {
+        "name": "03-audit_exact_direct_dependencies",
+        "pass": true
+      },
+      {
+        "name": "03-audit_status_equation",
+        "pass": true
+      },
+      {
+        "name": "03-audit_within_total_wall_budget",
+        "pass": true
+      },
+      {
+        "name": "03-audit_source_after",
+        "pass": true
+      },
+      {
+        "name": "03-audit_object_after_keys",
+        "pass": true
+      },
+      {
+        "name": "03-audit_other_objects_unchanged",
+        "pass": true
+      },
+      {
+        "name": "03-audit_same_object",
+        "pass": true
+      },
+      {
+        "name": "03-audit_axiom_output_unique",
+        "pass": true
+      },
+      {
+        "name": "03-audit_axiom_output_exact_endpoints",
+        "pass": true
+      },
+      {
+        "name": "03-audit_only_standard_axioms",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_record_fields",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_ordered_module",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_after_own_audit",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_exact_three_pass_stages",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_actual_heads",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_status_and_source",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_exact_endpoint_count_and_names",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_axiom_coverage",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_allowed_axioms",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_compile_audit_axioms_agree",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_same_accepted_object",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_three_original_receipt_hashes",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_same_dependency_context",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_official_checker_binding",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_no_old_native_credit",
+        "pass": true
+      },
+      {
+        "name": "accepted_3_standalone_no_trace_or_ledger",
+        "pass": true
+      },
+      {
+        "name": "04-compile_record_fields",
+        "pass": true
+      },
+      {
+        "name": "04-compile_ordered_identity",
+        "pass": true
+      },
+      {
+        "name": "04-compile_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "04-compile_not_after_failure",
+        "pass": true
+      },
+      {
+        "name": "04-compile_prior_module_accepted",
+        "pass": true
+      },
+      {
+        "name": "04-compile_source_before",
+        "pass": true
+      },
+      {
+        "name": "04-compile_objects_before",
+        "pass": true
+      },
+      {
+        "name": "04-compile_context_hash",
+        "pass": true
+      },
+      {
+        "name": "04-compile_log_pin",
+        "pass": true
+      },
+      {
+        "name": "04-compile_strict_resources",
+        "pass": true
+      },
+      {
+        "name": "04-compile_timing_fields",
+        "pass": true
+      },
+      {
+        "name": "04-compile_environment_keys",
+        "pass": true
+      },
+      {
+        "name": "04-compile_single_thread_environment",
+        "pass": true
+      },
+      {
+        "name": "04-compile_standalone_context_paths",
+        "pass": true
+      },
+      {
+        "name": "04-compile_stable_context_environment",
+        "pass": true
+      },
+      {
+        "name": "04-compile_exact_strict_command",
+        "pass": true
+      },
+      {
+        "name": "04-compile_exact_direct_dependencies",
+        "pass": true
+      },
+      {
+        "name": "04-compile_status_equation",
+        "pass": true
+      },
+      {
+        "name": "04-compile_within_total_wall_budget",
+        "pass": true
+      },
+      {
+        "name": "04-compile_source_after",
+        "pass": true
+      },
+      {
+        "name": "04-compile_object_after_keys",
+        "pass": true
+      },
+      {
+        "name": "04-compile_other_objects_unchanged",
+        "pass": true
+      },
+      {
+        "name": "04-compile_fresh_object",
+        "pass": true
+      },
+      {
+        "name": "04-compile_axiom_output_unique",
+        "pass": true
+      },
+      {
+        "name": "04-compile_axiom_output_exact_endpoints",
+        "pass": true
+      },
+      {
+        "name": "04-compile_only_standard_axioms",
+        "pass": true
+      },
+      {
+        "name": "04-replay_record_fields",
+        "pass": true
+      },
+      {
+        "name": "04-replay_ordered_identity",
+        "pass": true
+      },
+      {
+        "name": "04-replay_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "04-replay_not_after_failure",
+        "pass": true
+      },
+      {
+        "name": "04-replay_source_before",
+        "pass": true
+      },
+      {
+        "name": "04-replay_objects_before",
+        "pass": true
+      },
+      {
+        "name": "04-replay_context_hash",
+        "pass": true
+      },
+      {
+        "name": "04-replay_log_pin",
+        "pass": true
+      },
+      {
+        "name": "04-replay_strict_resources",
+        "pass": true
+      },
+      {
+        "name": "04-replay_timing_fields",
+        "pass": true
+      },
+      {
+        "name": "04-replay_environment_keys",
+        "pass": true
+      },
+      {
+        "name": "04-replay_single_thread_environment",
+        "pass": true
+      },
+      {
+        "name": "04-replay_standalone_context_paths",
+        "pass": true
+      },
+      {
+        "name": "04-replay_stable_context_environment",
+        "pass": true
+      },
+      {
+        "name": "04-replay_exact_strict_command",
+        "pass": true
+      },
+      {
+        "name": "04-replay_exact_direct_dependencies",
+        "pass": true
+      },
+      {
+        "name": "04-replay_status_equation",
+        "pass": true
+      },
+      {
+        "name": "04-replay_within_total_wall_budget",
+        "pass": true
+      },
+      {
+        "name": "04-replay_source_after",
+        "pass": true
+      },
+      {
+        "name": "04-replay_object_after_keys",
+        "pass": true
+      },
+      {
+        "name": "04-replay_other_objects_unchanged",
+        "pass": true
+      },
+      {
+        "name": "04-replay_same_object",
+        "pass": true
+      },
+      {
+        "name": "04-replay_official_replay_output",
+        "pass": true
+      },
+      {
+        "name": "04-audit_record_fields",
+        "pass": true
+      },
+      {
+        "name": "04-audit_ordered_identity",
+        "pass": true
+      },
+      {
+        "name": "04-audit_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "04-audit_not_after_failure",
+        "pass": true
+      },
+      {
+        "name": "04-audit_source_before",
+        "pass": true
+      },
+      {
+        "name": "04-audit_objects_before",
+        "pass": true
+      },
+      {
+        "name": "04-audit_context_hash",
+        "pass": true
+      },
+      {
+        "name": "04-audit_log_pin",
+        "pass": true
+      },
+      {
+        "name": "04-audit_strict_resources",
+        "pass": true
+      },
+      {
+        "name": "04-audit_timing_fields",
+        "pass": true
+      },
+      {
+        "name": "04-audit_environment_keys",
+        "pass": true
+      },
+      {
+        "name": "04-audit_single_thread_environment",
+        "pass": true
+      },
+      {
+        "name": "04-audit_standalone_context_paths",
+        "pass": true
+      },
+      {
+        "name": "04-audit_stable_context_environment",
+        "pass": true
+      },
+      {
+        "name": "04-audit_exact_strict_command",
+        "pass": true
+      },
+      {
+        "name": "04-audit_exact_direct_dependencies",
+        "pass": true
+      },
+      {
+        "name": "04-audit_status_equation",
+        "pass": true
+      },
+      {
+        "name": "04-audit_within_total_wall_budget",
+        "pass": true
+      },
+      {
+        "name": "04-audit_source_after",
+        "pass": true
+      },
+      {
+        "name": "04-audit_object_after_keys",
+        "pass": true
+      },
+      {
+        "name": "04-audit_other_objects_unchanged",
+        "pass": true
+      },
+      {
+        "name": "04-audit_same_object",
+        "pass": true
+      },
+      {
+        "name": "04-audit_axiom_output_unique",
+        "pass": true
+      },
+      {
+        "name": "04-audit_axiom_output_exact_endpoints",
+        "pass": true
+      },
+      {
+        "name": "04-audit_only_standard_axioms",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_record_fields",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_ordered_module",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_no_duplicate",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_after_own_audit",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_exact_three_pass_stages",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_actual_heads",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_status_and_source",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_exact_endpoint_count_and_names",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_axiom_coverage",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_allowed_axioms",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_compile_audit_axioms_agree",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_same_accepted_object",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_three_original_receipt_hashes",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_same_dependency_context",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_official_checker_binding",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_no_old_native_credit",
+        "pass": true
+      },
+      {
+        "name": "accepted_4_standalone_no_trace_or_ledger",
+        "pass": true
+      },
+      {
+        "name": "stage_count_bounded",
+        "pass": true
+      },
+      {
+        "name": "acceptance_count_bounded",
+        "pass": true
+      },
+      {
+        "name": "explicit_failure_is_last_stage",
+        "pass": true
+      },
+      {
+        "name": "success_requires_full_cohort",
+        "pass": true
+      },
+      {
+        "name": "failed_stage_requires_non_success_job",
+        "pass": true
+      },
+      {
+        "name": "accepted_modules_form_prefix",
+        "pass": true
+      }
+    ],
+    "checks_passed": 429,
+    "checks_failed": 0,
+    "blockers": [],
+    "transcript_valid": true,
+    "full_cohort_native_acceptance": true,
+    "partial_acceptance_verified": false,
+    "native_stage_count": 12,
+    "accepted_module_count": 4,
+    "accepted_endpoint_count": 4,
+    "failed_stages": [],
+    "partition": {
+      "accepted": [
+        "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile",
+        "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile",
+        "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile",
+        "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile"
+      ],
+      "failed": [],
+      "incomplete_unaccepted": [],
+      "unattempted": []
+    },
+    "verified_accepted_modules": [
+      "P196.Actual196NongrowthAdjacency.ElevenSixEightAffineIncomingProfile",
+      "P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile",
+      "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile",
+      "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile"
+    ],
+    "failed_stage_axiom_diagnostics": [],
+    "terminal_log_bytes": 84361,
+    "terminal_log_sha256": "697161aafd74eaafabcc293d90da888a61e4313427e050ee116cae3d67bc8f2a",
+    "supplied_scope_compact_json_sha256": "3bbeab57d73f59bafacd4f47f8beb6a43009cc8b97dd15c91eabba74bb698fa0",
+    "supplied_full_types_compact_json_sha256": "33ead0541731456e14a0422871ca2438c909a37629ffe09ee9b3aa8909fa8e37",
+    "identity_assurance": "Run/job/attempt and conclusion are checked against caller-supplied original metadata. Accepted markers bind activation HEAD and original source snapshot. A terminal alone does not independently authenticate a GitHub job ID.",
+    "receipt_assurance": "Stage receipt SHA256 uses the original marker number tokens with the executed controller's sorted, indented ASCII JSON encoding. Stage log SHA256 remains a declared original receipt pin; GitHub output is not claimed to be the exact per-stage file.",
+    "source_and_object_assurance": "Checks authenticate recorded source/object identities and same-object stages. This parser reads no .olean and reruns no Lean, checker, proof, original artifact, or byte-intake validator.",
+    "input_hash_assurance": "Compact object hashes preserve supplied insertion order and are not repository-file SHA256s.",
+    "fresh_native_execution": false,
+    "new_mathematical_credit": false,
+    "original_endpoint_requests": 0,
+    "original196_status": "UNRESOLVED; this transcript parser does not prove or disprove P196."
+  },
+  "supplier_source": "import P196.Foundations.LychrelDigitSums\nimport P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal\n\nnamespace P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n/-! Standalone exclusion of an actual [3,13,*] row, then the SAME growing\npredecessor of an actual [7,6,11+5*b] row. The terminal bit b is bounded but\nnot selected. Width-five and width-six predecessor carry collisions remain\nexplicit. No earlier source-only chain or occurrence is assumed.\nSource construction only: independent review and native verification pending. -/\n\nprivate def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b\n\nprivate theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he\n\nprivate def GrowingHead (x a b y : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  y + 10*a = x+1 ∧ 1 = (x+b)/10\n\nprivate theorem growing_head\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :\n    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by\n  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have he := next_column_overflow_outer p L ha.1 hg\n  refine ⟨ha.2.2.1 0 ha.1,\n    carry_bounded p L ha.2.2.1 1 ha.1,\n    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩\n  · simpa only [hy] using he\n  · simpa only [Nat.sub_zero, hg] using ht\n\nprivate theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by\n  have hprev : i-1 < L := by omega\n  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1\n  have hi1 : i-1+1 = i := by omega\n  have hi2 : L-1-(i-1) = L-i := by omega\n  rw [hi1, hi2] at hdelay\n  have he := folded_emission_overflow p L i hfit hg\n  rw [hdelay] at he\n  exact he\n\nprivate theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2\n\nprivate theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]\n\nprivate theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm\n\nprivate theorem growing_head_small\n    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)\n    (h : GrowingHead x a b y) :\n    x = y+9 ∧ a = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩\n  omega\n\nprivate theorem growing_small_second_bound\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p) (hL : 2 ≤ L)\n    (hy0 : 1 ≤ y) (hy9 : y ≤ 9) (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = y) :\n    nextColumns p L 1 ≤ y+9 := by\n  obtain ⟨hp0,_hl1⟩ := growing_head_small _ _ _ _ hy0 hy9\n    (growing_head p L y ha hg h0)\n  have hh := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have he := growing_emission p L 1 ha (by omega) (by omega) hg\n  simp only [Nat.sub_self,hp0] at he\n  have hm := Nat.mod_lt (p 1 + carry p 1) (by decide : 0 < 10)\n  omega\n\nprivate theorem ng_0_0_three (x a h : Nat)\n    (hc : NgCell x 0 0 3 a h) : x = 1 ∧ a = 0 ∧ h = 1 := by\n  rcases hc with ⟨hx, ha, hh, hl, hu, he⟩\n  omega\n\nprivate theorem ng_three_eleven_second\n    (x l h a : Nat) (ha : a ≤ 1)\n    (hn : NgCell x 0 1 (11+2*a) l h) :\n    x = 15+a ∧ l = 1 ∧ h = 1 := by\n  rcases hn with ⟨_hx,_hl,_hh,_hlo,_hhi,_he⟩\n  have hacase : a = 0 ∨ a = 1 := by omega\n  rcases hacase with rfl | rfl\n  all_goals\n    refine ⟨?_,?_,?_⟩ <;> omega\n\nprivate theorem ng_0_0_seven (x a h : Nat)\n    (hc : NgCell x 0 0 7 a h) : x = 3 ∧ a = 0 ∧ h = 1 := by\n  rcases hc with ⟨hx, ha, hh, hl, hu, he⟩\n  omega\n\nprivate theorem ng_seven_two_second\n    (x l h a : Nat) (ha : a ≤ 1)\n    (hn : NgCell x 0 1 (2+4*a) l h) :\n    x = 11+2*a ∧ l = 1 ∧ h = 0 := by\n  rcases hn with ⟨_hx,_hl,_hh,_hlo,_hhi,_he⟩\n  have hacase : a = 0 ∨ a = 1 := by omega\n  rcases hacase with rfl | rfl\n  all_goals\n    refine ⟨?_,?_,?_⟩ <;> omega\n\nprivate theorem growing_seven_two_second\n    (x l h j a : Nat)\n    (_hx : x ≤ 18) (_hl : l ≤ 1) (hh : h ≤ 1) (_hj : j ≤ 1) (ha : a ≤ 1)\n    (_hlo : l = (x+1)/10) (_hback : h = (x+j)/10)\n    (_hout : (x+1)%10 + (16+h)%10 = 2+4*a) :\n    a = 1 ∧ x = 9 ∧ l = 1 ∧ h = 0 ∧ j = 0 := by\n  have hacase : a = 0 ∨ a = 1 := by omega\n  have hhcase : h = 0 ∨ h = 1 := by omega\n  rcases hacase with rfl | rfl <;> rcases hhcase with rfl | rfl\n  all_goals\n    simp only [Nat.mul_zero,Nat.mul_one,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] at _hout\n    refine ⟨?_,?_,?_,?_,?_⟩ <;> omega\n\nprivate theorem growing_seven_six_eleven_third\n    (x l h b : Nat)\n    (_hx : x ≤ 18) (_hl : l ≤ 1) (_hh : h ≤ 1) (hb : b ≤ 1)\n    (_hlo : l = (x+1)/10) (_hback : 0 = (x+h)/10)\n    (_hout : (x+1)%10 + 9 = 11+5*b) :\n    x = 1+5*b ∧ l = 0 := by\n  have hbcase : b = 0 ∨ b = 1 := by omega\n  rcases hbcase with rfl | rfl\n  all_goals\n    refine ⟨?_,?_⟩ <;> omega\n\ntheorem actual196_three_thirteen_impossible\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 3)\n    (h1 : columnSum d W 1 = 13) : False := by\n  obtain ⟨a,L,hprev,ha,hL,_hwidth,hcols⟩ :=\n    actual_predecessor k W d hk hcanon hW\n  have hout0 := (hcols 0 (by omega)).trans h0\n  have hout1 := (hcols 1 (by omega)).trans h1\n  by_cases hng : carry (columnSum a L) L = 0\n  · have hl0 : carry (columnSum a L) 0 = 0 := rfl\n    have hh0 : carry (columnSum a L) (L-0) = 0 := by\n      simpa only [Nat.sub_zero] using hng\n    obtain ⟨hp0,hl1,hh1⟩ := ng_0_0_three _ _ _\n      (ng_cell (columnSum a L) L 0 0 0 3 ha (by omega) hng hl0 hh0 hout0)\n    obtain ⟨hp1,_hl2,_hh2⟩ := ng_three_eleven_second _ _ _ 1 (by decide)\n      (ng_cell (columnSum a L) L 1 0 1 13 ha (by omega) hng hl1 hh1 hout1)\n    have hglobal :=\n      P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal.actual196_outer_one_tail\n        (k-1) a L hprev hp0\n    have hcap := hglobal.1\n    rw [hp1] at hcap\n    omega\n  · have hbit := carry_bounded (columnSum a L) L ha.2.2.1 L (Nat.le_refl L)\n    have hg : carry (columnSum a L) L = 1 := by omega\n    have hcap := growing_small_second_bound (columnSum a L) L 3 ha\n      (by omega) (by decide) (by decide) hg hout0\n    rw [hout1] at hcap\n    omega\n\nprivate theorem growing_seven_six_eleven_profile\n    (p : Nat → Nat) (L b : Nat) (ha : Admissible L p) (hL : 4 ≤ L)\n    (hb : b ≤ 1) (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 7)\n    (h1 : nextColumns p L 1 = 6)\n    (h2 : nextColumns p L 2 = 11+5*b) :\n    p 0 = 16 ∧ p 1 = 9 ∧ p 2 = 1+5*b ∧\n      carry p 1 = 1 ∧ carry p 2 = 1 ∧ carry p 3 = 0 ∧\n      carry p (L-1) = 0 ∧ carry p (L-2) = 0 := by\n  obtain ⟨hp0,hl1⟩ := growing_head_small _ _ _ 7 (by decide) (by decide)\n    (growing_head p L 7 ha hg h0)\n  change p 0 = 16 at hp0\n  have hh1b := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hh2b := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)\n  have hh3b := carry_bounded p L ha.2.2.1 (L-3) (Nat.sub_le L 3)\n  have hl2b := carry_bounded p L ha.2.2.1 2 (by omega)\n  have hl3b := carry_bounded p L ha.2.2.1 3 (by omega)\n  have ht1 : carry p 2 = (p 1+1)/10 := by\n    simpa only [hl1] using\n      (folded_carry_transition p L 1 (by omega) ha.2.2.2.1).1\n  have hb1 := high_transition p L 1 ha (by omega)\n  have he1 := growing_emission p L 1 ha (by decide) (by omega) hg\n  change nextColumns p L 1 =\n    (p 1+carry p 1)%10 + (p 0+carry p (L-1))%10 at he1\n  rw [h1,hp0,hl1] at he1\n  obtain ⟨_ha1,hp1,hl2,hh1,hh2⟩ := growing_seven_two_second\n    (p 1) (carry p 2) (carry p (L-1)) (carry p (L-2)) 1\n    (ha.2.2.1 1 (by omega)) hl2b hh1b hh2b (by decide) ht1 hb1 he1.symm\n  have ht2 : carry p 3 = (p 2+1)/10 := by\n    simpa only [hl2] using\n      (folded_carry_transition p L 2 (by omega) ha.2.2.2.1).1\n  have hb2 := high_transition p L 2 ha (by omega)\n  rw [hh2] at hb2\n  have he2 := growing_emission p L 2 ha (by decide) (by omega) hg\n  change nextColumns p L 2 =\n    (p 2+carry p 2)%10 + (p 1+carry p (L-2))%10 at he2\n  rw [h2,hp1,hl2,hh2] at he2\n  simp only [Nat.add_zero,Nat.reduceMod] at he2\n  obtain ⟨hp2,hl3⟩ := growing_seven_six_eleven_third\n    (p 2) (carry p 3) (carry p (L-3)) b\n    (ha.2.2.1 2 (by omega)) hl3b hh3b hb ht2 hb2 he2.symm\n  exact ⟨hp0,hp1,hp2,hl1,hl2,hl3,hh1,hh2⟩\n\ntheorem actual196_seven_six_eleven_affine_incoming_profile\n    (k W b : Nat) (d : Nat → Nat)\n    (hk : 2 ≤ k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 5 ≤ W) (hb : b ≤ 1)\n    (h0 : columnSum d W 0 = 7)\n    (h1 : columnSum d W 1 = 6)\n    (h2 : columnSum d W 2 = 11+5*b) :\n    6 ≤ W ∧ (b = 0 → 7 ≤ W) ∧ ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i) ∧\n      carry (columnSum a L) L = 1 ∧ L+1 = W ∧\n      ∃ h : Nat, h ≤ 1 ∧\n        [columnSum a L 0,columnSum a L 1,columnSum a L 2] = [16,9,1+5*b] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,1,1,0] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [1,0,0,h] ∧\n        (L = 5 → b = 1 ∧ h = 1) ∧\n        (L = 6 → h = 0) := by\n  obtain ⟨a,L,hprev,ha,hL,hwidth,hcols⟩ :=\n    actual_predecessor k W d (by omega) hcanon hW\n  have hout0 := (hcols 0 (by omega)).trans h0\n  have hout1 := (hcols 1 (by omega)).trans h1\n  have hout2 := (hcols 2 (by omega)).trans h2\n  have hnotng : carry (columnSum a L) L ≠ 0 := by\n    intro hng\n    have hl0 : carry (columnSum a L) 0 = 0 := rfl\n    have hh0 : carry (columnSum a L) (L-0) = 0 := by\n      simpa only [Nat.sub_zero] using hng\n    obtain ⟨hp0,hl1,hh1⟩ := ng_0_0_seven _ _ _\n      (ng_cell (columnSum a L) L 0 0 0 7 ha (by omega) hng hl0 hh0 hout0)\n    obtain ⟨hp1,_hl2,_hh2⟩ := ng_seven_two_second _ _ _ 1 (by decide)\n      (ng_cell (columnSum a L) L 1 0 1 6 ha (by omega) hng hl1 hh1 hout1)\n    have hLW : L = W := by\n      simpa only [nextWidth,if_pos hng] using hwidth\n    exact actual196_three_thirteen_impossible (k-1) L a (by omega)\n      hprev (by omega) hp0 hp1\n  have hg : carry (columnSum a L) L = 1 := by\n    have hbit := carry_bounded (columnSum a L) L ha.2.2.1 L (Nat.le_refl L)\n    omega\n  obtain ⟨hp0,hp1,hp2,hl1,hl2,hl3,hh1,hh2⟩ :=\n    growing_seven_six_eleven_profile (columnSum a L) L b ha hL hb hg hout0 hout1 hout2\n  have hLW : L+1 = W := by\n    simpa only [nextWidth,if_neg hnotng] using hwidth\n  have hL5 : 5 ≤ L := by\n    by_cases hfour : L = 4\n    · have hs := columnSum_symmetric a L 1 (by omega)\n      have hi : L-1-1 = 2 := by omega\n      rw [hi,hp1,hp2] at hs\n      omega\n    · omega\n  have hW6 : 6 ≤ W := by omega\n  have hl0 : carry (columnSum a L) 0 = 0 := rfl\n  have hh3 := carry_bounded (columnSum a L) L ha.2.2.1 (L-3) (Nat.sub_le L 3)\n  have hfive : L = 5 → b = 1 ∧ carry (columnSum a L) (L-3) = 1 := by\n    intro hLfive\n    have heven := ha.2.2.2.2 2 (by omega) (by omega)\n    rw [hp2] at heven\n    have hb1 : b = 1 := by omega\n    have hi : L-3 = 2 := by omega\n    refine ⟨hb1,?_⟩\n    rw [hi]\n    exact hl2\n  have hsix : L = 6 → carry (columnSum a L) (L-3) = 0 := by\n    intro hLsix\n    have hi : L-3 = 3 := by omega\n    rw [hi]\n    exact hl3\n  have hbzero : b = 0 → 7 ≤ W := by\n    intro hb0\n    have hL6 : 6 ≤ L := by\n      by_cases hLfive : L = 5\n      · have hb1 := (hfive hLfive).1\n        omega\n      · omega\n    omega\n  refine ⟨hW6,hbzero,a,L,hprev,ha,hL5,hwidth,hcols,hg,hLW,\n    carry (columnSum a L) (L-3),hh3,?_,?_,?_,hfive,hsix⟩\n  · simp only [hp0,hp1,hp2]\n  · simp only [hl0,hl1,hl2,hl3]\n  · simp only [hg,hh1,hh2]\n\n#print axioms P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible\n#print axioms P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_seven_six_eleven_affine_incoming_profile\n\nend P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile\n",
+  "supplier_record": {
+    "canonical_replay_key": null,
+    "canonical_verifier_invoked": false,
+    "checker": {
+      "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+    },
+    "dependency_context_sha256": "3c0d956a272d259baf738008894ee92920b0f684da988947f90e00e19369fb71",
+    "endpoints": [
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible",
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_seven_six_eleven_affine_incoming_profile"
+    ],
+    "explicit_imported_types": 2,
+    "ledger_written": false,
+    "module": "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile",
+    "object": {
+      "bytes": 1467696,
+      "sha256": "07190bf6519402e0e6d1057db5004d21b5d84d590b205b064dae08a3b3a2fcfe"
+    },
+    "observed_axioms": {
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_seven_six_eleven_affine_incoming_profile": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "old_mathematical_credit": 0,
+    "old_module_builds": 0,
+    "old_module_replays": 0,
+    "original_source_packet_commit": "7e2391dca963a2da877daf0e29f9574d28cb979c",
+    "source_bytes": 14929,
+    "source_commit": "69d3144b6272c143248d405166be63b25fd41235",
+    "source_sha256": "2fbc655804c5ca577c74c2578ea88e2f4079dcb26d2aa22f0ad227f89e39f504",
+    "stage_receipts": [
+      {
+        "name": "04-compile",
+        "sha256": "a5696c2b744ddff877c3f16a67c9df97f2c5916c0b8505efad6c6af5f46e7c85",
+        "status": "PASS"
+      },
+      {
+        "name": "04-replay",
+        "sha256": "38e6217c15e5a685153e1bfc653306ce71fd6d83b67fd96f4c3eab38255b73ef",
+        "status": "PASS"
+      },
+      {
+        "name": "04-audit",
+        "sha256": "f96c0013fc5256808dde04879753969da39a815b0fd04f466a0d65eeb2863797",
+        "status": "PASS"
+      }
+    ],
+    "status": "STANDALONE_ACCEPTED_MODULE",
+    "trace": null
+  },
+  "native_acceptance": false
+}

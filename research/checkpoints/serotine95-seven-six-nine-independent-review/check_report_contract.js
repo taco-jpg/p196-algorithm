@@ -1,0 +1,43 @@
+function checkSevenSixNineContract(R,E,H,L,C){
+ const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const module="P196.Actual196NongrowthAdjacency.SevenSixNineIncomingProfile",ep=module+".actual196_seven_six_nine_incoming_profile";
+ const pub=L.declarationList(E.current.source.text).filter(x=>!x.private),aud=L.auditList(E.current.audit.text);
+ ck("native source-review schema",R.schema==="p196-independent-source-api-review-v1");
+ ck("source-only pass status",R.status==="SOURCE_API_PASS_NATIVE_PENDING");
+ ck("actual paired source identity",R.reviewed_commit==="04c1835a5b4577ca428dc7fea7d7575c1bd5a869"&&R.reviewed_commit===E.current.metadata.sha);
+ ck("actual source-only parent",eq(E.current.metadata.parents.map(x=>x.sha),[E.original_author_final.sha]));
+ ck("actual source tree",E.current.metadata.tree.sha==="e3116e0fc29bfa8f485cad71adca5f0bd75968fd");
+ ck("exact two current source/doc paths",E.current.delta.length===2&&E.current.delta.filter(x=>x.status==="modified").length===1&&E.current.delta.filter(x=>x.status==="added").length===1);
+ ck("actual author binding",R.current_author_commit==="cbefa92f40adf8fa0d64feb3f9010ded8748f12d"&&R.current_author_commit===E.current.author_metadata.sha);
+ ck("actual author binding sole source parent",eq(E.current.author_metadata.parents.map(x=>x.sha),[R.reviewed_commit]));
+ ck("exact six documentary additions",E.current.author_delta.length===6&&E.current.author_delta.every(x=>x.status==="added"&&!x.path.includes("/sources/")));
+ ck("all six complete author files current-tree-bound",E.current.author_read_records.length===6&&E.current.author_read_records.every(x=>x.commit===R.current_author_commit&&H(x.text).git_blob===x.binding.entry.sha&&H(x.text).bytes===x.binding.entry.size));
+ ck("current author revision binds source",JSON.parse(E.current.author_files["CURRENT_REVISION.json"]).source_commit===R.reviewed_commit);
+ ck("module and endpoint",R.module===module&&eq(R.endpoints,[ep]));
+ ck("one complete public theorem and audit",pub.length===1&&aud.length===1&&R.explicit_imported_types===1);
+ for(const role of ["source","audit"]){const p=R[role],r=E.current[role];ck("native "+role+" origin contract",p.commit===R.reviewed_commit&&p.path===r.path);ck("native "+role+" complete pin contract",p.bytes===H(r.text).bytes&&p.sha256===H(r.text).sha256&&p.git_blob_sha1===H(r.text).git_blob);}
+ ck("full public map",eq(R.full_public_types,{[ep]:pub[0].raw_type.trim()}));
+ ck("full audit map",eq(R.full_expanded_types,{[ep]:aud[0].raw_type.trim()}));
+ ck("raw literal maps",eq(R.raw_public_types,{[ep]:pub[0].raw_type})&&eq(R.raw_expanded_types,{[ep]:aud[0].raw_type}));
+ ck("full-byte identity flag",R.full_expanded_audit_matches_public_type_byte_for_byte===true&&pub[0].raw_type===aud[0].raw_type);
+ ck("all seven original callers",eq(R.explicit_arguments[ep],["k","W","d","hcanon","h0","h1","h2"])&&R.explicit_argument_counts[ep]===7);
+ ck("character-byte distinction",eq([R.type_lengths[ep].raw_characters,R.type_lengths[ep].trimmed_characters,R.type_lengths[ep].raw_utf8_bytes,R.type_lengths[ep].trimmed_utf8_bytes],[829,823,881,875]));
+ ck("two SAME witnesses and nineteen conjuncts",eq(R.returned_witnesses,["r","L"])&&R.returned_conjuncts===19);
+ ck("no additional caller hypothesis",R.caller_premises_added.length===0);
+ ck("all independent source checks exact",R.checks_passed===186&&R.checks_failed===0&&eq(R.independent_source_checks,C)&&C.checks.every(x=>x.pass));
+ ck("no unresolved blockers",eq(R.blockers,[]));
+ ck("fresh current author46 separately reproduced",R.current_author_boundary_checks.checks_passed===46&&R.current_author_boundary_checks.checks_failed===0&&E.current.author_reproduction.status==="PASS"&&JSON.parse(E.current.author_reproduction.stdout).checks===46);
+ ck("old72 and228 historical only",R.historical_author_checks.checks_passed===72&&R.historical_author_checks.local_equation_assignments===228&&R.historical_author_checks.current_review_reexecuted===false);
+ ck("exact repair statement",R.repair.bytes_added===72&&R.repair.exact_frames.length===2&&R.repair.source_types_unchanged===11&&R.repair.accepted_helper_wholes_unchanged===9);
+ ck("no false measured native failure",R.repair.observed_native_failure_of_this_module===false);
+ ck("nine accepted literals retained as donor",R.dependencies.generic_donor.literal_private_declarations.length===9&&R.dependencies.generic_donor.direct_import===false);
+ ck("all public supplier premises retained",R.dependencies.public_supplier.caller_count===8&&R.dependencies.public_supplier.positive_time_required===true&&R.dependencies.public_supplier.width_at_least===5);
+ ck("provider object status separate",R.dependencies.public_supplier.new_native_intake_approval===false&&R.dependencies.public_supplier.new_object_payload_reads===0);
+ ck("twenty-two substantive findings",R.findings.length===22&&new Set(R.findings.map(x=>x.id)).size===22);
+ ck("independent reviewer and shared contributions disclosed",R.independence.source_author==="Root"&&R.independence.reviewer.includes("Incoming")&&R.independence.independent_implementation_specification_api_review===true&&R.independence.independent_discovery_claim===false);
+ ck("native acceptance pending",R.native_acceptance===false&&R.lean_executed===false&&R.official_checker_executed===false);
+ ck("no original/object/scalar/replay/ref operations",["scalar_enumeration_reexecutions","original_endpoint_requests","object_payload_reads","accepted_module_replays","accepted_module_rebuilds","ref_mutations"].every(k=>R[k]===0));
+ ck("global problem remains undecided",R.original196_status==="UNDECIDED");
+ ck("source assist exact actual result",E.current.source_assist.response.structuredContent.sha===R.reviewed_commit&&E.current.source_assist.response.isError===false);
+ return {schema:"p196-seven-six-nine-independent-report-contract-v1",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks,native_acceptance:false};
+}
