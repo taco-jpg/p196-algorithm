@@ -242,7 +242,7 @@ class OriginalOneContracts(unittest.TestCase):
 
     def test_prepare_hook_preserves_source_and_object_absence_gate(self):
         text=(self.root/CONTROL/"prepare.py").read_text()
-        hook=text.index("one.acquire_and_restore_eight(")
+        hook=text.index("two.acquire_and_restore_context(")
         payload=text.index('    payload = out/"payload"',text.index("def prepare("))
         self.assertLess(hook,payload)
         self.assertIn("for name in policy[\"target_order\"]:",text)
@@ -260,14 +260,14 @@ class OriginalOneContracts(unittest.TestCase):
 
     def test_run_preserves_indices_and_restores_before_first_inventory(self):
         text=(self.root/CONTROL/"run.py").read_text()
-        self.assertLess(text.index("one.install("),text.index("    source_snapshot ="))
-        self.assertLess(text.index("    completed = {one.NAME:"),text.index("        check_inputs({})"))
-        self.assertLess(text.index("    ready[one.NAME] ="),text.index("        check_inputs({})"))
+        self.assertLess(text.index("two.install("),text.index("    source_snapshot ="))
+        self.assertLess(text.index("    completed = {n:original_objects[n]"),text.index("        check_inputs({})"))
+        self.assertLess(text.index("        ready[n] ="),text.index("        check_inputs({})"))
         loop=text.split("        for index,name in enumerate(order):",1)[1]
-        self.assertLess(loop.index('if name in policy["resume_one"]["completed_modules"]'),
+        self.assertLess(loop.index('if name in policy["resume_two"]["completed_modules"]'),
                         loop.index("            node.mkdir("))
         self.assertIn('str(index).zfill(2)',loop)
-        self.assertIn('"targets":{one.NAME:original_leaf}',text)
+        self.assertIn('"targets":dict(original_leaves)',text)
 
     def test_original_one_target_receipts_keep_empty_predecessors(self):
         target=self.records[self.one.NODE+"/target-0.json"]
@@ -295,9 +295,10 @@ class OriginalOneContracts(unittest.TestCase):
 
     def test_declared_new_counts_and_unchanged_historical_result(self):
         manifest=self.common.jread(self.root/self.policy["prerequisites"]["path"])
-        self.assertEqual(manifest["required_command_count"],26)
+        self.assertEqual(manifest["required_command_count"],27)
         self.assertEqual(manifest["fresh_original_one_test_count"],EXPECTED_TEST_COUNT)
-        self.assertEqual(manifest["required_test_count"],5195+EXPECTED_TEST_COUNT)
+        self.assertEqual(manifest["fresh_original_two_test_count"],355)
+        self.assertEqual(manifest["required_test_count"],5195+EXPECTED_TEST_COUNT+355)
         self.assertEqual(manifest["historical_F_test_count"],5195)
         self.assertEqual(manifest["historical_F_native_status"],"FAILED_INCOMPLETE")
         self.assertEqual(manifest["fresh_original_eight_test_count"],737)

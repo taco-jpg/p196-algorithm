@@ -307,10 +307,15 @@ def acquire(root, out, common, policy, descriptor, reader, previous, utility):
     previous.unpack(archive,cache/"original",archive_view(descriptor))
     return validate_all(root,out,common,policy,descriptor,previous,utility)
 
-def acquire_and_restore_eight(root, out, common, policy, descriptor, eight, reader, utility):
+def acquire_and_restore_eight(root, out, common, policy, descriptor, eight, reader, utility,
+                              use_authenticated_cache=False):
     original = load_descriptor(root,common,policy)
     previous = eight.prior_helper(root,common,policy)
-    _,records = acquire(root,out,common,policy,original,reader,previous,utility)
+    need(type(use_authenticated_cache) is bool,"explicit original-one cache mode")
+    if use_authenticated_cache:
+        _,records = validate_all(root,out,common,policy,original,previous,utility)
+    else:
+        _,records = acquire(root,out,common,policy,original,reader,previous,utility)
     common.verify(root,out,root/CONTROL/"policy.json",policy)
     need(not (out/"payload").exists() and not (out/"execution.json").exists() and
          not (out/"acceptance.json").exists(), "all old contracts precede payload copies")
