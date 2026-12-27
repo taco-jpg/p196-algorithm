@@ -1,0 +1,22 @@
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
+const here=n=>readFileSync(new URL(n,import.meta.url),"utf8");
+const root=fileURLToPath(new URL("../../../../",import.meta.url));
+const H=s=>{const b=Buffer.from(s,"utf8");return {bytes:b.length,sha256:createHash("sha256").update(b).digest("hex"),git_blob:createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex")};};
+const M=JSON.parse(here("INPUT_REFERENCES.json"));
+const read=r=>{
+ if(!/^[0-9a-f]{40}$/.test(r.commit)||r.path.split("/").some(s=>!s||s==="."||s===".."||s===".git")||r.path.includes("\\")||r.path.includes(":"))throw Error("Invalid input reference");
+ const oid=execFileSync("git",["-C",root,"rev-parse",r.commit+":"+r.path],{encoding:"utf8"}).trim();
+ if(oid!==r.git_blob)throw Error("Input Git identity "+r.path);
+ const s=execFileSync("git",["-C",root,"show",r.commit+":"+r.path],{encoding:"utf8",maxBuffer:16*1024*1024});
+ if(JSON.stringify(H(s))!==JSON.stringify({bytes:r.bytes,sha256:r.sha256,git_blob:r.git_blob}))throw Error("Input complete pin "+r.path);
+ return s;
+};
+const before=Object.fromEntries(Object.entries(M.before).map(([k,r])=>[k,read(r)]));
+const after=Object.fromEntries(Object.entries(M.after).map(([k,r])=>[k,read(r)]));
+const I={...M.evidence,before,after,delta:JSON.parse(after["CONTROL_DELTA.json"])};
+const result=Function(here("check_retry.js")+"\nreturn checkRetry;")()(I,H);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(here("../AUTHOR_CHECKS.json"))))throw Error("Saved current author checks differ");
+console.log(JSON.stringify(result));
