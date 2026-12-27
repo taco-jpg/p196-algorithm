@@ -1,0 +1,8 @@
+function scalarPrefixDiagnostics(){
+const aligned=(ys,low,reverse)=>{let rows=[{source:[],low,reverse}];for(const y of ys){const next=[];for(const z of rows)for(let a=0;a<=18;a++)for(let s=0;s<=1;s++){if(Math.floor((a+s)/10)!==z.reverse)continue;if((a+z.low)%10+(a+s)%10!==y)continue;next.push({source:[...z.source,a],low:Math.floor((a+z.low)/10),reverse:s});}rows=next;}return rows;};
+const shifted=(ys,low,startPad)=>{let rows=[0,1].map(r=>({source:[],low,reverse:r,pad:startPad+r}));for(const y of ys){const next=[];for(const z of rows)for(let a=0;a<=18;a++)for(let s=0;s<=1;s++){if(Math.floor((a+s)/10)!==z.reverse)continue;if((a+z.low)%10+z.pad!==y)continue;next.push({source:[...z.source,a],low:Math.floor((a+z.low)/10),reverse:s,pad:(a+s)%10});}rows=next;}return rows;};
+const s38=shifted([11,6,11,13,15],1,7);
+const t37=s38.flatMap(x=>aligned(x.source,0,0).map(y=>({s38:x,t37:y})));
+const u36=t37.flatMap(x=>shifted([8,...x.t37.source],0,3).map(y=>({...x,u36:y})));
+const q35=u36.flatMap(x=>aligned(x.u36.source,0,0).map(y=>({...x,q35:y})));
+return {schema:"p196-root147-u15-new-prefix-diagnostic/v1",status:"COMPUTATIONAL_DIAGNOSTIC_NOT_LEAN_ACCEPTANCE",scope:"Only newly reserved actual Q39 prefix11,6,11,13,15 and necessary scalar prefixes. Empty residuals not excluded. Prefixes are not complete physical witnesses.",counts:{s38:s38.length,t37:t37.length,u36:u36.length,q35:q35.length},s38,t37,u36,q35};}
