@@ -1,0 +1,92 @@
+import P196.Direct196Nongrowth.FiveEightSixIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The SAME growing z -> y predecessor of the retained nongrowing y arm.
+The old FiveEightSixLateCover gives z.third=3+9*carry z3.
+A fitted fourth output is at most13, so the y.fourth14 alternative is
+impossible. The y.fourth9 alternative fixes z.fourth and its low carry.
+The whole old cover and complete column map remain explicit.
+-/
+namespace Direct196Nongrowth.FiveEightSixFourthPredecessor
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open Direct196Nongrowth.FiveEightSixIncoming
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem output_upper
+    (N c a : Nat) (hc : c ≤ 1) (ha : a ≤ 1) :
+    (N + c) % 10 + (3 + 9 * c + a) % 10 ≤ 13 := by
+  have remainder : (N + c) % 10 < 10 := Nat.mod_lt _ (by decide)
+  have bit : c = 0 ∨ c = 1 := by omega
+  rcases bit with rfl | rfl <;> omega
+
+private theorem exact_nine_numeric
+    (N c a d low : Nat)
+    (hN : N ≤ 18) (hc : c ≤ 1) (ha : a ≤ 1) (hd : d ≤ 1)
+    (highStep : a = (N + d) / 10)
+    (lowStep : low = (N + c) / 10)
+    (emitted : 9 = (N + c) % 10 + (3 + 9 * c + a) % 10) :
+    N = 6 + 9 * a ∧ low = a := by
+  have cBit : c = 0 ∨ c = 1 := by omega
+  have aBit : a = 0 ∨ a = 1 := by omega
+  rcases cBit with rfl | rfl <;>
+    rcases aBit with rfl | rfl <;>
+    constructor <;> omega
+
+def FiveEightSixFourthRows
+    (z y : Nat → Nat) (Z Y : Nat) : Prop :=
+  FiveEightSixLateCover z Z ∧
+  (∀ i, i < Y → nextColumns z Z i = y i) ∧
+  4 ≤ Y ∧ 4 ≤ Z ∧ y 3 = 9 ∧
+  z 3 = 6 + 9 * carry z (Z - 3) ∧
+  carry z 4 = carry z (Z - 3)
+
+theorem five_eight_six_fourth_rows
+    (z y : Nat → Nat) (Z Y : Nat)
+    (cover : FiveEightSixLateCover z Z)
+    (zy : ∀ i, i < Y → nextColumns z Z i = y i)
+    (hY : 4 ≤ Y) (yFourth : y 3 = 9 ∨ y 3 = 14) :
+    FiveEightSixFourthRows z y Z Y := by
+  have ha := cover.1.1
+  have atLeastThree : 3 ≤ Z := cover.1.2.1
+  have growingCase : FiveEightSixGrowingCase z Z := cover.2.2.1
+  obtain ⟨growing, _width, head, _lowOne, _lowTwoBound,
+    _second, _highOne, cBound, third, _highTwo, aBound⟩ := growingCase
+  have notThree : Z ≠ 3 := by
+    intro three
+    have symmetric : z 0 = z 2 := by
+      simpa only [three, Nat.reduceSub] using ha.2.2.2.1 0 (by omega)
+    omega
+  have fit : 3 < Z := by omega
+  have mapped : nextColumns z Z 3 = y 3 := zy 3 (by omega)
+  have index : Z - 1 - 3 = Z - 4 := by omega
+  have delayedIndex : Z - 1 - 2 = Z - 3 := by omega
+  have steps := folded_carry_transition z Z 3 fit ha.2.2.2.1
+  have highStep : carry z (Z - 3) =
+      (z 3 + carry z (Z - 4)) / 10 := by
+    simpa only [index] using steps.2
+  have lowStep : carry z 4 = (z 3 + carry z 3) / 10 := by
+    simpa only [Nat.reduceAdd] using steps.1
+  have delay : extended z Z (Z - 3) =
+      (z 2 + carry z (Z - 3)) % 10 := by
+    simpa only [Nat.reduceAdd, delayedIndex] using
+      folded_delay_update z Z 2 (by omega) ha.2.2.2.1
+  have emitted : y 3 =
+      (z 3 + carry z 3) % 10 + (z 2 + carry z (Z - 3)) % 10 := by
+    simpa only [delay, mapped] using
+      folded_emission_overflow z Z 3 fit growing
+  have upper : y 3 ≤ 13 := by
+    rw [emitted, third]
+    exact output_upper (z 3) (carry z 3) (carry z (Z - 3)) cBound aBound
+  have nine : y 3 = 9 := by omega
+  have scalar := exact_nine_numeric
+    (z 3) (carry z 3) (carry z (Z - 3)) (carry z (Z - 4))
+    (carry z 4) (ha.2.2.1 3 fit) cBound aBound
+    (carry_bounded z Z ha.2.2.1 (Z - 4) (Nat.sub_le Z 4))
+    highStep lowStep (by simpa only [nine, third] using emitted)
+  exact ⟨cover, zy, hY, by omega, nine, scalar.1, scalar.2⟩
+
+end Direct196Nongrowth.FiveEightSixFourthPredecessor

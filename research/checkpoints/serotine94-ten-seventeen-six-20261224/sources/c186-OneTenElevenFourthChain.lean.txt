@@ -1,0 +1,411 @@
+import P196.Direct196Nongrowth.OneTenFourthColumn
+import P196.Direct196Nongrowth.ThirdElevenFourthTerminalCarry
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Refine the already fitted SAME x -> w -> v -> u -> q -> p fourth ports
+inside the retained p.third11 arm. Both complete immediate parents stay
+first. The proof uses the existing terminal refinement only at the SAME p.
+No new predecessor, y restriction, caller clock, product classification,
+census, resource option or original-orbit occurrence is introduced.
+-/
+namespace Direct196Nongrowth.OneTenElevenFourthChain
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open Direct196Nongrowth.OneTenFourthColumn
+open Direct196Nongrowth.FiveSixTwoOneTenActualHistory
+open Direct196Nongrowth.ThirdFourteenTerminalObstruction
+open Direct196Nongrowth.ThirdThirteenTerminalCarry
+open Direct196Nongrowth.ThirdElevenFourthTerminalCarry
+
+set_option autoImplicit false
+set_option Elab.async false
+
+structure OneTenElevenFourthContext
+    (x w v u q p : Nat → Nat) (X T S R Q V : Nat) : Prop where
+  earlier : OneTenFourthContext x w v u q p X T S R
+  fourth : OneTenFourthRows x w v u q p X T S R
+  incoming : ThirdThirteenIncomingContext q p Q V
+  qWidth : Q = R
+  uStay : carry u R = 0
+  uColumns : ∀ i, i < Q → nextColumns u R i = q i
+  previous : ThirdElevenFourthTerminalRefinement q p Q V
+
+private structure ChainArithmetic
+    (j w v u q p sx sw sv su sq b : Nat) : Prop where
+  jBound : j ≤ 18
+  sxBound : sx ≤ 1
+  swBound : sw ≤ 1
+  svBound : sv ≤ 1
+  suBound : su ≤ 1
+  sqBound : sq ≤ 1
+  bBound : b ≤ 1
+  wEmission : w = (j + 1) % 10 + (13 + (j + sx) / 10) % 10
+  wZero : (w + sw) / 10 = 0
+  vEmission : v + 10 * ((w + 1) / 10) = 2 * w + 1 + sw
+  vZero : (v + sv) / 10 = 0
+  uEmission : u = 2 * v + sv
+  uBound : u ≤ 18
+  uOne : (u + su) / 10 = 1
+  qEmission : q = u % 10 + (u + su) % 10
+  qHigh : b = (q + sq) / 10
+  pEmission : p = (q + 1) % 10 + (12 + b) % 10
+
+private theorem chain_ranges
+    (j w v u q p sx sw sv su sq b : Nat)
+    (h : ChainArithmetic j w v u q p sx sw sv su sq b) :
+    3 ≤ w ∧ 7 ≤ v ∧ 14 ≤ u ∧ 8 ≤ q ∧ q ≤ 17 ∧
+      q + 20 = 2 * u + su := by
+  have jBound := h.jBound
+  have sxBound := h.sxBound
+  have reflected : (j + sx) / 10 ≤ 1 := by omega
+  have wLower : 3 ≤ w := by
+    have emission := h.wEmission
+    omega
+  have wUpper : w ≤ 9 := by
+    have zero := h.wZero
+    omega
+  have vLower : 7 ≤ v := by
+    have emission := h.vEmission
+    have zero := h.wZero
+    by_cases atNine : w = 9
+    · have tailZero : sw = 0 := by omega
+      have lowOne : (w + 1) / 10 = 1 := by omega
+      omega
+    · have wEight : w ≤ 8 := by omega
+      have lowZero : (w + 1) / 10 = 0 := by omega
+      omega
+  have vUpper : v ≤ 9 := by
+    have zero := h.vZero
+    omega
+  have uLower : 14 ≤ u := by
+    have emission := h.uEmission
+    omega
+  have uUpper := h.uBound
+  have suBound := h.suBound
+  have qExact : q + 20 = 2 * u + su := by
+    have emission := h.qEmission
+    omega
+  exact ⟨wLower, vLower, uLower, by omega, by omega, qExact⟩
+
+private theorem chain_q_split
+    (j w v u q p sx sw sv su sq b : Nat)
+    (h : ChainArithmetic j w v u q p sx sw sv su sq b) :
+    (q = 8 ∧ b = 0 ∧ p = 11) ∨
+    (q = 9 ∧ b = sq ∧ p = 2 + b) ∨
+    (10 ≤ q ∧ b = 1 ∧ p + 6 = q) := by
+  have ranges := chain_ranges j w v u q p sx sw sv su sq b h
+  have qLower : 8 ≤ q := ranges.2.2.2.1
+  have qUpper : q ≤ 17 := ranges.2.2.2.2.1
+  have sqBound := h.sqBound
+  have bBound := h.bBound
+  have quotient := h.qHigh
+  have emission := h.pEmission
+  by_cases eight : q = 8
+  · have bZero : b = 0 := by omega
+    exact Or.inl ⟨eight, bZero, by omega⟩
+  · by_cases nine : q = 9
+    · have bTail : b = sq := by omega
+      exact Or.inr (Or.inl ⟨nine, bTail, by omega⟩)
+    · have qTen : 10 ≤ q := by omega
+      have bOne : b = 1 := by omega
+      exact Or.inr (Or.inr ⟨qTen, bOne, by omega⟩)
+
+private theorem chain_output_upper
+    (j w v u q p sx sw sv su sq b : Nat)
+    (h : ChainArithmetic j w v u q p sx sw sv su sq b) :
+    p ≤ 11 := by
+  have ranges := chain_ranges j w v u q p sx sw sv su sq b h
+  have upper : q ≤ 17 := ranges.2.2.2.2.1
+  rcases chain_q_split j w v u q p sx sw sv su sq b h with
+    eight | nine | other
+  · have value := eight.2.2
+    omega
+  · have bBound := h.bBound
+    have law := nine.2.2
+    omega
+  · have law := other.2.2
+    omega
+
+private theorem chain_zero_exact
+    (j w v u q p sx sw sv su sq b : Nat)
+    (h : ChainArithmetic j w v u q p sx sw sv su sq b)
+    (small : p = 2 ∨ p = 3) :
+    j = 9 ∧ sx = 0 ∧ (j + sx) / 10 = 0 ∧
+    w = 3 ∧ sw = 0 ∧ v = 7 ∧ sv = 0 ∧
+    u = 14 ∧ su = 1 ∧ q = 9 ∧ sq = b ∧ p = 2 + b := by
+  have ranges := chain_ranges j w v u q p sx sw sv su sq b h
+  have qNine : q = 9 := by
+    rcases chain_q_split j w v u q p sx sw sv su sq b h with
+      eight | nine | other
+    · have pEleven := eight.2.2
+      rcases small with two | three <;> omega
+    · exact nine.1
+    · have qTen := other.1
+      have law := other.2.2
+      rcases small with two | three <;> omega
+  have qLaw : q + 20 = 2 * u + su := ranges.2.2.2.2.2
+  have suBound := h.suBound
+  have uFourteen : u = 14 := by omega
+  have suOne : su = 1 := by omega
+  have uEmission := h.uEmission
+  have svBound := h.svBound
+  have vSeven : v = 7 := by omega
+  have svZero : sv = 0 := by omega
+  have wLower : 3 ≤ w := ranges.1
+  have wZero := h.wZero
+  have vEmission := h.vEmission
+  have swBound := h.swBound
+  have wThree : w = 3 := by omega
+  have swZero : sw = 0 := by omega
+  have jBound := h.jBound
+  have sxBound := h.sxBound
+  have reflected : (j + sx) / 10 ≤ 1 := by omega
+  have wEmission := h.wEmission
+  have lowZero : (j + 1) % 10 = 0 := by omega
+  have jNine : j = 9 := by omega
+  have sxZero : sx = 0 := by omega
+  have sqBound := h.sqBound
+  have bBound := h.bBound
+  have qHigh := h.qHigh
+  have pEmission := h.pEmission
+  have sqSame : sq = b := by omega
+  have pExact : p = 2 + b := by omega
+  exact ⟨jNine, sxZero, by omega, wThree, swZero, vSeven, svZero,
+    uFourteen, suOne, qNine, sqSame, pExact⟩
+
+private theorem chain_one_exact
+    (j w v u q p sx sw sv su sq b : Nat)
+    (h : ChainArithmetic j w v u q p sx sw sv su sq b)
+    (lower : 9 ≤ p) :
+    (b = 0 ∧ q = 8 ∧ p = 11) ∨
+    (b = 1 ∧ (q = 15 ∨ q = 16 ∨ q = 17) ∧ p + 6 = q) := by
+  have ranges := chain_ranges j w v u q p sx sw sv su sq b h
+  have upper : q ≤ 17 := ranges.2.2.2.2.1
+  rcases chain_q_split j w v u q p sx sw sv su sq b h with
+    eight | nine | other
+  · exact Or.inl ⟨eight.2.1, eight.1, eight.2.2⟩
+  · have bBound := h.bBound
+    have law := nine.2.2
+    omega
+  · have law := other.2.2
+    have qCases : q = 15 ∨ q = 16 ∨ q = 17 := by omega
+    exact Or.inr ⟨other.2.1, qCases, law⟩
+
+private theorem eleven_case
+    (z d c a r s : Nat)
+    (cases : OneTenFourthCases z d c a r s) (hs : s = 11) :
+    z = 13 ∧ d = 0 ∧ c = 0 ∧ a = 1 ∧ r = 12 := by
+  unfold OneTenFourthCases at cases
+  rcases cases with first | second | third | fourth | fifth
+  · obtain ⟨_z, _d, _c, _a, _r, last⟩ := first
+    omega
+  · obtain ⟨_z, _d, _c, _r, last⟩ := second
+    omega
+  · exact ⟨third.1, third.2.1, third.2.2.1,
+      third.2.2.2.1, third.2.2.2.2.1⟩
+  · obtain ⟨_z, _d, _c, _r, last⟩ := fourth
+    omega
+  · obtain ⟨_z, _d, _c, _a, _r, last⟩ := fifth
+    omega
+
+private theorem fitted_thirds
+    (x w v u q p : Nat → Nat) (X T S R Q V : Nat)
+    (h : OneTenElevenFourthContext x w v u q p X T S R Q V)
+    (pEleven : p 2 = 11) :
+    x 2 = 13 ∧ w 2 = 11 ∧ v 2 = 2 ∧ u 2 = 5 ∧ q 2 = 12 ∧
+    carry w (T - 3) = 0 ∧ carry v (S - 3) = 0 ∧
+    carry u (R - 3) = 1 := by
+  have keep := h.fourth
+  obtain ⟨old, _fitX, _fitT, _fitS, _fitR, _data, _condition,
+    cases, _qSet⟩ := keep
+  have selected := eleven_case (x 2) (carry w (T - 3))
+    (carry v (S - 3)) (carry u (R - 3)) (q 2) (p 2) cases pEleven
+  have xThird : x 2 = 13 := selected.1
+  have wZero : carry w (T - 3) = 0 := selected.2.1
+  have vZero : carry v (S - 3) = 0 := selected.2.2.1
+  have uOne : carry u (R - 3) = 1 := selected.2.2.2.1
+  have qThird : q 2 = 12 := selected.2.2.2.2
+  have wLink : w 2 + 2 = x 2 := old.2.2.2.2.2.1
+  have wThird : w 2 = 11 := by omega
+  have vLink : v 2 = 2 * (w 2 - 10) + carry w (T - 3) := old.1.2.1
+  have vThird : v 2 = 2 := by omega
+  have uLink : u 2 = 2 * v 2 + 1 + carry v (S - 3) :=
+    h.earlier.vRows.2.2.2.2.1
+  have uThird : u 2 = 5 := by omega
+  exact ⟨xThird, wThird, vThird, uThird, qThird, wZero, vZero, uOne⟩
+
+private theorem fitted_arithmetic
+    (x w v u q p : Nat → Nat) (X T S R Q V : Nat)
+    (h : OneTenElevenFourthContext x w v u q p X T S R Q V)
+    (thirds : x 2 = 13 ∧ w 2 = 11 ∧ v 2 = 2 ∧ u 2 = 5 ∧ q 2 = 12 ∧
+      carry w (T - 3) = 0 ∧ carry v (S - 3) = 0 ∧
+      carry u (R - 3) = 1) :
+    ChainArithmetic (x 3) (w 3) (v 3) (u 3) (q 3) (p 3)
+      (carry x (X - 4)) (carry w (T - 4)) (carry v (S - 4))
+      (carry u (R - 4)) (carry q (Q - 4)) (carry q (Q - 3)) ∧
+    carry x (X - 3) = (x 3 + carry x (X - 4)) / 10 := by
+  have keep := h.fourth
+  obtain ⟨_old, fitX, fitT, _fitS, fitR, data, _condition,
+    _cases, _qSet⟩ := keep
+  have xThird : x 2 = 13 := thirds.1
+  have uThird : u 2 = 5 := thirds.2.2.2.1
+  have qThird : q 2 = 12 := thirds.2.2.2.2.1
+  have wZero : carry w (T - 3) = 0 := thirds.2.2.2.2.2.1
+  have vZero : carry v (S - 3) = 0 := thirds.2.2.2.2.2.2.1
+  have uOne : carry u (R - 3) = 1 := thirds.2.2.2.2.2.2.2
+  have xFit : 3 < X := by omega
+  have tFit : 3 < T := by omega
+  have rFit : 3 < R := by omega
+  have qFit : 3 < Q := by have old := h.incoming.qFit; omega
+  have pFit : 3 < V := by have old := h.incoming.pFit; omega
+  have xAdmissible : Admissible X x := h.earlier.xCover.1.1
+  have uAdmissible : Admissible R u := h.earlier.uAdmissible
+  have qAdmissible : Admissible Q q := h.incoming.qAdmissible
+  have xMode : carry x X = 1 := h.earlier.xCover.1.2.2.2.2.2.2.1
+  have xLow : carry x 3 = 1 := h.earlier.xCover.2.2.1
+  have uLowTwo := carry_bounded u R uAdmissible.2.2.1 2 (by omega)
+  have uLow : carry u 3 = 0 := by
+    change (u 2 + carry u 2) / 10 = 0
+    rw [uThird]
+    omega
+  have qLowTwo := carry_bounded q Q qAdmissible.2.2.1 2 (by omega)
+  have qLow : carry q 3 = 1 := by
+    change (q 2 + carry q 2) / 10 = 1
+    rw [qThird]
+    omega
+  have ix : X - 1 - 3 = X - 4 := by omega
+  have iu : R - 1 - 3 = R - 4 := by omega
+  have iq : Q - 1 - 3 = Q - 4 := by omega
+  have dx : X - 1 - 2 = X - 3 := by omega
+  have dq : Q - 1 - 2 = Q - 3 := by omega
+  have xStep : carry x (X - 3) =
+      (x 3 + carry x (X - 4)) / 10 := by
+    simpa only [ix] using
+      (folded_carry_transition x X 3 xFit xAdmissible.2.2.2.1).2
+  have qStep : carry q (Q - 3) =
+      (q 3 + carry q (Q - 4)) / 10 := by
+    simpa only [iq] using
+      (folded_carry_transition q Q 3 qFit qAdmissible.2.2.2.1).2
+  have xDelay : extended x X (X - 3) =
+      (13 + carry x (X - 3)) % 10 := by
+    simpa only [Nat.reduceAdd, dx, xThird] using
+      folded_delay_update x X 2 (by omega) xAdmissible.2.2.2.1
+  have qDelay : extended q Q (Q - 3) =
+      (12 + carry q (Q - 3)) % 10 := by
+    simpa only [Nat.reduceAdd, dq, qThird] using
+      folded_delay_update q Q 2 (by omega) qAdmissible.2.2.2.1
+  have xEmission : w 3 =
+      (x 3 + 1) % 10 + (13 + carry x (X - 3)) % 10 := by
+    simpa only [xDelay, xLow, h.earlier.xColumns 3 tFit] using
+      folded_emission_overflow x X 3 xFit xMode
+  have uEmission : q 3 =
+      u 3 % 10 + (u 3 + carry u (R - 4)) % 10 := by
+    simpa only [iu, uLow, Nat.add_zero, h.uColumns 3 qFit] using
+      folded_emission_no_overflow u R 3 rFit
+        uAdmissible.2.2.2.1 h.uStay
+  have qEmission : p 3 =
+      (q 3 + 1) % 10 + (12 + carry q (Q - 3)) % 10 := by
+    simpa only [qDelay, qLow, h.incoming.qColumns 3 pFit] using
+      folded_emission_overflow q Q 3 qFit h.incoming.qGrow
+  have vAtMostNine : v 3 ≤ 9 := by
+    have step := data.vHighThree
+    omega
+  have vLowFour : carry v 4 = 0 := by
+    have step := data.vLowFour
+    omega
+  have vu : u 3 = 2 * v 3 + carry v (S - 4) := by
+    simpa only [vLowFour, vZero, Nat.zero_add, Nat.mul_zero,
+      Nat.add_zero] using data.vEmit
+  refine ⟨?_, xStep⟩
+  exact {
+    jBound := xAdmissible.2.2.1 3 xFit
+    sxBound := carry_bounded x X xAdmissible.2.2.1 (X - 4) (Nat.sub_le X 4)
+    swBound := data.wTailBound
+    svBound := data.vTailBound
+    suBound := data.uTailBound
+    sqBound := carry_bounded q Q qAdmissible.2.2.1 (Q - 4) (Nat.sub_le Q 4)
+    bBound := carry_bounded q Q qAdmissible.2.2.1 (Q - 3) (Nat.sub_le Q 3)
+    wEmission := by simpa only [xStep] using xEmission
+    wZero := data.wHighThree.symm.trans wZero
+    vEmission := by
+      simpa only [data.wLowFour, wZero, Nat.add_zero] using data.wEmit
+    vZero := data.vHighThree.symm.trans vZero
+    uEmission := vu
+    uBound := data.uUpper
+    uOne := data.uHighThree.symm.trans uOne
+    qEmission := uEmission
+    qHigh := qStep
+    pEmission := qEmission
+  }
+
+def ElevenFourthZeroPorts
+    (x w v u q p : Nat → Nat) (X T S R Q V : Nat) : Prop :=
+  carry p (V - 3) = 0 ∧
+  x 3 = 9 ∧ carry x (X - 4) = 0 ∧ carry x (X - 3) = 0 ∧
+  w 3 = 3 ∧ carry w (T - 4) = 0 ∧
+  v 3 = 7 ∧ carry v (S - 4) = 0 ∧
+  u 3 = 14 ∧ carry u (R - 4) = 1 ∧ q 3 = 9 ∧
+  carry q (Q - 4) = carry q (Q - 3) ∧
+  p 3 = 2 + carry q (Q - 3)
+
+def ElevenFourthOnePorts
+    (q p : Nat → Nat) (Q V : Nat) : Prop :=
+  carry p (V - 3) = 1 ∧ 9 ≤ p 3 ∧ p 3 ≤ 11 ∧
+  ((carry q (Q - 3) = 0 ∧ q 3 = 8 ∧ p 3 = 11) ∨
+   (carry q (Q - 3) = 1 ∧
+     (q 3 = 15 ∨ q 3 = 16 ∨ q 3 = 17) ∧ p 3 + 6 = q 3))
+
+def OneTenElevenFourthChainRows
+    (x w v u q p : Nat → Nat) (X T S R Q V : Nat) : Prop :=
+  OneTenFourthRows x w v u q p X T S R ∧
+  ThirdElevenFourthTerminalRefinement q p Q V ∧
+  (p 2 = 11 →
+    (x 2 = 13 ∧ w 2 = 11 ∧ v 2 = 2 ∧ u 2 = 5 ∧ q 2 = 12 ∧
+      carry w (T - 3) = 0 ∧ carry v (S - 3) = 0 ∧
+      carry u (R - 3) = 1) ∧
+    3 ≤ w 3 ∧ 7 ≤ v 3 ∧ 14 ≤ u 3 ∧
+    8 ≤ q 3 ∧ q 3 ≤ 17 ∧ p 3 ≤ 11 ∧
+    (ElevenFourthZeroPorts x w v u q p X T S R Q V ∨
+      ElevenFourthOnePorts q p Q V))
+
+theorem one_ten_eleven_fourth_chain
+    (x w v u q p : Nat → Nat) (X T S R Q V : Nat)
+    (h : OneTenElevenFourthContext x w v u q p X T S R Q V) :
+    OneTenElevenFourthChainRows x w v u q p X T S R Q V := by
+  refine ⟨h.fourth, h.previous, ?_⟩
+  intro pEleven
+  have thirds := fitted_thirds x w v u q p X T S R Q V h pEleven
+  obtain ⟨arithmetic, xStep⟩ :=
+    fitted_arithmetic x w v u q p X T S R Q V h thirds
+  have ranges := chain_ranges
+    (x 3) (w 3) (v 3) (u 3) (q 3) (p 3)
+    (carry x (X - 4)) (carry w (T - 4)) (carry v (S - 4))
+    (carry u (R - 4)) (carry q (Q - 4)) (carry q (Q - 3)) arithmetic
+  have upper := chain_output_upper
+    (x 3) (w 3) (v 3) (u 3) (q 3) (p 3)
+    (carry x (X - 4)) (carry w (T - 4)) (carry v (S - 4))
+    (carry u (R - 4)) (carry q (Q - 4)) (carry q (Q - 3)) arithmetic
+  refine ⟨thirds, ranges.1, ranges.2.1, ranges.2.2.1,
+    ranges.2.2.2.1, ranges.2.2.2.2.1, upper, ?_⟩
+  obtain ⟨hRow, gRow, eRow, U0, W0, L0, terminal⟩ := h.previous.1.1
+  have pRows := h.previous.2.2 hRow gRow eRow U0 W0 L0 terminal pEleven
+  rcases pRows.2.2.2 with zero | one
+  · have exactZero := chain_zero_exact
+      (x 3) (w 3) (v 3) (u 3) (q 3) (p 3)
+      (carry x (X - 4)) (carry w (T - 4)) (carry v (S - 4))
+      (carry u (R - 4)) (carry q (Q - 4)) (carry q (Q - 3))
+      arithmetic zero.2.1
+    obtain ⟨xNine, xTailZero, xBackZero, wThree, wTailZero,
+      vSeven, vTailZero, uFourteen, uTailOne, qNine, qTail, pExact⟩ := exactZero
+    exact Or.inl ⟨zero.1, xNine, xTailZero, xStep.trans xBackZero,
+      wThree, wTailZero, vSeven, vTailZero, uFourteen, uTailOne,
+      qNine, qTail, pExact⟩
+  · have exactOne := chain_one_exact
+      (x 3) (w 3) (v 3) (u 3) (q 3) (p 3)
+      (carry x (X - 4)) (carry w (T - 4)) (carry v (S - 4))
+      (carry u (R - 4)) (carry q (Q - 4)) (carry q (Q - 3))
+      arithmetic one.2.1
+    exact Or.inr ⟨one.1, one.2.1, upper, exactOne⟩
+
+end Direct196Nongrowth.OneTenElevenFourthChain

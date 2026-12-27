@@ -1,0 +1,11 @@
+# SAME y-to-x fourth-column restriction
+
+Status: SOURCE_ONLY_NOT_RUN; outside immutable native27 candidate f4322d1da0e278952f25ee429b96abf85803bf32.
+
+This endpoint consumes the exact retained TenSevenSixteenLateCover and TenSevenActualRows on the same y,x,Y,X, the same complete y-to-x column map, the already retained X>=4, and the bounded chain consequences x(2)=13 and x(3)=9. It preserves the entire old rows as its first conjunct. It introduces no original-history caller premise, clock, predecessor or terminal-product assumption. An actual-history attachment is still a separate pending obligation.
+
+For the nongrowing alternative, the old rows give y=[5,8,6], X=Y and x(2)=12+carry y(Y-3). Consequently the reflected third carry is1, low carry3 is0, and Y>=4. Write N=y(3), c=carry y(Y-4), d=carry y4. The exact fitted no-overflow column identity and carry transition give d=N/10 and 9+10(d+1)=2N+c, with N<=18,c<=1. Splitting N<=9 versus N>=10 gives respectively (N,c,d)=(9,1,0) or(14,1,1). The public result retains both values and fixes the reflected fourth carry to1.
+
+For the growing alternative, the exact old third map yields y(2)=5+9*carry y3. Its head is9. If Y=3, admissible symmetry forces y(0)=y(2), contradicting this equation; hence Y>=4 before use of the fourth map. Let N=y(3), c=carry y3, a=carry y(Y-3), d=carry y(Y-4), and l=carry y4. The fitted carry transitions and growing delayed emission give a=(N+d)/10, l=(N+c)/10, and 9=(N+c)%10+(5+9c+a)%10. With N<=18 and c,a,d<=1, the four symbolic c/a alternatives give N=4+9a and l=a. Thus the growing fourth column is4 or13, with its low-fourth carry equal to its reflected-third carry. The reflected fourth carry remains free.
+
+The two private scalar proofs use only natural-number arithmetic and existing public folded identities. There is no finite-word census, orbit computation, private-name access, new option, custom axiom, sorry, admit or native_decide. All ten explicit public inputs occur in the audit in declaration order. The new generic result awaits independent source review and authentic compile/replay/imported audit; the actual-history attachment must derive x(2)=13,x(3)=9 from BP's same-chain result without strengthening the full5/full8 callers.
