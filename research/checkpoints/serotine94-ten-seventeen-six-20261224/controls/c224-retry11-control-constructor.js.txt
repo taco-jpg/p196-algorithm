@@ -1,0 +1,116 @@
+(function () {
+  "use strict";
+  const exact=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const canonical=value=>JSON.stringify(value,null,2)+"\n";
+  function need(ok,label){if(!ok)throw new Error(label);}
+  function unique(text,span,label){
+    need(typeof span==="string"&&span.length>0,label+": empty span");
+    const i=text.indexOf(span);
+    need(i>=0&&text.indexOf(span,i+span.length)<0,label+": span is not unique");
+    return i;
+  }
+  function apply(text,operations){
+    for(const op of operations){
+      const i=unique(text,op.before,op.name);
+      text=text.slice(0,i)+op.after+text.slice(i+op.before.length);
+    }
+    return text;
+  }
+  function inverse(operations){
+    return operations.slice().reverse().map(op=>({name:op.name,before:op.after,after:op.before}));
+  }
+  function outside(text,operations,side){
+    const cuts=operations.map(op=>({i:unique(text,op[side],op.name+" "+side),n:op[side].length}))
+      .sort((a,b)=>a.i-b.i);
+    for(let j=1;j<cuts.length;j++)need(cuts[j-1].i+cuts[j-1].n<=cuts[j].i,"overlapping spans");
+    let result="",last=0;
+    for(const cut of cuts){result+=text.slice(last,cut.i);last=cut.i+cut.n;}
+    return result+text.slice(last);
+  }
+  function replaceJson(record,operations){
+    const out=JSON.parse(JSON.stringify(record));
+    for(const op of operations){
+      need(Object.prototype.hasOwnProperty.call(out,op.key)&&exact(out[op.key],op.before),"JSON preimage "+op.key);
+      out[op.key]=JSON.parse(JSON.stringify(op.after));
+    }
+    return out;
+  }
+  function build(spec){
+    const base=spec.baseline,t=spec.targets,n=spec.new_original;
+    const names=t.map(x=>x.module),ep=t.flatMap(x=>x.endpoints);
+    need(names.length===11&&ep.length===18&&spec.explicit_inputs===186,"exact retry11 scope");
+    need(names[0]==="P196.Direct196Nongrowth.FiveLargeFourthIncoming","failed repair first");
+    need(t[0].source.blob==="475585c34301c127dce1408aa29e3c51264d58bd","exact independently reviewed repair");
+    need(n.names.length===3&&n.targets.length===3&&n.completed_endpoints===4&&n.completed_explicit_inputs===32,"original three full32");
+    need(n.run_id===52180574364&&n.job_id===161356788120&&n.attempt===1&&n.source_commit==="41dba0e6e12c5cdbdab7999d5d45bf565b64f37e"&&n.evidence_commit==="1f2ef297ce8ead163df2222607a101f30e6b27c6","exact original status-R3");
+    need(n.archive.part_count===12&&n.unattempted_modules.length===10&&n.failed_module===names[0],"measured failure suffix");
+    need(n.intake_id===n.archive.id&&n.intake_id==="repair14-status-r3-original-partial-three","exact original context");
+    need(!names.some(x=>n.names.includes(x))&&new Set(names).size===11&&new Set(ep).size===18,"no accepted reproof");
+    need(spec.original_context_helper.startsWith("def retry11_original_closure_binding():\n")&&spec.original_context_helper.includes("repair14_original_closure_binding(basis)"),"whole229 helper");
+    need(exact(base.targets.slice(0,3).map(x=>x.module),n.names)&&exact(base.targets.slice(4),t.slice(1)),"exact three promotions and ten suffix records");
+    need(exact(base.targets[3].audit,t[0].audit)&&exact(base.targets[3].imports,t[0].imports)&&exact(base.targets[3].endpoints,t[0].endpoints),"first repair preserves public interfaces");
+    const runnerOps=[],add=(name,before,after)=>{need(before!==after,name+": no-op");unique(base.runner,before,name);runnerOps.push({name,before,after});};
+    const line=prefix=>{const rows=base.runner.split("\n").filter(x=>x.startsWith(prefix));need(rows.length===1,"one line "+prefix);return rows[0]+"\n";};
+    add("scope_docstring",base.runner.match(/^"""[^\n]*"""$/m)[0],'"""11-module/18-endpoint gate; restore166 legacy,62 RAW and one full canonical-report original without proof reruns."""');
+    add("ordered_TARGETS",base.runner.match(/^TARGETS=.*$/m)[0],"TARGETS="+JSON.stringify(names));
+    add("historical226_helper_explicit_parameter","def repair14_original_closure_binding():\n","def repair14_original_closure_binding(DEPS):\n");
+    add("new229_preservation_wrapper","def preflight():\n",spec.original_context_helper+"\ndef preflight():\n");
+    add("preflight_endpoint_count",'    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==22\n','    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==18\n');
+    const reports=base.runner.split("\n").filter(x=>x.startsWith('    assert DEPS["reports"]==')&&x.includes('len(DEPS["raw_intakes"])==20,'));need(reports.length===1,"one whole report line");
+    const oldReports=reports[0]+"\n";
+    add("preflight21_intakes",oldReports,oldReports.replace('len(DEPS["raw_intakes"])==20,','len(DEPS["raw_intakes"])==21,').replace("all20 whole","all21 whole"));
+    add("preflight229_originals",'    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==226 and not set(TARGETS)&set(modules)\n','    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==229 and not set(TARGETS)&set(modules)\n');
+    add("preflight_RAW62",'    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==59\n','    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==62\n');
+    add("preflight_receipt18",'      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":22,"canonical_active_tree_changed":False,\n','      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":18,"canonical_active_tree_changed":False,\n');
+    add("original_view_archives32",'    assert len({row["id"] for row in DEPS["archives"]})==len(DEPS["archives"])==31\n','    assert len({row["id"] for row in DEPS["archives"]})==len(DEPS["archives"])==32\n');
+    const raw=line('    assert len(raw_rows)==59 and set(raw_rows)==');need(raw.includes("+current15_names)"),"existing full59 union");
+    add("original_view_RAW62_union",raw,'    statusr3_names='+JSON.stringify(n.names)+'\n'+raw.replace("==59","==62").replace("+current15_names)","+current15_names+statusr3_names)"));
+    add("original_view_intakes21",'    assert len(DEPS["raw_intakes"])==20 and len({row["id"] for row in DEPS["raw_intakes"]})==20\n','    assert len(DEPS["raw_intakes"])==21 and len({row["id"] for row in DEPS["raw_intakes"]})==21\n');
+    let block=Function("n",spec.original_block_template+"\nreturn originalBlock;")(n);
+    const blockOps=[];
+    function bchange(name,before,after,all=false){const count=block.split(before).length-1;need(count>0&&(all||count===1),"block span "+name);blockOps.push({name,before,after,count});block=all?block.split(before).join(after):block.replace(before,after);}
+    bchange("statusr3_variable_prefix","priority14","statusr3",true);
+    bchange("three_full32_originals",'len(statusr3_targets)==10 and sum(len(target["endpoints"]) for target in statusr3_targets)==15','len(statusr3_targets)==3 and sum(len(target["endpoints"]) for target in statusr3_targets)==4');
+    bchange("twentyfirst_original_context",'DEPS["raw_intakes"][18]','DEPS["raw_intakes"][20]');
+    bchange("partial_three_label","partial10 publication","partial3 publication");
+    bchange("distinct_from_prior14_and15",'next67["source_commit"]}', 'next67["source_commit"],priority14["source_commit"],current15["source_commit"]}');
+    bchange("ten_unattempted",'len(set(statusr3_unattempted_modules))==3','len(set(statusr3_unattempted_modules))==10');
+    bchange("twelve_original_archive_parts",'len(statusr3["archive"]["parts"])==11','len(statusr3["archive"]["parts"])==12');
+    const union=line('    assert {row["raw_provenance"]["intake_id"] for row in raw_rows.values()}==');need(union.endsWith('}\n'),"whole20 union");
+    add("new_original_three_context",union,block+union.slice(0,-2)+',statusr3_pin["id"]}\n');
+    add("complete229_binding_call",'    repair14_original_closure_binding()\n','    retry11_original_closure_binding()\n');
+    const oldSaved='      "current_original_context_binding":"repair14-original-one-context-binding.json",\n'+
+      '      "current_legacy_modules":166,"current_raw_modules":59,"current_canonical_modules":1,"legacy_manifest_files_are_not_current_controls":True,\n';
+    const newSaved='      "historical_original_context_binding226":"repair14-original-one-context-binding.json",\n'+
+      '      "statusr3_original_target_modules":statusr3_names,"statusr3_original_intake":statusr3_pin,\n'+
+      '      "statusr3_original_source_commit":statusr3["source_commit"],"statusr3_original_global_acceptance":None,\n'+
+      '      "statusr3_original_failed_module":statusr3_failed_module,"statusr3_original_failed_stage":"strict_compile",\n'+
+      '      "statusr3_original_failure_kind":"omega_arithmetic_goal","statusr3_original_failure_lines":[116,119],"statusr3_original_failure_columns":[8,8],\n'+
+      '      "statusr3_original_unattempted_modules":statusr3_unattempted_modules,\n'+
+      '      "statusr3_original_completed_modules":3,"statusr3_original_completed_endpoints":4,"statusr3_original_completed_explicit_inputs":32,\n'+
+      '      "current_original_context_binding":"retry11-original-three-context-binding.json",\n'+
+      '      "current_legacy_modules":166,"current_raw_modules":62,"current_canonical_modules":1,"legacy_manifest_files_are_not_current_controls":True,\n';
+    add("saved_current_original_scope",oldSaved,newSaved);
+    add("accepted_endpoint18",'    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==22\n','    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==18\n');
+    add("global_endpoint18",'      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":22,\n','      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":18,\n');
+    add("global_stage11_18",'      "fresh_target_compilations":14,"fresh_target_official_replays":14,"explicit_imported_type_audits":22,\n','      "fresh_target_compilations":11,"fresh_target_official_replays":11,"explicit_imported_type_audits":18,\n');
+    add("global_audit11_18",'      "fresh_target_imported_audit_processes":14,"explicit_imported_type_examples":22,\n','      "fresh_target_imported_audit_processes":11,"explicit_imported_type_examples":18,\n');
+    const runner=apply(base.runner,runnerOps);need(apply(runner,inverse(runnerOps))===base.runner,"whole runner inverse");need(outside(base.runner,runnerOps,"before")===outside(runner,runnerOps,"after"),"runner outside");
+    const registryOps=[],reg=JSON.parse(base.registry),replacement={schema:spec.registry_schema,roots:names,modules:names,endpoints:ep,endpoint_modules:Object.fromEntries(t.flatMap(x=>x.endpoints.map(e=>[e,x.module])))};
+    const field=(k,v)=>'  "'+k+'": '+JSON.stringify(v,null,2).split("\n").map((s,i)=>i?"  "+s:s).join("\n")+',';
+    for(const key of Object.keys(replacement)){const before=field(key,reg[key]),after=field(key,replacement[key]);unique(base.registry,before,key);registryOps.push({name:"registry_"+key,before,after});}
+    const registry=apply(base.registry,registryOps);need(apply(registry,inverse(registryOps))===base.registry,"registry inverse");
+    const wfOps=[],wadd=(name,before,after)=>{unique(base.workflow,before,name);wfOps.push({name,before,after});};
+    const watches=rows=>rows.flatMap(x=>[x.source.path,x.audit.path]).map(p=>"      - '"+p+"'\n").join("");
+    wadd("workflow_title","name: P196 R94 repair14 modules 22 endpoints\n","name: P196 R94 retry11 modules 18 endpoints\n");
+    wadd("ordered_source_audit_watches",watches(base.targets),watches(t));
+    wadd("current_placeholder","__P196_REPAIR14_MANIFEST_SHA256__",spec.workflow_placeholder);
+    wadd("preflight_label","      - name: Validate 14 targets and unchanged active source tree\n","      - name: Validate 11 targets and unchanged active source tree\n");
+    wadd("native_label","      - name: Compile replay and audit 22 endpoints from 14 modules\n","      - name: Compile replay and audit 18 endpoints from 11 modules\n");
+    wadd("artifact_label","          name: p196-serotine94-c216-repair14-targets-","          name: "+spec.artifact_label+"-");
+    wadd("terminal_count",'          assert acceptance["endpoint_count"]==22 and acceptance["canonical_verifier_invoked"] is False\n','          assert acceptance["endpoint_count"]==18 and acceptance["canonical_verifier_invoked"] is False\n');
+    const workflowTemplate=apply(base.workflow,wfOps);need(apply(workflowTemplate,inverse(wfOps))===base.workflow,"whole workflow inverse");need(outside(base.workflow,wfOps,"before")===outside(workflowTemplate,wfOps,"after"),"workflow outside");need(workflowTemplate.split(spec.workflow_placeholder).length===2,"one placeholder");
+    return {runner,registry,workflowTemplate,runnerOperations:runnerOps,registryOperations:registryOps,workflowOperations:wfOps,runnerOutside:outside(base.runner,runnerOps,"before"),registryOutside:outside(base.registry,registryOps,"before"),workflowOutside:outside(base.workflow,wfOps,"before"),orderedTargetModules:names,orderedEndpoints:ep,orderedWatches:t.flatMap(x=>[x.source.path,x.audit.path]),newOriginalValidationBlock:block,originalBlockTransformations:blockOps};
+  }
+  return {build,apply,inverse,outside,canonical};
+})()

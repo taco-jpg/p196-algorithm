@@ -1,0 +1,23 @@
+function buildRetry11Manifest(input,U){
+ const old=JSON.parse(input.previous_manifest_text),next=JSON.parse(input.previous_manifest_text),clone=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>U.canonical(a)===U.canonical(b),fieldOperations=[];
+ function read(root,path){for(const k of path)root=root[k];return root;}
+ for(const change of input.field_changes){const before=read(next,change.path);let p=next;for(const k of change.path.slice(0,-1))p=p[k];p[change.path.at(-1)]=clone(change.after);fieldOperations.push({op:before===undefined?"add":"replace",path:change.path,before:before===undefined?null:before,after:clone(change.after)});}
+ const expected=old.targets.filter(t=>!input.accepted_original_modules.includes(t.module));expected[0].source=clone(input.selected_repair_source);
+ if(!same(next.targets,expected)||next.targets.length!==11)throw Error("retry11 exact source selection");
+ const allowedCounts={native_targets:11,official_target_replays:11,explicit_imported_type_examples:18,accepted_dependency_modules:229,selected_dependency_modules:229,full_explicit_audit_arguments:186,theorem_endpoints:18,fresh_target_imported_audit_processes:11};
+ for(const[k,v]of Object.entries(old.execution)){if(!same(next.execution[k],k in allowedCounts?allowedCounts[k]:v))throw Error("execution conservation "+k);}
+ if(!same(next.pending_later_targets,old.pending_later_targets)||!same(next.runtime,old.runtime)||!same(next.policy,old.policy)||!same(next.source_parser,old.source_parser)||next.base_commit!==old.base_commit||next.finite_branch!==old.finite_branch)throw Error("protected manifest field changed");
+ const files=new Map(input.base_bindings.map(p=>[p.path,clone(p)]));
+ for(const override of input.live_overrides){const oldBinding=files.get(override.path);if(!oldBinding||oldBinding.blob!==override.expected_previous_blob)throw Error("live override baseline "+override.path);files.set(override.path,{...clone(override.selected),path:override.path});}
+ for(const p of input.new_artifacts){const oldPin=files.get(p.path);if(oldPin&&!same(oldPin,p))throw Error("conflicting artifact "+p.path);files.set(p.path,clone(p));}
+ if(input.cycle_paths.length!==5||new Set(input.cycle_paths).size!==5)throw Error("five cycle exclusions required");
+ for(const p of input.cycle_paths)files.delete(p);
+ next.files=[...files.values()].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ const oldFiles=new Map(old.files.map(p=>[p.path,p])),newFiles=new Map(next.files.map(p=>[p.path,p])),fileOperations=[];
+ for(const path of [...new Set([...oldFiles.keys(),...newFiles.keys()])].sort()){const before=oldFiles.get(path)||null,after=newFiles.get(path)||null;if(!same(before,after))fileOperations.push({op:before===null?"add":after===null?"remove":"replace",path,before,after});}
+ const reverse=clone(next);
+ for(const op of [...fieldOperations].reverse()){let p=reverse;for(const k of op.path.slice(0,-1))p=p[k];if(op.op==="add")delete p[op.path.at(-1)];else p[op.path.at(-1)]=clone(op.before);}
+ const oldMap=new Map(reverse.files.map(p=>[p.path,p]));for(const op of [...fileOperations].reverse()){if(op.before===null)oldMap.delete(op.path);else oldMap.set(op.path,op.before);}reverse.files=old.files.map(p=>oldMap.get(p.path));
+ if(U.canonical(reverse)!==input.previous_manifest_text)throw Error("complete manifest inverse failed");
+ return {manifest:next,field_operations:fieldOperations,file_operations:fileOperations,whole_previous_manifest_inverse_exact:true,cycle_paths:input.cycle_paths,checks:{exact11_targets:true,exact18_endpoints:true,exact186_inputs:true,exact229_restore_only_originals:true,pending65_literal:true,runtime_literal:true,policy_literal:true,parser_literal:true,actual_caps_literal:true}};
+}

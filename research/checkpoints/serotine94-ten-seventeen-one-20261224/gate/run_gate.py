@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""14-module/22-endpoint gate; restore166 legacy,59 RAW and one full canonical-report original without proof reruns."""
+"""11-module/18-endpoint gate; restore166 legacy,62 RAW and one full canonical-report original without proof reruns."""
 import argparse, hashlib, importlib.util, io, json, os, pathlib, re, resource, shutil, signal, stat, subprocess, tarfile, time, zipfile
 ROOT=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
 HERE=pathlib.Path(__file__).resolve().parent
@@ -11,7 +11,7 @@ AUDITS=WORK/"audits"
 OUT.mkdir(parents=True,exist_ok=True)
 MANIFEST=json.loads((HERE/"gate_manifest.json").read_text())
 DEPS=json.loads((HERE/"dependency-carriers.json").read_text())
-TARGETS=["P196.Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming","P196.Direct196Nongrowth.NineNineElevenOldestFiveIncomingActual","P196.Direct196Nongrowth.NineNineElevenEarlierFiveMiddleNine","P196.Direct196Nongrowth.FiveLargeFourthIncoming","P196.Direct196Nongrowth.FiveLargeFourthThreeStepObstruction","P196.Direct196Nongrowth.NineNineElevenNoMiddleFourActual","P196.Direct196Nongrowth.NineNineElevenEarlierFiveMiddleThree","P196.Direct196Nongrowth.FiveTwelveTenFourthEighteenObstruction","P196.Direct196Nongrowth.NineNineElevenMiddleThreeOlderRefinement","P196.Direct196Nongrowth.FiveLargeThreeStepGrowth","P196.Direct196Nongrowth.NineNineElevenMiddleNineOlderRefinement","P196.Direct196Nongrowth.NineNineElevenActualOlderReducedBranches","P196.Direct196Nongrowth.FiveRemainingFourthIncoming","P196.Direct196Nongrowth.FiveTwelveTenThirteenGrowing"]
+TARGETS=["P196.Direct196Nongrowth.FiveLargeFourthIncoming","P196.Direct196Nongrowth.FiveLargeFourthThreeStepObstruction","P196.Direct196Nongrowth.NineNineElevenNoMiddleFourActual","P196.Direct196Nongrowth.NineNineElevenEarlierFiveMiddleThree","P196.Direct196Nongrowth.FiveTwelveTenFourthEighteenObstruction","P196.Direct196Nongrowth.NineNineElevenMiddleThreeOlderRefinement","P196.Direct196Nongrowth.FiveLargeThreeStepGrowth","P196.Direct196Nongrowth.NineNineElevenMiddleNineOlderRefinement","P196.Direct196Nongrowth.NineNineElevenActualOlderReducedBranches","P196.Direct196Nongrowth.FiveRemainingFourthIncoming","P196.Direct196Nongrowth.FiveTwelveTenThirteenGrowing"]
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 TOOLCHAIN="leanprover/lean4:v4.19.0"
 CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
@@ -437,7 +437,7 @@ def next15_original_closure_binding(DEPS):
     save("next15-original-ten-context-binding.json", binding)
     return binding
 
-def repair14_original_closure_binding():
+def repair14_original_closure_binding(DEPS):
     expected = {"basis_ready":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c213-next15-selected-READY-runtime-precision-R1.json","blob":"47c844e2440f9bda476dd54d59a312a00753f51b","bytes":6719871,"sha256":"fbd6dad53c58d22a400f1426461b801592e9d004e2e85f7896d860c1ceed3efc"},"provider":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/providers/c215-next15-original-partial-one.json","blob":"765b4983c7eb7325a9b65555e31838ffce7659d6","bytes":44887,"sha256":"679675646b3ceb655e8cf156b9772d6690a955167eeccd552c0f3273a6620bed"},"provider_peer":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c215-next15-original-partial-one-independent56.json","blob":"cc6d8ab8393fda71d1ab34b6c8bfd71afc3c9c00","bytes":2056369,"sha256":"36db995ef1a1b56210cbfa10fe0e17d716ebc1f93974b06ff6083477bdeaa09c"},"root_intake":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/intakes/c215-next15-original-partial-one-root38.json","blob":"931100030696af2ebd9f96412c6a9f1f2fc9c927","bytes":486774,"sha256":"140b1a8b176d9312b6808a33257571d869a65c008f1e76fb22c89982c5f3626f"},"root_admission":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/intakes/c215-next15-exact-one-root-admission327.json","blob":"5c40535ef2f0a438de72f449ecd7e506ab9ff9ba","bytes":53407,"sha256":"07c63afc622625fa11af3625dc260b692f626ed1e4147e95ea695a89542e2a14"}}
     assert DEPS["current_original_extension"] == expected
     files = {row["path"]: row for row in MANIFEST["files"]}
@@ -522,6 +522,117 @@ def repair14_original_closure_binding():
     save("repair14-original-one-context-binding.json", binding)
     return binding
 
+def retry11_original_closure_binding():
+    expected = {"basis_ready":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c223-repair14-exact-original-status-READY-R3.json","blob":"8bfbd3a5c975eff16ed7ad1f2071fcc050dab2b8","bytes":6864398,"sha256":"e3141e193c21605b60a42540f707eb02f93a3ca748eea22e059855fd24f497a3"},"provider":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/providers/c224-status-R3-original-partial-three.json","blob":"5a9be6395adbfce1fdf5696dbdad6fe161ec4d67","bytes":88748,"sha256":"ff44974ca54c735253107e475c1854030c8a47464cbe9c0bf2b8a16b299dc8e6"},"independent_intake":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/intakes/c224-status-R3-original-three-independent46.json","blob":"b783d9af49ba19c2f28d6444c120a40027fdb666","bytes":819068,"sha256":"1610fcbc0168e90454bdb2608e3e1701e018558a55f9cc58f2dcc483dd8f747e"},"root_admission":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/native/c223-status-R3-three-admissions-fourth-failure-root22.json","blob":"a8af7e04e7e6473b12413884f53158c79b4a3816","bytes":361538,"sha256":"f6aa66c6f053aeb4c3cb89507b4372e53851712e4b539499b64176e64b6472b4"},"prior_admission327":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/intakes/c215-next15-exact-one-root-admission327.json","blob":"5c40535ef2f0a438de72f449ecd7e506ab9ff9ba","bytes":53407,"sha256":"07c63afc622625fa11af3625dc260b692f626ed1e4147e95ea695a89542e2a14"},"pool_unit_admission326":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/intakes/c213-priority14-exact-ten-root-admission326.json","blob":"0517352f9e3a6d604eb99cfd81a45882b17379d4","bytes":264084,"sha256":"a9d9f4d7236e6c0f7ddd9f648cca204d02247a8b181e4a08bb5cbca126ecdac7"}}
+    assert DEPS["current_original_extension"] == expected
+    files = {row["path"]: row for row in MANIFEST["files"]}
+    assert len(files) == len(MANIFEST["files"])
+    def exact_json(pin, label):
+        assert pin["path"] in files
+        assert all(files[pin["path"]][key] == pin[key] for key in ["blob", "bytes", "sha256"])
+        path = ROOT / relative(pin["path"])
+        assert path.is_file() and not path.is_symlink(), pin["path"]
+        data = path.read_bytes()
+        match(data, pin, label)
+        return json.loads(data)
+    basis = exact_json(expected["basis_ready"], "whole executed status-R3 original226 basis")
+    provider = exact_json(expected["provider"], "original status-R3 three-module provider")
+    intake = exact_json(expected["independent_intake"], "independent original-three complete intake46")
+    admission = exact_json(expected["root_admission"], "root original-three admission22")
+    prior = exact_json(expected["prior_admission327"], "prior exact-one module admission327")
+    unit = exact_json(expected["pool_unit_admission326"], "prior ten-module fifteen-endpoint admission326")
+    assert intake["all_checks_pass"] is True and admission["all_checks_pass"] is True
+    assert prior["all_checks_pass"] is True and unit["all_checks_pass"] is True
+    assert unit["decision"]["previous_admitted_total"] == 316 and unit["decision"]["additions"] == 10
+    assert unit["decision"]["accepted_endpoints"] == 15 and unit["decision"]["new_admitted_total"] == 326
+    assert prior["decision"]["previous_admitted_total"] == 326 and prior["decision"]["additions"] == 1 and prior["decision"]["new_admitted_total"] == 327
+    assert basis["original_current_accepted_total"] == 327
+    expected_names = ["P196.Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming","P196.Direct196Nongrowth.NineNineElevenOldestFiveIncomingActual","P196.Direct196Nongrowth.NineNineElevenEarlierFiveMiddleNine"]
+    assert admission["status"] == "THREE_MODULES_FOUR_ENDPOINTS_ACCEPTED_FOURTH_COMPILE_FAILED_TEN_UNATTEMPTED"
+    assert admission["accepted_module_delta"] == 3 and admission["accepted_endpoint_delta"] == 4
+    assert [row["module"] for row in admission["accepted"]] == expected_names
+    assert sum(len(row["endpoints"]) for row in admission["accepted"]) == 4
+    assert provider["independent_original_intake"] == expected["independent_intake"]
+    assert provider["root_intake"] is None
+    assert provider["validation"]["root_admission"] is None
+    assert provider["validation"]["pool_unit"] == "original module admissions; public endpoints are tracked separately"
+    assert intake["executed_inputs"]["READY"] == expected["basis_ready"]
+    assert intake["source_commit"] == admission["candidate"] == "41dba0e6e12c5cdbdab7999d5d45bf565b64f37e"
+    assert intake["evidence_commit"] == admission["evidence_commit"]["sha"] == "1f2ef297ce8ead163df2222607a101f30e6b27c6"
+    assert int(intake["run_id"]) == 52180574364 and int(intake["job_id"]) == 161356788120 and int(intake["attempt"]) == 1
+    assert intake["scope"]["completed_modules"] == 3 and intake["scope"]["completed_endpoints"] == 4 and intake["scope"]["completed_explicit_inputs"] == 32
+    assert intake["scope"]["strict_successful_stages"] == 9 and intake["scope"]["prior_originals"] == 226
+    assert intake["scope"]["selected_modules"] == 14 and intake["scope"]["selected_endpoints"] == 22 and intake["scope"]["selected_inputs"] == 218
+    assert intake["global_acceptance"] is None and intake["findings"] == []
+    assert intake["original_endpoint"]["state"] == "CLOSED1" and intake["original_endpoint"]["root_original_acquisitions"] == 1 and intake["original_endpoint"]["reviewer_original_acquisitions"] == 0
+    assert admission["original_endpoint_acquisitions"] == 1 and admission["opaque_bytes_requested"] == 0
+    assert admission["complete_publication"] == intake["complete_publication"]
+    assert admission["publication"] == intake["publication"] == {"blob":"594a3ff11f0d2fe788f41f30485747cdc47ebaef","bytes":30257,"sha256":"35d2cf8bb636e25c24543fcf792d15e88af5d9fef30629f202f116ee021f3f8d","path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52180574364-1/PUBLICATION.json"}
+    assert len(basis["modules"]) == 226 and len(basis["archives"]) == 31 and len(basis["raw_intakes"]) == 20 and len(basis["reports"]) == 1
+    assert len(provider["rows"]) == 3 and len(provider["archives"]) == len(provider["raw_intakes"]) == 1 and provider["reports"] == []
+    assert provider["completed_modules"] == 3 and provider["completed_endpoints"] == 4 and provider["completed_explicit_inputs"] == 32 and provider["global_acceptance"] is None
+    assert provider["accepted_modules"] == [row["module"] for row in provider["rows"]] == expected_names
+    for index, row in enumerate(provider["rows"]):
+        accepted = admission["accepted"][index]
+        target = intake["whole_original_target_records"][index]
+        assert row["module"] == accepted["module"] == target["module"]
+        assert row["direct_imports"] == target["imports"]
+        assert row["raw_provenance"]["endpoints"] == accepted["endpoints"] == target["endpoints"]
+        assert accepted["source"] == target["source"]
+        assert all(row["source"][key] == target["source"][key] for key in ["bytes", "sha256"])
+        assert all(row["object"][key] == accepted["object"][key] for key in ["bytes", "sha256"])
+        assert all(row["raw_provenance"]["audit_source"][key] == target["audit"][key] for key in ["bytes", "sha256"])
+    assert provider["unattempted_modules"] == intake["unattempted_modules"] == ["P196.Direct196Nongrowth.FiveLargeFourthThreeStepObstruction","P196.Direct196Nongrowth.NineNineElevenNoMiddleFourActual","P196.Direct196Nongrowth.NineNineElevenEarlierFiveMiddleThree","P196.Direct196Nongrowth.FiveTwelveTenFourthEighteenObstruction","P196.Direct196Nongrowth.NineNineElevenMiddleThreeOlderRefinement","P196.Direct196Nongrowth.FiveLargeThreeStepGrowth","P196.Direct196Nongrowth.NineNineElevenMiddleNineOlderRefinement","P196.Direct196Nongrowth.NineNineElevenActualOlderReducedBranches","P196.Direct196Nongrowth.FiveRemainingFourthIncoming","P196.Direct196Nongrowth.FiveTwelveTenThirteenGrowing"]
+    assert [row["module"] for row in admission["unattempted"]] == intake["unattempted_modules"]
+    assert admission["failed_target"] == intake["failed_module"]
+    assert intake["failed_module"]["module"] == provider["original_failure"]["module"] == "P196.Direct196Nongrowth.FiveLargeFourthIncoming"
+    assert DEPS["modules"] == basis["modules"] + provider["rows"]
+    assert DEPS["archives"] == basis["archives"] + provider["archives"]
+    assert DEPS["raw_intakes"] == basis["raw_intakes"] + provider["raw_intakes"]
+    for key in ["reports", "original_schema_adapter", "legacy_original_view", "canonical_report_routing", "original_closure_extension"]:
+        assert DEPS[key] == basis[key], key
+    assert len(DEPS["modules"]) == DEPS["selected_module_count"] == 229
+    assert len(DEPS["archives"]) == 32 and len(DEPS["raw_intakes"]) == 21 and len(DEPS["reports"]) == 1
+    assert DEPS["original_current_accepted_total"] == prior["decision"]["new_admitted_total"] + admission["accepted_module_delta"] == 330
+    assert DEPS["conserved_original_restore_roots"] == basis["conserved_original_restore_roots"] == ["P196.Agent104P620Witness.PalindromeBridge","P196.Agent124ForwardInvariant.A124W3Tree","P196.Agent124ForwardInvariant.Agent124Forward","P196.Direct196Nongrowth.FiveEightSixIncoming","P196.Direct196Nongrowth.FiveGrowingTerminalProduct","P196.Direct196Nongrowth.FiveSixTwoOneEightActualHistory","P196.Direct196Nongrowth.FiveSixTwoOneTenActualHistory","P196.Direct196Nongrowth.FiveSixTwoSeventeenActualHistory","P196.Direct196Nongrowth.FourteenThreeIncoming","P196.Direct196Nongrowth.OneEightTenElevenIncoming","P196.Direct196Nongrowth.OneThreeSevenTerminalCounterexample","P196.Direct196Nongrowth.OneThreeTenTerminalCounterexamples","P196.Direct196Nongrowth.OneZeroElevenTwoIncoming","P196.Direct196Nongrowth.SevenOneElevenSixteenIncoming","P196.Direct196Nongrowth.StrongFourNineTerminalProduct","P196.Direct196Nongrowth.TenSevenSixteenIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineElevenFirstThreeIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineInitialSixEarlierHistory","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineNineNineElevenIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTwoSevenSevenFourthBound","P196.Direct196Nongrowth.ThirdElevenTerminalCarry","P196.Direct196Nongrowth.ThirdFourteenTerminalObstruction","P196.Direct196Nongrowth.ThirdThirteenTerminalCarry","P196.Direct196Nongrowth.ThirdTwelveTerminalCarry","P196.Direct196Nongrowth.TwoOneTwoSixIncoming","P196.Direct196Nongrowth.TwoSeventeenSmallIncoming","P196.Direct196Overflow.ForwardPrefix","P196.Direct196Overflow.ZeroGapASecondActual","P196.Foundations.LychrelDigitSums","P196.Prefix10171.Branch1279.PhysicalTransport"]
+    assert DEPS["retained_original_restore_roots"] == basis["retained_original_restore_roots"] == ["P196.Direct196Nongrowth.OneThreeSevenTerminalCounterexample","P196.Direct196Nongrowth.OneThreeTenTerminalCounterexamples","P196.Direct196Nongrowth.StrongFourNineTerminalProduct"]
+    assert DEPS["fresh_import_roots"] == ["P196.Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming","P196.Direct196Nongrowth.NineNineElevenEarlierFiveFourth","P196.Direct196Nongrowth.NineNineElevenEarlierFiveMiddleNine","P196.Direct196Nongrowth.NineNineElevenOldestFiveIncomingActual","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Prefix10171.Branch1279.PhysicalTransport"]
+    assert DEPS["requested_roots"] == sorted(set(DEPS["fresh_import_roots"]) | set(DEPS["retained_original_restore_roots"]) | set(DEPS["conserved_original_restore_roots"])) == ["P196.Agent104P620Witness.PalindromeBridge","P196.Agent124ForwardInvariant.A124W3Tree","P196.Agent124ForwardInvariant.Agent124Forward","P196.Direct196Nongrowth.FiveEightSixIncoming","P196.Direct196Nongrowth.FiveGrowingTerminalProduct","P196.Direct196Nongrowth.FiveSixTwoOneEightActualHistory","P196.Direct196Nongrowth.FiveSixTwoOneTenActualHistory","P196.Direct196Nongrowth.FiveSixTwoSeventeenActualHistory","P196.Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming","P196.Direct196Nongrowth.FourteenThreeIncoming","P196.Direct196Nongrowth.NineNineElevenEarlierFiveFourth","P196.Direct196Nongrowth.NineNineElevenEarlierFiveMiddleNine","P196.Direct196Nongrowth.NineNineElevenOldestFiveIncomingActual","P196.Direct196Nongrowth.OneEightTenElevenIncoming","P196.Direct196Nongrowth.OneThreeSevenTerminalCounterexample","P196.Direct196Nongrowth.OneThreeTenTerminalCounterexamples","P196.Direct196Nongrowth.OneZeroElevenTwoIncoming","P196.Direct196Nongrowth.SevenOneElevenSixteenIncoming","P196.Direct196Nongrowth.StrongFourNineTerminalProduct","P196.Direct196Nongrowth.TenSevenSixteenIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineElevenFirstThreeIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineInitialSixEarlierHistory","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineNineNineElevenIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTwoSevenSevenFourthBound","P196.Direct196Nongrowth.ThirdElevenTerminalCarry","P196.Direct196Nongrowth.ThirdFourteenTerminalObstruction","P196.Direct196Nongrowth.ThirdThirteenTerminalCarry","P196.Direct196Nongrowth.ThirdTwelveTerminalCarry","P196.Direct196Nongrowth.TwoOneTwoSixIncoming","P196.Direct196Nongrowth.TwoSeventeenSmallIncoming","P196.Direct196Overflow.ForwardPrefix","P196.Direct196Overflow.ZeroGapASecondActual","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Foundations.LychrelDigitSums","P196.Prefix10171.Branch1279.PhysicalTransport"]
+    previous_available = basis["available_R94_originals"]
+    available = DEPS["available_R94_originals"]
+    assert available["available_rows"] == previous_available["available_rows"] + provider["rows"]
+    assert available["available_archives"] == previous_available["available_archives"] + provider["archives"]
+    assert available["available_raw_intakes"] == previous_available["available_raw_intakes"] + provider["raw_intakes"]
+    assert available["reports"] == previous_available["reports"]
+    assert len(available["available_rows"]) == available["available_row_count"] == 107
+    assert len(available["available_raw_intakes"]) == available["available_whole_context_count"] == 41
+    assert available["current_accepted_total"] == 330 and available["active_R94_rows"] == 62 and available["archival_only_R94_rows"] == 45
+    assert available["active_R94_fields_describe_current226_proposal"] is False and available["active_R94_fields_describe_current229_proposal"] is True
+    for key in basis:
+        if key.startswith("original_failed_"):
+            assert DEPS[key] == basis[key], key
+    assert DEPS["pending_source_queue"] == basis["pending_source_queue"]
+    historical_binding = repair14_original_closure_binding(basis)
+    binding = {
+        "status": "EXACT_CURRENT226_PLUS_ORIGINAL_STATUS_R3_THREE_BOUND",
+        "input_pins": expected,
+        "complete_historical226_binding": historical_binding,
+        "original_new_modules": expected_names,
+        "whole_new_global_acceptance": None,
+        "original_failed_module": "P196.Direct196Nongrowth.FiveLargeFourthIncoming",
+        "original_unattempted_modules": ["P196.Direct196Nongrowth.FiveLargeFourthThreeStepObstruction","P196.Direct196Nongrowth.NineNineElevenNoMiddleFourActual","P196.Direct196Nongrowth.NineNineElevenEarlierFiveMiddleThree","P196.Direct196Nongrowth.FiveTwelveTenFourthEighteenObstruction","P196.Direct196Nongrowth.NineNineElevenMiddleThreeOlderRefinement","P196.Direct196Nongrowth.FiveLargeThreeStepGrowth","P196.Direct196Nongrowth.NineNineElevenMiddleNineOlderRefinement","P196.Direct196Nongrowth.NineNineElevenActualOlderReducedBranches","P196.Direct196Nongrowth.FiveRemainingFourthIncoming","P196.Direct196Nongrowth.FiveTwelveTenThirteenGrowing"],
+        "selected_original_modules": 229,
+        "selected_archives": 32, "selected_raw_intakes": 21, "selected_full_reports": 1,
+        "available_original_rows": 107, "available_whole_contexts": 41,
+        "conserved_original_restore_roots": DEPS["conserved_original_restore_roots"],
+        "requested_roots": DEPS["requested_roots"],
+        "admitted_pool": 330, "admitted_pool_unit": "original module admissions",
+        "accepted_dependency_rebuilds": 0, "accepted_dependency_replays": 0,
+        "new_acceptance_credit": 0
+    }
+    save("retry11-original-three-context-binding.json", binding)
+    return binding
+
 def preflight():
     match((HERE/"gate_manifest.json").read_bytes(),
       {"bytes":(HERE/"gate_manifest.json").stat().st_size,"sha256":os.environ["P196_EXPECTED_MANIFEST_SHA256"]},"manifest")
@@ -531,7 +642,7 @@ def preflight():
     assert subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()==os.environ["GITHUB_SHA"]
     assert MANIFEST["verification_scope"]=="TARGET_ONLY"
     assert [r["module"] for r in MANIFEST["targets"]]==TARGETS
-    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==22
+    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==18
     registry=json.loads((HERE/"target-registry.json").read_text())
     assert registry["verification_scope"]=="TARGET_ONLY" and registry["active_registry_modified"] is False
     assert registry["modules"]==TARGETS and registry["roots"]==TARGETS
@@ -544,11 +655,11 @@ def preflight():
     match((ROOT/"AGENTS.md").read_bytes(),MANIFEST["policy"],"live policy snapshot")
     active_tree_unchanged()
     assert DEPS["status"]=="READY_EXACT_ORIGINAL_INPUTS" and DEPS["modules"] and DEPS["archives"],"LAUNCH_BLOCKED: accepted import bindings are incomplete"
-    assert DEPS["reports"]==[{"id":"original-full","path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/original-accepted-report.json","blob_sha":"fe957dc781a172e73ced728f21e2f10a62d5a337","bytes":4009636,"sha256":"8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d","source_commit":"92af573a93dc23479019fd189ca711318fb086a1"}] and len(DEPS["raw_intakes"])==20,"Exact original full report and all20 whole raw contexts are required"
+    assert DEPS["reports"]==[{"id":"original-full","path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/original-accepted-report.json","blob_sha":"fe957dc781a172e73ced728f21e2f10a62d5a337","bytes":4009636,"sha256":"8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d","source_commit":"92af573a93dc23479019fd189ca711318fb086a1"}] and len(DEPS["raw_intakes"])==21,"Exact original full report and all21 whole raw contexts are required"
     assert DEPS["original_schema_adapter"]["native_proof_execution"] is False
     assert DEPS["original_schema_adapter"]["metadata_files"],"LAUNCH_BLOCKED: original legacy receipt metadata is missing"
     modules={r["module"]:r for r in DEPS["modules"]}
-    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==226 and not set(TARGETS)&set(modules)
+    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==229 and not set(TARGETS)&set(modules)
     target_toolchain_imports=sorted({m for r in MANIFEST["targets"] for m in r["imports"] if not m.startswith("P196.")})
     assert target_toolchain_imports==DEPS["target_source_toolchain_imports"]==[]
     fresh_roots=sorted({m for r in MANIFEST["targets"] for m in r["imports"] if m not in TARGETS and m not in {"Std","Lean"}})
@@ -559,7 +670,7 @@ def preflight():
     assert DEPS["conserved_original_restore_roots"]==["P196.Agent104P620Witness.PalindromeBridge","P196.Agent124ForwardInvariant.A124W3Tree","P196.Agent124ForwardInvariant.Agent124Forward","P196.Direct196Nongrowth.FiveEightSixIncoming","P196.Direct196Nongrowth.FiveGrowingTerminalProduct","P196.Direct196Nongrowth.FiveSixTwoOneEightActualHistory","P196.Direct196Nongrowth.FiveSixTwoOneTenActualHistory","P196.Direct196Nongrowth.FiveSixTwoSeventeenActualHistory","P196.Direct196Nongrowth.FourteenThreeIncoming","P196.Direct196Nongrowth.OneEightTenElevenIncoming","P196.Direct196Nongrowth.OneThreeSevenTerminalCounterexample","P196.Direct196Nongrowth.OneThreeTenTerminalCounterexamples","P196.Direct196Nongrowth.OneZeroElevenTwoIncoming","P196.Direct196Nongrowth.SevenOneElevenSixteenIncoming","P196.Direct196Nongrowth.StrongFourNineTerminalProduct","P196.Direct196Nongrowth.TenSevenSixteenIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineElevenFirstThreeIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineInitialSixEarlierHistory","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineNineNineElevenIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTwoSevenSevenFourthBound","P196.Direct196Nongrowth.ThirdElevenTerminalCarry","P196.Direct196Nongrowth.ThirdFourteenTerminalObstruction","P196.Direct196Nongrowth.ThirdThirteenTerminalCarry","P196.Direct196Nongrowth.ThirdTwelveTerminalCarry","P196.Direct196Nongrowth.TwoOneTwoSixIncoming","P196.Direct196Nongrowth.TwoSeventeenSmallIncoming","P196.Direct196Overflow.ForwardPrefix","P196.Direct196Overflow.ZeroGapASecondActual","P196.Foundations.LychrelDigitSums","P196.Prefix10171.Branch1279.PhysicalTransport"]
     assert DEPS["requested_roots"]==sorted(set(fresh_roots)|set(retained_roots)|set(DEPS["conserved_original_restore_roots"]))
     assert sum(r["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT" for r in modules.values())==1
-    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==59
+    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==62
     assert sum(r["acceptance_kind"]=="ORIGINAL_COMPILED_IMPORT_CACHE" for r in modules.values())==0
     assert sum(r["acceptance_kind"]=="original_history_native_ledger" for r in modules.values())==0
     assert sum(r["acceptance_kind"]=="ISOLATED_ACCEPTANCE" for r in modules.values())==0
@@ -613,7 +724,7 @@ def preflight():
     assert not WORK.exists(),"Fresh isolated object overlay required"
     assert "LEAN4CHECKER" not in os.environ
     save("preflight.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":22,"canonical_active_tree_changed":False,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":18,"canonical_active_tree_changed":False,
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def archive_index(ident):
     if ident in ARCHIVES: return ARCHIVES[ident]
@@ -1120,7 +1231,7 @@ def legacy_original_view():
     legacy_ids=[row["id"] for row in legacy["archives"]]
     assert len(set(legacy_ids))==len(legacy_ids)==10
     assert [row for row in DEPS["archives"] if row["id"] in legacy_ids]==legacy["archives"]
-    assert len({row["id"] for row in DEPS["archives"]})==len(DEPS["archives"])==31
+    assert len({row["id"] for row in DEPS["archives"]})==len(DEPS["archives"])==32
     assert len(DEPS["original_schema_adapter"]["metadata_files"])==14
     for pin in [DEPS["original_schema_adapter"]["pin"]]+DEPS["original_schema_adapter"]["metadata_files"]:
         assert pin["path"] in files and all(files[pin["path"]][key]==pin[key] for key in ["blob","bytes","sha256"])
@@ -1150,8 +1261,9 @@ def legacy_original_view():
     historical_raw_names=["P196.Prefix10171.Branch1279.PhysicalTransport","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineNineNineElevenIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineSmallIncomingObstructions","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTwoSevenSevenFourthBound","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineInitialSixIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTwoFourSeventeenPrefixIncoming","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineInitialSixEarlierHistory","P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineElevenFirstThreeIncoming"]
     priority14_names=["P196.Direct196Nongrowth.FiveSixTwoOneTenActualHistory","P196.Direct196Nongrowth.FourFourteenFifteenFourthPorts","P196.Direct196Nongrowth.FourFourteenFifteenTwoStepFourth","P196.Direct196Nongrowth.FourNineFifteenLargeFourthIncoming","P196.Direct196Nongrowth.FourNineFifteenLargeFourthObstruction","P196.Direct196Nongrowth.NineNineElevenFourthPorts","P196.Direct196Nongrowth.NineNineElevenFourthSeventeenObstruction","P196.Direct196Nongrowth.NineNineElevenFourStepFourthRefinement","P196.Direct196Nongrowth.FourFourteenFifteenEarlierFourthPorts","P196.Direct196Nongrowth.NineNineElevenEarlierFiveFourth"]
     current15_names=["P196.Direct196Nongrowth.NineNineElevenEarlierFiveActualHistory"]
-    assert len(raw_rows)==59 and set(raw_rows)==set(original_names+partial_names+terminal_names+continuation_names+repaired_names+next14_names+next18_names+next27_names+next34_names+next49_names+next63r2_names+next74r1_names+next72_names+next67_names+historical_raw_names+priority14_names+current15_names)
-    assert len(DEPS["raw_intakes"])==20 and len({row["id"] for row in DEPS["raw_intakes"]})==20
+    statusr3_names=["P196.Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming","P196.Direct196Nongrowth.NineNineElevenOldestFiveIncomingActual","P196.Direct196Nongrowth.NineNineElevenEarlierFiveMiddleNine"]
+    assert len(raw_rows)==62 and set(raw_rows)==set(original_names+partial_names+terminal_names+continuation_names+repaired_names+next14_names+next18_names+next27_names+next34_names+next49_names+next63r2_names+next74r1_names+next72_names+next67_names+historical_raw_names+priority14_names+current15_names+statusr3_names)
+    assert len(DEPS["raw_intakes"])==21 and len({row["id"] for row in DEPS["raw_intakes"]})==21
     intake_pin=DEPS["raw_intakes"][0]
     assert intake_pin["path"] in files and all(files[intake_pin["path"]][key]==intake_pin[key] for key in ["blob","bytes","sha256"])
     intake_data=(ROOT/relative(intake_pin["path"])).read_bytes();match(intake_data,intake_pin,"original complete head5 intake")
@@ -1749,8 +1861,52 @@ def legacy_original_view():
         assert raw["summary"]["member"]=="acceptance-"+target["name"]+".json"
         original=current15["readable_files"][raw["summary"]["member"]]
         assert all(original[key]==raw["summary"][key] for key in ["bytes","sha256"])
-    assert {row["raw_provenance"]["intake_id"] for row in raw_rows.values()}=={intake_pin["id"],partial_pin["id"],terminal_pin["id"],continuation_pin["id"],repaired_pin["id"],next14_pin["id"],next18_pin["id"],next27_pin["id"],next34_pin["id"],next49_pin["id"],next63r2_pin["id"],next74r1_pin["id"],next72_pin["id"],next67_pin["id"],"branch89","r94-direct-after-four-five-twelve-accepted","r94-direct-requests-seven-ten-retry2-accepted","r94-neutral-left-right-four-six-accepted",priority14_pin["id"],current15_pin["id"]}
-    repair14_original_closure_binding()
+    statusr3_targets=[{"module":"P196.Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming","name":"FiveTwelveTenAndSeventeenZeroIncoming","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c221-FiveTwelveTenAndSeventeenZeroIncoming-symbolic-carry-R2.lean.txt","blob":"850fccda3916eed1d72c9c48c9dad63318f3423e","bytes":14207,"sha256":"f71087d4e3a9449c5ca259fba91f7c5f08c4a3f16d1af3916dd71f79f14bf72e"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c209-FiveTwelveTenAndSeventeenZeroIncoming-full6-9.lean.txt","blob":"9d428312618028d892fdc309ea89e3b0a4bdc414","bytes":1409,"sha256":"a7c08602dd48f795a49d55a61fabfdc0e2917aaea9cba92544a54af17b461f90"},"imports":["P196.Prefix10171.Branch1279.PhysicalTransport"],"endpoints":["Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming.five_large_incoming_cover","Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming.physical_five_large_incoming"],"verification_scope":"TARGET_ONLY","object":{"bytes":984336,"sha256":"5445cf22c2b33da788736363c91aebdb5f5d56783762d8c8148ee0aebe7d3c08"}},{"module":"P196.Direct196Nongrowth.NineNineElevenOldestFiveIncomingActual","name":"NineNineElevenOldestFiveIncomingActual","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c209-NineNineElevenOldestFiveIncomingActual.lean.txt","blob":"d2514c985042cbc98c6f91bbffbab21c5adb4cbd","bytes":4070,"sha256":"46e317cb9522d78eff03de5c27f42af4ce8a513fb22cadc19be5cdc2db37ef96"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c209-NineNineElevenOldestFiveIncomingActual-full6.lean.txt","blob":"f084729c2e7af6b98b2e2954c014953c86d96df6","bytes":923,"sha256":"8fac5120db582f09917f576647f83ea4fdc69279b9e578ed9b400e21f63ab083"},"imports":["P196.Direct196Nongrowth.NineNineElevenEarlierFiveActualHistory","P196.Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming"],"endpoints":["Direct196Nongrowth.NineNineElevenOldestFiveIncomingActual.actual196_nine_nine_eleven_oldest_five_incoming"],"verification_scope":"TARGET_ONLY","object":{"bytes":329768,"sha256":"330032487a2b7200a4867e818d69aab2c3e0fef946c481aed2fdae9fa92e9b33"}},{"module":"P196.Direct196Nongrowth.NineNineElevenEarlierFiveMiddleNine","name":"NineNineElevenEarlierFiveMiddleNine","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c209-NineNineElevenEarlierFiveMiddleNine.lean.txt","blob":"16c173b9e6b813e4961e30e03f306ec6dc37ca30","bytes":6238,"sha256":"e826eea9ef3e5fc301711b30729228620f59d65380099adaedbccfb2089b988a"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c209-NineNineElevenEarlierFiveMiddleNine-full11.lean.txt","blob":"bad08483b0f1b3e8819a95e4ac0d151fb97d74ce","bytes":817,"sha256":"1adcd28a453f84a99f697529fd9c77d3d9a1f47df0246b4bc0203f6238ea7213"},"imports":["P196.Direct196Nongrowth.NineNineElevenEarlierFiveFourth"],"endpoints":["Direct196Nongrowth.NineNineElevenEarlierFiveMiddleNine.nine_nine_eleven_earlier_five_middle_nine"],"verification_scope":"TARGET_ONLY","object":{"bytes":558352,"sha256":"e84b93cfeaed7e261f9c164f369d664b9495a7e2d465149fc0928faf380f1ca8"}}]
+    assert [target["module"] for target in statusr3_targets]==statusr3_names
+    assert len(statusr3_targets)==3 and sum(len(target["endpoints"]) for target in statusr3_targets)==4
+    statusr3_pin=DEPS["raw_intakes"][20]
+    assert statusr3_pin["id"]=="repair14-status-r3-original-partial-three"
+    assert {key:statusr3_pin[key] for key in ["path","blob","bytes","sha256"]}=={"blob":"594a3ff11f0d2fe788f41f30485747cdc47ebaef","bytes":30257,"sha256":"35d2cf8bb636e25c24543fcf792d15e88af5d9fef30629f202f116ee021f3f8d","path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52180574364-1/PUBLICATION.json"}
+    assert statusr3_pin["path"] in files and all(files[statusr3_pin["path"]][key]==statusr3_pin[key] for key in ["blob","bytes","sha256"])
+    statusr3_data=(ROOT/relative(statusr3_pin["path"])).read_bytes();match(statusr3_data,statusr3_pin,"original statusr3 partial3 publication")
+    statusr3=json.loads(statusr3_data)
+    assert statusr3["status"]=="EVIDENCE_PREPARED_FOR_SAME_FINITE_BRANCH"
+    assert statusr3["mathematical_status"]=="incomplete_or_failed" and statusr3["mathematical_acceptance"] is None
+    assert statusr3["source_commit"]=="41dba0e6e12c5cdbdab7999d5d45bf565b64f37e" and str(statusr3["run_id"])=="52180574364" and str(statusr3["attempt"])=="1"
+    assert statusr3["source_commit"] not in {intake["source_commit"],partial["source_commit"],terminal["source_commit"],continuation["source_commit"],repaired["source_commit"],next14["source_commit"],next18["source_commit"],next27["source_commit"],next34["source_commit"],next49["source_commit"],next63r2["source_commit"],next74r1["source_commit"],next72["source_commit"],next67["source_commit"],priority14["source_commit"],current15["source_commit"]}
+    assert "acceptance.json" not in statusr3["readable_files"]
+    statusr3_acceptances={name for name in statusr3["readable_files"] if name.startswith("acceptance-") and name.endswith(".json")}
+    assert statusr3_acceptances=={"acceptance-"+target["name"]+".json" for target in statusr3_targets}
+    statusr3_stage_files={name for name in statusr3["readable_files"] if name.startswith(("compile-","official-replay-","imported-type-audit-")) and name.endswith((".json",".log"))}
+    assert statusr3_stage_files==set(["compile-FiveLargeFourthIncoming.json","compile-FiveLargeFourthIncoming.log","compile-FiveTwelveTenAndSeventeenZeroIncoming.json","compile-FiveTwelveTenAndSeventeenZeroIncoming.log","compile-NineNineElevenEarlierFiveMiddleNine.json","compile-NineNineElevenEarlierFiveMiddleNine.log","compile-NineNineElevenOldestFiveIncomingActual.json","compile-NineNineElevenOldestFiveIncomingActual.log","imported-type-audit-FiveTwelveTenAndSeventeenZeroIncoming.json","imported-type-audit-FiveTwelveTenAndSeventeenZeroIncoming.log","imported-type-audit-NineNineElevenEarlierFiveMiddleNine.json","imported-type-audit-NineNineElevenEarlierFiveMiddleNine.log","imported-type-audit-NineNineElevenOldestFiveIncomingActual.json","imported-type-audit-NineNineElevenOldestFiveIncomingActual.log","official-replay-FiveTwelveTenAndSeventeenZeroIncoming.json","official-replay-FiveTwelveTenAndSeventeenZeroIncoming.log","official-replay-NineNineElevenEarlierFiveMiddleNine.json","official-replay-NineNineElevenEarlierFiveMiddleNine.log","official-replay-NineNineElevenOldestFiveIncomingActual.json","official-replay-NineNineElevenOldestFiveIncomingActual.log"])
+    statusr3_failed_module="P196.Direct196Nongrowth.FiveLargeFourthIncoming"
+    statusr3_unattempted_modules=["P196.Direct196Nongrowth.FiveLargeFourthThreeStepObstruction","P196.Direct196Nongrowth.NineNineElevenNoMiddleFourActual","P196.Direct196Nongrowth.NineNineElevenEarlierFiveMiddleThree","P196.Direct196Nongrowth.FiveTwelveTenFourthEighteenObstruction","P196.Direct196Nongrowth.NineNineElevenMiddleThreeOlderRefinement","P196.Direct196Nongrowth.FiveLargeThreeStepGrowth","P196.Direct196Nongrowth.NineNineElevenMiddleNineOlderRefinement","P196.Direct196Nongrowth.NineNineElevenActualOlderReducedBranches","P196.Direct196Nongrowth.FiveRemainingFourthIncoming","P196.Direct196Nongrowth.FiveTwelveTenThirteenGrowing"]
+    assert len(statusr3_unattempted_modules)==len(set(statusr3_unattempted_modules))==10
+    assert not set(statusr3_unattempted_modules)&set(statusr3_names+[statusr3_failed_module])
+    statusr3_failed_pins={"compile-FiveLargeFourthIncoming.json":{"blob_sha":"aac3e58755e557ffccd04c16b100812382c695ff","bytes":1117,"path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52180574364-1/compile-FiveLargeFourthIncoming.json","sha256":"ffe8b69ea431c6164df24c354c538dd818b96c73d9cad3885465415b8eb9344d","storage":"single_blob"},"compile-FiveLargeFourthIncoming.log":{"blob_sha":"b88fd179cf9d65c550a246e69356f6e9e3011732","bytes":1419,"path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52180574364-1/compile-FiveLargeFourthIncoming.log","sha256":"a5624019767cd85fea17118396ba53007fcc2cbdc112f74fb0dec938d08652f9","storage":"single_blob"}}
+    assert all(statusr3["readable_files"][name]==pin for name,pin in statusr3_failed_pins.items())
+    statusr3_archive=next(row for row in DEPS["archives"] if row["id"]=="repair14-status-r3-original-partial-three")
+    assert statusr3_archive["bytes"]==statusr3["archive"]["bytes"]==46392897
+    assert statusr3_archive["sha256"]==statusr3["archive"]["sha256"]=="2a7df78215f40b2d8487a02ae89c2a4a10a0cf8a42241872a551feb0e609acc8"
+    assert len(statusr3_archive["parts"])==len(statusr3["archive"]["parts"])==12
+    for declared,published in zip(statusr3_archive["parts"],statusr3["archive"]["parts"]):
+        assert all(declared[key]==published[key] for key in ["path","bytes","sha256","index","offset"]) and declared["blob"]==published["blob_sha"]
+    for target in statusr3_targets:
+        row=raw_rows[target["module"]];raw=row["raw_provenance"]
+        assert row["direct_imports"]==target["imports"] and raw["endpoints"]==target["endpoints"]
+        assert raw["kind"]=="partial94" and raw["intake_id"]==statusr3_pin["id"]
+        assert raw["source_commit"]==statusr3["source_commit"] and str(raw["run_id"])=="52180574364" and str(raw["attempt"])=="1"
+        assert raw["original_origin"]["evidence_commit"]=="1f2ef297ce8ead163df2222607a101f30e6b27c6" and str(raw["original_origin"]["job_id"])=="161356788120"
+        assert raw["original_origin"]["publication"]=={"blob":"594a3ff11f0d2fe788f41f30485747cdc47ebaef","bytes":30257,"sha256":"35d2cf8bb636e25c24543fcf792d15e88af5d9fef30629f202f116ee021f3f8d","path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52180574364-1/PUBLICATION.json"}
+        assert all(row["source"][key]==target["source"][key] for key in ["bytes","sha256"])
+        assert all(raw["audit_source"][key]==target["audit"][key] for key in ["bytes","sha256"])
+        assert all(row["object"][key]==target["object"][key] for key in ["bytes","sha256"])
+        assert row["source"]["archive_id"]==row["object"]["archive_id"]==raw["audit_source"]["archive_id"]==raw["summary"]["archive_id"]==statusr3_archive["id"]
+        assert raw["summary"]["member"]=="acceptance-"+target["name"]+".json"
+        original=statusr3["readable_files"][raw["summary"]["member"]]
+        assert all(original[key]==raw["summary"][key] for key in ["bytes","sha256"])
+    assert {row["raw_provenance"]["intake_id"] for row in raw_rows.values()}=={intake_pin["id"],partial_pin["id"],terminal_pin["id"],continuation_pin["id"],repaired_pin["id"],next14_pin["id"],next18_pin["id"],next27_pin["id"],next34_pin["id"],next49_pin["id"],next63r2_pin["id"],next74r1_pin["id"],next72_pin["id"],next67_pin["id"],"branch89","r94-direct-after-four-five-twelve-accepted","r94-direct-requests-seven-ten-retry2-accepted","r94-neutral-left-right-four-six-accepted",priority14_pin["id"],current15_pin["id"],statusr3_pin["id"]}
+    retry11_original_closure_binding()
 
     save("legacy-original-view-binding.json",{"status":"EXACT_EXECUTED_LEGACY_VIEW_BOUND_TO_CURRENT_MIXED_SCOPE",
       "view":expected,"historical_base":historical["base_commit"],"current_base":MANIFEST["base_commit"],
@@ -1826,8 +1982,15 @@ def legacy_original_view():
       "current15_original_failure_kind":"deterministic_heartbeat_timeout","current15_original_failure_lines":[106,108,44],"current15_original_failure_columns":[72,6,34],
       "current15_original_unattempted_modules":current15_unattempted_modules,
       "current15_original_completed_modules":1,"current15_original_completed_endpoints":1,"current15_original_completed_explicit_inputs":6,
-      "current_original_context_binding":"repair14-original-one-context-binding.json",
-      "current_legacy_modules":166,"current_raw_modules":59,"current_canonical_modules":1,"legacy_manifest_files_are_not_current_controls":True,
+      "historical_original_context_binding226":"repair14-original-one-context-binding.json",
+      "statusr3_original_target_modules":statusr3_names,"statusr3_original_intake":statusr3_pin,
+      "statusr3_original_source_commit":statusr3["source_commit"],"statusr3_original_global_acceptance":None,
+      "statusr3_original_failed_module":statusr3_failed_module,"statusr3_original_failed_stage":"strict_compile",
+      "statusr3_original_failure_kind":"omega_arithmetic_goal","statusr3_original_failure_lines":[116,119],"statusr3_original_failure_columns":[8,8],
+      "statusr3_original_unattempted_modules":statusr3_unattempted_modules,
+      "statusr3_original_completed_modules":3,"statusr3_original_completed_endpoints":4,"statusr3_original_completed_explicit_inputs":32,
+      "current_original_context_binding":"retry11-original-three-context-binding.json",
+      "current_legacy_modules":166,"current_raw_modules":62,"current_canonical_modules":1,"legacy_manifest_files_are_not_current_controls":True,
       "historical_original_context_binding":"priority14-original-ten-context-binding.json","conserved_original_restore_roots":DEPS["conserved_original_restore_roots"],
       "adapter_code_changed":False,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0})
     return legacy,historical
@@ -2091,11 +2254,11 @@ def verify():
           "canonical_accepted_module_key":None,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0}
         save("acceptance-"+name+".json",result);accepted.append(result)
     active_tree_unchanged();check_dependencies()
-    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==22
+    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==18
     save("acceptance.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":22,
-      "fresh_target_compilations":14,"fresh_target_official_replays":14,"explicit_imported_type_audits":22,
-      "fresh_target_imported_audit_processes":14,"explicit_imported_type_examples":22,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":18,
+      "fresh_target_compilations":11,"fresh_target_official_replays":11,"explicit_imported_type_audits":18,
+      "fresh_target_imported_audit_processes":11,"explicit_imported_type_examples":18,
       "canonical_verifier_invoked":False,"canonical_active_integration":"BLOCKED_SEPARATE_GATE_REQUIRED",
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def collect():

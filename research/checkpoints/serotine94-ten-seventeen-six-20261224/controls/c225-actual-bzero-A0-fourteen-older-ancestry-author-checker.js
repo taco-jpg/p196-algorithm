@@ -1,0 +1,53 @@
+function verifyFourteenOlderActual(p,h){
+ const out=[],ck=(name,v)=>{out.push({name,pass:!!v});if(!v)throw Error(name);},eq=(a,b)=>h.canonical(a)===h.canonical(b),norm=s=>s.replace(/\s+/g," ").trim(),pin=(a,s)=>typeof s==="string"&&h.git(s)===a.blob&&h.bytes(s)===a.bytes&&h.sha256(s)===a.sha256;
+ const c=p.complete_construction_conservation,s=p.complete_source,a=p.complete_audit,ctx=p.complete_source_context,api=p.public_interfaces[0],ancestry=c.clock_ancestry;
+ const apply=(s,ops,rev=false)=>{for(const o of rev?[...ops].reverse():ops){const b=rev?o.after:o.before,z=rev?o.before:o.after;if(s.slice(o.offset_before,o.offset_before+b.length)!==b)throw Error(o.label);s=s.slice(0,o.offset_before)+z+s.slice(o.offset_before+b.length);}return s;};
+ const tuple=(s,start)=>{s=s.slice(s.lastIndexOf(start));return s.slice(s.indexOf("⟨")+1,s.indexOf("⟩")).split(",").map(x=>x.trim());};
+ ck("new source and audit identities",pin(p.source,s)&&pin(p.audit,a));
+ ck("all71 complete source identities",ctx.length===71&&ctx.every(x=>pin(x.pin,x.complete_text)));
+ ck("embedded audits plus four historical direct descriptors",ctx.every(x=>!x.audit||(x.audit.complete_text?pin(x.audit.pin,x.audit.complete_text):x.audit.blob&&x.audit.bytes&&x.audit.sha256))&&ctx.filter(x=>x.audit&&!x.audit.complete_text).length===4);
+ ck("unique selected module versions",new Set(ctx.map(x=>x.module)).size===71);
+ ck("all68 parent records literal",c.source_context.complete_record_overlays.length===0&&h.sha256(h.canonical(ctx.slice(0,68)))===c.source_context.parent_context_canonical_sha256&&c.source_context.selected_parent_prefix_canonical_sha256===c.source_context.parent_context_canonical_sha256);
+ ck("three appended records and complete context binding",eq(ctx.slice(68),c.source_context.appended_records)&&h.sha256(h.canonical(ctx))===c.source_context.selected_context_canonical_sha256);
+ const legacy=c.source_context.legacy_donor_context,joins=c.source_context.complete_donor_overlap_joins,j=c.source_context.explicit_legacy_head5_rebase;
+ ck("whole35-record legacy donor context preserved",legacy.length===35&&h.sha256(h.canonical(legacy))===c.source_context.legacy_donor_context_canonical_sha256);
+ ck("all33 overlap descriptor joins",joins.length===33&&joins.every(x=>{const old=legacy[x.legacy_donor_record_index],cur=ctx[x.parent_index];return old.module===x.module&&cur.module===x.module&&h.sha256(h.canonical(old))===x.donor_record_canonical_sha256&&h.sha256(h.canonical(cur))===x.selected_parent_record_canonical_sha256;}));
+ ck("only head5 legacy source differs",joins.filter(x=>x.source_version_changed).length===1&&joins.filter(x=>x.source_literal).length===32&&j.before.pin.blob==="acc284726e468a297ee0f6b4274c07bb6b5fff44"&&j.after.pin.blob==="850fccda3916eed1d72c9c48c9dad63318f3423e"&&j.parent_context_unchanged);
+ ck("both full head5 public definitions and headers literal",j.complete_public_surface_literal&&eq(j.before_public_surface,j.after_public_surface)&&j.before_public_surface.length===4&&j.before_public_surface.every(x=>j.before.complete_text.includes(x.complete_public_surface)&&j.after.complete_text.includes(x.complete_public_surface)));
+ ck("current head5 selected without replacing parent",eq(ctx.find(x=>x.module===j.module),j.selected_parent_record)&&eq(j.after,j.selected_parent_record));
+ const names=new Set(ctx.map(x=>x.module)),edges=[],external=[];let literal=true;
+ for(const r of ctx){const im=[...r.complete_text.matchAll(/^import (.+)$/gm)].map(x=>x[1]);literal=literal&&eq(im,r.direct_imports);for(const to of im)(names.has(to)?edges:external).push({from:r.module,to});}
+ ck("literal71-node116-edge graph",literal&&edges.length===116&&eq([...names],p.literal_import_graph.nodes)&&eq(edges,p.literal_import_graph.edges));
+ ck("sole external Std preserved",external.length===1&&external[0].to==="Std"&&eq(external,p.literal_import_graph.external_edges));
+ ck("only intended actual and fifth imports",eq(ctx.at(-1).direct_imports,["P196.Direct196Nongrowth.NineNineElevenActualBZeroAZeroOlderRows","P196.Direct196Nongrowth.NineNineElevenMiddleNineBZeroOldestFifth"]));
+ ck("source14-operation full inverse",c.source.operations.length===14&&apply(c.complete_parent_source,c.source.operations)===s&&apply(s,c.source.operations,true)===c.complete_parent_source);
+ ck("audit5-operation full inverse",c.audit.operations.length===5&&apply(c.complete_parent_audit,c.audit.operations)===a&&apply(a,c.audit.operations,true)===c.complete_parent_audit);
+ let pd=c.actual_predicate.parent_complete_definition;for(const o of c.actual_predicate.operations)pd=pd.replace(o.before,o.after);let back=pd;for(const o of [...c.actual_predicate.operations].reverse())back=back.replace(o.after,o.before);
+ ck("predicate3-operation full inverse",c.actual_predicate.operations.length===3&&pd===c.actual_predicate.selected_complete_definition&&back===c.actual_predicate.parent_complete_definition&&s.includes(pd));
+ const ot=tuple(c.complete_parent_source,"  exact ⟨parent, t"),nt=tuple(s,"  exact ⟨parent, t"),oi=tuple(c.complete_parent_source,"    exact ⟨enoughClock"),ni=tuple(s,"    exact ⟨enoughClock");
+ ck("all67 outer entries retained before68th",ot.length===67&&nt.length===68&&eq(ot,nt.slice(0,-1))&&nt.at(-1)==="fourteenOlder"&&eq(nt,c.same_constructor.selected_constructor_entries));
+ ck("all24 inner entries retained before complete66 tuple",oi.length===24&&ni.length===66&&eq(oi,ni.slice(0,24))&&eq(ni,c.same_constructor.inner_selected_constructor_entries));
+ ck("full6 outer caller unchanged",api.explicit_inputs===6&&eq(api.binder_groups,p.immediate_parent_public_interface.binder_groups)&&eq(api.ordered_arguments,["k","d","L","hcan","prefixData","fourth"]));
+ ck("complete source audit type equality",s.includes(api.complete_source_header+" := by")&&a.includes(api.complete_audit_header+" :=")&&norm(api.complete_source_header.slice(api.complete_source_header.indexOf("\n")))===norm(api.complete_audit_header.slice(7)));
+ ck("audit full application and qualified axiom query",norm(a).includes(api.complete_audit_application)&&a.includes(api.qualified_axiom_query)&&(a.match(/^example /gm)||[]).length===1&&(a.match(/^#print axioms /gm)||[]).length===1);
+ ck("one public theorem one definition no new private proof",(s.match(/^theorem /gm)||[]).length===1&&(s.match(/^def /gm)||[]).length===1&&(s.match(/^private theorem /gm)||[]).length===0);
+ ck("same retained g h i tuple",s.includes("a0OlderRows highTwoZero cNongrowing")&&s.includes("growingSecond, incoming, rows, prefixes⟩"));
+ ck("exact same full23 fifth call",norm(s).includes("nine_nine_eleven_middle_nine_bzero_oldest_fifth (columnSum c LC) (columnSum b LB) (columnSum a LA) (columnSum u LU) (columnSum v LV) (columnSum w LW) (columnSum q LQ) (columnSum d L) LC LB LA LU LV LW LQ L history haC haB haA cb ba au"));
+ ck("same A0 bit and existing fifth bound",s.includes("(refined highTwoZero).2.2.1.trans cNongrowing")&&s.includes("have aWidth : 10 ≤ LA := (fifth.2 qNine highTwoZero).2 aZero"));
+ ck("same growth width and derived clock bounds",s.includes("sameOldest.1.1.2.2.1")&&s.includes("have uWidth : LU = LA + 1 := au.1.trans growthWidth")&&s.includes("have earlierClock : 15 ≤ t := by omega")&&s.includes("have targetClock : 19 ≤ k := by omega"));
+ ck("both guards remain conclusion-side",norm(s).includes("carry (columnSum v LV) (LV - 2) = 0 → carry (columnSum c LC) LC = 0 → 13 ≤ t")&&!api.complete_type.includes("15 ≤")&&!api.complete_type.includes("highTwoZero"));
+ ck("exactly six canonical choices and six maps",(s.match(/:= canonical_exists/g)||[]).length===6&&(s.match(/:= physical_step_of_orbit/g)||[]).length===6&&(s.match(/:= NormalizationBridge.canonical_admissible/g)||[]).length===6);
+ const clock=n=>n===0?"t":n===1?"t - 1":"("+clock(n-1)+") - 1";
+ ck("exact t-9 through t-14 clock expressions",eq(ancestry.clock_expressions,Array.from({length:6},(_,j)=>clock(j+9)))&&eq(ancestry.successor_clock_expressions,Array.from({length:6},(_,j)=>clock(j+8))));
+ for(let z=0;z<6;z++){const w=ancestry.new_words[z],W=ancestry.new_widths[z],prev=ancestry.predecessor_targets[z],PW=ancestry.predecessor_target_widths[z],cn=ancestry.canonical_names[z],prevCan=z?ancestry.canonical_names[z-1]:"canI",clk=ancestry.clock_names[z],t=clock(z+9),pt=clock(z+8),map=ancestry.map_names[z],ha=ancestry.admissible_names[z];
+  ck("same canonical step "+w,norm(s).includes("obtain ⟨"+w+", "+W+", "+cn+"⟩ := canonical_exists (orbit 196 ("+t+")) (orbit_positive 196 (by decide) ("+t+"))")&&s.includes("have "+clk+" : ("+t+") + 1 = "+pt+" := by omega")&&norm(s).includes("simpa only ["+clk+"] using "+prevCan)&&norm(s).includes("have "+map+" := physical_step_of_orbit 196 ("+t+") "+w+" "+prev+" "+W+" "+PW+" "+cn+" "+prevCan+"AtNext")&&norm(s).includes("have "+ha+" := NormalizationBridge.canonical_admissible (orbit 196 ("+t+")) "+w+" "+W+" "+cn));
+ }
+ ck("complete six called public API headers",p.complete_called_public_interfaces.length===6&&p.complete_called_public_interfaces.every(x=>{const r=ctx.find(y=>y.module===x.module);return r&&r.pin.blob===x.source.blob&&r.complete_text.includes(x.complete_source_header);}));
+ ck("complete five called data definitions",p.complete_called_data_definitions.length===5&&p.complete_called_data_definitions.every(x=>{const r=ctx.find(y=>y.module===x.module);return r&&eq(r.pin,x.source)&&r.complete_text.includes(x.complete_definition);}));
+ ck("whole fifth data retained",norm(s).includes("NineNineElevenMiddleNineBZeroOldestFifthData (columnSum c LC) (columnSum b LB) (columnSum a LA) (columnSum u LU) (columnSum v LV) (columnSum w LW) (columnSum q LQ) (columnSum d L) LC LB LA LU LV LW LQ L")&&ni.includes("fifth"));
+ ck("argument and conservation authenticated",pin(p.argument,p.complete_argument)&&pin(p.construction_conservation,JSON.stringify(c,null,2)+"\n"));
+ ck("default resource and proof options",eq([...s.matchAll(/^set_option (.+)$/gm)].map(x=>x[1]),["autoImplicit false","Elab.async false"])&&!/(maxHeartbeats|maxRecDepth|native_decide|\bsorry\b|\badmit\b|^axiom |#eval|by_contra)/m.test(s));
+ ck("full6 new scope and six older maps",p.scope.new_modules===1&&p.scope.new_endpoints===1&&p.scope.new_explicit_inputs===6&&p.scope.new_canonical_choices===6&&p.scope.new_physical_edges===6&&p.scope.project_nodes===71&&p.scope.project_edges===116);
+ ck("source-only pending boundary",p.native==="NOT_RUN"&&p.independent_review==="PENDING"&&Object.values(p.actions).every(x=>x===false));
+ return {checks:out,count:out.length,all_pass:out.every(x=>x.pass)};
+}

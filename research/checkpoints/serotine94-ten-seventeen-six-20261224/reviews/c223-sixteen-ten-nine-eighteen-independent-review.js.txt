@@ -1,0 +1,66 @@
+(function reviewSixteenTenNineEighteen(I,U){
+ const J=k=>JSON.parse(I[k].raw),C=J("contract"),K=J("conservation"),B=J("existingContext"),BP=J("existingContextPeer");
+ const s=I.source.raw,a=I.audit.raw,o=I.R0.raw,checks=[],evidence={};
+ const add=(name,pass,detail={})=>checks.push({name,pass:!!pass,detail}),norm=x=>x.replace(/\s+/g," ").trim(),occ=(x,y)=>x.split(y).length-1;
+ const id=(raw,p)=>U.git(raw)===(p.blob??p.blob_sha)&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;
+ const pinEq=(p,q)=>(p.blob??p.blob_sha)===(q.blob??q.blob_sha)&&p.bytes===q.bytes&&p.sha256===q.sha256&&p.path===q.path;
+ const imports=t=>[...t.matchAll(/^import (\S+)$/gm)].map(m=>m[1]);
+ for(const [key,x]of Object.entries(I))add("complete_input_identity_"+key,id(x.raw,x.pin),{pin:x.pin});
+ add("selected_contract_source_audit_argument_exact",C.complete_source===s&&C.complete_audit===a&&C.complete_argument===I.argument.raw&&pinEq(C.source,I.source.pin)&&pinEq(C.audit,I.audit.pin)&&pinEq(C.argument,I.argument.pin));
+ add("whole_R0_and_conservation_bound",C.complete_historical_unselected_source===o&&pinEq(C.historical_unselected_source,I.R0.pin)&&U.eq(K,C.complete_source_conservation)&&pinEq(C.source_conservation,I.conservation.pin)&&K.complete_original_source===o&&K.complete_selected_source===s);
+ const rows=C.complete_source_context,by=new Map(rows.map(r=>[r.module,r])),names=rows.map(r=>r.module);
+ add("four_whole_sources_and_direct_imports",rows.length===4&&by.size===4&&rows.every(r=>id(r.complete_text,r.pin)&&U.eq(imports(r.complete_text),r.direct_imports)));
+ const edges=rows.flatMap(r=>r.direct_imports.filter(m=>by.has(m)).map(m=>({from:r.module,to:m}))),ext=rows.flatMap(r=>r.direct_imports.filter(m=>!by.has(m)).map(m=>({from:r.module,to:m})));
+ add("complete_minimal4_by4_graph",edges.length===4&&U.eq(names,C.literal_import_graph.nodes)&&U.eq(edges,C.literal_import_graph.edges)&&U.eq(ext,C.literal_import_graph.external_edges)&&ext.length===1&&ext[0].to==="Std");
+ add("topological_import_order",edges.every(e=>names.indexOf(e.to)<names.indexOf(e.from)));
+ add("three_existing_records_literal_from_reviewed_context",rows.slice(0,3).every(r=>U.eq(r,B.complete_source_context.find(x=>x.module===r.module)))&&BP.all_checks_pass===true&&BP.reviewer==="proof_inventory"&&pinEq(BP.subjects.contract,I.existingContext.pin));
+ const byteIndex=(t,n)=>{let bytes=0,i=0;for(const c of t){if(bytes===n)return i;bytes+=U.bytes(c);i+=c.length;if(bytes>n)throw Error("non-character byte offset");}if(bytes===n)return i;throw Error("offset outside source");};
+
+
+ let f=o,r=s,forward=[],reverse=[];
+ for(const op of K.operations){const at=byteIndex(f,op.start_byte),good=f.slice(at,at+op.before.length)===op.before&&occ(f,op.before)===1;forward.push(good);if(!good)throw Error("forward span "+op.label);f=f.slice(0,at)+op.after+f.slice(at+op.before.length);}
+ for(const op of [...K.operations].reverse()){const at=byteIndex(r,op.start_byte),good=r.slice(at,at+op.after.length)===op.after&&(op.after===""||occ(r,op.after)===1);reverse.push(good);if(!good)throw Error("reverse span "+op.label);r=r.slice(0,at)+op.before+r.slice(at+op.after.length);}
+ evidence.conservation={forward,reverse,before_bytes:U.bytes(o),after_bytes:U.bytes(s),operations:K.operations};
+ add("five_positioned_operations_exact_whole_inverse",K.operations.length===5&&K.operation_count===5&&f===s&&r===o&&pinEq(K.original,I.R0.pin)&&pinEq(K.selected,I.source.pin));
+ const header=(t,n)=>{const at=t.indexOf("theorem "+n),end=t.indexOf(" := by",at);return at>=0&&end>=0?t.slice(at,end):"";};
+ const binders=type=>{const out=[];let d=0,start=0;for(let i=0;i<type.length;i++){if(type[i]==="("){if(d===0)start=i+1;d++;}else if(type[i]===")"){d--;if(d===0){const b=type.slice(start,i),c=b.indexOf(":");if(c<0)break;out.push(...b.slice(0,c).trim().split(/\s+/));}}else if(type[i]===":"&&d===0)break;}return out;};
+ evidence.interfaces=C.public_interfaces.map(x=>{const h=header(s,x.short_name),type=h.replace("theorem "+x.short_name,"").trim(),ns=binders(type);const ah=a.indexOf(x.complete_audit_header+" := by"),tail=ah<0?"":a.slice(ah+x.complete_audit_header.length+6),e=tail.search(/\n(?:#print|example)/),body=e<0?tail:tail.slice(0,e);return{name:x.name,type,ordered:ns,source:h===x.complete_source_header&&type===x.complete_type,inputs:ns.length===8&&U.eq(ns,x.ordered_arguments),audit:ah>=0&&norm(body)==="exact "+x.complete_application,axioms:occ(a,x.qualified_axiom_query)===1};});
+ add("both_full8_complete_types_and_binder_order",evidence.interfaces.length===2&&evidence.interfaces.every(x=>x.source&&x.inputs));
+ add("full8_full8_audit_applications_and_queries",evidence.interfaces.every(x=>x.audit&&x.axioms)&&[...a.matchAll(/^example\b/gm)].length===2&&[...a.matchAll(/^#print axioms /gm)].length===2&&pinEq(K.unchanged_audit,I.audit.pin));
+ add("both_public_headers_literal_from_R0",C.public_interfaces.every(x=>header(o,x.short_name)===header(s,x.short_name)));
+ const physicalName="physical_no_sixteen_ten_nine_eighteen",physical=s.slice(s.indexOf("theorem "+physicalName)),oldPhysical=o.slice(o.indexOf("theorem "+physicalName));
+ add("complete_physical_wrapper_literal_from_R0",physical===oldPhysical);
+
+
+ const called=C.complete_called_public_interfaces;
+ add("six_complete_accepted_API_headers_exact",called.length===6&&called.every(x=>{const row=by.get(x.module);return row&&pinEq(row.pin,x.source)&&row.complete_text.includes(x.complete_header);}));
+ const inv=called.find(x=>x.name==="even_no_overflow_inverse"),invType=inv.complete_header.replace("theorem even_no_overflow_inverse","").trim();
+ add("accepted_even_inverse_full10_order",U.eq(binders(invType),["q","L","i","a","ha","hi","hc","hl","hh","ho"])&&inv.complete_header.includes("q i = a ∧ carry q (i + 1) = 0 ∧ carry q (L - 1 - i) = 0"));
+ const ns=norm(s);
+ add("two_accepted_inverse_calls_exact",occ(s,"even_no_overflow_inverse")===2&&ns.includes("even_no_overflow_inverse p L 0 8 ha (by omega) noOverflow zero (by simpa only [Nat.sub_zero] using noOverflow) (by simpa only [Nat.reduceMul] using h0)")&&ns.includes("even_no_overflow_inverse p L 1 5 ha (by omega) noOverflow lowOne highOne (by simpa only [Nat.reduceMul] using h1)"));
+ add("inverse_result_projections_keep_SAME_word_and_width",ns.includes("simpa only [Nat.zero_add] using headData.2.1")&&ns.includes("simpa only [Nat.sub_zero] using headData.2.2")&&ns.includes("have lowTwo : carry p 2 = 0 := secondData.2.1")&&ns.includes("simpa only [indexOne] using secondData.2.2"));
+ const privateNames=[...s.matchAll(/^private theorem (\w+)/gm)].map(m=>m[1]);
+ add("exact_three_retained_private_helpers",U.eq(privateNames,["growing_head_impossible","nongrowing_third","fourth_eighteen_impossible"])&&!s.includes("private theorem nongrowing_head")&&!s.includes("private theorem nongrowing_second"));
+ const block=(t,name)=>{const start=t.indexOf("private theorem "+name),tail=t.slice(start),m=tail.slice(1).search(/\n(?:private theorem|theorem) /);return m<0?tail:tail.slice(0,m+1);};
+ add("three_remaining_private_proofs_literal_from_R0",privateNames.every(n=>block(s,n)===block(o,n)));
+ const defs=rows.map(r=>r.complete_text).join("\n");
+ add("admissibility_and_same_map_definitions_exact",defs.includes("0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧")&&defs.includes("(∀ i, i < L → q i = q (L - 1 - i)) ∧")&&defs.includes("N = nextWidth q W ∧ ∀ i, i < N → r i = nextColumns q W i")&&defs.includes("3 ≤ L ∧ q 0 = a ∧ q 1 = b ∧ q 2 = c"));
+ add("growing_head_quotient_and_carry_case_bound",ns.includes("have totalBound := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)")&&ns.includes("have totalOne : carry p L = 1 := by omega")&&ns.includes("next_column_overflow_outer p L (by omega) totalOne")&&ns.includes("growing_head_impossible (p 0) (carry p 1) bound0 lowOneLaw outerLaw"));
+
+
+ add("all_required_index_bounds_before_carry_calls",ns.includes("have bound0 := ha.2.2.1 0 (by omega)")&&ns.includes("have bound2 := ha.2.2.1 2 (by omega)")&&ns.includes("have bound3 := ha.2.2.1 3 (by omega)")&&[0,2,3].every(i=>ns.includes("folded_carry_transition p L "+i+" (by omega) ha.2.2.2.1"))&&[3,4].every(i=>ns.includes("carry_bounded p L ha.2.2.1 (L - "+i+") (Nat.sub_le L "+i+")")));
+ add("third_cell_quotient_and_emission_laws_exact",ns.includes("have lowThreeLaw : carry p 3 = p 2 / 10")&&ns.includes("have highTwoLaw : 0 = (p 2 + carry p (L - 3)) / 10")&&ns.includes("have thirdLaw : 9 + 10 * carry p 3 = 2 * p 2 + carry p (L - 3)")&&ns.includes("nongrowing_third (p 2) (carry p (L - 3)) (carry p 3) bound2 highThreeBound lowThreeLaw highTwoLaw thirdLaw"));
+ add("fourth_cell_quotient_and_emission_laws_exact",ns.includes("have lowFourLaw : carry p 4 = p 3 / 10")&&ns.includes("have highThreeLaw : 1 = (p 3 + carry p (L - 4)) / 10")&&ns.includes("have fourthLaw : 18 + 10 * (carry p 4 + 1) = 2 * p 3 + carry p (L - 4)")&&ns.includes("fourth_eighteen_impossible (p 3) (carry p (L - 4)) (carry p 4) bound3 highFourBound lowFourLaw highThreeLaw fourthLaw"));
+ add("only_two_ordinary_nongrowing_emission_calls",occ(s,"next_column_no_overflow p L")===2&&s.includes("next_column_no_overflow p L 2")&&s.includes("next_column_no_overflow p L 3"));
+ const np=norm(physical);
+ add("wrapper_full_map_first_three_correct_orientation",[["0","prefixData.2.1"],["1","prefixData.2.2.1"],["2","prefixData.2.2.2"]].every(([i,x])=>np.includes("(edge.2 "+i+" (by omega)).symm.trans "+x))&&np.includes("have targetFit : 3 ≤ N := prefixData.1")&&np.includes("have width := edge.1"));
+ add("same_emitted_prefix_supplies_source_fit",np.includes("have emittedPrefix : Prefix (nextColumns p L) (nextWidth p L) 16 10 9 := ⟨by omega, h0, h1, h2⟩")&&np.includes("input_width_ge_four p L 16 10 9 ha emittedPrefix (by decide) (by decide)"));
+ add("target_fit_derived_before_column3_map",defs.includes("if carry q L = 0 then L else L + 1")&&physical.indexOf("have sourceFit")<physical.indexOf("have targetFitFour")&&physical.indexOf("have targetFitFour")<physical.indexOf("(edge.2 3")&&np.includes("have targetFitFour : 4 ≤ N := by unfold nextWidth at width split at width <;> omega"));
+ add("wrapper_final_ordered_application",np.includes("(edge.2 3 (by omega)).symm.trans fourth")&&np.includes("exact no_output_sixteen_ten_nine_eighteen p L ha sourceFit h0 h1 h2 h3"));
+ const opts=t=>[...t.matchAll(/^set_option (.*)$/gm)].map(m=>m[1]);
+ add("imports_options_audit_and_no_limit_change",U.eq(imports(s),imports(o))&&U.eq(opts(s),opts(o))&&U.eq(opts(s),["autoImplicit false","Elab.async false"])&&U.eq(opts(a),opts(s))&&U.eq(imports(a),[C.module]));
+ add("no_axiom_sorry_or_computational_shortcut",!/^\s*(?:axiom|opaque|unsafe)\s/m.test(s)&&! /\b(?:sorry|admit|native_decide|set_option maxHeartbeats)\b/.test(s));
+ add("scope_full8_plus8_and_native_boundary",C.scope.modules===1&&C.scope.endpoints===2&&C.scope.explicit_inputs===16&&U.eq(C.scope.per_endpoint,[8,8])&&C.scope.actual_orbit_claim===false&&Object.values(C.actions).every(v=>v===false)&&C.review_attribution.independent_review==="PENDING"&&K.native==="NOT_RUN");
+ evidence.graph=C.literal_import_graph;evidence.context=rows.map(({complete_text,...r})=>r);evidence.called_headers=called;evidence.historical_source=I.R0.pin;evidence.reuse_boundary=C.review_attribution;
+ return {check_count:checks.length,all_checks_pass:checks.every(c=>c.pass),failed_checks:checks.filter(c=>!c.pass),checks,evidence};
+})

@@ -1,0 +1,43 @@
+function verifyOlderRowsActual(p,h){
+ const c=p.complete_construction_conservation,s=p.complete_source,a=p.complete_audit,ctx=p.complete_source_context,api=p.public_interfaces[0],out=[];
+ const ck=(name,v)=>{out.push({name,pass:!!v});if(!v)throw Error(name);},eq=(x,y)=>h.canonical(x)===h.canonical(y),norm=x=>x.replace(/\s+/g," ").trim();
+ const pin=(x,r)=>typeof r==="string"&&h.git(r)===x.blob&&h.bytes(r)===x.bytes&&h.sha256(r)===x.sha256;
+ const apply=(r,ops,rev=false)=>{for(const o of rev?[...ops].reverse():ops){const b=rev?o.after:o.before,z=rev?o.before:o.after;if(r.slice(o.offset_before,o.offset_before+b.length)!==b)throw Error(o.label);r=r.slice(0,o.offset_before)+z+r.slice(o.offset_before+b.length);}return r;};
+ const tuple=(r,k)=>{r=r.slice(r.lastIndexOf(k));return r.slice(r.indexOf("⟨")+1,r.indexOf("⟩")).split(",").map(x=>x.trim());};
+ ck("selected source audit identities",pin(p.source,s)&&pin(p.audit,a));
+ ck("complete68 source identities",ctx.length===68&&ctx.every(x=>pin(x.pin,x.complete_text)));
+ ck("all embedded audit identities and four direct descriptors",ctx.every(x=>!x.audit||(x.audit.complete_text?pin(x.audit.pin,x.audit.complete_text):x.audit.blob&&x.audit.bytes&&x.audit.sha256))&&ctx.filter(x=>x.audit&&!x.audit.complete_text).length===4);
+ ck("unique module versions",new Set(ctx.map(x=>x.module)).size===68);
+ ck("complete66 parent records literal",c.source_context.complete_record_overlays.length===0&&h.sha256(h.canonical(ctx.slice(0,66)))===c.source_context.parent_context_canonical_sha256&&c.source_context.selected_parent_prefix_canonical_sha256===c.source_context.parent_context_canonical_sha256);
+ ck("whole selected context and two appended records",h.sha256(h.canonical(ctx))===c.source_context.selected_context_canonical_sha256&&eq(ctx.slice(66),c.source_context.appended_records));
+ ck("three accepted source overlaps exact",c.source_context.complete_source_overlap_joins.length===3&&c.source_context.complete_source_overlap_joins.every(x=>ctx[x.parent_index].module===x.module&&ctx[x.parent_index].pin.blob===x.donor_complete_pin.blob&&h.sha256(ctx[x.parent_index].complete_text)===x.source_sha256));
+ const names=new Set(ctx.map(x=>x.module)),edges=[],ext=[];let lit=true;
+ for(const r of ctx){const im=[...r.complete_text.matchAll(/^import (.+)$/gm)].map(x=>x[1]);lit=lit&&eq(im,r.direct_imports);for(const to of im)(names.has(to)?edges:ext).push({from:r.module,to});}
+ ck("literal68/112 graph",lit&&edges.length===112&&eq([...names],p.literal_import_graph.nodes)&&eq(edges,p.literal_import_graph.edges));
+ ck("sole inherited external Std",ext.length===1&&ext[0].to==="Std"&&eq(ext,p.literal_import_graph.external_edges));
+ ck("new direct imports and exact final record",eq(ctx.at(-1).direct_imports,["P196.Direct196Nongrowth.NineNineElevenActualBZeroAZeroEarlierIncoming","P196.Direct196Nongrowth.TwelveSeventeenOlderRows"])&&eq(ctx.at(-1).pin,p.source)&&ctx.at(-1).complete_text===s&&ctx.at(-1).audit.complete_text===a);
+ ck("15 source exact forward inverse",c.source.operations.length===15&&apply(c.complete_parent_source,c.source.operations)===s&&apply(s,c.source.operations,true)===c.complete_parent_source);
+ ck("five audit exact forward inverse",c.audit.operations.length===5&&apply(c.complete_parent_audit,c.audit.operations)===a&&apply(a,c.audit.operations,true)===c.complete_parent_audit);
+ let pd=c.actual_predicate.parent_complete_definition;for(const o of c.actual_predicate.operations)pd=pd.replace(o.before,o.after);let back=pd;for(const o of [...c.actual_predicate.operations].reverse())back=back.replace(o.after,o.before);
+ ck("three predicate operations invert",c.actual_predicate.operations.length===3&&pd===c.actual_predicate.selected_complete_definition&&back===c.actual_predicate.parent_complete_definition&&s.includes(pd));
+ const ot=tuple(c.complete_parent_source,"  exact ⟨parent, t"),nt=tuple(s,"  exact ⟨parent, t");
+ ck("66 old outer entries before67th",ot.length===66&&nt.length===67&&eq(ot,nt.slice(0,-1))&&nt.at(-1)==="a0OlderRows"&&eq(nt,c.same_constructor.selected_constructor_entries));
+ const oi=tuple(c.complete_parent_source,"    exact ⟨enoughClock"),ni=tuple(s,"    exact ⟨enoughClock");
+ ck("22 old inner entries before two additions",oi.length===22&&ni.length===24&&eq(oi,ni.slice(0,-2))&&eq(ni.slice(-2),["rows","prefixes"])&&eq(ni,c.same_constructor.inner_selected_constructor_entries));
+ ck("full6 original outer caller identical",api.explicit_inputs===6&&eq(api.binder_groups,p.immediate_parent_public_interface.binder_groups)&&eq(api.ordered_arguments,["k","d","L","hcan","prefixData","fourth"]));
+ ck("complete source audit type equality",s.includes(api.complete_source_header+" := by")&&a.includes(api.complete_audit_header+" :=")&&norm(api.complete_source_header.slice(api.complete_source_header.indexOf("\n")))===norm(api.complete_audit_header.slice(7)));
+ ck("full ordered application and qualified query",norm(a).includes(api.complete_audit_application)&&a.includes(api.qualified_axiom_query)&&(a.match(/^example /gm)||[]).length===1&&(a.match(/^#print axioms /gm)||[]).length===1);
+ ck("one public theorem and no new private proof",(s.match(/^theorem /gm)||[]).length===1&&(s.match(/^def /gm)||[]).length===1&&(s.match(/^private theorem /gm)||[]).length===0);
+ ck("zero canonical or edge choices",!s.includes("canonical_exists")&&!s.includes("physical_step_of_orbit")&&c.same_constructor.new_canonical_choices===0&&c.same_constructor.new_physical_edges===0);
+ ck("same retained inner history and complete incoming",s.includes("incoming⟩ := a0Incoming highTwoZero cNongrowing")&&s.includes("have incomingFields := incoming")&&s.includes("⟩ := incomingFields")&&s.includes("growingSecond, incoming, rows, prefixes⟩"));
+ ck("full15 exact argument order",norm(s).includes("physical_twelve_seventeen_older_rows (columnSum i LI) (columnSum h LH) (columnSum g LG) LI LH LG haI haH ih hg gPrefix growingH hFirst hSecond hLowTwo"));
+ ck("full6 exact argument order",norm(s).includes("older_rows_four_prefixes (columnSum i LI) (columnSum h LH) LI LH haH rows"));
+ ck("complete three public supplier headers",p.complete_called_public_interfaces.length===3&&p.complete_called_public_interfaces.every(x=>{const r=ctx.find(y=>y.module===x.module);return r&&eq(r.pin,x.source)&&r.complete_text.includes(x.complete_source_header);}));
+ ck("complete incoming and older-row definitions",p.complete_called_data_definitions.length===2&&p.complete_called_data_definitions.every(x=>{const r=ctx.find(y=>y.module===x.module);return r&&eq(r.pin,x.source)&&r.complete_text.includes(x.complete_definition);}));
+ ck("all four prefix alternatives retained",norm(s).includes("Prefix (columnSum i LI) LI 6 0 14 ∨ Prefix (columnSum i LI) LI 6 0 18 ∨ Prefix (columnSum i LI) LI 6 5 4 ∨ Prefix (columnSum i LI) LI 6 5 8"));
+ ck("both conclusion guards retained",norm(s).includes("carry (columnSum v LV) (LV - 2) = 0 → carry (columnSum c LC) LC = 0 → 13 ≤ t")&&!api.complete_type.includes("highTwoZero")&&!api.complete_type.includes("cNongrowing"));
+ ck("argument and complete conservation exact",pin(p.argument,p.complete_argument)&&pin(p.construction_conservation,JSON.stringify(c,null,2)+"\n"));
+ ck("options and proof boundary",eq([...s.matchAll(/^set_option (.+)$/gm)].map(x=>x[1]),["autoImplicit false","Elab.async false"])&&!/(maxHeartbeats|maxRecDepth|native_decide|\bsorry\b|\badmit\b|^axiom |#eval|by_contra)/m.test(s));
+ ck("source-only pending scope",p.native==="NOT_RUN"&&p.independent_review==="PENDING"&&p.scope.new_modules===1&&p.scope.new_endpoints===1&&p.scope.new_explicit_inputs===6&&Object.values(p.actions).every(x=>x===false));
+ return {checks:out,count:out.length,all_pass:out.every(x=>x.pass)};
+}

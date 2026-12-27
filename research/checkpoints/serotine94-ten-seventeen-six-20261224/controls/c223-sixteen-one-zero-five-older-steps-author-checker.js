@@ -1,0 +1,40 @@
+function verifyFiveOlderSteps(packet, h) {
+  const checks=[];function check(name,value){checks.push({name,pass:!!value});if(!value)throw Error(name);}
+  function pinOK(pin,text){return typeof text==="string"&&h.git(text)===pin.blob&&h.bytes(text)===pin.bytes&&h.sha256(text)===pin.sha256;}
+  function header(text,name){const i=text.indexOf("theorem "+name),j=text.indexOf(" := by",i);if(i<0||j<0)throw Error(name);return text.slice(i,j);}
+  function inputs(text){let s=text.slice(text.indexOf("\n")+1).trimStart(),out=[];while(s.startsWith("(")){let n=0,k=-1;for(let j=0;j<s.length;j++){if(s[j]==="(")n++;if(s[j]===")")n--;if(n===0){k=j;break;}}if(k<0)throw Error("binder");const body=s.slice(1,k);out.push(...body.slice(0,body.indexOf(":")).trim().split(/\s+/));s=s.slice(k+1).trimStart();}return out;}
+  const ctx=packet.complete_source_context,c=packet.complete_source_construction;
+  check("five complete source identities",ctx.length===5&&ctx.every(x=>pinOK(x.pin,x.complete_text)));
+  check("both complete selected audit identities",packet.modules.every(x=>pinOK(x.audit,x.complete_audit)));
+  check("exact source records for both modules",packet.modules.every(x=>{const r=ctx.find(y=>y.module===x.module);return r.pin.blob===x.source.blob&&r.complete_text===x.complete_source&&JSON.stringify(r.audit.pin)===JSON.stringify(x.audit)&&r.audit.complete_text===x.complete_audit;}));
+  check("public endpoint counts full6 and full23",JSON.stringify(packet.public_interfaces.map(x=>x.explicit_inputs))==="[6,23]");
+  check("complete headers ordered applications and queries",packet.public_interfaces.every(x=>{const m=packet.modules.find(y=>y.module===x.module);return header(m.complete_source,x.short_name)===x.complete_source_header&&JSON.stringify(inputs(x.complete_source_header))===JSON.stringify(x.ordered_arguments)&&x.ordered_arguments.length===x.explicit_inputs&&m.complete_audit.includes(x.complete_audit_header)&&m.complete_audit.replace(/\s+/g," ").includes(x.complete_audit_application)&&m.complete_audit.includes(x.qualified_axiom_query);}));
+  check("two new public theorems total",packet.modules.reduce((n,x)=>n+(x.complete_source.match(/^theorem /gm)||[]).length,0)===2);
+  check("twelve private helpers total",packet.modules.reduce((n,x)=>n+(x.complete_source.match(/^private theorem /gm)||[]).length,0)===12);
+  check("two full audit examples and queries",packet.modules.every(x=>(x.complete_audit.match(/^example$/gm)||[]).length===1&&(x.complete_audit.match(/^#print axioms /gm)||[]).length===1));
+  check("nine complete inherited public API headers",packet.complete_called_public_interfaces.length===9&&packet.complete_called_public_interfaces.every(x=>ctx.find(y=>y.module===x.module).complete_text.includes(x.complete_header)));
+  check("zero-emission API namespace qualified in both bodies",packet.modules.every(x=>x.complete_source.includes("DecimalZeroGap.next_zero_overflow")));
+  check("reflected zero-digit definition namespace qualified",packet.modules[1].complete_source.includes("DecimalZeroGap.backOutput"));
+  check("accepted even inverse is directly reused four source call sites",(packet.modules[1].complete_source.match(/:= even_no_overflow_inverse/g)||[]).length===4);
+  check("exact bound supplier called once in final five-edge proof",packet.modules[1].complete_source.split("  have lower := one_zero_third_lower i LI haI fitI emitted.2.1 emitted.2.2.1").length===2);
+  check("full23 contains all five exact admissible sources",["haE : Admissible LE e","haF : Admissible LF f","haG : Admissible LG g","haH : Admissible LH h","haI : Admissible LI i"].every(x=>packet.public_interfaces[1].complete_source_header.includes(x)));
+  check("full23 contains all five exact oriented edges",["ec : PhysicalStep e c LE LC","fe : PhysicalStep f e LF LE","gf : PhysicalStep g f LG LF","hg : PhysicalStep h g LH LG","ih : PhysicalStep i h LI LH"].every(x=>packet.public_interfaces[1].complete_source_header.includes(x)));
+  check("full23 has only final prefix and no extra clock or fit premise",packet.public_interfaces[1].complete_source_header.endsWith("(prefixData : Prefix c LC 16 1 0) : False")&&!/Canonical|orbit|≤/.test(packet.public_interfaces[1].complete_source_header));
+  check("initial input fit is derived by accepted supplier",packet.modules[1].complete_source.includes("input_width_ge_four p L 16 1 0 ha emitted (by decide) (by decide)"));
+  check("later fits preserve each selected width",["have fitF : 4 ≤ LF","have fitG : 4 ≤ LG","have fitH : 4 ≤ LH","source_fit_three i h LI LH ih fitH"].every(x=>packet.modules[1].complete_source.includes(x)));
+  check("same five inverse calls retained",["physical_sixteen_one_zero e c LE LC haE ec prefixData","physical_even_zero_even f e LF LE 4 5 haF fe fitE","physical_four_zero_five g f LG LF haG gf fitF fPrefix","physical_even_zero_even h g LH LG 1 1 haH hg fitG","emitted_prefix i h LI LH 1 0 1 ih hPrefix"].every(x=>packet.modules[1].complete_source.includes(x)));
+  check("all three historical dependency records literal",h.sha256(h.canonical(ctx.slice(0,3)))===c.existing_dependencies.canonical_sha256&&c.existing_dependencies.complete_record_identities.every((x,i)=>x.module===ctx[i].module&&x.canonical_record_sha256===h.sha256(h.canonical(ctx[i]))));
+  const nodes=ctx.map(x=>x.module),edges=[],external=[];for(const x of ctx)for(const dep of x.direct_imports)(nodes.includes(dep)?edges:external).push({from:x.module,to:dep});
+  check("five-node five-edge closure",nodes.length===5&&new Set(nodes).size===5&&edges.length===5&&JSON.stringify(nodes)===JSON.stringify(packet.literal_import_graph.nodes)&&JSON.stringify(edges)===JSON.stringify(packet.literal_import_graph.edges));
+  check("exact literal imports",ctx.every(x=>JSON.stringify(x.direct_imports)===JSON.stringify(Array.from(x.complete_text.matchAll(/^import ([^\n]+)$/gm),m=>m[1]))));
+  check("only inherited Std external edge",external.length===1&&external[0].to==="Std"&&JSON.stringify(external)===JSON.stringify(packet.literal_import_graph.external_edges));
+  check("four additive source and audit files exact",c.new_files.length===4&&c.new_files.every(x=>pinOK(x.pin,x.complete_text)));
+  check("complete declaration-span reconstruction",c.new_files.filter(x=>x.kind==="source").every(x=>x.construction_spans.map(y=>y.complete_text).join("")===x.complete_text&&x.construction_spans.every(y=>h.bytes(y.complete_text)===y.bytes&&h.sha256(y.complete_text)===y.sha256)));
+  const files={};for(const op of c.file_operations){if(files[op.path])throw Error("duplicate addition");files[op.path]=op.blob;}check("four exact additive operations",Object.keys(files).length===4&&c.new_files.every(x=>files[x.pin.path]===x.pin.blob));for(const op of c.inverse_file_operations){if(files[op.path]!==op.blob)throw Error("inverse identity");delete files[op.path];}check("complete additive inverse returns empty new-file map",Object.keys(files).length===0&&c.no_existing_file_modified);
+  check("default options and no resource increases",packet.modules.every(x=>JSON.stringify(x.complete_source.match(/^set_option .+$/gm))==='["set_option autoImplicit false","set_option Elab.async false"]'&&JSON.stringify(x.complete_audit.match(/^set_option .+$/gm))==='["set_option autoImplicit false","set_option Elab.async false"]'));
+  check("no proof escapes or computation commands",packet.modules.every(x=>!(/\b(sorry|admit|native_decide|by_contra)\b/.test(x.complete_source+x.complete_audit))&&!/maxHeartbeats|maxRecDepth|#eval|axiom\s/.test(x.complete_source)));
+  check("paper argument identity",pinOK(packet.argument,packet.complete_argument));
+  check("construction record identity",pinOK(packet.source_construction,JSON.stringify(c,null,2)+"\n"));
+  check("source-only status and no forbidden actions",packet.status==="SOURCE_ONLY_NOT_RUN"&&packet.native.status==="NOT_RUN"&&Object.values(packet.actions).every(x=>x===false));
+  return {checks,count:checks.length,all_pass:checks.every(x=>x.pass)};
+}

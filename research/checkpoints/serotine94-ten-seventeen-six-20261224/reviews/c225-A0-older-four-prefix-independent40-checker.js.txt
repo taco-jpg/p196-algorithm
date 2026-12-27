@@ -1,0 +1,45 @@
+((D,U)=>{
+const P=JSON.parse(D.contract.raw),B=JSON.parse(D.basis.raw),Q=JSON.parse(D.prior.raw),S=D.source.raw,A=D.audit.raw,C=[],eq=U.eq;
+const ck=(name,pass,evidence=null)=>C.push({name,pass:!!pass,evidence});
+const hash=(raw,p)=>U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;
+for(const k of ["contract","source","audit","basis","prior"])ck("Whole immutable "+k,hash(D[k].raw,D[k].pin),D[k].pin);
+ck("Complete source and audit embedded literally",S===P.complete_source&&A===P.complete_audit);
+const imports=s=>[...s.matchAll(/^import\s+(\S+)/gm)].map(x=>x[1]);
+const rows=P.complete_source_context,nodes=rows.map(r=>r.module),edges=rows.flatMap(r=>imports(r.complete_text).filter(x=>x.startsWith("P196.")).map(to=>({from:r.module,to})));
+ck("All four complete source identities",rows.every(r=>hash(r.complete_text,r.pin)),rows.map(r=>({module:r.module,pin:r.pin})));
+ck("Three original context rows literal",rows.slice(0,3).every(r=>eq(r,B.complete_source_context.find(x=>x.module===r.module))));
+for(const k of ["accepted_original_imports","exact_source_object_bindings","preserved_restoration_contexts"])ck("Whole original "+k+" literal",eq(P[k],B[k]));
+ck("Exact four-node four-edge graph",eq(nodes,P.literal_import_graph.nodes)&&eq(edges,P.literal_import_graph.edges)&&nodes.length===4&&edges.length===4,{nodes,edges});
+ck("Complete topological closure",edges.every(e=>nodes.indexOf(e.to)>=0&&nodes.indexOf(e.to)<nodes.indexOf(e.from)));
+ck("Every direct import matches whole source",rows.every(r=>eq(imports(r.complete_text),r.direct_imports)));
+ck("Only external Std import",eq(rows.flatMap(r=>imports(r.complete_text).filter(x=>!x.startsWith("P196."))),["Std"]));
+ck("Fresh record source and audit exact",rows[3].complete_text===S&&rows[3].audit.complete_text===A&&eq(rows[3].pin,P.source)&&eq(rows[3].audit.pin,P.audit));
+ck("Default resource options and no escapes",eq([...S.matchAll(/^set_option (.+)$/gm)].map(x=>x[1]),["autoImplicit false","Elab.async false"])&&!/\b(sorry|admit|axiom|unsafe|native_decide|run_tac)\b/.test(S));
+const starts=[...S.matchAll(/^(private )?(theorem|def)\s+(\w+)/gm)],decls=starts.map((m,i)=>{const e=i+1<starts.length?starts[i+1].index:S.indexOf("\nend ",m.index),t=S.slice(m.index,e).trimEnd();return {name:m[3],private:!!m[1],kind:m[2],text:t,header:t.slice(0,t.indexOf(":=")).trimEnd()};}),by=Object.fromEntries(decls.map(d=>[d.name,d]));
+ck("Exact declaration visibility",eq(decls.map(d=>[d.name,d.private,d.kind]),[["growing_third_nine_scalar",true,"theorem"],["older_second_scalar",true,"theorem"],["older_third_scalar",true,"theorem"],["OlderRows",false,"def"],["physical_twelve_seventeen_older_rows",false,"theorem"],["older_rows_four_prefixes",false,"theorem"]]));
+ck("Whole public OlderRows definition",by.OlderRows.text.trim()===P.complete_definition.trim());
+const es=[...A.matchAll(/^example\b/gm)].map((m,i,all)=>A.slice(m.index,i+1<all.length?all[i+1].index:A.length)),orders=[["i","h","g","LI","LH","LG","haI","haH","ih","hg","gPrefix","growingH","hFirst","hSecond","hLowTwo"],["i","h","LI","LH","haH","data"]],interfaces=[];
+ck("Two public interfaces and audit examples",P.public_interfaces.length===2&&es.length===2);
+for(let j=0;j<2;j++){const I=P.public_interfaces[j],header=by[I.short_name].header,type=header.slice(("theorem "+I.short_name).length).trim(),eh=es[j].slice(0,es[j].indexOf(":= by")).trimEnd(),et=eh.slice(7).trim(),names=[...type.matchAll(/\(([\w\s]+):/g)].flatMap(m=>m[1].trim().split(/\s+/)),app=/\bexact\s+([\s\S]*?)(?=\n#print|$)/.exec(es[j])[1].trim().replace(/\s+/g," "),expected=I.short_name+" "+orders[j].join(" ");
+ck("Complete source type "+I.short_name,header===I.complete_source_header&&type===I.complete_type,header);
+ck("Complete audit type "+I.short_name,et===type&&eh===I.complete_audit_header,eh);
+ck("Ordered full inputs "+I.short_name,eq(names,orders[j])&&eq(names,I.ordered_inputs)&&names.length===I.explicit_inputs,names);
+ck("Ordered audit application "+I.short_name,app===expected&&I.complete_audit_application===expected,app);
+ck("Qualified axioms query "+I.short_name,es[j].includes("#print axioms "+I.name)&&I.qualified_axiom_query==="#print axioms "+I.name);
+interfaces.push({name:I.name,header,audit_header:eh,ordered_inputs:names,application:app});}
+ck("Scope one/two/twenty-one",eq(P.scope,{fresh_modules:1,endpoints:2,explicit_inputs:21,project_nodes:4,project_edges:4}));
+const supplierNames=["carry_bounded","folded_delay_update","folded_carry_transition","folded_emission_overflow","next_column_overflow_outer","next_column_no_overflow","even_no_overflow_inverse","input_width_ge_four"],apis=[];
+for(const name of supplierNames){const rs=rows.slice(0,3).filter(r=>new RegExp("^theorem "+name+"\\b","m").test(r.complete_text));if(rs.length!==1)throw Error("Supplier "+name);const t=rs[0].complete_text,i=t.search(new RegExp("^theorem "+name+"\\b","m"));apis.push({name,module:rs[0].module,header:t.slice(i,t.indexOf(":=",i)).trimEnd()});}
+ck("Eight public called suppliers",apis.length===8&&supplierNames.every(n=>S.includes(n)),apis);
+ck("Exact prior caller hypothesis source",["Prefix g LG 3 4 9","carry h LH = 1","h 0 = 12","h 1 = 1 + 9 * carry h (LH - 1)","carry h 2 = carry h (LH - 1)"].every(x=>Q.complete_source.includes(x)));
+ck("Fit4 before source column2 laws",S.indexOf("have fitH :=")<S.indexOf("have hTransition :=")&&S.indexOf("have fitI : 4 ≤ LI")<S.indexOf("have iTransitionTwo :="));
+ck("All13 refinement fields returned",S.includes("exact ⟨fitI, fitH, hThird.1, hThird.2, noI, widthH, first.1,\n    second.1, second.2.1, second.2.2, third.1, third.2.1, third.2.2⟩"));
+const cases={growing:[],second:[],third:[]};
+for(let X=0;X<=18;X++)for(let a=0;a<=1;a++)for(let b=0;b<=1;b++)for(let c=0;c<=1;c++){const k=Math.floor((X+a)/10);if(b===Math.floor((X+c)/10)&&9===(X+a)%10+(1+9*a+b)%10)cases.growing.push({X,a,b,c,k,pass:X===8+9*b&&k===b});}
+for(let X=0;X<=9;X++)for(let a=0;a<=1;a++)for(let h=0;h<=1;h++){const k=Math.floor(X/10);if(Math.floor((X+h)/10)===0&&1+9*a+10*k===2*X+h)cases.second.push({X,a,h,k,pass:X===5*a&&k===0&&h+a===1});}
+for(let X=0;X<=18;X++)for(let a=0;a<=1;a++)for(let b=0;b<=1;b++)for(let h=0;h<=1;h++){const j=1-a,k=Math.floor(X/10);if(j===Math.floor((X+h)/10)&&8+9*b+10*(k+j)===2*X+h)cases.third.push({X,a,b,h,j,k,pass:X+10*a===14+4*b&&k+a===1&&h===b});}
+for(const [k,n]of [["growing",8],["second",2],["third",4]])ck("Bounded scalar corroboration "+k,cases[k].length===n&&cases[k].every(x=>x.pass),cases[k]);
+const prefixes=[];for(let a=0;a<=1;a++)for(let b=0;b<=1;b++)prefixes.push([6,5*a,14+4*b-10*a]);
+ck("Exact correlated four prefixes",eq(prefixes,[[6,0,14],[6,0,18],[6,5,4],[6,5,8]]));
+ck("No actual choices or native claim",P.source_of_application_hypotheses.new_actual_canonical_choices===0&&!/\b(choose|orbit196|Exists)\b/.test(S),{native:P.native,p196:P.p196});
+return {checks:C,check_count:C.length,all_checks_pass:C.every(x=>x.pass),findings:C.filter(x=>!x.pass),complete_source:S,complete_audit:A,complete_definition:P.complete_definition,interfaces,supplier_headers:apis,scalar_corroboration:cases,scope:P.scope,graph:{nodes,edges},whole_readbacks:Object.fromEntries(Object.entries(D).map(([k,d])=>[k,d.pin]))};})

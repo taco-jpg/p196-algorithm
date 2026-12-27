@@ -1,0 +1,86 @@
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+
+A fitted admissible predecessor emitting head one and second coefficient
+zero must emit a third coefficient at least nine. The accepted public
+zero-emission theorem and exact carry laws are reused.
+This is a physical necessity, not an assertion of actual occurrence.
+-/
+
+namespace Direct196Nongrowth.OneZeroThirdLower
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem third_lower_scalar
+    (X H K Y : Nat)
+    (_low : K = (X + 1) / 10)
+    (_high : 0 = (X + H) / 10)
+    (_out : Y + 10 * K = X + 10) : 9 ≤ Y := by
+  by_cases _small : X ≤ 8
+  · have _zero : K = 0 := by omega
+    omega
+  · have _nine : X = 9 := by omega
+    have _one : K = 1 := by omega
+    omega
+
+theorem one_zero_third_lower
+    (p : Nat → Nat) (L : Nat)
+    (ha : Admissible L p) (hL : 3 ≤ L)
+    (h0 : nextColumns p L 0 = 1)
+    (h1 : nextColumns p L 1 = 0) :
+    9 ≤ nextColumns p L 2 := by
+  have totalBound := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  have lowOneBound := carry_bounded p L ha.2.2.1 1 (by omega)
+  have growth : carry p L = 1 := by
+    by_cases totalZero : carry p L = 0
+    · have lower := no_overflow_outer_ge_two p L ha totalZero
+      omega
+    · omega
+  have outerLaw : 1 + 10 * carry p 1 = p 0 + 1 := by
+    simpa only [h0] using (next_column_overflow_outer p L ha.1 growth)
+  have sourceHead : p 0 = 10 ∧ carry p 1 = 1 := by
+    have positive := ha.2.1
+    omega
+  have zeroData := DecimalZeroGap.next_zero_overflow p L 1 ha.1 growth (by omega) h1
+  have secondRem : (p 1 + 1) % 10 = 0 := by
+    simpa only [output, sourceHead.2] using zeroData.2.2.1
+  have sourceSecond : p 1 = 9 := by
+    have bound := ha.2.2.1 1 (by omega)
+    omega
+  have t1 := folded_carry_transition p L 1 (by omega) ha.2.2.2.1
+  have lowTwo : carry p 2 = 1 := by
+    simpa only [sourceSecond, sourceHead.2, Nat.reduceAdd, Nat.reduceDiv] using t1.1
+  have overflowIndexOne : L - 1 + 1 = L := by omega
+  have secondLaw := next_column_overflow_interior p L 1
+    (by omega) (by omega) ha.2.2.2.1 growth
+  have highOneZero : carry p (L - 1) = 0 := by
+    simp only [Nat.reduceAdd, Nat.reduceSub, overflowIndexOne, h1,
+      sourceHead.1, sourceHead.2, sourceSecond, lowTwo, growth,
+      Nat.zero_add, Nat.reduceMul] at secondLaw
+    omega
+  have indexOne : L - 1 - 1 = L - 2 := by omega
+  have highOneLaw : 0 = (9 + carry p (L - 2)) / 10 := by
+    simpa only [indexOne, highOneZero, sourceSecond] using t1.2
+  have highTwoZero : carry p (L - 2) = 0 := by omega
+  have t2 := folded_carry_transition p L 2 (by omega) ha.2.2.2.1
+  have lowThreeLaw : carry p 3 = (p 2 + 1) / 10 := by
+    simpa only [lowTwo] using t2.1
+  have indexTwo : L - 1 - 2 = L - 3 := by omega
+  have highTwoLaw : 0 = (p 2 + carry p (L - 3)) / 10 := by
+    simpa only [indexTwo, highTwoZero] using t2.2
+  have overflowIndexTwo : L - 2 + 1 = L - 1 := by omega
+  have thirdLaw : nextColumns p L 2 + 10 * carry p 3 = p 2 + 10 := by
+    simpa only [Nat.reduceAdd, Nat.reduceSub, overflowIndexTwo,
+      sourceSecond, lowTwo, highOneZero, highTwoZero, Nat.add_zero,
+      Nat.add_assoc] using
+      (next_column_overflow_interior p L 2
+        (by omega) (by omega) ha.2.2.2.1 growth)
+  exact third_lower_scalar (p 2) (carry p (L - 3))
+    (carry p 3) (nextColumns p L 2) lowThreeLaw highTwoLaw thirdLaw
+
+end Direct196Nongrowth.OneZeroThirdLower
