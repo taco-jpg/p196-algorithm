@@ -1,0 +1,160 @@
+import P196.Direct196Overflow.BNonfullGeneralY
+import P196.Direct196Overflow.BNinthPhysicalPrefix
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Select X at time t-9 after the SAME supplied W/Z/Y chain.
+The original guarded-Y result and the existing three-column certificate
+give complementary sixth and ninth carries, with all maps retained.
+-/
+namespace Direct196Overflow.BNonfullNinthGrowth
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BNonfullGapParity
+open Direct196Overflow.BNonfullSeventhNoGrowth
+open Direct196Overflow.BSeventhPrefixCover
+open Direct196Overflow.BSeventhPhysicalPrefix
+open Direct196Overflow.BNonfullGeneralY
+open Direct196Overflow.BNinthPhysicalPrefix
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem target_values
+    (q : Nat → Nat) (m : Nat)
+    (hp : wordPrefix q (m+4)=ZeroGapB.target m 11) :
+    q 0=11 ∧ q 1=11 ∧
+    (∀ i, i<m → q (i+2)=0) ∧ q (m+2)=11 ∧ q (m+3)=11 := by
+  have h0 := ZeroGapBWhole.prefix_value q (m+4) _ hp 0 (by omega)
+  have h1 := ZeroGapBWhole.prefix_value q (m+4) _ hp 1 (by omega)
+  change q 0=11 at h0
+  change q 1=11 at h1
+  refine ⟨h0,h1,?_,?_,?_⟩
+  · intro i hi
+    have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (i+2) (by omega)
+    change q (i+2)=(List.replicate m 0 ++ [11,11]).getD i 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_left (by simpa using hi)] at hv
+    simpa [List.getElem?_replicate,hi] using hv
+  · have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (m+2) (by omega)
+    change q (m+2)=(List.replicate m 0 ++ [11,11]).getD m 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (by simp)] at hv
+    simpa using hv
+  · have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (m+3) (by omega)
+    change q (m+3)=(List.replicate m 0 ++ [11,11]).getD (m+1) 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (by simp)] at hv
+    simpa using hv
+
+def SelectedNinthRows (t L : Nat) (d e f g u v w : Nat → Nat)
+    (K : Nat) (z y : Nat → Nat) (J : Nat) (x : Nat → Nat) (N : Nat) : Prop :=
+  SelectedGeneralYRows t L v w K z y J ∧
+  Canonical (orbit 196 (t-9)) x N ∧
+  nextWidth (columnSum x N) N=J ∧
+  (∀ i, i<J → nextColumns (columnSum x N) N i=columnSum y J i) ∧
+  ((DecimalDigits.carry (columnSum x N) N=0 ∧ N=J) ∨
+    (DecimalDigits.carry (columnSum x N) N=1 ∧ N+1=J)) ∧
+  NinthGrowthData L K J N (selectedColumns L d e f g u v)
+    (columnSum w K) (columnSum z K) (columnSum y J) (columnSum x N) ∧
+  ((DecimalDigits.carry (columnSum y J) J=0 ∧ N=L-3) ∨
+    (DecimalDigits.carry (columnSum y J) J=1 ∧ N=L-4))
+
+def GeneralNinthRows (t L m : Nat) (d e f g u v : Nat → Nat) : Prop :=
+  GeneralYRows t L m d e f g u v ∧
+  ∃ (w : Nat → Nat) (K : Nat) (z y : Nat → Nat) (J : Nat)
+    (x : Nat → Nat) (N : Nat), SelectedNinthRows t L d e f g u v w K z y J x N
+
+/-- Only X is newly selected. Every earlier row and producer remains
+attached to the supplied canonical history. -/
+theorem selected_B_ninth_rows
+    (t L m : Nat) (d e f g u v : Nat → Nat)
+    (hB : NonfullBAt t L m d e)
+    (hRows : GeneralYRows t L m d e f g u v) :
+    GeneralNinthRows t L m d e f g u v := by
+  have whole := hRows
+  obtain ⟨earlierRows,late,w,K,z,y,J,selected⟩ := hRows
+  have five := earlierRows.1.2.1
+  have sameSelected := selected
+  obtain ⟨wz,yCanonical,_yWidth,mapYZ,yLE,yChoice⟩ := selected
+  obtain ⟨wCanonical,wChoice,_wWidth,mapWV,zCanonical,zZero,_zWidth,mapZW,_raw⟩ := wz
+  obtain ⟨x,N,xCanonical,xWidth,mapXY⟩ :=
+    ZeroGapASecondActual.previous_columns (t-8) J y (by omega) yCanonical
+  rw [show (t-8)-1=t-9 by omega] at xCanonical
+  have xAd : Admissible N (columnSum x N) := canonical_admissible _ _ _ xCanonical
+  have xBound := carry_bounded (columnSum x N) N xAd.2.2.1 N (Nat.le_refl N)
+  have xChoice :
+      (DecimalDigits.carry (columnSum x N) N=0 ∧ N=J) ∨
+      (DecimalDigits.carry (columnSum x N) N=1 ∧ N+1=J) := by
+    by_cases xZero : DecimalDigits.carry (columnSum x N) N=0
+    · left
+      refine ⟨xZero,?_⟩
+      have width := xWidth
+      unfold nextWidth at width
+      simpa only [xZero,if_true] using width
+    · have xOne : DecimalDigits.carry (columnSum x N) N=1 := by omega
+      right
+      refine ⟨xOne,?_⟩
+      have width := xWidth
+      unfold nextWidth at width
+      rw [xOne] at width
+      simpa only [Nat.one_ne_zero,if_false] using width
+  have hm := hB.1
+  have wide := hB.2.2.2.2.2.2
+  have lowerK : L-3≤K := by
+    rcases wChoice with zero | one <;> omega
+  have lowerJ : K≤J+1 := by
+    rcases yChoice with zero | one <;> omega
+  have lowerN : J≤N+1 := by
+    rcases xChoice with zero | one <;> omega
+  have fits : 3≤L-2 ∧ 3≤K ∧ 3≤J ∧ 3≤N :=
+    ⟨by omega,by omega,by omega,by omega⟩
+  have physical : NinePhysical L K J N (selectedColumns L d e f g u v)
+      (columnSum w K) (columnSum z K) (columnSum y J) (columnSum x N) :=
+    ⟨⟨five,canonical_admissible _ _ _ wCanonical,
+      canonical_admissible _ _ _ zCanonical,mapWV,mapZW⟩,
+      canonical_admissible _ _ _ yCanonical,xAd,mapYZ,mapXY⟩
+  obtain ⟨d0,d1,dzero,_return1,_return2⟩ := target_values (columnSum d L) m hB.2.2.1
+  have d2 : columnSum d L 2=0 := by simpa using dzero 0 (by omega)
+  have supplied := physical_ninth_growth_data L K J N (selectedColumns L d e f g u v)
+    (columnSum w K) (columnSum z K) (columnSum y J) (columnSum x N)
+    physical fits.1 fits.2.1 fits.2.2.1 fits.2.2.2 zZero yLE d0 d1 d2
+  have wholeSupplied := supplied
+  obtain ⟨_phys,_L,_K,_J,_N,_Z,_Y,_d0,_d1,_d2,_columns,_rule,complement⟩ := supplied
+  have selectedWidth :
+      (DecimalDigits.carry (columnSum y J) J=0 ∧ N=L-3) ∨
+      (DecimalDigits.carry (columnSum y J) J=1 ∧ N=L-4) := by
+    rcases yChoice with zero | one
+    · left
+      refine ⟨zero.1,?_⟩
+      rcases wChoice with wZero | wOne <;>
+        rcases xChoice with xZero | xOne <;> omega
+    · right
+      refine ⟨one.1,?_⟩
+      rcases wChoice with wZero | wOne <;>
+        rcases xChoice with xZero | xOne <;> omega
+  exact ⟨whole,w,K,z,y,J,x,N,sameSelected,xCanonical,xWidth,mapXY,xChoice,
+    wholeSupplied,selectedWidth⟩
+
+def NonfullBNinthAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  NonfullBGeneralYAt t L m d e ∧
+  ∃ f g u v : Nat → Nat, GeneralNinthRows t L m d e f g u v
+
+/-- The original caller is unchanged. Its retained guarded-Y selection
+is extended through X and the whole three-column certificate. -/
+theorem actual_nonfull_B_ninth_growth
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e) :
+    NonfullBNinthAt t L m d e := by
+  have parent := actual_nonfull_B_general_Y t L m d e ht hcan hc hpal hB
+  have wholeParent := parent
+  obtain ⟨_old,_carry,_palindrome,f,g,u,v,rows⟩ := parent
+  exact ⟨wholeParent,f,g,u,v,selected_B_ninth_rows t L m d e f g u v hB rows⟩
+
+#print axioms selected_B_ninth_rows
+#print axioms actual_nonfull_B_ninth_growth
+end Direct196Overflow.BNonfullNinthGrowth

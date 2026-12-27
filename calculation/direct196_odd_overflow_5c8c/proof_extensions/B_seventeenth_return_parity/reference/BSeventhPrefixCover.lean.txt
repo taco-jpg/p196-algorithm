@@ -1,0 +1,290 @@
+import P196.Direct196Overflow.BNonfullMinimalGapZ
+import P196.Direct196Overflow.BNonfullSeventhNoGrowth
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Retain the complete selected W/Z history and all six raw correlated
+prefix alternatives. The existing W cover and nongrowing-W Z cover
+are reused. Four remaining nongrowing-Z traces are finite local
+equalities in the existing traceChoices model.
+No late guard or finite-clock acceptance is assumed.
+-/
+namespace Direct196Overflow.BSeventhPrefixCover
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge Agent107.FoldedTransducer
+open Direct196Overflow.AZeroOlderTPrefixStates
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BNonfullGapParity
+open Direct196Overflow.BNonfullMinimalGapZ
+open Direct196Overflow.BNonfullSeventhNoGrowth
+set_option autoImplicit false
+set_option Elab.async false
+
+def nineFourOneTrace : List (Nat × State) :=
+  [(9,⟨0,0,0,-1,true⟩),(4,⟨0,0,0,-1,true⟩),(1,⟨0,0,0,-1,true⟩)]
+
+def nineFourFiveTrace : List (Nat × State) :=
+  [(9,⟨0,0,0,-1,true⟩),(4,⟨0,0,0,-1,true⟩),(5,⟨0,0,1,-1,true⟩)]
+
+def nineEightElevenTrace : List (Nat × State) :=
+  [(9,⟨0,0,0,-1,true⟩),(8,⟨0,0,1,-1,true⟩),(11,⟨0,1,0,-1,true⟩)]
+
+def nineEightFifteenTrace : List (Nat × State) :=
+  [(9,⟨0,0,0,-1,true⟩),(8,⟨0,0,1,-1,true⟩),(15,⟨0,1,1,-1,true⟩)]
+
+private theorem eight_two_choices :
+    traceChoices (initial 0) [18,8,2]=[nineFourOneTrace] := by decide
+private theorem eight_eleven_choices :
+    traceChoices (initial 0) [18,8,11]=[nineFourFiveTrace] := by decide
+private theorem seventeen_two_choices :
+    traceChoices (initial 0) [18,17,2]=[nineEightElevenTrace] := by decide
+private theorem seventeen_eleven_choices :
+    traceChoices (initial 0) [18,17,11]=[nineEightFifteenTrace] := by decide
+
+private theorem actual_three_member
+    (n : Nat) (q : Nat → Nat) (ha : Admissible n q)
+    (hfit : 3≤n) (a b c : Nat)
+    (h0 : nextColumns q n 0=a)
+    (h1 : nextColumns q n 1=b)
+    (h2 : nextColumns q n 2=c) :
+    actualTrace n q 0 3 ∈ traceChoices (initial (carry q n)) [a,b,c] := by
+  have out : ∀ i, i<([a,b,c] : List Nat).length →
+      nextColumns q n (0+i)=([a,b,c] : List Nat).getD i 0 := by
+    intro i hi
+    have bound : i<3 := by simpa using hi
+    by_cases zero : i=0
+    · subst i
+      exact h0
+    · by_cases one : i=1
+      · subst i
+        exact h1
+      · have two : i=2 := by omega
+        subst i
+        exact h2
+  have member := actual_traceChoices_member n q ha [a,b,c] 0 hfit out
+  simpa only [actual_initial n q ha,List.length_cons,List.length_nil,
+    Nat.zero_add] using member
+
+/-- The word and whole actual trace remain correlated with both output cells. -/
+def EighteenNongrowingPredecessorAt
+    (n : Nat) (q : Nat → Nat) (b c : Nat) : Prop :=
+  DecimalDigits.carry q n=0 ∧
+  ((b=8 ∧ c=2 ∧ wordPrefix q 3=[9,4,1] ∧
+      actualTrace n q 0 3=nineFourOneTrace) ∨
+   (b=8 ∧ c=11 ∧ wordPrefix q 3=[9,4,5] ∧
+      actualTrace n q 0 3=nineFourFiveTrace) ∨
+   (b=17 ∧ c=2 ∧ wordPrefix q 3=[9,8,11] ∧
+      actualTrace n q 0 3=nineEightElevenTrace) ∨
+   (b=17 ∧ c=11 ∧ wordPrefix q 3=[9,8,15] ∧
+      actualTrace n q 0 3=nineEightFifteenTrace))
+
+theorem eighteen_nongrowing_predecessor_cover
+    (n : Nat) (q : Nat → Nat) (ha : Admissible n q)
+    (hfit : 3≤n) (hg : DecimalDigits.carry q n=0)
+    (b c : Nat) (hb : b=8 ∨ b=17) (hc : c=2 ∨ c=11)
+    (h0 : nextColumns q n 0=18)
+    (h1 : nextColumns q n 1=b)
+    (h2 : nextColumns q n 2=c) :
+    EighteenNongrowingPredecessorAt n q b c := by
+  have member := actual_three_member n q ha hfit 18 b c h0 h1 h2
+  rw [hg] at member
+  refine ⟨hg,?_⟩
+  rcases hb with eight | seventeen
+  · subst b
+    rcases hc with two | eleven
+    · subst c
+      rw [eight_two_choices] at member
+      have trace := List.mem_singleton.mp member
+      have word := congrArg (fun xs : List (Nat × State) => xs.map Prod.fst) trace
+      change wordPrefix q 3=[9,4,1] at word
+      exact Or.inl ⟨rfl,rfl,word,trace⟩
+    · subst c
+      rw [eight_eleven_choices] at member
+      have trace := List.mem_singleton.mp member
+      have word := congrArg (fun xs : List (Nat × State) => xs.map Prod.fst) trace
+      change wordPrefix q 3=[9,4,5] at word
+      exact Or.inr (Or.inl ⟨rfl,rfl,word,trace⟩)
+  · subst b
+    rcases hc with two | eleven
+    · subst c
+      rw [seventeen_two_choices] at member
+      have trace := List.mem_singleton.mp member
+      have word := congrArg (fun xs : List (Nat × State) => xs.map Prod.fst) trace
+      change wordPrefix q 3=[9,8,11] at word
+      exact Or.inr (Or.inr (Or.inl ⟨rfl,rfl,word,trace⟩))
+    · subst c
+      rw [seventeen_eleven_choices] at member
+      have trace := List.mem_singleton.mp member
+      have word := congrArg (fun xs : List (Nat × State) => xs.map Prod.fst) trace
+      change wordPrefix q 3=[9,8,15] at word
+      exact Or.inr (Or.inr (Or.inr ⟨rfl,rfl,word,trace⟩))
+
+def SeventhPrefixProfile (N K : Nat) (v w z : Nat → Nat) : Prop :=
+  3≤N ∧ 3≤K ∧ Admissible K w ∧ Admissible K z ∧
+  DecimalDigits.carry z K=0 ∧ nextWidth w K=N ∧
+  (∀ i, i<N → nextColumns w K i=v i) ∧
+  (∀ i, i<K → nextColumns z K i=w i) ∧
+  (wordPrefix v 3=[9,17,1] ∨ wordPrefix v 3=[9,17,10])
+
+/-- This is the complete existing BSixth raw return on the same W. -/
+def WPrefixCover (K : Nat) (v w : Nat → Nat) : Prop :=
+  (v 2=1 ∧ DecimalDigits.carry w K=0 ∧ wordPrefix w 3=[4,18,10]) ∨
+  (v 2=10 ∧ DecimalDigits.carry w K=0 ∧ wordPrefix w 3=[4,18,14]) ∨
+  (v 2=10 ∧ DecimalDigits.carry w K=1 ∧
+    (wordPrefix w 3=[18,8,2] ∨ wordPrefix w 3=[18,8,11] ∨
+     wordPrefix w 3=[18,17,2] ∨ wordPrefix w 3=[18,17,11]))
+
+def SeventhPrefixData (N K : Nat) (v w z : Nat → Nat) : Prop :=
+  SeventhPrefixProfile N K v w z ∧
+  WPrefixCover K v w ∧
+  actualTrace K w 0 3 ∈
+    traceChoices (initial (DecimalDigits.carry w K)) [9,17,v 2] ∧
+  ((DecimalDigits.carry w K=0 ∧
+    ((wordPrefix v 3=[9,17,1] ∧ wordPrefix w 3=[4,18,10] ∧
+        FourEighteenPredecessorAt K z 10) ∨
+     (wordPrefix v 3=[9,17,10] ∧ wordPrefix w 3=[4,18,14] ∧
+        FourEighteenPredecessorAt K z 14))) ∨
+   (DecimalDigits.carry w K=1 ∧ wordPrefix v 3=[9,17,10] ∧
+    wordPrefix w 3=[18,w 1,w 2] ∧
+    EighteenNongrowingPredecessorAt K z (w 1) (w 2)))
+
+/-- Both complete producer returns and the exact original W trace survive.
+The unguarded eighteen/eight branches are not discarded. -/
+theorem physical_seventh_prefix_cover
+    (N K : Nat) (v w z : Nat → Nat)
+    (h : SeventhPrefixProfile N K v w z) :
+    SeventhPrefixData N K v w z := by
+  have whole := h
+  obtain ⟨fitsV,fitsW,wAd,zAd,zZero,_width,mapWV,mapZW,vPrefix⟩ := h
+  have values : v 0=9 ∧ v 1=17 ∧ (v 2=1 ∨ v 2=10) := by
+    rcases vPrefix with one | ten
+    · change [v 0,v 1,v 2]=[9,17,1] at one
+      have first := List.cons.inj one
+      have second := List.cons.inj first.2
+      have third := List.cons.inj second.2
+      exact ⟨first.1,second.1,Or.inl third.1⟩
+    · change [v 0,v 1,v 2]=[9,17,10] at ten
+      have first := List.cons.inj ten
+      have second := List.cons.inj first.2
+      have third := List.cons.inj second.2
+      exact ⟨first.1,second.1,Or.inr third.1⟩
+  have raw := BSixthActual.predecessor_word_cover K w wAd fitsW (v 2)
+    values.2.2 ((mapWV 0 (by omega)).trans values.1)
+    ((mapWV 1 (by omega)).trans values.2.1) (mapWV 2 (by omega))
+  have trace := actual_three_member K w wAd fitsW 9 17 (v 2)
+    ((mapWV 0 (by omega)).trans values.1)
+    ((mapWV 1 (by omega)).trans values.2.1) (mapWV 2 (by omega))
+  refine ⟨whole,raw,trace,?_⟩
+  rcases raw with one | ten | growing
+  · have w0 := ZeroGapBWhole.prefix_value w 3 _ one.2.2 0 (by decide)
+    have w1 := ZeroGapBWhole.prefix_value w 3 _ one.2.2 1 (by decide)
+    have w2 := ZeroGapBWhole.prefix_value w 3 _ one.2.2 2 (by decide)
+    change w 0=4 at w0
+    change w 1=18 at w1
+    change w 2=10 at w2
+    have zRows := four_eighteen_predecessor_cover K z zAd fitsW 10 (Or.inl rfl)
+      ((mapZW 0 (by omega)).trans w0) ((mapZW 1 (by omega)).trans w1)
+      ((mapZW 2 (by omega)).trans w2)
+    refine Or.inl ⟨one.2.1,Or.inl ⟨?_,one.2.2,zRows⟩⟩
+    change [v 0,v 1,v 2]=[9,17,1]
+    rw [values.1,values.2.1,one.1]
+  · have w0 := ZeroGapBWhole.prefix_value w 3 _ ten.2.2 0 (by decide)
+    have w1 := ZeroGapBWhole.prefix_value w 3 _ ten.2.2 1 (by decide)
+    have w2 := ZeroGapBWhole.prefix_value w 3 _ ten.2.2 2 (by decide)
+    change w 0=4 at w0
+    change w 1=18 at w1
+    change w 2=14 at w2
+    have zRows := four_eighteen_predecessor_cover K z zAd fitsW 14 (Or.inr rfl)
+      ((mapZW 0 (by omega)).trans w0) ((mapZW 1 (by omega)).trans w1)
+      ((mapZW 2 (by omega)).trans w2)
+    refine Or.inl ⟨ten.2.1,Or.inr ⟨?_,ten.2.2,zRows⟩⟩
+    change [v 0,v 1,v 2]=[9,17,10]
+    rw [values.1,values.2.1,ten.1]
+  · have wValues : w 0=18 ∧ (w 1=8 ∨ w 1=17) ∧ (w 2=2 ∨ w 2=11) := by
+      rcases growing.2.2 with word | word | word | word
+      all_goals
+        have w0 := ZeroGapBWhole.prefix_value w 3 _ word 0 (by decide)
+        have w1 := ZeroGapBWhole.prefix_value w 3 _ word 1 (by decide)
+        have w2 := ZeroGapBWhole.prefix_value w 3 _ word 2 (by decide)
+        simp only [List.getD_cons_zero,List.getD_cons_succ] at w0 w1 w2
+        exact ⟨w0,by omega,by omega⟩
+    have zRows := eighteen_nongrowing_predecessor_cover K z zAd fitsW zZero
+      (w 1) (w 2) wValues.2.1 wValues.2.2
+      ((mapZW 0 (by omega)).trans wValues.1)
+      (mapZW 1 (by omega)) (mapZW 2 (by omega))
+    refine Or.inr ⟨growing.2.1,?_,?_,zRows⟩
+    · change [v 0,v 1,v 2]=[9,17,10]
+      rw [values.1,values.2.1,growing.1]
+    · change [w 0,w 1,w 2]=[18,w 1,w 2]
+      rw [wValues.1]
+
+/-- The existing selected W/Z fields are retained literally before the
+new correlated prefix data. No second predecessor choice is made. -/
+def SelectedSeventhPrefixRows (t L : Nat) (v w : Nat → Nat)
+    (K : Nat) (z : Nat → Nat) : Prop :=
+  Canonical (orbit 196 (t-6)) w K ∧
+  ((K=L-2 ∧ DecimalDigits.carry (columnSum w K) K=0) ∨
+    (K=L-3 ∧ DecimalDigits.carry (columnSum w K) K=1)) ∧
+  nextWidth (columnSum w K) K=L-2 ∧
+  (∀ i, i<L-2 → nextColumns (columnSum w K) K i=columnSum v (L-2) i) ∧
+  Canonical (orbit 196 (t-7)) z K ∧
+  DecimalDigits.carry (columnSum z K) K=0 ∧
+  nextWidth (columnSum z K) K=K ∧
+  (∀ i, i<K → nextColumns (columnSum z K) K i=columnSum w K i) ∧
+  SeventhPrefixData (L-2) K (columnSum v (L-2)) (columnSum w K) (columnSum z K)
+
+def NonfullBSeventhPrefixRows (t L m : Nat)
+    (d e f g u v : Nat → Nat) : Prop :=
+  NonfullBSeventhRows t L m d e f g u v ∧
+  ∃ (w : Nat → Nat) (K : Nat) (z : Nat → Nat),
+    SelectedSeventhPrefixRows t L v w K z
+
+theorem selected_B_seventh_prefix_rows
+    (t L m : Nat) (d e f g u v : Nat → Nat)
+    (hB : NonfullBAt t L m d e)
+    (hRows : NonfullBSeventhRows t L m d e f g u v) :
+    NonfullBSeventhPrefixRows t L m d e f g u v := by
+  have whole := hRows
+  obtain ⟨predecessors,_five,w,K,z,wCanonical,wChoice,wWidth,mapWV,
+    zCanonical,zZero,zWidth,mapZW⟩ := hRows
+  have wAd : Admissible K (columnSum w K) := canonical_admissible _ _ _ wCanonical
+  have zAd : Admissible K (columnSum z K) := canonical_admissible _ _ _ zCanonical
+  have fitsV : 3≤L-2 := by
+    have hm := hB.1
+    have wide := hB.2.2.2.2.2.2
+    omega
+  have fitsW : 3≤K := by
+    have hm := hB.1
+    have wide := hB.2.2.2.2.2.2
+    rcases wChoice with zero | one <;> omega
+  have vPrefix := predecessors.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have profile : SeventhPrefixProfile (L-2) K
+      (columnSum v (L-2)) (columnSum w K) (columnSum z K) :=
+    ⟨fitsV,fitsW,wAd,zAd,zZero,wWidth,mapWV,mapZW,vPrefix⟩
+  have rows := physical_seventh_prefix_cover (L-2) K
+    (columnSum v (L-2)) (columnSum w K) (columnSum z K) profile
+  exact ⟨whole,w,K,z,wCanonical,wChoice,wWidth,mapWV,
+    zCanonical,zZero,zWidth,mapZW,rows⟩
+
+def NonfullBSeventhPrefixAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  NonfullBSeventhAt t L m d e ∧
+  ∃ f g u v : Nat → Nat, NonfullBSeventhPrefixRows t L m d e f g u v
+
+/-- Preserve the general nongrowth parent and the unchanged original
+clock/canonical/prefix caller. No finite-clock or guard is invoked. -/
+theorem actual_nonfull_B_seventh_prefix
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hB : NonfullBAt t L m d e) :
+    NonfullBSeventhPrefixAt t L m d e := by
+  have parent := actual_nonfull_B_seventh_no_growth t L m d e ht hcan hB
+  have wholeParent := parent
+  obtain ⟨_old,_canonical,f,g,u,v,rows⟩ := parent
+  exact ⟨wholeParent,f,g,u,v,
+    selected_B_seventh_prefix_rows t L m d e f g u v hB rows⟩
+
+#print axioms eighteen_nongrowing_predecessor_cover
+#print axioms physical_seventh_prefix_cover
+#print axioms selected_B_seventh_prefix_rows
+#print axioms actual_nonfull_B_seventh_prefix
+end Direct196Overflow.BSeventhPrefixCover

@@ -1,0 +1,145 @@
+import P196.Direct196Overflow.BFiveOddReturnProfile
+import P196.Direct196Overflow.BNonfullEvenReturnUpperCut
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The original105 caller and all selected f,g,u,v rows are retained.
+Odd m forces the fourth return upper carry to one and low carry to zero,
+with the complete four-state profile and exact next-column inputs.
+The existing even result then gives the exact upper-carry parity law.
+No new clock, width, centre or predecessor premise is introduced.
+-/
+namespace Direct196Overflow.BNonfullReturnParity
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge
+open Agent107.FoldedTransducer
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.BFiveMinimalGapParity
+open Direct196Overflow.BFivePhysicalGap
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BNonfullGapParity
+open Direct196Overflow.BNonfullMFourReturnUpperCut
+open Direct196Overflow.BNonfullEvenReturnUpperCut
+open Direct196Overflow.BFiveOddReturnProfile
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem return_values
+    (q : Nat → Nat) (m : Nat)
+    (hp : wordPrefix q (m+4)=ZeroGapB.target m 11) :
+    q (m+2)=11 ∧ q (m+3)=11 := by
+  constructor
+  · have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (m+2) (by omega)
+    change q (m+2)=(List.replicate m 0 ++ [11,11]).getD m 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (by simp)] at hv
+    simpa using hv
+  · have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (m+3) (by omega)
+    change q (m+3)=(List.replicate m 0 ++ [11,11]).getD (m+1) 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (by simp)] at hv
+    simpa using hv
+
+/-- Only the two return columns and one binary continuation column are
+needed. Every column lies in the original full-width physical domain. -/
+theorem physical_odd_return_profile
+    (L m : Nat) (q : Nat → Nat → Nat)
+    (hm : 4≤m) (hw : 2*m+9≤L) (hodd : m%2=1)
+    (h : FivePhysical L q)
+    (hp : wordPrefix (q 0) (m+4)=ZeroGapB.target m 11)
+    (hD : ∀ i, i<L → q 0 i=0 ∨ q 0 i=11) :
+    OddReturnProfile (fiveStates L q (m+4)) (q 0 (m+4))
+      (fiveInputs q (m+4)) := by
+  have reached := physical_zero_reach L m q hm hw h hp
+  have nOdd : (m-4)%2=1 := by omega
+  have returns := return_values (q 0) m hp
+  have start : ZeroReach (m-4) (fiveStates L q (m+2+0)) := by
+    simpa only [Nat.add_zero] using reached
+  have head : q 0 (m+2+0)=11 ∧ q 0 (m+2+1)=11 := by
+    simpa only [Nat.add_zero,show m+2+1=m+3 by omega] using returns
+  have binary : q 0 (m+2+2)=0 ∨ q 0 (m+2+2)=11 :=
+    hD (m+2+2) (by omega)
+  have columns : ∀ i, i<3 →
+      (fiveInputs q (m+2+i),fiveStates L q (m+2+(i+1)))∈
+        productStep (fiveStates L q (m+2+i)) (q 0 (m+2+i)) := by
+    intro i hi
+    have column := (physical_five_column L q (m+2+i) h (by omega)).2
+    simpa only [Nat.add_assoc] using column
+  have profile := odd_zero_reach_return_profile
+    (m-4) (fun i => fiveStates L q (m+2+i))
+    (fun i => fiveInputs q (m+2+i)) (fun i => q 0 (m+2+i))
+    start nOdd head binary columns
+  simpa only [show m+2+2=m+4 by omega] using profile
+
+/-- The old even restriction and the new odd profile use the same q. -/
+theorem physical_return_upper_parity
+    (L m : Nat) (q : Nat → Nat → Nat)
+    (hm : 4≤m) (hw : 2*m+9≤L)
+    (h : FivePhysical L q)
+    (hp : wordPrefix (q 0) (m+4)=ZeroGapB.target m 11)
+    (hD : ∀ i, i<L → q 0 i=0 ∨ q 0 i=11) :
+    DecimalDigits.carry (q 4) (L-(m+5))=m%2 := by
+  by_cases heven : m%2=0
+  · have upper := physical_even_return_upper_cut_zero
+      L m q hm hw heven h hp hD
+    simpa only [heven] using upper
+  · have hodd : m%2=1 := by omega
+    have profile := physical_odd_return_profile L m q hm hw hodd h hp hD
+    have upper := profile.2.2.1
+    change DecimalDigits.carry (q 4) ((L-1)-(m+4))=1 at upper
+    simpa only [show (L-1)-(m+4)=L-(m+5) by omega,hodd] using upper
+
+/-- Preserve the complete old result and repeat the identical selected
+tuple with both new conclusions. No later row is selected or relabelled. -/
+def NonfullBReturnParityAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  NonfullBEvenUpperCutAt t L m d e ∧
+  ∃ f g u v : Nat → Nat,
+    NonfullBPredecessors t L m d e f g u v ∧
+    FivePhysical L (selectedColumns L d e f g u v) ∧
+    (∀ i, i<L → columnSum d L i=0 ∨ columnSum d L i=11) ∧
+    (L=2*m+9 → GapNinePhysical L m (selectedColumns L d e f g u v)) ∧
+    L≠2*m+10 ∧
+    ((L=2*m+9 ∧ m%2=0) ∨ 2*m+11≤L) ∧
+    (m=4 → DecimalDigits.carry (columnSum u (L-1)) (L-9)=0) ∧
+    (m%2=0 →
+      DecimalDigits.carry (columnSum u (L-1)) (L-(m+5))=0) ∧
+    (m%2=1 →
+      OddReturnProfile (fiveStates L (selectedColumns L d e f g u v) (m+4))
+        (columnSum d L (m+4)) (fiveInputs (selectedColumns L d e f g u v) (m+4))) ∧
+    DecimalDigits.carry (columnSum u (L-1)) (L-(m+5))=m%2
+
+/-- The original105 caller invokes the previous supplier once and keeps
+the same returned f,g,u,v in the full new return. -/
+theorem actual_nonfull_B_return_parity
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e) :
+    NonfullBReturnParityAt t L m d e := by
+  have retained := actual_nonfull_B_even_return_upper_cut t L m d e ht hcan hc hpal hB
+  obtain ⟨f,g,u,v,predecessors,physical,binaryD,nine,noTen,alternative,mFour,evenUpper⟩ :=
+    retained.2
+  have wide : 2*m+9≤L := by
+    rcases alternative with ⟨hL,_⟩ | hL <;> omega
+  have head : wordPrefix (selectedColumns L d e f g u v 0) (m+4)=
+      ZeroGapB.target m 11 := hB.2.2.1
+  have oddProfile : m%2=1 →
+      OddReturnProfile (fiveStates L (selectedColumns L d e f g u v) (m+4))
+        (columnSum d L (m+4)) (fiveInputs (selectedColumns L d e f g u v) (m+4)) := by
+    intro hodd
+    exact physical_odd_return_profile L m
+      (selectedColumns L d e f g u v) hB.1 wide hodd physical head binaryD
+  have upperParity :
+      DecimalDigits.carry (columnSum u (L-1)) (L-(m+5))=m%2 :=
+    physical_return_upper_parity L m (selectedColumns L d e f g u v)
+      hB.1 wide physical head binaryD
+  exact ⟨retained,f,g,u,v,predecessors,physical,binaryD,nine,noTen,
+    alternative,mFour,evenUpper,oddProfile,upperParity⟩
+
+#print axioms Direct196Overflow.BNonfullReturnParity.physical_odd_return_profile
+#print axioms Direct196Overflow.BNonfullReturnParity.physical_return_upper_parity
+#print axioms Direct196Overflow.BNonfullReturnParity.actual_nonfull_B_return_parity
+end Direct196Overflow.BNonfullReturnParity

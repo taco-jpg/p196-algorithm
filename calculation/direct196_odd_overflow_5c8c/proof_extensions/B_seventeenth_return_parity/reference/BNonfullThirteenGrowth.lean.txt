@@ -1,0 +1,83 @@
+import P196.Direct196Overflow.BNonfullThirteenReturn
+import P196.Direct196Overflow.BThirteenGrowthPhysical
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Retain the whole current nonfull-B return supplier and its SAME selected
+thirteen rows. No new predecessors are selected. The new carry rule also
+fixes Q+1=M when the existing sixth predecessor W does not grow.
+-/
+namespace Direct196Overflow.BNonfullThirteenGrowth
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BNonfullGapParity
+open Direct196Overflow.BNonfullThirteenYZero
+open Direct196Overflow.BNonfullThirteenReturn
+open Direct196Overflow.BThirteenGrowthPhysical
+set_option autoImplicit false
+set_option Elab.async false
+
+def SelectedThirteenGrowthRows (t L m : Nat) (d e f g u v w : Nat → Nat)
+    (K : Nat) (z y : Nat → Nat) (J : Nat) (x : Nat → Nat) (N : Nat)
+    (a b : Nat → Nat) (M : Nat) (r : Nat → Nat) (P : Nat)
+    (s : Nat → Nat) (Q : Nat) : Prop :=
+  SelectedThirteenReturnRows t L m d e f g u v w K z y J x N a b M r P s Q ∧
+  ThirteenGrowthReturnData L K J N M P Q m (selectedColumns L d e f g u v)
+    (columnSum w K) (columnSum z K) (columnSum y J)
+    (columnSum x N) (columnSum a N) (columnSum b M)
+    (columnSum r P) (columnSum s Q) ∧
+  (DecimalDigits.carry (columnSum w K) K=0 → Q+1=M)
+
+def GeneralThirteenGrowthRows (t L m : Nat) (d e f g u v : Nat → Nat) : Prop :=
+  GeneralThirteenReturnRows t L m d e f g u v ∧
+  ∃ (w : Nat → Nat) (K : Nat) (z y : Nat → Nat) (J : Nat)
+    (x : Nat → Nat) (N : Nat) (a b : Nat → Nat) (M : Nat)
+    (r : Nat → Nat) (P : Nat) (s : Nat → Nat) (Q : Nat),
+    SelectedThirteenGrowthRows t L m d e f g u v w K z y J x N a b M r P s Q
+
+/-- Consume the selected whole-word record directly; every old witness survives. -/
+theorem selected_B_thirteen_growth
+    (t L m : Nat) (d e f g u v : Nat → Nat)
+    (hRows : GeneralThirteenReturnRows t L m d e f g u v) :
+    GeneralThirteenGrowthRows t L m d e f g u v := by
+  have whole := hRows
+  obtain ⟨_oldY,_mFive,w,K,z,y,J,x,N,a,b,M,r,P,s,Q,selected⟩ := hRows
+  have sameSelected := selected
+  have refined := physical_thirteen_growth_return_data L K J N M P Q m
+    (selectedColumns L d e f g u v)
+    (columnSum w K) (columnSum z K) (columnSum y J)
+    (columnSum x N) (columnSum a N) (columnSum b M)
+    (columnSum r P) (columnSum s Q) selected.2
+  have selectedY := selected.1
+  obtain ⟨_eleventh,_rCanonical,_rWidth,_mapRB,rChoice,
+    _sCanonical,_sWidth,_mapSR,sChoice,_yData,_sameJ,_sameN,_sameCarry⟩ := selectedY
+  have width : DecimalDigits.carry (columnSum w K) K=0 → Q+1=M := by
+    intro wZero
+    have sum : DecimalDigits.carry (columnSum r P) P+
+        DecimalDigits.carry (columnSum s Q) Q=1 := by
+      rcases refined.2 with zero | one <;> omega
+    rcases rChoice with rZero | rOne <;>
+      rcases sChoice with sZero | sOne <;> omega
+  exact ⟨whole,w,K,z,y,J,x,N,a,b,M,r,P,s,Q,sameSelected,refined,width⟩
+
+def NonfullBThirteenGrowthAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  NonfullBThirteenReturnAt t L m d e ∧
+  ∃ f g u v : Nat → Nat, GeneralThirteenGrowthRows t L m d e f g u v
+
+/-- Preserve the original nonfull-B caller and all already obtained exclusions. -/
+theorem actual_nonfull_B_thirteen_growth
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e) :
+    NonfullBThirteenGrowthAt t L m d e := by
+  have parent := actual_nonfull_B_thirteen_short_return t L m d e ht hcan hc hpal hB
+  have wholeParent := parent
+  obtain ⟨_oldY,_mFive,f,g,u,v,rows⟩ := parent
+  exact ⟨wholeParent,f,g,u,v,selected_B_thirteen_growth t L m d e f g u v rows⟩
+
+#print axioms selected_B_thirteen_growth
+#print axioms actual_nonfull_B_thirteen_growth
+end Direct196Overflow.BNonfullThirteenGrowth

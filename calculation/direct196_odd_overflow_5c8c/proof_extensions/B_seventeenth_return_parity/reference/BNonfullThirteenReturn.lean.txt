@@ -1,0 +1,112 @@
+import P196.Direct196Overflow.BNonfullThirteenYZero
+import P196.Direct196Overflow.BThirteenReturnPhysical
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Retain the complete original thirteen-row history and its SAME selected rows.
+The original B target supplies the whole return word. Existing widths provide
+every current column before the six-, nine- and eleven-row consumers are used.
+The original caller is unchanged; no additional clock, width or guard is assumed.
+-/
+namespace Direct196Overflow.BNonfullThirteenReturn
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BNonfullGapParity
+open Direct196Overflow.BNonfullNinthGrowth
+open Direct196Overflow.BNonfullEleventhGrowth
+open Direct196Overflow.BNonfullThirteenYZero
+open Direct196Overflow.BThirteenYZeroPhysical
+open Direct196Overflow.BThirteenReturnPhysical
+set_option autoImplicit false
+set_option Elab.async false
+
+def SelectedThirteenReturnRows (t L m : Nat) (d e f g u v w : Nat → Nat)
+    (K : Nat) (z y : Nat → Nat) (J : Nat) (x : Nat → Nat) (N : Nat)
+    (a b : Nat → Nat) (M : Nat) (r : Nat → Nat) (P : Nat)
+    (s : Nat → Nat) (Q : Nat) : Prop :=
+  SelectedThirteenYRows t L d e f g u v w K z y J x N a b M r P s Q ∧
+  ThirteenShortReturnData L K J N M P Q m (selectedColumns L d e f g u v)
+    (columnSum w K) (columnSum z K) (columnSum y J)
+    (columnSum x N) (columnSum a N) (columnSum b M)
+    (columnSum r P) (columnSum s Q)
+
+def GeneralThirteenReturnRows (t L m : Nat) (d e f g u v : Nat → Nat) : Prop :=
+  GeneralThirteenYRows t L m d e f g u v ∧ m≠5 ∧
+  ∃ (w : Nat → Nat) (K : Nat) (z y : Nat → Nat) (J : Nat)
+    (x : Nat → Nat) (N : Nat) (a b : Nat → Nat) (M : Nat)
+    (r : Nat → Nat) (P : Nat) (s : Nat → Nat) (Q : Nat),
+    SelectedThirteenReturnRows t L m d e f g u v w K z y J x N a b M r P s Q
+
+/-- Follow the original target on the SAME rows; every required fit is derived. -/
+theorem selected_B_thirteen_short_return
+    (t L m : Nat) (d e f g u v : Nat → Nat)
+    (hB : NonfullBAt t L m d e)
+    (hRows : GeneralThirteenYRows t L m d e f g u v) :
+    GeneralThirteenReturnRows t L m d e f g u v := by
+  have whole := hRows
+  obtain ⟨_generalEleventh,w,K,z,y,J,x,N,a,b,M,r,P,s,Q,selected⟩ := hRows
+  have sameSelected := selected
+  obtain ⟨eleventh,_rCanonical,_rWidth,_mapRB,rChoice,
+    _sCanonical,_sWidth,_mapSR,sChoice,yData,_sameJ,_sameN,_sameCarry⟩ := selected
+  have ninth := eleventh.1.1
+  have nWidth := ninth.2.2.2.2.2.2
+  have xChoice := ninth.2.2.2.2.1
+  have yChoice := ninth.1.2.2.2.2.2
+  have mWidth := eleventh.2.2.2.2.2.2
+  have hm := hB.1
+  have wide := hB.2.2.2.2.2.2
+  have lowerN : L-4≤N := by
+    rcases nWidth with zero | one <;> omega
+  have NJ : N≤J := by
+    rcases xChoice with zero | one <;> omega
+  have JK : J≤K := by
+    rcases yChoice with zero | one <;> omega
+  have lowerM : L-4≤M := by
+    rcases mWidth with zero | one <;> omega
+  have lowerP : M≤P+1 := by
+    rcases rChoice with zero | one <;> omega
+  have lowerQ : P≤Q+1 := by
+    rcases sChoice with zero | one <;> omega
+  have fits :
+      m+4≤L-2 ∧ m+4≤K ∧ m+4≤J ∧ m+4≤N ∧ m+4≤M ∧ m+4≤P ∧ m+4≤Q :=
+    ⟨by omega,by omega,by omega,by omega,by omega,by omega,by omega⟩
+  have hp : wordPrefix (selectedColumns L d e f g u v 0) (m+4)=
+      ZeroGapB.target m 11 := hB.2.2.1
+  have path := physical_thirteen_return_data L K J N M P Q m
+    (selectedColumns L d e f g u v)
+    (columnSum w K) (columnSum z K) (columnSum y J)
+    (columnSum x N) (columnSum a N) (columnSum b M)
+    (columnSum r P) (columnSum s Q) yData hp
+    fits.1 fits.2.1 fits.2.2.1 fits.2.2.2.1 fits.2.2.2.2.1
+    fits.2.2.2.2.2.1 fits.2.2.2.2.2.2
+  have restrictions := physical_thirteen_short_return_data L K J N M P Q m
+    (selectedColumns L d e f g u v)
+    (columnSum w K) (columnSum z K) (columnSum y J)
+    (columnSum x N) (columnSum a N) (columnSum b M)
+    (columnSum r P) (columnSum s Q) path
+  exact ⟨whole,restrictions.2.1,w,K,z,y,J,x,N,a,b,M,r,P,s,Q,
+    sameSelected,restrictions⟩
+
+def NonfullBThirteenReturnAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  NonfullBThirteenYAt t L m d e ∧ m≠5 ∧
+  ∃ f g u v : Nat → Nat, GeneralThirteenReturnRows t L m d e f g u v
+
+/-- The original nonfull-B history excludes m=5 and excludes growing W at m=4. -/
+theorem actual_nonfull_B_thirteen_short_return
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e) :
+    NonfullBThirteenReturnAt t L m d e := by
+  have parent := actual_nonfull_B_thirteen_y_zero t L m d e ht hcan hc hpal hB
+  have wholeParent := parent
+  obtain ⟨_old,f,g,u,v,rows⟩ := parent
+  have selected := selected_B_thirteen_short_return t L m d e f g u v hB rows
+  exact ⟨wholeParent,selected.2.1,f,g,u,v,selected⟩
+
+#print axioms selected_B_thirteen_short_return
+#print axioms actual_nonfull_B_thirteen_short_return
+end Direct196Overflow.BNonfullThirteenReturn

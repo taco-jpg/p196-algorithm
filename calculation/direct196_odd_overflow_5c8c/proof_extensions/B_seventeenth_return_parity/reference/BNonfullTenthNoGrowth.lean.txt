@@ -1,0 +1,156 @@
+import P196.Direct196Overflow.BNonfullNinthGrowth
+import P196.Direct196Overflow.BTenthPhysicalPrefix
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Append one canonical predecessor to the SAME selected X row at time t-9.
+Retain the complete original B history, all nine-row data and all current
+ten-row columns before concluding that the newly selected carry is zero.
+-/
+namespace Direct196Overflow.BNonfullTenthNoGrowth
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BNonfullGapParity
+open Direct196Overflow.BNonfullGeneralY
+open Direct196Overflow.BNonfullNinthGrowth
+open Direct196Overflow.BNinthPhysicalPrefix
+open Direct196Overflow.BTenthPhysicalPrefix
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem target_values
+    (q : Nat → Nat) (m : Nat)
+    (hp : wordPrefix q (m+4)=ZeroGapB.target m 11) :
+    q 0=11 ∧ q 1=11 ∧
+    (∀ i, i<m → q (i+2)=0) ∧ q (m+2)=11 ∧ q (m+3)=11 := by
+  have h0 := ZeroGapBWhole.prefix_value q (m+4) _ hp 0 (by omega)
+  have h1 := ZeroGapBWhole.prefix_value q (m+4) _ hp 1 (by omega)
+  change q 0=11 at h0
+  change q 1=11 at h1
+  refine ⟨h0,h1,?_,?_,?_⟩
+  · intro i hi
+    have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (i+2) (by omega)
+    change q (i+2)=(List.replicate m 0 ++ [11,11]).getD i 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_left (by simpa using hi)] at hv
+    simpa [List.getElem?_replicate,hi] using hv
+  · have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (m+2) (by omega)
+    change q (m+2)=(List.replicate m 0 ++ [11,11]).getD m 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (by simp)] at hv
+    simpa using hv
+  · have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (m+3) (by omega)
+    change q (m+3)=(List.replicate m 0 ++ [11,11]).getD (m+1) 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (by simp)] at hv
+    simpa using hv
+
+
+def SelectedTenthRows (t L : Nat) (d e f g u v w : Nat → Nat)
+    (K : Nat) (z y : Nat → Nat) (J : Nat) (x : Nat → Nat) (N : Nat)
+    (a : Nat → Nat) : Prop :=
+  SelectedNinthRows t L d e f g u v w K z y J x N ∧
+  Canonical (orbit 196 (t-10)) a N ∧
+  nextWidth (columnSum a N) N=N ∧
+  (∀ i, i<N → nextColumns (columnSum a N) N i=columnSum x N i) ∧
+  DecimalDigits.carry (columnSum a N) N=0 ∧
+  TenthNoGrowthData L K J N N (selectedColumns L d e f g u v)
+    (columnSum w K) (columnSum z K) (columnSum y J)
+    (columnSum x N) (columnSum a N)
+
+def GeneralTenthRows (t L m : Nat) (d e f g u v : Nat → Nat) : Prop :=
+  GeneralNinthRows t L m d e f g u v ∧
+  ∃ (w : Nat → Nat) (K : Nat) (z y : Nat → Nat) (J : Nat)
+    (x : Nat → Nat) (N : Nat) (a : Nat → Nat),
+    SelectedTenthRows t L d e f g u v w K z y J x N a
+
+/-- Extend the SAME supplied ninth-row selection by one canonical row. -/
+theorem selected_B_tenth_rows
+    (t L m : Nat) (d e f g u v : Nat → Nat)
+    (hB : NonfullBAt t L m d e)
+    (hRows : GeneralNinthRows t L m d e f g u v) :
+    GeneralTenthRows t L m d e f g u v := by
+  have whole := hRows
+  obtain ⟨generalY,w,K,z,y,J,x,N,selected⟩ := hRows
+  have late := generalY.2.1
+  have sameSelected := selected
+  obtain ⟨sameY,xCanonical,_xWidth,_mapXY,xChoice,ninth,nWidth⟩ := selected
+  have sameNinth := ninth
+  obtain ⟨nine,_hL3,_hK3,_hJ3,_hN3,_zZero,_yLE,_d0,_d1,_d2,
+    _oldColumns,_oldRule,_oldComplement⟩ := ninth
+  obtain ⟨a,M,aCanonical,aWidth,mapAX⟩ :=
+    ZeroGapASecondActual.previous_columns (t-9) N x (by omega) xCanonical
+  rw [show (t-9)-1=t-10 by omega] at aCanonical
+  have aAd : Admissible M (columnSum a M) :=
+    canonical_admissible _ _ _ aCanonical
+  have aBound := carry_bounded (columnSum a M) M aAd.2.2.1 M (Nat.le_refl M)
+  have aChoice :
+      (DecimalDigits.carry (columnSum a M) M=0 ∧ M=N) ∨
+      (DecimalDigits.carry (columnSum a M) M=1 ∧ M+1=N) := by
+    by_cases aZero : DecimalDigits.carry (columnSum a M) M=0
+    · left
+      refine ⟨aZero,?_⟩
+      have width := aWidth
+      unfold nextWidth at width
+      simpa only [aZero,if_true] using width
+    · have aOne : DecimalDigits.carry (columnSum a M) M=1 := by omega
+      right
+      refine ⟨aOne,?_⟩
+      have width := aWidth
+      unfold nextWidth at width
+      rw [aOne] at width
+      simpa only [Nat.one_ne_zero,if_false] using width
+  have hm := hB.1
+  have wide := hB.2.2.2.2.2.2
+  have lowerN : L-4≤N := by
+    rcases nWidth with zero | one <;> omega
+  have NJ : N≤J := by
+    rcases xChoice with zero | one <;> omega
+  have JK : J≤K := by
+    rcases sameY.2.2.2.2.2 with zero | one <;> omega
+  have lowerM : N≤M+1 := by
+    rcases aChoice with zero | one <;> omega
+  have fits : 4≤L-2 ∧ 4≤K ∧ 4≤J ∧ 4≤N ∧ 4≤M :=
+    ⟨by omega,by omega,by omega,by omega,by omega⟩
+  have physical : TenPhysical L K J N M (selectedColumns L d e f g u v)
+      (columnSum w K) (columnSum z K) (columnSum y J)
+      (columnSum x N) (columnSum a M) :=
+    ⟨nine,aAd,mapAX⟩
+  obtain ⟨_first,_second,dzero,_return1,_return2⟩ :=
+    target_values (columnSum d L) m hB.2.2.1
+  have d3 : columnSum d L 3=0 := by simpa using dzero 1 (by omega)
+  have supplied := physical_tenth_no_growth_data L K J N M
+    (selectedColumns L d e f g u v)
+    (columnSum w K) (columnSum z K) (columnSum y J)
+    (columnSum x N) (columnSum a M)
+    physical sameNinth fits.1 fits.2.1 fits.2.2.1 fits.2.2.2.1 fits.2.2.2.2 d3
+  have wholeSupplied := supplied
+  obtain ⟨_retainedNinth,_phys,_L,_K,_J,_N,_M,_d3,_columns,aZero⟩ := supplied
+  have sameWidth : M=N := by
+    rcases aChoice with zero | one <;> omega
+  subst M
+  exact ⟨whole,w,K,z,y,J,x,N,a,sameSelected,aCanonical,aWidth,mapAX,
+    aZero,wholeSupplied⟩
+
+def NonfullBTenthAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  NonfullBNinthAt t L m d e ∧
+  ∃ f g u v : Nat → Nat, GeneralTenthRows t L m d e f g u v
+
+/-- Preserve every original caller premise and the whole original B result. -/
+theorem actual_nonfull_B_tenth_no_growth
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e) :
+    NonfullBTenthAt t L m d e := by
+  have parent := actual_nonfull_B_ninth_growth t L m d e ht hcan hc hpal hB
+  have wholeParent := parent
+  obtain ⟨_old,f,g,u,v,rows⟩ := parent
+  exact ⟨wholeParent,f,g,u,v,selected_B_tenth_rows t L m d e f g u v hB rows⟩
+
+#print axioms selected_B_tenth_rows
+#print axioms actual_nonfull_B_tenth_no_growth
+end Direct196Overflow.BNonfullTenthNoGrowth

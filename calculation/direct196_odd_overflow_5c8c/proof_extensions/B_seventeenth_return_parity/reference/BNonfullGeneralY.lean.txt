@@ -1,0 +1,148 @@
+import P196.Direct196Overflow.BSeventhPrefixCover
+import P196.Direct196Overflow.BGrowingYGuardedPhysical
+import P196.Direct196Overflow.Finite110
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Select Y after the SAME W/Z already retained by the general B cover.
+The existing finite palindrome exclusion supplies the guard clock.
+Y carry is bounded by W carry; W growing retains both Y alternatives.
+Finite110 and the new guarded source require separate native admission.
+-/
+namespace Direct196Overflow.BNonfullGeneralY
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BNonfullGapParity
+open Direct196Overflow.BNonfullSeventhNoGrowth
+open Direct196Overflow.BSeventhPrefixCover
+open Direct196Overflow.BGrowingYPhysicalGap
+open Direct196Overflow.BGrowingYGuardedPhysical
+set_option autoImplicit false
+set_option Elab.async false
+
+def SelectedGeneralYRows (t L : Nat) (v w : Nat → Nat)
+    (K : Nat) (z y : Nat → Nat) (J : Nat) : Prop :=
+  SelectedSeventhPrefixRows t L v w K z ∧
+  Canonical (orbit 196 (t-8)) y J ∧
+  nextWidth (columnSum y J) J=K ∧
+  (∀ i, i<K → nextColumns (columnSum y J) J i=columnSum z K i) ∧
+  DecimalDigits.carry (columnSum y J) J ≤ DecimalDigits.carry (columnSum w K) K ∧
+  ((DecimalDigits.carry (columnSum y J) J=0 ∧ J=K) ∨
+   (DecimalDigits.carry (columnSum y J) J=1 ∧ J+1=K))
+
+def GeneralYRows (t L m : Nat) (d e f g u v : Nat → Nat) : Prop :=
+  NonfullBSeventhPrefixRows t L m d e f g u v ∧ 110≤t ∧
+  ∃ (w : Nat → Nat) (K : Nat) (z y : Nat → Nat) (J : Nat),
+    SelectedGeneralYRows t L v w K z y J
+
+/-- The supplied original palindrome gives the guard clock; no stronger
+time hypothesis is added. Only Y is newly selected, after the SAME Z. -/
+theorem selected_B_general_Y
+    (t L m : Nat) (d e f g u v : Nat → Nat)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e)
+    (hRows : NonfullBSeventhPrefixRows t L m d e f g u v) :
+    GeneralYRows t L m d e f g u v := by
+  have whole := hRows
+  have late : 110≤t := by
+    by_cases late : 110≤t
+    · exact late
+    · exact False.elim (Finite110.no_palindrome_through_110 (t+1) (by omega) hpal)
+  obtain ⟨seventh,w,K,z,selected⟩ := hRows
+  have five := seventh.2.1
+  have sameSelected := selected
+  obtain ⟨wCanonical,wChoice,_wWidth,mapWV,zCanonical,zZero,_zWidth,mapZW,_raw⟩ := selected
+  obtain ⟨y,J,yCanonical,yWidth,mapYZ⟩ :=
+    ZeroGapASecondActual.previous_columns (t-7) K z (by omega) zCanonical
+  rw [show (t-7)-1=t-8 by omega] at yCanonical
+  have yAd : Admissible J (columnSum y J) := canonical_admissible _ _ _ yCanonical
+  have yBound := carry_bounded (columnSum y J) J yAd.2.2.1 J (Nat.le_refl J)
+  have zero_after_zero :
+      DecimalDigits.carry (columnSum w K) K=0 →
+      DecimalDigits.carry (columnSum y J) J=0 := by
+    intro wZero
+    by_cases yZero : DecimalDigits.carry (columnSum y J) J=0
+    · exact yZero
+    · have yOne : DecimalDigits.carry (columnSum y J) J=1 := by omega
+      have wSame : K=L-2 := by
+        rcases wChoice with zero | one
+        · exact zero.1
+        · have incompatible := one.2
+          omega
+      subst K
+      have ySame : J=L-3 := by
+        have width := yWidth
+        unfold nextWidth at width
+        rw [yOne] at width
+        have successor : J+1=L-2 := by
+          simpa only [Nat.one_ne_zero,if_false] using width
+        omega
+      subst J
+      have actual : EightPhysical L (selectedColumns L d e f g u v)
+          (columnSum w (L-2)) (columnSum z (L-2)) (columnSum y (L-3)) :=
+        ⟨five,
+          ⟨canonical_admissible _ _ _ wCanonical,wZero,mapWV⟩,
+          ⟨canonical_admissible _ _ _ zCanonical,zZero,mapZW⟩,
+          ⟨yAd,yOne,mapYZ⟩⟩
+      have guard :=
+        (ForwardPrefix.late_prefix_mem (t-8) (L-3) y yCanonical (by omega)).2
+      have fit : m+4≤L-3 := by
+        have hm := hB.1
+        have wide := hB.2.2.2.2.2.2
+        omega
+      exact False.elim (physical_guarded_growing_Y_impossible L m
+        (selectedColumns L d e f g u v)
+        (columnSum w (L-2)) (columnSum z (L-2)) (columnSum y (L-3))
+        hB.1 fit actual hB.2.2.1 guard)
+  have monotone :
+      DecimalDigits.carry (columnSum y J) J ≤ DecimalDigits.carry (columnSum w K) K := by
+    rcases wChoice with zero | one
+    · have yZero := zero_after_zero zero.2
+      omega
+    · rw [one.2]
+      exact yBound
+  have yChoice :
+      (DecimalDigits.carry (columnSum y J) J=0 ∧ J=K) ∨
+      (DecimalDigits.carry (columnSum y J) J=1 ∧ J+1=K) := by
+    by_cases yZero : DecimalDigits.carry (columnSum y J) J=0
+    · left
+      refine ⟨yZero,?_⟩
+      have width := yWidth
+      unfold nextWidth at width
+      simpa only [yZero,if_true] using width
+    · have yOne : DecimalDigits.carry (columnSum y J) J=1 := by omega
+      right
+      refine ⟨yOne,?_⟩
+      have width := yWidth
+      unfold nextWidth at width
+      rw [yOne] at width
+      simpa only [Nat.one_ne_zero,if_false] using width
+  exact ⟨whole,late,w,K,z,y,J,sameSelected,yCanonical,yWidth,mapYZ,monotone,yChoice⟩
+
+def NonfullBGeneralYAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  NonfullBSeventhPrefixAt t L m d e ∧
+  DecimalDigits.carry (columnSum d L) L=1 ∧
+  Palindrome (orbit 196 (t+1)) ∧
+  ∃ f g u v : Nat → Nat, GeneralYRows t L m d e f g u v
+
+/-- Retain the whole original B cover and select the SAME chain through Y.
+The original caller's clock is unchanged; its palindrome gives 110≤t. -/
+theorem actual_nonfull_B_general_Y
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e) :
+    NonfullBGeneralYAt t L m d e := by
+  have parent := actual_nonfull_B_seventh_prefix t L m d e ht hcan hB
+  have wholeParent := parent
+  obtain ⟨_old,f,g,u,v,rows⟩ := parent
+  exact ⟨wholeParent,hc,hpal,f,g,u,v,
+    selected_B_general_Y t L m d e f g u v hpal hB rows⟩
+
+#print axioms selected_B_general_Y
+#print axioms actual_nonfull_B_general_Y
+
+end Direct196Overflow.BNonfullGeneralY

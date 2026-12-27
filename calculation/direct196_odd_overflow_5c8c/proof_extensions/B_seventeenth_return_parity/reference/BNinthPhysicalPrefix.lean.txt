@@ -1,0 +1,145 @@
+import P196.Direct196Overflow.BSeventhPhysicalPrefix
+import P196.Direct196Overflow.BNinthGrowthRelation
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Append the SAME actual Y and X rows to the retained seven-row producer.
+Use the existing three-column growth relation without a new finite check.
+-/
+namespace Direct196Overflow.BNinthPhysicalPrefix
+
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.AZeroProductChoiceCompleteness
+open Direct196Overflow.BFiveMinimalGapParity
+open Direct196Overflow.BFivePhysicalGap
+open Direct196Overflow.BSeventhPhysicalPrefix
+open Direct196Overflow.BNinthGrowthRelation
+set_option autoImplicit false
+set_option Elab.async false
+
+def NinePhysical (L K J N : Nat) (q : Nat → Nat → Nat)
+    (w z y x : Nat → Nat) : Prop :=
+  SevenPhysical L K K q w z ∧ Admissible J y ∧ Admissible N x ∧
+  (∀ i, i<K → nextColumns y J i=z i) ∧
+  (∀ i, i<J → nextColumns x N i=y i)
+
+def nineStates (L K J N : Nat) (q : Nat → Nat → Nat)
+    (w z y x : Nat → Nat) (i : Nat) : List State :=
+  sevenStates L K K q w z i ++ [actualState J y i,actualState N x i]
+
+def nineInputs (q : Nat → Nat → Nat) (w z y x : Nat → Nat)
+    (i : Nat) : List Nat :=
+  sevenInputs q w z i ++ [y i,x i]
+
+private theorem physical_initial
+    (L : Nat) (q : Nat → Nat → Nat) (h : FivePhysical L q) :
+    fiveStates L q 0 = fiveInitial := by
+  have a1 : Admissible L (q 1) := h.1 1 (by decide)
+  have a2 : Admissible L (q 2) := h.1 2 (by decide)
+  have a3 : Admissible L (q 3) := h.1 3 (by decide)
+  have a4 : Admissible (L-1) (q 4) := h.1 4 (by decide)
+  have a5 : Admissible (L-2) (q 5) := h.1 5 (by decide)
+  have c1 : DecimalDigits.carry (q 1) L=0 := h.2.1 1 (by decide) (by decide)
+  have c2 : DecimalDigits.carry (q 2) L=0 := h.2.1 2 (by decide) (by decide)
+  have c3 : DecimalDigits.carry (q 3) L=0 := h.2.1 3 (by decide) (by decide)
+  have c4 : DecimalDigits.carry (q 4) (L-1)=1 := h.2.1 4 (by decide) (by decide)
+  have c5 : DecimalDigits.carry (q 5) (L-2)=1 := h.2.1 5 (by decide) (by decide)
+  simp only [fiveStates,actual_initial L (q 1) a1,
+    actual_initial L (q 2) a2,actual_initial L (q 3) a3,
+    actual_initial (L-1) (q 4) a4,actual_initial (L-2) (q 5) a5,
+    c1,c2,c3,c4,c5,fiveInitial]
+
+/-- Preserve the complete current nine-row column and its product choice. -/
+theorem physical_nine_column
+    (L K J N : Nat) (q : Nat → Nat → Nat) (w z y x : Nat → Nat)
+    (i : Nat) (h : NinePhysical L K J N q w z y x)
+    (hiL : i<L-2) (hiK : i<K) (hiJ : i<J) (hiN : i<N) :
+    ProductColumn (nineStates L K J N q w z y x i) (nineInputs q w z y x i)
+      (nineStates L K J N q w z y x (i+1)) (q 0 i) ∧
+    (nineInputs q w z y x i,nineStates L K J N q w z y x (i+1)) ∈
+      productStep (nineStates L K J N q w z y x i) (q 0 i) := by
+  obtain ⟨seven,yAd,xAd,mapYZ,mapXY⟩ := h
+  have supplied := (physical_seven_column L K K q w z i seven hiL hiK hiK).1
+  obtain ⟨tE,eE,tF,eF,tG,eG,tU,eU,tV,eV,tW,eW,tZ,eZ,_endSeven⟩ := supplied
+  have tY := actual_transition_full J y yAd i hiJ
+  have eY := (actual_emit_full J y yAd i hiJ).trans (mapYZ i hiK)
+  have tX := actual_transition_full N x xAd i hiN
+  have eX := (actual_emit_full N x xAd i hiN).trans (mapXY i hiJ)
+  have whole : ProductColumn
+      (nineStates L K J N q w z y x i) (nineInputs q w z y x i)
+      (nineStates L K J N q w z y x (i+1)) (q 0 i) :=
+    ⟨tE,eE,tF,eF,tG,eG,tU,eU,tV,eV,tW,eW,tZ,eZ,tY,eY,tX,eX,True.intro⟩
+  exact ⟨whole,productStep_complete _ _ _ _ whole⟩
+
+def NinthGrowthData (L K J N : Nat) (q : Nat → Nat → Nat)
+    (w z y x : Nat → Nat) : Prop :=
+  NinePhysical L K J N q w z y x ∧
+  3≤L-2 ∧ 3≤K ∧ 3≤J ∧ 3≤N ∧
+  DecimalDigits.carry z K=0 ∧
+  DecimalDigits.carry y J≤DecimalDigits.carry w K ∧
+  q 0 0=11 ∧ q 0 1=11 ∧ q 0 2=0 ∧
+  (∀ i, i<3 →
+    ProductColumn (nineStates L K J N q w z y x i) (nineInputs q w z y x i)
+      (nineStates L K J N q w z y x (i+1)) (q 0 i) ∧
+    (nineInputs q w z y x i,nineStates L K J N q w z y x (i+1)) ∈
+      productStep (nineStates L K J N q w z y x i) (q 0 i)) ∧
+  ((DecimalDigits.carry w K=0 ∧ DecimalDigits.carry y J=0 ∧ DecimalDigits.carry x N=1) ∨
+    ((DecimalDigits.carry w K=1 ∨ DecimalDigits.carry y J=1) ∧ DecimalDigits.carry x N=0)) ∧
+  DecimalDigits.carry w K+DecimalDigits.carry x N=1
+
+theorem physical_ninth_growth_data
+    (L K J N : Nat) (q : Nat → Nat → Nat) (w z y x : Nat → Nat)
+    (h : NinePhysical L K J N q w z y x)
+    (hL : 3≤L-2) (hK : 3≤K) (hJ : 3≤J) (hN : 3≤N)
+    (hZ : DecimalDigits.carry z K=0)
+    (hY : DecimalDigits.carry y J≤DecimalDigits.carry w K)
+    (h0 : q 0 0=11) (h1 : q 0 1=11) (h2 : q 0 2=0) :
+    NinthGrowthData L K J N q w z y x := by
+  have columns : ∀ i, i<3 →
+      ProductColumn (nineStates L K J N q w z y x i) (nineInputs q w z y x i)
+        (nineStates L K J N q w z y x (i+1)) (q 0 i) ∧
+      (nineInputs q w z y x i,nineStates L K J N q w z y x (i+1)) ∈
+        productStep (nineStates L K J N q w z y x i) (q 0 i) := by
+    intro i hi
+    exact physical_nine_column L K J N q w z y x i h
+      (by omega) (by omega) (by omega) (by omega)
+  have wInitial := actual_initial K w h.1.2.1
+  have zInitial := actual_initial K z h.1.2.2.1
+  have yInitial := actual_initial J y h.2.1
+  have xInitial := actual_initial N x h.2.2.1
+  rw [hZ] at zInitial
+  have initialNine : nineStates L K J N q w z y x 0 =
+      ninthInitial (DecimalDigits.carry w K) (DecimalDigits.carry y J)
+        (DecimalDigits.carry x N) := by
+    simp [nineStates,sevenStates,physical_initial L q h.1.1,
+      wInitial,zInitial,yInitial,xInitial,fiveInitial,ninthInitial]
+  have first := (columns 0 (by decide)).2
+  have second := (columns 1 (by decide)).2
+  have third := (columns 2 (by decide)).2
+  rw [h0,initialNine] at first
+  rw [h1] at second
+  rw [h2] at third
+  have wBound := carry_bounded w K h.1.2.1.2.2.1 K (Nat.le_refl K)
+  have yBound := carry_bounded y J h.2.1.2.2.1 J (Nat.le_refl J)
+  have xBound := carry_bounded x N h.2.2.1.2.2.1 N (Nat.le_refl N)
+  have rule := literal_ninth_growth_rule
+    (DecimalDigits.carry w K) (DecimalDigits.carry y J) (DecimalDigits.carry x N)
+    wBound yBound xBound
+    (nineInputs q w z y x 0,nineStates L K J N q w z y x 1)
+    (nineInputs q w z y x 1,nineStates L K J N q w z y x 2)
+    (nineInputs q w z y x 2,nineStates L K J N q w z y x 3)
+    first second third
+  have complement := ninth_growth_complement
+    (DecimalDigits.carry w K) (DecimalDigits.carry y J) (DecimalDigits.carry x N)
+    wBound yBound xBound hY
+    (nineInputs q w z y x 0,nineStates L K J N q w z y x 1)
+    (nineInputs q w z y x 1,nineStates L K J N q w z y x 2)
+    (nineInputs q w z y x 2,nineStates L K J N q w z y x 3)
+    first second third
+  exact ⟨h,hL,hK,hJ,hN,hZ,hY,h0,h1,h2,columns,rule,complement⟩
+
+#print axioms physical_nine_column
+#print axioms physical_ninth_growth_data
+end Direct196Overflow.BNinthPhysicalPrefix

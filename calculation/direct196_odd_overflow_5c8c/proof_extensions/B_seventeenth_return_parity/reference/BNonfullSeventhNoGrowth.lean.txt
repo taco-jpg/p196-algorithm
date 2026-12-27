@@ -1,0 +1,138 @@
+import P196.Direct196Overflow.BNonfullGapParity
+import P196.Direct196Overflow.BSeventhPhysicalPrefix
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Preserve the same nonfull B history and select its next two canonical rows.
+The existing two-column certificate forces the seventh row Z to be
+nongrowing for either admissible carry of W. No minimum-gap equality,
+centre restriction, new time premise, or later guard is used.
+-/
+namespace Direct196Overflow.BNonfullSeventhNoGrowth
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BNonfullGapParity
+open Direct196Overflow.BFivePhysicalGap
+open Direct196Overflow.BSeventhPhysicalPrefix
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The whole selected five-row history is retained. W may have either
+carry; Z has the same width as that SAME W and has carry zero. -/
+def NonfullBSeventhRows (t L m : Nat) (d e f g u v : Nat → Nat) : Prop :=
+  NonfullBPredecessors t L m d e f g u v ∧
+  FivePhysical L (selectedColumns L d e f g u v) ∧
+  ∃ (w : Nat → Nat) (K : Nat) (z : Nat → Nat),
+    Canonical (orbit 196 (t-6)) w K ∧
+    ((K=L-2 ∧ DecimalDigits.carry (columnSum w K) K=0) ∨
+      (K=L-3 ∧ DecimalDigits.carry (columnSum w K) K=1)) ∧
+    nextWidth (columnSum w K) K=L-2 ∧
+    (∀ i, i<L-2 → nextColumns (columnSum w K) K i=columnSum v (L-2) i) ∧
+    Canonical (orbit 196 (t-7)) z K ∧
+    DecimalDigits.carry (columnSum z K) K=0 ∧
+    nextWidth (columnSum z K) K=K ∧
+    (∀ i, i<K → nextColumns (columnSum z K) K i=columnSum w K i)
+
+/-- Keep the entire earlier return literally before the same selected
+rows and their two additional canonical predecessors. -/
+def NonfullBSeventhAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  (NonfullBAt t L m d e ∧ 2*m+9≤L ∧
+    ∃ f g u v : Nat → Nat, NonfullBPredecessors t L m d e f g u v) ∧
+  Canonical (orbit 196 t) d L ∧
+  ∃ f g u v : Nat → Nat, NonfullBSeventhRows t L m d e f g u v
+
+/-- No later source time is assumed. Both earlier columns fit from the
+original nonfull width bound before any actual transition is used. -/
+theorem selected_B_seventh_rows
+    (t L m : Nat) (d e f g u v : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hB : NonfullBAt t L m d e)
+    (hpred : NonfullBPredecessors t L m d e f g u v) :
+    NonfullBSeventhRows t L m d e f g u v := by
+  have five := selected_B_five_physical t L m d e f g u v hcan hB hpred
+  have vCanonical : Canonical (orbit 196 (t-5)) v (L-2) := hpred.2.2.2.1
+  obtain ⟨w,K,wCanonical,wWidth,mapWV⟩ :=
+    ZeroGapASecondActual.previous_columns (t-5) (L-2) v (by omega) vCanonical
+  rw [show (t-5)-1=t-6 by omega] at wCanonical
+  have wAd : Admissible K (columnSum w K) := canonical_admissible _ _ _ wCanonical
+  have wBound := carry_bounded (columnSum w K) K wAd.2.2.1 K (Nat.le_refl K)
+  have wChoice :
+      (K=L-2 ∧ DecimalDigits.carry (columnSum w K) K=0) ∨
+      (K=L-3 ∧ DecimalDigits.carry (columnSum w K) K=1) := by
+    have bits : DecimalDigits.carry (columnSum w K) K=0 ∨
+        DecimalDigits.carry (columnSum w K) K=1 := by omega
+    rcases bits with zero | one
+    · have hw := wWidth
+      unfold nextWidth at hw
+      rw [zero] at hw
+      exact Or.inl ⟨by simpa only [if_true] using hw,zero⟩
+    · have hw := wWidth
+      unfold nextWidth at hw
+      rw [one] at hw
+      have hs : K+1=L-2 := by simpa only [Nat.one_ne_zero,if_false] using hw
+      exact Or.inr ⟨by omega,one⟩
+  obtain ⟨z,J,zCanonical,zWidth,mapZW⟩ :=
+    ZeroGapASecondActual.previous_columns (t-6) K w (by omega) wCanonical
+  rw [show (t-6)-1=t-7 by omega] at zCanonical
+  have zAd : Admissible J (columnSum z J) := canonical_admissible _ _ _ zCanonical
+  have zBound := carry_bounded (columnSum z J) J zAd.2.2.1 J (Nat.le_refl J)
+  have roomL : 1<L-2 := by
+    have hm := hB.1
+    have wide := hB.2.2.2.2.2.2
+    omega
+  have roomK : 1<K := by
+    have hm := hB.1
+    have wide := hB.2.2.2.2.2.2
+    rcases wChoice with zero | one <;> omega
+  have zZero : DecimalDigits.carry (columnSum z J) J=0 := by
+    by_cases zero : DecimalDigits.carry (columnSum z J) J=0
+    · exact zero
+    · have one : DecimalDigits.carry (columnSum z J) J=1 := by omega
+      have hw := zWidth
+      unfold nextWidth at hw
+      rw [one] at hw
+      have hs : J+1=K := by simpa only [Nat.one_ne_zero,if_false] using hw
+      have roomJ : 1<J := by
+        have hm := hB.1
+        have wide := hB.2.2.2.2.2.2
+        rcases wChoice with wz | wo <;> omega
+      have whole : SevenPhysical L K J (selectedColumns L d e f g u v)
+          (columnSum w K) (columnSum z J) :=
+        ⟨five,wAd,zAd,mapWV,mapZW⟩
+      have head0 := ZeroGapBWhole.prefix_value (columnSum d L) (m+4) _
+        hB.2.2.1 0 (by omega)
+      have head1 := ZeroGapBWhole.prefix_value (columnSum d L) (m+4) _
+        hB.2.2.1 1 (by omega)
+      change columnSum d L 0=11 at head0
+      change columnSum d L 1=11 at head1
+      exact False.elim (physical_growing_seventh_impossible L K J
+        (selectedColumns L d e f g u v) (columnSum w K) (columnSum z J)
+        whole roomL roomK roomJ one head0 head1)
+  have sameWidth : J=K := by
+    have hw := zWidth
+    unfold nextWidth at hw
+    rw [zZero] at hw
+    simpa only [if_true] using hw
+  subst J
+  exact ⟨hpred,five,w,K,z,wCanonical,wChoice,wWidth,mapWV,
+    zCanonical,zZero,zWidth,mapZW⟩
+
+/-- The original supplier is invoked once. Its complete return and the
+same f/g/u/v witnesses are preserved, with no extra original hypothesis. -/
+theorem actual_nonfull_B_seventh_no_growth
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hB : NonfullBAt t L m d e) :
+    NonfullBSeventhAt t L m d e := by
+  have retained := actual_nonfull_B_gap t L m d e ht hcan hB
+  obtain ⟨_sameB,_gap,f,g,u,v,predecessors⟩ := retained
+  have selected := selected_B_seventh_rows t L m d e f g u v
+    ht hcan hB predecessors
+  exact ⟨retained,hcan,f,g,u,v,selected⟩
+
+#print axioms selected_B_seventh_rows
+#print axioms actual_nonfull_B_seventh_no_growth
+end Direct196Overflow.BNonfullSeventhNoGrowth

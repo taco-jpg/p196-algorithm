@@ -1,0 +1,215 @@
+import P196.Direct196Overflow.BFifteenthFullReturnPhysical
+import P196.Direct196Overflow.BSixteenthHeadGrowth
+import P196.Direct196Overflow.BSixteenthOldestThree
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Append one actual older row to the SAME complete fifteen-row return.
+All four current columns and their literal outputs are retained, so later
+four-column consumers can use these exact states without a new selection.
+Only the existing first-column growth rule is applied here.
+-/
+namespace Direct196Overflow.BSixteenthGrowthPhysical
+
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.AZeroProductChoiceCompleteness
+open Direct196Overflow.BFiveMinimalGapParity
+open Direct196Overflow.BFifteenthGrowthRelation
+open Direct196Overflow.BFifteenthGrowthPhysical
+open Direct196Overflow.BFifteenthReturnPhysical
+open Direct196Overflow.BFifteenthFullReturnPhysical
+open Direct196Overflow.BSixteenthHeadGrowth
+open Direct196Overflow.BSixteenthOldestThree
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def sixteenStates (L K J N M P Q H I C : Nat) (q : Nat → Nat → Nat)
+    (w z y x a b r s vT vU v16 : Nat → Nat) (i : Nat) : List State :=
+  fifteenStates L K J N M P Q H I q w z y x a b r s vT vU i ++
+    [actualState C v16 i]
+
+def sixteenInputs (q : Nat → Nat → Nat)
+    (w z y x a b r s vT vU v16 : Nat → Nat) (i : Nat) : List Nat :=
+  fifteenInputs q w z y x a b r s vT vU i ++ [v16 i]
+
+/-- Extend the whole supplied current product with its real older row.
+The additional map is used only at the supplied actual-width fit. -/
+theorem append_sixteenth_column
+    (L K J N M P Q H I C : Nat) (q : Nat → Nat → Nat)
+    (w z y x a b r s vT vU v16 : Nat → Nat) (i : Nat)
+    (supplied : ProductColumn
+      (fifteenStates L K J N M P Q H I q w z y x a b r s vT vU i)
+      (fifteenInputs q w z y x a b r s vT vU i)
+      (fifteenStates L K J N M P Q H I q w z y x a b r s vT vU (i+1)) (q 0 i))
+    (vAd : Admissible C v16) (hiC : i<C)
+    (mapVU : nextColumns v16 C i=vU i) :
+    ProductColumn
+      (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 i)
+      (sixteenInputs q w z y x a b r s vT vU v16 i)
+      (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 (i+1)) (q 0 i) ∧
+    (sixteenInputs q w z y x a b r s vT vU v16 i,
+      sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 (i+1)) ∈
+      productStep (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 i)
+        (q 0 i) := by
+  obtain ⟨tE,eE,tF,eF,tG,eG,tU,eU,tV,eV,tW,eW,tZ,eZ,tY,eY,tX,eX,
+    tA,eA,tB,eB,tR,eR,tS,eS,tT,eT,tU15,eU15,_endFifteen⟩ := supplied
+  have newTransition := actual_transition_full C v16 vAd i hiC
+  have newEmission := (actual_emit_full C v16 vAd i hiC).trans mapVU
+  have whole : ProductColumn
+      (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 i)
+      (sixteenInputs q w z y x a b r s vT vU v16 i)
+      (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 (i+1)) (q 0 i) :=
+    ⟨tE,eE,tF,eF,tG,eG,tU,eU,tV,eV,tW,eW,tZ,eZ,tY,eY,tX,eX,
+      tA,eA,tB,eB,tR,eR,tS,eS,tT,eT,tU15,eU15,newTransition,newEmission,True.intro⟩
+  exact ⟨whole,productStep_complete _ _ _ _ whole⟩
+
+structure SixteenGrowthData
+    (L K J N M P Q H I C m : Nat) (q : Nat → Nat → Nat)
+    (w z y x a b r s vT vU v16 : Nat → Nat) : Prop where
+  previous : FifteenFullReturnData L K J N M P Q H I m q w z y x a b r s vT vU
+  oldest_admissible : Admissible C v16
+  oldest_room : 4≤C
+  oldest_map : ∀ i, i<I → nextColumns v16 C i=vU i
+  initial_state :
+    sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 0=
+      sixteenInitial (DecimalDigits.carry w K) (DecimalDigits.carry r P)
+        (DecimalDigits.carry s Q) (DecimalDigits.carry vT H)
+        (DecimalDigits.carry vU I) (DecimalDigits.carry v16 C)
+  first_four_outputs : ∀ i, i<4 → q 0 i=([11,11,0,0].getD i 0)
+  columns16 : ∀ i, i<4 →
+    ProductColumn
+      (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 i)
+      (sixteenInputs q w z y x a b r s vT vU v16 i)
+      (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 (i+1)) (q 0 i) ∧
+    (sixteenInputs q w z y x a b r s vT vU v16 i,
+      sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 (i+1)) ∈
+      productStep (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 i)
+        (q 0 i)
+  first_four_steps : ∀ i, i<4 →
+    (sixteenInputs q w z y x a b r s vT vU v16 i,
+      sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 (i+1)) ∈
+      productStep (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 i)
+        ([11,11,0,0].getD i 0)
+  growth_rule :
+    ((DecimalDigits.carry w K=0 ∧ DecimalDigits.carry r P=0 ∧
+      DecimalDigits.carry s Q=1 ∧ DecimalDigits.carry vT H=1 ∧
+      DecimalDigits.carry vU I=1) → DecimalDigits.carry v16 C=0) ∧
+    ((DecimalDigits.carry w K=0 ∧ DecimalDigits.carry r P=1 ∧
+      DecimalDigits.carry s Q=0 ∧ DecimalDigits.carry vT H=0 ∧
+      DecimalDigits.carry vU I=0) → DecimalDigits.carry v16 C=1)
+
+/-- Derive every current domain before appending the new actual row.
+The first four outputs are projections of the retained original history. -/
+theorem physical_sixteenth_growth_data
+    (L K J N M P Q H I C m : Nat) (q : Nat → Nat → Nat)
+    (w z y x a b r s vT vU v16 : Nat → Nat)
+    (h : FifteenFullReturnData L K J N M P Q H I m q w z y x a b r s vT vU)
+    (vAd : Admissible C v16) (hC : 4≤C)
+    (mapVU : ∀ i, i<I → nextColumns v16 C i=vU i) :
+    SixteenGrowthData L K J N M P Q H I C m q w z y x a b r s vT vU v16 := by
+  have oldFifteen := h.previous.1.1.previous
+  have oldFourteen := oldFifteen.1
+  have oldThirteen := oldFourteen.1
+  have oldReturn := oldThirteen.1.1
+  have oldY := oldReturn.1
+  obtain ⟨ninth,_oldTen,_oldL4,_oldK4,_oldJ4,_oldN4,_oldA4,h3,
+    _tenColumns,_aZero⟩ := oldY.1.1
+  obtain ⟨_oldNine,_oldL3,_oldK3,_oldJ3,_oldN3,_zZero,_yBound,h0,h1,h2,
+    _nineColumns,_relation,_complement⟩ := ninth
+  have initialSixteen :
+      sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 0=
+        sixteenInitial (DecimalDigits.carry w K) (DecimalDigits.carry r P)
+          (DecimalDigits.carry s Q) (DecimalDigits.carry vT H)
+          (DecimalDigits.carry vU I) (DecimalDigits.carry v16 C) := by
+    simp only [sixteenStates,sixteenInitial,h.initial_state,actual_initial C v16 vAd]
+  have outputs : ∀ i, i<4 → q 0 i=([11,11,0,0].getD i 0) := by
+    intro i hi
+    have indexCases : i=0 ∨ i=1 ∨ i=2 ∨ i=3 := by omega
+    rcases indexCases with rfl | rfl | rfl | rfl
+    · exact h0
+    · exact h1
+    · exact h2
+    · exact h3
+  have columns : ∀ i, i<4 →
+      ProductColumn
+        (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 i)
+        (sixteenInputs q w z y x a b r s vT vU v16 i)
+        (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 (i+1)) (q 0 i) ∧
+      (sixteenInputs q w z y x a b r s vT vU v16 i,
+        sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 (i+1)) ∈
+        productStep (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 i)
+          (q 0 i) := by
+    intro i hi
+    have roomI := h.roomU
+    exact append_sixteenth_column L K J N M P Q H I C q w z y x a b r s vT vU v16 i
+      (h.columns15 i (by omega)).1 vAd (by omega) (mapVU i (by omega))
+  have steps : ∀ i, i<4 →
+      (sixteenInputs q w z y x a b r s vT vU v16 i,
+        sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 (i+1)) ∈
+        productStep (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 i)
+          ([11,11,0,0].getD i 0) := by
+    intro i hi
+    have member := (columns i hi).2
+    rw [outputs i hi] at member
+    exact member
+  have firstMember :
+      (sixteenInputs q w z y x a b r s vT vU v16 0,
+        sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 1) ∈
+        productStep
+          (sixteenInitial (DecimalDigits.carry w K) (DecimalDigits.carry r P)
+            (DecimalDigits.carry s Q) (DecimalDigits.carry vT H)
+            (DecimalDigits.carry vU I) (DecimalDigits.carry v16 C)) 11 := by
+    simpa only [initialSixteen] using steps 0 (by decide)
+  have vBound := carry_bounded v16 C vAd.2.2.1 C (Nat.le_refl C)
+  exact ⟨h,vAd,hC,mapVU,initialSixteen,outputs,columns,steps,
+    literal_sixteenth_head_growth_rule
+      (DecimalDigits.carry w K) (DecimalDigits.carry r P)
+      (DecimalDigits.carry s Q) (DecimalDigits.carry vT H)
+      (DecimalDigits.carry vU I) (DecimalDigits.carry v16 C)
+      vBound (sixteenInputs q w z y x a b r s vT vU v16 0)
+      (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 1)
+      firstMember⟩
+
+
+/-- In the retained00111 branch, use exactly the supplied four columns.
+The new row and all intermediate states remain the same. -/
+theorem physical_sixteenth_oldest_three
+    (L K J N M P Q H I C m : Nat) (q : Nat → Nat → Nat)
+    (w z y x a b r s vT vU v16 : Nat → Nat)
+    (h : SixteenGrowthData L K J N M P Q H I C m q w z y x a b r s vT vU v16)
+    (hbits : DecimalDigits.carry w K=0 ∧ DecimalDigits.carry r P=0 ∧
+      DecimalDigits.carry s Q=1 ∧ DecimalDigits.carry vT H=1 ∧
+      DecimalDigits.carry vU I=1) :
+    SixteenGrowthData L K J N M P Q H I C m q w z y x a b r s vT vU v16 ∧
+    DecimalDigits.carry v16 C=0 ∧
+    [v16 0,v16 1,v16 2]∈oldestThreeAllowed := by
+  have newZero := h.growth_rule.1 hbits
+  obtain ⟨wZero,rZero,sOne,tOne,uOne⟩ := hbits
+  have firstInitial :
+      sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 0=
+        sixteenInitial 0 0 1 1 1 0 := by
+    simpa only [wZero,rZero,sOne,tOne,uOne,newZero] using h.initial_state
+  have firstStep := h.first_four_steps 0 (by decide)
+  rw [firstInitial] at firstStep
+  have result := literal_sixteenth_001110_oldest_three
+    (sixteenInputs q w z y x a b r s vT vU v16 0)
+    (sixteenInputs q w z y x a b r s vT vU v16 1)
+    (sixteenInputs q w z y x a b r s vT vU v16 2)
+    (sixteenInputs q w z y x a b r s vT vU v16 3)
+    (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 1)
+    (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 2)
+    (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 3)
+    (sixteenStates L K J N M P Q H I C q w z y x a b r s vT vU v16 4)
+    firstStep (h.first_four_steps 1 (by decide))
+    (h.first_four_steps 2 (by decide)) (h.first_four_steps 3 (by decide))
+  change [v16 0,v16 1,v16 2]∈oldestThreeAllowed at result
+  exact ⟨h,newZero,result⟩
+
+#print axioms append_sixteenth_column
+#print axioms physical_sixteenth_growth_data
+#print axioms physical_sixteenth_oldest_three
+
+end Direct196Overflow.BSixteenthGrowthPhysical

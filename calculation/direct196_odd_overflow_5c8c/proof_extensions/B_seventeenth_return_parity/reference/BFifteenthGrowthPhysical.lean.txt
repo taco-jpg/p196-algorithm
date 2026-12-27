@@ -1,0 +1,164 @@
+import P196.Direct196Overflow.BFourteenthGrowthPhysical
+import P196.Direct196Overflow.BFifteenthGrowthRelation
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Append one actual older row to the supplied complete fourteen-row result.
+The SAME four current columns, the old thirteen/fourteen restrictions and
+the retained W1 carry equality supply the new fifteenth-growth rule.
+-/
+namespace Direct196Overflow.BFifteenthGrowthPhysical
+
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.AZeroProductChoiceCompleteness
+open Direct196Overflow.BThirteenYZeroPhysical
+open Direct196Overflow.BThirteenReturnPhysical
+open Direct196Overflow.BThirteenGrowthPhysical
+open Direct196Overflow.BFourteenthGrowthRelation
+open Direct196Overflow.BFourteenthGrowthPhysical
+open Direct196Overflow.BFifteenthGrowthRelation
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def fifteenStates (L K J N M P Q H I : Nat) (q : Nat → Nat → Nat)
+    (w z y x a b r s vT vU : Nat → Nat) (i : Nat) : List State :=
+  fourteenStates L K J N M P Q H q w z y x a b r s vT i ++
+    [actualState I vU i]
+
+def fifteenInputs (q : Nat → Nat → Nat)
+    (w z y x a b r s vT vU : Nat → Nat) (i : Nat) : List Nat :=
+  fourteenInputs q w z y x a b r s vT i ++ [vU i]
+
+/-- Retain the complete supplied current column and append its real older row. -/
+theorem append_fifteenth_column
+    (L K J N M P Q H I : Nat) (q : Nat → Nat → Nat)
+    (w z y x a b r s vT vU : Nat → Nat) (i : Nat)
+    (supplied : ProductColumn
+      (fourteenStates L K J N M P Q H q w z y x a b r s vT i)
+      (fourteenInputs q w z y x a b r s vT i)
+      (fourteenStates L K J N M P Q H q w z y x a b r s vT (i+1)) (q 0 i))
+    (uAd : Admissible I vU) (hiI : i<I)
+    (mapUT : nextColumns vU I i=vT i) :
+    ProductColumn
+      (fifteenStates L K J N M P Q H I q w z y x a b r s vT vU i)
+      (fifteenInputs q w z y x a b r s vT vU i)
+      (fifteenStates L K J N M P Q H I q w z y x a b r s vT vU (i+1)) (q 0 i) ∧
+    (fifteenInputs q w z y x a b r s vT vU i,
+      fifteenStates L K J N M P Q H I q w z y x a b r s vT vU (i+1)) ∈
+      productStep (fifteenStates L K J N M P Q H I q w z y x a b r s vT vU i)
+        (q 0 i) := by
+  obtain ⟨tE,eE,tF,eF,tG,eG,tU,eU,tV,eV,tW,eW,tZ,eZ,tY,eY,tX,eX,
+    tA,eA,tB,eB,tR,eR,tS,eS,tT,eT,_endFourteen⟩ := supplied
+  have newTransition := actual_transition_full I vU uAd i hiI
+  have newEmission := (actual_emit_full I vU uAd i hiI).trans mapUT
+  have whole : ProductColumn
+      (fifteenStates L K J N M P Q H I q w z y x a b r s vT vU i)
+      (fifteenInputs q w z y x a b r s vT vU i)
+      (fifteenStates L K J N M P Q H I q w z y x a b r s vT vU (i+1)) (q 0 i) :=
+    ⟨tE,eE,tF,eF,tG,eG,tU,eU,tV,eV,tW,eW,tZ,eZ,tY,eY,tX,eX,
+      tA,eA,tB,eB,tR,eR,tS,eS,tT,eT,newTransition,newEmission,True.intro⟩
+  exact ⟨whole,productStep_complete _ _ _ _ whole⟩
+
+def FifteenGrowthData (L K J N M P Q H I m : Nat) (q : Nat → Nat → Nat)
+    (w z y x a b r s vT vU : Nat → Nat) : Prop :=
+  FourteenGrowthData L K J N M P Q H m q w z y x a b r s vT ∧
+  (DecimalDigits.carry w K=1 →
+    DecimalDigits.carry s Q=DecimalDigits.carry r P) ∧
+  Admissible I vU ∧ 4≤I ∧
+  (∀ i, i<H → nextColumns vU I i=vT i) ∧
+  fifteenStates L K J N M P Q H I q w z y x a b r s vT vU 0=
+    fifteenInitial (DecimalDigits.carry w K) (DecimalDigits.carry r P)
+      (DecimalDigits.carry s Q) (DecimalDigits.carry vT H) (DecimalDigits.carry vU I) ∧
+  (∀ i, i<4 →
+    ProductColumn
+      (fifteenStates L K J N M P Q H I q w z y x a b r s vT vU i)
+      (fifteenInputs q w z y x a b r s vT vU i)
+      (fifteenStates L K J N M P Q H I q w z y x a b r s vT vU (i+1)) (q 0 i) ∧
+    (fifteenInputs q w z y x a b r s vT vU i,
+      fifteenStates L K J N M P Q H I q w z y x a b r s vT vU (i+1)) ∈
+      productStep (fifteenStates L K J N M P Q H I q w z y x a b r s vT vU i)
+        (q 0 i)) ∧
+  ((DecimalDigits.carry w K=0 ∧ DecimalDigits.carry r P=0 ∧
+      DecimalDigits.carry s Q=1) ∨
+    (DecimalDigits.carry w K=0 ∧ DecimalDigits.carry r P=1 ∧
+      DecimalDigits.carry s Q=0 ∧ DecimalDigits.carry vT H=0 ∧
+      DecimalDigits.carry vU I=0) ∨
+    (DecimalDigits.carry w K=1 ∧ DecimalDigits.carry r P=1 ∧
+      DecimalDigits.carry s Q=1 ∧ DecimalDigits.carry vT H=0 ∧
+      DecimalDigits.carry vU I=0))
+
+/-- Derive four SAME-row memberships before applying the existing finite rule.
+The older-row equality is the retained canonical-history interface. -/
+theorem physical_fifteenth_growth_data
+    (L K J N M P Q H I m : Nat) (q : Nat → Nat → Nat)
+    (w z y x a b r s vT vU : Nat → Nat)
+    (h : FourteenGrowthData L K J N M P Q H m q w z y x a b r s vT)
+    (equalGrowth : DecimalDigits.carry w K=1 →
+      DecimalDigits.carry s Q=DecimalDigits.carry r P)
+    (uAd : Admissible I vU) (hI : 4≤I)
+    (mapUT : ∀ i, i<H → nextColumns vU I i=vT i) :
+    FifteenGrowthData L K J N M P Q H I m q w z y x a b r s vT vU := by
+  have whole := h
+  obtain ⟨oldThirteen,tAd,hH,_oldMap,initialFourteen,columns,oldFourteenth⟩ := h
+  have oldGrowth := oldThirteen.2
+  have oldReturn := oldThirteen.1.1
+  have oldY := oldReturn.1
+  have physical := oldY.2.1
+  have eleven := physical.1
+  have wAd : Admissible K w := eleven.1.1.1.2.1
+  have rAd : Admissible P r := physical.2.1
+  have sAd : Admissible Q s := physical.2.2.1
+  have wBound := carry_bounded w K wAd.2.2.1 K (Nat.le_refl K)
+  have rBound := carry_bounded r P rAd.2.2.1 P (Nat.le_refl P)
+  have sBound := carry_bounded s Q sAd.2.2.1 Q (Nat.le_refl Q)
+  have tBound := carry_bounded vT H tAd.2.2.1 H (Nat.le_refl H)
+  have uBound := carry_bounded vU I uAd.2.2.1 I (Nat.le_refl I)
+  obtain ⟨ninth,_oldTen,_oldL4,_oldK4,_oldJ4,_oldN4,_oldA4,h3,
+    _tenColumns,_aZero⟩ := oldY.1.1
+  obtain ⟨_oldNine,_oldL3,_oldK3,_oldJ3,_oldN3,_zZero,_yBound,h0,h1,h2,
+    _nineColumns,_relation,_complement⟩ := ninth
+  have initialFifteen :
+      fifteenStates L K J N M P Q H I q w z y x a b r s vT vU 0=
+        fifteenInitial (DecimalDigits.carry w K) (DecimalDigits.carry r P)
+          (DecimalDigits.carry s Q) (DecimalDigits.carry vT H)
+          (DecimalDigits.carry vU I) := by
+    simp only [fifteenStates,fifteenInitial,initialFourteen,actual_initial I vU uAd]
+  have fourColumns : ∀ i, i<4 →
+      ProductColumn
+        (fifteenStates L K J N M P Q H I q w z y x a b r s vT vU i)
+        (fifteenInputs q w z y x a b r s vT vU i)
+        (fifteenStates L K J N M P Q H I q w z y x a b r s vT vU (i+1)) (q 0 i) ∧
+      (fifteenInputs q w z y x a b r s vT vU i,
+        fifteenStates L K J N M P Q H I q w z y x a b r s vT vU (i+1)) ∈
+        productStep (fifteenStates L K J N M P Q H I q w z y x a b r s vT vU i)
+          (q 0 i) := by
+    intro i hi
+    exact append_fifteenth_column L K J N M P Q H I q w z y x a b r s vT vU i
+      (columns i hi).1 uAd (by omega) (mapUT i (by omega))
+  have firstFour : ∀ i, i<4 →
+      (fifteenInputs q w z y x a b r s vT vU i,
+        fifteenStates L K J N M P Q H I q w z y x a b r s vT vU (i+1)) ∈
+        productStep (fifteenStates L K J N M P Q H I q w z y x a b r s vT vU i)
+          ([11,11,0,0].getD i 0) := by
+    intro i hi
+    have indexCases : i=0 ∨ i=1 ∨ i=2 ∨ i=3 := by omega
+    rcases indexCases with rfl | rfl | rfl | rfl
+    · simpa only [h0] using (fourColumns 0 (by decide)).2
+    · simpa only [h1] using (fourColumns 1 (by decide)).2
+    · simpa only [h2] using (fourColumns 2 (by decide)).2
+    · simpa only [h3] using (fourColumns 3 (by decide)).2
+  exact ⟨whole,equalGrowth,uAd,hI,mapUT,initialFifteen,fourColumns,
+    literal_fifteenth_growth_rule
+      (DecimalDigits.carry w K) (DecimalDigits.carry r P)
+      (DecimalDigits.carry s Q) (DecimalDigits.carry vT H) (DecimalDigits.carry vU I)
+      wBound rBound sBound tBound uBound oldGrowth equalGrowth oldFourteenth
+      (fifteenStates L K J N M P Q H I q w z y x a b r s vT vU)
+      (fifteenInputs q w z y x a b r s vT vU) initialFifteen firstFour⟩
+
+#print axioms append_fifteenth_column
+#print axioms physical_fifteenth_growth_data
+
+end Direct196Overflow.BFifteenthGrowthPhysical
