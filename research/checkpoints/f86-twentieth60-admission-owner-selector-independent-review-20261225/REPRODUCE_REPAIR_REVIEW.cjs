@@ -1,0 +1,13 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path"),[packet,out]=process.argv.slice(2);
+if(!packet||!out)throw Error("Usage: node REPRODUCE_REPAIR_REVIEW.cjs REVIEW_PACKET OUTPUT.json");
+const read=n=>fs.readFileSync(path.join(packet,n),"utf8"),meta=JSON.parse(read("INPUT_BINDINGS.json"));
+const F=Object.fromEntries(meta.repair_paths.map(p=>[p,read("candidate/"+p)])),R=Object.fromEntries(meta.reference_paths.map(p=>[p,read("reference/"+p)])),rows=JSON.parse(read("reference/ACTUAL_GIT_ROWS.json"));
+const H=new Function(F["HASH_HELPERS.js"]+";return {fingerprint,canon,utf8,sha1bytes,sha256bytes,buildGitTree,hashEntries};")();
+const original=new Function(read("ORIGINAL_FALSE_PREDICATE_CHECKER.js")+";return verifyOwnerAdmissionConjunction;")()(R,H);
+const downstream=new Function(read("DOWNSTREAM_SELECTOR_CHECKER.js")+";return verifyDownstreamCaseProvider;")()(R,rows,H);
+const component=new Function(read("INDEPENDENT_COMPONENT_CHECKER.js")+";return verifyOwnerRepairComponent;")()({files:F,reference:R,rows:meta.repair_rows,raw_commit:meta.raw_commit},H);
+const recipe=JSON.parse(F["DATA_INPUT_RECIPE.json"]),author=new Function(F["DATA_CHECKER.js"]+";return verifyOwnerSelectorRepair;")()(Object.fromEntries(recipe.paths.map(p=>[p,F[p]])),H);
+for(const [name,value]of [["ORIGINAL_FALSE_PREDICATE_CHECKS.json",original],["DOWNSTREAM_SELECTOR_CHECKS.json",downstream],["INDEPENDENT_COMPONENT_CHECKS.json",component],["AUTHOR_DATA_REPRODUCTION.json",author]])if(JSON.stringify(value,null,2)+"\n"!==read(name))throw Error(name+" whole report mismatch");
+const result={schema:1,status:"PASS_REPAIR_REVIEW_REPRODUCTION",component_checks:component.check_count,downstream_checks:downstream.check_count,author_checks:author.check_count,old_expected_false_atoms:original.failed.length,failed:component.failed_count+downstream.failed_count+author.failed_count};
+fs.writeFileSync(out,JSON.stringify(result,null,2)+"\n");process.stdout.write(JSON.stringify(result)+"\n");if(result.failed)process.exitCode=1;
