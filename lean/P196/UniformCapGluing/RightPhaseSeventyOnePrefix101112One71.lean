@@ -328,8 +328,10 @@ theorem right228_phase71_prefix101112_one71_later_carries
     simpa only [highPairValue,q72zero,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
       using out73.2.1.symm
   have c73 : C 73=10 := by
-    simpa only [highPairValue,q72zero,c72,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
-      using out73.2.2.symm
+    have third73 := out73.2.2.symm
+    simp only [highPairValue,q72zero] at third73
+    simpa only [c72,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
+      using third73
   clear row72 edge72 out73
 
   have row73 := split_three (R 73) (hw (73 : Fin 228))
