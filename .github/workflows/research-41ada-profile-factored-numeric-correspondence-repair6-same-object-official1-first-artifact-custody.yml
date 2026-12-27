@@ -1,0 +1,83 @@
+name: Factored repair6 same-object official1 first artifact byte custody only
+on:
+  push:
+    branches:
+      - research/41ada-profile-factored-numeric-correspondence-repair6-same-object-official1-first-artifact-custody
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-factored6-same-object-official1-artifact-custody-17966187332
+  cancel-in-progress: false
+jobs:
+  artifact-custody:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PACKAGE: reproduction/actual196_profile_factored_numeric_correspondence_41ada/repair6_same_object_official1_artifact_custody_0001/source_preparation
+    steps:
+      - name: Checkout the independently reviewed custody source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            reproduction/actual196_profile_factored_numeric_correspondence_41ada/repair6_same_object_official1_artifact_custody_0001
+            .github/workflows/research-41ada-profile-factored-numeric-correspondence-repair6-same-object-official1-first-artifact-custody.yml
+      - name: Acquire the one original archive and hash all bytes without ZIP inspection
+        id: acquire
+        env:
+          CUSTODY_DIR: ${{ runner.temp }}/factored6-same-object-official1-first-artifact-${{ github.run_id }}-${{ github.run_attempt }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B -E "$PACKAGE/collect_custody.py" acquire --package "$PACKAGE"
+      - name: Hold original raw bytes before any member selection
+        id: held
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: factored6-official1-raw-custody-17966187332-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/factored6-same-object-official1-first-artifact-${{ github.run_id }}-${{ github.run_attempt }}/held
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+          overwrite: false
+          include-hidden-files: false
+      - name: Verify the durable held container and its original-run binding
+        id: seal
+        if: ${{ steps.acquire.outcome == 'success' && steps.held.outcome == 'success' }}
+        env:
+          CUSTODY_DIR: ${{ runner.temp }}/factored6-same-object-official1-first-artifact-${{ github.run_id }}-${{ github.run_attempt }}
+          GH_TOKEN: ${{ github.token }}
+          HELD_ARTIFACT_ID: ${{ steps.held.outputs.artifact-id }}
+          HELD_ARTIFACT_DIGEST: ${{ steps.held.outputs.artifact-digest }}
+        run: python3 -B -E "$PACKAGE/collect_custody.py" seal --package "$PACKAGE"
+      - name: Select only frozen current members and publish immutable Git blobs
+        id: selection
+        if: ${{ steps.seal.outcome == 'success' }}
+        env:
+          CUSTODY_DIR: ${{ runner.temp }}/factored6-same-object-official1-first-artifact-${{ github.run_id }}-${{ github.run_attempt }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B -E "$PACKAGE/collect_custody.py" select-publish --package "$PACKAGE"
+      - name: Emit compact custody-only manifest
+        id: manifest
+        if: always()
+        env:
+          CUSTODY_DIR: ${{ runner.temp }}/factored6-same-object-official1-first-artifact-${{ github.run_id }}-${{ github.run_attempt }}
+        run: python3 -B -E "$PACKAGE/collect_custody.py" report --package "$PACKAGE"
+      - name: Preserve selected bytes and journals on every outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: factored6-official1-selected-custody-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/factored6-same-object-official1-first-artifact-${{ github.run_id }}-${{ github.run_attempt }}/state.json
+            ${{ runner.temp }}/factored6-same-object-official1-first-artifact-${{ github.run_id }}-${{ github.run_attempt }}/phase_*.intent.json
+            ${{ runner.temp }}/factored6-same-object-official1-first-artifact-${{ github.run_id }}-${{ github.run_attempt }}/compact_manifest.json
+            ${{ runner.temp }}/factored6-same-object-official1-first-artifact-${{ github.run_id }}-${{ github.run_attempt }}/evidence
+            ${{ runner.temp }}/factored6-same-object-official1-first-artifact-${{ github.run_id }}-${{ github.run_attempt }}/selected
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+          overwrite: false
+          include-hidden-files: false
