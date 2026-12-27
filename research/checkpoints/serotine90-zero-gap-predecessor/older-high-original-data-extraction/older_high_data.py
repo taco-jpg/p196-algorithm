@@ -192,7 +192,24 @@ def root_document(pin,label,encoded):
             "Noncanonical or oversized inline Root "+label)
     record = identity(raw)
     require(record["computed_git_blob"] == pin,"Wrong exact Root "+label+" bytes")
-    return original_json(raw,label),record
+    def unique(pairs):
+        value = {}
+        for key,item in pairs:
+            require(key not in value,"Duplicate key in inline Root "+label)
+            value[key] = item
+        return value
+    def exact_integer(token):
+        require(len(token) <= 17 and re.fullmatch(r"(?:0|-?[1-9][0-9]*)",token),
+                "Noncanonical integer in inline Root "+label)
+        value = int(token)
+        require(abs(value) <= 9007199254740991,"Unsafe integer in inline Root "+label)
+        return value
+    def reject_numeric(token):
+        raise RuntimeError("Fractional, exponent or non-finite number in inline Root "+label)
+    value = json.loads(raw.decode("utf-8",errors="strict"),object_pairs_hook=unique,
+                       parse_int=exact_integer,parse_float=reject_numeric,parse_constant=reject_numeric)
+    require(type(value) is dict,"Expected inline Root object: "+label)
+    return value,record
 
 def source_preflight(spec,raw):
     workspace = root_directory(os.environ["GITHUB_WORKSPACE"])
