@@ -86,3 +86,8 @@ The zero-insertion source in finite_histories/zero_insertion preserves the state
 ## Current-six width and earlier histories
 
 [CurrentSixMinimumWidthAndEarlierHistory](../CurrentSixMinimumWidthAndEarlierHistory/README.md) preserves seven new source modules and nine complete interfaces. The combined actual6 endpoint removes extra ancestry hypotheses and derives L>=16 with exactly two older families; the third requires L>=17. Independent238+22/88+9/335+22 reviews cover the combined, first-predecessor and third-growing results. The further third-earlier rank certificate and SAME t-9 history await independent review. Complete sources, audits, inputs and correction history are physically saved. All remain uncompiled; accepted258 and P196 UNDECIDED are unchanged.
+
+
+## Ranked sixth-column ancestry
+
+[RankedSixthColumnAncestry](../RankedSixthColumnAncestry/README.md) saves the first rank-two sources, the third251-node six-prefix certificate, complete source reviews and the fixed15-module native dependency inventory. The third family narrows to six correlated M/S rows. The current width16 obstruction is saved as exact DATA with its actual predecessor argument, while its Lean corollaries are being formalized. All new modules remain uncompiled; accepted258 is unchanged.

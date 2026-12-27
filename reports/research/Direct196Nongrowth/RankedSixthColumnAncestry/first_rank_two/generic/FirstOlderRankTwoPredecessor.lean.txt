@@ -1,0 +1,96 @@
+import P196.Direct196Nongrowth.ElevenOlderIncomingBranches
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+One further accepted inverse step is applied to the twelve saved first-family K prefixes.
+All eighteen surviving five-prefix paths are retained. The seven nongrowing-only
+targets and the two targets allowing both clocks are not conflated.
+The additional sixth-prefix exclusion is exact and does not assert full-word occurrence.
+-/
+namespace P196.Direct196Nongrowth.FirstOlderRankTwoPredecessor
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization CarryHistory
+open DecimalPrefixObstruction SevenColumnProjection SevenColumn.Certificate DecimalZeroGap
+open P196.Direct196Nongrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def firstEarlierPrefixes : List Word := [[6,13,13,10,14],[6,13,13,10,18],[6,13,13,15,8],[6,13,18,0,9],[6,13,18,0,14],[6,13,18,5,9],[6,18,3,11,4],[6,18,3,11,9],[6,18,3,11,8],[6,18,3,15,18],[6,18,8,1,4],[6,18,8,1,9]]
+
+def secondPredecessorPairs : List (Word × Word) := [([6,13,13,10,14],[3,6,16,14,16]),([6,13,13,10,14],[15,7,6,4,9]),([6,13,13,10,14],[15,7,15,4,9]),([6,13,13,10,14],[15,16,6,4,9]),([6,13,13,10,14],[15,16,15,4,9]),([6,13,13,10,18],[3,6,16,14,18]),([6,13,13,15,8],[3,6,16,17,3]),([6,13,13,15,8],[15,7,6,18,9]),([6,13,13,15,8],[15,7,15,18,9]),([6,13,13,15,8],[15,16,6,18,9]),([6,13,13,15,8],[15,16,15,18,9]),([6,18,3,11,4],[3,9,1,15,11]),([6,18,3,11,9],[3,9,1,15,14]),([6,18,3,11,8],[3,9,1,15,13]),([6,18,3,15,18],[3,9,1,17,18]),([6,18,8,1,4],[3,9,4,0,12]),([6,18,8,1,9],[3,9,4,0,9]),([6,18,8,1,9],[3,9,4,0,14])]
+
+private theorem source_outer_test_nongrowth
+    (q : Nat → Nat) (W : Nat) (ha : Admissible W q)
+    (htest : 10 < nextColumns q W 0 ∨ q 0 ≤ 8) :
+    carry q W = 0 := by
+  have hq := ha.2.2.1 0 ha.1
+  have hc := carry_bounded q W ha.2.2.1 W (Nat.le_refl W)
+  have hb := carry_bounded q W ha.2.2.1 (W-1) (Nat.sub_le W 1)
+  have hone : carry q 1 = q 0 / 10 := rfl
+  by_cases hz : carry q W = 0
+  · exact hz
+  · have hg : carry q W = 1 := by omega
+    rcases htest with hlarge | hsmall
+    · have houter := next_column_overflow_outer q W ha.1 hg
+      omega
+    · have hhigh := (folded_carry_transition q W 0 ha.1 ha.2.2.2.1).2
+      simp only [Nat.sub_zero] at hhigh
+      omega
+
+
+private theorem checked_second_predecessors :
+    firstEarlierPrefixes.all (fun k =>
+      (SevenColumn.prefixPredecessors k).all (fun p =>
+        decide (
+          k ≠ [6,13,18,0,9] ∧
+          k ≠ [6,13,18,0,14] ∧
+          k ≠ [6,13,18,5,9] ∧
+          (k,p) ∈ secondPredecessorPairs ∧
+          (p[0]! = 3 ∨ p[0]! = 15) ∧
+          (p[0]! = 15 →
+            k = [6,13,13,10,14] ∨ k = [6,13,13,15,8])))) = true := by
+  decide
+
+private theorem excluded_sixth_predecessors :
+    SevenColumn.prefixPredecessors [6,18,3,11,9,0] = [] := by
+  decide
+
+theorem first_older_rank_two_constraints
+    (q : Nat → Nat) (W : Nat) (ha : Admissible W q)
+    (hW : 6≤W)
+    (hPrefix : wordPrefix (nextColumns q W) 5 ∈ firstEarlierPrefixes) :
+    wordPrefix (nextColumns q W) 5 ≠ [6,13,18,0,9] ∧
+    wordPrefix (nextColumns q W) 5 ≠ [6,13,18,0,14] ∧
+    wordPrefix (nextColumns q W) 5 ≠ [6,13,18,5,9] ∧
+    wordPrefix (nextColumns q W) 6 ≠ [6,18,3,11,9,0] ∧
+    (wordPrefix (nextColumns q W) 5,wordPrefix q 5) ∈ secondPredecessorPairs ∧
+    ((q 0=3 ∧ carry q W=0) ∨
+      (q 0=15 ∧ carry q W=1 ∧
+        (wordPrefix (nextColumns q W) 5=[6,13,13,10,14] ∨
+         wordPrefix (nextColumns q W) 5=[6,13,13,15,8]))) := by
+  have hMem := actual_mem_prefixPredecessors q W 5 ha (by decide) (by omega)
+  have hRow := (List.all_eq_true.mp checked_second_predecessors)
+    (wordPrefix (nextColumns q W) 5) hPrefix
+  have hSpec := of_decide_eq_true
+    ((List.all_eq_true.mp hRow) (wordPrefix q 5) hMem)
+  obtain ⟨hNotA,hNotB,hNotC,hPairs,hFront,hGrowing⟩ := hSpec
+  change q 0=3 ∨ q 0=15 at hFront
+  change q 0=15 →
+    wordPrefix (nextColumns q W) 5=[6,13,13,10,14] ∨
+    wordPrefix (nextColumns q W) 5=[6,13,13,15,8] at hGrowing
+  have hNotSix : wordPrefix (nextColumns q W) 6 ≠ [6,18,3,11,9,0] := by
+    intro hSix
+    have hMemSix := actual_mem_prefixPredecessors q W 6 ha (by decide) hW
+    rw [hSix,excluded_sixth_predecessors] at hMemSix
+    cases hMemSix
+  refine ⟨hNotA,hNotB,hNotC,hNotSix,hPairs,?_⟩
+  rcases hFront with hThree | hFifteen
+  · have hNG := source_outer_test_nongrowth q W ha (Or.inr (by omega))
+    exact Or.inl ⟨hThree,hNG⟩
+  · have hGrowth :=
+      OverflowNormalizationNine.outer_large_overflow q W ha (by omega)
+    exact Or.inr ⟨hFifteen,hGrowth,hGrowing hFifteen⟩
+
+#print axioms first_older_rank_two_constraints
+end P196.Direct196Nongrowth.FirstOlderRankTwoPredecessor
