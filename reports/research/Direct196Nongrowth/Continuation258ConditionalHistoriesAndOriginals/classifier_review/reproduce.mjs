@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+const root=path.dirname(fileURLToPath(import.meta.url)),read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const pin=s=>{const b=Buffer.from(s,'utf8');return {bytes:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex'),git_blob:crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob '+b.length+'\0'),b])).digest('hex')};};
+const same=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+const m=JSON.parse(read('REPRODUCTION.json'));
+for(const f of m.files)if(!same(pin(read(f.path)),f))throw Error('Pin mismatch: '+f.path);
+const raw=read(m.inputs.path),review=new Function(read(m.checker.path))();
+const result=review(JSON.parse(raw),raw),out=JSON.stringify(result,null,2)+'\n';
+if(out!==read(m.report.path)||!same(pin(out),m.report))throw Error('Whole report differs');
+if(result.passed!==187||result.failed!==0||result.findings_count!==22)throw Error('Verdict mismatch');
+fs.writeFileSync(path.join(root,'REPLAYED_REVIEW.json'),out);
+console.log(JSON.stringify({status:'PASS_WHOLE_REPORT_BYTE_IDENTICAL',passed:result.passed,findings:result.findings_count,report:pin(out),node:process.version,native:0,provider_originals:0,ref_mutations:0}));

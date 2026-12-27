@@ -1,0 +1,90 @@
+import P196.Foundations.LychrelDigitSums
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+open DecimalDigits FoldedDecimal
+
+namespace P196.Direct196Nongrowth.NongrowingConditionalPreviousColumn
+
+private theorem four_thirteen_column
+    (x low inner lowNext back output : Nat)
+    (hx : x ≤ 18) (hLow : low ≤ 1) (hInner : inner ≤ 1)
+    (hLowDiv : lowNext = (x + low) / 10)
+    (hBackDiv : back = (x + inner) / 10)
+    (hBalance : output + 10 * (lowNext + back) = 2 * x + low + inner)
+    (hOutput : output = 4 ∨ output = 13) :
+    lowNext = back ∧
+    (output = 4 → low = inner ∧ x + inner = 2 + 10 * lowNext) ∧
+    (output = 13 → low + inner = 1 ∧ x = 6 + 10 * lowNext) := by
+  have hEqual : lowNext = back := by
+    by_cases hSmall : x ≤ 8
+    · have hLowZero : (x + low) / 10 = 0 := Nat.div_eq_of_lt (by omega)
+      have hBackZero : (x + inner) / 10 = 0 := Nat.div_eq_of_lt (by omega)
+      rw [hLowZero] at hLowDiv
+      rw [hBackZero] at hBackDiv
+      omega
+    · by_cases hNine : x = 9
+      · rw [hNine] at hLowDiv hBackDiv hBalance
+        have hLowAt : lowNext = low := by omega
+        have hBackAt : back = inner := by omega
+        rcases hOutput with hFour | hThirteen <;> omega
+      · have hLarge : 10 ≤ x := by omega
+        have hLowOne : (x + low) / 10 = 1 := by omega
+        have hBackOne : (x + inner) / 10 = 1 := by omega
+        rw [hLowOne] at hLowDiv
+        rw [hBackOne] at hBackDiv
+        omega
+  refine ⟨hEqual, ?_, ?_⟩
+  · intro hFour
+    have hSame : low = inner := by omega
+    exact ⟨hSame, by omega⟩
+  · intro hThirteen
+    exact ⟨by omega, by omega⟩
+
+/-- Exact preceding-column consequence of the retained F balance in the A_v=11 branch.
+Every carry in the result belongs to the supplied physical G or F row. -/
+theorem nongrowing_previous_column_of_four_nine_balance
+    (g f : Nat → Nat) (L v : Nat)
+    (hg : Admissible L g) (hf : Admissible L f)
+    (hv0 : 0 < v) (hv : v < L)
+    (hNG : carry g L = 0)
+    (hNext : ∀ j, j < L → nextColumns g L j = f j)
+    (hPrevious : f (v - 1) = 4 + 9 * carry f v) :
+    carry g (L - (v - 1)) = carry g v ∧
+    (carry f v = 0 →
+      g (v - 1) + carry g (L - v) = 2 + 10 * carry g v ∧
+      carry g (v - 1) = carry g (L - v)) ∧
+    (carry f v = 1 →
+      g (v - 1) = 6 + 10 * carry g v ∧
+      carry g (v - 1) + carry g (L - v) = 1) := by
+  have hPrevRoom : v - 1 < L := by omega
+  have hPrevIndex : v - 1 + 1 = v := by omega
+  have hReflectedIndex : L - 1 - (v - 1) = L - v := by omega
+  have hgCarry := carry_bounded g L hg.2.2.1
+  have hfCarry := carry_bounded f L hf.2.2.1
+  have hEta : carry f v ≤ 1 := hfCarry v (by omega)
+  have hLowBound : carry g (v - 1) ≤ 1 := hgCarry (v - 1) (by omega)
+  have hInnerBound : carry g (L - v) ≤ 1 := hgCarry (L - v) (by omega)
+  have hDiv := folded_carry_transition g L (v - 1) hPrevRoom hg.2.2.2.1
+  have hBalance := next_column_no_overflow g L (v - 1)
+    hPrevRoom hg.2.2.2.1 hNG
+  rw [hPrevIndex, hReflectedIndex] at hDiv hBalance
+  rw [hNext (v - 1) hPrevRoom, hPrevious] at hBalance
+  have hOutput : 4 + 9 * carry f v = 4 ∨ 4 + 9 * carry f v = 13 := by omega
+  have hPoint := four_thirteen_column
+    (g (v - 1)) (carry g (v - 1)) (carry g (L - v))
+    (carry g v) (carry g (L - (v - 1))) (4 + 9 * carry f v)
+    (hg.2.2.1 (v - 1) hPrevRoom) hLowBound hInnerBound
+    hDiv.1 hDiv.2 hBalance hOutput
+  refine ⟨hPoint.1.symm, ?_, ?_⟩
+  · intro hEtaZero
+    have hFour := hPoint.2.1 (by rw [hEtaZero])
+    exact ⟨hFour.2, hFour.1⟩
+  · intro hEtaOne
+    have hThirteen := hPoint.2.2 (by rw [hEtaOne])
+    exact ⟨hThirteen.2, hThirteen.1⟩
+
+end P196.Direct196Nongrowth.NongrowingConditionalPreviousColumn
