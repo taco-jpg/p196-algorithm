@@ -1,0 +1,10 @@
+import {readFileSync} from "node:fs";
+import {fileURLToPath} from "node:url";
+import {dirname,join} from "node:path";
+const dir=dirname(fileURLToPath(import.meta.url));
+const checker=readFileSync(join(dir,"review_fixed_forward.js"),"utf8");
+const input=JSON.parse(readFileSync(join(dir,"INPUTS.json"),"utf8"));
+const result=new Function(checker+";return reviewFixedForward;")()(input);
+const raw=JSON.stringify(result,null,2)+"\n";
+if(raw!==readFileSync(join(dir,"REVIEW.json"),"utf8"))throw new Error("Whole review differs");
+process.stdout.write(JSON.stringify({status:result.status,checks:result.checks_passed,failed:result.checks_failed})+"\n");

@@ -1,0 +1,10 @@
+"use strict";
+const fs=require("node:fs");
+const path=require("node:path");
+const {run}=require("./CHECK_AND_BUILD.js");
+const inputPath=process.argv[2]||path.join(__dirname,"COMPLETE_INPUTS.json");
+const outputDir=process.argv[3]||path.join(__dirname,"reproduced");
+const result=run(JSON.parse(fs.readFileSync(inputPath,"utf8")));
+fs.mkdirSync(outputDir,{recursive:true});
+for(const [name,content] of Object.entries(result.outputs))fs.writeFileSync(path.join(outputDir,name),content,"utf8");
+process.stdout.write(JSON.stringify({status:result.report.status,checks:result.report.checks_passed,findings:result.report.findings_count,output_pins:result.pins},null,2)+"\n");

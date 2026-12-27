@@ -46,3 +46,21 @@ The full state is reconstructed by the repository checkpoint's `STATE_MANIFEST.j
 The Functions service lost volatile state after the substantive artifacts were saved. Logical researcher356 recovered334's immutable work. Credentials are never included, 和 the interrupted native originals remain protected.
 
 Main remains organizer301-owned. 这 publication changes the dedicated research branch 和 its checkpoint manifest.
+
+## Fixed-history obstruction checkpoint
+
+This follow-up retains the accepted lane count at 258. All new Lean files in this section are uncompiled candidate or incomplete source, excluded from the verified build.
+
+For the eighteen saved conditional histories, the nine distinct current integers all fail the seventh-step palindrome. Their third future column words have no adjacent transition from 9 to 10, 11, or 14, so none supplies the complete retained selected certificate. The exact Q9 follower set is {0,1,3,5,12,15,18}. The new Foundation-only candidate contains three full endpoints with 2, 2, and 5 explicit arguments. Its actual196 corollary retains the future-palindrome premise and asserts no occurrence of a supplied value in the orbit of 196.
+
+The original DATA builder passed 2,758 checks and 20 findings. Root reproduced all five output files byte-for-byte, then independently reconstructed each current integer from the previous E column sum and checked its seven decimal reverse-and-add steps: 263 checks passed. Complete source, expanded audit, inputs, observations, checkers, and reviews are in `finite_histories/selected_obstruction/`.
+
+The separate inverse calculation keeps the full older branch split: the first H-prefix family requires a growing predecessor; the other two require two nongrowing predecessors followed by a growing predecessor. Seven fixed words admit the first J, two admit the next K, and no fixed word admits its complete required chain. Complete inverse data, all 966 rejected partial paths, three diagnostic parts, and the incomplete Lean folded-trace draft are in `finite_histories/older_forks_incomplete/`. The Foundation-to-trace necessity bridge is unfinished. Other interiors and widths remain open.
+
+An exact-path check corrects stale metadata: `ActualElevenOlderIncomingForks` source d067bee0 / SHA f5a447f7 and its retained full audit both have 24 explicit arguments. The inherited FULL16 label was wrong. Source, object, and accepted proof are unchanged; the binding correction is preserved without rerunning the proof.
+
+The positive conditional18 source is unchanged. Its replacement imported audit expands the complete semantic type; Root's 21 exact checks are in `finite_histories/expanded_audit/`. It remains uncompiled.
+
+The spatial-classifier R1 retains source07931447/audit a950288f and all nine arguments. Exact source-owner review is stored with its packet. Concrete controller review and current activation are pending; agent179 owns execution and original intake. The old failed compile and interrupted actual-U14 audit remain unchanged.
+
+The state258 recovery material and previous physical-publication receipt preserve the complete pre-reset work. `CURRENT_PROGRESS.json` supplements the immutable 37-part STATE258 manifest, which is unchanged.
