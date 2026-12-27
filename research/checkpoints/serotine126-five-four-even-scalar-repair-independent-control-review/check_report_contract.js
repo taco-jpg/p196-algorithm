@@ -1,0 +1,30 @@
+function checkCurrentReport(R,I,V,H){
+const checks=[],C=(id,b)=>checks.push({id,status:b?"PASS":"FAIL"}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const K=JSON.parse(I.documentary.find(x=>x.path==="CONTROL_REVIEW_CONTRACT.json").text),S=JSON.parse(I.files["scope.json"]),G=I.identity.gate+"/";
+C("native schema and status",R.schema===K.required_schema&&R.status===K.required_status);
+C("actual current source and reviewed core",R.reviewed_commit===I.identity.core&&R.source_snapshot===I.identity.core);
+C("actual current binding and final",R.final_binding_commit===I.identity.binding&&R.final_documentary_commit===I.identity.final);
+C("fixed five full five fifteen old six",R.new_module_count===5&&R.new_endpoint_count===5&&R.new_native_stages===15&&R.old_module_count===6);
+C("exact current descriptor",R.target_descriptor_sha256===K.target_descriptor_sha256);
+C("preserved actual current source and peer inventory",R.source_api_reviews_preserved===true&&R.source_audit_changed===false&&eq(R.selected_sources,S.targets)&&eq(R.selected_genuine_source_reports,S.targets.map(x=>x.original_source_review)));
+C("current independent executed491 no failures",R.checks_passed===491&&R.checks_failed===0&&eq(R.checks,V.checks)&&R.checks.length===491&&R.checks.every(x=>x.status==="PASS"));
+C("explicit371 plus120 check partition",eq(R.sections,{current_control_metadata_and_lineage:371,source_api_contracts:120}));
+C("fourteen findings",R.findings_count===14&&R.findings.length===14);
+C("no source correction or native approval",R.blockers.length===0&&R.source_corrections_requested.length===0&&R.native_acceptance===false&&R.current_activation_approved===false);
+for(const[k,p]of Object.entries(K.roles))C("exact required role "+k,eq(R[k],p)&&["bytes","sha256","git_blob"].every(z=>H(I.files[p.path.slice(G.length)])[z]===p[z]));
+C("five full raw type maps",Object.keys(R.raw_public_types).length===5&&eq(R.raw_public_types,R.raw_expanded_types)&&eq(R.full_public_types,R.full_expanded_types));
+C("complete callers13 13 9 5 9",eq(Object.values(R.explicit_argument_counts),[13,13,9,5,9]));
+C("old six 111 grafts 55 exclusions",R.old_module_count===6&&R.original_git_grafts===111&&R.accepted_modules_excluded===55);
+C("complete123 current file versions",R.readbacks.current_core===116&&R.readbacks.binding===6&&R.readbacks.final_receipt===1&&R.readbacks.total_complete_current_versions===123);
+C("authorship and genuine peers disclosed",R.independence_disclosure.historical_baseline_control_author===true&&R.independence_disclosure.current_control_author===false&&R.independence_disclosure.selected_source_authorship.length===2&&R.independence_disclosure.genuine_source_approvals_preserved===true);
+C("author382 and Root513 kept separate",R.author_static_reproduction.checks_passed===382&&R.author_static_reproduction.distinct_from_current_independent_checks===true&&R.current_root_control.independent_checks===513&&R.current_root_control.checks_substituted===false);
+C("only exact private-proof repair",R.exact_authorized_proof_repair.pair===I.identity.current_pair&&R.exact_authorized_proof_repair.source_peer===I.identity.current_source_peer&&R.exact_authorized_proof_repair.bytes_added===284&&R.exact_authorized_proof_repair.audit_unchanged===true&&R.exact_authorized_proof_repair.public_proof_unchanged===true);
+C("one zero and35 32 two runtime frames",R.independent_reconstruction.controller_forward_inverse_frames===1&&R.independent_reconstruction.workflow_frames===0&&R.independent_reconstruction.unchanged_runtime_regions===35&&R.independent_reconstruction.unchanged_whole_callables===32&&R.independent_reconstruction.unchanged_closures===2);
+C("actual core binding final ancestry",eq(R.publication_ancestry.core,I.meta.core)&&eq(R.publication_ancestry.binding,I.meta.binding)&&eq(R.publication_ancestry.final,I.meta.final));
+C("reviewer4901 correction retained",R.reviewer_corrections.length===1&&R.reviewer_corrections[0].initial_checks_passed===490&&R.reviewer_corrections[0].initial_checks_failed===1&&R.reviewer_corrections[0].candidate_changed===false);
+C("lossless full input assets",R.complete_input_format.lossless_complete_text_assets===122&&R.complete_input_format.logical_text_references===161&&R.complete_input_format.full_reconstruction_exact===true);
+C("actual Root final publication parent",R.review_publication_plan.sole_parent==="fcdec04defd3b936ffb0cbb2b57baaa1dd8d4488"&&R.current_root_control.final_commit===R.review_publication_plan.sole_parent);
+C("lost historical counts not added",R.lost_historical_baseline_evidence.historical_unpublished_520_check_program_not_used===true&&R.lost_historical_baseline_evidence.counts_added_together===false);
+C("no native original binary ref scalar proof or production operations",Object.values(R.operations).every(x=>x===0));
+return{schema:"p196-r126-five-private-proof-repair-native-report-contract-v1",checks_passed:checks.filter(x=>x.status==="PASS").length,checks_failed:checks.filter(x=>x.status==="FAIL").length,checks,failed_checks:checks.filter(x=>x.status==="FAIL")};
+}
