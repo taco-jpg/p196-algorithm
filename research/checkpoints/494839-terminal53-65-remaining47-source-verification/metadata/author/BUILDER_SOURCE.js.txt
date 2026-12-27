@@ -1,0 +1,152 @@
+function buildRemaining47(input, pin) {
+  const copy=x=>JSON.parse(JSON.stringify(x));
+  const canonical=x=>Array.isArray(x)?x.map(canonical):(x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x);
+  const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+  const checks=[];function check(value,label){checks.push({label,pass:!!value});if(!value)throw Error(label);}
+  const base=input.baseline.value, result=input.result.value, auth=input.auth.value;
+  const contract=input.contract.value, loc=input.locators.value, old=copy(base), out=copy(base);
+  check(input.result.pin.git_blob==="bc608fbd437eb6594a107f4e58e3aab04740c947","exact original result");
+  check(input.baseline.pin.git_blob==="8f9d6378df1afb2ff9c8d014067248e120a3b7ff","exact prior restoration");
+  const byResult=new Map(result.subjects.map(r=>[r.module,r]));
+  const byAuth=new Map(auth.successful_originals.map(r=>[r.module,r]));
+  const byLocator=new Map(loc.objects.map(r=>[r.module,r]));
+  const repaired=new Map(input.repairs.files.map(r=>[r.module,r]));
+  const overlay=new Map(input.overlay.value.files.map(r=>[r.module,r]));
+  const byContract=new Map(contract.subject_source_constants.map(r=>[r.module,r]));
+  const passed=base.subjects.filter(r=>byResult.get(r.module).status==="OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS");
+  const failed=base.subjects.filter(r=>byResult.get(r.module).status==="OFFICIAL_COMPILE_FAILED");
+  const blocked=base.subjects.filter(r=>byResult.get(r.module).status==="BLOCKED_BY_FAILED_SUBJECT");
+  check(passed.length===18&&failed.length===33&&blocked.length===14,"exact original65 partition");
+  check(same(passed.map(r=>r.module).sort(),contract.selected_native65_modules),"sorted selected18 contract");
+  const subjectModules=new Set([...failed,...blocked].map(r=>r.module));
+  const subjects=[];let diagnosed=0,inferred=0,unchanged=0;
+  for(const baseline of base.subjects){
+    if(!subjectModules.has(baseline.module))continue;
+    const r=byResult.get(baseline.module), expected=byContract.get(baseline.module), s=copy(baseline);
+    check(!!expected,"consumer includes current subject "+s.module);
+    check((r.status==="BLOCKED_BY_FAILED_SUBJECT" ? r.source_git_blob===baseline.source.git_blob && r.source===undefined : same(r.source,baseline.source))&&same(expected.previous_source,baseline.source),"exact original source; whole pin from original plan "+s.module);
+    s.previous_source=copy(baseline.source);
+    s.prior_status=r.status;
+    s.prior_native65_result=input.result.pin;
+    s.prior_native65_original_record=copy(r);
+    s.current_verification_status="NOT_INVOKED";
+    s.source_changed=expected.source_changed;
+    s.segment=expected.segment;
+    s.source=copy(expected.source);
+    s.full_source_readback=true;
+    if(r.status==="OFFICIAL_COMPILE_FAILED"){
+      const repair=repaired.get(s.module);check(!!repair,"diagnosed repair exists "+s.module);
+      check(same(repair.source,s.source)&&same(repair.previous_source,baseline.source),"exact diagnosed source "+s.module);
+      check(same(repair.imports,baseline.imports)&&same(repair.axiom_commands,baseline.axiom_commands),"unchanged diagnosed imports and prints "+s.module);
+      s.status="DIAGNOSED_PROOF_ONLY_REPAIR_NOT_INVOKED";
+      s.source_peer=copy(input.diagnosedPeer.pin);
+      s.source_comparison=copy(input.diagnosedPeer.value.comparison);
+      s.source_index=copy(input.repairsPin);
+      s.source_repair_history={kind:"OBSERVED_ORIGINAL_COMPILE_FAILURE_PROOF_ONLY_REPAIR",diagnostic_record:copy(repair),prior_complete_source_peer:copy(baseline.source_peer)};
+      diagnosed++;
+    } else if(expected.source_changed){
+      const repair=overlay.get(s.module);
+      check(!!repair&&/^P196\.W20ScalarT240\.Terminal53PersistentThreeColumnLateCutStep(56|57|58|59|60)$/.test(s.module),"only five inferred blocked changes "+s.module);
+      check(same({git_blob:repair.git_blob,bytes:repair.bytes,sha256:repair.sha256},s.source)&&same(repair.previous_source,baseline.source),"exact inferred source "+s.module);
+      check(same(repair.imports,baseline.imports),"inferred imports exact "+s.module);
+      s.status="SOURCE_INFERRED_NOT_ORIGINALLY_INVOKED";
+      s.source_peer=copy(input.overlayPeer.pin);
+      s.source_comparison=copy(input.overlayPeer.value.comparison);
+      s.source_index=copy(input.overlay.pin);
+      s.source_repair_history={kind:"SOURCE_INFERRED_NOT_ORIGINALLY_INVOKED",overlay_record:copy(repair),prior_complete_source_peer:copy(baseline.source_peer),original_diagnostic:"NONE; original module was blocked"};
+      inferred++;
+    } else {
+      check(same(s.source,baseline.source),"unchanged blocked source "+s.module);
+      s.status="UNCHANGED_PREVIOUSLY_BLOCKED_CURRENT_NOT_INVOKED";
+      unchanged++;
+    }
+    check(same(s.source,expected.source)&&s.prior_status===expected.prior_status,"complete consumer source row "+s.module);
+    check(same(s.imports,base.imports[s.module]),"whole import list preserved "+s.module);
+    check(same(s.source_print_commands,baseline.source_print_commands)&&same(s.planned_fully_qualified_print_commands,baseline.planned_fully_qualified_print_commands),"complete printer metadata preserved "+s.module);
+    subjects.push(s);
+  }
+  check(diagnosed===33&&inferred===5&&unchanged===9,"exact33+5+9 partition");
+  check(subjects.length===47&&subjects.reduce((n,s)=>n+s.axiom_commands.length,0)===313,"47 subjects and313 printed declarations");
+  const others=copy(base.original_objects);
+  for(const s of passed){
+    const a=byAuth.get(s.module),l=byLocator.get(s.module),r=byResult.get(s.module);
+    check(a&&l&&same(a.source,s.source)&&same(l.source,s.source),"authenticated passed source "+s.module);
+    check(same(a.raw_object,r.object)&&same(l.raw_object,a.raw_object),"whole successful raw identity "+s.module);
+    check(same(a.execution,r.execution)&&same(l.execution,a.execution)&&same(l.axioms,a.axioms),"whole original costs and axioms "+s.module);
+    check(same(a.expected_commands,s.axiom_commands),"successful exact printed scope "+s.module);
+    const compressed={git_blob:l.transport.git_blob,bytes:l.transport.bytes,sha256:l.transport.sha256};
+    check(l.transport.kind==="gzip"&&same(compressed,a.compressed),"exact gzip metadata "+s.module);
+    const item=copy(l);
+    item.object=copy(l.raw_object);
+    item.qualification=l.original_status;
+    item.transport={kind:"gzip",pin:compressed,retained_commit:contract.prior_descriptor_required_bindings.custody.commit,
+                    retained_path:loc.owned_prefix+"/"+l.transport.path,
+                    custody_manifest:copy(contract.prior_descriptor_required_bindings.custody.manifest),
+                    object_locators:copy(input.locators.pin),root_publication:copy(input.publication.pin)};
+    item.native65_original_locator=copy(l);
+    item.native65_authentication_record=copy(a);
+    item.raw_installation_requirement=contract.raw_installation_gate;
+    item.canonical_acceptance=false;item.ledger_adoption=false;
+    others.push(item);
+  }
+  out.schema=contract.restoration_schema;out.status=contract.restoration_status;out.ready=false;
+  out.source_checkpoint=contract.source_checkpoint;
+  out.source_checkpoint_note="CP174 is base provenance only. Current source identities come from the exact diagnosed33, inferred5 and unchanged9 packets; this field does not claim a new compilation or all sources at the base commit.";
+  out.source_checkpoint_provenance={role:"BASE_ONLY",checkpoint:contract.source_checkpoint,reported_by:"Frozen Runtime consumer contract18dd",original_checkpoint_history:copy(base.source_checkpoint_provenance),current_source_claim:"SEPARATELY_PINNED_FULL_READBACK_SOURCES"};
+  out.baseline_restoration=copy(input.baseline.pin);
+  out.source_packet={complete_prior_packet:copy(base.source_packet),diagnosed33_source_index:copy(input.repairsPin),
+                     diagnosed33_peer:copy(input.diagnosedPeer.pin),source_inferred_overlay_index:copy(input.overlay.pin),
+                     source_inferred_overlay_peer:copy(input.overlayPeer.pin),consumer_contract:copy(input.contract.pin)};
+  out.scope=copy(contract.scope);out.subjects=subjects;out.original_objects=others;
+  out.prior_native65_verification=copy(contract.prior_descriptor_required_bindings);
+  out.prior_native65_verification.original_counts=copy(contract.original_result_counts);
+  out.prior_native65_verification.complete_original_subject_results=copy(result.subjects);
+  out.prior_native65_verification.complete_original_authentication=copy(auth);
+  out.prior_native65_verification.complete_original_subject_plan=copy(base.subjects);
+  out.prior_native65_verification.custody_peer=copy(input.custodyPeer.pin);
+  out.prior_native65_verification.source_scope_qualification=copy(contract.qualifications);
+  out.native65_metadata_bindings=copy(contract.metadata_bindings);
+  out.selected_native65_modules=copy(contract.selected_native65_modules);
+  out.selected_official_modules=[];out.required_synthetic_cases=35;
+  out.source_reviews=copy(base.source_reviews);
+  for(const p of [input.diagnosedPeer.pin,input.overlayPeer.pin])if(!out.source_reviews.some(x=>same(x,p)))out.source_reviews.push(copy(p));
+  out.stage_needs={...copy(base.stage_needs),current_sources:subjects.map(s=>({module:s.module,source:s.source,path:s.stored_source})),
+      current_source_count:47,compile_order:subjects.map(s=>s.module),new_source_axiom_commands:313,required_synthetic_cases:35,
+      selected_official_modules:[],selected_native65_modules:copy(contract.selected_native65_modules),
+      required_gate_metadata:["RESTORATION.json","OFFICIAL_AUTHENTICATION_BASIS.json",...contract.metadata_bindings.map(d=>d.path.replace(/^gate\//,""))],
+      controller_workflow_configuration_and_fixture_scope:"SEPARATE_RUNTIME_OWNER_PENDING_FULL_EXECUTABLE_PEER",
+      candidate_readiness_and_root_activation:"PENDING",branch:null,workflow:null,owned_prefix:null};
+  out.method={metadata_projection:"Exact original65 order filtered to33 diagnosed failures and14 blocked dependents. All18 original successes are restored as authenticated originals; none is recompiled.",
+      source_changes:"Only the already peer-closed33 diagnosed replacements and5 historical source-inferred Step56..60 replacements are projected. The9 other blocked sources remain exact.",
+      original_identity_policy:"All55 inherited original rows and their qualifications remain exact. Full18 Native65 original source/object/process/cost/axiom/transport records are retained.",
+      payload_or_native_actions:"NONE",controller_owner:"runtime_setup",consumer_contract:copy(input.contract.pin)};
+  out.qualification={current_verification:"All47 current subjects remain NOT_INVOKED.",original_native65:"18 PASS /33 failed /14 blocked and51 original invocations are preserved.",source_inferred:"Only Step56..60 have SOURCE_INFERRED_NOT_ORIGINALLY_INVOKED status; no original stdout failure is attributed to those five.",
+      prior_native103_unknown:"Preserved unchanged; the later Native65 PASS does not reclassify the earlier UNKNOWN.",
+      inherited_originals:"All55 previous original qualifications, foundation descriptors, authentication basis and limits are unchanged.",
+      canonical_acceptance:false,ledger_adoption:false,ready:false};
+  out.history={complete_predecessor_restoration:copy(input.baseline.pin),complete_previous_history:copy(base.history),
+      complete_previous_configuration:{source_checkpoint:base.source_checkpoint,source_packet:copy(base.source_packet),scope:copy(base.scope),stage_needs:copy(base.stage_needs),method:copy(base.method),qualification:copy(base.qualification),execution:copy(base.execution)},
+      original_native65_result:copy(input.result.pin),original_native65_authentication:copy(input.auth.pin),source_diagnosed_peer:copy(input.diagnosedPeer.pin),
+      source_inferred_peer:copy(input.overlayPeer.pin),all_original_outcomes_preserved:true};
+  out.execution={metadata_projection_only:true,compiler_invocations:0,subject_invocations:0,fixture_invocations:0,original_object_payload_reads:0,original_archive_opens:0,original_artifact_requests:0,transition_or_census_evaluations:0,ref_actions:0};
+  for(const field of ["imports","external","foundation_bundle","prior_official","official_success_authentication_basis","limits","prior_native103_unknown"])check(same(out[field],base[field]),"whole unchanged field "+field);
+  check(same(out.original_objects.slice(0,5),base.original_objects),"all five existing other originals unchanged");
+  const originals=new Set([...out.foundation_bundle.selected.map(x=>x.module),...out.original_objects.map(x=>x.module)]);
+  check(originals.size===73&&out.original_objects.length===23&&out.foundation_bundle.selected.length===50,"73 exact original modules");
+  const all=new Set([...originals,...subjects.map(s=>s.module)]);
+  check(all.size===120&&all.size===Object.keys(out.imports).length,"complete120 graph");
+  const ready=new Set(originals);
+  for(const s of subjects){check(s.imports.every(i=>ready.has(i)||out.external.includes(i)),"topological order "+s.module);ready.add(s.module);}
+  for(const [module,imports]of Object.entries(out.imports))check(all.has(module)&&imports.every(i=>all.has(i)||out.external.includes(i)),"whole graph edge closure "+module);
+  const before=input.baseline.text, after=JSON.stringify(out,null,2)+"\n";
+  check(before===JSON.stringify(old,null,2)+"\n","exact baseline byte serialization");
+  const edits=[];for(const k of new Set([...Object.keys(old),...Object.keys(out)])){if(JSON.stringify(old[k])!==JSON.stringify(out[k]))edits.push({field:k,old_present:Object.hasOwn(old,k),new_present:Object.hasOwn(out,k),old:Object.hasOwn(old,k)?old[k]:null,new:Object.hasOwn(out,k)?out[k]:null});}
+  const forward=copy(old);for(const e of edits){check(same(Object.hasOwn(forward,e.field)?forward[e.field]:null,e.old),"whole forward previous "+e.field);if(e.new_present)forward[e.field]=copy(e.new);else delete forward[e.field];}
+  check(JSON.stringify(forward,null,2)+"\n"===after,"whole forward exact bytes");
+  const back=copy(out);for(const e of edits){check(same(Object.hasOwn(back,e.field)?back[e.field]:null,e.new),"whole inverse current "+e.field);if(e.old_present)back[e.field]=copy(e.old);else delete back[e.field];}
+  check(JSON.stringify(back,null,2)+"\n"===before,"whole inverse exact bytes");
+  return {restoration:{value:out,text:after,pin:pin(after)},inverse:{schema:"p196-native65-remaining47-whole-metadata-inverse-v1",baseline:input.baseline.pin,current:pin(after),operations:edits,whole_byte_forward_and_inverse:true},
+    comparison:{schema:"p196-native65-remaining47-author-metadata-comparison-v1",scope:out.scope,partition:{diagnosed,inferred,unchanged,restored_successes:18},checks,all_pass:checks.every(c=>c.pass),checks_count:checks.length,no_payload_or_native_actions:true},
+    source_inventory:{schema:"p196-native65-remaining47-source-import-print-inventory-v1",status:"FROZEN_47_CURRENT_SOURCES_NOT_INVOKED",subjects,imports:out.imports,external:out.external,build_order:subjects.map(s=>s.module),original_modules:[...originals],scope:out.scope},
+    originals_projection:{schema:"p196-native65-remaining47-original18-projection-v1",selected_native65_modules:out.selected_native65_modules,metadata_bindings:out.native65_metadata_bindings,originals:others.slice(5),consumer_contract:input.contract.pin}};
+}
