@@ -1,0 +1,18 @@
+const fs = require("fs"), path = require("path");
+const [reviewDir, packetDir, output] = process.argv.slice(2);
+if (!reviewDir || !packetDir || !output) throw new Error("Usage: node INDEPENDENT_REPRODUCE.cjs REVIEW_DIRECTORY CANDIDATE_PACKET OUTPUT_JSON");
+const read = (root, name) => fs.readFileSync(path.join(root, name), "utf8");
+const recipe = JSON.parse(read(reviewDir, "INDEPENDENT_INPUT_RECIPE.json"));
+const files = {};
+for (const name of recipe.candidate_paths) files[name] = read(packetDir, name);
+const rows = JSON.parse(read(reviewDir, "INDEPENDENT_BINDINGS.json")).rows;
+const evidence = JSON.parse(read(reviewDir, "INDEPENDENT_GIT_EVIDENCE.json"));
+const H = new Function(read(reviewDir, "DATA_HASH_HELPERS.js") + "\nreturn {fingerprint,canon,utf8,sha1bytes,sha256bytes,buildGitTree,hashEntries};")();
+const verify = new Function(read(reviewDir, "INDEPENDENT_DATA_CHECKER.js") + "\nreturn verifyIndependentEighteenth58;")();
+const report = verify({files, rows, evidence}, H);
+fs.writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
+const checkSchema = new Function(read(reviewDir, "REVIEW_SCHEMA_CHECKER.js") + "\nreturn verifyEighteenthControlReceipt;")();
+const schema = checkSchema({review:JSON.parse(read(reviewDir,"INDEPENDENT_CONTROL_REVIEW.json")),files,report,rows},H);
+fs.writeFileSync(output + ".schema.json", JSON.stringify(schema,null,2) + "\n");
+process.stdout.write(JSON.stringify({status:report.status,checks:report.check_count,failed:report.failed,schema_checks:schema.check_count,schema_failed:schema.failed})+"\n");
+if (report.failed || schema.failed) process.exitCode=1;
