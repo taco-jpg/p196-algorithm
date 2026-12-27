@@ -1,0 +1,10 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const root = process.argv[2] || __dirname;
+const recipe = JSON.parse(fs.readFileSync(path.join(root, "AUTHOR_DATA_INPUT_RECIPE.json"), "utf8"));
+const files = Object.fromEntries(recipe.ordered_texts.map(r => [r.path, fs.readFileSync(path.join(root, r.path), "utf8")]));
+const H = new Function(files[recipe.helper] + "; return {fingerprint, canon};")();
+const verify = new Function(files[recipe.checker] + "; return verifyForcedNineConsumer;")();
+const report = verify(files, H);
+process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+process.exitCode = report.failed.length ? 1 : 0;
