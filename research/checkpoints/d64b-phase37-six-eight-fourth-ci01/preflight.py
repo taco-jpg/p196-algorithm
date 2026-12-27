@@ -1,0 +1,395 @@
+#!/usr/bin/env python3
+"""Portable source/control/cache validation. This module never invokes Lean."""
+from pathlib import Path
+import base64,gzip,hashlib,io,json,os,platform,re,shutil,subprocess
+CASE="d64b-phase37-six-eight-fourth-ci01"
+FIELDS=("bytes","sha256","git_blob")
+def identity(b):
+ return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+def exact(b,p):
+ q=identity(b)
+ assert all(q[k]==p[k] for k in FIELDS),("identity mismatch",q,p)
+ return q
+def put(path,obj):
+ path.parent.mkdir(parents=True,exist_ok=True)
+ with path.open("x",encoding="utf-8") as f:
+  json.dump(obj,f,ensure_ascii=False,indent=2);f.write("\n");f.flush();os.fsync(f.fileno())
+def safe(root,relative):
+ r=Path(relative)
+ assert not r.is_absolute() and ".." not in r.parts,relative
+ p=(root/r).resolve();p.relative_to(root.resolve())
+ return p
+def resolve(value,selector):
+ for key in selector:value=value[key]
+ return value
+def module_path(module,suffix):
+ assert re.fullmatch(r"P196(?:\.[A-Za-z0-9_]+)+",module),module
+ return module.replace(".","/")+suffix
+def same_pin(a,b):
+ return all(a[k]==b[k] for k in FIELDS)
+def prepare(bundle,work,compiler,meta):
+ bundle=bundle.resolve();work=work.resolve();compiler=compiler.resolve()
+ assert not work.exists(),"work directory already exists"
+ raw=(bundle/"ci_input.json").read_bytes();p=json.loads(raw)
+ assert p["schema"]=="d64b-portable-reviewed-chain-ci-input-v1" and p["case_id"]==CASE
+ assert platform.system()=="Linux" and platform.machine() in ("x86_64","AMD64")
+ assert meta["event"]=="push" and meta["repository"]==p["repository"]
+ assert meta["ref"]=="refs/heads/"+p["branch"] and meta["run_attempt"]=="1"
+ assert re.fullmatch(r"[0-9a-f]{40}",meta["commit"])
+ repo=bundle.parents[2]
+ assert bundle==repo/p["archive_path"]
+ actual=subprocess.run(["git","rev-parse","HEAD"],cwd=repo,env={"PATH":"/usr/bin:/bin"},stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True,timeout=10).stdout.decode().strip()
+ assert actual==meta["commit"],"checkout commit mismatch"
+ assert p["limits"]=={"memory_bytes":8589934592,"cpu_seconds":1200,"wall_seconds":1200,"threads":1}
+ assert p["allowed_axioms"]==["propext","Classical.choice","Quot.sound"]
+ assert p["cache_count"]==115 and len(p["fresh_modules"])==2
+ assert len(p["order"])==115+len(p["fresh_modules"]) and len(set(p["order"]))==len(p["order"])
+ assert p["order"][-len(p["fresh_modules"]):]==p["fresh_modules"] and p["leaf"]==p["fresh_modules"][-1]
+ assert p["dispatch_limits"]=={"driver_invocations":1,"compiler_calls":len(p["fresh_modules"]),"dependency_rebuilds":0,"retries":0}
+ assert p["reconstruction_modules"]==[] and p["new_math_modules"]==p["fresh_modules"]
+ prior=json.loads((bundle/"ci05_outcome.json").read_bytes())
+ assert prior["status"]=="SIX_NEW_SOURCES_LEAN0_TWELVE_CLEAN_AUDITS_SIX_ORIGINAL_Q_ENDPOINTS"
+ assert prior["candidate"]==p["cache_success_base"]["commit"]
+ assert prior["compiler_invocations"]==6 and len(prior["results"])==6
+ assert prior["dependency_rebuilds"]==0 and prior["new_axiom_audits"]==12 and prior["new_original_Q_endpoints"]==6
+ assert prior["cached_objects_now"]==104 and prior["cache_packs_now"]==46
+ for offset,known in enumerate(prior["results"]):
+  assert known["module"]==p["order"][98+offset]
+  assert known["returncode"]==0 and known["wall_timeout"] is False and known["error"] is None
+  assert same_pin(known["source"],p["sources"][known["module"]]["pin"])
+  assert same_pin(known["output"],p["cached_objects"][known["module"]])
+ aligned_input_raw=(bundle/"aligned_cache_input.json").read_bytes();aligned_input=json.loads(aligned_input_raw)
+ aligned_outcome=json.loads((bundle/"aligned_cache_outcome.json").read_bytes())
+ aligned_index_raw=(bundle/"aligned_cache_index.json").read_bytes();aligned_index=json.loads(aligned_index_raw)
+ assert aligned_outcome["status"]=="TWO_NEW_SOURCES_LEAN0_SIX_CLEAN_AUDITS_TWO_ORIGINAL_Q_ENDPOINTS"
+ assert aligned_outcome["cached_objects_now"]==134 and aligned_outcome["actual_checks_passed"]==313
+ assert same_pin(aligned_outcome["input"],identity(aligned_input_raw))
+ assert same_pin(aligned_input["controls"]["cache_pack_index.json"],identity(aligned_index_raw))
+ module=p["aligned_cache_module"]
+ assert module=="P196.N228ClosingPrefix85.AlignedPortTerminals" and module==p["order"][106]
+ assert same_pin(aligned_input["sources"][module]["pin"],p["sources"][module]["pin"])
+ assert same_pin(aligned_input["cached_objects"][module],p["cached_objects"][module])
+ aligned_row=next(r for r in aligned_index["objects"] if r["module"]==module)
+ assert same_pin(aligned_row["source"],p["sources"][module]["pin"]) and same_pin(aligned_row["object"],p["cached_objects"][module])
+ aligned_pack=next(r for r in aligned_index["packs"] if r["id"]==aligned_row["pack_id"])
+ assert same_pin(aligned_pack["pin"],p["aligned_object_pack"])
+ assert aligned_row["selector"]==["objects",0] and aligned_row["encoding"]=="gzip-base64"
+ no87=json.loads((bundle/"history/no87_ci02_outcome.json").read_bytes())
+ no87_ret=json.loads((bundle/"history/no87_ci02_retention.json").read_bytes())
+ assert no87["status"]=="ONE_REPAIRED_SOURCE_LEAN0_TWO_CLEAN_AUDITS_ONE_ORIGINAL_Q_ENDPOINT"
+ assert no87["candidate"]==p["no87_success_base"]["commit"] and no87["tree"]==p["no87_success_base"]["tree"]
+ assert no87["compiler_invocations"]==1 and len(no87["results"])==1 and no87["dependency_rebuilds"]==0
+ assert no87["new_axiom_audits"]==2 and no87["new_original_Q_endpoints"]==1
+ assert no87["old_cached_objects"]==104 and no87["old_pack_count"]==46
+ assert no87["cached_objects_now"]==105 and no87["cache_packs_now"]==47
+ known=no87["results"][0];module=known["module"]
+ assert module==p["no87_cache_module"]==p["order"][104]
+ assert known["returncode"]==0 and known["wall_timeout"] is False and known["error"] is None
+ assert same_pin(known["source"],p["sources"][module]["pin"]) and same_pin(known["output"],p["cached_objects"][module])
+ assert same_pin(known["source"],no87_ret["source"]) and same_pin(known["output"],no87_ret["object"]) and same_pin(known["log"],no87_ret["full_compiler_log"])
+ assert same_pin(no87["manifest"],no87_ret["manifest"]) and same_pin(no87["complete_records"],no87_ret["complete_records"])
+ assert no87_ret["new_files_complete"]==1 and no87_ret["full_object_json_retained"] is True and no87_ret["base64_complete"] is True
+ assert no87_ret["old_objects_reused"]==104 and no87_ret["old_packs_reused"]==46
+ assert len(no87_ret["complete_object_files"])==1
+ kept=no87_ret["complete_object_files"][0]
+ assert same_pin(kept["pin"],p["no87_object_pack"]) and same_pin(kept["source"],known["source"]) and same_pin(kept["object"],known["output"])
+ assert kept["parts"]==1 and same_pin(no87["new_object_files"][0]["record"]["pin"],kept["pin"])
+ assert len(no87["axiom_audits"])==2 and {r["name"] for r in no87["axiom_audits"]}==set(p["prior_no87_audits"])
+ assert all(set(r["axioms"])<=set(p["allowed_axioms"]) for r in no87["axiom_audits"])
+ assert no87["source_peer"]["git_blob"]=="50e24ca8db3db1d76a368e9d71e2dba2b1e737c3"
+ assert no87["failed_predecessor"]["source"]["git_blob"]==p["failed_No87_source"]["git_blob"]=="0b990087f6e3e1d558512e4b9de4db7176e12e06"
+ assert p["sources"][module]["pin"]["git_blob"]=="82074d26e581d3706ec19e11fe8cfaaa1f809b67"
+ prior=json.loads((bundle/"ci06_outcome.json").read_bytes())
+ retained=json.loads((bundle/"ci06_retention.json").read_bytes())
+ manifest_raw=(bundle/"ci06_manifest.json").read_bytes();manifest=json.loads(manifest_raw)
+ assert prior["status"]=="THREE_NEW_SOURCES_LEAN0_SIX_CLEAN_AUDITS_THREE_ORIGINAL_Q_PHASE75_WALL_TIMEOUT"
+ assert prior["candidate"]==p["boundary37_success_base"]["commit"] and prior["tree"]==p["boundary37_success_base"]["tree"]
+ assert prior["compiler_invocations"]==4 and len(prior["results"])==4
+ assert prior["cached_objects_now"]==107 and prior["cache_packs_now"]==54
+ assert prior["dependency_rebuilds"]==0 and prior["new_axiom_audits"]==6 and prior["new_original_Q_endpoints"]==3
+ assert same_pin(prior["retention"],identity((bundle/"ci06_retention.json").read_bytes()))
+ assert same_pin(prior["manifest"],identity(manifest_raw)) and same_pin(retained["manifest"],identity(manifest_raw))
+ assert retained["prior_objects"]==104 and retained["prior_packs"]==46
+ assert retained["total_objects"]==107 and retained["total_packs"]==54 and retained["failed_object_retained"] is False
+ assert manifest["result"]["status"]=="STOPPED_AT_FIRST_FAILURE" and manifest["result"]["compiler_invocations"]==4
+ known_rows={r["module"]:r for r in manifest["result"]["results"]}
+ assert len(known_rows)==108
+ for module in p["order"][:104]:
+  known=known_rows[module]
+  assert known["status"] in ("REUSED_EXACT_ACCEPTED_OBJECT","REUSED_EXACT_CHECKED_OBJECT")
+  assert known["source_compiler_invocations"]==0
+  assert same_pin(known["source"],p["sources"][module]["pin"])
+  assert same_pin(known["output"],p["cached_objects"][module])
+ assert prior["successful_modules"]==p["prior_ci06_successful_modules"]
+ assert prior["successful_modules"][0]==p["boundary37_cache_module"]==p["order"][105]
+ assert p["excluded_ci06_successful_modules"]==prior["successful_modules"][1:]
+ assert all(m not in p["sources"] and m not in p["cached_objects"] for m in p["excluded_ci06_successful_modules"])
+ for known in prior["results"][:1]:
+  module=known["module"]
+  assert known==known_rows[module] and known["returncode"]==0 and known["wall_timeout"] is False and known["error"] is None
+  assert same_pin(known["source"],p["sources"][module]["pin"])
+  assert same_pin(known["output"],p["cached_objects"][module])
+  kept=next(r for r in retained["new_objects"] if r["module"]==module)
+  assert same_pin(kept["source"],known["source"]) and same_pin(kept["object"],known["output"]) and same_pin(kept["log"],known["log"])
+  logs=[v for path,v in manifest["full_compiler_logs"].items() if path.endswith(module+".log")]
+  assert len(logs)==1;log=logs[0];exact(log.encode(),known["log"])
+  audit_rows=re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",log)
+  audit_free=re.findall(r"'([^']+)' does not depend on any axioms",log)
+  names=[name for name,_ in audit_rows]+audit_free
+  assert len(names)==len(p["prior_ci06_audits"][module]) and set(names)==set(p["prior_ci06_audits"][module])
+  assert "sorryAx" not in log and all(set(v.strip() for v in namestr.split(",") if v.strip())<=set(p["allowed_axioms"]) for _,namestr in audit_rows)
+  assert all(marker in log for marker in p["prior_ci06_markers"][module])
+ failed=prior["results"][3]
+ assert failed==known_rows[failed["module"]] and failed["module"]==p["failed_monolith_module"]==prior["failed_module"]
+ assert failed["returncode"]==-9 and failed["wall_timeout"] is True and failed["output"] is None and failed["log"]["bytes"]==0
+ assert failed["module"] not in p["sources"] and failed["module"] not in p["cached_objects"]
+ assert prior["unattempted_modules"]==p["prior_unattempted_modules"]
+ assert all(module not in p["sources"] and module not in p["cached_objects"] for module in p["prior_unattempted_modules"])
+ # The 108 completed rows include failed75. Only Boundary37 is reused from the three new successes here.
+ # The 104 older cache objects and the separate repaired No87 success have their own exact guards.
+ terminal_raw=(bundle/"terminal_ci02_outcome.json").read_bytes();terminal=json.loads(terminal_raw)
+ terminal_ret_raw=(bundle/"terminal_ci02_retention.json").read_bytes();terminal_ret=json.loads(terminal_ret_raw)
+ assert same_pin(identity(terminal_raw),p["previous_TerminalCI02_outcome"])
+ assert same_pin(identity(terminal_ret_raw),p["TerminalCI02_pack_retention"])
+ assert terminal["status"]=="FIVE_TERMINAL_CHAIN_SOURCES_LEAN0_ELEVEN_CLEAN_AUDITS_FIVE_ORIGINAL_Q_ENDPOINTS"
+ assert terminal["candidate"]==p["terminal_success_base"]["commit"] and terminal["tree"]==p["terminal_success_base"]["tree"]
+ assert terminal["compiler_invocations"]==5 and len(terminal["results"])==5 and terminal["dependency_rebuilds"]==0
+ assert terminal["known_success_reconstructions"]==0 and terminal["new_axiom_audits"]==11 and terminal["new_original_Q_endpoints"]==5
+ assert terminal["cached_objects_now"]==112 and terminal["cache_packs_now"]==54
+ assert terminal["failed_module"] is None and terminal["unattempted_modules"]==[]
+ assert terminal["successful_modules"]==p["terminal_cached_modules"]==p["order"][107:112]
+ assert same_pin(terminal["retention"],identity(terminal_ret_raw))
+ assert same_pin(terminal["manifest"],terminal_ret["manifest"]) and same_pin(terminal["complete_records"],terminal_ret["complete_records"])
+ assert terminal_ret["old_objects_reused"]==107 and terminal_ret["old_packs_reused"]==49
+ assert terminal_ret["cached_objects_now"]==112 and terminal_ret["cache_packs_now"]==54
+ assert len(terminal_ret["new_objects"])==5 and len(terminal_ret["files"])==5 and terminal_ret["new_packs"]==5
+ assert len(terminal["axiom_audits"])==11
+ assert [r["name"] for r in terminal["axiom_audits"]]==p["prior_terminal_audits"]
+ assert all(set(r["axioms"])<=set(p["allowed_axioms"]) for r in terminal["axiom_audits"])
+ for offset,known in enumerate(terminal["results"]):
+  module=known["module"];assert module==p["order"][107+offset]
+  assert known["returncode"]==0 and known["wall_timeout"] is False and known["error"] is None
+  assert same_pin(known["source"],p["sources"][module]["pin"]) and same_pin(known["output"],p["cached_objects"][module])
+  kept=terminal_ret["new_objects"][offset];packed=terminal_ret["files"][offset];original=terminal["new_object_files"][offset]
+  assert kept["module"]==packed["module"]==original["module"]==module
+  assert same_pin(kept["source"],known["source"]) and same_pin(kept["object"],known["output"]) and same_pin(kept["log"],known["log"])
+  assert packed["full_git_blob_exists"] is True and packed["full_body_retained"] is True
+  assert same_pin(packed["pin"],p["terminal_object_files"][module]) and same_pin(packed["pin"],original["record"]["pin"])
+  assert same_pin(packed["compressed"],original["compressed"]) and packed["selector"]==[]
+  assert same_pin(original["source"],known["source"]) and same_pin(original["object"],known["output"])
+  assert original["part"]==1 and original["parts"]==1 and original["audit_passed"] is True and original["dependency_rebuild"] is False
+ # All five prior terminal-chain leaves are restored from retained packs; the Fourth1066 and minimum leaves are fresh.
+ assert p["new_mathematical_credit_for_reconstruction"]==0
+ assert (repo/"lean/lean-toolchain").read_text().strip()==p["toolchain"]=="leanprover/lean4:v4.19.0"
+ exact(compiler.read_bytes(),p["compiler_executable"]);assert os.access(compiler,os.X_OK)
+ for name,pin in p["controls"].items():exact(safe(bundle,name).read_bytes(),pin)
+ assert safe(repo,p["workflow_path"]).read_bytes()==(bundle/"workflow.yml.txt").read_bytes()
+ expected=json.loads((bundle/"root_expected_chain.json").read_bytes())
+ assert expected["source_graph"]==len(p["order"]) and expected["cached_objects"]==115
+ assert expected["order"]==p["order"] and expected["fresh_modules"]==p["fresh_modules"]
+ assert expected["limits"]==p["limits"] and expected["allowed_axioms"]==p["allowed_axioms"]
+ assert same_pin(expected["compiler_identity"],p["compiler_executable"])
+ assert expected["total_audits"]==p["audit_count"] and expected["original_Q_targets"]==p["original_Q_endpoint_count"]
+ for m in p["order"]:
+  assert same_pin(expected["sources"][m]["pin"],p["sources"][m]["pin"])
+  assert expected["sources"][m]["path"]==p["sources"][m]["relative_path"]
+  assert expected["sources"][m]["imports"]==p["sources"][m]["imports"]
+ for row in expected["cache"]:
+  assert same_pin(row["source"],p["sources"][row["module"]]["pin"])
+  assert same_pin(row["object"],p["cached_objects"][row["module"]])
+ for m in p["fresh_modules"]:
+  assert expected["module_audits"][m]["names"]==p["module_audits"][m]
+  assert expected["module_audits"][m]["markers"]==p["module_markers"][m]
+ selected=json.loads((bundle/"selected_source_closure.json").read_bytes())
+ assert p["selected_source_count"]==91 and p["selected_checked_parents"]==89
+ assert selected["order"]==p["selected_modules"]==[m for m in p["order"] if m not in p["cache_only_modules"]]
+ assert len(selected["sources"])==91 and set(selected["sources"])==set(selected["order"])
+ assert selected["counts"]=={"sources":91,"accepted_dependencies":73,"locally_checked_dependencies":16,"new_uncompiled":2}
+ assert len(p["cache_only_modules"])==26
+ assert all(m in p["cached_objects"] and m not in p["fresh_modules"] for m in p["cache_only_modules"])
+ assert all(m in p["selected_modules"] for m in p["fresh_modules"])
+ for module in selected["order"]:
+  assert same_pin(selected["sources"][module]["pin"],p["sources"][module]["pin"])
+  assert selected["sources"][module]["imports"]==p["sources"][module]["imports"]
+ additional_specs=(
+  ("prefix89","P196.N228ClosingPrefix85.Phase37EightNineThirdSources","ONE_NEW_SOURCE_LEAN0_THREE_CLEAN_AUDITS_ONE_ORIGINAL_Q_ENDPOINT",3,104,46,105,47),
+  ("two_values","P196.N228ClosingPrefix85.Phase37EightNineTwoValues","REPAIRED_TWOVALUES_LEAN0_TWO_CLEAN_AUDITS_ONE_ORIGINAL_Q_ENDPOINT",2,108,50,109,51))
+ assert p["additional_cached_modules"]==[r[1] for r in additional_specs]==p["order"][112:114]
+ for label,module,status,audit_count,old_objects,old_packs,total_objects,total_packs in additional_specs:
+  cfg=p["additional_cache_success"][label]
+  prior_raw=(bundle/(label+"_outcome.json")).read_bytes();prior=json.loads(prior_raw)
+  kept_raw=(bundle/(label+"_retention.json")).read_bytes();kept=json.loads(kept_raw)
+  assert same_pin(identity(prior_raw),cfg["outcome"]) and same_pin(identity(kept_raw),cfg["retention"])
+  assert prior["status"]==status and prior["candidate"]==cfg["success_base"]["commit"] and prior["tree"]==cfg["success_base"]["tree"]
+  assert kept["candidate"]==prior["candidate"] and kept["run_id"]==prior["run_id"]==cfg["run_id"] and kept["job_id"]==prior["job_id"]==cfg["job_id"]
+  assert prior["compiler_invocations"]==1 and len(prior["results"])==1 and prior["dependency_rebuilds"]==0 and prior["known_success_reconstructions"]==0
+  assert prior["new_axiom_audits"]==audit_count and prior["new_original_Q_endpoints"]==1
+  assert prior["cached_objects_now"]==kept["cached_objects_now"]==total_objects and prior["cache_packs_now"]==kept["cache_packs_now"]==total_packs
+  assert kept["old_objects_reused"]==old_objects and kept["old_packs_reused"]==old_packs
+  assert same_pin(prior["manifest"],kept["manifest"]) and same_pin(prior["complete_records"],kept["complete_records"])
+  known=prior["results"][0]
+  assert known["module"]==cfg["module"]==module and module in p["cached_objects"] and module not in p["fresh_modules"]
+  assert known["returncode"]==0 and known["wall_timeout"] is False and known["error"] is None
+  assert same_pin(known["source"],cfg["source"]) and same_pin(known["source"],p["sources"][module]["pin"])
+  assert same_pin(known["output"],cfg["object"]) and same_pin(known["output"],p["cached_objects"][module])
+  assert len(prior["axiom_audits"])==audit_count and [r["name"] for r in prior["axiom_audits"]]==cfg["audits"]
+  assert all(set(r["axioms"])<=set(p["allowed_axioms"]) for r in prior["axiom_audits"])
+  if label=="prefix89":
+   assert same_pin(kept["whole_json_created_and_retained"],cfg["object_pack"]) and kept["full_object_json_retained"] is True and kept["base64_complete"] is True
+   assert same_pin(kept["source"],known["source"]) and same_pin(kept["object"],known["output"])
+   files=kept["complete_object_files"];assert len(files)==1
+   packed=files[0]
+   assert same_pin(packed["source"],known["source"]) and same_pin(packed["object"],known["output"]) and packed["parts"]==1
+  else:
+   assert same_pin(prior["retention"],identity(kept_raw)) and prior["failed_module"] is None and prior["unattempted_modules"]==[]
+   assert len(kept["new_objects"])==1 and kept["new_packs"]==1 and len(kept["files"])==1
+   kept_object=kept["new_objects"][0];packed=kept["files"][0]
+   assert kept_object["module"]==packed["module"]==module
+   assert same_pin(kept_object["source"],known["source"]) and same_pin(kept_object["object"],known["output"]) and same_pin(kept_object["log"],known["log"])
+   assert packed["full_git_blob_exists"] is True and packed["full_body_retained"] is True and packed["selector"]==[]
+  assert same_pin(packed["pin"],cfg["object_pack"]) and same_pin(packed["compressed"],cfg["compressed"])
+ # Prefix89 and TwoValues are checked cache entries; the two current fresh modules are specified by the exact input.
+ # Bind the consumed failure separately from every successful cache authority.
+ failed_raw=(bundle/"history/fourth89_ci01/actual_outcome.json").read_bytes();failed=json.loads(failed_raw)
+ retained_raw=(bundle/"history/fourth89_ci01/actual_retention.json").read_bytes();retained=json.loads(retained_raw)
+ assert same_pin(identity(failed_raw),p["previous_Fourth89_CI01_outcome"])
+ assert same_pin(identity(retained_raw),p["previous_Fourth89_CI01_retention"]) and same_pin(failed["retention"],identity(retained_raw))
+ assert failed["status"]=="LEAN1_TWO_NO_PROGRESS_SIMP_COMMANDS"
+ assert failed["candidate"]==retained["candidate"]==p["historical_fourth89_ci01_base"]["commit"] and failed["tree"]==p["historical_fourth89_ci01_base"]["tree"]
+ assert failed["branch"]=="research/d64b-phase37-fourth89-ci01"
+ assert failed["run_id"]==retained["run_id"]==52112733245 and failed["job_id"]==retained["job_id"]==161139258473
+ assert failed["module"]==retained["failed_module"]==p["historical_fourth89_module"]
+ assert failed["returncode"]==retained["returncode"]==1 and retained["wall_timeout"] is False and retained["output"] is None
+ assert failed["accepted_new_math"]==failed["new_objects"]==retained["accepted_new_sources"]==retained["accepted_new_audits"]==0
+ assert failed["unattempted"]==retained["unattempted"]==[] and retained["new_object_files"]==[]
+ assert failed["cache_objects"]==retained["cache_objects_retained"]==114
+ assert failed["cache_packs"]==retained["cache_packs_retained"]==56
+ assert same_pin(failed["source"],p["failed_Fourth89_source"]) and same_pin(retained["source"],p["failed_Fourth89_source"])
+ assert not same_pin(p["failed_Fourth89_source"],p["historical_repaired_fourth89_source"])
+ assert same_pin(failed["repair_source"],p["historical_repaired_fourth89_source"])
+ assert same_pin(failed["repair_packet"],p["historical_fourth89_repair_packet"]) and same_pin(failed["repair_delta"],p["historical_fourth89_repair_delta"])
+ assert [(e["line"],e["column"],e["message"]) for e in failed["errors"]]==[(114,6,"simp made no progress"),(122,6,"simp made no progress")]
+ assert retained["failed_lines"]==[114,122] and retained["failed_audits"]==2
+ exact((bundle/"history/fourth89_ci01/compiler.log").read_bytes(),failed["compiler_log"])
+ # Successful TerminalCI02, Prefix89 and TwoValues cache guards above remain byte-for-byte unchanged.
+ parent_success_raw=(bundle/"history/seven_rows_ci02/actual_outcome.json").read_bytes();parent_success=json.loads(parent_success_raw)
+ parent_retained_raw=(bundle/"history/seven_rows_ci02/actual_retention.json").read_bytes();parent_retained=json.loads(parent_retained_raw)
+ assert same_pin(identity(parent_success_raw),p["previous_SevenRowsCI02_outcome"]) and same_pin(identity(parent_retained_raw),p["previous_SevenRowsCI02_retention"])
+ assert parent_success["status"]=="SOURCE_LEAN0_TWO_CLEAN_AXIOM_AUDITS_ONE_ORIGINAL_Q"
+ assert parent_success["candidate"]==parent_retained["candidate"]==p["proposed_base"]["commit"] and parent_success["tree"]==p["proposed_base"]["tree"]
+ assert parent_success["cached_objects_now"]==115 and parent_success["cache_packs_now"]==57
+ assert parent_retained["old_objects_reused"]==114 and parent_retained["old_packs_reused"]==56
+ assert len(parent_retained["new_objects"])==1 and len(parent_retained["files"])==1
+ excluded=parent_retained["new_objects"][0]
+ assert excluded["module"]==p["historical_fourth89_module"] and excluded["module"] not in p["sources"] and excluded["module"] not in p["cached_objects"]
+ assert same_pin(excluded["source"],p["historical_repaired_fourth89_source"]) and same_pin(excluded["object"],p["excluded_seven_rows_object"])
+ assert same_pin(parent_retained["files"][0]["pin"],p["excluded_seven_rows_pack"])
+ partial_pair=json.loads((bundle/"history/forward_backward_ci01/actual_outcome.json").read_bytes())
+ pair_retained=json.loads((bundle/"history/forward_backward_ci01/actual_retention.json").read_bytes())
+ pair_manifest=json.loads((bundle/"history/forward_backward_ci01/actual_manifest.json").read_bytes())
+ pair_added=json.loads((bundle/"forward_pair_success_authority.json").read_bytes())
+ assert partial_pair["candidate"]==p["forward_pair_cache_base"]["commit"] and partial_pair["tree"]==p["forward_pair_cache_base"]["tree"]
+ assert partial_pair["status"]=="ONE_NEW_SOURCE_LEAN0_TWO_CLEAN_AUDITS_ONE_ORIGINAL_Q_BACKWARD_OOM"
+ assert partial_pair["cached_objects_now"]==110 and partial_pair["cache_packs_now"]==52
+ assert partial_pair["audits_passed"]==2 and partial_pair["original_Q_endpoints"]==1 and partial_pair["accepted_new_objects"]==1
+ assert partial_pair["dependency_rebuilds"]==0 and partial_pair["compiler_replays"]==0
+ assert len(partial_pair["successful_files"])==1 and len(partial_pair["failed_modules"])==1
+ assert pair_manifest["candidate"]==partial_pair["candidate"] and str(pair_manifest["run_id"])==str(partial_pair["run_id"])
+ assert pair_manifest["result"]["status"]=="STOPPED_AT_FIRST_FAILURE" and pair_manifest["result"]["compiler_invocations"]==2
+ assert pair_retained["candidate"]==partial_pair["candidate"] and pair_retained["run_id"]==partial_pair["run_id"] and pair_retained["job_id"]==partial_pair["job_id"]
+ assert pair_retained["old_objects_reused"]==109 and pair_retained["old_packs_reused"]==51
+ assert len(pair_retained["new_objects"])==1 and len(pair_retained["files"])==1 and pair_retained["unattempted"]==[]
+ bad=partial_pair["failed_modules"][0]
+ assert bad["module"]==p["historical_forward_backward_failed_module"]==p["historical_forward_backward_failed_module"]
+ assert bad["returncode"]==1 and bad["wall_timeout"] is False and bad["output"] is None
+ assert same_pin(bad["source"],p["prior_failed_BackwardFive_source"])
+ assert same_pin(pair_retained["failed_source"],bad["source"]) and pair_retained["failed_object_retained"] is False
+ assert pair_added["baseline_objects"]==109 and pair_added["baseline_packs"]==51 and pair_added["current_objects"]==110 and pair_added["current_packs"]==52
+ assert len(pair_added["entries"])==1
+ addition=pair_added["entries"][0];held=pair_retained["new_objects"][0];packed=pair_retained["files"][0]
+ m=addition["module"]
+ assert m==p["order"][114] and m not in p["fresh_modules"]
+ rows=[r for r in pair_manifest["result"]["results"] if r["module"]==m]
+ assert len(rows)==1
+ known=rows[0]
+ assert known["returncode"]==0 and known["wall_timeout"] is False and known["error"] is None
+ assert same_pin(known["source"],p["sources"][m]["pin"]) and same_pin(known["output"],p["cached_objects"][m])
+ assert held["module"]==m and same_pin(held["source"],known["source"]) and same_pin(held["object"],known["output"])
+ assert partial_pair["successful_files"][0]["module"]==m and same_pin(partial_pair["successful_files"][0]["object"],known["output"])
+ assert {x["name"] for x in held["audits"]}==set(p["prior_forward_pair_audits"]) and len(held["audits"])==2
+ assert all(set(x["axioms"])<=set(p["allowed_axioms"]) for x in held["audits"])
+ assert packed["module"]==m and packed["selector"]==[] and packed["full_git_blob_exists"] is True and packed["full_body_retained"] is True
+ assert same_pin(packed["pin"],addition["pack"]) and same_pin(packed["compressed"],addition["compressed"])
+ assert same_pin(addition["source"],known["source"]) and same_pin(addition["object"],known["output"])
+ release_raw=(bundle/"root_ci_release.json").read_bytes();release=json.loads(release_raw)
+ assert release["status"].startswith("PASS") and release["execution_authorized"] is True
+ assert release["case_id"]==CASE and release["branch"]==p["branch"]
+ assert same_pin(release["input"],identity(raw)) and same_pin(release["runner"],p["controls"]["runner.py"])
+ assert release["fresh_modules"]==p["fresh_modules"] and release["new_sources"]=={m:p["sources"][m]["pin"] for m in p["fresh_modules"]}
+ assert release["compiler_invocations"]==len(p["fresh_modules"]) and release["retries"]==0 and release["limits"]==p["limits"]
+ peer_modules=[]
+ for c in p["source_review_contracts"]:
+  peer_raw=safe(bundle,c["file"]).read_bytes();exact(peer_raw,c["pin"]);peer=json.loads(peer_raw)
+  assert peer["status"].startswith("PASS")
+  assert same_pin(resolve(peer,c["source_selector"]),p["sources"][c["module"]]["pin"])
+  peer_modules.append(c["module"])
+ assert peer_modules==p["fresh_modules"]
+ source_rows=json.loads((bundle/"sources.json").read_bytes())["sources"]
+ assert set(source_rows)==set(p["order"])
+ source_bytes={};positions={m:i for i,m in enumerate(p["order"])}
+ for m in p["order"]:
+  row=p["sources"][m];b=source_rows[m]["body"].encode()
+  exact(b,row["pin"]);assert same_pin(source_rows[m]["pin"],row["pin"])
+  assert row["relative_path"]==module_path(m,".lean")
+  imports=[v for s in re.findall(r"^import ([^\n]+)$",b.decode(),re.M) for v in s.split()]
+  assert imports==row["imports"],("imports",m)
+  for dep in imports:
+   if dep.startswith("P196."):assert dep in positions and positions[dep]<positions[m],("dependency order",m,dep)
+   else:assert dep in ("Std","Init","Lean.Elab.Tactic.Omega"),("external import",dep)
+  source_bytes[m]=b
+ index=json.loads((bundle/"cache_pack_index.json").read_bytes())
+ assert index["pack_count"]==57 and index["selected_object_count"]==115
+ assert [r["module"] for r in index["objects"]]==p["order"][:115]
+ assert len({r["module"] for r in index["objects"]})==115 and len({r["id"] for r in index["packs"]})==57
+ pack_data={};pack_observations=[]
+ for row in index["packs"]:
+  b=safe(bundle,row["file"]).read_bytes();q=exact(b,row["pin"])
+  pack_data[row["id"]]=json.loads(b);pack_observations.append({"id":row["id"],"file":row["file"],"pin":q})
+ for row in index["objects"]:
+  m=row["module"]
+  assert same_pin(row["source"],p["sources"][m]["pin"]) and same_pin(row["object"],p["cached_objects"][m])
+  entry=resolve(pack_data[row["pack_id"]],row["selector"])
+  if row["entry_has_module"]:assert entry["module"]==m
+  else:assert row["selector"][-1]==m
+  assert same_pin(entry[row["object_pin_field"]],row["object"])
+  if "source" in entry:assert same_pin(entry["source"],row["source"])
+  assert entry["encoding"]==row["encoding"] in ("gzip-mtime0-base64","gzip+base64","gzip-base64")
+  if "data_parts" in row:
+   assert len(row["data_parts"])==entry["parts"]
+   for number,part in enumerate(row["data_parts"],1):
+    item=resolve(pack_data[part["pack_id"]],part["selector"])
+    assert item["module"]==m and item["part"]==number and item["parts"]==len(row["data_parts"])
+    assert same_pin(item["source"],row["source"]) and same_pin(item["object"],row["object"])
+    assert same_pin(item["compressed"],row["compressed_pin"]) and item["encoding"]==row["encoding"]
+    assert item["Lean_returncode"]==0 and item["audit_passed"] is True
+ assert shutil.disk_usage(work.parent).free>1000000000
+ work.mkdir();(work/"sources").mkdir();(work/"restored_cache").mkdir()
+ for m,b in source_bytes.items():
+  out=safe(work/"sources",p["sources"][m]["relative_path"]);out.parent.mkdir(parents=True,exist_ok=True)
+  with out.open("xb") as f:f.write(b);f.flush();os.fsync(f.fileno())
+ cache={}
+ with (work/"cache_restoration.jsonl").open("x",encoding="utf-8") as log:
+  for row in index["objects"]:
+   entry=resolve(pack_data[row["pack_id"]],row["selector"])
+   encoded=("".join(resolve(pack_data[x["pack_id"]],x["selector"])[x["data_field"]] for x in row["data_parts"]) if "data_parts" in row else entry[row["data_field"]])
+   compressed=base64.b64decode(encoded,validate=True)
+   if row["compressed_pin"] is not None:exact(compressed,row["compressed_pin"])
+   with gzip.GzipFile(fileobj=io.BytesIO(compressed),mode="rb") as g:
+    b=g.read(row["object"]["bytes"]+1)
+    assert len(b)==row["object"]["bytes"] and g.read(1)==b"",("decompressed length",row["module"])
+   q=exact(b,row["object"]);path=safe(work/"restored_cache",module_path(row["module"],".olean"));path.parent.mkdir(parents=True,exist_ok=True)
+   with path.open("xb") as f:f.write(b);f.flush();os.fsync(f.fileno())
+   cache[row["module"]]={"path":str(path),"pin":q}
+   log.write(json.dumps({"module":row["module"],"source":row["source"],"object":q,"pack_id":row["pack_id"],"selector":row["selector"],"compiler_invocations":0})+"\n");log.flush();os.fsync(log.fileno())
+ put(work/"preflight.json",{"status":"PASS_PORTABLE_SOURCE_AND_CACHE_CONTEXT","case_id":CASE,"ci":meta,"input":identity(raw),"root_release":identity(release_raw),"compiler_executable":identity(compiler.read_bytes()),"source_count":len(p["order"]),"cache_count":115,"fresh_modules":p["fresh_modules"],"packs":pack_observations,"limits":p["limits"],"compiler_invocations":0,"dependency_rebuilds":0,"planned_known_success_cache_reconstructions":0,"original_operations":0})
+ return p,cache,work/"sources",work/"build",work/"run"
