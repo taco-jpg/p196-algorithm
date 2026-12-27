@@ -1,0 +1,78 @@
+(function(){
+"use strict";
+const parser=(function(){
+"use strict";
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const need=(x,m)=>{if(!x)throw Error(m);};
+const squash=s=>s.replace(/\s+/g," ").trim();
+const normPin=p=>({path:p.path,blob:p.blob||p.blob_sha,bytes:p.bytes,sha256:p.sha256});
+function readModule(row,u,api){
+ const src=row.complete_source,aud=row.complete_audit,sp=normPin(row.source),ap=normPin(row.audit);
+ for(const [p,s] of [[sp,src],[ap,aud]])need(u.bytes(s)===p.bytes&&u.git(s)===p.blob&&u.sha256(s)===p.sha256,"whole identity "+p.path);
+ const namespaces=[...src.matchAll(/^namespace[ \t]+([A-Za-z0-9_.]+)[ \t]*$/gm)].map(m=>m[1]);need(namespaces.length===1,"single explicit namespace "+row.module);const ns=namespaces[0];
+ const imports=[...src.matchAll(/^import[ \t]+([^\r\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+ const auditImports=[...aud.matchAll(/^import[ \t]+([^\r\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+ need(eq(auditImports,[row.module]),"audit exact module import "+row.module);
+ const defs=new Set([...src.matchAll(/^[ \t]*(?:def|abbrev|structure|inductive)[ \t]+([A-Za-z_][A-Za-z0-9_']*)/gm)].map(m=>m[1]));
+ const sourceHeaders=[...src.matchAll(/^theorem[ \t]+([A-Za-z_][A-Za-z0-9_']*)/gm)].map(m=>{const j=src.indexOf(":=",m.index);need(j>=0,"source proof delimiter");return {name:m[1],header:src.slice(m.index,j).trim()};});
+ const auditMatches=[...aud.matchAll(/^[ \t]*example\b/gm)];
+ need(auditMatches.length===sourceHeaders.length,"whole audit count "+row.module);
+ const opened=[...aud.matchAll(/^open[ \t]+([^\r\n]*(?:\r?\n[ \t]+[^\r\n]*)*)/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+ const normalize=t=>t.replace(/[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*/g,token=>token.startsWith(ns+".")&&defs.has(token.slice(ns.length+1))?token.slice(ns.length+1):token);
+ const endpoints=sourceHeaders.map((s,j)=>{
+   const parsed=api.inputs(s.header),aStart=auditMatches[j].index,aEnd=aud.indexOf(":=",aStart);
+   need(aEnd>=0,"audit proof delimiter");
+   const auditHeader=aud.slice(aStart,aEnd).trim(),auditType=auditHeader.replace(/^example\b/,"").trim();
+   need(squash(normalize(parsed.type))===squash(normalize(auditType)),"whole public/audit type "+s.name);
+   const next=auditMatches[j+1]?.index??aud.length,proof=aud.slice(aEnd+2,next);
+   const names=parsed.ordered_arguments,qual=ns+"."+s.name;
+   const positional=[qual,...names].join(" "),short=[s.name,...names].join(" "),named=qual+" "+names.map(n=>"("+n+" := "+n+")").join(" ");
+   const squashed=squash(proof.split(/#(?:check|print)\b/)[0]).replace(/^by\s+exact\s+/,"");
+   let application,mode;
+   if(squashed===positional){application=positional;mode="qualified_positional";}
+   else if(squashed===named){application=named;mode="qualified_named";}
+   else if(opened.includes(ns)&&squashed===short){application=short;mode="opened_namespace_positional";}
+   else throw Error("ordered audit application "+s.name);
+   need(aud.split("#print axioms "+qual).length===2,"unique qualified axiom query "+s.name);
+   return {name:s.name,qualified_name:qual,complete_header:s.header,complete_audit_header:auditHeader,ordered_arguments:names,explicit_inputs:parsed.explicit_inputs,complete_type:parsed.type,audit_application:application,audit_application_mode:mode,qualified_axiom_query:"#print axioms "+qual};
+ });
+ return {module:row.module,namespace:ns,source:sp,audit:ap,direct_imports:imports,endpoints,public_endpoint_count:endpoints.length,full_explicit_inputs:endpoints.reduce((n,e)=>n+e.explicit_inputs,0),declared_options:[...src.matchAll(/^set_option[^\r\n]*$/gm)].map(m=>m[0])};
+}
+return {readModule,normPin};
+})();
+
+const copy=x=>JSON.parse(JSON.stringify(x)),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const need=(b,m)=>{if(!b)throw Error(m);};
+function check(a,u,api){
+ const checks=[],add=(name,ok,evidence)=>{need(ok,name);checks.push({name,passed:true,evidence});};
+ const id=(p,s)=>u.bytes(s)===p.bytes&&u.git(s)===(p.blob||p.blob_sha)&&u.sha256(s)===p.sha256;
+ add("complete ordinary source readback",id(a.source.pin,a.source.raw),parser.normPin(a.source.pin));
+ add("complete ordinary audit readback",id(a.audit.pin,a.audit.raw),parser.normPin(a.audit.pin));
+ add("exact saved custody source context",id(a.custody.pin,a.custody.raw),parser.normPin(a.custody.pin));
+ const K=JSON.parse(a.custody.raw),I=JSON.parse(a.inventory.raw),ctx=K.complete_source_closure;
+ need(id(a.inventory.pin,a.inventory.raw),"current inventory identity");
+ const target="P196.Direct196Nongrowth.TenSeventeenSixSevenOneNineTwoSixteenSevenObstruction";
+ for(const x of ctx)add("complete context identity "+x.module,id(x.pin,x.complete_source),x.pin);
+ const graph=api.graph(ctx,[target]);add("closed five-source public import graph",graph.project_nodes===5&&graph.project_edges===5&&graph.unreached.length===0,{graph});
+ const x=ctx.find(r=>r.module===target);
+ add("source audit literal to preserved context",x.complete_source===a.source.raw&&K.extended_audit.complete_text===a.audit.raw&&eq(x.direct_imports,["P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix","P196.Prefix10171.Branch1279.PhysicalTransport"]),{source:x.pin,audit:K.extended_audit.pin,direct_imports:x.direct_imports});
+ const currentNames=["P196.Foundations.LychrelDigitSums","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Prefix10171.Branch1279.PhysicalTransport"];
+ const joins=currentNames.map(n=>{const r=I.original_dependency_source_map.find(y=>y.module===n),s=ctx.find(y=>y.module===n);return {module:n,source:s.pin,current_source:r.source,match:r.source.sha256===s.pin.sha256&&r.source.bytes===s.pin.bytes&&eq(r.direct_imports,s.direct_imports)};});
+ add("unchanged current accepted supplier identities",joins.every(j=>j.match),joins);
+ const observed=parser.readModule({module:target,source:a.source.pin,audit:a.audit.pin,complete_source:a.source.raw,complete_audit:a.audit.raw},u,api);
+ for(const e of observed.endpoints)add("complete full public type/application "+e.name,e.audit_application_mode==="qualified_named",e);
+ add("exact public4 and full10/8/10/8",eq(observed.endpoints.map(e=>e.explicit_inputs),[10,8,10,8])&&eq(observed.endpoints.map(e=>e.name),["physical_two_step_no_two_sixteen_seven","numeric_after_two_no_prefix_two_sixteen_seven","physical_two_step_no_two_eighteen_twelve","numeric_after_two_no_prefix_two_eighteen_twelve"]),{endpoints:4,explicit_inputs:36,types:observed.endpoints.map(e=>e.complete_header)});
+ const priv=[...a.source.raw.matchAll(/^private theorem\s+([A-Za-z_][A-Za-z0-9_']*)/gm)].map(m=>m[1]);
+ add("six exact private helper declarations",eq(priv,["bit_one","odd_seven_zero_high","time_previous","previous_age_two","incoming_two_sixteen_seven","incoming_two_eighteen_twelve"]),priv);
+ for(const d of a.called_interfaces){const r=ctx.find(y=>y.module===d.module),range=d.namespace_range,scoped=r?.complete_source.slice(range.start,range.end);add("exact public dependency interface "+d.qualified_name,!!r&&scoped.startsWith("namespace "+d.declaration_namespace)&&scoped.trimEnd().endsWith("end "+d.declaration_namespace)&&scoped.split(d.header).length===2&&r.complete_source.slice(d.header_offset,d.header_offset+d.header.length)===d.header&&!/^private\b/.test(d.header),d);}
+ const opts=[...a.source.raw.matchAll(/^set_option[^\r\n]*$/gm)].map(m=>m[0]);
+ add("strict options and no proof escape",eq(opts,["set_option autoImplicit false","set_option Elab.async false"])&&!/\b(?:sorry|admit|axiom|unsafe|native_decide)\b/.test(a.source.raw)&&!/set_option\s+(?:maxHeartbeats|maxRecDepth|linter\.)/.test(a.source.raw),{declared_options:opts,native_execution:false});
+ const starts=[...a.source.raw.matchAll(/^(?:private )?theorem\s+([A-Za-z_][A-Za-z0-9_']*)/gm)];
+ const preamble=a.source.raw.slice(0,starts[0].index),decls=starts.map((m,i)=>{const text=a.source.raw.slice(m.index,starts[i+1]?.index??a.source.raw.length),end=text.indexOf(":=");need(end>=0,"proof delimiter "+m[1]);return {name:m[1],private:text.startsWith("private "),complete_header:text.slice(0,end).trim(),complete_block:text,block_bytes:u.bytes(text),block_sha256:u.sha256(text)};});
+ add("complete10-declaration source partition roundtrip",decls.length===10&&preamble+decls.map(z=>z.complete_block).join("")===a.source.raw,{preamble,complete_declarations:decls});
+ add("entire source and audit unchanged",id(a.source.pin,a.source.raw)&&id(a.audit.pin,a.audit.raw),{source_mutation:false,audit_mutation:false});
+ add("accepted dependency and extended native boundary remain distinct",K.conclusion.missing_import.original_acceptance==="PASSED_SOURCE_HASH_BOUND"&&K.conclusion.extended_module.native_acceptance==="NOT_ESTABLISHED_BY_INSPECTED_RECORDS",copy(K.conclusion));
+ return {all_static_checks_pass:true,static_check_count:checks.length,checks,complete_public_interfaces:observed,complete_source_partition:{preamble,declarations:decls},complete_source_context:copy(ctx),complete_import_graph:graph,complete_called_interfaces:copy(a.called_interfaces),accepted_dependency_custody:{pin:parser.normPin(a.custody.pin),source:copy(K.conclusion.missing_import),original_source_commit:K.original_incoming_custody.source_commit,evidence_commit:K.original_incoming_custody.evidence_commit,run_id:K.original_incoming_custody.run_id,job_id:K.original_incoming_custody.job_id,accepted_module_key:K.original_incoming_custody.accepted_module_key,full_original_report_pin:copy(K.original_incoming_custody.full_original_canonical_report.pin),publication_qualification:K.original_incoming_custody.publication_qualification,reuse_only:true,new_accepted_proof_credit:0},native:"NOT_RUN",current_selection_mutated:false};
+}
+return {check};
+})()

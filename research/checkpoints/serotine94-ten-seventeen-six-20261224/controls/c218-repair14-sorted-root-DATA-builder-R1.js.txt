@@ -1,0 +1,46 @@
+(function(){
+"use strict";
+const copy=x=>JSON.parse(JSON.stringify(x)),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const canonical=x=>JSON.stringify(x,null,2)+"\n";
+function need(ok,m){if(!ok)throw new Error(m);}
+function at(o,path){for(const k of path){need(o!==null&&Object.prototype.hasOwnProperty.call(o,k),"missing field "+path.join("/"));o=o[k];}return o;}
+function replace(o,path,value,ops){const before=copy(at(o,path));let p=o;for(const k of path.slice(0,-1))p=p[k];p[path.at(-1)]=copy(value);if(!eq(before,value))ops.push({op:"replace",path:path.slice(),before,after:copy(value)});}
+function apply(before,ops,inverse=false){const out=copy(before);for(const op of inverse?ops.slice().reverse():ops){need(op.op==="replace","replace-only correction");const from=inverse?op.after:op.before,to=inverse?op.before:op.after;need(eq(at(out,op.path),from),"exact operation preimage "+op.path.join("/"));let p=out;for(const k of op.path.slice(0,-1))p=p[k];p[op.path.at(-1)]=copy(to);}return out;}
+function requested(g){return [...new Set(g.fresh_import_roots.concat(g.retained_original_restore_roots,g.conserved_original_restore_roots))].sort();}
+const policy="Requested roots are the sorted unique union of the unchanged fresh, retained, and conserved original roots. The root set is exactly the former32 plus EarlierFiveActualHistory; all226 original descriptors remain literal. Complete declared node/edge order is unchanged and remains topological; no import edge is invented.";
+function inventory(before,path){
+ const out=copy(before),ops=[],g=before.complete_import_graph,roots=requested(g);
+ need(roots.length===33&&g.requested_roots.length===33&&eq(g.requested_roots.slice().sort(),roots),"same33 requested-root set");
+ need(before.scope.modules===14&&before.scope.endpoints===22&&before.scope.explicit_inputs===218,"fixed14/22/218");
+ replace(out,["complete_import_graph","requested_roots"],roots,ops);
+ replace(out,["complete_import_graph","root_policy"],policy,ops);
+ replace(out,["retained_original_root_reason"],policy,ops);
+ replace(out,["intended_path"],path,ops);
+ need(ops.length===4,"one root array, two matching policy texts, one self locator");
+ need(eq(apply(before,ops),out)&&eq(apply(out,ops,true),before),"complete inventory roundtrip");
+ return {output:out,operations:ops};
+}
+function ready(before,a){
+ const out=copy(before),ops=[],roots=requested(before),g=a.inventory.complete_import_graph;
+ need(roots.length===33&&eq(roots,g.requested_roots),"exact selected sorted33");
+ need(eq(before.requested_roots.slice().sort(),roots)&&eq(before.dependency_graph.requested_original_roots,before.requested_roots),"same old READY root set");
+ replace(out,["requested_roots"],roots,ops);
+ replace(out,["dependency_graph","requested_original_roots"],roots,ops);
+ replace(out,["dependency_graph","root_policy"],policy,ops);
+ replace(out,["path"],a.path,ops);
+ for(const p of [["source_inventory"],["selection_review","source_inventory"],["repair14_precision","source_inventory"]])replace(out,p,a.inventory_pin,ops);
+ for(const p of [["selection_review","source_conservation"],["repair14_precision","source_conservation"]])replace(out,p,a.inventory_conservation_pin,ops);
+ if(a.builder_pin)replace(out,["selection_review","build_program"],a.builder_pin,ops);
+ const allowed=new Set(["current_source_control_fragments","selected_current_control_pins","selection_review/current_controls","selection_review/control_delta","repair14_precision/current_controls","repair14_precision/original226_wrapper"]);
+ for(const o of a.control_binding_operations||[]){need(allowed.has(o.path.join("/"))&&o.op==="replace","current control pin binding only");need(eq(at(out,o.path),o.before),"exact old current control binding");replace(out,o.path,o.after,ops);}
+ need(eq(out.modules,before.modules)&&out.modules.length===226,"all226 original descriptors literal");
+ need(eq(out.archives,before.archives)&&out.archives.length===31&&eq(out.raw_intakes,before.raw_intakes)&&out.raw_intakes.length===20&&eq(out.reports,before.reports)&&out.reports.length===1,"31/20/1 original contexts literal");
+ need(eq(out.pending_source_queue,before.pending_source_queue),"whole pending65 literal");
+ need(eq(out.dependency_graph.topological_order,before.dependency_graph.topological_order)&&eq(out.dependency_graph.edges,before.dependency_graph.edges),"whole declared graph/order literal");
+ need(eq(out.current_original_extension,before.current_original_extension)&&eq(out.original_closure_extension,before.original_closure_extension),"historical provenance literal");
+ need(eq(out.selected_target_order,before.selected_target_order)&&eq(out.fresh_scope,before.fresh_scope),"fixed14 source/interface scope");
+ need(eq(apply(before,ops),out)&&eq(apply(out,ops,true),before),"complete READY roundtrip");
+ return {output:out,operations:ops};
+}
+return {inventory,ready,apply,canonical,requested,policy};
+})()

@@ -1,0 +1,20 @@
+return function repairCurrent226RootOrdering(helper,runner,roots,u) {
+ const lines=helper.split("\n");
+ const matches=lines.filter(s=>s.startsWith('    assert DEPS["requested_roots"] == basis["requested_roots"] + expected_names == '));
+ if(matches.length!==1)throw Error("exact current226 assertion not unique");
+ const before=matches[0],oldLiteral=JSON.parse(before.split(" == ").at(-1));
+ if(!u.eq(oldLiteral,roots)||new Set(roots).size!==33)throw Error("original33 exact set");
+ const sorted=[...roots].sort();
+ const after='    assert DEPS["requested_roots"] == sorted(basis["requested_roots"] + expected_names) == '+JSON.stringify(sorted);
+ if(runner.split(helper).length!==2)throw Error("current226 wrapper not unique in runner");
+ const nextHelper=helper.replace(before,after),nextRunner=runner.replace(helper,nextHelper);
+ if(nextHelper.replace(after,before)!==helper||nextRunner.replace(nextHelper,helper)!==runner)throw Error("inverse");
+ return {helper:nextHelper,runner:nextRunner,roots:sorted,operation:{before,after,count:1},checks:{
+ one_current_assertion_only:true,roots_same_set:u.eq([...new Set(roots)].sort(),sorted),
+ exact_helper_inverse:nextHelper.replace(after,before)===helper,
+ exact_runner_inverse:nextRunner.replace(nextHelper,helper)===runner,
+ unchanged_outside_wrapper:runner.replace(helper,"<CURRENT226>")===nextRunner.replace(nextHelper,"<CURRENT226>"),
+ preflight_sorted_union_unchanged:nextRunner.includes('assert DEPS["requested_roots"]==sorted(set(fresh_roots)|set(retained_roots)|set(DEPS["conserved_original_restore_roots"]))'),
+ separate_root_set_equality_unchanged:nextHelper.includes('assert set(DEPS["requested_roots"]) == set(DEPS["fresh_import_roots"]) | set(DEPS["retained_original_restore_roots"]) | set(DEPS["conserved_original_restore_roots"])')
+ }};
+};
