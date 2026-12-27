@@ -1,9 +1,9 @@
-# P196 continuation258 — current v51
+# P196 continuation258 — current v52
 
-P196 UNDECIDED. Latest directory: reports/research/Direct196Nongrowth/HighSeventeenSharedFifteenthAndOriginalGuards.
+P196 UNDECIDED. Latest directory: reports/research/Direct196Nongrowth/HighSeventeenOneTwoNineTenAndCutEightResidual.
 
-Read CURRENT_PROGRESS.json for exact sources, status distinctions, dependencies 和 task fences. V50 parent: 9b84039bfdf8560a6f8c7a02d91cebedaca36080. New shared full30 source0382, original7 guard exportf9c2, complete one-five-two draft3970, Direct currentactual24fe2e 和 all preserved source/native evidence are in this checkpoint.
+Read CURRENT_PROGRESS.json and the new directory STATUS.json for exact source identities, verification scopes, dependencies 和 ownership. Parent physical checkpoint: 4a6f0addf402a6dc6f1a9d4b7bb2957fd0680971.
 
-Native new48/19 have three actual PASS stages; independent custody review remains pending at freeze. Older30cd3a is peer-closed; only the exact admitted69 .olean delivery 和 new19 acceptance gate remain before its assigned native scope. Existing old48/both18/prefix90 admissions remain established and are not rerun.
+Current original24 source6b39 excludes the nine-arm F13twelve case at source level. New Root full30 e2158 is independently reviewed; growing22 source999bce narrows the one-arm F15 to9/10. Shared101 strict compilation failed in one private modular lemma;365 owns the repair. New48/new19 are native-admitted. Cut8 recovery198 is rejected; replacement200 preserves free reflected-after bits and leaves F16zero unresolved.
 
-Root370 continues one-armfive/two author checking 和 the growing composition. Direct386 owns soleactual24 and nine-arm;388 cut8;387 independent review;365 native;179 accepted69 delivery;301 main. Preserve incomplete source and original error histories. No source-only result or finite DATA table resolves P196.
+No global first-palindrome exclusion, original196 entry, or complete resolution has been established. Current source-only work remains outside the verified build. Continue from the exact saved files; do not duplicate completed reviews or original provider acquisitions.
