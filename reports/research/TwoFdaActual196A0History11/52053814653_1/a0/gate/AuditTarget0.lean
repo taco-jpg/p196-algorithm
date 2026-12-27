@@ -1,0 +1,3 @@
+import P196.Actual196AZeroTaggedClock
+#print axioms Actual196AZeroTaggedClock.joined_tag_restriction
+#print axioms Actual196AZeroTaggedClock.actual_A0_tagged_earlier
