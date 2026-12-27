@@ -129,7 +129,12 @@ theorem symbol_prefix_unique (M : DFA N) (xs : List Nat)
                   embedState (M.run (M.step (M.step M.start symbol) r) zs) := by
               calc
                 (withFreshSymbol symbol M).run (withFreshSymbol symbol M).start (symbol :: r :: zs) =
-                    (withFreshSymbol symbol M).run (freshState N) (r :: zs) := rfl
+                    (withFreshSymbol symbol M).run (freshState N) (r :: zs) := by
+                      rw [DFA.run_cons]
+                      change (withFreshSymbol symbol M).run
+                        (if symbol = symbol then freshState N
+                         else embedState (M.step M.start symbol)) (r :: zs) = _
+                      rw [if_pos rfl]
                 _ = (withFreshSymbol symbol M).run
                     (embedState (M.step (M.step M.start symbol) r)) zs := rfl
                 _ = embedState (M.run (M.step (M.step M.start symbol) r) zs) :=
