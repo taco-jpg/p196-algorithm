@@ -8,7 +8,7 @@ This packet freezes the literal import closure of the eleven requested roots. It
 
 The accepted base is the exact 334 names in the five `input_modules` groups of policy `226bd1d086c1b954cf9b4d6538ab0dd351860a93`. Its 335-entry import map also contains I's fresh target; that entry is excluded from the original334 base.
 
-The sole additional required reused module is `BFiveMFourReturnUpperCut` (I/full2). The native owner reports success with the original log preserved at `ab70795576e75424a96066d943a605331ad92cfb`. Compact custody of that successful object has not yet been reported complete. Preserve its original object; this inventory proposes no accepted-proof replay.
+The sole additional required reused module is `BFiveMFourReturnUpperCut` (I/full2). The native owner reports success with the original log preserved at `bfab8f3249f0bccbbf35a9568cb677014aad60bf` (saved log blob `ab70795576e75424a96066d943a605331ad92cfb`). Compact custody of that successful object has not yet been reported complete. Preserve its original object; this inventory proposes no accepted-proof replay.
 
 G6's six completed modules remain separately pinned through descriptor `d493387d27bf274c796a8cc00a02ccef065f59cf`. H/full9 is also recorded separately as successful with compact custody blocked at the last owner report. Neither G6 nor H is a literal import dependency of this closure, so neither is added to the selected pending set.
 
@@ -50,7 +50,7 @@ G6's six completed modules remain separately pinned through descriptor `d493387d
 
 ## Exact source reviews
 
-The packet reuses 23 complete source-review receipts. These establish source/API review status only. The newly completed T/full4 receipt is `f6b9e2390bab2713a62557bb52537b208487d5ac` (87 source checks, no finding). Only `AZeroOlderTPrefixStates` is needed; its two history/actual siblings are excluded.
+The packet reuses 24 complete source-review receipts. These establish source/API review status only. The newly completed T/full4 receipt is `f6b9e2390bab2713a62557bb52537b208487d5ac` (87 source checks, no finding). Only `AZeroOlderTPrefixStates` is needed; its two history/actual siblings are excluded.
 
 The original inverse-enumerator source is unchanged. Additive packet `879ee18cdfb0a7d42553c66eab8edbb10e10ba3a` supplies its standalone 438-byte audit for `inverseWords`, `backwards`, `gapElevenWord`. Those three signatures earn zero theorem credit. Independent inspection of this new audit is requested with the inventory review.
 
@@ -69,8 +69,12 @@ This is a future source-selection packet. It contains no workflow, branch, nativ
 - `authority.json`: original334 boundary; separately retained G6, H, I status.
 - `peer_references.json`: exact immutable source-review receipt locators.
 - `source_audit_bindings.json`: 62 selected whole-body identities.
-- `checks.json`: 153 source-metadata checks; no Lean or fixture execution.
+- `checks.json`: 157 source-metadata checks; no Lean or fixture execution.
 - `recovery.json`: reset disclosure plus the saved-text recovery scope.
 - `sources/`, `audits/`: exact complete selected bodies.
 
 The earlier unpublished inventory arrays were lost in a runtime reset. This packet uses freshly recovered saved text; no original native endpoint, log, archive, object, or accepted proof was reacquired or replayed.
+
+## Metadata correction after independent review
+
+Both even-module peer chains now include root's completed audit-application delta receipt `78d839ae1cf7791f9471f560c361ea0f4921d7e0` (PASS34). I's saved log is correctly identified by commit `bfab8f3249f0bccbbf35a9568cb677014aad60bf` plus blob `ab70795576e75424a96066d943a605331ad92cfb`; the log body was not reacquired. These changes preserve all62 source/audit bodies, eleven roots,31-module order,full98,definitions3,import closure 和 native statuses.
