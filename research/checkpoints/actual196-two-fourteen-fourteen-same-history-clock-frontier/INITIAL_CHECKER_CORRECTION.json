@@ -1,0 +1,751 @@
+{
+  "schema": "p196-author-checker-correction-v1",
+  "initial_code": "function checkSource(I,H){\n  const records=[];\n  const check=(id,ok,details=null)=>records.push({id,pass:!!ok,details});\n  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n  function decls(s){const ms=[...s.matchAll(/^(private )?(def|theorem) (\\w+)/gm)];return ms.map((m,i)=>{const end=i+1<ms.length?ms[i+1].index:s.indexOf(\"\\nend \",m.index);const full=s.slice(m.index,end).trimEnd()+\"\\n\";const at=full.indexOf(\":= by\");return {name:m[3],private:!!m[1],full,header:at<0?full:full.slice(0,at),body:at<0?\"\":full.slice(at),start:m.index};});}\n  function incoming(y) {\n  const out=[];\n  for(const growth of [0,1]){\n    function go(prefix,lo,hi,low,high){\n      const i=prefix.length;\n      if(i===y.length){out.push({growth,prefix,low,high});return;}\n      for(let x=(i===0?1:0);x<=18;x++)for(let b=0;b<=1;b++){\n        const a=Math.floor((x+lo)/10);\n        if(Math.floor((x+b)/10)!==hi)continue;\n        const emit=growth===0?2*x+lo+b-10*(a+hi):\n          i===0?x+1-10*a:(x+lo)%10+(prefix[i-1]+hi)%10;\n        if(emit!==y[i])continue;\n        go([...prefix,x],a,b,[...low,a],[...high,b]);\n      }\n    }\n    go([],0,growth,[0],[growth]);\n  }\n  return out;\n}\n  const ds=decls(I.source), pubs=ds.filter(d=>!d.private);\n  check(\"source.hash\",same(H(I.source),I.api.source));\n  check(\"audit.hash\",same(H(I.audit),I.api.audit));\n  check(\"source.no_holes_or_new_axioms\",!/(^|\\\\s)(sorry|admit|axiom|native_decide)\\\\b/m.test(I.source));\n  check(\"source.native_pending\",I.source.includes(\"SOURCE_ONLY_UNCOMPILED\")&&I.api.native_acceptance===false);\n  check(\"source.public_count\",pubs.length===3);\n  check(\"source.declaration_count\",ds.length===26);\n  for(let n=0;n<pubs.length;n++){\n    const p=pubs[n],a=I.api.endpoints[n],raw=p.header.slice((\"theorem \"+p.name).length);\n    check(\"api.\"+n+\".name\",a.name===I.api.module+\".\"+p.name);\n    check(\"api.\"+n+\".complete_type\",raw===a.raw_type);\n    check(\"api.\"+n+\".type_hash\",same(H(raw),a.raw_type_hash));\n    check(\"api.\"+n+\".imported_full_example\",I.audit.includes(\"example\"+raw+\":= by\\\\n  exact \"+a.name+\"\\\\n    \"+a.explicit_callers.join(\" \")));\n    check(\"api.\"+n+\".caller_count\",a.explicit_callers.length===[9,11,9][n]);\n    check(\"api.\"+n+\".axiom_print\",I.source.includes(\"#print axioms \"+a.name)&&I.audit.includes(\"#print axioms \"+a.name));\n  }\n  const parent=decls(I.parent.content).find(d=>d.name===\"actual196_two_fourteen_fourteen_one_branch_minimal_width\");\n  let current=pubs[2].header.replace(pubs[2].name,parent.name);\n  for(let i=I.frames.length-1;i>=0;i--){\n    const f=I.frames[i];\n    check(\"parent.frame.\"+i+\".unique\",current.split(f.after).length===2);\n    current=current.replace(f.after,f.before);\n  }\n  check(\"parent.full_header_restored\",current===parent.header);\n  const pStart=\"      Canonical (orbit 196 (k-1)) p W\";\n  check(\"parent.all_retained_rows_literal\",pubs[2].header.slice(pubs[2].header.indexOf(pStart))===parent.header.slice(parent.header.indexOf(pStart)));\n  const gStart=\"             (carry (columnSum a L) L = 1\";\n  const gEnd=\"      Canonical (orbit 196 (k-1)) p W\";\n  const clip=s=>s.slice(s.indexOf(gStart),s.indexOf(gEnd));\n  check(\"parent.growing_arm_literal\",clip(pubs[2].header)===clip(parent.header));\n  check(\"proof.same_r\",pubs[2].body.includes(\"(k-3) (W-2) r hcanR (by omega)\"));\n  check(\"proof.same_a\",pubs[2].body.includes(\"(k-4) L h a hcanA (by omega) hh\"));\n  check(\"proof.growing_witnesses_retained\",pubs[2].body.includes(\"exact Or.inr hgA\"));\n  check(\"proof.all_parent_witnesses_returned\",pubs[2].body.includes(\"hcanP,hadmP,hngP,hnextP,hjoinP,hprefixP,hlowP,hhighP,\")&&pubs[2].body.includes(\"hcanQ,hadmQ,hgQ,hnextQ,hjoinQ,hprefixQ,hlowQ,hhighQ,\")&&pubs[2].body.includes(\"hcanR,hadmR,hgR,hnextR,hjoinR,hprefixR,hlowR,hhighR\"));\n  check(\"proof.no_extra_frontier_hypothesis\",!pubs[2].header.slice(0,pubs[2].header.indexOf(\"16 ≤ k\")).includes(\"Frontier\"));\n  const old=decls(I.v0.content),sameNames=ds.filter(d=>old.some(o=>o.name===d.name));\n  check(\"reuse.literal_declaration_count\",sameNames.length===17);\n  sameNames.forEach(d=>check(\"reuse.\"+d.name,d.full===old.find(o=>o.name===d.name).full));\n  const canonical=(type,n)=>type.match(new RegExp(\"Canonical \\\\(orbit 196 \\\\(k-\"+n+\"\\\\)\\\\)\",\"g\"))||[];\n  for(const n of [1,2,3,4])check(\"zero.clock.\"+n,canonical(pubs[0].header,n).length===1);\n  for(const n of [1,2])check(\"nongrowing.clock.\"+n,canonical(pubs[1].header,n).length===1);\n  for(const [i,c] of I.finite.entries()){\n    const actual=incoming(c.y);\n    check(\"finite.exact_inverse.\"+i,same(actual,c.solutions),{target:c.y,solutions:actual});\n    for(const [j,r] of actual.entries()){\n      check(\"finite.low_carry.\"+i+\".\"+j,r.low[0]===0&&r.prefix.every((x,k)=>r.low[k+1]===Math.floor((x+r.low[k])/10)));\n      check(\"finite.high_carry.\"+i+\".\"+j,r.high[0]===r.growth&&r.prefix.every((x,k)=>r.high[k]===Math.floor((x+r.high[k+1])/10)));\n    }\n  }\n  for(const dep of I.dependencies){\n    check(\"dependency.\"+dep.key+\".git\",H(dep.content).git_blob===dep.git_blob);\n  }\n  const failed=records.filter(r=>!r.pass);\n  return {schema:\"p196-author-source-check-v1\",status:failed.length?\"AUTHOR_CHECK_FAILED\":\"AUTHOR_SOURCE_CHECK_PASS_NATIVE_PENDING\",checks_passed:records.length-failed.length,checks_failed:failed.length,native_acceptance:false,lean_processes:0,records};\n}\n",
+  "initial_input_hash": {
+    "bytes": 542619,
+    "sha256": "dc3f66f2b0f1cb3578b2c1c774672064612addb6c16465d1a1ac7691a1990f2b",
+    "git_blob": "049abe28d4035a0e3bfa87bf7732823b5c049e79"
+  },
+  "initial_report": {
+    "schema": "p196-author-source-check-v1",
+    "status": "AUTHOR_CHECK_FAILED",
+    "checks_passed": 87,
+    "checks_failed": 3,
+    "native_acceptance": false,
+    "lean_processes": 0,
+    "records": [
+      {
+        "id": "source.hash",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "audit.hash",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "source.no_holes_or_new_axioms",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "source.native_pending",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "source.public_count",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "source.declaration_count",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "api.0.name",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "api.0.complete_type",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "api.0.type_hash",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "api.0.imported_full_example",
+        "pass": false,
+        "details": null
+      },
+      {
+        "id": "api.0.caller_count",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "api.0.axiom_print",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "api.1.name",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "api.1.complete_type",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "api.1.type_hash",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "api.1.imported_full_example",
+        "pass": false,
+        "details": null
+      },
+      {
+        "id": "api.1.caller_count",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "api.1.axiom_print",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "api.2.name",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "api.2.complete_type",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "api.2.type_hash",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "api.2.imported_full_example",
+        "pass": false,
+        "details": null
+      },
+      {
+        "id": "api.2.caller_count",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "api.2.axiom_print",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "parent.frame.1.unique",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "parent.frame.0.unique",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "parent.full_header_restored",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "parent.all_retained_rows_literal",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "parent.growing_arm_literal",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "proof.same_r",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "proof.same_a",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "proof.growing_witnesses_retained",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "proof.all_parent_witnesses_returned",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "proof.no_extra_frontier_hypothesis",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.literal_declaration_count",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.NgCell",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.ng_cell",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.GrowingHead",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.growing_head",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.growing_emission",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.same_canonical_columns",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.actual_predecessor",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.high_transition",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.growing_head_small",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.growing_outer_at_most_ten",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.ng_zero_zero",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.canonical_clock_width_upper",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.actual_positive_clock",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.growing_plus_seven_second_scalar",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.growing_plus_seven_third_ge_six",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.one_four_second_scalar",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "reuse.one_four_third_scalar",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "zero.clock.1",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "zero.clock.2",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "zero.clock.3",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "zero.clock.4",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "nongrowing.clock.1",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "nongrowing.clock.2",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.exact_inverse.0",
+        "pass": true,
+        "details": {
+          "target": [
+            9,
+            16,
+            3,
+            15
+          ],
+          "solutions": [
+            {
+              "growth": 0,
+              "prefix": [
+                4,
+                18,
+                1,
+                7
+              ],
+              "low": [
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "high": [
+                0,
+                1,
+                0,
+                0,
+                1
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "finite.low_carry.0.0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.high_carry.0.0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.exact_inverse.1",
+        "pass": true,
+        "details": {
+          "target": [
+            4,
+            18,
+            1,
+            7
+          ],
+          "solutions": [
+            {
+              "growth": 0,
+              "prefix": [
+                2,
+                9,
+                0,
+                13
+              ],
+              "low": [
+                0,
+                0,
+                0,
+                0,
+                1
+              ],
+              "high": [
+                0,
+                0,
+                0,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "finite.low_carry.1.0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.high_carry.1.0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.exact_inverse.2",
+        "pass": true,
+        "details": {
+          "target": [
+            2,
+            9,
+            0,
+            13
+          ],
+          "solutions": [
+            {
+              "growth": 0,
+              "prefix": [
+                1,
+                4,
+                10,
+                6
+              ],
+              "low": [
+                0,
+                0,
+                0,
+                1,
+                0
+              ],
+              "high": [
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "finite.low_carry.2.0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.high_carry.2.0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.exact_inverse.3",
+        "pass": true,
+        "details": {
+          "target": [
+            1,
+            4,
+            10,
+            6
+          ],
+          "solutions": [
+            {
+              "growth": 1,
+              "prefix": [
+                10,
+                3,
+                16,
+                9
+              ],
+              "low": [
+                0,
+                1,
+                0,
+                1,
+                1
+              ],
+              "high": [
+                1,
+                0,
+                1,
+                0,
+                0
+              ]
+            },
+            {
+              "growth": 1,
+              "prefix": [
+                10,
+                12,
+                16,
+                9
+              ],
+              "low": [
+                0,
+                1,
+                1,
+                1,
+                1
+              ],
+              "high": [
+                1,
+                1,
+                1,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "finite.low_carry.3.0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.high_carry.3.0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.low_carry.3.1",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.high_carry.3.1",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.exact_inverse.4",
+        "pass": true,
+        "details": {
+          "target": [
+            4,
+            18,
+            5,
+            13
+          ],
+          "solutions": [
+            {
+              "growth": 0,
+              "prefix": [
+                2,
+                9,
+                2,
+                16
+              ],
+              "low": [
+                0,
+                0,
+                0,
+                0,
+                1
+              ],
+              "high": [
+                0,
+                0,
+                0,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "finite.low_carry.4.0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.high_carry.4.0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.exact_inverse.5",
+        "pass": true,
+        "details": {
+          "target": [
+            4,
+            18,
+            5,
+            17
+          ],
+          "solutions": [
+            {
+              "growth": 0,
+              "prefix": [
+                2,
+                9,
+                2,
+                18
+              ],
+              "low": [
+                0,
+                0,
+                0,
+                0,
+                1
+              ],
+              "high": [
+                0,
+                0,
+                0,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "finite.low_carry.5.0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.high_carry.5.0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.exact_inverse.6",
+        "pass": true,
+        "details": {
+          "target": [
+            2,
+            9,
+            2,
+            16
+          ],
+          "solutions": [
+            {
+              "growth": 0,
+              "prefix": [
+                1,
+                4,
+                11,
+                7
+              ],
+              "low": [
+                0,
+                0,
+                0,
+                1,
+                0
+              ],
+              "high": [
+                0,
+                0,
+                1,
+                0,
+                1
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "finite.low_carry.6.0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.high_carry.6.0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.exact_inverse.7",
+        "pass": true,
+        "details": {
+          "target": [
+            2,
+            9,
+            2,
+            18
+          ],
+          "solutions": [
+            {
+              "growth": 0,
+              "prefix": [
+                1,
+                4,
+                11,
+                8
+              ],
+              "low": [
+                0,
+                0,
+                0,
+                1,
+                0
+              ],
+              "high": [
+                0,
+                0,
+                1,
+                0,
+                1
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "finite.low_carry.7.0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "finite.high_carry.7.0",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "dependency.foundation.git",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "dependency.prefixObstruction.git",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "dependency.v0width.git",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "dependency.v1minimal.git",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "dependency.ngselection.git",
+        "pass": true,
+        "details": null
+      },
+      {
+        "id": "dependency.smallFourth.git",
+        "pass": true,
+        "details": null
+      }
+    ]
+  },
+  "source_changed": false,
+  "audit_changed": false,
+  "reason": "The imported-example string used escaped backslash-n rather than newline. The token-scan regex had the analogous overescaping. Corrected only checker escapes; finite/type/profile results unchanged."
+}
