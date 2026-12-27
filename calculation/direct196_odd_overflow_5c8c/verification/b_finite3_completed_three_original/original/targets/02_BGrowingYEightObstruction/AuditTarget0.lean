@@ -1,0 +1,6 @@
+import P196.Direct196Overflow.BGrowingYEightObstruction
+#print axioms Direct196Overflow.BGrowingYEightObstruction.ten_column_prefix_empty
+#print axioms Direct196Overflow.BGrowingYEightObstruction.short_minimal_centres_rejected
+#print axioms Direct196Overflow.BGrowingYEightObstruction.literal_product_prefix_member
+#print axioms Direct196Overflow.BGrowingYEightObstruction.long_zero_prefix_empty
+#print axioms Direct196Overflow.BGrowingYEightObstruction.minimal_gap_growing_y_impossible
