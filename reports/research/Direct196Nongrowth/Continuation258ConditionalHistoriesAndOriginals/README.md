@@ -1,19 +1,7 @@
-# Current continuation: actual short-stop constraints
+# Current continuation: F13 two-guard 和 cut8 ninth-column obstructions
 
-P196 UNDECIDED; Root accepted258 unchanged. Current source checkpoint: reports/research/Direct196Nongrowth/GroupThreeActualShortStopConstraints.
+P196 UNDECIDED; Root accepted258 unchanged. Current source checkpoint: reports/research/Direct196Nongrowth/GroupThreeThirteenAndNinthObstructions.
 
-Resume exact F7=12 actual exclusion, F7=13 necessity, and SAME cut8 older/later correlated join. New full24/actual lower/12 source peers are pending; all native verification remains with179. The five existing task fences remain11/6/6/7/6 for same370.
+Resume Root actual13 impossibility adapter from e7ff physical obstruction 和 a070 actual allguards. Direct386 owns F7=10/11; Support388 owns SAME cut8 S9 projection; Verification387 reviews new two-guard 和 ninth sources. All new work is SOURCE_ONLY_UNCOMPILED. Native179 owns ancestry->uniform->prefix9; no duplicate activation or original intake.
 
-# Current continuation: same short-stop residuals
-
-P196 UNDECIDED; Root accepted258 unchanged. Current source checkpoint: reports/research/Direct196Nongrowth/GroupThreeShortStopResiduals.
-
-Continue the actual cut7 F7=1/F8=0/F9=6 or15 cases and cut8 lower10..12 correlated ports. Native prefix9 handoff1e9f/comparisonae2f are with179; no new source here is Lean-admitted.
-
-# Current continuation: nine-column F exclusion
-
-P196 UNDECIDED; Root accepted258 unchanged. Current sources: reports/research/Direct196Nongrowth/GroupThreeNineColumnFExclusion.
-
-Full5/7/15 core 和 full24 attachment give the candidate SAME stop<9, with actual F@t-3/S@t+4/palindrome@t+7 clocks. All are SOURCE_ONLY_UNCOMPILED. Resume Direct cut7, Support cut8/back1, Verification reviews, Root actual DoubleLowGuard transport. Native179 exclusively owns execution 和 original intake.
-
-CURRENT_PROGRESS v30 和 the complete manifest preserve all sources, inputs, reproduction code, peer reports, corrections, drafts 和 open obligations. No old graph/census replay is required.
+Complete prior history remains in CURRENT_PROGRESS v33 和 previous manifests. Actual artifacts, saved inputs, reproduction code 和 failures are committed outside the verified build.

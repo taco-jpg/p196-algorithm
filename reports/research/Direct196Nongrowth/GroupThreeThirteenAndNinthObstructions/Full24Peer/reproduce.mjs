@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+const [part1,part2,checkerPath,reportPath,replayPath]=process.argv.slice(2);
+if(!replayPath)throw new Error('Usage: node reproduce.mjs INPUTS.part1.txt INPUTS.part2.txt review_short_stop_full24.js REPORT.json REPLAY.json');
+const input=fs.readFileSync(part1,'utf8')+fs.readFileSync(part2,'utf8');
+if(Buffer.byteLength(input)!==1274855||crypto.createHash('sha256').update(input,'utf8').digest('hex')!=='1e200fd7234af5acf0f9a367e581bbf59ce1247f73858ac33433dfe9072375f6')throw new Error('Joined input mismatch');
+const code=fs.readFileSync(checkerPath,'utf8'),expected=fs.readFileSync(reportPath,'utf8');
+const actual=new Function(code+'\nreturn reviewShortStopFull24;')()(input);
+if(actual!==expected)throw new Error('Complete report mismatch');
+fs.writeFileSync(replayPath,actual);
+process.stdout.write(JSON.stringify({status:'PASS_WHOLE_REPORT_EXACT',bytes:Buffer.byteLength(actual),sha256:crypto.createHash('sha256').update(actual,'utf8').digest('hex'),checks:JSON.parse(actual).checks_passed,findings:JSON.parse(actual).findings_count,native:0})+'\n');

@@ -1,0 +1,8 @@
+function buildActualPortModule(input){
+ const{H,U}=new Function(input.engine+input.parser+"return {H,U};")();
+ for(const d of input.dependencies)U.exactPin(d.raw,d.pin,d.role);
+ const source=input.imports.map(x=>"import "+x).join("\n")+"\n\n/-!\n"+input.note+"\n-/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n"+input.opens+"\nnamespace "+input.module+"\n\n"+input.endpoints.map(e=>e.declaration).join("\n\n")+"\n\n"+input.endpoints.map(e=>"#print axioms "+e.name).join("\n")+"\nend "+input.module+"\n";
+ const endpoints=input.endpoints.map(e=>{const s=U.signature(source,e.name);if(s.names.length!==e.arity)throw Error("arity "+e.name);return{name:e.name,arguments:s.names,arity:s.names.length,header:s.header,binder_groups:s.groups,return_type:s.returnType};});
+ const audit="import "+input.module+"\n\nset_option autoImplicit false\n"+input.opens+"\n\n"+input.endpoints.map(e=>{const s=U.signature(source,e.name);return"example"+s.binderText+" : "+s.returnType+" := by\n  exact "+input.module+"."+e.name+" "+s.names.join(" ")+"\n\n#print axioms "+input.module+"."+e.name;}).join("\n\n")+"\n";
+ return{source,audit,metadata:U.json({schema:"p196-actual-port-endpoints-v1",status:"SOURCE_ONLY_UNCOMPILED",module:input.module,imports:input.imports,source:H.textPin(source),audit:H.textPin(audit),endpoints,dependencies:input.dependencies.map(d=>({role:d.role,...d.pin}))})};
+}
