@@ -1,0 +1,17 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(here,n),"utf8");
+const makeHash=new Function("return ("+read("hash_factory.js")+")")();
+const H=makeHash(read("streaming_digests.js"),read("hash_text.js"));
+const manifest=JSON.parse(read("AUTHOR_INPUTS_MANIFEST.json"));
+const parts=manifest.parts.map(p=>{const text=read(p.path);if(JSON.stringify(H(text))!==JSON.stringify({bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}))throw Error("Input part pin mismatch "+p.path);return text;});
+const whole=parts.join("");if(JSON.stringify(H(whole))!==JSON.stringify(manifest.whole))throw Error("Whole input pin mismatch");
+const input=JSON.parse(whole);
+if(read("sources/ThreeTenFourteenClockCompleteContinuations.lean.txt")!==input.current.source||read("sources/ImportedAudit.lean.txt")!==input.current.audit)throw Error("Actual source/audit differ");
+const checker=new Function("return ("+read("check_source.js")+")")();
+const result=checker(input,H);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("AUTHOR_CHECKS.json"))))throw Error("Saved static result mismatch");
+if(result.checks_failed!==0)throw Error("Static checks failed");
+process.stdout.write(JSON.stringify({status:"RETURNED_COMPLETE_MODULE_BODY_REPRODUCED",checks_passed:result.checks_passed,checks_failed:result.checks_failed,input_pin:H(whole),source_pin:H(input.current.source),audit_pin:H(input.current.audit),qualification:"Static reproduction only; no Lean parsing, compilation, closed-proposition evaluation or native process."})+"\n");
