@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.First228OddBoundary
+#print axioms UniformSixRelaxationProbe.First228OddBoundary.first228_odd_column_step
+#print axioms UniformSixRelaxationProbe.First228OddBoundary.first228_normalized_odd_column_step
