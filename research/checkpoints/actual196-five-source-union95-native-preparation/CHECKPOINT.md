@@ -1,7 +1,7 @@
-# Fixed FIVE source intake for union95
+# Fixed FIVE95 executable preparation
 
-This inactive source checkpoint selects the repaired TenEightThirteen module and the four unattempted modules from the measured SIX run. All five source/audit/review bodies are preserved from their actual authorities. The accepted TenSeventeenFour module is excluded from new native processes and moves into the expected old-provider set.
+Five remaining modules and their five full imported audits are selected. The measured10813 repair has its current genuine report; the other four source/review authorities and all audit authorities remain exact.
 
-The literal base94 union, received-git3 installer and its existing plan are retained. A separately named received-git1 plan will add accepted174 only after the Root-owned receiver publishes its actual portable members. No original archive, object payload, native process, proof replay, branch update, or current runtime approval is part of this source assembly.
+The controller restores the original94 providers and the pinned accepted174 pair, requiring95/190 before and throughout15 new native stages. Accepted174 is excluded from the new target list. No accepted proof replay or original artifact acquisition occurs in this gate.
 
-The complete 100-module dependency order and direct edges are unchanged. Current source preparation, activation and control identities remain null by design. The new controller and receiver-dependent plan are still pending; this checkpoint cannot execute the proposed native stage.
+The actual received174 descriptor and193-address snapshot are bound. Root and independent current controls, source identity and activation base remain unbound in this source core. No workflow is armed. The strict stage body, resource limits and failure preservation remain literal from the SIX baseline.
