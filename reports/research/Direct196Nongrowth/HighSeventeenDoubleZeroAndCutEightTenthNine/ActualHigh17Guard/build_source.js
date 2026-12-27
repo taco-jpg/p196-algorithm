@@ -1,0 +1,16 @@
+function build(I){
+const H=new Function(I.hash_helper+";return {utf8,sha256,gitBlob};")(),P=new Function(I.parser+";return {decl};")(),pin=s=>({bytes:H.utf8(s).length,sha256:H.sha256(H.utf8(s)),git_blob:H.gitBlob(H.utf8(s))});
+const p=P.decl(I.parent.source.raw,"theorem "+I.parent.endpoint);if(p.header.split(I.sourceOldPal).length!==2||I.parent.audit.raw.split(I.auditOldPal).length!==2)throw Error("unique palindrome node");
+const header=p.header.replace("theorem "+I.parent.endpoint,"theorem "+I.endpoint).replace(I.sourceOldPal,I.sourceNewPal);
+const source=["import "+I.parent.module,"import "+I.supplier.module,"import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","",
+"/-! SOURCE_ONLY_UNCOMPILED. Whole original24 parent and SAME cut/rows retained. The existing Pal/F7=17 branch supplies F8=0; the reviewed canonical7 theorem then retains its complete seven-step profile and correlated S8=4/5/6 alternatives. No new premise, tail, guard or witness. -/",
+I.settings,"namespace "+I.module,"",header+" := "+I.proof,"","#print axioms "+I.endpoint,"end "+I.module,""].join("\n");
+const fq=I.module+"."+I.endpoint,oldfq=I.parent.module+"."+I.parent.endpoint;
+const audit=I.parent.audit.raw.replace("import "+I.parent.module+"\n","import "+I.module+"\n").split(oldfq).join(fq).replace(I.auditOldPal,I.auditNewPal);
+const d=P.decl(source,"theorem "+I.endpoint),ad=P.decl(audit,"example");if(d.names.length!==24)throw Error("arity24");
+const metadata={schema:"p196-actual-seventeen-future-guard-endpoints-v1",status:I.status,module:I.module,source:pin(source),audit:pin(audit),endpoints:[{name:I.endpoint,fully_qualified_name:fq,arity:24,arguments:d.names,complete_type:"∀ "+d.domain+", "+d.result,expanded_audit_type:ad.result}],parent:I.parent.source.pin,parent_status:I.parent.status,supplier:I.supplier.source.pin,independent_supplier:I.supplier.independent,native:0};
+const ledger={schema:"p196-actual-seventeen-future-guard-ledger-v1",domain:d.domain,same_witnesses:["j","k","m","w","J","K","N","Q","matchedStop"],new_result:I.extra,old_high17_projection:I.old_high17_projection,canonical7_map:["t","U","f","3<=t internally","hf","9<=U internally","retained prefix6 plus nine-at6"],conclusion_arguments:["existing hPal","existing hSeventeen","old F8=0 consequence"],local_alias_map:I.aliases,parent_inverse:{source_old:pin(I.sourceOldPal),source_new:pin(I.sourceNewPal),audit_old:pin(I.auditOldPal),audit_new:pin(I.auditNewPal)},qualifications:I.qualifications};
+const note="Whole current2863 original24 parent preserved. SAME high17 branch yields F8=0 by its existing nine-following record; actual width/clock bounds give 3<=t and9<=U internally. The retained F prefix6 and nine interval give exactly the canonical7 prefix. Its complete15-field result, including three correlated D/U/R reflected9 ports and S8=4/5/6, is appended with fresh local let names to avoid confusion with older rows. No guard, selected frame, tail or new witness is assumed. Source-only; canonical7 independent579+20 reused; parent2863 peer pending.\n";
+return Object.fromEntries(Object.entries({source,audit,metadata:JSON.stringify(metadata,null,2)+"\n",ledger:JSON.stringify(ledger,null,2)+"\n",note}).map(([k,raw])=>[k,{raw,pin:pin(raw)}]));
+}
+return build;

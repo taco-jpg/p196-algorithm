@@ -1,5 +1,5 @@
-# Current continuation: high17 forward 和 matched F10=18
+# Current continuation: high17 double-zero 和 cut8 tenth-nine
 
-P196 UNDECIDED; Root accepted258 unchanged. CURRENT_PROGRESS v40. Directory: reports/research/Direct196Nongrowth/HighSeventeenForwardAndSeventhEighteenJoin.
+P196 UNDECIDED; Root accepted258 unchanged. CURRENT_PROGRESS v41. Directory: reports/research/Direct196Nongrowth/HighSeventeenDoubleZeroAndCutEightTenthNine.
 
-Current Root pair e4ad/7fab full7+7 has independent579+20; use the whole SAME iterPairs pair field. Draft5f452 is history. Direct386 owns actual24 current541ff 和 pending F10=18/high17 guard joins. Support388 continues M11=2/3 和 remaining S10 restrictions. Verification387 reviews new Support deltas using closed311/846/265 scopes. Native179 owns full28/future83, actual395 wrapper repair 和 originals. All new source remains build-excluded/uncompiled. Source review is not Lean compilation.
+Root17f386/ca0a8fe5 adds F9=0 -> F10=9or18 under SAME high17 guards7/8/10; full8/canonical7 with old7+7 retained. Author37+7; independent387 pending. Direct386 owns current actual24 b144 and F7=10/11. Support388 owns packets152-154 and M11 branch joins. Independent884+22 closes earlier Support145-149 only. Native179 exclusively owns activefull28/run52159488051 and originals; future90 is a complete proposal, not an activation. All new Root sources remain build-excluded/uncompiled.

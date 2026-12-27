@@ -1,0 +1,19 @@
+function build(I){
+const H=new Function(I.hash_helper+";return {utf8,sha256,gitBlob};")(),P=new Function(I.parser+";return {decl};")();
+const pin=s=>({bytes:H.utf8(s).length,sha256:H.sha256(H.utf8(s)),git_blob:H.gitBlob(H.utf8(s))});
+const old=P.decl(I.parent.source.raw,"theorem "+I.parent.endpoint);
+if(old.header.split(I.sourceOldPal).length!==2||I.parent.audit.raw.split(I.auditOldPal).length!==2)throw Error("nonunique palindrome node");
+const header=old.header.replace("theorem "+I.parent.endpoint,"theorem "+I.endpoint).replace(I.sourceOldPal,I.sourceNewPal);
+const source=["import "+I.parent.module,"import "+I.supplier.module,"import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","",
+"/-! SOURCE_ONLY_UNCOMPILED. Preserve the complete original24 parent and SAME actual rows/matchedStop. Under the existing future-palindrome stop8/F8=10/F9=7 branch, the new full31 strengthening retains C10=B10=9,F10=18 and all eight result fields. The old F10=0 disjunct is not deleted from historical parent text; the new exact consequence excludes it. No new actual premise or witness. -/",
+I.settings,"namespace "+I.module,"",I.literal_helpers,header+" := "+I.proof,"","#print axioms "+I.endpoint,"end "+I.module,""].join("\n");
+const oldFq=I.parent.module+"."+I.parent.endpoint,newFq=I.module+"."+I.endpoint;
+const audit=I.parent.audit.raw.replace("import "+I.parent.module+"\n","import "+I.module+"\n").split(oldFq).join(newFq).replace(I.auditOldPal,I.auditNewPal);
+const d=P.decl(source,"theorem "+I.endpoint),ad=P.decl(audit,"example");
+if(d.names.length!==24)throw Error("domain changed");
+const metadata={schema:"p196-actual-small-ninth-eighteen-endpoints-v1",status:I.status,module:I.module,source:pin(source),audit:pin(audit),endpoints:[{name:I.endpoint,fully_qualified_name:newFq,arity:24,arguments:d.names,complete_type:"∀ "+d.domain+", "+d.result,expanded_audit_type:ad.result}],parent:I.parent.source.pin,supplier:I.supplier.source.pin,supplier_status:I.supplier.status,peer_bindings:{parent:I.parent.review,old31_and_donor:I.donor.review},native:0};
+const ledger={schema:"p196-actual-small-ninth-eighteen-ledger-v1",domain:d.domain,same_witnesses:["j","k","m","w","J","K","N","Q","matchedStop"],new_result:I.extra,guards:["r=6","D5=14","third C prefix","M1=11","W group3","F5=6","future Palindrome(t+7)","matchedStop=8","F8=10","F9=7"],projections:I.projections,full31_map:["columnSum m N","columnSum k K","columnSum j J","columnSum c C","columnSum b B","columnSum f U","N","9","hmA","hkA","hjA","hcA","hbA","10<N internally","hMGrow","hKNG","hJNG","hCNG","hBNG","hMK 10","hKJ","hJC","hCB","hBF 9","hLow9","hBack9","hKFive","hMatched","hBF 10","11<N internally","hMK"],index_normalization:"The new eight-field result at i=9 is normalized by an explicit typed change; no simp aliases or new guard are used.",full_parent_inverse:{source_old:pin(I.sourceOldPal),source_new:pin(I.sourceNewPal),audit_old:pin(I.auditOldPal),audit_new:pin(I.auditNewPal)},qualifications:I.qualifications};
+const note="Complete original24/domain and whole current541ff parent retained. The existing stop8/F8=10 frame supplies all31 actual matched inputs at9 through literal canonical maps. The additive matched7 theorem gives C10=B10=9,F10=18, lowC11=lowB11=0, reflectedJ11=0,C11=1,B11=0. The old F10=0 or18 disjunction stays in parent history, while the new result selects18. Both older M8 alternatives and the independent high17/M7=3 result remain unchanged. No new actual premise, selected frame, tail, or witness. Source-only; new31 peer/native pending.\n";
+return Object.fromEntries(Object.entries({source,audit,metadata:JSON.stringify(metadata,null,2)+"\n",ledger:JSON.stringify(ledger,null,2)+"\n",note}).map(([k,raw])=>[k,{raw,pin:pin(raw)}]));
+}
+return build;

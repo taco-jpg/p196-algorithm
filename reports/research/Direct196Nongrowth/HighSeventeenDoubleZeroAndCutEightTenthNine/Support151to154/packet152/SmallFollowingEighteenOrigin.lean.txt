@@ -1,0 +1,185 @@
+import P196.Foundations.LychrelDigitSums
+
+set_option autoImplicit false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 0
+
+namespace P196.Direct196Nongrowth.SmallFollowingEighteenOrigin
+
+open DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+
+private theorem ng_emission (q : Nat → Nat) (L i : Nat)
+    (hng : carry q L = 0) :
+    nextColumns q L i = output q i + backOutput q L i := by
+  simp only [nextColumns, hng, if_true, columnSum, reflected, backOutput]
+
+private theorem ng_relation (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hng : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i+1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i+1) := by
+  have ef := column_equation q i
+  have eb := back_column_equation q L i ha.2.2.2.1 hi
+  have ee := ng_emission q L i hng
+  omega
+
+private theorem low_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i ≤ L) : carry q i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 i hi
+
+private theorem low_bounds (q : Nat → Nat) (i : Nat) :
+    10 * carry q (i+1) ≤ q i + carry q i ∧
+    q i + carry q i ≤ 10 * carry q (i+1) + 9 := by
+  have he := column_equation q i
+  have ho := output_bounded q i
+  omega
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 (L-i) (Nat.sub_le _ _)
+
+private theorem back_bounds (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    10 * backCarry q L i ≤ q i + backCarry q L (i+1) ∧
+    q i + backCarry q L (i+1) ≤ 10 * backCarry q L i + 9 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have ho := output_bounded q (L-1-i)
+  change backOutput q L i ≤ 9 at ho
+  omega
+
+private theorem growth_identity (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hg : carry q N = 1)
+    (hi0 : 0 < i) (hi : i < N) :
+    nextColumns q N i + 10 * carry q (N-(i-1)) =
+      output q i + q (i-1) + carry q (N-i) := by
+  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg
+  have hc := column_equation q i
+  have hind : N-i+1 = N-(i-1) := by omega
+  rw [hind] at he
+  omega
+
+theorem eighteen_following_interval_origin
+    (m k j c b f : Nat → Nat) (N i : Nat)
+    (hm : Admissible N m) (hk : Admissible (N+1) k)
+    (hj : Admissible (N+1) j) (hc : Admissible (N+1) c)
+    (hb : Admissible (N+1) b) (hi0 : 0<i) (hi : i<N)
+    (hMGrow : carry m N=1)
+    (hKNG : carry k (N+1)=0) (hJNG : carry j (N+1)=0)
+    (hCNG : carry c (N+1)=0) (hBNG : carry b (N+1)=0)
+    (hMK : nextColumns m N i=k i)
+    (hKJ : nextColumns k (N+1) i=j i)
+    (hJC : nextColumns j (N+1) i=c i)
+    (hCB : nextColumns c (N+1) i=b i)
+    (hBF : nextColumns b (N+1) i=f i)
+    (hPrevious : m (i-1)=9) (hMLow : carry m i=1)
+    (hMBack : backCarry m N i=0)
+    (hLow : carry k i=0 ∧ carry j i=1 ∧ carry c i=0 ∧ carry b i=0)
+    (hBack : backCarry k (N+1) i=1 ∧ backCarry j (N+1) i=0 ∧
+      backCarry c (N+1) i=1 ∧ backCarry b (N+1) i=0) :
+    ((2≤f i ∧ f i≤5) ∨ (11≤f i ∧ f i≤14)) →
+    (m i=2 ∨ m i=3) ∧ k i=m i+10 ∧
+      4≤j i ∧ j i≤6 ∧ 10≤c i ∧ c i≤13 ∧ 1≤b i ∧ b i≤7 ∧
+      carry m (i+1)=0 ∧ carry k (i+1)=1 ∧
+      carry j (i+1)=0 ∧ carry c (i+1)=1 ∧ carry b (i+1)=0 ∧
+      j i=2*m i+backCarry k (N+1) (i+1) ∧
+      c i=2*j i+1+backCarry j (N+1) (i+1) ∧
+      b i+20=2*c i+backCarry c (N+1) (i+1) ∧
+      f i=2*b i+backCarry b (N+1) (i+1) ∧
+      (m i=2 → f i≤5 ∨ f i=11) ∧
+      (m i=3 → 12≤f i ∧ f i≤14) := by
+  intro hF
+  obtain ⟨hKL,hJL,hCL,hBL⟩ := hLow
+  obtain ⟨hKB,hJB,hCB0,hBB⟩ := hBack
+  have lm := low_bounds m i
+  have lk := low_bounds k i
+  have lj := low_bounds j i
+  have lc := low_bounds c i
+  have lb := low_bounds b i
+  have mb := back_bounds m N i hm hi
+  have kb := back_bounds k (N+1) i hk (by omega)
+  have jb := back_bounds j (N+1) i hj (by omega)
+  have cb := back_bounds c (N+1) i hc (by omega)
+  have bb := back_bounds b (N+1) i hb (by omega)
+  have bk := back_bit k (N+1) (i+1) hk
+  have bj := back_bit j (N+1) (i+1) hj
+  have bc := back_bit c (N+1) (i+1) hc
+  have bB := back_bit b (N+1) (i+1) hb
+  have hPrevIndex : (i-1)+1=i := by omega
+  have mbPrev : 10*backCarry m N (i-1)≤m (i-1)+backCarry m N i ∧
+      m (i-1)+backCarry m N i≤10*backCarry m N (i-1)+9 := by
+    simpa only [hPrevIndex] using (back_bounds m N (i-1) hm (by omega))
+  have hPrevBack : backCarry m N (i-1)=0 := by omega
+  have gm := growth_identity m N i hm hMGrow hi0 hi
+  change nextColumns m N i+10*backCarry m N (i-1) =
+    output m i+m (i-1)+backCarry m N i at gm
+  rw [hMK] at gm
+  have cm := column_equation m i
+  have ek := ng_relation k (N+1) i hk (by omega) hKNG
+  have ej := ng_relation j (N+1) i hj (by omega) hJNG
+  have ec := ng_relation c (N+1) i hc (by omega) hCNG
+  have eb := ng_relation b (N+1) i hb (by omega) hBNG
+  rw [hKJ] at ek
+  rw [hJC] at ej
+  rw [hCB] at ec
+  rw [hBF] at eb
+  have hFBounds : 2≤f i ∧ f i≤14 := by omega
+  have hBAtMostNine : b i≤9 := by omega
+  have hBLowNext : carry b (i+1)=0 := by omega
+  have hBForm : f i=2*b i+backCarry b (N+1) (i+1) := by omega
+  have hBBounds : 1≤b i ∧ b i≤7 := by omega
+  have hCAtLeastNine : 9≤c i := by omega
+  have hCNotNine : c i≠9 := by
+    intro hCNine
+    have hCLowZero : carry c (i+1)=0 := by omega
+    have hCBackOne : backCarry c (N+1) (i+1)=1 := by omega
+    omega
+  have hCAtLeastTen : 10≤c i := by omega
+  have hCLowNext : carry c (i+1)=1 := by
+    have hCUpper := hc.2.2.1 i (by omega)
+    omega
+  have hCForm : b i+20=2*c i+backCarry c (N+1) (i+1) := by omega
+  have hCUpper : c i≤13 := by omega
+  have hJAtMostNine : j i≤9 := by omega
+  have hJNotNine : j i≠9 := by
+    intro hJNine
+    have hJLowOne : carry j (i+1)=1 := by omega
+    have hJBackZero : backCarry j (N+1) (i+1)=0 := by omega
+    omega
+  have hJLowNext : carry j (i+1)=0 := by omega
+  have hJForm : c i=2*j i+1+backCarry j (N+1) (i+1) := by omega
+  have hJBounds : 4≤j i ∧ j i≤6 := by omega
+  have hKAtLeastNine : 9≤k i := by omega
+  have hKNotNine : k i≠9 := by
+    intro hKNine
+    have hKLowZero : carry k (i+1)=0 := by omega
+    have hKBackOne : backCarry k (N+1) (i+1)=1 := by omega
+    omega
+  have hKLowNext : carry k (i+1)=1 := by
+    have hKUpper := hk.2.2.1 i (by omega)
+    omega
+  have hKBounds : 12≤k i ∧ k i≤13 := by omega
+  have hMAtMostNine : m i≤9 := by omega
+  have hMNotNine : m i≠9 := by
+    intro hMNine
+    have hMLowOne : carry m (i+1)=1 := by omega
+    omega
+  have hMLowNext : carry m (i+1)=0 := by omega
+  have hKForm : k i=m i+10 := by omega
+  have hMChoice : m i=2 ∨ m i=3 := by omega
+  have hJFromM : j i=2*m i+backCarry k (N+1) (i+1) := by omega
+  have hTwo : m i=2 → f i≤5 ∨ f i=11 := by
+    intro hTwo
+    have hJUpperFive : j i≤5 := by omega
+    have hCUpperTwelve : c i≤12 := by omega
+    have hBUpperFive : b i≤5 := by omega
+    omega
+  have hThree : m i=3 → 12≤f i ∧ f i≤14 := by
+    intro hThree
+    have hJSix : j i=6 := by omega
+    have hCThirteen : c i=13 := by omega
+    have hBLowerSix : 6≤b i := by omega
+    omega
+  exact ⟨hMChoice,hKForm,hJBounds.1,hJBounds.2,hCAtLeastTen,hCUpper,
+    hBBounds.1,hBBounds.2,hMLowNext,hKLowNext,hJLowNext,hCLowNext,
+    hBLowNext,hJFromM,hJForm,hCForm,hBForm,hTwo,hThree⟩
+
+end P196.Direct196Nongrowth.SmallFollowingEighteenOrigin
