@@ -1,0 +1,30 @@
+function intake(x,H){
+const s=x.summary,p=x.plan.targets[0],f=x.plan.targets[1],d=s.completed_targets[0],r=d.original_builder_result;
+const rows=[],ck=(id,pass)=>rows.push({id,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),hid=H.id(x.source);
+ck("saved-original-exact-once",x.requests===1&&x.readback&&H.id(x.original).git_blob===x.originalActual.actual_git);
+ck("terminal-run-job-head",x.run.status==="completed"&&x.run.run_attempt===1&&x.run.id===52137135251&&x.run.head_sha==="22bfe7cd2f5785ba5cc9331abb017590193f8d36"&&x.job.id===161217276358&&x.job.run_id===52137135251&&x.job.status==="completed");
+ck("current679",x.core.accepted_count===679&&x.core.pairs.length===679&&H.id(x.coreText).sha256===s.core_sha256);
+ck("exact-plan",H.id(x.planText).sha256===s.plan_sha256&&x.plan.targets.length===46);
+ck("exact346-closure",s.closure_sha256==="f241ca3c2168dd0cd98a03bdd1abcd3b820590f344ba0ce514d68eac9c2547e8"&&s.selected_accepted_pairs===346&&s.provider_union_pairs===346);
+ck("one-original-success-prefix",s.completed_targets.length===1&&d.position===1&&s.active_target.position===2&&s.builder_call_attempts===2&&eq(s.builder_targets,[p.module,f.module]));
+ck("source-exact",hid.git_blob===p.source_git_blob&&hid.bytes===p.source_bytes&&hid.sha256===p.source_sha256&&d.source_sha256===p.source_sha256&&r.source_sha256===p.source_sha256&&r.source_unchanged===true);
+ck("exact-module",r.module===p.module&&d.module===p.module&&d.status==="PASS_NEW_TARGET_ORIGINAL_ROOT_INTAKE_PENDING");
+ck("new-module-accepted-imports",!x.core.pairs.some(q=>q.module===p.module)&&p.direct_imports.filter(z=>z.startsWith("P196.")).every(m=>x.core.pairs.some(q=>q.module===m)));
+ck("literal-imports",eq(x.source.split("\n").filter(z=>z.startsWith("import ")).map(z=>z.slice(7).trim()),p.direct_imports));
+ck("five-literal-audits",p.expected_audits.length===5&&eq(x.source.split("\n").filter(z=>z.startsWith("#print axioms ")).map(z=>z.slice(14).trim()),p.expected_audits)&&eq(Object.keys(r.axioms).sort(),[...p.expected_audits].sort()));
+for(const name of p.expected_audits)ck("allowed-axioms:"+name,Array.isArray(r.axioms[name])&&r.axioms[name].every(a=>["propext","Quot.sound","Classical.choice"].includes(a))&&eq(r.axioms[name],d.axioms[name]));
+ck("builder-audit-pass",r.passed===true&&r.axiom_audit_passed===true);
+ck("compiler-exit0",r.steps.length===2&&r.steps[0].name==="compile"&&r.steps[0].exit_code===0&&r.steps[0].command[0]==="/dev/shm/p196-native-runtime36/lean4/bin/lean"&&r.steps[0].command[1]==="-j1");
+ck("official-checker-exit0",r.steps[1].name==="official_kernel_replay"&&r.steps[1].exit_code===0&&eq(r.steps[1].command,["/dev/shm/p196-native-runtime36/checker/.lake/build/bin/lean4checker",p.module]));
+ck("exact-official-tools",r.lean_sha256==="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"&&r.checker_sha256==="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9");
+ck("same-object",r.olean_sha256===d.object_sha256&&d.object_sha256==="ebbfd8c3604ec173a67e2cb04febb2087727525c10fc60d8eb5b0f12d68c6ef5"&&d.object_bytes===1849640&&r.steps[0].command[3]===d.object_path&&r.steps[0].command[4]===r.source);
+ck("same-original-job",d.new_job.GITHUB_RUN_ID==="52137135251"&&d.new_job.GITHUB_RUN_ATTEMPT==="1"&&d.new_job.GITHUB_SHA===x.run.head_sha&&d.new_job.GITHUB_REF_NAME==="ci/ffba-middle-fifteen-native648-20261223");
+ck("all-inputs-tools-prefix-unchanged",d.accepted_inputs_sources_tools_predecessors_unchanged===true&&s.all346_and46_sources_tools_and_verified_prefix_unchanged===true&&s.all346_provider_pairs_runtime_zip_and_receipts_unchanged===true&&eq(s.tools_before,s.tools_after));
+ck("no-auto-append-or-retry",s.automatic_catalog_append===false&&d.automatic_retry===false&&s.active_target.automatic_retry===false);
+ck("failed-second-excluded",s.active_target.module===f.module&&s.active_target.source_sha256===f.source_sha256&&s.active_target.original_builder_result.passed===false&&s.active_target.original_builder_result.steps.length===1&&s.active_target.original_builder_result.steps[0].exit_code===1);
+ck("same-original-success-echo",x.echo.module===p.module&&x.echo.passed===true&&eq(Object.keys(x.echo.axioms).sort(),Object.keys(d.axioms).sort()));
+ck("provider-success-no-replay",x.provider.status==="PASS_BYTE_COPY_ORIGINAL647_SELECTED346_AND_RUNTIME_ONLY"&&x.provider.copied_pairs===346&&x.provider.compiler_calls===0&&x.provider.checker_calls===0&&x.provider.accepted_replays===0&&x.provider.original_log_reads===0);
+ck("runtime-restored-no-tool-execution",x.runtime.status==="PASS_EXISTING_RUNTIME_RESTORED_WITHOUT_TOOL_EXECUTION"&&x.runtime.compiler_calls===0&&x.runtime.checker_calls===0&&x.runtime.download_attempts===0);
+ck("retained-exact-artifact",x.artifact.id===17987247822&&x.artifact.workflow_run.head_sha===x.run.head_sha&&x.artifact.workflow_run.id===52137135251&&x.artifact.size_in_bytes===1212935364&&x.artifact.digest==="sha256:fd931ac26b46506993aedfd66006e9d9be659038b06a21d927ef66b6bcd1a3eb");
+return{schema:"p196-root-original648-intake/v1",status:rows.every(z=>z.pass)?"PASS_ONE_NEW_COMPILED_KERNEL_CHECKED_PREFIX":"FAIL_INTAKE",checks:rows.length,passed:rows.filter(z=>z.pass).length,failed:rows.filter(z=>!z.pass).length,rows,previous_accepted:679,admitted_ordinal:680,admitted_tuple:{imports:p.direct_imports,module:p.module,object_sha256:d.object_sha256,source_sha256:p.source_sha256},source_actual:p.source_git_blob,object_bytes:d.object_bytes,original:x.originalActual,run:52137135251,job:161217276358,candidate:x.run.head_sha,failed_module:f.module,unattempted_targets:44,whole_batch_success:false,original_endpoint:"CLOSED_AFTER_ONE_ACQUISITION",artifact:x.artifact,limits:"The saved terminal console contains complete successful-target receipt data and the strict verifier result. Exact source/object bytes remain in the retained artifact. No accepted proof was rebuilt or independently replayed by Root intake."};
+}
