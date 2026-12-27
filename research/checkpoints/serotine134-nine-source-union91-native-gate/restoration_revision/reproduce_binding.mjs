@@ -1,0 +1,11 @@
+import { readFileSync } from "node:fs";
+const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
+const utility=read("evidence_utils.js");
+const U=Function(utility+";return makeEvidenceUtilities();")();
+const G=Function(utility+";return defsGitBlob;")();
+const H=text=>{const b=U.utf8encode(text);return{bytes:b.length,sha256:U.sha256(b),git_blob:G(b,U)};};
+const I=JSON.parse(read("BINDING_INPUTS.json"));
+const built=Function("I","H",read("bind_core.js")+";return bindRepairCore(I,H);")(I,H);
+for(const[path,body]of Object.entries(built.files))if(read("../"+path)!==body)throw Error("Generated binding file differs: "+path);
+console.log(JSON.stringify(built.result,null,2));
+if(built.result.checks_failed!==0)throw Error("Binding checks failed");
