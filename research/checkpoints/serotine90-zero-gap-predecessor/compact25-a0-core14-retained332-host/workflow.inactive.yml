@@ -1,0 +1,102 @@
+name: Compile A0 core full7 and full7 from compact332 R95
+on:
+  push:
+    branches:
+      - research/serotine90-zero-gap-predecessor-20261224
+    paths:
+      - .github/workflows/serotine90-a0-core14-retained332.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: a0-core14-retained332
+  cancel-in-progress: false
+jobs:
+  a0_core14_r95:
+    name: A0 core one module two full7 endpoints
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      LC_ALL: C
+    steps:
+      - name: Checkout exact isolated sources
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/
+            /research/checkpoints/serotine90-zero-gap-predecessor/compact25-a0-core14-native-component/
+            /research/checkpoints/serotine90-zero-gap-predecessor/compact25-a0-core14-retained332-host/
+      - name: Verify immutable component and host before any intake
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/compact25-a0-core14-retained332-host/a0_host.py)" = "e6d72d14f956efd8015f396997c2912d75c168b6"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/compact25-a0-core14-retained332-host/host-spec.json)" = "2180cc2a30ff72b2b15c7befb0d07aa02df4fcc2"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/compact25-a0-core14-retained332-host/compact_companion.py)" = "fc7aaddaa8020483fa07cc8362042a7c830ed0a3"
+          python research/checkpoints/serotine90-zero-gap-predecessor/compact25-a0-core14-retained332-host/a0_host.py preflight
+      - name: Authenticate compact332 and execute only A0 core14
+        id: native
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python research/checkpoints/serotine90-zero-gap-predecessor/compact25-a0-core14-retained332-host/a0_host.py run
+      - name: Preserve exact current332 history and all A0 originals
+        id: collect
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python research/checkpoints/serotine90-zero-gap-predecessor/compact25-a0-core14-retained332-host/a0_host.py collect
+      - name: Upload complete primary custody
+        id: primary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a0-core14-retained332-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-a0-core14-retained332-evidence
+            ${{ runner.temp }}/p196-original18-standalone
+            ${{ runner.temp }}/p196-a0-core14-compact25-input
+          include-hidden-files: true
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Select bounded companion after the complete primary upload
+        id: compact
+        if: ${{ always() && steps.primary.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: bash
+        env:
+          PRIMARY_UPLOAD_OUTCOME: ${{ steps.primary.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.primary.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.primary.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/compact25-a0-core14-retained332-host/compact_companion.py)" = "fc7aaddaa8020483fa07cc8362042a7c830ed0a3"
+          ulimit -v 8388608
+          python research/checkpoints/serotine90-zero-gap-predecessor/compact25-a0-core14-retained332-host/compact_companion.py
+      - name: Upload bounded nonrecursive compact companion
+        if: ${{ always() && steps.primary.outcome == 'success' && steps.compact.outputs.selected == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/upload-artifact@v4
+        with:
+          name: a0-core14-compact332-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.compact.outputs.paths }}
+          include-hidden-files: true
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
