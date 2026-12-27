@@ -1,0 +1,10 @@
+import {readFileSync} from "node:fs";
+const read=n=>readFileSync(new URL(n,import.meta.url),"utf8");
+const D=Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=Function("D",read("hash_text.js")+"\nreturn hashText;")(D);
+const M=JSON.parse(read("INPUT_MANIFEST.json"));
+const raw=M.parts.map(p=>{const s=read(p.path);if(JSON.stringify(H(s))!==JSON.stringify({bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}))throw Error("Part pin "+p.path);return s}).join("");
+if(JSON.stringify(H(raw))!==JSON.stringify(M.input_pin))throw Error("Complete input pin");
+const result=Function(read("check_restoration.js")+"\nreturn checkRestoration;")()(JSON.parse(raw),H);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("AUTHOR_CHECKS.json"))))throw Error("Saved result differs");
+console.log(JSON.stringify(result));
