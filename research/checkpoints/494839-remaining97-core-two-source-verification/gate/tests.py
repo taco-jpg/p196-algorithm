@@ -1418,6 +1418,8 @@ class ControllerTests(unittest.TestCase):
                 "prior_official": copy.deepcopy(old["prior_official"]),
                 "official_success_authentication_basis": copy.deepcopy(old["official_success_authentication_basis"]),
                 "limits": copy.deepcopy(old["limits"]), "imports": copy.deepcopy(old["imports"])}
+            manifest["foundation_bundle"]["selected"].extend(
+                {"module": "P196.Synthetic.Foundation%02d" % i} for i in range(23, 37))
             if change == "manifest-prior":
                 manifest["prior_late_verification"]["original_run"]["run_id"] = 404
             if change == "manifest-pin":
@@ -1441,20 +1443,21 @@ class ControllerTests(unittest.TestCase):
                 "metadata-pin-corruption", "metadata-duplicate-json", "subject-overlap")
             return manifest, row, prior, bindings, raw, subjects, changes
 
-        def invoke(values, label, error=None, omit=None):
+        def invoke(values, label, error=None, omit=None, historical_forward=None):
             manifest, row, prior, bindings, raw, subjects, _ = values
             gate, output = self.root / ("late-gate-" + label), self.root / ("late-output-" + label)
             gate.mkdir(parents=True)
             for name in names:
                 if name != omit:
                     (gate / name).write_bytes(raw[name])
-            before = copy.deepcopy((manifest, row, prior, bindings, subjects))
+            before = copy.deepcopy((manifest, row, prior, bindings, subjects, historical_forward))
             denied = AssertionError("synthetic Late metadata must not acquire, decode, install, or execute")
             with (
                 mock.patch.multiple(C, LATE_METADATA_BINDINGS=bindings,
                                     LATE_ORIGINAL_VERIFICATION=prior,
                                     LATE_ORIGINAL_ROW=row, SUBJECTS=subjects,
-                                    HISTORICAL_FORWARD_ROW=manifest["original_objects"][0]),
+                                    HISTORICAL_FORWARD_ROW=(manifest["original_objects"][0]
+                                        if historical_forward is None else historical_forward)),
                 mock.patch.object(C, "git_blob", side_effect=denied) as fetch_blob,
                 mock.patch.object(C, "api_json", side_effect=denied) as fetch_api,
                 mock.patch.object(C.urllib.request, "urlopen", side_effect=denied) as urlopen,
@@ -1480,7 +1483,7 @@ class ControllerTests(unittest.TestCase):
                                   toolchain, decode, bounded_gzip, decompress, tar_open, zip_open,
                                   install, restore):
                     operation.assert_not_called()
-            self.assertEqual((manifest, row, prior, bindings, subjects), before)
+            self.assertEqual((manifest, row, prior, bindings, subjects, historical_forward), before)
             receipt_path = output / "LATE_ORIGINAL_AUTHENTICATION.json"
             if error is None:
                 self.assertEqual(C.strict_json(receipt_path.read_bytes()), receipt)
@@ -1524,6 +1527,81 @@ class ControllerTests(unittest.TestCase):
                 invoke(bad, "file-pin-" + str(number), RuntimeError)
             with self.subTest(late_required_file=name):
                 invoke(prepared(), "file-missing-" + str(number), FileNotFoundError, name)
+
+        # Exercise the actual staged old23 -> current37 boundary with all external
+        # acquisition, process, decode and installation entry points denied by invoke.
+        staged_raw = {}
+        for name in names:
+            data = (HERE / name).read_bytes()
+            C.verify_bytes(data, C.LATE_METADATA_BINDINGS[name], "fixture exact staged Late " + name)
+            staged_raw[name] = data
+        staged_old = C.strict_json(staged_raw["LATE_SOURCE_RESTORATION.json"])
+        old_foundations = staged_old["foundation_bundle"]["selected"]
+        current_foundations = actual_manifest["foundation_bundle"]["selected"]
+        self.assertEqual(len(old_foundations), 23)
+        self.assertEqual(len({item["module"] for item in old_foundations}), 23)
+        self.assertEqual(len(current_foundations), 37)
+        self.assertEqual(len({item["module"] for item in current_foundations}), 37)
+        self.assertEqual(
+            {key: value for key, value in staged_old["foundation_bundle"].items() if key != "selected"},
+            {key: value for key, value in actual_manifest["foundation_bundle"].items() if key != "selected"})
+        for item in old_foundations:
+            self.assertIn(item, current_foundations)
+        self.assertEqual(staged_old["original_objects"], [C.HISTORICAL_FORWARD_ROW])
+
+        def staged_values():
+            return (copy.deepcopy(actual_manifest), copy.deepcopy(C.LATE_ORIGINAL_ROW),
+                    copy.deepcopy(C.LATE_ORIGINAL_VERIFICATION),
+                    copy.deepcopy(C.LATE_METADATA_BINDINGS), dict(staged_raw), C.SUBJECTS, ())
+
+        staged_receipt = invoke(staged_values(), "actual-valid",
+                                historical_forward=C.HISTORICAL_FORWARD_ROW)
+        self.assertEqual(staged_receipt["source"], C.LATE_ORIGINAL_ROW["source"])
+        self.assertEqual(staged_receipt["object"], C.LATE_ORIGINAL_ROW["object"])
+        self.assertEqual(staged_receipt["transport"], C.LATE_ORIGINAL_ROW["transport"])
+        self.assertEqual(staged_receipt["original_execution"], C.LATE_ORIGINAL_ROW["original_execution"])
+        self.assertEqual(staged_receipt["printed_axioms"], C.LATE_ORIGINAL_ROW["printed_axioms"])
+        self.assertEqual(staged_receipt["metadata_bindings"], C.LATE_METADATA_BINDINGS)
+        self.assertEqual(staged_receipt["raw_decode_and_identity_verification"], "REQUIRED_BEFORE_INSTALL")
+        self.assertEqual(staged_receipt["inherited_forward_qualification"], "QUALIFIED_LOCAL_DIAGNOSTIC_ONLY")
+        self.assertEqual(staged_receipt["old_source_compiles"], 0)
+        self.assertEqual(staged_receipt["old_proof_replays"], 0)
+        self.assertIs(staged_receipt["canonical_acceptance"], False)
+        self.assertIs(staged_receipt["ledger_adoption"], False)
+
+        foundation_changes = (
+            "missing-historical-row", "duplicate-historical-row",
+            "changed-historical-source", "changed-historical-object",
+            "changed-historical-path", "changed-historical-qualification",
+            "current-count-short", "current-count-long", "changed-bundle-metadata")
+        for number, change in enumerate(foundation_changes):
+            bad = staged_values()
+            selected = bad[0]["foundation_bundle"]["selected"]
+            position = next(i for i, item in enumerate(selected)
+                            if item["module"] == old_foundations[0]["module"])
+            if change == "missing-historical-row":
+                selected[position]["module"] = "P196.Synthetic.MissingHistoricalReplacement"
+            elif change == "duplicate-historical-row":
+                selected[position] = copy.deepcopy(old_foundations[1])
+            elif change == "changed-historical-source":
+                selected[position]["source_sha256"] = "0"*64
+            elif change == "changed-historical-object":
+                selected[position]["object"]["bytes"] += 1
+            elif change == "changed-historical-path":
+                selected[position]["inner_path"] += ".changed"
+            elif change == "changed-historical-qualification":
+                selected[position]["qualification"] = "SYNTHETIC_CHANGED_QUALIFICATION"
+            elif change == "current-count-short":
+                selected.pop()
+            elif change == "current-count-long":
+                extra = copy.deepcopy(selected[-1])
+                extra["module"] = "P196.Synthetic.ExtraFoundation"
+                selected.append(extra)
+            else:
+                bad[0]["foundation_bundle"]["synthetic_changed_metadata"] = True
+            with self.subTest(late_historical_foundation_rejection=change):
+                invoke(bad, "actual-rejected-" + str(number), RuntimeError,
+                       historical_forward=C.HISTORICAL_FORWARD_ROW)
 
     def test_37_exact_five_recent_originals_and_forward_provenance(self):
         actual_manifest = C.strict_json((HERE / "RESTORATION.json").read_bytes())

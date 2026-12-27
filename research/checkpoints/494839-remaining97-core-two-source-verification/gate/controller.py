@@ -4535,7 +4535,14 @@ def authenticate_late_original(manifest, gate, output):
                                     "retries": 0, "new_raw_decodes": 0},
             "original acquisition history and pending raw verification")
     require(old["schema"] == "p196-late-prefix-transport-original-import-restoration-v1" and
-            old["foundation_bundle"] == manifest["foundation_bundle"] and
+            {key: value for key, value in old["foundation_bundle"].items() if key != "selected"} ==
+            {key: value for key, value in manifest["foundation_bundle"].items() if key != "selected"} and
+            len(old["foundation_bundle"]["selected"]) == 23 and
+            len({row["module"] for row in old["foundation_bundle"]["selected"]}) == 23 and
+            len(manifest["foundation_bundle"]["selected"]) == 37 and
+            len({row["module"] for row in manifest["foundation_bundle"]["selected"]}) == 37 and
+            all(row in manifest["foundation_bundle"]["selected"]
+                for row in old["foundation_bundle"]["selected"]) and
             old["original_objects"] == [HISTORICAL_FORWARD_ROW] and
             old["qualified_forward_original"] == manifest["qualified_forward_original"] and
             old["prior_official"] == manifest["prior_official"] and
