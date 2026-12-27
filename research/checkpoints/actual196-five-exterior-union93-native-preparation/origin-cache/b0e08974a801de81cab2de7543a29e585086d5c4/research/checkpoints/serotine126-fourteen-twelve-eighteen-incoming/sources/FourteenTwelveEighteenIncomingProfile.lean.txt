@@ -1,0 +1,153 @@
+import P196.Foundations.LychrelDigitSums
+import P196.Direct196Overflow.ZeroGapASecondActual
+
+/-!
+All-times necessary incoming profile for the actual canonical prefix [14,12,18].
+The actual clock and width bounds are derived from the supplied canonical row.
+The SAME nongrowing predecessor has prefix [7,6,9] and four zero carry cuts
+at each end. Three accepted private declarations are copied literally.
+This source asserts neither occurrence nor a global orbit obstruction.
+-/
+
+namespace P196.Actual196NongrowthAdjacency.FourteenTwelveEighteenIncomingProfile
+
+open DecimalDigits FoldedDecimal Lychrel196
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option linter.unusedVariables true
+
+private def NgCell (x lo hi y a b : Nat) : Prop :=
+  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧
+  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧
+  y + 10 * (a + hi) = 2 * x + lo + b
+
+private theorem ng_cell
+    (p : Nat → Nat) (L i lo hi y : Nat)
+    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)
+    (hl : carry p i = lo) (hh : carry p (L-i) = hi)
+    (hy : nextColumns p L i = y) :
+    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by
+  have hind : L-1-i = L-(i+1) := by omega
+  have ht := folded_carry_transition p L i hfit ha.2.2.2.1
+  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng
+  refine ⟨ha.2.2.1 i hfit,
+    carry_bounded p L ha.2.2.1 (i+1) (by omega),
+    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩
+  · simpa only [hl] using ht.1
+  · simpa only [hind, hh] using ht.2
+  · simpa only [hind, hl, hh, hy] using he
+
+private theorem ng_zero_zero
+    (x y a b : Nat) (hn : NgCell x 0 0 y a b) :
+    x = y/2 ∧ a = 0 ∧ b = y%2 := by
+  rcases hn with ⟨_hx,_ha,_hb,_hl,_hu,_he⟩
+  refine ⟨?_,?_,?_⟩ <;> omega
+
+theorem actual196_fourteen_twelve_eighteen_incoming_profile
+    (k W : Nat) (d : Nat → Nat)
+    (hcanon : Canonical (orbit 196 k) d W)
+    (h0 : columnSum d W 0 = 14)
+    (h1 : columnSum d W 1 = 12)
+    (h2 : columnSum d W 2 = 18) :
+    6 ≤ W ∧ 5 ≤ k ∧
+    ∃ (r : Nat → Nat) (L : Nat),
+      L = W ∧
+      Canonical (orbit 196 (k - 1)) r L ∧
+      Admissible L (columnSum r L) ∧
+      nextWidth (columnSum r L) L = W ∧
+      (∀ i, i < W →
+        nextColumns (columnSum r L) L i = columnSum d W i) ∧
+      carry (columnSum r L) L = 0 ∧
+      columnSum r L 0 = 7 ∧
+      columnSum r L 1 = 6 ∧
+      columnSum r L 2 = 9 ∧
+      carry (columnSum r L) 0 = 0 ∧
+      carry (columnSum r L) 1 = 0 ∧
+      carry (columnSum r L) 2 = 0 ∧
+      carry (columnSum r L) 3 = 0 ∧
+      carry (columnSum r L) (L - 1) = 0 ∧
+      carry (columnSum r L) (L - 2) = 0 ∧
+      carry (columnSum r L) (L - 3) = 0 := by
+  obtain ⟨e, V, hcanE, hlo, hhi⟩ :=
+    DecimalWidthGrowth.numeric196_width_bounds k
+  have hVW : V = W :=
+    (DecimalQuantitativeMass.decimalLength_of_canonical
+      (orbit 196 k) e V hcanE).symm.trans
+    (DecimalQuantitativeMass.decimalLength_of_canonical
+      (orbit 196 k) d W hcanon)
+  have hloW : k + 11 ≤ 4 * W := by
+    simpa only [hVW] using hlo
+  have hhiW : 2 * W ≤ k + 7 := by
+    simpa only [hVW] using hhi
+  have hW3 : 3 ≤ W := by omega
+  have hW5 : 5 ≤ W := by
+    by_cases hw3 : W = 3
+    · have hs := columnSum_symmetric d W 0 (by omega)
+      have hs02 : columnSum d W 0 = columnSum d W 2 := by
+        simpa only [hw3] using hs
+      omega
+    by_cases hw4 : W = 4
+    · have hs := columnSum_symmetric d W 1 (by omega)
+      have hs12 : columnSum d W 1 = columnSum d W 2 := by
+        simpa only [hw4] using hs
+      omega
+    omega
+  have hk : 0 < k := by omega
+  obtain ⟨r, L, hcanR, hwidth, hcolumns⟩ :=
+    Direct196Overflow.ZeroGapASecondActual.previous_columns
+      k W d hk hcanon
+  let p : Nat → Nat := columnSum r L
+  have ha : Admissible L p :=
+    NormalizationBridge.canonical_admissible
+      (orbit 196 (k - 1)) r L hcanR
+  have hwidthP : nextWidth p L = W := hwidth
+  have hstep : nextWidth p L ≤ L + 1 := by
+    unfold nextWidth
+    split <;> omega
+  have hL : 4 ≤ L := by omega
+  have he0 : nextColumns p L 0 = 14 :=
+    (hcolumns 0 (by omega)).trans h0
+  have he1 : nextColumns p L 1 = 12 :=
+    (hcolumns 1 (by omega)).trans h1
+  have he2 : nextColumns p L 2 = 18 :=
+    (hcolumns 2 (by omega)).trans h2
+  have hcarry : carry p L ≤ 1 :=
+    carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  have hcases : carry p L = 0 ∨ carry p L = 1 := by omega
+  rcases hcases with hng | hg
+  · have hLW : L = W := by
+      simpa [nextWidth, hng] using hwidthP
+    have hn0 : p 0 = 7 ∧ carry p 1 = 0 ∧ carry p (L - 1) = 0 :=
+      ng_zero_zero (p 0) 14 (carry p 1) (carry p (L - 1))
+        (ng_cell p L 0 0 0 14 ha (by omega) hng rfl
+          (by simpa only [Nat.sub_zero] using hng) he0)
+    have hn1 : p 1 = 6 ∧ carry p 2 = 0 ∧ carry p (L - 2) = 0 :=
+      ng_zero_zero (p 1) 12 (carry p 2) (carry p (L - 2))
+        (ng_cell p L 1 0 0 12 ha (by omega) hng hn0.2.1 hn0.2.2 he1)
+    have hn2 : p 2 = 9 ∧ carry p 3 = 0 ∧ carry p (L - 3) = 0 :=
+      ng_zero_zero (p 2) 18 (carry p 3) (carry p (L - 3))
+        (ng_cell p L 2 0 0 18 ha (by omega) hng hn1.2.1 hn1.2.2 he2)
+    have hW6 : 6 ≤ W := by
+      by_cases hw5 : W = 5
+      · have hind : L - 1 - 2 = 2 := by omega
+        have hcenter : p 2 = r 2 + r 2 := by
+          change r 2 + r (L - 1 - 2) = r 2 + r 2
+          rw [hind]
+        omega
+      omega
+    have hk5 : 5 ≤ k := by omega
+    exact ⟨hW6, hk5, r, L, hLW, hcanR, ha, hwidthP, hcolumns,
+      hng, hn0.1, hn1.1, hn2.1, rfl,
+      hn0.2.1, hn1.2.1, hn2.2.1, hn0.2.2, hn1.2.2, hn2.2.2⟩
+  · have he := folded_emission_overflow p L 0 (by omega) hg
+    have he' :
+        nextColumns p L 0 = (p 0 + carry p 0) % 10 + 1 := by
+      simpa only [Nat.sub_zero, extended, Nat.lt_irrefl, if_false, hg] using he
+    have hmod : (p 0 + carry p 0) % 10 < 10 :=
+      Nat.mod_lt _ (by omega)
+    omega
+
+#print axioms P196.Actual196NongrowthAdjacency.FourteenTwelveEighteenIncomingProfile.actual196_fourteen_twelve_eighteen_incoming_profile
+
+end P196.Actual196NongrowthAdjacency.FourteenTwelveEighteenIncomingProfile
