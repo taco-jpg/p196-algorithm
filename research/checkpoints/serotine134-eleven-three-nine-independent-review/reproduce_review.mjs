@@ -1,0 +1,15 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const dir=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(dir,n),"utf8");
+const D=Function(read("DIGESTS.js")+";return makeStreamingDigests();")();
+const H=Function("D",read("HASH_TEXT.js")+";return hashText;")(D);
+const P=Function(read("LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")();
+const I=JSON.parse(read("REVIEW_INPUTS.json")),R=JSON.parse(read("COMBINED_REVIEW.json"));
+const a=Function(read("verify_source_review.js")+";return reviewElevenThreeNine;")()(I,H,P);
+const b=Function(read("verify_report_contract.js")+";return checkReviewReport;")()(R,I,H,P);
+if(JSON.stringify(a)!==JSON.stringify(JSON.parse(read("REVIEW_CHECKS.json"))))throw Error("Static review reproduction mismatch");
+if(JSON.stringify(b)!==JSON.stringify(JSON.parse(read("REPORT_CONTRACT_CHECKS.json"))))throw Error("Report contract reproduction mismatch");
+if(a.checks_failed||b.checks_failed)throw Error("Review contains a blocker");
+console.log(JSON.stringify({source_checks:a.checks_passed,report_contract_checks:b.checks_passed,failed:0,native:false,scalar_diagnostics:0,accepted_proof_execution:0}));

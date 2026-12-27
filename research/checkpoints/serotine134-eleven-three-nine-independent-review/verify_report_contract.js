@@ -1,0 +1,52 @@
+function checkReviewReport(R,I,H,P){
+ const checks=[],ck=(name,ok)=>checks.push({name,pass:!!ok}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const d=P.declarations(I.source.content).filter(x=>!x.private),a=P.auditExamples(I.audit.content);
+ const e=R.module+"."+d[0].name,raw=d[0].raw_type,args=P.explicitArguments(raw);
+ ck("standard schema",R.schema==="p196-independent-source-api-review-v1");
+ ck("source pass/native pending status",R.status==="SOURCE_API_PASS_NATIVE_PENDING");
+ ck("exact reviewed source commit",R.reviewed_commit===I.reviewed_commit);
+ ck("exact reviewed author binding",R.reviewed_author_documents===I.author_binding);
+ ck("exact reviewed final",R.reviewed_author_final===I.author_final);
+ ck("exact module",R.module==="P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile");
+ ck("full1 endpoint list",eq(R.endpoints,[e]));
+ ck("one complete imported type",R.explicit_imported_types===1);
+ ck("source complete",R.source_read_completely===true);
+ ck("audit complete",R.audit_read_completely===true);
+ for(const k of ["source","audit"]){
+  const p=H(I[k].content);
+  ck(k+" origin commit",R[k].commit===I.reviewed_commit);
+  ck(k+" exact path",R[k].path===I[k].path);
+  ck(k+" byte count",R[k].bytes===p.bytes);
+  ck(k+" SHA256",R[k].sha256===p.sha256);
+  ck(k+" both Git aliases",R[k].git_blob===p.git_blob&&R[k].git_blob_sha1===p.git_blob);
+ }
+ ck("full raw source map",eq(R.raw_public_types,{[e]:raw}));
+ ck("full raw audit map",eq(R.raw_expanded_types,{[e]:a[0].raw_type}));
+ ck("full trimmed source map",eq(R.full_public_types,{[e]:raw.trim()}));
+ ck("full trimmed audit map",eq(R.full_expanded_types,{[e]:a[0].raw_type.trim()}));
+ ck("literal raw audit declaration",R.raw_public_and_audit_byte_identical===true&&raw===a[0].raw_type);
+ ck("literal expanded audit declaration",R.full_expanded_audit_matches_public_type_byte_for_byte===true&&raw.trim()===a[0].raw_type.trim());
+ ck("exact argument map",eq(R.argument_order,{[e]:args}));
+ ck("full9 argument count",eq(R.explicit_argument_counts,{[e]:9})&&args.length===9);
+ ck("only Foundation import",eq(R.direct_imports,["P196.Foundations.LychrelDigitSums"]));
+ ck("native acceptance false",R.native_acceptance===false);
+ ck("Lean parsing not claimed",R.lean_parse_verified===false);
+ ck("native observed axioms remain null",R.observed_native_axioms===null);
+ ck("only permitted expected axioms",eq([...R.expected_allowed_axioms].sort(),["propext","Classical.choice","Quot.sound"].sort()));
+ ck("no blocker or candidate edit requested",R.blockers.length===0&&R.source_corrections_requested.length===0);
+ ck("static check counts exact",R.checks_passed===R.checks.filter(x=>x.pass).length&&R.checks_failed===0&&R.checks.every(x=>x.pass));
+ ck("fifteen manual findings explicit",R.findings.length===15&&R.findings.every(x=>x.status==="PASS"));
+ ck("current source authorship independent",R.independence.authored_current_source===false&&R.source_author==="R126 / earlier_witness_source");
+ ck("historical donor authorship disclosed",R.independence.reviewer_historical_eleven_six_eight_donor_authorship===true);
+ ck("shared derivation disclosed",R.independence.root_preliminary_derivation_disclosed===true&&R.independence.independent_discovery_claim===false);
+ ck("eight exact literal donors",R.donor_declarations.length===8&&R.donor_declarations.every(x=>x.literal_current_donor_and_author_body_exact));
+ ck("three actual accepted donor sources",R.accepted_donors.length===3&&R.accepted_donors.every(x=>x.current_status==="STANDALONE_ACCEPTED_MODULE"));
+ ck("later main native receipt exact",R.donor_status_update.later_immutable_receipt.commit==="eefe07e6ab34c097d440bbf875cad86a4a5f7ec1"&&R.donor_status_update.original_parser_passed===327&&R.donor_status_update.original_parser_failed===0);
+ ck("historical author status preserved",R.donor_status_update.author_packet_not_modified===true&&R.donor_status_update.historical_author_pending_donor==="ng_one_one");
+ ck("no custody promotion",R.donor_status_update.portable_object_custody_claim===false);
+ ck("source remains necessary profile",R.mathematical_outcome.occurrence_claim===false&&R.mathematical_outcome.global_obstruction_claim===false);
+ ck("all SAME fields retained",R.mathematical_outcome.complete_predecessor_field_count===8&&R.mathematical_outcome.predecessor_time==="k-1");
+ ck("all operation counters zero",Object.values(R.operation_counts).every(x=>x===0));
+ ck("P196 undecided",R.original196_status==="UNDECIDED");
+ return {schema:"p196-source-review-report-contract-checks-v1",checks,checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,blockers:checks.filter(x=>!x.pass)};
+}
