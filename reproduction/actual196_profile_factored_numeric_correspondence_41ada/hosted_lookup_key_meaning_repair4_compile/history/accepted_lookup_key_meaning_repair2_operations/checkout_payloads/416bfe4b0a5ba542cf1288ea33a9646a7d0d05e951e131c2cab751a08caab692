@@ -1,0 +1,124 @@
+import P196.FoldedDFAMonitor.AnchoredReachableOrder.Construction
+import P196.FoldedDFAMonitor.AnchoredReachableOrder.AnchorsReachable
+
+/-! Complete original-invariant transport for anchored reachable ordering.
+Only reachable source rows occur in the ordering predicate. Every original
+Word, optional center, and state of the total DFA is retained. -/
+namespace Agent104.DFASafety.AnchoredReachableOrder
+open Agent107.FoldedDFA Agent107.FoldedTransducer
+open DFARelabeling AnchoredSuccessorOrder TwentyOneStateLowerBound
+open FinitePrefixCertificate
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 8000000
+
+/-- For already labelled original invariants the full permutation fixes
+every anchor, including comparisons from arbitrary non-anchor prefixes. -/
+theorem exists_pinned_reachable_order {N : Nat} (M : DFA N)
+    (hN : 20 ≤ N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7], some 18⟩) (hl : NativeAnchorLabelsN M) :
+    ∃ u v : Fin N → Fin N, ∃ K : Nat,
+      (∀ q, v (u q) = q) ∧ (∀ q, u (v q) = q) ∧
+      (∀ q, q.val < 20 → u q = q) ∧
+      ReachableNormal (relabel M u v) K ∧
+      Closed (relabel M u v) ∧ Safe (relabel M u v) ∧
+      (relabel M u v).accepts ⟨[7], some 18⟩ ∧
+      NativeAnchorLabelsN (relabel M u v) ∧
+      (∀ w : Word, (relabel M u v).accepts w ↔ M.accepts w) ∧
+      (∀ xs : List Nat, ∀ q : Fin N, q.val < 20 →
+        ((relabel M u v).run (relabel M u v).start xs = q ↔
+          M.run M.start xs = q) ∧
+        ((relabel M u v).run (relabel M u v).start xs ≠ q ↔
+          M.run M.start xs ≠ q)) := by
+  have hA : AnchorsReachable M := by
+    intro q hq
+    exact native_anchor_labels_reachable M hl q hq
+  obtain ⟨u, v, K, hi, hj, hf, hn⟩ :=
+    exists_reachable_order_permutation M hN hA
+  have hstart : u M.start = M.start := hf M.start (by change 0 < 20; decide)
+  have hlang := accepts_relabel M u v hi hstart
+  refine ⟨u, v, K, hi, hj, hf, hn,
+    closed_relabel M u v hi hstart hc, safe_relabel M u v hi hstart hs,
+    (hlang _).2 hseed, ?_, hlang, ?_⟩
+  · intro i
+    have hb : (anchor M i).val < 20 := by
+      rw [hl i]
+      have hi' := i.isLt
+      unfold nativeLabelValue
+      split
+      · omega
+      · split <;> omega
+    have he := pinned_prefix_run M u v hi hf
+      (TwentyStateLowerBound.certificate.«prefix» i) hb
+    change (anchor (relabel M u v) i).val = nativeLabelValue i.val
+    have he' : anchor (relabel M u v) i = anchor M i := he
+    rw [he']
+    exact hl i
+  · intro xs q hq
+    exact ⟨pinned_prefix_eq_iff M u v hi hf xs q hq,
+      pinned_prefix_ne_iff M u v hi hf xs q hq⟩
+
+/-- No label assumption is added to original Closed/Safe/seed existence.
+The accepted anchor normal form precedes the new anchored permutation. -/
+theorem exists_original_reachable_normal_form {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M) (hseed : M.accepts ⟨[7], some 18⟩) :
+    ∃ R : DFA N, ∃ K : Nat,
+      Closed R ∧ Safe R ∧ R.accepts ⟨[7], some 18⟩ ∧
+      NativeAnchorLabelsN R ∧ ReachableNormal R K ∧
+      (∀ w : Word, R.accepts w ↔ M.accepts w) := by
+  have hN : 20 ≤ N := fin_injective_le 20 N (anchor M)
+    (anchors_injective M hc hs hseed)
+  obtain ⟨S, hsc, hss, hseedS, hlS, hlangS⟩ :=
+    exists_native_anchor_normal_formN M hc hs hseed
+  obtain ⟨u, v, K, _, _, _, hn, hrc, hrs, hseedR, hlR, hlangR, _⟩ :=
+    exists_pinned_reachable_order S hN hsc hss hseedS hlS
+  exact ⟨relabel S u v, K, hrc, hrs, hseedR, hlR, hn,
+    fun w => (hlangR w).trans (hlangS w)⟩
+
+theorem reachable_native_existence_iff {N : Nat} :
+    (∃ M : DFA N, Closed M ∧ Safe M ∧ M.accepts ⟨[7], some 18⟩) ↔
+    (∃ M : DFA N, ∃ K : Nat, Closed M ∧ Safe M ∧
+      M.accepts ⟨[7], some 18⟩ ∧ NativeAnchorLabelsN M ∧
+      ReachableNormal M K) := by
+  constructor
+  · rintro ⟨M, hc, hs, hseed⟩
+    obtain ⟨R, K, hrc, hrs, hseedR, hlR, hn, _⟩ :=
+      exists_original_reachable_normal_form M hc hs hseed
+    exact ⟨R, K, hrc, hrs, hseedR, hlR, hn⟩
+  · rintro ⟨M, _, hc, hs, hseed, _, _⟩
+    exact ⟨M, hc, hs, hseed⟩
+
+/-- Direct transition-clause form. Its source is explicitly belowK; there
+is no corresponding demand on an unreachable tail source. -/
+theorem reachable_predecessor_clause {N K : Nat} (M : DFA N)
+    (h : ReachableNormal M K) (s : Fin N) (hs : s.val < K)
+    (a : Fin 19) (q : Fin N) (hq : 20 < q.val) :
+    M.step s a.val ≠ q ∨
+      ∃ t : Fin N, t.val < K ∧ ∃ b : Fin 19,
+        19 * t.val + b.val < 19 * s.val + a.val ∧
+        (M.step t b.val).val + 1 = q.val := by
+  by_cases he : M.step s a.val = q
+  · apply Or.inr
+    let i : Fin (19 * K) := ⟨19 * s.val + a.val, by have ha := a.isLt; omega⟩
+    have hdiv : (19 * s.val + a.val) / 19 = s.val := by have ha := a.isLt; omega
+    have hmod : (19 * s.val + a.val) % 19 = a.val := by have ha := a.isLt; omega
+    have hi : scanBelow M K h.upper i = M.step s a.val := by
+      simp only [scanBelow, i, hdiv, hmod]
+    have hv : 20 < (scanBelow M K h.upper i).val := by rw [hi, he]; exact hq
+    obtain ⟨j, hj, hjv⟩ := h.ordered i hv
+    let t : Fin N := ⟨j.val / 19, by have hb := j.isLt; have hu := h.upper; omega⟩
+    let b : Fin 19 := ⟨j.val % 19, Nat.mod_lt _ (by decide)⟩
+    refine ⟨t, by dsimp [t]; have hb := j.isLt; omega, b, ?_, ?_⟩
+    · change j.val < 19 * s.val + a.val at hj
+      change 19 * (j.val / 19) + j.val % 19 < 19 * s.val + a.val
+      omega
+    · change (scanBelow M K h.upper j).val + 1 = q.val
+      rw [hi, he] at hjv
+      exact hjv
+  · exact Or.inl he
+
+#print axioms exists_pinned_reachable_order
+#print axioms exists_original_reachable_normal_form
+#print axioms reachable_native_existence_iff
+#print axioms reachable_predecessor_clause
+end Agent104.DFASafety.AnchoredReachableOrder

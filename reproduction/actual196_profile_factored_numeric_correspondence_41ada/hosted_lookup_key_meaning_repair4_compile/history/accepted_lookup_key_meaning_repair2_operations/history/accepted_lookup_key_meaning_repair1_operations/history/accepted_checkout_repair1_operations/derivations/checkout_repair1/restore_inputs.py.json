@@ -1,0 +1,77 @@
+{
+  "schema": "p196-exact-source-derivative-v1",
+  "parent_commit": "5a31c7f01bbbb5df806b3be8e27c16ba11abbfff",
+  "parent_path": "reproduction/actual196_profile_factored_numeric_correspondence_41ada/hosted_resource_repair2_compile/restore_inputs.py",
+  "input": {
+    "sha256": "f86e2143d3826431c50d57852057d51b1701a107b1b4ac37bc29e23a6b68cc46",
+    "bytes": 20081,
+    "git_blob": "a5dc3ed038e57f3a81f08ae1f34701d6a95dfecf"
+  },
+  "output": {
+    "git_blob": "408984da0618de4e2991352094c9f1c98a91e376",
+    "sha256": "1ee3ecfaf686f3f81f655e21edb1ab5be001458ff8c65286804873f9bfadc76d",
+    "bytes": 23523
+  },
+  "operations": [
+    {
+      "label": "fresh_restore_root",
+      "from": "profile_factored_numeric_correspondence/resource_repair2_compile",
+      "to": "profile_factored_numeric_correspondence/checkout_repair1_compile",
+      "count": 2
+    },
+    {
+      "label": "requirements_and_checkout_pins",
+      "from": "REQUIREMENTS_SHA = '871e906a133326f2e698cf205dee00470424b8d3d00e90cfffb84437764c8532'\n",
+      "to": "REQUIREMENTS_SHA = '9323558929f817fcf48e38adaf7def2597fcb356ba377894d558c737fdd240eb'\nCHECKOUT_INDEX_SHA = '95ad163db18ac871eff49a76d5cf26f3ea75514ed5a61dfdb48ae6998ccbbebc'\nCHECKOUT_INDEX_BYTES = 231857\nCHECKOUT_TREE = '7b93b97ec44bf4627682f944a4bb0d91f47e4e98'\nORIGINAL_REQUIREMENTS_SHA = '9323558929f817fcf48e38adaf7def2597fcb356ba377894d558c737fdd240eb'\n",
+      "count": 1
+    },
+    {
+      "label": "remove_unused_network_blob_opener",
+      "from": "        self.opener = urllib.request.build_opener(NoRedirect)\n",
+      "to": "        # Same-repository blobs are read only from the exact checkout bundle.\n",
+      "count": 1
+    },
+    {
+      "label": "accepted_local_checkout_methods",
+      "from": "    def blob_response(self, request, bound, row):\n        context = {\n            'role': 'PINNED_GIT_BLOB_GET',\n            'repository': REPOSITORY,\n            'git_blob': row['blob'],\n            'expected_sha256': row['sha256'],\n            'expected_bytes': row['bytes'],\n            'maximum_attempts': 3,\n            'request_timeout_seconds': 60,\n            'attempts': [],\n        }\n        self.last_git_blob_transport = context\n\n        def record(attempt, outcome, error=None, cause=None, http_status=None, retry=False):\n            need(type(http_status) is int and 100 <= http_status <= 599 or http_status is None,\n                 'Nonsecret numeric HTTP status only')\n            event = {\n                'attempt': attempt,\n                'outcome': outcome,\n                'error_class': type(error).__name__ if error is not None else None,\n                'connection_error_class': type(cause).__name__ if cause is not None else None,\n                'http_status': http_status,\n                'will_retry': retry,\n                'backoff_seconds': attempt if retry else 0,\n            }\n            context['attempts'].append(event)\n            need(len(context['attempts']) <= 3, 'At most three transport attempts per Git blob')\n            need(self.blob_transport_trace.is_file() and not self.blob_transport_trace.is_symlink(),\n                 'Regular owned transport trace')\n            entry = {key: value for key, value in context.items() if key != 'attempts'}\n            entry['event'] = event\n            with self.blob_transport_trace.open('a') as stream:\n                json.dump(entry, stream, separators=(',', ':'))\n                stream.write('\\n')\n                stream.flush()\n                os.fsync(stream.fileno())\n\n        for attempt in range(1, 4):\n            try:\n                with self.opener.open(request, timeout=60) as response:\n                    raw = response.read(bound + 1)\n            except urllib.error.HTTPError as error:\n                record(attempt, 'HTTP_ERROR_NOT_RETRIED', error=error, http_status=error.code)\n                raise\n            except Exception as error:\n                cause = error.reason if isinstance(error, urllib.error.URLError) else error\n                connection_failure = isinstance(\n                    cause, (http.client.RemoteDisconnected, ConnectionError, TimeoutError))\n                retry = connection_failure and attempt < 3\n                record(attempt, 'CONNECTION_FAILURE' if connection_failure else 'NONRETRYABLE_ERROR',\n                       error=error, cause=cause, retry=retry)\n                if not retry:\n                    raise\n                time.sleep(attempt)\n            else:\n                record(attempt, 'BOUNDED_RESPONSE_READ')\n                return raw\n        raise RuntimeError('Exhausted bounded Git-blob transport attempts')\n\n    def blob(self, row):\n        need(row.get('repository') == REPOSITORY, 'Exact repository')\n        need(re.fullmatch('[0-9a-f]{40}', row['blob']) is not None, 'Full Git blob identity')\n        need(type(row['bytes']) is int and row['bytes'] >= 0, 'Exact integer size')\n        path = self.cache / ('blob-' + row['sha256'])\n        if path.exists():\n            return checked(path, row['sha256'], row['bytes'])\n        request = urllib.request.Request(\n            'https://api.github.com/repos/' + REPOSITORY + '/git/blobs/' + row['blob'],\n            headers={'Authorization': 'Bearer ' + self.token,\n                     'Accept': 'application/vnd.github+json',\n                     'X-GitHub-Api-Version': '2022-11-28'})\n        bound = 4 * ((row['bytes'] + 2) // 3) + (1 << 20)\n        raw = self.blob_response(request, bound, row)\n        need(len(raw) <= bound, 'Bounded Git response')\n        data = json.loads(raw)\n        need(data['sha'] == row['blob'] and data['size'] == row['bytes'] and data['encoding'] == 'base64',\n             'Exact Git response identity')\n        decoded = base64.b64decode(''.join(data['content'].split()), validate=True)\n        need(len(decoded) == row['bytes'] and hashlib.sha256(decoded).hexdigest() == row['sha256'],\n             'Exact Git payload')\n        with path.open('xb') as stream:\n            stream.write(decoded)\n        return checked(path, row['sha256'], row['bytes'])\n\n",
+      "to": "    def bind_checkout_inputs(self):\n        index_path = checked(self.package / 'checkout_payload_index.json',\n                             CHECKOUT_INDEX_SHA, CHECKOUT_INDEX_BYTES)\n        index = json.loads(index_path.read_bytes())\n        need(index['schema'] == 'p196-profile-factored-numeric-correspondence-checkout-payload-index-v1' and\n             index['repository'] == REPOSITORY and index['relative_directory'] == 'checkout_payloads' and\n             index['git_tree'] == CHECKOUT_TREE and\n             index['origin_requirements']['sha256'] == ORIGINAL_REQUIREMENTS_SHA,\n             'Exact original checkout payload index')\n        need(type(index['entries']) is list and len(index['entries']) == 1289,\n             'Exact bounded checkout entry list')\n        expected = {}\n\n        def include(row):\n            need(row.get('repository') == REPOSITORY and\n                 re.fullmatch('[0-9a-f]{40}', row['blob']) is not None and\n                 re.fullmatch('[0-9a-f]{64}', row['sha256']) is not None and\n                 type(row['bytes']) is int and 0 <= row['bytes'] <= 5361593,\n                 'Original repository payload descriptor')\n            item = {'sha256': row['sha256'], 'git_blob': row['blob'], 'bytes': row['bytes']}\n            need(row['sha256'] not in expected or expected[row['sha256']] == item,\n                 'Consistent repeated original payload')\n            expected[row['sha256']] = item\n\n        for row in self.requirements['contents'].values():\n            if row['kind'] == 'git_blob':\n                include(row)\n            elif row['kind'] in {'gzip_decode', 'zip_member', 'base64_zip_member'}:\n                include(row['carrier'])\n        actual = {}\n        for row in index['entries']:\n            need(type(row) is dict and set(row) == {'sha256', 'git_blob', 'bytes'} and\n                 re.fullmatch('[0-9a-f]{64}', row['sha256']) is not None and\n                 re.fullmatch('[0-9a-f]{40}', row['git_blob']) is not None and\n                 type(row['bytes']) is int and 0 <= row['bytes'] <= 5361593 and\n                 row['sha256'] not in actual,\n                 'Unique canonical checkout payload descriptor')\n            actual[row['sha256']] = row\n        need(actual == expected and len(actual) == index['entry_count'] == 1289 and\n             sum(row['bytes'] for row in actual.values()) == index['total_payload_bytes'] == 93944775 and\n             max(row['bytes'] for row in actual.values()) == index['maximum_payload_bytes'] == 5361593,\n             'Checkout bundle equals every original Git payload and nested carrier')\n        self.checkout_payloads = actual\n        self.checkout_root = self.package / 'checkout_payloads'\n        need(self.checkout_root.is_dir() and not self.checkout_root.is_symlink(),\n             'Regular immutable checkout payload directory')\n\n    def blob(self, row):\n        need(row.get('repository') == REPOSITORY, 'Exact repository')\n        need(re.fullmatch('[0-9a-f]{40}', row['blob']) is not None and\n             re.fullmatch('[0-9a-f]{64}', row['sha256']) is not None and\n             type(row['bytes']) is int and 0 <= row['bytes'] <= 5361593,\n             'Exact bounded original Git payload identity')\n        expected = {'sha256': row['sha256'], 'git_blob': row['blob'], 'bytes': row['bytes']}\n        need(self.checkout_payloads.get(row['sha256']) == expected,\n             'Requested original descriptor belongs to pinned checkout bundle')\n        path = self.cache / ('blob-' + row['sha256'])\n        if path.exists():\n            return checked(path, row['sha256'], row['bytes'])\n        need(not path.is_symlink(), 'No dangling payload cache symlink')\n        partial = path.with_name(path.name + '.partial')\n        need(not partial.exists() and not partial.is_symlink(), 'Fresh bounded payload copy')\n        context = {\n            'role': 'PINNED_CHECKOUT_GIT_BLOB_COPY',\n            'repository': REPOSITORY,\n            'git_blob': row['blob'],\n            'expected_sha256': row['sha256'],\n            'expected_bytes': row['bytes'],\n            'checkout_path': 'checkout_payloads/' + row['sha256'],\n            'checkout_payload_index_sha256': CHECKOUT_INDEX_SHA,\n            'maximum_attempts': 1,\n            'http_requests': 0,\n            'network_fallback': False,\n            'attempts': [],\n        }\n        self.last_git_blob_transport = context\n\n        def record(outcome, error=None):\n            event = {'attempt': 1, 'outcome': outcome,\n                     'error_class': type(error).__name__ if error is not None else None,\n                     'http_status': None, 'will_retry': False}\n            context['attempts'].append(event)\n            need(len(context['attempts']) == 1, 'One local payload copy attempt')\n            need(self.blob_transport_trace.is_file() and not self.blob_transport_trace.is_symlink(),\n                 'Regular owned transport trace')\n            entry = {key: value for key, value in context.items() if key != 'attempts'}\n            entry['event'] = event\n            with self.blob_transport_trace.open('a') as stream:\n                json.dump(entry, stream, separators=(',', ':'))\n                stream.write('\\n')\n                stream.flush()\n                os.fsync(stream.fileno())\n\n        try:\n            directory_fd = os.open(self.checkout_root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)\n            try:\n                source_fd = os.open(row['sha256'], os.O_RDONLY | os.O_NOFOLLOW, dir_fd=directory_fd)\n            finally:\n                os.close(directory_fd)\n            with os.fdopen(source_fd, 'rb') as incoming:\n                source_stat = os.fstat(incoming.fileno())\n                need(stat.S_ISREG(source_stat.st_mode) and source_stat.st_size == row['bytes'],\n                     'Exact regular checkout file without symlinks')\n                h = hashlib.sha256()\n                git_h = hashlib.sha1(('blob ' + str(row['bytes']) + '\\x00').encode('ascii'))\n                count = 0\n                with partial.open('xb') as outgoing:\n                    while True:\n                        chunk = incoming.read(min(1 << 20, row['bytes'] - count + 1))\n                        if not chunk:\n                            break\n                        count += len(chunk)\n                        need(count <= row['bytes'], 'Checkout file exceeds exact size')\n                        h.update(chunk)\n                        git_h.update(chunk)\n                        outgoing.write(chunk)\n                    outgoing.flush()\n                    os.fsync(outgoing.fileno())\n                need(count == row['bytes'] and h.hexdigest() == row['sha256'] and\n                     git_h.hexdigest() == row['blob'],\n                     'Exact original checkout bytes and Git blob identity')\n            os.link(partial, path)\n            partial.unlink()\n            checked(path, row['sha256'], row['bytes'])\n        except BaseException as error:\n            record('LOCAL_PAYLOAD_COPY_FAILED', error=error)\n            raise\n        record('CHECKOUT_PAYLOAD_MATCH')\n        return path\n\n",
+      "count": 1
+    },
+    {
+      "label": "destination_count",
+      "from": "int('2374')",
+      "to": "int('2378')",
+      "count": 2
+    },
+    {
+      "label": "content_count",
+      "from": "int('1399')",
+      "to": "int('1402')",
+      "count": 1
+    },
+    {
+      "label": "single_local_copy_attempt",
+      "from": "'git_blob_transport_maximum_attempts': 3,",
+      "to": "'git_blob_transport_maximum_attempts': 1,",
+      "count": 2
+    },
+    {
+      "label": "pin_before_restoration",
+      "from": "    try:\n        restorer.download_artifacts()\n",
+      "to": "    try:\n        restorer.bind_checkout_inputs()\n        restorer.download_artifacts()\n",
+      "count": 1
+    },
+    {
+      "label": "receipt_checkout_scope",
+      "from": "            'git_blob_transport_http_retries': 0,\n",
+      "to": "            'git_blob_transport_http_retries': 0,\n            'checkout_payload_index_sha256': CHECKOUT_INDEX_SHA,\n            'checkout_payload_tree': CHECKOUT_TREE,\n            'git_blob_network_reads': 0,\n",
+      "count": 2
+    }
+  ],
+  "operation_count": 9,
+  "substitution_count": 13,
+  "forward_exact": true,
+  "inverse_exact": true,
+  "source_evaluations": 0,
+  "subject_calls": 0
+}

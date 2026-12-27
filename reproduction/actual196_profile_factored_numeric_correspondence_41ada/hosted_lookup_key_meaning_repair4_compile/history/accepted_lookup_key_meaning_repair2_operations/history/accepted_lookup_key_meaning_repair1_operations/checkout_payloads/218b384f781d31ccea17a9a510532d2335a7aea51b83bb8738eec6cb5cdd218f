@@ -1,0 +1,84 @@
+"""Derive an inert replay wrapper from exact accepted sources; no proof calls."""
+from pathlib import Path
+import hashlib
+import json
+
+ROOT = Path('/workspace/scratch/41adaf5a294f')
+OLD = ROOT / 'anchored_successor_normalization/official_gate'
+OUT = ROOT / 'anchored_reachable_normalization/official_gate'
+OLD_SHA = '6435b2a885ffd356186ff1e7f2d4f8c948ffa155cfb9d223578f0eb6d6a574e1'
+HELPER_SHA = '6060ede25bca29038521a3c6756fde10aaae89b5d9232bb217670ac51d047b1c'
+SENTINEL = '__ACTUAL_THREE_COMPILE_RECEIPTS_PLAN_SHA256__'
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def write_exact(path, raw):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        if path.read_bytes() != raw:
+            raise ValueError('Preserve existing file: ' + str(path))
+    else:
+        with path.open('xb') as handle:
+            handle.write(raw)
+
+def main():
+    original = (OLD / 'run_first_replay.py').read_bytes()
+    helper = (OLD / 'replay_owned_module.py').read_bytes()
+    if sha(original) != OLD_SHA or sha(helper) != HELPER_SHA:
+        raise ValueError('Accepted source pin differs')
+    text = original.decode()
+    edits = []
+    def change(before, after, count=1):
+        nonlocal text
+        if text.count(before) != count:
+            raise ValueError('Ambiguous source replacement: ' + before)
+        text = text.replace(before, after)
+        edits.append({'before': before, 'after': after, 'occurrences': count})
+    change('Replay one newly compiled anchored-successor module exactly once, then audit it.',
+           'Replay one newly compiled anchored-reachable module exactly once, then audit it.')
+    change("D = ROOT / 'anchored_successor_normalization'\nG = D / 'official_gate'\nB = D / 'native/lean'\nT = D / 'toolchain/lean-4.19.0-linux'\nC = D / 'toolchain/p196-checker-4265/bin/lean4checker'",
+           "D = ROOT / 'anchored_reachable_normalization'\nA = ROOT / 'anchored_successor_normalization'\nG = D / 'official_gate'\nB = A / 'native/lean'\nT = A / 'toolchain/lean-4.19.0-linux'\nC = A / 'toolchain/p196-checker-4265/bin/lean4checker'")
+    change("PLAN_SHA = 'c257e11c543d7d372c09298cb2d5a21fa8c8cb044592a64be759b8251d48eb9f'",
+           "PLAN_SHA = '" + SENTINEL + "'\nSOURCE_PLAN_SHA = 'd6c430c8b16a2cb17c2fd39a60fbf5242145c35c96c3b86f5f89d80e659d9ff6'\nINVENTORY_SHA = '0e93c5e67d01c33256414e804333f6a9ca40fa355bb37147550e2e78c200b6f3'\nACCEPTED_REPORT_SHA = 'd5ac73fbe1182f17fa362da897ed5a324b34bd693b5fc30032c0ce280b49b3aa'\nCOMPILE_HARNESS_SHA = '3245f0bbc3c69a5fd08e25af465a21a3cba88224977ac051736bb90fd84ee28d'")
+    change("(D / 'recovery/accepted_imports_restoration.json')",
+           "(A / 'recovery/accepted_imports_restoration.json')", 2)
+    scope = (OUT / 'source_scope.py.inc').read_text()
+    change('def protected(plan):\n', scope + '\ndef protected(plan):\n')
+    change("    for row in plan['modules']:\n        sp, op = ROOT / row['source'], ROOT / row['object']",
+           "    inventory = source_scope(plan)\n    for pin in inventory['protected_existing_files']:\n        p = ROOT / pin['path']\n        need(p.is_file() and sha(p) == pin['sha256'] and p.stat().st_size == pin['bytes'], 'Changed protected existing input')\n        out[pin['path']] = pin['sha256']\n    for row in plan['modules']:\n        sp, op = ROOT / row['source'], ROOT / row['object']")
+    change("    ap = argparse.ArgumentParser(); ap.add_argument('name', choices=['Permutation','OriginalInvariant','PrefixSeen','NativeConstraintTransport']); args = ap.parse_args()",
+           "    need(re.fullmatch(r'[0-9a-f]{64}', PLAN_SHA) is not None, 'Actual three successful compile receipts must be frozen first')\n    ap = argparse.ArgumentParser(); ap.add_argument('name', choices=['AnchorsReachable','Construction','OriginalInvariant']); args = ap.parse_args()")
+    change("plan['module_count'] == 4 and plan['endpoint_count'] == 16 and len(plan['modules']) == 4",
+           "plan['module_count'] == 3 and plan['endpoint_count'] == 7 and len(plan['modules']) == 3")
+    change('PASS_FOUR_MODULE_FIRST_REPLAY_SOURCE_REVIEW', 'PASS_THREE_MODULE_FIRST_REPLAY_SOURCE_REVIEW')
+    change("'anchored_first_official_helper'", "'anchored_reachable_first_official_helper'")
+    change("helper.NS = 'P196.FoldedDFAMonitor.AnchoredSuccessorOrder.'", "helper.NS = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.'")
+    change("helper.TARGETS = {args.name: ('AnchoredSuccessorOrder',", "helper.TARGETS = {args.name: ('AnchoredReachableOrder',")
+    change("    restoration = json.loads((A / 'recovery/accepted_imports_restoration.json').read_bytes())",
+           "    allowed.update(plan['accepted_module_pins'])\n    restoration = json.loads((A / 'recovery/accepted_imports_restoration.json').read_bytes())")
+    change("    need(all(allowed.get(m) == pins for m,pins in expected_closure.items()), 'Exact transitive source/object closure')",
+           "    need(all(allowed.get(m) == pins for m,pins in expected_closure.items()), 'Exact transitive source/object closure')\n    need(expected_closure == plan['closures'][args.name], 'Frozen complete target closure')")
+    change('p196-anchored-successor-first-replay-invocation-v1', 'p196-anchored-reachable-first-replay-invocation-v1')
+    recovered = text
+    for edit in reversed(edits):
+        if recovered.count(edit['after']) != edit['occurrences']:
+            raise ValueError('Ambiguous inverse replacement')
+        recovered = recovered.replace(edit['after'], edit['before'])
+    if recovered.encode() != original:
+        raise ValueError('Inverse source mismatch')
+    write_exact(OUT / 'history/run_first_replay.accepted.py.txt', original)
+    write_exact(OUT / 'history/accepted_first_replay_review.json', (OLD / 'independent_replay_review.json').read_bytes())
+    write_exact(OUT / 'replay_owned_module.py', helper)
+    write_exact(OUT / 'run_first_replay.py.template', text.encode())
+    record = {'schema': 'p196-anchored-reachable-replay-wrapper-derivation-v1',
+              'status': 'INERT_TEMPLATE_PENDING_ALL_THREE_COMPILE_RECEIPTS',
+              'original_sha256': OLD_SHA, 'template_sha256': sha(text.encode()),
+              'helper_sha256': HELPER_SHA, 'scope_fragment_sha256': sha(scope.encode()),
+              'edits': edits, 'inverse_recovery': 'EXACT',
+              'object_pins_fabricated': False, 'proof_calls': 0, 'control_calls': 0}
+    write_exact(OUT / 'wrapper_derivation.json', (json.dumps(record, indent=2) + '\n').encode())
+    print(json.dumps({k: v for k, v in record.items() if k != 'edits'}))
+
+if __name__ == '__main__':
+    main()

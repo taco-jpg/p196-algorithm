@@ -1,0 +1,265 @@
+"""Pure metadata derivative for the unchanged, uninvoked decoder source."""
+from pathlib import Path
+import hashlib
+import json
+import copy
+
+B = Path('/workspace/scratch/41adaf5a294f/factored_repair3_preflight_repair')
+OLD = B.parent / 'factored_lookup_key_meaning_repair3_ops/restorer_current_boundary_correction_0001'
+P = B / 'decoder_packet'
+P.mkdir(exist_ok=True)
+OPUB = json.loads((B / 'publication_plan.json').read_text())
+OPS = json.loads((B / 'operations_publication_readback.json').read_text())
+COMMIT = OPS['metadata']['commit']
+DP = json.loads((OLD / 'decoder_publication_plan.json').read_text())
+ORIGINAL = {r['path']: r for r in DP['files']}
+ROWS = copy.deepcopy(ORIGINAL)
+OROWS = {r['path']: r for r in OPUB['files']}
+PREFIX = 'reproduction/actual196_profile_factored_numeric_correspondence_41ada/owned_lookup_key_meaning_repair3_compile_decoder_descriptor_binding_0001'
+H = 'history/decoder_restorer_binding_4fe397ba'
+NEW = []
+ALIASES = []
+CHECKS = []
+
+
+def js(v):
+    return (json.dumps(v, indent=2) + '\n').encode()
+
+
+def pin(raw):
+    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()}
+
+
+def desc(path):
+    return {k: ROWS[path][k] for k in ('path', 'bytes', 'sha256', 'git_blob')}
+
+
+def put(path, raw):
+    if isinstance(raw, str): raw = raw.encode()
+    q = P / path
+    q.parent.mkdir(parents=True, exist_ok=True)
+    q.write_bytes(raw)
+    ROWS[path] = {'path': path, **pin(raw), 'role': 'CURRENT_DESCRIPTOR_CORRECTED_OPERATIONS_BINDING'}
+    if path not in NEW: NEW.append(path)
+    return desc(path)
+
+
+def putj(path, obj): return put(path, js(obj))
+
+
+def alias(path, source, role='EXACT_CURRENT_OPERATIONS_ALIAS'):
+    ROWS[path] = {**source, 'path': path, 'role': role}
+    ALIASES.append(path)
+    return desc(path)
+
+
+def check(name, condition, observed):
+    r = {'id': name, 'pass': bool(condition), 'observed': observed}
+    CHECKS.append(r)
+    with (B / 'new_decoder_binding_comparisons.progress.jsonl').open('a') as f:
+        f.write(json.dumps(r) + '\n')
+    if not condition: raise ValueError('New decoder binding failed: ' + name)
+
+
+changed_operations = OPUB['changed_parent_paths']
+for path in changed_operations:
+    if 'operations/' + path in ROWS:
+        alias('operations/' + path, OROWS[path])
+for path in ['descriptor_preflight_correction.json', 'metadata/descriptor_preflight_comparisons.json',
+             'metadata/descriptor_dependent_pin_comparisons.json',
+             'preflight_descriptor_correction_0001/concrete_preflight_diagnosis.json',
+             'preflight_descriptor_correction_0001/exact_source_derivation.json']:
+    alias('operations/' + path, OROWS[path])
+put('operations/publication_readback.json', (B / 'operations_publication_readback.json').read_bytes())
+put('operations/publication_freeze_comparisons.json', (B / 'publication_freeze_comparisons.json').read_bytes())
+put('operations/tree_assembly_plan.json', (B / 'tree_assembly_plan.json').read_bytes())
+summary = {k: OPUB[k] for k in ['schema', 'publication_parent_commit', 'source_base_commit', 'source_base_owned_tree',
+          'prefix', 'changed_parent_paths', 'added_paths', 'unchanged_parent_path_count',
+          'new_checks', 'new_dependent_checks', 'total_new_checks', 'new_passed', 'new_failed',
+          'required_consumer_fields', 'dispatch_fields', 'request', 'manifest', 'plan', 'correction',
+          'new_branch', 'new_workflow', 'source_only', 'execution_authorized']}
+summary.update(actual_commit=COMMIT, actual_root_tree=OPS['metadata']['root_tree'],
+               actual_owned_tree=OPS['metadata']['owned_tree'], exact_paths=OPS['metadata']['path_count'],
+               full_current_path_inventory='operations/source_manifest.json',
+               publication_scope='Exact delta plus the complete frozen manifest; no repeated large input bundle.')
+putj('operations/publication_plan.json', summary)
+
+contract = json.loads((OLD / 'decoder_packet/decoder_source_contract.json').read_text())
+contract['prepared_operations_commit'] = COMMIT
+contract['prepared_operations_root_tree'] = OPS['metadata']['root_tree']
+contract['prepared_operations_owned_tree'] = OPS['metadata']['owned_tree']
+contract['prepared_plan'] = desc('operations/plan.json')
+contract['prepared_operations_request'] = desc('operations/review_request.json')
+contract['prepared_operations_manifest'] = desc('operations/source_manifest.json')
+contract['prepared_operations_publication_readback'] = desc('operations/publication_readback.json')
+contract['current_operations_binding_scope'] = (
+    'Exact descriptor-preflight-corrected operations ' + COMMIT + '. Decoder, producer, protocol, roles and limits are unchanged. '
+    'All 50 newly created operations bodies have exact readback. Accepted historical source bodies and reviews are not replayed.')
+contract['current_descriptor_correction'] = desc('operations/descriptor_preflight_correction.json')
+contract['current_dependency_guard_sha256'] = OROWS['require_actual_dependencies.py']['sha256']
+contract['current_new_raw_readback_complete'] = True
+contract['current_new_raw_readback_count'] = 50
+contract['historical_remote_raw_readback_scope'] = (
+    'prepared_operations_remote_raw_readback_complete remains false because it concerns all inherited raw histories, '
+    'including the explicitly closed 8.8MB read. Current changed bodies are all exact; that old read is never retried.')
+contract['closed_predecessor_actual'] = json.loads((B / 'packet/plan.json').read_text())['current_preflight_correction']
+contract_pin = putj('decoder_source_contract.json', contract)
+intake = json.loads((OLD / 'decoder_packet/original_intake_binding_contract.json').read_text())
+intake.update(operations_source_commit=COMMIT, operations_source_root_tree=OPS['metadata']['root_tree'],
+              operations_plan=desc('operations/plan.json'), operations_request=desc('operations/review_request.json'),
+              operations_manifest=desc('operations/source_manifest.json'), decoder_contract=contract_pin,
+              expected_branch=OPUB['new_branch'], expected_workflow=OPUB['new_workflow'])
+intake['closed_predecessor_actual'] = contract['closed_predecessor_actual']
+intake_pin = putj('original_intake_binding_contract.json', intake)
+
+assignments = {
+    'schema': 'p196-factored-repair3-descriptor-decoder-current-assignments-v1',
+    'operations_commit': COMMIT, 'operations_root_tree': OPS['metadata']['root_tree'],
+    'operations_owned_tree': OPS['metadata']['owned_tree'], 'operations_prefix': OPUB['prefix'],
+    'operations_plan': desc('operations/plan.json'), 'operations_request': desc('operations/review_request.json'),
+    'operations_manifest': desc('operations/source_manifest.json'),
+    'operations_readback': desc('operations/publication_readback.json'),
+    'decoder_contract': contract_pin, 'intake_contract': intake_pin,
+    'new_branch': OPUB['new_branch'], 'new_workflow': OPUB['new_workflow'],
+    'original_log_requests': 0, 'decoder_invocations': 0, 'compiler_calls': 0,
+    'source_only': True, 'execution_authorized': False}
+assignment_pin = putj('binding_assignments.json', assignments)
+check('operations_exact_current_commit', contract['prepared_operations_commit'] == intake['operations_source_commit'] == COMMIT,
+      {'commit': COMMIT})
+check('operations_current_tree_pair', contract['prepared_operations_root_tree'] == OPS['metadata']['root_tree'] and
+      contract['prepared_operations_owned_tree'] == OPS['metadata']['owned_tree'], OPS['metadata'])
+for field, path in [('prepared_plan', 'operations/plan.json'),
+                    ('prepared_operations_request', 'operations/review_request.json'),
+                    ('prepared_operations_manifest', 'operations/source_manifest.json'),
+                    ('prepared_operations_publication_readback', 'operations/publication_readback.json')]:
+    check('current_contract_descriptor:' + field, contract[field] == desc(path), contract[field])
+for path in changed_operations:
+    if 'operations/' + path in ROWS:
+        check('current_operations_alias:' + path,
+              all(ROWS['operations/' + path][k] == OROWS[path][k] for k in ('bytes', 'sha256', 'git_blob')),
+              desc('operations/' + path))
+check('decoder_source_unchanged', ROWS['decode_owned_compile_stdout.js']['git_blob'] ==
+      '81c7c34b8aeca25fb2cd2db83dd8db241c5689f8', desc('decode_owned_compile_stdout.js'))
+check('producer_source_unchanged', ROWS['print_retained_diagnostics.py']['git_blob'] ==
+      '33c2135d32998a2c132128c6b70dce5d2d0d9ea7', desc('print_retained_diagnostics.py'))
+old_contract = json.loads((OLD / 'decoder_packet/decoder_source_contract.json').read_text())
+check('decoder_semantic_fields_unchanged', all(contract[k] == old_contract[k] for k in
+      ['decoder_function', 'decoder', 'producer', 'export_contract', 'exact_roles', 'protocol',
+       'maximum_input_utf8_bytes', 'maximum_file_bytes', 'maximum_total_bytes', 'chunk_bytes',
+       'required_actual_tuple', 'unpaired_utf16_surrogates_refused', 'input_bound_before_split_and_json']),
+      {'roles': 23, 'decoder_bytes': 12084, 'producer_bytes': 6753, 'source_evaluations': 0})
+check('future_actual_slots_null', all(contract[k] is None and intake[k] is None for k in
+      ['actual_source_commit', 'actual_run_id', 'actual_job_id', 'actual_run_attempt', 'actual_workspace',
+       'actual_original_log_sha256', 'actual_original_log_bytes', 'actual_artifact_id']), {'actual_future_slots': 8})
+check('current_branch_workflow_bound', intake['expected_branch'] == OPUB['new_branch'] and
+      intake['expected_workflow'] == OPUB['new_workflow'],
+      {'branch': intake['expected_branch'], 'workflow': intake['expected_workflow']})
+check('new_operations_readbacks_complete', OPS['exact_raw_readback_count'] == 50 and
+      all(x['exact_raw_equal'] for x in OPS['new_raw_readbacks']) and OPS['metadata']['wrong_paths'] == [],
+      {'new_raw_count': 50, 'all_source_paths': 7614})
+check('closed_predecessor_retained', contract['closed_predecessor_actual']['failed_run_id'] == 52023920197 and
+      contract['closed_predecessor_actual']['original_log_requests'] ==
+      contract['closed_predecessor_actual']['decoder_invocations'] == 1 and
+      contract['closed_predecessor_actual']['old_intake_permanently_closed'] is True,
+      {'run_id': 52023920197, 'original_log_requests': 1, 'decoder_invocations': 1, 'reopened': False})
+putj('new_binding_comparisons.json', {'schema': 'p196-factored-repair3-descriptor-decoder-new-binding-comparisons-v1',
+    'checks': CHECKS, 'passed': len(CHECKS), 'failed': 0, 'old_source_comparisons_replayed': 0,
+    'source_evaluations': 0, 'decoder_invocations': 0, 'original_calls': 0, 'compiler_calls': 0})
+putj('source_derivation.json', {'schema': 'p196-factored-repair3-descriptor-decoder-metadata-derivation-v1',
+    'parent_decoder_commit': '4fe397baca6e8a827e19c22faef94728c7879b03',
+    'parent_decoder_tree': '8d57e717ac54653dbb9330ce02ae889a5e5eb84e',
+    'current_operations_commit': COMMIT, 'assignments': assignment_pin,
+    'decoder_source_changes': 0, 'producer_source_changes': 0,
+    'protocol_changes': 0, 'role_changes': 0, 'limit_changes': 0,
+    'current_branch_and_plan_changes_only': True,
+    'prior_independent_source_review': 'e6aca8a77f22268935aac51f0cf7e7e5e54544c2',
+    'completed_comparisons_replayed': 0, 'new_binding_checks': len(CHECKS)})
+putj('current_and_historical_roles.json', {
+    'schema': 'p196-factored-repair3-descriptor-decoder-field-roles-v1',
+    'current_operations_commit': COMMIT,
+    'current_decoder_source': desc('decode_owned_compile_stdout.js'),
+    'current_producer_source': desc('print_retained_diagnostics.py'),
+    'current_assignments': assignment_pin,
+    'historical_parent_decoder_commit': '4fe397baca6e8a827e19c22faef94728c7879b03',
+    'all_replaced_records_preserved_under': H,
+    'unchanged_operations_authoring_and_old_publication_receipts':
+    'Historical completed records; the current publication_plan, publication_readback, tree_assembly_plan and manifest bind the current successor.',
+    'operations_restorer_current_boundary_correction':
+    'Historical correction record; its restorer bytes remain current while its plan/coordinator identities are historical.',
+    'inherited_large_body_read': 'Closed historical failure with zero retries; no current raw-readback gap is inferred from it.',
+    'new_actual_binding': 'Every future actual field remains null until Root supplies a new real tuple.',
+    'P196': 'UNRESOLVED'})
+put('README.md', '# Matching decoder binding for Factored descriptor correction\n\n'
+    'This packet binds the unchanged decoder and diagnostic producer to immutable operations ' + COMMIT + '. '
+    'The correction is an operational descriptor-reader repair. The mathematical source is unchanged and uncompiled.\n\n'
+    'Prior decoder source reviews are adopted without replay. Only current plan, branch, workflow, exact operations '
+    'descriptors and closed predecessor history are rebound. The new original intake remains unbound and requires '
+    'Root reservation plus independent actual metadata and whole-raw custody checks. No original, decoder, compiler '
+    'or runtime was invoked by this preparation. P196 remains unresolved.\n')
+put('authoring/prepare_descriptor_decoder_binding.py.txt', Path(__file__).read_bytes())
+
+for path in sorted(set(NEW + ALIASES).intersection(ORIGINAL) | {'source_manifest.json', 'review_request.json'}):
+    if path not in ROWS or ROWS[path]['git_blob'] != ORIGINAL[path]['git_blob'] or path in ['source_manifest.json', 'review_request.json']:
+        alias(H + '/' + path, ORIGINAL[path], 'EXACT_HISTORICAL_ACCEPTED_DECODER_RECORD')
+
+manifest = {'schema': 'p196-factored-repair3-descriptor-matching-decoder-manifest-v1',
+    'status': 'SOURCE_ONLY_CURRENT_OPERATIONS_BINDING_INDEPENDENT_REVIEW_PENDING',
+    'prefix': PREFIX, 'operations_commit': COMMIT,
+    'files': [ROWS[p] for p in sorted(ROWS) if p not in ['source_manifest.json', 'review_request.json']],
+    'exclusions': ['source_manifest.json', 'review_request.json'],
+    'new_binding_checks': len(CHECKS), 'new_binding_failed': 0, 'source_evaluations': 0,
+    'execution_authorized': False, 'original_calls': 0, 'decoder_invocations': 0, 'P196': 'UNRESOLVED'}
+manifest_pin = putj('source_manifest.json', manifest)
+request = json.loads((OLD / 'decoder_packet/review_request.json').read_text())
+required = request['required_review_fields']
+new_status = 'PASS_PROFILE_FACTORED_NUMERIC_CORRESPONDENCE_LOOKUP_KEY_MEANING_REPAIR3_DESCRIPTOR_OWNED_DECODER_SOURCE'
+new_binding = 'PASS_PROFILE_FACTORED_NUMERIC_CORRESPONDENCE_LOOKUP_KEY_MEANING_REPAIR3_DESCRIPTOR_OWNED_DECODER_CURRENT_OPERATIONS_BINDING'
+required.update(status=new_status, current_operations_binding_status=new_binding,
+    operations_commit=COMMIT, operations_root_tree=OPS['metadata']['root_tree'], operations_owned_tree=OPS['metadata']['owned_tree'],
+    operations_request_sha256=OROWS['review_request.json']['sha256'],
+    operations_manifest_sha256=OROWS['source_manifest.json']['sha256'],
+    operations_plan_sha256=OROWS['plan.json']['sha256'],
+    decoder_contract_sha256=contract_pin['sha256'], intake_binding_contract_sha256=intake_pin['sha256'],
+    source_manifest_sha256=manifest_pin['sha256'],
+    current_dependency_guard_sha256=OROWS['require_actual_dependencies.py']['sha256'],
+    current_descriptor_correction_sha256=OROWS['descriptor_preflight_correction.json']['sha256'],
+    current_operations_paths=7614, current_new_raw_readback_count=50,
+    current_new_raw_readback_complete=True,
+    current_proposed_branch=OPUB['new_branch'], current_proposed_workflow=OPUB['new_workflow'],
+    prior_failed_run_id=52023920197, prior_failed_compile_helper_invocations=0,
+    prior_failed_original_intake_closed=True,
+    decoder_source_changes_in_this_correction=0, producer_source_changes_in_this_correction=0)
+request.update(prefix=PREFIX, publication_parent=COMMIT, operations_commit=COMMIT,
+    requested_status=new_status, requested_binding_status=new_binding,
+    decoder_contract=contract_pin, intake_binding_contract=intake_pin, manifest=manifest_pin,
+    source_derivation=desc('source_derivation.json'), new_binding_comparisons=desc('new_binding_comparisons.json'),
+    binding_assignments=assignment_pin, current_and_historical_roles=desc('current_and_historical_roles.json'),
+    previous_decoder_commit='4fe397baca6e8a827e19c22faef94728c7879b03', previous_decoder_history_prefix=H,
+    required_review_fields=required, required_review_field_count=len(required),
+    review_scope='Only current descriptor-corrected operations bindings and new workflow/branch. Decoder and producer semantics and all accepted reviews remain exact and unreplayed.')
+request_pin = putj('review_request.json', request)
+new_raw = []
+unique = {}
+for path in NEW:
+    r = ROWS[path]
+    if r['git_blob'] not in unique:
+        unique[r['git_blob']] = {**{k: r[k] for k in ('bytes', 'sha256', 'git_blob')},
+                                'paths': [], 'local_path': str(P / path)}
+    unique[r['git_blob']]['paths'].append(path)
+out = {'schema': 'p196-factored-repair3-descriptor-matching-decoder-publication-plan-v1',
+    'parent_commit': COMMIT, 'parent_root_tree': OPS['metadata']['root_tree'],
+    'base_owned_tree': '8d57e717ac54653dbb9330ce02ae889a5e5eb84e', 'prefix': PREFIX,
+    'files': [ROWS[p] for p in sorted(ROWS)], 'new_raw_paths': NEW, 'aliases': ALIASES,
+    'required_consumer_fields': len(required), 'new_binding_checks': len(CHECKS),
+    'new_binding_passed': len(CHECKS), 'new_binding_failed': 0,
+    'request': request_pin, 'contract': contract_pin, 'manifest': manifest_pin,
+    'changed_parent_paths': sorted(p for p in ORIGINAL if ROWS[p]['git_blob'] != ORIGINAL[p]['git_blob']),
+    'added_paths': sorted(set(ROWS) - set(ORIGINAL)),
+    'source_only': True, 'execution_authorized': False, 'ref_mutations': 0}
+(B / 'decoder_publication_plan.json').write_bytes(js(out))
+(B / 'decoder_upload_queue.json').write_bytes(js(list(unique.values())))
+print(json.dumps({'paths': len(ROWS), 'new_raw_paths': len(NEW), 'new_unique_blobs': len(unique),
+                  'new_unique_bytes': sum(x['bytes'] for x in unique.values()),
+                  'new_binding_checks': len(CHECKS), 'required_fields': len(required),
+                  'request': request_pin, 'contract': contract_pin, 'manifest': manifest_pin}, indent=2))

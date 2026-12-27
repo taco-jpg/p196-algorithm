@@ -1,0 +1,5 @@
+# Factored repair3 decoder binding after restorer correction
+
+The producer and decoder source bytes are unchanged. The current immutable operations binding is 9f8cda6636f8c032708704d5b1da019208c14a0f, whose only executable correction is three restorer count literals plus the dependent coordinator plan digest. Current requirements remain 2442 destinations and 1466 locators; the exact checkout fixture remains 1353 payloads, 104854044 bytes and maximum 5361593 bytes.
+
+The complete prior 32f1d1e0 decoder package is retained under history/decoder_source_32f1d1e0. Initial source comparisons and binding comparisons are adopted without replay. Historical publication traces are explicitly scoped. New corrected operations paths and bounded raw bodies read back exactly. The inherited 8813659-byte transport-closed read remains failed, closed and unretried; complete historical remote-body readback is not claimed. All future actual fields remain null. Independent review and Root activation remain pending. P196 remains UNRESOLVED.
