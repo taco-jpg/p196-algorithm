@@ -1,29 +1,31 @@
-# P196 CP175 — continue actual selected16 closure
+# P196 CP176 — continue the actual selected16 closure
 
-P196 / ordinary196 / wholeW20cap / originalN12 remain UNDECIDED. This is an intermediate checkpoint. Source-only Lean files remain outside the verified build. No source peer or saved search label is a Lean acceptance.
+P196 / ordinary196 / wholeW20cap / originalN12 remain UNDECIDED. This checkpoint preserves actual source, partial extraction data, native receipts and failed work. It is an intermediate boundary, not an endpoint.
 
-## Actual retained work
+## New original Lean result
 
-MATH_RESULTS.json gives exact statements, counts and source pins. PACKET_ALIASES.json resolves every logical file to a real retained path. The selected16 graph was extracted exactly once from the retained data, with both original branches and their order preserved: 83,438 nodes, 166,436 links, and all 220 terminal53 nodes matching selected220. The 90,446,464 original bytes are losslessly retained in the physical137-artifact transport. Do not rerun extraction.
+PartialPrefixProjection source bb10e6544b4ad6163b5bcb8e47895582325f7237 passed its sole original native invocation. RESULT8f0369ec4e7839cc6fb2037b29322a26d66d15ec records rc0,0.504477081s,435552KiB and all three exact axiom reports. The raw-prefix identity and partial-edge prefix/one-column theorems preserve the actual omitted-suffix carry. Nine accepted original foundations were reused; zero old source recompiles. Runtime owns original object verification/installation, still active when this checkpoint was prepared. canonical=false and ledger=false remain explicit. No cap exclusion is implied.
 
-The earlier17175-source consumer has a closed root source/math/API peer with 8,543 checks. The selected16 actual cover and gate schedule have a closed independent peer. All remain NOT_INVOKED in Lean. New ActualThreeForestSequence preserves the SAME actual row through three destination forests and finite-step induction; its independent208-check peer is closed. ActualGuardedTripleReuse is source-only with peer pending.
+## Actual source composition and universal coverage
 
-The fresh33 Lean tree definition sources serialize all83,438 graph prefixes across42 groups, with86 definitions and no transition classification. Namespace W20ScalarT240.Terminal22Selected16Fresh provides forcedTree at22/23/24 and unforcedTree at25..53. Do not regenerate them.
+Forced bridge efe1a85e525c317bb64ec5b0e63bfd5894e26e95 defines ForcedStepClaim, caps_forced_step and caps_forced22_to25. It combines the existing one/two transports with fd61 triple transport and be5e actual carry gates. It uses the SAME rows, base, packed code and actual guards. Finite claims stay explicit. Independent review found the missing JointChargeSupport namespace; the single open-list correction is applied and original4506 is retained. Full source/math/API peer is active; native NOT_INVOKED.
 
-## Concrete unresolved provider obligations
+The initial90-source packet (SOURCE_INDEXdd5307db) contains1444 fixed(case,u,v) terms quantifying every w:Fin19 and the SAME eta:Fin2. The actual caps_initial_cover_0..3 endpoints reuse2fb on the same CaseFacts. Candidate19550 rows and residual2740 rows stay explicitly joined. Seven exact shorter prefixes cover228 occurrences/115 unique states;28479 unique shorter states remain unbound. No source certificate has been evaluated. Root is independently reviewing all90 source bodies/API bindings. Semantic is sealing a separate23-source Fresh binding and then completing the forced-bridge peer. Do not duplicate those tasks.
 
-FREE65 has3,971 distinct states:3,744 at25..52 and227 at53. None of the227 belongs to the old63 or selected220 phase53 forests. Frontier owns the inert bounded extractor for already-classified memo rows; root must review its control before one extraction. No new feasibility recursion is authorized by this checkpoint.
+The independent285-check peer for ActualGuardedTripleReuse68f2 is closed; source-only. The two exact LATE65 rows have a closed root13-check source/API peer, still dependent on the old63 repaired/blocked native closure. CP175's33 fresh trees, earlier17175-source packet, actual selected16 cover, carry schedule and three-forest sequence remain reusable foundations at their accurately recorded verification levels.
 
-Five LATE65 references reduce to two literal old63 members; the source-only actual consumer ef0f6d7 remains dependent on uncompiled/repaired old63 closure. Semantic's literal comparison covers3,092 omitted171 triples but leaves2,740 omitted164/165/166 triples and28,479 shorter-provider states unbound. These reported comparisons are preliminary pending the packet; they are not exclusion theorems. Semantic owns universal all-u/v/w/eta initial coverage and ONE/TWO/THIRD providers. Root owns fresh transition certificates and actual composition. Do not substitute a saved first witness.
+## FREE65 original partial work — do not rerun
 
-## Runtime continuation
+The one authorized fixed-equation extraction stopped at the256MiB output cap after11.894707904s. All10 original files/268307636B are sealed in68 lossless physical transports (indexb470d5e3; handoffe8a51ca3). The original records contain141284 complete sources and282568 branches; zero malformed lines or incomplete pairs. There are18245 requested states not yet written,8618 shorter-provider occurrences,1372 exact late-forest reuses and2434 absent-edge implications. These are explicit finite obligations, not Lean proofs.
 
-Runtime_setup is sole native/intake owner. Original Native65 custody is published at7e54bca156bc1468e08e70792b920c4e3a4b5219 with459 additions and all405 original members mapped. Its18 PASS /33 failed /14 blocked partition is unchanged; repaired cohort NOT_INVOKED. Reuse18 original successes. Root's exact and_assoc repair peer is retained in CP174.
+Frontier owns compact continuation preparation. Reuse and authenticate every completed original substitution; only unwritten states may be processed. Do not reuse consumed activation518aacb9 or raise the output cap. Root must review the new exact worker/control/progress boundary before a distinct activation. No new feasibility recursion or incoming enumeration.
 
-The one-source bb10 projection inert core is complete at stage16223f1f760111d3062e5ad8a6d65bf1bbabe2f1. Nine accepted original foundations, one new source, three prints. Root's consolidated core/control review is the next blocker before the final candidate and one bounded compilation. The corrected35-case synthetic fixture passed once; retain its initial setup failure and do not rerun without a concrete reason.
+## Runtime priorities and exclusive ownership
 
-Native195 retained-only receipt recovery is closed with missing global/final receipts. Saved raw successes alone are not accepted. Kernel98b016 original compile remains PASS with the inherited Forward qualification preserved; canonical=false, ledger=false. No accepted proof replay.
+Runtime_setup owns native activations and original binary/log intake. bb10 original PASS intake comes first. Then prepare the exact seven-new-source forest cone: the five fd61 unmet sources, ActualThreeForestSequence and ActualGuardedTripleReuse, with26 accepted originals,33 graph modules and23 prints. Inert controllerae6cdc82/inverse6ee8070f; metadata/fixtures and root review remain pending. No Native195 dependency is assumed.
 
-## Publication and recovery
+Native65 custody is already published:18 PASS,33 failed,14 blocked. The diagnosed33 repairs and14 blocked modules need their exact cohort; do not recompile18 accepted successes. Native195 missing global/final receipts remain missing; raw57 successes are not adopted. The kernel98b016 PASS keeps its inherited Forward qualification.
 
-Continue on research/494839-cp126-source-progress. Issue505 owned comment8075880930 is the rolling coordination entry; preserve other agents' lanes. Save actual sources, failed attempts, unresolved dependencies and provenance approximately every15–20 minutes or a major advancement, then immediately continue. No new permission is needed.
+## Resume without reconstruction
+
+MATH_RESULTS.json and RUNTIME.json contain exact statements, theorem names, pins, remaining obligations and ownership. PACKET_ALIASES.json maps logical artifacts to retained paths, including preserved pre-CP176 issue text. All250 new artifact bodies were fully read and hash-checked before publication. Do not rerun saved extraction or already accepted proofs. Use the rolling Issue505 comment8075880930 for precise mathematical replies and current checkpoint links. Continue immediately after publishing; permission to continue is already granted.
