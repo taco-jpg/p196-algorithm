@@ -1,0 +1,680 @@
+{
+  "schema": "p196-five104-installer-source-input-v1",
+  "existing": {
+    "baseline": "#!/usr/bin/env python3\n\"\"\"Prepared data-only restore for two already accepted, immutable Git members.\nNo archive/original endpoint, proof process, trace, ledger, or ref operation.\nThe enclosing reviewed gate must pin this program, its plan, and its cache.\n\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport hashlib, json\n\nMODULES = (\n    \"P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile\",\n    \"P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile\",\n)\nALLOWED = {\"propext\", \"Classical.choice\", \"Quot.sound\"}\nMAX_OBJECT_BYTES = 2097152\nMAX_METADATA_BYTES = 1048576\nMAX_TOTAL_BYTES = 8388608\nCHECKER_SHA = \"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\"\nLEAN_SHA = \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\"\nPLAN_PIN = {\"bytes\":48684,\"sha256\":\"4247fed53f00a0c4e14fffce42c65b154b8f4e6b16f02556e1e6f3e6d0e01428\",\"git_blob\":\"3f4067020ac1a0f9ca67991efd9850d2f53f5c96\"}\nUNION_PIN = {\"bytes\":217887,\"sha256\":\"cd2ccf5d73362f8886bb730569db86b917ddc62d4b7010547bb3bb872a78274f\",\"git_blob\":\"a8d345ba11ce43e722348d24f8c063b7d05a4b31\"}\n\ndef require(condition, message):\n    if not condition:\n        raise RuntimeError(message)\n\ndef sha(data):\n    return hashlib.sha256(data).hexdigest()\n\ndef pins(data):\n    return {\"bytes\": len(data), \"sha256\": sha(data),\n        \"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode(\"ascii\") + b\"\\0\" + data).hexdigest()}\n\ndef no_duplicates(pairs):\n    result = {}\n    for key, value in pairs:\n        require(key not in result, \"Duplicate JSON key\")\n        result[key] = value\n    return result\n\ndef parse(data):\n    return json.loads(data.decode(\"utf-8\"), object_pairs_hook=no_duplicates)\n\ndef read_pinned(path, expected):\n    require(type(expected[\"bytes\"]) is int and 0 <= expected[\"bytes\"] <= MAX_METADATA_BYTES, \"Metadata cap\")\n    require(path.is_file() and not path.is_symlink() and path.stat().st_size == expected[\"bytes\"], \"Metadata file\")\n    data = path.read_bytes()\n    require(pins(data) == expected, \"Metadata pin\")\n    return parse(data)\n\ndef module_path(module, suffix):\n    require(module in MODULES, \"Unselected provider path\")\n    value = module.replace(\".\", \"/\") + suffix\n    path = PurePosixPath(value)\n    require(str(path) == value and not path.is_absolute() and \"..\" not in path.parts, \"Provider path\")\n    return path\n\ndef write_new(path, data):\n    require(not path.exists() and not path.is_symlink(), \"Refuse overwrite\")\n    path.parent.mkdir(parents=True, exist_ok=True)\n    require(not any(p.is_symlink() for p in path.parents), \"Symlink destination\")\n    with path.open(\"xb\") as handle:\n        handle.write(data)\n\ndef restore(here, context, evidence, cache, base_result):\n    here, context, evidence = map(Path, (here, context, evidence))\n    plan = read_pinned(here / \"EXTRA_PROVIDER_RESTORATION_PLAN.json\", PLAN_PIN)\n    union = read_pinned(here / \"PROVIDER_UNION93.json\", UNION_PIN)\n    require(plan[\"schema\"] == \"p196-eight-existing-git2-restoration-plan-v1\", \"Plan schema\")\n    require([p[\"module\"] for p in plan[\"providers\"]] == list(MODULES), \"Fixed provider order\")\n    require(plan[\"provider_count_before\"] == 91 and plan[\"provider_count_after\"] == 93, \"Provider counts\")\n    require(plan[\"original_endpoint_requests\"] == plan[\"accepted_proof_replays\"] == 0, \"No request or replay\")\n    require(base_result[\"status\"] == \"VERIFIED\" and base_result[\"provider_count\"] == 91, \"Base91 not restored\")\n    require(base_result[\"accepted_proof_processes\"] == base_result[\"native_processes\"] == base_result[\"original_artifact_requests\"] == 0, \"Base execution\")\n    base = base_result[\"providers\"]\n    rows = union[\"providers\"]\n    by = {row[\"module\"]: row for row in rows}\n    require(len(rows) == len(by) == union[\"provider_count\"] == 93, \"Union size\")\n    require(len(base) == 91 and set(base) == set(union[\"order\"][:91]), \"Exact base91 membership\")\n    require(union[\"order\"][91:] == list(MODULES), \"Exact extra order\")\n    require(union[\"legacy_module_count\"] == 6 and union[\"legacy_graft_count\"] == 111, \"Old6/111\")\n    for module, old in base.items():\n        require(module in by, \"Missing base provider\")\n        for role in (\"source\", \"object\"):\n            require(old[role][\"bytes\"] == by[module][role][\"bytes\"] and old[role][\"sha256\"] == by[module][role][\"sha256\"], \"Base91 substitution\")\n    output = {}\n    total = 0\n    for p in plan[\"providers\"]:\n        module = p[\"module\"]\n        require(module not in base and by[module][\"restoration\"] == \"existing_git_original\", \"Provider already present\")\n        require(p[\"production_intake_performed_by_this_preparation\"] is False, \"Preparation intake claim\")\n        require(p[\"accepted_key\"] is None and by[module][\"accepted_key\"] is None, \"Invented canonical key\")\n        member_roles = {\"source\", \"object\", \"audit\", \"accepted_record\", \"dependency_context\", \"run_identity\", \"artifact_bindings\", \"compile_receipt\", \"replay_receipt\", \"audit_receipt\"}\n        require(set(p[\"members\"]) == member_roles, \"Exact member role set\")\n        members = {}\n        for role in sorted(member_roles):\n            origin = p[\"members\"][role]\n            require(origin[\"commit\"] == p[\"carrier_commit\"], \"Mixed original carrier\")\n            cap = MAX_OBJECT_BYTES if role == \"object\" else MAX_METADATA_BYTES\n            require(type(origin[\"bytes\"]) is int and 0 < origin[\"bytes\"] <= cap, \"Member size cap\")\n            data = cache.read(origin, cap)\n            require(pins(data) == {key: origin[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}, \"Full original member pin\")\n            total += len(data)\n            require(total <= MAX_TOTAL_BYTES, \"Selected member aggregate cap\")\n            members[role] = data\n        record = parse(members[\"accepted_record\"])\n        require(record == p[\"accepted_record\"], \"Saved accepted record changed\")\n        require(record[\"status\"] == \"STANDALONE_ACCEPTED_MODULE\" and record[\"module\"] == module, \"Original acceptance\")\n        require(record[\"source_bytes\"] == len(members[\"source\"]) and record[\"source_sha256\"] == sha(members[\"source\"]), \"Accepted source\")\n        require(record[\"object\"] == {\"bytes\": len(members[\"object\"]), \"sha256\": sha(members[\"object\"])}, \"Accepted object\")\n        require(record[\"explicit_imported_types\"] == len(record[\"endpoints\"]) == 2, \"Two original full endpoints\")\n        require(set(record[\"observed_axioms\"]) == set(record[\"endpoints\"]) and all(set(v) <= ALLOWED for v in record[\"observed_axioms\"].values()), \"Original axiom contract\")\n        require(record[\"canonical_replay_key\"] is None and record[\"trace\"] is None and record[\"canonical_verifier_invoked\"] is False and record[\"ledger_written\"] is False, \"Canonical authority\")\n        require(record[\"old_module_builds\"] == record[\"old_module_replays\"] == record[\"old_mathematical_credit\"] == 0, \"No old proof credit\")\n        identity = parse(members[\"run_identity\"])\n        require(identity == p[\"run_identity\"] and identity[\"source_commit\"] == record[\"source_commit\"] and identity[\"github_run_attempt\"] == \"1\" and identity[\"github_job\"] == \"standalone\" and identity[\"mode\"] == \"standalone\", \"Original identity\")\n        require(identity[\"canonical_ledger_written\"] is False and identity[\"canonical_verifier_invoked\"] is False, \"Original mutation flags\")\n        artifact = parse(members[\"artifact_bindings\"])\n        require(artifact[\"head\"] == record[\"source_commit\"] and artifact[\"mode\"] == \"standalone\", \"Original artifact head\")\n        for role in member_roles - {\"artifact_bindings\"}:\n            original_member = p[\"members\"][role][\"original_member\"]\n            require(artifact[\"files\"][original_member] == {\"bytes\": len(members[role]), \"sha256\": sha(members[role])}, \"Original artifact member\")\n        dependency = parse(members[\"dependency_context\"])\n        require(sha(members[\"dependency_context\"]) == record[\"dependency_context_sha256\"] and dependency == p[\"dependency_context\"], \"Original context\")\n        require(dependency[\"status\"] == \"RESTORED_ORIGINAL_ACCEPTED_CONTEXT\" and dependency[\"head\"] == record[\"source_commit\"] and dependency[\"mode\"] == \"standalone\", \"Original context identity\")\n        require(dependency[\"old_builds\"] == dependency[\"old_replays\"] == dependency[\"new_tool_builds\"] == 0 and dependency[\"lake_trace_synthesized\"] is False and dependency[\"ledger_written\"] is False, \"Original context execution\")\n        require(dependency[\"toolchain\"][\"checker\"][\"sha256\"] == record[\"checker\"][\"sha256\"] == CHECKER_SHA and dependency[\"toolchain\"][\"lean\"][\"sha256\"] == LEAN_SHA, \"Exact original runtime\")\n        imports = [line.strip()[7:] for line in members[\"source\"].decode(\"utf-8\").splitlines() if line.strip().startswith(\"import \")]\n        require(imports == p[\"imports\"] == by[module][\"imports\"], \"Exact source imports\")\n        for dep in imports:\n            require(dep in base and dep in dependency[\"dependencies\"], \"Missing accepted direct import\")\n            for role in (\"source\", \"object\"):\n                require(dependency[\"dependencies\"][dep][role] == base[dep][role], \"Original/current direct dependency identity\")\n                suffix = \".lean\" if role == \"source\" else \".olean\"\n                dep_path = context / (dep.replace(\".\", \"/\") + suffix)\n                require(dep_path.is_file() and not dep_path.is_symlink(), \"Dependency file\")\n                data = dep_path.read_bytes()\n                require({\"bytes\": len(data), \"sha256\": sha(data)} == base[dep][role], \"Actual dependency bytes\")\n        stages = {\"compile\": \"compile_receipt\", \"replay\": \"replay_receipt\", \"audit\": \"audit_receipt\"}\n        require(len(record[\"stage_receipts\"]) == 3, \"Three original stages\")\n        require({r[\"name\"].split(\"-\")[1] for r in record[\"stage_receipts\"]} == set(stages), \"Exact stage kinds\")\n        for receipt in record[\"stage_receipts\"]:\n            kind = receipt[\"name\"].split(\"-\")[1]\n            role = stages[kind]\n            raw = members[role]\n            stage = parse(raw)\n            require(p[\"members\"][role][\"original_member\"] == \"stages/\" + receipt[\"name\"] + \".json\", \"Exact stage member\")\n            require(receipt[\"sha256\"] == sha(raw) and receipt[\"status\"] == stage[\"status\"] == \"PASS\", \"Saved original stage\")\n            require(stage[\"module\"] == module and stage[\"kind\"] == kind and stage[\"returncode\"] == 0, \"Stage identity\")\n            require(stage[\"failure\"] is None and stage[\"timed_out\"] is False and stage[\"interrupted\"] is False and stage[\"warning_seen\"] is False, \"Stage failure\")\n            require(stage[\"dependency_context_sha256\"] == record[\"dependency_context_sha256\"], \"Stage context\")\n            require(stage[\"source_hashes_before\"] == stage[\"source_hashes_after\"] and stage[\"source_hashes_after\"][module] == record[\"source_sha256\"], \"Stage source invariance\")\n            require(stage[\"object_hashes_after\"][module] == record[\"object\"], \"Stage exact object\")\n            if kind == \"compile\":\n                require(stage[\"object_hashes_before\"][module] is None, \"Original clean compile\")\n            else:\n                require(stage[\"object_hashes_before\"] == stage[\"object_hashes_after\"], \"Original same-object stage\")\n            require(set(stage[\"direct_dependency_bindings\"]) == set(imports), \"Exact direct dependency set\")\n            for dep in imports:\n                require(stage[\"direct_dependency_bindings\"][dep] == base[dep][\"object\"], \"Stage current dependency\")\n        installed = {}\n        for role, suffix in ((\"source\", \".lean\"), (\"object\", \".olean\")):\n            expected = by[module][role]\n            data = members[role]\n            require(len(data) == expected[\"bytes\"] and sha(data) == expected[\"sha256\"], \"Selected union row\")\n            path = context / module_path(module, suffix)\n            write_new(path, data)\n            path.chmod(0o444)\n            installed[role] = {\"bytes\": len(data), \"sha256\": sha(data)}\n        installed[\"imports\"] = imports\n        output[module] = installed\n    require(set(output) == set(MODULES), \"Incomplete extra union\")\n    require(not list(context.rglob(\"*.trace\")) and not list(context.rglob(\"kernel-replay-ok.json\")), \"Trace or ledger present\")\n    result = {\"status\": \"VERIFIED_EXISTING_GIT2_DATA_ONLY\", \"providers\": output, \"base_provider_count\": 91,\n        \"extra_provider_count\": 2, \"provider_count\": 93, \"source_object_files\": 4, \"selected_member_bytes\": total,\n        \"original_artifact_requests\": 0, \"accepted_proof_processes\": 0, \"native_processes\": 0,\n        \"canonical_keys_created\": 0, \"trace_files_created\": 0, \"ref_mutations\": 0, \"original196_status\": \"UNDECIDED\"}\n    write_new(evidence / \"EXTRA_EXISTING_GIT2_RESULT.json\", (json.dumps(result, sort_keys=True, indent=2) + \"\\n\").encode())\n    return result\n",
+    "plan": {
+      "schema": "p196-five104-existing-git4-restoration-plan-v1",
+      "status": "VERIFIED_EXISTING_GIT_MEMBERS",
+      "provider_count_before": 94,
+      "provider_count_after": 98,
+      "source_object_files_before": 188,
+      "source_object_files_added": 8,
+      "source_object_files_after": 196,
+      "module_order": [
+        "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile",
+        "P196.Actual196NongrowthAdjacency.FiveNineSmallIncomingProfile",
+        "P196.Actual196NongrowthAdjacency.FiveNineUpperSmallIncomingProfile",
+        "P196.Actual196NongrowthAdjacency.SixteenNineSmallFivePredecessorProfile"
+      ],
+      "providers": [
+        {
+          "module": "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile",
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "accepted_key": null,
+          "acceptance_kind": "ORIGINAL_STANDALONE_ACCEPTANCE_EXISTING_GIT",
+          "production_intake_performed_by_this_preparation": false,
+          "source": {
+            "bytes": 9269,
+            "sha256": "0f86d682d25ba497c7ae7a37e8001f7c51b2cbbad2ad0c31410a51e57ffa8aec"
+          },
+          "object": {
+            "bytes": 781112,
+            "sha256": "102b3d849e1f18aac75840632672b592fe6acab41c4424229d09eab83263e0b1"
+          },
+          "audit": {
+            "bytes": 2333,
+            "sha256": "d7c0061d3d15572e2e36c7b4d60664fdc05c6c5d193cfd928c0db839116b2f47"
+          },
+          "endpoints": [
+            "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.admissible_twelve_seven_nine_affine_incoming",
+            "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.actual196_twelve_seven_nine_affine_incoming_profile"
+          ],
+          "full_type": {
+            "module": "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile",
+            "endpoints": [
+              "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.admissible_twelve_seven_nine_affine_incoming",
+              "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.actual196_twelve_seven_nine_affine_incoming_profile"
+            ],
+            "full_public_types": {
+              "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.admissible_twelve_seven_nine_affine_incoming": "(p : Nat → Nat) (L b c : Nat)\n    (ha : Admissible L p) (hL : 3 ≤ L)\n    (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (h0 : nextColumns p L 0 = 12)\n    (h1 : nextColumns p L 1 = 7+9*b)\n    (h2 : nextColumns p L 2 = 9+9*c) :\n    c = b ∧ carry p L = 0 ∧\n      ∃ e : Nat, e ≤ 1 ∧ b+e ≤ 1 ∧\n        [p 0,p 1,p 2] = [6,3+5*b,9+5*e] ∧\n        [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,0,e] ∧\n        [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] =\n          [0,0,1-b,1-b]",
+              "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.actual196_twelve_seven_nine_affine_incoming_profile": "(k W b c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (h0 : columnSum d W 0 = 12)\n    (h1 : columnSum d W 1 = 7+9*b)\n    (h2 : columnSum d W 2 = 9+9*c) :\n    c = b ∧ 5 ≤ W ∧\n      ∃ a : Nat → Nat, ∃ L e : Nat,\n        Canonical (orbit 196 (k-1)) a L ∧\n        Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n        nextWidth (columnSum a L) L = W ∧\n        (∀ i : Nat, i < W →\n          nextColumns (columnSum a L) L i = columnSum d W i) ∧\n        carry (columnSum a L) L = 0 ∧ L = W ∧\n        e ≤ 1 ∧ b+e ≤ 1 ∧\n        [(columnSum a L) 0,(columnSum a L) 1,(columnSum a L) 2] =\n          [6,3+5*b,9+5*e] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,0,0,e] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] =\n          [0,0,1-b,1-b]"
+            },
+            "full_expanded_types": {
+              "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.admissible_twelve_seven_nine_affine_incoming": "(p : Nat → Nat) (L b c : Nat)\n    (ha : Admissible L p) (hL : 3 ≤ L)\n    (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (h0 : nextColumns p L 0 = 12)\n    (h1 : nextColumns p L 1 = 7+9*b)\n    (h2 : nextColumns p L 2 = 9+9*c) :\n    c = b ∧ carry p L = 0 ∧\n      ∃ e : Nat, e ≤ 1 ∧ b+e ≤ 1 ∧\n        [p 0,p 1,p 2] = [6,3+5*b,9+5*e] ∧\n        [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,0,e] ∧\n        [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] =\n          [0,0,1-b,1-b]",
+              "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.actual196_twelve_seven_nine_affine_incoming_profile": "(k W b c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (h0 : columnSum d W 0 = 12)\n    (h1 : columnSum d W 1 = 7+9*b)\n    (h2 : columnSum d W 2 = 9+9*c) :\n    c = b ∧ 5 ≤ W ∧\n      ∃ a : Nat → Nat, ∃ L e : Nat,\n        Canonical (orbit 196 (k-1)) a L ∧\n        Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n        nextWidth (columnSum a L) L = W ∧\n        (∀ i : Nat, i < W →\n          nextColumns (columnSum a L) L i = columnSum d W i) ∧\n        carry (columnSum a L) L = 0 ∧ L = W ∧\n        e ≤ 1 ∧ b+e ≤ 1 ∧\n        [(columnSum a L) 0,(columnSum a L) 1,(columnSum a L) 2] =\n          [6,3+5*b,9+5*e] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,0,0,e] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] =\n          [0,0,1-b,1-b]"
+            },
+            "raw_public_types": {
+              "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.admissible_twelve_seven_nine_affine_incoming": "\n    (p : Nat → Nat) (L b c : Nat)\n    (ha : Admissible L p) (hL : 3 ≤ L)\n    (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (h0 : nextColumns p L 0 = 12)\n    (h1 : nextColumns p L 1 = 7+9*b)\n    (h2 : nextColumns p L 2 = 9+9*c) :\n    c = b ∧ carry p L = 0 ∧\n      ∃ e : Nat, e ≤ 1 ∧ b+e ≤ 1 ∧\n        [p 0,p 1,p 2] = [6,3+5*b,9+5*e] ∧\n        [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,0,e] ∧\n        [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] =\n          [0,0,1-b,1-b] ",
+              "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.actual196_twelve_seven_nine_affine_incoming_profile": "\n    (k W b c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (h0 : columnSum d W 0 = 12)\n    (h1 : columnSum d W 1 = 7+9*b)\n    (h2 : columnSum d W 2 = 9+9*c) :\n    c = b ∧ 5 ≤ W ∧\n      ∃ a : Nat → Nat, ∃ L e : Nat,\n        Canonical (orbit 196 (k-1)) a L ∧\n        Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n        nextWidth (columnSum a L) L = W ∧\n        (∀ i : Nat, i < W →\n          nextColumns (columnSum a L) L i = columnSum d W i) ∧\n        carry (columnSum a L) L = 0 ∧ L = W ∧\n        e ≤ 1 ∧ b+e ≤ 1 ∧\n        [(columnSum a L) 0,(columnSum a L) 1,(columnSum a L) 2] =\n          [6,3+5*b,9+5*e] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,0,0,e] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] =\n          [0,0,1-b,1-b] "
+            },
+            "raw_expanded_types": {
+              "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.admissible_twelve_seven_nine_affine_incoming": "\n    (p : Nat → Nat) (L b c : Nat)\n    (ha : Admissible L p) (hL : 3 ≤ L)\n    (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (h0 : nextColumns p L 0 = 12)\n    (h1 : nextColumns p L 1 = 7+9*b)\n    (h2 : nextColumns p L 2 = 9+9*c) :\n    c = b ∧ carry p L = 0 ∧\n      ∃ e : Nat, e ≤ 1 ∧ b+e ≤ 1 ∧\n        [p 0,p 1,p 2] = [6,3+5*b,9+5*e] ∧\n        [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,0,e] ∧\n        [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] =\n          [0,0,1-b,1-b] ",
+              "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.actual196_twelve_seven_nine_affine_incoming_profile": "\n    (k W b c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (h0 : columnSum d W 0 = 12)\n    (h1 : columnSum d W 1 = 7+9*b)\n    (h2 : columnSum d W 2 = 9+9*c) :\n    c = b ∧ 5 ≤ W ∧\n      ∃ a : Nat → Nat, ∃ L e : Nat,\n        Canonical (orbit 196 (k-1)) a L ∧\n        Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n        nextWidth (columnSum a L) L = W ∧\n        (∀ i : Nat, i < W →\n          nextColumns (columnSum a L) L i = columnSum d W i) ∧\n        carry (columnSum a L) L = 0 ∧ L = W ∧\n        e ≤ 1 ∧ b+e ≤ 1 ∧\n        [(columnSum a L) 0,(columnSum a L) 1,(columnSum a L) 2] =\n          [6,3+5*b,9+5*e] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,0,0,e] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] =\n          [0,0,1-b,1-b] "
+            }
+          },
+          "accepted_record": {
+            "canonical_replay_key": null,
+            "canonical_verifier_invoked": false,
+            "checker": {
+              "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+              "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+            },
+            "dependency_context_sha256": "07fdd5b420c3a800cf9e6d3cc7493e381fd036869bc6e2b1f28678482e0410c5",
+            "endpoints": [
+              "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.admissible_twelve_seven_nine_affine_incoming",
+              "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.actual196_twelve_seven_nine_affine_incoming_profile"
+            ],
+            "explicit_imported_types": 2,
+            "ledger_written": false,
+            "module": "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile",
+            "object": {
+              "bytes": 781112,
+              "sha256": "102b3d849e1f18aac75840632672b592fe6acab41c4424229d09eab83263e0b1"
+            },
+            "observed_axioms": {
+              "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.actual196_twelve_seven_nine_affine_incoming_profile": [
+                "Classical.choice",
+                "Quot.sound",
+                "propext"
+              ],
+              "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.admissible_twelve_seven_nine_affine_incoming": [
+                "Quot.sound",
+                "propext"
+              ]
+            },
+            "old_mathematical_credit": 0,
+            "old_module_builds": 0,
+            "old_module_replays": 0,
+            "original_source_packet_commit": "1c7647c22f9f618f7bff205d45795ae978081083",
+            "source_bytes": 9269,
+            "source_commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+            "source_sha256": "0f86d682d25ba497c7ae7a37e8001f7c51b2cbbad2ad0c31410a51e57ffa8aec",
+            "stage_receipts": [
+              {
+                "name": "06-compile",
+                "sha256": "4babed046fc84f33dbf09ce0044e86ae4189b9cb681cbc7c5efb5dc695a95053",
+                "status": "PASS"
+              },
+              {
+                "name": "06-replay",
+                "sha256": "f8b74368eed37e08dc397f75f44467ffe0b533289f48a8e32560079e659e34e1",
+                "status": "PASS"
+              },
+              {
+                "name": "06-audit",
+                "sha256": "58cd6ee0223575e2859759c3a4f0db14bf6969f5e4a2f03b90cda3222a285993",
+                "status": "PASS"
+              }
+            ],
+            "status": "STANDALONE_ACCEPTED_MODULE",
+            "trace": null
+          },
+          "run_identity": {
+            "canonical_ledger_written": false,
+            "canonical_verifier_invoked": false,
+            "full_cohort_acceptance_present": true,
+            "github_job": "standalone",
+            "github_run_attempt": "1",
+            "github_run_id": "51951601528",
+            "mode": "standalone",
+            "source_commit": "55cbc049f22b30ff17e05409929050b1ca1ec502"
+          },
+          "dependency_context": {
+            "additional_original_imports_sha256": "83b7e612492385062440ef763759f4c8d7d9f4b21da505bb116d6dd55d0c3c95",
+            "additional_original_restorer_sha256": "a58ac33b499acc121b96bee3936b1b6edffae06f4776ef8862b58755f367e2cb",
+            "checker_source_commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f",
+            "closure_sha256": "08e2f3d77a4fb47d1d8921d49a6177fa533dd9903f5176ab27db196c4187552a",
+            "dependencies": {
+              "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal": {
+                "object": {
+                  "bytes": 133256,
+                  "sha256": "aa92855fcc6c9edbcefa2694396ba6b89add412703854735ba6e8d44a744fe13"
+                },
+                "object_relative_path": "P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.olean",
+                "source": {
+                  "bytes": 3700,
+                  "sha256": "e66e4e7a630bc1c04b75a97d46e5d2015cda7763109ef114f685743d0bd9a699"
+                },
+                "source_relative_path": "P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.lean"
+              },
+              "P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary": {
+                "object": {
+                  "bytes": 364648,
+                  "sha256": "402d712d3aad4bda63c12d561de637c77b34454b4a38b80392608b2d4b3d9853"
+                },
+                "object_relative_path": "P196/Actual196NongrowthAdjacency/GrowingNineUpperCutBoundary.olean",
+                "source": {
+                  "bytes": 4946,
+                  "sha256": "4e06c9a4c124b9d02cd229740cb0ada4c3b9f8f57548b5004754e4ecbe5724b1"
+                },
+                "source_relative_path": "P196/Actual196NongrowthAdjacency/GrowingNineUpperCutBoundary.lean"
+              },
+              "P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage": {
+                "object": {
+                  "bytes": 590160,
+                  "sha256": "25c3961e82497f261ff32e3714eccd6870bb5a03f2cd77d8f65ab8bbea606a62"
+                },
+                "object_relative_path": "P196/Actual196NongrowthAdjacency/OuterOneThreeColumnImage.olean",
+                "source": {
+                  "bytes": 11163,
+                  "sha256": "c85323a84fae0f427df945076e95668e55901bbdb740be9a461bba86b924ac96"
+                },
+                "source_relative_path": "P196/Actual196NongrowthAdjacency/OuterOneThreeColumnImage.lean"
+              },
+              "P196.Actual196NongrowthAdjacency.ReturnedNineFourteenIncomingProfile": {
+                "object": {
+                  "bytes": 1487472,
+                  "sha256": "655d9c4f5c4d5dfd6edd13c7cd5e2e5363be98295dfd1f6afcb6c364d8fa225a"
+                },
+                "object_relative_path": "P196/Actual196NongrowthAdjacency/ReturnedNineFourteenIncomingProfile.olean",
+                "source": {
+                  "bytes": 17437,
+                  "sha256": "e58ce03fdf138956d33bbbb2b566eb2a5d787387949e7b0cc6f998d23ed8b62c"
+                },
+                "source_relative_path": "P196/Actual196NongrowthAdjacency/ReturnedNineFourteenIncomingProfile.lean"
+              },
+              "P196.Foundations.LychrelDigitSums": {
+                "object": {
+                  "bytes": 13922984,
+                  "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+                },
+                "object_relative_path": "P196/Foundations/LychrelDigitSums.olean",
+                "source": {
+                  "bytes": 218799,
+                  "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+                },
+                "source_relative_path": "P196/Foundations/LychrelDigitSums.lean"
+              }
+            },
+            "head": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+            "intake_sha256": "463032d8a26d702c4ac92bca18aee29cd24004237f7baa6b5006713afd4a4924",
+            "lake_trace_synthesized": false,
+            "ledger_written": false,
+            "mode": "standalone",
+            "new_tool_builds": 0,
+            "old_builds": 0,
+            "old_module_count": 5,
+            "old_replays": 0,
+            "original_input_provenance": [
+              {
+                "canonical_replay_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+                "imports": [
+                  "Std"
+                ],
+                "module": "P196.Foundations.LychrelDigitSums",
+                "new_native_calls": 0,
+                "object_bytes": 13922984,
+                "object_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+                "original_trace_sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea",
+                "provenance": "Existing original92 archive 和 original Foundation receipt/key; only Foundation source/object is selected from that archive.",
+                "source_bytes": 218799,
+                "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+                "status": "EXISTING_ORIGINAL_ACCEPTED_CONTEXT"
+              },
+              {
+                "canonical_replay_key": null,
+                "carrier": {
+                  "commit": "1fc6e8a822b0fe1be0b8de2263d8443eb2dec75c",
+                  "prefix": "research/checkpoints/serotine95-fourth-producers4-gate/evidence/run-51844442989-1/original-byte-carrier"
+                },
+                "imports": [
+                  "P196.Foundations.LychrelDigitSums"
+                ],
+                "intake_review": {
+                  "bytes": 51678,
+                  "commit": "75f80e16dc7321add4546049c7dbf666fce9ce21",
+                  "git_blob": "999dd4f4bebff52dfd9517ed10571a9dc4d2a767",
+                  "local_file": "original-members/boundary/INTAKE_REVIEW.json",
+                  "path": "research/checkpoints/serotine95-head312-fourth-incoming4-gate/original-boundary-forward17-finite1-intake-review.json",
+                  "sha256": "ede9cd7abe09e6a0e56f15160dc0ef686c620c31d458c359c171afc25226c545"
+                },
+                "module": "P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary",
+                "new_native_calls": 0,
+                "object_bytes": 364648,
+                "object_sha256": "402d712d3aad4bda63c12d561de637c77b34454b4a38b80392608b2d4b3d9853",
+                "provenance": "Previously completed genuine byte intake and original compile/replay/full-audit receipts; immutable stored member restoration only.",
+                "source_bytes": 4946,
+                "source_sha256": "4e06c9a4c124b9d02cd229740cb0ada4c3b9f8f57548b5004754e4ecbe5724b1",
+                "status": "EXISTING_ORIGINAL_ACCEPTED_CONTEXT",
+                "trace": null
+              },
+              {
+                "canonical_replay_key": null,
+                "carrier": {
+                  "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+                  "prefix": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier"
+                },
+                "imports": [
+                  "P196.Foundations.LychrelDigitSums"
+                ],
+                "intake_review": {
+                  "bytes": 81486,
+                  "commit": "8c471c131e596787ab9340c0d8e310776455409e",
+                  "git_blob": "ef32dc2122b422a77f559be0138a68bac221b350",
+                  "local_file": "original-members/outer/INTAKE_REVIEW.json",
+                  "path": "research/checkpoints/serotine95-outer-one-native-gate/transport-outer-one-original/intake_result/INTAKE_REVIEW.json",
+                  "sha256": "01bef9a6a7d4e222549f84fda1df929af0fecb8a39a7042b38eabbb4d3b25e84"
+                },
+                "module": "P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage",
+                "new_native_calls": 0,
+                "object_bytes": 590160,
+                "object_sha256": "25c3961e82497f261ff32e3714eccd6870bb5a03f2cd77d8f65ab8bbea606a62",
+                "provenance": "Previously completed genuine byte intake and original compile/replay/full-audit receipts; immutable stored member restoration only.",
+                "source_bytes": 11163,
+                "source_sha256": "c85323a84fae0f427df945076e95668e55901bbdb740be9a461bba86b924ac96",
+                "status": "EXISTING_ORIGINAL_ACCEPTED_CONTEXT",
+                "trace": null
+              },
+              {
+                "canonical_replay_key": null,
+                "carrier": {
+                  "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+                  "prefix": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier"
+                },
+                "imports": [
+                  "P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage"
+                ],
+                "intake_review": {
+                  "bytes": 81486,
+                  "commit": "8c471c131e596787ab9340c0d8e310776455409e",
+                  "git_blob": "ef32dc2122b422a77f559be0138a68bac221b350",
+                  "local_file": "original-members/outer/INTAKE_REVIEW.json",
+                  "path": "research/checkpoints/serotine95-outer-one-native-gate/transport-outer-one-original/intake_result/INTAKE_REVIEW.json",
+                  "sha256": "01bef9a6a7d4e222549f84fda1df929af0fecb8a39a7042b38eabbb4d3b25e84"
+                },
+                "module": "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal",
+                "new_native_calls": 0,
+                "object_bytes": 133256,
+                "object_sha256": "aa92855fcc6c9edbcefa2694396ba6b89add412703854735ba6e8d44a744fe13",
+                "provenance": "Previously completed genuine byte intake and original compile/replay/full-audit receipts; immutable stored member restoration only.",
+                "source_bytes": 3700,
+                "source_sha256": "e66e4e7a630bc1c04b75a97d46e5d2015cda7763109ef114f685743d0bd9a699",
+                "status": "EXISTING_ORIGINAL_ACCEPTED_CONTEXT",
+                "trace": null
+              },
+              {
+                "canonical_replay_key": null,
+                "carrier": {
+                  "commit": "0e487f46347f9743d63b04dfa5568b0aeed3712f",
+                  "prefix": "research/checkpoints/serotine95-deeper-nine-fourteen-native-gate/evidence/run-51924611049-1/original-byte-carrier"
+                },
+                "imports": [
+                  "P196.Foundations.LychrelDigitSums"
+                ],
+                "intake_review": {
+                  "bytes": 92881,
+                  "commit": "2b93877fbe07cf504a511ef09f094dee62d672c3",
+                  "git_blob": "b02d54ca03fd174d415a37dd5a58148f02a57339",
+                  "local_file": "original-members/returned/INTAKE_REVIEW.json",
+                  "path": "research/checkpoints/serotine95-deeper-nine-fourteen-native-gate/transport-v141-original/intake_results/INTAKE_REVIEW.json",
+                  "sha256": "de59d6c4a0fc9c8b0bcc1d37282f2fdcab12b6e534dd753a831e041a797b95f3"
+                },
+                "module": "P196.Actual196NongrowthAdjacency.ReturnedNineFourteenIncomingProfile",
+                "new_native_calls": 0,
+                "object_bytes": 1487472,
+                "object_sha256": "655d9c4f5c4d5dfd6edd13c7cd5e2e5363be98295dfd1f6afcb6c364d8fa225a",
+                "provenance": "Previously completed genuine byte intake and original compile/replay/full-audit receipts; immutable stored member restoration only.",
+                "source_bytes": 17437,
+                "source_sha256": "e58ce03fdf138956d33bbbb2b566eb2a5d787387949e7b0cc6f998d23ed8b62c",
+                "status": "EXISTING_ORIGINAL_ACCEPTED_CONTEXT",
+                "trace": null
+              }
+            ],
+            "project_closure_sha256": "82c8751a58a4b34f2bda154be9f3e9b5d0b29a50e7a909b0349b64da6e08b6fe",
+            "scope_sha256": "1970dddcb7e63ee69e0bb292a95dccb2b2e48f5a16c1d4db81446c83a1c768fc",
+            "source_object_files": 10,
+            "standard_imports": [
+              {
+                "module": "Init",
+                "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/lib/lean/Init.olean",
+                "sha256": "f14f6c9ea0d9eb2a6fe7bdad84a6610657db3d006805708c1a62ac72b676e944"
+              },
+              {
+                "module": "Std",
+                "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/lib/lean/Std.olean",
+                "sha256": "7d3771da25b893da62564bf8198487ff28f01af5cbd410be88d493a4921b2bb1"
+              }
+            ],
+            "status": "RESTORED_ORIGINAL_ACCEPTED_CONTEXT",
+            "toolchain": {
+              "checker": {
+                "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+                "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+              },
+              "lean": {
+                "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin/lean",
+                "sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
+              }
+            }
+          },
+          "saved_stage_records": [
+            {
+              "address_space_limit_bytes": 8589934592,
+              "aggregate_wall_seconds": 36.68767483799999,
+              "command": [
+                "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin/lean",
+                "-j1",
+                "-DautoImplicit=false",
+                "-DElab.async=false",
+                "-DwarningAsError=true",
+                "-o",
+                "P196/Actual196NongrowthAdjacency/TwelveSevenNineAffineIncomingProfile.olean",
+                "P196/Actual196NongrowthAdjacency/TwelveSevenNineAffineIncomingProfile.lean"
+              ],
+              "cpu_affinity": [
+                0
+              ],
+              "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+              "dependency_context_sha256": "07fdd5b420c3a800cf9e6d3cc7493e381fd036869bc6e2b1f28678482e0410c5",
+              "direct_dependency_bindings": {
+                "P196.Foundations.LychrelDigitSums": {
+                  "bytes": 13922984,
+                  "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+                }
+              },
+              "elapsed_seconds": 2.6557875500000137,
+              "environment": {
+                "KERNEL_REPLAY_BATCH_SIZE": "1",
+                "KERNEL_REPLAY_JOBS": "1",
+                "LC_ALL": "C",
+                "LEAN_NUM_THREADS": "1",
+                "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+                "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+                "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+                "RUNNER_TRACKING_ID": "github_72812838-26bd-474c-a3df-dc6664790803",
+                "TMPDIR": "/home/runner/work/_temp"
+              },
+              "failure": null,
+              "interrupted": false,
+              "kind": "compile",
+              "log_sha256": "ddb2779a483538403733e0fa74ac3354cda3f502b2b37ac7515d56f39685935e",
+              "module": "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile",
+              "object_hashes_after": {
+                "P196.Actual196NongrowthAdjacency.EighteenEighteenAffineIncomingProfile": {
+                  "bytes": 739592,
+                  "sha256": "c293c51d7c79bb24ddf48eb3effe1c8e7361dd640a9494238068e8a353cc84de"
+                },
+                "P196.Actual196NongrowthAdjacency.FourNineFourteenAffineIncomingProfile": {
+                  "bytes": 1383232,
+                  "sha256": "7fadc9f60df8029f616729dac4099156a52b971efe0fdd27d66ded60148c108c"
+                },
+                "P196.Actual196NongrowthAdjacency.FourteenThreeEightAffineIncomingProfile": {
+                  "bytes": 762912,
+                  "sha256": "c700c13137db2e0a6ac7c873db43a41af1325692d5f954b1167576ff97e88961"
+                },
+                "P196.Actual196NongrowthAdjacency.NineEighteenAffineIncomingProfile": {
+                  "bytes": 995384,
+                  "sha256": "b2a9521ad901abc1087348beaa8b7855cffb98585290695091d8c7870dfe9068"
+                },
+                "P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile": {
+                  "bytes": 1394328,
+                  "sha256": "d826fa0414d0edfc27dcc1a3ca870fb4e037ff0ed3c6fb8590939366a8544aff"
+                },
+                "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile": {
+                  "bytes": 781112,
+                  "sha256": "102b3d849e1f18aac75840632672b592fe6acab41c4424229d09eab83263e0b1"
+                }
+              },
+              "object_hashes_before": {
+                "P196.Actual196NongrowthAdjacency.EighteenEighteenAffineIncomingProfile": {
+                  "bytes": 739592,
+                  "sha256": "c293c51d7c79bb24ddf48eb3effe1c8e7361dd640a9494238068e8a353cc84de"
+                },
+                "P196.Actual196NongrowthAdjacency.FourNineFourteenAffineIncomingProfile": {
+                  "bytes": 1383232,
+                  "sha256": "7fadc9f60df8029f616729dac4099156a52b971efe0fdd27d66ded60148c108c"
+                },
+                "P196.Actual196NongrowthAdjacency.FourteenThreeEightAffineIncomingProfile": {
+                  "bytes": 762912,
+                  "sha256": "c700c13137db2e0a6ac7c873db43a41af1325692d5f954b1167576ff97e88961"
+                },
+                "P196.Actual196NongrowthAdjacency.NineEighteenAffineIncomingProfile": {
+                  "bytes": 995384,
+                  "sha256": "b2a9521ad901abc1087348beaa8b7855cffb98585290695091d8c7870dfe9068"
+                },
+                "P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile": {
+                  "bytes": 1394328,
+                  "sha256": "d826fa0414d0edfc27dcc1a3ca870fb4e037ff0ed3c6fb8590939366a8544aff"
+                },
+                "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile": null
+              },
+              "returncode": 0,
+              "source_hashes_after": {
+                "P196.Actual196NongrowthAdjacency.EighteenEighteenAffineIncomingProfile": "b0bb79ae1b88b91ba3010fe520547b542d3b04d47d689ecec40bf3000b614387",
+                "P196.Actual196NongrowthAdjacency.FourNineFourteenAffineIncomingProfile": "ef89671def05ec33ae3d12932340bbc8652034b5f97c6b1fbdc07f23b6e19ce4",
+                "P196.Actual196NongrowthAdjacency.FourteenThreeEightAffineIncomingProfile": "09856f98c0d15843eb0c7e4839b655c3a673b23057aaf1732115c99965185233",
+                "P196.Actual196NongrowthAdjacency.NineEighteenAffineIncomingProfile": "0bf996c27016e236c26143e48444318c76d0594778aa02ed55c1ba2bee4aceaf",
+                "P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile": "5ae9544408a985b3296e9a1f03d926b52fa868deee0d84a847071c3062e4247d",
+                "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile": "0f86d682d25ba497c7ae7a37e8001f7c51b2cbbad2ad0c31410a51e57ffa8aec"
+              },
+              "source_hashes_before": {
+                "P196.Actual196NongrowthAdjacency.EighteenEighteenAffineIncomingProfile": "b0bb79ae1b88b91ba3010fe520547b542d3b04d47d689ecec40bf3000b614387",
+                "P196.Actual196NongrowthAdjacency.FourNineFourteenAffineIncomingProfile": "ef89671def05ec33ae3d12932340bbc8652034b5f97c6b1fbdc07f23b6e19ce4",
+                "P196.Actual196NongrowthAdjacency.FourteenThreeEightAffineIncomingProfile": "09856f98c0d15843eb0c7e4839b655c3a673b23057aaf1732115c99965185233",
+                "P196.Actual196NongrowthAdjacency.NineEighteenAffineIncomingProfile": "0bf996c27016e236c26143e48444318c76d0594778aa02ed55c1ba2bee4aceaf",
+                "P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile": "5ae9544408a985b3296e9a1f03d926b52fa868deee0d84a847071c3062e4247d",
+                "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile": "0f86d682d25ba497c7ae7a37e8001f7c51b2cbbad2ad0c31410a51e57ffa8aec"
+              },
+              "status": "PASS",
+              "timed_out": false,
+              "warning_seen": false
+            },
+            {
+              "address_space_limit_bytes": 8589934592,
+              "aggregate_wall_seconds": 38.234719813,
+              "command": [
+                "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+                "-v",
+                "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile"
+              ],
+              "cpu_affinity": [
+                0
+              ],
+              "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+              "dependency_context_sha256": "07fdd5b420c3a800cf9e6d3cc7493e381fd036869bc6e2b1f28678482e0410c5",
+              "direct_dependency_bindings": {
+                "P196.Foundations.LychrelDigitSums": {
+                  "bytes": 13922984,
+                  "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+                }
+              },
+              "elapsed_seconds": 1.402695972999993,
+              "environment": {
+                "KERNEL_REPLAY_BATCH_SIZE": "1",
+                "KERNEL_REPLAY_JOBS": "1",
+                "LC_ALL": "C",
+                "LEAN_NUM_THREADS": "1",
+                "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+                "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+                "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+                "RUNNER_TRACKING_ID": "github_72812838-26bd-474c-a3df-dc6664790803",
+                "TMPDIR": "/home/runner/work/_temp"
+              },
+              "failure": null,
+              "interrupted": false,
+              "kind": "replay",
+              "log_sha256": "b2093ace55e60451052c8b5b4684f5973e0b4576b25bdb746ed453e0eeab9b87",
+              "module": "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile",
+              "object_hashes_after": {
+                "P196.Actual196NongrowthAdjacency.EighteenEighteenAffineIncomingProfile": {
+                  "bytes": 739592,
+                  "sha256": "c293c51d7c79bb24ddf48eb3effe1c8e7361dd640a9494238068e8a353cc84de"
+                },
+                "P196.Actual196NongrowthAdjacency.FourNineFourteenAffineIncomingProfile": {
+                  "bytes": 1383232,
+                  "sha256": "7fadc9f60df8029f616729dac4099156a52b971efe0fdd27d66ded60148c108c"
+                },
+                "P196.Actual196NongrowthAdjacency.FourteenThreeEightAffineIncomingProfile": {
+                  "bytes": 762912,
+                  "sha256": "c700c13137db2e0a6ac7c873db43a41af1325692d5f954b1167576ff97e88961"
+                },
+                "P196.Actual196NongrowthAdjacency.NineEighteenAffineIncomingProfile": {
+                  "bytes": 995384,
+                  "sha256": "b2a9521ad901abc1087348beaa8b7855cffb98585290695091d8c7870dfe9068"
+                },
+                "P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile": {
+                  "bytes": 1394328,
+                  "sha256": "d826fa0414d0edfc27dcc1a3ca870fb4e037ff0ed3c6fb8590939366a8544aff"
+                },
+                "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile": {
+                  "bytes": 781112,
+                  "sha256": "102b3d849e1f18aac75840632672b592fe6acab41c4424229d09eab83263e0b1"
+                }
+              },
+              "object_hashes_before": {
+                "P196.Actual196NongrowthAdjacency.EighteenEighteenAffineIncomingProfile": {
+                  "bytes": 739592,
+                  "sha256": "c293c51d7c79bb24ddf48eb3effe1c8e7361dd640a9494238068e8a353cc84de"
+                },
+                "P196.Actual196NongrowthAdjacency.FourNineFourteenAffineIncomingProfile": {
+                  "bytes": 1383232,
+                  "sha256": "7fadc9f60df8029f616729dac4099156a52b971efe0fdd27d66ded60148c108c"
+                },
+                "P196.Actual196NongrowthAdjacency.FourteenThreeEightAffineIncomingProfile": {
+                  "bytes": 762912,
+                  "sha256": "c700c13137db2e0a6ac7c873db43a41af1325692d5f954b1167576ff97e88961"
+                },
+                "P196.Actual196NongrowthAdjacency.NineEighteenAffineIncomingProfile": {
+                  "bytes": 995384,
+                  "sha256": "b2a9521ad901abc1087348beaa8b7855cffb98585290695091d8c7870dfe9068"
+                },
+                "P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile": {
+                  "bytes": 1394328,
+                  "sha256": "d826fa0414d0edfc27dcc1a3ca870fb4e037ff0ed3c6fb8590939366a8544aff"
+                },
+                "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile": {
+                  "bytes": 781112,
+                  "sha256": "102b3d849e1f18aac75840632672b592fe6acab41c4424229d09eab83263e0b1"
+                }
+              },
+              "returncode": 0,
+              "source_hashes_after": {
+                "P196.Actual196NongrowthAdjacency.EighteenEighteenAffineIncomingProfile": "b0bb79ae1b88b91ba3010fe520547b542d3b04d47d689ecec40bf3000b614387",
+                "P196.Actual196NongrowthAdjacency.FourNineFourteenAffineIncomingProfile": "ef89671def05ec33ae3d12932340bbc8652034b5f97c6b1fbdc07f23b6e19ce4",
+                "P196.Actual196NongrowthAdjacency.FourteenThreeEightAffineIncomingProfile": "09856f98c0d15843eb0c7e4839b655c3a673b23057aaf1732115c99965185233",
+                "P196.Actual196NongrowthAdjacency.NineEighteenAffineIncomingProfile": "0bf996c27016e236c26143e48444318c76d0594778aa02ed55c1ba2bee4aceaf",
+                "P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile": "5ae9544408a985b3296e9a1f03d926b52fa868deee0d84a847071c3062e4247d",
+                "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile": "0f86d682d25ba497c7ae7a37e8001f7c51b2cbbad2ad0c31410a51e57ffa8aec"
+              },
+              "source_hashes_before": {
+                "P196.Actual196NongrowthAdjacency.EighteenEighteenAffineIncomingProfile": "b0bb79ae1b88b91ba3010fe520547b542d3b04d47d689ecec40bf3000b614387",
+                "P196.Actual196NongrowthAdjacency.FourNineFourteenAffineIncomingProfile": "ef89671def05ec33ae3d12932340bbc8652034b5f97c6b1fbdc07f23b6e19ce4",
+                "P196.Actual196NongrowthAdjacency.FourteenThreeEightAffineIncomingProfile": "09856f98c0d15843eb0c7e4839b655c3a673b23057aaf1732115c99965185233",
+                "P196.Actual196NongrowthAdjacency.NineEighteenAffineIncomingProfile": "0bf996c27016e236c26143e48444318c76d0594778aa02ed55c1ba2bee4aceaf",
+                "P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile": "5ae9544408a985b3296e9a1f03d926b52fa868deee0d84a847071c3062e4247d",
+                "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile": "0f86d682d25ba497c7ae7a37e8001f7c51b2cbbad2ad0c31410a51e57ffa8aec"
+              },
+              "status": "PASS",
+              "timed_out": false,
+              "warning_seen": false
+            },
+            {
+              "address_space_limit_bytes": 8589934592,
+              "aggregate_wall_seconds": 38.82633823699999,
+              "command": [
+                "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin/lean",
+                "-j1",
+                "-DautoImplicit=false",
+                "-DElab.async=false",
+                "-DwarningAsError=true",
+                "ImportedAudit6.lean"
+              ],
+              "cpu_affinity": [
+                0
+              ],
+              "cwd": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+              "dependency_context_sha256": "07fdd5b420c3a800cf9e6d3cc7493e381fd036869bc6e2b1f28678482e0410c5",
+              "direct_dependency_bindings": {
+                "P196.Foundations.LychrelDigitSums": {
+                  "bytes": 13922984,
+                  "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+                }
+              },
+              "elapsed_seconds": 0.44967056599998045,
+              "environment": {
+                "KERNEL_REPLAY_BATCH_SIZE": "1",
+                "KERNEL_REPLAY_JOBS": "1",
+                "LC_ALL": "C",
+                "LEAN_NUM_THREADS": "1",
+                "LEAN_PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/context",
+                "LEAN_SYSROOT": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain",
+                "PATH": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/toolchain/bin:/bin:/usr/bin",
+                "RUNNER_TRACKING_ID": "github_72812838-26bd-474c-a3df-dc6664790803",
+                "TMPDIR": "/home/runner/work/_temp"
+              },
+              "failure": null,
+              "interrupted": false,
+              "kind": "audit",
+              "log_sha256": "ddb2779a483538403733e0fa74ac3354cda3f502b2b37ac7515d56f39685935e",
+              "module": "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile",
+              "object_hashes_after": {
+                "P196.Actual196NongrowthAdjacency.EighteenEighteenAffineIncomingProfile": {
+                  "bytes": 739592,
+                  "sha256": "c293c51d7c79bb24ddf48eb3effe1c8e7361dd640a9494238068e8a353cc84de"
+                },
+                "P196.Actual196NongrowthAdjacency.FourNineFourteenAffineIncomingProfile": {
+                  "bytes": 1383232,
+                  "sha256": "7fadc9f60df8029f616729dac4099156a52b971efe0fdd27d66ded60148c108c"
+                },
+                "P196.Actual196NongrowthAdjacency.FourteenThreeEightAffineIncomingProfile": {
+                  "bytes": 762912,
+                  "sha256": "c700c13137db2e0a6ac7c873db43a41af1325692d5f954b1167576ff97e88961"
+                },
+                "P196.Actual196NongrowthAdjacency.NineEighteenAffineIncomingProfile": {
+                  "bytes": 995384,
+                  "sha256": "b2a9521ad901abc1087348beaa8b7855cffb98585290695091d8c7870dfe9068"
+                },
+                "P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile": {
+                  "bytes": 1394328,
+                  "sha256": "d826fa0414d0edfc27dcc1a3ca870fb4e037ff0ed3c6fb8590939366a8544aff"
+                },
+                "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile": {
+                  "bytes": 781112,
+                  "sha256": "102b3d849e1f18aac75840632672b592fe6acab41c4424229d09eab83263e0b1"
+                }
+              },
+              "object_hashes_before": {
+                "P196.Actual196NongrowthAdjacency.EighteenEighteenAffineIncomingProfile": {
+                  "bytes": 739592,
+                  "sha256": "c293c51d7c79bb24ddf48eb3effe1c8e7361dd640a9494238068e8a353cc84de"
+                },
+                "P196.Actual196NongrowthAdjacency.FourNineFourteenAffineIncomingProfile": {
+                  "bytes": 1383232,
+                  "sha256": "7fadc9f60df8029f616729dac4099156a52b971efe0fdd27d66ded60148c108c"
+                },
+                "P196.Actual196NongrowthAdjacency.FourteenThreeEightAffineIncomingProfile": {
+                  "bytes": 762912,
+                  "sha256": "c700c13137db2e0a6ac7c873db43a41af1325692d5f954b1167576ff97e88961"
+                },
+                "P196.Actual196NongrowthAdjacency.NineEighteenAffineIncomingProfile": {
+                  "bytes": 995384,
+                  "sha256": "b2a9521ad901abc1087348beaa8b7855cffb98585290695091d8c7870dfe9068"
+                },
+                "P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile": {
+                  "bytes": 1394328,
+                  "sha256": "d826fa0414d0edfc27dcc1a3ca870fb4e037ff0ed3c6fb8590939366a8544aff"
+                },
+                "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile": {
+                  "bytes": 781112,
+                  "sha256": "102b3d849e1f18aac75840632672b592fe6acab41c4424229d09eab83263e0b1"
+                }
+              },
+              "returncode": 0,
+              "source_hashes_after": {
+                "P196.Actual196NongrowthAdjacency.EighteenEighteenAffineIncomingProfile": "b0bb79ae1b88b91ba3010fe520547b542d3b04d47d689ecec40bf3000b614387",
+                "P196.Actual196NongrowthAdjacency.FourNineFourteenAffineIncomingProfile": "ef89671def05ec33ae3d12932340bbc8652034b5f97c6b1fbdc07f23b6e19ce4",
+                "P196.Actual196NongrowthAdjacency.FourteenThreeEightAffineIncomingProfile": "09856f98c0d15843eb0c7e4839b655c3a673b23057aaf1732115c99965185233",
+                "P196.Actual196NongrowthAdjacency.NineEighteenAffineIncomingProfile": "0bf996c27016e236c26143e48444318c76d0594778aa02ed55c1ba2bee4aceaf",
+                "P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile": "5ae9544408a985b3296e9a1f03d926b52fa868deee0d84a847071c3062e4247d
