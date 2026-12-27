@@ -2,7 +2,7 @@
 
 Status: LEAN-VERIFIED by [the exact changed-source receipt](original-cap-acceptance/evidence/verification.json).
 
-Evidence map: [canonical Lean source](../../../lean/P196/W20ScalarT240/Acceptance.lean), [registered endpoints](../../../lean/registry.d/W20ScalarT240Acceptance.json) and [current canonical receipt](original-cap-acceptance/evidence/verification.json). The [original isolated verification](original-cap-acceptance/evidence/original-6cca3861-verification.json) remains historical evidence with its own source identity.
+Evidence map: [canonical Lean source](../../../lean/P196/Boundaries/Scalar240/Assembly/Acceptance.lean), [registered endpoints](../../../lean/registry.d/boundaries/scalar240/assembly/Scalar240ScalarT240Acceptance.json) and [current canonical receipt](original-cap-acceptance/evidence/verification.json). The [original isolated verification](original-cap-acceptance/evidence/original-6cca3861-verification.json) remains historical evidence with its own source identity.
 
 The existing candidate emitter uses one monolithic closed capsB decision. This module lets that SAME emitter split the closed computation into twelve consecutive20-edge checks and reuse capsB_of_twenty_edge_blocks. Exact rows.length=240 is a separate premise. Every block evaluates the original edgeB at its actual index; final time239 uses destination0. Both normalization exits, all coefficient/length/width guards and complete window crops remain in edgeB without substitution.
 
@@ -12,7 +12,7 @@ Prior-art lookup found Assembly.caps_edge (elimination), but no W20 capsB introd
 
 ## Canonical proof map
 
-All three endpoints are defined in [Acceptance.lean](../../../lean/P196/W20ScalarT240/Acceptance.lean) and registered in [W20ScalarT240Acceptance](../../../lean/registry.d/W20ScalarT240Acceptance.json).
+All three endpoints are defined in [Acceptance.lean](../../../lean/P196/Boundaries/Scalar240/Assembly/Acceptance.lean) and registered in [W20ScalarT240Acceptance](../../../lean/registry.d/boundaries/scalar240/assembly/Scalar240ScalarT240Acceptance.json).
 
 | Endpoint | Exact scope |
 | --- | --- |
@@ -24,4 +24,4 @@ The block assembly assumes no separate minimum width: every original width/lengt
 
 The receipt at `92b132fd24e822fe66b126212211f4af77851e6e` checks one module and three endpoints against base `4caf3a4c0df09ee679f38b08d32ac9ecd78cfc13`, with one matching accepted replay key and zero fresh replays. [The original 6cca3861 receipt](original-cap-acceptance/evidence/original-6cca3861-verification.json) preserves the earlier fresh official replay against its own base. [Current whole-tree verification](../../../docs/VERIFICATION.md#current-active-verification) binds the overall repository separately.
 
-[The existing assembly source](../../../lean/P196/W20ScalarT240/Assembly.lean) contains `W20ScalarT240.Assembly.caps_edge`, which extracts an edge from an accepted cap. This package supplies the converse composition interface. Once actual rows satisfy its premises, [`W20ScalarT240.Assembly.caps_lychrel_min_reserve`](../../../lean/P196/W20ScalarT240/AssemblySafety.lean) gives the already-proved ordinary Lychrel implication at reserve 1. The accepted-row witness remains missing; no new construction, search result or conclusion about 196 is supplied.
+[The existing assembly source](../../../lean/P196/Boundaries/Scalar240/Assembly/Assembly.lean) contains `W20ScalarT240.Assembly.caps_edge`, which extracts an edge from an accepted cap. This package supplies the converse composition interface. Once actual rows satisfy its premises, [`W20ScalarT240.Assembly.caps_lychrel_min_reserve`](../../../lean/P196/Boundaries/Scalar240/Assembly/AssemblySafety.lean) gives the already-proved ordinary Lychrel implication at reserve 1. The accepted-row witness remains missing; no new construction, search result or conclusion about 196 is supplied.

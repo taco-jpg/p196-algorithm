@@ -44,6 +44,8 @@ saved sample/base inputs, and workflow environment.
 
 The historical orchestration remains tied to its original module identities.
 The [physical migration manifest](../../../docs/history/physical_migration.json)
-connects those identities to current paths. The repository's central
-[formalization backlog](../../../docs/FORMALIZATION_BACKLOG.md) remains the
-authority for pending mathematical obligations.
+connects those identities to current paths. The repository's
+[open-problem inventory](../../../docs/OPEN_PROBLEMS.md) is the authority for
+pending mathematical and exact-statement obligations. The generated
+[formalization backlog](../../../docs/FORMALIZATION_BACKLOG.md) records document
+coverage; unmatched documents are not counts of missing theorems.

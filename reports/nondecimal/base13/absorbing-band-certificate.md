@@ -65,7 +65,7 @@ How it was found: a search over generalized (lattice) exterior cycles over bases
 neutral-band exterior cycle at all, yet it has this absorbing one. At the time of this report, a similar candidate in base 9 (band of spatial
 period 4, `p = 10`, overflow word `1100011000`) was recorded as computed only
 (3,000-step replay). The later [lattice-band report](../base9/periodic-lattice-certificate.md) and
-[LatticeBand registry](../../../lean/registry.d/LatticeBand.json) contain two formal base-9
+[LatticeBand registry](../../../lean/registry.d/bands/lattice/LatticeBand.json) contain two formal base-9
 certificates, `LatticeBand.Base9.exists_lychrel9` and `LatticeBand.Base9b.exists_lychrel9`,
 with that band period and clock. This historical paragraph does not identify its
 original seed or block, so the old replay is retained as separate computational

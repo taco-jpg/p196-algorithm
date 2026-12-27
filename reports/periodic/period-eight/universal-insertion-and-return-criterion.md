@@ -111,7 +111,7 @@ subsequently formalized the q8/time160 shield, and
 [P8SharpShield240](sharp-240-step-shield.md) proves `RawShield 11 240` and exact
 q11-to-q14 versus q240-to-q243 return equivalence. The q5/time80 paper threshold
 remains a distinct obligation in the reviewed registry.
-[P8SharpShield240.Trace80](../../../lean/P196/P8SharpShield240/Trace80.lean) is the final
+[P8SharpShield240.Trace80](../../../lean/P196/Periodic/Rec0/Shield240/Trace80.lean) is the final
 80-edge suffix of the time240 construction. None of these conditional return
 theorems supplies a returning centre. The present proof is sufficient for a
 candidate whose local junction equations establish the return at all widths.
