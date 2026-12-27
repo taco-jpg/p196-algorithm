@@ -1,0 +1,99 @@
+function reviewHeadEightReservedPaths(sourceEntries) {
+function reviewReservedPaths(sourceEntries, fixedWords) {
+  const definitions = new Map();
+  for (const entry of sourceEntries) {
+    const lines = entry.complete_source.split("\n");
+    for (let line = 0; line < lines.length; line++) {
+      const m = /^def (fset|leaf[0-9]+) : CodeTree := (.+)$/.exec(lines[line]);
+      if (!m) continue;
+      if (definitions.has(m[1])) throw Error("duplicate definition " + m[1]);
+      definitions.set(m[1], { name:m[1], expression:m[2], pin:entry.pin, line:line+1 });
+    }
+  }
+  if (!definitions.has("fset")) throw Error("missing fset");
+  function trimRange(s,lo,hi) {
+    while (lo<hi && /\s/.test(s[lo])) lo++;
+    while (hi>lo && /\s/.test(s[hi-1])) hi--;
+    return [lo,hi];
+  }
+  function termEnd(s,start,limit) {
+    let at=start;
+    while(at<limit && /\s/.test(s[at])) at++;
+    if(s[at]==="(") {
+      let depth=0;
+      for(let j=at;j<limit;j++) {
+        if(s[j]==="(") depth++;
+        if(s[j]===")" && --depth===0) return j+1;
+      }
+      throw Error("unbalanced term");
+    }
+    const m=/^(?:\.empty|leaf[0-9]+)\b/.exec(s.slice(at,limit));
+    if(!m) throw Error("unsupported child term at "+at);
+    return at+m[0].length;
+  }
+  function head(ref) {
+    let {definition,lo,hi}=ref;
+    const s=definition.expression;
+    [lo,hi]=trimRange(s,lo,hi);
+    while(s[lo]==="(") {
+      if(termEnd(s,lo,hi)!==hi) throw Error("outer term has suffix");
+      [lo,hi]=trimRange(s,lo+1,hi-1);
+    }
+    const token=s.slice(lo,hi);
+    if(token===".empty") return {kind:"empty",definition,lo,hi};
+    if(/^leaf[0-9]+$/.test(token)) {
+      const target=definitions.get(token);
+      if(!target) throw Error("undefined reference "+token);
+      return {kind:"reference",name:token,target};
+    }
+    const m=/^\.node\s+([0-9]+)\s+([0-9]+)\s+/.exec(token);
+    if(!m) throw Error("invalid node head");
+    const key=Number(m[1]),rank=Number(m[2]);
+    if(!Number.isSafeInteger(key)||!Number.isSafeInteger(rank)) throw Error("unsafe natural");
+    let leftStart=lo+m[0].length;
+    const leftEnd=termEnd(s,leftStart,hi);
+    let rightStart=leftEnd;
+    while(rightStart<hi && /\s/.test(s[rightStart])) rightStart++;
+    const rightEnd=termEnd(s,rightStart,hi);
+    if(s.slice(rightEnd,hi).trim()!=="") throw Error("extra node argument");
+    return {kind:"node",key,rank,definition,lo,hi,
+      left:{definition,lo:leftStart,hi:leftEnd},
+      right:{definition,lo:rightStart,hi:rightEnd}};
+  }
+  const result=[];
+  for (const word of fixedWords) {
+    if(word.length!==3 || word.some(d=>!Number.isInteger(d)||d<0||d>=19)) throw Error("not a three-column word");
+    const code=19*19*19+word[0]*19*19+word[1]*19+word[2];
+    let def=definitions.get("fset");
+    let ref={definition:def,lo:0,hi:def.expression.length};
+    const path=[], source_locations=[], reference_transfers=[];
+    let terminal, lookup;
+    for(let steps=0;steps<100;steps++) {
+      const current=head(ref);
+      if(current.kind==="reference") {
+        reference_transfers.push({name:current.name,source:current.target.pin,definition_line:current.target.line});
+        def=current.target;
+        ref={definition:def,lo:0,hi:def.expression.length};
+        continue;
+      }
+      if(current.kind==="empty") {
+        lookup=null;terminal="empty";
+        source_locations.push({terminal:true,definition:current.definition.name,source:current.definition.pin,
+          definition_line:current.definition.line,start:current.lo,end:current.hi,text:".empty"});
+        break;
+      }
+      const direction=code<current.key?"left":code>current.key?"right":"equal";
+      path.push({key:current.key,rank:current.rank,direction});
+      source_locations.push({definition:current.definition.name,source:current.definition.pin,
+        definition_line:current.definition.line,start:current.lo,end:current.hi,key:current.key,rank:current.rank,direction});
+      if(direction==="equal") {lookup={some:current.rank};terminal="matching_node_rank_"+current.rank;break;}
+      ref=current[direction];
+    }
+    if(terminal===undefined) throw Error("traversal did not terminate");
+    result.push({word:[...word],code,lookup,path,terminal,source_locations,reference_transfers});
+  }
+  return result;
+}
+  const fixedWords = [[4,3,5],[4,3,8],[4,2,1],[4,2,3],[4,2,2],[4,2,4],[4,4,6],[4,4,8]];
+  return reviewReservedPaths(sourceEntries, fixedWords);
+}

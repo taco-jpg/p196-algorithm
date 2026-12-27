@@ -1,0 +1,49 @@
+(function inspectFullSourceAudit(rec) {
+  const source=rec.source.complete_text,audit=rec.audit.complete_text;
+  const need=(ok,message)=>{if(!ok)throw new Error(rec.module+": "+message)};
+  const esc=s=>s.replace(/[.*+?^$(){}|[\]\\]/g,"\\$&");
+  const norm=s=>s.replace(/\s+/g," ").trim();
+  const imports=s=>[...s.matchAll(/^import[ \t]+([^\n]+)/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+  const queries=[...audit.matchAll(/^#print[ \t]+axioms[ \t]+([^\s]+)/gm)].map(m=>m[1]);
+  need(queries.length>0&&new Set(queries).size===queries.length,"unique qualified audit queries");
+  const examples=[...audit.matchAll(/^example\b/gm)].map(m=>m.index);
+  need(examples.length===queries.length,"complete example count");
+  const parseBinders=type=>{
+    let pos=0;const groups=[];
+    while(pos<type.length){
+      while(pos<type.length&&/\s/.test(type[pos]))pos++;
+      if(type[pos]===":")break;
+      const op=type[pos],cl=({"(":")","{":"}","[":"]","⦃":"⦄"})[op];
+      need(!!cl,"binder delimiter before return type");
+      let i=pos+1,depth=1;
+      for(;i<type.length;i++){if(type[i]===op)depth++;else if(type[i]===cl&&--depth===0)break;}
+      need(depth===0,"balanced binder");
+      const inner=type.slice(pos+1,i);let colon=-1,stack=[];
+      for(let j=0;j<inner.length;j++){const c=inner[j];if("({[⦃".includes(c))stack.push(c);else if(")}]⦄".includes(c))stack.pop();else if(c===":"&&stack.length===0){colon=j;break;}}
+      need(colon>=0,"typed binder");
+      const names=inner.slice(0,colon).trim().split(/\s+/).filter(Boolean),ty=inner.slice(colon+1).trim();
+      need(names.length>0&&ty.length>0,"nonempty binder");
+      groups.push({names,type:ty,visibility:op==="("?"explicit":op==="["?"instance":"implicit"});pos=i+1;
+    }
+    need(type[pos]===":","return type separator");
+    return groups;
+  };
+  const interfaces=queries.map((name,index)=>{
+    need(name.startsWith(rec.module.slice(5)+"."),"own-module qualified endpoint");
+    const short=name.split(".").at(-1),rx=new RegExp("^[ \\t]*theorem[ \\t]+"+esc(short)+"\\b","gm"),hits=[...source.matchAll(rx)];
+    need(hits.length===1,"unique source theorem "+name);const start=hits[0].index,bodyStart=source.indexOf(":=",start);need(bodyStart>=0,"source proof separator");
+    const sourceHeader=source.slice(start,bodyStart).trim(),sourceType=sourceHeader.replace(new RegExp("^theorem\\s+"+esc(short)+"\\b"),"").trim();
+    const astart=examples[index],abody=audit.indexOf(":=",astart);need(abody>=0,"audit proof separator");
+    const auditHeader=audit.slice(astart,abody).trim(),auditType=auditHeader.replace(/^example\b/,"").trim();
+    need(norm(sourceType)===norm(auditType),"source and full audit type");
+    const binders=parseBinders(sourceType),auditBinders=parseBinders(auditType);
+    const ordered=binders.filter(g=>g.visibility==="explicit").flatMap(g=>g.names);
+    need(JSON.stringify(ordered)===JSON.stringify(auditBinders.filter(g=>g.visibility==="explicit").flatMap(g=>g.names)),"same explicit binder order");
+    const end=examples[index+1]??audit.length,body=audit.slice(abody+2,end).split(/^#print\b/m)[0],application=[name,...ordered].join(" ");
+    need(norm(body).includes(application),"ordered fully qualified audit application");
+    return {module:rec.module,name,short_name:short,explicit_inputs:ordered.length,ordered_inputs:ordered,binder_groups:binders,complete_source_header:sourceHeader,complete_audit_header:auditHeader,complete_type:sourceType,complete_audit_application:application,qualified_axiom_query:"#print axioms "+name,source_audit_type_literal_after_trim:sourceType===auditType,source_audit_type_whitespace_normalized_equal:true};
+  });
+  const direct_imports=imports(source),audit_imports=imports(audit);
+  need(audit_imports.includes(rec.module),"audit imports selected module");
+  return {interfaces,direct_imports,audit_imports,declared_options:[...source.matchAll(/^[ \t]*set_option[^\n]+/gm)].map(m=>m[0].trim())};
+})

@@ -1,0 +1,565 @@
+{
+  "schema": "P196_R94_R126_FIRST_HIT_SELECTOR_REPLY_V1",
+  "status": "EXISTING_INTERFACE_REUSE_AND_SCOPE_CLARIFICATION",
+  "request_comment": 8117519466,
+  "source_commit": "aac9239b7408b7cf26e9f2349c2da48ac94bc526",
+  "records": [
+    {
+      "module": "P196.Direct196Nongrowth.FirstHitReduction",
+      "pin": {
+        "path": "research/checkpoints/serotine11-first-hit/P196/Direct196Nongrowth/FirstHitReduction.lean.txt",
+        "blob": "0551f3f099748949f28cbc45284078fb1386d64c",
+        "bytes": 6827,
+        "sha256": "e13de0fd567ab9111b38251e0f81d098f80cede41fc4c389dec2a5662df189ac"
+      },
+      "complete_source": "import P196.Direct196Overflow.Finite110\nimport P196.Direct196Overflow.AFirstHitReducedCoverage\n\n/-!\nAn exhaustive interface from the original decimal196 conjecture to a first\npalindrome on the same ordinary orbit. The accepted finite boundary and\nreduced overflow coverage are reused. The nongrowth branch retains every\ncoefficient of the actual complete canonical word.\n\nThis module supplies neither a branch exclusion nor a conjecture verdict.\nIts converse merely records that an actual first hit refutes the original\nall-time statement. No predecessor or finite computation is reconstructed.\n-/\nnamespace Direct196Nongrowth.FirstHitReduction\n\nopen Lychrel196 DecimalDigits FoldedDecimal DecimalWidthGrowth\nopen SevenColumnProjection Direct196Overflow\n\nset_option autoImplicit false\nset_option Elab.async false\n\n/-- The accepted nonfull A alternative, including its same-clock actual\npredecessor and the two retained follower-dependent width bounds. -/\ndef NonfullA (t L : Nat) (d : Nat → Nat) : Prop :=\n  ∃ m b, 4 ≤ m ∧ (b = 0 ∨ b = 11) ∧ m + 5 ≤ L ∧\n    wordPrefix (columnSum d L) (m + 5) = ZeroGapA.target m b ∧\n    ∃ e : Nat → Nat,\n      Canonical (orbit 196 (t - 1)) e L ∧\n      DecimalDigits.carry (columnSum e L) L = 0 ∧\n      ((b = 0 ∧ wordPrefix (columnSum e L) (m + 5) = ZeroGapA.source m 10) ∨\n       (b = 11 ∧ wordPrefix (columnSum e L) (m + 5) = ZeroGapA.source m 15)) ∧\n      ((b = 0 ∧ 2 * m + 9 ≤ L) ∨\n       (b = 11 ∧ 2 * m + 10 ≤ L))\n\n/-- The accepted B alternative. Its complete even-width case remains\nexplicit, alongside its nonfull case and same actual predecessor. -/\ndef RemainingB (t L : Nat) (d : Nat → Nat) : Prop :=\n  ∃ m, 4 ≤ m ∧ m + 4 ≤ L ∧\n    wordPrefix (columnSum d L) (m + 4) = ZeroGapB.target m 11 ∧\n    ∃ e : Nat → Nat,\n      Canonical (orbit 196 (t - 1)) e L ∧\n      DecimalDigits.carry (columnSum e L) L = 0 ∧\n      wordPrefix (columnSum e L) (m + 4) = ZeroGapB.source m ∧\n      ((L = m + 4 ∧ m % 2 = 0) ∨ 2 * m + 8 ≤ L)\n\n/-- Exhaustive final-step cases for the same canonical source. Nongrowth\nhas the exact all-coefficient bound; overflow retains the reduced A/B\nalternatives without asserting that any alternative is realizable. -/\ndef FinalCases (t L : Nat) (d : Nat → Nat) : Prop :=\n  (DecimalDigits.carry (columnSum d L) L = 0 ∧\n    ∀ i, i < L → columnSum d L i ≤ 9) ∨\n  (DecimalDigits.carry (columnSum d L) L = 1 ∧\n    (NonfullA t L d ∨ RemainingB t L d))\n\n/-- Failure of the original all-time statement supplies a first actual\nhit after the reused finite110 boundary. Its canonical digits and width\nbelong to the immediately preceding ordinary orbit value. -/\ntheorem exists_first_hit_canonical_of_not_conjecture\n    (hnot : ¬ Decimal196Conjecture) :\n    ∃ (t L : Nat) (d : Nat → Nat),\n      110 ≤ t ∧ Canonical (orbit 196 t) d L ∧\n      (∀ s, s ≤ t → ¬ Palindrome (orbit 196 s)) ∧\n      Palindrome (orbit 196 (t + 1)) := by\n  classical\n  have hex : ∃ k, Palindrome (orbit 196 k) := by\n    apply Classical.byContradiction\n    intro hnone\n    apply hnot\n    change ∀ k, ¬ Palindrome (orbit 196 k)\n    intro k hk\n    exact hnone ⟨k, hk⟩\n  have hleast : ∀ k, Palindrome (orbit 196 k) →\n      ∃ j, Palindrome (orbit 196 j) ∧\n        ∀ s, s < j → ¬ Palindrome (orbit 196 s) := by\n    intro k\n    induction k using Nat.strongRecOn with\n    | ind k ih =>\n      intro hk\n      by_cases hearlier : ∃ j, j < k ∧ Palindrome (orbit 196 j)\n      · obtain ⟨j, hj, hp⟩ := hearlier\n        exact ih j hj hp\n      · refine ⟨k, hk, ?_⟩\n        intro s hs hp\n        exact hearlier ⟨s, hs, hp⟩\n  obtain ⟨k, hk⟩ := hex\n  obtain ⟨j, hj, hbefore⟩ := hleast k hk\n  have hjlate : 110 < j := by\n    apply Classical.byContradiction\n    intro h\n    exact Finite110.no_palindrome_through_110 j (by omega) hj\n  have htime : (j - 1) + 1 = j := by omega\n  obtain ⟨d, L, hcan, _, _⟩ := numeric196_width_bounds (j - 1)\n  refine ⟨j - 1, L, d, by omega, hcan, ?_, ?_⟩\n  · intro s hs\n    exact hbefore s (by omega)\n  · simpa only [htime] using hj\n\n/-- Split a first hit by its actual final carry. The carry-zero branch\nuses the original exact natural-number palindrome criterion; the carry-one\nbranch imports the accepted exclusion of complete A without repeating it. -/\ntheorem first_hit_final_cases (t L : Nat) (d : Nat → Nat)\n    (ht : 110 ≤ t)\n    (hcan : Canonical (orbit 196 t) d L)\n    (hfirst : ∀ s, s ≤ t → ¬ Palindrome (orbit 196 s))\n    (hpal : Palindrome (orbit 196 (t + 1))) :\n    FinalCases t L d := by\n  rcases actual_overflow_cases d L hcan.2.1 with hzero | hone\n  · refine Or.inl ⟨hzero, ?_⟩\n    apply (step_palindrome_iff_no_overflow d L hcan.1 hcan.2.1\n      hcan.2.2.1 hzero).mp\n    rw [hcan.2.2.2]\n    exact hpal\n  · refine Or.inr ⟨hone, ?_⟩\n    exact AFirstHitReducedCoverage.actual_first_hit_overflow_gap_coverage\n      t L d (by omega) hcan hone hfirst hpal\n\n/-- The original conjecture fails exactly when the actual orbit supplies\none of these complete first-hit records. Every branch shares t, d and L. -/\ntheorem not_conjecture_iff_first_hit_frontier :\n    (¬ Decimal196Conjecture) ↔\n      ∃ (t L : Nat) (d : Nat → Nat),\n        110 ≤ t ∧ Canonical (orbit 196 t) d L ∧\n        (∀ s, s ≤ t → ¬ Palindrome (orbit 196 s)) ∧\n        Palindrome (orbit 196 (t + 1)) ∧ FinalCases t L d := by\n  constructor\n  · intro hnot\n    obtain ⟨t, L, d, ht, hcan, hfirst, hpal⟩ :=\n      exists_first_hit_canonical_of_not_conjecture hnot\n    exact ⟨t, L, d, ht, hcan, hfirst, hpal,\n      first_hit_final_cases t L d ht hcan hfirst hpal⟩\n  · rintro ⟨t, L, d, ht, hcan, hfirst, hpal, hcases⟩ hconjecture\n    exact hconjecture (t + 1) hpal\n\n/-- An all-time proof may consume the exhaustive actual first-hit record.\nThe required exclusion is explicit and is not supplied by this interface. -/\ntheorem conjecture_iff_excluded_first_hit_frontier :\n    Decimal196Conjecture ↔\n      ∀ (t L : Nat) (d : Nat → Nat),\n        110 ≤ t → Canonical (orbit 196 t) d L →\n        (∀ s, s ≤ t → ¬ Palindrome (orbit 196 s)) →\n        Palindrome (orbit 196 (t + 1)) → FinalCases t L d → False := by\n  classical\n  constructor\n  · intro h t L d ht hcan hfirst hpal hcases\n    exact h (t + 1) hpal\n  · intro hexclude\n    apply Classical.byContradiction\n    intro hnot\n    obtain ⟨t, L, d, ht, hcan, hfirst, hpal, hcases⟩ :=\n      not_conjecture_iff_first_hit_frontier.mp hnot\n    exact hexclude t L d ht hcan hfirst hpal hcases\n\n#print axioms exists_first_hit_canonical_of_not_conjecture\n#print axioms first_hit_final_cases\n#print axioms not_conjecture_iff_first_hit_frontier\n#print axioms conjecture_iff_excluded_first_hit_frontier\n\nend Direct196Nongrowth.FirstHitReduction\n",
+      "original_selected_row": {
+        "module": "P196.Direct196Nongrowth.FirstHitReduction",
+        "acceptance_kind": "LEGACY_ORIGINAL_ACCEPTED",
+        "source": {
+          "commit": "aac9239b7408b7cf26e9f2349c2da48ac94bc526",
+          "kind": "repository_file",
+          "path": "research/checkpoints/serotine11-first-hit/P196/Direct196Nongrowth/FirstHitReduction.lean.txt",
+          "sha256": "e13de0fd567ab9111b38251e0f81d098f80cede41fc4c389dec2a5662df189ac",
+          "bytes": 6827
+        },
+        "object": {
+          "archive": "r11_objects",
+          "kind": "archive_member",
+          "member": "P196/Direct196Nongrowth/FirstHitReduction.olean",
+          "sha256": "2bcb1cda8591f27c6d219ab4904bd582fd1bc53a490469c40dfb14e5c4fdf1a7",
+          "bytes": 148168
+        },
+        "trace": null,
+        "replay_key": null,
+        "report_id": null,
+        "direct_imports": [
+          "P196.Direct196Overflow.Finite110",
+          "P196.Direct196Overflow.AFirstHitReducedCoverage"
+        ],
+        "original_provider_row": {
+          "module": "P196.Direct196Nongrowth.FirstHitReduction",
+          "imports": [
+            "P196.Direct196Overflow.Finite110",
+            "P196.Direct196Overflow.AFirstHitReducedCoverage"
+          ],
+          "source": {
+            "commit": "aac9239b7408b7cf26e9f2349c2da48ac94bc526",
+            "kind": "repository_file",
+            "path": "research/checkpoints/serotine11-first-hit/P196/Direct196Nongrowth/FirstHitReduction.lean.txt",
+            "sha256": "e13de0fd567ab9111b38251e0f81d098f80cede41fc4c389dec2a5662df189ac",
+            "bytes": 6827
+          },
+          "object": {
+            "archive": "r11_objects",
+            "kind": "archive_member",
+            "member": "P196/Direct196Nongrowth/FirstHitReduction.olean",
+            "sha256": "2bcb1cda8591f27c6d219ab4904bd582fd1bc53a490469c40dfb14e5c4fdf1a7",
+            "bytes": 148168
+          },
+          "original_acceptance": {
+            "record_sha256": "1f0a52642d9caa02fbcb42f8d12eeeb06c116f82d67fab1ce5d8121617ce4004",
+            "trace_sha256": null,
+            "replay_key": null,
+            "record_module_entry": {
+              "module": "P196.Direct196Nongrowth.FirstHitReduction",
+              "source": "P196/Direct196Nongrowth/FirstHitReduction.lean.txt",
+              "source_sha256": "e13de0fd567ab9111b38251e0f81d098f80cede41fc4c389dec2a5662df189ac",
+              "object_sha256": "2bcb1cda8591f27c6d219ab4904bd582fd1bc53a490469c40dfb14e5c4fdf1a7",
+              "object_bytes": 148168,
+              "status": "COMPILED_OFFICIAL_SAME_OBJECT_KERNEL_REPLAY_AND_IMPORTED_ENDPOINT_AUDIT_PASSED",
+              "evidence": [
+                {
+                  "path": "verification/firsthit-compile-004.json",
+                  "sha256": "31d0559b9612ef8d3b03b1ea63f3135cc4c0f5487a66842581320cd2fc10d561"
+                },
+                {
+                  "path": "verification/firsthit-replay-001.json",
+                  "sha256": "7db918ecd2dcaabf3f4878f100c385814e09783cde6a14c4cf292845246d741b"
+                },
+                {
+                  "path": "verification/firsthit-endpoint-audit-001.json",
+                  "sha256": "1d6cf8826e087b8a4e1fdb0d8686fac125991669ae3f5184c77bfec8cab764ce"
+                }
+              ],
+              "endpoint_axioms": {
+                "Direct196Nongrowth.FirstHitReduction.exists_first_hit_canonical_of_not_conjecture": [
+                  "propext",
+                  "Classical.choice",
+                  "Quot.sound"
+                ],
+                "Direct196Nongrowth.FirstHitReduction.first_hit_final_cases": [
+                  "propext",
+                  "Classical.choice",
+                  "Quot.sound"
+                ],
+                "Direct196Nongrowth.FirstHitReduction.not_conjecture_iff_first_hit_frontier": [
+                  "propext",
+                  "Classical.choice",
+                  "Quot.sound"
+                ],
+                "Direct196Nongrowth.FirstHitReduction.conjecture_iff_excluded_first_hit_frontier": [
+                  "propext",
+                  "Classical.choice",
+                  "Quot.sound"
+                ]
+              },
+              "original_compilation_source": "P196/Direct196Nongrowth/FirstHitReduction.lean",
+              "source_bytes": 6827,
+              "per_target_verification": {
+                "path": "verification/checked-five-module-manifest.json",
+                "sha256": "d1477bd48fb934d97b8fb84c55baf11e3690946bc3ead922bc91fd56f86f6143"
+              }
+            }
+          }
+        },
+        "original_acceptance": {
+          "record_sha256": "1f0a52642d9caa02fbcb42f8d12eeeb06c116f82d67fab1ce5d8121617ce4004",
+          "trace_sha256": null,
+          "replay_key": null,
+          "record_module_entry": {
+            "module": "P196.Direct196Nongrowth.FirstHitReduction",
+            "source": "P196/Direct196Nongrowth/FirstHitReduction.lean.txt",
+            "source_sha256": "e13de0fd567ab9111b38251e0f81d098f80cede41fc4c389dec2a5662df189ac",
+            "object_sha256": "2bcb1cda8591f27c6d219ab4904bd582fd1bc53a490469c40dfb14e5c4fdf1a7",
+            "object_bytes": 148168,
+            "status": "COMPILED_OFFICIAL_SAME_OBJECT_KERNEL_REPLAY_AND_IMPORTED_ENDPOINT_AUDIT_PASSED",
+            "evidence": [
+              {
+                "path": "verification/firsthit-compile-004.json",
+                "sha256": "31d0559b9612ef8d3b03b1ea63f3135cc4c0f5487a66842581320cd2fc10d561"
+              },
+              {
+                "path": "verification/firsthit-replay-001.json",
+                "sha256": "7db918ecd2dcaabf3f4878f100c385814e09783cde6a14c4cf292845246d741b"
+              },
+              {
+                "path": "verification/firsthit-endpoint-audit-001.json",
+                "sha256": "1d6cf8826e087b8a4e1fdb0d8686fac125991669ae3f5184c77bfec8cab764ce"
+              }
+            ],
+            "endpoint_axioms": {
+              "Direct196Nongrowth.FirstHitReduction.exists_first_hit_canonical_of_not_conjecture": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Direct196Nongrowth.FirstHitReduction.first_hit_final_cases": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Direct196Nongrowth.FirstHitReduction.not_conjecture_iff_first_hit_frontier": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Direct196Nongrowth.FirstHitReduction.conjecture_iff_excluded_first_hit_frontier": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            "original_compilation_source": "P196/Direct196Nongrowth/FirstHitReduction.lean",
+            "source_bytes": 6827,
+            "per_target_verification": {
+              "path": "verification/checked-five-module-manifest.json",
+              "sha256": "d1477bd48fb934d97b8fb84c55baf11e3690946bc3ead922bc91fd56f86f6143"
+            }
+          }
+        },
+        "new_proof_acceptance": false
+      }
+    },
+    {
+      "module": "P196.Direct196Nongrowth.FullProfiledFrontier",
+      "pin": {
+        "path": "research/checkpoints/serotine11-first-hit/P196/Direct196Nongrowth/FullProfiledFrontier.lean.txt",
+        "blob": "3a2a6b8b7cb60ae8e0d67324c0642404c1b7a595",
+        "bytes": 6410,
+        "sha256": "4cd48def7a9bfd0729280b83f943d33dddbfe75f5c15e7d626efe8d69f1747d0"
+      },
+      "complete_source": "import P196.Direct196Nongrowth.ProfiledFrontier\nimport P196.Direct196Nongrowth.ActualTwo\nimport P196.Direct196Nongrowth.ActualFour\n\n/-!\nExact terminal guards for all four possible lengths of the last actual\nnongrowth block. The earlier-high witnesses and canonical literal history\nfrom ProfiledFrontier are retained without alteration.\n\nThe guard for length four is the calculated TripleLowGuard at the same\ncanonical start e,L. The length-two converse is supplied by ActualTwo.\nEvery branch is a necessary condition for the same actual first hit; no\nexistence or exclusion of one of the remaining branches is asserted.\n-/\nnamespace Direct196Nongrowth.FullProfiledFrontier\n\nopen Lychrel196 DecimalDigits FoldedDecimal\nopen Direct196Nongrowth.FirstHitReduction Direct196Nongrowth.GlobalFrontier\nopen Direct196Nongrowth.ProfiledFrontier\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\n/-- The exact source guard for the selected last-block length. Every carry\nis calculated from e or its literal successors at the same physical width. -/\ndef TerminalGuard (k L : Nat) (e : Nat → Nat) : Prop :=\n  match k with\n  | 1 => ∀ i, i < L → columnSum e L i ≤ 9\n  | 2 => ∀ i, i < L → LowGuard (columnSum e L i)\n      (carry (columnSum e L) i) (carry (columnSum e L) (L - 1 - i))\n  | 3 => ∀ i, i < L → DoubleLowGuard (columnSum e L i)\n      (carry (columnSum e L) i + carry (columnSum e L) (L - 1 - i))\n      (carry (nextColumns (columnSum e L) L) i +\n        carry (nextColumns (columnSum e L) L) (L - 1 - i))\n  | 4 => ∀ i, i < L → TripleLowGuard (columnSum e L i)\n      (carry (columnSum e L) i + carry (columnSum e L) (L - 1 - i))\n      (carry (nextColumns (columnSum e L) L) i +\n        carry (nextColumns (columnSum e L) L) (L - 1 - i))\n      (carry (nextColumns (nextColumns (columnSum e L) L) L) i +\n        carry (nextColumns (nextColumns (columnSum e L) L) L) (L - 1 - i))\n  | _ => False\n\n/-- A single exact ordinary-orbit criterion for the final value of the\nselected one-through-four-addition nongrowth block to be a palindrome. -/\ntheorem nongrowth_palindrome_iff_terminal_guard (t L k : Nat) (d e : Nat → Nat)\n    (hkt : k ≤ t) (hk4 : k ≤ 4) (hrun : NongrowthRun t L k d e) :\n    Palindrome (orbit 196 (t + 1)) ↔ TerminalGuard k L e := by\n  have hc := hrun.literal_carries t L k d e\n  have hk : k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 := by\n    have := hrun.positive\n    omega\n  rcases hk with rfl | rfl | rfl | rfl\n  · have htime : t - 1 + 1 = t := by omega\n    have hcan := hrun.start\n    rw [htime] at hcan\n    have hiff := step_palindrome_iff_no_overflow e L\n      hcan.1 hcan.2.1 hcan.2.2.1 hc.1\n    rw [hcan.2.2.2] at hiff\n    exact hiff\n  · have htime : t - 2 + 1 + 2 = t + 1 := by omega\n    have hiff := ActualTwo.two_nongrowth_palindrome_iff (t - 2 + 1) L e\n      hrun.start hc.1 (hc.2.1 (by decide))\n    rw [htime] at hiff\n    exact hiff\n  · have htime : t - 3 + 1 + 3 = t + 1 := by omega\n    have hiff := Actual.three_nongrowth_palindrome_iff (t - 3 + 1) L e\n      hrun.start hc.1 (hc.2.1 (by decide)) (hc.2.2.1 (by decide))\n    rw [htime] at hiff\n    exact hiff\n  · have htime : t - 4 + 1 + 4 = t + 1 := by omega\n    have hiff := ActualFour.four_nongrowth_palindrome_iff (t - 4 + 1) L e\n      hrun.start hc.1 (hc.2.1 (by decide)) (hc.2.2.1 (by decide))\n      (hc.2.2.2 (by decide))\n    rw [htime] at hiff\n    exact hiff\n\n/-- The already checked first-hit structure together with the exact\nterminal guard for its actual last-block length. -/\nstructure FullProfiledRun (t L k : Nat) (d e : Nat → Nat) : Prop where\n  profiled : ProfiledRun t L k d e\n  terminal_guard : TerminalGuard k L e\n\ntheorem complete_profiled_run (t L k : Nat) (d e : Nat → Nat)\n    (hkt : k ≤ t) (hk4 : k ≤ 4) (hprofiled : ProfiledRun t L k d e)\n    (hpal : Palindrome (orbit 196 (t + 1))) : FullProfiledRun t L k d e :=\n  ⟨hprofiled, (nongrowth_palindrome_iff_terminal_guard t L k d e\n    hkt hk4 hprofiled.run).mp hpal⟩\n\n/-- The actual latest-growth source and all later zero carries are\nretained beside the fully profiled literal nongrowth segment. -/\ndef FullNongrowthBranch (t L : Nat) (d : Nat → Nat) : Prop :=\n  carry (columnSum d L) L = 0 ∧\n  (∀ i, i < L → columnSum d L i ≤ 9) ∧\n  ∃ (k : Nat) (g : Nat → Nat) (W : Nat) (e : Nat → Nat),\n    1 ≤ k ∧ k ≤ 4 ∧ Canonical (orbit 196 (t - k)) g W ∧\n    carry (columnSum g W) W = 1 ∧\n    (∀ s, t - k < s → s ≤ t → ∀ (f : Nat → Nat) (K : Nat),\n      Canonical (orbit 196 s) f K → carry (columnSum f K) K = 0) ∧\n    FullProfiledRun t L k d e\n\ndef FullCases (t L : Nat) (d : Nat → Nat) : Prop :=\n  (carry (columnSum d L) L = 1 ∧ (NonfullA t L d ∨ RemainingB t L d)) ∨\n  FullNongrowthBranch t L d\n\ntheorem first_hit_full_cases (t L : Nat) (d : Nat → Nat)\n    (ht : 110 ≤ t) (hcan : Canonical (orbit 196 t) d L)\n    (hfirst : ∀ s, s ≤ t → ¬ Palindrome (orbit 196 s))\n    (hpal : Palindrome (orbit 196 (t + 1))) : FullCases t L d := by\n  obtain hover | hnongrowth := first_hit_profiled_cases t L d ht hcan hfirst hpal\n  · exact Or.inl hover\n  · obtain ⟨hz, hlow, k, g, W, e, hk, hk4, hg, hgrow, hlater, hprofiled⟩ := hnongrowth\n    exact Or.inr ⟨hz, hlow, k, g, W, e, hk, hk4, hg, hgrow, hlater,\n      complete_profiled_run t L k d e (by omega) hk4 hprofiled hpal⟩\n\n/-- Original-conjecture failure is equivalent to an actual first hit\nmeeting the accepted overflow alternatives or one fully profiled last block. -/\ntheorem not_conjecture_iff_full_profiled_frontier :\n    (¬ Decimal196Conjecture) ↔\n      ∃ (t L : Nat) (d : Nat → Nat),\n        110 ≤ t ∧ Canonical (orbit 196 t) d L ∧\n        (∀ s, s ≤ t → ¬ Palindrome (orbit 196 s)) ∧\n        Palindrome (orbit 196 (t + 1)) ∧ FullCases t L d := by\n  constructor\n  · intro hnot\n    obtain ⟨t, L, d, ht, hcan, hfirst, hpal⟩ :=\n      exists_first_hit_canonical_of_not_conjecture hnot\n    exact ⟨t, L, d, ht, hcan, hfirst, hpal,\n      first_hit_full_cases t L d ht hcan hfirst hpal⟩\n  · rintro ⟨t, L, d, ht, hcan, hfirst, hpal, hcases⟩ hconjecture\n    exact hconjecture (t + 1) hpal\n\n#print axioms nongrowth_palindrome_iff_terminal_guard\n#print axioms complete_profiled_run\n#print axioms first_hit_full_cases\n#print axioms not_conjecture_iff_full_profiled_frontier\n\nend Direct196Nongrowth.FullProfiledFrontier\n",
+      "original_selected_row": {
+        "module": "P196.Direct196Nongrowth.FullProfiledFrontier",
+        "acceptance_kind": "LEGACY_ORIGINAL_ACCEPTED",
+        "source": {
+          "commit": "aac9239b7408b7cf26e9f2349c2da48ac94bc526",
+          "kind": "repository_file",
+          "path": "research/checkpoints/serotine11-first-hit/P196/Direct196Nongrowth/FullProfiledFrontier.lean.txt",
+          "sha256": "4cd48def7a9bfd0729280b83f943d33dddbfe75f5c15e7d626efe8d69f1747d0",
+          "bytes": 6410
+        },
+        "object": {
+          "archive": "r11_objects",
+          "kind": "archive_member",
+          "member": "P196/Direct196Nongrowth/FullProfiledFrontier.olean",
+          "sha256": "7395463dc52bbac65d64a1fdc5f23f8152f193bcdeda4c090a07a13f4bdc8c07",
+          "bytes": 302312
+        },
+        "trace": null,
+        "replay_key": null,
+        "report_id": null,
+        "direct_imports": [
+          "P196.Direct196Nongrowth.ProfiledFrontier",
+          "P196.Direct196Nongrowth.ActualTwo",
+          "P196.Direct196Nongrowth.ActualFour"
+        ],
+        "original_provider_row": {
+          "module": "P196.Direct196Nongrowth.FullProfiledFrontier",
+          "imports": [
+            "P196.Direct196Nongrowth.ProfiledFrontier",
+            "P196.Direct196Nongrowth.ActualTwo",
+            "P196.Direct196Nongrowth.ActualFour"
+          ],
+          "source": {
+            "commit": "aac9239b7408b7cf26e9f2349c2da48ac94bc526",
+            "kind": "repository_file",
+            "path": "research/checkpoints/serotine11-first-hit/P196/Direct196Nongrowth/FullProfiledFrontier.lean.txt",
+            "sha256": "4cd48def7a9bfd0729280b83f943d33dddbfe75f5c15e7d626efe8d69f1747d0",
+            "bytes": 6410
+          },
+          "object": {
+            "archive": "r11_objects",
+            "kind": "archive_member",
+            "member": "P196/Direct196Nongrowth/FullProfiledFrontier.olean",
+            "sha256": "7395463dc52bbac65d64a1fdc5f23f8152f193bcdeda4c090a07a13f4bdc8c07",
+            "bytes": 302312
+          },
+          "original_acceptance": {
+            "record_sha256": "1f0a52642d9caa02fbcb42f8d12eeeb06c116f82d67fab1ce5d8121617ce4004",
+            "trace_sha256": null,
+            "replay_key": null,
+            "record_module_entry": {
+              "module": "P196.Direct196Nongrowth.FullProfiledFrontier",
+              "source": "P196/Direct196Nongrowth/FullProfiledFrontier.lean.txt",
+              "source_sha256": "4cd48def7a9bfd0729280b83f943d33dddbfe75f5c15e7d626efe8d69f1747d0",
+              "object_sha256": "7395463dc52bbac65d64a1fdc5f23f8152f193bcdeda4c090a07a13f4bdc8c07",
+              "object_bytes": 302312,
+              "status": "COMPILED_OFFICIAL_SAME_OBJECT_KERNEL_REPLAY_AND_IMPORTED_ENDPOINT_AUDIT_PASSED",
+              "direct_dependencies": [
+                {
+                  "module": "P196.Direct196Nongrowth.ProfiledFrontier",
+                  "source_sha256": "aa03a99b7e45e7118f2833da84d28e1e51131da48b5c063caff7fc91e8cda259",
+                  "object_sha256": "18d917c420714b8ee0201dadd6ec4159294a00d57242d95ec130de24aecb900f",
+                  "verification": {
+                    "path": "verification/checked-five-module-manifest.json",
+                    "sha256": "d1477bd48fb934d97b8fb84c55baf11e3690946bc3ead922bc91fd56f86f6143"
+                  }
+                },
+                {
+                  "module": "P196.Direct196Nongrowth.ActualTwo",
+                  "source_sha256": "5436eeb6fc7f656e75de1e42372237c5bbb4af343070389b363f69c32508e7e5",
+                  "object_sha256": "a72a54033840217067c7158d3a6e6caecabc62823be2d95ee07dfabad1d71540",
+                  "verification": {
+                    "path": "verification/actualtwo-verification.json",
+                    "sha256": "98762336e297913d8ee4a69161ea860b7eae69af173d0cb60cb0009d4b7ddcf0"
+                  }
+                },
+                {
+                  "module": "P196.Direct196Nongrowth.ActualFour",
+                  "source_sha256": "70cc14413a2f3ef7e512f6ff32e7befb3ba053b093ff609a2f27880d0955d654",
+                  "object_sha256": "570e2a7df2f9c602478ac93f8520b1e6900a934c3b1b70c02546d25c5b1a87fe",
+                  "verification": {
+                    "path": "verification/actualfour-verification.json",
+                    "sha256": "7c8168a800fb32c3a9798a5e37757dabae85229222ec1444a0f7acc16d138298"
+                  }
+                }
+              ],
+              "evidence": [
+                {
+                  "path": "verification/fullprofiledfrontier-compile-001.json",
+                  "sha256": "e723d5df7250ebba52fea30dd308a000bcd2fbcabc615f56ce13ffe470dae1bf"
+                },
+                {
+                  "path": "verification/fullprofiledfrontier-replay-001.json",
+                  "sha256": "4779021a28698792111b7fad8af4e96265f98514097efb1c0c658d18b15c6205"
+                },
+                {
+                  "path": "verification/fullprofiledfrontier-endpoint-audit-001.json",
+                  "sha256": "c40e3cad003ea78bceeae4ae8e2076b7d1c5418e37dd260935c3bc1183807f92"
+                }
+              ],
+              "endpoint_axioms": {
+                "Direct196Nongrowth.FullProfiledFrontier.nongrowth_palindrome_iff_terminal_guard": [
+                  "propext",
+                  "Classical.choice",
+                  "Quot.sound"
+                ],
+                "Direct196Nongrowth.FullProfiledFrontier.complete_profiled_run": [
+                  "propext",
+                  "Classical.choice",
+                  "Quot.sound"
+                ],
+                "Direct196Nongrowth.FullProfiledFrontier.first_hit_full_cases": [
+                  "propext",
+                  "Classical.choice",
+                  "Quot.sound"
+                ],
+                "Direct196Nongrowth.FullProfiledFrontier.not_conjecture_iff_full_profiled_frontier": [
+                  "propext",
+                  "Classical.choice",
+                  "Quot.sound"
+                ]
+              },
+              "static_reviews": [
+                {
+                  "path": "review/entry_and_full_frontier_semantic_review.json",
+                  "sha256": "b2fd24ac22bb3cbd2be254e94f1bb72ed47b9af10505bb0a1a649fa33ee97f36"
+                }
+              ],
+              "verification_execution": "Researcher11 delegated native005; no gate reruns during metadata assembly.",
+              "scope": "Checked checkpoint endpoint only; no conjecture verdict or unconditional first-hit branch exclusion.",
+              "source_bytes": 6410,
+              "original_compilation_source": "P196/Direct196Nongrowth/FullProfiledFrontier.lean",
+              "per_target_verification": {
+                "path": "verification/fullprofiledfrontier-verification.json",
+                "sha256": "bb5abf8e700b69d80a7157d2a170faf6a99d38e90a712d6a2d94452290c0db3a"
+              }
+            }
+          }
+        },
+        "original_acceptance": {
+          "record_sha256": "1f0a52642d9caa02fbcb42f8d12eeeb06c116f82d67fab1ce5d8121617ce4004",
+          "trace_sha256": null,
+          "replay_key": null,
+          "record_module_entry": {
+            "module": "P196.Direct196Nongrowth.FullProfiledFrontier",
+            "source": "P196/Direct196Nongrowth/FullProfiledFrontier.lean.txt",
+            "source_sha256": "4cd48def7a9bfd0729280b83f943d33dddbfe75f5c15e7d626efe8d69f1747d0",
+            "object_sha256": "7395463dc52bbac65d64a1fdc5f23f8152f193bcdeda4c090a07a13f4bdc8c07",
+            "object_bytes": 302312,
+            "status": "COMPILED_OFFICIAL_SAME_OBJECT_KERNEL_REPLAY_AND_IMPORTED_ENDPOINT_AUDIT_PASSED",
+            "direct_dependencies": [
+              {
+                "module": "P196.Direct196Nongrowth.ProfiledFrontier",
+                "source_sha256": "aa03a99b7e45e7118f2833da84d28e1e51131da48b5c063caff7fc91e8cda259",
+                "object_sha256": "18d917c420714b8ee0201dadd6ec4159294a00d57242d95ec130de24aecb900f",
+                "verification": {
+                  "path": "verification/checked-five-module-manifest.json",
+                  "sha256": "d1477bd48fb934d97b8fb84c55baf11e3690946bc3ead922bc91fd56f86f6143"
+                }
+              },
+              {
+                "module": "P196.Direct196Nongrowth.ActualTwo",
+                "source_sha256": "5436eeb6fc7f656e75de1e42372237c5bbb4af343070389b363f69c32508e7e5",
+                "object_sha256": "a72a54033840217067c7158d3a6e6caecabc62823be2d95ee07dfabad1d71540",
+                "verification": {
+                  "path": "verification/actualtwo-verification.json",
+                  "sha256": "98762336e297913d8ee4a69161ea860b7eae69af173d0cb60cb0009d4b7ddcf0"
+                }
+              },
+              {
+                "module": "P196.Direct196Nongrowth.ActualFour",
+                "source_sha256": "70cc14413a2f3ef7e512f6ff32e7befb3ba053b093ff609a2f27880d0955d654",
+                "object_sha256": "570e2a7df2f9c602478ac93f8520b1e6900a934c3b1b70c02546d25c5b1a87fe",
+                "verification": {
+                  "path": "verification/actualfour-verification.json",
+                  "sha256": "7c8168a800fb32c3a9798a5e37757dabae85229222ec1444a0f7acc16d138298"
+                }
+              }
+            ],
+            "evidence": [
+              {
+                "path": "verification/fullprofiledfrontier-compile-001.json",
+                "sha256": "e723d5df7250ebba52fea30dd308a000bcd2fbcabc615f56ce13ffe470dae1bf"
+              },
+              {
+                "path": "verification/fullprofiledfrontier-replay-001.json",
+                "sha256": "4779021a28698792111b7fad8af4e96265f98514097efb1c0c658d18b15c6205"
+              },
+              {
+                "path": "verification/fullprofiledfrontier-endpoint-audit-001.json",
+                "sha256": "c40e3cad003ea78bceeae4ae8e2076b7d1c5418e37dd260935c3bc1183807f92"
+              }
+            ],
+            "endpoint_axioms": {
+              "Direct196Nongrowth.FullProfiledFrontier.nongrowth_palindrome_iff_terminal_guard": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Direct196Nongrowth.FullProfiledFrontier.complete_profiled_run": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Direct196Nongrowth.FullProfiledFrontier.first_hit_full_cases": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Direct196Nongrowth.FullProfiledFrontier.not_conjecture_iff_full_profiled_frontier": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            "static_reviews": [
+              {
+                "path": "review/entry_and_full_frontier_semantic_review.json",
+                "sha256": "b2fd24ac22bb3cbd2be254e94f1bb72ed47b9af10505bb0a1a649fa33ee97f36"
+              }
+            ],
+            "verification_execution": "Researcher11 delegated native005; no gate reruns during metadata assembly.",
+            "scope": "Checked checkpoint endpoint only; no conjecture verdict or unconditional first-hit branch exclusion.",
+            "source_bytes": 6410,
+            "original_compilation_source": "P196/Direct196Nongrowth/FullProfiledFrontier.lean",
+            "per_target_verification": {
+              "path": "verification/fullprofiledfrontier-verification.json",
+              "sha256": "bb5abf8e700b69d80a7157d2a170faf6a99d38e90a712d6a2d94452290c0db3a"
+            }
+          }
+        },
+        "new_proof_acceptance": false
+      }
+    }
+  ],
+  "exact_global_interface": "FullProfiledFrontier.not_conjecture_iff_full_profiled_frontier",
+  "retained_cases": {
+    "overflow": [
+      "NonfullA",
+      "RemainingB"
+    ],
+    "nongrowth": "1<=k<=4, canonical growth row at t-k, all later actual carries zero, complete FullProfiledRun and TerminalGuard."
+  },
+  "current_R94_consumer": {
+    "contract": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c192-same-head7-fourth-actual-attachment.json",
+      "blob": "dd96f4798516090d4cdb9f86cd788141fc37f7c8",
+      "bytes": 716608,
+      "sha256": "4d4c0077e81cb0cbeb3002a71db1db12f17acba470cdd028d252fde1fa62cc09"
+    },
+    "source": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c192-FiveSixTwoOneTenSevenThirdElevenSevenFourthActualHistory.lean.txt",
+      "blob": "c08ce5285817020514c8d0d3405dbc925a4fec66",
+      "bytes": 33295,
+      "sha256": "b25379afa25b12b5d8d3d4cbb205d345563ca911fc5783b4d7a7a5bd666e6a1f"
+    },
+    "review": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c192-same-head7-fourth-independent23.json",
+      "blob": "e5532d18cf024613ffe243f5fcab5624dbe77586",
+      "bytes": 11426,
+      "sha256": "9a2588076ae152e9fd9086624b568f89583a943284fb2c2dc369aa2468e50299"
+    },
+    "full_interfaces": [
+      {
+        "module": "P196.Direct196Nongrowth.FiveSixTwoOneTenSevenThirdElevenSevenFourthActualHistory",
+        "name": "Direct196Nongrowth.FiveSixTwoOneTenSevenThirdElevenSevenFourthActualHistory.actual_two_eleven_seventeen_one_ten_seven_third_eleven_seven_fourth_history",
+        "short_name": "actual_two_eleven_seventeen_one_ten_seven_third_eleven_seven_fourth_history",
+        "explicit_inputs": 5,
+        "ordered_inputs": [
+          "t",
+          "V",
+          "p",
+          "ht",
+          "hfull"
+        ],
+        "binder_groups": [
+          {
+            "names": [
+              "t",
+              "V"
+            ],
+            "type": "Nat",
+            "visibility": "explicit"
+          },
+          {
+            "names": [
+              "p"
+            ],
+            "type": "Nat → Nat",
+            "visibility": "explicit"
+          },
+          {
+            "names": [
+              "ht"
+            ],
+            "type": "104 ≤ t",
+            "visibility": "explicit"
+          },
+          {
+            "names": [
+              "hfull"
+            ],
+            "type": "ActualTwoElevenSeventeenOneTenSevenFourthHistory t V p",
+            "visibility": "explicit"
+          }
+        ],
+        "complete_source_header": "theorem actual_two_eleven_seventeen_one_ten_seven_third_eleven_seven_fourth_history\n    (t V : Nat) (p : Nat → Nat) (ht : 104 ≤ t)\n    (hfull : ActualTwoElevenSeventeenOneTenSevenFourthHistory t V p) :\n    ActualTwoElevenSeventeenOneTenSevenThirdElevenSevenFourthHistory t V p",
+        "complete_audit_header": "example\n    (t V : Nat) (p : Nat → Nat) (ht : 104 ≤ t)\n    (hfull : ActualTwoElevenSeventeenOneTenSevenFourthHistory t V p) :\n    ActualTwoElevenSeventeenOneTenSevenThirdElevenSevenFourthHistory t V p",
+        "complete_type": "(t V : Nat) (p : Nat → Nat) (ht : 104 ≤ t)\n    (hfull : ActualTwoElevenSeventeenOneTenSevenFourthHistory t V p) :\n    ActualTwoElevenSeventeenOneTenSevenThirdElevenSevenFourthHistory t V p",
+        "complete_audit_application": "Direct196Nongrowth.FiveSixTwoOneTenSevenThirdElevenSevenFourthActualHistory.actual_two_eleven_seventeen_one_ten_seven_third_eleven_seven_fourth_history t V p ht hfull",
+        "qualified_axiom_query": "#print axioms Direct196Nongrowth.FiveSixTwoOneTenSevenThirdElevenSevenFourthActualHistory.actual_two_eleven_seventeen_one_ten_seven_third_eleven_seven_fourth_history",
+        "source_audit_type_literal_after_trim": true,
+        "source_audit_type_whitespace_normalized_equal": true
+      },
+      {
+        "module": "P196.Direct196Nongrowth.FiveSixTwoOneTenSevenThirdElevenSevenFourthActualHistory",
+        "name": "Direct196Nongrowth.FiveSixTwoOneTenSevenThirdElevenSevenFourthActualHistory.strong_four_five_six_two_one_ten_seven_third_eleven_seven_fourth_history",
+        "short_name": "strong_four_five_six_two_one_ten_seven_third_eleven_seven_fourth_history",
+        "explicit_inputs": 8,
+        "ordered_inputs": [
+          "t",
+          "L",
+          "W",
+          "d",
+          "e",
+          "g",
+          "ht",
+          "hfull"
+        ],
+        "binder_groups": [
+          {
+            "names": [
+              "t",
+              "L",
+              "W"
+            ],
+            "type": "Nat",
+            "visibility": "explicit"
+          },
+          {
+            "names": [
+              "d",
+              "e",
+              "g"
+            ],
+            "type": "Nat → Nat",
+            "visibility": "explicit"
+          },
+          {
+            "names": [
+              "ht"
+            ],
+            "type": "110 ≤ t",
+            "visibility": "explicit"
+          },
+          {
+            "names": [
+              "hfull"
+            ],
+            "type": "StrongFourFiveSixTwoOneTenSevenFourthHistory t L W d e g",
+            "visibility": "explicit"
+          }
+        ],
+        "complete_source_header": "theorem strong_four_five_six_two_one_ten_seven_third_eleven_seven_fourth_history\n    (t L W : Nat) (d e g : Nat → Nat)\n    (ht : 110 ≤ t)\n    (hfull : StrongFourFiveSixTwoOneTenSevenFourthHistory t L W d e g) :\n    StrongFourFiveSixTwoOneTenSevenThirdElevenSevenFourthHistory t L W d e g",
+        "complete_audit_header": "example\n    (t L W : Nat) (d e g : Nat → Nat)\n    (ht : 110 ≤ t)\n    (hfull : StrongFourFiveSixTwoOneTenSevenFourthHistory t L W d e g) :\n    StrongFourFiveSixTwoOneTenSevenThirdElevenSevenFourthHistory t L W d e g",
+        "complete_type": "(t L W : Nat) (d e g : Nat → Nat)\n    (ht : 110 ≤ t)\n    (hfull : StrongFourFiveSixTwoOneTenSevenFourthHistory t L W d e g) :\n    StrongFourFiveSixTwoOneTenSevenThirdElevenSevenFourthHistory t L W d e g",
+        "complete_audit_application": "Direct196Nongrowth.FiveSixTwoOneTenSevenThirdElevenSevenFourthActualHistory.strong_four_five_six_two_one_ten_seven_third_eleven_seven_fourth_history t L W d e g ht hfull",
+        "qualified_axiom_query": "#print axioms Direct196Nongrowth.FiveSixTwoOneTenSevenThirdElevenSevenFourthActualHistory.strong_four_five_six_two_one_ten_seven_third_eleven_seven_fourth_history",
+        "source_audit_type_literal_after_trim": true,
+        "source_audit_type_whitespace_normalized_equal": true
+      }
+    ],
+    "native_status": "NOT_RUN",
+    "local_guard": "Existing ThirdFourteenTerminalContext on SAME p; p.third=11; p.reflected-third carry=0; SAME y nongrowing.",
+    "scope": "Explicit StrongFourFiveSixTwoOneTenSevenFourthHistory premise retained. Not a selector from arbitrary FullCases."
+  },
+  "response": "R94 does not supply a theorem selecting one of [1,9,12],[14,3,9],[14,12,18],[7,6,9] from all still-open first-hit branches. Scope of inspected R94 chain, not repository-wide nonexistence. The exact branch must retain its actual row, clock, whole-column map and siblings. Conditional seed-entry8135 belongs to the separate Root95/R126 lane.",
+  "accepted_proof_reexecution": false,
+  "new_Lean_theorem": false,
+  "original_endpoint_acquisition": false,
+  "ref_mutation": false,
+  "p196": "UNDECIDED"
+}

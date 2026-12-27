@@ -1,0 +1,186 @@
+{
+  "schema": "P196-R94-head4-fixed13-intent-v1",
+  "status": "RESERVED_SOURCE_DIAGNOSTIC_ONLY",
+  "reservation": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/coordination/c195-head4-eight-target-followup-reservation.json",
+    "blob": "72a251792ab82d377168ff38157f4d9942feecf2",
+    "bytes": 5903,
+    "sha256": "c64a0e1b4cbc0d6c669c068d6139b7173a5e666ea6dc724ef1cd5ccd8e857dcb"
+  },
+  "prior_overlap_check": {
+    "schema": "P196-R94-head4-fixed13-prior-statement-overlap-check-v1",
+    "scope": "complete selected49 source/audits and current head7/head16/head8/clock/recovery embedded Lean bodies",
+    "source_bodies_scanned": 125,
+    "reserved_words": [
+      [
+        2,
+        1,
+        12
+      ],
+      [
+        2,
+        1,
+        14
+      ],
+      [
+        2,
+        1,
+        0
+      ],
+      [
+        2,
+        1,
+        1
+      ],
+      [
+        2,
+        1,
+        2
+      ],
+      [
+        2,
+        2,
+        3
+      ],
+      [
+        2,
+        2,
+        4
+      ],
+      [
+        13,
+        0,
+        6
+      ],
+      [
+        13,
+        0,
+        15
+      ],
+      [
+        13,
+        0,
+        8
+      ],
+      [
+        13,
+        0,
+        17
+      ],
+      [
+        13,
+        9,
+        15
+      ],
+      [
+        13,
+        9,
+        17
+      ]
+    ],
+    "matching_statements": [],
+    "repository_wide_absence_claim": false
+  },
+  "exact_words": [
+    [
+      2,
+      1,
+      12
+    ],
+    [
+      2,
+      1,
+      14
+    ],
+    [
+      2,
+      1,
+      0
+    ],
+    [
+      2,
+      1,
+      1
+    ],
+    [
+      2,
+      1,
+      2
+    ],
+    [
+      2,
+      2,
+      3
+    ],
+    [
+      2,
+      2,
+      4
+    ],
+    [
+      13,
+      0,
+      6
+    ],
+    [
+      13,
+      0,
+      15
+    ],
+    [
+      13,
+      0,
+      8
+    ],
+    [
+      13,
+      0,
+      17
+    ],
+    [
+      13,
+      9,
+      15
+    ],
+    [
+      13,
+      9,
+      17
+    ]
+  ],
+  "program": "function head4ReservedQueryReview(entries, fixedWords) {\n  const defs=new Map();\n  for(const entry of entries){\n    const lines=entry.complete_source.split(\"\\n\");\n    lines.forEach((line,index)=>{\n      const m=/^def (fset|leaf\\d+) : CodeTree := (.*)$/.exec(line);\n      if(!m)return;if(defs.has(m[1]))throw Error(\"duplicate\");\n      const expression=m[2],tokens=[];let previous=0;\n      for(const match of expression.matchAll(/\\.node|\\.empty|leaf\\d+|\\d+|[()]/g)){\n        if(expression.slice(previous,match.index).trim())throw Error(\"unrecognized syntax\");\n        tokens.push({value:match[0],start:match.index,end:match.index+match[0].length});previous=match.index+match[0].length;\n      }\n      if(expression.slice(previous).trim())throw Error(\"trailing syntax\");\n      let cursor=0;\n      function term(){\n        const token=tokens[cursor++];if(!token)throw Error(\"truncated\");\n        if(token.value===\"(\"){const node=term();if(tokens[cursor++]?.value!==\")\")throw Error(\"closing\");return node;}\n        if(token.value===\".empty\")return{kind:\"empty\",start:token.start,end:token.end};\n        if(/^leaf\\d+$/.test(token.value))return{kind:\"ref\",name:token.value,start:token.start,end:token.end};\n        if(token.value!==\".node\")throw Error(\"node head\");\n        const key=tokens[cursor++],rank=tokens[cursor++];\n        if(!/^\\d+$/.test(key?.value)||!/^\\d+$/.test(rank?.value))throw Error(\"natural\");\n        const left=term(),right=term();\n        return{kind:\"node\",key:Number(key.value),rank:Number(rank.value),left,right,start:token.start,end:right.end};\n      }\n      const tree=term();if(cursor!==tokens.length)throw Error(\"unused tokens\");\n      defs.set(m[1],{tree,expression,pin:entry.pin,line:index+1,name:m[1]});\n    });\n  }\n  const words=fixedWords;\n  return words.map(word=>{\n    const code=word.reduce((acc,d)=>19*acc+d,1),path=[],references=[];\n    let definition=defs.get(\"fset\"),node=definition.tree,answer=null,terminal;\n    for(let step=0;step<100;step++){\n      if(node.kind===\"ref\"){\n        references.push({name:node.name,from:definition.pin,definition:definition.name,offset:node.start});\n        definition=defs.get(node.name);if(!definition)throw Error(\"missing leaf\");node=definition.tree;continue;\n      }\n      if(node.kind===\"empty\"){terminal=\"empty\";break;}\n      const direction=code<node.key?\"left\":node.key<code?\"right\":\"equal\";\n      const head=definition.expression.slice(node.start,node.start+80).match(/^\\.node\\s+\\d+\\s+\\d+/)?.[0];\n      if(!head)throw Error(\"source head\");\n      path.push({key:node.key,rank:node.rank,direction,source:definition.pin,definition:definition.name,line:definition.line,start:node.start,end:node.end,exact_head:head});\n      if(direction===\"equal\"){answer={some:node.rank};terminal=\"matching_node_rank_\"+node.rank;break;}\n      node=node[direction];\n    }\n    if(terminal===undefined)throw Error(\"unterminated\");\n    return {word,code,lookup:answer,comparisons:path.length,path,reference_transfers:references,terminal};\n  });\n}",
+  "original_sources": [
+    {
+      "path": "lean/P196/Agent124ForwardInvariant/A124W3Data000.lean",
+      "blob": "e67df34f67fd8800f7549e0733b242be34324fb2",
+      "bytes": 47093,
+      "sha256": "a187a2ca29a66df8b9c0946d13723c4afa374835651cd46b790932296718a7d6",
+      "original_source_commit": "65c04074009dfc15152cc169b9ed002d34653964"
+    },
+    {
+      "path": "lean/P196/Agent124ForwardInvariant/A124W3Data001.lean",
+      "blob": "e8fc3151f65252daa0b29411f66444c55aeef128",
+      "bytes": 48686,
+      "sha256": "4cfd2e35e2983b66b6671ca070975994ed5022237fbcd29dd9316b75ec73aeae",
+      "original_source_commit": "65c04074009dfc15152cc169b9ed002d34653964"
+    },
+    {
+      "path": "lean/P196/Agent124ForwardInvariant/A124W3Tree.lean",
+      "blob": "46db660016cf59b08212b170d08a1fcf6f1dd273",
+      "bytes": 774,
+      "sha256": "c6c129d427e2b87fa3a17ed5951d3918ec5c33def5e8bac2599a3f8f7c81d0a6",
+      "original_source_commit": "65c04074009dfc15152cc169b9ed002d34653964"
+    }
+  ],
+  "encoding": {
+    "path": "lean/P196/Agent117P2641/Agent124CodeCert.lean",
+    "blob": "f1234771c7942a5af9dc0f08731f2f2c1e9818c0",
+    "bytes": 16407,
+    "sha256": "9509a0dae4d4726411d4e6599a420f14553ab47b73a1d36190931dd617f39495",
+    "original_source_commit": "65c04074009dfc15152cc169b9ed002d34653964"
+  },
+  "not_native": true,
+  "new_closure": false,
+  "new_census": false,
+  "root_owned": true
+}
