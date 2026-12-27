@@ -1,0 +1,5 @@
+# Current continuation after checkpoint175
+
+P196 remains UNDECIDED. Read POST175_CURRENT_CONTEXT.json after the complete STATE_V175 recovery; it records newer original54 custody and source-only repairs. LIBRARY_CONTINUATION_V175_RECEIPT.json is the actual successful save, version1 of the same continuation item; the base item stays version10. The exact full new original outer ZIP is preserved and the inner can be recovered without a provider request. Do not repeat any closed original request.
+
+ThreeFifteenth is admitted at92a91a. FirstDeparture passed all three native stages in the failed54 aggregate; its independent original review remains pending. ZeroExclusion single-token source repaira588 is uncompiled and requires genuine source/control review before distinct54/1/1/3 native execution. Inactive57 candidate401e6 has a concrete list-versus-scalar preflight schema defect and must not be launched; Cap owns its exact corrective successor. Current51 candidate36191c85 is disabled pending genuine controls. All successful old objects must be reused without rerunning their proofs. Main belongs301.
