@@ -7,5 +7,5 @@ const P=new Function(read("LEAN_TEXT.js")+";return {declarations,explicitArgumen
 const check=new Function(read("verify_author.js")+";return checkThirteenSixteenZero;")();
 const actual=check(I,U,G,P), expected=JSON.parse(read("AUTHOR_CHECKS.json"));
 if(JSON.stringify(actual)!==JSON.stringify(expected)) throw new Error("Author static result differs from committed result");
-if(actual.checks_failed!==0 || actual.checks_passed!==81) throw new Error("Author static check failure");
+if(actual.checks_failed!==0 || actual.checks_passed!==94) throw new Error("Author static check failure");
 console.log(JSON.stringify({status:actual.status,checks_passed:actual.checks_passed,checks_failed:actual.checks_failed,native_acceptance:false,new_scalar_diagnostic_rerun:false}));

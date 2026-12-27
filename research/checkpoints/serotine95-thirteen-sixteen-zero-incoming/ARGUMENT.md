@@ -1,6 +1,6 @@
 # ThirteenSixteenZero incoming obstruction — source checkpoint
 
-Status: source/API author checks pass (81 checks, zero failures). Lean parsing, native compilation, official replay and imported type/axiom acceptance are pending. P196 remains UNDECIDED.
+Status: source/API author checks pass (94 checks, zero failures). Lean parsing, native compilation, official replay and imported type/axiom acceptance are pending. P196 remains UNDECIDED.
 
 ## Exact mathematical obligation
 
@@ -18,9 +18,11 @@ The private composition lemma needs only L at least three; the actual predecesso
 
 ## Reuse and diagnostic custody
 
-Six private declaration bodies are copied literally from already accepted sources: NgCell, ng_cell, same_canonical_columns, actual_predecessor and growing_outer_at_most_ten from the U9 source; ng_0_0_thirteen from ThirteenEighteen. Full donor sources, saved acceptance receipts, selected accepted records, exact declaration bodies and all public donor interfaces are retained in AUTHOR_INPUTS.json. The existing public donor endpoints do not express this [13,16,0] input, so their accepted local helpers are reused. The historical ThirteenEighteen transcript is partial at the cohort level; its selected module has all three successful stages. This checkpoint does not upgrade the historical cohort.
+Seven private declaration bodies are copied literally from already accepted sources. Five representation/carry helpers come from U9; ng_0_0_thirteen comes from ThirteenEighteen; ng_1_0_zero_impossible is also already accepted in ThirteenSevenOneZeroObstruction. The last reuse was discovered after the first author checkpoint. Full donor sources, saved acceptance receipts, selected accepted records, exact declaration bodies and all public donor interfaces are retained in AUTHOR_INPUTS.json. Their public endpoints do not directly express this [13,16,0] input. The Thirteen historical transcript remains partial at the cohort level; each selected donor module has all three successful stages.
 
-The new diagnostic was invoked exactly once and is CLOSED1_RESULT_SAVED. It checks only the two new scalar cells: 152 assignments, one antecedent and zero failures. The target-16 cell has the unique witness (18,1,0); the target-zero cell has no witness. The code, result and invocation latch are preserved. The author reproduction script reads and validates this saved evidence; it never reruns that diagnostic or any accepted proof/scalar check.
+Only ng_0_1_sixteen is a new scalar implication. The original diagnostic was invoked once before the seventh accepted helper was identified. Its 152 assignments comprise 76 genuinely new target-16 assignments and 76 target-zero assignments that, retrospectively, duplicate an accepted scalar lemma. There was one total antecedent and no failure. This unnecessary accepted scalar check is explicitly recorded; the prior claim that both scalar cells were new is superseded. No diagnostic was rerun after discovery. The original code, result and CLOSED1_RESULT_SAVED invocation latch remain unchanged.
+
+PROVENANCE_CORRECTION.json preserves the correction, the unchanged source/audit identities and the prior author-final reference. The corrected author reproduction validates all 94 static checks from complete returned inputs. It does not execute either scalar diagnostic or replay any accepted proof.
 
 ## Relevance and limits
 
@@ -30,4 +32,4 @@ A separate preliminary blanket [3,9,2] obstruction proposal was withdrawn after 
 
 ## Reproduction
 
-Run `node reproduce_author.mjs` in this checkpoint directory. It reproduces all 81 static checks from the complete serialized inputs and compares them to AUTHOR_CHECKS.json. Native acceptance requires the separately controlled strict compilation, official replay and full imported type/axiom audit.
+Run `node reproduce_author.mjs` in this checkpoint directory. It reproduces all 94 static checks from the complete serialized inputs and compares them to AUTHOR_CHECKS.json. Native acceptance requires the separately controlled strict compilation, official replay and full imported type/axiom audit.

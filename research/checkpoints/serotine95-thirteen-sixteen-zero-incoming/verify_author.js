@@ -21,8 +21,8 @@ function checkThirteenSixteenZero(I,U,G,P) {
  add("both complete axiom requests",S.includes("#print axioms "+I.endpoint)&&A.includes("#print axioms "+I.module+"."+I.endpoint));
  add("no holes or custom axioms",!/\b(sorry|admit|native_decide|sorryAx|unsafe)\b|^(axiom|constant|opaque)\s/m.test(S+"\n"+A));
  for(const x of ["autoImplicit false","Elab.async false","maxRecDepth 100000","maxHeartbeats 4000000"])add("explicit source option "+x,S.includes("set_option "+x));
- add("complete source assembly",I.source_assembly.header+I.donors.map(x=>x.content).join("")+I.source_assembly.newBlocks+I.source_assembly.publicBlock+I.source_assembly.footer===S);
- add("six complete accepted private helpers",I.donors.length===6);
+ add("complete source assembly",I.source_assembly.header+I.donors.slice(0,6).map(x=>x.content).join("")+I.source_assembly.newBlocks+I.source_assembly.publicBlock+I.source_assembly.footer===S);
+ add("seven complete accepted private helpers",I.donors.length===7);
  for(const [key,src] of Object.entries(I.donor_sources)){
   const rec=I.donor_receipts[key],saved=JSON.parse(rec.content),accepted=saved.accepted.filter(x=>x.source_sha256===src.pin.sha256),record=I.selected_accepted_records[key];
   add("complete donor source "+key,pin(src.content,src.pin));add("whole saved acceptance receipt "+key,pin(rec.content,rec.pin));
@@ -52,12 +52,15 @@ function checkThirteenSixteenZero(I,U,G,P) {
  add("second uses exact prior low0/ref1",C.includes("ng_cell p L 1 0 1 16 ha (by omega) hng hl1 hh1 h1"));
  add("third uses exact prior low1/ref0",C.includes("ng_cell p L 2 1 0 0 ha (by omega) hng hl2 hh2 h2"));
  add("new second scalar full conclusion",ds.find(x=>x.name==="ng_0_1_sixteen").raw_type.includes("x = 18 ∧ a = 1 ∧ b = 0"));
- add("new third scalar exact impossible cell",ds.find(x=>x.name==="ng_1_0_zero_impossible").raw_type.includes("NgCell x 1 0 0 a b"));
- add("only new two-cell diagnostic code pinned",pin(I.new_scalar_code,I.new_scalar_code_pin));
- add("new diagnostic closed once",I.new_scalar_latch.state==="CLOSED1_RESULT_SAVED"&&I.new_scalar_latch.invocations===1);
- add("exact new diagnostic152/1/0",I.new_scalar_diagnostic.assignments===152&&I.new_scalar_diagnostic.antecedents===1&&I.new_scalar_diagnostic.failure_count===0);
+ add("accepted third scalar exact impossible cell",ds.find(x=>x.name==="ng_1_0_zero_impossible").raw_type.includes("NgCell x 1 0 0 a b"));
+ add("historical two-cell diagnostic code pinned",pin(I.new_scalar_code,I.new_scalar_code_pin));
+ add("historical mixed diagnostic closed once",I.new_scalar_latch.state==="CLOSED1_RESULT_SAVED"&&I.new_scalar_latch.invocations===1);
+ add("exact historical diagnostic152/1/0",I.new_scalar_diagnostic.assignments===152&&I.new_scalar_diagnostic.antecedents===1&&I.new_scalar_diagnostic.failure_count===0);
  add("unique16 witness and emptyzero cell",eq(I.new_scalar_diagnostic.rows[0].witnesses,[{x:18,a:1,b:0}])&&I.new_scalar_diagnostic.rows[1].witnesses.length===0);
- add("no accepted proof scalar native original binary or ref action",Object.entries(I.operations).filter(([k])=>k!=="new_scalar_diagnostic_invocations").every(([,v])=>v===0));
+ add("historical mixed diagnostic count preserved",I.operations.new_scalar_diagnostic_invocations===1&&I.operations.accepted_scalar_replays===1&&I.operations.new_scalar_assignments===76&&I.operations.already_accepted_scalar_assignments===76);
+ add("no accepted proof native original binary or ref action",["accepted_proof_replays","native_runs","Lean_invocations","original_endpoint_requests","binary_reads","ref_mutations"].every(k=>I.operations[k]===0));
+ add("no scalar rerun after discovery",I.provenance_correction.diagnostic.invocations_after_discovery===0&&I.provenance_correction.diagnostic.invocations_before_discovery===1);
+ add("source and audit unchanged by provenance correction",I.provenance_correction.source_changed===false&&I.provenance_correction.audit_changed===false&&I.provenance_correction.actual_accepted_helpers===7);
  add("native and P196 status honest",I.native_acceptance===false&&I.original196_status==="UNDECIDED");
  const failures=checks.filter(x=>!x.pass);
  return {schema:"p196-source-author-static-checks-v1",status:failures.length?"AUTHOR_STATIC_BLOCKED":"AUTHOR_SOURCE_STATIC_PASS_NATIVE_PENDING",module:I.module,source_commit:I.source.commit,checks,checks_passed:checks.length-failures.length,checks_failed:failures.length,failures,full_type_count:1,explicit_argument_count:9,new_scalar_diagnostic_executions:1,native_acceptance:false,lean_parse_verified:false,original196_status:"UNDECIDED"};
