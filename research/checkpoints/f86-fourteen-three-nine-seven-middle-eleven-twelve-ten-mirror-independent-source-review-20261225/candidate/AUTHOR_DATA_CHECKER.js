@@ -1,0 +1,134 @@
+function verifyMirror23Packet(files,H) {
+  const records=[];
+  const check=(id,ok,detail=null)=>records.push({id,pass:!!ok,detail});
+  const eq=(a,b)=>H.canon(a)===H.canon(b);
+  const get=p=>{if(typeof files[p]!=="string")throw Error("Missing complete text: "+p);return files[p];};
+  const json=p=>JSON.parse(get(p));
+  const fpEq=(text,p)=>{const a=H.fingerprint(text);return ["bytes","sha256","git_blob_sha1","mode"].every(k=>a[k]===p[k]);};
+  const recipe=json("AUTHOR_DATA_INPUT_RECIPE.json");
+  for(const p of recipe.inputs)check("input:"+p.file,fpEq(get(p.file),p));
+  const types=json("PUBLIC_TYPES.json"),scope=json("SOURCE_SCOPE.json");
+  const src=get(types.source.file),audit=get(types.audit.file);
+  const parent=json("parent/SOURCE_BOUNDARY.json");
+  const review=json("current_context/REFINED_INDEPENDENT_SOURCE_REVIEW.json");
+  const oneReview=json("current_context/HEAD_HELPERS_INDEPENDENT_SOURCE_REVIEW.json");
+  const dep=json("DEPENDENCY_RESOLUTION.json"),copies=json("EXACT_PRIVATE_COPIES.json");
+  const composition=json("SOURCE_COMPOSITION.json"),bindings=json("NEW_LEMMA_BINDINGS.json");
+  const graph=json("EXACT_SOURCE_CLOSURE.json"),priorGraph=json("parent/EXACT_SOURCE_GRAPH_COMPOSITION.json");
+  const manifest=json("reference/ACCEPTED60_IMPORTS.json"),generic=json("ACCEPTED_GENERIC_MIRROR_BINDING.json");
+  check("source_pin",fpEq(src,types.source));
+  check("audit_pin",fpEq(audit,types.audit));
+  check("module_endpoint",types.module===scope.module&&types.endpoint===scope.endpoint);
+  check("full_type_aliases",types.complete_source_type===types.full_type&&types.complete_literal_audit_type===types.full_literal_type);
+  check("original_counts",types.original_binders===17&&types.original_premises===14&&types.original_conclusion_implications===5);
+  check("no_added_premises",types.additional_public_premises===0&&eq(types.new_public_premises,[]));
+  check("parent_whole_source_type",types.complete_parent_source_type===parent.complete_source_type&&parent.complete_source_type===review.complete_source_type);
+  check("parent_whole_audit_type",types.complete_parent_literal_audit_type===parent.complete_literal_audit_type&&parent.complete_literal_audit_type===review.complete_literal_audit_type);
+  check("public_telescope",types.public_telescope===review.public_telescope&&types.complete_source_type.startsWith(types.public_telescope)&&types.complete_literal_audit_type.startsWith(types.public_telescope));
+  const anchor=parent.original_prefix_anchor;
+  const split=t=>{const i=t.indexOf(anchor);if(i<0||t.split(anchor).length!==2)throw Error("Invalid original telescope anchor");return[t.slice(0,i+anchor.length),t.slice(i+anchor.length)];};
+  const [tel,old]=split(parent.complete_source_type),[atel,aold]=split(parent.complete_literal_audit_type);
+  check("original_five_outer_implications",tel===atel&&tel.includes("columnSum d L 4 = 9 → columnSum d L 5 = 8 →")&&tel.endsWith(anchor));
+  check("additive_source_type",types.complete_source_type===tel+"    (\n"+old+"\n    ) ∧\n    ("+types.appendix+")");
+  check("additive_literal_type",types.complete_literal_audit_type===atel+"    (\n"+aold+"\n    ) ∧\n    ("+types.appendix+")");
+  const endpoint=types.endpoint.split(".").at(-1),tag="theorem "+endpoint;
+  const si=src.indexOf(tag),se=src.indexOf(" := by",si);
+  check("actual_complete_source_type",si>=0&&src.slice(si+tag.length,se)===types.complete_source_type);
+  const ai=audit.indexOf("\nexample"),ae=audit.indexOf(" := by",ai);
+  check("actual_literal_audit_type",ai>=0&&audit.slice(ai+"\nexample".length,ae)===types.complete_literal_audit_type);
+  check("literal_audit_application",audit.includes("exact "+types.endpoint+"\n    t ht d L hcan hL hcU hcT hcR hQ hg h0 h1 h2 hpal hQone hUthree"));
+  check("both_axiom_prints",src.includes("#print axioms "+endpoint)&&audit.includes("#print axioms "+types.endpoint));
+  check("no_forbidden_proof_placeholder",!/(?:\bsorry\b|\badmit\b|\baxiom\b|\bunsafe\b|\bnative_decide\b|\bby_contra\b|#eval|#reduce)/.test(src+"\n"+audit));
+  check("one_direct_source_import",eq([...src.matchAll(/^import ([^\n]+)/gm)].map(x=>x[1]),[parent.module]));
+  check("one_direct_audit_import",eq([...audit.matchAll(/^import ([^\n]+)/gm)].map(x=>x[1]),[types.module]));
+  check("same_original_five_intros",composition.public_proof.includes("intro hUfour hUfive hUseven hUeight hUnine"));
+  check("whole_parent_return",composition.public_proof.includes("refine ⟨hPrevious, ?_⟩")&&types.entire_parent_conclusion_preserved===true);
+  check("same_witness_retention",composition.public_proof.includes("have hFrameKeep := hFrame")&&composition.public_proof.includes("a, p, V, W, hFrameKeep,"));
+  const w=parent.same_predecessor_statement,wi=w.indexOf(",\n");
+  check("same_original_witness_conjunction",types.appendix.includes("("+w.slice(wi+2).trim()+") ∧"));
+  check("new_scope_guard",types.appendix.includes("Q (columnSum d L) L 21 = 10 →"));
+  check("q18_retained",types.appendix.includes("Q (columnSum d L) L 22 = 18")&&scope.Q22_18_excluded===false);
+  check("no_uniform_corridor",scope.uniform_corridor_assumed===false&&scope.realizability_asserted===false&&scope.whole_branch_excluded===false);
+  check("existing_copy_count",copies.exact_existing.length===14);
+  check("Root_scalar_fragment_count",copies.Root_supplied_new_scalar.length===2);
+  for(const r of [...copies.exact_existing,...copies.Root_supplied_new_scalar]){
+    const body=get(r.provider),at=src.indexOf(r.span);
+    check("copy_provider:"+r.name,body.includes(r.span)&&body.split(r.span).length===2);
+    check("copy_current:"+r.name,at>=0&&src.split(r.span).length===2);
+    check("copy_fingerprint:"+r.name,fpEq(r.span,r));
+  }
+  const declarations=[...composition.private_declarations,composition.public_declaration];
+  check("complete_declaration_count",composition.private_count===21&&composition.total_declarations===22&&declarations.length===22);
+  for(const r of declarations){
+    const actualText=r.name===endpoint?composition.public_declaration.text:
+      [...copies.exact_existing,...copies.Root_supplied_new_scalar].find(x=>x.name===r.name)?.span||
+      bindings.new_private_proofs.find(x=>x.name===r.name)?.text;
+    check("declaration_whole:"+r.name,typeof actualText==="string"&&src.slice(r.char_start,r.char_start+actualText.length)===actualText&&fpEq(actualText,r.identity));
+    check("declaration_header:"+r.name,src.slice(r.char_start,r.char_start+r.header.length)===r.header&&fpEq(r.header,r.header_identity));
+    check("declaration_byte_start:"+r.name,H.utf8(src.slice(0,r.char_start)).length===r.byte_start);
+  }
+  check("five_composed_private",bindings.new_private_proofs.length===5);
+  check("two_Root_authored_private",bindings.Root_scalar_fragments.length===2);
+  const byName=n=>[...copies.exact_existing,...copies.Root_supplied_new_scalar].find(x=>x.name===n)?.span||bindings.new_private_proofs.find(x=>x.name===n)?.text;
+  const rebuilt=composition.prefix+composition.private_declarations.map(x=>byName(x.name)).join(composition.private_separator)+composition.public_start_separator+composition.public_keyword+endpoint+types.complete_source_type+composition.public_proof_separator+composition.public_proof+composition.source_suffix;
+  check("whole_source_reconstruction",rebuilt===src);
+  const adapt=json("FUTURE_SETUP_ADAPTATION.json");
+  let forward=adapt.before;for(const g of adapt.operations){check("future_unique_before:"+adapt.operations.indexOf(g),forward.split(g.before).length===2);forward=forward.replace(g.before,g.after);}
+  let inverse=adapt.after;for(const g of [...adapt.operations].reverse()){check("future_unique_after:"+adapt.operations.indexOf(g),inverse.split(g.after).length===2);inverse=inverse.replace(g.after,g.before);}
+  check("future_whole_forward",forward===adapt.after&&src.includes(adapt.after));
+  check("future_whole_inverse",inverse===adapt.before&&get(adapt.provider).includes(adapt.before));
+  check("future_equations_retained",adapt.after.includes("(qbit 23) (bbit 23) (cbit 23) eb21 eb22 ec21 ec22 ed21 ed22 h21"));
+  const frame=byName("same_mirror23_frame");
+  check("generic_direct_single_application",frame.split("growing_nine_mirror_boundary_forces_high_output_cut").length===2);
+  check("generic_not_reproved",!/^theorem growing_nine_mirror_boundary_forces_high_output_cut/m.test(src));
+  check("same_mirror_parameters",frame.includes("P U W L 23 hP hU hGrowP hLW.symm"));
+  check("same_mirror_exact_guards",frame.includes("(by decide) (by omega) hPhead hP22 hPl23 hPh23"));
+  check("matched_A22_transfer",frame.includes("matched_e_step A V 22 6 3")&&frame.includes("hPrevious22 (hAl22.trans hAh21.symm)"));
+  check("head_fact_derived",composition.public_proof.includes("selected_outer_one (columnSum d L) L")&&composition.public_proof.includes("obtain ⟨hA0, hP0⟩ := same_outer_ancestor_digits"));
+  check("same_original_maps_used",frame.includes("(fun i hi => hPU i (by omega))")&&frame.includes("((hAP 22 (by omega)).trans hP22)"));
+  check("new_A_P_boundaries",types.appendix.includes("columnSum p W 22 = 9")&&types.appendix.includes("columnSum a V 22 = 3 + 9 * carry (columnSum a V) (V - 22)")&&types.appendix.includes("columnSum p W 23 ≤ 9"));
+  check("new_U23_formula",types.appendix.includes("columnSum d L 23 = (columnSum p W 23 + 1) % 10 + 9")&&types.appendix.includes("9 ≤ columnSum d L 23"));
+  const headers=json("CURRENT_API_BINDINGS.json");
+  for(const r of [...headers.core_primary_headers,...headers.project_primary_headers]){
+    const p=get(r.provider_file);
+    check("primary_whole:"+r.name,fpEq(p,r.provider));
+    check("primary_header:"+r.name,p.slice(r.char_start,r.char_start+r.header.length)===r.header&&fpEq(r.header,r.header_identity));
+  }
+  const genericModule="P196.Actual196NongrowthAdjacency.ZeroGapGrowingNineMirrorTailForcesHighCut";
+  const rec=manifest.imports.find(x=>x.module===genericModule);
+  check("exact_accepted_generic_record",!!rec&&eq(rec,generic.record));
+  check("generic_primary_source",fpEq(get("reference/GenericMirrorTail.lean.txt"),rec.source));
+  check("generic_existing_object",rec.object.bytes===610800&&rec.object.sha256==="b81e46d8a86a5f819284d046a85ee109abddd45747ecff86084ce632408ef811");
+  const gn="growing_nine_mirror_boundary_forces_high_output_cut",gs=get("reference/GenericMirrorTail.lean.txt"),gstart=gs.indexOf("theorem "+gn),gend=gs.indexOf(" := by",gstart);
+  check("generic_full_public_type",gs.slice(gstart+("theorem "+gn).length,gend)===rec.original_acceptance.full_public_type);
+  check("generic_in_parent_graph",eq(priorGraph.graph[genericModule],["P196.Foundations.LychrelDigitSums"]));
+  check("additive_full_graph",eq(graph.graph,{...priorGraph.graph,[types.module]:[parent.module]}));
+  check("graph_counts",Object.keys(graph.graph).length===67&&Object.values(graph.graph).reduce((n,a)=>n+a.filter(x=>x.startsWith("P196.")).length,0)===104&&Object.values(graph.graph).reduce((n,a)=>n+a.filter(x=>!x.startsWith("P196.")).length,0)===5);
+  check("source_basis_counts",eq([graph.basis.accepted_inputs,graph.basis.pending_suppliers,graph.basis.target_modules],[61,5,1]));
+  check("all_project_dependencies_present",Object.values(graph.graph).flat().filter(x=>x.startsWith("P196.")).every(x=>Object.hasOwn(graph.graph,x)));
+  const state={},order=[];const visit=m=>{if(state[m]===1)throw Error("Import cycle "+m);if(state[m]===2)return;state[m]=1;for(const d of graph.graph[m])if(d.startsWith("P196."))visit(d);state[m]=2;order.push(m);};visit(types.module);
+  check("whole_reachable_graph",order.length===67&&order.at(-1)===types.module);
+  const parentRows=json("PARENT_GIT_ROWS.json"),graft=json("GRAFT_PROVENANCE.json");
+  check("parent_full_subtree",parentRows.rows.length===25&&H.buildGitTree(parentRows.rows,H).sha===graft.graft.packet_tree&&graft.graft.packet_tree===review.candidate.packet_tree);
+  check("current_parent_candidate",eq(parentRows.parent,review.candidate)&&dep.immediate_parent.commit===review.candidate.commit);
+  check("genuine_parent_types",review.status==="PASS_UNCOMPILED"&&review.original_binders===17&&review.original_premises===14&&review.original_conclusion_implications===5);
+  check("genuine_parent_source",fpEq(get("reference/RefinedSource.lean.txt"),review.source));
+  check("genuine_parent_audit",fpEq(get("reference/RefinedAudit.lean.txt"),review.audit));
+  check("head_helpers_genuine_candidate",oneReview.candidate.commit==="edca88140ef04e454e1f32bb48ecfc400127b6ec"&&oneReview.status==="PASS_UNCOMPILED");
+  check("head_helpers_whole_source",fpEq(get("reference/OneSuccessorSource.lean.txt"),oneReview.source));
+  check("head_result_not_imported",!/^import .*MiddleSixOneSuccessor$/m.test(src)&&dep.head_helper_source.Q22_one_result_used===false);
+  const scalar=json("reference/ROOT_SCALAR_CURRENT_REPORT.json"),sb=json("reference/ROOT_SOURCE_INPUT_BINDINGS.json");
+  check("saved_Root_scalar_status",scalar.status==="PASS_CURRENT_MIRROR23_SCALAR_DATA_UNCOMPILED"&&scalar.Lean_execution===0&&scalar.native_acceptance===false);
+  check("saved_Root_precursor_one",scalar.predecessor_ports.length===1&&scalar.predecessor_ports[0].pass===true&&scalar.predecessor_ports[0].p===9&&scalar.predecessor_ports[0].h===0);
+  check("saved_Root_future_eight",scalar.future_q16_ports.length===8&&scalar.future_q16_ports.every(x=>x.contradiction===true));
+  check("saved_Root_correlated_rows",eq(scalar.correlated_rows.map(x=>[x.u,x.t,x.r,x.q,...x.high23]),scope.correlated_rows));
+  check("scalar_no_rerun",dep.Root_scalar.reruns===0&&scope.Root_scalar_preparation.current_agent_scalar_executions===0);
+  check("actual_precise_source_claim",scope.source_claim_snapshot.taskId==="p196-r64-middle-eleven-twelve-ten-mirror-source"&&scope.source_claim_snapshot.fence===1&&scope.source_claim_snapshot.agentNumber===64&&eq(scope.source_claim_snapshot,dep.source_claim_snapshot));
+  check("Root_handoff_claim",sb.claim.taskId===scope.source_claim_snapshot.taskId&&sb.claim.fence===1);
+  check("source_only_boundary",scope.compiled===false&&scope.native_acceptance===false&&scope.new_object===null&&graph.new_native_admission===null);
+  check("no_execution_boundary",Object.values(scope.execution).every(x=>x===0));
+  const final=json("FINAL_STATUS.json");
+  check("final_status",final.status==="SOURCE_ONLY_UNCOMPILED"&&final.compiled===false&&final.native_acceptance===false&&Object.values(final.execution).every(x=>x===0));
+  const failed=records.filter(x=>!x.pass);
+  return {schema:1,status:failed.length?"FAIL_CURRENT_SOURCE_DATA":"PASS_CURRENT_SOURCE_DATA_UNCOMPILED",check_count:records.length,failed:failed.length,records,qualification:"Structural source/provenance DATA only. Root's saved scalar report is authenticated without recomputation. No Lean, native, verifier, decoder, original-provider or historical-suite execution."};
+}
