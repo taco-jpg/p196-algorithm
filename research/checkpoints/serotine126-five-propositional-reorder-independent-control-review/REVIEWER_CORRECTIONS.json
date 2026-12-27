@@ -1,0 +1,931 @@
+{
+  "schema": "p196-r126-reordered-five-reviewer-corrections-v1",
+  "source_order": {
+    "schema": "p196-reordered-five-reviewer-call-order-correction-v1",
+    "before_checker": "function checkPreparedSourceContracts(rows,H){\n const checks=[],add=(id,b)=>checks.push({id,status:b?\"PASS\":\"FAIL\"});\n const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x===\"object\"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;\n const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));\n function args(raw){let p=0;const out=[];while(p<raw.length){while(/\\s/.test(raw[p]||\"\"))p++;if(raw[p]!==\"(\")break;const st=++p;let n=1;while(p<raw.length&&n){if(raw[p]===\"(\")n++;if(raw[p]===\")\")n--;p++;}if(n)throw Error(\"Caller delimiter\");out.push(...raw.slice(st,p-1).split(\":\")[0].trim().split(/\\s+/));}return out;}\n function balanced(s){const stack=[],pairs={\")\":\"(\",\"]\":\"[\",\"}\":\"{\",\"⟩\":\"⟨\"};for(const c of s){if(\"([{⟨\".includes(c))stack.push(c);else if(pairs[c]&&stack.pop()!==pairs[c])return false;}return stack.length===0;}\n const extracted=[];\n for(const row of rows){\n  const C=row.report,S=row.source,A=row.audit,id=row.role;\n  add(id+\" current source-review schema\",C.schema===\"p196-independent-source-api-review-v1\");\n  add(id+\" actual source-only status\",C.status===\"SOURCE_API_PASS_NATIVE_PENDING\"&&C.native_acceptance===false&&C.checks_failed===0&&eq(C.blockers,[]));\n  add(id+\" same paired origins\",C.source.commit===C.audit.commit&&C.reviewed_commit===C.source.commit);\n  for(const role of [\"source\",\"audit\"]){const q=H(row[role]),r=C[role];add(id+\" \"+role+\" full hash aliases\",q.bytes===r.bytes&&q.sha256===r.sha256&&q.git_blob===r.git_blob_sha1&&(!r.git_blob||q.git_blob===r.git_blob));}\n  const imports=[...S.matchAll(/^import (.+)$/gm)].map(m=>m[1]);\n  add(id+\" exact permitted imports\",eq(imports,row.expected_imports));\n  add(id+\" audit sole module import\",eq([...A.matchAll(/^import (.+)$/gm)].map(m=>m[1]),[C.module]));\n  add(id+\" standalone audit owns full namespace opens\",/^open DecimalDigits FoldedDecimal Lychrel196$/m.test(A));\n  add(id+\" standalone audit owns both strict options\",/^set_option autoImplicit false$/m.test(A)&&/^set_option Elab.async false$/m.test(A));\n  add(id+\" exact selected current source/audit origin\",C.source.commit===row.expected_source_commit&&C.audit.commit===row.expected_source_commit);\n  for(const field of [\"direct_imports\",\"imports\"])if(C[field]!==undefined)add(id+\" supplied \"+field+\" exact\",eq(C[field],imports));\n  const pub=[...S.matchAll(/^theorem ([A-Za-z0-9_]+)\\b/gm)].map(m=>({name:C.module+\".\"+m[1],raw:S.slice(m.index+m[0].length,S.indexOf(\":=\",m.index+m[0].length))}));\n  const aud=[...A.matchAll(/^example\\b/gm)].map(m=>A.slice(m.index+m[0].length,A.indexOf(\":=\",m.index+m[0].length)));\n  add(id+\" complete ordered endpoints\",eq(pub.map(x=>x.name),C.endpoints));\n  add(id+\" full audit count\",aud.length===pub.length&&(!C.explicit_imported_types||C.explicit_imported_types===pub.length));\n  add(id+\" full source type map exact\",eq(Object.fromEntries(pub.map(x=>[x.name,x.raw.trim()])),C.full_public_types));\n  add(id+\" full audit type map exact\",eq(Object.fromEntries(pub.map((x,i)=>[x.name,aud[i].trim()])),C.full_expanded_types));\n  add(id+\" required full byte equality flag\",C.full_expanded_audit_matches_public_type_byte_for_byte===true);\n  const sc=[...S.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]),ac=[...A.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]);\n  add(id+\" source command resolution\",eq(sc.map(x=>x.includes(\".\")?x:C.module+\".\"+x),C.endpoints));\n  add(id+\" full qualified audit commands\",eq(ac,C.endpoints));\n  add(id+\" sole source namespace\",eq([...S.matchAll(/^namespace (.+)$/gm)].map(m=>m[1]),[C.module])&&eq([...S.matchAll(/^end (.+)$/gm)].map(m=>m[1]),[C.module]));\n  const types=[];\n  for(let i=0;i<pub.length;i++){\n   const d=pub[i],call=args(d.raw),literalField=C.literal_pre_colon_public_types?.[d.name],auditLiteralField=C.literal_pre_colon_audit_types?.[d.name];\n   add(d.name+\" exact actual raw audit\",d.raw===aud[i]);\n   add(d.name+\" balanced whole raw header\",balanced(d.raw));\n   add(d.name+\" all ordered caller names\",eq(call,Array.isArray(C.argument_order)&&pub.length===1?C.argument_order:C.argument_order[d.name])&&C.explicit_argument_counts[d.name]===call.length);\n   const direct=C.raw_public_types?.[d.name]===d.raw&&C.raw_expanded_types?.[d.name]===aud[i];\n   const qualified=literalField===d.raw&&auditLiteralField===aud[i]&&C.raw_type_convention?.literal_pre_colon_interval_bytes===H(d.raw).bytes;\n   add(d.name+\" raw report map or explicit interval qualification\",direct||qualified);\n   types.push({endpoint:d.name,raw_public_type:d.raw,raw_audit_type:aud[i],full_public_type:d.raw.trim(),full_expanded_type:aud[i].trim(),arguments:call,raw_pin:H(d.raw),trimmed_pin:H(d.raw.trim()),raw_report_interval_qualification:direct?null:C.raw_type_convention});\n  }\n  extracted.push({role:id,module:C.module,source:C.source,audit:C.audit,imports,source_axiom_commands:sc,audit_axiom_commands:ac,endpoints:C.endpoints,explicit_imported_types:types.length,types});\n }\n add(\"five actual target modules\",rows.length===5&&new Set(extracted.map(x=>x.module)).size===5);\n add(\"five full endpoint types\",extracted.reduce((n,x)=>n+x.types.length,0)===5);\n add(\"exact five full1 partition\",eq(extracted.map(x=>x.types.length),[1,1,1,1,1]));\n add(\"complete actual caller inventory\",eq(extracted.flatMap(x=>x.types.map(t=>t.arguments.length)),[13,13,9,5,9]));\n return{schema:\"p196-preparatory-source-contract-checks-v1\",status:\"SOURCE_CONTRACTS_CHECKED_CURRENT_CONTROL_CORE_PENDING\",checks_passed:checks.filter(x=>x.status===\"PASS\").length,checks_failed:checks.filter(x=>x.status===\"FAIL\").length,checks,failed_checks:checks.filter(x=>x.status===\"FAIL\"),extracted,current_control_approval:false,scope:\"Actual source/audit/report contracts only. No mathematical proof re-review, parser, compiler, scalar diagnostic, native, original, binary, intake or ref operation.\"};\n}\n",
+    "initial_result": {
+      "schema": "p196-preparatory-source-contract-checks-v1",
+      "status": "SOURCE_CONTRACTS_CHECKED_CURRENT_CONTROL_CORE_PENDING",
+      "checks_passed": 120,
+      "checks_failed": 1,
+      "checks": [
+        {
+          "id": "Actual196WidthPositiveClock current source-review schema",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock actual source-only status",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock same paired origins",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock source full hash aliases",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock audit full hash aliases",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock exact permitted imports",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock audit sole module import",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock standalone audit owns full namespace opens",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock standalone audit owns both strict options",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock exact selected current source/audit origin",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock supplied direct_imports exact",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock supplied imports exact",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock complete ordered endpoints",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock full audit count",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock full source type map exact",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock full audit type map exact",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock required full byte equality flag",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock source command resolution",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock full qualified audit commands",
+          "status": "PASS"
+        },
+        {
+          "id": "Actual196WidthPositiveClock sole source namespace",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock.actual196_width_four_positive_clock exact actual raw audit",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock.actual196_width_four_positive_clock balanced whole raw header",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock.actual196_width_four_positive_clock all ordered caller names",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock.actual196_width_four_positive_clock raw report map or explicit interval qualification",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction current source-review schema",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction actual source-only status",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction same paired origins",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction source full hash aliases",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction audit full hash aliases",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction exact permitted imports",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction audit sole module import",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction standalone audit owns full namespace opens",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction standalone audit owns both strict options",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction exact selected current source/audit origin",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction supplied direct_imports exact",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction complete ordered endpoints",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction full audit count",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction full source type map exact",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction full audit type map exact",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction required full byte equality flag",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction source command resolution",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction full qualified audit commands",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoSixteenElevenObstruction sole source namespace",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction.actual196_two_sixteen_eleven_impossible exact actual raw audit",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction.actual196_two_sixteen_eleven_impossible balanced whole raw header",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction.actual196_two_sixteen_eleven_impossible all ordered caller names",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction.actual196_two_sixteen_eleven_impossible raw report map or explicit interval qualification",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile current source-review schema",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile actual source-only status",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile same paired origins",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile source full hash aliases",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile audit full hash aliases",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile exact permitted imports",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile audit sole module import",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile standalone audit owns full namespace opens",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile standalone audit owns both strict options",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile exact selected current source/audit origin",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile supplied direct_imports exact",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile complete ordered endpoints",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile full audit count",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile full source type map exact",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile full audit type map exact",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile required full byte equality flag",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile source command resolution",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile full qualified audit commands",
+          "status": "PASS"
+        },
+        {
+          "id": "ElevenThreeNineIncomingProfile sole source namespace",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile.actual196_eleven_three_nine_incoming_profile exact actual raw audit",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile.actual196_eleven_three_nine_incoming_profile balanced whole raw header",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile.actual196_eleven_three_nine_incoming_profile all ordered caller names",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile.actual196_eleven_three_nine_incoming_profile raw report map or explicit interval qualification",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile current source-review schema",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile actual source-only status",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile same paired origins",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile source full hash aliases",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile audit full hash aliases",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile exact permitted imports",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile audit sole module import",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile standalone audit owns full namespace opens",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile standalone audit owns both strict options",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile exact selected current source/audit origin",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile supplied imports exact",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile complete ordered endpoints",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile full audit count",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile full source type map exact",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile full audit type map exact",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile required full byte equality flag",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile source command resolution",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile full qualified audit commands",
+          "status": "PASS"
+        },
+        {
+          "id": "TwoFiveUpperEvenIncomingProfile sole source namespace",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile.actual196_two_five_upper_even_incoming_profile exact actual raw audit",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile.actual196_two_five_upper_even_incoming_profile balanced whole raw header",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile.actual196_two_five_upper_even_incoming_profile all ordered caller names",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile.actual196_two_five_upper_even_incoming_profile raw report map or explicit interval qualification",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile current source-review schema",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile actual source-only status",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile same paired origins",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile source full hash aliases",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile audit full hash aliases",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile exact permitted imports",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile audit sole module import",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile standalone audit owns full namespace opens",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile standalone audit owns both strict options",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile exact selected current source/audit origin",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile supplied direct_imports exact",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile supplied imports exact",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile complete ordered endpoints",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile full audit count",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile full source type map exact",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile full audit type map exact",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile required full byte equality flag",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile source command resolution",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile full qualified audit commands",
+          "status": "PASS"
+        },
+        {
+          "id": "FourElevenEvenThirdIncomingProfile sole source namespace",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile.actual196_four_eleven_even_third_incoming_profile exact actual raw audit",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile.actual196_four_eleven_even_third_incoming_profile balanced whole raw header",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile.actual196_four_eleven_even_third_incoming_profile all ordered caller names",
+          "status": "PASS"
+        },
+        {
+          "id": "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile.actual196_four_eleven_even_third_incoming_profile raw report map or explicit interval qualification",
+          "status": "PASS"
+        },
+        {
+          "id": "five actual target modules",
+          "status": "PASS"
+        },
+        {
+          "id": "five full endpoint types",
+          "status": "PASS"
+        },
+        {
+          "id": "exact five full1 partition",
+          "status": "PASS"
+        },
+        {
+          "id": "complete actual caller inventory",
+          "status": "FAIL"
+        }
+      ],
+      "failed_checks": [
+        {
+          "id": "complete actual caller inventory",
+          "status": "FAIL"
+        }
+      ],
+      "extracted": [
+        {
+          "role": "Actual196WidthPositiveClock",
+          "module": "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock",
+          "source": {
+            "commit": "f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+            "path": "research/checkpoints/serotine134-actual-width-positive-clock/sources/Actual196WidthPositiveClock.lean.txt",
+            "bytes": 791,
+            "sha256": "b101b32c6682ba1e3cc31b4fbbafc97e28e6c3ec935b3e859526b724c845685b",
+            "git_blob": "5d10cb58710c06d3e958afd269e8299f38ab3986",
+            "git_blob_sha1": "5d10cb58710c06d3e958afd269e8299f38ab3986"
+          },
+          "audit": {
+            "commit": "f3dfb39c5c8cc47b50a8d720da08278e9ef5b978",
+            "path": "research/checkpoints/serotine134-actual-width-positive-clock/sources/ImportedAudit.lean.txt",
+            "bytes": 523,
+            "sha256": "e45537b7a3f32587407701e7216b33fbbbb20672a03742667f1c3f2c8bc7dca0",
+            "git_blob": "e624d5ef36ce5267eef6b6604e67fe1f137b6e9a",
+            "git_blob_sha1": "e624d5ef36ce5267eef6b6604e67fe1f137b6e9a"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "source_axiom_commands": [
+            "actual196_width_four_positive_clock"
+          ],
+          "audit_axiom_commands": [
+            "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock.actual196_width_four_positive_clock"
+          ],
+          "endpoints": [
+            "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock.actual196_width_four_positive_clock"
+          ],
+          "explicit_imported_types": 1,
+          "types": [
+            {
+              "endpoint": "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock.actual196_width_four_positive_clock",
+              "raw_public_type": "\n    (k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W) :\n    0 < k ",
+              "raw_audit_type": "\n    (k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W) :\n    0 < k ",
+              "full_public_type": "(k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W) :\n    0 < k",
+              "full_expanded_type": "(k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W) :\n    0 < k",
+              "arguments": [
+                "k",
+                "W",
+                "d",
+                "hcanon",
+                "hW"
+              ],
+              "raw_pin": {
+                "bytes": 105,
+                "sha256": "126dde8fc8b5d4beb003a1bc4fcf693a992a4fc84b2d24167da1eb1149759507",
+                "git_blob": "179779ee40ddf6973f5c710379223cde5ab36b6f"
+              },
+              "trimmed_pin": {
+                "bytes": 99,
+                "sha256": "cb4816eb11612eba1b0d2a9188e49de2fce194baa71e204d56b7e0fb64ebec83",
+                "git_blob": "d339a6e410c694c812c6d33fedbff45051e8d51d"
+              },
+              "raw_report_interval_qualification": null
+            }
+          ]
+        },
+        {
+          "role": "TwoSixteenElevenObstruction",
+          "module": "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction",
+          "source": {
+            "commit": "6b54c6adc04c330e812463535d5f5795e2fa0c9d",
+            "path": "research/checkpoints/serotine126-two-sixteen-eleven-obstruction/sources/TwoSixteenElevenObstruction.lean.txt",
+            "bytes": 7477,
+            "sha256": "b539cc10055c9e8ae04d67e6c6fae625f23394c0003a5e202d8b0e57c5286c5f",
+            "git_blob": "5e1d473661019b0d720c201dce357e849b1f18e6",
+            "git_blob_sha1": "5e1d473661019b0d720c201dce357e849b1f18e6"
+          },
+          "audit": {
+            "commit": "6b54c6adc04c330e812463535d5f5795e2fa0c9d",
+            "path": "research/checkpoints/serotine126-two-sixteen-eleven-obstruction/sources/ImportedAudit.lean.txt",
+            "bytes": 638,
+            "sha256": "1a20060d3a4305b8bb351d58828e5d79ccb4c9c1fb7f913001d12c756076c756",
+            "git_blob": "2b9a5848336bd8bc5c6db998c3b0d7f78a854e24",
+            "git_blob_sha1": "2b9a5848336bd8bc5c6db998c3b0d7f78a854e24"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums",
+            "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal"
+          ],
+          "source_axiom_commands": [
+            "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction.actual196_two_sixteen_eleven_impossible"
+          ],
+          "audit_axiom_commands": [
+            "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction.actual196_two_sixteen_eleven_impossible"
+          ],
+          "endpoints": [
+            "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction.actual196_two_sixteen_eleven_impossible"
+          ],
+          "explicit_imported_types": 1,
+          "types": [
+            {
+              "endpoint": "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction.actual196_two_sixteen_eleven_impossible",
+              "raw_public_type": "\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 2)\n    (h1 : columnSum d W 1 = 16)\n    (h2 : columnSum d W 2 = 11) : False ",
+              "raw_audit_type": "\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 2)\n    (h1 : columnSum d W 1 = 16)\n    (h2 : columnSum d W 2 = 11) : False ",
+              "full_public_type": "(k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 2)\n    (h1 : columnSum d W 1 = 16)\n    (h2 : columnSum d W 2 = 11) : False",
+              "full_expanded_type": "(k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 2)\n    (h1 : columnSum d W 1 = 16)\n    (h2 : columnSum d W 2 = 11) : False",
+              "arguments": [
+                "k",
+                "W",
+                "d",
+                "hk",
+                "hcanon",
+                "hW",
+                "h0",
+                "h1",
+                "h2"
+              ],
+              "raw_pin": {
+                "bytes": 209,
+                "sha256": "dd5fdc279615ba8168bb30889745f4347ba149502946c36b596796c8a912bb0e",
+                "git_blob": "a3ce384393d03f6767120fae80ec443ed6917aa6"
+              },
+              "trimmed_pin": {
+                "bytes": 203,
+                "sha256": "befd2c78e2ebba4a62035a733ca5b3ea9c8b2880f24809ae7418f766f3677273",
+                "git_blob": "0b86b54dd334298c17ed3d7bef9df39515c31e64"
+              },
+              "raw_report_interval_qualification": null
+            }
+          ]
+        },
+        {
+          "role": "ElevenThreeNineIncomingProfile",
+          "module": "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile",
+          "source": {
+            "commit": "a87b2dac7fb5a76578b00ad4d8c4eab2a7675894",
+            "path": "research/checkpoints/serotine126-eleven-three-nine-incoming/sources/ElevenThreeNineIncomingProfile.lean.txt",
+            "bytes": 9027,
+            "sha256": "86324e6972523d34c6f97d238cdaab791b986f0e7a9fe077d5cd7474dbb74771",
+            "git_blob": "9e94377b63ff5996428791eaa729c383a7f21692",
+            "git_blob_sha1": "9e94377b63ff5996428791eaa729c383a7f21692"
+          },
+          "audit": {
+            "commit": "a87b2dac7fb5a76578b00ad4d8c4eab2a7675894",
+            "path": "research/checkpoints/serotine126-eleven-three-nine-incoming/sources/ImportedAudit.lean.txt",
+            "bytes": 1279,
+            "sha256": "0792fd63b4d7e0df78ac6de85a0d1497d8d74f57c991cb55a9c5e98920e3b158",
+            "git_blob": "0cc15a534b31ddedc429bfddbaea3dea59996e34",
+            "git_blob_sha1": "0cc15a534b31ddedc429bfddbaea3dea59996e34"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "source_axiom_commands": [
+            "actual196_eleven_three_nine_incoming_profile"
+          ],
+          "audit_axiom_commands": [
+            "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile.actual196_eleven_three_nine_incoming_profile"
+          ],
+          "endpoints": [
+            "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile.actual196_eleven_three_nine_incoming_profile"
+          ],
+          "explicit_imported_types": 1,
+          "types": [
+            {
+              "endpoint": "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile.actual196_eleven_three_nine_incoming_profile",
+              "raw_public_type": "\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 4 ≤ W)\n    (h0 : columnSum d W 0 = 11)\n    (h1 : columnSum d W 1 = 3)\n    (h2 : columnSum d W 2 = 9) :\n    7 ≤ W ∧ ∃ r : Nat → Nat,\n      Canonical (orbit 196 (k-1)) r W ∧\n      Admissible W (columnSum r W) ∧\n      carry (columnSum r W) W = 0 ∧\n      nextWidth (columnSum r W) W = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] = [5,11,14] ∧\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,1,1] ∧\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,1,1,0] ",
+              "raw_audit_type": "\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 4 ≤ W)\n    (h0 : columnSum d W 0 = 11)\n    (h1 : columnSum d W 1 = 3)\n    (h2 : columnSum d W 2 = 9) :\n    7 ≤ W ∧ ∃ r : Nat → Nat,\n      Canonical (orbit 196 (k-1)) r W ∧\n      Admissible W (columnSum r W) ∧\n      carry (columnSum r W) W = 0 ∧\n      nextWidth (columnSum r W) W = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] = [5,11,14] ∧\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,1,1] ∧\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,1,1,0] ",
+              "full_public_type": "(k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 4 ≤ W)\n    (h0 : columnSum d W 0 = 11)\n    (h1 : columnSum d W 1 = 3)\n    (h2 : columnSum d W 2 = 9) :\n    7 ≤ W ∧ ∃ r : Nat → Nat,\n      Canonical (orbit 196 (k-1)) r W ∧\n      Admissible W (columnSum r W) ∧\n      carry (columnSum r W) W = 0 ∧\n      nextWidth (columnSum r W) W = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] = [5,11,14] ∧\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,1,1] ∧\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,1,1,0]",
+              "full_expanded_type": "(k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 4 ≤ W)\n    (h0 : columnSum d W 0 = 11)\n    (h1 : columnSum d W 1 = 3)\n    (h2 : columnSum d W 2 = 9) :\n    7 ≤ W ∧ ∃ r : Nat → Nat,\n      Canonical (orbit 196 (k-1)) r W ∧\n      Admissible W (columnSum r W) ∧\n      carry (columnSum r W) W = 0 ∧\n      nextWidth (columnSum r W) W = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] = [5,11,14] ∧\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,1,1] ∧\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,1,1,0]",
+              "arguments": [
+                "k",
+                "W",
+                "d",
+                "hk",
+                "hcanon",
+                "hW",
+                "h0",
+                "h1",
+                "h2"
+              ],
+              "raw_pin": {
+                "bytes": 833,
+                "sha256": "d386b0ae94747e97faf37149b67f96afe15875fbaefb8eb453e0b2da87089f87",
+                "git_blob": "b0c297951db4475f94b9e9a658e6549ff293de0c"
+              },
+              "trimmed_pin": {
+                "bytes": 827,
+                "sha256": "7fce92d6e7698365aa9a449c8d1ad9a516c5eb1715ba5c62138037c8473d515d",
+                "git_blob": "ae3b0b5dcda63b9f13066afe229777e349649b1c"
+              },
+              "raw_report_interval_qualification": null
+            }
+          ]
+        },
+        {
+          "role": "TwoFiveUpperEvenIncomingProfile",
+          "module": "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile",
+          "source": {
+            "commit": "84af5329357bcefa8e71d78747aa441cb09a8307",
+            "path": "research/checkpoints/serotine134-two-five-upper-even-incoming/sources/TwoFiveUpperEvenIncomingProfile.lean.txt",
+            "bytes": 21194,
+            "sha256": "002d3440624bc7c6cc40f6401dd2cd4e57262d472fa566a876a3a6624b83a7d4",
+            "git_blob": "afa5ace84e6a829a91ca471a4ebb52896ddaec96",
+            "git_blob_sha1": "afa5ace84e6a829a91ca471a4ebb52896ddaec96"
+          },
+          "audit": {
+            "commit": "84af5329357bcefa8e71d78747aa441cb09a8307",
+            "path": "research/checkpoints/serotine134-two-five-upper-even-incoming/sources/ImportedAudit.lean.txt",
+            "bytes": 3294,
+            "sha256": "96780f0198b84ddf34f8c6e73d8a0c6d654db556fb9a68010a7769f7a50818b2",
+            "git_blob": "c9a0f35fccad4cdd516d02a8d963ef3516508ece",
+            "git_blob_sha1": "c9a0f35fccad4cdd516d02a8d963ef3516508ece"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "source_axiom_commands": [
+            "actual196_two_five_upper_even_incoming_profile"
+          ],
+          "audit_axiom_commands": [
+            "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile.actual196_two_five_upper_even_incoming_profile"
+          ],
+          "endpoints": [
+            "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile.actual196_two_five_upper_even_incoming_profile"
+          ],
+          "explicit_imported_types": 1,
+          "types": [
+            {
+              "endpoint": "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile.actual196_two_five_upper_even_incoming_profile",
+              "raw_public_type": "\n    (k W b c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hbb : b ≤ 1) (hcb : c ≤ 1)\n    (h0 : columnSum d W 0 = 2)\n    (h1 : columnSum d W 1 = 5+b)\n    (h2 : columnSum d W 2 = 12+3*b+c) :\n    5 ≤ W ∧ ∃ r : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) r L ∧\n      Admissible L (columnSum r L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum r L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\n      ((carry (columnSum r L) L = 0 ∧ L = W ∧\n        [columnSum r L 0,columnSum r L 1,columnSum r L 2] =\n          [1,2+b,16-9*b+b*c] ∧\n        [carry (columnSum r L) 0,carry (columnSum r L) 1,\n         carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,0,0,1-b] ∧\n        [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n         carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] =\n          [0,0,1-b,(b+c)%2] ∧\n        (L = 5 → c = b) ∧ (L = 6 → c = 1)) ∨\n       (carry (columnSum r L) L = 1 ∧ L+1 = W ∧ b = 0 ∧\n        ((c = 0 ∧\n          ((6 ≤ L ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [11,3,9] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,0,0] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,0,0,0]) ∨\n           (∃ t : Nat, t ≤ 1 ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [11,3,18] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,0,1] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,0,1,t] ∧\n            (L = 5 → t = 0) ∧ (L = 6 → t = 1)) ∨\n           (∃ t : Nat, t ≤ 1 ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [11,12,18] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,1,1] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,1,1,t] ∧\n            (L = 5 → t = 1) ∧ (L = 6 → t = 1)))) ∨\n         (c = 1 ∧ 7 ≤ L ∧\n          [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [11,3,9] ∧\n          [carry (columnSum r L) 0,carry (columnSum r L) 1,\n           carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,0,0] ∧\n          [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n           carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,0,1,1])))) ",
+              "raw_audit_type": "\n    (k W b c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hbb : b ≤ 1) (hcb : c ≤ 1)\n    (h0 : columnSum d W 0 = 2)\n    (h1 : columnSum d W 1 = 5+b)\n    (h2 : columnSum d W 2 = 12+3*b+c) :\n    5 ≤ W ∧ ∃ r : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) r L ∧\n      Admissible L (columnSum r L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum r L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\n      ((carry (columnSum r L) L = 0 ∧ L = W ∧\n        [columnSum r L 0,columnSum r L 1,columnSum r L 2] =\n          [1,2+b,16-9*b+b*c] ∧\n        [carry (columnSum r L) 0,carry (columnSum r L) 1,\n         carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,0,0,1-b] ∧\n        [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n         carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] =\n          [0,0,1-b,(b+c)%2] ∧\n        (L = 5 → c = b) ∧ (L = 6 → c = 1)) ∨\n       (carry (columnSum r L) L = 1 ∧ L+1 = W ∧ b = 0 ∧\n        ((c = 0 ∧\n          ((6 ≤ L ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [11,3,9] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,0,0] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,0,0,0]) ∨\n           (∃ t : Nat, t ≤ 1 ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [11,3,18] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,0,1] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,0,1,t] ∧\n            (L = 5 → t = 0) ∧ (L = 6 → t = 1)) ∨\n           (∃ t : Nat, t ≤ 1 ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [11,12,18] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,1,1] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,1,1,t] ∧\n            (L = 5 → t = 1) ∧ (L = 6 → t = 1)))) ∨\n         (c = 1 ∧ 7 ≤ L ∧\n          [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [11,3,9] ∧\n          [carry (columnSum r L) 0,carry (columnSum r L) 1,\n           carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,0,0] ∧\n          [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n           carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,0,1,1])))) ",
+              "full_public_type": "(k W b c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hbb : b ≤ 1) (hcb : c ≤ 1)\n    (h0 : columnSum d W 0 = 2)\n    (h1 : columnSum d W 1 = 5+b)\n    (h2 : columnSum d W 2 = 12+3*b+c) :\n    5 ≤ W ∧ ∃ r : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) r L ∧\n      Admissible L (columnSum r L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum r L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\n      ((carry (columnSum r L) L = 0 ∧ L = W ∧\n        [columnSum r L 0,columnSum r L 1,columnSum r L 2] =\n          [1,2+b,16-9*b+b*c] ∧\n        [carry (columnSum r L) 0,carry (columnSum r L) 1,\n         carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,0,0,1-b] ∧\n        [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n         carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] =\n          [0,0,1-b,(b+c)%2] ∧\n        (L = 5 → c = b) ∧ (L = 6 → c = 1)) ∨\n       (carry (columnSum r L) L = 1 ∧ L+1 = W ∧ b = 0 ∧\n        ((c = 0 ∧\n          ((6 ≤ L ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [11,3,9] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,0,0] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,0,0,0]) ∨\n           (∃ t : Nat, t ≤ 1 ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [11,3,18] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,0,1] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,0,1,t] ∧\n            (L = 5 → t = 0) ∧ (L = 6 → t = 1)) ∨\n           (∃ t : Nat, t ≤ 1 ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [11,12,18] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,1,1] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,1,1,t] ∧\n            (L = 5 → t = 1) ∧ (L = 6 → t = 1)))) ∨\n         (c = 1 ∧ 7 ≤ L ∧\n          [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [11,3,9] ∧\n          [carry (columnSum r L) 0,carry (columnSum r L) 1,\n           carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,0,0] ∧\n          [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n           carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,0,1,1]))))",
+              "full_expanded_type": "(k W b c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hbb : b ≤ 1) (hcb : c ≤ 1)\n    (h0 : columnSum d W 0 = 2)\n    (h1 : columnSum d W 1 = 5+b)\n    (h2 : columnSum d W 2 = 12+3*b+c) :\n    5 ≤ W ∧ ∃ r : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) r L ∧\n      Admissible L (columnSum r L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum r L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\n      ((carry (columnSum r L) L = 0 ∧ L = W ∧\n        [columnSum r L 0,columnSum r L 1,columnSum r L 2] =\n          [1,2+b,16-9*b+b*c] ∧\n        [carry (columnSum r L) 0,carry (columnSum r L) 1,\n         carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,0,0,1-b] ∧\n        [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n         carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] =\n          [0,0,1-b,(b+c)%2] ∧\n        (L = 5 → c = b) ∧ (L = 6 → c = 1)) ∨\n       (carry (columnSum r L) L = 1 ∧ L+1 = W ∧ b = 0 ∧\n        ((c = 0 ∧\n          ((6 ≤ L ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [11,3,9] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,0,0] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,0,0,0]) ∨\n           (∃ t : Nat, t ≤ 1 ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [11,3,18] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,0,1] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,0,1,t] ∧\n            (L = 5 → t = 0) ∧ (L = 6 → t = 1)) ∨\n           (∃ t : Nat, t ≤ 1 ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [11,12,18] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,1,1] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,1,1,t] ∧\n            (L = 5 → t = 1) ∧ (L = 6 → t = 1)))) ∨\n         (c = 1 ∧ 7 ≤ L ∧\n          [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [11,3,9] ∧\n          [carry (columnSum r L) 0,carry (columnSum r L) 1,\n           carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,0,0] ∧\n          [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n           carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,0,1,1]))))",
+              "arguments": [
+                "k",
+                "W",
+                "b",
+                "c",
+                "d",
+                "hk",
+                "hcanon",
+                "hW",
+                "hbb",
+                "hcb",
+                "h0",
+                "h1",
+                "h2"
+              ],
+              "raw_pin": {
+                "bytes": 2818,
+                "sha256": "344d24a343e5f757c2ed91c6a77f2a2d07e3026cad7eec96e85863f9484057dd",
+                "git_blob": "8b52d84b63c60fa5f362d06503ddcb2ee15ca4d7"
+              },
+              "trimmed_pin": {
+                "bytes": 2812,
+                "sha256": "6fcc30f1d304eebe9f308ca9c2680ad6fc3cdc487bcb2a4b10dc2a67b2c53b16",
+                "git_blob": "3e45608d2cd5d7192388929273b051c074f25d30"
+              },
+              "raw_report_interval_qualification": null
+            }
+          ]
+        },
+        {
+          "role": "FourElevenEvenThirdIncomingProfile",
+          "module": "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile",
+          "source": {
+            "commit": "bbad34dfec19bf87b4f8af99692924d4365a01be",
+            "path": "research/checkpoints/serotine95-four-eleven-even-third-propositional-repair/sources/FourElevenEvenThirdIncomingProfile.lean.txt",
+            "bytes": 20206,
+            "sha256": "93aebe528f318812e7c0e8c7f21b63f18c57f6a192c686a5c44cbe895df9478e",
+            "git_blob": "828e9fb5ee21998275a335104e5cc8938cf278d8",
+            "git_blob_sha1": "828e9fb5ee21998275a335104e5cc8938cf278d8"
+          },
+          "audit": {
+            "commit": "bbad34dfec19bf87b4f8af99692924d4365a01be",
+            "path": "research/checkpoints/serotine95-four-eleven-even-third-propositional-repair/sources/ImportedAudit.lean.txt",
+            "bytes": 3465,
+            "sha256": "8482198719cdc604649a5e90fca459287f7e2be6affd2a2ad80dee34068c2a81",
+            "git_blob": "c3ec913f781262975aee59c6d45ff577f34aa550",
+            "git_blob_sha1": "c3ec913f781262975aee59c6d45ff577f34aa550"
+          },
+          "imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "source_axiom_commands": [
+            "actual196_four_eleven_even_third_incoming_profile"
+          ],
+          "audit_axiom_commands": [
+            "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile.actual196_four_eleven_even_third_incoming_profile"
+          ],
+          "endpoints": [
+            "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile.actual196_four_eleven_even_third_incoming_profile"
+          ],
+          "explicit_imported_types": 1,
+          "types": [
+            {
+              "endpoint": "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile.actual196_four_eleven_even_third_incoming_profile",
+              "raw_public_type": "\n    (k W b c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hbb : b ≤ 1) (hcb : c ≤ 1)\n    (h0 : columnSum d W 0 = 4)\n    (h1 : columnSum d W 1 = 11+2*b)\n    (h2 : columnSum d W 2 = 5+5*b+2*c) :\n    5 ≤ W ∧ ∃ r : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) r L ∧\n      Admissible L (columnSum r L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum r L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\n      ((carry (columnSum r L) L = 0 ∧ L = W ∧\n        [columnSum r L 0,columnSum r L 1,columnSum r L 2] =\n          [2,5+b,12+3*b+c] ∧\n        [carry (columnSum r L) 0,carry (columnSum r L) 1,\n         carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,0,0,1] ∧\n        [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n         carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [0,0,1,1-b] ∧\n        (L = 5 → b = 1 ∧ c = 1) ∧ (L = 6 → b = 0)) ∨\n       (carry (columnSum r L) L = 1 ∧ L+1 = W ∧\n        ((b = 0 ∧ c = 1 ∧\n          ((∃ t : Nat, t ≤ 1 ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [13,7,0] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,0,0] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,0,0,t] ∧\n            (L = 5 → t = 0) ∧ (L = 6 → t = 0)) ∨\n           (∃ t : Nat, t ≤ 1 ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [13,16,0] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,1,0] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,1,0,t] ∧\n            (L = 5 → t = 1) ∧ (L = 6 → t = 0)) ∨\n           (6 ≤ L ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [13,16,9] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,1,1] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,1,1,1]))) ∨\n         (b = 1 ∧ ∃ z t : Nat, z ≤ 1 ∧ t ≤ 1 ∧\n          [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [13,18,1+2*c+9*z] ∧\n          [carry (columnSum r L) 0,carry (columnSum r L) 1,\n           carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,1,z] ∧\n          [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n           carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,1,z,t] ∧\n          (L = 5 → z = 1 ∧ t = 1) ∧ (L = 6 → t = z))))) ",
+              "raw_audit_type": "\n    (k W b c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hbb : b ≤ 1) (hcb : c ≤ 1)\n    (h0 : columnSum d W 0 = 4)\n    (h1 : columnSum d W 1 = 11+2*b)\n    (h2 : columnSum d W 2 = 5+5*b+2*c) :\n    5 ≤ W ∧ ∃ r : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) r L ∧\n      Admissible L (columnSum r L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum r L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\n      ((carry (columnSum r L) L = 0 ∧ L = W ∧\n        [columnSum r L 0,columnSum r L 1,columnSum r L 2] =\n          [2,5+b,12+3*b+c] ∧\n        [carry (columnSum r L) 0,carry (columnSum r L) 1,\n         carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,0,0,1] ∧\n        [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n         carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [0,0,1,1-b] ∧\n        (L = 5 → b = 1 ∧ c = 1) ∧ (L = 6 → b = 0)) ∨\n       (carry (columnSum r L) L = 1 ∧ L+1 = W ∧\n        ((b = 0 ∧ c = 1 ∧\n          ((∃ t : Nat, t ≤ 1 ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [13,7,0] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,0,0] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,0,0,t] ∧\n            (L = 5 → t = 0) ∧ (L = 6 → t = 0)) ∨\n           (∃ t : Nat, t ≤ 1 ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [13,16,0] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,1,0] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,1,0,t] ∧\n            (L = 5 → t = 1) ∧ (L = 6 → t = 0)) ∨\n           (6 ≤ L ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [13,16,9] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,1,1] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,1,1,1]))) ∨\n         (b = 1 ∧ ∃ z t : Nat, z ≤ 1 ∧ t ≤ 1 ∧\n          [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [13,18,1+2*c+9*z] ∧\n          [carry (columnSum r L) 0,carry (columnSum r L) 1,\n           carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,1,z] ∧\n          [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n           carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,1,z,t] ∧\n          (L = 5 → z = 1 ∧ t = 1) ∧ (L = 6 → t = z))))) ",
+              "full_public_type": "(k W b c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hbb : b ≤ 1) (hcb : c ≤ 1)\n    (h0 : columnSum d W 0 = 4)\n    (h1 : columnSum d W 1 = 11+2*b)\n    (h2 : columnSum d W 2 = 5+5*b+2*c) :\n    5 ≤ W ∧ ∃ r : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) r L ∧\n      Admissible L (columnSum r L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum r L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\n      ((carry (columnSum r L) L = 0 ∧ L = W ∧\n        [columnSum r L 0,columnSum r L 1,columnSum r L 2] =\n          [2,5+b,12+3*b+c] ∧\n        [carry (columnSum r L) 0,carry (columnSum r L) 1,\n         carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,0,0,1] ∧\n        [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n         carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [0,0,1,1-b] ∧\n        (L = 5 → b = 1 ∧ c = 1) ∧ (L = 6 → b = 0)) ∨\n       (carry (columnSum r L) L = 1 ∧ L+1 = W ∧\n        ((b = 0 ∧ c = 1 ∧\n          ((∃ t : Nat, t ≤ 1 ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [13,7,0] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,0,0] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,0,0,t] ∧\n            (L = 5 → t = 0) ∧ (L = 6 → t = 0)) ∨\n           (∃ t : Nat, t ≤ 1 ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [13,16,0] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,1,0] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,1,0,t] ∧\n            (L = 5 → t = 1) ∧ (L = 6 → t = 0)) ∨\n           (6 ≤ L ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [13,16,9] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,1,1] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,1,1,1]))) ∨\n         (b = 1 ∧ ∃ z t : Nat, z ≤ 1 ∧ t ≤ 1 ∧\n          [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [13,18,1+2*c+9*z] ∧\n          [carry (columnSum r L) 0,carry (columnSum r L) 1,\n           carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,1,z] ∧\n          [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n           carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,1,z,t] ∧\n          (L = 5 → z = 1 ∧ t = 1) ∧ (L = 6 → t = z)))))",
+              "full_expanded_type": "(k W b c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hbb : b ≤ 1) (hcb : c ≤ 1)\n    (h0 : columnSum d W 0 = 4)\n    (h1 : columnSum d W 1 = 11+2*b)\n    (h2 : columnSum d W 2 = 5+5*b+2*c) :\n    5 ≤ W ∧ ∃ r : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) r L ∧\n      Admissible L (columnSum r L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum r L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\n      ((carry (columnSum r L) L = 0 ∧ L = W ∧\n        [columnSum r L 0,columnSum r L 1,columnSum r L 2] =\n          [2,5+b,12+3*b+c] ∧\n        [carry (columnSum r L) 0,carry (columnSum r L) 1,\n         carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,0,0,1] ∧\n        [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n         carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [0,0,1,1-b] ∧\n        (L = 5 → b = 1 ∧ c = 1) ∧ (L = 6 → b = 0)) ∨\n       (carry (columnSum r L) L = 1 ∧ L+1 = W ∧\n        ((b = 0 ∧ c = 1 ∧\n          ((∃ t : Nat, t ≤ 1 ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [13,7,0] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,0,0] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,0,0,t] ∧\n            (L = 5 → t = 0) ∧ (L = 6 → t = 0)) ∨\n           (∃ t : Nat, t ≤ 1 ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [13,16,0] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,1,0] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,1,0,t] ∧\n            (L = 5 → t = 1) ∧ (L = 6 → t = 0)) ∨\n           (6 ≤ L ∧\n            [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [13,16,9] ∧\n            [carry (columnSum r L) 0,carry (columnSum r L) 1,\n             carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,1,1] ∧\n            [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n             carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,1,1,1]))) ∨\n         (b = 1 ∧ ∃ z t : Nat, z ≤ 1 ∧ t ≤ 1 ∧\n          [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [13,18,1+2*c+9*z] ∧\n          [carry (columnSum r L) 0,carry (columnSum r L) 1,\n           carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,1,z] ∧\n          [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n           carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,1,z,t] ∧\n          (L = 5 → z = 1 ∧ t = 1) ∧ (L = 6 → t = z)))))",
+              "arguments": [
+                "k",
+                "W",
+                "b",
+                "c",
+                "d",
+                "hk",
+                "hcanon",
+                "hW",
+                "hbb",
+                "hcb",
+                "h0",
+                "h1",
+                "h2"
+              ],
+              "raw_pin": {
+                "bytes": 2911,
+                "sha256": "0ffd943cbf2b71d8a3811559f6be16821f1eee3abce62b3ea3383ff910425b2b",
+                "git_blob": "0acae2c67b770423d1f87fab795b54f3b61df835"
+              },
+              "trimmed_pin": {
+                "bytes": 2905,
+                "sha256": "a78615eee90d04334d7fa8bc03a2da1174ba81edacef54502ce9579119515325",
+                "git_blob": "69000ab29e84be4b0fedeb41b0e00dfcd65ce2d1"
+              },
+              "raw_report_interval_qualification": null
+            }
+          ]
+        }
+      ],
+      "current_control_approval": false,
+      "scope": "Actual source/audit/report contracts only. No mathematical proof re-review, parser, compiler, scalar diagnostic, native, original, binary, intake or ref operation."
+    },
+    "before": "[13,13,9,5,9]",
+    "after": "[5,9,9,13,13]",
+    "reason": "The retained checker had the prior slot order. The requested new order is Clock, TwoSix, Eleven, TwoFive, Four. Complete extracted caller vectors were unchanged by module; only the reviewer's expected slot vector needed permutation.",
+    "candidate_source_changed": false,
+    "candidate_control_core_available": false,
+    "actual_new_arguments": [
+      [
+        "k",
+        "W",
+        "d",
+        "hcanon",
+        "hW"
+      ],
+      [
+        "k",
+        "W",
+        "d",
+        "hk",
+        "hcanon",
+        "hW",
+        "h0",
+        "h1",
+        "h2"
+      ],
+      [
+        "k",
+        "W",
+        "d",
+        "hk",
+        "hcanon",
+        "hW",
+        "h0",
+        "h1",
+        "h2"
+      ],
+      [
+        "k",
+        "W",
+        "b",
+        "c",
+        "d",
+        "hk",
+        "hcanon",
+        "hW",
+        "hbb",
+        "hcb",
+        "h0",
+        "h1",
+        "h2"
+      ],
+      [
+        "k",
+        "W",
+        "b",
+        "c",
+        "d",
+        "hk",
+        "hcanon",
+        "hW",
+        "hbb",
+        "hcb",
+        "h0",
+        "h1",
+        "h2"
+      ]
+    ]
+  },
+  "core_manifest": {
+    "qualification": {
+      "schema": "p196-r126-reviewer-selected-text-manifest-correction-v1",
+      "initial_exception": {
+        "error": "TypeError: Cannot read properties of undefined (reading 'content')",
+        "stack": "TypeError: Cannot read properties of undefined (reading 'content')\n    at reviewReorderedFiveCore (eval at <anonymous> (exec_main.mjs:3:15), <anonymous>:66:83)\n    at exec_main.mjs:3:69",
+        "candidate_changed": false
+      },
+      "before": ",\"original92_SHA256SUMS.json\",\"original-foundation-acceptance.json\"",
+      "after": "",
+      "reason": "Two historical custody files are outside both the prior and current selected text manifests. Their immutable identities are covered by the original-graft metadata comparison; the reviewer must not treat absent selected-text entries as fetched file bodies.",
+      "candidate_changed": false,
+      "proof_or_runtime_change": false
+    },
+    "initial_exception": {
+      "error": "TypeError: Cannot read properties of undefined (reading 'content')",
+      "stack": "TypeError: Cannot read properties of undefined (reading 'content')\n    at reviewReorderedFiveCore (eval at <anonymous> (exec_main.mjs:3:15), <anonymous>:66:83)\n    at exec_main.mjs:3:69",
+      "candidate_changed": false
+    },
+    "initial_code": "function reviewReorderedFiveCore(J,H,PY,checkSources,reconstruct){\n const checks=[],C=(id,ok,evidence=null)=>checks.push({id,status:ok?\"PASS\":\"FAIL\",evidence});\n const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x===\"object\"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;\n const eq=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b)),pin=(t,x)=>{const h=H(t);return h.bytes===x.bytes&&h.sha256===x.sha256&&h.git_blob===(x.git_blob||x.git_blob_sha1);};\n const F=J.files,prep=\"preparation/five_propositional_reorder\",M=JSON.parse(F[prep+\"/INPUTS_MANIFEST.json\"]);\n const inputText=M.parts.map(x=>F[x.path]).join(\"\"),A=JSON.parse(inputText),B=A.baseline,scope=JSON.parse(F[\"scope.json\"]),baseScope=JSON.parse(B[\"scope.json\"].content);\n const core=J.identity.current_control_core,gate=J.identity.gate,order=[3,2,4,1,0],expectedModules=J.identity.requested_order;\n const manifest=JSON.parse(F[\"CURRENT_CORE_FILE_MANIFEST.json\"]),entries=new Map(J.current_gate_tree.tree.map(x=>[x.path,x]));\n C(\"139 complete current text versions\",Object.keys(F).length===139&&manifest.current_files.length===138&&manifest.self_excluded===true);\n for(const r of J.core_pins){const t=F[r.path],e=entries.get(r.path);C(\"current immutable text \"+r.path,typeof t===\"string\"&&pin(t,r)&&e?.type===\"blob\"&&e.sha===r.git_blob&&e.size===r.bytes);}\n C(\"actual core metadata\",J.core_metadata.sha===core&&J.core_metadata.tree.sha===J.identity.core_tree);\n C(\"actual core parent vector\",eq(J.core_metadata.parents.map(x=>x.sha),[\"a82d456e8daec0a5fcf5d3f4cea125da09075e95\",\"ee78a3a1332044da07728d1946fba9f69351b7c5\"]));\n C(\"actual base and measured retirement distinct\",A.base===\"a82d456e8daec0a5fcf5d3f4cea125da09075e95\"&&A.failed_retirement===\"d58e4f5fc4525c869515d18bf279f1c16c965315\");\n C(\"explicit ordered five targets\",eq(scope.targets.map(x=>x.module),expectedModules)&&eq(scope.targets.map(x=>x.module),order.map(i=>baseScope.targets[i].module)));\n C(\"fixed five/full5/15/old6 scope\",scope.new_module_count===5&&scope.new_endpoint_count===5&&scope.new_native_stages===15&&scope.old_module_count===6);\n C(\"source core remains unfrozen\",scope.status===\"UNFROZEN\"&&scope.source_commit===null&&scope.activation_base===null&&scope.root_control_review===null&&scope.independent_control_review===null);\n const rows=scope.targets.map(t=>{const e=J.expected_selection.targets.find(x=>x.module===t.module);return{role:t.module.split(\".\").pop(),source:F[t.source_path.slice(gate.length+1)],audit:F[t.audit_path.slice(gate.length+1)],report:JSON.parse(F[t.original_source_review.local_file]),report_text:F[t.original_source_review.local_file],report_pin:{bytes:e.original_source_review.bytes,sha256:e.original_source_review.sha256,git_blob:e.original_source_review.git_blob},expected_imports:e.imports,expected_source_commit:e.source_origin_commit};});\n const source=checkSources(rows,H);\n for(const x of source.checks)checks.push({id:\"source contract: \"+x.id,status:x.status,evidence:null});\n C(\"actual copied genuine review identities\",rows.every((r,i)=>pin(r.report_text,r.report_pin)&&eq(scope.targets[i].original_source_review,J.expected_selection.targets[i].original_source_review)));\n const locators=Object.fromEntries(rows.map((r,i)=>[r.role,scope.targets[i].original_source_review]));\n const expected=reconstruct(rows,source.extracted,locators,JSON.parse(B[\"PROJECT_CLOSURE.json\"].content),gate,H);\n C(\"independent exact target descriptors\",eq(scope.targets,J.expected_selection.targets)&&expected.descriptor_json===J.expected_selection.descriptor_json);\n C(\"independent current descriptor\",expected.target_descriptor_sha256===\"81f8ecd7c4b8e7c08ff415b3b0a723d1ed72ac491ee4abaf5228574e93c7f130\");\n C(\"independent complete full type inventory\",F[\"FULL_TYPE_INVENTORY.json\"]===expected.inventory_text&&F[\"FULL_TYPE_INVENTORY.json\"]===J.expected_selection.inventory_text);\n C(\"independent complete project closure\",F[\"PROJECT_CLOSURE.json\"]===expected.project_text&&F[\"PROJECT_CLOSURE.json\"]===J.expected_selection.project_text);\n const inv=JSON.parse(F[\"FULL_TYPE_INVENTORY.json\"]),oldInv=JSON.parse(B[\"FULL_TYPE_INVENTORY.json\"].content),api=JSON.parse(F[\"SOURCE_API_BINDINGS.json\"]);\n C(\"all full types retained by module\",inv.modules.every(x=>eq(x,oldInv.modules.find(y=>y.module===x.module))));\n C(\"API inventory follows actual new order\",eq(api.targets.map(x=>x.module),expectedModules));\n\n\n for(let i=0;i<5;i++){\n  const t=scope.targets[i],e=source.extracted[i],old=baseScope.targets[order[i]],row=rows[i],a=api.targets[i];\n  C(\"slot \"+(i+1)+\" complete audit bytes\",t.audit_path===gate+\"/sources/ImportedAudit\"+(i+1)+\".lean.txt\"&&row.audit===B[old.audit_path.slice(gate.length+1)].content);\n  C(\"slot \"+(i+1)+\" complete endpoint and imports\",eq(t.endpoints,e.endpoints)&&eq(t.imports,e.imports)&&a.source_origin.commit===t.source_origin_commit&&a.audit_origin.commit===t.audit_origin_commit);\n  C(\"slot \"+(i+1)+\" all literal raw and full type maps\",eq(a.raw_public_types,inv.modules[i].raw_public_types)&&eq(a.raw_expanded_types,inv.modules[i].raw_expanded_types)&&eq(a.full_public_types,inv.modules[i].full_public_types)&&eq(a.full_expanded_types,inv.modules[i].full_expanded_types));\n  if(i<4)C(\"unchanged per-module source and report \"+t.module,row.source===B[old.source_path.slice(gate.length+1)].content&&row.report_text===B[old.original_source_review.local_file].content);\n }\n const O=JSON.parse(F[\"ORDER_AND_AUDIT_PERMUTATION.json\"]);\n C(\"permutation explicitly inverse-bound\",eq(O.old_index_for_each_new_index,order)&&eq(O.before_modules,baseScope.targets.map(x=>x.module))&&eq(O.after_modules,expectedModules)&&O.whole_permutation_inverse_verified===true&&O.all_per_module_full_audit_bytes_unchanged===true);\n for(let i=0;i<O.audit_frames.length;i++){const f=O.audit_frames[i];C(\"whole audit-slot frame \"+i,f.complete_before===B[f.path].content&&f.complete_after===F[f.path]&&pin(f.complete_before,f.before_pin)&&pin(f.complete_after,f.after_pin)&&f.complete_after===B[\"sources/ImportedAudit\"+(order[i]+1)+\".lean.txt\"].content);}\n C(\"five whole audit slot frames\",O.audit_frames.length===5);\n const repair=JSON.parse(A.source_delta.content),oldSource=B[baseScope.targets[0].source_path.slice(gate.length+1)].content,newSource=rows[4].source;\n C(\"exact new private tail source frame\",oldSource.split(repair.complete_before).length===2&&oldSource.replace(repair.complete_before,repair.complete_after)===newSource&&newSource.replace(repair.complete_after,repair.complete_before)===oldSource);\n C(\"exact thirteen-byte change\",H(newSource).bytes-H(oldSource).bytes===13&&repair.bytes_added===13&&repair.private_declaration===\"growing_four_even_third\");\n C(\"private tactic contribution disclosed\",repair.repair_suggester===\"R126\"&&repair.source_author===\"Root95\"&&rows[4].report.reviewer!==rows[4].report.source_author);\n C(\"current Four genuine and paired origin\",rows[4].report.reviewed_commit===\"bbad34dfec19bf87b4f8af99692924d4365a01be\"&&scope.targets[4].original_source_review.commit===\"f788f1ac111a638a1aabd79133e17a188bc20073\");\n const D=JSON.parse(F[\"CONTROL_DELTA.json\"]),before=B[\"prepare_affine_nine_consumers_gate.py\"].content,after=F[\"prepare_affine_nine_consumers_gate.py\"];\n C(\"four controller frames zero workflow\",D.controller.patches.length===4&&D.workflow.patches.length===0);\n C(\"whole independent executable reconstruction\",after===J.expected_controller.minimal_text);\n let transformed=before;\n for(const [i,f]of D.controller.patches.entries()){C(\"unique forward global frame \"+i,transformed.split(f.before).length===2);transformed=transformed.replace(f.before,f.after);}\n C(\"whole controller forward equality\",transformed===after&&D.controller.complete_before===before&&D.controller.complete_after===after);\n for(const [i,f]of [...D.controller.patches].reverse().entries()){C(\"unique inverse global frame \"+i,transformed.split(f.after).length===2);transformed=transformed.replace(f.after,f.before);}\n C(\"whole controller inverse equality\",transformed===before);\n C(\"whole workflow unchanged\",F[\"research-serotine95-affine-nine-consumers.yml.txt\"]===B[\"research-serotine95-affine-nine-consumers.yml.txt\"].content&&D.workflow.complete_before===D.workflow.complete_after&&D.workflow.complete_after===F[\"research-serotine95-affine-nine-consumers.yml.txt\"]);\n const oldRegions=PY(before),newRegions=PY(after),fb=JSON.parse(F[\"FUNCTION_BINDINGS.json\"]).controller;\n C(\"35 current regions documented\",oldRegions.length===35&&newRegions.length===35&&fb.total_regions===35&&fb.unchanged_regions===35);\n for(const r of newRegions){const old=oldRegions.find(x=>x.name===r.name&&x.kind===r.kind),doc=fb.regions.find(x=>x.name===r.name&&x.kind===r.kind);C(\"unchanged runtime region \"+r.name,old?.body===r.body&&doc?.unchanged===true&&pin(r.body,doc.after)&&pin(old.body,doc.before));}\n C(\"32 whole callables two nested closures\",newRegions.filter(x=>x.kind===\"def\"&&!x.name.startsWith(\"NativeGate.stage.\")).length===32&&newRegions.filter(x=>x.name.startsWith(\"NativeGate.stage.\")).length===2&&fb.unchanged_whole_callables===32&&fb.unchanged_nested_closures===2);\n\n\n const custody=[\"original_provider.py\",\"restore_original_members.py\",\"ORIGINAL_GIT_BINDINGS.json\",\"INTAKE.json\",\"ADDITIONAL_ORIGINAL_IMPORTS.json\",\"RESTORATION_CONTRACT.json\",\"RESTORATION_DELTA.json\",\"minimal-dependency-closure.json\",\"original92_SHA256SUMS.json\",\"original-foundation-acceptance.json\"];\n for(const name of custody)C(\"unchanged original custody \"+name,F[name]===B[name].content);\n const graft=JSON.parse(F[\"ORIGINAL_GIT_BINDINGS.json\"]).grafts;\n C(\"111 original grafts and six original modules\",graft.length===111&&JSON.parse(F[\"PROJECT_CLOSURE.json\"]).old_modules.length===6);\n for(const g of graft){const e=entries.get(g.path);C(\"original graft metadata only \"+g.path,e?.sha===g.git_blob&&e.size===g.bytes);}\n C(\"unchanged original-member subtree\",entries.get(\"original-members\")?.sha===\"62b1b5611cee8407d8cb129424e0f6cb4cfefdfc\");\n const baseline=JSON.parse(F[\"BASELINE_BINDINGS.json\"]),excluded=baseline.actual_accepted_exclusions;\n C(\"55 actual distinct established exclusions\",excluded.length===55&&new Set(excluded).size===55&&eq(excluded,JSON.parse(F[\"PREPARATION_MANIFEST.json\"]).known_accepted_targets_excluded));\n C(\"no accepted module selected\",!scope.targets.some(x=>excluded.includes(x.module)));\n const failed=JSON.parse(A.saved_failure.content),prior=JSON.parse(A.prior_failure.content);\n C(\"latest saved failure is actual97/0 zero acceptance\",failed.identity.head===\"4d109e84a384e302a7537f3eacdabe0fb40bc592\"&&failed.identity.run_id===52054649266&&failed.checks_passed===97&&failed.checks_failed===0&&failed.accepted.length===0);\n C(\"latest first failure and four unattempted retained\",eq(failed.partition.failed,[baseScope.targets[0].module])&&eq(failed.partition.unattempted,baseScope.targets.slice(1).map(x=>x.module)));\n C(\"both measured failed attempts retained\",prior.identity.run_id===52048545179&&prior.accepted.length===0&&JSON.parse(F[\"NATIVE_ATTEMPT_LINEAGE.json\"]).failure_history.length===2);\n C(\"new order advances only unaccepted modules\",eq(scope.targets.slice(0,4).map(x=>x.module),[baseScope.targets[3].module,baseScope.targets[2].module,baseScope.targets[4].module,baseScope.targets[1].module])&&scope.targets[4].module===failed.partition.failed[0]);\n for(const r of J.actual_origins)C(\"complete immutable input origin \"+r.key,r.actual_path_exact===true&&r.path_binding.entry.sha===r.pin.git_blob&&r.path_binding.entry.size===r.pin.bytes);\n const actual=new Map(J.ancestry.map(r=>[r.actual.sha,r.actual])),expectedMeta=new Map(A.metadata.map(x=>[x.sha,x]));\n for(const [sha,m]of expectedMeta){const a=actual.get(sha);C(\"actual ancestry \"+sha,a?.tree.sha===m.tree&&eq(a.parents.map(x=>x.sha),m.parents));}\n const reaches=path=>path.length>0&&path.every((sha,i)=>i===path.length-1||actual.get(sha)?.parents.some(x=>x.sha===path[i+1]));\n for(const r of A.required_source_ancestors)C(\"selected actual ancestor \"+r.role+\" \"+r.module,reaches(r.path_from_planned_parent)&&J.core_metadata.parents.some(x=>x.sha===r.path_from_planned_parent[0])&&r.path_from_planned_parent.at(-1)===r.sha);\n C(\"all 25 selected source/audit/author/peer/final paths\",A.required_source_ancestors.length===25);\n C(\"measured retirement actual ancestor\",actual.get(A.new_source.commit)?.parents.some(x=>x.sha===A.failed_retirement)&&eq(actual.get(A.failed_retirement)?.parents.map(x=>x.sha),[\"4d109e84a384e302a7537f3eacdabe0fb40bc592\"]));\n C(\"actual core has no active native workflow\",J.workflows.tree.sha===J.workflows.binding.entry.sha&&!J.workflows.tree.truncated&&!J.workflows.tree.tree.some(x=>x.path===\"research-serotine95-affine-nine-consumers.yml\"));\n C(\"118 exact core changes only in gate\",J.core_delta.length===118&&J.core_delta.filter(x=>x.status===\"added\").length===92&&J.core_delta.filter(x=>x.status===\"modified\").length===26&&J.core_delta.every(x=>x.path.startsWith(gate+\"/\")));\n const md=JSON.parse(F[\"METADATA_DELTA.json\"]);\n for(const f of md.frames){const origin=J.actual_origins.find(r=>r.origin.commit===f.before_origin.commit&&r.origin.path===f.before_origin.path);C(\"complete metadata frame \"+f.path,origin?.pin.git_blob===H(f.complete_before).git_blob&&pin(f.complete_before,f.before_pin)&&pin(f.complete_after,f.after_pin)&&f.complete_after===F[f.path]);}\n C(\"sixteen complete metadata frames\",md.frames.length===16&&md.complete_frames===true&&md.metadata_only===true);\n\n\n const roles={controller:\"prepare_affine_nine_consumers_gate.py\",original_provider:\"original_provider.py\",workflow:\"research-serotine95-affine-nine-consumers.yml.txt\",project_closure:\"PROJECT_CLOSURE.json\",original_import_bindings:\"INTAKE.json\",original_graft_bindings:\"ORIGINAL_GIT_BINDINGS.json\",additional_original_imports:\"ADDITIONAL_ORIGINAL_IMPORTS.json\",additional_original_restorer:\"restore_original_members.py\"};\n const contract=JSON.parse(F[\"CONTROL_REVIEW_CONTRACT.json\"]);\n for(const[role,name]of Object.entries(roles)){const r=contract.roles[role];C(\"exact native contract role \"+role,r.path===gate+\"/\"+name&&pin(F[name],r));}\n C(\"eight exact native roles\",Object.keys(contract.roles).length===8);\n C(\"native schema status counts and descriptor\",contract.required_schema===\"p196-r95-affine-nine-consumers-control-review-v1\"&&contract.required_status===\"CONTROL_SOURCE_PASS_NATIVE_PENDING\"&&contract.new_module_count===5&&contract.new_endpoint_count===5&&contract.new_native_stages===15&&contract.old_module_count===6&&contract.target_descriptor_sha256===expected.target_descriptor_sha256&&contract.source_api_reviews_preserved===true&&contract.source_audit_changed===false&&contract.blockers.length===0);\n C(\"core native identities intentionally unset\",contract.reviewed_commit===null&&contract.source_snapshot===null);\n const ready=JSON.parse(F[\"READINESS.json\"]),pm=JSON.parse(F[\"PREPARATION_MANIFEST.json\"]);\n C(\"activation and fresh objects remain unrequested\",ready.activation_allowed===false&&ready.original_intake_required===false&&ready.new_native_calls===0&&ready.activation_base===null&&pm.expected_native_head===null&&pm.current_controls.root===null&&pm.current_controls.independent===null);\n C(\"all forty-two author input parts complete\",M.parts.length===42&&M.parts.every(x=>pin(F[x.path],x))&&pin(inputText,M.whole));\n C(\"separate395 author result and83 generated outputs\",J.author_reproduction.checks_passed===395&&J.author_reproduction.checks_failed===0&&J.author_reproduction.generated_files===83&&J.author_reproduction.complete_generated_files_match_current_core===true);\n C(\"reviewer old-order assertion correction retained\",J.preparatory_correction.initial_result.checks_failed===1&&J.preparatory_correction.candidate_source_changed===false&&J.preparatory_correction.after===\"[5,9,9,13,13]\");\n C(\"all review operations restricted to static text\",Object.values(J.authority).every(x=>x===0));\n const bad=checks.filter(x=>x.status===\"FAIL\");return{schema:\"p196-r126-reordered-five-core-control-checks-v1\",status:bad.length?\"FAIL\":\"CURRENT_CORE_CHECKS_PASS_FINAL_BINDING_PENDING\",checks_passed:checks.length-bad.length,checks_failed:bad.length,checks,failed_checks:bad,reviewed_core:core,target_descriptor_sha256:expected.target_descriptor_sha256,source_contract_checks:source.checks_passed,source_contract_failures:source.checks_failed,source_extracted:source.extracted,roles:Object.fromEntries(Object.entries(roles).map(([r,n])=>[r,{path:gate+\"/\"+n,...H(F[n])}])),final_binding_reviewed:false,current_native_approval:false,authority:J.authority};\n}"
+  },
+  "documentary_path": {
+    "schema": "p196-r126-reviewer-documentary-path-correction-v1",
+    "initial_error": "Unexpected joint documentary delta",
+    "incorrect_expected_path": "CHECKPOINT.md",
+    "actual_declared_path": "scope.json",
+    "reason": "The preparer's four full binding frames include the scope source_commit leaf; CHECKPOINT.md is unchanged. The actual eight-path joint publication must be checked at its declared paths.",
+    "candidate_changed": false
+  },
+  "candidate_changed": false,
+  "current_status": "All current independent checks pass; these were reviewer-only assumptions, not candidate changes."
+}
