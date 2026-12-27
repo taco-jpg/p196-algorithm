@@ -1,13 +1,11 @@
-# Current continuation: group-three threshold ten
+# Current continuation: exhaustive long-nine exclusion
 
-Directory: `reports/research/Direct196Nongrowth/GroupThreeThresholdTen`. New full14/16 source gives Fcut<10 under the stated actual shape 和 future-palindrome hypotheses. Native pending; Root258/P196 UNDECIDED unchanged. Three carry branches target the whole long nine prefix; see CURRENT_PROGRESS.json 和 the checkpoint README.
+P196 is UNDECIDED. Root accepted258 is unchanged. Current complete source work is in `reports/research/Direct196Nongrowth/GroupThreeLongNineAndShortMatchedStop`.
 
-# Current continuation — v27
+The new full3 source covers every actual F6/A7 reflected-carry case, transports the SAME seventh iterate to time t+4, and obtains a candidate future-palindrome exclusion. The full24 attachment preserves the original domain and all SAME witnesses, adding futurePalindrome(t+7) -> matchedStop<13 outside the old selected-frame condition. All new theorem sources remain SOURCE_ONLY_UNCOMPILED.
 
-P196 UNDECIDED; accepted258 unchanged. Latest directory: `reports/research/Direct196Nongrowth/PrecenterExitAndDirectPalindrome`.
+Complete Lean sources, full imported audits, builders, inputs, independent reports, correction histories, and native handoff700a are physically preserved. Native179 exclusively owns compilation and original intake. Existing Actual dependency objects are not silently assumed authenticated.
 
-Current direct full16 sourcef1fe4cd6df2f5ff4026aabaefbea36b4d64a46cb removes the selected-frame premise from F5=6 high-exit exclusion by reusing the SAME Q cascade. It needs canonical F(t-3), cut>=13 and Palindrome(t+7); peer386 active. Q exposure full3/14,14,14 peer81/15, base precenter1606/20, import repair121/14. All new Lean remains uncompiled.
+Continue Direct386 stops7/8/9, Support388 stops10/11/12 plus finite carry bridge, Verification387 final full3 then full24 reviews. The earlier group0 short windows and2048/3706 local graph are distinct completed work. Do not replay them.
 
-Selected full11 peer80/11, full19/19 peer81/13, centered17 peer108/12, actual shape24 peer227/18. Selected strict24 peer387 active. Direct386 will compose stronger same-cut actual24 from future Palindrome; Support388 retains deferred port refinement.
-
-Native179 received complete separate uniform1/12 handoffc4a5 at10796. Exact historical Foundation authority retained, current copy/runtime unbound. Actual376 run52120507222 is active, exclusive179 original custody; no new admission. Main301-owned. Five Root leases7/2/2/3/2 renewed14:04UTC.
+`CURRENT_PROGRESS.json` retains the complete earlier history and all open global obligations. This checkpoint is an intermediate result; no P196 resolution is claimed.

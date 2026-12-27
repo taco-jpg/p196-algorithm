@@ -1,0 +1,10 @@
+"use strict";
+const fs = require("node:fs");
+const [inputPath, checkerPath] = process.argv.slice(2);
+if (!inputPath || !checkerPath) throw new Error("usage: node RUN_REPRO.cjs AUTHOR_INPUTS.json AUTHOR_CHECKER.js");
+const input = JSON.parse(fs.readFileSync(inputPath, "utf8"));
+const build = new Function(input.builder.raw + ";return build;")();
+const generated = build(input.buildInput);
+if (JSON.stringify(generated) !== JSON.stringify(input.outputs)) throw new Error("complete generated outputs differ");
+const review = new Function(fs.readFileSync(checkerPath, "utf8") + ";return review;")();
+process.stdout.write(JSON.stringify(review(input), null, 2) + "\n");
