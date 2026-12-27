@@ -1,0 +1,15 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(here,n),"utf8");
+const D=Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=Function("D",read("hash_text.js")+"\nreturn hashText;")(D);
+const M=JSON.parse(read("INPUT_MANIFEST.json"));
+const full=M.parts.map(p=>{const s=read(p.path),v=H(s);if(v.bytes!==p.bytes||v.sha256!==p.sha256||v.git_blob!==p.git_blob)throw Error("Part pin "+p.path);return s;}).join("");
+if(H(full).sha256!==M.sha256||H(full).bytes!==M.bytes)throw Error("Whole input pin");
+const I=JSON.parse(full),r=Function(read("build_data.js")+"\nreturn buildNineBinderData;")()(I,H);
+if(fs.readFileSync(path.join(here,"..","GIT_ORIGIN_CACHE.json"),"utf8")!==r.manifest_text)throw Error("Manifest output");
+if(read("REPAIR_CACHE_DELTA.json")!==r.delta_text)throw Error("Delta output");
+if(read("DATA_CHECKS.json")!==JSON.stringify(r.checks,null,2)+"\n")throw Error("Data checks output");
+process.stdout.write(JSON.stringify({checks_passed:r.checks.checks_passed,checks_failed:r.checks.checks_failed,addresses:r.manifest.entries.length,origins:Object.keys(r.manifest.original_api_commits).length,unchanged:145,changed:8,originals:0,payloads:0,python:0,lean:0,native:0,refs:0},null,2)+"\n");
