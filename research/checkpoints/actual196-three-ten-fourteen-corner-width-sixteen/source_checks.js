@@ -1,0 +1,32 @@
+function checkCornerComposition(I,H) {
+  const checks=[],ck=(name,ok)=>checks.push({name,status:ok?"PASS":"FAIL"});
+  const P=I.parent,S=I.source,A=I.audit,W=I.width_supplier;
+  const start=P.indexOf("theorem "+I.parent_name),end=P.indexOf(" := by",start);
+  const pd=P.slice(start,end),ns=S.indexOf("theorem "+I.new_name),ne=S.indexOf(" := by",ns),nd=S.slice(ns,ne),type=nd.slice(("theorem "+I.new_name).length);
+  ck("exact_source_pin",JSON.stringify(H(S))===JSON.stringify(I.source_pin));
+  ck("exact_audit_pin",JSON.stringify(H(A))===JSON.stringify(I.audit_pin));
+  ck("complete_parent_pin",JSON.stringify(H(P))===JSON.stringify(I.parent_pin));
+  ck("complete_width_supplier_pin",JSON.stringify(H(W))===JSON.stringify(I.width_pin));
+  ck("one_public_endpoint",(S.match(/^theorem /gm)||[]).length===1);
+  ck("one_exact_public_frame",pd.split(I.frame.before).length===2&&nd.split(I.frame.after).length===2);
+  ck("entire_original_contract_recovered",nd.replace("theorem "+I.new_name,"theorem "+I.parent_name).replace(I.frame.after,I.frame.before)===pd);
+  ck("all_nine_callers_unchanged",nd.slice(nd.indexOf("(k W a : Nat)"),nd.indexOf("5 ≤ W"))===pd.slice(pd.indexOf("(k W a : Nat)"),pd.indexOf("5 ≤ W")));
+  ck("full_audit_type_literal",A.includes("example"+type+" := by\n"));
+  ck("full_audit_calls_all_nine",A.includes("exact "+I.module+"."+I.new_name+"\n    k W a d ha hcanon h0 h1 h2"));
+  ck("exact_imports",JSON.stringify(S.split("\n").filter(x=>x.startsWith("import ")))===JSON.stringify(I.imports.map(x=>"import "+x)));
+  ck("no_incomplete_or_extra_axioms",!/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(S+"\n"+A));
+  ck("explicit_implicit_policy",S.includes("set_option autoImplicit false")&&A.includes("set_option autoImplicit false"));
+  ck("actual_parent_call",S.includes("TwoFourteenFourteenSmallFourthIncoming."+I.parent_name+"\n      k W a d ha hcanon h0 h1 h2"));
+  ck("same_corner_guard",S.includes("intro ha1")&&S.includes("intro hu0 he1")&&S.includes("intro ha7one"));
+  ck("same_parent_fourth_and_full_history",S.includes("obtain ⟨hV1,_hk23,_hN11,hnew⟩ := h11 ha7one"));
+  ck("same_canonical_predecessor_call",S.includes("TwoFourteenFourteenWidthFourteen.actual196_two_fourteen_fourteen_width_clock_lower\n        (k-7) N7 r7 hcanR7 (by omega) hvals.1 hvals.2.1 hvals.2.2 hV1"));
+  ck("supplier_has_exact_bound",W.includes("    22 ≤ k ∧ 14 ≤ W := by"));
+  ck("supplier_retains_fourth_le_one",W.includes("(h3 : columnSum d W 3 ≤ 1)"));
+  ck("complete_retained_width_joins",pd.includes("L+1 = W")&&pd.includes("M = L")&&pd.includes("N7 = (M-1)"));
+  ck("original_history_payload_reused",S.includes("exact ⟨hV1,hk29,hwidth14,hW16,hnew⟩"));
+  ck("other_growing_arm_retained",S.includes("  · exact Or.inr hg7"));
+  ck("no_reproof_of_fourth_bound",!S.includes("same_forward_fourth_at_most_four")&&!S.includes("remaining_nongrowing_fourth_bounds"));
+  ck("one_source_axiom_audit",(S.match(/^#print axioms /gm)||[]).length===1&&S.includes("#print axioms "+I.module+"."+I.new_name));
+  ck("one_full_imported_axiom_audit",(A.match(/^#print axioms /gm)||[]).length===1&&A.includes("#print axioms "+I.module+"."+I.new_name));
+  return {schema:"p196-three-ten-fourteen-corner-width-sixteen-source-checks-v1",status:checks.every(x=>x.status==="PASS")?"PASS":"FAIL",checks_passed:checks.filter(x=>x.status==="PASS").length,checks_failed:checks.filter(x=>x.status==="FAIL").length,checks,qualification:"Source and exact-contract checks only; not Lean compilation or mathematical acceptance."};
+}
