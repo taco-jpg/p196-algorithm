@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22C0TwelvePhysicalExcluded
+#print axioms UniformSixRelaxationProbe.Query22C0TwelvePhysicalExcluded.first228_no_normalized_nine_pair
+#print axioms UniformSixRelaxationProbe.Query22C0TwelvePhysicalExcluded.first228_m12_excluded

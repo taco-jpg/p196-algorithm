@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.Query22C0TwelveSuccessor
+#print axioms UniformSixRelaxationProbe.Query22C0TwelveSuccessor.twelve_successor_core
+#print axioms UniformSixRelaxationProbe.Query22C0TwelveSuccessor.retained_twelve_profile
+#print axioms UniformSixRelaxationProbe.Query22C0TwelveSuccessor.observed_twelve_profile
