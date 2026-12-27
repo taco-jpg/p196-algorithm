@@ -43,6 +43,86 @@ CAPTURE_CONTRACT = {
     "scope": "Complete text returned by the original selected Lake build; killed builds are incomplete."
 }
 
+UNACCEPTED_BUILD_CACHE_CONTRACT = {
+    "schema": "aaec-unaccepted-original-cache-retention-v1",
+    "original_input_commit": "85c6259f248837355b007c2694525e02ed2fc26b",
+    "original_run_id": 52035087760,
+    "original_job_id": 160890500058,
+    "original_attempt": 1,
+    "exact_cache_key": "lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-85c6259f248837355b007c2694525e02ed2fc26b-52035087760-1",
+    "toolchain": "leanprover/lean4:v4.19.0",
+    "original_ledger": {
+        "git_blob": "6a522900c15bc4327ca74fb395620b2d99a73928",
+        "sha256": "778dd89c889cd6ff7a5e4a33e880097feb726f88fe61c42ae09212210d4a6896",
+        "bytes": 19985
+    },
+    "original_ledger_entry_count": 186,
+    "original_pair_publication": {
+        "sha256": "c6f78d1b6e418950d9ccd7148ebedb27f13834778cc0b9094402bd14574d9d89",
+        "bytes": 11279,
+        "git_blob": "236b8b7dc679db173fd252adabefc1e2d4812364"
+    },
+    "original_raw_review": {
+        "sha256": "3b2f288443c8aa9225321459e254f8a088c6112357aa2fc2562b6707a8130e30",
+        "bytes": 22427,
+        "git_blob": "c68eda16f535a1e57a510dea86f4e50bc35b3728"
+    },
+    "original_terminal": {
+        "sha256": "23bddd0f7ddc58b0d9a4e8f75815278bc2ee573826b2fc9a01af184283f1cd54",
+        "bytes": 37173,
+        "git_blob": "9402e3b329aaf7d3eb13fefbaa2a6c5fbc674d00"
+    },
+    "pairs": [
+        {
+            "module": "P196.UniformCapGluing.RightPhaseSixtyOnePrefix267Carry",
+            "source_path": "lean/P196/UniformCapGluing/RightPhaseSixtyOnePrefix267Carry.lean",
+            "source": {
+                "git_blob": "0e219c1c4852aabddeded5e51f4e0e38f62f676e",
+                "sha256": "0afa046728d85cae584e887080b73dbef848e6ed32292e88347c4d87958a1aa6",
+                "bytes": 18691
+            },
+            "object": {
+                "git_blob": "a18ffc60b3bc653aee815d213bcca0ffd8677224",
+                "sha256": "ef3a8ef29e861b1aac495b0bc279769e0439f571b33b72c6ba84dace0182f8dd",
+                "bytes": 1978944
+            },
+            "trace": {
+                "git_blob": "3872e9383232ad918366b6ecbdc87a54f5038371",
+                "sha256": "07762b9c34f1de18a468ba436f3ce4a41aa8f4e118c94c73bdf6f7d046240df5",
+                "bytes": 805
+            },
+            "unaccepted_replay_key": "3200618f5e763570e1d68d46af274823fa4c7851ceab8f326a22b7e02ad80992"
+        },
+        {
+            "module": "P196.UniformCapGluing.RightPhaseSixtySixPrefix248FourthCarry",
+            "source_path": "lean/P196/UniformCapGluing/RightPhaseSixtySixPrefix248FourthCarry.lean",
+            "source": {
+                "git_blob": "82231be4ee3721283c53f4683c4c029296fd31d7",
+                "sha256": "939ea5347d269d51d31cdb284df730a15fdd58db51269e4b030426dc0ab02c22",
+                "bytes": 16110
+            },
+            "object": {
+                "git_blob": "5d1f55312396f5d61f14a8e3108758a7ba7739ee",
+                "sha256": "48298c39b93b9e4d9032bccd96c73ba7613462b9ef5d1269186034666b2f3859",
+                "bytes": 2900480
+            },
+            "trace": {
+                "git_blob": "efd6acc4a44299dd2b494ad71d41fc94bc66333e",
+                "sha256": "a66937c612cbf947b002b7125a86030062cc992dcee9745730e589540e6d3b53",
+                "bytes": 835
+            },
+            "unaccepted_replay_key": "146e7d5f2513f91db99f37e41ecd2e1b84ae402195a14517da33bcf4e4e5f345"
+        }
+    ],
+    "expected_selected_ledger_entries_before": 0,
+    "canonical_fresh_replays_required": 6,
+    "canonical_accepted_reuse_required": 0,
+    "canonical_endpoint_inventories_required": 10,
+    "staging": "Only the genuine original actions/cache entry is restored. This controller reads and verifies original files; it does not insert objects, traces or ledger entries.",
+    "missing_or_mismatched_cache": "Fail before the canonical invocation. No fallback cache, archive acquisition or fabricated ledger.",
+    "acceptance": "The two retained pairs remain unaccepted until all original canonical gates and six fresh official replays succeed."
+}
+
 def digest(path):
     h = hashlib.sha256()
     with Path(path).open("rb") as stream:
@@ -77,6 +157,8 @@ def inputs():
     require(m["schema"] == "p196-right-phase-sixty-one-sixty-nine-six-core-hosted-v1", "Manifest schema")
     require(m["modules"] == MODULES and m["project"] == PROJECT and m["branch"] == BRANCH, "Scope drift")
     require(m["diagnostic_capture"] == CAPTURE_CONTRACT, "Complete-build capture contract changed")
+    require(m.get("unaccepted_build_cache") == UNACCEPTED_BUILD_CACHE_CONTRACT,
+            "Unaccepted original-cache contract changed")
     require(m["resources"] == {"one_cpu": True, "address_space_bytes": MEMORY,
             "cpu_seconds": SECONDS, "invocation_wall_seconds": SECONDS,
             "prelaunch_free_bytes": FLOOR}, "Resource drift")
@@ -140,6 +222,81 @@ def runtime_identity():
             "checker_binary_path": str(binary),
             "checker_binary_sha256": digest(binary) if binary.is_file() else None}
 
+def inspect_unaccepted_build_cache(m, phase):
+    names = {"preflight": "UNACCEPTED_BUILD_CACHE_PREFLIGHT.json",
+             "before": "UNACCEPTED_BUILD_CACHE_BEFORE.json",
+             "after": "UNACCEPTED_BUILD_CACHE_AFTER.json"}
+    checks = {}
+    files = {}
+    pairs = {}
+    error = None
+    matched_key = None
+    ledger_entries = {}
+    try:
+        require(phase in names, "Unknown unaccepted-cache inspection phase")
+        require(m.get("unaccepted_build_cache") == UNACCEPTED_BUILD_CACHE_CONTRACT,
+                "Unaccepted original-cache contract changed")
+        contract = UNACCEPTED_BUILD_CACHE_CONTRACT
+        checks["toolchain_unchanged"] = m["toolchain"] == contract["toolchain"]
+        if phase == "preflight":
+            matched_key = os.environ.get("AAEC_CACHE_MATCHED_KEY", "")
+        else:
+            preflight_path = OUT / "SOURCE_PREFLIGHT.json"
+            require(preflight_path.is_file() and not preflight_path.is_symlink(),
+                    "Missing original-cache source preflight")
+            preflight = json.loads(preflight_path.read_bytes())
+            matched_key = preflight.get("cache_matched_key", "")
+            checks["source_preflight_same_input"] = preflight.get("input_commit") == os.environ["GITHUB_SHA"]
+            cached = OUT / names["preflight"]
+            require(cached.is_file() and not cached.is_symlink(), "Missing cache preflight receipt")
+            checks["cache_preflight_receipt_unchanged"] = digest(cached) == preflight.get(
+                "unaccepted_build_cache_preflight_sha256")
+            checks["cache_preflight_passed"] = json.loads(cached.read_bytes()).get("status") == "PASS"
+        checks["exact_original_cache_key"] = matched_key == contract["exact_cache_key"]
+        for row in contract["pairs"]:
+            module = row["module"]
+            require(module in MODULES, "Original unaccepted pair is outside the selected modules")
+            source = ROOT / row["source_path"]
+            pin(source, row["source"])
+            checks[module + ":source_identity"] = m["source_sha256"].get(module) == row["source"]["sha256"]
+            base = ROOT / "lean/.lake/build/lib/lean" / module.replace(".", "/")
+            obj = Path(str(base) + ".olean")
+            trace = Path(str(base) + ".trace")
+            pin(obj, row["object"])
+            pin(trace, row["trace"])
+            key = hashlib.sha256(m["toolchain"].encode())
+            key.update(obj.read_bytes())
+            key.update(trace.read_bytes())
+            checks[module + ":original_pair_key"] = key.hexdigest() == row["unaccepted_replay_key"]
+            for label, path in (("source", source), ("object", obj), ("trace", trace)):
+                files[str(path.relative_to(ROOT))] = {"sha256": digest(path), "bytes": path.stat().st_size}
+            pairs[module] = {"source_sha256": digest(source), "object_sha256": digest(obj),
+                "trace_sha256": digest(trace), "unaccepted_replay_key": key.hexdigest()}
+        ledger_path = ROOT / "lean/.lake/kernel-replay-ok.json"
+        require(ledger_path.is_file() and not ledger_path.is_symlink(), "Missing genuine cache ledger")
+        require(ledger_path.stat().st_size <= 64 * 1024 * 1024, "Cache ledger exceeds data bound")
+        ledger = json.loads(ledger_path.read_bytes())
+        require(isinstance(ledger, dict), "Cache ledger is not an object")
+        files[str(ledger_path.relative_to(ROOT))] = {"sha256": digest(ledger_path), "bytes": ledger_path.stat().st_size}
+        ledger_entries = {module: ledger.get(module) for module in MODULES}
+        if phase in ("preflight", "before"):
+            pin(ledger_path, contract["original_ledger"])
+            checks["original_ledger_entry_count"] = len(ledger) == contract["original_ledger_entry_count"]
+            checks["no_selected_ledger_entries"] = not (set(MODULES) & set(ledger))
+        checks["exact_pair_count"] = len(pairs) == len(contract["pairs"]) == 2
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
+        error = type(exc).__name__ + ": " + str(exc)
+    result = {"status": "PASS" if checks and all(checks.values()) and error is None else "FAILED_OR_INCOMPLETE",
+        "phase": phase, "input_commit": os.environ["GITHUB_SHA"],
+        "original_input_commit": UNACCEPTED_BUILD_CACHE_CONTRACT["original_input_commit"],
+        "original_run_id": UNACCEPTED_BUILD_CACHE_CONTRACT["original_run_id"],
+        "cache_matched_key": matched_key, "checks": checks, "files": files,
+        "pairs": pairs, "selected_ledger_entries": ledger_entries, "error": error,
+        "acceptance": False, "cache_staging_writes": 0, "ledger_writes": 0,
+        "scope": "Read-only identity check of two original unaccepted cache pairs. No replay or admission is performed."}
+    write_json(names.get(phase, "UNACCEPTED_BUILD_CACHE_INVALID.json"), result)
+    return result
+
 def preflight(m):
     require(not OUT.exists(), "Fresh output directory already exists")
     OUT.mkdir(parents=True)
@@ -166,6 +323,8 @@ def preflight(m):
     require(sorted(current["allowed_axioms"]) == m["allowed_axioms"], "Axiom policy changed")
     actual_runtime = runtime_identity()
     require(actual_runtime["compiler_sha256"] == m["compiler_binary_sha256"], "Official compiler binary changed")
+    cache_preflight = inspect_unaccepted_build_cache(m, "preflight")
+    require(cache_preflight["status"] == "PASS", "Original unaccepted cache preflight failed")
     ledger = ROOT / "lean/.lake/kernel-replay-ok.json"
     if ledger.is_file():
         shutil.copyfile(ledger, OUT / "kernel-replay-ok.before.json")
@@ -178,7 +337,8 @@ def preflight(m):
         "manifest_sha256": digest(MANIFEST), "helper_sha256": digest(__file__),
         "workflow_sha256": digest(WORKFLOW), "runtime": actual_runtime,
         "free_bytes": floor(), "actual_build_started": False,
-        "cache_matched_key": os.environ.get("AAEC_CACHE_MATCHED_KEY", "")})
+        "cache_matched_key": os.environ.get("AAEC_CACHE_MATCHED_KEY", ""),
+        "unaccepted_build_cache_preflight_sha256": digest(OUT / "UNACCEPTED_BUILD_CACHE_PREFLIGHT.json")})
 
 def process_group_sample(group):
     ticks = os.sysconf("SC_CLK_TCK")
@@ -461,6 +621,8 @@ def verify(m):
     runtime_before = runtime_identity()
     require(runtime_before["compiler_sha256"] == m["compiler_binary_sha256"], "Compiler changed")
     write_json("RUNTIME_BEFORE.json", runtime_before)
+    cache_before = inspect_unaccepted_build_cache(m, "before")
+    require(cache_before["status"] == "PASS", "Original unaccepted pairs changed before invocation")
     env = dict(os.environ)
     env.pop("LEAN4CHECKER", None)
     env.pop("LEAN_PATH", None)
@@ -481,6 +643,7 @@ def verify(m):
     require(runtime_before["compiler_sha256"] == runtime_after["compiler_sha256"], "Compiler identity changed")
     require(runtime_before["checker_tracked_files"] == runtime_after["checker_tracked_files"],
             "Official checker source changed during invocation")
+    cache_after = inspect_unaccepted_build_cache(m, "after")
     try:
         report = json.loads(report_path.read_bytes()) if report_path.exists() else {}
     except (OSError, ValueError) as exc:
@@ -494,6 +657,7 @@ def verify(m):
     checks = {
         "native_command_and_resources": native["status"] == "PASS",
         "complete_original_build_diagnostics": capture_binding["status"] == "PASS",
+        "original_unaccepted_pairs_preserved": cache_before["status"] == cache_after["status"] == "PASS",
         "canonical_pass": report.get("status") == "passed" and not report.get("errors"),
         "changed_mode": report.get("mode") == "changed" and report.get("base") == m["baseline_commit"],
         "exact_input_head": report.get("source_commit") == os.environ["GITHUB_SHA"],
@@ -555,6 +719,11 @@ def verify(m):
         "endpoint_axioms": axioms, "checks": checks,
         "complete_build_capture": capture_binding,
         "complete_build_capture_binding_sha256": digest(OUT / "COMPLETE_BUILD_CAPTURE_BINDING.json"),
+        "unaccepted_build_cache": {"contract": UNACCEPTED_BUILD_CACHE_CONTRACT,
+            "before": cache_before, "after": cache_after,
+            "receipt_sha256": {name: digest(OUT / name) for name in (
+                "UNACCEPTED_BUILD_CACHE_PREFLIGHT.json", "UNACCEPTED_BUILD_CACHE_BEFORE.json",
+                "UNACCEPTED_BUILD_CACHE_AFTER.json")}},
         "raw_report_sha256": digest(report_path) if report_path.exists() else None,
         "native_receipt_sha256": digest(OUT / "canonical_verify/receipt.json"),
         "checker_mode": checker_mode,
@@ -602,6 +771,17 @@ def finalize():
     final_checks = {
         "all_control_and_source_pins_unchanged": final_integrity,
         "accepted_binding": binding.get("status") == "PASS",
+        "unaccepted_cache_receipts_unchanged": binding.get("unaccepted_build_cache", {}).get("contract") == UNACCEPTED_BUILD_CACHE_CONTRACT
+            and set(binding.get("unaccepted_build_cache", {}).get("receipt_sha256", {})) == {
+                "UNACCEPTED_BUILD_CACHE_PREFLIGHT.json", "UNACCEPTED_BUILD_CACHE_BEFORE.json", "UNACCEPTED_BUILD_CACHE_AFTER.json"}
+            and all((OUT / name).is_file() and not (OUT / name).is_symlink() and digest(OUT / name) == value
+                for name, value in binding.get("unaccepted_build_cache", {}).get("receipt_sha256", {}).items()),
+        "retained_original_pair_exports": all(
+            exports.get("native_output/" + row["module"].rsplit(".", 1)[1] + ".olean") ==
+                {"sha256": row["object"]["sha256"], "bytes": row["object"]["bytes"]}
+            and exports.get("native_output/" + row["module"].rsplit(".", 1)[1] + ".trace") ==
+                {"sha256": row["trace"]["sha256"], "bytes": row["trace"]["bytes"]}
+            for row in UNACCEPTED_BUILD_CACHE_CONTRACT["pairs"]),
         "complete_build_capture_binding_unchanged": (OUT / "COMPLETE_BUILD_CAPTURE_BINDING.json").is_file() and
             digest(OUT / "COMPLETE_BUILD_CAPTURE_BINDING.json") == binding.get("complete_build_capture_binding_sha256"),
         "complete_build_capture_preserved": capture.get("status") == "PASS" and
@@ -628,7 +808,8 @@ def finalize():
         "UNACCEPTED_OR_INCOMPLETE", "files": exports, "final_checks": final_checks,
         "scope": "An exported object alone is not acceptance; no reverse646 state is used.",
         "log_scope": "Original verifier stdout/stderr and separately retained complete returned Lake build text; the canonical verifier and its own tail fields are unchanged. Missing or interrupted build capture is incomplete."})
-    for name in ("SOURCE_PREFLIGHT.json", "METADATA_RECEIPT.json", "canonical_verify/receipt.json",
+    for name in ("UNACCEPTED_BUILD_CACHE_PREFLIGHT.json", "UNACCEPTED_BUILD_CACHE_BEFORE.json",
+                 "UNACCEPTED_BUILD_CACHE_AFTER.json", "SOURCE_PREFLIGHT.json", "METADATA_RECEIPT.json", "canonical_verify/receipt.json",
                  "COMPLETE_BUILD_CAPTURE_BINDING.json", "ACCEPTANCE_BINDING.json", "OUTPUT_STATUS.json"):
         path = OUT / name
         if path.is_file():

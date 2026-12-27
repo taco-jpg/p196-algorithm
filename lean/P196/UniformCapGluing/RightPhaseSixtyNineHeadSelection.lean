@@ -97,8 +97,14 @@ theorem prefix_orbit_phase69_70_71_head_selection
     have a74bound : (A (74 : Fin 228) : Nat)≤18 := Nat.le_of_lt_succ (A 74).isLt
     have b74bound : (B (74 : Fin 228) : Nat)≤18 := Nat.le_of_lt_succ (B 74).isLt
     have q74 : ((B 74 : Nat)+k74)/10=0 ∨ ((B 74 : Nat)+k74)/10=1 := by omega
-    rcases q74 with q|q <;>
-      simp only [q,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod] at first74 <;> omega
+    have casesA74 : (A (74 : Fin 228) : Nat)=0 ∨ (A (74 : Fin 228) : Nat)=1 ∨ (A (74 : Fin 228) : Nat)=2 ∨ (A (74 : Fin 228) : Nat)=3 ∨
+        (A (74 : Fin 228) : Nat)=4 ∨ (A (74 : Fin 228) : Nat)=5 ∨ (A (74 : Fin 228) : Nat)=6 ∨ (A (74 : Fin 228) : Nat)=7 ∨
+        (A (74 : Fin 228) : Nat)=8 ∨ (A (74 : Fin 228) : Nat)=9 ∨ (A (74 : Fin 228) : Nat)=10 ∨ (A (74 : Fin 228) : Nat)=11 ∨
+        (A (74 : Fin 228) : Nat)=12 ∨ (A (74 : Fin 228) : Nat)=13 ∨ (A (74 : Fin 228) : Nat)=14 ∨ (A (74 : Fin 228) : Nat)=15 ∨
+        (A (74 : Fin 228) : Nat)=16 ∨ (A (74 : Fin 228) : Nat)=17 ∨ (A (74 : Fin 228) : Nat)=18 := by omega
+    rcases casesA74 with a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a <;>
+      rcases q74 with q|q <;>
+        simp only [a,q,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod] at first74 <;> omega
   have a73 : (A (73 : Fin 228) : Nat)=4 ∨ (A 73 : Nat)=8 := by
     have e73 := h (73 : Fin 228)
     change LocalEdge false false 4 (A 73) (B 73) (A 74) (B 74) at e73
@@ -117,8 +123,14 @@ theorem prefix_orbit_phase69_70_71_head_selection
     have a72bound : (A (72 : Fin 228) : Nat)≤18 := Nat.le_of_lt_succ (A 72).isLt
     have b72bound : (B (72 : Fin 228) : Nat)≤18 := Nat.le_of_lt_succ (B 72).isLt
     have q72 : ((B 72 : Nat)+k72)/10=0 ∨ ((B 72 : Nat)+k72)/10=1 := by omega
-    rcases q72 with q|q <;>
-      simp only [q,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod] at first72 <;> omega
+    have casesA72 : (A (72 : Fin 228) : Nat)=0 ∨ (A (72 : Fin 228) : Nat)=1 ∨ (A (72 : Fin 228) : Nat)=2 ∨ (A (72 : Fin 228) : Nat)=3 ∨
+        (A (72 : Fin 228) : Nat)=4 ∨ (A (72 : Fin 228) : Nat)=5 ∨ (A (72 : Fin 228) : Nat)=6 ∨ (A (72 : Fin 228) : Nat)=7 ∨
+        (A (72 : Fin 228) : Nat)=8 ∨ (A (72 : Fin 228) : Nat)=9 ∨ (A (72 : Fin 228) : Nat)=10 ∨ (A (72 : Fin 228) : Nat)=11 ∨
+        (A (72 : Fin 228) : Nat)=12 ∨ (A (72 : Fin 228) : Nat)=13 ∨ (A (72 : Fin 228) : Nat)=14 ∨ (A (72 : Fin 228) : Nat)=15 ∨
+        (A (72 : Fin 228) : Nat)=16 ∨ (A (72 : Fin 228) : Nat)=17 ∨ (A (72 : Fin 228) : Nat)=18 := by omega
+    rcases casesA72 with a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a <;>
+      rcases q72 with q|q <;>
+        simp only [a,q,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod] at first72 <;> omega
   have a71options : (A (71 : Fin 228) : Nat)=10 ∨ (A 71 : Nat)=12 ∨
       (A 71 : Nat)=15 ∨ (A 71 : Nat)=17 := by
     have e71 := h (71 : Fin 228)
@@ -140,8 +152,14 @@ theorem prefix_orbit_phase69_70_71_head_selection
     have a70bound : (A (70 : Fin 228) : Nat)≤18 := Nat.le_of_lt_succ (A 70).isLt
     have b70bound : (B (70 : Fin 228) : Nat)≤18 := Nat.le_of_lt_succ (B 70).isLt
     have q70 : ((B 70 : Nat)+k70)/10=0 ∨ ((B 70 : Nat)+k70)/10=1 := by omega
-    rcases q70 with q|q <;>
-      simp only [q,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod] at first70 <;> omega
+    have casesA70 : (A (70 : Fin 228) : Nat)=0 ∨ (A (70 : Fin 228) : Nat)=1 ∨ (A (70 : Fin 228) : Nat)=2 ∨ (A (70 : Fin 228) : Nat)=3 ∨
+        (A (70 : Fin 228) : Nat)=4 ∨ (A (70 : Fin 228) : Nat)=5 ∨ (A (70 : Fin 228) : Nat)=6 ∨ (A (70 : Fin 228) : Nat)=7 ∨
+        (A (70 : Fin 228) : Nat)=8 ∨ (A (70 : Fin 228) : Nat)=9 ∨ (A (70 : Fin 228) : Nat)=10 ∨ (A (70 : Fin 228) : Nat)=11 ∨
+        (A (70 : Fin 228) : Nat)=12 ∨ (A (70 : Fin 228) : Nat)=13 ∨ (A (70 : Fin 228) : Nat)=14 ∨ (A (70 : Fin 228) : Nat)=15 ∨
+        (A (70 : Fin 228) : Nat)=16 ∨ (A (70 : Fin 228) : Nat)=17 ∨ (A (70 : Fin 228) : Nat)=18 := by omega
+    rcases casesA70 with a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a <;>
+      rcases q70 with q|q <;>
+        simp only [a,q,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod] at first70 <;> omega
   have a69b69 :
       ((A (69 : Fin 228) : Nat)=12 ∨ (A 69 : Nat)=13) ∧ (B 69 : Nat)≤9 ∨
       ((A (69 : Fin 228) : Nat)=16 ∨ (A 69 : Nat)=17) ∧ 9≤(B 69 : Nat) := by
