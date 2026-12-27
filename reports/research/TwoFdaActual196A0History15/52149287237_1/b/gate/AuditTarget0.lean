@@ -1,0 +1,3 @@
+import P196.Actual196BLateTwoFinite
+#print axioms Actual196BLateTwoFinite.fourteen_three_columns_impossible
+#print axioms Actual196BLateTwoFinite.one_six_three_columns_impossible
