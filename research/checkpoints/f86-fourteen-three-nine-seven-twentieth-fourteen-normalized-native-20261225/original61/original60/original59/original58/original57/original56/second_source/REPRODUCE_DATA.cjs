@@ -1,0 +1,11 @@
+const fs=require('fs'),path=require('path');
+const root=process.argv[2]||__dirname;
+const recipeText=fs.readFileSync(path.join(root,'AUTHOR_DATA_INPUT_RECIPE.json'),'utf8');
+const recipe=JSON.parse(recipeText),files={'AUTHOR_DATA_INPUT_RECIPE.json':recipeText};
+for(const row of recipe.rows)files[row.file]=fs.readFileSync(path.join(root,row.file),'utf8');
+const H=new Function(files['DATA_HASH_HELPERS.js']+'\nreturn {fingerprint,canon};')();
+const verify=new Function(files['AUTHOR_DATA_CHECKER.js']+'\nreturn verifyThreeNineSeventeenthPacket;')();
+const report=verify(files,H);
+fs.writeFileSync(path.join(root,'AUTHOR_DATA_CHECKS.json'),JSON.stringify(report,null,2)+'\n');
+process.stdout.write(JSON.stringify({status:report.status,check_count:report.check_count,failed:report.failed},null,2)+'\n');
+if(report.failed.length)process.exitCode=1;

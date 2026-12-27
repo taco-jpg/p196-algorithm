@@ -1,0 +1,4 @@
+const fs=require("fs"),path=require("path"),vm=require("vm");
+const [dir,rowFile,out]=process.argv.slice(2);if(!dir||!rowFile||!out)throw Error("Usage: node AUTHOR_REPRODUCE_DATA.cjs PACKET CURRENT_GIT_ROWS.json REPORT.json");
+const recipe=JSON.parse(fs.readFileSync(path.join(dir,"AUTHOR_DATA_INPUT_RECIPE.json"),"utf8")),files={};for(const p of recipe.paths)files[p]=fs.readFileSync(path.join(dir,p),"utf8");
+const helper=fs.readFileSync(path.join(dir,"AUTHOR_HASH_HELPERS.js"),"utf8"),checker=fs.readFileSync(path.join(dir,"AUTHOR_DATA_CHECKER.js"),"utf8"),box={};vm.createContext(box);const H=vm.runInContext(helper+"\n"+"({fingerprint,canon,utf8,sha1bytes,sha256bytes,hashEntries,buildGitTree})",box);vm.runInContext(checker,box);const report=box.verifyFourteen62NormalizedGate({files,rows:JSON.parse(fs.readFileSync(rowFile,"utf8"))},H);fs.writeFileSync(out,JSON.stringify(report,null,2)+"\n");if(report.failed.length)process.exitCode=1;
