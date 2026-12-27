@@ -54,7 +54,15 @@ theorem same_one_seventeen_two_forces_nine
     hU18 ha hb hc hUHigh hT hTHigh hR hRHigh
   have hp9 : p = 9 := by
     clear he hf ha hb hc hP hUHigh hT hTHigh hR hRHigh
-    omega
+    have hp12 : p ≤ 12 := hBounds.2
+    by_cases hSmall : p ≤ 8
+    · have hMod : p % 10 = p := Nat.mod_eq_of_lt (by omega)
+      have hDiv : (p + n) / 10 = 0 := Nat.div_eq_of_lt (by omega)
+      have hk0 : k = 0 := hHigh.trans hDiv
+      rw [hMod, hk0] at hEmit
+      omega
+    · have hCases : p = 9 ∨ p = 10 ∨ p = 11 ∨ p = 12 := by omega
+      rcases hCases with h | h | h | h <;> subst p <;> omega
   have hkn : k = n := by
     rw [hp9] at hHigh
     clear he hf hk ha hb hc hP hUHigh hT hTHigh hR hRHigh
