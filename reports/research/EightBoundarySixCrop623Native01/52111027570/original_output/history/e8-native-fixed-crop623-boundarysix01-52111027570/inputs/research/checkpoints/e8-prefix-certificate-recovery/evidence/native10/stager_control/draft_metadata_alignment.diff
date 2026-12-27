@@ -1,0 +1,69 @@
+--- stage_native10_sources.8ff_initial_draft.py
++++ stage_native10_sources.py
+@@ -28,6 +28,7 @@
+ EXPECTED_COMPILER = "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
+ EXPECTED_CHECKER = "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+ ASSEMBLER_SHA = "87ff37c8fd347728da9c5e016d2a528da7051775412d57c6e14351e577db1be0"
++MANIFEST_PREPARER_SHA = "fe805f9022cb85ab146b8ab37238440f2dc170a3acb36e407631d789935179a0"
+ D2 = "P196.NeutralNineCap.EightBulkDepthTwoProduction"
+ D2_PREDICATE = "NeutralNineCap.EightBulkDepthTwoProduction.sourceCheck"
+ ASSEMBLY_NS = "NeutralNineCap.RangeAssemblies.DepthTwoSource"
+@@ -317,7 +318,17 @@
+     # common516 intake. No assembler or intake helper is invoked by this stager.
+     a = spec["assembly"]
+     checked_file(listed[a["assembler_source"]], ASSEMBLER_SHA, 26866)
++    checked_file(listed[a["manifest_builder_source"]], MANIFEST_PREPARER_SHA)
+     am_path, ar_path = listed[a["input_manifest"]], listed[a["source_manifest"]]
++    build_receipt_path = listed[a["manifest_build_receipt"]]
++    built = read_json(build_receipt_path)
++    assert built["schema"] == "e8-complete-d2-passed-manifest-preparation-v1"
++    assert built["status"] == "ACTUAL277_ACCEPTED_LEAVES_BOUND_ASSEMBLER_NOT_RUN"
++    assert built["producer_sha256"] == MANIFEST_PREPARER_SHA and built["assembler_sha256"] == ASSEMBLER_SHA
++    assert built["manifest_sha256"] == digest(am_path) and built["manifest_bytes"] == am_path.stat().st_size
++    assert built["leaf_count"] == 277 and built["common_intake_pairs"] == 516
++    assert all(built[k] == 0 for k in ("assembler_invocations","intake_invocations",
++                                      "compiler_or_checker_calls","predicate_or_graph_queries"))
+     am, ar = read_json(am_path), read_json(ar_path)
+     assert am["schema"] == "e8-validrange-passed-leaves-v1"
+     assert am["profile"] == "depth2_source" and am["predicate"] == D2_PREDICATE
+@@ -458,7 +469,8 @@
+         assert b["source_sha256"] == x["source_sha256"] and b["object_sha256"] == x["object_sha256"]
+         assert b["provenance"]["target_receipt_sha256"] == x["original_target_receipt_sha256"]
+     new_blocks = manifest["new_blocks"]
+-    assert len(new_blocks) == 77
++    source_records = read_json(listed[d["generation_prefix"]+"/metadata/source_plan_records.json"])
++    assert len(new_blocks) == len(source_records) == 77
+     d3_intervals,cursor,private_count,join_count = [],320,0,0
+     for ordinal,b in enumerate(new_blocks):
+         lo,count = b["start"],b["count"]
+@@ -483,13 +495,20 @@
+         assert b["bytes"] <= 4096
+         if ordinal == 0:
+             assert b["source_sha256"] == FIRST_D3_SHA
++        r3 = source_records[ordinal]
++        assert r3["module"] == name and r3["path"] == spec["source_prefix"]+"/"+b["path"]
++        assert r3["sha256"] == b["source_sha256"] and r3["bytes"] == b["bytes"]
++        assert r3["imports"] == D3_IMPORTS and r3["endpoints"] == [endpoint]
++        assert r3["classification"] == NEW and r3["new_mathematical_credit"] is True
++        assert r3["range"] == {"kind":"source","depth":3,"start":lo,"count":count,"parameter":D3_PARAMETER}
++        assert r3["private_intervals"] == private
+         records.append({"module":name,"bundle_path":d["generation_prefix"]+"/sources/"+b["path"],
+             "sha256":b["source_sha256"],"bytes":b["bytes"],"imports":D3_IMPORTS,"endpoints":[endpoint],
+             "options":D3_OPTIONS,"category":"d3_source",
+-            "extra":{"range":{"kind":"source","depth":3,"start":lo,"count":count},
++            "extra":{"range":copy.deepcopy(r3["range"]),
+                      "private_intervals":private,"public_parameter":D3_PARAMETER,
+                      "expanded_public_type":b["expanded_public_type"]},
+-            "source_scope":"Exact c95/5b10 reviewed composite D3 interval; universal hI and the closed accepted inverse before every at-most256 kernel decision remain unchanged."})
++            "source_scope":r3["source_scope"]})
+         d3_intervals.append((lo,lo+count,name))
+         cursor += count
+         private_count += len(private)
+@@ -602,6 +621,7 @@
+         "native9_passed_modules_are_inputs":spec["native9_passed_inputs"],
+         "assembly_generator_sha256":ASSEMBLER_SHA,"assembly_input_manifest_sha256":digest(am_path),
+         "assembly_source_manifest_sha256":digest(ar_path),
++        "assembly_manifest_build_receipt_sha256":digest(build_receipt_path),
+         "d3_generation_receipt_sha256":D3_GENERATION_SHA,"d3_source_manifest_sha256":D3_MANIFEST_SHA,
+         "d3_actual_output_review_sha256":D3_OUTPUT_REVIEW_SHA,
+         "coverage_source_sha256":COVERAGE_SHA,"coverage_review_sha256":COVERAGE_REVIEW_SHA,
