@@ -711,7 +711,8 @@ def validate_decl39_repair_authority(packet, pins, files, target, source_text, a
          and review["declarations"] == {"total":49,"headers_unchanged":49,"other_bodies_unchanged":48,"changed_private_declaration":"future_eighteen_eighteen_scalar","changed_declaration_index":39,"new_declarations":0,"physical_markers_unchanged":50}
          and review["resources"] == LIMITS and review["resource_changes"] is False
          and review["performance_measured"] is review["compiled"] is False
-         and review["native_acceptance"] is review["new_object"] is review["control_approval"] is None,
+         and review["native_acceptance"] is False and review["new_object"] is None
+         and review["control_approval"] is False,
          "Current private-only proof repair, unchanged logging or source-only boundary differs")
     need(delta["schema"] == 1 and delta["status"] == "UNCOMPILED_TARGETED_PRIVATE_PROOF_REPAIR"
          and len(delta["operations"]) == 1 and bindings["exact_private_delta"] == delta
@@ -736,10 +737,25 @@ def validate_decl39_repair_authority(packet, pins, files, target, source_text, a
     declaration_rows = read_json(packet / "repair_source/DECLARATION_BINDINGS.json")["declarations"]
     need(len(bindings["declaration_span_bindings"]) == len(declaration_rows) == 49,
          "Current complete declaration bindings differ")
-    for actual, expected in zip(bindings["declaration_span_bindings"],declaration_rows):
-        need(all(actual[k] == expected[k] for k in ("index","name","before","after"))
-             and actual["same"] is (actual["index"] != 39),
-             "Current complete declaration preservation binding differs")
+    markers = read_json(packet / "repair_source/PHYSICAL_MARKERS.json")["markers"]
+    need(len(markers) == 50, "Current physical marker boundaries differ")
+    for i, (actual, expected) in enumerate(zip(bindings["declaration_span_bindings"],declaration_rows)):
+        need(actual["index"] == expected["index"] == i + 1
+             and actual["name"] == expected["name"] == markers[i]["name"]
+             and actual["same"] is (i != 38) and expected["body_changed"] is (i == 38),
+             "Current declaration index/name/change semantics differ")
+        for version, text in (("before",original_diagnostic),("after",source_text)):
+            left, right = markers[i]["text"], markers[i+1]["text"]
+            need(text.count(left) == text.count(right) == 1,
+                 "Current declaration marker boundary is not unique")
+            start, stop = text.index(left)+len(left), text.index(right)
+            need(start <= stop, "Current declaration marker order differs")
+            raw = text[start:stop].encode()
+            for data, pin in ((raw,expected[version]),(b"\n"+raw,actual[version])):
+                need(pin == {"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),
+                             "git_blob_sha1":hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest(),
+                             "mode":"100644"},
+                     "Author/reviewer declaration boundary binding differs")
     verification = review["static_verification"]
     need((verification["check_count"],verification["failed"],verification["author_current_check_count"],verification["historical_suites_rerun"]) == (253,0,516,0)
          and bindings["author_report"] == verification["author_exact_report"]
