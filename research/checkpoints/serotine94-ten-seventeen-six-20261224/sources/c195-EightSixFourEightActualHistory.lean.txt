@@ -1,0 +1,198 @@
+import P196.Direct196Nongrowth.CanonicalThreePrefixClock
+import P196.Direct196Nongrowth.CanonicalNonEightHeadClock
+import P196.Direct196Nongrowth.EightSixFourEightIncoming
+import P196.Direct196Nongrowth.FourThreeTwoFourIncoming
+import P196.Direct196Overflow.ForwardPrefix
+import P196.Direct196Overflow.ZeroGapASecondActual
+
+/-!
+SOURCE_ONLY_NOT_RUN; outside proposed63.
+Retain two consecutive predecessors of the SAME canonical head8 row.
+The first original previous_columns witness has the complete head8
+incoming cover and is a nongrowing head4 row. The second call is on
+that exact canonical head4 witness and retains the complete head4
+cover, including all eight nongrowing and six growing branches.
+Public clock suppliers derive current/first/second clocks103/102/101
+from the unchanged caller100. Every canonical, membership, width
+relation, and complete column map remains visible.
+The new generic and clock dependencies are source-reviewed or awaiting
+review as separately recorded; this module has not been compiled.
+-/
+namespace Direct196Nongrowth.EightSixFourEightActualHistory
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumnProjection
+open Direct196Overflow.ForwardPrefix
+open Direct196Nongrowth.CanonicalNonEightHeadClock
+open Direct196Nongrowth.EightSixFourEightIncoming
+open Direct196Nongrowth.FourThreeTwoFourIncoming
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def EightSixFourEightCurrent (q : Nat → Nat) : Prop :=
+  (q 1 = 6 ∧ (q 2 = 11 ∨ q 2 = 16)) ∨
+  (q 1 = 4 ∧ (q 2 = 2 ∨ q 2 = 6 ∨ q 2 = 4 ∨ q 2 = 9)) ∨
+  (q 1 = 8 ∧ (q 2 = 12 ∨ q 2 = 16))
+
+def FourThreeTwoFourCurrent (q : Nat → Nat) : Prop :=
+  (q 1 = 3 ∧ (q 2 = 5 ∨ q 2 = 8)) ∨
+  (q 1 = 2 ∧ (q 2 = 1 ∨ q 2 = 3 ∨ q 2 = 2 ∨ q 2 = 4)) ∨
+  (q 1 = 4 ∧ (q 2 = 6 ∨ q 2 = 8))
+
+def ActualEightSixFourEightHistory
+    (t V : Nat) (v : Nat → Nat) : Prop :=
+  Canonical (orbit 196 t) v V ∧ 103 ≤ t ∧ 4 ≤ V ∧
+  columnSum v V 0 = 8 ∧
+  EightSixFourEightCurrent (columnSum v V) ∧
+  Agent124.Forward.Mem Agent124.FwdW3.fset
+    (wordPrefix (columnSum v V) 3) ∧
+  ∃ (pPrev : Nat → Nat) (PPrev : Nat),
+    Canonical (orbit 196 (t - 1)) pPrev PPrev ∧ 102 ≤ t - 1 ∧
+    nextWidth (columnSum pPrev PPrev) PPrev = V ∧ V = PPrev ∧
+    (∀ i, i < V →
+      nextColumns (columnSum pPrev PPrev) PPrev i = columnSum v V i) ∧
+    EightSixFourEightIncomingCover (columnSum pPrev PPrev) PPrev ∧
+    Agent124.Forward.Mem Agent124.FwdW3.fset
+      (wordPrefix (columnSum pPrev PPrev) 3) ∧
+    FourThreeTwoFourCurrent (columnSum pPrev PPrev) ∧
+    ∃ (rPrev : Nat → Nat) (RPrev : Nat),
+      Canonical (orbit 196 (t - 2)) rPrev RPrev ∧ 101 ≤ t - 2 ∧
+      nextWidth (columnSum rPrev RPrev) RPrev = PPrev ∧
+      (∀ i, i < PPrev →
+        nextColumns (columnSum rPrev RPrev) RPrev i = columnSum pPrev PPrev i) ∧
+      FourThreeTwoFourIncomingCover (columnSum rPrev RPrev) RPrev ∧
+      Agent124.Forward.Mem Agent124.FwdW3.fset
+        (wordPrefix (columnSum rPrev RPrev) 3) ∧
+      ((PPrev = RPrev ∧ FourThreeTwoFourNongrowing (columnSum rPrev RPrev) RPrev) ∨
+       (PPrev = RPrev + 1 ∧ FourThreeTwoFourGrowing (columnSum rPrev RPrev) RPrev))
+
+private theorem current_prefix_mismatch
+    (q : Nat → Nat) (hrows : EightSixFourEightCurrent q) :
+    ¬ (q 0 = 8 ∧ q 1 = 8 ∧ q 2 = 13) := by
+  intro bad
+  rcases hrows with ⟨hs, ht⟩ | ⟨hs, ht⟩ | ⟨hs, ht⟩
+  all_goals omega
+
+private theorem same_source_four_current
+    (p : Nat → Nat) (L : Nat) (hrows : EightSixFourEightRows p L) :
+    FourThreeTwoFourCurrent p := by
+  rcases hrows with ⟨second, _emittedSecond, rows⟩ |
+    ⟨second, _emittedSecond, rows⟩ | ⟨second, _emittedSecond, rows⟩
+  · refine Or.inl ⟨second, ?_⟩
+    rcases rows with ⟨third, _tail, _emittedThird⟩ |
+      ⟨third, _tail, _emittedThird⟩
+    · exact Or.inl third
+    · exact Or.inr third
+  · refine Or.inr (Or.inl ⟨second, ?_⟩)
+    rcases rows with ⟨third, _tail, _emittedThird⟩ |
+      ⟨third, _tail, _emittedThird⟩ |
+      ⟨third, _tail, _emittedThird⟩ |
+      ⟨third, _tail, _emittedThird⟩
+    · exact Or.inl third
+    · exact Or.inr (Or.inl third)
+    · exact Or.inr (Or.inr (Or.inl third))
+    · exact Or.inr (Or.inr (Or.inr third))
+  · refine Or.inr (Or.inr ⟨second, ?_⟩)
+    rcases rows with ⟨third, _tail, _emittedThird⟩ |
+      ⟨third, _tail, _emittedThird⟩
+    · exact Or.inl third
+    · exact Or.inr third
+
+private theorem same_four_mode_widths
+    (p : Nat → Nat) (L V : Nat)
+    (hwidth : nextWidth p L = V)
+    (hcover : FourThreeTwoFourIncomingCover p L) :
+    ((V = L ∧ FourThreeTwoFourNongrowing p L) ∨
+      (V = L + 1 ∧ FourThreeTwoFourGrowing p L)) ∧ p 0 ≠ 8 := by
+  have coverKeep := hcover
+  obtain ⟨_admissible, _fitThree, _head, _target, _zero, _totalBound,
+    _lowOneBound, _lowTwoBound, _lowThreeBound,
+    _highOneBound, _highTwoBound, _highThreeBound,
+    _low1, _high0, _low2, _high1, _low3, _high2, modes, _fitFour⟩ := coverKeep
+  rcases modes with nongrowing | growing
+  · have width : V = L := hwidth.symm.trans nongrowing.2.1
+    have sourceHead : p 0 = 2 := nongrowing.2.2.1
+    exact ⟨Or.inl ⟨width, nongrowing⟩, by omega⟩
+  · have width : V = L + 1 := hwidth.symm.trans growing.2.1
+    have sourceHead : p 0 = 13 := growing.2.2.1
+    exact ⟨Or.inr ⟨width, growing⟩, by omega⟩
+
+theorem actual_eight_six_four_eight_history
+    (t V : Nat) (v : Nat → Nat)
+    (hcan : Canonical (orbit 196 t) v V) (ht100 : 100 ≤ t)
+    (hhead : columnSum v V 0 = 8)
+    (hrows : EightSixFourEightCurrent (columnSum v V)) :
+    ActualEightSixFourEightHistory t V v := by
+  have mismatch := current_prefix_mismatch (columnSum v V) hrows
+  have ht101 :=
+    Direct196Nongrowth.CanonicalThreePrefixClock.prefix_ne_canonical100_clock_after_100
+      t V v hcan ht100 mismatch
+  have firstClock100 : 100 ≤ t - 1 := by omega
+  obtain ⟨fitCurrentThree, currentMembership⟩ := late_prefix_mem t V v hcan ht100
+  obtain ⟨pPrev, PPrev, pCanonical, pWidth, pColumns⟩ :=
+    Direct196Overflow.ZeroGapASecondActual.previous_columns
+      t V v (by omega) hcan
+  obtain ⟨fitFirstThree, firstMembership⟩ :=
+    late_prefix_mem (t - 1) PPrev pPrev pCanonical firstClock100
+  have firstAdmissible := canonical_admissible
+    (orbit 196 (t - 1)) pPrev PPrev pCanonical
+  have firstMapZero := pColumns 0 (by omega)
+  have firstMapOne := pColumns 1 (by omega)
+  have firstMapTwo := pColumns 2 (by omega)
+  have firstEmittedHead : nextColumns (columnSum pPrev PPrev) PPrev 0 = 8 :=
+    firstMapZero.trans hhead
+  have firstEmittedRows : EightSixFourEightTarget (columnSum pPrev PPrev) PPrev := by
+    simpa only [EightSixFourEightTarget, EightSixFourEightCurrent,
+      firstMapOne, firstMapTwo] using hrows
+  have firstCover := eight_six_four_eight_incoming_cover
+    (columnSum pPrev PPrev) PPrev firstAdmissible fitFirstThree
+    firstEmittedHead firstEmittedRows
+  have firstCoverKeep := firstCover
+  obtain ⟨_firstAdmissible, _firstFitThree, _firstHead, _firstTarget,
+    _firstNongrowing, firstNongrowingWidth, firstSourceHead,
+    _firstZero, _firstLowOne, _firstLowTwo, _firstLowThree,
+    _firstHighOne, _firstHighTwo, _firstHighThreeBound,
+    _firstLow3Law, _firstHigh2Law, firstSourceRows, fitFirstFour⟩ := firstCoverKeep
+  have firstCurrent := same_source_four_current
+    (columnSum pPrev PPrev) PPrev firstSourceRows
+  have firstHeadNotEight : columnSum pPrev PPrev 0 ≠ 8 := by omega
+  have firstClock101 := head_ne_eight_clock_after_100
+    (t - 1) PPrev pPrev pCanonical firstClock100 firstHeadNotEight
+  have secondClock100 : 100 ≤ t - 2 := by omega
+  obtain ⟨rPrev, RPrev, rCanonicalNested, rWidth, rColumns⟩ :=
+    Direct196Overflow.ZeroGapASecondActual.previous_columns
+      (t - 1) PPrev pPrev (by omega) pCanonical
+  have nestedClock : (t - 1) - 1 = t - 2 := by omega
+  have rCanonical : Canonical (orbit 196 (t - 2)) rPrev RPrev := by
+    simpa only [nestedClock] using rCanonicalNested
+  obtain ⟨fitSecondThree, secondMembership⟩ :=
+    late_prefix_mem (t - 2) RPrev rPrev rCanonical secondClock100
+  have secondAdmissible := canonical_admissible
+    (orbit 196 (t - 2)) rPrev RPrev rCanonical
+  have secondMapZero := rColumns 0 (by omega)
+  have secondMapOne := rColumns 1 (by omega)
+  have secondMapTwo := rColumns 2 (by omega)
+  have secondEmittedHead : nextColumns (columnSum rPrev RPrev) RPrev 0 = 4 :=
+    secondMapZero.trans firstSourceHead
+  have secondEmittedRows : FourThreeTwoFourTarget (columnSum rPrev RPrev) RPrev := by
+    simpa only [FourThreeTwoFourTarget, FourThreeTwoFourCurrent,
+      secondMapOne, secondMapTwo] using firstCurrent
+  have secondCover := four_three_two_four_incoming_cover
+    (columnSum rPrev RPrev) RPrev secondAdmissible fitSecondThree
+    secondEmittedHead secondEmittedRows
+  have modeData := same_four_mode_widths
+    (columnSum rPrev RPrev) RPrev PPrev rWidth secondCover
+  have secondClock101 := head_ne_eight_clock_after_100
+    (t - 2) RPrev rPrev rCanonical secondClock100 modeData.2
+  have firstClock102 : 102 ≤ t - 1 := by omega
+  have currentClock103 : 103 ≤ t := by omega
+  have equalFirstWidth : V = PPrev := pWidth.symm.trans firstNongrowingWidth
+  have fitCurrentFour : 4 ≤ V := by omega
+  exact ⟨hcan, currentClock103, fitCurrentFour, hhead, hrows, currentMembership,
+    pPrev, PPrev, pCanonical, firstClock102, pWidth, equalFirstWidth, pColumns,
+    firstCover, firstMembership, firstCurrent,
+    rPrev, RPrev, rCanonical, secondClock101, rWidth, rColumns,
+    secondCover, secondMembership, modeData.1⟩
+
+end Direct196Nongrowth.EightSixFourEightActualHistory
