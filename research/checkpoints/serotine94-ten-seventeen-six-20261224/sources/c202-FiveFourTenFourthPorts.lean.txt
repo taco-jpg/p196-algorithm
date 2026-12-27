@@ -1,0 +1,208 @@
+import P196.Direct196Nongrowth.FiveSmallIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Refine the existing two-column incoming cover only at the fitted third and
+fourth columns. The old cover, admissibility, width and output premises are
+retained. No original-prefix query, predecessor selection or first-two-column
+classification is repeated.
+-/
+namespace Direct196Nongrowth.FiveFourTenFourthPorts
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.FiveSmallIncoming
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def FiveFourTenNongrowingFourthRows (p : Nat → Nat) (L : Nat) : Prop :=
+  carry p L = 0 ∧ nextWidth p L = L ∧
+  p 0 = 2 ∧ p 1 = 12 ∧ p 2 = 4 ∧
+  carry p 1 = 0 ∧ carry p 2 = 1 ∧ carry p 3 = 0 ∧ carry p 4 = 1 ∧
+  carry p (L - 1) = 1 ∧ carry p (L - 2) = 0 ∧
+  carry p (L - 3) = 1 ∧ carry p (L - 4) = 0 ∧
+  ((nextColumns p L 3 = 10 ∧ p 3 = 15) ∨
+   (nextColumns p L 3 = 14 ∧ p 3 = 17))
+
+def FiveFourTenGrowingFourthRows (p : Nat → Nat) (L : Nat) : Prop :=
+  carry p L = 1 ∧ nextWidth p L = L + 1 ∧
+  p 0 = 14 ∧ p 1 = 9 ∧ p 2 = 0 ∧ p 3 = 9 ∧
+  carry p 1 = 1 ∧ carry p 2 = 1 ∧ carry p 3 = 0 ∧ carry p 4 = 0 ∧
+  carry p (L - 1) = 0 ∧ carry p (L - 2) = 0 ∧
+  carry p (L - 3) = 1 ∧ carry p (L - 4) = 1 ∧
+  nextColumns p L 3 = 10
+
+def FiveFourTenFourthData (p : Nat → Nat) (L : Nat) : Prop :=
+  Admissible L p ∧ 4 ≤ L ∧ FiveSmallIncomingCover p L ∧
+  nextColumns p L 1 = 4 ∧ nextColumns p L 2 = 10 ∧
+  (nextColumns p L 3 = 10 ∨ nextColumns p L 3 = 14) ∧
+  (FiveFourTenNongrowingFourthRows p L ∨ FiveFourTenGrowingFourthRows p L)
+
+private theorem nongrowing_third_scalar
+    (N C H : Nat) (hH : H ≤ 1)
+    (low : C = (N + 1) / 10) (high : (N + H) / 10 = 0)
+    (emitted : 10 + 10 * C = 2 * N + 1 + H) :
+    N = 4 ∧ C = 0 ∧ H = 1 := by
+  omega
+
+private theorem nongrowing_fourth_scalar
+    (N C H Y : Nat) (hH : H ≤ 1)
+    (low : C = N / 10) (high : (N + H) / 10 = 1)
+    (emitted : Y + 10 * (C + 1) = 2 * N + H)
+    (target : Y = 10 ∨ Y = 14) :
+    C = 1 ∧ H = 0 ∧ ((Y = 10 ∧ N = 15) ∨ (Y = 14 ∧ N = 17)) := by
+  rcases target with ten | fourteen
+  · exact ⟨by omega, by omega, Or.inl ⟨ten, by omega⟩⟩
+  · exact ⟨by omega, by omega, Or.inr ⟨fourteen, by omega⟩⟩
+
+private theorem growing_third_scalar
+    (N C H : Nat) (high : (N + H) / 10 = 0)
+    (emitted : 10 + 10 * C = N + 10) :
+    N = 0 ∧ C = 0 := by
+  omega
+
+private theorem growing_fourth_scalar
+    (N C H K Y : Nat) (hN : N ≤ 18) (hK : K ≤ 1)
+    (low : C = N / 10) (high : H = (N + K) / 10)
+    (emitted : Y + 10 * C = N + H)
+    (target : Y = 10 ∨ Y = 14) :
+    Y = 10 ∧ N = 9 ∧ C = 0 ∧ H = 1 ∧ K = 1 := by
+  rcases target with ten | fourteen
+  · exact ⟨ten, by omega, by omega, by omega, by omega⟩
+  · omega
+
+private theorem nongrowing_later_ports
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (hL : 4 ≤ L)
+    (nongrowing : carry p L = 0)
+    (lowTwo : carry p 2 = 1) (highTwo : carry p (L - 2) = 0)
+    (third : nextColumns p L 2 = 10)
+    (fourth : nextColumns p L 3 = 10 ∨ nextColumns p L 3 = 14) :
+    p 2 = 4 ∧ carry p 3 = 0 ∧ carry p (L - 3) = 1 ∧
+    carry p 4 = 1 ∧ carry p (L - 4) = 0 ∧
+    ((nextColumns p L 3 = 10 ∧ p 3 = 15) ∨
+     (nextColumns p L 3 = 14 ∧ p 3 = 17)) := by
+  have fitTwo : 2 < L := by omega
+  have fitThree : 3 < L := by omega
+  have indexTwo : L - 1 - 2 = L - 3 := by omega
+  have indexThree : L - 1 - 3 = L - 4 := by omega
+  have highThreeBound := carry_bounded p L ha.2.2.1 (L - 3) (Nat.sub_le L 3)
+  have highFourBound := carry_bounded p L ha.2.2.1 (L - 4) (Nat.sub_le L 4)
+  have stepTwo := folded_carry_transition p L 2 fitTwo ha.2.2.2.1
+  have lowThree : carry p 3 = (p 2 + 1) / 10 := by
+    simpa only [Nat.reduceAdd, lowTwo] using stepTwo.1
+  have highTwoLaw : (p 2 + carry p (L - 3)) / 10 = 0 := by
+    have law := stepTwo.2
+    simpa only [indexTwo, highTwo] using law.symm
+  have emittedTwo := next_column_no_overflow p L 2 fitTwo ha.2.2.2.1 nongrowing
+  have thirdLaw : 10 + 10 * carry p 3 = 2 * p 2 + 1 + carry p (L - 3) := by
+    simpa only [Nat.reduceAdd, indexTwo, third, lowTwo, highTwo,
+      Nat.add_zero] using emittedTwo
+  obtain ⟨sourceThird, lowThreeZero, highThreeOne⟩ :=
+    nongrowing_third_scalar (p 2) (carry p 3) (carry p (L - 3))
+      highThreeBound lowThree highTwoLaw thirdLaw
+  have stepThree := folded_carry_transition p L 3 fitThree ha.2.2.2.1
+  have lowFour : carry p 4 = p 3 / 10 := by
+    simpa only [Nat.reduceAdd, lowThreeZero, Nat.add_zero] using stepThree.1
+  have highThreeLaw : (p 3 + carry p (L - 4)) / 10 = 1 := by
+    have law := stepThree.2
+    simpa only [indexThree, highThreeOne] using law.symm
+  have emittedThree := next_column_no_overflow p L 3 fitThree ha.2.2.2.1 nongrowing
+  have fourthLaw : nextColumns p L 3 + 10 * (carry p 4 + 1) =
+      2 * p 3 + carry p (L - 4) := by
+    simpa only [Nat.reduceAdd, indexThree, lowThreeZero, highThreeOne,
+      Nat.add_zero] using emittedThree
+  obtain ⟨lowFourOne, highFourZero, fourthRows⟩ :=
+    nongrowing_fourth_scalar (p 3) (carry p 4) (carry p (L - 4))
+      (nextColumns p L 3) highFourBound lowFour highThreeLaw fourthLaw fourth
+  exact ⟨sourceThird, lowThreeZero, highThreeOne,
+    lowFourOne, highFourZero, fourthRows⟩
+
+private theorem growing_later_ports
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (hL : 4 ≤ L)
+    (growing : carry p L = 1) (sourceSecond : p 1 = 9)
+    (lowTwo : carry p 2 = 1)
+    (highOne : carry p (L - 1) = 0) (highTwo : carry p (L - 2) = 0)
+    (third : nextColumns p L 2 = 10)
+    (fourth : nextColumns p L 3 = 10 ∨ nextColumns p L 3 = 14) :
+    p 2 = 0 ∧ p 3 = 9 ∧ carry p 3 = 0 ∧ carry p 4 = 0 ∧
+    carry p (L - 3) = 1 ∧ carry p (L - 4) = 1 ∧
+    nextColumns p L 3 = 10 := by
+  have fitTwo : 2 < L := by omega
+  have fitThree : 3 < L := by omega
+  have indexTwo : L - 1 - 2 = L - 3 := by omega
+  have indexThree : L - 1 - 3 = L - 4 := by omega
+  have reflectedTwo : L - 2 + 1 = L - 1 := by omega
+  have reflectedThree : L - 3 + 1 = L - 2 := by omega
+  have sourceFourthBound := ha.2.2.1 3 fitThree
+  have highFourBound := carry_bounded p L ha.2.2.1 (L - 4) (Nat.sub_le L 4)
+  have stepTwo := folded_carry_transition p L 2 fitTwo ha.2.2.2.1
+  have highTwoLaw : (p 2 + carry p (L - 3)) / 10 = 0 := by
+    have law := stepTwo.2
+    simpa only [indexTwo, highTwo] using law.symm
+  have emittedTwo :=
+    next_column_overflow_interior p L 2 (by omega) fitTwo ha.2.2.2.1 growing
+  have thirdLaw : 10 + 10 * carry p 3 = p 2 + 10 := by
+    simpa only [Nat.reduceAdd, Nat.reduceSub, reflectedTwo, third,
+      sourceSecond, lowTwo, highOne, highTwo, Nat.add_zero, Nat.add_assoc]
+      using emittedTwo
+  obtain ⟨sourceThird, lowThreeZero⟩ :=
+    growing_third_scalar (p 2) (carry p 3) (carry p (L - 3))
+      highTwoLaw thirdLaw
+  have stepThree := folded_carry_transition p L 3 fitThree ha.2.2.2.1
+  have lowFour : carry p 4 = p 3 / 10 := by
+    simpa only [Nat.reduceAdd, lowThreeZero, Nat.add_zero] using stepThree.1
+  have highThreeLaw : carry p (L - 3) = (p 3 + carry p (L - 4)) / 10 := by
+    simpa only [indexThree] using stepThree.2
+  have emittedThree :=
+    next_column_overflow_interior p L 3 (by omega) fitThree ha.2.2.2.1 growing
+  have fourthLaw : nextColumns p L 3 + 10 * carry p 4 =
+      p 3 + carry p (L - 3) := by
+    simpa only [Nat.reduceAdd, Nat.reduceSub, reflectedThree,
+      sourceThird, lowThreeZero, highTwo, Nat.add_zero] using emittedThree
+  obtain ⟨targetFourth, sourceFourth, lowFourZero, highThreeOne, highFourOne⟩ :=
+    growing_fourth_scalar (p 3) (carry p 4) (carry p (L - 3))
+      (carry p (L - 4)) (nextColumns p L 3)
+      sourceFourthBound highFourBound lowFour highThreeLaw fourthLaw fourth
+  exact ⟨sourceThird, sourceFourth, lowThreeZero, lowFourZero,
+    highThreeOne, highFourOne, targetFourth⟩
+
+theorem five_four_ten_fourth_ports
+    (p : Nat → Nat) (L : Nat)
+    (ha : Admissible L p) (hL : 4 ≤ L)
+    (cover : FiveSmallIncomingCover p L)
+    (second : nextColumns p L 1 = 4)
+    (third : nextColumns p L 2 = 10)
+    (fourth : nextColumns p L 3 = 10 ∨ nextColumns p L 3 = 14) :
+    FiveFourTenFourthData p L := by
+  have coverKeep := cover
+  obtain ⟨_lowZero, highTwoBound, _head, modes⟩ := coverKeep
+  refine ⟨ha, hL, cover, second, third, fourth, ?_⟩
+  rcases modes with nongrowing | growing
+  · obtain ⟨mode, width, sourceHead, lowOne, highOne, lowTwo, secondRows⟩ :=
+      nongrowing
+    have secondData : p 1 = 12 ∧ carry p (L - 2) = 0 := by
+      rcases secondRows with ten | twelve
+      · omega
+      · exact ⟨twelve.1, by omega⟩
+    obtain ⟨sourceSecond, highTwo⟩ := secondData
+    obtain ⟨sourceThird, lowThree, highThree, lowFour, highFour, fourthRows⟩ :=
+      nongrowing_later_ports p L ha hL mode lowTwo highTwo third fourth
+    exact Or.inl ⟨mode, width, sourceHead, sourceSecond, sourceThird,
+      lowOne, lowTwo, lowThree, lowFour, highOne, highTwo,
+      highThree, highFour, fourthRows⟩
+  · obtain ⟨mode, width, sourceHead, lowOne, secondRows⟩ := growing
+    have secondData : p 1 = 9 ∧ carry p 2 = 1 ∧
+        carry p (L - 1) = 0 ∧ carry p (L - 2) = 0 := by
+      rcases secondRows with zero | nine
+      · omega
+      · exact ⟨nine.1, nine.2.1, by omega, by omega⟩
+    obtain ⟨sourceSecond, lowTwo, highOne, highTwo⟩ := secondData
+    obtain ⟨sourceThird, sourceFourth, lowThree, lowFour, highThree,
+      highFour, targetFourth⟩ :=
+      growing_later_ports p L ha hL mode sourceSecond lowTwo
+        highOne highTwo third fourth
+    exact Or.inr ⟨mode, width, sourceHead, sourceSecond, sourceThird,
+      sourceFourth, lowOne, lowTwo, lowThree, lowFour,
+      highOne, highTwo, highThree, highFour, targetFourth⟩
+
+end Direct196Nongrowth.FiveFourTenFourthPorts
