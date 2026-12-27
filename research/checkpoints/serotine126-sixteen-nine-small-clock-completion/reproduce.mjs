@@ -1,0 +1,17 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(here,n),"utf8");
+const evaluate=n=>new Function("return ("+read(n)+")")();
+const H=evaluate("hash_factory.js")(read("streaming_digests.js"),read("hash_text.js"));
+const samePin=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+const manifest=JSON.parse(read("AUTHOR_INPUTS_MANIFEST.json"));
+const whole=manifest.parts.map(p=>{const s=read(p.path);if(!samePin(H(s),p))throw Error("Input part pin mismatch "+p.path);return s;}).join("");
+if(!samePin(H(whole),manifest.whole))throw Error("Whole input pin mismatch");
+const input=JSON.parse(whole);
+if(read("sources/SixteenNineSmallClockCompleteProfile.lean.txt")!==input.files.candidate_source.content||read("sources/ImportedAudit.lean.txt")!==input.files.candidate_audit.content)throw Error("Actual source/audit differ");
+const result=evaluate("check_source.js")(input,H,evaluate("assemble_source.js"));
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("AUTHOR_CHECKS.json"))))throw Error("Saved static result mismatch");
+if(result.checks_failed!==0)throw Error("Static checks failed");
+process.stdout.write(JSON.stringify({status:"RETURNED_COMPLETE_MODULE_BODY_REPRODUCED",checks_passed:result.checks_passed,checks_failed:result.checks_failed,input_pin:H(whole),source_pin:H(input.files.candidate_source.content),audit_pin:H(input.files.candidate_audit.content),qualification:"Static source and custody reproduction only; no Lean parser/compiler/kernel, scalar census, original payload or native process."})+"\n");
