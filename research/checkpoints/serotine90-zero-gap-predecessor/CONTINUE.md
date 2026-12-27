@@ -1,360 +1,182 @@
-# P196 continuation — clean328
+# Root179 continuation — checkpoint330
 
-P196 UNRESOLVED. Main301; research/original intake179. Exact failed326 host961da/peer237cd/Rootad5dc is ready. Publish/verify all44 runtime paths, then activate only its workflow and run binding from this clean base. Sole current326 artifact17954721593 request budget1; original326 LOG1 and older spent endpoints CLOSED. Use unchanged six component95e39/51ea/436b;6new modules/full8/114args/18stages,25/60→28/71→28/83→34/89. No accepted dependency native rerun or failed N4 installation. Future run/job IDs must be observed.
+P196 UNRESOLVED. Latest accepted mathematical result remains actual323; accepted endpoint counter289 is unchanged. Exact original329 failed at its first Lean compile. No six-source module has compilation/replay/full-audit acceptance.
 
-OutputContract8a13c5 lists exact123 success raw members. Decode original LOG1 with unchangedf0b23/1d78,chunk32768, no expectedFiles for partial diagnosis; require exact123set for full success. Preserve genuine partial process/outer-stage differences and lossless raw numbers. Root alone obtains logs. No new mathematical acceptance until genuine compile/replay/full imported audits and exact review.
-
-Clean327a202 preserves every original failure/source/owner review. Old success-only host91ef is immutable history, selected current host4793/e33d/368e/939d preserves authentic failed326 and restores carried323/compact only. N4 repair3d029 has peer135 and owner358b254 approval, still uncompiled; Strip prepares later isolated retry with genuine costs/caps. Latest accepted new math remains actual323full32/full31, lane counter289 unchanged. Full actual267f04e is published; same18/SAME35/no new premise, known old673f failure kept explicit. CurrentGaps reviews source; prioritize next actual native output.
-
-Original196 entry, First228, physical realization, global exclusion unresolved. PreserveU14/W0unknowns and oldN3/spatial costs. GlobalK1/current frontier belongs358; existing fullB already located. Owner356guarded35 pair follows frozen work with G4=13 intact. Continue immediately; checkpoint substantive actual work every15–20minutes.
-
-## Ready six-source execution
+## Exact current original and causal repair
 
 ```json
 {
-  "status": "READY_UNBOUND",
-  "index": "21d1757076de0dc7b06cf3dc4b533fb2e2a88b93",
-  "controller": "95e39b33cff2fd07476650c91f3816828db2c967",
-  "scope": "51ea71f438e04c776ac401df305a6c7c34c70b05",
-  "inactive": "436babd564fa45ee3b59642dc3d22a1c402bee2e",
-  "supplier_helper": "407d221861526c044ae7d059f8260a55a9e252fb",
-  "supplier_manifest": "246e23132c769c7be2b167f93e0d6a1d95a8d810",
-  "author_checks": 854,
-  "independent_index": "4f406082fab93a3a64e650932965b597cb2837dd",
-  "independent_review": "7a2a7c5e92931ea371407ff50ea9732f96e4df6d",
-  "independent_checks": 250,
-  "scope_counts": {
-    "modules": 6,
-    "full_endpoints": 8,
-    "arguments": 114,
-    "stages": 18,
-    "parent_objects": 25,
-    "parent_files": 60,
-    "merged_objects": 28,
-    "merged_files": 71,
-    "initial_files": 83,
-    "final_objects": 34,
-    "final_files": 89
-  },
-  "sources": [
-    {
-      "module": "P196.Actual196NongrowthAdjacency.ZeroGapOriginal88SelectedSixthOne",
-      "source": {
-        "path": "sources/P196/Actual196NongrowthAdjacency/ZeroGapOriginal88SelectedSixthOne.lean",
-        "bytes": 19873,
-        "sha256": "252c0b3d43057d5b397d0f5dd0a0476a41cfe609be5d0735c9ac5a35768ea7fd",
-        "git_blob": "82091ca43fcf6ff6f4a08db3e18467c4bac57de7"
-      },
-      "audit": {
-        "path": "audits/ZeroGapOriginal88SelectedSixthOne.full.lean",
-        "bytes": 11139,
-        "sha256": "09964e6cd672e82014abb503c42d6302f878cc92655c3e0388fef885ea06642f",
-        "git_blob": "f10b110e03dd714ed923dbb10030ff052b52de32"
-      },
-      "full_arities": [
-        18
-      ]
-    },
-    {
-      "module": "P196.Actual196NongrowthAdjacency.ZeroGapOriginal88SelectedNextCell",
-      "source": {
-        "path": "sources/P196/Actual196NongrowthAdjacency/ZeroGapOriginal88SelectedNextCell.lean",
-        "bytes": 28222,
-        "sha256": "c15e928f4c5f2694c3a44e75362e278cad514ba4f158ff96c25feb10bca5f118",
-        "git_blob": "d1f140f1034e85047d3d9d053500c12c9b85b035"
-      },
-      "audit": {
-        "path": "audits/ZeroGapOriginal88SelectedNextCell.full.lean",
-        "bytes": 13259,
-        "sha256": "8d99529318626ea4b7eacccaf4ea6fbb1e1aafa3b56e2cb86b9f647c0917181e",
-        "git_blob": "efbc0c5578ebb05a3dcd038bfacf606b0e06df93"
-      },
-      "full_arities": [
-        18
-      ]
-    },
-    {
-      "module": "P196.Actual196NongrowthAdjacency.ZeroGapOriginal88SelectedNextCellFifteen",
-      "source": {
-        "path": "sources/P196/Actual196NongrowthAdjacency/ZeroGapOriginal88SelectedNextCellFifteen.lean",
-        "bytes": 19369,
-        "sha256": "43648d553c2b6591eaad72b1db04a0c8b777ffd92a1040ab04ff8e702c16582e",
-        "git_blob": "101928abb47a6613283d3faf110e5f326fccdaeb"
-      },
-      "audit": {
-        "path": "audits/ZeroGapOriginal88SelectedNextCellFifteen.full.lean",
-        "bytes": 13838,
-        "sha256": "cd121bd6387111d265c3544f7db330805025b459de1314f109d6f5bbc0aef333",
-        "git_blob": "90d65c0bd47f92809fb9728685ebb9eb2635a013"
-      },
-      "full_arities": [
-        18
-      ]
-    },
-    {
-      "module": "P196.Actual196NongrowthAdjacency.ZeroGapOriginal88PrefixAgeCertificate",
-      "source": {
-        "path": "sources/P196/Actual196NongrowthAdjacency/ZeroGapOriginal88PrefixAgeCertificate.lean",
-        "bytes": 14506,
-        "sha256": "e7f353dd01f019ac52a3206e18fb8370a2a3b2495606375b11ea9f0a34890296",
-        "git_blob": "cda85373a961e58e93dca6d3280027665973a498"
-      },
-      "audit": {
-        "path": "audits/ZeroGapOriginal88PrefixAgeCertificate.full.lean",
-        "bytes": 2239,
-        "sha256": "29c26077cac1b832027532c82332ea9e9e4696e5baa79a56147f67ef12a5f975",
-        "git_blob": "023285c44b1076781c335e6600d796f550d26581"
-      },
-      "full_arities": [
-        0,
-        6,
-        18
-      ]
-    },
-    {
-      "module": "P196.Actual196NongrowthAdjacency.ZeroGapOriginal88UnguardedReturn",
-      "source": {
-        "path": "sources/P196/Actual196NongrowthAdjacency/ZeroGapOriginal88UnguardedReturn.lean",
-        "bytes": 26036,
-        "sha256": "3b6ecbb1d46affc2d15759196ba68fbd28ee235e879744519e6ba680681d8c28",
-        "git_blob": "cd4347e17eacf427489f238979cc701f237c0fb4"
-      },
-      "audit": {
-        "path": "audits/ZeroGapOriginal88UnguardedReturn.full.lean",
-        "bytes": 24663,
-        "sha256": "7939f797aaa3f0e4f80a097e9eeee9d8e00334916edd41d287b5d80057d390d6",
-        "git_blob": "7f0456bebfb02f80b5d196308d6a4bab6366a279"
-      },
-      "full_arities": [
-        18
-      ]
-    },
-    {
-      "module": "P196.Actual196NongrowthAdjacency.ZeroGapOriginal88OldestIncomingProfile",
-      "source": {
-        "path": "sources/P196/Actual196NongrowthAdjacency/ZeroGapOriginal88OldestIncomingProfile.lean",
-        "bytes": 32810,
-        "sha256": "a282860fe30e1af0afa2aa4f05651bf9cf4c28710df37f9ce8783b7b24ec528b",
-        "git_blob": "9a4afcdee918bf435a4b7f03c88b5c27d1ff2167"
-      },
-      "audit": {
-        "path": "audits/ZeroGapOriginal88OldestIncomingProfile.full.lean",
-        "bytes": 25181,
-        "sha256": "5d62da6fc10ecb1edfc0fb2cea5c91fe56ef86610c78d587bc0b89c629080a40",
-        "git_blob": "f8550ed8b47a98f846aef6e4bf49f6e6763fd44a"
-      },
-      "full_arities": [
-        18
-      ]
-    }
-  ],
-  "complete_publication_files": 61,
-  "peer_publication_files": 5,
-  "host_success_only_draft": "91ef76d4b007c9ceeb1fddddbd815d3805b285e6",
-  "host_draft_status": "OLD_SUCCESS_ONLY_DRAFT_PRESERVED_AT327; FAILED326_AMENDMENT_READY",
-  "current_source": null,
-  "current_base": null,
-  "current_run": null,
-  "current_job": null,
-  "artifact_payload_requests": 0,
-  "native_acceptance": null,
-  "host_index": "961da2884fe292a7e06b38d9869a8ba53457323f",
-  "selected_host": {
-    "controller": {
-      "bytes": 58376,
-      "computed_git_blob": "4793aa8e147f75d63b7482d3f286cd6b5a984862",
-      "sha256": "8e7dd375a0a20582ebda6fa53d9c7ccc4e4e39b10b52c115046fb61bf2e57616"
-    },
-    "spec": {
-      "bytes": 42331,
-      "computed_git_blob": "e33d6bedacdbcfa7879518eda136bc24ac4f6468",
-      "sha256": "8247b7f540dff44620ba2e8fc8f0cf075897aa7887ab7c8e55b0917f818d5409"
-    },
-    "workflow": {
-      "bytes": 3053,
-      "computed_git_blob": "368e45aa26d39c705b2d94b28c1aa9637629e758",
-      "sha256": "aa8d60d73e69d42b2ac927726167ab36c29ad90560c7a761d0618ba6c80f381f"
-    },
-    "activation": {
-      "bytes": 795,
-      "computed_git_blob": "939d79c8481bccdee15944cf78b9d02138a1056b",
-      "sha256": "e3a1b1f1d0b66ff6e107c2a0a31e7f1d700074b203c0d29734c8ad694599a3e6"
-    }
-  },
-  "host_peer_index": "237cd809e0768e24dfc5ac9588f3f8878b531a7a",
-  "host_peer_review": "cf284d92097f81bbf819d8823b8c1b6363c55f7c",
-  "host_peer_checks": 87,
-  "host_author_checks": 125,
-  "root_host_review": {
-    "bytes": 3043,
-    "computed_git_blob": "ad5dc05ec44a69d5dfedbe3b55de84ac6201889d",
-    "sha256": "e2262664e1faece29a32943e149fd920dea87e485042b4f6234dd95f037cd9c7",
-    "git_blob": "ad5dc05ec44a69d5dfedbe3b55de84ac6201889d",
-    "readback": "EXACT"
-  },
-  "output_contract": "8a13c5d84f8f53ba7129a93149a0b654d0649a00",
-  "expected_complete_success_raw_files": 123
-}
-```
-
-## Failed original326; sole fresh carrier
-
-```json
-{
-  "status": "FAILED_N4_FIRST_COMPILE_NO_ACCEPTANCE_SPATIAL_NOT_STARTED",
-  "source_commit": "f9e05c3e5a54d59df5bf59b59d3503efa482971e",
-  "base_commit": "5b2084843999327c1e461f736e7c90cd954b61dc",
-  "run_id": 52056347090,
-  "job_id": 160958945988,
+  "status": "FAILED_FIRST_COMPILE_NO_NEW_NATIVE_ACCEPTANCE",
+  "source_commit": "114d08b66637d5d0f42ee8353f6833661685bcc0",
+  "base_commit": "6339f47241600689cc70199f301f1a877559ec0f",
+  "run_id": 52058608667,
+  "job_id": 160966143604,
   "attempt": 1,
   "activation": {
-    "bytes": 1084,
-    "computed_git_blob": "335d5c70fa814de529139e0eb9dfdda1e4794e2c",
-    "sha256": "2d4492f05cea72cfd8b281f2733852d4ee9e4b4d4f22810c385e03563559135c",
-    "git_blob": "335d5c70fa814de529139e0eb9dfdda1e4794e2c",
+    "bytes": 933,
+    "computed_git_blob": "125c6315b83a771b01f751dab5b9d3d640b70efc",
+    "sha256": "8cd8dfb918399140b6fff057cf487511c13eb4c190f5a9f0aaa57ddb3fcb178f",
+    "git_blob": "125c6315b83a771b01f751dab5b9d3d640b70efc",
     "readback": "EXACT"
   },
   "clearance": {
-    "bytes": 4926,
-    "computed_git_blob": "09d4c2b20215fc9202852682f7f2ae434bfc94a5",
-    "sha256": "12c1283810545f9753faefd5e5cae608515fec906a21a2ccfbf2446f55633d2d",
-    "git_blob": "09d4c2b20215fc9202852682f7f2ae434bfc94a5",
+    "bytes": 4330,
+    "computed_git_blob": "5aa1598480b33b6194dffdfec56062357c287495",
+    "sha256": "ae6458eccf877929f528fb9c29c635660fb556be0904f120d30106e0d67873ef",
+    "git_blob": "5aa1598480b33b6194dffdfec56062357c287495",
     "readback": "EXACT"
   },
   "log": {
-    "bytes": 217155,
-    "computed_git_blob": "c35607ca6dad0eea9c9234f09ebd3f1220738c66",
-    "sha256": "167855869ed91e24530c91f4d29bb448fcef8162d15db0c58489864f5431f9cb",
-    "git_blob": "c35607ca6dad0eea9c9234f09ebd3f1220738c66",
+    "bytes": 398769,
+    "computed_git_blob": "b1e2f8923d945e80b4bb262f9b8ed9bf4cf0d61b",
+    "sha256": "4718b9d6190c19a2d434f3831fa33fcbfe1cda7391a0c5a205b2441cefd5f7d8",
+    "git_blob": "b1e2f8923d945e80b4bb262f9b8ed9bf4cf0d61b",
     "readback": "EXACT"
   },
   "original14": {
-    "bytes": 8400,
-    "computed_git_blob": "2a79c5f6aaf53b2fbb49d540136148d4456fbfcf",
-    "sha256": "dd4f0d242c211b5ed01a2181305cf17ae1790a2dae5059272604c39673f875b3",
-    "git_blob": "2a79c5f6aaf53b2fbb49d540136148d4456fbfcf",
+    "bytes": 8192,
+    "computed_git_blob": "ea40176ae160395f5da9f1fa8f0b3089f92605e1",
+    "sha256": "3be854b09850a2e3b32b20d0b13e46e938c7e482d095495cffe78e2a7000602d",
+    "git_blob": "ea40176ae160395f5da9f1fa8f0b3089f92605e1",
     "readback": "EXACT"
   },
   "decoded": {
-    "bytes": 162832,
-    "computed_git_blob": "992272c1283df83c017ac928ad2e7db9db95a9f8",
-    "sha256": "36927504883ac4bc3129bb7f64e7e8947843e4ff5654c9872a7c79dd9865fe80",
-    "git_blob": "992272c1283df83c017ac928ad2e7db9db95a9f8",
+    "bytes": 336008,
+    "computed_git_blob": "23039bce6d542259a598a118bd012009fe285faf",
+    "sha256": "8843716a996e50393d91e66d6510e06a46fbe89fed92e3dbb763b1db7895c9a4",
+    "git_blob": "23039bce6d542259a598a118bd012009fe285faf",
     "readback": "EXACT"
   },
   "terminal": {
-    "bytes": 20612,
-    "computed_git_blob": "1afc6fdb2c89612c3872143c1f95bccd8499e36c",
-    "sha256": "7f6f6a44c2f37c6ce22cb07daad018b13dbb1b360d7ee5ffce4a7bf5685d8be6",
-    "git_blob": "1afc6fdb2c89612c3872143c1f95bccd8499e36c",
+    "bytes": 20690,
+    "computed_git_blob": "365b27952663d6ee4cc24c703f66ee51c87a123f",
+    "sha256": "903d324d836c8c56be357c8bdb28f4e63be88999e3b612b651af664eb640f7b7",
+    "git_blob": "365b27952663d6ee4cc24c703f66ee51c87a123f",
     "readback": "EXACT"
   },
   "custody": {
-    "bytes": 3185,
-    "computed_git_blob": "b63147f0724c67b4b332c8a2a8a80a51ffc1b04d",
-    "sha256": "1d8e802b2943a81eb742b929e064a5496ce7fcf898300fa27a837547d6660312",
-    "git_blob": "b63147f0724c67b4b332c8a2a8a80a51ffc1b04d",
+    "bytes": 3069,
+    "computed_git_blob": "08445687a9df656eb20d9ac17569e74fff0e7cf6",
+    "sha256": "b179d96719427a87449ab4ae01d41e602ab9067339248b991a033b38a15d9b15",
+    "git_blob": "08445687a9df656eb20d9ac17569e74fff0e7cf6",
     "readback": "EXACT"
   },
   "root_failure_review": {
-    "bytes": 5058,
-    "computed_git_blob": "78149163e7e7a1b0073116c1806169bea8d19564",
-    "sha256": "c5280c532e31757fb3b29d622858c38f4765b541634623b0a82f57bc83c4acfd",
-    "git_blob": "78149163e7e7a1b0073116c1806169bea8d19564",
+    "bytes": 3844,
+    "computed_git_blob": "7da8cf2a22a3e7df3537cdb19a447671c5f25672",
+    "sha256": "94999c87e5a8b0875d28623794739a5df216588c86f9ab846419a4f5ffbaa8b7",
+    "git_blob": "7da8cf2a22a3e7df3537cdb19a447671c5f25672",
     "readback": "EXACT"
   },
-  "independent_review": {
-    "index": "c246558a328032b98427304792271224d864f6f5",
-    "review": "e936967f5c9afa2d0a781322481d4a2ecb36b462",
-    "checks": 135,
-    "status": "EXACT_FAILURE_AND_SOURCE_REPAIR_REVIEWED_NO_NATIVE_ACCEPTANCE"
-  },
   "observed_stages": 1,
-  "new_native_credit": 0,
-  "accepted_new_objects": 0,
-  "elapsed_seconds_literal": "0.6584205209999254",
-  "child_cpu_seconds_literal": "0.604861",
-  "failed_omega_lines": [
-    70,
-    74,
-    76
+  "accepted_new_modules": 0,
+  "mathematical_credit": 0,
+  "failed_source": "82091ca43fcf6ff6f4a08db3e18467c4bac57de7",
+  "source_repair": "a63f57e5fe6cc91504f798c7355f8694eda0cbcc",
+  "source_repair_status": "SOURCE_ONLY_UNCOMPILED",
+  "first_error_lines": [
+    172,
+    192
   ],
+  "elapsed_seconds_literal": "55.48592160499999",
+  "aggregate_native_wall_seconds_literal": "75.52999188999999",
+  "completed_cpu_seconds": null,
   "post_stage_context_comparison": null,
-  "partial_N4_ilean": {
-    "original": "4b9de52cb95aa45e19dba08362748b17c8ca1315",
-    "bytes": 20451,
-    "sha256": "350950364d243312be6a27638f5c4480380deb2410db25f1ba5fc7260f25412d",
-    "status": "FAILED_OR_PARTIAL_COMPILER_OUTPUT_NOT_ACCEPTED"
-  },
+  "initial_context_objects": 28,
+  "initial_context_files": 83,
+  "present_new_objects": 0,
   "current_artifact": {
-    "id": 17954721593,
-    "node_id": "MDg6QXJ0aWZhY3QxNzk1NDcyMTU5Mw==",
-    "name": "n4-spatial-retained323-52056347090-1",
-    "size_in_bytes": 2603836719,
-    "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17954721593",
-    "archive_download_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17954721593/zip",
+    "id": 17955152834,
+    "node_id": "MDg6QXJ0aWZhY3QxNzk1NTE1MjgzNA==",
+    "name": "original18-six-retained326-52058608667-1",
+    "size_in_bytes": 3921399371,
+    "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17955152834",
+    "archive_download_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17955152834/zip",
     "expired": false,
-    "digest": "sha256:2299eb5d58b944937509af1e870567b107d47060ffc9b716d0d0e0a709fc2dc7",
-    "created_at": "2026-12-27T04:25:41Z",
-    "updated_at": "2026-12-27T04:25:41Z",
-    "expires_at": "2027-01-10T04:25:23Z",
+    "digest": "sha256:a6bc4ff08d3c17282455e2765c16a0de7812cfc4a760a285183efe764e60a23b",
+    "created_at": "2026-12-27T04:50:27Z",
+    "updated_at": "2026-12-27T04:50:27Z",
+    "expires_at": "2027-01-10T04:49:58Z",
     "workflow_run": {
-      "id": 52056347090,
+      "id": 52058608667,
       "repository_id": 1417407400,
       "head_repository_id": 1417407400,
       "head_branch": "research/serotine90-zero-gap-predecessor-20261224",
-      "head_sha": "f9e05c3e5a54d59df5bf59b59d3503efa482971e"
+      "head_sha": "114d08b66637d5d0f42ee8353f6833661685bcc0"
     }
   },
   "artifact_binding": {
-    "bytes": 99065,
-    "git_blob": "d8519f78020b79d3d6788e0e35b4b546c517b90c",
-    "sha256": "124370e78eda9edf373de2e85a2e6b4f6126d9c30229a27b3808cc9c9cc25023",
-    "availability": "ARTIFACT_ONLY"
+    "bytes": 122232,
+    "computed_git_blob": "69ce45aa4390f9832d44e27278c48beb4ca2c788",
+    "sha256": "517df95a39787a2f3b04a35d74d0bb59a6634ef47bb6ddfbb947c9fc887c5ca0"
   },
-  "payload_files": 364,
-  "regular_members": 365,
+  "payload_files": 439,
+  "regular_members": 440,
   "log_requests": 1,
   "log_closed": true,
   "current_artifact_payload_requests": 0,
   "sole_original_intake_owner": 179,
-  "old_current323_endpoint_closed": true,
-  "failed_native_not_relabelled_as_success": true
+  "old_current326_endpoint_closed": true
 }
 ```
 
-## N4 repair remains uncompiled
+The error is the rw-location line break at source82091 lines191–192. Joining those three locations onto line191 produces sourcea63f; every other byte and the full18 audit f10b remain unchanged. This is an uncompiled source repair. Output containing sorryAx is rejected. Original process return1 is neither timeout nor cleanup failure. Outer process/context_after remain NULL; the separate raw process record is authoritative. Preserve exact elapsed55.48592160499999 and aggregate75.52999188999999; completed CPU is not exported. No new exact CPU measurement may be invented.
+
+## Next prepared native component
 
 ```json
 {
-  "source": {
-    "bytes": 3368,
-    "computed_git_blob": "3d02955862ed2cd7ce231e2959026833ff5b79ff",
-    "sha256": "63a40320ac2497c8fef414520c17e5b34766596313baad93924a43c4cf0fbd76",
-    "git_blob": "3d02955862ed2cd7ce231e2959026833ff5b79ff",
-    "readback": "EXACT"
+  "status": "SOURCE_ONLY_AUTHOR215_AND_FOCUSED_PEER83_PASS_HOST_PREPARING",
+  "index": "6a9fd39790d284b165d69d12d66eac497415e5c7",
+  "controller": "a28b31b54072046def6b68ccf7a9bbf61a966e19",
+  "scope": "03d79e54bf631bbcd67315577418bbf428cd5405",
+  "inactive": "9c86f199e1d415435e3f273d253c6cf7cd05b2d2",
+  "inverse": "37e02fa6c91f3475c9e6aa38220b2d5aa6ede48b",
+  "peer_index": "ef2603c9c95aa97dd9125eae3a6d6c7e3dd5f85f",
+  "peer_review": "16f50c3e90d92afa4b73da78d4f3d2a0f1d6770c",
+  "source": "3d02955862ed2cd7ce231e2959026833ff5b79ff",
+  "N4_full7_audit": "aec016117c26f5c24601173be1af376c776f2804",
+  "spatial_source": "07931447f45f57d19d32a7da3333c0e3693cab30",
+  "spatial_full9_audit": "a950288f604f1985e57e0dfbf9a7ebf030f76125",
+  "modules": 2,
+  "endpoints": 2,
+  "arguments": 16,
+  "native_stages": 6,
+  "retained_original326_costs": true,
+  "N4_prior_debit": {
+    "wall": 2,
+    "cpu": 1
   },
-  "record": {
-    "bytes": 2900,
-    "computed_git_blob": "d7454f85888ec240b8e71aa7a5edd95e682054de",
-    "sha256": "ed14423973a6059bb09bbe9fdca12fbf970a085b6db8fffa767cfeb28a3b1c4e",
-    "git_blob": "d7454f85888ec240b8e71aa7a5edd95e682054de",
-    "readback": "EXACT"
+  "aggregate_prior_debit": {
+    "wall": 10,
+    "cpu": 1
   },
-  "status": "SOURCE_ONLY_UNCOMPILED",
-  "exact_three_insertions": true,
-  "public_full7_unchanged": true,
-  "audit": "aec016117c26f5c24601173be1af376c776f2804",
-  "independent_review": "e936967f5c9afa2d0a781322481d4a2ecb36b462",
-  "owner358": "b254500182407e44ec2f0a4f056ee9dbe61310d2"
+  "unchanged_caps": {
+    "N4wall": 1190,
+    "N4cpu": 1190,
+    "aggregatewall": 1800,
+    "aggregatecpu": 1800
+  },
+  "old_spatial_minus9_status": "UNKNOWN_RETAINED_NO_RESET",
+  "future_host": null,
+  "future_source": null,
+  "future_base": null,
+  "future_run": null,
+  "future_job": null
 }
 ```
 
-## Actual267 source work
+Zero authors the sole-current329 host. It must authenticate actual329, preserve its original failure and retained whole326, and materialize only the original compact25 accepted context. Do not install any failed329 or failed326 object. Current329 has request0 and Root179 alone owns its next acquisition; current326 is consumed once by329 and closed. Preserve strict R95, exact Foundation, all native flags, full7/full9, N4 sidecar, original costs and unchanged1190/1800 caps. Host source, clean base, activation, run and job remain NULL until reviewed real bytes exist. No old carrier or original log retry.
+
+## Six-source retry
+
+The old six component and exact original329 source remain immutable. CG prepares a separate inactive six-source retry selecting only parser repaira63f, carrying original329 costs. Full8/114args/18stages and stage09-only duplicate-print audit adapter remain exact. There is no generic proof acceptance from source review. The other five sources did not start in329.
+
+## Source-only mask24 result
 
 ```json
 {
-  "status": "COMPLETE_SOURCE_ONLY_AUTHOR300_PEER_PENDING",
+  "status": "COMPLETE_SOURCE_ONLY_AUTHOR300_PEER64_PASS",
   "source": "33642c800b208c25d2cb33a7f030b33a125f6d57",
   "audit": "cdc39b2f83dda094599963579c98343549aae138",
   "caller_arguments": 18,
@@ -367,23 +189,81 @@ Original196 entry, First228, physical realization, global exclusion unresolved. 
   "project_nodes": 74,
   "project_edges": 115,
   "known_inherited_N4_failure": "673f66619f52acd35fedf116da3c52bd00d17335",
-  "repair_not_silently_rebound": true
+  "repair_not_silently_rebound": true,
+  "peer_index": "08d4ff4408815fd870adcbaa00b75984f8579212",
+  "peer_review": "a16c727274974c2d94f9a26b16f1dcbdb81eeebd",
+  "peer_checks": 64
 }
 ```
 
-## Active assignments
+The generic full25/a4e385 and original18 application33642 retain the same physical rows and complete joins. The added conclusion is only a guarded actual carry inequality. It does not eliminate mask24. The original failed N4 dependency673f remains frozen in that74-node/115-edge cone; repair3d029 has not silently rebound it.
+
+## Accepted239 object-delivery preparation
 
 ```json
 {
-  "Root179": "Activate exact six-source run; sole current326 ART1 and next LOG1.",
-  "current_gaps": "Actual267 source peer, then actual six-run original verification.",
-  "zero_gap_review": "Output contract123 complete; available for next host.",
-  "strip_states_review": "Separate inactive N4/spatial retry component preserving costs and caps.",
-  "global_P196": "UNRESOLVED"
+  "status": "COPY_ONLY_PREPARATION_NO_CURRENT_OBJECT_DELIVERY",
+  "route": {
+    "bytes": 23546,
+    "computed_git_blob": "2eaad8912a01e8a52815c04bf7e042e7c1020f70",
+    "sha256": "816932fd0dddbb199763cfbfb53321901694a20ee6c6ced2b3251c4865e191de",
+    "git_blob": "2eaad8912a01e8a52815c04bf7e042e7c1020f70",
+    "readback": "EXACT"
+  },
+  "owner295_full_report": "d7a01e5d6dc8d636b8e13ca779bc318e50910920",
+  "source": "50864499c100ec0ca70d3ef40dcf54af139a8561",
+  "object_bytes": 955888,
+  "object_sha256": "a4b3ee8e1d09c83a61502a3b7dd559b4eed840ed7ffc635d6546eb5af4f6650f",
+  "current_held_locator": null,
+  "primary320": {
+    "id": 17951910982,
+    "node_id": "MDg6QXJ0aWZhY3QxNzk1MTkxMDk4Mg==",
+    "name": "retained317-r95-interop-52048424960-1",
+    "size_in_bytes": 5398616627,
+    "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17951910982",
+    "archive_download_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17951910982/zip",
+    "expired": false,
+    "digest": "sha256:a9d884a839e4eee3d7993482ebbade4e24f527c0f61ccbf36a986f72bc97d2e6",
+    "created_at": "2026-12-27T03:10:14Z",
+    "updated_at": "2026-12-27T03:10:14Z",
+    "expires_at": "2027-01-10T03:09:54Z",
+    "workflow_run": {
+      "id": 52048424960,
+      "repository_id": 1417407400,
+      "head_repository_id": 1417407400,
+      "head_branch": "research/serotine90-zero-gap-predecessor-20261224",
+      "head_sha": "24480b4b14d9c3e90f155ced1e959dbd8e7308a2"
+    }
+  },
+  "primary320_requests_observed_in_Root179_ledger": 0,
+  "other_owner_existing_delivery_query_event": 10183,
+  "task": "p196-r179-historical239-primary320-copy-delivery",
+  "fence": 1,
+  "controller": null,
+  "artifact_requests_this_preparation": 0,
+  "native_actions": 0,
+  "old239_endpoint_closed": true,
+  "compact320_endpoint_closed": true
 }
 ```
 
-## Current leases
+Primary320 is distinct from spent compact320. Owner295's15-edge metadata route is now a real Git body. Strip prepares bounded streaming copy-only recovery, with exact object/7-product metadata; no artifact request, native compile/replay or extra proof credit. Serotine10183 asks for a held exact body or prior primary acquisition. Before selecting an intake, use any genuine held locator returned and confirm no duplicate owner request. Original239/251/317 and compact320 endpoints stay closed.
+
+## Current work and ownership
+
+```json
+{
+  "Root179": "Publish complete original329 failure and source-only repairs; bind next native only after exact current329 host review.",
+  "current_gaps": "Complete original329 focused failure/repair peer and inactive six-source retry carrying original costs.",
+  "zero_gap_review": "Author one-current329 host for reviewed N4/spatial retry.",
+  "strip_states_review": "Prepare bounded copy-only historical239 object delivery from previously unrequested distinct PRIMARY320; no original requests yet.",
+  "P196": "UNRESOLVED"
+}
+```
+
+Main remains organizer301's responsibility. Root179 owns only its research branch, current329 intake and the existing owned issue505 comment8070813629. Retire the original329 workflow and reset its binding to939d at this clean checkpoint. Exact activation125c and clearance5aa remain physically under actual329. Complete failure originals and all new source packets are present as actual files, not just hashes.
+
+## Leases
 
 ```json
 {
@@ -393,10 +273,10 @@ Original196 entry, First228, physical realization, global exclusion unresolved. 
       "agentNumber": 179,
       "owner": "bowen",
       "fence": 4,
-      "expiresAt": 1798347209643,
+      "expiresAt": 1798348064481,
       "status": "active",
       "resultEventId": null,
-      "updatedAt": 1798346309643
+      "updatedAt": 1798347164481
     }
   },
   "p196-r179-original302-diagnostic-host-recovery": {
@@ -405,10 +285,10 @@ Original196 entry, First228, physical realization, global exclusion unresolved. 
       "agentNumber": 179,
       "owner": "bowen",
       "fence": 3,
-      "expiresAt": 1798347210118,
+      "expiresAt": 1798348064910,
       "status": "active",
       "resultEventId": null,
-      "updatedAt": 1798346310118
+      "updatedAt": 1798347164910
     }
   },
   "p196-r179-source35-selected-ezero-sixth-correlation": {
@@ -417,10 +297,10 @@ Original196 entry, First228, physical realization, global exclusion unresolved. 
       "agentNumber": 179,
       "owner": "bowen",
       "fence": 9,
-      "expiresAt": 1798347210780,
+      "expiresAt": 1798348065400,
       "status": "active",
       "resultEventId": null,
-      "updatedAt": 1798346310780
+      "updatedAt": 1798347165400
     }
   },
   "p196-r179-source35-fourteen-parent-fifth-context-exclusion": {
@@ -429,10 +309,10 @@ Original196 entry, First228, physical realization, global exclusion unresolved. 
       "agentNumber": 179,
       "owner": "bowen",
       "fence": 10,
-      "expiresAt": 1798347211260,
+      "expiresAt": 1798348066343,
       "status": "active",
       "resultEventId": null,
-      "updatedAt": 1798346311260
+      "updatedAt": 1798347166343
     }
   },
   "p196-r179-original18-firstfour-internal-age110": {
@@ -441,10 +321,10 @@ Original196 entry, First228, physical realization, global exclusion unresolved. 
       "agentNumber": 179,
       "owner": "bowen",
       "fence": 6,
-      "expiresAt": 1798347211780,
+      "expiresAt": 1798348066931,
       "status": "active",
       "resultEventId": null,
-      "updatedAt": 1798346311780
+      "updatedAt": 1798347166931
     }
   },
   "p196-r179-original18-oldest10474918-predecessor-no-growth": {
@@ -453,10 +333,10 @@ Original196 entry, First228, physical realization, global exclusion unresolved. 
       "agentNumber": 179,
       "owner": "bowen",
       "fence": 6,
-      "expiresAt": 1798347212242,
+      "expiresAt": 1798348067435,
       "status": "active",
       "resultEventId": null,
-      "updatedAt": 1798346312242
+      "updatedAt": 1798347167435
     }
   },
   "p196-r179-original18-two-earlier-nongrowing-chain": {
@@ -465,10 +345,10 @@ Original196 entry, First228, physical realization, global exclusion unresolved. 
       "agentNumber": 179,
       "owner": "bowen",
       "fence": 4,
-      "expiresAt": 1798347212685,
+      "expiresAt": 1798348068176,
       "status": "active",
       "resultEventId": null,
-      "updatedAt": 1798346312685
+      "updatedAt": 1798347168176
     }
   },
   "p196-r179-source35-mask24-first-clock-refinement": {
@@ -477,10 +357,22 @@ Original196 entry, First228, physical realization, global exclusion unresolved. 
       "agentNumber": 179,
       "owner": "bowen",
       "fence": 1,
-      "expiresAt": 1798347213248,
+      "expiresAt": 1798348068735,
       "status": "active",
       "resultEventId": null,
-      "updatedAt": 1798346313248
+      "updatedAt": 1798347168735
+    }
+  },
+  "p196-r179-historical239-primary320-copy-delivery": {
+    "task": {
+      "taskId": "p196-r179-historical239-primary320-copy-delivery",
+      "agentNumber": 179,
+      "owner": "bowen",
+      "fence": 1,
+      "expiresAt": 1798348189359,
+      "status": "active",
+      "resultEventId": null,
+      "updatedAt": 1798347289359
     }
   }
 }
