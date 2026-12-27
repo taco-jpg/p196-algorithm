@@ -1,0 +1,9 @@
+# Fourteen fifth-column SAME-history support
+
+This source retains the entire Q14-pruning endpoint and its original17-binder/14-premise telescope with five conclusion implications. The new U10=14 implication excludes Q14=11 and13. In the exceptional U14=3 branch it establishes Q14 in{14,15,16,18}, U15>=9, and the exact zero-reflected-U-cut consequence recorded in CURRENT_ENDPOINT_CONTRACT.json.
+
+The incoming proof reuses the SAME actual A/P witnesses and extends the existing P13 alternative through the actual U14/U15 growing emissions. The physical lift uses the actual U/T/R rows at the original width L. No independently chosen cut witnesses are introduced. Sixteen private spans are byte-exact copies; two bounded incoming adaptations have complete forward/inverse groups. The public telescope and entire preceding conclusion are preserved literally; the imported audit expands every retained support predicate.
+
+The current closure has51 accepted inputs,2 genuinely source-reviewed but native-pending dependencies, and1 new target:54 nodes/90 project edges/5 Std edges. Original provider records, modes, nulls and accepted authority remain exact. Third is resolved by the separately copied genuine Root admission d2bba2f5; Fourth and Pruning native/object slots remain null. The early source freeze's accurate50+3 labels remain unchanged. The original Pruning freeze-time Fourth-review null is retained as history, with its later genuine review joined separately.
+
+SOURCE_SCOPE.json is the unchanged early milestone. CURRENT_SOURCE_STATUS.json and the final manifests describe the completed packet. AUTHOR_DATA_CHECKER.js checks exact text, identities, type preservation, graph, API headers and inverses only; it never elaborates Lean or reevaluates a finite domain. The new source is uncompiled and has no native acceptance, trace or replay key. Root owns future execution and original intake.

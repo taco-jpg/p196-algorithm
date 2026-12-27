@@ -1,0 +1,17 @@
+function verifyTwentiethReviewSchema(reviewFiles,sourceFiles,H){
+ const c=[],ok=(id,x)=>c.push({id,passed:!!x}),eq=(id,a,b)=>ok(id,H.canon(a)===H.canon(b)),r=JSON.parse(reviewFiles["INDEPENDENT_SOURCE_REVIEW.json"]),t=JSON.parse(sourceFiles["PUBLIC_TYPES.json"]),s=JSON.parse(sourceFiles["SOURCE_SCOPE.json"]),d=JSON.parse(reviewFiles["INDEPENDENT_DATA_CHECKS.json"]);
+ eq("schema1",r.schema,1);eq("status",r.status,"PASS_UNCOMPILED");eq("candidate",r.candidate.commit,"f1300886f27fab2d29a6f47121249655cf0d967f");eq("candidate_alias",r.candidate_commit,r.candidate.commit);
+ eq("source",r.source,s.source);eq("audit",r.audit,s.audit);eq("module",r.module,t.module);eq("endpoint",r.endpoint,t.endpoint);eq("exact_scope",r.exact_source_scope,{new_modules:1,endpoints:1});
+ eq("full_original_counts",[r.original_binders,r.original_premises,r.conclusion_implications,r.additional_public_premises],[17,14,5,0]);eq("scope",r.scope,{accepted_inputs:58,pending_inputs:2,new_modules:1,endpoints:1,total_nodes:61,project_edges:98,standard_edges:5});
+ for(const k of ["public_telescope","complete_source_type","complete_literal_audit_type"])eq("complete_"+k,r[k],t[k]);
+ eq("source_type_alias",r.full_type,r.complete_source_type);eq("literal_type_alias",r.full_literal_type,r.complete_literal_audit_type);ok("initial_LF",r.complete_source_type.startsWith("\n")&&r.complete_literal_audit_type.startsWith("\n"));
+ ok("entire_prior_conclusion",r.whole_prior_conclusion_preserved===true);eq("no_extra_premises",r.new_public_premises,[]);
+ eq("independent_DATA_count",d.check_count,2113);eq("independent_DATA_failed",d.failed_count,0);eq("main_DATA_count",r.static_verification.check_count,d.check_count);
+ for(const k of ["checker","report","input_recipe","bindings","evidence","author_report","author_reproduction"]){const b=r.static_verification[k];eq("bound_"+k,H.fingerprint(reviewFiles[b.file]),{bytes:b.bytes,sha256:b.sha256,git_blob_sha1:b.git_blob_sha1,mode:b.mode});}
+ eq("mathematical_reading",H.fingerprint(reviewFiles[r.mathematical_review.details.file]),((b)=>({bytes:b.bytes,sha256:b.sha256,git_blob_sha1:b.git_blob_sha1,mode:b.mode}))(r.mathematical_review.details));
+ eq("author1889",[r.static_verification.author_records_reproduced,r.static_verification.whole_author_report_equal],[1889,true]);eq("coverage",[r.body_coverage.current_files,r.body_coverage.whole_text_paths,r.body_coverage.other_graft_git_identity_and_prior_custody_reuses],[194,71,123]);
+ eq("independent_author_roles",[r.independence.reviewer,r.independence.current_source_author,r.independence.current_source_authored_by_reviewer],["Uniform","Cap",false]);
+ eq("pending_dependencies",r.current_source_context.pending_dependencies.length,2);ok("no_native_claim",r.native_acceptance===null&&r.compiled===false&&r.new_object===null&&r.control_approval===null);ok("no_candidate_change",r.candidate_correction_requested===false&&r.current_findings.length===0);
+ for(const k of ["Lean","kernel_replay","imported_audit","model","arithmetic_enumeration","controller","project_helper","AST","original_endpoint_requests","provider_fetches","ref_updates"])eq("execution_zero_"+k,r.execution[k],0);
+ const failed=c.filter(x=>!x.passed);return{schema:1,status:failed.length?"FAIL":"PASS_CURRENT_SOURCE_REVIEW_SCHEMA",check_count:c.length,failed_count:failed.length,checks:c,failed};
+}
