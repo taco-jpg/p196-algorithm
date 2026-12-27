@@ -1,11 +1,17 @@
-# Resume CP212
+# Continue CP213 research
 
-Read CURRENT_STATE.json and ARTIFACT_ALIASES.json in this directory. Actual sources, inverse records, complete input/cache parts, original outcomes and reviews are Git tree leaves; aliases point to already retained identical artifacts. Parent:fca59a5cd77643b0c5a52ec998372097e632152a.
+P196, ordinary196, W20cap 和 originalN12 remain UNDECIDED.
 
-Continue the exact224-root36→45 query after Frontier closes the current driver818bc review. Root has recovered all33 input/cache parts and verified the exact224 roots/781 original context incidences. Bind boundary817ac and driver818bc in a remotely retained RELEASED_ONCE record, then invoke the frozen RUN_ONCE exactly once. The driver publishes a consumed record first and retains every complete/partial/late result. Unknown or consumed outcomes forbid replay. Preserve the actual output and create the finite Lean Certificate; no evaluator result replaces kernel proofs.
+The224-root phase36→45 original is permanently COMPLETE/CONSUMED. Reassemble its25 exact chunks through transport1e73e1de; execution9b0d53a3/consumed87c9cf9b retain the final outcome. Never repeat that original. The264 terminal rows partition177matched/87remaining.
 
-Runtime alone continues authentication of Small11 original52132614268. Three subjects reported PASS, one Data source failed and seven descendants were blocked. Do not request original log/artifact endpoints in another lane. Seven one-line namespace repairs are retained at75713572; independent review and repaired native verification remain pending. Reuse successful originals. Prioritize the compact dependency chain needed by the12-head/phase36 result; keep the full18 repaired8-subject queue separate.
+Current Lean reduction sources: Partitionee938fb4; Reduced54e28ed3. Namespace repairf60cf14e preserves17a115 和 changes only the open list, leaving all15 declaration/proof texts exact. ProviderUnioneb18c452 has Root500 source review83a5fac3. The12-source certificate HANDOFFa7baeee0 /INDEXe7ef6dbc /SOURCE_INDEX799a2b08 and these two sources await Semantic's independent peer 和 native verification.
 
-Semantic maps phase45 arbitrary-entry exclusions, including existing caps_rows45_excluded; Frontier completes query review. All new phase36 mathematical source claims remain native pending. Continue immediately after publishing this checkpoint. P196 remains UNDECIDED.
+The new87 query remains NOT_INVOKED. HANDOFF6f6c0175 /INDEXae9204dd /PROGRAMe3331ed1 /INPUTf556bed9 /DRIVER8603699e /BOUNDARY2d75e854 are retained. Its metadata references old17a115 and needs the explicit namespace-only amendment to54e28. Frontier owns independent preparation review; Root owns release/invocation. Fixed45s/128MiB include complete finalization. Preserve partial/late/exceptional results as unadopted; no unchanged retry.
 
-Tool recovery: aborted before dispatch means no operation occurred. Output truncation means code executed; inspect saved state instead of repeating mutations/evaluators. Host remains unavailable; do not reprobe without new evidence. Git project storage exception applies; no duplicate Library archive is required.
+Head13 original controller3502 and inert stageed9f are held by measured scope obstruction8e22bea8. Prior485 reviewf326457a remains a static comparison record, not caller compatibility acceptance. Runtime repairs the57→historical55 authentication boundary without weakening full57 original accounting/raw checks. Frontier owns fixed37 fixture preparation. Root reviews the corrected concrete final candidate before release. No native activation is authorized by this checkpoint.
+
+Small11 sole original is authenticated3PASS/1FAIL/7UNSTARTED; custody68eec7f0 preserves the successful originals. Raw identity gates precede reuse. Seven-token namespace repair has independent494 reviewf18dae0b and remains native pending.
+
+Artifact aliases retain one exact copy per blob. Complete computations, Lean sources, failed reviewer/renderer histories, partial source preparations 和 actual obligations remain present. Checkpointing does not end the research execution.
+
+Issue505 rolling comment8075880930 requires the actual CP213 publication link 和 the measured Head13 blocker after publication. Do not repeat original Actions intake, successful proof processes, physical queries, host probes or old4238 access.
