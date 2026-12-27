@@ -1,0 +1,16 @@
+import fs from "node:fs";
+import path from "node:path";
+const [candidateRoot,reviewRoot]=process.argv.slice(2);
+if(!candidateRoot||!reviewRoot)throw Error("Pass candidate and review directories.");
+const read=(root,p)=>{if(path.isAbsolute(p)||p.split("/").includes(".."))throw Error("unsafe path");return fs.readFileSync(path.join(root,p),"utf8");};
+const inputs=JSON.parse(read(reviewRoot,"REVIEW_INPUTS.json"));
+const files=Object.fromEntries(inputs.candidate_files.map(p=>[p,read(candidateRoot,p)]));
+const supp=Object.fromEntries(inputs.supplemental_files.map(p=>[p,read(reviewRoot,p)]));
+const H=eval(read(reviewRoot,"INDEPENDENT_HASH_HELPERS.js"));
+const author=eval(files["AUTHOR_DATA_CHECKER.js"]+"\nverifyOutputQualificationRepair;")(files,H);
+const g=JSON.parse(read(reviewRoot,"REVIEW_GIT_EVIDENCE.json"));
+const actual=eval(read(reviewRoot,"INDEPENDENT_DATA_CHECKER.js")+"\nverifyFirstDepartureOutputRepair;")(files,supp,g,author,H);
+const expected=JSON.parse(read(reviewRoot,"INDEPENDENT_DATA_CHECKS.json"));
+const exact=H.canon(actual)===H.canon(expected);
+console.log(JSON.stringify({status:actual.status,checks:actual.check_count,failed:actual.failed,author_checks:author.checks,exact_report:exact},null,2));
+if(actual.failed.length||!exact)process.exitCode=1;
