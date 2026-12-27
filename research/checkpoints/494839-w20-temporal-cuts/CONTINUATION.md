@@ -1,25 +1,28 @@
-# P196 checkpoint170 — three newly checked Lean modules; continue research
+# Checkpoint171 — continue research
+P196, ordinary196, wholeW20cap and originalN12 remain UNDECIDED.
 
-P196, ordinary196, whole W20 cap and originalN12 remain UNDECIDED. Parent is checkpoint169 50d1cd4ada36cdf63129fc35974e0b048a504b4d.
+## Remote durable progress
+The remaining Actual496986 source passed local Lean4.19 once, all4 printed axiom sets clean. All4 current short-cohort modules now have actual local PASS evidence (15 endpoints). Original evidence commit97dac7f6b0aa7803a56aed93d8c3215b58850080 preserves the new1-pass cohort and its3-pass parent4130c215. No successful source was replayed; canonical acceptance is false.
 
-## Established new local Lean results
+Terminal5 ran once, result075fb3f5e81801a1af88cf861b8c3332ca43c11c:855 roots,338 positive,517 negative,0unknown;2,888 states,5,738 alternatives. Every one of45 prior shorter roots still has some extension. There is no old-root exclusion. Original process files and complete lossless JSON transport are in terminal5-original-result, indexb6f4fca7dc84d9030ae5079fe90aab905601718e. Never rerun this query.
 
-Closing0782, Image14403 and Seam507e compiled successfully in the exact observed Lean4.19 environment. All11 expected axiom prints contain only propext/Classical.choice/Quot.sound;16 original dependencies and4,617 runtime entries remained exact. The actual phase79 row has head8, inward carry1 and second coefficient11or16; the same successor row/carries are retained, including239->0->1. The exact local incoming-cell image has a constructive bounded shared witness. Original logs, compiler records, source peers and all3 objects are preserved in the native4Corrected packet. Canonical CI acceptance is not claimed.
+Six-source witness packet40338fe59a5e8e0bb596dd097377c99d011768b6 copies45 exact representative paths (675rows/630edges). Its proposed endpoint each_retained_root_has_fifth_continuation concerns only the necessary-model shared path. All sources NOT_INVOKED; Frontier reviews source/API and saved data. Neither517 negative labels nor completeness of338 positives is Lean-verified.
 
-## Remaining actual adapter
+Arbitrary partial-edge projectionbb10e6544b4ad6163b5bcb8e47895582325f7237 is source-peer CLOSED atc8a6c169ba0d8a3c12a0554a32630a370515a569, NOT_INVOKED. It preserves the actual induced suffix carry and moving head, with a nonempty retained prefix.
 
-Actual4149 was invoked for the first time and failed on two arithmetic-normalization obligations. Exact stdoute92f is preserved. Repair496986 uses the supplied coefficient bound directly and normalizes high-carry index14+1 to15 before the parity proof. Four public types remain exact; independent peerac398 is closed. Runtime owns the next one-subject invocation, reusing successful Image03f08 plus six unchanged original dependencies. Do not replay any of the three successes.
+Saved189 complete source/data peerdb5b24c9f3367aa6c53c40365abce90c73697816 is CLOSED:86,477 checks,23sources/452declarations/236prints. Kernel98b and generated22 modules are all NOT_INVOKED. These exclude only fixed prior trajectories, not alternative paths.
 
-## Actual unfinished mathematical work
+## Active mathematical obligations
+Semantic owns same-context selected220 upstream completion. Source3c451fdef3163325aad6924fe50efe830b859669 retains all original15 binders, explicit width>=15, four exact predecessor contexts and the same H22/H23/H24 code. Lower bound is8. Twelve absent-code restrictions,4 earlier-negative choices and22-to53 membership are explicit. Saved prep indexf246090f9bbafcb0f076ee05e153970add3c526b reduces six codes to actual Q24=[14,3,18,1,4,7,12,15,7,18,3,0] (old index707),340 retained rows/472edges, empty45. No new model evaluation. A47-module follow-on was written locally before disconnect; its publication is incomplete at this checkpoint. Semantic is recovering available text remotely. Do not credit it as verified.
 
-The complete saved189 fixed-path certificate source packet contains23 files,452 declarations and236 axiom commands. All actual data is present, including lossless case bindings. Kernel98b has closed independent peera004, using the existing qualified ActualPrefixForward theorem and objecta09de. The21 finite groups and aggregate are under review; native compilation has not occurred. Each certificate ends at its first empty frontier, without a seam assumption. It excludes only its fixed path and listed initial domain.
+IncomingPort sourcesbc449/f8bec have closed source peer1389dc7; their exact Image14403 and Actual496986 objects are now locally verified. The nonunique source witnesses must remain alternatives, never canonical actual values.
 
-The new incoming PortStep/ThreePorts source pair has closed peer1389. The old triple map retains only the first source witness. The general relation retains every possible shared-port chain, including all four final bit pairs for the identified[9,9,9] example. Its actual wrapper still awaits the repaired actual dependency and its own native invocation.
+## Host interruption and ownership
+Environment6a8fa1ba9ed88191a9618fef411957a1 is OFFLINE. No invocation was in flight for the kernel/projection/witness packet. Do not repeatedly probe the disconnected exec server. Continue via cloud GitHub and cached full texts.
 
-The distinct terminal65 fifth-coefficient program d092 and outerb52 are prepared, not invoked. They extend every one of the45 positive old four-prefixes by one coefficient, preserve both bit alternatives and all paths, and use the newly checked terminal[8,11]/[8,16] restriction. The exact state universe is2888 with5738 bit choices and855 initial roots. The old terminal table is read, not re-enumerated. Frontier owns source/control review before its one invocation. Terminal65FifthLiftSpec gives the precise shared-path proposition; actual finite certificates must follow the observed output.
+Runtime alone owns all native calls and original-evidence acquisition. Local kernel controllerd22a83cf48d0e917aa1295ae229ebf85b3014379, manifestef88c49ae51071ba4fc6d4adffce5a29b8541c66, inert INPUTSd17bf6cd9a6cad7bb084c63190a216d72adf0d12, inverse7268a1001404bc081344f9df7f7d109da52555a7 are remote, unactivated, pending root control review. Exact scope1new/24originals/25closure/2prints. Runtime is assigned a separately qualified remote Actions route. Preserve this inert local attempt instead of inventing a local execution. Projection follows kernel in a separate minimal scope.
 
-Semantic continues the exact three-root upstream cover. The correct phase20 bound is Q21[10]>=8, not>=9; no source or invocation used the discarded stronger bound. Preserve actual preimage/carry vector identities.
+Native65 run52017555127/job160834030576 was last observed active at00:10:48UTC; no new per-source outcomes or original acquisition are credited here. Runtime owns it. Native195 recovered57 objects but lacks final global receipts; canonical acceptance remains false.
 
-## Runtime and publication continuity
-
-All original195 payloads now also have named branch bcdcd215; missing original global receipts/final aggregate still prevent canonical acceptance. Native65 remains active, last metadata observation00:10:48UTC, with no per-source outcome acquired. Runtime retains sole ownership. Keep all incomplete sources outside the verified main build. Saving this checkpoint does not end any assignment.
+## Publication and transport
+Owner branchresearch/494839-cp126-source-progress; Issue505, owned rolling comment8075880930. Every physical leaf and alias is listed in PACKET_ALIASES.json. Logical raw comparison hashes and raw result hashes are not Git tree leaves; use their complete pinned transport parts. Parent checkpoint170ee086fc1c07cabbaa3ea5ffa7bc79f491a67fea6 contains previous source/history. Preserve failed original invocations and current mathematical qualifications. A checkpoint is not a research endpoint.
