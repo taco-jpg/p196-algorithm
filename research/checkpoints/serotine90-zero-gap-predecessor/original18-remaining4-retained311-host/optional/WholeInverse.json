@@ -1,0 +1,514 @@
+{
+  "schema": "p196-original18-compact25-optional-successor-inverse-v1",
+  "status": "SOURCE_ONLY_UNSELECTED",
+  "pairs": [
+    {
+      "name": "compact_context25.py",
+      "before": "#!/usr/bin/env python3\n\"\"\"Optional existing-file selection after the unchanged full custody upload.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport hashlib\nimport json\nimport os\nimport stat\nimport time\n\nCAP = 1610612736\nFILE_CAP = 1024\nPATH_CAP = 262144\nSMALL = 8388608\nSTATUS = \"FIVE_REMAINING_MODULES_SIX_FULL_ENDPOINTS_ACCEPTED_WITH_RETAINED302_PREFIX\"\nOUT = \"p196-original18-remaining5-host-evidence\"\nINPUTS = \"p196-original18-retained302-inputs\"\nCOMPANION = \"p196-original18-remaining5-companion\"\nSTARTED = time.monotonic()\nSEEN = {}\n\n\ndef require(ok, message):\n    if not ok:\n        raise RuntimeError(message)\n\n\ndef tick():\n    require(time.monotonic() - STARTED < 240, \"Optional selection deadline\")\n\n\ndef safe(path):\n    require(path.is_absolute() and not any(c in str(path) for c in \"\\r\\n*?[]{}!\"),\n            \"Unsafe upload path\")\n    for parent in reversed([path.parent, *path.parent.parents]):\n        require(stat.S_ISDIR(parent.lstat().st_mode), \"Redirected parent\")\n    return path\n\n\ndef relative(name):\n    require(isinstance(name, str) and name and \"\\\\\" not in name and \"\\0\" not in name,\n            \"Invalid member path\")\n    p = PurePosixPath(name)\n    require(not p.is_absolute() and str(p) == name\n            and all(x not in (\"\", \".\", \"..\") for x in p.parts), \"Unsafe member path\")\n    return name\n\n\ndef stamp(st):\n    return (st.st_dev, st.st_ino, st.st_mode, st.st_size,\n            st.st_mtime_ns, st.st_ctime_ns, st.st_nlink)\n\n\ndef view(rec):\n    require(type(rec[\"bytes\"]) is int and 0 <= rec[\"bytes\"] <= CAP, \"Invalid byte count\")\n    git = rec.get(\"git_blob\", rec.get(\"computed_git_blob\"))\n    require(isinstance(git, str) and len(git) == 40\n            and isinstance(rec[\"sha256\"], str) and len(rec[\"sha256\"]) == 64,\n            \"Incomplete byte identity\")\n    require(\"git_blob\" not in rec or \"computed_git_blob\" not in rec\n            or rec[\"git_blob\"] == rec[\"computed_git_blob\"], \"Conflicting Git identity\")\n    return {\"bytes\": rec[\"bytes\"], \"sha256\": rec[\"sha256\"], \"computed_git_blob\": git}\n\n\ndef read(path, expected=None, keep=False, maximum=CAP):\n    tick()\n    safe(path)\n    before = path.lstat()\n    require(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= maximum,\n            \"Missing, nonregular or oversized selected file\")\n    sha = hashlib.sha256()\n    git = hashlib.sha1((\"blob \" + str(before.st_size) + \"\\0\").encode(\"ascii\"))\n    raw, size = ([] if keep else None), 0\n    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), \"rb\") as stream:\n        require(stamp(os.fstat(stream.fileno())) == stamp(before), \"File changed on open\")\n        while True:\n            tick()\n            chunk = stream.read(1048576)\n            if not chunk:\n                break\n            size += len(chunk)\n            require(size <= maximum, \"Selected file grew\")\n            sha.update(chunk)\n            git.update(chunk)\n            if keep:\n                raw.append(chunk)\n        end = os.fstat(stream.fileno())\n    require(size == before.st_size and stamp(before) == stamp(end) == stamp(path.lstat()),\n            \"Selected file changed\")\n    rec = {\"bytes\": size, \"sha256\": sha.hexdigest(), \"computed_git_blob\": git.hexdigest()}\n    require(expected is None or rec == view(expected), \"Selected bytes differ from authority\")\n    SEEN[path] = (rec, stamp(before))\n    return rec, b\"\".join(raw) if keep else None\n\n\ndef walk(root, limit):\n    safe(root)\n    require(stat.S_ISDIR(root.lstat().st_mode), \"Missing or redirected directory\")\n    result = set()\n    for directory, dirs, names in os.walk(root, followlinks=False):\n        tick()\n        for name in dirs:\n            require(stat.S_ISDIR((Path(directory) / name).lstat().st_mode),\n                    \"Redirected directory\")\n        for name in names:\n            path = safe(Path(directory) / name)\n            require(stat.S_ISREG(path.lstat().st_mode), \"Nonregular member\")\n            result.add(relative(path.relative_to(root).as_posix()))\n            require(len(result) <= limit, \"File-count bound\")\n    return result\n\n\ndef select():\n    require(os.environ.get(\"PRIOR_WORKFLOW_SUCCESS\") == \"true\",\n            \"The preceding full custody upload did not succeed\")\n    tmp = safe(Path(os.environ[\"RUNNER_TEMP\"]))\n    require(stat.S_ISDIR(tmp.lstat().st_mode), \"Invalid runner temporary root\")\n    out, inputs, destination = tmp / OUT, tmp / INPUTS, tmp / COMPANION\n    require(not destination.exists() and not destination.is_symlink(),\n            \"Optional output already exists\")\n    binding_rec, raw = read(out / \"artifact-bindings.json\", keep=True, maximum=SMALL)\n    binding = json.loads(raw)\n    files = binding[\"files\"]\n    require(binding[\"schema\"] == \"p196-original18-remaining5-diagnostic-child-custody-v1\"\n            and binding[\"status\"] == \"COMPLETE_OUTPUT_INVENTORY\"\n            and binding[\"custody_errors\"] == [] and binding[\"unverified_diagnostic_files\"] == {}\n            and binding[\"copied_files\"] == len(files)\n            and binding[\"whole_current_carrier_verified\"] is True\n            and binding[\"child_directory_relocated_once\"] is True\n            and binding[\"fallback_child_upload_required\"] is False, \"Incomplete full custody\")\n    require(binding[\"source_commit\"] == os.environ[\"GITHUB_SHA\"]\n            and str(binding[\"run_id\"]) == os.environ[\"GITHUB_RUN_ID\"]\n            and str(binding[\"attempt\"]) == os.environ[\"GITHUB_RUN_ATTEMPT\"] == \"1\",\n            \"Wrong current source/run/attempt\")\n    require(walk(out, 4097) == set(files) | {\"artifact-bindings.json\"},\n            \"Full custody member set changed\")\n\n    def bound_json(name):\n        _, data = read(out / relative(name), files[name], True, SMALL)\n        return json.loads(data)\n\n    acceptance = bound_json(\"child/evidence/continuation-acceptance.json\")\n    host = bound_json(\"receipts/host-result.json\")\n    attempt = bound_json(\"child/evidence/attempt-result.json\")\n    require(acceptance[\"schema\"] == \"p196-original18-retained302-continuation-acceptance-v1\"\n            and acceptance[\"status\"] == host[\"status\"] == attempt[\"status\"] == STATUS\n            and host[\"failure\"] is None and host[\"native_failure\"] is None\n            and attempt[\"failure\"] is None and attempt[\"raw_export_errors\"] == [],\n            \"No complete five-module acceptance\")\n    for row in (acceptance, host):\n        require(row[\"source_commit\"] == binding[\"source_commit\"]\n                and str(row[\"run_id\"]) == str(binding[\"run_id\"])\n                and str(row[\"attempt\"]) == \"1\", \"Acceptance context differs\")\n    require(type(acceptance[\"job_id\"]) is int and acceptance[\"job_id\"] > 0\n            and acceptance[\"job_id\"] == host[\"job_id\"]\n            and acceptance[\"fresh_module_count\"] == 5\n            and acceptance[\"fresh_full_endpoint_count\"] == 6\n            and acceptance[\"fresh_explicit_arguments\"] == 86\n            and acceptance[\"fresh_same_object_replays\"] == 5\n            and acceptance[\"whole_genuine_ledger_unchanged\"] is True\n            and acceptance[\"canonical_ledger_entries_added\"] == 0\n            and acceptance[\"trace_synthesized\"] is False\n            and acceptance[\"retained_prefix_recompilations\"] == 0\n            and acceptance[\"retained_prefix_replays\"] == 0\n            and acceptance[\"retained_prefix_imported_audit_reruns\"] == 0,\n            \"Wrong accepted scope or retained prefix\")\n    scope = bound_json(\"receipts/selected-scope.original.json\")\n    require(scope == bound_json(\"child/evidence/scope.original.json\"), \"Scope copies differ\")\n    targets = scope[\"targets\"][1:]\n    require(len(targets) == 5 and len(scope[\"infrastructure\"]) == 4\n            and len(scope[\"accepted_dependencies\"]) == 15\n            and len(scope[\"source_nodes\"]) == 25\n            and set(acceptance[\"fresh_modules\"]) == {r[\"module\"] for r in targets},\n            \"Wrong five-module selection\")\n    stages = [(str(12 + i * 3 + j).zfill(2) + \"-\" + kind, r[\"module\"], kind)\n              for i, r in enumerate(targets) for j, kind in enumerate((\"compile\", \"replay\", \"audit\"))]\n    current = acceptance[\"current_stage_records\"]\n    require([(r[\"name\"], r[\"module\"], r[\"kind\"]) for r in current] == stages\n            and all(r[\"status\"] == \"PASS\" for r in current)\n            and attempt[\"current_stage_records\"] == current, \"Incomplete stages12 through26\")\n    for row in current:\n        name = \"child/evidence/stage-results/\" + row[\"name\"] + \".json\"\n        require(view(files[name]) == view(row[\"record\"]), \"Stage record identity differs\")\n    before, after = acceptance[\"current_object_epoch_before\"], acceptance[\"current_object_epoch_after\"]\n    modules = [r[\"module\"] for r in scope[\"source_nodes\"]]\n    require(len(before) == 20 and len(after) == 25 and set(after) == set(modules)\n            and all(view(rec) == view(after[m]) for m, rec in before.items()),\n            \"Retained20 or final25 objects differ\")\n    sources = {r[\"context_path\"] for r in scope[\"source_nodes\"]}\n    audits = {r[\"context_audit\"] for r in [*scope[\"infrastructure\"], *scope[\"targets\"]]}\n    objects = {m.replace(\".\", \"/\") + \".olean\" for m in modules}\n    context = acceptance[\"final_context_records\"]\n    require(len(sources) == 25 and len(audits) == 10 and len(objects) == 25\n            and len(context) == 60 and set(context) == sources | audits | objects\n            and walk(out / \"child/context\", 60) == set(context), \"Wrong exact60 context\")\n    for name, rec in context.items():\n        require(view(files[\"child/context/\" + relative(name)]) == view(rec), \"Context identity differs\")\n    for module, rec in after.items():\n        require(view(context[module.replace(\".\", \"/\") + \".olean\"]) == view(rec),\n                \"Final object identity differs\")\n    chosen_inputs = bound_json(\"receipts/selected-native-inputs.json\")\n    input_records = chosen_inputs[\"files\"]\n    wanted = ({r[\"path\"] for r in scope[\"exact_input_texts\"]}\n              | {scope[\"current291\"][\"ledger_input\"]}\n              | {r[\"input_path\"] for r in scope[\"source_nodes\"]}\n              | {r[\"audit_input\"] for r in [*scope[\"infrastructure\"], *scope[\"targets\"]]}\n              | {r[\"object_input\"] for r in scope[\"accepted_dependencies\"]})\n    require(chosen_inputs[\"schema\"] == \"p196-original18-remaining5-selected-inputs-v1\"\n            and chosen_inputs[\"status\"] == \"EXACT58_INPUTS_FROM_AUTHENTICATED302_AND_REVIEWED_SINGLE_SOURCE\"\n            and chosen_inputs[\"file_count\"] == len(input_records) == len(wanted) == 58\n            and set(input_records) == wanted == walk(inputs, 58), \"Wrong exact58 input set\")\n\n    prefixes = (\"child/context/\", \"child/evidence/\", \"receipts/\", \"metadata/\", \"source/\")\n    selected = {name: rec for name, rec in files.items() if name.startswith(prefixes)}\n    for prefix in prefixes:\n        require(any(name.startswith(prefix) for name in selected), \"Missing selected evidence group\")\n    for name, rec in files.items():\n        if name.startswith(\"original302-files/\") and not name.endswith(\".olean\"):\n            require(not name.lower().endswith((\".zip\", \".tar\", \".gz\", \".tgz\", \".xz\", \".bz2\")),\n                    \"Unexpected archive in materialized original evidence\")\n            selected[name] = rec\n    require(any(n.startswith(\"original302-files/\") for n in selected), \"Missing original prefix evidence\")\n    runtime = \"runtime-cache/exact-r95.zip\"\n    require(files[runtime][\"bytes\"] <= 734003200\n            and files[runtime][\"sha256\"] == \"5cdf271567c740aad0702542c340688ae79bd38a5b27a5ec5903d9d1a5fc40d8\",\n            \"Wrong carried exact R95 ZIP\")\n    selected[runtime] = files[runtime]\n    selected[\"artifact-bindings.json\"] = binding_rec\n    actual = {out / relative(n): view(r) for n, r in selected.items()}\n    actual.update({inputs / relative(n): view(r) for n, r in input_records.items()})\n    require(len(actual) + 1 <= FILE_CAP and sum(r[\"bytes\"] for r in actual.values()) <= CAP,\n            \"Optional companion exceeds file or byte cap\")\n    for path, rec in sorted(actual.items()):\n        if path in SEEN:\n            require(SEEN[path][0] == rec, \"Repeated selection authority differs\")\n        else:\n            read(path, rec)\n    manifest = {\n        \"schema\": \"p196-original18-remaining5-compact-companion-v1\",\n        \"status\": \"READY_FOR_OPTIONAL_UPLOAD\",\n        \"source_commit\": binding[\"source_commit\"], \"run_id\": binding[\"run_id\"],\n        \"job_id\": acceptance[\"job_id\"], \"attempt\": 1,\n        \"prior_workflow_and_full_custody_upload_succeeded\": True,\n        \"full_custody_binding\": binding_rec,\n        \"continuation_acceptance\": view(files[\"child/evidence/continuation-acceptance.json\"]),\n        \"scope\": {\"fresh_modules\": 5, \"full_endpoints\": 6, \"arguments\": 86,\n                  \"retained_objects\": 20, \"final_objects\": 25, \"context_files\": 60, \"input_files\": 58},\n        \"files\": {p.relative_to(tmp).as_posix(): r for p, r in sorted(actual.items())},\n        \"selected_existing_bytes\": sum(r[\"bytes\"] for r in actual.values()),\n        \"file_count_including_this_manifest\": len(actual) + 1,\n        \"total_byte_cap_including_this_manifest\": CAP,\n        \"selection_manifest_member\": COMPANION + \"/selection.json\",\n        \"full_history_upload_unchanged\": True, \"new_native_execution\": False,\n        \"new_mathematical_acceptance_claim\": False, \"historical322_product_substitute\": False,\n        \"selector\": read(Path(__file__).resolve(strict=True), maximum=1048576)[0]}\n    raw = (json.dumps(manifest, sort_keys=True, indent=2) + \"\\n\").encode(\"utf-8\")\n    total = manifest[\"selected_existing_bytes\"] + len(raw)\n    require(total <= CAP, \"Optional companion including manifest exceeds byte cap\")\n    paths = \"\\n\".join(str(p) for p in [*sorted(actual), destination / \"selection.json\"])\n    require(len(paths.encode(\"utf-8\")) <= PATH_CAP, \"Optional path list is oversized\")\n    for path, (_, prior) in SEEN.items():\n        tick()\n        require(stamp(path.lstat()) == prior, \"Selected file changed before upload\")\n    destination.mkdir(mode=0o700)\n    with os.fdopen(os.open(destination / \"selection.json\",\n                           os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), \"wb\") as stream:\n        stream.write(raw)\n        stream.flush()\n        os.fsync(stream.fileno())\n    return paths, total, len(actual) + 1\n\n\ndef main():\n    output = os.environ.get(\"GITHUB_OUTPUT\")\n    require(output, \"GitHub step output is required\")\n    with open(output, \"a\", encoding=\"utf-8\") as stream:\n        stream.write(\"ready=false\\n\")\n    try:\n        paths, total, count = select()\n        with open(output, \"a\", encoding=\"utf-8\") as stream:\n            stream.write(\"paths<<P196_COMPACT_EXISTING_FILES\\n\" + paths\n                         + \"\\nP196_COMPACT_EXISTING_FILES\\nready=true\\n\")\n        print(json.dumps({\"status\": \"OPTIONAL_COMPANION_READY\", \"bytes\": total, \"files\": count,\n                          \"native_acceptance_changed\": False}, sort_keys=True), flush=True)\n    except Exception as error:\n        print(json.dumps({\"status\": \"OPTIONAL_COMPANION_OMITTED\",\n                          \"reason\": str(error)[:512], \"native_acceptance_changed\": False},\n                         sort_keys=True), flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "after": "#!/usr/bin/env python3\n\"\"\"Optional existing-file selection after the unchanged full custody upload.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport hashlib\nimport json\nimport os\nimport stat\nimport time\n\nCAP = 1610612736\nFILE_CAP = 1024\nPATH_CAP = 262144\nSMALL = 8388608\nSTATUS = \"FOUR_REMAINING_MODULES_FIVE_FULL_ENDPOINTS_ACCEPTED_WITH_RETAINED311_PREFIX\"\nOUT = \"p196-original18-remaining4-host-evidence\"\nINPUTS = \"p196-original18-retained311-inputs\"\nCOMPANION = \"p196-original18-compact25-companion\"\nSTARTED = time.monotonic()\nSEEN = {}\n\n\ndef require(ok, message):\n    if not ok:\n        raise RuntimeError(message)\n\n\ndef tick():\n    require(time.monotonic() - STARTED < 240, \"Optional selection deadline\")\n\n\ndef safe(path):\n    require(path.is_absolute() and not any(c in str(path) for c in \"\\r\\n*?[]{}!\"),\n            \"Unsafe upload path\")\n    for parent in reversed([path.parent, *path.parent.parents]):\n        require(stat.S_ISDIR(parent.lstat().st_mode), \"Redirected parent\")\n    return path\n\n\ndef relative(name):\n    require(isinstance(name, str) and name and \"\\\\\" not in name and \"\\0\" not in name,\n            \"Invalid member path\")\n    p = PurePosixPath(name)\n    require(not p.is_absolute() and str(p) == name\n            and all(x not in (\"\", \".\", \"..\") for x in p.parts), \"Unsafe member path\")\n    return name\n\n\ndef stamp(st):\n    return (st.st_dev, st.st_ino, st.st_mode, st.st_size,\n            st.st_mtime_ns, st.st_ctime_ns, st.st_nlink)\n\n\ndef view(rec):\n    require(type(rec[\"bytes\"]) is int and 0 <= rec[\"bytes\"] <= CAP, \"Invalid byte count\")\n    git = rec.get(\"git_blob\", rec.get(\"computed_git_blob\"))\n    require(isinstance(git, str) and len(git) == 40\n            and isinstance(rec[\"sha256\"], str) and len(rec[\"sha256\"]) == 64,\n            \"Incomplete byte identity\")\n    require(\"git_blob\" not in rec or \"computed_git_blob\" not in rec\n            or rec[\"git_blob\"] == rec[\"computed_git_blob\"], \"Conflicting Git identity\")\n    return {\"bytes\": rec[\"bytes\"], \"sha256\": rec[\"sha256\"], \"computed_git_blob\": git}\n\n\ndef read(path, expected=None, keep=False, maximum=CAP):\n    tick()\n    safe(path)\n    before = path.lstat()\n    require(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= maximum,\n            \"Missing, nonregular or oversized selected file\")\n    sha = hashlib.sha256()\n    git = hashlib.sha1((\"blob \" + str(before.st_size) + \"\\0\").encode(\"ascii\"))\n    raw, size = ([] if keep else None), 0\n    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), \"rb\") as stream:\n        require(stamp(os.fstat(stream.fileno())) == stamp(before), \"File changed on open\")\n        while True:\n            tick()\n            chunk = stream.read(1048576)\n            if not chunk:\n                break\n            size += len(chunk)\n            require(size <= maximum, \"Selected file grew\")\n            sha.update(chunk)\n            git.update(chunk)\n            if keep:\n                raw.append(chunk)\n        end = os.fstat(stream.fileno())\n    require(size == before.st_size and stamp(before) == stamp(end) == stamp(path.lstat()),\n            \"Selected file changed\")\n    rec = {\"bytes\": size, \"sha256\": sha.hexdigest(), \"computed_git_blob\": git.hexdigest()}\n    require(expected is None or rec == view(expected), \"Selected bytes differ from authority\")\n    SEEN[path] = (rec, stamp(before))\n    return rec, b\"\".join(raw) if keep else None\n\n\ndef walk(root, limit):\n    safe(root)\n    require(stat.S_ISDIR(root.lstat().st_mode), \"Missing or redirected directory\")\n    result = set()\n    for directory, dirs, names in os.walk(root, followlinks=False):\n        tick()\n        for name in dirs:\n            require(stat.S_ISDIR((Path(directory) / name).lstat().st_mode),\n                    \"Redirected directory\")\n        for name in names:\n            path = safe(Path(directory) / name)\n            require(stat.S_ISREG(path.lstat().st_mode), \"Nonregular member\")\n            result.add(relative(path.relative_to(root).as_posix()))\n            require(len(result) <= limit, \"File-count bound\")\n    return result\n\n\ndef select():\n    require(os.environ.get(\"PRIOR_WORKFLOW_SUCCESS\") == \"true\",\n            \"The preceding full custody upload did not succeed\")\n    tmp = safe(Path(os.environ[\"RUNNER_TEMP\"]))\n    require(stat.S_ISDIR(tmp.lstat().st_mode), \"Invalid runner temporary root\")\n    out, inputs, destination = tmp / OUT, tmp / INPUTS, tmp / COMPANION\n    require(not destination.exists() and not destination.is_symlink(),\n            \"Optional output already exists\")\n    binding_rec, raw = read(out / \"artifact-bindings.json\", keep=True, maximum=SMALL)\n    binding = json.loads(raw)\n    files = binding[\"files\"]\n    require(binding[\"schema\"] == \"p196-original18-retained311-remaining4-custody-v1\"\n            and binding[\"status\"] == \"COMPLETE_OUTPUT_INVENTORY\"\n            and binding[\"custody_errors\"] == [] and binding[\"unverified_diagnostic_files\"] == {}\n            and binding[\"copied_files\"] == len(files)\n            and binding[\"whole_current_carrier_verified\"] is True\n            and binding[\"child_directory_relocated_once\"] is True\n            and binding[\"fallback_child_upload_required\"] is False, \"Incomplete full custody\")\n    require(binding[\"source_commit\"] == os.environ[\"GITHUB_SHA\"]\n            and str(binding[\"run_id\"]) == os.environ[\"GITHUB_RUN_ID\"]\n            and str(binding[\"attempt\"]) == os.environ[\"GITHUB_RUN_ATTEMPT\"] == \"1\",\n            \"Wrong current source/run/attempt\")\n    require(walk(out, 4097) == set(files) | {\"artifact-bindings.json\"},\n            \"Full custody member set changed\")\n\n    def bound_json(name):\n        _, data = read(out / relative(name), files[name], True, SMALL)\n        return json.loads(data)\n\n    acceptance = bound_json(\"child/evidence/continuation-acceptance.json\")\n    host = bound_json(\"receipts/host-result.json\")\n    attempt = bound_json(\"child/evidence/attempt-result.json\")\n    require(acceptance[\"schema\"] == \"p196-original18-retained311-continuation-acceptance-v1\"\n            and acceptance[\"status\"] == host[\"status\"] == attempt[\"status\"] == STATUS\n            and host[\"failure\"] is None and host[\"native_failure\"] is None\n            and attempt[\"failure\"] is None and attempt[\"raw_export_errors\"] == [],\n            \"No complete four-module acceptance\")\n    for row in (acceptance, host):\n        require(row[\"source_commit\"] == binding[\"source_commit\"]\n                and str(row[\"run_id\"]) == str(binding[\"run_id\"])\n                and str(row[\"attempt\"]) == \"1\", \"Acceptance context differs\")\n    require(type(acceptance[\"job_id\"]) is int and acceptance[\"job_id\"] > 0\n            and acceptance[\"job_id\"] == host[\"job_id\"]\n            and acceptance[\"fresh_module_count\"] == 4\n            and acceptance[\"fresh_full_endpoint_count\"] == 5\n            and acceptance[\"fresh_explicit_arguments\"] == 69\n            and acceptance[\"fresh_same_object_replays\"] == 4\n            and acceptance[\"whole_genuine_ledger_unchanged\"] is True\n            and acceptance[\"canonical_ledger_entries_added\"] == 0\n            and acceptance[\"trace_synthesized\"] is False\n            and acceptance[\"retained_prefix_recompilations\"] == 0\n            and acceptance[\"retained_prefix_replays\"] == 0\n            and acceptance[\"retained_prefix_imported_audit_reruns\"] == 0,\n            \"Wrong accepted scope or retained prefix\")\n    prefix311 = bound_json(\"child/evidence/retained311-validation.json\")\n    require(prefix311[\"schema\"] == \"p196-original18-retained311-live-prefix-validation-v1\"\n            and prefix311[\"status\"] ==\n                \"ORIGINAL302_PREFIX_AND_ORIGINAL311_DONOR_RETAINED_WITHOUT_REEXECUTION\"\n            and prefix311[\"root_partial_admission\"] ==\n                \"71548e7da701beb3bd17bc43ed9b44ceedb27fab\"\n            and prefix311[\"current_compilations\"] == prefix311[\"current_replays\"] ==\n                prefix311[\"current_full_audit_runs\"] == 0\n            and prefix311[\"partial_failed_object_admitted\"] is False,\n            \"Missing authentic retained311 partial admission\")\n    scope = bound_json(\"receipts/selected-scope.original.json\")\n    require(scope == bound_json(\"child/evidence/scope.original.json\"), \"Scope copies differ\")\n    targets = scope[\"targets\"][2:]\n    require(len(targets) == 4 and len(scope[\"infrastructure\"]) == 4\n            and len(scope[\"accepted_dependencies\"]) == 15\n            and len(scope[\"source_nodes\"]) == 25\n            and set(acceptance[\"fresh_modules\"]) == {r[\"module\"] for r in targets},\n            \"Wrong four-module selection\")\n    stages = [(str(15 + i * 3 + j).zfill(2) + \"-\" + kind, r[\"module\"], kind)\n              for i, r in enumerate(targets) for j, kind in enumerate((\"compile\", \"replay\", \"audit\"))]\n    current = acceptance[\"current_stage_records\"]\n    require([(r[\"name\"], r[\"module\"], r[\"kind\"]) for r in current] == stages\n            and all(r[\"status\"] == \"PASS\" for r in current)\n            and attempt[\"current_stage_records\"] == current, \"Incomplete stages15 through26\")\n    for row in current:\n        name = \"child/evidence/stage-results/\" + row[\"name\"] + \".json\"\n        require(view(files[name]) == view(row[\"record\"]), \"Stage record identity differs\")\n    before, after = acceptance[\"current_object_epoch_before\"], acceptance[\"current_object_epoch_after\"]\n    modules = [r[\"module\"] for r in scope[\"source_nodes\"]]\n    require(len(before) == 21 and len(after) == 25 and set(after) == set(modules)\n            and all(view(rec) == view(after[m]) for m, rec in before.items()),\n            \"Retained21 or final25 objects differ\")\n    sources = {r[\"context_path\"] for r in scope[\"source_nodes\"]}\n    audits = {r[\"context_audit\"] for r in [*scope[\"infrastructure\"], *scope[\"targets\"]]}\n    objects = {m.replace(\".\", \"/\") + \".olean\" for m in modules}\n    context = acceptance[\"final_context_records\"]\n    require(len(sources) == 25 and len(audits) == 10 and len(objects) == 25\n            and len(context) == 60 and set(context) == sources | audits | objects\n            and walk(out / \"child/context\", 60) == set(context), \"Wrong exact60 context\")\n    for name, rec in context.items():\n        require(view(files[\"child/context/\" + relative(name)]) == view(rec), \"Context identity differs\")\n    for module, rec in after.items():\n        require(view(context[module.replace(\".\", \"/\") + \".olean\"]) == view(rec),\n                \"Final object identity differs\")\n    chosen_inputs = bound_json(\"receipts/selected-native-inputs.json\")\n    input_records = chosen_inputs[\"files\"]\n    wanted = ({r[\"path\"] for r in scope[\"exact_input_texts\"]}\n              | {scope[\"current291\"][\"ledger_input\"]}\n              | {r[\"input_path\"] for r in scope[\"source_nodes\"]}\n              | {r[\"audit_input\"] for r in [*scope[\"infrastructure\"], *scope[\"targets\"]]}\n              | {r[\"object_input\"] for r in scope[\"accepted_dependencies\"]})\n    require(chosen_inputs[\"schema\"] == \"p196-original18-retained311-remaining4-selected-inputs-v1\"\n            and chosen_inputs[\"status\"] == \"EXACT58_INPUTS_FROM_AUTHENTICATED311_302_AND_REVIEWED_STAGE15_SOURCE\"\n            and chosen_inputs[\"file_count\"] == len(input_records) == len(wanted) == 58\n            and set(input_records) == wanted == walk(inputs, 58), \"Wrong exact58 input set\")\n\n    prefixes = (\"child/context/\", \"child/evidence/\", \"receipts/\", \"metadata/\", \"source/\")\n    selected = {name: rec for name, rec in files.items() if name.startswith(prefixes)}\n    for prefix in prefixes:\n        require(any(name.startswith(prefix) for name in selected), \"Missing selected evidence group\")\n    for name, rec in files.items():\n        if name.startswith(\"original302-files/\") and not name.endswith(\".olean\"):\n            require(not name.lower().endswith((\".zip\", \".tar\", \".gz\", \".tgz\", \".xz\", \".bz2\")),\n                    \"Unexpected archive in materialized original evidence\")\n            selected[name] = rec\n    require(any(n.startswith(\"original302-files/\") for n in selected), \"Missing original prefix evidence\")\n    for name, rec in files.items():\n        if name.startswith(\"retained311-files/\") and not name.endswith(\".olean\"):\n            require(not name.lower().endswith((\".zip\", \".tar\", \".gz\", \".tgz\", \".xz\", \".bz2\")),\n                    \"Unexpected archive in retained311 evidence\")\n            selected[name] = rec\n    require(\"retained311-files/artifact-bindings.json\" in selected\n            and all(\"retained311-files/child/evidence/stage-results/\" + n + \".json\" in selected\n                    for n in (\"12-compile\", \"13-replay\", \"14-audit\")),\n            \"Missing complete original311 prefix receipt transport\")\n    runtime = \"runtime-cache/exact-r95.zip\"\n    require(files[runtime][\"bytes\"] <= 734003200\n            and files[runtime][\"sha256\"] == \"5cdf271567c740aad0702542c340688ae79bd38a5b27a5ec5903d9d1a5fc40d8\",\n            \"Wrong carried exact R95 ZIP\")\n    selected[runtime] = files[runtime]\n    selected[\"artifact-bindings.json\"] = binding_rec\n    actual = {out / relative(n): view(r) for n, r in selected.items()}\n    actual.update({inputs / relative(n): view(r) for n, r in input_records.items()})\n    require(len(actual) + 1 <= FILE_CAP and sum(r[\"bytes\"] for r in actual.values()) <= CAP,\n            \"Optional companion exceeds file or byte cap\")\n    for path, rec in sorted(actual.items()):\n        if path in SEEN:\n            require(SEEN[path][0] == rec, \"Repeated selection authority differs\")\n        else:\n            read(path, rec)\n    manifest = {\n        \"schema\": \"p196-original18-retained311-compact25-companion-v1\",\n        \"status\": \"READY_FOR_OPTIONAL_UPLOAD\",\n        \"source_commit\": binding[\"source_commit\"], \"run_id\": binding[\"run_id\"],\n        \"job_id\": acceptance[\"job_id\"], \"attempt\": 1,\n        \"prior_workflow_and_full_custody_upload_succeeded\": True,\n        \"full_custody_binding\": binding_rec,\n        \"continuation_acceptance\": view(files[\"child/evidence/continuation-acceptance.json\"]),\n        \"scope\": {\"fresh_modules\": 4, \"full_endpoints\": 5, \"arguments\": 69,\n                  \"retained_objects\": 21, \"final_objects\": 25, \"context_files\": 60, \"input_files\": 58},\n        \"files\": {p.relative_to(tmp).as_posix(): r for p, r in sorted(actual.items())},\n        \"selected_existing_bytes\": sum(r[\"bytes\"] for r in actual.values()),\n        \"file_count_including_this_manifest\": len(actual) + 1,\n        \"total_byte_cap_including_this_manifest\": CAP,\n        \"selection_manifest_member\": COMPANION + \"/selection.json\",\n        \"retained311_validation\": view(files[\"child/evidence/retained311-validation.json\"]),\n        \"retained311_binding\": view(files[\"retained311-files/artifact-bindings.json\"]),\n        \"root311_scoped_admission_reference\": \"71548e7da701beb3bd17bc43ed9b44ceedb27fab\",\n        \"whole_primary_archive_in_companion\": False,\n        \"future_consumer_must_bind_actual_companion_identity\": True,\n        \"future_companion_artifact\": None, \"future_root_native_admission\": None,\n        \"full_history_upload_unchanged\": True, \"new_native_execution\": False,\n        \"new_mathematical_acceptance_claim\": False, \"historical322_product_substitute\": False,\n        \"selector\": read(Path(__file__).resolve(strict=True), maximum=1048576)[0]}\n    raw = (json.dumps(manifest, sort_keys=True, indent=2) + \"\\n\").encode(\"utf-8\")\n    total = manifest[\"selected_existing_bytes\"] + len(raw)\n    require(total <= CAP, \"Optional companion including manifest exceeds byte cap\")\n    paths = \"\\n\".join(str(p) for p in [*sorted(actual), destination / \"selection.json\"])\n    require(len(paths.encode(\"utf-8\")) <= PATH_CAP, \"Optional path list is oversized\")\n    for path, (_, prior) in SEEN.items():\n        tick()\n        require(stamp(path.lstat()) == prior, \"Selected file changed before upload\")\n    destination.mkdir(mode=0o700)\n    with os.fdopen(os.open(destination / \"selection.json\",\n                           os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), \"wb\") as stream:\n        stream.write(raw)\n        stream.flush()\n        os.fsync(stream.fileno())\n    return paths, total, len(actual) + 1\n\n\ndef main():\n    output = os.environ.get(\"GITHUB_OUTPUT\")\n    require(output, \"GitHub step output is required\")\n    with open(output, \"a\", encoding=\"utf-8\") as stream:\n        stream.write(\"ready=false\\n\")\n    try:\n        paths, total, count = select()\n        with open(output, \"a\", encoding=\"utf-8\") as stream:\n            stream.write(\"paths<<P196_COMPACT_EXISTING_FILES\\n\" + paths\n                         + \"\\nP196_COMPACT_EXISTING_FILES\\nready=true\\n\")\n        print(json.dumps({\"status\": \"OPTIONAL_COMPANION_READY\", \"bytes\": total, \"files\": count,\n                          \"native_acceptance_changed\": False}, sort_keys=True), flush=True)\n    except Exception as error:\n        print(json.dumps({\"status\": \"OPTIONAL_COMPANION_OMITTED\",\n                          \"reason\": str(error)[:512], \"native_acceptance_changed\": False},\n                         sort_keys=True), flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "stages": [
+        {
+          "label": "success status",
+          "old": "FIVE_REMAINING_MODULES_SIX_FULL_ENDPOINTS_ACCEPTED_WITH_RETAINED302_PREFIX",
+          "new": "FOUR_REMAINING_MODULES_FIVE_FULL_ENDPOINTS_ACCEPTED_WITH_RETAINED311_PREFIX",
+          "positions": [
+            282
+          ],
+          "before": {
+            "bytes": 15156,
+            "computed_git_blob": "64fd207d1557bd8d1caf1efd8534fd8b0a77ba41",
+            "sha256": "d99ba09eec5c8d4dd2c11cb616ddea61f40a984ce508511ea67932665c94b99a"
+          },
+          "after": {
+            "bytes": 15157,
+            "computed_git_blob": "f2f92c6d150a029495099e1308d1fdbd72dbc915",
+            "sha256": "8d2fee561830cf900d75fef886a8f5d2c1bf051687da986ddeae8dc0e021ee19"
+          }
+        },
+        {
+          "label": "current output",
+          "old": "OUT = \"p196-original18-remaining5-host-evidence\"",
+          "new": "OUT = \"p196-original18-remaining4-host-evidence\"",
+          "positions": [
+            359
+          ],
+          "before": {
+            "bytes": 15157,
+            "computed_git_blob": "f2f92c6d150a029495099e1308d1fdbd72dbc915",
+            "sha256": "8d2fee561830cf900d75fef886a8f5d2c1bf051687da986ddeae8dc0e021ee19"
+          },
+          "after": {
+            "bytes": 15157,
+            "computed_git_blob": "ba0a2c297d1fa317a73d1099813a748a0ac6ac83",
+            "sha256": "33a51b83d3a3406ee880537aa580864f2365b5fd318e308d440a25e5660a3d00"
+          }
+        },
+        {
+          "label": "input directory",
+          "old": "INPUTS = \"p196-original18-retained302-inputs\"",
+          "new": "INPUTS = \"p196-original18-retained311-inputs\"",
+          "positions": [
+            408
+          ],
+          "before": {
+            "bytes": 15157,
+            "computed_git_blob": "ba0a2c297d1fa317a73d1099813a748a0ac6ac83",
+            "sha256": "33a51b83d3a3406ee880537aa580864f2365b5fd318e308d440a25e5660a3d00"
+          },
+          "after": {
+            "bytes": 15157,
+            "computed_git_blob": "b6169e67d9445ae1e97a5d8142591280e4b43578",
+            "sha256": "50e87ea988bf0acede43ba8d9486bd4edb85fb569e7ffbc372ab4057c00865d5"
+          }
+        },
+        {
+          "label": "companion directory",
+          "old": "COMPANION = \"p196-original18-remaining5-companion\"",
+          "new": "COMPANION = \"p196-original18-compact25-companion\"",
+          "positions": [
+            454
+          ],
+          "before": {
+            "bytes": 15157,
+            "computed_git_blob": "b6169e67d9445ae1e97a5d8142591280e4b43578",
+            "sha256": "50e87ea988bf0acede43ba8d9486bd4edb85fb569e7ffbc372ab4057c00865d5"
+          },
+          "after": {
+            "bytes": 15156,
+            "computed_git_blob": "f668f942b61e52330b1d5efa1eac6559c3a40230",
+            "sha256": "96e8d47ed706a6c78ca709bb7142f32bf5077a3f799a9b5c2cff9feab0f36532"
+          }
+        },
+        {
+          "label": "custody schema",
+          "old": "p196-original18-remaining5-diagnostic-child-custody-v1",
+          "new": "p196-original18-retained311-remaining4-custody-v1",
+          "positions": [
+            4689
+          ],
+          "before": {
+            "bytes": 15156,
+            "computed_git_blob": "f668f942b61e52330b1d5efa1eac6559c3a40230",
+            "sha256": "96e8d47ed706a6c78ca709bb7142f32bf5077a3f799a9b5c2cff9feab0f36532"
+          },
+          "after": {
+            "bytes": 15151,
+            "computed_git_blob": "58244db49d09eb20a066d8e872860b124cdad83d",
+            "sha256": "717ba59125f010db2074d2b377ec51cb62ddb023e5402f1b0bdb1eb34f5284f6"
+          }
+        },
+        {
+          "label": "acceptance schema",
+          "old": "p196-original18-retained302-continuation-acceptance-v1",
+          "new": "p196-original18-retained311-continuation-acceptance-v1",
+          "positions": [
+            5926
+          ],
+          "before": {
+            "bytes": 15151,
+            "computed_git_blob": "58244db49d09eb20a066d8e872860b124cdad83d",
+            "sha256": "717ba59125f010db2074d2b377ec51cb62ddb023e5402f1b0bdb1eb34f5284f6"
+          },
+          "after": {
+            "bytes": 15151,
+            "computed_git_blob": "22109fbb7defd7a8b2efd1242b0b1abce6056531",
+            "sha256": "fb47171e5c95b020b726684afa87183895af9cb1fbec2151be4c697f79e12e7c"
+          }
+        },
+        {
+          "label": "fresh module count",
+          "old": "acceptance[\"fresh_module_count\"] == 5",
+          "new": "acceptance[\"fresh_module_count\"] == 4",
+          "positions": [
+            6665
+          ],
+          "before": {
+            "bytes": 15151,
+            "computed_git_blob": "22109fbb7defd7a8b2efd1242b0b1abce6056531",
+            "sha256": "fb47171e5c95b020b726684afa87183895af9cb1fbec2151be4c697f79e12e7c"
+          },
+          "after": {
+            "bytes": 15151,
+            "computed_git_blob": "7136c78fff21dcc8252fe57b8993bb151ae546e9",
+            "sha256": "6e5fff8b2a4a6ad37420f665c3677b7323a51f91c4fc8e5ebfacf846133ddc19"
+          }
+        },
+        {
+          "label": "fresh endpoints",
+          "old": "acceptance[\"fresh_full_endpoint_count\"] == 6",
+          "new": "acceptance[\"fresh_full_endpoint_count\"] == 5",
+          "positions": [
+            6719
+          ],
+          "before": {
+            "bytes": 15151,
+            "computed_git_blob": "7136c78fff21dcc8252fe57b8993bb151ae546e9",
+            "sha256": "6e5fff8b2a4a6ad37420f665c3677b7323a51f91c4fc8e5ebfacf846133ddc19"
+          },
+          "after": {
+            "bytes": 15151,
+            "computed_git_blob": "42083ffbfaee4da62179858725a22d78d20f5df8",
+            "sha256": "e6b6d2b770b6f6fc3a18956b50fec8c47759d07cd747fc8ccd6271e6689ce7d9"
+          }
+        },
+        {
+          "label": "fresh callers",
+          "old": "acceptance[\"fresh_explicit_arguments\"] == 86",
+          "new": "acceptance[\"fresh_explicit_arguments\"] == 69",
+          "positions": [
+            6780
+          ],
+          "before": {
+            "bytes": 15151,
+            "computed_git_blob": "42083ffbfaee4da62179858725a22d78d20f5df8",
+            "sha256": "e6b6d2b770b6f6fc3a18956b50fec8c47759d07cd747fc8ccd6271e6689ce7d9"
+          },
+          "after": {
+            "bytes": 15151,
+            "computed_git_blob": "0f9a9b86429dfe83d906c0363af9d86699fe0bf4",
+            "sha256": "adb3b6de899e0ebb030569aaf77eac0ce3769f929cefed9a096858f9a3b2b942"
+          }
+        },
+        {
+          "label": "replay count",
+          "old": "acceptance[\"fresh_same_object_replays\"] == 5",
+          "new": "acceptance[\"fresh_same_object_replays\"] == 4",
+          "positions": [
+            6841
+          ],
+          "before": {
+            "bytes": 15151,
+            "computed_git_blob": "0f9a9b86429dfe83d906c0363af9d86699fe0bf4",
+            "sha256": "adb3b6de899e0ebb030569aaf77eac0ce3769f929cefed9a096858f9a3b2b942"
+          },
+          "after": {
+            "bytes": 15151,
+            "computed_git_blob": "351c21d25631161c044f36abaa1b41ddae1653b3",
+            "sha256": "1902fd3a58e9be6120e9c95aa076d4bbb3805212058c93131e340a1649a99c2d"
+          }
+        },
+        {
+          "label": "target slice",
+          "old": "targets = scope[\"targets\"][1:]",
+          "new": "targets = scope[\"targets\"][2:]",
+          "positions": [
+            7494
+          ],
+          "before": {
+            "bytes": 15151,
+            "computed_git_blob": "351c21d25631161c044f36abaa1b41ddae1653b3",
+            "sha256": "1902fd3a58e9be6120e9c95aa076d4bbb3805212058c93131e340a1649a99c2d"
+          },
+          "after": {
+            "bytes": 15151,
+            "computed_git_blob": "75e0fb7d04df017e7fd9fb0a26470be2fc4fd4a6",
+            "sha256": "d540bc6712f54bc2a3f2e167e71ae3cba795ca673f14a94837f5f207c91de56c"
+          }
+        },
+        {
+          "label": "target count",
+          "old": "len(targets) == 5",
+          "new": "len(targets) == 4",
+          "positions": [
+            7537
+          ],
+          "before": {
+            "bytes": 15151,
+            "computed_git_blob": "75e0fb7d04df017e7fd9fb0a26470be2fc4fd4a6",
+            "sha256": "d540bc6712f54bc2a3f2e167e71ae3cba795ca673f14a94837f5f207c91de56c"
+          },
+          "after": {
+            "bytes": 15151,
+            "computed_git_blob": "94ff854a7006f602911fb749d724127eda1ed618",
+            "sha256": "047e3a15cc34b422ce41c8fe294fb1ff2d048fa31ca509915de81653151c238b"
+          }
+        },
+        {
+          "label": "stage numbers",
+          "old": "str(12 + i * 3 + j)",
+          "new": "str(15 + i * 3 + j)",
+          "positions": [
+            7842
+          ],
+          "before": {
+            "bytes": 15151,
+            "computed_git_blob": "94ff854a7006f602911fb749d724127eda1ed618",
+            "sha256": "047e3a15cc34b422ce41c8fe294fb1ff2d048fa31ca509915de81653151c238b"
+          },
+          "after": {
+            "bytes": 15151,
+            "computed_git_blob": "8e058646064ebec0ecd33330daa6fe3c0c0b0dc6",
+            "sha256": "2b6fe66f1e10d9645ffae7774067f7ba54c099b4fcdd0ba7c84efcd60408b22e"
+          }
+        },
+        {
+          "label": "retained count",
+          "old": "len(before) == 20",
+          "new": "len(before) == 21",
+          "positions": [
+            8649
+          ],
+          "before": {
+            "bytes": 15151,
+            "computed_git_blob": "8e058646064ebec0ecd33330daa6fe3c0c0b0dc6",
+            "sha256": "2b6fe66f1e10d9645ffae7774067f7ba54c099b4fcdd0ba7c84efcd60408b22e"
+          },
+          "after": {
+            "bytes": 15151,
+            "computed_git_blob": "c11c9b1a8e880c920f03e562d81cb71557df8987",
+            "sha256": "1e065642381f9445077b458b8c8734fef20626317442b135e0ab26d96e8ccc28"
+          }
+        },
+        {
+          "label": "input schema",
+          "old": "p196-original18-remaining5-selected-inputs-v1",
+          "new": "p196-original18-retained311-remaining4-selected-inputs-v1",
+          "positions": [
+            10179
+          ],
+          "before": {
+            "bytes": 15151,
+            "computed_git_blob": "c11c9b1a8e880c920f03e562d81cb71557df8987",
+            "sha256": "1e065642381f9445077b458b8c8734fef20626317442b135e0ab26d96e8ccc28"
+          },
+          "after": {
+            "bytes": 15163,
+            "computed_git_blob": "58e11a529b6b7a8c557a1a26c97a1deaffe4ea69",
+            "sha256": "4254869ecc86ff4dfde61b1fa8c3d9494d85cfa8176aebd1f735434e31e2b421"
+          }
+        },
+        {
+          "label": "input status",
+          "old": "EXACT58_INPUTS_FROM_AUTHENTICATED302_AND_REVIEWED_SINGLE_SOURCE",
+          "new": "EXACT58_INPUTS_FROM_AUTHENTICATED311_302_AND_REVIEWED_STAGE15_SOURCE",
+          "positions": [
+            10282
+          ],
+          "before": {
+            "bytes": 15163,
+            "computed_git_blob": "58e11a529b6b7a8c557a1a26c97a1deaffe4ea69",
+            "sha256": "4254869ecc86ff4dfde61b1fa8c3d9494d85cfa8176aebd1f735434e31e2b421"
+          },
+          "after": {
+            "bytes": 15168,
+            "computed_git_blob": "2dbd23f5e622ee2c9716d8097f9ff7d65fbbee2a",
+            "sha256": "68ae9c210d84571371ebc8485e4d7192ecccb6b116331a07c3b2e190dff4c17c"
+          }
+        },
+        {
+          "label": "companion schema",
+          "old": "p196-original18-remaining5-compact-companion-v1",
+          "new": "p196-original18-retained311-compact25-companion-v1",
+          "positions": [
+            12147
+          ],
+          "before": {
+            "bytes": 15168,
+            "computed_git_blob": "2dbd23f5e622ee2c9716d8097f9ff7d65fbbee2a",
+            "sha256": "68ae9c210d84571371ebc8485e4d7192ecccb6b116331a07c3b2e190dff4c17c"
+          },
+          "after": {
+            "bytes": 15171,
+            "computed_git_blob": "ac58fd7b7860159e447d8070a7a6f4cf443dec0f",
+            "sha256": "7812b6f922239a6c893b91db9423590da7deb281876e5c78f30a6d8a3d332f12"
+          }
+        },
+        {
+          "label": "manifest cardinalities",
+          "old": "\"fresh_modules\": 5, \"full_endpoints\": 6, \"arguments\": 86,\n                  \"retained_objects\": 20",
+          "new": "\"fresh_modules\": 4, \"full_endpoints\": 5, \"arguments\": 69,\n                  \"retained_objects\": 21",
+          "positions": [
+            12605
+          ],
+          "before": {
+            "bytes": 15171,
+            "computed_git_blob": "ac58fd7b7860159e447d8070a7a6f4cf443dec0f",
+            "sha256": "7812b6f922239a6c893b91db9423590da7deb281876e5c78f30a6d8a3d332f12"
+          },
+          "after": {
+            "bytes": 15171,
+            "computed_git_blob": "58632319fa4964e66c3eac98c59e404acf139643",
+            "sha256": "7ffa9aacbf64af60b8f516057aef9a536bf1a08b49cc711d934a0e817abacd88"
+          }
+        },
+        {
+          "label": "retained311 evidence group",
+          "old": "    require(any(n.startswith(\"original302-files/\") for n in selected), \"Missing original prefix evidence\")\n",
+          "new": "    require(any(n.startswith(\"original302-files/\") for n in selected), \"Missing original prefix evidence\")\n    for name, rec in files.items():\n        if name.startswith(\"retained311-files/\") and not name.endswith(\".olean\"):\n            require(not name.lower().endswith((\".zip\", \".tar\", \".gz\", \".tgz\", \".xz\", \".bz2\")),\n                    \"Unexpected archive in retained311 evidence\")\n            selected[name] = rec\n    require(\"retained311-files/artifact-bindings.json\" in selected\n            and all(\"retained311-files/child/evidence/stage-results/\" + n + \".json\" in selected\n                    for n in (\"12-compile\", \"13-replay\", \"14-audit\")),\n            \"Missing complete original311 prefix receipt transport\")\n",
+          "positions": [
+            11162
+          ],
+          "before": {
+            "bytes": 15171,
+            "computed_git_blob": "58632319fa4964e66c3eac98c59e404acf139643",
+            "sha256": "7ffa9aacbf64af60b8f516057aef9a536bf1a08b49cc711d934a0e817abacd88"
+          },
+          "after": {
+            "bytes": 15786,
+            "computed_git_blob": "b2fe5607071511e0bd76be7a5cd4da84d6129ad5",
+            "sha256": "031424b56bf29cbafbe07e66d2031ce63e4612a61e7b2271486ea6aebed5728b"
+          }
+        },
+        {
+          "label": "current validation member",
+          "old": "    scope = bound_json(\"receipts/selected-scope.original.json\")",
+          "new": "    prefix311 = bound_json(\"child/evidence/retained311-validation.json\")\n    require(prefix311[\"schema\"] == \"p196-original18-retained311-live-prefix-validation-v1\"\n            and prefix311[\"status\"] ==\n                \"ORIGINAL302_PREFIX_AND_ORIGINAL311_DONOR_RETAINED_WITHOUT_REEXECUTION\"\n            and prefix311[\"root_partial_admission\"] ==\n                \"71548e7da701beb3bd17bc43ed9b44ceedb27fab\"\n            and prefix311[\"current_compilations\"] == prefix311[\"current_replays\"] ==\n                prefix311[\"current_full_audit_runs\"] == 0\n            and prefix311[\"partial_failed_object_admitted\"] is False,\n            \"Missing authentic retained311 partial admission\")\n    scope = bound_json(\"receipts/selected-scope.original.json\")",
+          "positions": [
+            7332
+          ],
+          "before": {
+            "bytes": 15786,
+            "computed_git_blob": "b2fe5607071511e0bd76be7a5cd4da84d6129ad5",
+            "sha256": "031424b56bf29cbafbe07e66d2031ce63e4612a61e7b2271486ea6aebed5728b"
+          },
+          "after": {
+            "bytes": 16467,
+            "computed_git_blob": "bbef13c568629521c5266a5d168fb336eed4e5bd",
+            "sha256": "19848f1ad3856729cc2c03deebeebd93cf289e0c842047e322d99572b7601c78"
+          }
+        },
+        {
+          "label": "native count label",
+          "old": "No complete five-module acceptance",
+          "new": "No complete four-module acceptance",
+          "positions": [
+            6239
+          ],
+          "before": {
+            "bytes": 16467,
+            "computed_git_blob": "bbef13c568629521c5266a5d168fb336eed4e5bd",
+            "sha256": "19848f1ad3856729cc2c03deebeebd93cf289e0c842047e322d99572b7601c78"
+          },
+          "after": {
+            "bytes": 16467,
+            "computed_git_blob": "12e29afc70e8c84d7d658bb842df19793e6648bb",
+            "sha256": "da0e0e8685c784507c3d1043b9ac3d23b4e5bc8f6ae16dfbc982a3d0e186ca4c"
+          }
+        },
+        {
+          "label": "selection label",
+          "old": "Wrong five-module selection",
+          "new": "Wrong four-module selection",
+          "positions": [
+            8478
+          ],
+          "before": {
+            "bytes": 16467,
+            "computed_git_blob": "12e29afc70e8c84d7d658bb842df19793e6648bb",
+            "sha256": "da0e0e8685c784507c3d1043b9ac3d23b4e5bc8f6ae16dfbc982a3d0e186ca4c"
+          },
+          "after": {
+            "bytes": 16467,
+            "computed_git_blob": "f79479f6825193176feda8e439fa0c9028b74cdd",
+            "sha256": "f551673e6d2f447ffa8aaacfecd7788fbaf7411a290c5d95991034a601b23afe"
+          }
+        },
+        {
+          "label": "stage label",
+          "old": "Incomplete stages12 through26",
+          "new": "Incomplete stages15 through26",
+          "positions": [
+            8937
+          ],
+          "before": {
+            "bytes": 16467,
+            "computed_git_blob": "f79479f6825193176feda8e439fa0c9028b74cdd",
+            "sha256": "f551673e6d2f447ffa8aaacfecd7788fbaf7411a290c5d95991034a601b23afe"
+          },
+          "after": {
+            "bytes": 16467,
+            "computed_git_blob": "7c5333696aa9c5d49bd61f741ec4259f3fa7ff36",
+            "sha256": "02495fdea38b7ea609be9cfeefb5a2a3b1a0b465e12ea23d6e965982907df386"
+          }
+        },
+        {
+          "label": "object epoch label",
+          "old": "Retained20 or final25 objects differ",
+          "new": "Retained21 or final25 objects differ",
+          "positions": [
+            9492
+          ],
+          "before": {
+            "bytes": 16467,
+            "computed_git_blob": "7c5333696aa9c5d49bd61f741ec4259f3fa7ff36",
+            "sha256": "02495fdea38b7ea609be9cfeefb5a2a3b1a0b465e12ea23d6e965982907df386"
+          },
+          "after": {
+            "bytes": 16467,
+            "computed_git_blob": "cb3a81f3b9ff3cd59ea0094183775411de00f959",
+            "sha256": "ea9493cff292b5ba6d28964d66d1f58b94ba0d35ea19bd029533171019a5b074"
+          }
+        },
+        {
+          "label": "manifest authority boundary",
+          "old": "\"full_history_upload_unchanged\": True, \"new_native_execution\": False,",
+          "new": "\"retained311_validation\": view(files[\"child/evidence/retained311-validation.json\"]),\n        \"retained311_binding\": view(files[\"retained311-files/artifact-bindings.json\"]),\n        \"root311_scoped_admission_reference\": \"71548e7da701beb3bd17bc43ed9b44ceedb27fab\",\n        \"whole_primary_archive_in_companion\": False,\n        \"future_consumer_must_bind_actual_companion_identity\": True,\n        \"future_companion_artifact\": None, \"future_root_native_admission\": None,\n        \"full_history_upload_unchanged\": True, \"new_native_execution\": False,",
+          "positions": [
+            14422
+          ],
+          "before": {
+            "bytes": 16467,
+            "computed_git_blob": "cb3a81f3b9ff3cd59ea0094183775411de00f959",
+            "sha256": "ea9493cff292b5ba6d28964d66d1f58b94ba0d35ea19bd029533171019a5b074"
+          },
+          "after": {
+            "bytes": 16941,
+            "computed_git_blob": "b58c1f06fca3c54d112a65241d3c596e04bff0d6",
+            "sha256": "53b3bc95926e0adbf4849e97fc019990bcdf82c4441ab6e4ab603d9f9d25ea76"
+          }
+        }
+      ],
+      "before_identity": {
+        "bytes": 15156,
+        "computed_git_blob": "64fd207d1557bd8d1caf1efd8534fd8b0a77ba41",
+        "sha256": "d99ba09eec5c8d4dd2c11cb616ddea61f40a984ce508511ea67932665c94b99a"
+      },
+      "after_identity": {
+        "bytes": 16941,
+        "computed_git_blob": "b58c1f06fca3c54d112a65241d3c596e04bff0d6",
+        "sha256": "53b3bc95926e0adbf4849e97fc019990bcdf82c4441ab6e4ab603d9f9d25ea76"
+      }
+    },
+    {
+      "name": "workflow.with-companion.inactive.yml",
+      "before": "name: Verify retained311 remaining four\non:\n  push:\n    branches:\n      - research/serotine90-zero-gap-predecessor-20261224\n    paths:\n      - .github/workflows/serotine90-original18-retained311-remaining4.yml\npermissions:\n  contents: read\n  actions: read\nconcurrency:\n  group: original18-retained311-remaining4\n  cancel-in-progress: false\njobs:\n  verify_remaining4:\n    name: Retained311 four remaining targets\n    runs-on: ubuntu-latest\n    timeout-minutes: 60\n    env:\n      PYTHONDONTWRITEBYTECODE: \"1\"\n      LEAN_NUM_THREADS: \"1\"\n      KERNEL_REPLAY_JOBS: \"1\"\n      KERNEL_REPLAY_BATCH_SIZE: \"1\"\n      LC_ALL: C\n    steps:\n      - name: Checkout exact isolated source\n        uses: actions/checkout@v4\n        with:\n          fetch-depth: 2\n          persist-credentials: false\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            /.github/workflows/\n            /research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining5-diagnostic-child-host/\n            /research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining4-retained311-host/\n            /research/checkpoints/serotine90-zero-gap-predecessor/original18-standalone-child295/standalone/\n            /research/checkpoints/serotine90-zero-gap-predecessor/original18-r95-child295-actions-host/\n      - name: Verify selected host bytes and local syntax\n        shell: bash\n        run: |\n          set -euo pipefail\n          test \"$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining4-retained311-host/remaining4_host.py)\" = \"233dbf1f63cc0afe8d23620357c0b1455f5021ac\"\n          test \"$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining4-retained311-host/host-spec.json)\" = \"6888c4f9c475eda3b2e6113feec4e33e438e5a56\"\n          python research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining4-retained311-host/remaining4_host.py preflight\n      - name: Admit one retained311 carrier and run only stages 15 through 26\n        shell: bash\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: |\n          set -euo pipefail\n          ulimit -v 8388608\n          python research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining4-retained311-host/remaining4_host.py run\n      - name: Preserve complete or partial current custody\n        if: always()\n        shell: bash\n        run: |\n          set -euo pipefail\n          ulimit -v 8388608\n          python research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining4-retained311-host/remaining4_host.py collect\n      - name: Upload complete current custody and native raw records\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: original18-retained311-remaining4-${{ github.run_id }}-${{ github.run_attempt }}\n          path: |\n            ${{ runner.temp }}/p196-original18-remaining4-host-evidence\n            ${{ runner.temp }}/p196-original18-standalone\n          compression-level: 0\n          if-no-files-found: error\n          retention-days: 14\n",
+      "after": "name: Verify retained311 remaining four\non:\n  push:\n    branches:\n      - research/serotine90-zero-gap-predecessor-20261224\n    paths:\n      - .github/workflows/serotine90-original18-retained311-remaining4.yml\npermissions:\n  contents: read\n  actions: read\nconcurrency:\n  group: original18-retained311-remaining4\n  cancel-in-progress: false\njobs:\n  verify_remaining4:\n    name: Retained311 four remaining targets\n    runs-on: ubuntu-latest\n    timeout-minutes: 60\n    env:\n      PYTHONDONTWRITEBYTECODE: \"1\"\n      LEAN_NUM_THREADS: \"1\"\n      KERNEL_REPLAY_JOBS: \"1\"\n      KERNEL_REPLAY_BATCH_SIZE: \"1\"\n      LC_ALL: C\n    steps:\n      - name: Checkout exact isolated source\n        uses: actions/checkout@v4\n        with:\n          fetch-depth: 2\n          persist-credentials: false\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            /.github/workflows/\n            /research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining5-diagnostic-child-host/\n            /research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining4-retained311-host/\n            /research/checkpoints/serotine90-zero-gap-predecessor/original18-standalone-child295/standalone/\n            /research/checkpoints/serotine90-zero-gap-predecessor/original18-r95-child295-actions-host/\n      - name: Verify selected host bytes and local syntax\n        shell: bash\n        run: |\n          set -euo pipefail\n          test \"$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining4-retained311-host/remaining4_host.py)\" = \"233dbf1f63cc0afe8d23620357c0b1455f5021ac\"\n          test \"$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining4-retained311-host/host-spec.json)\" = \"6888c4f9c475eda3b2e6113feec4e33e438e5a56\"\n          python research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining4-retained311-host/remaining4_host.py preflight\n      - name: Admit one retained311 carrier and run only stages 15 through 26\n        shell: bash\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: |\n          set -euo pipefail\n          ulimit -v 8388608\n          python research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining4-retained311-host/remaining4_host.py run\n      - name: Preserve complete or partial current custody\n        if: always()\n        shell: bash\n        run: |\n          set -euo pipefail\n          ulimit -v 8388608\n          python research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining4-retained311-host/remaining4_host.py collect\n      - name: Upload complete current custody and native raw records\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: original18-retained311-remaining4-${{ github.run_id }}-${{ github.run_attempt }}\n          path: |\n            ${{ runner.temp }}/p196-original18-remaining4-host-evidence\n            ${{ runner.temp }}/p196-original18-standalone\n          compression-level: 0\n          if-no-files-found: error\n          retention-days: 14\n      - name: Select optional compact continuation evidence\n        id: compact_selection\n        if: ${{ success() }}\n        continue-on-error: true\n        timeout-minutes: 5\n        shell: bash\n        env:\n          PRIOR_WORKFLOW_SUCCESS: ${{ success() }}\n        run: |\n          set -euo pipefail\n          test \"$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining4-retained311-host/optional/compact_context25.py)\" = \"b58c1f06fca3c54d112a65241d3c596e04bff0d6\"\n          python research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining4-retained311-host/optional/compact_context25.py\n      - name: Upload optional compact continuation evidence\n        if: ${{ success() && steps.compact_selection.outputs.ready == 'true' }}\n        continue-on-error: true\n        timeout-minutes: 5\n        uses: actions/upload-artifact@v4\n        with:\n          name: original18-compact25-context-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ steps.compact_selection.outputs.paths }}\n          compression-level: 0\n          include-hidden-files: true\n          if-no-files-found: error\n          retention-days: 14\n",
+      "before_identity": {
+        "bytes": 3102,
+        "computed_git_blob": "cdc426e0ba266bb6214f4c30d57b00e25bdb4a58",
+        "sha256": "d2c553f8aacb3e0fea9da56a07a9712dbe3428d1bcb87a7aa257deef6fe00b44"
+      },
+      "after_identity": {
+        "bytes": 4288,
+        "computed_git_blob": "ba0d812bf58371a78ea55635e674a3a3c438b060",
+        "sha256": "f54fe7c653cf89e38ea124ec373bedffb7a4bac1b60862e97dd81a46a8f74582"
+      },
+      "stages": [
+        {
+          "old": "",
+          "new": "      - name: Select optional compact continuation evidence\n        id: compact_selection\n        if: ${{ success() }}\n        continue-on-error: true\n        timeout-minutes: 5\n        shell: bash\n        env:\n          PRIOR_WORKFLOW_SUCCESS: ${{ success() }}\n        run: |\n          set -euo pipefail\n          test \"$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining4-retained311-host/optional/compact_context25.py)\" = \"b58c1f06fca3c54d112a65241d3c596e04bff0d6\"\n          python research/checkpoints/serotine90-zero-gap-predecessor/original18-remaining4-retained311-host/optional/compact_context25.py\n      - name: Upload optional compact continuation evidence\n        if: ${{ success() && steps.compact_selection.outputs.ready == 'true' }}\n        continue-on-error: true\n        timeout-minutes: 5\n        uses: actions/upload-artifact@v4\n        with:\n          name: original18-compact25-context-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ steps.compact_selection.outputs.paths }}\n          compression-level: 0\n          include-hidden-files: true\n          if-no-files-found: error\n          retention-days: 14\n",
+          "positions": [
+            3102
+          ],
+          "before": {
+            "bytes": 3102,
+            "computed_git_blob": "cdc426e0ba266bb6214f4c30d57b00e25bdb4a58",
+            "sha256": "d2c553f8aacb3e0fea9da56a07a9712dbe3428d1bcb87a7aa257deef6fe00b44"
+          },
+          "after": {
+            "bytes": 4288,
+            "computed_git_blob": "ba0d812bf58371a78ea55635e674a3a3c438b060",
+            "sha256": "f54fe7c653cf89e38ea124ec373bedffb7a4bac1b60862e97dd81a46a8f74582"
+          }
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "whole_pairs": 2,
+    "stages": 26,
+    "positions": 26
+  },
+  "frozen_current_workflow_unchanged": true,
+  "source_native_or_provider_execution": false
+}
