@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Restore the three complete original J contracts before the remaining 28 targets.
+
+SOURCE_ONLY_DRAFT: authored against the frozen original-three custody descriptor.
+No original acquisition, fixture execution, or proof execution was performed while authoring.
+"""
+import hashlib, json, os
+from pathlib import Path
+
+CONTROL = "calculation/direct196_odd_overflow_5c8c/isolated/b_odd_gap_eleven_stage1"
+CACHE = "original_j_three"
+ORIGINAL_OUT = Path("/home/runner/work/_temp/b-odd-gap-eleven-stage-isolated")
+HISTORICAL_J_POLICY_SHA = "0a5d39366c048811a2aa79079777076d4912dfbceef4b8fd080153d543f883ae"
+HISTORICAL_J_COMMON_SHA = "acfc16d7726a9258e2bdd64336c494b0bcd096a830e878509ca7efae4c4d965b"
+HISTORICAL_RESTORE_I_SHA = "743ac06f94d3389ad76a9e7473669d0335d749ea5281746ccf8d3260998311ae"
+COMPLETED = [
+    "P196.Direct196Overflow.BFiveOddReturnProfile",
+    "P196.Direct196Overflow.BFiveOddElevenCentre",
+    "P196.Direct196Overflow.BFiveEvenReturnUpperCut"
+]
+FRESH = [
+    "P196.Direct196Overflow.BFivePhysicalGap",
+    "P196.Direct196Overflow.BNonfullCentralGap",
+    "P196.Direct196Overflow.BNonfullGapParity",
+    "P196.Direct196Overflow.BNonfullMFourReturnUpperCut",
+    "P196.Direct196Overflow.BNonfullEvenReturnUpperCut",
+    "P196.Direct196Overflow.BNonfullReturnParity",
+    "P196.Direct196Overflow.BGrowingWPhysicalGap",
+    "P196.Direct196Overflow.BNonfullMinimalGapW",
+    "P196.Direct196Overflow.AZeroOlderTPrefixStates",
+    "P196.Direct196Overflow.BSixthActual",
+    "P196.Direct196Overflow.BNonfullMinimalGapZ",
+    "P196.Direct196Overflow.BGrowingYPhysicalGap",
+    "P196.Direct196Overflow.BNonfullMinimalGapY",
+    "P196.Direct196Overflow.BEvenShortGapObstruction",
+    "P196.Direct196Overflow.BNonfullEvenShortGap",
+    "P196.Direct196Overflow.BNonfullOddCentreRefinement",
+    "P196.Direct196Overflow.BOddGapElevenForcedWord",
+    "P196.Direct196Overflow.BOddGapElevenClock",
+    "P196.Direct196Overflow.BOddGapElevenMassClock",
+    "P196.Direct196Overflow.BOddGapElevenInverseEnumeration",
+    "P196.Direct196Overflow.BOddGapElevenInverseCompleteness",
+    "P196.Direct196Overflow.BOddGapElevenOlderPump",
+    "P196.Direct196Overflow.BFourteenBinaryContinuation",
+    "P196.Direct196Overflow.BOddGapElevenNinePrefix",
+    "P196.Direct196Overflow.BOddGapElevenNinePump",
+    "P196.Direct196Overflow.BOddGapElevenNineOrdinary",
+    "P196.Direct196Overflow.BOddGapElevenPumpOlderPrefix",
+    "P196.Direct196Overflow.BOddGapElevenPumpOlder"
+]
+ACTION_NAMES = ["strict-build-0", "official-same-object-replay-0",
+                "audit-imported-endpoints-0", "explicit-full-type-and-axiom-audit"]
+API_KEYS = ("artifact", "run", "job")
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def same(left, right):
+    return json.dumps(left, sort_keys=True, separators=(",", ":")) == json.dumps(
+        right, sort_keys=True, separators=(",", ":"))
+
+def fields(actual, expected, label):
+    need(isinstance(actual, dict) and all(k in actual and same(actual[k], v)
+         for k, v in expected.items()), label)
+
+def archive_view(descriptor):
+    return {"transport": descriptor["transport"], "text_pins": descriptor["text_pins"],
+            "object_pins": descriptor["binary_pins"]}
+
+def local_members(name):
+    index = COMPLETED.index(name)
+    node = "targets/" + str(index).zfill(2) + "_" + name.rsplit(".", 1)[1]
+    return node, [node + "/" + name for name in
+                 ["execution.json", "target-0.json", "AuditTarget0.lean"] +
+                 [action + ".log" for action in ACTION_NAMES]]
+
+def historical_helpers(root, common, policy):
+    """Authenticate the live pins first, then use the explicit historical J view."""
+    retained = policy["retained_j"]
+    fields(retained, {"policy_file": CONTROL + "/historical_j/policy.json",
+        "policy_sha256": HISTORICAL_J_POLICY_SHA,
+        "common_file": CONTROL + "/historical_j/common.py",
+        "common_sha256": HISTORICAL_J_COMMON_SHA,
+        "restore_i_file": CONTROL + "/restore_i.py",
+        "restore_i_sha256": HISTORICAL_RESTORE_I_SHA}, "exact retained J context")
+    for kind in ("policy", "common", "restore_i"):
+        path, wanted = retained[kind + "_file"], retained[kind + "_sha256"]
+        need(policy["program_sha256"].get(path) == wanted, "live retained J program pin")
+        common.pinned(root, path, wanted)
+    old_common, old = common.historical_j_context(root, policy)
+    old_common.scope(old)
+    old_raw = common.pinned(root, retained["policy_file"], HISTORICAL_J_POLICY_SHA).read_bytes()
+    need(sha(old_raw) == HISTORICAL_J_POLICY_SHA and same(json.loads(old_raw), old),
+         "whole unchanged historical J policy")
+    need(old["target_order"] == policy["target_order"] == COMPLETED + FRESH and
+         same(old["reuse_i"], policy["reuse_i"]) and
+         same(old["input_modules"], policy["input_modules"]) and
+         same(old["expected_provenance_counts"], policy["expected_provenance_counts"]) and
+         same(old["runtime"], policy["runtime"]) and same(old["limits"], policy["limits"]),
+         "same base335, order, original I protocol and fixed runtime resources")
+    # All older installed Python/JSON dependencies keep the live admitted pins.
+    # Only this J directory and its selected fresh sources are being continued.
+    for path, wanted in old["program_sha256"].items():
+        if not path.startswith(CONTROL + "/") and path.endswith((".py", ".json")):
+            need(policy["program_sha256"].get(path) == wanted,
+                 "live pin preserves every retained dependency: " + path)
+    path = retained["restore_i_file"]
+    need(old["program_sha256"][path] == HISTORICAL_RESTORE_I_SHA and
+         policy["program_sha256"].get(old["reuse_i"]["descriptor_file"]) ==
+         old["reuse_i"]["descriptor_sha256"], "unchanged installed I helper and descriptor")
+    previous = common.load(root, path, HISTORICAL_RESTORE_I_SHA,
+                           "b_odd_gap_eleven_resume_three_retained_i")
+    prior = previous.load_descriptor(root, old_common, old)
+    nested = previous.historical_helpers(root, old_common, old)
+    return (old_common, old, previous, prior) + nested
+
+def load_descriptor(root, common, policy):
+    common.scope(policy)
+    cfg = policy["reuse_j_three"]
+    need(cfg["descriptor_file"] == CONTROL + "/original_j_three.json" and
+         policy["program_sha256"].get(cfg["descriptor_file"]) == cfg["descriptor_sha256"],
+         "live selected outer descriptor")
+    d = common.jread(common.pinned(root, cfg["descriptor_file"], cfg["descriptor_sha256"]))
+    old_common, old, previous, prior, *nested = historical_helpers(root, common, policy)
+    fields(d, {"schema": "p196.b-odd-gap-eleven-original-three.v1",
+        "repository": policy["repository"],
+        "status": "AUTHENTICATED_ORIGINAL_J_PREFIX3_LOCAL_ACCEPTANCES_WHOLE_GATE_FAILED",
+        "completed_modules": COMPLETED, "outer_completed_modules": COMPLETED,
+        "outer_object_modules": COMPLETED, "original_acceptance": None,
+        "source_policy_sha256": HISTORICAL_J_POLICY_SHA}, "exact original J prefix-three authority")
+    need(set(d["source_targets"]) == set(COMPLETED) and
+         all(same(d["source_targets"][n], old["targets"][n]) and
+             same(d["source_targets"][n], policy["targets"][n]) for n in COMPLETED),
+         "all three retained source, audit and whole target bindings")
+    need(len(d["text_pins"]) == 51 and len(d["binary_pins"]) == 4 and
+         set(d["object_pins"]) == set(COMPLETED) and
+         set(d["original_local_contracts"]) == set(COMPLETED) and
+         set(d["original_global_bindings"]) == set(COMPLETED),
+         "exact51 texts, three objects and one opaque I carrier")
+    fields(d["transport"], {"source_commit": cfg["transport_source_commit"],
+        "run_id": cfg["transport_run_id"], "job_id": cfg["transport_job_id"],
+        "run_attempt": 1, "status": "completed", "conclusion": "success",
+        "artifact_id": cfg["artifact_id"], "artifact_name": cfg["artifact_name"],
+        "artifact_bytes": cfg["artifact_bytes"], "artifact_sha256": cfg["artifact_sha256"],
+        "artifact_expired": False}, "exact successful prefix-three compact transport")
+    fields(d["original_native"], {"source_commit": cfg["original_source_commit"],
+        "run_id": cfg["original_run_id"], "job_id": cfg["original_job_id"],
+        "run_attempt": 1, "status": "completed", "conclusion": "failure",
+        "global_status": "FAILED_INCOMPLETE", "failed_target": FRESH[0],
+        "failed_global_index": 3, "failed_local_index": 0, "failed_action": "strict-build-0",
+        "failed_log": "targets/03_BFivePhysicalGap/strict-build-0.log"},
+        "original failure boundary without failed-object or whole-gate credit")
+    fields(cfg, {"completed_modules": COMPLETED, "fresh_modules": FRESH,
+        "original_actions": 12, "original_mathematical_assertions": 6,
+        "original_definition_signatures": 0, "fresh_actions": 112,
+        "fresh_mathematical_assertions": 92, "fresh_definition_signatures": 3,
+        "definition_theorem_credit": 0, "accepted_original_context": 335,
+        "ready_context": 338, "complete_context": 366, "nested_archive_acquisitions": 0},
+        "current28/full92/definitions3 continuation owns exactly112 fresh actions")
+    fields(d["counts"], {"completed_modules": 3, "mathematical_modules": 3,
+        "mathematical_assertions": 6, "definition_modules": 0, "definition_signatures": 0,
+        "definition_theorem_credit": 0, "full_audits": 3, "original_actions": 12,
+        "original_input_modules": 335, "derived_passed_context": 338,
+        "planned_complete_context": 366, "prior_input_actions_reused": 48,
+        "original_texts": 51, "original_binary_members": 4, "original_members": 55,
+        "compact_regular_files": 59, "original_target_order": COMPLETED + FRESH,
+        "original_planned_modules": 31, "original_planned_mathematical_assertions": 98,
+        "original_planned_definition_signatures": 3, "original_planned_actions": 124,
+        "remaining_modules": 28, "remaining_mathematical_assertions": 92,
+        "remaining_definition_signatures": 3, "remaining_actions": 112},
+        "historical31 plan and current28 plan are distinct")
+    fields(d["prior_i"], {"installed_descriptor_source_commit": cfg["original_source_commit"],
+        "installed_descriptor_file": old["reuse_i"]["descriptor_file"],
+        "materialization": {"member": "original_i/original.zip"},
+        "transport": prior["transport"], "completed_modules": prior["completed_modules"],
+        "original_contract_origins": prior["original_contract_origins"],
+        "contract_locations": prior["contract_locations"], "counts": prior["counts"]},
+        "whole original I authority and exact nested route")
+    need(d["prior_i"]["descriptor_pin"]["sha256"] == old["reuse_i"]["descriptor_sha256"] and
+         same(d["binary_pins"]["original_i/original.zip"],
+              {"bytes": prior["transport"]["artifact_bytes"],
+               "sha256": prior["transport"]["artifact_sha256"]}) and
+         same(d["accepted335"]["original323"], prior["accepted334"]["original323"]) and
+         same(d["accepted335"]["original_eight_bindings"], prior["accepted334"]["original_eight_bindings"]) and
+         same(d["accepted335"]["original_three_bindings"], prior["accepted334"]["original_three_bindings"]) and
+         same(d["accepted335"]["original_i_bindings"], prior["accepted335"]["original_i_bindings"]) and
+         d["accepted335"]["total"] == 335 and d["accepted338"]["total"] == 338,
+         "raw323 plus exact eight, three and I bindings; no invented raw335 bytes")
+    return d
+
+def validate_texts(texts, descriptor):
+    need(set(texts) == set(descriptor["text_pins"]) and len(texts) == 51,
+         "exact51 original J prefix-three texts")
+    for path, pin in descriptor["text_pins"].items():
+        raw = texts[path]
+        need(isinstance(raw, bytes) and len(raw) == pin["bytes"] <= 1048576 and
+             sha(raw) == pin["sha256"], "exact original J text: " + path)
+
