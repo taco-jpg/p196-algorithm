@@ -1,0 +1,5 @@
+function verifyPersistentIntermediateIdentities(d,getDonor,describe) {
+ const rows=[];const eq=(name,got,want)=>rows.push({name,got,want,pass:JSON.stringify(got)===JSON.stringify(want)});
+ for(const[path,p]of Object.entries(d.programs)){let candidate=getDonor(path);for(let i=0;i<p.operations.length;i++){const op=p.operations[i];eq(path+"/op"+i+"/before_whole_program_identity",describe(candidate),op.before_identity);candidate=candidate.split(op.before).join(op.after);eq(path+"/op"+i+"/after_whole_program_identity",describe(candidate),op.after_identity);}}
+ const failed=rows.filter(x=>!x.pass);return {schema:"p196.root.persistent_prefix.intermediate_identity_selector_resolution.v1",status:failed.length?"FAIL":"PASS_WHOLE_PROGRAM_IDENTITY_SELECTOR",passed:rows.length-failed.length,failed:failed.length,rows,corrected_selector:"before_identity and after_identity describe each whole intermediate executable body, not the replacement fragment.",prior_failed_rows_preserved:168,prior_passed_checks_replayed:0,source_program_execution:0};
+}
