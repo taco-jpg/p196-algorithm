@@ -1,0 +1,21 @@
+import {readFileSync} from "node:fs";
+import {dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
+import {execFileSync} from "node:child_process";
+import {createHash} from "node:crypto";
+const here=dirname(fileURLToPath(import.meta.url));
+const B=JSON.parse(readFileSync(join(here,"CURRENT_GIT_BINDINGS.json"),"utf8"));
+const H=s=>{const b=Buffer.from(s,"utf8");return {bytes:b.length,sha256:createHash("sha256").update(b).digest("hex"),git_blob:createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex")};};
+const parts=B.author_manifest.parts.map(p=>{
+  const s=execFileSync("git",["show",B.author_final+":"+B.author_prefix+"/"+p.path],{encoding:"utf8",maxBuffer:4*1024*1024});
+  if(JSON.stringify(H(s))!==JSON.stringify(p.pin))throw Error("Author input part mismatch "+p.path);
+  return s;
+});
+const whole=parts.join("");
+if(JSON.stringify(H(whole))!==JSON.stringify(B.author_manifest.whole_pin))throw Error("Author input whole mismatch");
+const check=Function(readFileSync(join(here,"check_review.js"),"utf8")+";return checkNongrowingReview;")();
+const result=check({author:JSON.parse(whole),actual_commits:B.actual_commits,actual_paths:B.actual_paths},H);
+const expected=JSON.parse(readFileSync(join(here,"INDEPENDENT_CHECKS.json"),"utf8"));
+if(JSON.stringify(result)!==JSON.stringify(expected))throw Error("Independent check output mismatch");
+console.log(JSON.stringify(result,null,2));
+if(result.checks_failed)process.exitCode=1;

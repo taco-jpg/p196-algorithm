@@ -1,0 +1,35 @@
+function checkForwardReviewContract(report,input,computed,H) {
+ const checks=[],add=(id,pass)=>checks.push({id,pass:!!pass}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const c=input.candidate,fq=c.module+"."+c.endpoint;
+ add("schema",report.schema==="p196-independent-source-api-review-v1");
+ add("current_source_pass_status",report.status==="SOURCE_API_PASS_NATIVE_PENDING");
+ add("current_source_origin",report.reviewed_commit===c.source_commit&&report.source_origin_commit===c.source_commit&&report.source_snapshot===c.source_commit);
+ add("current_audit_origin",report.audit_origin_commit===c.source_commit);
+ add("actual_author_final",report.author_documentary_final===c.final_commit);
+ add("one_exact_endpoint",report.module===c.module&&same(report.endpoints,[fq])&&report.full_type_count===1);
+ add("nine_exact_callers",report.explicit_argument_counts[fq]===9&&same(report.argument_order[fq],c.callers));
+ add("literal_raw_type_and_audit",report.raw_public_types[fq]===report.raw_expanded_types[fq]&&report.raw_public_and_audit_byte_identical===true);
+ add("raw_type_pin",same(H(report.raw_public_types[fq]),report.raw_type_pins[fq])&&report.raw_type_pins[fq].bytes===16422);
+ add("trimmed_type_pin",same(H(report.raw_public_types[fq].trim()),report.trimmed_type_pins[fq]));
+ add("complete_expanded_types",report.full_public_types[fq]===report.raw_public_types[fq].trim()&&report.full_expanded_types[fq]===report.full_public_types[fq]&&report.explicit_imported_types===true);
+ add("source_pin",report.source.bytes===c.source_pin.bytes&&report.source.sha256===c.source_pin.sha256&&report.source.git_blob===c.source_pin.git_blob&&report.source.commit===c.source_commit);
+ add("audit_pin",report.audit.bytes===c.audit_pin.bytes&&report.audit.sha256===c.audit_pin.sha256&&report.audit.git_blob===c.audit_pin.git_blob&&report.audit.commit===c.source_commit);
+ add("exact_direct_imports",same(report.direct_imports,["P196.Foundations.LychrelDigitSums",c.parent_module]));
+ add("literal_extension_192",report.literal_type_extension.added_bytes===192&&report.raw_public_types[fq].replace(report.literal_type_extension.added,report.literal_type_extension.needle)===JSON.parse(input.records.parent_review.content).raw_public_types[c.parent_module+"."+c.parent_endpoint]);
+ add("current_checks_exact",report.checks_passed===computed.checks_passed&&report.checks_failed===0&&same(report.checks,computed.checks)&&computed.status==="PASS");
+ add("sixteen_inspected_findings",report.findings_count===16&&report.findings.length===16&&report.findings.every(x=>x.result==="PASS"&&x.statement&&x.evidence.length));
+ add("no_candidate_blocker_or_edit",report.blockers.length===0&&report.candidate_corrections.length===0&&report.source_or_audit_edited===false);
+ add("native_pending",report.native_acceptance===false&&report.native_status==="PENDING"&&report.parsing_or_elaboration_claim===false);
+ add("author_reproduction_separate",report.author_checks.checks_passed===32&&report.author_checks.checks_failed===0&&report.author_checks.reproduced_whole_returned_mjs===true);
+ add("inherited_review_exact",report.dependency_reviews.length===1&&report.dependency_reviews[0].report===c.parent_report&&report.dependency_reviews[0].final===c.parent_final&&report.dependency_reviews[0].checks_passed===58&&report.dependency_reviews[0].current_review_credit===false);
+ add("prior_authorship_disclosed",same(report.independence,input.independence)&&report.independence.inherited_parent_source_author==="R126");
+ add("existing_foundation_only",report.accepted_supplier_bindings.length===1&&report.accepted_supplier_bindings[0].module==="P196.Foundations.LychrelDigitSums"&&report.accepted_supplier_bindings[0].object_body_read===false);
+ add("actual_publication_records",report.actual_publication.source.sha===c.source_commit&&report.actual_publication.documents.sha===c.documents_commit&&report.actual_publication.final.sha===c.final_commit);
+ add("actual_deltas_preserved",same(report.actual_publication.deltas,input.actual_tree_deltas));
+ add("reviewer_only_correction_preserved",report.reviewer_corrections.length===1&&report.reviewer_corrections[0].initial_result.failed===1&&report.reviewer_corrections[0].candidate_changed===false&&report.reviewer_corrections[0].current_result.failed===0);
+ add("ordinary_text_input_boundary",report.input_boundary.ordinary_full_text_records===16&&report.input_boundary.current_author_files===12&&report.input_boundary.original_terminal_log_archive_object_bodies===false);
+ add("zero_external_proof_and_original_actions",same(report.actions,input.actions)&&Object.values(report.actions).every(x=>x===0));
+ add("actual_parent_planned_for_review",report.publication.planned_sole_parent===c.final_commit&&report.publication.prefix==="research/checkpoints/serotine126-three-ten-fourteen-growing-zero-fourths-independent-review");
+ add("global_status_unchanged",report.original196_status==="UNDECIDED"&&report.fixed_native_selections_unchanged===true);
+ return {schema:"p196-independent-source-review-contract-checks-v1",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks};
+}
