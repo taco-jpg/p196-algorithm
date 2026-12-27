@@ -1,0 +1,112 @@
+import P196.W20ScalarT240.SpatialMomentRelaxation
+
+/-!
+A missing same-row positional constraint in the scalar moment relaxation.
+The accepted odd-tail theorem fixes two adjacent actual quotient bits, not
+only their total count. It rules out the retained moment budget at phase69.
+It does not rule out the mass/charge ledger, another moment assignment, or caps.
+-/
+namespace W20ScalarT240.SpatialMomentTail
+open SpatialMoment
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+theorem carryWord_append (A B : List Nat) (c : Nat) :
+    carryWord (A ++ B) c =
+      carryWord A c ++ carryWord B (norm A c).2 := by
+  induction A generalizing c with
+  | nil => rfl
+  | cons x xs ih =>
+      simp only [List.cons_append, carryWord, norm, ih]
+
+/-- If the final two actual quotients coincide, their positions alone
+contribute (2*length-3)*c to the carry moment. -/
+theorem low_tail_pair_moment (q : List Nat) (l c : Nat)
+    (hq : 2 ≤ q.length)
+    (hp : (norm (q.take (q.length - 1)) l).2 = c)
+    (hf : (norm q l).2 = c) :
+    (2 * q.length - 3) * c ≤ moment (carryWord q l) := by
+  obtain hnil | ⟨U, s, hU⟩ := List.eq_nil_or_concat q
+  · subst q
+    simp at hq
+  rw [List.concat_eq_append] at hU
+  subst q
+  obtain hnil | ⟨A, y, hA⟩ := List.eq_nil_or_concat U
+  · subst U
+    simp at hq
+  rw [List.concat_eq_append] at hA
+  subst U
+  have hlen : ((A ++ [y]) ++ [s]).length = A.length + 2 := by
+    simp only [List.length_append, List.length_singleton]
+    omega
+  have hcut : ((A ++ [y]) ++ [s]).length - 1 = (A ++ [y]).length := by
+    simp only [List.length_append, List.length_singleton]
+    omega
+  rw [hcut, List.take_left] at hp
+  have hy : (y + (norm A l).2) / 10 = c := by
+    simpa only [norm_append_eq, norm] using hp
+  have hs : (s + c) / 10 = c := by
+    rw [norm_append_eq] at hf
+    simpa only [norm, hp] using hf
+  have htrace : carryWord ((A ++ [y]) ++ [s]) l =
+      carryWord A l ++ [c, c] := by
+    rw [carryWord_append, hp, carryWord_append]
+    simp only [carryWord, hy, hs, List.append_assoc,
+      List.cons_append, List.nil_append]
+  rw [htrace, moment_append, hlen]
+  have hn : 2 * (A.length + 2) - 3 = 2 * A.length + 1 := by omega
+  rw [hn]
+  simp only [moment, List.sum_cons, List.sum_nil, Nat.add_zero,
+    carryWord_length, Nat.add_mul, Nat.mul_add, Nat.one_mul, Nat.mul_assoc]
+  omega
+
+/-- The accepted physical odd-tail law is now a positional lower bound
+on the SAME row's actual forward carry word. -/
+theorem caps_odd_low_moment_bound (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (hw : 2 ≤ width)
+    (t : Nat) (ht : t < 240) (ho : t % 2 = 1) :
+    (2 * width - 3) * scalarCarry t ≤
+      moment (carryWord (rows.getD t []) (leftLow t (cut t))) := by
+  have h := hc
+  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h
+  have he := List.all_eq_true.mp h.2 t (List.mem_range.mpr ht)
+  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at he
+  rcases he with ⟨⟨⟨⟨⟨⟨⟨_, hlen⟩, _⟩, _⟩, _⟩, hexit⟩, _⟩, _⟩
+  have hp := caps_odd_tail_carry width rows hc t ht ho
+  change (norm ((rows.getD t []).take (width - 1)) (leftLow t (cut t))).2 =
+    scalarCarry t at hp
+  have hm := low_tail_pair_moment (rows.getD t []) (leftLow t (cut t))
+    (scalarCarry t) (by omega) (by simpa only [hlen] using hp) hexit
+  simpa only [hlen] using hm
+
+/-- A precise obstruction to the new scalar moment witness. At phase69
+the actual final two bits are1,1, so their moment is at least43, whereas
+the retained width23 budget assigns22. This is not a cap contradiction. -/
+theorem budget69_not_actual (rows : List (List Nat))
+    (hc : capsB 23 rows = true) :
+    moment (carryWord (rows.getD 69 []) (leftLow 69 (cut 69))) ≠
+      (SpatialMomentRelaxation.budgetAt 69).lowMoment := by
+  have h := caps_odd_low_moment_bound 23 rows hc (by decide)
+    69 (by decide) (by decide)
+  have hb : (SpatialMomentRelaxation.budgetAt 69).lowMoment = 22 := by
+    decide +kernel
+  have hs : scalarCarry 69 = 1 := by decide +kernel
+  rw [hs] at h
+  intro he
+  rw [he, hb] at h
+  omega
+
+theorem no_realization_of_saved_moment_budgets :
+    ¬ ∃ rows : List (List Nat), capsB 23 rows = true ∧
+      ∀ t, t < 240 →
+        moment (carryWord (rows.getD t []) (leftLow t (cut t))) =
+          (SpatialMomentRelaxation.budgetAt t).lowMoment := by
+  rintro ⟨rows, hc, hm⟩
+  exact budget69_not_actual rows hc (hm 69 (by decide))
+
+#print axioms low_tail_pair_moment
+#print axioms caps_odd_low_moment_bound
+#print axioms budget69_not_actual
+#print axioms no_realization_of_saved_moment_budgets
+end W20ScalarT240.SpatialMomentTail
