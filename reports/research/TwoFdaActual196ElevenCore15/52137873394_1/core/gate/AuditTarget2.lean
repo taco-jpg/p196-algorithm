@@ -1,0 +1,2 @@
+import P196.Actual196BSecondNongrowingRootOneDeadTen
+#print axioms Actual196BSecondNongrowingRootOneDeadTen.actual_dead_ten_extension_impossible
