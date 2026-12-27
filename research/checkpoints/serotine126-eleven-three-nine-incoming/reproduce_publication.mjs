@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url)),read=n=>fs.readFileSync(path.join(root,n),"utf8");
+const B=JSON.parse(read("PUBLICATION_BINDING.json")),F={};
+for(const p of [...B.complete_frames.map(x=>x.path),"sources/ElevenThreeNineIncomingProfile.lean.txt","sources/ImportedAudit.lean.txt"])F[p]=read(p);
+const U=new Function("return "+read("evidence_utils.js"))(),check=new Function("return ("+read("check_publication.js")+")")();
+const R=check(B,F,U),E=JSON.parse(read("PUBLICATION_CHECKS.json"));
+if(JSON.stringify(R)!==JSON.stringify(E))throw Error("Publication reproduction differs");
+console.log(JSON.stringify({checks_passed:R.checks_passed,checks_failed:R.checks_failed,exact:true}));

@@ -1,7 +1,9 @@
 # ElevenThreeNine source-only checkpoint
 
-The complete source and full imported audit have one theorem, nine callers, raw833/trim827 bytes and a Foundation-only import. It derives SAME NG [5,11,14], low0011/ref0110 and W>=7 from the positive-time canonical [11,3,9] row with W>=4.
+Actual paired source, audit and initial author evidence commit: 043e693d50b333cd610ac31fb92085dfe781c041. Actual sole parent: 8d249aaa5cab614ed2da5ce180d6692ed4c33f2a. All18 complete reads and exact18 path additions are authenticated. Three Contents404 responses were resolved through known complete UTF-8 blobs plus exact Git-tree path metadata.
 
-All125 static checks pass. All eight private declarations are literal copies; seven are accepted-source reuse and ng_one_one remains source-reviewed/native pending. No scalar diagnostic, accepted proof, compiler, native, original endpoint, binary or ref action was executed.
+The sole public theorem has nine callers, raw833/trim827 bytes and a Foundation-only import. It derives SAME NG [5,11,14], low0011/ref0110 and W>=7 from the positive-time canonical [11,3,9] row with W>=4. No fourth-column or extra-history premise is added.
 
-This substantive publication is planned on TwoFive genuine final8d249. The original pair-only sole212c commit plan failed with404 twice and remains unfulfilled. The actual source-pair commit is intentionally unbound in this initial author packet until actual metadata is returned. A documentary child will bind that commit without changing source or audit.
+All125 static checks reproduce from actual returned files. All eight private declarations are literal copies: seven accepted-source donors and the separately source-reviewed/native-pending ng_one_one from main0f53. Source-only and native-pending status remain unchanged.
+
+The old sole212c pair-only commit plan is unfulfilled after two404 responses. The new substantive sole8d249 parent plan is fulfilled. This documentary binding supersedes the initial explicit null source-commit fields without changing source or audit. No native, compiler, scalar diagnostic, accepted-proof replay, original endpoint, binary or ref action occurred.
