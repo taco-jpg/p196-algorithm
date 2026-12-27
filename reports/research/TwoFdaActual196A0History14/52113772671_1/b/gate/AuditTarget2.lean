@@ -1,0 +1,3 @@
+import P196.Actual196BLateTwoPredecessors
+#print axioms Actual196BLateTwoPredecessors.previous_five_six_nine
+#print axioms Actual196BLateTwoPredecessors.previous_one_six_twelve
