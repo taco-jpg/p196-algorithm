@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.Finite110
+#print axioms Direct196Overflow.Finite110.tail_checked
+#print axioms Direct196Overflow.Finite110.no_palindrome_through_110

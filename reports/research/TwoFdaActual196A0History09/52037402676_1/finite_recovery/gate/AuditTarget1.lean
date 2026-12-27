@@ -1,0 +1,3 @@
+import P196.Actual196Finite129
+#print axioms Actual196Finite129.remaining_tail_checked
+#print axioms Actual196Finite129.no_palindrome_through_129
