@@ -1,0 +1,11 @@
+# Three B modules over the original 331-input context
+
+This candidate creates a separate F control directory and one exact temporary CI workflow. It selects BFiveMinimalGapParity (full6), BGrowingWMinimalGap (full4), and BGrowingYEightObstruction (full5), in that order. All six source/audit files retain their original reviewed bytes and options. The planned native gate performs twelve fresh actions and requires three complete contracts before accepting the 334-object context.
+
+The original 323 inputs and all eight accepted finite8 contracts are reused. Their mathematical assertions, two definition signatures with zero theorem credit, thirty-two original actions, mixed original identities and nested custody remain unchanged. Every original contract is authenticated before any payload object copy. No upper7 object or pending Stage1 object is selected.
+
+The actual upper7 run passed all 5243 prerequisites and failed the first strict compilation on two deterministic heartbeat limits. Its exact result is preserved in the parent ancestry and the small original text copies here. It has zero accepted new targets. Its pending source repair is outside this candidate.
+
+The new workflow runs the unchanged 23 C fixture commands (4332 tests), the F control suite (126 tests), and all 737 original-eight restore tests: 25 commands and 5195 tests. The old D result (4716 tests) and E result (5243 tests) remain historical evidence. Their event contexts are not spoofed or rerun as D/E suites. The complete eight-file program delta, policy operations and workflow delta are reversible to the actual parent baselines. The two short-name audit routes are checked against their exact owners before complete qualified endpoint equality; the native utility is unchanged.
+
+This is a source/control candidate. No F fixtures, compiler, checker, archive acquisition or ref activation has occurred. Two exact independent control reviews and the fresh activation guards in plan.json are mandatory. A source review or Python success alone cannot confer native acceptance. The pinned Lean 4.19.0 toolchain, one-CPU allocation, 8 GiB limit and 1200-second CPU/wall limits per proof action are unchanged. P196 remains undecided and the canonical full gate is not claimed.
