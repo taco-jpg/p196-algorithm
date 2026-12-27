@@ -1,0 +1,55 @@
+def require_failed_source_history(package, plan, requirements):
+    prior = pinned(package, PRIOR_FAILURE)
+    receipt = pinned(package, PRIOR_RECEIPT)
+    old_requirements = pinned(package, PRIOR_REQUIREMENTS)
+    repair = pinned(package, MATERIAL_REPAIR)
+    need(prior == PRIOR_FAILURE_EXPECTED and
+         prior['status'] == 'VERIFIED_COMPILER_ERROR_WRONG_BOOL_AND_PROJECTION' and
+         prior['compiler_status'] == 'COMPILER_ERROR' and type(prior['returncode']) is int and
+         prior['returncode'] == 1 and prior['object'] is None and
+         prior['accepted_mathematical_endpoints'] == 0 and prior['full_kernel_acceptance'] is False and
+         prior['original_requests'] == prior['decoder_invocations'] == 1 and
+         prior['archive_requests'] == 0 and prior['original_and_decoder_scopes_permanently_closed'] is True,
+         'Original failed compile remains exact and permanently closed')
+    need(receipt['status'] == 'COMPILER_ERROR' and receipt['returncode'] == 1 and
+         receipt['module'] == MODULE and receipt['source_sha256'] == PRIOR_SOURCE['sha256'] and
+         receipt['compiler_log_sha256'] == PRIOR_LOG['sha256'] and
+         receipt['timeout_seconds'] == 60 and receipt['virtual_memory_limit_bytes'] == 8589934592 and
+         receipt['old_import_build'] is False and receipt['official_replay'] is False and
+         receipt['protected_inputs_unchanged'] is True and
+         receipt['protected_inputs_before'] == receipt['protected_inputs_after'] and
+         len(receipt['protected_inputs_before']) == 52 and
+         'object_sha256' not in receipt and 'object_bytes' not in receipt,
+         'Exact prior unsuccessful compiler receipt and resource boundary')
+    need(len(old_requirements['destinations']) == len(old_requirements['contents']) == 51 and
+         requirements['destinations'][:51] == old_requirements['destinations'] and
+         all(requirements['contents'].get(key) == row for key, row in old_requirements['contents'].items()) and
+         all(receipt['protected_inputs_before'].get(row['path']) == row['sha256']
+             for row in old_requirements['destinations']),
+         'Every original destination and complete payload locator is preserved additively')
+    def exact_text(descriptor):
+        p = package / relative(descriptor['path'])
+        need(p.is_file() and not p.is_symlink() and p.stat().st_size == descriptor['bytes'] and
+             sha(p) == descriptor['sha256'], 'Exact retained source or diagnostic body')
+        return p.read_text(encoding='utf-8')
+    old_source = exact_text(PRIOR_SOURCE)
+    exact_text(PRIOR_LOG)
+    new_source = exact_text(dict(SOURCE_PIN, path=SOURCE_PATH))
+    need(repair['previous_source'] == {key: PRIOR_SOURCE[key] for key in ('bytes', 'sha256', 'git_blob')} and
+         repair['current_source'] == SOURCE_PIN and
+         repair['before'] == 'Bool.and_eq_true.mp' and repair['after'] == 'Bool.and_eq_true_iff.mp' and
+         repair['occurrences'] == 1 and repair['exact_inverse'] is True and
+         old_source.count(repair['before']) == 1 and new_source.count(repair['after']) == 1 and
+         old_source.replace(repair['before'], repair['after']) == new_source and
+         new_source.replace(repair['after'], repair['before']) == old_source,
+         'One genuine material proof identifier change; no retry of failed source')
+    need(plan['prior_failed_scope']['actual'] == prior['actual'] and
+         plan['prior_failed_scope']['original_requests'] == plan['prior_failed_scope']['decoder_invocations'] == 1 and
+         plan['prior_failed_scope']['archive_requests'] == 0 and plan['prior_failed_scope']['closed'] is True and
+         plan['prior_failure_verification_sha256'] == PRIOR_FAILURE['sha256'] and
+         plan['material_source_repair_sha256'] == MATERIAL_REPAIR['sha256'] and
+         plan['original_protected_paths_preserved'] == plan['original_payload_locators_preserved'] == 51 and
+         plan['new_current_evidence_paths'] == 16,
+         'Current plan names only the closed old failure and additive new-source evidence')
+    return {'closed': True, 'run_id': prior['actual']['run_id'], 'original_paths_preserved': 51}
+
