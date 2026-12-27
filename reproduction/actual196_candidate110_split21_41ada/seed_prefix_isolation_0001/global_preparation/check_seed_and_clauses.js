@@ -1,0 +1,10 @@
+function checkFreshSeedAndCurrentClauses(candidate,corpus){
+ const seed=candidate.transitions[0][7],incoming=[];
+ for(let a=0;a<candidate.states;a++)for(let q=0;q<19;q++)if(candidate.transitions[a][q]===seed)incoming.push([a,q]);
+ function word(node){const xs=[];while(node!==0){const n=corpus.nodes[node];xs.push(n.symbol);node=n.parent;}return xs.reverse();}
+ function run(xs){let a=0;for(const q of xs)a=candidate.transitions[a][q];return a;}
+ const clauses=candidate.options.separationClauses.map(c=>({id:c.id,kind:c.kind,pairs:c.pairs.map(([x,y])=>({nodes:[x,y],words:[word(x),word(y)],states:[run(word(x)),run(word(y))]}))}));
+ for(const c of clauses)c.pass=c.pairs.some(p=>p.states[0]!==p.states[1]);
+ const seedUnique=seed!==0&&incoming.length===1&&incoming[0][0]===0&&incoming[0][1]===7;
+ return{schema:"new-emitted-seed-isolation-and-clause-check-v1",seed_state:seed,incoming_seed_cells:incoming,seed_prefix_unique_by_transition_graph:seedUnique,clauses,pass:seedUnique&&clauses.every(c=>c.pass),scope:"New candidate finite transition graph only. This does not assert closure, guard correspondence, or acceptance of a candidate-only input."};
+}
