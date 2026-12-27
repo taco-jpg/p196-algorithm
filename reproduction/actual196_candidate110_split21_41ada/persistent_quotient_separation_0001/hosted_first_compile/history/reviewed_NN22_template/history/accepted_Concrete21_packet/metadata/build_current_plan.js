@@ -1,0 +1,42 @@
+function buildConcrete21FinalPlan(c,counts,files,index,api,donorAcceptance){
+ const get=path=>files[path].pin.sha256,requirements=JSON.parse(files["requirements.json"].raw);
+ const compilePaths=["first_compile_contract.json","harness/compile_new_module.py","harness/endpoint_plan.json","harness/execution_inputs.json","harness/import_inventory.json","independent_source_API_review.json","Candidate110Concrete21Checkpoint.lean.txt"];
+ return {
+  schema:"p196-candidate110-concrete21-checkpoint-first-compile-and-official-plan-v1",
+  status:"BOUND_19_FULL_IMPORTS_FIRST_COMPILE_AND_SAME_OBJECT_OFFICIAL_PENDING_ACTIVATION",
+  repository:"taco-jpg/p196-algorithm",package:c.package,branch:c.branch,workflow_path:c.workflow_path,
+  module:c.module,module_count:1,endpoint_count:c.endpoints.length,endpoints:c.endpoints,
+  source_sha256:c.source.sha256,source_git_blob:c.source.git_blob,source_bytes:c.source.bytes,
+  compile_preparation_commit:c.source_commit,parent_source_prefix:c.source_prefix,parent_source_files:3,parent_source_inventory_sha256:get("history/parent_source_inventory.json"),
+  accepted_dependencies:counts.imports,required_dependencies:counts.imports,pending_full_dependencies:0,target_closure:counts.closure,physical_import_paths:2*counts.imports,
+  protected_paths:counts.protected_paths,distinct_payloads:counts.distinct_payloads,prospective_compile_protection_entries:counts.compile_protections,prospective_official_protection_entries:counts.official_protections,
+  checkout_payload_count:counts.checkout_payloads,checkout_payload_bytes:counts.checkout_bytes,checkout_maximum_payload_bytes:counts.checkout_maximum,checkout_payload_tree:index.git_tree,checkout_http_calls:0,checkout_network_fallback:false,
+  source_api_review_pending:false,direct_full_acceptance_pending:false,source_api_review_commit:api.commit,source_api_review_sha256:api.pin.sha256,source_preparation_review_sha256:api.pin.sha256,source_Root_API_adoption_sha256:api.pin.sha256,source_API_roles_alias_one_exact_Root_record:true,
+  required_review_status:"PASS_CANDIDATE110_CONCRETE21_CHECKPOINT_HOSTED_FIRST_COMPILE_AND_OFFICIAL_PACKET",
+  required_compile_status:"PASS_CANDIDATE110_CONCRETE21_CHECKPOINT_FIRST_COMPILE_SOURCE",
+  required_decoder_status:"PASS_CANDIDATE110_CONCRETE21_CHECKPOINT_OWNED_COMPILE_AND_OFFICIAL_STDOUT_DECODER_SOURCE",
+  dispatch_schema:"p196-candidate110-concrete21-checkpoint-first-compile-official-dispatch-v1",dispatch_mode:"FIRST_NEW_TARGET_COMPILE_THEN_SAME_OBJECT_KERNEL_AND_FRESH_AXIOM_AUDIT",
+  hosted_target_compile_limit:1,planned_new_target_compiles:1,planned_same_object_kernel_replays:1,planned_fresh_imported_axiom_audits:1,planned_fresh_endpoint_count:5,
+  first_timeout_seconds:60,official_timeout_per_step:60,address_space_limit_bytes:8589934592,lean_threads:1,stack_kib:262144,warning_as_error:true,
+  old_import_compiles:0,old_proof_replays:0,
+  compiler_command:["python3","-B",c.runtime_directory+"/harness/compile_new_module.py",c.module,"--group",c.name,"--seconds","60","--stack-kib","262144"],
+  runtime:requirements.runtime,artifact_count:requirements.artifacts.length,artifact_retention_days:30,
+  restorer_sha256:get("restore_inputs.py"),installer_sha256:get("install_new_source.py"),requirements_sha256:get("requirements.json"),
+  harness_sha256:get("compile_source/harness/compile_new_module.py"),execution_inputs_sha256:get("compile_source/harness/execution_inputs.json"),
+  workflow_sha256:get("workflow.yml.draft"),dependency_guard_sha256:get("require_actual_dependencies.py"),compile_contract_sha256:get("compile_source/first_compile_contract.json"),
+  endpoint_plan_sha256:get("compile_source/harness/endpoint_plan.json"),inventory_sha256:get("compile_source/harness/import_inventory.json"),accepted_import_receipt_sha256:get("accepted_imports.json"),
+  checkout_payload_index_sha256:get("checkout_payload_index.json"),checkout_transport_contract_sha256:get("checkout_transport_contract.json"),
+  accepted_donor_FULL_sha256:get("reference/accepted_Mixed/Root_FULL.json"),accepted_donor_inventory_sha256:get("reference/accepted_Mixed/import_inventory.json"),accepted_donor_requirements_sha256:get("reference/accepted_Mixed/requirements.json"),dependency_projection_sha256:get("accepted_dependency_projection.json"),
+  official_wrapper_sha256:get("official/run_same_object.py"),official_helper_sha256:get("official/replay_owned_module.py"),stdout_producer_sha256:get("print_retained_diagnostics.py"),owned_decoder_source_sha256:get("owned_decoder/decode_owned_original.js"),owned_decoder_contract_sha256:get("owned_decoder/binding_contract.json"),
+  compile_source_files:compilePaths.map(path=>({path,...files["compile_source/"+path].pin})),
+  target_axiom_print_commands:5,new_target_axiom_print_commands_added:0,existing_source_axiom_prints_preserved:true,target_source_modified_for_audit:false,compiler_log_axiom_prints_required:false,
+  fresh_imported_audit_query:"import "+c.module+"\n"+c.endpoints.map(x=>"#print axioms "+x).join("\n")+"\n",
+  separate_kernel_and_axiom_receipts_required:true,independent_actual_acceptance_required:true,
+  bootstrap_helpers:{downloader:{path:"download_bootstrap_artifacts.py",...files["download_bootstrap_artifacts.py"].pin},runtime_restorer:{path:"restore_runtime_portable.py",...files["restore_runtime_portable.py"].pin}},
+  expected_official_protection_shape_sha256:get("expected_official_protection_shape.json"),
+  donor_operations:{commit:"ff91897f8cccdee2fe13182b6b5e0b83fcb19244",Root_adoption:"07442568f1ad29a0f2fde2f595db88605136ebed",independent_peer:"cc4418569d7cca2102399a64c069b537788c2e26",Root_record:donorAcceptance["root_operations_adoption.json"].pin,operations_peer:donorAcceptance["independent_operations_review.json"].pin,decoder_peer:donorAcceptance["independent_decoder_review.json"].pin,accepted_checks_replayed:0},
+  source_only:true,execution_authorized:false,target_compiled:false,full_kernel_acceptance:false,
+  actual_source_commit:null,actual_run_id:null,actual_job_id:null,actual_compile_receipt:null,actual_object:null,actual_kernel_receipt:null,actual_axiom_receipt:null,
+  compiler_calls:0,checker_calls:0,decoder_calls:0,original_requests:0,workflow_activations:0,ref_mutations:0,activation_owner:"Root",P196:"UNRESOLVED"
+ };
+}
