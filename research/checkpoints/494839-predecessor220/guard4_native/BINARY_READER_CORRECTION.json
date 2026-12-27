@@ -1,0 +1,44 @@
+{
+  "schema": "p196.guard4.binary_custody_reader_correction.v1",
+  "status": "COMPRESSED_BYTES_UNCHANGED_COMMITTED_BASE64_READBACK_REQUIRED",
+  "old_publisher": {
+    "git_blob": "4cd8e9bfc488f20bf2241260f17d091c4586dbc6",
+    "bytes": 1721,
+    "sha256": "0a6d4f6237fbb80466b684f6ca5eca578f8e5eae7f0f15417534a10aadf55c26"
+  },
+  "current_creator": {
+    "git_blob": "e7bbc739ec3635b934d9c386d8afc6a99dae6e1e",
+    "bytes": 1206,
+    "sha256": "b2cf8c41d7ae90fa20d15cd3cc3c3a23bdb89333df9f189a2233a035f94d5a1c"
+  },
+  "observed_failure": {
+    "content": [
+      {
+        "type": "text",
+        "text": "HTTPError: 400: GitHub Fetch only accepts UTF-8 text. (Response: None)"
+      }
+    ],
+    "structuredContent": {
+      "error": "HTTPError: 400: GitHub Fetch only accepts UTF-8 text. (Response: None)",
+      "error_code": "INVALID_ARGUMENT"
+    },
+    "isError": true
+  },
+  "observed_create_response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "sha": "6bf28ad7496dbfc33f3054518aa788ae716a274f"
+    },
+    "isError": false
+  },
+  "reason": "The generic GitHub Fetch adapter rejects non-UTF-8 blob bodies. Preserve the successful create response and use exact committed github.fetch_file encoding=base64 for full byte readback, without recreating the existing blob.",
+  "old_full_source": "async function publishRetainedCompressedOriginal(key,tools,load,store,C) {\n  const x=load(key);\n  if(x?.status===\"REMOTE_FULL_BINARY_READBACK\")return x.pin;\n  if(x?.status!==\"PREPARED\")throw Error(\"compressed publication state \"+key);\n  const bytes=C.decode(x.base64),pin=C.pinBytes(bytes);\n  if(JSON.stringify(pin)!==JSON.stringify(x.pin)||C.encode(bytes)!==x.base64)throw Error(\"compressed original byte identity\");\n  store(key,{...x,status:\"CREATE_DISPATCHED\"});\n  const created=await tools.mcp__codex_apps__github_create_blob({repository_full_name:\"taco-jpg/p196-algorithm\",content:x.base64,encoding:\"base64\"});\n  store(key,{...load(key),create_response:created,status:\"CREATE_RESPONSE_RECEIVED\"});\n  if(created.isError||created.structuredContent?.sha!==pin.git_blob)throw Error(\"compressed create outcome\");\n  const response=await tools.mcp__codex_apps__github_fetch({url:\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/\"+pin.git_blob});\n  store(key,{...load(key),read_response:response});\n  if(response.isError||typeof response.structuredContent?.content!==\"string\")throw Error(\"compressed readback unavailable\");\n  const obj=JSON.parse(response.structuredContent.content);\n  if(obj.encoding!==\"base64\"||obj.size!==pin.bytes||obj.sha!==pin.git_blob||typeof obj.content!==\"string\")throw Error(\"Git blob metadata\");\n  const encoded=obj.content.replace(/\\n/g,\"\");\n  if(encoded!==x.base64||JSON.stringify(C.pinBytes(C.decode(encoded)))!==JSON.stringify(pin))throw Error(\"complete compressed readback\");\n  store(key,{...x,status:\"REMOTE_FULL_BINARY_READBACK\",git_readback:{sha:obj.sha,size:obj.size,encoding:obj.encoding},raw_gzip_decodes:0,raw_identity_verified:false,installed:false});\n  return pin;\n}\n",
+  "current_full_source": "async function createRetainedCompressedOnce(key,tools,load,store,C) {\n  const x=load(key);\n  if(x?.status===\"REMOTE_FULL_BINARY_READBACK\"||x?.status===\"CREATED_COMMITTED_BASE64_READBACK_PENDING\")return x.pin;\n  const pin=C.pinBytes(C.decode(x.base64));\n  if(JSON.stringify(pin)!==JSON.stringify(x.pin))throw Error(\"compressed original byte identity\");\n  if(x.status===\"CREATE_RESPONSE_RECEIVED\"){\n    if(x.create_response?.isError||x.create_response?.structuredContent?.sha!==pin.git_blob)throw Error(\"unknown previous compressed creation\");\n    store(key,{...x,status:\"CREATED_COMMITTED_BASE64_READBACK_PENDING\",prior_read_failure_preserved:true});\n    return pin;\n  }\n  if(x.status!==\"PREPARED\")throw Error(\"compressed creation state\");\n  store(key,{...x,status:\"CREATE_DISPATCHED\"});\n  const r=await tools.mcp__codex_apps__github_create_blob({repository_full_name:\"taco-jpg/p196-algorithm\",content:x.base64,encoding:\"base64\"});\n  store(key,{...load(key),create_response:r,status:\"CREATE_RESPONSE_RECEIVED\"});\n  if(r.isError||r.structuredContent?.sha!==pin.git_blob)throw Error(\"compressed create outcome\");\n  store(key,{...load(key),status:\"CREATED_COMMITTED_BASE64_READBACK_PENDING\"});\n  return pin;\n}\n",
+  "original_endpoint_requests_added": 0,
+  "raw_gzip_decodes": 0
+}

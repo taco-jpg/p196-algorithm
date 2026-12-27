@@ -1,27 +1,17 @@
-# CP219 continuation
+# CP220 continuation
 
-P196 remains UNDECIDED. This checkpoint preserves the actual original97 result, concrete90-exclusion/seven-cover Lean sources, Head13 native failure evidence, a structural Cover repair, exact Guard4 release, 和 three conditional Depth6 sources.
+P196 remains UNDECIDED. Resume actual research 和 required native verification; this checkpoint is not an endpoint.
 
-## Exact ownership
+Carry54a0, Data b9cec3 和 Context e71c5 now have authenticated official Lean source/process PASS 和14 audits. Their compressed originals are retained. Runtime owns all original intake 和 must verify bounded raw identity before reuse; never recompile these successful sources. FourGuard35019 remains failed. Exact627113 eight-byte repair has closed126-source peer 和 awaits one repair invocation.
 
-Root: branch research/494839-cp126-source-progress; owned Issue505 comment8075880930; finite97 independent source review; checkpoint publication; Depth6 research direction.
+Root finite97 review6838 is closed: reviewb8cc8b49, handoff6da96c2f, index5cc4f084. Exact36 modules remain native pending; all90 excluded roots have concrete source certificates, full97 terminal69 stays[12], 和 seven source survivors remain explicit.
 
-Runtime: Guard4 exact activation/original intake; existing Head13 original artifact-only custody; separate Remaining97 core preparation. Original97 is already consumed once. The Head13 original log is already consumed once. Successful Data must not be recompiled.
+Cover current452876 has independent4625 source/API checks. Prior0a8d contains the corrected pre-native Bool API issue and stays history only. Accepted Dataa7d58d must come from the exact original artifact; no successful Data replay. Runtime's artifact-only reader is the active prerequisite.
 
-Semantic: repaired Cover0a8dbae7 independent mathematical/API/source review. Failed source264253 remains in history. No invocation by the reviewer.
+Frontier owns the133-root six-cell numerical preparation, exact original cache audit 和 new ActualSource222926 peer. All19 sixth coefficients 和 both inlets remain. Preserve1368 inherited parent incidences. The candidate first-inlet restriction8a4dfe96 is unproved research data and must not become a guard. The Depth6 generic3-source peer682 is closed but native pending.
 
-Frontier: three Root-authored Depth6 sources4d06117f/cf22cacd/b467a097, full API 和 independent source review. The concrete97 author packet is complete; independent review 和 native verification remain outstanding.
+Semantic coordinates with Runtime on the minimal97 core contract/dependencies or the frozen artifact-only reader review. Avoid concurrent duplicate preparation. Root continues immutable boundary review, mathematical/source integration 和 branch checkpointing.
 
-## Resume from actual work
+ARTIFACT_ALIASES.json contains actual source, complete declaration APIs, exact saved computations, original native evidence, failed approaches, compressed original objects 和 observer corrections. Prior checkpoints retain the complete once-consumed original97 preparation and result. Original endpoints must not be replayed after a truncated output or transport display problem.
 
-ARTIFACT_ALIASES.json maps every retained object to its exact checkpoint path. It includes298-path finite97 author packet,294-file Guard4 final peer,130-file Head13 final peer,32-file Head13 original evidence,12-part original97 result, source emitters, public consumers, whole declaration APIs 和 explicit pending obligations.
-
-Use original97 EXECUTION61ffc16b 和 TRANSPORTcf233b04 as authoritative. The90 dead roots have concrete finite source certificates; full97 terminal69=[12] must remain. The seven surviving prefixes are explicit in MATH.md 和 the Source Lean module. Do not promote emitted sources to Lean-verified results.
-
-Cover repair0a8dbae7 retains eight public declarations, inserts260 private proof helpers/certificates, 和 keeps all six audits in order. It bounds the projection computation; the observed OOM had no exact declaration location. Runtime must recover accepted Data objectee0882f3 from the once-unrequested original artifact before the revised Cover can be run without accepted-source replay.
-
-Guard4 Root release388da2b authorizes exactly one reviewed ready successor. Check Runtime's latest activation evidence before any action. No second release/activation or query replay is allowed.
-
-Depth6 source proof uses actual sixth coefficient0..18, actual carry projection 和 the complete source context. No finite instance exists. Do not issue a depth6 numerical query until prior Profile6 physical cache overlap is resolved.
-
-Publication is an intermediate checkpoint. Continue source review, required native verification 和 mathematical continuation immediately.
+Owned main research branch: research/494839-cp126-source-progress. Owned Issue505 comment8075880930. Runtime Guard4 custody evidence commit4291bf33 has Root releaseaa7896e2; inspect current ref before action. All unfinished code stays outside the verified main build.
