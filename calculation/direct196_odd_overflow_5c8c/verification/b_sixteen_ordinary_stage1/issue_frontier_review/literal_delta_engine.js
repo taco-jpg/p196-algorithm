@@ -1,0 +1,1 @@
+function lit(body,g,reverse){const a=reverse?g.after:g.before,z=reverse?g.before:g.after;if(a==="")throw Error("empty span");let count=0,pos=0,parts=[];for(;;){const at=body.indexOf(a,pos);if(at<0)break;parts.push(body.slice(pos,at),z);pos=at+a.length;count++;}parts.push(body.slice(pos));if(count!==g.count)throw Error("count "+g.id+" "+count);return parts.join("");}
