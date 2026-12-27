@@ -1,50 +1,62 @@
 #!/usr/bin/env python3
-"""Copy exact original post36 stage1 Gate22 outputs; never run Lean or change a ref."""
+"""Preserve exact original PhysicalGap partial actions and failed full audit; no Lean or ref action."""
 import hashlib, importlib.util, json, os, sys, zipfile
 from pathlib import Path
 sys.dont_write_bytecode = True
 REPO = "taco-jpg/p196-algorithm"
-SOURCE = "bdc57d7f39035a6f546e8665958fe696b1f91d40"
-RUN = 52002534786
-JOB = 160785922971
-ARTIFACT = 17933054207
-NAME = "direct196-post36-stage1-isolated-52002534786-1"
-SIZE = 703612717
-ZIP_SHA = "fde0686c08848992ee28782dd9fe35cdbd9e6ef651276df57ec6b8c7c80c31a0"
+SOURCE = "65983167dae5fd53d1c5da1d2f94db786c0bb77d"
+RUN = 52175509839
+JOB = 161340466677
+ARTIFACT = 18001314528
+NAME = "direct196-b-odd-gap-eleven-stage-isolated-52175509839-1"
+SIZE = 475978200
+ZIP_SHA = "a342a356d285a948b4edf6cdcd02541be2ec894b3176f50b6d8cbeb61c0e118e"
 READER = "calculation/x07_adaptive_collision/restore_accepted_objects.py"
 READER_SHA = "b273c59a22028db0eb28eea855e3b1abfd294a002f6d4cd94a1aef0daba8a11b"
-PREFIX = "post36-stage1-isolated/"
+PREFIX = "b-odd-gap-eleven-stage-isolated/"
 MEMBERS = (
-    "targets/23_AZeroForkBareHighNineNext/strict-build-0.log",
-    "execution.json",
-    "accepted_inputs.json",
+    "targets/03_BFivePhysicalGap/explicit-full-type-and-axiom-audit.log",
     "policy.json",
     "intake.json",
-    "accepted_input_origin_receipt.json",
     "runtime.json",
-    "original_post17/original_pins.json",
+    "execution.json",
+    "accepted_input_origin_receipt.json",
     "parsed_imports.json",
-    "completed36/staging_receipt.json",
-    "full_high_original/receipt.json",
-    "twenty_two_resume/receipt.json",
-    "targets/22_AZeroFullLowTrap/execution.json",
-    "targets/22_AZeroFullLowTrap/target-0.json",
-    "targets/22_AZeroFullLowTrap/strict-build-0.log",
-    "targets/22_AZeroFullLowTrap/official-same-object-replay-0.log",
-    "targets/22_AZeroFullLowTrap/audit-imported-endpoints-0.log",
-    "targets/22_AZeroFullLowTrap/AuditTarget0.lean",
-    "targets/22_AZeroFullLowTrap/explicit-full-type-and-axiom-audit.log",
-    "audits/AZeroFullLowTrap.lean",
-    "payload/sources/P196/Direct196Overflow/AZeroFullLowTrap.lean",
-    "targets/23_AZeroForkBareHighNineNext/execution.json",
-    "audits/AZeroForkBareHighNineNext.lean",
-    "payload/sources/P196/Direct196Overflow/AZeroForkBareHighNineNext.lean",
+    "original_j_three/restoration.json",
+    "original_i/restoration.json",
+    "original_three/restoration.json",
+    "original_j_three/artifact.current.json",
+    "original_j_three/run.current.json",
+    "original_j_three/job.current.json",
+    "original_i/artifact.current.json",
+    "original_i/run.current.json",
+    "original_i/job.current.json",
+    "original_three/artifact.current.json",
+    "original_three/run.current.json",
+    "original_three/job.current.json",
+    "original_two/artifact.current.json",
+    "original_two/run.current.json",
+    "original_two/job.current.json",
+    "original_one/artifact.current.json",
+    "original_one/run.current.json",
+    "original_one/job.current.json",
+    "original_eight/artifact.current.json",
+    "original_eight/run.current.json",
+    "original_eight/job.current.json",
+    "targets/03_BFivePhysicalGap/execution.json",
+    "targets/03_BFivePhysicalGap/target-0.json",
+    "targets/03_BFivePhysicalGap/AuditTarget0.lean",
+    "targets/03_BFivePhysicalGap/strict-build-0.log",
+    "targets/03_BFivePhysicalGap/official-same-object-replay-0.log",
+    "targets/03_BFivePhysicalGap/audit-imported-endpoints-0.log",
+    "payload/sources/P196/Direct196Overflow/BFivePhysicalGap.lean",
+    "audits/BFivePhysicalGap.lean",
 )
 BINARY_MEMBERS = (
-    "payload/lib/P196/Direct196Overflow/AZeroFullLowTrap.olean",
-    "twenty_two_resume/original-outputs.zip",
+    "payload/lib/P196/Direct196Overflow/BFivePhysicalGap.olean",
+    "original_j_three/original.zip",
 )
-AUDIT_SHA = "caba83b404c175a9580f4b94d92dbbc5b8111bb4efb808d905cf0a175c424aa0"
+AUDIT_SHA = "7b6fdc4c33bbc92d27a34e6461aadea758f7b14be94decd491183d1100ec5d08"
 
 def need(ok, message):
     if not ok:
@@ -55,7 +67,7 @@ def sha(raw):
 
 def main():
     need(os.environ["GITHUB_REPOSITORY"] == REPO
-         and os.environ["GITHUB_REF_NAME"] == "ci/direct196-gate22-bdc57d7f-5c8c105226cc"
+         and os.environ["GITHUB_REF_NAME"] == "ci/direct196-b-physical-partial3-65983167-5c8c105226cc"
          and os.environ["GITHUB_RUN_ATTEMPT"] == "1", "exact diagnostics workflow")
     path = Path(READER)
     need(path.is_file() and not path.is_symlink() and sha(path.read_bytes()) == READER_SHA,
@@ -63,7 +75,7 @@ def main():
     spec = importlib.util.spec_from_file_location("unchanged_artifact_reader", path)
     reader = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(reader)
-    out = Path(os.environ["RUNNER_TEMP"]) / "post36-stage1-gate22-original-outputs"
+    out = Path(os.environ["RUNNER_TEMP"]) / "b-odd-gap-eleven-physical-partial3-outputs"
     need(not out.exists(), "fresh bounded output")
     out.mkdir()
     api = "https://api.github.com/repos/" + REPO
@@ -86,7 +98,7 @@ def main():
          and j["conclusion"] == "failure", "exact completed job")
     raw = reader.get(api + "/actions/artifacts/" + str(ARTIFACT) + "/zip")
     need(len(raw) == SIZE and sha(raw) == ZIP_SHA, "complete original artifact bytes")
-    archive = Path(os.environ["RUNNER_TEMP"]) / "post36-stage1-gate22-original-failed.zip"
+    archive = Path(os.environ["RUNNER_TEMP"]) / "b-odd-gap-eleven-physical-partial3-original.zip"
     need(not archive.exists(), "fresh original archive copy")
     archive.write_bytes(raw)
     del raw
@@ -99,7 +111,7 @@ def main():
             need(z.getinfo(full).file_size <= 1048576, "bounded original diagnostic")
             data = z.read(full)
             if member == MEMBERS[0]:
-                need(sha(data) == AUDIT_SHA, "original failed strict log identity")
+                need(sha(data) == AUDIT_SHA, "original failed full-type audit log identity")
             dest = out / member
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(data)
@@ -113,6 +125,7 @@ def main():
         for member in BINARY_MEMBERS:
             full = PREFIX + member
             info = z.getinfo(full)
+            print("ORIGINAL_BINARY_DECLARED " + json.dumps({"member": full, "bytes": info.file_size}, sort_keys=True), flush=True)
             need(0 < info.file_size <= 16 * 1048576, "bounded exact original binary input")
             dest = out / member
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -131,7 +144,7 @@ def main():
             record = {"member": full, "bytes": total, "sha256": h.hexdigest()}
             records.append(record)
             print("ORIGINAL_BINARY_INPUT " + json.dumps(record, sort_keys=True), flush=True)
-    receipt = {"status": "EXACT_FAILED_RUN_OUTPUTS_EXTRACTED", "source_commit": SOURCE,
+    receipt = {"status": "EXACT_FAILED_RUN_PARTIAL_ACTION_OUTPUTS_EXTRACTED", "source_commit": SOURCE,
         "run_id": RUN, "job_id": JOB, "artifact_id": ARTIFACT, "artifact_sha256": ZIP_SHA,
         "artifact_bytes": SIZE, "members": records, "Lean_invocations": 0,
         "ledger_writes": 0, "ref_updates": 0, "new_acceptance_claimed": False}
