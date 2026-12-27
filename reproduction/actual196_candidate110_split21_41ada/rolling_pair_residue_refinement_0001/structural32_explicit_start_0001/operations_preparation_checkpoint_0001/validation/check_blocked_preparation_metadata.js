@@ -1,0 +1,61 @@
+function inspectBlockedStructural32Preparation(s) {
+  const checks=[];
+  const canonical=v=>Array.isArray(v)?v.map(canonical):(v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v);
+  function eq(label,actual,expected) {
+    const pass=JSON.stringify(canonical(actual))===JSON.stringify(canonical(expected));
+    checks.push({label,pass,actual,expected});
+    if(!pass){const e=new Error(label);e.checks=checks;throw e;}
+  }
+  const c=s.config,r=s.Root,p=s.peer,t=s.templates;
+  eq("current source peer pin",c.source_API,r.independent_review);
+  eq("current source peer subject",p.reviewed_commit,c.source_commit);
+  eq("current Root subject",r.source_commit,c.source_commit);
+  eq("seven endpoint names",c.endpoints,r.ordered_endpoints);
+  eq("seven endpoint order matches peer",c.endpoints,p.ordered_endpoints);
+  eq("seven endpoints",c.endpoint_count,7);
+  eq("existing thirteen FULL dependencies",c.currently_FULL_dependencies,13);
+  eq("one pending dependency",c.pending_FULL_dependencies,1);
+  eq("prospective fourteen imports",c.prospective_imports,14);
+  eq("prospective fifteen closure",c.prospective_closure,15);
+  eq("generic16 direct import",c.direct_import,"P196.FoldedDFAMonitor.NativeRefinements.RollingPairResidueMemory0001");
+  eq("generic16 exact source pin",s.pending.source,r.current_generic16_dependency.source);
+  eq("generic16 FULL explicitly unbound",s.pending.Root_FULL_record,null);
+  eq("generic16 object explicitly unbound",s.pending.actual_object,null);
+  eq("no placeholder import acceptance",s.pending.accepted_now,false);
+  eq("old accepted pair count retained",s.projection.modules.length,13);
+  eq("old accepted pair path count retained",s.projection.destinations.length,26);
+  eq("new imported pair is not present among old thirteen",s.projection.modules.some(x=>x.module===c.direct_import),false);
+  eq("known current source parent count",s.parent.files.length,7);
+  eq("actual source parent prefix",s.parent.prefix,c.source_prefix);
+  eq("workflow includes actual source parent",t["workflow.yml.draft.template"].raw.includes("\n            "+c.source_prefix+"\n"),true);
+  eq("coordinator exact source parent count",t["run_first_compile.py.template"].raw.includes("len(parent_inventory['files']) == 7"),true);
+  eq("coordinator new direct import",t["run_first_compile.py.template"].raw.includes(JSON.stringify([c.direct_import])+", 'Exact new direct imports')"),true);
+  eq("future invocation keyword seven endpoints",t["official/run_same_object.py.template"].raw.includes("fresh_endpoint_audits=7"),true);
+  eq("future invocation has no stale five endpoint keyword",t["official/run_same_object.py.template"].raw.includes("fresh_endpoint_audits=5"),false);
+  eq("source seven original axiom queries",s.source.split("\n").filter(x=>x.startsWith("#print axioms ")).map(x=>c.namespace+"."+x.slice(14)),c.endpoints);
+  eq("new target source remains unmodified",s.source_pin,c.source);
+  eq("current unbound template token count",s.slots.tokens.length,15);
+  eq("all future digest/count slots null",s.slots.tokens.every(x=>x.value===null),true);
+  eq("all slots occur in a retained template",s.slots.tokens.every(x=>x.paths.length>0),true);
+  eq("restoration and distinct payload slots remain separate",s.slots.tokens.some(x=>x.token==="__STRUCTURAL32_RESTORATION_PATH_COUNT__")&&s.slots.tokens.some(x=>x.token==="__STRUCTURAL32_DISTINCT_PAYLOAD_COUNT__"),true);
+  eq("dependency adapter explicitly incomplete",s.guard.implemented,false);
+  eq("exact original helper retained",s.derivations.find(x=>x.path==="official/replay_owned_module.py.template").operation_count,0);
+  eq("prior derivations adopted without replay",s.derivations.every(x=>x.exact_inverse===true&&x.executed===false),true);
+  eq("compile seconds",c.resources.compile_seconds,60);
+  eq("kernel seconds",c.resources.kernel_seconds,60);
+  eq("audit seconds",c.resources.audit_seconds,60);
+  eq("memory bytes",c.resources.address_space_bytes,8589934592);
+  eq("threads",c.resources.threads,1);
+  eq("stack KiB",c.resources.stack_kib,262144);
+  eq("fatal warnings",c.resources.warnings_fatal,true);
+  eq("one planned target compile",c.proposed_execution.new_target_compiles,1);
+  eq("one planned same-object replay",c.proposed_execution.same_object_kernel_replays,1);
+  eq("one planned fresh audit",c.proposed_execution.fresh_imported_axiom_audits,1);
+  eq("seven planned queried endpoints",c.proposed_execution.ordered_endpoint_queries,7);
+  eq("target still uncompiled",c.target_compiled,false);
+  eq("not an activation packet",c.execution_authorized,false);
+  eq("all target actual values null",Object.values(c.actual).every(x=>x===null),true);
+  eq("P196 unresolved",c.P196,"UNRESOLVED");
+  return {status:"PASS_BLOCKED_PREPARATION_METADATA_ONLY",checks,passed:checks.length,failed:0,source_calls:0,compiler_calls:0,kernel_calls:0,decoder_calls:0,original_calls:0,prior_validators_replayed:0};
+}
+return inspectBlockedStructural32Preparation;
