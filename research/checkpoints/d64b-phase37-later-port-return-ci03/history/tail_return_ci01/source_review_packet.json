@@ -1,0 +1,871 @@
+{
+  "schema": "d64b-phase37-six-eight-linked-tail-return-source-packet-v1",
+  "status": "SOURCE_ONLY_UNCOMPILED_INDEPENDENT_REVIEW_REQUIRED",
+  "task": "Construct an exact repeatable column relation inside the original phase37--41 words under the actual phase41 prefix10,6,6, retaining all prior same-Q tails and full edges.",
+  "module": "P196.N228ClosingPrefix85.Phase37SixEightReturnPath",
+  "source": {
+    "bytes": 14189,
+    "sha256": "9e1d274872111a85392f5c36c0ae88ededd670f2d489bbf5564afca127b680ae",
+    "git_blob": "e956b931a9b7979e38cf3fe9d821e28967b57a69"
+  },
+  "source_sha256": "9e1d274872111a85392f5c36c0ae88ededd670f2d489bbf5564afca127b680ae",
+  "source_body": "import P196.N228ClosingPrefix85.Phase37SixEightTailPath\n\n/-! A constructive four-stage relation inside the actual phase37--41\nwords. Each step peels the same chosen N, its aligned image X, the same J,\nand the original target tail T. The final guard includes the closing40\nterminal column. This does not assert a smaller accepted cycle. -/\nnamespace N228ClosingPrefix85.Phase37SixEightReturnPath\nopen N152CarrySeparation NeutralRunInverse NeutralEvenBarrier TerminalPrefixProduct\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen Phase37SixEightFourthSources Phase37SixEightMinimumFour\nopen Phase37SixEightTailPath\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\nstructure ReturnPorts where\n  front : TailPorts\n  back : Port\n\nstructure ReturnColumn (s t : ReturnPorts) (n x j v : Nat) : Prop where\n  front : TailColumn s.front t.front n x j\n  back : column false s.back\n    ((j+s.front.targetLow)%10+(j+t.front.targetHigh)%10)\n    t.back.hi=some (t.back,v)\n\nstructure ReturnEnd (s : ReturnPorts) : Prop where\n  front : TailEnd s.front\n  highBack : s.back.hi=1\n\ninductive ReturnPath :\n    ReturnPorts → List Nat → List Nat → List Nat → List Nat → Prop where\n  | end_ {s} (h : ReturnEnd s) :\n      ReturnPath s [] [] [] [s.back.lo+s.back.prev]\n  | cons {s t n x j v N X J T}\n      (h : ReturnColumn s t n x j v) (tail : ReturnPath t N X J T) :\n      ReturnPath s (n::N) (x::X) (j::J) (v::T)\n\nstructure ReturnLinked (s : ReturnPorts) (N X J T : List Nat) : Prop where\n  front : TailLinked s.front N X J\n  high : s.back.hi=\n    exitCarry (NeutralRunInverse.aligned J s.front.targetLow 0).reverse 1\n  residual : emit false 0 s.back 1\n    (NeutralRunInverse.aligned J s.front.targetLow 0)=T\n\nprivate theorem return_path_front {s N X J T}\n    (h : ReturnPath s N X J T) : TailPath s.front N X J := by\n  induction h with\n  | end_ e => exact TailPath.end_ e.front\n  | cons c tail ih => exact TailPath.cons c.front ih\n\ntheorem return_path_sound {s N X J T} (h : ReturnPath s N X J T) :\n    ReturnLinked s N X J T := by\n  induction h with\n  | @end_ s e =>\n    refine ⟨tail_path_sound (TailPath.end_ e.front),e.highBack,?_⟩\n    change [0+s.back.lo+s.back.prev]=[s.back.lo+s.back.prev]\n    rw [Nat.zero_add]\n  | @cons s t n x j v N X J T c tail ih =>\n    have hf : TailLinked s.front (n::N) (x::X) (j::J) :=\n      tail_path_sound (TailPath.cons c.front (return_path_front tail))\n    have hJ : NeutralRunInverse.aligned (j::J) s.front.targetLow 0=\n        ((j+s.front.targetLow)%10+(j+t.front.targetHigh)%10)::\n          NeutralRunInverse.aligned J t.front.targetLow 0 := by\n      rw [aligned_cons,←ih.front.highJ,←c.front.targetLow]\n    have hb := column_reverse c.back ih.high ih.residual\n    refine ⟨hf,?_,?_⟩\n    · rw [hJ]\n      exact hb.2.1\n    · rw [hJ]\n      exact hb.2.2\n\nprivate theorem return_path_complete_aux {s N X J}\n    (hp : TailPath s N X J) :\n    ∀ (b : Port) (T : List Nat),\n      b.hi=exitCarry (NeutralRunInverse.aligned J s.targetLow 0).reverse 1 →\n      emit false 0 b 1 (NeutralRunInverse.aligned J s.targetLow 0)=T →\n      ReturnPath ⟨s,b⟩ N X J T := by\n  induction hp with\n  | @end_ s e =>\n    intro b T hh hw\n    have hT : T=[b.lo+b.prev] := by\n      change [0+b.lo+b.prev]=T at hw\n      simpa only [Nat.zero_add] using hw.symm\n    rw [hT]\n    exact ReturnPath.end_ ⟨e,hh⟩\n  | @cons s t n x j N X J c tail ih =>\n    intro b T hh hw\n    have hfront := tail_path_sound tail\n    let y := (j+s.targetLow)%10+(j+t.targetHigh)%10\n    let Y := NeutralRunInverse.aligned J t.targetLow 0\n    let g := exitCarry Y.reverse 1\n    let b' : Port := advance false b y g\n    have hJ : NeutralRunInverse.aligned (j::J) s.targetLow 0=y::Y := by\n      dsimp [y,Y]\n      rw [aligned_cons,←hfront.highJ,←c.targetLow]\n    have hy : y≤18 := by\n      have h0 := Nat.mod_lt (j+s.targetLow) (by decide : 0<10)\n      have h1 := Nat.mod_lt (j+t.targetHigh) (by decide : 0<10)\n      dsimp [y]\n      omega\n    have hh' : b.hi=exitCarry (y::Y).reverse 1 := by\n      simpa only [hJ] using hh\n    have hc := column_actual false b y Y 1 hy hh'\n    have hstep : ReturnColumn ⟨s,b⟩ ⟨t,b'⟩ n x j (value false b y g) :=\n      ⟨c,hc⟩\n    have hrest : ReturnPath ⟨t,b'⟩ N X J (emit false 0 b' 1 Y) :=\n      ih b' _ rfl rfl\n    have hout := ReturnPath.cons hstep hrest\n    rw [hJ,emit_cons] at hw\n    rw [←hw]\n    exact hout\n\n/-- Both directions retain the complete two windows, both aligned\nimages, the actual reverse suffix ports, and the final output cell. -/\ntheorem return_path_iff (s : ReturnPorts) (N X J T : List Nat) :\n    ReturnPath s N X J T ↔ ReturnLinked s N X J T := by\n  constructor\n  · exact return_path_sound\n  · intro h\n    exact return_path_complete_aux (tail_path_complete h.front)\n      s.back T h.high h.residual\n\n/-- The recurrence consumes one physical coefficient in every displayed\nword; it leaves the terminal singleton to the explicit end guard. -/\ntheorem return_path_peel {s n N X J T}\n    (h : ReturnPath s (n::N) X J T) :\n    ∃ x X' j J' v T' t,\n      X=x::X' ∧ J=j::J' ∧ T=v::T' ∧\n      ReturnColumn s t n x j v ∧ ReturnPath t N X' J' T' := by\n  cases h with\n  | cons hc hp => exact ⟨_,_,_,_,_,_,_,rfl,rfl,rfl,hc,hp⟩\n\nprivate theorem window_append_last_return (P : List Nat) (a l h L H : Nat) :\n    window (P++[a]) l h [L] [H] [] =\n      window P l ((a+h)/10) [(a+exitCarry P l)%10] [H] [] ++\n        [L+(a+h)%10] := by\n  unfold window\n  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n    List.nil_append,List.singleton_append,digits,List.append_nil]\n  rw [digits_append]\n  simp only [digits,List.append_nil]\n  change List.zipWith (·+·)\n      ((digits P l++[(a+exitCarry P l)%10])++[L])\n      (([H]++(digits P.reverse ((a+h)/10)).reverse)++[(a+h)%10])=_\n  rw [List.zipWith_append (by simp [digits_length,Nat.add_comm])]\n  rfl\n\nprivate theorem phase40_window_return (C D : List Nat)\n    (h40 : Accept closing40For668 C D) :\n    window C 1 1 [exitCarry C 1] [7+exitCarry C.reverse 1] []=D++[2] := by\n  have hl := exit_bound C 1 (by decide) h40.1\n  have hh := exit_bound C.reverse 1 (by decide)\n    (fun n hn => h40.1 n (List.mem_reverse.mp hn))\n  have bl : exitCarry C 1=0 ∨ exitCarry C 1=1 := by omega\n  have bh : exitCarry C.reverse 1=0 ∨ exitCarry C.reverse 1=1 := by omega\n  have hw := h40.2.2.1\n  rcases bl with bl|bl <;> rcases bh with bh|bh\n  all_goals simpa only [frameWindow,closing40For668,bl,bh,\n    if_pos,if_neg,Nat.zero_ne_one,Nat.one_ne_zero,Nat.reduceAdd,List.nil_append] using hw\n\nprivate theorem remove_terminal_ten (P Z : List Nat)\n    (h : Accept closing40For668 (P++[10]) Z) :\n    window P 1 1 [exitCarry P 1] [7+exitCarry P.reverse 1] []=Z := by\n  have bP : bounded P := by\n    intro n hn\n    exact h.1 n (List.mem_append_left [10] hn)\n  have hb := exit_bound P 1 (by decide) bP\n  have hl : exitCarry (P++[10]) 1=1 := by\n    rw [exit_append]\n    change (10+exitCarry P 1)/10=1\n    omega\n  have hh : exitCarry (P++[10]).reverse 1=exitCarry P.reverse 1 := by\n    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n      List.nil_append,List.singleton_append,exitCarry,Nat.reduceAdd,Nat.reduceDiv]\n  have hm : (10+exitCarry P 1)%10=exitCarry P 1 := by omega\n  have hw := phase40_window_return (P++[10]) Z h\n  rw [hl,hh,window_append_last_return] at hw\n  have he : window P 1 1 [exitCarry P 1] [7+exitCarry P.reverse 1] []++[2]=\n      Z++[2] := by\n    simpa only [hm,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] using hw\n  exact List.append_cancel_right he\n\nprivate theorem peel_three_return (a b c l h k p u v w : Nat)\n    (X J : List Nat)\n    (hw : window (a::b::c::X) l h\n      [k+exitCarry (a::b::c::X) l] [p] []=u::v::w::J) :\n    window X ((c+(b+(a+l)/10)/10)/10) h\n      [k+exitCarry X ((c+(b+(a+l)/10)/10)/10)]\n      [(c+exitCarry X.reverse h)%10] []=J := by\n  simp only [window_cons,exitCarry,List.cons.injEq] at hw\n  exact hw.2.2.2\n\ndef ReturnRows (u v w x y e l : Nat) : Prop :=\n  (u=11 ∧ v=6 ∧ w=5 ∧ x=2 ∧ y=13 ∧ e=11 ∧ l=0) ∨\n  (u=15 ∧ v=11 ∧ w=10 ∧ x=11 ∧ y=4 ∧ e=2 ∧ l=1)\n\ndef FollowingBoundary (D E T : List Nat) : Prop :=\n  ∃ u v w J x y e l,\n    D=u::v::w::(J++[5]) ∧\n    E=x::y::e::(NeutralRunInverse.aligned J l 0++[10]) ∧\n    bounded J ∧ exitCarry J.reverse 0=1 ∧ exitCarry J l=0 ∧\n    ReturnRows u v w x y e l ∧\n    window (NeutralRunInverse.aligned J l 0) (1-l) 1\n      [exitCarry (NeutralRunInverse.aligned J l 0) (1-l)]\n      [(e+exitCarry (NeutralRunInverse.aligned J l 0).reverse 1)%10] []=T\n\n/-- Closing40 is applied to the actual aligned phase39 interior.\nThe terminal10 is removed only after its full boundary equation is proved. -/\ntheorem following_boundary_of_terminated (A B C D E T : List Nat)\n    (hf : TerminatedFourthBoundary A B C D E T) :\n    FollowingBoundary D E T := by\n  obtain ⟨a,z,R,u,v,w,H,d,N,c,U,x,y,e,l,K,J,\n    bF,bH,hB,hC,hD,hFhi,hFlo,hrows,h36,h37,h38,h39,h40,\n    hR,bN,hNne,hHne,hlengthN,hHhi,hHlo,hE,hcut,hvalue,hU,hCfour,hfour,hlater,\n    hDterminal,hK0,hHlast,hK,bJ,hJhi,hJlo,hlength,hJmin,hNmin,hFmin,hKunique,hFunique⟩ := hf\n  have hlast : NeutralRunInverse.aligned H l 0=\n      NeutralRunInverse.aligned J l 0++[10] := by\n    have h5 : exitCarry ([5] : List Nat).reverse 0=0 := rfl\n    have hi : NeutralRunInverse.aligned [5] 0 0=[10] := rfl\n    rw [hHlast,aligned_append,hJlo,h5,hi]\n  let Y := NeutralRunInverse.aligned J l 0\n  have hEfull : E=(x::y::e::Y)++[10] := by\n    simpa only [hlast,List.cons_append] using hE\n  have h40' : Accept closing40For668 ((x::y::e::Y)++[10]) (10::6::6::T) := by\n    rw [←hEfull]\n    exact h40\n  have hcut40 := remove_terminal_ten (x::y::e::Y) (10::6::6::T) h40'\n  have hres := peel_three_return x y e 1 1 0\n    (7+exitCarry (x::y::e::Y).reverse 1) 10 6 6 Y T\n    (by simpa only [Nat.zero_add] using hcut40)\n  have hq : (e+(y+(x+1)/10)/10)/10=1-l := by\n    rcases hlater with ⟨_,_,_,_,_,rfl,rfl,rfl,rfl⟩|\n      ⟨_,_,_,_,_,rfl,rfl,rfl,rfl⟩\n    all_goals decide\n  rw [hq] at hres\n  have hr : ReturnRows u v w x y e l := by\n    rcases hlater with h|h\n    · rcases h with ⟨_,_,hu,hv,hw,hx,hy,he,hl⟩\n      exact Or.inl ⟨hu,hv,hw,hx,hy,he,hl⟩\n    · rcases h with ⟨_,_,hu,hv,hw,hx,hy,he,hl⟩\n      exact Or.inr ⟨hu,hv,hw,hx,hy,he,hl⟩\n  refine ⟨u,v,w,J,x,y,e,l,?_,?_,bJ,hJhi,hJlo,hr,?_⟩\n  · rw [hD,hHlast]\n  · simpa only [List.cons_append] using hEfull\n  · simpa only [Y,Nat.zero_add] using hres\n\ndef startReturn (d c l e : Nat) (N J : List Nat) : ReturnPorts :=\n  { front := startPorts d c l N\n    back := ⟨1-l,\n      exitCarry (NeutralRunInverse.aligned J l 0).reverse 1,\n      (e+exitCarry (NeutralRunInverse.aligned J l 0).reverse 1)%10⟩ }\n\ndef ReturnBoundary (B D E T : List Nat) : Prop :=\n  ∃ a z d N u v w J c l x y e,\n    B=8::a::z::d::N ∧ D=u::v::w::(J++[5]) ∧\n    E=x::y::e::(NeutralRunInverse.aligned J l 0++[10]) ∧\n    N=B.drop 4 ∧\n    FourthRows a z (exitCarry (d::N).reverse 0) d (exitCarry N.reverse 0) c ∧\n    ReturnRows u v w x y e l ∧\n    ReturnPath (startReturn d c l e N J) N\n      (NeutralRunInverse.aligned N (d/10) 0) J T\n\n/-- Both path halves use the same D decomposition. Cancellation proves\nthat their J words agree, and the leading row determines the same inlet. -/\ntheorem same_word_return_path (B D E T : List Nat)\n    (hf : TailBoundary B D) (hg : FollowingBoundary D E T) :\n    ReturnBoundary B D E T := by\n  obtain ⟨a,z,d,N,u,v,w,J,c,l,hB,hD,hN,bN,bJ,hNlo,hJhi,hJlo,\n    hfour,hrows,hwindow,hpath,hNunique,hJunique⟩ := hf\n  obtain ⟨u',v',w',J',x,y,e,l',hD',hE',bJ',hJhi',hJlo',hrows',hreturn⟩ := hg\n  have hDjoin := hD'.symm.trans hD\n  simp only [List.cons.injEq] at hDjoin\n  have hu : u'=u := hDjoin.1\n  have hv : v'=v := hDjoin.2.1\n  have hw : w'=w := hDjoin.2.2.1\n  have hJ : J'=J := List.append_cancel_right hDjoin.2.2.2\n  rw [hu,hv,hw] at hrows'\n  rw [hJ] at hE' hreturn\n  have hl : l'=l := by\n    rcases hrows with h|h\n    · rcases h with ⟨_,hu,_,_,hl⟩\n      rcases hrows' with h'|h'\n      · exact h'.2.2.2.2.2.2.trans hl.symm\n      · have hu' := h'.1\n        have heq : (11:Nat)=15 := hu.symm.trans hu'\n        cases heq\n    · rcases h with ⟨_,hu,_,_,hl⟩\n      rcases hrows' with h'|h'\n      · have hu' := h'.1\n        have heq : (15:Nat)=11 := hu.symm.trans hu'\n        cases heq\n      · exact h'.2.2.2.2.2.2.trans hl.symm\n  rw [hl] at hrows' hE' hreturn\n  have hlinked : ReturnLinked (startReturn d c l e N J) N\n      (NeutralRunInverse.aligned N (d/10) 0) J T := by\n    refine ⟨tail_path_sound hpath,rfl,?_⟩\n    change window (NeutralRunInverse.aligned J l 0) (1-l) 1\n      [0+exitCarry (NeutralRunInverse.aligned J l 0) (1-l)]\n      [(e+exitCarry (NeutralRunInverse.aligned J l 0).reverse 1)%10] []=T\n    simpa only [Nat.zero_add] using hreturn\n  exact ⟨a,z,d,N,u,v,w,J,c,l,x,y,e,hB,hD,hE',hN,hfour,hrows',\n    (return_path_iff _ _ _ _ _).2 hlinked⟩\n\n/-- The complete terminal/fourth history is retained alongside the exact\nfinite return relation. The original lap and all actual32--40 edges remain. -/\ntheorem first228_phase41_prefix1066_return_path\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (k : Fin 3) (T : List Nat)\n    (ht : Q ((76*k.val+193)%228)=10::6::6::T) :\n    TerminalHistory Q k T 10 6 6 ∧\n    TerminatedFourthBoundary\n      (Q ((76*k.val+188)%228)) (Q ((76*k.val+189)%228))\n      (Q ((76*k.val+190)%228)) (Q ((76*k.val+191)%228))\n      (Q ((76*k.val+192)%228)) T ∧\n    TailBoundary (Q ((76*k.val+189)%228)) (Q ((76*k.val+191)%228)) ∧\n    FollowingBoundary (Q ((76*k.val+191)%228)) (Q ((76*k.val+192)%228)) T ∧\n    ReturnBoundary (Q ((76*k.val+189)%228)) (Q ((76*k.val+191)%228))\n      (Q ((76*k.val+192)%228)) T := by\n  have hp := first228_phase41_prefix1066_tail_path Q h k T ht\n  have hg := following_boundary_of_terminated _ _ _ _ _ _ hp.2.1\n  exact ⟨hp.1,hp.2.1,hp.2.2,hg,same_word_return_path _ _ _ _ hp.2.2 hg⟩\n\n#print axioms return_path_iff\n#print axioms return_path_peel\n#print axioms following_boundary_of_terminated\n#print axioms first228_phase41_prefix1066_return_path\n#check \"D64B_PHASE37_SIX_EIGHT_RETURN_PATH01_COMPLETE\"\nend N228ClosingPrefix85.Phase37SixEightReturnPath\n",
+  "new_sources": {
+    "P196.N228ClosingPrefix85.Phase37SixEightTailPath": {
+      "pin": {
+        "bytes": 13385,
+        "sha256": "15ea683cf28be05c3ef17ec365d8d4b7793e71b46b97a8336099d9b1bbf41db2",
+        "git_blob": "74ad63ca6ed98f689b9ca4144e76159428052e2d"
+      },
+      "body": "import P196.N228ClosingPrefix85.Phase37SixEightMinimumFour\n\n/-! A complete column recurrence for the same phase37 and phase39 interiors.\nEvery reverse port belongs to the displayed physical suffix. The terminal\nguard retains the discarded closing38 border and both phase39 carry exits.\nThe converse reconstructs the complete local equations. No smaller First228\ncycle, equal-lap condition, fixed width, or global obstruction is asserted. -/\nnamespace N228ClosingPrefix85.Phase37SixEightTailPath\nopen N152CarrySeparation NeutralRunInverse NeutralEvenBarrier TerminalPrefixProduct\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen Phase37SixEightFourthSources Phase37SixEightMinimumFour\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\nstructure TailPorts where\n  normal : Port\n  shifted : Port\n  targetLow : Nat\n  targetHigh : Nat\n\nstructure TailColumn (s t : TailPorts) (n x j : Nat) : Prop where\n  normal : column true s.normal n t.normal.hi=some (t.normal,x)\n  shifted : column false s.shifted x t.shifted.hi=some (t.shifted,j)\n  targetBound : j≤18\n  targetHigh : s.targetHigh=(j+t.targetHigh)/10\n  targetLow : t.targetLow=(j+s.targetLow)/10\n\nstructure TailEnd (s : TailPorts) : Prop where\n  highN : s.normal.hi=0\n  lowN : s.normal.lo=0\n  highX : s.shifted.hi=0\n  border : 4+s.shifted.lo+s.shifted.prev=5\n  highJ : s.targetHigh=0\n  lowJ : s.targetLow=0\n\ninductive TailPath : TailPorts → List Nat → List Nat → List Nat → Prop where\n  | end_ {s} (h : TailEnd s) : TailPath s [] [] []\n  | cons {s t n x j N X J}\n      (h : TailColumn s t n x j) (tail : TailPath t N X J) :\n      TailPath s (n::N) (x::X) (j::J)\n\nstructure TailLinked (s : TailPorts) (N X J : List Nat) : Prop where\n  boundN : bounded N\n  boundX : bounded X\n  boundJ : bounded J\n  highN : s.normal.hi=exitCarry N.reverse 0\n  highX : s.shifted.hi=exitCarry X.reverse 0\n  highJ : s.targetHigh=exitCarry J.reverse 0\n  image : emit true 0 s.normal 0 N=X\n  residual : emit false 4 s.shifted 0 X=J++[5]\n  lowN : exitCarry N s.normal.lo=0\n  lowJ : exitCarry J s.targetLow=0\n\ntheorem tail_path_sound {s N X J} (h : TailPath s N X J) :\n    TailLinked s N X J := by\n  induction h with\n  | @end_ s e =>\n    refine ⟨by simp [bounded],by simp [bounded],by simp [bounded],\n      e.highN,e.highX,e.highJ,rfl,?_,e.lowN,e.lowJ⟩\n    change [4+s.shifted.lo+s.shifted.prev]=[5]\n    rw [e.border]\n  | @cons s t n x j N X J c tail ih =>\n    have h0 := column_reverse c.normal ih.highN ih.image\n    have h1 := column_reverse c.shifted ih.highX ih.residual\n    refine ⟨?_,?_,?_,h0.2.1,h1.2.1,?_,h0.2.2,?_,\n      (column_low_exit c.normal).trans ih.lowN,?_⟩\n    · intro v hv\n      simp only [List.mem_cons] at hv\n      rcases hv with rfl|hv\n      · exact h0.1\n      · exact ih.boundN v hv\n    · intro v hv\n      simp only [List.mem_cons] at hv\n      rcases hv with rfl|hv\n      · exact h1.1\n      · exact ih.boundX v hv\n    · intro v hv\n      simp only [List.mem_cons] at hv\n      rcases hv with rfl|hv\n      · exact c.targetBound\n      · exact ih.boundJ v hv\n    · rw [high_cons,←ih.highJ]\n      exact c.targetHigh\n    · simpa only [List.cons_append] using h1.2.2\n    · change exitCarry J ((j+s.targetLow)/10)=0\n      rw [←c.targetLow]\n      exact ih.lowJ\n\nprivate theorem linked_lengths {s N X J} (h : TailLinked s N X J) :\n    N.length=X.length ∧ X.length=J.length := by\n  have hn := congrArg List.length h.image\n  have hx := congrArg List.length h.residual\n  simp only [emit_length,if_true,Bool.false_eq_true,if_false,Nat.add_zero,\n    List.length_append,List.length_cons,List.length_nil,Nat.zero_add] at hn hx\n  omega\n\ntheorem tail_path_complete {s N X J} (h : TailLinked s N X J) :\n    TailPath s N X J := by\n  induction N generalizing s X J with\n  | nil =>\n    have hl := linked_lengths h\n    have hX : X=[] := List.length_eq_zero.mp\n      (by simpa only [List.length_nil] using hl.1.symm)\n    subst X\n    have hJ : J=[] := List.length_eq_zero.mp\n      (by simpa only [List.length_nil] using hl.2.symm)\n    subst J\n    apply TailPath.end_\n    refine ⟨h.highN,h.lowN,h.highX,?_,h.highJ,h.lowJ⟩\n    have hb := h.residual\n    change [4+s.shifted.lo+s.shifted.prev]=[5] at hb\n    exact (List.cons.inj hb).1\n  | cons n N ih =>\n    have hl := linked_lengths h\n    have hXne : X≠[] := by\n      intro he\n      have hn := hl.1\n      rw [he] at hn\n      simp only [List.length_cons,List.length_nil] at hn\n      omega\n    obtain ⟨x,X,rfl⟩ := List.exists_cons_of_ne_nil hXne\n    have hJne : J≠[] := by\n      intro he\n      have hx := hl.2\n      rw [he] at hx\n      simp only [List.length_cons,List.length_nil] at hx\n      omega\n    obtain ⟨j,J,rfl⟩ := List.exists_cons_of_ne_nil hJne\n    let g0 := exitCarry N.reverse 0\n    let g1 := exitCarry X.reverse 0\n    let g2 := exitCarry J.reverse 0\n    let t : TailPorts :=\n      ⟨advance true s.normal n g0,advance false s.shifted x g1,\n        (j+s.targetLow)/10,g2⟩\n    have hw0 := h.image\n    have hw1 := h.residual\n    rw [emit_cons] at hw0 hw1\n    simp only [List.cons.injEq,List.cons_append] at hw0 hw1\n    have c0 := column_actual true s.normal n N 0 (h.boundN n (by simp)) h.highN\n    have c1 := column_actual false s.shifted x X 0 (h.boundX x (by simp)) h.highX\n    have cp : TailColumn s t n x j := by\n      refine ⟨?_,?_,h.boundJ j (by simp),?_,rfl⟩\n      · simpa [t,g0,hw0.1] using c0\n      · simpa [t,g1,hw1.1] using c1\n      · have hh := h.highJ\n        rw [high_cons] at hh\n        exact hh\n    apply TailPath.cons cp\n    apply ih (s:=t)\n    refine ⟨?_,?_,?_,rfl,rfl,rfl,hw0.2,hw1.2,\n      (column_low_exit cp.normal).symm.trans h.lowN,?_⟩\n    · exact fun v hv => h.boundN v (by simp [hv])\n    · exact fun v hv => h.boundX v (by simp [hv])\n    · exact fun v hv => h.boundJ v (by simp [hv])\n    · change exitCarry J ((j+s.targetLow)/10)=0\n      exact h.lowJ\n\n/-- The finite path is an exact constructive interface, including the\ntrue low exits and the complete final shifted border. -/\ntheorem tail_path_iff (s : TailPorts) (N X J : List Nat) :\n    TailPath s N X J ↔ TailLinked s N X J :=\n  ⟨tail_path_sound,tail_path_complete⟩\n\n/-- One coefficient is removed from each of the same three physical words.\nThe successor state records the actual reverse suffix carries. -/\ntheorem tail_path_peel {s n N X J} (h : TailPath s (n::N) X J) :\n    ∃ x X' j J' t, X=x::X' ∧ J=j::J' ∧\n      TailColumn s t n x j ∧ TailPath t N X' J' := by\n  cases h with\n  | cons hc hp => exact ⟨_,_,_,_,_,rfl,rfl,hc,hp⟩\n\nprivate theorem peel_three (a b c l h k p u v w : Nat)\n    (X J : List Nat)\n    (hw : window (a::b::c::X) l h\n      [k+exitCarry (a::b::c::X) l] [p] []=u::v::w::J) :\n    window X ((c+(b+(a+l)/10)/10)/10) h\n      [k+exitCarry X ((c+(b+(a+l)/10)/10)/10)]\n      [(c+exitCarry X.reverse h)%10] []=J := by\n  simp only [window_cons,exitCarry,List.cons.injEq] at hw\n  exact hw.2.2.2\n\nprivate theorem fourth_low_ports (a z t d r c : Nat)\n    (h : FourthRows a z t d r c) :\n    z<10 ∧ (c+((2*z+t)+(2*a+1)/10)/10)/10=c/10 := by\n  rcases h with h|h|h|h|h|h|h|h\n  all_goals rcases h with ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩\n  all_goals decide\n\ndef startPorts (d c l : Nat) (N : List Nat) : TailPorts :=\n  let X := NeutralRunInverse.aligned N (d/10) 0\n  { normal := ⟨d/10,exitCarry N.reverse 0,0⟩\n    shifted := ⟨c/10,exitCarry X.reverse 0,(c+exitCarry X.reverse 0)%10⟩\n    targetLow := l\n    targetHigh := 1 }\n\n/-- The old full words identify both active interiors uniquely. The\nnormalization image is determined by N, not an independently chosen tail. -/\ndef TailBoundary (B D : List Nat) : Prop :=\n  ∃ a z d N u v w J c l,\n    B=8::a::z::d::N ∧ D=u::v::w::(J++[5]) ∧\n    N=B.drop 4 ∧ bounded N ∧ bounded J ∧\n    exitCarry N (d/10)=0 ∧ exitCarry J.reverse 0=1 ∧ exitCarry J l=0 ∧\n    FourthRows a z (exitCarry (d::N).reverse 0) d (exitCarry N.reverse 0) c ∧\n    ((a=6 ∧ u=11 ∧ v=6 ∧ w=5 ∧ l=0) ∨\n     (a=8 ∧ u=15 ∧ v=11 ∧ w=10 ∧ l=1)) ∧\n    window (NeutralRunInverse.aligned N (d/10) 0) (c/10) 0\n      [4+exitCarry (NeutralRunInverse.aligned N (d/10) 0) (c/10)]\n      [(c+exitCarry (NeutralRunInverse.aligned N (d/10) 0).reverse 0)%10] []=J++[5] ∧\n    TailPath (startPorts d c l N) N (NeutralRunInverse.aligned N (d/10) 0) J ∧\n    (∀ N', B=8::a::z::d::N' → N'=N) ∧\n    (∀ J', D=u::v::w::(J'++[5]) → J'=J)\n\n/-- Join the complete checked closing38 residual with the exact chosen\nFourth/MinimumFour witnesses. The two histories use the same B and D. -/\ntheorem same_word_tail_recurrence (A B C D E T : List Nat)\n    (hf : TerminatedFourthBoundary A B C D E T)\n    (hfull : ∃ a F, B=8::a::F ∧ exitCarry F 0=0 ∧\n      C=(2*a)::(NeutralRunInverse.aligned F 0 0++[4]) ∧\n      window ((2*a)::NeutralRunInverse.aligned F 0 0) 1 0\n        [4+exitCarry ((2*a)::NeutralRunInverse.aligned F 0 0) 1]\n        [7+exitCarry ((2*a)::NeutralRunInverse.aligned F 0 0).reverse 0] []=D) :\n    TailBoundary B D := by\n  obtain ⟨a,z,R,u,v,w,H,d,N,c,U,x,y,e,l,K,J,\n    bF,bH,hB,hC,hD,hFhi,hFlo,hrows,h36,h37,h38,h39,h40,\n    hR,bN,hNne,hHne,hlengthN,hHhi,hHlo,hE,hcut,hvalue,hU,hCfour,hfour,hlater,\n    hDterminal,hK0,hHlast,hK,bJ,hJhi,hJlo,hlength,hJmin,hNmin,hFmin,hKunique,hFunique⟩ := hf\n  obtain ⟨a',F',hB',hFzero,hC',hwindow⟩ := hfull\n  obtain ⟨ha,hF⟩ := hFunique a' F' hB'\n  rw [hF] at hFzero\n  rw [ha,hF] at hC' hwindow\n  have hzq := fourth_low_ports a z (exitCarry R.reverse 0) d\n    (exitCarry N.reverse 0) c hfour\n  have hz0 : z/10=0 := Nat.div_eq_of_lt hzq.1\n  have hNzero : exitCarry N (d/10)=0 := by\n    have hh := hFzero\n    rw [hR] at hh\n    simpa only [exitCarry,Nat.add_zero,hz0] using hh\n  let X := NeutralRunInverse.aligned N (d/10) 0\n  have hCtrim : C=((2*a)::NeutralRunInverse.aligned (z::R) 0 0)++[4] := by\n    simpa only [List.cons_append] using hC'\n  have hCfour0 : C=((2*a)::(2*z+exitCarry R.reverse 0)::c::X)++[4] := by\n    have hh := hCfour\n    rw [hNzero] at hh\n    simpa only [X,Nat.add_zero,List.cons_append] using hh\n  have hY : (2*a)::NeutralRunInverse.aligned (z::R) 0 0=\n      (2*a)::(2*z+exitCarry R.reverse 0)::c::X :=\n    List.append_cancel_right (hCtrim.symm.trans hCfour0)\n  have hwindow' : window ((2*a)::(2*z+exitCarry R.reverse 0)::c::X) 1 0\n      [4+exitCarry ((2*a)::(2*z+exitCarry R.reverse 0)::c::X) 1]\n      [7+exitCarry ((2*a)::(2*z+exitCarry R.reverse 0)::c::X).reverse 0] []=\n      u::v::w::(J++[5]) := by\n    simpa only [hY,hD,hHlast] using hwindow\n  have hres := peel_three (2*a) (2*z+exitCarry R.reverse 0) c 1 0 4\n    (7+exitCarry ((2*a)::(2*z+exitCarry R.reverse 0)::c::X).reverse 0)\n    u v w X (J++[5]) hwindow'\n  rw [hzq.2] at hres\n  have bX : bounded X := by\n    intro n hn\n    apply h38.1 n\n    rw [hCfour0]\n    simp [hn]\n  have hlinked : TailLinked (startPorts d c l N) N X J := by\n    exact ⟨bN,bX,bJ,rfl,rfl,hJhi.symm,rfl,hres,hNzero,hJlo⟩\n  have hpath : TailPath (startPorts d c l N) N X J := tail_path_complete hlinked\n  have hBfour : B=8::a::z::d::N := by rw [hB,hR]\n  have hDlast : D=u::v::w::(J++[5]) := by rw [hD,hHlast]\n  have hNlink : N=B.drop 4 := by rw [hBfour]; rfl\n  have hlastrows :\n      (a=6 ∧ u=11 ∧ v=6 ∧ w=5 ∧ l=0) ∨\n      (a=8 ∧ u=15 ∧ v=11 ∧ w=10 ∧ l=1) := by\n    rcases hlater with hh|hh\n    · rcases hh with ⟨ha,_,hu,hv,hw,_,_,_,hl⟩\n      exact Or.inl ⟨ha,hu,hv,hw,hl⟩\n    · rcases hh with ⟨ha,_,hu,hv,hw,_,_,_,hl⟩\n      exact Or.inr ⟨ha,hu,hv,hw,hl⟩\n  have hNunique : ∀ N', B=8::a::z::d::N' → N'=N := by\n    intro N' hh\n    have he := hh.symm.trans hBfour\n    simp only [List.cons.injEq] at he\n    exact he.2.2.2.2\n  have hJunique : ∀ J', D=u::v::w::(J'++[5]) → J'=J := by\n    intro J' hh\n    have he := hh.symm.trans hDlast\n    simp only [List.cons.injEq] at he\n    exact List.append_cancel_right he.2.2.2\n  refine ⟨a,z,d,N,u,v,w,J,c,l,hBfour,hDlast,hNlink,bN,bJ,\n    hNzero,hJhi,hJlo,?_,hlastrows,hres,hpath,hNunique,hJunique⟩\n  simpa only [hR] using hfour\n\n/-- The entire checked terminal and fourth-cell histories remain available.\nThe new complete path concerns exactly the original Q37 and Q39 interiors. -/\ntheorem first228_phase41_prefix1066_tail_path\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (k : Fin 3) (T : List Nat)\n    (ht : Q ((76*k.val+193)%228)=10::6::6::T) :\n    TerminalHistory Q k T 10 6 6 ∧\n    TerminatedFourthBoundary\n      (Q ((76*k.val+188)%228)) (Q ((76*k.val+189)%228))\n      (Q ((76*k.val+190)%228)) (Q ((76*k.val+191)%228))\n      (Q ((76*k.val+192)%228)) T ∧\n    TailBoundary (Q ((76*k.val+189)%228)) (Q ((76*k.val+191)%228)) := by\n  have hp := first228_phase41_prefix1066_minimum_four Q h k T ht\n  refine ⟨hp.1,hp.2,?_⟩\n  apply same_word_tail_recurrence _ _ _ _ _ _ hp.2\n  obtain ⟨a,F,u,v,w,H,P,L,V,K,t,p,\n    bF,bH,hFne,hB,hC,hD,hFhi,hFlo,hClo,hwindow,hrows,\n    h36,h37,h38,h39,h40,h32,h33,h34,h35,\n    bP,bAP,hU35,hA,hPlo,hPhi,hLenP,hwindowP,\n    bL,bAL,bV,bAV,hFlast,hPlast,hAlignedF,hAlignedP,\n    hLhi,hVhi,hLenV,hFmin,hFzeroMin,hLastRows,\n    bK,bAK,hDK,hEK,hKlo,hKhi,hElo⟩ := hp.1\n  exact ⟨a,F,hB,hFlo,hC,by simpa only [←hD] using hwindow⟩\n\n#print axioms tail_path_iff\n#print axioms tail_path_peel\n#print axioms same_word_tail_recurrence\n#print axioms first228_phase41_prefix1066_tail_path\n#check \"D64B_PHASE37_SIX_EIGHT_TAIL_PATH01_COMPLETE\"\nend N228ClosingPrefix85.Phase37SixEightTailPath\n",
+      "imports": [
+        "P196.N228ClosingPrefix85.Phase37SixEightMinimumFour"
+      ],
+      "status": "UNCOMPILED_SOURCE_ONLY"
+    },
+    "P196.N228ClosingPrefix85.Phase37SixEightReturnPath": {
+      "pin": {
+        "bytes": 14189,
+        "sha256": "9e1d274872111a85392f5c36c0ae88ededd670f2d489bbf5564afca127b680ae",
+        "git_blob": "e956b931a9b7979e38cf3fe9d821e28967b57a69"
+      },
+      "body": "import P196.N228ClosingPrefix85.Phase37SixEightTailPath\n\n/-! A constructive four-stage relation inside the actual phase37--41\nwords. Each step peels the same chosen N, its aligned image X, the same J,\nand the original target tail T. The final guard includes the closing40\nterminal column. This does not assert a smaller accepted cycle. -/\nnamespace N228ClosingPrefix85.Phase37SixEightReturnPath\nopen N152CarrySeparation NeutralRunInverse NeutralEvenBarrier TerminalPrefixProduct\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen Phase37SixEightFourthSources Phase37SixEightMinimumFour\nopen Phase37SixEightTailPath\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\nstructure ReturnPorts where\n  front : TailPorts\n  back : Port\n\nstructure ReturnColumn (s t : ReturnPorts) (n x j v : Nat) : Prop where\n  front : TailColumn s.front t.front n x j\n  back : column false s.back\n    ((j+s.front.targetLow)%10+(j+t.front.targetHigh)%10)\n    t.back.hi=some (t.back,v)\n\nstructure ReturnEnd (s : ReturnPorts) : Prop where\n  front : TailEnd s.front\n  highBack : s.back.hi=1\n\ninductive ReturnPath :\n    ReturnPorts → List Nat → List Nat → List Nat → List Nat → Prop where\n  | end_ {s} (h : ReturnEnd s) :\n      ReturnPath s [] [] [] [s.back.lo+s.back.prev]\n  | cons {s t n x j v N X J T}\n      (h : ReturnColumn s t n x j v) (tail : ReturnPath t N X J T) :\n      ReturnPath s (n::N) (x::X) (j::J) (v::T)\n\nstructure ReturnLinked (s : ReturnPorts) (N X J T : List Nat) : Prop where\n  front : TailLinked s.front N X J\n  high : s.back.hi=\n    exitCarry (NeutralRunInverse.aligned J s.front.targetLow 0).reverse 1\n  residual : emit false 0 s.back 1\n    (NeutralRunInverse.aligned J s.front.targetLow 0)=T\n\nprivate theorem return_path_front {s N X J T}\n    (h : ReturnPath s N X J T) : TailPath s.front N X J := by\n  induction h with\n  | end_ e => exact TailPath.end_ e.front\n  | cons c tail ih => exact TailPath.cons c.front ih\n\ntheorem return_path_sound {s N X J T} (h : ReturnPath s N X J T) :\n    ReturnLinked s N X J T := by\n  induction h with\n  | @end_ s e =>\n    refine ⟨tail_path_sound (TailPath.end_ e.front),e.highBack,?_⟩\n    change [0+s.back.lo+s.back.prev]=[s.back.lo+s.back.prev]\n    rw [Nat.zero_add]\n  | @cons s t n x j v N X J T c tail ih =>\n    have hf : TailLinked s.front (n::N) (x::X) (j::J) :=\n      tail_path_sound (TailPath.cons c.front (return_path_front tail))\n    have hJ : NeutralRunInverse.aligned (j::J) s.front.targetLow 0=\n        ((j+s.front.targetLow)%10+(j+t.front.targetHigh)%10)::\n          NeutralRunInverse.aligned J t.front.targetLow 0 := by\n      rw [aligned_cons,←ih.front.highJ,←c.front.targetLow]\n    have hb := column_reverse c.back ih.high ih.residual\n    refine ⟨hf,?_,?_⟩\n    · rw [hJ]\n      exact hb.2.1\n    · rw [hJ]\n      exact hb.2.2\n\nprivate theorem return_path_complete_aux {s N X J}\n    (hp : TailPath s N X J) :\n    ∀ (b : Port) (T : List Nat),\n      b.hi=exitCarry (NeutralRunInverse.aligned J s.targetLow 0).reverse 1 →\n      emit false 0 b 1 (NeutralRunInverse.aligned J s.targetLow 0)=T →\n      ReturnPath ⟨s,b⟩ N X J T := by\n  induction hp with\n  | @end_ s e =>\n    intro b T hh hw\n    have hT : T=[b.lo+b.prev] := by\n      change [0+b.lo+b.prev]=T at hw\n      simpa only [Nat.zero_add] using hw.symm\n    rw [hT]\n    exact ReturnPath.end_ ⟨e,hh⟩\n  | @cons s t n x j N X J c tail ih =>\n    intro b T hh hw\n    have hfront := tail_path_sound tail\n    let y := (j+s.targetLow)%10+(j+t.targetHigh)%10\n    let Y := NeutralRunInverse.aligned J t.targetLow 0\n    let g := exitCarry Y.reverse 1\n    let b' : Port := advance false b y g\n    have hJ : NeutralRunInverse.aligned (j::J) s.targetLow 0=y::Y := by\n      dsimp [y,Y]\n      rw [aligned_cons,←hfront.highJ,←c.targetLow]\n    have hy : y≤18 := by\n      have h0 := Nat.mod_lt (j+s.targetLow) (by decide : 0<10)\n      have h1 := Nat.mod_lt (j+t.targetHigh) (by decide : 0<10)\n      dsimp [y]\n      omega\n    have hh' : b.hi=exitCarry (y::Y).reverse 1 := by\n      simpa only [hJ] using hh\n    have hc := column_actual false b y Y 1 hy hh'\n    have hstep : ReturnColumn ⟨s,b⟩ ⟨t,b'⟩ n x j (value false b y g) :=\n      ⟨c,hc⟩\n    have hrest : ReturnPath ⟨t,b'⟩ N X J (emit false 0 b' 1 Y) :=\n      ih b' _ rfl rfl\n    have hout := ReturnPath.cons hstep hrest\n    rw [hJ,emit_cons] at hw\n    rw [←hw]\n    exact hout\n\n/-- Both directions retain the complete two windows, both aligned\nimages, the actual reverse suffix ports, and the final output cell. -/\ntheorem return_path_iff (s : ReturnPorts) (N X J T : List Nat) :\n    ReturnPath s N X J T ↔ ReturnLinked s N X J T := by\n  constructor\n  · exact return_path_sound\n  · intro h\n    exact return_path_complete_aux (tail_path_complete h.front)\n      s.back T h.high h.residual\n\n/-- The recurrence consumes one physical coefficient in every displayed\nword; it leaves the terminal singleton to the explicit end guard. -/\ntheorem return_path_peel {s n N X J T}\n    (h : ReturnPath s (n::N) X J T) :\n    ∃ x X' j J' v T' t,\n      X=x::X' ∧ J=j::J' ∧ T=v::T' ∧\n      ReturnColumn s t n x j v ∧ ReturnPath t N X' J' T' := by\n  cases h with\n  | cons hc hp => exact ⟨_,_,_,_,_,_,_,rfl,rfl,rfl,hc,hp⟩\n\nprivate theorem window_append_last_return (P : List Nat) (a l h L H : Nat) :\n    window (P++[a]) l h [L] [H] [] =\n      window P l ((a+h)/10) [(a+exitCarry P l)%10] [H] [] ++\n        [L+(a+h)%10] := by\n  unfold window\n  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n    List.nil_append,List.singleton_append,digits,List.append_nil]\n  rw [digits_append]\n  simp only [digits,List.append_nil]\n  change List.zipWith (·+·)\n      ((digits P l++[(a+exitCarry P l)%10])++[L])\n      (([H]++(digits P.reverse ((a+h)/10)).reverse)++[(a+h)%10])=_\n  rw [List.zipWith_append (by simp [digits_length,Nat.add_comm])]\n  rfl\n\nprivate theorem phase40_window_return (C D : List Nat)\n    (h40 : Accept closing40For668 C D) :\n    window C 1 1 [exitCarry C 1] [7+exitCarry C.reverse 1] []=D++[2] := by\n  have hl := exit_bound C 1 (by decide) h40.1\n  have hh := exit_bound C.reverse 1 (by decide)\n    (fun n hn => h40.1 n (List.mem_reverse.mp hn))\n  have bl : exitCarry C 1=0 ∨ exitCarry C 1=1 := by omega\n  have bh : exitCarry C.reverse 1=0 ∨ exitCarry C.reverse 1=1 := by omega\n  have hw := h40.2.2.1\n  rcases bl with bl|bl <;> rcases bh with bh|bh\n  all_goals simpa only [frameWindow,closing40For668,bl,bh,\n    if_pos,if_neg,Nat.zero_ne_one,Nat.one_ne_zero,Nat.reduceAdd,List.nil_append] using hw\n\nprivate theorem remove_terminal_ten (P Z : List Nat)\n    (h : Accept closing40For668 (P++[10]) Z) :\n    window P 1 1 [exitCarry P 1] [7+exitCarry P.reverse 1] []=Z := by\n  have bP : bounded P := by\n    intro n hn\n    exact h.1 n (List.mem_append_left [10] hn)\n  have hb := exit_bound P 1 (by decide) bP\n  have hl : exitCarry (P++[10]) 1=1 := by\n    rw [exit_append]\n    change (10+exitCarry P 1)/10=1\n    omega\n  have hh : exitCarry (P++[10]).reverse 1=exitCarry P.reverse 1 := by\n    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n      List.nil_append,List.singleton_append,exitCarry,Nat.reduceAdd,Nat.reduceDiv]\n  have hm : (10+exitCarry P 1)%10=exitCarry P 1 := by omega\n  have hw := phase40_window_return (P++[10]) Z h\n  rw [hl,hh,window_append_last_return] at hw\n  have he : window P 1 1 [exitCarry P 1] [7+exitCarry P.reverse 1] []++[2]=\n      Z++[2] := by\n    simpa only [hm,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] using hw\n  exact List.append_cancel_right he\n\nprivate theorem peel_three_return (a b c l h k p u v w : Nat)\n    (X J : List Nat)\n    (hw : window (a::b::c::X) l h\n      [k+exitCarry (a::b::c::X) l] [p] []=u::v::w::J) :\n    window X ((c+(b+(a+l)/10)/10)/10) h\n      [k+exitCarry X ((c+(b+(a+l)/10)/10)/10)]\n      [(c+exitCarry X.reverse h)%10] []=J := by\n  simp only [window_cons,exitCarry,List.cons.injEq] at hw\n  exact hw.2.2.2\n\ndef ReturnRows (u v w x y e l : Nat) : Prop :=\n  (u=11 ∧ v=6 ∧ w=5 ∧ x=2 ∧ y=13 ∧ e=11 ∧ l=0) ∨\n  (u=15 ∧ v=11 ∧ w=10 ∧ x=11 ∧ y=4 ∧ e=2 ∧ l=1)\n\ndef FollowingBoundary (D E T : List Nat) : Prop :=\n  ∃ u v w J x y e l,\n    D=u::v::w::(J++[5]) ∧\n    E=x::y::e::(NeutralRunInverse.aligned J l 0++[10]) ∧\n    bounded J ∧ exitCarry J.reverse 0=1 ∧ exitCarry J l=0 ∧\n    ReturnRows u v w x y e l ∧\n    window (NeutralRunInverse.aligned J l 0) (1-l) 1\n      [exitCarry (NeutralRunInverse.aligned J l 0) (1-l)]\n      [(e+exitCarry (NeutralRunInverse.aligned J l 0).reverse 1)%10] []=T\n\n/-- Closing40 is applied to the actual aligned phase39 interior.\nThe terminal10 is removed only after its full boundary equation is proved. -/\ntheorem following_boundary_of_terminated (A B C D E T : List Nat)\n    (hf : TerminatedFourthBoundary A B C D E T) :\n    FollowingBoundary D E T := by\n  obtain ⟨a,z,R,u,v,w,H,d,N,c,U,x,y,e,l,K,J,\n    bF,bH,hB,hC,hD,hFhi,hFlo,hrows,h36,h37,h38,h39,h40,\n    hR,bN,hNne,hHne,hlengthN,hHhi,hHlo,hE,hcut,hvalue,hU,hCfour,hfour,hlater,\n    hDterminal,hK0,hHlast,hK,bJ,hJhi,hJlo,hlength,hJmin,hNmin,hFmin,hKunique,hFunique⟩ := hf\n  have hlast : NeutralRunInverse.aligned H l 0=\n      NeutralRunInverse.aligned J l 0++[10] := by\n    have h5 : exitCarry ([5] : List Nat).reverse 0=0 := rfl\n    have hi : NeutralRunInverse.aligned [5] 0 0=[10] := rfl\n    rw [hHlast,aligned_append,hJlo,h5,hi]\n  let Y := NeutralRunInverse.aligned J l 0\n  have hEfull : E=(x::y::e::Y)++[10] := by\n    simpa only [hlast,List.cons_append] using hE\n  have h40' : Accept closing40For668 ((x::y::e::Y)++[10]) (10::6::6::T) := by\n    rw [←hEfull]\n    exact h40\n  have hcut40 := remove_terminal_ten (x::y::e::Y) (10::6::6::T) h40'\n  have hres := peel_three_return x y e 1 1 0\n    (7+exitCarry (x::y::e::Y).reverse 1) 10 6 6 Y T\n    (by simpa only [Nat.zero_add] using hcut40)\n  have hq : (e+(y+(x+1)/10)/10)/10=1-l := by\n    rcases hlater with ⟨_,_,_,_,_,rfl,rfl,rfl,rfl⟩|\n      ⟨_,_,_,_,_,rfl,rfl,rfl,rfl⟩\n    all_goals decide\n  rw [hq] at hres\n  have hr : ReturnRows u v w x y e l := by\n    rcases hlater with h|h\n    · rcases h with ⟨_,_,hu,hv,hw,hx,hy,he,hl⟩\n      exact Or.inl ⟨hu,hv,hw,hx,hy,he,hl⟩\n    · rcases h with ⟨_,_,hu,hv,hw,hx,hy,he,hl⟩\n      exact Or.inr ⟨hu,hv,hw,hx,hy,he,hl⟩\n  refine ⟨u,v,w,J,x,y,e,l,?_,?_,bJ,hJhi,hJlo,hr,?_⟩\n  · rw [hD,hHlast]\n  · simpa only [List.cons_append] using hEfull\n  · simpa only [Y,Nat.zero_add] using hres\n\ndef startReturn (d c l e : Nat) (N J : List Nat) : ReturnPorts :=\n  { front := startPorts d c l N\n    back := ⟨1-l,\n      exitCarry (NeutralRunInverse.aligned J l 0).reverse 1,\n      (e+exitCarry (NeutralRunInverse.aligned J l 0).reverse 1)%10⟩ }\n\ndef ReturnBoundary (B D E T : List Nat) : Prop :=\n  ∃ a z d N u v w J c l x y e,\n    B=8::a::z::d::N ∧ D=u::v::w::(J++[5]) ∧\n    E=x::y::e::(NeutralRunInverse.aligned J l 0++[10]) ∧\n    N=B.drop 4 ∧\n    FourthRows a z (exitCarry (d::N).reverse 0) d (exitCarry N.reverse 0) c ∧\n    ReturnRows u v w x y e l ∧\n    ReturnPath (startReturn d c l e N J) N\n      (NeutralRunInverse.aligned N (d/10) 0) J T\n\n/-- Both path halves use the same D decomposition. Cancellation proves\nthat their J words agree, and the leading row determines the same inlet. -/\ntheorem same_word_return_path (B D E T : List Nat)\n    (hf : TailBoundary B D) (hg : FollowingBoundary D E T) :\n    ReturnBoundary B D E T := by\n  obtain ⟨a,z,d,N,u,v,w,J,c,l,hB,hD,hN,bN,bJ,hNlo,hJhi,hJlo,\n    hfour,hrows,hwindow,hpath,hNunique,hJunique⟩ := hf\n  obtain ⟨u',v',w',J',x,y,e,l',hD',hE',bJ',hJhi',hJlo',hrows',hreturn⟩ := hg\n  have hDjoin := hD'.symm.trans hD\n  simp only [List.cons.injEq] at hDjoin\n  have hu : u'=u := hDjoin.1\n  have hv : v'=v := hDjoin.2.1\n  have hw : w'=w := hDjoin.2.2.1\n  have hJ : J'=J := List.append_cancel_right hDjoin.2.2.2\n  rw [hu,hv,hw] at hrows'\n  rw [hJ] at hE' hreturn\n  have hl : l'=l := by\n    rcases hrows with h|h\n    · rcases h with ⟨_,hu,_,_,hl⟩\n      rcases hrows' with h'|h'\n      · exact h'.2.2.2.2.2.2.trans hl.symm\n      · have hu' := h'.1\n        have heq : (11:Nat)=15 := hu.symm.trans hu'\n        cases heq\n    · rcases h with ⟨_,hu,_,_,hl⟩\n      rcases hrows' with h'|h'\n      · have hu' := h'.1\n        have heq : (15:Nat)=11 := hu.symm.trans hu'\n        cases heq\n      · exact h'.2.2.2.2.2.2.trans hl.symm\n  rw [hl] at hrows' hE' hreturn\n  have hlinked : ReturnLinked (startReturn d c l e N J) N\n      (NeutralRunInverse.aligned N (d/10) 0) J T := by\n    refine ⟨tail_path_sound hpath,rfl,?_⟩\n    change window (NeutralRunInverse.aligned J l 0) (1-l) 1\n      [0+exitCarry (NeutralRunInverse.aligned J l 0) (1-l)]\n      [(e+exitCarry (NeutralRunInverse.aligned J l 0).reverse 1)%10] []=T\n    simpa only [Nat.zero_add] using hreturn\n  exact ⟨a,z,d,N,u,v,w,J,c,l,x,y,e,hB,hD,hE',hN,hfour,hrows',\n    (return_path_iff _ _ _ _ _).2 hlinked⟩\n\n/-- The complete terminal/fourth history is retained alongside the exact\nfinite return relation. The original lap and all actual32--40 edges remain. -/\ntheorem first228_phase41_prefix1066_return_path\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (k : Fin 3) (T : List Nat)\n    (ht : Q ((76*k.val+193)%228)=10::6::6::T) :\n    TerminalHistory Q k T 10 6 6 ∧\n    TerminatedFourthBoundary\n      (Q ((76*k.val+188)%228)) (Q ((76*k.val+189)%228))\n      (Q ((76*k.val+190)%228)) (Q ((76*k.val+191)%228))\n      (Q ((76*k.val+192)%228)) T ∧\n    TailBoundary (Q ((76*k.val+189)%228)) (Q ((76*k.val+191)%228)) ∧\n    FollowingBoundary (Q ((76*k.val+191)%228)) (Q ((76*k.val+192)%228)) T ∧\n    ReturnBoundary (Q ((76*k.val+189)%228)) (Q ((76*k.val+191)%228))\n      (Q ((76*k.val+192)%228)) T := by\n  have hp := first228_phase41_prefix1066_tail_path Q h k T ht\n  have hg := following_boundary_of_terminated _ _ _ _ _ _ hp.2.1\n  exact ⟨hp.1,hp.2.1,hp.2.2,hg,same_word_return_path _ _ _ _ hp.2.2 hg⟩\n\n#print axioms return_path_iff\n#print axioms return_path_peel\n#print axioms following_boundary_of_terminated\n#print axioms first228_phase41_prefix1066_return_path\n#check \"D64B_PHASE37_SIX_EIGHT_RETURN_PATH01_COMPLETE\"\nend N228ClosingPrefix85.Phase37SixEightReturnPath\n",
+      "imports": [
+        "P196.N228ClosingPrefix85.Phase37SixEightTailPath"
+      ],
+      "status": "UNCOMPILED_SOURCE_ONLY"
+    }
+  },
+  "scope": {
+    "total_selected_sources": 93,
+    "accepted_dependencies": 73,
+    "additional_checked_dependencies": 18,
+    "total_checked_dependencies": 91,
+    "fresh_sources": 2,
+    "audits": 8,
+    "markers": 2,
+    "original_Q_endpoints": 2,
+    "declarations": 37,
+    "private_theorems": 9,
+    "public_theorems": 12,
+    "structure_inductive_definition_declarations": 16
+  },
+  "parent_authority": {
+    "original_source_inventory": {
+      "bytes": 1249794,
+      "sha256": "9d63cf319182c617d082d2e83c250b2121843484073c81131523280fc0e39389",
+      "git_blob": "55b6e1dfbd42ca91a4f0884ce0b451b25eef6ae4"
+    },
+    "current_qualified_fourth": "P196.N228ClosingPrefix85.Phase37SixEightFourthSources",
+    "current_fourth_source": {
+      "bytes": 28106,
+      "sha256": "134ddbe55b9fb1f4d66361f87c90c4dda9b3dbc8b45a03fc516b879dfa5d04d5",
+      "git_blob": "c9e4037857cc74f6927450a2e6f784c6fdceb013"
+    },
+    "current_minimum_source": {
+      "bytes": 10911,
+      "sha256": "b2729a163109cc2214121fedf8b3917aea1910c3188f279f80bf8586c0c3abe3",
+      "git_blob": "7c0485d80309b685f5b7a7cb7b570fad55df20cf"
+    },
+    "actual_binding": {
+      "bytes": 37259,
+      "sha256": "c02ecb7e3c27ad9d5f7108199a946415aef46db0b75920e28afef1f957c22f7f",
+      "git_blob": "1d202e418e8279aef95bf1bae8b97baf0a2307aa"
+    },
+    "actual_scope": "Both parent leaves Lean0 with two clean audits each; this record is the saved Root actual binding, not a new owner evidence collection.",
+    "actual_candidate": "d168d5b975fb81f4c540bd578ab9b889aec62ef8",
+    "actual_run": 52131524741,
+    "prior_history_preserved": true,
+    "additive_overlay": {
+      "P196.N228ClosingPrefix85.Phase37SixEightFourthSources": {
+        "prior_status": "SOURCE_REVIEWED_UNCOMPILED",
+        "current_status": "ACTUAL_LEAN_CHECKED_DEPENDENCY",
+        "source": {
+          "bytes": 28106,
+          "sha256": "134ddbe55b9fb1f4d66361f87c90c4dda9b3dbc8b45a03fc516b879dfa5d04d5",
+          "git_blob": "c9e4037857cc74f6927450a2e6f784c6fdceb013"
+        },
+        "object": {
+          "bytes": 1628616,
+          "sha256": "6cfd0da0e651e32923c639f2ac3ec62966f2235d4c76ef57a5ea5238fce75c64",
+          "git_blob": "1d4b09a770c2fc0b337b7574d8329b47b1feb39b"
+        },
+        "actual_binding": {
+          "bytes": 37259,
+          "sha256": "c02ecb7e3c27ad9d5f7108199a946415aef46db0b75920e28afef1f957c22f7f",
+          "git_blob": "1d202e418e8279aef95bf1bae8b97baf0a2307aa"
+        },
+        "seconds": 3.626536188999978
+      },
+      "P196.N228ClosingPrefix85.Phase37SixEightMinimumFour": {
+        "prior_status": "SOURCE_REVIEWED_UNCOMPILED",
+        "current_status": "ACTUAL_LEAN_CHECKED_DEPENDENCY",
+        "source": {
+          "bytes": 10911,
+          "sha256": "b2729a163109cc2214121fedf8b3917aea1910c3188f279f80bf8586c0c3abe3",
+          "git_blob": "7c0485d80309b685f5b7a7cb7b570fad55df20cf"
+        },
+        "object": {
+          "bytes": 1277032,
+          "sha256": "8ab099457aeeb9ff3f87ff431aec90362e26c806e54c12b39981de07eba91924",
+          "git_blob": "29b04928b741a9480daab3ba940fa54c5cfc2f00"
+        },
+        "actual_binding": {
+          "bytes": 37259,
+          "sha256": "c02ecb7e3c27ad9d5f7108199a946415aef46db0b75920e28afef1f957c22f7f",
+          "git_blob": "1d202e418e8279aef95bf1bae8b97baf0a2307aa"
+        },
+        "seconds": 6.230136656000013
+      }
+    }
+  },
+  "raw_sources": {
+    "bytes": 791489,
+    "sha256": "b3e6790fa26b020f5b7d5be4f4afae1cf965897e52aee985390de49900c3206d",
+    "git_blob": "4df32375314ae532867c0550981ac860db0c3b87"
+  },
+  "closure": {
+    "bytes": 55603,
+    "sha256": "c123cfb4efdb241ec853a64d545ee17de28a1724da4634d6b01e996436c4dc37",
+    "git_blob": "c583efa46b324563b88b6d5a212d33521a7514eb"
+  },
+  "exact_API": {
+    "bytes": 45648,
+    "sha256": "1b94fa36b354f41df233bf626cfd73443b70967e57a7921b92424cbe72983bd6",
+    "git_blob": "721fa0ac8b2e42ad37d8a8c3fa372d964afd2dc0"
+  },
+  "API_count": 34,
+  "helper_copy_inverses": {
+    "bytes": 6886,
+    "sha256": "1e75daf3eb131f19181e3886153f9b41d4fc360b83f21bb3e630a06685e2564c",
+    "git_blob": "d9ea32a0d9a964315b3e9fdeb0711ffd78560948"
+  },
+  "helper_copy_count": 3,
+  "declarations": {
+    "P196.N228ClosingPrefix85.Phase37SixEightTailPath": [
+      {
+        "name": "TailPorts",
+        "kind": "structure",
+        "visibility": "public",
+        "type": "structure TailPorts\n",
+        "type_pin": {
+          "bytes": 20,
+          "sha256": "72168c358ea6af9246acc9a638fdb126cc83685687943d0ca9ebb6a2e2b7c370",
+          "git_blob": "9c0cd47a5de03b1a0d6cb3d4493e8c7abc33cae4"
+        },
+        "core": "structure TailPorts where\n  normal : Port\n  shifted : Port\n  targetLow : Nat\n  targetHigh : Nat\n",
+        "core_pin": {
+          "bytes": 96,
+          "sha256": "aea38e13a73d2ddcd866c7381d3fd8cc880fd6b931c0e1d0052191cbfce84bcf",
+          "git_blob": "2df9adae6c3ea3a7350df8954e35ffa7888921bb"
+        }
+      },
+      {
+        "name": "TailColumn",
+        "kind": "structure",
+        "visibility": "public",
+        "type": "structure TailColumn (s t : TailPorts) (n x j : Nat) : Prop\n",
+        "type_pin": {
+          "bytes": 60,
+          "sha256": "3adcf0c6e92b2c49ff83de411e37abd8bede6c29aac57c29d73d2f49b1b62e56",
+          "git_blob": "e3427b7f8bb67c4eb0d03a8636ce6324eb90ca13"
+        },
+        "core": "structure TailColumn (s t : TailPorts) (n x j : Nat) : Prop where\n  normal : column true s.normal n t.normal.hi=some (t.normal,x)\n  shifted : column false s.shifted x t.shifted.hi=some (t.shifted,j)\n  targetBound : j≤18\n  targetHigh : s.targetHigh=(j+t.targetHigh)/10\n  targetLow : t.targetLow=(j+s.targetLow)/10\n",
+        "core_pin": {
+          "bytes": 315,
+          "sha256": "9811f44e9c664611704a1d42dd9b4ee281a9ce4519c0e374c93368a9c0f3eebf",
+          "git_blob": "d0bf4265f76ef1cd411720077777b452d3c11ea9"
+        }
+      },
+      {
+        "name": "TailEnd",
+        "kind": "structure",
+        "visibility": "public",
+        "type": "structure TailEnd (s : TailPorts) : Prop\n",
+        "type_pin": {
+          "bytes": 41,
+          "sha256": "d258545e59686d0f03fcead2e1dbf6e3e4a66f197d64047a3b883ce4f499d8bc",
+          "git_blob": "5dcdc95fef4f711b8b9d8eab28372102e8085261"
+        },
+        "core": "structure TailEnd (s : TailPorts) : Prop where\n  highN : s.normal.hi=0\n  lowN : s.normal.lo=0\n  highX : s.shifted.hi=0\n  border : 4+s.shifted.lo+s.shifted.prev=5\n  highJ : s.targetHigh=0\n  lowJ : s.targetLow=0\n",
+        "core_pin": {
+          "bytes": 210,
+          "sha256": "4d4fa13e2dc85547451a048f0d3102df7ca63339fa93d6a057177e9b9c83ad02",
+          "git_blob": "c6ac4c64bcfb500145b3b8d98b1a03a4263267cc"
+        }
+      },
+      {
+        "name": "TailPath",
+        "kind": "inductive",
+        "visibility": "public",
+        "type": "inductive TailPath : TailPorts → List Nat → List Nat → List Nat → Prop\n",
+        "type_pin": {
+          "bytes": 79,
+          "sha256": "992240d9ce2b9f12c5e670bbea17f03f669cdb2485283ff295fedb5a91485dca",
+          "git_blob": "81b15c56566c7ed521206b09ef3e4eee51bd35de"
+        },
+        "core": "inductive TailPath : TailPorts → List Nat → List Nat → List Nat → Prop where\n  | end_ {s} (h : TailEnd s) : TailPath s [] [] []\n  | cons {s t n x j N X J}\n      (h : TailColumn s t n x j) (tail : TailPath t N X J) :\n      TailPath s (n::N) (x::X) (j::J)\n",
+        "core_pin": {
+          "bytes": 262,
+          "sha256": "2533481f32eccb78487f97363cef0b9113328a7e7532833767965d8c08197c7b",
+          "git_blob": "7efcb8da198ceec774be5e60413b512e95fa8ed5"
+        }
+      },
+      {
+        "name": "TailLinked",
+        "kind": "structure",
+        "visibility": "public",
+        "type": "structure TailLinked (s : TailPorts) (N X J : List Nat) : Prop\n",
+        "type_pin": {
+          "bytes": 63,
+          "sha256": "3bc437524830b59bedf9317a66b2cec2b8a3b1c5a158ccec82b0397091a1d657",
+          "git_blob": "268a39d075b6120a97ca400e38ffbd9bf313265a"
+        },
+        "core": "structure TailLinked (s : TailPorts) (N X J : List Nat) : Prop where\n  boundN : bounded N\n  boundX : bounded X\n  boundJ : bounded J\n  highN : s.normal.hi=exitCarry N.reverse 0\n  highX : s.shifted.hi=exitCarry X.reverse 0\n  highJ : s.targetHigh=exitCarry J.reverse 0\n  image : emit true 0 s.normal 0 N=X\n  residual : emit false 4 s.shifted 0 X=J++[5]\n  lowN : exitCarry N s.normal.lo=0\n  lowJ : exitCarry J s.targetLow=0\n",
+        "core_pin": {
+          "bytes": 420,
+          "sha256": "8ca9a3dd6b8f305b5badaf76f783e4fb599d87580e46671789a21e5256e9bfbe",
+          "git_blob": "66cd75c26abc5b3da74d3c6f2eea354f53474082"
+        }
+      },
+      {
+        "name": "tail_path_sound",
+        "kind": "theorem",
+        "visibility": "public",
+        "type": "theorem tail_path_sound {s N X J} (h : TailPath s N X J) :\n    TailLinked s N X J\n",
+        "type_pin": {
+          "bytes": 82,
+          "sha256": "1b8a746a7d0a7a0e7746c4dc90e399eb19aee26bb14dc90ee0798eedb44f913f",
+          "git_blob": "96284c2e06dddf216ce41e9b9a98d2d8d0dbf3bb"
+        },
+        "core": "theorem tail_path_sound {s N X J} (h : TailPath s N X J) :\n    TailLinked s N X J := by\n  induction h with\n  | @end_ s e =>\n    refine ⟨by simp [bounded],by simp [bounded],by simp [bounded],\n      e.highN,e.highX,e.highJ,rfl,?_,e.lowN,e.lowJ⟩\n    change [4+s.shifted.lo+s.shifted.prev]=[5]\n    rw [e.border]\n  | @cons s t n x j N X J c tail ih =>\n    have h0 := column_reverse c.normal ih.highN ih.image\n    have h1 := column_reverse c.shifted ih.highX ih.residual\n    refine ⟨?_,?_,?_,h0.2.1,h1.2.1,?_,h0.2.2,?_,\n      (column_low_exit c.normal).trans ih.lowN,?_⟩\n    · intro v hv\n      simp only [List.mem_cons] at hv\n      rcases hv with rfl|hv\n      · exact h0.1\n      · exact ih.boundN v hv\n    · intro v hv\n      simp only [List.mem_cons] at hv\n      rcases hv with rfl|hv\n      · exact h1.1\n      · exact ih.boundX v hv\n    · intro v hv\n      simp only [List.mem_cons] at hv\n      rcases hv with rfl|hv\n      · exact c.targetBound\n      · exact ih.boundJ v hv\n    · rw [high_cons,←ih.highJ]\n      exact c.targetHigh\n    · simpa only [List.cons_append] using h1.2.2\n    · change exitCarry J ((j+s.targetLow)/10)=0\n      rw [←c.targetLow]\n      exact ih.lowJ\n",
+        "core_pin": {
+          "bytes": 1188,
+          "sha256": "6c6d7c0bb84cff08e1910ae2ac86de9c36ac7f03e505bb54359e1abd511288fb",
+          "git_blob": "434c86e93e336d22d1eb82d213037b1b398beae8"
+        }
+      },
+      {
+        "name": "linked_lengths",
+        "kind": "theorem",
+        "visibility": "private",
+        "type": "private theorem linked_lengths {s N X J} (h : TailLinked s N X J) :\n    N.length=X.length ∧ X.length=J.length\n",
+        "type_pin": {
+          "bytes": 112,
+          "sha256": "5981405ba480b4268c699c19cd3e70be3cc9cda3f2dd2d091fb584590cd3807e",
+          "git_blob": "d6cf72b56344749f860d1a534c9e77cdab6912ad"
+        },
+        "core": "private theorem linked_lengths {s N X J} (h : TailLinked s N X J) :\n    N.length=X.length ∧ X.length=J.length := by\n  have hn := congrArg List.length h.image\n  have hx := congrArg List.length h.residual\n  simp only [emit_length,if_true,Bool.false_eq_true,if_false,Nat.add_zero,\n    List.length_append,List.length_cons,List.length_nil,Nat.zero_add] at hn hx\n  omega\n",
+        "core_pin": {
+          "bytes": 367,
+          "sha256": "bdeda356ac42128ef81cb87ae452704587fe44b24d1a851cba5d7c18e505b506",
+          "git_blob": "f702f25bf7384b0cc46b7368b2878e9623215979"
+        }
+      },
+      {
+        "name": "tail_path_complete",
+        "kind": "theorem",
+        "visibility": "public",
+        "type": "theorem tail_path_complete {s N X J} (h : TailLinked s N X J) :\n    TailPath s N X J\n",
+        "type_pin": {
+          "bytes": 85,
+          "sha256": "19039a92ffe319555195d2d29a99fbc7b37d5c15f25fab4e3133a4704976b20f",
+          "git_blob": "333c1ff537aaf066b449467820f9fed1826aa1ae"
+        },
+        "core": "theorem tail_path_complete {s N X J} (h : TailLinked s N X J) :\n    TailPath s N X J := by\n  induction N generalizing s X J with\n  | nil =>\n    have hl := linked_lengths h\n    have hX : X=[] := List.length_eq_zero.mp\n      (by simpa only [List.length_nil] using hl.1.symm)\n    subst X\n    have hJ : J=[] := List.length_eq_zero.mp\n      (by simpa only [List.length_nil] using hl.2.symm)\n    subst J\n    apply TailPath.end_\n    refine ⟨h.highN,h.lowN,h.highX,?_,h.highJ,h.lowJ⟩\n    have hb := h.residual\n    change [4+s.shifted.lo+s.shifted.prev]=[5] at hb\n    exact (List.cons.inj hb).1\n  | cons n N ih =>\n    have hl := linked_lengths h\n    have hXne : X≠[] := by\n      intro he\n      have hn := hl.1\n      rw [he] at hn\n      simp only [List.length_cons,List.length_nil] at hn\n      omega\n    obtain ⟨x,X,rfl⟩ := List.exists_cons_of_ne_nil hXne\n    have hJne : J≠[] := by\n      intro he\n      have hx := hl.2\n      rw [he] at hx\n      simp only [List.length_cons,List.length_nil] at hx\n      omega\n    obtain ⟨j,J,rfl⟩ := List.exists_cons_of_ne_nil hJne\n    let g0 := exitCarry N.reverse 0\n    let g1 := exitCarry X.reverse 0\n    let g2 := exitCarry J.reverse 0\n    let t : TailPorts :=\n      ⟨advance true s.normal n g0,advance false s.shifted x g1,\n        (j+s.targetLow)/10,g2⟩\n    have hw0 := h.image\n    have hw1 := h.residual\n    rw [emit_cons] at hw0 hw1\n    simp only [List.cons.injEq,List.cons_append] at hw0 hw1\n    have c0 := column_actual true s.normal n N 0 (h.boundN n (by simp)) h.highN\n    have c1 := column_actual false s.shifted x X 0 (h.boundX x (by simp)) h.highX\n    have cp : TailColumn s t n x j := by\n      refine ⟨?_,?_,h.boundJ j (by simp),?_,rfl⟩\n      · simpa [t,g0,hw0.1] using c0\n      · simpa [t,g1,hw1.1] using c1\n      · have hh := h.highJ\n        rw [high_cons] at hh\n        exact hh\n    apply TailPath.cons cp\n    apply ih (s:=t)\n    refine ⟨?_,?_,?_,rfl,rfl,rfl,hw0.2,hw1.2,\n      (column_low_exit cp.normal).symm.trans h.lowN,?_⟩\n    · exact fun v hv => h.boundN v (by simp [hv])\n    · exact fun v hv => h.boundX v (by simp [hv])\n    · exact fun v hv => h.boundJ v (by simp [hv])\n    · change exitCarry J ((j+s.targetLow)/10)=0\n      exact h.lowJ\n",
+        "core_pin": {
+          "bytes": 2222,
+          "sha256": "a87b58e71a000814fe53932efba0a079088a673307bb5be8402f510c3da296cf",
+          "git_blob": "6660dc693a5c50ba69afa454f34fb00163fd56db"
+        }
+      },
+      {
+        "name": "tail_path_iff",
+        "kind": "theorem",
+        "visibility": "public",
+        "type": "theorem tail_path_iff (s : TailPorts) (N X J : List Nat) :\n    TailPath s N X J ↔ TailLinked s N X J\n",
+        "type_pin": {
+          "bytes": 103,
+          "sha256": "77023de5d77268ffd9eb0a0f8fdfc252335300a0d6f7b37306cdeed278b29e31",
+          "git_blob": "eaa5c28123517104d412742d9548995be5186f1f"
+        },
+        "core": "theorem tail_path_iff (s : TailPorts) (N X J : List Nat) :\n    TailPath s N X J ↔ TailLinked s N X J :=\n  ⟨tail_path_sound,tail_path_complete⟩\n",
+        "core_pin": {
+          "bytes": 149,
+          "sha256": "b87ebe37c496e2de9a39f1b67a694d4f57cf279a1d6906a9b454da84328d7f21",
+          "git_blob": "cd442a7257c91c04f85339fe60ae150c0b7de28b"
+        }
+      },
+      {
+        "name": "tail_path_peel",
+        "kind": "theorem",
+        "visibility": "public",
+        "type": "theorem tail_path_peel {s n N X J} (h : TailPath s (n::N) X J) :\n    ∃ x X' j J' t, X=x::X' ∧ J=j::J' ∧\n      TailColumn s t n x j ∧ TailPath t N X' J'\n",
+        "type_pin": {
+          "bytes": 160,
+          "sha256": "a3b848215c20e9d80492236b3475eed8700e3ba31e2ccaeeec99bdb8a96a9c68",
+          "git_blob": "359726ff9029b174d2033316d9fdaa6b3f5076c5"
+        },
+        "core": "theorem tail_path_peel {s n N X J} (h : TailPath s (n::N) X J) :\n    ∃ x X' j J' t, X=x::X' ∧ J=j::J' ∧\n      TailColumn s t n x j ∧ TailPath t N X' J' := by\n  cases h with\n  | cons hc hp => exact ⟨_,_,_,_,_,rfl,rfl,hc,hp⟩\n",
+        "core_pin": {
+          "bytes": 235,
+          "sha256": "88135e435f2982d09a29a1bfde7966b52b7a6b599e9f28bde5966d5594914a07",
+          "git_blob": "a96fee3a0babe0905ae6da4614d9de5f70b09c10"
+        }
+      },
+      {
+        "name": "peel_three",
+        "kind": "theorem",
+        "visibility": "private",
+        "type": "private theorem peel_three (a b c l h k p u v w : Nat)\n    (X J : List Nat)\n    (hw : window (a::b::c::X) l h\n      [k+exitCarry (a::b::c::X) l] [p] []=u::v::w::J) :\n    window X ((c+(b+(a+l)/10)/10)/10) h\n      [k+exitCarry X ((c+(b+(a+l)/10)/10)/10)]\n      [(c+exitCarry X.reverse h)%10] []=J\n",
+        "type_pin": {
+          "bytes": 295,
+          "sha256": "57b37a68b6442aa7adedc31606ec05ba0dc1ce5dc61d72ac2c8529218d7cf1db",
+          "git_blob": "2b3394c56814b2f2469878101309f7c5189e53e0"
+        },
+        "core": "private theorem peel_three (a b c l h k p u v w : Nat)\n    (X J : List Nat)\n    (hw : window (a::b::c::X) l h\n      [k+exitCarry (a::b::c::X) l] [p] []=u::v::w::J) :\n    window X ((c+(b+(a+l)/10)/10)/10) h\n      [k+exitCarry X ((c+(b+(a+l)/10)/10)/10)]\n      [(c+exitCarry X.reverse h)%10] []=J := by\n  simp only [window_cons,exitCarry,List.cons.injEq] at hw\n  exact hw.2.2.2\n",
+        "core_pin": {
+          "bytes": 376,
+          "sha256": "529937b0edc488de0cda86d4e958a0677537bad8bab3152c1dba2257f5dcb355",
+          "git_blob": "4e931d5c8bd9c7fe2f24c4d393e5e7ed39a68215"
+        }
+      },
+      {
+        "name": "fourth_low_ports",
+        "kind": "theorem",
+        "visibility": "private",
+        "type": "private theorem fourth_low_ports (a z t d r c : Nat)\n    (h : FourthRows a z t d r c) :\n    z<10 ∧ (c+((2*z+t)+(2*a+1)/10)/10)/10=c/10\n",
+        "type_pin": {
+          "bytes": 137,
+          "sha256": "7c61f08d1cf039142c7bb0f4065c193a7156c29fa5d0206f7a3f9f63aacf10f5",
+          "git_blob": "0b604052bb1124e7b66b5ebcc4d3cc19f8f0b8ce"
+        },
+        "core": "private theorem fourth_low_ports (a z t d r c : Nat)\n    (h : FourthRows a z t d r c) :\n    z<10 ∧ (c+((2*z+t)+(2*a+1)/10)/10)/10=c/10 := by\n  rcases h with h|h|h|h|h|h|h|h\n  all_goals rcases h with ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩\n  all_goals decide\n",
+        "core_pin": {
+          "bytes": 250,
+          "sha256": "8d5f4c11c8d5f5bd83540b534ca7a14d6ce6eadd7bff1726efbc7dc79be9a183",
+          "git_blob": "fb48610ce159e8041ce966307db7138ae239dfa1"
+        }
+      },
+      {
+        "name": "startPorts",
+        "kind": "def",
+        "visibility": "public",
+        "type": "def startPorts (d c l : Nat) (N : List Nat) : TailPorts\n",
+        "type_pin": {
+          "bytes": 56,
+          "sha256": "3eabc7bedc04c260de50f22b871a492be059262d3d4d280142043ad3b3a4ae1a",
+          "git_blob": "3d437bfa63d88c8e2c48a53a5c7a07183f0b3e2d"
+        },
+        "core": "def startPorts (d c l : Nat) (N : List Nat) : TailPorts :=\n  let X := NeutralRunInverse.aligned N (d/10) 0\n  { normal := ⟨d/10,exitCarry N.reverse 0,0⟩\n    shifted := ⟨c/10,exitCarry X.reverse 0,(c+exitCarry X.reverse 0)%10⟩\n    targetLow := l\n    targetHigh := 1 }\n",
+        "core_pin": {
+          "bytes": 274,
+          "sha256": "5d4ffa7a250711f561991df25617740aa5a20008736466559519637a112719c0",
+          "git_blob": "8919901d11b59128d65a0a9e6dd7bd696fa0cd78"
+        }
+      },
+      {
+        "name": "TailBoundary",
+        "kind": "def",
+        "visibility": "public",
+        "type": "def TailBoundary (B D : List Nat) : Prop\n",
+        "type_pin": {
+          "bytes": 41,
+          "sha256": "77852548fb5548ab7e64046cc711f9907317290c31182153f4c1fc1b814015fe",
+          "git_blob": "73f074c6497b060fea9e6767d2c1bb3618bdda8b"
+        },
+        "core": "def TailBoundary (B D : List Nat) : Prop :=\n  ∃ a z d N u v w J c l,\n    B=8::a::z::d::N ∧ D=u::v::w::(J++[5]) ∧\n    N=B.drop 4 ∧ bounded N ∧ bounded J ∧\n    exitCarry N (d/10)=0 ∧ exitCarry J.reverse 0=1 ∧ exitCarry J l=0 ∧\n    FourthRows a z (exitCarry (d::N).reverse 0) d (exitCarry N.reverse 0) c ∧\n    ((a=6 ∧ u=11 ∧ v=6 ∧ w=5 ∧ l=0) ∨\n     (a=8 ∧ u=15 ∧ v=11 ∧ w=10 ∧ l=1)) ∧\n    window (NeutralRunInverse.aligned N (d/10) 0) (c/10) 0\n      [4+exitCarry (NeutralRunInverse.aligned N (d/10) 0) (c/10)]\n      [(c+exitCarry (NeutralRunInverse.aligned N (d/10) 0).reverse 0)%10] []=J++[5] ∧\n    TailPath (startPorts d c l N) N (NeutralRunInverse.aligned N (d/10) 0) J ∧\n    (∀ N', B=8::a::z::d::N' → N'=N) ∧\n    (∀ J', D=u::v::w::(J'++[5]) → J'=J)\n",
+        "core_pin": {
+          "bytes": 804,
+          "sha256": "5ff375f241cbf11bbcf7b3f7e3d85215ec97fc0ddaaab7d5e77e1d373adadd5d",
+          "git_blob": "0a3d909d6e099b28335e3fcd4637c0ef54e91c54"
+        }
+      },
+      {
+        "name": "same_word_tail_recurrence",
+        "kind": "theorem",
+        "visibility": "public",
+        "type": "theorem same_word_tail_recurrence (A B C D E T : List Nat)\n    (hf : TerminatedFourthBoundary A B C D E T)\n    (hfull : ∃ a F, B=8::a::F ∧ exitCarry F 0=0 ∧\n      C=(2*a)::(NeutralRunInverse.aligned F 0 0++[4]) ∧\n      window ((2*a)::NeutralRunInverse.aligned F 0 0) 1 0\n        [4+exitCarry ((2*a)::NeutralRunInverse.aligned F 0 0) 1]\n        [7+exitCarry ((2*a)::NeutralRunInverse.aligned F 0 0).reverse 0] []=D) :\n    TailBoundary B D\n",
+        "type_pin": {
+          "bytes": 446,
+          "sha256": "04deace9b7807b2b0be22f4213d739768b7c3a0377e11efb93cbe6b64fd118a7",
+          "git_blob": "5c8fbb976cd4bab63c4b7d4631619381e567749c"
+        },
+        "core": "theorem same_word_tail_recurrence (A B C D E T : List Nat)\n    (hf : TerminatedFourthBoundary A B C D E T)\n    (hfull : ∃ a F, B=8::a::F ∧ exitCarry F 0=0 ∧\n      C=(2*a)::(NeutralRunInverse.aligned F 0 0++[4]) ∧\n      window ((2*a)::NeutralRunInverse.aligned F 0 0) 1 0\n        [4+exitCarry ((2*a)::NeutralRunInverse.aligned F 0 0) 1]\n        [7+exitCarry ((2*a)::NeutralRunInverse.aligned F 0 0).reverse 0] []=D) :\n    TailBoundary B D := by\n  obtain ⟨a,z,R,u,v,w,H,d,N,c,U,x,y,e,l,K,J,\n    bF,bH,hB,hC,hD,hFhi,hFlo,hrows,h36,h37,h38,h39,h40,\n    hR,bN,hNne,hHne,hlengthN,hHhi,hHlo,hE,hcut,hvalue,hU,hCfour,hfour,hlater,\n    hDterminal,hK0,hHlast,hK,bJ,hJhi,hJlo,hlength,hJmin,hNmin,hFmin,hKunique,hFunique⟩ := hf\n  obtain ⟨a',F',hB',hFzero,hC',hwindow⟩ := hfull\n  obtain ⟨ha,hF⟩ := hFunique a' F' hB'\n  rw [hF] at hFzero\n  rw [ha,hF] at hC' hwindow\n  have hzq := fourth_low_ports a z (exitCarry R.reverse 0) d\n    (exitCarry N.reverse 0) c hfour\n  have hz0 : z/10=0 := Nat.div_eq_of_lt hzq.1\n  have hNzero : exitCarry N (d/10)=0 := by\n    have hh := hFzero\n    rw [hR] at hh\n    simpa only [exitCarry,Nat.add_zero,hz0] using hh\n  let X := NeutralRunInverse.aligned N (d/10) 0\n  have hCtrim : C=((2*a)::NeutralRunInverse.aligned (z::R) 0 0)++[4] := by\n    simpa only [List.cons_append] using hC'\n  have hCfour0 : C=((2*a)::(2*z+exitCarry R.reverse 0)::c::X)++[4] := by\n    have hh := hCfour\n    rw [hNzero] at hh\n    simpa only [X,Nat.add_zero,List.cons_append] using hh\n  have hY : (2*a)::NeutralRunInverse.aligned (z::R) 0 0=\n      (2*a)::(2*z+exitCarry R.reverse 0)::c::X :=\n    List.append_cancel_right (hCtrim.symm.trans hCfour0)\n  have hwindow' : window ((2*a)::(2*z+exitCarry R.reverse 0)::c::X) 1 0\n      [4+exitCarry ((2*a)::(2*z+exitCarry R.reverse 0)::c::X) 1]\n      [7+exitCarry ((2*a)::(2*z+exitCarry R.reverse 0)::c::X).reverse 0] []=\n      u::v::w::(J++[5]) := by\n    simpa only [hY,hD,hHlast] using hwindow\n  have hres := peel_three (2*a) (2*z+exitCarry R.reverse 0) c 1 0 4\n    (7+exitCarry ((2*a)::(2*z+exitCarry R.reverse 0)::c::X).reverse 0)\n    u v w X (J++[5]) hwindow'\n  rw [hzq.2] at hres\n  have bX : bounded X := by\n    intro n hn\n    apply h38.1 n\n    rw [hCfour0]\n    simp [hn]\n  have hlinked : TailLinked (startPorts d c l N) N X J := by\n    exact ⟨bN,bX,bJ,rfl,rfl,hJhi.symm,rfl,hres,hNzero,hJlo⟩\n  have hpath : TailPath (startPorts d c l N) N X J := tail_path_complete hlinked\n  have hBfour : B=8::a::z::d::N := by rw [hB,hR]\n  have hDlast : D=u::v::w::(J++[5]) := by rw [hD,hHlast]\n  have hNlink : N=B.drop 4 := by rw [hBfour]; rfl\n  have hlastrows :\n      (a=6 ∧ u=11 ∧ v=6 ∧ w=5 ∧ l=0) ∨\n      (a=8 ∧ u=15 ∧ v=11 ∧ w=10 ∧ l=1) := by\n    rcases hlater with hh|hh\n    · rcases hh with ⟨ha,_,hu,hv,hw,_,_,_,hl⟩\n      exact Or.inl ⟨ha,hu,hv,hw,hl⟩\n    · rcases hh with ⟨ha,_,hu,hv,hw,_,_,_,hl⟩\n      exact Or.inr ⟨ha,hu,hv,hw,hl⟩\n  have hNunique : ∀ N', B=8::a::z::d::N' → N'=N := by\n    intro N' hh\n    have he := hh.symm.trans hBfour\n    simp only [List.cons.injEq] at he\n    exact he.2.2.2.2\n  have hJunique : ∀ J', D=u::v::w::(J'++[5]) → J'=J := by\n    intro J' hh\n    have he := hh.symm.trans hDlast\n    simp only [List.cons.injEq] at he\n    exact List.append_cancel_right he.2.2.2\n  refine ⟨a,z,d,N,u,v,w,J,c,l,hBfour,hDlast,hNlink,bN,bJ,\n    hNzero,hJhi,hJlo,?_,hlastrows,hres,hpath,hNunique,hJunique⟩\n  simpa only [hR] using hfour\n",
+        "core_pin": {
+          "bytes": 3442,
+          "sha256": "d91113a8625c19d9b3ca22c4ae9f157daa7f36f9f1d78efdf919910502052b2a",
+          "git_blob": "2d2dd3d632418c8753548cd09b5f2826256542d3"
+        }
+      },
+      {
+        "name": "first228_phase41_prefix1066_tail_path",
+        "kind": "theorem",
+        "visibility": "public",
+        "type": "theorem first228_phase41_prefix1066_tail_path\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (k : Fin 3) (T : List Nat)\n    (ht : Q ((76*k.val+193)%228)=10::6::6::T) :\n    TerminalHistory Q k T 10 6 6 ∧\n    TerminatedFourthBoundary\n      (Q ((76*k.val+188)%228)) (Q ((76*k.val+189)%228))\n      (Q ((76*k.val+190)%228)) (Q ((76*k.val+191)%228))\n      (Q ((76*k.val+192)%228)) T ∧\n    TailBoundary (Q ((76*k.val+189)%228)) (Q ((76*k.val+191)%228))\n",
+        "type_pin": {
+          "bytes": 468,
+          "sha256": "fe38455fb6971af03f8fb07f3cc675a828152aa7b3940abedc4735ff94b7670b",
+          "git_blob": "650cd1b4ab450e91642c5ccebe676aa70f3e43a4"
+        },
+        "core": "theorem first228_phase41_prefix1066_tail_path\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (k : Fin 3) (T : List Nat)\n    (ht : Q ((76*k.val+193)%228)=10::6::6::T) :\n    TerminalHistory Q k T 10 6 6 ∧\n    TerminatedFourthBoundary\n      (Q ((76*k.val+188)%228)) (Q ((76*k.val+189)%228))\n      (Q ((76*k.val+190)%228)) (Q ((76*k.val+191)%228))\n      (Q ((76*k.val+192)%228)) T ∧\n    TailBoundary (Q ((76*k.val+189)%228)) (Q ((76*k.val+191)%228)) := by\n  have hp := first228_phase41_prefix1066_minimum_four Q h k T ht\n  refine ⟨hp.1,hp.2,?_⟩\n  apply same_word_tail_recurrence _ _ _ _ _ _ hp.2\n  obtain ⟨a,F,u,v,w,H,P,L,V,K,t,p,\n    bF,bH,hFne,hB,hC,hD,hFhi,hFlo,hClo,hwindow,hrows,\n    h36,h37,h38,h39,h40,h32,h33,h34,h35,\n    bP,bAP,hU35,hA,hPlo,hPhi,hLenP,hwindowP,\n    bL,bAL,bV,bAV,hFlast,hPlast,hAlignedF,hAlignedP,\n    hLhi,hVhi,hLenV,hFmin,hFzeroMin,hLastRows,\n    bK,bAK,hDK,hEK,hKlo,hKhi,hElo⟩ := hp.1\n  exact ⟨a,F,hB,hFlo,hC,by simpa only [←hD] using hwindow⟩\n",
+        "core_pin": {
+          "bytes": 1005,
+          "sha256": "83b3d051c38003a10b4380133c878f4248f749e2cca8c9b059db8f5e690497af",
+          "git_blob": "4238cb61bc2b0c167d517b19543cf2c9c8073487"
+        }
+      }
+    ],
+    "P196.N228ClosingPrefix85.Phase37SixEightReturnPath": [
+      {
+        "name": "ReturnPorts",
+        "kind": "structure",
+        "visibility": "public",
+        "type": "structure ReturnPorts\n",
+        "type_pin": {
+          "bytes": 22,
+          "sha256": "182221319befc6ade8e2464e88f4d069b49f81a23e424205fe634dd2d4b0a89a",
+          "git_blob": "287e9096eca8535d0e939cd216db09a1999b9fef"
+        },
+        "core": "structure ReturnPorts where\n  front : TailPorts\n  back : Port\n",
+        "core_pin": {
+          "bytes": 62,
+          "sha256": "21e25e055b56ce9f49eb703b9aaed74e2e8b11a63b19b8f164f85f71c41e920d",
+          "git_blob": "54316ada58c5f5aef37cd8f0af5c54b24329b8dd"
+        }
+      },
+      {
+        "name": "ReturnColumn",
+        "kind": "structure",
+        "visibility": "public",
+        "type": "structure ReturnColumn (s t : ReturnPorts) (n x j v : Nat) : Prop\n",
+        "type_pin": {
+          "bytes": 66,
+          "sha256": "12b940154f38c1e0a626b05d72569b1102d290114727eb3bbd82ac30d082431f",
+          "git_blob": "3c496da915a0539013481e85769b3f72d2f9fc4a"
+        },
+        "core": "structure ReturnColumn (s t : ReturnPorts) (n x j v : Nat) : Prop where\n  front : TailColumn s.front t.front n x j\n  back : column false s.back\n    ((j+s.front.targetLow)%10+(j+t.front.targetHigh)%10)\n    t.back.hi=some (t.back,v)\n",
+        "core_pin": {
+          "bytes": 231,
+          "sha256": "f9afd2fbe4619eedc3228fb69324cb623142e7069e1e3de520f4811528abe850",
+          "git_blob": "6d813f4bbb1ca252f526e7bb828818e27f2e4647"
+        }
+      },
+      {
+        "name": "ReturnEnd",
+        "kind": "structure",
+        "visibility": "public",
+        "type": "structure ReturnEnd (s : ReturnPorts) : Prop\n",
+        "type_pin": {
+          "bytes": 45,
+          "sha256": "b8f0e7e1ef00f9c0e0c3b10cda2ae7578a2f4f13e1ed527d5452c77619b45c62",
+          "git_blob": "ba10db9fb9eea80971b692713938159703f727c3"
+        },
+        "core": "structure ReturnEnd (s : ReturnPorts) : Prop where\n  front : TailEnd s.front\n  highBack : s.back.hi=1\n",
+        "core_pin": {
+          "bytes": 102,
+          "sha256": "6483ea3ec5d4a367fc3a4718df637b341232d04bbab1d7e247d49d18f3daa5f5",
+          "git_blob": "7264be6b5a22f783cf61d79756c40eb3fff5fb4e"
+        }
+      },
+      {
+        "name": "ReturnPath",
+        "kind": "inductive",
+        "visibility": "public",
+        "type": "inductive ReturnPath :\n    ReturnPorts → List Nat → List Nat → List Nat → List Nat → Prop\n",
+        "type_pin": {
+          "bytes": 100,
+          "sha256": "15b1781766e5199a8144c3ace207b854a51ac88251a69145ee1a764af1f824d0",
+          "git_blob": "93bdf8f9d54727ef4865bb3af625d0be54b0bb3a"
+        },
+        "core": "inductive ReturnPath :\n    ReturnPorts → List Nat → List Nat → List Nat → List Nat → Prop where\n  | end_ {s} (h : ReturnEnd s) :\n      ReturnPath s [] [] [] [s.back.lo+s.back.prev]\n  | cons {s t n x j v N X J T}\n      (h : ReturnColumn s t n x j v) (tail : ReturnPath t N X J T) :\n      ReturnPath s (n::N) (x::X) (j::J) (v::T)\n",
+        "core_pin": {
+          "bytes": 338,
+          "sha256": "3d4d9fa13a3df557e20afef203de51892bc288267935ee6fb5d0543c4db5185b",
+          "git_blob": "028e3602e0d64f88ef7de88b643b50e906bc11dc"
+        }
+      },
+      {
+        "name": "ReturnLinked",
+        "kind": "structure",
+        "visibility": "public",
+        "type": "structure ReturnLinked (s : ReturnPorts) (N X J T : List Nat) : Prop\n",
+        "type_pin": {
+          "bytes": 69,
+          "sha256": "eb306cf329f8ad25fc2374b1f1b191bc2e2ef7b87d31a237fb346949661320b5",
+          "git_blob": "3f2695fc3d501bcb222ae2c0620016f1494adfec"
+        },
+        "core": "structure ReturnLinked (s : ReturnPorts) (N X J T : List Nat) : Prop where\n  front : TailLinked s.front N X J\n  high : s.back.hi=\n    exitCarry (NeutralRunInverse.aligned J s.front.targetLow 0).reverse 1\n  residual : emit false 0 s.back 1\n    (NeutralRunInverse.aligned J s.front.targetLow 0)=T\n",
+        "core_pin": {
+          "bytes": 295,
+          "sha256": "9099093e1fa7c75848a2380818fe81e2230a2350e784c57684dc52e34a100bc5",
+          "git_blob": "11af63a096200fc5ecd46965fe9633968d1bdb39"
+        }
+      },
+      {
+        "name": "return_path_front",
+        "kind": "theorem",
+        "visibility": "private",
+        "type": "private theorem return_path_front {s N X J T}\n    (h : ReturnPath s N X J T) : TailPath s.front N X J\n",
+        "type_pin": {
+          "bytes": 102,
+          "sha256": "47f30a1bf63d1d6b9e287bf239cfaac66e5fc66fd0c58a6675f0e36537950bd0",
+          "git_blob": "7a64c44990ed50edc1f146d956f70a73e7c6b2ce"
+        },
+        "core": "private theorem return_path_front {s N X J T}\n    (h : ReturnPath s N X J T) : TailPath s.front N X J := by\n  induction h with\n  | end_ e => exact TailPath.end_ e.front\n  | cons c tail ih => exact TailPath.cons c.front ih\n",
+        "core_pin": {
+          "bytes": 222,
+          "sha256": "53fb4c46f6bc698ea20d11b4827caf61c3336f74fbf6754c0d7beceea7d4e05b",
+          "git_blob": "fb994a45582bed43233828f695c566a021345f4b"
+        }
+      },
+      {
+        "name": "return_path_sound",
+        "kind": "theorem",
+        "visibility": "public",
+        "type": "theorem return_path_sound {s N X J T} (h : ReturnPath s N X J T) :\n    ReturnLinked s N X J T\n",
+        "type_pin": {
+          "bytes": 94,
+          "sha256": "51253874a6eb03b7b66eae2efae904dd22ed4396fceef483845a45e322df65fa",
+          "git_blob": "fa7c3ad394563a2bbbaad3de3cd83815df8debfe"
+        },
+        "core": "theorem return_path_sound {s N X J T} (h : ReturnPath s N X J T) :\n    ReturnLinked s N X J T := by\n  induction h with\n  | @end_ s e =>\n    refine ⟨tail_path_sound (TailPath.end_ e.front),e.highBack,?_⟩\n    change [0+s.back.lo+s.back.prev]=[s.back.lo+s.back.prev]\n    rw [Nat.zero_add]\n  | @cons s t n x j v N X J T c tail ih =>\n    have hf : TailLinked s.front (n::N) (x::X) (j::J) :=\n      tail_path_sound (TailPath.cons c.front (return_path_front tail))\n    have hJ : NeutralRunInverse.aligned (j::J) s.front.targetLow 0=\n        ((j+s.front.targetLow)%10+(j+t.front.targetHigh)%10)::\n          NeutralRunInverse.aligned J t.front.targetLow 0 := by\n      rw [aligned_cons,←ih.front.highJ,←c.front.targetLow]\n    have hb := column_reverse c.back ih.high ih.residual\n    refine ⟨hf,?_,?_⟩\n    · rw [hJ]\n      exact hb.2.1\n    · rw [hJ]\n      exact hb.2.2\n",
+        "core_pin": {
+          "bytes": 870,
+          "sha256": "b4df51c5d5b8220d5d996eb8e997cbde3415b47dd608de20f59684053b2a35db",
+          "git_blob": "fa379b694b9048bdad8687cb1725fc1122f4a59d"
+        }
+      },
+      {
+        "name": "return_path_complete_aux",
+        "kind": "theorem",
+        "visibility": "private",
+        "type": "private theorem return_path_complete_aux {s N X J}\n    (hp : TailPath s N X J) :\n    ∀ (b : Port) (T : List Nat),\n      b.hi=exitCarry (NeutralRunInverse.aligned J s.targetLow 0).reverse 1 →\n      emit false 0 b 1 (NeutralRunInverse.aligned J s.targetLow 0)=T →\n      ReturnPath ⟨s,b⟩ N X J T\n",
+        "type_pin": {
+          "bytes": 303,
+          "sha256": "0719468550115d76382ce1ffb93fdef079ba5a47c11c8082c1053323f8901f1c",
+          "git_blob": "fa73f565cfa6699520cba9b80644a6f6e780b46b"
+        },
+        "core": "private theorem return_path_complete_aux {s N X J}\n    (hp : TailPath s N X J) :\n    ∀ (b : Port) (T : List Nat),\n      b.hi=exitCarry (NeutralRunInverse.aligned J s.targetLow 0).reverse 1 →\n      emit false 0 b 1 (NeutralRunInverse.aligned J s.targetLow 0)=T →\n      ReturnPath ⟨s,b⟩ N X J T := by\n  induction hp with\n  | @end_ s e =>\n    intro b T hh hw\n    have hT : T=[b.lo+b.prev] := by\n      change [0+b.lo+b.prev]=T at hw\n      simpa only [Nat.zero_add] using hw.symm\n    rw [hT]\n    exact ReturnPath.end_ ⟨e,hh⟩\n  | @cons s t n x j N X J c tail ih =>\n    intro b T hh hw\n    have hfront := tail_path_sound tail\n    let y := (j+s.targetLow)%10+(j+t.targetHigh)%10\n    let Y := NeutralRunInverse.aligned J t.targetLow 0\n    let g := exitCarry Y.reverse 1\n    let b' : Port := advance false b y g\n    have hJ : NeutralRunInverse.aligned (j::J) s.targetLow 0=y::Y := by\n      dsimp [y,Y]\n      rw [aligned_cons,←hfront.highJ,←c.targetLow]\n    have hy : y≤18 := by\n      have h0 := Nat.mod_lt (j+s.targetLow) (by decide : 0<10)\n      have h1 := Nat.mod_lt (j+t.targetHigh) (by decide : 0<10)\n      dsimp [y]\n      omega\n    have hh' : b.hi=exitCarry (y::Y).reverse 1 := by\n      simpa only [hJ] using hh\n    have hc := column_actual false b y Y 1 hy hh'\n    have hstep : ReturnColumn ⟨s,b⟩ ⟨t,b'⟩ n x j (value false b y g) :=\n      ⟨c,hc⟩\n    have hrest : ReturnPath ⟨t,b'⟩ N X J (emit false 0 b' 1 Y) :=\n      ih b' _ rfl rfl\n    have hout := ReturnPath.cons hstep hrest\n    rw [hJ,emit_cons] at hw\n    rw [←hw]\n    exact hout\n",
+        "core_pin": {
+          "bytes": 1569,
+          "sha256": "09e87b4c19ce7620d98291c0c2db47070db66474c15e1ad0635d230c464d66a5",
+          "git_blob": "8b7a885840fe1162a4dc0006204b31c05a00c5fe"
+        }
+      },
+      {
+        "name": "return_path_iff",
+        "kind": "theorem",
+        "visibility": "public",
+        "type": "theorem return_path_iff (s : ReturnPorts) (N X J T : List Nat) :\n    ReturnPath s N X J T ↔ ReturnLinked s N X J T\n",
+        "type_pin": {
+          "bytes": 117,
+          "sha256": "c5ae9020969e31a33982a5a7db4e3c81b55f10019dae5f378d31bd8b3ea5549d",
+          "git_blob": "4c099bc417bcee960a24f90da48e64c3eb63b564"
+        },
+        "core": "theorem return_path_iff (s : ReturnPorts) (N X J T : List Nat) :\n    ReturnPath s N X J T ↔ ReturnLinked s N X J T := by\n  constructor\n  · exact return_path_sound\n  · intro h\n    exact return_path_complete_aux (tail_path_complete h.front)\n      s.back T h.high h.residual\n",
+        "core_pin": {
+          "bytes": 276,
+          "sha256": "52a24d12e4f7beee5fef0248b96dbe6a2d82a56f716edbde6ef14cd891b7c318",
+          "git_blob": "6fa3772caff2fa5297af8a79ba9a9f20cbc4ed5d"
+        }
+      },
+      {
+        "name": "return_path_peel",
+        "kind": "theorem",
+        "visibility": "public",
+        "type": "theorem return_path_peel {s n N X J T}\n    (h : ReturnPath s (n::N) X J T) :\n    ∃ x X' j J' v T' t,\n      X=x::X' ∧ J=j::J' ∧ T=v::T' ∧\n      ReturnColumn s t n x j v ∧ ReturnPath t N X' J' T'\n",
+        "type_pin": {
+          "bytes": 204,
+          "sha256": "87d17593b6cc4af4e45abf47cb1e711ad350149c411d09a5dd7c8525a1f8a6ae",
+          "git_blob": "61c1d9dc24fb4d3c453df01daecbce3df958022e"
+        },
+        "core": "theorem return_path_peel {s n N X J T}\n    (h : ReturnPath s (n::N) X J T) :\n    ∃ x X' j J' v T' t,\n      X=x::X' ∧ J=j::J' ∧ T=v::T' ∧\n      ReturnColumn s t n x j v ∧ ReturnPath t N X' J' T' := by\n  cases h with\n  | cons hc hp => exact ⟨_,_,_,_,_,_,_,rfl,rfl,rfl,hc,hp⟩\n",
+        "core_pin": {
+          "bytes": 287,
+          "sha256": "73f5b6b54a22ee73f2f8728ad41d46c8a7d23c2f9309244cf857eabcf2a9fa06",
+          "git_blob": "0c741bca05b0aa43fe28ffe12089c451bf1e0bee"
+        }
+      },
+      {
+        "name": "window_append_last_return",
+        "kind": "theorem",
+        "visibility": "private",
+        "type": "private theorem window_append_last_return (P : List Nat) (a l h L H : Nat) :\n    window (P++[a]) l h [L] [H] [] =\n      window P l ((a+h)/10) [(a+exitCarry P l)%10] [H] [] ++\n        [L+(a+h)%10]\n",
+        "type_pin": {
+          "bytes": 196,
+          "sha256": "440f71fa20ea2f239cfcd98a6cc8dcededf168cbb32078360616e00262d7eba7",
+          "git_blob": "7dd71e09f04131914297ab1cd7a6341b1efac3c4"
+        },
+        "core": "private theorem window_append_last_return (P : List Nat) (a l h L H : Nat) :\n    window (P++[a]) l h [L] [H] [] =\n      window P l ((a+h)/10) [(a+exitCarry P l)%10] [H] [] ++\n        [L+(a+h)%10] := by\n  unfold window\n  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n    List.nil_append,List.singleton_append,digits,List.append_nil]\n  rw [digits_append]\n  simp only [digits,List.append_nil]\n  change List.zipWith (·+·)\n      ((digits P l++[(a+exitCarry P l)%10])++[L])\n      (([H]++(digits P.reverse ((a+h)/10)).reverse)++[(a+h)%10])=_\n  rw [List.zipWith_append (by simp [digits_length,Nat.add_comm])]\n  rfl\n",
+        "core_pin": {
+          "bytes": 630,
+          "sha256": "582a5a1f8200dc16735f23e2223cb00f76cb902b159ecc58b213dc235a468d17",
+          "git_blob": "b58cd91feb91ff7c25ebfc2066be76ead4dec029"
+        }
+      },
+      {
+        "name": "phase40_window_return",
+        "kind": "theorem",
+        "visibility": "private",
+        "type": "private theorem phase40_window_return (C D : List Nat)\n    (h40 : Accept closing40For668 C D) :\n    window C 1 1 [exitCarry C 1] [7+exitCarry C.reverse 1] []=D++[2]\n",
+        "type_pin": {
+          "bytes": 165,
+          "sha256": "cef9591e8466dd8194bee2947b0c56253ba04ff9eeddb079f3020f8197b9e7d8",
+          "git_blob": "fbedd7335e7b014009bc734841d58f81f2f963a1"
+        },
+        "core": "private theorem phase40_window_return (C D : List Nat)\n    (h40 : Accept closing40For668 C D) :\n    window C 1 1 [exitCarry C 1] [7+exitCarry C.reverse 1] []=D++[2] := by\n  have hl := exit_bound C 1 (by decide) h40.1\n  have hh := exit_bound C.reverse 1 (by decide)\n    (fun n hn => h40.1 n (List.mem_reverse.mp hn))\n  have bl : exitCarry C 1=0 ∨ exitCarry C 1=1 := by omega\n  have bh : exitCarry C.reverse 1=0 ∨ exitCarry C.reverse 1=1 := by omega\n  have hw := h40.2.2.1\n  rcases bl with bl|bl <;> rcases bh with bh|bh\n  all_goals simpa only [frameWindow,closing40For668,bl,bh,\n    if_pos,if_neg,Nat.zero_ne_one,Nat.one_ne_zero,Nat.reduceAdd,List.nil_append] using hw\n",
+        "core_pin": {
+          "bytes": 672,
+          "sha256": "edd22f3fe60f6d4984c5a03420d049ca47766964a12ccb7a9e819a14ba0c7ad6",
+          "git_blob": "694dddbc1e9bbef1cbb2c19db41c2d0b6fdbacae"
+        }
+      },
+      {
+        "name": "remove_terminal_ten",
+        "kind": "theorem",
+        "visibility": "private",
+        "type": "private theorem remove_terminal_ten (P Z : List Nat)\n    (h : Accept closing40For668 (P++[10]) Z) :\n    window P 1 1 [exitCarry P 1] [7+exitCarry P.reverse 1] []=Z\n",
+        "type_pin": {
+          "bytes": 164,
+          "sha256": "cc4f6a82f3cc03e767f9fb967e5b57d49e142908a4e89a20d28db121442b062d",
+          "git_blob": "b8069131dc7fa8fc5db13a9fff4b4ab1a1721e5b"
+        },
+        "core": "private theorem remove_terminal_ten (P Z : List Nat)\n    (h : Accept closing40For668 (P++[10]) Z) :\n    window P 1 1 [exitCarry P 1] [7+exitCarry P.reverse 1] []=Z := by\n  have bP : bounded P := by\n    intro n hn\n    exact h.1 n (List.mem_append_left [10] hn)\n  have hb := exit_bound P 1 (by decide) bP\n  have hl : exitCarry (P++[10]) 1=1 := by\n    rw [exit_append]\n    change (10+exitCarry P 1)/10=1\n    omega\n  have hh : exitCarry (P++[10]).reverse 1=exitCarry P.reverse 1 := by\n    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n      List.nil_append,List.singleton_append,exitCarry,Nat.reduceAdd,Nat.reduceDiv]\n  have hm : (10+exitCarry P 1)%10=exitCarry P 1 := by omega\n  have hw := phase40_window_return (P++[10]) Z h\n  rw [hl,hh,window_append_last_return] at hw\n  have he : window P 1 1 [exitCarry P 1] [7+exitCarry P.reverse 1] []++[2]=\n      Z++[2] := by\n    simpa only [hm,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] using hw\n  exact List.append_cancel_right he\n",
+        "core_pin": {
+          "bytes": 991,
+          "sha256": "f8bb361a85e50e7ffd1d7a6642bd22e7547b21949dfcfdb3ee8e9e70441e5a1d",
+          "git_blob": "ab6e893dedb806b8fcc130188383abd2aa3c6841"
+        }
+      },
+      {
+        "name": "peel_three_return",
+        "kind": "theorem",
+        "visibility": "private",
+        "type": "private theorem peel_three_return (a b c l h k p u v w : Nat)\n    (X J : List Nat)\n    (hw : window (a::b::c::X) l h\n      [k+exitCarry (a::b::c::X) l] [p] []=u::v::w::J) :\n    window X ((c+(b+(a+l)/10)/10)/10) h\n      [k+exitCarry X ((c+(b+(a+l)/10)/10)/10)]\n      [(c+exitCarry X.reverse h)%10] []=J\n",
+        "type_pin": {
+          "bytes": 302,
+          "sha256": "9538b9d2973bd20e01174c130a68b7d50ea1bf1e16f54853d1ba3e13ed0b658f",
+          "git_blob": "3bbc983c2bf195415564fc43b3214b40c477c6bd"
+        },
+        "core": "private theorem peel_three_return (a b c l h k p u v w : Nat)\n    (X J : List Nat)\n    (hw : window (a::b::c::X) l h\n      [k+exitCarry (a::b::c::X) l] [p] []=u::v::w::J) :\n    window X ((c+(b+(a+l)/10)/10)/10) h\n      [k+exitCarry X ((c+(b+(a+l)/10)/10)/10)]\n      [(c+exitCarry X.reverse h)%10] []=J := by\n  simp only [window_cons,exitCarry,List.cons.injEq] at hw\n  exact hw.2.2.2\n",
+        "core_pin": {
+          "bytes": 383,
+          "sha256": "3b8a2903625fd1856ccf898c731032e0053775c365b876c8985cfbdd20357092",
+          "git_blob": "f1688584b6a635e18e8b4f7ed129c9cc17750e73"
+        }
+      },
+      {
+        "name": "ReturnRows",
+        "kind": "def",
+        "visibility": "public",
+        "type": "def ReturnRows (u v w x y e l : Nat) : Prop\n",
+        "type_pin": {
+          "bytes": 44,
+          "sha256": "ca325c7720bc9f4a6cab9073593f725466bd4c9a8c309af6c53ad14dd188e6a5",
+          "git_blob": "1bfe7d9862688f4305e05d2294f8b781bfb642e6"
+        },
+        "core": "def ReturnRows (u v w x y e l : Nat) : Prop :=\n  (u=11 ∧ v=6 ∧ w=5 ∧ x=2 ∧ y=13 ∧ e=11 ∧ l=0) ∨\n  (u=15 ∧ v=11 ∧ w=10 ∧ x=11 ∧ y=4 ∧ e=2 ∧ l=1)\n",
+        "core_pin": {
+          "bytes": 170,
+          "sha256": "ea5973cdac0f63692c825297d9fca1c1dcdc70c1e2ce1f53259aaef5cf5ed1ed",
+          "git_blob": "49b7f0c82adfbd47b9ea8d74db7938d045488c4c"
+        }
+      },
+      {
+        "name": "FollowingBoundary",
+        "kind": "def",
+        "visibility": "public",
+        "type": "def FollowingBoundary (D E T : List Nat) : Prop\n",
+        "type_pin": {
+          "bytes": 48,
+          "sha256": "eb4c8504ffbf50574cd924be66f5abf9425e92cb5a240b31ad2befb811c3c1cc",
+          "git_blob": "e718dce7a6ee292c8f2585078c16cf91a2042a9d"
+        },
+        "core": "def FollowingBoundary (D E T : List Nat) : Prop :=\n  ∃ u v w J x y e l,\n    D=u::v::w::(J++[5]) ∧\n    E=x::y::e::(NeutralRunInverse.aligned J l 0++[10]) ∧\n    bounded J ∧ exitCarry J.reverse 0=1 ∧ exitCarry J l=0 ∧\n    ReturnRows u v w x y e l ∧\n    window (NeutralRunInverse.aligned J l 0) (1-l) 1\n      [exitCarry (NeutralRunInverse.aligned J l 0) (1-l)]\n      [(e+exitCarry (NeutralRunInverse.aligned J l 0).reverse 1)%10] []=T\n",
+        "core_pin": {
+          "bytes": 445,
+          "sha256": "7b441061d883867147ecc3fc459d291c7d4cefb7a926d61bad18d12063892d03",
+          "git_blob": "46425589669ed324cc7cd232f4f854e6a14677ef"
+        }
+      },
+      {
+        "name": "following_boundary_of_terminated",
+        "kind": "theorem",
+        "visibility": "public",
+        "type": "theorem following_boundary_of_terminated (A B C D E T : List Nat)\n    (hf : TerminatedFourthBoundary A B C D E T) :\n    FollowingBoundary D E T\n",
+        "type_pin": {
+          "bytes": 144,
+          "sha256": "edbbde7f43b0b57f4c2f4426b2ebf09bd36d14f8e0067ca2a24ed18d09e4e59a",
+          "git_blob": "af39daee4d637877d5e3dc665cbc6834241a7570"
+        },
+        "core": "theorem following_boundary_of_terminated (A B C D E T : List Nat)\n    (hf : TerminatedFourthBoundary A B C D E T) :\n    FollowingBoundary D E T := by\n  obtain ⟨a,z,R,u,v,w,H,d,N,c,U,x,y,e,l,K,J,\n    bF,bH,hB,hC,hD,hFhi,hFlo,hrows,h36,h37,h38,h39,h40,\n    hR,bN,hNne,hHne,hlengthN,hHhi,hHlo,hE,hcut,hvalue,hU,hCfour,hfour,hlater,\n    hDterminal,hK0,hHlast,hK,bJ,hJhi,hJlo,hlength,hJmin,hNmin,hFmin,hKunique,hFunique⟩ := hf\n  have hlast : NeutralRunInverse.aligned H l 0=\n      NeutralRunInverse.aligned J l 0++[10] := by\n    have h5 : exitCarry ([5] : List Nat).reverse 0=0 := rfl\n    have hi : NeutralRunInverse.aligned [5] 0 0=[10] := rfl\n    rw [hHlast,aligned_append,hJlo,h5,hi]\n  let Y := NeutralRunInverse.aligned J l 0\n  have hEfull : E=(x::y::e::Y)++[10] := by\n    simpa only [hlast,List.cons_append] using hE\n  have h40' : Accept closing40For668 ((x::y::e::Y)++[10]) (10::6::6::T) := by\n    rw [←hEfull]\n    exact h40\n  have hcut40 := remove_terminal_ten (x::y::e::Y) (10::6::6::T) h40'\n  have hres := peel_three_return x y e 1 1 0\n    (7+exitCarry (x::y::e::Y).reverse 1) 10 6 6 Y T\n    (by simpa only [Nat.zero_add] using hcut40)\n  have hq : (e+(y+(x+1)/10)/10)/10=1-l := by\n    rcases hlater with ⟨_,_,_,_,_,rfl,rfl,rfl,rfl⟩|\n      ⟨_,_,_,_,_,rfl,rfl,rfl,rfl⟩\n    all_goals decide\n  rw [hq] at hres\n  have hr : ReturnRows u v w x y e l := by\n    rcases hlater with h|h\n    · rcases h with ⟨_,_,hu,hv,hw,hx,hy,he,hl⟩\n      exact Or.inl ⟨hu,hv,hw,hx,hy,he,hl⟩\n    · rcases h with ⟨_,_,hu,hv,hw,hx,hy,he,hl⟩\n      exact Or.inr ⟨hu,hv,hw,hx,hy,he,hl⟩\n  refine ⟨u,v,w,J,x,y,e,l,?_,?_,bJ,hJhi,hJlo,hr,?_⟩\n  · rw [hD,hHlast]\n  · simpa only [List.cons_append] using hEfull\n  · simpa only [Y,Nat.zero_add] using hres\n",
+        "core_pin": {
+          "bytes": 1758,
+          "sha256": "d9f94a362f63b3468e6f15c073463323520a5d8eb88816409a7375cd20e7ee46",
+          "git_blob": "e02055a977ab60209e6bb8dd62aa86feee9c600c"
+        }
+      },
+      {
+        "name": "startReturn",
+        "kind": "def",
+        "visibility": "public",
+        "type": "def startReturn (d c l e : Nat) (N J : List Nat) : ReturnPorts\n",
+        "type_pin": {
+          "bytes": 63,
+          "sha256": "a4bce6b4530e77b4bd0722ef0abddfd94a8841411bb2adac7492602cc73245b8",
+          "git_blob": "ac79f04c0ac7fb04a88a80b034cc6eae6a38b44e"
+        },
+        "core": "def startReturn (d c l e : Nat) (N J : List Nat) : ReturnPorts :=\n  { front := startPorts d c l N\n    back := ⟨1-l,\n      exitCarry (NeutralRunInverse.aligned J l 0).reverse 1,\n      (e+exitCarry (NeutralRunInverse.aligned J l 0).reverse 1)%10⟩ }\n",
+        "core_pin": {
+          "bytes": 251,
+          "sha256": "60fc7bec18b4649024558e445a967d62d11505446e0e715237591078dff813a3",
+          "git_blob": "9a4b4ea87f25e61282253ae42b9bf58b5a6ebd5f"
+        }
+      },
+      {
+        "name": "ReturnBoundary",
+        "kind": "def",
+        "visibility": "public",
+        "type": "def ReturnBoundary (B D E T : List Nat) : Prop\n",
+        "type_pin": {
+          "bytes": 47,
+          "sha256": "069d396143cab4c659ac8a36819359d32853555314ddd1179a247a0f94a34c0f",
+          "git_blob": "fdb8da6bb9bf5cc82648bd686546bc18d109b011"
+        },
+        "core": "def ReturnBoundary (B D E T : List Nat) : Prop :=\n  ∃ a z d N u v w J c l x y e,\n    B=8::a::z::d::N ∧ D=u::v::w::(J++[5]) ∧\n    E=x::y::e::(NeutralRunInverse.aligned J l 0++[10]) ∧\n    N=B.drop 4 ∧\n    FourthRows a z (exitCarry (d::N).reverse 0) d (exitCarry N.reverse 0) c ∧\n    ReturnRows u v w x y e l ∧\n    ReturnPath (startReturn d c l e N J) N\n      (NeutralRunInverse.aligned N (d/10) 0) J T\n",
+        "core_pin": {
+          "bytes": 414,
+          "sha256": "322d87042edfb04473f4b576ea207f5b720719962374083373b3e8fccb8f8e7b",
+          "git_blob": "24d6adf9c2a2f8872be57c6a34f495221ee3d281"
+        }
+      },
+      {
+        "name": "same_word_return_path",
+        "kind": "theorem",
+        "visibility": "public",
+        "type": "theorem same_word_return_path (B D E T : List Nat)\n    (hf : TailBoundary B D) (hg : FollowingBoundary D E T) :\n    ReturnBoundary B D E T\n",
+        "type_pin": {
+          "bytes": 139,
+          "sha256": "7e39325412767cc62817fe084b4ed2af77dd268fa344cd717a03be752066afca",
+          "git_blob": "a87f952070d8b888c8f68bb472fb2ad9116b25df"
+        },
+        "core": "theorem same_word_return_path (B D E T : List Nat)\n    (hf : TailBoundary B D) (hg : FollowingBoundary D E T) :\n    ReturnBoundary B D E T := by\n  obtain ⟨a,z,d,N,u,v,w,J,c,l,hB,hD,hN,bN,bJ,hNlo,hJhi,hJlo,\n    hfour,hrows,hwindow,hpath,hNunique,hJunique⟩ := hf\n  obtain ⟨u',v',w',J',x,y,e,l',hD',hE',bJ',hJhi',hJlo',hrows',hreturn⟩ := hg\n  have hDjoin := hD'.symm.trans hD\n  simp only [List.cons.injEq] at hDjoin\n  have hu : u'=u := hDjoin.1\n  have hv : v'=v := hDjoin.2.1\n  have hw : w'=w := hDjoin.2.2.1\n  have hJ : J'=J := List.append_cancel_right hDjoin.2.2.2\n  rw [hu,hv,hw] at hrows'\n  rw [hJ] at hE' hreturn\n  have hl : l'=l := by\n    rcases hrows with h|h\n    · rcases h with ⟨_,hu,_,_,hl⟩\n      rcases hrows' with h'|h'\n      · exact h'.2.2.2.2.2.2.trans hl.symm\n      · have hu' := h'.1\n        have heq : (11:Nat)=15 := hu.symm.trans hu'\n        cases heq\n    · rcases h with ⟨_,hu,_,_,hl⟩\n      rcases hrows' with h'|h'\n      · have hu' := h'.1\n        have heq : (15:Nat)=11 := hu.symm.trans hu'\n        cases heq\n      · exact h'.2.2.2.2.2.2.trans hl.symm\n  rw [hl] at hrows' hE' hreturn\n  have hlinked : ReturnLinked (startReturn d c l e N J) N\n      (NeutralRunInverse.aligned N (d/10) 0) J T := by\n    refine ⟨tail_path_sound hpath,rfl,?_⟩\n    change window (NeutralRunInverse.aligned J l 0) (1-l) 1\n      [0+exitCarry (NeutralRunInverse.aligned J l 0) (1-l)]\n      [(e+exitCarry (NeutralRunInverse.aligned J l 0).reverse 1)%10] []=T\n    simpa only [Nat.zero_add] using hreturn\n  exact ⟨a,z,d,N,u,v,w,J,c,l,x,y,e,hB,hD,hE',hN,hfour,hrows',\n    (return_path_iff _ _ _ _ _).2 hlinked⟩\n",
+        "core_pin": {
+          "bytes": 1630,
+          "sha256": "130a670543c357ac15f4846f408f03cc5556d6c8fbbce82bb5a6485952c7734a",
+          "git_blob": "d21fc2d284167105b05f401b0c0cfe5ee03976cd"
+        }
+      },
+      {
+        "name": "first228_phase41_prefix1066_return_path",
+        "kind": "theorem",
+        "visibility": "public",
+        "type": "theorem first228_phase41_prefix1066_return_path\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (k : Fin 3) (T : List Nat)\n    (ht : Q ((76*k.val+193)%228)=10::6::6::T) :\n    TerminalHistory Q k T 10 6 6 ∧\n    TerminatedFourthBoundary\n      (Q ((76*k.val+188)%228)) (Q ((76*k.val+189)%228))\n      (Q ((76*k.val+190)%228)) (Q ((76*k.val+191)%228))\n      (Q ((76*k.val+192)%228)) T ∧\n    TailBoundary (Q ((76*k.val+189)%228)) (Q ((76*k.val+191)%228)) ∧\n    FollowingBoundary (Q ((76*k.val+191)%228)) (Q ((76*k.val+192)%228)) T ∧\n    ReturnBoundary (Q ((76*k.val+189)%228)) (Q ((76*k.val+191)%228))\n      (Q ((76*k.val+192)%228)) T\n",
+        "type_pin": {
+          "bytes": 654,
+          "sha256": "fcfcd768a36ba771ea62b1a30a44f8ae072a5f04275aac4f0ec86ddf9e04fc62",
+          "git_blob": "f655351d4a108319200ed5d3e24bd0d85d3481d8"
+        },
+        "core": "theorem first228_phase41_prefix1066_return_path\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q)\n    (k : Fin 3) (T : List Nat)\n    (ht : Q ((76*k.val+193)%228)=10::6::6::T) :\n    TerminalHistory Q k T 10 6 6 ∧\n    TerminatedFourthBoundary\n      (Q ((76*k.val+188)%228)) (Q ((76*k.val+189)%228))\n      (Q ((76*k.val+190)%228)) (Q ((76*k.val+191)%228))\n      (Q ((76*k.val+192)%228)) T ∧\n    TailBoundary (Q ((76*k.val+189)%228)) (Q ((76*k.val+191)%228)) ∧\n    FollowingBoundary (Q ((76*k.val+191)%228)) (Q ((76*k.val+192)%228)) T ∧\n    ReturnBoundary (Q ((76*k.val+189)%228)) (Q ((76*k.val+191)%228))\n      (Q ((76*k.val+192)%228)) T := by\n  have hp := first228_phase41_prefix1066_tail_path Q h k T ht\n  have hg := following_boundary_of_terminated _ _ _ _ _ _ hp.2.1\n  exact ⟨hp.1,hp.2.1,hp.2.2,hg,same_word_return_path _ _ _ _ hp.2.2 hg⟩\n",
+        "core_pin": {
+          "bytes": 863,
+          "sha256": "be5f7f25a9865e53e6a9bd8d4c111366156719dfa645e5c6a1d561d3853d0000",
+          "git_blob": "8684703619127ae4c17b4994d56019ef59b75dd3"
+        }
+      }
+    ]
+  },
+  "author_comparison": {
+    "producer": {
+      "bytes": 9632,
+      "sha256": "15bf1a9432a9265de9dcc466920511600a63fe5bdf8cb5aa7a8b6d770a62885a",
+      "git_blob": "a5b720b6b9b843e6d7b5332cd68de3c284538802"
+    },
+    "input": {
+      "bytes": 56942,
+      "sha256": "6fc4e7cc13ef0d7a2c3824c0cdb6b8e94cd47305451dfe3888366f7e9f316639",
+      "git_blob": "fd81c022e5e79985bec95f39e7e0aecb0938c262"
+    },
+    "intent": {
+      "bytes": 612,
+      "sha256": "ac7c1e1b9d773a16af6b8d1b5e88c1777bca69d357fbca2a90920783b5b271c4",
+      "git_blob": "2e6a6e8e61c432c6f1c92141f671e1f54a3a6fe3"
+    },
+    "result": {
+      "bytes": 53679,
+      "sha256": "180e6538a8fdbaa42942458bcf5aa59f972c72c7895bb7a4f1c475ba644d3e80",
+      "git_blob": "a849054821f1526a140be351ed494efc438be1d2"
+    },
+    "checks_passed": 510,
+    "checks_failed": [],
+    "invocations": 1,
+    "status": "PASS_AUTHOR_SOURCE_BINDING_ONLY"
+  },
+  "representation": {
+    "first_relation": "N -> X=NeutralRunInverse.aligned N (d/10) 0 -> J, with the actual terminal5 window and both J exits.",
+    "next_relation": "J -> NeutralRunInverse.aligned J l 0 -> the original phase41 tail T, using the complete closing40 equation and its actual terminal10.",
+    "step": "TailColumn/ReturnColumn consume one coefficient of each chosen physical word. All reverse carries are the true carries of the displayed successor suffixes.",
+    "end": "TailEnd retains low exits0 and the exact closing38 border5. ReturnEnd additionally retains closing40 high inlet1 and its final output singleton.",
+    "converse": "tail_path_iff and return_path_iff reconstruct the complete local equations and ports from finite paths; no fixed width is assumed.",
+    "witness_link": "N is B.drop4. Full-word cancellation identifies the same J across both halves; the checked leading rows identify the same inlet l.",
+    "history": "The original-Q endpoints retain TerminalHistory and TerminatedFourthBoundary as full named parent predicates, together with the new linked paths.",
+    "exact_scope": "Conditional on Q[(76*k+193)%228]=10::6::6::T for the same First228 Q and same Fin3 k. No other target family is asserted.",
+    "not_claimed": [
+      "a smaller accepted First228 cycle",
+      "a full228 constructive return",
+      "global contradiction",
+      "global P196 or First228 exclusion",
+      "equal laps",
+      "mass constraints",
+      "new width bound",
+      "runtime or performance success"
+    ]
+  },
+  "original_Q_endpoints": [
+    {
+      "module": "P196.N228ClosingPrefix85.Phase37SixEightTailPath",
+      "name": "first228_phase41_prefix1066_tail_path"
+    },
+    {
+      "module": "P196.N228ClosingPrefix85.Phase37SixEightReturnPath",
+      "name": "first228_phase41_prefix1066_return_path"
+    }
+  ],
+  "preissue_history": {
+    "bytes": 3277,
+    "sha256": "73d20dbd1b952e791df41b9c8334de4aec9f4ee98da3417f15b0c4ac55870c5d",
+    "git_blob": "8ce710b0f7369f62be8eb4867db39936fdea631a"
+  },
+  "source_corrections_are_prospective": true,
+  "reviewer_expected_fields": {
+    "source_review_passed": true,
+    "compiler_invoked": false,
+    "runtime_authorized": false,
+    "source_sha256": "9e1d274872111a85392f5c36c0ae88ededd670f2d489bbf5564afca127b680ae",
+    "new_sources": {
+      "P196.N228ClosingPrefix85.Phase37SixEightTailPath": {
+        "bytes": 13385,
+        "sha256": "15ea683cf28be05c3ef17ec365d8d4b7793e71b46b97a8336099d9b1bbf41db2",
+        "git_blob": "74ad63ca6ed98f689b9ca4144e76159428052e2d"
+      },
+      "P196.N228ClosingPrefix85.Phase37SixEightReturnPath": {
+        "bytes": 14189,
+        "sha256": "9e1d274872111a85392f5c36c0ae88ededd670f2d489bbf5564afca127b680ae",
+        "git_blob": "e956b931a9b7979e38cf3fe9d821e28967b57a69"
+      }
+    }
+  },
+  "expected_peer_path": "/workspace/library-files/.scratch-d64b-carry-phase37-tail-return/source01/reviews/independent_source_review.json",
+  "physical_mirror": "PENDING_OFFLINE",
+  "operation_counts": {
+    "source_metadata_comparison": 1,
+    "compiler": 0,
+    "evaluator": 0,
+    "solver": 0,
+    "host": 0,
+    "original_log_or_artifact": 0,
+    "pack_decompression": 0,
+    "refs": 0
+  }
+}
