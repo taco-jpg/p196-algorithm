@@ -1,0 +1,2 @@
+import P196.Actual196BSecondNongrowingElevenAncestryFourthCore
+#print axioms Actual196BSecondNongrowingElevenAncestryFourth.actual_fourth_eleven_word_impossible
