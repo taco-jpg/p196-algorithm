@@ -291,14 +291,14 @@ theorem right228_phase69_prefix161210_impossible
     simpa only [lowJointValue,q69one,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
       using (congrArg Prod.fst pair70).symm
   have b70 : coeff (R 70) 1=6 := by
-    simpa only [lowJointValue,lowPairValue,q69one,Nat.reduceAdd,
+    simpa only [lowJointValue,N76RightLowPairProjection.lowPairValue,q69one,Nat.reduceAdd,
       Nat.reduceDiv,Nat.reduceMod] using (congrArg Prod.snd pair70).symm
   have last70 := actual_low_value (tableFrame 69) [16,16,16]
     (S 69) ([14,14]++R 70) 12 10 1 7 14 3 rfl rfl
     target70 edge69
   change lowJointValue 12 10 1 (K 69)=(coeff (R 70) 1,C 70) at last70
   have c70 : C 70=1+K 69 := by
-    simpa only [lowJointValue,lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
+    simpa only [lowJointValue,N76RightLowPairProjection.lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
       Nat.reduceMod,rem69] using (congrArg Prod.snd last70).symm
   clear row69 edge69 pair70 last70
 
@@ -351,7 +351,7 @@ theorem right228_phase69_prefix161210_impossible
     simpa only [lowJointValue,q71zero,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
       using (congrArg Prod.fst pair72).symm
   have b72 : coeff (R 72) 1=3 := by
-    simpa only [lowJointValue,lowPairValue,q71zero,Nat.reduceAdd,
+    simpa only [lowJointValue,N76RightLowPairProjection.lowPairValue,q71zero,Nat.reduceAdd,
       Nat.reduceDiv,Nat.reduceMod] using (congrArg Prod.snd pair72).symm
 
   have ret := returning_right R h
