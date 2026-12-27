@@ -167,7 +167,7 @@ jobs:
           print('R64_TEN_CONTINUATIONS_EVIDENCE_SHA256='+digest)
           print('R64_TEN_CONTINUATIONS_EVIDENCE_BYTES='+str(out.stat().st_size))
           # Read-only byte projection after the original archive has been sealed.
-          import base64,stat,zlib
+          import base64,gzip,stat,zlib
           text_targets={'r64-seventeenth-carry-modulo-bootstrap.log': None, 'r64-seventeenth-carry-modulo-native/objects/P196/Actual196NongrowthAdjacency/OuterElevenTenEightSeventeenFourteenThreeNineSeventeenthSupport.olean': None, 'r64-seventeenth-carry-modulo-native/lean/P196/Actual196NongrowthAdjacency/OuterElevenTenEightSeventeenFourteenThreeNineSeventeenthSupport.lean': {'bytes': 68755, 'sha256': 'd0b51b8d23792633c11ec4b13db817077148dd80226820063362449193b46432'}, 'r64-seventeenth-carry-modulo-native/lean/Audits/OuterElevenTenEightSeventeenFourteenThreeNineSeventeenthSupport.lean': {'bytes': 10750, 'sha256': 'b283b183f3dbb8ebf2b92767abefdc319a088e43aea74ab8561a6915eeacb404'}, 'r64-seventeenth-carry-modulo-native/evidence/run.json': None, 'r64-seventeenth-carry-modulo-native-export-manifest.json': None, 'r64-seventeenth-carry-modulo-native/evidence/OuterElevenTenEightSeventeenFourteenThreeNineSeventeenthSupport.compile.log': None, 'r64-seventeenth-carry-modulo-native/evidence/OuterElevenTenEightSeventeenFourteenThreeNineSeventeenthSupport.official_replay.log': None, 'r64-seventeenth-carry-modulo-native/evidence/OuterElevenTenEightSeventeenFourteenThreeNineSeventeenthSupport.imported_audit.log': None}
           try:
               texts={}
@@ -197,17 +197,28 @@ jobs:
                       if {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}!=meta:
                           raise RuntimeError('Preserved member content mismatch: '+name)
                       texts[name]=raw
-                      member_info[name]={'crc32':format(info.CRC,'08x'),'original_zip_mode':stat.S_IMODE(info.external_attr>>16)}
+                      member_info[name]={'crc32':format(info.CRC,'08x'),'original_zip_mode':stat.S_IMODE(info.external_attr>>16),'original_zip_mode_raw':info.external_attr>>16,'original_permission_mode':stat.S_IMODE(info.external_attr>>16)}
+              carriers={}
+              compressed_total=0
+              for name,raw in sorted(texts.items()):
+                  packed=gzip.compress(raw,compresslevel=9,mtime=0)
+                  if gzip.decompress(packed)!=raw:
+                      raise RuntimeError('Gzip round-trip mismatch: '+name)
+                  compressed_total+=len(packed)
+                  if compressed_total>4*1024*1024:
+                      raise RuntimeError('Compressed byte projection bound')
+                  carriers[name]=packed
               index=[]
               for name,raw in sorted(texts.items()):
-                  count=max(1,(len(raw)+24575)//24576)
-                  rec={'path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'chunks':count,**member_info[name]}
+                  packed=carriers[name]
+                  count=max(1,(len(packed)+24575)//24576)
+                  rec={'path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'encoding':'gzip+base64','compressed_bytes':len(packed),'compressed_sha256':hashlib.sha256(packed).hexdigest(),'chunks':count,**member_info[name]}
                   index.append(rec)
                   print('P196_EVIDENCE_JSON '+json.dumps({'kind':'file',**rec},separators=(',',':')),flush=True)
                   for i in range(count):
-                      chunk=raw[i*24576:(i+1)*24576]
+                      chunk=packed[i*24576:(i+1)*24576]
                       print('P196_EVIDENCE_JSON '+json.dumps({'kind':'chunk','path':name,'index':i,'offset':i*24576,'bytes':len(chunk),'sha256':hashlib.sha256(chunk).hexdigest(),'base64':base64.b64encode(chunk).decode('ascii')},separators=(',',':')),flush=True)
-              print('P196_EVIDENCE_JSON '+json.dumps({'kind':'complete','scope':'POST_PRESERVATION_BYTE_PROJECTION','files':index,'expected_paths':sorted(text_targets),'missing_files':missing,'transport_complete':True,'all_expected_members_present':not missing,'original_inner_archive':{'bytes':out.stat().st_size,'sha256':digest},'recorded_job_status':os.environ['P196_R71_JOB_STATUS'],'native_acceptance_claimed':False,'projected_partial_objects_are_not_accepted':True,'native_proof_processes':0,'extractor_network_requests':0,'hosted_same_artifact_downloads':0,'original_provider_acquisition_requests':0},separators=(',',':')),flush=True)
+              print('P196_EVIDENCE_JSON '+json.dumps({'kind':'complete','scope':'POST_PRESERVATION_BYTE_PROJECTION','projection_schema':'p196-evidence-gzip-base64-v1','raw_bytes':total,'compressed_bytes':compressed_total,'files':index,'expected_paths':sorted(text_targets),'missing_files':missing,'transport_complete':True,'all_expected_members_present':not missing,'original_inner_archive':{'bytes':out.stat().st_size,'sha256':digest},'recorded_job_status':os.environ['P196_R71_JOB_STATUS'],'native_acceptance_claimed':False,'projected_partial_objects_are_not_accepted':True,'native_proof_processes':0,'extractor_network_requests':0,'hosted_same_artifact_downloads':0,'original_provider_acquisition_requests':0},separators=(',',':')),flush=True)
           except Exception as exc:
               # Projection failure never changes the sealed artifact or native acceptance.
               print('P196_EVIDENCE_JSON '+json.dumps({'kind':'projection_error','scope':'POST_PRESERVATION_BYTE_PROJECTION','transport_complete':False,'error_type':type(exc).__name__,'message':str(exc),'original_inner_archive':{'bytes':out.stat().st_size,'sha256':digest},'native_proof_processes':0,'extractor_network_requests':0,'hosted_same_artifact_downloads':0,'original_provider_acquisition_requests':0},separators=(',',':')),flush=True)

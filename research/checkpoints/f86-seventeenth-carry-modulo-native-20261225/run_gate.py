@@ -496,8 +496,8 @@ def preflight(packet, pins):
               "expected_import_count":57},"Exact operative review/closure descriptors differ")
     claim = read_json(packet/"ACTUAL_NATIVE_CLAIM.json")["task"]
     need(claim.get("taskId") == TASK and claim.get("agentNumber") == 64 and claim.get("owner") == "bowen"
-         and type(claim.get("fence")) is int and claim["fence"] == 1
-         and type(pins.get("native_task_fence")) is int and pins["native_task_fence"] == 1
+         and type(claim.get("fence")) is int and claim["fence"] == 2
+         and type(pins.get("native_task_fence")) is int and pins["native_task_fence"] == 2
          and claim.get("status") == "active" and claim.get("resultEventId") is None
          and type(claim.get("updatedAt")) is int and type(claim.get("expiresAt")) is int
          and claim["expiresAt"]-claim["updatedAt"] == 900000,
