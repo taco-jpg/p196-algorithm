@@ -20,18 +20,18 @@ WORKFLOW=".github/workflows/research-serotine95-affine-nine-consumers.yml"
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
 EXPECTED_MODULES=[
- "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile",
- "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile",
- "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction",
  "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock",
- "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile"
+ "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction",
+ "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile",
+ "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile",
+ "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile"
 ]
 EXPECTED_ENDPOINTS=[
- "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile.actual196_four_eleven_even_third_incoming_profile",
- "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile.actual196_two_five_upper_even_incoming_profile",
- "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction.actual196_two_sixteen_eleven_impossible",
  "P196.Actual196NongrowthAdjacency.Actual196WidthPositiveClock.actual196_width_four_positive_clock",
- "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile.actual196_eleven_three_nine_incoming_profile"
+ "P196.Actual196NongrowthAdjacency.TwoSixteenElevenObstruction.actual196_two_sixteen_eleven_impossible",
+ "P196.Actual196NongrowthAdjacency.ElevenThreeNineIncomingProfile.actual196_eleven_three_nine_incoming_profile",
+ "P196.Actual196NongrowthAdjacency.TwoFiveUpperEvenIncomingProfile.actual196_two_five_upper_even_incoming_profile",
+ "P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile.actual196_four_eleven_even_third_incoming_profile"
 ]
 EXPECTED_OLD_MODULES=[
  "P196.Foundations.LychrelDigitSums",
@@ -48,15 +48,15 @@ BUDGET=1200
 CLOSURE_SHA="08e2f3d77a4fb47d1d8921d49a6177fa533dd9903f5176ab27db196c4187552a"
 PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
-TARGET_DESCRIPTOR_SHA="154aa007a04f92a62de529019e8dfb45d7db2314ac78f21ce0edba1da64c6fdc"
+TARGET_DESCRIPTOR_SHA="81f8ecd7c4b8e7c08ff415b3b0a723d1ed72ac491ee4abaf5228574e93c7f130"
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
   "bytes": 13105,
-  "sha256": "ba4aa48164b1018d498c95231277308d01f25e450d1e55c1488a4cf05aad8cb1"
+  "sha256": "3ce2f6da68ad84e5e209045f703ae5e11d5847556ff69419cb4af5f2936fe74c"
  },
  "FULL_TYPE_INVENTORY.json": {
   "bytes": 32473,
-  "sha256": "0ed88e658ac6226394a631b2d5e90b085e8a768ddac59261966d3a2d29358778"
+  "sha256": "2f56571a23c54f7d94e94b359213c5f122b28772b652d7e05e1711bf419a51eb"
  },
  "ORIGINAL_GIT_BINDINGS.json": {
   "bytes": 62519,
