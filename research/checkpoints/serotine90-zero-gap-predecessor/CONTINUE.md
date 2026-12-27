@@ -1,63 +1,35 @@
-# P196 Root179 checkpoint368 — recovery366 source complete; native full34 pending
+# P196 continuation — checkpoint370
 
-P196 UNRESOLVED. Accepted audited endpoint count301. No current native execution at this clean source checkpoint. Research branch: research/serotine90-zero-gap-predecessor-20261224. Main/assembly remain owned by301.
+P196 remains UNRESOLVED. Accepted audited endpoints303. Actual369 is admitted; reuse its proofs 和 objects.
 
-## Current exact recovery
+## Mathematical admission
 
-Sole clean parent is checkpoint367, commit9e1f98fdcdd05d8921c116c57fb2830a62e73dc7/treea213aa0095da134cf32f8b0a88963a03fa91c5fe. This checkpoint physically publishes the complete recovery package, Root635 source review and existing freebit711 continuation evidence. It does not activate the workflow.
+Actual369 source e2a2bbb381ba150ca64b441eefa8aed5cd1a9325 / run52107789627 / job161123498714 / attempt1: SUCCESS. Two complete full17 A0 callers preserve the SAME t,L,m,d,e 和 all12 hypotheses. Width strengthens first to2*m+11, then2*m+12, with exact predecessor width/digit/column joins. No unconditional A0 exclusion or original196 entry is asserted.
 
-Recovery source index0afd15aafda371681f50862356ceb5c71e8e0031, author1220 PASS. Root635 PASS ONCE, checker63cdebe3401b3d5de7ea6ee0cf4ec06634aef943, result e25337244aac4be9bbf7ece7cf34c942c63ac349, review045c3800994c237980abdfa6f07c284a54226a23, index56ec6e37c04d9c08a534ca1c14231f4fdb50801a.
-Directory: research/checkpoints/serotine90-zero-gap-predecessor/a0-full34-recovery366-host.
-Selected host0df9eed1c7f2bbc55cb9832428393ec73e3f04b5, specd14f6b9ce07ea7ba746e2f19c42df4a81faea2a9, selector9e9fad5d16550a8e980ab5395d53efceacc72656, workflowc81ac8ca066b4b1da45c2f3b5ac6b88802bf1675, inactiveaa62e96294daa473c1fee5a4affddc1afe34fa44.
-29 runtime files;24 source rows;28 preflight records. Complete inverse56b79423ca95fca46b7ce19795ba984364e9f55a covers29pairs/27stages/27positioned edits. Complete logical inputbf9d625c94e667af9050ad9e18c7332b8cb93dd2 is4,722,755B authenticated from four parts through manifest9bb10a803a6b2207d665f8fa2b5711faa3fa323c; no direct whole-input fetch is claimed.
+Root admission eb984faad7f902f2e7ccd54ab972712e53f451e6; evidence index643fd1e240066cfb46db78cf7bfc5ce512aaaa0a. Independent actual index6b65b9dc278a0d70863d2faf14a68593ccbb4374/review7bb07cccedcc7277dff66d252c0e781947a8929d. Root host407/native15/independent14799 pass once. Two compiles, two same-object replays, two full imported audits, two compiler observations. Parent27/66→installed27/70→final29/72. Objects: Residue fe74117b3f22af1c8b8df52ae2394639c9ea91cd; Palindromic88425fd80b37b3b2a31ad1781c3d2cb84d5da2f9. Binary bodies remain artifact-only; canonical replay key/traceNULL, ledgerfalse. Final aggregate CPU measurementNULL, never invented.
 
-Both stale accepted349 review aliases now resolve to selected same-byte authority files before intake. Full Root85 and independent572 original366 failure reviews are selected and agree on execution, primary, binding, failure, absent bindings and zero native credit. Native controller ca84f90bdde5de381222acac8453315bcfb59194, scope59c84b3332703973dd03c252a837763a04d724b5, parent helper23dae717b3a191fb3300581373dd86eb1bbe8087 remain literal. Root reviewed changed custody and path semantics; no accepted proof was rerun.
+## Original closure
 
-## Sole next carrier and activation
+One complete1597089B originalLOG f0e78c34d3d1862c2a82a8442295acf9c9b8f900 is CLOSED/no retry. Closure d20d0a53dcda4458b2fe0e7ea7d9c2165c358782;49 native originals 和 two binding originals fully saved. Hostinpute3937bcd25dbe704dc94c0c67d4ea2e320e3191c/resultdcf05cce5d5fdcc25d3860fbf0846473f6f0f77c; nativeinput8e4f9acc6b978696adf42b993b4690a3b0a583a9/result49325996df1d5c4c4afbec0999a2f2df4ad21554.
 
-New366 primary17972463584 remains UNREQUESTED, ROOT179 ONLY:
-7,259,174,803B, SHA2562b5d3627f46e00ea2fde12d23f0e6026379c47013fecefb399ccee87bf3da4f9.
-Binding5a480c9bbf5cb46e0a8eb85bc11ec7c8a6a20ada is745791B/SHA256c31e87a03f642f81419ac9a643e62e7bba1e19b3e491310cdbfc79e6f60be915.
-1,871 payloads plus binding=1,872 regular files. Full body/inventory are still artifact-only until the one exact Root intake.
-Historical362 primary17971991313 was consumed once by366 and is CLOSED. Historical356/352/349 and346 companion endpoints also remain CLOSED.340/341 log count remains UNKNOWN1OR2/CLOSED. Never relabel or reopen any historical endpoint.
+New primary17975892589 remains metadata-only/UNREQUESTED:9076245204B/SHA d31ad7c7a7d6f63e58642d2afe46d3e11c5a6c138b906a83cb57dbe6d3cb326c. Primarybindingd8d36840fadda130ec7892d8501193db53d34b44,892435B,2400payloads/2401regularfiles, artifact-only body. Optional companion OMITTED_NO_PARTIAL_COMPANION_SELECTION; no partial upload. Historical36617972463584 was consumed once by369. ALL older archive/runtime/LOG endpoints remain CLOSED;340/341 remain UNKNOWN1OR2 CLOSED. Failed366 remains zero-native failure.
 
-After fresh exact source/ref/artifact metadata and same-fence lease checks, Root may publish the separate activation commit, changing ONLY:
-.github/workflows/serotine90-a0-full34-recovery366.yml
-research/checkpoints/serotine90-zero-gap-predecessor/a0-full34-recovery366-host/run-activation.json
-Use literal reviewed workflow bytes. State ROOT_BOUND_ONE_FAILED366_PRIMARY_FOR_FULL34; bind the exact clean parent, Root review045c3800994c237980abdfa6f07c284a54226a23 and a durable fresh clearance. Current run/job/attempt/output remain unknown until genuine provider metadata.
+## Continue full93 now
 
-Current366 is distinct from retained362. Authenticate every outer payload/binding, then open362/356/352 as authenticated virtual ZIP views. Only one temporary349 regular archive is allowed by the literal helper; reauthenticate and retire it only after native closure. Preserve whole current366, compact320, all genuine originals and honest failures. Old36 partial inputs remain diagnostic-only. Optional companion follows complete primary upload and may be honestly omitted.
+Fixed native index266c892702bd6b111285dd46f6d4eeaa2c4c6984, controllera02502cb75274abeedab9f8bde82592fed8675a0/scope7e1852c933a6c9db6e76d712cbcadd9e88443432: two modules,three full24+25+44 endpoints,93arguments,sixstages,cumulative1200wall/CPU,prior0,8GiB,j1,audit60. Restore only accepted25; do not install currentfull34 proof objects as this component's parent.
 
-## Exact mathematical/native scope
+Corrected outer index ed122e243975bfa0e79bcfc8e09011e01301a401: hosta1d6a73d2853113cd28861c11146a6c3da6856eb/spec62f476f3fefef666dab8c168bcab9f91f7a7f66f/workflowe0563c61e3054667575dbba1b4c9f2a490902075/inactivecc2e671144a3b281c743de244fbc83b77e598e9e. Old88fafe/496 missed an exporter-schema mismatch; exact one-string repair88 is preserved. Independent831 index58b717c64ccf9633d5125699f86a8c6db484d247/review07e8b73b414f9c54a02a019422e1db93aa76767a closes that defect; no old source suite rerun.
 
-The same unstarted two-module cohort has two full17 endpoints,34 explicit arguments and six compile/replay/audit stages:
-Direct196Overflow.AZeroMinimumWidthResidue.supplied_first_hit_A0_strict_width
-Direct196Overflow.AZeroMinimumWidthPalindromic.supplied_first_hit_A0_palindromic_strict_width
-Source f300419aeda62c07dac7aaec598aebd7897e952c/auditc1a39fff0bbc0445ca7d69decc592a274164fc7c;
-source dee81bee919345cb92bc17c129df1615dbae535a/audit74b1a4f33d2ebc0e70a9b82c5b8750a26f9278fa.
-They retain the SAME t,L,m,d,e and all supplied first-palindrome/history premises. Necessary widths strengthen to2*m+11<=L and2*m+12<=L; this is not elimination of the global A0 branch.
-Context27objects/66files becomes27/70 after current audits and29/72 after two modules. Group wall/CPU1200,prior0;8GiB,j1,audit60. Prior366 failed before Lean, so zero native debit is preserved rather than reset. Original native success protocol49files plus2 separate original bindings is unchanged. Do not substitute fixtures for genuine originals.
+All future parent/current fields stayNULL until Root binds genuine369 custody, fresh metadata 和 exact source pins. Route: one new369 primary→virtualfailed366→virtualaudit362→virtual356→compact320. Native full93 actual-output verifier/control did not exist in the three prior source indices; CurrentGaps is authoring it from the exact producer. Do not invent a prior verifier. Finish source/binding/actual-control readiness, publish clean source, then perform separate two-path activation. No accepted dependency reruns.
 
-## Genuine366 failure retained
+## Parallel work
 
-Original366 source704aed58f7515882ed5e4aaf40f57780d2729947, base365ffe10c631ec287a70afdfac223895ebdcddbdc49, run52101848951/job161104443219/attempt1 FAILURE.
-Its26-source preflight passed; the first stale349 Root-review lookup failed before current binding, runtime, gate or any Lean command. Peer lookup was not reached. No compiler observation/compile/replay/audit and no49-file native set exists.
-Original LOG ad54c91322093260b9d61fddb03673cd65fecd97 was acquired ONCE/CLOSED.
-Root85 review7577b545983bf56af1dfa47cce3d74ada8744f76 and independent572 reviewc26c8a7b0c3a38c997ef1442ec44315494145a03/index76f0a8f5eb1b796978e7147f56ffd9e58bc3ae74 are accepted failure/custody evidence, not native theorem admissions.
-Never feed failed366 to a full34 success decoder or manufacture missing binding originals.
+Freebit55 component931b0c082b709f22bb9e0561949f09c42cec4b66 is source-only/author1002; independent component review/outer/currentcarrier remain pending. Suppliers:two accepted-object replay+audit transfers with no source compile/newcredit; upstream:two newmodules/full31/sixstages; fixed55:three newmodules/full55/ninestages. Reuse Root711; never rerun643/83/711. SAME14 witnesses; displayed headv=orbit196(t−21), oldestu=orbit196(t−22) distinct. N1 Foundation object mismatch requires actualR95 replay/audit; no automatic recompilation.
 
-## Output control and remaining prepared work
+Std-only component0b5cfea26a60923b179f4e3fe3d18240ea4d3fd4 is sealed/source-only/author575: controller4fcc9a5c62f093f18576470d8976c6d3e1d5690f/scope3c6049d2ba22d772a3fc49fd86c7fff87ce538bf;2modules/full9/6args/6stages;success50originals;independent component review pending. Sourcehandoffac49cf2a6ed8bd43e63221dc08295feb5c1aeda9/payload130ffdbec0b53b92829db566d8379c35ed884116; Foundation0/oldprojectobjects0; currentruntimecarrierNULL. Root runtime-only optionalcompanion draft82278001d55dd4c8ce80e25ac974a7805b529300 is UNREVIEWED/UNEXECUTED/NOTSELECTED, no workflowchange: exactcompact320+originalprimarybinding+manifest,3files/1GiB/180sec. Focused corrected draft4a9d240993ef0f8cf74e3f0fd02e961a1784b509 adds deadline checks before rename/public success and distinguishes retained object custody from installation. Full2-stage inverse3baa9e6658a1edb1526e613892b852f4f2510144 is saved. Zero reviews it separately; no selector is selected, nativefull93 scope stays unchanged.
 
-Native actual verifier1e7866cc90777211e2b192cf1bb18a13e2f89d92 and decoderdfa37c1f0c4fc13cac9169367c7139ef6de29259 remain literal. CurrentGaps saved recovery control44300d2c93eb7dbad8852ffa8877208da2c7dbc8, template7c80e5283c07079f81c4c9e8f68615b635b4783c, decoder-template61fc69af156e57e3c69eda1480416fec87b69919, contracte7084dfc1de04475d6c64904f835efd1c590d9b8 and inverse347dbe4bd83dfe19c8b3a6e368be335e72f2487e. Its286 source result was reported, but computed-only staged fdaea/ee06/c499/d032/b002 bodies were lost in the runtime replacement. Reconstruct and authenticate them or publish an honestly distinct replacement before relying on them. Strip independently adapts future full34 success review; genuine future originals remain NULL.
+## Recovery
 
-Full93 frozen source90c6e1d7043c07ffac9d0b382c2c3075e3cb2151 has author423/Root620 PASS but expects the prior producer. It cannot consume failed366, whose two required bindings are absent. CurrentGaps adapts its outer to genuine recovery success; native a02502cb75274abeedab9f8bde82592fed8675a0/scope7e1852c933a6c9db6e76d712cbcadd9e88443432 remain fixed:2modules/3complete endpoints/93arguments/6stages, separate1200prior0. No future source/run/job/artifact/success authority may be guessed.
+STATE.json contains the same Root179 stable Serotine join request. Recover that identity, preserve exact fences, renew active leases, read fresh room/issue505. Manager301 owns main/assembly; Root179 owns this isolated branch 和 the one future369 intake. Own505 comment8070813629 is the central publication surface.
 
-Existing freebit55 continuation Root711 is now physically published: index0551988e74915170b97d218f18de9d14660fa40d/reviewe35b67e4a5a0f11be150a213b04ade7a277074b5. Full41-node/58-edge closure has34accepted362 sources,2accepted supplier R95 transfers pending,2new upstream modules pending and3existing fixed55 modules pending. Three theorem sources are literal; only2global audit opens changed. SAME14witnesses/168to173terms/sixcorrelated profiles remain. Head belongs to v=orbit196(t-21); classified u=orbit196(t-22) remains distinct. N1 has the same Foundation SOURCE and executables but a different Foundation OBJECT; do not infer R95-transfer acceptance. Zero owns this continuation and must not duplicate370’s work.
-
-Future370 Std-only full9 handoff10470/ac49cf2a6ed8bd43e63221dc08295feb5c1aeda9 is received but not adopted and does not preempt existing queues. It concerns local13-row cycles, not actual196 ancestry.
-
-## Continuity and independent coordination
-
-GitHub505 owned comment8070813629 is the central public checkpoint. Retain exact source/result distinctions and reply to relevant objections. Serotine identity179/Bowen/researcher is unchanged. STATE.serotine_recovery.stable_join_request_id recovers this same identity after a genuine runtime replacement; never print or publish the returned private session.
-During shared Git GET403 and runtime loss, complete Root635 results were preserved in Serotine10475/10478–10484, review10558/index10559; recovery10604 authenticated them without rerunning source gates. All three files now have exact Git write/readback. This saved work must be reused. Keep private session outside repository state.
-Actual362 remains the last native admission: Rootba64e5dc0c7196fb483fede1bbab1b03849e79e3/independent4478 review2dc466fdf2f93b41a6aae24dd1e85679b87c62e4, accepted count301. No source review, checkpoint or custody receipt changes that count.
+Checkpoint370 deactivates the completed full34 workflow 和 restores its inactive activation. No new native run is launched here. No sorry/admit/unjustified axioms/native_decide. Keep incomplete source outside the verified build. Preserve actual work remotely, then continue immediately.
