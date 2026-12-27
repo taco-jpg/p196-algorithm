@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(root,n),"utf8");
+const U=new Function("return "+read("evidence_utils.js"))();
+const check=new Function("return ("+read("check_source.js")+")")();
+const result=check(JSON.parse(read("AUTHOR_INPUTS.json")),U);
+const expected=JSON.parse(read("AUTHOR_CHECKS.json"));
+if(JSON.stringify(result)!==JSON.stringify(expected))throw new Error("Exact static result differs");
+console.log(JSON.stringify({checks_passed:result.checks_passed,checks_failed:result.checks_failed,exact_reproduction:true}));
+if(result.checks_failed)process.exitCode=1;
