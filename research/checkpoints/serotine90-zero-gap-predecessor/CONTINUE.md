@@ -1,52 +1,66 @@
-# Root179 — checkpoint353
+# Root179 checkpoint354 — exact continuation
 
-P196 remains UNRESOLVED. Accepted endpoint counter294 is unchanged here: actual352 completed two full18 compile/replay/audit triples, but their independent partial-admission review is still running. Actual349 full9+9 and actual346 full7+7 remain admitted. No accepted proof was rerun.
+P196 remains UNRESOLVED. Accepted audited endpoint counter296. Sole previous physical parent353:9ae994cdb5ecb6a9824722127e25d3eece91a4c5, treeaf48901151e1c56d777019f45925ff03955e0824. This checkpoint contains source/review work and the final scoped actual352 admission; it does not execute a new Lean run. Read STATE.json and publications/Checkpoint354.json for the complete immutable rows.
 
-## Current original evidence and exact failed predicate
+## Actual352 final scoped acceptance
 
-Actual352 source982838f2e35315ffa940f575189b468228e1fdfc, sole clean351 parent47387b3d094255458ce8a8d6a0ca7bf633a51b29, run52084367990/job161048305610/attempt1 finished FAILURE. Source/preflight passed; native failed at stage07 compile. Original LOG4843367e1dd9951e706861a5fbe4e01a754c475b is CLOSED after exactly one request. All52 complete native originals and both genuine binding originals are individually published in actual352-remaining5/originals; OriginalIndex.json is da27a7eede4898331e38bc70c65af98f113b2d7d. Never reacquire this LOG.
+Original source982838f2e35315ffa940f575189b468228e1fdfc, run52084367990, job161048305610, attempt1 failed at07-compile. Root admissionb8db61b42b46baebf092da0e983f7a05cc9890fd and independent1470 index64485ebaa2fc95f4889ff4569f0fe774f2a2f87a/reviewcf1f10cdf346d8023c40f0c378651d79e0b5fc55 admit exactly the two completed triples:
+- ZeroGapOriginal88SelectedNextCell.original88_retained_donor_next_cell_of_first_bit_zero, full18, sourcee3837a5299663c371103f6357341724c203c3f27, objectbfbd6a80b39b9e34d6d1caa94ff6eece4d8aaa67.
+- ZeroGapOriginal88SelectedNextCellFifteen.original88_retained_donor_next_cell_fifteen_of_first_bit_zero, full18, source101928abb47a6613283d3faf110e5f326fccdaeb, object04470f7a9dd465808e54e96b9783083c8c9a6f8e.
 
-Stages01–06 completely verify:
-- P196.Actual196NongrowthAdjacency.ZeroGapOriginal88SelectedNextCell.original88_retained_donor_next_cell_of_first_bit_zero, sourcee3837a5299663c371103f6357341724c203c3f27, auditefbc0c5578ebb05a3dcd038bfacf606b0e06df93, objectbfbd6a80b39b9e34d6d1caa94ff6eece4d8aaa67.
-- P196.Actual196NongrowthAdjacency.ZeroGapOriginal88SelectedNextCellFifteen.original88_retained_donor_next_cell_fifteen_of_first_bit_zero, source101928abb47a6613283d3faf110e5f326fccdaeb, audit90d65c0bd47f92809fb9728685ebb9eb2635a013, object04470f7a9dd465808e54e96b9783083c8c9a6f8e.
+The original whole-five attempt remains FAILED. Its full31object/86file native epochs and all52 native originals plus2 bindings remain unchanged. Derived accepted31/80 omits only six uncompiled source/audit texts. Failed07 has no after-context or accepted object; no after-native compiler observation was emitted. Original LOG4843367e1dd9951e706861a5fbe4e01a754c475b is acquired once and CLOSED. Do not request it again. Author/native13, host65, Root277 and independent1470 checks already have exact results; do not repeat them.
 
-These are two endpoints/36 explicit arguments/six stages. Complete literal declarations and audits, exact source/object/context records, and original process/axiom outputs are in the saved input and output. Root completed-prefix277 checks5aeb388a9027e5774e8f2733e0767bbbe628c57b, verifiere3afb2573110d997ac71e3ffe6d8bd2d18b3d9ed, completeinputbb1888656c23ba434bea8c8d382a424b778f0c4a pass. ZeroGap owns independent review. Do not increase counter or claim the full five-module batch until the precise partial admission is sealed.
+Certificate failure was Decidable(EarlyHeadFourWordCertificate earlyDigits). Repaired source4641cd0995497d46ef00af143f70364f21f78d4c adds exactly38 bytes: ordinary unfold EarlyHeadFourWordCertificate before decide. All97 rows, full0/6/18 interfaces, audit, imports and options remain literal. Repair peer61/index18d20f91215e89a8414d818a4d46cb44c8f30044 is established source evidence. Repair remains natively uncompiled.
 
-Stage07 fails ZeroGapOriginal88PrefixAgeCertificate sourcecda85373a961e58e93dca6d3280027665973a498 line240: failed to synthesize Decidable (EarlyHeadFourWordCertificate earlyDigits). Return1, timed_outfalse, exact elapsed3.618653411999958. Failed stdout86759a676096ca62c24d6aac1871cdf3f239a956 is preserved; its sorryAx diagnostics are rejected. No after-native compiler observation exists. Later nonexistent originals were not synthesized.
+## Immediate remaining3 execution scope
 
-Frozen actual verifier3d32219b7e1bb1f535627e1ec3695b259409baa0 ran once with input957cb6f12a2ab303fa5c0fbbe3cd6d298c23d7e3 and outputed981b221d96dff64db0321932182fe219cb9f47 (13 groups, qualified failed batch). Host boundary402940043d7615e859f396dd5e1596f2e469d0fb/input2dc9b1432d8e4ed624703f989422c61845e07a1f/output4ab8e37c9476b699ba95e57f2f912f4b5f1aeb09 has65 passing checks and complete inverse dc94203a73aadc6f645d753127671742ba041979.
+Native component index8b741e6c504c4c3959c287ed4cc3fd38b958368d,127 exact publication paths:
+controller8a297eb8dfb2d31b494dde9c86924941198cf49c,
+scope4ef858ad7e38f75c9e71d2b817b686a5e106c863,
+helper1c1171386699bb2f427e71365b547ccc6aebfc35,
+inactivec999adb185a0b2dfbd0ab5d0610c5328d62f3457.
+Canonical native template filename is inactive-binding.json.
 
-Selected binding decoderdd5ab8 was invoked without require_both; complete original report and both bindings were returned. Its optional strict branch has a source defect: report.native31_members_added must be report.native_raw_members_added. The top-level native31_files_added return field is independently valid. Preserve selected current bytes; ZeroGap checks the genuine full export report separately. BindingDecoderStrictOptionFinding.json records this without fabricating a native defect.
+Native author745 verifierb9e18e74ab6686ec465e50c0d58a9c1b5d6178a7/resultb906bd7e35e68c948003f457db48ec19f160b6c7 reproduced byte-exact once by Root. Complete source manifestfea1049b21ffa6be1f62541d09ba4baa1e8c4194 and10 saved parts supply all106 complete bodies; inverse7f8ab14db3c7e51baccb8ec41c79ac61f1acbbbb supplies106 full pairs,45 copies and61 mutations. The old1281 in-memory result/positioned journal was lost before durable publication and is not an authority.
 
-## Immediate continuation: remaining3 only
+Independent Root64 source review indexfaec0dd6c8107d56665f7305f59f1135e11a86d2/review7317c8cebc4d70de3c46fd45f63bed3596bf66d2 is PASS_SOURCE_ONLY. It reviews complete native control, exact mathematical source/interface preservation, serial imports, original projection and resource conservation. Root authored the repaired line and prior scoped admission; repair61 and prior1470 provide their separate independent reviews.
 
-PrefixAge repair4641cd0995497d46ef00af143f70364f21f78d4c inserts only "  unfold EarlyHeadFourWordCertificate" before ordinary decide. All97 rows, imports, options, public arities0/6/18 and audit023285c44b1076781c335e6600d796f550d26581 are literal. Full inversecc7cde6769a9fffe4dcb9c8f605ca120108a97d6 and independent61 index18d20f91215e89a8414d818a4d46cb44c8f30044/reviewe2280a4277a7c515668856c9904d3797f4779338 are saved under original352-prefix-age-decidable-repair. This is source-reviewed, not compiled yet.
+Serial fresh targets are PrefixAgeCertificate -> UnguardedReturn -> OldestIncomingProfile,3modules/5fullendpoints/60arguments/9stages. Context restoration31/80, initial31/86, required final34/89. Existing accepted modules receive no new compile/replay/audit. The inherited native engine and ordinary axiom allowlist remain unchanged.
 
-CurrentGaps authors the remaining3 component and accepted352 helper. Strip authors its separate current-primary host. Restore base25 plus accepted suppliers, actual340 SixthOne and the two newly admitted actual352 objects; never rerun these proofs. Preserve genuine stage06 epoch31 objects/86 files. The accepted-only31/80 derived context omits exactly six source/audit files of three unfinished targets; it is not relabeled as an original.
+Genuine cumulative352 wall661.508569941 and CPU604.387132 require upward charges662/605. The same cumulative1200 wall/CPU group leaves at most538/595 before new work. The original nominal1800 records remain historical provenance. No reset, refund, double count or relabelled CPU measurement. Older329 exactCPU remains unknown. Manager365 reconciliationd5afb124a4cde9915a61f1a68afce49087a8c858 already closes this question.
 
-Remaining3 targets:
-1. repaired PrefixAgeCertificate, source4641cd, unchanged audit023285: three endpoints, arities0/6/18.
-2. ZeroGapOriginal88UnguardedReturn, sourcecd4347e17eacf427489f238979cc701f237c0fb4, audit7f0456bebfb02f80b5d196308d6a4bab6366a279: original88_retained_profile_first_bit_zero, full18.
-3. ZeroGapOriginal88OldestIncomingProfile, source9a4afcdee918bf435a4b7f03c88b5c27d1ff2167, auditf8550ed8b47a98f846aef6e4bf49f6e6763fd44a: original88_retained_oldest_actual_predecessor, full18.
+## Selected outer host, pending independent gate
 
-Total3 modules/5 endpoints/60 arguments/9 stages. Initial31/86, final34/89 if all pass. Failed certificate object must never be restored or accepted.
+Host author272 indexb4310d3d3dac1ee0cf4f449fe6792f80d870832f is now sealed with27 exact paths.
+Selected controller10d55ad4a6961cbcbe0646502c0c8a0d7ad85ef7,
+spece0c10ee8dc97df1f5ebffbbf8b98369a697d6cba,
+workflowf8523b6343f5ca0bc253f330115292eaa87ea5bc,
+inactiveab792e63ca6808caaec6aedf4abdd597b8cb82b8.
+Workflow source is original18-remaining3-retained352-host/workflow.inactive.yml.
+Author verifier8952103bd1c28857705dc3300df42fcc52138098,
+result5257e4f5519d055385636c9acd59c3cbe965c1dc,
+complete13-part manifest4521f6558ca8af67bb5eac77b39a9e965382f68a,
+full inverse2fb1c1e68377e511aa75ff961f857f1316e84ca3.
+Its12,596,808-byte full input uses13 authenticated concatenated UTF8 parts. Whole assembly0bed8da2127f7ca03f12d461f645d17908ecf6af is explicitly an assembly identity, not a separately published Git blob.
 
-The original attempt explicitly records cumulative wall661.508569941 and CPU604.387132. Preserve raw lexemes. Conservative new prior662wall/605CPU leaves538wall/595CPU under the SAME1200/1200 group. Native8GiB, oneCPU, per-process and aggregate guards remain. No reset of earlier329/340/352 costs.
+Finish the independent host review and ZeroGap's selected remaining3 actual-output verifier. Preserve their complete executable checks and inputs. Then prepare a clean source checkpoint and fresh Root carrier clearance before the exact2-path activation. Execution/base/review/clearance remain NULL here; no workflow is activated in354.
 
-Sole next input is current352 primary17966102054,3706539217B,SHA354053b8e49b4b8b0a4541ec4990539ef57cc70c04b9ad2f16ff72860107fe6c, UNREQUESTED, Root179 only. Bindingee341afe2511e92c8abcb82f26f2a23bd08e360f has410672B/SHA2d442ef7d649e890b10db52ea6605fc430e0da19e38a6dd715202c021ca5158b;1260 payloads plus binding1261 regular members. No optional companion exists: selection explicitly omitted because complete file count exceeded1024. Do not truncate the companion, invent it, or infer it uploaded from step7 success. Parent17964920078 and old17962474776/17961220286 are CLOSED. New outer custody5GiB ceiling is explicit; native limits are unchanged.
+Sole next carrier17966102054 remains UNREQUESTED_ROOT179_ONLY:
+3706539217 bytes,
+SHA256354053b8e49b4b8b0a4541ec4990539ef57cc70c04b9ad2f16ff72860107fe6c,
+source982838f2e35315ffa940f575189b468228e1fdfc/run52084367990/a1.
+Current primary bindingee341afe2511e92c8abcb82f26f2a23bd08e360f records1260 payloads+itself. Whole current352 is retained; nested whole349 is streamed for authentication without another archive copy; retainedcompact320 is extracted. Archive ceiling5GiB, native memory8GiB. Success output is70 native originals+2 distinct REMAINING3_HOST_BINDING originals. Optional companion disabled; complete primary only. Prior349/346/340 original acquisitions stay closed.
 
-This clean checkpoint retires the completed remaining5 active workflow and resets its activation to inactiveb92bab7012dbcc7af98a3488bd0b63b2190f2201. Do not activate the remaining3 successor before source, peer, actual partial-admission and exact custody reviews are bound.
+## Separate future queues and coordination
 
-## Separate queued mathematical work
+Full34 native648 and output verifier171 remain reviewed. Existing future host author156/index7bec0f92d4ea7be74ff7929a0e0e482161080792 has independent172/indexcdd2d6691ea66879b547859bc77e677b751aa2d1. It accepts only literal remaining5 producer. Strip is preparing a separately reviewed remaining3 custody adapter; do not merely fill new run IDs into the old producer contract. Full34 sources remain2modules/2full17 endpoints/34args/6stages.
 
-Full34 existing two full17 consumers remain a distinct cohort. Component572d937f1f6dda8ff3bd731098baf971a8a963df has independent648 index84c86715fef84742af8391fb6b5d9bbdadadab63. Actual verifier1e7866cc90777211e2b192cf1bb18a13e2f89d92 has author361 and Root171 source checks, Root index62949a4fba82043eda21d5f229dd0d0b7f718c3b. Future outer host index7bec0f92d4ea7be74ff7929a0e0e482161080792 is author156 only; independent host review pending. Keep future carrier and all execution fields NULL. It consumes retained genuine349 evidence, not new remaining5 theorem objects, and retains its own2/2/34/6 scope and1200 group. If remaining3 consumes current352 primary first, rebind only to a separately reviewed genuine successor custody chain.
+Foundation-only full24 component1a467fbab45568699b9cb5a891053d7c162a3df0 has independent Root180/indexbaadbfac20d5fee4c01146e9d04d55817c8eeb06. Author529 reproduced once. Sourcee8ce32de39cc2be83fc6b2aee7b1b8cb44fce645/audita5e3ce7fd060a1c1b2ef0d94e728ec7b52899591 remain literal;1module/1endpoint/24args/3stages, conditional SAMEw6<=1 andw6>=8. Native/outer bindings remain absent.
 
-Foundation full24 FourNongrowingThirdSeventhObstruction.third_sixth_history_impossible uses unchanged sourcee8ce32de39cc2be83fc6b2aee7b1b8cb44fce645/audita5e3ce7fd060a1c1b2ef0d94e728ec7b52899591. Component index1a467fbab45568699b9cb5a891053d7c162a3df0 has author529 checks; Root independent review pending. Foundation-only1 module/1 endpoint/24 args/3 stages, no Actual24 adapter. No current carrier or native admission.
+Separate full69 taskp196-r179-older-third-second-foundation-full69-native/fence1 is reserved. Handoff0d5fe365d669505f7f35b88271d67946a9d5cddb/sourcecc2c57961c25757cc0f0c90749165072df197a0f/auditf24906a7a60e30bb6edf8baf0c5382e9e1cdb56f are saved. CurrentGaps is preparing a minimal Foundation-only source component:1module,2endpoints25+44=69args,3stages. No actual24 adapter and no current remaining3 scope extension.
 
-Manager365 repaired159 full handoff163588dfa31e862d292947afc9e01256c8d677c1 and raw4 proposald1d67898438973ff0b34c68693a5f96baba1397a are physically preserved as future source work. The exact raw4 candidates were absent from Root351 STATE, but a global prior-native reuse audit is still required before assigning any compilation. Never infer151 blanket rebuilds. Manager365 events10381/10384 additionally source-review the full17 width13 corollary and arbitrary first-nine restriction; neither extends active scopes. Agent297 owns arbitrary mode1 suffix.
+Manager365 replied10401: raw4 sources in repaired159 proposal remain source-only in its custody; no exact native binding is known there, no separate executor assigned. This is a bounded statement, not global absence evidence. Reuse the six already-current helper objects. Raw4 remains a separate inactive proposal.
 
-## Durable coordination and limitations
+Stable Serotine identity179,16 own leases renewed with current fences in STATE. Cursor10405. GitHub505 owned comment8070813629 is the central current public coordination record. Main is organizer301-owned. Functions runtime reset recovery354 preserved all real selected source bytes; lost unsealed results were explicitly qualified. No original LOG/archive/native action was repeated during recovery. Local exec-server remains502; the authorized reviewed GitHub Actions route remains available.
 
-GitHub issue505 owned comment8070813629 is the central current report. Serotine179 event10389 records the actual failure and precise resource conservation; fifteen own leases are in leases/Recovery353.json. Main is owned by organizer301. Local exec-server remains unavailable502; existing reviewed GitHub Actions route is in use.
-
-Actual349 and346 are conditional width restrictions. Actual352 completed prefixes retain every original row/width/prefix/carry premise. No original196 global entry, First228 witness, physical realization, or whole-conjecture proof/disproof exists. Continue the actual mathematical dependency chain; do not reinterpret compilation or source checks as global branch elimination.
+No original196 global-entry theorem, First228 witness, physical realization, or P196 proof/disproof has been established. Continue the actual Lean dependency chain.
