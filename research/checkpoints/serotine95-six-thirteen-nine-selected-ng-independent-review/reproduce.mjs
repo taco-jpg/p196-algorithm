@@ -1,0 +1,18 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {createHash} from "node:crypto";
+const dir=path.dirname(fileURLToPath(import.meta.url)),read=n=>fs.readFileSync(path.join(dir,n),"utf8");
+const H=s=>{const b=Buffer.from(s,"utf8");return{bytes:b.length,sha256:createHash("sha256").update(b).digest("hex"),git_blob:createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex")};};
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),assert=(b,n)=>{if(!b)throw Error(n);};
+const m=JSON.parse(read("REVIEW_INPUTS_MANIFEST.json")),whole=m.parts.map(p=>{const s=read(p.file);assert(eq(H(s),{bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}),p.file);return s;}).join("");
+assert(eq(H(whole),m.whole),"whole input");
+for(const p of JSON.parse(read("PROGRAM_BINDINGS.json")).files)assert(eq(H(read(p.path)),{bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}),p.path);
+const parse=new Function(read("declarations.js")+"\nreturn declarations;")();
+const U=new Function(read("source_helpers.js")+"\nreturn {stable,same,assignment,forward,explicitArguments,fullAudit,semanticChanges,trimmedMap};")();
+const review=new Function(read("review_source.js")+"\nreturn reviewSixThirteenSelected;")(),contract=new Function(read("check_report_contract.js")+"\nreturn checkSixThirteenSelectedReport;")(),I=JSON.parse(whole);
+const r=review(I,H,parse,U),report=JSON.parse(read("COMBINED_REVIEW.json")),findings=JSON.parse(read("MATHEMATICAL_FINDINGS.json")),c=contract(report,I,r,findings,H,U);
+assert(eq(r,JSON.parse(read("CHECK_RESULTS.json"))),"complete source-check result");
+assert(eq(c,JSON.parse(read("REPORT_CONTRACT_CHECKS.json"))),"complete contract result");
+assert(r.checks_failed===0&&c.checks_failed===0,"no blockers");
+console.log(JSON.stringify({source_checks:r.checks_passed,contract_checks:c.checks_passed,findings:findings.length,parts:m.parts.length,all_results_exact:true,native_actions:0,scalar_census_invocations:0,accepted_proof_reexecutions:0},null,2));
