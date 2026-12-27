@@ -1,0 +1,11 @@
+# Case exclusion: reviewed supplier normalization
+
+This source-only successor replaces four private proof bodies with exact complete bodies from the reviewed Eighteenth supplier 725d5ddd. It also normalizes three existing local B/C hypotheses in the case-specific future_eighteen_eighteen_filter with definitionally equal `change` commands. There are five reversible operations. Every one of the 44 declaration headers, the complete public theorem suffix, the unchanged literal audit, and the 13 earlier DecimalDigits.output qualifications is preserved.
+
+The four copied proofs are future_prefix_zero, future_zero_pair, future_sixteenth_nine and incoming_nine_bound. All30 shared Eighteenth private declarations now match the selected supplier. The five NineCorridor copies retain their previous three exact copies and two explicit output-qualification adaptations. Private copies are new proof text, not cross-module access to private declarations.
+
+The original case packet is preserved under history/f2ae. Its54-accepted/five-pending labels remain historical. Current dependency resolution binds57 genuine accepted inputs, pending Seventeenth and Eighteenth suppliers, and this case target:60 reachable nodes,97 project edges and5 Std imports. All accepted source/object/provider records remain exact. Both pending suppliers and this case have no native acceptance here.
+
+The observed compiler error belongs only to Seventeenth original52044631773. The case and Eighteenth findings are static propagation, not native failures. The detached independent finding and its reviewer-only selector correction are retained under finding/. The early four-proof source fe770911 remains in ancestry; the extra local-alias operation is explicit in REPAIR_DELTA.json.
+
+The current repair author previously reviewed the suppliers and authored a separate inactive gate. This packet contains author DATA and requires a separate genuine source review. No Lean, replay, controller, project helper, model, original provider endpoint, or ref operation was performed. The execution host was offline; current reproduction is Cloud JavaScript DATA only. The supplied Node wrapper is for later DATA reproduction and has not been run locally in this repair.
