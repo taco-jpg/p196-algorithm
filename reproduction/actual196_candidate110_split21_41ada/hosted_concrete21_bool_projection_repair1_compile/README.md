@@ -1,0 +1,11 @@
+# Concrete21 Bool-projection repair1: inert compile and verification source
+
+This packet preserves the exact reviewed 21,143-byte Lean source. It prepares one changed-source compile, one kernel check of that same produced object, and one fresh five-endpoint imported axiom audit. It does not execute any stage or authorize activation.
+
+The accepted donor operations are 7c0d148f81f2560e17868604480aeb7548f904fd. All 51 original restoration destinations and their 51 payload locator records remain intact. Sixteen current source/API/failure evidence paths are added. The exact current totals are 67 restoration paths, 60 distinct payloads, 68 prospective compiler protections and 90 prospective official protections. The immutable checkout has 39 payloads totalling 921,388 bytes, with a 218,799-byte maximum. All 19 accepted imports and the target closure of 20 remain unchanged.
+
+The failed original 52081296329 / 161038429407 is permanently closed with one original log request and one decoder invocation. It produced no accepted object. Its source, original receipt, compiler log, Root failure verification and exact one-identifier material repair are retained. Current original, decoder and execution identities remain null/zero.
+
+The old unpublished repair1 draft lost its 717 reported comparison supports during a V8 reset. Those bodies were not recovered or recreated, and their comparisons were not replayed. The loss record and exact input checkpoint are retained. The present data and program construction is a fresh inert publication, with explicit forward/inverse source derivatives and current binding records for independent review. The first metadata-builder submission had a delimiter syntax error before execution; its correction is retained. One small source-history commit-path readback returned an unspecified provider error; its exact blob plus the complete commit tree subsequently matched, without an original request.
+
+The accepted mathematical claims remain finite safety/sample/physical-edge checks, original-196 seed acceptance, and a concrete failure of Closed. This is not a global invariant, a state-count upper bound, actual encoder trace authentication, or a solution of P196. Root exclusively owns future activation and original intake.
