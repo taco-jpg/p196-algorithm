@@ -1,0 +1,18 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const dir=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(dir,n),"utf8");
+const D=Function(read("DIGESTS.js")+";return makeStreamingDigests();")();
+const H=Function("D",read("HASH_TEXT.js")+";return hashText;")(D);
+const P=Function(read("LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")();
+const M=JSON.parse(read("INPUT_MANIFEST.json"));
+const text=M.input_parts.map(p=>{const t=read(p.path),q=H(t);if(q.bytes!==p.bytes||q.sha256!==p.sha256||q.git_blob!==p.git_blob)throw Error("Input part identity mismatch: "+p.path);return t;}).join("");
+if(JSON.stringify(H(text))!==JSON.stringify(M.concatenated_input))throw Error("Complete input identity mismatch");
+const I=JSON.parse(text),R=JSON.parse(read("COMBINED_REVIEW.json"));
+const a=Function(read("verify_source_review.js")+";return reviewOneNineEleven;")()(I,H,P);
+const b=Function(read("verify_report_contract.js")+";return checkOneNineElevenReport;")()(R,I,H);
+if(JSON.stringify(a)!==JSON.stringify(JSON.parse(read("REVIEW_CHECKS.json"))))throw Error("Current source review reproduction mismatch");
+if(JSON.stringify(b)!==JSON.stringify(JSON.parse(read("REPORT_CONTRACT_CHECKS.json"))))throw Error("Report contract reproduction mismatch");
+if(a.checks_failed||b.checks_failed)throw Error("Review contains a blocker");
+console.log(JSON.stringify({source_checks:a.checks_passed,report_contract_checks:b.checks_passed,failed:0,native:false,lean_parse_verified:false,scalar_diagnostics:0,accepted_proof_execution:0}));
