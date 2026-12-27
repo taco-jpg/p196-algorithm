@@ -247,8 +247,9 @@ theorem right228_phase69_prefix16179_impossible
   change (B 70+1)%10+(14+(B 70+(C 70+K 70)/10)/10)%10=B 71 at second71
   rw [inner70] at second71
   have b71eq : B 71+4=B 70 := by omega
-  have third71 := out71.2.2
-  change (C 70+1)%10+(B 70+(C 70+K 70)/10)%10=C 71 at third71
+  have carryB70 : (B 70+1)/10=1 := by omega
+  have third71 : (C 70+1)%10+(B 70+(C 70+K 70)/10)%10=C 71 := by
+    simpa only [highPairValue,carryB70] using out71.2.2
   have cases71 : (K 69=0 ∧ B 71=11 ∧ 5≤C 71 ∧ C 71≤6) ∨
       (K 69=1 ∧ B 71=12 ∧ C 71=7) := by
     rcases cases70 with ⟨hk69,hb,hc⟩|⟨hk69,hb,hc⟩
