@@ -131,3 +131,13 @@ The deeper711-node Y DATA cuts34 Y words but excludes no whole X. A uniform grou
 Newest checkpoint: `reports/research/Direct196Nongrowth/CurrentSixWidthEighteenAndSeventhColumn`. The source now derives **18 <= L** for the current-six prefix through a center contradiction at width17, with full24 and direct6 endpoints. Author155+14; independent review active. The uniform group2 source pair removes9 of28 correlated nongrowing-history paths, leaving19; author278+20, independent review active. Every actual witness and both F5 alternatives remain.
 
 Independent parent reviews now complete: nongrowing actual875+17 and growing earlier-chain1652+21. Their full reproducible artifacts are preserved here. A separate growing two-clock fork retains20 triples at t-16/t-17 and clock alternatives00/11; its original source has a narrow static trailing-tactic blocker and a proof-only successor is in progress. No claim of successful Lean compilation is made for these new sources. Accepted258 and frozen15 remain unchanged.
+
+## Width18 centers and corrected growing clocks
+
+Newest checkpoint: `reports/research/Direct196Nongrowth/WidthEighteenCenterAndClockRefinement`. All new Lean sources remain **SOURCE_ONLY_UNCOMPILED**.
+
+Current-six width18 source review is now496+20, uniform group2 source review289+14, and the corrected growing-clock R1 review1714+24. The R1 removes exactly13 redundant tactic bytes; both full public types and audits are unchanged. Its original blocked packet and all review history remain saved.
+
+New full24 nongrowing-center source `ActualElevenOlderThirdWidthFourteenCenter` retains the whole SAME-X parent and proves, under existing M1=11 and conclusion-side L=18, that M6 is neither3 nor12. Author85+12; independent review queued. The complementary forward local-window necessity remains incomplete; its actual partial Lean source is saved. A separate growing q18/parity construction is also in progress. There is no width19 claim.
+
+Complete finite diagnostics are saved as DATA only and are not consumed by the backward-center proof. Accepted lane258 and frozen15 remain unchanged. Native179 separately reported A0 core14 admission at owner counter292; Root neither adopts that unrelated context nor reacquires originals.

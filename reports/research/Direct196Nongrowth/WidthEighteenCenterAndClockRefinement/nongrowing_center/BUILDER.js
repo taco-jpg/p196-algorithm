@@ -1,0 +1,12 @@
+function buildNGFourteen(P,I){
+ const par=P.declaration(I.parent_source,"theorem actual196_older_third_four_nongrowing_history"),aud=P.declaration(I.parent_audit,"example"),groups=par.groups.map(x=>"    "+x).join("\n");
+ const extra="(L = 18 → columnSum m N 6 ≠ 3 ∧ columnSum m N 6 ≠ 12)",needle="N = T+1 ∧ L = T+5";
+ function extend(r){const t=P.firstConj(r).tail;if(t.split(needle).length!==2)throw Error("single last record");return t.replace(needle,needle+" ∧\n                  "+extra);}
+ const name="actual196_older_third_width_fourteen_center",module="P196.Direct196Nongrowth.ActualElevenOlderThirdWidthFourteenCenter";
+ const opens="open DecimalDigits FoldedDecimal DecimalZeroGap Lychrel196 OverflowCarryNormalization CarryHistory\nopen DecimalPrefixObstruction SevenColumnProjection SevenColumn.Certificate\nopen P196.Direct196Nongrowth\nopen P196.Direct196Nongrowth.ActualElevenOlderThirdSixPrefixHistory\nopen P196.Direct196Nongrowth.ActualElevenOlderThirdNineTail\nopen P196.Direct196Nongrowth.ActualElevenOlderThirdNongrowingPredecessor\nopen P196.Direct196Nongrowth.ActualElevenOlderThirdFourNongrowingHistory\n";
+ const result="("+par.result+") "+extend(par.result),expanded="("+aud.result+") "+extend(aud.result);
+ const pre="import P196.Direct196Nongrowth.ActualElevenOlderThirdFourNongrowingHistory\n\n/-! SOURCE_ONLY_UNCOMPILED.\nAt current width18, the SAME nongrowing W/V/S chain has width14.\nIts exact center equations exclude M6=3 and M6=12.\nThe entire actual24 parent and all SAME witnesses are retained.\nThis is a conditional local result; it does not yet exclude width18. -/\nnamespace "+module+"\n"+opens+"set_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n";
+ const source=pre+I.helpers+"theorem "+name+"\n"+groups+" :\n    "+result+" := by\n"+I.proof+"\n#print axioms "+name+"\nend "+module+"\n";
+ const audit="import "+module+"\n\n"+opens+"open "+module+"\nset_option autoImplicit false\nset_option maxRecDepth 100000\n\n#check @"+module+"."+name+"\n#print "+module+"."+name+"\n#print axioms "+module+"."+name+"\n\nexample\n"+groups+" :\n    "+expanded+" := by\n  exact "+module+"."+name+" "+par.args.join(" ")+"\n";
+ return{source,audit,name,module,parent:par,expanded_parent:aud,result,expanded_result:expanded,extra};
+}

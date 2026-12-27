@@ -1,0 +1,85 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_UNCOMPILED_PARTIAL.
+This source records the proposed normalized-center component only.
+The eight-edge forward conclusion and actual24 consumer are not claimed here.
+-/
+namespace P196.Direct196Nongrowth.OlderThirdWidthEighteenForwardCenter
+open DecimalDigits FoldedDecimal DecimalZeroGap
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem normalized_center_scalar (z beta : Nat)
+    (hz : z ≤ 18) (hb : beta ≤ 1) :
+    (z + beta) % 10 +
+        (6 + 9 * beta + (z + (z + beta) / 10) / 10) % 10 =
+      6 + (z + (z + beta) / 10) % 10 ∧
+    ((z + (z + beta) / 10) % 10 = 3 → z = 3 ∨ z = 12) := by
+  have hBeta : beta = 0 ∨ beta = 1 := by omega
+  rcases hBeta with rfl | rfl
+  · by_cases hSmall : z ≤ 9
+    · have hFirst : (z + 0) / 10 = 0 := by omega
+      have hSecond : (z + (z + 0) / 10) / 10 = 0 := by omega
+      omega
+    · have hFirst : (z + 0) / 10 = 1 := by omega
+      have hSecond : (z + (z + 0) / 10) / 10 = 1 := by omega
+      omega
+  · have hCases : z ≤ 8 ∨ z = 9 ∨ 10 ≤ z := by omega
+    rcases hCases with hSmall | rfl | hLarge
+    · have hFirst : (z + 1) / 10 = 0 := by omega
+      have hSecond : (z + (z + 1) / 10) / 10 = 0 := by omega
+      omega
+    · decide
+    · have hFirst : (z + 1) / 10 = 1 := by omega
+      have hSecond : (z + (z + 1) / 10) / 10 = 1 := by omega
+      omega
+
+theorem physical_normalized_fourteen_center
+    (m : Nat → Nat) (hm : Admissible 14 m)
+    (hOuter : m 0 = 10) (hFive : m 5 = 6 ∨ m 5 = 15) :
+    let x := (m 6 + (m 6 + carry m 6) / 10) % 10
+    x ≤ 9 ∧ nextColumns m 14 6 = 6 + x ∧
+      nextColumns m 14 7 = 2 * x ∧
+      (x = 3 → m 6 = 3 ∨ m 6 = 12) := by
+  have hm6 : m 6 ≤ 18 := hm.2.2.1 6 (by decide)
+  have hc5 : carry m 5 ≤ 1 :=
+    carry_bounded m 14 hm.2.2.1 5 (by decide)
+  have hc6 : carry m 6 ≤ 1 :=
+    carry_bounded m 14 hm.2.2.1 6 (by decide)
+  have hC6 : carry m 6 = (m 5 + carry m 5) / 10 := rfl
+  have hFiveBalance : m 5 = 6 + 9 * carry m 6 := by
+    rcases hFive with hSix | hFifteen <;> omega
+  have hSym6 := hm.2.2.2.1 6 (by decide)
+  have hSym5 := hm.2.2.2.1 5 (by decide)
+  change m 6 = m 7 at hSym6
+  change m 5 = m 8 at hSym5
+  have hC7 : carry m 7 = (m 6 + carry m 6) / 10 := rfl
+  have hC8 : carry m 8 =
+      (m 6 + (m 6 + carry m 6) / 10) / 10 := by
+    change (m 7 + carry m 7) / 10 = _
+    rw [← hSym6, hC7]
+  have hGrow : carry m 14 = 1 :=
+    OverflowNormalizationNine.outer_large_overflow m 14 hm (by omega)
+  have hSix := FoldedDecimal.folded_emission_overflow m 14 6
+    (by decide) hGrow
+  change nextColumns m 14 6 =
+    (m 6 + carry m 6) % 10 + extended m 14 8 at hSix
+  have hExt8 : extended m 14 8 = (m 5 + carry m 8) % 10 := by
+    simp only [extended, show (8 : Nat) < 14 from by decide, ite_true, output,
+      ← hSym5]
+  rw [hExt8, hFiveBalance, hC8] at hSix
+  have hSeven := FoldedDecimal.even_center_overflow m 7 hGrow
+  change nextColumns m 14 7 = 2 * extended m 14 7 at hSeven
+  have hExt7 : extended m 14 7 =
+      (m 6 + (m 6 + carry m 6) / 10) % 10 := by
+    simp only [extended, show (7 : Nat) < 14 from by decide, ite_true, output,
+      ← hSym6, hC7]
+  rw [hExt7] at hSeven
+  have hScalar := normalized_center_scalar (m 6) (carry m 6) hm6 hc6
+  exact ⟨by omega, hSix.trans hScalar.1, hSeven, hScalar.2⟩
+
+#print axioms physical_normalized_fourteen_center
+end P196.Direct196Nongrowth.OlderThirdWidthEighteenForwardCenter

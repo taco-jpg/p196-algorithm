@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
+const d=process.argv[2]||".";
+const i=JSON.parse(fs.readFileSync(path.join(d,"AUTHOR_INPUTS.json"),"utf8"));
+const c=fs.readFileSync(path.join(d,"AUTHOR_CHECKER.js"),"utf8");
+const r=new Function(c)()(i);
+if(JSON.stringify(r,null,2)+"\n"!==fs.readFileSync(path.join(d,"AUTHOR_REPORT.json"),"utf8"))throw Error("Whole report mismatch");
+const p=new Function(i.parser+";return {compact,declaration,firstConj};")();
+const b=new Function(i.builder+";return buildNGFourteen;")()(p,i.build_inputs);
+if(b.source!==fs.readFileSync(path.join(d,"ActualElevenOlderThirdWidthFourteenCenter.lean.txt"),"utf8"))throw Error("Whole source mismatch");
+if(b.audit!==fs.readFileSync(path.join(d,"ImportedAudit.lean.txt"),"utf8"))throw Error("Whole audit mismatch");
+console.log(JSON.stringify({status:r.status,passed:r.passed,findings:r.findings.length,native:0}));
