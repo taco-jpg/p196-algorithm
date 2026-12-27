@@ -1,0 +1,471 @@
+import P196.Foundations.LychrelDigitSums
+
+/-! Exact zero-departure current-prefix transport through three nongrowing
+steps. No actual196 occurrence, uniform smallness, selected exit or
+contradiction is asserted. Source only, native verification pending. -/
+namespace P196.Direct196Nongrowth.CurrentSixZeroDepartureThirdPrefix
+open DecimalDigits FoldedDecimal DecimalZeroGap
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem ng_emission (q : Nat → Nat) (L i : Nat)
+    (hng : carry q L = 0) :
+    nextColumns q L i = output q i + backOutput q L i := by
+  simp only [nextColumns, hng, if_true, columnSum, reflected, backOutput]
+
+private theorem ng_relation (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hng : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i+1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i+1) := by
+  have ef := column_equation q i
+  have eb := back_column_equation q L i ha.2.2.2.1 hi
+  have ee := ng_emission q L i hng
+  omega
+
+private theorem low_bounds (q : Nat → Nat) (i : Nat) :
+    10 * carry q (i+1) ≤ q i + carry q i ∧
+    q i + carry q i ≤ 10 * carry q (i+1) + 9 := by
+  have he := column_equation q i
+  have ho := output_bounded q i
+  omega
+
+private theorem back_bounds (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    10 * backCarry q L i ≤ q i + backCarry q L (i+1) ∧
+    q i + backCarry q L (i+1) ≤ 10 * backCarry q L i + 9 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have ho := output_bounded q (L-1-i)
+  change backOutput q L i ≤ 9 at ho
+  omega
+
+private theorem low_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i ≤ L) : carry q i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 i hi
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 (L-i) (Nat.sub_le _ _)
+
+private theorem small_column_carries
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hi : i < L) (hSmall : q i ≤ 8) :
+    carry q (i+1)=0 ∧ backCarry q L i=0 := by
+  have hLow := low_bounds q i
+  have hBack := back_bounds q L i hq hi
+  have hLowBit := low_bit q L i hq (Nat.le_of_lt hi)
+  have hBackBit := back_bit q L (i+1) hq
+  constructor <;> omega
+
+private theorem large_column_carries
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hi : i < L) (hLarge : 10 ≤ q i) :
+    carry q (i+1)=1 ∧ backCarry q L i=1 := by
+  have hLow := low_bounds q i
+  have hBack := back_bounds q L i hq hi
+  have hLowBit := low_bit q L i hq (Nat.le_of_lt hi)
+  have hBackBit := back_bit q L (i+1) hq
+  have hBound : q i ≤ 18 := hq.2.2.1 i hi
+  constructor <;> omega
+
+private theorem first_nongrowing_prefix
+    (d : Nat → Nat) (L : Nat) (hd : Admissible L d) (hL : 8 ≤ L)
+    (hp : [d 0,d 1,d 2,d 3,d 4,d 5,d 6,d 7] = [1,7,15,11,6,14,9,1]) :
+    let u := nextColumns d L
+    carry d L = 0 ∧ Admissible L u ∧
+    [u 0,u 1,u 2,u 3,u 4,u 5,u 6] = [2,15,11,3,14,8,9] ∧
+    u 7 = 3 + backCarry d L 8 ∧ 3 ≤ u 7 ∧ u 7 ≤ 4 := by
+  let u := nextColumns d L
+  rcases List.cons.inj hp with ⟨hd0, hp⟩
+  rcases List.cons.inj hp with ⟨hd1, hp⟩
+  rcases List.cons.inj hp with ⟨hd2, hp⟩
+  rcases List.cons.inj hp with ⟨hd3, hp⟩
+  rcases List.cons.inj hp with ⟨hd4, hp⟩
+  rcases List.cons.inj hp with ⟨hd5, hp⟩
+  rcases List.cons.inj hp with ⟨hd6, hp⟩
+  have hd7 := (List.cons.inj hp).1
+  have hdng : carry d L = 0 :=
+    NormalizationBridge.outer_small_no_overflow d L hd (by omega)
+  have hdl0 : carry d 0 = 0 := rfl
+  have hcd0 := small_column_carries d L 0 hd (by omega) (by omega)
+  change carry d 1 = 0 ∧ backCarry d L 0 = 0 at hcd0
+  rcases hcd0 with ⟨hdl1, hdb0⟩
+  have hcd1 := small_column_carries d L 1 hd (by omega) (by omega)
+  change carry d 2 = 0 ∧ backCarry d L 1 = 0 at hcd1
+  rcases hcd1 with ⟨hdl2, hdb1⟩
+  have hcd4 := small_column_carries d L 4 hd (by omega) (by omega)
+  change carry d 5 = 0 ∧ backCarry d L 4 = 0 at hcd4
+  rcases hcd4 with ⟨hdl5, hdb4⟩
+  have hcd7 := small_column_carries d L 7 hd (by omega) (by omega)
+  change carry d 8 = 0 ∧ backCarry d L 7 = 0 at hcd7
+  rcases hcd7 with ⟨hdl8, hdb7⟩
+  have hcd2 := large_column_carries d L 2 hd (by omega) (by omega)
+  change carry d 3 = 1 ∧ backCarry d L 2 = 1 at hcd2
+  rcases hcd2 with ⟨hdl3, hdb2⟩
+  have hcd3 := large_column_carries d L 3 hd (by omega) (by omega)
+  change carry d 4 = 1 ∧ backCarry d L 3 = 1 at hcd3
+  rcases hcd3 with ⟨hdl4, hdb3⟩
+  have hcd5 := large_column_carries d L 5 hd (by omega) (by omega)
+  change carry d 6 = 1 ∧ backCarry d L 5 = 1 at hcd5
+  rcases hcd5 with ⟨hdl6, hdb5⟩
+  have hdl7 : carry d 7 = 1 := by
+    have h := low_bounds d 6
+    change 10 * carry d 7 ≤ d 6 + carry d 6 ∧
+      d 6 + carry d 6 ≤ 10 * carry d 7 + 9 at h
+    rw [hd6,hdl6] at h
+    omega
+  have hdb6 : backCarry d L 6 = 0 := by
+    have h := back_bounds d L 6 hd (by omega)
+    change 10 * backCarry d L 6 ≤ d 6 + backCarry d L 7 ∧
+      d 6 + backCarry d L 7 ≤ 10 * backCarry d L 6 + 9 at h
+    rw [hd6,hdb7] at h
+    omega
+  have hu0 : u 0 = 2 := by
+    have he := ng_relation d L 0 hd (by omega) hdng
+    change u 0 + 10 * (carry d 1 + backCarry d L 0) =
+      2 * d 0 + carry d 0 + backCarry d L 1 at he
+    rw [hd0,hdl1,hdb0,hdl0,hdb1] at he
+    omega
+  have hu1 : u 1 = 15 := by
+    have he := ng_relation d L 1 hd (by omega) hdng
+    change u 1 + 10 * (carry d 2 + backCarry d L 1) =
+      2 * d 1 + carry d 1 + backCarry d L 2 at he
+    rw [hd1,hdl2,hdb1,hdl1,hdb2] at he
+    omega
+  have hu2 : u 2 = 11 := by
+    have he := ng_relation d L 2 hd (by omega) hdng
+    change u 2 + 10 * (carry d 3 + backCarry d L 2) =
+      2 * d 2 + carry d 2 + backCarry d L 3 at he
+    rw [hd2,hdl3,hdb2,hdl2,hdb3] at he
+    omega
+  have hu3 : u 3 = 3 := by
+    have he := ng_relation d L 3 hd (by omega) hdng
+    change u 3 + 10 * (carry d 4 + backCarry d L 3) =
+      2 * d 3 + carry d 3 + backCarry d L 4 at he
+    rw [hd3,hdl4,hdb3,hdl3,hdb4] at he
+    omega
+  have hu4 : u 4 = 14 := by
+    have he := ng_relation d L 4 hd (by omega) hdng
+    change u 4 + 10 * (carry d 5 + backCarry d L 4) =
+      2 * d 4 + carry d 4 + backCarry d L 5 at he
+    rw [hd4,hdl5,hdb4,hdl4,hdb5] at he
+    omega
+  have hu5 : u 5 = 8 := by
+    have he := ng_relation d L 5 hd (by omega) hdng
+    change u 5 + 10 * (carry d 6 + backCarry d L 5) =
+      2 * d 5 + carry d 5 + backCarry d L 6 at he
+    rw [hd5,hdl6,hdb5,hdl5,hdb6] at he
+    omega
+  have hu6 : u 6 = 9 := by
+    have he := ng_relation d L 6 hd (by omega) hdng
+    change u 6 + 10 * (carry d 7 + backCarry d L 6) =
+      2 * d 6 + carry d 6 + backCarry d L 7 at he
+    rw [hd6,hdl7,hdb6,hdl6,hdb7] at he
+    omega
+  have hu7 : u 7 = 3 + backCarry d L 8 := by
+    have he := ng_relation d L 7 hd (by omega) hdng
+    change u 7 + 10 * (carry d 8 + backCarry d L 7) =
+      2 * d 7 + carry d 7 + backCarry d L 8 at he
+    rw [hd7,hdl8,hdb7,hdl7] at he
+    omega
+  have hwd : nextWidth d L = L := by
+    unfold nextWidth
+    exact if_pos hdng
+  have hu : Admissible L u := by
+    have h := NormalizationBridge.admissible_next d L hd
+    rw [hwd] at h
+    exact h
+  have hb8 := back_bit d L 8 hd
+  exact ⟨hdng,hu,by rw [hu0,hu1,hu2,hu3,hu4,hu5,hu6],hu7,by omega,by omega⟩
+
+private theorem second_nongrowing_prefix
+    (u : Nat → Nat) (L : Nat) (hu : Admissible L u) (hL : 8 ≤ L)
+    (hp : [u 0,u 1,u 2,u 3,u 4,u 5,u 6] = [2,15,11,3,14,8,9]) (hSmall : u 7 ≤ 8) :
+    let r := nextColumns u L
+    carry u L = 0 ∧ Admissible L r ∧
+    [r 0,r 1,r 2,r 3,r 4,r 5,r 6] = [5,11,3,8,8,17,18] := by
+  let r := nextColumns u L
+  rcases List.cons.inj hp with ⟨hu0, hp⟩
+  rcases List.cons.inj hp with ⟨hu1, hp⟩
+  rcases List.cons.inj hp with ⟨hu2, hp⟩
+  rcases List.cons.inj hp with ⟨hu3, hp⟩
+  rcases List.cons.inj hp with ⟨hu4, hp⟩
+  rcases List.cons.inj hp with ⟨hu5, hp⟩
+  have hu6 := (List.cons.inj hp).1
+  have hung : carry u L = 0 :=
+    NormalizationBridge.outer_small_no_overflow u L hu (by omega)
+  have hul0 : carry u 0 = 0 := rfl
+  have hcu0 := small_column_carries u L 0 hu (by omega) (by omega)
+  change carry u 1 = 0 ∧ backCarry u L 0 = 0 at hcu0
+  rcases hcu0 with ⟨hul1, hub0⟩
+  have hcu3 := small_column_carries u L 3 hu (by omega) (by omega)
+  change carry u 4 = 0 ∧ backCarry u L 3 = 0 at hcu3
+  rcases hcu3 with ⟨hul4, hub3⟩
+  have hcu5 := small_column_carries u L 5 hu (by omega) (by omega)
+  change carry u 6 = 0 ∧ backCarry u L 5 = 0 at hcu5
+  rcases hcu5 with ⟨hul6, hub5⟩
+  have hcu7 := small_column_carries u L 7 hu (by omega) (by omega)
+  change carry u 8 = 0 ∧ backCarry u L 7 = 0 at hcu7
+  rcases hcu7 with ⟨hul8, hub7⟩
+  have hcu1 := large_column_carries u L 1 hu (by omega) (by omega)
+  change carry u 2 = 1 ∧ backCarry u L 1 = 1 at hcu1
+  rcases hcu1 with ⟨hul2, hub1⟩
+  have hcu2 := large_column_carries u L 2 hu (by omega) (by omega)
+  change carry u 3 = 1 ∧ backCarry u L 2 = 1 at hcu2
+  rcases hcu2 with ⟨hul3, hub2⟩
+  have hcu4 := large_column_carries u L 4 hu (by omega) (by omega)
+  change carry u 5 = 1 ∧ backCarry u L 4 = 1 at hcu4
+  rcases hcu4 with ⟨hul5, hub4⟩
+  have hul7 : carry u 7 = 0 := by
+    have h := low_bounds u 6
+    change 10 * carry u 7 ≤ u 6 + carry u 6 ∧
+      u 6 + carry u 6 ≤ 10 * carry u 7 + 9 at h
+    rw [hu6,hul6] at h
+    omega
+  have hub6 : backCarry u L 6 = 0 := by
+    have h := back_bounds u L 6 hu (by omega)
+    change 10 * backCarry u L 6 ≤ u 6 + backCarry u L 7 ∧
+      u 6 + backCarry u L 7 ≤ 10 * backCarry u L 6 + 9 at h
+    rw [hu6,hub7] at h
+    omega
+  have hr0 : r 0 = 5 := by
+    have he := ng_relation u L 0 hu (by omega) hung
+    change r 0 + 10 * (carry u 1 + backCarry u L 0) =
+      2 * u 0 + carry u 0 + backCarry u L 1 at he
+    rw [hu0,hul1,hub0,hul0,hub1] at he
+    omega
+  have hr1 : r 1 = 11 := by
+    have he := ng_relation u L 1 hu (by omega) hung
+    change r 1 + 10 * (carry u 2 + backCarry u L 1) =
+      2 * u 1 + carry u 1 + backCarry u L 2 at he
+    rw [hu1,hul2,hub1,hul1,hub2] at he
+    omega
+  have hr2 : r 2 = 3 := by
+    have he := ng_relation u L 2 hu (by omega) hung
+    change r 2 + 10 * (carry u 3 + backCarry u L 2) =
+      2 * u 2 + carry u 2 + backCarry u L 3 at he
+    rw [hu2,hul3,hub2,hul2,hub3] at he
+    omega
+  have hr3 : r 3 = 8 := by
+    have he := ng_relation u L 3 hu (by omega) hung
+    change r 3 + 10 * (carry u 4 + backCarry u L 3) =
+      2 * u 3 + carry u 3 + backCarry u L 4 at he
+    rw [hu3,hul4,hub3,hul3,hub4] at he
+    omega
+  have hr4 : r 4 = 8 := by
+    have he := ng_relation u L 4 hu (by omega) hung
+    change r 4 + 10 * (carry u 5 + backCarry u L 4) =
+      2 * u 4 + carry u 4 + backCarry u L 5 at he
+    rw [hu4,hul5,hub4,hul4,hub5] at he
+    omega
+  have hr5 : r 5 = 17 := by
+    have he := ng_relation u L 5 hu (by omega) hung
+    change r 5 + 10 * (carry u 6 + backCarry u L 5) =
+      2 * u 5 + carry u 5 + backCarry u L 6 at he
+    rw [hu5,hul6,hub5,hul5,hub6] at he
+    omega
+  have hr6 : r 6 = 18 := by
+    have he := ng_relation u L 6 hu (by omega) hung
+    change r 6 + 10 * (carry u 7 + backCarry u L 6) =
+      2 * u 6 + carry u 6 + backCarry u L 7 at he
+    rw [hu6,hul7,hub6,hul6,hub7] at he
+    omega
+  have hwu : nextWidth u L = L := by
+    unfold nextWidth
+    exact if_pos hung
+  have hr : Admissible L r := by
+    have h := NormalizationBridge.admissible_next u L hu
+    rw [hwu] at h
+    exact h
+  exact ⟨hung,hr,by rw [hr0,hr1,hr2,hr3,hr4,hr5,hr6]⟩
+
+private theorem third_nongrowing_prefix
+    (r : Nat → Nat) (L : Nat) (hr : Admissible L r) (hL : 8 ≤ L)
+    (hp : [r 0,r 1,r 2,r 3,r 4,r 5,r 6] = [5,11,3,8,8,17,18]) :
+    let q := nextColumns r L
+    carry r L = 0 ∧ Admissible L q ∧ carry q L = 1 ∧
+    [q 0,q 1,q 2,q 3,q 4,q 5] = [11,2,7,16,17,15] := by
+  let q := nextColumns r L
+  rcases List.cons.inj hp with ⟨hr0, hp⟩
+  rcases List.cons.inj hp with ⟨hr1, hp⟩
+  rcases List.cons.inj hp with ⟨hr2, hp⟩
+  rcases List.cons.inj hp with ⟨hr3, hp⟩
+  rcases List.cons.inj hp with ⟨hr4, hp⟩
+  rcases List.cons.inj hp with ⟨hr5, hp⟩
+  have hr6 := (List.cons.inj hp).1
+  have hrng : carry r L = 0 :=
+    NormalizationBridge.outer_small_no_overflow r L hr (by omega)
+  have hrl0 : carry r 0 = 0 := rfl
+  have hcr0 := small_column_carries r L 0 hr (by omega) (by omega)
+  change carry r 1 = 0 ∧ backCarry r L 0 = 0 at hcr0
+  rcases hcr0 with ⟨hrl1, hrb0⟩
+  have hcr2 := small_column_carries r L 2 hr (by omega) (by omega)
+  change carry r 3 = 0 ∧ backCarry r L 2 = 0 at hcr2
+  rcases hcr2 with ⟨hrl3, hrb2⟩
+  have hcr3 := small_column_carries r L 3 hr (by omega) (by omega)
+  change carry r 4 = 0 ∧ backCarry r L 3 = 0 at hcr3
+  rcases hcr3 with ⟨hrl4, hrb3⟩
+  have hcr4 := small_column_carries r L 4 hr (by omega) (by omega)
+  change carry r 5 = 0 ∧ backCarry r L 4 = 0 at hcr4
+  rcases hcr4 with ⟨hrl5, hrb4⟩
+  have hcr1 := large_column_carries r L 1 hr (by omega) (by omega)
+  change carry r 2 = 1 ∧ backCarry r L 1 = 1 at hcr1
+  rcases hcr1 with ⟨hrl2, hrb1⟩
+  have hcr5 := large_column_carries r L 5 hr (by omega) (by omega)
+  change carry r 6 = 1 ∧ backCarry r L 5 = 1 at hcr5
+  rcases hcr5 with ⟨hrl6, hrb5⟩
+  have hcr6 := large_column_carries r L 6 hr (by omega) (by omega)
+  change carry r 7 = 1 ∧ backCarry r L 6 = 1 at hcr6
+  rcases hcr6 with ⟨hrl7, hrb6⟩
+  have hq0 : q 0 = 11 := by
+    have he := ng_relation r L 0 hr (by omega) hrng
+    change q 0 + 10 * (carry r 1 + backCarry r L 0) =
+      2 * r 0 + carry r 0 + backCarry r L 1 at he
+    rw [hr0,hrl1,hrb0,hrl0,hrb1] at he
+    omega
+  have hq1 : q 1 = 2 := by
+    have he := ng_relation r L 1 hr (by omega) hrng
+    change q 1 + 10 * (carry r 2 + backCarry r L 1) =
+      2 * r 1 + carry r 1 + backCarry r L 2 at he
+    rw [hr1,hrl2,hrb1,hrl1,hrb2] at he
+    omega
+  have hq2 : q 2 = 7 := by
+    have he := ng_relation r L 2 hr (by omega) hrng
+    change q 2 + 10 * (carry r 3 + backCarry r L 2) =
+      2 * r 2 + carry r 2 + backCarry r L 3 at he
+    rw [hr2,hrl3,hrb2,hrl2,hrb3] at he
+    omega
+  have hq3 : q 3 = 16 := by
+    have he := ng_relation r L 3 hr (by omega) hrng
+    change q 3 + 10 * (carry r 4 + backCarry r L 3) =
+      2 * r 3 + carry r 3 + backCarry r L 4 at he
+    rw [hr3,hrl4,hrb3,hrl3,hrb4] at he
+    omega
+  have hq4 : q 4 = 17 := by
+    have he := ng_relation r L 4 hr (by omega) hrng
+    change q 4 + 10 * (carry r 5 + backCarry r L 4) =
+      2 * r 4 + carry r 4 + backCarry r L 5 at he
+    rw [hr4,hrl5,hrb4,hrl4,hrb5] at he
+    omega
+  have hq5 : q 5 = 15 := by
+    have he := ng_relation r L 5 hr (by omega) hrng
+    change q 5 + 10 * (carry r 6 + backCarry r L 5) =
+      2 * r 5 + carry r 5 + backCarry r L 6 at he
+    rw [hr5,hrl6,hrb5,hrl5,hrb6] at he
+    omega
+  have hwr : nextWidth r L = L := by
+    unfold nextWidth
+    exact if_pos hrng
+  have hq : Admissible L q := by
+    have h := NormalizationBridge.admissible_next r L hr
+    rw [hwr] at h
+    exact h
+  have hqg : carry q L = 1 :=
+    OverflowNormalizationNine.outer_large_overflow q L hq (by omega)
+  exact ⟨hrng,hq,hqg,by rw [hq0,hq1,hq2,hq3,hq4,hq5]⟩
+
+theorem physical_current_eight_third_prefix
+    (d : Nat → Nat) (L : Nat)
+    (hd : Admissible L d) (hL : 8 ≤ L)
+    (hPrefix : [d 0,d 1,d 2,d 3,d 4,d 5,d 6,d 7] = [1,7,15,11,6,14,9,1]) :
+    let u := nextColumns d L
+    let r := nextColumns u L
+    let q := nextColumns r L
+    carry d L = 0 ∧ Admissible L u ∧ carry u L = 0 ∧
+    Admissible L r ∧ carry r L = 0 ∧ Admissible L q ∧ carry q L = 1 ∧
+    [u 0,u 1,u 2,u 3,u 4,u 5,u 6] = [2,15,11,3,14,8,9] ∧
+    u 7 = 3 + backCarry d L 8 ∧ 3 ≤ u 7 ∧ u 7 ≤ 4 ∧
+    [r 0,r 1,r 2,r 3,r 4,r 5,r 6] = [5,11,3,8,8,17,18] ∧
+    [q 0,q 1,q 2,q 3,q 4,q 5] = [11,2,7,16,17,15] := by
+  let u := nextColumns d L
+  let r := nextColumns u L
+  obtain ⟨hdng,hu,hU,hU7,hUlo,hUhi⟩ := first_nongrowing_prefix d L hd hL hPrefix
+  obtain ⟨hung,hr,hR⟩ := second_nongrowing_prefix u L hu hL hU (by omega)
+  obtain ⟨hrng,hq,hqg,hQ⟩ := third_nongrowing_prefix r L hr hL hR
+  exact ⟨hdng,hu,hung,hr,hrng,hq,hqg,hU,hU7,hUlo,hUhi,hR,hQ⟩
+
+theorem actual196_current_eight_third_prefix
+    (t : Nat) (d : Nat → Nat) (L : Nat)
+    (hd : Canonical (Lychrel196.orbit 196 t) d L) (hL : 8 ≤ L)
+    (hPrefix : [columnSum d L 0,columnSum d L 1,columnSum d L 2,columnSum d L 3,
+      columnSum d L 4,columnSum d L 5,columnSum d L 6,columnSum d L 7] =
+      [1,7,15,11,6,14,9,1]) :
+    let D := columnSum d L
+    let U := nextColumns D L
+    let R := nextColumns U L
+    let Q := nextColumns R L
+    ∃ u r q,
+      Canonical (Lychrel196.orbit 196 (t+1)) u L ∧
+      Canonical (Lychrel196.orbit 196 (t+2)) r L ∧
+      Canonical (Lychrel196.orbit 196 (t+3)) q L ∧
+      carry D L = 0 ∧ carry (columnSum u L) L = 0 ∧
+      carry (columnSum r L) L = 0 ∧ carry (columnSum q L) L = 1 ∧
+      [columnSum u L 0,columnSum u L 1,columnSum u L 2,columnSum u L 3,
+        columnSum u L 4,columnSum u L 5,columnSum u L 6] = [2,15,11,3,14,8,9] ∧
+      [columnSum r L 0,columnSum r L 1,columnSum r L 2,columnSum r L 3,
+        columnSum r L 4,columnSum r L 5,columnSum r L 6] = [5,11,3,8,8,17,18] ∧
+      [columnSum q L 0,columnSum q L 1,columnSum q L 2,columnSum q L 3,
+        columnSum q L 4,columnSum q L 5] = [11,2,7,16,17,15] ∧
+      (∀ i, i < L → columnSum u L i = U i) ∧
+      (∀ i, i < L → columnSum r L i = R i) ∧
+      (∀ i, i < L → columnSum q L i = Q i) := by
+  let D := columnSum d L
+  let U := nextColumns D L
+  let R := nextColumns U L
+  let Q := nextColumns R L
+  have hD : Admissible L D :=
+    NormalizationBridge.canonical_admissible (Lychrel196.orbit 196 t) d L hd
+  obtain ⟨hdng,_hu,hung,_hr,hrng,_hq,hqg,hUP,_hU7,_hUlo,_hUhi,hRP,hQP⟩ :=
+    physical_current_eight_third_prefix D L hD hL hPrefix
+  have hwD : nextWidth D L = L := by
+    unfold nextWidth
+    exact if_pos hdng
+  have hwU : nextWidth U L = L := by
+    unfold nextWidth
+    exact if_pos hung
+  have hwR : nextWidth R L = L := by
+    unfold nextWidth
+    exact if_pos hrng
+  obtain ⟨u,hu,hUrep⟩ := representation_next
+    (Lychrel196.orbit 196 t) d D L hd (fun _ _ => rfl)
+  rw [hwD] at hu hUrep
+  change Canonical (Lychrel196.orbit 196 (t+1)) u L at hu
+  obtain ⟨r,hr,hRrep⟩ := representation_next
+    (Lychrel196.orbit 196 (t+1)) u U L hu hUrep
+  rw [hwU] at hr hRrep
+  change Canonical (Lychrel196.orbit 196 (t+2)) r L at hr
+  obtain ⟨q,hq,hQrep⟩ := representation_next
+    (Lychrel196.orbit 196 (t+2)) r R L hr hRrep
+  rw [hwR] at hq hQrep
+  change Canonical (Lychrel196.orbit 196 (t+3)) q L at hq
+  have huCarry : carry (columnSum u L) L = 0 :=
+    (carry_congr_upto (columnSum u L) U L hUrep L (Nat.le_refl L)).trans hung
+  have hrCarry : carry (columnSum r L) L = 0 :=
+    (carry_congr_upto (columnSum r L) R L hRrep L (Nat.le_refl L)).trans hrng
+  have hqCarry : carry (columnSum q L) L = 1 :=
+    (carry_congr_upto (columnSum q L) Q L hQrep L (Nat.le_refl L)).trans hqg
+  have huPrefix :
+      [columnSum u L 0,columnSum u L 1,columnSum u L 2,columnSum u L 3,
+        columnSum u L 4,columnSum u L 5,columnSum u L 6] = [2,15,11,3,14,8,9] := by
+    rw [hUrep 0 (by omega),hUrep 1 (by omega),hUrep 2 (by omega),
+      hUrep 3 (by omega),hUrep 4 (by omega),hUrep 5 (by omega),hUrep 6 (by omega)]
+    exact hUP
+  have hrPrefix :
+      [columnSum r L 0,columnSum r L 1,columnSum r L 2,columnSum r L 3,
+        columnSum r L 4,columnSum r L 5,columnSum r L 6] = [5,11,3,8,8,17,18] := by
+    rw [hRrep 0 (by omega),hRrep 1 (by omega),hRrep 2 (by omega),
+      hRrep 3 (by omega),hRrep 4 (by omega),hRrep 5 (by omega),hRrep 6 (by omega)]
+    exact hRP
+  have hqPrefix :
+      [columnSum q L 0,columnSum q L 1,columnSum q L 2,columnSum q L 3,
+        columnSum q L 4,columnSum q L 5] = [11,2,7,16,17,15] := by
+    rw [hQrep 0 (by omega),hQrep 1 (by omega),hQrep 2 (by omega),
+      hQrep 3 (by omega),hQrep 4 (by omega),hQrep 5 (by omega)]
+    exact hQP
+  exact ⟨u,r,q,hu,hr,hq,hdng,huCarry,hrCarry,hqCarry,
+    huPrefix,hrPrefix,hqPrefix,hUrep,hRrep,hQrep⟩
+
+#print axioms physical_current_eight_third_prefix
+#print axioms actual196_current_eight_third_prefix
+end P196.Direct196Nongrowth.CurrentSixZeroDepartureThirdPrefix
