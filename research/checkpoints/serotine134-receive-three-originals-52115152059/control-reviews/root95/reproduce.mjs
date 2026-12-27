@@ -1,0 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(root,n),"utf8");
+const makeHash=new Function(read("hash_factory.js")+";return makeHash;")();
+const H=makeHash(read("streaming_digests.js"),read("hash_text.js"));
+const verify=new Function(read("review_receiver.js")+";return reviewReceiver;")();
+const actual=verify(JSON.parse(read("REVIEW_INPUT.json")),H);
+const expected=JSON.parse(read("SOURCE_REVIEW_RESULT.json"));
+if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error("Saved source-review mismatch");
+console.log(JSON.stringify({checks_passed:actual.checks_passed,checks_failed:actual.checks_failed,native:false}));
+if(actual.checks_failed)process.exitCode=1;
