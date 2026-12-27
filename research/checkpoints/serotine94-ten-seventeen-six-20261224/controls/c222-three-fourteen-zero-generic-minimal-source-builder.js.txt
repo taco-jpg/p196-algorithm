@@ -1,0 +1,63 @@
+function prepareThreeFourteenZeroGeneric(I,U) {
+ const C=JSON.parse(I.contract.raw),R=JSON.parse(I.originalBasis.raw),P=JSON.parse(I.sourcePeer.raw);
+ const target="P196.Direct196Nongrowth.ThreeFourteenZeroIncomingObstruction";
+ const rows=new Map(C.complete_source_context.map(r=>[r.module,r])),order=[],visiting=new Set(),seen=new Set();
+ function visit(m){if(seen.has(m))return;if(visiting.has(m))throw Error("Cycle");visiting.add(m);const r=rows.get(m);if(!r)throw Error("Missing module "+m);for(const d of r.direct_imports)if(rows.has(d))visit(d);visiting.delete(m);seen.add(m);order.push(m);}
+ visit(target);
+ const context=order.map(m=>rows.get(m)),m=C.modules.find(r=>r.module===target);
+ const edges=context.flatMap(r=>r.direct_imports.filter(d=>seen.has(d)).map(d=>({from:r.module,to:d})));
+ const external=context.flatMap(r=>r.direct_imports.filter(d=>!seen.has(d)).map(d=>({from:r.module,to:d})));
+ const originals=context.filter(r=>r.module!==target).map(r=>{const d=R.modules.find(x=>x.module===r.module);if(!d)throw Error("Missing original "+r.module);return d;});
+ const archiveIds=new Set(originals.flatMap(d=>[d.source,d.object,d.trace].filter(Boolean).map(x=>x.archive_id??x.archive).filter(Boolean)));
+ const archives=R.archives.filter(r=>archiveIds.has(r.id)),reports=R.reports.filter(r=>originals.some(d=>d.report_id===r.id)),rawIntakes=R.raw_intakes.filter(r=>originals.some(d=>d.raw_provenance?.intake_id===r.id));
+ const bindings=originals.map(d=>{const r=rows.get(d.module);return {module:d.module,acceptance_kind:d.acceptance_kind,ordinary_source:r.pin,original_source:d.source,original_object:d.object,source_bytes_match:r.pin.bytes===d.source.bytes&&r.pin.sha256===d.source.sha256,complete_descriptor_preserved:U.eq(d,R.modules.find(x=>x.module===d.module))};});
+ const checks=[],add=(name,pass,detail={})=>checks.push({name,pass:!!pass,detail});
+ const samePin=(a,b)=>(a.blob??a.blob_sha)===(b.blob??b.blob_sha)&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.path===b.path;
+ for(const [name,x]of Object.entries(I))add("input_identity_"+name,U.git(x.raw)===(x.pin.blob??x.pin.blob_sha)&&U.bytes(x.raw)===x.pin.bytes&&U.sha256(x.raw)===x.pin.sha256,{pin:x.pin});
+ add("four_module_minimal_dependency_closure",order.length===4&&edges.length===4&&external.length===1&&external[0].to==="Std",{order,edges,external});
+ add("three_exact_originals_no_missing_import",originals.length===3&&bindings.every(x=>x.source_bytes_match&&x.complete_descriptor_preserved));
+ add("all_four_complete_source_identities",context.every(r=>U.git(r.complete_text)===r.pin.blob&&U.bytes(r.complete_text)===r.pin.bytes&&U.sha256(r.complete_text)===r.pin.sha256));
+ add("generic_source_and_audit_exact",m.complete_source===rows.get(target).complete_text&&U.git(m.complete_audit)===m.audit.blob&&U.bytes(m.complete_audit)===m.audit.bytes&&U.sha256(m.complete_audit)===m.audit.sha256);
+ add("two_full7_interfaces",m.public_interfaces.length===2&&m.public_interfaces.every(x=>x.explicit_inputs===7)&&m.public_interfaces.reduce((n,x)=>n+x.explicit_inputs,0)===14);
+ add("genuine_new_source_peer_bound",P.reviewer==="proof_inventory"&&P.all_checks_pass===true&&P.findings.length===0&&samePin(P.subjects.selected_contract,I.contract.pin)&&P.subjects.modules.some(x=>x.module===target&&samePin(x.source,m.source)&&samePin(x.audit,m.audit)));
+ add("accepted_kinds_remain_distinct",originals.map(x=>x.acceptance_kind).join("|")==="LEGACY_ORIGINAL_ACCEPTED|ORIGINAL_CANONICAL_REPORT|RAW_OFFICIAL_CHECKER_RECEIPTS");
+ add("foundation_legacy_tuple_complete",originals[0].original_acceptance?.record_module_entry?.module===originals[0].module&&originals[0].original_acceptance.replay_key===originals[0].original_acceptance.record_module_entry.accepted_kernel_key&&originals[0].new_proof_acceptance===false);
+ add("canonical_report_locator_retained",reports.length===1&&reports[0].id==="original-full"&&originals[1].report_id==="original-full"&&!!originals[1].trace&&!!originals[1].replay_key);
+ add("whole_raw_cohort_locator_retained",rawIntakes.length===1&&rawIntakes[0].id==="branch89"&&originals[2].raw_provenance.kind==="branch89"&&originals[2].raw_provenance.intake_id==="branch89");
+ add("three_archive_metadata_records_exact",archives.length===3&&["gate5","prefix-foundation","branch1279"].every(id=>archives.some(a=>a.id===id))&&archives.every(a=>U.eq(a,R.archives.find(x=>x.id===a.id))));
+ add("no_family_or_temporal_imports",context.every(x=>!/BZero(?:Buffered|Padded|Local)|SaturatedSymmetricPadding|TemporalResidues/.test(x.module)));
+ add("same_226_original_basis_preserved",R.modules.length===226&&R.archives.length===31&&R.raw_intakes.length===20&&R.reports.length===1&&R.original_current_accepted_total===327);
+ add("source_only_no_previous_acceptance_promoted",P.native.compile==="NOT_RUN"&&P.native.acceptance==="NOT_ESTABLISHED"&&m.complete_source.includes("SOURCE_ONLY_NOT_RUN"));
+ if(checks.some(x=>!x.pass))return {error:"AUTHOR_CONSTRUCTION_FAILED",checks};
+ return {
+  schema:"p196-minimal-generic-source-accepted-import-preparation-v1",
+  path:"research/checkpoints/serotine94-ten-seventeen-six-20261224/inventories/c222-three-fourteen-zero-generic-minimal-source-preparation.json",
+  author:"proof_inventory",status:"PREPARATION_ONLY_UNSELECTED",
+  purpose:"An exact small source candidate for a later root-selected compilation batch. It is not a replacement READY, controller, manifest, restoration policy or acceptance record.",
+  input_pins:Object.fromEntries(Object.entries(I).map(([k,x])=>[k,x.pin])),
+  scope:{fresh_modules:1,fresh_public_endpoints:2,fresh_explicit_inputs:14,ordered_full_inputs:[7,7],existing_original_imports:3,additional_original_acceptances:0,project_nodes:4,project_edges:4,external_imports:["Std"],imported_audit_processes:1},
+  proposed_fresh_order:[target],topological_source_order:order,complete_source_context:context,literal_import_graph:{nodes:order,edges,external_edges:external},
+  fresh_source_record:{module:target,source:m.source,audit:m.audit,complete_source:m.complete_source,complete_audit:m.complete_audit,public_interfaces:m.public_interfaces,direct_imports:m.direct_imports,source_review:I.sourcePeer.pin,native:"NOT_RUN"},
+  accepted_original_imports:originals,exact_source_object_bindings:bindings,
+  preserved_restoration_contexts:{
+   archives,reports,raw_intakes:rawIntakes,legacy_original_view:R.legacy_original_view,
+   preservation:"Every selected descriptor and archive/report/intake locator is literal from the complete accepted original basis. Full report and cohort bodies remain bound by their existing complete pins, not filtered into synthetic member-only acceptance records. No archive or object payload was acquired.",
+   original_basis:I.originalBasis.pin
+  },
+  parent_extraction:{
+   complete_parent_contract:I.contract.pin,parent_nodes:C.complete_source_context.length,parent_project_edges:C.literal_import_graph.edges.length,
+   selected_record_indexes:order.map(n=>C.complete_source_context.findIndex(r=>r.module===n)),
+   retained_records_literal:true,omitted_family_records_are_not_deleted:true,all_parent_source_bytes_unchanged:true
+  },
+  historical_basis_precision:{
+   descriptor_status:"Historical c216 descriptor used only as an exact original-source/object provenance basis.",
+   requested_root_order:"The historical requested-root sequence is not selected or copied into a new gate by this preparation. The later sorted-root gate and carry-R2 continuation remain external and unchanged.",
+   basis_originals:226,basis_archives:31,basis_raw_intakes:20,basis_reports:1,basis_admitted_total:327,current_gate_mutation:false
+  },
+  source_and_assembly_independence:{genuine_mathematical_source_peer:I.sourcePeer.pin,preparation_author:"proof_inventory",independent_assembly_review:{status:"PENDING",reviewer:null},construction_checks_are_author_only:true},
+  author_construction_checks:checks,author_check_count:checks.length,all_author_checks_pass:true,
+  pending_before_native_selection:["A distinct review of this source/import assembly.","Root selection of a concrete later cohort and its actual manifest/controller/READY.","Native compilation, replay and audit under the unchanged established limits."],
+  native:{compile:"NOT_RUN",replay:"NOT_RUN",audit:"NOT_RUN",acceptance:"NOT_ESTABLISHED"},
+  actions:{accepted_proof_replay:false,original_endpoint_reads:false,opaque_payload_reads:false,new_source_authorship:false,source_bytes_changed:false,controller_changes:false,ref_changes:false,native:false}
+ };
+}

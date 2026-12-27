@@ -1,0 +1,115 @@
+function reviewActualOldestAncestry(I,U) {
+ const J=k=>JSON.parse(I[k].raw),C=J("contract"),K=J("conservation"),P=J("parent"),H=C.selected_head5_R2_rebase;
+ const checks=[],evidence={};const add=(name,pass,detail={})=>checks.push({name,pass:!!pass,detail});
+ const norm=s=>s.replace(/\s+/g," ").trim();
+ const ident=(s,p)=>typeof s==="string"&&U.git(s)===(p.blob??p.blob_sha??p.git_blob)&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256;
+ const samePin=(a,b)=>(a.blob??a.blob_sha)===(b.blob??b.blob_sha)&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.path===b.path;
+ const imp=s=>[...s.matchAll(/^import\s+(\S+)$/gm)].map(x=>x[1]);
+ for(const [key,x]of Object.entries(I))add("complete_input_identity_"+key,ident(x.raw,x.pin),{pin:x.pin});
+ add("selected_source_audit_embedded_exact",samePin(C.source.pin,I.source.pin)&&samePin(C.audit.pin,I.audit.pin)&&C.source.complete_text===I.source.raw&&C.audit.complete_text===I.audit.raw);
+ add("complete_conservation_argument_exact",U.eq(K,C.complete_construction_conservation)&&samePin(C.construction_conservation,I.conservation.pin)&&C.complete_argument===I.argument.raw&&samePin(C.argument,I.argument.pin));
+ add("logical_parent_and_review_pins",samePin(C.logical_parent.contract,I.parent.pin)&&samePin(C.logical_parent.source,I.parentSource.pin)&&samePin(C.logical_parent.audit,I.parentAudit.pin)&&samePin(C.logical_parent.independent46,I.parentPeer.pin));
+ add("incoming_generic_same_source_and_current_peer",samePin(C.incoming_supplier.source,I.generic.pin)&&samePin(C.incoming_supplier.audit,I.genericAudit.pin)&&J("genericPeer").all_checks_pass===true&&J("genericPeer").subjects.modules.some(x=>samePin(x.source,I.generic.pin)&&samePin(x.audit,I.genericAudit.pin)));
+ const rows=C.complete_source_context,by=new Map(rows.map(r=>[r.module,r])),edges=rows.flatMap(r=>r.direct_imports.filter(d=>by.has(d)).map(d=>({from:r.module,to:d}))),external=rows.flatMap(r=>r.direct_imports.filter(d=>!by.has(d)).map(d=>({from:r.module,to:d})));
+ add("all48_complete_source_identities_and_imports",rows.length===48&&by.size===48&&rows.every(r=>ident(r.complete_text,r.pin)&&U.eq(imp(r.complete_text),r.direct_imports)));
+ add("complete48_node79_edge_literal_graph",edges.length===79&&U.eq(edges,C.literal_import_graph.edges)&&U.eq(rows.map(r=>r.module),C.literal_import_graph.nodes)&&U.eq(external,C.literal_import_graph.external_edges));
+ const order=new Map(rows.map((r,i)=>[r.module,i]));
+ add("dependency_topological_order",edges.every(e=>order.get(e.to)<order.get(e.from)));
+
+
+ const base=JSON.parse(JSON.stringify(P.complete_source_context)),prev=JSON.parse(JSON.stringify(base));
+ let contextOps=true;
+ for(const op of K.context_operations){
+  if(op.op==="replace_record"){contextOps=contextOps&&U.eq(base[op.index],op.before);base[op.index]=op.after;}
+  else if(op.op==="append_record"){contextOps=contextOps&&base.length===op.index;base.push(op.record);}
+  else contextOps=false;
+ }
+ let inverse=JSON.parse(JSON.stringify(rows));
+ for(const op of [...K.context_operations].reverse()){
+  if(op.op==="append_record"){contextOps=contextOps&&U.eq(inverse[op.index],op.record);inverse.splice(op.index,1);}
+  else{contextOps=contextOps&&U.eq(inverse[op.index],op.after);inverse[op.index]=op.before;}
+ }
+ add("three_context_operations_forward_inverse",contextOps&&K.context_operations.length===3&&U.eq(base,rows)&&U.eq(inverse,prev));
+ add("whole_context_serialized_inverse",ident(U.canonical(prev),K.baseline_context_identity)&&ident(U.canonical(rows),K.selected_context_identity));
+ add("45_unchanged_parent_records_and_one_proof_overlay",prev.length===46&&prev.every((r,i)=>i===H.index||U.eq(r,rows[i]))&&H.index===20&&U.eq(prev[20],H.before)&&U.eq(rows[20],H.after));
+ add("historical_rebases_preserved_literal",U.eq(C.preserved_historical_rebases,P.context_rebases)&&U.eq(K.historical_parent_rebases_retained,C.preserved_historical_rebases));
+ const repair=J("head5Repair"),hp=J("head5Peer");
+ const before=H.before.complete_text,after=H.after.complete_text,cb=repair.change.exact_before,ca=repair.change.exact_after;
+ const occurrence=(s,x)=>s.split(x).length-1;
+ add("head5_R2_exact_body_forward_inverse",occurrence(before,cb)===1&&occurrence(after,ca)===1&&before.replace(cb,ca)===after&&after.replace(ca,cb)===before&&samePin(H.repair,I.head5Repair.pin)&&samePin(H.independent20,I.head5Peer.pin));
+ add("head5_R2_audit_imports_public_context_unchanged",U.eq(H.before.audit,H.after.audit)&&U.eq(H.before.direct_imports,H.after.direct_imports)&&H.before.module===H.after.module&&ident(before,H.before.pin)&&ident(after,H.after.pin));
+ add("head5_R2_genuine_reviewer_attribution",hp.reviewer==="verification_route"&&C.review_attribution.head5_R2.includes("VR independent20")&&!C.review_attribution.head5_R2.includes("PI independent20"),{actual_reviewer:hp.reviewer,contract_label:C.review_attribution.head5_R2});
+ let source=I.parentSource.raw,spans=true;
+ for(const op of K.source_operations){spans=spans&&occurrence(source,op.before)===1&&U.sha256(op.before)===op.before_sha256&&U.sha256(op.after)===op.after_sha256;source=source.replace(op.before,op.after);}
+ let sourceBack=I.source.raw;
+ for(const op of [...K.source_operations].reverse()){spans=spans&&occurrence(sourceBack,op.after)===1;sourceBack=sourceBack.replace(op.after,op.before);}
+ add("six_source_span_full_forward_inverse",spans&&K.source_operations.length===6&&source===I.source.raw&&sourceBack===I.parentSource.raw);
+
+
+ let audit=I.parentAudit.raw,aa=true;
+ for(const op of K.audit_operations){aa=aa&&occurrence(audit,op.before)===op.occurrences;if(op.mode==="replace_all")audit=audit.split(op.before).join(op.after);else if(op.mode==="remove_exact_line")audit=audit.replace(op.before,"");else aa=false;}
+ let auditBack=I.audit.raw;
+ for(const op of [...K.audit_operations].reverse()){
+  if(op.mode==="replace_all"){aa=aa&&occurrence(auditBack,op.after)===op.occurrences;auditBack=auditBack.split(op.after).join(op.before);}
+  else {aa=aa&&occurrence(auditBack,op.inverse_before)===1;auditBack=auditBack.replace(op.inverse_before,op.before+op.inverse_before);}
+ }
+ add("four_audit_span_full_forward_inverse",aa&&K.audit_operations.length===4&&audit===I.audit.raw&&auditBack===I.parentAudit.raw);
+ const D=C.complete_parent_and_new_predicates;
+ let pred=D.old;
+ for(const [a,b]of D.renames){if(occurrence(pred,a)!==1)throw Error("Predicate rename occurrence");pred=pred.replace(a,b);}
+ pred+=D.added_suffix;
+ let predBack=D.selected.slice(0,D.selected.length-D.added_suffix.length);
+ for(const [a,b]of [...D.renames].reverse())predBack=predBack.replace(b,a);
+ add("complete_predicate_two_renames_and_additive_inverse",pred===D.selected&&predBack===D.old&&I.parentSource.raw.includes(D.old)&&I.source.raw.includes(D.selected)&&U.eq(D,K.complete_parent_predicate_inverse));
+ const s=I.source.raw,a=I.audit.raw,short="actual196_nine_nine_eleven_oldest_ancestry",qualified="Direct196Nongrowth.NineNineElevenActualOldestAncestry."+short;
+ const sourceType=s.match(new RegExp("^theorem "+short+"([\\s\\S]*?) := by","m"))[1].trim();
+ const auditType=a.match(/^example([\s\S]*?) := by/m)[1].trim();
+ const publicRows=[...s.matchAll(/^theorem\s+(\w+)/gm)].map(x=>x[1]);
+ function binders(t){
+  let z=t.trim(),groups=[],names=[];
+  while(z.startsWith("(")){
+   let depth=0,i=0;for(;i<z.length;i++){if(z[i]==="(")depth++;if(z[i]===")"&&--depth===0)break;}
+   const group=z.slice(0,i+1),inside=group.slice(1,-1);groups.push(group);names.push(...inside.slice(0,inside.indexOf(":")).trim().split(/\s+/));z=z.slice(i+1).trim();
+  }
+  return {groups,names,result:z};
+ }
+ const input=binders(sourceType),parentType=I.parentSource.raw.match(/^theorem actual196_nine_nine_eleven_fourth_nine_history([\s\S]*?) := by/m)[1].trim();
+ add("exact_full6_public_and_audit_type",U.eq(publicRows,[short])&&norm(sourceType)===norm(auditType)&&norm(sourceType)===norm(C.public_interfaces[0].header)&&U.eq(input.names,["k","d","L","hcan","prefixData","fourth"])&&C.public_interfaces[0].explicit_inputs===6,{type:sourceType,inputs:input.names});
+ add("all_original_caller_binders_literal",norm(input.groups.join(" "))===norm(binders(parentType).groups.join(" ")));
+ const auditApp=a.slice(a.indexOf(" := by")+6).split(/^#print/m)[0].trim().replace(/^exact\s+/,"").trim().split(/\s+/);
+ add("full6_ordered_audit_application_and_query",U.eq(auditApp,[qualified,...input.names])&&U.eq([...a.matchAll(/^#print axioms\s+(\S+)$/gm)].map(x=>x[1]),[qualified]));
+ const retained=s.match(/obtain ⟨([\s\S]*?)⟩ := parent\.2/)[1].split(",").map(x=>x.trim());
+ const tuple=s.match(/exact ⟨parent,[\s\S]*?⟩/g).at(-1).slice(7,-1).split(",").map(x=>x.trim());
+ const appended=["e","LE","canE","eClock","ec","haE","noThreeFourteenZero"];
+ add("whole_parent_and_all45_tail_entries_retained",retained.length===45&&tuple[0]==="parent"&&U.eq(tuple.slice(1,46),retained),{retained_tail:retained});
+ add("seven_new_entries_exact_order",tuple.length===53&&U.eq(tuple.slice(46),appended)&&C.scope.retained_parent_constructor_entries===45&&C.scope.added_constructor_entries===7,{whole_constructor_entries:tuple.length,appended});
+ evidence.public_interface={qualified_name:qualified,type:sourceType,ordered_inputs:input.names};
+ evidence.constructor={whole_parent:tuple[0],retained_tail:retained,added_entries:appended,total_entries:tuple.length};
+
+
+ add("six_called_API_headers_match_complete_sources",C.complete_called_public_interfaces.length===6&&C.complete_called_public_interfaces.every(x=>by.has(x.module)&&norm(by.get(x.module).complete_text).includes(norm(x.complete_header))));
+ add("exact_two_imports",U.eq(imp(s),["P196.Direct196Nongrowth.NineNineElevenActualFourthNine","P196.Direct196Nongrowth.ThreeFourteenZeroIncomingObstruction"]));
+ add("one_parent_call_same_six_arguments",occurrence(s,"have parent := actual196_nine_nine_eleven_fourth_nine_history")===1&&s.includes("actual196_nine_nine_eleven_fourth_nine_history\n    k d L hcan prefixData fourth")&&s.includes("ActualOlderFourthNineHistory k d L ∧"));
+ add("one_new_canonical_witness_at_nested_t_minus_four",occurrence(s,":= canonical_exists")===1&&s.includes("obtain ⟨e, LE, canE⟩ := canonical_exists\n    (orbit 196 ((((t - 1) - 1) - 1) - 1))")&&s.includes("(orbit_positive 196 (by decide) ((((t - 1) - 1) - 1) - 1))"));
+ add("oldest_clock_retained_before_new_clock",D.old.includes("5 ≤ t ∧")&&s.indexOf("widthBounds, oldestClock, guardedClock")<s.indexOf("have eClock")&&s.includes("((((t - 1) - 1) - 1) - 1) + 1 = ((t - 1) - 1) - 1 := by omega"));
+ add("same_canC_reindexed_only_by_clock",s.includes("have canCAtNext : Canonical\n      (orbit 196 (((((t - 1) - 1) - 1) - 1) + 1)) c LC := by\n    simpa only [eClock] using canC"));
+ add("exact_new_edge_and_admissibility_on_same_e_c",occurrence(s,"have ec := physical_step_of_orbit")===1&&s.includes("physical_step_of_orbit 196 ((((t - 1) - 1) - 1) - 1)\n    e c LE LC canE canCAtNext")&&s.includes("NormalizationBridge.canonical_admissible\n    (orbit 196 ((((t - 1) - 1) - 1) - 1)) e LE canE"));
+ add("single_generic_call_on_folded_canonical_rows",occurrence(s,".physical_no_three_fourteen_zero")===1&&s.includes("(columnSum e LE) (columnSum c LC) LE LC haE ec forbidden")&&D.added_suffix.includes("¬ Prefix (columnSum c LC) LC 3 14 0"));
+ add("strict_options_literal_and_no_resource_changes",[s,a].every(x=>U.eq([...x.matchAll(/^set_option .*$/gm)].map(z=>z[0]),["set_option autoImplicit false","set_option Elab.async false"]))&&!/\bmaxHeartbeats\b|\bmaxRecDepth\b|\bnative_decide\b|^\s*(?:axiom|sorry|admit|unsafe)\b/m.test(s));
+ add("scope_one_full6_plus_generic20_inputs",C.scope.new_modules===1&&C.scope.new_endpoints===1&&C.scope.new_explicit_inputs===6&&C.scope.new_with_generic_modules===2&&C.scope.new_with_generic_endpoints===3&&C.scope.new_with_generic_explicit_inputs===20&&C.scope.original_dependency_additions_relative_to_parent===0);
+ const meta=J("metadata"),O=J("oldContract"),forward=JSON.parse(I.oldContract.raw);
+ let metaPass=true;
+ function applyAt(obj,op,revert){const parts=op.json_pointer.slice(1).split("/");let p=obj;for(const k of parts.slice(0,-1))p=p[k];const k=parts.at(-1);metaPass=metaPass&&p[k]===(revert?op.after:op.before);p[k]=revert?op.before:op.after;}
+ for(const op of meta.operations)applyAt(forward,op,false);
+ const back=JSON.parse(I.contract.raw);for(const op of [...meta.operations].reverse())applyAt(back,op,true);
+ add("two_metadata_fields_full_forward_inverse",metaPass&&meta.operations.length===2&&samePin(meta.original,I.oldContract.pin)&&samePin(meta.selected,I.contract.pin)&&U.canonical(forward)===I.contract.raw&&U.canonical(back)===I.oldContract.raw,{operations:meta.operations});
+ add("all_operative_bytes_unchanged_by_attribution_R1",U.eq(O.source,C.source)&&U.eq(O.audit,C.audit)&&U.eq(O.complete_construction_conservation,C.complete_construction_conservation)&&O.complete_argument===C.complete_argument&&C.path===I.contract.pin.path);
+ add("no_family_or_temporal_context_added",!rows.some(r=>/TemporalResidues|BZeroBufferedFamily|BZeroPaddedFamily/.test(r.module))&&C.incoming_supplier.scope.includes("No family or modular module"));
+ add("parent_and_repair_review_reused_distinctly",J("parentPeer").reviewer==="boundary_physical"&&J("head5Peer").reviewer==="verification_route"&&J("genericPeer").reviewer==="proof_inventory"&&C.author==="boundary_physical");
+ add("native_and_external_actions_not_claimed",C.native.status==="NOT_RUN"&&C.actions.native===false&&C.actions.original_endpoint===false&&C.actions.opaque_payload===false&&C.actions.refs===false);
+ evidence.graph={nodes:rows.map(r=>r.module),edges,external};
+ evidence.context_overlay={parent_records:46,unchanged_records:45,replaced_index:H.index,previous:H.before.pin,selected:H.after.pin,repair:I.head5Repair.pin,peer:I.head5Peer.pin};
+ evidence.metadata_correction={old:I.oldContract.pin,selected:I.contract.pin,conservation:I.metadata.pin,operations:meta.operations};
+ return {checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),findings:checks.filter(x=>!x.pass).map(x=>({name:x.name,detail:x.detail})),evidence};
+}
+

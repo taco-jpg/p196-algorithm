@@ -1,0 +1,23 @@
+function buildStatusRetry(input,u){
+const old=JSON.parse(input.previous_manifest_text),next=JSON.parse(input.previous_manifest_text),fieldOperations=[];
+function at(root,path){let x=root;for(const k of path)x=x[k];return x;}
+function replace(path,after){const before=at(next,path);let p=next;for(const k of path.slice(0,-1))p=p[k];p[path[path.length-1]]=after;fieldOperations.push({op:before===undefined?"add":"replace",path,before:before===undefined?null:before,after});}
+for(const change of input.field_changes)replace(change.path,change.after);
+const files=new Map(input.base_bindings.map(p=>[p.path,p]));
+if(!files.has(input.live_READY_path))throw Error("Missing live READY");
+files.set(input.live_READY_path,{...input.READY,path:input.live_READY_path});
+for(const p of input.new_artifacts){if(files.has(p.path)&&!u.eq(files.get(p.path),p))throw Error("Conflicting artifact "+p.path);files.set(p.path,p);}
+for(const path of input.cycle_paths)files.delete(path);
+next.files=[...files.values()].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+const oldFiles=new Map(old.files.map(p=>[p.path,p])),newFiles=new Map(next.files.map(p=>[p.path,p])),fileOperations=[];
+for(const path of [...new Set([...oldFiles.keys(),...newFiles.keys()])].sort()){
+const before=oldFiles.get(path)||null,after=newFiles.get(path)||null;if(!u.eq(before,after))fileOperations.push({op:before===null?"add":after===null?"remove":"replace",path,before,after});}
+const inverse=JSON.parse(u.canonical(next));
+for(const op of [...fieldOperations].reverse()){let p=inverse;for(const k of op.path.slice(0,-1))p=p[k];if(op.op==="add")delete p[op.path[op.path.length-1]];else p[op.path[op.path.length-1]]=op.before;}
+const reversed=new Map(inverse.files.map(p=>[p.path,p]));
+for(const op of [...fileOperations].reverse()){if(op.before===null)reversed.delete(op.path);else reversed.set(op.path,op.before);}
+inverse.files=old.files.map(p=>reversed.get(p.path));
+if(u.canonical(inverse)!==input.previous_manifest_text)throw Error("Whole previous manifest inverse failed");
+if(!u.eq(next.targets,old.targets)||!u.eq(next.pending_later_targets,old.pending_later_targets)||!u.eq(next.execution,old.execution)||!u.eq(next.runtime,old.runtime))throw Error("Proof selection changed");
+return {manifest:next,field_operations:fieldOperations,file_operations:fileOperations,inverse_exact:true,cycle_paths:input.cycle_paths};
+}
