@@ -1,0 +1,2 @@
+import P196.Actual196BSecondNongrowingRootOneGrowingRestriction
+#print axioms Actual196BSecondNongrowingRootOneGrowingRestriction.actual_family_predecessor_modes
