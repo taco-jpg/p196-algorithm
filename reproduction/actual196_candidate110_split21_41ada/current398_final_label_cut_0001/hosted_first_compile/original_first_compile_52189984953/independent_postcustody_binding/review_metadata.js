@@ -1,0 +1,55 @@
+
+return function verifySavedMetadata(x){
+ const rows=[],eq=(id,a,b)=>rows.push({id,pass:JSON.stringify(a)===JSON.stringify(b),actual:a,expected:b});
+ const c=x.cfg,p=x.preintake.data,q=x.custody.data,i=x.invocation.data,r=x.run.data,j=x.jobs.data,cm=x.candidate.data,b=x.boundary.data,o=x.observation.data,wi=x.identity.data;
+ eq("Root_preintake_schema",p.schema,"p196.root.current398_final_label_cut.first_compile_preintake.v1");
+ eq("Root_preintake_status",p.status,"PASS_ACTUAL_FIRST_JOB_BOUND_FOR_ONE_ORIGINAL_ACQUISITION");
+ eq("Root_preintake_pin",x.preintake.pin,{bytes:2689,sha256:"e74b2ff89d85dfb88b30c46d91526cd0611357a8cb3f47bfe36c8ea1a60725e3",git_blob:"8d32a6618ef4965f51c8e0b76b8f3a2b6de03a01"});
+ eq("Root_preintake_16_completed_checks",[p.checks.length,p.checks.every(z=>z.pass===true)],[16,true]);
+ eq("current_actual_source_candidate",cm.sha,c.actual.source_commit);
+ eq("current_actual_source_tree",cm.tree.sha,c.actual.source_tree);
+ eq("current_actual_sole_parent",cm.parents.map(z=>z.sha),[c.actual.source_parent]);
+ for(const [key,value]of Object.entries({source_commit:c.actual.source_commit,source_tree:c.actual.source_tree,operations_parent:c.actual.source_parent,run_id:c.actual.run_id,job_id:c.actual.job_id,run_attempt:1,event:"push",branch:x.intake.data.branch,workflow_path:x.intake.data.workflow_path,provider_status:"completed",provider_conclusion:"failure",provider_job_conclusion:"failure"}))eq("preintake_actual:"+key,p.actual[key],value);
+ eq("all_current_actual_metadata_agrees",[q.actual,i.actual,b.actual],[p.actual,p.actual,p.actual]);
+ eq("provider_run_tuple",[r.id,r.run_attempt,r.head_sha,r.head_branch,r.event,r.path,r.status,r.conclusion,r.repository.full_name],[c.actual.run_id,1,c.actual.source_commit,x.intake.data.branch,"push",x.intake.data.workflow_path,"completed","failure","taco-jpg/p196-algorithm"]);
+ eq("one_provider_job",j.total_count,1);
+ eq("provider_job_array_count",j.jobs.length,1);
+ const job=j.jobs[0];
+ eq("provider_job_tuple",[job.id,job.run_id,job.run_attempt,job.head_sha,job.head_branch,job.name,job.status,job.conclusion],[c.actual.job_id,c.actual.run_id,1,c.actual.source_commit,x.intake.data.branch,"first-compile","completed","failure"]);
+ eq("accepted_current_Root_operations",p.operations_adoption,"b9861f6be5d538f96d3eb372c3e02c2bd8a640dc");
+ eq("accepted_current_peer_operations",p.independent_operations,"53ebb79d8ee90b46c342c3a8a3425dddc0ad21a0");
+ eq("current_original_source",p.source,{commit:x.intake.data.source_commit,...x.intake.data.source});
+ eq("current_plan_sha256",p.plan_sha256,x.plan.pin.sha256);
+ eq("current_manifest_sha256",p.source_manifest_sha256,x.manifest.pin.sha256);
+ eq("custody_schema",q.schema,"p196.root.whole_original_custody.v1");
+ eq("whole_saved_before_protocol_parse",q.status,"COMPLETE_WHOLE_UTF8_SAVED_BEFORE_ANY_PROTOCOL_PARSE");
+ for(const key of ["bytes","sha256","git_blob"]){
+  eq("custody_whole:"+key,q.original[key],c.original[key]);
+  eq("invocation_whole:"+key,i.whole_original[key],c.original[key]);
+  eq("independent_saved_whole:"+key,wi[key],c.original[key]);
+  eq("current_decoder:"+key,x.decoder.pin[key],c.decoder[key]);
+  eq("frozen_observer:"+key,x.observer.pin[key],c.observer[key]);
+ }
+ eq("original_call_counters",[q.original_requests,q.original_scope_permanently_closed,q.original_reacquisition_permitted,i.requests,i.permanently_closed,i.retry],[1,true,false,1,true,false]);
+ eq("custody_original_phase_before_any_observer_decoder",[q.observer_invocations,q.decoder_invocations,q.archive_requests],[0,0,0]);
+ eq("independent_whole_before_headers",[wi.status,wi.headers_parsed_before_identity],["EXACT_WHOLE_SAVED_UTF8_VERIFIED_BEFORE_ANY_HEADER_PARSE",0]);
+ eq("independent_saved_whole_within_bound",wi.bytes<=x.intake.data.maximum_original_utf8_bytes,true);
+ eq("raw_custody_commit",[x.rawCommit.sha,x.rawCommit.tree.sha,x.rawCommit.parents.map(z=>z.sha)],[c.raw_commit,c.raw_tree,[c.preintake_commit]]);
+ eq("current_preintake_custody_link",[q.preintake_commit,q.preintake_tree],[c.preintake_commit,c.preintake_tree]);
+ eq("observer_once",x.observerCalls,1);
+ eq("observation_status",o.status,"PASS_TWO_METADATA_HEADERS_ONLY");
+ eq("observation_24_checks_retained",[o.checks.length,o.checks.every(z=>z.pass===true)],[24,true]);
+ eq("exactly_two_bounded_headers",[o.header_JSON_parses,o.observations.length,o.observations.every(z=>z.json_utf8_bytes<=8192)],[2,2,true]);
+ eq("header_sizes",[o.observations[0].json_utf8_bytes,o.observations[1].json_utf8_bytes],[469,375]);
+ eq("no_payload_or_later_protocol_inspection",[o.payload_chunks_parsed,o.remaining_headers_parsed,o.terminal_records_parsed],[0,0,0]);
+ eq("reviewer_original_decoder_counts",[o.original_requests_by_reviewer,o.decoder_calls],[0,0]);
+ eq("frozen_key_order_independence",[b.kind_key_order_independent,b.maximum_headers,b.maximum_header_bytes_each],[true,2,8192]);
+ eq("current_37_role_protocol",[o.observations[0].header.schema,o.observations[0].header.files_planned],[x.intake.data.protocol,37]);
+ eq("current_workspace_path",[o.observations[1].header.role,o.observations[1].header.path],["coordinator_failure",x.projection.data.roles[0].canonical_expected_path]);
+ eq("actual_workspace_matches_accepted_config",c.actual.workspace,x.intake.data.configured_expected_provider_workspace);
+ eq("first_role_anchors_workspace",o.observations[1].header.path.startsWith(c.actual.workspace+"/reproduction/actual196_candidate110_split21_41ada/current398_final_label_cut_0001/hosted_first_compile/"),true);
+ eq("source_decoder_function_name",x.decoder.raw.includes("function "+c.decoder.function+"(log)"),true);
+ eq("source_intake_whole_and_role_limits",[x.intake.data.role_count,x.intake.data.maximum_original_utf8_bytes,x.intake.data.maximum_file_bytes,x.intake.data.maximum_total_bytes,x.intake.data.chunk_bytes],[37,67108864,4194304,16777216,3072]);
+ eq("no_proof_acceptance_from_metadata",[q.full_kernel_acceptance,p.provider_failure_is_not_stage_diagnosis],[false,true]);
+ return {schema:"p196.current398_final_label_cut.current_postcustody_metadata_checks.v1",scope:"Saved current metadata and retained two-header observation only; no observer replay or payload inspection.",checks:rows,passed:rows.filter(z=>z.pass).length,failed:rows.filter(z=>!z.pass).length,retained_observer_checks:24,observer_replayed:false,old_operations_checks_replayed:0};
+};
