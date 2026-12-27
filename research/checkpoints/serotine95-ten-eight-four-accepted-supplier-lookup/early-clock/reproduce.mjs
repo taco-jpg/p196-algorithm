@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+const base=new URL(".",import.meta.url);
+const read=n=>fs.readFileSync(new URL(n,base),"utf8");
+const H=s=>{const b=Buffer.from(s,"utf8");return {bytes:b.length,sha256:crypto.createHash("sha256").update(b).digest("hex"),git_blob:crypto.createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+String.fromCharCode(0)),b])).digest("hex")};};
+const run=new Function(read("check_followup.js")+"\nreturn checkEarlyLookup;")();
+const result=run(JSON.parse(read("INPUTS.json")),H);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("CHECKS.json"))))throw new Error("Complete returned-input reproduction mismatch");
+if(result.failed!==0)throw new Error("Documentary check failed");
+console.log(JSON.stringify({status:result.status,passed:result.passed,failed:result.failed,lean:0,native:0,table_queries:0},null,2));
