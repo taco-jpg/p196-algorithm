@@ -1,0 +1,62 @@
+function checkCurrentWidthReports(R,I,Q,W,V,H,role){
+ const checks=[],ck=(id,ok)=>checks.push({id,pass:!!ok}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const X=role==="width"?W:V,T=I.prints,F=T.files[role+"_source"],A=T.files[role+"_audit"],types=X.public_types;
+ const base=role==="width"?I.proof.source_core:T.old_v0.core;
+ const expectedChecks=role==="width"?[...Q.checks.map(x=>({...x,id:"proof:"+x.id})),...W.checks.map(x=>({...x,id:"current:"+x.id}))]:V.checks;
+ ck("source_review_verdict",R.status==="SOURCE_API_PASS_NATIVE_PENDING");
+ ck("actual_current_source",R.reviewed_commit===X.reviewed_source&&R.source_origin_commit===X.reviewed_source);
+ ck("separate_original_audit",R.audit_origin_commit===X.audit_origin&&R.audit.commit===X.audit_origin);
+ ck("original_proof_authority",R.original_proof_source_commit===base.sha);
+ ck("actual_author_final",R.author_documentary_final===X.author_final);
+ ck("source_pin",eq({bytes:R.source.bytes,sha256:R.source.sha256,git_blob:R.source.git_blob},X.source));
+ ck("audit_pin",eq({bytes:R.audit.bytes,sha256:R.audit.sha256,git_blob:R.audit.git_blob},X.audit));
+ ck("source_path",R.source.path===F.binding.path&&R.source.commit===X.reviewed_source);
+ ck("audit_path",R.audit.path===A.binding.path);
+ ck("two_complete_endpoints",R.full_type_count===2&&R.full_endpoint_count===2&&eq(R.endpoints,X.endpoints));
+ ck("full_public_types",eq(R.full_public_types,types));
+ ck("full_expanded_types",eq(R.full_expanded_types,types));
+ ck("raw_public_types",eq(R.raw_public_types,types));
+ ck("raw_expanded_types",eq(R.raw_expanded_types,types));
+ ck("raw_type_pins",eq(R.raw_type_pins,types.map(H)));
+ ck("trimmed_type_pins",eq(R.trimmed_type_pins,types.map(x=>H(x.trim()))));
+ const args=role==="width"?Q.argument_order:["k W d hc hW h0 h1 h2 h3","k W d hcanon hW h0 h1 h2 h3"];
+ ck("nine_callers",eq(R.argument_order,args)&&eq(R.explicit_argument_counts,[9,9]));
+ ck("literal_imports",eq(R.direct_imports,F.content.split("\n").filter(x=>x.startsWith("import ")).map(x=>x.slice(7))));
+ ck("whole_source_and_audit",R.source_read_completely&&R.audit_read_completely);
+ ck("source_and_audit_prints",R.source_axiom_commands===2&&R.audit_axiom_commands===2);
+ ck("literal_type_match_claim",R.explicit_imported_types&&R.full_expanded_audit_matches_public_type_byte_for_byte&&R.raw_public_and_audit_byte_identical);
+ ck("current_checks_complete",R.checks_passed===expectedChecks.length&&R.checks_failed===0&&eq(R.checks,expectedChecks));
+ ck("no_source_correction",R.blockers.length===0&&R.source_corrections_requested.length===0&&R.candidate_corrections.length===0);
+ ck("independent_current_source_author",R.source_author==="Root95"&&R.reviewer==="R126 / earlier_witness_source");
+ ck("disclosed_inherited_participation",R.independence_disclosure.prior_v0_reviewer==="R126"&&R.independence_disclosure.prior_grandparent_author==="R126"&&R.independence_disclosure.grandparent_independent_authority.report==="bcebd1f00fa1a3e340569cac4ad3c3e37579d4b0"&&!R.independence_disclosure.grandparent_independent_authority.reexecuted);
+ ck("whole_input_pin",eq(R.input_manifest.whole_pin,H(JSON.stringify(I)))&&R.input_manifest.complete_file_versions===23);
+ ck("complete_input_inventory",R.full_read_inputs.length===23&&R.full_read_inputs.every(x=>x.complete&&x.binding.commit&&x.binding.path));
+ ck("exact_original_source_prefix",R.print_only_delta.proof_prefix_literal&&eq(R.print_only_delta.original_source,X.old_source)&&eq(R.print_only_delta.current_source,X.source));
+ ck("exact_print_suffix",eq(R.print_only_delta.suffix_pin,X.suffix_pin)&&R.print_only_delta.audit_unchanged&&R.print_only_delta.source_commands_observed_only);
+ ck("native_pending",R.native_acceptance===false&&R.lean_parse_verified===false&&R.observed_native_axioms===null);
+ ck("no_restricted_operations",Object.values(R.operations).every(x=>x===0)&&eq(R.operations,I.proof.operations));
+ ck("actual_receiving_origin_unpredicted",R.publication_qualification.intended_sole_parent==="cbc28e8cb192f6318e2ce3ada5eb3c2beb623a7d"&&R.publication_qualification.actual_report_origin===null&&R.publication_qualification.actual_report_origin_is_receiving_commit);
+ if(role==="width"){
+  ck("182_current_checks",R.checks_passed===182&&R.checks_breakdown.original_width_source_api_and_custody===148&&R.checks_breakdown.current_width_print_source_binding===34);
+  ck("18_manual_findings",R.mathematical_findings_count===18&&R.mathematical_findings.length===18&&new Set(R.mathematical_findings.map(x=>x.id)).size===18);
+  ck("future_width_excluded",R.selected_in_current_native_scope===false);
+  ck("literal_parent_contract_inverse",R.source_contract_delta.parent_type_bytes===2686&&R.source_contract_delta.current_type_bytes===2712&&R.source_contract_delta.insertion_bytes===26&&H(R.source_contract_delta.insertion).bytes===26&&types[1].replace(R.source_contract_delta.insertion,"")===V.public_types[1]);
+  ck("current_parent_source",R.current_parent_binding.source_commit===V.reviewed_source&&R.current_parent_binding.author_final===V.author_final&&eq(R.current_parent_binding.source,V.source));
+  ck("separate_parent_append_review",R.current_parent_binding.report_path==="v0-print-only/COMBINED_REVIEW.json"&&R.current_parent_binding.fresh_checks===33);
+  ck("inherited_parent_review_attributed",R.current_parent_binding.inherited_review.checks===157&&R.current_parent_binding.inherited_review.contract_checks===32&&!R.current_parent_binding.inherited_review.reexecuted);
+  ck("pending_parent_explicit",eq(R.pending_direct_dependencies,["P196.Actual196NongrowthAdjacency.TwoFourteenFourteenZeroBranchFourthSelection"]));
+  ck("qualified_prefix_report",R.public_supplier_bindings.prefix_report_complete_body_read===false&&R.public_supplier_bindings.prefix_report_metadata.commit==="2f22d5916f527b6d9619423dab5c6198d7265fbf");
+  ck("complete_public_suppliers",eq(R.public_supplier_bindings.foundation,I.proof.foundation_interfaces)&&eq(R.public_supplier_bindings.prefix,I.proof.prefix_interface));
+  ck("author_results_attributed_only",R.author_static_results.original_width.checks_passed===8&&!R.author_static_results.original_width.reproduced&&R.author_static_results.width_print_only.checks_passed===8&&!R.author_static_results.width_print_only.reproduced);
+  ck("reviewer_correction_preserved",R.documentary_corrections.length===1&&R.documentary_corrections[0].historical.checks_failed===1&&R.documentary_corrections[0].current.checks_passed===148&&R.documentary_corrections[0].source_changed===false);
+ }else{
+  ck("33_fresh_print_checks",R.checks_passed===33);
+  ck("no_fresh_mathematics_credit",R.mathematical_findings_count===0&&R.mathematical_findings.length===0);
+  ck("five_binding_findings",R.current_binding_findings_count===5&&R.current_binding_findings.length===5);
+  ck("inherited_genuine_exact",R.inherited_genuine_review.report==="17741db3bee93b7c9dde6509b60c65cf0b3bc6ce"&&R.inherited_genuine_review.final==="3e198b2a50f1aff49c16264963ddf8bbb0b02607"&&eq(R.inherited_genuine_review.pin,H(I.proof.files["parent/report"].content)));
+  ck("inherited_counts_not_replayed",R.inherited_genuine_review.checks===157&&R.inherited_genuine_review.contract_checks===32&&R.inherited_genuine_review.reexecuted===false);
+  ck("pending_grandparent_explicit",eq(R.pending_direct_dependencies,["P196.Actual196NongrowthAdjacency.TwoFourteenFourteenSmallFourthIncoming"]));
+  ck("print_author_attributed_only",R.author_static_results.print_only.checks_passed===8&&!R.author_static_results.print_only.reproduced);
+ }
+ return {schema:"p196-current-width-report-contract-v1",role,checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks,qualification:"Current report binding only; no elaboration, accepted proof replay or native action."};
+}
