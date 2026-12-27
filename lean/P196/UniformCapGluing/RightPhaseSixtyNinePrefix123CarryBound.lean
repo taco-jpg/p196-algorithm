@@ -248,11 +248,13 @@ theorem right228_phase71_prefix1013_third_selection
   have casesC71 : C 71=0 ∨ C 71=1 ∨ C 71=2 ∨ C 71=3 ∨ C 71=4 ∨
       C 71=5 ∨ C 71=6 ∨ C 71=7 ∨ C 71=8 ∨ C 71=9 := by omega
   have casesK71 : K 71=0 ∨ K 71=1 := by omega
+  have casesK72 : K 72=0 ∨ K 72=1 := by omega
   dsimp only [Q71,Q72] at c73eq
   rcases casesC71 with hc|hc|hc|hc|hc|hc|hc|hc|hc|hc <;>
     rcases casesK71 with hk|hk <;>
-      simp_all only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,
-        Nat.add_zero,Nat.zero_add] <;> omega
+      rcases casesK72 with hk72|hk72 <;>
+        simp_all only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,
+          Nat.add_zero,Nat.zero_add] <;> omega
 
 /-- Original actual69 pair[12,3] forces its third plus actual suffix carry below10. -/
 theorem right228_phase69_prefix123_third_carry_bound

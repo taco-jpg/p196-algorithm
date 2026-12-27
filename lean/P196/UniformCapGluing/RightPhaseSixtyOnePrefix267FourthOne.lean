@@ -449,6 +449,14 @@ private theorem phase61_fourth_flow
     D 65=(D 64+1)%10+6+K 63+K 64
   exact ⟨original,⟨a65,b65,c65eq⟩,d62eq,d63eq,fourth64.symm,d65eq⟩
 
+private theorem carry_zero_of_not_one
+    (k : Nat) (hk : k≤1) (hn : k≠1) : k=0 := by
+  omega
+
+private theorem thirteen_carry_quotient
+    (c k : Nat) (hc : c=13+k) (hk : k≤1) : (c+1)/10=1 := by
+  omega
+
 private theorem positive_fourth_carry63_one
     (d61 d62 d63 d64 d65 d66 e61 e63 e64 e65 k63 k64 k65 : Nat)
     (d61lo : 1≤d61) (d61hi : d61≤3) (notOne : d61≠1)
@@ -471,7 +479,7 @@ private theorem positive_fourth_carry63_one
   · refine ⟨two61,?_⟩
     by_cases one63 : k63=1
     · exact one63
-    · have zero63 : k63=0 := by omega
+    · have zero63 : k63=0 := carry_zero_of_not_one k63 k63b one63
       have nine63 : d63=9 := by omega
       have zeroE63 : e63=0 := by omega
       have eighteen64 : d64=18 := by
@@ -626,7 +634,8 @@ theorem right228_phase61_prefix267_fourth_one
       ([2,2]++R 66) (C 65) (D 65) 1 1 2 4 rfl rfl target66 full65
     have fourth66 := congrArg Prod.snd pairFourth66
     change (D 65+(C 65+1)/10)%10+(D 65+E 65)%10=D 66 at fourth66
-    have qC65 : (C 65+1)/10=1 := by omega
+    have qC65 : (C 65+1)/10=1 :=
+      thirteen_carry_quotient (C 65) (K 63) c65eq k63b
     rw [qC65] at fourth66
     have d66eq : D 66=(D 65+1)%10+(D 65+E 65)%10 := fourth66.symm
     clear full65 four65 pairFourth66 fourth66
@@ -635,7 +644,7 @@ theorem right228_phase61_prefix267_fourth_one
         D 66=10 ∨ D 66=11 ∨ D 66=12 ∨ D 66=15 ∨ D 66=16 ∨ D 66=17 := by
       have c66eight : coeff (R 66) 2=8 := by
         change C 66=8
-        omega
+        simpa only [zero63,Nat.add_zero] using c66eq
       have options := N76RightPhaseSixtySixPrefix248FourthCarry.right228_phase66_prefix248_fourth_carry_options
         R h hw a66 b66 c66eight
       rcases options with ⟨_,_,_,_,_,_,last⟩
@@ -646,10 +655,13 @@ theorem right228_phase61_prefix267_fourth_one
       d61lower d61upper one61 e61b e63b e64b e65b k63b k64b k65b
       rel63 rel64 rel65 sumCarry d62eq d63eq d64eq d65eq d66eq options66
     rcases first with ⟨two61,one63⟩
-    have zero65 : K 65=0 := by omega
+    have zero65 : K 65=0 := by
+      have eqAdd : 1+K 65=1+0 := by
+        simpa only [one63,Nat.add_zero] using sumCarry
+      exact Nat.add_left_cancel eqAdd
     have c66nine : coeff (R 66) 2=9 := by
       change C 66=9
-      omega
+      simpa only [one63,Nat.reduceAdd] using c66eq
     have branch := N76RightPhaseSixtySixPrefix249Carry.right228_phase66_prefix249_actual_carries
       R h hw3 a66 b66 c66nine
     rcases branch with ⟨one66,one67,prefix67,prefix68,prefix69⟩
@@ -675,12 +687,18 @@ theorem right228_phase61_prefix267_fourth_one
     simp only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Nat.add_zero] at fourth67
     have d67eq : D 67=(D 66)%10 := fourth67.symm
     clear full66 four66 fourth67
+    have d62strip : D 62=4+E 61 := by
+      simpa only [two61,Nat.reduceMul] using d62eq
+    have d65strip : D 65=(D 64+1)%10+7+K 64 := by
+      rw [one63,Nat.add_assoc ((D 64+1)%10) 6 1] at d65eq
+      exact d65eq
     have strip := one63_fourth_strip
       (D 62) (D 63) (D 64) (D 65) (D 66) (D 67)
       (E 61) (E 63) (E 64) (E 65) (E 66) (E 67) (K 64)
       e61b e63b e64b e65b e66b e67b k64b
-      (by omega) rel64 (by omega) (by omega) (by omega)
-      (by omega) d63eq d64eq (by omega) d66eq d67eq
+      (rel63.symm.trans one63) rel64 (rel65.symm.trans zero65)
+      (rel66.symm.trans one66) (rel67.symm.trans one67)
+      d62strip d63eq d64eq d65strip d66eq d67eq
     rcases strip with ⟨nine66,oneE66,nine67,oneE67⟩
 
     have four67 := split_four (R 67) (hw (67 : Fin 228))
@@ -698,7 +716,10 @@ theorem right228_phase61_prefix267_fourth_one
     change (D 67+1)%10+(D 67+E 67)%10=D 68 at fourth68
     have zeroD68 : D 68=0 := by
       simpa only [nine67,oneE67,Nat.reduceAdd,Nat.reduceMod] using fourth68.symm
-    have zeroK68 : K 68=0 := by omega
+    have small68 : D 68+E 68<10 := by
+      rw [zeroD68,Nat.zero_add]
+      exact Nat.lt_of_le_of_lt e68b (by decide : 1<10)
+    have zeroK68 : K 68=0 := rel68.trans (Nat.div_eq_of_lt small68)
     clear full67 four67 pairFourth68 fourth68
 
     have four68 := split_four (R 68) (hw (68 : Fin 228))
@@ -711,7 +732,8 @@ theorem right228_phase61_prefix267_fourth_one
     have target69 : 5<([16,16]++R (69 : Nat)).length :=
       padded_four_bound 16 (R 69) (hw (69 : Fin 228))
     have third69 := actual_high_value (tableFrame 68) [8,8,8,13] (U 68)
-      ([16,16]++R 69) 9 (D 68) 0 8 16 4 rfl rfl (by omega) full68
+      ([16,16]++R 69) 9 (D 68) 0 8 16 4 rfl rfl
+        (Nat.lt_trans (by decide : 4<5) target69) full68
     change highPairValue 9 (D 68) 1 (E 68)=C 69 at third69
     unfold highPairValue at third69
     rw [← rel68,zeroK68,zeroD68] at third69
@@ -745,7 +767,7 @@ theorem right228_phase61_prefix267_small_fourth_forced_carries
   have zero63 : K 63=0 := firstCase one61
   have one65 : K 65=1 := by
     change K 63+K 65=1 at sumCarry
-    omega
+    simpa only [zero63,Nat.zero_add] using sumCarry
   have c66eight : coeff (R 66) 2=8 := by
     have third : coeff (R 66) 2=8+K 63 := c66
     simpa only [zero63,Nat.add_zero] using third
