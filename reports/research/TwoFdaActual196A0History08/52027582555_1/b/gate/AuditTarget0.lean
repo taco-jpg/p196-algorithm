@@ -1,0 +1,3 @@
+import P196.Actual196BEighteenTwo
+#print axioms Actual196BEighteenTwo.sixth_eighteen_seventeen_two_impossible
+#print axioms Actual196BEighteenTwo.actual_B11_sixth_not_eighteen_two

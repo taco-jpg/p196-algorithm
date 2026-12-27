@@ -1,0 +1,4 @@
+import P196.Actual196BNongrowthSixthPredecessors
+#print axioms Actual196BNongrowthSixthPredecessors.previous_four_eighteen_fourteen
+#print axioms Actual196BNongrowthSixthPredecessors.previous_two_nine_seven
+#print axioms Actual196BNongrowthSixthPredecessors.previous_one_four_thirteen
