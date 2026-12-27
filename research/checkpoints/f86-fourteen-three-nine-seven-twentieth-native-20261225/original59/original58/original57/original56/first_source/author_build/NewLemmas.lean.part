@@ -1,0 +1,264 @@
+private theorem incoming_sixteenth_bounds
+    (P U : Nat → Nat) (W : Nat)
+    (hP : Admissible W P) (hW : 16 ≤ W)
+    (hGrowP : carry P W = 1)
+    (hPU : ∀ i, i < W + 1 → nextColumns P W i = U i)
+    (hP0 : P 0 = 10) (hP14 : P 14 = 9)
+    (hPLow15 : carry P 15 = 1) (hPHigh15 : carry P (W - 15) = 0) :
+    17 ≤ W ∧ (U 15 = 9 → 9 ≤ U 16) ∧
+      (10 ≤ U 15 → U 16 ≤ U 15) := by
+  have hW17 : 17 ≤ W := by
+    by_cases h : 17 ≤ W
+    · exact h
+    · have hw : W = 16 := by omega
+      have hLow1 : carry P 1 = 1 := by simp only [carry, hP0]
+      have hHigh1 : carry P 1 = 0 := by simpa only [hw] using hPHigh15
+      omega
+  have hi14 : 14 < W := by omega
+  have hi15 : 15 < W := by omega
+  have hi16 : 16 < W := by omega
+  have hBit16 : carry P (W - 16) ≤ 1 :=
+    carry_bounded P W hP.2.2.1 (W - 16) (Nat.sub_le W 16)
+  have hRec15 : 0 = (P 15 + carry P (W - 16)) / 10 := by
+    simpa only [Nat.sub_sub, hPHigh15] using
+      (folded_carry_transition P W 15 hi15 hP.2.2.2.1).2
+  have hP15Bound : P 15 ≤ 9 := by omega
+  have hDelay14 : extended P W (W - 15) = 9 := by
+    simpa only [Nat.sub_sub, hP14, hPHigh15] using
+      folded_delay_update P W 14 hi14 hP.2.2.2.1
+  have hEmit15 : U 15 = (P 15 + 1) % 10 + 9 := by
+    have h := folded_emission_overflow P W 15 hi15 hGrowP
+    rw [hPU 15 (by omega), hPLow15, hDelay14] at h
+    exact h
+  have hDelay15 : extended P W (W - 16) =
+      (P 15 + carry P (W - 16)) % 10 := by
+    simpa only [Nat.sub_sub] using
+      folded_delay_update P W 15 hi15 hP.2.2.2.1
+  have hEmit16 : U 16 = (P 16 + carry P 16) % 10 +
+      (P 15 + carry P (W - 16)) % 10 := by
+    have h := folded_emission_overflow P W 16 hi16 hGrowP
+    rw [hPU 16 (by omega), hDelay15] at h
+    exact h
+  refine ⟨hW17, ?_, ?_⟩
+  · intro hU15
+    have hP15 : P 15 = 9 := by omega
+    have hHigh16 : carry P (W - 16) = 0 := by omega
+    have hLow16 : carry P 16 = 1 := by
+      change (P 15 + carry P 15) / 10 = 1
+      rw [hP15, hPLow15]
+    rw [hP15, hHigh16, hLow16] at hEmit16
+    omega
+  · intro hU15
+    have hP15 : P 15 ≤ 8 := by omega
+    have hDigit15 : (P 15 + 1) % 10 = P 15 + 1 :=
+      Nat.mod_eq_of_lt (by omega)
+    have hU15eq : U 15 = P 15 + 10 := by
+      rw [hDigit15] at hEmit15
+      omega
+    have hDigit16 : (P 16 + carry P 16) % 10 ≤ 9 :=
+      Nat.le_of_lt_succ (Nat.mod_lt _ (by decide))
+    have hDelayBound : (P 15 + carry P (W - 16)) % 10 ≤ P 15 + 1 := by
+      exact Nat.le_trans (Nat.mod_le _ _) (Nat.add_le_add_left hBit16 (P 15))
+    calc
+      U 16 = (P 16 + carry P 16) % 10 +
+          (P 15 + carry P (W - 16)) % 10 := hEmit16
+      _ ≤ 9 + (P 15 + 1) := Nat.add_le_add hDigit16 hDelayBound
+      _ = U 15 := by omega
+
+private theorem fifteenth_scalar_ranges
+    (x y z a b c p q v : Nat)
+    (hx0 : 9 ≤ x) (hx1 : x ≤ 18)
+    (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1)
+    (_hp : p ≤ 1) (hq : q ≤ 1)
+    (hU : 1 = (x + a) / 10)
+    (hT : y = x % 10 + (x + a) % 10)
+    (hP : p = (y + b) / 10)
+    (hR : z = y % 10 + (y + b) % 10)
+    (hQ : q = (z + c) / 10)
+    (hValue : v = 15 + 2 * p + q)
+    (hSupport : v = 15 ∨ v = 16 ∨ v = 18) :
+    x ≠ 15 ∧ x ≠ 16 ∧
+    (v = 15 → 10 ≤ x ∧ x ≤ 12) ∧
+    (v = 16 → x = 9 ∨ (12 ≤ x ∧ x ≤ 14)) ∧
+    (v = 18 → x = 9 ∨ x = 14 ∨ x = 17 ∨ x = 18) := by
+  have hy : y ≤ 18 := by
+    have h0 : x % 10 ≤ 9 := Nat.le_of_lt_succ (Nat.mod_lt _ (by decide))
+    have h1 : (x + a) % 10 ≤ 9 := Nat.le_of_lt_succ (Nat.mod_lt _ (by decide))
+    omega
+  have hxQuot : x / 10 = 0 ∨ x / 10 = 1 := by omega
+  have hyQuot : y / 10 = 0 ∨ y / 10 = 1 := by omega
+  have h15 : v = 15 → 10 ≤ x ∧ x ≤ 12 := by
+    intro hv
+    constructor
+    all_goals rcases hxQuot with hxQuot | hxQuot
+    all_goals rcases hyQuot with hyQuot | hyQuot
+    all_goals omega
+  have h16 : v = 16 → x = 9 ∨ (12 ≤ x ∧ x ≤ 14) := by
+    intro hv
+    by_cases hx9 : x = 9
+    · exact Or.inl hx9
+    · apply Or.inr
+      constructor
+      all_goals rcases hxQuot with hxQuot | hxQuot
+      all_goals rcases hyQuot with hyQuot | hyQuot
+      all_goals omega
+  have h18 : v = 18 → x = 9 ∨ x = 14 ∨ x = 17 ∨ x = 18 := by
+    intro hv
+    by_cases hx9 : x = 9
+    · exact Or.inl hx9
+    · apply Or.inr
+      by_cases hx14 : x = 14
+      · exact Or.inl hx14
+      · apply Or.inr
+        by_cases hx17 : x = 17
+        · exact Or.inl hx17
+        · apply Or.inr
+          rcases hxQuot with hxQuot | hxQuot
+          all_goals rcases hyQuot with hyQuot | hyQuot
+          all_goals omega
+  have hn15 : x ≠ 15 := by
+    intro hx15
+    rcases hSupport with hv | hv | hv
+    · have h := h15 hv
+      omega
+    · rcases h16 hv with h | h <;> omega
+    · rcases h18 hv with h | h | h | h <;> omega
+  have hn16 : x ≠ 16 := by
+    intro hx16
+    rcases hSupport with hv | hv | hv
+    · have h := h15 hv
+      omega
+    · rcases h16 hv with h | h <;> omega
+    · rcases h18 hv with h | h | h | h <;> omega
+  exact ⟨hn15, hn16, h15, h16, h18⟩
+
+private theorem fifteenth_nine_scalar
+    (y z w a b c p q v : Nat)
+    (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1)
+    (hU : 1 = (9 + a) / 10)
+    (hT : y = 9 % 10 + (9 + a) % 10)
+    (hP : p = (y + b) / 10)
+    (hR : z = y % 10 + (y + b) % 10)
+    (hQ : q = (z + c) / 10)
+    (hEmitQ : w = (z + 1) % 10 + (z + c) % 10)
+    (hValue : v = 15 + 2 * p + q)
+    (hSupport : v = 15 ∨ v = 16 ∨ v = 18) :
+    y = 9 ∧
+    ((v = 16 ∧ z = 18 ∧ b = 0 ∧ (w = 17 ∨ w = 18)) ∨
+     (v = 18 ∧ z = 9 ∧ b = 1 ∧ c = 1 ∧ w = 0)) := by
+  have ha1 : a = 1 := by omega
+  have hy9 : y = 9 := by rw [ha1] at hT; exact hT
+  refine ⟨hy9, ?_⟩
+  have hbCases : b = 0 ∨ b = 1 := by omega
+  rcases hbCases with hb0 | hb1
+  · have hp0 : p = 0 := by rw [hy9, hb0] at hP; exact hP
+    have hz18 : z = 18 := by rw [hy9, hb0] at hR; exact hR
+    have hq1 : q = 1 := by rw [hz18] at hQ; omega
+    have hv16 : v = 16 := by omega
+    have hw : w = 17 ∨ w = 18 := by
+      rw [hz18] at hEmitQ
+      omega
+    exact Or.inl ⟨hv16, hz18, hb0, hw⟩
+  · have hp1 : p = 1 := by rw [hy9, hb1] at hP; exact hP
+    have hz9 : z = 9 := by rw [hy9, hb1] at hR; exact hR
+    have hc1 : c = 1 := by
+      rw [hz9] at hQ
+      rcases hSupport with hv | hv | hv <;> omega
+    have hv18 : v = 18 := by rw [hz9, hc1] at hQ; omega
+    have hw0 : w = 0 := by rw [hz9, hc1] at hEmitQ; exact hEmitQ
+    exact Or.inr ⟨hv18, hz9, hb1, hc1, hw0⟩
+
+private theorem physical_three_fifteenth
+    (U : Nat → Nat) (L : Nat)
+    (hU : Admissible L U) (hT : Admissible L (T U L))
+    (hR : Admissible L (R U L)) (hL : 17 ≤ L)
+    (hcU : carry U L = 0) (hcT : carry (T U L) L = 0)
+    (hcR : carry (R U L) L = 0)
+    (hU14 : U 14 = 3) (hT14 : T U L 14 = 8)
+    (hR14 : R U L 14 = 17 + carry (T U L) (L - 15))
+    (hValue : Q U L 14 = 15 + 2 * carry (T U L) (L - 15) +
+      carry (R U L) (L - 15))
+    (hCut : carry U (L - 15) = 1) (hLower : 9 ≤ U 15)
+    (hSupport : Q U L 14 = 15 ∨ Q U L 14 = 16 ∨ Q U L 14 = 18) :
+    carry U 15 = 0 ∧ carry (T U L) 15 = 0 ∧ carry (R U L) 15 = 1 ∧
+    U 15 ≠ 15 ∧ U 15 ≠ 16 ∧
+    (Q U L 14 = 15 → 10 ≤ U 15 ∧ U 15 ≤ 12) ∧
+    (Q U L 14 = 16 → U 15 = 9 ∨ (12 ≤ U 15 ∧ U 15 ≤ 14)) ∧
+    (Q U L 14 = 18 → U 15 = 9 ∨ U 15 = 14 ∨ U 15 = 17 ∨ U 15 = 18) ∧
+    (U 15 = 9 → T U L 15 = 9 ∧
+      ((Q U L 14 = 16 ∧ R U L 15 = 18 ∧ carry (T U L) (L - 16) = 0 ∧
+        (Q U L 15 = 17 ∨ Q U L 15 = 18)) ∨
+       (Q U L 14 = 18 ∧ R U L 15 = 9 ∧ carry (T U L) (L - 16) = 1 ∧
+        carry (R U L) (L - 16) = 1 ∧ Q U L 15 = 0))) := by
+  have hi14 : 14 < L := by omega
+  have hi15 : 15 < L := by omega
+  have hULow14 : carry U 14 ≤ 1 :=
+    carry_bounded U L hU.2.2.1 14 (Nat.le_of_lt hi14)
+  have hTLow14 : carry (T U L) 14 ≤ 1 :=
+    carry_bounded (T U L) L hT.2.2.1 14 (Nat.le_of_lt hi14)
+  have hRLow14 : carry (R U L) 14 ≤ 1 :=
+    carry_bounded (R U L) L hR.2.2.1 14 (Nat.le_of_lt hi14)
+  have hTBit15 : carry (T U L) (L - 15) ≤ 1 :=
+    carry_bounded (T U L) L hT.2.2.1 (L - 15) (Nat.sub_le L 15)
+  have hRBit15 : carry (R U L) (L - 15) ≤ 1 :=
+    carry_bounded (R U L) L hR.2.2.1 (L - 15) (Nat.sub_le L 15)
+  have hUBit16 : carry U (L - 16) ≤ 1 :=
+    carry_bounded U L hU.2.2.1 (L - 16) (Nat.sub_le L 16)
+  have hTBit16 : carry (T U L) (L - 16) ≤ 1 :=
+    carry_bounded (T U L) L hT.2.2.1 (L - 16) (Nat.sub_le L 16)
+  have hRBit16 : carry (R U L) (L - 16) ≤ 1 :=
+    carry_bounded (R U L) L hR.2.2.1 (L - 16) (Nat.sub_le L 16)
+  have hULow15 : carry U 15 = 0 := by
+    change (U 14 + carry U 14) / 10 = 0
+    rw [hU14]
+    omega
+  have hTLow15 : carry (T U L) 15 = 0 := by
+    change (T U L 14 + carry (T U L) 14) / 10 = 0
+    rw [hT14]
+    omega
+  have hRLow15 : carry (R U L) 15 = 1 := by
+    change (R U L 14 + carry (R U L) 14) / 10 = 1
+    rw [hR14]
+    omega
+  have hURec : 1 = (U 15 + carry U (L - 16)) / 10 := by
+    simpa only [Nat.sub_sub, hCut] using
+      (folded_carry_transition U L 15 hi15 hU.2.2.2.1).2
+  have hTEmit : T U L 15 = (U 15) % 10 +
+      (U 15 + carry U (L - 16)) % 10 := by
+    simpa only [T, Nat.sub_sub, hULow15, Nat.add_zero] using
+      folded_emission_no_overflow U L 15 hi15 hU.2.2.2.1 hcU
+  have hTRec : carry (T U L) (L - 15) =
+      (T U L 15 + carry (T U L) (L - 16)) / 10 := by
+    simpa only [Nat.sub_sub] using
+      (folded_carry_transition (T U L) L 15 hi15 hT.2.2.2.1).2
+  have hREmit : R U L 15 = (T U L 15) % 10 +
+      (T U L 15 + carry (T U L) (L - 16)) % 10 := by
+    simpa only [R, Nat.sub_sub, hTLow15, Nat.add_zero] using
+      folded_emission_no_overflow (T U L) L 15 hi15 hT.2.2.2.1 hcT
+  have hRRec : carry (R U L) (L - 15) =
+      (R U L 15 + carry (R U L) (L - 16)) / 10 := by
+    simpa only [Nat.sub_sub] using
+      (folded_carry_transition (R U L) L 15 hi15 hR.2.2.2.1).2
+  have hQEmit : Q U L 15 = (R U L 15 + 1) % 10 +
+      (R U L 15 + carry (R U L) (L - 16)) % 10 := by
+    simpa only [Q, Nat.sub_sub, hRLow15] using
+      folded_emission_no_overflow (R U L) L 15 hi15 hR.2.2.2.1 hcR
+  have hRanges := fifteenth_scalar_ranges
+    (U 15) (T U L 15) (R U L 15)
+    (carry U (L - 16)) (carry (T U L) (L - 16)) (carry (R U L) (L - 16))
+    (carry (T U L) (L - 15)) (carry (R U L) (L - 15)) (Q U L 14)
+    hLower (hU.2.2.1 15 hi15) hUBit16 hTBit16 hRBit16 hTBit15 hRBit15
+    hURec hTEmit hTRec hREmit hRRec hValue hSupport
+  obtain ⟨hn15, hn16, h15, h16, h18⟩ := hRanges
+  refine ⟨hULow15, hTLow15, hRLow15, hn15, hn16, h15, h16, h18, ?_⟩
+  intro hU15
+  have hURec9 : 1 = (9 + carry U (L - 16)) / 10 := by
+    simpa only [hU15] using hURec
+  have hTEmit9 : T U L 15 = 9 % 10 + (9 + carry U (L - 16)) % 10 := by
+    simpa only [hU15] using hTEmit
+  exact fifteenth_nine_scalar
+    (T U L 15) (R U L 15) (Q U L 15)
+    (carry U (L - 16)) (carry (T U L) (L - 16)) (carry (R U L) (L - 16))
+    (carry (T U L) (L - 15)) (carry (R U L) (L - 15)) (Q U L 14)
+    hUBit16 hTBit16 hRBit16 hURec9 hTEmit9 hTRec hREmit hRRec hQEmit hValue hSupport
+
