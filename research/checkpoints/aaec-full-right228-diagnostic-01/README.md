@@ -1,6 +1,6 @@
 # Full original Right228 bounded diagnostic
 
-Status: CAPTURE RETRY PROPOSAL, UNEXECUTED. The first original failed its checkpoint gate before any query was invoked. This successor preserves that original evidence and has no solver result or Lean verification result.
+Status: HISTORY-HYDRATION RETRY03 PROPOSAL, UNEXECUTED. Both prior originals failed their checkpoint gate before dependency setup or any query. This successor preserves both failures and adds the exact existing canonical history-fetch stage before every unchanged metadata gate. It has no solver result or Lean verification result.
 
 The query asks for228 independent original rows at rotation0, with a common width chosen from6,8,12,16,24,32,48,64. Every physical acceptance edge is imposed, including227 to0. Coefficients lie in0..18 and both scanner carry sequences lie in0..1. No half-period row identification is imposed. The input uses the exact76 original frames and all right-frame collars and suffix guards.
 
@@ -10,13 +10,15 @@ One original push may start one search process. That process may call the solver
 
 branch: `research/aaec-full-right228-diagnostic-01`
 
-## Exact retry ancestry and preserved original
+## Exact retry ancestry and preserved originals
 
-The sole failed parent is f1c69d73ca14ed1e3b71a13303725cb13de00ffa. The accepted comparison remains 0ae6850990d02357db94db86282372b9fbede8d1. Checkout depth3 exposes exactly the candidate, its failed parent and the original baseline. The preflight verifies both parent links, both complete deltas, and all13 original payload bodies against exact retained archives.
+The sole failed parent is 08e4815adf15954541dbc01d8cbba5417b6c515c. Its sole parent remains the first failed input f1c69d73ca14ed1e3b71a13303725cb13de00ffa, whose sole parent is the accepted comparison 0ae6850990d02357db94db86282372b9fbede8d1. Checkout depth 4 exposes this exact four-commit chain. Preflight verifies all parent links, complete deltas and all 36 prior owned input bodies. It also checks all 13 first-original bodies against their retained archives and preserves the second original's 13 live input bodies in new exact archives.
 
-The original run52148443741 failed checkpoint_check with return code1 before dependency setup or solver invocation. Its5010-byte checkpoint stdout is still unavailable; no checkpoint reason is inferred. The original terminal, once-only artifact custody, full exposed job text, indexed console records and three complete recovered original host files are preserved under original_attempt01. The old artifact GET remains spent and raw acceptance remains pending.
+Original run 52148443741 and second original run 52158727411 each failed checkpoint_check with return code1 before dependency setup or solver invocation. The second original now exposes its complete5010-byte stdout through validated indexed console chunks:43 checkpoint findings, comprising24 missing paths and19 digest mismatches. Its hash matches the earlier advertised stream identity, but this does not recover or inspect the first artifact's raw member. Both artifact GETs remain spent and both raw archive audits remain pending.
 
-The existing branch is updated only by root after a separately reviewed actual input and fresh expected-head guards. The proposal adds23 exact historical files, modifies only five existing control/documentation paths, and leaves all other original and baseline paths unchanged. No source-model, frame, dependency, query constraint or resource changes are included.
+The unchanged checkpoint auditor reads specific historical commits. The existing canonical verify.yml block already hydrates those declared revisions before native gates. This proposal extracts that exact validated 1240-byte block from the pinned 5093-byte workflow and runs it once in a 120-second stage before the unchanged catalog inventory, maintenance tests and subsequent metadata gates. It retains the canonical fixed-SHA and source-manifest validation, exact --no-tags --depth=1 fetch commands, full receipts and failed-stage capture. No expected digest, checkpoint semantics, query or resource contract is changed; successful hydration and gate passage remain unestablished until a separately reviewed original run.
+
+The existing branch can be updated only by root after review of this ancestry protocol, a separate actual Git input and fresh expected-head guards. This proposal adds 29 historical files, modifies only the same five existing control/documentation paths, preserves all 23 first-original archival paths and all 31 unchanged second-original paths, and leaves the baseline untouched. The full comparison against the accepted baseline contains 65 added paths and no modification or deletion.
 
 ## Limits and dependency
 
@@ -28,7 +30,7 @@ The exact Linux x86_64 z3-solver5.5.0.0 wheel is selected by the hash in [requir
 
 Read [diagnostic_input.json](diagnostic_input.json), [SOURCE_HANDOFF.json.raw](SOURCE_HANDOFF.json.raw), [SOURCE_MODEL_PEER.json.raw](SOURCE_MODEL_PEER.json.raw), [workflow_template.yml](workflow_template.yml), and [run_diagnostic.py](run_diagnostic.py) for the exact proposal. The proposed workflow only reads repository contents. It cannot push, dispatch, update a ref, compile Lean, or accept a replay. Root must independently review the proposed controls and retry ancestry, freeze and review the actual Git input, and apply fresh activation guards before one nonforce update of the existing branch from the exact failed parent.
 
-The canonical catalog is regenerated from its own OUTPUTS declaration. Existing reference, checkpoint, preservation and documentation-language gates remain unchanged. Their generated working-tree files are copied to the original evidence but are never staged or committed by this diagnostic workflow.
+The exact canonical history-fetch block runs before the existing metadata sequence, with one bounded process and a saved pre-invocation plan. The canonical catalog is regenerated from its own OUTPUTS declaration. Existing maintenance tests, reference, checkpoint, preservation and documentation-language gates remain unchanged. Their generated working-tree files are copied to the original evidence but are never staged or committed by this diagnostic workflow.
 
 ## Results and evidence
 
@@ -44,4 +46,4 @@ The carry encoding and process/evidence pattern reuse established bounded synthe
 
 ## Reproduction
 
-After the separately approved original input is checked out, the workflow invokes the supervisor shown in its template. The exact search command, dependency identity, complete source input and every query are saved by that one original invocation. The source can also be inspected directly in [search_right228.py](search_right228.py) and [right228_frames.json](right228_frames.json). No run has occurred for this capture successor. The original failure and its spent once-only artifact acquisition remain preserved separately.
+After the separately approved original input is checked out, the workflow invokes the supervisor shown in its template. The exact search command, dependency identity, complete source input and every query are saved by that one original invocation. The source can also be inspected directly in [search_right228.py](search_right228.py) and [right228_frames.json](right228_frames.json). No run has occurred for this history-hydration successor. Both original failures, exact prior control bodies and spent once-only artifact acquisitions remain preserved separately. No candidate tree, commit, ref update or solver invocation is authorized by this proposal.
