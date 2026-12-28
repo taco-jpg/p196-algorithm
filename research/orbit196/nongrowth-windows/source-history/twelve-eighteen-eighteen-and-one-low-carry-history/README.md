@@ -1,5 +1,9 @@
 # Twelve–eighteen–eighteen source branches and one-low carry history
 
+## Later conditional Fourteen descent and growing continuations
+
+The [Fourteen descent and growing-continuation archive](fourteen-descent-and-growing-continuations/README.md) preserves the fixed checkpoint152 publication at `daf7e978acd3142234f6650160f1d428c6cbeaf5` and its six-commit source history. Its 21 source/object pairs and 229 endpoints are historical execution scope; original registry261 remains unchanged. Conditional residual arms, failed attempts, attributed arguments and separate review/adoption boundaries remain explicit. No active Lean or legacy publication CI is added.
+
 ## Later completion and return evidence
 
 The [one-low completion and earlier-fourteen return archive](one-low-completion-and-earlier-fourteen-return/README.md) preserves the fixed checkpoint151 continuation at publication `62a385681bfd8ec51ce99f0c28be8c199e4d15d3`. Its original completed Core27 admission and later execution-only return records remain separately qualified. It adds no active module or new canonical native acceptance.
