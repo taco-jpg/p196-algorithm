@@ -1,13 +1,17 @@
-# P196 subject reorganization recovery
+# P196 repository reorganization — recoverable checkpoint
 
-P196 remains unresolved. This is a recoverable checkpoint, not final publication acceptance.
+P196 remains unresolved. This branch preserves execution and verification evidence; it is not the completed publication to main.
 
-The physical canonical candidate is `25295f0c15bc54aadc0c73153a523e3e0b362108`, tree `fd9387779de2baf09c13c8968d42e361052feb78`, with 36,108 derived files. It preserves the accepted 36,035-file subject migration, a reviewed one-file ShortClosure proof refactor, and 73 additional subject-organized research artifacts. All 5,990 prior recovery artifacts retain their exact paths and identities; 35 further artifacts are added.
+## Current physical candidate
 
-ShortClosure preserves every prior public declaration and all original finite words. Independent source and physical checks pass; compilation is pending. The complete failed r3 diagnostic is retained. The corrected r4 source is fixed to one target under unchanged compiler limits; no r4 authority, controller, activation, or runtime result is present in this checkpoint.
+Commit `a886cb099292dc689e0be391034f7849097bd061`, tree `1f55a392b1bd3039f04e93c9aa67a096960621c9`, contains 36,219 derived tracked files. The fixed Main16/Main17 intake is physically integrated: 111 additions and 4 modifications, no deletions, with original payloads and path correspondence preserved. A final fresh census is still required.
 
-The V88 research intake has independent source acceptance. Its actual composition still awaits independent acceptance. The fixed Main16/Main17 intake and accounting carrier are being completed from preserved acquisition artifacts. The four exact generator-map owner rows still require the existing bounded extraction; they have not been invented.
+## Repaired ShortClosure
 
-Root owns physical integration and main publication. Portable owns fixed concurrent intake. Prior owns exact chronological preservation accounting. Union owns independent reviews. Research continues on owned branches; no blanket branch retirement is authorized.
+Run `52344270120`, attempt `1`, job `161895220952`, completed successfully. The exact repaired ShortClosure source at `55db25b4df3b992ab47ee96ba87da5e8743fabb7` compiled in 309.421527 seconds under unchanged resource limits. All 12 actual diagnostic tests passed. The complete 17 DATA files and 23 embedded records have been authenticated and preserved. This is diagnostic compilation evidence only; official replay and full-repository native acceptance remain outstanding.
 
-A shared execution reset was recovered from immutable Git objects without repeating original acquisition or any native action. CHECKPOINT.json is authoritative for current ownership, exact full pins, completed migrations, remaining gates, and preservation history. Final source census, complete Lean compilation and official replay, axiom and registry checks, references and reproduction, exact accounting, Final11, main publication, and published-tree inspection remain required.
+## Continuation
+
+Read `CHECKPOINT.json` for the immutable artifact index and preservation chain. Root301 owns integration. Union reviews Main16/Main17 and diagnostic DATA and prepares the source-census handoff. Prior owns chronological accounting and the preparation action needed to export four migration-map owner rows. Portable independently reviews that action and carrier fit.
+
+The generator rename, source census, full Lean compilation and replay, accounting and catalog checks, final exact-tree gates, independent actual review, and publication/readback of main remain required. Preserve all prior artifacts and failure records. Do not reactivate consumed controls, repeat closed original LOG/ZIP requests, probe the unavailable executor, or modify automation `Automation_a15a4b0f9740819180b231eff52adb6a`.
