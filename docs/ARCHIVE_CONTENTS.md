@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **261 compressed files** with **50,271 entries**, of which **50,157 are regular file members**, including **36,806 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **267 compressed files** with **50,277 entries**, of which **50,163 are regular file members**, including **36,806 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -244,6 +244,12 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [research/checkpoints/folded-dfa-196-fusion/budget-covers/proofs/cap7-45.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/budget-covers/proofs/cap7-45.lrat.xz>) | 1 | 0 | 3,290,371 |
 | [research/checkpoints/folded-dfa-196-fusion/budget-covers/proofs/min-45.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/budget-covers/proofs/min-45.lrat.xz>) | 1 | 0 | 73,558 |
 | [research/checkpoints/folded-dfa-196-fusion/budget-covers/proofs/min-50.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/budget-covers/proofs/min-50.lrat.xz>) | 1 | 0 | 31,070 |
+| [research/checkpoints/folded-dfa-196-fusion/congruence-search/trial-49/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/congruence-search/trial-49/models.jsonl.xz>) | 1 | 0 | 147,813 |
+| [research/checkpoints/folded-dfa-196-fusion/congruence-search/trial-50/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/congruence-search/trial-50/models.jsonl.xz>) | 1 | 0 | 104,198 |
+| [research/checkpoints/folded-dfa-196-fusion/congruence-search/trial-51/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/congruence-search/trial-51/models.jsonl.xz>) | 1 | 0 | 156,254 |
+| [research/checkpoints/folded-dfa-196-fusion/congruence-search/trial-deep-full/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/congruence-search/trial-deep-full/models.jsonl.xz>) | 1 | 0 | 772,966 |
+| [research/checkpoints/folded-dfa-196-fusion/congruence-search/trial-deep/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/congruence-search/trial-deep/models.jsonl.xz>) | 1 | 0 | 468,991 |
+| [research/checkpoints/folded-dfa-196-fusion/congruence-search/trial-hard/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/congruence-search/trial-hard/models.jsonl.xz>) | 1 | 0 | 63,557 |
 | [research/checkpoints/folded-dfa-196-fusion/letter-covers/proofs/perm-45.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/letter-covers/proofs/perm-45.lrat.xz>) | 1 | 0 | 25,576,816 |
 | [research/checkpoints/folded-dfa-196-fusion/letter-covers/proofs/perm-50.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/letter-covers/proofs/perm-50.lrat.xz>) | 1 | 0 | 11,655,091 |
 | [research/checkpoints/folded-dfa-196-fusion/prefix-covers/edges/proofs/edge-71.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/prefix-covers/edges/proofs/edge-71.lrat.xz>) | 1 | 0 | 7,162,999 |
