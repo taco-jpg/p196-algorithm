@@ -1,0 +1,69 @@
+return function buildForward(R) {
+  const ns="Direct196Nongrowth.GrowingLocalModelsForwardObstruction";
+  let source=`import P196.Prefix10171.Branch1279.PhysicalTransport
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+
+/-! SOURCE_ONLY_NOT_RUN. Four new successors of two saved local histories.
+Both fail the retained actual-return prefix[3,4,9]. This excludes only
+these concrete models, not every possible fourth-column model.
+All finite certificates use ordinary kernel decide. -/
+
+set_option autoImplicit false
+set_option Elab.async false
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+namespace ${ns}
+
+def FourForwardObstructionData
+    (k a y z w : Nat → Nat) (LK LA LY LZ LW : Nat) : Prop :=
+  Admissible LK k ∧ Admissible LA a ∧ Admissible LY y ∧
+  Admissible LZ z ∧ Admissible LW w ∧
+  PhysicalStep k a LK LA ∧ PhysicalStep a y LA LY ∧
+  PhysicalStep y z LY LZ ∧ PhysicalStep z w LZ LW ∧
+  Prefix k LK 1 10 9 ∧ Prefix y LY 6 0 18 ∧
+  Prefix z LZ 12 1 16 ∧ Prefix w LW 3 4 8 ∧
+  carry y (LY - 3) = 0 ∧ ¬ Prefix w LW 3 4 9
+
+`;
+  const endpoints=[];
+  for(let m=0;m<R.models.length;m++){
+    const model=R.models[m],names=model.names.map(n=>n+(m+1)),widths=model.words.map(w=>w.length);
+    for(let j=0;j<5;j++){
+      const n=names[j],L=widths[j];
+      source+=`def ${n} : Nat → Nat
+${model.words[j].map((x,i)=>`  | ${i} => ${x}`).join("\n")}
+  | _ => 0
+
+private theorem admissible_${n} : Admissible ${L} ${n} := by
+  unfold Admissible
+  refine ⟨by decide, by decide, ?_, ?_, ?_⟩
+  · intro i hi
+    exact (by decide : ∀ j : Fin ${L}, ${n} j.val ≤ 18) ⟨i, hi⟩
+  · intro i hi
+    exact (by decide : ∀ j : Fin ${L}, ${n} j.val = ${n} (${L} - 1 - j.val)) ⟨i, hi⟩
+  · intro i hi middle
+    exact (by decide : ∀ j : Fin ${L},
+      j.val = ${L} - 1 - j.val → ${n} j.val % 2 = 0) ⟨i, hi⟩ middle
+
+`;
+    }
+    for(let j=0;j<4;j++){const x=names[j],y=names[j+1],L=widths[j],N=widths[j+1];source+=`private theorem edge_${x}_${y} : PhysicalStep ${x} ${y} ${L} ${N} := by
+  refine ⟨by decide, ?_⟩
+  intro i hi
+  exact (by decide : ∀ j : Fin ${N}, ${y} j.val = nextColumns ${x} ${L} j.val) ⟨i, hi⟩
+
+`;}
+    const name=m===0?"first_model_forward_obstruction":"nonzero_mod3_model_forward_obstruction",type="FourForwardObstructionData "+names.join(" ")+" "+widths.join(" ");
+    source+=`theorem ${name} : ${type} := by
+  refine ⟨${names.map(n=>"admissible_"+n).join(", ")},
+    ${names.slice(0,4).map((n,j)=>"edge_"+n+"_"+names[j+1]).join(", ")},
+    ?_, ?_, ?_, ?_, by decide, ?_⟩
+${Array.from({length:5},()=>"  · unfold Prefix\n    decide").join("\n")}
+
+`;endpoints.push({name:ns+"."+name,type,explicit_inputs:0});
+  }
+  source+="end "+ns+"\n";
+  let audit="import P196.Direct196Nongrowth.GrowingLocalModelsForwardObstruction\n\nset_option autoImplicit false\nset_option Elab.async false\nopen "+ns+"\n\n";
+  for(const e of endpoints)audit+="example : "+e.type+" :=\n  "+e.name+"\n#print axioms "+e.name+"\n\n";
+  return {source,audit,endpoints};
+};

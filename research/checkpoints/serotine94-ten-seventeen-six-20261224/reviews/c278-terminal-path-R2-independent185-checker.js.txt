@@ -1,0 +1,146 @@
+function reviewR2(I,U,R) {
+ const checks=[];const check=(name,ok,detail)=>{const r={name,pass:!!ok};if(detail!==undefined)r.detail=detail;checks.push(r);if(!ok)throw Error(name);};
+ const id=p=>({blob:p.blob,bytes:p.bytes,sha256:p.sha256}),getId=r=>({blob:U.git(r),bytes:U.bytes(r),sha256:U.sha256(r)});
+ const memo=new Map(),identities=[];
+ for(const n of R.input_order){const p=R.inputs[n],raw=I[n];if(typeof raw!=="string")throw Error("Missing "+n);let got=memo.get(p.blob);if(!got){got=getId(raw);memo.set(p.blob,got);}identities.push({name:n,pin:p,pass:U.eq(got,id(p))});}
+ check("All complete ordinary input identities",identities.every(x=>x.pass),{inputs:identities.length,unique:memo.size});
+ const S=(function reviewSources(I,U) {
+ const P={"R1_template":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c276-current277-accepted-module-projection-R1-validator-template.py.txt","blob":"90d586116b4634a30333884e8c84065f6d474100","bytes":36783,"sha256":"15b657e3a6a9ec40b3438420be6390091d07c5c2eb8ea4355c984a13066d59e3"},"R1_validator":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c276-current277-accepted-module-projection-R1-validator.py.txt","blob":"b77fd25a2f3d559f4cb6e55e18626f76dda0fef0","bytes":37282,"sha256":"3a687c10b0dff2ae8923ec607ca302e359172235cb56ab93f3167f7ef3c75c15"},"R1_runner":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c276-current277-accepted-module-projection-R1-runner.py.txt","blob":"96434ebeb0a546784aaac6ce42a128e9e6614300","bytes":617975,"sha256":"522401083f0bfa29df31ef67dceb0ef167b46e8bdf6977d80d22cb74ae89c6df"},"R2_template":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c278-current277-terminal-path-R2-validator-template.py.txt","blob":"c310cb0bbbbb60b4497160730fdf182eddc3aa70","bytes":36988,"sha256":"685a0f34c5e1864c89e2fc615fcd8a3204dce827dfa04bb4caf43aaa9c604435"},"R2_validator":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c278-current277-terminal-path-R2-validator.py.txt","blob":"03e448546468417984bdab08189bc45c521b6a07","bytes":37487,"sha256":"324bd3b854fc477848a3c307dbb5ddc38136ad90f29073da8914481d2f5c60cc"},"R2_runner":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c278-current277-terminal-path-R2-runner.py.txt","blob":"97a8419705db750c4a5081a600214315f2bf9a20","bytes":618180,"sha256":"561cbc99551e7f58f7f2c6a001efcd51cf61ad682819c6a78ded1d7670481742"},"overlay":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c273-remaining6-current277-original-success-overlay.json","blob":"ccfc87844dbea1e5fa446546b577d5ee13ea0146","bytes":603756,"sha256":"ec27d3c4c6737602546919f9db4e039c9401dc5bd031db3c0679a849a82c2a1b"},"terminal":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c272-native9-transport-single-terminal-original-reservation.json","blob":"c767c4bb4131c4e9c5443cdf1198bee44bd565b7","bytes":18758,"sha256":"25f8414c504ee2a8ecec31fd803e6869ed9341e03a96c756383912103ad07664"},"controls":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c277-current277-projection-R1-current-controls.json","blob":"629bfb679d329515221d10b76a918f8f048e88ff","bytes":757099,"sha256":"4d61061773f2147ab0fc8cfea50e4a9bfd2798714ebc18574a65efa630883e57"},"handoff":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c273-remaining6-current277-complete-handoff.json","blob":"678842faec793a55821b6c6368759c9fa318af8a","bytes":44965,"sha256":"b30a4ee7f942d6bb5a90b6d98703c15baf321a8c86a531a5dc5dcf63b3fd9fc2"}};
+ const checks=[];function check(name,ok){checks.push({name,pass:!!ok});if(!ok)throw Error(name);}
+ const identity=r=>({blob:U.git(r),bytes:U.bytes(r),sha256:U.sha256(r)});
+ for(const k of Object.keys(P))check("complete ordinary identity "+k,U.eq(identity(I[k]),{blob:P[k].blob,bytes:P[k].bytes,sha256:P[k].sha256}));
+ const oldSpan='    terminal = canonical239_exact_json(pins["terminal"], "saved terminal identity and root single-acquisition reservation")\n';
+ const newSpan='    terminal_pin = dict(pins["terminal"])\n    assert terminal_pin["path"].startswith("six/")\n    terminal_pin["path"] = "research/checkpoints/serotine94-ten-seventeen-six-20261224/" + terminal_pin["path"][4:]\n    terminal = canonical239_exact_json(terminal_pin, "saved terminal identity and root single-acquisition reservation")\n';
+ const spans=[];
+ for(const k of ["template","validator","runner"]){
+  const old=I["R1_"+k],now=I["R2_"+k],at=old.indexOf(oldSpan);
+  check("unique old current277 terminal span "+k,at>=0&&old.indexOf(oldSpan,at+oldSpan.length)===-1);
+  check("unique selected normalized span "+k,now.indexOf(newSpan)>=0&&now.indexOf(newSpan,now.indexOf(newSpan)+newSpan.length)===-1);
+  check("exact complete forward replacement "+k,old.slice(0,at)+newSpan+old.slice(at+oldSpan.length)===now);
+  check("exact complete inverse "+k,now.slice(0,at)+oldSpan+now.slice(at+newSpan.length)===old);
+  check("exact205 byte addition "+k,U.bytes(now)-U.bytes(old)===205);
+  const outside=old.slice(0,at)+old.slice(at+oldSpan.length);
+  spans.push({kind:k,position:at,old:oldSpan,new:newSpan,outside_bytes:U.bytes(outside),outside_sha256:U.sha256(outside)});
+ }
+ const O=JSON.parse(I.overlay),C=JSON.parse(I.controls),H=JSON.parse(I.handoff),T=JSON.parse(I.terminal);
+ check("current277 overlay selected",C.selected.overlay.blob===P.overlay.blob&&O.schema==="P196_REMAINING6_CURRENT277_ORIGINAL_SUCCESS_V1");
+ const historical=C.basis.previous_READY;
+ check("complete R2 template render",I.R2_template.replace("__HISTORICAL274_READY_PIN__",JSON.stringify(historical)).replace("__CURRENT277_OVERLAY_PIN__",JSON.stringify(P.overlay))===I.R2_validator);
+ check("complete R1 template render",I.R1_template.replace("__HISTORICAL274_READY_PIN__",JSON.stringify(historical)).replace("__CURRENT277_OVERLAY_PIN__",JSON.stringify(P.overlay))===I.R1_validator);
+ check("unique selected rendered validator",I.R2_runner.split(I.R2_validator).length-1===1);
+ check("unique old rendered validator",I.R1_runner.split(I.R1_validator).length-1===1);
+ check("whole runner is only rendered validator replacement",I.R1_runner.replace(I.R1_validator,I.R2_validator)===I.R2_runner);
+ function fs(raw){const a=[...raw.matchAll(/^def ([A-Za-z_][A-Za-z0-9_]*)\([^\n]*\):/gm)];return a.map((x,i)=>({name:x[1],raw:raw.slice(x.index,i+1<a.length?a[i+1].index:raw.length)}));}
+ const oldF=fs(I.R1_runner),newF=fs(I.R2_runner);
+ check("same57 function names and order",oldF.length===57&&U.eq(oldF.map(x=>x.name),newF.map(x=>x.name)));
+ const protectedFunctions=oldF.filter(x=>x.name!=="canonical277_original_binding").map(x=>({name:x.name,bytes:U.bytes(x.raw),sha256:U.sha256(x.raw),literal:x.raw===newF.find(y=>y.name===x.name).raw}));
+ check("all56 other top-level function bodies literal",protectedFunctions.length===56&&protectedFunctions.every(x=>x.literal));
+ const oldCurrent=oldF.find(x=>x.name==="canonical277_original_binding").raw,newCurrent=newF.find(x=>x.name==="canonical277_original_binding").raw;
+ check("current function has only declared terminal replacement",oldCurrent.replace(oldSpan,newSpan)===newCurrent);
+ const projected='assert [d["module"] for d in intake_peer["accepted_modules"]] == [d["module"] for d in intake_authority["accepted_details"]]';
+ check("R1 accepted-module projection remains exact",newCurrent.includes(projected)&&oldCurrent.includes(projected));
+ check("two historical253 and274 unprojected assertions remain literal",(I.R2_runner.match(/intake_peer\["accepted_modules"\] == \[d\["module"\] for d in intake_authority\["accepted_details"\]\]/g)||[]).length===2);
+ const oldAccess=oldF.find(x=>x.name==="canonical239_exact_bytes").raw,access=newF.find(x=>x.name==="canonical239_exact_bytes").raw;
+ check("exact accessor is unchanged",oldAccess===access);
+ for(const fragment of [
+  'assert len(files) == len(MANIFEST["files"]) and pin["path"] in files, label',
+  'assert all(files[pin["path"]][k] == pin[k] for k in ["blob", "bytes", "sha256"]), label',
+  'path = ROOT / relative(pin["path"])',
+  'assert path.is_file() and not path.is_symlink(), label',
+  'raw = path.read_bytes()',
+  'match(raw, pin, label)',
+  'assert hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\\0" + raw).hexdigest() == pin["blob"], label'
+ ])check("retained exact-accessor guard "+fragment,access.includes(fragment));
+ const original=O.input_pins.terminal,copy={...original};
+ const before=U.canonical(O);
+ check("selected terminal is the expected short-path record",original.path==="six/controls/c272-native9-transport-single-terminal-original-reservation.json");
+ check("short-prefix assertion passes on immutable actual input",copy.path.startsWith("six/"));
+ copy.path="research/checkpoints/serotine94-ten-seventeen-six-20261224/"+copy.path.slice(4);
+ check("normalized terminal tuple equals full ordinary-read authority",U.eq(copy,P.terminal));
+ check("normalization preserves blob bytes andSHA",["blob","bytes","sha256"].every(k=>copy[k]===original[k]));
+ check("normalization does not mutate immutable overlay",U.canonical(O)===before&&original.path.startsWith("six/"));
+ check("normalized terminal path is safe and repository-relative",!copy.path.startsWith("/")&&!copy.path.includes("\\")&&copy.path.split("/").every(x=>x!==""&&x!=="."&&x!==".."));
+ check("terminal exact historical candidate remains bound",T.candidate===O.executed_candidate&&T.candidate==="b97a6cd9a878115b7635ffd30abbd089bc885c25");
+ check("terminal historical run andjob remain bound",T.run_id===52349143778&&T.job_id===161911944279&&T.run_attempt===1);
+ check("no other declared input uses six alias",Object.entries(O.input_pins).filter(([,v])=>v&&typeof v.path==="string"&&v.path.startsWith("six/")).map(([k])=>k).join()==="terminal");
+ check("original3 restoration equals complete authenticated authority",O.new_original_descriptors.length===3&&U.eq(O.new_original_descriptors,O.complete_intake_authority.restoration_descriptors)&&U.eq(C.current_original_successes,O.input_pins.intake_authority));
+ check("scope6_9_113_277_331 remains in controls",C.scope.fresh_modules===6&&C.scope.endpoints===9&&C.scope.explicit_inputs===113&&C.scope.original_modules===277&&C.scope.admitted_module_pool===331);
+ check("source target order retains all six",O.complete_current_targets.length===6&&U.eq(O.complete_current_targets.map(x=>x.module),C.selected_targets.map(x=>x.module)));
+ check("producer handoff has unchanged12 output names",H.output_pins.length===12&&new Set(H.output_pins.map(x=>x.name)).size===12);
+ return {schema:"PI278_R2_SOURCE_REVIEW_PART_V1",checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),spans,protected_functions:protectedFunctions,terminal:{original,normalized:copy},scope:"NARROW_SOURCE_AND_SHAPE_ONLY; FINAL_PACKET_AND_ACTUAL_MANIFEST_PATH_DIAGNOSIS_PENDING",actions:{python_execution:0,historical_validator_execution:0,native_execution:0,original_endpoint_calls:0,opaque_payload_fetches:0,ref_mutations:0}};
+})(Object.fromEntries(Object.entries(R.source_input_names).map(([n,k])=>[n,I[k]])),U);checks.push(...S.checks);
+ const P=JSON.parse(I.packet),H=JSON.parse(I.handoff),C=JSON.parse(I.conservation),D=JSON.parse(I.diagnosis),E=JSON.parse(I.execution),Q=JSON.parse(I.a_manifest_files),O=JSON.parse(I.a_overlay),A=JSON.parse(I.access_plan),F=JSON.parse(I.a_failure_evidence),CL=JSON.parse(I.a_failure_closure),prior=JSON.parse(I.a_R1_actual_FINAL),oldC=JSON.parse(I.controls),oldH=JSON.parse(I.old_handoff),obs=JSON.parse(I.author_reproduction),IP=JSON.parse(I.author_inputs),AR=JSON.parse(I.author_recipe),pins=O.input_pins;
+ for(const k of ["template","validator","runner"]){
+  check("Selected "+k+" exact",U.eq(P.selected[k],R.inputs["R2_"+k]));
+  check("Historical "+k+" exact",U.eq(P.before[k],R.inputs["a_"+k]));
+  const w=C.whole_files.find(x=>x.file===k),e=C.edits.find(x=>x.file===k),s=S.spans.find(x=>x.kind===k);
+  check("Complete conservation bodies "+k,w.complete_before===I["a_"+k]&&w.complete_after===I["R2_"+k]&&U.eq(w.before,P.before[k])&&U.eq(w.after,P.selected[k]));
+  check("Independent forward inverse outside "+k,e.index===s.position&&e.before===s.old&&e.after===s.new&&U.eq(e.outside,{bytes:s.outside_bytes,sha256:s.outside_sha256})&&e.inverse.index===e.index&&e.inverse.before===e.after&&e.inverse.after===e.before);
+ }
+ check("Exactly three conservation files and spans",C.whole_files.length===3&&C.edits.length===3);
+ check("Handoff exact packet and sources",U.eq(H.packet,R.inputs.packet)&&U.eq(H.selected,P.selected)&&U.eq(H.before,P.before));
+ for(const [k,n]of [["conservation","conservation"],["actual_input_diagnosis","diagnosis"],["author_execution","execution"],["builder","author_builder"],["reproduction","author_recipe"]])check("Packet exact "+k,U.eq(P[k],R.inputs[n]));
+ check("Complete embedded diagnosis",U.eq(P.complete_actual_input_diagnosis,D));
+ check("Complete embedded author result",U.eq(P.complete_author_execution,E));
+ check("Complete embedded recipe",U.eq(P.complete_reproduction,AR));
+ check("All73 frozen author input pins",IP.input_order.length===73&&U.eq(IP.input_order,AR.input_order)&&IP.input_order.every(n=>U.eq(IP.inputs[n],R.inputs["a_"+n])));
+ check("AUTHOR392 plus12 retained separately",E.check_count===392&&E.checks.length===392&&E.checks.every(x=>x.pass)&&E.assessment_count===12&&E.blocking_findings.length===0);
+ check("Frozen author program reproduced six outputs",obs.result.all_outputs_exact===true&&obs.result.output_count===6&&obs.result.input_count===73&&obs.result.author_checks===392&&obs.result.author_assessments===12&&["template","validator","runner"].every(k=>U.eq(obs.result.output_pins[k],P.selected[k]))&&U.eq(obs.recipe,R.inputs.author_recipe));
+ check("Whole ordered12664 manifest projection",Q.file_count===12664&&Q.files.length===12664&&new Set(Q.files.map(x=>x.path)).size===12664&&U.sha256(U.canonical(Q.files))===Q.files_complete_canonical_sha256);
+ check("Projection joins prior actual candidate and whole manifest",Q.actual_candidate==="e30f61213c8d4e2e1f4887d2747f0da248713504"&&U.eq(Q.whole_manifest,prior.subject.manifest)&&U.eq(Q.complete_actual_readback,prior.actual_manifest_readback));
+ const files=new Map(Q.files.map(p=>[p.path,p])),bodies=new Map();for(const n of R.input_order)bodies.set(R.inputs[n].blob,I[n]);
+ const obj=p=>JSON.parse(bodies.get(p.blob)),oldInv=obj(pins.inventory),old274=oldInv.current274_original_restoration.overlay,curInv=oldH.output_pins.find(x=>x.name==="inventory").pin;
+ const expanded=[],add=(site,expression,pin)=>expanded.push({site,expression,pin});
+ add("historical READY global","CANONICAL277_HISTORICAL274_PIN",oldC.basis.previous_READY);add("current overlay","expected",R.inputs.a_overlay);
+ for(const n of ["manifest","runner","inventory","controls"])add("old "+n,'pins["'+n+'"]',pins[n]);
+ add("historical274 overlay",'basis["current274_original_restoration"]["overlay"]',old274);
+ for(const n of ["transport_helper","transport_fixture","legacy_adapter"])add("R1 literal "+n,"pins[name]",pins[n]);
+ for(const n of ["current274_binding","historical253_scope","preflight","publication","SHA256SUMS","parts_manifest","closure","intake_authority","intake_peer","remaining_inventory"])add("saved "+n,'pins["'+n+'"]',pins[n]);
+ const terminal={...pins.terminal,path:"research/checkpoints/serotine94-ten-seventeen-six-20261224/"+pins.terminal.path.slice(4)};add("normalized terminal","terminal_pin",terminal);
+ for(const n of ["READY","manifest","runner"])add("publication control "+n,"pins[name]",pins[n]);
+ add("ordinary READY partition",'pins["READY_parts_metadata"]',pins.READY_parts_metadata);
+ for(const n of ["postcheck","outcomes","checker","compiler"])add("original "+n,'pins["'+n+'"]',pins[n]);
+ for(const t of O.complete_historical_targets.slice(0,3)){
+  const s=t.name;add("acceptance "+s,'pins["acceptance:"+short]',pins["acceptance:"+s]);
+  for(const k of ["source","audit"])add("accepted "+s+" "+k,'target["'+k+'"]',t[k]);
+  for(const p of ["compile-","official-replay-","imported-type-audit-"]){const n=p+s;add(n+".json",'pins[name+".json"]',pins[n+".json"]);add(n+".log",'pins[name+".log"]',pins[n+".log"]);}
+  add("axiom log "+s,'pins["imported-type-audit-"+short+".log"]',pins["imported-type-audit-"+s+".log"]);
+ }
+ for(const n of ["contract","independent_review"])add("repair "+n,'overlay["measured_repair"]["'+n+'"]',O.measured_repair[n]);
+ add("selected repaired source",'targets[0]["source"]',O.complete_current_targets[0].source);
+ for(const n of ["fixture","selection","diagnostic"])add("R1 execution "+n,'pins["transport_"+name+"_execution"]',pins["transport_"+n+"_execution"]);
+ add("current source inventory",'DEPS["source_inventory"]',curInv);
+ for(const t of O.complete_current_targets)for(const k of ["source","audit"])add("current "+t.module+" "+k,'target["'+k+'"]',t[k]);
+ check("Independent regeneration of all78 ordered access pins",expanded.length===78&&U.eq(expanded.map(x=>x.pin),A.rows.map(x=>x.pin)));
+ check("Independent expressions equal prior source plan",U.eq(expanded.map(x=>x.expression),A.rows.map(x=>x.expression)));
+ check("Exactly71 paths and66 identities",new Set(expanded.map(x=>x.pin.path)).size===71&&new Set(expanded.map(x=>x.pin.blob)).size===66);
+ for(let i=0;i<expanded.length;i++){const x=expanded[i],m=files.get(x.pin.path);check("Manifest access "+i+" "+x.site,!!m&&U.eq(id(m),id(x.pin)),{path:x.pin.path,blob:x.pin.blob});}
+ check("Short alias absent full terminal tuple exact",!files.has(pins.terminal.path)&&U.eq(id(files.get(terminal.path)),id(terminal)));
+ const extractCalls=raw=>{const body=raw.slice(raw.indexOf("def canonical277_original_binding("),raw.indexOf("\ndef canonical277_historical_original_view("));return body.split("\n").flatMap((line,i)=>{const m=line.match(/canonical239_exact_(bytes|json)\((.*?),/);return m?[{line:i+1,kind:m[1],expression:m[2],source_line:line}]:[];});};
+ const oldCalls=extractCalls(I.a_validator),calls=extractCalls(I.R2_validator);
+ check("All37 authored static call sites are the exact R1 basis",oldCalls.length===37&&U.eq(oldCalls,D.static_call_sites));
+ check("Selected R2 retains37 calls with only terminal expression and3-line shift",calls.length===37&&oldCalls.every((x,i)=>{const y=calls[i],changed=x.expression==='pins["terminal"]';return y.kind===x.kind&&y.expression===(changed?"terminal_pin":x.expression)&&y.line===x.line+(x.line>=118?3:0)&&y.source_line===(changed?x.source_line.replace('pins["terminal"]',"terminal_pin"):x.source_line);}));
+ const key=p=>[p.path,p.blob,p.bytes,p.sha256].join("|");
+ check("Author diagnosis matches independently expanded tuple multiset",U.eq(D.all_expanded_call_sites.map(x=>key(x.selected_pin)).sort(),expanded.map(x=>key(x.pin)).sort()));
+ check("Author reports64 bodies and only two reused prior loads",D.complete_body_identities===64&&D.unique_content_identities===66&&D.unique_paths===71&&U.eq(D.large_preterminal_body_reuse.slice().sort(),[pins.READY.blob,pins.manifest.blob].sort()));
+ const unique=[...new Map(expanded.map(x=>[x.pin.blob,x.pin])).values()],missing=unique.filter(p=>!bodies.has(p.blob));
+ check("Exactly two old large bodies not reacquired",missing.length===2&&U.eq(missing.map(p=>p.blob).sort(),D.large_preterminal_body_reuse.slice().sort()));
+ const shapes=[];for(const row of D.all_expanded_call_sites){if(!bodies.has(row.selected_pin.blob))continue;if(row.kind==="json"){const x=JSON.parse(bodies.get(row.selected_pin.blob));shapes.push({blob:row.selected_pin.blob,dict:!!x&&typeof x==="object"&&!Array.isArray(x)});}else if(row.kind!=="bytes")throw Error("Unexpected accessor kind");}
+ check("All available JSON accessor roots are dictionaries",shapes.length>0&&shapes.every(x=>x.dict));
+ const authority=obj(pins.intake_authority),peer=obj(pins.intake_peer),inv=obj(curInv);
+ check("R1 projection matches actual record-valued accepted_modules",peer.accepted_modules.length===3&&peer.accepted_modules.every(x=>x&&typeof x==="object"&&typeof x.module==="string")&&U.eq(peer.accepted_modules.map(x=>x.module),authority.accepted_details.map(x=>x.module)));
+ check("Whole three original descriptors retained",U.eq(O.new_original_descriptors,authority.restoration_descriptors)&&O.new_original_descriptors.length===3);
+ check("Selected six targets and nine full interfaces retained",U.eq(inv.targets,O.complete_current_targets)&&inv.complete_public_interfaces.length===9&&U.eq(inv.complete_public_interfaces,O.complete_current_interfaces));
+ check("Full interface inputs remain113",inv.complete_public_interfaces.reduce((n,p)=>n+p.explicit_inputs,0)===113);
+ const norm=p=>{if(!p||typeof p.path!=="string"||!p.path.startsWith("six/"))return false;const q={...p,path:"research/checkpoints/serotine94-ten-seventeen-six-20261224/"+p.path.slice(4)},m=files.get(q.path);return !!m&&U.eq(id(q),id(m));};
+ check("Actual copied terminal satisfies retained identity guards",norm(pins.terminal));
+ const bad=[{...pins.terminal,path:"one/"+pins.terminal.path.slice(4)},{...terminal},{...pins.terminal,path:3},{blob:pins.terminal.blob},{...pins.terminal,blob:"0".repeat(40)},{...pins.terminal,bytes:pins.terminal.bytes+1},{...pins.terminal,sha256:"0".repeat(64)},{...pins.terminal,bytes:String(pins.terminal.bytes)},{...pins.terminal,path:"six/../controls/x"}];
+ check("Nine invalid prefix or digest models reject",bad.every(p=>!norm(p)));
+ check("Failure binds exact short-terminal membership assertion",F.diagnosis.source_line===2836&&F.diagnosis.accessor_line===971&&F.diagnosis.actual_input_path===pins.terminal.path&&F.diagnosis.manifest_path===terminal.path&&F.diagnosis.previous_module_record_projection==="PASSED_BEFORE_CURRENT_FAILURE"&&I.failure_original.includes('terminal = canonical239_exact_json(pins["terminal"]'));
+ check("Closed original binds same failed candidate run and job",CL.status==="CLOSED1"&&CL.job_id===162010954488&&CL.run_id===52378014185&&CL.candidate==="e30f61213c8d4e2e1f4887d2747f0da248713504"&&CL.original_invocations===1&&CL.reacquisition_permitted===false);
+ check("Failed attempt introduced zero native acceptance",F.native.accepted_modules===0&&F.native.fresh_compiles===0&&F.native.official_replays===0&&F.native.imported_audit_processes===0);
+ check("Current277 and remaining6_9_113 scope unchanged",P.preserved_scope.originals===277&&P.preserved_scope.registry_pool===331&&P.preserved_scope.remaining_modules===6&&P.preserved_scope.endpoints===9&&P.preserved_scope.full_inputs===113);
+ check("No Python or native success claim",P.limitations.Python_execution==="NOT_RUN"&&P.limitations.historical_validator_execution==="NOT_RUN"&&P.limitations.native==="NOT_RUN"&&P.limitations.original_endpoint_calls===0);
+ check("Only four existing control paths are proposed for rebinding",U.eq(P.root_rebinding.changed_existing_current_controls_paths,["/selected/runner","/selected/validator","/complete_sources/runner","/complete_sources/validator"]));
+ return {schema:"PI278_CURRENT277_TERMINAL_PATH_R2_INDEPENDENT_RESULT_V1",reviewer:"proof_inventory",source_author:"verification_route",genuine_independent_review:true,checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),blocking_findings:[],subject_corrections:[],subject:{packet:R.inputs.packet,selected:P.selected,before:P.before},scope:{originals:277,registered:331,fresh:6,endpoints:9,full_inputs:113},independent_source_phase:S.check_count,source_spans:S.spans,protected_functions:S.protected_functions,access_plan:expanded,coverage:{static_calls:37,expanded_calls:78,unique_paths:71,content_identities:66,complete_bodies:64,large_prior_loads:missing},input_identities:identities,author_reproduction:{pin:R.inputs.author_reproduction,result:obs.result,credit:"AUTHOR_REPRODUCTION_ONLY"},limitations:{Python_execution:"NOT_RUN",historical_validator_execution:"NOT_RUN",native:"NOT_RUN",old_READY_or_manifest_reacquisition:false,original_endpoint_calls:0,opaque_payload_fetches:0,ref_mutations:0,prior_reviews:"Earlier DATA and FINAL source/metadata reviews did not execute the failed Python lookup. The measured failure remains evidence; this static repair review is not candidate activation or native acceptance."}};
+}

@@ -1,0 +1,125 @@
+function reviewActual277(boxes,U) {
+ const checks=[]; const check=(name,pass)=>checks.push({name,pass:pass===true});
+ const J={}; for(const [name,b] of Object.entries(boxes)){check(name+" complete byte/Git/SHA identity",typeof b.raw==="string"&&U.bytes(b.raw)===b.pin.bytes&&U.git(b.raw)===b.pin.blob&&U.sha256(b.raw)===b.pin.sha256);try{J[name]=JSON.parse(b.raw);}catch{J[name]=b.raw;}}
+ const M=J.manifest,O=J.old_manifest,C=J.controls,C0=J.old_controls,H=J.handoff,P=J.peer,R=J.root_recipe,A=J.root_assembly,B=J.actual_binding,F=J.parent_basis,N=J.parent_binding,MR=J.manifest_readback,Z=J.observations;
+ const gate="research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/",prefix="research/checkpoints/serotine94-ten-seventeen-six-20261224/";
+ const candidate="e30f61213c8d4e2e1f4887d2747f0da248713504",tree="8ee4bfa88cc5f6bf44ce5f7f59828672352f7397",parent="123a4fd8af85c07db99df78ccfe0887088b41599",parentTree="3e9b6eff796993a797de76211f64ac421554aab0";
+ const sorted=a=>a.slice().sort((a,b)=>a.path.localeCompare(b.path)),meta=p=>({path:p.path,blob:p.blob,bytes:p.bytes});
+ check("actual immutable candidate",B.actual_commit.sha===candidate&&Z.actual_git_observations.candidate.sha===candidate);
+ check("actual immutable tree",B.actual_commit.tree.sha===tree&&Z.actual_git_observations.candidate.tree.sha===tree);
+ check("sole exact parent",U.eq(B.actual_commit.parents.map(p=>p.sha),[parent])&&U.eq(Z.actual_git_observations.candidate.parents.map(p=>p.sha),[parent]));
+ check("parent commit tree independently read",Z.actual_git_observations.parent.sha===parent&&Z.actual_git_observations.parent.tree.sha===parentTree);
+ check("root actual commit complete match",U.eq(B.actual_commit,Z.actual_git_observations.candidate));
+ check("parent custody binding exact",N.candidate===parent&&N.tree===parentTree&&N.complete_bindings.length===12467);
+ check("root recipe and actual assembly bindings",U.eq(B.complete_input_recipe,boxes.root_recipe.pin)&&U.eq(B.root_assembly,boxes.root_assembly.pin));
+ check("source repair peer and CLOSED1 bindings",U.eq(B.repair_review,boxes.peer.pin)&&U.eq(B.previous_original_closed,boxes.closed.pin));
+ check("root declared counts exact",B.counts.ADD===202&&B.counts.MODIFY===3&&B.counts.DELETE===0&&B.counts.complete_bindings===12669&&B.counts.metadata_trees===41);
+ const tm=new Map(B.complete_metadata.map(t=>[t.sha,t])),observed=new Map(Z.actual_git_observations.trees.map(t=>[t.sha,t]));
+ check("41 unique complete metadata records",tm.size===41&&B.complete_metadata.length===41&&observed.size===41&&B.complete_metadata.every(t=>t.truncated===false&&new Set(t.entries.map(e=>e[0])).size===t.entries.length));
+ check("all41 independently fetched tree records exact",B.complete_metadata.every(t=>{const o=observed.get(t.sha);return o&&o.truncated===false&&o.entry_count===t.entries.length&&o.complete_entries_equal===true&&o.normalized_record_sha256===U.sha256(U.canonical(t));}));
+ const leaf=e=>e?{sha:e[3],mode:e[1],type:e[2],size:e[4]}:null;const queue=[{path:"",before:parentTree,after:tree}],diffs=[],used=new Set();let complete=true;
+ while(queue.length){const n=queue.shift();const get=s=>{if(!s)return[];used.add(s);const t=tm.get(s);if(!t){complete=false;return [];}return t.entries;};const bm=new Map(get(n.before).map(e=>[e[0],e])),am=new Map(get(n.after).map(e=>[e[0],e]));for(const name of [...new Set([...bm.keys(),...am.keys()])].sort()){const b=bm.get(name),a=am.get(name),path=n.path?n.path+"/"+name:name;if(a&&b&&a[1]===b[1]&&a[2]===b[2]&&a[3]===b[3])continue;if(a?.[2]==="tree"||b?.[2]==="tree"){if(a&&a[2]!=="tree"||b&&b[2]!=="tree")complete=false;queue.push({path,before:b?.[3]??null,after:a?.[3]??null});}else diffs.push({path,change:!b?"ADD":!a?"DELETE":"MODIFY",before:leaf(b),after:leaf(a)});}}
+ check("changed-tree walk complete without untouched rescans",complete&&used.size===41);
+ check("all205 differences independently reproduced",diffs.length===205&&U.eq(sorted(diffs),sorted(B.actual_diffs)));
+ check("exact202 additions and3 modifications",diffs.filter(d=>d.change==="ADD").length===202&&diffs.filter(d=>d.change==="MODIFY").length===3&&diffs.every(d=>d.change!=="DELETE"));
+ check("only three declared operative modifications",U.eq(diffs.filter(d=>d.change==="MODIFY").map(d=>d.path).sort(),[".github/workflows/serotine94-ten-seventeen-one.yml",gate+"gate_manifest.json",gate+"run_gate.py"].sort()));
+ check("all changed leaves regular files",diffs.every(d=>!d.after||(d.after.mode==="100644"&&d.after.type==="blob")));
+ const leanA=tm.get(tree).entries.find(e=>e[0]==="lean"),leanB=tm.get(parentTree).entries.find(e=>e[0]==="lean");
+ check("whole active Lean subtree literal",U.eq(leanA,leanB)&&leanA[3]==="87d6282eea0e0377030aaeb6a85a838a96cd08e8");
+ check("no active Lean leaf change",diffs.every(d=>!d.path.startsWith("lean/")));
+ check("all additions confined to checkpoint custody",diffs.filter(d=>d.change==="ADD").every(d=>d.path.startsWith(prefix)));
+ check("root basis12622 unique pins",F.files.length===12622&&new Set(F.files.map(p=>p.path)).size===12622&&F.scope.complete_parent_bindings===12624);
+ check("root basis exact checkpoint and actual parent",F.checkpoint_commit==="973dce4aec80572ff1f582a0082da9f0262806a3"&&F.checkpoint_tree==="69bb84c5b60053e47df642c8f20fd8c61dc79c89"&&F.native_parent===parent&&F.native_parent_tree===parentTree);
+ check("root basis no missing or mismatched file",F.scope.missing_nonexcluded_paths.length===0&&F.scope.blob_or_size_mismatches.length===0);
+ const fm=new Map(F.files.map(p=>[p.path,p]));
+ check("all12445 prior manifest records literal in basis",O.files.length===12445&&O.files.every(p=>U.eq(fm.get(p.path),p)));
+ check("fixed C273 source basis literal",F.source_basis_unchanged==="72609ac127a8c750c6043748bb2ced4219372495"&&U.eq(M.provenance.source_checkpoint,O.provenance.source_checkpoint)&&U.eq(M.provenance.source_checkpoint_commit,O.provenance.source_checkpoint_commit));
+ check("root complete builder exact",R.complete_builder===J.root_builder&&U.eq(R.builder,boxes.root_builder.pin));
+ check("root recipe inputs exact",Object.entries(R.inputs).every(([k,p])=>{const map={old_manifest:"old_manifest",old_workflow:"old_workflow",old_controls:"old_controls",repair_handoff:"handoff",repair_peer:"peer",parent_basis:"parent_basis",new_runner:"runner",new_validator:"validator",new_template:"template",failure_closed:"closed"};return U.eq(p,boxes[map[k]].pin);}));
+ check("all141 author construction predicates reproduced",A.check_count===141&&A.all_checks_pass===true&&A.checks.every(c=>c.pass)&&Z.root_reproduction.check_count===141&&Z.root_reproduction.all_checks_pass===true&&U.eq(A.checks,Z.root_reproduction.checks));
+ check("all three constructed output identities exact",U.eq(A.computed_pins,Z.root_reproduction.computed_pins)&&U.eq(A.computed_pins.controls,boxes.controls.pin)&&U.eq(A.computed_pins.manifest,boxes.manifest.pin)&&U.eq(A.computed_pins.workflow,boxes.workflow.pin));
+ check("root reproduction scope kept separate",Z.root_reproduction.scope==="AUTHOR141_REPRODUCED_EXACT_SEPARATE_FROM_INDEPENDENT_FINAL");
+ check("genuine source repair authority exact",P.genuine_independent_review===true&&P.reviewer==="proof_inventory"&&P.author==="verification_route"&&P.check_count===104&&P.all_checks_pass===true&&P.assessment_count===12);
+ check("source repair has no unresolved finding or correction",P.blocking_findings.length===0&&P.subject_corrections.length===0&&P.source_corrections.length===0);
+ check("source repair subject exact",U.eq(P.subject.handoff,boxes.handoff.pin)&&U.eq(P.subject.packet,H.packet)&&U.eq(P.subject.selected,H.selected));
+ check("selected three repair texts exact",U.eq(H.selected.runner,boxes.runner.pin)&&U.eq(H.selected.validator,boxes.validator.pin)&&U.eq(H.selected.validator_template,boxes.template.pin));
+ check("prior controls exact preimage",U.eq(C0.selected.runner,H.before.runner)&&U.eq(C0.selected.validator,H.before.validator)&&U.eq(O.provenance.current_controls,boxes.old_controls.pin));
+ check("current validator unique measured projection",C0.complete_sources.validator.split(H.repair.before).length===2&&J.validator===C0.complete_sources.validator.replace(H.repair.before,H.repair.after));
+ check("whole runner unique current277 block replacement",C0.complete_sources.runner.split(C0.complete_sources.validator).length===2&&J.runner===C0.complete_sources.runner.replace(C0.complete_sources.validator,J.validator));
+ check("only +23 bytes per selected source",["runner","validator","validator_template"].every(k=>H.selected[k].bytes-H.before[k].bytes===23));
+ check("new controls selected source pins exact",U.eq(C.selected.runner,H.selected.runner)&&U.eq(C.selected.validator,H.selected.validator)&&C.complete_sources.runner===J.runner&&C.complete_sources.validator===J.validator);
+ const r1=C.current277_module_record_projection_R1;
+ check("explicit effective R1 execution layer",r1.schema==="CURRENT277_MODULE_RECORD_PROJECTION_R1_EFFECTIVE_EXECUTION"&&r1.source_basis==="C273 unchanged"&&r1.native==="NOT_RUN");
+ check("R1 binds full source/review/failed execution provenance",U.eq(r1.baseline_controls,boxes.old_controls.pin)&&U.eq(r1.executed_failed_manifest,boxes.old_manifest.pin)&&U.eq(r1.repair_handoff,boxes.handoff.pin)&&U.eq(r1.repair_packet,H.packet)&&U.eq(r1.genuine_repair_review,boxes.peer.pin)&&U.eq(r1.failed_original_closed,boxes.closed.pin));
+ check("four existing control paths exact",U.eq(r1.exact_changed_control_paths,["/selected/runner","/selected/validator","/complete_sources/runner","/complete_sources/validator"]));
+ const cback={...C,selected:{...C.selected,runner:C0.selected.runner,validator:C0.selected.validator},complete_sources:{...C.complete_sources,runner:C0.complete_sources.runner,validator:C0.complete_sources.validator}};delete cback.current277_module_record_projection_R1;
+ check("whole controls inverse literal",U.canonical(cback)===boxes.old_controls.raw);
+ check("READY registry overlay and all other selected controls literal",U.eq({...C.selected,runner:C0.selected.runner,validator:C0.selected.validator},C0.selected));
+ check("all original-success records and source authorities literal",U.eq(C.current_original_successes,C0.current_original_successes)&&U.eq(C.original_success_independent_review,C0.original_success_independent_review)&&U.eq(C.selected_source_authorities,C0.selected_source_authorities)&&U.eq(C.transport_overlay,C0.transport_overlay));
+ check("runtime caps policy parser literal",U.eq(C.runtime_caps,C0.runtime_caps)&&U.eq(C.policy,C0.policy)&&U.eq(C.source_parser,C0.source_parser));
+ check("historical READY interpretation explicit",r1.historical_READY_pointer.includes("remains R0 history")&&r1.old_conservation_is_baseline_authority===true);
+ check("manifest entire outside files/provenance literal",U.canonical({...M,files:O.files,provenance:O.provenance})===boxes.old_manifest.raw);
+ const pback={...M.provenance};for(const k of ["current_controls","current_control_fragments","actual_parent_commit","actual_parent_tree","build_program","complete_input_recipe","source_and_control_authorship"])pback[k]=O.provenance[k];delete pback.current277_module_record_projection_R1;
+ check("whole provenance inverse literal",U.canonical(pback)===U.canonical(O.provenance));
+ check("current controls both provenance aliases exact",U.eq(M.provenance.current_controls,boxes.controls.pin)&&U.eq(M.provenance.current_control_fragments,boxes.controls.pin));
+ check("manifest R1 layer joins controls layer",U.eq({...M.provenance.current277_module_record_projection_R1,self_exclusions:undefined,parent_file_basis:undefined,source_checkpoint_used_for_additive_files:undefined},{...r1,self_exclusions:undefined,parent_file_basis:undefined,source_checkpoint_used_for_additive_files:undefined}));
+ check("manifest parent and build recipe exact",M.provenance.actual_parent_commit===parent&&M.provenance.actual_parent_tree===parentTree&&U.eq(M.provenance.build_program,boxes.root_builder.pin)&&U.eq(M.provenance.complete_input_recipe,boxes.root_recipe.pin));
+ check("READY and original scope literal",U.eq(M.provenance.selected_READY,O.provenance.selected_READY)&&U.eq(M.provenance.original_scope,O.provenance.original_scope)&&U.eq(M.provenance.current277_original_restoration,O.provenance.current277_original_restoration));
+ const transport=["legacy_r1_git_blob_transport","legacy_r1_transport_preparation","independent_transport","immediate_previous_attempt","offline_transport_fixture","transport_retry_assembly"];
+ check("all six successful R1 transport fields literal",transport.every(k=>Object.hasOwn(M.provenance,k)&&U.eq(M.provenance[k],O.provenance[k])));
+ check("all six target source/audit/endpoint records literal",M.targets.length===6&&U.eq(M.targets,O.targets));
+ check("9 endpoints113 inputs and277 restores exact",M.execution.native_targets===6&&M.execution.official_target_replays===6&&M.execution.theorem_endpoints===9&&M.execution.explicit_imported_type_examples===9&&M.execution.full_explicit_audit_arguments===113&&M.execution.accepted_dependency_modules===277&&M.execution.selected_dependency_modules===277);
+ check("registered331 original scope remains literal",M.provenance.original_scope.current_global_pool===331&&M.provenance.original_scope.selected_modules===277);
+ check("zero accepted-source rebuilds and replays",M.execution.accepted_dependency_source_rebuilds===0&&M.execution.accepted_dependency_kernel_replays===0&&M.execution.project_lake_build_commands===0&&M.execution.canonical_verifier_commands===0);
+ check("target-only and canonical gate unchanged",M.verification_scope==="TARGET_ONLY"&&M.canonical_active_integration==="BLOCKED_SEPARATE_GATE_REQUIRED"&&M.base_commit==="65c04074009dfc15152cc169b9ed002d34653964");
+ const self=[gate+"gate_manifest.json",".github/workflows/serotine94-ten-seventeen-one.yml",prefix+"controls/c277-native6-projection-R1-manifest.json",prefix+"controls/c277-native6-projection-R1-workflow.yml.txt",prefix+"controls/c277-native6-projection-R1-root-assembly.json"];
+ check("five deliberate self/postconstruction omissions exact",U.eq(A.self_exclusions,self)&&U.eq(M.provenance.current277_module_record_projection_R1.self_exclusions,self));
+ const expectedFiles=new Map(F.files.map(p=>[p.path,p]));let immutable=true;for(const p of [...R.extra_pins,R.builder,boxes.root_recipe.pin,boxes.controls.pin]){if(expectedFiles.has(p.path)&&!U.eq(expectedFiles.get(p.path),p))immutable=false;expectedFiles.set(p.path,p);}const oldRunner=expectedFiles.get(gate+"run_gate.py");expectedFiles.set(gate+"run_gate.py",{...H.selected.runner,path:gate+"run_gate.py"});
+ check("all extra immutable files retain identity",immutable);
+ check("only operative runner replaced in file basis",oldRunner.blob===H.before.runner.blob&&oldRunner.bytes===H.before.runner.bytes&&oldRunner.sha256===H.before.runner.sha256);
+ check("manifest complete file set reconstructed",M.files.length===12664&&new Set(M.files.map(p=>p.path)).size===12664&&U.eq(M.files,sorted([...expectedFiles.values()])));
+ check("self omissions absent from manifest",self.every(p=>!expectedFiles.has(p)));
+ const desired=new Map(M.files.map(p=>[p.path,p]));for(const p of [{...boxes.manifest.pin,path:self[0]},{...boxes.workflow.pin,path:self[1]},boxes.manifest.pin,boxes.workflow.pin,boxes.root_assembly.pin])desired.set(p.path,p);
+ check("all12669 complete binding pins exact",desired.size===12669&&B.complete_bindings.length===12669&&U.eq(sorted([...desired.values()]),sorted(B.complete_bindings)));
+ const previous=new Map(N.complete_bindings.map(p=>[p.path,p])),derived=new Map(previous);let leafJoins=true;for(const d of diffs){if(d.change==="ADD"&&previous.has(d.path))leafJoins=false;if(d.before){const p=previous.get(d.path);if(!p||p.blob!==d.before.sha||p.bytes!==d.before.size)leafJoins=false;}if(!d.after){derived.delete(d.path);continue;}const p=desired.get(d.path);if(!p||p.blob!==d.after.sha||p.bytes!==d.after.size)leafJoins=false;derived.set(d.path,p);}
+ check("all changed leaves match actual metadata and parent preimages",leafJoins);
+ check("full parent-plus-delta metadata join",derived.size===12669&&U.eq(sorted([...derived.values()].map(meta)),sorted([...desired.values()].map(meta))));
+ const metaOnly=[...derived.values()].filter(p=>!Object.hasOwn(p,"sha256"));
+ check("17 metadata-only inherited rows have exact full basis pins",metaOnly.length===17&&metaOnly.every(p=>U.eq(fm.get(p.path),desired.get(p.path))));
+ check("every inherited SHA256 remains exact",[...derived.values()].every(p=>!p.sha256||p.sha256===desired.get(p.path).sha256));
+ check("all file paths safe and pins complete",M.files.every(p=>typeof p.path==="string"&&!p.path.startsWith("/")&&!p.path.split("/").some(s=>s===""||s==="."||s==="..")&&/^[0-9a-f]{40}$/.test(p.blob)&&/^[0-9a-f]{64}$/.test(p.sha256)&&Number.isInteger(p.bytes)&&p.bytes>=0));
+ check("both operative and immutable manifest paths same exact blob",desired.get(self[0]).blob===boxes.manifest.pin.blob&&desired.get(self[2]).blob===boxes.manifest.pin.blob);
+ check("actual operative runner exact selected R1",desired.get(gate+"run_gate.py").blob===boxes.runner.pin.blob);
+ check("whole manifest17-piece actual readback bound",MR.candidate===candidate&&MR.tree===tree&&MR.piece_count===17&&MR.line_count===132180&&U.eq(MR.manifest,boxes.manifest.pin)&&U.eq(B.actual_manifest_readback,boxes.manifest_readback.pin));
+ check("17 contiguous ranges exact",MR.pieces.every((p,i)=>p.index===i+1&&p.start_line===(i?MR.pieces[i-1].end_line+1:1)&&p.end_line>=p.start_line)&&MR.pieces.at(-1).end_line===132180);
+ check("all saved piece hashes and whole reconstruction checked",Z.manifest_readback.piece_checks.length===17&&Z.manifest_readback.piece_checks.every(p=>p.contiguous_and_exact)&&U.eq(Z.manifest_readback.whole_identity,{blob:boxes.manifest.pin.blob,bytes:boxes.manifest.pin.bytes,sha256:boxes.manifest.pin.sha256})&&Z.manifest_readback.exact_root_reproduction===true);
+ check("complete manifest final LF and line count",boxes.manifest.raw.endsWith("\n")&&boxes.manifest.raw.split("\n").length-1===132180);
+ check("single workflow digest substitution",J.old_workflow.split(boxes.old_manifest.pin.sha256).length===2&&J.workflow===J.old_workflow.replace(boxes.old_manifest.pin.sha256,boxes.manifest.pin.sha256));
+ check("complete workflow inverse literal",J.workflow.replace(boxes.manifest.pin.sha256,boxes.old_manifest.pin.sha256)===J.old_workflow);
+ const watch=[...J.workflow.matchAll(/^      - '([^']+)'$/gm)].map(m=>m[1]).slice(1,-1),expectedWatch=M.targets.flatMap(t=>[t.source.path,t.audit.path]);
+ check("12 ordered unique source/audit watches exact",watch.length===12&&new Set(watch).size===12&&U.eq(watch,expectedWatch));
+ check("terminal endpoint9 and canonical-false retained",J.workflow.includes('acceptance["endpoint_count"]==9 and acceptance["canonical_verifier_invoked"] is False'));
+ check("whole outside workflow bytes literal",U.bytes(J.workflow.replace(boxes.manifest.pin.sha256,""))===11490&&U.sha256(J.workflow.replace(boxes.manifest.pin.sha256,""))==="0c46fce003fc82bec7f357c0d2c481f98f2aa262daf09be575599dba610f3e4e");
+ const coneMatch=J.workflow.match(/          sparse-checkout: \|\n([\s\S]*?)          sparse-checkout-cone-mode: true/),cones=coneMatch[1].trim().split("\n").map(s=>s.trim()),ancestors=new Set([""]);for(const c of cones){const ps=c.split("/");for(let n=1;n<ps.length;n++)ancestors.add(ps.slice(0,n).join("/"));}
+ const covered=p=>cones.some(c=>p===c||p.startsWith(c+"/"))||ancestors.has(p.includes("/")?p.slice(0,p.lastIndexOf("/")):"");
+ check("all12664 manifest files within sparse cone semantics",M.files.every(p=>covered(p.path))&&U.eq(cones,Z.sparse_checkout.cones)&&Z.sparse_checkout.uncovered.length===0);
+ check("prior DATA and FINAL authorities explicitly reused",J.data.check_count===162&&J.prior_final.check_count===127);
+ check("CLOSED1 old original remains closed",J.closed.status==="CLOSED1"&&J.closed.original_invocations===1&&J.closed.job_id===161977530915&&J.closed.reacquisition_permitted===false);
+ check("source repair native limitation retained",P.root_actual_gate.required===true&&P.limitations.Python==="NOT_RUN"&&P.limitations.historical_validators==="NOT_RUN"&&P.limitations.Lean==="NOT_RUN"&&P.limitations.native_acceptance===false&&P.limitations.prior_DATA_FINAL_missed_shape===true);
+ check("author and reviewer no native/ref/original actions",B.actions.CAS===0&&B.actions.original===0&&A.actions.CAS===0&&A.actions.native===0&&A.actions.original===0&&Z.actions.native===0&&Z.actions.Python===0&&Z.actions.original_endpoints===0&&Z.actions.opaque_payload_fetches===0&&Z.actions.refs===0);
+ const assessments=[
+ {area:"Measured repair",pass:true,finding:"Only the current277 accepted-module record projection changes; no verifier condition is removed."},
+ {area:"Control provenance",pass:true,finding:"Four existing control fields and one explicit effective R1 layer bind the corrected execution; frozen historical labels remain literal."},
+ {area:"Original restoration",pass:true,finding:"All277 accepted original descriptors and restoration-only requirements are inherited unchanged."},
+ {area:"Fresh scope",pass:true,finding:"Exactly six modules, nine endpoints and113 explicit inputs remain selected; registered331 is unchanged."},
+ {area:"Source authority",pass:true,finding:"PI104, DATA162 and prior source authorities are reused; no accepted proof is recompiled or reproved by this review."},
+ {area:"Actual metadata",pass:true,finding:"The actual candidate has sole parent123a,202 additions,3 operative modifications and no deletion."},
+ {area:"Active Lean",pass:true,finding:"The whole active Lean subtree is the unchanged87d628 tree, verified through actual Git metadata."},
+ {area:"Whole binding join",pass:true,finding:"All12669 candidate file bindings join the12664 manifest rows plus five deliberate self/postcomputed omissions."},
+ {area:"Manifest custody",pass:true,finding:"Seventeen contiguous immutable ordinary pieces reconstruct the complete manifest; no oversized whole fetch is used."},
+ {area:"Workflow",pass:true,finding:"Only the manifest digest changes; fixture-before-restore, watches, caps, guards and terminal nine-endpoint assertion remain literal."},
+ {area:"Historical failure",pass:true,finding:"The previous static DATA/FINAL did not execute the Python assertion and missed its shape mismatch; that limitation remains disclosed."},
+ {area:"Publication boundary",pass:true,finding:"This is an actual immutable candidate FINAL, not native acceptance or permission to reacquire any original."}
+ ];
+ return {schema:"PI_C277_NATIVE6_ACTUAL_FINAL_RESULT_V1",candidate,tree,sole_parent:parent,check_count:checks.length,checks,all_checks_pass:checks.every(c=>c.pass),assessment_count:assessments.length,assessments,blocking_findings:checks.filter(c=>!c.pass).map(c=>c.name),subject_corrections:[],source_corrections:[],scope:{modules:6,endpoints:9,explicit_inputs:113,accepted_originals:277,registered_pool:331,manifest_files:12664,complete_bindings:12669,ADD:202,MODIFY:3,DELETE:0,metadata_trees:41,manifest_readback_pieces:17,active_Lean:"87d6282eea0e0377030aaeb6a85a838a96cd08e8"},construction_reproduction:{check_count:141,all_outputs_exact:true,credit:"ROOT_AUTHOR_REPRODUCTION_SEPARATE"},actions:{Python:0,native:0,refs:0,original:0,opaque:0},p196:"UNDECIDED"};
+}

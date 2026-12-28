@@ -2833,7 +2833,10 @@ def canonical277_original_binding():
     assert saved_original["path"].startswith("six/")
     saved_original["path"] = "research/checkpoints/serotine94-ten-seventeen-six-20261224/" + saved_original["path"][4:]
     assert saved_original == original["original"]
-    terminal = canonical239_exact_json(pins["terminal"], "saved terminal identity and root single-acquisition reservation")
+    terminal_pin = dict(pins["terminal"])
+    assert terminal_pin["path"].startswith("six/")
+    terminal_pin["path"] = "research/checkpoints/serotine94-ten-seventeen-six-20261224/" + terminal_pin["path"][4:]
+    terminal = canonical239_exact_json(terminal_pin, "saved terminal identity and root single-acquisition reservation")
     assert terminal["candidate"] == overlay["executed_candidate"]
     assert terminal["run_id"] == 52349143778 and terminal["job_id"] == 161911944279
 

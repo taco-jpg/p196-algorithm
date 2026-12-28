@@ -1,0 +1,170 @@
+function buildCanonicalGrowing(d,U,parse,namespaceHeaders,M){
+ const checks=[],ck=(name,ok,detail)=>{checks.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});if(!ok)throw Error(name);};
+ const pin=(path,raw)=>({path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)});
+ const art=(path,value)=>{const raw=U.canonical(value);return{pin:pin(path,raw),raw};};
+ const auth=(name,b)=>ck(name,typeof b.raw==="string"&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+ for(const[k,v]of Object.entries(d))auth("whole input "+k,v);
+ const P=JSON.parse(d.physical_parent.raw),C=JSON.parse(d.clock_parent.raw),I=JSON.parse(d.plan.raw),F=JSON.parse(d.clock_peer.raw),T=JSON.parse(d.twoone_peer.raw);
+ const S=d.source.raw,A=d.audit.raw,module=I.module,ns=module.slice(5);
+ const imports=s=>[...s.matchAll(/^import\s+(\S+)\s*$/gm)].map(x=>x[1]);
+ const part=(s,name)=>{const a=s.indexOf("def "+name+"\n");if(a<0)throw Error("definition "+name);const b=s.indexOf("\n\n",a);return s.slice(a,b<0?s.length:b);};
+ const fields=s=>{s=s.slice(s.indexOf(":=")+2);const out=[];let b=0,n=0;for(let i=0;i<s.length;i++){if("([{".includes(s[i]))n++;if(")]}".includes(s[i]))n--;if(s[i]==="∧"&&n===0){out.push(s.slice(b,i).trim());b=i+1;}}out.push(s.slice(b).trim());return out;};
+ const norm=s=>s.replace(/\s+/g," ").trim();
+ ck("physical parent exact full7-full25 and eighteen-thirty-one",U.eq(P.full_explicit_inputs,[7,25])&&P.complete_context.nodes===18&&P.complete_context.edges===31);
+ ck("clock parent exact full17-full19 and seventeen-twenty-seven",U.eq(C.full_explicit_inputs,[17,19])&&C.complete_source_context.length===17&&C.literal_import_graph.length===27);
+ ck("selected source and audit parse full20",parse(S,A,ns).explicit_inputs===20);
+ const endpoint=parse(S,A,ns),api=endpoint.interfaces[0];
+ ck("single complete full20 type application and qualified query",endpoint.endpoint_count===1&&api.source_audit_type_equal_after_exact_owning_qualification&&api.ordered_application_verified&&A.includes(api.qualified_axiom_query));
+ ck("exact twenty ordered caller arguments",U.eq(api.ordered_inputs,["K","k","l","m","n","o","p","q","r","LK","LL","LM","LN","LO","LP","LQ","LR","canN","canR","data"]));
+ ck("plan exact interface unchanged",U.eq(api,I.public_interface));
+ for(const[label,s]of[["source",S],["audit",A]]){
+  ck(label+" strict options unchanged",s.includes("set_option autoImplicit false")&&s.includes("set_option Elab.async false"));
+  ck(label+" no admission or resource change",!/\b(sorry|admit|axiom|unsafe|native_decide|by_contra)\b|\bmax(?:Heartbeats|RecDepth)\b/.test(s));
+ }
+ const oldMap=new Map(P.complete_source_context.map(r=>[r.module,r]));
+ const overlaps=C.complete_source_context.filter(r=>oldMap.has(r.module)),added=C.complete_source_context.filter(r=>!oldMap.has(r.module));
+ ck("exact eight whole record overlaps",overlaps.length===8&&overlaps.every(r=>U.canonical(r)===U.canonical(oldMap.get(r.module))));
+ ck("exact nine new clock records",added.length===9&&U.eq(added.map(r=>r.module),I.union.added_modules));
+ const own={module,status:"SOURCE_ONLY_NOT_RUN",pin:d.source.pin,complete_text:S,direct_imports:imports(S),audit:{pin:d.audit.pin,complete_text:A,public_interfaces:endpoint.interfaces}};
+ const context=[...P.complete_source_context,...added,own],map=new Map(context.map(r=>[r.module,r]));
+ ck("twenty-eight distinct complete records",context.length===28&&map.size===28);
+ const graph=[],external=[];
+ for(const r of context){
+  auth("complete context source "+r.module,{pin:r.pin,raw:r.complete_text});
+  ck("literal imports "+r.module,U.eq(imports(r.complete_text),r.direct_imports));
+  if(r.audit?.complete_text)auth("complete retained audit "+r.module,{pin:r.audit.pin,raw:r.audit.complete_text});
+  for(const to of r.direct_imports)(map.has(to)?graph:external).push({from:r.module,to});
+ }
+ ck("complete twenty-eight-forty-nine closure",graph.length===49);
+ ck("all eighteen physical records literal",P.complete_source_context.every((r,i)=>U.canonical(r)===U.canonical(context[i])));
+ ck("all thirty-one physical edges literal",U.eq(graph.slice(0,31),P.literal_import_graph));
+ const clockIndices=C.complete_source_context.map(r=>context.findIndex(q=>q.module===r.module));
+ ck("whole seventeen clock records exact ordered inverse",U.eq(clockIndices.map(i=>context[i]),C.complete_source_context));
+ const clockGraph=[];for(const r of clockIndices.map(i=>context[i]))for(const to of r.direct_imports)if(clockIndices.some(i=>context[i].module===to))clockGraph.push({from:r.module,to});
+ ck("all twenty-seven clock edges exact ordered inverse",U.eq(clockGraph,C.literal_import_graph));
+ ck("sole external Std edge remains unchanged",U.eq(external,[{from:"P196.Foundations.LychrelDigitSums",to:"Std"}])&&U.eq(external,P.external_import_edges)&&U.eq(external,C.external_import_edges));
+ const reached=new Set();function visit(n){if(reached.has(n))return;reached.add(n);for(const q of map.get(n).direct_imports)if(map.has(q))visit(q);}visit(module);
+ ck("selected consumer reaches entire context",reached.size===28);
+ ck("both parents have five original providers",P.original_providers.length===5&&C.accepted_original_imports.length===5);
+ for(const x of P.original_providers){const r=C.accepted_original_imports.find(q=>q.module===x.record.module);ck("whole identical original descriptor "+x.record.module,U.eq(r,x.record));}
+ const gd=part(S,"CanonicalOneTenNineGrowingFivePredecessorsData"),gf=fields(gd);
+ ck("result has three outer fields",gf.length===3);
+ ck("whole old canonical clock record retained",norm(gf[0])==="CanonicalOneTenNineSevenOlderClockData K k l m n o p q r LK LL LM LN LO LP LQ LR");
+ ck("same supplied canR retained",gf[1]==="Canonical (orbit 196 (K - 9)) r LR");
+ ck("only original growing guard plus derived initial clock",gf[2].startsWith("(carry (columnSum n LN) LN = 1 →\n    12 ≤ K ∧"));
+ const marker="    Canonical (orbit 196 (K - 10)) s LS";
+ let tail=gd.slice(gd.indexOf(marker)).trim();ck("guard closes after lateTwenty",tail.endsWith("20 ≤ K)"));tail=tail.slice(0,-1);
+ const tf=fields(":="+tail);
+ ck("all seventeen guarded history fields retained",tf.length===17);
+ ck("three exact canonical times retained",U.eq(tf.slice(0,3),["Canonical (orbit 196 (K - 10)) s LS","Canonical (orbit 196 (K - 11)) t LT","Canonical (orbit 196 (K - 12)) u LU"]));
+ ck("three exact consecutive clocks retained",U.eq(tf.slice(3,6),["(K - 10) + 1 = K - 9","(K - 11) + 1 = K - 10","(K - 12) + 1 = K - 11"]));
+ ck("three exact maps reach SAME old r",U.eq(tf.slice(6,9),["PhysicalStep (columnSum s LS) (columnSum r LR) LS LR","PhysicalStep (columnSum t LT) (columnSum s LS) LT LS","PhysicalStep (columnSum u LU) (columnSum t LT) LU LT"]));
+ ck("three source admissibilities retained",U.eq(tf.slice(9,12),["Admissible LS (columnSum s LS)","Admissible LT (columnSum t LT)","Admissible LU (columnSum u LU)"]));
+ ck("whole full25 on all eleven same words retained",norm(tf[12])==="OneTenNineGrowingSevenOlderFifthPredecessorData (columnSum k LK) (columnSum l LL) (columnSum m LM) (columnSum n LN) (columnSum o LO) (columnSum p LP) (columnSum q LQ) (columnSum r LR) (columnSum s LS) (columnSum t LT) (columnSum u LU) LK LL LM LN LO LP LQ LR LS LT LU");
+ ck("width relation lower bound and both late clocks retained",U.eq(tf.slice(13),["LN = LT + 1","9 ≤ LN","16 ≤ K","20 ≤ K"]));
+ const oldClock=part(C.complete_source,"CanonicalOneTenNineSevenOlderClockData"),oldClockFields=fields(oldClock);
+ ck("old clock all four fields preserved without weakening",oldClockFields.length===4&&oldClockFields[2]==="10 ≤ K"&&oldClockFields[3].includes("14 ≤ K"));
+ ck("exact unchanged old full19 clock invocation",norm(S).includes("actual196_one_ten_nine_seven_older_clock K k l m n o p q r LK LL LM LN LO LP LQ LR canN data"));
+ ck("initial R width from existing second cover field eleven",S.includes("have incomingR := second.2 growingN")&&S.includes("have fitR : 5 ≤ LR := incomingR.2.2.2.2.2.2.2.2.2.2.1"));
+ ck("canR width bound applied before all three new choices",S.indexOf("have upperR := (supplied_actual_width_bounds (K - 9) LR r canR).2")<S.indexOf("have lateTwelve")&&S.indexOf("have lateTwelve")<S.indexOf("obtain ⟨s, LS, canS⟩"));
+ ck("exactly three canonical history choices",([...S.matchAll(/:= canonical_exists/g)]).length===3);
+ for(const[x,y,LX,LY,a,b]of[["s","r","LS","LR",10,9],["t","s","LT","LS",11,10],["u","t","LU","LT",12,11]]){
+  ck("same orbit canonical choice "+x,S.includes("(orbit 196 (K - "+a+")) (orbit_positive 196 (by decide) (K - "+a+"))"));
+  ck("consecutive physical attachment "+x+"->"+y,S.includes("exact physical_step_of_orbit 196 (K - "+a+") "+x+" "+y+" "+LX+" "+LY+" can"+x.toUpperCase()+" targetFor"+x.toUpperCase()));
+  ck("canonical admissibility on same "+x,S.includes("NormalizationBridge.canonical_admissible (orbit 196 (K - "+a+")) "+x+" "+LX+" can"+x.toUpperCase()));
+ }
+ const base="(columnSum k LK) (columnSum l LL) (columnSum m LM) (columnSum n LN) (columnSum o LO) (columnSum p LP) (columnSum q LQ) (columnSum r LR)",widths="LK LL LM LN LO LP LQ LR",nS=norm(S);
+ const calls=[
+ ["first","one_ten_nine_growing_seven_older_predecessor "+base+" "+widths+" data.1"],
+ ["second","one_ten_nine_growing_seven_older_second_predecessor "+base+" "+widths+" first"],
+ ["third","one_ten_nine_growing_seven_older_third_predecessor "+base+" (columnSum s LS) "+widths+" LS haS sr second"],
+ ["fourth","one_ten_nine_growing_seven_older_fourth_predecessor "+base+" (columnSum s LS) (columnSum t LT) "+widths+" LS LT haT ts third"],
+ ["fifth","one_ten_nine_growing_seven_older_fifth_predecessor "+base+" (columnSum s LS) (columnSum t LT) (columnSum u LU) "+widths+" LS LT LU haU ut fourth"]];
+ for(const[n,call]of calls)ck("complete exact ordered "+n+" public application",nS.includes(call));
+ ck("full25 width-eight is used only after full25 application",S.indexOf("have fifth :=")<S.indexOf("have fitT : 8 ≤ LT := (fifth.2.2.2 growingN).2"));
+ const physicalDefs=new Map(P.complete_result_definitions.map(r=>[r.name,r]));
+ ck("R width fields are eleven and ten",physicalDefs.get("EightFourCorrelatedIncomingData").fields[10]==="5 ≤ LR"&&physicalDefs.get("EightFourCorrelatedIncomingData").fields[9]==="LQ = LR");
+ ck("Q width field eight exact",physicalDefs.get("SixteenNineCorrelatedIncomingData").fields[7]==="LP = LQ");
+ ck("S width field five exact",physicalDefs.get("FourTwoIncomingData").fields[4]==="LR = LS");
+ ck("T width field seven exact",physicalDefs.get("TwoOneTwoThreeIncomingData").fields[6]==="N = L");
+ const cdefs=new Map(C.complete_owning_definitions.map(r=>[r.name,r]));
+ ck("old O nongrowth width field six exact",cdefs.get("FourteenThirteenIncomingData").outer_conjuncts[5].text==="N = L");
+ ck("old P growing width field eight exact",cdefs.get("SevenSixGrowingIncomingData").outer_conjuncts[7].text==="N = L + 1");
+ ck("same old four-word packet projected from whole original data",S.includes("have four := data.1.2.2.2.2.2 growingN")&&S.includes("⟨_, _, _, _, _, _, _, _, _, _, incomingO, incomingP⟩"));
+ ck("six exact width projections retained",S.includes("incomingO.2.2.2.2.2.1")&&S.includes("incomingP.2.2.2.2.2.2.2.1")&&S.includes("(first.2 growingN).2.2.2.2.2.2.2.1")&&S.includes("incomingR.2.2.2.2.2.2.2.2.2.1")&&S.includes("((third.2.2.2 growingN).1).2.2.2.2.1")&&S.includes("(fourth.2.2.2 growingN).2.2.2.2.2.2.1"));
+ ck("canN gives requested sixteen clock on SAME n",S.includes("supplied_actual_width_bounds (K - 5) LN n canN")&&S.includes("have lateSixteen : 16 ≤ K := by omega"));
+ ck("stronger clock reuses existing public width-eight API",S.includes("have offset : (K + 15) - 26 = K - 11 := by omega")&&S.includes("actual196_width_eight_at_minus_twenty_six\n    (K + 15) t LT shiftedT fitT")&&S.includes("have lateTwenty : 20 ≤ K := by omega"));
+ ck("lateTwenty is never a premise for new choices",S.indexOf("have lateTwenty")>S.indexOf("have fifth :="));
+ ck("complete output tuple retains all maps and packet",norm(S).includes("exact ⟨lateTwelve, s, t, u, LS, LT, LU, canS, canT, canU, clockS, clockT, clockU, sr, ts, ut, haS, haT, haU, fifth, widthNT, fitN, lateSixteen, lateTwenty⟩"));
+ const names=[
+ ["Direct196Nongrowth.CanonicalOneTenNineSevenOlderClock.actual196_one_ten_nine_seven_older_clock","P196.Direct196Nongrowth.CanonicalOneTenNineSevenOlderClock"],
+ ["Direct196Nongrowth.OneTenNineGrowingSevenOlderPredecessor.one_ten_nine_growing_seven_older_predecessor","P196.Direct196Nongrowth.OneTenNineGrowingSevenOlderPredecessor"],
+ ["Direct196Nongrowth.OneTenNineGrowingSevenOlderSecondPredecessor.one_ten_nine_growing_seven_older_second_predecessor","P196.Direct196Nongrowth.OneTenNineGrowingSevenOlderSecondPredecessor"],
+ ["Direct196Nongrowth.OneTenNineGrowingSevenOlderThirdPredecessor.one_ten_nine_growing_seven_older_third_predecessor","P196.Direct196Nongrowth.OneTenNineGrowingSevenOlderThirdPredecessor"],
+ ["Direct196Nongrowth.OneTenNineGrowingSevenOlderFourthPredecessor.one_ten_nine_growing_seven_older_fourth_predecessor","P196.Direct196Nongrowth.OneTenNineGrowingSevenOlderFourthPredecessor"],
+ ["Direct196Nongrowth.OneTenNineGrowingSevenOlderFifthPredecessor.one_ten_nine_growing_seven_older_fifth_predecessor","P196.Direct196Nongrowth.OneTenNineGrowingSevenOlderFifthPredecessor"],
+ ["DecimalWidthGrowth.numeric196_width_bounds","P196.Foundations.LychrelDigitSums"],
+ ["DecimalQuantitativeMass.decimalLength_of_canonical","P196.Foundations.LychrelDigitSums"],
+ ["DecimalDigits.canonical_exists","P196.Foundations.LychrelDigitSums"],
+ ["DecimalDigits.orbit_positive","P196.Foundations.LychrelDigitSums"],
+ ["NormalizationBridge.canonical_admissible","P196.Foundations.LychrelDigitSums"],
+ ["P196.Prefix10171.Branch1279Transport.physical_step_of_orbit","P196.Prefix10171.Branch1279.PhysicalTransport"],
+ ["Direct196Nongrowth.ActualSuppliedTwentySixWidthClock.actual196_width_eight_at_minus_twenty_six","P196.Direct196Nongrowth.ActualSuppliedTwentySixWidthClock"]];
+ const called=names.map(([name,owner])=>{const r=map.get(owner),h=namespaceHeaders(r.complete_text).find(x=>x.name===name);ck("complete owning public header "+name,!!h&&r.complete_text.includes(h.header));return{...h,module:owner,pin:r.pin};});
+ const wh=I.literal_width_helper;
+ ck("literal width adapter whole identity",U.bytes(wh.raw)===561&&U.sha256(wh.raw)===wh.sha256&&wh.bytes===561);
+ ck("literal width adapter source exact",map.get("P196.Direct196Nongrowth.ActualSuppliedTwentySixWidthClock").complete_text.includes(wh.raw)&&S.includes(wh.raw));
+ const pos=S.indexOf(wh.raw),before=S.slice(0,pos),after=S.slice(pos+wh.raw.length);
+ ck("width adapter exact forward inverse and uniqueness",before+wh.raw+after===S&&S.indexOf(wh.raw,pos+1)===-1);
+ const ad=I.actual122_compatibility,actual=d.actual122_source.raw;
+ ck("actual122 exact supplied data declaration",U.eq(d.actual122_source.pin,ad.source)&&actual.includes(ad.complete_definition));
+ ck("same canN e at K minus five",ad.complete_definition.includes("Canonical (orbit 196 (K - 5)) e LE"));
+ ck("same canR i at K minus nine",ad.complete_definition.includes("Canonical (orbit 196 (K - 9)) i LI"));
+ const ngCall="OneTenNineNongrowingSevenOlderRefinementData (columnSum b LB) (columnSum c LC) (columnSum d LD) (columnSum e LE) (columnSum f LF) (columnSum g LG) (columnSum h LH) (columnSum i LI) LB LC LD LE LF LG LH LI";
+ ck("actual122 whole SAME nongrowing-seven carrier",norm(ad.complete_definition).includes(ngCall));
+ ck("actual122 whole SAME growing-seven carrier",norm(ad.complete_definition).includes(ngCall.replace("Nongrowing","Growing")));
+ ck("exact eight-word mapping and offsets",U.eq(ad.mapping,["k","l","m","n","o","p","q","r"].map((generic,i)=>({generic,actual122:["b","c","d","e","f","g","h","i"][i],offset:i+2}))));
+ ck("actual122 choices are not duplicated in this source",ad.actual122_wrapper_authored===false&&!imports(S).some(x=>x.includes("CanonicalTenNineThreeBOneCZeroAOneTail")));
+ const arithmetic={before_choices_counterexamples:[],n_clock_counterexamples:[],t_clock_counterexamples:[],consecutive_clock_failures:[],shift_failures:[],original_time_failures:[]};
+ for(let K=0;K<12;K++)for(let W=5;W<=20;W++)if(2*W<=Math.max(K-9,0)+7)arithmetic.before_choices_counterexamples.push({K,W});
+ for(let K=0;K<16;K++)for(let W=9;W<=20;W++)if(2*W<=Math.max(K-5,0)+7)arithmetic.n_clock_counterexamples.push({K,W});
+ for(let K=0;K<20;K++)for(let W=8;W<=20;W++)if(2*W<=Math.max(K-11,0)+7)arithmetic.t_clock_counterexamples.push({K,W});
+ for(let K=12;K<=64;K++)for(const j of[10,11,12])if(Math.max(K-j,0)+1!==Math.max(K-(j-1),0))arithmetic.consecutive_clock_failures.push({K,j});
+ for(let K=0;K<=64;K++)if(Math.max(K+15-26,0)!==Math.max(K-11,0))arithmetic.shift_failures.push(K);
+ for(let time=0;time<=100;time++)if(Math.max(time-37,0)>=20&&time<57)arithmetic.original_time_failures.push(time);
+ for(const[k,v]of Object.entries(arithmetic))ck("bounded arithmetic check "+k,v.length===0);
+ ck("finite counterexample widths are exhaustively bounded",Math.max(11-9,0)+7<2*21&&Math.max(15-5,0)+7<2*21&&Math.max(19-11,0)+7<2*21);
+ ck("clock131 receipt exactly binds unchanged clock subject",U.eq(F.subject,d.clock_parent.pin)&&F.check_count===131&&F.assessment_count===12&&F.all_checks_pass===true&&F.genuine_independent_review===true);
+ ck("clock131 source and audit literal",U.eq(F.source,C.source)&&U.eq(F.audit,C.audit)&&F.complete_source===C.complete_source&&F.complete_audit===C.complete_audit);
+ ck("clock131 no source finding",F.blocking_findings.length===0&&F.source_corrections.length===0);
+ ck("TwoOne172 exact external parent authority",U.eq(T.subject,P.parent_contract)&&T.check_count===172&&T.source_API_assessment_count===18&&T.all_checks_pass===true&&T.genuine_independent_review===true);
+ ck("TwoOne172 no source audit finding",T.blocking_findings.length===0&&T.source_corrections.length===0&&T.audit_corrections.length===0);
+ for(const r of T.selected_sources_and_audits)ck("TwoOne external exact selected identity "+r.module,U.eq(r.source,map.get(r.module).pin)&&U.eq(r.audit,map.get(r.module).audit.pin));
+ ck("physical25 remains explicitly new-peer pending",P.independent_review.status==="PENDING"&&I.scope.physical25_peer==="PENDING");
+ ck("native and selected cohorts unchanged",I.scope.status==="SOURCE_ONLY_NOT_RUN"&&I.scope.native6_changed===false&&I.scope.prepared66_changed===false);
+ const assessments=[
+ {topic:"Supplied canonical boundary",assessment:"The full20 caller supplies the same canonical n at K-5, canonical r at K-9, and complete nongrowing-seven carrier. It does not require a new clock, width, branch equality, or additional history edge."},
+ {topic:"Whole existing clock",assessment:"The existing full19 clock theorem is called unchanged and retained as the first output field. Its whole carrier, mode-free K>=10 and nongrowing-low-two-one K>=14 remain available."},
+ {topic:"Existing r first",assessment:"The first and second growing-predecessor wrappers operate only on the eight already supplied words. Under growingN the same r record has LR>=5. No newly chosen word is used in that deduction."},
+ {topic:"Initial clock",assessment:"The literal width-transfer adapter applies the accepted numeric width and canonical decimal-length theorems to the supplied canR. Thus2*LR<=(K-9)+7 and LR>=5 implyK>=12 before all three canonical choices."},
+ {topic:"Three coherent predecessors",assessment:"Canonical existence and positivity are applied at K-10,K-11,K-12 only after the K>=12 proof. The consecutive identities justify physical s->r,t->s,u->t using the accepted physical orbit API, with the first target exactly the original r."},
+ {topic:"Same classifications",assessment:"Full21,full23 and full25 are called in order on those same source words, widths, admissibility proofs and edges. No new classifier is proved; the whole full25 record is retained."},
+ {topic:"Width joins",assessment:"The original o->n nongrowth and p->o growth give LN=LO=LP+1. The four same nongrowing joins q->p,r->q,s->r,t->s giveLP=LQ=LR=LS=LT. HenceLN=LT+1."},
+ {topic:"Requested width clock",assessment:"The full25 guarded conclusionLT>=8 givesLN>=9. The supplied canN atK-5 and the accepted width upper bound giveK>=16."},
+ {topic:"Stronger clock",assessment:"The new t is canonical atK-11 and already exists before its stronger clock is derived. The unchanged public width-eight-at-minus-twenty-six theorem atK+15 uses(K+15)-26=K-11 and yieldsK>=20."},
+ {topic:"Actual122 compatibility",assessment:"The exact selected actual122 data declaration retains b/c/d/e/f/g/h/i atK-2 throughK-9, including canE and canI and the whole two seven-older carriers. Mapping these to k/l/m/n/o/p/q/r supplies the full20 inputs without new old-word selection. This packet does not author the large actual122 wrapper."},
+ {topic:"Return-time interpretation",assessment:"If the already-retained restart index isK=originalTime-37, K>=20 impliesoriginalTime>=57. This is an interpretation of the existing time relation, not a new caller premise or an actual occurrence claim."},
+ {topic:"Conservation",assessment:"All eighteen physical-parent records and all seventeen clock-parent records are preserved; their eight overlaps are whole-record identical. Append nine nonoverlapping clock records and this consumer to obtain28/49. All five accepted original-provider descriptors are whole-identical."},
+ {topic:"Attribution",assessment:"Root proposed the canonical connection and separately retains the finite physical witness. BP authored this canonical consumer and the stronger K>=20 consequence. The561-byte width adapter is literal prior-source glue; no fresh provider proof credit is claimed."},
+ {topic:"Authority boundary",assessment:"PI131 authenticates the unchanged old clock, VR172 authenticates TwoOne, and prior VR142/119 are inherited separately. The new full25 supplier and this full20 consumer remain peer/native pending; frozen historical labels are unchanged."},
+ {topic:"No exclusion",assessment:"The result is conditional on the supplied carrier and actual canonical provenance. It does not refute a finite physical history, assert a closed recurrence, prove globalP196, or certify an actual196 occurrence. Native6 and prepared66 remain untouched."}
+ ];
+ const defs=[{module,name:"CanonicalOneTenNineGrowingFivePredecessorsData",complete_definition:gd,outer_fields:gf,guarded_history_fields:tf},{module:C.module,name:"CanonicalOneTenNineSevenOlderClockData",complete_definition:oldClock,outer_fields:oldClockFields}];
+ const argument={schema:"c276-canonical-growing-five-predecessors-argument-v1",author:"/root/boundary_physical",status:"SOURCE_ONLY_NOT_RUN",public_interfaces:endpoint.interfaces,complete_result_definitions:defs,ordered_applications:calls,arithmetic,actual122_compatibility:ad,derived_bounds:I.derived_bounds,assessments,scope:I.scope};
+ const conservation={schema:"c276-canonical-growing-five-predecessors-conservation-v1",physical_parent:d.physical_parent.pin,clock_parent:d.clock_parent.pin,complete_physical_parent_context:P.complete_source_context,complete_clock_parent_context:C.complete_source_context,complete_selected_context:context,whole_overlap_modules:overlaps.map(r=>r.module),clock_inverse_indices:clockIndices,appended_clock_indices:added.map(r=>context.findIndex(q=>q.module===r.module)),new_source_index:27,old_physical_graph:P.literal_import_graph,old_clock_graph:C.literal_import_graph,selected_graph:graph,external_edges:external,exact_inverse:{physical:"take selected records0..17",clock:"select clock_inverse_indices in their exact stored order",source:"remove exact561-byte helper to recover source_before/source_after"},literal_width_helper:{...wh,source_before:before,source_after:after,complete_selected_source:S},source:d.source.pin,audit:d.audit.pin,complete_audit:A,original_provider_records:P.original_providers,complete_clock_originals:C.accepted_original_imports,source_changes:[],historical_labels_unchanged:true};
+ const execution={schema:"c276-canonical-growing-five-predecessors-author-execution-v1",author:"/root/boundary_physical",credit:"AUTHOR_ONLY",checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),assessments,assessment_count:assessments.length,blocking_findings:[],subject_corrections:[],native:"NOT_RUN"};
+ const arg=art(I.paths.argument,argument),con=art(I.paths.conservation,conservation),exe=art(I.paths.execution,execution);
+ const authorities={clock131:{pin:d.clock_peer.pin,checks:131,assessments:12,credit:"UNCHANGED_CLOCK_ONLY"},twoone172:{pin:d.twoone_peer.pin,checks:172,assessments:18,credit:"UNCHANGED_TWOONE_ONLY"},inherited:P.ancestor_independent_authorities,new_physical25:{pin:d.physical_parent.pin,status:"PEER_PENDING_SOURCE_ONLY_NOT_RUN"}};
+ const contract={schema:"c276-canonical-growing-five-predecessors-full20-v1",path:I.paths.contract,status:"SOURCE_ONLY_NOT_RUN",author:"/root/boundary_physical",proposal_author:"/root",module,source:d.source.pin,audit:d.audit.pin,complete_source:S,complete_audit:A,public_interfaces:endpoint.interfaces,full_endpoint_count:1,full_explicit_inputs:[20],total_explicit_inputs:20,complete_source_context:context,literal_import_graph:graph,external_import_edges:external,complete_context:{nodes:28,edges:49},parents:{physical:d.physical_parent.pin,clock:d.clock_parent.pin},complete_result_definitions:defs,retained_physical_definitions:P.complete_result_definitions,retained_clock_definitions:C.complete_owning_definitions,complete_called_public_interfaces:called,original_providers:P.original_providers,external_authorities:authorities,parent_historical_independent_labels:{physical:P.independent_review,clock:C.independent_review},argument:arg.pin,complete_argument:argument,conservation:con.pin,complete_conservation:conservation,author_execution:exe.pin,complete_author_execution:execution,construction:{builder:M.builder,input_documents:Object.fromEntries(Object.entries(d).map(([k,v])=>[k,v.pin])),integrity_helper:P.construction.integrity_helper,endpoint_parser:P.construction.endpoint_parser,namespace_parser:P.construction.namespace_parser},actual122_compatibility:ad,literal_width_helper:wh,scope:I.scope,independent_review:{status:"PENDING"},native:{status:"NOT_RUN",accepted_provider_replay:false,current_native6_changed:false,prepared66_changed:false}};
+ return{argument:arg,conservation:con,execution:exe,contract:art(I.paths.contract,contract)};
+}

@@ -1,0 +1,156 @@
+function buildCurrent277TerminalPathR2(D,U) {
+ const checks=[],ck=(name,pass,detail)=>{checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});if(!pass)throw Error(name);};
+ const eq=U.eq,parse=n=>JSON.parse(D[n].raw),pinOf=(raw,path)=>({path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)});
+ const ok=(raw,p)=>typeof raw==="string"&&U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256,byBlob=new Map();
+ for(const [n,b] of Object.entries(D)){ck("input identity "+n,ok(b.raw,b.pin));if(byBlob.has(b.pin.blob))ck("duplicate bytes "+n,byBlob.get(b.pin.blob).raw===b.raw);else byBlob.set(b.pin.blob,b);}
+ const O=parse("overlay"),F=parse("manifest_files"),E=parse("failure_evidence"),CL=parse("failure_closure"),P=parse("R1_packet"),H=parse("R1_handoff"),FINAL=parse("R1_actual_FINAL");
+ const base="research/checkpoints/serotine94-ten-seventeen-six-20261224/";
+ const before='    terminal = canonical239_exact_json(pins["terminal"], "saved terminal identity and root single-acquisition reservation")\n';
+ const after='    terminal_pin = dict(pins["terminal"])\n    assert terminal_pin["path"].startswith("six/")\n    terminal_pin["path"] = "research/checkpoints/serotine94-ten-seventeen-six-20261224/" + terminal_pin["path"][4:]\n    terminal = canonical239_exact_json(terminal_pin, "saved terminal identity and root single-acquisition reservation")\n';
+ const projection='    assert [d["module"] for d in intake_peer["accepted_modules"]] == [d["module"] for d in intake_authority["accepted_details"]]\n';
+ const selected={},edits=[],whole=[];
+ for(const n of ["template","validator","runner"]){
+  const old=D[n].raw,index=old.indexOf(before);ck(n+" unique preimage",index>=0&&old.split(before).length===2);
+  const raw=old.replace(before,after);ck(n+" unique postimage",raw.split(after).length===2);ck(n+" whole inverse",raw.replace(after,before)===old);
+  ck(n+" +205 bytes",U.bytes(before)===124&&U.bytes(after)===329&&U.bytes(raw)===U.bytes(old)+205);
+  ck(n+" R1 projection literal",old.split(projection).length===2&&raw.split(projection).length===2);
+  const outside=old.slice(0,index)+old.slice(index+before.length);ck(n+" outside exact",outside===raw.slice(0,index)+raw.slice(index+after.length));
+  const path=base+"controls/c278-current277-terminal-path-R2-"+(n==="template"?"validator-template":n)+".py.txt";
+  selected[n]={pin:pinOf(raw,path),raw};edits.push({file:n,index,before,after,inverse:{index,before:after,after:before},outside:{bytes:U.bytes(outside),sha256:U.sha256(outside)}});
+  whole.push({file:n,before:D[n].pin,after:selected[n].pin,complete_before:old,complete_after:raw});
+ }
+ const readyPin=O.input_pins.READY,overlayPin=D.overlay.pin,render=t=>t.replace("__HISTORICAL274_READY_PIN__",JSON.stringify(readyPin)).replace("__CURRENT277_OVERLAY_PIN__",JSON.stringify(overlayPin));
+ ck("old exact two-pin render",render(D.template.raw)===D.validator.raw);ck("new exact two-pin render",render(selected.template.raw)===selected.validator.raw);
+ ck("exact unchanged two template slots",eq(D.template.raw.match(/__[A-Z0-9_]+__/g),["__HISTORICAL274_READY_PIN__","__CURRENT277_OVERLAY_PIN__"]));
+ ck("old one validator embedding",D.runner.raw.split(D.validator.raw).length===2);ck("new one validator embedding",selected.runner.raw.split(selected.validator.raw).length===2);
+ const block=(s,n)=>{const a=s.indexOf("def "+n+"("),b=s.indexOf("\ndef ",a+5);if(a<0)throw Error(n);return s.slice(a,b<0?s.length:b);};
+ const oldFn=block(D.runner.raw,"canonical277_original_binding"),newFn=block(selected.runner.raw,"canonical277_original_binding");
+ ck("only local function replacement",newFn===oldFn.replace(before,after));
+ const defs=[...D.runner.raw.matchAll(/^def ([A-Za-z_]\w*)\(/gm)],protectedFunctions=[];
+ for(const d of defs){const n=d[1];if(n==="canonical277_original_binding")continue;const a=block(D.runner.raw,n),b=block(selected.runner.raw,n);ck("protected function "+n,a===b);protectedFunctions.push({name:n,bytes:U.bytes(a),sha256:U.sha256(a)});}
+ ck("57 functions and56 protected",defs.length===57&&protectedFunctions.length===56);
+ const exactBytes=block(D.runner.raw,"canonical239_exact_bytes"),exactJSON=block(D.runner.raw,"canonical239_exact_json"),relative=block(D.runner.raw,"relative");
+ ck("literal accessor path membership",exactBytes.includes('pin["path"] in files')&&exactBytes.includes('files[pin["path"]][k] == pin[k]')&&exactBytes.includes('path = ROOT / relative(pin["path"])'));
+ ck("all exact byte gates literal",exactBytes.includes('path.is_file() and not path.is_symlink()')&&exactBytes.includes('match(raw, pin, label)')&&exactBytes.includes('hashlib.sha1(b"blob "'));
+ ck("JSON delegates to exact bytes",exactJSON.includes("return json.loads(canonical239_exact_bytes(pin, label))"));ck("relative only validates path",relative.includes('pathlib.PurePosixPath(name)')&&!relative.includes('"six/"'));
+ ck("current manifest joins actual FINAL",eq(F.whole_manifest,FINAL.subject.manifest)&&F.actual_candidate===FINAL.actual_candidate);
+ ck("failure parent joins actual candidate",E.parent===F.actual_candidate&&E.actual_commit.parents.length===1&&E.actual_commit.parents[0].sha===F.actual_candidate);
+ ck("R1 selected runner exact",eq(FINAL.subject.runner,D.runner.pin));
+ ck("measured two source lines exact",E.diagnosis.source_line===2836&&E.diagnosis.accessor_line===971&&D.runner.raw.split("\n")[2835]===before.trimEnd()&&D.runner.raw.split("\n")[970].includes('pin["path"] in files'));
+ ck("measured label and mismatch exact",E.diagnosis.failed_label==="saved terminal identity and root single-acquisition reservation"&&E.diagnosis.short_path_missing===true&&E.diagnosis.normalized_pin_literal_match===true);
+ ck("failed invocation has no Lean stages",E.native.accepted_modules===0&&E.native.fresh_compiles===0&&E.native.official_replays===0&&E.native.imported_audit_processes===0&&["restore","toolchain","checker"].every(k=>E.native[k]==="SKIPPED"));
+ ck("permanent CLOSED1",CL.status==="CLOSED1"&&CL.original_invocations===1&&CL.reacquisition_permitted===false&&CL.candidate===F.actual_candidate&&CL.run_id===52378014185&&CL.job_id===162010954488);
+ ck("saved custody identities",eq(E.original,CL.original)&&eq(E.original_closure,D.failure_closure.pin));
+ const files=new Map(F.files.map(p=>[p.path,p])),same=(a,b)=>a&&b&&["blob","bytes","sha256"].every(k=>a[k]===b[k]);
+ ck("complete12664 unique literal table",F.file_count===12664&&F.files.length===12664&&files.size===12664&&F.path_uniqueness===true);
+ ck("canonical table digest",U.sha256(U.canonical(F.files))===F.files_complete_canonical_sha256);
+ ck("active executed runner R1",same(files.get(O.gate_directory+"run_gate.py"),D.runner.pin));ck("active READY unchanged",same(files.get(O.gate_directory+"dependency-carriers.json"),H.preserved.READY));
+ const norm=p=>{const c={...p};if(typeof c.path!=="string"||!c.path.startsWith("six/"))throw Error("known six/ prefix");c.path=base+c.path.slice(4);return c;};
+ const terminalOld=O.input_pins.terminal,terminalOldText=U.canonical(terminalOld),terminalPin=norm(terminalOld);
+ ck("old literal alias missing",!files.has(terminalOld.path));ck("normalized copy literal exact",eq(files.get(terminalPin.path),terminalPin));ck("all terminal identity fields retained",same(terminalPin,terminalOld));ck("input dictionary not mutated",U.canonical(terminalOld)===terminalOldText);
+ const shape=p=>p&&typeof p==="object"&&!Array.isArray(p)&&typeof p.path==="string"&&p.path.length>0&&!p.path.includes("\\")&&!p.path.startsWith("/")&&p.path.split("/").every(x=>x!==""&&x!=="."&&x!=="..")&&typeof p.blob==="string"&&/^[0-9a-f]{40}$/.test(p.blob)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&typeof p.sha256==="string"&&/^[0-9a-f]{64}$/.test(p.sha256);
+ const lookup=p=>shape(p)&&same(files.get(p.path),p),negative=[];
+ for(const [name,p] of [["wrong prefix",{...terminalOld,path:"other/"+terminalOld.path.slice(4)}],["already full",terminalPin],["non-string",{...terminalOld,path:null}]]){
+  let rejected=false;try{norm(p);}catch{rejected=true;}ck("prefix rejection "+name,rejected);negative.push({name,rejected});
+ }
+ for(const [name,p] of [["missing path",{...terminalPin,path:base+"controls/not-terminal.json"}],["wrong blob",{...terminalPin,blob:"0".repeat(40)}],["wrong length",{...terminalPin,bytes:terminalPin.bytes+1}],["wrong SHA",{...terminalPin,sha256:"0".repeat(64)}],["string length",{...terminalPin,bytes:String(terminalPin.bytes)}],["unsafe path",{...terminalPin,path:base+"../controls/terminal.json"}]]){
+  ck("literal accessor model rejection "+name,!lookup(p));negative.push({name,rejected:!lookup(p)});
+ }
+ const oldTargets=O.complete_historical_targets.slice(0,3),newTargets=O.complete_current_targets;
+ const sites=oldFn.split("\n").flatMap((line,i)=>{const m=line.match(/canonical239_exact_(json|bytes)\((.*?),\s*(.*)\)/);return m?[{line:i+1,kind:m[1],expression:m[2],source_line:line}]:[];});
+ function expand(s){
+  const e=s.expression;
+  if(e==="expected")return [{label:"overlay",pin:D.overlay.pin}];
+  if(e==='basis["current274_original_restoration"]["overlay"]')return [{label:"historical274_overlay",pin:O.complete_intake_authority.complete_current274_binding.current_overlay}];
+  if(e==='DEPS["source_inventory"]')return [{label:"current_inventory",pin:P.preserved_scope.inventory}];
+  if(e==='pins[name]'){const names=s.line===23?["transport_helper","transport_fixture","legacy_adapter"]:s.line===174?["READY","manifest","runner"]:null;if(!names)throw Error("unhandled loop");return names.map(name=>({label:name,pin:O.input_pins[name]}));}
+  if(e==='pins["acceptance:"+short]')return oldTargets.map(t=>({label:"acceptance:"+t.name,pin:O.input_pins["acceptance:"+t.name]}));
+  if(e==='pins[name+".json"]'||e==='pins[name+".log"]'){const ext=e.endsWith('".json"]')?".json":".log";return oldTargets.flatMap(t=>["compile-","official-replay-","imported-type-audit-"].map(prefix=>({label:prefix+t.name+ext,pin:O.input_pins[prefix+t.name+ext]})));}
+  if(e==='pins["imported-type-audit-"+short+".log"]')return oldTargets.map(t=>({label:"imported-type-audit-"+t.name+".log",pin:O.input_pins["imported-type-audit-"+t.name+".log"]}));
+  if(e==='pins["transport_"+name+"_execution"]')return ["fixture","selection","diagnostic"].map(name=>({label:"transport_"+name+"_execution",pin:O.input_pins["transport_"+name+"_execution"]}));
+  if(e==='target["source"]'||e==='target["audit"]'){const field=e==='target["source"]'?"source":"audit",ts=s.line<330?oldTargets:newTargets;return ts.map(t=>({label:t.module+":"+field,pin:t[field]}));}
+  if(e==='targets[0]["source"]')return [{label:"repaired_first_source",pin:newTargets[0].source}];
+  let m=e.match(/^pins\["([^"]+)"\]$/);if(m)return [{label:m[1],pin:O.input_pins[m[1]]}];
+  m=e.match(/^overlay\["measured_repair"\]\["([^"]+)"\]$/);if(m)return [{label:"measured_repair:"+m[1],pin:O.measured_repair[m[1]]}];
+  throw Error("unhandled exact-file expression "+s.line+" "+e);
+ }
+ ck("all37 function call sites catalogued",sites.length===37);
+ const calls=sites.flatMap(s=>expand(s).map(x=>({...s,...x})));
+ const globalPin=JSON.parse(D.runner.raw.match(/^CANONICAL277_HISTORICAL274_PIN = (.+)$/m)[1]);
+ calls.unshift({line:0,kind:"json",expression:"CANONICAL277_HISTORICAL274_PIN",source_line:D.runner.raw.split("\n").find(l=>l.startsWith("CANONICAL277_HISTORICAL274_READY =")),label:"global_historical274_READY",pin:globalPin});
+ ck("78 expanded calls including initialization",calls.length===78);ck("R2 same37 accessor calls",newFn.split("\n").filter(x=>/canonical239_exact_(json|bytes)\(/.test(x)).length===37);
+ const typeRows=[],JSONShapes=[];
+ for(const row of calls){
+  const pin=row.label==="terminal"?terminalPin:row.pin;ck("literal lookup "+row.line+" "+row.label,lookup(pin));
+  const body=byBlob.get(pin.blob);let kind,authority;
+  if(body){
+   if(row.kind==="json"){
+    const v=JSON.parse(body.raw);kind=Array.isArray(v)?"list":v===null?"None":typeof v==="object"?"dict":typeof v;
+    ck("actual JSON dict "+row.line+" "+row.label,kind==="dict");
+    JSONShapes.push({line:row.line,label:row.label,root:kind,keys:Object.keys(v),array_fields:Object.fromEntries(Object.entries(v).filter(([k,v])=>Array.isArray(v)).map(([k,v])=>[k,{length:v.length,item_kinds:[...new Set(v.map(x=>x===null?"None":Array.isArray(x)?"list":typeof x==="object"?"dict":typeof x))]}]))});
+   }else kind="bytes";
+   authority="COMPLETE_INPUT_BYTES_AUTHENTICATED";
+  }else{
+   ck("only observed large preterminal bodies reused",[readyPin.blob,O.input_pins.manifest.blob].includes(pin.blob));
+   kind=row.kind==="json"?"dict":"bytes";authority="OBSERVED_SUCCESSFUL_PRETERMINAL_EXACT_LOAD_REUSED_NO_BODY_REACQUISITION";
+  }
+  typeRows.push({...row,selected_pin:pin,literal_manifest_row:files.get(pin.path),actual_return_kind:kind,content_authority:authority,Python_execution:"NOT_RUN"});
+ }
+ ck("71 distinct literal paths",new Set(typeRows.map(x=>x.selected_pin.path)).size===71);
+ ck("66 content identities",new Set(calls.map(r=>r.pin.blob)).size===66);
+ const missing=[...new Set(calls.filter(r=>!byBlob.has(r.pin.blob)).map(r=>r.pin.blob))];
+ ck("only old READY and M not reacquired",eq(missing.sort(),[readyPin.blob,O.input_pins.manifest.blob].sort()));
+ const get=p=>JSON.parse(byBlob.get(p.blob).raw),terminal=get(terminalPin);
+ ck("terminal candidate actual string",typeof terminal.candidate==="string"&&terminal.candidate===O.executed_candidate);
+ ck("terminal run actual integer",Number.isSafeInteger(terminal.run_id)&&terminal.run_id===52349143778);
+ ck("terminal job actual integer",Number.isSafeInteger(terminal.job_id)&&terminal.job_id===161911944279);
+ const peer=get(O.input_pins.intake_peer),provider=get(O.input_pins.intake_authority);
+ ck("R1 remains record-list projection",Array.isArray(peer.accepted_modules)&&peer.accepted_modules.length===3&&peer.accepted_modules.every(d=>d&&typeof d==="object"&&!Array.isArray(d)&&typeof d.module==="string"));
+ ck("R1 same three module order",eq(peer.accepted_modules.map(d=>d.module),provider.accepted_details.map(d=>d.module)));
+ const fieldTypes=[];
+ const typed=(name,value,type,expected)=>{const actual=Array.isArray(value)?"list":value===null?"None":typeof value==="object"?"dict":typeof value;ck("actual field type "+name,actual===type&&(expected===undefined||eq(value,expected)));fieldTypes.push({name,type:actual,...(expected===undefined?{}:{expected})});};
+ const publication=get(O.input_pins.publication),outcomes=get(O.input_pins.outcomes),postcheck=get(O.input_pins.postcheck);
+ typed("publication.readable_files",publication.readable_files,"dict");typed("publication.run_id",publication.run_id,"number",52349143778);typed("publication.attempt",publication.attempt,"number",1);typed("publication.mathematical_acceptance",publication.mathematical_acceptance,"None",null);
+ typed("outcomes.outcomes",outcomes.outcomes,"dict");typed("outcomes.module_acceptances",outcomes.module_acceptances,"list");typed("outcomes.mathematical_acceptance_present",outcomes.mathematical_acceptance_present,"boolean",false);
+ typed("postcheck.selected_modules",postcheck.selected_modules,"list");typed("postcheck.canonical_active_tree_changed",postcheck.canonical_active_tree_changed,"boolean",false);
+ const sums=get(O.input_pins.SHA256SUMS);
+ for(const t of oldTargets){
+  const accepted=get(O.input_pins["acceptance:"+t.name]);
+  typed(t.name+".actual_stage_receipts",accepted.actual_stage_receipts,"dict");typed(t.name+".observed_axioms",accepted.observed_axioms,"dict");typed(t.name+".endpoints",accepted.endpoints,"list",t.endpoints);
+  for(const prefix of ["compile-","official-replay-","imported-type-audit-"]){
+   const name=prefix+t.name,s=get(O.input_pins[name+".json"]),log=byBlob.get(O.input_pins[name+".log"].blob).raw;
+   typed(name+".command",s.command,"list");typed(name+".cpu_affinity",s.cpu_affinity,"list");
+   ck(name+" stored strict fields",s.status==="passed"&&s.returncode===0&&s.wall_seconds_limit===1200&&s.address_space_bytes===8589934592&&s.stack_bytes===67108864&&s.cpu_affinity.length===1);
+   ck(name+" log byte identity",U.bytes(log)===s.log_bytes&&U.sha256(log)===s.log_sha256);
+   ck(name+" stored receipt identities",eq(accepted.actual_stage_receipts[name+".json"],sums[name+".json"])&&eq(accepted.actual_stage_receipts[name+".log"],sums[name+".log"]));
+  }
+ }
+ const repair=get(O.measured_repair.contract),repairPeer=get(O.measured_repair.independent_review),inventory=get(P.preserved_scope.inventory);
+ typed("repair.patch",repair.patch,"dict");typed("repair.old_source",repair.complete_old_source,"string");typed("repair.new_source",repair.complete_new_source,"string");typed("repairPeer.result",repairPeer.result,"dict");typed("repairPeer.checks",repairPeer.result.independent_checks,"number",54);
+ typed("current_inventory.targets",inventory.targets,"list",newTargets);typed("current_inventory.interfaces",inventory.complete_public_interfaces,"list",O.complete_current_interfaces);typed("current_inventory.records",inventory.complete_fresh_source_records,"list");
+ ck("six source and audit bytes literal",inventory.complete_fresh_source_records.length===6&&inventory.complete_fresh_source_records.every((r,i)=>r.module===newTargets[i].module&&r.complete_source===byBlob.get(newTargets[i].source.blob).raw&&r.complete_audit===byBlob.get(newTargets[i].audit.blob).raw));
+ ck("scope6/9/113 literal",newTargets.length===6&&newTargets.reduce((n,t)=>n+t.endpoints.length,0)===9&&O.complete_current_interfaces.reduce((n,p)=>n+p.explicit_inputs,0)===113);
+ for(const name of ["fixture","selection","diagnostic"])ck("whole saved R1 transport "+name,eq(get(O.input_pins["transport_"+name+"_execution"]),O.transport_preservation.complete_transport_execution[name]));
+ const oldAssertions=oldFn.split("\n").filter(l=>/^\s*assert /.test(l)),newAssertions=newFn.split("\n").filter(l=>/^\s*assert /.test(l));
+ ck("all255 old assertions literal",oldAssertions.length===255&&newAssertions.length===256&&eq(newAssertions.filter(l=>l.trim()!=='assert terminal_pin["path"].startswith("six/")'),oldAssertions));
+ ck("no exact accessor or historical validator edits",protectedFunctions.some(x=>x.name==="canonical239_exact_bytes")&&protectedFunctions.some(x=>x.name==="canonical274_original_binding")&&protectedFunctions.some(x=>x.name==="canonical253_original_binding"));
+ const limitations={Python_execution:"NOT_RUN",historical_validator_execution:"NOT_RUN",native:"NOT_RUN",Lean:"NOT_RUN",original_endpoint_calls:0,opaque_archive_reads:0,refs_or_activation:0,large_old_READY_manifest:"Exact successful preterminal loads reused from authenticated saved failure; complete bodies were not reacquired in this author task.",call_model:"Pure JavaScript metadata, JSON-type and exact-identity model; not Python or filesystem execution."};
+ const conservation={schema:"P196_CURRENT277_TERMINAL_PATH_R2_EXACT_CONSERVATION_V1",path:base+"controls/c278-current277-terminal-path-R2-conservation.json",basis:D.R1_handoff.pin,only_changed_function:"canonical277_original_binding",edits,whole_files:whole,protected_functions:protectedFunctions,complete_original_exact_bytes:exactBytes,complete_original_exact_json:exactJSON,complete_original_relative:relative,rendering:{historical274_READY:readyPin,current277_overlay:overlayPin,old_validator_offset:D.runner.raw.indexOf(D.validator.raw),new_validator_offset:selected.runner.raw.indexOf(selected.validator.raw)},R1_module_projection_literal:projection,all_other_bytes_literal:true};
+ const diagnosis={schema:"P196_CURRENT277_TERMINAL_PATH_R2_ACTUAL_CALL_SITE_DIAGNOSIS_V1",path:base+"controls/c278-current277-terminal-path-R2-call-site-diagnosis.json",credit:"AUTHOR_ONLY",failure_authority:D.failure_evidence.pin,failure_closure:D.failure_closure.pin,saved_original_identity:E.original,whole_manifest:F.whole_manifest,complete_files_projection:D.manifest_files.pin,complete_files_count:12664,original_terminal_pin:terminalOld,selected_local_copy:terminalPin,original_literal_lookup:false,selected_literal_lookup:true,complete_overlay_unchanged:true,static_call_sites:sites,all_expanded_call_sites:typeRows,JSON_dictionary_shapes:JSONShapes,critical_field_types:fieldTypes,negative_cases:negative,all_call_paths_and_identities_match:true,unique_paths:71,unique_content_identities:66,complete_body_identities:64,large_preterminal_body_reuse:missing,R1_module_projection_retained:true,remaining_scope:P.preserved_scope,limitations};
+ const assessments=[
+ "The measured pre-Lean failure is the literal MANIFEST.files path lookup. The six/ terminal alias is absent; its full path has exactly the same blob, byte count and SHA256.",
+ "The selected change copies the terminal dictionary, asserts its known prefix and changes only the copied path. The immutable overlay and its original input pin remain literal.",
+ "Both exact-file accessors and relative() remain unchanged, retaining unique-path, exact identity, regular-file, symlink, safe-path and both hash checks.",
+ "The R1 record-to-module projection remains literal. No historical validator or accepted original descriptor is reinterpreted.",
+ "All37 function call sites plus historical274 READY initialization expand to78 accesses over71 exact paths and66 content identities. Every selected lookup matches the complete12664-row executed table.",
+ "64 ordinary content identities are authenticated in these inputs. All directly parsed JSON return dictionaries; text/log reads keep bytes semantics. Two large old bodies reuse their already-observed successful preterminal loads.",
+ "The terminal candidate is a string and both terminal IDs are integers. Stored publication run and attempt are also integers accepted by the unchanged int conversion.",
+ "Stage command and CPU lists, acceptance and axiom dictionaries, repair records and six source/audit records have the inspected concrete types and unchanged identities.",
+ "Negative JavaScript models reject invalid prefixes, missing/unsafe paths and wrong hashes, lengths or length types. They are not Python execution.",
+ "Each of three files has one124-to329-byte replacement, +205 bytes. Whole inverses,56 protected functions, both render pins and single validator embeddings are exact.",
+ "Current277,6/9/113, READY, all theorem sources/audits, registry331, original restorations, R1 transport helper/fixture, caps and historical records remain unchanged.",
+ "Root alone owns control rebinding, actual candidate review, activation and future original acquisition. This author packet claims no Python, historical-validator, Lean or native execution."
+ ];
+ const execution={schema:"P196_CURRENT277_TERMINAL_PATH_R2_AUTHOR_EXECUTION_V1",path:base+"controls/c278-current277-terminal-path-R2-author-execution.json",author:"/root/verification_route",credit:"AUTHOR_ONLY",checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),blocking_findings:[],assessments,assessment_count:assessments.length,selected_sources:Object.fromEntries(Object.entries(selected).map(([k,v])=>[k,v.pin])),source_assertions_retained:255,new_assertions:1,accessor_call_sites:37,expanded_calls:78,protected_functions:56,limitations};
+ return {selected,conservation,diagnosis,execution};
+}
