@@ -1,0 +1,247 @@
+import P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer
+
+/-!
+Complete native true-flag traces for the fixed two-branch bad-word criterion.
+
+This constructs traces in the concrete45-control relation. It introduces no
+unknown transducer, table assignment, Closed/Safe premise, or orbit premise.
+The criterion is the preserved four-state monitor's two terminal families.
+Only the direction needed to turn native trace safety into rejection of
+these words is proved here. Numeric fold correspondence and actual196 entry
+remain separate obligations.
+-/
+
+namespace Actual196StateRenaming.NativeBadTraceConstruction
+
+open Actual196StateRenaming.NativeSemanticBridge
+open Actual196StateRenaming.ConcreteNativeTransducer
+
+set_option Elab.async false
+
+def LowEnd : End → Prop
+  | none => True
+  | some a => a.val≤9
+
+def ExceptionalEnd (z : End) : Prop :=
+  z=none ∨ z=some 0
+
+def AllLow (w : List Letter) : Prop :=
+  ∀ a, a ∈ w → a.val≤9
+
+def AllExceptional (w : List Letter) : Prop :=
+  ∀ a, a ∈ w → a=0 ∨ a=11
+
+def BadCriterion (w : List Letter) (z : End) : Prop :=
+  (AllLow w ∧ LowEnd z) ∨
+  ∃ tail, w=11::tail ∧ AllExceptional tail ∧ ExceptionalEnd z
+
+private theorem small_carry_zero (a : Letter) (ha : a.val≤9) :
+    nextCarry a 0=0 := by
+  apply Fin.ext
+  change (a.val+0)/10=0
+  omega
+
+private theorem plain_low_step (a : Letter) (ha : a.val≤9) :
+    ∃ out, step (.plain 0 0) a (.plain 0 0) out true := by
+  have hc := small_carry_zero a ha
+  refine ⟨pairSum (lowDigit a 0) (lowDigit a 0),0,hc,?_,rfl,?_⟩
+  · simp only [hc]
+  · simp
+
+/-- Every low word has a full true-flag trace from the ordinary zero-carry
+state, including its exact optional-centre termination. -/
+theorem plain_low_trace (w : List Letter) (z : End)
+    (hLow : AllLow w) (hValid : ValidEnd z) (hEnd : LowEnd z) :
+    ∃ v out, Trace (.plain 0 0) w z v out true := by
+  revert hLow
+  induction w with
+  | nil =>
+    intro hLow
+    cases z with
+    | none =>
+      exact ⟨[],none,Transduction.one ⟨rfl,rfl,rfl⟩⟩
+    | some a =>
+      obtain ⟨x,hCenter⟩ := hValid
+      have hc := small_carry_zero a hEnd
+      refine ⟨[],some (center (lowDigit a 0)),Transduction.one ?_⟩
+      exact ⟨x,hCenter,hc,rfl,rfl⟩
+  | cons a w ih =>
+    intro hLow
+    have ha := hLow a (by simp)
+    have hTail : AllLow w := by
+      intro b hb
+      exact hLow b (List.mem_cons_of_mem a hb)
+    obtain ⟨head,hStep⟩ := plain_low_step a ha
+    obtain ⟨v,out,hTrace⟩ := ih hTail
+    exact ⟨head::v,out,Transduction.cons hStep hTrace⟩
+
+/-- The carry relation that must hold before a remaining exceptional word.
+At a nonempty tail its first symbol fixes the required high-side carry.
+At an empty tail the exact endpoint fixes it. -/
+def Ready (low high : Carry) : List Letter → End → Prop
+  | [], z =>
+      (z=none ∧ high=low) ∨ (z=some 0 ∧ high=0)
+  | a::tail, z =>
+      a.val=11*high.val ∧ AllExceptional tail ∧ ExceptionalEnd z
+
+private theorem choose_ready (low : Carry) (w : List Letter) (z : End)
+    (hw : AllExceptional w) (hz : ExceptionalEnd z) :
+    ∃ high : Carry, Ready low high w z := by
+  cases w with
+  | nil =>
+    rcases hz with hz|hz
+    · exact ⟨low,Or.inl ⟨hz,rfl⟩⟩
+    · exact ⟨0,Or.inr ⟨hz,rfl⟩⟩
+  | cons a tail =>
+    have ha := hw a (by simp)
+    have ht : AllExceptional tail := by
+      intro b hb
+      exact hw b (List.mem_cons_of_mem a hb)
+    rcases ha with ha|ha
+    · subst a
+      exact ⟨0,rfl,ht,hz⟩
+    · subst a
+      exact ⟨1,rfl,ht,hz⟩
+
+/-- Construct the full next transition for every required exceptional letter.
+The previous output digit equals the sum of the two current carry bits.
+The same invariant is established for the exact next remembered digit. -/
+theorem overflow_exceptional_step
+    (low high incoming : Carry) (previous : Digit) (a : Letter)
+    (hp : previous.val=low.val+high.val)
+    (ha : a.val=11*high.val) :
+    ∃ nextPrevious out,
+      step (.overflow low high previous) a
+        (.overflow high incoming nextPrevious) out true ∧
+      nextPrevious.val=high.val+incoming.val := by
+  have hl := low.isLt
+  have hh := high.isLt
+  have hi := incoming.isLt
+  let nextPrevious : Digit := ⟨high.val+incoming.val,by omega⟩
+  have hLow : nextCarry a low=high := by
+    apply Fin.ext
+    change (a.val+low.val)/10=high.val
+    omega
+  have hHigh : nextCarry a incoming=high := by
+    apply Fin.ext
+    change (a.val+incoming.val)/10=high.val
+    omega
+  have hLowDigit : lowDigit a low=previous := by
+    apply Fin.ext
+    change (a.val+low.val)%10=previous.val
+    omega
+  have hHighDigit : lowDigit a incoming=nextPrevious := by
+    apply Fin.ext
+    change (a.val+incoming.val)%10=high.val+incoming.val
+    omega
+  refine ⟨nextPrevious,pairSum previous previous,?_,rfl⟩
+  refine ⟨incoming,hHigh,?_,?_,?_⟩
+  · simp only [hLow,hHighDigit]
+  · simp only [hLowDigit]
+  · simpa only [hLowDigit] using
+      (show (true : Bool)=decide (previous=previous) by simp)
+
+/-- Construct every complete exceptional suffix trace. The chosen incoming
+carry is taken from the same remaining word and its same endpoint. -/
+theorem overflow_exceptional_trace
+    (w : List Letter) (z : End) :
+    ∀ (low high : Carry) (previous : Digit),
+      previous.val=low.val+high.val →
+      Ready low high w z →
+      ∃ v out, Trace (.overflow low high previous) w z v out true := by
+  induction w with
+  | nil =>
+    intro low high previous hp hReady
+    rcases hReady with ⟨hz,he⟩|⟨hz,he⟩
+    · subst z
+      exact ⟨[],some (center previous),
+        Transduction.one ⟨he,rfl,rfl⟩⟩
+    · subst z
+      subst high
+      have hl := low.isLt
+      have hCarry : nextCarry 0 low=0 := by
+        apply Fin.ext
+        change (0+low.val)/10=0
+        omega
+      have hDigit : lowDigit 0 low=previous := by
+        apply Fin.ext
+        change (0+low.val)%10=previous.val
+        have hp0 : previous.val=low.val := by
+          simpa only [Nat.add_zero] using hp
+        omega
+      refine ⟨[pairSum (lowDigit 0 low) previous],none,
+        Transduction.two ?_⟩
+      refine ⟨0,rfl,hCarry,rfl,rfl,?_⟩
+      simpa only [hDigit] using
+        (show (true : Bool)=decide (previous=previous) by simp)
+  | cons a tail ih =>
+    intro low high previous hp hReady
+    obtain ⟨ha,hTail,hEnd⟩ := hReady
+    obtain ⟨incoming,hNext⟩ := choose_ready high tail z hTail hEnd
+    obtain ⟨nextPrevious,head,hStep,hPrevious⟩ :=
+      overflow_exceptional_step low high incoming previous a hp ha
+    obtain ⟨v,out,hTrace⟩ :=
+      ih high incoming nextPrevious hPrevious hNext
+    exact ⟨head::v,out,Transduction.cons hStep hTrace⟩
+
+/-- Every valid word in the exact two-branch bad-language criterion has a
+complete true-flag native trace. All first-symbol and centre restrictions
+are part of the concrete input predicate; no trace premise is assumed. -/
+theorem criterion_has_true_trace (w : List Letter) (z : End)
+    (hValid : ValidInput w z) (hBad : BadCriterion w z) : Bad w z := by
+  change ∃ v out, Trace .init w z v out true
+  rcases hBad with ⟨hLow,hEnd⟩|⟨tail,hw,hTail,hEnd⟩
+  · cases w with
+    | nil =>
+      obtain ⟨x,hPositive,hCenter⟩ := hValid
+      subst z
+      have hc := small_carry_zero (center x) hEnd
+      refine ⟨[],some (center (lowDigit (center x) 0)),
+        Transduction.one ?_⟩
+      refine ⟨x,hPositive,rfl,Or.inl ?_⟩
+      exact ⟨x,rfl,hc,rfl,rfl⟩
+    | cons a tail =>
+      have ha := hLow a (by simp)
+      have ht : AllLow tail := by
+        intro b hb
+        exact hLow b (List.mem_cons_of_mem a hb)
+      obtain ⟨head,hStep⟩ := plain_low_step a ha
+      obtain ⟨v,out,hTrace⟩ := plain_low_trace tail z ht hValid.2 hEnd
+      refine ⟨head::v,out,Transduction.cons ?_ hTrace⟩
+      exact ⟨hValid.1,Or.inl hStep⟩
+  · subst w
+    obtain ⟨incoming,hReady⟩ := choose_ready 1 tail z hTail hEnd
+    obtain ⟨nextPrevious,head,hStep,hPrevious⟩ :=
+      overflow_exceptional_step 0 1 incoming 1 11 rfl rfl
+    obtain ⟨v,out,hTrace⟩ :=
+      overflow_exceptional_trace tail z 1 incoming nextPrevious
+        hPrevious hReady
+    refine ⟨head::v,out,Transduction.cons ?_ hTrace⟩
+    exact ⟨by decide,Or.inr hStep⟩
+
+/-- A satisfying native row certificate excludes the concrete bad criterion
+for every valid accepted input. This instantiates the already accepted
+trace-safety theorem; no separate language-safety premise is introduced. -/
+theorem native_rows_reject_criterion
+    {N : Nat} (D : NativeTables N Control End) (root : Fin N)
+    (hD : NativeRows D root .init step finishOne finishTwo)
+    (w : List Letter) (z : End) (hValid : ValidInput w z)
+    (hAccept : Accepts D root w z) : ¬ BadCriterion w z := by
+  intro hBad
+  obtain ⟨v,out,hTrace⟩ := criterion_has_true_trace w z hValid hBad
+  obtain ⟨q,hRun,hFinal⟩ := hAccept
+  have hFalse : D.f q z=false :=
+    native_true_trace_rejects D root .init step finishOne finishTwo
+      hD hTrace rfl root q hD.safetyStart hRun
+  rw [hFinal] at hFalse
+  cases hFalse
+
+#print axioms Actual196StateRenaming.NativeBadTraceConstruction.plain_low_trace
+#print axioms Actual196StateRenaming.NativeBadTraceConstruction.overflow_exceptional_step
+#print axioms Actual196StateRenaming.NativeBadTraceConstruction.overflow_exceptional_trace
+#print axioms Actual196StateRenaming.NativeBadTraceConstruction.criterion_has_true_trace
+#print axioms Actual196StateRenaming.NativeBadTraceConstruction.native_rows_reject_criterion
+
+#check "D64B_ACTUAL196_NATIVE_BAD_TRACE_CONSTRUCTION01_COMPLETE"
+
+end Actual196StateRenaming.NativeBadTraceConstruction
