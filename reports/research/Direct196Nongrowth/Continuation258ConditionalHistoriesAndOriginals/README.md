@@ -1,27 +1,29 @@
-# P196 checkpoint 65: matched-ray inlets 和 actual eight exclusion
+# P196 checkpoint66: previous-nine obstructions 和 actual four
 
-**P196: UNDECIDED. The seven original universal obligations remain OPEN.**
+**P196 UNDECIDED; seven original universal obligations OPEN; zero global closures.**
 
-This checkpoint preserves complete Lean sources, imported audits, mathematical arguments, source reviews, computational inputs 和 exact results. Its new source arguments remain **SOURCE_ONLY_UNCOMPILED**.
+All new proof sources in this checkpoint remain **SOURCE_ONLY_UNCOMPILED**. The existing zero-back 和 one-back ray theorems have native admissions; their new callers await compilation.
 
-## Mathematical content
+## Stronger mathematical result
 
-- The actual-orbit full24 source attaches the F18=12, F19=8/17 inlet 和 excludes those two alternatives using the saved current32 和 matched-eight future47 results. The complete original assumptions 和 all inherited SAME-row witnesses remain. The independent review passed1269 checks/24 findings without selected-source changes.
-- The separate F18=4 actual inlet preserves both correlated K19/J19 alternatives, all three A/E/D rows, 和 both matched phases. The shifted full13/full30 source eliminates K19=2/J19=4 by calling the already admitted reflected-zero nine ray. Its actual attachment remains with Direct386.
-- The new ElevenFiveNine full23/full22 source derives reflected D=1 from previous F/A/E=11/5/9, incoming101, previous reflected100, 和 current F=2 or11. It requires the SAME whole E→D map 和 no S guard. Author87 source checks 和 four new all-natural-number implications passed; independent388 review is active.
-- The current32, matched-eight future88, 和 actual following-bounds sources have independent597/20,289/20,362/18 reviews. Source review is distinct from native Lean compilation.
-- The matched-offset full14 supplier has an exact native admission at388e436397c3bc1986c3d479c1d6fbd05248e394. The former full177 batch failure 和 its charges remain preserved.
+GrowingPreviousNineOneBackInlet retains its original full14 endpoint 和 adds another full14 endpoint with the identical telescope. The SAME growing map q→s, admissibilities,0<i<N, previousq9,previousqback1,currentqlow0, 和 currentsback1 imply False. No currentq9 assumption is added.
 
-## Computational evidence
+The current reflected bound gives s≥9. The coefficient bound q≤18 和 growing equation force the next lower carry to0; the resulting equation forces q=9. The original reviewed endpoint excludes q=9 through the already admitted one-back ray. The complete old source 和 audit recover by exact inverse.
 
-The F19=2 column21 extension starts from the saved column20 result:200 selected rows,120 normalized states,2910 surviving rows. It executed once. Earlier transitions were not repeated. This finite calculation does not close the branch. The old TenTen current32 obstruction has different D 和 incoming-carry hypotheses 和 cannot be applied directly.
+The added proof passed51 author checks 和 an incremental258/16 independent review. The first175/14 review was reused. One new five-Nat scalar contract is certified through two composed implications: original seven premises imply nextlow0; those same premises 和 the derived equality imply q9. The first one-step certificate search failed; its exact input/error remain preserved. It produced no mathematical counterexample or Lean-source correction.
 
-The saved zero-ray scan identifies224 column20 profile matches, all E→D with F19=11. It identifies no such match among the2910 F19=2 column21 rows. A profile match is conditional evidence; the physical hypotheses of the accepted ray must still be attached.
+## Existing supplier reuse
 
-## Reproduction 和 custody
+The earlier shifted-zero full13 supplier already subsumes the ElevenFiveNine full45 contradiction at predecessor indexi−1. Its E/D hypotheses suffice; the F2-or11 disjunction 和 F/A transport are unnecessary for that application. Both reviewers confirmed the exact argument mapping. The full45 source 和 its565/16 review remain preserved as history; future actual attachments reuse the existing13 supplier. No duplicate mirror theorem was authored.
 
-Each component contains its complete reproduction manifest. Producer readback evidence is retained separately from Root370's own whole reads. The column21 result is stored losslessly in two parts. REASSEMBLE.mjs reconstructs it without mathematical execution. REPRODUCE.mjs takes the checkpoint64 column20 RESULT_PARTS.json as its argument; it verifies the original bytes 和 reproduces only the new extension. Its original unexecuted newline-serialization correction is preserved.
+The shifted full13/full30 pair has independent430/20 review. The actual original24 successor33e973 removes the K19=2/J19=4 arm 和 retains K19=4/J19=9 with both matched phases. Its full parent 和 free reflectedM20 remain intact; independent387 review is active.
 
-The current32 native handoff remains inactive with all execution bindings null. The new ElevenFiveNine native request is event13151; compilation is pending. The working host remains FAILED502. No new host probe, main mutation, or accepted-theorem rerun occurred.
+The separate Foundation-only full9 source GrowingMatchedOneEleven supplies the matched output11 inlet. Direct386 uses it with the stronger previous-nine theorem at the next index; independent388 review is active. A duplicate shifted proof was identified before source creation 和 was avoided.
 
-Checkpoint publication preserves the work while research continues.
+## Saved evidence 和 native preparation
+
+One read-only scan of existing results found96 conditional one-back matches at column20, all Q→S with F18=12/F19=10. It found zero matches in the saved2910-row F19=2 column21 subset. No transition or old proof was repeated. The scan code, complete input bindings, exact matches 和 detailed preceding states are included.
+
+Owner365 selected the existing Foundation-only Root54/239/current32 packets for preparation after the active native work. The exact D12 source, current full audit, corrected reproduction 和 peer locators were supplied. The new ray request prioritizes the existing shifted13 和 stronger one-back28; this checkpoint claims no native activation or fresh admission.
+
+The failed host remains unprobed. Main stays under301. Exact source artifacts, incomplete actual attachments, old failures, source reviews, 和 active scope records are retained so the next execution can resume without reconstruction.
