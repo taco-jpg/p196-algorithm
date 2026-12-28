@@ -1,0 +1,76 @@
+function(raw,H,S){
+ const J=JSON.parse,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=p=>p&&({blob:p.blob,sha256:p.sha256,bytes:p.bytes}),pe=(a,b)=>eq(pin(a),pin(b)),checks=[],ck=(id,pass,detail)=>checks.push({id,pass:!!pass,...(detail===undefined?{}:{detail})});
+ const D=J(raw.delta),L=J(raw.sealed_failure),R=J(raw.prior_review),A=J(raw.historical_API),prep=J(raw.reviewer_preparation),math=J(raw.mathematical_dispositions),module=D.module,old=S(raw.original,module,H(raw.original),H),cur=S(raw.current,module,H(raw.current),H);
+ const lines=(s,re)=>s.split("\n").filter(l=>re.test(l)),names=old.map(s=>s.name),changed=[];
+ ck("source.original",pe(H(raw.original),D.original_source));
+ ck("source.current",pe(H(raw.current),D.repaired_source));
+ ck("source.delta273",H(raw.current).bytes-H(raw.original).bytes===273);
+ ck("source.full-header-order",eq(names,cur.map(s=>s.name)));
+ ck("source.count42",old.length===42&&cur.length===42);
+ ck("source.imports",eq(lines(raw.original,/^import /),lines(raw.current,/^import /)));
+ ck("source.options",eq(lines(raw.original,/^set_option /),lines(raw.current,/^set_option /)));
+ ck("source.namespace",eq(lines(raw.original,/^(namespace |end )/),lines(raw.current,/^(namespace |end )/)));
+ ck("source.prints17",lines(raw.current,/^#print axioms /).length===17&&eq(lines(raw.original,/^#print axioms /),lines(raw.current,/^#print axioms /)));
+ ck("source.private25-public17",cur.filter(s=>s.visibility==="private").length===25&&cur.filter(s=>s.visibility==="public").length===17);
+ ck("source.no-new-placeholders",!/\bsorry\b|\badmit\b|\bnative_decide\b|(^|\n)\s*(axiom|unsafe|opaque)\b/.test(raw.current));
+ for(let i=0;i<old.length;i++){
+  const a=old[i],b=cur[i];ck("declaration."+i+".header",a.header===b.header);
+  ck("declaration."+i+".kind",a.kind===b.kind&&a.visibility===b.visibility);
+  ck("declaration."+i+".old-span",raw.original.slice(a.start,a.end)===a.body&&pe(H(a.body),a.span_pin));
+  ck("declaration."+i+".current-span",raw.current.slice(b.start,b.end)===b.body&&pe(H(b.body),b.span_pin));
+  if(a.body!==b.body)changed.push(a.name);
+  else ck("declaration."+i+".unrelated-body",a.body===b.body);
+ }
+ ck("changed.exact-two-bodies",eq(changed,["actual_nine_nine_sixteen_previous","actual_two_seven_eight_growing_predecessor"]));
+ let forward=raw.original;const sites=[];
+ for(const e of D.replacements){
+  const pos=forward.indexOf(e.before);ck("edit."+e.index+".unique-before",pos>=0&&forward.indexOf(e.before,pos+1)<0);
+  const oldPos=raw.original.indexOf(e.before),newPos=raw.current.indexOf(e.after),oldOwner=old.find(s=>oldPos>=s.start&&oldPos<s.end),newOwner=cur.find(s=>newPos>=s.start&&newPos<s.end);
+  ck("edit."+e.index+".same-owner",!!oldOwner&&oldOwner.name===newOwner?.name);
+  const afterLines=e.after.split("\n"),beforeLines=e.before.split("\n"),inserted=afterLines.filter(x=>!beforeLines.includes(x));
+  ck("edit."+e.index+".only-two-inserted-lines",inserted.length===2&&afterLines.filter(x=>beforeLines.includes(x)).join("\n")===e.before);
+  ck("edit."+e.index+".change-only",inserted[0].trimStart().startsWith("change ")&&inserted[1].includes(": List Nat).take 3 at "));
+  ck("edit."+e.index+".no-new-rewrite",afterLines.filter(x=>x.trimStart().startsWith("rw ")).join("\n")===beforeLines.filter(x=>x.trimStart().startsWith("rw ")).join("\n"));
+  forward=forward.slice(0,pos)+e.after+forward.slice(pos+e.before.length);
+  sites.push({index:e.index,observed:e.observed,owner:oldOwner?.name,original_block_start_line:raw.original.slice(0,oldPos).split("\n").length,current_block_start_line:raw.current.slice(0,newPos).split("\n").length,before:e.before,after:e.after,inserted_lines:inserted,old_declaration:oldOwner,current_declaration:newOwner});
+ }
+ ck("delta.whole-forward",forward===raw.current);
+ let reverse=raw.current;for(const e of [...D.replacements].reverse()){ck("edit."+e.index+".unique-after",reverse.split(e.after).length-1===1);reverse=reverse.replace(e.after,e.before);}
+ ck("delta.whole-reverse",reverse===raw.original);
+ ck("delta.exact-three-blocks",D.replacements.length===3&&sites.reduce((n,s)=>n+s.inserted_lines.length,0)===6);
+ ck("delta.two-observed-one-static",eq(D.replacements.map(x=>x.observed),[true,false,true]));
+ ck("sealed.original-source",pe(L.failed_source,H(raw.original))&&L.module===module);
+ ck("sealed.original-log-hash",pe(H(L.whole_original_log),L.log));
+ ck("sealed.exact-source-attempt",L.run===52349234531&&L.attempt===1&&L.source==="eae9dfa59269225742ad31fbe7a48d2a11d64325"&&L.terminal===D.failed_run.terminal_commit);
+ ck("sealed.error-lines",eq(L.observed_error_lines,[367,521])&&(L.whole_original_log.match(/error: tactic 'rewrite' failed/g)||[]).length===2);
+ ck("sealed.lambda-original",L.whole_original_log.includes("(fun w => List.take 3 w) (wordPrefix (nextColumns q K) 4) = (fun w => List.take 3 w) [9, 9, 16, u]")&&L.whole_original_log.includes("(fun w => List.take 3 w) (wordPrefix (nextColumns q K) 4) = (fun w => List.take 3 w) [2, 7, 8, b]"));
+ ck("sealed.closed-not-recaptured",L.status==="CLOSED_EXACT_ORIGINAL_SINGLE_STAGE_DIAGNOSTIC"&&L.raw_original_pair_member_decodes===0&&L.repeat_capture_required===false&&pe(D.failed_run.log_seal,H(raw.sealed_failure)));
+ ck("prior.review-source",R.reviewer==="/root"&&pe(R.source,H(raw.original))&&pe(R.complete_API,H(raw.historical_API)));
+ ck("prior.review1336",R.counts.total===1336&&R.counts.failed===0&&R.source_findings.length===0);
+ ck("API.historical-source",pe(A.source,H(raw.original))&&A.module===module);
+ ck("API.full17docs127spans",A.whole_defining_sources.length===17&&A.spans.length===127);
+ const docs=new Map(A.whole_defining_sources.map(d=>[d.module,d]));
+ for(const[i,d]of A.whole_defining_sources.entries()){ck("historical-doc."+i+".hash",pe(H(d.body),d.pin));ck("historical-doc."+i+".unique",A.whole_defining_sources.filter(x=>x.module===d.module).length===1);}
+ ck("API.root-full-source",docs.get(module)?.body===raw.original);
+ for(const[i,s]of A.spans.entries()){
+  const d=docs.get(s.module);ck("historical-span."+i+".source",!!d&&pe(s.source,d.pin));
+  ck("historical-span."+i+".body",!!d&&d.body.slice(s.start,s.end)===s.body);
+  ck("historical-span."+i+".hash",pe(H(s.body),s.span_pin));
+ }
+ const rootSpans=A.spans.filter(s=>s.module===module);
+ ck("API.root42",rootSpans.length===42);
+ for(const s of rootSpans){const d=old.find(x=>x.name===s.name);ck("root-span."+s.name+".whole-body",!!d&&s.body.trimEnd()===d.body.trimEnd());}
+ const localNames=["prefix_three","prefix_four","take_three_prefix_four","image_four","nine_nine_sixteen_nongrowing_source","actual_four_nine_eighteen_impossible","forward_nine_nine_sixteen_nongrowing"],localInterfaces=localNames.map(n=>{const a=old.find(s=>s.name===n),b=cur.find(s=>s.name===n);ck("local-interface."+n+".unchanged",!!a&&!!b&&a.body===b.body);return{original:a,current:b,exact_body:a?.body===b?.body};});
+ const take=A.spans.find(s=>s.module==="Init.Data.List.Basic"&&s.name==="take");
+ ck("take.full-existing-definition",!!take&&take.kind==="def"&&take.body.includes("| n+1, a::as => a :: take n as"));
+ const helper=cur.find(s=>s.name==="take_three_prefix_four");
+ ck("take.same-local-pattern",helper.body.includes("(wordPrefix q 4).take 3 = wordPrefix q 3"));
+ ck("take.first-explicit-normal-form",D.replacements[0].after.includes("change (wordPrefix (nextColumns q K) 4).take 3 =\n    ([9,9,16,u] : List Nat).take 3 at hip3"));
+ ck("take.latent-explicit-normal-form",D.replacements[1].after.includes("change (wordPrefix q 4).take 3 =\n      ([4,9,18,a] : List Nat).take 3 at hsource3"));
+ ck("take.second-explicit-normal-form",D.replacements[2].after.includes("change (wordPrefix (nextColumns q K) 4).take 3 =\n    ([2,7,8,b] : List Nat).take 3 at hip3"));
+ ck("reviewer.sha-history-preserved",prep.length===1&&prep[0].candidate_changes===0&&prep[0].correct_author_expected_sha256===H(raw.delta).sha256);
+ ck("mathematical-assessments-eight",math.length===8&&math.every(x=>x.status.startsWith("PASS")&&x.assessment.length>120));
+ const context={schema:"p196.core26.three-prefix-repair.complete-independent-interface-binding.v1",reviewer:"/root/construction",source:H(raw.current),original_source:H(raw.original),historical_API:H(raw.historical_API),prior_complete_peer:H(raw.prior_review),complete_original_declarations:old,complete_current_declarations:cur,complete_changed_sites:sites,complete_local_interfaces:localInterfaces,complete_existing_standard_take:{document:docs.get(take.module),span:take},unchanged_parent_document_pins:A.whole_defining_sources.filter(d=>d.module!==module).map(d=>({module:d.module,source:d.pin})),all_public_contracts_unchanged:true,qualification:"This compact successor interface binding retains the complete historical defining API as an immutable input. No fixed registry, inherited acceptance state or unrelated source is modified. The current source requires a fresh strict run.",strict_status:"PENDING_NEW_SUCCESSOR_EXECUTION"};
+ const counts={DATA:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,headers:42,unchanged_bodies:40,changed_bodies:2,changed_sites:3,observed_sites:2,static_analogue_sites:1,added_lines:6,prints:17,defining_documents_bound:17,defining_spans_bound:127};
+ return{audit:{schema:"p196.core26.three-prefix-repair.complete-independent-DATA.v1",reviewer:"/root/construction",source:H(raw.current),checks,counts,proof_invocations:0,raw_decodes:0,original_recaptures:0},interfaces:context,mathematics:{schema:"p196.core26.three-prefix-repair.independent-mathematical-dispositions.v1",reviewer:"/root/construction",source:H(raw.current),dispositions:math,unchanged_previous_mathematical_review:H(raw.prior_review),previous_mathematics_repeated:false,strict_status:"PENDING_NEW_SUCCESSOR_EXECUTION"},preparation:{schema:"p196.core26.three-prefix-repair.reviewer-preparation-history.v1",history:prep,API_serialization_qualification:"Historical spans exclude a trailing newline that the independent parser includes. Both exact offset/hash conventions are checked separately; only trailing whitespace is removed when identifying the common complete declaration.",candidate_findings:[],candidate_changes:0}};
+}
