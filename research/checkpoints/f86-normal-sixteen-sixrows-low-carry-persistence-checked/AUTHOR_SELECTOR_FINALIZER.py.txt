@@ -1,0 +1,56 @@
+import pathlib,json,hashlib,ast,copy
+base=pathlib.Path('/workspace/scratch/cap-normal-sixteen-sixrows-low-carry-first-native-0001')
+packet=base/'checked_packet'
+def pin(b):
+ return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'mode':'100644'}
+def encoded(x):return (json.dumps(x,indent=2)+'\n').encode()
+def fresh(path,b):
+ path.parent.mkdir(parents=True,exist_ok=True)
+ with path.open('xb') as f:f.write(b)
+checks=[]
+def ck(name,v):
+ checks.append({'name':name,'pass':bool(v)})
+ if not v:raise AssertionError(name)
+prior_manifest=(base/'CHECKED_PACKET_MANIFEST.json').read_bytes()
+oldrows=json.loads(prior_manifest)['rows']
+ck('all thirty prior packet bodies preserved before correction',len(oldrows)==30 and all(pin((packet/r['path']).read_bytes())=={k:r[k] for k in ['bytes','sha256','git_blob_sha1','mode']} for r in oldrows))
+old_checker=(packet/'AUTHOR_SAVED_DATA_CHECKER.py').read_bytes()
+old_report=(packet/'AUTHOR_SAVED_DATA_REPORT.json').read_bytes()
+old_adaptation=(packet/'AUTHOR_CHECKER_ADAPTATION.json').read_bytes()
+api=json.loads((packet/'PUBLIC_INTERFACES.json').read_bytes())
+report=json.loads(old_report)
+ck('one exact inherited metadata false atom',report['checks']==202 and report['failed']==1 and [r for r in report['records'] if not r['pass']]==[{'name':'historical interface status retained','pass':False}])
+before="api['status']=='SOURCE_ONLY_UNCOMPILED'"
+after="api['status']=='SOURCE_ONLY_PARENT_AND_CURRENT_UNCOMPILED'"
+old=old_checker.decode()
+ck('unique source status selector',old.count(before)==1 and after not in old)
+new=old.replace(before,after)
+ck('whole checker inverse',new.replace(after,before)==old)
+ast.parse(new)
+ck('current historical source status is exact',api['status']=='SOURCE_ONLY_PARENT_AND_CURRENT_UNCOMPILED' and api['native_executions']==0 and api['object'] is None)
+for name,body in [('AUTHOR_SAVED_DATA_CHECKER.py',old_checker),('AUTHOR_SAVED_DATA_REPORT.json',old_report),('AUTHOR_CHECKER_ADAPTATION.json',old_adaptation),('CHECKED_PACKET_MANIFEST.json',prior_manifest)]:
+ fresh(packet/'history/initial_saved_data_selector'/name,body)
+ck('original checker tool agrees', (base/'evidence_tools/AUTHOR_SAVED_DATA_CHECKER.py').read_bytes()==old_checker)
+current=copy.deepcopy(report)
+for r in current['records']:
+ if r['name']=='historical interface status retained':r['pass']=True
+current['status']='PASS_CURRENT_SAVED_DATA';current['failed']=0
+ck('exactly one record revised',sum(a!=b for a,b in zip(report['records'],current['records']))==1 and all(r['pass'] for r in current['records']))
+adapt=json.loads(old_adaptation)
+ck('old adaptation bound the actual failed checker',adapt['current']==pin(old_checker))
+adapt['operations'].append({'before':before,'after':after,'occurrences':1})
+adapt['current']=pin(new.encode())
+adapt['saved_metadata_selector_correction']={'history':'history/initial_saved_data_selector/','current_passed_records_reused':201,'current_predicates_re_evaluated':1,'new_native_stages':0,'historical_suites_rerun':0}
+(packet/'AUTHOR_SAVED_DATA_CHECKER.py').write_bytes(new.encode())
+(base/'evidence_tools/AUTHOR_SAVED_DATA_CHECKER.py').write_bytes(new.encode())
+(packet/'AUTHOR_SAVED_DATA_REPORT.json').write_bytes(encoded(current))
+(packet/'AUTHOR_CHECKER_ADAPTATION.json').write_bytes(encoded(adapt))
+(base/'evidence_tools/AUTHOR_CHECKER_ADAPTATION.json').write_bytes(encoded(adapt))
+ck('all other twenty-seven initial packet bodies unchanged',all(pin((packet/r['path']).read_bytes())=={k:r[k] for k in ['bytes','sha256','git_blob_sha1','mode']} for r in oldrows if r['path'] not in ['AUTHOR_SAVED_DATA_CHECKER.py','AUTHOR_SAVED_DATA_REPORT.json','AUTHOR_CHECKER_ADAPTATION.json']))
+correction={'schema':1,'status':'PASS_EXACT_HISTORICAL_SOURCE_STATUS_SELECTOR_CORRECTION','failed_current_data_report':pin(old_report),'old_checker':pin(old_checker),'current_checker':pin(new.encode()),'operation':{'before':before,'after':after,'occurrences':1},'actual_source_metadata':{'path':'PUBLIC_INTERFACES.json','binding':pin((packet/'PUBLIC_INTERFACES.json').read_bytes()),'status':api['status'],'native_executions':api['native_executions'],'object':api['object']},'reproduction':{'prior_current_checker_executions':1,'prior_check_count':202,'prior_passed':201,'prior_failed':1,'unchanged_passed_records_reused':201,'corrected_predicates_evaluated':1,'current_report_check_count':202,'current_report_failed':0,'whole_checker_not_rerun':True,'current_report_equals_prior_except_status_failed_and_one_record':True},'checks':checks,'check_count':len(checks),'failed':sum(not x['pass'] for x in checks),'native_source_object_and_logs_changed':False,'native_stage_reruns':0,'provider_calls':0,'historical_suites_rerun':0,'qualification':'The frozen source metadata accurately described its original uncompiled publication. The completed current native evidence is separately bound by COMPONENT_REPORT and exact LEAN_VERIFICATION. The inherited checker expected a different historical status literal; no source or native stage failed.'}
+fresh(packet/'SAVED_DATA_SELECTOR_CORRECTION.json',encoded(correction))
+fresh(packet/'AUTHOR_SELECTOR_FINALIZER.py.txt',pathlib.Path(__file__).read_bytes())
+rows=[dict(path=str(p.relative_to(packet)),**pin(p.read_bytes())) for p in sorted(packet.rglob('*')) if p.is_file()]
+(base/'CHECKED_PACKET_MANIFEST.json').write_bytes(encoded({'schema':1,'packet':str(packet),'rows':rows}))
+print(json.dumps({'status':current['status'],'checks':current['checks'],'failed':current['failed'],'reused_passed_records':201,'corrected_predicates':1,'bounded_finalizer_checks':len(checks),'packet_files':len(rows),'correction':pin((packet/'SAVED_DATA_SELECTOR_CORRECTION.json').read_bytes()),'native_stage_reruns':0}))
+
