@@ -1,365 +1,106 @@
-# P196 checkpoint464 continuation
+# P196 checkpoint465 continuation
 
-PREPARED_NOT_YET_CAS. Establish publication from the later physical receipt. Parent a2342f5ab495795914ef168b16493073dfec1188. P196 UNDECIDED; all7 original first-hit obligations OPEN. Root accepted endpoint ledger356 unchanged. Every new result is SOURCE_ONLY_UNCOMPILED.
+PREPARED_NOT_YET_CAS. Establish publication from the later physical receipt. Parent c0b2fc2547b6bf8b95a84ace9c33fd86d8815ce0. P196 UNDECIDED; all7 original first-hit obligations OPEN. Root accepted endpoint ledger356 unchanged. Every new mathematical result is SOURCE_ONLY_UNCOMPILED.
 
 ## Mathematical findings
 
-- New full7 ChildTenSixOrFifteenFourNongrowth79b852/49dc forces nongrowth from child10/(6or15)/4;34 first author observations; independent437 active.
-- Actual original8/selected17 earlier sourcef533/audit2a5d retains whole098f/SAME76-name witness; constructs canonical B(t−8), exact same A map, terminal0/K=N, both width bounds; seven/minimal center hasj>=14 and exact8/18 carry cases.19 first author checks; independent433 active.
-- Four literal import successors e107/e533/35ef/da204 select canonical LychrelDigitSums8a865. Each later source byte and all audits are unchanged; author39/independent37 focused PASS. Old provider-name gap preserved; no object alias or Foundation rebuild.
-- Late463 source peers now mounted: corrected actual fringe34, local witness33 effective with its one observer correction, even-center27, odd-center33. All are source-only.
-- Actual API fragment/provider bddb and time-shift source are retained. The new original source's firstda91 and one parent-call qualification correction survive in a3/3/3/4 inverse.
-- Existing hosted runner worked;301 owns the separate failed accounting fixture. A new5-module/6-endpoint/30-argument host proposal is being prepared by436, inactive and unexecuted.365 owns native admission.
+- Actual earlier f533/2a5d independent433 review sealed41 firstPASS at54046997/a1c781bb; same actualB(t-8), whole parent and76 old names retained; no source change.
+- Child prefix79b852/49dc independent437 review closed33 effective, preserving pre-definition syntax error, first32PASS/1receipt-schemaERROR and focused4PASS; no source correction or native replay.
+- New full7 inverse308884/7a84 proves necessary predecessor4/9/14 phases for a nongrowing output9, with opposite incoming actual carries; author18 firstPASS; peer437 active.
+- 433 first complete f71be/5cee derives exact predecessor four-column profiles5,3,2,4 or5,7,12,4 or5,7,12,9, with six common ports and three correlated rows.436 first complete45c898/a905 attaches these to SAMEactualB fromf533 and retains all88 named witnesses. Their author reviews are incomplete at this freeze.
+- Completed five-target native host proposal80926d5d/13f1a2ca has31 paths and complete first/correction/inverse history. It stays INACTIVE_SOURCE_ONLY;365's restored executor owns first native routing.
+
+## Exact source packets
 
 ```json
 {
   "status": "SOURCE_ONLY_UNCOMPILED",
   "packets": {
-    "SevenMidpointLocalWitness433PeerIndex": {
+    "ActualEarlierNongrowth433PeerIndex": {
       "index": {
-        "bytes": 8051,
-        "computed_git_blob": "4d3cd86a0e6a11e66021a2ccf29a3614173cfb79",
-        "sha256": "c652ee57c7c27a26505ac713a41c753ec2a819df60fe7af8f794285f54084b42",
-        "git_blob": "4d3cd86a0e6a11e66021a2ccf29a3614173cfb79",
+        "bytes": 6457,
+        "computed_git_blob": "540469975b1edeba2896b2d46007977cd782ec89",
+        "sha256": "21a81f45d20b2c9ed06330f7e46235693e0b482ce269415e07d5cc86beebbe8c",
+        "git_blob": "540469975b1edeba2896b2d46007977cd782ec89",
         "readback": "EXACT"
       },
-      "status": "CLOSED_SOURCE_REVIEW_NO_SELECTED_CORRECTION_NATIVE_PENDING",
+      "status": "INDEPENDENT_SOURCE_PEER_CLOSED_NO_SELECTED_CORRECTION_NATIVE_PENDING",
       "selected": {
         "source": {
-          "bytes": 4877,
-          "computed_git_blob": "29bc64357d0b0e8c63d03b1ea5df9eae4f01b010",
-          "sha256": "c6afa2f58c1fd03bfda7d6d0120d6fbee337e57be600d83e3c77b784d46694c0"
+          "bytes": 36043,
+          "computed_git_blob": "f533593884cbf7bb54386294e8ebdafe278d4512",
+          "sha256": "81beda17e0a5e14ef501780af1ef4f8e028daf51f1ca08b977870907f38352e9"
         },
         "audit": {
-          "bytes": 1202,
-          "computed_git_blob": "86a8471fda196232a79bc8a9a7112bc3c4badbd1",
-          "sha256": "6af6a07cca74e8dd24859811760af45f8fe6093bc6447d83f17d9c83348679a4"
+          "bytes": 38795,
+          "computed_git_blob": "2a5d096cb23d9e20c2cd8826fb8c4fbd28f9d66b",
+          "sha256": "a74ca1ca573bc533604cde0c34c00a097b254ff427f1941f3a69f4fa5ce9f24b"
         }
       },
       "review": {
-        "bytes": 5862,
-        "computed_git_blob": "0de4a24a3cc07c7610d8f0344c57c0864c9378ae",
-        "sha256": "5bf29476f57353237929e8a111d597d551c269ce4eef9db020d3aea3006a2fdc"
-      }
-    },
-    "ZeroTenSevenFringe437PeerIndex": {
-      "index": {
-        "bytes": 9118,
-        "computed_git_blob": "247b432bf80435decd19d895f82a76ce1904611c",
-        "sha256": "509ad60ae9ae858380143982b5af3d5726a53afc4101c07e39d863571f963864",
-        "git_blob": "247b432bf80435decd19d895f82a76ce1904611c",
-        "readback": "EXACT"
+        "bytes": 14236,
+        "computed_git_blob": "a1c781bb6b19d1d7e1ff2394923c102e48cf400e",
+        "sha256": "09f9d5887216942c29c310a26421200770a69b5e0bf9ed3e33dc41d94197dd0a"
       },
-      "status": "PASS_SELECTED_SOURCE_AND_CORRECTED_FULL17_AUDIT_NATIVE_PENDING",
-      "selected": {
-        "source": {
-          "bytes": 29987,
-          "computed_git_blob": "098f0455f04feb6db73351413ffa9d1028998ac5",
-          "sha256": "3dc05171f2582a82df7fd551cf1f383218ca96d0a888a52a27b57ee12f306dcc"
-        },
-        "audit": {
-          "bytes": 30748,
-          "computed_git_blob": "0d61f01e7e9b51d40acace027a3179d4f2ff43b1",
-          "sha256": "3ae3173da5caff15c63aad345049dad0c15c10f0a4020811821ac36fae40d97e"
-        }
-      },
-      "review": {
-        "bytes": 18471,
-        "computed_git_blob": "dac9850a401e1dba94ee0d7d5249e8a7b2d9e76b",
-        "sha256": "aa26658300623408796b33e715441f2c5ea43aa012747c9d2c42f4380cdabaaf"
-      }
-    },
-    "NonGrowingEvenMiddleSeventeen436PeerIndex": {
-      "index": {
-        "bytes": 3708,
-        "computed_git_blob": "751a1a4553d3c9274f0e885e4b7be8d4e2478db0",
-        "sha256": "ee27f4621f591ef1a0aba9e12cc8de1bdddb7905d0beb985dbec7f4308a58ff5",
-        "git_blob": "751a1a4553d3c9274f0e885e4b7be8d4e2478db0",
-        "readback": "EXACT"
-      },
-      "status": "SEALED_INDEPENDENT_SOURCE_27_FIRST_PASS",
-      "selected": {
-        "source": {
-          "bytes": 1926,
-          "computed_git_blob": "cd882bd3c705ab39f5d9afc4b1695e6a5029b589",
-          "sha256": "044daebceb17a6950b86aaeb33711cfc849727335696ea0c86f390e9564f7df1"
-        },
-        "audit": {
-          "bytes": 674,
-          "computed_git_blob": "fad24b0a7fb8fbddea77ec9d18a742d9c1ed4fa6",
-          "sha256": "e4ab959f4ad2e4629423f34154e2fde21c94be0a0e5a7c504c9ccf1ea98452cf"
-        }
-      },
-      "review": {
-        "bytes": 9635,
-        "computed_git_blob": "df17c4d509e8c4e0feb15e2f2134b2f7d72016d1",
-        "sha256": "89755eac8709fa74e8470dcda4ee0d039f73224b1c6871a1fae89a500ff30e5f"
-      }
-    },
-    "GrowingOddMiddleSeventeen437PeerIndex": {
-      "index": {
-        "bytes": 3922,
-        "computed_git_blob": "1880ea3ba6aa46c49e2b74f6a7f3ea9cd32b7bba",
-        "sha256": "c05803a210d862dd66bcdaa36ea8d261a9a3906bce268d2ea7fd03fb94171d79",
-        "git_blob": "1880ea3ba6aa46c49e2b74f6a7f3ea9cd32b7bba",
-        "readback": "EXACT"
-      },
-      "status": "PASS_INDEPENDENT_SOURCE_API_REVIEW_UNCOMPILED",
-      "selected": {
-        "source": {
-          "bytes": 3237,
-          "computed_git_blob": "f4db2c7ca855adc1c6a0ee4682b2ca07ac319856",
-          "sha256": "e6ee76ab110341f41b9291f922dfe54a6297a705c063a0baebd61fd3579d5303"
-        },
-        "audit": {
-          "bytes": 971,
-          "computed_git_blob": "9dcdc16287412e7801abfc53d27fdb3b164a04f6",
-          "sha256": "d4f06b11eadbde2d8e7f85afc97ea02222e55f7ddc2f52f4caf8c0254d9ae652"
-        }
-      },
-      "review": {
-        "bytes": 14263,
-        "computed_git_blob": "4d98e9def31939df10471f5e0424087f9407171d",
-        "sha256": "c19efb79419fca504a13610697fe006adabddc28b6a078fe8cd69a308e6b2407"
-      }
-    },
-    "CanonicalProviderImport179Index": {
-      "index": {
-        "bytes": 12025,
-        "computed_git_blob": "435dd71bb4e37758ef4994d132fc3ef4b8a16945",
-        "sha256": "31de3e5e3a926e540fe8186c683becaa2878556492b5da68b245fcac4c5519a6",
-        "git_blob": "435dd71bb4e37758ef4994d132fc3ef4b8a16945",
-        "readback": "EXACT"
-      },
-      "status": "PASS_FOCUSED_SOURCE_DELTA_ONLY_NATIVE_PENDING",
-      "selected": [
-        {
-          "name": "GrowingOneSevenFringe",
-          "old_source": {
-            "bytes": 2593,
-            "computed_git_blob": "859a3b3645c8b43ac7baecde2efb7e530dd85e6e",
-            "sha256": "3fc27b1fcf6b3de585b8e952d4d2fba327459864afb4a988ae0d918d70a57de8",
-            "git_blob": "859a3b3645c8b43ac7baecde2efb7e530dd85e6e",
-            "readback": "EXACT"
-          },
-          "new_source": {
-            "bytes": 2592,
-            "computed_git_blob": "e10794302ee6b721ab44a8fdb3a4fd61d0372775",
-            "sha256": "b9cf5d740a3f5569554edca76cae1e7a1a4913927f18dfff25911d8266e8b877",
-            "git_blob": "e10794302ee6b721ab44a8fdb3a4fd61d0372775",
-            "readback": "EXACT"
-          },
-          "unchanged_audit": {
-            "bytes": 700,
-            "computed_git_blob": "46e6ae8520c570c86731b9eac188a9b74d816fba",
-            "sha256": "f2b0145d16e8312b9f69bd16ea115f88b20e86b5451829b94769090981fa965c",
-            "git_blob": "46e6ae8520c570c86731b9eac188a9b74d816fba",
-            "readback": "EXACT"
-          },
-          "exact_span": {
-            "start": 0,
-            "from": "import P196.Direct196Nongrowth.Foundation\n",
-            "to": "import P196.Foundations.LychrelDigitSums\n"
-          }
-        },
-        {
-          "name": "NonGrowingEvenMiddleSeventeen",
-          "old_source": {
-            "bytes": 1926,
-            "computed_git_blob": "cd882bd3c705ab39f5d9afc4b1695e6a5029b589",
-            "sha256": "044daebceb17a6950b86aaeb33711cfc849727335696ea0c86f390e9564f7df1",
-            "git_blob": "cd882bd3c705ab39f5d9afc4b1695e6a5029b589",
-            "readback": "EXACT"
-          },
-          "new_source": {
-            "bytes": 1925,
-            "computed_git_blob": "e5335342571f4541bfbb9b3d2dad62c5a4a4ed7e",
-            "sha256": "6b8f318fdcd449dad1a5bd24dabca51e596795187e06bf1f627597fb422816c5",
-            "git_blob": "e5335342571f4541bfbb9b3d2dad62c5a4a4ed7e",
-            "readback": "EXACT"
-          },
-          "unchanged_audit": {
-            "bytes": 674,
-            "computed_git_blob": "fad24b0a7fb8fbddea77ec9d18a742d9c1ed4fa6",
-            "sha256": "e4ab959f4ad2e4629423f34154e2fde21c94be0a0e5a7c504c9ccf1ea98452cf",
-            "git_blob": "fad24b0a7fb8fbddea77ec9d18a742d9c1ed4fa6",
-            "readback": "EXACT"
-          },
-          "exact_span": {
-            "start": 0,
-            "from": "import P196.Direct196Nongrowth.Foundation\n",
-            "to": "import P196.Foundations.LychrelDigitSums\n"
-          }
-        },
-        {
-          "name": "GrowingOddMiddleSeventeen",
-          "old_source": {
-            "bytes": 3237,
-            "computed_git_blob": "f4db2c7ca855adc1c6a0ee4682b2ca07ac319856",
-            "sha256": "e6ee76ab110341f41b9291f922dfe54a6297a705c063a0baebd61fd3579d5303",
-            "git_blob": "f4db2c7ca855adc1c6a0ee4682b2ca07ac319856",
-            "readback": "EXACT"
-          },
-          "new_source": {
-            "bytes": 3236,
-            "computed_git_blob": "35ef7b103a0456d51aac594baad19d349428552d",
-            "sha256": "06f178fa32606aac807c08e83fcaf9bbd642bd50e8ffab90cbcad200c5e1fdd1",
-            "git_blob": "35ef7b103a0456d51aac594baad19d349428552d",
-            "readback": "EXACT"
-          },
-          "unchanged_audit": {
-            "bytes": 971,
-            "computed_git_blob": "9dcdc16287412e7801abfc53d27fdb3b164a04f6",
-            "sha256": "d4f06b11eadbde2d8e7f85afc97ea02222e55f7ddc2f52f4caf8c0254d9ae652",
-            "git_blob": "9dcdc16287412e7801abfc53d27fdb3b164a04f6",
-            "readback": "EXACT"
-          },
-          "exact_span": {
-            "start": 0,
-            "from": "import P196.Direct196Nongrowth.Foundation\n",
-            "to": "import P196.Foundations.LychrelDigitSums\n"
-          }
-        },
-        {
-          "name": "SevenMidpointLocalWitness",
-          "old_source": {
-            "bytes": 4877,
-            "computed_git_blob": "29bc64357d0b0e8c63d03b1ea5df9eae4f01b010",
-            "sha256": "c6afa2f58c1fd03bfda7d6d0120d6fbee337e57be600d83e3c77b784d46694c0",
-            "git_blob": "29bc64357d0b0e8c63d03b1ea5df9eae4f01b010",
-            "readback": "EXACT"
-          },
-          "new_source": {
-            "bytes": 4876,
-            "computed_git_blob": "da20436a3a20663376020cb14eb403e7355f2e4e",
-            "sha256": "2a3ef6f15d12ad55d8343b58058ef37e456e4fd5ed51660c68a59b6a887b0860",
-            "git_blob": "da20436a3a20663376020cb14eb403e7355f2e4e",
-            "readback": "EXACT"
-          },
-          "unchanged_audit": {
-            "bytes": 1202,
-            "computed_git_blob": "86a8471fda196232a79bc8a9a7112bc3c4badbd1",
-            "sha256": "6af6a07cca74e8dd24859811760af45f8fe6093bc6447d83f17d9c83348679a4",
-            "git_blob": "86a8471fda196232a79bc8a9a7112bc3c4badbd1",
-            "readback": "EXACT"
-          },
-          "exact_span": {
-            "start": 0,
-            "from": "import P196.Direct196Nongrowth.Foundation\n",
-            "to": "import P196.Foundations.LychrelDigitSums\n"
-          }
-        }
-      ],
-      "review": {
-        "bytes": 7458,
-        "computed_git_blob": "c628769d6322dd7d834eea755d836b598ee2f566",
-        "sha256": "349d8681be8ce3eee23e95efd0421f17dd6a38a6c2378011fb21088105ef1dfa",
-        "git_blob": "c628769d6322dd7d834eea755d836b598ee2f566",
-        "readback": "EXACT"
+      "input": {
+        "bytes": 1037114,
+        "computed_git_blob": "e48350fcbafd9f343b0ffd3b2ddbf1081d74fc0c",
+        "sha256": "6bf468f6b7509f6565e9075642c54d849fb54c3272bd6a5e07178d079719170e"
       },
       "observations": {
-        "count": 39,
-        "passed": 39,
+        "intent": {
+          "bytes": 1786,
+          "computed_git_blob": "ff18a06dc79ea81153bf2bda012b1fcc209cfec5",
+          "sha256": "4b1d9ee4a0ef2ffc0b46054ac2988ec75e160967cc30604445e09066b2f54131"
+        },
+        "checker": {
+          "bytes": 15482,
+          "computed_git_blob": "e063b852933dd556521cb58e6d056e23d1442f55",
+          "sha256": "a61853a273004cc08cc6ef9ff118c05646f7fe7e655e6cfcea42e38ef522111a"
+        },
+        "result": {
+          "bytes": 7690,
+          "computed_git_blob": "a57d1b0b485de8fd64cf33e0b60c26bbe768ad8d",
+          "sha256": "403a66286e87a81742d4117c6c393606229b25e1294bc08d2e7c56ef875258ff"
+        },
+        "invocations": 1,
+        "observations": 41,
+        "passed": 41,
         "failed": 0,
-        "invocations": 1
-      }
-    },
-    "CanonicalProviderImport437PeerIndex": {
-      "index": {
-        "bytes": 5062,
-        "computed_git_blob": "759ffdef6dd2f57f38d9f655bc2cf6d013e2293e",
-        "sha256": "d692e02ebefe22bba7c1cb348805e686a65252ed60b75e6e0cdaa1bf6d77652d",
-        "git_blob": "759ffdef6dd2f57f38d9f655bc2cf6d013e2293e",
-        "readback": "EXACT"
-      },
-      "status": "PASS_FOCUSED_CANONICAL_IMPORT_DELTA_SOURCE_ONLY",
-      "selected": [
-        {
-          "name": "GrowingOneSevenFringe",
-          "old": "859a3b3645c8b43ac7baecde2efb7e530dd85e6e",
-          "new": "e10794302ee6b721ab44a8fdb3a4fd61d0372775",
-          "audit": "46e6ae8520c570c86731b9eac188a9b74d816fba",
-          "publics": [
-            "growing_one_seven_fringe"
-          ],
-          "arities": [
-            8
-          ]
-        },
-        {
-          "name": "NonGrowingEvenMiddleSeventeen",
-          "old": "cd882bd3c705ab39f5d9afc4b1695e6a5029b589",
-          "new": "e5335342571f4541bfbb9b3d2dad62c5a4a4ed7e",
-          "audit": "fad24b0a7fb8fbddea77ec9d18a742d9c1ed4fa6",
-          "publics": [
-            "nongrowing_even_middle_seventeen"
-          ],
-          "arities": [
-            7
-          ]
-        },
-        {
-          "name": "GrowingOddMiddleSeventeen",
-          "old": "f4db2c7ca855adc1c6a0ee4682b2ca07ac319856",
-          "new": "35ef7b103a0456d51aac594baad19d349428552d",
-          "audit": "9dcdc16287412e7801abfc53d27fdb3b164a04f6",
-          "publics": [
-            "growing_odd_middle_seventeen"
-          ],
-          "arities": [
-            8
-          ]
-        },
-        {
-          "name": "SevenMidpointLocalWitness",
-          "old": "29bc64357d0b0e8c63d03b1ea5df9eae4f01b010",
-          "new": "da20436a3a20663376020cb14eb403e7355f2e4e",
-          "audit": "86a8471fda196232a79bc8a9a7112bc3c4badbd1",
-          "publics": [
-            "seven_midpoint_local_rows",
-            "seven_midpoint_local_orbit"
-          ],
-          "arities": [
-            0,
-            0
-          ]
+        "first_pass": true,
+        "focused_recovery": 0,
+        "execution": {
+          "attempt": 1,
+          "before": "2026-12-28 19:13:20 UTC",
+          "after": "2026-12-28 19:13:22 UTC",
+          "intent": {
+            "bytes": 1786,
+            "computed_git_blob": "ff18a06dc79ea81153bf2bda012b1fcc209cfec5",
+            "sha256": "4b1d9ee4a0ef2ffc0b46054ac2988ec75e160967cc30604445e09066b2f54131"
+          },
+          "input": {
+            "bytes": 1037114,
+            "computed_git_blob": "e48350fcbafd9f343b0ffd3b2ddbf1081d74fc0c",
+            "sha256": "6bf468f6b7509f6565e9075642c54d849fb54c3272bd6a5e07178d079719170e"
+          },
+          "checker": {
+            "bytes": 15482,
+            "computed_git_blob": "e063b852933dd556521cb58e6d056e23d1442f55",
+            "sha256": "a61853a273004cc08cc6ef9ff118c05646f7fe7e655e6cfcea42e38ef522111a"
+          },
+          "central_order": "UNKNOWN; durable Git intent preceded actual local invocation."
         }
-      ],
-      "review": {
-        "bytes": 18810,
-        "computed_git_blob": "28c8da8b22a9266aac9158bdf373821e7bde2705",
-        "sha256": "4b57aa39a6898060c5961718a6e91ab68bff10f4c4fe921a53049fd0eb0dd895"
       }
     },
-    "ActualEarlierRepresentation433Index": {
+    "ChildTenSixFifteenFour437PeerIndex": {
       "index": {
-        "bytes": 3317,
-        "computed_git_blob": "2340f3fcfcf63d87bb75597b890ea6d8a85d86ae",
-        "sha256": "8434dfc4b8816179dbf5eb4219b8d43838d494d8bf2ca2fe002edc59eef30daa",
-        "git_blob": "2340f3fcfcf63d87bb75597b890ea6d8a85d86ae",
+        "bytes": 9178,
+        "computed_git_blob": "27df66d85105896457266012265416e7db9cc727",
+        "sha256": "81c2e184a30e4332187abf7af347375ef4209f5b1b197c9d1df1db252f15b18c",
+        "git_blob": "27df66d85105896457266012265416e7db9cc727",
         "readback": "EXACT"
       },
-      "status": "SOURCE_API_HANDOFF_COMPLETE_UNCOMPILED_FRAGMENT"
-    },
-    "NativeHostRoute436Index": {
-      "index": {
-        "bytes": 2158,
-        "computed_git_blob": "74adb9c8c6aa70e2a368a807ba92f31225835657",
-        "sha256": "d5ed5221291d17f36b374889cdfc07dba7de3e3b82195f3c0f464b4b3bbb3b9f",
-        "git_blob": "74adb9c8c6aa70e2a368a807ba92f31225835657",
-        "readback": "EXACT"
-      },
-      "status": "READ_ONLY_ROUTE_IDENTIFIED_CURRENT_TARGET_EXECUTION_NOT_READY"
-    },
-    "ChildTenSixFifteenFour433Index": {
-      "index": {
-        "bytes": 9077,
-        "computed_git_blob": "1421661df873bb6892f72a005976e58f71c5e40b",
-        "sha256": "0d9acd173e821742a709e0f13f908f7e784129591508b292bd9a5c5c3706e4d6",
-        "git_blob": "1421661df873bb6892f72a005976e58f71c5e40b",
-        "readback": "EXACT"
-      },
-      "status": "SOURCE_AUTHOR_SEALED_NATIVE_PENDING",
+      "status": "PASS_SOURCE_API_REVIEW_WITH_PRESERVED_REVIEWER_RECOVERY",
       "selected": {
         "source": {
           "bytes": 3821,
@@ -373,58 +114,195 @@ PREPARED_NOT_YET_CAS. Establish publication from the later physical receipt. Par
         }
       },
       "review": {
-        "bytes": 7039,
-        "computed_git_blob": "862e5719b679773aebfadae6fcb5c7a93054df81",
-        "sha256": "677a2aa289c75b10e30e29fb0b757d8cd7ac6b8656a70b995f1dd6fdce63f0c9"
+        "bytes": 17702,
+        "computed_git_blob": "72662133540886544bc6fae5daf6de4c3e839e89",
+        "sha256": "661cc3e07a71d3d1a0ff68e45c949c7ff826049662111ce12804801978307eb6"
+      },
+      "input": {
+        "bytes": 344475,
+        "computed_git_blob": "e8bb34019b12211f441a25c384c3297f430a1f40",
+        "sha256": "4a7794a0d4ad40446adfcbc88d73072ae8edb125e4163e255700f89788e9fe5c"
+      },
+      "observations": {
+        "original_total": 33,
+        "first_passed": 32,
+        "first_error": 1,
+        "focused_total": 4,
+        "focused_passed": 4,
+        "effective_original": 33,
+        "first_pass_claim": false,
+        "definition_parse_failures": 1,
+        "whole_body_invocations": 1,
+        "whole_replays": 0,
+        "corrected_whole_checker_invocations": 0,
+        "helper_assessments": 6,
+        "manual_topics": 14
       }
     },
-    "SevenMidpointActualEarlier179Index": {
+    "NativeFive436Index": {
       "index": {
-        "bytes": 7535,
-        "computed_git_blob": "0137480cf58fee8366d10ca56db0c379a488a134",
-        "sha256": "44deb7741af154d213280ccb048f889a3dd3af91dfed9fa90edd1330818fa317",
-        "git_blob": "0137480cf58fee8366d10ca56db0c379a488a134",
+        "bytes": 22137,
+        "computed_git_blob": "80926d5dc57ff92e98cb662d31093bb10bc73e6d",
+        "sha256": "06dd5f0f9698becf6b61297ef9948de68739479e49e1d0128b37544597a387b0",
+        "git_blob": "80926d5dc57ff92e98cb662d31093bb10bc73e6d",
+        "readback": "EXACT"
+      },
+      "status": "SEALED_INACTIVE_SOURCE_PROPOSAL_NOT_INDEPENDENTLY_ADMITTED",
+      "selected": {
+        "host": {
+          "bytes": 15129,
+          "computed_git_blob": "afef4e2807765eedd11158316cab73fc0899ad15",
+          "sha256": "27642e7a3ce8ffe5bcd1b5af40dbe9fac7bfda8190c07428f090aad62ab01920"
+        },
+        "native": {
+          "bytes": 10197,
+          "computed_git_blob": "91b43feaaa6845cbcdcd14ef06072a89fc89bc1c",
+          "sha256": "876d81867251f4e80434362d3ab88589a59f27ccde0aed86f67ecef1c26b613a"
+        },
+        "scope": {
+          "bytes": 24079,
+          "computed_git_blob": "c5105c2cc1385c9b06e38da4d577a7493e6fdbb5",
+          "sha256": "e51f33692814dde03a35eb6737f890281a4b8b9f52c283a45fc25be790a256be"
+        },
+        "spec": {
+          "bytes": 38206,
+          "computed_git_blob": "67080aad8ff4a2aec6203c00a0886eae0c05d0ee",
+          "sha256": "a1c22ecbb109f0a8aa68accb32023b9f717d0234619c5f8140487daea33161d8"
+        },
+        "manifest": {
+          "bytes": 9550,
+          "computed_git_blob": "da6453621ed9fbbe3c0acf003a9755b85a7f0302",
+          "sha256": "ab9d56ec7e1bc3743577aa7f02d0856afd0f43bf0ae07be13923354399e60963"
+        },
+        "workflow": {
+          "bytes": 3251,
+          "computed_git_blob": "90c83d6406fe50a554dc61c70b6b69f10f060109",
+          "sha256": "04d199bb72bbb4285590b807c3f8e50387bb1343aebe44d7a33b19959d92f427"
+        },
+        "activation": {
+          "bytes": 224,
+          "computed_git_blob": "899571845d352edfb146e41a855ad7c1c528ec77",
+          "sha256": "d6a342a35737c3c75016bb2be07f311a95347152782f48d5ec0f276893b7c85e"
+        }
+      },
+      "review": {
+        "bytes": 11741,
+        "computed_git_blob": "13f1a2cab31707e6e2bebbf590a57cae769bb183",
+        "sha256": "45dd3e25c9fa05ada57a6cf02a6682f21585af375bd965c2307820e83a13aba0"
+      },
+      "input": {
+        "bytes": 2425144,
+        "computed_git_blob": "2e7ebd8b0d223bbad71d65cd24daf47156d67fc1",
+        "sha256": "48a10dce0616d0d605de3495d3779c61571e90c74ae66737bc6403c05bfa3471"
+      }
+    },
+    "NongrowingNineInverse179Index": {
+      "index": {
+        "bytes": 5876,
+        "computed_git_blob": "4b333be92d2a6440b3e79a5fc3c2015f23565df7",
+        "sha256": "1e5397dea4022bfa10f5e8bd415494bdff140d4d085df92cd44ba78234e79c9c",
+        "git_blob": "4b333be92d2a6440b3e79a5fc3c2015f23565df7",
         "readback": "EXACT"
       },
       "status": "PASS_SOURCE_ONLY_UNCOMPILED",
       "selected": {
         "source": {
-          "bytes": 36043,
-          "computed_git_blob": "f533593884cbf7bb54386294e8ebdafe278d4512",
-          "sha256": "81beda17e0a5e14ef501780af1ef4f8e028daf51f1ca08b977870907f38352e9",
-          "git_blob": "f533593884cbf7bb54386294e8ebdafe278d4512",
+          "bytes": 2156,
+          "computed_git_blob": "3088841542e3932966ee93e12cb5c57d870a3ff3",
+          "sha256": "7f946c71d4dda31e110c72291dfed00ca65346f44722fe47bfe5c8234ce116d7",
+          "git_blob": "3088841542e3932966ee93e12cb5c57d870a3ff3",
           "readback": "EXACT"
         },
         "audit": {
-          "bytes": 38795,
-          "computed_git_blob": "2a5d096cb23d9e20c2cd8826fb8c4fbd28f9d66b",
-          "sha256": "a74ca1ca573bc533604cde0c34c00a097b254ff427f1941f3a69f4fa5ce9f24b",
-          "git_blob": "2a5d096cb23d9e20c2cd8826fb8c4fbd28f9d66b",
+          "bytes": 785,
+          "computed_git_blob": "7a84ced54ff7df26a0c3b53ad7640eb0bc5a6861",
+          "sha256": "cfc68f27318d5f24277b0a6872a134995c6e1622f04e3451ed5ea0e4e72cdbfa",
+          "git_blob": "7a84ced54ff7df26a0c3b53ad7640eb0bc5a6861",
           "readback": "EXACT"
         }
       },
       "review": {
-        "bytes": 6720,
-        "computed_git_blob": "337c85b88cd4729ccb6cdb232822004d5820c6ee",
-        "sha256": "e4693c4738ecf801ec6500bd1a62910ab40d9b5cc4b58145482717dc73ac59ce",
-        "git_blob": "337c85b88cd4729ccb6cdb232822004d5820c6ee",
+        "bytes": 5568,
+        "computed_git_blob": "8c0d2e169e02af334275832a502f64af1e118b1c",
+        "sha256": "4280013a084c95020eee0bcf74ace561027a13922aafefb6ec6427473f314953",
+        "git_blob": "8c0d2e169e02af334275832a502f64af1e118b1c",
+        "readback": "EXACT"
+      },
+      "input": {
+        "bytes": 244808,
+        "computed_git_blob": "d18510744b9d6b7636e624da810ba01147f66278",
+        "sha256": "ddb834f9e4058060d1d5afef248e72dc341e14f604b3d1862cda03a3530cb943",
+        "git_blob": "d18510744b9d6b7636e624da810ba01147f66278",
         "readback": "EXACT"
       },
       "observations": {
         "invocations": 1,
-        "count": 19,
-        "passed": 19,
+        "total": 18,
+        "passed": 18,
         "failed": 0
       }
     }
   },
+  "first_complete_incomplete": [
+    {
+      "owner": 433,
+      "module": "ChildTenSixOrFifteenFourNinePredecessor",
+      "source": {
+        "bytes": 6602,
+        "computed_git_blob": "f71be050ad85ae86cd8ed3e90b3bab352b75011f",
+        "sha256": "0ed28f5b76ea6c5f8c8231e97eb6c55c02c62a46c896f7ff533c6cadc44dcab4",
+        "git_blob": "f71be050ad85ae86cd8ed3e90b3bab352b75011f",
+        "readback": "EXACT"
+      },
+      "audit": {
+        "bytes": 1255,
+        "computed_git_blob": "5cee12fd4df80b1a20f6598299cebaa2a36a0cf8",
+        "sha256": "e42ae47570c3dd636a5417153fdc5892c05dc0dd314504e59de987ffa99c2b21",
+        "git_blob": "5cee12fd4df80b1a20f6598299cebaa2a36a0cf8",
+        "readback": "EXACT"
+      },
+      "first": {
+        "bytes": 11061,
+        "computed_git_blob": "039c90c86c4f99f9cb1f429f3911f4ef74a0d281",
+        "sha256": "2511b9a4fcb8da1c021c44e2bdcb4b8d62006c45f7a4e510e43c8a2fa05d1636",
+        "git_blob": "039c90c86c4f99f9cb1f429f3911f4ef74a0d281",
+        "readback": "EXACT"
+      },
+      "status": "AUTHOR_REVIEW_IN_PROGRESS"
+    },
+    {
+      "owner": 436,
+      "module": "K3NotNineThreeNongrowingZeroTenEarlierFringe",
+      "source": {
+        "bytes": 42511,
+        "computed_git_blob": "45c8981b60b38eea20bc3c932d225f247854fa2b",
+        "sha256": "288d43e86275df81e7a29b6e8fc51a2a515d91015723acb07f929ff8243f88d7",
+        "git_blob": "45c8981b60b38eea20bc3c932d225f247854fa2b",
+        "readback": "EXACT"
+      },
+      "audit": {
+        "bytes": 47759,
+        "computed_git_blob": "a9059570104793a70ef6b7adbaf52ad178e62085",
+        "sha256": "7ba3e0416b602e419c34f262f16d19e976b557ff59c605c280a1b80594a68641",
+        "git_blob": "a9059570104793a70ef6b7adbaf52ad178e62085",
+        "readback": "EXACT"
+      },
+      "first": {
+        "bytes": 187097,
+        "computed_git_blob": "4a074bae9e03ffcbf99ca55586ca26d05ada06d3",
+        "sha256": "a4e466295bcfeabc99517972a0f9d24e7453dcfa887abeafa484154d62697199",
+        "git_blob": "4a074bae9e03ffcbf99ca55586ca26d05ada06d3",
+        "readback": "EXACT"
+      },
+      "status": "AUTHOR_REVIEW_IN_PROGRESS"
+    }
+  ],
   "findings": [
-    "New full7 ChildTenSixOrFifteenFourNongrowth79b852/49dc forces nongrowth from child10/(6or15)/4;34 first author observations; independent437 active.",
-    "Actual original8/selected17 earlier sourcef533/audit2a5d retains whole098f/SAME76-name witness; constructs canonical B(t−8), exact same A map, terminal0/K=N, both width bounds; seven/minimal center hasj>=14 and exact8/18 carry cases.19 first author checks; independent433 active.",
-    "Four literal import successors e107/e533/35ef/da204 select canonical LychrelDigitSums8a865. Each later source byte and all audits are unchanged; author39/independent37 focused PASS. Old provider-name gap preserved; no object alias or Foundation rebuild.",
-    "Late463 source peers now mounted: corrected actual fringe34, local witness33 effective with its one observer correction, even-center27, odd-center33. All are source-only.",
-    "Actual API fragment/provider bddb and time-shift source are retained. The new original source's firstda91 and one parent-call qualification correction survive in a3/3/3/4 inverse.",
-    "Existing hosted runner worked;301 owns the separate failed accounting fixture. A new5-module/6-endpoint/30-argument host proposal is being prepared by436, inactive and unexecuted.365 owns native admission."
+    "Actual earlier f533/2a5d independent433 review sealed41 firstPASS at54046997/a1c781bb; same actualB(t-8), whole parent and76 old names retained; no source change.",
+    "Child prefix79b852/49dc independent437 review closed33 effective, preserving pre-definition syntax error, first32PASS/1receipt-schemaERROR and focused4PASS; no source correction or native replay.",
+    "New full7 inverse308884/7a84 proves necessary predecessor4/9/14 phases for a nongrowing output9, with opposite incoming actual carries; author18 firstPASS; peer437 active.",
+    "433 first complete f71be/5cee derives exact predecessor four-column profiles5,3,2,4 or5,7,12,4 or5,7,12,9, with six common ports and three correlated rows.436 first complete45c898/a905 attaches these to SAMEactualB fromf533 and retains all88 named witnesses. Their author reviews are incomplete at this freeze.",
+    "Completed five-target native host proposal80926d5d/13f1a2ca has31 paths and complete first/correction/inverse history. It stays INACTIVE_SOURCE_ONLY;365's restored executor owns first native routing."
   ],
   "original_first_hit_open": 7,
   "root_accepted_endpoints": 356
@@ -436,211 +314,145 @@ PREPARED_NOT_YET_CAS. Establish publication from the later physical receipt. Par
 ```json
 {
   "root": {
-    "taskId": "p196-r179-seven-midpoint-actual-earlier-predecessor",
+    "taskId": "p196-r179-actual-earlier-nine-strip",
     "agentNumber": 179,
     "owner": "bowen",
     "fence": 1,
-    "expiresAt": 1798485363838,
+    "expiresAt": 1798487141522,
     "status": "active",
     "resultEventId": null,
-    "updatedAt": 1798484463838
+    "updatedAt": 1798486241522
   },
-  "root_target": "Seal actual earlier source; continue exact nongrowing predecessor fringe/remaining central phases; native integration remains pending.",
-  "peer433": {
-    "taskId": "p196-r179-433-actual-earlier-nongrowth-peer",
+  "root_target": "Append exact output9 inverse on the SAME actual B strip of436's earlier-fringe source after author closure; retain original8/full17 and all prior witnesses.",
+  "author433": {
+    "taskId": "p196-r179-433-child-ten-six-fifteen-four-nine-fringe",
     "agentNumber": 179,
     "owner": "bowen",
     "fence": 1,
-    "expiresAt": 1798485665655,
+    "expiresAt": 1798487139123,
     "status": "active",
     "resultEventId": null,
-    "updatedAt": 1798484765655
+    "updatedAt": 1798486239123
+  },
+  "author436": {
+    "taskId": "p196-r179-436-actual-earlier-four-fringe",
+    "agentNumber": 179,
+    "owner": "bowen",
+    "fence": 1,
+    "expiresAt": 1798487139857,
+    "status": "active",
+    "resultEventId": null,
+    "updatedAt": 1798486239857
   },
   "peer437": {
-    "taskId": "p196-r179-437-child-ten-six-fifteen-four-peer",
+    "taskId": "p196-r179-437-nongrowing-output-nine-inverse-peer",
     "agentNumber": 179,
     "owner": "bowen",
     "fence": 1,
-    "expiresAt": 1798485892831,
+    "expiresAt": 1798487140428,
     "status": "active",
     "resultEventId": null,
-    "updatedAt": 1798484992831
+    "updatedAt": 1798486240428
   },
-  "host436": {
-    "taskId": "p196-r179-436-foundation-five-target-host-proposal",
+  "completed_root_output9": {
+    "taskId": "p196-r179-nongrowing-output-nine-inverse",
     "agentNumber": 179,
     "owner": "bowen",
     "fence": 1,
-    "expiresAt": 1798485471198,
-    "status": "active",
-    "resultEventId": null,
-    "updatedAt": 1798484571198
+    "expiresAt": 1798486558571,
+    "status": "completed",
+    "resultEventId": 14364,
+    "updatedAt": 1798486241015
   },
   "native_owner": 365,
   "main_owner": 301,
-  "late_465": [
-    "433 actual earlier independent review",
-    "437 prefix core independent review",
-    "436 five-target host proposal"
+  "late_466": [
+    "433 full four-column inverse author packet",
+    "436 actual earlier fringe author packet",
+    "437 output9 independent peer",
+    "Root SAMEB output9 strip consumer"
   ]
 }
 ```
 
-The exact original t−8 history is now represented in source. Its nongrowth is unconditional within the selected zeroTen fringe, not an extra midpoint hypothesis. The original actual A,N,j are never replaced by independent witnesses. The two central8/18 cases remain possible local profiles; no branch exclusion is claimed. Continue their earlier-row restrictions, with full Lean source and exact actual clocks.
-
-## Native execution and route
+## Native route and preserved failures
 
 ```json
 {
+  "status": "SOURCE_SCOPES_PENDING_FIRST_NATIVE",
   "owner": 365,
   "root_native_calls": 0,
   "root_endpoint_ledger": 356,
   "original_first_hit_open": 7,
-  "receipt": {
-    "bytes": 11023,
-    "computed_git_blob": "f72a7a20b1782b10572a0999c9634f879166095d",
-    "sha256": "8e96d664523033a8dd92ac40bce0f0f031c832d43fe77db6da9787f0146a6df8",
-    "git_blob": "f72a7a20b1782b10572a0999c9634f879166095d",
-    "readback": "EXACT"
+  "canonical_provider": {
+    "module": "P196.Foundations.LychrelDigitSums",
+    "source": "8a865176625283648a8a20dd2411ed77670eb0a2",
+    "object": "63f80c5d3211e3835241337b7622593246519fb3"
   },
-  "axioms": [
-    "Classical.choice",
-    "Quot.sound",
-    "propext"
-  ],
-  "first_failures_preserved": true,
-  "external_counts": {
-    "calls": 250,
-    "PASS": 218,
-    "failed": 31,
-    "recording_incomplete": 1,
-    "scoped_admitted": 141,
-    "pending": 0,
-    "global_closures": 0,
-    "qualification": "Counts250/218/31/1/135/6 at14222; six public admissions reported14235/14236 update135+6=141, pending6-6=0. No Root native replay."
+  "availability": {
+    "owner365_recovered_event": 14341,
+    "owner365_actual_process_window": "19:08-19:11 UTC",
+    "root_selected_environment": "6a8fa1ba9ed88191a9618fef411957a1",
+    "root_one_probe_after_recovery": "Selected environment unavailable before command execution",
+    "root_probe_record": "Native179FreshAvailabilityAfter14341Failure",
+    "repeat_probe": false
   },
-  "incoming18": {
-    "status": "SCOPED_ADMITTED_FULL6_WIDTH3",
-    "source": "2e9e05d782adb51abf74a886339bf5e718a5f54e",
-    "audit": "f8ce19971f9b59f213bdf8cf337f76e264cc5974",
-    "complete": {
-      "bytes": 382696,
-      "computed_git_blob": "b23fdbfa2960c4495f2d5cb61bb6e6cdbd1b1915",
-      "sha256": "abeca479655d4ed68f5134fd739db1b5e119aed9baaa217ca72ab2012c5982c0",
-      "git_blob": "b23fdbfa2960c4495f2d5cb61bb6e6cdbd1b1915",
-      "readback": "EXACT"
-    },
-    "actual": {
-      "bytes": 16726,
-      "computed_git_blob": "cb668589cf85f43a69321a11cf7c069264e61149",
-      "sha256": "8891e4873293d6e92ca589ae926329cbce11720de34d17723f9458eb4fb596ef",
-      "git_blob": "cb668589cf85f43a69321a11cf7c069264e61149",
-      "readback": "EXACT"
-    },
-    "admission": {
-      "bytes": 25591,
-      "computed_git_blob": "413cda99f6a4b0bb1b4d66a181559525085cef6b",
-      "sha256": "1665cbed7a4399fac67ae713b5dca852796f3685b4132b704eae5513deba144d",
-      "git_blob": "413cda99f6a4b0bb1b4d66a181559525085cef6b",
-      "readback": "EXACT"
-    },
-    "statement": "SAME admissible row N≥3, next prefix1/8 implies next2≤17.",
-    "actual_stages": "3PASS/exit0; standard Classical.choice/Quot.sound/propext only",
-    "active_seconds": 6.037829156994121,
-    "cleanup_seconds": 0.002705646984395571
+  "latest_checkpoint": {
+    "event": 14355,
+    "index": "cd2926ee8b4b8fb698ba95119206d1df98531385",
+    "state": "55f579f1e4b213ec618cc6d20ba9f1ced6bbc281",
+    "graph": "60e4ae103f7b8c9293d8d0e30a2cdcaf0adc16b9"
   },
-  "incoming1710": {
-    "event": 14250,
-    "admission": "647eac508e23c86118e1238044e47e0919f7ef00",
-    "source": "fd234700f30fa8f1d207d8a612720be2bfc532aa",
-    "audit": "20aeab4dc57ab906a85c2842b504a019f7afd21f",
-    "full_arity": 7
+  "reported_counts": {
+    "native": 254,
+    "pass": 221,
+    "failed": 32,
+    "incomplete": 1,
+    "distinct_publics": 142,
+    "closures": 0,
+    "qualification": "365 owner-reported; not Root execution or ledger admission."
   },
-  "incoming171014": "Exact full8 intake14103; no outcome held.",
-  "global": "P196 UNDECIDED",
-  "incoming197": {
-    "source": {
-      "bytes": 6237,
-      "computed_git_blob": "477cb2456e0660c2b9ad7cc3befcbf9b2754b47d",
-      "sha256": "7e4dd1e885ecaf48ee175523ea2545d4e41cdd5e8d5e578073018d1a4f925b0f",
-      "git_blob": "477cb2456e0660c2b9ad7cc3befcbf9b2754b47d",
-      "readback": "EXACT"
-    },
-    "audit": {
-      "bytes": 856,
-      "computed_git_blob": "52f6e0703708de283fc22f2bbc3499fe2dddd095",
-      "sha256": "e25a8703f9a8503fb325cc07ee91d31099f9a84552112e71431ce93ef2104ec3",
-      "git_blob": "52f6e0703708de283fc22f2bbc3499fe2dddd095",
-      "readback": "EXACT"
-    },
-    "actual": {
-      "bytes": 17653,
-      "computed_git_blob": "478560b89b0f22c5d05b414ae1ee9fb7eab3e983",
-      "sha256": "35eb1c0621fee9dd9872018b84c62e98c37755dc12c51138c30de8b933421230",
-      "git_blob": "478560b89b0f22c5d05b414ae1ee9fb7eab3e983",
-      "readback": "EXACT"
-    },
-    "complete": {
-      "bytes": 425198,
-      "computed_git_blob": "bab17433d34ea46d7dda787e1311b5d9ef423aa7",
-      "sha256": "6755575be1b669ad8051273d2449a9d0f001659cbf1079f58fa8206f3babdf91",
-      "git_blob": "bab17433d34ea46d7dda787e1311b5d9ef423aa7",
-      "readback": "EXACT"
-    },
-    "full_arity": 7,
-    "status": "SCOPED_NATIVE_ADMITTED_AFTER_INDEPENDENT_ACTUAL_REVIEW",
-    "meaning": "N≥4,next prefix[1,9,7]→9≤next3",
-    "admission": {
-      "bytes": 13976,
-      "computed_git_blob": "5513f841a2997d8039db5d192240fe39aebe7c38",
-      "sha256": "dd4156e82e49ab4513d93df21e93c4941aa3608fe7c8ff1a28b5f6d24e22467a",
-      "git_blob": "5513f841a2997d8039db5d192240fe39aebe7c38",
-      "readback": "EXACT"
-    }
+  "quartet_failure": {
+    "event": 14351,
+    "complete": "58516017344665898b4643f5133ed6a3a2bd5302",
+    "source": "337c4298",
+    "audit": "7b5c7e84",
+    "diagnostics": [
+      "fifteen_one_scalar heartbeat timeout",
+      "downstream unavailable helper",
+      "middle_nine_depart omega gap"
+    ],
+    "active_seconds": 46.56124708800053,
+    "cleanup_seconds": 0.000577354003326036,
+    "residual_active_seconds": 133.43875291199947,
+    "residual_cleanup_seconds": 4.999422645996674,
+    "repair_owner": 392,
+    "peer_owner": 295,
+    "no_root_duplicate": true
   },
-  "incoming176": {
-    "source": {
-      "bytes": 6278,
-      "computed_git_blob": "517bccb6f236c249db1953ad3b1c6f81943f7f9e",
-      "sha256": "11cd3d1f2d48ffa452fdb393fe322a3a18eff0a735c6d17ea5a489ac34d65597",
-      "git_blob": "517bccb6f236c249db1953ad3b1c6f81943f7f9e",
-      "readback": "EXACT"
-    },
-    "audit": {
-      "bytes": 522,
-      "computed_git_blob": "16f360be0dbc7d1f6f8a2bf1a171b13b451d134e",
-      "sha256": "6151632e8304f950761ba18283685f5fdbbc22ed35089a993611bcb7644184fc",
-      "git_blob": "16f360be0dbc7d1f6f8a2bf1a171b13b451d134e",
-      "readback": "EXACT"
-    },
-    "actual": {
-      "bytes": 16721,
-      "computed_git_blob": "a174ca81c7e3282a6c6b9a169008441be5fa88e0",
-      "sha256": "bd63a5babce639a2e3162d2b155bc1b58894b046ac76a8025177a01ec0141a70",
-      "git_blob": "a174ca81c7e3282a6c6b9a169008441be5fa88e0",
-      "readback": "EXACT"
-    },
-    "complete": {
-      "bytes": 478246,
-      "computed_git_blob": "977b692e820dd972470f2b363fc8eaf2c6f31e63",
-      "sha256": "b1ae013c603589dce9a40a4de7fea82841731267164e1072ab2535a0901f656d",
-      "git_blob": "977b692e820dd972470f2b363fc8eaf2c6f31e63",
-      "readback": "EXACT"
-    },
-    "full_arity": 5,
-    "status": "SCOPED_NATIVE_ADMITTED_AFTER_INDEPENDENT_ACTUAL_REVIEW",
-    "meaning": "N≥4,packed next prefix[1,7,16]→next3≤9",
-    "admission": {
-      "bytes": 13848,
-      "computed_git_blob": "22e43324198cea3b86217abba70c37a833040257",
-      "sha256": "8eed72033be7bdef30207096a39e8004f92e4aa3fcbc490b7097742032adbcbe",
-      "git_blob": "22e43324198cea3b86217abba70c37a833040257",
-      "readback": "EXACT"
-    }
+  "fringe_intake": {
+    "ack": 14362,
+    "selected_source": "e10794302ee6b721ab44a8fdb3a4fd61d0372775",
+    "audit": "46e6ae8520c570c86731b9eac188a9b74d816fba",
+    "intake": "a111526d3aca3e6ecb6cf66ca697287f60ec5dfd",
+    "status": "CANONICAL_NAME_SOURCE_METADATA_CLOSED_RUNTIME_HISTORY_AUTHORITY_UNBOUND"
   },
-  "current_authority": "365 checkpoint182/event14222 plus K4 admissions14235/14236",
-  "head": "365/f10 owns exact Head210/source-object join;390 reviewing current source/object copies. No competing route.",
-  "original8_missing_dependency_question": {
+  "next_prefix": {
+    "source": "79b8520a81af40960b1a4354306cc8e52e5029d2",
+    "audit": "49dcf864f8b15f5d9bea6e1671e29209ade0bc18",
+    "author": 34,
+    "peer": "33 effective with all prior failure/correction history retained",
+    "ack": 14362
+  },
+  "inactive_host": {
+    "index": "80926d5dc57ff92e98cb662d31093bb10bc73e6d",
+    "status": "INACTIVE_SOURCE_ONLY",
+    "workflow_installed": false,
+    "controller_or_native_executed": false,
+    "alternate_launch": false,
+    "owner365_request": 14341
+  },
+  "head210": {
     "question": 14180,
     "answer": 14213,
     "table": "5c4f03dbf42f611f466a960e9ad0fce5345e8203",
@@ -659,97 +471,15 @@ The exact original t−8 history is now represented in source. Its nongrowth is 
     "target_lean_error": "NONE_KNOWN",
     "ack": 14219
   },
-  "main_status": "301 ShortClosure diagnostic compile309.421527s PASS; official replay/fullnative pending; main writes held.",
-  "k4_reported_admissions": [
-    {
-      "event": 14235,
-      "source": "54ea71f347bb3317708f6ffc9bbe8d0ed1ed35b2",
-      "admission": "6e1aaa67bddc7f476aa1732573ddfc63cac9afeb",
-      "arities": [
-        5,
-        5
-      ]
-    },
-    {
-      "event": 14236,
-      "source": "e3ac81c800e60b83832e2bb68d4a7a4623568107",
-      "admission": "962d11aabee6c9bc48ad8859e2f242c65ec20b20",
-      "arities": [
-        11,
-        12,
-        18,
-        12
-      ]
-    }
-  ],
-  "current_reported": {
-    "event": 14258,
-    "checkpoint183": "aa6d960837d25e03959f5b1e8de6180b8ca1ec2d",
-    "native_calls": 253,
-    "pass": 221,
-    "failed": 31,
-    "recording_incomplete": 1,
-    "admitted": 142,
-    "pending": 0,
-    "closures": 0,
-    "qualification": "365-reported ledger, not Root native execution."
-  },
-  "outstanding_request": {
-    "event": 14263,
-    "status": "Awaiting365 exact current dependency reply; no unowned Lean source error known."
-  },
-  "head210": "Exact original ShortBoundary gate5 object and OneNineClockFrontier/source binding recovery remain with365/497/493/494; do not substitute successor or replay closed controls.",
-  "next_independent_core": "GrowingOneSevenFringe will be offered to365 after first source and review; no launch yet.",
-  "latest_event": 14305,
-  "latest_status": "EXECUTOR_OFFLINE; no reprobe or closed-gate replay",
-  "latest_index": "a88872c04c95b3dd8fcf725e798c0d2cece5ef91",
-  "latest_state": "05e246adccc9604ad9f2138f086f268a3f34a160",
-  "latest_graph": "cbb5ba5b677545c42bf6c3ad050aaab87566eaea",
-  "reported_counts": {
-    "native": 253,
-    "pass": 221,
-    "failed": 31,
-    "incomplete": 1,
-    "admitted": 142,
-    "pending": 0,
-    "closures": 0
-  },
-  "core_handoff": [
-    14280,
-    14291
-  ],
-  "actual_audit_selection": "098f/0d61; bad08be retained; generic859a/46e6 unaffected",
-  "latest_known_owner_event": 14321,
-  "execution": "Local native executor OFFLINE; real Actions runner available; no new native calls launched by Root.",
-  "canonical_import_diagnostic": 14310,
-  "canonical_import_resolution": 14342,
-  "canonical_provider": {
-    "module": "P196.Foundations.LychrelDigitSums",
-    "source": "8a865176625283648a8a20dd2411ed77670eb0a2",
-    "object": "63f80c5d3211e3835241337b7622593246519fb3"
-  },
-  "host_route_review": {
-    "bytes": 33925,
-    "computed_git_blob": "31c5194d4c700c9a294b05039b8fb0b0688a0d08",
-    "sha256": "dc025b644f779c30b501e8d7a79560e73e2806a8426378cf06223b8926d1c84d",
-    "git_blob": "31c5194d4c700c9a294b05039b8fb0b0688a0d08",
-    "readback": "EXACT"
-  },
-  "existing_fixture_owner_event": 14330,
-  "proposed_target_scope": {
-    "modules": 5,
-    "endpoints": 6,
-    "full_arguments": 30,
-    "stages": 15,
-    "status": "INACTIVE_SOURCE_ONLY_AUTHOR_REVIEW_PENDING",
-    "first_package": "85dd2541f8725ec553b9213225d4fdf41dc819d5"
-  },
+  "main_owner": 301,
+  "fixture_owner_event": 14330,
+  "other_native_owners_event": 14367,
   "native_acceptance_here": false
 }
 ```
 
-Do not rename an olean, rebuild large Foundation under another module name, rerun an admitted ancestor or duplicate301's accounting fixture repair. The four canonical import deltas have passed narrow author/independent checks; actual module compilation and kernel replay are separate. The five-target host draft is inactive and must receive genuine current input/runtime custody and365 intake review before launch. No new automation is needed.
+Keep the five-target host proposal inactive while365 owns recovered native routing. No alternate runner, canonical module alias, Foundation rebuild, accepted-proof replay or duplicate301 fixture repair. Root's one selected-environment failure remains separate from365's actual executor recovery. The Quartet scope retains its actual prior cost and392/295 repair ownership.
 
 ## Durable publication
 
-Recovery 048aa16ab50a3ce205e3bde74a3fa52f8c839fa2 binds86 artifacts plus5 metadata leaves. All86 whole bodies,6,363,200 bytes, were read against exact hashes. This packet mounts complete sources/audits, inputs, independent source reviews, the exact canonical provider/API fragment, first source and narrow qualification correction. Late433/437 independent results and436 host proposal enter465 without replaying existing checks.
+Recovery 98f1fe28bfd033c28075d992afadfa1abd7e5fe8 binds74 artifacts plus5 metadata leaves. All74 whole bodies, 6850419 bytes, were checked against exact identities. The mounted incomplete433/436 first pairs preserve actual Lean source/audits and complete first bodies; their final packets and437 peer enter466 without repeating existing observations. Continue immediately from the current same-B proof obligations.
