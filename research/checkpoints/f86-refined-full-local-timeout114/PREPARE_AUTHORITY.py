@@ -1,0 +1,28 @@
+import hashlib,json,os,pathlib,shutil
+B=pathlib.Path(__file__).resolve().parent;F=pathlib.Path('/workspace/scratch/root64-forward-private14-full113');P=pathlib.Path('/workspace/scratch/cap-middle-scalar-r98-gate-0001/packet');M=pathlib.Path('/workspace/scratch/root64-middle-predecessor-full106/full_local')
+def fp(p):
+ b=pathlib.Path(p).read_bytes();return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'mode':'100644'}
+def read(p):return json.loads(pathlib.Path(p).read_text())
+def put(n,v):(B/n).write_text(json.dumps(v,indent=2,ensure_ascii=False)+'\n')
+for n in ['RUN_TARGET_LOCAL.py','EXACT_FIVE_TARGETS.json','FIVE_SOURCE_ADMISSION.json','FORWARD_REPAIR_ADMISSION.json']:shutil.copy2(F/n,B/n)
+run=read(F/'target_00/RUN.json');assert run['status']=='PASS_FULL_LOCAL_COMPILE_REPLAY_LITERAL_AUDIT' and len(run['stages'])==3
+assert all(s['returncode']==0 and not s['timed_out'] for s in run['stages'])
+targets=read(B/'EXACT_FIVE_TARGETS.json')['targets'];current=targets[1];source=P/current['target']['source_file'];audit=P/current['target']['audit_file'];peer=P/current['origin']['genuine_review']['file'];review=read(peer)
+assert fp(source)=={k:v for k,v in current['origin']['source'].items() if k!='file'}
+assert fp(audit)=={k:v for k,v in current['origin']['audit'].items() if k!='file'}
+assert fp(peer)=={k:v for k,v in current['origin']['genuine_review'].items() if k not in ['file','commit']}
+assert review['candidate']==current['origin']['candidate'] and review['original_binders']==17 and review['original_premises']==14 and review['conclusion_implications']==5 and review['additional_public_premises']==0
+assert not review['compiled'] and not review['native_acceptance']
+(B/'target_00').mkdir();shutil.copy2(F/'target_00/RUN.json',B/'target_00/RUN.json')
+objects=dict(run['input_objects']);objects[run['module'].replace('.','/')+'.olean']=run['object'];assert len(objects)==65
+(B/'objects').mkdir()
+for rel,expected in objects.items():
+ src=F/'objects'/rel;actual=fp(src);assert all(actual[k]==v for k,v in expected.items())
+ dst=B/'objects'/rel;dst.parent.mkdir(parents=True,exist_ok=True);os.link(src,dst);assert fp(dst)==actual
+put('PREDECESSOR_REUSE.json',{'schema':1,'status':'READ_ONLY_SAME_OBJECT_REUSE_NO_REPLAY','source_candidate':'3a5a5929db64ee3f3cbac504014bbeacda2aa9c7','actual_result_event':12236,'actual_result_path':str(F/'target_00/RUN.json'),'copied_report':fp(B/'target_00/RUN.json'),'object':run['object'],'actual_stages':run['stages'],'accepted_original_count':63,'checked_predecessors':['Middle','Forward'],'total_staged_objects':65,'link_policy':'Same-device hardlinks with unchanged whole hashes; zero unique object deletion or mutation.','predecessor_stage_reruns':0,'Git_result_publication_pending_shared_quota':True})
+put('CURRENT_SOURCE_REVIEW.json',{'schema':1,'status':'PASS_UNCHANGED_ORIGINAL_REVIEWED_REFINED_INPUT','candidate':current['origin']['candidate'],'source':fp(source),'audit':fp(audit),'genuine_peer':current['origin']['genuine_review'],'full_public_type':review['full_type'],'full_literal_type':review['full_literal_type'],'original_binders':17,'original_premises':14,'conclusion_implications':5,'new_public_premises':0,'source_changed':False,'fresh_native_processes':0,'source_prior_whole_readback':'Exact FIVE_SOURCE_ADMISSION and original target custody already preserved.'})
+claim=read(B/'CURRENT_CLAIM.json');assert claim['taskId']=='p196-r64-refined-after-checked-forward-local-full' and claim['agentNumber']==64 and claim['status']=='active'
+authority={'schema':1,'task_id':claim['taskId'],'agent':64,'fence':claim['fence'],'wrapper':fp(B/'RUN_TARGET_LOCAL.py'),'targets':fp(B/'EXACT_FIVE_TARGETS.json'),'source_admission':fp(B/'FIVE_SOURCE_ADMISSION.json'),'middle_run':fp(M/'RUN.json'),'pins':fp('/workspace/scratch/root64-middle-local-diagnostic102/ROOT_PREPARATION_REVIEW.json'),'forward_repair_admission':fp(B/'FORWARD_REPAIR_ADMISSION.json'),'limits':{'memory_bytes':8589934592,'cpu_seconds':1200,'wall_seconds':1200,'cpus':1,'stack_bytes':67108864},'authorized_indices':[1],'allowed_stages':['compile','official_replay','full_literal_audit'],'maximum_targets':1,'selected_candidate':current['origin']['candidate']['commit'],'genuine_peer':current['origin']['genuine_review']['commit'],'current_source_review':fp(B/'CURRENT_SOURCE_REVIEW.json'),'predecessor_reuse':fp(B/'PREDECESSOR_REUSE.json'),'accepted_dependency_rebuilds':0,'provider_calls':0,'original_requests':0,'previous_stage_reruns':0,'historical_route_acceptance':False,'full5145_equivalence':False,'scope':'First distinct local full unchanged Refined attempt index1 only, original17/14/five. Reuse all63 accepted dependencies and exactly checked Middle/Forward objects. Index0 and later indices are not authorized by this record.','authorization_basis':'Existing user-authorized research and local compile scope, current own precise task, original genuine source peer, and fully verified direct predecessor.','publication_status':'LOCAL_PRELAUNCH_COMPLETE_GIT_PUBLICATION_PENDING_SHARED_QUOTA','native_processes_so_far':0,'P196':'UNDECIDED'}
+put('FIVE_LOCAL_AUTHORITY.json',authority)
+manifest={str(p.relative_to(B)):fp(p) for p in sorted(B.rglob('*')) if p.is_file() and B/'objects' not in p.parents and p.name!='PRELAUNCH_MANIFEST.json'};put('PRELAUNCH_MANIFEST.json',manifest)
+print(json.dumps({'status':'PASS_LOCAL_PRELAUNCH','target':current['target']['label'],'source':fp(source),'audit':fp(audit),'objects':65,'authority':fp(B/'FIVE_LOCAL_AUTHORITY.json'),'manifest':fp(B/'PRELAUNCH_MANIFEST.json'),'native_processes':0}))
