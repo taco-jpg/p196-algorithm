@@ -1,0 +1,89 @@
+{
+  "schema": "direct386-first-original8-L-missing-core-input-v1",
+  "root": "/workspace/scratch/p196-direct386-original8-L-native-v105/modules/NongrowingOneZeroReflectedBounds/attempt-0003",
+  "module": "P196.Direct196Nongrowth.NongrowingOneZeroReflectedBounds",
+  "source": "import P196.Foundations.LychrelDigitSums\n\n/-! SOURCE_ONLY_UNCOMPILED.\nA local two-nongrowth column consequence. The original U3=11 branch uses\nthis at i=4. The incoming bound 1<=U4<=12 is not needed: the retained\nlower/reflected carry ports alone imply 4<=U4<=11. No actual-history\nselection, future guard, or further-row occurrence is asserted. -/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\n\nnamespace P196.Direct196Nongrowth.NongrowingOneZeroReflectedBounds\n\nprivate theorem back_bit (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) : backCarry q L i ≤ 1 :=\n  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)\n\nprivate theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :\n    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =\n      2 * q i + carry q i + backCarry q L (i + 1) := by\n  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow\n  have hind : L - 1 - i = L - (i + 1) := by omega\n  rw [hind] at he\n  exact he\n\nprivate theorem column_constraints (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i<L) :\n    q i≤18 ∧ carry q i≤1 ∧ carry q (i+1)≤1 ∧\n    backCarry q L i≤1 ∧ backCarry q L (i+1)≤1 ∧\n    10*carry q (i+1)≤q i+carry q i ∧\n    q i+carry q i≤10*carry q (i+1)+9 ∧\n    10*backCarry q L i≤q i+backCarry q L (i+1) ∧\n    q i+backCarry q L (i+1)≤10*backCarry q L i+9 := by\n  have hBound := ha.2.2.1 i hi\n  have hLow := carry_bounded q L ha.2.2.1 i (by omega)\n  have hLowNext := carry_bounded q L ha.2.2.1 (i+1) (by omega)\n  have hBack := back_bit q L i ha\n  have hBackNext := back_bit q L (i+1) ha\n  have hLEq := column_equation q i\n  have hLBound := output_bounded q i\n  have hBEq := back_column_equation q L i ha.2.2.2.1 hi\n  have hBBound : backOutput q L i≤9 := output_bounded q (L-1-i)\n  have hOrdLower : 10 * carry q (i + 1) ≤ q i + carry q i := by\n    calc\n      10 * carry q (i + 1) ≤ output q i + 10 * carry q (i + 1) :=\n        Nat.le_add_left _ _\n      _ = q i + carry q i := hLEq\n  have hOrdUpper : q i + carry q i ≤ 10 * carry q (i + 1) + 9 := by\n    calc\n      q i + carry q i = output q i + 10 * carry q (i + 1) := hLEq.symm\n      _ ≤ 9 + 10 * carry q (i + 1) := Nat.add_le_add_right hLBound _\n      _ = 10 * carry q (i + 1) + 9 := Nat.add_comm _ _\n  have hBackLower : 10 * backCarry q L i ≤ q i + backCarry q L (i + 1) := by\n    calc\n      10 * backCarry q L i ≤ backOutput q L i + 10 * backCarry q L i :=\n        Nat.le_add_left _ _\n      _ = q i + backCarry q L (i + 1) := hBEq\n  have hBackUpper : q i + backCarry q L (i + 1) ≤ 10 * backCarry q L i + 9 := by\n    calc\n      q i + backCarry q L (i + 1) = backOutput q L i + 10 * backCarry q L i :=\n        hBEq.symm\n      _ ≤ 9 + 10 * backCarry q L i := Nat.add_le_add_right hBBound _\n      _ = 10 * backCarry q L i + 9 := Nat.add_comm _ _\n  exact ⟨hBound, hLow, hLowNext, hBack, hBackNext,\n    hOrdLower, hOrdUpper, hBackLower, hBackUpper⟩\n\nprivate theorem zero_one_bound (x y n a b : Nat)\n    (ha : a ≤ 1) (hb : b ≤ 1)\n    (hX : x + a ≤ 9) (hY : 10 ≤ y + b)\n    (hEq : y + 10 * n = 2 * x + 1 + a) :\n    4 ≤ x ∧ x ≤ 9 ∧ 9 ≤ y := by\n  omega\n\nprivate theorem one_back_low_one (x n a : Nat)\n    (hn : n ≤ 1) (ha : a ≤ 1)\n    (hBack : 10 ≤ x + a) (hOrd : x + 1 ≤ 10 * n + 9) :\n    9 ≤ x ∧ n = 1 := by\n  omega\n\nprivate theorem zero_back_low_zero (x n a : Nat)\n    (hOrd : 10 * n ≤ x) (hBack : x + a ≤ 9) :\n    x ≤ 9 ∧ n = 0 := by\n  omega\n\nprivate theorem small_double (y z b : Nat)\n    (hz : z ≤ 9) (hEq : z = 2 * y + b) : y ≤ 4 := by\n  omega\n\nprivate theorem source_of_small_image (x y a : Nat)\n    (hy : y ≤ 4) (hEq : y + 20 = 2 * x + 1 + a) : x ≤ 11 := by\n  omega\n\n#eval show IO Unit from do\n  let out ← IO.getStdout\n  out.putStrLn \"OneZero R2: private helpers complete\"\n  out.flush\n\n/-- Two exact nongrowing column maps with lower carries 1,0,0.\nThe reflected alternatives are 0,1,free or 1,0,0. No incoming-word bound,\nnext-column map, future guard, or selected history is an assumption.\nAll reflected indices in the public interface are explicit carry indices. -/\ntheorem nongrowing_one_zero_reflected_bounds\n    (u v r : Nat → Nat) (L i : Nat)\n    (hu : Admissible L u) (hv : Admissible L v) (hr : Admissible L r)\n    (hi : i < L)\n    (hUNg : carry u L = 0) (hVNg : carry v L = 0)\n    (hUV : v i = nextColumns u L i) (hVR : r i = nextColumns v L i)\n    (hLow : carry u i = 1 ∧ carry v i = 0 ∧ carry r i = 0)\n    (hReflected :\n      (carry u (L - i) = 0 ∧ carry v (L - i) = 1) ∨\n      (carry u (L - i) = 1 ∧ carry v (L - i) = 0 ∧ carry r (L - i) = 0)) :\n    4 ≤ u i ∧ u i ≤ 11 ∧\n    ((carry u (L - i) = 0 ∧ carry v (L - i) = 1 ∧\n        u i ≤ 9 ∧ 9 ≤ v i ∧\n        v i + 10 * carry u (i + 1) =\n          2 * u i + 1 + carry u (L - (i + 1)) ∧\n        r i + 10 * (carry v (i + 1) + 1) =\n          2 * v i + carry v (L - (i + 1)) ∧\n        (u i = 9 →\n          carry u (L - (i + 1)) = 0 ∧ carry u (i + 1) = 1 ∧\n          v i = 9 ∧ carry v (L - (i + 1)) = 1 ∧ carry v (i + 1) = 0 ∧\n          r i = 9 ∧ carry r (i + 1) = 0 ∧\n          carry r (L - i) = carry r (L - (i + 1)))) ∨\n      (carry u (L - i) = 1 ∧ carry v (L - i) = 0 ∧ carry r (L - i) = 0 ∧\n        9 ≤ u i ∧ v i ≤ 4 ∧ r i ≤ 9 ∧\n        carry u (i + 1) = 1 ∧ carry v (i + 1) = 0 ∧ carry r (i + 1) = 0 ∧\n        v i + 20 = 2 * u i + 1 + carry u (L - (i + 1)) ∧\n        r i = 2 * v i + carry v (L - (i + 1)) ∧\n        r i + carry r (L - (i + 1)) ≤ 9)) := by\n  have hUBound := (column_constraints u L i hu hi).1\n  have hULBit := (column_constraints u L i hu hi).2.1\n  have hUNBit := (column_constraints u L i hu hi).2.2.1\n  have hUBBit := (column_constraints u L i hu hi).2.2.2.1\n  have hUABit := (column_constraints u L i hu hi).2.2.2.2.1\n  have hULo := (column_constraints u L i hu hi).2.2.2.2.2.1\n  have hUHi := (column_constraints u L i hu hi).2.2.2.2.2.2.1\n  have hUBLo := (column_constraints u L i hu hi).2.2.2.2.2.2.2.1\n  have hUBHi := (column_constraints u L i hu hi).2.2.2.2.2.2.2.2\n  have hVBound := (column_constraints v L i hv hi).1\n  have hVLBit := (column_constraints v L i hv hi).2.1\n  have hVNBit := (column_constraints v L i hv hi).2.2.1\n  have hVBBit := (column_constraints v L i hv hi).2.2.2.1\n  have hVABit := (column_constraints v L i hv hi).2.2.2.2.1\n  have hVLo := (column_constraints v L i hv hi).2.2.2.2.2.1\n  have hVHi := (column_constraints v L i hv hi).2.2.2.2.2.2.1\n  have hVBLo := (column_constraints v L i hv hi).2.2.2.2.2.2.2.1\n  have hVBHi := (column_constraints v L i hv hi).2.2.2.2.2.2.2.2\n  have hRBound := (column_constraints r L i hr hi).1\n  have hRLBit := (column_constraints r L i hr hi).2.1\n  have hRNBit := (column_constraints r L i hr hi).2.2.1\n  have hRBBit := (column_constraints r L i hr hi).2.2.2.1\n  have hRABit := (column_constraints r L i hr hi).2.2.2.2.1\n  have hRLo := (column_constraints r L i hr hi).2.2.2.2.2.1\n  have hRHi := (column_constraints r L i hr hi).2.2.2.2.2.2.1\n  have hRBLo := (column_constraints r L i hr hi).2.2.2.2.2.2.2.1\n  have hRBHi := (column_constraints r L i hr hi).2.2.2.2.2.2.2.2\n  rcases hLow with ⟨hUL, hVL, hRL⟩\n  rw [hUL] at hULo hUHi\n  rw [hVL, Nat.add_zero] at hVLo hVHi\n  rw [hRL, Nat.add_zero] at hRLo hRHi\n  have hUEq := nongrowing_balance u L i hu hi hUNg\n  have hVEq := nongrowing_balance v L i hv hi hVNg\n  rw [← hUV, hUL] at hUEq\n  rw [← hVR, hVL, Nat.add_zero] at hVEq\n  change\n    (backCarry u L i = 0 ∧ backCarry v L i = 1) ∨\n    (backCarry u L i = 1 ∧ backCarry v L i = 0 ∧ backCarry r L i = 0)\n    at hReflected\n  rcases hReflected with hA | hB\n  · rcases hA with ⟨hUB, hVB⟩\n    have hUX : u i + backCarry u L (i + 1) ≤ 9 := by omega\n    have hVY : 10 ≤ v i + backCarry v L (i + 1) := by omega\n    have hUEqA :\n        v i + 10 * carry u (i + 1) = 2 * u i + 1 + backCarry u L (i + 1) := by\n      omega\n    have hVEqA :\n        r i + 10 * (carry v (i + 1) + 1) =\n          2 * v i + backCarry v L (i + 1) := by\n      omega\n    have hBounds := zero_one_bound (u i) (v i) (carry u (i + 1))\n      (backCarry u L (i + 1)) (backCarry v L (i + 1))\n      hUABit hVABit hUX hVY hUEqA\n    refine ⟨hBounds.1, by have h := hBounds.2.1; omega,\n      Or.inl ⟨hUB, hVB, hBounds.2.1, hBounds.2.2, hUEqA, hVEqA, ?_⟩⟩\n    intro hNine\n    have hUA : backCarry u L (i + 1) = 0 := by omega\n    have hUN : carry u (i + 1) = 1 := by omega\n    have hVNine : v i = 9 := by omega\n    have hVA : backCarry v L (i + 1) = 1 := by omega\n    have hVN : carry v (i + 1) = 0 := by omega\n    have hRNine : r i = 9 := by omega\n    have hRN : carry r (i + 1) = 0 := by omega\n    have hRMatched : backCarry r L i = backCarry r L (i + 1) := by omega\n    exact ⟨hUA, hUN, hVNine, hVA, hVN, hRNine, hRN, hRMatched⟩\n  · rcases hB with ⟨hUB, hVB, hRB⟩\n    have hUBack : 10 ≤ u i + backCarry u L (i + 1) := by omega\n    have hUOne := one_back_low_one (u i) (carry u (i + 1))\n      (backCarry u L (i + 1)) hUNBit hUABit hUBack hUHi\n    have hVBack : v i + backCarry v L (i + 1) ≤ 9 := by omega\n    have hVZero := zero_back_low_zero (v i) (carry v (i + 1))\n      (backCarry v L (i + 1)) hVLo hVBack\n    have hRBack : r i + backCarry r L (i + 1) ≤ 9 := by omega\n    have hRZero := zero_back_low_zero (r i) (carry r (i + 1))\n      (backCarry r L (i + 1)) hRLo hRBack\n    have hVEqB : r i = 2 * v i + backCarry v L (i + 1) := by\n      have hNext := hVZero.2\n      omega\n    have hVFour := small_double (v i) (r i)\n      (backCarry v L (i + 1)) hRZero.1 hVEqB\n    have hUEqB : v i + 20 = 2 * u i + 1 + backCarry u L (i + 1) := by\n      have hNext := hUOne.2\n      omega\n    have hUEleven := source_of_small_image (u i) (v i)\n      (backCarry u L (i + 1)) hVFour hUEqB\n    exact ⟨by have h := hUOne.1; omega, hUEleven,\n      Or.inr ⟨hUB, hVB, hRB, hUOne.1, hVFour, hRZero.1,\n        hUOne.2, hVZero.2, hRZero.2, hUEqB, hVEqB, hRBack⟩⟩\n\n#eval show IO Unit from do\n  let out ← IO.getStdout\n  out.putStrLn \"OneZero R2: public theorem elaborated\"\n  out.flush\n\n#print axioms nongrowing_one_zero_reflected_bounds\nend P196.Direct196Nongrowth.NongrowingOneZeroReflectedBounds\n",
+  "sourcePin": {
+    "path": "/workspace/scratch/p196-direct386-original8-L-native-v105/modules/NongrowingOneZeroReflectedBounds/attempt-0003/sources/P196/Direct196Nongrowth/NongrowingOneZeroReflectedBounds.lean",
+    "bytes": 10360,
+    "sha256": "9f4cf08232f0bf87e7a1107cbb4eda088209465cc167ebdbb3505dbd3da0463a",
+    "git_blob": "e9552297fabeeec24906a8d26174cba4abd7f165"
+  },
+  "audit": "import P196.Direct196Nongrowth.NongrowingOneZeroReflectedBounds\n\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (u v r : Nat → Nat) (L i : Nat)\n    (hu : Admissible L u) (hv : Admissible L v) (hr : Admissible L r)\n    (hi : i < L)\n    (hUNg : carry u L = 0) (hVNg : carry v L = 0)\n    (hUV : v i = nextColumns u L i) (hVR : r i = nextColumns v L i)\n    (hLow : carry u i = 1 ∧ carry v i = 0 ∧ carry r i = 0)\n    (hReflected :\n      (carry u (L - i) = 0 ∧ carry v (L - i) = 1) ∨\n      (carry u (L - i) = 1 ∧ carry v (L - i) = 0 ∧ carry r (L - i) = 0)) :\n    4 ≤ u i ∧ u i ≤ 11 ∧\n    ((carry u (L - i) = 0 ∧ carry v (L - i) = 1 ∧\n        u i ≤ 9 ∧ 9 ≤ v i ∧\n        v i + 10 * carry u (i + 1) =\n          2 * u i + 1 + carry u (L - (i + 1)) ∧\n        r i + 10 * (carry v (i + 1) + 1) =\n          2 * v i + carry v (L - (i + 1)) ∧\n        (u i = 9 →\n          carry u (L - (i + 1)) = 0 ∧ carry u (i + 1) = 1 ∧\n          v i = 9 ∧ carry v (L - (i + 1)) = 1 ∧ carry v (i + 1) = 0 ∧\n          r i = 9 ∧ carry r (i + 1) = 0 ∧\n          carry r (L - i) = carry r (L - (i + 1)))) ∨\n      (carry u (L - i) = 1 ∧ carry v (L - i) = 0 ∧ carry r (L - i) = 0 ∧\n        9 ≤ u i ∧ v i ≤ 4 ∧ r i ≤ 9 ∧\n        carry u (i + 1) = 1 ∧ carry v (i + 1) = 0 ∧ carry r (i + 1) = 0 ∧\n        v i + 20 = 2 * u i + 1 + carry u (L - (i + 1)) ∧\n        r i = 2 * v i + carry v (L - (i + 1)) ∧\n        r i + carry r (L - (i + 1)) ≤ 9)) := by\n  exact P196.Direct196Nongrowth.NongrowingOneZeroReflectedBounds.nongrowing_one_zero_reflected_bounds u v r L i hu hv hr hi hUNg hVNg hUV hVR hLow hReflected\n\n#print axioms P196.Direct196Nongrowth.NongrowingOneZeroReflectedBounds.nongrowing_one_zero_reflected_bounds\n",
+  "auditPin": {
+    "path": "/workspace/scratch/p196-direct386-original8-L-native-v105/modules/NongrowingOneZeroReflectedBounds/attempt-0003/audit/ImportedAudit.lean",
+    "bytes": 1864,
+    "sha256": "12008c2f58f58e2055ed2d3df222e3628ab1e085e7b54947eab09758478bc226",
+    "git_blob": "ee263f8999d46c1d516d5ffce1dd4e82ed7e537c"
+  },
+  "dependency": {
+    "sourceSHA256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+    "objectSHA256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+    "acceptedKey": {
+      "authority": {
+        "path": "/workspace/scratch/p196-root370-first-j-six-actual-K-native-v104/RESULT.json",
+        "bytes": 39951,
+        "sha256": "8d14be10910ce3407f97caf71604fae32077494dc4aee11c658e5f52e46df9b6",
+        "git_blob": "f3bfb1708c42bbefcb12f50a9f8f0a4e3ac6d2cb"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "selected": {
+        "module": "P196.Foundations.LychrelDigitSums",
+        "source": {
+          "path": "/workspace/scratch/p196-root370-first-j-six-actual-K-native-v104/sources/P196/Foundations/LychrelDigitSums.lean",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+        },
+        "object": {
+          "path": "/workspace/scratch/p196-root370-first-j-six-actual-K-native-v104/objects/P196/Foundations/LychrelDigitSums.olean",
+          "bytes": 13922984,
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3"
+        },
+        "authority": "Root370 exact K38 THREEPASS closure; copy only"
+      }
+    }
+  },
+  "compiler": "/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4/bin/lean",
+  "compilerSHA256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+  "checker": "/workspace/scratch/p196-manager365-native-recovery/runtime36/checker/.lake/build/bin/lean4checker",
+  "checkerSHA256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+  "sysroot": "/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4",
+  "claim": {
+    "holder": 370,
+    "operator": 386,
+    "task": "p196-root370-original8-L-minimal-native-chain",
+    "fence": "f1",
+    "expires": 1798500064115,
+    "renewal_authority": "Root collaboration message authorizing additional300 after exact1315105e recovery"
+  },
+  "bounds": {
+    "cumulative_active_seconds": 600.0004323610046,
+    "replay_seconds": 120,
+    "cleanup_seconds": 5
+  },
+  "endpoints": [
+    "P196.Direct196Nongrowth.NongrowingOneZeroReflectedBounds.nongrowing_one_zero_reflected_bounds"
+  ],
+  "prior_native_calls": 3,
+  "prior_native_charges": {
+    "active_seconds": 300.00043236100464,
+    "cleanup_seconds": 0.02537598498747684,
+    "result": {
+      "path": "/workspace/scratch/p196-direct386-original8-L-native-v105/modules/NongrowingOneZeroReflectedBounds/attempt-0002/RESULT.json",
+      "bytes": 10056,
+      "sha256": "1c118a70752c391ff927d9bac60a624dfccdbf3d0e17de934fe5e9dfd5d7aad1",
+      "git_blob": "1315105edd4dbc8ae166576af80dd3b162032e31"
+    },
+    "retained": true
+  },
+  "source_revision": "R2 replaces three nine-field rcases by the same 27 projections; exact delta aa948975afdbf30c588260a266869b94d7a781dd; two flushed diagnostic markers; full15 and audit literal. No claimed speedup.",
+  "source_peer": null,
+  "source_author_package": "a953be7d4a08b991e3a5d5a7b19f4eb546cfdb0d",
+  "additional_allowance": {
+    "active_seconds": 300,
+    "replay_seconds": 120,
+    "authority": "Root370 explicit collaboration authorization after recovered1315105e; same f1 renewed through1798500064115"
+  }
+}

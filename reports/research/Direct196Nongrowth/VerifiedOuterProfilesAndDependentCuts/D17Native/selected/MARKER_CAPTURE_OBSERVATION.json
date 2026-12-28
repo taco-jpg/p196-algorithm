@@ -1,0 +1,15 @@
+{
+  "schema": "verification387-D17-eval-capture-observation-v1",
+  "compiler": "/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4/bin/lean",
+  "compiler_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+  "source_path": "/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4/src/lean/Lean/Elab/BuiltinEvalCommand.lean",
+  "literal_read": {
+    "chunk_id": "ffa3fe",
+    "wall_time_seconds": 0.000041092,
+    "exit_code": 0,
+    "original_token_count": 425,
+    "output": "          -- Verify that there is a way to form some representation:\n          discard <| withLocalDeclD `x ty fun x => mkT x\n        catch _ =>\n          throw ex\n        throwError m!\"unable to synthesize '{.ofConstName ``MonadEval}' instance \\\n          to adapt{indentExpr (← inferType e)}\\n\\\n          to '{.ofConstName ``IO}' or '{.ofConstName ``CommandElabM}'.\"\n      addAndCompileExprForEval declName r (allowSorry := bang)\n      -- `evalConst` may emit IO, but this is collected by `withIsolatedStreams` below.\n      let r ← toMessageData <$> evalConst t declName\n      return { eval := pure r, printVal := some (← inferType e) }\n  let (output, exOrRes) ← IO.FS.withIsolatedStreams do\n    try\n      -- Generate an action without executing it. We use `withoutModifyingEnv` to ensure\n      -- we don't pollute the environment with auxiliary declarations.\n      let act : EvalAction ← liftTermElabM do Term.withDeclName declName do withoutModifyingEnv do\n        let e ← elabTermForEval term expectedType?\n        -- If there is an elaboration error, don't evaluate!\n        if e.hasSyntheticSorry then throwAbortTerm\n        -- We want `#eval` to work even in the core library, so if `ofFormat` isn't available,\n        -- we fall back on a `Format`-based approach.\n        if (← getEnv).contains ``Lean.MessageData.ofFormat then\n          mkAct id (mkMessageData ·) e\n        else\n          mkAct Lean.MessageData.ofFormat (mkFormat ·) e\n      let res ← act.eval\n      return Sum.inr (res, act.printVal)\n    catch ex =>\n      return Sum.inl ex\n  if !output.isEmpty then logInfoAt tk output\n  match exOrRes with\n  | .inl ex => logException ex\n  | .inr (_, none) => pure ()\n"
+  },
+  "finding": "#eval evaluates inside IO.FS.withIsolatedStreams and emits captured output through logInfo. Markers establish completed boundaries in the successful run, not per-declaration live timing.",
+  "additional_native_execution": 0
+}
