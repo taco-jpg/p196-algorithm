@@ -111,6 +111,14 @@ function checkNext123(files) {
  test("ready source inputs",literal(controller,"RECOVERY_INPUTS_READY")===true&&scope.received_task16_restoration_binding_pending===false&&scope.portable_provider_ready_count===123);
  test("target descriptor digest",H(canonical(targets)).sha256===literal(controller,"TARGET_DESCRIPTOR_SHA")&&contract.target_descriptor_sha256===literal(controller,"TARGET_DESCRIPTOR_SHA"));
  const inv=parse("current/FULL_TYPE_INVENTORY.json"),allow=parse("current/SOURCE_REVIEW_SCHEMA_ALLOWLIST.json");
+ const adapterSchema=/schemas\["schema"\]\s*==\s*"([^"]+)"/.exec(c("source_review_contract.py"));
+ const controllerSchema=/schemas\["schema"\]\s*==\s*"([^"]+)"/.exec(cb.preflight);
+ test("independent regression: adapter current allowlist schema",!!adapterSchema&&adapterSchema[1]===allow.schema);
+ test("independent regression: controller current allowlist schema",!!controllerSchema&&controllerSchema[1]===allow.schema);
+ test("independent regression: exact next-two schema",allow.schema==="p196-next-two-source-review-schema-allowlist-v1");
+ const correction=parse("current/RUNTIME_SCHEMA_CORRECTION.json");
+ test("independent blocker disclosure",correction.reviewer==="R134 /root/verification_access"&&correction.superseded_core==="ece455e5cf719638f652861ed742f6c121456856");
+ for(const x of correction.workflow_display_frames)test("current workflow display "+x.id,c("research-serotine95-next-history.yml.txt").includes(x.after)&&!c("research-serotine95-next-history.yml.txt").includes(x.before));
  test("full inventory2/5",inv.new_module_count===2&&inv.new_endpoint_count===5&&inv.modules.length===2);
  const prefix=md.current_prefix;
  for(const [i,t] of targets.entries()){
