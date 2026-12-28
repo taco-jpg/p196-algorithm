@@ -1,25 +1,24 @@
-# P196 continuation V63 — F18three obstruction 和 guarded future
+# Root370 research checkpoint 64
 
-**P196 is UNDECIDED. All7 original universalFalse obligations remain OPEN. No global closure is claimed.**
+P196: **UNDECIDED**. Original universal obligations: **7/7 OPEN**. Global closures: **0**.
 
-This checkpoint preserves the new upstream full10/23/21 Lean source, the independently reviewed downstream full32 current-guard obstruction, complete column19 computational rows, later original24 actual consumers, 和 all associated source reviews/corrections. Every artifact named by MANIFEST.json has a verified complete Git blob body.
+Current artifact directory: `reports/research/Direct196Nongrowth/MatchedEightFutureAndActualThree`.
 
-## New mathematical content
+## Mathematical contents
 
-The finite column19 extension contains6,982 rows over704 normalized preceding states. F18three has no extension. F18four forces F19nine. F18twelve/thirteen survive. The calculation is explicitly not a native Lean result.
+- Actual original24 F18-three exclusion: source742060, independent610/24. Original assumptions, SAME witnesses 和 matchedStop retained. Surviving F18 rows12/4/13. Native compilation pending.
+- Following actual24 bounds: source6c701 retains that parent 和 exposes accepted69 bounds K19+backM18<=13, plus the high F18 implication Kback19=1,M19>=6. Both M18 phases remain free.
+- Four-forward conditional source: full23/21/11, author269/18, independent933/20. Outgoing A 和 the E10 reflected bits remain free. Native pending.
+- Matched-eight current ports: corrected source292f578, full32/eleven conclusions, author186/18. Rejected private A-next-low claim, its counterexample 和 exact repair preserved. Public type/audit unchanged.
+- Matched-eight future obstruction: sourceb5d9274, full20/21/47. Current E3 和 derived after-D/U/R zero carries give nextD>=2 和 nextD<=1. Only the current S guard is used. Author74 plus42 new arithmetic checks; independent review active. Actual original24 attachment is ongoing.
+- Root54 independent source review245/18 和 the two inactive native handoffs are included.
 
-SevenThreeForwardObstruction supplies a matched-growing lower bound, the four nongrowing zero-back implication Fnext18, 和 the three-growing implication Dnext10. TenTenFutureGuardObstruction proves, conditionally in its source, that Dcurrent10/Dnext10 force SAME S13 and contradict the existing current guard. It leaves both guard inlets arbitrary 和 introduces no following S guard. Native compilation is still required for these new sources.
+## Saved computation
 
-The current frozen original24 actual source is f0aa53e370dfc158a1bc1a8cd458a551c6813ebe. It retains all prior results, both matchedM18phases 和 the exact F18three/twelve/four/thirteen rows. Direct386 is composing the F18three exclusion; its completion is not claimed by this freeze.
+Column20 retains3782 states/41732 rows, split by F18:4→1095,12→17656,13→22981. This is finite local evidence. The exact6,507,900-byte result is preserved in22 bounded UTF8 parts; `column20/REASSEMBLE.cjs` verifies every part 和 reconstructs it without rerunning the mathematics. Original execution1551ms 和 one necessary output-recovery execution after the shared runtime reset are recorded. Earlier column18/19 calculations were reused.
 
-## Established native addition
+## Reproduction 和 verification
 
-GrowingEighteenTwelveAdjacentGuards exact conditional full12/16 is admitted by365 under984d2a9e06216d678c4a538be0def6387c0d3280 after three native stages 和 independent728/13 verification. Its strict room 和 both SAME adjacent guards remain necessary. This admission does not admit the actual24 consumers.
+Each lane includes complete code, input, source, audit, reports 和 preserved failure history. Root's matched-eight source reproduction: `node matched_eight_future/REPRODUCE.cjs`. Source checks are separate from Lean kernel acceptance. New root native calls:0; exact native owner365 retains the existing queue 和 every prior cost. Main remains owned by301; new source stays outside its verified build.
 
-## Recovery 和 provenance
-
-The V62 ref blockage is resolved by the original expected-parent nonforce CAS. Commitfa36f768145273781dd1a2bddd7faebaa0bc8996, its sole90437b parent, five metadata bodies 和 the final branch head were read completely. The original403 evidence remains in recovery/V62_PUBLICATION.json. No new ref, force update, native replay, or reset was used.
-
-All source/audit/checker histories are retained, including the upstream missing audit separators, downstream review-only formatting checks, original author inputs, exact scalar reports, complete execution data 和 reproducible scripts. Files under this research checkpoint remain excluded from the verified Lean tree until their native gates are satisfied.
-
-The current source-status ledger is STATUS.json. MANIFEST.json maps every physical artifact to byte count, SHA256, Git blob 和 its exact reproduction packet. The global continuation ledger is ../Continuation258ConditionalHistoriesAndOriginals/CURRENT_PROGRESS.json.
+Current metadata: `STATUS.json` 和 `MANIFEST.json`. The global `CURRENT_PROGRESS.json` retains all preceding checkpoints. Research continues with the actual twelve/eight inlet/exclusion 和 independent reviews.
