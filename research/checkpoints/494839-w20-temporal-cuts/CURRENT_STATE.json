@@ -1,17 +1,17 @@
 {
   "schema": "P196_CHECKPOINT_POINTER_V1",
-  "checkpoint": 239,
-  "path": "research/checkpoints/494839-predecessor239",
-  "parent": "a6b15981ea44dc2a330df8c9c47104a53329773c",
+  "checkpoint": 240,
+  "path": "research/checkpoints/494839-predecessor240",
+  "parent": "8480290ee1582f2d22df7d36604715143cb04f1b",
   "state": {
-    "git_blob": "1b99945d2b2b5774e6a49c1060dc86c03bbad6db",
-    "bytes": 27611,
-    "sha256": "8dd9324c37354c953371864de058884b64056d666cfd5c7a0d4c36342b586620"
+    "git_blob": "7a0b47a41dbae86578e0aba7b119675f87db74dd",
+    "bytes": 21331,
+    "sha256": "76c4d6950b2903fd09eaf26f904fd18098d58ebd7116eeb1c308f3d80d49b875"
   },
   "artifacts": {
-    "git_blob": "209dcee0d33286b9d1dbc507b6bb128b0c1b18ce",
-    "bytes": 135547,
-    "sha256": "9c2369f2e087eb5cc042b0772c413fd95f279eeab2ad74d8253d47783f5abe3f"
+    "git_blob": "f71069a548a81d1924f3ef32f910004148c28f0f",
+    "bytes": 102718,
+    "sha256": "badd14c95fa071fc31569ba849d3b3017154f3c8f8b4c4e277a7e176a71d5bbc"
   },
   "status": "P196_UNDECIDED_SOURCE_AND_NATIVE_PROGRESS"
 }
