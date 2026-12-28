@@ -73,11 +73,38 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(json.loads(raw), D.FIXED)
         self.assertEqual(D.FIXED["argv"], ["lake", "build", "+P196.Prefixes.Decimal196.Prefix739.SevenColumnReview.ShortBoundary"])
         self.assertEqual(D.FIXED["phase_timeout_seconds"], 1230)
-        self.assertEqual(D.FIXED["expected_parent"], "eba65adf85954991639e9c32663fa94085bc5bc4")
+        self.assertEqual(D.FIXED["expected_parent"], "2993b2191631d1441f06b840ccbdddd5ec7cfbe7")
         self.assertEqual(D.FIXED["inspector_controller"], "e198e3687e0afad47b595145356e8d732c9b95c6")
         self.assertFalse(D.FIXED["full_native_acceptance"])
         self.assertFalse(D.FIXED["git_source_read"]["preload_index"])
-        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-shortboundary-diagnostic-data301-f19-f21-r3")
+        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-shortboundary-diagnostic-data301-f19-f21-r4")
+
+        # Actual controller files, not a pin copied from the helper under test.
+        manifest_raw = (HERE / "source-manifest.json").read_bytes()
+        manifest = json.loads(manifest_raw)
+        actual = D.identity(raw)
+        self.assertEqual(manifest["files"]["diagnostic-target.json"], actual)
+        self.assertEqual(D.target_binding(HERE, manifest), actual)
+        stale = {"bytes": 5251,
+                 "sha256": "23e4756c6ac087de82981440fde068fba397dc643b54664bd4441c28bd2a26bb",
+                 "git_blob": "96703972bae46e61c83f5d58eeba46aaf6ef4a15"}
+        with mock.patch.object(D, "TARGET_PIN", stale), self.assertRaises(D.C.Stop):
+            D.target_binding(HERE, manifest)
+        wrong_manifest = clone(manifest)
+        wrong_manifest["files"]["diagnostic-target.json"] = stale
+        with self.assertRaises(D.C.Stop):
+            D.target_binding(HERE, wrong_manifest)
+        wrong_value = clone(D.FIXED)
+        wrong_value["expected_parent"] = "e" * 40
+        with mock.patch.object(D, "FIXED", wrong_value), self.assertRaises(D.C.Stop):
+            D.target_binding(HERE, manifest)
+        with tempfile.TemporaryDirectory() as name:
+            copied = Path(name)
+            (copied / "diagnostic-target.json").write_bytes(raw)
+            self.assertEqual(D.target_binding(copied, manifest), actual)
+            (copied / "diagnostic-target.json").write_bytes(raw + b"\n")
+            with self.assertRaises(D.C.Stop):
+                D.target_binding(copied, manifest)
 
     def test_02_complete_current_inspector(self):
         value = inspector()
@@ -101,6 +128,7 @@ class DiagnosticTests(unittest.TestCase):
         self.assertNotEqual(D.FIXED["expected_parent"], D.FIXED["inspector_controller"])
         for wrong in ("5a3d55c3edcbc1206d1c7baba533fd046d1df6b3",
                       "8bb5e801e3015b9b642e61f429f04084681c60e0",
+                      "eba65adf85954991639e9c32663fa94085bc5bc4",
                       D.FIXED["expected_parent"], "b" * 40):
             value = inspector()
             value["controller_commit"] = wrong
@@ -121,6 +149,7 @@ class DiagnosticTests(unittest.TestCase):
             D.context({**env, "GITHUB_RUN_ATTEMPT": "2"}, event, D.FIXED["expected_parent"])
 
         for wrong in (D.FIXED["inspector_controller"],
+                      "eba65adf85954991639e9c32663fa94085bc5bc4",
                       "8bb5e801e3015b9b642e61f429f04084681c60e0",
                       "5a3d55c3edcbc1206d1c7baba533fd046d1df6b3", "b" * 40):
             with self.assertRaises(D.C.Stop):
@@ -373,6 +402,88 @@ class DiagnosticTests(unittest.TestCase):
         # Two whole POST/GET calls per body plus the six tree/commit/ref calls.
         self.assertEqual(2 * (len(D.LARGE_ROLES) + 2) + 6, 34)
         self.assertLessEqual(2 * (len(D.LARGE_ROLES) + 2) + 6, 48)
+
+        # Execute only the fixed workflow's local frame emitter on owned files.
+        # The existing audit hook prohibits any process or network attempt.
+        workflow = (HERE.parent / ".github" / "workflows" / "diagnostic.yml").read_text()
+        begin = "          # P196_AUTH_FAILURE_FRAMES_BEGIN\n"
+        end = "          # P196_AUTH_FAILURE_FRAMES_END\n"
+        self.assertEqual(workflow.count(begin), 1)
+        self.assertEqual(workflow.count(end), 1)
+        indented = workflow.split(begin, 1)[1].split(end, 1)[0]
+        self.assertTrue(all(not line or line.startswith("          ") for line in indented.splitlines()))
+        script = "\n".join(line[10:] if line else "" for line in indented.splitlines()) + "\n"
+        prefix = "P196_SINGLE_TARGET_AUTH_FAILURE_V1 "
+        optional = {"authorization.stdout", "authorization.stderr", "authorize-control-failure.json"}
+        for variant, expected_exit in (("complete", 0), ("preflight-only", 0), ("missing-required", 1),
+                                       ("symlink", 1), ("oversize", 1), ("credential", 1), ("invalid-token", 1)):
+            with self.subTest(authorization_frames=variant), tempfile.TemporaryDirectory() as name:
+                temp = Path(name)
+                root = temp / D.OUTPUT_NAME
+                root.mkdir()
+                secret = "owned-synthetic-private-token-301"
+                records = {"authorization-preflight.stdout": b"synthetic checked sources\n",
+                           "authorization-preflight.stderr": b"",
+                           "authorization-exit.json": D.canonical({"preflight_returncode": 0,
+                               "authorization_command_executed": True, "authorization_returncode": 1,
+                               "returncode": 1, "full_native_acceptance": False}),
+                           "authorization.stdout": b"", "authorization.stderr": b"synthetic authorization failure\n",
+                           "authorize-control-failure.json": D.canonical({"status": "FAILED",
+                               "error": "synthetic invalid control", "full_native_acceptance": False})}
+                if variant == "preflight-only":
+                    for role in optional:
+                        del records[role]
+                    records["authorization-exit.json"] = D.canonical({"preflight_returncode": 1,
+                        "authorization_command_executed": False, "authorization_returncode": None,
+                        "returncode": 1, "full_native_acceptance": False})
+                if variant == "missing-required":
+                    del records["authorization-exit.json"]
+                if variant == "credential":
+                    records["authorization.stderr"] = secret.encode()
+                for role, body in records.items():
+                    (root / role).write_bytes(body)
+                if variant == "symlink":
+                    (root / "authorization.stderr").unlink()
+                    (root / "authorization.stderr").symlink_to(root / "authorization.stdout")
+                if variant == "oversize":
+                    with (root / "authorization.stderr").open("wb") as handle:
+                        handle.truncate(D.SMALL_LIMIT + 1)
+                environment = {"RUNNER_TEMP": str(temp), "P196_EVIDENCE": str(root),
+                               "GITHUB_TOKEN": "" if variant == "invalid-token" else secret,
+                               "GITHUB_REPOSITORY": D.FIXED["repository"], "GITHUB_RUN_ATTEMPT": "1",
+                               "GITHUB_RUN_ID": "999", "GITHUB_SHA": "c" * 40, "GITHUB_JOB": "synthetic",
+                               "P196_SOURCE_MANIFEST": json.dumps(D.identity(b"synthetic manifest")),
+                               "P196_BINDING": json.dumps(D.identity(b"synthetic binding"))}
+                output = io.StringIO()
+                with mock.patch.dict(os.environ, environment, clear=True), mock.patch.object(sys, "stdout", output):
+                    with self.assertRaises(SystemExit) as exit_value:
+                        exec(compile(script, "owned-workflow-auth-frame-fixture", "exec"), {})
+                self.assertEqual(exit_value.exception.code, expected_exit)
+                lines = output.getvalue().splitlines()
+                self.assertEqual(len(lines), 6)
+                self.assertTrue(all(line.startswith(prefix) for line in lines))
+                frames = {frame["name"]: frame for frame in (json.loads(line[len(prefix):]) for line in lines)}
+                self.assertEqual(len(frames), 6)
+                self.assertNotIn(secret, output.getvalue())
+                for role, frame in frames.items():
+                    self.assertFalse(frame["native_acceptance"])
+                    if frame["status"] == "COMPLETE":
+                        decoded = D.base64.b64decode(frame["complete_body"], validate=True)
+                        self.assertEqual(decoded, records[role])
+                        self.assertEqual(frame["identity"], D.identity(records[role]))
+                    else:
+                        self.assertIsNone(frame["complete_body"])
+                        self.assertIsNone(frame["identity"])
+                if variant == "complete":
+                    self.assertTrue(all(frame["status"] == "COMPLETE" for frame in frames.values()))
+                elif variant == "preflight-only":
+                    self.assertTrue(all(frames[role]["status"] == "ABSENT" for role in optional))
+                elif variant == "missing-required":
+                    self.assertEqual(frames["authorization-exit.json"]["status"], "ABSENT")
+                elif variant == "invalid-token":
+                    self.assertTrue(all(frame["status"] == "REJECTED" for frame in frames.values()))
+                else:
+                    self.assertEqual(frames["authorization.stderr"]["status"], "REJECTED")
 
 if __name__ == "__main__":
     D.C.begin_limits(45)
