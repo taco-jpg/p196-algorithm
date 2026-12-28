@@ -1,0 +1,13 @@
+import { readFileSync } from "node:fs";
+const hashCode = readFileSync("hash_runtime.js","utf8");
+const checkerCode = readFileSync("check_source.js","utf8");
+const input = JSON.parse(readFileSync("AUTHOR_INPUTS.json","utf8"));
+const source = readFileSync("sources/OneSixFourteenNineReturnFrontier.lean.txt","utf8");
+const audit = readFileSync("sources/ImportedAudit.lean.txt","utf8");
+const api = JSON.parse(readFileSync("API_BINDINGS.json","utf8"));
+if(source !== input.source || audit !== input.audit || JSON.stringify(api) !== JSON.stringify(input.api)) throw Error("Returned source/audit/API mismatch");
+const H = new Function(hashCode+";return H;")();
+const check = new Function(checkerCode+";return checkTask40;")();
+const report = check(input,H);
+console.log(JSON.stringify(report,null,2));
+process.exitCode = report.checks_failed ? 1 : 0;

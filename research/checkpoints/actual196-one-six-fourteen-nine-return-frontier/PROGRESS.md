@@ -1,6 +1,6 @@
 # Task40 complete proposed return frontier
 
-Status: SOURCE_ONLY_UNCOMPILED. Seven full theorem statements, seven complete imported examples, and their proof bodies are now present. Author reproduction, independent source/API review, and native acceptance remain separate.
+Status: SOURCE_ONLY_UNCOMPILED. Seven full theorem statements, seven complete imported examples, and their proof bodies are now present. Returned author reproduction passes200/0. Independent source/API review 和 native acceptance remain pending 和 separate.
 
 Actual [1,6,14,9] at(k,W), W>=5, forces W>=8 and the SAME growing predecessor [10,5,9,0] at(k-1,W-1), low[0,1,0,0,0]/high[1,0,0,0,t], t<=1. From that SAME row, two complete NG histories survive: [5,2,9,10] -> [2,11,9,4], or [5,2,14,9] -> [2,11,6,9] -> [1,5,13,9]. The return clocks differ by one step. Every row has its Canonical and Admissible witnesses, overflow, nextWidth and full nextColumns join; no projected row is substituted for an actual row.
 
