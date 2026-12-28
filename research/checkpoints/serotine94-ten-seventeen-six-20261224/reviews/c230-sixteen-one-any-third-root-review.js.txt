@@ -1,0 +1,36 @@
+function review(C,P,U,parse){
+ const checks=[];function check(name,ok,detail){checks.push({name,pass:!!ok,detail:detail??null});if(!ok)throw Error(name);}
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ident=(t,p)=>U.bytes(t)===p.bytes&&U.git(t)===(p.blob||p.blob_sha)&&U.sha256(t)===p.sha256;
+ const S=C.source.raw,A=C.audit.raw,cons=C.conservation.complete,donor=C.copy_provenance.complete_donor_record,ctx=C.complete_source_context;
+ check("complete source identity",ident(S,C.source.pin));check("complete imported audit identity",ident(A,C.audit.pin));
+ check("literal six-record provenance corpus",ctx.length===6&&ctx.every(r=>ident(r.complete_text,r.pin)));
+ check("original3 exact complete descriptors",eq(C.original_dependency_reuse.accepted_original_imports,P.accepted_original_imports)&&eq(C.original_dependency_reuse.exact_source_object_bindings,P.exact_source_object_bindings)&&eq(C.original_dependency_reuse.preserved_restoration_contexts,P.preserved_restoration_contexts));
+ check("old five complete source records literal",ctx.slice(0,5).every(r=>{const p=P.complete_source_context.find(x=>x.module===r.module);return p&&eq(p,r);}));
+ const ep=parse(C.module,S,A);check("one exact full24 endpoint",ep.length===1&&ep[0].explicit_inputs===24&&eq(ep[0].ordered_inputs,["c","e","f","g","h","i","LC","LE","LF","LG","LH","LI","X","haE","haF","haG","haH","haI","ec","fe","gf","hg","ih","prefixData"]));
+ check("full unrestricted third statement",ep[0].complete_type.trim()===C.public_interfaces[0].complete_type.trim()&&ep[0].complete_type.includes("(X : Nat)")&&ep[0].complete_type.endsWith("False")&&!/\b(?:fit|boundX|width|growth)\s*:/.test(ep[0].complete_type));
+ const imports=t=>[...t.matchAll(/^import\s+(\S+)$/gm)].map(m=>m[1]);
+ check("complete literal import arrays",ctx.every(r=>eq(imports(r.complete_text),r.direct_imports)));
+ const minimal=new Set(C.minimal_source_closure.modules),edges=ctx.filter(r=>minimal.has(r.module)).flatMap(r=>r.direct_imports.filter(i=>minimal.has(i)).map(i=>({from:r.module,to:i})));
+ check("minimal exact5 nodes5 edges",minimal.size===5&&edges.length===5&&eq(edges,C.minimal_source_closure.project_edges)&&!minimal.has(donor.module));
+ check("strict minimal topological import order",C.minimal_source_closure.topological_order.every((m,i,order)=>ctx.find(r=>r.module===m).direct_imports.every(d=>!minimal.has(d)||order.indexOf(d)<i)));
+ check("only OneZeroThirdLower pending supplier",C.minimal_source_closure.uncompiled_imported_supplier==="P196.Direct196Nongrowth.OneZeroThirdLower"&&eq(C.direct_imports,imports(S)));
+ for(const api of C.called_public_APIs){const row=ctx.find(r=>r.module===api.source_module);check("exact used public API "+api.name,!!row&&row.pin.blob===api.source_pin.blob&&row.complete_text.slice(api.source_code_unit_start,api.source_code_unit_start+api.complete_header.length)===api.complete_header&&U.bytes(api.complete_header)===api.header_bytes&&U.sha256(api.complete_header)===api.header_sha256&&S.includes(api.name));}
+ check("donor source and audit untouched",ident(donor.complete_source,donor.source)&&ident(donor.complete_audit,donor.audit)&&C.copy_provenance.no_accepted_private_api_claim===true);
+ check("exact six literal copied private helpers",cons.literal_private_reuse.length===6);
+ for(const helper of cons.literal_private_reuse){check("literal private helper "+helper.name,donor.complete_source.slice(helper.source_code_unit_start,helper.source_code_unit_end)===helper.complete_source&&S.includes(helper.complete_source)&&U.bytes(helper.complete_source)===helper.bytes&&U.sha256(helper.complete_source)===helper.sha256&&U.bytes(donor.complete_source.slice(0,helper.source_code_unit_start))===helper.source_byte_start);}
+ const construction=cons.source_construction,fragments=construction.ordered_literal_private_names.map(name=>cons.literal_private_reuse.find(x=>x.name===name).complete_source);
+ check("complete source exact construction",construction.prelude+fragments.join("")+construction.complete_new_suffix===S);
+ check("complete audit exact construction",cons.audit_construction.complete_audit===A&&eq(cons.audit_construction.ordered_application,ep[0].ordered_inputs));
+ const old=ctx.slice(0,-1),patch=cons.context_append;
+ check("whole context inverse and forward",eq(patch.operations[0].after,ctx[5])&&eq(patch.inverse[0].before,ctx[5])&&U.bytes(U.canonical(old))===patch.base_serialized_bytes&&U.sha256(U.canonical(old))===patch.base_serialized_sha256&&U.bytes(U.canonical(ctx))===patch.result_serialized_bytes&&U.sha256(U.canonical(ctx))===patch.result_serialized_sha256);
+ const code=S.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+ check("no proof bypass",!/\b(?:sorry|admit|axiom|native_decide|unsafe)\b/.test(code)&&!code.includes("set_option maxRecDepth")&&!code.includes("maxHeartbeats")&&code.includes("set_option autoImplicit false")&&code.includes("set_option Elab.async false"));
+ check("no selected predecessor or actual occurrence assertion",!/\b(?:Classical\.choose|canonical|actual196|orbit)\b/.test(code));
+ check("target width derived from actual center parity",S.includes("physical_step_admissible p target L N ha edge")&&S.includes("targetAdmissible.2.2.2.2 1 (by omega) (by omega)")&&S.includes("have sourceFit := source_fit_three p target L N edge targetFit"));
+ check("same three consecutive zero-port inversions",["physical_small_even_head_zero f e LF LE 4","physical_small_even_head_zero g f LG LF 2","physical_small_even_head_zero h g LH LG 1"].every(t=>S.includes(t)));
+ check("same three third-column bounds",["physical_zero_ports_third_bound f e LF LE","physical_zero_ports_third_bound g f LG LF","physical_zero_ports_third_bound h g LH LG"].every(t=>S.includes(t))&&S.includes("2 * p 2 ≤ target 2"));
+ check("exact same final physical edge and lower API",S.includes("source_fit_three i h LI LH ih fitH")&&S.includes("emitted_prefix i h LI LH 1 0 (h 2) ih hPrefix")&&S.includes("one_zero_third_lower i LI haI fitI emitted.2.1 emitted.2.2.1"));
+ check("decreasing upper bounds at same witnesses",S.includes("e 2 ≤ 18")&&S.includes("f 2 ≤ 9")&&S.includes("g 2 ≤ 4")&&S.includes("h 2 ≤ 2"));
+ check("native status not overstated",C.native.compile==="NOT_RUN"&&C.native.official_replay==="NOT_RUN"&&C.native.imported_audit==="NOT_RUN"&&C.native.new_acceptance===false);
+ return {checks,check_count:checks.length,all_checks_pass:true,endpoints:ep,findings:[],native:"NOT_RUN"};
+}

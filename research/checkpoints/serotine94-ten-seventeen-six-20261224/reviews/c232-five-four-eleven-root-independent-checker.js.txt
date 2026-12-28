@@ -1,0 +1,73 @@
+(function reviewFiveFourEleven(C,I,U) {
+ const checks=[];
+ function ok(name,condition,detail){checks.push({name,pass:!!condition,...(detail?{detail}: {})});if(!condition)throw Error("Independent review failure: "+name);}
+ const eq=(a,b)=>U.canonical(a)===U.canonical(b);
+ const pin=(s,p)=>U.git(s)===(p.blob||p.git_blob)&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256;
+ const S=C.source.raw,A=C.audit.raw,K=JSON.parse(C.conservation.raw),R=JSON.parse(C.construction_recipe.raw);
+ for(const key of ["source","audit","constructor","construction_recipe","conservation","argument","author_checker"])ok("whole artifact identity "+key,pin(C[key].raw,C[key].pin));
+ const ctx=C.complete_source_context;
+ ok("five complete contexts",ctx.length===5);
+ for(const r of ctx)ok("source identity "+r.module,pin(r.complete_text,r.pin));
+ ok("four retained records",C.retained_original_record_identities.length===4&&C.retained_original_record_identities.every((x,i)=>x.module===ctx[i].module&&U.bytes(U.canonical(ctx[i]))===x.record_bytes&&U.sha256(U.canonical(ctx[i]))===x.record_sha256));
+ const imports=s=>[...s.matchAll(/^import (\S+)$/gm)].map(x=>x[1]);
+ const edges=ctx.flatMap(r=>imports(r.complete_text).filter(x=>x!=="Std").map(to=>({from:r.module,to})));
+ ok("literal five internal edges",eq(C.literal_import_graph.edges,edges)&&edges.length===5&&eq(C.literal_import_graph.nodes,ctx.map(r=>r.module)));
+ ok("topological original dependency order",edges.every(e=>ctx.findIndex(r=>r.module===e.to)<ctx.findIndex(r=>r.module===e.from)));
+ ok("eleven exact called public interfaces",C.complete_called_public_interfaces.length===11&&C.complete_called_public_interfaces.every(x=>ctx.find(r=>r.module===x.module)?.complete_text.includes(x.complete_header)));
+ ok("no local proof hole or new axiom",!/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(S));
+ ok("strict source options",S.includes("set_option autoImplicit false")&&S.includes("set_option Elab.async false"));
+ const expectedNames=["physical_five_four_eleven_incoming","physical_five_older_steps_no_five_four_eleven"];
+ ok("exact two public theorem names",eq([...S.matchAll(/^theorem (\w+)\n/gm)].map(x=>x[1]),expectedNames));
+ ok("full7 and full23 caller",eq(C.public_interfaces.map(x=>x.explicit_input_count),[7,23])&&C.public_interfaces.every(x=>x.explicit_inputs.length===x.explicit_input_count&&S.includes("theorem "+x.name+"\n    "+x.complete_type+" := by")));
+ ok("ordered complete term audits",C.public_interfaces.every(x=>A.includes("example "+x.complete_type+" :=\n  "+x.name+" "+x.explicit_inputs.join(" "))&&A.includes("#print axioms "+x.declaration)));
+ ok("three exact source parts",K.source_parts.length===3&&K.source_parts.map(x=>x.complete_text).join("")===S&&K.source_parts.every(x=>U.bytes(x.complete_text)===x.bytes&&U.sha256(x.complete_text)===x.sha256));
+ let files={};for(const x of K.ordered_file_operations){ok("add-only file "+x.path,x.op==="add"&&x.before===null&&!Object.hasOwn(files,x.path)&&pin(x.after,x.pin));files[x.path]=x.after;}
+ ok("complete two-file forward",K.ordered_file_operations.length===2&&files[C.source.pin.path]===S&&files[C.audit.pin.path]===A);
+ for(const x of [...K.ordered_file_operations].reverse()){if(files[x.path]!==x.after)throw Error("inverse file mismatch");delete files[x.path];}
+ ok("complete inverse and no prior modifications",Object.keys(files).length===0&&K.prior_source_files_modified===0&&K.prior_source_files_deleted===0);
+ ok("independent donor identity",pin(I.donor,C.source_provenance.literal_helper_donor));
+ ok("two literal donor spans",K.literal_helper_copies.length===2&&K.literal_helper_copies.every(h=>I.donor.slice(h.donor_start,h.donor_end)===h.complete_text&&S.slice(h.selected_start,h.selected_end)===h.complete_text&&U.bytes(h.complete_text)===h.span_bytes&&U.sha256(h.complete_text)===h.span_sha256));
+ ok("two span exterior conservation",K.literal_helper_copies.every(h=>{const t=S.slice(0,h.selected_start)+S.slice(h.selected_end);return U.bytes(t)===h.outside_bytes&&U.sha256(t)===h.outside_sha256&&t.slice(0,h.selected_start)+h.complete_text+t.slice(h.selected_start)===S;}));
+ ok("constructor and recipe agreement",K.complete_constructor===C.constructor.raw&&eq(R.constructor,C.constructor.pin)&&eq(R.arguments.source_parts,K.source_parts.map(x=>x.complete_text)));
+ const product=eval(C.constructor.raw)(R.arguments,U);
+ ok("reproducible source/audit/headers",product.source===S&&product.audit===A&&eq(product.interfaces,C.public_interfaces));
+ ok("retained incoming caller",S.includes("Admissible L p ∧ PhysicalStep p target L N ∧ Prefix target N 5 4 11 ∧")&&S.includes("refine ⟨ha, edge, prefixData, ?_⟩"));
+ ok("same nongrowing ancestry and accepted leaf",S.includes("two_twelve_five_incoming l k LL LK haL lk nongrowing.2.2.2.1")&&S.includes("emitted_prefix m l LM LL 1 6 2 ml lData.2.2.2.1")&&S.includes("no_output_prefix_one_six_two m LM haM emitted"));
+ ok("same growing ancestry and accepted leaf",S.includes("fourteen_nine_one_incoming l k LL LK haL lk growing.2.2.2.1")&&S.includes("seven_four_ten_incoming m l LM LL haM ml lData.2.2.2.1")&&S.includes("three_twelve_four_incoming n m LN LM haN nm mData.2.2.2.1")&&S.includes("emitted_prefix o n LO LN 1 16 1 onStep nData.2.2.2.1")&&S.includes("output_outer_one_next_bound o LO haO emitted.1 emitted.2.1"));
+ const O=C.original_context.external_accepted_IncomingPredecessorPrefix,D=I.custody.original_incoming_custody;
+ ok("accepted external native tuple",["source_commit","evidence_commit","run_id","job_id","attempt","accepted_module_key"].every(k=>eq(O[k],D[k])));
+ ok("whole original source/object archive binding",eq(O.archive_metadata,D.original_archive_metadata)&&eq(O.object_metadata,D.original_object_metadata)&&eq(O.full_original_canonical_report,D.full_original_canonical_report.pin));
+ ok("full accepted report custody",pin(D.full_original_canonical_report.complete_raw,D.full_original_canonical_report.pin));
+ const report=JSON.parse(D.full_original_canonical_report.complete_raw);
+ ok("accepted original audit and companions",eq(O.original_audit,D.original_audit)&&eq(O.exact_member_metadata,D.exact_member_metadata)&&eq(O.publication_qualification,D.publication_qualification));
+ ok("target passed stages",["build","kernel_replay","axioms","rules"].every(k=>O.report_stages[k].status==="passed"));
+ ok("whole qualification remains explicit",/incomplete-evidence-checkpoint-only/.test(O.publication_qualification)&&/23 unrelated/.test(O.publication_qualification));
+ ok("original source is existing external supplier",ctx[3].module===O.module&&O.source_hash===ctx[3].pin.sha256&&ctx[3].complete_text.includes("theorem output_outer_one_next_bound"));
+ ok("external supplier unselected in 229",C.original_context.selected229_module_names.length===229&&!C.original_context.selected229_module_names.includes(O.module));
+ ok("three complete selected original descriptors",C.original_context.selected_three_complete_descriptors.length===3&&C.original_context.selected_three_complete_descriptors.every(x=>I.originals.some(y=>eq(x,y))));
+ ok("three exact original source-object bindings",C.original_context.selected_three_exact_source_object_bindings.length===3&&C.original_context.selected_three_exact_source_object_bindings.every(x=>I.original_bindings.some(y=>eq(x,y))));
+ const enumerate=(target,mode)=>{
+   let states=[{source:[],low:[],high:[],lowIn:0,highOut:mode}];
+   for(let i=0;i<3;i++){
+    const next=[];
+    for(const p of states)for(let X=i===0?1:0;X<=18;X++)for(let H=0;H<=1;H++){
+      const K0=Math.floor((X+p.lowIn)/10);
+      if(K0>1||Math.floor((X+H)/10)!==p.highOut)continue;
+      const Y=mode===0?2*X+p.lowIn+H-10*(K0+p.highOut):
+       i===0?X+1-10*K0:(X+p.lowIn)%10+(p.source[i-1]+p.high[i-1])%10;
+      if(Y!==target[i])continue;
+      next.push({source:p.source.concat(X),low:p.low.concat(K0),high:p.high.concat(H),lowIn:K0,highOut:H});
+    }states=next;
+   }return states.map(p=>({target,mode,source:p.source,low:p.low,high:p.high}));
+ };
+ const actual=C.exact_rows.flatMap(r=>r.high[2]==="bit"?[0,1].map(b=>({...r,high:[r.high[0],r.high[1],b]})):[r]);
+ const targets=[[5,4,11],[2,12,5],[14,9,1],[7,4,10],[3,12,4]];
+ const exhaustive=targets.flatMap(t=>[0,1].flatMap(g=>enumerate(t,g)));
+ const sort=a=>a.map(x=>JSON.stringify(x)).sort();
+ ok("all local first-three incoming modes independently enumerated",eq(sort(exhaustive),sort(actual)),{rows:exhaustive.length,targets:targets.length,scope:"bounded local coefficient/carry consistency only; no orbit existence or Lean proof credit"});
+ ok("source retains free growing third reflected bit",S.includes("carry p (L - 3) ≤ 1")&&S.includes("highThreeBound"));
+ ok("equal-head terminal uses width3 accepted bound",S.includes("emitted_prefix o n LO LN 1 16 1")&&!S.includes("input_width_ge_four o LO 1 16 1"));
+ ok("other growing sibling remains open",C.upstream_scope_boundary.claims_no_exclusion_of_other_arm===true&&C.upstream_scope_boundary.root_correction.includes("[9,9,12+B]"));
+ ok("native and genuine authority boundaries",C.native==="NOT_RUN"&&C.independent_review===null);
+ return {checks,count:checks.length,all_pass:checks.every(x=>x.pass),local_rows:exhaustive,subject_native:"NOT_RUN",corrections:[],report_top_level_keys:Object.keys(report)};
+})

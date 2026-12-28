@@ -1,0 +1,77 @@
+(function buildFiveFourEleven(input, U) {
+  function assert(ok, message) { if (!ok) throw new Error(message); }
+  function identify(raw, path) { return { path, blob: U.git(raw), bytes: U.bytes(raw), sha256: U.sha256(raw) }; }
+  function binderGroups(text) {
+    const result = [];
+    for (let i = 0; i < text.length; i++) if (text[i] === "(") {
+      let depth = 1, j = i + 1;
+      for (; j < text.length && depth; j++) {
+        if (text[j] === "(") depth++;
+        if (text[j] === ")") depth--;
+      }
+      assert(depth === 0, "Unclosed public binder");
+      result.push(text.slice(i + 1, j - 1)); i = j - 1;
+    }
+    return result;
+  }
+  const source = input.source_parts.join("");
+  assert(source.endsWith("end " + input.namespace + "\n"), "Namespace closure");
+  const declarations = [...source.matchAll(/^theorem ([A-Za-z_][A-Za-z_0-9]*)\n/gm)].map(m => m[1]);
+  assert(U.eq(declarations, input.public_names), "Exact public declarations");
+  const interfaces = declarations.map(name => {
+    const start = source.indexOf("theorem " + name + "\n");
+    const end = source.indexOf(":= by", start);
+    assert(end >= 0, "Public proof delimiter");
+    const complete_type = source.slice(start + 8 + name.length, end).trim();
+    const colon = complete_type.lastIndexOf(" :\n");
+    assert(colon >= 0, "Public result separator");
+    const explicit_inputs = binderGroups(complete_type.slice(0, colon))
+      .flatMap(g => g.slice(0, g.indexOf(":")).trim().split(/\s+/));
+    return { declaration: input.namespace + "." + name, name, complete_type,
+      explicit_inputs, explicit_input_count: explicit_inputs.length };
+  });
+  assert(U.eq(interfaces.map(x => x.explicit_input_count), [7, 23]), "Full7/full23");
+  const audit = input.audit_header + interfaces.map(x =>
+    "#check " + x.declaration + "\nexample " + x.complete_type + " :=\n  " +
+    x.name + " " + x.explicit_inputs.join(" ") + "\n#print axioms " + x.declaration + "\n"
+  ).join("\n");
+  const source_pin = identify(source, input.source_path);
+  const audit_pin = identify(audit, input.audit_path);
+  assert(U.eq(source_pin, input.expected_source), "Selected source identity");
+  assert(U.eq(audit_pin, input.expected_audit), "Selected audit identity");
+  const copies = input.literal_helpers.map(h => {
+    const at = source.indexOf(h.complete_text);
+    assert(at >= 0 && source.indexOf(h.complete_text, at + 1) < 0, "Unique helper copy");
+    assert(h.donor_complete_source.slice(h.donor_start, h.donor_end) === h.complete_text,
+      "Exact donor span");
+    const masked = source.slice(0, at) + source.slice(at + h.complete_text.length);
+    const reconstructed = masked.slice(0, at) + h.complete_text + masked.slice(at);
+    assert(reconstructed === source, "Helper span insertion inverse");
+    return { name: h.name, donor: h.donor, donor_start: h.donor_start, donor_end: h.donor_end,
+      selected_start: at, selected_end: at + h.complete_text.length, complete_text: h.complete_text,
+      span_bytes: U.bytes(h.complete_text), span_sha256: U.sha256(h.complete_text),
+      outside_bytes: U.bytes(masked), outside_sha256: U.sha256(masked),
+      forward_and_inverse_exact: true };
+  });
+  const operations = [
+    { op: "add", path: source_pin.path, before: null, after: source, pin: source_pin },
+    { op: "add", path: audit_pin.path, before: null, after: audit, pin: audit_pin }
+  ];
+  const files = {};
+  for (const op of operations) { assert(!(op.path in files), "Add-only path"); files[op.path] = op.after; }
+  const forward_exact = files[source_pin.path] === source && files[audit_pin.path] === audit;
+  for (const op of [...operations].reverse()) {
+    assert(files[op.path] === op.after, "Inverse whole file match");
+    delete files[op.path];
+  }
+  assert(Object.keys(files).length === 0, "Whole inverse restores empty new-file map");
+  return { source, audit, source_pin, audit_pin, interfaces,
+    conservation: { schema: "p196.five-four-eleven.additive-source-conservation.v1",
+      status: "SOURCE_ONLY_AUTHOR_CONSTRUCTION",
+      source_parts: input.source_parts.map((raw, index) => ({ index, complete_text: raw,
+        bytes: U.bytes(raw), sha256: U.sha256(raw) })),
+      ordered_file_operations: operations, literal_helper_copies: copies,
+      complete_forward_exact: forward_exact, complete_inverse_exact: true,
+      prior_source_files_modified: 0, prior_source_files_deleted: 0,
+      native_compilation_or_replay: "NOT_RUN" } };
+})

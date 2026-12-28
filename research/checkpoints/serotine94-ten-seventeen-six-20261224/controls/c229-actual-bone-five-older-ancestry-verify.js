@@ -1,0 +1,63 @@
+function verifyBOneOlderAncestry(s,p,H){
+ const out=[],n=s.new_module,c=n.components,v=s.conservation.complete_record;
+ const q=(name,x)=>out.push({name,pass:Boolean(x)}), norm=t=>t.replace(/\s+/g," ").trim();
+ const id=(t,a)=>H.git(t)===a.blob&&H.bytes(t)===a.bytes&&H.sha256(t)===a.sha256;
+ function binders(h){const t=h.replace(/^(?:theorem\s+\S+|example)/,""),r=[];let i=0;while(i<t.length){if(t[i]===":")break;if(t[i]!=="("){i++;continue;}let depth=1,j=i+1;for(;j<t.length&&depth;j++){if(t[j]==="(")depth++;if(t[j]===")")depth--;}if(depth)throw Error("binder");const b=t.slice(i+1,j-1);r.push(...b.slice(0,b.indexOf(":")).trim().split(/\s+/));i=j;}return r;}
+ function inv(label,oldText,newText,r,all=false){let z=oldText;for(const o of r.operations){if(z.split(o.old).length-1!==(all?o.count:1))throw Error(label+o.label);z=all?z.split(o.old).join(o.new):z.replace(o.old,o.new);}q(label+" forward",z===newText);for(const o of [...r.operations].reverse())z=all?z.split(o.new).join(o.old):z.replace(o.new,o.old);q(label+" inverse",z===oldText);let a=oldText,b=newText;for(const o of r.operations){a=all?a.split(o.old).join(""):a.replace(o.old,"");b=all?b.split(o.new).join(""):b.replace(o.new,"");}q(label+" outside",a===b&&H.bytes(a)===r.outside.bytes&&H.sha256(a)===r.outside.sha256);}
+ q("source identity",id(n.complete_source,n.source));q("audit identity",id(n.complete_audit,n.audit));
+ q("one public theorem and definition",(n.complete_source.match(/^theorem /gm)||[]).length===1&&(n.complete_source.match(/^def /gm)||[]).length===1);
+ q("one private clock helper",(n.complete_source.match(/^private theorem /gm)||[]).length===1&&n.complete_source.includes(c.helper));
+ q("no width proof repeated",!/\bomega\b/.test(c.proof)&&c.helper.includes("uFit : 10 ≤ LU")&&c.helper.includes("upper : 2 * LU ≤ t + 7"));
+ q("six original caller inputs",JSON.stringify(binders(c.header))===JSON.stringify(["k","d","L","hcan","prefixData","fourth"]));
+ q("caller type literal",c.header.replace(c.thm,p.new_module.components.thm).replace(c.defName,p.new_module.components.defName)===p.new_module.components.header);
+ const e=n.complete_audit.slice(n.complete_audit.indexOf("example"),n.complete_audit.indexOf(" :=",n.complete_audit.indexOf("example")));
+ q("full6 audit type",norm(e)===norm(c.header.replace("theorem "+c.thm,"example")));
+ q("audit ordered application",n.complete_audit.includes(c.thm+"\n    k d L hcan prefixData fourth"));
+ q("qualified axiom query",n.complete_audit.includes("#print axioms "+c.ns+"."+c.thm));
+ q("one audit example/query",(n.complete_audit.match(/^example/gm)||[]).length===1&&(n.complete_audit.match(/^#print axioms /gm)||[]).length===1);
+ q("literal options",JSON.stringify(n.complete_source.match(/^set_option.*$/gm))===JSON.stringify(p.new_module.complete_source.match(/^set_option.*$/gm)));
+ q("no trust/resource changes",!/\b(sorry|admit|native_decide)\b|^axiom |^set_option (?:maxHeartbeats|maxRecDepth)/m.test(n.complete_source));
+ q("8/3/3/3 exact change counts",v.source.operations.length===8&&v.predicate.operations.length===3&&v.audit.operations.length===3&&v.canonical_block.operations.length===3);
+ inv("source",p.new_module.complete_source,n.complete_source,v.source);
+ inv("predicate",p.new_module.components.selectedDef,c.selectedDef,v.predicate);
+ inv("audit",p.new_module.complete_audit,n.complete_audit,v.audit,true);
+ inv("canonical block",v.canonical_block.complete_old,v.canonical_block.complete_new,v.canonical_block);
+ q("reused block exact in old context",p.complete_source_context.some(x=>x.pin.blob===v.canonical_block.basis.blob&&x.complete_text.includes(v.canonical_block.complete_old)));
+ q("81 entries preserved",c.oldEntries.length===81&&c.entries.length===82&&JSON.stringify(c.entries.slice(0,81))===JSON.stringify(c.oldEntries));
+ const ret=c.proof.slice(c.proof.lastIndexOf("exact ⟨")+7).split("⟩")[0].split(",").map(x=>x.trim());
+ q("82-entry final tuple",JSON.stringify(ret)===JSON.stringify(c.entries));
+ const take=c.proof.match(/obtain ⟨([\s\S]*?)⟩ := parent\.2/);
+ q("same parent tail",take&&JSON.stringify(take[1].split(",").map(x=>x.trim()))===JSON.stringify(c.oldEntries.slice(1)));
+ q("whole immediate parent",c.selectedDef.includes("  "+p.new_module.components.defName+" k d L ∧"));
+ q("B1 conclusion guard only",c.guard.startsWith("carry (columnSum v LV) (LV - 2) = 1 →")&&!c.header.includes("highTwo"));
+ q("copied B1 frontier",c.proof.includes("have bOneKeep := bOne highTwoOne")&&c.proof.includes("have frontierKeep := frontier"));
+ q("existing lower supplied",c.proof.includes("(columnSum a LA) LA lower outputSeven"));
+ q("fit before map3",c.proof.indexOf("have uBaseFit : 6 ≤ LU")<c.proof.indexOf("au.2 3")&&c.proof.includes("history.2.2.2.2.1"));
+ q("same map orientation",c.proof.includes("columnThree.symm.trans uSeven")&&c.proof.includes("au.2 3 (Nat.lt_of_lt_of_le (by decide : 3 < 6) uBaseFit)"));
+ q("whole width record retained",c.guard.includes("FiveRemainingGrowingFourthSevenWidthData (columnSum a LA) LA")&&c.proof.includes("exact ⟨widthData, aWidth, uWidth, uFit, lateClock, finalClock,"));
+ q("supplier width and retained growth",c.proof.includes("aWidth : 9 ≤ LA := widthData.2.2.2")&&c.proof.includes("rw [uWidth]\n      exact Nat.succ_le_succ aWidth"));
+ q("existing actual bounds only",c.proof.includes("bone_clock_bounds t k LU uFit widthBounds.2 clock"));
+ q("exactly g/h/i canonical choices",(c.proof.match(/:= canonical_exists/g)||[]).length===3&&!/obtain ⟨f,/.test(c.proof));
+ q("three accepted maps",(c.proof.match(/:= physical_step_of_orbit/g)||[]).length===3&&!c.proof.includes("previous_columns"));
+ q("three qualified admissibility calls",(c.proof.match(/:= NormalizationBridge\.canonical_admissible/g)||[]).length===3);
+ q("same retained f target",c.proof.includes("g f LG LF canG canFAtNext")&&c.proof.includes("simpa only [gClock] using canF"));
+ q("new clocks/maps retained",["gClock, hClock, iClock","gf, hg, ih, haG, haH, haI"].every(x=>c.proof.includes(x)));
+ for(const api of s.complete_called_public_interfaces){const r=s.complete_source_context.find(x=>x.module===api.module);q("header: "+api.role,r&&r.pin.blob===api.source.blob&&r.complete_text.includes(api.complete_source_header)&&binders(api.complete_source_header).length===api.explicit_inputs);if(api.selected_applications)q("ordered call: "+api.role,api.selected_applications.every(x=>c.proof.split(x).length===2));if(api.audit)q("audit: "+api.role,id(api.complete_audit,api.audit));}
+ const ctx=s.complete_source_context,imports=t=>[...t.matchAll(/^import\s+(\S+)/gm)].map(x=>x[1]);
+ q("91 parent records literal",ctx.length===92&&JSON.stringify(ctx.slice(0,91))===JSON.stringify(p.complete_source_context));
+ q("all source identities",ctx.every(x=>id(x.complete_text,x.pin)));
+ q("direct import lists exact",ctx.every(x=>JSON.stringify(imports(x.complete_text))===JSON.stringify(x.direct_imports)));
+ const edges=ctx.flatMap(x=>x.direct_imports.filter(y=>y!=="Std").map(y=>[x.module,y]));
+ q("153 exact edges",edges.length===153&&JSON.stringify(edges)===JSON.stringify(s.literal_import_graph));
+ q("151 old edges literal",JSON.stringify(edges.slice(0,151))===JSON.stringify(p.literal_import_graph));
+ const by=new Map(ctx.map(x=>[x.module,x])),seen=new Set(),active=new Set();let cyc=false;
+ function walk(name){if(name==="Std"||seen.has(name))return;if(active.has(name)){cyc=true;return;}active.add(name);if(!by.has(name))throw Error("missing import "+name);for(const x of by.get(name).direct_imports)walk(x);active.delete(name);seen.add(name);}walk(n.module);
+ q("92 reachable acyclic nodes",by.size===92&&seen.size===92&&!cyc);
+ const audits=ctx.filter(x=>typeof x.audit?.complete_text==="string");
+ q("52 embedded audit identities",audits.length===52&&audits.every(x=>id(x.audit.complete_text,x.audit.pin||x.audit)));
+ q("audit representation retained",ctx.filter(x=>x.audit&&!x.audit.complete_text).length===4&&ctx.filter(x=>!x.audit).length===36);
+ q("original provider context literal",JSON.stringify(s.minimal_original_context)===JSON.stringify(p.minimal_original_context));
+ q("exact source/audit readbacks",s.artifact_readbacks.every(x=>x.created&&x.readback_verified));
+ q("source-only boundary",s.native.status==="NOT_RUN"&&s.independent_review.status==="PENDING");
+ return{checks:out,check_count:out.length,all_pass:out.every(x=>x.pass)};
+}

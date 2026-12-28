@@ -1,0 +1,26 @@
+function reviewActual(P,B,U,parse) {
+ const C=P.new_module,V=P.conservation.complete_record,K=C.components,Old=B.new_module||B.actual,out=[],t=(n,v)=>out.push({name:n,pass:!!v}),n=s=>s.replace(/\s+/g," ").trim(),identity=(s,p)=>U.git(s)===p.blob&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256;
+ t("new source full identity",identity(C.complete_source,C.source));t("new audit full identity",identity(C.complete_audit,C.audit));
+ const ep=parse(C.module,C.complete_source,C.complete_audit);t("exact full6 endpoint and example",ep.length===1&&ep[0].explicit_inputs===6&&ep[0].source_audit_type_whitespace_normalized_equal&&U.eq(ep[0].ordered_inputs,["k","d","L","hcan","prefixData","fourth"]));
+ t("strict options and no bypass",U.eq(C.complete_source.match(/^set_option .*$/gm),["set_option autoImplicit false","set_option Elab.async false"])&&!/\b(sorry|admit|native_decide)\b|^axiom |^opaque |maxHeartbeats|maxRecDepth/m.test(C.complete_source));
+ t("parent source/audit identities",identity(Old.complete_source,V.source.basis)&&identity(Old.complete_audit,V.audit.basis));
+ function apply(src,ops,back,all){let a=src;const seq=back?[...ops].reverse():ops;for(const o of seq){const x=back?o.new:o.old,y=back?o.old:o.new;if(o.at!==undefined){if(a.slice(o.at,o.at+x.length)!==x)throw Error("span");a=a.slice(0,o.at)+y+a.slice(o.at+x.length);}else if(all){if(a.split(x).length-1!==o.count)throw Error("replacement count");a=a.split(x).join(y);}else {if(a.split(x).length!==2)throw Error("unique source span "+o.label);a=a.replace(x,y);}}return a;}
+ t("eight whole source forward operations",V.source.operations.length===8&&apply(Old.complete_source,V.source.operations,false,false)===C.complete_source);
+ t("whole source inverse",apply(C.complete_source,V.source.operations,true,false)===Old.complete_source);
+ t("three whole predicate forward operations",V.predicate.operations.length===3&&apply(V.predicate.old,V.predicate.operations,false,false)===V.predicate.selected&&C.complete_source.includes(V.predicate.selected));
+ t("whole parent predicate inverse",apply(V.predicate.selected,V.predicate.operations,true,false)===V.predicate.old&&Old.complete_source.includes(V.predicate.old));
+ t("three complete audit forward operations",V.audit.operations.length===3&&apply(Old.complete_audit,V.audit.operations,false,true)===C.complete_audit);
+ t("whole audit inverse",apply(C.complete_audit,V.audit.operations,true,true)===Old.complete_audit);
+ t("all old constructor entries retained",U.eq(K.entries.slice(0,K.oldEntries.length),K.oldEntries)&&K.entries.length>K.oldEntries.length);
+ const tuple=K.proof.slice(K.proof.lastIndexOf("exact ⟨")+7).split("⟩")[0].split(",").map(x=>x.trim());
+ t("actual constructor equals full entry array",U.eq(tuple,K.entries));
+ t("no new canonical witness selection or map proof",! /Classical\.choose|canonical_exists|exists_canonical|physical_step_of_orbit|physical_step_of_canonical/.test(K.proof));
+ const ctx=P.complete_source_context,m=new Map(ctx.map(x=>[x.module,x]));
+ t("all parent context records literal",B.complete_source_context.every(x=>U.eq(x,m.get(x.module))));
+ const edges=ctx.flatMap(x=>x.direct_imports.filter(y=>y!=="Std").map(y=>[x.module,y]));t("actual graph closed and exact",m.size===ctx.length&&edges.every(x=>m.has(x[1]))&&U.eq(edges,P.literal_import_graph));
+ t("fresh record exact",m.get(C.module)?.complete_text===C.complete_source&&U.eq(m.get(C.module)?.pin,C.source));
+ for(const r of P.complete_called_public_interfaces){const source=m.get(r.module);t("exact called API "+(r.qualified||r.name||r.role||r.module),!!source&&source.complete_text.includes(r.complete_header||r.complete_source_header));}
+ for(const [key,def]of Object.entries(P.exact_definitions))t("actual definition "+key,typeof def==="string"&&ctx.some(x=>x.complete_text.includes(def)));
+ t("retained original caller unchanged",ep[0].complete_type.includes("Canonical (orbit 196 k) d L")&&ep[0].complete_type.includes("Prefix (columnSum d L) L 9 9 11")&&ep[0].complete_type.includes("columnSum d L 3 = 17"));
+ return {checks:out,check_count:out.length,all_checks_pass:out.every(x=>x.pass),endpoint:ep[0],context_nodes:ctx.length,project_edges:edges.length,old_entries:K.oldEntries.length,new_entries:K.entries.length};
+}

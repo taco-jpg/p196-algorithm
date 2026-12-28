@@ -1,0 +1,251 @@
+import P196.Direct196Nongrowth.FiveLargeFourthIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Three supplied older edges exclude the guarded oldest-five fourth
+alternatives. The two large head2 prefixes force head1 with a small third
+column one step earlier; such a head1 word cannot itself be an image.
+All edges refer to their original words and widths. No seed membership,
+clock, finite census, or global nonpalindrome assertion is introduced.
+-/
+
+namespace Direct196Nongrowth.FiveLargeFourthThreeStepObstruction
+
+open DecimalDigits FoldedDecimal P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming
+  Direct196Nongrowth.FiveLargeFourthIncoming
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def TwoLargeLowThirdTarget (q : Nat → Nat) : Prop :=
+  (q 1 = 16 ∧ q 2 = 4) ∨ (q 1 = 18 ∧ q 2 = 9)
+
+def TwoLargeLowThirdPorts (p : Nat → Nat) (L : Nat) : Prop :=
+  carry p L = 0 ∧ nextWidth p L = L ∧ p 0 = 1 ∧
+  carry p 1 = 0 ∧ carry p (L - 1) = 0 ∧
+  carry p 2 = 0 ∧ carry p (L - 2) = 0 ∧ carry p 3 = 0 ∧
+  ((p 1 = 8 ∧ p 2 = 2 ∧ carry p (L - 3) = 0) ∨
+   (p 1 = 9 ∧ p 2 = 4 ∧ carry p (L - 3) = 1))
+
+private theorem growing_head_two_scalar
+    (X K H : Nat) (bit : H ≤ 1)
+    (high : 1 = (X + H) / 10)
+    (outer : 2 + 10 * K = X + 1) : X = 11 ∧ K = 1 := by
+  have lower : 9 ≤ X := by omega
+  have upper : X ≤ 19 := by omega
+  have one : K = 1 := by omega
+  exact ⟨by omega, one⟩
+
+private theorem eleven_bit_residue_le_two
+    (H : Nat) (bit : H ≤ 1) : (11 + H) % 10 ≤ 2 := by
+  have cases : H = 0 ∨ H = 1 := by omega
+  rcases cases with rfl | rfl <;> decide
+
+theorem two_large_low_third_incoming
+    (p : Nat → Nat) (L : Nat)
+    (ha : Admissible L p) (fit : 3 ≤ L)
+    (head : nextColumns p L 0 = 2)
+    (tail : TwoLargeLowThirdTarget (nextColumns p L)) :
+    TwoLargeLowThirdPorts p L := by
+  have fitOne : 1 < L := by omega
+  have fitTwo : 2 < L := by omega
+  have indexOne : L - 1 - 1 = L - 2 := by omega
+  have indexTwo : L - 1 - 2 = L - 3 := by omega
+  have zero : carry p 0 = 0 := rfl
+  have positive := ha.2.1
+  have bound0 := ha.2.2.1 0 ha.1
+  have bound1 := ha.2.2.1 1 fitOne
+  have bound2 := ha.2.2.1 2 fitTwo
+  have low1Bound := carry_bounded p L ha.2.2.1 1 (by omega)
+  have low2Bound := carry_bounded p L ha.2.2.1 2 (by omega)
+  have low3Bound := carry_bounded p L ha.2.2.1 3 fit
+  have topBound := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  have high1Bound := carry_bounded p L ha.2.2.1 (L - 1) (Nat.sub_le L 1)
+  have high2Bound := carry_bounded p L ha.2.2.1 (L - 2) (Nat.sub_le L 2)
+  have high3Bound := carry_bounded p L ha.2.2.1 (L - 3) (Nat.sub_le L 3)
+  have transition0 := folded_carry_transition p L 0 ha.1 ha.2.2.2.1
+  have low1 : carry p 1 = p 0 / 10 := by
+    simpa only [Nat.zero_add, zero, Nat.add_zero] using transition0.1
+  have transition1 := folded_carry_transition p L 1 fitOne ha.2.2.2.1
+  have transition2 := folded_carry_transition p L 2 fitTwo ha.2.2.2.1
+  have low2 : carry p 2 = (p 1 + carry p 1) / 10 := transition1.1
+  have high1 : carry p (L - 1) = (p 1 + carry p (L - 2)) / 10 := by
+    simpa only [indexOne] using transition1.2
+  have low3 : carry p 3 = (p 2 + carry p 2) / 10 := transition2.1
+  have high2 : carry p (L - 2) = (p 2 + carry p (L - 3)) / 10 := by
+    simpa only [indexTwo] using transition2.2
+  by_cases nongrowing : carry p L = 0
+  · have emission0 := next_column_no_overflow p L 0 ha.1 ha.2.2.2.1 nongrowing
+    have outerLaw : 2 + 10 * carry p 1 = 2 * p 0 + carry p (L - 1) := by
+      simpa only [Nat.zero_add, Nat.sub_zero, head, zero, nongrowing,
+        Nat.add_zero] using emission0
+    have first : p 0 = 1 ∧ carry p 1 = 0 ∧ carry p (L - 1) = 0 := by omega
+    obtain ⟨pHead, lowOne, highOne⟩ := first
+    have emission1 := next_column_no_overflow p L 1 fitOne ha.2.2.2.1 nongrowing
+    have secondLaw : nextColumns p L 1 + 10 * carry p 2 =
+        2 * p 1 + carry p (L - 2) := by
+      simpa only [Nat.reduceAdd, indexOne, lowOne, highOne,
+        Nat.add_zero] using emission1
+    have emission2 := next_column_no_overflow p L 2 fitTwo ha.2.2.2.1 nongrowing
+    have thirdLaw : nextColumns p L 2 +
+        10 * (carry p 3 + carry p (L - 2)) =
+        2 * p 2 + carry p 2 + carry p (L - 3) := by
+      simpa only [Nat.reduceAdd, indexTwo] using emission2
+    have width : nextWidth p L = L := by simp [nextWidth, nongrowing]
+    rcases tail with sixteen | eighteen
+    · obtain ⟨second, third⟩ := sixteen
+      have middle : p 1 = 8 ∧ carry p 2 = 0 ∧ carry p (L - 2) = 0 := by omega
+      obtain ⟨pSecond, lowTwo, highTwo⟩ := middle
+      have inner : p 2 = 2 ∧ carry p 3 = 0 ∧ carry p (L - 3) = 0 := by omega
+      obtain ⟨pThird, lowThree, highThree⟩ := inner
+      exact ⟨nongrowing, width, pHead, lowOne, highOne, lowTwo,
+        highTwo, lowThree, Or.inl ⟨pSecond, pThird, highThree⟩⟩
+    · obtain ⟨second, third⟩ := eighteen
+      have middle : p 1 = 9 ∧ carry p 2 = 0 ∧ carry p (L - 2) = 0 := by omega
+      obtain ⟨pSecond, lowTwo, highTwo⟩ := middle
+      have inner : p 2 = 4 ∧ carry p 3 = 0 ∧ carry p (L - 3) = 1 := by omega
+      obtain ⟨pThird, lowThree, highThree⟩ := inner
+      exact ⟨nongrowing, width, pHead, lowOne, highOne, lowTwo,
+        highTwo, lowThree, Or.inr ⟨pSecond, pThird, highThree⟩⟩
+  · have growing : carry p L = 1 := by omega
+    have emission0 := next_column_overflow_outer p L ha.1 growing
+    have outerLaw : 2 + 10 * carry p 1 = p 0 + 1 := by
+      simpa only [head] using emission0
+    have highOuter : 1 = (p 0 + carry p (L - 1)) / 10 := by
+      simpa only [Nat.sub_zero, growing] using transition0.2
+    obtain ⟨pHead, lowOne⟩ :=
+      growing_head_two_scalar (p 0) (carry p 1) (carry p (L - 1))
+        high1Bound highOuter outerLaw
+    have delayed0 : extended p L (L - 1) =
+        (p 0 + carry p (L - 1)) % 10 := by
+      simpa only [Nat.zero_add, Nat.sub_zero] using
+        (folded_delay_update p L 0 ha.1 ha.2.2.2.1)
+    have emission1 := folded_emission_overflow p L 1 fitOne growing
+    rw [delayed0, pHead, lowOne] at emission1
+    have delayedBound : (11 + carry p (L - 1)) % 10 ≤ 2 :=
+      eleven_bit_residue_le_two (carry p (L - 1)) high1Bound
+    have residueBound := Nat.mod_lt (p 1 + 1) (by decide : 0 < 10)
+    have secondBound : nextColumns p L 1 ≤ 11 := by omega
+    rcases tail with sixteen | eighteen <;> omega
+
+theorem one_large_second_small_third_impossible
+    (p : Nat → Nat) (L : Nat)
+    (ha : Admissible L p) (fit : 3 ≤ L)
+    (head : nextColumns p L 0 = 1)
+    (second : 8 ≤ nextColumns p L 1)
+    (third : nextColumns p L 2 ≤ 4) :
+    False := by
+  have fitOne : 1 < L := by omega
+  have fitTwo : 2 < L := by omega
+  have indexOne : L - 1 - 1 = L - 2 := by omega
+  have zero : carry p 0 = 0 := rfl
+  have positive := ha.2.1
+  have bound0 := ha.2.2.1 0 ha.1
+  have bound1 := ha.2.2.1 1 fitOne
+  have low1Bound := carry_bounded p L ha.2.2.1 1 (by omega)
+  have topBound := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  have high1Bound := carry_bounded p L ha.2.2.1 (L - 1) (Nat.sub_le L 1)
+  have high2Bound := carry_bounded p L ha.2.2.1 (L - 2) (Nat.sub_le L 2)
+  have transition0 := folded_carry_transition p L 0 ha.1 ha.2.2.2.1
+  have low1 : carry p 1 = p 0 / 10 := by
+    simpa only [Nat.zero_add, zero, Nat.add_zero] using transition0.1
+  have growing : carry p L = 1 := by
+    by_cases yes : carry p L = 1
+    · exact yes
+    · have nongrowing : carry p L = 0 := by omega
+      have emission0 := next_column_no_overflow p L 0 ha.1 ha.2.2.2.1 nongrowing
+      have outerLaw : 1 + 10 * carry p 1 = 2 * p 0 + carry p (L - 1) := by
+        simpa only [Nat.zero_add, Nat.sub_zero, head, zero, nongrowing,
+          Nat.add_zero] using emission0
+      omega
+  have emission0 := next_column_overflow_outer p L ha.1 growing
+  have outerLaw : 1 + 10 * carry p 1 = p 0 + 1 := by
+    simpa only [head] using emission0
+  have pHead : p 0 = 10 := by omega
+  have lowOne : carry p 1 = 1 := by omega
+  have transition1 := folded_carry_transition p L 1 fitOne ha.2.2.2.1
+  have highOne : carry p (L - 1) = (p 1 + carry p (L - 2)) / 10 := by
+    simpa only [indexOne] using transition1.2
+  have delayed0 : extended p L (L - 1) =
+      (p 0 + carry p (L - 1)) % 10 := by
+    simpa only [Nat.zero_add, Nat.sub_zero] using
+      (folded_delay_update p L 0 ha.1 ha.2.2.2.1)
+  have emission1 := folded_emission_overflow p L 1 fitOne growing
+  rw [delayed0, pHead, lowOne] at emission1
+  have outerResidue : (10 + carry p (L - 1)) % 10 = carry p (L - 1) := by omega
+  rw [outerResidue] at emission1
+  have delayed1 : extended p L (L - 2) =
+      (p 1 + carry p (L - 2)) % 10 := by
+    simpa only [Nat.reduceAdd, indexOne] using
+      (folded_delay_update p L 1 fitOne ha.2.2.2.1)
+  have delayedLower : 6 ≤ (p 1 + carry p (L - 2)) % 10 := by
+    by_cases highZero : carry p (L - 1) = 0
+    · have pLower : 7 ≤ p 1 := by omega
+      have sumUpper : p 1 + carry p (L - 2) < 10 := by omega
+      omega
+    · have highIsOne : carry p (L - 1) = 1 := by omega
+      have pLower : 16 ≤ p 1 := by omega
+      have sumUpper : p 1 + carry p (L - 2) < 20 := by omega
+      omega
+  have emission2 := folded_emission_overflow p L 2 fitTwo growing
+  rw [delayed1] at emission2
+  omega
+
+theorem physical_three_step_five_large_fourth_impossible
+    (c b a u : Nat → Nat) (LC LB LA LU : Nat)
+    (haC : Admissible LC c) (haB : Admissible LB b)
+    (haA : Admissible LA a)
+    (cb : PhysicalStep c b LC LB) (ba : PhysicalStep b a LB LA)
+    (au : PhysicalStep a u LA LU) (fit : 5 ≤ LA)
+    (head : u 0 = 5) (tail : FiveLargeFourthTarget u) :
+    False := by
+  have widthAB : LA ≤ LB + 1 := by
+    have width := ba.1
+    unfold nextWidth at width
+    split at width <;> omega
+  have widthBC : LB ≤ LC + 1 := by
+    have width := cb.1
+    unfold nextWidth at width
+    split at width <;> omega
+  have fitB : 3 ≤ LB := by omega
+  have fitC : 3 ≤ LC := by omega
+  have incoming := physical_five_large_fourth_incoming
+    a u LA LU haA au (by omega) head tail
+  have cover := incoming.2.2.2.2.2
+  have nongrowing : carry a LA = 0 := cover.2.1
+  have oldCover := cover.1
+  obtain ⟨_zero, _h1, _h2, _h3, _emittedHead, modes⟩ := oldCover
+  have targetA : a 0 = 2 ∧ TwoLargeLowThirdTarget a := by
+    rcases modes with ng | grows
+    · obtain ⟨_ng, _width, aHead, _c1, _d1, _c2, rows⟩ := ng
+      rcases rows with first | last
+      · obtain ⟨_second, _third, aSecond, aThird, _d2, _c3, _d3⟩ := first
+        exact ⟨aHead, Or.inl ⟨aSecond, aThird⟩⟩
+      · obtain ⟨_second, _third, aSecond, aThird, _d2, _c3, _d3⟩ := last
+        exact ⟨aHead, Or.inr ⟨aSecond, aThird⟩⟩
+    · have growth := grows.1
+      omega
+  have headB : nextColumns b LB 0 = 2 :=
+    (ba.2 0 (by omega)).symm.trans targetA.1
+  have tailB : TwoLargeLowThirdTarget (nextColumns b LB) := by
+    have keep := targetA.2
+    unfold TwoLargeLowThirdTarget at keep ⊢
+    rw [ba.2 1 (by omega), ba.2 2 (by omega)] at keep
+    exact keep
+  have ports := two_large_low_third_incoming b LB haB fitB headB tailB
+  obtain ⟨_noGrowth, _sameWidth, bHead, _c1, _d1, _c2, _d2, _c3, rows⟩ := ports
+  have bounds : 8 ≤ b 1 ∧ b 2 ≤ 4 := by
+    rcases rows with first | last <;> omega
+  have headC : nextColumns c LC 0 = 1 :=
+    (cb.2 0 (by omega)).symm.trans bHead
+  have secondC : 8 ≤ nextColumns c LC 1 := by
+    rw [← cb.2 1 (by omega)]
+    exact bounds.1
+  have thirdC : nextColumns c LC 2 ≤ 4 := by
+    rw [← cb.2 2 (by omega)]
+    exact bounds.2
+  exact one_large_second_small_third_impossible
+    c LC haC fitC headC secondC thirdC
+
+end Direct196Nongrowth.FiveLargeFourthThreeStepObstruction

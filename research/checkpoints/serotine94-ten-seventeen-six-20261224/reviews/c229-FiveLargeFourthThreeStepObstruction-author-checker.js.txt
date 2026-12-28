@@ -1,0 +1,54 @@
+(() => {
+function run(P,U) {
+ const checks=[],ok=(id,pass)=>checks.push({id,pass:!!pass});
+ const identity=(raw,p)=>U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256&&U.git(raw)===p.blob;
+ const old=P.baseline.raw,now=P.selected.raw,audit=P.unchanged_audit.raw,c=P.conservation.complete,parent=JSON.parse(P.original_source_contract.raw);
+ const surface=s=>[...s.matchAll(/^(theorem|def) (\w+)/gm)].map(m=>({kind:m[1],name:m[2],header:s.slice(m.index,s.indexOf(" :=",m.index))}));
+ const imports=s=>[...s.matchAll(/^import (\S+)$/gm)].map(m=>m[1]);
+ const opts=s=>[...s.matchAll(/^set_option (.+)$/gm)].map(m=>m[1]);
+ for(const k of ["baseline","selected","unchanged_audit","original_source_contract"])ok("identity_"+k,identity(P[k].raw,P[k].pin));
+ ok("identity_ordinary_diagnostic",identity(P.measured_failure.ordinary_diagnostic.raw,P.measured_failure.ordinary_diagnostic.pin));
+ let fw=old;for(const o of c.operations){const n=o.kind==="insert_before_unique"?o.anchor:o.before;if(fw.split(n).length!==2)throw Error("forward uniqueness");fw=fw.replace(n,o.kind==="insert_before_unique"?o.after+o.anchor:o.after);}
+ ok("three_operations_forward",c.operations.length===3&&fw===now);
+ let back=now;for(const o of c.inverse_operations){if(back.split(o.before).length!==2)throw Error("inverse uniqueness");back=back.replace(o.before,o.after);}
+ ok("whole_source_inverse",back===old);
+ let a=old,b=now;for(const o of c.operations){if(o.kind==="insert_before_unique")b=b.replace(o.after,"");else{a=a.replace(o.before,"");b=b.replace(o.after,"");}}
+ ok("outside_10854_literal",a===b&&U.bytes(a)===10854&&U.bytes(a)===c.outside.bytes&&U.sha256(a)===c.outside.sha256);
+ ok("exact_707_byte_increase",U.bytes(now)-U.bytes(old)===707&&c.byte_delta===707);
+ ok("all5_public_surfaces_literal",surface(old).length===5&&U.eq(surface(old),surface(now))&&U.eq(surface(old),c.unchanged_public_headers));
+ const oldDef=old.slice(old.indexOf("def TwoLargeLowThirdTarget"),old.indexOf("theorem two_large_low_third_incoming"));
+ const newDef=now.slice(now.indexOf("def TwoLargeLowThirdTarget"),now.indexOf("private theorem growing_head_two_scalar"));
+ ok("both_complete_definitions_literal",oldDef===newDef);
+ const end="theorem one_large_second_small_third_impossible";
+ ok("last_two_complete_public_proofs_literal",old.slice(old.indexOf(end))===now.slice(now.indexOf(end)));
+ const begin="theorem two_large_low_third_incoming",grow="  · have growing : carry p L = 1";
+ ok("nongrowing_branch_literal",old.slice(old.indexOf(begin),old.indexOf(grow))===now.slice(now.indexOf(begin),now.indexOf(grow)));
+ ok("imports_and_options_literal",U.eq(imports(old),imports(now))&&U.eq(imports(now),P.direct_imports)&&U.eq(opts(old),opts(now))&&U.eq(opts(now),["autoImplicit false","Elab.async false"]));
+ ok("two_plain_Nat_private_helpers",[...now.matchAll(/^private theorem /gm)].length===2&&now.includes(c.complete_new_helpers)&&!c.complete_new_helpers.includes("carry")&&!c.complete_new_helpers.includes("Nat → Nat"));
+ ok("normalized_same_reflected_quotient",now.includes("have highOuter : 1 = (p 0 + carry p (L - 1)) / 10 := by\n      simpa only [Nat.sub_zero, growing] using transition0.2"));
+ ok("head_helper_exact_arguments",now.includes("growing_head_two_scalar (p 0) (carry p 1) (carry p (L - 1))\n        high1Bound highOuter outerLaw"));
+ ok("bit_helper_exact_argument_and_cases",now.includes("eleven_bit_residue_le_two (carry p (L - 1)) high1Bound")&&c.complete_new_helpers.includes("rcases cases with rfl | rfl <;> decide"));
+ const tail="    have residueBound := Nat.mod_lt (p 1 + 1) (by decide : 0 < 10)";
+ ok("remaining_growing_tail_literal",old.slice(old.indexOf(tail),old.indexOf(end))===now.slice(now.indexOf(tail),now.indexOf(end)));
+ ok("full6_7_17_public_types_literal",P.public_interfaces.length===3&&U.eq(P.public_interfaces.map(x=>x.explicit_inputs),[6,7,17])&&P.public_interfaces.every(x=>now.includes(x.complete_source_header+" := by")));
+ ok("audit_whole_original_literal",audit===parent.audit.complete_text&&U.eq(P.unchanged_audit.pin,parent.audit.pin));
+ ok("ordered_audit_calls_queries",P.public_interfaces.every(x=>audit.replace(/\s+/g," ").includes(x.complete_audit_application)&&audit.includes(x.qualified_axiom_query)&&audit.includes("#check "+x.name)));
+ ok("all5_complete_context_source_identities",P.complete_source_context.length===5&&P.complete_source_context.every(x=>identity(x.complete_text,x.pin)));
+ let ctx=JSON.parse(JSON.stringify(parent.complete_source_context));
+ for(const o of c.context_rebases.operations){const i=Number(o.path.slice(1));if(U.canonical(ctx[i])!==U.canonical(o.before))throw Error("context before");ctx[i]=o.after;}
+ ok("context_forward",U.canonical(ctx)===U.canonical(P.complete_source_context));
+ for(const o of c.context_rebases.inverse_operations){const i=Number(o.path.slice(1));if(U.canonical(ctx[i])!==U.canonical(o.before))throw Error("context inverse");ctx[i]=o.after;}
+ ok("context_whole_inverse",U.canonical(ctx)===U.canonical(parent.complete_source_context)&&U.sha256(U.canonical(ctx))===c.context_rebases.baseline_sha256&&U.sha256(U.canonical(P.complete_source_context))===c.context_rebases.selected_sha256);
+ ok("prior_dependency_public_surfaces_literal",[2,3].every(i=>U.eq(surface(parent.complete_source_context[i].complete_text),surface(P.complete_source_context[i].complete_text))));
+ ok("current850_0d229_dependency_bindings",P.complete_source_context[2].pin.blob==="850fccda3916eed1d72c9c48c9dad63318f3423e"&&P.complete_source_context[3].pin.blob==="0d229338dd05fca51c75858aeca7882946f12297"&&P.current_existing_head5_original_record.source.sha256===P.complete_source_context[2].pin.sha256);
+ const names=P.complete_source_context.map(x=>x.module),edges=P.complete_source_context.flatMap(x=>x.direct_imports.filter(d=>names.includes(d)).map(d=>({from:x.module,to:d})));
+ ok("graph5_4_literal_imports",names.length===5&&edges.length===4&&P.complete_source_context.every(x=>U.eq(imports(x.complete_text),x.direct_imports))&&edges.every(e=>names.indexOf(e.to)<names.indexOf(e.from)));
+ ok("diagnostic_exact_original_lines",P.measured_failure.ordinary_diagnostic.raw.includes("FiveLargeFourthThreeStepObstruction.lean:101:32")&&P.measured_failure.ordinary_diagnostic.raw.includes("FiveLargeFourthThreeStepObstruction.lean:109:62")&&old.split("\n")[100].includes("have pHead : p 0 = 11")&&old.split("\n")[108].includes("have delayedBound"));
+ ok("actual_evidence_single_source_parent",P.measured_failure.actual_evidence_commit.sha==="110cabf7e5d4ed451704d7307e600bc045b58fa6"&&P.measured_failure.actual_evidence_commit.parents.length===1&&P.measured_failure.actual_evidence_commit.parents[0].sha===P.measured_failure.source_candidate);
+ ok("no_bypass_or_runtime_relaxation",!/^\s*(axiom|unsafe)\b/m.test(now)&&!/\b(sorry|admit|native_decide)\b/.test(now)&&!now.includes("maxHeartbeats"));
+ ok("author_native_original_scope",P.author==="verification_route"&&P.independent_review.status==="PENDING"&&P.native.compile==="NOT_RUN"&&P.native.official_replay==="NOT_RUN"&&P.native.imported_audit==="NOT_RUN"&&Object.values(P.actions).every(x=>x===0)&&P.measured_failure.whole_original_root_owned.read_by_this_author===false);
+ const findings=checks.filter(x=>!x.pass);
+ return {author:"verification_route",independent_credit:false,check_count:checks.length,checks,findings,all_checks_pass:findings.length===0,source_assessments:P.source_assessments,native:"NOT_RUN"};
+}
+return {run};
+})()
