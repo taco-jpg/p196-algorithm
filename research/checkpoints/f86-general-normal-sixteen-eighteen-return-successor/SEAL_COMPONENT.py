@@ -1,0 +1,36 @@
+from pathlib import Path
+import json,gzip,base64,zlib,shutil
+from CHECK_COMPONENT_DATA import fp,interface,names
+B=Path(__file__).resolve().parent;P=B/'packet'
+M='NormalSixteenEighteenReturnSuccessor';E='same_u26_nine_one_nine_eighteen_return_successor'
+parent=Path('/workspace/scratch/cap-normal-sixteen-zero-next-nine-exclusion-0001')
+failed=Path('/workspace/scratch/cap-normal-sixteen-eighteen-return-successor-0001')
+boundary=Path('/workspace/scratch/root64-uniform-one-boundary')
+def put(n,v):
+ p=P/n;p.parent.mkdir(parents=True,exist_ok=True);assert not p.exists();p.write_text(v if isinstance(v,str) else json.dumps(v,indent=2,ensure_ascii=False)+'\n')
+def copy(src,dst):
+ p=P/dst;p.parent.mkdir(parents=True,exist_ok=True);assert not p.exists();shutil.copyfile(src,p)
+run=json.loads((B/'LEAN_VERIFICATION.json').read_text());assert run['status']=='PASS_COMPILE_OFFICIAL_REPLAY_EXPANDED_LITERAL_AUDIT' and len(run['stages'])==3
+s=(B/(M+'.lean')).read_text();a=(B/(M+'Audit.lean')).read_text();raw=(B/(M+'.olean')).read_bytes()
+assert fp(s)==run['source'] and fp(a)==run['audit'] and fp(raw)==run['object']
+own=[M+'.lean',M+'Audit.lean','NEW_HELPERS.lean.txt','PUBLIC_PROOF.lean.txt','BUILD_SOURCE.py','PREPARE_ATTEMPT2.py','PREPARE_METADATA.py','SEAL_COMPONENT.py','CHECK_COMPONENT_DATA.py','verify_three_stages.py','INPUT_OBJECT_BINDINGS.json','EXACT_PRIVATE_COPIES.json','PARENT_BOUNDARY_BINDING.json','PREEXECUTION.json','EXACT_ATTEMPT2_REPAIR.json','LEAN_VERIFICATION.json','compile.log','compile.resource.json','official_replay.log','official_replay.resource.json','imported_audit.log','imported_audit.resource.json']
+refs={'PARENT_SOURCE.lean':parent/'NormalSixteenZeroNextNineExclusion.lean','PARENT_AUDIT.lean':parent/'NormalSixteenZeroNextNineExclusionAudit.lean','PARENT_LEAN_VERIFICATION.json':parent/'packet/LEAN_VERIFICATION.json','PARENT_COMPONENT_REPORT.json':parent/'packet/COMPONENT_REPORT.json','PARENT_PUBLICATION_COMPLETE.json':parent/'PUBLICATION_COMPLETE.json','PARENT_SOURCE_READBACK.json':parent/'publication_readback/SOURCE_READBACK.json','ORIGINAL49_SOURCE.lean':parent/'packet/references/ORIGINAL49_SOURCE.lean','TERMINAL_ROOM_SOURCE.lean':boundary/'UniformOneBoundary.lean','TERMINAL_ROOM_LEAN_VERIFICATION.json':boundary/'LEAN_VERIFICATION.json'}
+oldnames=[M+'.lean',M+'Audit.lean','NEW_HELPERS.lean.txt','PUBLIC_PROOF.lean.txt','BUILD_SOURCE.py','verify_three_stages.py','INPUT_OBJECT_BINDINGS.json','EXACT_PRIVATE_COPIES.json','PARENT_BOUNDARY_BINDING.json','PREEXECUTION.json','LEAN_VERIFICATION.json','compile.log','compile.resource.json']
+assert all((B/n).is_file() for n in own) and all(p.is_file() for p in refs.values()) and all((failed/n).is_file() for n in oldnames)
+P.mkdir(exist_ok=False)
+for n in own:copy(B/n,n)
+for n,p in refs.items():copy(p,'references/'+n)
+for n in oldnames:copy(failed/n,'history/attempt1/'+n)
+put('REFERENCE_BINDINGS.json',dict(schema=1,parent=dict(commit='71fb91a49956eca4e56f4383d4b455332116e0c1',root='research/checkpoints/f86-general-normal-sixteen-zero-next-nine-exclusion',readback_commit='8d078ebae14123f584a679013cf71ff74644c13d',readback_root='research/checkpoints/f86-general-normal-sixteen-zero-next-nine-exclusion-readback'),terminal_room=dict(module='UniformOneBoundary',endpoint='matched_terminal_room',exact_saved_source='references/TERMINAL_ROOM_SOURCE.lean',checked_dependency_object=str(boundary/'UniformOneBoundary.olean'),scope='Previously checked public endpoint; no new compile or replay of supplier.'),rows={n:fp(p.read_bytes()) for n,p in refs.items()}))
+prior=json.loads((failed/'LEAN_VERIFICATION.json').read_text());assert prior['status']=='FAILED' and prior['native_processes_started']==1 and len(prior['stages'])==1 and 'object' not in prior
+put('FAILED_ATTEMPT_BINDINGS.json',dict(schema=1,attempt=1,directory=str(failed),complete_preserved_paths={n:fp((failed/n).read_bytes()) for n in oldnames},actual_processes=1,stages=prior['stages'],object_created=False,official_replay_started=False,imported_audit_started=False,observed='Two clear commands named et after subst had removed it; the later clear also removed stale er. The terminal-room call supplied an extra Admissible argument. Actual compiler rc1, three diagnostics, not timeout; sorryAx rejected.',no_rerun=True))
+z=gzip.compress(raw,compresslevel=9,mtime=0);parts=[]
+for i,off in enumerate(range(0,len(z),300000)):
+ block=z[off:off+300000];t=base64.b64encode(block).decode()+'\n';n=f'object_segments/part-{i:04d}.txt';put(n,t);parts.append(dict(index=i,offset=off,path=n,encoded=fp(t),decoded=fp(block)))
+put('OBJECT_ENCODING.json',dict(schema=1,encoding='ordered-gzip-base64-parts',object=fp(raw),raw_crc32=f'{zlib.crc32(raw)&0xffffffff:08x}',gzip=fp(z),gzip_crc32=f'{zlib.crc32(z)&0xffffffff:08x}',parts=parts,parts_count=len(parts),complete_gzip_members=1))
+gs,cs,hs=interface(s,E);ga,ca,ha=interface(a,'literal_'+E);assert gs==ga and len(names(gs))==51
+api=dict(schema=1,actual=dict(endpoint='P196.Research.'+M+'.'+E,source_header=hs,literal_audit_header=ha,argument_names=names(gs),argument_count=51),whole_parent_source_and_expanded_literal_conclusions_retained=True,new_actual_public_assumptions=[])
+put('PUBLIC_INTERFACES.json',api)
+put('COMPONENT_REPORT.json',dict(schema=1,status=run['status'],module=M,endpoint=api['actual']['endpoint'],source=run['source'],audit=run['audit'],object=run['object'],public_interfaces=api,mathematical_consequence=dict(guard='Q30=9,U31=9,Q32=18,U33=12,Q34=18 in the SAME original49+hOne+hNine history',P36_bounds=[4,15],U36_bounds=[9,18],Q34_eighteen_retained=True,Q35_five_retained=True,zero_branch=dict(guard='Q35=0',U36=9,T36=9,R36=9,Q36=9,P36=10,matched_base36=5,V_lower_bound=38,L_lower_bound=40,lowP37=1,backP36=1,low_UTR37=[1,0,1],back_UTR37=[0,1,0]),five_branch=dict(guard='Q35=5',U36_lower_bound=14),actual_room='The zero branch applies the checked matched_terminal_room to SAME A36/base5, deriving37<V and hence V>=38,L>=40. No room premise is added.',arbitrary_iteration_claimed=False,realizability_claimed=False),selected_stages=run['stages'],current_source_actual_processes=3,total_component_actual_processes=4,failed_attempts=[dict(attempt=1,report='history/attempt1/LEAN_VERIFICATION.json',processes=1)],exact_private_copies=6,new_private_proofs=6,new_private_definitions=0,new_public_theorems=1,new_public_definitions=0,accepted_pool_change=0,provider_calls=0,old_Lean_or_DATA_suite_reruns=0,external_finite_enumeration_runs=0,external_finite_enumeration_repeated=False,full_original196_endpoint_compiled=False,independent_review_pending=True,P196='UNDECIDED'))
+put('SOURCE_SCOPE.json',dict(schema=1,status='CHECKED_CONDITIONAL_COMPONENT_FULL_ORIGINAL196_CHAIN_NOT_COMPILED',actual_arguments=51,new_actual_public_assumptions=[],whole_parent_source_and_expanded_literal_conclusions_retained=True,exact_private_copies=6,new_private_proofs=6,new_private_definitions=0,new_public_theorems=1,new_public_definitions=0,total_declarations=13,all_native_limits=run['limits'],stage_metrics=run['metrics_contract'],affinity_selection=run['affinity_selection'],full5145_runtime_equivalence_established=False,native_gate_approval=False,original_provider_calls=0,P196='UNDECIDED'))
+print(json.dumps(dict(files=len([p for p in P.rglob('*') if p.is_file()]),source=run['source'],audit=run['audit'],object=run['object'],parts=len(parts))))
