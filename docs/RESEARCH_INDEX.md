@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-653 registered groups; 7,301 distinct active Lean modules; 13,130 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+654 registered groups; 7,330 distinct active Lean modules; 13,132 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -163,6 +163,16 @@ Original folded successor closure and acceptance of the actual196 seed force acc
 **Endpoint registry:** [lean/registry.d/Actual196PositiveSampleProvenance.json](<../lean/registry.d/Actual196PositiveSampleProvenance.json>). **Modules:** 5. **Endpoint registrations:** 51.
 
 **Root modules:** [P196.FoldedDFAMonitor.ActualPositiveSamples.Collection](<../lean/P196/FoldedDFAMonitor/ActualPositiveSamples/Collection.lean>).
+
+## Actual196PowerRefinement
+
+**registered-result** — One hundred nineteen further inequalities between powers of decimal 196 letter actions
+
+Distinct finite repeated-word actions forced by exact decimal paths from literal 196. Eight specified letters differ as functions from each of their third through twelfth powers. General existence and a sharp state bound remain open.
+
+**Endpoint registry:** [lean/registry.d/Actual196PowerRefinement.json](<../lean/registry.d/Actual196PowerRefinement.json>). **Modules:** 29. **Endpoint registrations:** 2.
+
+**Root modules:** [P196.FoldedDFAMonitor.PowerRefinement.All](<../lean/P196/FoldedDFAMonitor/PowerRefinement/All.lean>).
 
 ## Actual196TwentyOneQueryAssignments
 
