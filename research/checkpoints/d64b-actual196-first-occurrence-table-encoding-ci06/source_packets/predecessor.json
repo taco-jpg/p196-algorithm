@@ -1,0 +1,166 @@
+{
+  "schema": "P196.FirstOccurrenceCI06.RepairedSourcePacket.v1",
+  "status": "UNCOMPILED_SOURCE_REPAIRED_INDEPENDENTLY_REVIEWED",
+  "module": "P196.FoldedDFAMonitor.Actual196TablePredecessorClauses",
+  "source": {
+    "bytes": 18991,
+    "sha256": "ed83f53eb261d84b40d5d36da68bab9c94e9f0e1aa33b9710917a44288728379",
+    "git_blob": "2fb7660ecaa435f6b9e9f14308a94d70a4e95e99"
+  },
+  "source_sha256": "ed83f53eb261d84b40d5d36da68bab9c94e9f0e1aa33b9710917a44288728379",
+  "source_body": "import P196.FoldedDFAMonitor.Actual196TableFirstOccurrence\nimport P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry\n\n/-!\nFull-table predecessor clauses for component-seed normalization.\n\nThe immediate-predecessor clauses are equivalent to the complete\ncomponent-first-occurrence property, without a reachability assumption.\nUnder the existing root bounds, clauses for already-forbidden root\ndestinations can be omitted. All clauses use existing transition atoms.\n\nThe Catalog lifts keep every native row, both directions of endpoint\nacceptance, every Catalog flag, the full accepted language, and the exact\nseed word and center. No concrete model or actual-196 entry is asserted.\n-/\n\nnamespace Actual196StateRenaming.CatalogSymmetry.TablePredecessor\n\nopen Actual196StateRenaming.TableFirstOccurrence\n\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 16384\n\nuniverse u v\nvariable {N nodes words : Nat} {S : Type u} {Z : Type v}\n\ndef FullTablePredecessorClauses (D : NativeTables N S Z) : Prop :=\n  ∀ q : Fin N, ∀ a : Fin 19, ∀ p : Fin N, q.val + 2 ≤ p.val →\n    D.d q a p = false ∨\n      ∃ u : Fin N, ∃ b : Fin 19, ∃ z : Fin N,\n        19 * u.val + b.val < 19 * q.val + a.val ∧\n        z.val + 1 = p.val ∧ D.d u b z = true\n\ntheorem component_implies_table_clauses\n    (D : NativeTables N S Z) (hOrder : NativeComponentFirstOccurrence D) :\n    FullTablePredecessorClauses D := by\n  intro q a p hlarge\n  cases hp : D.d q a p with\n  | false => exact Or.inl rfl\n  | true =>\n      exact Or.inr (component_predecessor_seen D hOrder q a p hp hlarge)\n\n/-- Recursing on the destination label recovers every smaller label above\nthe source row. An earlier transition has source row at most the current\nrow, so its component-seed alternative cannot hide such a label. -/\ntheorem table_clauses_iff_component\n    (D : NativeTables N S Z) :\n    FullTablePredecessorClauses D ↔ NativeComponentFirstOccurrence D := by\n  constructor\n  · intro hPred\n    have H : ∀ n : Nat, ∀ p : Fin N, p.val = n →\n        ∀ q : Fin N, ∀ a : Fin 19, D.d q a p = true →\n          ∀ z : Fin N, z.val < p.val →\n            z.val ≤ q.val ∨\n              ∃ u : Fin N, ∃ b : Fin 19,\n                19 * u.val + b.val < 19 * q.val + a.val ∧\n                D.d u b z = true := by\n      intro n\n      induction n using Nat.strongRecOn with\n      | ind n ih =>\n          intro p hpn q a hp z hzp\n          by_cases hzq : z.val ≤ q.val\n          · exact Or.inl hzq\n          · have hlarge : q.val + 2 ≤ p.val := by omega\n            rcases hPred q a p hlarge with hf | ⟨u, b, r, hearly, hrp, hr⟩\n            · rw [hp] at hf\n              cases hf\n            · have huq : u.val ≤ q.val := by\n                have ha := a.isLt\n                have hb := b.isLt\n                omega\n              by_cases hzr : z = r\n              · subst z\n                exact Or.inr ⟨u, b, hearly, hr⟩\n              · have hneq : z.val ≠ r.val := by\n                  intro he\n                  exact hzr (Fin.ext he)\n                have hzrlt : z.val < r.val := by omega\n                have hrn : r.val < n := by omega\n                rcases ih r.val hrn r rfl u b hr z hzrlt with\n                  hsmall | ⟨w, c, hprior, hc⟩\n                · exact False.elim (hzq (Nat.le_trans hsmall huq))\n                · exact Or.inr ⟨w, c, by omega, hc⟩\n    intro q a p hp z hz\n    exact H p.val p rfl q a hp z hz\n  · exact component_implies_table_clauses D\n\n/-- The root-bound-compatible clauses omit precisely the root destinations\nalready forbidden by RootBounded. Every nonroot row is still covered. -/\ndef RootCompatiblePredecessorClauses (D : NativeTables N S Z) : Prop :=\n  ∀ q : Fin N, ∀ a : Fin 19, ∀ p : Fin N, q.val + 2 ≤ p.val →\n    (q.val ≠ 0 ∨ p.val ≤ a.val + 1) →\n    D.d q a p = false ∨\n      ∃ u : Fin N, ∃ b : Fin 19, ∃ z : Fin N,\n        19 * u.val + b.val < 19 * q.val + a.val ∧\n        z.val + 1 = p.val ∧ D.d u b z = true\n\ntheorem root_compatible_clauses_iff_table\n    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)\n    (hBound : RootBounded D root) :\n    RootCompatiblePredecessorClauses D ↔ FullTablePredecessorClauses D := by\n  constructor\n  · intro hPred q a p hlarge\n    cases hp : D.d q a p with\n    | false => exact Or.inl rfl\n    | true =>\n        have hCompatible : q.val ≠ 0 ∨ p.val ≤ a.val + 1 := by\n          by_cases hq : q.val = 0\n          · right\n            have hqroot : q = root := by\n              apply Fin.ext\n              omega\n            have hpRoot : D.d root a p = true := by\n              simpa only [hqroot] using hp\n            exact hBound a p hpRoot\n          · exact Or.inl hq\n        simpa only [hp] using hPred q a p hlarge hCompatible\n  · intro hPred q a p hlarge _\n    exact hPred q a p hlarge\n\ntheorem root_compatible_clauses_iff_component\n    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)\n    (hBound : RootBounded D root) :\n    RootCompatiblePredecessorClauses D ↔ NativeComponentFirstOccurrence D :=\n  (root_compatible_clauses_iff_table D root hroot hBound).trans\n    (table_clauses_iff_component D)\n\ndef tablePredecessorClauseIndices (N : Nat) : List (Nat × (Nat × Nat)) :=\n  (List.range N).flatMap fun q =>\n    (List.range 19).flatMap fun a =>\n      (List.range (N - (q + 2))).map fun i => (q, (a, q + i + 2))\n\ntheorem tablePredecessorClauseIndices_mem (N q a p : Nat) :\n    (q, (a, p)) ∈ tablePredecessorClauseIndices N ↔\n      q < N ∧ a < 19 ∧ q + 2 ≤ p ∧ p < N := by\n  constructor\n  · intro h\n    obtain ⟨r, hr, hrest⟩ := List.mem_flatMap.mp h\n    obtain ⟨b, hb, hmap⟩ := List.mem_flatMap.mp hrest\n    obtain ⟨i, hi, he⟩ := List.mem_map.mp hmap\n    have hrN : r < N := List.mem_range.mp hr\n    have hb19 : b < 19 := List.mem_range.mp hb\n    have hiN : i < N - (r + 2) := List.mem_range.mp hi\n    have hrq : r = q := congrArg Prod.fst he\n    have hba : b = a := congrArg (fun t : Nat × (Nat × Nat) => t.2.1) he\n    have hip : r + i + 2 = p :=\n      congrArg (fun t : Nat × (Nat × Nat) => t.2.2) he\n    subst r\n    subst b\n    omega\n  · rintro ⟨hq, ha, hlo, hhi⟩\n    apply List.mem_flatMap.mpr\n    refine ⟨q, List.mem_range.mpr hq, ?_⟩\n    apply List.mem_flatMap.mpr\n    refine ⟨a, List.mem_range.mpr ha, ?_⟩\n    apply List.mem_map.mpr\n    refine ⟨p - (q + 2), List.mem_range.mpr (by omega), ?_⟩\n    apply Prod.ext\n    · rfl\n    · apply Prod.ext\n      · rfl\n      · change q + (p - (q + 2)) + 2 = p\n        omega\n\ndef rootCompatibleTableClauseIndices (N : Nat) : List (Nat × (Nat × Nat)) :=\n  (tablePredecessorClauseIndices N).filter fun t =>\n    decide (t.1 ≠ 0 ∨ t.2.2 ≤ t.2.1 + 1)\n\ntheorem rootCompatibleTableClauseIndices_mem (N q a p : Nat) :\n    (q, (a, p)) ∈ rootCompatibleTableClauseIndices N ↔\n      q < N ∧ a < 19 ∧ q + 2 ≤ p ∧ p < N ∧\n        (q ≠ 0 ∨ p ≤ a + 1) := by\n  simp [rootCompatibleTableClauseIndices, tablePredecessorClauseIndices_mem,\n    and_assoc]\n\ntheorem tablePredecessorClauseIndices_twenty_count :\n    (tablePredecessorClauseIndices 20).length = 3249 := by\n  have sum_const (xs : List Nat) (c : Nat) :\n      (xs.map (fun _ => c)).sum = xs.length * c := by\n    induction xs with\n    | nil => simp\n    | cons x xs ih =>\n        simp only [List.map_cons, List.sum_cons, List.length_cons, ih,\n          Nat.add_mul, Nat.one_mul] <;> omega\n  calc\n    (tablePredecessorClauseIndices 20).length =\n        ((List.range 20).map (fun q => 19 * (20 - (q + 2)))).sum := by\n      simp only [tablePredecessorClauseIndices, List.length_flatMap,\n        List.length_map, List.length_range, sum_const]\n    _ = 3249 := by rfl\n\ntheorem rootCompatibleTableClauseIndices_twenty_count :\n    (rootCompatibleTableClauseIndices 20).length = 3078 := by\n  have sum_const (xs : List Nat) (c : Nat) :\n      (xs.map (fun _ => c)).sum = xs.length * c := by\n    induction xs with\n    | nil => simp\n    | cons x xs ih =>\n        simp only [List.map_cons, List.sum_cons, List.length_cons, ih,\n          Nat.add_mul, Nat.one_mul] <;> omega\n  have filter_true_length (xs : List Nat) :\n      (xs.filter (fun _ => true)).length = xs.length := by\n    induction xs with\n    | nil => rfl\n    | cons x xs ih => simp [ih]\n  have filter_map_length (xs : List Nat)\n      (f : Nat → Nat × (Nat × Nat))\n      (p : Nat × (Nat × Nat) → Bool) :\n      ((xs.map f).filter p).length =\n        (xs.filter (fun i => p (f i))).length := by\n    induction xs with\n    | nil => rfl\n    | cons x xs ih =>\n        cases hp : p (f x) <;> simp [hp, ih]\n  have filter_flatMap_length (xs : List Nat)\n      (f : Nat → List (Nat × (Nat × Nat)))\n      (p : Nat × (Nat × Nat) → Bool) :\n      ((xs.flatMap f).filter p).length =\n        (xs.map (fun x => ((f x).filter p).length)).sum := by\n    induction xs with\n    | nil => rfl\n    | cons x xs ih =>\n        simp only [List.flatMap_cons, List.filter_append,\n          List.length_append, List.map_cons, List.sum_cons, ih]\n  have range_filter_length (m n : Nat) :\n      ((List.range m).filter (fun i => decide (i < n))).length =\n        min m n := by\n    induction m with\n    | zero => simp\n    | succ m ih =>\n        rw [List.range_succ, List.filter_append, List.length_append, ih]\n        by_cases hm : m < n\n        · simp [hm] <;> omega\n        · simp [hm] <;> omega\n  let keep : Nat × (Nat × Nat) → Bool :=\n    fun t => decide (t.1 ≠ 0 ∨ t.2.2 ≤ t.2.1 + 1)\n  have root_inner (a : Nat) :\n      (((List.range 18).map (fun i => (0, (a, 0 + i + 2)))).filter keep).length =\n        min 18 a := by\n    rw [filter_map_length]\n    have hp : (fun i => keep (0, (a, 0 + i + 2))) =\n        (fun i : Nat => decide (i < a)) := by\n      funext i\n      have he : ((0 : Nat) ≠ 0 ∨ 0 + i + 2 ≤ a + 1) ↔ i < a := by\n        omega\n      simp only [keep, he]\n    rw [hp]\n    exact range_filter_length 18 a\n  have nonroot_inner (q a : Nat) (hq : q ≠ 0) :\n      (((List.range (20 - (q + 2))).map\n        (fun i => (q, (a, q + i + 2)))).filter keep).length =\n          20 - (q + 2) := by\n    rw [filter_map_length]\n    have hp : (fun i => keep (q, (a, q + i + 2))) =\n        (fun _ : Nat => true) := by\n      funext i\n      simp [keep, hq]\n    rw [hp, filter_true_length, List.length_range]\n  have block_length (q : Nat) :\n      (((List.range 19).flatMap (fun a =>\n        (List.range (20 - (q + 2))).map\n          (fun i => (q, (a, q + i + 2))))).filter keep).length =\n            if q = 0 then 171 else 19 * (20 - (q + 2)) := by\n    by_cases hq : q = 0\n    · subst q\n      rw [filter_flatMap_length]\n      have hs :\n          ((List.range 19).map (fun a =>\n            (((List.range 18).map\n              (fun i => (0, (a, 0 + i + 2)))).filter keep).length)).sum =\n          ((List.range 19).map (fun a => min 18 a)).sum := by\n        apply congrArg List.sum\n        apply congrArg (fun f : Nat → Nat => (List.range 19).map f)\n        funext a\n        exact root_inner a\n      change\n        ((List.range 19).map (fun a =>\n          (((List.range 18).map\n            (fun i => (0, (a, 0 + i + 2)))).filter keep).length)).sum = 171\n      exact hs.trans (by rfl)\n    · rw [if_neg hq, filter_flatMap_length]\n      calc\n        ((List.range 19).map (fun a =>\n          (((List.range (20 - (q + 2))).map\n            (fun i => (q, (a, q + i + 2)))).filter keep).length)).sum =\n            ((List.range 19).map (fun _ => 20 - (q + 2))).sum := by\n          apply congrArg List.sum\n          apply congrArg (fun f : Nat → Nat => (List.range 19).map f)\n          funext a\n          exact nonroot_inner q a hq\n        _ = 19 * (20 - (q + 2)) := by\n          rw [sum_const, List.length_range]\n  calc\n    (rootCompatibleTableClauseIndices 20).length =\n        ((List.range 20).map\n          (fun q => if q = 0 then 171 else 19 * (20 - (q + 2)))).sum := by\n      unfold rootCompatibleTableClauseIndices tablePredecessorClauseIndices\n      change\n        (((List.range 20).flatMap (fun q =>\n          (List.range 19).flatMap (fun a =>\n            (List.range (20 - (q + 2))).map\n              (fun i => (q, (a, q + i + 2)))))).filter keep).length = _\n      rw [filter_flatMap_length]\n      apply congrArg List.sum\n      apply congrArg (fun f : Nat → Nat => (List.range 20).map f)\n      funext q\n      exact block_length q\n    _ = 3078 := by rfl\n\ntheorem exists_catalog_component_predecessor\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) :\n    ∃ r : Renaming root,\n      NativeRows (rename D r) root initial step finishOne finishTwo ∧\n      CatalogRows (rename D r) (renameCatalog C r) root rootNode\n        edge nodeOf endOf negative implication seed ∧\n      RootBounded (rename D r) root ∧\n      RootCompatiblePredecessorClauses (rename D r) ∧\n      FullTablePredecessorClauses (rename D r) ∧\n      (∀ w z, Accepts (rename D r) root w z ↔ Accepts D root w z) ∧\n      (∀ w, (renameCatalog C r).flag w = C.flag w) := by\n  obtain ⟨r, hRows, hOrder, hBound, hLang⟩ :=\n    exists_native_component_first_occurrence D root hroot initial\n      step finishOne finishTwo hD\n  have hFull : FullTablePredecessorClauses (rename D r) :=\n    component_implies_table_clauses (rename D r) hOrder\n  have hCompatible : RootCompatiblePredecessorClauses (rename D r) :=\n    (root_compatible_clauses_iff_table (rename D r) root hroot hBound).mpr hFull\n  refine ⟨r, hRows,\n    catalogRows_rename D C root rootNode edge nodeOf endOf\n      negative implication seed r hC, hBound, hCompatible, hFull, hLang, ?_⟩\n  intro w\n  rfl\n\ntheorem catalog_component_predecessor_equivalence\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words) :\n    (∃ D : NativeTables N S Z, ∃ C : CatalogAux N nodes words,\n      NativeRows D root initial step finishOne finishTwo ∧\n      CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) ↔\n    (∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      RootBounded E root ∧ RootCompatiblePredecessorClauses E) := by\n  constructor\n  · rintro ⟨D, C, hD, hC⟩\n    obtain ⟨r, hE, hA, hBound, hPred, _, _, _⟩ :=\n      exists_catalog_component_predecessor D C root hroot initial\n        step finishOne finishTwo rootNode edge nodeOf endOf\n        negative implication seed hD hC\n    exact ⟨rename D r, renameCatalog C r, hE, hA, hBound, hPred⟩\n  · rintro ⟨E, A, hE, hA, _, _⟩\n    exact ⟨E, A, hE, hA⟩\n\ntheorem catalog_closed_safe_seed_component_predecessor\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (valid bad : List (Fin 19) → Z → Prop)\n    (next : List (Fin 19) → Z → List (Fin 19) → Z → Prop)\n    (seedWord : List (Fin 19)) (seedEnd : Z)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed)\n    (hClosed : LanguageClosed D root valid next)\n    (hSafe : LanguageSafe D root valid bad)\n    (hSeed : Accepts D root seedWord seedEnd) :\n    ∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      LanguageClosed E root valid next ∧ LanguageSafe E root valid bad ∧\n      Accepts E root seedWord seedEnd ∧\n      (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧\n      (∀ w, A.flag w = C.flag w) ∧\n      RootBounded E root ∧ RootCompatiblePredecessorClauses E := by\n  obtain ⟨r, hE, hA, hBound, hPred, _, hLang, hFlags⟩ :=\n    exists_catalog_component_predecessor D C root hroot initial\n      step finishOne finishTwo rootNode edge nodeOf endOf\n      negative implication seed hD hC\n  refine ⟨rename D r, renameCatalog C r, hE, hA, ?_, ?_,\n    (hLang seedWord seedEnd).mpr hSeed, hLang, hFlags, hBound, hPred⟩\n  · exact (languageClosed_congr D (rename D r) root valid next hLang).mpr hClosed\n  · exact (languageSafe_congr D (rename D r) root valid bad hLang).mpr hSafe\n\nend Actual196StateRenaming.CatalogSymmetry.TablePredecessor\n\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.component_implies_table_clauses\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.table_clauses_iff_component\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.root_compatible_clauses_iff_table\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.root_compatible_clauses_iff_component\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.tablePredecessorClauseIndices_mem\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.rootCompatibleTableClauseIndices_mem\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.tablePredecessorClauseIndices_twenty_count\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.rootCompatibleTableClauseIndices_twenty_count\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.exists_catalog_component_predecessor\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.catalog_component_predecessor_equivalence\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.catalog_closed_safe_seed_component_predecessor\n\n#eval IO.println \"D64B_ACTUAL196_TABLE_PREDECESSOR01_COMPLETE\"\n",
+  "imports": [
+    "P196.FoldedDFAMonitor.Actual196TableFirstOccurrence",
+    "P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry"
+  ],
+  "audits": [
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.component_implies_table_clauses",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.table_clauses_iff_component",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.root_compatible_clauses_iff_table",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.root_compatible_clauses_iff_component",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.tablePredecessorClauseIndices_mem",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.rootCompatibleTableClauseIndices_mem",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.tablePredecessorClauseIndices_twenty_count",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.rootCompatibleTableClauseIndices_twenty_count",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.exists_catalog_component_predecessor",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.catalog_component_predecessor_equivalence",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.catalog_closed_safe_seed_component_predecessor"
+  ],
+  "markers": [
+    "D64B_ACTUAL196_TABLE_PREDECESSOR01_COMPLETE"
+  ],
+  "complete_repair_packet": {
+    "bytes": 48079,
+    "sha256": "0a39b83d28bb2fdb5646b30ba8c89152dcbaf3312648a6fd5858d2c85f4460ca",
+    "git_blob": "f41da8a550cf63ac4d518b865e92dfcc7d598867"
+  },
+  "source_delta": {
+    "bytes": 40362,
+    "sha256": "6c9608a4d0007d85dc0f5b277cea64e892259a7ee7215ada87afa771c730e7a7",
+    "git_blob": "ff7b209dfd55ccc84dfb364700a1206fc5da147a"
+  },
+  "previous_packet": {
+    "bytes": 24257,
+    "sha256": "937f4df1d8199af8e190518aeb1e3ae499c3fd4c026ef5b0ef25cc2869067c64",
+    "git_blob": "11f6024935c3b5a4a5e086974a6af75fc3fb854a"
+  },
+  "previous_source": {
+    "bytes": 19016,
+    "sha256": "d3a95dd3baa47f98f878903ac27127af8b726a2b3e8f76240101107c05af3600",
+    "git_blob": "90cb54224c1be06e016cf53da98d34d72edf3cf5"
+  },
+  "independent_source_peer": {
+    "bytes": 8810,
+    "sha256": "1d065f36ce5684bc730c22bd9daa8312707fc2c6c6300f57b680dc8b22b91578",
+    "git_blob": "703dbbe1c34bc3913f0516480acf2834cc9b87ca"
+  },
+  "prior_compiler_status": "LEAN_RETURN_ONE_THREE_TACTIC_FAILURES_NO_OBJECT",
+  "accepted_parent_authority": {
+    "input": {
+      "bytes": 84830,
+      "sha256": "96e7c58d5362cbd66cfa9e48ab891ce018fea7600d6d85836f6386d15da73720",
+      "git_blob": "41c1b2d1f2788ca7e91277d5b98193cb9aadf0fd"
+    },
+    "outcome": {
+      "bytes": 12325,
+      "sha256": "038b06810b3c88dd5bc2cf56fdd4fe1d67208e4c35244ab32e16ef0096708f60",
+      "git_blob": "130980ccd5c204312f4d6634dbd899f5c4399042"
+    },
+    "retention": {
+      "bytes": 11392,
+      "sha256": "dee89df9722781f80f5411478e57f7ebf8ad37e83a9547f516e87ed3481c9499",
+      "git_blob": "04a60fb5fed595353b53936a9bdd4c91859f3a80"
+    },
+    "actual": {
+      "bytes": 24958,
+      "sha256": "ad2173157740fcf0434bdac3df7ab0590c3985b7d8fcdcd4cab85d6bb2c84fe1",
+      "git_blob": "2724a3491e880846b73fce37ae7db09bb8ec6962"
+    },
+    "prior_cache": {
+      "bytes": 8920,
+      "sha256": "3bda5c56a1cb398c07e8cba878048d8b3ec27d4fc378870df22d6bc7ba7297e1",
+      "git_blob": "a76721588eba33877b43b1b1d2c05eacc3334b0d"
+    },
+    "cache_index": {
+      "bytes": 14516,
+      "sha256": "886c5093c0e91ea3ee2b72d04691cecbe8117bae487e22b0acddf8cae286ca52",
+      "git_blob": "7bc97fd0025d12ba6770be52c19894971498ecfd"
+    },
+    "runtime_peer": {
+      "bytes": 28817,
+      "sha256": "6bcbb38b4222e4b39935f54c9a63e1e419dda1e979e7c58c4602a9c6d6871fb8",
+      "git_blob": "5fbca75fcee76117e8eb9270559af5bdc6384133"
+    },
+    "accepted_modules": [
+      "P196.FoldedDFAMonitor.Actual196CatalogFirstOccurrence",
+      "P196.FoldedDFAMonitor.Actual196TableFirstOccurrence"
+    ],
+    "failed_module": "P196.FoldedDFAMonitor.Actual196TablePredecessorClauses",
+    "unattempted_modules": [
+      "P196.FoldedDFAMonitor.Actual196TablePredecessorEncoding"
+    ],
+    "whole_chain_accepted": false,
+    "original_consumed": true,
+    "original_refetch_authorized": false
+  },
+  "kernel_accepted": false,
+  "execution_authorized": false,
+  "source_comparison_replays": 0,
+  "performance_claim": false,
+  "actual_failed_attempt": {
+    "input": {
+      "bytes": 101452,
+      "sha256": "4afb4699ac833101e8345feeec19cfd487a598ad0d791deaaff5b609fb080e60",
+      "git_blob": "88275c2494b72422d9248e6d8b7fa1601bb5e49d"
+    },
+    "outcome": {
+      "bytes": 5781,
+      "sha256": "0f42266fad6c6d9738c3bb9cfa99ff74f3324c6aeec1c89490908de941f4f1c4",
+      "git_blob": "6f567d6a1bc67706463e8a4ea9e9ca2f5b755fc7"
+    },
+    "retention": {
+      "bytes": 103509,
+      "sha256": "427f875fe6c0420834e6415de331f41c4b19c83295d3db35a73418d1ceed4c47",
+      "git_blob": "3b067930020893f60d00f7a934c9b56b48e1baf6"
+    },
+    "actual": {
+      "bytes": 29501,
+      "sha256": "41473c449cc3fa454dc01a77f8a4190f4241c38fcac957da95d0e346da979a85",
+      "git_blob": "1553899824f4ab8cb1781715beb020771f30e5cd"
+    },
+    "cache_index": {
+      "bytes": 14516,
+      "sha256": "886c5093c0e91ea3ee2b72d04691cecbe8117bae487e22b0acddf8cae286ca52",
+      "git_blob": "7bc97fd0025d12ba6770be52c19894971498ecfd"
+    },
+    "runtime_packet": {
+      "bytes": 63837,
+      "sha256": "0ee507e02b3c83b1c13ab2f12b639dd0b77598f9c2b714b8940a9655df6dabba",
+      "git_blob": "ca4bcdcd8e58bf822d00308916d359e3b48d7da5"
+    },
+    "runtime_index": {
+      "bytes": 107786,
+      "sha256": "dab7bd21fc5db78538999ad26f047fde3dd5aba04d09e57eb61ecd38e4130017",
+      "git_blob": "c311ef09b5073238d7b67d11b3cf373b3638d3b7"
+    },
+    "runtime_peer": {
+      "bytes": 42451,
+      "sha256": "e42f1090293a99a047995e54a267d936e21af3ff92599f8cf58efb13ba98cded",
+      "git_blob": "9a6069bbcb0fd12184148b074b10f323b0305451"
+    },
+    "root_release": {
+      "bytes": 4104,
+      "sha256": "28687d51139d6b4d13666b8d2d9c2d36bc845aa1e57ac1aad994cfab7e99b806",
+      "git_blob": "273ad84290bb8ec993119b2f38b828a9fd9078e0"
+    },
+    "accepted_modules": [],
+    "failed_module": "P196.FoldedDFAMonitor.Actual196TablePredecessorClauses",
+    "unattempted_modules": [
+      "P196.FoldedDFAMonitor.Actual196TablePredecessorEncoding"
+    ],
+    "whole_chain_accepted": false,
+    "original_consumed": true,
+    "original_refetch_authorized": false,
+    "cache_unchanged": true
+  }
+}

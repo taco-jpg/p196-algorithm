@@ -1,0 +1,77 @@
+{
+  "schema": "P196.CatalogFirstOccurrence.Source01.v1",
+  "status": "UNCOMPILED_SOURCE_DEPENDENT_ON_UNCOMPILED_ROOT_ORDER",
+  "module": "P196.FoldedDFAMonitor.Actual196CatalogFirstOccurrence",
+  "source": {
+    "bytes": 9846,
+    "sha256": "0e6733ae3a3d0444ccbbd5ffaa4c3e83a4b0961c7e75b475ae154b08ea3a6a54",
+    "git_blob": "6ff480c77183176529f39b521bb6a18f18ff25a7"
+  },
+  "source_body": "import P196.FoldedDFAMonitor.Actual196RootFirstOccurrence\nimport P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry\n\nnamespace Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses\n\nopen Actual196StateRenaming.RootFirstOccurrence\n\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\nuniverse u v\nvariable {N nodes words : Nat} {S : Type u} {Z : Type v}\n\n/-- These clauses use only existing root transition atoms. Destinations above\na+1 are already forbidden by the accepted root bound. -/\ndef RootPredecessorClauses (D : NativeTables N S Z) (root : Fin N) : Prop :=\n  ∀ a : Fin 19, ∀ p : Fin N, 2 ≤ p.val → p.val ≤ a.val + 1 →\n    D.d root a p = false ∨\n      ∃ b : Fin 19, ∃ q : Fin N,\n        b.val < a.val ∧ q.val + 1 = p.val ∧ D.d root b q = true\n\ntheorem first_occurrence_implies_clauses\n    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)\n    (hOrder : RootFirstOccurrence D root) :\n    RootPredecessorClauses D root := by\n  intro a p hlow _\n  cases hp : D.d root a p with\n  | false => exact Or.inl rfl\n  | true =>\n      exact Or.inr (root_predecessor_seen D root hroot hOrder a p hp hlow)\n\n/-- Under the retained root bound, the predecessor implications enforce every\nlower root label's earlier occurrence, not merely its immediate predecessor. -/\ntheorem predecessor_clauses_iff_first_occurrence\n    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)\n    (hBound : RootBounded D root) :\n    RootPredecessorClauses D root ↔ RootFirstOccurrence D root := by\n  constructor\n  · intro hPred\n    have H : ∀ n : Nat, ∀ p : Fin N, p.val = n →\n        ∀ a : Fin 19, D.d root a p = true →\n          ∀ q : Fin N, q.val < p.val →\n            q = root ∨ ∃ b : Fin 19, b.val < a.val ∧ D.d root b q = true := by\n      intro n\n      induction n using Nat.strong_induction_on with\n      | h n ih =>\n          intro p hpval a hp q hq\n          by_cases hqzero : q.val = 0\n          · left\n            apply Fin.ext\n            omega\n          · have hlarge : 2 ≤ p.val := by omega\n            rcases hPred a p hlarge (hBound a p hp) with hf | ⟨b, r, hba, hrp, hbr⟩\n            · rw [hp] at hf\n              cases hf\n            · by_cases hqr : q = r\n              · subst q\n                exact Or.inr ⟨b, hba, hbr⟩\n              · have hneq : q.val ≠ r.val := by\n                  intro he\n                  exact hqr (Fin.ext he)\n                have hqrlt : q.val < r.val := by omega\n                have hrn : r.val < n := by omega\n                rcases ih r.val hrn r rfl b hbr q hqrlt with hrootq | ⟨c, hcb, hcq⟩\n                · exact Or.inl hrootq\n                · exact Or.inr ⟨c, by omega, hcq⟩\n    intro a p hp q hq\n    exact H p.val p rfl a hp q hq\n  · intro hOrder\n    exact first_occurrence_implies_clauses D root hroot hOrder\n\n/-- Enumeration used by the new root-only implication helper. -/\ndef rootPredecessorClauseIndices : List (Nat × Nat) :=\n  (List.range 19).flatMap fun a => (List.range a).map fun i => (a, i + 2)\n\ntheorem rootPredecessorClauseIndices_count :\n    rootPredecessorClauseIndices.length = 171 := by\n  decide\n\ntheorem rootPredecessorClauseIndices_mem (a p : Nat) :\n    (a, p) ∈ rootPredecessorClauseIndices ↔\n      a < 19 ∧ 2 ≤ p ∧ p ≤ a + 1 := by\n  constructor\n  · intro h\n    obtain ⟨b, hb, hbp⟩ := List.mem_flatMap.mp h\n    obtain ⟨i, hi, he⟩ := List.mem_map.mp hbp\n    have hbv : b < 19 := List.mem_range.mp hb\n    have hiv : i < b := List.mem_range.mp hi\n    have hba : b = a := congrArg Prod.fst he\n    have hip : i + 2 = p := congrArg Prod.snd he\n    subst b\n    omega\n  · rintro ⟨ha, hlo, hhi⟩\n    apply List.mem_flatMap.mpr\n    refine ⟨a, List.mem_range.mpr ha, ?_⟩\n    apply List.mem_map.mpr\n    refine ⟨p - 2, List.mem_range.mpr (by omega), ?_⟩\n    apply Prod.ext\n    · rfl\n    · change p - 2 + 2 = p\n      omega\n\ntheorem exists_catalog_first_occurrence\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) :\n    ∃ r : Renaming root,\n      NativeRows (rename D r) root initial step finishOne finishTwo ∧\n      CatalogRows (rename D r) (renameCatalog C r) root rootNode\n        edge nodeOf endOf negative implication seed ∧\n      RootFirstOccurrence (rename D r) root ∧\n      RootBounded (rename D r) root ∧\n      RootPredecessorClauses (rename D r) root ∧\n      (∀ w z, Accepts (rename D r) root w z ↔ Accepts D root w z) ∧\n      (∀ w, (renameCatalog C r).flag w = C.flag w) := by\n  obtain ⟨r, hE, hOrder, hBound, hLang⟩ :=\n    exists_native_first_occurrence D root hroot initial step finishOne finishTwo hD\n  refine ⟨r, hE, catalogRows_rename D C root rootNode edge nodeOf endOf\n    negative implication seed r hC, hOrder, hBound,\n    first_occurrence_implies_clauses (rename D r) root hroot hOrder, hLang, ?_⟩\n  intro w\n  rfl\n\ntheorem catalog_predecessor_equivalence\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words) :\n    (∃ D : NativeTables N S Z, ∃ C : CatalogAux N nodes words,\n      NativeRows D root initial step finishOne finishTwo ∧\n      CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) ↔\n    (∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      RootBounded E root ∧ RootPredecessorClauses E root) := by\n  constructor\n  · rintro ⟨D, C, hD, hC⟩\n    obtain ⟨r, hE, hA, _, hBound, hPred, _, _⟩ :=\n      exists_catalog_first_occurrence D C root hroot initial step finishOne finishTwo\n        rootNode edge nodeOf endOf negative implication seed hD hC\n    exact ⟨rename D r, renameCatalog C r, hE, hA, hBound, hPred⟩\n  · rintro ⟨E, A, hE, hA, _, _⟩\n    exact ⟨E, A, hE, hA⟩\n\ntheorem catalog_closed_safe_seed_predecessor\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (valid bad : List (Fin 19) → Z → Prop)\n    (next : List (Fin 19) → Z → List (Fin 19) → Z → Prop)\n    (seedWord : List (Fin 19)) (seedEnd : Z)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed)\n    (hClosed : LanguageClosed D root valid next)\n    (hSafe : LanguageSafe D root valid bad)\n    (hSeed : Accepts D root seedWord seedEnd) :\n    ∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      LanguageClosed E root valid next ∧ LanguageSafe E root valid bad ∧\n      Accepts E root seedWord seedEnd ∧\n      (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧\n      (∀ w, A.flag w = C.flag w) ∧\n      RootBounded E root ∧ RootPredecessorClauses E root := by\n  obtain ⟨r, hE, hA, _, hBound, hPred, hLang, hFlags⟩ :=\n    exists_catalog_first_occurrence D C root hroot initial step finishOne finishTwo\n      rootNode edge nodeOf endOf negative implication seed hD hC\n  refine ⟨rename D r, renameCatalog C r, hE, hA, ?_, ?_,\n    (hLang seedWord seedEnd).mpr hSeed, hLang, hFlags, hBound, hPred⟩\n  · exact (languageClosed_congr D (rename D r) root valid next hLang).mpr hClosed\n  · exact (languageSafe_congr D (rename D r) root valid bad hLang).mpr hSafe\n\nend Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses\n\n#print axioms Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.first_occurrence_implies_clauses\n#print axioms Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.predecessor_clauses_iff_first_occurrence\n#print axioms Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.rootPredecessorClauseIndices_count\n#print axioms Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.rootPredecessorClauseIndices_mem\n#print axioms Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.exists_catalog_first_occurrence\n#print axioms Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.catalog_predecessor_equivalence\n#print axioms Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.catalog_closed_safe_seed_predecessor\n#eval IO.println \"D64B_ACTUAL196_CATALOG_FIRST_OCCURRENCE01_COMPLETE\"\n",
+  "imports": [
+    "P196.FoldedDFAMonitor.Actual196RootFirstOccurrence",
+    "P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry"
+  ],
+  "fresh_parent": {
+    "bytes": 11745,
+    "sha256": "7098a6cb342241c3ee397c2f2beb0fb7f9a3ee3b840964855c886a32c6af479d",
+    "git_blob": "31f278e6834f39cef05a41743b66a3f4c594ac90"
+  },
+  "fresh_parent_packet": {
+    "bytes": 14313,
+    "sha256": "dafb2463f32bad6b260243e63026da2945228ab02c73343b1ddf22ba0611112b",
+    "git_blob": "10bd9f269addd3b13a2bc9186c93324d544e1b1a"
+  },
+  "accepted_catalog_parent": {
+    "bytes": 13526,
+    "sha256": "9982a6415a316a3b7c4ba7a16aa5be8faff4d22a861f90585f218800fe3d4fc6",
+    "git_blob": "e124dfab8f1d78f512bf9a66587eaddf6404231f"
+  },
+  "accepted_std_parent": {
+    "bytes": 20664,
+    "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+    "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+  },
+  "accepted_cache": {
+    "bytes": 5831,
+    "sha256": "e09b10867d59bf800498c310e48aa03d494bfb9149f08828c9ff4b9942b79934",
+    "git_blob": "5f56c2ac4d25a659b43bbfb0f119e269b1a18dcd"
+  },
+  "root_order_owner": "root",
+  "root_order_reviewer": "carry_invariant",
+  "audits": [
+    "Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.first_occurrence_implies_clauses",
+    "Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.predecessor_clauses_iff_first_occurrence",
+    "Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.rootPredecessorClauseIndices_count",
+    "Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.rootPredecessorClauseIndices_mem",
+    "Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.exists_catalog_first_occurrence",
+    "Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.catalog_predecessor_equivalence",
+    "Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.catalog_closed_safe_seed_predecessor"
+  ],
+  "markers": [
+    "D64B_ACTUAL196_CATALOG_FIRST_OCCURRENCE01_COMPLETE"
+  ],
+  "novelty": "Lifts the newly drafted stronger root first-occurrence ordering through all Catalog flags/paths, Closed/Safe and a fixed full seed. Enumerates exactly171 predecessor implications with zero additional variables; combines them with the accepted root bound. Gives existential equivalence, not equivalence for an unchanged labeled table.",
+  "kernel_accepted": false,
+  "compiler_invocations": 0,
+  "solver_calls": 0,
+  "mathematical_evaluations": 0,
+  "accepted_dependency_recompiles": 0,
+  "P196_status": "unresolved",
+  "prior_source": {
+    "bytes": 8025,
+    "sha256": "e792246944c582deaff0da3087e8649eb7b80b216aab49648f78e49294b1cd9e",
+    "git_blob": "04debfc3e2f112bc8d234a170367dab1185f71b1"
+  },
+  "prior_packet": {
+    "bytes": 10991,
+    "sha256": "950eff73de2dd1f2960336ca52b4b121ab4b327d2ed703acc21ee73ac352ed30",
+    "git_blob": "b9eef8740c3fff3f6da4d913752710bd6a9a0fcb"
+  },
+  "source_addition": {
+    "bytes": 2820,
+    "sha256": "e423715d170ecc9d457e4ed58b856ccc6a791016d5d1c200993de3c78b00f554",
+    "git_blob": "641716a17bb272bfef43742e08fff366bb9b1969"
+  },
+  "additional_statement": "Under RootBounded, RootPredecessorClauses iff RootFirstOccurrence; proof uses strong induction on destination label and does not assume all states reachable."
+}

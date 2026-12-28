@@ -1,0 +1,306 @@
+import P196.FoldedDFAMonitor.Actual196StateRenaming
+
+namespace Actual196StateRenaming.RootFirstOccurrence
+
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+
+universe u v
+variable {N : Nat} {S : Type u} {Z : Type v}
+
+def identityRenaming (root : Fin N) : Renaming root where
+  forward := id
+  backward := id
+  backward_forward _ := rfl
+  forward_backward _ := rfl
+  forward_root := rfl
+
+def composeRenaming {root : Fin N} (r s : Renaming root) : Renaming root where
+  forward q := s.forward (r.forward q)
+  backward q := r.backward (s.backward q)
+  backward_forward q := by rw [s.backward_forward, r.backward_forward]
+  forward_backward q := by rw [r.forward_backward, s.forward_backward]
+  forward_root := by rw [r.forward_root, s.forward_root]
+
+def SeenBefore (root : Fin N) (v : Fin 19 → Fin N) (m : Nat) (q : Fin N) : Prop :=
+  q = root ∨ ∃ a : Fin 19, a.val < m ∧ v a = q
+
+def DensePrefix (root : Fin N) (v : Fin 19 → Fin N) (m k : Nat) : Prop :=
+  ∀ q : Fin N, q.val < k ↔ SeenBefore root v m q
+
+def OrderedPrefix (root : Fin N) (v : Fin 19 → Fin N) (m : Nat) : Prop :=
+  ∀ a : Fin 19, a.val < m →
+    ∀ q : Fin N, q.val < (v a).val → SeenBefore root v a.val q
+
+def BoundedPrefix (v : Fin 19 → Fin N) (m : Nat) : Prop :=
+  ∀ a : Fin 19, a.val < m → (v a).val ≤ a.val + 1
+
+/-- Process root destinations in letter order. Seen destinations occupy a dense
+prefix containing root zero. A new destination swaps with the next free label,
+so every earlier destination is fixed. No reachability condition is required. -/
+theorem normalize_vector_prefix
+    (root : Fin N) (hroot : root.val = 0) (v : Fin 19 → Fin N) :
+    ∀ m : Nat, m ≤ 19 → ∃ r : Renaming root, ∃ k : Nat,
+      1 ≤ k ∧ k ≤ N ∧ k ≤ m + 1 ∧
+      DensePrefix root (fun a => r.forward (v a)) m k ∧
+      OrderedPrefix root (fun a => r.forward (v a)) m ∧
+      BoundedPrefix (fun a => r.forward (v a)) m := by
+  intro m
+  induction m with
+  | zero =>
+      intro _
+      have hN : 1 ≤ N := by
+        have hr := root.isLt
+        omega
+      refine ⟨identityRenaming root, 1, by omega, hN, by omega, ?_, ?_, ?_⟩
+      · change DensePrefix root v 0 1
+        intro q
+        constructor
+        · intro hq
+          left
+          apply Fin.ext
+          omega
+        · rintro (hq | ⟨a, ha, _⟩)
+          · have hv := congrArg Fin.val hq
+            omega
+          · omega
+      · intro a ha q hq
+        omega
+      · intro a ha
+        omega
+  | succ m ih =>
+      intro hm
+      obtain ⟨r, k, hkpos, hkN, hkstage, hDense, hOrd, hBound⟩ := ih (by omega)
+      let a : Fin 19 := ⟨m, by omega⟩
+      let p : Fin N := r.forward (v a)
+      have haval : a.val = m := rfl
+      by_cases hp : p.val < k
+      · refine ⟨r, k, hkpos, hkN, by omega, ?_, ?_, ?_⟩
+        · intro q
+          constructor
+          · intro hq
+            rcases (hDense q).mp hq with hqr | ⟨b, hb, hbq⟩
+            · exact Or.inl hqr
+            · exact Or.inr ⟨b, by omega, hbq⟩
+          · rintro (hqr | ⟨b, hb, hbq⟩)
+            · exact (hDense q).mpr (Or.inl hqr)
+            · by_cases hbOld : b.val < m
+              · exact (hDense q).mpr (Or.inr ⟨b, hbOld, hbq⟩)
+              · have hba : b = a := by
+                  apply Fin.ext
+                  change b.val = m
+                  omega
+                subst b
+                change p = q at hbq
+                have hv := congrArg Fin.val hbq
+                omega
+        · intro b hb q hq
+          by_cases hbOld : b.val < m
+          · exact hOrd b hbOld q hq
+          · have hba : b = a := by
+              apply Fin.ext
+              change b.val = m
+              omega
+            subst b
+            change q.val < p.val at hq
+            change SeenBefore root (fun c => r.forward (v c)) m q
+            exact (hDense q).mp (by omega)
+        · intro b hb
+          by_cases hbOld : b.val < m
+          · exact hBound b hbOld
+          · have hba : b = a := by
+              apply Fin.ext
+              change b.val = m
+              omega
+            subst b
+            change p.val ≤ m + 1
+            omega
+      · have hpk : k ≤ p.val := by omega
+        have hklt : k < N := by
+          have hpN := p.isLt
+          omega
+        let t : Fin N := ⟨k, hklt⟩
+        have htval : t.val = k := rfl
+        have hp0 : p ≠ root := by
+          intro he
+          have hv := congrArg Fin.val he
+          omega
+        have ht0 : t ≠ root := by
+          intro he
+          have hv := congrArg Fin.val he
+          omega
+        let s : Renaming root := swapRenaming root p t hp0 ht0
+        let r' : Renaming root := composeRenaming r s
+        have hFix : ∀ b : Fin 19, b.val < m →
+            r'.forward (v b) = r.forward (v b) := by
+          intro b hb
+          have hlow : (r.forward (v b)).val < k :=
+            (hDense (r.forward (v b))).mpr (Or.inr ⟨b, hb, rfl⟩)
+          have hnep : r.forward (v b) ≠ p := by
+            intro he
+            have hv := congrArg Fin.val he
+            omega
+          have hnet : r.forward (v b) ≠ t := by
+            intro he
+            have hv := congrArg Fin.val he
+            omega
+          change swapState p t (r.forward (v b)) = r.forward (v b)
+          exact swapState_fixed p t (r.forward (v b)) hnep hnet
+        have hNew : r'.forward (v a) = t := by
+          change swapState p t p = t
+          exact swapState_left p t
+        refine ⟨r', k + 1, by omega, by omega, by omega, ?_, ?_, ?_⟩
+        · intro q
+          constructor
+          · intro hq
+            by_cases hqOld : q.val < k
+            · rcases (hDense q).mp hqOld with hqr | ⟨b, hb, hbq⟩
+              · exact Or.inl hqr
+              · exact Or.inr ⟨b, by omega, (hFix b hb).trans hbq⟩
+            · have htq : t = q := by
+                apply Fin.ext
+                change k = q.val
+                omega
+              exact Or.inr ⟨a, by omega, hNew.trans htq⟩
+          · rintro (hqr | ⟨b, hb, hbq⟩)
+            · have hv := congrArg Fin.val hqr
+              omega
+            · by_cases hbOld : b.val < m
+              · have hlow : (r.forward (v b)).val < k :=
+                  (hDense (r.forward (v b))).mpr (Or.inr ⟨b, hbOld, rfl⟩)
+                have he : r.forward (v b) = q := (hFix b hbOld).symm.trans hbq
+                have hv := congrArg Fin.val he
+                omega
+              · have hba : b = a := by
+                  apply Fin.ext
+                  change b.val = m
+                  omega
+                subst b
+                have htq : t = q := hNew.symm.trans hbq
+                have hv := congrArg Fin.val htq
+                omega
+        · intro b hb q hq
+          by_cases hbOld : b.val < m
+          · have hqOld : q.val < (r.forward (v b)).val := by
+              simpa only [hFix b hbOld] using hq
+            rcases hOrd b hbOld q hqOld with hqr | ⟨c, hc, hcq⟩
+            · exact Or.inl hqr
+            · exact Or.inr ⟨c, hc, (hFix c (by omega)).trans hcq⟩
+          · have hba : b = a := by
+              apply Fin.ext
+              change b.val = m
+              omega
+            subst b
+            change q.val < (r'.forward (v a)).val at hq
+            rw [hNew] at hq
+            change q.val < k at hq
+            change SeenBefore root (fun c => r'.forward (v c)) m q
+            rcases (hDense q).mp hq with hqr | ⟨c, hc, hcq⟩
+            · exact Or.inl hqr
+            · exact Or.inr ⟨c, hc, (hFix c hc).trans hcq⟩
+        · intro b hb
+          change (r'.forward (v b)).val ≤ b.val + 1
+          by_cases hbOld : b.val < m
+          · rw [hFix b hbOld]
+            exact hBound b hbOld
+          · have hba : b = a := by
+              apply Fin.ext
+              change b.val = m
+              omega
+            subst b
+            rw [hNew]
+            change k ≤ m + 1
+            exact hkstage
+
+def FirstOccurrenceOrdered (root : Fin N) (v : Fin 19 → Fin N) : Prop :=
+  ∀ a : Fin 19, ∀ q : Fin N,
+    q.val < (v a).val → SeenBefore root v a.val q
+
+theorem exists_first_occurrence_renaming
+    (root : Fin N) (hroot : root.val = 0) (v : Fin 19 → Fin N) :
+    ∃ r : Renaming root,
+      FirstOccurrenceOrdered root (fun a => r.forward (v a)) ∧
+      (∀ a : Fin 19, (r.forward (v a)).val ≤ a.val + 1) := by
+  obtain ⟨r, k, _, _, _, _, hOrd, hBound⟩ :=
+    normalize_vector_prefix root hroot v 19 (by omega)
+  refine ⟨r, ?_, ?_⟩
+  · intro a q hq
+    exact hOrd a a.isLt q hq
+  · intro a
+    exact hBound a a.isLt
+
+def RootFirstOccurrence (D : NativeTables N S Z) (root : Fin N) : Prop :=
+  ∀ a : Fin 19, ∀ p : Fin N, D.d root a p = true →
+    ∀ q : Fin N, q.val < p.val →
+      q = root ∨ ∃ b : Fin 19, b.val < a.val ∧ D.d root b q = true
+
+theorem exists_native_first_occurrence
+    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)
+    (initial : S)
+    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)
+    (finishOne : S → Z → Z → Bool → Prop)
+    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)
+    (hD : NativeRows D root initial step finishOne finishTwo) :
+    ∃ r : Renaming root,
+      NativeRows (rename D r) root initial step finishOne finishTwo ∧
+      RootFirstOccurrence (rename D r) root ∧
+      RootBounded (rename D r) root ∧
+      (∀ w z, Accepts (rename D r) root w z ↔ Accepts D root w z) := by
+  classical
+  let v : Fin 19 → Fin N := fun a => Classical.choose (hD.oneHot root a)
+  have hv : ∀ a, D.d root a (v a) = true := by
+    intro a
+    exact (Classical.choose_spec (hD.oneHot root a)).1
+  have hu : ∀ a p, D.d root a p = true → p = v a := by
+    intro a p hp
+    exact (Classical.choose_spec (hD.oneHot root a)).2 p hp
+  obtain ⟨r, hOrder, hBound⟩ := exists_first_occurrence_renaming root hroot v
+  have hDest : ∀ a p, (rename D r).d root a p = true →
+      p = r.forward (v a) := by
+    intro a p hp
+    have hback : D.d root a (r.backward p) = true := by
+      simpa only [rename, r.backward_root] using hp
+    calc
+      p = r.forward (r.backward p) := (r.forward_backward p).symm
+      _ = r.forward (v a) := congrArg r.forward (hu a (r.backward p) hback)
+  refine ⟨r, nativeRows_rename D root initial step finishOne finishTwo r hD,
+    ?_, ?_, ?_⟩
+  · intro a p hp q hq
+    have hpv := hDest a p hp
+    have hqv : q.val < (r.forward (v a)).val := by
+      simpa only [hpv] using hq
+    rcases hOrder a q hqv with hqr | ⟨b, hb, hbq⟩
+    · exact Or.inl hqr
+    · refine Or.inr ⟨b, hb, ?_⟩
+      rw [← hbq]
+      simpa only [rename, r.backward_root, r.backward_forward] using hv b
+  · intro a p hp
+    rw [hDest a p hp]
+    exact hBound a
+  · intro w z
+    exact accepts_rename_iff D r w z
+
+theorem root_predecessor_seen
+    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)
+    (hOrder : RootFirstOccurrence D root)
+    (a : Fin 19) (p : Fin N) (hp : D.d root a p = true)
+    (hlarge : 2 ≤ p.val) :
+    ∃ b : Fin 19, ∃ q : Fin N,
+      b.val < a.val ∧ q.val + 1 = p.val ∧ D.d root b q = true := by
+  let q : Fin N := ⟨p.val - 1, by
+    have hpN := p.isLt
+    omega⟩
+  have hqval : q.val = p.val - 1 := rfl
+  have hqp : q.val < p.val := by omega
+  rcases hOrder a p hp q hqp with hqr | ⟨b, hb, hbq⟩
+  · have hv := congrArg Fin.val hqr
+    omega
+  · exact ⟨b, q, hb, by omega, hbq⟩
+
+#print axioms Actual196StateRenaming.RootFirstOccurrence.normalize_vector_prefix
+#print axioms Actual196StateRenaming.RootFirstOccurrence.exists_first_occurrence_renaming
+#print axioms Actual196StateRenaming.RootFirstOccurrence.exists_native_first_occurrence
+#print axioms Actual196StateRenaming.RootFirstOccurrence.root_predecessor_seen
+#eval IO.println "D64B_ACTUAL196_ROOT_FIRST_OCCURRENCE01_COMPLETE"
+
+end Actual196StateRenaming.RootFirstOccurrence
