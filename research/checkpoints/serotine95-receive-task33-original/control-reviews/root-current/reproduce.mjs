@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const {run}=require('./check_current.cjs');
+const {H}=require('./hash_runtime.cjs');
+const read=n=>fs.readFileSync(new URL(n,import.meta.url),'utf8');
+const input=JSON.parse(read('./INPUTS.json'));
+input.saved_result_text=read('./SAVED_RESULT.json');
+input.saved_authority_text=read('./SAVED_AUTHORITY.json');
+input.provider_union_text=read('./PROVIDER_UNION.json');
+const got=run(input,H),expected=JSON.parse(read('./CHECK_RESULTS.json'));
+if(JSON.stringify(got)!==JSON.stringify(expected))throw new Error('Current Root control reproduction mismatch');
+const report=JSON.parse(read('./CONTROL_REVIEW.json'));
+const contract=JSON.parse(input.files['binding/CONTROL_REVIEW_CONTRACT_BOUND.json']);
+for(const key of contract.required_report_fields)if(!(key in report))throw new Error('Missing report field '+key);
+if(report.status!=='PASS'||report.checks_failed!==got.failed||report.checks_passed!==got.total||report.source_commit!==contract.reviewed_source_commit||report.reviewer===contract.author)throw new Error('Report contract mismatch');
+console.log(JSON.stringify(got,null,2));
+if(got.failed)process.exitCode=1;
