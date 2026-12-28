@@ -1,0 +1,16 @@
+(function verifyPhysical(input,G){
+ const checks=[],ck=(label,pass)=>checks.push({label,pass:!!pass});
+ const specs={
+ current:{commit:"72c94293a8c8532d56bf57b21824a1bdc7aa58be",tree:"1b5d787b83c54e22f096e4f0121897e69693a467",paths:{"research/ci/e8_phase_nine_seventh_carry625_source03_first_collector01_v1/publish_original_artifacts.py":"publisher",".github/workflows/research-e8-phase-nine-seventh-carry625-source03-first-collector01.yml":"workflow"}},
+ baseline:{commit:"71ed4ce33616a6ee64939e2834439422da06eb31",tree:"2716d9fd24528f9ffca608f52f78d1c0c5e2789a",paths:{"research/ci/e8_upper_tail_ten_sixth625_source01_first_collector01_v1/publish_original_artifacts.py":"old_publisher",".github/workflows/research-e8-upper-tail-ten-sixth625-source01-first-collector01.yml":"old_workflow"}},
+ producer:{commit:"cd5ca757368273cf2b8fe2ce8f07ef975b6a4306",tree:"1d90238f26911ef74abc9ffc1f876ea3981b6e79",paths:{".github/workflows/research-e8-phase-nine-seventh-carry625-source-prepare03.yml":"producer_workflow"}}
+ };
+ for(const[key,spec]of Object.entries(specs)){
+  const x=input.groups[key],c=input.commits[spec.commit];ck(key+"/commit",c.sha===spec.commit&&c.tree.sha===spec.tree);ck(key+"/complete selected root",x.root===spec.tree);ck(key+"/no missing paths",x.missing.length===0);ck(key+"/exact leaf set",JSON.stringify(Object.keys(x.leaves).sort())===JSON.stringify(Object.keys(spec.paths).sort()));
+  for(const[sha,n]of Object.entries(x.nodes)){ck(key+"/complete node/"+sha,n.sha===sha&&n.truncated===false);ck(key+"/canonical node/"+sha,G.treeHash(n.tree)===sha);}
+  for(const[path,role]of Object.entries(spec.paths)){
+   let sha=x.root;const names=path.split("/");for(let i=0;i<names.length;i++){const node=x.nodes[sha],entry=node?.tree.find(e=>e.path===names[i]);ck(key+"/path component/"+names.slice(0,i+1).join("/"),!!entry);if(!entry)break;if(i<names.length-1){ck(key+"/tree component/"+names.slice(0,i+1).join("/"),entry.type==="tree"&&entry.mode==="040000");sha=entry.sha;}else{const pin=input.roles[role];ck(key+"/exact physical pin/"+path,entry.type==="blob"&&entry.mode==="100644"&&entry.sha===pin.git_blob&&entry.size===pin.bytes);}}
+  }
+ }
+ return{schema:"p196.e8.seventh03-collector-peer-physical-checks.v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",checks,summary:{passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,total:checks.length},opaque_body_reads:0,original_requests:0,ref_actions:0,runtime_actions:0};
+})

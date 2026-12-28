@@ -1,0 +1,22 @@
+async function reproduceFifthAppend02Independent(config,readExact,G,extract){
+ const cache=new Map(),pinsEqual=(a,b)=>a.git_blob===b.git_blob&&a.sha256===b.sha256&&a.bytes===b.bytes;
+ async function txt(pin){if(cache.has(pin.git_blob))return cache.get(pin.git_blob);const s=await readExact(pin);if(typeof s!=="string"||!pinsEqual(G.textPin(s),pin))throw Error("ordinary full identity "+pin.git_blob);cache.set(pin.git_blob,s);return s;}
+ async function json(pin){return JSON.parse(await txt(pin));}
+ async function verifier(pin){return eval("("+await txt(pin)+")");}
+ function checkOutput(value,pin){const actual=G.textPin(JSON.stringify(value,null,2)+"\n");if(!pinsEqual(actual,pin))throw Error("reproduced checks mismatch "+pin.git_blob);return actual;}
+ const ci=await json(config.controls.inputs),ct={};
+ for(const[k,p]of Object.entries(ci.inputs))ct[k]=await txt(p);
+ const core=(await verifier(config.controls.verifier))({texts:ct,pins:ci.inputs},G,extract);
+ const corePin=checkOutput(core,config.controls.checks);
+ const canonicalInput=await json(config.canonical.inputs),cv=await verifier(config.canonical.verifier);
+ const canonical=cv(canonicalInput.plan,canonicalInput.candidate_commit,{commit:canonicalInput.parent_commit.sha,tree:canonicalInput.parent_commit.tree.sha},canonicalInput.complete_canonical_nodes,{},canonicalInput.runtime,G.treeHash);
+ const canonicalPin=checkOutput(canonical,config.canonical.checks);
+ const mi=await json(config.custody.inputs),mt={};for(const[k,p]of Object.entries(mi.inputs))mt[k]=await txt(p);
+ const manifest=JSON.parse(mt.author_manifest),fullBodies={};for(const x of manifest.files)fullBodies[x.pin.git_blob]=await txt(x.pin);
+ const custody=(await verifier(config.custody.verifier))({texts:mt,pins:mi.inputs,fullBodies,subject_files:canonicalInput.plan.files},G);
+ const custodyPin=checkOutput(custody,config.custody.checks);
+ const di=await json(config.author_detached.inputs),trees={...canonicalInput.complete_canonical_nodes,...di.fresh_nodes};
+ const detached=cv(di.plan,di.candidate,di.parent,trees,{},di.runtime,G.treeHash);
+ const detachedPin=checkOutput(detached,config.author_detached.checks);
+ return{status:"EXACT_REPRODUCTION_PASS",independent_checks:core.passed+canonical.passed+custody.passed+detached.passed,failed:core.failed+canonical.failed+custody.failed+detached.failed,checks:{controls:corePin,canonical:canonicalPin,custody:custodyPin,author_detached:detachedPin},author_static_reproduction_is_separate:config.author_reproduction,controller_invocations:0,original_requests:0,opaque_reads:0,compiler_calls:0,ref_writes:0};
+}

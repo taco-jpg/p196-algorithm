@@ -1,0 +1,105 @@
+function verifyFifthAppend02RuntimeCore(I,G,extract){
+ const C=[],check=(name,ok,detail={})=>C.push({check:name,result:ok?"PASS":"FAIL",detail});
+ const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+ const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+ const T=I.texts,J=k=>JSON.parse(T[k]),P=k=>G.textPin(T[k]),inv=J("current_inverse"),api=J("current_API"),rt=J("expected_runtime"),con=J("current_contract"),adopt=J("source_root_adoption"),peer=J("source_peer_handoff"),basepacket=J("baseline_packet");
+ function parseLiteral(s){let out="",q=null,esc=false;for(let i=0;i<s.length;){const c=s[i];if(q){out+=c;i++;if(esc)esc=false;else if(c==="\\")esc=true;else if(c===q)q=null;continue;}if(c==='"'){q=c;out+=c;i++;continue;}const m=/^(True|False|None)\b/.exec(s.slice(i));if(m){out+=({True:"true",False:"false",None:"null"})[m[1]];i+=m[1].length;}else{out+=c;i++;}}return JSON.parse(out);}
+ function globals(s){const out={};for(const l of s.split("\n")){const m=/^([A-Z][A-Z0-9_]*) = (.+)$/.exec(l);if(m)try{out[m[1]]=parseLiteral(m[2]);}catch{}}return out;}
+ function diff(a,b,p=[]){if(eq(a,b))return[];if(a&&b&&typeof a==="object"&&typeof b==="object"&&Array.isArray(a)===Array.isArray(b)){const ks=[...new Set([...Object.keys(a),...Object.keys(b)])].sort();return ks.flatMap(k=>diff(a[k],b[k],p.concat(Array.isArray(a)?+k:k)));}return[{path:p,before:a,after:b}];}
+ function splice(s,ss,before){const list=[...ss].sort((a,b)=>(before?a.before_start_utf16:a.after_start_utf16)-(before?b.before_start_utf16:b.after_start_utf16));let at=0,out="";for(const x of list){const st=before?x.before_start_utf16:x.after_start_utf16,en=before?x.before_end_utf16:x.after_end_utf16,was=before?x.before:x.after,nxt=before?x.after:x.before;if(st<at||s.slice(st,en)!==was)throw Error("span identity/order");out+=s.slice(at,st)+nxt;at=en;}return out+s.slice(at);}
+ for(const [k,p]of Object.entries(I.pins))check("full_input_identity:"+k,eq(P(k),p),{pin:p});
+ check("closed_source_peer",peer.counts.independent_pass===5172&&peer.counts.independent_fail===0&&peer.current_wrapper===null&&peer.actual626_map===null,{report:peer.report,counts:peer.counts});
+ check("root_source_adoption",adopt.status==="ADOPTED_EXACT_SOURCE_SIDE_GENUINE_NO_RUNTIME_AUTHORITY"&&eq(adopt.peer_handoff,P("source_peer_handoff"))&&adopt.root_binding_checks===25,{});
+ for(const[k,p]of Object.entries(adopt.selected))check("selected_source_body:"+k,eq(p,P("selected_"+k)),{pin:p});
+ check("source_obligations_exact",eq(con.obligations.map(({key,requirement})=>({key,requirement})),adopt.runtime_obligations)&&con.obligations.length===11,{count:con.obligations.length});
+ check("executed_baseline_exact",inv.baseline_execution.head==="be36435b9ee1e079a1a4878f1cb06212cf525e03"&&inv.baseline_execution.run===52269189612&&inv.baseline_execution.job===161641639322&&inv.baseline_execution.attempt===1,{execution:inv.baseline_execution});
+ for(const [kind,bkey]of [["wrapper","wrapper"],["outer","outer_plan"],["workflow","workflow"]]){
+  check("baseline_packet_pin:"+kind,eq(basepacket.selected[bkey],P("baseline_"+kind)),{});
+  check("inverse_before_pin:"+kind,eq(inv[kind].before,P("baseline_"+kind)),{});
+  check("inverse_after_pin:"+kind,eq(inv[kind].after,P("current_"+kind)),{});
+  check("API_current_pin:"+kind,eq(api.current[kind],P("current_"+kind)),{});
+  check("contract_current_pin:"+kind,eq(con.current[kind],P("current_"+kind)),{});
+ }
+ for(const kind of ["wrapper","workflow"]){
+  const b=T["baseline_"+kind],a=T["current_"+kind],sp=inv[kind].spans;
+  let f,r;try{f=splice(b,sp,true);r=splice(a,sp,false);}catch(e){f=r=null;}
+  check("complete_forward:"+kind,f===a,{regions:sp.length});
+  check("complete_reverse:"+kind,r===b,{regions:sp.length});
+  for(let i=0;i<sp.length;i++){const x=sp[i];check("exact_span:"+kind+":"+i,b.slice(x.before_start_utf16,x.before_end_utf16)===x.before&&a.slice(x.after_start_utf16,x.after_end_utf16)===x.after,{name:x.name,before:[x.before_start_utf16,x.before_end_utf16],after:[x.after_start_utf16,x.after_end_utf16]});
+   if(kind==="wrapper"){check("literal_before:"+x.name,eq(parseLiteral(x.before),x.before_value),{});check("literal_after:"+x.name,eq(parseLiteral(x.after),x.after_value),{});check("literal_leaf_delta:"+x.name,eq(diff(x.before_value,x.after_value),x.json_leaf_changes),{paths:x.json_leaf_changes.map(y=>y.path)});}
+  }
+ }
+ check("wrapper_exact_seven_global_regions",eq(inv.wrapper.spans.map(x=>x.name),["BRANCH","WORKFLOW","OUTPUT_TRANSPORT","HELPERS","APPEND_CONTROL","APPEND_PROFILE","PLAN_STATIC"]),{});
+ check("workflow_exact_six_groups_twelve_regions",inv.workflow.groups.length===6&&inv.workflow.spans.length===12,{});
+ const bo=J("baseline_outer"),co=J("current_outer");
+ check("outer_full_texts",inv.outer.before_text===T.baseline_outer&&inv.outer.after_text===T.current_outer,{});
+ check("outer_eight_leaf_delta",eq(diff(bo,co),inv.outer.json_leaf_changes)&&inv.outer.json_leaf_changes.length===8,{paths:diff(bo,co).map(x=>x.path)});
+ const bw=globals(T.baseline_wrapper),cw=globals(T.current_wrapper),expectedProfile=J("selected_profile");
+ check("embedded_full_profile_equals_selected",eq(cw.APPEND_PROFILE,expectedProfile),{pin:P("selected_profile")});
+ const profileDiff=diff(bw.APPEND_PROFILE,cw.APPEND_PROFILE);
+ check("embedded_exact_three_leaf_delta",eq(profileDiff,inv.embedded_profile_delta)&&profileDiff.length===3,{changes:profileDiff});
+ check("native_base_is_actual_d788",cw.APPEND_PROFILE.fifth.expected_complete_record.provenance.native_source_binding.base_commit==="d788998ed6ac44d7ec5c3549ab48990e47ec417d",{});
+ check("historical_source_plan_base_retained",J("original_native_source_plan").base_commit==="8a4befbde3cb808e83ac470d0ae6cdf4e139331d"&&eq(P("original_native_source_plan"),expectedProfile.fifth.source_plan),{});
+ check("quoted_options_exact_case",eq(cw.APPEND_PROFILE.fifth.expected_complete_record.provenance.original_source_binding.options,["set_option autoImplicit false","set_option Elab.async false","set_option maxHeartbeats 4000000","set_option maxRecDepth 1000"]),{});
+ const og={...co};delete og.runner;check("outer_equals_embedded_PLAN_STATIC",eq(cw.PLAN_STATIC,og),{});
+ check("runner_hash_current_wrapper",co.runner.sha256===P("current_wrapper").sha256&&co.runner.bytes===P("current_wrapper").bytes,{});
+ check("parent_and_result_intake_historical_c6b",cw.PARENT_INTAKE===P("runtime_historical_0").sha256&&cw.RESULT_INTAKE===P("runtime_historical_0").sha256,{});
+ check("current_original_validator_279f",cw.CURRENT_RESULT_INTAKE===P("runtime_validator").sha256&&co.result_intake.controller_sha256===cw.CURRENT_RESULT_INTAKE,{});
+ check("output_only_transport_selected",cw.OUTPUT_TRANSPORT===P("selected_output_packer").sha256&&cw.INPUT_TRANSPORT===P("runtime_transport").sha256,{});
+ check("both_historical_providers",cw.HELPERS.historical_parent_reuse_intake.sha256===P("runtime_historical_0").sha256&&cw.HELPERS.historical_result_intake.sha256===P("runtime_historical_1").sha256,{});
+ check("original_native624_parent625_result626",cw.PARENT.pairs===624&&cw.OUTPUT_PARENT.pairs===625&&cw.EXPECTED_RESULT.pairs===626&&cw.EXPECTED_RESULT.native_edge_above625===false,{});
+ check("one_admitted_target_two_endpoints",cw.TARGET_COUNTS.modules===1&&cw.TARGET_COUNTS.printed_endpoints===2&&cw.EXPECTED_RESULT.accepted_target_count===1&&cw.EXPECTED_RESULT.accepted_endpoint_count===2,{});
+ for(const k of ["PARENT","OUTPUT_PARENT","PARENT_ANCESTRY","OUTPUT_PARENT_ANCESTRY","SOURCE_BINDING","SOURCE","SOURCE_TREE","SOURCE_PLAN_PATH","SOURCE_PLAN_SHA","SOURCE_PLAN_BYTES","BASE","BASE_TREE","INPUT_TRANSPORT","PARENT_INTAKE","RESULT_INTAKE","CURRENT_RESULT_INTAKE","LIMITS","EXPECTED_RESULT","VALIDATION_RESULT","ARTIFACTS","RESULT_ARTIFACT","RESULT_CONTROL","RESULT_PLAN_CONTROL","APPROVALS","TARGET_COUNTS","ORIGINAL_INTAKE","ACTUAL_PARENT_PLAN"]){
+  check("unchanged_fixed_global:"+k,eq(bw[k],cw[k]),{});
+ }
+ const baselineDecl=extract(T.baseline_wrapper,G.textPin),currentDecl=extract(T.current_wrapper,G.textPin);
+ check("all_wrapper_declarations",baselineDecl.length===34&&currentDecl.length===34&&currentDecl.filter(x=>!x.indent).length===31,{top:31,nested:3});
+ for(let i=0;i<currentDecl.length;i++){const b=baselineDecl[i],a=currentDecl[i];check("unchanged_wrapper_header:"+a.qualified_name,a.header===b.header,{line:a.line});check("unchanged_wrapper_complete_body:"+a.qualified_name,a.body===b.body,{before:b.body_pin,after:a.body_pin});}
+ const roleText={wrapper:T.current_wrapper,adapter:T.selected_adapter,output_transport:T.selected_output_packer};
+ let nd=0;for(const b of api.bodies){
+  const body=roleText[b.role]||T["runtime_"+b.role];check("API_complete_source:"+b.role,body===b.complete_source&&eq(G.textPin(body),b.pin),{pin:b.pin});
+  const ds=extract(body,G.textPin);check("API_declaration_count:"+b.role,ds.length===b.declarations.length,{count:ds.length});
+  for(let i=0;i<ds.length;i++){nd++;const e=ds[i],d=b.declarations[i],n=b.role+":"+i+":"+d.name;check("API_header:"+n,d.name===e.name&&d.indent===e.indent&&d.top_level===(e.indent===0)&&d.start_line_1based===e.line&&d.header===e.header,{});
+   check("API_header_span:"+n,d.start_utf16===e.header_start_utf16&&d.header_end_utf16===e.header_end_utf16&&body.slice(d.start_utf16,d.header_end_utf16)===d.header,{});
+   check("API_complete_definition:"+n,body.slice(e.header_start_utf16,e.end_utf16).trimEnd()===d.definition&&body.slice(d.start_utf16,d.end_utf16)===d.definition,{});
+   check("API_header_pin:"+n,eq(G.textPin(d.header),d.header_pin),{});
+   check("API_definition_pin:"+n,eq(G.textPin(d.definition),d.definition_pin),{});
+  }
+  const btext=b.role==="wrapper"?T.baseline_wrapper:b.role==="adapter"?T.baseline_adapter:b.role==="output_transport"?T.baseline_output_transport:body;
+  check("API_baseline_body_identity:"+b.role,eq(G.textPin(btext),b.baseline),{pin:b.baseline});
+  const before=extract(btext,G.textPin);check("all_runtime_headers_unchanged:"+b.role,eq(before.map(x=>x.header),ds.map(x=>x.header)),{});
+  check("all_runtime_function_bodies_unchanged:"+b.role,eq(before.map(x=>x.body),ds.map(x=>x.body))&&b.all_complete_declarations_byte_identical===true,{count:ds.length});
+ }
+ check("complete224_API_declarations",nd===224,{count:nd});
+ for(let i=0;i<api.historical_full_bodies.length;i++){const b=api.historical_full_bodies[i];check("full_historical_body:"+i,b.complete_source===T["runtime_historical_"+i]&&eq(G.textPin(b.complete_source),b.pin)&&b.unchanged===true,{pin:b.pin});}
+ const wf=T.current_workflow,lines=wf.split("\n"),start=lines.findIndex(x=>x.trim()==="sparse-checkout: |"),paths=[];for(let i=start+1;i<lines.length;i++){if(!/^ {12}\S/.test(lines[i]))break;paths.push(lines[i].trim());}
+ check("complete146_sparse_paths",paths.length===146&&new Set(paths).size===146&&paths.every(x=>x.startsWith("/")&&!x.startsWith("//"))&&eq(paths.map(x=>x.slice(1)).sort(),rt.rows.map(x=>x.path).sort()),{count:paths.length});
+ check("one_current_workflow_path",rt.rows.filter(x=>x.role==="workflow").length===1&&rt.rows.find(x=>x.role==="workflow").path===cw.WORKFLOW&&rt.workflow.path===cw.WORKFLOW&&eq(rt.workflow.pin,P("current_workflow")),{});
+ check("fixed_ROOT166_runtime",rt.fixed_parent.commit==="9e46430a52eb4349ab91e7a8871bbc154038fdda"&&rt.fixed_parent.tree==="2e17f713e69f54cac13d04cc70a93e56c0409514"&&eq(rt.fixed_parent,api.fixed_parent)&&eq(rt.fixed_parent,con.fixed_parent),{});
+ check("runtime_placements_126_plus20",rt.rows.filter(x=>x.placement==="EXACT_INHERITED_ROOT166").length===126&&rt.rows.filter(x=>x.placement==="CURRENT_ADDITIVE_INSTALL").length===20,{});
+ const rows=new Map(rt.rows.map(x=>[x.path,x]));
+ function bound(label,b){const r=rows.get(b.path);check("physical_design_binding:"+label,!!r&&r.pin.sha256===b.sha256&&r.pin.bytes===b.bytes,{path:b.path,pin:r?.pin||null});}
+ for(const[k,b]of Object.entries(cw.HELPERS))bound("helper:"+k,b);
+ for(const[k,b]of Object.entries(cw.APPEND_CONTROL))bound("append:"+k,b);
+ for(const[k,b]of Object.entries(cw.APPROVALS))bound("approval:"+k,b);
+ bound("runner",co.runner);bound("actual_parent_plan",cw.ACTUAL_PARENT_PLAN);bound("original_carry_plan",cw.ORIGINAL_INTAKE.plan);bound("validation_plan",co.result_intake.plan);
+ for(const[k,b]of Object.entries(cw.ARTIFACTS))bound("parts:"+k,b.parts_manifest);
+ bound("original_outer_manifest",cw.RESULT_ARTIFACT.outer_manifest);bound("original_directory",cw.RESULT_ARTIFACT.directory);
+ const ap=J("selected_append_plan");
+ check("append_plan_controller_profile",ap.intake_sha256===P("selected_adapter").sha256&&ap.composition_profile.sha256===P("selected_profile").sha256&&eq(ap.common_parent,cw.OUTPUT_PARENT)&&eq(ap.cohorts[0].original_native_input,cw.PARENT),{});
+ for(const k of ["composition_profile","required_evidence","fifth_acceptance","parent_acceptance","validation_plan"])bound("append_plan:"+k,ap[k]);
+ check("canonical_profile_path",cw.APPEND_CONTROL.profile.path==="research/ci/e8_prefix_certificate_recovery/fifth_on_sixth626_profile_v1.json"&&rows.get(cw.APPEND_CONTROL.profile.path)?.pin.git_blob===P("selected_profile").git_blob,{});
+ check("canonical_adapter_alias",rt.additional_canonical_adapter_alias.path==="research/ci/e8_prefix_certificate_recovery/intake_fifth_after_sixth625_v1.py"&&eq(rt.additional_canonical_adapter_alias.pin,P("selected_adapter")),{});
+ check("all55_source_side_leaves_retained",rt.source_side_installation.files.length===55&&rt.source_side_installation.historical_candidate===adopt.candidate.candidate,{count:rt.source_side_installation.files.length});
+ check("original_source_checkout_exact",eq(rt.source_checkout,J("baseline_runtime").source_checkout),{});
+ check("workflow_digest_and_branch",wf.includes(P("current_outer").sha256)&&wf.includes("'refs/heads/"+cw.BRANCH+"'")&&co.branch===cw.BRANCH&&co.workflow_path===cw.WORKFLOW,{});
+ check("workflow_limits_unchanged",eq(T.baseline_workflow.match(/^\s+timeout-minutes: \d+$/gm),wf.match(/^\s+timeout-minutes: \d+$/gm))&&eq(co.limits,bo.limits),{limits:co.limits});
+ check("workflow_historical_namespaces_unchanged",wf.includes("path: e8-fifth-after-sixth625-intake01-source")&&wf.includes("original_fifth_native_retried=False")&&!wf.includes("workflow_dispatch:"),{});
+ const actual=currentDecl.find(x=>x.name==="actual_intake").body,intake=currentDecl.find(x=>x.name==="intake").body,pack=currentDecl.find(x=>x.name==="pack").body;
+ check("complete626_record_guard_retained",actual.includes('all(modules[n] == record for n, record in parent.items())')&&actual.includes('modules[name] == APPEND_PROFILE["fifth"]["expected_complete_record"]'),{});
+ check("separate_original624_validation_before_append",intake.indexOf('"original-carry624-fifth-validation"')<intake.indexOf('"fixed-fifth-on-sixth625-append"')&&intake.includes('"accepted625/intake/parent_intake"')&&intake.includes('"--child-intake", "fifth=" + str(validation)'),{});
+ check("output_transport_unchanged_acceptance_guard",pack.includes('rec["original_receipts_rewritten"] is False')&&pack.includes('rec["proof_or_intake_invocations"] == 0')&&pack.includes('actual_intake(c) == bindings'),{});
+ check("future_dispatcher_unselected",!Object.values(cw.HELPERS).some(x=>x.sha256==="d4ccd53fed5f97f3608f3712d47c910889638a0d17e605716599c571bdd33bb5")&&!rt.rows.some(x=>x.pin.git_blob==="16ab05f6fe34a8a8cd47c996720e5c6084b57382"),{});
+ check("actual626_not_claimed",con.actual626===null&&rt.actual626===null&&inv.actual626===null&&api.logical_scope.expected_output626==="NULL_UNTIL_ROOT_EXECUTION_AND_ADMISSION",{});
+ return{schema:"p196.e8.fifth-append02-independent-control-checks.v1",status:C.every(x=>x.result==="PASS")?"PASS":"FAIL",check_count:C.length,passed:C.filter(x=>x.result==="PASS").length,failed:C.filter(x=>x.result==="FAIL").length,checks:C,reused_source_peer_checks:5172,repeated_source_peer_checks:0,runtime_actions:0};
+}

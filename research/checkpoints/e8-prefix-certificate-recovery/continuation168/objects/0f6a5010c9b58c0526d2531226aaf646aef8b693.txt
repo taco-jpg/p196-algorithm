@@ -1,0 +1,46 @@
+function verifyFifthAppend02FinalCustody(I,G){
+ const checks=[],ck=(name,ok,detail={})=>checks.push({check:name,result:ok?"PASS":"FAIL",detail});
+ const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+ const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b)),J=k=>JSON.parse(I.texts[k]),P=k=>G.textPin(I.texts[k]);
+ const h=J("author_handoff"),m=J("author_manifest"),rb=J("author_readbacks"),c=J("author_custody"),a=J("author_report"),p=J("current_packet"),pub=J("author_publication"),rt=J("expected_runtime"),w=J("author_whole"),ph=J("author_physical_inputs");
+ for(const[k,pin]of Object.entries(I.pins))ck("complete_metadata_identity:"+k,eq(P(k),pin),{pin});
+ const sub={commit:"57446ed9b4d6339ccf3083e668f3de6535f7b14f",tree:"46d777020a866c274144534b409f138c6d24ed29",sole_parent:"9e46430a52eb4349ab91e7a8871bbc154038fdda"};
+ ck("exact_selected_subject",eq(h.selected_candidate,sub)&&eq(c.candidate,sub)&&eq(a.candidate,sub));
+ ck("manifest_subject",m.candidate.commit===sub.commit&&m.candidate.tree===sub.tree);
+ ck("all_packet_bindings",eq(h.packet,P("current_packet"))&&eq(c.packet,P("current_packet"))&&eq(a.packet,P("current_packet"))&&eq(m.packet,P("current_packet")));
+ ck("handoff_closed",h.status.includes("CLOSED")&&c.status==="CLOSED_COMPLETE_ORDINARY_AUTHOR_CUSTODY_UNEXECUTED"&&a.status==="AUTHOR_FULL_CONTROL_CANONICAL_PHYSICAL_PASS_UNEXECUTED");
+ ck("manifest_count_bytes",m.files.length===100&&new Set(m.files.map(x=>x.pin.git_blob)).size===100&&m.files.reduce((n,x)=>n+x.pin.bytes,0)===21159829,{summary:m.summary});
+ ck("manifest_full_ordinary",m.files.every(x=>x.full_ordinary===true));
+ ck("summary_bindings",eq(m.summary,rb.summary)&&m.summary.payloads===100&&m.summary.bytes===21159829&&m.summary.identity_checks===300&&m.summary.fail===0);
+ const index=new Map(m.files.map(x=>[x.pin.git_blob,x])),backs=new Map(rb.readbacks.map(x=>[x.expected.git_blob,x]));
+ for(const row of m.files){const body=I.fullBodies[row.pin.git_blob],actual=typeof body==="string"?G.textPin(body):null;
+  for(const field of ["git_blob","sha256","bytes"])ck("full_primary_"+field+":"+row.pin.git_blob,!!actual&&actual[field]===row.pin[field],{expected:row.pin[field],actual:actual?.[field]??null});
+  const b=backs.get(row.pin.git_blob);ck("author_readback_matches:"+row.pin.git_blob,!!b&&eq(b.expected,row.pin)&&eq(b.actual,row.pin)&&b.full_body===true&&b.opaque===false&&Object.values(b.checks).every(v=>v===true),{roles:row.roles});
+ }
+ ck("all_author_readbacks_exact_set",backs.size===100&&rb.readbacks.length===100);
+ for(const f of p.members){const row=index.get(f.pin.git_blob);ck("candidate_primary_member:"+f.path,!!row&&eq(row.pin,f.pin)&&row.paths.includes(f.path),{role:f.role});}
+ ck("packet_self_full_primary",index.has(P("current_packet").git_blob));
+ const keys={wrapper:"current_wrapper",outer:"current_outer",workflow:"current_workflow",adapter:"selected_adapter",profile:"selected_profile",append_plan:"selected_append_plan",output_packer:"selected_output_packer"};
+ for(const[k,key]of Object.entries(keys))ck("current_control_binding:"+k,eq(h.current[k],P(key))&&eq(a.selected[k],P(key)));
+ ck("exact_current_API",eq(h.api,P("current_API"))&&eq(a.api,P("current_API")));
+ ck("exact_current_inverse",eq(h.exact_inverse,P("current_inverse"))&&eq(a.exact_inverse,P("current_inverse")));
+ ck("exact_current_contract",eq(h.consumption_contract,P("current_contract"))&&eq(a.consumption_contract,P("current_contract")));
+ ck("source_root_authority",eq(h.source_authority.root_adoption,P("source_root_adoption"))&&eq(a.source_authority.root_adoption,P("source_root_adoption")));
+ ck("source_peer_reused",eq(h.source_authority.genuine_handoff,P("source_peer_handoff"))&&h.source_authority.source_side_independent_checks===5172&&h.totals.source_peer_repeated_checks===0);
+ ck("full_custody_links",eq(c.manifest,P("author_manifest"))&&eq(c.readbacks,P("author_readbacks"))&&eq(c.author,P("author_report")));
+ ck("handoff_primary_links",eq(h.complete_primary.manifest,P("author_manifest"))&&eq(h.complete_primary.readbacks,P("author_readbacks"))&&eq(h.complete_primary.custody,P("author_custody"))&&h.complete_primary.payloads===100&&h.complete_primary.bytes===21159829&&h.complete_primary.fail===0);
+ ck("author_counts_qualified",a.verification.author_total===5873&&a.verification.static.summary.pass===3144&&a.verification.canonical.summary.passed===2001&&a.verification.physical.summary.pass===728&&a.findings.length===22);
+ ck("runtime_full_descriptor",eq(ph.runtime_descriptor,P("expected_runtime"))&&eq(ph.runtime,rt)&&eq(h.runtime.checkout,P("expected_runtime")));
+ ck("runtime_146_55_518",h.runtime.direct_consumers===146&&h.runtime.inherited_exact===126&&h.runtime.additive_runtime_leaves===20&&h.runtime.source_side_files===55&&h.runtime.original_native_source_inputs===518);
+ ck("author_whole_exact_subject",w.candidate.sha===sub.commit&&w.candidate.tree.sha===sub.tree&&w.parent.sha===sub.sole_parent&&w.plan.root_after===sub.tree&&w.plan.root_before===rt.fixed_parent.tree);
+ const norm=x=>x.map(y=>({path:y.path,mode:y.mode,type:y.type,pin:y.pin})).sort((a,b)=>a.path.localeCompare(b.path));
+ ck("author_whole_same104_files",eq(norm(w.plan.files),norm(I.subject_files))&&w.plan.files.length===104&&w.plan.changed_nodes===20&&w.plan.overwrites===0&&w.plan.deletions===0);
+ ck("author_whole_pins",eq(h.canonical.full,P("author_whole"))&&eq(h.canonical.checks,P("author_whole_checks")));
+ ck("author_detached_bindings",h.detached_evidence.commit===pub.detached_child&&h.detached_evidence.tree===pub.detached_tree&&pub.sole_parent===sub.commit&&pub.selected_tree===sub.tree&&eq(h.detached_evidence.publication,P("author_publication")));
+ ck("author_detached_ten_files",pub.evidence_files.length===10&&pub.changed_nodes===5&&eq(h.detached_evidence.files,pub.evidence_files)&&pub.selected_runtime_changed===false&&pub.source_or_object_changed===false);
+ ck("author_detached_evidence_pins",eq(pub.whole,P("author_detached_whole"))&&eq(pub.checks,P("author_detached_checks"))&&eq(pub.author,P("author_report"))&&eq(pub.manifest,P("author_manifest"))&&eq(pub.custody,P("author_custody")));
+ ck("all_actual626_slots_null",h.scope.actual626===null&&h.scope.first_ref===null&&h.scope.activation===null&&c.scope.actual626===null&&c.scope.activation===null&&a.actual626===null&&pub.actual626===null);
+ ck("no_proof_or_input_claim",h.scope.existing_target_count===1&&h.scope.existing_endpoint_count===2&&h.scope.map_union===false&&h.scope.original_records_modified===0&&h.scope.new_mathematical_credit===0&&h.scope.compiler_invocations===0&&h.scope.checker_invocations===0);
+ ck("no_prohibited_author_actions",Object.values(h.actions).every(v=>v===0)&&Object.values(c.actions).every(v=>v===0)&&Object.values(a.actions).every(v=>v===0));
+ return{schema:"p196.e8.fifth-append02-independent-author-custody-checks.v1",status:checks.every(x=>x.result==="PASS")?"PASS":"FAIL",check_count:checks.length,passed:checks.filter(x=>x.result==="PASS").length,failed:checks.filter(x=>x.result==="FAIL").length,checks,full_primary_payloads:100,full_primary_bytes:21159829,original_requests:0,opaque_body_reads:0,runtime_actions:0};
+}

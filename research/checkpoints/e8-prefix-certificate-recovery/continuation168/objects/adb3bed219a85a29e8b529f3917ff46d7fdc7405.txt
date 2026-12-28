@@ -1,0 +1,116 @@
+function verifyHeadsSource02Physical(d) {
+  const H=eval(d.hash_source), G=eval(d.git_source);
+  const checks=[], ck=(name,pass,evidence={})=>checks.push({name,pass:!!pass,evidence});
+  const same=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+  const json=role=>JSON.parse(d.texts[d.pins[role].git_blob]);
+  for(const [role,pin] of Object.entries(d.pins)){
+    const text=d.texts[pin.git_blob],actual=typeof text==="string"?G.textPin(text):{};
+    for(const field of ["git_blob","sha256","bytes"]) ck("complete ordinary input "+role+" "+field,actual[field]===pin[field],{expected:pin[field],actual:actual[field]??null});
+  }
+  if(checks.some(x=>!x.pass)) return {status:"FAIL_INPUT_IDENTITY",checks,check_count:checks.length};
+  const h=json("handoff"),r=json("runtime"),p=json("packet"),c=json("root_canonical"),rc=json("root_checks"),a=json("original_audit"),ic=json("input_canonical"),s=json("snapshots");
+  const subject={candidate:"e34d46d23ff051a51301c4fa43ed3d187a98b5ec",tree:"094058249e2cf8891a2122bc47678d2f6499916c",parent:"617fa1a3266cda6eaa3bcb038566a916783f9862",parent_tree:"721ce6ce220a84573ee66e1af0687f703fb4ea3d"};
+  ck("exact candidate and sole ROOT165",h.selected_candidate.commit===subject.candidate&&h.selected_candidate.tree===subject.tree&&h.selected_candidate.parent===subject.parent&&h.selected_candidate.parent_tree===subject.parent_tree);
+  ck("reused root canonical subject",c.candidate===subject.candidate&&c.tree===subject.tree&&c.parent===subject.parent&&c.base_tree===subject.parent_tree);
+  ck("reused complete root commit binding",c.commit.sha===subject.candidate&&c.commit.tree.sha===subject.tree&&c.commit.parents.length===1&&c.commit.parents[0].sha===subject.parent);
+  ck("reuse 846 established canonical checks",c.check_count===846&&c.checks.length===846&&c.checks.every(x=>x.pass)&&c.failures.length===0);
+  ck("reuse 1668 established controls checks",rc.check_count===1668&&rc.checks.length===1668&&rc.checks.every(x=>x.pass)&&rc.failed.length===0);
+  ck("fixed runtime parent",r.fixed_parent.commit===subject.parent&&r.fixed_parent.tree===subject.parent_tree);
+  ck("saved inherited parent binding",ic.fixed_parent.commit===subject.parent&&ic.fixed_parent.tree===subject.parent_tree&&ic.parent_commit.sha===subject.parent&&ic.parent_commit.tree.sha===subject.parent_tree);
+  ck("exact runtime manifest in packet",same(p.runtime_checkout.design,d.pins.runtime));
+  ck("workflow full pin bound in runtime",same(r.workflow,d.pins.workflow));
+  ck("exact original graft across authorities",r.graft.path===a.prefix&&r.graft.tree===a.graft&&r.graft.files===170&&same(r.graft,p.exact_original_graft)&&same(r.graft,h.selected_candidate.original_graft));
+  ck("reuse established complete original audit",a.status==="PASS"&&a.file_count===170&&a.canonical_nodes===15&&a.check_count===195&&a.checks.length===195&&a.checks.every(x=>x.pass)&&a.opaque_body_reads===0&&a.original_downloads===0);
+  ck("complete untruncated original metadata",a.recursive.sha===a.graft&&a.recursive.truncated===false&&a.recursive.tree.length===184);
+  ck("fresh snapshot scope",s.candidate===subject.candidate&&s.tree===subject.tree&&s.count===17&&s.complete_trees.length===17&&s.blob_body_reads===0&&s.original_requests===0&&s.opaque_body_reads===0);
+  const trees=new Map();
+  const addTree=(sha,entries,origin,path,truncated=false)=>{
+    ck("complete canonical metadata "+origin+" "+path,!truncated&&Array.isArray(entries)&&G.treeHash(entries)===sha&&new Set(entries.map(x=>x.path)).size===entries.length,{sha,entry_count:entries.length});
+    if(!trees.has(sha)||entries.some(x=>x.size!==undefined))trees.set(sha,{sha,entries,origin,path});
+  };
+  for(const n of c.complete_nodes)addTree(n.actual_sha,n.actual_entries,"root_candidate",n.path);
+  for(const n of ic.complete_parent_nodes)addTree(n.sha,n.tree,"inherited_parent",n.path,n.truncated);
+  const graftDirs=new Map([["",a.graft]]);
+  for(const e of a.recursive.tree)if(e.type==="tree")graftDirs.set(e.path,e.sha);
+  for(const [path,sha]of graftDirs){
+    const entries=a.recursive.tree.filter(e=>(e.path.includes("/")?e.path.slice(0,e.path.lastIndexOf("/")):"")===path).map(e=>({...e,path:e.path.slice(path?path.length+1:0)}));
+    addTree(sha,entries,"established_original_audit",path);
+  }
+  const fresh=new Map();
+  for(const n of s.complete_trees){
+    ck("fresh response exact requested SHA "+n.sha,n.response.sha===n.sha&&n.response.truncated===false,{path:n.path});
+    addTree(n.sha,n.response.tree,"independent_fresh_tree",n.path,n.response.truncated);
+    fresh.set(n.sha,n.response);
+  }
+  const compact=e=>({mode:e.mode,type:e.type,sha:e.sha,size:e.size});
+  const locate=(root,path)=>{
+    if(typeof path!=="string"||path.startsWith("/")||path.includes("//")||path.split("/").some(x=>!x||x==="."||x===".."))return{ok:false,error:"invalid path"};
+    const parts=path.split("/"),route=[];let sha=root;
+    for(let i=0;i<parts.length;i++){
+      const t=trees.get(sha);if(!t)return{ok:false,error:"missing complete tree",sha,route};
+      const e=t.entries.find(x=>x.path===parts[i]);if(!e)return{ok:false,error:"missing tree entry",sha,name:parts[i],route};
+      route.push({tree:sha,name:parts[i],mode:e.mode,type:e.type,sha:e.sha});
+      if(i===parts.length-1)return{ok:true,entry:e,parent_sha:sha,route};
+      if(e.type!=="tree"||e.mode!=="040000")return{ok:false,error:"non-directory ancestor",route};
+      sha=e.sha;
+    }
+    return{ok:false,error:"empty path"};
+  };
+  const workflow=d.texts[d.pins.workflow.git_blob],lines=workflow.split("\n");
+  const start=lines.findIndex(x=>/^\s*sparse-checkout:\s*\|\s*$/.test(x)),selectors=[];
+  if(start>=0){
+    const indent=lines[start].match(/^\s*/)[0].length;
+    for(let i=start+1;i<lines.length;i++){
+      if(!lines[i].trim())continue;
+      if(lines[i].match(/^\s*/)[0].length<=indent)break;
+      selectors.push(lines[i].trim());
+    }
+  }
+  ck("one literal sparse checkout block",lines.filter(x=>/^\s*sparse-checkout:\s*\|\s*$/.test(x)).length===1);
+  ck("non-cone exact anchored selectors",/sparse-checkout-cone-mode:\s*false/.test(workflow)&&selectors.length===131&&selectors.every(x=>/^\/[A-Za-z0-9_./-]+$/.test(x)&&!x.includes("//")&&!x.split("/").some(y=>y===".."||y===".")));
+  const selected=selectors.map(x=>x.slice(1)),expectedPaths=Object.keys(r.runtime_leaves);
+  ck("exact 131 selector set",new Set(selected).size===131&&same([...selected].sort(),[...r.checkout_paths].sort())&&same([...selected].sort(),expectedPaths.sort()));
+  ck("declared runtime counts",r.counts.total===131&&r.counts.new_complete_ordinary===31&&r.counts.original_graft_leaves===77&&r.counts.inherited_leaves===23);
+  const workflowPath=p.workflow_path;
+  ck("workflow itself physically selected",selected.includes(workflowPath)&&r.runtime_leaves[workflowPath]?.sha===d.pins.workflow.git_blob);
+  const additions=new Map(c.additions.filter(x=>x.type==="blob").map(x=>[x.path,x]));
+  const graftLeaves=new Map(a.recursive.tree.filter(x=>x.type==="blob").map(x=>[a.prefix+"/"+x.path,x]));
+  const classifications={new_complete_ordinary_body:0,root_admitted_actual625_original_graft:0,unchanged_fixed_parent_complete_tree:0},resolutions=[];
+  for(const path of selected){
+    const expected=r.runtime_leaves[path],found=locate(subject.tree,path);
+    ck("full candidate route "+path,found.ok,found.ok?{parent_tree:found.parent_sha,segments:found.route.length}:found);
+    if(!found.ok)continue;
+    const actual=found.entry;
+    ck("regular mode "+path,expected.mode==="100644"&&actual.mode===expected.mode,{expected:expected.mode,actual:actual.mode});
+    ck("blob type "+path,expected.type==="blob"&&actual.type===expected.type,{expected:expected.type,actual:actual.type});
+    ck("exact Git identity "+path,actual.sha===expected.sha,{expected:expected.sha,actual:actual.sha});
+    ck("exact byte size "+path,Number.isSafeInteger(actual.size)&&actual.size===expected.size,{expected:expected.size,actual:actual.size});
+    ck("independent fresh leaf-parent metadata "+path,fresh.has(found.parent_sha));
+    if(expected.pin)ck("ordinary pin matches checkout metadata "+path,expected.pin.git_blob===actual.sha&&expected.pin.bytes===actual.size);
+    const category=path.startsWith(a.prefix+"/")?"root_admitted_actual625_original_graft":additions.has(path)?"new_complete_ordinary_body":"unchanged_fixed_parent_complete_tree";
+    classifications[category]++;
+    ck("derived path class "+path,expected.authority===category,{declared:expected.authority,derived:category});
+    if(category==="new_complete_ordinary_body"){
+      const add=additions.get(path);
+      ck("new leaf exact root canonical addition "+path,add.sha===actual.sha&&add.type===actual.type&&add.mode===actual.mode&&add.bytes===actual.size);
+    }else if(category==="root_admitted_actual625_original_graft"){
+      const old=graftLeaves.get(path);
+      ck("original graft metadata exact "+path,!!old&&same(compact(old),compact(actual)));
+    }else{
+      const old=locate(subject.parent_tree,path);
+      ck("unchanged inherited complete route "+path,old.ok&&same(compact(old.entry),compact(actual)),old.ok?{parent_tree:old.parent_sha}:old);
+    }
+    resolutions.push({path,category,expected:{...compact(expected),sha256:expected.pin?.sha256??expected.sha256??null},actual:compact(actual),parent_tree:found.parent_sha,route:found.route,fresh_leaf_parent:true,sha256_scope:"Source/body SHA256 is bound by the reused ordinary-input or original audit authority; this physical review compares Git metadata and does not read opaque bodies."});
+  }
+  ck("exact independently derived class totals",classifications.new_complete_ordinary_body===31&&classifications.root_admitted_actual625_original_graft===77&&classifications.unchanged_fixed_parent_complete_tree===23,classifications);
+  const graftEntry=locate(subject.tree,a.prefix);
+  ck("full 170-file graft anchored in selected candidate",graftEntry.ok&&graftEntry.entry.mode==="040000"&&graftEntry.entry.type==="tree"&&graftEntry.entry.sha===a.graft,{graft:a.graft,path:a.prefix});
+  ck("fresh complete graft root",fresh.has(a.graft)&&fresh.get(a.graft).sha===a.graft&&!fresh.get(a.graft).truncated);
+  const completeGraft=[...graftLeaves].map(([path,e])=>({path,...compact(e),runtime_selected:selected.includes(path),authority:d.pins.original_audit}));
+  ck("complete original inventory count and regular modes",completeGraft.length===170&&new Set(completeGraft.map(x=>x.path)).size===170&&completeGraft.every(e=>e.mode==="100644"&&e.type==="blob"&&Number.isSafeInteger(e.size)&&e.size>=0));
+  ck("complete original inventory contains exactly 77 selectors",completeGraft.filter(e=>e.runtime_selected).length===77);
+  ck("all 131 paths resolved",resolutions.length===131);
+  const failed=checks.filter(x=>!x.pass);
+  return{schema:"p196.e8.heads-source02-independent-physical-checks.v1",status:failed.length?"FAIL":"PASS_ALL_RUNTIME_PATHS_AND_EXACT_GRAFT",subject,checks,check_count:checks.length,failed,classifications,resolutions,complete_original_graft:completeGraft,reused:{root_control_checks:1668,root_canonical_checks:846,original_internal_checks:195,original_files:170,original_canonical_nodes:15},fresh_complete_tree_responses:17,new_source_review:false,new_control_semantics_review:false,opaque_body_reads:0,original_requests:0,original_log_requests:0,compiler_calls:0,replay_calls:0,runtime_actions:0,ref_actions:0};
+}
+
