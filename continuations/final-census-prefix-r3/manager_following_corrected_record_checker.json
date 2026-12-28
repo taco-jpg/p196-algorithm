@@ -1,0 +1,39 @@
+return function checkBacklogCorrection(H,J,U,input){
+ const checks=[],c=(name,ok)=>{checks.push({name,pass:!!ok});if(!ok)throw Error(name);};
+ const {before,after,old_ops,ops,docs,base,overlay}=input;
+ const oldMap=before["origin-map"].value,newMap=after["origin-map"].value;
+ const a=JSON.parse(JSON.stringify(oldMap)),b=JSON.parse(JSON.stringify(newMap));
+ delete a.authoritative_obligation;delete b.authoritative_global_backlog;delete b.preservation_and_future_promotion_notes;
+ c("all-original-map-data-exact",J(a)===J(b));
+ c("sole-global-backlog-exact",newMap.authoritative_global_backlog.reference==="docs/OPEN_PROBLEMS.md#authoritative-obligation-table"&&newMap.authoritative_global_backlog.role==="SOLE_AUTHORITATIVE_GLOBAL_BACKLOG"&&newMap.authoritative_global_backlog.updated_by_this_intake===false);
+ c("no-parallel-global-ledger",!("authoritative_obligation" in newMap)&&newMap.preservation_and_future_promotion_notes.scope.includes("not a global formalization ledger"));
+ c("original-seven-open-historical-only",J(oldMap.historical_qualifications)===J(newMap.historical_qualifications)&&newMap.historical_qualifications.checkpoint173.all_seven_coarse_obligations==="OPEN");
+ c("152-original-bodies-exact",newMap.bodies.length===152&&J(oldMap.bodies)===J(newMap.bodies));
+ c("196-original-path-aliases-exact",newMap.original_path_aliases.length===196&&J(oldMap.original_path_aliases)===J(newMap.original_path_aliases));
+ c("11-complete-contexts-exact",newMap.complete_contexts.length===11&&J(oldMap.complete_contexts)===J(newMap.complete_contexts));
+ c("future-controls-unbound",newMap.actual_candidate===null&&newMap.actual_tree===null&&newMap.native_results===null&&newMap.authority===null);
+ c("docs-whole-pin",J(H.pin(docs.raw))===J(docs.pin));
+ c("docs-anchor",docs.raw.includes("## Authoritative obligation table"));
+ const existing=base.leaves.find(r=>r[0]==="docs/OPEN_PROBLEMS.md");
+ c("docs-exact-base-leaf",existing&&existing[1]==="100644"&&existing[2]===docs.pin.git_blob&&existing[3]===docs.pin.bytes);
+ c("149-additions-retained",ops.length===149&&ops.every(o=>o.before===null));
+ c("145-original-payload-operations-exact",J(ops.filter(o=>!o.authored))===J(old_ops.filter(o=>!o.authored))&&ops.filter(o=>!o.authored).length===145);
+ c("all-destinations-modes-exact",J(ops.map(o=>[o.path,o.mode,o.before]))===J(old_ops.map(o=>[o.path,o.mode,o.before])));
+ c("only-four-authored-body-changes",ops.filter((o,i)=>o.sha!==old_ops[i].sha).length===4&&ops.filter(o=>o.authored).length===4);
+ c("no-global-backlog-write",ops.every(o=>o.path!=="docs/OPEN_PROBLEMS.md"));
+ c("exact-new-total-byte-count",ops.reduce((s,o)=>s+o.bytes,0)===9721158&&overlay.expected_counts.payload_addition_bytes===9721158);
+ const resolve=(from,href)=>{const s=from.split("/");s.pop();for(const p of href.split("#")[0].split("/")){if(p==="..")s.pop();else if(p!==".")s.push(p);}return s.join("/");};
+ for(const name of ["manager-navigation","following-navigation","dependency-navigation"]){
+  const n=after[name],o=ops.find(o=>o.role===name);c(name+":whole-pin",J(H.pin(n.raw))===J(n.pin));c(name+":physical-pin",o.sha===n.pin.git_blob&&o.bytes===n.pin.bytes);
+  c(name+":explicit-sole-global-backlog",n.raw.includes("sole global backlog"));
+  c(name+":old-ledger-phrase-removed",!n.raw.includes("single obligation ledger")&&!n.raw.includes("authoritative preservation and obligation ledger"));
+  const links=[...n.raw.matchAll(/\]\(([^)]+)\)/g)].map(m=>m[1]);const doclinks=links.filter(h=>h.endsWith("docs/OPEN_PROBLEMS.md#authoritative-obligation-table"));
+  c(name+":exact-backlog-link",doclinks.length===1&&resolve(o.path,doclinks[0])==="docs/OPEN_PROBLEMS.md");
+ }
+ const sm=U.plans("corrected-standalone",overlay,ops,overlay.base.tree,c);
+ const cp=overlay.known_disjoint_composition;
+ const cm=U.plans("corrected-composed",{tree:cp.after_tree,nodes:cp.forward_and_inverse_nodes},ops,cp.computed_combined_preimage_tree,c);
+ c("commuting-order",cp.after_tree===cp.commuting_order_tree);
+ c("unchanged-raw-domains",sm.raw_directories===39&&cm.raw_directories===39&&sm.unchanged_boundaries===42&&cm.unchanged_boundaries===44);
+ return {checks,metrics:{standalone:sm,composed:cm}};
+};
