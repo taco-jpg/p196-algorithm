@@ -212,6 +212,34 @@ class WorkerTests(unittest.TestCase):
                         with self.assertRaises(W.Stop):
                             W.authorize(Path(name), Path(name))
 
+        workflow_path = HERE.parent / ".github/workflows/hash-existing-inputs.yml"
+        workflow = W.checked(workflow_path, W.SMALL).decode("utf-8")
+        assignment = '          P196_EVIDENCE="${RUNNER_TEMP}/p196-fixed11277-sha256"\n'
+        exclusive = '          test ! -e "$P196_EVIDENCE"\n'
+        mkdir = '          mkdir -m 700 "$P196_EVIDENCE"\n'
+        publish = '          printf \'P196_EVIDENCE=%s\\n\' "$P196_EVIDENCE" >> "$GITHUB_ENV"\n'
+        first_step = "      - name: Initialize exclusive bounded evidence directory\n"
+
+        def step_local_evidence(text):
+            if "\njobs:\n" not in text or first_step not in text:
+                return False
+            top = text.split("\njobs:\n", 1)[0]
+            start = text.index(first_step)
+            end = text.find("\n      - name:", start + len(first_step))
+            setup = text[start:end if end >= 0 else len(text)]
+            required = (assignment, exclusive, mkdir, publish)
+            return ("runner." not in top and "  P196_EVIDENCE:" not in top
+                    and all(setup.count(item) == 1 for item in required)
+                    and [setup.index(item) for item in required]
+                    == sorted(setup.index(item) for item in required))
+
+        self.assertTrue(step_local_evidence(workflow))
+        invalid_top = "env:\n  P196_EVIDENCE: '${{ runner.temp }}/p196-fixed11277-sha256'\n"
+        self.assertFalse(step_local_evidence(workflow.replace("env:\n", invalid_top, 1)))
+        self.assertFalse(step_local_evidence(workflow.replace(publish, "", 1)))
+        self.assertFalse(step_local_evidence(workflow.replace(assignment, "", 1)))
+        self.assertFalse(step_local_evidence(workflow.replace(mkdir + publish, publish + mkdir, 1)))
+
     def test_09_exact_authority_and_lease_boundaries(self):
         mp = fake_pin("a")
         pins = {name: fake_pin("b") for name in W.PIN_FIELDS}
