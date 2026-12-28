@@ -1,0 +1,68 @@
+function checkRepairMetadata(s,D,I,H){
+ const F=s.files,C=s.config,P=s.plan,checks=[];
+ const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+ const eq=(name,actual,expected)=>checks.push({name,pass:JSON.stringify(canon(actual))===JSON.stringify(canon(expected)),actual,expected});
+ const ok=(name,b)=>eq(name,b,true),J=p=>JSON.parse(F[p].raw),has=(p,t)=>F[p].raw.includes(t),pin=p=>F[p].pin;
+ const R=J("requirements.json"),X=J("compile_source/harness/execution_inputs.json"),B=J("dependency_binding.json"),CO=J("acceptance_contracts.json"),IDX=J("checkout_payload_index.json"),SH=J("expected_official_protection_shape.json"),EP=J("compile_source/harness/endpoint_plan.json"),CC=J("compile_source/first_compile_contract.json"),DC=J("owned_decoder/binding_contract.json");
+ eq("same canonical target",P.module,C.module);eq("current exact source",pin("compile_source/"+C.name+".lean.txt"),C.source);
+ eq("all accepted source/object rows reused",J("reference/accepted_source_inventory.json").modules,D["reference/accepted_source_inventory.json"].data.modules);
+ eq("source direct imports",J("compile_source/harness/import_inventory.json").direct_p196_imports,C.direct_imports);
+ eq("accepted closure",[P.accepted_dependencies,P.required_dependencies,P.target_closure,P.physical_import_paths],[15,15,16,30]);
+ eq("current protection cardinalities",[R.required_paths,R.distinct_payloads,R.destinations.length,Object.keys(R.contents).length,C.compile_protections,C.official_protections],[41,41,41,41,42,64]);
+ const oldRuntime="/workspace/scratch/41adaf5a294f/"+s.old_config.runtime+"/",newRuntime="/workspace/scratch/41adaf5a294f/"+C.runtime+"/";
+ eq("unchanged thirty pair and two tool destinations",R.destinations.filter(x=>!x.path.startsWith(newRuntime)),D["requirements.json"].data.destinations.filter(x=>!x.path.startsWith(oldRuntime)));
+ eq("protected execution map",X.protected_files,R.destinations.map(({path,bytes,sha256})=>({path,bytes,sha256})));
+ eq("official fixed map",SH.original_fixed_files,X.protected_files);eq("official fixed paths",SH.original_fixed_paths,X.protected_files.map(x=>x.path));
+ eq("official shape cardinalities",[SH.original_fixed_count,SH.newly_bound_count,SH.expected_complete_count],[41,23,64]);
+ eq("requirements required bytes",R.required_bytes,R.destinations.reduce((n,r)=>n+r.bytes,0));
+ eq("requirements unique bytes",R.unique_bytes,Object.values(R.contents).reduce((n,r)=>n+r.bytes,0));
+ for(const row of R.destinations){const q=R.contents[row.content_key];ok("content key exists:"+row.path,!!q);if(q)eq("content identity:"+row.path,[q.sha256,q.bytes],[row.sha256,row.bytes]);}
+ for(const[rel,path]of s.source_evidence){const q=R.destinations.find(x=>x.path===newRuntime+rel);eq("current protected evidence:"+rel,q&&[q.bytes,q.sha256],[pin(path).bytes,pin(path).sha256]);}
+ eq("current checkout declared counts",[IDX.entry_count,IDX.entries.length,IDX.total_payload_bytes,IDX.maximum_payload_bytes],[C.checkout.count,C.checkout.count,C.checkout.bytes,C.checkout.maximum]);
+ for(const row of IDX.entries)eq("checkout immutable alias:"+row.sha256,pin("checkout_payloads/"+row.sha256),{bytes:row.bytes,sha256:row.sha256,git_blob:row.git_blob});
+ eq("checkout is exact Git content set",IDX.entries,Object.values(R.contents).filter(x=>x.kind==="git_blob").map(x=>({sha256:x.sha256,git_blob:x.blob,bytes:x.bytes})).sort((a,b)=>a.sha256.localeCompare(b.sha256)));
+ for(const[k,path]of Object.entries(s.plan_key_paths))eq("plan pin:"+k,P[k],pin(path).sha256);
+ eq("plan source",[P.source_bytes,P.source_sha256,P.source_git_blob],[C.source.bytes,C.source.sha256,C.source.git_blob]);
+ eq("plan source preparation",[P.compile_preparation_commit,P.parent_source_prefix,P.parent_source_files],[C.source_commit,C.source_prefix,24]);
+ eq("source parent exact identity",J("history/parent_source_inventory.json"),I.parent);
+ for(const row of I.parent.files)eq("prepared source alias:"+row.path,pin("prepared_source/"+row.path),{bytes:row.bytes,sha256:row.sha256,git_blob:row.git_blob});
+ ok("sparse source path exact",has("workflow.yml.draft","\n            "+C.source_prefix+"\n"));eq("source path sparse plus hold",F["workflow.yml.draft"].raw.split(C.source_prefix).length-1,2);
+ ok("package sparse path",has("workflow.yml.draft","\n            "+C.package+"\n"));ok("branch isolated",has("workflow.yml.draft","branches: ["+C.branch+"]"));ok("concurrency isolated",has("workflow.yml.draft","group: "+C.branch));
+ for(const p of ["download_bootstrap_artifacts.py","restore_runtime_portable.py"])eq("required helper alias:"+p,pin("helpers/"+p),pin(p));
+ for(const[k,v]of Object.entries(CO.source_api.required_fields))eq("peer contract actual selector:"+k,I.peer.data[k],v);
+ for(const[k,v]of Object.entries(CO.Root_source_api.required_fields))eq("Root contract actual selector:"+k,I.Root.data[k],v);
+ eq("current API authority",CO.single_source_API_authority,{authority_count:2,aliases_one_exact_record:false,second_reviewer_claimed:true});
+ ok("current peer schema consumed",has("require_actual_dependencies.py","source_review['schema'] == '"+I.peer.data.schema+"'"));
+ ok("current peer reviewed commit consumed",has("require_actual_dependencies.py","source_review['reviewed_commit'] == plan['compile_preparation_commit']"));
+ ok("current Root schema consumed",has("require_actual_dependencies.py","root_review['schema'] == '"+I.Root.data.schema+"'"));
+ ok("current Root nested source commit consumed",has("require_actual_dependencies.py","root_review['source']['commit'] == plan['compile_preparation_commit']"));
+ ok("Root peer publication link consumed",has("require_actual_dependencies.py","root_review['peer_publication']['commit'] == plan['source_api_review_commit']"));
+ ok("no obsolete Root readiness FULL selectors",!has("require_actual_dependencies.py","root_review['Adaptive_FULL_sha256']")&&!has("require_actual_dependencies.py","root_review['Prefix_FULL_sha256']"));
+ ok("strict requirements status consumed",has("restore_inputs.py","requirements['status'] == '"+R.status+"'"));
+ ok("strict dependency status consumed",has("require_actual_dependencies.py","binding['status'] == '"+B.status+"'"));
+ ok("strict current independent status consumed",has("install_new_source.py","contract['source_review_status']=='"+C.source_API_status+"'"));
+ for(const[p,value]of [["restore_inputs.py",pin("requirements.json").sha256],["restore_inputs.py",pin("checkout_payload_index.json").sha256],["restore_inputs.py",C.checkout.tree],["compile_source/harness/compile_new_module.py",pin("accepted_imports.json").sha256],["compile_source/harness/compile_new_module.py",pin("compile_source/harness/execution_inputs.json").sha256],["install_new_source.py",pin("compile_source/first_compile_contract.json").sha256],["run_first_compile.py",pin("plan.json").sha256]])ok("current literal hash:"+p+":"+value,has(p,value));
+ ok("checkout byte guard",has("restore_inputs.py","index['total_payload_bytes'] == "+C.checkout.bytes));
+ ok("checkout index length guard",has("restore_inputs.py","CHECKOUT_INDEX_BYTES = "+pin("checkout_payload_index.json").bytes));
+ ok("thirty physical import guards",has("compile_source/harness/compile_new_module.py",'len(rows)!=30 or len({row["path"] for row in rows})!=30'));
+ ok("forty-one input guards",has("compile_source/harness/compile_new_module.py",'len(rows)!=41 or len({row["path"] for row in rows})!=41'));
+ ok("parent inventory24 consumed",has("run_first_compile.py","len(parent_inventory['files']) == 24"));
+ ok("source bytes official consumed",has("official/run_same_object.py","SOURCE_BYTES = 16919"));
+ eq("current five endpoint plan",EP.endpoints.map(x=>x.qualified_name),C.qualified_endpoints);eq("current five endpoint contract",CC.endpoints,C.qualified_endpoints);
+ ok("coordinator current endpoint list consumed",has("run_first_compile.py",JSON.stringify(C.qualified_endpoints)));
+ eq("fresh audit query",P.fresh_imported_audit_query,"import "+C.module+"\n"+C.qualified_endpoints.map(q=>"#print axioms "+q+"\n").join(""));
+ eq("compile/kernel/audit limits",[P.first_timeout_seconds,P.same_object_kernel_timeout_seconds,P.fresh_imported_axiom_audit_timeout_seconds],[120,120,60]);
+ eq("memory/thread/stack/warnings",[P.address_space_limit_bytes,P.lean_threads,P.stack_kib,P.warning_as_error],[8589934592,1,262144,true]);
+ eq("decoder role/bounds",[DC.role_count,DC.maximum_file_bytes,DC.maximum_total_bytes,DC.maximum_original_utf8_bytes,DC.chunk_bytes],[37,4194304,16777216,67108864,3072]);
+ eq("decoder current source",DC.scope.source,C.source);eq("decoder current function",DC.function_name,C.decoder_function);eq("decoder current protocol",DC.protocol,C.protocol);
+ ok("decoder function declaration",has("owned_decoder/decode_owned_original.js","function "+C.decoder_function+"("));
+ eq("old failure closed",[s.failed_actual.permanently_closed,s.failed_actual.original_requests,s.failed_actual.observer_invocations,s.failed_actual.decoder_invocations,s.failed_actual.archive_requests],[true,1,1,1,0]);
+ eq("current source distinct",C.source.sha256===s.failed_actual.source.sha256,false);
+ eq("current and old attempt separation",[P.current_target_prior_attempts,P.current_repaired_source_attempts],[1,0]);
+ for(const k of ["actual_source_commit","actual_run_id","actual_job_id","actual_compile_receipt","actual_object","actual_kernel_receipt","actual_axiom_receipt"])eq("current plan null:"+k,P[k],null);
+ for(const k of ["compiler_calls","checker_calls","decoder_calls","original_requests","workflow_activations","ref_mutations"])eq("current plan calls:"+k,P[k],0);
+ for(const[path,r]of Object.entries(s.derivations)){eq("new derivative donor:"+path,r.donor_pin,D[path].pin);eq("new derivative current:"+path,r.current_pin,pin(path));eq("new derivative inverse preserved:"+path,r.inverse_exact,true);eq("new derivative no execution:"+path,r.subject_program_evaluated,false);}
+ eq("unchanged generic official helper",pin("official/replay_owned_module.py"),D["official/replay_owned_module.py"].pin);
+ eq("dispatch field count",Object.keys(s.dispatch_paths).length,27);
+ return{schema:"p196.nine_alias.repair1.current_metadata_checks.v1",status:checks.every(x=>x.pass)?"PASS":"HELD_CURRENT_METADATA_FINDING",total:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,adopted_donor_peer:2179,adopted_donor_Root:212,old_checks_replayed:0,subject_calls:0};
+}
