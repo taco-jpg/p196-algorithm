@@ -1,0 +1,32 @@
+function checkReturnObstructionReport(I,B,R,C,H,Q,checker) {
+ const checks=[],ok=(id,value)=>checks.push({id,pass:!!value});
+ const canon=x=>x&&typeof x==="object"?(Array.isArray(x)?x.map(canon):Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])]))):x;
+ const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b)),A=JSON.parse(B.api);
+ ok("standard-genuine-schema",R.schema==="p196-independent-source-api-review-v1"&&R.status==="SOURCE_API_PASS_NATIVE_PENDING");
+ ok("independent-roles",R.reviewer==="R134 /root/verification_access"&&R.source_author==="Root95 /root");
+ ok("reviewed-source",R.reviewed_commit===I.reviewed_commit&&R.source_origin_commit===I.source_origin.commit&&R.source_origin_path===I.source_origin.path);
+ ok("original-audit-origin",R.audit_origin_commit===I.audit_origin.commit&&R.audit_origin_path===I.audit_origin.path);
+ ok("source-whole-pin",eq(R.source,I.source_origin));
+ ok("audit-whole-pin",eq(R.audit,I.audit_origin));
+ ok("author-final",R.author_packet_final===I.author_final);
+ for(const key of ["full_public_types","full_expanded_types","raw_public_types","raw_expanded_types","argument_order","explicit_argument_counts"])ok("complete-report-map:"+key,eq(R[key],A[key]));
+ ok("all-four-types",R.full_type_count===4&&R.full_endpoint_count===4&&R.explicit_imported_types===4&&eq(R.endpoints,Object.keys(A.raw_public_types)));
+ ok("raw-type-pins",eq(R.raw_public_type_pins,Object.fromEntries(Object.entries(A.raw_public_types).map(([k,v])=>[k,H(v)])))&&eq(R.raw_expanded_type_pins,Object.fromEntries(Object.entries(A.raw_expanded_types).map(([k,v])=>[k,H(v)]))));
+ ok("complete-type-lengths",eq(R.complete_raw_type_bytes,[181,192,220,218])&&eq(R.complete_trimmed_type_bytes,[175,186,214,212]));
+ ok("current-independent-counts",R.checks_passed===C.checks_passed&&R.checks_failed===0&&C.checks_failed===0&&C.checks_passed===143);
+ ok("whole-declaration-scope",R.declaration_count===26&&R.private_declaration_count===22&&R.public_declaration_count===4&&R.whole_source_and_audit_read===true&&R.private_theorem_bodies_read===true&&R.complete_public_proof_read===true);
+ ok("complete-mathematical-findings",R.findings.length===16&&R.findings_count===16&&R.blockers.length===0);
+ ok("all-current-helpers",eq(R.literal_helper_bindings,I.helper_bindings)&&I.helper_bindings.length===13);
+ ok("exact-consumed-interfaces",eq(R.consumed_supplier_interfaces,I.supplier_interfaces));
+ ok("dependency-status-preserved",eq(R.dependencies,I.dependency_status)&&R.immediate_dependency_genuine_scopes_complete===false&&R.dependencies.task32.genuine_report===null);
+ ok("bound-genuine-reused",R.dependencies.bound.report_commit==="5fcbb6ba3c90d554f59af21fddeb9a0d251a9cd4"&&R.dependencies.bound.native_acceptance===false);
+ ok("native-not-promoted",R.native_acceptance===false&&R.lean_parse_verified===false&&R.original196_status==="UNDECIDED");
+ ok("no-disallowed-operations",Object.entries(I.operations).every(([k,v])=>v===0&&R[k]===0));
+ ok("source-unmodified",R.source_changed===false&&R.reviewer_source_correction_requested===false&&Q.source_changed===false);
+ ok("author-checks-separate",R.author_checks_attributed.passed===64&&R.author_checks_attributed.failed===0&&R.author_checks_attributed.executed_by_reviewer===false);
+ const fix=Q.reviewer_checker_correction;
+ ok("reviewer-only-correction-inverse",fix.candidate_changed===false&&fix.initial.checks_passed===142&&fix.initial.checks_failed===1&&checker.split(fix.after).length===2&&eq(H(checker),fix.after_checker)&&eq(H(checker.replace(fix.after,fix.before)),fix.before_checker));
+ ok("reference-coverage",R.whole_ordinary_reference_count===Object.keys(I.references).length&&R.whole_ordinary_reference_bytes===Object.values(I.references).reduce((n,r)=>n+r.bytes,0));
+ ok("actual-custody-coverage",R.complete_git_metadata_records===Object.keys(I.custody).length&&R.actual_source_and_audit_leaves_verified===true);
+ return{schema:"p196-independent-source-api-report-contract-checks-v1",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks};
+}
