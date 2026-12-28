@@ -1,0 +1,9 @@
+# Checked complementary-nine continuation through column31
+
+The first index-independent theorem advances the complementary low101/reflected010 U/T/R nine frame from P_i=7 and SAME matched A base4. It forces P_next=11, matched A_next base7 and another triple-nine column, with the finite-width increase i+2<V proved from the same A0=9 symmetry. The actual U26=1,U27=9,U28=12,U29=9 composition supplies that frame at29 and obtains V>=32,L>=34 and exact column30 data.
+
+The second generic theorem treats the actual growing q and nongrowing B/C/D history. It keeps the reflected-q polarity explicit and excludes next q values3,8,12,17. If the next q equals9, the same polarity and low-carry frame are retained. This differs from Root's standard future-nine polarity and does not borrow that frame.
+
+The complete same-history composition gives17 exact correlated rows at31. In its U31=9 subcase it reuses Root's checked general P11 ancestor theorem, forcing P31=7 or16 and the matching A31 equation; the incompatible base8/base6 exceptions disappear at the actual base7. The future polarity is also preserved. This is a conditional uniform mechanism plus exact actual entry, not unconditional propagation, branch closure or a realizability assertion.
+
+Four new components passed compilation, official replay and full imported literal audits under60 CPU/60 wall seconds, one CPU,8GiB address space and64MiB stack. Five failed full compilations and one successful scalar-prefix diagnostic are retained, including the60-second empty-log timeout and every subsequent exact correction. The component-local UNCOMPILED scope files belong to the preserved preparation phase; current successful receipts are separate. No successful stage, historical imported proof stage, original acquisition, compact decoder or global native gate was repeated. The full original consumer remains frozen and P196 remains undecided.
