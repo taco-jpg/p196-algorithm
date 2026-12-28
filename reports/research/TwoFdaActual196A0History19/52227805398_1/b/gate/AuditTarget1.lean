@@ -1,0 +1,4 @@
+import P196.Actual196BTwoTenPredecessors
+#print axioms Actual196BTwoTenPredecessors.actual_eleven_seventeen_impossible
+#print axioms Actual196BTwoTenPredecessors.previous_two_ten_fourteen
+#print axioms Actual196BTwoTenPredecessors.previous_two_ten_sixteen

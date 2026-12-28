@@ -1,0 +1,4 @@
+import P196.Actual196BNongrowthThirteenGap
+#print axioms Actual196BNongrowthThirteenGap.coupled_thirteen_gap_four_impossible
+#print axioms Actual196BNongrowthThirteenGap.ten_rows_gap_four_impossible
+#print axioms Actual196BNongrowthThirteenGap.actual_B11_gap_four_two_histories
