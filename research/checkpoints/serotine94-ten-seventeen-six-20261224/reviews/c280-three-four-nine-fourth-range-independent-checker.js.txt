@@ -1,0 +1,123 @@
+function review(args,U){
+ const checks=[],check=(name,ok)=>{checks.push({name,pass:!!ok});if(!ok)throw Error(name);};
+ const norm=s=>s.replace(/\s+/g," ").trim(),clone=x=>JSON.parse(JSON.stringify(x));
+ const samePin=(a,b)=>a&&b&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+ const docs={};for(const r of args.inputs){check("complete ordinary input identity: "+r.name,U.git(r.raw)===r.pin.blob&&U.bytes(r.raw)===r.pin.bytes&&U.sha256(r.raw)===r.pin.sha256);docs[r.name]={pin:r.pin,raw:r.raw};}
+ const H=JSON.parse(docs.handoff.raw),C=JSON.parse(docs.contract.raw),P=JSON.parse(docs.parent.raw),R=JSON.parse(docs.parent_peer.raw),S=docs.source.raw,A=docs.audit.raw;
+ const erase=function erase(s){let out="",b=0,st=false;for(let i=0;i<s.length;i++){const c=s[i],n=s[i+1];if(b){if(c==="/"&&n==="-"){b++;out+="  ";i++;}else if(c==="-"&&n==="/"){b--;out+="  ";i++;}else out+=c==="\n"?"\n":" ";continue;}if(!st&&c==="/"&&n==="-"){b=1;out+="  ";i++;continue;}if(!st&&c==="-"&&n==="-"){while(i<s.length&&s[i]!=="\n"){out+=" ";i++;}if(i<s.length)out+="\n";continue;}out+=c;if(c==='"'&&s[i-1]!=="\\")st=!st;}return out;};
+ const api=function api(src,name){const clean=erase(src),re=new RegExp("^(?:private )?(?:theorem|lemma|def) "+name+"\\b","m"),m=re.exec(clean);if(!m)throw Error(name);const headclean=clean.slice(0,m.index),stack=[];for(const l of headclean.split("\n")){const nm=/^namespace\s+([A-Za-z0-9_.']+)/.exec(l);if(nm)stack.push({kind:"namespace",name:nm[1]});else if(/^section(?:\s|$)/.test(l))stack.push({kind:"section",name:""});else if(/^end(?:\s|$)/.test(l))stack.pop();}let nest=0,end=-1;for(let i=m.index+m[0].length;i<clean.length;i++){const ch=clean[i];if("([{".includes(ch))nest++;else if(")]}".includes(ch))nest--;else if(ch===":"&&clean[i+1]==="="&&nest===0){end=i;break;}}if(end<0)throw Error("no header "+name);return{name:stack.filter(x=>x.kind==="namespace").map(x=>x.name).concat(name).join("."),complete_header:src.slice(m.index,end).trim()};};
+ const parse=function parseSelectedInterfaces(source,audit,module){
+ const erase=s=>{let out="",block=0,str=false;for(let i=0;i<s.length;i++){const a=s[i],b=s[i+1];if(block){if(a==="/"&&b==="-"){block++;out+="  ";i++;}else if(a==="-"&&b==="/"){block--;out+="  ";i++;}else out+=a==="\n"?"\n":" ";continue;}if(!str&&a==="/"&&b==="-"){block=1;out+="  ";i++;continue;}if(!str&&a==="-"&&b==="-"){while(i<s.length&&s[i]!=="\n"){out+=" ";i++;}if(i<s.length)out+="\n";continue;}out+=a;if(a==='"'&&s[i-1]!=="\\")str=!str;}if(block)throw Error("unclosed comment");return out;};
+ const cleanS=erase(source),cleanA=erase(audit),norm=s=>s.replace(/\s+/g," ").trim();
+ function getHeader(raw,clean,start,labelLength){let stack=[],str=false,end=-1;for(let i=start+labelLength;i<clean.length;i++){const c=clean[i];if(c==='"'&&clean[i-1]!=="\\")str=!str;if(str)continue;if("({[".includes(c))stack.push(c);else if(")}]".includes(c))stack.pop();else if(c===":"&&clean[i+1]==="="&&stack.length===0){end=i;break;}}if(end<0)throw Error("missing declaration body");const complete=raw.slice(start,end).trim(),type=raw.slice(start+labelLength,end).trim();let names=[],pos=0;while(pos<type.length){while(/\s/.test(type[pos]??"")&&pos<type.length)pos++;if(type[pos]===":")break;if(!"({[".includes(type[pos]))throw Error("unexpected binder start "+type.slice(pos,pos+30));const open=type[pos],close={"(":")","{":"}","[":"]"}[open];let depth=1,i=pos+1;for(;i<type.length&&depth;i++){if(type[i]===open)depth++;else if(type[i]===close)depth--;}if(depth)throw Error("binder balance");const block=type.slice(pos+1,i-1);if(open==="("){const ci=block.indexOf(":");if(ci<0)throw Error("untyped public explicit binder");names.push(...block.slice(0,ci).trim().split(/\s+/));}pos=i;}return{complete,type,names,end};}
+ const prints=[...cleanA.matchAll(/^#print\s+axioms\s+([A-Za-z0-9_'.]+)/gm)].map(m=>m[1]),examples=[...cleanA.matchAll(/^example\b/gm)].map(m=>getHeader(audit,cleanA,m.index,7));
+ if(prints.length!==examples.length)throw Error("audit count "+module);
+ const out=prints.map((qualified,i)=>{const name=qualified.split(".").at(-1),pat=new RegExp("^(?:theorem|lemma)\\s+"+name+"\\b","gm"),matches=[...cleanS.matchAll(pat)];if(matches.length!==1)throw Error("source endpoint "+name);const m=matches[0],decl=getHeader(source,cleanS,m.index,m[0].length),ex=examples[i];if(JSON.stringify(decl.names)!==JSON.stringify(ex.names))throw Error("binder order "+qualified);const end=examples[i+1]?cleanA.indexOf("example",ex.end+2):cleanA.length,body=cleanA.slice(ex.end+2,end),shortCall=norm(name+" "+decl.names.join(" ")),qualCall=norm(qualified+" "+decl.names.join(" ")),namedCall=norm(qualified+" "+decl.names.map(n=>"("+n+" := "+n+")").join(" ")),callNorm=norm(body),ordered=callNorm.includes(qualCall)||callNorm.includes(shortCall)||callNorm.includes(namedCall);if(!ordered)throw Error("ordered application "+qualified);
+ const prefix=qualified.slice(0,qualified.lastIndexOf(".")+1),same=norm(decl.type)===norm(ex.type),qualifiedSame=norm(decl.type)===norm(ex.type).split(prefix).join("");if(!same&&!qualifiedSame)throw Error("type difference "+qualified);
+ return{name:qualified,explicit_inputs:decl.names.length,ordered_inputs:decl.names,complete_source_header:decl.complete,complete_audit_header:ex.complete,source_audit_whitespace_type_equal:same,source_audit_type_equal_after_exact_owning_qualification:qualifiedSame,ordered_application_verified:true,qualified_axiom_query:"#print axioms "+qualified};});
+ return{module,interfaces:out,endpoint_count:out.length,explicit_inputs:out.reduce((n,x)=>n+x.explicit_inputs,0),audit_imports:[...cleanA.matchAll(/^import\s+([^\n]+)/gm)].flatMap(x=>x[1].trim().split(/\s+/)),source_imports:[...cleanS.matchAll(/^import\s+([^\n]+)/gm)].flatMap(x=>x[1].trim().split(/\s+/))};
+};
+ const cleanS=erase(S),cleanA=erase(A);
+ check("exact source-only handoff contract",samePin(H.contract,docs.contract.pin));
+ check("exact handoff source",samePin(H.source,docs.source.pin));
+ check("exact handoff audit",samePin(H.audit,docs.audit.pin));
+ check("exact handoff parent",samePin(H.parent,docs.parent.pin));
+ check("exact handoff parent peer",samePin(H.parent_peer,docs.parent_peer.pin));
+ check("contract embeds unchanged full source",C.complete_source===S&&samePin(C.source,docs.source.pin));
+ check("contract embeds unchanged full audit",C.complete_audit===A&&samePin(C.audit,docs.audit.pin));
+ check("public nineteen-input metadata",C.full_endpoint_count===1&&U.eq(C.full_explicit_inputs,[19])&&C.total_explicit_inputs===19);
+ check("new source has sole intended import",U.eq([...cleanS.matchAll(/^import\s+([^\n]+)/gm)].map(x=>x[1].trim()),["P196.Direct196Nongrowth.ThreeFourNineReturnFourthPositive"]));
+ check("one public theorem and one private scalar",(cleanS.match(/^theorem /gm)||[]).length===1&&(cleanS.match(/^private theorem /gm)||[]).length===1);
+ check("source has no proof escape or compiler bypass",!/\b(?:sorry|admit|axiom|native_decide|unsafe|implemented_by|extern)\b/.test(cleanS));
+ check("audit has no proof escape or compiler bypass",!/\b(?:sorry|admit|axiom|native_decide|unsafe|implemented_by|extern)\b/.test(cleanA));
+ check("source explicit and synchronous options",cleanS.includes("set_option autoImplicit false")&&cleanS.includes("set_option Elab.async false"));
+ check("audit explicit and synchronous options",cleanA.includes("set_option autoImplicit false")&&cleanA.includes("set_option Elab.async false"));
+ check("new source has no resource or lint relaxation",!/\bset_option\s+(?:maxHeartbeats|maxRecDepth|linter|warningAsError)/.test(cleanS));
+ const parsed=parse(S,A,C.module),publicI=parsed.interfaces[0];
+ check("parsed full19 imported interface",parsed.endpoint_count===1&&parsed.explicit_inputs===19);
+ check("exact ordered public inputs",U.eq(publicI.ordered_inputs,["w","z","y","a","b","c","d","e","f","LW","LZ","LY","LA","LB","LC","LD","LE","LF","data"]));
+ check("public complete source header literal",C.public_interfaces[0].complete_source_header===publicI.complete_source_header);
+ check("public complete audit header literal",C.public_interfaces[0].complete_audit_header===publicI.complete_audit_header);
+ check("public fully qualified query literal",C.public_interfaces[0].qualified_axiom_query===publicI.qualified_axiom_query&&A.includes("#check "+publicI.name));
+ check("handoff complete interface literal",U.eq(H.public_interfaces,C.public_interfaces));
+ check("public caller has only whole existing carrier",norm(publicI.complete_source_header).includes("(data : ThreeFourNineEightOlderData w z y a b c d e f LW LZ LY LA LB LC LD LE LF)"));
+ check("audit imports only selected module",U.eq(parsed.audit_imports,["P196.Direct196Nongrowth.ThreeFourNineFourthRange"]));
+ const records=C.complete_source_context,old=P.complete_source_context,by=new Map(records.map(r=>[r.module,r]));
+ check("exact17 unique context records",records.length===17&&by.size===17);
+ check("literal16 parent record inverse",old.length===16&&U.eq(records.slice(0,16),old));
+ check("conservation stores all literal parent records",U.eq(C.conservation.parent_records_before,old));
+ check("exact appended selected record",C.conservation.appended_records.length===1&&U.eq(C.conservation.appended_records,[records[16].module])&&records[16].complete_text===S&&samePin(records[16].pin,docs.source.pin));
+ check("zero parent source-body mutations",C.conservation.parent_source_body_mutations===0&&C.conservation.parent_original_records_literal===true);
+ const im=s=>[...s.matchAll(/^import[ \t]+([A-Za-z0-9_. \t]+)$/gm)].flatMap(x=>x[1].trim().split(/\s+/)),edges=[];
+ for(const r of records){check("context source identity: "+r.module,U.git(r.complete_text)===r.pin.blob&&U.bytes(r.complete_text)===r.pin.bytes&&U.sha256(r.complete_text)===r.pin.sha256);check("literal imports: "+r.module,U.eq(im(r.complete_text),r.module===C.module?im(S):r.direct_imports));for(const to of im(r.complete_text))if(to.startsWith("P196."))edges.push({from:r.module,to});}
+ const G=C.literal_import_graph;
+ check("exact17/25 closed graph",G.node_count===17&&G.edge_count===25&&G.nodes.length===17&&G.project_edges.length===25&&edges.every(e=>by.has(e.to)));
+ check("graph equals all literal source edges",U.eq(edges,G.project_edges)&&U.eq(G.nodes,records.map(r=>r.module)));
+ check("parent24 edges plus sole new edge",U.eq(G.project_edges.slice(0,24),P.literal_import_graph.project_edges)&&U.eq(G.project_edges[24],{from:C.module,to:"P196.Direct196Nongrowth.ThreeFourNineReturnFourthPositive"}));
+ check("external Std unchanged",U.eq(G.external_imports,["Std"]));
+ check("seven complete original rows literal",C.accepted_original_imports.length===7&&U.eq(C.accepted_original_imports,P.accepted_original_imports));
+ for(const o of C.accepted_original_imports){const r=by.get(o.module);check("original source tuple retained: "+o.module,o.source.bytes===r.pin.bytes&&o.source.sha256===r.pin.sha256);check("original object custody retained: "+o.module,o.object.bytes>0&&/^[a-f0-9]{64}$/.test(o.object.sha256));}
+ check("external root154 is genuine exact parent authority",R.genuine_independent_review===true&&R.check_count===154&&R.all_checks_pass===true&&samePin(R.subject.positive,docs.parent.pin));
+ check("contract binds the same root154 receipt",samePin(C.source_authorities.positive_join,docs.parent_peer.pin));
+ check("own positive source has only reused external credit",R.author==="proof_inventory"&&R.reviewer==="root");
+
+ function decl(src,kind,name){const m=new RegExp("^"+kind+" "+name+"\\b","m").exec(src);if(!m)throw Error("missing definition "+name);const tail=src.slice(m.index),n=/\n(?:private theorem|private def|theorem|lemma|def|structure|namespace|end)\s/.exec(tail.slice(1));return n?tail.slice(0,n.index+1).trim():tail.trim();}
+ function conjuncts(text){const p=text.indexOf(": Prop :=");let s=text.slice(p+9).trim(),parts=[],start=0,level=0;for(let i=0;i<s.length;i++){if("([{⟨".includes(s[i]))level++;else if(")]}⟩".includes(s[i]))level--;else if(s[i]==="∧"&&level===0){parts.push(norm(s.slice(start,i)));start=i+1;}}parts.push(norm(s.slice(start)));return parts;}
+ const incoming=by.get("P196.Direct196Nongrowth.SixZeroEighteenThreeOlderIncoming"),basis=by.get("P196.Direct196Nongrowth.ThreeFourNineTwoOlderIncoming");
+ const definitions={};
+ for(const [r,kind,names] of [[incoming,"def",["SixZeroEighteenIncomingData","ThreeZeroNineIncomingData","SixZeroEighteenThreeOlderIncomingData"]],[basis,"structure",["ThreeFourNineTwoOlderData","ThreeFourNineEightOlderData"]]])for(const name of names)definitions[name]={module:r.module,source:r.pin,text:decl(r.complete_text,kind,name)};
+ const fi=conjuncts(definitions.SixZeroEighteenThreeOlderIncomingData.text),fa=conjuncts(definitions.SixZeroEighteenIncomingData.text),fb=conjuncts(definitions.ThreeZeroNineIncomingData.text);
+ check("incoming carrier exact twelve fields",fi.length===12);
+ check("first incoming record exact thirteen fields",fa.length===13);
+ check("second incoming record exact thirteen fields",fb.length===13);
+ check("same y/a/b/c whole incoming field",definitions.ThreeFourNineEightOlderData.text.includes("incoming : SixZeroEighteenThreeOlderIncomingData y a b c LY LA LB LC"));
+ check("incoming first and second projections match",fi[7]==="SixZeroEighteenIncomingData j i LJ LI"&&fi[8]==="ThreeZeroNineIncomingData k j LK LJ");
+ check("incoming b low/high third projections match",fi[10]==="carry k 3 = 1"&&fi[11]==="carry k (LK - 3) = 0");
+ check("a nongrowing and width projections match",fa[3]==="carry p L = 0"&&fa[4]==="L = N");
+ check("a low/high third projections match",fa[9]==="carry p 3 = 0"&&fa[12]==="carry p (L - 3) = 0");
+ check("b nongrowing and width projections match",fb[3]==="carry p L = 0"&&fb[4]==="L = N");
+ check("retained y width lower bound",definitions.ThreeFourNineEightOlderData.text.includes("fit_y : 6 ≤ LY"));
+ check("retained reflected-third bridge and z bit",definitions.ThreeFourNineTwoOlderData.text.includes("high_three_y : carry y (LY - 3) = carry z (LZ - 2)")&&definitions.ThreeFourNineEightOlderData.text.includes("one_high_two_z : carry z (LZ - 2) = 1"));
+ const rcIncoming=/rcases data\.incoming with\s*⟨([\s\S]*?)⟩/.exec(S)[1].split(",").map(x=>x.trim()),rcA=/rcases first with\s*⟨([\s\S]*?)⟩/.exec(S)[1].split(",").map(x=>x.trim()),rcB=/rcases second with\s*⟨([\s\S]*?)⟩/.exec(S)[1].split(",").map(x=>x.trim());
+ check("actual incoming destructuring positions",rcIncoming.length===12&&rcIncoming[7]==="first"&&rcIncoming[8]==="second"&&rcIncoming[10]==="lowThreeB"&&rcIncoming[11]==="highThreeB");
+ check("actual a destructuring positions",rcA.length===13&&rcA[3]==="modeA"&&rcA[4]==="widthA"&&rcA[9]==="lowThreeA"&&rcA[12]==="highThreeA");
+ check("actual b destructuring positions",rcB.length===13&&rcB[3]==="modeB"&&rcB[4]==="widthB");
+ check("fitA and fitB derive from retained widths",S.includes("have fitA : 6 ≤ LA := by omega")&&S.includes("have fitB : 6 ≤ LB := by omega"));
+ const nS=norm(cleanS);
+ check("exact SAME b-to-a fourth call",nS.includes("physical_fourth_nongrowth b a LB LA data.edge_ba data.admissible_b modeB (by omega)"));
+ check("exact SAME a-to-y fourth call",nS.includes("physical_fourth_nongrowth a y LA LY data.edge_ay data.admissible_a modeA (by omega)"));
+ for(const [w,l,ad] of [["b","LB","data.admissible_b"],["a","LA","data.admissible_a"],["y","LY","data.basic.admissible_y"]]){
+  check("same-word coefficient carry bound: "+w,nS.includes("carry_bounded "+w+" "+l+" "+ad+".2.2.1 ("+l+" - 4) (Nat.sub_le "+l+" 4)"));
+  check("same-word symmetry reflected transition: "+w,nS.includes("(folded_carry_transition "+w+" "+l+" 3 (by omega) "+ad+".2.2.2.1).2"));
+ }
+ check("exact retained y reflected carry proof",nS.includes("have highY : carry y (LY - 3) = 1 := data.basic.high_three_y.trans data.one_high_two_z"));
+ for(const [letter,width] of [["B","LB"],["A","LA"],["Y","LY"]])check("exact reflected fourth index "+letter,nS.includes("have index"+letter+" : "+width+" - 1 - 3 = "+width+" - 4 := by omega"));
+ check("three transition substitutions use correct carries",nS.includes("rw [indexB, highThreeB] at transitionB")&&nS.includes("rw [indexA, highThreeA] at transitionA")&&nS.includes("rw [indexY, highY] at transitionY"));
+ check("fourth emissions use correct low carry substitutions",nS.includes("rw [lowThreeB] at fourthB")&&nS.includes("simp only [lowThreeA, Nat.add_zero] at fourthA"));
+ check("complete scalar call preserves SAME b/a/y order",nS.includes("fourth_range_scalar (b 3) (a 3) (y 3) (carry b (LB - 4)) (carry a (LA - 4)) (carry y (LY - 4)) bitB bitA bitY transitionB transitionA transitionY fourthB fourthA"));
+ const scalar=api(S,"fourth_range_scalar");
+ check("private scalar includes all three binary bounds",scalar.complete_header.includes("(bitHK : HK ≤ 1) (bitHA : HA ≤ 1) (bitHY : HY ≤ 1)"));
+ check("private scalar high quotients exact",scalar.complete_header.includes("(highK : 0 = (K + HK) / 10)")&&scalar.complete_header.includes("(highA : 0 = (A + HA) / 10)")&&scalar.complete_header.includes("(highY : 1 = (Y + HY) / 10)"));
+ check("private scalar first and second emissions exact",scalar.complete_header.includes("(first : A = (K + 1) % 10 + (K + HK) % 10)")&&scalar.complete_header.includes("(second : Y = A % 10 + (A + HA) % 10)"));
+ check("private scalar range and exceptional implication exact",norm(scalar.complete_header).endsWith("(K ≤ 4 ∨ K = 9) ∧ (K = 9 → A = 9 ∧ Y = 18 ∧ HK = 0 ∧ HA = 0)"));
+ const models=[];for(let K=0;K<=9;K++)for(let HK=0;HK<=1;HK++)for(let HA=0;HA<=1;HA++)for(let HY=0;HY<=1;HY++){const A=(K+1)%10+(K+HK)%10,Y=A%10+(A+HA)%10;if(Math.floor((K+HK)/10)===0&&Math.floor((A+HA)/10)===0&&Math.floor((Y+HY)/10)===1)models.push({K,A,Y,HK,HA,HY});}
+ check("complete local scalar diagnostic21 assignments",models.length===21);
+ check("every local scalar assignment satisfies range",models.every(r=>r.K<=4||r.K===9));
+ check("every exceptional assignment satisfies all four claims",models.every(r=>r.K!==9||(r.A===9&&r.Y===18&&r.HK===0&&r.HA===0)));
+ check("exact local K values retained",U.eq([...new Set(models.map(r=>r.K))],[1,2,3,4,9]));
+ check("exception preserves both HY modes",U.eq(models.filter(r=>r.K===9).map(r=>r.HY),[0,1]));
+ const positiveCall="physical_eight_older_three_four_nine_fourth_positive w z y a b c d e f LW LZ LY LA LB LC LD LE LF data";
+ check("one exact public positivity call on same full carrier",nS.includes(positiveCall)&&(cleanS.match(/:= physical_eight_older_three_four_nine_fourth_positive/g)||[]).length===1);
+ const resultDef=decl(S,"def","ThreeFourNineFourthRangeData"),fields=conjuncts(resultDef);
+ check("result has four complete top-level fields",fields.length===4);
+ check("result retains whole same carrier",fields[0]==="ThreeFourNineEightOlderData w z y a b c d e f LW LZ LY LA LB LC LD LE LF");
+ check("result preserves positivity and range",fields[1]==="1 ≤ b 3"&&fields[2]==="(b 3 ≤ 4 ∨ b 3 = 9)");
+ check("result preserves complete exceptional implication",fields[3]==="(b 3 = 9 → a 3 = 9 ∧ y 3 = 18 ∧ carry b (LB - 4) = 0 ∧ carry a (LA - 4) = 0)");
+ check("constructor retains complete positive provider and scalar result",nS.includes("exact ⟨positiveData.1, positiveData.2, scalar.1, scalar.2⟩"));
+ check("no new canonical or orbit proof call",!/\b(?:canonical_exists|physical_step_of_orbit|orbit_positive)\b/.test(cleanS));
+ const apiNames=[["P196.Foundations.LychrelDigitSums","carry_bounded","DecimalDigits.carry_bounded"],["P196.Foundations.LychrelDigitSums","folded_carry_transition","FoldedDecimal.folded_carry_transition"],["P196.Prefix10171.Branch1279.PhysicalTransport","physical_fourth_nongrowth","P196.Prefix10171.Branch1279Transport.physical_fourth_nongrowth"],["P196.Direct196Nongrowth.ThreeFourNineReturnFourthPositive","physical_eight_older_three_four_nine_fourth_positive","Direct196Nongrowth.ThreeFourNineReturnFourthPositive.physical_eight_older_three_four_nine_fourth_positive"]];
+ const called=apiNames.map(([m,name,owner])=>{const r=by.get(m),h=api(r.complete_text,name);check("exact called API owner: "+name,h.name===owner);return{module:m,source:r.pin,...h};});
+ check("new source native labels remain pending",C.native==="NOT_RUN"&&C.independent_review==="PENDING_FOR_NEW_ROOT_SOURCE");
+ check("no subject source correction",C.conservation.parent_source_body_mutations===0);
+ return{schema:"P196_C280_THREE_FOUR_NINE_FOURTH_RANGE_GENUINE_REVIEW_EXECUTION_V1",status:"PASS",check_count:checks.length,all_checks_pass:true,checks,public_interface:parsed,private_scalar:scalar,complete_result_definition:resultDef,complete_used_definitions:definitions,complete_called_apis:called,same_word_substitution:{incoming:["y","a","b","c"],fourth_scalar:{K:"b 3",A:"a 3",Y:"y 3",HK:"carry b (LB - 4)",HA:"carry a (LA - 4)",HY:"carry y (LY - 4)"},existing_widths:"LA=LB=LY>=6"},local_scalar_diagnostic:{finite_rows:models,domain:"K in0..9 and HK,HA,HY in0..1; derive A,Y from the two emissions, check all three quotient hypotheses. Bounds follow from zero/high quotient premises.",kernel_execution:false,physical_realizability_claim:false},conservation:{parent_records:16,new_records:1,graph:[17,25],literal_originals:7,whole_parent_inverse_exact:true},blocking_findings:[],source_corrections:[],audit_corrections:[],source_API_assessments:args.assessments,source_assessment_count:args.assessments.length,authorship_disclosure:"PI authored the positivity provider; root154 is reused for it. This review independently assesses root's new scalar, physical fourth-range proof, interface and conservation only.",native:"NOT_RUN",official_replay:"NOT_RUN",imported_axiom_audit_execution:"NOT_RUN",original_endpoint_calls:0,opaque_payload_fetches:0,ref_actions:0};
+}

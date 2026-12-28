@@ -1,0 +1,79 @@
+function buildForwardPackages(I,U,M) {
+ const checks=[],check=(name,ok)=>{checks.push({name,pass:!!ok});if(!ok)throw Error(name);};
+ const pid=p=>({blob:p.blob,bytes:p.bytes,sha256:p.sha256}),id=r=>({blob:U.git(r),bytes:U.bytes(r),sha256:U.sha256(r)});
+ for(const name of M.input_order)check("Exact input "+name,U.eq(id(I[name]),pid(M.inputs[name])));
+ const P=JSON.parse(I.parent),W=JSON.parse(I.witness_material),saved=JSON.parse(I.diagnostic),Z=JSON.parse(I.root_handoff);
+ const imports=s=>[...s.matchAll(/^import ([A-Za-z0-9_.]+)$/gm)].map(m=>m[1]);
+ const norm=s=>s.replace(/\s+/g," ").trim();
+ const moduleBase="P196.Direct196Nongrowth.",base="research/checkpoints/serotine94-ten-seventeen-six-20261224/";
+ const rows=P.complete_source_context;
+ check("Whole parent15 and23",rows.length===15&&P.literal_import_graph.node_count===15&&P.literal_import_graph.edge_count===23);
+ for(const row of rows)check("Literal parent source "+row.module,U.eq(id(row.complete_text),pid(row.pin))&&U.eq(imports(row.complete_text),row.direct_imports));
+ const graph=rs=>{const nodes=rs.map(r=>r.module),edges=rs.flatMap(r=>r.direct_imports.filter(m=>m.startsWith("P196.")).map(m=>({from:r.module,to:m})));if(edges.some(e=>!nodes.includes(e.to)))throw Error("Missing project import");return{nodes,project_edges:edges,node_count:nodes.length,edge_count:edges.length,external_imports:[...new Set(rs.flatMap(r=>r.direct_imports.filter(m=>!m.startsWith("P196."))))]};};
+ const row=(module,name,auditName)=>({module,status:"NEW_SOURCE_ONLY_NOT_RUN",pin:M.inputs[name],complete_text:I[name],direct_imports:imports(I[name]),...(auditName?{audit:M.inputs[auditName],complete_audit:I[auditName]}:{})});
+ const positive=row(moduleBase+"ThreeFourNineReturnFourthPositive","positive_source","positive_audit");
+ const oneTen=row(moduleBase+"OneTenNineThreeOlderIncoming","one_ten_source");oneTen.status="EXACT_REUSED_SOURCE_NATIVE_AUTHORITY_SEPARATE";
+ const scalar=row(moduleBase+"GrowingForwardFourthScalar","scalar_source","scalar_audit");scalar.status="ROOT_AUTHORED_SOURCE_ONLY_NOT_RUN";
+ const physical=row(moduleBase+"OneTenNineGrowingFourthZero","root_source","root_audit");physical.status="ROOT_AUTHORED_SOURCE_ONLY_NOT_RUN";
+ const nongrowing=row(moduleBase+"ThreeFourNineReturnNongrowing","nongrowing_source","nongrowing_audit");
+ const witness=row(moduleBase+"ThreeFourNineFourthOneLocalWitness","witness_source","witness_audit");
+ const contexts={positive:[...rows,positive],nongrowing:[...rows,positive,oneTen,scalar,physical,nongrowing],witness:[...rows.slice(0,3),witness]};
+ const graphs=Object.fromEntries(Object.entries(contexts).map(([k,rs])=>[k,graph(rs)]));
+ for(const [k,n,e]of [["positive",16,24],["nongrowing",20,31],["witness",4,4]])check("Complete "+k+" graph",graphs[k].node_count===n&&graphs[k].edge_count===e&&new Set(graphs[k].nodes).size===n);
+ check("Positive inverse restores all15 whole records",U.eq(contexts.positive.slice(0,-1),rows));
+ check("Nongrowing inverse restores all15 whole records",U.eq(contexts.nongrowing.slice(0,15),rows));
+ check("Witness basis is exact first3 original records",U.eq(contexts.witness.slice(0,-1),rows.slice(0,3)));
+ check("Original7 descriptors retained",P.accepted_original_imports.length===7);
+ check("Root exact source and scalar source bound",U.eq(Z.source,M.inputs.root_source)&&U.eq(Z.audit,M.inputs.root_audit)&&Z.imports.some(r=>r.source.blob===M.inputs.scalar_source.blob)&&Z.imports.some(r=>r.source.blob===M.inputs.one_ten_source.blob));
+ const ordered=["w","z","y","a","b","c","d","e","f","LW","LZ","LY","LA","LB","LC","LD","LE","LF","data"];
+ function interfaceOf(s,a,ns,name,index,order){
+  const start=s.indexOf("theorem "+name),end=s.indexOf(":= by",start);if(start<0||end<0)throw Error("Missing theorem "+name);
+  const header=s.slice(start,end).trim(),examples=[...a.matchAll(/^example[\s\S]*?(?=:= by|:=\n)/gm)],ah=examples[index]?.[0].trim();
+  check("Full typed audit "+name,norm(header.replace("theorem "+name,"example"))===norm(ah));
+  let depth=0,stop=-1,offset=header.indexOf(name)+name.length;for(let i=offset;i<header.length;i++){const c=header[i];if(c==="("||c==="["||c==="{")depth++;if(c===")"||c==="]"||c==="}")depth--;if(c===":"&&depth===0){stop=i;break;}}
+  const args=[...header.slice(offset,stop).matchAll(/\(([A-Za-z0-9_ ]+)\s*:/g)].flatMap(m=>m[1].trim().split(/\s+/));
+  check("Exact ordered public inputs "+name,U.eq(args,order));
+  const q=ns+"."+name;
+  check("Exact imported audit application "+name,norm(a).includes(norm(q+" "+order.join(" "))));
+  check("Qualified check and axiom query "+name,a.includes("#check "+q)&&a.includes("#print axioms "+q));
+  return{name:q,short_name:name,explicit_inputs:order.length,ordered_inputs:order,complete_source_header:header,complete_audit_header:ah,qualified_axiom_query:"#print axioms "+q};
+ }
+ const interfaces={
+ positive:[interfaceOf(I.positive_source,I.positive_audit,"Direct196Nongrowth.ThreeFourNineReturnFourthPositive","physical_eight_older_three_four_nine_fourth_positive",0,ordered)],
+ nongrowing:[interfaceOf(I.nongrowing_source,I.nongrowing_audit,"Direct196Nongrowth.ThreeFourNineReturnNongrowing","physical_eight_older_three_four_nine_return_nongrowing",0,ordered)],
+ witness:[interfaceOf(I.witness_source,I.witness_audit,"Direct196Nongrowth.ThreeFourNineFourthOneLocalWitness","concrete_four_forward_fourth_one",0,[]),interfaceOf(I.witness_source,I.witness_audit,"Direct196Nongrowth.ThreeFourNineFourthOneLocalWitness","four_forward_fourth_one_exists",1,[])]
+ };
+ for(const [k,s]of [["positive",I.positive_source],["nongrowing",I.nongrowing_source],["witness",I.witness_source]])check("No unsound or native shortcut "+k,!/^\s*(axiom|unsafe|opaque)\s|\bsorry\b|\badmit\b|\bnative_decide\b/gm.test(s)&&s.includes("set_option autoImplicit false")&&s.includes("set_option Elab.async false"));
+ check("Positive whole carrier returned",I.positive_source.includes("refine ⟨data, ?_⟩")&&I.positive_source.includes("LF ∧ 1 ≤ b 3"));
+ check("Positive SAME two fourth edges",I.positive_source.includes("physical_fourth_nongrowth b a LB LA\n    data.edge_ba data.admissible_b modeB")&&I.positive_source.includes("physical_fourth_nongrowth a y LA LY\n    data.edge_ay data.admissible_a modeA"));
+ check("Positive reflected-third authority is retained future",I.positive_source.includes("data.basic.high_three_y.trans data.one_high_two_z"));
+ check("Positive no choice or new map construction",!I.positive_source.includes("canonical_exists")&&!I.positive_source.includes("physical_step_of_orbit"));
+ check("Nongrowing uses exact SAME b c d e classification",I.nongrowing_source.includes("b c d e LB LC LD LE data.admissible_c data.admissible_d data.admissible_e\n    data.edge_cb data.edge_dc data.edge_ed prefixB"));
+ check("Nongrowing retains whole physical9 supplier",I.nongrowing_source.includes("b c d e LB LC LD LE incoming")&&I.nongrowing_source.includes("⟨positiveData.1, positiveData.2, zeroData, nongrowing⟩"));
+ check("Nongrowing has no new canonical choice or edge",!I.nongrowing_source.includes("canonical_exists")&&!I.nongrowing_source.includes("physical_step_of_orbit"));
+ check("Witness words are literal saved diagnostic",U.eq(W.words,saved.complete_saved_diagnostic.words)&&U.eq(W.widths,[9,9,9,9,10])&&W.numerical_reruns===0&&saved.subsequent_numerical_rerun===false);
+ for(const [name,values]of Object.entries(W.words)){const block="def "+name+" : Nat → Nat\n"+values.map((v,i)=>"  | "+i+" => "+v).join("\n")+"\n  | _ => 0";check("Witness exact saved word "+name,I.witness_source.includes(block));}
+ const helperInverses=[];
+ for(let i=0;i<W.parts.length;i++){const p=W.parts[i];check("Witness helper donor span "+i,I.finite_donor.includes(p.original));check("Witness selected helper span "+i,I.witness_source.includes(p.selected));let expected;
+  if(p.kind==="finite_admissibility_template"){expected=p.original.replace(new RegExp("\\b"+p.rename.from+"\\b","g"),p.rename.to).replace("admissible_"+p.rename.from,"admissible_"+p.rename.to);}
+  else{expected=p.original.replace(/\b(edge_u_t|u|t)\b/g,x=>p.rename[x]).replace(/\b10\b/g,String(p.target_width));}
+  check("Exact witness helper transformation "+i,expected===p.selected);
+  helperInverses.push({...p,selected_bytes:U.bytes(p.selected),selected_sha256:U.sha256(p.selected),original_bytes:U.bytes(p.original),original_sha256:U.sha256(p.original),inverse:{before:p.selected,after:p.original}});
+ }
+ check("Five admissibilities and four physical helper bodies",W.parts.length===9&&W.parts.filter(x=>x.kind==="finite_admissibility_template").length===5);
+ check("Every concrete Prefix decides after explicit unfolding",(I.witness_source.match(/by unfold Prefix; decide/g)||[]).length===5);
+ check("Witness has explicit no earlier-edge and no orbit claim",I.witness_source.includes("No incoming c -> b")&&I.witness_source.includes("not an orbit196 claim"));
+ const args={
+ positive:["Assume b3=0 in the retained complete eight-older carrier. Its existing incoming record gives both b→a and a→y nongrowing, widths at least6, b.low3=1 and a.low3=0.","The accepted physical fourth-coordinate identities and reflected fourth-carry bounds imply a3≤2 and y3≤5.","The retained basic.high_three_y together with one_high_two_z gives y.high3=1. The accepted reflected carry transition requires y3+y.high4≥10, while the preceding bounds give at most6. Thus1≤b3.","Every original word, width, map, admissibility, prefix and correlated branch remains in the first conjunct. No width, clock, carry or predecessor assumption is added."],
+ nongrowing:["Extract the existing Prefix b LB1,10,9 from the whole retained incoming record.","Apply the existing full15 classifier to exactly (b,c,d,e), widths (LB,LC,LD,LE), and the three retained maps. Retain the complete resulting full9 supplier from root.","If e grows, that supplier gives b3=0. The separate full19 retained-forward result gives1≤b3 on the same b. The ordinary total-carry bit bound then forces carry e LE=0.","Both C rows of the root growing supplier are preserved. The result is a necessary branch reduction, not a global orbit or descent theorem."],
+ witness:["The five words and the four forward steps are exactly the previously saved b3=1 diagnostic. No new numerical search was performed.","Nine explicit finite proof templates are adapted from the existing public witness source; all original and selected helper spans and full inverses are retained.","The Lean statements keep all five admissibilities, four maps, five prefixes, ports and modes. They use ordinary kernel decide over finite bounds and have not been compiled.","No c→b or older predecessor is supplied. Therefore the witness limits an immediate-forward strengthening; it is not a counterexample to the complete eight-older carrier or an orbit196 instance."]
+ };
+ const paths={positive:"c278-three-four-nine-return-fourth-positive-full19.json",nongrowing:"c278-three-four-nine-return-nongrowing-full19.json",witness:"c278-three-four-nine-fourth-one-local-witness-full0-0.json"};
+ const names={positive:positive,nongrowing:nongrowing,witness:witness},out={};
+ for(const k of ["positive","nongrowing","witness"]){const own=names[k],prefix=k==="witness"?rows.slice(0,3):rows,originals=k==="witness"?P.accepted_original_imports.filter(x=>prefix.some(r=>r.module===x.module)):P.accepted_original_imports;
+  const conservation={parent_contract:M.inputs.parent,parent_records_before:prefix,appended_records:contexts[k].slice(prefix.length),inverse:{operation:"remove_exact_appended_suffix",remove_count:contexts[k].length-prefix.length,restored_canonical_sha256:U.sha256(U.canonical(prefix))},parent_source_body_mutations:0,parent_original_records_literal:originals,...(k==="witness"?{helper_donor:M.inputs.finite_donor,helper_transformations:helperInverses,saved_diagnostic:M.inputs.diagnostic,numerical_reruns:0}:{})};
+  out[k]={schema:"P196_RETAINED_FORWARD_RETURN_SOURCE_CONTRACT_V1",path:base+"contracts/"+paths[k],author:"proof_inventory",status:"SOURCE_ONLY_NOT_RUN",p196:"UNDECIDED",module:own.module,source:own.pin,audit:own.audit,complete_source:own.complete_text,complete_audit:own.complete_audit,public_interfaces:interfaces[k],full_endpoint_count:interfaces[k].length,full_explicit_inputs:interfaces[k].map(x=>x.explicit_inputs),total_explicit_inputs:interfaces[k].reduce((n,x)=>n+x.explicit_inputs,0),complete_source_context:contexts[k],literal_import_graph:graphs[k],accepted_original_imports:originals,preserved_original_context:k==="witness"?{complete_original_three:originals}:P.preserved_original_context,conservation,paper_argument:args[k],source_authorities:{parent_contract:M.inputs.parent,one_ten_nine_peer52:M.inputs.one_ten_peer,root_scalar_physical_peer86:M.inputs.root_peer,root_handoff:M.inputs.root_handoff,credit_boundary:"Existing peers are reused only for their own exact sources. New PI sources remain independent-review pending."},construction:{builder:M.builder_pin,input_pins:M.inputs,credit:"AUTHOR_ONLY; literal source packaging and mechanical preservation checks",source_generation:"Complete frozen Lean text supplied as exact input; no source is replaced.",joint_author_checks:"Bound by the separate joint execution output."},independent_review:"PENDING_EXTERNAL",native:"NOT_RUN",actions:{compile:0,official_replay:0,original_endpoint_calls:0,opaque_payload_fetches:0,ref_mutations:0}};
+ }
+ out.execution={schema:"PI278_RETAINED_FORWARD_RETURN_AUTHOR_EXECUTION_V1",author:"proof_inventory",credit:"AUTHOR_ONLY",checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),source_findings:[],contexts:Object.fromEntries(Object.entries(graphs).map(([k,g])=>[k,{nodes:g.node_count,edges:g.edge_count}])),full_inputs:{positive:[19],nongrowing:[19],witness:[0,0]},native:"NOT_RUN",numerical_reruns:0};
+ return out;
+}

@@ -1,0 +1,141 @@
+import P196.Direct196Nongrowth.TwoFourteenElevenThreeOlderRefinement
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Retain the complete SAME three-older [2,14,11] carrier and its supplied
+fourth lower bound. The fourth coefficients become 17, 18, 8 and
+14 - carry q 3. Both final q profiles and the free p reflected-fourth
+bit remain. No canonical word, extra map or clock is selected.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.TwoFourteenElevenThreeOlderRefinement
+
+namespace Direct196Nongrowth.TwoFourteenElevenLargeFourth
+
+def TwoFourteenElevenLargeFourthData
+    (n o p q : Nat → Nat) (LN LO LP LQ : Nat) : Prop :=
+  TwoFourteenElevenThreeOlderData n o p q LN LO LP LQ ∧
+  17 ≤ n 3 ∧ n 3 = 17 ∧ o 3 = 18 ∧
+  carry o 4 = 1 ∧ carry o (LO - 4) = 1 ∧
+  p 3 = 8 ∧ carry p 4 = 0 ∧ carry p (LP - 4) ≤ 1 ∧
+  q 3 = 14 - carry q 3 ∧ carry q 4 = 1 ∧
+  carry q (LQ - 4) = carry q 3 ∧
+  ((carry q 3 = 0 ∧ Prefix q LQ 5 7 9 ∧ q 3 = 14) ∨
+    (carry q 3 = 1 ∧ Prefix q LQ 5 7 14 ∧ q 3 = 13))
+
+private theorem nongrowing_seventeen_saturation
+    (X H T : Nat) (_boundX : X ≤ 18) (_bitH : H ≤ 1)
+    (_high : (X + H) / 10 = 1)
+    (out : T = X % 10 + (X + H) % 10) (_lower : 17 ≤ T) :
+    T = 17 ∧ X = 18 ∧ H = 1 := by
+  have ten : 10 ≤ X := by
+    by_cases nine : X = 9
+    · have one : H = 1 := by omega
+      rw [nine, one] at out
+      change T = 9 at out
+      omega
+    · omega
+  have left : X % 10 = X - 10 := by omega
+  have right : (X + H) % 10 = X + H - 10 := by omega
+  rw [left, right] at out
+  exact ⟨by omega, by omega, by omega⟩
+
+private theorem growing_eighteen_fourth
+    (X H : Nat) (_high : (X + H) / 10 = 0)
+    (_out : 18 = (X + 1) % 10 + 9) :
+    X = 8 ∧ (X + 1) / 10 = 0 := by
+  exact ⟨by omega, by omega⟩
+
+private theorem nongrowing_eight_fourth
+    (X D H : Nat) (_boundX : X ≤ 18) (bitD : D ≤ 1) (bitH : H ≤ 1)
+    (_high : (X + H) / 10 = 1)
+    (_out : 8 = (X + D) % 10 + (X + H) % 10) :
+    X + D = 14 ∧ H = D ∧ (X + D) / 10 = 1 := by
+  have casesD : D = 0 ∨ D = 1 := by omega
+  have casesH : H = 0 ∨ H = 1 := by omega
+  rcases casesD with rfl | rfl <;> rcases casesH with rfl | rfl <;>
+    exact ⟨by omega, by omega, by omega⟩
+
+theorem physical_two_fourteen_eleven_large_fourth
+    (n o p q : Nat → Nat) (LN LO LP LQ : Nat)
+    (data : TwoFourteenElevenThreeOlderData n o p q LN LO LP LQ)
+    (lower : 17 ≤ n 3) :
+    TwoFourteenElevenLargeFourthData n o p q LN LO LP LQ := by
+  have keep := data
+  rcases data with
+    ⟨haO, haP, haQ, onStep, po, qp, _prefixN, oData, pData, qData,
+      _nWidth, _oWidth, _pWidth, _fitN, fitO, fitP, fitQ⟩
+  rcases oData with
+    ⟨_oHa, _oStep, _oTarget, oNG, _oEqual, _oFit, _prefixO,
+      _oLowOne, _oLowTwo, oLowThree, _oHighOne, _oHighTwo, oHighThree⟩
+  rcases pData with
+    ⟨_pHa, _pStep, _pTarget, pG, _pWidthGrow, _pFit, prefixP,
+      _pLowOne, _pLowTwo, pLowThree, _pHighOne, _pHighTwo, pHighThree⟩
+  rcases qData with
+    ⟨_qHa, _qStep, _qTarget, qNG, _qEqual, _qFit, prefixQ,
+      _qLowOne, _qLowTwo, qBit, _qHighOne, _qHighTwo, qHighThree, _qZeroFit⟩
+  have oFacts := local_facts o LO 3 haO (by omega)
+  have oHighFourBit : carry o (LO - 4) ≤ 1 := by
+    simpa only [Nat.sub_sub] using oFacts.high_in_le
+  have oHigh : (o 3 + carry o (LO - 4)) / 10 = 1 := by
+    simpa only [Nat.sub_sub, oHighThree] using oFacts.high_eq.symm
+  have oOut : n 3 = o 3 % 10 + (o 3 + carry o (LO - 4)) % 10 := by
+    simpa only [oLowThree, Nat.add_zero] using
+      (physical_fourth_nongrowth o n LO LN onStep haO oNG (by omega))
+  obtain ⟨nFourth, oFourth, oHighFour⟩ :=
+    nongrowing_seventeen_saturation (o 3) (carry o (LO - 4)) (n 3)
+      oFacts.coefficient_le oHighFourBit oHigh oOut lower
+  have oLowFour : carry o 4 = 1 := by
+    change (o 3 + carry o 3) / 10 = 1
+    rw [oFourth, oLowThree]
+    decide
+  have pFacts := local_facts p LP 3 haP (by omega)
+  have pHighFourBit : carry p (LP - 4) ≤ 1 := by
+    simpa only [Nat.sub_sub] using pFacts.high_in_le
+  have pHigh : (p 3 + carry p (LP - 4)) / 10 = 0 := by
+    simpa only [Nat.sub_sub, pHighThree] using pFacts.high_eq.symm
+  have pThird : p 2 = 9 := prefixP.2.2.2
+  have pOut : 18 = (p 3 + 1) % 10 + 9 := by
+    have h := physical_fourth_growth p o LP LO po haP pG (by omega)
+    rw [oFourth, pLowThree, pThird, pHighThree] at h
+    exact h
+  obtain ⟨pFourth, pLowFourLaw⟩ :=
+    growing_eighteen_fourth (p 3) (carry p (LP - 4)) pHigh pOut
+  have pLowFour : carry p 4 = 0 := by
+    change (p 3 + carry p 3) / 10 = 0
+    rw [pLowThree]
+    exact pLowFourLaw
+  have qFacts := local_facts q LQ 3 haQ (by omega)
+  have qHighFourBit : carry q (LQ - 4) ≤ 1 := by
+    simpa only [Nat.sub_sub] using qFacts.high_in_le
+  have qHigh : (q 3 + carry q (LQ - 4)) / 10 = 1 := by
+    simpa only [Nat.sub_sub, qHighThree] using qFacts.high_eq.symm
+  have qOut : 8 = (q 3 + carry q 3) % 10 +
+      (q 3 + carry q (LQ - 4)) % 10 := by
+    simpa only [pFourth] using
+      (physical_fourth_nongrowth q p LQ LP qp haQ qNG (by omega))
+  obtain ⟨qSum, qHighFour, qLowFourLaw⟩ :=
+    nongrowing_eight_fourth (q 3) (carry q 3) (carry q (LQ - 4))
+      qFacts.coefficient_le qBit qHighFourBit qHigh qOut
+  have qFourth : q 3 = 14 - carry q 3 := by omega
+  have qLowFour : carry q 4 = 1 := by
+    change (q 3 + carry q 3) / 10 = 1
+    exact qLowFourLaw
+  have rows :
+      (carry q 3 = 0 ∧ Prefix q LQ 5 7 9 ∧ q 3 = 14) ∨
+      (carry q 3 = 1 ∧ Prefix q LQ 5 7 14 ∧ q 3 = 13) := by
+    have modes : carry q 3 = 0 ∨ carry q 3 = 1 := by omega
+    rcases modes with zeroD | oneD
+    · exact Or.inl ⟨zeroD, by
+        simpa only [zeroD, Nat.mul_zero, Nat.add_zero] using prefixQ, by omega⟩
+    · exact Or.inr ⟨oneD, by
+        simpa only [oneD] using prefixQ, by omega⟩
+  exact ⟨keep, lower, nFourth, oFourth, oLowFour, oHighFour,
+    pFourth, pLowFour, pHighFourBit, qFourth, qLowFour, qHighFour, rows⟩
+
+end Direct196Nongrowth.TwoFourteenElevenLargeFourth
