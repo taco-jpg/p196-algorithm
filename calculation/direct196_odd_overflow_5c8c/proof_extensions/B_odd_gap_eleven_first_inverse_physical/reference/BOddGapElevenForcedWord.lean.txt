@@ -1,0 +1,276 @@
+import P196.Direct196Overflow.BNonfullOddCentreRefinement
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The complete current word at odd gap eleven is forced by the SAME physical
+profile, the original B prefix and admissible symmetry. No finite parity,
+centre or inverse-path computation is repeated.
+-/
+namespace Direct196Overflow.BOddGapElevenForcedWord
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open Direct196Overflow.BFivePhysicalGap
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BNonfullGapParity
+open Direct196Overflow.BNonfullOddCentreRefinement
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def forcedWord (m : Nat) : List Nat :=
+  [11,11] ++ List.replicate m 0 ++ [11,11,11,0,11,11,11] ++
+    List.replicate m 0 ++ [11,11]
+
+theorem forcedWord_length (m : Nat) :
+    (forcedWord m).length=2*m+11 := by
+  simp only [forcedWord,List.length_append,List.length_replicate,
+    List.length_cons,List.length_nil]
+  omega
+
+private def wordValue (m i : Nat) : Nat :=
+  if i<2 then 11 else if i<m+2 then 0 else if i=m+5 then 0
+  else if i<m+9 then 11 else if i<2*m+9 then 0 else 11
+
+private theorem getD_append_left (xs ys : List Nat) (i : Nat)
+    (hi : i<xs.length) :
+    (xs++ys).getD i 0=xs.getD i 0 := by
+  simp only [List.getD_eq_getElem?_getD,List.getElem?_append_left hi]
+
+private theorem getD_append_right (xs ys : List Nat) (i : Nat)
+    (hi : xs.length≤i) :
+    (xs++ys).getD i 0=ys.getD (i-xs.length) 0 := by
+  simp only [List.getD_eq_getElem?_getD,List.getElem?_append_right hi]
+
+private theorem middle_value (j : Nat) (hj : j<7) :
+    ([11,11,11,0,11,11,11] : List Nat).getD j 0=
+      if j=3 then 0 else 11 := by
+  have casesJ : j=0 ∨ j=1 ∨ j=2 ∨ j=3 ∨ j=4 ∨ j=5 ∨ j=6 := by omega
+  rcases casesJ with h | h | h | h | h | h | h <;>
+    subst j <;> decide
+
+private theorem forcedWord_value (m i : Nat) (hi : i<2*m+11) :
+    (forcedWord m).getD i 0=wordValue m i := by
+  unfold wordValue
+  by_cases htwo : i<2
+  · have casesI : i=0 ∨ i=1 := by omega
+    rcases casesI with rfl | rfl <;> simp [forcedWord]
+  · have hhead :
+        (forcedWord m).getD i 0=
+          (List.replicate m 0 ++ ([11,11,11,0,11,11,11] ++
+            (List.replicate m 0 ++ [11,11]))).getD (i-2) 0 := by
+      rw [show i=(i-2)+2 by omega]
+      rfl
+    rw [hhead]
+    by_cases hzero : i<m+2
+    · have indexFit : i-2<m := by omega
+      rw [getD_append_left (List.replicate m 0)
+        ([11,11,11,0,11,11,11] ++ (List.replicate m 0 ++ [11,11]))
+        (i-2) (by simpa using indexFit)]
+      simp [List.getD_eq_getElem?_getD,List.getElem?_replicate,indexFit,
+        htwo,hzero]
+    · have indexPast : m≤i-2 := by omega
+      rw [getD_append_right (List.replicate m 0)
+        ([11,11,11,0,11,11,11] ++ (List.replicate m 0 ++ [11,11]))
+        (i-2) (by simpa using indexPast)]
+      simp only [List.length_replicate]
+      rw [show i-2-m=i-(m+2) by omega]
+      by_cases hmiddle : i<m+9
+      · have indexFit : i-(m+2)<7 := by omega
+        rw [getD_append_left [11,11,11,0,11,11,11]
+          (List.replicate m 0 ++ [11,11]) (i-(m+2)) (by simpa using indexFit)]
+        rw [middle_value (i-(m+2)) indexFit]
+        by_cases hcentre : i=m+5
+        · have indexCentre : i-(m+2)=3 := by omega
+          simp only [if_neg htwo,if_neg hzero,if_pos hcentre,if_pos indexCentre]
+        · have indexNotCentre : i-(m+2)≠3 := by omega
+          simp only [if_neg htwo,if_neg hzero,if_neg hcentre,if_pos hmiddle,
+            if_neg indexNotCentre]
+      · have indexPastMiddle : 7≤i-(m+2) := by omega
+        rw [getD_append_right [11,11,11,0,11,11,11]
+          (List.replicate m 0 ++ [11,11]) (i-(m+2))
+          (by simpa using indexPastMiddle)]
+        change (List.replicate m 0 ++ [11,11]).getD (i-(m+2)-7) 0=_
+        rw [show i-(m+2)-7=i-(m+9) by omega]
+        have hcentre : i≠m+5 := by omega
+        by_cases htail : i<2*m+9
+        · have indexFit : i-(m+9)<m := by omega
+          rw [getD_append_left (List.replicate m 0) [11,11]
+            (i-(m+9)) (by simpa using indexFit)]
+          simp [List.getD_eq_getElem?_getD,List.getElem?_replicate,indexFit,
+            htwo,hzero,hmiddle,hcentre,htail]
+        · have indexPastTail : m≤i-(m+9) := by omega
+          rw [getD_append_right (List.replicate m 0) [11,11]
+            (i-(m+9)) (by simpa using indexPastTail)]
+          simp only [List.length_replicate]
+          have lastIndex : i-(m+9)-m=0 ∨ i-(m+9)-m=1 := by omega
+          rcases lastIndex with hlast | hlast <;>
+            simp [hlast,htwo,hzero,hmiddle,hcentre,htail]
+
+private theorem list_eq_of_getD (xs ys : List Nat)
+    (hlen : xs.length=ys.length)
+    (hval : ∀ i, i<xs.length → xs.getD i 0=ys.getD i 0) :
+    xs=ys := by
+  induction xs generalizing ys with
+  | nil =>
+      cases ys with
+      | nil => rfl
+      | cons _a _ys => simp at hlen
+  | cons a xs ih =>
+      cases ys with
+      | nil => simp at hlen
+      | cons b ys =>
+          have hab : a=b := hval 0 (by simp)
+          have htail : xs=ys := ih ys (by simpa using hlen) (by
+            intro i hi
+            have h := hval (i+1) (by simpa using hi)
+            simpa using h)
+          simp only [hab,htail]
+private theorem target_values
+    (q : Nat → Nat) (m : Nat)
+    (hp : wordPrefix q (m+4)=ZeroGapB.target m 11) :
+    q 0=11 ∧ q 1=11 ∧
+    (∀ i, i<m → q (i+2)=0) ∧ q (m+2)=11 ∧ q (m+3)=11 := by
+  have h0 := ZeroGapBWhole.prefix_value q (m+4) _ hp 0 (by omega)
+  have h1 := ZeroGapBWhole.prefix_value q (m+4) _ hp 1 (by omega)
+  change q 0=11 at h0
+  change q 1=11 at h1
+  refine ⟨h0,h1,?_,?_,?_⟩
+  · intro i hi
+    have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (i+2) (by omega)
+    change q (i+2)=(List.replicate m 0 ++ [11,11]).getD i 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_left (by simpa using hi)] at hv
+    simpa [List.getElem?_replicate,hi] using hv
+  · have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (m+2) (by omega)
+    change q (m+2)=(List.replicate m 0 ++ [11,11]).getD m 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (by simp)] at hv
+    simpa using hv
+  · have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (m+3) (by omega)
+    change q (m+3)=(List.replicate m 0 ++ [11,11]).getD (m+1) 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (by simp)] at hv
+    simpa using hv
+
+private theorem symmetric_values
+    (m : Nat) (q : Nat → Nat)
+    (hsymm : ∀ i, i<2*m+11 → q i=q (2*m+11-1-i))
+    (hp : wordPrefix q (m+4)=ZeroGapB.target m 11)
+    (hout : q (m+4)=11) (hcentre : q (m+5)=0) :
+    ∀ i, i<2*m+11 → q i=wordValue m i := by
+  obtain ⟨hzero,hone,hgap,hreturn,hsecond⟩ := target_values q m hp
+  have leftValues : ∀ i, i<m+5 →
+      q i=(if i<2 then 11 else if i<m+2 then 0 else 11) := by
+    intro i hi
+    by_cases htwo : i<2
+    · have casesI : i=0 ∨ i=1 := by omega
+      rcases casesI with rfl | rfl
+      · simpa using hzero
+      · simpa using hone
+    · by_cases hzeroGap : i<m+2
+      · have hz := hgap (i-2) (by omega)
+        rw [show i-2+2=i by omega] at hz
+        simpa only [if_neg htwo,if_pos hzeroGap] using hz
+      · have casesI : i=m+2 ∨ i=m+3 ∨ i=m+4 := by omega
+        rcases casesI with rfl | rfl | rfl
+        · simpa only [if_neg htwo,if_neg hzeroGap] using hreturn
+        · simpa only [if_neg htwo,if_neg hzeroGap] using hsecond
+        · simpa only [if_neg htwo,if_neg hzeroGap] using hout
+  intro i hi
+  unfold wordValue
+  by_cases hleft : i<m+5
+  · have hc : i≠m+5 := by omega
+    have hm : i<m+9 := by omega
+    simpa only [if_neg hc,if_pos hm] using leftValues i hleft
+  · by_cases hcut : i=m+5
+    · subst i
+      have htwo : ¬ (m+5<2) := by omega
+      have hzeroGap : ¬ (m+5<m+2) := by omega
+      simpa only [if_neg htwo,if_neg hzeroGap,if_pos rfl] using hcentre
+    · let j := 2*m+11-1-i
+      have hj : j<m+5 := by dsimp [j]; omega
+      have hv := leftValues j hj
+      have hreflect : q i=q j := hsymm i hi
+      rw [hreflect]
+      have htwo : ¬ (i<2) := by omega
+      have hzeroGap : ¬ (i<m+2) := by omega
+      by_cases hmiddle : i<m+9
+      · have hjTwo : ¬ (j<2) := by dsimp [j]; omega
+        have hjGap : ¬ (j<m+2) := by dsimp [j]; omega
+        simpa only [if_neg htwo,if_neg hzeroGap,if_neg hcut,if_pos hmiddle,
+          if_neg hjTwo,if_neg hjGap] using hv
+      · by_cases htail : i<2*m+9
+        · have hjTwo : ¬ (j<2) := by dsimp [j]; omega
+          have hjGap : j<m+2 := by dsimp [j]; omega
+          simpa only [if_neg htwo,if_neg hzeroGap,if_neg hcut,if_neg hmiddle,
+            if_pos htail,if_neg hjTwo,if_pos hjGap] using hv
+        · have hjTwo : j<2 := by dsimp [j]; omega
+          simpa only [if_neg htwo,if_neg hzeroGap,if_neg hcut,if_neg hmiddle,
+            if_neg htail,if_pos hjTwo] using hv
+
+/-- A structural consequence of the original B prefix, its two additional
+middle values and symmetry of the SAME whole current word. -/
+theorem symmetric_gap_eleven_word
+    (m : Nat) (q : Nat → Nat)
+    (hsymm : ∀ i, i<2*m+11 → q i=q (2*m+11-1-i))
+    (hp : wordPrefix q (m+4)=ZeroGapB.target m 11)
+    (hout : q (m+4)=11) (hcentre : q (m+5)=0) :
+    (List.range (2*m+11)).map q=forcedWord m := by
+  apply list_eq_of_getD
+  · simp only [List.length_map,List.length_range,forcedWord_length]
+  · intro i hi
+    have hfit : i<2*m+11 := by simpa using hi
+    rw [Agent124.PrefixK.getD_range_map q (2*m+11) i hfit,
+      forcedWord_value m i hfit]
+    exact symmetric_values m q hsymm hp hout hcentre i hfit
+
+private theorem word_of_profile
+    (L m : Nat) (q : Nat → Nat → Nat)
+    (h : OddElevenPhysicalAt L m q) :
+    (List.range L).map (q 0)=forcedWord m := by
+  obtain ⟨physical,hprefix,_binary,hL,_odd,hreturn,hcentre,
+    _centreTest,_branches,_first,_second⟩ := h
+  subst L
+  have adD : Admissible (2*m+11) (q 0) := physical.1 0 (by decide)
+  have hout : q 0 (m+4)=11 := hreturn.2.2.2.2.1
+  exact symmetric_gap_eleven_word m (q 0) adD.2.2.2.1 hprefix hout hcentre
+
+/-- The current word is determined on the SAME five supplied physical rows.
+The original odd-gap profile supplies the only two extra middle values. -/
+theorem physical_odd_gap_eleven_word
+    (L m : Nat) (q : Nat → Nat → Nat)
+    (hm : 4≤m) (hodd : m%2=1) (hL : L=2*m+11)
+    (h : FivePhysical L q)
+    (hp : wordPrefix (q 0) (m+4)=ZeroGapB.target m 11)
+    (hD : ∀ i, i<L → q 0 i=0 ∨ q 0 i=11) :
+    (List.range L).map (q 0)=forcedWord m := by
+  exact word_of_profile L m q
+    (physical_odd_gap_eleven_profile L m q hm hodd hL h hp hD)
+
+/-- Keep the entire original105 refinement and its already selected
+predecessors. The added equality concerns the very same current row d. -/
+theorem actual_nonfull_B_odd_gap_eleven_word
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e) :
+    NonfullBOddCentreAt t L m d e ∧
+    (m%2=1 → L=2*m+11 →
+      (List.range L).map (columnSum d L)=forcedWord m) := by
+  have retained := actual_nonfull_B_odd_centre_refinement t L m d e
+    ht hcan hc hpal hB
+  refine ⟨retained,?_⟩
+  intro hodd hL
+  obtain ⟨f,g,u,v,_predecessors,_physical,_binary,_nine,_noTen,_alternative,
+    _mFour,_evenUpper,_oddProfile,_upperParity,eleven,_noTwelve⟩ := retained.2
+  have whole := word_of_profile L m (selectedColumns L d e f g u v)
+    (eleven hodd hL)
+  change (List.range L).map (columnSum d L)=forcedWord m at whole
+  exact whole
+
+#print axioms Direct196Overflow.BOddGapElevenForcedWord.forcedWord_length
+#print axioms Direct196Overflow.BOddGapElevenForcedWord.symmetric_gap_eleven_word
+#print axioms Direct196Overflow.BOddGapElevenForcedWord.physical_odd_gap_eleven_word
+#print axioms Direct196Overflow.BOddGapElevenForcedWord.actual_nonfull_B_odd_gap_eleven_word
+end Direct196Overflow.BOddGapElevenForcedWord
