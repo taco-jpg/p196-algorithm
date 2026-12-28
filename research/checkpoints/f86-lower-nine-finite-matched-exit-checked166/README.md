@@ -1,0 +1,3 @@
+# Checked finite lower-nine matched exit
+
+Lean compilation, official kernel replay of the exact generated object, and the complete literal statement audit passed. The generic proof decreases V-k on the continuing lower-nine branch and rules out the boundary through the one-zero head obstruction. It retains the same A/P/U widths and witnesses and returns a first matched exit, including every intermediate lower state. The actual51 wrapper retains its complete checked parent and exposes Q U L 0 ≠ 8 as a returned condition. Base zero remains possible. Original17 composition and global P196 closure remain open. All failed historical attempts and unknown first-wrapper overhead remain qualified.
