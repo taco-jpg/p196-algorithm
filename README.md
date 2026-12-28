@@ -1,21 +1,19 @@
-# P196 physical reorganization — recoverable current state
+# P196 repository reorganization recovery checkpoint
 
-The reorganization is not yet accepted for main. P196 remains unresolved.
+P196 remains unresolved. The complete repository reorganization is still in progress and has not been published to main.
 
-## Adopted physical tree
+## Physical state
 
-Candidate `f2c84c7e86cbd0728b90bcd6779c2b72dbe4bb07`, tree `75cf72d0f49b186b83fac853d04746a495f261fe`, has 37,112 derived tracked files. Main24 physically added150 files and updated3 subject files, with no deletions. Independent SOURCE and separate ACTUAL reviews pass; all40 changed directories,153 operation paths,7 exact reuses,104 boundaries and the full inverse were checked. All12 other root entries remain exact. The original publication through62a385 is preserved as a commit parent.
+The accepted subject-organized candidate is `f2c84c7e86cbd0728b90bcd6779c2b72dbe4bb07` / `75cf72d0f49b186b83fac853d04746a495f261fe` (Main24). The next batch has been physically constructed as `4484a6335a61317435be771e4fcc3ce866cb22dc` / `f3f1db631da397c1462cc22e37b61eaea5733d15`, with ordered parents Main24 and the fixed original `daf7e978acd3142234f6650160f1d428c6cbeaf5`. Its 302 operations, 299 exact original bodies, six existing reuses, 102 changed directories and complete inverse were verified by Root; a distinct actual-tree review is pending. The derived file count is 37,413, not a new census.
 
-## Current blockers and owners
+## Current verification
 
-Preparation52399586355/attempt1 passed20+16 isolated tests and then stopped at a duplicate historical-origin ownership claim. Its checkout remained unchanged; exact selected original failure files and the full chunked custody capsule are retained. Prior authors the minimal derived-copy representation repair; Portable independently reviews it. The unchanged uniqueness predicate must stay strict. No blind retry of the existing controller is allowed.
+Frozen FULL run `52378968694`, attempt 1, job `162014234564`, remains in the complete final verifier at the latest metadata observation. No terminal original ZIP or LOG has been acquired. The dedicated collector SOURCE has independent and Root acceptance; terminal artifact fit, fresh authority and actual collector remain unbound.
 
-Union integrates the later finite original main cut `daf7e978acd3142234f6650160f1d428c6cbeaf5` by mathematical subject. It is pending, with no current native credit.
+Preparation controller `4c7d96a2e24403cbfd748230115eab6602ab7e35` failed on duplicate original provenance. Its original failure evidence is retained and it must not be rerun. The corrected worker preserves unique immutable originals and checked reversible derivatives. SOURCE `042b187e` plus strict workflow correction `5b7e15d9` and rendering contract `162270a9` await independent acceptance. No new worker approval, authority or controller has been issued at this checkpoint.
 
-Frozen full native run52378968694/attempt1 remains active on00e9. Compilation, official replay, full endpoint axiom work, five literal audits and original evidence custody remain required. The native-full collector SOURCE is prepared; terminal artifact, observed fit, actual authority and opaque backup capability remain unbound.
+The final capture/context40 draft has bounded mechanics review. Actual Python execution, complete final context fit, native31, docs32, final accounting and Final11 remain open.
 
-The remaining generator/documentation migration,251 owner rows, complete context measurement, native31/docs32 composition, final17 accounting,45 rendered outputs, Final11 and independent final review precede non-forced main publication and published-tree inspection.
+## Recovery and ownership
 
-## Recovery
-
-`CHECKPOINT.json` is authoritative for current selectors, exact artifact identities, outstanding work and ownership. All previous6,938 artifact paths remain exact. The local executor is offline: do not reprobe it. Root301 alone owns canonical/control/ref mutations; other agents may publish immutable evidence. Preserve automation `Automation_a15a4b0f9740819180b231eff52adb6a` without modification. The private Serotine session is never stored in this checkpoint.
+Read `CHECKPOINT.json` and its `latest_continuation` first. It records exact immutable artifacts, current ownership and outstanding gates. All prior artifact identities are retained. Root301 owns canonical and reference mutations under assembly25, transport27 and organization31; peers perform source and actual-tree reviews. The local executor remains offline and must not be reprobed. Automation `Automation_a15a4b0f9740819180b231eff52adb6a` must not be modified. This custody checkpoint is a recovery anchor, not final publication.
