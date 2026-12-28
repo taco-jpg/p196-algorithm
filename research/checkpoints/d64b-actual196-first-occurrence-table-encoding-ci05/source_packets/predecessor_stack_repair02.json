@@ -1,0 +1,714 @@
+{
+  "schema": "d64b-table-predecessor-stack-repair02-source-review-packet-v1",
+  "status": "AUTHOR_PASS_INDEPENDENT_SOURCE_REVIEW_REQUIRED",
+  "case_id": "d64b-actual196-table-predecessor-stack-repair02",
+  "author": "entry_construction",
+  "module": "P196.FoldedDFAMonitor.Actual196TablePredecessorClauses",
+  "source": {
+    "bytes": 19016,
+    "sha256": "d3a95dd3baa47f98f878903ac27127af8b726a2b3e8f76240101107c05af3600",
+    "git_blob": "90cb54224c1be06e016cf53da98d34d72edf3cf5"
+  },
+  "source_sha256": "d3a95dd3baa47f98f878903ac27127af8b726a2b3e8f76240101107c05af3600",
+  "new_sources": {
+    "P196.FoldedDFAMonitor.Actual196TablePredecessorClauses": {
+      "bytes": 19016,
+      "sha256": "d3a95dd3baa47f98f878903ac27127af8b726a2b3e8f76240101107c05af3600",
+      "git_blob": "90cb54224c1be06e016cf53da98d34d72edf3cf5"
+    }
+  },
+  "complete_source": "import P196.FoldedDFAMonitor.Actual196TableFirstOccurrence\nimport P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry\n\n/-!\nFull-table predecessor clauses for component-seed normalization.\n\nThe immediate-predecessor clauses are equivalent to the complete\ncomponent-first-occurrence property, without a reachability assumption.\nUnder the existing root bounds, clauses for already-forbidden root\ndestinations can be omitted. All clauses use existing transition atoms.\n\nThe Catalog lifts keep every native row, both directions of endpoint\nacceptance, every Catalog flag, the full accepted language, and the exact\nseed word and center. No concrete model or actual-196 entry is asserted.\n-/\n\nnamespace Actual196StateRenaming.CatalogSymmetry.TablePredecessor\n\nopen Actual196StateRenaming.TableFirstOccurrence\n\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 16384\n\nuniverse u v\nvariable {N nodes words : Nat} {S : Type u} {Z : Type v}\n\ndef FullTablePredecessorClauses (D : NativeTables N S Z) : Prop :=\n  ∀ q : Fin N, ∀ a : Fin 19, ∀ p : Fin N, q.val + 2 ≤ p.val →\n    D.d q a p = false ∨\n      ∃ u : Fin N, ∃ b : Fin 19, ∃ z : Fin N,\n        19 * u.val + b.val < 19 * q.val + a.val ∧\n        z.val + 1 = p.val ∧ D.d u b z = true\n\ntheorem component_implies_table_clauses\n    (D : NativeTables N S Z) (hOrder : NativeComponentFirstOccurrence D) :\n    FullTablePredecessorClauses D := by\n  intro q a p hlarge\n  cases hp : D.d q a p with\n  | false => exact Or.inl rfl\n  | true =>\n      exact Or.inr (component_predecessor_seen D hOrder q a p hp hlarge)\n\n/-- Recursing on the destination label recovers every smaller label above\nthe source row. An earlier transition has source row at most the current\nrow, so its component-seed alternative cannot hide such a label. -/\ntheorem table_clauses_iff_component\n    (D : NativeTables N S Z) :\n    FullTablePredecessorClauses D ↔ NativeComponentFirstOccurrence D := by\n  constructor\n  · intro hPred\n    have H : ∀ n : Nat, ∀ p : Fin N, p.val = n →\n        ∀ q : Fin N, ∀ a : Fin 19, D.d q a p = true →\n          ∀ z : Fin N, z.val < p.val →\n            z.val ≤ q.val ∨\n              ∃ u : Fin N, ∃ b : Fin 19,\n                19 * u.val + b.val < 19 * q.val + a.val ∧\n                D.d u b z = true := by\n      intro n\n      induction n using Nat.strongRecOn with\n      | ind n ih =>\n          intro p hpn q a hp z hzp\n          by_cases hzq : z.val ≤ q.val\n          · exact Or.inl hzq\n          · have hlarge : q.val + 2 ≤ p.val := by omega\n            rcases hPred q a p hlarge with hf | ⟨u, b, r, hearly, hrp, hr⟩\n            · rw [hp] at hf\n              cases hf\n            · have huq : u.val ≤ q.val := by\n                have ha := a.isLt\n                have hb := b.isLt\n                omega\n              by_cases hzr : z = r\n              · subst z\n                exact Or.inr ⟨u, b, hearly, hr⟩\n              · have hneq : z.val ≠ r.val := by\n                  intro he\n                  exact hzr (Fin.ext he)\n                have hzrlt : z.val < r.val := by omega\n                have hrn : r.val < n := by omega\n                rcases ih r.val hrn r rfl u b hr z hzrlt with\n                  hsmall | ⟨w, c, hprior, hc⟩\n                · exact False.elim (hzq (Nat.le_trans hsmall huq))\n                · exact Or.inr ⟨w, c, by omega, hc⟩\n    intro q a p hp z hz\n    exact H p.val p rfl q a hp z hz\n  · exact component_implies_table_clauses D\n\n/-- The root-bound-compatible clauses omit precisely the root destinations\nalready forbidden by RootBounded. Every nonroot row is still covered. -/\ndef RootCompatiblePredecessorClauses (D : NativeTables N S Z) : Prop :=\n  ∀ q : Fin N, ∀ a : Fin 19, ∀ p : Fin N, q.val + 2 ≤ p.val →\n    (q.val ≠ 0 ∨ p.val ≤ a.val + 1) →\n    D.d q a p = false ∨\n      ∃ u : Fin N, ∃ b : Fin 19, ∃ z : Fin N,\n        19 * u.val + b.val < 19 * q.val + a.val ∧\n        z.val + 1 = p.val ∧ D.d u b z = true\n\ntheorem root_compatible_clauses_iff_table\n    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)\n    (hBound : RootBounded D root) :\n    RootCompatiblePredecessorClauses D ↔ FullTablePredecessorClauses D := by\n  constructor\n  · intro hPred q a p hlarge\n    cases hp : D.d q a p with\n    | false => exact Or.inl rfl\n    | true =>\n        have hCompatible : q.val ≠ 0 ∨ p.val ≤ a.val + 1 := by\n          by_cases hq : q.val = 0\n          · right\n            have hqroot : q = root := by\n              apply Fin.ext\n              omega\n            have hpRoot : D.d root a p = true := by\n              simpa only [hqroot] using hp\n            exact hBound a p hpRoot\n          · exact Or.inl hq\n        simpa only [hp] using hPred q a p hlarge hCompatible\n  · intro hPred q a p hlarge _\n    exact hPred q a p hlarge\n\ntheorem root_compatible_clauses_iff_component\n    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)\n    (hBound : RootBounded D root) :\n    RootCompatiblePredecessorClauses D ↔ NativeComponentFirstOccurrence D :=\n  (root_compatible_clauses_iff_table D root hroot hBound).trans\n    (table_clauses_iff_component D)\n\ndef tablePredecessorClauseIndices (N : Nat) : List (Nat × (Nat × Nat)) :=\n  (List.range N).flatMap fun q =>\n    (List.range 19).flatMap fun a =>\n      (List.range (N - (q + 2))).map fun i => (q, (a, q + i + 2))\n\ntheorem tablePredecessorClauseIndices_mem (N q a p : Nat) :\n    (q, (a, p)) ∈ tablePredecessorClauseIndices N ↔\n      q < N ∧ a < 19 ∧ q + 2 ≤ p ∧ p < N := by\n  constructor\n  · intro h\n    obtain ⟨r, hr, hrest⟩ := List.mem_flatMap.mp h\n    obtain ⟨b, hb, hmap⟩ := List.mem_flatMap.mp hrest\n    obtain ⟨i, hi, he⟩ := List.mem_map.mp hmap\n    have hrN : r < N := List.mem_range.mp hr\n    have hb19 : b < 19 := List.mem_range.mp hb\n    have hiN : i < N - (r + 2) := List.mem_range.mp hi\n    have hrq : r = q := congrArg Prod.fst he\n    have hba : b = a := congrArg (fun t : Nat × (Nat × Nat) => t.2.1) he\n    have hip : r + i + 2 = p :=\n      congrArg (fun t : Nat × (Nat × Nat) => t.2.2) he\n    subst r\n    subst b\n    omega\n  · rintro ⟨hq, ha, hlo, hhi⟩\n    apply List.mem_flatMap.mpr\n    refine ⟨q, List.mem_range.mpr hq, ?_⟩\n    apply List.mem_flatMap.mpr\n    refine ⟨a, List.mem_range.mpr ha, ?_⟩\n    apply List.mem_map.mpr\n    refine ⟨p - (q + 2), List.mem_range.mpr (by omega), ?_⟩\n    apply Prod.ext\n    · rfl\n    · apply Prod.ext\n      · rfl\n      · change q + (p - (q + 2)) + 2 = p\n        omega\n\ndef rootCompatibleTableClauseIndices (N : Nat) : List (Nat × (Nat × Nat)) :=\n  (tablePredecessorClauseIndices N).filter fun t =>\n    decide (t.1 ≠ 0 ∨ t.2.2 ≤ t.2.1 + 1)\n\ntheorem rootCompatibleTableClauseIndices_mem (N q a p : Nat) :\n    (q, (a, p)) ∈ rootCompatibleTableClauseIndices N ↔\n      q < N ∧ a < 19 ∧ q + 2 ≤ p ∧ p < N ∧\n        (q ≠ 0 ∨ p ≤ a + 1) := by\n  simp [rootCompatibleTableClauseIndices, tablePredecessorClauseIndices_mem,\n    and_assoc]\n\ntheorem tablePredecessorClauseIndices_twenty_count :\n    (tablePredecessorClauseIndices 20).length = 3249 := by\n  have sum_const (xs : List Nat) (c : Nat) :\n      (xs.map (fun _ => c)).sum = xs.length * c := by\n    induction xs with\n    | nil => rfl\n    | cons x xs ih =>\n        simp only [List.map_cons, List.sum_cons, List.length_cons, ih,\n          Nat.add_mul, Nat.one_mul] <;> omega\n  calc\n    (tablePredecessorClauseIndices 20).length =\n        ((List.range 20).map (fun q => 19 * (20 - (q + 2)))).sum := by\n      simp only [tablePredecessorClauseIndices, List.length_flatMap,\n        List.length_map, List.length_range, sum_const]\n    _ = 3249 := by rfl\n\ntheorem rootCompatibleTableClauseIndices_twenty_count :\n    (rootCompatibleTableClauseIndices 20).length = 3078 := by\n  have sum_const (xs : List Nat) (c : Nat) :\n      (xs.map (fun _ => c)).sum = xs.length * c := by\n    induction xs with\n    | nil => rfl\n    | cons x xs ih =>\n        simp only [List.map_cons, List.sum_cons, List.length_cons, ih,\n          Nat.add_mul, Nat.one_mul] <;> omega\n  have filter_true_length (xs : List Nat) :\n      (xs.filter (fun _ => true)).length = xs.length := by\n    induction xs with\n    | nil => rfl\n    | cons x xs ih => simp [ih]\n  have filter_map_length (xs : List Nat)\n      (f : Nat → Nat × (Nat × Nat))\n      (p : Nat × (Nat × Nat) → Bool) :\n      ((xs.map f).filter p).length =\n        (xs.filter (fun i => p (f i))).length := by\n    induction xs with\n    | nil => rfl\n    | cons x xs ih =>\n        cases hp : p (f x) <;> simp [hp, ih]\n  have filter_flatMap_length (xs : List Nat)\n      (f : Nat → List (Nat × (Nat × Nat)))\n      (p : Nat × (Nat × Nat) → Bool) :\n      ((xs.flatMap f).filter p).length =\n        (xs.map (fun x => ((f x).filter p).length)).sum := by\n    induction xs with\n    | nil => rfl\n    | cons x xs ih =>\n        simp only [List.flatMap_cons, List.filter_append,\n          List.length_append, List.map_cons, List.sum_cons, ih]\n  have range_filter_length (m n : Nat) :\n      ((List.range m).filter (fun i => decide (i < n))).length =\n        min m n := by\n    induction m with\n    | zero => simp\n    | succ m ih =>\n        rw [List.range_succ, List.filter_append, List.length_append, ih]\n        by_cases hm : m < n\n        · simp [hm] <;> omega\n        · simp [hm] <;> omega\n  let keep : Nat × (Nat × Nat) → Bool :=\n    fun t => decide (t.1 ≠ 0 ∨ t.2.2 ≤ t.2.1 + 1)\n  have root_inner (a : Nat) :\n      (((List.range 18).map (fun i => (0, (a, 0 + i + 2)))).filter keep).length =\n        min 18 a := by\n    rw [filter_map_length]\n    have hp : (fun i => keep (0, (a, 0 + i + 2))) =\n        (fun i : Nat => decide (i < a)) := by\n      funext i\n      have he : ((0 : Nat) ≠ 0 ∨ 0 + i + 2 ≤ a + 1) ↔ i < a := by\n        omega\n      simp only [keep, he]\n    rw [hp]\n    exact range_filter_length 18 a\n  have nonroot_inner (q a : Nat) (hq : q ≠ 0) :\n      (((List.range (20 - (q + 2))).map\n        (fun i => (q, (a, q + i + 2)))).filter keep).length =\n          20 - (q + 2) := by\n    rw [filter_map_length]\n    have hp : (fun i => keep (q, (a, q + i + 2))) =\n        (fun _ : Nat => true) := by\n      funext i\n      simp only [keep, hq, true_or, decide_true]\n    rw [hp, filter_true_length, List.length_range]\n  have block_length (q : Nat) :\n      (((List.range 19).flatMap (fun a =>\n        (List.range (20 - (q + 2))).map\n          (fun i => (q, (a, q + i + 2))))).filter keep).length =\n            if q = 0 then 171 else 19 * (20 - (q + 2)) := by\n    by_cases hq : q = 0\n    · subst q\n      rw [filter_flatMap_length]\n      have hs :\n          ((List.range 19).map (fun a =>\n            (((List.range 18).map\n              (fun i => (0, (a, 0 + i + 2)))).filter keep).length)).sum =\n          ((List.range 19).map (fun a => min 18 a)).sum := by\n        apply congrArg List.sum\n        apply congrArg (fun f : Nat → Nat => (List.range 19).map f)\n        funext a\n        exact root_inner a\n      change\n        ((List.range 19).map (fun a =>\n          (((List.range 18).map\n            (fun i => (0, (a, 0 + i + 2)))).filter keep).length)).sum = 171\n      exact hs.trans (by rfl)\n    · rw [if_neg hq, filter_flatMap_length]\n      calc\n        ((List.range 19).map (fun a =>\n          (((List.range (20 - (q + 2))).map\n            (fun i => (q, (a, q + i + 2)))).filter keep).length)).sum =\n            ((List.range 19).map (fun _ => 20 - (q + 2))).sum := by\n          apply congrArg List.sum\n          apply congrArg (fun f : Nat → Nat => (List.range 19).map f)\n          funext a\n          exact nonroot_inner q a hq\n        _ = 19 * (20 - (q + 2)) := by\n          rw [sum_const, List.length_range]\n  calc\n    (rootCompatibleTableClauseIndices 20).length =\n        ((List.range 20).map\n          (fun q => if q = 0 then 171 else 19 * (20 - (q + 2)))).sum := by\n      unfold rootCompatibleTableClauseIndices tablePredecessorClauseIndices\n      change\n        (((List.range 20).flatMap (fun q =>\n          (List.range 19).flatMap (fun a =>\n            (List.range (20 - (q + 2))).map\n              (fun i => (q, (a, q + i + 2)))))).filter keep).length = _\n      rw [filter_flatMap_length]\n      apply congrArg List.sum\n      apply congrArg (fun f : Nat → Nat => (List.range 20).map f)\n      funext q\n      exact block_length q\n    _ = 3078 := by rfl\n\ntheorem exists_catalog_component_predecessor\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) :\n    ∃ r : Renaming root,\n      NativeRows (rename D r) root initial step finishOne finishTwo ∧\n      CatalogRows (rename D r) (renameCatalog C r) root rootNode\n        edge nodeOf endOf negative implication seed ∧\n      RootBounded (rename D r) root ∧\n      RootCompatiblePredecessorClauses (rename D r) ∧\n      FullTablePredecessorClauses (rename D r) ∧\n      (∀ w z, Accepts (rename D r) root w z ↔ Accepts D root w z) ∧\n      (∀ w, (renameCatalog C r).flag w = C.flag w) := by\n  obtain ⟨r, hRows, hOrder, hBound, hLang⟩ :=\n    exists_native_component_first_occurrence D root hroot initial\n      step finishOne finishTwo hD\n  have hFull : FullTablePredecessorClauses (rename D r) :=\n    component_implies_table_clauses (rename D r) hOrder\n  have hCompatible : RootCompatiblePredecessorClauses (rename D r) :=\n    (root_compatible_clauses_iff_table (rename D r) root hroot hBound).mpr hFull\n  refine ⟨r, hRows,\n    catalogRows_rename D C root rootNode edge nodeOf endOf\n      negative implication seed r hC, hBound, hCompatible, hFull, hLang, ?_⟩\n  intro w\n  rfl\n\ntheorem catalog_component_predecessor_equivalence\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words) :\n    (∃ D : NativeTables N S Z, ∃ C : CatalogAux N nodes words,\n      NativeRows D root initial step finishOne finishTwo ∧\n      CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) ↔\n    (∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      RootBounded E root ∧ RootCompatiblePredecessorClauses E) := by\n  constructor\n  · rintro ⟨D, C, hD, hC⟩\n    obtain ⟨r, hE, hA, hBound, hPred, _, _, _⟩ :=\n      exists_catalog_component_predecessor D C root hroot initial\n        step finishOne finishTwo rootNode edge nodeOf endOf\n        negative implication seed hD hC\n    exact ⟨rename D r, renameCatalog C r, hE, hA, hBound, hPred⟩\n  · rintro ⟨E, A, hE, hA, _, _⟩\n    exact ⟨E, A, hE, hA⟩\n\ntheorem catalog_closed_safe_seed_component_predecessor\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (valid bad : List (Fin 19) → Z → Prop)\n    (next : List (Fin 19) → Z → List (Fin 19) → Z → Prop)\n    (seedWord : List (Fin 19)) (seedEnd : Z)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed)\n    (hClosed : LanguageClosed D root valid next)\n    (hSafe : LanguageSafe D root valid bad)\n    (hSeed : Accepts D root seedWord seedEnd) :\n    ∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      LanguageClosed E root valid next ∧ LanguageSafe E root valid bad ∧\n      Accepts E root seedWord seedEnd ∧\n      (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧\n      (∀ w, A.flag w = C.flag w) ∧\n      RootBounded E root ∧ RootCompatiblePredecessorClauses E := by\n  obtain ⟨r, hE, hA, hBound, hPred, _, hLang, hFlags⟩ :=\n    exists_catalog_component_predecessor D C root hroot initial\n      step finishOne finishTwo rootNode edge nodeOf endOf\n      negative implication seed hD hC\n  refine ⟨rename D r, renameCatalog C r, hE, hA, ?_, ?_,\n    (hLang seedWord seedEnd).mpr hSeed, hLang, hFlags, hBound, hPred⟩\n  · exact (languageClosed_congr D (rename D r) root valid next hLang).mpr hClosed\n  · exact (languageSafe_congr D (rename D r) root valid bad hLang).mpr hSafe\n\nend Actual196StateRenaming.CatalogSymmetry.TablePredecessor\n\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.component_implies_table_clauses\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.table_clauses_iff_component\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.root_compatible_clauses_iff_table\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.root_compatible_clauses_iff_component\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.tablePredecessorClauseIndices_mem\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.rootCompatibleTableClauseIndices_mem\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.tablePredecessorClauseIndices_twenty_count\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.rootCompatibleTableClauseIndices_twenty_count\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.exists_catalog_component_predecessor\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.catalog_component_predecessor_equivalence\n#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessor.catalog_closed_safe_seed_component_predecessor\n\n#eval IO.println \"D64B_ACTUAL196_TABLE_PREDECESSOR01_COMPLETE\"\n",
+  "failed_source": {
+    "bytes": 13945,
+    "sha256": "f02d97af33f65bee1d14ce51c55e8b06a071e0c2afad06fef44700083dd33a56",
+    "git_blob": "36d6f350e468c84284e016179e4a031963bd985e"
+  },
+  "literal_delta": {
+    "bytes": 40640,
+    "sha256": "f20f5ef5d2299489e95fb180482cb3f171db86afe0ddca4338a132c8b3c10cb6",
+    "git_blob": "b449382e892e11af22f0b60988787ee393207374"
+  },
+  "edits": [
+    {
+      "declaration": "tablePredecessorClauseIndices_twenty_count",
+      "before": "theorem tablePredecessorClauseIndices_twenty_count :\n    (tablePredecessorClauseIndices 20).length = 3249 := by\n  decide",
+      "after": "theorem tablePredecessorClauseIndices_twenty_count :\n    (tablePredecessorClauseIndices 20).length = 3249 := by\n  have sum_const (xs : List Nat) (c : Nat) :\n      (xs.map (fun _ => c)).sum = xs.length * c := by\n    induction xs with\n    | nil => rfl\n    | cons x xs ih =>\n        simp only [List.map_cons, List.sum_cons, List.length_cons, ih,\n          Nat.add_mul, Nat.one_mul] <;> omega\n  calc\n    (tablePredecessorClauseIndices 20).length =\n        ((List.range 20).map (fun q => 19 * (20 - (q + 2)))).sum := by\n      simp only [tablePredecessorClauseIndices, List.length_flatMap,\n        List.length_map, List.length_range, sum_const]\n    _ = 3249 := by rfl",
+      "count": 1,
+      "position_before": 6846,
+      "position_before_step": 6846,
+      "position_after": 6846
+    },
+    {
+      "declaration": "rootCompatibleTableClauseIndices_twenty_count",
+      "before": "theorem rootCompatibleTableClauseIndices_twenty_count :\n    (rootCompatibleTableClauseIndices 20).length = 3078 := by\n  decide",
+      "after": "theorem rootCompatibleTableClauseIndices_twenty_count :\n    (rootCompatibleTableClauseIndices 20).length = 3078 := by\n  have sum_const (xs : List Nat) (c : Nat) :\n      (xs.map (fun _ => c)).sum = xs.length * c := by\n    induction xs with\n    | nil => rfl\n    | cons x xs ih =>\n        simp only [List.map_cons, List.sum_cons, List.length_cons, ih,\n          Nat.add_mul, Nat.one_mul] <;> omega\n  have filter_true_length (xs : List Nat) :\n      (xs.filter (fun _ => true)).length = xs.length := by\n    induction xs with\n    | nil => rfl\n    | cons x xs ih => simp [ih]\n  have filter_map_length (xs : List Nat)\n      (f : Nat → Nat × (Nat × Nat))\n      (p : Nat × (Nat × Nat) → Bool) :\n      ((xs.map f).filter p).length =\n        (xs.filter (fun i => p (f i))).length := by\n    induction xs with\n    | nil => rfl\n    | cons x xs ih =>\n        cases hp : p (f x) <;> simp [hp, ih]\n  have filter_flatMap_length (xs : List Nat)\n      (f : Nat → List (Nat × (Nat × Nat)))\n      (p : Nat × (Nat × Nat) → Bool) :\n      ((xs.flatMap f).filter p).length =\n        (xs.map (fun x => ((f x).filter p).length)).sum := by\n    induction xs with\n    | nil => rfl\n    | cons x xs ih =>\n        simp only [List.flatMap_cons, List.filter_append,\n          List.length_append, List.map_cons, List.sum_cons, ih]\n  have range_filter_length (m n : Nat) :\n      ((List.range m).filter (fun i => decide (i < n))).length =\n        min m n := by\n    induction m with\n    | zero => simp\n    | succ m ih =>\n        rw [List.range_succ, List.filter_append, List.length_append, ih]\n        by_cases hm : m < n\n        · simp [hm] <;> omega\n        · simp [hm] <;> omega\n  let keep : Nat × (Nat × Nat) → Bool :=\n    fun t => decide (t.1 ≠ 0 ∨ t.2.2 ≤ t.2.1 + 1)\n  have root_inner (a : Nat) :\n      (((List.range 18).map (fun i => (0, (a, 0 + i + 2)))).filter keep).length =\n        min 18 a := by\n    rw [filter_map_length]\n    have hp : (fun i => keep (0, (a, 0 + i + 2))) =\n        (fun i : Nat => decide (i < a)) := by\n      funext i\n      have he : ((0 : Nat) ≠ 0 ∨ 0 + i + 2 ≤ a + 1) ↔ i < a := by\n        omega\n      simp only [keep, he]\n    rw [hp]\n    exact range_filter_length 18 a\n  have nonroot_inner (q a : Nat) (hq : q ≠ 0) :\n      (((List.range (20 - (q + 2))).map\n        (fun i => (q, (a, q + i + 2)))).filter keep).length =\n          20 - (q + 2) := by\n    rw [filter_map_length]\n    have hp : (fun i => keep (q, (a, q + i + 2))) =\n        (fun _ : Nat => true) := by\n      funext i\n      simp only [keep, hq, true_or, decide_true]\n    rw [hp, filter_true_length, List.length_range]\n  have block_length (q : Nat) :\n      (((List.range 19).flatMap (fun a =>\n        (List.range (20 - (q + 2))).map\n          (fun i => (q, (a, q + i + 2))))).filter keep).length =\n            if q = 0 then 171 else 19 * (20 - (q + 2)) := by\n    by_cases hq : q = 0\n    · subst q\n      rw [filter_flatMap_length]\n      have hs :\n          ((List.range 19).map (fun a =>\n            (((List.range 18).map\n              (fun i => (0, (a, 0 + i + 2)))).filter keep).length)).sum =\n          ((List.range 19).map (fun a => min 18 a)).sum := by\n        apply congrArg List.sum\n        apply congrArg (fun f : Nat → Nat => (List.range 19).map f)\n        funext a\n        exact root_inner a\n      change\n        ((List.range 19).map (fun a =>\n          (((List.range 18).map\n            (fun i => (0, (a, 0 + i + 2)))).filter keep).length)).sum = 171\n      exact hs.trans (by rfl)\n    · rw [if_neg hq, filter_flatMap_length]\n      calc\n        ((List.range 19).map (fun a =>\n          (((List.range (20 - (q + 2))).map\n            (fun i => (q, (a, q + i + 2)))).filter keep).length)).sum =\n            ((List.range 19).map (fun _ => 20 - (q + 2))).sum := by\n          apply congrArg List.sum\n          apply congrArg (fun f : Nat → Nat => (List.range 19).map f)\n          funext a\n          exact nonroot_inner q a hq\n        _ = 19 * (20 - (q + 2)) := by\n          rw [sum_const, List.length_range]\n  calc\n    (rootCompatibleTableClauseIndices 20).length =\n        ((List.range 20).map\n          (fun q => if q = 0 then 171 else 19 * (20 - (q + 2)))).sum := by\n      unfold rootCompatibleTableClauseIndices tablePredecessorClauseIndices\n      change\n        (((List.range 20).flatMap (fun q =>\n          (List.range 19).flatMap (fun a =>\n            (List.range (20 - (q + 2))).map\n              (fun i => (q, (a, q + i + 2)))))).filter keep).length = _\n      rw [filter_flatMap_length]\n      apply congrArg List.sum\n      apply congrArg (fun f : Nat → Nat => (List.range 20).map f)\n      funext q\n      exact block_length q\n    _ = 3078 := by rfl",
+      "count": 1,
+      "position_before": 6968,
+      "position_before_step": 7509,
+      "position_after": 7509
+    }
+  ],
+  "full_current_declarations": [
+    {
+      "name": "FullTablePredecessorClauses",
+      "kind": "def",
+      "type": "def FullTablePredecessorClauses (D : NativeTables N S Z) : Prop",
+      "type_pin": {
+        "bytes": 63,
+        "sha256": "83e05278aca7f7fec10b71471c3cc40207552538839c63502ac1e96902ab688f",
+        "git_blob": "3e0ef498fa812660f62083932d2c2a66309de42f"
+      },
+      "core_pin": {
+        "bytes": 316,
+        "sha256": "a480f47d7337cc15cb333cacdc4a9bdca1226e21d69014ad34eb578a6e40996f",
+        "git_blob": "3a964fab3d5c67b1d73ed656945f7cf2a17f688d"
+      }
+    },
+    {
+      "name": "component_implies_table_clauses",
+      "kind": "theorem",
+      "type": "theorem component_implies_table_clauses\n    (D : NativeTables N S Z) (hOrder : NativeComponentFirstOccurrence D) :\n    FullTablePredecessorClauses D",
+      "type_pin": {
+        "bytes": 148,
+        "sha256": "9954e040bb86b2b1958de3c81664896f491b6d81311695aedaf3ce586ae2636f",
+        "git_blob": "911b1187e39719dcb1c752cb014f8e5361ce8d0e"
+      },
+      "core_pin": {
+        "bytes": 535,
+        "sha256": "21740d99f3274f82800d87220b934b80eb977a390440b190738e3d68b76641d7",
+        "git_blob": "099db7b295c1f70db00d91ba24ff3dabe23b40b9"
+      }
+    },
+    {
+      "name": "table_clauses_iff_component",
+      "kind": "theorem",
+      "type": "theorem table_clauses_iff_component\n    (D : NativeTables N S Z) :\n    FullTablePredecessorClauses D ↔ NativeComponentFirstOccurrence D",
+      "type_pin": {
+        "bytes": 137,
+        "sha256": "e5461d29ff8b671b847f49ea97cc4387c352b5d2712ff7e2e68e059f55d27dcf",
+        "git_blob": "5c512191e152782e389f0c978fd06a18c214e89e"
+      },
+      "core_pin": {
+        "bytes": 1848,
+        "sha256": "1632d26d10c6494f5ef7b59026272497cd5424af44303a27dd11234a91024241",
+        "git_blob": "c0de6a0b8e4d47fb6b51a1ba69e0960fa7fd4196"
+      }
+    },
+    {
+      "name": "RootCompatiblePredecessorClauses",
+      "kind": "def",
+      "type": "def RootCompatiblePredecessorClauses (D : NativeTables N S Z) : Prop",
+      "type_pin": {
+        "bytes": 68,
+        "sha256": "973503dd2a20bf3519df24adc5e315cb2e2a5e7629f9556eb9754f638b38089d",
+        "git_blob": "7e95f21631bf9fe6678b2ebe27b198db23bd01d0"
+      },
+      "core_pin": {
+        "bytes": 367,
+        "sha256": "0791abf0ffacda9d94c45108cb3d9910eeb1e7a8c5e19673fba47b514bbd3053",
+        "git_blob": "8dbcf0d87759adce78e70856c873197e6215d30d"
+      }
+    },
+    {
+      "name": "root_compatible_clauses_iff_table",
+      "kind": "theorem",
+      "type": "theorem root_compatible_clauses_iff_table\n    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)\n    (hBound : RootBounded D root) :\n    RootCompatiblePredecessorClauses D ↔ FullTablePredecessorClauses D",
+      "type_pin": {
+        "bytes": 217,
+        "sha256": "52103950a3a1bd7a95b90c0d54bc2091bffd491c6a01723686e30e14b5055bbd",
+        "git_blob": "dcfd61a43543436c5042398fc4d4bbc530f47b61"
+      },
+      "core_pin": {
+        "bytes": 837,
+        "sha256": "257247ed10b8e36119124648b650bc7f9fe9c50b1b6485d6fd49c74a86ee87ee",
+        "git_blob": "300f9ce7dbe36f103e4c29cf24134642dcbca4e1"
+      }
+    },
+    {
+      "name": "root_compatible_clauses_iff_component",
+      "kind": "theorem",
+      "type": "theorem root_compatible_clauses_iff_component\n    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)\n    (hBound : RootBounded D root) :\n    RootCompatiblePredecessorClauses D ↔ NativeComponentFirstOccurrence D",
+      "type_pin": {
+        "bytes": 224,
+        "sha256": "b73d6d896e64f4c740a5782a3e414e6797a93d8548753e8c6400e5fad1c70201",
+        "git_blob": "f7ccf70280e40b3596e3502a0986f72005600085"
+      },
+      "core_pin": {
+        "bytes": 328,
+        "sha256": "c0139736844b7cd4825342c660a47e00b225a5dfc30a680a5195073ec2a3458e",
+        "git_blob": "24cc2ea82f4677b9ff084adae523c023a8c9b8d7"
+      }
+    },
+    {
+      "name": "tablePredecessorClauseIndices",
+      "kind": "def",
+      "type": "def tablePredecessorClauseIndices (N : Nat) : List (Nat × (Nat × Nat))",
+      "type_pin": {
+        "bytes": 72,
+        "sha256": "1c123d8b6bfdd870fdbd89592f85e83fd4667a5064cc5c361a4af353954cb9dc",
+        "git_blob": "063f4bee2c4af5171bdc3ccf8ac2c4859a14ac25"
+      },
+      "core_pin": {
+        "bytes": 213,
+        "sha256": "fa203ee160cb2e15845ddead30cbadaddb3657cd1345defcef3b79f00ab2a759",
+        "git_blob": "7a4ef4713f1f0d6e0c051638de56cbeae157af2d"
+      }
+    },
+    {
+      "name": "tablePredecessorClauseIndices_mem",
+      "kind": "theorem",
+      "type": "theorem tablePredecessorClauseIndices_mem (N q a p : Nat) :\n    (q, (a, p)) ∈ tablePredecessorClauseIndices N ↔\n      q < N ∧ a < 19 ∧ q + 2 ≤ p ∧ p < N",
+      "type_pin": {
+        "bytes": 164,
+        "sha256": "16ebdcf1184b246447f24d821b04ce5bd374c1fe22d2f978c76eb50389b3ac65",
+        "git_blob": "64017026b7197e9ee5d61d0ce4a1e23d1c36d870"
+      },
+      "core_pin": {
+        "bytes": 1153,
+        "sha256": "68cc4aa50cba2846a8659cc840f9089b836d84337b6fb1e6e5ee20f35c4949c1",
+        "git_blob": "51a1a8d3cbdd2961b31c47cffc0704f3198d23bc"
+      }
+    },
+    {
+      "name": "rootCompatibleTableClauseIndices",
+      "kind": "def",
+      "type": "def rootCompatibleTableClauseIndices (N : Nat) : List (Nat × (Nat × Nat))",
+      "type_pin": {
+        "bytes": 75,
+        "sha256": "19c3dc5f201b78dc530af12ca940602c1b0c59993fd8a5a658be80ea7e9dd1ff",
+        "git_blob": "5bd044131e6b4ddb5034744a05e51321a6eb6302"
+      },
+      "core_pin": {
+        "bytes": 178,
+        "sha256": "0d92dc5534f2c00f18fa56f343deaad46b337c7ed0bf4b1ff74a9f793387e2a1",
+        "git_blob": "3a901cc0c379ba501b1b67990539129b2c7a239e"
+      }
+    },
+    {
+      "name": "rootCompatibleTableClauseIndices_mem",
+      "kind": "theorem",
+      "type": "theorem rootCompatibleTableClauseIndices_mem (N q a p : Nat) :\n    (q, (a, p)) ∈ rootCompatibleTableClauseIndices N ↔\n      q < N ∧ a < 19 ∧ q + 2 ≤ p ∧ p < N ∧\n        (q ≠ 0 ∨ p ≤ a + 1)",
+      "type_pin": {
+        "bytes": 208,
+        "sha256": "2bdcef593161a8f19f9ef24dfe90b972edf3ee1149950496f158b5623684d562",
+        "git_blob": "5087b06843887b12c02c29172b4d6f2a9eaea279"
+      },
+      "core_pin": {
+        "bytes": 307,
+        "sha256": "a75ffbd900e43a4288562d7553dd0dbb17b2b4dd8e4759b46fa677949f81b64b",
+        "git_blob": "a9945331e1d904d8a97f2e02511c10ff2a783ca2"
+      }
+    },
+    {
+      "name": "tablePredecessorClauseIndices_twenty_count",
+      "kind": "theorem",
+      "type": "theorem tablePredecessorClauseIndices_twenty_count :\n    (tablePredecessorClauseIndices 20).length = 3249",
+      "type_pin": {
+        "bytes": 105,
+        "sha256": "34b48c62526f51f18803f856f1e9026253dece5021e5665699725a7d1441db90",
+        "git_blob": "cac01bbca360fd6a6d3e50ecfb3e9762d82ff9ab"
+      },
+      "core_pin": {
+        "bytes": 662,
+        "sha256": "5e321b218769b4b06b47bb75abaed0c6ac41154dc951c011591b401e51c138d9",
+        "git_blob": "8bd0e16aa6f07f55f40c69a32346a2e78741abc0"
+      }
+    },
+    {
+      "name": "rootCompatibleTableClauseIndices_twenty_count",
+      "kind": "theorem",
+      "type": "theorem rootCompatibleTableClauseIndices_twenty_count :\n    (rootCompatibleTableClauseIndices 20).length = 3078",
+      "type_pin": {
+        "bytes": 111,
+        "sha256": "685f32d1226bf02738bada5f422c9dceb3b994e29eaf81536278ffb128d37553",
+        "git_blob": "057a1d231b9faf75946e406b0b3f99c4233c094b"
+      },
+      "core_pin": {
+        "bytes": 4657,
+        "sha256": "8927c8ae5178391800144148567f600156a06dd5ec0b144d10ee4cd0feb68834",
+        "git_blob": "f389da9abdb4c89409b94097a6c93797a5666ef5"
+      }
+    },
+    {
+      "name": "exists_catalog_component_predecessor",
+      "kind": "theorem",
+      "type": "theorem exists_catalog_component_predecessor\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) :\n    ∃ r : Renaming root,\n      NativeRows (rename D r) root initial step finishOne finishTwo ∧\n      CatalogRows (rename D r) (renameCatalog C r) root rootNode\n        edge nodeOf endOf negative implication seed ∧\n      RootBounded (rename D r) root ∧\n      RootCompatiblePredecessorClauses (rename D r) ∧\n      FullTablePredecessorClauses (rename D r) ∧\n      (∀ w z, Accepts (rename D r) root w z ↔ Accepts D root w z) ∧\n      (∀ w, (renameCatalog C r).flag w = C.flag w)",
+      "type_pin": {
+        "bytes": 1232,
+        "sha256": "aa44551b1709a951b31ef8fe554bf2cf7feb7dd631a5e3608ce987629c466ba3",
+        "git_blob": "5bd6eb9be20c9e7a15794f0599fd5dcaa5deda65"
+      },
+      "core_pin": {
+        "bytes": 1831,
+        "sha256": "419d271eb558e495425312b1b7fb9a87e43e05737d42388c51f35f5555c0300e",
+        "git_blob": "980172bcf78abae0bffaac451e1b903c2dc4beb5"
+      }
+    },
+    {
+      "name": "catalog_component_predecessor_equivalence",
+      "kind": "theorem",
+      "type": "theorem catalog_component_predecessor_equivalence\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words) :\n    (∃ D : NativeTables N S Z, ∃ C : CatalogAux N nodes words,\n      NativeRows D root initial step finishOne finishTwo ∧\n      CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) ↔\n    (∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      RootBounded E root ∧ RootCompatiblePredecessorClauses E)",
+      "type_pin": {
+        "bytes": 1026,
+        "sha256": "ed3e7f46ba87a52e8fd3456d4f0853971e69aae814020901f377159f81de99f1",
+        "git_blob": "b407c0c32adc708a275d9f53dbadee1601f1bf36"
+      },
+      "core_pin": {
+        "bytes": 1433,
+        "sha256": "42b57949d73d4d63ef4ef395bfd3a8eb230cf2d9e11ca08fe3e305e469024fb7",
+        "git_blob": "947d4dc472c8755c138388583408b381c2828056"
+      }
+    },
+    {
+      "name": "catalog_closed_safe_seed_component_predecessor",
+      "kind": "theorem",
+      "type": "theorem catalog_closed_safe_seed_component_predecessor\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (valid bad : List (Fin 19) → Z → Prop)\n    (next : List (Fin 19) → Z → List (Fin 19) → Z → Prop)\n    (seedWord : List (Fin 19)) (seedEnd : Z)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed)\n    (hClosed : LanguageClosed D root valid next)\n    (hSafe : LanguageSafe D root valid bad)\n    (hSeed : Accepts D root seedWord seedEnd) :\n    ∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      LanguageClosed E root valid next ∧ LanguageSafe E root valid bad ∧\n      Accepts E root seedWord seedEnd ∧\n      (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧\n      (∀ w, A.flag w = C.flag w) ∧\n      RootBounded E root ∧ RootCompatiblePredecessorClauses E",
+      "type_pin": {
+        "bytes": 1541,
+        "sha256": "4c044d47b49d93624132f0f4a92297265028b6ad67d4cf0d2a53a8f119b29658",
+        "git_blob": "a98f62ff7da51f3f1ad90e4a3888952c0a6302a8"
+      },
+      "core_pin": {
+        "bytes": 2061,
+        "sha256": "282bc46ddc35b8f2b5c5d10b6b91acf227daac50b0f87f60fa97094e152be9bb",
+        "git_blob": "d4773dc826f9ad2bb08f1964186c979389a5159e"
+      }
+    }
+  ],
+  "full_unchanged_audits": [
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.component_implies_table_clauses",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.table_clauses_iff_component",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.root_compatible_clauses_iff_table",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.root_compatible_clauses_iff_component",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.tablePredecessorClauseIndices_mem",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.rootCompatibleTableClauseIndices_mem",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.tablePredecessorClauseIndices_twenty_count",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.rootCompatibleTableClauseIndices_twenty_count",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.exists_catalog_component_predecessor",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.catalog_component_predecessor_equivalence",
+    "Actual196StateRenaming.CatalogSymmetry.TablePredecessor.catalog_closed_safe_seed_component_predecessor"
+  ],
+  "completion_markers": [
+    "D64B_ACTUAL196_TABLE_PREDECESSOR01_COMPLETE"
+  ],
+  "type_binding": {
+    "bytes": 30875,
+    "sha256": "352febfecf8931abcfe12dc08103645d8a426e885cf215a813cc8e1c06157518",
+    "git_blob": "fdc0c861a48e9e7a4d72114a8fe0cb684bc4b493"
+  },
+  "exact_seven_source_graph": {
+    "bytes": 117504,
+    "sha256": "71ceb2d408b64cecb4b334eddbf48a53e5f7757596948b4c9406ddb191d66d6d",
+    "git_blob": "9aeb9b07d8c3f38c73133fb352b208775c4429a2"
+  },
+  "accepted_parents": [
+    {
+      "module": "P196.FoldedDFAMonitor.Actual196StateRenaming",
+      "source": {
+        "bytes": 20664,
+        "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+        "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+      },
+      "object": {
+        "bytes": 743440,
+        "sha256": "654881f70b09a25eacb1b0ccd774357f7bba14c586c059a4368903c5d4144acd",
+        "git_blob": "be5bdd28f2fefa62ab6e8d5185ad35697c4e5c7c"
+      }
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry",
+      "source": {
+        "bytes": 13526,
+        "sha256": "9982a6415a316a3b7c4ba7a16aa5be8faff4d22a861f90585f218800fe3d4fc6",
+        "git_blob": "e124dfab8f1d78f512bf9a66587eaddf6404231f"
+      },
+      "object": {
+        "bytes": 553936,
+        "sha256": "5413f910c50c70e5db8cf79dc26b9222639daeb24aaf5c1c34498606eacefde3",
+        "git_blob": "7d002714b5b21996d9719704cd6f702ba5b7db20"
+      }
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.Actual196RootFirstOccurrence",
+      "source": {
+        "bytes": 11855,
+        "sha256": "0824aab6664de98734e1113cb99f13321d03d8c9d255c57564df961307c8b357",
+        "git_blob": "c8382920b828ebac601c4aa62478c790b8d8d503"
+      },
+      "object": {
+        "bytes": 768160,
+        "sha256": "97edc1b01c1eb4286af4f281da4e45c79c087fa3a931197d40de324beb688726",
+        "git_blob": "5f0b3f7da9a2ad6370c19386726b1d01e25e2af1"
+      }
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.Actual196CatalogFirstOccurrence",
+      "source": {
+        "bytes": 10054,
+        "sha256": "aec7749f2e7f2981c39c8ded29a6da63590efc833e7cd598bc9a262ca67ed989",
+        "git_blob": "e0d8f24b6a4de534729531cc5fd18cf388f07027"
+      },
+      "object": {
+        "bytes": 413016,
+        "sha256": "461212b35b334831ddf8b0c7894eb11788f033720061b1a3c411be82bd2165cd",
+        "git_blob": "5f300534c87e06d5ed330082e2eece4dcbd90e14"
+      }
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.Actual196TableFirstOccurrence",
+      "source": {
+        "bytes": 21603,
+        "sha256": "fd4ec4d2754e3726e85b2de70857f09e89d5099f1a5a40065bc846a8554793f8",
+        "git_blob": "552f73ecb1f281c4c480dbf786e995ec6d634689"
+      },
+      "object": {
+        "bytes": 934840,
+        "sha256": "83d0d2368e9c5d0d82fefd32b79e32e91978eb49782f88759b65cdfa76a020af",
+        "git_blob": "6614b6b5d6e132c4cd439f28ed5ffde19ede5648"
+      }
+    }
+  ],
+  "current_cache": {
+    "bytes": 14516,
+    "sha256": "886c5093c0e91ea3ee2b72d04691cecbe8117bae487e22b0acddf8cae286ca52",
+    "git_blob": "7bc97fd0025d12ba6770be52c19894971498ecfd"
+  },
+  "actual_authority": {
+    "binding": {
+      "bytes": 24958,
+      "sha256": "ad2173157740fcf0434bdac3df7ab0590c3985b7d8fcdcd4cab85d6bb2c84fe1",
+      "git_blob": "2724a3491e880846b73fce37ae7db09bb8ec6962"
+    },
+    "outcome": {
+      "bytes": 12325,
+      "sha256": "038b06810b3c88dd5bc2cf56fdd4fe1d67208e4c35244ab32e16ef0096708f60",
+      "git_blob": "130980ccd5c204312f4d6634dbd899f5c4399042"
+    },
+    "retention": {
+      "bytes": 11392,
+      "sha256": "dee89df9722781f80f5411478e57f7ebf8ad37e83a9547f516e87ed3481c9499",
+      "git_blob": "04a60fb5fed595353b53936a9bdd4c91859f3a80"
+    },
+    "cache": {
+      "bytes": 14516,
+      "sha256": "886c5093c0e91ea3ee2b72d04691cecbe8117bae487e22b0acddf8cae286ca52",
+      "git_blob": "7bc97fd0025d12ba6770be52c19894971498ecfd"
+    },
+    "append": {
+      "bytes": 1323,
+      "sha256": "02bef9ab555f70841391af46b5e5621b356c046cbb7dab08e9cb1fbf894c4bc4",
+      "git_blob": "7ded4f178200a505eaec998a9cc5239f6d1a9577"
+    },
+    "failed_log": {
+      "body": "\nStack overflow detected. Aborting.\n",
+      "pin": {
+        "bytes": 36,
+        "sha256": "1d585ca2457f796085080a27322dcd6d72331a0c7c93241d4a9ac6067ede21bd",
+        "git_blob": "af0b90964f39a52f7c348ea6bc6ac0e0777ad566"
+      }
+    },
+    "source_page": "https://chatgpt.com/space/page_3f9ad293e194819194544ec95aa0429c",
+    "original_replayed": false
+  },
+  "prior_source_peer": {
+    "bytes": 25376,
+    "sha256": "c7f24251eff8b533e9403b215e323d2e2460a9d9404516357c4c57cc6af4c135",
+    "git_blob": "53ef8135d54ad3b09694767b053cc4ddf0bf81a4"
+  },
+  "prior_SOURCE_checks_reused": 513,
+  "actual_checks_reused": 203,
+  "author_review": {
+    "bytes": 3341,
+    "sha256": "f6d08b840ae6f6c2dc5ec6e79f1be7b8d49b17762b979165d33606b7789b0e98",
+    "git_blob": "740488dd70f6fc74f1af8d7d350ce4a672f61317"
+  },
+  "author_comparison": {
+    "bytes": 48561,
+    "sha256": "28b90ab66788db44fa6ecea56ae7b86051af7c5efceb57095e249a7876fd279d",
+    "git_blob": "1f82959352b5af0df54fcb0acad27b6cd2feabe0"
+  },
+  "author_producer": {
+    "bytes": 8711,
+    "sha256": "0e0978b79b9864e85fd2aee0004103daed1cd4f561c7712b1e99589501d30057",
+    "git_blob": "2e55b8721d14fc453cbad40b9bec6bd542c98698"
+  },
+  "complete_author_input": {
+    "bytes": 669942,
+    "sha256": "43489d061fae9a9307392f86de41e6ef5a3494731df4201ac213712444d9763c",
+    "git_blob": "3d66dd487617d71a2d09d037ba6cc9b0770ff6d3"
+  },
+  "freeze_intent": {
+    "bytes": 751,
+    "sha256": "eb8375acfeff314275446bac103c93dbc549574c5f0d700951d24a413e58bdb2",
+    "git_blob": "ecab9aff8e6ca7069ae17563fbb37fb19f66ba5c"
+  },
+  "diagnosis": {
+    "observed_source_crash": {
+      "bytes": 13945,
+      "sha256": "f02d97af33f65bee1d14ce51c55e8b06a071e0c2afad06fef44700083dd33a56",
+      "git_blob": "36d6f350e468c84284e016179e4a031963bd985e"
+    },
+    "exact_compiler_log": {
+      "bytes": 36,
+      "sha256": "1d585ca2457f796085080a27322dcd6d72331a0c7c93241d4a9ac6067ede21bd",
+      "git_blob": "af0b90964f39a52f7c348ea6bc6ac0e0777ad566"
+    },
+    "theorem_location": "UNKNOWN",
+    "repair_scope": "The two existing direct decide proofs of generated-list lengths are replaced with symbolic length/filter decompositions. No theorem statement, definition, other proof, import, option, audit or marker changes.",
+    "speedup_claim": false
+  },
+  "proof_summary": [
+    {
+      "declaration": "tablePredecessorClauseIndices_twenty_count",
+      "change": "Length of each map/range block is computed symbolically. Constant row sums leave a 20-entry arithmetic sum."
+    },
+    {
+      "declaration": "rootCompatibleTableClauseIndices_twenty_count",
+      "change": "Filter length distributes over each flatMap block. The root-row cutoff is proved as min m n by induction; nonroot rows retain every tuple. Only 19-entry and 20-entry arithmetic sums remain for the original counts."
+    }
+  ],
+  "standard_library_apis": [
+    {
+      "name": "List.length_flatMap",
+      "file_pin": {
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+      },
+      "file": "src/Init/Data/List/Lemmas.lean",
+      "ref": "v4.19.0",
+      "source_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Lemmas.lean",
+      "position": 77267,
+      "body": "theorem length_flatMap {l : List α} {f : α → List β} :\n    length (l.flatMap f) = sum (map (fun a => (f a).length) l) := by\n  rw [List.flatMap, length_flatten, map_map, Function.comp_def]\n",
+      "pin": {
+        "bytes": 193,
+        "sha256": "81a5b8e6d0596a6c5a7b1c014bc13a3dc7bc91f2ac16b1327480ebaf25b6ecb2",
+        "git_blob": "a9df92ef366934606334ea87f9faecb7c2771f5c"
+      }
+    },
+    {
+      "name": "List.length_map",
+      "file_pin": {
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+      },
+      "file": "src/Init/Data/List/Lemmas.lean",
+      "ref": "v4.19.0",
+      "source_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Lemmas.lean",
+      "position": 38404,
+      "body": "@[simp] theorem length_map {as : List α} (f : α → β) : (as.map f).length = as.length := by\n  induction as with\n  | nil => simp [List.map]\n  | cons _ as ih => simp [List.map, ih]\n",
+      "pin": {
+        "bytes": 183,
+        "sha256": "d35e0ab7e9a5c1e0297d7c2b79ce20ff86c598166d7b8ee7d571de5f55b6b192",
+        "git_blob": "aff6621da7c90cada981ea8dff87ead19d66945b"
+      }
+    },
+    {
+      "name": "List.filter_append",
+      "file_pin": {
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+      },
+      "file": "src/Init/Data/List/Lemmas.lean",
+      "ref": "v4.19.0",
+      "source_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Lemmas.lean",
+      "position": 48648,
+      "body": "@[simp] theorem filter_append {p : α → Bool} :\n    ∀ (l₁ l₂ : List α), filter p (l₁ ++ l₂) = filter p l₁ ++ filter p l₂\n  | [], _ => rfl\n  | a :: l₁, l₂ => by simp only [cons_append, filter]; split <;> simp [filter_append l₁]\n",
+      "pin": {
+        "bytes": 250,
+        "sha256": "a4c1df5b8dfb6b2c8e828054fd70f5ac9b47bf34df3e8505e3410687efe8a84c",
+        "git_blob": "c26601ef4c405695ab09292c4244964812fca09c"
+      }
+    },
+    {
+      "name": "List.filter_cons",
+      "file_pin": {
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+      },
+      "file": "src/Init/Data/List/Lemmas.lean",
+      "ref": "v4.19.0",
+      "source_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Lemmas.lean",
+      "position": 45152,
+      "body": "@[simp] theorem filter_cons_of_pos {p : α → Bool} {a : α} {l} (pa : p a) :\n    filter p (a :: l) = a :: filter p l := by rw [filter, pa]\n",
+      "pin": {
+        "bytes": 141,
+        "sha256": "ab617f9f56e2709ba0881a6e7761df8375c5749e1e29bd42381152c183c8b5a0",
+        "git_blob": "f650cb84d327698c123159458581d3431d0457c7"
+      }
+    },
+    {
+      "name": "List.range_succ",
+      "file_pin": {
+        "bytes": 15362,
+        "sha256": "7ac8fafbe1d0d83a7dad2a726b242b95479ed4c29ff4a5c20378aa7e94c02654",
+        "git_blob": "0ce5797059e930e648ac15629be4239979e77a7a"
+      },
+      "file": "src/Init/Data/List/Range.lean",
+      "ref": "v4.19.0",
+      "source_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Range.lean",
+      "position": 6874,
+      "body": "theorem range_succ {n : Nat} : range (succ n) = range n ++ [n] := by\n  simp only [range_eq_range', range'_1_concat, Nat.zero_add]\n",
+      "pin": {
+        "bytes": 130,
+        "sha256": "9a998dc74dad0744d8264c29d86061530d84cda95189b406d4ad1ffea4a77457",
+        "git_blob": "a639a3a6e743476c3c12f934a0ca3903fb1e4670"
+      }
+    },
+    {
+      "name": "List.length_range",
+      "file_pin": {
+        "bytes": 15362,
+        "sha256": "7ac8fafbe1d0d83a7dad2a726b242b95479ed4c29ff4a5c20378aa7e94c02654",
+        "git_blob": "0ce5797059e930e648ac15629be4239979e77a7a"
+      },
+      "file": "src/Init/Data/List/Range.lean",
+      "ref": "v4.19.0",
+      "source_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Range.lean",
+      "position": 6192,
+      "body": "@[simp] theorem length_range {n : Nat} : (range n).length = n := by\n  simp only [range_eq_range', length_range']\n",
+      "pin": {
+        "bytes": 113,
+        "sha256": "474fe9b652c47c3b763c5fc27ab827425b7ee8b664e82a2cdb7c89fc517a6f3a",
+        "git_blob": "35546c1b118ecd6836eec8cd5f0a0ecf1dd9353f"
+      }
+    },
+    {
+      "name": "List.sum_cons",
+      "file_pin": {
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77",
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64"
+      },
+      "file": "src/Init/Data/List/Basic.lean",
+      "ref": "v4.19.0",
+      "source_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Basic.lean",
+      "position": 66748,
+      "body": "@[simp] theorem sum_cons [Add α] [Zero α] {a : α} {l : List α} : (a::l).sum = a + l.sum := rfl\n",
+      "pin": {
+        "bytes": 99,
+        "sha256": "c6891e255e794203b211795d7e5b4eed9b4a5a174f151af11e24450aac390221",
+        "git_blob": "48fb1a793806be74bab8463d7a969c191cfe51e8"
+      }
+    },
+    {
+      "name": "List.flatMap_cons",
+      "file_pin": {
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77",
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64"
+      },
+      "file": "src/Init/Data/List/Basic.lean",
+      "ref": "v4.19.0",
+      "source_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Basic.lean",
+      "position": 24870,
+      "body": "@[simp] theorem flatMap_cons {x : α} {xs : List α} {f : α → List β} :\n  List.flatMap f (x :: xs) = f x ++ List.flatMap f xs := by simp [flatten, List.flatMap]\n",
+      "pin": {
+        "bytes": 165,
+        "sha256": "25cba492695f26b8d69a0ce9d9a6c4d6ceeccf6329f574ff77c62035a1e69f68",
+        "git_blob": "2b8a6efb1def02859bd2aa4e538b5a0cd2d0b8b8"
+      }
+    },
+    {
+      "name": "List.map_cons",
+      "file_pin": {
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77",
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64"
+      },
+      "file": "src/Init/Data/List/Basic.lean",
+      "ref": "v4.19.0",
+      "source_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Basic.lean",
+      "position": 17260,
+      "body": "@[simp] theorem map_cons {f : α → β} {a : α} {l : List α} : map f (a :: l) = f a :: map f l := rfl\n",
+      "pin": {
+        "bytes": 105,
+        "sha256": "f89d613a6aaef96b46874633fd4b404b5c678f2d9295a3226423d96d55aa5c19",
+        "git_blob": "629d54aa0a7c3c4108c28f8fce78556a3c6b54d0"
+      }
+    },
+    {
+      "name": "List.length_cons",
+      "file_pin": {
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77",
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64"
+      },
+      "file": "src/Init/Data/List/Basic.lean",
+      "ref": "v4.19.0",
+      "source_url": "https://github.com/leanprover/lean4/blob/v4.19.0/src/Init/Data/List/Basic.lean",
+      "position": 3210,
+      "body": "@[simp] theorem length_cons {a : α} {as : List α} : (cons a as).length = as.length + 1 :=\n  rfl\n",
+      "pin": {
+        "bytes": 98,
+        "sha256": "7ddcff4bc67321af50f81bf9d037146ccd7af87eb2c575e1b8c8a3f53864fc18",
+        "git_blob": "1e23d981f2127438e0cd1abe7a1f5b27d15206e6"
+      }
+    }
+  ],
+  "next_unchanged_source": {
+    "module": "P196.FoldedDFAMonitor.Actual196TablePredecessorEncoding",
+    "pin": {
+      "bytes": 9876,
+      "sha256": "d79b535e273a3b6f402402fba6efd7f24ab82a318ac6631ca123adc731a223cc",
+      "git_blob": "07e7f818eb138cc6f11ddfada4f25944af550728"
+    },
+    "status": "UNATTEMPTED_AFTER_FIRST_FAILURE",
+    "fresh_compile_required": true
+  },
+  "future_runtime_scope": {
+    "inventory": 7,
+    "accepted_cache": 5,
+    "packs": 5,
+    "fresh_order": [
+      "P196.FoldedDFAMonitor.Actual196TablePredecessorClauses",
+      "P196.FoldedDFAMonitor.Actual196TablePredecessorEncoding"
+    ],
+    "audits": 18,
+    "markers": 2,
+    "original_Q_endpoints": 0
+  },
+  "sole_actual_parent": "f9b95ee4cef535442a30d81acc2c57d1949316ec",
+  "parent_tree": "e7d6b6a5a50dbd700767b574cfe5bb72c7513e4f",
+  "limits": {
+    "memory_bytes": 8589934592,
+    "cpu_seconds": 1200,
+    "wall_seconds": 1200,
+    "threads": 1
+  },
+  "preservation": {
+    "types": 15,
+    "definitions": 4,
+    "unchanged_cores": 13,
+    "changed_proofs": 2,
+    "audits": 11,
+    "markers": 1
+  },
+  "independent_review_expected_path": "/workspace/library-files/.scratch-d64b-actual196-table-predecessor-stack-repair02/source01/reviews/independent_source_review.json",
+  "physical_peer": "OFFLINE_PENDING_NO_PROBE",
+  "paused_semantic_work": {
+    "bytes": 3104,
+    "sha256": "fa341da4cce93e77182fb3880859d89e03ba646176fa831725a95e43d526c765",
+    "git_blob": "7d258d3b9510bc072a9699ca15ace56288216505"
+  },
+  "preparation_fault": {
+    "operation": "Read retained Lean API declaration excerpts",
+    "stage": "before script execution",
+    "error": "SyntaxError: Unexpected token ':'",
+    "effect": "No source change, comparison invocation, mathematical evaluation, or target operation."
+  },
+  "kernel_status": "UNCOMPILED",
+  "runtime_authority": false,
+  "compiler_invocations": 0,
+  "mathematical_evaluations": 0,
+  "solver_queries": 0,
+  "original_requests": 0,
+  "opaque_pack_reads": 0,
+  "accepted_source_recompiles": 0,
+  "ref_actions": 0,
+  "performance_claim": false,
+  "P196_status": "UNRESOLVED"
+}
