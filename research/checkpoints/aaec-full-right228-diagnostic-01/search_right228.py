@@ -16,6 +16,8 @@ import time
 
 EXPECTED_FRAME_SHA256 = "5e22011fc694a89fca3e860466dfaee0aab3c0bdc31af5da09a71ccc8f8dc2bb"
 EXPECTED_Z3_PACKAGE_VERSION = "5.5.0.0"
+EXPECTED_RANK_FILTER_SHA256 = "3661ca20ed55ba5d8e0f7aff305d18a22689cc5ae28425423159978b3b429179"
+BV_BITS = 6
 WIDTHS = (6, 8, 12, 16, 24, 32, 48, 64)
 
 
@@ -127,16 +129,19 @@ end N76Right228SearchWitness
 """
 
 
-def solve_width(width, data, timeout_ms, output):
+def solve_width(width, data, rank_filters, timeout_ms, output):
     import z3
     ctx = z3.Context()
-    solver = z3.SolverFor("QF_LIA", ctx=ctx)
+    solver = z3.SolverFor("QF_BV", ctx=ctx)
     solver.set(timeout=timeout_ms, random_seed=196)
-    rows = [[z3.Int("r_{}_{}".format(t, i), ctx=ctx)
+    rows = [[z3.BitVec("r_{}_{}".format(t, i), BV_BITS, ctx=ctx)
              for i in range(width)] for t in range(228)]
     for row in rows:
         for x in row:
-            solver.add(x >= 0, x <= 18)
+            solver.add(z3.ULE(x, 18))
+    for t, allowed in enumerate(rank_filters["allowed_pairs"]):
+        solver.add(z3.Or(*[z3.And(rows[t][0] == a, rows[t][1] == b)
+                           for a, b in allowed]))
     for t in range(228):
         f = data["frames"][t % 76]
         u = data["cycle"][t % 6]
@@ -144,15 +149,15 @@ def solve_width(width, data, timeout_ms, output):
         d = (u + u // 10) % 10
         q = [u, u] + rows[t]
         n = len(q)
-        lo = [z3.Int("lo_{}_{}".format(t, j), ctx=ctx) for j in range(n + 1)]
-        hi = [z3.Int("hi_{}_{}".format(t, j), ctx=ctx) for j in range(n + 1)]
+        lo = [z3.BitVec("lo_{}_{}".format(t, j), BV_BITS, ctx=ctx) for j in range(n + 1)]
+        hi = [z3.BitVec("hi_{}_{}".format(t, j), BV_BITS, ctx=ctx) for j in range(n + 1)]
         solver.add(lo[0] == u // 10, hi[n] == f["highIn"])
         for k in lo + hi:
-            solver.add(k >= 0, k <= 1)
+            solver.add(z3.ULE(k, 1))
         low = [q[j] + lo[j] - 10 * lo[j + 1] for j in range(n)]
         high = [q[j] + hi[j + 1] - 10 * hi[j] for j in range(n)]
         for digit in low + high:
-            solver.add(digit >= 0, digit <= 9)
+            solver.add(z3.ULE(digit, 9))
         target = [v] * len(f["targetLeft"]) + [v, v]
         target += rows[(t + 1) % 228] + f["targetRight"]
         alternatives = []
@@ -193,6 +198,9 @@ def solve_width(width, data, timeout_ms, output):
         "constraint_count": len(solver.assertions()),
         "query_sha256": query_sha256,
         "scope": "All full original right frames, including227-to0; no half-period quotient",
+        "encoding": "QF_BV unsigned6 with exact finite carry bounds",
+        "rank_filter_sha256": EXPECTED_RANK_FILTER_SHA256,
+        "rank_filter_endpoint": rank_filters["rank_endpoint"]["name"],
         "accepted_Lean_claim": False,
         "statistics": str(solver.statistics()),
     }
@@ -221,6 +229,7 @@ def solve_width(width, data, timeout_ms, output):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--frames", required=True)
+    parser.add_argument("--ranks", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--timeout-ms", type=int, default=70000)
     args = parser.parse_args()
@@ -233,6 +242,18 @@ def main():
     data = json.loads(frame_bytes)
     if data["period"] != 228 or data["rotation"] != 0 or len(data["frames"]) != 76:
         raise ValueError("Wrong original-clock data")
+    rank_bytes = Path(args.ranks).read_bytes()
+    if hashlib.sha256(rank_bytes).hexdigest() != EXPECTED_RANK_FILTER_SHA256:
+        raise ValueError("Rank filter input identity mismatch")
+    rank_filters = json.loads(rank_bytes)
+    if (rank_filters["period"] != 228 or rank_filters["rotation"] != 0 or
+            rank_filters["minimum_width"] != 3 or len(rank_filters["allowed_pairs"]) != 228):
+        raise ValueError("Wrong original-clock rank filters")
+    for allowed in rank_filters["allowed_pairs"]:
+        if (not allowed or len({tuple(p) for p in allowed}) != len(allowed) or
+                any(len(p) != 2 or any(type(x) is not int or not 0 <= x <= 18 for x in p)
+                    for p in allowed)):
+            raise ValueError("Invalid bounded rank pair list")
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=True)
     summary_path = output / "search_summary.json"
@@ -243,9 +264,12 @@ def main():
     if installed != EXPECTED_Z3_PACKAGE_VERSION:
         raise ValueError("Unexpected solver package version: " + installed)
     summary = {
-        "schema": "p196.full_right228.exact_finite_width_search.v1",
+        "schema": "p196.full_right228.rank_pruned_bv_search.v2",
         "status": "RUNNING", "solver_package": "z3-solver", "solver_version": installed,
         "frame_sha256": EXPECTED_FRAME_SHA256, "widths": list(WIDTHS),
+        "encoding": "QF_BV unsigned6", "rank_filter_sha256": EXPECTED_RANK_FILTER_SHA256,
+        "rank_endpoint": rank_filters["rank_endpoint"]["name"],
+        "rank_acceptance_precondition": "Exact source theorem must pass native acceptance before this hosted query",
         "limits": {"cpu_seconds": 900, "wall_seconds": 1100, "memory_bytes": 8 * 1024**3,
                    "cpu_affinity_count": 1, "per_width_timeout_ms": args.timeout_ms},
         "acceptance": "Diagnostic only until a generated literal witness passes Lean kernel replay",
@@ -254,7 +278,7 @@ def main():
     save_json(summary_path, summary)
     start = time.monotonic()
     for width in WIDTHS:
-        record = solve_width(width, data, args.timeout_ms, output)
+        record = solve_width(width, data, rank_filters, args.timeout_ms, output)
         summary["queries"].append(record)
         summary["elapsed_seconds"] = time.monotonic() - start
         if record["check_result"] == "sat":

@@ -1,0 +1,182 @@
+{
+  "schema": "P196_FULL228_RANK_PRUNED_BV_EVIDENCE_INTEGRATION_V1",
+  "status": "SOURCE_ONLY_UNEXECUTED_PEER_PENDING",
+  "before": {
+    "sha256": "e571a538400f051ed8acfaea6432b860956ec7982ef8c2016e18f47544c908a7",
+    "bytes": 12226,
+    "git_blob": "d49e2f7c206c29802121155499d90a18517131be"
+  },
+  "after": {
+    "sha256": "1a89b0c047ece02e032860f2804d7d43a9b4ffc902b8cf7d004e140357c5baf5",
+    "bytes": 13527,
+    "git_blob": "fdb2d5ab8791169617b86b96231ff9c2e59e2399"
+  },
+  "before_raw": "#!/usr/bin/env python3\n\"\"\"Bounded exact-model search for one full original Right228 returning cap.\nA solver result is diagnostic. Only a separately kernel-checked generated\nLean witness may establish existence. UNSAT is never an accepted theorem.\n\"\"\"\nimport argparse\nimport gc\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport resource\nimport signal\nimport sys\nimport time\n\nEXPECTED_FRAME_SHA256 = \"5e22011fc694a89fca3e860466dfaee0aab3c0bdc31af5da09a71ccc8f8dc2bb\"\nEXPECTED_Z3_PACKAGE_VERSION = \"5.5.0.0\"\nEXPECTED_RANK_FILTER_SHA256 = \"3661ca20ed55ba5d8e0f7aff305d18a22689cc5ae28425423159978b3b429179\"\nBV_BITS = 6\nWIDTHS = (6, 8, 12, 16, 24, 32, 48, 64)\n\n\ndef save_json(path, obj):\n    text = json.dumps(obj, indent=2, sort_keys=True) + \"\\n\"\n    temporary = path.with_name(path.name + \".tmp\")\n    temporary.write_text(text, encoding=\"utf-8\")\n    temporary.replace(path)\n    return hashlib.sha256(text.encode()).hexdigest()\n\n\ndef limits():\n    if hasattr(os, \"sched_getaffinity\"):\n        allowed = os.sched_getaffinity(0)\n        os.sched_setaffinity(0, {min(allowed)})\n    resource.setrlimit(resource.RLIMIT_CPU, (900, 905))\n    resource.setrlimit(resource.RLIMIT_AS, (8 * 1024**3, 8 * 1024**3))\n    signal.alarm(1100)\n\n\ndef scan(word, carry):\n    digits = []\n    for value in word:\n        value += carry\n        digits.append(value % 10)\n        carry = value // 10\n    return digits, carry\n\n\ndef concrete_step(t, word, data):\n    f = data[\"frames\"][t % 76]\n    u = data[\"cycle\"][t % 6]\n    v = data[\"cycle\"][(t + 1) % 6]\n    c, d = u // 10, (u + u // 10) % 10\n    q = [u, u] + word\n    if any(type(x) is not int or not 0 <= x <= 18 for x in q):\n        return None\n    low, lo = scan(q, c)\n    high, _ = scan(list(reversed(q)), f[\"highIn\"])\n    if not f[\"suffix0\" if lo == 0 else \"suffix1\"]:\n        return None\n    low += f[\"lowHead0\" if lo == 0 else \"lowHead1\"]\n    high = [d] * len(f[\"highLeft0\"]) + list(reversed(high))\n    high += f[\"highRight0\" if lo == 0 else \"highRight1\"]\n    output = [a + b for a, b in zip(low, high)]\n    left = [v] * len(f[\"targetLeft\"]) + [v, v]\n    right = f[\"targetRight\"]\n    if output[:len(left)] != left:\n        return None\n    if (output[-len(right):] if right else []) != right:\n        return None\n    return output[len(left):len(output)-len(right) if right else None]\n\n\ndef verify_rows(rows, width, data):\n    if len(rows) != 228 or any(len(row) != width for row in rows):\n        raise ValueError(\"Wrong row count or width\")\n    for t, row in enumerate(rows):\n        if concrete_step(t, row, data) != rows[(t + 1) % 228]:\n            raise ValueError(\"Full physical acceptance failed at original phase \" + str(t))\n    return {\"complete_edges\": 228, \"closing_edge_227_to_0\": True,\n            \"independent_rows\": 228, \"forced_half_period_identification\": False}\n\n\ndef lean_source(rows):\n    literal = \"[\\n\" + \",\\n\".join(\"  [\" + \",\".join(map(str, r)) + \"]\" for r in rows) + \"]\"\n    return \"\"\"import P196.UniformCapGluing.SixChecker\nimport P196.UniformCapGluing.RightPeriodSplit\n\n/-! Candidate full returning right cap, generated from an untrusted search.\nThe complete physical certificate below must compile and replay independently.\nNo actual196 entry or P196 conclusion is claimed by this witness. -/\nnamespace N76Right228SearchWitness\nopen N152CarrySeparation N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76LiteralBridge N76UniformCapGluing\nset_option warningAsError true\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 50000\nset_option maxHeartbeats 64000000\n\ndef capRows : List (List Nat) := \"\"\" + literal + \"\"\"\n\ndef candidateRow (t : Nat) : List Nat := capRows.getD (t%228) []\n\nprivate theorem cap_certificate :\n    capRows.length=228 ∧\n    ∀ i : Fin 228,\n      let t := i.val\n      let u := sixValue 0 t\n      let v := sixValue 0 ((t+1)%228)\n      acceptB\n        (rightFrame (tableFrame (t%76)) (sixCarry 0 t) (sixDigit 0 t) v)\n        ([u,u]++candidateRow t)\n        ([v,v]++candidateRow ((t+1)%228))=true := by\n  decide +kernel\n\ntheorem right228_candidate : Right228 candidateRow 0 := by\n  intro t ht\n  exact (N76UniformCapGluing.acceptB_iff _ _ _).mp\n    (cap_certificate.2 (⟨t,ht⟩ : Fin 228))\n\ntheorem exists_returning_right_cap : ∃ R : Nat → List Nat, Right228 R 0 :=\n  ⟨candidateRow,right228_candidate⟩\n\n#print axioms right228_candidate\n#print axioms exists_returning_right_cap\nend N76Right228SearchWitness\n\"\"\"\n\n\ndef solve_width(width, data, rank_filters, timeout_ms, output):\n    import z3\n    ctx = z3.Context()\n    solver = z3.SolverFor(\"QF_BV\", ctx=ctx)\n    solver.set(timeout=timeout_ms, random_seed=196)\n    rows = [[z3.BitVec(\"r_{}_{}\".format(t, i), BV_BITS, ctx=ctx)\n             for i in range(width)] for t in range(228)]\n    for row in rows:\n        for x in row:\n            solver.add(z3.ULE(x, 18))\n    for t, allowed in enumerate(rank_filters[\"allowed_pairs\"]):\n        solver.add(z3.Or(*[z3.And(rows[t][0] == a, rows[t][1] == b)\n                           for a, b in allowed]))\n    for t in range(228):\n        f = data[\"frames\"][t % 76]\n        u = data[\"cycle\"][t % 6]\n        v = data[\"cycle\"][(t + 1) % 6]\n        d = (u + u // 10) % 10\n        q = [u, u] + rows[t]\n        n = len(q)\n        lo = [z3.BitVec(\"lo_{}_{}\".format(t, j), BV_BITS, ctx=ctx) for j in range(n + 1)]\n        hi = [z3.BitVec(\"hi_{}_{}\".format(t, j), BV_BITS, ctx=ctx) for j in range(n + 1)]\n        solver.add(lo[0] == u // 10, hi[n] == f[\"highIn\"])\n        for k in lo + hi:\n            solver.add(z3.ULE(k, 1))\n        low = [q[j] + lo[j] - 10 * lo[j + 1] for j in range(n)]\n        high = [q[j] + hi[j + 1] - 10 * hi[j] for j in range(n)]\n        for digit in low + high:\n            solver.add(z3.ULE(digit, 9))\n        target = [v] * len(f[\"targetLeft\"]) + [v, v]\n        target += rows[(t + 1) % 228] + f[\"targetRight\"]\n        alternatives = []\n        for last in (0, 1):\n            if not f[\"suffix\" + str(last)]:\n                continue\n            lower = low + f[\"lowHead\" + str(last)]\n            upper = [d] * len(f[\"highLeft0\"]) + high\n            upper += f[\"highRight\" + str(last)]\n            size = min(len(lower), len(upper))\n            if size != len(target):\n                continue\n            equations = [lower[j] + upper[j] == target[j] for j in range(size)]\n            alternatives.append(z3.And(lo[n] == last, *equations))\n        solver.add(z3.Or(*alternatives) if alternatives else z3.BoolVal(False, ctx=ctx))\n    built = time.monotonic()\n    result = solver.check()\n    elapsed = time.monotonic() - built\n    record = {\n        \"width\": width, \"rotation\": 0, \"row_count\": 228,\n        \"check_result\": str(result), \"check_seconds\": elapsed,\n        \"constraint_count\": len(solver.assertions()),\n        \"scope\": \"All full original right frames, including227-to0; no half-period quotient\",\n        \"encoding\": \"QF_BV unsigned6 with exact finite carry bounds\",\n        \"rank_filter_sha256\": EXPECTED_RANK_FILTER_SHA256,\n        \"rank_filter_endpoint\": rank_filters[\"rank_endpoint\"][\"name\"],\n        \"accepted_Lean_claim\": False,\n        \"statistics\": str(solver.statistics()),\n    }\n    if result == z3.sat:\n        model = solver.model()\n        answer = [[model.eval(x, model_completion=True).as_long() for x in row] for row in rows]\n        record[\"concrete_verification\"] = verify_rows(answer, width, data)\n        record[\"candidate_sha256\"] = save_json(output / \"candidate_rows.json\", answer)\n        lean = lean_source(answer)\n        (output / \"Right228SearchWitness.lean\").write_text(lean, encoding=\"utf-8\")\n        record[\"uncompiled_lean_source_sha256\"] = hashlib.sha256(lean.encode()).hexdigest()\n        record[\"candidate\"] = answer\n    elif result == z3.unknown:\n        record[\"reason_unknown\"] = solver.reason_unknown()\n    else:\n        record[\"qualification\"] = \"Untrusted finite-width UNSAT diagnostic, not a Lean result\"\n    return record\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--frames\", required=True)\n    parser.add_argument(\"--ranks\", required=True)\n    parser.add_argument(\"--output\", required=True)\n    parser.add_argument(\"--timeout-ms\", type=int, default=70000)\n    args = parser.parse_args()\n    if not 1 <= args.timeout_ms <= 120000:\n        raise ValueError(\"Per-width timeout outside fixed allowed range\")\n    limits()\n    frame_bytes = Path(args.frames).read_bytes()\n    if hashlib.sha256(frame_bytes).hexdigest() != EXPECTED_FRAME_SHA256:\n        raise ValueError(\"Frame input identity mismatch\")\n    data = json.loads(frame_bytes)\n    if data[\"period\"] != 228 or data[\"rotation\"] != 0 or len(data[\"frames\"]) != 76:\n        raise ValueError(\"Wrong original-clock data\")\n    rank_bytes = Path(args.ranks).read_bytes()\n    if hashlib.sha256(rank_bytes).hexdigest() != EXPECTED_RANK_FILTER_SHA256:\n        raise ValueError(\"Rank filter input identity mismatch\")\n    rank_filters = json.loads(rank_bytes)\n    if (rank_filters[\"period\"] != 228 or rank_filters[\"rotation\"] != 0 or\n            rank_filters[\"minimum_width\"] != 3 or len(rank_filters[\"allowed_pairs\"]) != 228):\n        raise ValueError(\"Wrong original-clock rank filters\")\n    for allowed in rank_filters[\"allowed_pairs\"]:\n        if (not allowed or len({tuple(p) for p in allowed}) != len(allowed) or\n                any(len(p) != 2 or any(type(x) is not int or not 0 <= x <= 18 for x in p)\n                    for p in allowed)):\n            raise ValueError(\"Invalid bounded rank pair list\")\n    output = Path(args.output)\n    output.mkdir(parents=True, exist_ok=True)\n    summary_path = output / \"search_summary.json\"\n    if summary_path.exists():\n        raise ValueError(\"Refusing a repeated search in an existing output directory\")\n    import importlib.metadata\n    installed = importlib.metadata.version(\"z3-solver\")\n    if installed != EXPECTED_Z3_PACKAGE_VERSION:\n        raise ValueError(\"Unexpected solver package version: \" + installed)\n    summary = {\n        \"schema\": \"p196.full_right228.rank_pruned_bv_search.v2\",\n        \"status\": \"RUNNING\", \"solver_package\": \"z3-solver\", \"solver_version\": installed,\n        \"frame_sha256\": EXPECTED_FRAME_SHA256, \"widths\": list(WIDTHS),\n        \"encoding\": \"QF_BV unsigned6\", \"rank_filter_sha256\": EXPECTED_RANK_FILTER_SHA256,\n        \"rank_endpoint\": rank_filters[\"rank_endpoint\"][\"name\"],\n        \"rank_acceptance_precondition\": \"Exact source theorem must pass native acceptance before this hosted query\",\n        \"limits\": {\"cpu_seconds\": 900, \"wall_seconds\": 1100, \"memory_bytes\": 8 * 1024**3,\n                   \"cpu_affinity_count\": 1, \"per_width_timeout_ms\": args.timeout_ms},\n        \"acceptance\": \"Diagnostic only until a generated literal witness passes Lean kernel replay\",\n        \"queries\": [], \"P196_decided\": False,\n    }\n    save_json(summary_path, summary)\n    start = time.monotonic()\n    for width in WIDTHS:\n        record = solve_width(width, data, rank_filters, args.timeout_ms, output)\n        summary[\"queries\"].append(record)\n        summary[\"elapsed_seconds\"] = time.monotonic() - start\n        if record[\"check_result\"] == \"sat\":\n            summary[\"status\"] = \"CANDIDATE_FULL_RIGHT_CAP_FOUND_LEAN_PENDING\"\n        save_json(summary_path, summary)\n        print(json.dumps({k: v for k, v in record.items()\n                          if k not in (\"candidate\", \"statistics\")}, sort_keys=True), flush=True)\n        if record[\"check_result\"] == \"sat\":\n            print(json.dumps({\"event\": \"candidate_rows\", \"width\": width,\n                              \"rows\": record[\"candidate\"]}, sort_keys=True), flush=True)\n            print(json.dumps({\"event\": \"candidate_lean_source\",\n                              \"source\": lean_source(record[\"candidate\"])}, sort_keys=True), flush=True)\n            break\n        gc.collect()\n    if summary[\"status\"] == \"RUNNING\":\n        summary[\"status\"] = \"NO_CANDIDATE_IN_COMPLETED_BOUNDED_QUERIES_NO_UNIVERSAL_CLAIM\"\n    summary[\"elapsed_seconds\"] = time.monotonic() - start\n    save_json(summary_path, summary)\n    print(json.dumps({\"status\": summary[\"status\"], \"queries\": len(summary[\"queries\"]),\n                      \"P196_decided\": False}, sort_keys=True), flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+  "after_raw": "#!/usr/bin/env python3\n\"\"\"Bounded exact-model search for one full original Right228 returning cap.\nA solver result is diagnostic. Only a separately kernel-checked generated\nLean witness may establish existence. UNSAT is never an accepted theorem.\n\"\"\"\nimport argparse\nimport gc\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport resource\nimport signal\nimport sys\nimport time\n\nEXPECTED_FRAME_SHA256 = \"5e22011fc694a89fca3e860466dfaee0aab3c0bdc31af5da09a71ccc8f8dc2bb\"\nEXPECTED_Z3_PACKAGE_VERSION = \"5.5.0.0\"\nEXPECTED_RANK_FILTER_SHA256 = \"3661ca20ed55ba5d8e0f7aff305d18a22689cc5ae28425423159978b3b429179\"\nBV_BITS = 6\nWIDTHS = (6, 8, 12, 16, 24, 32, 48, 64)\n\n\ndef save_json(path, obj):\n    text = json.dumps(obj, indent=2, sort_keys=True) + \"\\n\"\n    temporary = path.with_name(path.name + \".tmp\")\n    temporary.write_text(text, encoding=\"utf-8\")\n    temporary.replace(path)\n    return hashlib.sha256(text.encode()).hexdigest()\n\n\ndef limits():\n    if hasattr(os, \"sched_getaffinity\"):\n        allowed = os.sched_getaffinity(0)\n        os.sched_setaffinity(0, {min(allowed)})\n    resource.setrlimit(resource.RLIMIT_CPU, (900, 905))\n    resource.setrlimit(resource.RLIMIT_AS, (8 * 1024**3, 8 * 1024**3))\n    signal.alarm(1100)\n\n\ndef scan(word, carry):\n    digits = []\n    for value in word:\n        value += carry\n        digits.append(value % 10)\n        carry = value // 10\n    return digits, carry\n\n\ndef concrete_step(t, word, data):\n    f = data[\"frames\"][t % 76]\n    u = data[\"cycle\"][t % 6]\n    v = data[\"cycle\"][(t + 1) % 6]\n    c, d = u // 10, (u + u // 10) % 10\n    q = [u, u] + word\n    if any(type(x) is not int or not 0 <= x <= 18 for x in q):\n        return None\n    low, lo = scan(q, c)\n    high, _ = scan(list(reversed(q)), f[\"highIn\"])\n    if not f[\"suffix0\" if lo == 0 else \"suffix1\"]:\n        return None\n    low += f[\"lowHead0\" if lo == 0 else \"lowHead1\"]\n    high = [d] * len(f[\"highLeft0\"]) + list(reversed(high))\n    high += f[\"highRight0\" if lo == 0 else \"highRight1\"]\n    output = [a + b for a, b in zip(low, high)]\n    left = [v] * len(f[\"targetLeft\"]) + [v, v]\n    right = f[\"targetRight\"]\n    if output[:len(left)] != left:\n        return None\n    if (output[-len(right):] if right else []) != right:\n        return None\n    return output[len(left):len(output)-len(right) if right else None]\n\n\ndef verify_rows(rows, width, data):\n    if len(rows) != 228 or any(len(row) != width for row in rows):\n        raise ValueError(\"Wrong row count or width\")\n    for t, row in enumerate(rows):\n        if concrete_step(t, row, data) != rows[(t + 1) % 228]:\n            raise ValueError(\"Full physical acceptance failed at original phase \" + str(t))\n    return {\"complete_edges\": 228, \"closing_edge_227_to_0\": True,\n            \"independent_rows\": 228, \"forced_half_period_identification\": False}\n\n\ndef lean_source(rows):\n    literal = \"[\\n\" + \",\\n\".join(\"  [\" + \",\".join(map(str, r)) + \"]\" for r in rows) + \"]\"\n    return \"\"\"import P196.UniformCapGluing.SixChecker\nimport P196.UniformCapGluing.RightPeriodSplit\n\n/-! Candidate full returning right cap, generated from an untrusted search.\nThe complete physical certificate below must compile and replay independently.\nNo actual196 entry or P196 conclusion is claimed by this witness. -/\nnamespace N76Right228SearchWitness\nopen N152CarrySeparation N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76LiteralBridge N76UniformCapGluing\nset_option warningAsError true\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 50000\nset_option maxHeartbeats 64000000\n\ndef capRows : List (List Nat) := \"\"\" + literal + \"\"\"\n\ndef candidateRow (t : Nat) : List Nat := capRows.getD (t%228) []\n\nprivate theorem cap_certificate :\n    capRows.length=228 ∧\n    ∀ i : Fin 228,\n      let t := i.val\n      let u := sixValue 0 t\n      let v := sixValue 0 ((t+1)%228)\n      acceptB\n        (rightFrame (tableFrame (t%76)) (sixCarry 0 t) (sixDigit 0 t) v)\n        ([u,u]++candidateRow t)\n        ([v,v]++candidateRow ((t+1)%228))=true := by\n  decide +kernel\n\ntheorem right228_candidate : Right228 candidateRow 0 := by\n  intro t ht\n  exact (N76UniformCapGluing.acceptB_iff _ _ _).mp\n    (cap_certificate.2 (⟨t,ht⟩ : Fin 228))\n\ntheorem exists_returning_right_cap : ∃ R : Nat → List Nat, Right228 R 0 :=\n  ⟨candidateRow,right228_candidate⟩\n\n#print axioms right228_candidate\n#print axioms exists_returning_right_cap\nend N76Right228SearchWitness\n\"\"\"\n\n\ndef solve_width(width, data, rank_filters, timeout_ms, output):\n    import z3\n    ctx = z3.Context()\n    solver = z3.SolverFor(\"QF_BV\", ctx=ctx)\n    solver.set(timeout=timeout_ms, random_seed=196)\n    rows = [[z3.BitVec(\"r_{}_{}\".format(t, i), BV_BITS, ctx=ctx)\n             for i in range(width)] for t in range(228)]\n    for row in rows:\n        for x in row:\n            solver.add(z3.ULE(x, 18))\n    for t, allowed in enumerate(rank_filters[\"allowed_pairs\"]):\n        solver.add(z3.Or(*[z3.And(rows[t][0] == a, rows[t][1] == b)\n                           for a, b in allowed]))\n    for t in range(228):\n        f = data[\"frames\"][t % 76]\n        u = data[\"cycle\"][t % 6]\n        v = data[\"cycle\"][(t + 1) % 6]\n        d = (u + u // 10) % 10\n        q = [u, u] + rows[t]\n        n = len(q)\n        lo = [z3.BitVec(\"lo_{}_{}\".format(t, j), BV_BITS, ctx=ctx) for j in range(n + 1)]\n        hi = [z3.BitVec(\"hi_{}_{}\".format(t, j), BV_BITS, ctx=ctx) for j in range(n + 1)]\n        solver.add(lo[0] == u // 10, hi[n] == f[\"highIn\"])\n        for k in lo + hi:\n            solver.add(z3.ULE(k, 1))\n        low = [q[j] + lo[j] - 10 * lo[j + 1] for j in range(n)]\n        high = [q[j] + hi[j + 1] - 10 * hi[j] for j in range(n)]\n        for digit in low + high:\n            solver.add(z3.ULE(digit, 9))\n        target = [v] * len(f[\"targetLeft\"]) + [v, v]\n        target += rows[(t + 1) % 228] + f[\"targetRight\"]\n        alternatives = []\n        for last in (0, 1):\n            if not f[\"suffix\" + str(last)]:\n                continue\n            lower = low + f[\"lowHead\" + str(last)]\n            upper = [d] * len(f[\"highLeft0\"]) + high\n            upper += f[\"highRight\" + str(last)]\n            size = min(len(lower), len(upper))\n            if size != len(target):\n                continue\n            equations = [lower[j] + upper[j] == target[j] for j in range(size)]\n            alternatives.append(z3.And(lo[n] == last, *equations))\n        solver.add(z3.Or(*alternatives) if alternatives else z3.BoolVal(False, ctx=ctx))\n    width_output = output / (\"width_\" + str(width))\n    width_output.mkdir(parents=False, exist_ok=False)\n    smt = solver.to_smt2()\n    (width_output / \"original_query.smt2\").write_text(smt, encoding=\"utf-8\")\n    query_sha256 = hashlib.sha256(smt.encode()).hexdigest()\n    save_json(width_output / \"invocation_intent.json\", {\n        \"status\": \"INTENDED_NOT_YET_INVOKED\", \"width\": width, \"rotation\": 0,\n        \"independent_rows\": 228, \"query_sha256\": query_sha256,\n        \"frame_sha256\": EXPECTED_FRAME_SHA256,\n        \"timeout_ms\": timeout_ms, \"solver_package\": EXPECTED_Z3_PACKAGE_VERSION,\n        \"accepted_Lean_claim\": False,\n    })\n    built = time.monotonic()\n    result = solver.check()\n    elapsed = time.monotonic() - built\n    save_json(width_output / \"observed_answer.json\", {\n        \"check_result\": str(result), \"check_seconds\": elapsed,\n        \"query_sha256\": query_sha256, \"accepted_Lean_claim\": False,\n    })\n    record = {\n        \"width\": width, \"rotation\": 0, \"row_count\": 228,\n        \"check_result\": str(result), \"check_seconds\": elapsed,\n        \"constraint_count\": len(solver.assertions()),\n        \"query_sha256\": query_sha256,\n        \"scope\": \"All full original right frames, including227-to0; no half-period quotient\",\n        \"encoding\": \"QF_BV unsigned6 with exact finite carry bounds\",\n        \"rank_filter_sha256\": EXPECTED_RANK_FILTER_SHA256,\n        \"rank_filter_endpoint\": rank_filters[\"rank_endpoint\"][\"name\"],\n        \"accepted_Lean_claim\": False,\n        \"statistics\": str(solver.statistics()),\n    }\n    if result == z3.sat:\n        model = solver.model()\n        raw_model = model.sexpr() + \"\\n\"\n        (width_output / \"raw_model.txt\").write_text(raw_model, encoding=\"utf-8\")\n        record[\"raw_model_sha256\"] = hashlib.sha256(raw_model.encode()).hexdigest()\n        answer = [[model.eval(x, model_completion=True).as_long() for x in row] for row in rows]\n        record[\"unverified_candidate_sha256\"] = save_json(\n            width_output / \"unverified_candidate_rows.json\", answer)\n        record[\"concrete_verification\"] = verify_rows(answer, width, data)\n        save_json(width_output / \"concrete_verification.json\", record[\"concrete_verification\"])\n        record[\"candidate_sha256\"] = save_json(output / \"candidate_rows.json\", answer)\n        lean = lean_source(answer)\n        (output / \"Right228SearchWitness.lean\").write_text(lean, encoding=\"utf-8\")\n        record[\"uncompiled_lean_source_sha256\"] = hashlib.sha256(lean.encode()).hexdigest()\n        record[\"candidate\"] = answer\n    elif result == z3.unknown:\n        record[\"reason_unknown\"] = solver.reason_unknown()\n    else:\n        record[\"qualification\"] = \"Untrusted finite-width UNSAT diagnostic, not a Lean result\"\n    return record\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--frames\", required=True)\n    parser.add_argument(\"--ranks\", required=True)\n    parser.add_argument(\"--output\", required=True)\n    parser.add_argument(\"--timeout-ms\", type=int, default=70000)\n    args = parser.parse_args()\n    if not 1 <= args.timeout_ms <= 120000:\n        raise ValueError(\"Per-width timeout outside fixed allowed range\")\n    limits()\n    frame_bytes = Path(args.frames).read_bytes()\n    if hashlib.sha256(frame_bytes).hexdigest() != EXPECTED_FRAME_SHA256:\n        raise ValueError(\"Frame input identity mismatch\")\n    data = json.loads(frame_bytes)\n    if data[\"period\"] != 228 or data[\"rotation\"] != 0 or len(data[\"frames\"]) != 76:\n        raise ValueError(\"Wrong original-clock data\")\n    rank_bytes = Path(args.ranks).read_bytes()\n    if hashlib.sha256(rank_bytes).hexdigest() != EXPECTED_RANK_FILTER_SHA256:\n        raise ValueError(\"Rank filter input identity mismatch\")\n    rank_filters = json.loads(rank_bytes)\n    if (rank_filters[\"period\"] != 228 or rank_filters[\"rotation\"] != 0 or\n            rank_filters[\"minimum_width\"] != 3 or len(rank_filters[\"allowed_pairs\"]) != 228):\n        raise ValueError(\"Wrong original-clock rank filters\")\n    for allowed in rank_filters[\"allowed_pairs\"]:\n        if (not allowed or len({tuple(p) for p in allowed}) != len(allowed) or\n                any(len(p) != 2 or any(type(x) is not int or not 0 <= x <= 18 for x in p)\n                    for p in allowed)):\n            raise ValueError(\"Invalid bounded rank pair list\")\n    output = Path(args.output)\n    output.mkdir(parents=True, exist_ok=True)\n    summary_path = output / \"search_summary.json\"\n    if summary_path.exists():\n        raise ValueError(\"Refusing a repeated search in an existing output directory\")\n    import importlib.metadata\n    installed = importlib.metadata.version(\"z3-solver\")\n    if installed != EXPECTED_Z3_PACKAGE_VERSION:\n        raise ValueError(\"Unexpected solver package version: \" + installed)\n    summary = {\n        \"schema\": \"p196.full_right228.rank_pruned_bv_search.v2\",\n        \"status\": \"RUNNING\", \"solver_package\": \"z3-solver\", \"solver_version\": installed,\n        \"frame_sha256\": EXPECTED_FRAME_SHA256, \"widths\": list(WIDTHS),\n        \"encoding\": \"QF_BV unsigned6\", \"rank_filter_sha256\": EXPECTED_RANK_FILTER_SHA256,\n        \"rank_endpoint\": rank_filters[\"rank_endpoint\"][\"name\"],\n        \"rank_acceptance_precondition\": \"Exact source theorem must pass native acceptance before this hosted query\",\n        \"limits\": {\"cpu_seconds\": 900, \"wall_seconds\": 1100, \"memory_bytes\": 8 * 1024**3,\n                   \"cpu_affinity_count\": 1, \"per_width_timeout_ms\": args.timeout_ms},\n        \"acceptance\": \"Diagnostic only until a generated literal witness passes Lean kernel replay\",\n        \"queries\": [], \"P196_decided\": False,\n    }\n    save_json(summary_path, summary)\n    start = time.monotonic()\n    for width in WIDTHS:\n        record = solve_width(width, data, rank_filters, args.timeout_ms, output)\n        summary[\"queries\"].append(record)\n        summary[\"elapsed_seconds\"] = time.monotonic() - start\n        if record[\"check_result\"] == \"sat\":\n            summary[\"status\"] = \"CANDIDATE_FULL_RIGHT_CAP_FOUND_LEAN_PENDING\"\n        save_json(summary_path, summary)\n        print(json.dumps({k: v for k, v in record.items()\n                          if k not in (\"candidate\", \"statistics\")}, sort_keys=True), flush=True)\n        if record[\"check_result\"] == \"sat\":\n            print(json.dumps({\"event\": \"candidate_rows\", \"width\": width,\n                              \"rows\": record[\"candidate\"]}, sort_keys=True), flush=True)\n            print(json.dumps({\"event\": \"candidate_lean_source\",\n                              \"source\": lean_source(record[\"candidate\"])}, sort_keys=True), flush=True)\n            break\n        gc.collect()\n    if summary[\"status\"] == \"RUNNING\":\n        summary[\"status\"] = \"NO_CANDIDATE_IN_COMPLETED_BOUNDED_QUERIES_NO_UNIVERSAL_CLAIM\"\n    summary[\"elapsed_seconds\"] = time.monotonic() - start\n    save_json(summary_path, summary)\n    print(json.dumps({\"status\": summary[\"status\"], \"queries\": len(summary[\"queries\"]),\n                      \"P196_decided\": False}, sort_keys=True), flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+  "operations": [
+    {
+      "before": "    built = time.monotonic()\n    result = solver.check()\n    elapsed = time.monotonic() - built\n    record = {\n",
+      "after": "    width_output = output / (\"width_\" + str(width))\n    width_output.mkdir(parents=False, exist_ok=False)\n    smt = solver.to_smt2()\n    (width_output / \"original_query.smt2\").write_text(smt, encoding=\"utf-8\")\n    query_sha256 = hashlib.sha256(smt.encode()).hexdigest()\n    save_json(width_output / \"invocation_intent.json\", {\n        \"status\": \"INTENDED_NOT_YET_INVOKED\", \"width\": width, \"rotation\": 0,\n        \"independent_rows\": 228, \"query_sha256\": query_sha256,\n        \"frame_sha256\": EXPECTED_FRAME_SHA256,\n        \"timeout_ms\": timeout_ms, \"solver_package\": EXPECTED_Z3_PACKAGE_VERSION,\n        \"accepted_Lean_claim\": False,\n    })\n    built = time.monotonic()\n    result = solver.check()\n    elapsed = time.monotonic() - built\n    save_json(width_output / \"observed_answer.json\", {\n        \"check_result\": str(result), \"check_seconds\": elapsed,\n        \"query_sha256\": query_sha256, \"accepted_Lean_claim\": False,\n    })\n    record = {\n"
+    },
+    {
+      "before": "        \"constraint_count\": len(solver.assertions()),\n        \"scope\": \"All full original right frames, including227-to0; no half-period quotient\",\n",
+      "after": "        \"constraint_count\": len(solver.assertions()),\n        \"query_sha256\": query_sha256,\n        \"scope\": \"All full original right frames, including227-to0; no half-period quotient\",\n"
+    },
+    {
+      "before": "    if result == z3.sat:\n        model = solver.model()\n        answer = [[model.eval(x, model_completion=True).as_long() for x in row] for row in rows]\n        record[\"concrete_verification\"] = verify_rows(answer, width, data)\n",
+      "after": "    if result == z3.sat:\n        model = solver.model()\n        raw_model = model.sexpr() + \"\\n\"\n        (width_output / \"raw_model.txt\").write_text(raw_model, encoding=\"utf-8\")\n        record[\"raw_model_sha256\"] = hashlib.sha256(raw_model.encode()).hexdigest()\n        answer = [[model.eval(x, model_completion=True).as_long() for x in row] for row in rows]\n        record[\"unverified_candidate_sha256\"] = save_json(\n            width_output / \"unverified_candidate_rows.json\", answer)\n        record[\"concrete_verification\"] = verify_rows(answer, width, data)\n        save_json(width_output / \"concrete_verification.json\", record[\"concrete_verification\"])\n"
+    }
+  ],
+  "latest_original_source": {
+    "sha256": "8cfc95c5868ebb1d8b73eca096b053450cab3aadc74dc6f6cfad6a7cd40d201a",
+    "bytes": 11883,
+    "git_blob": "194a7fdf8059fc47b59750e6169bc32b339dce20"
+  },
+  "latest_original_evidence_delta": {
+    "sha256": "f141e7e6d7af0ceddbc1ef0ef86de8b148641575b86ef23448b34c398c611bf1",
+    "bytes": 3492,
+    "git_blob": "d3e100759372a0c78dd6c5e5f6f90f05f875dcfb"
+  },
+  "preserved_model_handoff": {
+    "sha256": "2708b3e68b086f48c714f592cf6260d5d0a2000951d4ef0c035bee8a1c6e80a0",
+    "bytes": 2073,
+    "git_blob": "037a404a3010f86b21777db7b7264185a89ee628"
+  },
+  "preserved_model_peer": {
+    "sha256": "02d1188911dc17dc2cc613f7622a8b1b23147901abcdf8735417c2d35cd83421",
+    "bytes": 3338,
+    "git_blob": "75fcdc052ac8b017a8388a4a106adbb260edd14e"
+  },
+  "preserved_model_derivation": {
+    "sha256": "60979bb1030da8e6831326fe417816e02cece2d804b3b134b59bc80d5cfd9aaa",
+    "bytes": 302273,
+    "git_blob": "5d68bff5a5626f1da918b375d6f7c994d58d8937"
+  },
+  "rank_filters": {
+    "sha256": "3661ca20ed55ba5d8e0f7aff305d18a22689cc5ae28425423159978b3b429179",
+    "bytes": 189132,
+    "git_blob": "52588c67bf3b5c7cc2b639d188a90000f1bdf407"
+  },
+  "checks": [
+    {
+      "name": "Evidence splice unique forward 0",
+      "pass": true
+    },
+    {
+      "name": "Evidence splice unique forward 1",
+      "pass": true
+    },
+    {
+      "name": "Evidence splice unique forward 2",
+      "pass": true
+    },
+    {
+      "name": "Evidence splice unique inverse 0",
+      "pass": true
+    },
+    {
+      "name": "Evidence splice unique inverse 1",
+      "pass": true
+    },
+    {
+      "name": "Evidence splice unique inverse 2",
+      "pass": true
+    },
+    {
+      "name": "Exact whole reverse to reviewed BV source",
+      "pass": true
+    },
+    {
+      "name": "Reviewed model splice unique on latest 0",
+      "pass": true
+    },
+    {
+      "name": "Reviewed model splice unique on latest 1",
+      "pass": true
+    },
+    {
+      "name": "Reviewed model splice unique on latest 2",
+      "pass": true
+    },
+    {
+      "name": "Reviewed model splice unique on latest 3",
+      "pass": true
+    },
+    {
+      "name": "Reviewed model splice unique on latest 4",
+      "pass": true
+    },
+    {
+      "name": "Reviewed model splice unique on latest 5",
+      "pass": true
+    },
+    {
+      "name": "Reviewed model splice unique on latest 6",
+      "pass": true
+    },
+    {
+      "name": "Reviewed model splice unique on latest 7",
+      "pass": true
+    },
+    {
+      "name": "Reviewed model splice unique on latest 8",
+      "pass": true
+    },
+    {
+      "name": "Reviewed model splice unique on latest 9",
+      "pass": true
+    },
+    {
+      "name": "Reviewed model splice unique on latest 10",
+      "pass": true
+    },
+    {
+      "name": "Reviewed model splice unique on latest 11",
+      "pass": true
+    },
+    {
+      "name": "Reviewed model splice unique on latest 12",
+      "pass": true
+    },
+    {
+      "name": "Reviewed model splice unique on latest 13",
+      "pass": true
+    },
+    {
+      "name": "Reviewed model splice unique on latest 14",
+      "pass": true
+    },
+    {
+      "name": "Commuting complete source reconstruction",
+      "pass": true
+    },
+    {
+      "name": "One original solver.check occurrence",
+      "pass": true
+    },
+    {
+      "name": "Intent and original SMT precede check",
+      "pass": true
+    },
+    {
+      "name": "Observed answer precedes model extraction",
+      "pass": true
+    },
+    {
+      "name": "Unverified rows precede concrete verification",
+      "pass": true
+    },
+    {
+      "name": "Raw model precedes concrete verification",
+      "pass": true
+    }
+  ],
+  "passed": 28,
+  "failed": [],
+  "commuting_whole_source_reconstruction": true,
+  "semantic_source_delta": 0,
+  "compiler_calls": 0,
+  "solver_calls": 0,
+  "ref_operations": 0,
+  "qualification": "Restores the exact later194a hooks into the reviewed rank-pruned BV source. Equivalently reapplies the exact15 reviewed model replacements to actual latest-original194a. All physical semantics, rank pairs, resource bounds, query count and generated Lean witness remain unchanged. Native rank acceptance and a reviewed hosted integration are still required."
+}

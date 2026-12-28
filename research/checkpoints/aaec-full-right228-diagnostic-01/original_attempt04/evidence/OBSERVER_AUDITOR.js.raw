@@ -1,0 +1,66 @@
+function(load,hash){
+ const u="full228_diagnostic_retry04",k=u+"_original",checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),same=(a,b)=>a&&b&&["git_blob","sha256","bytes"].every(x=>a[x]===b[x]),member=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256;
+ const ck=(name,pass,evidence=null)=>{checks.push({name,pass:!!pass,evidence});if(!pass)throw Error(name);};
+ const h=load(u+"_concrete_handoff"),m=load(u+"_manifest"),b=load(k+"_binding"),run=load(k+"_terminal_run"),jobs=load(k+"_terminal_jobs"),arts=load(k+"_terminal_artifacts"),custody=load(k+"_custody");
+ const dec=eval("("+load(u+"_indexed_console_auditor_function")+")")(load,hash);checks.push(...dec.checks);
+ const files=dec.files,read=p=>JSON.parse(files[p].raw),pre=read("SOURCE_PREFLIGHT.json"),intent=read("HOST_INTENT.json"),host=read("HOST_RESULT.json"),summary=read("query/search_summary.json"),dependency=read("DEPENDENCY.json"),pubs=load(k+"_record_publications");
+ for(const n of ["terminal_run","terminal_jobs","terminal_artifacts","full_job_log","custody"])ck("sealed."+n,same(hash(load(k+"_"+n+"_raw")),load(k+"_"+n+"_pin")));
+ ck("binding",b.candidate===h.candidate&&b.tree===h.candidate_tree&&b.branch===h.branch&&b.workflow_path===h.workflow_path&&b.run_attempt===1);
+ ck("run.identity",run.id===b.run_id&&run.head_sha===b.candidate&&run.head_branch===b.branch&&run.workflow_id===470612629&&run.event==="push"&&run.run_attempt===1&&run.path===b.workflow_path);
+ ck("run.success",run.status==="completed"&&run.conclusion==="success");ck("job.unique",jobs.total_count===1&&jobs.jobs.length===1);
+ const job=jobs.jobs[0];ck("job.identity",job.id===b.job_id&&job.run_id===b.run_id&&job.head_sha===b.candidate&&job.run_attempt===1);
+ ck("job.completed",job.status==="completed"&&job.conclusion==="success"&&job.completed_at==="2026-12-27T21:24:25Z");
+ for(const n of ["Run one bounded diagnostic","Preserve original diagnostic evidence"])ck("step."+n,job.steps.find(s=>s.name===n)?.conclusion==="success");
+ ck("artifact.unique",arts.artifacts.length===1);const art=arts.artifacts[0];
+ ck("artifact.identity",art.id===18001925954&&art.name==="aaec-full-right228-diagnostic-52172101516-1"&&art.workflow_run.id===b.run_id&&art.workflow_run.head_sha===b.candidate&&art.workflow_run.head_branch===b.branch);
+ ck("artifact.provider",art.size_in_bytes===52515272&&art.digest==="sha256:dcf3617a265e6d46121b516a46fb4b5d5acb7f2bfef03018cc62ad168f60e96e"&&!art.expired);
+ ck("custody.identity",custody.candidate===b.candidate&&custody.run===b.run_id&&custody.job===b.job_id&&custody.workflow===b.workflow_id&&custody.event==="push"&&custody.attempt===1);
+ ck("custody.GET.once",custody.artifact_GET_count===1&&custody.repeated_GET_count===0&&custody.GET_spent===true&&custody.custodian==="repo_audit");
+ ck("custody.artifact",custody.artifact.id===art.id&&custody.artifact.provider_bytes===art.size_in_bytes&&"sha256:"+custody.artifact.provider_sha256===art.digest);
+ ck("custody.raw.pending",custody.raw_archive_bytes_materialized===false&&custody.archive_sha256_independently_recomputed===false&&custody.archive_members_inspected===false&&custody.raw_acceptance==="PENDING"&&custody.operations.host_calls===0);
+ for(const [a,c]of [["run","terminal_run"],["jobs","terminal_jobs"],["artifacts","terminal_artifacts"]])ck("custody.provider."+a,same(custody.provider_records[a],load(k+"_"+c+"_pin")));
+ ck("custody.binding",same(custody.original_binding,load(k+"_binding_pin"))&&same(custody.root_activation,b.root_activation)&&same(custody.actual_input_handoff,load(u+"_concrete_handoff_pin")));
+ ck("files.count",Object.keys(files).length===21&&Object.values(files).reduce((s,f)=>s+f.chunk_count,0)===59);
+ for(const [p,f]of Object.entries(files))ck("file.published."+p,same(f.pin,load(k+"_complete_console_files")[p].pin));
+ ck("envelopes.count",Object.keys(pubs).length===16);
+ for(const [p,e]of Object.entries(pubs)){const rec=dec.records.filter(r=>r.value.record===p);ck("envelope.unique."+p,rec.length===1&&rec[0].line===e.provider_line&&rec[0].raw===e.projection_raw);ck("envelope.whole."+p,member(hash(e.reconstructed_raw),e.reported_member_identity)&&same(hash(e.reconstructed_raw),e.pin)&&eq(JSON.parse(e.reconstructed_raw),e.value));}
+ ck("preflight.original",pre.head===h.candidate&&pre.branch===h.branch&&pre.workflow===h.workflow_path&&pre.sole_parent===h.sole_failed_parent&&pre.parent_tree===h.parent_tree&&pre.event.bytes===8914&&pre.event.sha256==="5c5ce3ed5a41d49c289893dc2c4745a53eb8fed5dc0e9f2451802d66d28fa96a");
+ ck("preflight.baseline",pre.baseline_commit===h.comparison_baseline&&pre.baseline_tree===h.baseline_tree);ck("preflight.manifest",member(pre.manifest,h.manifest));
+ ck("preflight.source",same(pre.selected_source_handoff,h.selected_source_handoff)&&same(pre.source_model_review,h.source_model_review));
+ ck("preflight.no.query",pre.solver_invocations_so_far===0&&pre.accepted_Lean_claim===false&&pre.status==="PASS_ORIGINAL_INPUT_NO_QUERY_INVOKED");
+ ck("preflight.100inputs",Object.keys(pre.complete_input_files).length===100&&eq(Object.keys(pre.complete_input_files).sort(),Object.keys(h.all_payload_pins).sort()));
+ for(const [p,v]of Object.entries(h.all_payload_pins))ck("preflight.input."+p,member(pre.complete_input_files[p],v));
+ ck("intent.original",intent.input_commit===h.candidate&&intent.run_id===String(b.run_id)&&intent.run_attempt==="1"&&intent.branch_ref==="refs/heads/"+h.branch&&intent.workflow_ref==="taco-jpg/p196-algorithm/"+h.workflow_path+"@refs/heads/"+h.branch);
+ ck("intent.scope",eq(intent.widths,m.widths)&&intent.maximum_sequential_solver_checks===8&&intent.diagnostic_search_processes_authorized===1&&intent.automatic_retry===false&&intent.accepted_Lean_claim===false&&intent.P196_decided===false);
+ ck("model.scope",m.independent_original_rows===228&&m.closing_edge==="227 -> 0"&&m.half_period_identification===false&&m.rotation===0);
+ ck("dependency",member(dependency.requirements,h.unchanged_requirements)&&dependency.status==="PINNED_WHEEL_INSTALLED_NO_QUERY_YET"&&dependency.package_environment==="fresh_per_original_run_no_cache_reuse"&&dependency.runtime.solver_check_invoked===false);
+ const history=pubs["history_fetch/receipt.json"].value,plan=pubs["HISTORICAL_FETCH_PLAN.json"].value;
+ ck("history.success",history.returncode===0&&history.error===null&&history.wall_timeout===false&&history.timeout_seconds===600&&history.elapsed_seconds===129.67463490299997);
+ ck("history.source.limit",load(u+"_supervisor_raw").includes('run_process(out, "history_fetch", ["python3", "-B", str(history)], 600)'));
+ ck("history.plan",plan.timeout_seconds===600&&eq(plan.command,history.command)&&plan.canonical_validation_unchanged===true&&plan.expected_digest_changes===false&&plan.gate_bypass===false&&plan.automatic_retry===false);
+ ck("history.workflow",member(plan.authoritative_workflow,h.operational_inputs[".github/workflows/verify.yml"].pin));
+ for(const [name,p]of Object.entries(pubs).filter(([p])=>p.endsWith("/receipt.json"))){const r=p.value;ck("stage.completed."+name,r.status==="ACTUAL_PROCESS_EXIT"&&r.returncode===0&&r.error===null&&r.wall_timeout===false&&r.automatic_retry===false&&r.accepted_Lean_claim===false);}
+ const process=pubs["diagnostic_search/receipt.json"].value;
+ ck("search.process",process.elapsed_seconds===577.7711826350001&&process.child_cpu_seconds_delta===577.411988&&process.timeout_seconds===1120&&process.pid===4870&&process.process_group===4870);
+ ck("search.command",process.command.includes("--timeout-ms")&&process.command.at(-1)==="70000"&&process.command.includes("--frames")&&process.command.includes("--output"));
+ ck("search.stream.identities",process["stdout.log"].bytes===3038&&process["stdout.log"].sha256==="90993e6471c249341f8f4f259e11918c68da2bacca5d5909008314ae3901d30b"&&process["stderr.log"].bytes===0);
+ ck("summary.scope",summary.schema==="p196.full_right228.exact_finite_width_search.v1"&&summary.P196_decided===false&&summary.status==="NO_CANDIDATE_IN_COMPLETED_BOUNDED_QUERIES_NO_UNIVERSAL_CLAIM"&&eq(summary.widths,m.widths)&&summary.queries.length===8);
+ ck("summary.frames",summary.frame_sha256===h.unchanged_frames.sha256);
+ ck("summary.resources",eq(summary.limits,{cpu_affinity_count:1,cpu_seconds:900,memory_bytes:8589934592,per_width_timeout_ms:70000,wall_seconds:1100}));
+ ck("summary.solver",summary.solver_package==="z3-solver"&&summary.solver_version===dependency.runtime.package);
+ ck("summary.elapsed",summary.elapsed_seconds===577.632589237&&summary.elapsed_seconds<=process.elapsed_seconds);
+ for(const [i,w]of m.widths.entries()){const q=summary.queries[i],a=read("query/width_"+w+"/observed_answer.json"),v=read("query/width_"+w+"/invocation_intent.json");
+ ck("query."+w+".scope",q.width===w&&q.row_count===228&&q.rotation===0&&q.scope==="All full original right frames, including227-to0; no half-period quotient"&&q.accepted_Lean_claim===false);
+ ck("query."+w+".answer",q.check_result==="unknown"&&q.reason_unknown==="timeout"&&a.check_result===q.check_result&&a.check_seconds===q.check_seconds&&a.query_sha256===q.query_sha256&&a.accepted_Lean_claim===false);
+ ck("query."+w+".intent",v.width===w&&v.independent_rows===228&&v.rotation===0&&v.timeout_ms===70000&&v.frame_sha256===summary.frame_sha256&&v.query_sha256===q.query_sha256&&v.status==="INTENDED_NOT_YET_INVOKED"&&v.accepted_Lean_claim===false);}
+ ck("host.original",host.input_commit===h.candidate&&host.run_id===String(b.run_id)&&host.run_attempt==="1");
+ ck("host.no.candidate",host.status==="DIAGNOSTIC_COMPLETED_NO_CANDIDATE"&&host.failure===null&&host.search_process_intended===true&&host.diagnostic_result.status==="DIAGNOSTIC_COMPLETED_NO_CANDIDATE");
+ ck("host.eight.unknown",eq(host.diagnostic_result.completed_widths,m.widths)&&eq(host.diagnostic_result.observed_results,summary.queries.map(q=>q.check_result)));
+ ck("host.no.claim",host.P196_decided===false&&host.accepted_Lean_claim===false&&host.compiler_invocations===0&&host.official_replays===0&&host.automatic_retry===false);
+ ck("host.summary.identity",member(host.diagnostic_result.summary,files["query/search_summary.json"].pin));
+ const final=pubs["FINAL_RECEIPT.json"].value,journal=dec.records.filter(r=>r.value.record?.startsWith("DIAGNOSTIC_FILE_")).map(r=>r.raw+"\n").join("");
+ ck("journal.full.identity",member(hash(journal),final.console_journal)&&journal===load(k+"_complete_console_journal_raw"));
+ ck("final.host",member(final.host_result,files["HOST_RESULT.json"].pin)&&final.status==="ORIGINAL_DIAGNOSTIC_FILES_INDEXED"&&final.indexed_files===205&&final.raw_artifact_audit_required===true&&final.accepted_Lean_claim===false);
+ ck("no.further.poll",load(k+"_do_not_poll_again")===true);
+ return {schema:"P196_FULL228_RETRY04_ORIGINAL_TERMINAL_AUDIT_V1",status:"PASS_ORIGINAL_EIGHT_UNKNOWN_TIMEOUTS_NO_CANDIDATE",checks,passed:checks.length,failed:[],binding:load(k+"_binding_pin"),concrete:load(u+"_concrete_handoff_pin"),custody:load(k+"_custody_pin"),artifact:art,summary,host,process_receipt:process,history_receipt:history,complete_console_files:load(k+"_complete_console_files"),envelope_records:Object.fromEntries(Object.entries(pubs).map(([p,e])=>[p,{pin:e.pin,provider_line:e.provider_line,projection_envelope:e.projection_envelope}])),complete_journal:hash(journal),raw_archive_members_verified:false,raw_query_smt_bytes_verified:false,successful_process_streams_verified:false,stream_qualification:"Successful stdout/stderr identities are bound by exact original receipts; successful raw process streams were not selected for console export and remain pending same-file archive review.",operations:{host:0,solver:0,compiler:0,official_replay:0,ref:0,dispatch:0,rerun:0,artifact_GET:0}};
+}

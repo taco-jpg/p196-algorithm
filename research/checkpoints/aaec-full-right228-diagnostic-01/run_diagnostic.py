@@ -113,9 +113,13 @@ def check_payload(manifest):
     require(manifest["branch"] == BRANCH and manifest["workflow_path"] == WORKFLOW, "Input scope changed")
     require(manifest["widths"] == WIDTHS and manifest["rotation"] == 0, "Query scope changed")
     require(manifest["solver_script"]["sha256"] ==
-            "8cfc95c5868ebb1d8b73eca096b053450cab3aadc74dc6f6cfad6a7cd40d201a", "Reviewed script changed")
+            "1a89b0c047ece02e032860f2804d7d43a9b4ffc902b8cf7d004e140357c5baf5", "Reviewed script changed")
     require(manifest["frames"]["sha256"] ==
             "5e22011fc694a89fca3e860466dfaee0aab3c0bdc31af5da09a71ccc8f8dc2bb", "Frame input changed")
+    require(manifest["rank_filters"] == {"sha256":"3661ca20ed55ba5d8e0f7aff305d18a22689cc5ae28425423159978b3b429179","bytes":189132,"git_blob":"52588c67bf3b5c7cc2b639d188a90000f1bdf407"},
+            "Reviewed rank-filter input changed")
+    require(manifest["rank_native_acceptance"]["mandatory"] is True,
+            "Exact rank native acceptance gate is mandatory")
     for name, pin in manifest["payload"].items():
         require(not name.startswith("/") and ".." not in Path(name).parts, "Unsafe payload path")
         path = ROOT / name
@@ -140,6 +144,13 @@ def validate_results(out):
     require(summary_path.is_file(), "Missing original search summary")
     summary = json.loads(summary_path.read_bytes())
     require(summary["widths"] == WIDTHS and summary["P196_decided"] is False, "Summary scope mismatch")
+    require(summary["schema"] == "p196.full_right228.rank_pruned_bv_search.v2"
+            and summary["encoding"] == "QF_BV unsigned6"
+            and summary["rank_filter_sha256"] ==
+                "3661ca20ed55ba5d8e0f7aff305d18a22689cc5ae28425423159978b3b429179"
+            and summary["rank_endpoint"] ==
+                "N76UniformCapPrefixGraph.ExistingRankCertificate.right228_rank_zero",
+            "Reviewed BV encoding or rank-filter binding differs")
     require(summary["solver_version"] == "5.5.0.0", "Summary solver version mismatch")
     require(summary["frame_sha256"] ==
             "5e22011fc694a89fca3e860466dfaee0aab3c0bdc31af5da09a71ccc8f8dc2bb",
@@ -155,6 +166,10 @@ def validate_results(out):
         where = query / ("width_" + str(width))
         require(row["rotation"] == 0 and row["row_count"] == 228, "Wrong original clock")
         require(row["accepted_Lean_claim"] is False, "Unexpected acceptance claim")
+        require(row["encoding"] == "QF_BV unsigned6 with exact finite carry bounds"
+                and row["rank_filter_sha256"] == summary["rank_filter_sha256"]
+                and row["rank_filter_endpoint"] == summary["rank_endpoint"],
+                "Query row does not bind the reviewed rank encoding")
         require(row["check_result"] in ("sat", "unsat", "unknown"), "Unexpected solver status")
         require(identity(where / "original_query.smt2")["sha256"] == row["query_sha256"],
                 "Original query hash mismatch")
@@ -214,7 +229,7 @@ def validate_results(out):
 
 
 def console_journal(out):
-    selected = ["HOST_INTENT.json", "SOURCE_PREFLIGHT.json", "DEPENDENCY.json",
+    selected = ["HOST_INTENT.json", "SOURCE_PREFLIGHT.json", "RANK_ACCEPTANCE_GATE.json", "DEPENDENCY.json",
                 "HOST_RESULT.json", "query/search_summary.json",
                 "query/candidate_rows.json", "query/Right228SearchWitness.lean"]
     for width in WIDTHS:
@@ -302,6 +317,599 @@ def finalize(out):
                       "value": receipt}, sort_keys=True), flush=True)
 
 
+def verify_rank_acceptance(manifest, out):
+    """Validate immutable native evidence without invoking a process."""
+    begun = time.monotonic()
+    deadline = begun + 30
+    max_file = 16 * 1024**2
+    max_total = 64 * 1024**2
+    total = 0
+    root_fd = None
+    checks, files, seen = {}, {}, {}
+    error, result, original, admission_pin = None, None, None, None
+    status = "FAILED_RANK_ACCEPTANCE_VALIDATION"
+
+    def clock():
+        require(time.monotonic() <= deadline, "Rank-evidence inspection deadline")
+
+    def check(name, condition):
+        clock()
+        require(name not in checks, "Duplicate rank-evidence check")
+        checks[name] = bool(condition)
+        require(checks[name], "Rank-evidence check failed: " + name)
+
+    def object_value(value, name):
+        require(type(value) is dict, "Expected object: " + name)
+        return value
+
+    def unique_object(pairs):
+        value = {}
+        for key, item in pairs:
+            require(key not in value, "Duplicate JSON key in rank evidence")
+            value[key] = item
+        return value
+
+    def nonfinite(value):
+        raise RuntimeError("Nonfinite JSON value in rank evidence: " + value)
+
+    def parse(raw, name):
+        clock()
+        value = json.loads(raw, object_pairs_hook=unique_object, parse_constant=nonfinite)
+        clock()
+        return object_value(value, name)
+
+    def count_is(value, expected):
+        return type(value) is int and value == expected
+
+    def pin_shape(value):
+        return (type(value) is dict and set(value) == {"git_blob", "sha256", "bytes"}
+                and type(value["bytes"]) is int and 0 <= value["bytes"] <= max_file
+                and type(value["sha256"]) is str
+                and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]) is not None
+                and type(value["git_blob"]) is str
+                and re.fullmatch(r"[0-9a-f]{40}", value["git_blob"]) is not None)
+
+    def stat_key(info):
+        return (info.st_dev, info.st_ino, info.st_mode, info.st_size,
+                info.st_mtime_ns, info.st_ctime_ns)
+
+    def open_parent(relative):
+        clock()
+        require(type(relative) is str and relative
+                and Path(relative).as_posix() == relative
+                and not relative.startswith("/")
+                and all(part not in ("", ".", "..") for part in relative.split("/")),
+                "Unsafe rank-evidence path")
+        parts = relative.split("/")
+        fd = os.dup(root_fd)
+        try:
+            for part in parts[:-1]:
+                clock()
+                child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                                dir_fd=fd)
+                os.close(fd)
+                fd = child
+            return fd, parts[-1]
+        except BaseException:
+            os.close(fd)
+            raise
+
+    def require_true_checks(value, minimum, label):
+        object_value(value, label)
+        check(label, len(value) >= minimum
+              and all(type(name) is str and name for name in value)
+              and all(item is True for item in value.values()))
+
+    def read_bound(relative, expected):
+        nonlocal total
+        clock()
+        require(pin_shape(expected), "Invalid exact rank-evidence pin")
+        require(relative not in seen, "Duplicate rank-evidence file")
+        require(manifest["payload"].get(relative) == expected,
+                "Rank evidence is not in the exact immutable input manifest")
+        parent_fd, name = open_parent(relative)
+        try:
+            fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=parent_fd)
+            try:
+                info = os.fstat(fd)
+                require(info.st_mode & 0o170000 == 0o100000
+                        and info.st_size == expected["bytes"],
+                        "Rank evidence is not an exact bounded regular file")
+                raw = bytearray()
+                while len(raw) < expected["bytes"]:
+                    clock()
+                    block = os.read(fd, min(65536, expected["bytes"] - len(raw)))
+                    require(block, "Short rank-evidence read")
+                    raw.extend(block)
+                    total += len(block)
+                    require(total <= max_total, "Total rank-evidence byte bound")
+                require(os.read(fd, 1) == b"", "Rank-evidence file grew")
+                require(stat_key(os.fstat(fd)) == stat_key(info)
+                        and stat_key(os.stat(name, dir_fd=parent_fd, follow_symlinks=False))
+                        == stat_key(info), "Rank evidence changed during read")
+            finally:
+                os.close(fd)
+        finally:
+            os.close(parent_fd)
+        raw = bytes(raw)
+        observed = {
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest(),
+            "bytes": len(raw)}
+        require(observed == expected, "Exact rank-evidence bytes differ")
+        files[relative] = observed
+        seen[relative] = stat_key(info)
+        clock()
+        return raw
+
+    try:
+        root_fd = os.open(ROOT, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        root_key = stat_key(os.fstat(root_fd))
+        expected_static = json.loads(r'''{
+  "schema": "P196.FullRight228.ExactRankAcceptanceRequirement.v1",
+  "repository": "taco-jpg/p196-algorithm",
+  "target": {
+    "module": "P196.UniformCapPrefixGraph.ExistingRankCertificateApplied",
+    "endpoint": "N76UniformCapPrefixGraph.ExistingRankCertificate.right228_rank_zero",
+    "source_path": "lean/P196/UniformCapPrefixGraph/ExistingRankCertificateApplied.lean",
+    "source": {
+      "sha256": "b456ece2ee3898e7ba718f6a517318dfd79c6538d98e2ca6c5179063a04da15b",
+      "bytes": 2212,
+      "git_blob": "8a47b3b97d04a1d492680bb62f5e236789a06471"
+    },
+    "full_type": "theorem right228_rank_zero\n    (r : Fin 2) (R : Nat → List Nat) (h : Right228 R r.val)\n    (hw : ∀ t : Fin 228,3≤(R t).length) :\n    ∀ t : Fin 228, Six.rank r t ((R t).headD 0) ((R t).tail.headD 0)=0",
+    "type_pin": {
+      "sha256": "76fcb3abafe2c4ee54bfb5d06f5464a20ef1de995f4c49f0c835f69dec4a28ff",
+      "bytes": 207,
+      "git_blob": "55165ef16275bf36749824c203d81b4e3c0f3b6d"
+    }
+  },
+  "bound_input_files": {
+    "source": {
+      "path": "research/checkpoints/aaec-full-right228-diagnostic-01/rank_acceptance/ExistingRankCertificateApplied.lean.raw",
+      "pin": {
+        "sha256": "b456ece2ee3898e7ba718f6a517318dfd79c6538d98e2ca6c5179063a04da15b",
+        "bytes": 2212,
+        "git_blob": "8a47b3b97d04a1d492680bb62f5e236789a06471"
+      }
+    },
+    "type": {
+      "path": "research/checkpoints/aaec-full-right228-diagnostic-01/rank_acceptance/right228_rank_zero.type.txt",
+      "pin": {
+        "sha256": "76fcb3abafe2c4ee54bfb5d06f5464a20ef1de995f4c49f0c835f69dec4a28ff",
+        "bytes": 207,
+        "git_blob": "55165ef16275bf36749824c203d81b4e3c0f3b6d"
+      }
+    }
+  },
+  "rank_data": {
+    "sha256": "2664169f9bb5a11464a19a77db19e1a1b5cc5c9a486da73a1d912b110be3f65a",
+    "bytes": 107693,
+    "git_blob": "a09b19ff84f87c1e15aa00d78fe1d3ee465536d8"
+  },
+  "rank_filters": {
+    "sha256": "3661ca20ed55ba5d8e0f7aff305d18a22689cc5ae28425423159978b3b429179",
+    "bytes": 189132,
+    "git_blob": "52588c67bf3b5c7cc2b639d188a90000f1bdf407"
+  },
+  "native_contract": {
+    "comparison_baseline_commit": "54e70ea332a4cdcb2d5255a009c43102316c7aee",
+    "protection_baseline_commit": "32591a78f937b59f75947d88daf87b527ba96045",
+    "toolchain": "leanprover/lean4:v4.19.0",
+    "compiler_binary_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "official_checker_commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f",
+    "verifier_sha256": "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9",
+    "parser_sha256": "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764",
+    "allowed_axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "canonical_mode": "changed",
+    "required_phases": [
+      "rules",
+      "build",
+      "kernel_replay",
+      "axioms"
+    ],
+    "all_selected_modules_fresh": true,
+    "accepted_unchanged_count": 0,
+    "complete_build_capture_required": true,
+    "partial_build_capture_required": true,
+    "partial_diagnostics_usable_for_acceptance": false,
+    "raw_object_and_trace_required": true,
+    "raw_report_streams_and_ledger_required": true,
+    "source_review_is_native_acceptance": false,
+    "raw_complete_and_partial_build_streams_required": true
+  },
+  "required_receipt_roles": [
+    "admission",
+    "native_manifest",
+    "verification_report",
+    "acceptance_binding",
+    "native_receipt",
+    "complete_build_capture_binding",
+    "partial_build_capture_binding",
+    "runtime_before",
+    "runtime_after",
+    "replay_ledger",
+    "canonical_stdout",
+    "canonical_stderr",
+    "rank_object",
+    "rank_trace",
+    "build_stdout",
+    "build_stderr",
+    "build_capture_receipt",
+    "partial_stdout",
+    "partial_stderr",
+    "partial_end"
+  ],
+  "receipt_schema": "P196.ExactEndpointNativeAdmission.v1",
+  "descriptor_schema": "P196.FullRight228.NativeAcceptanceFiles.v1",
+  "inspection_limits": {
+    "deadline_seconds": 30,
+    "max_file_bytes": 16777216,
+    "max_total_bytes": 67108864,
+    "chunk_bytes": 65536
+  },
+  "future_binding_policy": "Only an explicit independently reviewed successor may fill required_acceptance with the exact original native admission and all complete raw evidence files. A source peer, provider success, partial output, old replay key or fabricated receipt cannot satisfy this requirement.",
+  "query_scope_unchanged": {
+    "rows": 228,
+    "closing_edge": "227->0",
+    "rotation": 0,
+    "widths": [
+      6,
+      8,
+      12,
+      16,
+      24,
+      32,
+      48,
+      64
+    ]
+  },
+  "operations": {
+    "compiler": 0,
+    "official_replay": 0,
+    "solver": 0,
+    "provider_requests": 0,
+    "artifact_GET": 0,
+    "ref": 0
+  },
+  "qualification": "Deterministic preparation only. No hosted query is selected or eligible while required_acceptance is null."
+}''')
+        section = object_value(manifest["rank_native_acceptance"], "manifest rank gate")
+        requirement_path = PACKAGE.relative_to(ROOT).as_posix() + "/rank_acceptance/requirement.json"
+        check("rank_gate_location", section.get("requirement_path") == requirement_path
+              and section.get("mandatory") is True
+              and section.get("required_before") == ["metadata", "dependency_setup", "solver"])
+        requirement_raw = read_bound(requirement_path, section["requirement"])
+        req = parse(requirement_raw, "rank acceptance requirement")
+        static = dict(req)
+        descriptor = static.pop("required_acceptance")
+        requirement_status = static.pop("status")
+        check("exact_rank_requirement_contract", static == expected_static)
+        check("exact_selected_rank_filter", manifest["rank_filters"] == req["rank_filters"])
+        for role in ("source", "type"):
+            row = req["bound_input_files"][role]
+            raw = read_bound(row["path"], row["pin"])
+            if role == "source":
+                source_raw = raw
+            else:
+                type_raw = raw
+        check("exact_rank_type_header", type_raw.decode("utf-8") == req["target"]["full_type"]
+              and type_raw + b" := by" in source_raw)
+        if descriptor is None:
+            status = "BLOCKED_PENDING_GENUINE_NATIVE_ACCEPTANCE"
+            check("unfilled_requirement_truthful", requirement_status ==
+                  "BLOCKED_PENDING_GENUINE_NATIVE_ACCEPTANCE"
+                  and manifest["rank_acceptance_evidence_files"] == {})
+            check("genuine_native_acceptance_present", False)
+        check("filled_requirement_status", requirement_status ==
+              "BOUND_GENUINE_NATIVE_ACCEPTANCE_PENDING_GATE_VALIDATION")
+        descriptor = object_value(descriptor, "exact native acceptance descriptor")
+        check("native_descriptor_schema", set(descriptor) ==
+              {"schema", "input_commit", "original", "files"}
+              and descriptor.get("schema") == "P196.FullRight228.NativeAcceptanceFiles.v1")
+        commit = descriptor.get("input_commit")
+        check("native_exact_input_commit", type(commit) is str
+              and re.fullmatch(r"[0-9a-f]{40}", commit) is not None)
+        original = object_value(descriptor.get("original"), "native original")
+        check("native_original_identity", set(original) ==
+              {"run_id", "job_id", "workflow_id", "event", "attempt"}
+              and all(type(original[x]) is int and original[x] > 0
+                      for x in ("run_id", "job_id", "workflow_id"))
+              and original["event"] == "push" and count_is(original["attempt"], 1))
+        evidence = object_value(descriptor.get("files"), "native evidence files")
+        check("all_complete_native_evidence_roles",
+              set(evidence) == set(req["required_receipt_roles"]))
+        evidence_prefix = PACKAGE.relative_to(ROOT).as_posix() + "/rank_acceptance/evidence/"
+        raw_files, records = {}, {}
+        binary_roles = {"canonical_stdout", "canonical_stderr", "rank_object", "rank_trace",
+                        "build_stdout", "build_stderr", "partial_stdout", "partial_stderr"}
+        for role in req["required_receipt_roles"]:
+            row = object_value(evidence[role], "native evidence descriptor")
+            check("native_evidence_location:" + role,
+                  set(row) == {"path", "pin"} and type(row["path"]) is str
+                  and row["path"].startswith(evidence_prefix))
+            raw_files[role] = read_bound(row["path"], row["pin"])
+            if role not in binary_roles:
+                records[role] = parse(raw_files[role], role)
+        check("exact_native_evidence_manifest_scope",
+              manifest["rank_acceptance_evidence_files"] ==
+              {row["path"]: row["pin"] for row in evidence.values()})
+        admission = records["admission"]
+        admission_pin = evidence["admission"]["pin"]
+        target = req["target"]
+        contract = req["native_contract"]
+        check("genuine_native_admission_schema",
+              admission.get("schema") == "P196.ExactEndpointNativeAdmission.v1"
+              and admission.get("status") == "ACCEPTED_EXACT_SOURCE_NATIVE_REPLAY")
+        check("admission_exact_target", admission.get("target") == target)
+        check("admission_exact_original",
+              admission.get("input_commit") == commit and admission.get("original") == original)
+        check("admission_exact_raw_basis",
+              admission.get("basis_files") ==
+              {role: row for role, row in evidence.items() if role != "admission"})
+        check("admission_is_native_and_raw_verified",
+              admission.get("native_acceptance") is True
+              and admission.get("raw_evidence_verified") is True
+              and admission.get("raw_object_and_trace_verified") is True
+              and admission.get("official_replay_verified") is True
+              and admission.get("full_endpoint_type_verified") is True
+              and admission.get("raw_pending") is False
+              and admission.get("partial_results_admitted") is False
+              and admission.get("source_peer_is_acceptance") is False)
+        native_manifest = records["native_manifest"]
+        report = records["verification_report"]
+        binding = records["acceptance_binding"]
+        native = records["native_receipt"]
+        complete = records["complete_build_capture_binding"]
+        partial = records["partial_build_capture_binding"]
+        runtime_before = records["runtime_before"]
+        runtime_after = records["runtime_after"]
+        ledger = records["replay_ledger"]
+        module, endpoint = target["module"], target["endpoint"]
+        modules = native_manifest.get("modules")
+        endpoints = native_manifest.get("endpoints")
+        check("native_module_scope", type(modules) is list and modules
+              and all(type(x) is str and x for x in modules)
+              and len(set(modules)) == len(modules) and module in modules)
+        check("native_endpoint_scope", type(endpoints) is list and endpoints
+              and all(type(x) is str and x for x in endpoints)
+              and len(set(endpoints)) == len(endpoints) and endpoint in endpoints)
+        n = len(modules)
+        endpoint_modules = object_value(native_manifest.get("endpoint_modules"),
+                                        "native endpoint module map")
+        sources = object_value(native_manifest.get("source_sha256"), "native source map")
+        check("native_exact_target_source_and_scope", set(sources) == set(modules)
+              and sources.get(module) == target["source"]["sha256"]
+              and set(endpoint_modules) == set(endpoints)
+              and endpoint_modules.get(endpoint) == module
+              and all(value in modules for value in endpoint_modules.values()))
+        baseline_files = object_value(native_manifest.get("baseline_files"),
+                                      "native baseline files")
+        protection_baseline = object_value(native_manifest.get("protection_baseline"),
+                                           "native protection baseline")
+        check("native_exact_protection_baseline",
+              protection_baseline.get("commit") == contract["protection_baseline_commit"])
+        check("canonical_native_contract",
+              native_manifest.get("baseline_commit") == contract["comparison_baseline_commit"]
+              and native_manifest.get("toolchain") == contract["toolchain"]
+              and native_manifest.get("compiler_binary_sha256") == contract["compiler_binary_sha256"]
+              and native_manifest.get("official_checker_commit") == contract["official_checker_commit"]
+              and native_manifest.get("allowed_axioms") == contract["allowed_axioms"]
+              and baseline_files.get("tools/verify.py", {}).get("sha256") == contract["verifier_sha256"]
+              and baseline_files.get("tools/lean_source.py", {}).get("sha256") == contract["parser_sha256"])
+        check("native_original_completed_success",
+              native.get("status") == "PASS" and count_is(native.get("native_returncode"), 0)
+              and native.get("watchdog_trigger") is None)
+        check("canonical_report_success", report.get("status") == "passed"
+              and report.get("errors") == []
+              and report.get("mode") == "changed"
+              and report.get("base") == contract["comparison_baseline_commit"]
+              and report.get("source_commit") == commit)
+        check("canonical_exact_source_and_toolchain",
+              report.get("requested_build_modules") == sorted(modules)
+              and report.get("requested_audit_projects") == [native_manifest["project"]]
+              and all(report.get("source_modules_sha256", {}).get(m) == sources[m] for m in modules)
+              and report.get("toolchain") == contract["toolchain"]
+              and report.get("verification_script_sha256") == contract["verifier_sha256"]
+              and report.get("verification_support_sha256", {}).get("lean_source.py")
+                  == contract["parser_sha256"])
+        phases = object_value(report.get("phases"), "canonical phases")
+        for phase in contract["required_phases"]:
+            check("canonical_phase:" + phase,
+                  object_value(phases.get(phase), phase).get("status") == "passed")
+        replay = phases["kernel_replay"]
+        check("canonical_fresh_build_and_replay",
+              count_is(phases["build"].get("selected_module_count"), n)
+              and count_is(phases["build"].get("returncode"), 0)
+              and count_is(replay.get("module_count"), n)
+              and count_is(replay.get("requested_replay_count"), n)
+              and count_is(replay.get("incomplete_count"), 0)
+              and count_is(replay.get("accepted_unchanged_count"), 0))
+        audit = object_value(report.get("endpoint_audits", {}).get(native_manifest["project"]),
+                             "canonical endpoint inventory")
+        axioms = object_value(audit.get("observed_axioms"), "canonical observed axioms")
+        check("canonical_complete_endpoint_inventory",
+              audit.get("requested") == endpoints and set(axioms) == set(endpoints)
+              and count_is(phases["axioms"].get("endpoint_entries_checked"), len(endpoints)))
+        check("canonical_allowed_axioms", report.get("allowed_axioms") == contract["allowed_axioms"]
+              and all(type(values) is list and all(type(x) is str for x in values)
+                      and set(values) <= set(contract["allowed_axioms"]) for values in axioms.values()))
+        check("native_acceptance_binding_success",
+              binding.get("status") == "PASS" and binding.get("input_commit") == commit
+              and binding.get("baseline_commit") == contract["comparison_baseline_commit"]
+              and binding.get("modules") == modules and binding.get("endpoint_axioms") == axioms
+              and count_is(binding.get("fresh_replays"), n)
+              and count_is(binding.get("accepted_unchanged_replays"), 0))
+        require_true_checks(binding.get("checks"), 18, "native_acceptance_checks")
+        check("native_binding_exact_raw_receipts",
+              binding.get("raw_report_sha256") == evidence["verification_report"]["pin"]["sha256"]
+              and binding.get("native_receipt_sha256") == evidence["native_receipt"]["pin"]["sha256"]
+              and binding.get("complete_build_capture_binding_sha256")
+                  == evidence["complete_build_capture_binding"]["pin"]["sha256"]
+              and binding.get("partial_build_capture_binding_sha256")
+                  == evidence["partial_build_capture_binding"]["pin"]["sha256"]
+              and binding.get("complete_build_capture") == complete
+              and binding.get("partial_build_capture") == partial)
+        check("completed_build_capture_success",
+              complete.get("status") == "PASS" and complete.get("input_commit") == commit
+              and complete.get("error") is None and count_is(complete.get("build_returncode"), 0)
+              and complete.get("canonical_verifier_bytes_changed") is False
+              and complete.get("canonical_result_changed") is False
+              and count_is(complete.get("proof_or_build_replays"), 0))
+        require_true_checks(complete.get("checks"), 10, "complete_build_capture_checks")
+        check("partial_raw_copy_is_complete_but_not_acceptance",
+              partial.get("status") == "PASS" and partial.get("input_commit") == commit
+              and partial.get("error") is None and partial.get("usable_for_acceptance") is False
+              and partial.get("raw_scope") == "COMPLETE_RAW_COPY"
+              and partial.get("complete_live_copy") is True
+              and partial.get("completed_return_gate_still_required") is True
+              and partial.get("native_receipt_sha256") == evidence["native_receipt"]["pin"]["sha256"]
+              and count_is(partial.get("native_returncode"), 0)
+              and count_is(partial.get("original_build_returncode"), 0)
+              and count_is(partial.get("new_process_invocations"), 0)
+              and partial.get("canonical_verifier_changed") is False
+              and partial.get("native_resource_limits_changed") is False)
+        require_true_checks(partial.get("checks"), 10, "partial_raw_copy_checks")
+        build_receipt = records["build_capture_receipt"]
+        end = records["partial_end"]
+        check("original_build_return_receipt",
+              build_receipt.get("status") == "COMPLETE" and build_receipt.get("complete") is True
+              and build_receipt.get("input_commit") == commit
+              and build_receipt.get("verifier_sha256") == contract["verifier_sha256"]
+              and count_is(build_receipt.get("subprocess_count"), 1)
+              and count_is(build_receipt.get("returncode"), 0)
+              and build_receipt.get("native_result_not_modified") is True)
+        check("original_live_copy_end",
+              end.get("status") == "COMPLETE_RAW_COPY" and end.get("complete_live_copy") is True
+              and end.get("communicate_returned") is True and end.get("error") is None
+              and end.get("input_commit") == commit and count_is(end.get("returncode"), 0)
+              and end.get("config_sha256") == build_receipt.get("config_sha256")
+              and end.get("argv") == build_receipt.get("build_argv")
+              and end.get("cwd") == build_receipt.get("cwd")
+              and end.get("completed_return_capture_still_required") is True
+              and end.get("native_result_not_modified") is True
+              and end.get("partial_prefix_is_acceptance") is False)
+        complete_files = object_value(complete.get("files"), "complete build file map")
+        partial_files = object_value(partial.get("files"), "partial build file map")
+        small_pin = lambda role: {k: evidence[role]["pin"][k] for k in ("sha256", "bytes")}
+        check("capture_receipt_raw_links",
+              complete_files.get("complete_build/CAPTURE_RECEIPT.json") == small_pin("build_capture_receipt")
+              and partial_files.get("complete_build/CAPTURE_RECEIPT.json") == small_pin("build_capture_receipt")
+              and partial_files.get("partial_build/END.json") == small_pin("partial_end"))
+        for stream in ("stdout", "stderr"):
+            build_pin = small_pin("build_" + stream)
+            partial_pin = small_pin("partial_" + stream)
+            row = object_value(end.get("streams", {}).get(stream), "raw stream row")
+            check("original_native_stream:" + stream,
+                  native.get(stream + "_sha256") == evidence["canonical_" + stream]["pin"]["sha256"])
+            check("original_complete_build_stream:" + stream,
+                  complete_files.get("complete_build/build." + stream + ".log") == build_pin
+                  and build_receipt.get(stream) == build_pin
+                  and end.get("returned_text_utf8", {}).get(stream) == build_pin)
+            check("original_partial_raw_stream:" + stream,
+                  partial_files.get("partial_build/" + stream + ".raw") == partial_pin
+                  and partial.get("raw_stream_identities", {}).get(stream) == partial_pin
+                  and row.get("sha256") == partial_pin["sha256"]
+                  and count_is(row.get("bytes"), partial_pin["bytes"])
+                  and type(row.get("reads")) is int and row["reads"] >= 1
+                  and row.get("eof") is True
+                  and row.get("matches_original_communicate_raw_buffer") is True
+                  and type(row.get("encoding")) is str and 0 < len(row["encoding"]) <= 128
+                  and row.get("errors") == "strict")
+        check("official_compiler_and_checker_identity",
+              runtime_before.get("compiler_sha256") == contract["compiler_binary_sha256"]
+              and runtime_after.get("compiler_sha256") == contract["compiler_binary_sha256"]
+              and binding.get("compiler_sha256") == contract["compiler_binary_sha256"]
+              and runtime_before.get("checker_commit") == contract["official_checker_commit"]
+              and runtime_after.get("checker_commit") == contract["official_checker_commit"]
+              and binding.get("checker_commit") == contract["official_checker_commit"])
+        tracked = object_value(runtime_before.get("checker_tracked_files"), "official checker files")
+        check("official_checker_files_unchanged", bool(tracked)
+              and tracked == runtime_after.get("checker_tracked_files")
+              and all(type(v) is str and re.fullmatch(r"[0-9a-f]{64}", v) is not None
+                      for v in tracked.values()))
+        check("official_replay_execution_mode",
+              binding.get("checker_mode") in ("official_interpreter", "official_compiled_binary")
+              and binding.get("checker_binary_sha256") == runtime_after.get("checker_binary_sha256")
+              and (binding["checker_mode"] == "official_interpreter"
+                   or type(binding["checker_binary_sha256"]) is str
+                   and re.fullmatch(r"[0-9a-f]{64}", binding["checker_binary_sha256"]) is not None))
+        bindings = object_value(binding.get("module_bindings"), "native module bindings")
+        accepted_keys = object_value(replay.get("accepted_module_keys"), "official replay keys")
+        check("complete_exact_module_bindings", set(bindings) == set(modules)
+              and set(accepted_keys) == set(modules))
+        for name in modules:
+            row = object_value(bindings[name], "module binding")
+            check("native_module_binding:" + name,
+                  row.get("source_sha256") == sources[name]
+                  and row.get("exported_replay_key_matches") is True
+                  and row.get("replay_key") == accepted_keys[name]
+                  and type(row.get("replay_key")) is str
+                  and re.fullmatch(r"[0-9a-f]{64}", row["replay_key"]) is not None
+                  and row.get("endpoint_axioms") ==
+                      {e: axioms[e] for e in endpoints if endpoint_modules[e] == name})
+        target_binding = bindings[module]
+        key = hashlib.sha256(contract["toolchain"].encode("utf-8"))
+        key.update(raw_files["rank_object"])
+        key.update(raw_files["rank_trace"])
+        replay_key = key.hexdigest()
+        check("exact_rank_object_trace_and_replay",
+              len(raw_files["rank_object"]) > 0
+              and target_binding.get("object_sha256") == evidence["rank_object"]["pin"]["sha256"]
+              and target_binding.get("trace_sha256") == evidence["rank_trace"]["pin"]["sha256"]
+              and target_binding.get("replay_key") == replay_key
+              and accepted_keys[module] == replay_key
+              and target_binding.get("endpoint_axioms", {}).get(endpoint) == axioms[endpoint])
+        check("exact_original_replay_ledger",
+              runtime_after.get("kernel_replay_ledger_sha256") == evidence["replay_ledger"]["pin"]["sha256"]
+              and module in ledger and ledger[module] is not None
+              and runtime_after.get("selected_ledger_entries", {}).get(module) == ledger[module]
+              and all(name in ledger
+                      and runtime_after.get("selected_ledger_entries", {}).get(name) == ledger[name]
+                      for name in modules))
+        for relative, observed_stat in seen.items():
+            clock()
+            parent_fd, name = open_parent(relative)
+            try:
+                require(stat_key(os.stat(name, dir_fd=parent_fd, follow_symlinks=False))
+                        == observed_stat, "Rank evidence changed before gate completion")
+            finally:
+                os.close(parent_fd)
+        check("rank_evidence_root_stable",
+              stat_key(os.fstat(root_fd)) == root_key
+              and stat_key(ROOT.lstat()) == root_key and not ROOT.is_symlink())
+        status = "PASS_EXACT_RANK_SOURCE_NATIVE_REPLAY"
+        result = {"native_input_commit": commit, "original": original,
+                  "admission": admission_pin, "target": target,
+                  "rank_object": evidence["rank_object"]["pin"],
+                  "rank_trace": evidence["rank_trace"]["pin"], "replay_key": replay_key,
+                  "endpoint_axioms": axioms[endpoint], "fresh_native_modules": n}
+    except BaseException as exc:
+        error = {"type": type(exc).__name__, "message": str(exc)[:8192]}
+    finally:
+        if root_fd is not None:
+            os.close(root_fd)
+    receipt = {
+        "schema": "P196.FullRight228.ExactRankAcceptanceGate.v1",
+        "status": status, "checks": checks, "error": error, "result": result,
+        "input_commit": os.environ.get("GITHUB_SHA"), "native_original": original,
+        "verified_files": files, "inspected_bytes": total,
+        "inspection_seconds": time.monotonic() - begun,
+        "inspection_limits": {"deadline_seconds": 30, "max_file_bytes": max_file,
+                              "max_total_bytes": max_total, "chunk_bytes": 65536},
+        "compiler_invocations": 0, "checker_invocations": 0, "solver_invocations": 0,
+        "provider_requests": 0, "rank_acceptance_synthesized": False,
+        "query_started": False, "accepted_solver_claim": False}
+    save(out / "RANK_ACCEPTANCE_GATE.json", receipt)
+    require(error is None and status == "PASS_EXACT_RANK_SOURCE_NATIVE_REPLAY",
+            "Exact rank native acceptance is absent, incomplete or invalid")
+    return receipt
+
+
 def prepare(out):
     require(platform.system() == "Linux" and platform.machine() == "x86_64",
             "This input is pinned to Linux x86_64")
@@ -328,16 +936,17 @@ def prepare(out):
     parents = git("rev-list", "--parents", "-n", "1", "HEAD").split()
     parent = manifest["parent_commit"]
     baseline = manifest["baseline_commit"]
-    require(parents == [head, parent], "Not the sole failed-parent reviewed input")
+    require(parents == [head, parent], "Not the sole closed-original reviewed input")
     ancestry = manifest["ancestry"]
-    require(len(ancestry) == 3
-            and len({node["commit"] for node in ancestry}) == 3
+    require(len(ancestry) == 4
+            and len({node["commit"] for node in ancestry}) == 4
             and all(set(node) == {"commit", "tree", "sole_parent"} for node in ancestry),
-            "Incomplete three-original ancestry")
+            "Incomplete four-original ancestry")
     require(ancestry[0] == {"commit": parent, "tree": manifest["parent_tree"],
                            "sole_parent": ancestry[1]["commit"]}
             and ancestry[1]["sole_parent"] == ancestry[2]["commit"]
-            and ancestry[2]["sole_parent"] == baseline,
+            and ancestry[2]["sole_parent"] == ancestry[3]["commit"]
+            and ancestry[3]["sole_parent"] == baseline,
             "Reviewed original ancestry chain differs")
     for node in ancestry:
         require(git("rev-list", "--parents", "-n", "1", node["commit"]).split()
@@ -347,7 +956,7 @@ def prepare(out):
                 "Reviewed original tree mismatch")
     require(git("rev-parse", baseline + "^{tree}") == manifest["baseline_tree"],
             "Reviewed baseline tree mismatch")
-    original_commit = ancestry[2]["commit"]
+    original_commit = ancestry[3]["commit"]
     original = manifest["original_input_files"]
     archives = manifest["original_input_archives"]
     require(len(original) == 13 and set(archives) == set(original)
@@ -376,12 +985,13 @@ def prepare(out):
                 for name, pin in failure_files.items()), "First failure evidence scope differs")
     prior_inputs = manifest["prior_input_files"]
     prior_archives = manifest["prior_input_archives"]
-    require(len(prior_inputs) == 65 and set(original) <= set(prior_inputs)
+    require(len(prior_inputs) == 100 and set(original) <= set(prior_inputs)
             and set(prior_archives) == set(original)
             and len(set(prior_archives.values())) == 13,
-            "Incomplete third-original input preservation")
-    prior_archive_prefix = PACKAGE.relative_to(ROOT).as_posix() + "/original_attempt03/"
+            "Incomplete fourth-original input preservation")
+    prior_archive_prefix = PACKAGE.relative_to(ROOT).as_posix() + "/original_attempt04/"
     modified = {
+        (PACKAGE / "search_right228.py").relative_to(ROOT).as_posix(),
         (PACKAGE / "run_diagnostic.py").relative_to(ROOT).as_posix(),
         (PACKAGE / "workflow_template.yml").relative_to(ROOT).as_posix(),
         (PACKAGE / "README.md").relative_to(ROOT).as_posix(),
@@ -403,9 +1013,9 @@ def prepare(out):
             archive = prior_archives[name]
             require(archive.startswith(prior_archive_prefix) and archive in payload
                     and manifest["payload"][archive] == pin,
-                    "Third-original archive pin or scope differs")
+                    "Fourth-original archive pin or scope differs")
             require((ROOT / archive).read_bytes() == prior,
-                    "Third-original archive bytes differ")
+                    "Fourth-original archive bytes differ")
         if name not in modified:
             require(name in payload and manifest["payload"][name] == pin
                     and (ROOT / name).read_bytes() == prior,
@@ -420,47 +1030,73 @@ def prepare(out):
             and prior_manifest["baseline_commit"] == baseline
             and prior_manifest["original_input_files"] == original
             and prior_manifest["original_input_archives"] == archives
-            and prior_manifest["original_failure_files"] == failure_files,
-            "Prior manifest or first-original preservation changed")
-    prior_failures = manifest["prior_failure_files"]
-    require(len(prior_failures) == 22 and all(
+            and prior_manifest["original_failure_files"] == failure_files
+            and manifest["first_original"] == prior_manifest["first_original"]
+            and manifest["second_original"] == prior_manifest["second_original"]
+            and manifest["third_original"] == prior_manifest["previous_original"]
+            and manifest["prior_failure_files"] == prior_manifest["prior_failure_files"],
+            "Prior manifest or historical-original preservation changed")
+    prior_evidence = manifest["prior_original_evidence_files"]
+    require(len(prior_evidence) == 54 and all(
                 name.startswith(prior_archive_prefix) and name in payload
                 and manifest["payload"][name] == pin
-                for name, pin in prior_failures.items()), "Third failure evidence scope differs")
+                for name, pin in prior_evidence.items()), "Fourth-original evidence scope differs")
+    model_inputs = manifest["new_model_input_files"]
+    model_prefix = PACKAGE.relative_to(ROOT).as_posix() + "/"
+    require(len(model_inputs) == 8 and all(
+                name.startswith(model_prefix) and name in payload
+                and name not in prior_inputs and manifest["payload"][name] == pin
+                for name, pin in model_inputs.items()), "Reviewed BV model-input scope differs")
+    rank_evidence = manifest["rank_acceptance_evidence_files"]
+    rank_prefix = model_prefix + "rank_acceptance/evidence/"
+    require(type(rank_evidence) is dict and all(
+                name.startswith(rank_prefix) and name in payload
+                and name not in prior_inputs and manifest["payload"][name] == pin
+                for name, pin in rank_evidence.items()), "Rank evidence scope differs")
     expected = payload | {manifest_path.relative_to(ROOT).as_posix(), WORKFLOW}
     require(set(prior_inputs) <= expected, "A prior input path was removed")
     additions = expected - set(prior_inputs)
-    require(additions == set(prior_archives.values()) | set(prior_failures),
-            "Unreviewed history-timeout retry addition")
+    require(additions == set(prior_archives.values()) | set(prior_evidence)
+            | set(model_inputs) | set(rank_evidence), "Unreviewed BV continuation addition")
     expected_parent_delta = {name: "A" for name in additions}
     expected_parent_delta.update({name: "M" for name in modified})
     changed = {}
     for line in git("diff", "--name-status", "--no-renames", parent, head).splitlines():
         status, name = line.split("\t")
         require(status in ("A", "M") and name not in changed,
-                "Unexpected failed-parent input delta")
+                "Unexpected closed-parent input delta")
         changed[name] = status
     require(changed == expected_parent_delta == manifest["expected_parent_delta"],
-            "Actual failed-parent delta differs from the complete manifest")
+            "Actual closed-parent delta differs from the complete manifest")
     prior_delta = {}
     for line in git("diff", "--name-status", "--no-renames",
                     ancestry[1]["commit"], parent).splitlines():
         status, name = line.split("\t")
         require(status in ("A", "M") and name not in prior_delta,
-                "Unexpected third-original input delta")
+                "Unexpected fourth-original input delta")
         prior_delta[name] = status
     require(prior_delta == manifest["expected_prior_parent_delta"]
             == prior_manifest["expected_parent_delta"],
-            "Third-original delta differs from its exact original manifest")
+            "Fourth-original delta differs from its exact original manifest")
     older_delta = {}
     for line in git("diff", "--name-status", "--no-renames",
-                    original_commit, ancestry[1]["commit"]).splitlines():
+                    ancestry[2]["commit"], ancestry[1]["commit"]).splitlines():
         status, name = line.split("\t")
         require(status in ("A", "M") and name not in older_delta,
-                "Unexpected second-original input delta")
+                "Unexpected third-original input delta")
         older_delta[name] = status
     require(older_delta == manifest["expected_older_parent_delta"]
             == prior_manifest["expected_prior_parent_delta"],
+            "Third-original delta differs from its exact original manifest")
+    earliest_delta = {}
+    for line in git("diff", "--name-status", "--no-renames",
+                    original_commit, ancestry[2]["commit"]).splitlines():
+        status, name = line.split("\t")
+        require(status in ("A", "M") and name not in earliest_delta,
+                "Unexpected second-original input delta")
+        earliest_delta[name] = status
+    require(earliest_delta == manifest["expected_earliest_parent_delta"]
+            == prior_manifest["expected_older_parent_delta"],
             "Second-original delta differs from its exact original manifest")
     original_delta = {}
     for line in git("diff", "--name-status", "--no-renames",
@@ -475,10 +1111,10 @@ def prepare(out):
     for line in git("diff", "--name-status", "--no-renames", baseline, parent).splitlines():
         status, name = line.split("\t")
         require(status == "A" and name not in prior_baseline_delta,
-                "Third original changed a baseline path")
+                "Fourth original changed a baseline path")
         prior_baseline_delta[name] = status
     require(prior_baseline_delta == {name: "A" for name in prior_inputs},
-            "Third original's complete baseline addition set differs")
+            "Fourth original's complete baseline addition set differs")
     baseline_delta = {}
     for line in git("diff", "--name-status", "--no-renames", baseline, head).splitlines():
         status, name = line.split("\t")
@@ -503,7 +1139,7 @@ def prepare(out):
     require(event.get("after") == head and event.get("before") == parent
             and event.get("ref") == "refs/heads/" + BRANCH
             and event.get("created") is False and event.get("deleted") is False,
-            "Original failed-parent push event mismatch")
+            "Original closed-parent continuation push event mismatch")
     copied = out / "original_inputs"
     copied.mkdir(exist_ok=False)
     input_pins = {}
@@ -527,10 +1163,15 @@ def prepare(out):
         "reviewed_ancestry": ancestry,
         "prior_parent_delta": prior_delta,
         "older_parent_delta": older_delta,
+        "earliest_parent_delta": earliest_delta,
         "prior_baseline_delta": prior_baseline_delta,
         "preserved_prior_input_files": prior_bindings,
         "prior_input_archives": prior_archives,
-        "prior_failure_files": prior_failures,
+        "prior_original_evidence_files": prior_evidence,
+        "inherited_prior_failure_files": manifest["prior_failure_files"],
+        "new_model_input_files": model_inputs,
+        "rank_acceptance_evidence_files": rank_evidence,
+        "rank_acceptance_requirement": manifest["rank_native_acceptance"],
         "actual_addition_paths": sorted(additions),
         "preserved_original_input_files": original_bindings,
         "original_input_archives": archives,
@@ -633,11 +1274,13 @@ def main():
     failure = None
     outcome = None
     query_invoked = False
+    rank_gate = None
     try:
         affinity = os.sched_getaffinity(0)
         os.sched_setaffinity(0, {min(affinity)})
         resource.setrlimit(resource.RLIMIT_AS, (8 * 1024**3, 8 * 1024**3))
         manifest = prepare(out)
+        rank_gate = verify_rank_acceptance(manifest, out)
         allowed, catalog_pins = metadata(out)
         check_payload(manifest)
         environment = Path(os.environ["RUNNER_TEMP"]) / ("p196-full-right228-venv-" + run_id + "-" + attempt)
@@ -683,6 +1326,7 @@ def main():
         command = [
             str(python), "-I", "-B", "-u", str(PACKAGE / "search_right228.py"),
             "--frames", str(PACKAGE / "right228_frames.json"),
+            "--ranks", str(PACKAGE / "rank_zero_pairs.json"),
             "--output", str(out / "query"), "--timeout-ms", "70000"]
         query_invoked = True
         status = "QUERY_INVOKED_RESULT_NOT_YET_VALIDATED"
@@ -698,6 +1342,10 @@ def main():
     save(out / "HOST_RESULT.json", {
         "status": status, "failure": failure, "diagnostic_result": outcome,
         "search_process_intended": query_invoked, "automatic_retry": False,
+        "rank_acceptance_gate_passed": rank_gate is not None
+            and rank_gate["status"] == "PASS_EXACT_RANK_SOURCE_NATIVE_REPLAY",
+        "rank_acceptance_gate": identity(out / "RANK_ACCEPTANCE_GATE.json")
+            if (out / "RANK_ACCEPTANCE_GATE.json").is_file() else None,
         "solver_check_maximum": len(WIDTHS), "solver_scope": "fixed widths only",
         "input_commit": os.environ.get("GITHUB_SHA"), "run_id": run_id,
         "run_attempt": attempt, "compiler_invocations": 0, "official_replays": 0,
