@@ -1,0 +1,281 @@
+import P196.W20ScalarT240.Terminal17FifteenEightNineAlgebra
+import P196.W20ScalarT240.Terminal17FifteenOuterActual
+import P196.W20ScalarT240.Terminal11LowWidthExtension
+import P196.W20ScalarT240.MovingColumnTrap
+
+namespace W20ScalarT240.Terminal17FifteenEightNine
+open ColumnNormalization ExceptionalPrefix Terminal76Boundary ActualPrefixForward Terminal17FifteenFuture
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+private theorem actual_edge (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows=true) (t : Nat) (ht : t<240) :
+    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) [])=true := by
+  simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at hc
+  exact List.all_eq_true.mp hc.2 t (List.mem_range.mpr ht)
+
+private theorem phase_lt (base t : Nat)
+    (hb : base=0 ∨ base=80 ∨ base=160) (ht : t≤22) : base+t<240 := by omega
+
+private theorem width_bounds (width : Nat) (hw : 7≤width) :
+    6≤width ∧ 6<width ∧ 5<width := by omega
+
+private theorem cut_index_lt (width n : Nat) (hn : 0<n) (hw : n≤width) :
+    n-1<width := by omega
+
+private theorem take_value (q p : List Nat) (n i : Nat) (hi : i<n)
+    (hp : q.take n=p) : q.getD i 0=p.getD i 0 := by
+  have value : (q.take n).getD i 0=p.getD i 0 :=
+    congrArg (fun s : List Nat => s.getD i 0) hp
+  simpa only [List.getD_eq_getElem?_getD,List.getElem?_take,hi,↓reduceIte] using value
+
+private theorem take_succ_getD (q : List Nat) (n : Nat) (hn : n<q.length) :
+    q.take (n+1)=q.take n ++ [q.getD n 0] := by
+  induction q generalizing n with
+  | nil => simp at hn
+  | cons z zs ih =>
+    cases n with
+    | zero => rfl
+    | succ n =>
+      exact congrArg (fun p : List Nat => z::p)
+        (ih n (by simpa only [List.length_cons,Nat.succ_lt_succ_iff] using hn))
+
+private theorem phases_twenty (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) :
+    (base+20)-1=base+19 ∧ (base+19+1)%240=base+20 ∧
+    (base+20+1)%240=base+21 ∧ base+19<240 ∧ base+20<240 ∧
+    clock ((base+20)-1)=0 ∧ advance ((base+20)-1)≠1 ∧
+    clock (base+20)=1 ∧ advance (base+20)=1 := by
+  rcases hb with rfl | rfl | rfl <;> decide
+
+theorem caps_phase20_fourteen_four_nine_one_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 7≤width)
+    (q20 : (rows.getD (base+20) []).take 7=[12,15,9,3,14,4,9])
+    (cut20 : highCarryAt (rows.getD (base+20) []) (scalarCarry (base+20)) 7=1)
+    (cut21 : highCarryAt (rows.getD (base+21) []) (scalarCarry (base+21)) 6=1) :
+    False := by
+  obtain ⟨prev,next19,next20,lt19,lt20,clockA,advanceA,clockB,advanceB⟩ :=
+    phases_twenty base hb
+  have edgeA0 := actual_edge width rows hc (base+19) lt19
+  have edgeA : edgeB width ((base+20)-1) (rows.getD (base+19) [])
+      (rows.getD (base+20) [])=true := by
+    simpa only [prev,next19] using edgeA0
+  have edgeB0 := actual_edge width rows hc (base+20) lt20
+  have edgeB' : edgeB width (base+20) (rows.getD (base+20) [])
+      (rows.getD (base+21) [])=true := by
+    simpa only [next20] using edgeB0
+  have lo : lowCarryAt (rows.getD (base+20) [])
+      (leftLow (base+20) (cut (base+20))) 7=0 := by
+    change (norm ((rows.getD (base+20) []).take 7)
+      (leftLow (base+20) (cut (base+20)))).2=0
+    rw [q20]
+    exact low_twenty _ (leftLow_le_one _ _)
+  have ports := edge_ports width (base+20) (rows.getD (base+20) [])
+    (rows.getD (base+21) []) edgeB'
+  have value : (rows.getD (base+20) []).getD 6 0=9 :=
+    take_value _ _ 7 6 (by decide) q20
+  have prevB : highDigitAt (rows.getD (base+20) [])
+      (scalarCarry (base+20)) 6=0 := by
+    rw [highDigitAt_eq _ _ 6 (by rw [ports.1]; exact cut_index_lt width 7 (by decide) hw)]
+    change ((rows.getD (base+20) []).getD 6 0+
+      highCarryAt (rows.getD (base+20) []) (scalarCarry (base+20)) 7)%10=0
+    rw [value,cut20]
+  have nextCut : highCarryAt (rows.getD (base+21) [])
+      (scalarCarry ((base+20+1)%240)) 6=1 := by
+    simpa only [next20] using cut21
+  exact MovingColumnTrap.moving_no_trap width (base+20)
+    (rows.getD (base+19) []) (rows.getD (base+20) []) (rows.getD (base+21) [])
+    edgeA edgeB' clockA advanceA clockB advanceB
+    7 (by decide) hw lo cut20 nextCut prevB
+
+theorem caps_phase17_eighteen_nine_cuts_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 7≤width)
+    (q17six : (rows.getD (base+17) []).take 6=[10,7,8,11,15,18])
+    (cut17 : highCarryAt (rows.getD (base+17) []) (scalarCarry (base+17)) 6=1)
+    (cut19 : highCarryAt (rows.getD (base+19) []) (scalarCarry (base+19)) 6=0)
+    (cut21 : highCarryAt (rows.getD (base+21) []) (scalarCarry (base+21)) 5=1)
+    (cut22 : highCarryAt (rows.getD (base+22) []) (scalarCarry (base+22)) 5=1) :
+    False := by
+  obtain ⟨hw6,lt6,lt5⟩ := width_bounds width hw
+  have ports17 := edge_ports width (base+17) _ _
+    (actual_edge width rows hc _ (phase_lt base 17 hb (by decide)))
+  let y0 := (rows.getD (base+17) []).getD 6 0
+  have q17seven0 : (rows.getD (base+17) []).take 7=[10,7,8,11,15,18,y0] := by
+    calc
+      _ = (rows.getD (base+17) []).take 6 ++ [y0] :=
+        take_succ_getD _ 6 (by rw [ports17.1]; exact lt6)
+      _ = [10,7,8,11,15,18,y0] :=
+        congrArg (fun q : List Nat => q ++ [y0]) q17six
+  have yb : y0≤18 :=
+    ports17.2.2.1 y0 (List.mem_of_mem_take (by rw [q17seven0]; simp))
+  let y : Fin 19 := ⟨y0,Nat.lt_succ_of_le yb⟩
+  have yval : y.val=(rows.getD (base+17) []).getD 6 0 := rfl
+  have q17seven : (rows.getD (base+17) []).take 7=[10,7,8,11,15,18,y.val] :=
+    q17seven0
+  obtain ⟨a,aa,e17⟩ := caps_forward_prefix width rows hc base hb
+    17 (by decide) 7 (by decide) hw 7 (by decide)
+  have acut : a.val=highCarryAt (rows.getD (base+17) [])
+      (scalarCarry (base+17)) 7 := aa
+  have q18 : (rows.getD (base+18) []).take 7=seven18 y a := by
+    change (rows.getD (base+18) []).take 7=
+      (step 17 ((rows.getD (base+17) []).take 7) a.val).take 7 at e17
+    simpa only [q17seven,seven18] using e17
+  obtain ⟨b,ba,e18⟩ := caps_forward_prefix width rows hc base hb
+    18 (by decide) 7 (by decide) hw 7 (by decide)
+  have bcut : b.val=highCarryAt (rows.getD (base+18) [])
+      (scalarCarry (base+18)) 7 := ba
+  have q19 : (rows.getD (base+19) []).take 7=seven19 y a b := by
+    change (rows.getD (base+19) []).take 7=
+      (step 18 ((rows.getD (base+19) []).take 7) b.val).take 7 at e18
+    simpa only [q18,seven19] using e18
+  obtain ⟨c,ca,e19⟩ := caps_forward_prefix width rows hc base hb
+    19 (by decide) 7 (by decide) hw 7 (by decide)
+  have ccut : c.val=highCarryAt (rows.getD (base+19) [])
+      (scalarCarry (base+19)) 7 := ca
+  have q20 : (rows.getD (base+20) []).take 7=seven20 y a b c := by
+    change (rows.getD (base+20) []).take 7=
+      (step 19 ((rows.getD (base+19) []).take 7) c.val).take 7 at e19
+    simpa only [q19,seven20] using e19
+  obtain ⟨d,da,e20⟩ := caps_forward_prefix width rows hc base hb
+    20 (by decide) 7 (by decide) hw 6 (by decide)
+  have dcut : d.val=highCarryAt (rows.getD (base+20) [])
+      (scalarCarry (base+20)) 7 := da
+  have q21 : (rows.getD (base+21) []).take 6=six21 y a b c d := by
+    change (rows.getD (base+21) []).take 6=
+      (step 20 ((rows.getD (base+20) []).take 7) d.val).take 6 at e20
+    simpa only [q20,six21] using e20
+  obtain ⟨e,ea,e21⟩ := caps_forward_prefix width rows hc base hb
+    21 (by decide) 6 (by decide) hw6 6 (by decide)
+  have ecut : e.val=highCarryAt (rows.getD (base+21) [])
+      (scalarCarry (base+21)) 6 := ea
+  have q22 : (rows.getD (base+22) []).take 6=six22 y a b c d e := by
+    change (rows.getD (base+22) []).take 6=
+      (step 21 ((rows.getD (base+21) []).take 6) e.val).take 6 at e21
+    simpa only [q21,six22] using e21
+  have ports22 := edge_ports width (base+22) _ _
+    (actual_edge width rows hc _ (phase_lt base 22 hb (by decide)))
+  let fbit := highCarryAt (rows.getD (base+22) []) (scalarCarry (base+22)) 6
+  have fb : fbit≤1 := ports22.2.2.2.2.1 6
+  let f : Fin 2 := ⟨fbit,Nat.lt_succ_of_le fb⟩
+  have fcut : f.val=highCarryAt (rows.getD (base+22) [])
+      (scalarCarry (base+22)) 6 := rfl
+  have rec17 := highCarryAt_eq (rows.getD (base+17) [])
+    (scalarCarry (base+17)) 6 (by rw [ports17.1]; exact lt6)
+  rw [←yval,←acut] at rec17
+  have gate17 : (y.val+a.val)/10=1 := rec17.symm.trans cut17
+  have ports19 := edge_ports width (base+19) _ _
+    (actual_edge width rows hc _ (phase_lt base 19 hb (by decide)))
+  have value19 : (rows.getD (base+19) []).getD 6 0=(seven19 y a b).getD 6 0 :=
+    take_value _ _ 7 6 (by decide) q19
+  have rec19 := highCarryAt_eq (rows.getD (base+19) [])
+    (scalarCarry (base+19)) 6 (by rw [ports19.1]; exact lt6)
+  rw [value19,←ccut] at rec19
+  have gate19 : ((seven19 y a b).getD 6 0+c.val)/10=0 := rec19.symm.trans cut19
+  have ports21 := edge_ports width (base+21) _ _
+    (actual_edge width rows hc _ (phase_lt base 21 hb (by decide)))
+  have value21 : (rows.getD (base+21) []).getD 5 0=(six21 y a b c d).getD 5 0 :=
+    take_value _ _ 6 5 (by decide) q21
+  have rec21 := highCarryAt_eq (rows.getD (base+21) [])
+    (scalarCarry (base+21)) 5 (by rw [ports21.1]; exact lt5)
+  rw [value21,←ecut] at rec21
+  have gate21 : ((six21 y a b c d).getD 5 0+e.val)/10=1 := rec21.symm.trans cut21
+  have value22 : (rows.getD (base+22) []).getD 5 0=(six22 y a b c d e).getD 5 0 :=
+    take_value _ _ 6 5 (by decide) q22
+  have rec22 := highCarryAt_eq (rows.getD (base+22) [])
+    (scalarCarry (base+22)) 5 (by rw [ports22.1]; exact lt5)
+  rw [value22,←fcut] at rec22
+  have gate22 : ((six22 y a b c d e).getD 5 0+f.val)/10=1 := rec22.symm.trans cut22
+  have checked := column_certificate y a b c d e f gate17 gate19 gate21 gate22
+  exact caps_phase20_fourteen_four_nine_one_excluded width rows hc base hb hw
+    (q20.trans checked.1) (dcut.symm.trans checked.2.1) (ecut.symm.trans checked.2.2)
+
+theorem profile_eight_nine_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 7≤width)
+    (x t : Fin 19) (a b c d e f g h : Fin 2)
+    (p : ActualProfile rows base 2 x t a b c d e f g h)
+    (q : Terminal17FifteenOuter.TwoRefinement rows base x t a c e f g h)
+    (ht : t.val=9) : False := by
+  have row17 : (rows.getD (base+17) []).take 6=[10,7,8,11,15,18] := by
+    have row := p.original.q17six
+    change (rows.getD (base+17) []).take 6=[10,7,8,11,15,x.val] at row
+    rw [q.sixth] at row
+    exact row
+  rcases q.carry_selection with small | large
+  · exact caps_phase17_eighteen_nine_cuts_excluded width rows hc base hb hw row17
+      (p.original.acut.symm.trans q.source_carry)
+      (p.original.ccut.symm.trans small.1)
+      (p.original.ecut.symm.trans small.2.2.1)
+      (p.original.fcut.symm.trans small.2.2.2)
+  · exact (by decide : (9 : Nat)≠10) (ht.symm.trans large.2.1)
+
+theorem caps_low11_high13_fifteen_eight_nine_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (k11 : Fin 2)
+    (hentry : (rows.getD (base+11) []).take 3=[1,7,5*k11.val])
+    (h13one : highCarryAt (rows.getD (base+13) []) (scalarCarry (base+13)) 4=1)
+    (hv : (rows.getD (base+17) []).getD 4 0=15)
+    (v21 : (rows.getD (base+21) []).getD 3 0=8)
+    (t21 : (rows.getD (base+21) []).getD 4 0=9) : False := by
+  obtain ⟨x,t,a,b,c,d,e,f,g,h,p,q⟩ :=
+    Terminal17FifteenOuter.caps_low11_high13_fifteen_two_profile
+      width rows hc base hb k11 hentry h13one hv v21
+  exact profile_eight_nine_excluded width rows hc base hb
+    (Terminal11LowWidthExtension.caps_low11_high13_width_seven
+      width rows hc base hb k11 hentry h13one)
+    x t a b c d e f g h p q (p.tval.trans t21)
+
+theorem caps_low11_high13_fifteen_eight_profile
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (k11 : Fin 2)
+    (hentry : (rows.getD (base+11) []).take 3=[1,7,5*k11.val])
+    (h13one : highCarryAt (rows.getD (base+13) []) (scalarCarry (base+13)) 4=1)
+    (hv : (rows.getD (base+17) []).getD 4 0=15)
+    (v21 : (rows.getD (base+21) []).getD 3 0=8) :
+    ∃ x t : Fin 19, ∃ a b c d e f g h : Fin 2,
+      ActualProfile rows base 2 x t a b c d e f g h ∧
+      Terminal17FifteenOuter.TwoRefinement rows base x t a c e f g h ∧
+      c.val=1 ∧ t.val=10 ∧ e.val=0 := by
+  obtain ⟨x,t,a,b,c,d,e,f,g,h,p,q⟩ :=
+    Terminal17FifteenOuter.caps_low11_high13_fifteen_two_profile
+      width rows hc base hb k11 hentry h13one hv v21
+  rcases q.carry_selection with small | large
+  · exact (profile_eight_nine_excluded width rows hc base hb
+      (Terminal11LowWidthExtension.caps_low11_high13_width_seven
+        width rows hc base hb k11 hentry h13one)
+      x t a b c d e f g h p q small.2.1).elim
+  · exact ⟨x,t,a,b,c,d,e,f,g,h,p,q,large⟩
+
+theorem caps_low11_high13_fifteen_eight_tail
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (k11 : Fin 2)
+    (hentry : (rows.getD (base+11) []).take 3=[1,7,5*k11.val])
+    (h13one : highCarryAt (rows.getD (base+13) []) (scalarCarry (base+13)) 4=1)
+    (hv : (rows.getD (base+17) []).getD 4 0=15)
+    (v21 : (rows.getD (base+21) []).getD 3 0=8) :
+    highCarryAt (rows.getD (base+19) []) (scalarCarry (base+19)) 6=1 ∧
+    (rows.getD (base+21) []).take 5=[9,5,13,8,10] ∧
+    highCarryAt (rows.getD (base+21) []) (scalarCarry (base+21)) 5=0 ∧
+    (rows.getD (base+24) []).take 5=[14,3,18,10,9] ∧
+    (rows.getD (base+25) []).take 4=[8,12,10,1] ∧
+    (rows.getD (base+29) []).take 3=[17,11,12] := by
+  obtain ⟨x,t,a,b,c,d,e,f,g,h,p,q,c1,t10,e0⟩ :=
+    caps_low11_high13_fifteen_eight_profile width rows hc base hb k11 hentry h13one hv v21
+  have row21 : (rows.getD (base+21) []).take 5=[9,5,13,8,10] := by
+    have row := p.q21
+    change (rows.getD (base+21) []).take 5=[9,5,13,8,t.val] at row
+    rw [t10] at row
+    exact row
+  exact ⟨p.original.ccut.symm.trans c1,row21,p.original.ecut.symm.trans e0,
+    q.row24,q.row25,q.row29⟩
+
+#print axioms caps_phase20_fourteen_four_nine_one_excluded
+#print axioms caps_phase17_eighteen_nine_cuts_excluded
+#print axioms profile_eight_nine_excluded
+#print axioms caps_low11_high13_fifteen_eight_nine_excluded
+#print axioms caps_low11_high13_fifteen_eight_profile
+#print axioms caps_low11_high13_fifteen_eight_tail
+end W20ScalarT240.Terminal17FifteenEightNine
