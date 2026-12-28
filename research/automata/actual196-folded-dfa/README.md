@@ -4,6 +4,8 @@
 
 ## Further searches
 
+* [Bounded terminal paths](shortest-terminal-paths/README.md) gives a Lean cutoff of 11N minus one successor edges for fixed transitions and archives the arithmetic replay of the new table search.
+
 * [Terminal completion](terminal-saturation/README.md) characterizes when any accepting mask works for a fixed transition table and records 48 independent model refutations.
 * [Short word actions](short-transformations/README.md) records 990 arithmetic witnesses distinguishing 45 actions.
 
@@ -22,7 +24,7 @@
 
 ## Three necessary conditions checked in Lean 4.19.0
 
-* [At least 44 states](../../../lean/P196/Automata/Actual196/FoldedDFA/FortyFourStateLowerBound/Boolean44.lean) are necessary. The proof rules out every smaller machine, including every choice of safety and closure rows. That earlier package left size 44 open; the later 45-state lower-bound sources are linked above. The proof uses forced paths from the seed, prefix substitutions under hypothesized state equalities, and explicit contradictions with safety.
+* [At least 44 states](../../../lean/P196/Automata/Actual196/FoldedDFA/FortyFourStateLowerBound/Boolean44.lean) are necessary. The proof rules out every smaller machine, including every choice of safety and closure rows. The later 45-state result excludes size 44. The proof uses forced paths from the seed, prefix substitutions under hypothesized state equalities, and explicit contradictions with safety.
 * [Every letter from 0 to 17 must merge states](../../../lean/P196/Automata/Actual196/FoldedDFA/ForcedTransitionCollisions/Letters.lean). A letter is a sum of two opposite digits. For each of these 18 letters there must be two distinct states with identical images under that letter. This is independent of the size bound. The argument leaves letter 18 open.
 * [The folded inputs at time 62 and at the number 8409 must reach different states](../../../lean/P196/Automata/Actual196/FoldedDFA/ForcedTransitionCollisions/Separation.lean). Time zero denotes 196. The former is forced by closure. The latter reaches the palindrome 8836886388 after twelve additions. Both have even length. The palindrome belongs to the trajectory of 8409.
 
