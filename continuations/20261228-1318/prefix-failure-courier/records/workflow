@@ -1,0 +1,227 @@
+name: Recover exact prefix diagnostic failure receipts and opaque archive
+on:
+  push:
+    branches: [maintenance/prefix-syntax-tail-recovery301-f23-f25-r1]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: prefix-syntax-tail-recovery301-f23-f25-r1
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: >-
+      ${{ github.repository == 'taco-jpg/p196-algorithm' &&
+          github.event_name == 'push' && github.run_attempt == 1 &&
+          github.event.created == false && github.event.deleted == false &&
+          github.event.forced == false &&
+          github.event.before == '4c57e2cf5095ef56772ddf34d953a9a94ad3d2f2' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      P196_MANIFEST_PIN: '__P196_MANIFEST_PIN__'
+      P196_BINDING_PIN: '__P196_BINDING_PIN__'
+    steps:
+      - name: Initialize bounded recovery evidence directory
+        id: initialize
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "$RUNNER_TEMP"
+          test ! -L "$RUNNER_TEMP"
+          P196_OUT="$RUNNER_TEMP/p196-prefix-syntax-tail-recovery"
+          mkdir -m 700 "$P196_OUT"
+          printf 'P196_OUT=%s\n' "$P196_OUT" >> "$GITHUB_ENV"
+          P196_PYTHON="$(readlink -f "$(command -v python3)")"
+          test -x "$P196_PYTHON"
+          printf 'P196_PYTHON=%s\n' "$P196_PYTHON" >> "$GITHUB_ENV"
+      - name: Checkout only the reviewed isolated recovery controller
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Authenticate all static source bytes before import
+        id: syntax
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          ulimit -f 1024
+          set +e
+          timeout --signal=TERM --kill-after=5s 45s "$P196_PYTHON" -I -B - >"$P196_OUT/syntax.stdout" 2>"$P196_OUT/syntax.stderr" <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          def pin(b):
+              return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+          root=Path("controls")
+          raw=(root/"source-manifest.json").read_bytes()
+          assert len(raw)<=262144 and pin(raw)==json.loads(os.environ["P196_MANIFEST_PIN"])
+          manifest=json.loads(raw)
+          assert set(manifest["files"])=={"courier.py","test_courier.py","target.json"}
+          for name,expected in manifest["files"].items():
+              path=root/name
+              assert path.is_file() and not path.is_symlink()
+              body=path.read_bytes()
+              assert len(body)<=262144 and pin(body)==expected
+              if name.endswith(".py"): compile(body,str(path),"exec")
+              else: json.loads(body)
+          print(json.dumps({"status":"EXACT_STATIC_SOURCE_SYNTAX","imports_executed":False,"original_requests":0}))
+          PY
+          P196_RC=$?
+          set -e
+          printf '%s\n' "$P196_RC" > "$P196_OUT/syntax.exit"
+          exit "$P196_RC"
+      - name: Run sixteen owned archive and publication fixtures
+        id: tests
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          ulimit -f 1024
+          set +e
+          timeout --signal=TERM --kill-after=5s 45s "$P196_PYTHON" -I -B controls/test_courier.py >"$P196_OUT/tests.stdout" 2>"$P196_OUT/tests.stderr"
+          P196_RC=$?
+          set -e
+          printf '%s\n' "$P196_RC" > "$P196_OUT/tests.exit"
+          exit "$P196_RC"
+      - name: Authenticate the distinct current recovery grant
+        id: authorize
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          ulimit -f 1024
+          set +e
+          timeout --signal=TERM --kill-after=5s 45s "$P196_PYTHON" -I -B controls/courier.py check >"$P196_OUT/authorize.stdout" 2>"$P196_OUT/authorize.stderr"
+          P196_RC=$?
+          set -e
+          printf '%s\n' "$P196_RC" > "$P196_OUT/authorize.exit"
+          exit "$P196_RC"
+      - name: One exact artifact acquisition and bounded Git custody
+        id: recover
+        timeout-minutes: 11
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          ulimit -f 131072
+          set +e
+          timeout --signal=TERM --kill-after=5s 600s "$P196_PYTHON" -I -B controls/courier.py run >"$P196_OUT/courier.stdout" 2>"$P196_OUT/courier.stderr"
+          P196_RC=$?
+          set -e
+          printf '%s\n' "$P196_RC" > "$P196_OUT/courier.exit"
+          P196_STDOUT_BYTES="$(wc -c < "$P196_OUT/courier.stdout")"
+          if [ "$P196_STDOUT_BYTES" -le 4096 ]; then
+            cat "$P196_OUT/courier.stdout"
+          else
+            printf '%s\n' 'RECOVERY_TERMINAL_OUTPUT_BOUND_FAILURE'
+            P196_RC=1
+          fi
+          printf 'P196_PREFIX_RECOVERY_OUTER_EXIT %s\n' "$P196_RC"
+          exit "$P196_RC"
+      - name: Emit complete bounded pre-acquisition failure receipts
+        id: preacquisition_failure
+        if: ${{ always() && (steps.syntax.outcome != 'success' || steps.tests.outcome != 'success' || steps.authorize.outcome != 'success') }}
+        timeout-minutes: 1
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          timeout --signal=TERM --kill-after=5s 20s python3 -I -B - <<'PY'
+          import base64, hashlib, json, os, re, stat, sys
+          from pathlib import Path
+          # P196_PREFIX_PREFLIGHT_FRAME_FUNCTION_BEGIN
+          def prefix_failure_frame(root, name, token):
+              names = ("syntax.stderr", "syntax.exit", "tests.stderr", "tests.exit", "authorize.stderr", "authorize.exit")
+              frame = {"schema": "p196.prefix-syntax.tail-recovery.pre-acquisition-failure-frame.v1",
+                       "name": name, "status": "REJECTED", "identity": None, "encoding": "base64",
+                       "complete_body": None, "reason": None, "original_requests": 0, "native_invocations": 0}
+              def fail(code):
+                  raise ValueError(code)
+              def stamp(s):
+                  return (s.st_dev, s.st_ino, s.st_mode, s.st_uid, s.st_gid, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+              try:
+                  if name not in names:
+                      fail("FIXED_ROLE_REQUIRED")
+                  if not root.is_absolute() or root.name != "p196-prefix-syntax-tail-recovery":
+                      fail("FIXED_EVIDENCE_ROOT_REQUIRED")
+                  if not root.exists() and not root.is_symlink():
+                      frame.update(status="ABSENT", reason="EVIDENCE_ROOT_ABSENT")
+                      return frame
+                  if any(parent.is_symlink() or not parent.is_dir() for parent in (root, *root.parents)):
+                      fail("EVIDENCE_PARENT_REJECTED")
+                  path = root / name
+                  try:
+                      before = path.lstat()
+                  except FileNotFoundError:
+                      frame.update(status="ABSENT", reason="FILE_ABSENT")
+                      return frame
+                  if not stat.S_ISREG(before.st_mode) or path.is_symlink():
+                      fail("REGULAR_FILE_REQUIRED")
+                  if before.st_size > 262144:
+                      fail("FILE_EXCEEDS_262144")
+                  if not isinstance(token, str) or not 16 <= len(token) <= 16384 or any(c in token for c in "\n\r\0"):
+                      fail("PRIVACY_TOKEN_REQUIRED")
+                  fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+                  try:
+                      if stamp(os.fstat(fd)) != stamp(before):
+                          fail("FILE_CHANGED_ON_OPEN")
+                      with os.fdopen(fd, "rb", closefd=False) as stream:
+                          body = stream.read(262145)
+                      if len(body) != before.st_size or len(body) > 262144:
+                          fail("FILE_INCOMPLETE_OR_OVERSIZE")
+                      if stamp(os.fstat(fd)) != stamp(before) or stamp(path.lstat()) != stamp(before):
+                          fail("FILE_CHANGED_DURING_READ")
+                  finally:
+                      os.close(fd)
+                  secret = token.encode("utf-8")
+                  signature = re.compile(rb"(?:\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}|[?&](?:sig|X-Amz-Signature)=[^&\s\"'<>]+)", re.I)
+                  if secret in body or base64.b64encode(b"x-access-token:" + secret) in body or signature.search(body):
+                      fail("PRIVATE_TOKEN_OR_URL_WITHHELD")
+                  identity = {"bytes": len(body), "sha256": hashlib.sha256(body).hexdigest(),
+                              "git_blob": hashlib.sha1(b"blob " + str(len(body)).encode("ascii") + b"\0" + body).hexdigest()}
+                  frame.update(status="COMPLETE", identity=identity, complete_body=base64.b64encode(body).decode("ascii"))
+              except ValueError as error:
+                  frame["reason"] = str(error)
+              except BaseException as error:
+                  frame["reason"] = "READ_FAILED_" + type(error).__name__
+              return frame
+          # P196_PREFIX_PREFLIGHT_FRAME_FUNCTION_END
+          root = Path(os.environ["RUNNER_TEMP"]) / "p196-prefix-syntax-tail-recovery"
+          token = os.environ.get("GITHUB_TOKEN", "")
+          failed = False
+          for name in ("syntax.stderr", "syntax.exit", "tests.stderr", "tests.exit", "authorize.stderr", "authorize.exit"):
+              frame = prefix_failure_frame(root, name, token)
+              frame["provider"] = {key: os.environ.get(key) for key in ("GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT")}
+              output = json.dumps(frame, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+              if token and token in output:
+                  frame = {"schema": frame["schema"], "name": name, "status": "REJECTED", "identity": None, "complete_body": None, "reason": "PRIVATE_TOKEN_IN_FRAME_WITHHELD", "original_requests": 0, "native_invocations": 0}
+                  output = json.dumps(frame, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+              failed = failed or frame["status"] == "REJECTED"
+              sys.stdout.write("P196_PREFIX_RECOVERY_PREFLIGHT_FAILURE_V1 " + output + "\n")
+              sys.stdout.flush()
+          raise SystemExit(1 if failed else 0)
+          PY
+      - name: Retain complete recovery evidence and exact opaque archive on every outcome
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: prefix-syntax-tail-recovery-${{ github.run_id }}-1
+          path: ${{ runner.temp }}/p196-prefix-syntax-tail-recovery/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+          overwrite: false
+          include-hidden-files: false
