@@ -1,0 +1,89 @@
+{
+  "schema": "third-head-controller-timeout-output-inspection-v1",
+  "status": "READ_ONLY_SOURCE_INSPECTION_CONTROLLER_NOT_EXECUTED",
+  "inspector": 388,
+  "commit": "56f934bb4205fa706e0f1a67c5b094f5335f2083",
+  "path": "research/checkpoints/f86-k3-two-consumers-repair2-native-20261225/run_gate.py",
+  "source": {
+    "bytes": 53531,
+    "sha256": "3eb01f2e0da84e11b94c6891778887fd4b42007c6b6ce0b4763bb389c9e40f55",
+    "git_blob": "4d00dcf531d9c1371946846d642553d09e1047e9"
+  },
+  "entry": "main.stage",
+  "findings": [
+    {
+      "id": "C1",
+      "finding": "Compiler stdout is redirected directly to the per-stage file; stderr is merged into the same file.",
+      "evidence": "with log.open(\"wb\") as stream; Popen(..., stdout=stream, stderr=subprocess.STDOUT, preexec_fn=limits)"
+    },
+    {
+      "id": "C2",
+      "finding": "The controller waits on the process. The wall-timeout branch kills the process group, waits for it, records returncode124 and timeout=true, then leaves the file context.",
+      "evidence": "proc.wait(timeout=WALL_SECONDS); except TimeoutExpired; os.killpg(..., SIGKILL); proc.wait(); row[returncode]=124"
+    },
+    {
+      "id": "C3",
+      "finding": "The file context closes before its digest is recorded. The inspected failure handlers save the run record and do not truncate or delete the stage log after timeout.",
+      "evidence": "log.open scope ends before row[log_sha256]=digest(log); outer failure path calls save() and re-raises"
+    },
+    {
+      "id": "C4",
+      "finding": "This stage path has no PIPE/capture_output/communicate buffer and does not discard a TimeoutExpired.output or stderr payload.",
+      "qualification": "Bytes already written by the child to the inherited stage-log file descriptor are preserved by the inspected controller path. This is not an original-run collection or archive completeness claim."
+    },
+    {
+      "id": "C5",
+      "finding": "SIGKILL can still prevent child-side user-space buffers from being flushed. This source inspection cannot establish that an empty log means the child produced no internal progress or diagnostics."
+    },
+    {
+      "id": "C6",
+      "finding": "Stage files are named <module-basename>.<stage>.log. The controller console receives a JSON stage row only after postcheck; it is not the compiler's output stream."
+    },
+    {
+      "id": "C7",
+      "finding": "An empty compiler-stage log does not identify the declaration reached or the proof consuming time. No declaration-local performance conclusion follows from this code or from emptiness alone."
+    },
+    {
+      "id": "C8",
+      "finding": "The same close/hash/save path applies when proc.wait returns a nonzero code such as -9 without taking the Python TimeoutExpired branch. The actual reason for such a code is outside this read-only inspection."
+    }
+  ],
+  "exact_excerpts": [
+    {
+      "name": "new work/evidence paths",
+      "start_line": 659,
+      "end_line": 675,
+      "text": "    work = Path(sys.argv[2]).absolute()\n    import_root = Path(os.environ[\"P196_GLOBAL39_IMPORT_ROOT\"]).absolute()\n    cache_root = Path(os.environ[\"P196_GLOBAL39_CACHE_ROOT\"]).resolve(strict=True)\n    additional_root = Path(os.environ[\"P196_K3_ADDITIONAL_ROOT\"]).absolute()\n    roots = (work, import_root, additional_root, cache_root, packet)\n    if any(a == b or a in b.parents or b in a.parents\n           for i, a in enumerate(roots) for b in roots[i + 1:]):\n        raise RuntimeError(\"K3 packet/work/cache/import roots must be disjoint\")\n    if additional_root.resolve() != additional_root:\n        raise RuntimeError(\"Additional root must have canonical physical parents\")\n    if (import_root == work or work in import_root.parents or import_root in work.parents\n            or work.resolve() != work or import_root.resolve() != import_root):\n        raise RuntimeError(\"Accepted objects require a separate canonical physical root\")\n    work.mkdir(parents=True, exist_ok=False)\n    source_root, object_root, output = work / \"lean\", work / \"objects\", work / \"evidence\"\n    for path in (source_root, object_root, output):\n        path.mkdir()"
+    },
+    {
+      "name": "process group setup",
+      "start_line": 110,
+      "end_line": 115,
+      "text": "def limits():\n    os.setsid()\n    os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})\n    resource.setrlimit(resource.RLIMIT_AS, (MEMORY_BYTES,) * 2)\n    resource.setrlimit(resource.RLIMIT_CPU, (WALL_SECONDS,) * 2)\n    resource.setrlimit(resource.RLIMIT_STACK, (STACK_BYTES,) * 2)"
+    },
+    {
+      "name": "stage output and timeout",
+      "start_line": 759,
+      "end_line": 802,
+      "text": "        def stage(target, stage_name, command, new_object=None):\n            label = target[\"module\"].split(\".\")[-1] + \".\" + stage_name\n            log = output / (label + \".log\")\n            row = {\"module\": target[\"module\"], \"stage\": stage_name, \"command\": command,\n                   \"cwd\": str(source_root), \"log\": log.name, \"status\": \"running\"}\n            record[\"stages\"].append(row)\n            record[\"native_launch_attempts\"] = record.get(\"native_launch_attempts\", 0) + 1\n            save()\n            started = time.monotonic()\n            try:\n                with log.open(\"wb\") as stream:\n                    proc = subprocess.Popen(command, cwd=source_root, env=env, stdout=stream,\n                                            stderr=subprocess.STDOUT, preexec_fn=limits)\n                    record[\"native_processes_started\"] += 1\n                    save()\n                    try:\n                        row[\"returncode\"] = proc.wait(timeout=WALL_SECONDS)\n                    except subprocess.TimeoutExpired:\n                        os.killpg(proc.pid, signal.SIGKILL)\n                        proc.wait()\n                        row[\"returncode\"] = 124\n                        row[\"timeout\"] = True\n            except OSError as exc:\n                row[\"status\"], row[\"returncode\"] = \"launch_failed\", None\n                row[\"launch_error\"] = str(exc)\n                row[\"seconds\"] = time.monotonic() - started\n                row[\"log_sha256\"] = digest(log)\n                save()\n                postcheck()\n                raise\n            row[\"seconds\"] = time.monotonic() - started\n            row[\"log_sha256\"] = digest(log)\n            row[\"status\"] = \"passed\" if row[\"returncode\"] == 0 else \"failed\"\n            if new_object is not None and row[\"returncode\"] == 0:\n                path = object_root / rel(new_object)\n                if not regular(path):\n                    raise RuntimeError(\"Compiler succeeded without the required regular object\")\n                objects[new_object] = digest(path)\n            row[\"postcheck\"] = postcheck(new_object if row[\"returncode\"] != 0 else None)\n            save()\n            print(json.dumps(row), flush=True)\n            if row[\"returncode\"] != 0:\n                raise RuntimeError(\"Actual stage failure: \" + label)\n            return log"
+    },
+    {
+      "name": "failure persistence",
+      "start_line": 840,
+      "end_line": 850,
+      "text": "    except Exception as exc:\n        record[\"status\"], record[\"failure\"] = \"failed\", str(exc)\n        if plan is not None:\n            try:\n                record[\"failure_postcheck\"] = check_state(object_root, plan, objects, frozen)\n                if runtime_context is not None:\n                    record[\"failure_runtime_postcheck\"] = verify_runtime_inventory(*runtime_context)\n            except Exception as extra:\n                record[\"failure_postcheck\"] = {\"status\": \"failed\", \"failure\": str(extra)}\n        save()\n        raise"
+    }
+  ],
+  "boundaries": {
+    "actual_original_receipt": "f019fef037325268945ec6376e3d4f6be2095caf",
+    "actual_original_receipt_reacquired": false,
+    "controller_log_blob_provided_but_not_read": "9c4496f2597f8a9417888bc996eae666edc4075a",
+    "collector_search": false,
+    "archive_or_binary_acquisition": false,
+    "controller_execution": false,
+    "native": null,
+    "profiler": false,
+    "proof_repair": false,
+    "activation": null
+  }
+}
