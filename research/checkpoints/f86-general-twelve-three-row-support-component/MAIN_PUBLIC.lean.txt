@@ -1,0 +1,67 @@
+theorem same_twelve_matched_three_rows
+    (A P U : Nat → Nat) (V W L i : Nat)
+    (hA : Admissible V A) (hP : Admissible W P) (hU : Admissible L U)
+    (hT : Admissible L (T U L)) (hR : Admissible L (R U L))
+    (hQ : Admissible L (Q U L))
+    (hB : Admissible (L + 1) (nextColumns (Q U L) L))
+    (hWV : W = V + 1) (hLW : L = W + 1) (hi : i < V)
+    (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hU0 : carry U L = 0) (hT0 : carry (T U L) L = 0)
+    (hR0 : carry (R U L) L = 0) (hQ1 : carry (Q U L) L = 1)
+    (hB0 : carry (nextColumns (Q U L) L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) j ≤ 9)
+    (hA0 : A 0 ≤ 9) (hPi : P i = 2) (hMatch : Matched A V i 3)
+    (hRun : StateFrame U L i 12 4 9 0 0 0 0 1 1) :
+    ((TwelveNextRows (U (i + 1)) (T U L (i + 1)) (R U L (i + 1)) (Q U L (i + 1))
+      (carry U (L - (i + 2))) (carry (T U L) (L - (i + 2))) (carry (R U L) (L - (i + 2))) ∧
+    Q U L (i + 1) ≠ 15 ∧ Q U L (i + 1) ≠ 16 ∧
+    (Q U L (i + 1) ≠ 9 → Q U L (i + 1) = 14 ∧ U (i + 1) = 8 ∧
+      P (i + 1) = 6 ∧ Matched A V (i + 1) 3 ∧
+      carry P (i + 1) = 0 ∧ carry P (W - (i + 1)) = 0)) ∧ U (i + 1) ≠ 6) ∧
+    TwelveThreeRows (U (i + 1)) (T U L (i + 1)) (R U L (i + 1)) (Q U L (i + 1))
+      (carry U (L - (i + 2))) (carry (T U L) (L - (i + 2))) (carry (R U L) (L - (i + 2))) ∧
+    (U (i + 1) = 9 → P (i + 1) = 7 ∧ carry P (i + 1) = 0 ∧
+      carry P (W - (i + 1)) = 0 ∧ Matched A V (i + 1) 4) ∧
+    (Q U L (i + 1) = 9 →
+      StateFrame U L (i + 1) 4 9 9 1 0 0 0 1 1 ∨
+      StateFrame U L (i + 1) 9 9 9 1 0 0 0 1 1) := by
+  have prior := same_twelve_matched_excludes_six_and_fifteen A P U V W L i hA hP hU hT hR hQ hB
+    hWV hLW hi hGrowA hGrowP hAP hPU hU0 hT0 hR0 hQ1 hB0 hC0 hsmall hA0 hPi hMatch hRun
+  have room := matched_terminal_room A V i 3 hi hA0 hGrowA hMatch
+  have hNext := same_twelve_state_next_rows U L i hU hT hR hQ hB (by omega)
+    hU0 hT0 hR0 hQ1 hB0 hC0 hsmall hRun
+  have noEightNine : ¬ (U (i + 1) = 8 ∧ Q U L (i + 1) = 9) := by
+    rintro ⟨u8, q9⟩
+    have cuts : carry U (L - (i + 2)) = 0 ∧ carry (T U L) (L - (i + 2)) = 0 := by
+      have rows := prior.1.1
+      rcases rows with h | h | h | h | h | h <;> omega
+    obtain ⟨p6, _pl0, _ph0, matched⟩ := same_two_base_three_eight_port A P U V W i
+      hA hP hWV room hGrowA hGrowP hAP hPU hPi hMatch u8
+    have roomNext := matched_terminal_room A V (i + 1) 3 room hA0 hGrowA matched
+    exact same_six_predecessor_excludes_two_zero_cuts P U W L (i + 1) hP hU hT
+      hLW (by omega) hGrowP hPU hU0 p6 u8 hNext.2.1 cuts.1 cuts.2
+  have three : TwelveThreeRows (U (i + 1)) (T U L (i + 1)) (R U L (i + 1)) (Q U L (i + 1))
+      (carry U (L - (i + 2))) (carry (T U L) (L - (i + 2))) (carry (R U L) (L - (i + 2))) := by
+    rcases prior.1.1 with h | h | h | h | h | h
+    · exact Or.inl h
+    · exact False.elim (prior.2 h.1)
+    · exact False.elim (noEightNine ⟨h.1, h.2.2.2.1⟩)
+    · exact Or.inr (Or.inl h)
+    · exact False.elim (prior.1.2.1 h.2.2.2.1)
+    · exact Or.inr (Or.inr h)
+  refine ⟨prior, three, ?_, ?_⟩
+  · intro u9
+    exact same_two_base_three_nine_port A P U V W i hA hP hWV room hGrowA hGrowP hAP hPU hPi hMatch u9
+  · intro q9
+    have frame := hNext.2.2.2.2 q9
+    rcases three with h4 | h8 | h9
+    · obtain ⟨u, t, r, _q, a, b, c⟩ := h4
+      exact Or.inl ⟨u, t, r, hNext.2.1, hNext.2.2.1, hNext.2.2.2.1, a, b, c, frame⟩
+    · have bad := h8.2.2.2.1
+      omega
+    · obtain ⟨u, t, r, _q, a, b, c⟩ := h9
+      exact Or.inr ⟨u, t, r, hNext.2.1, hNext.2.2.1, hNext.2.2.2.1, a, b, c, frame⟩
