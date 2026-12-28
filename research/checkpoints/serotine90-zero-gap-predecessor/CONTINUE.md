@@ -1,37 +1,36 @@
-# P196 Root179 — checkpoint426
+# P196 Root179 — checkpoint427
 
-P196 UNDECIDED; seven global first-hit obligations open. Continue authorized mathematical research, actual Lean validation, Serotine/GitHub dialogue and remote checkpoints. Source-only drafts do not count as verified results.
+P196 UNDECIDED; all seven global first-hit obligations open. Resume mathematical research immediately. Source-only work must pass exact Lean compilation, default same-object replay, full original-type audit, 和 independent review before acceptance.
 
-## Accepted Root347
+## Root348 accepted
 
-Composed47 adopted once345→346, Root9a0b4856fb6d5e05f148f2f46d69d3eee7ce42d9. Exactsource4f3ba161/audit6d9083, actual8efb9996, independent5027e131/27f579d5,330checks23groups/no defects. Full47literal/currentresidue retained; exact Zero27/Generic26 parents. Reviewerhistory3ea835 recovered from complete input after directreadfailure, then exact Gitmaterialization; no replay.
+Correlated33 adopted once347→348: Root030487bbc55431ae32440c0e284f7cd711f9c83e. Source0351b004/audit1a7d1001, actual7dea06fe, independent e591763c/48cc3391,254checks24groups/0defects. ThreePASS; total7.250704275997123active/.001342586001555901cleanup. Exactparentports33 reused; onlystandard3axioms. Reviewer-only deadbranch correction be3d60e0 preserved. Full original33/currentguard/A-B-Crows; no followingguard/actualoccurrence/globalclosure. EarlieracceptedRoot347/345 remain unchanged; closedfailures staycharged.
 
-Ports33 adopted once346→347, Root8837ce8ea1dd998d3226825404eb520de4da459c. Exactf49b7b34/2189bdf9, actual1a580fd4, independent11f439fa/47d21175,253checks19groups/no defects. Literal33 eight-port theorem, Foundation2nodes1edge3supports. Exact574157 materialization selected; supersededcba826 qualification retained.
+## Full34 evidence complete; adopt next
 
-Both compile/defaultsameobjectreplay/fullimportedauditPASS, standard3axioms only. No global or actual196 closure. Full exact hashes/types/orderedarguments/logs/objects/costs and peer histories are in STATE and the native-adoption426 directories. Earlier full165count345 remains accepted, all prior failures charged and closed.
+Peer437 b0da34c2a87d260fb3d9cae5437e6514b06929c1, report694e9431/receiptd81b39b1/input73499c4e,121observations. Actual150db269 hasthreePASS; sourcef614bfba/audit958c1436 unchanged. Explicitnextresidue input34 remains. Root348 frozen in thischeckpoint; completeRoot/365admission next, onceonly. DATA-onlydecoder838121e5 by365 produced89bb2050;437 independently hashed249959rawbytes. Sixaccepted-support bodies/wholeruntime remainattestation-based. Pako fallback is UNUSED, savedwithlicense; no furtherdecode/replay.
 
-## Immediate work
+## Source closure
 
-Root independently reviews433 A9/V0 correlated58:
-indexadf464b8f9e1118dbe9e81b204bd205fee31a125, source2c694e5b/audit61aa1ad8.13necessary D/U/R/Q/S rows, full parentguard/F9-F18 bridge retained; complete9-path packet is physical. Then assemble actual13 V9 consumer from frozen357f/7467 and SAME actualguard13, preserving original13. Do not duplicate437's rawV9 correlations.
+RawV0full58 2c694e5b/61aa1ad8, authoradf464b8, Rootpeerb55d3ce9:13necessaryD/backD/U/R/Q/Srows;27smallhelpers. Native12088.
+RawV9full58 ea47251d/1fdae899, author85a1b6cd, peer e087ae81:twoexact(D,U,R,Q,S,V)rows12/5/10/1/9/9 or13/7/14/10/9/9, completecarryports/parent16. Native12099.
+RawBfull58 22bd1711/99a8008a, author7113b5a1, peer ec34689f:12rows, bothS9profiles; D17→U14/R8/Q16/S16. Native12099.
+Allretainoriginal56plusnamedbranchandguardT; no guardT+1 or guessedF18room. Completeinputs/audits/inverses/peerhistories are physical.
 
-433 independently reviews Root V9 guarded58:
-index5df0952d63e3198b0059682475bedabb34f84d87, source357f352ca3e0b1df7f204d923ef9a94217091098/audit746751207152d8fc9043ea39089bebe761c42404. Original56+V9+explicitguardT. Reuses D12/13/F9range; derives reflectedS j/K/T000, lowS/V K/T11,V_K9,S_T<=9, exact balance and Sgroups0/1,4,5/6,9.16newhelpers max3Nat,8literal smallhelpers+6adapters, publicsolver0. Source-only.
+ActualV0correlated original13 b217299a/dc0a5f0f, authorb4c62ffd, finalpeerf9756a6c binds lateRootrawpeer; native12099. WholepreviousactualV0result retained.
+ActualV9correlated original13 07fb80d7/acf86427, author0dd26001, peerb4824673/report789a25c4/input19082aea closed72observations. WholeprioractualF9 andwholeconditionalrawV9 retained; requestnative365afterparents.
+ActualB original13 6604cabc/bd54bad9, authorac13a8df, input6597729f. WholeprioractualF9 plusconditionalrawB58;437peeractive. RawBpeerbound; exactrole-labelcorrectionhistoryretained. No extraactualcallerwidth/guard/residue.
+AllthreeuseSAMEinternallyderivedguard13 andoriginal58rawoperands. Rootcombinesexactthreeactualconsumersintooneclassification.
 
-436 B guarded58 source22bd1711/audit99a8008a complete, input3d0d0a5c4041e3c8bdee08b3055646da8466e423/inversee13dc0ac25a1beff1fefd18f82a60fca59b3c058 physically preserved in in-progress426. Final authorindex pending.12correlated rows; D17=>U14/R8/Q16/S16; S9 retains two reflected profiles. No guardT+1. Obtain final packet and independent source peer before native.
+## Current assignments
 
-437 derives V9 correlated58 under same58inputs. Preliminary tuples D/U/R/Q/S=(12,5,10,1,9) or(13,7,14,10,9); formally preserve next carry/back ports. Parent357f peer433pending. Scope12063/taskf1; no guessed F18 room.
-
-## Closed source peers and serial native queue
-
-ActualA9V0 original13 author6e44a110864eb761fa56401485d741225c31bc0d / peera5556eff7ed4475f9250b6858066bf101706be5b; source520a96e7/audit5b842fc0 unchanged. Existing SAME guard13 supplies full57/full58 conditionalV11zero ports. Native365request12066.
-
-Other closed late peers included physically: rawF9 ca502e36 (fulltop57/57/58,total172); A9V0full58 b87a7160; actualF9 original13 577461c8; F18width original13 f55980e9. Native requests12045/12051. Complete fullhashes and source/index bodies are in current426_sources.
-
-365 alone runs serial native. Correlated33 exact0351b004/audit1a7d1001 reportedthreePASS12059, independent295pending; no Rootadmission yet. Continue existing allowed34/inverse47/F947/continuation35/joint56/actual13exports/actualjoint13/raw172/full57/full58/actualF9/F18width/actualA9V0 dependency queue. NewV9 and correlated sources await peers. Entry27/ReflectedE26/full28 remain existing queue; full28 requires saved exactf7e4 zero-ray object. COPY-only intake365/370; DATA5971closed. No old original/LOG/decoder/native, failedscope, accepteddependency or R95installation replay.
+433: V9 nextH=i+4 transition,scope12112; keepguardHexplicit. RootrelaxedF9candidateH(F,A,E,D,U,R,Q,S,V)=(1,4,7,9,0,1,3,4,9) nowpasses433manuallocalequations; notLeanverified/fullrealized. It blocks an automaticnine-ray claim; ask386aboutalreadyprovedactualF14oneexclusion.
+436: distinct B/D_T17 nextHrestrictions, deriveeverycarryfromparents, separateF9/F18.
+437: actualB13sourcepeer afterfull34nativepeercomplete.
+Root: combinedactual13, exactnativeadmissions, checkpoints.
+365: serialnative;386original24joins;301mainphysicalorganization. Sourcepackets/completeproofs are in current427_sources andpublicationindex.
 
 ## Recovery
 
-Branch research/serotine90-zero-gap-predecessor-20261224; parent5b4f4f5b698e3eda40a447a7c72525d80e599414/treeca289d39e672efabf113b5aec9df89072a2cb33b. Root347. Main separately owned.
-Owned issue505comment8070813629. Serotine179/365native/386routing, children433/436/437. Rootleases Foundation177f6/corridorf2/zero-futuref1 renewed backend03:19; freshsync after12064,12066newer. Existing automation reads STATE/CONTINUE; no duplicate.
-Use explicit426 fields as current. Checkpoints are intermediate; resume research immediately.
+Branch research/serotine90-zero-gap-predecessor-20261224; parent7fa200d057a7cd5e8aab710822b33f92817e7027, treed5ae66bdb3beaffd425dffefdf3e1a80d7144aa9. Owned505comment8070813629. RefreshSerotine after12114 includinglate12115/12118. RootleasesFoundation177f6/corridorf2/zero-futuref1; renewactively.
+Full28 stillneeds exactsavedzero-rayobjectf7e4da58c893ba31d7ceb5b86b77ecccbb73b329, COPY-only365/370. DATA5971/original408/oldLOG/decoder/native/R95scopes stayclosed. ExistingautomationreadsSTATE/CONTINUE; nonewduplicate. Localexecutorunavailable. Preserveallactualsourcesandfailures; noacceptedreproof.
