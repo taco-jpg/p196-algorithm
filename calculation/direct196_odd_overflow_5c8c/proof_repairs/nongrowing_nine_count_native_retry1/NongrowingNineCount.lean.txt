@@ -1,0 +1,174 @@
+import P196.Drafts.Agent3TwoHistory.ActualWords
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+A refinement of the existing inverse-fiber bound by the number of output
+coefficients equal to nine. The original Local table, exact count updates,
+enumerator, no-overflow pair-word semantics, and all-nine Fibonacci result
+are imported unchanged. No arithmetic table or old frontier is recomputed.
+-/
+namespace Direct196Overflow.NongrowingNineCount
+
+open P196.Agent9.InverseFibers
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Number of output coefficients equal to nine. -/
+def nineCount : List Symbol → Nat
+  | [] => 0
+  | s::ss => if s.val=9 then nineCount ss+1 else nineCount ss
+
+private theorem advance_non_nine (s : Symbol) (v : Counts) (h9 : s.val≠9) :
+    ((advance s v).U≤v.U ∧ (advance s v).V≤v.V) ∨
+    ((advance s v).U=v.V ∧ (advance s v).V=v.U) := by
+  by_cases ho : s.val%2=1
+  · right
+    simp [advance_formula,h9,ho,Counts.U,Counts.V,Nat.add_comm] <;> omega
+  · left
+    by_cases hz : s.val=0
+    · simp [advance_formula,h9,ho,hz,Counts.U,Counts.V] <;> omega
+    · by_cases ht : s.val=18
+      · simp [advance_formula,h9,ho,hz,ht,Counts.U,Counts.V] <;> omega
+      · simp [advance_formula,h9,ho,hz,ht,Counts.U,Counts.V] <;> omega
+
+/-- One paired Fibonacci envelope, charged only when a nine is consumed.
+Non-nine symbols can permute or delete paths, but cannot enlarge it. -/
+theorem run_nine_count_bound
+    (ss : List Symbol) (k : Nat) (v : Counts)
+    (hu : v.U≤fib (k+1)) (hv : v.V≤fib (k+1))
+    (hs : v.U+v.V≤fib (k+2)) :
+    (run ss v).U≤fib (k+nineCount ss+1) ∧
+    (run ss v).V≤fib (k+nineCount ss+1) ∧
+    (run ss v).U+(run ss v).V≤fib (k+nineCount ss+2) := by
+  induction ss generalizing k v with
+  | nil => simpa only [run,nineCount,Nat.add_zero] using And.intro hu (And.intro hv hs)
+  | cons s ss ih =>
+      by_cases h9 : s.val=9
+      · have stepU : (advance s v).U=v.V := by
+          simp [advance_formula,h9,Counts.U,Counts.V,Nat.add_comm]
+        have stepV : (advance s v).V=v.U+v.V := by
+          simp [advance_formula,h9,Counts.U,Counts.V,Nat.add_assoc,
+            Nat.add_left_comm,Nat.add_comm]
+        have mono := fib_le_succ (k+1)
+        have recurrence := fib_succ_succ (k+1)
+        have boundU : (advance s v).U≤fib ((k+1)+1) := by
+          rw [stepU]
+          exact Nat.le_trans hv mono
+        have boundV : (advance s v).V≤fib ((k+1)+1) := by
+          rw [stepV]
+          simpa only [Nat.add_assoc] using hs
+        have boundSum :
+            (advance s v).U+(advance s v).V≤fib ((k+1)+2) := by
+          rw [stepU,stepV]
+          omega
+        have next := ih (k+1) (advance s v) boundU boundV boundSum
+        simpa only [run,nineCount,if_pos h9,Nat.add_assoc,
+          Nat.add_left_comm,Nat.add_comm] using next
+      · have bounds := advance_non_nine s v h9
+        have boundU : (advance s v).U≤fib (k+1) := by
+          rcases bounds with h | h <;> omega
+        have boundV : (advance s v).V≤fib (k+1) := by
+          rcases bounds with h | h <;> omega
+        have boundSum : (advance s v).U+(advance s v).V≤fib (k+2) := by
+          rcases bounds with h | h <;> omega
+        have next := ih k (advance s v) boundU boundV boundSum
+        simpa only [run,nineCount,if_neg h9] using next
+
+/-- Uniform exact-enumerator bound depending on the number of nines. -/
+theorem inverse_nine_count_bound (ss : List Symbol) :
+    inverseCount ss≤fib (nineCount ss+1) := by
+  have result := run_nine_count_bound ss 0 initial
+    (by decide) (by decide) (by decide)
+  simpa only [inverseCount,Nat.zero_add] using result.1
+
+/-- Count distinct canonical coefficient half-words in the unchanged
+actual no-overflow pair-word map. This does not count decimal digit splits. -/
+theorem canonical_nine_count_bound (ss : List Symbol) :
+    (canonicalPreimages ss).length≤fib (nineCount ss+1) := by
+  have filterBound := List.length_filter_le (fun xs => decide (0<xs.headD 0))
+    (preimages ss 0)
+  apply Nat.le_trans filterBound
+  rw [preimages_length]
+  exact inverse_nine_count_bound ss
+
+private theorem nineCount_append (xs ys : List Symbol) :
+    nineCount (xs++ys)=nineCount xs+nineCount ys := by
+  induction xs with
+  | nil => simp only [List.nil_append,nineCount,Nat.zero_add]
+  | cons s xs ih =>
+      by_cases h9 : s.val=9 <;>
+        simp [nineCount,h9,ih,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm]
+
+private theorem nineCount_replicate (k : Nat) :
+    nineCount (List.replicate k (9 : Symbol))=k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+      change (if (9 : Symbol).val=9
+        then nineCount (List.replicate k 9)+1
+        else nineCount (List.replicate k 9))=k+1
+      rw [if_pos (show (9 : Symbol).val=9 from rfl),ih]
+
+private theorem advance_eleven_U (v : Counts) :
+    (advance 11 v).U=v.V := by
+  simp [advance_formula,Counts.U,Counts.V,
+    show (11 : Symbol).val=11 from rfl,Nat.add_comm]
+
+/-- For every k the upper bound is attained by a positive-head target:
+eleven, k nines, eleven. The existing all-nine formula supplies sharpness. -/
+theorem canonical_nine_count_sharp (k : Nat) :
+    nineCount (11::(List.replicate k 9++[11]))=k ∧
+    (canonicalPreimages (11::(List.replicate k 9++[11]))).length=fib (k+1) := by
+  constructor
+  · simp [nineCount,nineCount_append,nineCount_replicate,
+      show (11 : Symbol).val=11 from rfl]
+  · have filterEq : canonicalPreimages (11::(List.replicate k 9++[11]))=
+        preimages (11::(List.replicate k 9++[11])) 0 := by
+      apply List.filter_eq_self.mpr
+      intro xs hx
+      exact decide_eq_true (leading_eleven_positive _ _ hx)
+    have sameRun :
+        run (11::List.replicate k 9) initial=
+          run (List.replicate (k+1) 9) initial := by
+      simp only [List.replicate_succ,run,first_eleven_eq_nine]
+    rw [filterEq,preimages_length]
+    change (run ((11::List.replicate k 9)++[11]) initial).U=fib (k+1)
+    rw [run_append]
+    change (advance 11 (run (11::List.replicate k 9) initial)).U=fib (k+1)
+    rw [advance_eleven_U,sameRun]
+    exact (nines_exact k).2
+
+/-- Zero nines force uniqueness of the actual even mirrored coefficient
+preimage, including zero-head words. Individual decimal numbers may still
+differ because their digit splits are not counted by this theorem. -/
+theorem actual_nine_free_unique
+    (ss : List Symbol) (xs ys : List Nat)
+    (hnine : nineCount ss=0)
+    (hx : ActualFiber ss xs) (hy : ActualFiber ss ys) :
+    xs=ys := by
+  have bound : (preimages ss 0).length≤1 := by
+    rw [preimages_length]
+    simpa only [hnine,Nat.zero_add,fib_one] using inverse_nine_count_bound ss
+  have hx' := (mem_preimages_iff_actual ss xs).mpr hx
+  have hy' := (mem_preimages_iff_actual ss ys).mpr hy
+  cases hlist : preimages ss 0 with
+  | nil => simp [hlist] at hx'
+  | cons a tail =>
+      cases tail with
+      | nil =>
+          have hxs : xs=a := by simpa [hlist] using hx'
+          have hys : ys=a := by simpa [hlist] using hy'
+          exact hxs.trans hys.symm
+      | cons _b rest =>
+          have bad : 2+rest.length≤1 := by
+            simpa only [hlist,List.length_cons,Nat.add_assoc,
+              Nat.add_left_comm,Nat.add_comm] using bound
+          omega
+
+#print axioms run_nine_count_bound
+#print axioms inverse_nine_count_bound
+#print axioms canonical_nine_count_bound
+#print axioms canonical_nine_count_sharp
+#print axioms actual_nine_free_unique
+end Direct196Overflow.NongrowingNineCount
