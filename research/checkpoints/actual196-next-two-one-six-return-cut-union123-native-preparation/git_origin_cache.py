@@ -63,7 +63,7 @@ class ApiOriginCache:
         binding_raw = checked_text(self.here / "ORIGIN_CACHE_BINDING.json", binding_pin)
         self.binding = parse(binding_raw)
         require(self.binding["schema"] == "p196-git-origin-cache-binding-v1"
-            and self.binding["status"] == "ACTUAL_DATA_SNAPSHOT_BOUND_RUNTIME_PENDING",
+            and self.binding["status"] == "ACTUAL_DATA_SNAPSHOT_BOUND",
             "Wrong origin-cache binding schema or status")
         require(self.binding["manifest_local_file"] == "GIT_ORIGIN_CACHE_MANIFEST.json",
             "Unexpected local origin-cache manifest")
