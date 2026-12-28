@@ -489,7 +489,7 @@ private theorem short_target_width5_check :
     (rawWords 5).all (fun s => decide (nextWord s ≠ [7,3,9,9,3,7])) = true := by
   simp only [rawWords, List.all_flatMap, List.all_map]
   rw [show List.range 18 = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17] from rfl]
-  simp only [List.all_cons, List.all_nil,
+  simp only [List.all_cons, List.all_nil, Function.comp_def, Nat.reduceAdd,
     short_target_width5_outer1_check,
     short_target_width5_outer2_check,
     short_target_width5_outer3_check,
@@ -515,7 +515,7 @@ private theorem short_target_width6_check :
     (rawWords 6).all (fun s => decide (nextWord s ≠ [7,3,9,9,3,7])) = true := by
   simp only [rawWords, List.all_flatMap, List.all_map]
   rw [show List.range 18 = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17] from rfl]
-  simp only [List.all_cons, List.all_nil,
+  simp only [List.all_cons, List.all_nil, Function.comp_def, Nat.reduceAdd,
     short_target_width6_outer1_check,
     short_target_width6_outer2_check,
     short_target_width6_outer3_check,

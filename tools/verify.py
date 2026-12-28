@@ -36,7 +36,7 @@ Source rules only (no compilation, kernel replay or endpoint audit):
 
     python3 tools/verify.py --rules-only
 """
-import atexit, collections, datetime, hashlib, json, os, re, subprocess, sys, tempfile
+import atexit, collections, datetime, hashlib, json, os, re, selectors, stat, subprocess, sys, tempfile
 from lean_source import banned_matches, imports as source_imports, meta_matches, strip
 from registry_fragments import RegistryError, decode_registry, fragment_paths, parse_fragment
 
@@ -288,6 +288,98 @@ if CHANGED:
 REPORT["mode"] = "changed" if CHANGED else "full"
 save_report()
 
+MAX_NATIVE_BUILD_STREAM_BYTES = 16 * 1024 * 1024
+
+
+def capture_native_build(argv, cwd, directory):
+    """Keep the complete fixed Lake build stdout/stderr, or fail with explicit prefixes."""
+    directory = os.path.abspath(directory)
+    if os.path.realpath(directory) != directory:
+        raise ValueError("Native stream directory traverses a symlink")
+    info = os.stat(directory, follow_symlinks=False)
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid():
+        raise ValueError("Native stream directory is not an owned regular directory")
+    names = {"stdout": "native-build.stdout", "stderr": "native-build.stderr"}
+    chunks = {name: bytearray() for name in names}
+    streams, selector, process = {}, selectors.DefaultSelector(), None
+    errors, overflow, total, returncode = [], False, 0, None
+    started = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    try:
+        for name, leaf in names.items():
+            fd = os.open(os.path.join(directory, leaf),
+                         os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+            streams[name] = os.fdopen(fd, "wb")
+        # Keep the existing outer phase's session so its descendant cleanup still applies.
+        process = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        for name in names:
+            pipe = getattr(process, name)
+            os.set_blocking(pipe.fileno(), False)
+            selector.register(pipe, selectors.EVENT_READ, name)
+        while selector.get_map():
+            for key, _events in selector.select(0.2):
+                block = os.read(key.fileobj.fileno(), 65536)
+                if not block:
+                    selector.unregister(key.fileobj)
+                    key.fileobj.close()
+                    continue
+                remaining = MAX_NATIVE_BUILD_STREAM_BYTES - total
+                kept = block[:remaining]
+                streams[key.data].write(kept)
+                chunks[key.data].extend(kept)
+                total += len(kept)
+                if len(block) > remaining:
+                    overflow = True
+                    raise ValueError("Native build stream bound exceeded; retained bytes are prefixes")
+        returncode = process.wait(timeout=5)
+    except Exception as error:
+        errors.append({"type": type(error).__name__, "message": str(error)})
+    finally:
+        for key in list(selector.get_map().values()):
+            selector.unregister(key.fileobj)
+            key.fileobj.close()
+        selector.close()
+        if process is not None:
+            try:
+                if process.poll() is None:
+                    process.kill()
+                returncode = process.wait(timeout=5)
+            except Exception as error:
+                errors.append({"type": type(error).__name__, "message": str(error)})
+        for stream in streams.values():
+            try:
+                stream.flush()
+                os.fsync(stream.fileno())
+            except Exception as error:
+                errors.append({"type": type(error).__name__, "message": str(error)})
+            finally:
+                stream.close()
+    outputs = {}
+    for name, body in chunks.items():
+        data = bytes(body)
+        outputs[name] = {"path": names[name], "bytes": len(data),
+                         "sha256": hashlib.sha256(data).hexdigest(),
+                         "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()}
+    complete = not errors and not overflow and set(streams) == set(names) and type(returncode) is int
+    receipt = {
+        "schema": "p196.native-build.complete-streams.v1",
+        "status": "COMPLETE_NATIVE_BUILD_STREAMS" if complete else "FAILED_INCOMPLETE_NATIVE_BUILD_STREAMS",
+        "argv": list(argv), "argv_exact": True, "cwd": os.path.abspath(cwd),
+        "started_at": started, "finished_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "process_started": process is not None, "returncode": returncode,
+        "maximum_combined_bytes": MAX_NATIVE_BUILD_STREAM_BYTES, "retained_bytes": total,
+        "complete": complete, "overflow": overflow, "errors": errors,
+        "streams": outputs, "native_acceptance": False,
+        "scope": "Exact Lake build process streams; the unchanged outer phase owns time and descendant cleanup."}
+    raw = (json.dumps(receipt, sort_keys=True, indent=2) + "\n").encode()
+    fd = os.open(os.path.join(directory, "native-build-capture.json"),
+                 os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    with os.fdopen(fd, "wb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    return subprocess.CompletedProcess(argv, returncode, bytes(chunks["stdout"]), bytes(chunks["stderr"])), receipt
+
+
 # 2. build
 # Lake runs one lean process per thread of LEAN_NUM_THREADS (default: every core). A single file may
 # need several GB, so by default run at most one file per 8 GB of RAM (set LEAN_NUM_THREADS to override).
@@ -305,22 +397,33 @@ REPORT["requested_audit_projects"] = sorted(audit_projects) if audit_projects is
 if REPORT_PATH:
     REPORT["compiler_version"] = subprocess.run(
         ["lake", "env", "lean", "--version"], cwd=LEAN, capture_output=True, text=True).stdout.strip()
+build_capture = None
 if targets is not None and not targets:
     r = subprocess.CompletedProcess([], 0, "", "")
+elif REPORT_PATH:
+    r, build_capture = capture_native_build(
+        ["lake", "build", *sorted(targets or [])], LEAN, os.path.dirname(REPORT_PATH))
+    sys.stdout.buffer.write(r.stdout); sys.stdout.buffer.flush()
+    sys.stderr.buffer.write(r.stderr); sys.stderr.buffer.flush()
+    r.stdout, r.stderr = r.stdout.decode("utf-8"), r.stderr.decode("utf-8")
 else:
     r = subprocess.run(["lake", "build", *sorted(targets or [])], cwd=LEAN, capture_output=True, text=True)
-sys.stdout.write(r.stdout[-4000:]); sys.stderr.write(r.stderr[-4000:])
+    sys.stdout.write(r.stdout); sys.stderr.write(r.stderr)
+if build_capture is not None and not build_capture["complete"]:
+    fail.append("lake build output capture is incomplete")
 if "declaration uses 'sorry'" in r.stdout + r.stderr:
     fail.append("build reports a declaration that uses sorry")
-if r.returncode != 0:
+if r.returncode != 0 or (build_capture is not None and not build_capture["complete"]):
     fail.append("lake build failed")
     REPORT["status"] = "failed"
     REPORT["phases"]["build"] = {"status": "failed", "returncode": r.returncode,
-                                  "diagnostic_tail": (r.stdout + r.stderr)[-8000:]}
+                                  "diagnostic_tail": (r.stdout + r.stderr)[-8000:],
+                                  "complete_streams": build_capture}
     print("\n".join(fail)); sys.exit(1)
 print("[build] OK", flush=True)
 REPORT["phases"]["build"] = {"status": "passed", "returncode": r.returncode,
-                              "selected_module_count": len(REPORT["requested_build_modules"])}
+                              "selected_module_count": len(REPORT["requested_build_modules"]),
+                              "complete_streams": build_capture}
 save_report()
 
 # 2b. kernel replay: lean4checker re-checks every declaration stored in each built module with the
