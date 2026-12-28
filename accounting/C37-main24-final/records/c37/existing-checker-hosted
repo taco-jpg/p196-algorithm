@@ -1,0 +1,30 @@
+
+return function verifyC37Existing(H,I){
+ const checks=[],ck=(check,pass)=>{checks.push({check,pass:!!pass});if(!pass)throw Object.assign(new Error(check),{checks});};
+ const C=I.component,O=I.overlay,rows=C.components[0].entries,ops=O.operations,canon=x=>JSON.stringify(x),tuple=x=>x?{mode:x.mode,bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob}:null;
+ ck("153 complete component and physical rows",rows.length===153&&ops.length===153);
+ for(const e of rows){
+  const o=ops.find(x=>x.path===e.path);ck("typed current "+e.path,!!o&&canon(tuple(e.after))===canon(tuple(o.after))&&canon(tuple(e.before))===canon(tuple(o.before)));
+  ck("explicit inverse field "+e.path,Array.isArray(e.source_to_current));
+  if(e.origin){const z=o.origin;ck("exact origin "+e.path,!!z&&e.origin.commit===z.commit&&e.origin.tree===z.tree&&e.origin.path===z.path&&canon(tuple(e.origin.identity))===canon(tuple(z)));if(e.immutable)ck("immutable literal "+e.path,e.policy==="historical"&&canon(tuple(e.origin.identity))===canon(tuple(e.after))&&e.source_to_current.length===0);}
+  else ck("authored explicit null "+e.path,o.origin===null||o.origin===undefined);
+  if(e.preserved_original_path){const r=rows.find(x=>x.path===e.preserved_original_path);ck("retained one-hop source "+e.path,!!r&&r.immutable&&canon(tuple(r.after))===canon(tuple(e.origin.identity)));}
+ }
+ for(const p of I.correspondence.pairs){
+  ck("original pair before "+p.role,H.pin(p.before.complete_utf8).git_blob===p.before.identity.git_blob);
+  ck("original pair after "+p.role,H.pin(p.after.complete_utf8).git_blob===p.after.identity.git_blob);
+  for(const [dir,start,end]of [["forward",p.before.complete_utf8,p.after.complete_utf8],["inverse",p.after.complete_utf8,p.before.complete_utf8]]){
+   let textNow=start;for(const h of p[dir]){ck("original "+p.role+" "+dir+" preimage "+h.path,textNow.slice(h.offset_utf16,h.offset_utf16+h.before.length)===h.before);textNow=textNow.slice(0,h.offset_utf16)+h.after+textNow.slice(h.offset_utf16+h.before.length);}
+   ck("original "+p.role+" "+dir+" whole",textNow===end);
+  }
+ }
+ const sameBytes=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]),join=(a,b,c)=>{const z=new Uint8Array(a.length+b.length+c.length);z.set(a);z.set(b,a.length);z.set(c,a.length+b.length);return z;};
+ for(const p of I.byteProof.complete_source_pairs){
+  const row=rows.find(e=>e.path===p.path);ck("byte proof component row "+p.path,!!row&&JSON.stringify(row.source_to_current)===JSON.stringify(p.forward_UTF8_hunks));
+  for(const [tag,x]of [["before",p.complete_before],["after",p.complete_after]]){const q=H.pin(x.complete_utf8);ck("byte proof "+tag+" full triple "+p.path,["git_blob","bytes","sha256"].every(k=>q[k]===x.identity[k]));}
+  for(const [direction,start,end,hunks]of [["forward",p.complete_before.complete_utf8,p.complete_after.complete_utf8,p.forward_UTF8_hunks],["inverse",p.complete_after.complete_utf8,p.complete_before.complete_utf8,p.inverse_UTF8_hunks]]){
+   let b=H.utf8(start);for(const [i,h]of hunks.entries()){const old=H.utf8(h.old),next=H.utf8(h.new);ck("byte proof "+direction+" hunk "+i+" "+p.path,sameBytes(b.slice(h.offset,h.offset+old.length),old));b=join(b.slice(0,h.offset),next,b.slice(h.offset+old.length));}ck("byte proof "+direction+" whole "+p.path,sameBytes(b,H.utf8(end)));
+  }
+ }
+ return{checks,count:checks.length,all_pass:checks.every(x=>x.pass)};
+};

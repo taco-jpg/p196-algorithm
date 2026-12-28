@@ -1,19 +1,27 @@
-# P196 repository reorganization recovery checkpoint
+# Repository reorganization recovery checkpoint
 
-P196 remains unresolved. The complete repository reorganization is still in progress and has not been published to main.
+P196 remains unresolved. This checkpoint preserves ongoing work; it does not assert completion or publish the subject migration to main.
 
-## Physical state
+## Current physical candidate
 
-The accepted subject-organized candidate is `f2c84c7e86cbd0728b90bcd6779c2b72dbe4bb07` / `75cf72d0f49b186b83fac853d04746a495f261fe` (Main24). The next batch has been physically constructed as `4484a6335a61317435be771e4fcc3ce866cb22dc` / `f3f1db631da397c1462cc22e37b61eaea5733d15`, with ordered parents Main24 and the fixed original `daf7e978acd3142234f6650160f1d428c6cbeaf5`. Its 302 operations, 299 exact original bodies, six existing reuses, 102 changed directories and complete inverse were verified by Root; a distinct actual-tree review is pending. The derived file count is 37,413, not a new census.
+The independently reviewed Main25 candidate is commit `4484a6335a61317435be771e4fcc3ce866cb22dc`, tree `f3f1db631da397c1462cc22e37b61eaea5733d15`. It contains 37,413 files by preserved delta accounting, pending the final census. Root adoption is `34ae464d8ff2d1dc4112b72821ea4c3f28d6ddbc`.
 
-## Current verification
+## Verification in progress
 
-Frozen FULL run `52378968694`, attempt 1, job `162014234564`, remains in the complete final verifier at the latest metadata observation. No terminal original ZIP or LOG has been acquired. The dedicated collector SOURCE has independent and Root acceptance; terminal artifact fit, fresh authority and actual collector remain unbound.
+The frozen full Lean verifier is run `52378968694`, attempt 1. Compilation, official replay, complete literal type and axiom audits, and final report acceptance remain required.
 
-Preparation controller `4c7d96a2e24403cbfd748230115eab6602ab7e35` failed on duplicate original provenance. Its original failure evidence is retained and it must not be rerun. The corrected worker preserves unique immutable originals and checked reversible derivatives. SOURCE `042b187e` plus strict workflow correction `5b7e15d9` and rendering contract `162270a9` await independent acceptance. No new worker approval, authority or controller has been issued at this checkpoint.
+The provenance-corrected accounting preparation is run `52410852814`, attempt 1, controller `771b9cbaa1b53ff042792ba38d4f4a3b6e47e0dc`. Its exact three-leaf controller passed independent review and was activated once. The prior failed preparation is closed. Actual new tests, worker output and the 251 owner rows are not yet accepted.
 
-The final capture/context40 draft has bounded mechanics review. Actual Python execution, complete final context fit, native31, docs32, final accounting and Final11 remain open.
+## Concurrent research
 
-## Recovery and ownership
+Main26 is the fixed four-commit interval from `daf7e978acd3142234f6650160f1d428c6cbeaf5` through `9637a1f58d43fab18044c863885ba2b4171df81d`: 314 net paths, including checkpoint153 and Euler/factor automata work. Complete original Merkle history and already-read metadata/scripts are retained under `main-drift/intake26/source/`. Mathematical routing and reproduction-path migration are being authored separately from active research.
 
-Read `CHECKPOINT.json` and its `latest_continuation` first. It records exact immutable artifacts, current ownership and outstanding gates. All prior artifact identities are retained. Root301 owns canonical and reference mutations under assembly25, transport27 and organization31; peers perform source and actual-tree reviews. The local executor remains offline and must not be reprobed. Automation `Automation_a15a4b0f9740819180b231eff52adb6a` must not be modified. This custody checkpoint is a recovery anchor, not final publication.
+## Accounting and controls
+
+C37 now has an independent Root source/binding review. Fixed Main25 C38 is being composed. The final capture/context40 SOURCE is sealed and awaiting its independent review. The actual selected commit-fetch domain must be measured from the executable predicate; historical context totals do not establish final fit.
+
+## Recovery
+
+`CHECKPOINT.json` is authoritative for complete pins, ownership, current execution scopes and outstanding gates. Its artifact manifest preserves every prior 7,204 artifact path and adds 110, for 7,314 exact artifact paths. The preceding checkpoint and publication receipt are retained under `checkpoint-history/2ee553ba8ab63bde7c6b3a74bb7f3727a5f483ca/`.
+
+The local executor is offline and must not be reprobed. Do not alter the protected automation recorded in CHECKPOINT.json. Root301 alone owns canonical commits and main publication. Keep original-evidence budgets and consumed execution scopes separate. A recovered controller or historical native result is not new verification credit.
