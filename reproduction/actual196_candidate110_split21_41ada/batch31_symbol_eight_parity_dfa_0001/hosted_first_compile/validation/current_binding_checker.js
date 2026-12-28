@@ -1,0 +1,103 @@
+return function checkCanonicalFinalBinding(r,s,p,H,T){
+ const rows=[],stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
+ const compact=v=>{const raw=typeof v==="string"?v:JSON.stringify(v);return raw&&raw.length>300?{summary:"Exact metadata equality",utf8_identity:H.pinText(raw)}:v;};
+ const eq=(id,a,e)=>{const pass=JSON.stringify(stable(a))===JSON.stringify(stable(e));rows.push({id,status:pass?"PASS":"FAIL",actual:compact(a),expected:compact(e)});};
+ const f=r.files,c=r.cfg,pl=r.plan,req=r.inputs.requirements,index=r.inputs.checkout_index,imports=r.inputs.accepted_imports,inv=r.inputs.inventory,si=r.inputs.source_inventory;
+ eq("current_import_counts",[si.modules.length,si.accepted_import_module_count,si.pending_import_module_count,si.target_closure_module_count],[16,16,0,17]);
+ eq("current_closure_inventory",inv.modules,si.modules);
+ eq("current_direct_imports",inv.direct_p196_imports,c.direct_imports);
+ eq("current_inventory_receipt_supplier",imports.source_inventory_sha256,f["reference/accepted_source_inventory.json"].pin.sha256);
+ eq("current_inventory_metadata_supplier",inv.source_inventory_sha256,f["reference/accepted_source_inventory.json"].pin.sha256);
+ eq("new_FULL_contract_descriptor",r.FULL_contract.actual_review,{path:"reference/accepted_packing_FULL.json",bytes:p.pin.bytes,sha256:p.pin.sha256});
+ eq("new_FULL_contract_commit",r.FULL_contract.accepted_commit,p.commit);
+ eq("new_FULL_contract_git",r.FULL_contract.review_git_blob,p.pin.git_blob);
+ eq("new_FULL_source_object_row",r.FULL_contract.accepted_row,r.additional_row);
+ for(const item of r.FULL_contract.required_selectors)eq("new_FULL_selector:"+item.path.join("."),item.path.reduce((x,k)=>x[k],p.data),item.value);
+ eq("three_FULL_contract_modules",r.contracts.accepted_extra_imports.map(x=>x.module),[si.modules[13].module,si.modules[14].module,si.modules[15].module]);
+ eq("three_FULL_bindings_plan",pl.extra_FULL_reviews,r.binding.extra_FULL_reviews);
+ eq("new_FULL_contract_schema",r.FULL_contract.required_schema,p.data.schema);
+ eq("new_FULL_contract_status",r.FULL_contract.required_status,p.data.status);
+ eq("all_import_pins",r.binding.accepted_module_pins,Object.fromEntries(si.modules.map(x=>[x.module,{source:x.source_sha256,object:x.object_sha256}])));
+ eq("requirements_strict_status",req.status,c.proposed_strict_restoration_status);
+ eq("requirements_source_API_not_pending",req.source_api_review_pending,false);
+ eq("requirements_inventory_counts",[req.accepted_dependencies,req.target_closure,req.required_paths,req.distinct_payloads,Object.keys(req.contents).length],[16,17,44,44,44]);
+ eq("requirements_destinations_unique",new Set(req.destinations.map(x=>x.path)).size,44);
+ eq("requirements_bytes",req.required_bytes,req.destinations.reduce((a,x)=>a+x.bytes,0));
+ eq("requirements_unique_bytes",req.unique_bytes,Object.values(req.contents).reduce((a,x)=>a+x.bytes,0));
+ for(const x of req.destinations){
+   const q=req.contents[x.content_key];eq("new_destination_content:"+x.path,q?{sha256:q.sha256,bytes:q.bytes}:{absent:true},{sha256:x.sha256,bytes:x.bytes});
+ }
+ eq("import_protection_rows",imports.protected_files.length,32);
+ for(const row of imports.protected_files){
+   const dest=req.destinations.find(x=>x.path===row.path);eq("import_destination_binding:"+row.path,dest?{path:dest.path,bytes:dest.bytes,sha256:dest.sha256}:null,row);
+ }
+ eq("new_target_source_not_restored",req.destinations.some(x=>x.path.endsWith("/Batch31SymbolEightParityDFA0001.lean")),false);
+ eq("new_target_object_not_restored",req.destinations.some(x=>x.path.endsWith("/Batch31SymbolEightParityDFA0001.olean")),false);
+ eq("execution_input_rows",r.inputs.execution_inputs.protected_files,req.destinations.map(({path,sha256,bytes})=>({path,sha256,bytes})));
+ eq("execution_inputs_requirements",r.inputs.execution_inputs.requirements_sha256,f["requirements.json"].pin.sha256);
+ eq("execution_inputs_import_inventory",r.inputs.execution_inputs.import_inventory_sha256,f["compile_source/harness/import_inventory.json"].pin.sha256);
+ eq("checkout_count",index.entries.length,29);
+ eq("checkout_total",index.total_payload_bytes,index.entries.reduce((a,x)=>a+x.bytes,0));
+ eq("checkout_max",index.maximum_payload_bytes,Math.max(...index.entries.map(x=>x.bytes)));
+ eq("checkout_tree",index.git_tree,T(index.entries.map(x=>({path:x.sha256,mode:"100644",git_blob:x.git_blob})),H).tree);
+ for(const x of index.entries)eq("checkout_alias:"+x.sha256,f["checkout_payloads/"+x.sha256].pin,{bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob});
+ eq("checkout_requirements_pin",index.origin_requirements,f["requirements.json"].pin);
+ eq("official_fixed_count",r.official_shape.original_fixed_files.length,44);
+ eq("official_fixed_rows",r.official_shape.original_fixed_files,r.inputs.execution_inputs.protected_files);
+ eq("official_new_and_total",[r.official_shape.newly_bound_paths.length,r.official_shape.expected_complete_count],[23,67]);
+ eq("official_paths_unique",new Set(r.official_shape.original_fixed_files.concat(r.official_shape.newly_bound_paths).map(x=>x.path)).size,67);
+ eq("compile_contract_counts",[r.compile_contract.accepted_dependencies,r.compile_contract.target_closure,r.compile_contract.protected_paths,r.compile_contract.prospective_compile_protection_entries,r.compile_contract.prospective_official_protection_entries,r.compile_contract.endpoint_count],[16,17,44,45,67,6]);
+ for(const [field,path]of Object.entries(r.plan_field_files)){
+   eq("plan_current_pin:"+field,pl[field],f[path].pin.sha256);
+   eq("request_current_pin:"+field,r.operations_required[field],f[path].pin.sha256);
+ }
+ for(const [field,path]of [["harness_sha256","compile_source/harness/compile_new_module.py"],["execution_inputs_sha256","compile_source/harness/execution_inputs.json"],["inventory_sha256","compile_source/harness/import_inventory.json"],["endpoint_plan_sha256","compile_source/harness/endpoint_plan.json"],["requirements_sha256","requirements.json"],["accepted_import_receipt_sha256","accepted_imports.json"]])eq("compile_contract_current_pin:"+field,r.compile_contract[field],f[path].pin.sha256);
+ eq("plan_status",pl.status,c.proposed_plan_status);
+ eq("plan_pending_closed",[pl.accepted_dependencies,pl.required_dependencies,pl.pending_full_dependencies,pl.direct_full_acceptance_pending],[16,16,0,false]);
+ eq("plan_source_identity",{bytes:pl.source_bytes,sha256:pl.source_sha256,git_blob:pl.source_git_blob},c.source);
+ eq("plan_source_commit",pl.compile_preparation_commit,c.source_commit);
+ eq("plan_parent_count",pl.parent_source_files.length,22);
+ eq("current_parent_commit_and_prefix",[JSON.parse(f["history/parent_source_inventory.json"].raw).commit,JSON.parse(f["history/parent_source_inventory.json"].raw).prefix],[c.source_commit,c.source_prefix]);
+ eq("compile_source_files_current",pl.compile_source_files,Object.keys(f).filter(x=>x.startsWith("compile_source/")).sort().map(path=>({path:path.slice("compile_source/".length),...f[path].pin})));
+ eq("fresh_query_current","import "+c.module+"\n"+c.endpoints.map(x=>"#print axioms "+x).join("\n")+"\n",pl.fresh_imported_audit_query);
+ eq("current_endpoints",pl.endpoints,c.endpoints);
+ eq("current_resources",[pl.first_timeout_seconds,pl.same_object_kernel_timeout_seconds,pl.fresh_imported_axiom_timeout_seconds,pl.address_space_limit_bytes,pl.lean_threads,pl.stack_kib,pl.warning_as_error],[120,120,60,8589934592,1,262144,true]);
+ eq("current_dispatch_count",r.dispatch.bindings.length,27);
+ for(const row of r.dispatch.bindings)eq("dispatch_current_pin:"+row.field,row.identity,row.path==="source_manifest.json"?null:f[row.path].pin);
+ eq("source_manifest_self_hash_exclusion",r.dispatch.bindings.find(x=>x.path==="source_manifest.json").binding,"RUNTIME_HASH_OF_CURRENT_MANIFEST_SELF_HASH_EXCLUDED");
+ const cp=r.programs["compile_source/harness/compile_new_module.py"].raw,rest=r.programs["restore_inputs.py"].raw,inst=r.programs["install_new_source.py"].raw,co=r.programs["run_first_compile.py"].raw,guard=r.programs["require_actual_dependencies.py"].raw;
+ eq("operative_import_hash_bound",cp.includes(f["accepted_imports.json"].pin.sha256),true);
+ eq("operative_execution_hash_bound",cp.includes(f["compile_source/harness/execution_inputs.json"].pin.sha256),true);
+ eq("operative_requirements_hash_occurrences",rest.split(f["requirements.json"].pin.sha256).length-1,2);
+ eq("operative_checkout_hash_bound",rest.includes(f["checkout_payload_index.json"].pin.sha256),true);
+ eq("operative_checkout_tree_bound",rest.includes(index.git_tree),true);
+ eq("operative_checkout_bytes_bound",rest.includes(String(index.total_payload_bytes)),true);
+ eq("operative_checkout_max_bound",rest.includes(String(index.maximum_payload_bytes)),true);
+ eq("operative_installer_contract_bound",inst.includes(f["compile_source/first_compile_contract.json"].pin.sha256),true);
+ eq("operative_coordinator_plan_bound",co.includes(f["plan.json"].pin.sha256),true);
+ eq("operative_restoration_status_bound",rest.includes("'"+req.status+"'"),true);
+ eq("operative_dependency_status_bound",guard.includes("'"+r.binding.status+"'"),true);
+ eq("operative_compile_contract_status_bound",inst.includes("'"+r.compile_contract.status+"'"),true);
+ eq("operative_plan_status_bound",co.includes("'"+pl.status+"'"),true);
+ eq("current_guard_three_FULL_rows",guard.includes("len(extra_contracts) == 3"),true);
+ for(const [path,v]of Object.entries(r.programs))eq("no_unresolved_program_token:"+path,/__PENDING_[A-Z0-9_]+__/.test(v.raw),false);
+ const literalSelectors=[...new Set([...co.matchAll(/\breview\[['"]([^'"]+)['"]\]/g)].map(x=>x[1]))];
+ for(const name of literalSelectors)eq("coordinator_review_field_contract:"+name,name==="reviewed_commit"?"EXTERNAL_CURRENT_COMMIT_BINDING":Object.hasOwn(r.operations_required,name),name==="reviewed_commit"?"EXTERNAL_CURRENT_COMMIT_BINDING":true);
+ for(const x of r.dispatch.bindings)eq("dynamic_review_field_contract:"+x.field,x.field==="source_manifest_sha256"?"OUTER_MANIFEST_BINDING":Object.hasOwn(r.operations_required,x.field),x.field==="source_manifest_sha256"?"OUTER_MANIFEST_BINDING":true);
+ for(const [path,v]of Object.entries(r.protocol)){
+   eq("protocol_dependency_count:"+path,[v.current_genuine_FULL_dependencies.accepted_now,v.current_genuine_FULL_dependencies.pending_FULL_dependencies,v.current_genuine_FULL_dependencies.target_closure],[16,0,17]);
+   eq("protocol_current_Packing_FULL:"+path,v.current_genuine_FULL_dependencies.Packing_FULL,c.Packing_FULL);
+   eq("protocol_endpoint_order:"+path,v.endpoints,c.endpoints);
+ }
+ eq("decoder_scope_imports",[r.protocol["owned_decoder/binding_contract.json"].scope.accepted_dependencies,r.protocol["owned_decoder/binding_contract.json"].scope.prospective_target_closure],[16,17]);
+ eq("decoder_function_current",r.decoder_required.decoder_function,r.protocol["owned_decoder/binding_contract.json"].function_name);
+ eq("protocol_roles",r.projection.roles.length,37);
+ eq("intake_descriptive_endpoint_count",r.protocol["original_intake_contract.json"].sequence[5].includes("six-endpoint"),true);
+ eq("current_api_history_preserved",JSON.parse(f["metadata/current_source_API_binding.json"].raw).historical_readiness,JSON.parse(s.files["data/source_API_binding.json"].raw).historical_readiness);
+ eq("current_api_new_readiness",JSON.parse(f["metadata/current_source_API_binding.json"].raw).current_readiness,{accepted:16,pending:0,prospective:16,closure:17});
+ eq("new_target_object_unclaimed",[pl.actual_object,r.compile_contract.actual_object,r.boundary.actual_object],[null,null,null]);
+ eq("source_unchanged",f["compile_source/Batch31SymbolEightParityDFA0001.lean.txt"].pin,c.source);
+ eq("source_API_checks_replayed",JSON.parse(f["history/inert_preparation_adoption.json"].raw).prior_static_checks_replayed,0);
+ eq("current_all_subject_calls",r.scope.all_subject_calls,0);
+ return {schema:"p196.canonical_DFA12184.current_binding_checks.v1",scope:"New prospective dependency and affected control bindings only; 167 accepted inert preparation checks remain retained and unreplayed.",checks:rows,passed:rows.filter(x=>x.status==="PASS").length,failed:rows.filter(x=>x.status==="FAIL").length,coordinator_literal_review_fields:literalSelectors,external_reviewed_commit_rule:"Publish the completed operations commit as top-level reviewed_commit in both independent review and companion typed consumer.",current_subject_calls:0};
+};
