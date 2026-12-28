@@ -1,0 +1,66 @@
+        def stage(target, stage_name, command, new_object=None):
+            label = target["module"].split(".")[-1] + "." + stage_name
+            log = output / (label + ".log")
+            row = {"module": target["module"], "stage": stage_name, "command": command,
+                   "cwd": str(source_root), "log": log.name, "status": "running"}
+            record["stages"].append(row)
+            record["native_launch_attempts"] = record.get("native_launch_attempts", 0) + 1
+            save()
+            started = time.monotonic()
+            try:
+                with log.open("wb") as stream:
+                    proc = subprocess.Popen(command, cwd=source_root, env=env, stdout=stream,
+                                            stderr=subprocess.STDOUT, preexec_fn=limits)
+                    record["native_processes_started"] += 1
+                    save()
+                    try:
+                        row["returncode"] = proc.wait(timeout=WALL_SECONDS)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(proc.pid, signal.SIGKILL)
+                        proc.wait()
+                        row["returncode"] = 124
+                        row["timeout"] = True
+            except OSError as exc:
+                row["status"], row["returncode"] = "launch_failed", None
+                row["launch_error"] = str(exc)
+                row["seconds"] = time.monotonic() - started
+                row["log_sha256"] = digest(log)
+                save()
+                postcheck()
+                raise
+            row["seconds"] = time.monotonic() - started
+            row["log_sha256"] = digest(log)
+            row["status"] = "passed" if row["returncode"] == 0 else "failed"
+            if new_object is not None and row["returncode"] == 0:
+                path = object_root / rel(new_object)
+                if not regular(path):
+                    raise RuntimeError("Compiler succeeded without the required regular object")
+                objects[new_object] = digest(path)
+            row["postcheck"] = postcheck(new_object if row["returncode"] != 0 else None)
+            save()
+            print(json.dumps(row), flush=True)
+            if row["returncode"] != 0:
+                raise RuntimeError("Actual stage failure: " + label)
+            return log
+
+        flags = ["-j1", "-s65536", "-DElab.async=false", "-DwarningAsError=true", "-DautoImplicit=false"]
+        for target in targets:
+            name = target["module"]
+            relative_object = helper.module_path(name, ".olean").as_posix()
+            obj = object_root / relative(relative_object)
+            obj.parent.mkdir(parents=True, exist_ok=True)
+            need(not obj.exists() and not obj.is_symlink(), "Refusing an existing new target object")
+            stage(target, "compile", [str(compiler), *flags, "-o", str(obj),
+                                     helper.module_path(name, ".lean").as_posix()], relative_object)
+            same_hash = objects[relative_object]
+            stage(target, "official_replay", [str(checker), name])
+            need(digest(obj) == same_hash, "Same-object replay identity changed")
+            log = stage(target, "imported_audit", [str(compiler), *flags, "Audits/" + name.split(".")[-1] + ".lean"])
+            axioms = helper.parse_axioms(log.read_text(), target)
+            need(len(axioms) == 1, "Exact one-endpoint target audit differs")
+            need(digest(obj) == same_hash, "Same-object imported audit identity changed")
+            record["targets"].append({"module": name, "status": "passed", "source_sha256": target["source_sha256"],
+                                      "audit_sha256": target["audit_sha256"], "object_sha256": same_hash,
+                                      "trace_sha256": None, "canonical_replay_key": None,
+                                      "endpoint_axioms": axioms})
+            postcheck()
