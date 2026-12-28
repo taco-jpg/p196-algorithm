@@ -1,0 +1,90 @@
+--- gate_native.b9fc.py
++++ gate_native_depth4_partition_v1.py
+@@ -1,9 +1,9 @@
+ #!/usr/bin/env python3
+-"""Native proof-only continuation with explicit local context; hosted6501 remains unchanged."""
++"""Fixed Depth4 literal partition profile; original native/hosted controllers stay unchanged."""
+ from pathlib import Path
+ import argparse, hashlib, importlib.util, json, os, re, shutil, signal, subprocess, sys, traceback
+ sys.dont_write_bytecode = True
+-NATIVE_SCHEMA = "e8-native-prefix-certificate-gate-v1"
++NATIVE_SCHEMA = 'e8-native-depth4-partitioned-literal-gate-v1'
+ COMPILER_SHA = "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
+ CHECKER_SHA = "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+ CHECKER_COMMIT = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
+@@ -48,6 +48,56 @@
+ 
+ def interrupted(signum, frame):
+     raise InterruptedError("Proof runner interrupted by signal " + str(signum))
++
++# This fixed profile records a new source representation, not new producer output.
++DEPTH4_PARTITION_PROFILE = {'schema': 'e8-fixed-depth4-partitioned-literal-profile-v1', 'original_source_sha256': 'f29801e379f6037f3637261ce46ace0055018fdd730252d5dbf0e2e954912c1a', 'literal_module_count': 23, 'mathematical_endpoint_count': 0, 'files': {'candidate_modules.json': {'path': 'research/ci/e8_prefix_certificate_recovery/depth4_literal_partition_v1/candidate_modules.json', 'sha256': '642051117a35152b37b6eb1cb36602ebc1fa4302c5093b42f6537031c1426885', 'bytes': 45004}, 'transformation_receipt.json': {'path': 'research/ci/e8_prefix_certificate_recovery/depth4_literal_partition_v1/transformation_receipt.json', 'sha256': 'c6bd1ddd664d19f5682d7fe939b169d1cfef324549005a988b6c30a58777c82c', 'bytes': 6495}, 'subtree_bindings.json': {'path': 'research/ci/e8_prefix_certificate_recovery/depth4_literal_partition_v1/subtree_bindings.json', 'sha256': '42c039ba8bcfdd5d50a20f454a1bb3f4b9e3c3debe28ebe2a02f52134b4fe7f6', 'bytes': 34533}, 'PARTITION_SPECIFICATION.json': {'path': 'research/ci/e8_prefix_certificate_recovery/depth4_literal_partition_v1/PARTITION_SPECIFICATION.json', 'sha256': '111c1e3a81531affa6e9f0ce6148ccc9fff8bd0520b2b4aecc83b714105db40f', 'bytes': 12103}, 'split_depth4_literal.py': {'path': 'research/ci/e8_prefix_certificate_recovery/depth4_literal_partition_v1/split_depth4_literal.py', 'sha256': '01aecd4b642db8a4cbd26650f8efb4aaf6468f59f57f0da49a193cad01e5c952', 'bytes': 46483}, 'transformer_source_review.json': {'path': 'research/ci/e8_prefix_certificate_recovery/depth4_literal_partition_v1/transformer_source_review.json', 'sha256': '2cf843c178aebe122ab4ba7dd3d731ebbff107fa027eb80a9d75bd806befc3a6', 'bytes': 7175}, 'actual_output_review.json': {'path': 'research/ci/e8_prefix_certificate_recovery/depth4_literal_partition_v1/actual_output_review.json', 'sha256': 'd2e10787d363d12678f8534ed3319e52f8b081640b4b9877bfebd2983eb59831', 'bytes': 3527}, 'ACTUAL_SOURCE_HANDOFF.json': {'path': 'research/ci/e8_prefix_certificate_recovery/depth4_literal_partition_v1/ACTUAL_SOURCE_HANDOFF.json', 'sha256': 'fd703f2ba51fa5c1805a7f5ac1343956c7e19bd6907134ed1191bf3db75f6f53', 'bytes': 19798}}}
++DEPTH4_CHUNK_PREFIX = "P196.NeutralNineCap.RankDataRecovered.Depth4LiteralChunks."
++
++def partition_profile(plan, root):
++    assert plan["literal_partition_profile"] == DEPTH4_PARTITION_PROFILE
++    evidence = plan["evidence"]
++    listed = {item["path"]: item for item in evidence}
++    assert len(listed) == len(evidence), "Duplicate evidence path"
++    for expected in DEPTH4_PARTITION_PROFILE["files"].values():
++        assert listed[expected["path"]] == expected
++        path = Path(root) / expected["path"]
++        assert path.is_file() and not path.is_symlink()
++        assert path.stat().st_size == expected["bytes"] and sha(path) == expected["sha256"]
++    descriptor = DEPTH4_PARTITION_PROFILE["files"]["candidate_modules.json"]
++    profile = json.loads((Path(root) / descriptor["path"]).read_bytes())
++    assert profile["schema"] == "e8-depth4-partitioned-literal-candidates-v1"
++    assert profile["status"] == "NOT_A_PROOF_PLAN_NOT_ALLOWLISTED_KERNEL_NOT_RUN"
++    order = profile["literal_module_order"]
++    assert len(order) == len(set(order)) == len(profile["modules"]) == 23
++    assert set(order) == set(profile["modules"])
++    assert profile["literal_module_count"] == 23 and profile["mathematical_endpoint_count"] == 0
++    scheduled = [name for name in plan["target_order"] if name in profile["modules"]]
++    assert scheduled == [name for name in order if name in set(scheduled)]
++    return profile
++
++def partition_literal(item, source, profile):
++    name = item["module"]
++    if name.startswith(DEPTH4_CHUNK_PREFIX):
++        assert name in profile["modules"], "Unknown partition chunk"
++    if name not in profile["modules"]:
++        return False
++    expected = profile["modules"][name]
++    assert item["path"] == "lean/" + name.replace(".", "/") + ".lean"
++    assert "literal_evidence" not in item, "Partitioned bytes are not original producer bytes"
++    for key in ("sha256", "bytes", "imports", "classification", "definition_only", "endpoints",
++                "new_mathematical_credit", "role", "original_literal_evidence", "literal_partition_evidence"):
++        assert item[key] == expected[key], (name, key)
++    assert item["classification"] == LITERAL
++    assert item["definition_only"] is True and item["new_mathematical_credit"] is False
++    assert item["endpoints"] == []
++    assert type(item["bytes"]) is int and Path(source).stat().st_size == item["bytes"]
++    assert sha(source) == item["sha256"]
++    text = Path(source).read_text()
++    assert re.findall(r"^\s*import\s+([A-Za-z0-9_.]+)\s*$", text, re.M) == item["imports"]
++    assert not re.search(r"\b(sorry|admit|axiom|native_decide|implemented_by)\b", text)
++    assert not re.search(r"^\s*#print\s+axioms\b", text, re.M)
++    return True
++
+ 
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+@@ -219,6 +269,7 @@
+             "new_endpoints": sum(len(plan["modules"][name]["endpoints"]) for name in new_order),
+         }
+         assert counts == plan["target_counts"]
++        partition = partition_profile(plan, repo)
+         ready, bindings = set(modules), {}
+         for name in order:
+             item = plan["modules"][name]
+@@ -229,7 +280,9 @@
+             assert all(dep in ready for dep in item["imports"] if dep.startswith("P196."))
+             assert not re.search(r"\b(sorry|admit|axiom|native_decide|implemented_by)\b", source.read_text())
+             assert len(item["endpoints"]) == len(set(item["endpoints"]))
+-            if item["classification"] == LITERAL:
++            if partition_literal(item, source, partition):
++                pass
++            elif item["classification"] == LITERAL:
+                 assert item["sha256"] == LITERAL_SOURCES[name]
+                 assert item["endpoints"] == [] and item["new_mathematical_credit"] is False
+                 assert item["definition_only"] is True

@@ -1,0 +1,100 @@
+(function verifyComplementMathematicsWithoutCensus(documents,pinText){
+ const D=Object.fromEntries(documents.map(x=>[x.role,x])),J=r=>JSON.parse(D[r].text),A=J("api"),S=D.source.text,F=J("finite_input"),O=J("finite_output"),checks=[];
+ const test=(id,ok)=>{checks.push({id,pass:!!ok});if(!ok)throw Error(id);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),own=n=>A.own_declarations.find(x=>x.name===n)?.text,sup=n=>A.supplier_declarations.find(x=>x.name===n)?.text;
+ const sourceFiles=Object.fromEntries(F.source_files.map(x=>[x.role,x]));
+ for(const f of F.source_files){test("finite-frozen-source/"+f.role,eq(pinText(f.text),f.pin));test("finite-source-is-full-provider/"+f.role,documents.some(d=>d.pin.git_blob===f.pin.git_blob&&d.text===f.text));}
+ const fs=sourceFiles.physical_frames.text,start=fs.indexOf("def frames : List Frame := ["),end=fs.indexOf("\n]",start);
+ test("complete-literal-physical-frame-block",start>=0&&end>start);
+ const frames=fs.slice(start,end).split("\n").filter(x=>x.trim().startsWith("{ lowIn")).map(line=>Object.fromEntries([...line.matchAll(/(\w+)\s*:=\s*(\[[^\]]*\]|\d+|true|false)/g)].map(m=>[m[1],JSON.parse(m[2])])));
+ test("all-76-frame-records",frames.length===76&&frames.every(f=>typeof f.highIn==="number"&&Array.isArray(f.targetLeft)));
+ const bs=sourceFiles.bulk_words.text,even=JSON.parse(bs.match(/def eightEven[^:]*:\s*List Nat\s*:=\s*(\[[^\]]*\])/)[1]),odd=JSON.parse(bs.match(/def eightOdd[^:]*:\s*List Nat\s*:=\s*(\[[^\]]*\])/)[1]);
+ const rs=sourceFiles.rotation.text,lm=rs.match(/def lowIn[\s\S]*?then\s*(\[[^\]]*\])\s*else\s*(\[[^\]]*\])/),le=JSON.parse(lm[1]),lo=JSON.parse(lm[2]);
+ test("exact-bulk-words",eq(even,[0,16,5,8,3,11,14,9])&&eq(odd,[10,7,12,13,11,5,7,4]));
+ test("period-and-shift-definitions",sup("phase")==="def phase (t : Nat) : Nat := t%304"&&sup("shift")==="def shift (t : Nat) : Nat := (10*phase t/76)%8");
+ const at=u=>{const p=u%304,r=Math.floor(10*p/76)%8,a=p%2===0?even:odd,word=a.slice(r).concat(a.slice(0,r));let c=(p%2===0?le:lo)[r];const L=[c];for(const v of word){c=Math.floor((v+c)/10);L.push(c);}return{word,low:L,crop:frames[u%76].targetLeft.length,highIn:frames[u%76].highIn};};
+ const right=sup("rightFrame");
+ test("right-frame-preserves-actual-high-in",right.includes("{ f with")&&!/^\s+highIn\s*:=/m.test(right)&&right.includes("lowIn := cL"));
+ test("actual-high-terminal-definition",sup("highAt")==="def highAt (Q : List Nat) (hi j : Nat) : Nat :=\n  exitCarry (Q.drop j).reverse hi");
+ test("actual-empty-exit-is-inlet",sup("exitCarry").includes("| [], c => c"));
+ test("actual-full-row-length-supplier",sup("full_length").includes("(fullRow k R u).length=8+(R 0).length")&&sup("full_length").includes("ReturningRightCaps (304*k)"));
+ test("phase7-terminal-high-zero",at(7).highIn===0&&at(7).low[8]===0&&at(7).crop===1);
+ test("terminal-proof-list-induction",own("high_terminal")==="private theorem high_terminal (Q : List Nat) (hi : Nat) :\n    highAt Q hi Q.length=hi := by\n  induction Q with\n  | nil => rfl\n  | cons a Q ih =>\n    change highAt Q hi Q.length=hi\n    exact ih");
+ test("exact-accepted-phase7-cell-signature",sup("phase_seven_cell").includes("(j : Nat) (hj0 : 9≤j) (hj1 : j<8+(R 0).length)")&&sup("phase_seven_cell").includes("cell (fullRow k R 8) (j-1)=")&&sup("phase_seven_cell").includes("(rightFrameAt 7).highIn (j+1))%10"));
+ test("exact-accepted-head-equations-width2",sup("actual_head_equations").includes("(hw : 2≤(R 0).length)")&&sup("actual_head_equations").includes("1≤cell (fullRow k R 7) 9")&&sup("actual_head_equations").includes("(rightFrameAt 7).highIn 10≤9"));
+ test("exact-accepted-seam-clamp",sup("returning_phase_six_zero_first_cap").includes("(hw : 0<(R 0).length)")&&sup("returning_phase_six_zero_first_cap").includes("cell (fullRow k R 7) 8=10")&&sup("returning_phase_six_zero_first_cap").includes("(rightFrameAt 7).highIn 9=0"));
+ for(let u=8;u<=14;u++){const q=at(u);test("actual-pre-crop-domain/"+u,q.crop===0&&q.low[8]===u%2);test("actual-pre-crop-bulk/"+u,q.word[7]===(u%2===0?0:10));}
+ test("actual-crop15-boundary",at(15).crop===1&&at(15).low[8]===1&&at(16).word[7]===16);
+ for(let u=16;u<=21;u++){const q=at(u);test("actual-post-crop-domain/"+u,q.crop===0&&q.low[8]===1-u%2);test("actual-post-crop-bulk/"+u,q.word[7]===(u%2===0?16:7));}
+ test("actual-crop22-boundary",at(22).crop===1&&at(22).low[8]===1&&at(22).word[7]===16&&at(23).word[7]===12);
+ for(const name of ["actual_low_recurrence","actual_high_recurrence","actual_quad_step","actual_triple_step","actual_fifteen_step","actual_early_guard","actual_fifteen_guard","actual_late_guard","actual_twenty_two_guard"]){
+  const d=own(name);test("same-return-real-row-transport/"+name,d.includes("(h : EightBulkMass.ReturningRightCaps (304*k) R)")&&d.includes("(hw : 4≤(R 0).length)"));
+ }
+ const projection=own("actual_complement_projection");
+ for(const p of [
+  "let A := coefficient k R","let L := lowScan k R","let H := highScan k R",
+  "change A 7 11=9 at hnine","change L 7 11=0 at hlow","change H 7 12=1 at hhigh",
+  "H 7 11=(A 7 11+H 7 12)/10","rw [hnine,hhigh] at step",
+  "H 7 10=(A 7 10+H 7 11)/10","rw [h711] at step",
+  "existingNineComplementHeadEquations k R hk h (by omega)","rw [h710] at yhead head",
+  "returning_phase_six_zero_first_cap k R hk h (by omega)","have low78 : L 7 8=0 := rfl",
+  "L 7 9=(A 7 8+L 7 8)/10","rw [clamp.2.1,low78] at step",
+  "L 7 10=(A 7 9+L 7 9)/10","rw [l79] at step",
+  "L 7 11=(A 7 10+L 7 10)/10","rw [hlow,l710] at step",
+  "existingNineComplementSevenStep k R hk h 10","existingNineComplementSevenStep k R hk h 11",
+  "rw [l710,h711] at update10","rw [hnine,hlow,hhigh] at update11",
+  "Prod.ext head (Prod.ext update10 (Prod.ext update11 rfl))"
+ ])test("actual-projection-attachment/"+p,projection.includes(p));
+ test("supplied-nine-and-ports-exact-arithmetic",Math.floor((9+1)/10)===1&&9%10+(9+1)%10===9&&Math.floor((10+0)/10)===1);
+ test("no-projected-fourth-cell-assumption",projection.includes("(coefficient k R 8 11)")&&!projection.slice(0,projection.indexOf(":= by")).includes("10≤coefficient k R 8 11"));
+ test("coefficient-bound-is-actual-bounded-source",own("actual_coefficient_bound").includes("(existingSeamHeadEdge k R hk h u).1 j"));
+ test("seed-exact-correlated-inlets",own("complementSeed")==="private def complementSeed (y m z : Nat) : Row :=\n  ((y+1)%10+(y+(m+1)/10)%10,\n   (m+(y+1)/10)%10+(m+1)%10,9,z)");
+ for(let y=1;y<=9;y++){
+  const expected="private theorem profile_"+y+" :\n    ∀ m : Fin 10, ∀ z : Fin 19,\n      "+y+"+(m.val+1)/10≤9 →\n      m.val+("+y+"+1)/10≤9 →\n      earlySurvives 7 8 (complementSeed "+y+" m.val z.val)=true →\n      "+y+"=1 ∧ m.val=6 ∧ 10≤z.val := by decide";
+  test("ordinary-decide-full-profile-statement/"+y,own("profile_"+y)===expected);
+ }
+ const cp=own("complement_profile");
+ test("covers-y9-without-dropping-carry",cp.includes("(hy0 : 1≤y) (hy1 : y≤9)")&&cp.includes("y=8 ∨ y=9")&&cp.includes("(hhead : y+(m+1)/10≤9) (hlow : m+(y+1)/10≤9)"));
+ for(let y=1;y<=9;y++)test("all-profile-certificates-attached/"+y,cp.includes("exact profile_"+y+" ⟨m,by omega⟩ ⟨z,by omega⟩ hhead hlow hlive"));
+ const late=own("actual_late_survives"),early=own("actual_early_survives");
+ test("late-fuel-exact-16-through22",late.includes("(hu : 16≤u) (hend : u+fuel=22)")&&late.includes("actual_twenty_two_guard k R hk h hw")&&late.includes("highScan k R 22 11")&&late.includes("actual_triple_step k R hk h hw u hu hu21"));
+ test("early-fuel-exact-8-through15",early.includes("(hu : 8≤u) (hend : u+fuel=15)")&&early.includes("actual_late_survives k R hk h hw 6 16")&&early.includes("actual_fifteen_step k R hk h hw"));
+ for(const [name,d]of [["early",early],["late",late]]){
+  test("correlated-same-bit-guard-and-continuation/"+name,d.includes("rw [hz] at guard rest")&&d.includes("rw [ho] at guard rest")&&d.includes("ih (u+1) (by omega) (by omega)"));
+  test("induction-carries-same-actual-row/"+name,d.includes("have bit := actual_high_bit k R hk h")&&d.includes("rw [edge] at rest"));
+ }
+ const pub=own("returning_phase_seven_nine_zero_low_one_high_profile");
+ test("public-profile-uses-actual-survival",pub.includes("actual_early_survives k R hk h hw 7 8")&&pub.includes("rw [seed] at live")&&pub.includes("yhead lowSmall live"));
+ test("public-profile-actual-fourth-bound",pub.includes("(actual_coefficient_bound k R hk h 8 11)")&&pub.includes("coefficient k R 8 11"));
+ test("profile-numerical-prefix",((1+1)%10+(1+Math.floor((6+1)/10))%10)===3&&((6+Math.floor((1+1)/10))%10+(6+1)%10)===13);
+ const next=own("returning_phase_seven_nine_complement_next_column");
+ test("width4-contradiction-before-column12-interior",next.indexOf("have notFour")>=0&&next.indexOf("have width5")>next.indexOf("have notFour")&&next.indexOf("have width5")<next.indexOf("have highstep")&&next.indexOf("have width5")<next.indexOf("SevenStep k R hk h 12"));
+ test("width4-full-length-is12",8+4===12&&next.includes("rw [four] at len")&&next.includes("rw [len] at terminal"));
+ test("width4-high12-is-physical-terminal-zero",next.includes("change highAt (fullRow k R 7) (rightFrameAt 7).highIn 12=0 at terminal")&&next.includes("rw [hhigh] at terminal")&&next.includes("cases terminal"));
+ test("width5-gives-interior12-not-terminal",12<8+5&&next.includes("existingSeamHeadHighSucc (fullRow k R 7)")&&next.includes("(rightFrameAt 7).highIn 12")&&next.includes("rw [existingSeamHeadLength k R hk h]"));
+ test("actual-low12-from-supplied-low11",next.includes("actual_low_recurrence k R hk h hw 7 11")&&next.includes("rw [hnine,hlow] at step")&&Math.floor((9+0)/10)===0);
+ test("next-output-is-source12-to-target11",next.includes("existingNineComplementSevenStep k R hk h 12")&&next.includes("change cell (fullRow k R 8) 11=")&&next.includes("(rightFrameAt 7).highIn 13"));
+ test("next-source-and-carry-bounds-actual",next.includes("actual_coefficient_bound k R hk h 7 12")&&next.includes("actual_high_bit k R hk h 7 13"));
+ test("certificate-uses-high12-and-same-output",next.includes("rw [hhigh] at highstep")&&next.includes("highstep.symm (by rw [←edge]; exact zlarge)")&&next.includes("rw [←edge] at zsmall formula"));
+ test("next-column-full-certificate-statement",own("next_column_certificate")==="private theorem next_column_certificate :\n    ∀ x : Fin 19, ∀ t : Fin 2,\n      (x.val+t.val)/10=1 →\n      10≤x.val%10+(x.val+t.val)%10 →\n      15≤x.val ∧ x.val%10+(x.val+t.val)%10≤17 ∧\n      x.val%10+(x.val+t.val)%10=2*(x.val-10)+t.val := by decide");
+ test("saved-author-finite-identity",eq(pinText(D.finite_output.text),A.finite_evidence.output)&&O.status==="PASS_COMPUTATIONAL_ONLY_UNCOMPILED"&&O.check_count===4041&&O.failed===0&&O.checks.length===4041&&O.checks.every(x=>x.pass));
+ const cases=O.profile_cases,keys=new Set(cases.map(x=>x.y+","+x.m+","+x.z));
+ test("saved-input-table-complete-unique-metadata",cases.length===1710&&keys.size===1710&&cases.every(x=>Number.isInteger(x.y)&&x.y>=1&&x.y<=9&&Number.isInteger(x.m)&&x.m>=0&&x.m<=9&&Number.isInteger(x.z)&&x.z>=0&&x.z<=18));
+ test("saved-correlated-seed-and-eligibility-metadata",cases.every(x=>{const e=Math.floor((x.y+1)/10),h=Math.floor((x.m+1)/10);return x.e===e&&x.h===h&&eq(x.seed,[(x.y+1)%10+(x.y+h)%10,(x.m+e)%10+(x.m+1)%10,9,x.z])&&x.eligible===(x.y+h<=9&&x.m+e<=9);}));
+ const eligible=cases.filter(x=>x.eligible),survivors=eligible.filter(x=>x.full.survives);
+ test("saved-eligible-count",eligible.length===1691&&O.eligible_profile_count===1691);
+ test("saved-two-model-status-agreement",eligible.every(x=>typeof x.full.survives==="boolean"&&x.full.survives===x.compact));
+ test("saved-survivor-summary-exact",survivors.length===9&&eq(survivors.map(({y,m,z,seed})=>({y,m,z,seed})),O.survivors)&&survivors.every(x=>x.y===1&&x.m===6&&x.z>=10&&x.z<=18));
+ test("saved-y9-corner-rejection-retained",eligible.filter(x=>x.y===9).length===171&&eligible.filter(x=>x.y===9).every(x=>!x.full.survives));
+ const rejected={};for(const x of eligible)if(!x.full.survives)rejected[x.full.rejection_edge]=(rejected[x.full.rejection_edge]||0)+1;
+ test("saved-rejection-summary-consistency",eq(rejected,O.rejection_edges)&&Object.values(rejected).reduce((a,b)=>a+b,0)===1682);
+ test("saved-next-column-table-complete",O.next_column.length===38&&new Set(O.next_column.map(x=>x.x+","+x.t)).size===38);
+ for(const r of O.next_column){
+  const z=r.x%10+(r.x+r.t)%10,eligible=Math.floor((r.x+r.t)/10)===1&&z>=10;
+  test("saved-small-certificate-arithmetic/"+r.x+"/"+r.t,r.x>=0&&r.x<=18&&[0,1].includes(r.t)&&r.z===z&&r.eligible===eligible&&r.holds===true&&(!eligible||(r.x>=15&&z<=17&&z===2*(r.x-10)+r.t)));
+ }
+ test("next-column-eight-permitted-pairs",O.next_column.filter(x=>x.eligible).length===8&&eq(O.next_column.filter(x=>x.eligible).map(x=>x.z),[10,11,12,13,14,15,16,17]));
+ test("other-low1-terminal-output11-qualified",frames[7].lowHead1[0]+frames[7].highRight1[0]===11&&O.terminal_width4.next_output===11&&O.terminal_width4.low1_width_exclusion===false&&O.terminal_width4.complementary_high1_width_exclusion===true);
+ test("longer-backward-context-not-used-by-source",!S.includes("projected_long")&&!S.includes("early_refinement")&&A.result_limits.complementary_branch_eliminated===false&&A.result_limits.whole_cap_occurrence_claim===false);
+ test("census-verifier-not-used",!S.includes("verifyComplementMathematics")&&A.compile_executed===false);
+ return{schema:"p196.e8-nine-complement.independent-source-mathematics-checks.v1",status:"PASS_ACTUAL_SOURCE_CARRY_WIDTH_REVIEW_UNCOMPILED",check_count:checks.length,failed:0,checks,source:A.source,verification_boundary:{old_1710_1691_census_executed:false,paused_census_verifier_executed:false,author_finite_evaluator_executed:false,author_finite_output:"REUSED_SAVED_4041_CHECK_EVIDENCE_WITH_METADATA_CONSISTENCY_AUDIT",saved_small_next_column_rows_checked:38,reused_complete_transport_bodies:47,actual_Lean_compilation:false,accepted_proof_replay:false},mathematical_result:"Under SAME positive304*k return, width>=4 and actual A7(11)=9,L7(11)=0,H7(12)=1: A7(9,10)=(1,6); A8(8..11)=(3,13,9,z); width>=5; A7(12) in15..18; z in10..17 with z=2*(A7(12)-10)+H7(13).",branch_eliminated:false};
+})

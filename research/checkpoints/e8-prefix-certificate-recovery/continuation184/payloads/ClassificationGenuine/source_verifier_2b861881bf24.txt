@@ -1,0 +1,95 @@
+(function verifyClassificationInterfacesAndComposition(documents,pinText){
+ const checks=[];const test=(id,ok)=>{checks.push({id,pass:!!ok});if(!ok)throw Error(id);};
+ const stable=x=>Array.isArray(x)?"["+x.map(stable).join(",")+"]":x&&typeof x==="object"?"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+stable(x[k])).join(",")+"}":JSON.stringify(x),eq=(a,b)=>stable(a)===stable(b);
+ const docs=Object.fromEntries(documents.map(d=>[d.role,d])),byHash=Object.fromEntries(documents.map(d=>[d.pin.git_blob,d.text])),J=r=>JSON.parse(docs[r].text),S=docs.source.text,A=J("api"),D=J("dependencies"),C=J("source_contract"),P=J("packet"),req=J("required102"),accept=J("heads_root"),target=J("heads_target");
+ for(const d of documents){const p=pinText(d.text);for(const k of ["git_blob","sha256","bytes"])test("complete-input/"+d.role+"/"+k,p[k]===d.pin[k]);}
+ function masked(s){let out="",i=0,depth=0,str=false;while(i<s.length){if(depth){if(s.slice(i,i+2)==="/-"){depth++;out+="  ";i+=2;}else if(s.slice(i,i+2)==="-/"){depth--;out+="  ";i+=2;}else{out+=s[i]==="\n"?"\n":" ";i++;}}else if(str){out+=s[i];if(s[i]==="\\"&&i+1<s.length){out+=s[++i];i++;}else{if(s[i]==='"')str=false;i++;}}else if(s.slice(i,i+2)==="/-"){depth=1;out+="  ";i+=2;}else if(s.slice(i,i+2)==="--"){while(i<s.length&&s[i]!=="\n"){out+=" ";i++;}}else{if(s[i]==='"')str=true;out+=s[i++];}}test("balanced-lexical-scope/"+pinText(s).git_blob,!depth&&!str);return out;}
+ const mask=masked(S),starts=[...mask.matchAll(/^(private\s+)?(abbrev|def|theorem|macro)\s+(?:"([^"]+)"|([^\s(:]+))/gm)],ns="NeutralNineCap.EightBulkPhaseSevenNineClassification";
+ test("exact-four-declarations",starts.length===4&&A.own_declarations.length===4);
+ test("single-namespace",eq([...mask.matchAll(/^namespace\s+(\S+)/gm)].map(x=>x[1]),[ns])&&eq([...mask.matchAll(/^end\s+(\S+)/gm)].map(x=>x[1]),[ns]));
+ test("no-proof-bypass",!/\b(?:sorry|admit|axiom|unsafe|native_decide|run_tac|partial|opaque)\b/.test(mask));
+ test("fixed-options",eq([...mask.matchAll(/^set_option[^\n]*/gm)].map(x=>x[0]),["set_option autoImplicit false","set_option Elab.async false","set_option maxHeartbeats 4000000","set_option maxRecDepth 1000"]));
+ for(let i=0;i<starts.length;i++){
+  const s=starts[i],d=A.own_declarations[i];let end=i+1<starts.length?starts[i+1].index:mask.indexOf("#print",s.index);while(/\s/.test(mask[end-1]))end--;
+  test("own-declaration-location/"+d.name,d.name===(s[3]||s[4])&&d.kind===s[2]&&d.private===!!s[1]&&d.start_utf16===s.index&&d.end_utf16===end);
+  test("own-complete-definition/"+d.name,S.slice(d.start_utf16,d.end_utf16)===d.text&&eq(pinText(d.text),d.complete_body_computed_pin));
+  test("own-complete-header/"+d.name,S.slice(d.header_start_utf16,d.header_end_utf16)===d.header&&eq(pinText(d.header),d.complete_header_computed_pin)&&d.header_start_utf16===d.start_utf16&&d.header_end_utf16<=d.end_utf16);
+ }
+ const pendingNames=["P196.NeutralNineCap.EightBulkPhaseSevenNineEntryExclusion","P196.NeutralNineCap.EightBulkPhaseSevenNineNonzeroRestriction","P196.NeutralNineCap.EightBulkPhaseSevenNineComplementRestriction"];
+ test("exact-three-prospective-imports",eq([...mask.matchAll(/^import\s+(\S+)/gm)].map(x=>x[1]),pendingNames)&&eq(A.imports,pendingNames)&&eq(D.direct_imports,pendingNames));
+ test("source-api-packet-contract-identities",eq(A.source,docs.source.pin)&&eq(D.source,A.source)&&eq(P.source,A.source)&&eq(C.source,A.source)&&eq(D.api,docs.api.pin));
+ const common="\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hw : 4≤(R 0).length)\n    (hnine : cell (fullRow k R 7) 11=9)";
+ const expected="theorem returning_phase_seven_nine_classification"+common+" :\n    cell (fullRow k R 8) 10=9 ∧\n    ((lowAt (fullRow k R 7) (rightFrameAt 7).lowIn 11=1 ∧\n       highAt (fullRow k R 7) (rightFrameAt 7).highIn 12=0 ∧\n       cell (fullRow k R 7) 9=6 ∧ cell (fullRow k R 7) 10=12 ∧\n       cell (fullRow k R 8) 8=14 ∧ cell (fullRow k R 8) 9=4 ∧\n       9≤cell (fullRow k R 8) 11 ∧ cell (fullRow k R 8) 11≤18) ∨\n     (lowAt (fullRow k R 7) (rightFrameAt 7).lowIn 11=0 ∧\n       highAt (fullRow k R 7) (rightFrameAt 7).highIn 12=1 ∧\n       5≤(R 0).length ∧\n       cell (fullRow k R 7) 9=1 ∧ cell (fullRow k R 7) 10=6 ∧\n       cell (fullRow k R 8) 8=3 ∧ cell (fullRow k R 8) 9=13 ∧\n       15≤cell (fullRow k R 7) 12 ∧ cell (fullRow k R 7) 12≤18 ∧\n       10≤cell (fullRow k R 8) 11 ∧ cell (fullRow k R 8) 11≤17 ∧\n       cell (fullRow k R 8) 11=\n         2*(cell (fullRow k R 7) 12-10)+\n           highAt (fullRow k R 7) (rightFrameAt 7).highIn 13))";
+ const pub=A.public_endpoints[0];test("one-exact-public-type",A.public_endpoints.length===1&&pub.name===ns+".returning_phase_seven_nine_classification"&&pub.type===expected&&S.slice(pub.start_utf16,pub.type_end_utf16)===expected&&eq(pinText(expected),pub.type_computed_pin));
+ test("complete-public-definition-pin",eq(pinText(S.slice(pub.start_utf16,pub.end_utf16)),pub.definition_computed_pin));
+ test("contract-public-type-identical",eq(C.public_types,A.public_endpoints));
+ test("exact-public-axiom-print",eq([...mask.matchAll(/^#print axioms (\S+)$/gm)].map(x=>x[1]),["returning_phase_seven_nine_classification"]));
+ test("five-full-pending-public-suppliers",A.pending_providers.length===3&&A.pending_providers.reduce((s,p)=>s+p.selected_statements.length,0)===5);
+ const statements={};
+ for(const p of A.pending_providers){
+  const source=byHash[p.source.git_blob],dep=D.pending_providers.find(x=>x.module===p.module);
+  test("pending-full-source/"+p.module,typeof source==="string"&&eq(pinText(source),p.source));
+  test("pending-status-not-accepted/"+p.module,p.status==="PENDING_SOURCE_ONLY_UNCOMPILED"&&p.object===null&&p.native_acceptance===null&&dep.status===p.status&&dep.object===null&&dep.native_acceptance===null&&eq(dep.source,p.source));
+  test("pending-direct-common-heads-import/"+p.module,eq([...masked(source).matchAll(/^import\s+(\S+)/gm)].map(x=>x[1]),p.imports)&&eq(p.imports,["P196.NeutralNineCap.EightBulkPhaseSevenSeamHeadRestrictions"])&&eq(dep.imports,p.imports));
+  for(const s of p.selected_statements){
+   statements[s.name]=s;test("pending-complete-public-body/"+s.name,!s.private&&s.kind==="theorem"&&source.slice(s.start_utf16,s.end_utf16)===s.text&&eq(pinText(s.text),s.complete_body_computed_pin)&&eq(s.source,p.source));
+   test("pending-complete-public-header/"+s.name,source.slice(s.header_start_utf16,s.header_end_utf16)===s.header&&eq(pinText(s.header),s.complete_header_computed_pin));
+   test("pending-same-return-width-and-nine/"+s.name,s.header.includes(common)&&s.header.startsWith("theorem "+s.name));
+  }
+ }
+ test("eighteen-supplier-exact-premises",statements.returning_phase_seven_nine_eighteen_impossible.header==="theorem returning_phase_seven_nine_eighteen_impossible"+common+"\n    (hnext : cell (fullRow k R 8) 10=18) : False :=");
+ test("zero-output-supplier-exact-premises",statements.returning_phase_seven_nine_zero_output_impossible.header==="theorem returning_phase_seven_nine_zero_output_impossible"+common+"\n    (hzero : cell (fullRow k R 8) 10=0) : False :=");
+ test("nonzero-supplier-requires-only-low-not-zero",statements.returning_phase_seven_nine_nonzero_low_profile.header.startsWith("theorem returning_phase_seven_nine_nonzero_low_profile"+common+"\n    (hlow : lowAt (fullRow k R 7) (rightFrameAt 7).lowIn 11≠0) :"));
+ const complement=J("complement_genuine");
+ for(const name of ["returning_phase_seven_nine_zero_low_one_high_profile","returning_phase_seven_nine_complement_next_column"]){
+  const r=complement.public_endpoints.find(x=>x.name.endsWith("."+name)),s=statements[name];
+  test("new-closed-complement-interface/"+name,!!r&&s.header===r.type+" :="&&eq(s.complete_body_computed_pin,r.definition_pin));
+ }
+ test("six-complete-accepted-source-files",A.complete_accepted_supplier_files.length===6);
+ for(const f of A.complete_accepted_supplier_files){
+  const text=byHash[f.pin.git_blob];test("accepted-source-complete/"+f.module,typeof text==="string"&&eq(pinText(text),f.pin));
+  test("accepted-source-native-record/"+f.module,D.accepted_base.complete_records[f.module].source_sha256===f.pin.sha256);
+  test("accepted-source-imports/"+f.module,eq([...masked(text).matchAll(/^import\s+(\S+)/gm)].map(x=>x[1]),f.imports));
+ }
+ test("14-full-accepted-supplier-spans",A.accepted_supplier_spans.length===14);
+ for(const s of A.accepted_supplier_spans){const t=byHash[s.source.git_blob];test("accepted-whole-supplier/"+s.name,t.slice(s.start_utf16,s.end_utf16)===s.text&&eq(pinText(s.text),s.complete_body_computed_pin));test("accepted-supplier-header/"+s.name,t.slice(s.header_start_utf16,s.header_end_utf16)===s.header&&eq(pinText(s.header),s.complete_header_computed_pin));}
+ test("six-full-private-aliases",A.private_aliases.length===6);
+ for(const a of A.private_aliases){
+  const file=byHash[a.defining_source.git_blob],p=A.complete_accepted_supplier_files.find(f=>f.module===a.target_module),target=byHash[p.pin.git_blob],short=a.target_name.split(".").pop();
+  test("alias-whole-definition/"+a.name,file.slice(a.defining_span.start_utf16,a.defining_span.end_utf16)===a.full_definition&&eq(pinText(a.full_definition),a.computed_pin));
+  test("alias-accepted-private-target/"+a.name,a.full_definition.includes("`"+a.target_module)&&a.full_definition.includes("`"+a.target_name)&&new RegExp("^private (?:theorem|def|abbrev) "+short+"\\b","m").test(target));
+ }
+ const own=n=>A.own_declarations.find(x=>x.name===n).text,supplier=n=>A.accepted_supplier_spans.find(x=>x.name===n).text,branch=own("actual_output_and_inlets"),body=own("returning_phase_seven_nine_classification");
+ test("actual-source11-domain",supplier("phase_seven_cell").includes("(j : Nat) (hj0 : 9≤j) (hj1 : j<8+(R 0).length)")&&11<8+4&&branch.includes("existingNineClassificationSevenStep k R hk h 11"));
+ test("actual-low-bit-supplier",supplier("low_bound").includes("(hli : li<=1)")&&branch.includes("(rightFrameAt 7).lowIn 11 (by decide)"));
+ test("actual-high-bit-supplier",branch.includes("(rightFrameAt 7).highIn 12")&&branch.includes("(existingSeamHeadFrameHigh 7)"));
+ test("phase7-actual-odd-output",branch.includes("change cell (fullRow k R 8) 10=")&&branch.includes("(rightFrameAt 7).lowIn 11)%10+")&&branch.includes("(rightFrameAt 7).highIn 12)%10 at edge"));
+ const table=[[0,0,18],[0,1,9],[1,0,9],[1,1,0]];
+ for(const[l,r,out]of table)test("four-definitional-carry-cases/"+l+"/"+r,(9+l)%10+(9+r)%10===out);
+ test("equal-zero-rejected-by-exact-pending-interface",branch.includes("(returning_phase_seven_nine_eighteen_impossible k R hk h hw hnine output18)")&&branch.includes("simpa only [hnine,l0,r0] using edge"));
+ test("equal-one-rejected-by-exact-pending-interface",branch.includes("(returning_phase_seven_nine_zero_output_impossible k R hk h hw hnine output0)")&&branch.includes("simpa only [hnine,l1,r1] using edge"));
+ test("unequal-inlets-retain-correlation",branch.includes("⟨output9,Or.inr ⟨l0,r1⟩⟩")&&branch.includes("⟨output9,Or.inl ⟨l1,r0⟩⟩"));
+ test("same-witness-branch-selection",body.includes("actual_output_and_inlets k R hk h hw hnine")&&body.includes("rcases branches with ⟨l1,r0⟩ | ⟨l0,r1⟩"));
+ test("nonzero-profile-same-parameters",body.includes("returning_phase_seven_nine_nonzero_low_profile k R hk h hw hnine\n      (by omega) with ⟨y,m,_,first,second,_,zlow⟩"));
+ test("nonzero-upper-bound-actual-accepted-cell",body.includes("existingSeamHeadCellBound (fullRow k R 8)\n      (existingSeamHeadEdge k R hk h 8).1 11")&&body.includes("Or.inl ⟨l1,r0,y,m,first,second,zlow,zbound⟩"));
+ test("complement-profiles-same-two-inlets",body.includes("returning_phase_seven_nine_zero_low_one_high_profile k R hk h hw\n      hnine l0 r1")&&body.includes("returning_phase_seven_nine_complement_next_column k R hk h hw\n      hnine l0 r1"));
+ test("complement-tuple-all-bounds-and-formula",body.includes("⟨l0,r1,width5,y,m,first,second,xlow,xhigh,zlow,zhigh,formula⟩"));
+ test("width-five-only-complement-arm",expected.indexOf("5≤(R 0).length")>expected.indexOf(") ∨")&&!expected.slice(0,expected.indexOf(") ∨")).includes("5≤(R 0).length"));
+ test("no-new-finite-certificate-or-old-census",!/\bFin\b|earlySurvives|lateSurvives|native_decide/.test(mask)&&A.composition.new_finite_enumeration===false);
+ test("no-existence-or-global-exclusion",A.existence_claim===false&&C.scope.existence_claim===false&&!expected.endsWith("False"));
+ test("accepted-base-original102",req.record_count===102&&Object.keys(D.accepted_base.complete_records).length===103);
+ for(const [name,record]of Object.entries(req.records))test("complete-original-accepted-record/"+name,eq(record,D.accepted_base.complete_records[name]));
+ const B=D.accepted_base,headName="P196.NeutralNineCap.EightBulkPhaseSevenSeamHeadRestrictions",head=B.complete_records[headName];
+ test("accepted-Heads-original-proof-authority",accept.status==="ACCEPTED_EXACT_COMPILED_AND_OFFICIALLY_REPLAYED_MODULE"&&eq(B.accepted_heads.root_admission,docs.heads_root.pin)&&eq(B.accepted_heads.complete_target_record,target)&&eq(B.accepted_heads.target_receipt,docs.heads_target.pin));
+ test("accepted-heads-exact-source-object",head.source_sha256===accept.source.sha256&&head.object_sha256===accept.object.sha256&&eq(head.endpoints,target.endpoints)&&head.provenance.actual_runtime_record===null);
+ test("pending-providers-not-in-accepted-records",pendingNames.every(n=>!Object.hasOwn(B.complete_records,n))&&B.logical_provider_count===103);
+ const visited=new Set(),active=new Set(),order=[],external=new Set();function visit(n){if(!B.complete_records[n]){external.add(n);return;}if(visited.has(n))return;test("accepted-acyclic/"+n,!active.has(n));active.add(n);for(const p of B.complete_records[n].imports)visit(p);active.delete(n);visited.add(n);order.push(n);}visit(headName);
+ test("exact-accepted-topological-order",order.length===103&&eq(order,B.topological_order));
+ for(const[n,r]of Object.entries(B.complete_records))for(const p of r.imports)if(B.complete_records[p])test("accepted-edge/"+p+"->"+n,order.indexOf(p)<order.indexOf(n));
+ test("prospective-cohort-order",eq(D.pending_dependency_order,pendingNames)&&eq(D.full_logical_source_order,order.concat(pendingNames,A.module))&&D.full_logical_source_count===107&&eq(C.prerequisites.source_cohort_order,pendingNames.concat(A.module)));
+ test("external-imports-exact",eq([...external].sort(),[...D.external_imports].sort()));
+ test("accepted-required-map-identity",eq(B.required102,docs.required102.pin)&&eq(B.actual_Seam625_map,req.actual_map));
+ test("all-runtime-and-object-acceptance-slots-null",A.actual_input_map===null&&A.object===null&&!A.source_compiled&&D.actual_input_map===null&&D.target_object===null&&!D.compiled&&!D.synthetic_union&&B.Heads_successor_runtime_map===null&&D.new_mathematical_credit===0);
+ test("prospective-provider-native-gate-explicit",C.native_audit.all_three_pending_providers_must_be_compiled_in_compatible_cohort===true&&C.native_audit.accepted_providers_rebuilt===false);
+ return{schema:"p196.e8-nine-classification.independent-interface-composition-checks.v1",status:"PASS_GENUINE_PROSPECTIVE_COMPOSITION_SOURCE_REVIEW_UNCOMPILED",check_count:checks.length,failed:0,checks,source:A.source,pending_providers:3,accepted_logical_prerequisites:103,full_logical_source_count:107,new_finite_enumeration:false,actual_runtime_map:null,compiler_executed:false,accepted_proof_replayed:false};
+})

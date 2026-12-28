@@ -1,0 +1,81 @@
+(function verifyComplementMathematics(I,D,G,H){
+ const C=[],check=(name,ok,detail)=>C.push({name,pass:!!ok,...(detail===undefined?{}:{detail})}),eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ for(const [role,p]of Object.entries(I.inputs)){const q=G.textPin(D[role]);check("input.git."+role,q.git_blob===p.git_blob);check("input.sha256."+role,q.sha256===p.sha256);check("input.bytes."+role,q.bytes===p.bytes);}
+ const fs=D.provider_Frames,rs=D.provider_Rotation,bs=D.provider_Frontier,src=D.source,A=JSON.parse(D.api),F=JSON.parse(D.finite_input),O=JSON.parse(D.finite_output);
+ const block=fs.slice(fs.indexOf("def frames : List Frame := ["));const lines=block.slice(0,block.indexOf("\n]")).split("\n").filter(x=>x.trim().startsWith("{ lowIn"));
+ const frames=lines.map(line=>Object.fromEntries([...line.matchAll(/(\w+)\s*:=\s*(\[[^\]]*\]|\d+|true|false)/g)].map(x=>[x[1],JSON.parse(x[2])])));
+ const list=(source,name)=>{const m=source.match(new RegExp("def "+name+"[^:]*:\\s*List Nat\\s*:=\\s*(\\[[^\\]]*\\])"));if(!m)throw Error("missing literal "+name);return JSON.parse(m[1]);};
+ const even=list(bs,"eightEven"),odd=list(bs,"eightOdd"),m=rs.match(/def lowIn[\s\S]*?then\s*(\[[^\]]*\])\s*else\s*(\[[^\]]*\])/),inlets=[JSON.parse(m[1]),JSON.parse(m[2])];
+ check("frames.complete76",frames.length===76);
+ check("bulk.words",eq(even,[0,16,5,8,3,11,14,9])&&eq(odd,[10,7,12,13,11,5,7,4]));
+ check("rotation.source",rs.includes("def phase (t : Nat) : Nat := t%304")&&rs.includes("def shift (t : Nat) : Nat := (10*phase t/76)%8")&&rs.includes(".rotateLeft (shift t)"));
+ check("low.inlets",eq(inlets,[[1,0,1,0,0,0,1,1],[0,1,0,1,1,1,0,0]]));
+ function word(u){const p=u%304,r=Math.floor(10*p/76)%8,b=p%2?odd:even;return [...b.slice(r),...b.slice(0,r)];}
+ function lowStart(u){const p=u%304,r=Math.floor(10*p/76)%8;return inlets[p%2][r];}
+ function scans(q,low,high){const L=[low],R=new Array(q.length+1);R[q.length]=high;for(const x of q)L.push(Math.floor((x+L[L.length-1])/10));for(let j=q.length-1;j>=0;j--)R[j]=Math.floor((q[j]+R[j+1])/10);return{L,R};}
+ const frameSummary=[];
+ for(let u=7;u<=23;u++){
+   const b=word(u),s=scans(b,lowStart(u),0);
+   frameSummary.push({phase:u,word:b,low_at8:s.L[8],crop:frames[u%76].targetLeft.length,terminal_high:frames[u%76].highIn});
+   if(u>=8&&u<=15)check("actual.early.low8."+u,s.L[8]===u%2);
+   if(u>=16&&u<=22)check("actual.late.low8."+u,s.L[8]===1-u%2);
+   if(u>=8&&u<=14)check("actual.early.uncropped."+u,frames[u].targetLeft.length===0);
+   if(u>=16&&u<=21)check("actual.late.uncropped."+u,frames[u].targetLeft.length===0);
+   if(u===15||u===22)check("actual.single.crop."+u,frames[u].targetLeft.length===1);
+   if(u>=8&&u<=14&&u%2===0)check("actual.early.even.bulk7."+u,b[7]===0);
+   if(u>=9&&u<=15&&u%2===1)check("actual.early.odd.bulk7."+u,b[7]===10&&s.L[7]===0);
+   if(u>=16&&u<=22&&u%2===0)check("actual.late.even.bulk7."+u,b[7]===16);
+   if(u>=17&&u<=21&&u%2===1)check("actual.late.odd.bulk7."+u,b[7]===7&&s.L[7]===1);
+ }
+ check("crop15.target.bulk",word(16)[6]===0&&word(16)[7]===16);
+ check("crop22.target.bulk",word(23)[7]===12);
+ function physicalTransition(u,suffix,tail){
+   const q=word(u).concat(suffix),nextBulk=word(u+1),cut=frames[u%76].targetLeft.length,{L,R}=scans(q,lowStart(u),tail),out=[];
+   for(let j=1;j<q.length;j++){
+     const target=j-cut;if(target<0)continue;
+     const low=(q[j]+L[j])%10,high=u%2?(q[j]+R[j+1])%10:(q[j-1]+R[j])%10,value=low+high;
+     if(target<8){if(value!==nextBulk[target])return null;}else out[target-8]=value;
+   }
+   return out;
+ }
+ function trace(seed){
+   let current=new Map([[seed.join(","),seed]]);const counts=[];
+   for(let u=8;u<=22;u++){
+     const future=new Map();
+     for(const q of current.values())for(const bit of[0,1]){const n=physicalTransition(u,q,bit);if(n!==null)future.set(n.join(","),n);}
+     counts.push({edge:u,inputs:current.size,outputs:future.size});
+     if(!future.size)return{survives:false,rejection_edge:u,counts};
+     current=future;
+   }
+   return{survives:true,final_rows:[...current.values()].sort((a,b)=>a.join(",").localeCompare(b.join(","))),counts};
+ }
+ const cases=[],survivors=[],authorCases=new Map(O.profile_cases.map(x=>[[x.y,x.m,x.z].join(","),x]));
+ let eligibleCount=0;
+ for(let y=1;y<=9;y++)for(let middle=0;middle<10;middle++)for(let z=0;z<19;z++){
+   const e=Math.floor((y+1)/10),f=Math.floor((middle+1)/10),admissible=y+f<=9&&middle+e<=9,seed=[(y+1)%10+(y+f)%10,(middle+e)%10+(middle+1)%10,9,z],a=authorCases.get([y,middle,z].join(",")),r={y,m:middle,z,eligible:admissible,seed};
+   check("seed.literal."+y+"."+middle+"."+z,!!a&&a.eligible===admissible&&eq(a.seed,seed));
+   if(admissible){
+     eligibleCount++;const t=trace(seed);Object.assign(r,{physical:t});
+     check("profile.necessary."+y+"."+middle+"."+z,!t.survives||(y===1&&middle===6&&z>=10));
+     check("profile.author.agreement."+y+"."+middle+"."+z,a.full.survives===t.survives&&a.compact===t.survives);
+     if(t.survives)survivors.push({y,m:middle,z,seed});
+   }cases.push(r);
+ }
+ check("profile.count1710",cases.length===1710);
+ check("profile.eligible1691",eligibleCount===1691);
+ check("profile.survivor9",survivors.length===9&&survivors.every((x,i)=>x.y===1&&x.m===6&&x.z===10+i&&eq(x.seed,[3,13,9,10+i])));
+ check("profile.exact.author.survivors",eq(survivors,O.survivors));
+ for(let y=1;y<=9;y++){const text=A.own_declarations.find(x=>x.name==="profile_"+y).text;check("lean.finite.profile."+y,text.includes("∀ m : Fin 10, ∀ z : Fin 19")&&text.includes(y+"+(m.val+1)/10≤9")&&text.includes("m.val+("+y+"+1)/10≤9")&&text.includes("earlySurvives 7 8 (complementSeed "+y+" m.val z.val)=true")&&text.includes(y+"=1 ∧ m.val=6 ∧ 10≤z.val := by decide"));}
+ const next=[];
+ for(let x=0;x<=18;x++)for(let t=0;t<=1;t++){const z=x%10+(x+t)%10,premise=Math.floor((x+t)/10)===1&&z>=10,conclusion=x>=15&&z<=17&&z===2*Math.max(0,x-10)+t;check("next.column."+x+"."+t,!premise||conclusion);next.push({x,t,z,premise,conclusion});}
+ check("next.column.exact.domain",next.length===38);
+ check("next.column.eligible.range",next.filter(x=>x.premise).length===8&&next.filter(x=>x.premise).every(x=>x.x>=15&&x.x<=18&&x.z>=10&&x.z<=17));
+ check("terminal.phase7.high0",frames[7].highIn===0);
+ check("terminal.phase7.low1.padding11",eq(frames[7].lowHead1,[6])&&eq(frames[7].highRight1,[5])&&frames[7].lowHead1[0]+frames[7].highRight1[0]===11);
+ check("terminal.actual.length.bound",src.includes("have notFour : (R 0).length≠4")&&src.includes("have terminal := high_terminal (fullRow k R 7) (rightFrameAt 7).highIn")&&src.includes("highAt (fullRow k R 7) (rightFrameAt 7).highIn 12=0 at terminal")&&src.includes("have width5 : 5≤(R 0).length := by omega"));
+ check("terminal.nextcell.afterwidth",src.indexOf("have width5 :")<src.indexOf("have highstep :=")&&src.indexOf("have width5 :")<src.indexOf("have edge := existingNineComplementSevenStep k R hk h 12"));
+ check("same.return.no.k1",src.includes("(h : EightBulkMass.ReturningRightCaps (304*k) R)")&&!/\bk\s*=\s*1\b/.test(src));
+ check("no.extra.width.premise",A.public_definitions.every(x=>x.header.includes("(hw : 4≤(R 0).length)")));
+ const fail=C.filter(x=>!x.pass);
+ return{schema:"p196.e8-nine-complement-independent-mathematical-verification.v1",status:fail.length?"FAIL":"PASS_SOURCE_ONLY_UNCOMPILED",passed:C.length-fail.length,failed:fail.length,checks:C,frame_summary:frameSummary,profile_cases:cases,survivors,next_column_cases:next,scope:{positive_304k_same_return:true,width4_assumed:true,width5_derived_only_from_actual_high12:true,new_source_compiled:false,old_eighteen_or_nonzero_tables_repeated:false,backward_or_through38_context_reenumerated:false,source_changes:0,compiler_calls:0,proof_replays:0,original_requests:0}};
+})
