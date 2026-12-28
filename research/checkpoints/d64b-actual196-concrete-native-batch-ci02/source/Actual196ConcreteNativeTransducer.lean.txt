@@ -1,0 +1,504 @@
+import P196.FoldedDFAMonitor.Actual196NativeSemanticBridge
+
+/-!
+Concrete base-ten native transducer, transcribed from the retained folded.py
+9c04dd7584344d2c17e93d5048a9b02af8a4f2bf, without invoking that program.
+
+The control set has one INIT, four ordinary carry states, and forty
+overflow/previous-digit states. INVALID is omitted exactly as in the saved
+global native encoder. The endpoint representation uses the canonical doubled
+centre coefficient: none and some 0 remain distinct.
+
+These are fixed data and transition definitions, not new parameters standing
+for an unknown transducer. The local output flags compare the actual mirrored
+output digits. Accepted NativeSemanticBridge uses these relations directly.
+
+No satisfying DFA assignment, canonical 46-state table equivalence, complete
+checkpoint orbit trace, or Decimal196 conclusion is asserted. The existing
+original-seed 21-state lower bound is unchanged.
+-/
+
+namespace Actual196StateRenaming.ConcreteNativeTransducer
+
+open Actual196StateRenaming.NativeSemanticBridge
+
+set_option Elab.async false
+
+abbrev Carry := Fin 2
+abbrev Digit := Fin 10
+abbrev Letter := Fin 19
+abbrev End := Option Letter
+
+inductive Control where
+  | init
+  | plain (low high : Carry)
+  | overflow (low high : Carry) (previous : Digit)
+deriving DecidableEq, Repr
+
+def lowDigit (a : Letter) (c : Carry) : Digit :=
+  ⟨(a.val+c.val)%10, Nat.mod_lt _ (by decide)⟩
+
+def nextCarry (a : Letter) (c : Carry) : Carry :=
+  ⟨(a.val+c.val)/10, by
+    have ha := a.isLt
+    have hc := c.isLt
+    omega⟩
+
+def pairSum (x y : Digit) : Letter :=
+  ⟨x.val+y.val, by
+    have hx := x.isLt
+    have hy := y.isLt
+    omega⟩
+
+def center (x : Digit) : Letter :=
+  ⟨2*x.val, by
+    have hx := x.isLt
+    omega⟩
+
+def ValidEnd : End → Prop
+  | none => True
+  | some a => ∃ x : Digit, a=center x
+
+def ValidInput : List Letter → End → Prop
+  | [], z => ∃ x : Digit, 0<x.val ∧ z=some (center x)
+  | a::_, z => 0<a.val ∧ ValidEnd z
+
+/-- The complete native control list, in the saved encoder's order after
+removing INVALID. The ordinary-state previous-digit placeholder is absent
+from the typed representation because it is never read. -/
+def controls : List Control :=
+  [.init,
+   .plain 0 0,
+   .overflow 0 0 0, .overflow 0 0 1, .overflow 0 0 2,
+   .overflow 0 0 3, .overflow 0 0 4, .overflow 0 0 5,
+   .overflow 0 0 6, .overflow 0 0 7, .overflow 0 0 8,
+   .overflow 0 0 9,
+   .plain 0 1,
+   .overflow 0 1 0, .overflow 0 1 1, .overflow 0 1 2,
+   .overflow 0 1 3, .overflow 0 1 4, .overflow 0 1 5,
+   .overflow 0 1 6, .overflow 0 1 7, .overflow 0 1 8,
+   .overflow 0 1 9,
+   .plain 1 0,
+   .overflow 1 0 0, .overflow 1 0 1, .overflow 1 0 2,
+   .overflow 1 0 3, .overflow 1 0 4, .overflow 1 0 5,
+   .overflow 1 0 6, .overflow 1 0 7, .overflow 1 0 8,
+   .overflow 1 0 9,
+   .plain 1 1,
+   .overflow 1 1 0, .overflow 1 1 1, .overflow 1 1 2,
+   .overflow 1 1 3, .overflow 1 1 4, .overflow 1 1 5,
+   .overflow 1 1 6, .overflow 1 1 7, .overflow 1 1 8,
+   .overflow 1 1 9]
+
+def endSymbols : List End :=
+  [none, some (center 0), some (center 1), some (center 2),
+   some (center 3), some (center 4), some (center 5),
+   some (center 6), some (center 7), some (center 8),
+   some (center 9)]
+
+/-- A running transition chooses the incoming high-side carry. Both emitted
+digits and the next two carries are determined by the exact input letter. -/
+def runningStep : Control → Letter → Control → Letter → Bool → Prop
+  | .init, _, _, _, _ => False
+  | .plain c e, a, target, out, equal =>
+      ∃ h : Carry, nextCarry a h=e ∧
+        target=.plain (nextCarry a c) h ∧
+        out=pairSum (lowDigit a c) (lowDigit a h) ∧
+        equal=decide (lowDigit a c=lowDigit a h)
+  | .overflow c e p, a, target, out, equal =>
+      ∃ h : Carry, nextCarry a h=e ∧
+        target=.overflow (nextCarry a c) h (lowDigit a h) ∧
+        out=pairSum (lowDigit a c) p ∧
+        equal=decide (lowDigit a c=p)
+
+def step : Control → Letter → Control → Letter → Bool → Prop
+  | .init, a, target, out, equal =>
+      0<a.val ∧
+        (runningStep (.plain 0 0) a target out equal ∨
+         runningStep (.overflow 0 1 1) a target out equal)
+  | .plain c e, a, target, out, equal =>
+      runningStep (.plain c e) a target out equal
+  | .overflow c e p, a, target, out, equal =>
+      runningStep (.overflow c e p) a target out equal
+
+/-- A one-symbol finish emits only an endpoint. Ordinary centres are doubled
+again after the final digit calculation; overflow of an even input emits its
+remembered previous digit as the new centre. -/
+def runningFinishOne : Control → End → End → Bool → Prop
+  | .init, _, _, _ => False
+  | .plain c e, none, out, equal =>
+      e=c ∧ out=none ∧ equal=true
+  | .overflow c e p, none, out, equal =>
+      e=c ∧ out=some (center p) ∧ equal=true
+  | .plain c e, some a, out, equal =>
+      ∃ x : Digit, a=center x ∧ nextCarry a c=e ∧
+        out=some (center (lowDigit a c)) ∧ equal=true
+  | .overflow _ _ _, some _, _, _ => False
+
+/-- Overflow at an odd centre emits one final regular pair and the even
+endpoint. Its flag compares the final centre-output digit with the remembered
+high-side output digit. -/
+def runningFinishTwo : Control → End → Letter → End → Bool → Prop
+  | .overflow c e p, some a, outLetter, outEnd, equal =>
+      ∃ x : Digit, a=center x ∧ nextCarry a c=e ∧
+        outLetter=pairSum (lowDigit a c) p ∧ outEnd=none ∧
+        equal=decide (lowDigit a c=p)
+  | _, _, _, _, _ => False
+
+def finishOne : Control → End → End → Bool → Prop
+  | .init, z, out, equal =>
+      ∃ x : Digit, 0<x.val ∧ z=some (center x) ∧
+        (runningFinishOne (.plain 0 0) z out equal ∨
+         runningFinishOne (.overflow 0 1 1) z out equal)
+  | .plain c e, z, out, equal =>
+      runningFinishOne (.plain c e) z out equal
+  | .overflow c e p, z, out, equal =>
+      runningFinishOne (.overflow c e p) z out equal
+
+def finishTwo : Control → End → Letter → End → Bool → Prop
+  | .init, z, outLetter, outEnd, equal =>
+      ∃ x : Digit, 0<x.val ∧ z=some (center x) ∧
+        (runningFinishTwo (.plain 0 0) z outLetter outEnd equal ∨
+         runningFinishTwo (.overflow 0 1 1) z outLetter outEnd equal)
+  | .plain c e, z, outLetter, outEnd, equal =>
+      runningFinishTwo (.plain c e) z outLetter outEnd equal
+  | .overflow c e p, z, outLetter, outEnd, equal =>
+      runningFinishTwo (.overflow c e p) z outLetter outEnd equal
+
+abbrev Trace :=
+  Transduction step finishOne finishTwo
+
+def Next (w : List Letter) (z : End) (v : List Letter) (out : End) : Prop :=
+  OperationalNext .init step finishOne finishTwo w z v out
+
+def Bad (w : List Letter) (z : End) : Prop :=
+  OperationalBad .init step finishOne finishTwo w z
+
+private theorem carry_cases (c : Carry) : c=0 ∨ c=1 := by
+  have hc := c.isLt
+  have h : c.val=0 ∨ c.val=1 := by omega
+  rcases h with h|h
+  · exact Or.inl (Fin.ext h)
+  · exact Or.inr (Fin.ext h)
+
+theorem control_count : controls.length=45 := rfl
+
+theorem endpoint_count : endSymbols.length=11 := rfl
+
+/-- All control values occur in the concrete native enumeration. -/
+theorem controls_complete (s : Control) : s ∈ controls := by
+  cases s with
+  | init => decide
+  | plain c e =>
+    rcases carry_cases c with rfl|rfl
+    all_goals rcases carry_cases e with rfl|rfl
+    all_goals decide
+  | overflow c e p =>
+    rcases carry_cases c with rfl|rfl
+    all_goals rcases carry_cases e with rfl|rfl
+    all_goals rcases p with ⟨p,hp⟩
+    all_goals have h : p=0 ∨ p=1 ∨ p=2 ∨ p=3 ∨ p=4 ∨
+        p=5 ∨ p=6 ∨ p=7 ∨ p=8 ∨ p=9 := by omega
+    all_goals rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+    all_goals decide
+
+/-- Exact column arithmetic; this holds for every legal input and carry. -/
+theorem column_reconstruction (a : Letter) (c : Carry) :
+    (lowDigit a c).val+10*(nextCarry a c).val=a.val+c.val := by
+  exact Nat.mod_add_div (a.val+c.val) 10
+
+theorem center_injective {x y : Digit} (h : center x=center y) : x=y := by
+  apply Fin.ext
+  have hv := congrArg Fin.val h
+  change 2*x.val=2*y.val at hv
+  omega
+
+theorem none_ne_center (x : Digit) : (none : End)≠some (center x) := by
+  intro h
+  cases h
+
+private theorem running_step_flag
+    (s : Control) (a : Letter) (target : Control) (out : Letter) (equal : Bool)
+    (h : runningStep s a target out equal) :
+    ∃ low high : Digit, out=pairSum low high ∧ (equal=true ↔ low=high) := by
+  cases s with
+  | init => cases h
+  | plain c e =>
+    obtain ⟨incoming,hCarry,hTarget,hOut,hFlag⟩ := h
+    refine ⟨lowDigit a c,lowDigit a incoming,hOut,?_⟩
+    rw [hFlag]
+    simp
+  | overflow c e p =>
+    obtain ⟨incoming,hCarry,hTarget,hOut,hFlag⟩ := h
+    refine ⟨lowDigit a c,p,hOut,?_⟩
+    rw [hFlag]
+    simp
+
+/-- Every regular flag is the equality test of the two actual output digits.
+Overflow uses the saved previous high digit, not the current high digit. -/
+theorem step_flag_spec
+    (s : Control) (a : Letter) (target : Control) (out : Letter) (equal : Bool)
+    (h : step s a target out equal) :
+    ∃ low high : Digit, out=pairSum low high ∧ (equal=true ↔ low=high) := by
+  cases s with
+  | init =>
+    rcases h.2 with h|h
+    · exact running_step_flag (.plain 0 0) a target out equal h
+    · exact running_step_flag (.overflow 0 1 1) a target out equal h
+  | plain c e => exact running_step_flag (.plain c e) a target out equal h
+  | overflow c e p => exact running_step_flag (.overflow c e p) a target out equal h
+
+private theorem running_finish_one_flag
+    (s : Control) (z out : End) (equal : Bool)
+    (h : runningFinishOne s z out equal) : equal=true := by
+  cases s with
+  | init => cases h
+  | plain c e =>
+    cases z with
+    | none => exact h.2.2
+    | some a =>
+      obtain ⟨x,hCenter,hCarry,hOut,hFlag⟩ := h
+      exact hFlag
+  | overflow c e p =>
+    cases z with
+    | none => exact h.2.2
+    | some a => cases h
+
+theorem finish_one_flag
+    (s : Control) (z out : End) (equal : Bool)
+    (h : finishOne s z out equal) : equal=true := by
+  cases s with
+  | init =>
+    obtain ⟨x,hPositive,hCenter,hRun⟩ := h
+    rcases hRun with hRun|hRun
+    · exact running_finish_one_flag (.plain 0 0) z out equal hRun
+    · exact running_finish_one_flag (.overflow 0 1 1) z out equal hRun
+  | plain c e => exact running_finish_one_flag (.plain c e) z out equal h
+  | overflow c e p => exact running_finish_one_flag (.overflow c e p) z out equal h
+
+private theorem running_finish_two_flag
+    (s : Control) (z : End) (outLetter : Letter) (outEnd : End) (equal : Bool)
+    (h : runningFinishTwo s z outLetter outEnd equal) :
+    ∃ low high : Digit, outLetter=pairSum low high ∧ outEnd=none ∧
+      (equal=true ↔ low=high) := by
+  cases s with
+  | init => cases h
+  | plain c e => cases h
+  | overflow c e p =>
+    cases z with
+    | none => cases h
+    | some a =>
+      obtain ⟨x,hCenter,hCarry,hOut,hEnd,hFlag⟩ := h
+      refine ⟨lowDigit a c,p,hOut,hEnd,?_⟩
+      rw [hFlag]
+      simp
+
+theorem finish_two_flag_spec
+    (s : Control) (z : End) (outLetter : Letter) (outEnd : End) (equal : Bool)
+    (h : finishTwo s z outLetter outEnd equal) :
+    ∃ low high : Digit, outLetter=pairSum low high ∧ outEnd=none ∧
+      (equal=true ↔ low=high) := by
+  cases s with
+  | init =>
+    obtain ⟨x,hPositive,hCenter,hRun⟩ := h
+    rcases hRun with hRun|hRun
+    · exact running_finish_two_flag (.plain 0 0) z outLetter outEnd equal hRun
+    · exact running_finish_two_flag (.overflow 0 1 1) z outLetter outEnd equal hRun
+  | plain c e => exact running_finish_two_flag (.plain c e) z outLetter outEnd equal h
+  | overflow c e p =>
+    exact running_finish_two_flag (.overflow c e p) z outLetter outEnd equal h
+
+/-- Invalid first zero letters carry no native obligation. -/
+theorem no_initial_zero (target : Control) (out : Letter) (equal : Bool) :
+    ¬ step .init 0 target out equal := by
+  intro h
+  exact Nat.lt_irrefl 0 h.1
+
+theorem initial_end_positive
+    (z out : End) (outLetter : Letter) (equal : Bool)
+    (h : finishOne .init z out equal ∨
+      finishTwo .init z outLetter out equal) :
+    ∃ x : Digit, 0<x.val ∧ z=some (center x) := by
+  rcases h with h|h
+  · obtain ⟨x,hPositive,hCenter,hRun⟩ := h
+    exact ⟨x,hPositive,hCenter⟩
+  · obtain ⟨x,hPositive,hCenter,hRun⟩ := h
+    exact ⟨x,hPositive,hCenter⟩
+
+/-- The concrete first pair of the retained checkpoint100 digit data is 8.
+This local row classification is about that exact letter; it is not an orbit
+provenance theorem or acceptance by an unknown DFA. -/
+theorem initial_eight_exact (target : Control) (out : Letter) (equal : Bool) :
+    step .init 8 target out equal ↔
+      (target=.plain 0 0 ∧ out=16 ∧ equal=true) ∨
+      (target=.plain 0 1 ∧ out=17 ∧ equal=false) := by
+  constructor
+  · intro h
+    rcases h.2 with hp|ho
+    · obtain ⟨incoming,hCarry,hTarget,hOut,hFlag⟩ := hp
+      rcases carry_cases incoming with rfl|rfl
+      · exact Or.inl (by
+          simpa only [nextCarry,lowDigit,pairSum] using
+            (show target=.plain (nextCarry 8 0) 0 ∧
+              out=pairSum (lowDigit 8 0) (lowDigit 8 0) ∧
+              equal=decide (lowDigit 8 0=lowDigit 8 0) from
+              ⟨hTarget,hOut,hFlag⟩))
+      · exact Or.inr (by
+          simpa only [nextCarry,lowDigit,pairSum] using
+            (show target=.plain (nextCarry 8 0) 1 ∧
+              out=pairSum (lowDigit 8 0) (lowDigit 8 1) ∧
+              equal=decide (lowDigit 8 0=lowDigit 8 1) from
+              ⟨hTarget,hOut,hFlag⟩))
+    · obtain ⟨incoming,hCarry,hTarget,hOut,hFlag⟩ := ho
+      have hh := congrArg Fin.val hCarry
+      have hb := incoming.isLt
+      change (8+incoming.val)/10=1 at hh
+      omega
+  · rintro (⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩)
+    · refine ⟨by decide,Or.inl ?_⟩
+      exact ⟨0,rfl,rfl,rfl,rfl⟩
+    · refine ⟨by decide,Or.inl ?_⟩
+      exact ⟨1,rfl,rfl,rfl,rfl⟩
+
+
+/-- The exact saved canonical control tuples, copied from the preserved
+46-state row artifact. Only literal serialization is performed here; the
+872 edge rows and 251 terminal rows are not regenerated or checked again. -/
+abbrev CanonicalTuple := Nat × Nat × Nat × Int × Bool
+
+def canonicalStates : List CanonicalTuple :=
+  [
+    (0, 0, 0, -1, false),
+    (1, 0, 1, 1, false),
+    (0, 0, 0, -1, true),
+    (0, 0, 1, -1, true),
+    (1, 0, 1, 0, true),
+    (1, 1, 0, 0, true),
+    (1, 1, 1, 1, true),
+    (1, 1, 0, 1, true),
+    (1, 1, 1, 2, true),
+    (1, 1, 0, 2, true),
+    (1, 1, 1, 3, true),
+    (1, 1, 0, 3, true),
+    (1, 1, 1, 4, true),
+    (1, 1, 0, 4, true),
+    (1, 1, 1, 5, true),
+    (1, 1, 0, 5, true),
+    (1, 1, 1, 6, true),
+    (1, 1, 0, 6, true),
+    (1, 1, 1, 7, true),
+    (1, 1, 0, 7, true),
+    (1, 1, 1, 8, true),
+    (1, 1, 0, 8, true),
+    (1, 1, 1, 9, true),
+    (0, 1, 0, -1, true),
+    (0, 1, 1, -1, true),
+    (1, 0, 0, 0, true),
+    (1, 0, 1, 1, true),
+    (1, 0, 0, 1, true),
+    (1, 0, 1, 2, true),
+    (1, 0, 0, 2, true),
+    (1, 0, 1, 3, true),
+    (1, 0, 0, 3, true),
+    (1, 0, 1, 4, true),
+    (1, 0, 0, 4, true),
+    (1, 0, 1, 5, true),
+    (1, 0, 0, 5, true),
+    (1, 0, 1, 6, true),
+    (1, 0, 0, 6, true),
+    (1, 0, 1, 7, true),
+    (1, 0, 0, 7, true),
+    (1, 0, 1, 8, true),
+    (1, 0, 0, 8, true),
+    (1, 0, 1, 9, true),
+    (1, 1, 0, 9, true),
+    (1, 1, 1, 0, true),
+    (1, 0, 0, 9, true)
+  ]
+
+private def tupleAt : List CanonicalTuple → Nat → Option CanonicalTuple
+  | [], _ => none
+  | x::_, 0 => some x
+  | _::xs, n+1 => tupleAt xs n
+
+/-- Running states use the canonical previous=-1 sentinel in the ordinary
+case. The single native INIT has no running tuple; its two guesses are kept
+separately below. -/
+def canonicalRunningTuple : Control → Option CanonicalTuple
+  | .init => none
+  | .plain c e => some (0,c.val,e.val,-1,true)
+  | .overflow c e p => some (1,c.val,e.val,Int.ofNat p.val,true)
+
+private def overflowSlot (c e : Carry) (p : Digit) : Fin 46 :=
+  if c=0 then
+    if e=0 then
+      match p.val with
+      | 0 => 25 | 1 => 27 | 2 => 29 | 3 => 31 | 4 => 33
+      | 5 => 35 | 6 => 37 | 7 => 39 | 8 => 41 | _ => 45
+    else
+      match p.val with
+      | 0 => 4 | 1 => 26 | 2 => 28 | 3 => 30 | 4 => 32
+      | 5 => 34 | 6 => 36 | 7 => 38 | 8 => 40 | _ => 42
+  else
+    if e=0 then
+      match p.val with
+      | 0 => 5 | 1 => 7 | 2 => 9 | 3 => 11 | 4 => 13
+      | 5 => 15 | 6 => 17 | 7 => 19 | 8 => 21 | _ => 43
+    else
+      match p.val with
+      | 0 => 44 | 1 => 6 | 2 => 8 | 3 => 10 | 4 => 12
+      | 5 => 14 | 6 => 16 | 7 => 18 | 8 => 20 | _ => 22
+
+def canonicalSlot : Control → Option (Fin 46)
+  | .init => none
+  | .plain c e =>
+      some (if c=0 then (if e=0 then 2 else 3) else
+        (if e=0 then 23 else 24))
+  | .overflow c e p => some (overflowSlot c e p)
+
+def canonicalSlotTuple : Option (Fin 46) → Option CanonicalTuple
+  | none => none
+  | some i => tupleAt canonicalStates i.val
+
+theorem canonical_state_count : canonicalStates.length=46 := rfl
+
+/-- Every native running control maps to its exact retained canonical tuple.
+This establishes the concrete state-data correspondence, not the still
+separate edge/terminal-table equivalence or complete-word semantics. -/
+theorem canonical_control_link (s : Control) :
+    canonicalSlotTuple (canonicalSlot s)=canonicalRunningTuple s := by
+  cases s with
+  | init => rfl
+  | plain c e =>
+    rcases carry_cases c with rfl|rfl
+    all_goals rcases carry_cases e with rfl|rfl
+    all_goals decide
+  | overflow c e p =>
+    rcases carry_cases c with rfl|rfl
+    all_goals rcases carry_cases e with rfl|rfl
+    all_goals rcases p with ⟨p,hp⟩
+    all_goals have h : p=0 ∨ p=1 ∨ p=2 ∨ p=3 ∨ p=4 ∨
+        p=5 ∨ p=6 ∨ p=7 ∨ p=8 ∨ p=9 := by omega
+    all_goals rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+    all_goals decide
+
+/-- The canonical table retains both initial guesses, including first=false.
+They are not collapsed into one of the forty-four running states. -/
+theorem canonical_initial_pair :
+    tupleAt canonicalStates 0=some (0,0,0,-1,false) ∧
+    tupleAt canonicalStates 1=some (1,0,1,1,false) := by
+  constructor <;> rfl
+
+#print axioms Actual196StateRenaming.ConcreteNativeTransducer.canonical_control_link
+#print axioms Actual196StateRenaming.ConcreteNativeTransducer.canonical_initial_pair
+#print axioms Actual196StateRenaming.ConcreteNativeTransducer.controls_complete
+#print axioms Actual196StateRenaming.ConcreteNativeTransducer.column_reconstruction
+#print axioms Actual196StateRenaming.ConcreteNativeTransducer.center_injective
+#print axioms Actual196StateRenaming.ConcreteNativeTransducer.step_flag_spec
+#print axioms Actual196StateRenaming.ConcreteNativeTransducer.finish_one_flag
+#print axioms Actual196StateRenaming.ConcreteNativeTransducer.finish_two_flag_spec
+#print axioms Actual196StateRenaming.ConcreteNativeTransducer.initial_end_positive
+#print axioms Actual196StateRenaming.ConcreteNativeTransducer.initial_eight_exact
+
+#check "D64B_ACTUAL196_CONCRETE_NATIVE_TRANSDUCER01_COMPLETE"
+
+end Actual196StateRenaming.ConcreteNativeTransducer

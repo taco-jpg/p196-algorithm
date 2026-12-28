@@ -1,0 +1,1429 @@
+{
+  "schema": "actual196-native-bad-trace-classification-source-packet-v1",
+  "status": "AUTHOR_STATIC_PASS_INDEPENDENT_SOURCE_REVIEW_PENDING",
+  "module": "P196.FoldedDFAMonitor.Actual196NativeBadTraceClassification",
+  "path": "P196/FoldedDFAMonitor/Actual196NativeBadTraceClassification.lean",
+  "source": {
+    "bytes": 12055,
+    "sha256": "d9a47c64684f3642c2e437818117dc2f7774be81521616874f9675af9ac8fb38",
+    "git_blob": "fd93438e9d10fbacb903325317d78174b72dcf5b"
+  },
+  "source_body": "import P196.FoldedDFAMonitor.Actual196NativeBadTraceConstruction\n\n/-!\nExact language classification of complete true-flag traces in the fixed\nnative transducer. The converse preserves every regular and terminal\ntransition of the same trace, including both initial guesses.\n\nThe proof is symbolic induction on the actual Transduction derivation.\nNo word enumeration, satisfying DFA table, canonical transition-table\nequivalence, numeric palindrome correspondence, or actual196 orbit result\nis asserted. The forward construction remains a separate imported theorem.\n-/\n\nnamespace Actual196StateRenaming.NativeBadTraceClassification\n\nopen Actual196StateRenaming.NativeSemanticBridge\nopen Actual196StateRenaming.ConcreteNativeTransducer\nopen Actual196StateRenaming.NativeBadTraceConstruction\n\nset_option Elab.async false\n\nprivate theorem true_flags (e f : Bool) (h : (e && f)=true) :\n    e=true ∧ f=true := by\n  cases e <;> cases f <;> simp_all\n\nprivate theorem all_low_cons (a : Letter) (w : List Letter)\n    (ha : a.val≤9) (hw : AllLow w) : AllLow (a::w) := by\n  intro b hb\n  rcases List.mem_cons.mp hb with hb|hb\n  · subst b\n    exact ha\n  · exact hw b hb\n\nprivate theorem all_exceptional_cons (a : Letter) (w : List Letter)\n    (ha : a=0 ∨ a=11) (hw : AllExceptional w) :\n    AllExceptional (a::w) := by\n  intro b hb\n  rcases List.mem_cons.mp hb with hb|hb\n  · subst b\n    exact ha\n  · exact hw b hb\n\n/-- A true ordinary transition from the initial zero carries remains in\nthat same state and has a low input coefficient. -/\nprivate theorem plain_step_true\n    (a : Letter) (target : Control) (out : Letter)\n    (hStep : step (.plain 0 0) a target out true) :\n    a.val≤9 ∧ target=.plain 0 0 := by\n  obtain ⟨incoming,hCarry,hTarget,hOut,hFlag⟩ := hStep\n  have hCarryVal := congrArg Fin.val hCarry\n  change (a.val+incoming.val)/10=0 at hCarryVal\n  have hDigits : lowDigit a 0=lowDigit a incoming := by\n    simpa using hFlag.symm\n  have hDigitVal := congrArg Fin.val hDigits\n  change (a.val+0)%10=(a.val+incoming.val)%10 at hDigitVal\n  have hi := incoming.isLt\n  have hSmall : a.val≤9 := by omega\n  have hiVal : incoming.val=0 := by omega\n  have hiZero : incoming=0 := Fin.ext hiVal\n  have hLow : nextCarry a 0=0 := by\n    apply Fin.ext\n    change (a.val+0)/10=0\n    omega\n  refine ⟨hSmall,?_⟩\n  simpa only [hLow,hiZero] using hTarget\n\n/-- The invariant and the actual two column equations force the exceptional\ncoefficient and the exact successor invariant. No successor is chosen here. -/\nprivate theorem overflow_column_forced\n    (a : Letter) (low high incoming : Carry) (previous : Digit)\n    (hp : previous.val=low.val+high.val)\n    (hCarry : nextCarry a incoming=high)\n    (hDigit : lowDigit a low=previous) :\n    a.val=11*high.val ∧ nextCarry a low=high ∧\n      (lowDigit a incoming).val=high.val+incoming.val := by\n  have ha := a.isLt\n  have hl := low.isLt\n  have hh := high.isLt\n  have hi := incoming.isLt\n  have hCarryVal := congrArg Fin.val hCarry\n  change (a.val+incoming.val)/10=high.val at hCarryVal\n  have hDigitVal := congrArg Fin.val hDigit\n  change (a.val+low.val)%10=previous.val at hDigitVal\n  have hLetter : a.val=11*high.val := by omega\n  refine ⟨hLetter,?_,?_⟩\n  · apply Fin.ext\n    change (a.val+low.val)/10=high.val\n    omega\n  · change (a.val+incoming.val)%10=high.val+incoming.val\n    omega\n\nprivate theorem overflow_step_true\n    (a : Letter) (low high : Carry) (previous : Digit)\n    (target : Control) (out : Letter)\n    (hp : previous.val=low.val+high.val)\n    (hStep : step (.overflow low high previous) a target out true) :\n    ∃ (incoming : Carry) (nextPrevious : Digit),\n      a.val=11*high.val ∧\n      target=.overflow high incoming nextPrevious ∧\n      nextPrevious.val=high.val+incoming.val := by\n  obtain ⟨incoming,hCarry,hTarget,hOut,hFlag⟩ := hStep\n  have hDigit : lowDigit a low=previous := by\n    simpa using hFlag.symm\n  obtain ⟨hLetter,hLow,hPrevious⟩ :=\n    overflow_column_forced a low high incoming previous hp hCarry hDigit\n  refine ⟨incoming,lowDigit a incoming,hLetter,?_,hPrevious⟩\n  simpa only [hLow] using hTarget\n\nprivate theorem plain_finish_one_low\n    (z out : End) (hEnd : finishOne (.plain 0 0) z out true) :\n    LowEnd z := by\n  cases z with\n  | none => trivial\n  | some a =>\n    obtain ⟨x,hCenter,hCarry,hOut,hFlag⟩ := hEnd\n    have hCarryVal := congrArg Fin.val hCarry\n    change (a.val+0)/10=0 at hCarryVal\n    change a.val≤9\n    omega\n\nprivate theorem plain_finish_two_false\n    (z : End) (a : Letter) (out : End)\n    (hEnd : finishTwo (.plain 0 0) z a out true) : False := by\n  change False at hEnd\n  exact hEnd\n\nprivate theorem overflow_finish_one_exceptional\n    (low high : Carry) (previous : Digit) (z out : End)\n    (hEnd : finishOne (.overflow low high previous) z out true) :\n    ExceptionalEnd z := by\n  cases z with\n  | none => exact Or.inl rfl\n  | some a => cases hEnd\n\n/-- The doubled-centre condition rules out coefficient11. In the overflow\nbranch a true terminal therefore has the exact endpoint some0. -/\nprivate theorem overflow_finish_two_exceptional\n    (low high : Carry) (previous : Digit)\n    (z : End) (aOut : Letter) (out : End)\n    (hp : previous.val=low.val+high.val)\n    (hEnd : finishTwo (.overflow low high previous) z aOut out true) :\n    ExceptionalEnd z := by\n  cases z with\n  | none => cases hEnd\n  | some a =>\n    obtain ⟨x,hCenter,hCarry,hOut,hOutEnd,hFlag⟩ := hEnd\n    have hDigit : lowDigit a low=previous := by\n      simpa using hFlag.symm\n    have hLetter :=\n      (overflow_column_forced a low high low previous hp hCarry hDigit).1\n    have hCenterVal := congrArg Fin.val hCenter\n    change a.val=2*x.val at hCenterVal\n    have hh := high.isLt\n    have haZero : a.val=0 := by omega\n    have ha : a=0 := Fin.ext haZero\n    exact Or.inr (congrArg some ha)\n\nprivate theorem initial_finish_one_low\n    (z out : End) (hEnd : finishOne .init z out true) : LowEnd z := by\n  obtain ⟨x,hPositive,hCenter,hRun⟩ := hEnd\n  rcases hRun with hRun|hRun\n  · exact plain_finish_one_low z out hRun\n  · subst z\n    change False at hRun\n    exact False.elim hRun\n\nprivate theorem initial_finish_two_false\n    (z : End) (aOut : Letter) (out : End)\n    (hEnd : finishTwo .init z aOut out true) : False := by\n  obtain ⟨x,hPositive,hCenter,hRun⟩ := hEnd\n  rcases hRun with hRun|hRun\n  · exact plain_finish_two_false z aOut out hRun\n  · have hExceptional :=\n      overflow_finish_two_exceptional 0 1 1 z aOut out rfl hRun\n    rcases hExceptional with hNone|hZero\n    · have hImpossible : some (center x)=(none : End) :=\n        hCenter.symm.trans hNone\n      cases hImpossible\n    · have hSame : some (center x)=some (0 : Letter) :=\n        hCenter.symm.trans hZero\n      have hValue := congrArg Fin.val (Option.some.inj hSame)\n      change 2*x.val=0 at hValue\n      omega\n\n/-- Only the ordinary initial carries and the overflow invariant are\nrequired. Other ordinary states introduce no claim. -/\nprivate def TrueTraceClass (s : Control) (w : List Letter) (z : End) : Prop :=\n  match s with\n  | .init => BadCriterion w z\n  | .plain low high => low=0 → high=0 → AllLow w ∧ LowEnd z\n  | .overflow low high previous =>\n      previous.val=low.val+high.val → AllExceptional w ∧ ExceptionalEnd z\n\n/-- Induction over the actual trace retains its source control, every\ntransition flag, both termination constructors, and the same input word. -/\nprivate theorem true_trace_class\n    {s : Control} {w : List Letter} {z : End}\n    {v : List Letter} {out : End} {e : Bool}\n    (trace : Trace s w z v out e) :\n    e=true → TrueTraceClass s w z := by\n  induction trace with\n  | @one s z out e hEnd =>\n    intro he\n    subst e\n    cases s with\n    | init =>\n      refine Or.inl ⟨?_,initial_finish_one_low z out hEnd⟩\n      intro a ha\n      cases ha\n    | plain low high =>\n      intro hl hh\n      subst low\n      subst high\n      refine ⟨?_,plain_finish_one_low z out hEnd⟩\n      intro a ha\n      cases ha\n    | overflow low high previous =>\n      intro hp\n      refine ⟨?_,overflow_finish_one_exceptional low high previous z out hEnd⟩\n      intro a ha\n      cases ha\n  | @two s z aOut out e hEnd =>\n    intro he\n    subst e\n    cases s with\n    | init =>\n      exact False.elim (initial_finish_two_false z aOut out hEnd)\n    | plain low high =>\n      intro hl hh\n      subst low\n      subst high\n      exact False.elim (plain_finish_two_false z aOut out hEnd)\n    | overflow low high previous =>\n      intro hp\n      refine ⟨?_,overflow_finish_two_exceptional low high previous\n        z aOut out hp hEnd⟩\n      intro a ha\n      cases ha\n  | @cons s a target head e w z v out f hStep hTail ih =>\n    intro hBoth\n    obtain ⟨he,hf⟩ := true_flags e f hBoth\n    subst e\n    have hRest := ih hf\n    cases s with\n    | init =>\n      obtain ⟨hPositive,hGuess⟩ := hStep\n      rcases hGuess with hPlain|hOverflow\n      · obtain ⟨ha,hTarget⟩ := plain_step_true a target head hPlain\n        have hClass := hRest\n        rw [hTarget] at hClass\n        obtain ⟨hWord,hEnd⟩ := hClass rfl rfl\n        exact Or.inl ⟨all_low_cons a w ha hWord,hEnd⟩\n      · obtain ⟨incoming,nextPrevious,ha,hTarget,hInvariant⟩ :=\n          overflow_step_true a 0 1 1 target head rfl hOverflow\n        have hClass := hRest\n        rw [hTarget] at hClass\n        obtain ⟨hWord,hEnd⟩ := hClass hInvariant\n        have haEleven : a=11 := by\n          apply Fin.ext\n          simpa using ha\n        refine Or.inr ⟨w,?_,hWord,hEnd⟩\n        exact congrArg (fun x : Letter => x::w) haEleven\n    | plain low high =>\n      intro hl hh\n      subst low\n      subst high\n      obtain ⟨ha,hTarget⟩ := plain_step_true a target head hStep\n      have hClass := hRest\n      rw [hTarget] at hClass\n      obtain ⟨hWord,hEnd⟩ := hClass rfl rfl\n      exact ⟨all_low_cons a w ha hWord,hEnd⟩\n    | overflow low high previous =>\n      intro hp\n      obtain ⟨incoming,nextPrevious,ha,hTarget,hInvariant⟩ :=\n        overflow_step_true a low high previous target head hp hStep\n      have hClass := hRest\n      rw [hTarget] at hClass\n      obtain ⟨hWord,hEnd⟩ := hClass hInvariant\n      have hh := high.isLt\n      have haValue : a.val=0 ∨ a.val=11 := by omega\n      have haLetter : a=0 ∨ a=11 := by\n        rcases haValue with hZero|hEleven\n        · exact Or.inl (Fin.ext hZero)\n        · exact Or.inr (Fin.ext hEleven)\n      exact ⟨all_exceptional_cons a w haLetter hWord,hEnd⟩\n\n/-- Every full true-flag trace from the native INIT belongs to the exact\ntwo-branch bad criterion. This includes both original INIT guesses. -/\ntheorem true_trace_implies_criterion\n    (w : List Letter) (z : End) (v : List Letter) (out : End)\n    (trace : Trace .init w z v out true) : BadCriterion w z := by\n  exact true_trace_class trace rfl\n\n/-- The concrete operational bad language is contained in the exact\ncriterion without adding a validity premise. Invalid initial forms cannot\nsupply a trace in the concrete definitions. -/\ntheorem bad_implies_criterion\n    (w : List Letter) (z : End) (hBad : Bad w z) :\n    BadCriterion w z := by\n  change ∃ v out, Trace .init w z v out true at hBad\n  obtain ⟨v,out,trace⟩ := hBad\n  exact true_trace_implies_criterion w z v out trace\n\n/-- On valid concrete inputs, the full native true-trace language and the\nfixed bad criterion coincide. No canonical-table or numeric-fold\nequivalence is imported into this conclusion. -/\ntheorem valid_bad_iff_criterion\n    (w : List Letter) (z : End) (hValid : ValidInput w z) :\n    Bad w z ↔ BadCriterion w z := by\n  constructor\n  · exact bad_implies_criterion w z\n  · exact criterion_has_true_trace w z hValid\n\n#print axioms Actual196StateRenaming.NativeBadTraceClassification.true_trace_implies_criterion\n#print axioms Actual196StateRenaming.NativeBadTraceClassification.bad_implies_criterion\n#print axioms Actual196StateRenaming.NativeBadTraceClassification.valid_bad_iff_criterion\n\n#check \"D64B_ACTUAL196_NATIVE_BAD_TRACE_CLASSIFICATION01_COMPLETE\"\n\nend Actual196StateRenaming.NativeBadTraceClassification\n",
+  "raw": {
+    "bytes": 100044,
+    "sha256": "446760305d533e8997c9298aa4101827bd865e8f08de01887c052a669ab32b1d",
+    "git_blob": "a3417395cda02bc5089268360a18d72e3e36a015"
+  },
+  "closure": {
+    "bytes": 9476,
+    "sha256": "e16113ade3b1f45b69326a879dc4c07cf0e128d25a47e6534f7e9e2eb815e129",
+    "git_blob": "c85d9adca2faec39d43147c67d8ece9e8d2b2d6f"
+  },
+  "complete_declarations": {
+    "bytes": 23317,
+    "sha256": "ca362ee669cdfd71f134b107fd31180270083a2f9ff1445acc5b71e4384e9381",
+    "git_blob": "4d0f70a3b86320d56cc52d332f5ea3eeabd1a519"
+  },
+  "complete_APIs": {
+    "bytes": 42769,
+    "sha256": "376fee9050aad6232d944e1177a49b8aced2df0c89706062dbb47d3dfb2fe6e2",
+    "git_blob": "00c1eb4cf1e2ecbeef9cd4c778b2b067be058445"
+  },
+  "inheritance": {
+    "bytes": 11608,
+    "sha256": "e5a0aec04087c66ae0742cbd669cc10d4a868072f6fcb53ecaf77a6afc603a53",
+    "git_blob": "f2a4630290d8fae9a7e943a8687003b9104bfdb6"
+  },
+  "helper_reuse": {
+    "bytes": 1533,
+    "sha256": "afaca22a763b6e1bdbf93c527cd21eb95b71d3f4cb2d3d2feb98723be85b356b",
+    "git_blob": "451ec95275c47fa7727178d65171e0988c746f24"
+  },
+  "cache": {
+    "bytes": 8679,
+    "sha256": "42630b70da59278edcfd90975482591fac692b1d8741f5d8dbaf27fa3881f7a0",
+    "git_blob": "5d58be2664f668aaafa4779edcdbfab833648862"
+  },
+  "manual": {
+    "bytes": 4526,
+    "sha256": "9f8aae0a0a1952b7f7a983886e85aad39af562a7be8ed7328652fcc300b77c00",
+    "git_blob": "3a576ab56960c96f0eeea9c6f9adb384f73cbcde"
+  },
+  "parent_source_reviews": {
+    "BadTrace": {
+      "bytes": 64309,
+      "sha256": "051cc18f344d5d472e837a36dd09d3d8514003891da6e9afdd8a303b430f757e",
+      "git_blob": "119b1f204bf700805476812f3834bcadd4f6f399"
+    },
+    "ConcreteNative": {
+      "bytes": 45993,
+      "sha256": "8bd3a1a5a23cf46d2810df33438c13b05281b2b70cad46bed28e9a2cd18f93c3",
+      "git_blob": "17eacac83e074f86b081f99715da01f0b2a58847"
+    }
+  },
+  "counts": {
+    "sources": 6,
+    "accepted_parents": 3,
+    "source_reviewed_pending_parents": 2,
+    "fresh": 1,
+    "opaque_packs": 3,
+    "declarations": 17,
+    "definitions": 1,
+    "private_declarations": 14,
+    "public_theorems": 3,
+    "APIs": 32,
+    "audits": 3,
+    "markers": 1,
+    "original_Q_endpoints": 0
+  },
+  "public_interfaces": [
+    {
+      "name": "true_trace_implies_criterion",
+      "type": "theorem true_trace_implies_criterion\n    (w : List Letter) (z : End) (v : List Letter) (out : End)\n    (trace : Trace .init w z v out true) : BadCriterion w z\n",
+      "type_pin": {
+        "bytes": 159,
+        "sha256": "66bbeee0bf6e66541f74319374c61514a6f71ecf40bc7312216114d36dc7f026",
+        "git_blob": "d11279f63a7f04bce62aec6e64a8b68e7d38cfca"
+      }
+    },
+    {
+      "name": "bad_implies_criterion",
+      "type": "theorem bad_implies_criterion\n    (w : List Letter) (z : End) (hBad : Bad w z) :\n    BadCriterion w z\n",
+      "type_pin": {
+        "bytes": 102,
+        "sha256": "c3b1ed6528b308ec14c1aa8039f35964a5b4866646599f4cf1069f34b1782b91",
+        "git_blob": "380d071b4b0defbd1056ca1ddd078e5256f959b1"
+      }
+    },
+    {
+      "name": "valid_bad_iff_criterion",
+      "type": "theorem valid_bad_iff_criterion\n    (w : List Letter) (z : End) (hValid : ValidInput w z) :\n    Bad w z ↔ BadCriterion w z\n",
+      "type_pin": {
+        "bytes": 125,
+        "sha256": "0cebfa5f015fd01782526331eabcb8b035da5078d85eaf4e88aba1761e52c2ad",
+        "git_blob": "7c8815e33392222dee01bef800ec0add334aae74"
+      }
+    }
+  ],
+  "audits": [
+    "Actual196StateRenaming.NativeBadTraceClassification.true_trace_implies_criterion",
+    "Actual196StateRenaming.NativeBadTraceClassification.bad_implies_criterion",
+    "Actual196StateRenaming.NativeBadTraceClassification.valid_bad_iff_criterion"
+  ],
+  "marker": "D64B_ACTUAL196_NATIVE_BAD_TRACE_CLASSIFICATION01_COMPLETE",
+  "marker_kind": "literal #check",
+  "source_compiled": false,
+  "kernel_accepted": false,
+  "actual196_proved": false,
+  "canonical_table_equivalence": false,
+  "table_assignment": null,
+  "expected_peer_path": "/workspace/library-files/.scratch-d64b-actual196-native-bad-trace-classification/source01/reviews/independent_source_review.json",
+  "operations": {
+    "source_execution": 0,
+    "compiler": 0,
+    "finite_enumeration": 0,
+    "solver": 0,
+    "host": 0,
+    "original": 0,
+    "opaque": 0,
+    "Git": 0,
+    "ref": 0,
+    "prior_review_replay": 0
+  },
+  "remaining_obligations": [
+    "Kernel acceptance of this source and its two pending parents.",
+    "Canonical transition and terminal-table correspondence.",
+    "Numeric fold and palindrome correspondence.",
+    "Concrete satisfying DFA assignment and actual196 checkpoint/orbit entry."
+  ],
+  "source_declarations": [
+    {
+      "name": "true_flags",
+      "kind": "theorem",
+      "private": true,
+      "body": "private theorem true_flags (e f : Bool) (h : (e && f)=true) :\n    e=true ∧ f=true := by\n  cases e <;> cases f <;> simp_all\n",
+      "pin": {
+        "bytes": 125,
+        "sha256": "dde562bef4b15af10eabc623a649c7c8dc20b9b9bb83c9da2a567024328f2889",
+        "git_blob": "dfbf8f58c0833b6a16f572d45454fa75c14a24b8"
+      },
+      "type": "private theorem true_flags (e f : Bool) (h : (e && f)=true) :\n    e=true ∧ f=true\n",
+      "type_pin": {
+        "bytes": 84,
+        "sha256": "b2c06f8b0a9294bb00492b924ab06b4ace51dacb098c279a7d81a83909641d5d",
+        "git_blob": "8750b2605c09fc390b5db57c99ed856c8e4828ab"
+      }
+    },
+    {
+      "name": "all_low_cons",
+      "kind": "theorem",
+      "private": true,
+      "body": "private theorem all_low_cons (a : Letter) (w : List Letter)\n    (ha : a.val≤9) (hw : AllLow w) : AllLow (a::w) := by\n  intro b hb\n  rcases List.mem_cons.mp hb with hb|hb\n  · subst b\n    exact ha\n  · exact hw b hb\n",
+      "pin": {
+        "bytes": 217,
+        "sha256": "f0a789e6dd9f23d5c1724f3a7e69c8d4e25e50a1c2cb1d52f7067f1122cb6153",
+        "git_blob": "212472512cd8fedbdb863f0d6171167adf50c280"
+      },
+      "type": "private theorem all_low_cons (a : Letter) (w : List Letter)\n    (ha : a.val≤9) (hw : AllLow w) : AllLow (a::w)\n",
+      "type_pin": {
+        "bytes": 113,
+        "sha256": "353ae833acee40dbc91961bf67e2c81b40ccfd4b99958df95a3864ce50da12c6",
+        "git_blob": "fe9c6124f18fca0559975e34848decc3db701356"
+      }
+    },
+    {
+      "name": "all_exceptional_cons",
+      "kind": "theorem",
+      "private": true,
+      "body": "private theorem all_exceptional_cons (a : Letter) (w : List Letter)\n    (ha : a=0 ∨ a=11) (hw : AllExceptional w) :\n    AllExceptional (a::w) := by\n  intro b hb\n  rcases List.mem_cons.mp hb with hb|hb\n  · subst b\n    exact ha\n  · exact hw b hb\n\n/-- A true ordinary transition from the initial zero carries remains in\nthat same state and has a low input coefficient. -/\n",
+      "pin": {
+        "bytes": 373,
+        "sha256": "a12b4334e29430fa4714b5e7ad131e912c549ed035349002012087883e5d898f",
+        "git_blob": "945add04aaac532808ece557a2b5a3d2546e747f"
+      },
+      "type": "private theorem all_exceptional_cons (a : Letter) (w : List Letter)\n    (ha : a=0 ∨ a=11) (hw : AllExceptional w) :\n    AllExceptional (a::w)\n",
+      "type_pin": {
+        "bytes": 144,
+        "sha256": "53bc5dbc9d06acbf76c1de99a3b8eabd1cb5cd58a35d0aa3dd8d631af98f008c",
+        "git_blob": "1a49c204d9dde25df6341f4ed755edd54de8f25c"
+      }
+    },
+    {
+      "name": "plain_step_true",
+      "kind": "theorem",
+      "private": true,
+      "body": "private theorem plain_step_true\n    (a : Letter) (target : Control) (out : Letter)\n    (hStep : step (.plain 0 0) a target out true) :\n    a.val≤9 ∧ target=.plain 0 0 := by\n  obtain ⟨incoming,hCarry,hTarget,hOut,hFlag⟩ := hStep\n  have hCarryVal := congrArg Fin.val hCarry\n  change (a.val+incoming.val)/10=0 at hCarryVal\n  have hDigits : lowDigit a 0=lowDigit a incoming := by\n    simpa using hFlag.symm\n  have hDigitVal := congrArg Fin.val hDigits\n  change (a.val+0)%10=(a.val+incoming.val)%10 at hDigitVal\n  have hi := incoming.isLt\n  have hSmall : a.val≤9 := by omega\n  have hiVal : incoming.val=0 := by omega\n  have hiZero : incoming=0 := Fin.ext hiVal\n  have hLow : nextCarry a 0=0 := by\n    apply Fin.ext\n    change (a.val+0)/10=0\n    omega\n  refine ⟨hSmall,?_⟩\n  simpa only [hLow,hiZero] using hTarget\n\n/-- The invariant and the actual two column equations force the exceptional\ncoefficient and the exact successor invariant. No successor is chosen here. -/\n",
+      "pin": {
+        "bytes": 978,
+        "sha256": "4012cd7666861bf56b7da5e88abc93689fcf0bb614d09d5208894bd52fb45702",
+        "git_blob": "07403d654d2e059c22d139ce1cb38d089c1a12c2"
+      },
+      "type": "private theorem plain_step_true\n    (a : Letter) (target : Control) (out : Letter)\n    (hStep : step (.plain 0 0) a target out true) :\n    a.val≤9 ∧ target=.plain 0 0\n",
+      "type_pin": {
+        "bytes": 171,
+        "sha256": "aff974d533f5958814d8954fa180626232bd3650e37fe7d941c5ff7e15a807e7",
+        "git_blob": "22d81a6f0c0de9b1647769d32bbd12d076fba9f3"
+      }
+    },
+    {
+      "name": "overflow_column_forced",
+      "kind": "theorem",
+      "private": true,
+      "body": "private theorem overflow_column_forced\n    (a : Letter) (low high incoming : Carry) (previous : Digit)\n    (hp : previous.val=low.val+high.val)\n    (hCarry : nextCarry a incoming=high)\n    (hDigit : lowDigit a low=previous) :\n    a.val=11*high.val ∧ nextCarry a low=high ∧\n      (lowDigit a incoming).val=high.val+incoming.val := by\n  have ha := a.isLt\n  have hl := low.isLt\n  have hh := high.isLt\n  have hi := incoming.isLt\n  have hCarryVal := congrArg Fin.val hCarry\n  change (a.val+incoming.val)/10=high.val at hCarryVal\n  have hDigitVal := congrArg Fin.val hDigit\n  change (a.val+low.val)%10=previous.val at hDigitVal\n  have hLetter : a.val=11*high.val := by omega\n  refine ⟨hLetter,?_,?_⟩\n  · apply Fin.ext\n    change (a.val+low.val)/10=high.val\n    omega\n  · change (a.val+incoming.val)%10=high.val+incoming.val\n    omega\n",
+      "pin": {
+        "bytes": 838,
+        "sha256": "c5d712c6070b82a0f5774a1f6924b05dc7a04af2ec62d49c026ba9dd19506861",
+        "git_blob": "762c66c942d41274b2d4f76c3f98aaa55d167d70"
+      },
+      "type": "private theorem overflow_column_forced\n    (a : Letter) (low high incoming : Carry) (previous : Digit)\n    (hp : previous.val=low.val+high.val)\n    (hCarry : nextCarry a incoming=high)\n    (hDigit : lowDigit a low=previous) :\n    a.val=11*high.val ∧ nextCarry a low=high ∧\n      (lowDigit a incoming).val=high.val+incoming.val\n",
+      "type_pin": {
+        "bytes": 331,
+        "sha256": "a788ec71d569b23e31e052d9fddff0c008e03a4191ab3133377444291aa673fc",
+        "git_blob": "35707bbaca354e2a26e4f53724e5616d30cf3b8b"
+      }
+    },
+    {
+      "name": "overflow_step_true",
+      "kind": "theorem",
+      "private": true,
+      "body": "private theorem overflow_step_true\n    (a : Letter) (low high : Carry) (previous : Digit)\n    (target : Control) (out : Letter)\n    (hp : previous.val=low.val+high.val)\n    (hStep : step (.overflow low high previous) a target out true) :\n    ∃ (incoming : Carry) (nextPrevious : Digit),\n      a.val=11*high.val ∧\n      target=.overflow high incoming nextPrevious ∧\n      nextPrevious.val=high.val+incoming.val := by\n  obtain ⟨incoming,hCarry,hTarget,hOut,hFlag⟩ := hStep\n  have hDigit : lowDigit a low=previous := by\n    simpa using hFlag.symm\n  obtain ⟨hLetter,hLow,hPrevious⟩ :=\n    overflow_column_forced a low high incoming previous hp hCarry hDigit\n  refine ⟨incoming,lowDigit a incoming,hLetter,?_,hPrevious⟩\n  simpa only [hLow] using hTarget\n",
+      "pin": {
+        "bytes": 767,
+        "sha256": "06e97741bb1a5856a37e6dcae181093c6d63869bf08679ca4160dc0b8664db1c",
+        "git_blob": "353a52281d22b555ceb1eb9c24d9e8f282ee5e1d"
+      },
+      "type": "private theorem overflow_step_true\n    (a : Letter) (low high : Carry) (previous : Digit)\n    (target : Control) (out : Letter)\n    (hp : previous.val=low.val+high.val)\n    (hStep : step (.overflow low high previous) a target out true) :\n    ∃ (incoming : Carry) (nextPrevious : Digit),\n      a.val=11*high.val ∧\n      target=.overflow high incoming nextPrevious ∧\n      nextPrevious.val=high.val+incoming.val\n",
+      "type_pin": {
+        "bytes": 416,
+        "sha256": "9d149ad3c0fbed1f9eec44304314df8a2612c280e383fa470d77d4f25bc766c8",
+        "git_blob": "7fc4b2c7ac0b40ed6ba7d6053ecf680ca5d63a4c"
+      }
+    },
+    {
+      "name": "plain_finish_one_low",
+      "kind": "theorem",
+      "private": true,
+      "body": "private theorem plain_finish_one_low\n    (z out : End) (hEnd : finishOne (.plain 0 0) z out true) :\n    LowEnd z := by\n  cases z with\n  | none => trivial\n  | some a =>\n    obtain ⟨x,hCenter,hCarry,hOut,hFlag⟩ := hEnd\n    have hCarryVal := congrArg Fin.val hCarry\n    change (a.val+0)/10=0 at hCarryVal\n    change a.val≤9\n    omega\n",
+      "pin": {
+        "bytes": 337,
+        "sha256": "f6d10ef9f15efb54fc63a757ceedeac0129042705fa4a16230218a5a9c0d199a",
+        "git_blob": "69a0118b0ae83dd45675b3eb08ab522c52a73e34"
+      },
+      "type": "private theorem plain_finish_one_low\n    (z out : End) (hEnd : finishOne (.plain 0 0) z out true) :\n    LowEnd z\n",
+      "type_pin": {
+        "bytes": 113,
+        "sha256": "5650518b13c911e4b4e74624946554263903a3d6c0b92f388b7eea5d5763e9be",
+        "git_blob": "9db0d9082c0c85c283c57da3e986dff8e5417474"
+      }
+    },
+    {
+      "name": "plain_finish_two_false",
+      "kind": "theorem",
+      "private": true,
+      "body": "private theorem plain_finish_two_false\n    (z : End) (a : Letter) (out : End)\n    (hEnd : finishTwo (.plain 0 0) z a out true) : False := by\n  change False at hEnd\n  exact hEnd\n",
+      "pin": {
+        "bytes": 177,
+        "sha256": "f49d0307253600a5bf8f5d1f7d3158794d8b63250aa63d563c5c779a2baf0941",
+        "git_blob": "dafd6938efdb9e240a1f8a0fb431581343cf1305"
+      },
+      "type": "private theorem plain_finish_two_false\n    (z : End) (a : Letter) (out : End)\n    (hEnd : finishTwo (.plain 0 0) z a out true) : False\n",
+      "type_pin": {
+        "bytes": 135,
+        "sha256": "e94014e286eb5df9b08bdb507fcb277d9d0b0dbbce51e6144215eda69bcc153d",
+        "git_blob": "de911402c25727157faa9027cb60b29d2eca9bac"
+      }
+    },
+    {
+      "name": "overflow_finish_one_exceptional",
+      "kind": "theorem",
+      "private": true,
+      "body": "private theorem overflow_finish_one_exceptional\n    (low high : Carry) (previous : Digit) (z out : End)\n    (hEnd : finishOne (.overflow low high previous) z out true) :\n    ExceptionalEnd z := by\n  cases z with\n  | none => exact Or.inl rfl\n  | some a => cases hEnd\n\n/-- The doubled-centre condition rules out coefficient11. In the overflow\nbranch a true terminal therefore has the exact endpoint some0. -/\n",
+      "pin": {
+        "bytes": 407,
+        "sha256": "c7a83081ba0e08e2d7931c6265003d46d0e459f4c058daf0f517694d94547471",
+        "git_blob": "b2610c0cd2fa61df2fc0235dc2f99d737278c6a6"
+      },
+      "type": "private theorem overflow_finish_one_exceptional\n    (low high : Carry) (previous : Digit) (z out : End)\n    (hEnd : finishOne (.overflow low high previous) z out true) :\n    ExceptionalEnd z\n",
+      "type_pin": {
+        "bytes": 191,
+        "sha256": "4c308da8300aec7dd0e9fefa4f73f236b4430a0d73ea6012e4a4b260e90ff3a5",
+        "git_blob": "08cb6684436262ef79fa92439fd76cff7df79cea"
+      }
+    },
+    {
+      "name": "overflow_finish_two_exceptional",
+      "kind": "theorem",
+      "private": true,
+      "body": "private theorem overflow_finish_two_exceptional\n    (low high : Carry) (previous : Digit)\n    (z : End) (aOut : Letter) (out : End)\n    (hp : previous.val=low.val+high.val)\n    (hEnd : finishTwo (.overflow low high previous) z aOut out true) :\n    ExceptionalEnd z := by\n  cases z with\n  | none => cases hEnd\n  | some a =>\n    obtain ⟨x,hCenter,hCarry,hOut,hOutEnd,hFlag⟩ := hEnd\n    have hDigit : lowDigit a low=previous := by\n      simpa using hFlag.symm\n    have hLetter :=\n      (overflow_column_forced a low high low previous hp hCarry hDigit).1\n    have hCenterVal := congrArg Fin.val hCenter\n    change a.val=2*x.val at hCenterVal\n    have hh := high.isLt\n    have haZero : a.val=0 := by omega\n    have ha : a=0 := Fin.ext haZero\n    exact Or.inr (congrArg some ha)\n",
+      "pin": {
+        "bytes": 777,
+        "sha256": "84c84330076a9aa692110a89f677ff63ddf79f7cd5ea8df413a8b412790db048",
+        "git_blob": "3d48b37dccc9fc29884591210319706e0c121042"
+      },
+      "type": "private theorem overflow_finish_two_exceptional\n    (low high : Carry) (previous : Digit)\n    (z : End) (aOut : Letter) (out : End)\n    (hp : previous.val=low.val+high.val)\n    (hEnd : finishTwo (.overflow low high previous) z aOut out true) :\n    ExceptionalEnd z\n",
+      "type_pin": {
+        "bytes": 265,
+        "sha256": "38b21b1a0e2a3d004c6c00996d5f18bb5cad4c6d24be721fedacab59edc49d2f",
+        "git_blob": "762c29f67bebeb6e6377bac914fceb8db6524331"
+      }
+    },
+    {
+      "name": "initial_finish_one_low",
+      "kind": "theorem",
+      "private": true,
+      "body": "private theorem initial_finish_one_low\n    (z out : End) (hEnd : finishOne .init z out true) : LowEnd z := by\n  obtain ⟨x,hPositive,hCenter,hRun⟩ := hEnd\n  rcases hRun with hRun|hRun\n  · exact plain_finish_one_low z out hRun\n  · subst z\n    change False at hRun\n    exact False.elim hRun\n",
+      "pin": {
+        "bytes": 294,
+        "sha256": "ff2bb137bcc2b620136aff7cf4643a430285ad2df5d36edc131838f41071a830",
+        "git_blob": "9f8ebc177f71fd569ccc338d6a329a6ffc33857c"
+      },
+      "type": "private theorem initial_finish_one_low\n    (z out : End) (hEnd : finishOne .init z out true) : LowEnd z\n",
+      "type_pin": {
+        "bytes": 104,
+        "sha256": "936fbdf0f65a68bb9a0f4df17abb0b9ea9de1fe398ebe298ad822924833e97de",
+        "git_blob": "427d844e1f05785457b45e233b8f4524aca8cc0a"
+      }
+    },
+    {
+      "name": "initial_finish_two_false",
+      "kind": "theorem",
+      "private": true,
+      "body": "private theorem initial_finish_two_false\n    (z : End) (aOut : Letter) (out : End)\n    (hEnd : finishTwo .init z aOut out true) : False := by\n  obtain ⟨x,hPositive,hCenter,hRun⟩ := hEnd\n  rcases hRun with hRun|hRun\n  · exact plain_finish_two_false z aOut out hRun\n  · have hExceptional :=\n      overflow_finish_two_exceptional 0 1 1 z aOut out rfl hRun\n    rcases hExceptional with hNone|hZero\n    · have hImpossible : some (center x)=(none : End) :=\n        hCenter.symm.trans hNone\n      cases hImpossible\n    · have hSame : some (center x)=some (0 : Letter) :=\n        hCenter.symm.trans hZero\n      have hValue := congrArg Fin.val (Option.some.inj hSame)\n      change 2*x.val=0 at hValue\n      omega\n\n/-- Only the ordinary initial carries and the overflow invariant are\nrequired. Other ordinary states introduce no claim. -/\n",
+      "pin": {
+        "bytes": 837,
+        "sha256": "61d6fc4b300dba25ec1e328eb2854904fb6bd85df226cce80fb4ab7add1e70b7",
+        "git_blob": "a333b1cc02b87f9dc1244dee8646095800131013"
+      },
+      "type": "private theorem initial_finish_two_false\n    (z : End) (aOut : Letter) (out : End)\n    (hEnd : finishTwo .init z aOut out true) : False\n",
+      "type_pin": {
+        "bytes": 136,
+        "sha256": "a5274a17f2b158fd621f4c720e6ba3850928c2ec216eb1b2454a10e6e03f214b",
+        "git_blob": "234a10c8ae3de3dbf30bb58aab3fc7ebff21ab01"
+      }
+    },
+    {
+      "name": "TrueTraceClass",
+      "kind": "def",
+      "private": true,
+      "body": "private def TrueTraceClass (s : Control) (w : List Letter) (z : End) : Prop :=\n  match s with\n  | .init => BadCriterion w z\n  | .plain low high => low=0 → high=0 → AllLow w ∧ LowEnd z\n  | .overflow low high previous =>\n      previous.val=low.val+high.val → AllExceptional w ∧ ExceptionalEnd z\n\n/-- Induction over the actual trace retains its source control, every\ntransition flag, both termination constructors, and the same input word. -/\n",
+      "pin": {
+        "bytes": 450,
+        "sha256": "08671d72e20a428d61018ca9915d706d401ecf585d5bc9d760151f719eef7ca1",
+        "git_blob": "48418dd2279b184aee7c0e855c3628bad93aaf25"
+      },
+      "type": "private def TrueTraceClass (s : Control) (w : List Letter) (z : End) : Prop\n",
+      "type_pin": {
+        "bytes": 76,
+        "sha256": "dc2ba1ec3e9c8ce8459718b4af482e1584f5dbaee4fee8ae92bb4b0e14007b4f",
+        "git_blob": "c8764435f38d875fc19923a784db10543fb24b6c"
+      }
+    },
+    {
+      "name": "true_trace_class",
+      "kind": "theorem",
+      "private": true,
+      "body": "private theorem true_trace_class\n    {s : Control} {w : List Letter} {z : End}\n    {v : List Letter} {out : End} {e : Bool}\n    (trace : Trace s w z v out e) :\n    e=true → TrueTraceClass s w z := by\n  induction trace with\n  | @one s z out e hEnd =>\n    intro he\n    subst e\n    cases s with\n    | init =>\n      refine Or.inl ⟨?_,initial_finish_one_low z out hEnd⟩\n      intro a ha\n      cases ha\n    | plain low high =>\n      intro hl hh\n      subst low\n      subst high\n      refine ⟨?_,plain_finish_one_low z out hEnd⟩\n      intro a ha\n      cases ha\n    | overflow low high previous =>\n      intro hp\n      refine ⟨?_,overflow_finish_one_exceptional low high previous z out hEnd⟩\n      intro a ha\n      cases ha\n  | @two s z aOut out e hEnd =>\n    intro he\n    subst e\n    cases s with\n    | init =>\n      exact False.elim (initial_finish_two_false z aOut out hEnd)\n    | plain low high =>\n      intro hl hh\n      subst low\n      subst high\n      exact False.elim (plain_finish_two_false z aOut out hEnd)\n    | overflow low high previous =>\n      intro hp\n      refine ⟨?_,overflow_finish_two_exceptional low high previous\n        z aOut out hp hEnd⟩\n      intro a ha\n      cases ha\n  | @cons s a target head e w z v out f hStep hTail ih =>\n    intro hBoth\n    obtain ⟨he,hf⟩ := true_flags e f hBoth\n    subst e\n    have hRest := ih hf\n    cases s with\n    | init =>\n      obtain ⟨hPositive,hGuess⟩ := hStep\n      rcases hGuess with hPlain|hOverflow\n      · obtain ⟨ha,hTarget⟩ := plain_step_true a target head hPlain\n        have hClass := hRest\n        rw [hTarget] at hClass\n        obtain ⟨hWord,hEnd⟩ := hClass rfl rfl\n        exact Or.inl ⟨all_low_cons a w ha hWord,hEnd⟩\n      · obtain ⟨incoming,nextPrevious,ha,hTarget,hInvariant⟩ :=\n          overflow_step_true a 0 1 1 target head rfl hOverflow\n        have hClass := hRest\n        rw [hTarget] at hClass\n        obtain ⟨hWord,hEnd⟩ := hClass hInvariant\n        have haEleven : a=11 := by\n          apply Fin.ext\n          simpa using ha\n        refine Or.inr ⟨w,?_,hWord,hEnd⟩\n        exact congrArg (fun x : Letter => x::w) haEleven\n    | plain low high =>\n      intro hl hh\n      subst low\n      subst high\n      obtain ⟨ha,hTarget⟩ := plain_step_true a target head hStep\n      have hClass := hRest\n      rw [hTarget] at hClass\n      obtain ⟨hWord,hEnd⟩ := hClass rfl rfl\n      exact ⟨all_low_cons a w ha hWord,hEnd⟩\n    | overflow low high previous =>\n      intro hp\n      obtain ⟨incoming,nextPrevious,ha,hTarget,hInvariant⟩ :=\n        overflow_step_true a low high previous target head hp hStep\n      have hClass := hRest\n      rw [hTarget] at hClass\n      obtain ⟨hWord,hEnd⟩ := hClass hInvariant\n      have hh := high.isLt\n      have haValue : a.val=0 ∨ a.val=11 := by omega\n      have haLetter : a=0 ∨ a=11 := by\n        rcases haValue with hZero|hEleven\n        · exact Or.inl (Fin.ext hZero)\n        · exact Or.inr (Fin.ext hEleven)\n      exact ⟨all_exceptional_cons a w haLetter hWord,hEnd⟩\n\n/-- Every full true-flag trace from the native INIT belongs to the exact\ntwo-branch bad criterion. This includes both original INIT guesses. -/\n",
+      "pin": {
+        "bytes": 3194,
+        "sha256": "fabf04f65cabf12ed041e25059504ac636183d8e4f23840faef953cc4dc2fa9a",
+        "git_blob": "6199da0dce7c5005f9212e769c6bbf3a227b54a6"
+      },
+      "type": "private theorem true_trace_class\n    {s : Control} {w : List Letter} {z : End}\n    {v : List Letter} {out : End} {e : Bool}\n    (trace : Trace s w z v out e) :\n    e=true → TrueTraceClass s w z\n",
+      "type_pin": {
+        "bytes": 196,
+        "sha256": "7814804b3f0e47cdf85cf7b833b38e218745fb3b2a9032112b2484d81fabd3c6",
+        "git_blob": "7ee7536605db0895cf80e9f8380d50e81df8b326"
+      }
+    },
+    {
+      "name": "true_trace_implies_criterion",
+      "kind": "theorem",
+      "private": false,
+      "body": "theorem true_trace_implies_criterion\n    (w : List Letter) (z : End) (v : List Letter) (out : End)\n    (trace : Trace .init w z v out true) : BadCriterion w z := by\n  exact true_trace_class trace rfl\n\n/-- The concrete operational bad language is contained in the exact\ncriterion without adding a validity premise. Invalid initial forms cannot\nsupply a trace in the concrete definitions. -/\n",
+      "pin": {
+        "bytes": 390,
+        "sha256": "65ebb7bf3ef70caee1741eb8eb34a48d264dbee69f636af6e4e3a0fbb9872323",
+        "git_blob": "ee98002e26cb4ebc0d8f1b1d6e89c4ea017f8928"
+      },
+      "type": "theorem true_trace_implies_criterion\n    (w : List Letter) (z : End) (v : List Letter) (out : End)\n    (trace : Trace .init w z v out true) : BadCriterion w z\n",
+      "type_pin": {
+        "bytes": 159,
+        "sha256": "66bbeee0bf6e66541f74319374c61514a6f71ecf40bc7312216114d36dc7f026",
+        "git_blob": "d11279f63a7f04bce62aec6e64a8b68e7d38cfca"
+      }
+    },
+    {
+      "name": "bad_implies_criterion",
+      "kind": "theorem",
+      "private": false,
+      "body": "theorem bad_implies_criterion\n    (w : List Letter) (z : End) (hBad : Bad w z) :\n    BadCriterion w z := by\n  change ∃ v out, Trace .init w z v out true at hBad\n  obtain ⟨v,out,trace⟩ := hBad\n  exact true_trace_implies_criterion w z v out trace\n\n/-- On valid concrete inputs, the full native true-trace language and the\nfixed bad criterion coincide. No canonical-table or numeric-fold\nequivalence is imported into this conclusion. -/\n",
+      "pin": {
+        "bytes": 440,
+        "sha256": "f3fd5402fed188af507855c1a702a4449df910677129dbd39e1608078f650891",
+        "git_blob": "ba7918b4ac261dcd62597a1d5386a8ac46adf221"
+      },
+      "type": "theorem bad_implies_criterion\n    (w : List Letter) (z : End) (hBad : Bad w z) :\n    BadCriterion w z\n",
+      "type_pin": {
+        "bytes": 102,
+        "sha256": "c3b1ed6528b308ec14c1aa8039f35964a5b4866646599f4cf1069f34b1782b91",
+        "git_blob": "380d071b4b0defbd1056ca1ddd078e5256f959b1"
+      }
+    },
+    {
+      "name": "valid_bad_iff_criterion",
+      "kind": "theorem",
+      "private": false,
+      "body": "theorem valid_bad_iff_criterion\n    (w : List Letter) (z : End) (hValid : ValidInput w z) :\n    Bad w z ↔ BadCriterion w z := by\n  constructor\n  · exact bad_implies_criterion w z\n  · exact criterion_has_true_trace w z hValid\n",
+      "pin": {
+        "bytes": 229,
+        "sha256": "52206590538d718c0670500dc35b8ffd5ea91831736d5ae3a828515e674a9922",
+        "git_blob": "63f6b0d26b6e6973edf228eb9910a3f4404a7dd3"
+      },
+      "type": "theorem valid_bad_iff_criterion\n    (w : List Letter) (z : End) (hValid : ValidInput w z) :\n    Bad w z ↔ BadCriterion w z\n",
+      "type_pin": {
+        "bytes": 125,
+        "sha256": "0cebfa5f015fd01782526331eabcb8b035da5078d85eaf4e88aba1761e52c2ad",
+        "git_blob": "7c8815e33392222dee01bef800ec0add334aae74"
+      }
+    }
+  ],
+  "complete_APIs_body": {
+    "schema": "actual196-native-bad-trace-classification-api32-v1",
+    "prior_api": {
+      "bytes": 34904,
+      "sha256": "5d00d0cfc005070cf96ef500f51f7fe29b632967f5e2db406e64e120f98a1352",
+      "git_blob": "ca65498fa927eae8aff4736ed045bade5e348a40"
+    },
+    "apis": [
+      {
+        "name": "NativeTables",
+        "kind": "structure",
+        "private": false,
+        "body": "structure NativeTables (N : Nat) (S : Type u) (Z : Type v) where\n  d : Fin N → Fin 19 → Fin N → Bool\n  f : Fin N → Z → Bool\n  rc : Fin N → Fin N → S → Bool\n  x : Fin N → Fin N → S → Fin 19 → Bool\n  rs : Fin N → S → Bool → Bool",
+        "pin": {
+          "bytes": 256,
+          "sha256": "f1ecc1950e34dc02a2ed638e050847360d17e2db59683e69c0c0810e0129ff75",
+          "git_blob": "ac1cb2ce52231eb938de8db228f8b7690d5ec596"
+        },
+        "type": "structure NativeTables (N : Nat) (S : Type u) (Z : Type v)",
+        "type_pin": {
+          "bytes": 58,
+          "sha256": "b14c9f9562c5d64c2c61a3ca1235df291cae3110494d01d8f9ebd3c20021a9a2",
+          "git_blob": "35607a1e44b93226a7f6271af8abed2d3526b6b5"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196StateRenaming",
+        "source": {
+          "bytes": 20664,
+          "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+          "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeTables",
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "name": "NativeRows",
+        "kind": "structure",
+        "private": false,
+        "body": "structure NativeRows (D : NativeTables N S Z) (root : Fin N)\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop) : Prop where\n  oneHot : ∀ q a, ∃ p, D.d q a p = true ∧\n    ∀ r, D.d q a r = true → r = p\n  closureStart : D.rc root root initial = true\n  closureFactor : ∀ s a, (∃ t o e, step s a t o e) →\n    ∀ q r p, D.rc q r s = true → D.d q a p = true →\n      D.x p r s a = true\n  closureStep : ∀ s a t o e, step s a t o e →\n    ∀ p r q, D.x p r s a = true → D.d r o q = true →\n      D.rc p q t = true\n  closureOne : ∀ s z out e, finishOne s z out e →\n    ∀ q r, D.rc q r s = true → D.f q z = true →\n      D.f r out = true\n  closureTwo : ∀ s z a out e, finishTwo s z a out e →\n    ∀ q r p, D.rc q r s = true → D.f q z = true →\n      D.d r a p = true → D.f p out = true\n  safetyStart : D.rs root initial true = true\n  safetyStep : ∀ s a t o e, step s a t o e →\n    ∀ pal q p, D.rs q s pal = true → D.d q a p = true →\n      D.rs p t (pal && e) = true\n  safetyOne : ∀ s z out, finishOne s z out true →\n    ∀ q, D.rs q s true = true → D.f q z = false\n  safetyTwo : ∀ s z a out, finishTwo s z a out true →\n    ∀ q, D.rs q s true = true → D.f q z = false",
+        "pin": {
+          "bytes": 1366,
+          "sha256": "d16421c034b52fae80562275860de1933d4413ebb34c02fd8109dcbe0fb7ff54",
+          "git_blob": "8e00ca6c6937543c6bafe1712d61273fffc121aa"
+        },
+        "type": "structure NativeRows (D : NativeTables N S Z) (root : Fin N)\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop) : Prop",
+        "type_pin": {
+          "bytes": 257,
+          "sha256": "578568af6a15e13d71fa9ad0682f63e51ac5f8bea356f316bbebf897b2a05cf8",
+          "git_blob": "c2a3feb0a9956b5db0733a3e3e01f298a98f48d4"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196StateRenaming",
+        "source": {
+          "bytes": 20664,
+          "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+          "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeRows",
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "name": "Run",
+        "kind": "def",
+        "private": false,
+        "body": "def Run (D : NativeTables N S Z) : List (Fin 19) → Fin N → Fin N → Prop\n  | [], q, p => q = p\n  | a :: w, q, p => ∃ t, D.d q a t = true ∧ Run D w t p",
+        "pin": {
+          "bytes": 159,
+          "sha256": "2500a67cb029b6c779d47839a132995e0d99a43d640268c0f88fd3f425d10ccd",
+          "git_blob": "61637fa5845088fb958da1b23e671ae5a4bb41ef"
+        },
+        "type": "def Run (D : NativeTables N S Z) : List (Fin 19) → Fin N → Fin N → Prop",
+        "type_pin": {
+          "bytes": 77,
+          "sha256": "d944f105bd8995773cb0edb9e61356c866b5b7e4c7ebdfb5ca7a02e439fa2c6e",
+          "git_blob": "163bf8b4e902cfff9b3f213c529e15af0e944784"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196StateRenaming",
+        "source": {
+          "bytes": 20664,
+          "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+          "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+        },
+        "qualified_name": "Actual196StateRenaming.Run",
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "name": "Accepts",
+        "kind": "def",
+        "private": false,
+        "body": "def Accepts (D : NativeTables N S Z) (root : Fin N)\n    (w : List (Fin 19)) (z : Z) : Prop :=\n  ∃ p, Run D w root p ∧ D.f p z = true",
+        "pin": {
+          "bytes": 136,
+          "sha256": "992a6bc6819650a5e2be8cbf709e3a128dacb17ade11ea07c385fee7a59948ab",
+          "git_blob": "827553ebc61f58a38b678c794c4e137c1fa37354"
+        },
+        "type": "def Accepts (D : NativeTables N S Z) (root : Fin N)\n    (w : List (Fin 19)) (z : Z) : Prop",
+        "type_pin": {
+          "bytes": 90,
+          "sha256": "d1bf2c059eaee0701636398ee4f1fb8472025592d90eb0ab6d999a9a54f54935",
+          "git_blob": "cec591aa6374057c38a7ec5815009283bd5180cf"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196StateRenaming",
+        "source": {
+          "bytes": 20664,
+          "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+          "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+        },
+        "qualified_name": "Actual196StateRenaming.Accepts",
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "name": "Transduction",
+        "kind": "inductive",
+        "private": false,
+        "body": "inductive Transduction\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop) :\n    S → List (Fin 19) → Z → List (Fin 19) → Z → Bool → Prop where\n  | one {s z out e} (terminal : finishOne s z out e) :\n      Transduction step finishOne finishTwo s [] z [] out e\n  | two {s z a out e} (terminal : finishTwo s z a out e) :\n      Transduction step finishOne finishTwo s [] z [a] out e\n  | cons {s a t o e w z v out f}\n      (head : step s a t o e)\n      (tail : Transduction step finishOne finishTwo t w z v out f) :\n      Transduction step finishOne finishTwo s (a :: w) z (o :: v) out (e && f)",
+        "pin": {
+          "bytes": 720,
+          "sha256": "7a821107881f891dab25d2fde9e3a82a72410c57190322c8a9a922dbf08710ba",
+          "git_blob": "f02145f9589390cf3c5a03137acce48a0187a080"
+        },
+        "type": "inductive Transduction\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop) :\n    S → List (Fin 19) → Z → List (Fin 19) → Z → Bool → Prop where",
+        "type_pin": {
+          "bytes": 274,
+          "sha256": "9e3a3750c10e807b1c68e3891827292400b5f8085e63f88d2fe864e3929ca0bb",
+          "git_blob": "8a9e4d028554afa71f2e95ec9d4a4762933f1524"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196NativeSemanticBridge",
+        "source": {
+          "bytes": 13617,
+          "sha256": "8f7394dcd34a785293d53075119bf63ed8b40f72f736cc404db818a9f37e8fe0",
+          "git_blob": "a6ce50297208721080a6d8088d69fea596df63e8"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeSemanticBridge.Transduction",
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "name": "OperationalBad",
+        "kind": "def",
+        "private": false,
+        "body": "def OperationalBad\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (w : List (Fin 19)) (z : Z) : Prop :=\n  ∃ v out, Transduction step finishOne finishTwo initial w z v out true",
+        "pin": {
+          "bytes": 324,
+          "sha256": "acd79d89be84176e52c1817ddafb3748252a62aee48b631f9716406ded7487a3",
+          "git_blob": "5d1c843caf3a592ceb6ee28c9250dbfd3de43302"
+        },
+        "type": "def OperationalBad\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (w : List (Fin 19)) (z : Z) : Prop",
+        "type_pin": {
+          "bytes": 247,
+          "sha256": "440f7281a62badfd8fb25f4be978f306202b89a644058dc62a4e795f4b77797f",
+          "git_blob": "a27318a370982a948cae68f091344aed1d0ac293"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196NativeSemanticBridge",
+        "source": {
+          "bytes": 13617,
+          "sha256": "8f7394dcd34a785293d53075119bf63ed8b40f72f736cc404db818a9f37e8fe0",
+          "git_blob": "a6ce50297208721080a6d8088d69fea596df63e8"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeSemanticBridge.OperationalBad",
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "name": "native_true_trace_rejects",
+        "kind": "theorem",
+        "private": false,
+        "body": "theorem native_true_trace_rejects\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    {s w z v out e}\n    (trace : Transduction step finishOne finishTwo s w z v out e) :\n    e = true → ∀ q p, D.rs q s true = true →\n      Run D w q p → D.f p z = false := by\n  induction trace with\n  | @one s z out e hEnd =>\n    intro he q p hSafe hRun\n    subst e\n    change q = p at hRun\n    subst p\n    exact hD.safetyOne s z out hEnd q hSafe\n  | @two s z a out e hEnd =>\n    intro he q p hSafe hRun\n    subst e\n    change q = p at hRun\n    subst p\n    exact hD.safetyTwo s z a out hEnd q hSafe\n  | @cons s a t o e w z v out f hStep hTail ih =>\n    intro hBoth q p hSafe hRun\n    obtain ⟨he, hf⟩ := true_and_components e f hBoth\n    obtain ⟨r, hInput, hRest⟩ := hRun\n    have hNext : D.rs r t (true && e) = true :=\n      hD.safetyStep s a t o e hStep true q r hSafe hInput\n    rw [he] at hNext\n    exact ih hf r p hNext hRest",
+        "pin": {
+          "bytes": 1170,
+          "sha256": "b10539dd628701d217c2bad6bbbecfe54b42addb2c06d77149e00cf3f5275c0b",
+          "git_blob": "29d0b3300b477d4c172111b26d770138571cb7ba"
+        },
+        "type": "theorem native_true_trace_rejects\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    {s w z v out e}\n    (trace : Transduction step finishOne finishTwo s w z v out e) :\n    e = true → ∀ q p, D.rs q s true = true →\n      Run D w q p → D.f p z = false",
+        "type_pin": {
+          "bytes": 502,
+          "sha256": "0857e9aaf3f135bfa876d6f5a024e85bfa88033131fe9a67fb4fd6ff42a0edba",
+          "git_blob": "a4778876bebb351cf6401f3fd6a813478d23db87"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196NativeSemanticBridge",
+        "source": {
+          "bytes": 13617,
+          "sha256": "8f7394dcd34a785293d53075119bf63ed8b40f72f736cc404db818a9f37e8fe0",
+          "git_blob": "a6ce50297208721080a6d8088d69fea596df63e8"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeSemanticBridge.native_true_trace_rejects",
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "name": "Carry",
+        "kind": "abbrev",
+        "private": false,
+        "body": "abbrev Carry := Fin 2",
+        "pin": {
+          "bytes": 21,
+          "sha256": "419c2cf5f858d364ef1e91553f3f63ec9c7cd7c842dba1e46067f6b8ca8dc1bb",
+          "git_blob": "b166129636f9c11adafe5beae13acc8beb5ce16a"
+        },
+        "type": "abbrev Carry",
+        "type_pin": {
+          "bytes": 12,
+          "sha256": "3bc5e5e68d07faab292ea0c466b7275252cc8c1e34e0dec19960697f600e6219",
+          "git_blob": "29efa19866357892efb3716ce0b005a2b88d372d"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Carry",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "Digit",
+        "kind": "abbrev",
+        "private": false,
+        "body": "abbrev Digit := Fin 10",
+        "pin": {
+          "bytes": 22,
+          "sha256": "ec607c9a13a4d4f63df45abada44b2427c8454d620f6fc7b98f75cd75a8a02df",
+          "git_blob": "4d03ee6dcef303305057b520c37319262dfea07d"
+        },
+        "type": "abbrev Digit",
+        "type_pin": {
+          "bytes": 12,
+          "sha256": "cfccdf5c71d62621b85c0edb77bea50bb9245aacdb03b41061178e6db8a1845f",
+          "git_blob": "ac3dc67ab15d2957ec88d093d3993313cac2eb34"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Digit",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "Letter",
+        "kind": "abbrev",
+        "private": false,
+        "body": "abbrev Letter := Fin 19",
+        "pin": {
+          "bytes": 23,
+          "sha256": "3589f15474f1ff3b0afb16936ee21483a78c1e85cdf28d93856f510d28fbfaf4",
+          "git_blob": "9bfb18fb7ecf3a4b45e1a047c5350760d97343a6"
+        },
+        "type": "abbrev Letter",
+        "type_pin": {
+          "bytes": 13,
+          "sha256": "e93b0a0e723b02335e6669ac7ae4de3b8ab693941186cbee4946b6cf5e5b4a54",
+          "git_blob": "a01d880930b49ce8ac233dcb4f5d68c32e1dbda9"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Letter",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "End",
+        "kind": "abbrev",
+        "private": false,
+        "body": "abbrev End := Option Letter",
+        "pin": {
+          "bytes": 27,
+          "sha256": "cd534c5cacdb977e7ba249b709ff5d34d22318b56b2906aeeaec56effbf842b3",
+          "git_blob": "badcfa13ad362aa86746dddbd9de0cb3f51b0a4b"
+        },
+        "type": "abbrev End",
+        "type_pin": {
+          "bytes": 10,
+          "sha256": "d64305929cc898e9e1c75c28af75ba22abcfb0364523859a2abecfd86b67b6bb",
+          "git_blob": "b344b215758b96e26aa73cbd03c515ec6d83eb06"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.End",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "Control",
+        "kind": "inductive",
+        "private": false,
+        "body": "inductive Control where\n  | init\n  | plain (low high : Carry)\n  | overflow (low high : Carry) (previous : Digit)\nderiving DecidableEq, Repr",
+        "pin": {
+          "bytes": 139,
+          "sha256": "a3e9f69928b9fa0c75722ff4e25edf54a2f0ccc5810167bcb7c9c4efbeb22ea6",
+          "git_blob": "48135381bf1c9d230954350af4c5308d3bede4f6"
+        },
+        "type": "inductive Control where",
+        "type_pin": {
+          "bytes": 23,
+          "sha256": "4f2a4d9673ed07fb8e41a5f23e942c072bd1e53877a5e50698eb9b9814725924",
+          "git_blob": "994836112697e6a7d47e92fa59fae9f5662e75fc"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Control",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "lowDigit",
+        "kind": "def",
+        "private": false,
+        "body": "def lowDigit (a : Letter) (c : Carry) : Digit :=\n  ⟨(a.val+c.val)%10, Nat.mod_lt _ (by decide)⟩",
+        "pin": {
+          "bytes": 99,
+          "sha256": "bec416ee3bf50574515caa09edac15a1eca393fa9e34b693f01baf44ef9c3aa1",
+          "git_blob": "f279d1ef4e480ff3a00e055837c5a6cca326b961"
+        },
+        "type": "def lowDigit (a : Letter) (c : Carry) : Digit",
+        "type_pin": {
+          "bytes": 45,
+          "sha256": "3e7797a510f36df04ca11893e2c069bb81f37c7a1640c31154760efcb786de09",
+          "git_blob": "ac0b1200f47d58e5083bc2b0a8385b256ce2bb9d"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.lowDigit",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "nextCarry",
+        "kind": "def",
+        "private": false,
+        "body": "def nextCarry (a : Letter) (c : Carry) : Carry :=\n  ⟨(a.val+c.val)/10, by\n    have ha := a.isLt\n    have hc := c.isLt\n    omega⟩",
+        "pin": {
+          "bytes": 132,
+          "sha256": "6b793235f9877841845fffce39f0180cefdc0c483e50eee10fc300d5b91bc679",
+          "git_blob": "d685f948e1f46a7600466639cc271223bcc33262"
+        },
+        "type": "def nextCarry (a : Letter) (c : Carry) : Carry :=\n  ⟨(a.val+c.val)/10, by\n    have ha",
+        "type_pin": {
+          "bytes": 87,
+          "sha256": "a55ca4684e26f1319abad49860f2d00e3f472166c5aa37aaaff662918e5b5184",
+          "git_blob": "6f7ea793a8f5fb1cc9a0c8ba8207f396794def87"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.nextCarry",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "pairSum",
+        "kind": "def",
+        "private": false,
+        "body": "def pairSum (x y : Digit) : Letter :=\n  ⟨x.val+y.val, by\n    have hx := x.isLt\n    have hy := y.isLt\n    omega⟩",
+        "pin": {
+          "bytes": 115,
+          "sha256": "38bc77864d403a5fe07714936f425c974662740a5f497a66eb2feeb6d6ef08b8",
+          "git_blob": "f1f9df6b25958a87acb8b59cba9039351e9c7a3a"
+        },
+        "type": "def pairSum (x y : Digit) : Letter :=\n  ⟨x.val+y.val, by\n    have hx",
+        "type_pin": {
+          "bytes": 70,
+          "sha256": "65f3203e5c2c2e84ae8888328dcfbd012ad1918570f7b5c6209f9aed1d1ff2f0",
+          "git_blob": "2007efc85d1c7733a53a2c92b13bb2f625b959ef"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.pairSum",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "center",
+        "kind": "def",
+        "private": false,
+        "body": "def center (x : Digit) : Letter :=\n  ⟨2*x.val, by\n    have hx := x.isLt\n    omega⟩",
+        "pin": {
+          "bytes": 86,
+          "sha256": "67965978f5183194afa5683e418c25388338294d0eb1bec5a02ddff9cb1a2124",
+          "git_blob": "20e44ec8a235a2ab7bcef62ad07c2d07d33a7ca5"
+        },
+        "type": "def center (x : Digit) : Letter :=\n  ⟨2*x.val, by\n    have hx",
+        "type_pin": {
+          "bytes": 63,
+          "sha256": "e9b8b6a6e5cbd07a7e9cb4cd6d1c67602c9f90e144907e8fe07a784c02cd94be",
+          "git_blob": "b8f60b1a5426978a0a607d60ae91ff775e1ffe3f"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.center",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "ValidEnd",
+        "kind": "def",
+        "private": false,
+        "body": "def ValidEnd : End → Prop\n  | none => True\n  | some a => ∃ x : Digit, a=center x",
+        "pin": {
+          "bytes": 84,
+          "sha256": "9f577f6e440cb806409ea807918049f3dfd874296f89c93cf270b80216891410",
+          "git_blob": "dc97f96ff21214907beeed5a328de8eae565882e"
+        },
+        "type": "def ValidEnd : End → Prop",
+        "type_pin": {
+          "bytes": 27,
+          "sha256": "814a24f1c846bba00d1be729e91d5e7d1f3963e9a75c3808e0629e9f2b35da4a",
+          "git_blob": "c7b74419027424fab998397f3901f0e28bce580e"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.ValidEnd",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "ValidInput",
+        "kind": "def",
+        "private": false,
+        "body": "def ValidInput : List Letter → End → Prop\n  | [], z => ∃ x : Digit, 0<x.val ∧ z=some (center x)\n  | a::_, z => 0<a.val ∧ ValidEnd z",
+        "pin": {
+          "bytes": 141,
+          "sha256": "5f214d7072d2262d4e61e31fd638cfc2368008242247a06a1d6cfbb944556dff",
+          "git_blob": "3c93a1a1b7f5e631f945dd9cdd3afc43cf60e4cf"
+        },
+        "type": "def ValidInput : List Letter → End → Prop",
+        "type_pin": {
+          "bytes": 45,
+          "sha256": "96f01b4296c1c0d6e95bbf6f0908ef8214c0d4635fd420559150227c71e92e4e",
+          "git_blob": "aa3710ad5d76c1de8724826ad8431061f744de9c"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.ValidInput",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "runningStep",
+        "kind": "def",
+        "private": false,
+        "body": "def runningStep : Control → Letter → Control → Letter → Bool → Prop\n  | .init, _, _, _, _ => False\n  | .plain c e, a, target, out, equal =>\n      ∃ h : Carry, nextCarry a h=e ∧\n        target=.plain (nextCarry a c) h ∧\n        out=pairSum (lowDigit a c) (lowDigit a h) ∧\n        equal=decide (lowDigit a c=lowDigit a h)\n  | .overflow c e p, a, target, out, equal =>\n      ∃ h : Carry, nextCarry a h=e ∧\n        target=.overflow (nextCarry a c) h (lowDigit a h) ∧\n        out=pairSum (lowDigit a c) p ∧\n        equal=decide (lowDigit a c=p)",
+        "pin": {
+          "bytes": 565,
+          "sha256": "bfb37296c40df8ad445d7a9cd1a27b6639b267f3ac65adf7e2c459dd80b8bb4f",
+          "git_blob": "298c0178f467d907c8fa46b3f4140630dd39571e"
+        },
+        "type": "def runningStep : Control → Letter → Control → Letter → Bool → Prop",
+        "type_pin": {
+          "bytes": 77,
+          "sha256": "c50a4a4961a200586d1bba0dd9f6bbf3542531160f30e0b68a3994dadb1f0418",
+          "git_blob": "c448baa819b880fb83e21dd2d553874cbc14d3b2"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.runningStep",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "step",
+        "kind": "def",
+        "private": false,
+        "body": "def step : Control → Letter → Control → Letter → Bool → Prop\n  | .init, a, target, out, equal =>\n      0<a.val ∧\n        (runningStep (.plain 0 0) a target out equal ∨\n         runningStep (.overflow 0 1 1) a target out equal)\n  | .plain c e, a, target, out, equal =>\n      runningStep (.plain c e) a target out equal\n  | .overflow c e p, a, target, out, equal =>\n      runningStep (.overflow c e p) a target out equal",
+        "pin": {
+          "bytes": 432,
+          "sha256": "479b12815d7be2888666aab957535475af7a8600453a980efde0778ccc1bd549",
+          "git_blob": "c986c9c159e895ba21e544d339223fd598d2d8e3"
+        },
+        "type": "def step : Control → Letter → Control → Letter → Bool → Prop",
+        "type_pin": {
+          "bytes": 70,
+          "sha256": "113dd78c3c1050f756bcc522e4984b28c222ccdf8ebcf23d2681b511db42cfd9",
+          "git_blob": "81822fd0c58e5b0f5ee9fb6024ade967ae5cc507"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.step",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "runningFinishOne",
+        "kind": "def",
+        "private": false,
+        "body": "def runningFinishOne : Control → End → End → Bool → Prop\n  | .init, _, _, _ => False\n  | .plain c e, none, out, equal =>\n      e=c ∧ out=none ∧ equal=true\n  | .overflow c e p, none, out, equal =>\n      e=c ∧ out=some (center p) ∧ equal=true\n  | .plain c e, some a, out, equal =>\n      ∃ x : Digit, a=center x ∧ nextCarry a c=e ∧\n        out=some (center (lowDigit a c)) ∧ equal=true\n  | .overflow _ _ _, some _, _, _ => False",
+        "pin": {
+          "bytes": 449,
+          "sha256": "6bd3d9bbf618f99d4913e5ccf91b5c4b4827ac52ec98578b5268fb674b7a0bd4",
+          "git_blob": "171b6b23f1c0951629c942b696537256cbb96578"
+        },
+        "type": "def runningFinishOne : Control → End → End → Bool → Prop",
+        "type_pin": {
+          "bytes": 64,
+          "sha256": "afb2ea436d242e2115307b1f60b4d0e74f125efefa436cef8f121b5579c58046",
+          "git_blob": "59398d7e97f526b6c2e496c7f73c4d048d8ea1ba"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.runningFinishOne",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "runningFinishTwo",
+        "kind": "def",
+        "private": false,
+        "body": "def runningFinishTwo : Control → End → Letter → End → Bool → Prop\n  | .overflow c e p, some a, outLetter, outEnd, equal =>\n      ∃ x : Digit, a=center x ∧ nextCarry a c=e ∧\n        outLetter=pairSum (lowDigit a c) p ∧ outEnd=none ∧\n        equal=decide (lowDigit a c=p)\n  | _, _, _, _, _ => False",
+        "pin": {
+          "bytes": 316,
+          "sha256": "142acff98609d47e5f1ca45ab6578488321ed80e8996bd34be905f5f26342813",
+          "git_blob": "dc608b9be4e10ade02deb5829a5cee872c31ee1f"
+        },
+        "type": "def runningFinishTwo : Control → End → Letter → End → Bool → Prop",
+        "type_pin": {
+          "bytes": 75,
+          "sha256": "67c66088d7bcaea368cbe56da5d4b3ad3626e570a3a29a6fa3bab22efb4e3125",
+          "git_blob": "4e88f3122bea9d4631a8414937eafa466dc8c3cc"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.runningFinishTwo",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "finishOne",
+        "kind": "def",
+        "private": false,
+        "body": "def finishOne : Control → End → End → Bool → Prop\n  | .init, z, out, equal =>\n      ∃ x : Digit, 0<x.val ∧ z=some (center x) ∧\n        (runningFinishOne (.plain 0 0) z out equal ∨\n         runningFinishOne (.overflow 0 1 1) z out equal)\n  | .plain c e, z, out, equal =>\n      runningFinishOne (.plain c e) z out equal\n  | .overflow c e p, z, out, equal =>\n      runningFinishOne (.overflow c e p) z out equal",
+        "pin": {
+          "bytes": 424,
+          "sha256": "348e8be70233589479ba5446d3ade6858145eef6544e176bcbd8ae474e35b72c",
+          "git_blob": "aeb7df403ac5bf920f7f722b8e5ee4aad5ec1d6c"
+        },
+        "type": "def finishOne : Control → End → End → Bool → Prop",
+        "type_pin": {
+          "bytes": 57,
+          "sha256": "57ed5173fad589a2e5f32ae6223bb852c1ebed494a72ef711ab301ebf154ef5a",
+          "git_blob": "e6e12c098ee924df3efb2c7dfd39b0508b340c43"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.finishOne",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "finishTwo",
+        "kind": "def",
+        "private": false,
+        "body": "def finishTwo : Control → End → Letter → End → Bool → Prop\n  | .init, z, outLetter, outEnd, equal =>\n      ∃ x : Digit, 0<x.val ∧ z=some (center x) ∧\n        (runningFinishTwo (.plain 0 0) z outLetter outEnd equal ∨\n         runningFinishTwo (.overflow 0 1 1) z outLetter outEnd equal)\n  | .plain c e, z, outLetter, outEnd, equal =>\n      runningFinishTwo (.plain c e) z outLetter outEnd equal\n  | .overflow c e p, z, outLetter, outEnd, equal =>\n      runningFinishTwo (.overflow c e p) z outLetter outEnd equal",
+        "pin": {
+          "bytes": 529,
+          "sha256": "86c0af2b242099f22c3575501cf506a1ff6d882102ed479b3e5b0148942b0d59",
+          "git_blob": "e56c5f1de423fe181db839992b556b5e5ae0b924"
+        },
+        "type": "def finishTwo : Control → End → Letter → End → Bool → Prop",
+        "type_pin": {
+          "bytes": 68,
+          "sha256": "208ed069f94c8815ccd45fcf47edd57953f4450e6917f49da9c0f8a198b40ba3",
+          "git_blob": "e0971f0401c07dd23428826822ba17e06a7aff72"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.finishTwo",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "Trace",
+        "kind": "abbrev",
+        "private": false,
+        "body": "abbrev Trace :=\n  Transduction step finishOne finishTwo",
+        "pin": {
+          "bytes": 55,
+          "sha256": "5c76bee5d85654d7d8de8b603033f63d3afb2bf3f1f0d69f8268e70011d1514e",
+          "git_blob": "bf70b25d939f5dcf1e943ca6af8fb5b74e9623f8"
+        },
+        "type": "abbrev Trace",
+        "type_pin": {
+          "bytes": 12,
+          "sha256": "4b52422831a066a1392d8cce966634be06b5f11e286fa15bb9e01c4bf275594f",
+          "git_blob": "cf8d055e5b7af6c9f48cec31457da7c30bbfb57c"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Trace",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "Bad",
+        "kind": "def",
+        "private": false,
+        "body": "def Bad (w : List Letter) (z : End) : Prop :=\n  OperationalBad .init step finishOne finishTwo w z",
+        "pin": {
+          "bytes": 97,
+          "sha256": "ddf645c027ee366266ae7a4ce2297d70f25ade593ba4aacf68ed4b6832201ab5",
+          "git_blob": "64c2e8bf7706b1d26082fb141230176c3099dcec"
+        },
+        "type": "def Bad (w : List Letter) (z : End) : Prop",
+        "type_pin": {
+          "bytes": 42,
+          "sha256": "cc564279833276b2fdd2e31ec9179522b5b12518ff852219bc35278cb405fa66",
+          "git_blob": "0043ab87a455c4730e16a377d972c86e14b5aa03"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Bad",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "LowEnd",
+        "kind": "def",
+        "private": false,
+        "body": "def LowEnd : End → Prop\n  | none => True\n  | some a => a.val≤9",
+        "pin": {
+          "bytes": 66,
+          "sha256": "f94d30cd428db46b24e13884648364c3303e41679c1796c260350cb370f18b7a",
+          "git_blob": "c0b43c93b0c5d14d0736149824cd0ef71efcc8ee"
+        },
+        "type": "def LowEnd : End → Prop",
+        "type_pin": {
+          "bytes": 25,
+          "sha256": "1c8e6c534384312df7c15699a1500f55a19998a66851d390b755d9a18575af00",
+          "git_blob": "c5962fb981f5ec2db0a5087da1ae58be3c1559fe"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196NativeBadTraceConstruction",
+        "source": {
+          "bytes": 9636,
+          "sha256": "3b7ed03c872f391247cecc0a29a18fe3b698c853b9128743c187c7831c9ff0e4",
+          "git_blob": "2afa0446095ac53ef6b110c2dd74c5af7b67f16d"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeBadTraceConstruction.LowEnd",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "ExceptionalEnd",
+        "kind": "def",
+        "private": false,
+        "body": "def ExceptionalEnd (z : End) : Prop :=\n  z=none ∨ z=some 0",
+        "pin": {
+          "bytes": 60,
+          "sha256": "30c3f3f84da27337a217ec8323804290884bd62d61c509ff0ed94ade547bbf2b",
+          "git_blob": "55c6ae6ba6ce882ea5938c21fec716f81bf4599c"
+        },
+        "type": "def ExceptionalEnd (z : End) : Prop",
+        "type_pin": {
+          "bytes": 35,
+          "sha256": "272e449193c350dd89813e49612bc667d11f2bba2f69f9dc473dc8e7454d9dd2",
+          "git_blob": "61d39cda3a449fac8655da79cea2b1cbf364976b"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196NativeBadTraceConstruction",
+        "source": {
+          "bytes": 9636,
+          "sha256": "3b7ed03c872f391247cecc0a29a18fe3b698c853b9128743c187c7831c9ff0e4",
+          "git_blob": "2afa0446095ac53ef6b110c2dd74c5af7b67f16d"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeBadTraceConstruction.ExceptionalEnd",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "AllLow",
+        "kind": "def",
+        "private": false,
+        "body": "def AllLow (w : List Letter) : Prop :=\n  ∀ a, a ∈ w → a.val≤9",
+        "pin": {
+          "bytes": 69,
+          "sha256": "9c8f2ca6800102f0210ed2f1f63c024a79d16ba4ea0818fc018e1973491e69ac",
+          "git_blob": "50523573d265fa83e3443c5263a887c27c6d84b2"
+        },
+        "type": "def AllLow (w : List Letter) : Prop",
+        "type_pin": {
+          "bytes": 35,
+          "sha256": "f62853c10649509141f5ebd3f1e7eacceeb22de407f2060386c81ce7a7342ad2",
+          "git_blob": "c1931a91b99f1fab0982fc6ad1d4a3f05fe51bdb"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196NativeBadTraceConstruction",
+        "source": {
+          "bytes": 9636,
+          "sha256": "3b7ed03c872f391247cecc0a29a18fe3b698c853b9128743c187c7831c9ff0e4",
+          "git_blob": "2afa0446095ac53ef6b110c2dd74c5af7b67f16d"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeBadTraceConstruction.AllLow",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "AllExceptional",
+        "kind": "def",
+        "private": false,
+        "body": "def AllExceptional (w : List Letter) : Prop :=\n  ∀ a, a ∈ w → a=0 ∨ a=11",
+        "pin": {
+          "bytes": 80,
+          "sha256": "dc872fccfd59c5c4ce53f39963264444355dfee7d4a16a0c7242cbb523b5ce9c",
+          "git_blob": "9daa86551010726a83883d622d31425e04489d68"
+        },
+        "type": "def AllExceptional (w : List Letter) : Prop",
+        "type_pin": {
+          "bytes": 43,
+          "sha256": "362a07587b5b86fad2ba98adb0c44eff3ccabb9ce6a1a00d911497e3eac71358",
+          "git_blob": "dfd129d24c99d66f697261c43158d341391939fc"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196NativeBadTraceConstruction",
+        "source": {
+          "bytes": 9636,
+          "sha256": "3b7ed03c872f391247cecc0a29a18fe3b698c853b9128743c187c7831c9ff0e4",
+          "git_blob": "2afa0446095ac53ef6b110c2dd74c5af7b67f16d"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeBadTraceConstruction.AllExceptional",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "BadCriterion",
+        "kind": "def",
+        "private": false,
+        "body": "def BadCriterion (w : List Letter) (z : End) : Prop :=\n  (AllLow w ∧ LowEnd z) ∨\n  ∃ tail, w=11::tail ∧ AllExceptional tail ∧ ExceptionalEnd z",
+        "pin": {
+          "bytes": 152,
+          "sha256": "84e88ee596a1b7010d2ad7c1e4c9513e70cb0eca15a1f8cd6ad3283115a7c052",
+          "git_blob": "9dcac620c8636e6d9db9eaeea55a01907bd1738b"
+        },
+        "type": "def BadCriterion (w : List Letter) (z : End) : Prop",
+        "type_pin": {
+          "bytes": 51,
+          "sha256": "38abf698f13fd0924e71c44c1f29007a0385a6da8ea91e98007d860998512ec3",
+          "git_blob": "aedd1fd9264b11a1bb4bb57618e30d0582d5e0dd"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196NativeBadTraceConstruction",
+        "source": {
+          "bytes": 9636,
+          "sha256": "3b7ed03c872f391247cecc0a29a18fe3b698c853b9128743c187c7831c9ff0e4",
+          "git_blob": "2afa0446095ac53ef6b110c2dd74c5af7b67f16d"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeBadTraceConstruction.BadCriterion",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "criterion_has_true_trace",
+        "kind": "theorem",
+        "private": false,
+        "body": "theorem criterion_has_true_trace (w : List Letter) (z : End)\n    (hValid : ValidInput w z) (hBad : BadCriterion w z) : Bad w z := by\n  change ∃ v out, Trace .init w z v out true\n  rcases hBad with ⟨hLow,hEnd⟩|⟨tail,hw,hTail,hEnd⟩\n  · cases w with\n    | nil =>\n      obtain ⟨x,hPositive,hCenter⟩ := hValid\n      subst z\n      have hc := small_carry_zero (center x) hEnd\n      refine ⟨[],some (center (lowDigit (center x) 0)),\n        Transduction.one ?_⟩\n      refine ⟨x,hPositive,rfl,Or.inl ?_⟩\n      exact ⟨x,rfl,hc,rfl,rfl⟩\n    | cons a tail =>\n      have ha := hLow a (by simp)\n      have ht : AllLow tail := by\n        intro b hb\n        exact hLow b (List.mem_cons_of_mem a hb)\n      obtain ⟨head,hStep⟩ := plain_low_step a ha\n      obtain ⟨v,out,hTrace⟩ := plain_low_trace tail z ht hValid.2 hEnd\n      refine ⟨head::v,out,Transduction.cons ?_ hTrace⟩\n      exact ⟨hValid.1,Or.inl hStep⟩\n  · subst w\n    obtain ⟨incoming,hReady⟩ := choose_ready 1 tail z hTail hEnd\n    obtain ⟨nextPrevious,head,hStep,hPrevious⟩ :=\n      overflow_exceptional_step 0 1 incoming 1 11 rfl rfl\n    obtain ⟨v,out,hTrace⟩ :=\n      overflow_exceptional_trace tail z 1 incoming nextPrevious\n        hPrevious hReady\n    refine ⟨head::v,out,Transduction.cons ?_ hTrace⟩\n    exact ⟨by decide,Or.inr hStep⟩",
+        "pin": {
+          "bytes": 1348,
+          "sha256": "3f9d3ee2abdbceb97abc088bf4dfe6e9c3b5da1b00d1c1130894d1ba4bfaeeaa",
+          "git_blob": "68cd2e9554390648d1f9a72ef4c824e318ff0d54"
+        },
+        "type": "theorem criterion_has_true_trace (w : List Letter) (z : End)\n    (hValid : ValidInput w z) (hBad : BadCriterion w z) : Bad w z",
+        "type_pin": {
+          "bytes": 126,
+          "sha256": "bfbe30c728a2897a788434adbda7e90f26b9dee17d94be70bd8a903e5df7ba54",
+          "git_blob": "0805165010bb09106e5cbe8cb5405b0eb41e8f3e"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196NativeBadTraceConstruction",
+        "source": {
+          "bytes": 9636,
+          "sha256": "3b7ed03c872f391247cecc0a29a18fe3b698c853b9128743c187c7831c9ff0e4",
+          "git_blob": "2afa0446095ac53ef6b110c2dd74c5af7b67f16d"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeBadTraceConstruction.criterion_has_true_trace",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      }
+    ],
+    "added_names": [
+      "LowEnd",
+      "ExceptionalEnd",
+      "AllLow",
+      "AllExceptional",
+      "BadCriterion",
+      "criterion_has_true_trace"
+    ],
+    "Std_dependencies": [
+      "Fin.ext",
+      "List.mem_cons.mp",
+      "Option.some.inj",
+      "Bool decision equality simplification"
+    ],
+    "Std_status": "Standard Lean4.19 declarations used by symbolic source proofs; no library source or evaluator was invoked for this preparation.",
+    "proof_execution": false
+  },
+  "complete_manual": {
+    "schema": "actual196-native-bad-language-converse-manual-v1",
+    "source": {
+      "bytes": 12055,
+      "sha256": "d9a47c64684f3642c2e437818117dc2f7774be81521616874f9675af9ac8fb38",
+      "git_blob": "fd93438e9d10fbacb903325317d78174b72dcf5b"
+    },
+    "status": "SYMBOLIC_SOURCE_DRAFT_READY_FOR_STATIC_REVIEW",
+    "method": "Induction on the complete Transduction derivation; no finite word/state enumeration or source execution.",
+    "proof_obligations": [
+      {
+        "id": "plain-step",
+        "premises": "A true step from plain00 has nextCarry a incoming=0 and equal low digits.",
+        "argument": "The division equation gives a+incoming<10. Equal digit values then give incoming=0. Thus a≤9 and the actual target is plain00."
+      },
+      {
+        "id": "overflow-column",
+        "premises": "previous=low+high, nextCarry a incoming=high, lowDigit a low=previous; all carries are Fin2.",
+        "argument": "The same quotient and remainder equations force a=11*high. They then force nextCarry a low=high and the actual next remembered digit to high+incoming. The proof invokes omega only on these symbolic arithmetic hypotheses."
+      },
+      {
+        "id": "overflow-step",
+        "premises": "The actual transition has target overflow(nextCarry a low,incoming,lowDigit a incoming).",
+        "argument": "The column result rewrites that exact target and transports the invariant. No successor is selected independently of the trace."
+      },
+      {
+        "id": "ordinary-terminals",
+        "premises": "The same plain00 trace terminates by finishOne or finishTwo.",
+        "argument": "A none finish retains none; a some centre finish has zero carry and coefficient≤9. A plain finishTwo is definitionally False."
+      },
+      {
+        "id": "overflow-terminals",
+        "premises": "The exact remembered-digit invariant holds at the same terminal.",
+        "argument": "finishOne requires none. finishTwo supplies a doubled centre a=2*x and the same true digit equation; a=11*high with high<2 forces a=0, yielding some0. The endpoint constructors remain distinct."
+      },
+      {
+        "id": "initial-empty",
+        "premises": "The INIT terminal has a positive Digit witness and a doubled-centre input.",
+        "argument": "The ordinary finish yields the low criterion. An overflow finishOne at some is impossible; an overflow finishTwo would force centre0, contradicting positivity. No invalid empty input is introduced."
+      },
+      {
+        "id": "trace-induction",
+        "premises": "Transduction.one/two/cons and the same source state, input list, output list, endpoint and flag.",
+        "argument": "A true conjunction gives true head and tail flags. The IH is applied to the actual rewritten successor. Both INIT guesses remain separate: ordinary yields AllLow; overflow starts with high1 and therefore exact first letter11, followed by AllExceptional."
+      },
+      {
+        "id": "bad-converse",
+        "premises": "Bad unfolds to existence of a complete true-flag trace.",
+        "argument": "Existential elimination and the trace classification yield BadCriterion without adding ValidInput."
+      },
+      {
+        "id": "equivalence",
+        "premises": "ValidInput and the unchanged imported criterion_has_true_trace theorem.",
+        "argument": "Combine the new converse with the reviewed construction for the exact same w and z."
+      }
+    ],
+    "novelty": {
+      "documented_gap": "Only criterion_has_true_trace was in the preceding source.",
+      "exact_parent_declarations": [
+        "LowEnd",
+        "ExceptionalEnd",
+        "AllLow",
+        "AllExceptional",
+        "BadCriterion",
+        "small_carry_zero",
+        "plain_low_step",
+        "plain_low_trace",
+        "Ready",
+        "choose_ready",
+        "overflow_exceptional_step",
+        "overflow_exceptional_trace",
+        "criterion_has_true_trace",
+        "native_rows_reject_criterion"
+      ],
+      "retained_peer_reply": "Dedup retains no identical Bad -> BadCriterion converse or competing proof owner.",
+      "no_new_search": true
+    },
+    "boundaries": {
+      "unknown_DFA_assignment": false,
+      "canonical_table_equivalence": false,
+      "numeric_fold_equivalence": false,
+      "actual196_entry": false,
+      "original_seed_lower_bound": "Existing 21-state lower bound is unchanged.",
+      "parent_kernel_status": "Three accepted parents; concrete transducer and bad-trace construction SOURCE-reviewed, kernel-pending."
+    },
+    "operations": {
+      "compiler": 0,
+      "source_execution": 0,
+      "enumeration": 0,
+      "solver": 0,
+      "original": 0,
+      "opaque": 0,
+      "host": 0,
+      "ref": 0
+    }
+  },
+  "author": {
+    "checks_passed": 282,
+    "checks_failed": [],
+    "comparison_invocations": 1,
+    "producer": {
+      "bytes": 9230,
+      "sha256": "bc8e6689081af636e09135a381e99d54f5a8bddada9c179c8437e93c0cac0d7b",
+      "git_blob": "c6d19877255895fd870c035c3b6345cf5990c73a"
+    },
+    "input": {
+      "bytes": 527134,
+      "sha256": "f447392236e9fb09b8d45349200d8fe94227ac4877f58b8f8cda7e7de53a6d19",
+      "git_blob": "d24b4e4347d7f5235e37a27d9448a5c1b9d80c41"
+    },
+    "intent": {
+      "bytes": 1320,
+      "sha256": "d2bcbf52ba9029151da9aa31cb2518a11419127ad9fa1f825bf8b000c6ceb0b3",
+      "git_blob": "eaf3a723ffc522d68a5890de3ba4e360c123e54d"
+    },
+    "result": {
+      "bytes": 22127,
+      "sha256": "1d3247720fc0dbf2e5d70883d39660d7add61afcca49ff3ddfae141e171a0afa",
+      "git_blob": "e6af16d66333b9832b93d0d4bd2fd79cffbb2a24"
+    },
+    "freeze": {
+      "bytes": 2392,
+      "sha256": "551d4adbdd144ee476ccd1f058dfdb8ccd6909c5b77ee87e827379319a85c013",
+      "git_blob": "edc92919f985307de146ec0e76de54f9d6d1351c"
+    },
+    "freeze_page": {
+      "page_id": "page_1f13620dd4c88191aef46d9e7ada5108",
+      "url": "https://chatgpt.com/space/page_1f13620dd4c88191aef46d9e7ada5108"
+    },
+    "preparation": {
+      "bytes": 841,
+      "sha256": "bd5f078a5a4ad2c0c2d8ea2c12ab3a9f31cb9394a7e677dd77e2d694984dcf5b",
+      "git_blob": "535b0a8c66221514e116c0158f068d27f0f3ff40"
+    },
+    "prior_reviews_replayed": 0
+  },
+  "complete_input": {
+    "bytes": 527134,
+    "sha256": "f447392236e9fb09b8d45349200d8fe94227ac4877f58b8f8cda7e7de53a6d19",
+    "git_blob": "d24b4e4347d7f5235e37a27d9448a5c1b9d80c41"
+  },
+  "complete_input_recovery": {
+    "page_id": "page_1f13620dd4c88191aef46d9e7ada5108",
+    "url": "https://chatgpt.com/space/page_1f13620dd4c88191aef46d9e7ada5108",
+    "record": "native_converse_author_input",
+    "selector": "JSON record.body -> parse as JSON; artifacts[name].body/pin",
+    "full_readback": true,
+    "private_verified": true
+  },
+  "retained_history": {
+    "draft": {
+      "bytes": 2687,
+      "sha256": "d4c625dd9052766033c04c19c789ef51d4d2beb1a83f80d3aeb72884e0d360b4",
+      "git_blob": "d73190f30241c0c97d2b102a0faa41af8237f1c6"
+    },
+    "draft_private": {
+      "page_id": "page_7835f0d412688191b2613ced779dae51",
+      "url": "https://chatgpt.com/space/page_7835f0d412688191b2613ced779dae51"
+    },
+    "source_edits_after_draft": 0,
+    "preparation_producer": {
+      "bytes": 9231,
+      "sha256": "a2a0fb6e305f0cd360a2f0c804332366d64026ba332ad3a3fb8ad4d82833b18d",
+      "git_blob": "01f567d4657fc887564515a6122ac122878e52af"
+    },
+    "preparation_intent": {
+      "bytes": 1137,
+      "sha256": "902bfa0612c7efc4e4f1d7f14e7aeef172048bceff8d4a6f14166419e112a615",
+      "git_blob": "09ac2de6743d88dec11be344dc76a9e9969f40e3"
+    },
+    "preparation_invocations": 0
+  },
+  "independent_source_review_pending": true
+}

@@ -1,0 +1,1105 @@
+{
+  "schema": "d64b-root-native-badtrace-independent-source-peer-v1",
+  "status": "PASS_INDEPENDENT_SOURCE_API_REVIEW_KERNEL_PENDING",
+  "reviewer": "/root",
+  "author": "/root/entry_construction",
+  "module": "P196.FoldedDFAMonitor.Actual196NativeBadTraceConstruction",
+  "path": "P196/FoldedDFAMonitor/Actual196NativeBadTraceConstruction.lean",
+  "source": {
+    "bytes": 9636,
+    "sha256": "3b7ed03c872f391247cecc0a29a18fe3b698c853b9128743c187c7831c9ff0e4",
+    "git_blob": "2afa0446095ac53ef6b110c2dd74c5af7b67f16d"
+  },
+  "source_sha256": "3b7ed03c872f391247cecc0a29a18fe3b698c853b9128743c187c7831c9ff0e4",
+  "source_body": "import P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer\n\n/-!\nComplete native true-flag traces for the fixed two-branch bad-word criterion.\n\nThis constructs traces in the concrete45-control relation. It introduces no\nunknown transducer, table assignment, Closed/Safe premise, or orbit premise.\nThe criterion is the preserved four-state monitor's two terminal families.\nOnly the direction needed to turn native trace safety into rejection of\nthese words is proved here. Numeric fold correspondence and actual196 entry\nremain separate obligations.\n-/\n\nnamespace Actual196StateRenaming.NativeBadTraceConstruction\n\nopen Actual196StateRenaming.NativeSemanticBridge\nopen Actual196StateRenaming.ConcreteNativeTransducer\n\nset_option Elab.async false\n\ndef LowEnd : End → Prop\n  | none => True\n  | some a => a.val≤9\n\ndef ExceptionalEnd (z : End) : Prop :=\n  z=none ∨ z=some 0\n\ndef AllLow (w : List Letter) : Prop :=\n  ∀ a, a ∈ w → a.val≤9\n\ndef AllExceptional (w : List Letter) : Prop :=\n  ∀ a, a ∈ w → a=0 ∨ a=11\n\ndef BadCriterion (w : List Letter) (z : End) : Prop :=\n  (AllLow w ∧ LowEnd z) ∨\n  ∃ tail, w=11::tail ∧ AllExceptional tail ∧ ExceptionalEnd z\n\nprivate theorem small_carry_zero (a : Letter) (ha : a.val≤9) :\n    nextCarry a 0=0 := by\n  apply Fin.ext\n  change (a.val+0)/10=0\n  omega\n\nprivate theorem plain_low_step (a : Letter) (ha : a.val≤9) :\n    ∃ out, step (.plain 0 0) a (.plain 0 0) out true := by\n  have hc := small_carry_zero a ha\n  refine ⟨pairSum (lowDigit a 0) (lowDigit a 0),0,hc,?_,rfl,?_⟩\n  · simp only [hc]\n  · simp\n\n/-- Every low word has a full true-flag trace from the ordinary zero-carry\nstate, including its exact optional-centre termination. -/\ntheorem plain_low_trace (w : List Letter) (z : End)\n    (hLow : AllLow w) (hValid : ValidEnd z) (hEnd : LowEnd z) :\n    ∃ v out, Trace (.plain 0 0) w z v out true := by\n  revert hLow\n  induction w with\n  | nil =>\n    intro hLow\n    cases z with\n    | none =>\n      exact ⟨[],none,Transduction.one ⟨rfl,rfl,rfl⟩⟩\n    | some a =>\n      obtain ⟨x,hCenter⟩ := hValid\n      have hc := small_carry_zero a hEnd\n      refine ⟨[],some (center (lowDigit a 0)),Transduction.one ?_⟩\n      exact ⟨x,hCenter,hc,rfl,rfl⟩\n  | cons a w ih =>\n    intro hLow\n    have ha := hLow a (by simp)\n    have hTail : AllLow w := by\n      intro b hb\n      exact hLow b (List.mem_cons_of_mem a hb)\n    obtain ⟨head,hStep⟩ := plain_low_step a ha\n    obtain ⟨v,out,hTrace⟩ := ih hTail\n    exact ⟨head::v,out,Transduction.cons hStep hTrace⟩\n\n/-- The carry relation that must hold before a remaining exceptional word.\nAt a nonempty tail its first symbol fixes the required high-side carry.\nAt an empty tail the exact endpoint fixes it. -/\ndef Ready (low high : Carry) : List Letter → End → Prop\n  | [], z =>\n      (z=none ∧ high=low) ∨ (z=some 0 ∧ high=0)\n  | a::tail, z =>\n      a.val=11*high.val ∧ AllExceptional tail ∧ ExceptionalEnd z\n\nprivate theorem choose_ready (low : Carry) (w : List Letter) (z : End)\n    (hw : AllExceptional w) (hz : ExceptionalEnd z) :\n    ∃ high : Carry, Ready low high w z := by\n  cases w with\n  | nil =>\n    rcases hz with hz|hz\n    · exact ⟨low,Or.inl ⟨hz,rfl⟩⟩\n    · exact ⟨0,Or.inr ⟨hz,rfl⟩⟩\n  | cons a tail =>\n    have ha := hw a (by simp)\n    have ht : AllExceptional tail := by\n      intro b hb\n      exact hw b (List.mem_cons_of_mem a hb)\n    rcases ha with ha|ha\n    · subst a\n      exact ⟨0,rfl,ht,hz⟩\n    · subst a\n      exact ⟨1,rfl,ht,hz⟩\n\n/-- Construct the full next transition for every required exceptional letter.\nThe previous output digit equals the sum of the two current carry bits.\nThe same invariant is established for the exact next remembered digit. -/\ntheorem overflow_exceptional_step\n    (low high incoming : Carry) (previous : Digit) (a : Letter)\n    (hp : previous.val=low.val+high.val)\n    (ha : a.val=11*high.val) :\n    ∃ nextPrevious out,\n      step (.overflow low high previous) a\n        (.overflow high incoming nextPrevious) out true ∧\n      nextPrevious.val=high.val+incoming.val := by\n  have hl := low.isLt\n  have hh := high.isLt\n  have hi := incoming.isLt\n  let nextPrevious : Digit := ⟨high.val+incoming.val,by omega⟩\n  have hLow : nextCarry a low=high := by\n    apply Fin.ext\n    change (a.val+low.val)/10=high.val\n    omega\n  have hHigh : nextCarry a incoming=high := by\n    apply Fin.ext\n    change (a.val+incoming.val)/10=high.val\n    omega\n  have hLowDigit : lowDigit a low=previous := by\n    apply Fin.ext\n    change (a.val+low.val)%10=previous.val\n    omega\n  have hHighDigit : lowDigit a incoming=nextPrevious := by\n    apply Fin.ext\n    change (a.val+incoming.val)%10=high.val+incoming.val\n    omega\n  refine ⟨nextPrevious,pairSum previous previous,?_,rfl⟩\n  refine ⟨incoming,hHigh,?_,?_,?_⟩\n  · simp only [hLow,hHighDigit]\n  · simp only [hLowDigit]\n  · simpa only [hLowDigit] using\n      (show (true : Bool)=decide (previous=previous) by simp)\n\n/-- Construct every complete exceptional suffix trace. The chosen incoming\ncarry is taken from the same remaining word and its same endpoint. -/\ntheorem overflow_exceptional_trace\n    (w : List Letter) (z : End) :\n    ∀ (low high : Carry) (previous : Digit),\n      previous.val=low.val+high.val →\n      Ready low high w z →\n      ∃ v out, Trace (.overflow low high previous) w z v out true := by\n  induction w with\n  | nil =>\n    intro low high previous hp hReady\n    rcases hReady with ⟨hz,he⟩|⟨hz,he⟩\n    · subst z\n      exact ⟨[],some (center previous),\n        Transduction.one ⟨he,rfl,rfl⟩⟩\n    · subst z\n      subst high\n      have hl := low.isLt\n      have hCarry : nextCarry 0 low=0 := by\n        apply Fin.ext\n        change (0+low.val)/10=0\n        omega\n      have hDigit : lowDigit 0 low=previous := by\n        apply Fin.ext\n        change (0+low.val)%10=previous.val\n        have hp0 : previous.val=low.val := by\n          simpa only [Nat.add_zero] using hp\n        omega\n      refine ⟨[pairSum (lowDigit 0 low) previous],none,\n        Transduction.two ?_⟩\n      refine ⟨0,rfl,hCarry,rfl,rfl,?_⟩\n      simpa only [hDigit] using\n        (show (true : Bool)=decide (previous=previous) by simp)\n  | cons a tail ih =>\n    intro low high previous hp hReady\n    obtain ⟨ha,hTail,hEnd⟩ := hReady\n    obtain ⟨incoming,hNext⟩ := choose_ready high tail z hTail hEnd\n    obtain ⟨nextPrevious,head,hStep,hPrevious⟩ :=\n      overflow_exceptional_step low high incoming previous a hp ha\n    obtain ⟨v,out,hTrace⟩ :=\n      ih high incoming nextPrevious hPrevious hNext\n    exact ⟨head::v,out,Transduction.cons hStep hTrace⟩\n\n/-- Every valid word in the exact two-branch bad-language criterion has a\ncomplete true-flag native trace. All first-symbol and centre restrictions\nare part of the concrete input predicate; no trace premise is assumed. -/\ntheorem criterion_has_true_trace (w : List Letter) (z : End)\n    (hValid : ValidInput w z) (hBad : BadCriterion w z) : Bad w z := by\n  change ∃ v out, Trace .init w z v out true\n  rcases hBad with ⟨hLow,hEnd⟩|⟨tail,hw,hTail,hEnd⟩\n  · cases w with\n    | nil =>\n      obtain ⟨x,hPositive,hCenter⟩ := hValid\n      subst z\n      have hc := small_carry_zero (center x) hEnd\n      refine ⟨[],some (center (lowDigit (center x) 0)),\n        Transduction.one ?_⟩\n      refine ⟨x,hPositive,rfl,Or.inl ?_⟩\n      exact ⟨x,rfl,hc,rfl,rfl⟩\n    | cons a tail =>\n      have ha := hLow a (by simp)\n      have ht : AllLow tail := by\n        intro b hb\n        exact hLow b (List.mem_cons_of_mem a hb)\n      obtain ⟨head,hStep⟩ := plain_low_step a ha\n      obtain ⟨v,out,hTrace⟩ := plain_low_trace tail z ht hValid.2 hEnd\n      refine ⟨head::v,out,Transduction.cons ?_ hTrace⟩\n      exact ⟨hValid.1,Or.inl hStep⟩\n  · subst w\n    obtain ⟨incoming,hReady⟩ := choose_ready 1 tail z hTail hEnd\n    obtain ⟨nextPrevious,head,hStep,hPrevious⟩ :=\n      overflow_exceptional_step 0 1 incoming 1 11 rfl rfl\n    obtain ⟨v,out,hTrace⟩ :=\n      overflow_exceptional_trace tail z 1 incoming nextPrevious\n        hPrevious hReady\n    refine ⟨head::v,out,Transduction.cons ?_ hTrace⟩\n    exact ⟨by decide,Or.inr hStep⟩\n\n/-- A satisfying native row certificate excludes the concrete bad criterion\nfor every valid accepted input. This instantiates the already accepted\ntrace-safety theorem; no separate language-safety premise is introduced. -/\ntheorem native_rows_reject_criterion\n    {N : Nat} (D : NativeTables N Control End) (root : Fin N)\n    (hD : NativeRows D root .init step finishOne finishTwo)\n    (w : List Letter) (z : End) (hValid : ValidInput w z)\n    (hAccept : Accepts D root w z) : ¬ BadCriterion w z := by\n  intro hBad\n  obtain ⟨v,out,hTrace⟩ := criterion_has_true_trace w z hValid hBad\n  obtain ⟨q,hRun,hFinal⟩ := hAccept\n  have hFalse : D.f q z=false :=\n    native_true_trace_rejects D root .init step finishOne finishTwo\n      hD hTrace rfl root q hD.safetyStart hRun\n  rw [hFinal] at hFalse\n  cases hFalse\n\n#print axioms Actual196StateRenaming.NativeBadTraceConstruction.plain_low_trace\n#print axioms Actual196StateRenaming.NativeBadTraceConstruction.overflow_exceptional_step\n#print axioms Actual196StateRenaming.NativeBadTraceConstruction.overflow_exceptional_trace\n#print axioms Actual196StateRenaming.NativeBadTraceConstruction.criterion_has_true_trace\n#print axioms Actual196StateRenaming.NativeBadTraceConstruction.native_rows_reject_criterion\n\n#check \"D64B_ACTUAL196_NATIVE_BAD_TRACE_CONSTRUCTION01_COMPLETE\"\n\nend Actual196StateRenaming.NativeBadTraceConstruction\n",
+  "new_sources": [
+    {
+      "module": "P196.FoldedDFAMonitor.Actual196NativeBadTraceConstruction",
+      "path": "P196/FoldedDFAMonitor/Actual196NativeBadTraceConstruction.lean",
+      "source": {
+        "bytes": 9636,
+        "sha256": "3b7ed03c872f391247cecc0a29a18fe3b698c853b9128743c187c7831c9ff0e4",
+        "git_blob": "2afa0446095ac53ef6b110c2dd74c5af7b67f16d"
+      }
+    }
+  ],
+  "source_packet": {
+    "bytes": 75452,
+    "sha256": "03cdfa7508698161e5d3a4f12fdad2766f6417b72b1c3496fa8c0f3d2531a3e6",
+    "git_blob": "f2c0542c2b2862380615225ce2365aec9ca2a249"
+  },
+  "complete_current_input": {
+    "bytes": 374345,
+    "sha256": "1cd45a4018dd4207c50b284acdcf33677a2dea4179acbbaac3a5506ef068ac6f",
+    "git_blob": "362a0e7162a05de84285003ca70296e6b0c34597"
+  },
+  "source_closure": {
+    "bytes": 8344,
+    "sha256": "99374e6f707e7c1b176da3bc205c79eac3c024c429c62225561ba434df3852a9",
+    "git_blob": "3d1a565c9380b34e6703bc0cabe0da5ceab8dee0"
+  },
+  "complete_declarations": {
+    "bytes": 16715,
+    "sha256": "24e8f19dcb59c4d89e559916d5bef9a685e7c499a86141fa131e4cde2ffa60af",
+    "git_blob": "c37fcb5bdc5012e54c8badf4022aab95db487681"
+  },
+  "complete_APIs": {
+    "bytes": 34904,
+    "sha256": "5d00d0cfc005070cf96ef500f51f7fe29b632967f5e2db406e64e120f98a1352",
+    "git_blob": "ca65498fa927eae8aff4736ed045bade5e348a40"
+  },
+  "graph": {
+    "schema": "actual196-native-bad-trace-closure5-v1",
+    "order": [
+      "P196.FoldedDFAMonitor.Actual196StateRenaming",
+      "P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry",
+      "P196.FoldedDFAMonitor.Actual196NativeSemanticBridge",
+      "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+      "P196.FoldedDFAMonitor.Actual196NativeBadTraceConstruction"
+    ],
+    "sources": {
+      "P196.FoldedDFAMonitor.Actual196StateRenaming": {
+        "module": "P196.FoldedDFAMonitor.Actual196StateRenaming",
+        "path": "P196/FoldedDFAMonitor/Actual196StateRenaming.lean",
+        "pin": {
+          "bytes": 20664,
+          "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+          "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+        },
+        "imports": [
+          "Std"
+        ],
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY",
+        "accepted_object": {
+          "bytes": 743440,
+          "sha256": "654881f70b09a25eacb1b0ccd774357f7bba14c586c059a4368903c5d4144acd",
+          "git_blob": "be5bdd28f2fefa62ab6e8d5185ad35697c4e5c7c"
+        },
+        "authority": {
+          "outcome": {
+            "bytes": 6854,
+            "sha256": "541f6f8481daafc7fa0a56adb02c05aac7da913b627ba663124ae3368de12c69",
+            "git_blob": "e402e28673ec7eaed5b3efa92fb2124c81ea846f"
+          },
+          "retention": {
+            "bytes": 9448,
+            "sha256": "c912dfc227b1ad0dd98582c6d99ad6a332d203dd40963bfeda69319d5dc0437f",
+            "git_blob": "77c2a5dea7fc74aa887117c193231fe73061af91"
+          },
+          "actual": {
+            "bytes": 6966,
+            "sha256": "719762af136c56540856f91d0963bb0894a75925efb70e50b5b1c65fb9987320",
+            "git_blob": "805b2bead898e0b8d1f7e9215700fad9389ca35c"
+          },
+          "accepted_source": {
+            "bytes": 20664,
+            "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+            "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+          },
+          "accepted_object": {
+            "bytes": 743440,
+            "sha256": "654881f70b09a25eacb1b0ccd774357f7bba14c586c059a4368903c5d4144acd",
+            "git_blob": "be5bdd28f2fefa62ab6e8d5185ad35697c4e5c7c"
+          },
+          "qualified_audits": 9,
+          "compiler_replay": false
+        }
+      },
+      "P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry": {
+        "module": "P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry",
+        "path": "P196/FoldedDFAMonitor/Actual196CatalogRootSymmetry.lean",
+        "pin": {
+          "bytes": 13526,
+          "sha256": "9982a6415a316a3b7c4ba7a16aa5be8faff4d22a861f90585f218800fe3d4fc6",
+          "git_blob": "e124dfab8f1d78f512bf9a66587eaddf6404231f"
+        },
+        "imports": [
+          "P196.FoldedDFAMonitor.Actual196StateRenaming"
+        ],
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY",
+        "accepted_object": {
+          "bytes": 553936,
+          "sha256": "5413f910c50c70e5db8cf79dc26b9222639daeb24aaf5c1c34498606eacefde3",
+          "git_blob": "7d002714b5b21996d9719704cd6f702ba5b7db20"
+        },
+        "authority": {
+          "outcome": {
+            "bytes": 6988,
+            "sha256": "9ee1b1e3bd882382c8d4566b09c189b7a37610ea38445232086601f25336946e",
+            "git_blob": "79610692aedd150a003e40cab8ebcb9100ca3c40"
+          },
+          "retention": {
+            "bytes": 5758,
+            "sha256": "2fb5e228f168a04451b78136fff31cabc72bea186f2ba21996ced6e949d19e23",
+            "git_blob": "49f18631d2adaa4e75ae2a054ec4797a683ead90"
+          },
+          "actual": {
+            "bytes": 4248,
+            "sha256": "9fa39dbe854b121debea511950ddfd7530a4380c8c3d7f01fbb601736a1f09d5",
+            "git_blob": "f347255edf6715a202554abcbdb18f184932bfc2"
+          },
+          "accepted_source": {
+            "bytes": 13526,
+            "sha256": "9982a6415a316a3b7c4ba7a16aa5be8faff4d22a861f90585f218800fe3d4fc6",
+            "git_blob": "e124dfab8f1d78f512bf9a66587eaddf6404231f"
+          },
+          "accepted_object": {
+            "bytes": 553936,
+            "sha256": "5413f910c50c70e5db8cf79dc26b9222639daeb24aaf5c1c34498606eacefde3",
+            "git_blob": "7d002714b5b21996d9719704cd6f702ba5b7db20"
+          },
+          "qualified_audits": 5,
+          "compiler_replay": false
+        }
+      },
+      "P196.FoldedDFAMonitor.Actual196NativeSemanticBridge": {
+        "module": "P196.FoldedDFAMonitor.Actual196NativeSemanticBridge",
+        "path": "P196/FoldedDFAMonitor/Actual196NativeSemanticBridge.lean",
+        "pin": {
+          "bytes": 13617,
+          "sha256": "8f7394dcd34a785293d53075119bf63ed8b40f72f736cc404db818a9f37e8fe0",
+          "git_blob": "a6ce50297208721080a6d8088d69fea596df63e8"
+        },
+        "imports": [
+          "P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry"
+        ],
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY",
+        "accepted_object": {
+          "bytes": 306920,
+          "sha256": "2188f81c54b70df93b2a9095bfee3fe743aa4bec431dd4e1c9b1ec52da3f654f",
+          "git_blob": "a9f69e3478c0555465a19818221bc7c0e65da2d8"
+        },
+        "authority": {
+          "outcome": {
+            "bytes": 4941,
+            "sha256": "5f03a6a05d281f90f94ad9181069ac03b210152d28e24252b01bcc9c08531498",
+            "git_blob": "59962c8cde73f508fdf0b4fa3f78b803c41fbc99"
+          },
+          "retention": {
+            "bytes": 20028,
+            "sha256": "055b7018c590dd9d1506cc5f95b078b139efee290efc26cd36dac33d25da99a6",
+            "git_blob": "d396dd79810076c4c3562b0d6994c76f4c9417a8"
+          },
+          "actual": {
+            "bytes": 7145,
+            "sha256": "c49a73ccb142cecdae488055c298855d70a220b844d50917f4c02ae0cb9e570b",
+            "git_blob": "12c53c78f242d3a52c288139d765e70dcf5d094f"
+          },
+          "accepted_source": {
+            "bytes": 13617,
+            "sha256": "8f7394dcd34a785293d53075119bf63ed8b40f72f736cc404db818a9f37e8fe0",
+            "git_blob": "a6ce50297208721080a6d8088d69fea596df63e8"
+          },
+          "accepted_object": {
+            "bytes": 306920,
+            "sha256": "2188f81c54b70df93b2a9095bfee3fe743aa4bec431dd4e1c9b1ec52da3f654f",
+            "git_blob": "a9f69e3478c0555465a19818221bc7c0e65da2d8"
+          },
+          "qualified_audits": 6,
+          "compiler_replay": false
+        }
+      },
+      "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer": {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "path": "P196/FoldedDFAMonitor/Actual196ConcreteNativeTransducer.lean",
+        "pin": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "imports": [
+          "P196.FoldedDFAMonitor.Actual196NativeSemanticBridge"
+        ],
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING",
+        "source_peer": {
+          "bytes": 45993,
+          "sha256": "8bd3a1a5a23cf46d2810df33438c13b05281b2b70cad46bed28e9a2cd18f93c3",
+          "git_blob": "17eacac83e074f86b081f99715da01f0b2a58847"
+        },
+        "source_peer_checks": 176
+      },
+      "P196.FoldedDFAMonitor.Actual196NativeBadTraceConstruction": {
+        "module": "P196.FoldedDFAMonitor.Actual196NativeBadTraceConstruction",
+        "path": "P196/FoldedDFAMonitor/Actual196NativeBadTraceConstruction.lean",
+        "pin": {
+          "bytes": 9636,
+          "sha256": "3b7ed03c872f391247cecc0a29a18fe3b698c853b9128743c187c7831c9ff0e4",
+          "git_blob": "2afa0446095ac53ef6b110c2dd74c5af7b67f16d"
+        },
+        "imports": [
+          "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer"
+        ],
+        "status": "NEW_SOURCE_UNCOMPILED"
+      }
+    },
+    "raw": {
+      "bytes": 86550,
+      "sha256": "68eeee4c53ff8689665361beb6ed7a5775fa5b989189734d2f48e209cb3bf534",
+      "git_blob": "b69177fda7ccd2c28e64b57cb47adb8334305e2a"
+    },
+    "cache": {
+      "bytes": 8679,
+      "sha256": "42630b70da59278edcfd90975482591fac692b1d8741f5d8dbaf27fa3881f7a0",
+      "git_blob": "5d58be2664f668aaafa4779edcdbfab833648862"
+    },
+    "counts": {
+      "sources": 5,
+      "accepted_dependencies": 3,
+      "pending_reviewed_dependencies": 1,
+      "fresh": 1,
+      "opaque_packs": 3
+    },
+    "source_compiled": false,
+    "accepted_dependencies_recompiled": false,
+    "raw_rows_changed": [
+      "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+      "P196.FoldedDFAMonitor.Actual196NativeBadTraceConstruction"
+    ],
+    "qualification": "Only the direct pending parent's SOURCE status is updated additively; all three accepted source/object authorities and all four parent source bodies remain exact."
+  },
+  "apis": {
+    "schema": "actual196-native-bad-trace-complete-apis-v1",
+    "apis": [
+      {
+        "name": "NativeTables",
+        "kind": "structure",
+        "private": false,
+        "body": "structure NativeTables (N : Nat) (S : Type u) (Z : Type v) where\n  d : Fin N → Fin 19 → Fin N → Bool\n  f : Fin N → Z → Bool\n  rc : Fin N → Fin N → S → Bool\n  x : Fin N → Fin N → S → Fin 19 → Bool\n  rs : Fin N → S → Bool → Bool",
+        "pin": {
+          "bytes": 256,
+          "sha256": "f1ecc1950e34dc02a2ed638e050847360d17e2db59683e69c0c0810e0129ff75",
+          "git_blob": "ac1cb2ce52231eb938de8db228f8b7690d5ec596"
+        },
+        "type": "structure NativeTables (N : Nat) (S : Type u) (Z : Type v)",
+        "type_pin": {
+          "bytes": 58,
+          "sha256": "b14c9f9562c5d64c2c61a3ca1235df291cae3110494d01d8f9ebd3c20021a9a2",
+          "git_blob": "35607a1e44b93226a7f6271af8abed2d3526b6b5"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196StateRenaming",
+        "source": {
+          "bytes": 20664,
+          "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+          "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeTables",
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "name": "NativeRows",
+        "kind": "structure",
+        "private": false,
+        "body": "structure NativeRows (D : NativeTables N S Z) (root : Fin N)\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop) : Prop where\n  oneHot : ∀ q a, ∃ p, D.d q a p = true ∧\n    ∀ r, D.d q a r = true → r = p\n  closureStart : D.rc root root initial = true\n  closureFactor : ∀ s a, (∃ t o e, step s a t o e) →\n    ∀ q r p, D.rc q r s = true → D.d q a p = true →\n      D.x p r s a = true\n  closureStep : ∀ s a t o e, step s a t o e →\n    ∀ p r q, D.x p r s a = true → D.d r o q = true →\n      D.rc p q t = true\n  closureOne : ∀ s z out e, finishOne s z out e →\n    ∀ q r, D.rc q r s = true → D.f q z = true →\n      D.f r out = true\n  closureTwo : ∀ s z a out e, finishTwo s z a out e →\n    ∀ q r p, D.rc q r s = true → D.f q z = true →\n      D.d r a p = true → D.f p out = true\n  safetyStart : D.rs root initial true = true\n  safetyStep : ∀ s a t o e, step s a t o e →\n    ∀ pal q p, D.rs q s pal = true → D.d q a p = true →\n      D.rs p t (pal && e) = true\n  safetyOne : ∀ s z out, finishOne s z out true →\n    ∀ q, D.rs q s true = true → D.f q z = false\n  safetyTwo : ∀ s z a out, finishTwo s z a out true →\n    ∀ q, D.rs q s true = true → D.f q z = false",
+        "pin": {
+          "bytes": 1366,
+          "sha256": "d16421c034b52fae80562275860de1933d4413ebb34c02fd8109dcbe0fb7ff54",
+          "git_blob": "8e00ca6c6937543c6bafe1712d61273fffc121aa"
+        },
+        "type": "structure NativeRows (D : NativeTables N S Z) (root : Fin N)\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop) : Prop",
+        "type_pin": {
+          "bytes": 257,
+          "sha256": "578568af6a15e13d71fa9ad0682f63e51ac5f8bea356f316bbebf897b2a05cf8",
+          "git_blob": "c2a3feb0a9956b5db0733a3e3e01f298a98f48d4"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196StateRenaming",
+        "source": {
+          "bytes": 20664,
+          "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+          "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeRows",
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "name": "Run",
+        "kind": "def",
+        "private": false,
+        "body": "def Run (D : NativeTables N S Z) : List (Fin 19) → Fin N → Fin N → Prop\n  | [], q, p => q = p\n  | a :: w, q, p => ∃ t, D.d q a t = true ∧ Run D w t p",
+        "pin": {
+          "bytes": 159,
+          "sha256": "2500a67cb029b6c779d47839a132995e0d99a43d640268c0f88fd3f425d10ccd",
+          "git_blob": "61637fa5845088fb958da1b23e671ae5a4bb41ef"
+        },
+        "type": "def Run (D : NativeTables N S Z) : List (Fin 19) → Fin N → Fin N → Prop",
+        "type_pin": {
+          "bytes": 77,
+          "sha256": "d944f105bd8995773cb0edb9e61356c866b5b7e4c7ebdfb5ca7a02e439fa2c6e",
+          "git_blob": "163bf8b4e902cfff9b3f213c529e15af0e944784"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196StateRenaming",
+        "source": {
+          "bytes": 20664,
+          "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+          "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+        },
+        "qualified_name": "Actual196StateRenaming.Run",
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "name": "Accepts",
+        "kind": "def",
+        "private": false,
+        "body": "def Accepts (D : NativeTables N S Z) (root : Fin N)\n    (w : List (Fin 19)) (z : Z) : Prop :=\n  ∃ p, Run D w root p ∧ D.f p z = true",
+        "pin": {
+          "bytes": 136,
+          "sha256": "992a6bc6819650a5e2be8cbf709e3a128dacb17ade11ea07c385fee7a59948ab",
+          "git_blob": "827553ebc61f58a38b678c794c4e137c1fa37354"
+        },
+        "type": "def Accepts (D : NativeTables N S Z) (root : Fin N)\n    (w : List (Fin 19)) (z : Z) : Prop",
+        "type_pin": {
+          "bytes": 90,
+          "sha256": "d1bf2c059eaee0701636398ee4f1fb8472025592d90eb0ab6d999a9a54f54935",
+          "git_blob": "cec591aa6374057c38a7ec5815009283bd5180cf"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196StateRenaming",
+        "source": {
+          "bytes": 20664,
+          "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+          "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+        },
+        "qualified_name": "Actual196StateRenaming.Accepts",
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "name": "Transduction",
+        "kind": "inductive",
+        "private": false,
+        "body": "inductive Transduction\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop) :\n    S → List (Fin 19) → Z → List (Fin 19) → Z → Bool → Prop where\n  | one {s z out e} (terminal : finishOne s z out e) :\n      Transduction step finishOne finishTwo s [] z [] out e\n  | two {s z a out e} (terminal : finishTwo s z a out e) :\n      Transduction step finishOne finishTwo s [] z [a] out e\n  | cons {s a t o e w z v out f}\n      (head : step s a t o e)\n      (tail : Transduction step finishOne finishTwo t w z v out f) :\n      Transduction step finishOne finishTwo s (a :: w) z (o :: v) out (e && f)",
+        "pin": {
+          "bytes": 720,
+          "sha256": "7a821107881f891dab25d2fde9e3a82a72410c57190322c8a9a922dbf08710ba",
+          "git_blob": "f02145f9589390cf3c5a03137acce48a0187a080"
+        },
+        "type": "inductive Transduction\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop) :\n    S → List (Fin 19) → Z → List (Fin 19) → Z → Bool → Prop where",
+        "type_pin": {
+          "bytes": 274,
+          "sha256": "9e3a3750c10e807b1c68e3891827292400b5f8085e63f88d2fe864e3929ca0bb",
+          "git_blob": "8a9e4d028554afa71f2e95ec9d4a4762933f1524"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196NativeSemanticBridge",
+        "source": {
+          "bytes": 13617,
+          "sha256": "8f7394dcd34a785293d53075119bf63ed8b40f72f736cc404db818a9f37e8fe0",
+          "git_blob": "a6ce50297208721080a6d8088d69fea596df63e8"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeSemanticBridge.Transduction",
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "name": "OperationalBad",
+        "kind": "def",
+        "private": false,
+        "body": "def OperationalBad\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (w : List (Fin 19)) (z : Z) : Prop :=\n  ∃ v out, Transduction step finishOne finishTwo initial w z v out true",
+        "pin": {
+          "bytes": 324,
+          "sha256": "acd79d89be84176e52c1817ddafb3748252a62aee48b631f9716406ded7487a3",
+          "git_blob": "5d1c843caf3a592ceb6ee28c9250dbfd3de43302"
+        },
+        "type": "def OperationalBad\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (w : List (Fin 19)) (z : Z) : Prop",
+        "type_pin": {
+          "bytes": 247,
+          "sha256": "440f7281a62badfd8fb25f4be978f306202b89a644058dc62a4e795f4b77797f",
+          "git_blob": "a27318a370982a948cae68f091344aed1d0ac293"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196NativeSemanticBridge",
+        "source": {
+          "bytes": 13617,
+          "sha256": "8f7394dcd34a785293d53075119bf63ed8b40f72f736cc404db818a9f37e8fe0",
+          "git_blob": "a6ce50297208721080a6d8088d69fea596df63e8"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeSemanticBridge.OperationalBad",
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "name": "native_true_trace_rejects",
+        "kind": "theorem",
+        "private": false,
+        "body": "theorem native_true_trace_rejects\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    {s w z v out e}\n    (trace : Transduction step finishOne finishTwo s w z v out e) :\n    e = true → ∀ q p, D.rs q s true = true →\n      Run D w q p → D.f p z = false := by\n  induction trace with\n  | @one s z out e hEnd =>\n    intro he q p hSafe hRun\n    subst e\n    change q = p at hRun\n    subst p\n    exact hD.safetyOne s z out hEnd q hSafe\n  | @two s z a out e hEnd =>\n    intro he q p hSafe hRun\n    subst e\n    change q = p at hRun\n    subst p\n    exact hD.safetyTwo s z a out hEnd q hSafe\n  | @cons s a t o e w z v out f hStep hTail ih =>\n    intro hBoth q p hSafe hRun\n    obtain ⟨he, hf⟩ := true_and_components e f hBoth\n    obtain ⟨r, hInput, hRest⟩ := hRun\n    have hNext : D.rs r t (true && e) = true :=\n      hD.safetyStep s a t o e hStep true q r hSafe hInput\n    rw [he] at hNext\n    exact ih hf r p hNext hRest",
+        "pin": {
+          "bytes": 1170,
+          "sha256": "b10539dd628701d217c2bad6bbbecfe54b42addb2c06d77149e00cf3f5275c0b",
+          "git_blob": "29d0b3300b477d4c172111b26d770138571cb7ba"
+        },
+        "type": "theorem native_true_trace_rejects\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    {s w z v out e}\n    (trace : Transduction step finishOne finishTwo s w z v out e) :\n    e = true → ∀ q p, D.rs q s true = true →\n      Run D w q p → D.f p z = false",
+        "type_pin": {
+          "bytes": 502,
+          "sha256": "0857e9aaf3f135bfa876d6f5a024e85bfa88033131fe9a67fb4fd6ff42a0edba",
+          "git_blob": "a4778876bebb351cf6401f3fd6a813478d23db87"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196NativeSemanticBridge",
+        "source": {
+          "bytes": 13617,
+          "sha256": "8f7394dcd34a785293d53075119bf63ed8b40f72f736cc404db818a9f37e8fe0",
+          "git_blob": "a6ce50297208721080a6d8088d69fea596df63e8"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeSemanticBridge.native_true_trace_rejects",
+        "status": "KERNEL_ACCEPTED_REUSE_ONLY"
+      },
+      {
+        "name": "Carry",
+        "kind": "abbrev",
+        "private": false,
+        "body": "abbrev Carry := Fin 2",
+        "pin": {
+          "bytes": 21,
+          "sha256": "419c2cf5f858d364ef1e91553f3f63ec9c7cd7c842dba1e46067f6b8ca8dc1bb",
+          "git_blob": "b166129636f9c11adafe5beae13acc8beb5ce16a"
+        },
+        "type": "abbrev Carry",
+        "type_pin": {
+          "bytes": 12,
+          "sha256": "3bc5e5e68d07faab292ea0c466b7275252cc8c1e34e0dec19960697f600e6219",
+          "git_blob": "29efa19866357892efb3716ce0b005a2b88d372d"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Carry",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "Digit",
+        "kind": "abbrev",
+        "private": false,
+        "body": "abbrev Digit := Fin 10",
+        "pin": {
+          "bytes": 22,
+          "sha256": "ec607c9a13a4d4f63df45abada44b2427c8454d620f6fc7b98f75cd75a8a02df",
+          "git_blob": "4d03ee6dcef303305057b520c37319262dfea07d"
+        },
+        "type": "abbrev Digit",
+        "type_pin": {
+          "bytes": 12,
+          "sha256": "cfccdf5c71d62621b85c0edb77bea50bb9245aacdb03b41061178e6db8a1845f",
+          "git_blob": "ac3dc67ab15d2957ec88d093d3993313cac2eb34"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Digit",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "Letter",
+        "kind": "abbrev",
+        "private": false,
+        "body": "abbrev Letter := Fin 19",
+        "pin": {
+          "bytes": 23,
+          "sha256": "3589f15474f1ff3b0afb16936ee21483a78c1e85cdf28d93856f510d28fbfaf4",
+          "git_blob": "9bfb18fb7ecf3a4b45e1a047c5350760d97343a6"
+        },
+        "type": "abbrev Letter",
+        "type_pin": {
+          "bytes": 13,
+          "sha256": "e93b0a0e723b02335e6669ac7ae4de3b8ab693941186cbee4946b6cf5e5b4a54",
+          "git_blob": "a01d880930b49ce8ac233dcb4f5d68c32e1dbda9"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Letter",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "End",
+        "kind": "abbrev",
+        "private": false,
+        "body": "abbrev End := Option Letter",
+        "pin": {
+          "bytes": 27,
+          "sha256": "cd534c5cacdb977e7ba249b709ff5d34d22318b56b2906aeeaec56effbf842b3",
+          "git_blob": "badcfa13ad362aa86746dddbd9de0cb3f51b0a4b"
+        },
+        "type": "abbrev End",
+        "type_pin": {
+          "bytes": 10,
+          "sha256": "d64305929cc898e9e1c75c28af75ba22abcfb0364523859a2abecfd86b67b6bb",
+          "git_blob": "b344b215758b96e26aa73cbd03c515ec6d83eb06"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.End",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "Control",
+        "kind": "inductive",
+        "private": false,
+        "body": "inductive Control where\n  | init\n  | plain (low high : Carry)\n  | overflow (low high : Carry) (previous : Digit)\nderiving DecidableEq, Repr",
+        "pin": {
+          "bytes": 139,
+          "sha256": "a3e9f69928b9fa0c75722ff4e25edf54a2f0ccc5810167bcb7c9c4efbeb22ea6",
+          "git_blob": "48135381bf1c9d230954350af4c5308d3bede4f6"
+        },
+        "type": "inductive Control where",
+        "type_pin": {
+          "bytes": 23,
+          "sha256": "4f2a4d9673ed07fb8e41a5f23e942c072bd1e53877a5e50698eb9b9814725924",
+          "git_blob": "994836112697e6a7d47e92fa59fae9f5662e75fc"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Control",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "lowDigit",
+        "kind": "def",
+        "private": false,
+        "body": "def lowDigit (a : Letter) (c : Carry) : Digit :=\n  ⟨(a.val+c.val)%10, Nat.mod_lt _ (by decide)⟩",
+        "pin": {
+          "bytes": 99,
+          "sha256": "bec416ee3bf50574515caa09edac15a1eca393fa9e34b693f01baf44ef9c3aa1",
+          "git_blob": "f279d1ef4e480ff3a00e055837c5a6cca326b961"
+        },
+        "type": "def lowDigit (a : Letter) (c : Carry) : Digit",
+        "type_pin": {
+          "bytes": 45,
+          "sha256": "3e7797a510f36df04ca11893e2c069bb81f37c7a1640c31154760efcb786de09",
+          "git_blob": "ac0b1200f47d58e5083bc2b0a8385b256ce2bb9d"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.lowDigit",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "nextCarry",
+        "kind": "def",
+        "private": false,
+        "body": "def nextCarry (a : Letter) (c : Carry) : Carry :=\n  ⟨(a.val+c.val)/10, by\n    have ha := a.isLt\n    have hc := c.isLt\n    omega⟩",
+        "pin": {
+          "bytes": 132,
+          "sha256": "6b793235f9877841845fffce39f0180cefdc0c483e50eee10fc300d5b91bc679",
+          "git_blob": "d685f948e1f46a7600466639cc271223bcc33262"
+        },
+        "type": "def nextCarry (a : Letter) (c : Carry) : Carry :=\n  ⟨(a.val+c.val)/10, by\n    have ha",
+        "type_pin": {
+          "bytes": 87,
+          "sha256": "a55ca4684e26f1319abad49860f2d00e3f472166c5aa37aaaff662918e5b5184",
+          "git_blob": "6f7ea793a8f5fb1cc9a0c8ba8207f396794def87"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.nextCarry",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "pairSum",
+        "kind": "def",
+        "private": false,
+        "body": "def pairSum (x y : Digit) : Letter :=\n  ⟨x.val+y.val, by\n    have hx := x.isLt\n    have hy := y.isLt\n    omega⟩",
+        "pin": {
+          "bytes": 115,
+          "sha256": "38bc77864d403a5fe07714936f425c974662740a5f497a66eb2feeb6d6ef08b8",
+          "git_blob": "f1f9df6b25958a87acb8b59cba9039351e9c7a3a"
+        },
+        "type": "def pairSum (x y : Digit) : Letter :=\n  ⟨x.val+y.val, by\n    have hx",
+        "type_pin": {
+          "bytes": 70,
+          "sha256": "65f3203e5c2c2e84ae8888328dcfbd012ad1918570f7b5c6209f9aed1d1ff2f0",
+          "git_blob": "2007efc85d1c7733a53a2c92b13bb2f625b959ef"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.pairSum",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "center",
+        "kind": "def",
+        "private": false,
+        "body": "def center (x : Digit) : Letter :=\n  ⟨2*x.val, by\n    have hx := x.isLt\n    omega⟩",
+        "pin": {
+          "bytes": 86,
+          "sha256": "67965978f5183194afa5683e418c25388338294d0eb1bec5a02ddff9cb1a2124",
+          "git_blob": "20e44ec8a235a2ab7bcef62ad07c2d07d33a7ca5"
+        },
+        "type": "def center (x : Digit) : Letter :=\n  ⟨2*x.val, by\n    have hx",
+        "type_pin": {
+          "bytes": 63,
+          "sha256": "e9b8b6a6e5cbd07a7e9cb4cd6d1c67602c9f90e144907e8fe07a784c02cd94be",
+          "git_blob": "b8f60b1a5426978a0a607d60ae91ff775e1ffe3f"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.center",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "ValidEnd",
+        "kind": "def",
+        "private": false,
+        "body": "def ValidEnd : End → Prop\n  | none => True\n  | some a => ∃ x : Digit, a=center x",
+        "pin": {
+          "bytes": 84,
+          "sha256": "9f577f6e440cb806409ea807918049f3dfd874296f89c93cf270b80216891410",
+          "git_blob": "dc97f96ff21214907beeed5a328de8eae565882e"
+        },
+        "type": "def ValidEnd : End → Prop",
+        "type_pin": {
+          "bytes": 27,
+          "sha256": "814a24f1c846bba00d1be729e91d5e7d1f3963e9a75c3808e0629e9f2b35da4a",
+          "git_blob": "c7b74419027424fab998397f3901f0e28bce580e"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.ValidEnd",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "ValidInput",
+        "kind": "def",
+        "private": false,
+        "body": "def ValidInput : List Letter → End → Prop\n  | [], z => ∃ x : Digit, 0<x.val ∧ z=some (center x)\n  | a::_, z => 0<a.val ∧ ValidEnd z",
+        "pin": {
+          "bytes": 141,
+          "sha256": "5f214d7072d2262d4e61e31fd638cfc2368008242247a06a1d6cfbb944556dff",
+          "git_blob": "3c93a1a1b7f5e631f945dd9cdd3afc43cf60e4cf"
+        },
+        "type": "def ValidInput : List Letter → End → Prop",
+        "type_pin": {
+          "bytes": 45,
+          "sha256": "96f01b4296c1c0d6e95bbf6f0908ef8214c0d4635fd420559150227c71e92e4e",
+          "git_blob": "aa3710ad5d76c1de8724826ad8431061f744de9c"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.ValidInput",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "runningStep",
+        "kind": "def",
+        "private": false,
+        "body": "def runningStep : Control → Letter → Control → Letter → Bool → Prop\n  | .init, _, _, _, _ => False\n  | .plain c e, a, target, out, equal =>\n      ∃ h : Carry, nextCarry a h=e ∧\n        target=.plain (nextCarry a c) h ∧\n        out=pairSum (lowDigit a c) (lowDigit a h) ∧\n        equal=decide (lowDigit a c=lowDigit a h)\n  | .overflow c e p, a, target, out, equal =>\n      ∃ h : Carry, nextCarry a h=e ∧\n        target=.overflow (nextCarry a c) h (lowDigit a h) ∧\n        out=pairSum (lowDigit a c) p ∧\n        equal=decide (lowDigit a c=p)",
+        "pin": {
+          "bytes": 565,
+          "sha256": "bfb37296c40df8ad445d7a9cd1a27b6639b267f3ac65adf7e2c459dd80b8bb4f",
+          "git_blob": "298c0178f467d907c8fa46b3f4140630dd39571e"
+        },
+        "type": "def runningStep : Control → Letter → Control → Letter → Bool → Prop",
+        "type_pin": {
+          "bytes": 77,
+          "sha256": "c50a4a4961a200586d1bba0dd9f6bbf3542531160f30e0b68a3994dadb1f0418",
+          "git_blob": "c448baa819b880fb83e21dd2d553874cbc14d3b2"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.runningStep",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "step",
+        "kind": "def",
+        "private": false,
+        "body": "def step : Control → Letter → Control → Letter → Bool → Prop\n  | .init, a, target, out, equal =>\n      0<a.val ∧\n        (runningStep (.plain 0 0) a target out equal ∨\n         runningStep (.overflow 0 1 1) a target out equal)\n  | .plain c e, a, target, out, equal =>\n      runningStep (.plain c e) a target out equal\n  | .overflow c e p, a, target, out, equal =>\n      runningStep (.overflow c e p) a target out equal",
+        "pin": {
+          "bytes": 432,
+          "sha256": "479b12815d7be2888666aab957535475af7a8600453a980efde0778ccc1bd549",
+          "git_blob": "c986c9c159e895ba21e544d339223fd598d2d8e3"
+        },
+        "type": "def step : Control → Letter → Control → Letter → Bool → Prop",
+        "type_pin": {
+          "bytes": 70,
+          "sha256": "113dd78c3c1050f756bcc522e4984b28c222ccdf8ebcf23d2681b511db42cfd9",
+          "git_blob": "81822fd0c58e5b0f5ee9fb6024ade967ae5cc507"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.step",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "runningFinishOne",
+        "kind": "def",
+        "private": false,
+        "body": "def runningFinishOne : Control → End → End → Bool → Prop\n  | .init, _, _, _ => False\n  | .plain c e, none, out, equal =>\n      e=c ∧ out=none ∧ equal=true\n  | .overflow c e p, none, out, equal =>\n      e=c ∧ out=some (center p) ∧ equal=true\n  | .plain c e, some a, out, equal =>\n      ∃ x : Digit, a=center x ∧ nextCarry a c=e ∧\n        out=some (center (lowDigit a c)) ∧ equal=true\n  | .overflow _ _ _, some _, _, _ => False",
+        "pin": {
+          "bytes": 449,
+          "sha256": "6bd3d9bbf618f99d4913e5ccf91b5c4b4827ac52ec98578b5268fb674b7a0bd4",
+          "git_blob": "171b6b23f1c0951629c942b696537256cbb96578"
+        },
+        "type": "def runningFinishOne : Control → End → End → Bool → Prop",
+        "type_pin": {
+          "bytes": 64,
+          "sha256": "afb2ea436d242e2115307b1f60b4d0e74f125efefa436cef8f121b5579c58046",
+          "git_blob": "59398d7e97f526b6c2e496c7f73c4d048d8ea1ba"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.runningFinishOne",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "runningFinishTwo",
+        "kind": "def",
+        "private": false,
+        "body": "def runningFinishTwo : Control → End → Letter → End → Bool → Prop\n  | .overflow c e p, some a, outLetter, outEnd, equal =>\n      ∃ x : Digit, a=center x ∧ nextCarry a c=e ∧\n        outLetter=pairSum (lowDigit a c) p ∧ outEnd=none ∧\n        equal=decide (lowDigit a c=p)\n  | _, _, _, _, _ => False",
+        "pin": {
+          "bytes": 316,
+          "sha256": "142acff98609d47e5f1ca45ab6578488321ed80e8996bd34be905f5f26342813",
+          "git_blob": "dc608b9be4e10ade02deb5829a5cee872c31ee1f"
+        },
+        "type": "def runningFinishTwo : Control → End → Letter → End → Bool → Prop",
+        "type_pin": {
+          "bytes": 75,
+          "sha256": "67c66088d7bcaea368cbe56da5d4b3ad3626e570a3a29a6fa3bab22efb4e3125",
+          "git_blob": "4e88f3122bea9d4631a8414937eafa466dc8c3cc"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.runningFinishTwo",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "finishOne",
+        "kind": "def",
+        "private": false,
+        "body": "def finishOne : Control → End → End → Bool → Prop\n  | .init, z, out, equal =>\n      ∃ x : Digit, 0<x.val ∧ z=some (center x) ∧\n        (runningFinishOne (.plain 0 0) z out equal ∨\n         runningFinishOne (.overflow 0 1 1) z out equal)\n  | .plain c e, z, out, equal =>\n      runningFinishOne (.plain c e) z out equal\n  | .overflow c e p, z, out, equal =>\n      runningFinishOne (.overflow c e p) z out equal",
+        "pin": {
+          "bytes": 424,
+          "sha256": "348e8be70233589479ba5446d3ade6858145eef6544e176bcbd8ae474e35b72c",
+          "git_blob": "aeb7df403ac5bf920f7f722b8e5ee4aad5ec1d6c"
+        },
+        "type": "def finishOne : Control → End → End → Bool → Prop",
+        "type_pin": {
+          "bytes": 57,
+          "sha256": "57ed5173fad589a2e5f32ae6223bb852c1ebed494a72ef711ab301ebf154ef5a",
+          "git_blob": "e6e12c098ee924df3efb2c7dfd39b0508b340c43"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.finishOne",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "finishTwo",
+        "kind": "def",
+        "private": false,
+        "body": "def finishTwo : Control → End → Letter → End → Bool → Prop\n  | .init, z, outLetter, outEnd, equal =>\n      ∃ x : Digit, 0<x.val ∧ z=some (center x) ∧\n        (runningFinishTwo (.plain 0 0) z outLetter outEnd equal ∨\n         runningFinishTwo (.overflow 0 1 1) z outLetter outEnd equal)\n  | .plain c e, z, outLetter, outEnd, equal =>\n      runningFinishTwo (.plain c e) z outLetter outEnd equal\n  | .overflow c e p, z, outLetter, outEnd, equal =>\n      runningFinishTwo (.overflow c e p) z outLetter outEnd equal",
+        "pin": {
+          "bytes": 529,
+          "sha256": "86c0af2b242099f22c3575501cf506a1ff6d882102ed479b3e5b0148942b0d59",
+          "git_blob": "e56c5f1de423fe181db839992b556b5e5ae0b924"
+        },
+        "type": "def finishTwo : Control → End → Letter → End → Bool → Prop",
+        "type_pin": {
+          "bytes": 68,
+          "sha256": "208ed069f94c8815ccd45fcf47edd57953f4450e6917f49da9c0f8a198b40ba3",
+          "git_blob": "e0971f0401c07dd23428826822ba17e06a7aff72"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.finishTwo",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "Trace",
+        "kind": "abbrev",
+        "private": false,
+        "body": "abbrev Trace :=\n  Transduction step finishOne finishTwo",
+        "pin": {
+          "bytes": 55,
+          "sha256": "5c76bee5d85654d7d8de8b603033f63d3afb2bf3f1f0d69f8268e70011d1514e",
+          "git_blob": "bf70b25d939f5dcf1e943ca6af8fb5b74e9623f8"
+        },
+        "type": "abbrev Trace",
+        "type_pin": {
+          "bytes": 12,
+          "sha256": "4b52422831a066a1392d8cce966634be06b5f11e286fa15bb9e01c4bf275594f",
+          "git_blob": "cf8d055e5b7af6c9f48cec31457da7c30bbfb57c"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Trace",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "name": "Bad",
+        "kind": "def",
+        "private": false,
+        "body": "def Bad (w : List Letter) (z : End) : Prop :=\n  OperationalBad .init step finishOne finishTwo w z",
+        "pin": {
+          "bytes": 97,
+          "sha256": "ddf645c027ee366266ae7a4ce2297d70f25ade593ba4aacf68ed4b6832201ab5",
+          "git_blob": "64c2e8bf7706b1d26082fb141230176c3099dcec"
+        },
+        "type": "def Bad (w : List Letter) (z : End) : Prop",
+        "type_pin": {
+          "bytes": 42,
+          "sha256": "cc564279833276b2fdd2e31ec9179522b5b12518ff852219bc35278cb405fa66",
+          "git_blob": "0043ab87a455c4730e16a377d972c86e14b5aa03"
+        },
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Bad",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      }
+    ],
+    "Std_dependencies": [
+      "Fin.ext",
+      "List.mem_cons_of_mem",
+      "Nat.add_zero"
+    ],
+    "source_pending_parent": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+    "source_pending_parent_peer": {
+      "bytes": 45993,
+      "sha256": "8bd3a1a5a23cf46d2810df33438c13b05281b2b70cad46bed28e9a2cd18f93c3",
+      "git_blob": "17eacac83e074f86b081f99715da01f0b2a58847"
+    },
+    "Std_status": "No new library or toolchain fetch; exact Std4.19 closure is inherited from accepted dependencies.",
+    "proof_execution": 0
+  },
+  "public_interfaces": [
+    {
+      "name": "plain_low_trace",
+      "type": "theorem plain_low_trace (w : List Letter) (z : End)\n    (hLow : AllLow w) (hValid : ValidEnd z) (hEnd : LowEnd z) :\n    ∃ v out, Trace (.plain 0 0) w z v out true",
+      "type_pin": {
+        "bytes": 164,
+        "sha256": "19f2afc46e69e4229e28dea7fc01bc4f9c49fb72d3ddbd3c5411500b28922a9d",
+        "git_blob": "fc63f3a8d9ed4e5afd2f7a0348d9f9c8ca7ac586"
+      }
+    },
+    {
+      "name": "overflow_exceptional_step",
+      "type": "theorem overflow_exceptional_step\n    (low high incoming : Carry) (previous : Digit) (a : Letter)\n    (hp : previous.val=low.val+high.val)\n    (ha : a.val=11*high.val) :\n    ∃ nextPrevious out,\n      step (.overflow low high previous) a\n        (.overflow high incoming nextPrevious) out true ∧\n      nextPrevious.val=high.val+incoming.val",
+      "type_pin": {
+        "bytes": 343,
+        "sha256": "01e47f0056e4b45db7cde38b8458cf77b770fabe5f38c9e26f178a1815d6e79d",
+        "git_blob": "86642f05b0bbee6640a83f1e28d7581667f4da4f"
+      }
+    },
+    {
+      "name": "overflow_exceptional_trace",
+      "type": "theorem overflow_exceptional_trace\n    (w : List Letter) (z : End) :\n    ∀ (low high : Carry) (previous : Digit),\n      previous.val=low.val+high.val →\n      Ready low high w z →\n      ∃ v out, Trace (.overflow low high previous) w z v out true",
+      "type_pin": {
+        "bytes": 252,
+        "sha256": "73efd13ec066d7ad67bbbe332d337181c4a0e0fd3d853f50bb23d7f4e3ac6d0c",
+        "git_blob": "7281a1d240ad46a8fbcdd6631fd59bde571bb908"
+      }
+    },
+    {
+      "name": "criterion_has_true_trace",
+      "type": "theorem criterion_has_true_trace (w : List Letter) (z : End)\n    (hValid : ValidInput w z) (hBad : BadCriterion w z) : Bad w z",
+      "type_pin": {
+        "bytes": 126,
+        "sha256": "bfbe30c728a2897a788434adbda7e90f26b9dee17d94be70bd8a903e5df7ba54",
+        "git_blob": "0805165010bb09106e5cbe8cb5405b0eb41e8f3e"
+      }
+    },
+    {
+      "name": "native_rows_reject_criterion",
+      "type": "theorem native_rows_reject_criterion\n    {N : Nat} (D : NativeTables N Control End) (root : Fin N)\n    (hD : NativeRows D root .init step finishOne finishTwo)\n    (w : List Letter) (z : End) (hValid : ValidInput w z)\n    (hAccept : Accepts D root w z) : ¬ BadCriterion w z",
+      "type_pin": {
+        "bytes": 273,
+        "sha256": "8e3743002fc69c3b79e879990c73b577093a0f54ce8a7f5818cc6823bd07585a",
+        "git_blob": "d1a64f10acccde137f10c679bbe1e6d7aaefe38d"
+      }
+    }
+  ],
+  "source_review_passed": true,
+  "independent_source_review_passed": true,
+  "independent_review_passed": true,
+  "runtime_review_passed": false,
+  "execution_authorized": false,
+  "checks_passed": 138,
+  "checks_failed": [],
+  "comparison": {
+    "bytes": 10941,
+    "sha256": "fd3814811f140420934e8b9e525dd7f51d49526908324c26f9e935ad77a4a7a5",
+    "git_blob": "e433f6dfaa9f7697ef3d4948474797d80e103af6"
+  },
+  "producer": {
+    "bytes": 5475,
+    "sha256": "4e3f63d2723a517f4251e97ae05c7b84ca2dbfb6ad67845113e3e386a82a0f30",
+    "git_blob": "22d6edaa4c98af497dd9de9516a09c2e7ac1696c"
+  },
+  "input": {
+    "bytes": 515026,
+    "sha256": "20f56ab8a529d69111cb2b21c85a51b701b41727527c9e64a8c1851b91b5ad24",
+    "git_blob": "e19326bdd6d6b546807e312d0eec740636a28e62"
+  },
+  "intent": {
+    "bytes": 892,
+    "sha256": "4393311dd5a725d15bcd10ea1571c2d6419f84314faa5c6216b352b055ab0dd8",
+    "git_blob": "7603f1880d77ee032f502fa6451f7bca37dd40fa"
+  },
+  "manual": {
+    "bytes": 2025,
+    "sha256": "37f9503fab1cb3133f64a30d36402370f493e361029d3ff1ec6eb3efd3df1972",
+    "git_blob": "3088e3a33b852838f31bb95d40c707772cf158fc"
+  },
+  "producer_prefirst_correction": {
+    "bytes": 1085,
+    "sha256": "fa9ae4956d0093e6cc5bb50a31570fc1a87885f52eff57ad3dc16bcaae218324",
+    "git_blob": "1c82b17e5e060644c2bc27ba8c85704a4ca93d90"
+  },
+  "superseded_observer_invocations": 0,
+  "comparison_invocations": 1,
+  "prior_comparison_replays": 0,
+  "freeze": {
+    "input_private": "page_1f95515f98dc8191b4f604494c9c285c",
+    "current_producer_private": "page_8efad5de372481919c59bd7f7f0f1451",
+    "all_readbacks_exact": true
+  },
+  "author_review_reused": {
+    "checks": 286,
+    "result": {
+      "bytes": 24053,
+      "sha256": "dba66899823fdae1d53218d4bd2ff14126f53f486bc57474a39435433b27287c",
+      "git_blob": "99f5cebb35da0b398a94ab2666bd3080551b329d"
+    }
+  },
+  "parent_source_review": {
+    "bytes": 45993,
+    "sha256": "8bd3a1a5a23cf46d2810df33438c13b05281b2b70cad46bed28e9a2cd18f93c3",
+    "git_blob": "17eacac83e074f86b081f99715da01f0b2a58847"
+  },
+  "parent_source_review_checks": 176,
+  "prior_literal_projection_reused": 15202,
+  "owner_source_edits": 0,
+  "owner_metadata_edits": 0,
+  "counts": {
+    "sources": 5,
+    "accepted_parents": 3,
+    "reviewed_kernel_pending_parents": 1,
+    "fresh": 1,
+    "opaque_packs": 3,
+    "declarations": 14,
+    "defs": 6,
+    "private_theorems": 3,
+    "public_theorems": 5,
+    "APIs": 26,
+    "audits": 5,
+    "markers": 1,
+    "original_Q_endpoints": 0
+  },
+  "accepted_cache": {
+    "bytes": 24004,
+    "sha256": "6711054c2e1d0ac48f6e4a7ec6516ad603196eec929519f15451a5dd6f878070",
+    "git_blob": "483e49a7517e1ab6e277bb5804da9a9c34789a6f"
+  },
+  "selected_cache": {
+    "bytes": 8679,
+    "sha256": "42630b70da59278edcfd90975482591fac692b1d8741f5d8dbaf27fa3881f7a0",
+    "git_blob": "5d58be2664f668aaafa4779edcdbfab833648862"
+  },
+  "accepted_parent_count": 3,
+  "pending_parent_count": 1,
+  "fresh_sources": 1,
+  "audits": [
+    "Actual196StateRenaming.NativeBadTraceConstruction.plain_low_trace",
+    "Actual196StateRenaming.NativeBadTraceConstruction.overflow_exceptional_step",
+    "Actual196StateRenaming.NativeBadTraceConstruction.overflow_exceptional_trace",
+    "Actual196StateRenaming.NativeBadTraceConstruction.criterion_has_true_trace",
+    "Actual196StateRenaming.NativeBadTraceConstruction.native_rows_reject_criterion"
+  ],
+  "qualified_audits": [
+    "Actual196StateRenaming.NativeBadTraceConstruction.plain_low_trace",
+    "Actual196StateRenaming.NativeBadTraceConstruction.overflow_exceptional_step",
+    "Actual196StateRenaming.NativeBadTraceConstruction.overflow_exceptional_trace",
+    "Actual196StateRenaming.NativeBadTraceConstruction.criterion_has_true_trace",
+    "Actual196StateRenaming.NativeBadTraceConstruction.native_rows_reject_criterion"
+  ],
+  "audit_count": 5,
+  "completion_markers": [
+    "D64B_ACTUAL196_NATIVE_BAD_TRACE_CONSTRUCTION01_COMPLETE"
+  ],
+  "marker": "D64B_ACTUAL196_NATIVE_BAD_TRACE_CONSTRUCTION01_COMPLETE",
+  "marker_kind": "check",
+  "original_Q_endpoints": [],
+  "original_Q_endpoint_count": 0,
+  "expected_peer_path": "reviews/independent_source_review.json",
+  "source_compiled": false,
+  "kernel_accepted": false,
+  "canonical_acceptance": false,
+  "actual196_proved": false,
+  "First228_resolved": false,
+  "P196_resolved": false,
+  "qualification": "Source inspection only. Complete concrete true-flag traces are constructed for the explicit two-branch bad criterion and instantiated into accepted NativeRows trace safety. No converse classification, numeric fold equivalence, canonical edge/terminal equivalence, satisfying DFA or actual196 proof.",
+  "operations": {
+    "source_execution": 0,
+    "compiler": 0,
+    "evaluator": 0,
+    "solver": 0,
+    "opaque": 0,
+    "original": 0,
+    "target_ref": 0,
+    "prior_comparison_replay": 0
+  }
+}

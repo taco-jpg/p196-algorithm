@@ -1,0 +1,2085 @@
+{
+  "schema": "actual196-concrete-native-numeric-source-packet-v1",
+  "status": "READY_FOR_DISTINCT_INDEPENDENT_SOURCE_REVIEW_KERNEL_PENDING",
+  "case_id": "d64b-actual196-concrete-native-numeric-source01",
+  "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeNumericBridge",
+  "path": "P196/FoldedDFAMonitor/Actual196ConcreteNativeNumericBridge.lean",
+  "source": {
+    "bytes": 21599,
+    "sha256": "1f578378ad793f53879fbe4ba45fccf269c9d1ed6abf321bf4fef01ef2664a1d",
+    "git_blob": "c3d7af6e306cd03c5fb2d61a0feb9c02f4eee838"
+  },
+  "source_body": "import P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer\n\n/-!\n# Concrete native decimal conservation and numeric realization\n\nAll words are read from the outside toward the centre; digit lists are\nleast-significant first. FoldDigits retains the complete two-sided digit list.\nThe concrete lowDigit/nextCarry equations construct the native trace; no\nsemantically correct trace is assumed. Both centre parities and the actual\noverflow are retained. No DFA table, canonical-table equivalence, orbit of\n196, or palindrome-flag equivalence is asserted here.\n-/\n\nnamespace Actual196StateRenaming.ConcreteNativeNumericBridge\n\nopen Actual196StateRenaming.NativeSemanticBridge\nopen Actual196StateRenaming.ConcreteNativeTransducer\n\nset_option Elab.async false\n\n/-- Base-ten value with the least-significant digit first. -/\ndef radixValue {n : Nat} : List (Fin n) → Nat\n  | [] => 0\n  | a :: rest => a.val + 10 * radixValue rest\n\n/-- Place value immediately above a complete list. -/\ndef radixScale {α : Type} : List α → Nat\n  | [] => 1\n  | _ :: rest => 10 * radixScale rest\n\n/-- Full symmetric coefficient list of the same folded input. -/\ndef coefficients (w : List Letter) (z : End) : List Letter :=\n  w ++ (match z with | none => [] | some a => [a]) ++ w.reverse\n\n/-- Exact folding of a complete digit list, including its even/odd centre. -/\ninductive FoldDigits : List Letter → End → List Digit → Prop where\n  | even : FoldDigits [] none []\n  | odd (x : Digit) : FoldDigits [] (some (center x)) [x]\n  | pair {w : List Letter} {z : End} {ds : List Digit}\n      (lo hi : Digit) (tail : FoldDigits w z ds) :\n      FoldDigits (pairSum lo hi :: w) z (lo :: (ds ++ [hi]))\n\n/-- Nonempty decimal digits with no zero most-significant digit. -/\ndef CanonicalDigits (ds : List Digit) : Prop :=\n  ds ≠ [] ∧ 0 < (ds.getLastD 0).val\n\ndef carryOut : List Letter → Carry → Carry\n  | [], c => c\n  | a :: rest, c => carryOut rest (nextCarry a c)\n\ndef carryDigits : List Letter → Carry → List Digit\n  | [], _ => []\n  | a :: rest, c => lowDigit a c :: carryDigits rest (nextCarry a c)\n\n/-- Append the actual overflow digit precisely when the outgoing carry is one. -/\ndef completedDigits (as : List Letter) : List Digit :=\n  if carryOut as 0 = 0 then carryDigits as 0\n  else carryDigits as 0 ++ [1]\n\nprivate theorem carry_zero_or_one (c : Carry) : c=0 ∨ c=1 := by\n  have hc := c.isLt\n  have h : c.val=0 ∨ c.val=1 := by omega\n  rcases h with h|h\n  · exact Or.inl (Fin.ext h)\n  · exact Or.inr (Fin.ext h)\n\nprivate theorem scale_pow {α : Type} (xs : List α) :\n    radixScale xs = 10 ^ xs.length := by\n  induction xs with\n  | nil => rfl\n  | cons x xs ih =>\n      simp only [radixScale, List.length_cons, Nat.pow_succ, ih]\n      exact Nat.mul_comm _ _\n\nprivate theorem scale_reverse {α : Type} (xs : List α) :\n    radixScale xs.reverse = radixScale xs := by\n  simp only [scale_pow, List.length_reverse]\n\nprivate theorem scale_of_length {α β : Type} {xs : List α} {ys : List β}\n    (h : xs.length = ys.length) : radixScale xs = radixScale ys := by\n  simp only [scale_pow, h]\n\nprivate theorem value_append {n : Nat} (xs ys : List (Fin n)) :\n    radixValue (xs ++ ys) = radixValue xs + radixScale xs * radixValue ys := by\n  induction xs with\n  | nil => simp [radixValue, radixScale]\n  | cons x xs ih =>\n      simp only [List.cons_append, radixValue, radixScale, ih, Nat.mul_add,\n        Nat.mul_assoc]\n      ac_rfl\n\nprivate theorem value_two_ends {n : Nat} (x y : Fin n) (xs : List (Fin n)) :\n    radixValue (x :: (xs ++ [y])) =\n      x.val + 10 * radixValue xs + 10 * radixScale xs * y.val := by\n  simp only [radixValue, value_append, Nat.mul_zero, Nat.add_zero,\n    Nat.mul_add, Nat.mul_assoc]\n  ac_rfl\n\nprivate theorem reverse_two_ends {α : Type} (x y : α) (xs : List α) :\n    (x :: (xs ++ [y])).reverse = y :: (xs.reverse ++ [x]) := by\n  simp only [List.reverse_cons, List.reverse_append, List.reverse_nil,\n    List.nil_append, List.cons_append]\n\nprivate theorem coefficients_cons (a : Letter) (w : List Letter) (z : End) :\n    coefficients (a :: w) z = a :: (coefficients w z ++ [a]) := by\n  simp only [coefficients, List.cons_append, List.reverse_cons, List.append_assoc]\n\nprivate theorem fold_length {w : List Letter} {z : End} {ds : List Digit}\n    (h : FoldDigits w z ds) : (coefficients w z).length = ds.length := by\n  induction h with\n  | even => rfl\n  | odd x => rfl\n  | @pair w z ds lo hi tail ih =>\n      simp only [coefficients_cons, List.length_cons, List.length_append,\n        List.length_singleton, ih]\n\nprivate theorem fold_valid_end {w : List Letter} {z : End} {ds : List Digit}\n    (h : FoldDigits w z ds) : ValidEnd z := by\n  induction h with\n  | even => trivial\n  | odd x => exact ⟨x, rfl⟩\n  | pair lo hi tail ih => exact ih\n\n/-- Expanded folded coefficients equal the original value plus its reversal. -/\ntheorem folded_reverse_add_value {w : List Letter} {z : End} {ds : List Digit}\n    (h : FoldDigits w z ds) :\n    radixValue (coefficients w z) = radixValue ds + radixValue ds.reverse := by\n  induction h with\n  | even => rfl\n  | odd x =>\n      change 2 * x.val + 10 * 0 =\n        (x.val + 10 * 0) + (x.val + 10 * 0)\n      omega\n  | @pair w z ds lo hi tail ih =>\n      rw [coefficients_cons, value_two_ends, ih,\n        scale_of_length (fold_length tail), reverse_two_ends,\n        value_two_ends, value_two_ends, scale_reverse]\n      change (lo.val + hi.val) + 10 * (radixValue ds + radixValue ds.reverse) +\n          10 * radixScale ds * (lo.val + hi.val) =\n        (lo.val + 10 * radixValue ds + 10 * radixScale ds * hi.val) +\n          (hi.val + 10 * radixValue ds.reverse + 10 * radixScale ds * lo.val)\n      simp only [Nat.mul_add]\n      ac_rfl\n\nprivate theorem carryOut_append (xs ys : List Letter) (c : Carry) :\n    carryOut (xs ++ ys) c = carryOut ys (carryOut xs c) := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons x xs ih => exact ih (nextCarry x c)\n\nprivate theorem carryDigits_append (xs ys : List Letter) (c : Carry) :\n    carryDigits (xs ++ ys) c =\n      carryDigits xs c ++ carryDigits ys (carryOut xs c) := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons x xs ih =>\n      simp only [List.cons_append, carryDigits, carryOut, ih]\n\nprivate theorem carryDigits_length (xs : List Letter) (c : Carry) :\n    (carryDigits xs c).length = xs.length := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons x xs ih =>\n      simp only [carryDigits, List.length_cons, ih]\n\n/-- Complete decimal conservation, with the actual final carry retained. -/\ntheorem carry_conservation (as : List Letter) (c : Carry) :\n    radixValue (carryDigits as c) + radixScale as * (carryOut as c).val =\n      radixValue as + c.val := by\n  induction as generalizing c with\n  | nil => simp [carryDigits, carryOut, radixValue, radixScale]\n  | cons a rest ih =>\n      calc\n        radixValue (carryDigits (a :: rest) c) +\n            radixScale (a :: rest) * (carryOut (a :: rest) c).val\n            = (lowDigit a c).val +\n              10 * (radixValue (carryDigits rest (nextCarry a c)) +\n                radixScale rest * (carryOut rest (nextCarry a c)).val) := by\n                  simp only [carryDigits, carryOut, radixValue, radixScale,\n                    Nat.mul_add, Nat.mul_assoc]\n                  ac_rfl\n        _ = (lowDigit a c).val +\n              10 * (radixValue rest + (nextCarry a c).val) := by\n                  rw [ih (nextCarry a c)]\n        _ = ((lowDigit a c).val + 10 * (nextCarry a c).val) +\n              10 * radixValue rest := by\n                  rw [Nat.mul_add]\n                  ac_rfl\n        _ = radixValue (a :: rest) + c.val := by\n                  rw [column_reconstruction]\n                  simp only [radixValue]\n                  ac_rfl\n\n/-- Completion uses the carry already proved by the concrete column equations. -/\ntheorem completed_value (as : List Letter) :\n    radixValue (completedDigits as) = radixValue as := by\n  have hc := carry_conservation as (0 : Carry)\n  by_cases hzero : carryOut as 0 = 0\n  · simp only [completedDigits, if_pos hzero]\n    simpa only [hzero, Nat.mul_zero, Nat.add_zero] using hc\n  · have hone : carryOut as 0 = 1 := (carry_zero_or_one _).resolve_left hzero\n    simp only [completedDigits, if_neg hzero, value_append, radixValue,\n      Nat.mul_zero, Nat.add_zero, Nat.mul_one,\n      scale_of_length (carryDigits_length as 0)]\n    simpa only [hone, Nat.mul_one, Nat.add_zero] using hc\n\nprivate theorem canonical_append (xs : List Digit) (d : Digit)\n    (hd : 0 < d.val) : CanonicalDigits (xs ++ [d]) := by\n  constructor\n  · intro h\n    have hl := congrArg List.length h\n    simp only [List.length_append, List.length_singleton, List.length_nil] at hl\n    omega\n  · simpa only [List.getLastD_concat] using hd\n\nprivate theorem valid_coefficient_last (w : List Letter) (z : End)\n    (h : ValidInput w z) :\n    ∃ front : List Letter, ∃ a : Letter,\n      coefficients w z = front ++ [a] ∧ 0 < a.val := by\n  cases w with\n  | nil =>\n      obtain ⟨x, hx, rfl⟩ := h\n      refine ⟨[], center x, rfl, ?_⟩\n      change 0 < 2 * x.val\n      omega\n  | cons a w =>\n      refine ⟨a :: coefficients w z, a, ?_, h.1⟩\n      exact coefficients_cons a w z\n\n/-- Positive folded input yields canonical decimal output in both carry cases. -/\ntheorem completed_canonical (w : List Letter) (z : End)\n    (h : ValidInput w z) :\n    CanonicalDigits (completedDigits (coefficients w z)) := by\n  by_cases hzero : carryOut (coefficients w z) 0 = 0\n  · obtain ⟨front, a, hword, ha⟩ := valid_coefficient_last w z h\n    have hc : nextCarry a (carryOut front 0) = 0 := by\n      simpa only [hword, carryOut_append, carryOut] using hzero\n    have hcol := column_reconstruction a (carryOut front 0)\n    have hpos : 0 < (lowDigit a (carryOut front 0)).val := by\n      rw [hc] at hcol\n      change (lowDigit a (carryOut front 0)).val + 10 * 0 =\n        a.val + (carryOut front 0).val at hcol\n      omega\n    rw [completedDigits, if_pos hzero, hword, carryDigits_append]\n    simp only [carryDigits]\n    exact canonical_append _ _ hpos\n  · simp only [completedDigits, if_neg hzero]\n    exact canonical_append _ (1 : Digit) (by decide)\n\nprivate theorem canonical_fold_valid {w : List Letter} {z : End}\n    {ds : List Digit} (folded : FoldDigits w z ds) (h : CanonicalDigits ds) :\n    ValidInput w z := by\n  cases folded with\n  | even => exact False.elim (h.1 rfl)\n  | odd x =>\n      refine ⟨x, ?_, rfl⟩\n      simpa using h.2\n  | @pair w z ds lo hi tail =>\n      have hhi : 0 < hi.val := by\n        have hp := h.2\n        change 0 < (((lo :: ds) ++ [hi]).getLastD 0).val at hp\n        simpa only [List.getLastD_concat] using hp\n      refine ⟨?_, fold_valid_end tail⟩\n      change 0 < lo.val + hi.val\n      omega\n\nprivate theorem carryOut_outer (a : Letter) (w : List Letter) (z : End)\n    (c : Carry) :\n    carryOut (coefficients (a :: w) z) c =\n      nextCarry a (carryOut (coefficients w z) (nextCarry a c)) := by\n  simp only [coefficients_cons, carryOut, carryOut_append]\n\nprivate theorem carryDigits_outer (a : Letter) (w : List Letter) (z : End)\n    (c : Carry) :\n    carryDigits (coefficients (a :: w) z) c =\n      lowDigit a c :: (carryDigits (coefficients w z) (nextCarry a c) ++\n        [lowDigit a (carryOut (coefficients w z) (nextCarry a c))]) := by\n  simp only [coefficients_cons, carryDigits, carryDigits_append]\n\n/-- Construct both running modes from the actual low-to-high carry, symbolically. -/\nprivate theorem running_trace_realization (w : List Letter) (z : End)\n    (hz : ValidEnd z) (c : Carry) :\n    (∃ v out flag,\n      Trace (.plain c (carryOut (coefficients w z) c)) w z v out flag ∧\n      FoldDigits v out (carryDigits (coefficients w z) c)) ∧\n    (∀ previous : Digit, ∃ v out flag,\n      Trace (.overflow c (carryOut (coefficients w z) c) previous)\n        w z v out flag ∧\n      FoldDigits v out (carryDigits (coefficients w z) c ++ [previous])) := by\n  induction w generalizing c with\n  | nil =>\n      cases z with\n      | none =>\n          constructor\n          · refine ⟨[], none, true, Transduction.one ?_, FoldDigits.even⟩\n            exact ⟨rfl, rfl, rfl⟩\n          · intro previous\n            refine ⟨[], some (center previous), true,\n              Transduction.one ?_, FoldDigits.odd previous⟩\n            exact ⟨rfl, rfl, rfl⟩\n      | some a =>\n          obtain ⟨x, rfl⟩ := hz\n          constructor\n          · refine ⟨[], some (center (lowDigit (center x) c)), true,\n              Transduction.one ?_, FoldDigits.odd (lowDigit (center x) c)⟩\n            exact ⟨x, rfl, rfl, rfl, rfl⟩\n          · intro previous\n            refine ⟨[pairSum (lowDigit (center x) c) previous], none,\n              decide (lowDigit (center x) c = previous),\n              Transduction.two ?_, ?_⟩\n            · exact ⟨x, rfl, rfl, rfl, rfl, rfl⟩\n            · exact FoldDigits.pair (lowDigit (center x) c) previous FoldDigits.even\n  | cons a w ih =>\n      obtain ⟨plain, overflow⟩ := ih (nextCarry a c)\n      simp only [carryOut_outer, carryDigits_outer]\n      constructor\n      · obtain ⟨v, out, flag, trace, folded⟩ := plain\n        refine ⟨pairSum (lowDigit a c)\n            (lowDigit a (carryOut (coefficients w z) (nextCarry a c))) :: v,\n          out,\n          decide (lowDigit a c =\n            lowDigit a (carryOut (coefficients w z) (nextCarry a c))) && flag,\n          ?_, ?_⟩\n        · refine Transduction.cons ?_ trace\n          exact ⟨carryOut (coefficients w z) (nextCarry a c),\n            rfl, rfl, rfl, rfl⟩\n        · exact FoldDigits.pair _ _ folded\n      · intro previous\n        obtain ⟨v, out, flag, trace, folded⟩ :=\n          overflow (lowDigit a (carryOut (coefficients w z) (nextCarry a c)))\n        refine ⟨pairSum (lowDigit a c) previous :: v, out,\n          decide (lowDigit a c = previous) && flag, ?_, ?_⟩\n        · refine Transduction.cons ?_ trace\n          exact ⟨carryOut (coefficients w z) (nextCarry a c),\n            rfl, rfl, rfl, rfl⟩\n        · simpa only [List.cons_append, List.append_assoc] using\n            FoldDigits.pair (lowDigit a c) previous folded\n\nprivate theorem initial_plain {w : List Letter} {z : End}\n    {v : List Letter} {out : End} {flag : Bool}\n    (valid : ValidInput w z) (trace : Trace (.plain 0 0) w z v out flag) :\n    Trace .init w z v out flag := by\n  cases trace with\n  | one terminal =>\n      obtain ⟨x, hx, hz⟩ := valid\n      exact Transduction.one ⟨x, hx, hz, Or.inl terminal⟩\n  | two terminal => cases terminal\n  | cons head tail =>\n      exact Transduction.cons ⟨valid.1, Or.inl head⟩ tail\n\nprivate theorem initial_overflow {w : List Letter} {z : End}\n    {v : List Letter} {out : End} {flag : Bool}\n    (valid : ValidInput w z) (trace : Trace (.overflow 0 1 1) w z v out flag) :\n    Trace .init w z v out flag := by\n  cases trace with\n  | one terminal =>\n      obtain ⟨x, hx, hz⟩ := valid\n      exact Transduction.one ⟨x, hx, hz, Or.inr terminal⟩\n  | two terminal =>\n      obtain ⟨x, hx, hz⟩ := valid\n      exact Transduction.two ⟨x, hx, hz, Or.inr terminal⟩\n  | cons head tail =>\n      exact Transduction.cons ⟨valid.1, Or.inr head⟩ tail\n\nprivate theorem valid_end_of_input (w : List Letter) (z : End)\n    (h : ValidInput w z) : ValidEnd z := by\n  cases w with\n  | nil =>\n      obtain ⟨x, hx, rfl⟩ := h\n      exact ⟨x, rfl⟩\n  | cons a w => exact h.2\n\nprivate theorem initial_numeric_trace (w : List Letter) (z : End)\n    (h : ValidInput w z) :\n    ∃ v out flag, Trace .init w z v out flag ∧\n      FoldDigits v out (completedDigits (coefficients w z)) := by\n  obtain ⟨plain, overflow⟩ :=\n    running_trace_realization w z (valid_end_of_input w z h) 0\n  rcases carry_zero_or_one (carryOut (coefficients w z) 0) with hzero | hone\n  · obtain ⟨v, out, flag, trace, folded⟩ := plain\n    have initial : Trace .init w z v out flag := by\n      apply initial_plain h\n      simpa only [hzero] using trace\n    refine ⟨v, out, flag, initial, ?_⟩\n    simpa only [completedDigits, if_pos hzero] using folded\n  · obtain ⟨v, out, flag, trace, folded⟩ := overflow 1\n    have initial : Trace .init w z v out flag := by\n      apply initial_overflow h\n      simpa only [hone] using trace\n    have hzero : carryOut (coefficients w z) 0 ≠ 0 := by\n      rw [hone]\n      decide\n    refine ⟨v, out, flag, initial, ?_⟩\n    simpa only [completedDigits, if_neg hzero] using folded\n\nprivate theorem split_letter (a : Letter) :\n    ∃ lo hi : Digit, pairSum lo hi = a ∧ (0 < a.val → 0 < hi.val) := by\n  let lo : Digit := ⟨a.val / 2, by have ha := a.isLt; omega⟩\n  let hi : Digit := ⟨a.val - a.val / 2, by have ha := a.isLt; omega⟩\n  refine ⟨lo, hi, ?_, ?_⟩\n  · apply Fin.ext\n    change a.val / 2 + (a.val - a.val / 2) = a.val\n    omega\n  · intro ha\n    change 0 < a.val - a.val / 2\n    omega\n\nprivate theorem fold_exists (w : List Letter) (z : End)\n    (h : ValidEnd z) : ∃ ds : List Digit, FoldDigits w z ds := by\n  induction w with\n  | nil =>\n      cases z with\n      | none => exact ⟨[], FoldDigits.even⟩\n      | some a =>\n          obtain ⟨x, rfl⟩ := h\n          exact ⟨[x], FoldDigits.odd x⟩\n  | cons a w ih =>\n      obtain ⟨lo, hi, ha, hpos⟩ := split_letter a\n      obtain ⟨ds, folded⟩ := ih\n      refine ⟨lo :: (ds ++ [hi]), ?_⟩\n      simpa only [ha] using FoldDigits.pair lo hi folded\n\n/-- Every valid folded input has an actual canonical decimal realization. -/\ntheorem valid_input_has_canonical_fold (w : List Letter) (z : End)\n    (valid : ValidInput w z) :\n    ∃ ds : List Digit, FoldDigits w z ds ∧ CanonicalDigits ds := by\n  cases w with\n  | nil =>\n      obtain ⟨x, hx, rfl⟩ := valid\n      exact ⟨[x], FoldDigits.odd x, canonical_append [] x hx⟩\n  | cons a w =>\n      obtain ⟨lo, hi, ha, hpos⟩ := split_letter a\n      obtain ⟨ds, folded⟩ := fold_exists w z valid.2\n      refine ⟨lo :: (ds ++ [hi]), ?_, ?_⟩\n      · simpa only [ha] using FoldDigits.pair lo hi folded\n      · exact canonical_append (lo :: ds) hi (hpos valid.1)\n\n/-- Completion keeps exactly the original width or adds its actual carry digit. -/\ntheorem completed_length_cases (as : List Letter) :\n    (carryOut as 0 = 0 ∧ (completedDigits as).length = as.length) ∨\n    (carryOut as 0 = 1 ∧ (completedDigits as).length = as.length + 1) := by\n  rcases carry_zero_or_one (carryOut as 0) with hzero | hone\n  · refine Or.inl ⟨hzero, ?_⟩\n    simp only [completedDigits, if_pos hzero, carryDigits_length]\n  · have hzero : carryOut as 0 ≠ 0 := by\n      rw [hone]\n      decide\n    refine Or.inr ⟨hone, ?_⟩\n    simp only [completedDigits, if_neg hzero, List.length_append,\n      List.length_singleton, carryDigits_length]\n\n/-- A concrete native trace exists for every valid input and has these same digits. -/\ntheorem valid_native_numeric_realization (w : List Letter) (z : End)\n    (valid : ValidInput w z) :\n    ∃ v out flag, Trace .init w z v out flag ∧\n      FoldDigits v out (completedDigits (coefficients w z)) ∧\n      CanonicalDigits (completedDigits (coefficients w z)) ∧\n      ValidInput v out ∧\n      radixValue (completedDigits (coefficients w z)) =\n        radixValue (coefficients w z) := by\n  obtain ⟨v, out, flag, trace, folded⟩ := initial_numeric_trace w z valid\n  have canonical := completed_canonical w z valid\n  exact ⟨v, out, flag, trace, folded, canonical,\n    canonical_fold_valid folded canonical, completed_value _⟩\n\n/-- The same native output realizes the exact reverse-addition of any input digits. -/\ntheorem reverse_add_native_realization\n    (w : List Letter) (z : End) (ds : List Digit)\n    (folded : FoldDigits w z ds) (canonical : CanonicalDigits ds) :\n    ∃ v out flag ys, Trace .init w z v out flag ∧\n      FoldDigits v out ys ∧ CanonicalDigits ys ∧ ValidInput v out ∧\n      ys = completedDigits (coefficients w z) ∧\n      radixValue ys = radixValue ds + radixValue ds.reverse := by\n  obtain ⟨v, out, flag, trace, outFold, outCanonical, outValid, hvalue⟩ :=\n    valid_native_numeric_realization w z (canonical_fold_valid folded canonical)\n  refine ⟨v, out, flag, completedDigits (coefficients w z),\n    trace, outFold, outCanonical, outValid, rfl, ?_⟩\n  exact hvalue.trans (folded_reverse_add_value folded)\n\n/-- Arbitrary valid input admits complete original and output words, with no trace premise. -/\ntheorem valid_input_reverse_add_realization\n    (w : List Letter) (z : End) (valid : ValidInput w z) :\n    ∃ ds v out flag ys,\n      FoldDigits w z ds ∧ CanonicalDigits ds ∧\n      Trace .init w z v out flag ∧ FoldDigits v out ys ∧\n      CanonicalDigits ys ∧ ValidInput v out ∧\n      ys = completedDigits (coefficients w z) ∧\n      radixValue ys = radixValue ds + radixValue ds.reverse := by\n  obtain ⟨ds, folded, canonical⟩ := valid_input_has_canonical_fold w z valid\n  obtain ⟨v, out, flag, ys, trace, outFold, outCanonical, outValid,\n    hdigits, hvalue⟩ := reverse_add_native_realization w z ds folded canonical\n  exact ⟨ds, v, out, flag, ys, folded, canonical, trace, outFold,\n    outCanonical, outValid, hdigits, hvalue⟩\n\n#print axioms folded_reverse_add_value\n#print axioms carry_conservation\n#print axioms completed_value\n#print axioms completed_canonical\n#print axioms valid_input_has_canonical_fold\n#print axioms completed_length_cases\n#print axioms valid_native_numeric_realization\n#print axioms reverse_add_native_realization\n#print axioms valid_input_reverse_add_realization\n#check \"Actual196ConcreteNativeNumericBridge\"\n\nend Actual196StateRenaming.ConcreteNativeNumericBridge\n",
+  "new_sources": {
+    "P196.FoldedDFAMonitor.Actual196ConcreteNativeNumericBridge": {
+      "bytes": 21599,
+      "sha256": "1f578378ad793f53879fbe4ba45fccf269c9d1ed6abf321bf4fef01ef2664a1d",
+      "git_blob": "c3d7af6e306cd03c5fb2d61a0feb9c02f4eee838"
+    }
+  },
+  "raw": {
+    "bytes": 99160,
+    "sha256": "9c66d9550eea465f4b92c27d5ec968f6d63cc31b8e743ed496ab3856cec08f90",
+    "git_blob": "3584988f057f930f6f1c1a964c4bc799f60bab04"
+  },
+  "closure": {
+    "bytes": 8587,
+    "sha256": "5c463859cd106a8df1c055cf5ea1ebc46ad49885bce8aee745c60871dc4d7e61",
+    "git_blob": "5faf1783d73e6080519afd3488d9c60e2917e8d6"
+  },
+  "complete_author_input": {
+    "bytes": 459880,
+    "sha256": "f04eaf695562080fc33193e05364fae16138b501e5051fc743f5e8dffb0a02ee",
+    "git_blob": "a9c7e50f90e44721a7ad983de90db63e0072ec47"
+  },
+  "author_review": {
+    "bytes": 7739,
+    "sha256": "db1d565602e2478d6c6724c70d00b6164fb98d0a25db7f4ed1389a85552148a3",
+    "git_blob": "cd5e3b594f86480b1fcf41c4835c55a0cf4c6e6e"
+  },
+  "declarations": {
+    "schema": "actual196-concrete-native-numeric-declarations-v1",
+    "source": {
+      "bytes": 21599,
+      "sha256": "1f578378ad793f53879fbe4ba45fccf269c9d1ed6abf321bf4fef01ef2664a1d",
+      "git_blob": "c3d7af6e306cd03c5fb2d61a0feb9c02f4eee838"
+    },
+    "declarations": [
+      {
+        "start": 819,
+        "name": "radixValue",
+        "kind": "def",
+        "private": false,
+        "body": "def radixValue {n : Nat} : List (Fin n) → Nat\n  | [] => 0\n  | a :: rest => a.val + 10 * radixValue rest",
+        "pin": {
+          "bytes": 105,
+          "sha256": "e12912abddbf31fcc540dbaff8e9b4fa021333048c51d1595a6dbc01c0c35319",
+          "git_blob": "89d31900186e9f87056b3b6f257903a06ca52552"
+        },
+        "type": "def radixValue {n : Nat} : List (Fin n) → Nat",
+        "type_pin": {
+          "bytes": 47,
+          "sha256": "a7605bb09f261bae6e584c6915849f5b17a5fb9ed08c4599f5f1b7dd0b771d6c",
+          "git_blob": "bba247cc26e7e2400c49b1c7706abf034958b876"
+        },
+        "core": "\n  | [] => 0\n  | a :: rest => a.val + 10 * radixValue rest",
+        "core_pin": {
+          "bytes": 58,
+          "sha256": "38098ca3998929e69aa2a766f4ed907c3ffabc11afa2ab2545c4c1d11c6c5336",
+          "git_blob": "050657bb0795f98bf67a281f57c22da73bd03e32"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.radixValue"
+      },
+      {
+        "start": 978,
+        "name": "radixScale",
+        "kind": "def",
+        "private": false,
+        "body": "def radixScale {α : Type} : List α → Nat\n  | [] => 1\n  | _ :: rest => 10 * radixScale rest",
+        "pin": {
+          "bytes": 94,
+          "sha256": "3541f7615555e6ab76006f4981955aa51bad20330daee96571afadd8d296b669",
+          "git_blob": "56b7fc9e57e0bc331a412c6bbb13e3891f46ecbd"
+        },
+        "type": "def radixScale {α : Type} : List α → Nat",
+        "type_pin": {
+          "bytes": 44,
+          "sha256": "39d5b10ede13031a80ec29871e27f125cc7950c3d96328b4b481f544d9034b00",
+          "git_blob": "6f00d6f73d7f21ef48d051043bf94d5df1ee46dd"
+        },
+        "core": "\n  | [] => 1\n  | _ :: rest => 10 * radixScale rest",
+        "core_pin": {
+          "bytes": 50,
+          "sha256": "495c9201b6742e9fa77897db50ab9d2bcfa7d11d63b4f6a6f2a7dc9071c261d0",
+          "git_blob": "ad57a63efc7840da8c3846a0c5cce1268e0f2e3e"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.radixScale"
+      },
+      {
+        "start": 1135,
+        "name": "coefficients",
+        "kind": "def",
+        "private": false,
+        "body": "def coefficients (w : List Letter) (z : End) : List Letter :=\n  w ++ (match z with | none => [] | some a => [a]) ++ w.reverse",
+        "pin": {
+          "bytes": 125,
+          "sha256": "0c8586e92b7621ea88c403009f58141650f4ecb6d7173d77f48fa9679d3a774b",
+          "git_blob": "b9b91c999ed30c860bea9283c9022fa5641aa849"
+        },
+        "type": "def coefficients (w : List Letter) (z : End) : List Letter",
+        "type_pin": {
+          "bytes": 58,
+          "sha256": "b2e38beb193d5cf99b6596146afc707107f502ed549647a9d3c5869f486be519",
+          "git_blob": "31ab7c4cc92d2ae60715e1964051805ac3672c75"
+        },
+        "core": " :=\n  w ++ (match z with | none => [] | some a => [a]) ++ w.reverse",
+        "core_pin": {
+          "bytes": 67,
+          "sha256": "1483a1d4215ad983b1595c6fcfe4636f96bae95f66c686576dc1f37d60ec99d3",
+          "git_blob": "587c920bc165096b673aa9abf9db271a9ccca6d9"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.coefficients"
+      },
+      {
+        "start": 1340,
+        "name": "FoldDigits",
+        "kind": "inductive",
+        "private": false,
+        "body": "inductive FoldDigits : List Letter → End → List Digit → Prop where\n  | even : FoldDigits [] none []\n  | odd (x : Digit) : FoldDigits [] (some (center x)) [x]\n  | pair {w : List Letter} {z : End} {ds : List Digit}\n      (lo hi : Digit) (tail : FoldDigits w z ds) :\n      FoldDigits (pairSum lo hi :: w) z (lo :: (ds ++ [hi]))",
+        "pin": {
+          "bytes": 330,
+          "sha256": "08a0e77fd10907761f0c3bfb9bb382e591040a8a5470c188922231b4fc7bfd65",
+          "git_blob": "594d0fe64e2f868c2a7de2a885dd382bb2eff1b0"
+        },
+        "type": "inductive FoldDigits : List Letter → End → List Digit → Prop",
+        "type_pin": {
+          "bytes": 66,
+          "sha256": "1393305e43691cd17cf07b8e4c1b061bb46f6ba5117fc67775699093c3392e99",
+          "git_blob": "6f1960209b00fe38908cd26a26fe09a5a0fa1bbb"
+        },
+        "core": " where\n  | even : FoldDigits [] none []\n  | odd (x : Digit) : FoldDigits [] (some (center x)) [x]\n  | pair {w : List Letter} {z : End} {ds : List Digit}\n      (lo hi : Digit) (tail : FoldDigits w z ds) :\n      FoldDigits (pairSum lo hi :: w) z (lo :: (ds ++ [hi]))",
+        "core_pin": {
+          "bytes": 264,
+          "sha256": "af0a89a017a9845f6b2353eafc6b31337b642eb8967b18a852f6eba282917820",
+          "git_blob": "c29317e56f95445d8c9099bb12cb9d69930c5686"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.FoldDigits"
+      },
+      {
+        "start": 1734,
+        "name": "CanonicalDigits",
+        "kind": "def",
+        "private": false,
+        "body": "def CanonicalDigits (ds : List Digit) : Prop :=\n  ds ≠ [] ∧ 0 < (ds.getLastD 0).val",
+        "pin": {
+          "bytes": 87,
+          "sha256": "a2337c7077d3473a43394cb9cdff66110a653e2743a7d4bfd2411b151e7e13b6",
+          "git_blob": "83105035f0c06b0b69ef757ada9bf0f7e97c50c0"
+        },
+        "type": "def CanonicalDigits (ds : List Digit) : Prop",
+        "type_pin": {
+          "bytes": 44,
+          "sha256": "ade1c0e6496986d3121ee86320ab9aee68beb971506a557b38983217e17b0b98",
+          "git_blob": "028194c666c1af42f8c6f561422d81bd3d5dbef1"
+        },
+        "core": " :=\n  ds ≠ [] ∧ 0 < (ds.getLastD 0).val",
+        "core_pin": {
+          "bytes": 43,
+          "sha256": "21e4b4f76928f2a66ba2b41b7e10f567ef911745b0a8ffa6691c3d32ba702d42",
+          "git_blob": "691c224ea8edf0ebe4a1af6e83f1f4aaccfab78e"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.CanonicalDigits"
+      },
+      {
+        "start": 1819,
+        "name": "carryOut",
+        "kind": "def",
+        "private": false,
+        "body": "def carryOut : List Letter → Carry → Carry\n  | [], c => c\n  | a :: rest, c => carryOut rest (nextCarry a c)",
+        "pin": {
+          "bytes": 111,
+          "sha256": "dc42382bdbc86dbab6edffb19142e75e8e650aacd26cf81f33d82b51eeb5e8f7",
+          "git_blob": "dcf606214c59d4a90198c65daf4e8261d88fdaf1"
+        },
+        "type": "def carryOut : List Letter → Carry → Carry",
+        "type_pin": {
+          "bytes": 46,
+          "sha256": "e1006b627e39b89206493e2271ca0e483c40cbe1d0282de4d11ff37d772a7da0",
+          "git_blob": "b1255230d335e03886382497463c71460ee66c19"
+        },
+        "core": "\n  | [], c => c\n  | a :: rest, c => carryOut rest (nextCarry a c)",
+        "core_pin": {
+          "bytes": 65,
+          "sha256": "a42d8cad27d4cfba78aeb17a5606ded3f7ba7be234f856392fee6819acf183e0",
+          "git_blob": "07a8640916c0f16a0c9e906df3578bc9aa09e4d4"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.carryOut"
+      },
+      {
+        "start": 1928,
+        "name": "carryDigits",
+        "kind": "def",
+        "private": false,
+        "body": "def carryDigits : List Letter → Carry → List Digit\n  | [], _ => []\n  | a :: rest, c => lowDigit a c :: carryDigits rest (nextCarry a c)",
+        "pin": {
+          "bytes": 139,
+          "sha256": "18b7cecd0411c05a11bb91b88d7e6bca0948ef8cb90cf593677a8cce6201254f",
+          "git_blob": "ffaf5f6fce9eb7599f0754cef43e42df14ad7aac"
+        },
+        "type": "def carryDigits : List Letter → Carry → List Digit",
+        "type_pin": {
+          "bytes": 54,
+          "sha256": "8a5af5120e891e4b0170ec821a96a602d8bee35b90f43b203850dd63fb939e17",
+          "git_blob": "447a4cdb51fb0f4a20cb1ae479e4eaa1dfd59d3c"
+        },
+        "core": "\n  | [], _ => []\n  | a :: rest, c => lowDigit a c :: carryDigits rest (nextCarry a c)",
+        "core_pin": {
+          "bytes": 85,
+          "sha256": "0750762200c58a149885a27eaabf46aa2d42627e3cfd42be1c0335fc91394c97",
+          "git_blob": "ea714f99e7d046ba46f9aee9b07313ae461bec4a"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.carryDigits"
+      },
+      {
+        "start": 2147,
+        "name": "completedDigits",
+        "kind": "def",
+        "private": false,
+        "body": "def completedDigits (as : List Letter) : List Digit :=\n  if carryOut as 0 = 0 then carryDigits as 0\n  else carryDigits as 0 ++ [1]",
+        "pin": {
+          "bytes": 130,
+          "sha256": "40177f292d45ed8346ea3f4256341865c48a0b524debb20755820f7a081eaaed",
+          "git_blob": "cc89145aa844535495cc021d1c693d9d79de756e"
+        },
+        "type": "def completedDigits (as : List Letter) : List Digit",
+        "type_pin": {
+          "bytes": 51,
+          "sha256": "37e35ddcb3d038a4b4f45d3e2e8caa88d2f06b30ec2567550a5efb520381f013",
+          "git_blob": "97aefb5319f6fbd8d85cb44bbcd4cbe92716b5cb"
+        },
+        "core": " :=\n  if carryOut as 0 = 0 then carryDigits as 0\n  else carryDigits as 0 ++ [1]",
+        "core_pin": {
+          "bytes": 79,
+          "sha256": "928fead1120ac402c363dceae3d1f14fc9d596a5c230a99a8693360f12ab86cf",
+          "git_blob": "b0bab53858f998f8309dccad6495d7fdd41a2d21"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.completedDigits"
+      },
+      {
+        "start": 2279,
+        "name": "carry_zero_or_one",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem carry_zero_or_one (c : Carry) : c=0 ∨ c=1 := by\n  have hc := c.isLt\n  have h : c.val=0 ∨ c.val=1 := by omega\n  rcases h with h|h\n  · exact Or.inl (Fin.ext h)\n  · exact Or.inr (Fin.ext h)",
+        "pin": {
+          "bytes": 208,
+          "sha256": "9f961c0011a23fa2f717e85a6c0f20c53162fc7489decf52309c5d7dd22407f0",
+          "git_blob": "d79fb0f265d54356f7fac748f6a7d60d96d8b9a6"
+        },
+        "type": "private theorem carry_zero_or_one (c : Carry) : c=0 ∨ c=1",
+        "type_pin": {
+          "bytes": 59,
+          "sha256": "e8f657fbf0ca62ea944350de4f4a951a2ce0cfa4a3fc34a1531b20200700b385",
+          "git_blob": "ca454820ebd5d1aa66ba53b3555402d344fb153e"
+        },
+        "core": " := by\n  have hc := c.isLt\n  have h : c.val=0 ∨ c.val=1 := by omega\n  rcases h with h|h\n  · exact Or.inl (Fin.ext h)\n  · exact Or.inr (Fin.ext h)",
+        "core_pin": {
+          "bytes": 149,
+          "sha256": "327603becb8e11243e5bd3d41fa38ae94f5a8364918101ec6b0b3c54bb543788",
+          "git_blob": "9da7496857975a7c826f95708d4fe5f26d77835f"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.carry_zero_or_one"
+      },
+      {
+        "start": 2483,
+        "name": "scale_pow",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem scale_pow {α : Type} (xs : List α) :\n    radixScale xs = 10 ^ xs.length := by\n  induction xs with\n  | nil => rfl\n  | cons x xs ih =>\n      simp only [radixScale, List.length_cons, Nat.pow_succ, ih]\n      exact Nat.mul_comm _ _",
+        "pin": {
+          "bytes": 244,
+          "sha256": "8e43efa12410fba3bf00cc953449e398ae6977d779cc2bbe4efdb978e3ca54bc",
+          "git_blob": "86f551e14ffe01ab0de1d8d4fdef45a87f3e2737"
+        },
+        "type": "private theorem scale_pow {α : Type} (xs : List α) :\n    radixScale xs = 10 ^ xs.length",
+        "type_pin": {
+          "bytes": 89,
+          "sha256": "f2bf9795d2575113b85be9ae495f24d2b83ca7a59577485ecd73646f43a373a9",
+          "git_blob": "f9f3fa7865417453da140881a1fede3bd09d8995"
+        },
+        "core": " := by\n  induction xs with\n  | nil => rfl\n  | cons x xs ih =>\n      simp only [radixScale, List.length_cons, Nat.pow_succ, ih]\n      exact Nat.mul_comm _ _",
+        "core_pin": {
+          "bytes": 155,
+          "sha256": "16c55b1475165ef3e90031174d7121819592b35364d3a5cb2cade736ba6827cb",
+          "git_blob": "6ef4810e076daa3549688d01588c16c3f2b385b1"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.scale_pow"
+      },
+      {
+        "start": 2727,
+        "name": "scale_reverse",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem scale_reverse {α : Type} (xs : List α) :\n    radixScale xs.reverse = radixScale xs := by\n  simp only [scale_pow, List.length_reverse]",
+        "pin": {
+          "bytes": 151,
+          "sha256": "92e39fb7b4b157be009ea17edae8344537f874c6ba7969e511c7f5a574f86a25",
+          "git_blob": "8a932dbb147a8067daae846deef3451b581c0dfb"
+        },
+        "type": "private theorem scale_reverse {α : Type} (xs : List α) :\n    radixScale xs.reverse = radixScale xs",
+        "type_pin": {
+          "bytes": 100,
+          "sha256": "03d53b2ca48dce0822e872a37808b22165eb539d7689c96bbc97285bb56d3979",
+          "git_blob": "4aa3558962efa1c7b03d0b1a640f38fac3ea204f"
+        },
+        "core": " := by\n  simp only [scale_pow, List.length_reverse]",
+        "core_pin": {
+          "bytes": 51,
+          "sha256": "6fcb79051afe792428137337e4a51811bcf065f2e88caa4b1df9ee5410d47952",
+          "git_blob": "f0cc26ae4f585ced84b5692898655b29b043fc06"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.scale_reverse"
+      },
+      {
+        "start": 2878,
+        "name": "scale_of_length",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem scale_of_length {α β : Type} {xs : List α} {ys : List β}\n    (h : xs.length = ys.length) : radixScale xs = radixScale ys := by\n  simp only [scale_pow, h]",
+        "pin": {
+          "bytes": 173,
+          "sha256": "da7ef5144a99444ab92eae25fca42fec615189dc2afd1bd618b20c17c0e75faa",
+          "git_blob": "eace26705a97b455ecb860c40bb6a77704f792e7"
+        },
+        "type": "private theorem scale_of_length {α β : Type} {xs : List α} {ys : List β}\n    (h : xs.length = ys.length) : radixScale xs = radixScale ys",
+        "type_pin": {
+          "bytes": 140,
+          "sha256": "a389ca0ce8df6dbd2a3a87e40af4df45c9735d850a18f025b0945346a3d64edc",
+          "git_blob": "617c829512952cad0988bb8be66ac96a87f7e758"
+        },
+        "core": " := by\n  simp only [scale_pow, h]",
+        "core_pin": {
+          "bytes": 33,
+          "sha256": "c4869c77402b6669c1b1fd47b355f09e694cfa337edaf935b18b32447609fe51",
+          "git_blob": "d2bdc30d62d32be796db2aa0c86e3d967e302d8d"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.scale_of_length"
+      },
+      {
+        "start": 3049,
+        "name": "value_append",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem value_append {n : Nat} (xs ys : List (Fin n)) :\n    radixValue (xs ++ ys) = radixValue xs + radixScale xs * radixValue ys := by\n  induction xs with\n  | nil => simp [radixValue, radixScale]\n  | cons x xs ih =>\n      simp only [List.cons_append, radixValue, radixScale, ih, Nat.mul_add,\n        Nat.mul_assoc]\n      ac_rfl",
+        "pin": {
+          "bytes": 336,
+          "sha256": "f074a955ae3da30cd677ea4f5980e2326e412cc82242ee4bf2dddf960a1a1772",
+          "git_blob": "73b466c27ae92bd5c6f66a027d7fbdc40cf47050"
+        },
+        "type": "private theorem value_append {n : Nat} (xs ys : List (Fin n)) :\n    radixValue (xs ++ ys) = radixValue xs + radixScale xs * radixValue ys",
+        "type_pin": {
+          "bytes": 137,
+          "sha256": "4eada4ef88dade0b65c9b1e40453312634647682a8b6bcf61e5321f59d5b662c",
+          "git_blob": "078c47bd1fa17eda7d273168ee18a2faf8b95f56"
+        },
+        "core": " := by\n  induction xs with\n  | nil => simp [radixValue, radixScale]\n  | cons x xs ih =>\n      simp only [List.cons_append, radixValue, radixScale, ih, Nat.mul_add,\n        Nat.mul_assoc]\n      ac_rfl",
+        "core_pin": {
+          "bytes": 199,
+          "sha256": "97c666b5e8421549dc4323b9702bb5d28f7077f366aaf7e1641885e95123378b",
+          "git_blob": "9072d68490ad0a26466fb9aa116a5cbd8ae93989"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.value_append"
+      },
+      {
+        "start": 3387,
+        "name": "value_two_ends",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem value_two_ends {n : Nat} (x y : Fin n) (xs : List (Fin n)) :\n    radixValue (x :: (xs ++ [y])) =\n      x.val + 10 * radixValue xs + 10 * radixScale xs * y.val := by\n  simp only [radixValue, value_append, Nat.mul_zero, Nat.add_zero,\n    Nat.mul_add, Nat.mul_assoc]\n  ac_rfl",
+        "pin": {
+          "bytes": 288,
+          "sha256": "7f07b4cef40f5b89f276a1027709bb9e83e634192ad020648fb3958fcf1eca73",
+          "git_blob": "5a8753913e658d07f90f3e984e9b47fcdeeea3d1"
+        },
+        "type": "private theorem value_two_ends {n : Nat} (x y : Fin n) (xs : List (Fin n)) :\n    radixValue (x :: (xs ++ [y])) =\n      x.val + 10 * radixValue xs + 10 * radixScale xs * y.val",
+        "type_pin": {
+          "bytes": 174,
+          "sha256": "110d64d93df7d6fd6d36ed9204678d66dfdedb1643cf7fce7c846cb41485d118",
+          "git_blob": "2bc4b5b95c16d0c6682278684580ae02d631e9b8"
+        },
+        "core": " := by\n  simp only [radixValue, value_append, Nat.mul_zero, Nat.add_zero,\n    Nat.mul_add, Nat.mul_assoc]\n  ac_rfl",
+        "core_pin": {
+          "bytes": 114,
+          "sha256": "95ed41c76e64be944eff82f18a5c1b3ab8a592f47f7132ac66bd83aab1642f6b",
+          "git_blob": "d02bc1c7ecbd6d9126e102dbab60a64d82bff207"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.value_two_ends"
+      },
+      {
+        "start": 3677,
+        "name": "reverse_two_ends",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem reverse_two_ends {α : Type} (x y : α) (xs : List α) :\n    (x :: (xs ++ [y])).reverse = y :: (xs.reverse ++ [x]) := by\n  simp only [List.reverse_cons, List.reverse_append, List.reverse_nil,\n    List.nil_append, List.cons_append]",
+        "pin": {
+          "bytes": 246,
+          "sha256": "a6a6636610816b00656a9ccb6a7ce7bcb28b0fc6f99aef6fb49e020d7d6b9136",
+          "git_blob": "13ee52272b10dcaacff745470ecc70ce8e5d4fa7"
+        },
+        "type": "private theorem reverse_two_ends {α : Type} (x y : α) (xs : List α) :\n    (x :: (xs ++ [y])).reverse = y :: (xs.reverse ++ [x])",
+        "type_pin": {
+          "bytes": 130,
+          "sha256": "c79ce4b9a8416ec57043320cfd4f7a851fd45bb301d56a15fe51687f071a7c7a",
+          "git_blob": "566dd5fe8091aa605f47d63d4be276ba224720cc"
+        },
+        "core": " := by\n  simp only [List.reverse_cons, List.reverse_append, List.reverse_nil,\n    List.nil_append, List.cons_append]",
+        "core_pin": {
+          "bytes": 116,
+          "sha256": "a890d078d95b6d4b5980b07de14a4f288c26b461a27d6c8d2c171ddae5316c4c",
+          "git_blob": "7a98d55ea70561adf0059ac72bcdc221e9c613a3"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.reverse_two_ends"
+      },
+      {
+        "start": 3922,
+        "name": "coefficients_cons",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem coefficients_cons (a : Letter) (w : List Letter) (z : End) :\n    coefficients (a :: w) z = a :: (coefficients w z ++ [a]) := by\n  simp only [coefficients, List.cons_append, List.reverse_cons, List.append_assoc]",
+        "pin": {
+          "bytes": 226,
+          "sha256": "9b9a7537d9d904dadb0882df367c465eb339b2f8b5a8d26fef15cb6177c4e3c3",
+          "git_blob": "92998f2a613af54db607b330e37157c083a53226"
+        },
+        "type": "private theorem coefficients_cons (a : Letter) (w : List Letter) (z : End) :\n    coefficients (a :: w) z = a :: (coefficients w z ++ [a])",
+        "type_pin": {
+          "bytes": 137,
+          "sha256": "b0232e8e35f2e178eb4296f0917143bed358515dc5aa635e76b41361db94bd38",
+          "git_blob": "1eafea7b6b320670d1266f0ffd95f68882902c8e"
+        },
+        "core": " := by\n  simp only [coefficients, List.cons_append, List.reverse_cons, List.append_assoc]",
+        "core_pin": {
+          "bytes": 89,
+          "sha256": "51e85f5e49e2d84210278e54e4a8f53e321ce469f4c6cd0642ef3ad2651e93b8",
+          "git_blob": "a2c75eb28977a013a247a1962955a47bc3a76ce0"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.coefficients_cons"
+      },
+      {
+        "start": 4150,
+        "name": "fold_length",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem fold_length {w : List Letter} {z : End} {ds : List Digit}\n    (h : FoldDigits w z ds) : (coefficients w z).length = ds.length := by\n  induction h with\n  | even => rfl\n  | odd x => rfl\n  | @pair w z ds lo hi tail ih =>\n      simp only [coefficients_cons, List.length_cons, List.length_append,\n        List.length_singleton, ih]",
+        "pin": {
+          "bytes": 342,
+          "sha256": "0650575311b8dca80195d9b3d79de740d91648ee9577f8eaf85b9241c4248bd8",
+          "git_blob": "fcbd9cd3e4a9ed8c8d2faacf27cffac3b4502e83"
+        },
+        "type": "private theorem fold_length {w : List Letter} {z : End} {ds : List Digit}\n    (h : FoldDigits w z ds) : (coefficients w z).length = ds.length",
+        "type_pin": {
+          "bytes": 141,
+          "sha256": "883d047b9fc03d4a8c6d126571e5bb9d448081b0ebb297b74ae3297bc642efe3",
+          "git_blob": "e91d08b36713d6650937a1ed11f1c0d0ab8d791a"
+        },
+        "core": " := by\n  induction h with\n  | even => rfl\n  | odd x => rfl\n  | @pair w z ds lo hi tail ih =>\n      simp only [coefficients_cons, List.length_cons, List.length_append,\n        List.length_singleton, ih]",
+        "core_pin": {
+          "bytes": 201,
+          "sha256": "77e0bd328c2a924e6ff4e0c7104c57a1bd4e5f7af9efdc9f4aa70325d048c520",
+          "git_blob": "e4b3afb1f4a37e59b949b94fdd1267076c24d022"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.fold_length"
+      },
+      {
+        "start": 4494,
+        "name": "fold_valid_end",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem fold_valid_end {w : List Letter} {z : End} {ds : List Digit}\n    (h : FoldDigits w z ds) : ValidEnd z := by\n  induction h with\n  | even => trivial\n  | odd x => exact ⟨x, rfl⟩\n  | pair lo hi tail ih => exact ih",
+        "pin": {
+          "bytes": 229,
+          "sha256": "e55093255036f3d3c0f27aac726465672be016e81f0f2810ab23bc98c2b1a616",
+          "git_blob": "8606f64613e84f6c922eb4b42488f3a1dae0c690"
+        },
+        "type": "private theorem fold_valid_end {w : List Letter} {z : End} {ds : List Digit}\n    (h : FoldDigits w z ds) : ValidEnd z",
+        "type_pin": {
+          "bytes": 117,
+          "sha256": "e5ea9e51a4bbd1e446dd4ffe94894087f176ea0c441c5e2378efc0c6dbf1173c",
+          "git_blob": "c20bb20f3f560a3e77e9416da960384468b40f12"
+        },
+        "core": " := by\n  induction h with\n  | even => trivial\n  | odd x => exact ⟨x, rfl⟩\n  | pair lo hi tail ih => exact ih",
+        "core_pin": {
+          "bytes": 112,
+          "sha256": "08ac218dedf785b0769cc9b406d68d158a7037b5b5f3e0d9fda5acc12044b3ca",
+          "git_blob": "0bd92f1f98d75a40be92582e2a8d6f2e5905c232"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.fold_valid_end"
+      },
+      {
+        "start": 4801,
+        "name": "folded_reverse_add_value",
+        "kind": "theorem",
+        "private": false,
+        "body": "theorem folded_reverse_add_value {w : List Letter} {z : End} {ds : List Digit}\n    (h : FoldDigits w z ds) :\n    radixValue (coefficients w z) = radixValue ds + radixValue ds.reverse := by\n  induction h with\n  | even => rfl\n  | odd x =>\n      change 2 * x.val + 10 * 0 =\n        (x.val + 10 * 0) + (x.val + 10 * 0)\n      omega\n  | @pair w z ds lo hi tail ih =>\n      rw [coefficients_cons, value_two_ends, ih,\n        scale_of_length (fold_length tail), reverse_two_ends,\n        value_two_ends, value_two_ends, scale_reverse]\n      change (lo.val + hi.val) + 10 * (radixValue ds + radixValue ds.reverse) +\n          10 * radixScale ds * (lo.val + hi.val) =\n        (lo.val + 10 * radixValue ds + 10 * radixScale ds * hi.val) +\n          (hi.val + 10 * radixValue ds.reverse + 10 * radixScale ds * lo.val)\n      simp only [Nat.mul_add]\n      ac_rfl",
+        "pin": {
+          "bytes": 848,
+          "sha256": "212abea1b027604fa797cbc95b972c93a4a480f7c1b9906810e727c8d7eac57d",
+          "git_blob": "b46a9fa107dfe7e67f96a389272a606a80e6305a"
+        },
+        "type": "theorem folded_reverse_add_value {w : List Letter} {z : End} {ds : List Digit}\n    (h : FoldDigits w z ds) :\n    radixValue (coefficients w z) = radixValue ds + radixValue ds.reverse",
+        "type_pin": {
+          "bytes": 182,
+          "sha256": "47e9e30cda894ed95eb0429afcbe3f3122a81890de0f980d7df3c26464b42471",
+          "git_blob": "2506c0eff9227fed1bcc5aa17f87d2bb7c6e79f9"
+        },
+        "core": " := by\n  induction h with\n  | even => rfl\n  | odd x =>\n      change 2 * x.val + 10 * 0 =\n        (x.val + 10 * 0) + (x.val + 10 * 0)\n      omega\n  | @pair w z ds lo hi tail ih =>\n      rw [coefficients_cons, value_two_ends, ih,\n        scale_of_length (fold_length tail), reverse_two_ends,\n        value_two_ends, value_two_ends, scale_reverse]\n      change (lo.val + hi.val) + 10 * (radixValue ds + radixValue ds.reverse) +\n          10 * radixScale ds * (lo.val + hi.val) =\n        (lo.val + 10 * radixValue ds + 10 * radixScale ds * hi.val) +\n          (hi.val + 10 * radixValue ds.reverse + 10 * radixScale ds * lo.val)\n      simp only [Nat.mul_add]\n      ac_rfl",
+        "core_pin": {
+          "bytes": 666,
+          "sha256": "d34654df0bc6ce2280188548ba151ee2c9f6c2e70969c1f7549a21222f57b18b",
+          "git_blob": "50c3e0e48e68a0143730d5bf7e69f015a2cb9062"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.folded_reverse_add_value"
+      },
+      {
+        "start": 5651,
+        "name": "carryOut_append",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem carryOut_append (xs ys : List Letter) (c : Carry) :\n    carryOut (xs ++ ys) c = carryOut ys (carryOut xs c) := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons x xs ih => exact ih (nextCarry x c)",
+        "pin": {
+          "bytes": 224,
+          "sha256": "211fe4b1d43709b9fbe75d9d9be7d0a43e729c50e8cb42c589bb16707ed476e8",
+          "git_blob": "b887e92395350b0c64414d0d6aac989517b79619"
+        },
+        "type": "private theorem carryOut_append (xs ys : List Letter) (c : Carry) :\n    carryOut (xs ++ ys) c = carryOut ys (carryOut xs c)",
+        "type_pin": {
+          "bytes": 123,
+          "sha256": "26ef5ead03d50d620c792b1529c8a40569ad08bc601e1f2dc6d8177877d4726a",
+          "git_blob": "83e92f15aea3bf528cbe1cbe759e9b48f0cbda6a"
+        },
+        "core": " := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons x xs ih => exact ih (nextCarry x c)",
+        "core_pin": {
+          "bytes": 101,
+          "sha256": "76a089f21182426e6c9ec93d00a48de1e78e61cebe0bb26c9b82233f0aa808ed",
+          "git_blob": "01fd23c0bad861bbcb5540fd928e195af45914f3"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.carryOut_append"
+      },
+      {
+        "start": 5877,
+        "name": "carryDigits_append",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem carryDigits_append (xs ys : List Letter) (c : Carry) :\n    carryDigits (xs ++ ys) c =\n      carryDigits xs c ++ carryDigits ys (carryOut xs c) := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons x xs ih =>\n      simp only [List.cons_append, carryDigits, carryOut, ih]",
+        "pin": {
+          "bytes": 296,
+          "sha256": "0af9936a220720c4771f5ca36dd69de043e362bff2fce43c0d1835059143bccc",
+          "git_blob": "34674386c708a0f554226eca179c05995b8d8434"
+        },
+        "type": "private theorem carryDigits_append (xs ys : List Letter) (c : Carry) :\n    carryDigits (xs ++ ys) c =\n      carryDigits xs c ++ carryDigits ys (carryOut xs c)",
+        "type_pin": {
+          "bytes": 158,
+          "sha256": "a8e85073950af3e7872a4e046931e0bfbf17c6962d5a97a48f1aab08f8f1d0ad",
+          "git_blob": "c1ff8411ec62924414ae0aa23669c93784d1e7ca"
+        },
+        "core": " := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons x xs ih =>\n      simp only [List.cons_append, carryDigits, carryOut, ih]",
+        "core_pin": {
+          "bytes": 138,
+          "sha256": "2792160a35472d014e1909dae63449e3615cc612d6c9de55db2d40c3650645aa",
+          "git_blob": "fedf3e6bc6521f559b7984223ea0ef1bd8e3885f"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.carryDigits_append"
+      },
+      {
+        "start": 6175,
+        "name": "carryDigits_length",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem carryDigits_length (xs : List Letter) (c : Carry) :\n    (carryDigits xs c).length = xs.length := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons x xs ih =>\n      simp only [carryDigits, List.length_cons, ih]",
+        "pin": {
+          "bytes": 237,
+          "sha256": "927f2ba2c9227be13a1d5f56c19a0d9f47b510684c5158475b5598d5fdfe78bc",
+          "git_blob": "4a4eb7cd8ad342868da0d603d8d4df751a39d651"
+        },
+        "type": "private theorem carryDigits_length (xs : List Letter) (c : Carry) :\n    (carryDigits xs c).length = xs.length",
+        "type_pin": {
+          "bytes": 109,
+          "sha256": "cd53dd7d805a317a3f723c237eb171d55c9e50c03e96c6dbcaf6607bad94db6f",
+          "git_blob": "965456cad2721fa9197d31a17e93dc34097ed1a5"
+        },
+        "core": " := by\n  induction xs generalizing c with\n  | nil => rfl\n  | cons x xs ih =>\n      simp only [carryDigits, List.length_cons, ih]",
+        "core_pin": {
+          "bytes": 128,
+          "sha256": "976b4ac29edbd7ab534f6b76ecdd73d9b294dc713d5b2082395d298a890441cb",
+          "git_blob": "29e3ebc89900decfa7998ae042efbd1416684ffa"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.carryDigits_length"
+      },
+      {
+        "start": 6490,
+        "name": "carry_conservation",
+        "kind": "theorem",
+        "private": false,
+        "body": "theorem carry_conservation (as : List Letter) (c : Carry) :\n    radixValue (carryDigits as c) + radixScale as * (carryOut as c).val =\n      radixValue as + c.val := by\n  induction as generalizing c with\n  | nil => simp [carryDigits, carryOut, radixValue, radixScale]\n  | cons a rest ih =>\n      calc\n        radixValue (carryDigits (a :: rest) c) +\n            radixScale (a :: rest) * (carryOut (a :: rest) c).val\n            = (lowDigit a c).val +\n              10 * (radixValue (carryDigits rest (nextCarry a c)) +\n                radixScale rest * (carryOut rest (nextCarry a c)).val) := by\n                  simp only [carryDigits, carryOut, radixValue, radixScale,\n                    Nat.mul_add, Nat.mul_assoc]\n                  ac_rfl\n        _ = (lowDigit a c).val +\n              10 * (radixValue rest + (nextCarry a c).val) := by\n                  rw [ih (nextCarry a c)]\n        _ = ((lowDigit a c).val + 10 * (nextCarry a c).val) +\n              10 * radixValue rest := by\n                  rw [Nat.mul_add]\n                  ac_rfl\n        _ = radixValue (a :: rest) + c.val := by\n                  rw [column_reconstruction]\n                  simp only [radixValue]\n                  ac_rfl",
+        "pin": {
+          "bytes": 1206,
+          "sha256": "8a31564bf98ea62357037c73a738d2f051e84285b1e30aaf4f52a120b22a321f",
+          "git_blob": "d384962109105668042686f8922652a116e60e2f"
+        },
+        "type": "theorem carry_conservation (as : List Letter) (c : Carry) :\n    radixValue (carryDigits as c) + radixScale as * (carryOut as c).val =\n      radixValue as + c.val",
+        "type_pin": {
+          "bytes": 161,
+          "sha256": "aa0ac5a8b6640d902e1994d556edfa51beb983cd17f018a901ab6d6c2f1eb23b",
+          "git_blob": "27db11bcdc0b96fa55e5e2d9a1e27fac661c6392"
+        },
+        "core": " := by\n  induction as generalizing c with\n  | nil => simp [carryDigits, carryOut, radixValue, radixScale]\n  | cons a rest ih =>\n      calc\n        radixValue (carryDigits (a :: rest) c) +\n            radixScale (a :: rest) * (carryOut (a :: rest) c).val\n            = (lowDigit a c).val +\n              10 * (radixValue (carryDigits rest (nextCarry a c)) +\n                radixScale rest * (carryOut rest (nextCarry a c)).val) := by\n                  simp only [carryDigits, carryOut, radixValue, radixScale,\n                    Nat.mul_add, Nat.mul_assoc]\n                  ac_rfl\n        _ = (lowDigit a c).val +\n              10 * (radixValue rest + (nextCarry a c).val) := by\n                  rw [ih (nextCarry a c)]\n        _ = ((lowDigit a c).val + 10 * (nextCarry a c).val) +\n              10 * radixValue rest := by\n                  rw [Nat.mul_add]\n                  ac_rfl\n        _ = radixValue (a :: rest) + c.val := by\n                  rw [column_reconstruction]\n                  simp only [radixValue]\n                  ac_rfl",
+        "core_pin": {
+          "bytes": 1045,
+          "sha256": "f6cf86f3a0d743c3476ea43c502d01e230b637df53e670469b464cb0b53b82b1",
+          "git_blob": "f86673e4007f533cc5f4b0c5511b902a8fa81258"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.carry_conservation"
+      },
+      {
+        "start": 7780,
+        "name": "completed_value",
+        "kind": "theorem",
+        "private": false,
+        "body": "theorem completed_value (as : List Letter) :\n    radixValue (completedDigits as) = radixValue as := by\n  have hc := carry_conservation as (0 : Carry)\n  by_cases hzero : carryOut as 0 = 0\n  · simp only [completedDigits, if_pos hzero]\n    simpa only [hzero, Nat.mul_zero, Nat.add_zero] using hc\n  · have hone : carryOut as 0 = 1 := (carry_zero_or_one _).resolve_left hzero\n    simp only [completedDigits, if_neg hzero, value_append, radixValue,\n      Nat.mul_zero, Nat.add_zero, Nat.mul_one,\n      scale_of_length (carryDigits_length as 0)]\n    simpa only [hone, Nat.mul_one, Nat.add_zero] using hc",
+        "pin": {
+          "bytes": 598,
+          "sha256": "0ed2f8c490f801ee586d32e7781b735ad89df39ee63537f2b2eafebabb032aeb",
+          "git_blob": "bc4c4b21efd5cb87fb6bebd4f5932402da2f5d28"
+        },
+        "type": "theorem completed_value (as : List Letter) :\n    radixValue (completedDigits as) = radixValue as",
+        "type_pin": {
+          "bytes": 96,
+          "sha256": "3c5b8245b4719b0c4c560c9d24405e82bd3e5a5a2ffebc01574de2b8be14d230",
+          "git_blob": "2acc3a2134ab62b361dc38c7ccf1b7f36bf374f7"
+        },
+        "core": " := by\n  have hc := carry_conservation as (0 : Carry)\n  by_cases hzero : carryOut as 0 = 0\n  · simp only [completedDigits, if_pos hzero]\n    simpa only [hzero, Nat.mul_zero, Nat.add_zero] using hc\n  · have hone : carryOut as 0 = 1 := (carry_zero_or_one _).resolve_left hzero\n    simp only [completedDigits, if_neg hzero, value_append, radixValue,\n      Nat.mul_zero, Nat.add_zero, Nat.mul_one,\n      scale_of_length (carryDigits_length as 0)]\n    simpa only [hone, Nat.mul_one, Nat.add_zero] using hc",
+        "core_pin": {
+          "bytes": 502,
+          "sha256": "f768416fc7e9732e8b38b4bb0abd5bb9bf3760f50c668b01f75a1d3aab3d0d2c",
+          "git_blob": "5a831a2c71773929cd324b365a124225b7bc08cc"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.completed_value"
+      },
+      {
+        "start": 8378,
+        "name": "canonical_append",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem canonical_append (xs : List Digit) (d : Digit)\n    (hd : 0 < d.val) : CanonicalDigits (xs ++ [d]) := by\n  constructor\n  · intro h\n    have hl := congrArg List.length h\n    simp only [List.length_append, List.length_singleton, List.length_nil] at hl\n    omega\n  · simpa only [List.getLastD_concat] using hd",
+        "pin": {
+          "bytes": 323,
+          "sha256": "8338fa809856d2a932cf242e021556ca1e5137f3bdc8076ed93205bd3d9c5f55",
+          "git_blob": "fb2beb0850003f0fbdfe2d75494513668a385a40"
+        },
+        "type": "private theorem canonical_append (xs : List Digit) (d : Digit)\n    (hd : 0 < d.val) : CanonicalDigits (xs ++ [d])",
+        "type_pin": {
+          "bytes": 113,
+          "sha256": "d062966727e92aaf9185beeb626c3a0360ff39e429bd5d1f63228f7022b6b940",
+          "git_blob": "4f9404e1fa5b255cc75496885e79539ae645fa9e"
+        },
+        "core": " := by\n  constructor\n  · intro h\n    have hl := congrArg List.length h\n    simp only [List.length_append, List.length_singleton, List.length_nil] at hl\n    omega\n  · simpa only [List.getLastD_concat] using hd",
+        "core_pin": {
+          "bytes": 210,
+          "sha256": "bfed1f81f4f84136c7af44e41576f5192da2800dedd1112b18b42370a2b69ec1",
+          "git_blob": "1302735167d78093b15b12b1205932511b01cf2b"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.canonical_append"
+      },
+      {
+        "start": 8701,
+        "name": "valid_coefficient_last",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem valid_coefficient_last (w : List Letter) (z : End)\n    (h : ValidInput w z) :\n    ∃ front : List Letter, ∃ a : Letter,\n      coefficients w z = front ++ [a] ∧ 0 < a.val := by\n  cases w with\n  | nil =>\n      obtain ⟨x, hx, rfl⟩ := h\n      refine ⟨[], center x, rfl, ?_⟩\n      change 0 < 2 * x.val\n      omega\n  | cons a w =>\n      refine ⟨a :: coefficients w z, a, ?_, h.1⟩\n      exact coefficients_cons a w z",
+        "pin": {
+          "bytes": 442,
+          "sha256": "60b3e58342eeefc158a902e098f09a9d276822723d0f508e61d6b28595993ca5",
+          "git_blob": "027a887b802b1e46a73d79fd38f27efd29cd7b21"
+        },
+        "type": "private theorem valid_coefficient_last (w : List Letter) (z : End)\n    (h : ValidInput w z) :\n    ∃ front : List Letter, ∃ a : Letter,\n      coefficients w z = front ++ [a] ∧ 0 < a.val",
+        "type_pin": {
+          "bytes": 190,
+          "sha256": "fbba1a3029e9c4d7545871f0127a171a04ad3df8e05877a287bbf5053d3c7483",
+          "git_blob": "779529b570aa281963fe8aa8264fe4c86b48deba"
+        },
+        "core": " := by\n  cases w with\n  | nil =>\n      obtain ⟨x, hx, rfl⟩ := h\n      refine ⟨[], center x, rfl, ?_⟩\n      change 0 < 2 * x.val\n      omega\n  | cons a w =>\n      refine ⟨a :: coefficients w z, a, ?_, h.1⟩\n      exact coefficients_cons a w z",
+        "core_pin": {
+          "bytes": 252,
+          "sha256": "bfbf324bff5c76f37867857ba99031da967709712860572202e1386a76c48746",
+          "git_blob": "86be8cc5ffc6c32b98bc26dffd53c0f1531f0f60"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.valid_coefficient_last"
+      },
+      {
+        "start": 9209,
+        "name": "completed_canonical",
+        "kind": "theorem",
+        "private": false,
+        "body": "theorem completed_canonical (w : List Letter) (z : End)\n    (h : ValidInput w z) :\n    CanonicalDigits (completedDigits (coefficients w z)) := by\n  by_cases hzero : carryOut (coefficients w z) 0 = 0\n  · obtain ⟨front, a, hword, ha⟩ := valid_coefficient_last w z h\n    have hc : nextCarry a (carryOut front 0) = 0 := by\n      simpa only [hword, carryOut_append, carryOut] using hzero\n    have hcol := column_reconstruction a (carryOut front 0)\n    have hpos : 0 < (lowDigit a (carryOut front 0)).val := by\n      rw [hc] at hcol\n      change (lowDigit a (carryOut front 0)).val + 10 * 0 =\n        a.val + (carryOut front 0).val at hcol\n      omega\n    rw [completedDigits, if_pos hzero, hword, carryDigits_append]\n    simp only [carryDigits]\n    exact canonical_append _ _ hpos\n  · simp only [completedDigits, if_neg hzero]\n    exact canonical_append _ (1 : Digit) (by decide)",
+        "pin": {
+          "bytes": 880,
+          "sha256": "c56db32278fd2a1a216b362ff7ecb8ea19d955beffb52de865aed98d2cf31b27",
+          "git_blob": "691f230de51a7ef9697d76a4534fbc75500f1fe5"
+        },
+        "type": "theorem completed_canonical (w : List Letter) (z : End)\n    (h : ValidInput w z) :\n    CanonicalDigits (completedDigits (coefficients w z))",
+        "type_pin": {
+          "bytes": 139,
+          "sha256": "b2eb1ecfcb453361db9c49c9d6d01cb52cc5ae961371d7d6e456c112f6b1b0b3",
+          "git_blob": "427a268c26f7d3f1628c3f79c2aec98cc1146810"
+        },
+        "core": " := by\n  by_cases hzero : carryOut (coefficients w z) 0 = 0\n  · obtain ⟨front, a, hword, ha⟩ := valid_coefficient_last w z h\n    have hc : nextCarry a (carryOut front 0) = 0 := by\n      simpa only [hword, carryOut_append, carryOut] using hzero\n    have hcol := column_reconstruction a (carryOut front 0)\n    have hpos : 0 < (lowDigit a (carryOut front 0)).val := by\n      rw [hc] at hcol\n      change (lowDigit a (carryOut front 0)).val + 10 * 0 =\n        a.val + (carryOut front 0).val at hcol\n      omega\n    rw [completedDigits, if_pos hzero, hword, carryDigits_append]\n    simp only [carryDigits]\n    exact canonical_append _ _ hpos\n  · simp only [completedDigits, if_neg hzero]\n    exact canonical_append _ (1 : Digit) (by decide)",
+        "core_pin": {
+          "bytes": 741,
+          "sha256": "a0e02ca6dca95bb97e11549c97a4504322f7ff784538f585aaf0ab06fa1eb982",
+          "git_blob": "9aad2b140471335a1345ba720a7daedc72d7a74f"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.completed_canonical"
+      },
+      {
+        "start": 10085,
+        "name": "canonical_fold_valid",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem canonical_fold_valid {w : List Letter} {z : End}\n    {ds : List Digit} (folded : FoldDigits w z ds) (h : CanonicalDigits ds) :\n    ValidInput w z := by\n  cases folded with\n  | even => exact False.elim (h.1 rfl)\n  | odd x =>\n      refine ⟨x, ?_, rfl⟩\n      simpa using h.2\n  | @pair w z ds lo hi tail =>\n      have hhi : 0 < hi.val := by\n        have hp := h.2\n        change 0 < (((lo :: ds) ++ [hi]).getLastD 0).val at hp\n        simpa only [List.getLastD_concat] using hp\n      refine ⟨?_, fold_valid_end tail⟩\n      change 0 < lo.val + hi.val\n      omega",
+        "pin": {
+          "bytes": 581,
+          "sha256": "e740a3375ace96702f7f2217a9e87ddc94b6f057b54ff8f329a274fd0fd44069",
+          "git_blob": "625cc04524dcde7076cd8cb324e22b93a6c336f0"
+        },
+        "type": "private theorem canonical_fold_valid {w : List Letter} {z : End}\n    {ds : List Digit} (folded : FoldDigits w z ds) (h : CanonicalDigits ds) :\n    ValidInput w z",
+        "type_pin": {
+          "bytes": 161,
+          "sha256": "5fd5eec79f4e93cac90676f82c36c9ae22eba09bd73b3f688a48f2082b0c7a13",
+          "git_blob": "a733f8929f884d8ebec39c6c7dcb11b5024b887e"
+        },
+        "core": " := by\n  cases folded with\n  | even => exact False.elim (h.1 rfl)\n  | odd x =>\n      refine ⟨x, ?_, rfl⟩\n      simpa using h.2\n  | @pair w z ds lo hi tail =>\n      have hhi : 0 < hi.val := by\n        have hp := h.2\n        change 0 < (((lo :: ds) ++ [hi]).getLastD 0).val at hp\n        simpa only [List.getLastD_concat] using hp\n      refine ⟨?_, fold_valid_end tail⟩\n      change 0 < lo.val + hi.val\n      omega",
+        "core_pin": {
+          "bytes": 420,
+          "sha256": "256bd79bcb9ad94dc5ce117f297bcb0d55d61f9162205fefbb05218ce9a9e42b",
+          "git_blob": "cb2ab66bd04ebb83e39006611412232167dd1080"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.canonical_fold_valid"
+      },
+      {
+        "start": 10660,
+        "name": "carryOut_outer",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem carryOut_outer (a : Letter) (w : List Letter) (z : End)\n    (c : Carry) :\n    carryOut (coefficients (a :: w) z) c =\n      nextCarry a (carryOut (coefficients w z) (nextCarry a c)) := by\n  simp only [coefficients_cons, carryOut, carryOut_append]",
+        "pin": {
+          "bytes": 261,
+          "sha256": "470cc71dc2b0ab98a282c816b3b3f9ff5993799138eeb9582014d057ef5ae4da",
+          "git_blob": "f0b5d17bbfb2369e48582f29728c58c4985d46c5"
+        },
+        "type": "private theorem carryOut_outer (a : Letter) (w : List Letter) (z : End)\n    (c : Carry) :\n    carryOut (coefficients (a :: w) z) c =\n      nextCarry a (carryOut (coefficients w z) (nextCarry a c))",
+        "type_pin": {
+          "bytes": 196,
+          "sha256": "dc9a136ec455a3fc1cd326266c51ffa294483c2fc1cd2869afc77f0e56fdca95",
+          "git_blob": "7fbc09d916fb57a41dbd76b91a9b7147b8471edb"
+        },
+        "core": " := by\n  simp only [coefficients_cons, carryOut, carryOut_append]",
+        "core_pin": {
+          "bytes": 65,
+          "sha256": "58c7c5da9cd6daa9d4880ce9ac14eaf4e933cb2584502316e202e8471b03ced8",
+          "git_blob": "daeee9c2665e4e2f686e0aa0a207efb1d832d1d0"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.carryOut_outer"
+      },
+      {
+        "start": 10923,
+        "name": "carryDigits_outer",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem carryDigits_outer (a : Letter) (w : List Letter) (z : End)\n    (c : Carry) :\n    carryDigits (coefficients (a :: w) z) c =\n      lowDigit a c :: (carryDigits (coefficients w z) (nextCarry a c) ++\n        [lowDigit a (carryOut (coefficients w z) (nextCarry a c))]) := by\n  simp only [coefficients_cons, carryDigits, carryDigits_append]",
+        "pin": {
+          "bytes": 350,
+          "sha256": "0d9c5217655036f6d28861d0e28bcc84a332bcbd6a8cc84b1ef644d7bcf1b0d7",
+          "git_blob": "53a933038e9e53b1fa222af4fb4d9182637e2c90"
+        },
+        "type": "private theorem carryDigits_outer (a : Letter) (w : List Letter) (z : End)\n    (c : Carry) :\n    carryDigits (coefficients (a :: w) z) c =\n      lowDigit a c :: (carryDigits (coefficients w z) (nextCarry a c) ++\n        [lowDigit a (carryOut (coefficients w z) (nextCarry a c))])",
+        "type_pin": {
+          "bytes": 279,
+          "sha256": "95e0d9c58f13ae615086b082a80805ecab9de5d7ff712fcacfebcf0d77a46a05",
+          "git_blob": "39edd06a6ed46225c49ba4606a920d12e23eced0"
+        },
+        "core": " := by\n  simp only [coefficients_cons, carryDigits, carryDigits_append]",
+        "core_pin": {
+          "bytes": 71,
+          "sha256": "30a1ea4d58b7e40d5c77469e03cc81d463b9d02d0d03e3ad45aa493949c2952b",
+          "git_blob": "5b948e1fb36eae7385d50a1432d192f60f3ecce8"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.carryDigits_outer"
+      },
+      {
+        "start": 11360,
+        "name": "running_trace_realization",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem running_trace_realization (w : List Letter) (z : End)\n    (hz : ValidEnd z) (c : Carry) :\n    (∃ v out flag,\n      Trace (.plain c (carryOut (coefficients w z) c)) w z v out flag ∧\n      FoldDigits v out (carryDigits (coefficients w z) c)) ∧\n    (∀ previous : Digit, ∃ v out flag,\n      Trace (.overflow c (carryOut (coefficients w z) c) previous)\n        w z v out flag ∧\n      FoldDigits v out (carryDigits (coefficients w z) c ++ [previous])) := by\n  induction w generalizing c with\n  | nil =>\n      cases z with\n      | none =>\n          constructor\n          · refine ⟨[], none, true, Transduction.one ?_, FoldDigits.even⟩\n            exact ⟨rfl, rfl, rfl⟩\n          · intro previous\n            refine ⟨[], some (center previous), true,\n              Transduction.one ?_, FoldDigits.odd previous⟩\n            exact ⟨rfl, rfl, rfl⟩\n      | some a =>\n          obtain ⟨x, rfl⟩ := hz\n          constructor\n          · refine ⟨[], some (center (lowDigit (center x) c)), true,\n              Transduction.one ?_, FoldDigits.odd (lowDigit (center x) c)⟩\n            exact ⟨x, rfl, rfl, rfl, rfl⟩\n          · intro previous\n            refine ⟨[pairSum (lowDigit (center x) c) previous], none,\n              decide (lowDigit (center x) c = previous),\n              Transduction.two ?_, ?_⟩\n            · exact ⟨x, rfl, rfl, rfl, rfl, rfl⟩\n            · exact FoldDigits.pair (lowDigit (center x) c) previous FoldDigits.even\n  | cons a w ih =>\n      obtain ⟨plain, overflow⟩ := ih (nextCarry a c)\n      simp only [carryOut_outer, carryDigits_outer]\n      constructor\n      · obtain ⟨v, out, flag, trace, folded⟩ := plain\n        refine ⟨pairSum (lowDigit a c)\n            (lowDigit a (carryOut (coefficients w z) (nextCarry a c))) :: v,\n          out,\n          decide (lowDigit a c =\n            lowDigit a (carryOut (coefficients w z) (nextCarry a c))) && flag,\n          ?_, ?_⟩\n        · refine Transduction.cons ?_ trace\n          exact ⟨carryOut (coefficients w z) (nextCarry a c),\n            rfl, rfl, rfl, rfl⟩\n        · exact FoldDigits.pair _ _ folded\n      · intro previous\n        obtain ⟨v, out, flag, trace, folded⟩ :=\n          overflow (lowDigit a (carryOut (coefficients w z) (nextCarry a c)))\n        refine ⟨pairSum (lowDigit a c) previous :: v, out,\n          decide (lowDigit a c = previous) && flag, ?_, ?_⟩\n        · refine Transduction.cons ?_ trace\n          exact ⟨carryOut (coefficients w z) (nextCarry a c),\n            rfl, rfl, rfl, rfl⟩\n        · simpa only [List.cons_append, List.append_assoc] using\n            FoldDigits.pair (lowDigit a c) previous folded",
+        "pin": {
+          "bytes": 2693,
+          "sha256": "18e7d55b319875228689883d40254a121a64b2028b98752ee73d30dcab07eefb",
+          "git_blob": "e01fb96a1261b9b87f0bdd8c1ec49a675eb41452"
+        },
+        "type": "private theorem running_trace_realization (w : List Letter) (z : End)\n    (hz : ValidEnd z) (c : Carry) :\n    (∃ v out flag,\n      Trace (.plain c (carryOut (coefficients w z) c)) w z v out flag ∧\n      FoldDigits v out (carryDigits (coefficients w z) c)) ∧\n    (∀ previous : Digit, ∃ v out flag,\n      Trace (.overflow c (carryOut (coefficients w z) c) previous)\n        w z v out flag ∧\n      FoldDigits v out (carryDigits (coefficients w z) c ++ [previous]))",
+        "type_pin": {
+          "bytes": 473,
+          "sha256": "d4fdb1b00d0f70666476bab65c95e8fd51175f599c99a7b2aeedf87cbb117183",
+          "git_blob": "6e61c6850378daa4051fbde9eccaa5d6a6c43d0a"
+        },
+        "core": " := by\n  induction w generalizing c with\n  | nil =>\n      cases z with\n      | none =>\n          constructor\n          · refine ⟨[], none, true, Transduction.one ?_, FoldDigits.even⟩\n            exact ⟨rfl, rfl, rfl⟩\n          · intro previous\n            refine ⟨[], some (center previous), true,\n              Transduction.one ?_, FoldDigits.odd previous⟩\n            exact ⟨rfl, rfl, rfl⟩\n      | some a =>\n          obtain ⟨x, rfl⟩ := hz\n          constructor\n          · refine ⟨[], some (center (lowDigit (center x) c)), true,\n              Transduction.one ?_, FoldDigits.odd (lowDigit (center x) c)⟩\n            exact ⟨x, rfl, rfl, rfl, rfl⟩\n          · intro previous\n            refine ⟨[pairSum (lowDigit (center x) c) previous], none,\n              decide (lowDigit (center x) c = previous),\n              Transduction.two ?_, ?_⟩\n            · exact ⟨x, rfl, rfl, rfl, rfl, rfl⟩\n            · exact FoldDigits.pair (lowDigit (center x) c) previous FoldDigits.even\n  | cons a w ih =>\n      obtain ⟨plain, overflow⟩ := ih (nextCarry a c)\n      simp only [carryOut_outer, carryDigits_outer]\n      constructor\n      · obtain ⟨v, out, flag, trace, folded⟩ := plain\n        refine ⟨pairSum (lowDigit a c)\n            (lowDigit a (carryOut (coefficients w z) (nextCarry a c))) :: v,\n          out,\n          decide (lowDigit a c =\n            lowDigit a (carryOut (coefficients w z) (nextCarry a c))) && flag,\n          ?_, ?_⟩\n        · refine Transduction.cons ?_ trace\n          exact ⟨carryOut (coefficients w z) (nextCarry a c),\n            rfl, rfl, rfl, rfl⟩\n        · exact FoldDigits.pair _ _ folded\n      · intro previous\n        obtain ⟨v, out, flag, trace, folded⟩ :=\n          overflow (lowDigit a (carryOut (coefficients w z) (nextCarry a c)))\n        refine ⟨pairSum (lowDigit a c) previous :: v, out,\n          decide (lowDigit a c = previous) && flag, ?_, ?_⟩\n        · refine Transduction.cons ?_ trace\n          exact ⟨carryOut (coefficients w z) (nextCarry a c),\n            rfl, rfl, rfl, rfl⟩\n        · simpa only [List.cons_append, List.append_assoc] using\n            FoldDigits.pair (lowDigit a c) previous folded",
+        "core_pin": {
+          "bytes": 2220,
+          "sha256": "1b56edf228fbcf46d8118b981b3ce9dfb79141cd8cb816fb91bedfad046e3876",
+          "git_blob": "27a98583deb12a54f327bd7ebc49d91d799eae90"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.running_trace_realization"
+      },
+      {
+        "start": 13967,
+        "name": "initial_plain",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem initial_plain {w : List Letter} {z : End}\n    {v : List Letter} {out : End} {flag : Bool}\n    (valid : ValidInput w z) (trace : Trace (.plain 0 0) w z v out flag) :\n    Trace .init w z v out flag := by\n  cases trace with\n  | one terminal =>\n      obtain ⟨x, hx, hz⟩ := valid\n      exact Transduction.one ⟨x, hx, hz, Or.inl terminal⟩\n  | two terminal => cases terminal\n  | cons head tail =>\n      exact Transduction.cons ⟨valid.1, Or.inl head⟩ tail",
+        "pin": {
+          "bytes": 475,
+          "sha256": "682e5563754ecb32963bdc5c2c8d4634ad34a8310c9534770bd9e9d4f7ffef1b",
+          "git_blob": "14b94341dad6f2640ab85870983687780ea2db80"
+        },
+        "type": "private theorem initial_plain {w : List Letter} {z : End}\n    {v : List Letter} {out : End} {flag : Bool}\n    (valid : ValidInput w z) (trace : Trace (.plain 0 0) w z v out flag) :\n    Trace .init w z v out flag",
+        "type_pin": {
+          "bytes": 211,
+          "sha256": "dae0ccc61c446d9c3b6ca24a6f66cebdc11ac3aec59a5f18a3943524c6a1159f",
+          "git_blob": "c44a3910856c8e7e424f9b6d2ae3542849ba76f3"
+        },
+        "core": " := by\n  cases trace with\n  | one terminal =>\n      obtain ⟨x, hx, hz⟩ := valid\n      exact Transduction.one ⟨x, hx, hz, Or.inl terminal⟩\n  | two terminal => cases terminal\n  | cons head tail =>\n      exact Transduction.cons ⟨valid.1, Or.inl head⟩ tail",
+        "core_pin": {
+          "bytes": 264,
+          "sha256": "f3054acf770015045ec48884da9f28a0a1bb0b60f6ef36ef571ddd77d7d37bb5",
+          "git_blob": "a149958f616f2cd34672f67b6c12f98ed71606f4"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.initial_plain"
+      },
+      {
+        "start": 14432,
+        "name": "initial_overflow",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem initial_overflow {w : List Letter} {z : End}\n    {v : List Letter} {out : End} {flag : Bool}\n    (valid : ValidInput w z) (trace : Trace (.overflow 0 1 1) w z v out flag) :\n    Trace .init w z v out flag := by\n  cases trace with\n  | one terminal =>\n      obtain ⟨x, hx, hz⟩ := valid\n      exact Transduction.one ⟨x, hx, hz, Or.inr terminal⟩\n  | two terminal =>\n      obtain ⟨x, hx, hz⟩ := valid\n      exact Transduction.two ⟨x, hx, hz, Or.inr terminal⟩\n  | cons head tail =>\n      exact Transduction.cons ⟨valid.1, Or.inr head⟩ tail",
+        "pin": {
+          "bytes": 568,
+          "sha256": "3cc0040d95f6cbb7a8a158ddfb3df6fa2e92f54a96fc152d83ba4c1e0011aad0",
+          "git_blob": "9444c80e8ec97ecff010a56a9f0a0d133ff657c2"
+        },
+        "type": "private theorem initial_overflow {w : List Letter} {z : End}\n    {v : List Letter} {out : End} {flag : Bool}\n    (valid : ValidInput w z) (trace : Trace (.overflow 0 1 1) w z v out flag) :\n    Trace .init w z v out flag",
+        "type_pin": {
+          "bytes": 219,
+          "sha256": "6ec27d9b89135abc0cdbb7ace17eaa640f2af9570d33ad5cd104b5a82b4333ed",
+          "git_blob": "5db98d3b18c61674c1b26d0c365bef102fe170ae"
+        },
+        "core": " := by\n  cases trace with\n  | one terminal =>\n      obtain ⟨x, hx, hz⟩ := valid\n      exact Transduction.one ⟨x, hx, hz, Or.inr terminal⟩\n  | two terminal =>\n      obtain ⟨x, hx, hz⟩ := valid\n      exact Transduction.two ⟨x, hx, hz, Or.inr terminal⟩\n  | cons head tail =>\n      exact Transduction.cons ⟨valid.1, Or.inr head⟩ tail",
+        "core_pin": {
+          "bytes": 349,
+          "sha256": "f33a5854022dd6f19b7cd2ef920b1e3ec2229823e980e2dd78d725405e2d77cd",
+          "git_blob": "db439695ac3fa229a948b5e7ed85680d050a7a69"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.initial_overflow"
+      },
+      {
+        "start": 14982,
+        "name": "valid_end_of_input",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem valid_end_of_input (w : List Letter) (z : End)\n    (h : ValidInput w z) : ValidEnd z := by\n  cases w with\n  | nil =>\n      obtain ⟨x, hx, rfl⟩ := h\n      exact ⟨x, rfl⟩\n  | cons a w => exact h.2",
+        "pin": {
+          "bytes": 218,
+          "sha256": "2cbdb5d4ca29f7c1b3ad4a315721b5fcdfc5d8a6787dc156a628447c6597a9f8",
+          "git_blob": "54d5167cbb28566f8f77535538843d368a6ebe2c"
+        },
+        "type": "private theorem valid_end_of_input (w : List Letter) (z : End)\n    (h : ValidInput w z) : ValidEnd z",
+        "type_pin": {
+          "bytes": 100,
+          "sha256": "c69c376bd2a6de62d86bce374aba5c6bb69720992c053c54626a4b94f383210d",
+          "git_blob": "bbfa8672c4c34ddc516f42d4563f53efb6d3880d"
+        },
+        "core": " := by\n  cases w with\n  | nil =>\n      obtain ⟨x, hx, rfl⟩ := h\n      exact ⟨x, rfl⟩\n  | cons a w => exact h.2",
+        "core_pin": {
+          "bytes": 118,
+          "sha256": "84fdd3e673cdac38f4b4db97ae94243c5dbedad249625b9659c299c41c9e966c",
+          "git_blob": "46ebd6666fc7c60f5d77959ab989031e000306df"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.valid_end_of_input"
+      },
+      {
+        "start": 15194,
+        "name": "initial_numeric_trace",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem initial_numeric_trace (w : List Letter) (z : End)\n    (h : ValidInput w z) :\n    ∃ v out flag, Trace .init w z v out flag ∧\n      FoldDigits v out (completedDigits (coefficients w z)) := by\n  obtain ⟨plain, overflow⟩ :=\n    running_trace_realization w z (valid_end_of_input w z h) 0\n  rcases carry_zero_or_one (carryOut (coefficients w z) 0) with hzero | hone\n  · obtain ⟨v, out, flag, trace, folded⟩ := plain\n    have initial : Trace .init w z v out flag := by\n      apply initial_plain h\n      simpa only [hzero] using trace\n    refine ⟨v, out, flag, initial, ?_⟩\n    simpa only [completedDigits, if_pos hzero] using folded\n  · obtain ⟨v, out, flag, trace, folded⟩ := overflow 1\n    have initial : Trace .init w z v out flag := by\n      apply initial_overflow h\n      simpa only [hone] using trace\n    have hzero : carryOut (coefficients w z) 0 ≠ 0 := by\n      rw [hone]\n      decide\n    refine ⟨v, out, flag, initial, ?_⟩\n    simpa only [completedDigits, if_neg hzero] using folded",
+        "pin": {
+          "bytes": 1028,
+          "sha256": "da7ae5e981aa3e840e84a7943639be1159eaff8477826ba1f4bc7e3d72482bdb",
+          "git_blob": "48f246715c19b8a00e6d25fd43ed52f6813c8925"
+        },
+        "type": "private theorem initial_numeric_trace (w : List Letter) (z : End)\n    (h : ValidInput w z) :\n    ∃ v out flag, Trace .init w z v out flag ∧\n      FoldDigits v out (completedDigits (coefficients w z))",
+        "type_pin": {
+          "bytes": 203,
+          "sha256": "aa871c860d5e824b1cc07295cd80c6d24d442321edd285fe79c54693626fc902",
+          "git_blob": "3cf4462c1567256ef169506b879734b5bb8c26c7"
+        },
+        "core": " := by\n  obtain ⟨plain, overflow⟩ :=\n    running_trace_realization w z (valid_end_of_input w z h) 0\n  rcases carry_zero_or_one (carryOut (coefficients w z) 0) with hzero | hone\n  · obtain ⟨v, out, flag, trace, folded⟩ := plain\n    have initial : Trace .init w z v out flag := by\n      apply initial_plain h\n      simpa only [hzero] using trace\n    refine ⟨v, out, flag, initial, ?_⟩\n    simpa only [completedDigits, if_pos hzero] using folded\n  · obtain ⟨v, out, flag, trace, folded⟩ := overflow 1\n    have initial : Trace .init w z v out flag := by\n      apply initial_overflow h\n      simpa only [hone] using trace\n    have hzero : carryOut (coefficients w z) 0 ≠ 0 := by\n      rw [hone]\n      decide\n    refine ⟨v, out, flag, initial, ?_⟩\n    simpa only [completedDigits, if_neg hzero] using folded",
+        "core_pin": {
+          "bytes": 825,
+          "sha256": "5eadc481b318ca7f4944326f8efa06953a4177e32ca7fcdc0ebe49b4f4a33a04",
+          "git_blob": "66b424132b54cfab593e373bae9a43e25290269c"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.initial_numeric_trace"
+      },
+      {
+        "start": 16196,
+        "name": "split_letter",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem split_letter (a : Letter) :\n    ∃ lo hi : Digit, pairSum lo hi = a ∧ (0 < a.val → 0 < hi.val) := by\n  let lo : Digit := ⟨a.val / 2, by have ha := a.isLt; omega⟩\n  let hi : Digit := ⟨a.val - a.val / 2, by have ha := a.isLt; omega⟩\n  refine ⟨lo, hi, ?_, ?_⟩\n  · apply Fin.ext\n    change a.val / 2 + (a.val - a.val / 2) = a.val\n    omega\n  · intro ha\n    change 0 < a.val - a.val / 2\n    omega",
+        "pin": {
+          "bytes": 426,
+          "sha256": "aa623ec9d7eecbf7c2844ad138b6163f26ab307028e3dd92012d79f489351e04",
+          "git_blob": "78638dcdbcd3e99834e2950d86c16b282169dcf5"
+        },
+        "type": "private theorem split_letter (a : Letter) :\n    ∃ lo hi : Digit, pairSum lo hi = a ∧ (0 < a.val → 0 < hi.val)",
+        "type_pin": {
+          "bytes": 115,
+          "sha256": "de3944caca47cc377fc595f30b8780947e3580a44d07c8cc338ad733e6a328b9",
+          "git_blob": "93f6c53b0814221ac501201f44a443f8d1f9b3f9"
+        },
+        "core": " := by\n  let lo : Digit := ⟨a.val / 2, by have ha := a.isLt; omega⟩\n  let hi : Digit := ⟨a.val - a.val / 2, by have ha := a.isLt; omega⟩\n  refine ⟨lo, hi, ?_, ?_⟩\n  · apply Fin.ext\n    change a.val / 2 + (a.val - a.val / 2) = a.val\n    omega\n  · intro ha\n    change 0 < a.val - a.val / 2\n    omega",
+        "core_pin": {
+          "bytes": 311,
+          "sha256": "d0edce60d056ec704f5da146204a35c86e6dcdd3fd47e3b17a9b0c9e13f09069",
+          "git_blob": "0856c82547af79fcd3ea9d807ebda7fbc998009d"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.split_letter"
+      },
+      {
+        "start": 16604,
+        "name": "fold_exists",
+        "kind": "theorem",
+        "private": true,
+        "body": "private theorem fold_exists (w : List Letter) (z : End)\n    (h : ValidEnd z) : ∃ ds : List Digit, FoldDigits w z ds := by\n  induction w with\n  | nil =>\n      cases z with\n      | none => exact ⟨[], FoldDigits.even⟩\n      | some a =>\n          obtain ⟨x, rfl⟩ := h\n          exact ⟨[x], FoldDigits.odd x⟩\n  | cons a w ih =>\n      obtain ⟨lo, hi, ha, hpos⟩ := split_letter a\n      obtain ⟨ds, folded⟩ := ih\n      refine ⟨lo :: (ds ++ [hi]), ?_⟩\n      simpa only [ha] using FoldDigits.pair lo hi folded",
+        "pin": {
+          "bytes": 525,
+          "sha256": "0d021fbc972447431ba5261d19cb17ff7c55963aaab941c23969462bbfa54a33",
+          "git_blob": "3e8821aaf71b4a2ebc4166f269dde9f31ef6038a"
+        },
+        "type": "private theorem fold_exists (w : List Letter) (z : End)\n    (h : ValidEnd z) : ∃ ds : List Digit, FoldDigits w z ds",
+        "type_pin": {
+          "bytes": 117,
+          "sha256": "9e19a9356f14877c72d83b02323fd6bcf516860a80eb1ec2aa5059fc626ac813",
+          "git_blob": "71f7d9f0a3b956b7fe924b6f2e86956c882e3054"
+        },
+        "core": " := by\n  induction w with\n  | nil =>\n      cases z with\n      | none => exact ⟨[], FoldDigits.even⟩\n      | some a =>\n          obtain ⟨x, rfl⟩ := h\n          exact ⟨[x], FoldDigits.odd x⟩\n  | cons a w ih =>\n      obtain ⟨lo, hi, ha, hpos⟩ := split_letter a\n      obtain ⟨ds, folded⟩ := ih\n      refine ⟨lo :: (ds ++ [hi]), ?_⟩\n      simpa only [ha] using FoldDigits.pair lo hi folded",
+        "core_pin": {
+          "bytes": 408,
+          "sha256": "37a5c887512da3a6b28d8d4386ac7eb2b8aec9895d59890c02937183cf870798",
+          "git_blob": "424d0cdd350fa031df13175df25a9c73839fab8c"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.fold_exists"
+      },
+      {
+        "start": 17182,
+        "name": "valid_input_has_canonical_fold",
+        "kind": "theorem",
+        "private": false,
+        "body": "theorem valid_input_has_canonical_fold (w : List Letter) (z : End)\n    (valid : ValidInput w z) :\n    ∃ ds : List Digit, FoldDigits w z ds ∧ CanonicalDigits ds := by\n  cases w with\n  | nil =>\n      obtain ⟨x, hx, rfl⟩ := valid\n      exact ⟨[x], FoldDigits.odd x, canonical_append [] x hx⟩\n  | cons a w =>\n      obtain ⟨lo, hi, ha, hpos⟩ := split_letter a\n      obtain ⟨ds, folded⟩ := fold_exists w z valid.2\n      refine ⟨lo :: (ds ++ [hi]), ?_, ?_⟩\n      · simpa only [ha] using FoldDigits.pair lo hi folded\n      · exact canonical_append (lo :: ds) hi (hpos valid.1)",
+        "pin": {
+          "bytes": 594,
+          "sha256": "ee001912ad19c1b3a852bc7cd0a7e4b982dc75f7c28dc07bde479d7e8ff351d5",
+          "git_blob": "a20a824136762ef68afa8e6a627be51aabf11bf5"
+        },
+        "type": "theorem valid_input_has_canonical_fold (w : List Letter) (z : End)\n    (valid : ValidInput w z) :\n    ∃ ds : List Digit, FoldDigits w z ds ∧ CanonicalDigits ds",
+        "type_pin": {
+          "bytes": 163,
+          "sha256": "4f34377d5cae486c554201609dee68fee22f5e319b8fb744ca09bc8dc49aabaf",
+          "git_blob": "2a1fa673947a54f081a31b54630d5fca3c27a310"
+        },
+        "core": " := by\n  cases w with\n  | nil =>\n      obtain ⟨x, hx, rfl⟩ := valid\n      exact ⟨[x], FoldDigits.odd x, canonical_append [] x hx⟩\n  | cons a w =>\n      obtain ⟨lo, hi, ha, hpos⟩ := split_letter a\n      obtain ⟨ds, folded⟩ := fold_exists w z valid.2\n      refine ⟨lo :: (ds ++ [hi]), ?_, ?_⟩\n      · simpa only [ha] using FoldDigits.pair lo hi folded\n      · exact canonical_append (lo :: ds) hi (hpos valid.1)",
+        "core_pin": {
+          "bytes": 431,
+          "sha256": "d35a52576ff2678e221d69cce7021abe58b29bbc9c350fae9322302bfe11a459",
+          "git_blob": "4689c2bf3793ee8688529b5698a599aa0f90b254"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.valid_input_has_canonical_fold"
+      },
+      {
+        "start": 17835,
+        "name": "completed_length_cases",
+        "kind": "theorem",
+        "private": false,
+        "body": "theorem completed_length_cases (as : List Letter) :\n    (carryOut as 0 = 0 ∧ (completedDigits as).length = as.length) ∨\n    (carryOut as 0 = 1 ∧ (completedDigits as).length = as.length + 1) := by\n  rcases carry_zero_or_one (carryOut as 0) with hzero | hone\n  · refine Or.inl ⟨hzero, ?_⟩\n    simp only [completedDigits, if_pos hzero, carryDigits_length]\n  · have hzero : carryOut as 0 ≠ 0 := by\n      rw [hone]\n      decide\n    refine Or.inr ⟨hone, ?_⟩\n    simp only [completedDigits, if_neg hzero, List.length_append,\n      List.length_singleton, carryDigits_length]",
+        "pin": {
+          "bytes": 584,
+          "sha256": "0b7d3ae528cf41149dc5c5a48811cd33384617cb39b0a24ecd3dba23ecc7905b",
+          "git_blob": "128ad63d3b21987b6c41ecbf58d5ef8c9f6632ff"
+        },
+        "type": "theorem completed_length_cases (as : List Letter) :\n    (carryOut as 0 = 0 ∧ (completedDigits as).length = as.length) ∨\n    (carryOut as 0 = 1 ∧ (completedDigits as).length = as.length + 1)",
+        "type_pin": {
+          "bytes": 195,
+          "sha256": "09b07ecf0486c6c7acc38898d960744ca62fb14558825c8bb507fef46d62651c",
+          "git_blob": "fca32c52deafcb4d42eb77585f783c9b627f1643"
+        },
+        "core": " := by\n  rcases carry_zero_or_one (carryOut as 0) with hzero | hone\n  · refine Or.inl ⟨hzero, ?_⟩\n    simp only [completedDigits, if_pos hzero, carryDigits_length]\n  · have hzero : carryOut as 0 ≠ 0 := by\n      rw [hone]\n      decide\n    refine Or.inr ⟨hone, ?_⟩\n    simp only [completedDigits, if_neg hzero, List.length_append,\n      List.length_singleton, carryDigits_length]",
+        "core_pin": {
+          "bytes": 389,
+          "sha256": "cb075236de7e4169e3ec2dc197b88f6f6d43357d6662321ffdc0e449dd66f3f4",
+          "git_blob": "b9b0c3c72df9a1bf0423f9d4f34cd5a25a493ec5"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.completed_length_cases"
+      },
+      {
+        "start": 18490,
+        "name": "valid_native_numeric_realization",
+        "kind": "theorem",
+        "private": false,
+        "body": "theorem valid_native_numeric_realization (w : List Letter) (z : End)\n    (valid : ValidInput w z) :\n    ∃ v out flag, Trace .init w z v out flag ∧\n      FoldDigits v out (completedDigits (coefficients w z)) ∧\n      CanonicalDigits (completedDigits (coefficients w z)) ∧\n      ValidInput v out ∧\n      radixValue (completedDigits (coefficients w z)) =\n        radixValue (coefficients w z) := by\n  obtain ⟨v, out, flag, trace, folded⟩ := initial_numeric_trace w z valid\n  have canonical := completed_canonical w z valid\n  exact ⟨v, out, flag, trace, folded, canonical,\n    canonical_fold_valid folded canonical, completed_value _⟩",
+        "pin": {
+          "bytes": 647,
+          "sha256": "cb35777234c0cd4ba275bc1d2f64932cc4b6cca66c8b48519c8259871a9f0af9",
+          "git_blob": "b4808012a45590a6035b92fd3d4477d9d0026ff5"
+        },
+        "type": "theorem valid_native_numeric_realization (w : List Letter) (z : End)\n    (valid : ValidInput w z) :\n    ∃ v out flag, Trace .init w z v out flag ∧\n      FoldDigits v out (completedDigits (coefficients w z)) ∧\n      CanonicalDigits (completedDigits (coefficients w z)) ∧\n      ValidInput v out ∧\n      radixValue (completedDigits (coefficients w z)) =\n        radixValue (coefficients w z)",
+        "type_pin": {
+          "bytes": 398,
+          "sha256": "8da6dea6a7e29b53b7e12253441ca03e130a3353c23df6586935e7d51c7737c2",
+          "git_blob": "25ff629a7ac6a7425420d84239d4719391f033fe"
+        },
+        "core": " := by\n  obtain ⟨v, out, flag, trace, folded⟩ := initial_numeric_trace w z valid\n  have canonical := completed_canonical w z valid\n  exact ⟨v, out, flag, trace, folded, canonical,\n    canonical_fold_valid folded canonical, completed_value _⟩",
+        "core_pin": {
+          "bytes": 249,
+          "sha256": "be37808094c25b90c1483c186369bccf6e4fad5cddfbe5b672df6ad9ef5c271d",
+          "git_blob": "106c1680c3a1bbb4a36ebd4d1767ad2c0dafd43e"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.valid_native_numeric_realization"
+      },
+      {
+        "start": 19208,
+        "name": "reverse_add_native_realization",
+        "kind": "theorem",
+        "private": false,
+        "body": "theorem reverse_add_native_realization\n    (w : List Letter) (z : End) (ds : List Digit)\n    (folded : FoldDigits w z ds) (canonical : CanonicalDigits ds) :\n    ∃ v out flag ys, Trace .init w z v out flag ∧\n      FoldDigits v out ys ∧ CanonicalDigits ys ∧ ValidInput v out ∧\n      ys = completedDigits (coefficients w z) ∧\n      radixValue ys = radixValue ds + radixValue ds.reverse := by\n  obtain ⟨v, out, flag, trace, outFold, outCanonical, outValid, hvalue⟩ :=\n    valid_native_numeric_realization w z (canonical_fold_valid folded canonical)\n  refine ⟨v, out, flag, completedDigits (coefficients w z),\n    trace, outFold, outCanonical, outValid, rfl, ?_⟩\n  exact hvalue.trans (folded_reverse_add_value folded)",
+        "pin": {
+          "bytes": 732,
+          "sha256": "c506d25194bf78887bc2379543b12b5132edb9631df355af547878531b51fd90",
+          "git_blob": "6d542e28c93c2696b77abbf9647512861631d4a9"
+        },
+        "type": "theorem reverse_add_native_realization\n    (w : List Letter) (z : End) (ds : List Digit)\n    (folded : FoldDigits w z ds) (canonical : CanonicalDigits ds) :\n    ∃ v out flag ys, Trace .init w z v out flag ∧\n      FoldDigits v out ys ∧ CanonicalDigits ys ∧ ValidInput v out ∧\n      ys = completedDigits (coefficients w z) ∧\n      radixValue ys = radixValue ds + radixValue ds.reverse",
+        "type_pin": {
+          "bytes": 394,
+          "sha256": "a680705922413bbacaa08ee043426ed8e1decb8a4fb9b7f20124b4cfafcadc84",
+          "git_blob": "39ce5730fcfc365874ea06ae9be077d2cb47a133"
+        },
+        "core": " := by\n  obtain ⟨v, out, flag, trace, outFold, outCanonical, outValid, hvalue⟩ :=\n    valid_native_numeric_realization w z (canonical_fold_valid folded canonical)\n  refine ⟨v, out, flag, completedDigits (coefficients w z),\n    trace, outFold, outCanonical, outValid, rfl, ?_⟩\n  exact hvalue.trans (folded_reverse_add_value folded)",
+        "core_pin": {
+          "bytes": 338,
+          "sha256": "991d8981911d7f894ba4938d25b8c74d3a0bde448a8c4d0de5c44616834d48eb",
+          "git_blob": "c6a69a12a4d2c7256a88a32610875d484bdb3e62"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.reverse_add_native_realization"
+      },
+      {
+        "start": 20017,
+        "name": "valid_input_reverse_add_realization",
+        "kind": "theorem",
+        "private": false,
+        "body": "theorem valid_input_reverse_add_realization\n    (w : List Letter) (z : End) (valid : ValidInput w z) :\n    ∃ ds v out flag ys,\n      FoldDigits w z ds ∧ CanonicalDigits ds ∧\n      Trace .init w z v out flag ∧ FoldDigits v out ys ∧\n      CanonicalDigits ys ∧ ValidInput v out ∧\n      ys = completedDigits (coefficients w z) ∧\n      radixValue ys = radixValue ds + radixValue ds.reverse := by\n  obtain ⟨ds, folded, canonical⟩ := valid_input_has_canonical_fold w z valid\n  obtain ⟨v, out, flag, ys, trace, outFold, outCanonical, outValid,\n    hdigits, hvalue⟩ := reverse_add_native_realization w z ds folded canonical\n  exact ⟨ds, v, out, flag, ys, folded, canonical, trace, outFold,\n    outCanonical, outValid, hdigits, hvalue⟩",
+        "pin": {
+          "bytes": 753,
+          "sha256": "bd86cd0e331c1d3ab5c85751199c1ef8a7d13cac0f29daa7c8255c38912c1c22",
+          "git_blob": "4f026a73a1855594594c4c67f9d7c7a4afa29646"
+        },
+        "type": "theorem valid_input_reverse_add_realization\n    (w : List Letter) (z : End) (valid : ValidInput w z) :\n    ∃ ds v out flag ys,\n      FoldDigits w z ds ∧ CanonicalDigits ds ∧\n      Trace .init w z v out flag ∧ FoldDigits v out ys ∧\n      CanonicalDigits ys ∧ ValidInput v out ∧\n      ys = completedDigits (coefficients w z) ∧\n      radixValue ys = radixValue ds + radixValue ds.reverse",
+        "type_pin": {
+          "bytes": 400,
+          "sha256": "5471824920bf97fca686d0b2545bd22a48175dd1ebd706cf588bcf7d3f89e06d",
+          "git_blob": "7dbe625de8a0dd5267225b87375d13e212368851"
+        },
+        "core": " := by\n  obtain ⟨ds, folded, canonical⟩ := valid_input_has_canonical_fold w z valid\n  obtain ⟨v, out, flag, ys, trace, outFold, outCanonical, outValid,\n    hdigits, hvalue⟩ := reverse_add_native_realization w z ds folded canonical\n  exact ⟨ds, v, out, flag, ys, folded, canonical, trace, outFold,\n    outCanonical, outValid, hdigits, hvalue⟩",
+        "core_pin": {
+          "bytes": 353,
+          "sha256": "96b9f6c496bec1ef99297c2098a1d04c8556d451f71c71eda11a292059ebf207",
+          "git_blob": "34e6b20d80c9297de0e50028083fd1d015a0e90b"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeNumericBridge.valid_input_reverse_add_realization"
+      }
+    ],
+    "public_theorems": [
+      "Actual196StateRenaming.ConcreteNativeNumericBridge.folded_reverse_add_value",
+      "Actual196StateRenaming.ConcreteNativeNumericBridge.carry_conservation",
+      "Actual196StateRenaming.ConcreteNativeNumericBridge.completed_value",
+      "Actual196StateRenaming.ConcreteNativeNumericBridge.completed_canonical",
+      "Actual196StateRenaming.ConcreteNativeNumericBridge.valid_input_has_canonical_fold",
+      "Actual196StateRenaming.ConcreteNativeNumericBridge.completed_length_cases",
+      "Actual196StateRenaming.ConcreteNativeNumericBridge.valid_native_numeric_realization",
+      "Actual196StateRenaming.ConcreteNativeNumericBridge.reverse_add_native_realization",
+      "Actual196StateRenaming.ConcreteNativeNumericBridge.valid_input_reverse_add_realization"
+    ],
+    "count": 42
+  },
+  "APIs": {
+    "schema": "actual196-concrete-native-numeric-complete-apis-v1",
+    "apis": [
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "Carry",
+        "kind": "abbrev",
+        "body": "abbrev Carry := Fin 2",
+        "pin": {
+          "bytes": 21,
+          "sha256": "419c2cf5f858d364ef1e91553f3f63ec9c7cd7c842dba1e46067f6b8ca8dc1bb",
+          "git_blob": "b166129636f9c11adafe5beae13acc8beb5ce16a"
+        },
+        "type": "abbrev Carry",
+        "type_pin": {
+          "bytes": 12,
+          "sha256": "3bc5e5e68d07faab292ea0c466b7275252cc8c1e34e0dec19960697f600e6219",
+          "git_blob": "29efa19866357892efb3716ce0b005a2b88d372d"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Carry",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "Digit",
+        "kind": "abbrev",
+        "body": "abbrev Digit := Fin 10",
+        "pin": {
+          "bytes": 22,
+          "sha256": "ec607c9a13a4d4f63df45abada44b2427c8454d620f6fc7b98f75cd75a8a02df",
+          "git_blob": "4d03ee6dcef303305057b520c37319262dfea07d"
+        },
+        "type": "abbrev Digit",
+        "type_pin": {
+          "bytes": 12,
+          "sha256": "cfccdf5c71d62621b85c0edb77bea50bb9245aacdb03b41061178e6db8a1845f",
+          "git_blob": "ac3dc67ab15d2957ec88d093d3993313cac2eb34"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Digit",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "Letter",
+        "kind": "abbrev",
+        "body": "abbrev Letter := Fin 19",
+        "pin": {
+          "bytes": 23,
+          "sha256": "3589f15474f1ff3b0afb16936ee21483a78c1e85cdf28d93856f510d28fbfaf4",
+          "git_blob": "9bfb18fb7ecf3a4b45e1a047c5350760d97343a6"
+        },
+        "type": "abbrev Letter",
+        "type_pin": {
+          "bytes": 13,
+          "sha256": "e93b0a0e723b02335e6669ac7ae4de3b8ab693941186cbee4946b6cf5e5b4a54",
+          "git_blob": "a01d880930b49ce8ac233dcb4f5d68c32e1dbda9"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Letter",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "End",
+        "kind": "abbrev",
+        "body": "abbrev End := Option Letter",
+        "pin": {
+          "bytes": 27,
+          "sha256": "cd534c5cacdb977e7ba249b709ff5d34d22318b56b2906aeeaec56effbf842b3",
+          "git_blob": "badcfa13ad362aa86746dddbd9de0cb3f51b0a4b"
+        },
+        "type": "abbrev End",
+        "type_pin": {
+          "bytes": 10,
+          "sha256": "d64305929cc898e9e1c75c28af75ba22abcfb0364523859a2abecfd86b67b6bb",
+          "git_blob": "b344b215758b96e26aa73cbd03c515ec6d83eb06"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.End",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "Control",
+        "kind": "inductive",
+        "body": "inductive Control where\n  | init\n  | plain (low high : Carry)\n  | overflow (low high : Carry) (previous : Digit)\nderiving DecidableEq, Repr",
+        "pin": {
+          "bytes": 139,
+          "sha256": "a3e9f69928b9fa0c75722ff4e25edf54a2f0ccc5810167bcb7c9c4efbeb22ea6",
+          "git_blob": "48135381bf1c9d230954350af4c5308d3bede4f6"
+        },
+        "type": "inductive Control",
+        "type_pin": {
+          "bytes": 17,
+          "sha256": "0aac498749139e201f15cf46f2587e6978a069025e51fae261bba1a4e6e65cc3",
+          "git_blob": "bc3dfbc73025ade57d263cc69a4fe8ee72a23c9f"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Control",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "lowDigit",
+        "kind": "def",
+        "body": "def lowDigit (a : Letter) (c : Carry) : Digit :=\n  ⟨(a.val+c.val)%10, Nat.mod_lt _ (by decide)⟩",
+        "pin": {
+          "bytes": 99,
+          "sha256": "bec416ee3bf50574515caa09edac15a1eca393fa9e34b693f01baf44ef9c3aa1",
+          "git_blob": "f279d1ef4e480ff3a00e055837c5a6cca326b961"
+        },
+        "type": "def lowDigit (a : Letter) (c : Carry) : Digit",
+        "type_pin": {
+          "bytes": 45,
+          "sha256": "3e7797a510f36df04ca11893e2c069bb81f37c7a1640c31154760efcb786de09",
+          "git_blob": "ac0b1200f47d58e5083bc2b0a8385b256ce2bb9d"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.lowDigit",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "nextCarry",
+        "kind": "def",
+        "body": "def nextCarry (a : Letter) (c : Carry) : Carry :=\n  ⟨(a.val+c.val)/10, by\n    have ha := a.isLt\n    have hc := c.isLt\n    omega⟩",
+        "pin": {
+          "bytes": 132,
+          "sha256": "6b793235f9877841845fffce39f0180cefdc0c483e50eee10fc300d5b91bc679",
+          "git_blob": "d685f948e1f46a7600466639cc271223bcc33262"
+        },
+        "type": "def nextCarry (a : Letter) (c : Carry) : Carry",
+        "type_pin": {
+          "bytes": 46,
+          "sha256": "edd0b58993394a8236e8ae8de18e297c500f919696b8733a0978a2d285e12470",
+          "git_blob": "b1b6c630015a0e53bbd34ea8c30a290cc81bafcc"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.nextCarry",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "pairSum",
+        "kind": "def",
+        "body": "def pairSum (x y : Digit) : Letter :=\n  ⟨x.val+y.val, by\n    have hx := x.isLt\n    have hy := y.isLt\n    omega⟩",
+        "pin": {
+          "bytes": 115,
+          "sha256": "38bc77864d403a5fe07714936f425c974662740a5f497a66eb2feeb6d6ef08b8",
+          "git_blob": "f1f9df6b25958a87acb8b59cba9039351e9c7a3a"
+        },
+        "type": "def pairSum (x y : Digit) : Letter",
+        "type_pin": {
+          "bytes": 34,
+          "sha256": "c7a9915b76c3359286b60fd8ea29a48b77470705f9387075929803e1e8b58493",
+          "git_blob": "6898b78e46cd12b337a81f852f06922599ce053e"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.pairSum",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "center",
+        "kind": "def",
+        "body": "def center (x : Digit) : Letter :=\n  ⟨2*x.val, by\n    have hx := x.isLt\n    omega⟩",
+        "pin": {
+          "bytes": 86,
+          "sha256": "67965978f5183194afa5683e418c25388338294d0eb1bec5a02ddff9cb1a2124",
+          "git_blob": "20e44ec8a235a2ab7bcef62ad07c2d07d33a7ca5"
+        },
+        "type": "def center (x : Digit) : Letter",
+        "type_pin": {
+          "bytes": 31,
+          "sha256": "9e2800af669c5d61e320f9c787e24eb85235a59932ac12f46cafebe9834e0ef8",
+          "git_blob": "d6298e175869a9568ecef5578c0b859c82a71686"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.center",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "ValidEnd",
+        "kind": "def",
+        "body": "def ValidEnd : End → Prop\n  | none => True\n  | some a => ∃ x : Digit, a=center x",
+        "pin": {
+          "bytes": 84,
+          "sha256": "9f577f6e440cb806409ea807918049f3dfd874296f89c93cf270b80216891410",
+          "git_blob": "dc97f96ff21214907beeed5a328de8eae565882e"
+        },
+        "type": "def ValidEnd : End → Prop",
+        "type_pin": {
+          "bytes": 27,
+          "sha256": "814a24f1c846bba00d1be729e91d5e7d1f3963e9a75c3808e0629e9f2b35da4a",
+          "git_blob": "c7b74419027424fab998397f3901f0e28bce580e"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.ValidEnd",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "ValidInput",
+        "kind": "def",
+        "body": "def ValidInput : List Letter → End → Prop\n  | [], z => ∃ x : Digit, 0<x.val ∧ z=some (center x)\n  | a::_, z => 0<a.val ∧ ValidEnd z",
+        "pin": {
+          "bytes": 141,
+          "sha256": "5f214d7072d2262d4e61e31fd638cfc2368008242247a06a1d6cfbb944556dff",
+          "git_blob": "3c93a1a1b7f5e631f945dd9cdd3afc43cf60e4cf"
+        },
+        "type": "def ValidInput : List Letter → End → Prop",
+        "type_pin": {
+          "bytes": 45,
+          "sha256": "96f01b4296c1c0d6e95bbf6f0908ef8214c0d4635fd420559150227c71e92e4e",
+          "git_blob": "aa3710ad5d76c1de8724826ad8431061f744de9c"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.ValidInput",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "runningStep",
+        "kind": "def",
+        "body": "def runningStep : Control → Letter → Control → Letter → Bool → Prop\n  | .init, _, _, _, _ => False\n  | .plain c e, a, target, out, equal =>\n      ∃ h : Carry, nextCarry a h=e ∧\n        target=.plain (nextCarry a c) h ∧\n        out=pairSum (lowDigit a c) (lowDigit a h) ∧\n        equal=decide (lowDigit a c=lowDigit a h)\n  | .overflow c e p, a, target, out, equal =>\n      ∃ h : Carry, nextCarry a h=e ∧\n        target=.overflow (nextCarry a c) h (lowDigit a h) ∧\n        out=pairSum (lowDigit a c) p ∧\n        equal=decide (lowDigit a c=p)",
+        "pin": {
+          "bytes": 565,
+          "sha256": "bfb37296c40df8ad445d7a9cd1a27b6639b267f3ac65adf7e2c459dd80b8bb4f",
+          "git_blob": "298c0178f467d907c8fa46b3f4140630dd39571e"
+        },
+        "type": "def runningStep : Control → Letter → Control → Letter → Bool → Prop",
+        "type_pin": {
+          "bytes": 77,
+          "sha256": "c50a4a4961a200586d1bba0dd9f6bbf3542531160f30e0b68a3994dadb1f0418",
+          "git_blob": "c448baa819b880fb83e21dd2d553874cbc14d3b2"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.runningStep",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "step",
+        "kind": "def",
+        "body": "def step : Control → Letter → Control → Letter → Bool → Prop\n  | .init, a, target, out, equal =>\n      0<a.val ∧\n        (runningStep (.plain 0 0) a target out equal ∨\n         runningStep (.overflow 0 1 1) a target out equal)\n  | .plain c e, a, target, out, equal =>\n      runningStep (.plain c e) a target out equal\n  | .overflow c e p, a, target, out, equal =>\n      runningStep (.overflow c e p) a target out equal",
+        "pin": {
+          "bytes": 432,
+          "sha256": "479b12815d7be2888666aab957535475af7a8600453a980efde0778ccc1bd549",
+          "git_blob": "c986c9c159e895ba21e544d339223fd598d2d8e3"
+        },
+        "type": "def step : Control → Letter → Control → Letter → Bool → Prop",
+        "type_pin": {
+          "bytes": 70,
+          "sha256": "113dd78c3c1050f756bcc522e4984b28c222ccdf8ebcf23d2681b511db42cfd9",
+          "git_blob": "81822fd0c58e5b0f5ee9fb6024ade967ae5cc507"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.step",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "runningFinishOne",
+        "kind": "def",
+        "body": "def runningFinishOne : Control → End → End → Bool → Prop\n  | .init, _, _, _ => False\n  | .plain c e, none, out, equal =>\n      e=c ∧ out=none ∧ equal=true\n  | .overflow c e p, none, out, equal =>\n      e=c ∧ out=some (center p) ∧ equal=true\n  | .plain c e, some a, out, equal =>\n      ∃ x : Digit, a=center x ∧ nextCarry a c=e ∧\n        out=some (center (lowDigit a c)) ∧ equal=true\n  | .overflow _ _ _, some _, _, _ => False",
+        "pin": {
+          "bytes": 449,
+          "sha256": "6bd3d9bbf618f99d4913e5ccf91b5c4b4827ac52ec98578b5268fb674b7a0bd4",
+          "git_blob": "171b6b23f1c0951629c942b696537256cbb96578"
+        },
+        "type": "def runningFinishOne : Control → End → End → Bool → Prop",
+        "type_pin": {
+          "bytes": 64,
+          "sha256": "afb2ea436d242e2115307b1f60b4d0e74f125efefa436cef8f121b5579c58046",
+          "git_blob": "59398d7e97f526b6c2e496c7f73c4d048d8ea1ba"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.runningFinishOne",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "runningFinishTwo",
+        "kind": "def",
+        "body": "def runningFinishTwo : Control → End → Letter → End → Bool → Prop\n  | .overflow c e p, some a, outLetter, outEnd, equal =>\n      ∃ x : Digit, a=center x ∧ nextCarry a c=e ∧\n        outLetter=pairSum (lowDigit a c) p ∧ outEnd=none ∧\n        equal=decide (lowDigit a c=p)\n  | _, _, _, _, _ => False",
+        "pin": {
+          "bytes": 316,
+          "sha256": "142acff98609d47e5f1ca45ab6578488321ed80e8996bd34be905f5f26342813",
+          "git_blob": "dc608b9be4e10ade02deb5829a5cee872c31ee1f"
+        },
+        "type": "def runningFinishTwo : Control → End → Letter → End → Bool → Prop",
+        "type_pin": {
+          "bytes": 75,
+          "sha256": "67c66088d7bcaea368cbe56da5d4b3ad3626e570a3a29a6fa3bab22efb4e3125",
+          "git_blob": "4e88f3122bea9d4631a8414937eafa466dc8c3cc"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.runningFinishTwo",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "finishOne",
+        "kind": "def",
+        "body": "def finishOne : Control → End → End → Bool → Prop\n  | .init, z, out, equal =>\n      ∃ x : Digit, 0<x.val ∧ z=some (center x) ∧\n        (runningFinishOne (.plain 0 0) z out equal ∨\n         runningFinishOne (.overflow 0 1 1) z out equal)\n  | .plain c e, z, out, equal =>\n      runningFinishOne (.plain c e) z out equal\n  | .overflow c e p, z, out, equal =>\n      runningFinishOne (.overflow c e p) z out equal",
+        "pin": {
+          "bytes": 424,
+          "sha256": "348e8be70233589479ba5446d3ade6858145eef6544e176bcbd8ae474e35b72c",
+          "git_blob": "aeb7df403ac5bf920f7f722b8e5ee4aad5ec1d6c"
+        },
+        "type": "def finishOne : Control → End → End → Bool → Prop",
+        "type_pin": {
+          "bytes": 57,
+          "sha256": "57ed5173fad589a2e5f32ae6223bb852c1ebed494a72ef711ab301ebf154ef5a",
+          "git_blob": "e6e12c098ee924df3efb2c7dfd39b0508b340c43"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.finishOne",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "finishTwo",
+        "kind": "def",
+        "body": "def finishTwo : Control → End → Letter → End → Bool → Prop\n  | .init, z, outLetter, outEnd, equal =>\n      ∃ x : Digit, 0<x.val ∧ z=some (center x) ∧\n        (runningFinishTwo (.plain 0 0) z outLetter outEnd equal ∨\n         runningFinishTwo (.overflow 0 1 1) z outLetter outEnd equal)\n  | .plain c e, z, outLetter, outEnd, equal =>\n      runningFinishTwo (.plain c e) z outLetter outEnd equal\n  | .overflow c e p, z, outLetter, outEnd, equal =>\n      runningFinishTwo (.overflow c e p) z outLetter outEnd equal",
+        "pin": {
+          "bytes": 529,
+          "sha256": "86c0af2b242099f22c3575501cf506a1ff6d882102ed479b3e5b0148942b0d59",
+          "git_blob": "e56c5f1de423fe181db839992b556b5e5ae0b924"
+        },
+        "type": "def finishTwo : Control → End → Letter → End → Bool → Prop",
+        "type_pin": {
+          "bytes": 68,
+          "sha256": "208ed069f94c8815ccd45fcf47edd57953f4450e6917f49da9c0f8a198b40ba3",
+          "git_blob": "e0971f0401c07dd23428826822ba17e06a7aff72"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.finishTwo",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "Trace",
+        "kind": "abbrev",
+        "body": "abbrev Trace :=\n  Transduction step finishOne finishTwo",
+        "pin": {
+          "bytes": 55,
+          "sha256": "5c76bee5d85654d7d8de8b603033f63d3afb2bf3f1f0d69f8268e70011d1514e",
+          "git_blob": "bf70b25d939f5dcf1e943ca6af8fb5b74e9623f8"
+        },
+        "type": "abbrev Trace",
+        "type_pin": {
+          "bytes": 12,
+          "sha256": "4b52422831a066a1392d8cce966634be06b5f11e286fa15bb9e01c4bf275594f",
+          "git_blob": "cf8d055e5b7af6c9f48cec31457da7c30bbfb57c"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.Trace",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "name": "column_reconstruction",
+        "kind": "theorem",
+        "body": "theorem column_reconstruction (a : Letter) (c : Carry) :\n    (lowDigit a c).val+10*(nextCarry a c).val=a.val+c.val := by\n  exact Nat.mod_add_div (a.val+c.val) 10",
+        "pin": {
+          "bytes": 161,
+          "sha256": "2e6d0a76e4514fd3d544431f9fd49612a3c5d7b7cd2d76d2f53cb2d99f0d125a",
+          "git_blob": "5c3569c6f2c1149c718be398caac0308feffd762"
+        },
+        "type": "theorem column_reconstruction (a : Letter) (c : Carry) :\n    (lowDigit a c).val+10*(nextCarry a c).val=a.val+c.val",
+        "type_pin": {
+          "bytes": 114,
+          "sha256": "8fcca1707bbec971c359ddbef66bdcfa052052fca3700d725ffe9c06d6886f03",
+          "git_blob": "52868dc5d9affec8fd27efa1ca9fe163f0d57692"
+        },
+        "qualified_name": "Actual196StateRenaming.ConcreteNativeTransducer.column_reconstruction",
+        "status": "SOURCE_REVIEWED_KERNEL_PENDING"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.Actual196NativeSemanticBridge",
+        "source": {
+          "bytes": 13617,
+          "sha256": "8f7394dcd34a785293d53075119bf63ed8b40f72f736cc404db818a9f37e8fe0",
+          "git_blob": "a6ce50297208721080a6d8088d69fea596df63e8"
+        },
+        "name": "Transduction",
+        "kind": "inductive",
+        "body": "inductive Transduction\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop) :\n    S → List (Fin 19) → Z → List (Fin 19) → Z → Bool → Prop where\n  | one {s z out e} (terminal : finishOne s z out e) :\n      Transduction step finishOne finishTwo s [] z [] out e\n  | two {s z a out e} (terminal : finishTwo s z a out e) :\n      Transduction step finishOne finishTwo s [] z [a] out e\n  | cons {s a t o e w z v out f}\n      (head : step s a t o e)\n      (tail : Transduction step finishOne finishTwo t w z v out f) :\n      Transduction step finishOne finishTwo s (a :: w) z (o :: v) out (e && f)",
+        "pin": {
+          "bytes": 720,
+          "sha256": "7a821107881f891dab25d2fde9e3a82a72410c57190322c8a9a922dbf08710ba",
+          "git_blob": "f02145f9589390cf3c5a03137acce48a0187a080"
+        },
+        "qualified_name": "Actual196StateRenaming.NativeSemanticBridge.Transduction",
+        "status": "KERNEL_ACCEPTED"
+      }
+    ],
+    "count": 20,
+    "Std_dependencies": [
+      "Nat.pow_succ",
+      "Nat.mod_add_div",
+      "Nat.mul_add",
+      "Nat.mul_assoc",
+      "Nat.mul_comm",
+      "List.cons_append",
+      "List.append_assoc",
+      "List.reverse_cons",
+      "List.reverse_append",
+      "List.reverse_nil",
+      "List.length_reverse",
+      "List.length_append",
+      "List.length_cons",
+      "List.length_singleton",
+      "List.getLastD_concat",
+      "Fin.ext"
+    ],
+    "Std_status": "Unchanged Std-only Lean4.19 parent closure. No library compilation or theorem execution performed.",
+    "exact_native_parent": {
+      "bytes": 19114,
+      "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+      "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+    },
+    "accepted_semantic_parent": {
+      "bytes": 13617,
+      "sha256": "8f7394dcd34a785293d53075119bf63ed8b40f72f736cc404db818a9f37e8fe0",
+      "git_blob": "a6ce50297208721080a6d8088d69fea596df63e8"
+    }
+  },
+  "helper_inverse": {
+    "schema": "actual196-concrete-native-numeric-helper-inverse-v1",
+    "copies": [
+      {
+        "parent_module": "P196.FoldedDFAMonitor.Actual196ConcreteNativeTransducer",
+        "parent_source": {
+          "bytes": 19114,
+          "sha256": "a79a7f350f7e509e95d203f264c090a877f10f5ab29550d01fc4227ecaf75b76",
+          "git_blob": "c2ebdabcdcf3d2a986e70a8356bbcb698adfcdd8"
+        },
+        "parent_body": "private theorem carry_cases (c : Carry) : c=0 ∨ c=1 := by\n  have hc := c.isLt\n  have h : c.val=0 ∨ c.val=1 := by omega\n  rcases h with h|h\n  · exact Or.inl (Fin.ext h)\n  · exact Or.inr (Fin.ext h)",
+        "parent_body_pin": {
+          "bytes": 202,
+          "sha256": "e7bc75111590ed7d91f31b5efc7c6f0781fb10b0265b749d66a0f3c9372f3d29",
+          "git_blob": "ddc34eb90ef4ace50f1362e5aa9ea22d44f10fcd"
+        },
+        "current_body": "private theorem carry_zero_or_one (c : Carry) : c=0 ∨ c=1 := by\n  have hc := c.isLt\n  have h : c.val=0 ∨ c.val=1 := by omega\n  rcases h with h|h\n  · exact Or.inl (Fin.ext h)\n  · exact Or.inr (Fin.ext h)",
+        "current_body_pin": {
+          "bytes": 208,
+          "sha256": "9f961c0011a23fa2f717e85a6c0f20c53162fc7489decf52309c5d7dd22407f0",
+          "git_blob": "d79fb0f265d54356f7fac748f6a7d60d96d8b9a6"
+        },
+        "operation": {
+          "old": "carry_cases",
+          "new": "carry_zero_or_one",
+          "count": 1
+        },
+        "new_generic_proof_credit": false
+      }
+    ],
+    "pre_author_adjustments": [
+      {
+        "schema": "native-numeric-pre-author-normalization-v1",
+        "before": {
+          "bytes": 21607,
+          "sha256": "8bc3eef8bdc41b79a1e99db35021c5314e39a82f26966b68ab07d777df938155",
+          "git_blob": "250da125106987400c7ebfa3e12b7e79b3f37b7c"
+        },
+        "after": {
+          "bytes": 21609,
+          "sha256": "58067457bbd05fe84bc28729411f746445dcec6978810a6dd77122d2713476f7",
+          "git_blob": "75636b1e913322bd34eaf2db9610c2f2c912e4a9"
+        },
+        "old": "    simp only [completedDigits, if_pos hzero, hword, carryDigits_append,\n      carryDigits]\n",
+        "new": "    rw [completedDigits, if_pos hzero, hword, carryDigits_append]\n    simp only [carryDigits]\n",
+        "occurrences": 1,
+        "reason": "Keep the completedDigits branch reduction before rewriting the coefficient word; source not frozen or invoked yet.",
+        "comparison_invocations": 0
+      },
+      {
+        "before": {
+          "bytes": 21609,
+          "sha256": "58067457bbd05fe84bc28729411f746445dcec6978810a6dd77122d2713476f7",
+          "git_blob": "75636b1e913322bd34eaf2db9610c2f2c912e4a9"
+        },
+        "after": {
+          "bytes": 21599,
+          "sha256": "1f578378ad793f53879fbe4ba45fccf269c9d1ed6abf321bf4fef01ef2664a1d",
+          "git_blob": "c3d7af6e306cd03c5fb2d61a0feb9c02f4eee838"
+        },
+        "reason": "Use exact retained parent carry case helper, renamed only; no consumed comparison exists."
+      }
+    ],
+    "source_execution": false
+  },
+  "manual": {
+    "schema": "actual196-concrete-native-numeric-mathematical-review-v1",
+    "source": {
+      "bytes": 21599,
+      "sha256": "1f578378ad793f53879fbe4ba45fccf269c9d1ed6abf321bf4fef01ef2664a1d",
+      "git_blob": "c3d7af6e306cd03c5fb2d61a0feb9c02f4eee838"
+    },
+    "review_kind": "AUTHOR_SOURCE_AND_API_REVIEW_ONLY_KERNEL_PENDING",
+    "claims": [
+      {
+        "theorem": "carry_conservation",
+        "finding": "Induction over every coefficient uses the existing exact quotient/remainder column identity. Final carry is retained as its complete positional contribution."
+      },
+      {
+        "theorem": "folded_reverse_add_value",
+        "finding": "FoldDigits carries the same complete original digit list. Outside pair sums and the doubled odd centre expand to value(ds)+value(reverse(ds)); no arbitrary replacement tail occurs."
+      },
+      {
+        "theorem": "running_trace_realization",
+        "finding": "The high incoming carry is carryOut of the complete inner word. Both plain and overflow modes are constructed simultaneously from the same inner normalization, with exact native transition witnesses."
+      },
+      {
+        "theorem": "initial_numeric_trace",
+        "finding": "The actual final carry selects the original INIT guess. ValidInput provides the original first-letter positivity or positive singleton centre."
+      },
+      {
+        "theorem": "completed_canonical",
+        "finding": "For carry zero, the last coefficient is positive and column_reconstruction forces a positive highest output digit. For carry one, the appended highest digit is literally one."
+      },
+      {
+        "theorem": "valid_input_has_canonical_fold",
+        "finding": "Each coefficient is split symbolically into floor-half and remainder-half digits. Fin19 bounds prove both Fin10 bounds; a positive first coefficient yields a positive high digit."
+      },
+      {
+        "theorem": "reverse_add_native_realization",
+        "finding": "The constructed trace and output FoldDigits share v/out and the exact completed digit list. The numeric identity holds for every canonical input digit list realizing the same w/z."
+      }
+    ],
+    "terminal_cases": [
+      {
+        "mode": "plain",
+        "input_end": "none",
+        "output_end": "none",
+        "output_extra_regular_letters": 0,
+        "carry_requirement": "high=low"
+      },
+      {
+        "mode": "plain",
+        "input_end": "some(center x)",
+        "output_end": "some(center(lowDigit(center x)c))",
+        "output_extra_regular_letters": 0,
+        "carry_requirement": "nextCarry(center x)c=high"
+      },
+      {
+        "mode": "overflow",
+        "input_end": "none",
+        "output_end": "some(center previous)",
+        "output_extra_regular_letters": 0,
+        "carry_requirement": "high=low"
+      },
+      {
+        "mode": "overflow",
+        "input_end": "some(center x)",
+        "output_end": "none",
+        "output_extra_regular_letters": 1,
+        "output_letter": "pairSum(lowDigit(center x)c)previous",
+        "carry_requirement": "nextCarry(center x)c=high"
+      }
+    ],
+    "complete_words_retained": true,
+    "none_distinct_from_zero_center": true,
+    "arbitrary_length": true,
+    "no_leading_zero_condition": "CanonicalDigits(ds) = ds≠[] and positive getLastD; ValidInput retains positive initial coefficient or positive one-digit centre.",
+    "original_trace_assumed": false,
+    "abstract_bridge_assumed": false,
+    "table_assignment": null,
+    "canonical_table_equivalence": false,
+    "canonical_nat_digit_extractor_equivalence": false,
+    "palindrome_flag_equivalence": false,
+    "actual196_conclusion": false,
+    "P196_resolved": false,
+    "First228_resolved": false,
+    "duplicate_scope": {
+      "prior_audit": {
+        "bytes": 9312,
+        "sha256": "26e02fcf2371232366df9a244367ff39544946c0dcfe027e6936b3be184b2af0",
+        "git_blob": "7d4709296a5ccd6ac459eb2e6bfd7e5895c196cb"
+      },
+      "raw": {
+        "bytes": 75447,
+        "sha256": "eda21365dea8f4286c54d4989a8fb6c1580bd3901be52e9e9ede34d9092dacf5",
+        "git_blob": "3657fb4640afffd73e81f19aafc8d95cbafe3358"
+      },
+      "known_numeric_vendor": {
+        "bytes": 4800,
+        "sha256": "5572975fa2e2c5e0a2f80b875f5a573c304294951ad79f28350d2d568915924a",
+        "git_blob": "9c04dd7584344d2c17e93d5048a9b02af8a4f2bf"
+      },
+      "retained_peer_reply": "No identical endpoint or active owner beyond NativeSemanticBridge obligations; no scan or evaluator.",
+      "global_absence_claim": false,
+      "unavailable_corpus_retried": false
+    },
+    "prior_reviews_reused": {
+      "native_source176": {
+        "bytes": 45993,
+        "sha256": "8bd3a1a5a23cf46d2810df33438c13b05281b2b70cad46bed28e9a2cd18f93c3",
+        "git_blob": "17eacac83e074f86b081f99715da01f0b2a58847"
+      },
+      "semantic_acceptance": {
+        "outcome": {
+          "bytes": 4941,
+          "sha256": "5f03a6a05d281f90f94ad9181069ac03b210152d28e24252b01bcc9c08531498",
+          "git_blob": "59962c8cde73f508fdf0b4fa3f78b803c41fbc99"
+        },
+        "retention": {
+          "bytes": 20028,
+          "sha256": "055b7018c590dd9d1506cc5f95b078b139efee290efc26cd36dac33d25da99a6",
+          "git_blob": "d396dd79810076c4c3562b0d6994c76f4c9417a8"
+        },
+        "actual": {
+          "bytes": 7145,
+          "sha256": "c49a73ccb142cecdae488055c298855d70a220b844d50917f4c02ae0cb9e570b",
+          "git_blob": "12c53c78f242d3a52c288139d765e70dcf5d094f"
+        },
+        "accepted_source": {
+          "bytes": 13617,
+          "sha256": "8f7394dcd34a785293d53075119bf63ed8b40f72f736cc404db818a9f37e8fe0",
+          "git_blob": "a6ce50297208721080a6d8088d69fea596df63e8"
+        },
+        "accepted_object": {
+          "bytes": 306920,
+          "sha256": "2188f81c54b70df93b2a9095bfee3fe743aa4bec431dd4e1c9b1ec52da3f654f",
+          "git_blob": "a9f69e3478c0555465a19818221bc7c0e65da2d8"
+        },
+        "qualified_audits": 6,
+        "compiler_replay": false
+      },
+      "converse_source1353": {
+        "git_blob": "cb7f78b3cfded67052ea28ede9ac908178db3f0e",
+        "sha256": "aa6971725057c33f9041c2aa335e9448a764e139d6854b2ad75ad435473b50b4",
+        "bytes": 105361
+      },
+      "converse_imported": false
+    },
+    "operations": {
+      "source_execution": 0,
+      "compiler": 0,
+      "mathematical_evaluator": 0,
+      "finite_enumeration": 0,
+      "solver": 0,
+      "original": 0,
+      "opaque": 0,
+      "host": 0,
+      "ref": 0
+    }
+  },
+  "counts": {
+    "sources": 5,
+    "accepted_dependencies": 3,
+    "pending_source_reviewed_dependencies": 1,
+    "fresh": 1,
+    "opaque_packs_metadata_only": 3,
+    "declarations": 42,
+    "definitions": 7,
+    "inductives": 1,
+    "private_proofs": 25,
+    "public_proofs": 9,
+    "complete_parent_APIs": 20,
+    "copied_helper_inverse": 1
+  },
+  "audits": [
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.folded_reverse_add_value",
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.carry_conservation",
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.completed_value",
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.completed_canonical",
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.valid_input_has_canonical_fold",
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.completed_length_cases",
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.valid_native_numeric_realization",
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.reverse_add_native_realization",
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.valid_input_reverse_add_realization"
+  ],
+  "marker": "#check \"Actual196ConcreteNativeNumericBridge\"",
+  "marker_kind": "#check string",
+  "expected_peer_path": "/workspace/library-files/.scratch-d64b-actual196-concrete-native-numeric/source01/reviews/independent_source_review.json",
+  "physical_mirror_status": "OFFLINE_PENDING",
+  "public_endpoints": [
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.folded_reverse_add_value",
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.carry_conservation",
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.completed_value",
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.completed_canonical",
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.valid_input_has_canonical_fold",
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.completed_length_cases",
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.valid_native_numeric_realization",
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.reverse_add_native_realization",
+    "Actual196StateRenaming.ConcreteNativeNumericBridge.valid_input_reverse_add_realization"
+  ],
+  "source_compiled": false,
+  "kernel_accepted": false,
+  "operations": {
+    "compiler": 0,
+    "source_evaluator": 0,
+    "finite_enumeration": 0,
+    "solver": 0,
+    "original": 0,
+    "opaque": 0,
+    "host": 0,
+    "ref": 0
+  },
+  "claims_boundary": [
+    "Every ValidInput has a constructed native trace with the same completed canonical decimal digit list.",
+    "Complete original and output FoldDigits relations retain every coefficient and digit; both centre parities and the actual carry are explicit.",
+    "For each canonical input realization, output value equals input value plus the value of its reversed digit list.",
+    "Palindrome flag equivalence, canonical-table equality, a satisfying DFA assignment and the actual196 orbit remain unproved by this packet."
+  ],
+  "review_reuse": {
+    "native176": {
+      "bytes": 45993,
+      "sha256": "8bd3a1a5a23cf46d2810df33438c13b05281b2b70cad46bed28e9a2cd18f93c3",
+      "git_blob": "17eacac83e074f86b081f99715da01f0b2a58847"
+    },
+    "accepted_semantic": {
+      "outcome": {
+        "bytes": 4941,
+        "sha256": "5f03a6a05d281f90f94ad9181069ac03b210152d28e24252b01bcc9c08531498",
+        "git_blob": "59962c8cde73f508fdf0b4fa3f78b803c41fbc99"
+      },
+      "retention": {
+        "bytes": 20028,
+        "sha256": "055b7018c590dd9d1506cc5f95b078b139efee290efc26cd36dac33d25da99a6",
+        "git_blob": "d396dd79810076c4c3562b0d6994c76f4c9417a8"
+      },
+      "actual": {
+        "bytes": 7145,
+        "sha256": "c49a73ccb142cecdae488055c298855d70a220b844d50917f4c02ae0cb9e570b",
+        "git_blob": "12c53c78f242d3a52c288139d765e70dcf5d094f"
+      },
+      "accepted_source": {
+        "bytes": 13617,
+        "sha256": "8f7394dcd34a785293d53075119bf63ed8b40f72f736cc404db818a9f37e8fe0",
+        "git_blob": "a6ce50297208721080a6d8088d69fea596df63e8"
+      },
+      "accepted_object": {
+        "bytes": 306920,
+        "sha256": "2188f81c54b70df93b2a9095bfee3fe743aa4bec431dd4e1c9b1ec52da3f654f",
+        "git_blob": "a9f69e3478c0555465a19818221bc7c0e65da2d8"
+      },
+      "qualified_audits": 6,
+      "compiler_replay": false
+    },
+    "converse1353": {
+      "git_blob": "cb7f78b3cfded67052ea28ede9ac908178db3f0e",
+      "sha256": "aa6971725057c33f9041c2aa335e9448a764e139d6854b2ad75ad435473b50b4",
+      "bytes": 105361
+    },
+    "converse_imported": false
+  },
+  "preserved_history": {
+    "draft01": {
+      "bytes": 10757,
+      "sha256": "2957398cbb20c60cb2f988f879ff91d304b2eae25da2c35312cd6a341ff31c15",
+      "git_blob": "b81b5ccd5a68769c86cb65eeedd6feb27032884c"
+    },
+    "draft01_page": {
+      "page_id": "page_b90872fa75548191923bf1f92ce7cb59",
+      "url": "https://chatgpt.com/space/page_b90872fa75548191923bf1f92ce7cb59",
+      "records": [
+        {
+          "key": "NativeNumericDraft01",
+          "pin": {
+            "bytes": 10757,
+            "sha256": "2957398cbb20c60cb2f988f879ff91d304b2eae25da2c35312cd6a341ff31c15",
+            "git_blob": "b81b5ccd5a68769c86cb65eeedd6feb27032884c"
+          }
+        },
+        {
+          "key": "NativeNumericCheckpoint01",
+          "pin": {
+            "bytes": 2165,
+            "sha256": "d138ca7af98649e295711ffe23167fdc81c99c679aef42ff591683d814e1c8a7",
+            "git_blob": "6787474133757e6c84af0c08bf35287824ce240c"
+          }
+        }
+      ],
+      "private_verified": true,
+      "full_readback": true
+    },
+    "draft02": {
+      "bytes": 21607,
+      "sha256": "8bc3eef8bdc41b79a1e99db35021c5314e39a82f26966b68ab07d777df938155",
+      "git_blob": "250da125106987400c7ebfa3e12b7e79b3f37b7c"
+    },
+    "draft02_page": {
+      "page_id": "page_16f300df02bc8191bd5cf76d8d6b4a66",
+      "url": "https://chatgpt.com/space/page_16f300df02bc8191bd5cf76d8d6b4a66",
+      "records": [
+        {
+          "key": "NativeNumericSourceDraft02",
+          "pin": {
+            "bytes": 21607,
+            "sha256": "8bc3eef8bdc41b79a1e99db35021c5314e39a82f26966b68ab07d777df938155",
+            "git_blob": "250da125106987400c7ebfa3e12b7e79b3f37b7c"
+          }
+        },
+        {
+          "key": "NativeNumericCheckpoint02",
+          "pin": {
+            "bytes": 2284,
+            "sha256": "201217fc2cda2ed806588d30bf4284d17658be29b862cd4e5459e150ab9ab600",
+            "git_blob": "bae863f04e6c33673070401de6c065ab524c8217"
+          }
+        }
+      ],
+      "private_verified": true,
+      "full_readback": true
+    },
+    "main": {
+      "bytes": 61454,
+      "sha256": "908afee97d91e9ffa4658d31db0f703da5b9a77938ad6bfc0f0d989ff64bfe42",
+      "git_blob": "46be60e86dc48e6b03fa90759129b4a451093acc"
+    },
+    "narrow": {
+      "bytes": 1926,
+      "sha256": "fea4e9b5d03015aec1db29376859b6db28b86c5daa314e3f2a7300241a15c253",
+      "git_blob": "36244d9df185ff23b35217db83329d5dc875786d"
+    }
+  },
+  "private_freeze": {
+    "page_id": "page_207e6ec3db1c819187a5a9d4eb49ddd0",
+    "url": "https://chatgpt.com/space/page_207e6ec3db1c819187a5a9d4eb49ddd0",
+    "records": [
+      {
+        "key": "NativeNumericAuthorInput",
+        "pin": {
+          "bytes": 459880,
+          "sha256": "f04eaf695562080fc33193e05364fae16138b501e5051fc743f5e8dffb0a02ee",
+          "git_blob": "a9c7e50f90e44721a7ad983de90db63e0072ec47"
+        }
+      },
+      {
+        "key": "NativeNumericAuthorProducer",
+        "pin": {
+          "bytes": 11417,
+          "sha256": "ea277ec0b746074ee23306e17500a29b7e6832ad4641460a549afa5815fcb8cb",
+          "git_blob": "94d655d8a839ed329e7469432868e4dc08675e48"
+        }
+      },
+      {
+        "key": "NativeNumericAuthorIntent",
+        "pin": {
+          "bytes": 1126,
+          "sha256": "80f6c6af4e2edf8a211a108b709e988c6be8787dd73df8e51c4bb12f48c005ba",
+          "git_blob": "2f15f7835e3b162481e99ef8b5ff1100c5c31344"
+        }
+      }
+    ],
+    "private_verified": true,
+    "full_readback": true,
+    "comparison_invoked": false
+  },
+  "private_narrow": {
+    "page_id": "page_7b4f27e6ca6c8191bc3b1b679aca04aa",
+    "url": "https://chatgpt.com/space/page_7b4f27e6ca6c8191bc3b1b679aca04aa",
+    "records": [
+      {
+        "key": "NativeNumericAuthorMainResult",
+        "pin": {
+          "bytes": 61454,
+          "sha256": "908afee97d91e9ffa4658d31db0f703da5b9a77938ad6bfc0f0d989ff64bfe42",
+          "git_blob": "46be60e86dc48e6b03fa90759129b4a451093acc"
+        }
+      },
+      {
+        "key": "NativeNumericNarrowInput",
+        "pin": {
+          "bytes": 93191,
+          "sha256": "9660260d792ad67e281456b32c7d34bcccd64b5fd4dac9cfa152cbe77abec247",
+          "git_blob": "95e1272bb64be574d99ccd0b4ce0cd1452618468"
+        }
+      },
+      {
+        "key": "NativeNumericNarrowProducer",
+        "pin": {
+          "bytes": 2127,
+          "sha256": "dd472080fcc828ea6de7e7d21639ecb876d075055376ea607e35e66ed49176af",
+          "git_blob": "86159aaf643cd5bc758c6e43832ca07e9458653a"
+        }
+      },
+      {
+        "key": "NativeNumericNarrowIntent",
+        "pin": {
+          "bytes": 771,
+          "sha256": "368f535c2c97de8b25a8dee77745d9faf5d96b22309ee8ec26169c9ed01399dc",
+          "git_blob": "0d9aea2cf38716dc12cab3e8b7df7835dc73480c"
+        }
+      }
+    ],
+    "private_verified": true,
+    "full_readback": true
+  }
+}
