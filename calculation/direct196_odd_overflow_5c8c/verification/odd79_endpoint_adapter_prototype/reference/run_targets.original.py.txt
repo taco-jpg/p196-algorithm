@@ -1,0 +1,52 @@
+def run_targets(c, out, payload, compiler, checker, env, receipt, record, generated, check_inputs, execute=run):
+    completed = []
+    for index, name in enumerate(c['target_order']):
+        check_inputs()
+        assert completed == c['target_order'][:index]
+        assert all(record['targets'][previous]['status'] == 'passed' for previous in completed)
+        binding = c['targets'][name]
+        assert all(dep in c['modules'] or dep in completed for dep in binding['imports'] if dep.startswith('P196.'))
+        source, obj = payload / binding['source'], payload / binding['object']; obj.parent.mkdir(parents=True, exist_ok=True)
+        target_receipt = out / ('target-' + str(index) + '.json')
+        target = {'status': 'building', 'stage': 'strict_compile', 'module': name,
+                  'source': str(source), 'source_sha256': binding['source_sha256'], 'object': str(obj),
+                  'endpoints': binding['endpoints'], 'completed_predecessors': list(completed),
+                  'predecessor_objects': {previous: generated[previous] for previous in completed}, 'started_utc': utc()}
+        record['targets'][name] = target
+        def save():
+            atomic(target_receipt, target); atomic(receipt, record)
+        save()
+        try:
+            action = execute('strict-build-' + str(index), [str(compiler), '-j1', '-DwarningAsError=true', '-o', str(obj), str(source)], out, env, payload / 'sources')
+            record['actions'].append(action); target['build'] = action
+            if obj.exists(): target['object_sha256'] = sha(obj)
+            save()
+            assert action['status'] == 'passed' and action['exit_code'] == 0, ('Strict compilation failed', name)
+            assert obj.is_file() and obj.stat().st_size > 0
+            generated[name] = sha(obj); obj.chmod(0o444); target['object_sha256'] = generated[name]
+            target['build_axioms'] = audit_axioms(Path(action['log']).read_text(), binding['endpoints'])
+            target.update(status='strict_build_pass_replay_pending', stage='official_same_object_replay')
+            check_inputs(); save()
+            action = execute('official-same-object-replay-' + str(index), [str(checker), name], out, env, payload / 'sources')
+            record['actions'].append(action); target['replay'] = action
+            target['object_unchanged_after_replay'] = sha(obj) == generated[name]; save()
+            assert action['status'] == 'passed' and action['exit_code'] == 0, ('Official replay failed', name)
+            check_inputs()
+            target.update(status='strict_build_and_replay_pass_audit_pending', stage='imported_endpoint_audit')
+            audit = out / ('AuditTarget' + str(index) + '.lean')
+            audit.write_text('import ' + name + '\n' + ''.join('#print axioms ' + e + '\n' for e in binding['endpoints']))
+            target['audit_source_sha256'] = sha(audit); save()
+            action = execute('audit-imported-endpoints-' + str(index), [str(compiler), '-j1', '-DwarningAsError=true', str(audit)], out, env, payload / 'sources')
+            record['actions'].append(action); target['endpoint_audit'] = action; save()
+            assert action['status'] == 'passed' and action['exit_code'] == 0, ('Endpoint audit failed', name)
+            target['axioms'] = audit_axioms(Path(action['log']).read_text(), binding['endpoints'])
+            assert target['axioms'] == target['build_axioms'] and sha(audit) == target['audit_source_sha256']
+            check_inputs()
+            target.update(status='passed', stage='complete', source_unchanged=True, object_unchanged=True,
+                          strict_object_and_replayed_object_identical=True, completed_utc=utc())
+            completed.append(name); record['completed_targets'] = list(completed)
+        except BaseException as error:
+            target.update(status='failed', error=repr(error), completed_utc=utc())
+            record['blocked_targets'] = c['target_order'][index + 1:]
+            raise
+        finally: save()
