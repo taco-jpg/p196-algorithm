@@ -1,0 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {createRequire} from "node:module";
+const here=path.dirname(fileURLToPath(import.meta.url)),require=createRequire(import.meta.url);
+const manifest=JSON.parse(fs.readFileSync(path.join(here,"INPUTS_MANIFEST.json"),"utf8"));
+const names=["INPUTS_MANIFEST.json","CHECK_RESULTS.json","admit_current.cjs","hash_runtime.cjs",...manifest.parts.map(x=>x.file)];
+const files=Object.fromEntries(names.map(n=>[n,fs.readFileSync(path.join(here,n),"utf8")]));
+const result=require("./run_returned_runner.cjs")(files);
+process.stdout.write(JSON.stringify(result,null,2)+"\n");
+if(result.checks_failed)process.exitCode=1;
