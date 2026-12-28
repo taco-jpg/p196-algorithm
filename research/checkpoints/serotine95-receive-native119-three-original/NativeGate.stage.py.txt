@@ -1,0 +1,94 @@
+    def stage(self,index,kind,target):
+        native_limits()
+        self.require_integrity()
+        module=target["module"]
+        if kind=="compile":
+            assert module not in self.produced
+            assert not (CONTEXT/module_path(module,".olean")).exists()
+            command=[self.lean,*FLAGS,"-o",str(module_path(module,".olean")),str(module_path(module,".lean"))]
+        elif kind=="replay":
+            assert module in self.produced
+            command=[self.checker,"-v",module]
+        else:
+            assert kind=="audit" and module in self.produced
+            command=[self.lean,*FLAGS,"ImportedAudit"+str(index)+".lean"]
+        remaining=BUDGET-(time.monotonic()-self.started)
+        assert remaining>0, "aggregate native wall budget exhausted"
+        name=str(index).zfill(2)+"-"+kind
+        before_source=self.sources()
+        before_object=self.objects()
+        direct=self.direct_dependencies(target)
+        log=EVIDENCE/"logs"/(name+".log")
+        log.parent.mkdir(parents=True,exist_ok=True)
+        record("stages/"+name+".started.json",{"command":command,"cwd":str(CONTEXT),
+            "environment":self.env,"module":module,"kind":kind,"started_at_epoch":time.time(),
+            "timeout_seconds":remaining,"source_sha256":target["source_sha256"],
+            "source_hashes_before":before_source,"object_hashes_before":before_object,
+            "direct_dependency_bindings":direct})
+        process=None;timed=False;interrupted=False;failure=None;rc=None
+        t=time.monotonic()
+        previous={}
+        def kill_group():
+            if process is not None and process.poll() is None:
+                try: os.killpg(process.pid,signal.SIGKILL)
+                except ProcessLookupError: pass
+        def interrupt(signum,frame):
+            nonlocal interrupted
+            interrupted=True;kill_group()
+            raise RuntimeError(name+" interrupted by signal "+str(signum))
+        try:
+            with log.open("xb") as output:
+                process=subprocess.Popen(command,cwd=CONTEXT,env=self.env,stdout=output,
+                    stderr=subprocess.STDOUT,start_new_session=True,preexec_fn=child_limits)
+                previous={sig:signal.getsignal(sig) for sig in (signal.SIGTERM,signal.SIGINT)}
+                for sig in previous: signal.signal(sig,interrupt)
+                try:
+                    process.wait(timeout=remaining)
+                except subprocess.TimeoutExpired:
+                    timed=True;kill_group();process.wait()
+                except BaseException:
+                    kill_group();process.wait();raise
+                finally:
+                    rc=process.returncode
+                    output.flush()
+        except BaseException as error:
+            failure=type(error).__name__+": "+str(error)
+        finally:
+            kill_group()
+            if process is not None: process.wait();rc=process.returncode
+            for sig,handler in previous.items(): signal.signal(sig,handler)
+        raw=log.read_text(errors="replace") if log.exists() else ""
+        warning=bool(re.search(r"(?im)\bwarning\s*:|declaration uses ['\"]sorry",raw))
+        after_source=None;after_object=None
+        try:
+            self.require_integrity()
+            after_source=self.sources();after_object=self.objects()
+            assert after_source==before_source
+            for other in EXPECTED_MODULES:
+                if kind!="compile" or other!=module:
+                    assert after_object[other]==before_object[other], "object changed outside its single compile stage"
+            if kind=="compile":
+                assert after_object[module] is not None
+            else:
+                assert after_object==before_object, "same-object replay/audit changed an object"
+        except BaseException as error:
+            failure=(failure+"; " if failure else "")+"integrity: "+type(error).__name__+": "+str(error)
+        passed=rc==0 and not timed and not interrupted and failure is None and not warning
+        receipt={"status":"PASS" if passed else "FAILED","module":module,"kind":kind,
+            "command":command,"cwd":str(CONTEXT),"environment":self.env,"returncode":rc,
+            "timed_out":timed,"interrupted":interrupted,"failure":failure,"warning_seen":warning,
+            "elapsed_seconds":time.monotonic()-t,"aggregate_wall_seconds":time.monotonic()-self.started,
+            "source_hashes_before":before_source,"source_hashes_after":after_source,
+            "object_hashes_before":before_object,"object_hashes_after":after_object,
+            "dependency_context_sha256":digest(EVIDENCE/"dependency-context.json"),
+            "direct_dependency_bindings":direct,"log_sha256":digest(log) if log.exists() else None,
+            "cpu_affinity":sorted(os.sched_getaffinity(0)),"address_space_limit_bytes":CAP}
+        record("stages/"+name+".json",receipt)
+        self.receipts.append({"name":name,"sha256":digest(EVIDENCE/"stages"/(name+".json")),"status":receipt["status"]})
+        print(raw,flush=True)
+        print("R95_HEAD117_STAGE "+json.dumps({"name":name,**receipt}),flush=True)
+        assert passed, name+" failed; actual evidence retained"
+        if kind=="compile":
+            self.produced[module]=after_object[module]
+        return raw
+
