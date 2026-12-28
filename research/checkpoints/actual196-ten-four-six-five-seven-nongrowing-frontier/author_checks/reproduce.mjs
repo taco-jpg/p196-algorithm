@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+const require=createRequire(import.meta.url);
+const {run}=require('./check_source.cjs');
+const {H}=require('./hash_runtime.cjs');
+const input=JSON.parse(fs.readFileSync(new URL('./INPUTS.json',import.meta.url),'utf8'));
+const expected=JSON.parse(fs.readFileSync(new URL('./CHECKS.json',import.meta.url),'utf8'));
+const actual=run(input,H);
+if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error('Current author result mismatch');
+console.log(JSON.stringify(actual,null,2));
+if(actual.failed)process.exitCode=1;
