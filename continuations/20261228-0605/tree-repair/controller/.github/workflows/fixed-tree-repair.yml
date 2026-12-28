@@ -1,0 +1,139 @@
+name: Fixed checkpoint-426 three-tree repair
+on:
+  push:
+    branches:
+      - maintenance/zero-gap426-tree-repair301-f22-r1
+permissions: {}
+concurrency:
+  group: zero-gap426-tree-repair301-f22-r1
+  cancel-in-progress: false
+jobs:
+  repair:
+    if: github.event_name == 'push' && github.event.created == true && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      MANIFEST_GIT: "3abe00af7035d7e6f5434cf9af931444f60352a1"
+      MANIFEST_BYTES: "2452"
+      MANIFEST_SHA256: "de62d3a1f3d6b55ba13d1e4f7914f93f915464c622d10db8042536888fc14ddc"
+      ROOT_SOURCE_GIT: "08ef63e0421ea1bb877481b2be8bef14d59336db"
+      ROOT_SOURCE_BYTES: "866"
+      ROOT_SOURCE_SHA256: "0c9e0de87d0a399607a3a7cc4bee7496e45a44f78de13fdfe8dcecfda93450c6"
+      AUTHORITY_GIT: "ec27c167343905837513eaceaa4481e11644893e"
+      AUTHORITY_BYTES: "1908"
+      AUTHORITY_SHA256: "c3d645ac3dd8c3f8bcf78fa90e4f8ac95a28d66d2f8c2f728dccbc8b0954ba18"
+    steps:
+      - name: Initialize bounded evidence directory
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          task_evidence="$RUNNER_TEMP/fixed-tree-repair-evidence"
+          mkdir -m 700 "$task_evidence"
+          printf 'REPAIR_OUT=%s\n' "$task_evidence" >> "$GITHUB_ENV"
+      - name: Checkout exact isolated controller
+        timeout-minutes: 1
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Authenticate complete source and run twelve owned fixtures
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          def identity(raw):
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+          p=Path("controls/source-manifest.json")
+          if p.is_symlink() or not p.is_file() or p.stat().st_size>65536:
+              raise SystemExit("manifest file bound")
+          raw=p.read_bytes()
+          expected={"git_blob":os.environ["MANIFEST_GIT"],"bytes":int(os.environ["MANIFEST_BYTES"]),"sha256":os.environ["MANIFEST_SHA256"]}
+          if identity(raw)!=expected:
+              raise SystemExit("manifest whole identity")
+          manifest=json.loads(raw)
+          for name in ("repair.py","test_repair.py","input.json"):
+              p=Path("controls")/name
+              if p.is_symlink() or not p.is_file() or p.stat().st_size>1048576:
+                  raise SystemExit("source file bound")
+              if identity(p.read_bytes())!=manifest["files"][name]:
+                  raise SystemExit("source whole identity")
+          PY
+          set +e
+          timeout --signal=TERM --kill-after=5s 45s python3 -I -B controls/test_repair.py > "$REPAIR_OUT/tests.stdout" 2> "$REPAIR_OUT/tests.stderr"
+          actual_rc=$?
+          printf '{"exit_code":%s,"timeout_seconds":45,"kill_grace_seconds":5}\n' "$actual_rc" > "$REPAIR_OUT/tests-outer-exit.json"
+          exit "$actual_rc"
+      - name: One bounded fixed tree-object repair
+        timeout-minutes: 4
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          timeout --signal=TERM --kill-after=5s 210s python3 -I -B controls/repair.py > "$REPAIR_OUT/repair.stdout" 2> "$REPAIR_OUT/repair.stderr"
+          actual_rc=$?
+          printf '{"exit_code":%s,"timeout_seconds":210,"kill_grace_seconds":5}\n' "$actual_rc" > "$REPAIR_OUT/repair-outer-exit.json"
+          exit "$actual_rc"
+      - name: Emit complete bounded request-response custody
+        if: always()
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "$REPAIR_OUT"
+          set +e
+          timeout --signal=TERM --kill-after=5s 90s python3 -I -B - <<'PY'
+          import base64,hashlib,json,os
+          from pathlib import Path
+          def identity(raw):
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+          root=Path(os.environ["REPAIR_OUT"])
+          files=[];total=0
+          for path in sorted(root.iterdir()):
+              if path.is_symlink() or not path.is_file():
+                  raise SystemExit("non-regular evidence")
+              if len(files)>=64 or path.stat().st_size>65537:
+                  raise SystemExit("evidence file count/size bound")
+              raw=path.read_bytes();total+=len(raw)
+              if total>2097152:
+                  raise SystemExit("aggregate evidence bound")
+              files.append({"name":path.name,"identity":identity(raw),"complete_base64":base64.b64encode(raw).decode("ascii")})
+          bundle={"schema":"p196.zero-gap426.fixed-tree-repair.delivery.v1","run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],"controller":os.environ["GITHUB_SHA"],"files":files,"complete":True,"raw_file_bytes":total,"excluded_later_records":["emitter-outer-exit.json","artifact provider metadata"]}
+          raw=(json.dumps(bundle,sort_keys=True,separators=(",",":"))+"\n").encode()
+          if len(raw)>3145728:
+              raise SystemExit("encoded bundle bound")
+          pin=identity(raw);encoded=base64.b64encode(raw).decode("ascii")
+          pieces=[encoded[i:i+24576] for i in range(0,len(encoded),24576)]
+          if len(pieces)>180:
+              raise SystemExit("frame count bound")
+          begin={"identity":pin,"parts":len(pieces),"encoding":"base64","complete":True}
+          print("TREE_REPAIR_BEGIN "+json.dumps(begin,sort_keys=True,separators=(",",":")),flush=True)
+          for index,part in enumerate(pieces):
+              print("TREE_REPAIR_PART "+json.dumps({"index":index,"parts":len(pieces),"base64":part},separators=(",",":")),flush=True)
+          print("TREE_REPAIR_END "+json.dumps(begin,sort_keys=True,separators=(",",":")),flush=True)
+          PY
+          actual_rc=$?
+          printf '{"exit_code":%s,"timeout_seconds":90,"kill_grace_seconds":5}\n' "$actual_rc" > "$REPAIR_OUT/emitter-outer-exit.json"
+          printf 'TREE_REPAIR_EMITTER_EXIT %s\n' "$actual_rc"
+          exit "$actual_rc"
+      - name: Retain complete evidence on success or failure
+        if: always()
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: zero-gap426-tree-repair-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fixed-tree-repair-evidence/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
