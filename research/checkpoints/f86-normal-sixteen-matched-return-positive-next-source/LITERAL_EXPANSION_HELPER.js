@@ -1,0 +1,5 @@
+function expandText(text,templates){
+ function atomAt(t,p){while(/\s/.test(t[p]||"")&&p<t.length)p++;const start=p;if(t[p]==="("){let depth=0;do{if(t[p]==="(")depth++;if(t[p]===")")depth--;p++;}while(depth&&p<t.length);if(depth)throw Error("Unbalanced term");return{arg:t.slice(start,p),end:p};}const m=t.slice(p).match(/^[A-Za-z_][A-Za-z0-9_'.]*|^[0-9]+/);if(!m)throw Error("Missing atom near "+t.slice(p,p+70));return{arg:m[0],end:p+m[0].length};}
+ function one(t,name,def){let out="",at=0,scan=0;for(;;){const ix=t.indexOf(name,scan);if(ix<0)break;const before=t[ix-1]||"",after=t[ix+name.length]||"";if(/[A-Za-z0-9_'.]/.test(before)||/[A-Za-z0-9_'.]/.test(after)){scan=ix+name.length;continue;}let p=ix+name.length;const vals=[];for(const _ of def.args){const a=atomAt(t,p);vals.push(a.arg);p=a.end;}const map=Object.fromEntries(def.args.map((v,j)=>[v,"("+vals[j]+")"]));const body=def.body.replace(/\b[A-Za-z_][A-Za-z0-9_]*\b/g,w=>map[w]??w);out+=t.slice(at,ix)+"("+body+")";at=p;scan=p;}return out+t.slice(at);}
+ let t=text;for(const [name,def] of Object.entries(templates))t=one(t,name,def);return t;
+}
