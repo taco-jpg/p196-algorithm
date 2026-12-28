@@ -1,0 +1,9 @@
+import P196.FoldedDFAMonitor.NativeRefinements.RollingPairFocusedCandidate0001
+
+#print axioms Agent104.DFASafety.NativeRefinements.RollingPairFocusedCandidate0001.project_step
+#print axioms Agent104.DFASafety.NativeRefinements.RollingPairFocusedCandidate0001.run_erasure
+#print axioms Agent104.DFASafety.NativeRefinements.RollingPairFocusedCandidate0001.exact_capacity
+#print axioms Agent104.DFASafety.NativeRefinements.RollingPairFocusedCandidate0001.single_slot_exact
+#print axioms Agent104.DFASafety.NativeRefinements.RollingPairFocusedCandidate0001.step_bound
+#print axioms Agent104.DFASafety.NativeRefinements.RollingPairFocusedCandidate0001.encoded_slot_bound
+#print axioms Agent104.DFASafety.NativeRefinements.RollingPairFocusedCandidate0001.intermediate_bounds_checked

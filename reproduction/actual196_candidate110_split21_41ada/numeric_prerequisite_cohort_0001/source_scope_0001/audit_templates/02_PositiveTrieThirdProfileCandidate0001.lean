@@ -1,0 +1,5 @@
+import P196.FoldedDFAMonitor.NativeRefinements.PositiveTrieThirdProfileCandidate0001
+
+#print axioms Agent104.DFASafety.NativeRefinements.PositiveTrieThirdProfileCandidate0001.base_runs_checked
+#print axioms Agent104.DFASafety.NativeRefinements.PositiveTrieThirdProfileCandidate0001.additive_state_count
+#print axioms Agent104.DFASafety.NativeRefinements.PositiveTrieThirdProfileCandidate0001.first_alias_cut

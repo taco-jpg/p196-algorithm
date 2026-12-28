@@ -1,0 +1,7 @@
+import P196.FoldedDFAMonitor.NativeRefinements.NineAliasTupleCandidate0001
+
+#print axioms Agent104.DFASafety.NativeRefinements.NineAliasTupleCandidate0001.old_register_numeric_correspondence
+#print axioms Agent104.DFASafety.NativeRefinements.NineAliasTupleCandidate0001.run_projection
+#print axioms Agent104.DFASafety.NativeRefinements.NineAliasTupleCandidate0001.old_distinctions_preserved
+#print axioms Agent104.DFASafety.NativeRefinements.NineAliasTupleCandidate0001.saved_aliases_separated
+#print axioms Agent104.DFASafety.NativeRefinements.NineAliasTupleCandidate0001.component_bounds
