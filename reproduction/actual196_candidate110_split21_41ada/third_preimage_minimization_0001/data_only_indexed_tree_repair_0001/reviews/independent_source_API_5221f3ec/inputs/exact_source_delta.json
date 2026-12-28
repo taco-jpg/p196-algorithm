@@ -1,0 +1,63 @@
+{
+  "schema": "p196.third_preimage.data_only_indexed_tree_repair1.exact_source_delta.v1",
+  "status": "MATERIAL_SOURCE_REPAIR_UNCOMPILED",
+  "before": {
+    "bytes": 1570356,
+    "sha256": "91f0e378ff9445100cf4ed541c6f8fbf59bb59bffcb54b1bce0ad4e3f35dddce",
+    "git_blob": "4bebd809c5b69b393ba78ec5cb31dc3b61a75f6c"
+  },
+  "after": {
+    "bytes": 1571342,
+    "sha256": "c092e96cf58f6e7caad5ef40a68dac383f3b50cdc7adee1742d42b4e41619a39",
+    "git_blob": "cc8cf38aca0b6494b58b42f79d3ee8a744bbe912"
+  },
+  "operations": [
+    {
+      "kind": "replace_exactly_once",
+      "from": "private structure ChunkedLiteral (α : Type) (n : Nat) where\n  values : Array α\n  read : Nat → α → α\n  size_eq : values.size = n\n  read_eq : ∀ i fallback, read i fallback = values.getD i fallback\n\nprivate theorem array_getD_append (xs ys : Array α) (i : Nat) (fallback : α) :\n    (xs ++ ys).getD i fallback =\n      if i < xs.size then xs.getD i fallback\n      else ys.getD (i - xs.size) fallback := by\n  by_cases hi : i < xs.size\n  · simp only [Array.getD_eq_getD_getElem?, Array.getElem?_append, hi, if_true]\n  · simp only [Array.getD_eq_getD_getElem?, Array.getElem?_append, hi, if_false]\n\n@[noinline]\nprivate def literalLeaf {α : Type} {n : Nat} (xs : Array α)\n    (hsize : xs.size = n) : ChunkedLiteral α n where\n  values := xs\n  read := fun i fallback => xs.getD i fallback\n  size_eq := hsize\n  read_eq := by intro i fallback; rfl\n\n@[noinline]\nprivate def literalJoin {α : Type} {m n : Nat}\n    (left : ChunkedLiteral α m) (right : ChunkedLiteral α n) :\n    ChunkedLiteral α (m + n) where\n  values := left.values ++ right.values\n  read := fun i fallback =>\n    if i < m then left.read i fallback else right.read (i - m) fallback\n  size_eq := by rw [Array.size_append, left.size_eq, right.size_eq]\n  read_eq := by\n    intro i fallback\n    rw [array_getD_append, left.size_eq]\n    by_cases hi : i < m\n    · simp only [hi, if_true]\n      exact left.read_eq i fallback\n    · simp only [hi, if_false]\n      exact right.read_eq (i - m) fallback\n\n",
+      "to": "private inductive ChunkedLiteral (α : Type) : Nat → Type where\n  | leaf {n : Nat} (xs : Array α) (hsize : xs.size = n) :\n      ChunkedLiteral α n\n  | join {m n : Nat} (left : ChunkedLiteral α m)\n      (right : ChunkedLiteral α n) : ChunkedLiteral α (m + n)\n\nprivate def ChunkedLiteral.values {α : Type} {n : Nat}\n    (tree : ChunkedLiteral α n) : Array α :=\n  match tree with\n  | .leaf xs _ => xs\n  | .join left right => left.values ++ right.values\n\nprivate def ChunkedLiteral.read {α : Type} {n : Nat}\n    (tree : ChunkedLiteral α n) (i : Nat) (fallback : α) : α :=\n  match tree with\n  | .leaf xs _ => xs.getD i fallback\n  | @ChunkedLiteral.join _ m _ left right =>\n      if i < m then left.read i fallback else right.read (i - m) fallback\n\nprivate theorem array_getD_append (xs ys : Array α) (i : Nat) (fallback : α) :\n    (xs ++ ys).getD i fallback =\n      if i < xs.size then xs.getD i fallback\n      else ys.getD (i - xs.size) fallback := by\n  by_cases hi : i < xs.size\n  · simp only [Array.getD_eq_getD_getElem?, Array.getElem?_append, hi, if_true]\n  · simp only [Array.getD_eq_getD_getElem?, Array.getElem?_append, hi, if_false]\n\nprivate theorem ChunkedLiteral.size_eq {α : Type} {n : Nat}\n    (tree : ChunkedLiteral α n) : tree.values.size = n := by\n  induction tree with\n  | leaf _ hsize => exact hsize\n  | join left right ihLeft ihRight =>\n      change (left.values ++ right.values).size = _\n      rw [Array.size_append, ihLeft, ihRight]\n\nprivate theorem ChunkedLiteral.read_eq {α : Type} {n : Nat}\n    (tree : ChunkedLiteral α n) (i : Nat) (fallback : α) :\n    tree.read i fallback = tree.values.getD i fallback := by\n  induction tree generalizing i fallback with\n  | leaf _ _ => rfl\n  | @join m _ left right ihLeft ihRight =>\n      change (if i < m then left.read i fallback\n        else right.read (i - m) fallback) =\n        (left.values ++ right.values).getD i fallback\n      rw [array_getD_append, ChunkedLiteral.size_eq left]\n      by_cases hi : i < m\n      · simp only [hi, if_true]\n        exact ihLeft i fallback\n      · simp only [hi, if_false]\n        exact ihRight (i - m) fallback\n\n@[noinline]\nprivate def literalLeaf {α : Type} {n : Nat} (xs : Array α)\n    (hsize : xs.size = n) : ChunkedLiteral α n :=\n  .leaf xs hsize\n\n@[noinline]\nprivate def literalJoin {α : Type} {m n : Nat}\n    (left : ChunkedLiteral α m) (right : ChunkedLiteral α n) :\n    ChunkedLiteral α (m + n) :=\n  .join left right\n\n",
+      "before_span": {
+        "bytes": 1467,
+        "sha256": "52adb5f07376e3ee1ee646136156897b8f69cdc7b6f822d06d8bbf1a80e2c84b",
+        "git_blob": "02b0249a9bd01542fc10d4b5ce1515edc5e28ea7"
+      },
+      "after_span": {
+        "bytes": 2453,
+        "sha256": "b8696619ed166cb788a4e7bf33fe4886d1e0f435edb505f3e8ead2ee5196a4b0",
+        "git_blob": "e81fc47f4522da2eafa06825fc9f2957a99a513c"
+      },
+      "offset_utf16": 609
+    }
+  ],
+  "forward_and_inverse_exact": true,
+  "all_other_bytes_exact": true,
+  "unused_binder_cleanup": {
+    "before": {
+      "bytes": 2459,
+      "sha256": "bdb309598129f36f3c024107f11a9633fc214f1979b74ec706d32d8b26e7352a",
+      "git_blob": "46b61859afce800e34fe6edd9ed09006b5c713ee"
+    },
+    "after": {
+      "bytes": 2453,
+      "sha256": "b8696619ed166cb788a4e7bf33fe4886d1e0f435edb505f3e8ead2ee5196a4b0",
+      "git_blob": "e81fc47f4522da2eafa06825fc9f2957a99a513c"
+    },
+    "edits": [
+      {
+        "before": "| leaf xs hsize => exact hsize",
+        "after": "| leaf _ hsize => exact hsize"
+      },
+      {
+        "before": "| leaf xs hsize => rfl",
+        "after": "| leaf _ _ => rfl"
+      },
+      {
+        "before": "| @join m n left right ihLeft ihRight =>",
+        "after": "| @join m _ left right ihLeft ihRight =>"
+      }
+    ],
+    "scope": "Pre-publication removal of unused induction binders only; no source execution."
+  },
+  "source_execution_calls": 0,
+  "finite_evaluation_calls": 0
+}
