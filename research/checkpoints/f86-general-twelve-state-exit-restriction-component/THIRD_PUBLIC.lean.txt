@@ -1,0 +1,53 @@
+theorem same_six_tail_reflected_zero
+    (P U : Nat → Nat) (W L i : Nat)
+    (hP : Admissible W P) (hU : Admissible L U)
+    (hT : Admissible L (T U L)) (hR : Admissible L (R U L))
+    (hLW : L = W + 1) (hi : i + 1 < W) (hGrowP : carry P W = 1)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hU0 : carry U L = 0) (hT0 : carry (T U L) L = 0)
+    (hPi : P i = 6) (hUi : U i = 8) (hTi : T U L i = 18)
+    (hUl : carry U i = 1) (hTl : carry (T U L) i = 0)
+    (hUh : carry U (L - (i + 1)) = 1)
+    (hTh : carry (T U L) (L - (i + 1)) = 1) :
+    carry (R U L) (L - (i + 1)) = 0 := by
+  have pl0 : carry P (i + 1) = 0 := by
+    have bit := row_bit P W i hP (by omega)
+    rw [row_low P i, hPi]
+    omega
+  have pbit := row_bit P W (W - (i + 1)) hP (Nat.sub_le _ _)
+  have ep := row_grow P W i hP hi hGrowP
+  rw [hPU (i + 1) (by omega), hPi, pl0] at ep
+  have pSmall : 6 + carry P (W - (i + 1)) < 10 := by omega
+  simp only [Nat.add_zero, Nat.mod_eq_of_lt pSmall] at ep
+  have upper : U (i + 1) ≤ 16 := by
+    have hm := Nat.mod_lt (P (i + 1)) (show 0 < 10 by decide)
+    omega
+  have ul0 : carry U (i + 1) = 0 := by rw [row_low U i, hUi, hUl]
+  have tl1 : carry (T U L) (i + 1) = 1 := by rw [row_low (T U L) i, hTi, hTl]
+  have uh : (U (i + 1) + carry U (L - (i + 2))) / 10 = 1 := by
+    have he : carry U (L - (i + 1)) =
+        (U (i + 1) + carry U (L - (i + 2))) / 10 := row_high U L (i + 1) hU (by omega)
+    rw [hUh] at he
+    exact he.symm
+  have th : (T U L (i + 1) + carry (T U L) (L - (i + 2))) / 10 = 1 := by
+    have he : carry (T U L) (L - (i + 1)) =
+        (T U L (i + 1) + carry (T U L) (L - (i + 2))) / 10 :=
+      row_high (T U L) L (i + 1) hT (by omega)
+    rw [hTh] at he
+    exact he.symm
+  have emitT : T U L (i + 1) = U (i + 1) % 10 +
+      (U (i + 1) + carry U (L - (i + 2))) % 10 := by
+    simpa only [T, ul0, Nat.add_zero] using row_ng U L (i + 1) hU (by omega) hU0
+  have emitR : R U L (i + 1) = (T U L (i + 1) + 1) % 10 +
+      (T U L (i + 1) + carry (T U L) (L - (i + 2))) % 10 := by
+    simpa only [R, tl1] using row_ng (T U L) L (i + 1) hT (by omega) hT0
+  have zero := six_tail_reflected_zero (U (i + 1)) (T U L (i + 1)) (R U L (i + 1))
+    (carry U (L - (i + 2))) (carry (T U L) (L - (i + 2))) (carry (R U L) (L - (i + 2))) upper
+    (row_bit U L (L - (i + 2)) hU (Nat.sub_le _ _))
+    (row_bit (T U L) L (L - (i + 2)) hT (Nat.sub_le _ _))
+    (row_bit (R U L) L (L - (i + 2)) hR (Nat.sub_le _ _)) uh th emitT emitR
+  have hr : carry (R U L) (L - (i + 1)) =
+      (R U L (i + 1) + carry (R U L) (L - (i + 2))) / 10 :=
+    row_high (R U L) L (i + 1) hR (by omega)
+  exact hr.trans zero
+

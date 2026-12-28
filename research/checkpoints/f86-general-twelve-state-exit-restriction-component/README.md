@@ -1,0 +1,5 @@
+# Matched twelve-state exit restriction
+
+Uniform SAME-witness restriction for StateFrame12-4-9, lows000/reflected011. The actual future gives six necessary rows. With predecessor2 and matched ancestor base3, the U-next8 port forces P-next6 and matched base3, with zero low and reflected predecessor carries. A new actual six-predecessor tail lemma forces the relevant reflected R carry to zero, excluding Q-next15; Q-next16 is absent from the six-row support. Thus every non-nine exit is Q-next14 with the exact P-next6/base3 port. The existing matched_terminal_room API derives both required interior steps from i<V, the original A0 bound and growth, so the final result has no separate extra room premise. Q-next14 and remaining Q9 ports stay open; no realizability or complete original196 closure is claimed.
+
+Strict compile, official replay and fully expanded literal audit passed on the first attempt. All25 dependency objects remain unchanged. The new tail scalar and actual predecessor/future joins are checked together; no prior theorem or native pipeline was rerun.

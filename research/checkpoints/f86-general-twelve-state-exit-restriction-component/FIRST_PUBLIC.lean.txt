@@ -1,0 +1,57 @@
+theorem same_twelve_state_next_rows
+    (U : Nat → Nat) (L i : Nat)
+    (hU : Admissible L U) (hT : Admissible L (T U L)) (hR : Admissible L (R U L))
+    (hQ : Admissible L (Q U L)) (hB : Admissible (L + 1) (nextColumns (Q U L) L))
+    (hi : i + 1 < L)
+    (hU0 : carry U L = 0) (hT0 : carry (T U L) L = 0)
+    (hR0 : carry (R U L) L = 0) (hQ1 : carry (Q U L) L = 1)
+    (hB0 : carry (nextColumns (Q U L) L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns (Q U L) L) (L + 1)) (L + 1) j ≤ 9)
+    (hRun : StateFrame U L i 12 4 9 0 0 0 0 1 1) :
+    TwelveNextRows (U (i + 1)) (T U L (i + 1)) (R U L (i + 1)) (Q U L (i + 1))
+      (carry U (L - (i + 2))) (carry (T U L) (L - (i + 2))) (carry (R U L) (L - (i + 2))) ∧
+    carry U (i + 1) = 1 ∧ carry (T U L) (i + 1) = 0 ∧ carry (R U L) (i + 1) = 0 ∧
+    (Q U L (i + 1) = 9 → Frame (Q U L) L (i + 1)) := by
+  obtain ⟨ui, ti, ri, uli, tli, rli, uhNext, thNext, rhNext, qFrame⟩ := hRun
+  have future := frame_next_support_and_nine_preservation (Q U L) L i
+    hQ hB (by omega) hQ1 hB0 hC0 hsmall qFrame
+  have ulNext : carry U (i + 1) = 1 := by rw [row_low U i, ui, uli]
+  have tlNext : carry (T U L) (i + 1) = 0 := by rw [row_low (T U L) i, ti, tli]
+  have rlNext : carry (R U L) (i + 1) = 0 := by rw [row_low (R U L) i, ri, rli]
+  have eu : (U (i + 1) + carry U (L - (i + 2))) / 10 = 0 := by
+    have he : carry U (L - (i + 1)) =
+        (U (i + 1) + carry U (L - (i + 2))) / 10 :=
+      row_high U L (i + 1) hU (by omega)
+    rw [uhNext] at he
+    exact he.symm
+  have et : (T U L (i + 1) + carry (T U L) (L - (i + 2))) / 10 = 1 := by
+    have he : carry (T U L) (L - (i + 1)) =
+        (T U L (i + 1) + carry (T U L) (L - (i + 2))) / 10 :=
+      row_high (T U L) L (i + 1) hT (by omega)
+    rw [thNext] at he
+    exact he.symm
+  have er : (R U L (i + 1) + carry (R U L) (L - (i + 2))) / 10 = 1 := by
+    have he : carry (R U L) (L - (i + 1)) =
+        (R U L (i + 1) + carry (R U L) (L - (i + 2))) / 10 :=
+      row_high (R U L) L (i + 1) hR (by omega)
+    rw [rhNext] at he
+    exact he.symm
+  have emitT : T U L (i + 1) = (U (i + 1) + 1) % 10 +
+      (U (i + 1) + carry U (L - (i + 2))) % 10 := by
+    simpa only [T, ulNext] using row_ng U L (i + 1) hU (by omega) hU0
+  have emitR : R U L (i + 1) = T U L (i + 1) % 10 +
+      (T U L (i + 1) + carry (T U L) (L - (i + 2))) % 10 := by
+    simpa only [R, tlNext, Nat.add_zero] using row_ng (T U L) L (i + 1) hT (by omega) hT0
+  have emitQ : Q U L (i + 1) = R U L (i + 1) % 10 +
+      (R U L (i + 1) + carry (R U L) (L - (i + 2))) % 10 := by
+    simpa only [Q, rlNext, Nat.add_zero] using row_ng (R U L) L (i + 1) hR (by omega) hR0
+  have rows := twelve_next_rows_scalar
+    (U (i + 1)) (T U L (i + 1)) (R U L (i + 1)) (Q U L (i + 1))
+    (carry U (L - (i + 2))) (carry (T U L) (L - (i + 2))) (carry (R U L) (L - (i + 2)))
+    (row_bit U L (L - (i + 2)) hU (Nat.sub_le _ _))
+    (row_bit (T U L) L (L - (i + 2)) hT (Nat.sub_le _ _))
+    (row_bit (R U L) L (L - (i + 2)) hR (Nat.sub_le _ _)) eu et er emitT emitR emitQ future.1
+  exact ⟨rows, ulNext, tlNext, rlNext, future.2⟩
+
