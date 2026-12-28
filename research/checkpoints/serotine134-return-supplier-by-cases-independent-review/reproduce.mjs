@@ -1,0 +1,10 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+const directory = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const reproduce = require("./run_returned_runner.cjs");
+const result = reproduce(name => readFileSync(path.join(directory, name), "utf8"));
+console.log(JSON.stringify(result, null, 2));
+if (result.source_checks_failed || result.contract_checks_failed || result.artifact_checks_failed) process.exitCode = 1;
