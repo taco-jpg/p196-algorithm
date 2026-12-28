@@ -25,7 +25,7 @@ import zlib
 
 REPOSITORY = "taco-jpg/p196-algorithm"
 REPOSITORY_ID = 1417407400
-PARENT = "682d49d01b369983335b0ed353319161e884b9f0"
+PARENT = "e21a7af20d4d9dc9dd2721a12c7fcb6b83fa0439"
 CURRENT_EXECUTOR, CURRENT_FENCE = "301", 23
 BRANCH = RUN_ID = ATTEMPT = JOB_ID = CONTROLLER = SOURCE_CANDIDATE = None
 NATIVE_BRANCH = ARTIFACT_ID = ARTIFACT_NAME = ZIP_BYTES = ZIP_SHA256 = ARTIFACT_CREATED = None
@@ -207,6 +207,20 @@ def bind_input(request):
         API_ROOT + "/actions/jobs/" + str(JOB_ID),
         API_ROOT + "/actions/artifacts/" + str(ARTIFACT_ID),
     )
+
+def require_first_update_event(event, head):
+    """Require the one exact existing-branch transition before any Git or original read."""
+    require(isinstance(event, dict) and isinstance(head, str)
+            and re.fullmatch("[0-9a-f]{40}", head) and head != PARENT
+            and event.get("created") is False
+            and event.get("deleted") is False
+            and event.get("forced") is False
+            and event.get("before") == PARENT
+            and event.get("after") == head
+            and event.get("ref") == "refs/heads/" + BRANCH
+            and isinstance(event.get("repository"), dict)
+            and event["repository"].get("full_name") == REPOSITORY,
+            "FIRST_UPDATE_CONTEXT")
 
 def stable(st):
     return (st.st_dev, st.st_ino, st.st_mode, st.st_uid, st.st_gid,
@@ -493,13 +507,7 @@ class Collector:
                 and os.environ.get("GITHUB_RUN_ATTEMPT") == "1", "WORKFLOW_CONTEXT")
         event = json.loads(read_regular(Path(os.environ["GITHUB_EVENT_PATH"]), MAX_JSON))
         self.head = os.environ.get("GITHUB_SHA", "")
-        require(re.fullmatch("[0-9a-f]{40}", self.head)
-                and event.get("created") is True
-                and event.get("deleted") is False
-                and event.get("forced") is False
-                and event.get("after") == self.head
-                and event.get("ref") == "refs/heads/" + BRANCH
-                and event.get("repository", {}).get("full_name") == REPOSITORY, "FIRST_PUSH_CONTEXT")
+        require_first_update_event(event, self.head)
         require(self.git(["rev-parse", "HEAD"]).decode().strip() == self.head, "CHECKOUT_HEAD")
         commit = self.git(["cat-file", "commit", self.head])
         parents = [x[7:].decode() for x in commit.split(b"\n\n", 1)[0].splitlines() if x.startswith(b"parent ")]

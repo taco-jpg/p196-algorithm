@@ -630,6 +630,52 @@ class SyntheticCustodyTests(unittest.TestCase):
                 C.frontier_terminal_summary(oversized, "2" * 40)
             with self.assertRaisesRegex(C.Stop, "^SUMMARY_COMMIT$"):
                 C.frontier_terminal_summary(result, "not-a-commit")
+            self.assertEqual(C.PARENT, "e21a7af20d4d9dc9dd2721a12c7fcb6b83fa0439")
+            head = "a" * 40
+            event = {"created": False, "deleted": False, "forced": False,
+                     "before": C.PARENT, "after": head,
+                     "ref": "refs/heads/" + C.BRANCH,
+                     "repository": {"full_name": C.REPOSITORY}}
+            C.require_first_update_event(event, head)
+            for key, wrong in (("created", True), ("created", 0),
+                               ("deleted", True), ("deleted", 0),
+                               ("forced", True), ("forced", 0),
+                               ("before", "0" * 40), ("before", "b" * 40),
+                               ("after", "b" * 40), ("ref", "refs/heads/other"),
+                               ("repository", None),
+                               ("repository", {"full_name": "other/repository"})):
+                with self.subTest(first_update_field=key, wrong=wrong):
+                    bad = copy.deepcopy(event)
+                    bad[key] = wrong
+                    with self.assertRaisesRegex(C.Stop, "^FIRST_UPDATE_CONTEXT$"):
+                        C.require_first_update_event(bad, head)
+            for key in event:
+                with self.subTest(missing_first_update_field=key):
+                    bad = copy.deepcopy(event)
+                    del bad[key]
+                    with self.assertRaisesRegex(C.Stop, "^FIRST_UPDATE_CONTEXT$"):
+                        C.require_first_update_event(bad, head)
+            for bad_head in (None, "", "not-a-commit", "A" * 40, C.PARENT):
+                with self.subTest(first_update_head=bad_head):
+                    with self.assertRaisesRegex(C.Stop, "^FIRST_UPDATE_CONTEXT$"):
+                        C.require_first_update_event(event, bad_head)
+            for bad_event in (None, [], "not-an-event"):
+                with self.subTest(first_update_event=bad_event):
+                    with self.assertRaisesRegex(C.Stop, "^FIRST_UPDATE_CONTEXT$"):
+                        C.require_first_update_event(bad_event, head)
+            workflow_raw = checked(ROOT / C.WORKFLOW, manifest["files"][C.WORKFLOW])
+            workflow = workflow_raw.decode("utf-8")
+            for predicate in (
+                    "github.event_name == 'push'",
+                    "github.event.created == false",
+                    "github.event.deleted == false",
+                    "github.event.forced == false",
+                    "github.event.before == '" + C.PARENT + "'",
+                    "github.event.after == github.sha",
+                    "github.run_attempt == 1",
+                    "github.ref == 'refs/heads/maintenance/subject-migration-evidence-custody-52253557313-18033096784-frontier-originals-control1'"):
+                self.assertIn(predicate, workflow)
+            self.assertNotIn("github.event.created == true", workflow)
             C.bind_input({"input": value})
             self.assertIsNone(C.ACTIVE_REGULAR_MEMBERS)
             self.assertEqual(C.ACTIVE_MAX_EXPANDED, C.MAX_EXPANDED)
