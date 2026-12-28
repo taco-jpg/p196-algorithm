@@ -1,0 +1,38 @@
+function verifyPrefix624(U,H,G){
+const C=[],eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),ck=(name,pass)=>{C.push({name,pass:!!pass});if(!pass)throw Error(name);};
+for(const [n,u]of Object.entries(U))ck("full ordinary "+n,eq(G.textPin(u.text),u.pin));
+const j=n=>JSON.parse(U[n].text),old=j("crop"),m=j("map"),r=j("receipt"),p=j("plan"),a=j("authority"),pub=j("publication"),q=j("pack"),parts=j("parts"),t=j("transport"),up=j("upload"),identity={pairs:624,modules_sha256:U.map.pin.sha256,intake_receipt_sha256:U.receipt.pin.sha256,source_plan_sha256:U.plan.pin.sha256};
+const n="P196.NeutralNineCap.EightBulkFourHeadPrefixClockExclusion",v=m[n],ta=p.transport_artifact,pr=v.provenance;
+ck("authority accepted exact",a.module===n&&a.accepted_module_count===1&&a.accepted_endpoint_count===1);
+ck("single addition",Object.keys(old).length===623&&Object.keys(m).length===624&&!old[n]&&eq(Object.keys(m).filter(k=>!Object.hasOwn(old,k)),[n]));
+for(const [k,x]of Object.entries(old))ck("unchanged full623 "+k,eq(x,m[k]));
+ck("source object endpoint",v.source_sha256===a.source.sha256&&v.object_sha256===a.object.sha256&&eq(v.endpoints,[a.endpoint]));
+ck("paths exact",v.source==="sources/"+n.replaceAll(".","/")+".lean"&&v.object==="lib/"+n.replaceAll(".","/")+".olean");
+ck("exact one accepted target",eq(ta.accepted_target_order,[n])&&eq(Object.keys(ta.accepted_targets),[n])&&eq(ta.accepted_targets[n],{source_sha256:a.source.sha256,object_sha256:a.object.sha256,receipt_sha256:a.target_receipt.sha256}));
+ck("exact original623",ta.baseline_pair_count===623&&ta.accepted_pair_count===624&&ta.baseline_modules_sha256===U.crop.pin.sha256&&ta.baseline_intake_receipt_sha256===a.accepted_inputs.receipt.sha256&&ta.baseline_source_plan_sha256===a.accepted_inputs.plan.sha256);
+ck("original master source authority",ta.master_status==="passed"&&ta.execution_sha256===a.master_receipt.sha256&&ta.source_plan_sha256===a.original_source.source_plan.sha256&&ta.source_commit===a.original_source.commit&&ta.source_tree===a.original_source.tree&&ta.native_context_sha256===a.original_source.context.sha256);
+ck("record exact authority",pr.master_sha256===a.master_receipt.sha256&&pr.target_receipt_sha256===a.target_receipt.sha256&&pr.original_input_map_sha256===U.crop.pin.sha256&&pr.source_commit===ta.source_commit&&pr.source_tree===ta.source_tree&&pr.native_context_sha256===ta.native_context_sha256);
+ck("original labels preserved",pr.classification==="NEW_SOURCE_ONLY_PENDING_STRICT_KERNEL_GATE"&&pr.publication_commit===null&&pr.native_source_commit_is_not_publication_identity===true);
+ck("complete source descriptor",pr.original_source_binding.module===n&&pr.original_source_binding.sha256===a.source.sha256&&pr.original_source_binding.bytes===a.source.bytes&&eq(pr.original_source_binding.imports,v.imports)&&eq(pr.original_source_binding.endpoints,v.endpoints));
+ck("receipt exact",r.pairs===624&&r.accepted_target_count===1&&r.reused_existing_pair_count===623&&r.parent_master_status==="passed"&&r.modules_sha256===U.map.pin.sha256&&r.source_plan_sha256===U.plan.pin.sha256&&r.parent_intake_receipt_sha256===a.accepted_inputs.receipt.sha256&&eq(r.artifact,ta));
+ck("no proof execution or new theorem",r.compilers_invoked===0&&r.checkers_invoked===0&&r.graph_queries_invoked===0&&r.new_mathematical_results_in_this_intake===0&&r.all_original_bytes_unchanged===true&&r.ancestor_extraction_required===false);
+const b=r.native_source_verification.binding;ck("actual native verification",b.source_commit===ta.source_commit&&b.source_tree===ta.source_tree&&eq(b.source_packet,ta.native_source_packet)&&b.archived_programs_executed===false&&Object.keys(b.tracked_inputs).length===b.tracked_input_count&&b.delta_changes.length===b.changed_path_count);
+const sb=b.tracked_inputs[pr.original_source_binding.path];ck("native tracked source exact",sb.git_blob===a.source.git_blob&&sb.sha256===a.source.sha256&&sb.bytes===a.source.bytes);
+for(const c of r.native_source_verification.observation.commands)ck("original source local verification "+c.argv.join(" "),c.exit_code===0);
+ck("ancestry exact",r.ancestry.serial_native_edges===2&&r.ancestry.maximum_effective_ancestry_depth===18);
+ck("actual identities",eq(j("actual"),identity)&&eq(t.actual_intake,identity)&&eq(q.accepted_input,identity));
+ck("transport exact successful",t.status==="EXACT_SUCCESSOR_INTAKE_TRANSPORT_PASS"&&t.original_master_status==="passed"&&t.compiler_invocations===0&&t.checker_invocations===0&&t.query_invocations===0);
+ck("pack preserved exact",q.status==="EXACT_DELTA_CONTENT_TRANSPORT_PACK_PASS"&&q.proof_or_intake_invocations===0&&q.original_source_unchanged===true&&q.original_receipts_rewritten===false&&q.base_archive_modified===false);
+ck("pack bytes exact",q.delta_archive_bytes===277299310&&q.delta_archive_sha256==="888644111815e26ddc1714b3880b338a442f0704080c4bfe64f353e00ab63e91"&&eq(t.files["intake_delta_content.zip"],{bytes:q.delta_archive_bytes,sha256:q.delta_archive_sha256}));
+ck("opaque whole uncreated",parts.original_member_git_blob_created===false&&parts.inner_archive_expanded===false&&parts.recompression===false&&parts.original_member_bytes===q.delta_archive_bytes&&parts.original_member_sha256===q.delta_archive_sha256&&parts.parts.length===67);
+const fs=new Map(pub.files.map(x=>[x.path,x]));let off=0;for(const part of parts.parts){ck("part offset "+part.path,part.offset===off&&part.bytes>0&&part.bytes<=4194304);off+=part.bytes;const f=fs.get(part.path);ck("part tree binding "+part.path,f&&f.git_blob_sha===part.git_blob_sha&&f.sha256===part.sha256&&f.bytes===part.bytes);}ck("all packed bytes",off===q.delta_archive_bytes);
+ck("collector exact",pub.publisher_commit==="ed7b6dee7b082d8ddc61579f927d57dc8e2a89b6"&&pub.publisher_run===52212608694&&pub.original_head==="af06c3c2ca5438f7d5eafce558083512c27d6be5"&&pub.original_run===52205591476&&pub.original_job===161437228115&&pub.original_attempt===1);
+ck("collector no proof",pub.proof_calls===0&&pub.intake_calls===0&&pub.source_helper_calls===0&&pub.commit_writes===0&&pub.ref_writes===0&&pub.all_original_archive_bytes_preserved===true&&pub.all_original_members_individually_published===false&&pub.files.length===151);
+ck("upload exact",up.original_prefix_clock_native_retried===false&&up.ACTUAL_ARTIFACT_ID==="18014932510"&&up.ACTUAL_ARTIFACT_DIGEST==="68cc6e7f3e120822ea5ca239f49671c5cc5c093e14a9ada65c7995c02c142e7c"&&up.proof_actions===0&&up.runtime_downloads===0);
+for(const k of ["ARCHIVE_OUTCOME","INTAKE_OUTCOME","PACK_OUTCOME","RECONSTRUCT_OUTCOME","RESTORE_OUTCOME"])ck("original success "+k,up[k]==="success");
+const imports=[...U.next_source.text.matchAll(/^import (\S+)$/gm)].map(x=>x[1]);ck("next imports exact",eq(imports,[n]));
+const seen=new Set(),active=new Set(),order=[];function visit(k){ck("exists "+k,!!m[k]);if(seen.has(k))return;ck("acyclic "+k,!active.has(k));active.add(k);for(const dep of m[k].imports)if(dep.startsWith("P196."))visit(dep);active.delete(k);seen.add(k);order.push(k);}
+for(const k of imports)visit(k);ck("exact102 closure",order.length===102&&order.at(-1)===n&&order.includes("P196.NeutralNineCap.EightBulkLeftBoundaryCropClock"));
+const pos=new Map(order.map((k,i)=>[k,i]));for(const k of order)for(const dep of m[k].imports)if(dep.startsWith("P196."))ck("topological "+k+" <- "+dep,pos.get(dep)<pos.get(k));
+return{schema:"p196.e8.prefix624-semantic-checks.v1",status:"PASS",check_count:C.length,checks:C,failed:[],identity,required102:order,new_mathematical_results:0};
+}
