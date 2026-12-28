@@ -1,0 +1,28 @@
+# Source-only job fragment; no trigger, workflow, ref or job is activated.
+# Root provides the exact source/input materialization and reviewed actual request first.
+permissions:
+  contents: write
+jobs:
+  isolated_union_accounting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 160
+    steps:
+      - name: Run exact reviewed accounting request
+        id: accounting
+        timeout-minutes: 128
+        env:
+          P196_SOURCE: <exact-materialized-source-directory>
+          P196_REQUEST: <exact-actual-request-path>
+          P196_REQUEST_SHA256: <exact-actual-request-sha256>
+        run: |
+          python3 -B "$P196_SOURCE/run_accounting.py" --request "$P196_REQUEST" --request-sha256 "$P196_REQUEST_SHA256"
+      - name: Preserve exact successful or failed originals
+        if: always()
+        timeout-minutes: 22
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          P196_SOURCE: <same-exact-materialized-source-directory>
+          P196_REQUEST: <same-exact-actual-request-path>
+          P196_REQUEST_SHA256: <same-exact-actual-request-sha256>
+        run: |
+          python3 -B "$P196_SOURCE/preserve_outputs.py" --request "$P196_REQUEST" --request-sha256 "$P196_REQUEST_SHA256"

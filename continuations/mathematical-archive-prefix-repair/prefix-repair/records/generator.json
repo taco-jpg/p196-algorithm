@@ -1,0 +1,21 @@
+
+function generate(raw,isShort){
+ const oldToken="Bool.and_eq_true.mpr",newToken="Bool.and_eq_true_iff.mpr",positions=[];
+ let at=0;while((at=raw.indexOf(oldToken,at))!==-1){positions.push(at);at+=oldToken.length;}
+ if(!positions.length)throw Error("No exact Bool preimages");
+ let result=raw.split(oldToken).join(newToken);
+ const stages=[{kind:"literal_token_replacement_at_exact_offsets",offset_unit:"UTF16 code units",before_token:oldToken,after_token:newToken,before_offsets:positions,after_offsets:positions.map((p,i)=>p+i*(newToken.length-oldToken.length)),occurrences:positions.length}];
+ const balanced=[];
+ function tree(words,checks,a,b){if(b-a===1)return{words:words[a],proof:checks[a],depth:0,leaves:[words[a]]};const mid=a+Math.floor((b-a)/2),l=tree(words,checks,a,mid),r=tree(words,checks,mid,b);return{words:"("+l.words+" ++ "+r.words+")",proof:"(memory_all_append_true "+l.proof+" "+r.proof+")",depth:1+Math.max(l.depth,r.depth),leaves:l.leaves.concat(r.leaves)};}
+ function right(xs,join){return xs.reduceRight((acc,x)=>acc?join(x,acc):x,"");}
+ function replaceExact(a,b,label){const p=result.indexOf(a);if(p<0||result.indexOf(a,p+a.length)!==-1)throw Error("Nonunique short term "+label);const after=result.slice(0,p)+b+result.slice(p+a.length);stages.push({kind:"literal_whole_span",label,offset_unit:"UTF16 code units",before_offset:p,before_text:a,after_offset:p,after_text:b});result=after;}
+ if(isShort){for(const width of [3,4,5,6]){
+  const re=new RegExp("^private def (memory_short_"+width+"_\\d+_words) : List \\(List Nat\\) :=","gm"),words=[...raw.matchAll(re)].map(m=>m[1]),checks=words.map(n=>n.replace(/_words$/,"_checked"));if(!words.length)throw Error("Missing finite chunk domain");
+  const built=tree(words,checks,0,words.length),oldWords=right(words,(x,y)=>"("+x+" ++ "+y+")"),oldProof=right(checks,(x,y)=>"(memory_all_append_true "+x+" "+y+")");
+  replaceExact("symWords "+width+" = "+oldWords+" := by","symWords "+width+" = "+built.words+" := by","balanced closed partition width"+width);
+  replaceExact("memory_short_partition_"+width+").trans "+oldProof,"memory_short_partition_"+width+").trans "+built.proof,"balanced all-true proof width"+width);
+  balanced.push({width,chunks:words.length,old_join_depth:words.length-1,new_join_depth:built.depth,ordered_words:words,ordered_checks:checks,binary_joins:words.length-1});
+ }}return{after:result,stages,balanced};
+}
+function replay(raw,stages,inverse=false){const chosen=inverse?[...stages].reverse():stages;let result=raw;for(const s of chosen){if(s.kind==="literal_token_replacement_at_exact_offsets"){const positions=inverse?s.after_offsets:s.before_offsets,a=inverse?s.after_token:s.before_token,b=inverse?s.before_token:s.after_token;let p=0,out="";for(const i of positions){if(i<p||result.slice(i,i+a.length)!==a)throw Error("Token preimage");out+=result.slice(p,i)+b;p=i+a.length;}result=out+result.slice(p);}else{const off=inverse?s.after_offset:s.before_offset,a=inverse?s.after_text:s.before_text,b=inverse?s.before_text:s.after_text;if(result.slice(off,off+a.length)!==a)throw Error("Whole span preimage");result=result.slice(0,off)+b+result.slice(off+a.length);}}return result;}
+return {generate,replay};

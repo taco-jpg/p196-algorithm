@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Reconstruct one exact archived package. No preserved program is executed."""
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import shutil
+import stat
+import sys
+
+def stop(message):
+    raise SystemExit(message)
+
+def relative_path(text):
+    p = PurePosixPath(text)
+    if not text or p.is_absolute() or "\\" in text or "\x00" in text:
+        stop("Rejected path")
+    if any(x in ("", ".", "..") for x in text.split("/")):
+        stop("Rejected path component")
+    return p
+
+def source_path(root, text):
+    p = relative_path(text)
+    cur = root
+    for component in p.parts:
+        cur = cur / component
+        if cur.is_symlink():
+            stop("Symlink source rejected")
+    resolved = cur.resolve(strict=True)
+    try:
+        resolved.relative_to(root)
+    except ValueError:
+        stop("Source escaped canonical root")
+    if not stat.S_ISREG(resolved.stat().st_mode):
+        stop("Nonregular source rejected")
+    return resolved
+
+def identity(data):
+    return (
+        len(data),
+        hashlib.sha256(data).hexdigest(),
+        hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest(),
+    )
+
+def raw_tree(directory):
+    entries = []
+    for child in directory.iterdir():
+        if child.is_symlink():
+            stop("Symlink output rejected")
+        if child.is_dir():
+            mode, sha, key = b"40000", raw_tree(child), child.name.encode("utf-8") + b"/"
+        elif child.is_file():
+            mode, sha, key = b"100644", identity(child.read_bytes())[2], child.name.encode("utf-8")
+        else:
+            stop("Nonregular output rejected")
+        entries.append((key, mode + b" " + child.name.encode("utf-8") + b"\0" + bytes.fromhex(sha)))
+    body = b"".join(value for _, value in sorted(entries))
+    return hashlib.sha1(b"tree " + str(len(body)).encode("ascii") + b"\0" + body).hexdigest()
+
+def main():
+    if len(sys.argv) != 5:
+        stop("Usage: reconstruct_context.py CANONICAL_ROOT ORIGIN_MAP CONTEXT_INDEX EMPTY_DESTINATION")
+    root = Path(sys.argv[1]).resolve(strict=True)
+    origin = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+    if origin["schema"] != "p196.nongrowth.fixed442451-7385.origin-map.v1":
+        stop("Wrong origin-map schema")
+    context = origin["complete_package_contexts"][int(sys.argv[3])]
+    if context["complete"] is not True:
+        stop("Incomplete context rejected")
+    requested = Path(sys.argv[4])
+    parent = requested.parent.resolve(strict=True)
+    if requested.name in ("", ".", ".."):
+        stop("Invalid destination")
+    dest = parent / requested.name
+    try:
+        dest.relative_to(root)
+        stop("Destination must be outside the canonical repository")
+    except ValueError:
+        pass
+    if dest.exists() or dest.is_symlink():
+        stop("Destination must not exist")
+    rows = origin["bodies"]
+    planned = []
+    seen = set()
+    for rel, index in context["members"]:
+        p = relative_path(rel)
+        if str(p) in seen:
+            stop("Duplicate context path")
+        seen.add(str(p))
+        row = rows[index]
+        if row[3] != "100644" or not isinstance(row[1], int) or row[1] < 0:
+            stop("Unsupported typed body")
+        planned.append((p, row, source_path(root, row[4])))
+    dest.mkdir()
+    try:
+        for rel, row, src in planned:
+            with src.open("rb") as stream:
+                data = stream.read(row[1] + 1)
+            if identity(data) != (row[1], row[2], row[0]):
+                stop("Whole body identity mismatch: " + row[4])
+            target = dest.joinpath(*rel.parts)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("xb") as stream:
+                stream.write(data)
+            target.chmod(0o644)
+        actual = raw_tree(dest)
+        if actual != context["root_git_tree"]:
+            stop("Reconstructed raw tree mismatch")
+    except BaseException:
+        print("FAILED: partial output retained for inspection; no success is claimed.", file=sys.stderr)
+        raise
+    print(json.dumps({"status": "EXACT_ARCHIVED_PACKAGE_RECONSTRUCTED",
+                      "context": context["index"], "tree": actual,
+                      "files": len(planned), "executed_preserved_programs": 0}))
+if __name__ == "__main__":
+    main()

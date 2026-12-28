@@ -1,0 +1,288 @@
+{
+  "actual_authority": null,
+  "actual_candidate": null,
+  "actual_carrier_fit": null,
+  "actual_input": null,
+  "actual_runtime": null,
+  "author_task": "/root/union_lean_inputs",
+  "bootstrap_excerpt_source": {
+    "bytes": 54542,
+    "git_blob": "28e2f2b71fadab5ed46cf7a80efe375074ef2bdc",
+    "sha256": "b8e1e291c4f19258c2de4d1e997e284444fbcc8525c66a0a2282d1a52bf2f390"
+  },
+  "capacity_profile": {
+    "bytes": 14896,
+    "git_blob": "2d2fbe5f978d0a59bd8f077b2d52657fe128e37f",
+    "sha256": "1d70b76a2741a725177760ab63c9ff3262e71ee5df401ac9b203833da0d7cf3b"
+  },
+  "excerpts": [
+    {
+      "complete_utf8": "CONTROL_SHA = {\n    \"maintenance_preservation_edits\": \"86c5025f2c5e4fa09a2e8b6a3caa5987f70c7d4a695f55c589bff390001dbb6e\",\n    \"maintenance_preservation_map\": \"eee502c4cb51ce88b97e87c781d936eab0509e9acd3e02f0a195603589678c09\",\n    \"physical_migration\": \"a154415cb5a9f024c39d5958f7a5fc900eabafb36416daa16e8874cb49a68ece\",\n    \"maintenance_history_accounting\": \"b04c8bd5c5da7b6dcdacc2e5e1e7f46d5f431df0955f97c17706544d410ba5b5\",\n    \"checkpoint_history\": \"8d72aa59ffc3d48bdd1ecc688fe6de426acb18cfcd510d2e8db48ec04632ba9b\",\n}\nADAPTER_SHA = \"6312feddf057141cdcc07d012ef9f5688016bcc7784979694b6b50b8ca55bfe4\"\nCHECKPOINT_HELPER_SHA = \"6db478c3b0094c48608eee086cc966f2d01de9bd6ad92f9f1cdb1b0de6b20432\"\nMAX_INPUT = 32 * 1024 ** 2\nMAX_INPUT_TOTAL = 320 * 1024 ** 2\nMAX_MAP = 160 * 1024 ** 2\nMAX_TRACKED = 65536\nMAX_CHANGES = 16384\nMAX_COMPONENTS = 32\nMAX_SECONDS = 7200\nRETAIN_SECONDS = 180\nSTARTED = time.monotonic()\nCOMMANDS = []\nINPUT_STAMPS = {}\nOUT = None\nREPO = None\n",
+      "first_line": 24,
+      "last_line": 45,
+      "source": {
+        "bytes": 75559,
+        "git_blob": "8edab28b3fa11c44a3658fa08bebb02276885015",
+        "sha256": "65670390cd2d39c0754bc061501fb3aee8bc8f4dbb463edde39360ed1e89f8e8"
+      }
+    },
+    {
+      "complete_utf8": "        need(name not in result and kind == \"blob\" and mode in (\"100644\", \"100755\"),\n             \"Unsupported or duplicate tracked entry\")\n        result[name] = {\"git_blob\": blob, \"mode\": mode}\n    need(len(result) <= MAX_TRACKED, \"Tracked file bound\")\n    return result\n\n\ndef blob(oid):\n    need(re.fullmatch(\"[0-9a-f]{40}\", oid) is not None, \"Exact blob required\")\n    raw = git(\"cat-file\", \"blob\", oid)\n    need(identity(raw)[\"git_blob\"] == oid, \"Git body identity mismatch\")\n    return raw\n\n\ndef tuple_matches(actual, expected):\n    need(actual[\"git_blob\"] == expected[\"git_blob\"]\n         and actual[\"mode\"] == expected[\"mode\"], \"Typed payload tuple differs\")\n    for key in (\"bytes\", \"sha256\"):\n        if expected.get(key) is not None:\n            need(type(actual[key]) is type(expected[key])\n                 and actual[key] == expected[key], \"Payload full identity differs: \" + key)\n\n\ndef current_body(name, expected=None):\n    raw, info = stable_read(REPO / relative(name), 128 * 1024 ** 2)\n    actual = {**identity(raw), \"mode\": mode_of(info.st_mode)}\n    if expected is not None:\n        tuple_matches(actual, expected)\n",
+      "first_line": 250,
+      "last_line": 277,
+      "source": {
+        "bytes": 75559,
+        "git_blob": "8edab28b3fa11c44a3658fa08bebb02276885015",
+        "sha256": "65670390cd2d39c0754bc061501fb3aee8bc8f4dbb463edde39360ed1e89f8e8"
+      }
+    },
+    {
+      "complete_utf8": "def source_parts(plan, inputs):\n    need(plan.get(\"schema\") == \"p196.complete-union-accounting.input-plan.v1\"\n         and plan.get(\"preservation_base\") == BASE\n         and plan.get(\"source_cut\", {}).get(\"commit\") == SOURCE_CUT\n         and plan[\"source_cut\"].get(\"tree\") == SOURCE_TREE\n         and plan[\"source_cut\"].get(\"map\") == {\"path\": MAP, **MAP_PIN},\n         \"Original source or preservation cut changed\")\n    components, names, count = [], set(), 0\n    for descriptor in plan[\"parts\"]:\n        part = inputs.packet(descriptor)\n        need(part.get(\"schema\") == \"p196.complete-union-accounting.component-data.v1\",\n             \"Wrong finite component data schema\")\n        for component in part[\"components\"]:\n            need(component[\"name\"] not in names, \"Duplicate component name\")\n            names.add(component[\"name\"])\n            inputs.packet(component[\"source\"])\n            need(isinstance(component[\"entries\"], list), \"Component entries required\")\n            count += len(component[\"entries\"])\n            components.append(component)\n    need(len(components) <= MAX_COMPONENTS and count <= MAX_CHANGES,\n         \"Finite source component bound\")\n    need(count == plan[\"counts\"][\"change_records\"], \"Component count differs\")\n    return components\n\n\ndef compose_inventory(initial, components):\n    expected = dict(initial)\n    chains = {}\n    for component in components:\n        seen = set()\n        for entry in component[\"entries\"]:\n            name = relative(entry[\"path\"])\n            need(name not in seen and name != MAP, \"Duplicate or self-map payload\")\n            seen.add(name)\n            before, after = entry[\"before\"], entry[\"after\"]\n            if before is None:\n                need(name not in expected, \"Added path already exists: \" + name)\n            else:\n                need(expected.get(name) == {key: before[key] for key in (\"git_blob\", \"mode\")},\n                     \"Sequential source preimage differs: \" + name)\n            need(after[\"mode\"] in (\"100644\", \"100755\")\n                 and re.fullmatch(\"[0-9a-f]{40}\", after[\"git_blob\"]) is not None,\n                 \"Invalid source payload identity\")\n            expected[name] = {key: after[key] for key in (\"git_blob\", \"mode\")}\n            chains.setdefault(name, []).append(\n                {\"component\": component[\"name\"], \"source\": component[\"source\"],\n                 \"entry\": entry})\n    folded = {}\n    for name in expected:\n        need(name.casefold() not in folded or folded[name.casefold()] == name,\n             \"Case-colliding canonical path\")\n        folded[name.casefold()] = name\n        parts = PurePosixPath(name).parts\n        need(not any(\"/\".join(parts[:i]) in expected for i in range(1, len(parts))),\n             \"File/directory prefix collision\")\n    return expected, chains\n\n",
+      "first_line": 451,
+      "last_line": 507,
+      "source": {
+        "bytes": 75559,
+        "git_blob": "8edab28b3fa11c44a3658fa08bebb02276885015",
+        "sha256": "65670390cd2d39c0754bc061501fb3aee8bc8f4dbb463edde39360ed1e89f8e8"
+      }
+    }
+  ],
+  "findings": [
+    "Only MAX_TRACKED changes32768->65536. The actual tree() parser retains every safe-path/mode/blob/duplicate predicate. Its existing fixture now admits65536 and rejects65537; all original lower-bound fixtures remain.",
+    "Global operations16384, components32, imported namespace4096, aliases128, carrier32MiB/aggregate320MiB/GitJSON48MiB, map160MiB, body128MiB and all tuple/provenance/preimage/inverse/source-census gates remain exact.",
+    "Root/Portable finite planning gives32172+2879=35051 leaves at the explicitly named base and cut, above32768. This is not a final candidate/count, and the later169-operation main intake is separately composed.",
+    "The unchanged32768 retained-filesystem limit counts actual selected files AND directories across retained roots. It is independent of the65536 tracked regular-blob ceiling. No custody fit follows from repository leaf arithmetic.",
+    "All historical10338 global-operation measurements and old physical contexts remain preserved. All128 alias slots remain reserved. Actual final operation/component/alias/carrier/map/export/custody sizes and actual20+16 fixtures must pass every existing gate.",
+    "The aggregate input predicate sums complete declared input descriptor bodies. Embedded payload bytes count fully; separately read/whole-hashed candidate files are not automatically second input aliases. No unmaterialized body is admitted.",
+    "No Python/native/authority/ref execution or final fit is claimed by this SOURCE."
+  ],
+  "new_fixtures": {
+    "actual_Python": null,
+    "custody_entries_unchanged": 32768,
+    "extended": "test_full_identity_checks_present_metadata",
+    "methods": 20,
+    "reject": 65537,
+    "tracked_cap": 65536
+  },
+  "predecessor": {
+    "bytes": 1212415,
+    "git_blob": "d7df02057558c67988d7da46e9307b0cb95b52c7",
+    "sha256": "655867ae3af55d4d572bb63c887261ec469a2a14d0bd5064c2c87fad99793095"
+  },
+  "preserved_historical_frontier": {
+    "bytes": 11522,
+    "git_blob": "cff04dc81b3d2c5461208d1054129e9f82ec339c",
+    "sha256": "b82d828b504c1a92a4b8e3840f050bba6103daaea518905d43b1c3162875f4f1"
+  },
+  "preserved_previous_excerpts": {
+    "bootstrap_aggregate": {
+      "complete_utf8": "    need(1<=len(request[\"inputs\"])<=128,\"Finite input table\")\n    need(sum(descriptor(item[\"identity\"])[\"bytes\"] for item in request[\"inputs\"].values())\n         <= MAX_INPUT_TOTAL,\"Finite aggregate input byte bound\")\n    for oid,item in request[\"inputs\"].items():\n        clock(); expected=descriptor(item[\"identity\"])\n        need(oid==expected[\"git_blob\"] and item[\"file\"]==\"objects/\"+oid+\".json\",\"Immutable input routing\")\n        write(root/\"inputs\"/item[\"file\"],fetch(expected))\n",
+      "first_line": 473
+    },
+    "candidate_additions": {
+      "complete_utf8": "def update_additions(raw_map, maps, baseline, observed, initial, chains,\n                     held, editor, L, A, migration):\n    moves, edits, additions, old_to_new = maps[:4]\n    baseline_destinations = {old_to_new.get(name, name) for name in baseline}\n    source_cut_gaps = []\n    for name, actual in observed.items():\n        clock()\n        if name == MAP or name in baseline_destinations or name in held:\n            continue\n        need(name not in moves and name not in edits, \"Addition collides with baseline owner\")\n        meta = additions.get(name)\n        if meta:\n            before = complete_row(raw_map, meta)\n            if before[\"blob\"] == actual[\"git_blob\"]:\n                need(before[\"mode\"] == actual[\"mode\"], \"Existing addition mode differs\")\n                for field in (\"bytes\", \"sha256\"):\n                    if field in before:\n                        need(type(before[field]) is type(actual[field])\n                             and before[field] == actual[field],\n                             \"Existing addition identity field differs\")\n                continue\n            need(not frozen(before) and (name in chains or name in initial),\n                 \"Changed historical or unexplained addition\")\n            prior = blob(before[\"blob\"])\n            need(before[\"mode\"] == actual[\"mode\"], \"Addition mode changed\")\n            for field in (\"bytes\", \"sha256\"):\n                if field in before:\n                    need(type(before[field]) is type(identity(prior)[field])\n                         and before[field] == identity(prior)[field],\n                         \"Changed addition preimage metadata differs\")\n            after, _ = current_body(name, actual)\n            changes = A.exact_text_hunks(prior, after)\n            need(migration.restore_edits(after, changes) == prior,\n                 \"Addition predecessor inverse differs\")\n            successor = copy.deepcopy(before)\n            successor.update(blob=actual[\"git_blob\"], mode=actual[\"mode\"],\n                             bytes=actual[\"bytes\"], sha256=actual[\"sha256\"])\n            append_followup(successor, {\n                \"kind\": \"actual-inactive-union-source-correspondence\",\n                \"before\": identity(prior), \"after\": identity(after),\n                \"content_edits\": changes, \"full_inverse_exact\": True,\n                \"source\": change_provenance(name, chains, initial.get(name)),\n                \"native_acceptance_claimed\": False})\n            editor.put(\"new_files\", before, successor, meta)\n            continue\n        need(name not in baseline, \"New owner collides with original baseline\")\n        body, _ = current_body(name, actual)\n        if name in chains:\n            source = chains[name][-1]\n            entry = source[\"entry\"]\n            origin, correspondence = source_origin(entry, body, L, A, migration)\n            policy, immutable = entry[\"policy\"], entry[\"immutable\"]\n            if immutable:\n                need(origin is None or origin[\"source_blob\"] == actual[\"git_blob\"],\n                     \"An immutable historical addition is not byte-exact\")\n            row = {\"path\": name, \"blob\": actual[\"git_blob\"], \"mode\": actual[\"mode\"],\n                   \"bytes\": actual[\"bytes\"], \"sha256\": actual[\"sha256\"],\n                   \"reference_policy\": policy, \"immutable_evidence\": immutable,\n                   \"reason\": \"Preserve the complete reviewed component payload at its mathematical-subject path; no earlier stage execution or native acceptance is recreated.\",\n                   \"source_correspondence\": change_provenance(name, chains, None)}\n            if immutable:\n                row[\"immutable\"] = True\n            if origin is not None:\n                row[\"post_baseline_origin\"] = origin\n                row[\"source_to_current\"] = correspondence\n            else:\n                row[\"authored_payload_provenance\"] = {\n                    \"packet\": source[\"source\"], \"selector\": entry[\"source_pointer\"],\n                    \"qualification\": \"Exact authored or retained custody payload; no unproved original Git creation commit is assigned.\"}\n            if entry.get(\"preserved_original_path\"):\n                preserved = entry[\"preserved_original_path\"]\n                need(preserved in observed and preserved != name,\n                     \"Reading copy has no distinct actual preserved original\")\n                declared = entry[\"retained_original\"]\n                tuple_matches(observed[preserved], declared[\"identity\"])\n                row[\"preserved_original\"] = {\n                    \"path\": preserved, \"identity\": observed[preserved],\n                    \"recorded_source\": declared}\n        else:\n            need(initial.get(name) == {key: actual[key] for key in (\"git_blob\", \"mode\")},\n                 \"Unaccounted current addition is not the exact0103 source\")\n            row = {\"path\": name, \"blob\": actual[\"git_blob\"], \"mode\": actual[\"mode\"],\n                   \"bytes\": actual[\"bytes\"], \"sha256\": actual[\"sha256\"],\n                   \"reference_policy\": \"recorded-source\",\n                   \"reason\": \"Close the observed0103 source-cut ownership gap without inferring an earlier creation identity or old execution result.\",\n                   \"post_baseline_origin\": {\n                       \"source_commit\": SOURCE_CUT, \"source_tree\": SOURCE_TREE,\n                       \"source_path\": name, \"source_blob\": actual[\"git_blob\"],\n                       \"source_mode\": actual[\"mode\"], \"source_bytes\": actual[\"bytes\"],\n                       \"source_sha256\": actual[\"sha256\"],\n                       \"reference_policy\": \"recorded-source\"},\n                   \"source_correspondence\": change_provenance(name, chains, initial[name])}\n            source_cut_gaps.append({\"path\": name, \"identity\": actual})\n        editor.put(\"new_files\", None, row)\n    document(\"observed-source-cut-owner-gaps.json\", {\n        \"schema\": \"p196.union-accounting.observed-source-cut-gaps.v1\",\n        \"source_cut\": SOURCE_CUT, \"rows\": source_cut_gaps,\n        \"qualification\": \"Exact observed-source ownership only; no earlier creation attribution.\",\n        \"count\": len(source_cut_gaps)})\n",
+      "first_line": 810
+    },
+    "current_body": {
+      "complete_utf8": "def current_body(name, expected=None):\n    raw, info = stable_read(REPO / relative(name), 128 * 1024 ** 2)\n    actual = {**identity(raw), \"mode\": mode_of(info.st_mode)}\n    if expected is not None:\n        tuple_matches(actual, expected)\n    return raw, actual\n",
+      "first_line": 273
+    },
+    "full_candidate_census": {
+      "complete_utf8": "def census(expected, label):\n    need(git(\"ls-files\", \"--others\", \"--exclude-standard\", \"-z\") == b\"\",\n         \"Untracked nonignored source would enter the catalog\")\n    result = {}\n    for name in sorted(expected):\n        clock()\n        actual = stream_identity(REPO / name)\n        tuple_matches(actual, expected[name])\n        result[name] = actual\n    document(label, {\"schema\": \"p196.union-accounting.source-census.v1\",\n                     \"files\": result, \"count\": len(result),\n                     \"native_execution\": False})\n    return result\n",
+      "first_line": 436
+    },
+    "global_source_parts": {
+      "complete_utf8": "def source_parts(plan, inputs):\n    need(plan.get(\"schema\") == \"p196.complete-union-accounting.input-plan.v1\"\n         and plan.get(\"preservation_base\") == BASE\n         and plan.get(\"source_cut\", {}).get(\"commit\") == SOURCE_CUT\n         and plan[\"source_cut\"].get(\"tree\") == SOURCE_TREE\n         and plan[\"source_cut\"].get(\"map\") == {\"path\": MAP, **MAP_PIN},\n         \"Original source or preservation cut changed\")\n    components, names, count = [], set(), 0\n    for descriptor in plan[\"parts\"]:\n        part = inputs.packet(descriptor)\n        need(part.get(\"schema\") == \"p196.complete-union-accounting.component-data.v1\",\n             \"Wrong finite component data schema\")\n        for component in part[\"components\"]:\n            need(component[\"name\"] not in names, \"Duplicate component name\")\n            names.add(component[\"name\"])\n            inputs.packet(component[\"source\"])\n            need(isinstance(component[\"entries\"], list), \"Component entries required\")\n            count += len(component[\"entries\"])\n            components.append(component)\n    need(len(components) <= MAX_COMPONENTS and count <= MAX_CHANGES,\n         \"Finite source component bound\")\n    need(count == plan[\"counts\"][\"change_records\"], \"Component count differs\")\n    return components\n",
+      "first_line": 451
+    },
+    "input_descriptors": {
+      "complete_utf8": "class Inputs:\n    def __init__(self, root, descriptors):\n        self.root = real_path(root, directory=True)\n        self.descriptors = descriptors\n        self.cache = {}\n        need(isinstance(descriptors, dict) and len(descriptors) <= 128,\n             \"Finite input table required\")\n        sizes = [entry[\"identity\"][\"bytes\"] for entry in descriptors.values()]\n        need(all(type(size) is int and 0 <= size <= MAX_INPUT for size in sizes)\n             and sum(sizes) <= MAX_INPUT_TOTAL,\n             \"Finite complete and aggregate input byte bounds\")\n",
+      "first_line": 313
+    },
+    "origin_and_whole_inverse": {
+      "complete_utf8": "def source_origin(entry, body, L, A, migration):\n    origin = entry.get(\"origin\")\n    if origin is None:\n        return None, None\n    pin = origin[\"identity\"]\n    if pin[\"git_blob\"] == identity(body)[\"git_blob\"]:\n        original = body\n        hunks = []\n    elif entry.get(\"source_to_current\") is not None:\n        hunks = entry[\"source_to_current\"]\n        original = migration.restore_edits(body, hunks)\n        need(L.forward(original, hunks) == body, \"Source/current forward differs\")\n    else:\n        original = blob(pin[\"git_blob\"])\n        hunks = A.exact_text_hunks(original, body)\n    tuple_matches({**identity(original), \"mode\": pin[\"mode\"]}, pin)\n    restored = migration.restore_edits(body, hunks) if hunks else body\n    need(L.forward(original, hunks) == body and restored == original,\n         \"Exact component original/current inverse differs\")\n    value = {\"source_commit\": origin[\"commit\"], \"source_path\": relative(origin[\"path\"]),\n             \"source_blob\": pin[\"git_blob\"], \"source_mode\": pin[\"mode\"],\n             \"source_bytes\": len(original), \"source_sha256\": identity(original)[\"sha256\"],\n             \"reference_policy\": entry[\"policy\"]}\n    if origin.get(\"tree\") is not None:\n        value[\"source_tree\"] = origin[\"tree\"]\n    return value, {\"original\": identity(original), \"current\": identity(body),\n                   \"content_edits\": hunks, \"full_inverse_exact\": True}\n",
+      "first_line": 781
+    },
+    "retained_inventory": {
+      "complete_utf8": "def inventory(root, prefix):\n    root = real(root, directory=True)\n    queue, result, count, total = [root], [], 0, 0\n    while queue:\n        deadline()\n        directory = queue.pop()\n        before = directory.lstat()\n        with os.scandir(directory) as entries:\n            for item in entries:\n                deadline()\n                count += 1\n                need(count <= MAX_FILES, \"Finite filesystem entry bound\")\n                path = directory / item.name\n                value = path.lstat()\n                need(value.st_uid == os.getuid() and not stat.S_ISLNK(value.st_mode),\n                     \"Unowned or redirected output\")\n                if stat.S_ISDIR(value.st_mode):\n                    queue.append(path)\n                else:\n                    need(stat.S_ISREG(value.st_mode) and value.st_nlink == 1,\n                         \"Output is not an independent regular file\")\n                    total += value.st_size\n                    need(total <= MAX_EXPANDED, \"Expanded output bound\")\n                    result.append((prefix + \"/\" + relative(path.relative_to(root).as_posix()),\n                                   path, stamp(value)))\n        need(stamp(directory.lstat()) == stamp(before), \"Output directory changed\")\n    return sorted(result), count, total\n\n\n",
+      "first_line": 128
+    },
+    "tracked_tree": {
+      "complete_utf8": "def tree(commit):\n    need(re.fullmatch(\"[0-9a-f]{40}\", commit) is not None, \"Exact Git commit required\")\n    result = {}\n    for entry in git(\"ls-tree\", \"-r\", \"-z\", commit).split(b\"\\0\"):\n        if not entry:\n            continue\n        fields, raw_name = entry.split(b\"\\t\", 1)\n        mode, kind, blob = fields.decode(\"ascii\").split()\n        name = relative(raw_name.decode(\"utf-8\"))\n        need(name not in result and kind == \"blob\" and mode in (\"100644\", \"100755\"),\n             \"Unsupported or duplicate tracked entry\")\n        result[name] = {\"git_blob\": blob, \"mode\": mode}\n    need(len(result) <= MAX_TRACKED, \"Tracked file bound\")\n    return result\n\n\n",
+      "first_line": 241
+    }
+  },
+  "preserved_previous_findings": [
+    "Only MAX_TRACKED changes30000->32768. The real tree() parser retains every unique safe-path/blob/mode predicate and rejects32769 tracked paths.",
+    "MAX_CHANGES16384,32 components,4096 independent imported names,128 aliases and complete identity/provenance/preimage/inverse/census predicates remain exact.",
+    "The accepted370 source plan derives30816 tracked files and exceeds30000. Root's approximate31800 planning total is not an actual final count. Final candidate and every DATA measurement remain unbound.",
+    "The separate retained-filesystem entry cap32768 includes directories across worker and outer output roots. MAX_TRACKED counts regular blob leaves per exact Git tree. Equal numeric caps do not establish source-carrier or custody fit.",
+    "Input32MiB, aggregate320MiB, Git JSON48MiB, map160MiB, candidate-file read128MiB, custody expanded1GiB, ZIP256MiB, chunks4MiB, all export/time/free-space limits and mandatory actual20+16 tests remain exact.",
+    "The old10338 operation lower bound and all earlier physical/frontier measurements are preserved historical context. All128 aliases remain reserved. Exact final carrier/component/map/export/custody admission is still required.",
+    "Every exceeded bound fails. SOURCE models and historical reviews provide no current approval, actual test result, runtime/native credit or adoption."
+  ],
+  "preserved_previous_qualification": {
+    "bytes": 16541,
+    "git_blob": "b30648ac2d94f7d2499afecaf17aa7997c02f496",
+    "sha256": "9eea260ff74451c6f3da27f8eab2539927a408272e1060b7afbe7f4631511fe5"
+  },
+  "preserved_previous_source_only_context": {
+    "actual_INPUT": null,
+    "actual_SOURCE": null,
+    "actual_authority": null,
+    "actual_final_candidate": null,
+    "actual_final_counts": null,
+    "actual_leases": null,
+    "actual_runtime": null,
+    "executor": "301",
+    "last_reported_assembly_fence": 22,
+    "last_reported_organization_fence": 28,
+    "last_reported_transport_fence": 24,
+    "qualification": "30816 is the accepted finite370 source-plan count;31800 is approximate Root planning context. Neither is a final actual census or DATA/custody-fit claim.",
+    "reviewed_370_plan_tracked_paths": 30816,
+    "reviewed_370_source": {
+      "bytes": 7876,
+      "git_blob": "8873d12f1b5007273d0ac9439d50b0957d970268",
+      "sha256": "e73fa52643840a6ef164f69c2e812b7868f3d0b073fc31cfb94435f9a44cf46f"
+    },
+    "root_approximate_final_planning_count": 31800,
+    "status": "SOURCE_CONTEXT_ONLY_NOT_FINAL_INPUT_OR_LIVE_AUTHORITY"
+  },
+  "preserved_previous_tracked_path_successor": {
+    "MAX_CHANGES_unchanged": 16384,
+    "actual_DATA_fit": null,
+    "actual_INPUT": null,
+    "actual_Python_tests": null,
+    "actual_SOURCE": null,
+    "actual_authority": null,
+    "actual_controller": null,
+    "actual_runtime": null,
+    "all_other_predicates_and_bounds_exact": true,
+    "approval_qualification": "The predecessor executable author discriminator and all reviewer predicates stay exact. The current author cannot approve this successor; a genuine new Root decision is required. Historical reviews supply no current approval.",
+    "author_task": "/root/union_lean_inputs",
+    "checkpoint_export_methods_exact": 16,
+    "current": 32768,
+    "exact_focused_methods": 19,
+    "extended_focused_methods": 1,
+    "focused_methods": 20,
+    "only_operative_constant": "MAX_TRACKED",
+    "predecessor_complete_source": {
+      "bytes": 1212415,
+      "git_blob": "d7df02057558c67988d7da46e9307b0cb95b52c7",
+      "sha256": "655867ae3af55d4d572bb63c887261ec469a2a14d0bd5064c2c87fad99793095"
+    },
+    "preserved_executable_AUTHOR": "/root/prior_migration_review",
+    "preserved_previous_independent_review_literal": {
+      "bytes": 19019,
+      "git_blob": "e39dddfd68c671fbc8bc50640ab87c86a1bd8f64",
+      "sha256": "a5deed504fba1dc2427cd03a3e0025d98713c0ef54b84ac7b894ee57967b8efe"
+    },
+    "previous": 30000,
+    "previous_capacity_profile": {
+      "bytes": 7751,
+      "git_blob": "137e1885e427deed56a86c67c4c79522a1eaad03",
+      "sha256": "55449da01d9e4ac9a7c78f623241483e8195d084567e52dd1402d0611d20a4af"
+    },
+    "required_current_reviewer": "/root",
+    "retained_filesystem_entries_unchanged": 32768
+  },
+  "preserved_previous_worker_before": {
+    "bytes": 75559,
+    "git_blob": "e10875c0ce2ac171b6ff6012168631b854f0cc31",
+    "sha256": "56f126d60364f1c1d4c9da5ad54c0ea64007277f0282caeaa2ecf3b205030e11"
+  },
+  "retained_inventory_source": {
+    "bytes": 22349,
+    "git_blob": "82033afea3fa28538821b2623f5483218a2dc236",
+    "sha256": "87f20c34697dbdbaeaf473e52ed4deeec4bd2c70bda048057f5585e16a47a68f"
+  },
+  "schema": "p196.union-accounting.tracked32768-source-qualification.v1",
+  "source_only_context": {
+    "actual_INPUT": null,
+    "actual_SOURCE": null,
+    "actual_authority": null,
+    "actual_final_candidate": null,
+    "actual_final_counts": null,
+    "actual_leases": null,
+    "actual_runtime": null,
+    "additional_main_intake": "Root reports a separate169-operation Main14/Main15 plan; its exact canonical addition count and all later generated/final edits are not bound here.",
+    "executor": "301",
+    "last_reported_assembly_fence": 23,
+    "last_reported_transport_fence": 25,
+    "planning": {
+      "base_commit": "8b7d4f07aee9e3fb35537fd13106c3bdfa8795fb",
+      "base_leaves": 32172,
+      "base_raw_directories": 5769,
+      "base_tree": "02484ae979963f2e9c7dd66855fd5f8266f1778a",
+      "current_exact_reuses": 44,
+      "excess_over_previous": 2283,
+      "headroom_below_new": 30485,
+      "late_unique_bodies": 2921,
+      "new_literal_payloads": 2877,
+      "new_navigation": 2,
+      "planned_additions": 2879,
+      "planned_candidate_leaves": 35051,
+      "projection_index": {
+        "bytes": 2014,
+        "git_blob": "6fbf573d8799564a609a42555f0099d1c74ed92e",
+        "sha256": "ad80d54ec04c18717a11c3b64090355e7acb07d51b73979ef6ef9d837e436179"
+      },
+      "qualification": "Root/Portable exact finite projection and routing counts reused with attribution. This author authenticated only the complete projection parts index, not its four whole payload parts. These are planning counts at the named base and fixed cut, not a final bound census; later main intake remains separate."
+    },
+    "status": "SOURCE_CONTEXT_ONLY_NOT_FINAL_INPUT_OR_LIVE_AUTHORITY",
+    "tracked_planning_profile": {
+      "bytes": 3770,
+      "git_blob": "e154e448bffa8fd29dffd26795b25674fa8534fa",
+      "sha256": "de2a3c4e02cde90053134a15f413e66c020b61bb04547910dd3bb0ebe98e6c5c"
+    }
+  },
+  "status": "SOURCE_ONLY_FINITE_SCOPE_NO_RUNTIME_OR_FIT_APPROVAL",
+  "tracked_path_successor": {
+    "MAX_CHANGES_unchanged": 16384,
+    "actual_DATA_fit": null,
+    "actual_INPUT": null,
+    "actual_Python_tests": null,
+    "actual_SOURCE": null,
+    "actual_authority": null,
+    "actual_controller": null,
+    "actual_runtime": null,
+    "all_other_predicates_and_bounds_exact": true,
+    "approval_qualification": "This author cannot independently approve its own capacity successor. A genuine new Root decision and actual final DATA fit remain mandatory; historical decisions grant no current approval.",
+    "author_task": "/root/prior_migration_review",
+    "checkpoint_export_methods_exact": 16,
+    "current": 65536,
+    "exact_focused_methods": 19,
+    "extended_focused_methods": 1,
+    "focused_methods": 20,
+    "only_operative_constant": "MAX_TRACKED",
+    "predecessor_complete_source": {
+      "bytes": 4944684,
+      "git_blob": "6324f516cc6068e412f9dfe4b8c58d493810b73b",
+      "sha256": "d714408b613e0c3767ae864502e1a8b82936ada9e0ca453ca0de8420d99f7f3d"
+    },
+    "preserved_executable_AUTHOR": "/root/prior_migration_review",
+    "preserved_previous_independent_review_literal": {
+      "bytes": 2820,
+      "git_blob": "4bccd94881850f5efe91052c73b9839bd1bd9ef0",
+      "sha256": "3f140c30a21dcf7c46d4ef023822ab9591992108388a424942457957e160a222"
+    },
+    "previous": 32768,
+    "previous_capacity_profile": {
+      "bytes": 9836,
+      "git_blob": "c454d8f66ccb0c2c10292f40b5ee390a7fed5b34",
+      "sha256": "3bd7f5ca56a11bf4328048748e681841cbdbc210e6ffc295518c19b9b91e7826"
+    },
+    "required_current_reviewer": "/root",
+    "retained_filesystem_entries_unchanged": 32768
+  },
+  "worker_after": {
+    "bytes": 75559,
+    "git_blob": "8edab28b3fa11c44a3658fa08bebb02276885015",
+    "sha256": "65670390cd2d39c0754bc061501fb3aee8bc8f4dbb463edde39360ed1e89f8e8"
+  },
+  "worker_before": {
+    "bytes": 75559,
+    "git_blob": "8edab28b3fa11c44a3658fa08bebb02276885015",
+    "sha256": "65670390cd2d39c0754bc061501fb3aee8bc8f4dbb463edde39360ed1e89f8e8"
+  }
+}

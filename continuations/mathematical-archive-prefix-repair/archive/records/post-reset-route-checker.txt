@@ -1,0 +1,16 @@
+return function crossCheck(origin,config,build){
+const bodies=origin.bodies,commits=origin.commits,aliases=origin.original_path_aliases;
+const identity=i=>({git_blob:bodies[i][0],bytes:bodies[i][1],mode:bodies[i][3]});
+const location=a=>({commit:commits[a[0]].commit,tree:commits[a[0]].tree,path:a[1],lane:commits[a[0]].lane});
+const uniqueAfter=bodies.map((r,i)=>r[6]?{identity:identity(i),locations:aliases.filter(a=>a[2]===i&&a[3].includes("CHANGED_AFTER")).map(location)}:null).filter(Boolean);
+const beforeOnly=bodies.map((r,i)=>{const ls=aliases.filter(a=>a[2]===i&&a[3].includes("OVERWRITTEN_BASELINE_BEFORE"));return ls.length?{identity:identity(i),locations:ls.map(location)}:null;}).filter(Boolean);
+const contexts=origin.complete_package_contexts.map(x=>({commit:commits[x.commit_index].commit,tree:commits[x.commit_index].tree,lane:commits[x.commit_index].lane,prefix:x.root,sha:x.root_git_tree,complete:true,rows:x.members.map(([p,i])=>({path:x.root+"/"+p,mode:bodies[i][3],git_blob:bodies[i][0],bytes:bodies[i][1]}))}));
+const canonicalLeaves=origin.existing_canonical_aliases.flatMap(([i,paths])=>paths.map(path=>({path,git_blob:bodies[i][0],bytes:bodies[i][1],mode:bodies[i][3]})));
+const expectations=Object.fromEntries(bodies.map(r=>[r[0],{git_blob:r[0],bytes:r[1],sha256:r[2],evidence:[origin.identity_expectations[r[7]]]}]));
+const projected=build({config,inventory:{commits:commits.slice(0,23)},uniqueAfter,beforeOnly,contexts,canonicalLeaves,expectations,priorRecords:[]});
+const checks=[],check=(id,pass)=>checks.push({id,pass:!!pass});
+check("domains",projected.records.length===bodies.length&&projected.originalAliases.length===aliases.length);
+for(let i=0;i<bodies.length;i++){const a=projected.records[i],b=bodies[i];check("body-destination:"+i,a.identity.git_blob===b[0]&&a.identity.bytes===b[1]&&a.identity.sha256===b[2]&&a.mode===b[3]&&a.destination.path===b[4]&&a.destination.kind===b[5]&&a.selected_after===b[6]);}
+for(let i=0;i<aliases.length;i++){const a=projected.originalAliases[i],b=aliases[i];check("original-logical-route:"+i,a.commit===commits[b[0]].commit&&a.tree===commits[b[0]].tree&&a.path===b[1]&&a.body_index===b[2]&&JSON.stringify(a.roles)===JSON.stringify(b[3])&&a.logical_subject_path===b[4]);}
+return {schema:"p196.fixed442451-7385.post-reset-route-cross-check.v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",checks:checks.length,failures:checks.filter(x=>!x.pass),results:checks,counts:projected.counts,qualification:"Reconstructed every selected destination and logical original path from the frozen mathematical routing program. The existing canonical alias domain here is the exact selected reuse subset; full 32172-path absence and base preservation are supplied separately by the durable 99638-check evidence. This is a new bounded post-reset check, not a claim about the interrupted optional draft."};
+};
