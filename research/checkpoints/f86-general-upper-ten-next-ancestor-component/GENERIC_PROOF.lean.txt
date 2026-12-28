@@ -1,0 +1,92 @@
+theorem same_eight_matched_nine_next_ancestor
+    (A P U : Nat → Nat) (V W L i : Nat)
+    (hA : Admissible V A) (hP : Admissible W P)
+    (hWV : W = V + 1) (hLW : L = W + 1)
+    (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hHead : A 0 ≤ 9) (hi : i < V) (hPi : P i = 8)
+    (hPl : carry P (i + 1) = 0) (hMatch : Matched A V i 9) :
+    8 ≤ P (i + 1) ∧ P (i + 1) ≤ 18 ∧ 9 ≤ U (i + 1) ∧ U (i + 1) ≤ 18 ∧
+    EightMatchedPorts A P U V W L i := by
+  have room : i + 1 < V := matched_terminal_room A V i 9 hi hHead hGrowA hMatch
+  have phase := (same_matched_ancestor_phase_step A P V i 9 hA room hGrowA hAP
+    (by decide : 9 ≤ 9) hMatch).2
+  have pBound : P (i + 1) ≤ 18 := hP.2.2.1 (i + 1) (by omega)
+  have pLower : 8 ≤ P (i + 1) := by
+    rcases phase with ⟨base,_bound,_match,sum⟩ | ⟨_lower,sum⟩ | ⟨_upper,sum⟩ <;> omega
+  have kBit := row_bit P W (W - (i + 1)) hP (Nat.sub_le _ _)
+  have eBit := row_bit P W (W - (i + 2)) hP (Nat.sub_le _ _)
+  have back : carry P (W - (i + 1)) =
+      (P (i + 1) + carry P (W - (i + 2))) / 10 := row_high P W (i + 1) hP (by omega)
+  have emit : U (i + 1) = P (i + 1) % 10 + (8 + carry P (W - (i + 1))) % 10 := by
+    have he := row_grow P W i hP (by omega) hGrowP
+    rw [hPU (i + 1) (by omega),hPi,hPl,Nat.add_zero] at he
+    exact he
+  have emission := eight_emission_scalar (P (i + 1)) (carry P (W - (i + 1)))
+    (carry P (W - (i + 2))) (U (i + 1)) pLower pBound kBit eBit back emit
+  have low : carry P (i + 2) = P (i + 1) / 10 := by
+    have he := row_low P (i + 1)
+    simpa only [hPl,Nat.add_zero] using he
+  refine ⟨pLower,pBound,emission.1,emission.2.1,?_⟩
+  rcases phase with ⟨base,_bound,matched,sum⟩ | ⟨lower,sum⟩ | ⟨_upper,sum⟩
+  · have nextRoom : i + 2 < V := by
+      simpa only [Nat.add_assoc,Nat.reduceAdd] using
+        matched_terminal_room A V (i + 1) base room hHead hGrowA matched
+    have nextL : i + 4 < L := by omega
+    by_cases p9 : P (i + 1) = 9
+    · have base0 : base = 0 := by omega
+      have match0 : Matched A V (i + 1) 0 := by simpa only [base0] using matched
+      have low0 : carry P (i + 2) = 0 := by simpa only [p9,Nat.reduceDiv] using low
+      exact Or.inr (Or.inl ⟨p9,emission.2.2.2.1 p9,match0,low0,nextRoom,nextL⟩)
+    · have p10 : 10 ≤ P (i + 1) := by omega
+      obtain ⟨relation,back1⟩ := emission.2.2.2.2 p10
+      have baseEq : base = U (i + 1) - 8 := by omega
+      have matchedNext : Matched A V (i + 1) (U (i + 1) - 8) := by
+        simpa only [baseEq] using matched
+      have div : P (i + 1) / 10 = 1 := by omega
+      have low1 : carry P (i + 2) = 1 := low.trans div
+      exact Or.inr (Or.inr ⟨p10,relation,matchedNext,back1,low1,nextRoom,nextL⟩)
+  · have p8 : P (i + 1) = 8 := by omega
+    obtain ⟨u16,back0⟩ := emission.2.2.1 p8
+    have low0 : carry P (i + 2) = 0 := by simpa only [p8,Nat.reduceDiv] using low
+    exact Or.inl ⟨p8,u16,lower,back0,low0⟩
+  · omega
+
+private theorem same_high_profile_next_support
+    (U : Nat → Nat) (L i : Nat)
+    (hU : Admissible L U) (hT : Admissible L (T U L)) (hR : Admissible L (R U L))
+    (hi : i + 1 < L) (hcU : carry U L = 0) (hcT : carry (T U L) L = 0)
+    (hUi : U i = 9) (hTi : T U L i = 9) (hRi : R U L i ≤ 9)
+    (hUl : carry U i = 0) (hTl : carry (T U L) i = 1) (hRl : carry (R U L) i = 0)
+    (hUh : carry U (L - (i + 1)) = 1) (hNext : 9 ≤ U (i + 1)) :
+    carry U (i + 1) = 0 ∧ carry (T U L) (i + 1) = 1 ∧ carry (R U L) (i + 1) = 0 ∧
+    NextUpperSupport (U (i + 1)) (carry (T U L) (L - (i + 1)))
+      (carry (R U L) (L - (i + 1))) := by
+  have ul : carry U (i + 1) = 0 := by rw [row_low U i,hUi,hUl]
+  have tl : carry (T U L) (i + 1) = 1 := by rw [row_low (T U L) i,hTi,hTl]
+  have rl : carry (R U L) (i + 1) = 0 := by
+    rw [row_low (R U L) i,hRl,Nat.add_zero]
+    exact Nat.div_eq_of_lt (Nat.lt_succ_of_le hRi)
+  have backU : 1 = (U (i + 1) + carry U (L - (i + 2))) / 10 := by
+    simpa only [hUh] using row_high U L (i + 1) hU hi
+  have backT : carry (T U L) (L - (i + 1)) =
+      (T U L (i + 1) + carry (T U L) (L - (i + 2))) / 10 := row_high (T U L) L (i + 1) hT hi
+  have backR : carry (R U L) (L - (i + 1)) =
+      (R U L (i + 1) + carry (R U L) (L - (i + 2))) / 10 := row_high (R U L) L (i + 1) hR hi
+  have emitT : T U L (i + 1) = U (i + 1) % 10 +
+      (U (i + 1) + carry U (L - (i + 2))) % 10 := by
+    simpa only [T,ul,Nat.add_zero] using row_ng U L (i + 1) hU hi hcU
+  have emitR : R U L (i + 1) = (T U L (i + 1) + 1) % 10 +
+      (T U L (i + 1) + carry (T U L) (L - (i + 2))) % 10 := by
+    simpa only [R,tl] using row_ng (T U L) L (i + 1) hT hi hcT
+  exact ⟨ul,tl,rl,next_upper_support_scalar (U (i + 1)) (T U L (i + 1)) (R U L (i + 1))
+    (carry U (L - (i + 2))) (carry (T U L) (L - (i + 2))) (carry (R U L) (L - (i + 2)))
+    (carry (T U L) (L - (i + 1))) (carry (R U L) (L - (i + 1)))
+    hNext (hU.2.2.1 (i + 1) hi) (row_bit U L (L - (i + 2)) hU (Nat.sub_le _ _))
+    (row_bit (T U L) L (L - (i + 2)) hT (Nat.sub_le _ _))
+    (row_bit (R U L) L (L - (i + 2)) hR (Nat.sub_le _ _)) backU backT backR emitT emitR⟩
+
+private theorem high_profile_current_bounds (q t r z a b c : Nat)
+    (profiles : UpperFiveHighProfiles q t r z a b c) : t = 9 ∧ r ≤ 9 := by
+  rcases profiles with h | h | h <;> omega
