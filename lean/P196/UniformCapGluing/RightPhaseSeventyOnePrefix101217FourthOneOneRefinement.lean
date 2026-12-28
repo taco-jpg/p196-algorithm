@@ -51,7 +51,7 @@ theorem right228_phase71_prefix101217_fourth_one_one71_late_carries
   have hw3 (p : Fin 228) : 3≤(R p).length :=
     Nat.le_trans (by decide : 3≤4) (hw p)
   have eb (t : Fin 228) : E t≤1 := by
-    have hb : bounded ((R t).drop 4).reverse := by
+    have hb : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.bounded ((R t).drop 4).reverse := by
       intro x hx
       have hm : x∈R t := List.mem_of_mem_drop (List.mem_reverse.mp hx)
       exact (h t t.isLt).1 x (by simp [hm])

@@ -54,7 +54,7 @@ theorem aligned_one_zero_shifted_nine_zero_impossible
       rw [a_mod] at b_value
       have a_zero : a=0 := by omega
       have a_one : (a+1)%10=1 := by
-        simpa only [a_zero] using (show (0+1)%10=1 from rfl)
+        rw [a_zero]
       rw [a_one] at b_value
       omega
 

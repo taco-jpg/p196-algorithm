@@ -266,10 +266,10 @@ theorem right228_phase72_prefix261549_zero_chain_impossible
   have f72value : F 72=9 := f72
   have e72zero : E 72=0 := by
     simpa only [f72value,zeroG72,Nat.reduceAdd,Nat.reduceDiv]
-      using relE (72 : Fin 228)
+      using (show E 72=(F 72+G 72)/10 from relE (72 : Fin 228))
   have k72zero : K 72=0 := by
     simpa only [d72value,e72zero,Nat.reduceAdd,Nat.reduceDiv]
-      using relK (72 : Fin 228)
+      using (show K 72=(D 72+E 72)/10 from relK (72 : Fin 228))
 
   have row72three := split_three (R 72) (hw3 (72 : Fin 228))
   rw [a72,b72,c72] at row72three
@@ -345,10 +345,10 @@ theorem right228_phase72_prefix261549_zero_chain_impossible
 
   have e73one : E 73=1 := by
     simpa only [f73,zeroG73,Nat.reduceAdd,Nat.reduceDiv]
-      using relE (73 : Fin 228)
+      using (show E 73=(F 73+G 73)/10 from relE (73 : Fin 228))
   have k73one : K 73=1 := by
     simpa only [d73,e73one,Nat.reduceAdd,Nat.reduceDiv]
-      using relK (73 : Fin 228)
+      using (show K 73=(D 73+E 73)/10 from relK (73 : Fin 228))
   have row73three := split_three (R 73) (hw3 (73 : Fin 228))
   rw [a73,b73,c73] at row73three
   have edge73three := h 73 (by decide)
@@ -426,11 +426,11 @@ theorem right228_phase72_prefix261549_zero_chain_impossible
 
   have g74b : G 74≤1 := boundG (74 : Fin 228)
   have e74eq : E 74=(7+G 74)/10 := by
-    simpa only [f74] using relE (74 : Fin 228)
+    simpa only [f74] using (show E 74=(F 74+G 74)/10 from relE (74 : Fin 228))
   have e74zero : E 74=0 := by omega
   have k74zero : K 74=0 := by
     simpa only [d74,e74zero,Nat.reduceAdd,Nat.reduceDiv]
-      using relK (74 : Fin 228)
+      using (show K 74=(D 74+E 74)/10 from relK (74 : Fin 228))
   have row74three := split_three (R 74) (hw3 (74 : Fin 228))
   rw [a74,b74,c74] at row74three
   have edge74three := h 74 (by decide)
@@ -499,7 +499,7 @@ theorem right228_phase72_prefix261549_zero_chain_impossible
     (padded_six_bound 16 (R 75) (hw6 (75 : Fin 228))) edge74six
   change 9+(7+(9+I 74)/10)%10=X 75 at sixth75
   have g74eq : G 74=(9+I 74)/10 := by
-    simpa only [x74nine] using relG (74 : Fin 228)
+    simpa only [x74nine] using (show G 74=(X 74+I 74)/10 from relG (74 : Fin 228))
   rw [←g74eq] at sixth75
   have rem74 : (7+G 74)%10=7+G 74 := Nat.mod_eq_of_lt (by omega)
   rw [rem74] at sixth75
@@ -508,11 +508,11 @@ theorem right228_phase72_prefix261549_zero_chain_impossible
 
   have g75b : G 75≤1 := boundG (75 : Fin 228)
   have e75eq : E 75=(9+G 75)/10 := by
-    simpa only [f75] using relE (75 : Fin 228)
+    simpa only [f75] using (show E 75=(F 75+G 75)/10 from relE (75 : Fin 228))
   have g75one : G 75=1 := by omega
   have k75zero : K 75=0 := by
     simpa only [d75,oneE75,Nat.reduceAdd,Nat.reduceDiv]
-      using relK (75 : Fin 228)
+      using (show K 75=(D 75+E 75)/10 from relK (75 : Fin 228))
   have bound76 : 7<([14,14]++R (76 : Nat)).length :=
     padded_six_bound 14 (R 76) (hw6 (76 : Fin 228))
   have row75three := split_three (R 75) (hw3 (75 : Fin 228))
@@ -584,7 +584,7 @@ theorem right228_phase72_prefix261549_zero_chain_impossible
   have e76one : E 76=1 := by omega
   have k76one : K 76=1 := by
     simpa only [d76,e76one,Nat.reduceAdd,Nat.reduceDiv]
-      using relK (76 : Fin 228)
+      using (show K 76=(D 76+E 76)/10 from relK (76 : Fin 228))
   have row76three := split_three (R 76) (hw3 (76 : Fin 228))
   rw [a76,b76,c76] at row76three
   have edge76three := h 76 (by decide)
@@ -644,7 +644,7 @@ theorem right228_phase72_prefix261549_zero_chain_impossible
   have e77zero : E 77=0 := by omega
   have k77zero : K 77=0 := by
     simpa only [d77,e77zero,Nat.reduceAdd,Nat.reduceDiv]
-      using relK (77 : Fin 228)
+      using (show K 77=(D 77+E 77)/10 from relK (77 : Fin 228))
 
   have row77three := split_three (R 77) (hw3 (77 : Fin 228))
   rw [a77,b77,c77] at row77three
@@ -687,7 +687,7 @@ theorem right228_phase72_prefix261549_zero_chain_impossible
   clear row77four edge77four fourth78
   have e78b : E 78≤1 := boundE (78 : Fin 228)
   have k78eq : K 78=(15+E 78)/10 := by
-    simpa only [d78] using relK (78 : Fin 228)
+    simpa only [d78] using (show K 78=(D 78+E 78)/10 from relK (78 : Fin 228))
   have k78one : K 78=1 := by omega
 
   have row78three := split_three (R 78) (hw3 (78 : Fin 228))
@@ -730,7 +730,7 @@ theorem right228_phase72_prefix261549_zero_chain_impossible
   clear row78four edge78four fourth79
   have e79b : E 79≤1 := boundE (79 : Fin 228)
   have k79eq : K 79=(5+E 79)/10 := by
-    simpa only [d79] using relK (79 : Fin 228)
+    simpa only [d79] using (show K 79=(D 79+E 79)/10 from relK (79 : Fin 228))
   have k79zero : K 79=0 := by omega
 
   have row79three := split_three (R 79) (hw3 (79 : Fin 228))

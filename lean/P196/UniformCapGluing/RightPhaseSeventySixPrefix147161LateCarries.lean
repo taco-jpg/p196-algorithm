@@ -232,7 +232,8 @@ theorem right228_phase76_prefix147161_late_carries
 
   have e77b : E 77≤1 := boundE (77 : Fin 228)
   have k77eq : K 77=(8+E 77)/10 := by
-    simpa only [d77] using relK (77 : Fin 228)
+    have he : K 77=(D 77+E 77)/10 := relK (77 : Fin 228)
+    simpa only [d77] using he
   have k77zero : K 77=0 := by omega
 
   have row77three := split_three (R 77) (hw3 (77 : Fin 228))
