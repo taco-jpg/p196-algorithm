@@ -1,0 +1,1 @@
+function ReproduceSeventhCollector(B,H,G){const inputs=JSON.parse(B["16f6236b3e7b6419be20387b29564b4e141ea072"]).inputs;const I=Object.fromEntries(Object.entries(inputs).map(([k,p])=>[k,{pin:p,text:B[p.git_blob]}]));return eval("("+B["4ae5a1446831b4670dcc140ce140c47c51c75345"]+")")(I,H,G);}
