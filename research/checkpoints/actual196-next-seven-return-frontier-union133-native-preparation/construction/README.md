@@ -1,0 +1,5 @@
+# Seven-target successor construction checkpoint
+
+The current source/API intake is fixed at seven modules, sixteen endpoints and twenty-one future stages. The accepted ZeroArmIncomingObstructions provider is excluded from compilation. These pure construction recipes preserve exact baseline forward/inverse frames; they are not a runnable native packet. Actual133 custody and the final data pins remain pending Root receiving. No parser, native executable, transcript, archive or opaque member was evaluated or acquired.
+
+The controller draft has fifty reversible frames while its readiness flag is false; that temporary readiness frame disappears when actual data binding is complete. The new one-provider restorer has thirty-eight exact frames and keeps the generic `3 + 7 * len(modules)` member formula and `3 * len(modules)` receipt formula literal. Two inverse selectors were narrowed before publication to distinguish the base-union line and label/schema occurrences; no runtime candidate was published from the earlier drafts.
