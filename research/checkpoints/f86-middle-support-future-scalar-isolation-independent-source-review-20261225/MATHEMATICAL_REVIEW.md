@@ -1,0 +1,5 @@
+# Independent review of the Middle proof isolation
+
+The replacement preserves the complete private theorem header and changes exactly one proof body. Its nine excluded successor values are handled under the original implications: each branch fixes q19 and the claimed q20, then splits all four bounded carry bits. The quotient and remainder definitions become closed arithmetic expressions. The saved Lean compile, official checker replay and expanded literal audit bind exactly this replacement body, with the same object and only propext and Quot.sound. No case, antecedent or original conclusion is removed.
+
+The complete source differs by one reversible replacement; every other declaration, the public proof and all full endpoint/literal-audit types remain byte-for-byte identical to the original admitted source authority. This is an independently reviewed source repair with a checked isolated proof. The full module still needs its own compile, replay and audit. The prior OOM log contains no declaration locator, so neither the original hotspot nor a full-module memory improvement has been established.
