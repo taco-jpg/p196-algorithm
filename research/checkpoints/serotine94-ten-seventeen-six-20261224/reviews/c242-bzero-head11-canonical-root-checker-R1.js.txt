@@ -1,0 +1,58 @@
+return function(I,u,parse){
+ const eq=u.eq,checks=[],ck=(name,pass,detail)=>checks.push({name,pass:!!pass,detail});
+ const exact=(s,p)=>typeof s==="string"&&u.git(s)===(p.blob||p.git_blob)&&u.bytes(s)===p.bytes&&u.sha256(s)===p.sha256;
+ for(const[k,b]of Object.entries(I))ck("input_"+k,exact(b.raw,b.pin),"Complete frozen subject or existing authority");
+ const P=I.bzero.value,H=I.head.value,K=I.canonical.value,A=I.parent.value;
+ const subjects=[P,H,K],contexts=[P.complete_source_context,H.author_checker_inputs.context,K.author_checker_inputs.context],expected=[[13,15],[11,23],[4]],publics=[];
+ for(let j=0;j<subjects.length;j++){
+  const C=subjects[j],source=C.complete_source,audit=C.complete_audit,pub=parse(C.module,source,audit);publics.push(pub);
+  ck("source_audit_"+j,exact(source,C.source)&&exact(audit,C.audit),"Whole source and audit hashes");
+  ck("all_inputs_"+j,eq(pub.map(p=>p.explicit_inputs),expected[j]),"Complete imported caller types and applications");
+  const norm=s=>s.replace(/\s+/g," ").trim();
+  ck("public_records_"+j,pub.length===C.public_interfaces.length&&pub.every((p,i)=>{const r=C.public_interfaces[i];return ["name","short_name","explicit_inputs","ordered_inputs","qualified_axiom_query"].every(k=>eq(p[k],r[k]))&&norm(p.complete_source_header)===norm(r.complete_header||r.complete_source_header);}),"Literal complete public types, not short headings");
+  ck("new_proof_language_"+j,!/(^|\n)\s*(?:axiom|unsafe|opaque)\b|\b(?:sorry|admit|native_decide)\b/.test(source),"No proof bypass");
+  ck("strict_options_"+j,source.includes("set_option autoImplicit false")&&source.includes("set_option Elab.async false"),"Strict source options");
+ }
+ const imports=s=>[...s.matchAll(/^import ([A-Za-z0-9_.]+)\s*$/gm)].map(m=>m[1]),graphs=[];
+ for(let j=0;j<contexts.length;j++){
+  const rows=contexts[j],map=new Map(rows.map(r=>[r.module,r]));
+  ck("context_hashes_"+j,map.size===rows.length&&rows.every(r=>exact(r.complete_text,r.pin)),"Every complete source record");
+  ck("context_literal_imports_"+j,rows.every(r=>eq(imports(r.complete_text),r.direct_imports)),"No hidden import");
+  const edges=[],external=[];for(const r of rows)for(const d of r.direct_imports)(d.startsWith("P196.")?edges:external).push({from:r.module,to:d});
+  ck("closed_graph_"+j,edges.every(e=>map.has(e.to)),"Every project dependency present");
+  const visiting=new Set(),done=new Set();let acyclic=true;function visit(m){if(visiting.has(m)){acyclic=false;return;}if(done.has(m))return;visiting.add(m);for(const d of map.get(m).direct_imports)if(map.has(d))visit(d);visiting.delete(m);done.add(m);}for(const m of map.keys())visit(m);
+  ck("acyclic_"+j,acyclic,"No dependency cycle");
+  const g={nodes:rows.map(r=>r.module),edges,external_edges:external};graphs.push(g);
+  const declared=subjects[j].literal_import_graph;
+  ck("declared_graph_"+j,Array.isArray(declared)?eq(g.edges,declared)&&eq(g.external_edges,subjects[j].external_import_edges):eq(g.nodes,declared.nodes)&&eq(g.edges,declared.edges),"Whole declared graph");
+ }
+ ck("graph_counts",eq(graphs.map(g=>[g.nodes.length,g.edges.length]),[[5,5],[13,20],[24,45]]),"Exact three source closures");
+ const hp=H.conservation.complete;
+ ck("head_unchanged_basis12",hp.all_twelve_basis_records.length===12&&hp.all_twelve_basis_records.every(x=>{const r=contexts[1].find(r=>r.module===x.module);return r&&u.sha256(u.canonical(r))===x.complete_record_sha256&&eq(r.pin,x.pin);}),"Every whole historical record hash");
+ ck("bzero_directly_reused",contexts[1].some(r=>r.module===P.module&&r.complete_text===P.complete_source&&r.pin.blob===P.source.blob),"Root reviews new B0 once; head consumes it");
+ const merged=new Map(A.author_checker_inputs.context.map(r=>[r.module,r]));let overlaps=0,literal=true;for(const r of contexts[1]){const old=merged.get(r.module);if(old){overlaps++;if(!eq(old,r))literal=false;}merged.set(r.module,r);}
+ ck("canonical_context_union",overlaps===8&&literal&&merged.size===23&&contexts[2].filter(r=>r.module!==K.module).every(r=>eq(merged.get(r.module),r)),"All23 inherited records and8 whole overlaps literal");
+ const S=P.complete_source,T=H.complete_source,V=K.complete_source;
+ ck("large_even_chain",S.includes("physical_two_step_two_large_even_third_lower")&&S.includes("output_outer_one_next_bound")&&S.includes("2 * m ≤ T + 4"),"Two supplied edges and accepted head1 bound");
+ ck("B0_nongrowth_exclusion",S.includes("s r q LS LR LQ (8 + A) (5 + 5 * A) haS sr rq prefixQ"),"Same older chain; each A bit violates lower bound");
+ ck("B0_full_profile",S.includes("have zeroA : A = 0")&&S.includes("q 1 = 7 + 9 * carry q (LQ - 1)")&&S.includes("q 2 = 4 + 9 * carry q (LQ - 2)"),"Exact surviving growth and both carry bits");
+ ck("head11_four_rows",T.includes("X = 11 + 4 * B - 10 * A")&&T.includes("H = B")&&T.includes("(X + 1) / 10 = 1 - A"),"Both correlated input bits retained");
+ ck("six_same_edges",T.includes("s r q p LS LR LQ LP (carry u (LU - 1)) haS sr rq qp")&&T.includes("p u v w LP LU LV LW haP pu uv vw prefixW reflectedZero"),"Identical supplied words across public suppliers");
+ ck("both_B_cases",T.includes("have zeroData : carry u (LU - 2) = 0")&&T.includes("have oneData : carry u (LU - 2) = 1"),"Neither B branch silently discarded");
+ ck("complete_head_packet",T.includes("zeroA, currentPrefix, qGrowth, widthQP, zeroData, oneData, fourthRefinement"),"All15 final physical fields retained");
+ ck("B0_fourth_target",T.includes("p 3 = 4 ∧ carry p (LP - 4) = 1")&&T.includes("u 3 = 10 ∧ carry u (LU - 3) = 1")&&T.includes("v 3 = 4 ∧ w 3 = 8 + carry v (LV - 4)"),"Exact aligned fourth coefficients");
+ ck("B0_next_ports",T.includes("q 3 = 9 * carry q (LQ - 3)")&&T.includes("carry q 4 = carry q (LQ - 3)")&&T.includes("carry q (LQ - 2) = 1 ∧ carry q (LQ - 4) = 1"),"Whole q fourth equality and correlated reflected exits");
+ ck("no_physical_choice",![S,T].some(s=>/\b(?:canonical_exists|physical_step_of_orbit|Classical.choose)\b/.test(s)),"Physical theorems consume supplied edges only");
+ const tuple=K.conservation.complete.tuple;
+ const at=V.lastIndexOf("  exact ⟨keepData,");if(at<0)throw Error("Missing final constructor");
+ const end=V.indexOf("⟩",at),actualTuple=V.slice(at+"  exact ⟨".length,end).split(",").map(s=>s.trim());
+ ck("whole45_to64",tuple.old_count===45&&tuple.new_count===64&&tuple.new_fields.length===19&&eq(actualTuple,tuple.constructor)&&eq(actualTuple,[...tuple.old_fields,...tuple.new_fields]),"Whole parent first and every old tail field retained");
+ ck("original4_caller",eq(publics[2][0].ordered_inputs,["t","h","LH","data"]),"No new public clock or prefix premise");
+ ck("three_canonical_choices",(V.match(/:= canonical_exists/g)||[]).length===3,"Only q/r/s at14/15/16");
+ ck("three_physical_maps",(V.match(/:= physical_step_of_orbit/g)||[]).length===3,"Only qn/rq/sr");
+ ck("clock19",(V.includes("oldClock : 19 ≤ t")&&V.includes("(t - 14) + 1 = t - 13")&&V.includes("(t - 15) + 1 = t - 14")&&V.includes("(t - 16) + 1 = t - 15")),"Correct Nat subtraction shifts");
+ ck("same_full23",V.includes("LS LR LQ LN LM LEll LK haS sr rq qn nm mell ellk")&&V.includes("rowFourteen.1 reflectedThird"),"Exact supplied seven words and six edges");
+ ck("no_new_classifier",!/^private theorem (?!sixteen_return_clocks)/m.test(V),"Canonical wrapper has only a clock helper");
+ ck("historical_status_explicit",K.source_status_boundaries?.historical_parent_statuses_preserved===true&&K.source_status_boundaries?.extended911?.extended_supplier_native_custody==="UNRESOLVED_NOT_ESTABLISHED_BY_INSPECTED_C70_SEVEN_TARGET_ROWS","No source-level native acceptance invented");
+ return {checks,check_count:checks.length,all_checks_pass:checks.every(c=>c.pass),failures:checks.filter(c=>!c.pass),public_interfaces:publics,graphs,whole_canonical_constructor:actualTuple};
+};

@@ -1,0 +1,54 @@
+return function(I,u) {
+ const checks=[],ck=(name,pass,detail)=>checks.push({name,pass:!!pass,detail});
+ const eq=u.eq,exact=(raw,p)=>typeof raw==="string"&&u.bytes(raw)===p.bytes&&u.sha256(raw)===p.sha256&&u.git(raw)===(p.blob||p.blob_sha);
+ for(const[k,b]of Object.entries(I.boxes))ck("whole_input_"+k,exact(b.raw,b.pin),"Complete immutable bytes");
+ const B=Object.fromEntries(Object.entries(I.boxes).map(([k,b])=>[k,k==="original"?b.raw:JSON.parse(b.raw)]));
+ const E=Object.fromEntries(Object.entries(I.ordinary).map(([k,b])=>[k,k.endsWith(".json")?JSON.parse(b.raw):b.raw]));
+ ck("ordinary58_full_hashes",Object.keys(I.ordinary).length===58&&Object.values(I.ordinary).every(b=>exact(b.raw,b.pin)),"Every readable ordinary body, including zero-byte logs");
+ ck("terminal_same_scope",B.terminal.run===52237686950&&B.terminal.job===161539707067&&B.terminal.attempt===1&&B.terminal.run_status==="completed"&&B.terminal.job_status==="completed"&&B.terminal.candidate==="633aaca7881cfed672860e16c7b05ebefa4eea14","Actual run/job terminal binding");
+ ck("one_closed_original",B.closure.endpoint_acquisitions===1&&B.closure.state==="PERMANENTLY_CLOSED_1_FULL_READBACK_EXACT"&&B.closure.original.blob===I.boxes.original.pin.blob,"No second endpoint request");
+ const records=[];for(const line of B.original.split("\n")){const j=line.indexOf("Z {");if(j>=0){try{records.push(JSON.parse(line.slice(j+2)));}catch{}}}
+ const pub=records.findLast(r=>r.status==="PUBLISHED_ON_SAME_FINITE_BRANCH"),readable=records.findLast(r=>r.status==="READABLE_BLOBS_PRESERVED");
+ ck("original_publication",pub&&pub.evidence_commit===I.evidence_commit.sha&&pub.source_commit===B.terminal.candidate&&eq(readable.files,B.readable.files),"Saved original binds actual source/evidence commit and ordinary files");
+ ck("actual_evidence_parent",I.evidence_commit.parents.length===1&&I.evidence_commit.parents[0].sha===B.terminal.candidate,"Exact single-parent publication");
+ const M=B.manifest,S=E["SHA256SUMS.json"],T=M.targets;
+ ck("reviewed8_scope",T.length===8&&M.execution.theorem_endpoints===10&&M.execution.full_explicit_audit_arguments===172&&M.execution.accepted_dependency_modules===230,"Exact reviewed cohort");
+ ck("full_manifest_executed",I.ordinary["controls/gate_manifest.json"].raw===I.boxes.manifest.raw,"Whole actual manifest matches selected bytes");
+ const pre=E["preflight.json"],intake=E["selected-dependency-intake.json"],post=E["import-postcheck.json"];
+ ck("preflight",pre.status==="passed"&&pre.source_commit===B.terminal.candidate&&pre.canonical_active_tree_changed===false&&eq(pre.targets,T.map(t=>t.module)),"Whole selected target order");
+ ck("original230_restored",intake.status==="EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE"&&intake.selected_modules.length===230&&Object.keys(intake.module_bindings).length===230&&intake.accepted_dependency_rebuilds===0&&intake.accepted_dependency_replays===0,"No accepted recompilation or replay");
+ ck("imports_postchecked",post.status==="passed"&&post.canonical_active_tree_changed===false&&eq(post.selected_modules,intake.selected_modules),"Same original sources/objects remain unchanged");
+ ck("historical_scope_explicit",E["remaining8-historical229-validation-scope.json"].historical_current_state===false&&E["remaining8-original-success-restoration-binding.json"].restored_originals===230,"Historical229 is not current230");
+ ck("runtime",E["runtime-identity.json"].version.includes("version 4.19.0")&&E["runtime-identity.json"].files["bin/lean"]==="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023","Pinned original official compiler");
+ const checker=E["official-checker-identity.json"];
+ ck("official_checker",checker.source_commit==="e11f65c651edd58d68ba260015d2bfde5102cd7f"&&checker.executable_sha256==="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9","Pinned same-object official checker");
+ const accepted=[],allowed=new Set(["propext","Classical.choice","Quot.sound"]);
+ for(const t of T.slice(0,2)){
+  const a=E["acceptance-"+t.name+".json"],full=t.module.replace(/\./g,"/"),obj="target-work/objects/"+full+".olean",src="target-work/sources/"+full+".lean",aud="target-work/audits/Audit_"+t.name+".lean";
+  ck(t.name+"_identity",a.status==="passed"&&a.source_commit===B.terminal.candidate&&a.run_id==="52237686950"&&a.attempt==="1"&&a.module===t.module&&a.verification_scope==="TARGET_ONLY","Actual module admission");
+  ck(t.name+"_full_inputs",eq(a.source,t.source)&&eq(a.imported_audit_source,t.audit)&&eq(a.endpoints,t.endpoints),"Exact full source and imported audit, no projected replacement");
+  ck(t.name+"_object_binding",eq(S[obj],a.object)&&eq(S[src],{bytes:t.source.bytes,sha256:t.source.sha256})&&eq(S[aud],{bytes:t.audit.bytes,sha256:t.audit.sha256})&&eq(S[aud.replace(/\.lean$/,".olean")],a.audit_object),"Same archived source/object/audit identities");
+  ck(t.name+"_same_object",a.same_object_preserved===true&&a.accepted_dependency_rebuilds===0&&a.accepted_dependency_replays===0&&a.original_dependency_intake_sha256===I.ordinary["selected-dependency-intake.json"].pin.sha256&&eq(a.official_checker,checker),"Native original object is reusable without replay");
+  const stageSummary=[];
+  for(const kind of ["compile","official-replay","imported-type-audit"]){
+    const stem=kind+"-"+t.name,rec=E[stem+".json"],log=E[stem+".log"];
+    ck(stem+"_passed",rec.status==="passed"&&rec.returncode===0&&rec.wall_seconds_limit===1200&&rec.address_space_bytes===8589934592&&rec.stack_bytes===67108864&&rec.cpu_affinity.length===1,"Actual process return code and unchanged resource limits");
+    ck(stem+"_full_output",u.bytes(log)===rec.log_bytes&&u.sha256(log)===rec.log_sha256&&eq(a.actual_stage_receipts[stem+".json"],{bytes:I.ordinary[stem+".json"].pin.bytes,sha256:I.ordinary[stem+".json"].pin.sha256})&&eq(a.actual_stage_receipts[stem+".log"],{bytes:I.ordinary[stem+".log"].pin.bytes,sha256:I.ordinary[stem+".log"].pin.sha256}),"Whole original stdout/log and stage receipts");
+    if(kind!=="official-replay")ck(stem+"_strict_flags",["-j1","-s65536","-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"].every(x=>rec.command.includes(x)),"Strict compiler/audit options");
+    else ck(stem+"_module",rec.command[1]===t.module&&rec.lean_path.split(":")[0].endsWith("/target-work/objects"),"Checker uses the exact isolated object import path");
+    stageSummary.push({kind,receipt:I.ordinary[stem+".json"].pin,log:I.ordinary[stem+".log"].pin,seconds:rec.elapsed_seconds});
+  }
+  const parsed={};for(const m of E["imported-type-audit-"+t.name+".log"].matchAll(/'([^']+)' depends on axioms: \[([\s\S]*?)\]/g))parsed[m[1]]=m[2].split(",").map(s=>s.trim()).filter(Boolean);
+  ck(t.name+"_complete_axioms",eq(parsed,a.observed_axioms)&&eq(Object.keys(parsed).sort(),t.endpoints.slice().sort())&&Object.values(parsed).flat().every(x=>allowed.has(x)),"All declared endpoints, only permitted foundations");
+  accepted.push({module:t.module,name:t.name,source:t.source,audit:t.audit,endpoints:t.endpoints,acceptance:I.ordinary["acceptance-"+t.name+".json"].pin,object:{member:obj,...a.object},audit_object:{member:aud.replace(/\.lean$/,".olean"),...a.audit_object},stages:stageSummary,observed_axioms:parsed,status:"STRICT_COMPILE_SAME_OBJECT_REPLAY_FULL_INPUT_AUDIT_PASS",future_recompile_or_replay:false});
+ }
+ const failed=T[2],failure=E["compile-"+failed.name+".json"],outcomes=E["job-outcomes.json"];
+ ck("measured_third_failure",failure.status==="failed"&&failure.returncode===1&&E["compile-"+failed.name+".log"].includes(":22:12: error: omega"),"Exact measured failure remains unaccepted");
+ ck("five_later_unattempted",T.slice(3).every(t=>!("compile-"+t.name+".json" in E)),"No invented attempt or acceptance");
+ ck("whole_gate_not_accepted",outcomes.outcomes.GATE_OUTCOME==="failure"&&outcomes.mathematical_acceptance_present===false&&!E["acceptance.json"]&&B.publication.mathematical_status==="incomplete_or_failed","Only two scoped successes");
+ const tree=new Map(I.delta.diffs.map(d=>[d.path,d.after]));
+ const pins=[...Object.values(I.ordinary).map(b=>b.pin),I.boxes.publication.pin,I.boxes.parts.pin,...B.parts.parts.map(p=>({path:p.path,blob:p.blob_sha,bytes:p.bytes,sha256:p.sha256}))];
+ ck("actual72_additions",I.delta.diffs.length===72&&I.delta.diffs.every(d=>d.change==="ADD")&&pins.length===72&&pins.every(p=>tree.get(p.path)?.sha===p.blob&&tree.get(p.path)?.size===p.bytes),"All ordinary and opaque metadata entries bind actual commit delta");
+ ck("archive_metadata",B.parts.bytes===48197400&&B.parts.sha256===pub.archive_sha256&&B.parts.parts.length===12&&B.parts.parts.reduce((s,p)=>s+p.bytes,0)===B.parts.bytes&&B.parts.parts.every((p,i)=>p.index===i&&p.offset===B.parts.parts.slice(0,i).reduce((s,p)=>s+p.bytes,0)),"Whole opaque carrier metadata; no opaque body read");
+ return {checks,check_count:checks.length,all_checks_pass:checks.every(c=>c.pass),failures:checks.filter(c=>!c.pass),accepted,failed:{module:failed.module,source:failed.source,audit:failed.audit,compile:I.ordinary["compile-"+failed.name+".json"].pin,log:I.ordinary["compile-"+failed.name+".log"].pin},remaining:T.slice(2),remaining_scope:{modules:6,endpoints:6,explicit_inputs:113},new_originals:2,future_original_count:232,registry_pool:331,registry_mutations:0,whole_gate_passed:false,ordinary_bodies_read:60,opaque_bodies_read:0,original_acquisitions:1,p196:"UNDECIDED"};
+};

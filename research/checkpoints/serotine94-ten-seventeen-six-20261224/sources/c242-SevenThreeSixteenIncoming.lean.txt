@@ -1,0 +1,168 @@
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+import P196.Prefix10171.Branch1279.PhysicalTransport
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+
+The supplied SAME edge into prefix [7,3,16] is necessarily nongrowing.
+The result retains the caller, the exact width, all six first-three
+carry ports, and the derived width bound. No ancestor is chosen.
+Only the existing public Foundation/Prefix/Physical APIs are used.
+-/
+namespace Direct196Nongrowth.SevenThreeSixteenIncoming
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+open P196.Prefix10171.Branch1279Transport
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem growing_head_seven
+    (X H K : Nat) (_bound : X ≤ 18) (_bitH : H ≤ 1)
+    (_low : K = X / 10) (_high : 1 = (X + H) / 10)
+    (_emitted : 7 + 10 * K = X + 1) :
+    X = 16 ∧ K = 1 := by
+  constructor <;> omega
+
+private theorem growing_second_three_impossible
+    (X H : Nat) (_bitH : H ≤ 1)
+    (_emitted : 3 = (X + 1) % 10 + (16 + H) % 10) : False := by
+  have casesH : H = 0 ∨ H = 1 := by omega
+  rcases casesH with rfl | rfl <;> omega
+
+private theorem nongrowing_first
+    (X H : Nat) (_bitH : H ≤ 1)
+    (_high : 0 = (X + H) / 10)
+    (_emitted : 7 = X % 10 + (X + H) % 10) :
+    X = 3 ∧ H = 1 ∧ X / 10 = 0 := by
+  refine ⟨?_, ?_, ?_⟩ <;> omega
+
+private theorem nongrowing_second
+    (X H : Nat) (_bound : X ≤ 18) (_bitH : H ≤ 1)
+    (_high : 1 = (X + H) / 10)
+    (_emitted : 3 = X % 10 + (X + H) % 10) :
+    X = 11 ∧ H = 1 ∧ X / 10 = 1 := by
+  have casesH : H = 0 ∨ H = 1 := by omega
+  rcases casesH with rfl | rfl <;>
+    refine ⟨?_, ?_, ?_⟩ <;> omega
+
+private theorem nongrowing_third
+    (X H : Nat) (_bound : X ≤ 18) (_bitH : H ≤ 1)
+    (_high : 1 = (X + H) / 10)
+    (_emitted : 16 = (X + 1) % 10 + (X + H) % 10) :
+    X = 17 ∧ H = 1 ∧ (X + 1) / 10 = 1 := by
+  have casesH : H = 0 ∨ H = 1 := by omega
+  rcases casesH with rfl | rfl <;>
+    refine ⟨?_, ?_, ?_⟩ <;> omega
+
+/-- The entire caller and every first-three low/reflected carry port
+are retained on the SAME supplied predecessor. -/
+def SevenThreeSixteenIncomingData
+    (s r : Nat → Nat) (LS LR : Nat) : Prop :=
+  Admissible LS s ∧ PhysicalStep s r LS LR ∧ Prefix r LR 7 3 16 ∧
+  Admissible LR r ∧ LR = LS ∧ carry s LS = 0 ∧
+  Prefix s LS 3 11 17 ∧
+  carry s 1 = 0 ∧ carry s 2 = 1 ∧ carry s 3 = 1 ∧
+  carry s (LS - 1) = 1 ∧ carry s (LS - 2) = 1 ∧
+  carry s (LS - 3) = 1 ∧ 6 ≤ LS ∧ 6 ≤ LR
+
+theorem physical_seven_three_sixteen_incoming
+    (s r : Nat → Nat) (LS LR : Nat)
+    (haS : Admissible LS s) (sr : PhysicalStep s r LS LR)
+    (prefixR : Prefix r LR 7 3 16) :
+    SevenThreeSixteenIncomingData s r LS LR := by
+  have haR := physical_step_admissible s r LS LR haS sr
+  have targetFitFive : 5 ≤ LR :=
+    prefix_width_ge_five r LR 7 3 16 haR prefixR (by decide) (by decide)
+  have sourceFitFour : 4 ≤ LS := by
+    have width := sr.1
+    unfold nextWidth at width
+    split at width <;> omega
+  have firstFacts := local_facts s LS 0 haS (by omega)
+  have zeroCarry : carry s 0 = 0 := rfl
+  have firstLow : carry s 1 = s 0 / 10 := by
+    have low := firstFacts.low_eq
+    change carry s 1 = (s 0 + carry s 0) / 10 at low
+    rw [zeroCarry, Nat.add_zero] at low
+    exact low
+  have firstHigh : carry s LS = (s 0 + carry s (LS - 1)) / 10 := by
+    simpa only [Nat.sub_zero] using firstFacts.high_eq
+  have highOneBit := carry_bounded s LS haS.2.2.1 (LS - 1) (by omega)
+  have totalBit := carry_bounded s LS haS.2.2.1 LS (by omega)
+  have nongrowing : carry s LS = 0 := by
+    by_cases zero : carry s LS = 0
+    · exact zero
+    · have growing : carry s LS = 1 := by omega
+      have high : 1 = (s 0 + carry s (LS - 1)) / 10 :=
+        growing.symm.trans firstHigh
+      have emitted := next_column_overflow_outer s LS haS.1 growing
+      have targetHead := sr.2 0 (by omega)
+      rw [← targetHead, prefixR.2.1] at emitted
+      have head := growing_head_seven (s 0) (carry s (LS - 1))
+        (carry s 1) firstFacts.coefficient_le highOneBit firstLow high emitted
+      have secondEmission := physical_growth_shifted s r LS LR 0 sr haS
+        growing (by omega)
+      change r 1 = (s 1 + carry s 1) % 10 +
+        (s 0 + carry s (LS - 1)) % 10 at secondEmission
+      rw [prefixR.2.2.1, head.1, head.2] at secondEmission
+      exact False.elim (growing_second_three_impossible (s 1)
+        (carry s (LS - 1)) highOneBit secondEmission)
+  have sameWidth : LR = LS := sr.1.trans (if_pos nongrowing)
+  have sourceFitFive : 5 ≤ LS := by omega
+  have firstEmission := physical_nongrowth s r LS LR 0 sr haS nongrowing
+    (by omega)
+  change r 0 = (s 0 + carry s 0) % 10 +
+    (s 0 + carry s (LS - 1)) % 10 at firstEmission
+  rw [prefixR.2.1, zeroCarry, Nat.add_zero] at firstEmission
+  have first := nongrowing_first (s 0) (carry s (LS - 1))
+    highOneBit (nongrowing.symm.trans firstHigh) firstEmission
+  have lowOne : carry s 1 = 0 := firstLow.trans first.2.2
+  have secondFacts := local_facts s LS 1 haS (by omega)
+  have indexTwo : LS - 1 - 1 = LS - 2 := by omega
+  have highTwoBit := carry_bounded s LS haS.2.2.1 (LS - 2) (by omega)
+  have secondHigh : 1 = (s 1 + carry s (LS - 2)) / 10 := by
+    have high := secondFacts.high_eq
+    rw [indexTwo, first.2.1] at high
+    exact high
+  have secondEmission := physical_nongrowth s r LS LR 1 sr haS nongrowing
+    (by omega)
+  rw [indexTwo, prefixR.2.2.1, lowOne, Nat.add_zero] at secondEmission
+  have second := nongrowing_second (s 1) (carry s (LS - 2))
+    secondFacts.coefficient_le highTwoBit secondHigh secondEmission
+  have lowTwo : carry s 2 = 1 := by
+    have low := secondFacts.low_eq
+    change carry s 2 = (s 1 + carry s 1) / 10 at low
+    rw [lowOne, Nat.add_zero] at low
+    exact low.trans second.2.2
+  have thirdFacts := local_facts s LS 2 haS (by omega)
+  have indexThree : LS - 1 - 2 = LS - 3 := by omega
+  have highThreeBit := carry_bounded s LS haS.2.2.1 (LS - 3) (by omega)
+  have thirdHigh : 1 = (s 2 + carry s (LS - 3)) / 10 := by
+    have high := thirdFacts.high_eq
+    rw [indexThree, second.2.1] at high
+    exact high
+  have thirdEmission := physical_nongrowth s r LS LR 2 sr haS nongrowing
+    (by omega)
+  rw [indexThree, prefixR.2.2.2, lowTwo] at thirdEmission
+  have third := nongrowing_third (s 2) (carry s (LS - 3))
+    thirdFacts.coefficient_le highThreeBit thirdHigh thirdEmission
+  have lowThree : carry s 3 = 1 := by
+    have low := thirdFacts.low_eq
+    change carry s 3 = (s 2 + carry s 2) / 10 at low
+    rw [lowTwo] at low
+    exact low.trans third.2.2
+  have prefixS : Prefix s LS 3 11 17 :=
+    ⟨by omega, first.1, second.1, third.1⟩
+  have sourceFitSix : 6 ≤ LS := by
+    by_cases six : 6 ≤ LS
+    · exact six
+    · have five : LS = 5 := by omega
+      have middle := haS.2.2.2.2 2 (by omega) (by omega)
+      rw [third.1] at middle
+      omega
+  have targetFitSix : 6 ≤ LR := by omega
+  exact ⟨haS, sr, prefixR, haR, sameWidth, nongrowing, prefixS,
+    lowOne, lowTwo, lowThree, first.2.1, second.2.1, third.2.1,
+    sourceFitSix, targetFitSix⟩
+
+end Direct196Nongrowth.SevenThreeSixteenIncoming
