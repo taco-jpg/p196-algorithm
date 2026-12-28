@@ -1,0 +1,3 @@
+# Root-authorized LongExit first attempt
+
+This immutable packet binds the exact current Root grant and independent current controls to the unchanged disabled preparation. The sole sequence is LongExit compilation, same-object official replay and full literal audit. The checked carrier and FirstExit are inputs; none of their accepted stages may repeat. Complete enabled readback precedes installation of the external descriptor and one launch. All historical lower costs, unknown earliest overhead and the separate original153 ledger remain preserved. The resolved reviewer mode interpretation is retained without changing any pinned byte.
