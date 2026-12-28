@@ -1,0 +1,10 @@
+import { readFileSync } from "node:fs";
+const H=new Function(readFileSync("hash_runtime.js","utf8")+";return H;")();
+const check=new Function(readFileSync("check_source.js","utf8")+";return checkComposition;")();
+const input=JSON.parse(readFileSync("AUTHOR_INPUTS.json","utf8"));
+if(readFileSync("sources/TenThirteenSeventeenReturnObstruction.lean.txt","utf8")!==input.source)throw Error("source input mismatch");
+if(readFileSync("sources/ImportedAudit.lean.txt","utf8")!==input.audit)throw Error("audit input mismatch");
+if(JSON.stringify(JSON.parse(readFileSync("API_BINDINGS.json","utf8")))!==JSON.stringify(input.api))throw Error("API input mismatch");
+const result=check(input,H);
+console.log(JSON.stringify(result,null,2));
+process.exitCode=result.checks_failed?1:0;
