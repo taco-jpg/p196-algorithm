@@ -37,14 +37,14 @@ def controls():
                   "issuer_agent": 301, "subject": subject,
                   "safe_to_publish_complete_diagnostic_data": True},
         "authority": {"schema": D.SCHEMA + ".authority.v1", "status": "AUTHORIZED_SINGLE_DIAGNOSTIC_ATTEMPT",
-                      "issuer_agent": 301, "assembly_fence": 20, "transport_fence": 22, "subject": subject,
+                      "issuer_agent": 301, "assembly_fence": 21, "transport_fence": 23, "subject": subject,
                       "max_runs": 1, "max_attempt": 1, "max_project_commands": 1,
                       "source_approval": pins["source"], "input_approval": pins["input"],
                       "assembly_task": "synthetic-assembly", "transport_task": "synthetic-transport",
                       "issued_at": "2026-01-01T00:00:00Z", "expires_at": "2026-01-01T01:00:00Z"}}
     for name, original, fence, schema, task in (
-            ("lease", "lease_original", 20, "p196.root.assembly-lease-evidence.v1", "assembly_task"),
-            ("transport_lease", "transport_lease_original", 22, "p196.root.transport-lease-evidence.v1", "transport_task")):
+            ("lease", "lease_original", 21, "p196.root.assembly-lease-evidence.v1", "assembly_task"),
+            ("transport_lease", "transport_lease_original", 23, "p196.root.transport-lease-evidence.v1", "transport_task")):
         docs[name] = {"schema": schema, "agent_id": 301, "fence": fence, "task": docs["authority"][task],
                       "observed_at": "2025-12-31T23:59:00Z", "expires_at": "2026-01-01T00:14:00Z",
                       "original_evidence": pins[original]}
@@ -83,19 +83,28 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual([row["module"] for row in D.FIXED["targets"]], expected_modules)
         self.assertEqual(D.FIXED["argv"], ["lake", "build"] + ["+" + name for name in expected_modules])
         self.assertEqual(D.FIXED["target_count"], 17)
-        self.assertEqual(D.FIXED["target_source_bytes"], 811717)
-        self.assertEqual(D.FIXED["candidate_commit"], "f95450b07570f17b3acc3fef4af68c32878292cb")
-        self.assertEqual(D.FIXED["candidate_tree"], "8325a26a39a3c391b63cbeaad30782d0fd147006")
+        self.assertEqual(D.FIXED["target_source_bytes"], 11486230)
+        self.assertEqual(D.SELECTED_SOURCE_BYTES, 11486230)
+        self.assertEqual(D.SELECTED_SOURCE_LIMIT, 6773869)
+        self.assertEqual(D.SMALL_LIMIT, 262144)
+        self.assertLess(D.SELECTED_SOURCE_LIMIT, D.FILE_LIMIT)
+        self.assertEqual(max(r["identity"]["bytes"] for r in D.FIXED["targets"]), D.SELECTED_SOURCE_LIMIT)
+        self.assertEqual(len(D.REPAIRED_MODULES), 7)
+        self.assertEqual(D.FIXED["candidate_commit"], "e841d1e277503176fb0769f224fad95287cc3947")
+        self.assertEqual(D.FIXED["candidate_tree"], "a66043bf0fa3dff71bbcfa18238d2033e459dbbe")
         for row in D.FIXED["targets"]:
             self.assertEqual(row["path"], "lean/" + row["module"].replace(".", "/") + ".lean")
             self.assertEqual(row["mode"], "100644")
-            self.assertEqual(row["identity"]["sha256"], row["failed_full_sha256"])
+            self.assertEqual(row["failed_full_sha256"], D.HISTORICAL_FAILED_FULL_SHA256[row["module"]])
+            self.assertIs(row["repaired_after_observed_oom"], row["module"] in D.REPAIRED_MODULES)
+            self.assertEqual(row["identity"]["sha256"] == row["failed_full_sha256"],
+                             not row["repaired_after_observed_oom"])
         self.assertEqual(D.FIXED["phase_timeout_seconds"], 1230)
-        self.assertEqual(D.FIXED["expected_parent"], "f7eb535621f2043d484839da0a2fe2e85ae4cb71")
+        self.assertEqual(D.FIXED["expected_parent"], "097bb0e423f5953695a12f04690f7c3502c62a00")
         self.assertEqual(D.FIXED["build_mode"], "FRESH_EMPTY_PROJECT_OUTPUT_NO_CACHE")
         self.assertFalse(D.FIXED["full_native_acceptance"])
         self.assertFalse(D.FIXED["git_source_read"]["preload_index"])
-        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-remaining17-diagnostic-data301-f20-f22-r1")
+        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-repaired17-diagnostic-data301-f21-f23-r1")
 
         # Actual controller files, not a pin copied from the helper under test.
         manifest_raw = (HERE / "source-manifest.json").read_bytes()
@@ -125,7 +134,9 @@ class DiagnosticTests(unittest.TestCase):
                 D.target_binding(copied, manifest)
 
         # Exercise the actual tuple/argv guards with whole owned synthetic target files.
-        for mutation in ("missing", "duplicate", "argv-extra", "source-bytes", "mode", "old-digest"):
+        for mutation in ("missing", "duplicate", "argv-extra", "source-bytes", "mode", "old-digest",
+                         "selected-limit", "selected-overflow", "selected-zero", "repair-flag",
+                         "changed-reverts", "unchanged-mutates"):
             value = clone(D.FIXED)
             if mutation == "missing":
                 value["targets"] = value["targets"][:-1]
@@ -137,8 +148,21 @@ class DiagnosticTests(unittest.TestCase):
                 value["target_source_bytes"] += 1
             elif mutation == "mode":
                 value["targets"][0]["mode"] = "100755"
-            else:
+            elif mutation == "old-digest":
                 value["targets"][0]["failed_full_sha256"] = "0" * 64
+            elif mutation == "selected-limit":
+                value["target_source_max_bytes"] += 1
+            elif mutation == "selected-overflow":
+                value["targets"][0]["identity"]["bytes"] = D.SELECTED_SOURCE_LIMIT + 1
+            elif mutation == "selected-zero":
+                value["targets"][0]["identity"]["bytes"] = 0
+            elif mutation == "repair-flag":
+                value["targets"][0]["repaired_after_observed_oom"] = False
+            elif mutation == "changed-reverts":
+                value["targets"][0]["identity"]["sha256"] = value["targets"][0]["failed_full_sha256"]
+            else:
+                unchanged = next(row for row in value["targets"] if not row["repaired_after_observed_oom"])
+                unchanged["identity"]["sha256"] = "0" * 64
             with self.subTest(target_tuple=mutation), tempfile.TemporaryDirectory() as name:
                 copied = Path(name)
                 body = D.canonical(value)
@@ -321,7 +345,8 @@ class DiagnosticTests(unittest.TestCase):
         with self.assertRaises(D.C.Stop):
             D.context({**env, "GITHUB_RUN_ATTEMPT": "2"}, event, D.FIXED["expected_parent"])
 
-        for wrong in ("c982351e3b05ac9dc816f6eff924b9eb3bb11219",
+        for wrong in ("f7eb535621f2043d484839da0a2fe2e85ae4cb71",
+                      "c982351e3b05ac9dc816f6eff924b9eb3bb11219",
                       "e198e3687e0afad47b595145356e8d732c9b95c6",
                       "2993b2191631d1441f06b840ccbdddd5ec7cfbe7",
                       "eba65adf85954991639e9c32663fa94085bc5bc4",
@@ -336,7 +361,7 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(actual, D.fixed_subject(manifest, pins["source"]))
 
     def test_08_stale_fences_and_multiple_commands_rejected(self):
-        for key, value in (("assembly_fence", 17), ("transport_fence", 19), ("assembly_fence", 18), ("transport_fence", 20), ("max_project_commands", 18), ("max_project_commands", 17), ("max_attempt", 2)):
+        for key, value in (("assembly_fence", 20), ("transport_fence", 22), ("assembly_fence", 17), ("transport_fence", 19), ("assembly_fence", 18), ("transport_fence", 20), ("max_project_commands", 18), ("max_project_commands", 17), ("max_attempt", 2)):
             docs, pins, manifest = controls()
             docs["authority"][key] = value
             with self.assertRaises(D.C.Stop):
@@ -534,6 +559,11 @@ class DiagnosticTests(unittest.TestCase):
                     expected_identities.extend(mock.call(b"synthetic target", pin)
                                                for pin in D.FIXED["project_configuration"].values())
                     self.assertEqual(exact.call_args_list, expected_identities)
+                    expected_reads = [mock.call(Path("/synthetic") / row["path"], row["identity"]["bytes"])
+                                      for row in D.FIXED["targets"]]
+                    expected_reads.extend(mock.call(Path("/synthetic") / name, D.SMALL_LIMIT)
+                                          for name in D.FIXED["project_configuration"])
+                    self.assertEqual(read.call_args_list, expected_reads)
             self.assertEqual(checked.call_args_list, expected_calls)
 
         # Real file reads and identity checks cover every selected target independently.
@@ -577,6 +607,30 @@ class DiagnosticTests(unittest.TestCase):
                         with self.assertRaises(D.C.Stop):
                             D.source_state(repo)
                         (repo / path).write_bytes(body)
+                self.assertEqual(D.source_state(repo), observed)
+
+                # Real owned files exercise above-small and exact-largest source reads.
+                # Controls keep SMALL_LIMIT; only these explicit source selectors are patched.
+                large_row = next(row for row in fixture["targets"] if row["module"].endswith(".Rows.Rows007"))
+                large_path = repo / large_row["path"]
+                prior_identity = clone(large_row["identity"])
+                prior_body = source_bytes[large_row["path"]]
+                for size in (D.SMALL_LIMIT, D.SMALL_LIMIT + 1, D.SELECTED_SOURCE_LIMIT):
+                    with self.subTest(selected_source_bytes=size):
+                        body = b"x" * size
+                        large_row["identity"] = D.identity(body)
+                        fixture["target_source_bytes"] = sum(row["identity"]["bytes"] for row in fixture["targets"])
+                        large_path.write_bytes(body)
+                        self.assertEqual(D.source_state(repo)["target_source_bytes"], fixture["target_source_bytes"])
+                        for changed in (body + b"x", body[:-1], b"y" + body[1:]):
+                            large_path.write_bytes(changed)
+                            with self.assertRaises(D.C.Stop):
+                                D.source_state(repo)
+                        large_path.write_bytes(body)
+                        self.assertEqual(D.source_state(repo)["target_source_bytes"], fixture["target_source_bytes"])
+                large_row["identity"] = prior_identity
+                large_path.write_bytes(prior_body)
+                fixture["target_source_bytes"] = sum(row["identity"]["bytes"] for row in fixture["targets"])
                 self.assertEqual(D.source_state(repo), observed)
 
     def test_12_publisher_routes_and_identity_bounds(self):
@@ -635,7 +689,7 @@ class DiagnosticTests(unittest.TestCase):
         indented = workflow.split(begin, 1)[1].split(end, 1)[0]
         self.assertTrue(all(not line or line.startswith("          ") for line in indented.splitlines()))
         script = "\n".join(line[10:] if line else "" for line in indented.splitlines()) + "\n"
-        prefix = "P196_REMAINING17_AUTH_FAILURE_V1 "
+        prefix = "P196_REPAIRED17_AUTH_FAILURE_V1 "
         optional = {"authorization.stdout", "authorization.stderr", "authorize-control-failure.json"}
         for variant, expected_exit in (("complete", 0), ("preflight-only", 0), ("missing-required", 1),
                                        ("symlink", 1), ("oversize", 1), ("credential", 1), ("invalid-token", 1)):
