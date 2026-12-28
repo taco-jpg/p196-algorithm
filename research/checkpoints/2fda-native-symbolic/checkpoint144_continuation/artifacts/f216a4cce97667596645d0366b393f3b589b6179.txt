@@ -1,0 +1,2 @@
+import P196.Actual196BFiveTwoSixInputFinite
+#print axioms Actual196BFiveTwoSixInputFinite.oldest_fourth_four

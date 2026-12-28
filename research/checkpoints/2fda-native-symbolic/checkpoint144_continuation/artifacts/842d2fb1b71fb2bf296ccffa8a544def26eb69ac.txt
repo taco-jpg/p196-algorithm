@@ -1,0 +1,2 @@
+import P196.Actual196AZeroSixHeadClock
+#print axioms Actual196AZeroSixHeadClock.no_three_nines

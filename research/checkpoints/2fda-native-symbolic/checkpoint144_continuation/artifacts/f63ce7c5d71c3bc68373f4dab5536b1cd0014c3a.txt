@@ -1,0 +1,4 @@
+import P196.Actual196TwelveSixThreeBackward
+#print axioms Actual196TwelveSixThreeBackward.actual_twelve_before
+#print axioms Actual196TwelveSixThreeBackward.actual_six_eight_before
+#print axioms Actual196TwelveSixThreeBackward.actual_three_four_before
