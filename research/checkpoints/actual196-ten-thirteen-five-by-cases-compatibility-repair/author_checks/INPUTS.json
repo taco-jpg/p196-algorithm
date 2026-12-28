@@ -1,0 +1,552 @@
+{
+  "schema": "p196-task21-wrapper-repair-inputs-v1",
+  "source": "import P196.Foundations.LychrelDigitSums\nimport P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction\nimport P196.Actual196NongrowthAdjacency.ZeroArmIncomingObstructions\n\n/-!\nSOURCE_ONLY_UNCOMPILED. Actual [10,13,5] fourth-column bound.\nThe proof retains the complete same-history predecessor joins, width\nequalities, paired carries, and fourth-cell quotient equations.\nTwenty utility/scalar declarations are literal donor reuse without new credit.\nNo orbit occurrence is inferred from local profiles.\n-/\n\nnamespace P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound\n\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\nprivate def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b\n\nprivate theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he\n\nprivate def GrowingHead (x a b y : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  y + 10*a = x+1 ∧ 1 = (x+b)/10\n\nprivate theorem growing_head\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :\n    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by\n  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have he := next_column_overflow_outer p L ha.1 hg\n  refine ⟨ha.2.2.1 0 ha.1,\n    carry_bounded p L ha.2.2.1 1 ha.1,\n    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩\n  · simpa only [hy] using he\n  · simpa only [Nat.sub_zero, hg] using ht\n\nprivate theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by\n  have hprev : i-1 < L := by omega\n  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1\n  have hi1 : i-1+1 = i := by omega\n  have hi2 : L-1-(i-1) = L-i := by omega\n  rw [hi1, hi2] at hdelay\n  have he := folded_emission_overflow p L i hfit hg\n  rw [hdelay] at he\n  exact he\n\nprivate theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]\n\nprivate theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm\n\nprivate theorem growing_head_small\n    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)\n    (h : GrowingHead x a b y) :\n    x = y+9 ∧ a = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩\n  omega\n\nprivate theorem ng_zero_zero\n    (x y a b : Nat) (hn : NgCell x 0 0 y a b) :\n    x = y/2 ∧ a = 0 ∧ b = y%2 := by\n  rcases hn with ⟨_hx,_ha,_hb,_hl,_hu,_he⟩\n  refine ⟨?_,?_,?_⟩ <;> omega\n\nprivate theorem canonical_clock_width_upper\n    (k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) :\n    2*W ≤ k+7 := by\n  obtain ⟨e,L,he,_hl,hu⟩ := DecimalWidthGrowth.numeric196_width_bounds k\n  have hwidth : W = L :=\n    (DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 k) d W hcanon).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 k) e L he)\n  omega\n\nprivate theorem actual_positive_clock\n    (k W : Nat) (d : Nat → Nat)\n    (hc : Canonical (orbit 196 k) d W) (_hW : 5 ≤ W) : 0 < k := by\n  have _hclock := canonical_clock_width_upper k W d hc\n  omega\n\nprivate theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2\n\nprivate theorem ng_zero_one_five\n    (x a b : Nat) (h : NgCell x 0 1 5 a b) :\n    x = 12 ∧ a = 1 ∧ b = 1 := by\n  rcases h with ⟨_hx,_ha,_hb,_hl,_hh,_he⟩\n  exact ⟨by omega,by omega,by omega⟩\n\nprivate theorem ng_zero_one_six\n    (x a b : Nat) (h : NgCell x 0 1 6 a b) :\n    x = 13 ∧ a = 1 ∧ b = 0 := by\n  rcases h with ⟨_hx,_ha,_hb,_hl,_hh,_he⟩\n  exact ⟨by omega,by omega,by omega⟩\n\nprivate theorem ng_one_zero_twelve\n    (x a b : Nat) (h : NgCell x 1 0 12 a b) :\n    x = 5 ∧ a = 0 ∧ b = 1 := by\n  rcases h with ⟨_hx,_ha,_hb,_hl,_hh,_he⟩\n  exact ⟨by omega,by omega,by omega⟩\n\nprivate theorem growing_ten_thirteen_impossible\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 10) (h1 : nextColumns p L 1 = 13) :\n    False := by\n  have hh := growing_head p L 10 ha hg h0\n  rcases hh with ⟨hx0,hl1b,hh1b,he0,ht0⟩\n  have hp0 : p 0 = 9 := by omega\n  have hl1 : carry p 1 = 0 := by omega\n  have hh1 : carry p (L-1) = 1 := by omega\n  have he1 := growing_emission p L 1 ha (by decide) (by omega) hg\n  simp only [Nat.reduceSub,hp0,hl1,hh1,Nat.add_zero,\n    Nat.reduceAdd,Nat.reduceMod,h1] at he1\n  have hmod := Nat.mod_lt (p 1) (by decide : 0 < 10)\n  omega\n\nprivate theorem five_six_second_scalar\n    (x a b : Nat) (_hx : x ≤ 18) (_ha : a ≤ 1) (_hb : b ≤ 1)\n    (_ht : a = (x+b)/10)\n    (_he : 6 = (x+1)%10+(14+a)%10) :\n    x = 1+9*a := by omega\n\nprivate theorem growing_five_six_high_third_impossible\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 5) (h1 : nextColumns p L 1 = 6)\n    (h2 : 12 ≤ nextColumns p L 2) :\n    False := by\n  obtain ⟨hp0,hl1⟩ := growing_head_small _ _ _ 5 (by decide) (by decide)\n    (growing_head p L 5 ha hg h0)\n  let a := carry p (L-1)\n  let b := carry p (L-2)\n  have hab : a ≤ 1 := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hbb : b ≤ 1 := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)\n  have hx1 := ha.2.2.1 1 (by omega)\n  have hback := high_transition p L 1 ha (by omega)\n  change a = (p 1+b)/10 at hback\n  have he1 := growing_emission p L 1 ha (by decide) (by omega) hg\n  change nextColumns p L 1 = (p 1+carry p 1)%10+(p 0+a)%10 at he1\n  rw [h1,hp0,hl1] at he1\n  have hp1 := five_six_second_scalar (p 1) a b hx1 hab hbb hback he1\n  have hl2 : carry p 2 = a := by\n    change (p 1+carry p 1)/10 = a\n    rw [hp1,hl1]\n    omega\n  have he2 := growing_emission p L 2 ha (by decide) (by omega) hg\n  change nextColumns p L 2 = (p 2+carry p 2)%10+(p 1+b)%10 at he2\n  rw [hp1,hl2] at he2\n  have hmod := Nat.mod_lt (p 2+a) (by decide : 0 < 10)\n  have hright : (1+9*a+b)%10 ≤ 2 := by omega\n  omega\n\nprivate theorem growing_five_six_twelve_impossible\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 5) (h1 : nextColumns p L 1 = 6)\n    (h2 : nextColumns p L 2 = 12) :\n    False := by\n  exact growing_five_six_high_third_impossible p L ha _hL hg h0 h1 (by omega)\n\nprivate theorem growing_two_thirteen_impossible\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 2) (h1 : nextColumns p L 1 = 13) :\n    False := by\n  obtain ⟨hp0,hl1⟩ := growing_head_small _ _ _ 2 (by decide) (by decide)\n    (growing_head p L 2 ha hg h0)\n  have hh1b := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have he1 := growing_emission p L 1 ha (by decide) (by omega) hg\n  simp only [Nat.reduceSub,hp0,hl1,Nat.reduceAdd,h1] at he1\n  have hmod := Nat.mod_lt (p 1+1) (by decide : 0 < 10)\n  have hright : (11+carry p (L-1))%10 ≤ 2 := by omega\n  omega\n\nprivate theorem ng_one_one_output_ge_nine\n    (x y a b : Nat) (h : NgCell x 1 1 y a b) (hy : 9 ≤ y) :\n    14 ≤ x := by\n  rcases h with ⟨_hx,_ha,_hb,_hl,_hh,_he⟩\n  omega\n\nprivate theorem ng_zero_one_output_ge_fourteen\n    (x y a b : Nat) (h : NgCell x 0 1 y a b) (hy : 14 ≤ y) :\n    17 ≤ x := by\n  rcases h with ⟨_hx,_ha,_hb,_hl,_hh,_he⟩\n  omega\n\nprivate theorem ng_one_one_output_ge_seventeen\n    (x y a b : Nat) (h : NgCell x 1 1 y a b) (hy : 17 ≤ y) :\n    18 ≤ x := by\n  rcases h with ⟨_hx,_ha,_hb,_hl,_hh,_he⟩\n  omega\n\nprivate theorem incoming_ten_thirteen_five_fourth_ge_nine\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (h0 : nextColumns p L 0 = 10) (h1 : nextColumns p L 1 = 13)\n    (h2 : nextColumns p L 2 = 5) (h3 : 9 ≤ nextColumns p L 3) :\n    carry p L = 0 ∧ p 0 = 5 ∧ p 1 = 6 ∧ p 2 = 12 ∧ 14 ≤ p 3 ∧\n    [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,0,1] ∧\n    [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] = [0,0,1,1] ∧\n    NgCell (p 3) 1 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) := by\n  have hng : carry p L = 0 := by\n    by_cases hnot : carry p L = 0\n    · exact hnot\n    · exfalso\n      have hb := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n      have hg : carry p L = 1 := by omega\n      exact growing_ten_thirteen_impossible p L ha _hL hg h0 h1\n  have hh0 : carry p (L-0) = 0 := by\n    simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_zero_zero _ 10 _ _\n    (ng_cell p L 0 0 0 10 ha (by omega) hng rfl hh0 h0)\n  have hh1' : carry p (L-1) = 0 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh1\n  obtain ⟨hp1,hl2,hh2⟩ := ng_zero_zero _ 13 _ _\n    (ng_cell p L 1 0 0 13 ha (by omega) hng hl1 hh1' h1)\n  have hh2' : carry p (L-2) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh2\n  obtain ⟨hp2,hl3,hh3⟩ := ng_zero_one_five _ _ _\n    (ng_cell p L 2 0 1 5 ha (by omega) hng hl2 hh2' h2)\n  have hh3' : carry p (L-3) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh3\n  have hc3 := ng_cell p L 3 1 1 (nextColumns p L 3) ha (by omega) hng hl3 hh3' rfl\n  change NgCell (p 3) 1 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) at hc3\n  have hp3 : 14 ≤ p 3 :=\n    ng_one_one_output_ge_nine _ _ _ _ hc3 h3\n  refine ⟨hng,\n    by simpa only [Nat.reduceDiv] using hp0,\n    by simpa only [Nat.reduceDiv] using hp1,\n    hp2,hp3,?_,?_,hc3⟩\n  · simp only [show carry p 0 = 0 from rfl,hl1,hl2,hl3,Nat.reduceAdd]\n  · simp only [hng,hh1',hh2',hh3']\n\nprivate theorem incoming_five_six_twelve_fourth_ge_fourteen\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (h0 : nextColumns p L 0 = 5) (h1 : nextColumns p L 1 = 6)\n    (h2 : nextColumns p L 2 = 12) (h3 : 14 ≤ nextColumns p L 3) :\n    carry p L = 0 ∧ p 0 = 2 ∧ p 1 = 13 ∧ p 2 = 5 ∧ 17 ≤ p 3 ∧\n    [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,1,0] ∧\n    [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] = [0,1,0,1] ∧\n    NgCell (p 3) 0 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) := by\n  have hng : carry p L = 0 := by\n    by_cases hnot : carry p L = 0\n    · exact hnot\n    · exfalso\n      have hb := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n      have hg : carry p L = 1 := by omega\n      exact growing_five_six_twelve_impossible p L ha _hL hg h0 h1 h2\n  have hh0 : carry p (L-0) = 0 := by\n    simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_zero_zero _ 5 _ _\n    (ng_cell p L 0 0 0 5 ha (by omega) hng rfl hh0 h0)\n  have hh1' : carry p (L-1) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh1\n  obtain ⟨hp1,hl2,hh2⟩ := ng_zero_one_six _ _ _\n    (ng_cell p L 1 0 1 6 ha (by omega) hng hl1 hh1' h1)\n  have hh2' : carry p (L-2) = 0 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh2\n  obtain ⟨hp2,hl3,hh3⟩ := ng_one_zero_twelve _ _ _\n    (ng_cell p L 2 1 0 12 ha (by omega) hng hl2 hh2' h2)\n  have hh3' : carry p (L-3) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh3\n  have hc3 := ng_cell p L 3 0 1 (nextColumns p L 3) ha (by omega) hng hl3 hh3' rfl\n  change NgCell (p 3) 0 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) at hc3\n  have hp3 : 17 ≤ p 3 :=\n    ng_zero_one_output_ge_fourteen _ _ _ _ hc3 h3\n  refine ⟨hng,\n    by simpa only [Nat.reduceDiv] using hp0,\n    by simpa only [Nat.reduceDiv] using hp1,\n    hp2,hp3,?_,?_,hc3⟩\n  · simp only [show carry p 0 = 0 from rfl,hl1,hl2,hl3,Nat.reduceAdd]\n  · simp only [hng,hh1',hh2',hh3']\n\nprivate theorem incoming_two_thirteen_five_fourth_ge_seventeen\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (h0 : nextColumns p L 0 = 2) (h1 : nextColumns p L 1 = 13)\n    (h2 : nextColumns p L 2 = 5) (h3 : 17 ≤ nextColumns p L 3) :\n    carry p L = 0 ∧ p 0 = 1 ∧ p 1 = 6 ∧ p 2 = 12 ∧ 18 ≤ p 3 ∧\n    [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,0,1] ∧\n    [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] = [0,0,1,1] ∧\n    NgCell (p 3) 1 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) := by\n  have hng : carry p L = 0 := by\n    by_cases hnot : carry p L = 0\n    · exact hnot\n    · exfalso\n      have hb := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n      have hg : carry p L = 1 := by omega\n      exact growing_two_thirteen_impossible p L ha _hL hg h0 h1\n  have hh0 : carry p (L-0) = 0 := by\n    simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_zero_zero _ 2 _ _\n    (ng_cell p L 0 0 0 2 ha (by omega) hng rfl hh0 h0)\n  have hh1' : carry p (L-1) = 0 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh1\n  obtain ⟨hp1,hl2,hh2⟩ := ng_zero_zero _ 13 _ _\n    (ng_cell p L 1 0 0 13 ha (by omega) hng hl1 hh1' h1)\n  have hh2' : carry p (L-2) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh2\n  obtain ⟨hp2,hl3,hh3⟩ := ng_zero_one_five _ _ _\n    (ng_cell p L 2 0 1 5 ha (by omega) hng hl2 hh2' h2)\n  have hh3' : carry p (L-3) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh3\n  have hc3 := ng_cell p L 3 1 1 (nextColumns p L 3) ha (by omega) hng hl3 hh3' rfl\n  change NgCell (p 3) 1 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) at hc3\n  have hp3 : 18 ≤ p 3 :=\n    ng_one_one_output_ge_seventeen _ _ _ _ hc3 h3\n  refine ⟨hng,\n    by simpa only [Nat.reduceDiv] using hp0,\n    by simpa only [Nat.reduceDiv] using hp1,\n    hp2,hp3,?_,?_,hc3⟩\n  · simp only [show carry p 0 = 0 from rfl,hl1,hl2,hl3,Nat.reduceAdd]\n  · simp only [hng,hh1',hh2',hh3']\n\n/-- Every actual [10,13,5] row has fourth column at most8. The three\nnongrowing predecessors remain the same actual canonical history. -/\ntheorem actual196_ten_thirteen_five_fourth_le_eight\n    (k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 10) (h1 : columnSum d W 1 = 13)\n    (h2 : columnSum d W 2 = 5) :\n    columnSum d W 3 ≤ 8 := by\n  by_cases hnot : columnSum d W 3 ≤ 8\n  · exact hnot\n  · exfalso\n    have hU : 9 ≤ columnSum d W 3 := by omega\n    have hk : 0 < k := actual_positive_clock k W d hcanon hW\n    obtain ⟨p,L,hp,ha,hL,hnext,hjoin⟩ :=\n      actual_predecessor k W d hk hcanon hW\n    have hUin : 9 ≤ nextColumns (columnSum p L) L 3 := by\n      rw [hjoin 3 (by omega)]\n      exact hU\n    obtain ⟨hng,hp0,hp1,hp2,hp3,hplow,hphigh,hpcell⟩ :=\n      incoming_ten_thirteen_five_fourth_ge_nine (columnSum p L) L ha hL\n        ((hjoin 0 (by omega)).trans h0) ((hjoin 1 (by omega)).trans h1)\n        ((hjoin 2 (by omega)).trans h2) hUin\n    have hLW : L = W := by\n      simpa only [nextWidth,if_pos hng] using hnext\n    subst L\n    have hkp : 0 < k-1 := actual_positive_clock (k-1) W p hp hW\n    obtain ⟨q,M,hq,hqa,hM,hqnext,hqjoin⟩ :=\n      actual_predecessor (k-1) W p hkp hp hW\n    have hpin : 14 ≤ nextColumns (columnSum q M) M 3 := by\n      rw [hqjoin 3 (by omega)]\n      exact hp3\n    obtain ⟨hqng,hq0,hq1,hq2,hq3,hqlow,hqhigh,hqcell⟩ :=\n      incoming_five_six_twelve_fourth_ge_fourteen (columnSum q M) M hqa hM\n        ((hqjoin 0 (by omega)).trans hp0) ((hqjoin 1 (by omega)).trans hp1)\n        ((hqjoin 2 (by omega)).trans hp2) hpin\n    have hMW : M = W := by\n      simpa only [nextWidth,if_pos hqng] using hqnext\n    subst M\n    have hkq : 0 < (k-1)-1 := actual_positive_clock ((k-1)-1) W q hq hW\n    obtain ⟨r,N,hr,hra,hN,hrnext,hrjoin⟩ :=\n      actual_predecessor ((k-1)-1) W q hkq hq hW\n    have hqin : 17 ≤ nextColumns (columnSum r N) N 3 := by\n      rw [hrjoin 3 (by omega)]\n      exact hq3\n    obtain ⟨hrng,hr0,hr1,hr2,hr3,hrlow,hrhigh,hrcell⟩ :=\n      incoming_two_thirteen_five_fourth_ge_seventeen (columnSum r N) N hra hN\n        ((hrjoin 0 (by omega)).trans hq0) ((hrjoin 1 (by omega)).trans hq1)\n        ((hrjoin 2 (by omega)).trans hq2) hqin\n    have hNW : N = W := by\n      simpa only [nextWidth,if_pos hrng] using hrnext\n    subst N\n    have hbound := ZeroArmIncomingObstructions.actual196_one_six_twelve_fourth_le_seventeen\n      (((k-1)-1)-1) W r hr hW hr0 hr1 hr2\n    omega\n\nend P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound\n\n#print axioms P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight\n",
+  "original": "import P196.Foundations.LychrelDigitSums\nimport P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction\nimport P196.Actual196NongrowthAdjacency.ZeroArmIncomingObstructions\n\n/-!\nSOURCE_ONLY_UNCOMPILED. Actual [10,13,5] fourth-column bound.\nThe proof retains the complete same-history predecessor joins, width\nequalities, paired carries, and fourth-cell quotient equations.\nTwenty utility/scalar declarations are literal donor reuse without new credit.\nNo orbit occurrence is inferred from local profiles.\n-/\n\nnamespace P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound\n\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\nprivate def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b\n\nprivate theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he\n\nprivate def GrowingHead (x a b y : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  y + 10*a = x+1 ∧ 1 = (x+b)/10\n\nprivate theorem growing_head\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :\n    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by\n  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have he := next_column_overflow_outer p L ha.1 hg\n  refine ⟨ha.2.2.1 0 ha.1,\n    carry_bounded p L ha.2.2.1 1 ha.1,\n    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩\n  · simpa only [hy] using he\n  · simpa only [Nat.sub_zero, hg] using ht\n\nprivate theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by\n  have hprev : i-1 < L := by omega\n  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1\n  have hi1 : i-1+1 = i := by omega\n  have hi2 : L-1-(i-1) = L-i := by omega\n  rw [hi1, hi2] at hdelay\n  have he := folded_emission_overflow p L i hfit hg\n  rw [hdelay] at he\n  exact he\n\nprivate theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]\n\nprivate theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm\n\nprivate theorem growing_head_small\n    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)\n    (h : GrowingHead x a b y) :\n    x = y+9 ∧ a = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩\n  omega\n\nprivate theorem ng_zero_zero\n    (x y a b : Nat) (hn : NgCell x 0 0 y a b) :\n    x = y/2 ∧ a = 0 ∧ b = y%2 := by\n  rcases hn with ⟨_hx,_ha,_hb,_hl,_hu,_he⟩\n  refine ⟨?_,?_,?_⟩ <;> omega\n\nprivate theorem canonical_clock_width_upper\n    (k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) :\n    2*W ≤ k+7 := by\n  obtain ⟨e,L,he,_hl,hu⟩ := DecimalWidthGrowth.numeric196_width_bounds k\n  have hwidth : W = L :=\n    (DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 k) d W hcanon).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 k) e L he)\n  omega\n\nprivate theorem actual_positive_clock\n    (k W : Nat) (d : Nat → Nat)\n    (hc : Canonical (orbit 196 k) d W) (_hW : 5 ≤ W) : 0 < k := by\n  have _hclock := canonical_clock_width_upper k W d hc\n  omega\n\nprivate theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2\n\nprivate theorem ng_zero_one_five\n    (x a b : Nat) (h : NgCell x 0 1 5 a b) :\n    x = 12 ∧ a = 1 ∧ b = 1 := by\n  rcases h with ⟨_hx,_ha,_hb,_hl,_hh,_he⟩\n  exact ⟨by omega,by omega,by omega⟩\n\nprivate theorem ng_zero_one_six\n    (x a b : Nat) (h : NgCell x 0 1 6 a b) :\n    x = 13 ∧ a = 1 ∧ b = 0 := by\n  rcases h with ⟨_hx,_ha,_hb,_hl,_hh,_he⟩\n  exact ⟨by omega,by omega,by omega⟩\n\nprivate theorem ng_one_zero_twelve\n    (x a b : Nat) (h : NgCell x 1 0 12 a b) :\n    x = 5 ∧ a = 0 ∧ b = 1 := by\n  rcases h with ⟨_hx,_ha,_hb,_hl,_hh,_he⟩\n  exact ⟨by omega,by omega,by omega⟩\n\nprivate theorem growing_ten_thirteen_impossible\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 10) (h1 : nextColumns p L 1 = 13) :\n    False := by\n  have hh := growing_head p L 10 ha hg h0\n  rcases hh with ⟨hx0,hl1b,hh1b,he0,ht0⟩\n  have hp0 : p 0 = 9 := by omega\n  have hl1 : carry p 1 = 0 := by omega\n  have hh1 : carry p (L-1) = 1 := by omega\n  have he1 := growing_emission p L 1 ha (by decide) (by omega) hg\n  simp only [Nat.reduceSub,hp0,hl1,hh1,Nat.add_zero,\n    Nat.reduceAdd,Nat.reduceMod,h1] at he1\n  have hmod := Nat.mod_lt (p 1) (by decide : 0 < 10)\n  omega\n\nprivate theorem five_six_second_scalar\n    (x a b : Nat) (_hx : x ≤ 18) (_ha : a ≤ 1) (_hb : b ≤ 1)\n    (_ht : a = (x+b)/10)\n    (_he : 6 = (x+1)%10+(14+a)%10) :\n    x = 1+9*a := by omega\n\nprivate theorem growing_five_six_high_third_impossible\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 5) (h1 : nextColumns p L 1 = 6)\n    (h2 : 12 ≤ nextColumns p L 2) :\n    False := by\n  obtain ⟨hp0,hl1⟩ := growing_head_small _ _ _ 5 (by decide) (by decide)\n    (growing_head p L 5 ha hg h0)\n  let a := carry p (L-1)\n  let b := carry p (L-2)\n  have hab : a ≤ 1 := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hbb : b ≤ 1 := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)\n  have hx1 := ha.2.2.1 1 (by omega)\n  have hback := high_transition p L 1 ha (by omega)\n  change a = (p 1+b)/10 at hback\n  have he1 := growing_emission p L 1 ha (by decide) (by omega) hg\n  change nextColumns p L 1 = (p 1+carry p 1)%10+(p 0+a)%10 at he1\n  rw [h1,hp0,hl1] at he1\n  have hp1 := five_six_second_scalar (p 1) a b hx1 hab hbb hback he1\n  have hl2 : carry p 2 = a := by\n    change (p 1+carry p 1)/10 = a\n    rw [hp1,hl1]\n    omega\n  have he2 := growing_emission p L 2 ha (by decide) (by omega) hg\n  change nextColumns p L 2 = (p 2+carry p 2)%10+(p 1+b)%10 at he2\n  rw [hp1,hl2] at he2\n  have hmod := Nat.mod_lt (p 2+a) (by decide : 0 < 10)\n  have hright : (1+9*a+b)%10 ≤ 2 := by omega\n  omega\n\nprivate theorem growing_five_six_twelve_impossible\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 5) (h1 : nextColumns p L 1 = 6)\n    (h2 : nextColumns p L 2 = 12) :\n    False := by\n  exact growing_five_six_high_third_impossible p L ha _hL hg h0 h1 (by omega)\n\nprivate theorem growing_two_thirteen_impossible\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 2) (h1 : nextColumns p L 1 = 13) :\n    False := by\n  obtain ⟨hp0,hl1⟩ := growing_head_small _ _ _ 2 (by decide) (by decide)\n    (growing_head p L 2 ha hg h0)\n  have hh1b := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have he1 := growing_emission p L 1 ha (by decide) (by omega) hg\n  simp only [Nat.reduceSub,hp0,hl1,Nat.reduceAdd,h1] at he1\n  have hmod := Nat.mod_lt (p 1+1) (by decide : 0 < 10)\n  have hright : (11+carry p (L-1))%10 ≤ 2 := by omega\n  omega\n\nprivate theorem ng_one_one_output_ge_nine\n    (x y a b : Nat) (h : NgCell x 1 1 y a b) (hy : 9 ≤ y) :\n    14 ≤ x := by\n  rcases h with ⟨_hx,_ha,_hb,_hl,_hh,_he⟩\n  omega\n\nprivate theorem ng_zero_one_output_ge_fourteen\n    (x y a b : Nat) (h : NgCell x 0 1 y a b) (hy : 14 ≤ y) :\n    17 ≤ x := by\n  rcases h with ⟨_hx,_ha,_hb,_hl,_hh,_he⟩\n  omega\n\nprivate theorem ng_one_one_output_ge_seventeen\n    (x y a b : Nat) (h : NgCell x 1 1 y a b) (hy : 17 ≤ y) :\n    18 ≤ x := by\n  rcases h with ⟨_hx,_ha,_hb,_hl,_hh,_he⟩\n  omega\n\nprivate theorem incoming_ten_thirteen_five_fourth_ge_nine\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (h0 : nextColumns p L 0 = 10) (h1 : nextColumns p L 1 = 13)\n    (h2 : nextColumns p L 2 = 5) (h3 : 9 ≤ nextColumns p L 3) :\n    carry p L = 0 ∧ p 0 = 5 ∧ p 1 = 6 ∧ p 2 = 12 ∧ 14 ≤ p 3 ∧\n    [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,0,1] ∧\n    [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] = [0,0,1,1] ∧\n    NgCell (p 3) 1 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) := by\n  have hng : carry p L = 0 := by\n    by_contra hnot\n    have hb := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n    have hg : carry p L = 1 := by omega\n    exact growing_ten_thirteen_impossible p L ha _hL hg h0 h1\n  have hh0 : carry p (L-0) = 0 := by\n    simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_zero_zero _ 10 _ _\n    (ng_cell p L 0 0 0 10 ha (by omega) hng rfl hh0 h0)\n  have hh1' : carry p (L-1) = 0 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh1\n  obtain ⟨hp1,hl2,hh2⟩ := ng_zero_zero _ 13 _ _\n    (ng_cell p L 1 0 0 13 ha (by omega) hng hl1 hh1' h1)\n  have hh2' : carry p (L-2) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh2\n  obtain ⟨hp2,hl3,hh3⟩ := ng_zero_one_five _ _ _\n    (ng_cell p L 2 0 1 5 ha (by omega) hng hl2 hh2' h2)\n  have hh3' : carry p (L-3) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh3\n  have hc3 := ng_cell p L 3 1 1 (nextColumns p L 3) ha (by omega) hng hl3 hh3' rfl\n  change NgCell (p 3) 1 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) at hc3\n  have hp3 : 14 ≤ p 3 :=\n    ng_one_one_output_ge_nine _ _ _ _ hc3 h3\n  refine ⟨hng,\n    by simpa only [Nat.reduceDiv] using hp0,\n    by simpa only [Nat.reduceDiv] using hp1,\n    hp2,hp3,?_,?_,hc3⟩\n  · simp only [show carry p 0 = 0 from rfl,hl1,hl2,hl3,Nat.reduceAdd]\n  · simp only [hng,hh1',hh2',hh3']\n\nprivate theorem incoming_five_six_twelve_fourth_ge_fourteen\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (h0 : nextColumns p L 0 = 5) (h1 : nextColumns p L 1 = 6)\n    (h2 : nextColumns p L 2 = 12) (h3 : 14 ≤ nextColumns p L 3) :\n    carry p L = 0 ∧ p 0 = 2 ∧ p 1 = 13 ∧ p 2 = 5 ∧ 17 ≤ p 3 ∧\n    [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,1,0] ∧\n    [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] = [0,1,0,1] ∧\n    NgCell (p 3) 0 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) := by\n  have hng : carry p L = 0 := by\n    by_contra hnot\n    have hb := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n    have hg : carry p L = 1 := by omega\n    exact growing_five_six_twelve_impossible p L ha _hL hg h0 h1 h2\n  have hh0 : carry p (L-0) = 0 := by\n    simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_zero_zero _ 5 _ _\n    (ng_cell p L 0 0 0 5 ha (by omega) hng rfl hh0 h0)\n  have hh1' : carry p (L-1) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh1\n  obtain ⟨hp1,hl2,hh2⟩ := ng_zero_one_six _ _ _\n    (ng_cell p L 1 0 1 6 ha (by omega) hng hl1 hh1' h1)\n  have hh2' : carry p (L-2) = 0 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh2\n  obtain ⟨hp2,hl3,hh3⟩ := ng_one_zero_twelve _ _ _\n    (ng_cell p L 2 1 0 12 ha (by omega) hng hl2 hh2' h2)\n  have hh3' : carry p (L-3) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh3\n  have hc3 := ng_cell p L 3 0 1 (nextColumns p L 3) ha (by omega) hng hl3 hh3' rfl\n  change NgCell (p 3) 0 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) at hc3\n  have hp3 : 17 ≤ p 3 :=\n    ng_zero_one_output_ge_fourteen _ _ _ _ hc3 h3\n  refine ⟨hng,\n    by simpa only [Nat.reduceDiv] using hp0,\n    by simpa only [Nat.reduceDiv] using hp1,\n    hp2,hp3,?_,?_,hc3⟩\n  · simp only [show carry p 0 = 0 from rfl,hl1,hl2,hl3,Nat.reduceAdd]\n  · simp only [hng,hh1',hh2',hh3']\n\nprivate theorem incoming_two_thirteen_five_fourth_ge_seventeen\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (h0 : nextColumns p L 0 = 2) (h1 : nextColumns p L 1 = 13)\n    (h2 : nextColumns p L 2 = 5) (h3 : 17 ≤ nextColumns p L 3) :\n    carry p L = 0 ∧ p 0 = 1 ∧ p 1 = 6 ∧ p 2 = 12 ∧ 18 ≤ p 3 ∧\n    [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,0,1] ∧\n    [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] = [0,0,1,1] ∧\n    NgCell (p 3) 1 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) := by\n  have hng : carry p L = 0 := by\n    by_contra hnot\n    have hb := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n    have hg : carry p L = 1 := by omega\n    exact growing_two_thirteen_impossible p L ha _hL hg h0 h1\n  have hh0 : carry p (L-0) = 0 := by\n    simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_zero_zero _ 2 _ _\n    (ng_cell p L 0 0 0 2 ha (by omega) hng rfl hh0 h0)\n  have hh1' : carry p (L-1) = 0 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh1\n  obtain ⟨hp1,hl2,hh2⟩ := ng_zero_zero _ 13 _ _\n    (ng_cell p L 1 0 0 13 ha (by omega) hng hl1 hh1' h1)\n  have hh2' : carry p (L-2) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh2\n  obtain ⟨hp2,hl3,hh3⟩ := ng_zero_one_five _ _ _\n    (ng_cell p L 2 0 1 5 ha (by omega) hng hl2 hh2' h2)\n  have hh3' : carry p (L-3) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh3\n  have hc3 := ng_cell p L 3 1 1 (nextColumns p L 3) ha (by omega) hng hl3 hh3' rfl\n  change NgCell (p 3) 1 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) at hc3\n  have hp3 : 18 ≤ p 3 :=\n    ng_one_one_output_ge_seventeen _ _ _ _ hc3 h3\n  refine ⟨hng,\n    by simpa only [Nat.reduceDiv] using hp0,\n    by simpa only [Nat.reduceDiv] using hp1,\n    hp2,hp3,?_,?_,hc3⟩\n  · simp only [show carry p 0 = 0 from rfl,hl1,hl2,hl3,Nat.reduceAdd]\n  · simp only [hng,hh1',hh2',hh3']\n\n/-- Every actual [10,13,5] row has fourth column at most8. The three\nnongrowing predecessors remain the same actual canonical history. -/\ntheorem actual196_ten_thirteen_five_fourth_le_eight\n    (k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 10) (h1 : columnSum d W 1 = 13)\n    (h2 : columnSum d W 2 = 5) :\n    columnSum d W 3 ≤ 8 := by\n  by_contra hnot\n  have hU : 9 ≤ columnSum d W 3 := by omega\n  have hk : 0 < k := actual_positive_clock k W d hcanon hW\n  obtain ⟨p,L,hp,ha,hL,hnext,hjoin⟩ :=\n    actual_predecessor k W d hk hcanon hW\n  have hUin : 9 ≤ nextColumns (columnSum p L) L 3 := by\n    rw [hjoin 3 (by omega)]\n    exact hU\n  obtain ⟨hng,hp0,hp1,hp2,hp3,hplow,hphigh,hpcell⟩ :=\n    incoming_ten_thirteen_five_fourth_ge_nine (columnSum p L) L ha hL\n      ((hjoin 0 (by omega)).trans h0) ((hjoin 1 (by omega)).trans h1)\n      ((hjoin 2 (by omega)).trans h2) hUin\n  have hLW : L = W := by\n    simpa only [nextWidth,if_pos hng] using hnext\n  subst L\n  have hkp : 0 < k-1 := actual_positive_clock (k-1) W p hp hW\n  obtain ⟨q,M,hq,hqa,hM,hqnext,hqjoin⟩ :=\n    actual_predecessor (k-1) W p hkp hp hW\n  have hpin : 14 ≤ nextColumns (columnSum q M) M 3 := by\n    rw [hqjoin 3 (by omega)]\n    exact hp3\n  obtain ⟨hqng,hq0,hq1,hq2,hq3,hqlow,hqhigh,hqcell⟩ :=\n    incoming_five_six_twelve_fourth_ge_fourteen (columnSum q M) M hqa hM\n      ((hqjoin 0 (by omega)).trans hp0) ((hqjoin 1 (by omega)).trans hp1)\n      ((hqjoin 2 (by omega)).trans hp2) hpin\n  have hMW : M = W := by\n    simpa only [nextWidth,if_pos hqng] using hqnext\n  subst M\n  have hkq : 0 < (k-1)-1 := actual_positive_clock ((k-1)-1) W q hq hW\n  obtain ⟨r,N,hr,hra,hN,hrnext,hrjoin⟩ :=\n    actual_predecessor ((k-1)-1) W q hkq hq hW\n  have hqin : 17 ≤ nextColumns (columnSum r N) N 3 := by\n    rw [hrjoin 3 (by omega)]\n    exact hq3\n  obtain ⟨hrng,hr0,hr1,hr2,hr3,hrlow,hrhigh,hrcell⟩ :=\n    incoming_two_thirteen_five_fourth_ge_seventeen (columnSum r N) N hra hN\n      ((hrjoin 0 (by omega)).trans hq0) ((hrjoin 1 (by omega)).trans hq1)\n      ((hrjoin 2 (by omega)).trans hq2) hqin\n  have hNW : N = W := by\n    simpa only [nextWidth,if_pos hrng] using hrnext\n  subst N\n  have hbound := ZeroArmIncomingObstructions.actual196_one_six_twelve_fourth_le_seventeen\n    (((k-1)-1)-1) W r hr hW hr0 hr1 hr2\n  omega\n\nend P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound\n\n#print axioms P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight\n",
+  "audit": "import P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound\n\nnamespace P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.ImportedAudit\n\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 10) (h1 : columnSum d W 1 = 13)\n    (h2 : columnSum d W 2 = 5) :\n    columnSum d W 3 ≤ 8 := by\n  exact P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight k W d hcanon hW h0 h1 h2\n\nend P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.ImportedAudit\n\n#print axioms P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight\n",
+  "baseline_genuine": {
+    "schema": "p196-independent-source-api-review-v1",
+    "status": "SOURCE_API_PASS_NATIVE_PENDING",
+    "reviewer": "R134 /root/verification_access",
+    "author": "v1 /root/v1_minimal_review",
+    "role": "Genuine independent complete source/API 和 mathematical review",
+    "module": "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound",
+    "reviewed_commit": "a71ec0faa4d563a8025881a135d0abe25ed6022e",
+    "source_origin_commit": "a71ec0faa4d563a8025881a135d0abe25ed6022e",
+    "source_origin_path": "research/checkpoints/actual196-ten-thirteen-five-fourth-bound/sources/TenThirteenFiveFourthBound.lean.txt",
+    "audit_origin_commit": "a71ec0faa4d563a8025881a135d0abe25ed6022e",
+    "audit_origin_path": "research/checkpoints/actual196-ten-thirteen-five-fourth-bound/sources/ImportedAudit.lean.txt",
+    "source": {
+      "commit": "a71ec0faa4d563a8025881a135d0abe25ed6022e",
+      "path": "research/checkpoints/actual196-ten-thirteen-five-fourth-bound/sources/TenThirteenFiveFourthBound.lean.txt",
+      "bytes": 18622,
+      "sha256": "a060fc24acbdb29e20ba61411f6247476c71de1b3ab82efafdaf665102195635",
+      "git_blob": "6118ad6f77f767baa885c4267ed7ac70e2450d7e"
+    },
+    "audit": {
+      "commit": "a71ec0faa4d563a8025881a135d0abe25ed6022e",
+      "path": "research/checkpoints/actual196-ten-thirteen-five-fourth-bound/sources/ImportedAudit.lean.txt",
+      "bytes": 816,
+      "sha256": "0892a1fdaaf9b39637dfdd587d78580661419fe240324814087c458c0d03ee67",
+      "git_blob": "734f5df53c5bfe64b2530515a7093ac33d10cedc"
+    },
+    "author_packet_final": "927ce86f349f03f435632d02e063403ba4f1d5a3",
+    "endpoints": [
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight"
+    ],
+    "checks_passed": 102,
+    "checks_failed": 0,
+    "blockers": [],
+    "native_acceptance": false,
+    "full_type_count": 1,
+    "full_endpoint_count": 1,
+    "explicit_imported_types": 1,
+    "full_public_types": {
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight": "(k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 10) (h1 : columnSum d W 1 = 13)\n    (h2 : columnSum d W 2 = 5) :\n    columnSum d W 3 ≤ 8"
+    },
+    "full_expanded_types": {
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight": "(k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 10) (h1 : columnSum d W 1 = 13)\n    (h2 : columnSum d W 2 = 5) :\n    columnSum d W 3 ≤ 8"
+    },
+    "raw_public_types": {
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight": "\n    (k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 10) (h1 : columnSum d W 1 = 13)\n    (h2 : columnSum d W 2 = 5) :\n    columnSum d W 3 ≤ 8 "
+    },
+    "raw_expanded_types": {
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight": "\n    (k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 10) (h1 : columnSum d W 1 = 13)\n    (h2 : columnSum d W 2 = 5) :\n    columnSum d W 3 ≤ 8 "
+    },
+    "argument_order": {
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight": [
+        "k",
+        "W",
+        "d",
+        "hcanon",
+        "hW",
+        "h0",
+        "h1",
+        "h2"
+      ]
+    },
+    "explicit_argument_counts": {
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight": 8
+    },
+    "raw_public_type_pins": {
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight": {
+        "bytes": 212,
+        "sha256": "4699013f56256dbafcedbe635d79ebbda5c17e5ee3992259477004000c950668",
+        "git_blob": "9535c9a0a34d2b1adcc98cf4f2ff362d01e766da"
+      }
+    },
+    "raw_expanded_type_pins": {
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight": {
+        "bytes": 212,
+        "sha256": "4699013f56256dbafcedbe635d79ebbda5c17e5ee3992259477004000c950668",
+        "git_blob": "9535c9a0a34d2b1adcc98cf4f2ff362d01e766da"
+      }
+    },
+    "full_expanded_audit_matches_public_type_byte_for_byte": true,
+    "whole_source_and_audit_read": true,
+    "private_theorem_bodies_read": true,
+    "declaration_count": 27,
+    "private_declaration_count": 26,
+    "public_declaration_count": 1,
+    "raw_type_convention": "Exact slice after the public theorem name / example token and before :=, including leading newline/indentation and final separator space.",
+    "complete_raw_type_bytes": [
+      212
+    ],
+    "complete_trimmed_type_bytes": [
+      206
+    ],
+    "findings": [
+      {
+        "id": "F01",
+        "title": "Complete uniform actual statement",
+        "finding": "The single public theorem assumes Canonical(orbit196 k) d W, W >= 5 和 exterior [10,13,5]. Its conclusion is fourth <= 8 with no fourth hypothesis. Source 和 imported audit match in the complete 212-byte raw type / 206-byte trimmed type; eight explicit callers are k,W,d,hcanon,hW,h0,h1,h2."
+      },
+      {
+        "id": "F02",
+        "title": "Exact inherited declarations",
+        "finding": "Twenty complete private declarations match Root source52b3 byte for byte. Its prior genuine review is reused by source identity, without replay or fresh credit. The current six new private declarations are three inequalities 和 three physical incoming profiles. The complete new public proof was independently inspected."
+      },
+      {
+        "id": "F03",
+        "title": "Paired-cell domain remains complete",
+        "finding": "Each fourth cell retains x <= 18, binary outgoing carries, both decimal quotient equations 和 the exact emitted-column equation. No case split replaces the complete NgCell by an incomplete list of local rows."
+      },
+      {
+        "id": "F04",
+        "title": "Two boundary wraps are preserved",
+        "finding": "For high input carry1, x >= 9. At x=9, the reflected outgoing carry is1. Low input1 gives outgoing low1 和 output0; low input0 gives outgoing low0 和 output9. The three displayed output lower bounds exclude these cases when required. Neither wrap is silently deleted from NgCell."
+      },
+      {
+        "id": "F05",
+        "title": "First scalar threshold",
+        "finding": "For NgCell(x,1,1,y,a,b) with y >= 9, the x=9 output0 case is impossible. Then x >= 10 和 a=1, so y+20=2x+1+b <= 2x+2. Thus 29 <= 2x+2 和 the integral lower bound is x >= 14. This is a direct inequality argument, with no scalar census execution."
+      },
+      {
+        "id": "F06",
+        "title": "Second scalar threshold",
+        "finding": "For NgCell(x,0,1,y,a,b) with y >= 14, x=9 would give output9. For x >= 10, a=1 和 y+20=2x+b <= 2x+1. Thus 34 <= 2x+1 forces x >= 17, including the boundary17."
+      },
+      {
+        "id": "F07",
+        "title": "Third scalar threshold",
+        "finding": "For NgCell(x,1,1,y,a,b) with y >= 17, the output0 wrap is impossible. The remaining equation y+20=2x+1+b <= 2x+2 forces x >= 18. The source retains the complete cell rather than asserting a particular value of its reflected carry."
+      },
+      {
+        "id": "F08",
+        "title": "Growing alternatives excluded at the appropriate columns",
+        "finding": "For output[10,13], the growing head forces source0=9, low1=0 和 reflected1=1, making output1 a residue below10. For output[5,6,12], source0=14 和 source1=1+9a imply the second contribution to output2 is at most2; the first residue is at most9. For output[2,13], source0=11 makes output1 at most11. These three complete donor exclusions apply under the retained source width >= 4."
+      },
+      {
+        "id": "F09",
+        "title": "First SAME physical predecessor",
+        "finding": "The nongrowing inverse of [10,13,5,U>=9] is [5,6,12,x>=14], with low carries [0,0,0,1] 和 reflected [0,0,1,1]. The full fourth NgCell has low/high inputs1/1. Indices 3+1 和 L-(3+1) are explicitly normalized to4 和 L-4 before the scalar call."
+      },
+      {
+        "id": "F10",
+        "title": "Second 和 third SAME physical predecessors",
+        "finding": "The next inverse is [2,13,5,y>=17], low [0,0,1,0], reflected [0,1,0,1], fourth cell0/1. Its inverse is [1,6,12,z>=18], low [0,0,0,1], reflected [0,0,1,1], fourth cell1/1. Each proof retains its row's own outgoing carry variables; no coefficient is identified across different rows."
+      },
+      {
+        "id": "F11",
+        "title": "Actual predecessor construction is canonical",
+        "finding": "The reused actual_predecessor constructs the predecessor from canonical_exists at the exact preceding orbit clock, obtains representation_next, identifies the output width through decimalLength_of_canonical, 和 identifies every column through value_injective. Its output retains Canonical, Admissible, source width >= 4, exact nextWidth 和 the complete pointwise join i < W."
+      },
+      {
+        "id": "F12",
+        "title": "Positive clocks 和 unchanged widths are justified",
+        "finding": "The canonical width bound 2W <= k+7 with W >= 5 establishes positivity separately at k, k-1 和 (k-1)-1. Each selected nongrowing carry0 turns the retained nextWidth equation into L=W, M=W or N=W before the next predecessor is selected. The fourth lower bounds are transported using that predecessor's exact pointwise join."
+      },
+      {
+        "id": "F13",
+        "title": "Terminal supplier acts on the SAME actual row",
+        "finding": "The final call is exactly ZeroArmIncomingObstructions.actual196_one_six_twelve_fourth_le_seventeen (((k-1)-1)-1) W r hr hW hr0 hr1 hr2. The supplied hr is the retained Canonical witness for r at this nested natural-subtraction clock. Its full interface needs width >= 5 和 prefix[1,6,12], which are present. Its upper bound17 contradicts the independently retained lower bound18."
+      },
+      {
+        "id": "F14",
+        "title": "Review scope 和 remaining native obligation",
+        "finding": "The source imports accepted Foundation/PrefixObstruction interfaces 和 the source-reviewed, native-pending Root7db bound. Current source/audit bytes are unchanged. The author61 checks 和 Native117's limited scalar consultation are separately attributed, not credited as current genuine or native verification. No orbit occurrence, complete B-frontier exclusion or resolution of P196 follows from this review."
+      }
+    ],
+    "findings_count": 14,
+    "mathematical_review_file": "MATHEMATICAL_REVIEW.md",
+    "checks_file": "CHECKS.json",
+    "review_input": {
+      "path": "research/checkpoints/serotine134-ten-thirteen-five-fourth-bound-independent-review/INPUTS.json",
+      "bytes": 18320,
+      "sha256": "40d0311886033a0748b96061ce6064c518adf9dfb8c9d75b608d89b496fcb7dc",
+      "git_blob": "a4abe6c79db55c870afa77de7f6eeb19bb2bcbde",
+      "whole_ordinary_references": 17
+    },
+    "reused_genuine_reviews": [
+      {
+        "scope": "Twenty literal donor declarations",
+        "commit": "e6a86d51e631b989ef8b5072984b15c1ddb20eae",
+        "path": "research/checkpoints/serotine134-zero-arm-high-second-chain-independent-review/COMBINED_REVIEW.json",
+        "bytes": 18652,
+        "sha256": "5fc5418d3af73e391c0f58b784fef7f80e733f077d05586f98fe2efa41e15796",
+        "git_blob": "81efa23c9ea7f9a431061a5591a77c0d1868f2e3",
+        "reviewed_source": "52b3f378f8e5dbf507dbbb3ea7f7a0ece4ad601f",
+        "status": "SOURCE_API_PASS_NATIVE_PENDING",
+        "native_acceptance": false,
+        "counts_attributed": {
+          "source": 92,
+          "contract": 20
+        }
+      },
+      {
+        "scope": "Direct terminal actual upper17 bound",
+        "commit": "dd5d7c79268dc86b5cbc7f6e194284b311dbba86",
+        "path": "research/checkpoints/actual196-zero-arm-incoming-obstructions-independent-review/COMBINED_REVIEW.json",
+        "bytes": 13667,
+        "sha256": "9c1bb734435d827900809d769a59f605c6c064179a44cb6a73312861b422f727",
+        "git_blob": "c665691b47e69b29f5e3625f6dcd311266e89012",
+        "reviewed_source": "7dbeb94dc9c88600beb1f6dedf73326c6eda8062",
+        "status": "SOURCE_API_PASS_NATIVE_PENDING",
+        "native_acceptance": false,
+        "counts_attributed": {
+          "source": 72,
+          "contract": 39
+        }
+      }
+    ],
+    "literal_helpers": [
+      {
+        "name": "NgCell",
+        "pin": {
+          "bytes": 173,
+          "sha256": "8587f53387bb4065af02e162bc72e60ad9d4f969ede38311378d799089f8d911",
+          "git_blob": "13032a56d65a69407e2d97d444dace7e31387557"
+        },
+        "identical": true
+      },
+      {
+        "name": "ng_cell",
+        "pin": {
+          "bytes": 716,
+          "sha256": "accdc1f62dbe6fb2dcf0bb6cf4bd3127eedda6d508156489d89402b0546b8176",
+          "git_blob": "e80ec455a21f681e676eb01cc53b88dce667515f"
+        },
+        "identical": true
+      },
+      {
+        "name": "GrowingHead",
+        "pin": {
+          "bytes": 123,
+          "sha256": "a09658c4aaabda6e74202c3db4a54b1de14adcef03afea4af63d793da6deab4b",
+          "git_blob": "bff19d246999c99a111fbade17bae3eecdd24dea"
+        },
+        "identical": true
+      },
+      {
+        "name": "growing_head",
+        "pin": {
+          "bytes": 521,
+          "sha256": "9b967fe6b20058614d3217dc1129ad62d56c7bf73aa7a6827ee533112bd7b844",
+          "git_blob": "2362943322a34d0bfe99de13c542061c67bbef46"
+        },
+        "identical": true
+      },
+      {
+        "name": "growing_emission",
+        "pin": {
+          "bytes": 516,
+          "sha256": "b46e0c02c484f8f5fb4e77dfa0796103321ba5546b0b0d7379ff2a68e5cb61ac",
+          "git_blob": "95075255b90f46606749b02a91aa91fdcfac9023"
+        },
+        "identical": true
+      },
+      {
+        "name": "same_canonical_columns",
+        "pin": {
+          "bytes": 403,
+          "sha256": "df474e567fbd7957481a9549fd120f85ae1baf7ab37b5a43ae4ea76f453b48aa",
+          "git_blob": "13a1f39f3f70c86300ed76d4525056ee73fa4b6b"
+        },
+        "identical": true
+      },
+      {
+        "name": "actual_predecessor",
+        "pin": {
+          "bytes": 1509,
+          "sha256": "72785ed2b9344f458627ba077a6a49066a1092520e511ae2398f4025545ca97b",
+          "git_blob": "bae539057ecbf8714753e20c41197c5de29c2fb7"
+        },
+        "identical": true
+      },
+      {
+        "name": "growing_head_small",
+        "pin": {
+          "bytes": 201,
+          "sha256": "f76fc3b462b157ebea80b86a47d13b383107afd759ad0997e759b911cc235529",
+          "git_blob": "6041a8b78f3d061b46e89a13049fd510a2a216c0"
+        },
+        "identical": true
+      },
+      {
+        "name": "ng_zero_zero",
+        "pin": {
+          "bytes": 198,
+          "sha256": "f117d552f17da764f59f7372ef8fc0519486d4d1b53e036febcf2c28bf86919c",
+          "git_blob": "841945a7be3c250fad0f93394845ff06b4a0ef34"
+        },
+        "identical": true
+      },
+      {
+        "name": "canonical_clock_width_upper",
+        "pin": {
+          "bytes": 428,
+          "sha256": "72d83769dcbb604e3ce44fd3ff2cf924333108b0ccef4cfcb7fa96833c0d2e8f",
+          "git_blob": "2ef16a9f6102ee769097b78da51c1036913d898a"
+        },
+        "identical": true
+      },
+      {
+        "name": "actual_positive_clock",
+        "pin": {
+          "bytes": 204,
+          "sha256": "d6bb8708e368d2e37c8c064f50bcf97a971e4d5c1f3fd80250660f236aa51e86",
+          "git_blob": "42b0d8b346bbe25e89a50974e17e0af6b1091c16"
+        },
+        "identical": true
+      },
+      {
+        "name": "high_transition",
+        "pin": {
+          "bytes": 278,
+          "sha256": "bd471cb93e98916c6a4f679d6b7df5b558e1372aa67a5a753092d78065d61485",
+          "git_blob": "17084d1d7ee012fd1dc33f1811b2c5df4f4fa64d"
+        },
+        "identical": true
+      },
+      {
+        "name": "ng_zero_one_five",
+        "pin": {
+          "bytes": 202,
+          "sha256": "e9fe9592a9c9161625604f1c23efa763795c58a8bcaf0e1209760a10bd2008e8",
+          "git_blob": "fcce6c545ec45b23677c8f83e30f4449cff21d72"
+        },
+        "identical": true
+      },
+      {
+        "name": "ng_zero_one_six",
+        "pin": {
+          "bytes": 201,
+          "sha256": "167d2977459202a97cf28d4f7ee90db3fc84718a2e1bfba26cdda22d7f3b7877",
+          "git_blob": "a7c84c8660c4d69f40392b36d2c01fe1d11e9436"
+        },
+        "identical": true
+      },
+      {
+        "name": "ng_one_zero_twelve",
+        "pin": {
+          "bytes": 204,
+          "sha256": "abcad49536e578286e1ebd10949ed89e3489b958676e3b2cbb2f6fa15ae271b2",
+          "git_blob": "780b9b0a0a724d70d98ce3c15e4a2b54e50bacc8"
+        },
+        "identical": true
+      },
+      {
+        "name": "growing_ten_thirteen_impossible",
+        "pin": {
+          "bytes": 650,
+          "sha256": "627ba7d0e067e1861170bd5eda1bb25c9007850c460599761f8d0d14ebb21a8f",
+          "git_blob": "2156ac3665d6fcaaeee9c050e0d1f4540754b7f3"
+        },
+        "identical": true
+      },
+      {
+        "name": "five_six_second_scalar",
+        "pin": {
+          "bytes": 194,
+          "sha256": "55acbbea145408d353f1f38af8dc26020b6b95737c2ff7412e8b954e13a796e5",
+          "git_blob": "0f84e6346bde5a259e77bfabd0b8e720707a44f1"
+        },
+        "identical": true
+      },
+      {
+        "name": "growing_five_six_high_third_impossible",
+        "pin": {
+          "bytes": 1280,
+          "sha256": "5a177928c33abf9fd75a32f37685db42e87403d6b52ebd5f6b076b615d8f42a8",
+          "git_blob": "4257d8f535046fe463f18aa94cf9386502674dcb"
+        },
+        "identical": true
+      },
+      {
+        "name": "growing_five_six_twelve_impossible",
+        "pin": {
+          "bytes": 338,
+          "sha256": "fbefba39f203dda45a37bdeb9497d470adea9a6355cb0ef17bd6ef5da30871b6",
+          "git_blob": "08ef2d73fcf22cd5a46f7db7d64bde968567d947"
+        },
+        "identical": true
+      },
+      {
+        "name": "growing_two_thirteen_impossible",
+        "pin": {
+          "bytes": 645,
+          "sha256": "731de86c302ee80cb9c5428e3fb6f92cd95d86d74927200c93b40ef6d9a80821",
+          "git_blob": "a09f85667bb90d34c8f5e468e2aa9a8cc7e32837"
+        },
+        "identical": true
+      }
+    ],
+    "immediate_dependency_genuine_scopes_complete": true,
+    "dependency_status_qualification": "Foundation 和 PrefixObstruction are accepted interfaces. Root7db terminal bound 和 copied Root52b3 donor have exact genuine source reviews but remain native-pending. No missing immediate source-review scope is inferred away.",
+    "author_checks_attributed": {
+      "passed": 61,
+      "failed": 0,
+      "attributed": true,
+      "rerun": false
+    },
+    "authorship_disclosure": "R134 previously reviewed the literal Root52b3 donor 和 related Root fourth-column composition. Those immutable prior reviews are reused by identity, without re-execution or additional mathematical credit. R134 did not author or modify current sourcea71ec0f or its audit.",
+    "reviewer_qualification_file": "REVIEWER_QUALIFICATION.json",
+    "source_changed": false,
+    "reviewer_source_correction_requested": false,
+    "original196_status": "UNDECIDED",
+    "lean_processes": 0,
+    "native_processes": 0,
+    "original_requests": 0,
+    "opaque_payload_reads": 0,
+    "accepted_replays": 0,
+    "scalar_census_executions": 0,
+    "workflow_actions": 0,
+    "ref_mutations": 0
+  },
+  "patches": [
+    {
+      "declaration": "incoming_ten_thirteen_five_fourth_ge_nine",
+      "before": "private theorem incoming_ten_thirteen_five_fourth_ge_nine\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (h0 : nextColumns p L 0 = 10) (h1 : nextColumns p L 1 = 13)\n    (h2 : nextColumns p L 2 = 5) (h3 : 9 ≤ nextColumns p L 3) :\n    carry p L = 0 ∧ p 0 = 5 ∧ p 1 = 6 ∧ p 2 = 12 ∧ 14 ≤ p 3 ∧\n    [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,0,1] ∧\n    [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] = [0,0,1,1] ∧\n    NgCell (p 3) 1 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) := by\n  have hng : carry p L = 0 := by\n    by_contra hnot\n    have hb := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n    have hg : carry p L = 1 := by omega\n    exact growing_ten_thirteen_impossible p L ha _hL hg h0 h1\n  have hh0 : carry p (L-0) = 0 := by\n    simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_zero_zero _ 10 _ _\n    (ng_cell p L 0 0 0 10 ha (by omega) hng rfl hh0 h0)\n  have hh1' : carry p (L-1) = 0 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh1\n  obtain ⟨hp1,hl2,hh2⟩ := ng_zero_zero _ 13 _ _\n    (ng_cell p L 1 0 0 13 ha (by omega) hng hl1 hh1' h1)\n  have hh2' : carry p (L-2) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh2\n  obtain ⟨hp2,hl3,hh3⟩ := ng_zero_one_five _ _ _\n    (ng_cell p L 2 0 1 5 ha (by omega) hng hl2 hh2' h2)\n  have hh3' : carry p (L-3) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh3\n  have hc3 := ng_cell p L 3 1 1 (nextColumns p L 3) ha (by omega) hng hl3 hh3' rfl\n  change NgCell (p 3) 1 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) at hc3\n  have hp3 : 14 ≤ p 3 :=\n    ng_one_one_output_ge_nine _ _ _ _ hc3 h3\n  refine ⟨hng,\n    by simpa only [Nat.reduceDiv] using hp0,\n    by simpa only [Nat.reduceDiv] using hp1,\n    hp2,hp3,?_,?_,hc3⟩\n  · simp only [show carry p 0 = 0 from rfl,hl1,hl2,hl3,Nat.reduceAdd]\n  · simp only [hng,hh1',hh2',hh3']",
+      "after": "private theorem incoming_ten_thirteen_five_fourth_ge_nine\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (h0 : nextColumns p L 0 = 10) (h1 : nextColumns p L 1 = 13)\n    (h2 : nextColumns p L 2 = 5) (h3 : 9 ≤ nextColumns p L 3) :\n    carry p L = 0 ∧ p 0 = 5 ∧ p 1 = 6 ∧ p 2 = 12 ∧ 14 ≤ p 3 ∧\n    [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,0,1] ∧\n    [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] = [0,0,1,1] ∧\n    NgCell (p 3) 1 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) := by\n  have hng : carry p L = 0 := by\n    by_cases hnot : carry p L = 0\n    · exact hnot\n    · exfalso\n      have hb := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n      have hg : carry p L = 1 := by omega\n      exact growing_ten_thirteen_impossible p L ha _hL hg h0 h1\n  have hh0 : carry p (L-0) = 0 := by\n    simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_zero_zero _ 10 _ _\n    (ng_cell p L 0 0 0 10 ha (by omega) hng rfl hh0 h0)\n  have hh1' : carry p (L-1) = 0 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh1\n  obtain ⟨hp1,hl2,hh2⟩ := ng_zero_zero _ 13 _ _\n    (ng_cell p L 1 0 0 13 ha (by omega) hng hl1 hh1' h1)\n  have hh2' : carry p (L-2) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh2\n  obtain ⟨hp2,hl3,hh3⟩ := ng_zero_one_five _ _ _\n    (ng_cell p L 2 0 1 5 ha (by omega) hng hl2 hh2' h2)\n  have hh3' : carry p (L-3) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh3\n  have hc3 := ng_cell p L 3 1 1 (nextColumns p L 3) ha (by omega) hng hl3 hh3' rfl\n  change NgCell (p 3) 1 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) at hc3\n  have hp3 : 14 ≤ p 3 :=\n    ng_one_one_output_ge_nine _ _ _ _ hc3 h3\n  refine ⟨hng,\n    by simpa only [Nat.reduceDiv] using hp0,\n    by simpa only [Nat.reduceDiv] using hp1,\n    hp2,hp3,?_,?_,hc3⟩\n  · simp only [show carry p 0 = 0 from rfl,hl1,hl2,hl3,Nat.reduceAdd]\n  · simp only [hng,hh1',hh2',hh3']",
+      "before_pin": {
+        "bytes": 1913,
+        "sha256": "6182b5a48532539c17b2126046f0324d75a2998e0647cf6cf3f27f5c2176ec60",
+        "git_blob": "6deb6df72e25ee79b9a4f829f6f68b14d36497c5"
+      },
+      "after_pin": {
+        "bytes": 1967,
+        "sha256": "f10555550bf7a53a2a7420ef253a9e8ef61cf916d34313b2b82ae50a17f70e55",
+        "git_blob": "1372c5d9f22d41100ace418bf3a00492fbd1c0ab"
+      }
+    },
+    {
+      "declaration": "incoming_five_six_twelve_fourth_ge_fourteen",
+      "before": "private theorem incoming_five_six_twelve_fourth_ge_fourteen\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (h0 : nextColumns p L 0 = 5) (h1 : nextColumns p L 1 = 6)\n    (h2 : nextColumns p L 2 = 12) (h3 : 14 ≤ nextColumns p L 3) :\n    carry p L = 0 ∧ p 0 = 2 ∧ p 1 = 13 ∧ p 2 = 5 ∧ 17 ≤ p 3 ∧\n    [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,1,0] ∧\n    [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] = [0,1,0,1] ∧\n    NgCell (p 3) 0 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) := by\n  have hng : carry p L = 0 := by\n    by_contra hnot\n    have hb := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n    have hg : carry p L = 1 := by omega\n    exact growing_five_six_twelve_impossible p L ha _hL hg h0 h1 h2\n  have hh0 : carry p (L-0) = 0 := by\n    simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_zero_zero _ 5 _ _\n    (ng_cell p L 0 0 0 5 ha (by omega) hng rfl hh0 h0)\n  have hh1' : carry p (L-1) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh1\n  obtain ⟨hp1,hl2,hh2⟩ := ng_zero_one_six _ _ _\n    (ng_cell p L 1 0 1 6 ha (by omega) hng hl1 hh1' h1)\n  have hh2' : carry p (L-2) = 0 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh2\n  obtain ⟨hp2,hl3,hh3⟩ := ng_one_zero_twelve _ _ _\n    (ng_cell p L 2 1 0 12 ha (by omega) hng hl2 hh2' h2)\n  have hh3' : carry p (L-3) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh3\n  have hc3 := ng_cell p L 3 0 1 (nextColumns p L 3) ha (by omega) hng hl3 hh3' rfl\n  change NgCell (p 3) 0 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) at hc3\n  have hp3 : 17 ≤ p 3 :=\n    ng_zero_one_output_ge_fourteen _ _ _ _ hc3 h3\n  refine ⟨hng,\n    by simpa only [Nat.reduceDiv] using hp0,\n    by simpa only [Nat.reduceDiv] using hp1,\n    hp2,hp3,?_,?_,hc3⟩\n  · simp only [show carry p 0 = 0 from rfl,hl1,hl2,hl3,Nat.reduceAdd]\n  · simp only [hng,hh1',hh2',hh3']",
+      "after": "private theorem incoming_five_six_twelve_fourth_ge_fourteen\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (h0 : nextColumns p L 0 = 5) (h1 : nextColumns p L 1 = 6)\n    (h2 : nextColumns p L 2 = 12) (h3 : 14 ≤ nextColumns p L 3) :\n    carry p L = 0 ∧ p 0 = 2 ∧ p 1 = 13 ∧ p 2 = 5 ∧ 17 ≤ p 3 ∧\n    [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,1,0] ∧\n    [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] = [0,1,0,1] ∧\n    NgCell (p 3) 0 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) := by\n  have hng : carry p L = 0 := by\n    by_cases hnot : carry p L = 0\n    · exact hnot\n    · exfalso\n      have hb := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n      have hg : carry p L = 1 := by omega\n      exact growing_five_six_twelve_impossible p L ha _hL hg h0 h1 h2\n  have hh0 : carry p (L-0) = 0 := by\n    simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_zero_zero _ 5 _ _\n    (ng_cell p L 0 0 0 5 ha (by omega) hng rfl hh0 h0)\n  have hh1' : carry p (L-1) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh1\n  obtain ⟨hp1,hl2,hh2⟩ := ng_zero_one_six _ _ _\n    (ng_cell p L 1 0 1 6 ha (by omega) hng hl1 hh1' h1)\n  have hh2' : carry p (L-2) = 0 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh2\n  obtain ⟨hp2,hl3,hh3⟩ := ng_one_zero_twelve _ _ _\n    (ng_cell p L 2 1 0 12 ha (by omega) hng hl2 hh2' h2)\n  have hh3' : carry p (L-3) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh3\n  have hc3 := ng_cell p L 3 0 1 (nextColumns p L 3) ha (by omega) hng hl3 hh3' rfl\n  change NgCell (p 3) 0 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) at hc3\n  have hp3 : 17 ≤ p 3 :=\n    ng_zero_one_output_ge_fourteen _ _ _ _ hc3 h3\n  refine ⟨hng,\n    by simpa only [Nat.reduceDiv] using hp0,\n    by simpa only [Nat.reduceDiv] using hp1,\n    hp2,hp3,?_,?_,hc3⟩\n  · simp only [show carry p 0 = 0 from rfl,hl1,hl2,hl3,Nat.reduceAdd]\n  · simp only [hng,hh1',hh2',hh3']",
+      "before_pin": {
+        "bytes": 1926,
+        "sha256": "ffbe170f19628e8273325261ce84b1dcb497a4c72467d45f54102251414df37b",
+        "git_blob": "86a1fd7078ab1d3056702cd251aeafdbaf0313d0"
+      },
+      "after_pin": {
+        "bytes": 1980,
+        "sha256": "8c2a9bbc8c50cabd8e42a258c9a20f6fb979ff3a97b6078db2865cce5a2cc1ec",
+        "git_blob": "11eab4320fc668e0edc1e1289457d2eb21a9b39e"
+      }
+    },
+    {
+      "declaration": "incoming_two_thirteen_five_fourth_ge_seventeen",
+      "before": "private theorem incoming_two_thirteen_five_fourth_ge_seventeen\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (h0 : nextColumns p L 0 = 2) (h1 : nextColumns p L 1 = 13)\n    (h2 : nextColumns p L 2 = 5) (h3 : 17 ≤ nextColumns p L 3) :\n    carry p L = 0 ∧ p 0 = 1 ∧ p 1 = 6 ∧ p 2 = 12 ∧ 18 ≤ p 3 ∧\n    [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,0,1] ∧\n    [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] = [0,0,1,1] ∧\n    NgCell (p 3) 1 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) := by\n  have hng : carry p L = 0 := by\n    by_contra hnot\n    have hb := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n    have hg : carry p L = 1 := by omega\n    exact growing_two_thirteen_impossible p L ha _hL hg h0 h1\n  have hh0 : carry p (L-0) = 0 := by\n    simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_zero_zero _ 2 _ _\n    (ng_cell p L 0 0 0 2 ha (by omega) hng rfl hh0 h0)\n  have hh1' : carry p (L-1) = 0 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh1\n  obtain ⟨hp1,hl2,hh2⟩ := ng_zero_zero _ 13 _ _\n    (ng_cell p L 1 0 0 13 ha (by omega) hng hl1 hh1' h1)\n  have hh2' : carry p (L-2) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh2\n  obtain ⟨hp2,hl3,hh3⟩ := ng_zero_one_five _ _ _\n    (ng_cell p L 2 0 1 5 ha (by omega) hng hl2 hh2' h2)\n  have hh3' : carry p (L-3) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh3\n  have hc3 := ng_cell p L 3 1 1 (nextColumns p L 3) ha (by omega) hng hl3 hh3' rfl\n  change NgCell (p 3) 1 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) at hc3\n  have hp3 : 18 ≤ p 3 :=\n    ng_one_one_output_ge_seventeen _ _ _ _ hc3 h3\n  refine ⟨hng,\n    by simpa only [Nat.reduceDiv] using hp0,\n    by simpa only [Nat.reduceDiv] using hp1,\n    hp2,hp3,?_,?_,hc3⟩\n  · simp only [show carry p 0 = 0 from rfl,hl1,hl2,hl3,Nat.reduceAdd]\n  · simp only [hng,hh1',hh2',hh3']",
+      "after": "private theorem incoming_two_thirteen_five_fourth_ge_seventeen\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (_hL : 4 ≤ L)\n    (h0 : nextColumns p L 0 = 2) (h1 : nextColumns p L 1 = 13)\n    (h2 : nextColumns p L 2 = 5) (h3 : 17 ≤ nextColumns p L 3) :\n    carry p L = 0 ∧ p 0 = 1 ∧ p 1 = 6 ∧ p 2 = 12 ∧ 18 ≤ p 3 ∧\n    [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,0,1] ∧\n    [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] = [0,0,1,1] ∧\n    NgCell (p 3) 1 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) := by\n  have hng : carry p L = 0 := by\n    by_cases hnot : carry p L = 0\n    · exact hnot\n    · exfalso\n      have hb := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n      have hg : carry p L = 1 := by omega\n      exact growing_two_thirteen_impossible p L ha _hL hg h0 h1\n  have hh0 : carry p (L-0) = 0 := by\n    simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_zero_zero _ 2 _ _\n    (ng_cell p L 0 0 0 2 ha (by omega) hng rfl hh0 h0)\n  have hh1' : carry p (L-1) = 0 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh1\n  obtain ⟨hp1,hl2,hh2⟩ := ng_zero_zero _ 13 _ _\n    (ng_cell p L 1 0 0 13 ha (by omega) hng hl1 hh1' h1)\n  have hh2' : carry p (L-2) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh2\n  obtain ⟨hp2,hl3,hh3⟩ := ng_zero_one_five _ _ _\n    (ng_cell p L 2 0 1 5 ha (by omega) hng hl2 hh2' h2)\n  have hh3' : carry p (L-3) = 1 := by\n    simpa only [Nat.reduceAdd,Nat.reduceMod] using hh3\n  have hc3 := ng_cell p L 3 1 1 (nextColumns p L 3) ha (by omega) hng hl3 hh3' rfl\n  change NgCell (p 3) 1 1 (nextColumns p L 3) (carry p 4) (carry p (L-4)) at hc3\n  have hp3 : 18 ≤ p 3 :=\n    ng_one_one_output_ge_seventeen _ _ _ _ hc3 h3\n  refine ⟨hng,\n    by simpa only [Nat.reduceDiv] using hp0,\n    by simpa only [Nat.reduceDiv] using hp1,\n    hp2,hp3,?_,?_,hc3⟩\n  · simp only [show carry p 0 = 0 from rfl,hl1,hl2,hl3,Nat.reduceAdd]\n  · simp only [hng,hh1',hh2',hh3']",
+      "before_pin": {
+        "bytes": 1921,
+        "sha256": "9ab420e6a78fe6a788417a8ebfb19f0008f379592b2c842d44b1e2f76a23b4ad",
+        "git_blob": "1761d2d88f79c00da41561e84a2e62354f002863"
+      },
+      "after_pin": {
+        "bytes": 1975,
+        "sha256": "7ee80d386ccd83dca520b30dfbf7597bfd41c9130d84369481b957253b4fdf37",
+        "git_blob": "5673d70ac0c19ef4cd21ec5f72499099b3a4b5e6"
+      }
+    },
+    {
+      "declaration": "actual196_ten_thirteen_five_fourth_le_eight",
+      "before": "theorem actual196_ten_thirteen_five_fourth_le_eight\n    (k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 10) (h1 : columnSum d W 1 = 13)\n    (h2 : columnSum d W 2 = 5) :\n    columnSum d W 3 ≤ 8 := by\n  by_contra hnot\n  have hU : 9 ≤ columnSum d W 3 := by omega\n  have hk : 0 < k := actual_positive_clock k W d hcanon hW\n  obtain ⟨p,L,hp,ha,hL,hnext,hjoin⟩ :=\n    actual_predecessor k W d hk hcanon hW\n  have hUin : 9 ≤ nextColumns (columnSum p L) L 3 := by\n    rw [hjoin 3 (by omega)]\n    exact hU\n  obtain ⟨hng,hp0,hp1,hp2,hp3,hplow,hphigh,hpcell⟩ :=\n    incoming_ten_thirteen_five_fourth_ge_nine (columnSum p L) L ha hL\n      ((hjoin 0 (by omega)).trans h0) ((hjoin 1 (by omega)).trans h1)\n      ((hjoin 2 (by omega)).trans h2) hUin\n  have hLW : L = W := by\n    simpa only [nextWidth,if_pos hng] using hnext\n  subst L\n  have hkp : 0 < k-1 := actual_positive_clock (k-1) W p hp hW\n  obtain ⟨q,M,hq,hqa,hM,hqnext,hqjoin⟩ :=\n    actual_predecessor (k-1) W p hkp hp hW\n  have hpin : 14 ≤ nextColumns (columnSum q M) M 3 := by\n    rw [hqjoin 3 (by omega)]\n    exact hp3\n  obtain ⟨hqng,hq0,hq1,hq2,hq3,hqlow,hqhigh,hqcell⟩ :=\n    incoming_five_six_twelve_fourth_ge_fourteen (columnSum q M) M hqa hM\n      ((hqjoin 0 (by omega)).trans hp0) ((hqjoin 1 (by omega)).trans hp1)\n      ((hqjoin 2 (by omega)).trans hp2) hpin\n  have hMW : M = W := by\n    simpa only [nextWidth,if_pos hqng] using hqnext\n  subst M\n  have hkq : 0 < (k-1)-1 := actual_positive_clock ((k-1)-1) W q hq hW\n  obtain ⟨r,N,hr,hra,hN,hrnext,hrjoin⟩ :=\n    actual_predecessor ((k-1)-1) W q hkq hq hW\n  have hqin : 17 ≤ nextColumns (columnSum r N) N 3 := by\n    rw [hrjoin 3 (by omega)]\n    exact hq3\n  obtain ⟨hrng,hr0,hr1,hr2,hr3,hrlow,hrhigh,hrcell⟩ :=\n    incoming_two_thirteen_five_fourth_ge_seventeen (columnSum r N) N hra hN\n      ((hrjoin 0 (by omega)).trans hq0) ((hrjoin 1 (by omega)).trans hq1)\n      ((hrjoin 2 (by omega)).trans hq2) hqin\n  have hNW : N = W := by\n    simpa only [nextWidth,if_pos hrng] using hrnext\n  subst N\n  have hbound := ZeroArmIncomingObstructions.actual196_one_six_twelve_fourth_le_seventeen\n    (((k-1)-1)-1) W r hr hW hr0 hr1 hr2\n  omega",
+      "after": "theorem actual196_ten_thirteen_five_fourth_le_eight\n    (k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 10) (h1 : columnSum d W 1 = 13)\n    (h2 : columnSum d W 2 = 5) :\n    columnSum d W 3 ≤ 8 := by\n  by_cases hnot : columnSum d W 3 ≤ 8\n  · exact hnot\n  · exfalso\n    have hU : 9 ≤ columnSum d W 3 := by omega\n    have hk : 0 < k := actual_positive_clock k W d hcanon hW\n    obtain ⟨p,L,hp,ha,hL,hnext,hjoin⟩ :=\n      actual_predecessor k W d hk hcanon hW\n    have hUin : 9 ≤ nextColumns (columnSum p L) L 3 := by\n      rw [hjoin 3 (by omega)]\n      exact hU\n    obtain ⟨hng,hp0,hp1,hp2,hp3,hplow,hphigh,hpcell⟩ :=\n      incoming_ten_thirteen_five_fourth_ge_nine (columnSum p L) L ha hL\n        ((hjoin 0 (by omega)).trans h0) ((hjoin 1 (by omega)).trans h1)\n        ((hjoin 2 (by omega)).trans h2) hUin\n    have hLW : L = W := by\n      simpa only [nextWidth,if_pos hng] using hnext\n    subst L\n    have hkp : 0 < k-1 := actual_positive_clock (k-1) W p hp hW\n    obtain ⟨q,M,hq,hqa,hM,hqnext,hqjoin⟩ :=\n      actual_predecessor (k-1) W p hkp hp hW\n    have hpin : 14 ≤ nextColumns (columnSum q M) M 3 := by\n      rw [hqjoin 3 (by omega)]\n      exact hp3\n    obtain ⟨hqng,hq0,hq1,hq2,hq3,hqlow,hqhigh,hqcell⟩ :=\n      incoming_five_six_twelve_fourth_ge_fourteen (columnSum q M) M hqa hM\n        ((hqjoin 0 (by omega)).trans hp0) ((hqjoin 1 (by omega)).trans hp1)\n        ((hqjoin 2 (by omega)).trans hp2) hpin\n    have hMW : M = W := by\n      simpa only [nextWidth,if_pos hqng] using hqnext\n    subst M\n    have hkq : 0 < (k-1)-1 := actual_positive_clock ((k-1)-1) W q hq hW\n    obtain ⟨r,N,hr,hra,hN,hrnext,hrjoin⟩ :=\n      actual_predecessor ((k-1)-1) W q hkq hq hW\n    have hqin : 17 ≤ nextColumns (columnSum r N) N 3 := by\n      rw [hrjoin 3 (by omega)]\n      exact hq3\n    obtain ⟨hrng,hr0,hr1,hr2,hr3,hrlow,hrhigh,hrcell⟩ :=\n      incoming_two_thirteen_five_fourth_ge_seventeen (columnSum r N) N hra hN\n        ((hrjoin 0 (by omega)).trans hq0) ((hrjoin 1 (by omega)).trans hq1)\n        ((hrjoin 2 (by omega)).trans hq2) hqin\n    have hNW : N = W := by\n      simpa only [nextWidth,if_pos hrng] using hrnext\n    subst N\n    have hbound := ZeroArmIncomingObstructions.actual196_one_six_twelve_fourth_le_seventeen\n      (((k-1)-1)-1) W r hr hW hr0 hr1 hr2\n    omega",
+      "before_pin": {
+        "bytes": 2235,
+        "sha256": "fe50b24ec56ac5e58e9904b2ef3a0514f9b2fb27d8c76e756ea6c2663be81065",
+        "git_blob": "fe46fa5b76a965fa28010f5ede0338381a584796"
+      },
+      "after_pin": {
+        "bytes": 2373,
+        "sha256": "710a0a2e4879d35176147c66faec2b7ae0d9605e3867a3226cfb317b05917386",
+        "git_blob": "037bfa9ab2beb8d58c7f1b9c861164c1e2dded5c"
+      }
+    }
+  ],
+  "api": {
+    "schema": "p196-exact-source-api-bindings-v1",
+    "status": "SOURCE_ONLY_UNCOMPILED",
+    "module": "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound",
+    "source_origin": "85cd16b81aca36c12d6231c5621b4f79986e5d93",
+    "audit_origin": "a71ec0faa4d563a8025881a135d0abe25ed6022e",
+    "source": {
+      "commit": "85cd16b81aca36c12d6231c5621b4f79986e5d93",
+      "path": "research/checkpoints/actual196-ten-thirteen-five-by-cases-compatibility-repair/sources/TenThirteenFiveFourthBound.lean.txt",
+      "bytes": 18922,
+      "sha256": "bf071791b4188fa7ac2f49b2422ce8251bd1c2a8acd95a28d6c04616a5460701",
+      "git_blob": "aadecd649144b7d336efe05efd1a5f803afcb99b"
+    },
+    "audit": {
+      "commit": "a71ec0faa4d563a8025881a135d0abe25ed6022e",
+      "path": "research/checkpoints/actual196-ten-thirteen-five-fourth-bound/sources/ImportedAudit.lean.txt",
+      "bytes": 816,
+      "sha256": "0892a1fdaaf9b39637dfdd587d78580661419fe240324814087c458c0d03ee67",
+      "git_blob": "734f5df53c5bfe64b2530515a7093ac33d10cedc"
+    },
+    "audit_local_copy": {
+      "commit": "85cd16b81aca36c12d6231c5621b4f79986e5d93",
+      "path": "research/checkpoints/actual196-ten-thirteen-five-by-cases-compatibility-repair/sources/ImportedAudit.lean.txt",
+      "bytes": 816,
+      "sha256": "0892a1fdaaf9b39637dfdd587d78580661419fe240324814087c458c0d03ee67",
+      "git_blob": "734f5df53c5bfe64b2530515a7093ac33d10cedc"
+    },
+    "endpoints": [
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight"
+    ],
+    "explicit_imported_types": 1,
+    "full_public_types": {
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight": "(k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 10) (h1 : columnSum d W 1 = 13)\n    (h2 : columnSum d W 2 = 5) :\n    columnSum d W 3 ≤ 8"
+    },
+    "full_expanded_types": {
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight": "(k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 10) (h1 : columnSum d W 1 = 13)\n    (h2 : columnSum d W 2 = 5) :\n    columnSum d W 3 ≤ 8"
+    },
+    "raw_public_types": {
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight": "\n    (k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 10) (h1 : columnSum d W 1 = 13)\n    (h2 : columnSum d W 2 = 5) :\n    columnSum d W 3 ≤ 8 "
+    },
+    "raw_expanded_types": {
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight": "\n    (k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 10) (h1 : columnSum d W 1 = 13)\n    (h2 : columnSum d W 2 = 5) :\n    columnSum d W 3 ≤ 8 "
+    },
+    "argument_order": {
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight": [
+        "k",
+        "W",
+        "d",
+        "hcanon",
+        "hW",
+        "h0",
+        "h1",
+        "h2"
+      ]
+    },
+    "explicit_argument_counts": {
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight": 8
+    },
+    "calls": {
+      "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight": {
+        "name": "P196.Actual196NongrowthAdjacency.TenThirteenFiveFourthBound.actual196_ten_thirteen_five_fourth_le_eight",
+        "args": [
+          "k",
+          "W",
+          "d",
+          "hcanon",
+          "hW",
+          "h0",
+          "h1",
+          "h2"
+        ]
+      }
+    },
+    "native_acceptance": false
+  }
+}
