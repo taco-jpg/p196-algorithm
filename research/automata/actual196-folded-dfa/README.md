@@ -4,6 +4,8 @@
 
 ## Further searches
 
+* [Adjacent swaps](ordered/README.md) give 43 Lean-checked noncommuting transition pairs. The companion search refutes 1,632 affine transition products.
+
 * [Joint safety monitors](lookahead/README.md) reproduce 32 forced errors at time 4,381 for a particular construction keeping all 18 tested levels at once.
 * [Adjacent pair counts](adjacent/README.md) give two further Lean exclusions with exact length, end blocks, modular information and lookahead. Both apply to arbitrary predicates satisfying the invariant conditions.
 
