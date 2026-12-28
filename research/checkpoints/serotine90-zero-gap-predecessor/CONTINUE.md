@@ -1,316 +1,268 @@
-# P196 — checkpoint456 continuation
+# P196 — checkpoint457 continuation
 
-P196 UNDECIDED. All seven original first-hit obligations remain OPEN. Root accepted endpoint ledger356 is unchanged.
-
-## Current mathematical sources
+P196 UNDECIDED. The7 original first-hit obligations remain OPEN. Root accepted endpoint ledger356 unchanged.
 
 ```json
 {
   "current": {
-    "zero_parent_repair": {
-      "source": {
-        "bytes": 11422,
-        "computed_git_blob": "8392621a8dfce0b465515a945320aa49c10355cc",
-        "sha256": "dceff7a8221815860c4ac4703ccb751aac8ed2888f13439cf17464468e4d0c4e",
-        "git_blob": "8392621a8dfce0b465515a945320aa49c10355cc",
-        "readback": "EXACT"
-      },
-      "audit": {
-        "bytes": 1842,
-        "computed_git_blob": "e3cc1a057f1f2d7bc6826d5f8c41fc849fb80cd5",
-        "sha256": "2f8217ecf3364f7e7cd7df8d2651920cc5c977cf5435be7d0a68baa38aceaa13",
-        "git_blob": "e3cc1a057f1f2d7bc6826d5f8c41fc849fb80cd5",
-        "readback": "EXACT"
-      },
-      "author_index": {
-        "bytes": 5612,
-        "computed_git_blob": "b6115a9438e89b51524403a084cf95d76af9385d",
-        "sha256": "931cffb6c397331fe8936201fc8c7cf2636476ef385118699416ccf92a9c8774",
-        "git_blob": "b6115a9438e89b51524403a084cf95d76af9385d",
-        "readback": "EXACT"
-      },
-      "peer_index": {
-        "bytes": 3164,
-        "computed_git_blob": "0cdf9e367604538c00fb99ac27d82cef70f926a9",
-        "sha256": "c80325eca6a01903cad392546ff3d05e107d02c9f91e142b217a137f14439989",
-        "git_blob": "0cdf9e367604538c00fb99ac27d82cef70f926a9",
-        "readback": "EXACT"
-      },
-      "status": "SOURCE_PEER_PASS_NATIVE_UNRUN",
-      "meaning": "Original8/SAME G1zero gives G2≠9,U2ten/eleven. Reverse-width rewrite is the sole repair; old bfe370/78PASS and timingUNKNOWN retained."
-    },
-    "zero_second": {
-      "source": {
-        "bytes": 14250,
-        "computed_git_blob": "9649a1723fc744125872f4d5a86ae6e36dd32297",
-        "sha256": "a6d0359bd4b01c9ae1584524bf93c85475b96ded70ee49da581b5038479d7da5",
-        "git_blob": "9649a1723fc744125872f4d5a86ae6e36dd32297",
-        "readback": "EXACT"
-      },
-      "audit": {
-        "bytes": 5083,
-        "computed_git_blob": "234a3b9f610fe1371aa70e5e86a20bf8284762a6",
-        "sha256": "6b2bb1db903e6550ab650425729729f95e7a48315cbff140046d8492702084fa",
-        "git_blob": "234a3b9f610fe1371aa70e5e86a20bf8284762a6",
-        "readback": "EXACT"
-      },
-      "author_index": {
-        "bytes": 8979,
-        "computed_git_blob": "259391c3440c8123437af437699f41fa9dd02e9f",
-        "sha256": "ef92f08be5bbdabab8fb4ef4b8e567c07c5843c09ea46414c2416d3839e48372",
-        "git_blob": "259391c3440c8123437af437699f41fa9dd02e9f",
-        "readback": "EXACT"
-      },
-      "peer_index": {
-        "bytes": 3248,
-        "computed_git_blob": "3ff3e960ffa56533e8438cdec072ac29d23305d0",
-        "sha256": "e05a8538a70b4dca57aaf7adc10dcd4f371e4cf68643e0e36e873db01c9e755b",
-        "git_blob": "3ff3e960ffa56533e8438cdec072ac29d23305d0",
-        "readback": "EXACT"
-      },
-      "status": "SOURCE_PEER_PASS_NATIVE_UNRUN",
-      "meaning": "Whole corrected parent; U2ten→G2{4,5,6,7,10};U2eleven→G2{11,13,14,15,16};E2{1,2,4,5,6,7}. Current carry G(W−2), inherited Profiled3/8 exclusions, full8/16/17/17/16.",
-      "author_checks": 106,
-      "peer_direct_observations": 39,
-      "result": 14072
-    },
-    "matched_exit": {
-      "source": {
-        "bytes": 22996,
-        "computed_git_blob": "6241d4e9107914b3404c9c1aed721238c9a16a6d",
-        "sha256": "a89885f6ed4275c3bd82b9dfe6da0f6f166ed48024dcde6a910c42e3fb6e146a",
-        "git_blob": "6241d4e9107914b3404c9c1aed721238c9a16a6d",
-        "readback": "EXACT"
-      },
-      "audit": {
-        "bytes": 7487,
-        "computed_git_blob": "d7becac440d36e798dc8559763ccde8ee29951ac",
-        "sha256": "afadc294e287b930202d2ef656a405efd0497caa212c2a9015040ca8f147255e",
-        "git_blob": "d7becac440d36e798dc8559763ccde8ee29951ac",
-        "readback": "EXACT"
-      },
-      "author_index": {
-        "bytes": 20218,
-        "computed_git_blob": "9240dd41179cf073bfeaeda338559d49febd19c7",
-        "sha256": "25e0b150ce28d8c4036e7cd89127fc87f819cc88be63a5437f17321d138a9fcd",
-        "git_blob": "9240dd41179cf073bfeaeda338559d49febd19c7",
-        "readback": "EXACT"
-      },
-      "peer_index": {
-        "bytes": 2218,
-        "computed_git_blob": "d849c69aa49a76da13b965f6dd786e5e517b3a65",
-        "sha256": "7019bc90d38644a73b7f74637ba9f4615e3d8dd41ab5c7a52b3481b547e41dcc",
-        "git_blob": "d849c69aa49a76da13b965f6dd786e5e517b3a65",
-        "readback": "EXACT"
-      },
-      "status": "SOURCE_PEER_PASS_NATIVE_UNRUN",
-      "meaning": "SAME original8 G1nine/U1four gives finite j≥3,j+1<L,Uj14,Tj=Rj=Gj9,next low100/ref111; retain canonical incoming a,N,L=N+1, full map, matched base6 atj−1/base8 atj.",
-      "author_checks": 159,
-      "public_audits": [
-        8,
-        17,
-        8,
-        17
-      ],
-      "result": 14057
-    },
-    "residual029_peer": {
-      "index": {
-        "bytes": 1795,
-        "computed_git_blob": "540168e11e61203dabad620d45edd8529d65ae90",
-        "sha256": "7eddabfc3829426e77fb0712bc04218047a0e62537e732ae15b0891d10c4e525",
-        "git_blob": "540168e11e61203dabad620d45edd8529d65ae90",
-        "readback": "EXACT"
-      },
-      "status": "SOURCE_PEER_PASS_NATIVE_UNRUN",
-      "meaning": "Chosen p,L, complete RetainedEarlierFifteen/no-three retained; G1∈[0,2,9] under existing condition."
-    },
-    "shared_head_api": {
-      "index": {
-        "bytes": 3626,
-        "computed_git_blob": "96feaf8f3b3ebfcbdf5cc9b86a203a885ebd1114",
-        "sha256": "3f90bfb7f3b4c935d48053f90d2f9b5ee2e0838ada1a3302c02b54667d18cd8e",
-        "git_blob": "96feaf8f3b3ebfcbdf5cc9b86a203a885ebd1114",
-        "readback": "EXACT"
-      },
-      "status": "COMPLETE_SOURCE_CUSTODY_ONLY",
-      "supplied_to370": 14037,
-      "current_runtime_admission": false
-    },
-    "bit_split": {
-      "author_index": {
-        "bytes": 3289,
-        "computed_git_blob": "2d73678e7acca205ee0a4408e7152c1bdc27210c",
-        "sha256": "2d45cab065d65ff0162c4f3ac649a6b94528e50397dac545e553fb27ba8a497f",
-        "git_blob": "2d73678e7acca205ee0a4408e7152c1bdc27210c",
-        "readback": "EXACT"
-      },
-      "peer_index": {
-        "bytes": 3871,
-        "computed_git_blob": "a96213a5ecacb6b2586186ac5fcd1a8ed0a0d8ce",
-        "sha256": "1d0ca38d6133daf34b0dbafa30232c43cd072a066388064df061ca2a37640cce",
-        "git_blob": "a96213a5ecacb6b2586186ac5fcd1a8ed0a0d8ce",
-        "readback": "EXACT"
-      },
-      "original14_source": {
-        "bytes": 9565,
-        "computed_git_blob": "28d79d97378bf337d1cb52a3d9aeef88d3006584",
-        "sha256": "a4025bf146df56fa7ab411975806388da1680eacd32a1bb513518b584fa454fa",
-        "git_blob": "28d79d97378bf337d1cb52a3d9aeef88d3006584",
-        "readback": "EXACT"
-      },
-      "incoming18_source": {
-        "bytes": 5754,
-        "computed_git_blob": "2e9e05d782adb51abf74a886339bf5e718a5f54e",
-        "sha256": "980402d41c653470f21b311362d21fb713d811f9f71ba20e6b8b01704986053d",
-        "git_blob": "2e9e05d782adb51abf74a886339bf5e718a5f54e",
-        "readback": "EXACT"
-      },
-      "status": "SOURCE_PEER_PASS_NATIVE_UNRUN",
-      "incoming18_native_handoff": 14055,
-      "native_owner_reply": 14064,
-      "meaning": "One private proof span per source; public8/6, full audits and all old source/native histories unchanged."
-    },
     "incoming1710": {
-      "source": {
-        "bytes": 4276,
-        "computed_git_blob": "fd234700f30fa8f1d207d8a612720be2bfc532aa",
-        "sha256": "77d887c00852ba31501d9cb140324d03db6ab3d018ac92589f4d62983bd72c8a",
-        "git_blob": "fd234700f30fa8f1d207d8a612720be2bfc532aa",
-        "readback": "EXACT"
-      },
-      "audit": {
-        "bytes": 526,
-        "computed_git_blob": "20aeab4dc57ab906a85c2842b504a019f7afd21f",
-        "sha256": "b7700416d687560f14b63cd8cb67b0527f88a6f498c7c4ca84dcee383c2e9866",
-        "git_blob": "20aeab4dc57ab906a85c2842b504a019f7afd21f",
-        "readback": "EXACT"
-      },
-      "index": {
-        "bytes": 2293,
-        "computed_git_blob": "487e52b584f97c606275f7fd825f2200c43774ed",
-        "sha256": "776bf2511e87fbf47e497dedcbb0a84ade30b3154c5fff14b2e31601effba291",
-        "git_blob": "487e52b584f97c606275f7fd825f2200c43774ed",
-        "readback": "EXACT"
-      },
-      "status": "SOURCE_PEER_COMPLETE_LATE_PACKET_NATIVE_UNRUN",
-      "meaning": "Full7 admissible N≥4,next prefix[1,7,10]→next3≤14, reusing full14 offsets6/4.",
-      "peer_scope": 14073,
-      "peer_index": {
+      "source": "fd234700f30fa8f1d207d8a612720be2bfc532aa",
+      "audit": "20aeab4dc57ab906a85c2842b504a019f7afd21f",
+      "peer": {
         "bytes": 3043,
         "computed_git_blob": "513aab6cccbe91271a7d2ca504e313fc3279c48c",
         "sha256": "b49a290879f2f5afe329a52722ef6b38ded5cec7622e6c68777dcd4355238a27",
         "git_blob": "513aab6cccbe91271a7d2ca504e313fc3279c48c",
         "readback": "EXACT"
       },
-      "peer_review": {
-        "bytes": 13054,
-        "computed_git_blob": "7d32c1d343eb85dca84bcadc085c880a7bd56ac4",
-        "sha256": "db07401cb4c4f602006fb3a89f05f7d251576a4a7bec4c221680d42d6662ab73",
-        "git_blob": "7d32c1d343eb85dca84bcadc085c880a7bd56ac4",
+      "status": "SOURCE_REVIEW_COMPLETE_NATIVE_QUEUED_365",
+      "native_scope_event": 14094
+    },
+    "zero_ten_fourth": {
+      "source": "1118cc490604a9601caaefde9c091c8ab0246f9b",
+      "audit": "50119644fdf8f29dfdc651170201cc569543c6b2",
+      "author": {
+        "bytes": 12153,
+        "computed_git_blob": "be477fffe2e365da0d10a4ec6dc3bd5717d9b0b8",
+        "sha256": "8a991ad796d5728e96f40666a538e84b665f2341d3451886bd782b28f5df0e27",
+        "git_blob": "be477fffe2e365da0d10a4ec6dc3bd5717d9b0b8",
         "readback": "EXACT"
       },
-      "peer_paths_in_this_tree": false
-    }
-  },
-  "active_math": {
-    "G1zero_G2ten": {
-      "owner": 433,
-      "scope": 14059,
-      "status": "FIRST_SOURCE_SAVED_AUTHOR_REVIEW_PENDING",
-      "goal": "Retain whole original8/current zero-second parent; derive U2ten internally from G2ten, then U3/T3/R3/G3=14/9/9/9. Exact incoming1710 source fd234 supplied.",
-      "first_source": "1118cc490604a9601caaefde9c091c8ab0246f9b"
-    },
-    "G1nine_first_G_departure": {
-      "owner": 437,
-      "scope": 14045,
-      "status": "FIRST_SOURCE_SAVED_AUTHOR_REVIEW_PENDING",
-      "goal": "Retain same A,N,j exit; least G non-nine q afterj, two reflected-bit profiles, symmetry plus existing earlier_high to bound q inside the word. No global exclusion claimed; compatible next16 and beta1 G18 retained.",
-      "first_source": "925a65bca66515d8593adfed30bb5e4a337ee5af"
-    },
-    "incoming1710_peer": {
-      "owner": 436,
-      "scope": 14073,
-      "status": "COMPLETE_LATE_PACKET"
-    },
-    "G1two": {
-      "owner": 370,
-      "scope": 14067,
-      "status": "Distinct U15/U3eleven;386 retains U3nine."
-    },
-    "global": "P196 UNDECIDED; all7 first-hit obligations OPEN."
-  },
-  "native_route": {
-    "owner": 365,
-    "root_new_calls": 0,
-    "root_local_executor": "UNAVAILABLE",
-    "Minimum15": {
-      "admission": {
-        "bytes": 13401,
-        "computed_git_blob": "3a08f485f3d3d719fd9de207d305b61b1d85476f",
-        "sha256": "10be6022a453f71b3761b4239d7702fb88e2ed862caf65abe658e2eb036eba4b",
-        "git_blob": "3a08f485f3d3d719fd9de207d305b61b1d85476f",
+      "peer": {
+        "bytes": 7797,
+        "computed_git_blob": "142350e260e1b61565aa6b0ff4385bd413996046",
+        "sha256": "c8f605ab1baac417989893ae140b8c475ef8dbbaa6633dd609de899d696ea66d",
+        "git_blob": "142350e260e1b61565aa6b0ff4385bd413996046",
         "readback": "EXACT"
       },
-      "event": 14032,
-      "actual": "3PASS compile/replay/full15 audit; independently accepted by365",
-      "Root_ledger_credit": 0
+      "status": "SOURCE_REVIEW_COMPLETE_NATIVE_UNRUN",
+      "meaning": "Original8/whole9649; G2ten derives U2ten then fourth14/9/9/9 with20 ports.",
+      "review_history": "Author98 firstPASS. Peer firstERRORa14ff5df provenance, prefix53+tail68=effective121; no whole replay or firstPASS claim."
     },
-    "incoming197_176": {
-      "first_receipt": {
-        "bytes": 9089,
-        "computed_git_blob": "854d0d3c482b7e2e3b723549254d102ca57583f6",
-        "sha256": "310142320546748ebae69fe974c8455c15d39e9ff206ec6c363369fe344ff1b1",
-        "git_blob": "854d0d3c482b7e2e3b723549254d102ca57583f6",
-        "readback": "EXACT"
-      },
-      "repair_packet": {
-        "bytes": 32132,
-        "computed_git_blob": "ea94cf9fa8deff10c168902fb97bb9d239e5f863",
-        "sha256": "c26443702728412761a90e62533e5cd08b6dd6c4795b4b2fc4d3c1da7dee7907",
-        "git_blob": "ea94cf9fa8deff10c168902fb97bb9d239e5f863",
-        "readback": "EXACT"
-      },
-      "status": "First compile failures retained; exact repairs reviewed124/15 and controls279/25 by365's route. No later outcome held here."
-    },
-    "incoming18": {
+    "nine_guarded": {
       "source": {
-        "bytes": 5754,
-        "computed_git_blob": "2e9e05d782adb51abf74a886339bf5e718a5f54e",
-        "sha256": "980402d41c653470f21b311362d21fb713d811f9f71ba20e6b8b01704986053d",
-        "git_blob": "2e9e05d782adb51abf74a886339bf5e718a5f54e",
+        "bytes": 25468,
+        "computed_git_blob": "925a65bca66515d8593adfed30bb5e4a337ee5af",
+        "sha256": "a44bfe860a2e75c4e7ef3ae1197144a4712c858a8af9791fd2ce6dc73d043620",
+        "git_blob": "925a65bca66515d8593adfed30bb5e4a337ee5af",
         "readback": "EXACT"
       },
       "audit": {
-        "bytes": 632,
-        "computed_git_blob": "f8ce19971f9b59f213bdf8cf337f76e264cc5974",
-        "sha256": "a2c970bece79807bcb0ec44bc3c08ca8ac9dcb8668f5dd4f96e2375bae40f170",
-        "git_blob": "f8ce19971f9b59f213bdf8cf337f76e264cc5974",
+        "bytes": 8580,
+        "computed_git_blob": "0bedca7ded8b662915469f03c73bbc5bbaa14d9b",
+        "sha256": "3703b1e8b34681187afbceb3af9d5dbfb2a00b3a7a882f652b973ae6fd95c505",
+        "git_blob": "0bedca7ded8b662915469f03c73bbc5bbaa14d9b",
         "readback": "EXACT"
       },
-      "scope": "p196-manager365-original-incoming18-upper-native/f1",
-      "event": 14064,
-      "status": "Queued for first preparation after197/176; no selected INPUT/PLAN/native at that event."
+      "author": {
+        "bytes": 8715,
+        "computed_git_blob": "2ff1cb955886e0b78e7576cf0c9aa63170e3e565",
+        "sha256": "d914a0630513f9891662580e69564fa6f99cb3994f6faa18e46529d3aecf4b3a",
+        "git_blob": "2ff1cb955886e0b78e7576cf0c9aa63170e3e565",
+        "readback": "EXACT"
+      },
+      "peer": {
+        "bytes": 1863,
+        "computed_git_blob": "aac3bed9acf34fb545598b4a650f77ac56dd8676",
+        "sha256": "b85b3252d8dead9db5077c7afeb99d78e2edf17bc545c757bd4b5296164c0f0a",
+        "git_blob": "aac3bed9acf34fb545598b4a650f77ac56dd8676",
+        "readback": "EXACT"
+      },
+      "status": "SOURCE_REVIEW_COMPLETE_NATIVE_UNRUN",
+      "meaning": "Original8/SAME a,N,j;2j+1≤L and first G departureq>j,2q+1≤L; both actual E guard profiles/G18 remain."
     },
-    "incoming1710": {
-      "status": "Exact first native intake sent to365; no native run",
-      "event": 14081,
-      "source": "fd234700f30fa8f1d207d8a612720be2bfc532aa",
-      "audit": "20aeab4dc57ab906a85c2842b504a019f7afd21f",
-      "peer": "513aab6cccbe91271a7d2ca504e313fc3279c48c"
+    "incoming171014": {
+      "source": {
+        "bytes": 6258,
+        "computed_git_blob": "26cc5180402e677af30e7429fb9d5730a66a3532",
+        "sha256": "46ee53d0c6fbad8e14f1c8eff83d7644a9e904c491889addcdd093708cf8648f",
+        "git_blob": "26cc5180402e677af30e7429fb9d5730a66a3532",
+        "readback": "EXACT"
+      },
+      "audit": {
+        "bytes": 928,
+        "computed_git_blob": "2944ed64771381f38f7e9ff10bd9b77fabda0deb",
+        "sha256": "22d316fea70cfb3169aa599233720f0c12ea9d709f0f94753a59fc12a18a850e",
+        "git_blob": "2944ed64771381f38f7e9ff10bd9b77fabda0deb",
+        "readback": "EXACT"
+      },
+      "author": {
+        "bytes": 23217,
+        "computed_git_blob": "2aff4ee33444ca23647b7b8898807f4375baf52a",
+        "sha256": "166275dc8e839466b0eb0f08e19bcf213fd21ad509713f6cbf982fda14002f42",
+        "git_blob": "2aff4ee33444ca23647b7b8898807f4375baf52a",
+        "readback": "EXACT"
+      },
+      "peer": {
+        "bytes": 1782,
+        "computed_git_blob": "33e5c05e95a59b996a36675b08f8388a010e63ad",
+        "sha256": "059f52cd4cf1ead32591625e26846c7a00e30b45f6fe34f14b362fd9fb7620a3",
+        "git_blob": "33e5c05e95a59b996a36675b08f8388a010e63ad",
+        "readback": "EXACT"
+      },
+      "status": "SOURCE_REVIEW_COMPLETE_NATIVE_INTAKE_365",
+      "intake_event": 14103,
+      "meaning": "Full8/SAME predecessor tuple, source2four/source3nine/low3&4zero/back2zero/back3&4one. Actual U4≤9 was already physical."
     },
-    "HeadR3": "Owner370 source746a/9d445 peer451/16; original third-actual/cost reconciliation remains365.",
-    "root_endpoint_ledger": 356
+    "zero_ten_incomplete": {
+      "work": {
+        "bytes": 27067,
+        "computed_git_blob": "975eaa93f0c44845ebac41bcd8d36ef410355773",
+        "sha256": "f4f1cc9d667e61ea278c338daaa2b6f70f4c18112658496657676398c4be9332",
+        "git_blob": "975eaa93f0c44845ebac41bcd8d36ef410355773",
+        "readback": "EXACT"
+      },
+      "status": "INCOMPLETE_PUBLIC_ATTACHMENT_NOT_YET_WRITTEN",
+      "meaning": "Actual ten-row scalar and variable-index Lean work; original8 attachment/audit pending."
+    }
+  },
+  "active_math": {
+    "zero_ten_first_u_departure": {
+      "owner": 433,
+      "scope": 14093,
+      "fence": 1,
+      "work": {
+        "bytes": 27067,
+        "computed_git_blob": "975eaa93f0c44845ebac41bcd8d36ef410355773",
+        "sha256": "f4f1cc9d667e61ea278c338daaa2b6f70f4c18112658496657676398c4be9332",
+        "git_blob": "975eaa93f0c44845ebac41bcd8d36ef410355773",
+        "readback": "EXACT"
+      },
+      "status": "ORIGINAL8_ATTACHMENT_IN_PROGRESS"
+    },
+    "zero_u2eleven": {
+      "owner": 436,
+      "scope": 14102,
+      "fence": 1,
+      "status": "LATE_FIRST_SOURCE_UNCOMPILED",
+      "source": "dd143a82a704741e64985b280d98196367517f41",
+      "audit": "f21ff7215bc4f0242d6a73d07e464490e3779f42",
+      "mathematics": "SAME original8 U2eleven→4≤U3≤15,G2≠11,G2∈{13,14,15,16}. Lower5 corrected before first source; ordinary lower4 suffices. No native exclusion established."
+    },
+    "nine_u1seven": {
+      "owner": 437,
+      "status": "ASSIGNED_FRESH_OWN_SCOPE_CHECK_PENDING"
+    },
+    "native_reuse": {
+      "owner": 179,
+      "status": "EXISTING_CALLER_MAPPING",
+      "source14": "28d79d97378bf337d1cb52a3d9aeef88d3006584",
+      "source11": "08fc2d9bd4e62fb8e64d8e9595d05acc79f150ef",
+      "request_event": 14100
+    },
+    "external": {
+      "owner370": "U15/U3eleven",
+      "owner386": "U15/U3nine",
+      "main_owner": 301
+    }
+  },
+  "native_route": {
+    "owner": 365,
+    "root_native_calls": 0,
+    "root_endpoint_ledger": 356,
+    "original_first_hit_open": 7,
+    "receipt": {
+      "bytes": 11023,
+      "computed_git_blob": "f72a7a20b1782b10572a0999c9634f879166095d",
+      "sha256": "8e96d664523033a8dd92ac40bce0f0f031c832d43fe77db6da9787f0146a6df8",
+      "git_blob": "f72a7a20b1782b10572a0999c9634f879166095d",
+      "readback": "EXACT"
+    },
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "first_failures_preserved": true,
+    "external_counts": {
+      "calls": 241,
+      "PASS": 209,
+      "failed": 31,
+      "recording_incomplete": 1,
+      "distinct_publics": 132,
+      "independent_pending_publics": 2,
+      "whole_branch_closures": 0
+    },
+    "incoming18": "365 preparing exact2e9e/f8ce; no native outcome held.",
+    "incoming1710": "365 first native scope14094; no outcome held.",
+    "incoming171014": "Exact full8 intake14103; no outcome held.",
+    "global": "P196 UNDECIDED",
+    "incoming197": {
+      "source": {
+        "bytes": 6237,
+        "computed_git_blob": "477cb2456e0660c2b9ad7cc3befcbf9b2754b47d",
+        "sha256": "7e4dd1e885ecaf48ee175523ea2545d4e41cdd5e8d5e578073018d1a4f925b0f",
+        "git_blob": "477cb2456e0660c2b9ad7cc3befcbf9b2754b47d",
+        "readback": "EXACT"
+      },
+      "audit": {
+        "bytes": 856,
+        "computed_git_blob": "52f6e0703708de283fc22f2bbc3499fe2dddd095",
+        "sha256": "e25a8703f9a8503fb325cc07ee91d31099f9a84552112e71431ce93ef2104ec3",
+        "git_blob": "52f6e0703708de283fc22f2bbc3499fe2dddd095",
+        "readback": "EXACT"
+      },
+      "actual": {
+        "bytes": 17653,
+        "computed_git_blob": "478560b89b0f22c5d05b414ae1ee9fb7eab3e983",
+        "sha256": "35eb1c0621fee9dd9872018b84c62e98c37755dc12c51138c30de8b933421230",
+        "git_blob": "478560b89b0f22c5d05b414ae1ee9fb7eab3e983",
+        "readback": "EXACT"
+      },
+      "complete": {
+        "bytes": 425198,
+        "computed_git_blob": "bab17433d34ea46d7dda787e1311b5d9ef423aa7",
+        "sha256": "6755575be1b669ad8051273d2449a9d0f001659cbf1079f58fa8206f3babdf91",
+        "git_blob": "bab17433d34ea46d7dda787e1311b5d9ef423aa7",
+        "readback": "EXACT"
+      },
+      "full_arity": 7,
+      "status": "COMPILE_REPLAY_FULL_AUDIT_3PASS_INDEPENDENT_ACTUAL_REVIEW_PENDING",
+      "meaning": "N≥4,next prefix[1,9,7]→9≤next3"
+    },
+    "incoming176": {
+      "source": {
+        "bytes": 6278,
+        "computed_git_blob": "517bccb6f236c249db1953ad3b1c6f81943f7f9e",
+        "sha256": "11cd3d1f2d48ffa452fdb393fe322a3a18eff0a735c6d17ea5a489ac34d65597",
+        "git_blob": "517bccb6f236c249db1953ad3b1c6f81943f7f9e",
+        "readback": "EXACT"
+      },
+      "audit": {
+        "bytes": 522,
+        "computed_git_blob": "16f360be0dbc7d1f6f8a2bf1a171b13b451d134e",
+        "sha256": "6151632e8304f950761ba18283685f5fdbbc22ed35089a993611bcb7644184fc",
+        "git_blob": "16f360be0dbc7d1f6f8a2bf1a171b13b451d134e",
+        "readback": "EXACT"
+      },
+      "actual": {
+        "bytes": 16721,
+        "computed_git_blob": "a174ca81c7e3282a6c6b9a169008441be5fa88e0",
+        "sha256": "bd63a5babce639a2e3162d2b155bc1b58894b046ac76a8025177a01ec0141a70",
+        "git_blob": "a174ca81c7e3282a6c6b9a169008441be5fa88e0",
+        "readback": "EXACT"
+      },
+      "complete": {
+        "bytes": 478246,
+        "computed_git_blob": "977b692e820dd972470f2b363fc8eaf2c6f31e63",
+        "sha256": "b1ae013c603589dce9a40a4de7fea82841731267164e1072ab2535a0901f656d",
+        "git_blob": "977b692e820dd972470f2b363fc8eaf2c6f31e63",
+        "readback": "EXACT"
+      },
+      "full_arity": 5,
+      "status": "COMPILE_REPLAY_FULL_AUDIT_3PASS_INDEPENDENT_ACTUAL_REVIEW_PENDING",
+      "meaning": "N≥4,packed next prefix[1,7,16]→next3≤9"
+    }
   }
 }
 ```
 
-## Recovery
+## Frozen publication
 
-The frozen tree contains94 source/review/custody artifacts plus5 metadata files. Every artifact received an exact whole Git readback. Previous physical checkpoint455 is 7576bb8820a71f790c6910c3345776cf9d650917; its physical receipt is b54f084ade01ae678c6c790a70f8d41b743dceba.
+78 actual source/review/native-custody artifacts plus5 metadata files;78 exact whole artifact readbacks. Parent456 e14a8e2cffbe5d2b11065375c43532e0b54c6f5e, physical receiptf9722de97112ae6b2ffc473a7babd9a4a950c133. Native197/176 source, full audits, complete original evidence, actual commands 和 stdout are included; each compile/replay/imported audit passed. Independent actual admission remains pending at frozen receiptf72a7a20. Initial failures, debit totals 和 source repairs remain preserved.
 
-Corrected zero width orientation uses `rw [←hIncomingWidth]`; the original defective source remains in455. The zero-second growing equation uses the current reflected carry. The matched finite U exit retains the original eight inputs and the same a,N,j. The residual029 wrapper retains the chosen original witness. These are SOURCE_ONLY_UNCOMPILED, despite completed source reviews.
+The new original zeroTen/nine-guarded consequences remain uncompiled, despite source-peer closure. Their original8 assumptions 和 SAME witnesses are explicit. Peer437's initial donor-provenance ERROR is preserved with separate prefix53/tail68 recovery; do not call it a first PASS. Incoming171014 source26cc/finalaudit2944 preserves first auditfef44 and its namespace-only correction; publish finalIndex2aff paths.
 
-Incoming1710 peer513aab6/7d32c1d completed after the94-row freeze; its three paths enter457. Native intake14081 goes only to365. Original zero/G2ten fourth-profile first source1118cc49/audit50119644 and nine guarded-departure first source925a65bc/audit0bedca7d are late source-only work for457. Continue their existing authors and review exact selected bodies before native intake.
+433's actual unfinished variable-index proof975eaa93 is physically retained in research/DraftWork.json. Its original8 public attachment is incomplete.436's late first original zero/U2eleven sourcedd143a82/auditf21ff721 enters458 after its author/review packet. The preliminary incoming lower5 claim was corrected before first source to the sufficient lower4.437 investigates the distinct remaining G1nine/U1seven arm. Keep these scopes separate from370/386 U15 work.
 
-The Minimum15 scoped admission3a08f485 is an external verified conditional theorem. Incoming197/176 first failures and repairs remain literal evidence; no later repaired result is assumed. Incoming18 selected2e9e05/f8ce19 has owner365's first native scope14064. Do not create a competing execution route. Manager301 retains main integration; this branch remains a research checkpoint.
+365 owns all native work. Exact1710 scope14094 and171014 intake14103 remain queued; do not duplicate. Reuse the new compiled197/176 endpoints in their existing original-history callers, binding exact source14=28d79 andsource11=08fc. Main integration remains301. No whole original first-hit case is closed.
