@@ -1,0 +1,11 @@
+import {readFileSync} from "node:fs";
+import {execFileSync} from "node:child_process";
+import {createHash} from "node:crypto";
+import {dirname,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+import {check} from "./check_source.mjs";
+const here=dirname(fileURLToPath(import.meta.url)),I=JSON.parse(readFileSync(resolve(here,"INPUTS.json"),"utf8")),api=readFileSync(resolve(here,"../API_BINDINGS.json"),"utf8"),A=JSON.parse(api);
+const git=(commit,path)=>execFileSync("git",["show",commit+":"+path],{encoding:"utf8",maxBuffer:8*1024*1024});
+const H=text=>{const b=Buffer.from(text,"utf8");return {bytes:b.length,sha256:createHash("sha256").update(b).digest("hex"),git_blob:createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex")};};
+const result=check({api,source:git(A.source_origin_commit,A.source_origin_path),audit:git(A.audit_origin_commit,A.audit_origin_path),helper:git(I.helper_source.commit,I.helper_source.path)},I,H);
+process.stdout.write(JSON.stringify(result,null,2)+"\n");if(result.checks_failed)process.exitCode=1;

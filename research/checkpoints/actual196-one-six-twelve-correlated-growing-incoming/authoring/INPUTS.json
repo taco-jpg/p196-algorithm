@@ -1,0 +1,32 @@
+{
+  "source_commit": "cb061c0fd0fb746e457b520c1c201f26b9a690c0",
+  "module": "P196.Actual196NongrowthAdjacency.OneSixTwelveCorrelatedGrowingIncoming",
+  "endpoints": [
+    "P196.Actual196NongrowthAdjacency.OneSixTwelveCorrelatedGrowingIncoming.admissible_one_six_twelve_correlated_growing_incoming",
+    "P196.Actual196NongrowthAdjacency.OneSixTwelveCorrelatedGrowingIncoming.actual196_one_six_twelve_correlated_growing_incoming"
+  ],
+  "helpers": {
+    "GrowingHead": "private def GrowingHead (x a b y : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  y + 10*a = x+1 ∧ 1 = (x+b)/10\n\n",
+    "growing_head": "private theorem growing_head\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :\n    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by\n  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have he := next_column_overflow_outer p L ha.1 hg\n  refine ⟨ha.2.2.1 0 ha.1,\n    carry_bounded p L ha.2.2.1 1 ha.1,\n    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩\n  · simpa only [hy] using he\n  · simpa only [Nat.sub_zero, hg] using ht\n\n",
+    "growing_emission": "private theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by\n  have hprev : i-1 < L := by omega\n  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1\n  have hi1 : i-1+1 = i := by omega\n  have hi2 : L-1-(i-1) = L-i := by omega\n  rw [hi1, hi2] at hdelay\n  have he := folded_emission_overflow p L i hfit hg\n  rw [hdelay] at he\n  exact he\n\n",
+    "same_canonical_columns": "private theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]\n\n",
+    "actual_predecessor": "private theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm\n\n",
+    "growing_head_small": "private theorem growing_head_small\n    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)\n    (h : GrowingHead x a b y) :\n    x = y+9 ∧ a = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩\n  omega\n\n",
+    "canonical_clock_width_upper": "private theorem canonical_clock_width_upper\n    (k W : Nat) (d : Nat → Nat)\n    (hcanon : Canonical (orbit 196 k) d W) :\n    2*W ≤ k+7 := by\n  obtain ⟨e,L,he,_hl,hu⟩ := DecimalWidthGrowth.numeric196_width_bounds k\n  have hwidth : W = L :=\n    (DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 k) d W hcanon).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 k) e L he)\n  omega\n\n",
+    "actual_positive_clock": "private theorem actual_positive_clock\n    (k W : Nat) (d : Nat → Nat)\n    (hc : Canonical (orbit 196 k) d W) (_hW : 5 ≤ W) : 0 < k := by\n  have _hclock := canonical_clock_width_upper k W d hc\n  omega\n\n",
+    "high_transition": "private theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2\n\n/-- The exterior [10,13,14,0] admits neither incoming width branch. -/\n",
+    "one_six_second_scalar": "private theorem one_six_second_scalar\n    (x a b : Nat) (_hx : x ≤ 18) (_ha : a ≤ 1) (_hb : b ≤ 1)\n    (_ht : a = (x+b)/10)\n    (_he : 6 = (x+1)%10 + (10+a)%10) :\n    x = 5+9*a := by omega\n\n",
+    "one_six_twelve_third_scalar": "private theorem one_six_twelve_third_scalar\n    (x a b c : Nat) (_hx : x ≤ 18)\n    (_ha : a ≤ 1) (_hb : b ≤ 1) (_hc : c ≤ 1)\n    (_ht : b = (x+c)/10)\n    (_he : 12 = (x+a)%10 + (5+9*a+b)%10) :\n    x = 7+9*b := by omega\n\n/-- Incoming [1,6,12] has fourth column at most17. -/\n"
+  },
+  "helper_source": {
+    "commit": "7dbeb94dc9c88600beb1f6dedf73326c6eda8062",
+    "path": "research/checkpoints/actual196-zero-arm-incoming-obstructions/sources/ZeroArmIncomingObstructions.lean.txt",
+    "bytes": 13037,
+    "sha256": "b90d64439d1f2ec80f02a50f10d8d51ed0bf8c5752c59ee7df7e72a75287ad7e",
+    "git_blob": "ddb1b882c1a0befff61fcdef38be8f67b16deb39"
+  },
+  "expected_imports": [
+    "import P196.Foundations.LychrelDigitSums",
+    "import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
+  ]
+}
