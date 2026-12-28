@@ -1,0 +1,126 @@
+"""Export the thirteen newly completed Return/common-return objects once.
+
+This is archival transport work. No compiler, checker, or accepted-input
+decoder is invoked. Source/object identities are taken from sealed gates.
+"""
+import base64
+import gzip
+import hashlib
+import io
+import json
+from pathlib import Path
+import zipfile
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / 'proof-publication151' / 'return13'
+OUT.mkdir(parents=True, exist_ok=True)
+LIMIT = 1500000
+
+def pin(data):
+    return {'blob': hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest(),
+            'sha256': hashlib.sha256(data).hexdigest(), 'bytes': len(data)}
+
+def check(path, expected):
+    data = Path(path).read_bytes()
+    assert pin(data) == expected, ('identity', path)
+    return data
+
+def write(path, data):
+    if path.exists():
+        assert path.read_bytes() == data, ('existing output differs', path)
+    else:
+        path.write_bytes(data)
+    return {'path': str(path.relative_to(ROOT)), 'pin': pin(data)}
+
+def json_write(path, value):
+    return write(path, (json.dumps(value, indent=2)+'\n').encode())
+
+def encoded_parts(stem, data):
+    text = base64.b64encode(data)+b'\n'
+    parts = []
+    for index, start in enumerate(range(0, len(text), LIMIT)):
+        part = text[start:start+LIMIT]
+        parts.append(write(OUT / (stem+f'.part{index:02d}.b64'), part))
+    joined = b''.join((ROOT / x['path']).read_bytes() for x in parts)
+    assert joined == text and base64.b64decode(joined) == data
+    return parts
+
+return_path = ROOT / 'cap-eighteen-return001/root-replay001/result.json'
+joint_path = ROOT / 'native-joint-return/gate003/result.json'
+ret = json.loads(return_path.read_text())
+joint = json.loads(joint_path.read_text())
+assert ret['status'] == joint['status'] == 'PASSED'
+assert len(ret['targets']) == 12 and ret['audited_public_theorems'] == 159
+targets = ret['targets'] + [joint]
+rows = []
+physical = []
+for t in targets:
+    assert t['status'] == 'PASSED' and t['same_object_after_replay_and_audit']
+    source = check(t['source'], t['source_pin'])
+    raw = check(t['object'], t['object_pin'])
+    assert Path(t['object']).stat().st_nlink == 1
+    assert Path(t['object']).stat().st_mode & 0o777 == 0o444
+    compressed = gzip.compress(raw, compresslevel=9, mtime=0)
+    assert gzip.decompress(compressed) == raw
+    parts = encoded_parts(t['module'].split('.')[-1]+'.olean.gz', compressed)
+    physical += parts
+    rows.append({'module': t['module'], 'source': t['source_pin'],
+                 'raw_object': t['object_pin'], 'gzip': pin(compressed),
+                 'encoding': 'literal-parts-concatenation/base64/gzip',
+                 'parts': parts, 'endpoints': t.get('audited_public_theorems',t.get('endpoints',[])),
+                 'standalone_raw_object_git_publication_claimed': False})
+    physical.append({'path': str(Path(t['source']).resolve().relative_to(ROOT)), 'pin': pin(source)})
+
+archive_manifests = []
+for directory, filename in [('cap-eighteen-return001','Return12_Complete_Text_Evidence'),
+                            ('native-joint-return','CommonReturn_Complete_Text_Evidence')]:
+    folder = ROOT / directory
+    members = []
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        selected = [p for p in folder.rglob('*') if p.is_file()
+                    and p.suffix not in ['.olean','.pyc']
+                    and not any(x in ['lib','__pycache__','.git'] for x in p.relative_to(folder).parts)]
+        selected.append(Path(__file__).resolve())
+        for p in sorted(selected):
+            data = p.read_bytes()
+            data.decode('utf-8')
+            name = str(p.relative_to(ROOT))
+            info = zipfile.ZipInfo(name, (2026,12,23,0,0,0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o100644 << 16
+            z.writestr(info, data)
+            members.append({'path': name, 'pin': pin(data)})
+    raw = buf.getvalue()
+    write(OUT / (filename+'.zip'), raw)
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        assert z.namelist() == [x['path'] for x in members]
+        for x in members:
+            assert pin(z.read(x['path'])) == x['pin']
+    parts = encoded_parts(filename+'.zip', raw)
+    physical += parts
+    manifest = {'schema':'p196.native.return13.complete-text-archive.v1',
+                'directory':directory,'archive':pin(raw),'parts':parts,
+                'members':members,'member_count':len(members),
+                'accepted_input_objects_excluded':True,'proof_invocations':0}
+    rec = json_write(OUT / (filename+'.manifest.json'), manifest)
+    archive_manifests.append(rec)
+    physical.append(rec)
+
+manifest = {'schema':'p196.native.return13.new-object-transport.v1',
+            'status':'STRICT_OFFICIAL_REPLAY_IMPORTED_AUDIT_PASSED',
+            'return12_gate':pin(return_path.read_bytes()),
+            'common_return_gate':pin(joint_path.read_bytes()),
+            'rows':rows,'pairs':len(rows),'new_encodings':len(rows),
+            'old_encodings_repeated':0,'raw_object_bytes':sum(x['raw_object']['bytes'] for x in rows),
+            'text_evidence':archive_manifests,'proof_invocations':0,
+            'canonical_admission':'separate from native execution and transport',
+            'actual196_resolved':False}
+physical.append(json_write(OUT / 'return13-manifest.json',manifest))
+physical += [{'path':str(p.relative_to(ROOT)),'pin':pin(p.read_bytes())}
+             for p in [return_path,joint_path,Path(__file__).resolve()]]
+json_write(OUT / 'physical-index.json',physical)
+print(json.dumps({'status':'COMPLETE','pairs':len(rows),'physical_files':len(physical),
+                  'raw_object_bytes':manifest['raw_object_bytes'],
+                  'encoded_parts':sum(len(x['parts']) for x in rows),
+                  'text_archive_members':[json.loads((ROOT/x['path']).read_text())['member_count'] for x in archive_manifests]}))
