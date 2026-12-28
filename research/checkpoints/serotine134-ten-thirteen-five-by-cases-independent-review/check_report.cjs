@@ -1,0 +1,34 @@
+"use strict";
+function checkTask21Report(R,I,H){
+"use strict";const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ok=(name,pass)=>checks.push({name,pass:pass===true}),refs=Object.fromEntries(I.references.map(x=>[x.id,x])),api=JSON.parse(refs["API_BINDINGS.json"].text),patch=JSON.parse(refs["PATCHES.json"].text),ep=api.endpoints[0];
+ok("schema",R.schema==="p196-independent-source-api-review-v1");ok("status",R.status==="SOURCE_API_PASS_NATIVE_PENDING");
+ok("distinct_current_reviewer",R.independent===true&&R.reviewer_agent==="/root/verification_access"&&R.source_author_agent==="/root"&&R.source_author_agent!==R.reviewer_agent);
+for(const k of ["reviewed_commit","source_origin","source_origin_commit","source_snapshot","source_commit"])ok("current_source_alias:"+k,R[k]===I.source_core);
+for(const k of ["audit_origin","audit_origin_commit","audit_snapshot","audit_commit"])ok("original_audit_alias:"+k,R[k]===api.audit_origin);
+ok("exact_source",eq(R.source,api.source)&&R.source_path===api.source.path);ok("exact_original_audit",eq(R.audit,api.audit)&&R.audit_path===api.audit.path);ok("exact_audit_copy",eq(R.audit_copy,api.audit_local_copy));
+ok("actual_source_tree",R.source_tree===I.actual_source_commit.tree.sha);ok("actual_author_final",R.author_final===I.author_final&&R.publication_parent===I.author_final&&R.author_tree===I.actual_author_final_commit.tree.sha);
+ok("module_endpoint",R.module===api.module&&eq(R.endpoints,api.endpoints));
+ok("numeric_imported_type1",typeof R.explicit_imported_types==="number"&&R.explicit_imported_types===1&&R.full_type_count===1&&R.full_endpoint_count===1);
+ok("standard_representation",R.type_representation==="standard-endpoint-maps-trimmed");
+for(const k of ["full_public_types","full_expanded_types","raw_public_types","raw_expanded_types","argument_order","explicit_argument_counts"])ok("complete_literal_map:"+k,eq(R[k],api[k]));
+ok("raw_full_type_pins",eq(R.raw_type_pins[ep],H(api.raw_public_types[ep]))&&eq(R.full_type_pins[ep],H(api.full_public_types[ep])));
+ok("exact_type_lengths",R.complete_raw_type_bytes===212&&R.complete_trimmed_type_bytes===206);
+ok("expanded_audit_equality",R.full_expanded_audit_matches_public_type_byte_for_byte===true);
+ok("whole_current_and_original_read",R.whole_current_source_read===true&&R.whole_original_audit_read===true&&R.whole_baseline_source_compared===true&&R.all_four_changed_bodies_read===true);
+ok("four_wrapper_delta",eq(R.changed_declarations,patch.changed_declarations)&&R.source_byte_delta===300&&R.declared_headers_literal===27&&R.other_complete_declarations_literal===23);
+ok("complete_inverse_and_negative_tail",R.whole_source_forward_inverse_exact===true&&R.negative_branches_literal_after_two_space_unindent===true);
+ok("current158_source_checks",R.checks_passed===158&&R.checks_failed===0&&R.checks.length===158&&R.checks.every(x=>x.pass===true));
+ok("no_current_blocker",R.blockers.length===0&&R.candidate_source_corrections===0&&R.reviewer_source_changed===false);
+ok("twelve_findings",R.findings_count===12&&R.findings.length===12&&R.findings.every(x=>x.finding.length>80));
+ok("historical_genuine_qualified",R.review_basis.baseline_genuine.commit==="cf91ec6b543b15d5a028ad08fe903e9ca644a86b"&&R.review_basis.baseline_source_checks_rerun===false);
+ok("author66_separate",R.author_checks_separately_attributed.current===66&&R.author_checks_separately_attributed.returned===66&&R.author_checks_separately_attributed.independent===false&&R.author_checks_separately_attributed.executed_by_this_reviewer===false);
+ok("no_native_or_compiler_claim",R.native_acceptance===false&&R.lean_compiler_invoked===false&&R.lean_parse_verified===false&&R.kernel_verified===false&&R.observed_axioms===null);
+ok("no_measured_failure_claim",R.original_native_failure_claimed===false);
+for(const [k,v]of Object.entries(R.action_counts))ok("zero_action:"+k,v===0);
+ok("unresolved196",R.p196_resolved===false&&R.original196_status==="UNDECIDED");
+ok("complete_input_pin",eq(R.reproduction.complete_input,H(JSON.stringify(I,null,2)+"\n")));
+ok("complete_reference_count",R.reproduction.complete_ordinary_references===I.references.length&&R.reproduction.ordinary_reference_bytes===I.references.reduce((n,x)=>n+x.bytes,0));
+ok("source_only_runner",R.reproduction.scope.includes("no author checker")&&R.reproduction.host_mjs_execution_claimed===false);
+return{schema:"p196-task21-current-report-contract-checks-v1",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks};
+}
+module.exports={checkTask21Report};

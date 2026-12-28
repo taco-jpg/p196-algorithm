@@ -1,0 +1,10 @@
+import {readFileSync} from "node:fs";
+import {dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
+import {createRequire} from "node:module";
+const dir=dirname(fileURLToPath(import.meta.url)),require=createRequire(import.meta.url);
+const names=["INPUTS.json","COMBINED_REVIEW.json","check_source.cjs","check_report.cjs","hash_runtime.cjs","CHECKS.json","REPORT_CONTRACT_CHECKS.json"];
+const files=Object.fromEntries(names.map(p=>[p,readFileSync(join(dir,p),"utf8")]));
+const result=require("./run_returned_runner.cjs").runReturnedTask21Review(files);
+process.stdout.write(JSON.stringify(result,null,2)+"\n");
+if(result.checks_failed!==0)process.exitCode=1;
