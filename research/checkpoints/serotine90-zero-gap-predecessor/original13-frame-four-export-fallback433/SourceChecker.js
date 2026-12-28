@@ -1,0 +1,32 @@
+function checkFrameActualAuditArrowDelta(I,U){
+ const rows=[],check=(label,pass)=>rows.push({label,pass:!!pass}),id=s=>U.rawIdentity(U.utf8Encode(s,U.LIMITS.logical_record_bytes)),eq=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.computed_git_blob===b.computed_git_blob;
+ const b=I.before.audit.body,a=I.after.audit.body,d=I.delta;
+ check("exact before audit identity",eq(id(b),I.before.audit.record)&&id(b).computed_git_blob==="50d4c742dd407566386aaf0445303d9ac291147b");
+ check("exact after audit identity",eq(id(a),I.after.audit.record)&&id(a).computed_git_blob==="7cb8963063b429708e5ab118d5148dc06215aae9");
+ check("old proof span",b.slice(d.offset_utf16,d.offset_utf16+d.removed_body.length)===d.removed_body);
+ check("new proof span",a.slice(d.offset_utf16,d.offset_utf16+d.inserted_body.length)===d.inserted_body);
+ check("whole forward replacement",b.slice(0,d.offset_utf16)+d.inserted_body+b.slice(d.offset_utf16+d.removed_body.length)===a);
+ check("whole reverse replacement",a.slice(0,d.offset_utf16)+d.removed_body+a.slice(d.offset_utf16+d.inserted_body.length)===b);
+ check("full prefix and type literal",a.slice(0,d.offset_utf16)===b.slice(0,d.offset_utf16));
+ check("all trailing bytes literal",a.slice(d.offset_utf16+d.inserted_body.length)===b.slice(d.offset_utf16+d.removed_body.length));
+ check("byte offset exact",U.utf8Encode(b.slice(0,d.offset_utf16),U.LIMITS.logical_record_bytes).length===d.offset_utf8);
+ check("existing three implication inputs",a.includes("columnSum f W 7=17 → columnSum f W 8=0 → columnSum f W 9=0 →"));
+ check("exact intro and complete application",d.inserted_body===" := by\n  intro hF7 hF8 hF9\n  exact P196.Direct196Nongrowth.HighSeventeenZeroActualGuard.actual_high_seventeen_double_zero_initial_growth t W f ht hf hRoom hPrefix hF7 hF8 hF9\n");
+ const o=I.original_declaration,header=o.slice(0,o.indexOf(" := by\n")).slice("theorem actual_high_seventeen_double_zero_initial_growth".length);
+ check("audit first full type equals original",a.slice(a.indexOf("example")+7,d.offset_utf16)===header);
+ check("first example map literal",a.includes(I.after.audit_map.headers[0].audit_example));
+ check("second example map unchanged",I.before.audit_map.headers[1].audit_example===I.after.audit_map.headers[1].audit_example&&a.includes(I.before.audit_map.headers[1].audit_example));
+ check("source queries unchanged",JSON.stringify(a.split("\n").filter(x=>x.startsWith("#print axioms ")))===JSON.stringify(b.split("\n").filter(x=>x.startsWith("#print axioms "))));
+ check("seven named header arguments",JSON.stringify(I.after.audit_map.headers[0].named_header_arguments)===JSON.stringify(["t","W","f","ht","hf","hRoom","hPrefix"]));
+ check("three introduced conclusion arguments",JSON.stringify(I.after.audit_map.headers[0].introduced_conclusion_arguments)===JSON.stringify(["hF7","hF8","hF9"]));
+ for(const k of ["ForwardSource","ActualSource","ForwardAudit"])check(k+" unchanged",eq(I.unchanged[k].before,I.unchanged[k].after));
+ const p=I.after.inverse_actual_pair,q=I.before.inverse_actual_pair,t=p.stages[1];
+ check("one appended actual-audit stage",p.stages.length===2&&q.stages.length===1&&JSON.stringify(p.stages[0])===JSON.stringify(q.stages[0]));
+ check("appended stage exact",t.offset_utf16===d.offset_utf16&&t.removed_body===d.removed_body&&t.inserted_body===d.inserted_body&&eq(t.before,d.before)&&eq(t.after,d.after));
+ check("final actual audit inverse identity",eq(p.after,I.after.audit.record)&&eq(p.before,q.before));
+ for(const x of I.unchanged_inverse_pair_records)check(x.role+" prior inverse pair unchanged",eq(x.before,x.after));
+ check("new inverse counts",I.after.inverse_counts.pairs===4&&I.after.inverse_counts.stages===10&&I.after.inverse_counts.positions===10&&I.after.inverse_counts.bodies===13);
+ check("old index preserved",id(I.before.index.body).computed_git_blob==="d91dacbbe4f9ffb7c4292696e0dfc2ad339d5bf4");
+ check("prior source gate uninvoked",I.operations.old122_replay===0&&I.operations.native===0&&I.operations.Lean===0&&I.operations.actual_reader===0);
+ return {schema:"p196-original13-actual-audit-arrow-delta-checks-v1",status:rows.every(r=>r.pass)?"PASS_FOCUSED_AUDIT_SOURCE_DELTA":"FAIL_FOCUSED_AUDIT_SOURCE_DELTA",check_count:rows.length,all_pass:rows.every(r=>r.pass),checks:rows,qualification:"Only the imported-audit arrow-binding correction and exact dependent source artifacts; no old122 or native invocation."};
+}
