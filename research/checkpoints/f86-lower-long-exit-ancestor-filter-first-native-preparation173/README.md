@@ -1,0 +1,5 @@
+# Disabled first AncestorFilter validation
+
+The unchanged genuinely reviewed AncestorFilter source and complete literal audit are prepared for only their own compilation, same-object official replay and full audit. All65 exact input objects are hardlinked from accepted checked inputs, adding only the newly checked LongExit object; no accepted parent stage repeats. The1471 standard objects and five runtime components, full before/after byte and permission guards, CPU0,60-second wall/CPU,8GiB memory and64MiB stack/log limits remain exact. The successful stage engine, cleanup and complete wrapper accounting are unchanged.
+
+Lower history763.23987527099588 and comparable native509.04536259299588 retain all earlier failures and unknown earliest overhead. Original153 is separate. The copied task snapshot is historical and supplies no new grant. Current Root controls, a fresh unexpired authority and complete enabled readback are required before launch. No native, author77 or historical suite was run in this preparation.
