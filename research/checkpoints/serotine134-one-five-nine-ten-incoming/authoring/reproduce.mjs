@@ -1,0 +1,14 @@
+import { readFileSync } from "node:fs";
+const read=name=>readFileSync(name,"utf8");
+const paths=["API_BINDINGS.json","authoring/INPUTS.json","authoring/check_source.js","authoring/hash_runtime.js"];
+const files=Object.fromEntries(paths.map(p=>[p,read(p)]));
+const H=Function(files["authoring/hash_runtime.js"]+"\nreturn hashText;")();
+const I=JSON.parse(files["authoring/INPUTS.json"]),API=JSON.parse(files["API_BINDINGS.json"]);
+const B=JSON.parse(read("authoring/ACTUAL_SOURCE_BINDING.json")),R=JSON.parse(read("authoring/AUTHOR_REPORT.json")),Q=JSON.parse(read("authoring/SCALAR_BINDINGS.json"));
+const checkSource=Function(files["authoring/check_source.js"]+"\nreturn checkSource;")();
+const checkPackage=Function(read("authoring/check_package.js")+"\nreturn checkPackage;")();
+const source=checkSource(I,H),pack=checkPackage(I,API,B,R,source,Q,H,files);
+if(JSON.stringify(source)!==JSON.stringify(JSON.parse(read("authoring/CHECKS.json"))))throw Error("Exact current source checks differ");
+if(JSON.stringify(pack)!==JSON.stringify(JSON.parse(read("authoring/PACKAGE_CHECKS.json"))))throw Error("Exact current package checks differ");
+if(source.checks_failed||pack.checks_failed)throw Error("Current author checks failed");
+console.log(JSON.stringify({schema:"p196-one-five-nine-ten-returned-author-reproduction-v1",source_commit:I.source_commit,source,package:pack,checks_passed:source.checks_passed+pack.checks_passed,checks_failed:0,scalar_program_executions:0,old_suite_replays:0,native_processes:0,original_requests:0}));
