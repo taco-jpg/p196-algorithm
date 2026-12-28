@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-657 registered groups; 7,377 distinct active Lean modules; 13,143 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+657 registered groups; 7,378 distinct active Lean modules; 13,145 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -98,11 +98,11 @@ Proves all 19 letter transition functions are pairwise distinct and none is idem
 
 **registered-result** — Existence criterion for the actual 196 checker with fixed transitions
 
-Proves existence of final masks and all original Boolean rows for a fixed transition table iff its least terminal closure avoids forbidden cells. The forbidden-path criterion needs at most 11N - 1 arithmetic edges for N states, with all admissible input widths. Uses canonical Boolean completeness. No transition table or passing witness is asserted.
+Proves existence of final masks and all original Boolean rows for a fixed transition table iff its least terminal closure avoids forbidden cells. The forbidden-path criterion needs at most 11N - 1 arithmetic edges for N states, with all admissible input widths. Uses canonical Boolean completeness. Separately verifies state-dependent parity-copy relabeling and local tree-edge normalization for a lifted transition table. No transition table or passing witness is asserted.
 
-**Endpoint registry:** [lean/registry.d/Actual196FixedTransitionCompletion.json](<../lean/registry.d/Actual196FixedTransitionCompletion.json>). **Modules:** 4. **Endpoint registrations:** 6.
+**Endpoint registry:** [lean/registry.d/Actual196FixedTransitionCompletion.json](<../lean/registry.d/Actual196FixedTransitionCompletion.json>). **Modules:** 5. **Endpoint registrations:** 8.
 
-**Root modules:** [P196.FoldedDFAMonitor.TerminalSaturation.Boolean](<../lean/P196/FoldedDFAMonitor/TerminalSaturation/Boolean.lean>), [P196.FoldedDFAMonitor.TerminalSaturation.JointCut](<../lean/P196/FoldedDFAMonitor/TerminalSaturation/JointCut.lean>), [P196.FoldedDFAMonitor.TerminalSaturation.Bounded](<../lean/P196/FoldedDFAMonitor/TerminalSaturation/Bounded.lean>).
+**Root modules:** [P196.FoldedDFAMonitor.TerminalSaturation.Boolean](<../lean/P196/FoldedDFAMonitor/TerminalSaturation/Boolean.lean>), [P196.FoldedDFAMonitor.TerminalSaturation.JointCut](<../lean/P196/FoldedDFAMonitor/TerminalSaturation/JointCut.lean>), [P196.FoldedDFAMonitor.TerminalSaturation.Bounded](<../lean/P196/FoldedDFAMonitor/TerminalSaturation/Bounded.lean>), [P196.FoldedDFAMonitor.TerminalSaturation.ParityCover](<../lean/P196/FoldedDFAMonitor/TerminalSaturation/ParityCover.lean>).
 
 **Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
