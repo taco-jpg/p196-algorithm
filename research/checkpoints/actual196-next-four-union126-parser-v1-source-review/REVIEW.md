@@ -1,0 +1,11 @@
+# Independent current four-cohort parser source review
+
+Current parser core: 13be71e6c269c65d54860bab351c53ee4d8b65f7. Documentary author-final: b1885288431dc8afdc228f93d9d9488331d856b0. Native executable authority: 9d803febb3cec0ece9cabbc2f5b2d4952626a74b. Status: PARSER_SOURCE_PASS_ACTUAL_INPUT_PENDING.
+
+The complete current source review passes 140 checks and the report contract passes 29, with no candidate defect. The 25,151-byte generic validator is literal. Nine reversible wrapper frames bind four modules, nine endpoints, twelve native stages and 126 retained providers. All complete type maps, original source/audit authorities, current workflow names and stage names, and the current126 old-object bindings match the authenticated runtime.
+
+The corrected caller template contains exactly bytes and sha256 in terminalPin; the Git blob, commit and tree remain independently bound by terminalOrigin and terminalCommit. The wrapper has one generic call after every current-input guard. Any global input or transcript validation error clears accepted authority. Successful stages still require ordered strict compile, official same-object replay, complete imported types and standard axioms, with original numeric receipt serialization. A failed-stage axiom diagnostic is never acceptance. The parser cannot independently authenticate remote Git/Actions records or enforce Root's external one-shot latch.
+
+No parser, synthetic transcript, original log, archive, native process, proof replay, ref or workflow operation occurred. Root authored this current transition; V1 independently reviewed its source and static bindings, with prior runtime/caller-flow involvement disclosed. The author's50 checks remain separately attributed and were not executed. Initial137/2 observer errors are retained: checker-pin location and S.check spelling were corrected in the independent observer, with no candidate source change.
+
+INPUTS.json contains all20 complete ordinary references (1,272,002 bytes), exact Git metadata and the current runtime control. To reproduce only this new source/static review, run `node reproduce_source.mjs`. The script evaluates the new source checker and report contract only; it never evaluates native_transcript_parser.cjs or run_parser.mjs. Whole returned reproduction and actual publication readbacks are in the final receipt.
