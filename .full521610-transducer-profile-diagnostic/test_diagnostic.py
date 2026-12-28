@@ -37,14 +37,14 @@ def controls():
                   "issuer_agent": 301, "subject": subject,
                   "safe_to_publish_complete_diagnostic_data": True},
         "authority": {"schema": D.SCHEMA + ".authority.v1", "status": "AUTHORIZED_SINGLE_DIAGNOSTIC_ATTEMPT",
-                      "issuer_agent": 301, "assembly_fence": 22, "transport_fence": 24, "subject": subject,
+                      "issuer_agent": 301, "assembly_fence": 23, "transport_fence": 25, "subject": subject,
                       "max_runs": 1, "max_attempt": 1, "max_project_commands": 2,
                       "source_approval": pins["source"], "input_approval": pins["input"],
                       "assembly_task": "synthetic-assembly", "transport_task": "synthetic-transport",
                       "issued_at": "2026-01-01T00:00:00Z", "expires_at": "2026-01-01T01:00:00Z"}}
     for name, original, fence, schema, task in (
-            ("lease", "lease_original", 22, "p196.root.assembly-lease-evidence.v1", "assembly_task"),
-            ("transport_lease", "transport_lease_original", 24, "p196.root.transport-lease-evidence.v1", "transport_task")):
+            ("lease", "lease_original", 23, "p196.root.assembly-lease-evidence.v1", "assembly_task"),
+            ("transport_lease", "transport_lease_original", 25, "p196.root.transport-lease-evidence.v1", "transport_task")):
         docs[name] = {"schema": schema, "agent_id": 301, "fence": fence, "task": docs["authority"][task],
                       "observed_at": "2025-12-31T23:59:00Z", "expires_at": "2026-01-01T00:14:00Z",
                       "original_evidence": pins[original]}
@@ -70,15 +70,15 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(D.FIXED["target_count"], 1)
         self.assertEqual(D.FIXED["dependency_count"], 3)
         self.assertEqual(D.FIXED["selected_source_count"], 4)
-        self.assertEqual(D.FIXED["target_source_bytes"], 1415330)
+        self.assertEqual(D.FIXED["target_source_bytes"], 1415358)
         self.assertEqual(D.FIXED["dependency_source_bytes"], 269467)
-        self.assertEqual(D.SELECTED_SOURCE_BYTES, 1684797)
-        self.assertEqual(D.SELECTED_SOURCE_LIMIT, 1415330)
+        self.assertEqual(D.SELECTED_SOURCE_BYTES, 1684825)
+        self.assertEqual(D.SELECTED_SOURCE_LIMIT, 1415358)
         self.assertEqual(D.SMALL_LIMIT, 262144)
-        self.assertEqual(D.FIXED["candidate_commit"], "741295b6fd28856578384fa44f901a5c08b6fb13")
-        self.assertEqual(D.FIXED["candidate_tree"], "f9f24076f023b3c0cde5169d4680e74966598bcb")
-        self.assertEqual(D.FIXED["expected_parent"], "cf33af110667d98ea3afa2e7721df7c829c56280")
-        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-transducer-profile-data301-f22-f24-r1")
+        self.assertEqual(D.FIXED["candidate_commit"], "e3a2cdb0388594ff6dc33d97992de6e13c8ba341")
+        self.assertEqual(D.FIXED["candidate_tree"], "05ab6a57b953374d09be4999a0be2e303f21918e")
+        self.assertEqual(D.FIXED["expected_parent"], "a711a8dfb87026d6813a09468bb97ff280ba91d2")
+        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-transducer-sync-data301-f23-f25-r1")
         self.assertEqual(D.FIXED["build_mode"], "FRESH_EMPTY_PROJECT_OUTPUT_NO_CACHE")
         self.assertEqual(D.FIXED["phase_timeout_seconds"], 1230)
         self.assertEqual(D.FIXED["max_project_commands"], 2)
@@ -345,7 +345,7 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(actual, D.fixed_subject(manifest, pins["source"]))
 
     def test_08_stale_fences_and_multiple_commands_rejected(self):
-        for key, value in (("assembly_fence", 21), ("transport_fence", 23), ("assembly_fence", 23), ("transport_fence", 25), ("assembly_fence", 20), ("transport_fence", 22), ("assembly_fence", 17), ("transport_fence", 19), ("assembly_fence", 18), ("transport_fence", 20), ("max_project_commands", 0), ("max_project_commands", 1), ("max_project_commands", 3), ("max_project_commands", 18), ("max_project_commands", 17), ("max_attempt", 2)):
+        for key, value in (("assembly_fence", 22), ("transport_fence", 24), ("assembly_fence", 24), ("transport_fence", 26), ("assembly_fence", 21), ("transport_fence", 23), ("assembly_fence", 20), ("transport_fence", 22), ("assembly_fence", 17), ("transport_fence", 19), ("assembly_fence", 18), ("transport_fence", 20), ("max_project_commands", 0), ("max_project_commands", 1), ("max_project_commands", 3), ("max_project_commands", 18), ("max_project_commands", 17), ("max_attempt", 2)):
             docs, pins, manifest = controls()
             docs["authority"][key] = value
             with self.assertRaises(D.C.Stop):
