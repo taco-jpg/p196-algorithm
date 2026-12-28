@@ -33,7 +33,7 @@ def controls():
         "source": {"schema": D.SCHEMA + ".source-approval.v1", "status": "APPROVED_SOURCE_ONLY",
                    "issuer_agent": 301, "actual_complete_source_read": True,
                    "subject": {"source_manifest": manifest, "scope": D.FIXED["scope"]}},
-        "input": {"schema": D.SCHEMA + ".input-approval.v1", "status": "APPROVED_EXACT_FIVE_PREFIX_DIAGNOSTIC_INPUT",
+        "input": {"schema": D.SCHEMA + ".input-approval.v1", "status": "APPROVED_EXACT_SHORTCLOSURE_DIAGNOSTIC_INPUT",
                   "issuer_agent": 301, "subject": subject,
                   "safe_to_publish_complete_diagnostic_data": True},
         "authority": {"schema": D.SCHEMA + ".authority.v1", "status": "AUTHORIZED_SINGLE_DIAGNOSTIC_ATTEMPT",
@@ -62,24 +62,20 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(D.identity(raw), D.TARGET_PIN)
         self.assertEqual(json.loads(raw), D.FIXED)
         expected_modules = [
-            "P196.Prefixes.Decimal196.ThirtyThreePrefixes.Columns6.Rank.Branch",
-            "P196.Prefixes.Decimal196.Prefix620.FiniteListCertificate.Rows.Branch",
             "P196.Prefixes.Decimal196.Prefix620.Walk.ShortClosure",
-            "P196.Prefixes.Decimal196.Prefix620.Rank.Branch",
-            "P196.Prefixes.Decimal196.Prefixes9149And6676.WidthEightCertificate.Branch",
         ]
         self.assertEqual([row["module"] for row in D.FIXED["targets"]], expected_modules)
         self.assertEqual(D.FIXED["argv"], ["lake", "build"] + ["+" + name for name in expected_modules])
-        self.assertEqual(D.FIXED["target_count"], 5)
-        self.assertEqual(D.FIXED["target_source_bytes"], 2803701)
-        self.assertEqual(D.SELECTED_SOURCE_BYTES, 2803701)
-        self.assertEqual(D.SELECTED_SOURCE_LIMIT, 1377694)
+        self.assertEqual(D.FIXED["target_count"], 1)
+        self.assertEqual(D.FIXED["target_source_bytes"], 424286)
+        self.assertEqual(D.SELECTED_SOURCE_BYTES, 424286)
+        self.assertEqual(D.SELECTED_SOURCE_LIMIT, 424286)
         self.assertEqual(D.SMALL_LIMIT, 262144)
         self.assertLess(D.SELECTED_SOURCE_LIMIT, D.FILE_LIMIT)
         self.assertEqual(max(r["identity"]["bytes"] for r in D.FIXED["targets"]), D.SELECTED_SOURCE_LIMIT)
-        self.assertEqual(len(D.REPAIRED_MODULES), 5)
-        self.assertEqual(D.FIXED["candidate_commit"], "7da0ddea71bd9f14a668f1235b521aa4e21c1889")
-        self.assertEqual(D.FIXED["candidate_tree"], "a50d95dfb989ad1daa340dfca1b03785c45c21be")
+        self.assertEqual(len(D.REPAIRED_MODULES), 1)
+        self.assertEqual(D.FIXED["candidate_commit"], "55db25b4df3b992ab47ee96ba87da5e8743fabb7")
+        self.assertEqual(D.FIXED["candidate_tree"], "1eea2ddbb3b6c65bb1627261545f8191d955183c")
         for row in D.FIXED["targets"]:
             self.assertEqual(row["path"], "lean/" + row["module"].replace(".", "/") + ".lean")
             self.assertEqual(row["mode"], "100644")
@@ -88,11 +84,11 @@ class DiagnosticTests(unittest.TestCase):
             self.assertEqual(row["identity"]["sha256"] == row["failed_full_sha256"],
                              not row["repaired_after_observed_oom"])
         self.assertEqual(D.FIXED["phase_timeout_seconds"], 1230)
-        self.assertEqual(D.FIXED["expected_parent"], "f9984f24fc83ea385b6a9e303c5a31f22eca8274")
+        self.assertEqual(D.FIXED["expected_parent"], "a9024fc804b08fdd63c8765035650db3d586e596")
         self.assertEqual(D.FIXED["build_mode"], "FRESH_EMPTY_PROJECT_OUTPUT_NO_CACHE")
         self.assertFalse(D.FIXED["full_native_acceptance"])
         self.assertFalse(D.FIXED["git_source_read"]["preload_index"])
-        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-five-prefix-sync-diagnostic-data301-f23-f25-r3")
+        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-shortclosure-sync-diagnostic-data301-f23-f25-r4")
 
         # Actual controller files, not a pin copied from the helper under test.
         manifest_raw = (HERE / "source-manifest.json").read_bytes()
@@ -129,7 +125,7 @@ class DiagnosticTests(unittest.TestCase):
             if mutation == "missing":
                 value["targets"] = value["targets"][:-1]
             elif mutation == "duplicate":
-                value["targets"][-1] = clone(value["targets"][0])
+                value["targets"].append(clone(value["targets"][0]))
             elif mutation == "argv-extra":
                 value["argv"].append("+P196.Unselected")
             elif mutation == "source-bytes":
@@ -316,7 +312,7 @@ class DiagnosticTests(unittest.TestCase):
             self.assertFalse(policy[name])
         for key, value in (("cache_key", "old-cache"), ("expected_parent", "e198e3687e0afad47b595145356e8d732c9b95c6"),
                            ("build_mode", "RESTORED_PROGRESS"), ("official_replays", 1),
-                           ("target_count", 1), ("target_count", 6), ("target_count", 17), ("target_count", 18), ("argv", ["lake", "build"])):
+                           ("target_count", 0), ("target_count", 6), ("target_count", 17), ("target_count", 18), ("argv", ["lake", "build"])):
             docs, pins, manifest = controls()
             docs["input"]["subject"] = {**docs["input"]["subject"], key: value}
             with self.assertRaises(D.C.Stop):
@@ -597,7 +593,7 @@ class DiagnosticTests(unittest.TestCase):
                 return b""
             with mock.patch.object(D, "FIXED", fixture), mock.patch.object(D, "git", side_effect=fake_git):
                 observed = D.source_state(repo)
-                self.assertEqual(observed["target_count"], 5)
+                self.assertEqual(observed["target_count"], 1)
                 self.assertEqual(observed["target_source_bytes"], fixture["target_source_bytes"])
                 self.assertEqual([row["identity"] for row in observed["targets"]],
                                  [row["identity"] for row in fixture["targets"]])
@@ -611,7 +607,7 @@ class DiagnosticTests(unittest.TestCase):
 
                 # Real owned files exercise above-small and exact-largest source reads.
                 # Controls keep SMALL_LIMIT; only these explicit source selectors are patched.
-                large_row = next(row for row in fixture["targets"] if row["module"] == "P196.Prefixes.Decimal196.ThirtyThreePrefixes.Columns6.Rank.Branch")
+                large_row = next(row for row in fixture["targets"] if row["module"] == "P196.Prefixes.Decimal196.Prefix620.Walk.ShortClosure")
                 large_path = repo / large_row["path"]
                 prior_identity = clone(large_row["identity"])
                 prior_body = source_bytes[large_row["path"]]
@@ -689,7 +685,7 @@ class DiagnosticTests(unittest.TestCase):
         indented = workflow.split(begin, 1)[1].split(end, 1)[0]
         self.assertTrue(all(not line or line.startswith("          ") for line in indented.splitlines()))
         script = "\n".join(line[10:] if line else "" for line in indented.splitlines()) + "\n"
-        prefix = "P196_FIVE_PREFIX_SYNC_AUTH_FAILURE_V1 "
+        prefix = "P196_SHORTCLOSURE_SYNC_AUTH_FAILURE_V1 "
         optional = {"authorization.stdout", "authorization.stderr", "authorize-control-failure.json"}
         for variant, expected_exit in (("complete", 0), ("preflight-only", 0), ("missing-required", 1),
                                        ("symlink", 1), ("oversize", 1), ("credential", 1), ("invalid-token", 1)):
