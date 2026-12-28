@@ -1,0 +1,42 @@
+function bindProfile40473SavedOriginal(K) {
+ const I=load(K+"_inputs"),R=load(K+"_json:rootOperations"),P=load(K+"_json:plan"),M=load(K+"_json:manifest"),D=load(K+"_json:decoderContract"),Q=load(K+"_json:roleProjection"),O=load(K+"_json:originalIntake"),C=load(K+"_json:custodyReceipt"),T=load(K+"_json:preintake"),A=load(K+"_json:candidate/dispatch.json"),V=load(K+"_json:peerDecoder"),cm=load(K+"_candidateCommit");
+ const checks=[],canon=v=>Array.isArray(v)?v.map(canon):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])])):v;
+ const eq=(id,a,b)=>checks.push({id,pass:JSON.stringify(canon(a))===JSON.stringify(canon(b)),actual:a,expected:b});
+ const pin=(id,a,b)=>{for(const k of ["bytes","sha256","git_blob"])eq(id+"/"+k,a[k],b[k]);};
+ eq("whole identity gate completed before headers",load(K+"_wholeIdentityVerified"),true);
+ pin("whole saved raw against custody",load(K+"_pin:whole"),C.original);
+ eq("whole custody publication exact",load(K+"_custodyReadbackResult").status,"PASS");
+ eq("whole custody paths",load(K+"_custodyReadbackResult").paths,2);
+ eq("candidate commit",cm.sha,I.actual.source_commit);eq("candidate tree",cm.tree.sha,I.actual.source_tree);eq("candidate sole parent",cm.parents.map(x=>x.sha),[I.actual.operations_parent]);
+ for(const [k,v]of Object.entries(I.actual)){eq("current tuple custody/"+k,C.actual[k],v);eq("current tuple preintake/"+k,T.actual[k],v);}
+ eq("Root operations status",R.status,"PASS_ROOT_CURRENT_OPERATIONS_AND_DECODER_SOURCE");
+ eq("Root current operations subject",R.subject.commit,I.actual.operations_parent);eq("Root operations prefix",R.subject.prefix,I.ops_prefix);
+ eq("peer current subject",R.peer.subject.commit,I.actual.operations_parent);eq("preintake current Root authority",T.Root_operations.commit,I.root_operations.commit);eq("preintake current peer authority",T.independent_operations.commit,I.peer_operations.commit);
+ pin("current manifest accepted identity",load(K+"_pin:manifest"),R.peer.current_source_manifest);
+ eq("current plan accepted identity",load(K+"_pin:plan").sha256,R.proposed_dispatch.plan_sha256);
+ for(const [k,v]of Object.entries(R.proposed_dispatch))eq("current candidate dispatch/"+k,A[k],v);
+ pin("candidate independent review alias",load(K+"_pin:candidate/independent_hosted_review.json"),R.peer.operations_review);
+ pin("current decoder contract identity",load(K+"_pin:decoder"),D.decoder);
+ eq("current decoder accepted source hash",load(K+"_pin:decoder").sha256,V.decoder_sha256);
+ eq("current decoder accepted contract hash",load(K+"_pin:decoderContract").sha256,V.contract_sha256);
+ pin("current producer contract identity",load(K+"_pin:producer"),D.producer);
+ eq("current producer accepted hash",load(K+"_pin:producer").sha256,V.producer_sha256);
+ eq("current original intake accepted hash",load(K+"_pin:originalIntake").sha256,V.original_intake_contract_sha256);
+ eq("current role projection accepted hash",load(K+"_pin:roleProjection").sha256,V.role_projection_sha256);
+ eq("plan decoder hash",P.owned_decoder_source_sha256,load(K+"_pin:decoder").sha256);
+ eq("plan decoder contract hash",P.owned_decoder_contract_sha256,load(K+"_pin:decoderContract").sha256);
+ eq("plan producer hash",P.stdout_producer_sha256,load(K+"_pin:producer").sha256);
+ eq("current protocol agreement",D.protocol,O.protocol);eq("current role projection protocol",Q.protocol,D.protocol);
+ eq("current role count",D.role_count,37);eq("current role projection count",Q.role_count,37);eq("current intake role count",O.role_count,37);
+ eq("current first ordered role",Q.roles[0].role,D.roles[0].role);
+ eq("configured workspace",D.configured_expected_provider_workspace,O.configured_expected_provider_workspace);
+ eq("first-role path derives from workspace and package",Q.roles[0].canonical_expected_path,D.configured_expected_provider_workspace+"/"+I.ops_prefix+"/execution_evidence/failure.json");
+ eq("current module",P.module,D.scope.module);eq("current source bytes",P.source_bytes,D.scope.source.bytes);eq("current source hash",P.source_sha256,D.scope.source.sha256);eq("current source Git",P.source_git_blob,D.scope.source.git_blob);
+ eq("current source accepted by Root",D.scope.source,{bytes:R.source.bytes,sha256:R.source.sha256,git_blob:R.source.git_blob});
+ eq("current ordered endpoints",P.endpoints,D.scope.endpoints);eq("current endpoint count",P.endpoint_count,1);eq("current import closure",P.target_closure,15);eq("current accepted import count",D.scope.accepted_dependencies,14);
+ eq("current branch",P.branch,I.actual.branch);eq("current workflow",P.workflow_path,I.actual.workflow_path);
+ eq("bounded maximum headers",O.bounded_predecoder_metadata_gate.maximum_headers,2);eq("bounded maximum header bytes",O.bounded_predecoder_metadata_gate.maximum_header_bytes_each,8192);eq("kind order independent",O.bounded_predecoder_metadata_gate.kind_key_order_independent,true);
+ eq("whole saved before parsing",C.status,"WHOLE_ORIGINAL_SAVED_BEFORE_PROTOCOL_PARSE");eq("original requests closed one",C.original_requests,1);eq("original scope permanently closed",C.original_scope_permanently_closed,true);eq("custody headers unparsed",C.headers_parsed,0);eq("custody payloads unparsed",C.payloads_parsed,0);eq("custody decoder unentered",C.decoder_invocations,0);eq("custody archive unentered",C.archive_requests,0);
+ eq("sole observer reservation",load(K+"_attemptLedger").observer_invocations,0);
+ return {schema:"p196.independent.uniform_profile40473.current_saved_original_bindings.v1",status:checks.every(x=>x.pass)?"PASS_CURRENT_BINDINGS_BEFORE_OBSERVER":"FAIL",checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,adopted_controls:{Root_operations:216,peer_operations:1187,Root_preintake:19,replayed:0},subject_calls:0};
+}
