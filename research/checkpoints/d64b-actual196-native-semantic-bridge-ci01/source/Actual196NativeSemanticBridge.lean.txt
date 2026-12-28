@@ -1,0 +1,314 @@
+import P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry
+
+/-!
+Full-word semantics for the native DFA and shared-prefix Catalog clauses.
+
+The same transition table, accepting table, state set, letters, endpoints,
+transducer relations, Catalog node indices, and word indices occur throughout.
+An endpoint type such as Option (Fin 19) keeps none and some 0 distinct.
+
+Complete operational traces below give semantic closure and safety from
+NativeRows. PrefixCoverage binds each full Catalog word to its actual prefix
+path; it is an explicit certificate obligation, not a claim that a generated
+trie has been checked. No separate Closed/Safe premise is assumed.
+
+This uncompiled source constructs no satisfying table and performs no search.
+Canonical transducer instantiation and concrete Catalog coverage remain
+explicit obligations. Checkpoint100 acceptance is not original-seed
+acceptance. The accepted original-seed 21-state lower bound is unchanged.
+-/
+
+namespace Actual196StateRenaming.NativeSemanticBridge
+
+open Actual196StateRenaming.CatalogSymmetry
+
+set_option Elab.async false
+
+universe u v
+
+variable {N nodes words : Nat} {S : Type u} {Z : Type v}
+
+def PrefixPath (edge : Fin nodes → Fin 19 → Fin nodes → Prop) :
+    List (Fin 19) → Fin nodes → Fin nodes → Prop
+  | [], i, j => i = j
+  | a :: w, i, j => ∃ k, edge i a k ∧ PrefixPath edge w k j
+
+def PrefixCoverage
+    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)
+    (rootNode : Fin nodes) (nodeOf : Fin words → Fin nodes)
+    (wordOf : Fin words → List (Fin 19)) : Prop :=
+  ∀ w, PrefixPath edge (wordOf w) rootNode (nodeOf w)
+
+private theorem total_run
+    (D : NativeTables N S Z)
+    (hTotal : ∀ q a, ∃ p, D.d q a p = true) :
+    ∀ w : List (Fin 19), ∀ q : Fin N, ∃ p, Run D w q p := by
+  intro w
+  induction w with
+  | nil =>
+    intro q
+    exact ⟨q, rfl⟩
+  | cons a w ih =>
+    intro q
+    obtain ⟨r, hqr⟩ := hTotal q a
+    obtain ⟨p, hrp⟩ := ih r
+    exact ⟨p, r, hqr, hrp⟩
+
+private theorem path_run_trace
+    (D : NativeTables N S Z) (C : CatalogAux N nodes words)
+    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)
+    (hTrace : ∀ i a j, edge i a j →
+      ∀ q r, C.path i q = true → D.d q a r = true →
+        C.path j r = true) :
+    ∀ w i j q p, PrefixPath edge w i j →
+      C.path i q = true → Run D w q p → C.path j p = true := by
+  intro w
+  induction w with
+  | nil =>
+    intro i j q p hij hq hqp
+    change i = j at hij
+    change q = p at hqp
+    cases hij
+    cases hqp
+    exact hq
+  | cons a w ih =>
+    intro i j q p hij hq hqp
+    obtain ⟨k, hik, hkj⟩ := hij
+    obtain ⟨r, hqr, hrp⟩ := hqp
+    exact ih k j r p hkj (hTrace i a k hik q r hq hqr) hrp
+
+theorem catalog_flag_iff_full_word
+    (D : NativeTables N S Z) (C : CatalogAux N nodes words)
+    (root : Fin N) (rootNode : Fin nodes)
+    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)
+    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)
+    (wordOf : Fin words → List (Fin 19))
+    (negative : Fin words → Prop)
+    (implication : Fin words → Fin words → Prop) (seed : Fin words)
+    (hTotal : ∀ q a, ∃ p, D.d q a p = true)
+    (hC : CatalogRows D C root rootNode edge nodeOf endOf
+      negative implication seed)
+    (hCover : PrefixCoverage edge rootNode nodeOf wordOf) :
+    ∀ w, C.flag w = true ↔ Accepts D root (wordOf w) (endOf w) := by
+  intro w
+  constructor
+  · intro hFlag
+    obtain ⟨q, hRun⟩ := total_run D hTotal (wordOf w) root
+    have hPath : C.path (nodeOf w) q = true :=
+      path_run_trace D C edge hC.stepTrace (wordOf w) rootNode (nodeOf w)
+        root q (hCover w) hC.rootTrace hRun
+    exact ⟨q, hRun, (hC.acceptanceIff w q hPath).mp hFlag⟩
+  · rintro ⟨q, hRun, hAccept⟩
+    have hPath : C.path (nodeOf w) q = true :=
+      path_run_trace D C edge hC.stepTrace (wordOf w) rootNode (nodeOf w)
+        root q (hCover w) hC.rootTrace hRun
+    exact (hC.acceptanceIff w q hPath).mpr hAccept
+
+theorem catalog_full_word_obligations
+    (D : NativeTables N S Z) (C : CatalogAux N nodes words)
+    (root : Fin N) (rootNode : Fin nodes)
+    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)
+    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)
+    (wordOf : Fin words → List (Fin 19))
+    (negative : Fin words → Prop)
+    (implication : Fin words → Fin words → Prop) (seed : Fin words)
+    (hTotal : ∀ q a, ∃ p, D.d q a p = true)
+    (hC : CatalogRows D C root rootNode edge nodeOf endOf
+      negative implication seed)
+    (hCover : PrefixCoverage edge rootNode nodeOf wordOf) :
+    (∀ w, C.flag w = true ↔ Accepts D root (wordOf w) (endOf w)) ∧
+    (∀ w, negative w → ¬ Accepts D root (wordOf w) (endOf w)) ∧
+    (∀ w v, implication w v → Accepts D root (wordOf w) (endOf w) →
+      Accepts D root (wordOf v) (endOf v)) ∧
+    Accepts D root (wordOf seed) (endOf seed) := by
+  have hFlags := catalog_flag_iff_full_word D C root rootNode edge
+    nodeOf endOf wordOf negative implication seed hTotal hC hCover
+  refine ⟨hFlags, ?_, ?_, (hFlags seed).mp hC.seedUnit⟩
+  · intro w hw hAccept
+    have hFlag := (hFlags w).mpr hAccept
+    rw [hC.negativeUnits w hw] at hFlag
+    cases hFlag
+  · intro w v hwv hAccept
+    exact (hFlags v).mp (hC.implications w v hwv ((hFlags w).mpr hAccept))
+
+/-- A complete operational trace, including its terminal transition. The
+Boolean output is the conjunction of the original per-transition flags. -/
+inductive Transduction
+    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)
+    (finishOne : S → Z → Z → Bool → Prop)
+    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop) :
+    S → List (Fin 19) → Z → List (Fin 19) → Z → Bool → Prop where
+  | one {s z out e} (terminal : finishOne s z out e) :
+      Transduction step finishOne finishTwo s [] z [] out e
+  | two {s z a out e} (terminal : finishTwo s z a out e) :
+      Transduction step finishOne finishTwo s [] z [a] out e
+  | cons {s a t o e w z v out f}
+      (head : step s a t o e)
+      (tail : Transduction step finishOne finishTwo t w z v out f) :
+      Transduction step finishOne finishTwo s (a :: w) z (o :: v) out (e && f)
+
+def OperationalNext
+    (initial : S)
+    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)
+    (finishOne : S → Z → Z → Bool → Prop)
+    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)
+    (w : List (Fin 19)) (z : Z) (v : List (Fin 19)) (out : Z) : Prop :=
+  ∃ e, Transduction step finishOne finishTwo initial w z v out e
+
+def OperationalBad
+    (initial : S)
+    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)
+    (finishOne : S → Z → Z → Bool → Prop)
+    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)
+    (w : List (Fin 19)) (z : Z) : Prop :=
+  ∃ v out, Transduction step finishOne finishTwo initial w z v out true
+
+private theorem true_and_components (a b : Bool) (h : (a && b) = true) :
+    a = true ∧ b = true := by
+  cases a <;> cases b <;> simp_all
+
+theorem native_trace_preserves_acceptance
+    (D : NativeTables N S Z) (root : Fin N) (initial : S)
+    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)
+    (finishOne : S → Z → Z → Bool → Prop)
+    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)
+    (hD : NativeRows D root initial step finishOne finishTwo)
+    {s w z v out e}
+    (trace : Transduction step finishOne finishTwo s w z v out e) :
+    ∀ q r, D.rc q r s = true →
+      Accepts D q w z → Accepts D r v out := by
+  induction trace with
+  | @one s z out e hEnd =>
+    intro q r hRelation hAccept
+    obtain ⟨p, hRun, hFinal⟩ := hAccept
+    change q = p at hRun
+    subst p
+    exact ⟨r, rfl, hD.closureOne s z out e hEnd q r hRelation hFinal⟩
+  | @two s z a out e hEnd =>
+    intro q r hRelation hAccept
+    obtain ⟨p, hRun, hFinal⟩ := hAccept
+    change q = p at hRun
+    subst p
+    obtain ⟨t, hStep, _⟩ := hD.oneHot r a
+    refine ⟨t, ?_, hD.closureTwo s z a out e hEnd q r t
+      hRelation hFinal hStep⟩
+    exact ⟨t, hStep, rfl⟩
+  | @cons s a t o e w z v out f hStep hTail ih =>
+    intro q r hRelation hAccept
+    obtain ⟨last, hRun, hFinal⟩ := hAccept
+    obtain ⟨p, hInput, hRest⟩ := hRun
+    have hFactor : D.x p r s a = true :=
+      hD.closureFactor s a ⟨t, o, e, hStep⟩ q r p hRelation hInput
+    obtain ⟨rNext, hOutput, _⟩ := hD.oneHot r o
+    have hNext : D.rc p rNext t = true :=
+      hD.closureStep s a t o e hStep p r rNext hFactor hOutput
+    obtain ⟨lastOut, hRunOut, hFinalOut⟩ := ih p rNext hNext
+      ⟨last, hRest, hFinal⟩
+    exact ⟨lastOut, ⟨rNext, hOutput, hRunOut⟩, hFinalOut⟩
+
+theorem native_true_trace_rejects
+    (D : NativeTables N S Z) (root : Fin N) (initial : S)
+    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)
+    (finishOne : S → Z → Z → Bool → Prop)
+    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)
+    (hD : NativeRows D root initial step finishOne finishTwo)
+    {s w z v out e}
+    (trace : Transduction step finishOne finishTwo s w z v out e) :
+    e = true → ∀ q p, D.rs q s true = true →
+      Run D w q p → D.f p z = false := by
+  induction trace with
+  | @one s z out e hEnd =>
+    intro he q p hSafe hRun
+    subst e
+    change q = p at hRun
+    subst p
+    exact hD.safetyOne s z out hEnd q hSafe
+  | @two s z a out e hEnd =>
+    intro he q p hSafe hRun
+    subst e
+    change q = p at hRun
+    subst p
+    exact hD.safetyTwo s z a out hEnd q hSafe
+  | @cons s a t o e w z v out f hStep hTail ih =>
+    intro hBoth q p hSafe hRun
+    obtain ⟨he, hf⟩ := true_and_components e f hBoth
+    obtain ⟨r, hInput, hRest⟩ := hRun
+    have hNext : D.rs r t (true && e) = true :=
+      hD.safetyStep s a t o e hStep true q r hSafe hInput
+    rw [he] at hNext
+    exact ih hf r p hNext hRest
+
+theorem native_rows_closed_and_safe
+    (D : NativeTables N S Z) (root : Fin N) (initial : S)
+    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)
+    (finishOne : S → Z → Z → Bool → Prop)
+    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)
+    (valid : List (Fin 19) → Z → Prop)
+    (hD : NativeRows D root initial step finishOne finishTwo) :
+    LanguageClosed D root valid
+      (OperationalNext initial step finishOne finishTwo) ∧
+    LanguageSafe D root valid
+      (OperationalBad initial step finishOne finishTwo) := by
+  constructor
+  · intro w z v out _ hNext hAccept
+    obtain ⟨e, hTrace⟩ := hNext
+    exact native_trace_preserves_acceptance D root initial step finishOne
+      finishTwo hD hTrace root root hD.closureStart hAccept
+  · intro w z _ hAccept hBad
+    obtain ⟨v, out, hTrace⟩ := hBad
+    obtain ⟨q, hRun, hFinal⟩ := hAccept
+    have hFalse : D.f q z = false :=
+      native_true_trace_rejects D root initial step finishOne finishTwo
+        hD hTrace rfl root q hD.safetyStart hRun
+    rw [hFinal] at hFalse
+    cases hFalse
+
+/-- The same native tables satisfy complete operational closure/safety and
+all full-word Catalog conditions. No separate Closed/Safe premise is assumed. -/
+theorem native_catalog_semantic_certificate
+    (D : NativeTables N S Z) (C : CatalogAux N nodes words)
+    (root : Fin N) (initial : S)
+    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)
+    (finishOne : S → Z → Z → Bool → Prop)
+    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)
+    (valid : List (Fin 19) → Z → Prop)
+    (rootNode : Fin nodes)
+    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)
+    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)
+    (wordOf : Fin words → List (Fin 19))
+    (negative : Fin words → Prop)
+    (implication : Fin words → Fin words → Prop) (seed : Fin words)
+    (hD : NativeRows D root initial step finishOne finishTwo)
+    (hC : CatalogRows D C root rootNode edge nodeOf endOf
+      negative implication seed)
+    (hCover : PrefixCoverage edge rootNode nodeOf wordOf) :
+    LanguageClosed D root valid
+      (OperationalNext initial step finishOne finishTwo) ∧
+    LanguageSafe D root valid
+      (OperationalBad initial step finishOne finishTwo) ∧
+    (∀ w, C.flag w = true ↔ Accepts D root (wordOf w) (endOf w)) ∧
+    (∀ w, negative w → ¬ Accepts D root (wordOf w) (endOf w)) ∧
+    (∀ w v, implication w v → Accepts D root (wordOf w) (endOf w) →
+      Accepts D root (wordOf v) (endOf v)) ∧
+    Accepts D root (wordOf seed) (endOf seed) := by
+  have hTotal : ∀ q a, ∃ p, D.d q a p = true := by
+    intro q a
+    obtain ⟨p, hp, _⟩ := hD.oneHot q a
+    exact ⟨p, hp⟩
+  obtain ⟨hClosed, hSafe⟩ :=
+    native_rows_closed_and_safe D root initial step finishOne finishTwo valid hD
+  obtain ⟨hFlags, hNegative, hImplications, hSeed⟩ :=
+    catalog_full_word_obligations D C root rootNode edge nodeOf endOf wordOf
+      negative implication seed hTotal hC hCover
+  exact ⟨hClosed, hSafe, hFlags, hNegative, hImplications, hSeed⟩
+
+#print axioms Actual196StateRenaming.NativeSemanticBridge.catalog_flag_iff_full_word
+#print axioms Actual196StateRenaming.NativeSemanticBridge.catalog_full_word_obligations
+#print axioms Actual196StateRenaming.NativeSemanticBridge.native_trace_preserves_acceptance
+#print axioms Actual196StateRenaming.NativeSemanticBridge.native_true_trace_rejects
+#print axioms Actual196StateRenaming.NativeSemanticBridge.native_rows_closed_and_safe
+#print axioms Actual196StateRenaming.NativeSemanticBridge.native_catalog_semantic_certificate
+
+#eval IO.println "D64B_ACTUAL196_NATIVE_SEMANTIC_BRIDGE01_COMPLETE"
+
+end Actual196StateRenaming.NativeSemanticBridge

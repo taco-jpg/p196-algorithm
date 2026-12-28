@@ -1,0 +1,85 @@
+name: D64B actual196 native semantic bridge kernel check
+
+on:
+  push:
+    branches:
+      - research/d64b-actual196-native-semantic-bridge-ci01
+
+permissions:
+  contents: write
+
+concurrency:
+  group: d64b-actual196-native-semantic-bridge-ci01
+  cancel-in-progress: false
+
+jobs:
+  checked-chain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 125
+    steps:
+      - name: Checkout exact trigger commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Restore exact Lean 4.19.0 release archive
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          toolchain_dir="$RUNNER_TEMP/d64b-actual196-native-semantic-bridge-ci01-toolchain"
+          test ! -e "$toolchain_dir"
+          mkdir "$toolchain_dir"
+          curl --proto '=https' --tlsv1.2 --location --fail --silent --show-error \
+            --retry 0 --max-time 600 \
+            https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst \
+            --output "$toolchain_dir/lean.tar.zst"
+          test "$(stat -c%s "$toolchain_dir/lean.tar.zst")" = 343842845
+          printf '%s  %s\n' 6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe \
+            "$toolchain_dir/lean.tar.zst" | sha256sum --check --status
+          tar --zstd -xf "$toolchain_dir/lean.tar.zst" -C "$toolchain_dir"
+          printf '%s\n' "$toolchain_dir/lean-4.19.0-linux/bin/lean" \
+            > "$RUNNER_TEMP/d64b-actual196-native-semantic-bridge-ci01-compiler.txt"
+
+      - name: Check semantic bridge with two exact cached parents
+        timeout-minutes: 105
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/d64b-actual196-native-semantic-bridge-ci01/runner.py \
+            --bundle research/checkpoints/d64b-actual196-native-semantic-bridge-ci01 \
+            --work "$RUNNER_TEMP/d64b-actual196-native-semantic-bridge-ci01" \
+            --compiler "$(cat "$RUNNER_TEMP/d64b-actual196-native-semantic-bridge-ci01-compiler.txt")"
+
+      - name: Preserve evidence without compiler replay
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/d64b-actual196-native-semantic-bridge-ci01/collect.py \
+            --bundle research/checkpoints/d64b-actual196-native-semantic-bridge-ci01 \
+            --work "$RUNNER_TEMP/d64b-actual196-native-semantic-bridge-ci01"
+
+      - name: Publish exact evidence without proof execution
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/d64b-actual196-native-semantic-bridge-ci01/publish.py \
+            --bundle research/checkpoints/d64b-actual196-native-semantic-bridge-ci01 \
+            --work "$RUNNER_TEMP/d64b-actual196-native-semantic-bridge-ci01"
+
+      - name: Upload complete evidence and new checked objects
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-actual196-native-semantic-bridge-ci01-evidence
+          path: |
+            ${{ runner.temp }}/d64b-actual196-native-semantic-bridge-ci01/evidence
+            ${{ runner.temp }}/d64b-actual196-native-semantic-bridge-ci01/raw_outputs
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90

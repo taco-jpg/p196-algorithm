@@ -1,0 +1,659 @@
+{
+  "schema": "d64b_actual196_native_semantic_bridge_source_packet_v1",
+  "status": "SOURCE_ONLY_REVIEW_READY_UNCOMPILED",
+  "module": "P196.FoldedDFAMonitor.Actual196NativeSemanticBridge",
+  "namespace": "Actual196StateRenaming.NativeSemanticBridge",
+  "source": {
+    "bytes": 13617,
+    "sha256": "8f7394dcd34a785293d53075119bf63ed8b40f72f736cc404db818a9f37e8fe0",
+    "git_blob": "a6ce50297208721080a6d8088d69fea596df63e8"
+  },
+  "source_sha256": "8f7394dcd34a785293d53075119bf63ed8b40f72f736cc404db818a9f37e8fe0",
+  "source_body": "import P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry\n\n/-!\nFull-word semantics for the native DFA and shared-prefix Catalog clauses.\n\nThe same transition table, accepting table, state set, letters, endpoints,\ntransducer relations, Catalog node indices, and word indices occur throughout.\nAn endpoint type such as Option (Fin 19) keeps none and some 0 distinct.\n\nComplete operational traces below give semantic closure and safety from\nNativeRows. PrefixCoverage binds each full Catalog word to its actual prefix\npath; it is an explicit certificate obligation, not a claim that a generated\ntrie has been checked. No separate Closed/Safe premise is assumed.\n\nThis uncompiled source constructs no satisfying table and performs no search.\nCanonical transducer instantiation and concrete Catalog coverage remain\nexplicit obligations. Checkpoint100 acceptance is not original-seed\nacceptance. The accepted original-seed 21-state lower bound is unchanged.\n-/\n\nnamespace Actual196StateRenaming.NativeSemanticBridge\n\nopen Actual196StateRenaming.CatalogSymmetry\n\nset_option Elab.async false\n\nuniverse u v\n\nvariable {N nodes words : Nat} {S : Type u} {Z : Type v}\n\ndef PrefixPath (edge : Fin nodes → Fin 19 → Fin nodes → Prop) :\n    List (Fin 19) → Fin nodes → Fin nodes → Prop\n  | [], i, j => i = j\n  | a :: w, i, j => ∃ k, edge i a k ∧ PrefixPath edge w k j\n\ndef PrefixCoverage\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (rootNode : Fin nodes) (nodeOf : Fin words → Fin nodes)\n    (wordOf : Fin words → List (Fin 19)) : Prop :=\n  ∀ w, PrefixPath edge (wordOf w) rootNode (nodeOf w)\n\nprivate theorem total_run\n    (D : NativeTables N S Z)\n    (hTotal : ∀ q a, ∃ p, D.d q a p = true) :\n    ∀ w : List (Fin 19), ∀ q : Fin N, ∃ p, Run D w q p := by\n  intro w\n  induction w with\n  | nil =>\n    intro q\n    exact ⟨q, rfl⟩\n  | cons a w ih =>\n    intro q\n    obtain ⟨r, hqr⟩ := hTotal q a\n    obtain ⟨p, hrp⟩ := ih r\n    exact ⟨p, r, hqr, hrp⟩\n\nprivate theorem path_run_trace\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (hTrace : ∀ i a j, edge i a j →\n      ∀ q r, C.path i q = true → D.d q a r = true →\n        C.path j r = true) :\n    ∀ w i j q p, PrefixPath edge w i j →\n      C.path i q = true → Run D w q p → C.path j p = true := by\n  intro w\n  induction w with\n  | nil =>\n    intro i j q p hij hq hqp\n    change i = j at hij\n    change q = p at hqp\n    cases hij\n    cases hqp\n    exact hq\n  | cons a w ih =>\n    intro i j q p hij hq hqp\n    obtain ⟨k, hik, hkj⟩ := hij\n    obtain ⟨r, hqr, hrp⟩ := hqp\n    exact ih k j r p hkj (hTrace i a k hik q r hq hqr) hrp\n\ntheorem catalog_flag_iff_full_word\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (wordOf : Fin words → List (Fin 19))\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hTotal : ∀ q a, ∃ p, D.d q a p = true)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf\n      negative implication seed)\n    (hCover : PrefixCoverage edge rootNode nodeOf wordOf) :\n    ∀ w, C.flag w = true ↔ Accepts D root (wordOf w) (endOf w) := by\n  intro w\n  constructor\n  · intro hFlag\n    obtain ⟨q, hRun⟩ := total_run D hTotal (wordOf w) root\n    have hPath : C.path (nodeOf w) q = true :=\n      path_run_trace D C edge hC.stepTrace (wordOf w) rootNode (nodeOf w)\n        root q (hCover w) hC.rootTrace hRun\n    exact ⟨q, hRun, (hC.acceptanceIff w q hPath).mp hFlag⟩\n  · rintro ⟨q, hRun, hAccept⟩\n    have hPath : C.path (nodeOf w) q = true :=\n      path_run_trace D C edge hC.stepTrace (wordOf w) rootNode (nodeOf w)\n        root q (hCover w) hC.rootTrace hRun\n    exact (hC.acceptanceIff w q hPath).mpr hAccept\n\ntheorem catalog_full_word_obligations\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (wordOf : Fin words → List (Fin 19))\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hTotal : ∀ q a, ∃ p, D.d q a p = true)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf\n      negative implication seed)\n    (hCover : PrefixCoverage edge rootNode nodeOf wordOf) :\n    (∀ w, C.flag w = true ↔ Accepts D root (wordOf w) (endOf w)) ∧\n    (∀ w, negative w → ¬ Accepts D root (wordOf w) (endOf w)) ∧\n    (∀ w v, implication w v → Accepts D root (wordOf w) (endOf w) →\n      Accepts D root (wordOf v) (endOf v)) ∧\n    Accepts D root (wordOf seed) (endOf seed) := by\n  have hFlags := catalog_flag_iff_full_word D C root rootNode edge\n    nodeOf endOf wordOf negative implication seed hTotal hC hCover\n  refine ⟨hFlags, ?_, ?_, (hFlags seed).mp hC.seedUnit⟩\n  · intro w hw hAccept\n    have hFlag := (hFlags w).mpr hAccept\n    rw [hC.negativeUnits w hw] at hFlag\n    cases hFlag\n  · intro w v hwv hAccept\n    exact (hFlags v).mp (hC.implications w v hwv ((hFlags w).mpr hAccept))\n\n/-- A complete operational trace, including its terminal transition. The\nBoolean output is the conjunction of the original per-transition flags. -/\ninductive Transduction\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop) :\n    S → List (Fin 19) → Z → List (Fin 19) → Z → Bool → Prop where\n  | one {s z out e} (terminal : finishOne s z out e) :\n      Transduction step finishOne finishTwo s [] z [] out e\n  | two {s z a out e} (terminal : finishTwo s z a out e) :\n      Transduction step finishOne finishTwo s [] z [a] out e\n  | cons {s a t o e w z v out f}\n      (head : step s a t o e)\n      (tail : Transduction step finishOne finishTwo t w z v out f) :\n      Transduction step finishOne finishTwo s (a :: w) z (o :: v) out (e && f)\n\ndef OperationalNext\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (w : List (Fin 19)) (z : Z) (v : List (Fin 19)) (out : Z) : Prop :=\n  ∃ e, Transduction step finishOne finishTwo initial w z v out e\n\ndef OperationalBad\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (w : List (Fin 19)) (z : Z) : Prop :=\n  ∃ v out, Transduction step finishOne finishTwo initial w z v out true\n\nprivate theorem true_and_components (a b : Bool) (h : (a && b) = true) :\n    a = true ∧ b = true := by\n  cases a <;> cases b <;> simp_all\n\ntheorem native_trace_preserves_acceptance\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    {s w z v out e}\n    (trace : Transduction step finishOne finishTwo s w z v out e) :\n    ∀ q r, D.rc q r s = true →\n      Accepts D q w z → Accepts D r v out := by\n  induction trace with\n  | @one s z out e hEnd =>\n    intro q r hRelation hAccept\n    obtain ⟨p, hRun, hFinal⟩ := hAccept\n    change q = p at hRun\n    subst p\n    exact ⟨r, rfl, hD.closureOne s z out e hEnd q r hRelation hFinal⟩\n  | @two s z a out e hEnd =>\n    intro q r hRelation hAccept\n    obtain ⟨p, hRun, hFinal⟩ := hAccept\n    change q = p at hRun\n    subst p\n    obtain ⟨t, hStep, _⟩ := hD.oneHot r a\n    refine ⟨t, ?_, hD.closureTwo s z a out e hEnd q r t\n      hRelation hFinal hStep⟩\n    exact ⟨t, hStep, rfl⟩\n  | @cons s a t o e w z v out f hStep hTail ih =>\n    intro q r hRelation hAccept\n    obtain ⟨last, hRun, hFinal⟩ := hAccept\n    obtain ⟨p, hInput, hRest⟩ := hRun\n    have hFactor : D.x p r s a = true :=\n      hD.closureFactor s a ⟨t, o, e, hStep⟩ q r p hRelation hInput\n    obtain ⟨rNext, hOutput, _⟩ := hD.oneHot r o\n    have hNext : D.rc p rNext t = true :=\n      hD.closureStep s a t o e hStep p r rNext hFactor hOutput\n    obtain ⟨lastOut, hRunOut, hFinalOut⟩ := ih p rNext hNext\n      ⟨last, hRest, hFinal⟩\n    exact ⟨lastOut, ⟨rNext, hOutput, hRunOut⟩, hFinalOut⟩\n\ntheorem native_true_trace_rejects\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    {s w z v out e}\n    (trace : Transduction step finishOne finishTwo s w z v out e) :\n    e = true → ∀ q p, D.rs q s true = true →\n      Run D w q p → D.f p z = false := by\n  induction trace with\n  | @one s z out e hEnd =>\n    intro he q p hSafe hRun\n    subst e\n    change q = p at hRun\n    subst p\n    exact hD.safetyOne s z out hEnd q hSafe\n  | @two s z a out e hEnd =>\n    intro he q p hSafe hRun\n    subst e\n    change q = p at hRun\n    subst p\n    exact hD.safetyTwo s z a out hEnd q hSafe\n  | @cons s a t o e w z v out f hStep hTail ih =>\n    intro hBoth q p hSafe hRun\n    obtain ⟨he, hf⟩ := true_and_components e f hBoth\n    obtain ⟨r, hInput, hRest⟩ := hRun\n    have hNext : D.rs r t (true && e) = true :=\n      hD.safetyStep s a t o e hStep true q r hSafe hInput\n    rw [he] at hNext\n    exact ih hf r p hNext hRest\n\ntheorem native_rows_closed_and_safe\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (valid : List (Fin 19) → Z → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo) :\n    LanguageClosed D root valid\n      (OperationalNext initial step finishOne finishTwo) ∧\n    LanguageSafe D root valid\n      (OperationalBad initial step finishOne finishTwo) := by\n  constructor\n  · intro w z v out _ hNext hAccept\n    obtain ⟨e, hTrace⟩ := hNext\n    exact native_trace_preserves_acceptance D root initial step finishOne\n      finishTwo hD hTrace root root hD.closureStart hAccept\n  · intro w z _ hAccept hBad\n    obtain ⟨v, out, hTrace⟩ := hBad\n    obtain ⟨q, hRun, hFinal⟩ := hAccept\n    have hFalse : D.f q z = false :=\n      native_true_trace_rejects D root initial step finishOne finishTwo\n        hD hTrace rfl root q hD.safetyStart hRun\n    rw [hFinal] at hFalse\n    cases hFalse\n\n/-- The same native tables satisfy complete operational closure/safety and\nall full-word Catalog conditions. No separate Closed/Safe premise is assumed. -/\ntheorem native_catalog_semantic_certificate\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (valid : List (Fin 19) → Z → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (wordOf : Fin words → List (Fin 19))\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf\n      negative implication seed)\n    (hCover : PrefixCoverage edge rootNode nodeOf wordOf) :\n    LanguageClosed D root valid\n      (OperationalNext initial step finishOne finishTwo) ∧\n    LanguageSafe D root valid\n      (OperationalBad initial step finishOne finishTwo) ∧\n    (∀ w, C.flag w = true ↔ Accepts D root (wordOf w) (endOf w)) ∧\n    (∀ w, negative w → ¬ Accepts D root (wordOf w) (endOf w)) ∧\n    (∀ w v, implication w v → Accepts D root (wordOf w) (endOf w) →\n      Accepts D root (wordOf v) (endOf v)) ∧\n    Accepts D root (wordOf seed) (endOf seed) := by\n  have hTotal : ∀ q a, ∃ p, D.d q a p = true := by\n    intro q a\n    obtain ⟨p, hp, _⟩ := hD.oneHot q a\n    exact ⟨p, hp⟩\n  obtain ⟨hClosed, hSafe⟩ :=\n    native_rows_closed_and_safe D root initial step finishOne finishTwo valid hD\n  obtain ⟨hFlags, hNegative, hImplications, hSeed⟩ :=\n    catalog_full_word_obligations D C root rootNode edge nodeOf endOf wordOf\n      negative implication seed hTotal hC hCover\n  exact ⟨hClosed, hSafe, hFlags, hNegative, hImplications, hSeed⟩\n\n#print axioms Actual196StateRenaming.NativeSemanticBridge.catalog_flag_iff_full_word\n#print axioms Actual196StateRenaming.NativeSemanticBridge.catalog_full_word_obligations\n#print axioms Actual196StateRenaming.NativeSemanticBridge.native_trace_preserves_acceptance\n#print axioms Actual196StateRenaming.NativeSemanticBridge.native_true_trace_rejects\n#print axioms Actual196StateRenaming.NativeSemanticBridge.native_rows_closed_and_safe\n#print axioms Actual196StateRenaming.NativeSemanticBridge.native_catalog_semantic_certificate\n\n#eval IO.println \"D64B_ACTUAL196_NATIVE_SEMANTIC_BRIDGE01_COMPLETE\"\n\nend Actual196StateRenaming.NativeSemanticBridge\n",
+  "new_sources": {
+    "P196.FoldedDFAMonitor.Actual196NativeSemanticBridge": {
+      "bytes": 13617,
+      "sha256": "8f7394dcd34a785293d53075119bf63ed8b40f72f736cc404db818a9f37e8fe0",
+      "git_blob": "a6ce50297208721080a6d8088d69fea596df63e8"
+    }
+  },
+  "relative_path": "P196/FoldedDFAMonitor/Actual196NativeSemanticBridge.lean",
+  "scope": {
+    "total_sources": 3,
+    "accepted_parents": 2,
+    "fresh_sources": 1,
+    "declarations": 14,
+    "definitions": 4,
+    "inductives": 1,
+    "private_theorems": 3,
+    "public_theorems": 6,
+    "audits": 6,
+    "completion_markers": 1,
+    "original_Q_endpoints": 0
+  },
+  "imports": [
+    "P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry"
+  ],
+  "complete_graph": {
+    "bytes": 56079,
+    "sha256": "4fbf4c3964fc33c90e5ce69a22d5b0dd4173e8c68f27423d0f7e65dcdf7b372a",
+    "git_blob": "d96c039f0475d1698ff64f23a960f22d927059a4"
+  },
+  "complete_parent_api": {
+    "bytes": 11858,
+    "sha256": "bc33dd8b6cd13e157835ca673414d97c1130361c6634d0540b06e2e2dc600b2b",
+    "git_blob": "15c7b161c022ba02fda99f9aae846099275619b4"
+  },
+  "complete_declarations": {
+    "bytes": 26414,
+    "sha256": "16061d013b4ca167243febfc26f9655654e383cff7d368822cc03c071d9a70f9",
+    "git_blob": "9aba48628799dd29831de991277ec8108c0f9834"
+  },
+  "declarations": [
+    {
+      "name": "PrefixPath",
+      "kind": "def",
+      "visibility": "public",
+      "offset": 1157,
+      "core": "def PrefixPath (edge : Fin nodes → Fin 19 → Fin nodes → Prop) :\n    List (Fin 19) → Fin nodes → Fin nodes → Prop\n  | [], i, j => i = j\n  | a :: w, i, j => ∃ k, edge i a k ∧ PrefixPath edge w k j\n",
+      "type": "def PrefixPath (edge : Fin nodes → Fin 19 → Fin nodes → Prop) :\n    List (Fin 19) → Fin nodes → Fin nodes → Prop\n",
+      "core_pin": {
+        "bytes": 211,
+        "sha256": "c107e5528ecaa7814652b2e1f6fa389a76ff9696a3b3f82ac901a79449fd7f13",
+        "git_blob": "39ac4795354f3210dce7adc65a18a03f4ccf238b"
+      },
+      "type_pin": {
+        "bytes": 125,
+        "sha256": "3e0d2a59fe15f6c56c81c2cc042c1e071afb975edcde5503193abe304a5b0aeb",
+        "git_blob": "4b09a52c245fa64d02fca4c3c69d376325f884aa"
+      }
+    },
+    {
+      "name": "PrefixCoverage",
+      "kind": "def",
+      "visibility": "public",
+      "offset": 1353,
+      "core": "def PrefixCoverage\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (rootNode : Fin nodes) (nodeOf : Fin words → Fin nodes)\n    (wordOf : Fin words → List (Fin 19)) : Prop :=\n  ∀ w, PrefixPath edge (wordOf w) rootNode (nodeOf w)\n",
+      "type": "def PrefixCoverage\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (rootNode : Fin nodes) (nodeOf : Fin words → Fin nodes)\n    (wordOf : Fin words → List (Fin 19)) : Prop\n",
+      "core_pin": {
+        "bytes": 247,
+        "sha256": "8bec24cae5d1025ce4a0463c43a9d7821b84db644a6566f42316649aa105ef65",
+        "git_blob": "fd2bd31c064c6d6c82984b49f51b2b118a6b3920"
+      },
+      "type_pin": {
+        "bytes": 188,
+        "sha256": "de426ac72baf78262455f9da737e4ab3239def40708d916ef98907d8bd4f2de9",
+        "git_blob": "401cdae8841bcd5dee5820ff36a806987c170fb0"
+      }
+    },
+    {
+      "name": "total_run",
+      "kind": "theorem",
+      "visibility": "private",
+      "offset": 1589,
+      "core": "private theorem total_run\n    (D : NativeTables N S Z)\n    (hTotal : ∀ q a, ∃ p, D.d q a p = true) :\n    ∀ w : List (Fin 19), ∀ q : Fin N, ∃ p, Run D w q p := by\n  intro w\n  induction w with\n  | nil =>\n    intro q\n    exact ⟨q, rfl⟩\n  | cons a w ih =>\n    intro q\n    obtain ⟨r, hqr⟩ := hTotal q a\n    obtain ⟨p, hrp⟩ := ih r\n    exact ⟨p, r, hqr, hrp⟩\n",
+      "type": "private theorem total_run\n    (D : NativeTables N S Z)\n    (hTotal : ∀ q a, ∃ p, D.d q a p = true) :\n    ∀ w : List (Fin 19), ∀ q : Fin N, ∃ p, Run D w q p\n",
+      "core_pin": {
+        "bytes": 379,
+        "sha256": "f60567abb058890a5372ec0df99312f552589256bf39debac2adca0cc40efa1f",
+        "git_blob": "477d45c2ea3c12599ce9f69f5b9ae50e4a0d1efc"
+      },
+      "type_pin": {
+        "bytes": 166,
+        "sha256": "454db8e728df78f5664b4fbdd62fa5537230c2306e708c0027afff6a0c542670",
+        "git_blob": "236ecc731135199afc41bd8bda9479172276906f"
+      }
+    },
+    {
+      "name": "path_run_trace",
+      "kind": "theorem",
+      "visibility": "private",
+      "offset": 1943,
+      "core": "private theorem path_run_trace\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (hTrace : ∀ i a j, edge i a j →\n      ∀ q r, C.path i q = true → D.d q a r = true →\n        C.path j r = true) :\n    ∀ w i j q p, PrefixPath edge w i j →\n      C.path i q = true → Run D w q p → C.path j p = true := by\n  intro w\n  induction w with\n  | nil =>\n    intro i j q p hij hq hqp\n    change i = j at hij\n    change q = p at hqp\n    cases hij\n    cases hqp\n    exact hq\n  | cons a w ih =>\n    intro i j q p hij hq hqp\n    obtain ⟨k, hik, hkj⟩ := hij\n    obtain ⟨r, hqr, hrp⟩ := hqp\n    exact ih k j r p hkj (hTrace i a k hik q r hq hqr) hrp\n",
+      "type": "private theorem path_run_trace\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (hTrace : ∀ i a j, edge i a j →\n      ∀ q r, C.path i q = true → D.d q a r = true →\n        C.path j r = true) :\n    ∀ w i j q p, PrefixPath edge w i j →\n      C.path i q = true → Run D w q p → C.path j p = true\n",
+      "core_pin": {
+        "bytes": 725,
+        "sha256": "4bd7724ce11ddf5d6f3e97454d8b93ec5484fc2c81c8a5ac4890b494d56d5a90",
+        "git_blob": "3e79638078086167c13fae53e89cf954a3873baf"
+      },
+      "type_pin": {
+        "bytes": 382,
+        "sha256": "ef69536c33d98ffba028ee47cd2ba821fa3f6ed3ca9966bdecde131a26ae213d",
+        "git_blob": "2756755ddb2a11fe0da30ca771ea400036362017"
+      }
+    },
+    {
+      "name": "catalog_flag_iff_full_word",
+      "kind": "theorem",
+      "visibility": "public",
+      "offset": 2637,
+      "core": "theorem catalog_flag_iff_full_word\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (wordOf : Fin words → List (Fin 19))\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hTotal : ∀ q a, ∃ p, D.d q a p = true)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf\n      negative implication seed)\n    (hCover : PrefixCoverage edge rootNode nodeOf wordOf) :\n    ∀ w, C.flag w = true ↔ Accepts D root (wordOf w) (endOf w) := by\n  intro w\n  constructor\n  · intro hFlag\n    obtain ⟨q, hRun⟩ := total_run D hTotal (wordOf w) root\n    have hPath : C.path (nodeOf w) q = true :=\n      path_run_trace D C edge hC.stepTrace (wordOf w) rootNode (nodeOf w)\n        root q (hCover w) hC.rootTrace hRun\n    exact ⟨q, hRun, (hC.acceptanceIff w q hPath).mp hFlag⟩\n  · rintro ⟨q, hRun, hAccept⟩\n    have hPath : C.path (nodeOf w) q = true :=\n      path_run_trace D C edge hC.stepTrace (wordOf w) rootNode (nodeOf w)\n        root q (hCover w) hC.rootTrace hRun\n    exact (hC.acceptanceIff w q hPath).mpr hAccept\n",
+      "type": "theorem catalog_flag_iff_full_word\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (wordOf : Fin words → List (Fin 19))\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hTotal : ∀ q a, ∃ p, D.d q a p = true)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf\n      negative implication seed)\n    (hCover : PrefixCoverage edge rootNode nodeOf wordOf) :\n    ∀ w, C.flag w = true ↔ Accepts D root (wordOf w) (endOf w)\n",
+      "core_pin": {
+        "bytes": 1265,
+        "sha256": "c29efef135377b14a2fb07a4aeb20f6bc0e8a02502d4e8b5c48d128db1d58173",
+        "git_blob": "aa6e8d29583bd7c4ce3f62bc1a5d94c858f91077"
+      },
+      "type_pin": {
+        "bytes": 676,
+        "sha256": "559f11d3efecc99c95acaf029d246c0815ad8e4c86e11ff1769724823de315c0",
+        "git_blob": "680041e1855c043017e5b457943df62b32655bad"
+      }
+    },
+    {
+      "name": "catalog_full_word_obligations",
+      "kind": "theorem",
+      "visibility": "public",
+      "offset": 3863,
+      "core": "theorem catalog_full_word_obligations\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (wordOf : Fin words → List (Fin 19))\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hTotal : ∀ q a, ∃ p, D.d q a p = true)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf\n      negative implication seed)\n    (hCover : PrefixCoverage edge rootNode nodeOf wordOf) :\n    (∀ w, C.flag w = true ↔ Accepts D root (wordOf w) (endOf w)) ∧\n    (∀ w, negative w → ¬ Accepts D root (wordOf w) (endOf w)) ∧\n    (∀ w v, implication w v → Accepts D root (wordOf w) (endOf w) →\n      Accepts D root (wordOf v) (endOf v)) ∧\n    Accepts D root (wordOf seed) (endOf seed) := by\n  have hFlags := catalog_flag_iff_full_word D C root rootNode edge\n    nodeOf endOf wordOf negative implication seed hTotal hC hCover\n  refine ⟨hFlags, ?_, ?_, (hFlags seed).mp hC.seedUnit⟩\n  · intro w hw hAccept\n    have hFlag := (hFlags w).mpr hAccept\n    rw [hC.negativeUnits w hw] at hFlag\n    cases hFlag\n  · intro w v hwv hAccept\n    exact (hFlags v).mp (hC.implications w v hwv ((hFlags w).mpr hAccept))\n",
+      "type": "theorem catalog_full_word_obligations\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (wordOf : Fin words → List (Fin 19))\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hTotal : ∀ q a, ∃ p, D.d q a p = true)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf\n      negative implication seed)\n    (hCover : PrefixCoverage edge rootNode nodeOf wordOf) :\n    (∀ w, C.flag w = true ↔ Accepts D root (wordOf w) (endOf w)) ∧\n    (∀ w, negative w → ¬ Accepts D root (wordOf w) (endOf w)) ∧\n    (∀ w v, implication w v → Accepts D root (wordOf w) (endOf w) →\n      Accepts D root (wordOf v) (endOf v)) ∧\n    Accepts D root (wordOf seed) (endOf seed)\n",
+      "core_pin": {
+        "bytes": 1346,
+        "sha256": "79cfc6215c3eb4e4b8b0611c78a7f9ff34f0af05605f189d81d99aa41f48e754",
+        "git_blob": "3ba1a6ecfd1c5edbac13fbfd83bda6d46c59b91c"
+      },
+      "type_pin": {
+        "bytes": 923,
+        "sha256": "00cbf60a7528576ebca3d0be74ad83acfd66ad41f23b115dccb2f05a107eacef",
+        "git_blob": "e68cea439b37c612fd253fcf001225ede858a471"
+      }
+    },
+    {
+      "name": "Transduction",
+      "kind": "inductive",
+      "visibility": "public",
+      "offset": 5309,
+      "core": "inductive Transduction\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop) :\n    S → List (Fin 19) → Z → List (Fin 19) → Z → Bool → Prop where\n  | one {s z out e} (terminal : finishOne s z out e) :\n      Transduction step finishOne finishTwo s [] z [] out e\n  | two {s z a out e} (terminal : finishTwo s z a out e) :\n      Transduction step finishOne finishTwo s [] z [a] out e\n  | cons {s a t o e w z v out f}\n      (head : step s a t o e)\n      (tail : Transduction step finishOne finishTwo t w z v out f) :\n      Transduction step finishOne finishTwo s (a :: w) z (o :: v) out (e && f)\n",
+      "type": "inductive Transduction\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop) :\n    S → List (Fin 19) → Z → List (Fin 19) → Z → Bool → Prop\n",
+      "core_pin": {
+        "bytes": 721,
+        "sha256": "c7e438aa2e86ede049a702e71661f63c817cc70777cfaa692ec16e344161446b",
+        "git_blob": "8fffee77d4871f25daecc71ecd86062373149a91"
+      },
+      "type_pin": {
+        "bytes": 269,
+        "sha256": "9e9cec1bea1bc5a3f136e34e42c83f50426572ab307f12567718feefd20ccc3b",
+        "git_blob": "e4a6545ccee257d706aa9761157ff921a062423c"
+      }
+    },
+    {
+      "name": "OperationalNext",
+      "kind": "def",
+      "visibility": "public",
+      "offset": 5991,
+      "core": "def OperationalNext\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (w : List (Fin 19)) (z : Z) (v : List (Fin 19)) (out : Z) : Prop :=\n  ∃ e, Transduction step finishOne finishTwo initial w z v out e\n",
+      "type": "def OperationalNext\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (w : List (Fin 19)) (z : Z) (v : List (Fin 19)) (out : Z) : Prop\n",
+      "core_pin": {
+        "bytes": 349,
+        "sha256": "744e903e8a60e28c32ce8ca33f15c9867b83ad23580910909fc90401fd5c9456",
+        "git_blob": "b5d9fe40836a4ef0626eb615cb001cc50d4a2404"
+      },
+      "type_pin": {
+        "bytes": 279,
+        "sha256": "2d9a8defa9b2d602b652a3f31b9a709f0e6d1fdb7687966da2f3bbcfd1c13468",
+        "git_blob": "d2bb5b6efe2b916a269a9c3d5e410d092ed00f34"
+      }
+    },
+    {
+      "name": "OperationalBad",
+      "kind": "def",
+      "visibility": "public",
+      "offset": 6311,
+      "core": "def OperationalBad\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (w : List (Fin 19)) (z : Z) : Prop :=\n  ∃ v out, Transduction step finishOne finishTwo initial w z v out true\n",
+      "type": "def OperationalBad\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (w : List (Fin 19)) (z : Z) : Prop\n",
+      "core_pin": {
+        "bytes": 325,
+        "sha256": "0e4300381b7d8af1e61160568ed246c06650b209ceec1d4d7181fed250015d8b",
+        "git_blob": "549c2f6f1cfca8788cdab3c8c1ae44fbbd4c5e2a"
+      },
+      "type_pin": {
+        "bytes": 248,
+        "sha256": "ba16a3ff3e69402852f4f0ad714137713060c9d196349b7ada70f8defa61fd97",
+        "git_blob": "852ca9f2992dd7c4139dfb3a1f12d2453e0dccc1"
+      }
+    },
+    {
+      "name": "true_and_components",
+      "kind": "theorem",
+      "visibility": "private",
+      "offset": 6607,
+      "core": "private theorem true_and_components (a b : Bool) (h : (a && b) = true) :\n    a = true ∧ b = true := by\n  cases a <;> cases b <;> simp_all\n",
+      "type": "private theorem true_and_components (a b : Bool) (h : (a && b) = true) :\n    a = true ∧ b = true\n",
+      "core_pin": {
+        "bytes": 140,
+        "sha256": "ed2071c7770319d60d220a9a7b07389486015acc1db3c3856fc250e87bd9814a",
+        "git_blob": "37c89a07e8d1c2e79fabc2e553012912126d37d6"
+      },
+      "type_pin": {
+        "bytes": 99,
+        "sha256": "b556df00fa93613272f0f1a5b46bb9d7fad42a6b0ed18cc98e6191ac250ca8bf",
+        "git_blob": "5db59ecf5f963030ede803d227594093ef3d42e0"
+      }
+    },
+    {
+      "name": "native_trace_preserves_acceptance",
+      "kind": "theorem",
+      "visibility": "public",
+      "offset": 6746,
+      "core": "theorem native_trace_preserves_acceptance\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    {s w z v out e}\n    (trace : Transduction step finishOne finishTwo s w z v out e) :\n    ∀ q r, D.rc q r s = true →\n      Accepts D q w z → Accepts D r v out := by\n  induction trace with\n  | @one s z out e hEnd =>\n    intro q r hRelation hAccept\n    obtain ⟨p, hRun, hFinal⟩ := hAccept\n    change q = p at hRun\n    subst p\n    exact ⟨r, rfl, hD.closureOne s z out e hEnd q r hRelation hFinal⟩\n  | @two s z a out e hEnd =>\n    intro q r hRelation hAccept\n    obtain ⟨p, hRun, hFinal⟩ := hAccept\n    change q = p at hRun\n    subst p\n    obtain ⟨t, hStep, _⟩ := hD.oneHot r a\n    refine ⟨t, ?_, hD.closureTwo s z a out e hEnd q r t\n      hRelation hFinal hStep⟩\n    exact ⟨t, hStep, rfl⟩\n  | @cons s a t o e w z v out f hStep hTail ih =>\n    intro q r hRelation hAccept\n    obtain ⟨last, hRun, hFinal⟩ := hAccept\n    obtain ⟨p, hInput, hRest⟩ := hRun\n    have hFactor : D.x p r s a = true :=\n      hD.closureFactor s a ⟨t, o, e, hStep⟩ q r p hRelation hInput\n    obtain ⟨rNext, hOutput, _⟩ := hD.oneHot r o\n    have hNext : D.rc p rNext t = true :=\n      hD.closureStep s a t o e hStep p r rNext hFactor hOutput\n    obtain ⟨lastOut, hRunOut, hFinalOut⟩ := ih p rNext hNext\n      ⟨last, hRest, hFinal⟩\n    exact ⟨lastOut, ⟨rNext, hOutput, hRunOut⟩, hFinalOut⟩\n",
+      "type": "theorem native_trace_preserves_acceptance\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    {s w z v out e}\n    (trace : Transduction step finishOne finishTwo s w z v out e) :\n    ∀ q r, D.rc q r s = true →\n      Accepts D q w z → Accepts D r v out\n",
+      "core_pin": {
+        "bytes": 1655,
+        "sha256": "7c257074c766cd4276d5c7f2613e72f3541b54392bde2e5be46c784d4aaea1f3",
+        "git_blob": "5abbad5e31b2f7501fa8d70344146f05ed348e36"
+      },
+      "type_pin": {
+        "bytes": 501,
+        "sha256": "0dfe0fd73a70f87710842fca129ec106b417ad9577b4c70c2c003d5bb69599bf",
+        "git_blob": "1338fc3039e7957c1a51c51097b1e6fcd7bb2113"
+      }
+    },
+    {
+      "name": "native_true_trace_rejects",
+      "kind": "theorem",
+      "visibility": "public",
+      "offset": 8312,
+      "core": "theorem native_true_trace_rejects\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    {s w z v out e}\n    (trace : Transduction step finishOne finishTwo s w z v out e) :\n    e = true → ∀ q p, D.rs q s true = true →\n      Run D w q p → D.f p z = false := by\n  induction trace with\n  | @one s z out e hEnd =>\n    intro he q p hSafe hRun\n    subst e\n    change q = p at hRun\n    subst p\n    exact hD.safetyOne s z out hEnd q hSafe\n  | @two s z a out e hEnd =>\n    intro he q p hSafe hRun\n    subst e\n    change q = p at hRun\n    subst p\n    exact hD.safetyTwo s z a out hEnd q hSafe\n  | @cons s a t o e w z v out f hStep hTail ih =>\n    intro hBoth q p hSafe hRun\n    obtain ⟨he, hf⟩ := true_and_components e f hBoth\n    obtain ⟨r, hInput, hRest⟩ := hRun\n    have hNext : D.rs r t (true && e) = true :=\n      hD.safetyStep s a t o e hStep true q r hSafe hInput\n    rw [he] at hNext\n    exact ih hf r p hNext hRest\n",
+      "type": "theorem native_true_trace_rejects\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    {s w z v out e}\n    (trace : Transduction step finishOne finishTwo s w z v out e) :\n    e = true → ∀ q p, D.rs q s true = true →\n      Run D w q p → D.f p z = false\n",
+      "core_pin": {
+        "bytes": 1171,
+        "sha256": "65cff0ca19ccbdb22dd40a7e126ca902c287244d8cceff586a769025f32f9293",
+        "git_blob": "a5e9659d7cb149730a5fe5b50c63d44c29691950"
+      },
+      "type_pin": {
+        "bytes": 503,
+        "sha256": "607915a59d29daf8007f3f058fd1c4e95776e1b9e12f246467bb4302a011f03f",
+        "git_blob": "d2e162b6a755f109fbe9bae0948903c65b14da36"
+      }
+    },
+    {
+      "name": "native_rows_closed_and_safe",
+      "kind": "theorem",
+      "visibility": "public",
+      "offset": 9440,
+      "core": "theorem native_rows_closed_and_safe\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (valid : List (Fin 19) → Z → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo) :\n    LanguageClosed D root valid\n      (OperationalNext initial step finishOne finishTwo) ∧\n    LanguageSafe D root valid\n      (OperationalBad initial step finishOne finishTwo) := by\n  constructor\n  · intro w z v out _ hNext hAccept\n    obtain ⟨e, hTrace⟩ := hNext\n    exact native_trace_preserves_acceptance D root initial step finishOne\n      finishTwo hD hTrace root root hD.closureStart hAccept\n  · intro w z _ hAccept hBad\n    obtain ⟨v, out, hTrace⟩ := hBad\n    obtain ⟨q, hRun, hFinal⟩ := hAccept\n    have hFalse : D.f q z = false :=\n      native_true_trace_rejects D root initial step finishOne finishTwo\n        hD hTrace rfl root q hD.safetyStart hRun\n    rw [hFinal] at hFalse\n    cases hFalse\n",
+      "type": "theorem native_rows_closed_and_safe\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (valid : List (Fin 19) → Z → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo) :\n    LanguageClosed D root valid\n      (OperationalNext initial step finishOne finishTwo) ∧\n    LanguageSafe D root valid\n      (OperationalBad initial step finishOne finishTwo)\n",
+      "core_pin": {
+        "bytes": 1094,
+        "sha256": "85d23c365bdeda2dba658ddd0cf02fbbfa4d4ffdc784e2495280a1cac8bf693d",
+        "git_blob": "46326e791d55b7c0d0a5a4e7ef81fde691f28a44"
+      },
+      "type_pin": {
+        "bytes": 552,
+        "sha256": "0619e654f16d9eeffb835e0592752727db01ac00231af763b608841aa36bc57d",
+        "git_blob": "5a9166977692b8b95f27b39bca8ac6d0b0e99abc"
+      }
+    },
+    {
+      "name": "native_catalog_semantic_certificate",
+      "kind": "theorem",
+      "visibility": "public",
+      "offset": 10643,
+      "core": "theorem native_catalog_semantic_certificate\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (valid : List (Fin 19) → Z → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (wordOf : Fin words → List (Fin 19))\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf\n      negative implication seed)\n    (hCover : PrefixCoverage edge rootNode nodeOf wordOf) :\n    LanguageClosed D root valid\n      (OperationalNext initial step finishOne finishTwo) ∧\n    LanguageSafe D root valid\n      (OperationalBad initial step finishOne finishTwo) ∧\n    (∀ w, C.flag w = true ↔ Accepts D root (wordOf w) (endOf w)) ∧\n    (∀ w, negative w → ¬ Accepts D root (wordOf w) (endOf w)) ∧\n    (∀ w v, implication w v → Accepts D root (wordOf w) (endOf w) →\n      Accepts D root (wordOf v) (endOf v)) ∧\n    Accepts D root (wordOf seed) (endOf seed) := by\n  have hTotal : ∀ q a, ∃ p, D.d q a p = true := by\n    intro q a\n    obtain ⟨p, hp, _⟩ := hD.oneHot q a\n    exact ⟨p, hp⟩\n  obtain ⟨hClosed, hSafe⟩ :=\n    native_rows_closed_and_safe D root initial step finishOne finishTwo valid hD\n  obtain ⟨hFlags, hNegative, hImplications, hSeed⟩ :=\n    catalog_full_word_obligations D C root rootNode edge nodeOf endOf wordOf\n      negative implication seed hTotal hC hCover\n  exact ⟨hClosed, hSafe, hFlags, hNegative, hImplications, hSeed⟩\n",
+      "type": "theorem native_catalog_semantic_certificate\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (valid : List (Fin 19) → Z → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (wordOf : Fin words → List (Fin 19))\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf\n      negative implication seed)\n    (hCover : PrefixCoverage edge rootNode nodeOf wordOf) :\n    LanguageClosed D root valid\n      (OperationalNext initial step finishOne finishTwo) ∧\n    LanguageSafe D root valid\n      (OperationalBad initial step finishOne finishTwo) ∧\n    (∀ w, C.flag w = true ↔ Accepts D root (wordOf w) (endOf w)) ∧\n    (∀ w, negative w → ¬ Accepts D root (wordOf w) (endOf w)) ∧\n    (∀ w v, implication w v → Accepts D root (wordOf w) (endOf w) →\n      Accepts D root (wordOf v) (endOf v)) ∧\n    Accepts D root (wordOf seed) (endOf seed)\n",
+      "core_pin": {
+        "bytes": 1867,
+        "sha256": "69a9b0305082f5105c78b6a10aa62b425d0f2cdaf188c00a196dd363e80017a9",
+        "git_blob": "2432510d21717ffca0821ad15adec0ffa24c7bbb"
+      },
+      "type_pin": {
+        "bytes": 1359,
+        "sha256": "30593878ccec433526d123935e8a09bf57c060051b60ed4f341485070b60a8b5",
+        "git_blob": "2a81c3e216f7c93eb9face7ca0d56b1d8560980f"
+      }
+    }
+  ],
+  "novelty": {
+    "bytes": 3547,
+    "sha256": "0db6263bdd242bf6cae20ac40cf1a2339e16193d6a24f4043a17e78e3a1d08d8",
+    "git_blob": "359f7d99bae56e8f67057de54fc8e9f1285f0654"
+  },
+  "accepted_parent_authority": [
+    {
+      "module": "P196.FoldedDFAMonitor.Actual196StateRenaming",
+      "source": {
+        "bytes": 20664,
+        "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+        "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+      },
+      "object": {
+        "bytes": 743440,
+        "sha256": "654881f70b09a25eacb1b0ccd774357f7bba14c586c059a4368903c5d4144acd",
+        "git_blob": "be5bdd28f2fefa62ab6e8d5185ad35697c4e5c7c"
+      },
+      "parts": [
+        "packs/001_P196.FoldedDFAMonitor.Actual196StateRenaming_part001.json"
+      ],
+      "authority": {
+        "outcome": {
+          "bytes": 6854,
+          "sha256": "541f6f8481daafc7fa0a56adb02c05aac7da913b627ba663124ae3368de12c69",
+          "git_blob": "e402e28673ec7eaed5b3efa92fb2124c81ea846f"
+        },
+        "retention": {
+          "bytes": 9448,
+          "sha256": "c912dfc227b1ad0dd98582c6d99ad6a332d203dd40963bfeda69319d5dc0437f",
+          "git_blob": "77c2a5dea7fc74aa887117c193231fe73061af91"
+        },
+        "actual": {
+          "bytes": 6966,
+          "sha256": "719762af136c56540856f91d0963bb0894a75925efb70e50b5b1c65fb9987320",
+          "git_blob": "805b2bead898e0b8d1f7e9215700fad9389ca35c"
+        },
+        "accepted_source": {
+          "bytes": 20664,
+          "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+          "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+        },
+        "accepted_object": {
+          "bytes": 743440,
+          "sha256": "654881f70b09a25eacb1b0ccd774357f7bba14c586c059a4368903c5d4144acd",
+          "git_blob": "be5bdd28f2fefa62ab6e8d5185ad35697c4e5c7c"
+        },
+        "qualified_audits": 9,
+        "compiler_replay": false
+      }
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry",
+      "source": {
+        "bytes": 13526,
+        "sha256": "9982a6415a316a3b7c4ba7a16aa5be8faff4d22a861f90585f218800fe3d4fc6",
+        "git_blob": "e124dfab8f1d78f512bf9a66587eaddf6404231f"
+      },
+      "object": {
+        "bytes": 553936,
+        "sha256": "5413f910c50c70e5db8cf79dc26b9222639daeb24aaf5c1c34498606eacefde3",
+        "git_blob": "7d002714b5b21996d9719704cd6f702ba5b7db20"
+      },
+      "parts": [
+        "packs/002_P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry_part001.json"
+      ],
+      "authority": {
+        "outcome": {
+          "bytes": 6988,
+          "sha256": "9ee1b1e3bd882382c8d4566b09c189b7a37610ea38445232086601f25336946e",
+          "git_blob": "79610692aedd150a003e40cab8ebcb9100ca3c40"
+        },
+        "retention": {
+          "bytes": 5758,
+          "sha256": "2fb5e228f168a04451b78136fff31cabc72bea186f2ba21996ced6e949d19e23",
+          "git_blob": "49f18631d2adaa4e75ae2a054ec4797a683ead90"
+        },
+        "actual": {
+          "bytes": 4248,
+          "sha256": "9fa39dbe854b121debea511950ddfd7530a4380c8c3d7f01fbb601736a1f09d5",
+          "git_blob": "f347255edf6715a202554abcbdb18f184932bfc2"
+        },
+        "accepted_source": {
+          "bytes": 13526,
+          "sha256": "9982a6415a316a3b7c4ba7a16aa5be8faff4d22a861f90585f218800fe3d4fc6",
+          "git_blob": "e124dfab8f1d78f512bf9a66587eaddf6404231f"
+        },
+        "accepted_object": {
+          "bytes": 553936,
+          "sha256": "5413f910c50c70e5db8cf79dc26b9222639daeb24aaf5c1c34498606eacefde3",
+          "git_blob": "7d002714b5b21996d9719704cd6f702ba5b7db20"
+        },
+        "qualified_audits": 5,
+        "compiler_replay": false
+      }
+    }
+  ],
+  "accepted_cache_index": {
+    "bytes": 14516,
+    "sha256": "886c5093c0e91ea3ee2b72d04691cecbe8117bae487e22b0acddf8cae286ca52",
+    "git_blob": "7bc97fd0025d12ba6770be52c19894971498ecfd"
+  },
+  "author_review": {
+    "bytes": 5833,
+    "sha256": "7adf33b85ceed040698f5dc0f0a653bad8dd0ff0c857c0215c4e814f52d168ec",
+    "git_blob": "ddfc0ca48d445a184ef39c9bfd4de77954ec7360"
+  },
+  "author_comparison": {
+    "bytes": 31657,
+    "sha256": "cc29f8ad08b142e60ee4e607b4c91bfb05273b3d5a355b77c5f138be00a0e79d",
+    "git_blob": "a945e6d0dd1adb66c5783da3f453ebdd0060906c"
+  },
+  "author_producer": {
+    "bytes": 13992,
+    "sha256": "33ca1f9cde19f3db540b97fb69eae1c863036a3d58eb018e0a33eb11de7d9e83",
+    "git_blob": "10afe11f135f259e6038ab6be2ebd1f3b09ee6f7"
+  },
+  "author_input": {
+    "bytes": 156594,
+    "sha256": "3d842a4c7d245fb79b92f644c815bb3ef8ce5ddcf0718dc9f17267d9ae65a5e7",
+    "git_blob": "d964d0ee2fd6a2ef74885d2d2e28979069e1b3ad"
+  },
+  "author_intent": {
+    "bytes": 1113,
+    "sha256": "6eac9d7531a31a14cf54c0d20cb90d8497adfbcbaa4b037e8bb7e122b295aaa0",
+    "git_blob": "2d3200fff12dc9fe4f7b22971ff4e99edb5f0f4d"
+  },
+  "static_checks_passed": 302,
+  "static_checks_failed": [],
+  "audits": [
+    "Actual196StateRenaming.NativeSemanticBridge.catalog_flag_iff_full_word",
+    "Actual196StateRenaming.NativeSemanticBridge.catalog_full_word_obligations",
+    "Actual196StateRenaming.NativeSemanticBridge.native_trace_preserves_acceptance",
+    "Actual196StateRenaming.NativeSemanticBridge.native_true_trace_rejects",
+    "Actual196StateRenaming.NativeSemanticBridge.native_rows_closed_and_safe",
+    "Actual196StateRenaming.NativeSemanticBridge.native_catalog_semantic_certificate"
+  ],
+  "completion_marker": "D64B_ACTUAL196_NATIVE_SEMANTIC_BRIDGE01_COMPLETE",
+  "public_endpoints": [
+    {
+      "name": "Actual196StateRenaming.NativeSemanticBridge.catalog_flag_iff_full_word",
+      "type": "theorem catalog_flag_iff_full_word\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (wordOf : Fin words → List (Fin 19))\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hTotal : ∀ q a, ∃ p, D.d q a p = true)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf\n      negative implication seed)\n    (hCover : PrefixCoverage edge rootNode nodeOf wordOf) :\n    ∀ w, C.flag w = true ↔ Accepts D root (wordOf w) (endOf w)\n",
+      "type_pin": {
+        "bytes": 676,
+        "sha256": "559f11d3efecc99c95acaf029d246c0815ad8e4c86e11ff1769724823de315c0",
+        "git_blob": "680041e1855c043017e5b457943df62b32655bad"
+      }
+    },
+    {
+      "name": "Actual196StateRenaming.NativeSemanticBridge.catalog_full_word_obligations",
+      "type": "theorem catalog_full_word_obligations\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (wordOf : Fin words → List (Fin 19))\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hTotal : ∀ q a, ∃ p, D.d q a p = true)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf\n      negative implication seed)\n    (hCover : PrefixCoverage edge rootNode nodeOf wordOf) :\n    (∀ w, C.flag w = true ↔ Accepts D root (wordOf w) (endOf w)) ∧\n    (∀ w, negative w → ¬ Accepts D root (wordOf w) (endOf w)) ∧\n    (∀ w v, implication w v → Accepts D root (wordOf w) (endOf w) →\n      Accepts D root (wordOf v) (endOf v)) ∧\n    Accepts D root (wordOf seed) (endOf seed)\n",
+      "type_pin": {
+        "bytes": 923,
+        "sha256": "00cbf60a7528576ebca3d0be74ad83acfd66ad41f23b115dccb2f05a107eacef",
+        "git_blob": "e68cea439b37c612fd253fcf001225ede858a471"
+      }
+    },
+    {
+      "name": "Actual196StateRenaming.NativeSemanticBridge.native_trace_preserves_acceptance",
+      "type": "theorem native_trace_preserves_acceptance\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    {s w z v out e}\n    (trace : Transduction step finishOne finishTwo s w z v out e) :\n    ∀ q r, D.rc q r s = true →\n      Accepts D q w z → Accepts D r v out\n",
+      "type_pin": {
+        "bytes": 501,
+        "sha256": "0dfe0fd73a70f87710842fca129ec106b417ad9577b4c70c2c003d5bb69599bf",
+        "git_blob": "1338fc3039e7957c1a51c51097b1e6fcd7bb2113"
+      }
+    },
+    {
+      "name": "Actual196StateRenaming.NativeSemanticBridge.native_true_trace_rejects",
+      "type": "theorem native_true_trace_rejects\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    {s w z v out e}\n    (trace : Transduction step finishOne finishTwo s w z v out e) :\n    e = true → ∀ q p, D.rs q s true = true →\n      Run D w q p → D.f p z = false\n",
+      "type_pin": {
+        "bytes": 503,
+        "sha256": "607915a59d29daf8007f3f058fd1c4e95776e1b9e12f246467bb4302a011f03f",
+        "git_blob": "d2e162b6a755f109fbe9bae0948903c65b14da36"
+      }
+    },
+    {
+      "name": "Actual196StateRenaming.NativeSemanticBridge.native_rows_closed_and_safe",
+      "type": "theorem native_rows_closed_and_safe\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (valid : List (Fin 19) → Z → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo) :\n    LanguageClosed D root valid\n      (OperationalNext initial step finishOne finishTwo) ∧\n    LanguageSafe D root valid\n      (OperationalBad initial step finishOne finishTwo)\n",
+      "type_pin": {
+        "bytes": 552,
+        "sha256": "0619e654f16d9eeffb835e0592752727db01ac00231af763b608841aa36bc57d",
+        "git_blob": "5a9166977692b8b95f27b39bca8ac6d0b0e99abc"
+      }
+    },
+    {
+      "name": "Actual196StateRenaming.NativeSemanticBridge.native_catalog_semantic_certificate",
+      "type": "theorem native_catalog_semantic_certificate\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (valid : List (Fin 19) → Z → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (wordOf : Fin words → List (Fin 19))\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf\n      negative implication seed)\n    (hCover : PrefixCoverage edge rootNode nodeOf wordOf) :\n    LanguageClosed D root valid\n      (OperationalNext initial step finishOne finishTwo) ∧\n    LanguageSafe D root valid\n      (OperationalBad initial step finishOne finishTwo) ∧\n    (∀ w, C.flag w = true ↔ Accepts D root (wordOf w) (endOf w)) ∧\n    (∀ w, negative w → ¬ Accepts D root (wordOf w) (endOf w)) ∧\n    (∀ w v, implication w v → Accepts D root (wordOf w) (endOf w) →\n      Accepts D root (wordOf v) (endOf v)) ∧\n    Accepts D root (wordOf seed) (endOf seed)\n",
+      "type_pin": {
+        "bytes": 1359,
+        "sha256": "30593878ccec433526d123935e8a09bf57c060051b60ed4f341485070b60a8b5",
+        "git_blob": "2a81c3e216f7c93eb9face7ca0d56b1d8560980f"
+      }
+    }
+  ],
+  "source_checkpoint": {
+    "page_id": "page_024a877aacfc81919768f11f06d65af6",
+    "url": "https://chatgpt.com/space/page_024a877aacfc81919768f11f06d65af6",
+    "records": [
+      "actual196_native_semantic_source_draft",
+      "native_semantic_types",
+      "native_semantic_api",
+      "native_semantic_graph",
+      "native_semantic_novelty",
+      "native_semantic_preparation_observation",
+      "native_semantic_checkpoint"
+    ],
+    "sharing": {
+      "inherited_access": {
+        "complete": true,
+        "sources": []
+      },
+      "inherited_access_summary": {
+        "complete": true,
+        "sources": []
+      },
+      "inherited_workspace_link_access": {
+        "complete": true,
+        "sources": []
+      },
+      "workspace_id": null,
+      "space_id": null,
+      "owner": {
+        "principal_type": "user",
+        "principal_id": "user-CqQvUTyJMXz1ZyLBUkvgJLC8"
+      },
+      "owner_display_name": "Anonymous",
+      "caller_permissions": [
+        "library_folder.read",
+        "library_file.read",
+        "library_folder.download",
+        "library_file.download",
+        "library_file.comment",
+        "library_folder.write",
+        "library_file.write",
+        "library_folder.delete",
+        "library_file.delete"
+      ],
+      "shares": [],
+      "allowed_roles": [
+        "role-library-folder-viewer",
+        "role-library-folder-commenter",
+        "role-library-folder-editor"
+      ],
+      "next_cursor": null,
+      "new_sharing_paused": false,
+      "page_owner": {
+        "principal_id": "user-CqQvUTyJMXz1ZyLBUkvgJLC8",
+        "display_name": "Anonymous"
+      },
+      "page_id": "page_024a877aacfc81919768f11f06d65af6",
+      "backing_type": "drive",
+      "scope": "page_and_backing_library_folder",
+      "sharing_available": true,
+      "concurrency": "no_revision_precondition"
+    }
+  },
+  "frozen_review_inputs": {
+    "page_id": "page_00d1381962e88191ae422e367b57942a",
+    "url": "https://chatgpt.com/space/page_00d1381962e88191ae422e367b57942a",
+    "keys": [
+      "native_semantic_author_producer",
+      "native_semantic_author_input",
+      "native_semantic_author_intent"
+    ],
+    "private": true
+  },
+  "novelty_scope": {
+    "schema": "native_semantic_novelty_and_scope_v1",
+    "status": "NEW_SOURCE_ONLY_UNCOMPILED",
+    "source": {
+      "bytes": 13617,
+      "sha256": "8f7394dcd34a785293d53075119bf63ed8b40f72f736cc404db818a9f37e8fe0",
+      "git_blob": "a6ce50297208721080a6d8088d69fea596df63e8"
+    },
+    "module": "P196.FoldedDFAMonitor.Actual196NativeSemanticBridge",
+    "predecessor_research_checkpoint": {
+      "bytes": 3104,
+      "sha256": "fa341da4cce93e77182fb3880859d89e03ba646176fa831725a95e43d526c765",
+      "git_blob": "7d258d3b9510bc072a9699ca15ace56288216505"
+    },
+    "retained_scope_dedup": {
+      "carry": "No retained identical native-DFA certificate bridge; actual60–68 physical-chain work remains separate.",
+      "dedup": "No retained identical prefix-path coverage to NativeTables.Run to same-table semantic bridge; existing Catalog renaming and checkpoint100 soundness interfaces are retained.",
+      "qualification": "Retained-scope statements, not an exhaustive global absence claim."
+    },
+    "new_content": [
+      "PrefixCoverage links every complete Catalog word to the same node, transition table and endpoint; flags are proved equivalent in both directions to full-word acceptance.",
+      "A complete transduction trace retains every original input/output letter, initial/terminal state and Boolean safety flag.",
+      "NativeRows imply semantic closure for complete operational traces and rejection of all true-flag traces, without assuming LanguageClosed or LanguageSafe.",
+      "The combined certificate theorem retains exact negative-word, implication and designated-seed semantics on the same D and C."
+    ],
+    "relation_to_first_occurrence_encoding": "Existing first-occurrence and predecessor clauses constrain candidate numbering. This bridge uses the unchanged NativeRows and CatalogRows part of that candidate and supplies the missing full-word operational semantics; it neither alters nor re-evaluates those constraints.",
+    "remaining_obligations": [
+      "Provide an actual satisfying native table and exact auxiliary assignment.",
+      "Prove PrefixCoverage for the concrete emitted Catalog trie and full wordOf/endOf data.",
+      "Instantiate step/finishOne/finishTwo and prove that complete operational traces match the canonical folded transducer, including palindrome flag semantics.",
+      "Connect the resulting same-table acceptance to the canonical BooleanDFA/checkpoint100 certificate endpoint using its exact accepted dependency chain."
+    ],
+    "lower_bound": {
+      "source": {
+        "bytes": 4669,
+        "sha256": "2bcadde90cf25e626944bd12981e163f74267b05be4ac9ca2036c5b16e1f42b6",
+        "git_blob": "b660fef0e19470f497212e71d0f699754a2a98dc"
+      },
+      "canonical_commit": "602d43ed8679233466d2ff7e4427373759d9b19a",
+      "successful_run": "51567217146",
+      "theorem": "Agent104.DFASafety.TwentyOneStateLowerBound.twenty_one_states_for_actual196_folded_invariant",
+      "premise": "The original seed ⟨[7], some 18⟩ is accepted by a Closed and Safe canonical DFA.",
+      "conclusion": "21 ≤ N",
+      "preserved": true,
+      "checkpoint100_transfer_claim": false,
+      "N21_attainability": "UNKNOWN",
+      "new_credit": false
+    },
+    "execution": {
+      "compiler_invocations": 0,
+      "solver_queries": 0,
+      "finite_enumerations": 0,
+      "original_evidence_requests": 0,
+      "opaque_pack_reads": 0,
+      "host_actions": 0,
+      "ref_actions": 0
+    },
+    "preparation_history": {
+      "bytes": 650,
+      "sha256": "603a7038543804227805980fa547ed67a9a48082bc8fdb27faa3d00255e16456",
+      "git_blob": "ad145674a66774b9816ed550927abff3493a809d"
+    }
+  },
+  "preservation": {
+    "parent_sources_unchanged": true,
+    "accepted_objects_reused_by_pin": true,
+    "parent_recompilation": false,
+    "prior_reviews_replayed": false,
+    "first_occurrence_encoding_unchanged": true,
+    "original_seed_21_state_lower_bound_unchanged": true
+  },
+  "runtime_authority": false,
+  "canonical_acceptance": false,
+  "P196_status": "UNRESOLVED",
+  "N21_attainability": "UNKNOWN",
+  "execution": {
+    "compiler_invocations": 0,
+    "solver_queries": 0,
+    "finite_mathematical_evaluations": 0,
+    "original_requests": 0,
+    "opaque_reads": 0,
+    "host_actions": 0,
+    "ref_mutations": 0,
+    "comparison_invocations": 1
+  },
+  "independent_peer_expected_path": "/workspace/library-files/.scratch-d64b-actual196-native-semantic-bridge/source01/reviews/independent_source_review.json",
+  "physical_mirror": "PENDING_OFFLINE"
+}
