@@ -1,0 +1,25 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const require=createRequire(import.meta.url);
+const {H}=require("./hash_runtime.cjs");
+const checkSource=require("./check_source.cjs");
+const checkReport=require("./check_report.cjs");
+const manifest=JSON.parse(fs.readFileSync(path.join(here,"INPUTS_MANIFEST.json"),"utf8"));
+const same=(a,b)=>["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);
+const fragments=manifest.parts.map((pin,i)=>{
+ const text=fs.readFileSync(path.join(here,pin.name),"utf8");
+ if(!same(H(text),pin))throw Error("Input part pin mismatch: "+pin.name);
+ const item=JSON.parse(text);
+ if(item.index!==i+1)throw Error("Input part order");
+ return item.text;
+});
+const raw=fragments.join("");
+if(!same(H(raw),manifest.raw_input_pin))throw Error("Complete input pin mismatch");
+const input=JSON.parse(raw),report=JSON.parse(fs.readFileSync(path.join(here,"COMBINED_REVIEW.json"),"utf8"));
+const source=checkSource(input,H),contract=checkReport(input,H,report);
+const result={source,contract,checks_passed:source.checks_passed+contract.checks_passed,checks_failed:source.checks_failed+contract.checks_failed};
+console.log(JSON.stringify(result,null,2));
+if(result.checks_failed)throw Error("Review reproduction failed");
