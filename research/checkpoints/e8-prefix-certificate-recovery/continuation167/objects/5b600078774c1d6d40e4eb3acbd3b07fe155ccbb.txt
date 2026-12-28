@@ -1,0 +1,98 @@
+(function ReviewFifthNativeBaseRepair(input,texts,H,G,P){
+ const checks=[];const ck=(label,pass,evidence=null)=>checks.push({label,pass:!!pass,evidence});
+ const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const clone=x=>JSON.parse(JSON.stringify(x)),T=k=>texts[input.pins[k].git_blob],J=k=>JSON.parse(T(k));
+ for(const[k,p]of Object.entries(input.pins)){ck("ordinary.complete."+k,typeof T(k)==="string");if(typeof T(k)!=="string")throw Error("Missing full ordinary input "+k);ck("ordinary.pin."+k,eq(G.textPin(T(k)),p));}
+ function diff(a,b,path=[]){if(eq(a,b))return[];if(a&&b&&typeof a==="object"&&typeof b==="object"&&Array.isArray(a)===Array.isArray(b)){const out=[];for(const k of [...new Set([...Object.keys(a),...Object.keys(b)])].sort())out.push(...diff(a[k],b[k],[...path,Array.isArray(a)?Number(k):k]));return out;}return[{path,before:a,after:b}];}
+ const before=J("profile_before"),after=J("profile_after"),inv=J("inverse"),api=J("api"),plan=J("append_plan_after"),oldPlan=J("append_plan_before"),recordPath=["fifth","expected_complete_record","provenance","native_source_binding","base_commit"],oldBase="8a4befbde3cb808e83ac470d0ae6cdf4e139331d",nativeBase="d788998ed6ac44d7ec5c3549ab48990e47ec417d";
+ ck("profile.only_one_semantic_leaf",eq(diff(before,after),[{path:recordPath,before:oldBase,after:nativeBase}]));
+ ck("profile.exact_json_format",JSON.stringify(after,null,2)+"\n"===T("profile_after"));
+ const roles={profile:["profile_before","profile_after"],adapter:["adapter_before","adapter_after"],append_plan:["append_plan_before","append_plan_after"],output_packer:["output_packer_before","output_packer_after"]};
+ ck("inverse.exact_roles",eq(inv.groups.map(g=>g.key),Object.keys(roles)));
+ for(const g of inv.groups){const[b,a]=roles[g.key],bs=T(b),as=T(a);ck("inverse.before."+g.key,eq(g.before,input.pins[b]));ck("inverse.after."+g.key,eq(g.after,input.pins[a]));ck("inverse.equal_byte_count."+g.key,g.before.bytes===g.after.bytes);
+  let f=bs,r=as;
+  for(const s of [...g.spans].sort((x,y)=>y.before_start_utf16-x.before_start_utf16)){ck("inverse.before_span."+g.key+"."+s.before_start_utf16,bs.slice(s.before_start_utf16,s.before_end_utf16)===s.before&&s.before_end_utf16-s.before_start_utf16===s.before.length);f=f.slice(0,s.before_start_utf16)+s.after+f.slice(s.before_end_utf16);}
+  for(const s of [...g.spans].sort((x,y)=>y.after_start_utf16-x.after_start_utf16)){ck("inverse.after_span."+g.key+"."+s.after_start_utf16,as.slice(s.after_start_utf16,s.after_end_utf16)===s.after&&s.after_end_utf16-s.after_start_utf16===s.after.length);r=r.slice(0,s.after_start_utf16)+s.before+r.slice(s.after_end_utf16);}
+  ck("inverse.full_forward."+g.key,f===as);ck("inverse.full_reverse."+g.key,r===bs);
+  ck("inverse.changed_span_count."+g.key,g.spans.length==={profile:1,adapter:2,append_plan:2,output_packer:1}[g.key]);
+ }
+ const globals={};
+ for(const k of ["PROFILE_BINDING","PLAN_FIXED","PRIOR_BINDING","HISTORY_BINDINGS","SELF_PATH","MAX_CHAIN_DEPTH"])globals[k]=P.extract(T("adapter_after"),k).value;
+ ck("adapter.profile_pin",globals.PROFILE_BINDING.sha256===input.pins.profile_after.sha256&&globals.PROFILE_BINDING.bytes===input.pins.profile_after.bytes);
+ const noIntake=clone(plan);delete noIntake.intake_sha256;ck("adapter.fixed_plan",eq(globals.PLAN_FIXED,noIntake));
+ ck("append_plan.intake_digest",plan.intake_sha256===input.pins.adapter_after.sha256);
+ ck("append_plan.only_dependent_digests",eq(diff(oldPlan,plan),[{path:["composition_profile","sha256"],before:input.pins.profile_before.sha256,after:input.pins.profile_after.sha256},{path:["intake_sha256"],before:input.pins.adapter_before.sha256,after:input.pins.adapter_after.sha256}]));
+ ck("packer.current_intake_digest",P.extract(T("output_packer_after"),"INTAKE_SHA").value===input.pins.adapter_after.sha256);
+ ck("packer.canonical_intake_path",P.extract(T("output_packer_after"),"INTAKE_PATH").value===globals.SELF_PATH&&plan.intake_path===globals.SELF_PATH);
+ ck("prior.exact279f",eq(globals.PRIOR_BINDING,input.pins.original_validator));
+ ck("history.exact_c6b",eq(globals.HISTORY_BINDINGS.intake_after_scalar_moving622_c6b42d5_history_py||globals.HISTORY_BINDINGS["intake_after_scalar_moving622_c6b42d5_history.py"],input.pins.historical_c6b));
+ ck("history.exact_c458",eq(globals.HISTORY_BINDINGS["intake_after_scalar_moving622_c458_history.py"],input.pins.historical_c458));
+ ck("chain_depth.unchanged",globals.MAX_CHAIN_DEPTH===64);
+ function scan(text){const ls=text.match(/[^\n]*\n|[^\n]+$/g)||[];let offset=0;const lines=ls.map(s=>{const r={s,offset};offset+=s.length;return r;});const out=[];for(let i=0;i<lines.length;i++){const m=/^( *)def ([A-Za-z_]\w*)\(/.exec(lines[i].s);if(!m)continue;const indent=m[1].length,start=lines[i].offset,header=lines[i].s.trimEnd().slice(indent);if(!header.endsWith(":"))throw Error("Multiline signature requires explicit review");let e=i+1;for(;e<lines.length;e++){const s=lines[e].s;if(s.trim()&&!s.trimStart().startsWith("#")&&/^ */.exec(s)[0].length<=indent)break;}out.push({name:m[2],indent,start,header_start:start+indent,header_end:start+indent+header.length,end:e===lines.length?text.length:lines[e].offset,header});}return out;}
+ for(const s of api.sources){const role=s.role,b=T(role+"_before"),a=T(role+"_after"),defs=scan(a);ck("api.complete_function_count."+role,defs.length===(role==="adapter"?39:17)&&defs.length===s.functions.length);ck("api.full_source_pins."+role,eq(s.before,input.pins[role+"_before"])&&eq(s.after,input.pins[role+"_after"]));
+  for(let i=0;i<defs.length;i++){const x=defs[i],f=s.functions[i];ck("api.actual_definition."+role+"."+x.start,f.after.name===x.name&&f.after.indent===x.indent&&f.after.start_utf16===x.start&&f.after.header_start_utf16===x.header_start&&f.after.header_end_utf16===x.header_end&&f.after.end_utf16===x.end);for(const[which,txt]of [["before",b],["after",a]]){const d=f[which];ck("api.header_slice."+role+"."+i+"."+which,txt.slice(d.header_start_utf16,d.header_end_utf16)===d.header&&d.header===x.header);ck("api.complete_body."+role+"."+i+"."+which,txt.slice(d.start_utf16,d.end_utf16)===d.body);ck("api.full_body_pin."+role+"."+i+"."+which,eq(G.textPin(d.body),d.body_pin)&&eq(G.textPin(d.header),d.header_pin));}ck("api.unchanged_body."+role+"."+i,f.before.body===f.after.body&&f.before.header===f.after.header);}
+ }
+ for(const d of api.prior_validator.complete_source_spans){ck("prior.span."+d.name,T("original_validator").slice(d.start_utf16,d.end_utf16)===d.body);ck("prior.header."+d.name,T("original_validator").slice(d.header_start_utf16,d.header_end_utf16)===d.header);ck("prior.body_pin."+d.name,eq(G.textPin(d.body),d.body_pin));}
+ ck("api.prior_pin",eq(api.prior_validator.pin,input.pins.original_validator));
+ const guard='need(fifth["modules"][name] == profile["fifth"]["expected_complete_record"],';
+ ck("guard.full_record_retained",T("adapter_before").includes(guard)&&T("adapter_after").includes(guard));
+ for(const s of ['parent = prior.recovered(roots["parent"], parent_plan, util, depth + 1)','fifth = prior.recovered(roots["fifth"], fifth_plan, util, depth + 1)','need(parent_map[old_name] == record and fifth["modules"][old_name] == record,','need(required["records"][dep] == carry[dep] == parent_map[dep],','master["verified_import_bindings"] == carry','need(len(modules) == 626 and all(modules[n] == record for n, record in parent_map.items()),','subtree_snapshot(snapshots["parent"], "parent_intake") ==','verify_output(out, plan, result, snapshots, receipt)','write_json(receipt_path, receipt, replace=True)'])ck("guard.retained."+s,T("adapter_after").includes(s));
+ const carry=J("original_carry_map"),parent=J("actual_parent_map"),fifth=J("actual_fifth_map"),master=J("original_master"),native=J("native_source_packet"),sourcePlan=J("original_source_plan"),receipt=J("actual_fifth_receipt"),accepted=J("accepted_fifth"),req=J("required104"),deps=J("dependencies"),name=after.module,actual=fifth[name];
+ ck("record.current_expectation_exact",eq(actual,after.fifth.expected_complete_record));
+ ck("record.historical_rejection_exact",!eq(actual,before.fifth.expected_complete_record));
+ ck("record.only_original_difference",eq(diff(before.fifth.expected_complete_record,actual),[{path:recordPath.slice(2),before:oldBase,after:nativeBase}]));
+ const authorities={packet:native.base_commit,bundle_prerequisite:native.bundle.prerequisites[0],master:master.native_context.source_bundle_base_commit,receipt:receipt.native_source_verification.binding.base_commit,profile:before.fifth.original_native_context.source_bundle_base_commit,validator:P.extract(T("original_validator"),"NATIVE_BASE_COMMIT").value};
+ for(const[k,v]of Object.entries(authorities))ck("native_base.authority."+k,v===nativeBase);
+ ck("native_base.single_prerequisite",eq(native.bundle.prerequisites,[nativeBase]));
+ ck("source_plan.historical_base_retained",sourcePlan.base_commit===oldBase&&sourcePlan.base_commit!==native.base_commit);
+ ck("native_binding.exact_packet_hash",actual.provenance.native_source_binding.packet_manifest_sha256===input.pins.native_source_packet.sha256);
+ ck("native_binding.exact_bundle_delta_hash",actual.provenance.native_source_binding.bundle_sha256===native.bundle.sha256&&actual.provenance.native_source_binding.delta_sha256===native.delta.sha256);
+ ck("native_binding.same_local_identity_only",actual.provenance.source_commit===native.source_commit&&master.source_commit===native.source_commit&&actual.provenance.source_tree===native.source_tree&&master.source_tree===native.source_tree);
+ ck("native_binding.original_master_target_hash",actual.provenance.master_sha256===input.pins.original_master.sha256&&actual.provenance.target_receipt_sha256===input.pins.original_target.sha256);
+ ck("native_binding.original_map_hash",actual.provenance.original_input_map_sha256===input.pins.original_carry_map.sha256);
+ ck("native_binding.publication_distinct",actual.provenance.publication_commit===null&&actual.provenance.native_source_commit_is_not_publication_identity===true);
+ const mutation=clone(actual);mutation.provenance.native_source_binding.base_commit=oldBase;ck("negative.stale_provenance_rejected",!eq(mutation,after.fifth.expected_complete_record));mutation.provenance.native_source_binding.base_commit=nativeBase;mutation.object_sha256="0".repeat(64);ck("negative.other_record_field_rejected",!eq(mutation,after.fifth.expected_complete_record));
+ ck("map.original_count",Object.keys(carry).length===624);ck("map.parent_count",Object.keys(parent).length===625);ck("map.fifth_validation_count",Object.keys(fifth).length===625);
+ ck("map.parent_only_sixth",eq(Object.keys(parent).filter(n=>!(n in carry)),[after.sixth_module]));ck("map.original_only_fifth",eq(Object.keys(fifth).filter(n=>!(n in carry)),[name]));ck("map.fifth_absent_parent",!(name in parent));
+ ck("master.complete_original_input_count",Object.keys(master.verified_import_bindings).length===624);
+ for(const n of Object.keys(carry).sort()){ck("complete_record.parent."+n,eq(carry[n],parent[n]));ck("complete_record.fifth_context."+n,eq(carry[n],fifth[n]));ck("complete_record.master."+n,eq(carry[n],master.verified_import_bindings[n]));}
+ const order=[],seen=new Set(),active=new Set();function visit(n){if(!n.startsWith("P196.")||seen.has(n))return;if(!carry[n]||active.has(n))throw Error("Missing or cyclic dependency "+n);active.add(n);for(const d of carry[n].imports)visit(d);active.delete(n);seen.add(n);order.push(n);}for(const n of actual.imports)visit(n);
+ ck("required.exact_order",order.length===104&&eq(order,after.derived_required_order)&&eq(order,deps.required104.order));
+ ck("required.exact_membership",req.count===104&&eq([...order].sort(),Object.keys(req.records).sort())&&eq([...order].sort(),[...req.per_target[name]].sort()));
+ for(const n of order){ck("required.full_record."+n,eq(req.records[n],carry[n])&&eq(deps.required104.complete_records[n],carry[n]));}
+ ck("dependencies.record_and_parent",eq(deps.complete_accepted_fifth_record,actual)&&eq(deps.single_output_parent.map,input.pins.actual_parent_map));
+ const nativeContract={pairs:624,source_plan_sha256:input.pins.original_carry_plan.sha256,intake_receipt_sha256:input.pins.original_carry_receipt.sha256,modules_sha256:input.pins.original_carry_map.sha256};
+ ck("context.same_native_contract",eq(nativeContract,master.native_input_contract)&&eq(nativeContract,sourcePlan.native_input));
+ ck("context.same_full_native_context",eq(master.native_context,after.fifth.original_native_context));
+ ck("context.runtime_and_limits",eq(plan.runtime,sourcePlan.runtime)&&eq(plan.runtime,J("actual_parent_plan").runtime)&&eq(plan.limits,sourcePlan.limits)&&eq(plan.limits,J("actual_parent_plan").limits));
+ ck("context.compiler_checker",master.compiler_sha256===plan.runtime.compiler_sha256&&master.checker_sha256===plan.runtime.checker_sha256);
+ ck("context.no_accepted_rebuild",master.existing_pairs_compilation===false&&master.existing_pairs_replay===false);
+ ck("context.passed_master_target",master.status==="passed"&&master.proof_gate_status==="passed"&&eq(master.targets[name],J("original_target"))&&J("original_target").status==="passed");
+ ck("context.target_scope",eq(master.completed_targets,[name])&&eq(sourcePlan.target_order,[name]));
+ ck("context.parent_ancestry",eq(J("actual_parent_receipt").ancestry,after.parent_ancestry));
+ ck("context.original_ancestry_depth",receipt.ancestry.maximum_effective_ancestry_depth===19);
+ ck("accepted.status",accepted.status==="ACCEPTED_STRICT_NATIVE_SAME_OBJECT_REPLAY_IMPORTED_AXIOM_AUDIT");
+ ck("accepted.source",eq(accepted.source,input.pins.accepted_source)&&accepted.source.sha256===actual.source_sha256);
+ ck("accepted.object_metadata",eq(accepted.object,after.fifth.object)&&accepted.object.sha256===actual.object_sha256&&accepted.object.opaque_body_GET_forbidden===true);
+ ck("accepted.original_plan_packet",eq(accepted.actual_source_plan,input.pins.original_source_plan)&&eq(accepted.actual_native_source_packet,input.pins.native_source_packet));
+ ck("accepted.public_types",eq(accepted.public_types,after.fifth.public_types)&&eq(after.fifth.public_types,before.fifth.public_types));
+ for(const p of after.fifth.public_types){ck("accepted.type_text."+p.name,T("accepted_source").includes(p.header));ck("accepted.type_pin."+p.name,eq(G.textPin(p.header),p.pin));}
+ ck("accepted.imports",eq(T("accepted_source").split("\n").filter(l=>l.startsWith("import ")).map(l=>l.slice(7).trim()),actual.imports));
+ const failed=J("failed_receipt"),cmd=J("command"),pub=J("original_publication"),binding=J("diagnostic_binding"),diag=J("diagnosis");
+ ck("diagnostic.observed_exact_exception",failed.error==="ValueError('Original Fifth source/object/provenance record changed')"&&T("stderr").includes("ValueError: Original Fifth source/object/provenance record changed")&&T("stderr").includes(guard));
+ ck("diagnostic.exit_not_timeout",cmd.exit_code===1&&cmd.error_type==="ValueError"&&cmd.seconds===1181.2108942709997&&failed.status==="failed");
+ ck("diagnostic.no_proof_execution",failed.compilers_invoked===0&&failed.checkers_invoked===0&&failed.graph_queries_invoked===0);
+ ck("diagnostic.producer",pub.original_run===52269189612&&pub.original_job===161641639322&&pub.original_head==="be36435b9ee1e079a1a4878f1cb06212cf525e03"&&pub.original_attempt===1);
+ ck("diagnostic.archive_selection",eq(pub.artifacts.map(a=>a.artifact_id),[18042926580,18040773819])&&!pub.artifacts.some(a=>a.artifact_id===18041204534));
+ ck("diagnostic.binding_publication",eq(binding.publication,input.pins.original_publication));
+ for(const r of binding.selected_ordinary_members){const observed=pub.files.filter(f=>f.git_blob_sha===r.pin.git_blob&&f.sha256===r.pin.sha256&&f.bytes===r.pin.bytes);ck("diagnostic.original_member."+r.key,observed.length===1&&eq(observed,r.matches)&&eq(r.pin,input.pins[r.key]));}
+ ck("diagnosis.actual_record",eq(diag.actual_complete_record,actual)&&eq(diag.expected_complete_record,before.fifth.expected_complete_record));
+ const contract=J("contract"),baseline=J("append_root_review");
+ ck("baseline.selected_adapter_profile",eq(baseline.selected_controls.append_adapter,input.pins.adapter_before)&&eq(baseline.selected_controls.profile,input.pins.profile_before));
+ ck("baseline.selected_plan_packer",eq(baseline.selected_controls.output_recovery_plan,input.pins.append_plan_before)&&eq(baseline.selected_controls.output_transport,input.pins.output_packer_before));
+ ck("contract.exact_selected",eq(contract.selected.adapter,input.pins.adapter_after)&&eq(contract.selected.profile,input.pins.profile_after)&&eq(contract.selected.append_plan,input.pins.append_plan_after)&&eq(contract.selected.output_packer,input.pins.output_packer_after));
+ ck("contract.obligations_complete",contract.obligations.length===11&&new Set(contract.obligations.map(x=>x.key)).size===11);
+ ck("contract.no_runtime_claim",contract.downstream_binding_sites.prepared_wrapper===null&&contract.downstream_binding_sites.prepared_workflow===null&&contract.downstream_binding_sites.selected_retry_ref===null&&contract.actual626===null);
+ ck("api.no_actual626_claim",api.unresolved_runtime.wrapper===null&&api.unresolved_runtime.workflow===null&&api.unresolved_runtime.actual626_map===null&&api.unresolved_runtime.actual626_admission===null);
+ const failures=checks.filter(c=>!c.pass);return{schema:"p196.e8.fifth-record-repair02-independent-source-checks.v1",status:failures.length?"FAIL":"PASS_EXACT_PROVENANCE_SOURCE_REPAIR_ONLY",check_count:checks.length,passed:checks.length-failures.length,failed:failures.length,failures,checks,actual626:null,controller_execution:false,compiler:false,checker:false,proof_replay:false,original_requests:false,ownlog_requests:false,opaque_body_reads:false,LOCAL_GET:false,refs:false};
+})

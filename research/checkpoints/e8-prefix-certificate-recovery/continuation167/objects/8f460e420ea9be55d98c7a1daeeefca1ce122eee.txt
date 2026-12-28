@@ -1,0 +1,49 @@
+(function ReviewSeventhPrepare03MetadataAndRuntime(input,texts,H,G,Apply){
+ const checks=[];const ck=(label,pass,evidence=null)=>checks.push({label,pass:!!pass,evidence});
+ const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const read=(role)=>{const p=input.pins[role],s=texts[p.git_blob];ck("full_text."+role,typeof s==="string");if(typeof s!=="string")throw Error("Missing text "+role);ck("full_pin."+role,eq(G.textPin(s),p));return s;};
+ const inverse=JSON.parse(read("metadata_inverse")),beforeAPI=read("before_api"),api=read("api"),beforeCO=read("before_checkout"),coText=read("checkout");
+ for(const [role,before,after]of [["api",beforeAPI,api],["checkout",beforeCO,coText]]){
+   const r=inverse[role];ck("inverse.before_pin."+role,eq(G.textPin(before),r.before));ck("inverse.after_pin."+role,eq(G.textPin(after),r.after));
+   ck("inverse.forward_bytes."+role,JSON.stringify(Apply(JSON.parse(before),r,false,H),null,2)+"\n"===after);
+   ck("inverse.reverse_bytes."+role,JSON.stringify(Apply(JSON.parse(after),r,true,H),null,2)+"\n"===before);
+ }
+ const co=JSON.parse(coText),old=JSON.parse(beforeCO),res=input.resolutions;
+ ck("path_count.current",co.paths.length===137);ck("path_count.failed",old.paths.length===137);
+ ck("paths_unique.current",new Set(co.paths.map(x=>x.path)).size===137);
+ ck("ordinary_rows",co.paths.filter(x=>!x.opaque).length===46);
+ ck("opaque_metadata_rows",co.paths.filter(x=>x.opaque).length===91);
+ ck("ordinary_sha_fields_added",old.paths.filter(x=>!x.opaque&&x.sha256).length===29&&co.paths.filter(x=>!x.opaque&&x.sha256).length===46);
+ ck("inherited_rows",co.paths.filter(x=>x.source==="fixed_ROOT165").length===108);
+ ck("new_rows",co.paths.filter(x=>x.source==="candidate_addition").length===29);
+ for(const[sha,t]of Object.entries(input.trees)){
+   ck("tree.identity."+sha,t.sha===sha&&t.truncated===false);
+   ck("tree.canonical."+sha,G.treeHash(t.tree)===sha);
+   ck("tree.unique_entries."+sha,new Set(t.tree.map(x=>x.path)).size===t.tree.length);
+ }
+ const lookup=(r,path)=>{const seg=path.split("/");let sha=r.root;for(let i=0;i<seg.length;i++){const t=input.trees[sha];if(!t)throw Error("Missing complete tree "+sha);const e=t.tree.find(x=>x.path===seg[i]);if(!e)throw Error("Missing path "+path);if(i===seg.length-1)return e;if(e.type!=="tree")throw Error("Non-tree "+path);sha=e.sha;}throw Error("Empty path");};
+ const expectedRoots={fixed_parent:"721ce6ce220a84573ee66e1af0687f703fb4ea3d",failed_complete:"8d6b6d258c89f93e05f743004858ea498fb034b1",current:"1d90238f26911ef74abc9ffc1f876ea3981b6e79"};
+ for(const[name,r]of Object.entries(res)){
+   ck("resolution.root."+name,r.root===expectedRoots[name]);
+   ck("resolution.leaf_count."+name,r.leaves.length===(name==="fixed_parent"?108:137));
+   ck("resolution.paths_unique."+name,new Set(r.paths).size===r.paths.length&&r.paths.length===r.leaves.length);
+   for(const l of r.leaves){const e=lookup(r,l.path);ck("resolution.exact_leaf."+name+"."+l.path,e.sha===l.sha&&e.mode===l.mode&&e.type===l.type&&e.size===l.size);}
+   for(const n of r.nodes){ck("resolution.node."+name+"."+n.path,!!input.trees[n.sha]&&(n.path===""?n.sha===r.root:lookup(r,n.path).sha===n.sha));}
+ }
+ const m=new Map(res.current.leaves.map(l=>[l.path,l])),f=new Map(res.failed_complete.leaves.map(l=>[l.path,l])),p=new Map(res.fixed_parent.leaves.map(l=>[l.path,l]));
+ for(const r of old.paths){const l=f.get(r.path);ck("failed_checkout.leaf."+r.path,!!l&&l.mode==="100644"&&l.type==="blob"&&l.sha===r.git_blob&&l.size===r.bytes);}
+ for(const r of co.paths){
+   const l=m.get(r.path);ck("current_checkout.leaf."+r.path,!!l&&l.mode==="100644"&&l.type==="blob"&&l.sha===r.git_blob&&l.size===r.bytes);
+   ck("current_checkout.workflow_path."+r.path,input.workflow_paths.includes(r.path));
+   if(r.source==="fixed_ROOT165"){const pl=p.get(r.path),fl=f.get(r.path);ck("inherited.parent."+r.path,!!pl&&pl.sha===r.git_blob&&pl.size===r.bytes&&pl.mode==="100644");ck("inherited.failed_same."+r.path,!!fl&&fl.sha===pl.sha&&fl.size===pl.size&&fl.mode===pl.mode&&fl.type===pl.type);}
+   else ck("new.predecessor_metadata."+r.path,!!r.predecessor&&f.get(r.predecessor.path)?.sha===r.predecessor.pin.git_blob&&f.get(r.predecessor.path)?.size===r.predecessor.pin.bytes);
+   if(!r.opaque){const s=texts[r.git_blob];ck("ordinary.full_text."+r.path,typeof s==="string");if(typeof s==="string"){const q=G.textPin(s);ck("ordinary.identity."+r.path,q.git_blob===r.git_blob&&q.sha256===r.sha256&&q.bytes===r.bytes);}}
+   else ck("opaque.no_body_in_input."+r.path,!Object.prototype.hasOwnProperty.call(texts,r.git_blob));
+ }
+ ck("workflow_exact_set",eq([...input.workflow_paths].sort(),co.paths.map(r=>r.path).sort()));
+ ck("candidate.sha",input.candidate.sha==="cd5ca757368273cf2b8fe2ce8f07ef975b6a4306");
+ ck("candidate.tree",input.candidate.tree.sha===res.current.root);
+ ck("candidate.sole_parent",input.candidate.parents.length===1&&input.candidate.parents[0].sha==="617fa1a3266cda6eaa3bcb038566a916783f9862");
+ const failures=checks.filter(x=>!x.pass);
+ return {schema:"p196.e8.seventh-source02-preparation03-independent-metadata-runtime-checks.v1",status:failures.length?"FAIL":"PASS_COMPLETE_CURRENT_RUNTIME_AND_METADATA_INVERSES",check_count:checks.length,passed:checks.length-failures.length,failed:failures.length,failures,checks,ordinary_runtime_rows:46,opaque_metadata_rows:91,current_runtime_paths:137,inherited_paths:108,new_paths:29,source_compiled:false,original_requests:false,opaque_body_reads:false,runtime_actions:false,ref_actions:false};
+})

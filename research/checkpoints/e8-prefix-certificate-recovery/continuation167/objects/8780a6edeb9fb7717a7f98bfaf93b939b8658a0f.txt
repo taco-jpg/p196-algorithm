@@ -1,0 +1,6 @@
+(async function ResolveExactTreePaths(root,paths,getTree){
+ const trie={children:{},leaf:false};for(const path of paths){let n=trie;for(const s of path.split("/"))n=n.children[s]||(n.children[s]={children:{},leaf:false});if(n.leaf)throw Error("Duplicate path");n.leaf=true;}
+ const leaves=[],nodes=[];let work=[{tree:root,path:"",trie}];
+ while(work.length){const next=[];for(let start=0;start<work.length;start+=4){const batch=work.slice(start,start+4);const rs=await Promise.allSettled(batch.map(async x=>({x,data:await getTree(x.tree)})));for(let i=0;i<rs.length;i++){if(rs[i].status!=="fulfilled")throw rs[i].reason;const{x,data}=rs[i].value;nodes.push({path:x.path,sha:x.tree,readback:data});const entries=new Map(data.tree.map(e=>[e.path,e]));for(const[name,n]of Object.entries(x.trie.children)){const e=entries.get(name),path=x.path?x.path+"/"+name:name;if(!e)throw Error("Missing exact path "+path);if(n.leaf){if(e.type!=="blob"||Object.keys(n.children).length)throw Error("Leaf path/type "+path);leaves.push({path,mode:e.mode,type:e.type,sha:e.sha,size:e.size});}else{if(e.type!=="tree")throw Error("Directory path/type "+path);next.push({tree:e.sha,path,trie:n});}}}}work=next;}
+ return{root,paths:[...paths],leaves:leaves.sort((a,b)=>a.path.localeCompare(b.path)),nodes};
+})

@@ -1,0 +1,68 @@
+function reviewUpperTailNative01(input,bodies){
+const H=eval(load("RootRecoveryUtilitiesSource")),G=eval(load("RootGitObjectIntegrityUtilitiesSource"));
+const checks=[],ck=(id,pass)=>checks.push({id,pass:!!pass}),same=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),clone=x=>JSON.parse(JSON.stringify(x));
+const rd=p=>{const s=bodies[p.git_blob];if(typeof s!=="string")throw Error("missing "+p.git_blob);return s;},js=p=>JSON.parse(rd(p)),pinok=(p,s)=>same(G.textPin(s),{git_blob:p.git_blob,sha256:p.sha256,bytes:p.bytes});
+const h=input.handoff,inv=js(h.inverse),api=js(h.api),outer=js(h.controls.outer),oldOuter=js(h.executed_baseline.controls.outer),runtime=js(h.controls.runtime);
+for(const r of input.manifest.primary)ck("ordinary_full_identity:"+r.pin.git_blob,pinok(r.pin,rd(r.pin)));
+const offsets=(s,n)=>{const a=[];for(let i=0;(i=s.indexOf(n,i))>=0;i+=n.length)a.push(i);return a;};
+for(const [name,v] of Object.entries(inv.text)){
+ const original=rd(v.before),current=rd(v.after);let s=original;
+ for(const [i,g]of v.groups.entries()){
+ ck(name+":before:"+i,pinok(g.before_source,s));
+ ck(name+":before_offsets:"+i,same(offsets(s,g.before),g.before_offsets_utf16)&&g.occurrences===g.before_offsets_utf16.length);
+ s=s.split(g.before).join(g.after);ck(name+":after:"+i,pinok(g.after_source,s));ck(name+":after_offsets:"+i,same(offsets(s,g.after),g.after_offsets_utf16));}
+ ck(name+":complete_forward",s===current);
+ for(const g of [...v.groups].reverse())s=s.split(g.after).join(g.before);
+ ck(name+":complete_reverse",s===original);
+}
+for(const [name,v]of Object.entries(inv.json)){
+ const before=js(v.before),after=js(v.after);let x=clone(before);
+ for(const [i,g]of v.groups.entries()){
+ ck(name+":root_path:"+i,g.path.length===1);const k=g.path[0];
+ ck(name+":before_value:"+i,Object.hasOwn(x,k)===g.before_present&&(!g.before_present||same(x[k],g.before)));
+ if(g.after_present)x[k]=clone(g.after);else delete x[k];}
+ ck(name+":complete_forward",same(x,after));x=clone(after);
+ for(const g of [...v.groups].reverse()){const k=g.path[0];if(g.before_present)x[k]=clone(g.before);else delete x[k];}
+ ck(name+":complete_reverse",same(x,before));
+}
+let definitions=0,unchanged=0;
+for(const group of api.function_API.groups){
+ const before=rd(group.baseline_source),after=rd(group.current_source),topNames=s=>[...s.matchAll(/^def ([A-Za-z_][A-Za-z_0-9]*)\(/gm)].map(x=>x[1]);
+ ck("complete_function_names:"+group.file,same(topNames(after),group.definitions.map(d=>d.name))&&same(topNames(before),group.definitions.map(d=>d.name)));
+ for(const d of group.definitions){definitions++;
+ for(const [label,s,row]of [["before",before,d.baseline],["after",after,d.current]]){
+ ck(group.file+":"+d.name+":"+label+":complete_span",s.slice(row.start_utf16,row.end_utf16)===row.text);
+ ck(group.file+":"+d.name+":"+label+":span_pin",pinok(row.pin,row.text));
+ ck(group.file+":"+d.name+":"+label+":header",s.slice(row.start_utf16,row.header_end_utf16).trimEnd()===row.header);}
+ ck(group.file+":"+d.name+":header_unchanged",d.baseline.header===d.current.header);
+ if(group.file==="wrapper"&&d.name==="common")ck("common_only_schema_literal",d.baseline.text.replace(oldOuter.schema,outer.schema)===d.current.text);
+ else{unchanged++;ck(group.file+":"+d.name+":whole_body_unchanged",d.baseline.text===d.current.text);}
+ }}
+ck("all65_definitions64_unchanged",definitions===65&&unchanged===64);
+const plan=js(h.actual_source.plan),freeze=js(h.actual_source.freeze),required=js(h.source_authority.required105),accepted=js(h.scope.accepted_input.map),source=rd(h.source_authority.source),W=rd(h.controls.wrapper),WF=rd(h.controls.workflow),target=h.scope.target_order[0];
+ck("one_target_two_endpoints",same(plan.target_order,[target])&&Object.keys(plan.modules).length===1&&h.scope.endpoints.length===2&&outer.proof.endpoint_count===2);
+ck("exact_625_input",Object.keys(accepted).length===625&&same(outer.accepted_input,h.scope.accepted_input.identity)&&same(plan.native_input,outer.accepted_input)&&same(freeze.actual_input,outer.accepted_input));
+ck("exact_frozen_source",outer.proof.source_commit===freeze.source_commit&&outer.proof.source_tree===freeze.source_tree&&outer.proof.base_commit===freeze.bundle_base&&outer.proof.plan_sha256===h.actual_source.plan.sha256&&outer.proof.plan_bytes===h.actual_source.plan.bytes&&outer.proof.source_bundle.sha256===freeze.bundle.sha256&&outer.proof.source_bundle.bytes===freeze.bundle.bytes);
+ck("frozen_plan_validator",plan.intake_sha256===h.selected_validator.sha256&&outer.proof.intake_sha256===h.selected_validator.sha256&&h.selected_validator.git_blob==="279f66538bac846a5d49278ae81989fc8f0a1c80");
+ck("matching_transport",outer.helpers.content_transport.sha256===h.matching_transport.sha256&&h.matching_transport.git_blob==="39b5d8e10f8d772e7acc0b05b42ee113174d4fd7");
+ck("limits_retained",same(outer.limits,oldOuter.limits)&&same(plan.limits,outer.limits.original_proof_stage_limits));
+ck("runtime_retained",same(outer.runtime_artifact,oldOuter.runtime_artifact));
+ck("required105",Object.keys(required.records).length===105&&required.ordered_required_modules.length===105&&new Set(required.ordered_required_modules).size===105);
+const prior=new Set();
+for(const n of required.ordered_required_modules){const r=required.records[n];ck("complete_accepted_record:"+n,same(r,accepted[n]));ck("topological_prerequisites:"+n,r.imports.filter(x=>Object.hasOwn(required.records,x)).every(x=>prior.has(x)));prior.add(n);}
+ck("target_not_preaccepted",!Object.hasOwn(accepted,target)&&!Object.hasOwn(required.records,target));
+for(const d of outer.scope.mathematical_sources){
+ ck("descriptor_source:"+d.module,d.git_blob===h.source_authority.source.git_blob&&d.sha256===h.source_authority.source.sha256&&d.bytes===h.source_authority.source.bytes);
+ for(const t of d.intended_types)ck("complete_public_type:"+t.name,source.slice(t.start_utf16,t.type_end_utf16)===t.statement&&source.slice(t.start_utf16,t.type_end_utf16+3)===t.source_header&&pinok(t.complete_header_computed_pin,t.source_header)&&t.endpoint.endsWith("."+t.name));
+ ck("print_order",same([...source.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]),d.print_order));
+}
+const sparse=WF.split("          sparse-checkout: |\n")[1]?.split("\n\n      - name:")[0].trim().split("\n").map(x=>x.trim().replace(/^\//,""));
+ck("all107_exact_checkout_selectors",same(sparse,runtime.entries.map(r=>r.path))&&sparse.length===107&&new Set(sparse).size===107);
+ck("exact_outer_binding",WF.includes("WRAPPER_PLAN_SHA256: '"+h.controls.outer.sha256+"'")&&WF.includes("plan['wrapper']['sha256']=='"+h.controls.wrapper.sha256+"'"));
+ck("branch_and_push_binding",WF.includes("branches: ["+h.branch+"]")&&WF.includes("github.ref == 'refs/heads/"+h.branch+"'")&&WF.includes("on:\n  push:"));
+for(const s of ["assert os.environ[\"GITHUB_REF_NAME\"] == p[\"branch\"] and os.environ[\"GITHUB_RUN_ATTEMPT\"] == \"1\"","assert {str(x[\"id\"]) for x in runs[\"workflow_runs\"]} == {ctx[\"run_id\"]}","assert input_plan[\"intake_sha256\"] == INTAKE","assert len(recovered[\"modules\"]) == contract[\"pairs\"] and set(recovered[\"modules\"]).isdisjoint(proof_plan[\"modules\"])","master[\"completed_targets\"] == proof[\"target_order\"]"])ck("required_guard:"+s,W.includes(s));
+for(const s of ["test \"$GATE_OUTCOME\" = success","test \"$PACKAGE_OUTCOME\" = success","test \"$ARCHIVE_OUTCOME\" = success","test \"$RECEIPT_OUTCOME\" = success","cancel-in-progress: false","persist-credentials: false","if: always()"])ck("terminal_guard:"+s,WF.includes(s));
+ck("first_activation_unexecuted",h.first_ref_created===false&&h.actual_native_run===null&&h.actual_native_result===null);
+ck("mathematical_credit_zero",h.scope.new_kernel_credit===0&&h.scope.source_status==="UNCOMPILED"&&freeze.compiler_invocations===0&&freeze.checker_invocations===0);
+return{schema:"p196.e8.upper-tail-native01.root-independent-control-review.v1",status:checks.every(c=>c.pass)?"PASS":"FAIL",checks,check_count:checks.length,failed:checks.filter(c=>!c.pass),complete_function_count:definitions,unchanged_body_count:unchanged,accepted_record_count:105,runtime_selectors:107,opaque_body_reads:0,original_requests:0,LOCAL_remote_GET:0,compiler:0,replay:0};
+}

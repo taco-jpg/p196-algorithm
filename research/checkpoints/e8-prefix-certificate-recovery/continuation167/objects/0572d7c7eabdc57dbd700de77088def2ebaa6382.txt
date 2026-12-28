@@ -1,0 +1,114 @@
+function verifyComposition(d){
+ const load=key=>key==="RootRecoveryUtilitiesSource"?d.hash_source:key==="RootGitObjectIntegrityUtilitiesSource"?d.git_source:undefined;
+ const H=eval(d.hash_source),G=eval(d.git_source),checks=[];
+ const ck=(section,name,pass,detail)=>checks.push({section,name,pass:!!pass,...(detail===undefined?{}:{detail})});
+ const eq=(section,name,a,b)=>ck(section,name,JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)));
+ const txt=p=>{const s=d.texts[p.git_blob];if(typeof s!=="string")throw Error("Missing ordinary text "+p.git_blob);return s;},json=p=>JSON.parse(txt(p)),norm=s=>s.replace(/\s+/g," ").trim();
+ const c={ck,eq,txt,json,G,H,norm};
+ function sourceApi(d,c){
+ const{ck,eq,txt,json,G,norm}=c,P=d.pins,s=txt(P.source),a=json(P.api),old=json(P.historical_api),err=json(P.api_erratum);
+ const z=JSON.parse(JSON.stringify(old));z.supplier_declarations[0].end=35468;z.supplier_declarations[1].end=16221;
+ eq("API","two exact end-field changes",a,z);eq("API","full forward bytes",JSON.stringify(z,null,2)+"\n",txt(P.api));
+ z.supplier_declarations[0].end=35578;z.supplier_declarations[1].end=16346;eq("API","full inverse bytes",JSON.stringify(z,null,2)+"\n",txt(P.historical_api));
+ eq("API","erratum current",err.corrected_api,P.api);eq("API","erratum old",err.original_api,P.historical_api);eq("API","unchanged source",a.source,P.source);
+ const names=["profile","nine","ge_ten","le_three"].map(x=>"returning_phase_nine_ten_seventh_"+x);
+ eq("source","exact declaration list",a.own_declarations.map(x=>[x.kind,x.name]),[["def","TenSeventhProfile"],...names.map(n=>["theorem",n])]);
+ eq("source","direct imports",s.split("\n").filter(x=>x.startsWith("import ")).map(x=>x.slice(7)),["P196.NeutralNineCap.EightBulkUpperTailTenRefinement","P196.NeutralNineCap.EightBulkUpperSeventhBounds"]);
+ eq("source","options",s.split("\n").filter(x=>x.startsWith("set_option ")),["set_option autoImplicit false","set_option Elab.async false","set_option maxHeartbeats 4000000","set_option maxRecDepth 1000"]);
+ ck("source","no proof bypass",!/\b(?:sorry|admit|native_decide|unsafe)\b|^\s*(?:axiom|constant)\s/m.test(s));
+ ck("source","no new trace, macro or private declaration",!/^macro |^private |^structure |^inductive /m.test(s));
+ for(const x of [...a.own_declarations.map(x=>({...x,source:P.source})),...a.supplier_declarations]){
+  const st=txt(x.source);
+  ck("API","valid span "+x.name,Number.isInteger(x.start)&&Number.isInteger(x.end)&&0<=x.start&&x.start<x.end&&x.end<=st.length);
+  eq("API","exact complete span "+x.name,st.slice(x.start,x.end).trimEnd(),x.full);
+  eq("API","full SHA/bytes "+x.name,{sha256:G.textPin(x.full).sha256,bytes:G.textPin(x.full).bytes},{sha256:x.sha256,bytes:x.bytes});
+  ck("API","header contained "+x.name,x.full.startsWith(x.header+" :=")&&x.start+x.header.length<x.end);
+  ck("API","public declaration "+x.name,x.private===false);
+ }
+ eq("source","four exact endpoint names",a.public_endpoint_names,names.map(n=>"NeutralNineCap.EightBulkUpperTailSeventhRefinement."+n));
+ eq("source","four exact print selectors",s.split("\n").filter(x=>x.startsWith("#print axioms ")).map(x=>x.slice(14)),a.public_endpoint_names);
+ const common="(k : Nat) (R : Nat → List Nat) (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (hw : 7≤(R 0).length) (ha : capCell k R 9 4=6) (hb : capCell k R 9 3=10) (hc : capCell k R 9 2=10) (hd : capCell k R 9 1=6) (hy : capCell k R 9 5=10)";
+ for(const x of a.own_declarations.filter(x=>x.kind==="theorem"))ck("source","SAME complete hypotheses "+x.name,norm(x.header).startsWith("theorem "+x.name+" "+common));
+ for(let i=0;i<4;i++){const x=a.supplier_declarations[i];ck("source","SAME supplier hypotheses "+x.name,norm(x.header).startsWith("theorem "+x.name+" "+(i===0?common.replace("(hw : 7≤","(hw : 6≤"):common)));}
+}
+
+ function compositionLogic(d,c){
+ const{ck,eq,json,norm}=c,a=json(d.pins.api),z=json(d.pins.certificate),o=new Map(a.own_declarations.map(x=>[x.name,x])),main=o.get("returning_phase_nine_ten_seventh_profile").full;
+ const expected="def TenSeventhProfile (q p e f t l m : Nat) : Prop := (q=13 ∧ e=1 ∧ t=1 ∧ 10≤p) ∨ (q=14 ∧ e=0 ∧ f=1 ∧ (4≤p ∧ p≤9) ∧ (p=4 → l=1 ∨ m=1) ∧ (p=9 → l=0 ∧ m=1)) ∨ (q=18 ∧ e=0 ∧ t=1 ∧ p≤8)";
+ eq("logic","exact profile formula",norm(o.get("TenSeventhProfile").full.split("/--")[0]),expected);
+ const calls=[...main.matchAll(/\b(EightBulk\w+)\.(returning_\w+)\s+([a-zA-Z0-9 ]+)\n/g)].map(x=>({module:x[1],name:x[2],args:x[3].trim().split(/\s+/)}));
+ eq("logic","all four public applications with exact arguments",calls,z.supplier_calls.map(({module,name,args})=>({module,name,args})));
+ eq("logic","supplier order",a.supplier_declarations.map(x=>x.name),z.supplier_calls.map(x=>x.name));
+ ck("logic","only 7-to6 width weakening",main.includes("have hw6 : 6≤(R 0).length := by omega")&&z.width_weakening.from===7&&z.width_weakening.to===6);
+ ck("logic","actual profile argument order",norm(main).includes("TenSeventhProfile (capCell k R 9 6) (capCell k R 9 7) (sixthLastLowAtNine k R) (sixthLastLowAtTen k R) (fifthLastLowAtEleven k R) (seventhLastLowAtNine k R) (seventhLastLowAtTen k R)"));
+ const h=a.supplier_declarations.map(x=>norm(x.header));
+ ck("logic","UpperTail exact alternatives",h[0].endsWith(": (capCell k R 9 6=13 ∧ sixthLastLowAtNine k R=1 ∧ fifthLastLowAtEleven k R=1) ∨ (capCell k R 9 6=14 ∧ sixthLastLowAtNine k R=0 ∧ sixthLastLowAtTen k R=1) ∨ (capCell k R 9 6=18 ∧ sixthLastLowAtNine k R=0 ∧ fifthLastLowAtEleven k R=1)"));
+ ck("logic","q13 exact hypothesis and conclusion",h[1].endsWith("(hq : capCell k R 9 6=13) : 10≤capCell k R 9 7"));
+ ck("logic","q14 exact f premise and all conclusions",h[2].endsWith("(hq : capCell k R 9 6=14) (hf : sixthLastLowAtTen k R=1) : (4≤capCell k R 9 7 ∧ capCell k R 9 7≤9) ∧ (capCell k R 9 7=4 → seventhLastLowAtNine k R=1 ∨ seventhLastLowAtTen k R=1) ∧ (capCell k R 9 7=9 → seventhLastLowAtNine k R=0 ∧ seventhLastLowAtTen k R=1)"));
+ ck("logic","q18 exact e premise and conclusion",h[3].endsWith("(hq : capCell k R 9 6=18) (he : sixthLastLowAtNine k R=0) : capCell k R 9 7≤8"));
+ for(let i=0;i<3;i++){const b=z.branches[i],call=z.supplier_calls[i+1];eq("logic","q"+b.q+" received atoms",b.initial,z.supplier_calls[0].provides[i]);ck("logic","q"+b.q+" extra premise derived",call.requires.every(x=>b.initial.includes(x)));eq("logic","q"+b.q+" exact added conclusion",b.derived,call.provides);}
+ ck("logic","q14 preserves bound pair and two implications",main.includes("⟨hq,he,hf,bounds.1,bounds.2.1,bounds.2.2⟩"));
+ ck("logic","q13/q18 retain actual carry triples",main.includes("Or.inl ⟨hq,he,ht,hp⟩")&&main.includes("Or.inr (Or.inr ⟨hq,he,ht,hp⟩)"));
+ for(const sel of z.selectors){const qs=[];for(const b of z.branches){const lo=Math.max(sel.p_interval.lower,b.interval.lower),hi=Math.min(sel.p_interval.upper??Infinity,b.interval.upper??Infinity),ok=lo<=hi;if(ok)qs.push(b.q);ck("logic",sel.name+" case q"+b.q,ok===(b.q===sel.surviving_q),{lower:lo,upper:Number.isFinite(hi)?hi:null});}eq("logic",sel.name+" unique arm",qs,[sel.surviving_q]);const b=z.branches.find(x=>x.q===sel.surviving_q),atoms=[...b.carried];if(sel.boundary_application){ck("logic","p9 boundary implication",b.derived.includes(sel.boundary_application)&&sel.p_interval.lower===9&&sel.p_interval.upper===9);atoms.push("l=0","m=1");}eq("logic",sel.name+" exact output atoms",atoms,sel.conclusion);ck("logic",sel.name+" SAME profile reuse",norm(o.get(sel.name).full).includes("returning_phase_nine_ten_seventh_profile k R hk h hw ha hb hc hd hy"));}
+ ck("logic","p9 boundary applied to actual hp",o.get("returning_phase_nine_ten_seventh_nine").full.includes("obtain ⟨hl,hm⟩ := atNine hp"));
+ ck("logic","p>=10 uses exact upper projection",o.get("returning_phase_nine_ten_seventh_ge_ten").full.includes("have upper := bounds.2"));
+ ck("logic","p<=3 uses exact lower projection",o.get("returning_phase_nine_ten_seventh_le_three").full.includes("have lower := bounds.1"));
+}
+
+ function dependenciesAndSymbols(d,c){
+ const{ck,eq,txt,json,norm}=c,P=d.pins,a=json(P.api),dep=json(P.dependencies),r=json(P.required),m=json(P.accepted_map),root=json(P.accepted_root),receipt=json(P.accepted_receipt),con=json(P.contract);
+ eq("dependency","complete105 preserved",dep.accepted_records,r.records);eq("dependency","original DFS order",dep.accepted_order,r.ordered_required_modules);eq("dependency","required105 pin",dep.complete_accepted105,P.required);
+ const index=new Map(dep.accepted_order.map((n,i)=>[n,i]));ck("dependency","105 unique required records/order",Object.keys(dep.accepted_records).length===105&&index.size===105);
+ for(const[n,v]of Object.entries(dep.accepted_records)){eq("dependency","full actual625 record "+n,v,m[n]);ck("dependency","complete source/object/import identity "+n,typeof v.source==="string"&&typeof v.object==="string"&&/^[a-f0-9]{64}$/.test(v.source_sha256)&&/^[a-f0-9]{64}$/.test(v.object_sha256)&&Array.isArray(v.imports));for(const i of v.imports)if(i.startsWith("P196."))ck("dependency","topological edge "+i+" -> "+n,index.has(i)&&index.get(i)<index.get(n));}
+ for(const role of ["map","receipt","plan"])eq("dependency","root actual "+role,root.actual_input[role],P["accepted_"+role]);
+ ck("dependency","exact625 map cardinality",Object.keys(m).length===625&&root.actual_input.pairs===625&&receipt.pairs===625);
+ eq("dependency","receipt map hash",receipt.modules_sha256,P.accepted_map.sha256);eq("dependency","receipt plan hash",receipt.source_plan_sha256,P.accepted_plan.sha256);
+ eq("dependency","required actual input",dep.accepted_input.identity,r.input);eq("dependency","contract actual input",con.accepted_input,dep.accepted_input);
+ eq("dependency","same direct imports",dep.direct_imports,a.imports);
+ const pending=new Map(dep.pending_source_dependencies.map(x=>[x.module,x])),seen=new Set(),active=new Set(),order=[];
+ function walk(n){if(!n.startsWith("P196.")||seen.has(n))return;ck("dependency","acyclic closure "+n,!active.has(n));if(active.has(n))throw Error("cycle");active.add(n);const p=pending.get(n)||m[n];ck("dependency","closure provider "+n,!!p);if(!p)throw Error("missing "+n);p.imports.forEach(walk);active.delete(n);seen.add(n);order.push(n);}
+ a.imports.forEach(walk);
+ eq("dependency","exact accepted closure",order.filter(n=>!pending.has(n)).sort(),Object.keys(dep.accepted_records).sort());
+ eq("dependency","exact pending closure",order.filter(n=>pending.has(n)).sort(),[...pending.keys()].sort());
+ ck("dependency","108 required/109 including target",seen.size===108&&dep.logical_required_count===108&&dep.logical_total_with_target===109&&!seen.has(a.module));
+ for(const p of pending.values()){eq("dependency","exact pending import list "+p.module,txt(p.source).split("\n").filter(x=>x.startsWith("import ")).map(x=>x.slice(7)),p.imports);ck("dependency","pending not admitted "+p.module,p.status==="SOURCE_ONLY_UNCOMPILED"&&!Object.hasOwn(m,p.module));const v=json(p.source_genuine);eq("dependency","genuine exact source "+p.module,{git_blob:v.source.git_blob,sha256:v.source.sha256,bytes:v.source.bytes},p.source);ck("dependency","genuine source-only PASS "+p.module,v.status.startsWith("PASS")&&v.status.includes("UNCOMPILED"));ck("symbol","no capCell shadow "+p.module,!/^(?:private\s+)?(?:def|abbrev)\s+capCell\b/m.test(txt(p.source)));ck("symbol","shared public namespaces "+p.module,txt(p.source).includes("open NeutralNineCap.EightBulkPhaseNineSixthProfile")&&txt(p.source).includes("open NeutralNineCap.EightBulkPhaseElevenTailRestriction"));}
+ const six=norm(txt(P.sixth_source)),sev=norm(txt(pending.get("P196.NeutralNineCap.EightBulkPhaseNineSeventhProfile").source));
+ eq("symbol","accepted Sixth source record",dep.accepted_records["P196.NeutralNineCap.EightBulkPhaseNineSixthProfile"].source_sha256,P.sixth_source.sha256);
+ for(const[n,u,j]of[["sixthLastLowAtNine",9,2],["sixthLastLowAtTen",10,2],["fifthLastLowAtEleven",11,3]])ck("symbol","accepted actual carry "+n,six.includes("def "+n+" (k : Nat) (R : Nat → List Nat) : Nat := lowAt (fullRow k R "+u+") (rightFrameAt "+u+").lowIn ("+j+"+(R 0).length)"));
+ for(const[n,u]of[["seventhLastLowAtNine",9],["seventhLastLowAtTen",10]])ck("symbol","pending actual carry "+n,sev.includes("def "+n+" (k : Nat) (R : Nat → List Nat) : Nat := lowAt (fullRow k R "+u+") (rightFrameAt "+u+").lowIn (1+(R 0).length)"));
+ ck("scope","no new runtime map",dep.actual_combined_map===null&&con.actual_combined_input_map===null&&a.actual_runtime_input_selected===null);
+ ck("scope","no accepted reproof or kernel credit",dep.accepted_sources_recompiled===false&&dep.accepted_proofs_replayed===false&&a.compiled===false&&a.new_accepted_theorems===0&&con.new_kernel_theorems===0);
+ ck("scope","no occurrence or global fifth10 exclusion",con.original196_entry===null&&con.physical_realization===null&&con.First228_witness===null&&con.global_fifth10_exclusion===false);
+}
+
+ function custodyAndTree(d,c){
+ const{ck,eq,txt,json,G}=c,P=d.pins,packet=json(P.packet),manifest=json(P.manifest),cu=json(P.custody),a=json(P.api),can=d.canonical;
+ const list=[...manifest.records.map(x=>x.pin),...Object.values(P)].filter(x=>x&&x.git_blob),unique=new Map(list.map(x=>[x.git_blob,x]));
+ for(const[sha,p]of unique)eq("identity","full ordinary body "+sha,G.textPin(txt(p)),p);
+ eq("custody","22 distinct primary payloads",new Set(manifest.records.map(x=>x.pin.git_blob)).size,22);
+ eq("custody","manifest total bytes",manifest.records.reduce((n,x)=>n+x.pin.bytes,0),1009742);
+ eq("custody","22 payload count",manifest.payload_count,22);eq("custody","complete bytes",manifest.payload_bytes,1009742);
+ eq("custody","custody manifest",cu.manifest,P.manifest);eq("custody","custody source",cu.source,P.source);eq("custody","custody candidate",cu.candidate,d.candidate);
+ eq("custody","17 packet files bound by manifest",packet.files.map(x=>[x.path,x.pin]),manifest.records.filter(x=>x.path).map(x=>[x.path,x.pin]));
+ for(const p of [packet,json(P.contract)])eq("custody","public endpoints "+p.schema,p.public_endpoints,a.public_endpoint_names);
+ ck("custody","no packet native/combined-map result",packet.native_result===null&&packet.actual_runtime_map===null);
+ const files=packet.files.map(x=>({path:x.path,mode:"100644",type:"blob",sha:x.pin.git_blob})).concat([{path:packet.checkpoint+"/PACKET.json",mode:"100644",type:"blob",sha:P.packet.git_blob}]);
+ eq("canonical","exact file delta",can.files,files);
+ const strip=es=>es.map(({path,mode,type,sha})=>({path,mode,type,sha})).sort((a,b)=>a.path.localeCompare(b.path));
+ const dirs=[...can.paths].sort((a,b)=>b.split("/").filter(Boolean).length-a.split("/").filter(Boolean).length),out={};
+ for(const path of dirs){
+  const before=can.before[path],after=can.after[path],base=(before?.tree||[]),map=new Map(strip(base).map(x=>[x.path,x])),changed=new Set();
+  if(before)ck("canonical","complete parent hash "+path,before.truncated===false&&G.treeHash(before.tree)===before.sha);
+  ck("canonical","complete current hash "+path,after.truncated===false&&G.treeHash(after.tree)===after.sha);
+  for(const f of files)if(f.path.slice(0,f.path.lastIndexOf("/"))===path){const n=f.path.split("/").pop();ck("canonical","absent old leaf "+f.path,!map.has(n));map.set(n,{path:n,mode:f.mode,type:f.type,sha:f.sha});changed.add(n);}
+  for(const ch of dirs){if(ch===""||ch===path)continue;const par=ch.includes("/")?ch.slice(0,ch.lastIndexOf("/")):"";if(par===path){const n=ch.split("/").pop();map.set(n,{path:n,mode:"040000",type:"tree",sha:out[ch]});changed.add(n);}}
+  out[path]=G.treeHash([...map.values()]);eq("canonical","all entries equal independent overlay "+path,strip(after.tree),strip([...map.values()]));eq("canonical","predicted hash "+path,after.sha,out[path]);
+  for(const e of strip(base))if(!changed.has(e.path))eq("canonical","unchanged sibling "+path+"/"+e.path,strip(after.tree).find(x=>x.path===e.path),e);
+ }
+ eq("canonical","predicted full root",out[""],d.tree);eq("canonical","fresh candidate identity",d.commit.sha,d.candidate);eq("canonical","fresh tree binding",d.commit.tree.sha,d.tree);eq("canonical","sole fixed ROOT166",d.commit.parents.map(x=>x.sha),[d.parent]);eq("canonical","fresh parent tree",d.parent_commit.tree.sha,d.parent_tree);
+ eq("canonical","18 additions",files.length,18);eq("canonical","8 affected nodes",dirs.length,8);
+}
+
+ sourceApi(d,c);compositionLogic(d,c);dependenciesAndSymbols(d,c);custodyAndTree(d,c);
+ return {schema:"p196.upper-tail-seventh-composition.genuine-checks.v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",candidate:d.candidate,source:d.pins.source,api:d.pins.api,checks,check_count:checks.length,failed:checks.filter(x=>!x.pass).length,sections:Object.fromEntries([...new Set(checks.map(x=>x.section))].map(s=>[s,{passed:checks.filter(x=>x.section===s&&x.pass).length,failed:checks.filter(x=>x.section===s&&!x.pass).length}])),supplier_proofs_repeated:0,scalar_enumerations:0,source_compiled:false,new_kernel_results:0,original_actions:0,ref_actions:0,runtime_actions:0};
+}

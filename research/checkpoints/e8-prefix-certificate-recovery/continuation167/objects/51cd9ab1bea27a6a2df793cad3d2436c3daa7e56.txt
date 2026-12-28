@@ -1,0 +1,115 @@
+(function VerifySeventhPrepare03(input,H,G,P){
+ const checks=[],same=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),clone=x=>JSON.parse(JSON.stringify(x));
+ const ck=(name,pass,details=null)=>checks.push({name,pass:pass===true,...(details===null?{}:{details})});
+ const txt=r=>input.texts[input.pins[r]],j=r=>JSON.parse(txt(r)),pin=x=>G.textPin(x);
+ for(const [r,s]of Object.entries(input.pins))ck("immutable "+r,typeof input.texts[s]==="string"&&pin(input.texts[s]).git_blob===s);
+ const d=txt("driver"),bd=txt("baseline_driver"),w=txt("workflow"),bw=txt("baseline_workflow"),o=j("outer"),bo=j("baseline_outer"),plan=j("proof_plan"),bp=j("baseline_proof_plan"),old=j("successful_proof_plan"),stat=j("current_static"),bs=j("baseline_static"),api=j("API"),inv=j("inverse"),req=j("required105"),map=j("actual_map"),adm=j("actual_input_admission"),sa=j("source_api"),desc=j("baseline_descriptor");
+ const C={};for(const n of ["REPO","BRANCH","WORKFLOW","LIMITS","HELPERS","ARTIFACTS","SOURCE_BINDING","ORIGINAL_INTAKE","ACCEPTED","STAGING","SOURCE_CONTROL_BINDINGS","STATIC_INPUTS","BUNDLE_BINDINGS","TARGET_BINDINGS","TARGET_ORDER","EXPECTED_COUNTS","EXPECTED_SCOPE","NATIVE_RESULT_INTAKE"])C[n]=P.extract(d,n).value;
+ const S=C.STAGING,stage=plan.phase_nine_seventh_carry625_staging,pr=x=>({path:x.path,sha256:x.sha256,bytes:x.bytes});
+ function transform(text,groups,reverse,label){
+  for(const [i,g]of(reverse?[...groups].reverse():groups).entries()){const from=reverse?g.after:g.before,to=reverse?g.before:g.after,at=reverse?g.after_offsets:g.before_offsets;
+   ck(label+" count "+i,at.length===g.count&&from.length>0&&at.every((p,j)=>Number.isInteger(p)&&(j===0||p>=at[j-1]+from.length)));
+   for(const[n,p]of [...at].reverse().entries()){ck(label+" region "+i+"/"+n,text.slice(p,p+from.length)===from);text=text.slice(0,p)+to+text.slice(p+from.length);}
+  }return text;
+ }
+ for(const[n,b,a]of[["driver",bd,d],["workflow",bw,w]]){ck(n+" before pin",same(pin(b),inv[n].before));ck(n+" after pin",same(pin(a),inv[n].after));ck(n+" whole forward",transform(b,inv[n].groups,false,n+" forward")===a);ck(n+" whole reverse",transform(a,inv[n].groups,true,n+" reverse")===b);}
+ function jsonTransform(value,groups,reverse,label){
+  const out=clone(value);for(const[i,g]of(reverse?[...groups].reverse():groups).entries()){let t=out;for(const k of g.path.slice(0,-1))t=t[k];const k=g.path.at(-1),present=reverse?g.after_present:g.before_present,from=reverse?g.after:g.before,to=reverse?g.before:g.after;
+   ck(label+" presence "+i,Object.prototype.hasOwnProperty.call(t,k)===present);if(present)ck(label+" value "+i,same(t[k],from));if(reverse?g.before_present:g.after_present)t[k]=clone(to);else delete t[k];
+  }return out;
+ }
+ for(const[n,b,a]of[["proof_plan",bp,plan],["static",bs,stat],["outer",bo,o]]){const x=inv.json[n];ck(n+" JSON before pin",same(pin(JSON.stringify(b,null,2)+"\n"),x.before));ck(n+" JSON after pin",same(pin(JSON.stringify(a,null,2)+"\n"),x.after));ck(n+" full JSON forward",same(jsonTransform(b,x.groups,false,n+" forward"),a));ck(n+" full JSON reverse",same(jsonTransform(a,x.groups,true,n+" reverse"),b));}
+ const tops=[...d.matchAll(/^def ([A-Za-z_][A-Za-z0-9_]*)\(/gm)].map(x=>({name:x[1],start:x.index}));
+ ck("all42 top-level names",tops.length===42&&same(tops.map(x=>x.name),api.functions.map(x=>x.name)));
+ ck("all42 headers and whole functions marked unchanged",api.function_count===42&&api.unchanged_function_count===42&&api.changed_function_count===0&&api.all_function_headers_unchanged===true);
+ for(const f of[...api.functions,...api.nested_functions]){for(const[side,text]of[["before",bd],["after",d]]){const x=f[side],body=text.slice(x.start_utf16,x.end_utf16),header=text.slice(x.header_start_utf16,x.header_end_utf16);
+  ck(side+" complete function "+f.name,body===x.text&&same(pin(body),x.pin));
+  ck(side+" contained header "+f.name,x.start_utf16<=x.header_start_utf16&&x.header_start_utf16<x.header_end_utf16&&x.header_end_utf16<=x.end_utf16&&header.trimEnd()===x.header&&same(pin(header),x.header_pin));
+  ck(side+" exact signature "+f.name,new RegExp("^\\s*def "+f.name+"\\(").test(header)&&header.trimEnd().endsWith(":"));
+ }ck("unchanged full declaration "+f.name,f.before.text===f.after.text&&f.signature_unchanged===true&&f.whole_unchanged===true);}
+ for(let i=0;i<api.functions.length-1;i++)ck("complete contiguous boundary "+api.functions[i].name,api.functions[i].after.end_utf16===api.functions[i+1].after.start_utf16);
+ for(const x of api.parts_helper.declarations){const text=txt("baseline_parts"),body=text.slice(x.start_utf16,x.end_utf16),header=text.slice(x.header_start_utf16,x.header_end_utf16);ck("parts body "+x.name,body===x.text&&same(pin(body),x.pin));ck("parts contained signature "+x.name,header.trimEnd()===x.header&&same(pin(header),x.header_pin)&&x.header_end_utf16<=x.end_utf16);}
+
+ for(const[key,n]of[["repository","REPO"],["branch","BRANCH"],["workflow_path","WORKFLOW"],["helpers","HELPERS"],["artifacts","ARTIFACTS"],["source","SOURCE_BINDING"],["original_intake","ORIGINAL_INTAKE"],["accepted_input","ACCEPTED"],["staging","STAGING"],["limits","LIMITS"]])ck("common exact fixed binding "+key,same(o[key],C[n]));
+ ck("outer exact driver bytes",o.runner.sha256===pin(d).sha256&&o.runner.bytes===pin(d).bytes&&o.runner.path.endsWith("/hosted_primitive_two_prepare.py"));
+ ck("workflow exact outer digest",w.split(pin(txt("outer")).sha256).length-1===1);
+ ck("workflow branch and controls",w.includes(C.BRANCH)&&w.includes(o.runner.path.split("/").slice(0,-1).join("/"))&&w.includes("GITHUB_RUN_ATTEMPT"));
+ ck("workflow permissions and driver attempt guards",w.includes("contents: read")&&w.includes("cancel-in-progress: false")&&d.includes('need(os.environ.get("GITHUB_RUN_ATTEMPT") == "1"')&&d.includes('current["run_attempt"] == 1 and current["path"] == WORKFLOW'));
+ ck("unchanged limits",same(C.LIMITS,bo.limits)&&same(C.LIMITS,{address_space_bytes:8589934592,cpu_affinity_count:1,cpu_seconds:1200,wall_seconds:1260}));
+ ck("driver/static constants agree",same(C.STATIC_INPUTS,S.static_inputs)&&same(C.BUNDLE_BINDINGS,stat.bundle_files));
+ ck("exact18 static files",stat.input_checkpoint_prefix===S.input_checkpoint_prefix&&stat.bundle_files.length===18&&stat.bundle_file_count===18&&stat.bundle_bytes===stat.bundle_files.reduce((n,x)=>n+x.bytes,0));
+ ck("current static full pin",S.static_inputs.sha256===pin(txt("current_static")).sha256&&S.static_inputs.bytes===pin(txt("current_static")).bytes);
+ const row=stat.bundle_files.filter(x=>x.path==="bundle/proof_plan.json");ck("exact plan bundle row",row.length===1&&row[0].sha256===pin(txt("proof_plan")).sha256&&row[0].bytes===pin(txt("proof_plan")).bytes);
+ ck("current staging plan hash and size",S.proof_plan.sha256===pin(txt("proof_plan")).sha256&&S.proof_plan.bytes===pin(txt("proof_plan")).bytes);
+ ck("complete target constants",same(plan.target_order,C.TARGET_ORDER)&&same(plan.modules,C.TARGET_BINDINGS)&&same(plan.target_counts,C.EXPECTED_COUNTS)&&same(plan.scope,C.EXPECTED_SCOPE));
+ ck("sole new module two endpoints",plan.target_order.length===1&&Object.keys(plan.modules).length===1&&plan.target_counts.modules===1&&plan.target_counts.printed_endpoints===2&&same(S.endpoint_counts,[2]));
+ ck("new target absent from accepted input",!Object.prototype.hasOwnProperty.call(map,plan.target_order[0])&&!Object.prototype.hasOwnProperty.call(req.records,plan.target_order[0]));
+ ck("exact actual625 input",same(plan.native_input,C.ACCEPTED)&&same(req.input,C.ACCEPTED)&&C.ACCEPTED.pairs===625&&Object.keys(map).length===625);
+ ck("full actual map admission",same(pin(txt("actual_map")),adm.actual_input.map)&&C.ACCEPTED.modules_sha256===adm.actual_input.map.sha256&&C.ACCEPTED.source_plan_sha256===adm.actual_input.plan.sha256&&C.ACCEPTED.intake_receipt_sha256===adm.actual_input.receipt.sha256);
+ const names=Object.keys(req.records);ck("complete105 required scope",names.length===105&&req.count===105&&same([...names].sort(),[...S.required_project_dependency_names].sort()));
+ for(const n of names){ck("actual complete record "+n,same(req.records[n],map[n]));for(const dep of req.records[n].imports.filter(x=>x.startsWith("P196.")))ck("required import "+n+" -> "+dep,Object.prototype.hasOwnProperty.call(req.records,dep));}
+ const reached=new Set();function visit(n){if(reached.has(n))return;if(!map[n])throw Error("Missing dependency "+n);reached.add(n);for(const v of map[n].imports)if(v.startsWith("P196."))visit(v);}
+ for(const n of plan.target_order)for(const dep of plan.modules[n].imports)visit(dep);
+ ck("exact actual105 transitive closure",same([...reached].sort(),[...names].sort()));
+ ck("no pending or accepted rebuild",same(S.same_cohort_imports,[])&&same(plan.scope.pending_external_source_dependencies,[])&&plan.scope.accepted_sources_recompiled===false&&plan.scope.accepted_sources_replayed===false);
+ for(let i=0;i<465;i++)ck("original465 full record "+i,same(plan.evidence[i],old.evidence[i])&&same(bp.evidence[i],old.evidence[i]));
+ for(let i=0;i<21;i++)ck("original21 full support "+i,same(plan.support_files[i],old.support_files[i])&&same(bp.support_files[i],old.support_files[i]));
+ const evidence=[...old.evidence.slice(0,465),...[...S.evidence_copies,...S.actual_metadata].map(pr)],support=[...old.support_files.slice(0,21),...C.SOURCE_CONTROL_BINDINGS.map(pr)];
+ ck("current exact ordered evidence guard",plan.evidence.length===484&&same(plan.evidence,evidence));
+ ck("failed predecessor still rejected",!same(bp.evidence,evidence));
+ ck("all484 complete records retained",same(plan.evidence.map(x=>JSON.stringify(H.canon(x))).sort(),bp.evidence.map(x=>JSON.stringify(H.canon(x))).sort()));
+ ck("all30 complete support records retained",same(plan.support_files,bp.support_files)&&same(plan.support_files,support));
+ const changed=plan.evidence.map((x,i)=>same(x,bp.evidence[i])?-1:i).filter(x=>x>=0);
+ ck("exact final-five permutation",same(changed,[479,480,481,482,483])&&same(plan.evidence.slice(479),[482,483,479,480,481].map(i=>bp.evidence[i])));
+ const wrong=clone(evidence);[wrong[479],wrong[480]]=[wrong[480],wrong[479]];ck("wrong order rejected",!same(wrong,evidence));const altered=clone(evidence);altered[0].bytes++;ck("altered record rejected",!same(altered,evidence));
+ const guard='need(len(old["evidence"]) == 465 and new["evidence"] == old["evidence"] + extra and\n         len(old["support_files"]) == 21 and new["support_files"] == old["support_files"] + controls,';
+ ck("exact ordered guard unchanged",d.includes(guard)&&bd.includes(guard));
+ ck("current complete installation guard",same(stage.source_control_installations,C.SOURCE_CONTROL_BINDINGS),{plan:stage.source_control_installations[6].control_path,driver:C.SOURCE_CONTROL_BINDINGS[6].control_path});
+ ck("current API installation list exact",same(api.source_control_bindings,C.SOURCE_CONTROL_BINDINGS));
+ ck("nine exact installed controls",C.SOURCE_CONTROL_BINDINGS.length===9&&same(C.SOURCE_CONTROL_BINDINGS,S.source_control_bindings));
+ for(let i=0;i<9;i++){const x=C.SOURCE_CONTROL_BINDINGS[i],y=bo.staging.source_control_bindings[i];ck("installed helper bytes retained "+i,x.path===y.path&&x.sha256===y.sha256&&x.bytes===y.bytes&&x.role===y.role);}
+
+ ck("mandatory c6b loader",C.SOURCE_CONTROL_BINDINGS.some(x=>x.path.endsWith("/intake_after_scalar_moving622_c6b42d5_history.py")&&x.sha256==="e04b637797dbd19dab0936c3a60a38d44036d3205f280521a2873ea9c86b5858"&&x.bytes===90387));
+ ck("mandatory c458 loader",C.SOURCE_CONTROL_BINDINGS.some(x=>x.path.endsWith("/intake_after_scalar_moving622_c458_history.py")&&x.sha256==="54798043c8c6743f44e7556f093414652963230fcf2fb361bf99d61c6c627e26"&&x.bytes===78898));
+ ck("current279f and transport39b5 exact",plan.intake_sha256==="20b2ac87db311b14b9aa2adf61ae70f1767794caa77ec8e04f1a63d49fce2ab8"&&C.NATIVE_RESULT_INTAKE.sha256===plan.intake_sha256&&C.HELPERS.delta_content.sha256==="4dd778f369da4ca5c49975297f6c6430e3e0df6695bdb94ef7f5c187bd00f0d3");
+ const target=plan.modules[plan.target_order[0]],sourcePin=pin(txt("source"));
+ ck("exact unchanged SOURCE02",same(sourcePin,api.source)&&target.sha256===sourcePin.sha256&&target.bytes===sourcePin.bytes&&sourcePin.git_blob==="37f2a2803a6e5cb53371ad797a0b5671b7dd89cb");
+ ck("source public types reused exactly",same(api.public_types,sa.public_endpoints)&&same(target.endpoints,api.public_types.map(x=>x.name))&&api.public_types.every(x=>txt("source").includes(x.header)));
+ ck("descriptor source and exact types",desc.targets.length===1&&desc.targets[0].git_blob===sourcePin.git_blob&&desc.targets[0].intended_types.every((x,i)=>x.statement===api.public_types[i].header));
+ ck("uncompiled and actual freeze null",api.actual_source_commit===null&&api.actual_source_tree===null&&api.actual_source_bundle===null&&api.actual_source_plan===null&&api.actual_source_freeze===null&&api.native_result===null&&desc.actual_source_freeze===null&&desc.native_result===null);
+ ck("failed predecessor truthful",api.baseline.run===52282103668&&api.baseline.job===161684646808&&api.baseline.conclusion==="failure");
+ const anc=api.successful_runtime_ancestor;ck("successful ancestor distinct",anc.candidate==="c81a5e5edeaab6b99625733eb7506061a9c4ce29"||anc.commit==="c81a5e5edeaab6b99625733eb7506061a9c4ce29");
+
+ for(const[r,k]of [["driver","driver"],["workflow","workflow"],["outer","outer"],["current_static","static"],["proof_plan","proof_plan"],["baseline_descriptor","descriptor"],["baseline_parts","parts"]])ck("API exact current pin "+k,same(api.current[k],pin(txt(r))));
+ ck("API exact inverse identity",api.inverse.git_blob===pin(txt("inverse")).git_blob&&api.inverse.sha256===pin(txt("inverse")).sha256&&api.inverse.bytes===pin(txt("inverse")).bytes);
+ ck("full source API descriptor pin",same(api.source_api,pin(txt("source_api"))));
+ ck("required105 API full pin",same(api.required105,pin(txt("required105"))));
+ const phaseChecks=[
+  ["status",stage.status==="SOURCE_ONLY_REVIEWED_UNCOMPILED_ACTUAL_SIXTH_CARRY625_BOUND"],
+  ["original source commit",stage.original_source_commit===P.extract(d,"SOURCE").value],
+  ["original source tree",stage.original_source_tree===P.extract(d,"SOURCE_TREE").value],
+  ["original source plan",stage.original_source_plan_sha256===P.extract(d,"SOURCE_PLAN_SHA").value],
+  ["actual map",stage.accepted_dependency_modules_sha256===C.ACCEPTED.modules_sha256],
+  ["105 count",stage.accepted_dependency_count===105&&S.required_project_dependency_count===105],
+  ["105 names",same(stage.accepted_dependency_names,S.required_project_dependency_names)],
+  ["original102",stage.original_dependency_count===102],
+  ["three accepted additions",stage.accepted_tail_count===1&&stage.accepted_carry_count===1&&stage.accepted_sixth_count===1],
+  ["actual metadata",same(stage.actual_metadata,S.actual_metadata)],
+  ["no pending",same(stage.pending_external_source_dependencies,[])&&same(stage.same_cohort_imports,[])],
+  ["two endpoints",same(stage.endpoint_counts,[2])],
+  ["required records binding",stage.all105_required_imports_must_equal_actual_restored_map===true],
+  ["no accepted repetition",stage.no_accepted_proof_repetition===true&&stage.all_public_types_preserved===true]
+ ];
+ for(const[n,v]of phaseChecks)ck("runtime complete stage guard "+n,v);
+ for(const k of ["current_source_review","current_source_checks","current_source_whole_checks","current_source_detached_checks"])ck("current complete source receipt "+k,same(stage[k],S[k.replace("current_","")]));
+ ck("actual plan literal exact",same(pin(JSON.stringify(P.extract(d,"INPUT_PLAN_VALUE").value,null,2)+"\n"),adm.actual_input.plan));
+ ck("original runtime exact",same(plan.runtime,P.extract(d,"ORIGINAL_RUNTIME").value));
+ ck("original native limits exact",same(plan.limits,P.extract(d,"ORIGINAL_NATIVE_LIMITS").value)&&same(plan.limits,bp.limits));
+ ck("exact plan changes restricted",inv.json.proof_plan.groups.every(x=>(x.path[0]==="evidence"&&[479,480,481,482,483].includes(x.path[1])&&["path","sha256","bytes"].includes(x.path[2]))||same(x.path,["phase_nine_seventh_carry625_staging","source_control_installations",6,"control_path"])));
+ const oldFields=clone(bp),newFields=clone(plan);delete oldFields.evidence;delete newFields.evidence;
+ oldFields.phase_nine_seventh_carry625_staging.source_control_installations[6].control_path=C.SOURCE_CONTROL_BINDINGS[6].control_path;
+ newFields.phase_nine_seventh_carry625_staging.source_control_installations[6].control_path=C.SOURCE_CONTROL_BINDINGS[6].control_path;
+ ck("no other plan-field mutation",same(oldFields,newFields));
+ const failures=checks.filter(x=>!x.pass);
+ return{schema:"p196.e8.seventh-prepare03-independent-control-checks.v1",status:failures.length?"BLOCKED_OR_REVIEW_CORRECTION_REQUIRED":"PASS_STATIC_CONTROLS_PENDING_CANDIDATE_CUSTODY",input_pins:input.pins,check_count:checks.length,passed:checks.length-failures.length,failed:failures.length,failures,checks,qualifications:["Source mathematics and accepted proofs reused from their existing reviews.","Pure static metadata/identity verification; no Python controller or compiler invocation.","Full candidate/runtime/author custody is checked separately."],actions:{runtime:0,compiler:0,replay:0,original_requests:0,log_requests:0,opaque_reads:0,LOCAL_GET:0,refs:0}};
+})

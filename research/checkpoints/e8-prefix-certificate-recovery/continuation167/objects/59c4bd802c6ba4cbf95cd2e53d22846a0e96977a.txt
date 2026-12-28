@@ -1,0 +1,17 @@
+async function verifyUpperTailRuntimePaths(input){
+ const H=eval(load("RootRecoveryUtilitiesSource")),G=eval(load("RootGitObjectIntegrityUtilitiesSource")),checks=[],nodes=[],resolved=[],cache=new Map();
+ const ck=(id,pass)=>{checks.push({id,pass:!!pass});if(!pass)throw Error(id);};
+ async function tree(sha){if(!cache.has(sha))cache.set(sha,(async()=>{const r=H.unwrap(await tools.mcp__codex_apps__github_fetch({url:"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/"+sha}));ck("complete_canonical_tree:"+sha,r.sha===sha&&!r.truncated&&G.treeHash(r.tree)===sha);nodes.push(r);return r;})());return await cache.get(sha);}
+ async function resolve(path,pin,role){let sha=input.candidate.tree,e;const chain=[];const parts=path.split("/");
+ for(let i=0;i<parts.length;i++){const n=await tree(sha);e=n.tree.find(x=>x.path===parts[i]);ck("component:"+path+":"+i,!!e);chain.push({tree:sha,name:parts[i]});if(i<parts.length-1){ck("directory:"+path+":"+i,e.type==="tree"&&e.mode==="040000");sha=e.sha;}}
+ ck("exact_regular_leaf:"+path,e.type==="blob"&&e.mode==="100644"&&e.sha===pin.git_blob&&e.size===pin.bytes);
+ const row={path,pin,actual:e,chain,role};resolved.push(row);return row;
+ }
+ const paths=input.runtime.entries.map(r=>r.path);ck("unique107",paths.length===107&&new Set(paths).size===107);
+ const outcomes=await Promise.allSettled(input.runtime.entries.map(r=>resolve(r.path,r.pin,"runtime")));
+ for(const o of outcomes)if(o.status==="rejected")throw o.reason;
+ const aliases=input.runtime.entries.filter(r=>r.origin_path);for(const r of aliases)await resolve(r.origin_path,r.pin,"original_alias_origin");
+ ck("two_original_aliases",aliases.length===2&&aliases.every(r=>r.origin_path.startsWith(input.runtime.exact_original_source_graft.prefix+"/")));
+ ck("whole_source_graft",input.runtime.exact_original_source_graft.tree==="6ac8aa5de9966a3e32941928fb49559021d2cb56");
+ return{schema:"p196.e8.upper-tail-native01.root-independent-physical.v1",status:"PASS",candidate:input.candidate,checks,check_count:checks.length,resolved,complete_nodes:nodes,ordinary_and_opaque_leaf_metadata_only:true,opaque_body_reads:0,original_requests:0,LOCAL_remote_GET:0,ref_actions:0};
+}

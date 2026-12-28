@@ -1,0 +1,52 @@
+(function ReviewFifthCustody(input,texts,H,G){
+ const checks=[];const ck=(label,pass,evidence=null)=>checks.push({label,pass:!!pass,evidence});
+ const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const T=k=>texts[input.pins[k].git_blob],J=k=>JSON.parse(T(k));
+ for(const[k,p]of Object.entries(input.pins)){ck("input.full_text."+k,typeof T(k)==="string");if(typeof T(k)!=="string")throw Error("Missing "+k);ck("input.identity."+k,eq(G.textPin(T(k)),p));}
+ const m=J("manifest"),c=J("custody"),a=J("author"),p=J("packet"),h=J("handoff"),r=J("readbacks"),w=J("whole"),pub=J("publication"),ci=J("candidate_input"),di=J("child_input"),cc=J("candidate_checks"),dc=J("child_checks"),sc=J("source_checks");
+ const selected="75deaf36b9dcdf00f88266b0e4a5d82304cfdcea",tree="a7fe72b3af0828fa2b854b770e8556e780e51193",parent="617fa1a3266cda6eaa3bcb038566a916783f9862",child="9bfcfcc7a2230a65141d7106d85294cddfa27efa";
+ ck("subject.consistent_candidate",[m.candidate,c.candidate,a.candidate.commit,h.candidate,w.candidate,pub.candidate,ci.candidate.sha].every(x=>x===selected));
+ ck("subject.consistent_tree",[m.tree,c.tree,a.candidate.tree,h.tree,w.tree,ci.candidate.tree.sha,ci.plan.root_after].every(x=>x===tree));
+ ck("subject.fixed_parent",[c.sole_parent,a.candidate.sole_parent,h.sole_parent,w.sole_parent,p.fixed_parent.commit,ci.parent.sha].every(x=>x===parent));
+ ck("subject.parent_tree",ci.parent.tree.sha===p.fixed_parent.tree&&ci.plan.root_before===p.fixed_parent.tree);
+ for(const[k,role]of Object.entries({packet:"packet",author:"author",whole:"whole",manifest:"manifest",readbacks:"readbacks"}))ck("custody.pin."+k,eq(c[k],input.pins[role]));
+ for(const[k,role]of Object.entries({packet:"packet",author:"author",whole:"whole",manifest:"manifest",readbacks:"readbacks",custody:"custody"}))ck("handoff.pin."+k,eq(h[k],input.pins[role]));
+ ck("handoff.publication",eq(h.detached.publication,input.pins.publication));
+ ck("manifest.count",m.count===66&&m.members.length===66&&new Set(m.members.map(x=>x.key)).size===66&&new Set(m.members.map(x=>x.path)).size===66);
+ ck("manifest.bytes",m.bytes===14502552&&m.bytes===m.members.reduce((s,x)=>s+x.pin.bytes,0));
+ ck("manifest.ordinary_only",m.opaque_objects_excluded_from_body_reads===true&&m.source_storage==="EXISTING_GIT_PROJECT_ORDINARY_IMMUTABLE_BLOBS");
+ const physical=new Map([...ci.plan.files,...di.plan.files].map(f=>[f.path,f]));
+ ck("physical.all_unique",physical.size===69&&ci.plan.files.length===55&&di.plan.files.length===14);
+ const rowMap=new Map(r.rows.map(x=>[x.path,x]));
+ ck("readbacks.complete",r.count===66&&r.rows.length===66&&r.failed===0&&r.passed===66&&r.identity_fields_per_body===3&&eq(r.manifest,input.pins.manifest));
+ for(const x of m.members){
+  const text=texts[x.pin.git_blob];ck("payload.full_text."+x.key,typeof text==="string");if(typeof text!=="string")throw Error("Missing payload "+x.key);
+  const pin=G.textPin(text);ck("payload.git."+x.key,pin.git_blob===x.pin.git_blob);ck("payload.sha256."+x.key,pin.sha256===x.pin.sha256);ck("payload.bytes."+x.key,pin.bytes===x.pin.bytes);
+  ck("payload.physical."+x.key,physical.has(x.path)&&eq(physical.get(x.path).pin,x.pin));
+  const row=rowMap.get(x.path);ck("payload.author_readback."+x.key,!!row&&eq(row.expected,x.pin)&&eq(row.observed,pin)&&row.result==="PASS"&&x.full_ordinary_readback===true);
+ }
+ ck("packet.complete_members",p.members.length===54&&p.member_count===54);
+ for(const x of p.members){ck("packet.member."+x.key,m.members.some(y=>y.path===x.path&&eq(y.pin,x.pin))&&ci.plan.files.some(y=>y.path===x.path&&eq(y.pin,x.pin)));}
+ ck("packet.self",ci.plan.files.some(f=>f.path===p.checkpoint+"/SOURCE_PACKET.json"&&eq(f.pin,input.pins.packet)));
+ for(const f of h.physical_files){ck("handoff.physical."+f.path,physical.has(f.path)&&eq(physical.get(f.path).pin,f.pin)&&f.mode==="100644"&&f.type==="blob");}
+ ck("handoff.physical_count",h.physical_files.length===physical.size);
+ for(const[role,q]of Object.entries(c.selected)){const row=p.current[role+"_after"];ck("selected."+role,!!row&&row.git_blob===q.git_blob&&row.sha256===q.sha256&&row.bytes===q.bytes&&eq(a.selected[role],q)&&eq(h.selected[role],q));}
+ ck("author.static_exact",a.verification.static.passed===970&&a.verification.static.failed===0&&p.verification.passed===970&&p.verification.failed===0&&eq(a.verification.static.checks,p.verification.checks));
+ ck("author.canonical_counts",a.verification.canonical.passed===524&&a.verification.canonical.failed===0&&w.check_count===524&&w.counts.added_files===55&&w.counts.complete_changed_nodes===9);
+ const ac=J("author_canonical_checks");ck("author.canonical_pass",eq(w.checks,input.pins.author_canonical_checks)&&ac.count===524&&ac.passed===524&&ac.failed===0&&ac.checks.length===524&&ac.checks.every(x=>x.result==="PASS"));
+ ck("author.scope_source_only",a.scope.actual626===null&&a.workflow===null&&a.ref===null&&a.runtime_result===null&&a.runtime_performance_claim===null);
+ ck("custody.source_only",c.actual626===null&&c.runtime_selection===null&&Object.values(c.actions).every(x=>x===0));
+ ck("handoff.source_only",Object.values(h.runtime).every(x=>x===null));
+ ck("packet.source_only",p.scope.actual626===null&&p.scope.wrapper===null&&p.scope.workflow===null&&p.scope.ref===null&&p.scope.new_proof_credit===0&&p.scope.performance_claim===null);
+ ck("scope.unchanged_functions",a.scope.unchanged_adapter_top_level===37&&a.scope.unchanged_adapter_nested===2&&a.scope.unchanged_packer_top_level===17&&p.scope.function_headers_unchanged===56&&p.scope.function_bodies_unchanged===56);
+ ck("scope.original_records",a.scope.original_native_Carry_records===624&&a.scope.existing_Sixth_parent_records===625&&a.scope.required_fifth_records===104&&p.scope.accepted_source_object_records_modified===0);
+ ck("detached.identity",di.candidate.sha===child&&di.candidate.tree.sha==="ea84523268810675275cad061e688a4a8f2359d7"&&di.parent.sha===selected&&di.candidate.parents.length===1&&di.candidate.parents[0].sha===selected);
+ ck("detached.author_bindings",pub.detached_commit===child&&h.detached.commit===child&&pub.detached_tree===di.candidate.tree.sha&&h.detached.tree===di.candidate.tree.sha&&pub.sole_parent===selected&&h.detached.sole_parent===selected);
+ ck("detached.manifest_custody",eq(pub.manifest,input.pins.manifest)&&eq(pub.custody,input.pins.custody));
+ ck("detached.counts",pub.counts.evidence_additions===14&&pub.counts.complete_changed_nodes===5&&pub.counts.overwrites===0&&pub.counts.deletions===0&&pub.counts.duplicate_tree_creates===0);
+ ck("independent.source",sc.failed===0&&sc.passed===2653&&sc.check_count===2653);
+ ck("independent.candidate",cc.summary.failed===0&&cc.summary.passed===1055&&cc.candidate===selected&&cc.tree===tree);
+ ck("independent.child",dc.summary.failed===0&&dc.summary.passed===872&&dc.candidate===child&&dc.parent===selected);
+ ck("custody.counts",c.counts.complete_primary_bodies===66&&c.counts.full_bytes===14502552&&c.counts.added_files===55&&c.counts.complete_changed_nodes===9);
+ const failed=checks.filter(x=>!x.pass);return{schema:"p196.e8.fifth-record-repair02-independent-full-custody-checks.v1",status:failed.length?"FAIL":"PASS_COMPLETE_ORDINARY_CUSTODY",check_count:checks.length,passed:checks.length-failed.length,failed:failed.length,failures:failed,checks,complete_primary_payloads:66,full_primary_bytes:14502552,source_candidate:selected,source_tree:tree,actual626:null,original_requests:false,opaque_body_reads:false,LOCAL_GET:false,refs:false,runtime:false};
+})
