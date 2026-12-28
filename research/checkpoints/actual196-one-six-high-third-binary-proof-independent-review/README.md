@@ -6,9 +6,9 @@ The exact three-frame inverse recovers the full8922-byte printed source. Eleven 
 
 The mathematical residue argument gives reflected remainders5,6,4,5 and total bounds14,15,13,14. The unique maximal branch is a=0,b=1; x%10=9 with x<=18 gives x=9, and the same reflected quotient then forces c=1. The source uses these same carry-array ports in the unchanged physical and actual lifts.
 
-Fresh independent checks are116 source/delta/API checks. The returned runner additionally verifies15 complete ordinary reference bodies and15 actual source/author custody checks, for146/0. Root author47, original whole mathematical130 and prior print-adapter66 remain separately attributed; no previous proof/checker is rerun or counted as current mathematics.
+Fresh independent checks are116 source/delta/API checks. The corrected returned runner additionally verifies16 complete ordinary reference bodies,15 actual source/author custody checks and22 standard report-contract checks, for169/0. Root author47, original whole mathematical130 and prior print-adapter66 remain separately attributed; no previous proof/checker is rerun or counted as current mathematics.
 
-INPUTS.json contains15 immutable complete-text locators totaling126521 bytes. Materialize the exact bodies under their manifest keys, then run:
+INPUTS.json contains16 immutable complete-text locators totaling135220 bytes. Materialize the exact bodies under their manifest keys, then run:
 
 ```text
 node reproduce.mjs INPUTS.json COMPLETE_INPUT_DIRECTORY
@@ -16,4 +16,4 @@ node reproduce.mjs INPUTS.json COMPLETE_INPUT_DIRECTORY
 
 The reproducer reads supplied local ordinary texts only. It performs no HTTP, original/parser invocation, archive/opaque access, native process, accepted proof replay or ref/workflow action. The source-author diagnostic excerpt is included, but no complete original terminal body is an input.
 
-Native117 reviewed the original whole source and print adapter and authored the prior native runtime. Root authored these three repair blocks; Native117 neither authored nor changed them. No candidate correction was found. This genuine source/API review does not establish Lean elaboration, warning-free compilation, current axiom observations or native acceptance. The original failed attempt remains closed, and P196 remains undecided.
+Native117 reviewed the original whole source and print adapter and authored the prior native runtime. Root authored these three repair blocks; Native117 neither authored nor changed them. A reviewer-only documentary correction changes the first report's generic PASS status to the exact SOURCE_API_PASS_NATIVE_PENDING required by the unchanged native source-review validator. This was found before executable retry publication. No candidate source correction was found. This genuine source/API review does not establish Lean elaboration, warning-free compilation, current axiom observations or native acceptance. The original failed attempt remains closed, and P196 remains undecided.

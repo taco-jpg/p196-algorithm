@@ -11,6 +11,7 @@ for(const key of Object.keys(manifest.references)){
  if(key.startsWith("/")||key.split("/").includes(".."))throw Error("Unsafe local input key");
  files[key]=fs.readFileSync(path.join(inputDirectory,key),"utf8");
 }
-const result=runReviewReproducer(manifest,files);
+const report=JSON.parse(fs.readFileSync(new URL("./COMBINED_REVIEW.json",import.meta.url),"utf8"));
+const result=runReviewReproducer(manifest,files,report);
 process.stdout.write(JSON.stringify(result,null,2)+"\n");
 if(result.checks_failed)process.exitCode=1;
