@@ -1,5 +1,3 @@
-# Forced SAME nongrowing predecessor
+# Current source checkpoint
 
-The standalone actual Lean endpoint is complete as uncompiled source. Target[4,17,1+4a,3+10a+5b] has proposed SAME NG predecessor[2,8,10+2a,11+5a+2b] at clock k-1 和 unchanged widthW, low[0,0,0,1,1], high[0,0,1,1,b]. Both original bits are retained. A growing predecessor would force its second output≤13, contradicting17. Reflection excludes widths4/5/6; atW7 the central parity 和 coincident carry port forcea=b=1.
-
-The next source change will attach the full1100-byte interface inside the existing SAME nested NG disjunct of the complete6625-byte nine-fourteen/Task43 theorem. Both existing growing histories 和 the original Task43 NG continuation must remain. No actual orbit occurrence or branch exclusion is claimed. Source/API author checks are separate from genuine review 和 native acceptance.
+The standalone forced SAME predecessor 和 full nested-history attachment are complete as uncompiled Lean source. One exact inverse restores the whole6625-byte parent from7834 bytes; both original growing alternatives 和 the entire Task43 nongrowing continuation remain. All17 standalone declarations are literal. Pending: full returned author reproduction/readbacks, independent source/API review 和 later native compilation. No native/original/ref/workflow action.
