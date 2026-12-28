@@ -1,4 +1,4 @@
-name: Seven repaired sources in the fixed seventeen-target compiler diagnostic
+name: Profile the exact Transducer under one shared deadline
 on:
   push:
     branches:
@@ -7,13 +7,13 @@ permissions:
   contents: write
   actions: read
 concurrency:
-  group: full521610-repaired17-diagnostic-301-f21-f23-r1
+  group: full521610-transducer-profile-diagnostic-301-f22-f24-r1
   cancel-in-progress: false
 env:
-  P196_SOURCE_MANIFEST: '{"bytes":13748,"git_blob":"470c730dde24b380f878c9c1b7cc489f400f9227","sha256":"daa2cd53a012dc7c7172051d316635e07a77c318581b5df940413320fa027834"}'
-  P196_BINDING: '{"bytes":1336,"git_blob":"7a0c218b63dbb3ef6b078ebcc337c99952c62552","sha256":"72fc23c615c20abbcf41c17e992d15eeba31cad7eef133e896b6c788461d3dcf"}'
-  P196_CANDIDATE_COMMIT: e841d1e277503176fb0769f224fad95287cc3947
-  P196_CANDIDATE_TREE: a66043bf0fa3dff71bbcfa18238d2033e459dbbe
+  P196_SOURCE_MANIFEST: '{"bytes":10075,"git_blob":"d640bd581cd14897d25c889a06ac7bb2ce4f29bf","sha256":"549235cc6bdc4f66abbc3456eb0a1207ea1ca0590bc99f5c8e22f1e90963f59e"}'
+  P196_BINDING: '{"bytes":1550,"sha256":"623e296f27cf4cccbc26cbde1351311280077fa0ef5da06a65ec7ff10bdcfc0e","git_blob":"a4bd14a6f5e1c9b9cff24f4725d7811a0a0b980f"}'
+  P196_CANDIDATE_COMMIT: 741295b6fd28856578384fa44f901a5c08b6fb13
+  P196_CANDIDATE_TREE: f9f24076f023b3c0cde5169d4680e74966598bcb
   ELAN_TOOLCHAIN: leanprover/lean4:v4.19.0
   LEAN_NUM_THREADS: '1'
 jobs:
@@ -26,10 +26,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -m 700 "$RUNNER_TEMP/p196-full521610-repaired17-diagnostic"
+          mkdir -m 700 "$RUNNER_TEMP/p196-full521610-transducer-profile-diagnostic"
           printf 'P196_PYTHON=%s\n' "$(readlink -f "$(command -v python3)")" >>"$GITHUB_ENV"
-          printf 'P196_EVIDENCE=%s\n' "$RUNNER_TEMP/p196-full521610-repaired17-diagnostic" >>"$GITHUB_ENV"
-          printf 'P196_CONTROL=%s\n' "$GITHUB_WORKSPACE/.full521610-repaired17-diagnostic" >>"$GITHUB_ENV"
+          printf 'P196_EVIDENCE=%s\n' "$RUNNER_TEMP/p196-full521610-transducer-profile-diagnostic" >>"$GITHUB_ENV"
+          printf 'P196_CONTROL=%s\n' "$GITHUB_WORKSPACE/.full521610-transducer-profile-diagnostic" >>"$GITHUB_ENV"
           printf 'ELAN_HOME=%s\n' "$RUNNER_TEMP/p196-final-elan" >>"$GITHUB_ENV"
       - name: Checkout exact isolated diagnostic controller
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -107,7 +107,7 @@ jobs:
           from pathlib import Path
           executed = os.environ["P196_AUTH_COMMAND_EXECUTED"] == "1"
           code = int(os.environ["P196_AUTHORIZE_RC"])
-          value = {"schema": "p196.full521610.repaired17-diagnostic.authorization-exit.v1",
+          value = {"schema": "p196.full521610.profiled-transducer-diagnostic.authorization-exit.v1",
                    "preflight_returncode": int(os.environ["P196_PREFLIGHT_RC"]),
                    "authorization_command_executed": executed,
                    "authorization_returncode": code if executed else None,
@@ -125,7 +125,7 @@ jobs:
             exit "$P196_AUTHORIZE_RC"
           fi
           exit "$P196_AUTH_RECEIPT_RC"
-      - name: Actual syntax and twelve synthetic boundary tests
+      - name: Actual syntax and sixteen synthetic boundary tests
         id: tests
         timeout-minutes: 2
         shell: bash
@@ -155,7 +155,7 @@ jobs:
           "$P196_PYTHON" -I - <<'PY'
           import datetime, json, os
           from pathlib import Path
-          value = {"schema": "p196.full521610.repaired17-diagnostic.command-exit.v1", "command": "tests",
+          value = {"schema": "p196.full521610.profiled-transducer-diagnostic.command-exit.v1", "command": "tests",
                    "returncode": int(os.environ["P196_COMMAND_RC"]), "syntax_returncode": int(os.environ["P196_SYNTAX_RC"]),
                    "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
           with (Path(os.environ["P196_EVIDENCE"]) / "test-exit.json").open("x") as handle:
@@ -168,7 +168,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         timeout-minutes: 3
         with:
-          ref: e841d1e277503176fb0769f224fad95287cc3947
+          ref: 741295b6fd28856578384fa44f901a5c08b6fb13
           path: repository
           fetch-depth: 1
           persist-credentials: false
@@ -215,7 +215,7 @@ jobs:
           "$P196_PYTHON" -I -B "$P196_CONTROL/run_phase.py" \
             --evidence-dir "$P196_EVIDENCE" --timeout 540 compiler-setup-phase -- \
             "$P196_PYTHON" -I -B "$P196_CONTROL/diagnostic.py" setup
-      - name: Run one command for exactly seventeen fixed targets with complete compiler output
+      - name: Run two fixed project commands under one shared profiling deadline
         id: target
         working-directory: repository/lean
         timeout-minutes: 22
@@ -232,33 +232,16 @@ jobs:
             "$P196_PYTHON" -I -B "$P196_CONTROL/diagnostic.py" admit
           set +e
           "$P196_PYTHON" -I -B "$P196_CONTROL/run_phase.py" \
-            --evidence-dir "$P196_EVIDENCE" --timeout 1230 diagnostic-repaired-seven-of-seventeen -- \
-            lake build \
-              +P196.Automata.FoldedTransducer.ExactGraph.TransducerTablesChecks \
-              +P196.Prefixes.Decimal196.ThirtyThreePrefixes.Columns6.Rank.Branch \
-              +P196.Prefixes.Decimal196.Prefix620.FiniteListCertificate.Rows.Branch \
-              +P196.Prefixes.Decimal196.Prefix620.Walk.ShortClosure \
-              +P196.Prefixes.Decimal196.Prefix620.Rank.Branch \
-              +P196.Prefixes.Decimal196.Prefixes9149And6676.WidthEightCertificate.Branch \
-              +P196.Prefixes.Decimal196.FourDigitRankCertificates.Width6.Proof.Branch \
-              +P196.Prefixes.Decimal196.FourDigitRankCertificates.Width6.Rows.Rows016 \
-              +P196.Prefixes.Decimal196.FourDigitRankCertificates.Width6.Rows.Rows007 \
-              +P196.Prefixes.Decimal196.FourDigitRefinements.Columns5.Rank.Branch \
-              +P196.Obstructions.PrefixMethods.WidthSevenCycle.PrefixesK7 \
-              +P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part04 \
-              +P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part03 \
-              +P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part02 \
-              +P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part01 \
-              +P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part00 \
-              +P196.Periodic.PeriodFour.GraphModels.OuterCatalog
+            --evidence-dir "$P196_EVIDENCE" --timeout 1230 diagnostic-profiled-transducer -- \
+            "$P196_PYTHON" -I -B "$P196_CONTROL/diagnostic.py" profile
           P196_COMMAND_RC=$?
           set -e
           export P196_COMMAND_RC
           "$P196_PYTHON" -I - <<'PY'
           import datetime, json, os
           from pathlib import Path
-          value = {"schema": "p196.full521610.repaired17-diagnostic.command-exit.v1",
-                   "command": "diagnostic-repaired-seven-of-seventeen", "returncode": int(os.environ["P196_COMMAND_RC"]),
+          value = {"schema": "p196.full521610.profiled-transducer-diagnostic.command-exit.v1",
+                   "command": "diagnostic-profiled-transducer", "returncode": int(os.environ["P196_COMMAND_RC"]),
                    "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "full_native_acceptance": False}
           with (Path(os.environ["P196_EVIDENCE"]) / "diagnostic-outer-exit.json").open("x") as handle:
               json.dump(value, handle, sort_keys=True)
@@ -291,7 +274,7 @@ jobs:
           "$P196_PYTHON" -I - <<'PY'
           import datetime, json, os
           from pathlib import Path
-          value = {"schema": "p196.full521610.repaired17-diagnostic.job-outcomes.v1",
+          value = {"schema": "p196.full521610.profiled-transducer-diagnostic.job-outcomes.v1",
                    "steps": json.loads(os.environ["P196_STEPS"]), "run_id": os.environ["GITHUB_RUN_ID"],
                    "attempt": os.environ["GITHUB_RUN_ATTEMPT"], "controller_commit": os.environ["GITHUB_SHA"],
                    "full_native_acceptance": False, "publication": None, "final_upload": None,
@@ -320,7 +303,7 @@ jobs:
           from pathlib import Path
           
           LIMIT = 262144
-          PREFIX = "P196_REPAIRED17_TAIL_V1 "
+          PREFIX = "P196_TRANSDUCER_PROFILE_TAIL_V1 "
           NAMES = ("publication.json", "cache-publication-phase.json", "cache-publication-phase.log")
           token = os.environ.get("GITHUB_TOKEN", "")
           secret = token.encode("utf-8")
@@ -339,7 +322,7 @@ jobs:
               raise ValueError(code)
           
           for name in NAMES:
-              frame = {"schema": "p196.full521610.repaired17-diagnostic.terminal-log-frame.v1",
+              frame = {"schema": "p196.full521610.profiled-transducer-diagnostic.terminal-log-frame.v1",
                        "name": name, "status": "REJECTED", "identity": None,
                        "encoding": "base64", "complete_body": None, "reason": None,
                        "provider": provider, "source_manifest": source_manifest, "binding": binding,
@@ -349,7 +332,7 @@ jobs:
                       rejected("ACTUAL_TOKEN_REQUIRED_FOR_PRIVACY_CHECK")
                   if provider["GITHUB_REPOSITORY"] != "taco-jpg/p196-algorithm" or provider["GITHUB_RUN_ATTEMPT"] != "1":
                       rejected("ACTUAL_PROVIDER_CONTEXT_REQUIRED")
-                  if root != Path(os.environ["RUNNER_TEMP"]) / "p196-full521610-repaired17-diagnostic" or not root.is_absolute():
+                  if root != Path(os.environ["RUNNER_TEMP"]) / "p196-full521610-transducer-profile-diagnostic" or not root.is_absolute():
                       rejected("FIXED_EXTERNAL_EVIDENCE_ROOT_REQUIRED")
                   if any(parent.is_symlink() or not parent.is_dir() for parent in (root, *root.parents)):
                       rejected("NONREGULAR_OR_SYMLINK_PARENT")
@@ -420,7 +403,7 @@ jobs:
           from pathlib import Path
           
           LIMIT = 262144
-          PREFIX = "P196_REPAIRED17_AUTH_FAILURE_V1 "
+          PREFIX = "P196_TRANSDUCER_PROFILE_AUTH_FAILURE_V1 "
           NAMES = ("authorization-preflight.stdout", "authorization-preflight.stderr", "authorization-exit.json",
                    "authorization.stdout", "authorization.stderr", "authorize-control-failure.json")
           OPTIONAL = {"authorization.stdout", "authorization.stderr", "authorize-control-failure.json"}
@@ -441,7 +424,7 @@ jobs:
               raise ValueError(code)
           
           for name in NAMES:
-              frame = {"schema": "p196.full521610.repaired17-diagnostic.authorization-failure-frame.v1",
+              frame = {"schema": "p196.full521610.profiled-transducer-diagnostic.authorization-failure-frame.v1",
                        "name": name, "status": "REJECTED", "identity": None,
                        "encoding": "base64", "complete_body": None, "reason": None,
                        "provider": provider, "source_manifest": source_manifest, "binding": binding,
@@ -451,7 +434,7 @@ jobs:
                       rejected("ACTUAL_TOKEN_REQUIRED_FOR_PRIVACY_CHECK")
                   if provider["GITHUB_REPOSITORY"] != "taco-jpg/p196-algorithm" or provider["GITHUB_RUN_ATTEMPT"] != "1":
                       rejected("ACTUAL_PROVIDER_CONTEXT_REQUIRED")
-                  if root != Path(os.environ["RUNNER_TEMP"]) / "p196-full521610-repaired17-diagnostic" or not root.is_absolute():
+                  if root != Path(os.environ["RUNNER_TEMP"]) / "p196-full521610-transducer-profile-diagnostic" or not root.is_absolute():
                       rejected("FIXED_EXTERNAL_EVIDENCE_ROOT_REQUIRED")
                   if any(parent.is_symlink() or not parent.is_dir() for parent in (root, *root.parents)):
                       rejected("NONREGULAR_OR_SYMLINK_PARENT")
@@ -507,8 +490,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         timeout-minutes: 3
         with:
-          name: full521610-repaired17-diagnostic-${{ github.run_id }}-1
-          path: ${{ runner.temp }}/p196-full521610-repaired17-diagnostic/
+          name: full521610-transducer-profile-diagnostic-${{ github.run_id }}-1
+          path: ${{ runner.temp }}/p196-full521610-transducer-profile-diagnostic/
           if-no-files-found: error
           compression-level: 0
           retention-days: 30

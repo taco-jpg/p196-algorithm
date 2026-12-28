@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""12 synthetic boundary tests; no native, Git, cache or HTTP invocation."""
+"""16 synthetic boundary tests; no native, Git, cache or HTTP invocation."""
 import importlib.util
 import io
 import json
@@ -33,18 +33,18 @@ def controls():
         "source": {"schema": D.SCHEMA + ".source-approval.v1", "status": "APPROVED_SOURCE_ONLY",
                    "issuer_agent": 301, "actual_complete_source_read": True,
                    "subject": {"source_manifest": manifest, "scope": D.FIXED["scope"]}},
-        "input": {"schema": D.SCHEMA + ".input-approval.v1", "status": "APPROVED_EXACT_17_TARGET_DIAGNOSTIC_INPUT",
+        "input": {"schema": D.SCHEMA + ".input-approval.v1", "status": "APPROVED_EXACT_PROFILED_TRANSDUCER_INPUT",
                   "issuer_agent": 301, "subject": subject,
                   "safe_to_publish_complete_diagnostic_data": True},
         "authority": {"schema": D.SCHEMA + ".authority.v1", "status": "AUTHORIZED_SINGLE_DIAGNOSTIC_ATTEMPT",
-                      "issuer_agent": 301, "assembly_fence": 21, "transport_fence": 23, "subject": subject,
-                      "max_runs": 1, "max_attempt": 1, "max_project_commands": 1,
+                      "issuer_agent": 301, "assembly_fence": 22, "transport_fence": 24, "subject": subject,
+                      "max_runs": 1, "max_attempt": 1, "max_project_commands": 2,
                       "source_approval": pins["source"], "input_approval": pins["input"],
                       "assembly_task": "synthetic-assembly", "transport_task": "synthetic-transport",
                       "issued_at": "2026-01-01T00:00:00Z", "expires_at": "2026-01-01T01:00:00Z"}}
     for name, original, fence, schema, task in (
-            ("lease", "lease_original", 21, "p196.root.assembly-lease-evidence.v1", "assembly_task"),
-            ("transport_lease", "transport_lease_original", 23, "p196.root.transport-lease-evidence.v1", "transport_task")):
+            ("lease", "lease_original", 22, "p196.root.assembly-lease-evidence.v1", "assembly_task"),
+            ("transport_lease", "transport_lease_original", 24, "p196.root.transport-lease-evidence.v1", "transport_task")):
         docs[name] = {"schema": schema, "agent_id": 301, "fence": fence, "task": docs["authority"][task],
                       "observed_at": "2025-12-31T23:59:00Z", "expires_at": "2026-01-01T00:14:00Z",
                       "original_evidence": pins[original]}
@@ -61,118 +61,101 @@ class DiagnosticTests(unittest.TestCase):
         raw = (HERE / "diagnostic-target.json").read_bytes()
         self.assertEqual(D.identity(raw), D.TARGET_PIN)
         self.assertEqual(json.loads(raw), D.FIXED)
-        expected_modules = [
-            "P196.Automata.FoldedTransducer.ExactGraph.TransducerTablesChecks",
-            "P196.Prefixes.Decimal196.ThirtyThreePrefixes.Columns6.Rank.Branch",
-            "P196.Prefixes.Decimal196.Prefix620.FiniteListCertificate.Rows.Branch",
-            "P196.Prefixes.Decimal196.Prefix620.Walk.ShortClosure",
-            "P196.Prefixes.Decimal196.Prefix620.Rank.Branch",
-            "P196.Prefixes.Decimal196.Prefixes9149And6676.WidthEightCertificate.Branch",
-            "P196.Prefixes.Decimal196.FourDigitRankCertificates.Width6.Proof.Branch",
-            "P196.Prefixes.Decimal196.FourDigitRankCertificates.Width6.Rows.Rows016",
-            "P196.Prefixes.Decimal196.FourDigitRankCertificates.Width6.Rows.Rows007",
-            "P196.Prefixes.Decimal196.FourDigitRefinements.Columns5.Rank.Branch",
-            "P196.Obstructions.PrefixMethods.WidthSevenCycle.PrefixesK7",
-            "P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part04",
-            "P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part03",
-            "P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part02",
-            "P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part01",
-            "P196.Obstructions.PrefixMethods.DelayBounds.AttainingWitnesses.Part00",
-            "P196.Periodic.PeriodFour.GraphModels.OuterCatalog",
-        ]
-        self.assertEqual([row["module"] for row in D.FIXED["targets"]], expected_modules)
-        self.assertEqual(D.FIXED["argv"], ["lake", "build"] + ["+" + name for name in expected_modules])
-        self.assertEqual(D.FIXED["target_count"], 17)
-        self.assertEqual(D.FIXED["target_source_bytes"], 11486230)
-        self.assertEqual(D.SELECTED_SOURCE_BYTES, 11486230)
-        self.assertEqual(D.SELECTED_SOURCE_LIMIT, 6773869)
+        target = "P196.Automata.FoldedTransducer.ExactGraph.TransducerTablesChecks"
+        dependencies = ["P196.Automata.FoldedTransducer.ExactGraph.TransducerTablesData",
+                        "P196.Automata.FoldedTransducer.ExactGraph.TransducerDefs",
+                        "P196.Foundations.LychrelDigitSums"]
+        self.assertEqual([r["module"] for r in D.FIXED["targets"]], [target])
+        self.assertEqual([r["module"] for r in D.FIXED["dependencies"]], dependencies)
+        self.assertEqual(D.FIXED["target_count"], 1)
+        self.assertEqual(D.FIXED["dependency_count"], 3)
+        self.assertEqual(D.FIXED["selected_source_count"], 4)
+        self.assertEqual(D.FIXED["target_source_bytes"], 1415330)
+        self.assertEqual(D.FIXED["dependency_source_bytes"], 269467)
+        self.assertEqual(D.SELECTED_SOURCE_BYTES, 1684797)
+        self.assertEqual(D.SELECTED_SOURCE_LIMIT, 1415330)
         self.assertEqual(D.SMALL_LIMIT, 262144)
-        self.assertLess(D.SELECTED_SOURCE_LIMIT, D.FILE_LIMIT)
-        self.assertEqual(max(r["identity"]["bytes"] for r in D.FIXED["targets"]), D.SELECTED_SOURCE_LIMIT)
-        self.assertEqual(len(D.REPAIRED_MODULES), 7)
-        self.assertEqual(D.FIXED["candidate_commit"], "e841d1e277503176fb0769f224fad95287cc3947")
-        self.assertEqual(D.FIXED["candidate_tree"], "a66043bf0fa3dff71bbcfa18238d2033e459dbbe")
-        for row in D.FIXED["targets"]:
-            self.assertEqual(row["path"], "lean/" + row["module"].replace(".", "/") + ".lean")
-            self.assertEqual(row["mode"], "100644")
-            self.assertEqual(row["failed_full_sha256"], D.HISTORICAL_FAILED_FULL_SHA256[row["module"]])
-            self.assertIs(row["repaired_after_observed_oom"], row["module"] in D.REPAIRED_MODULES)
-            self.assertEqual(row["identity"]["sha256"] == row["failed_full_sha256"],
-                             not row["repaired_after_observed_oom"])
-        self.assertEqual(D.FIXED["phase_timeout_seconds"], 1230)
-        self.assertEqual(D.FIXED["expected_parent"], "097bb0e423f5953695a12f04690f7c3502c62a00")
+        self.assertEqual(D.FIXED["candidate_commit"], "741295b6fd28856578384fa44f901a5c08b6fb13")
+        self.assertEqual(D.FIXED["candidate_tree"], "f9f24076f023b3c0cde5169d4680e74966598bcb")
+        self.assertEqual(D.FIXED["expected_parent"], "cf33af110667d98ea3afa2e7721df7c829c56280")
+        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-transducer-profile-data301-f22-f24-r1")
         self.assertEqual(D.FIXED["build_mode"], "FRESH_EMPTY_PROJECT_OUTPUT_NO_CACHE")
+        self.assertEqual(D.FIXED["phase_timeout_seconds"], 1230)
+        self.assertEqual(D.FIXED["max_project_commands"], 2)
         self.assertFalse(D.FIXED["full_native_acceptance"])
         self.assertFalse(D.FIXED["git_source_read"]["preload_index"])
-        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-repaired17-diagnostic-data301-f21-f23-r1")
+        self.assertEqual(D.FIXED["project_commands"][0]["argv"], ["lake", "build", "+" + dependencies[0]])
+        self.assertEqual(D.FIXED["project_commands"][1]["argv"][-4:],
+                         ["--json", "--profile", "-Dprofiler.threshold=0", "--stats"])
+        self.assertEqual(D.FIXED["profiler_flags"], ["--profile", "-Dprofiler.threshold=0", "--stats"])
+        self.assertFalse(D.FIXED["shared_deadline"]["per_command_budget_reset"])
 
-        # Actual controller files, not a pin copied from the helper under test.
-        manifest_raw = (HERE / "source-manifest.json").read_bytes()
-        manifest = json.loads(manifest_raw)
+        manifest = json.loads((HERE / "source-manifest.json").read_bytes())
         actual = D.identity(raw)
         self.assertEqual(manifest["files"]["diagnostic-target.json"], actual)
         self.assertEqual(D.target_binding(HERE, manifest), actual)
-        stale = {"bytes": 5251,
-                 "sha256": "23e4756c6ac087de82981440fde068fba397dc643b54664bd4441c28bd2a26bb",
-                 "git_blob": "96703972bae46e61c83f5d58eeba46aaf6ef4a15"}
+        stale = {"bytes": 18214, "git_blob": "0712959163d052bdbbd77e6500cc706cf789aca0",
+                 "sha256": "e60956a761ec0b4eb0ebd12173adaa8eccd2308cd69d1dfcab64db159ca80333"}
         with mock.patch.object(D, "TARGET_PIN", stale), self.assertRaises(D.C.Stop):
             D.target_binding(HERE, manifest)
         wrong_manifest = clone(manifest)
         wrong_manifest["files"]["diagnostic-target.json"] = stale
         with self.assertRaises(D.C.Stop):
             D.target_binding(HERE, wrong_manifest)
-        wrong_value = clone(D.FIXED)
-        wrong_value["expected_parent"] = "e" * 40
-        with mock.patch.object(D, "FIXED", wrong_value), self.assertRaises(D.C.Stop):
-            D.target_binding(HERE, manifest)
         with tempfile.TemporaryDirectory() as name:
             copied = Path(name)
-            (copied / "diagnostic-target.json").write_bytes(raw)
-            self.assertEqual(D.target_binding(copied, manifest), actual)
             (copied / "diagnostic-target.json").write_bytes(raw + b"\n")
             with self.assertRaises(D.C.Stop):
                 D.target_binding(copied, manifest)
 
-        # Exercise the actual tuple/argv guards with whole owned synthetic target files.
-        for mutation in ("missing", "duplicate", "argv-extra", "source-bytes", "mode", "old-digest",
-                         "selected-limit", "selected-overflow", "selected-zero", "repair-flag",
-                         "changed-reverts", "unchanged-mutates"):
+        # Whole owned target files test semantic predicates after explicitly mocked identities.
+        for mutation in ("missing-target", "duplicate-path", "missing-dependency", "wrong-dependency",
+                         "extra-command", "reversed-commands", "extra-profile-flag", "bad-mode",
+                         "wrong-total", "wrong-target-size", "old-source", "source-overflow",
+                         "reset-deadline", "new-session", "raised-output", "truncation-pass"):
             value = clone(D.FIXED)
-            if mutation == "missing":
-                value["targets"] = value["targets"][:-1]
-            elif mutation == "duplicate":
-                value["targets"][-1] = clone(value["targets"][0])
-            elif mutation == "argv-extra":
-                value["argv"].append("+P196.Unselected")
-            elif mutation == "source-bytes":
-                value["target_source_bytes"] += 1
-            elif mutation == "mode":
+            if mutation == "missing-target":
+                value["targets"] = []
+            elif mutation == "duplicate-path":
+                value["dependencies"][0]["path"] = value["targets"][0]["path"]
+            elif mutation == "missing-dependency":
+                value["dependencies"].pop()
+            elif mutation == "wrong-dependency":
+                value["dependencies"][2]["module"] = "P196.Other.Foundation"
+            elif mutation == "extra-command":
+                value["project_commands"].append(clone(value["project_commands"][1]))
+            elif mutation == "reversed-commands":
+                value["project_commands"].reverse()
+            elif mutation == "extra-profile-flag":
+                value["project_commands"][1]["argv"].append("--memory=99999")
+            elif mutation == "bad-mode":
                 value["targets"][0]["mode"] = "100755"
-            elif mutation == "old-digest":
-                value["targets"][0]["failed_full_sha256"] = "0" * 64
-            elif mutation == "selected-limit":
-                value["target_source_max_bytes"] += 1
-            elif mutation == "selected-overflow":
-                value["targets"][0]["identity"]["bytes"] = D.SELECTED_SOURCE_LIMIT + 1
-            elif mutation == "selected-zero":
-                value["targets"][0]["identity"]["bytes"] = 0
-            elif mutation == "repair-flag":
-                value["targets"][0]["repaired_after_observed_oom"] = False
-            elif mutation == "changed-reverts":
+            elif mutation == "wrong-total":
+                value["selected_source_bytes"] += 1
+            elif mutation == "wrong-target-size":
+                value["target_source_bytes"] += 1
+            elif mutation == "old-source":
                 value["targets"][0]["identity"]["sha256"] = value["targets"][0]["failed_full_sha256"]
+            elif mutation == "source-overflow":
+                value["targets"][0]["identity"]["bytes"] = D.SELECTED_SOURCE_LIMIT + 1
+            elif mutation == "reset-deadline":
+                value["shared_deadline"]["per_command_budget_reset"] = True
+            elif mutation == "new-session":
+                value["shared_deadline"]["commands_inherit_outer_process_group"] = False
+            elif mutation == "raised-output":
+                value["profile_output"]["aggregate_retained_bytes"] += 1
             else:
-                unchanged = next(row for row in value["targets"] if not row["repaired_after_observed_oom"])
-                unchanged["identity"]["sha256"] = "0" * 64
-            with self.subTest(target_tuple=mutation), tempfile.TemporaryDirectory() as name:
-                copied = Path(name)
-                body = D.canonical(value)
-                pin = D.identity(body)
-                (copied / "diagnostic-target.json").write_bytes(body)
-                altered_manifest = clone(manifest)
-                altered_manifest["files"]["diagnostic-target.json"] = pin
+                value["profile_output"]["truncation_can_pass"] = True
+            body = D.canonical(value)
+            pin = D.identity(body)
+            mutated_manifest = clone(manifest)
+            mutated_manifest["files"]["diagnostic-target.json"] = pin
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as name:
+                control = Path(name)
+                (control / "diagnostic-target.json").write_bytes(body)
                 with mock.patch.object(D, "FIXED", value), mock.patch.object(D, "TARGET_PIN", pin):
                     with self.assertRaises(D.C.Stop):
-                        D.target_binding(copied, altered_manifest)
+                        D.target_binding(control, mutated_manifest)
 
     def test_02_actual_empty_fresh_admission_and_prerequisite(self):
         # Only immutable Git source checking is stubbed; actual file census and admission run.
@@ -326,7 +309,7 @@ class DiagnosticTests(unittest.TestCase):
             self.assertFalse(policy[name])
         for key, value in (("cache_key", "old-cache"), ("expected_parent", "e198e3687e0afad47b595145356e8d732c9b95c6"),
                            ("build_mode", "RESTORED_PROGRESS"), ("official_replays", 1),
-                           ("target_count", 1), ("target_count", 18), ("argv", ["lake", "build"])):
+                           ("target_count", 17), ("target_count", 18), ("argv", ["lake", "build"])):
             docs, pins, manifest = controls()
             docs["input"]["subject"] = {**docs["input"]["subject"], key: value}
             with self.assertRaises(D.C.Stop):
@@ -345,7 +328,8 @@ class DiagnosticTests(unittest.TestCase):
         with self.assertRaises(D.C.Stop):
             D.context({**env, "GITHUB_RUN_ATTEMPT": "2"}, event, D.FIXED["expected_parent"])
 
-        for wrong in ("f7eb535621f2043d484839da0a2fe2e85ae4cb71",
+        for wrong in ("097bb0e423f5953695a12f04690f7c3502c62a00",
+                      "f7eb535621f2043d484839da0a2fe2e85ae4cb71",
                       "c982351e3b05ac9dc816f6eff924b9eb3bb11219",
                       "e198e3687e0afad47b595145356e8d732c9b95c6",
                       "2993b2191631d1441f06b840ccbdddd5ec7cfbe7",
@@ -361,7 +345,7 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(actual, D.fixed_subject(manifest, pins["source"]))
 
     def test_08_stale_fences_and_multiple_commands_rejected(self):
-        for key, value in (("assembly_fence", 20), ("transport_fence", 22), ("assembly_fence", 17), ("transport_fence", 19), ("assembly_fence", 18), ("transport_fence", 20), ("max_project_commands", 18), ("max_project_commands", 17), ("max_attempt", 2)):
+        for key, value in (("assembly_fence", 21), ("transport_fence", 23), ("assembly_fence", 23), ("transport_fence", 25), ("assembly_fence", 20), ("transport_fence", 22), ("assembly_fence", 17), ("transport_fence", 19), ("assembly_fence", 18), ("transport_fence", 20), ("max_project_commands", 0), ("max_project_commands", 1), ("max_project_commands", 3), ("max_project_commands", 18), ("max_project_commands", 17), ("max_attempt", 2)):
             docs, pins, manifest = controls()
             docs["authority"][key] = value
             with self.assertRaises(D.C.Stop):
@@ -447,7 +431,7 @@ class DiagnosticTests(unittest.TestCase):
     def test_11_complete_failed_stream_and_truncation(self):
         body = b"synthetic complete compiler error\n"
         pin = D.identity(body)
-        phase = {"phase": D.FIXED["phase"], "argv": D.FIXED["argv"], "argv_exact": True,
+        phase = {"phase": D.FIXED["phase"], "argv": D.profile_driver_argv(), "argv_exact": True,
                  "cwd": "/synthetic/lean", "timeout_seconds": 1230, "status": "failed", "runner_exit_code": 1,
                  "log": {"bytes": pin["bytes"], "sha256": pin["sha256"], "stream_bytes": pin["bytes"],
                          "stream_sha256": pin["sha256"], "file_fsync_succeeded": True, "finalization": "completed"}}
@@ -555,12 +539,12 @@ class DiagnosticTests(unittest.TestCase):
                 else:
                     self.assertEqual(D.source_state(Path("/synthetic"))["git_status"], "clean")
                     expected_identities = [mock.call(b"synthetic target", row["identity"])
-                                           for row in D.FIXED["targets"]]
+                                           for row in D.FIXED["targets"] + D.FIXED["dependencies"]]
                     expected_identities.extend(mock.call(b"synthetic target", pin)
                                                for pin in D.FIXED["project_configuration"].values())
                     self.assertEqual(exact.call_args_list, expected_identities)
                     expected_reads = [mock.call(Path("/synthetic") / row["path"], row["identity"]["bytes"])
-                                      for row in D.FIXED["targets"]]
+                                      for row in D.FIXED["targets"] + D.FIXED["dependencies"]]
                     expected_reads.extend(mock.call(Path("/synthetic") / name, D.SMALL_LIMIT)
                                           for name in D.FIXED["project_configuration"])
                     self.assertEqual(read.call_args_list, expected_reads)
@@ -572,7 +556,7 @@ class DiagnosticTests(unittest.TestCase):
             repo = Path(name)
             fixture = clone(D.FIXED)
             source_bytes = {}
-            for row in fixture["targets"]:
+            for row in fixture["targets"] + fixture["dependencies"]:
                 body = ("owned source fixture " + row["module"] + "\n").encode()
                 path = repo / row["path"]
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -586,7 +570,7 @@ class DiagnosticTests(unittest.TestCase):
                 full.parent.mkdir(parents=True, exist_ok=True)
                 full.write_bytes(body)
                 fixture["project_configuration"][path] = D.identity(body)
-            fixture["target_source_bytes"] = sum(len(body) for body in source_bytes.values())
+            fixture["target_source_bytes"] = sum(row["identity"]["bytes"] for row in fixture["targets"])
             def fake_git(actual_repo, argv):
                 self.assertEqual(actual_repo, repo)
                 if argv == ["rev-parse", "HEAD"]:
@@ -597,7 +581,8 @@ class DiagnosticTests(unittest.TestCase):
                 return b""
             with mock.patch.object(D, "FIXED", fixture), mock.patch.object(D, "git", side_effect=fake_git):
                 observed = D.source_state(repo)
-                self.assertEqual(observed["target_count"], 17)
+                self.assertEqual(observed["target_count"], 1)
+                self.assertEqual(observed["selected_source_count"], 4)
                 self.assertEqual(observed["target_source_bytes"], fixture["target_source_bytes"])
                 self.assertEqual([row["identity"] for row in observed["targets"]],
                                  [row["identity"] for row in fixture["targets"]])
@@ -611,7 +596,7 @@ class DiagnosticTests(unittest.TestCase):
 
                 # Real owned files exercise above-small and exact-largest source reads.
                 # Controls keep SMALL_LIMIT; only these explicit source selectors are patched.
-                large_row = next(row for row in fixture["targets"] if row["module"].endswith(".Rows.Rows007"))
+                large_row = fixture["targets"][0]
                 large_path = repo / large_row["path"]
                 prior_identity = clone(large_row["identity"])
                 prior_body = source_bytes[large_row["path"]]
@@ -689,7 +674,7 @@ class DiagnosticTests(unittest.TestCase):
         indented = workflow.split(begin, 1)[1].split(end, 1)[0]
         self.assertTrue(all(not line or line.startswith("          ") for line in indented.splitlines()))
         script = "\n".join(line[10:] if line else "" for line in indented.splitlines()) + "\n"
-        prefix = "P196_REPAIRED17_AUTH_FAILURE_V1 "
+        prefix = "P196_TRANSDUCER_PROFILE_AUTH_FAILURE_V1 "
         optional = {"authorization.stdout", "authorization.stderr", "authorize-control-failure.json"}
         for variant, expected_exit in (("complete", 0), ("preflight-only", 0), ("missing-required", 1),
                                        ("symlink", 1), ("oversize", 1), ("credential", 1), ("invalid-token", 1)):
@@ -760,6 +745,280 @@ class DiagnosticTests(unittest.TestCase):
                     self.assertTrue(all(frame["status"] == "REJECTED" for frame in frames.values()))
                 else:
                     self.assertEqual(frames["authorization.stderr"]["status"], "REJECTED")
+
+    def test_13_real_profile_reader_with_owned_process_stubs(self):
+        # Only the process, selector, descriptor reads and clock are stubs.
+        # The real bounded reader, hashes, ordering and failure decisions run.
+        for case in ("passed", "failed", "signal", "timeout", "spawn-failure", "overflow", "descendant"):
+            with self.subTest(case=case):
+                clock = [10.0]
+                output = io.BytesIO()
+                chunks = ([b"x" * 65536] * (D.FILE_LIMIT // 65536) + [b"z", b""]
+                          if case == "overflow" else [b"compiler out\x00\xff\n", b"compiler stderr\n", b""])
+                expected_code = 0 if case == "passed" else 1 if case == "failed" else -9 if case == "signal" else 0
+                made, snapshots = [], []
+                class Reader:
+                    def fileno(self): return 987654
+                    def close(self): pass
+                class Process:
+                    def __init__(self):
+                        self.pid, self.stdout, self.returncode, self.kills = 43210, Reader(), None, 0
+                    def poll(self):
+                        if not chunks and self.returncode is None:
+                            self.returncode = expected_code
+                        return self.returncode
+                    def wait(self, timeout):
+                        if self.returncode is None:
+                            self.returncode = expected_code
+                        return self.returncode
+                    def kill(self):
+                        self.kills += 1
+                        self.returncode = -9
+                class Selector:
+                    def __init__(self): self.active = False
+                    def register(self, fileobj, event): self.active = True; self.fileobj = fileobj
+                    def unregister(self, fileobj): self.active = False
+                    def get_map(self): return {987654: True} if self.active else {}
+                    def select(self, timeout):
+                        if case == "descendant":
+                            clock[0] += 1.0
+                            return []
+                        return [(SimpleNamespace(fd=987654, fileobj=self.fileobj), 1)] if self.active else []
+                    def close(self): self.active = False
+                def launch(argv, *, cwd, stdin, stdout, stderr, start_new_session):
+                    self.assertEqual(argv, D.FIXED["project_commands"][0]["argv"])
+                    self.assertEqual(cwd, "/synthetic/repository/lean")
+                    self.assertEqual(stdin, D.subprocess.DEVNULL)
+                    self.assertEqual(stdout, D.subprocess.PIPE)
+                    self.assertEqual(stderr, D.subprocess.STDOUT)
+                    self.assertIs(start_new_session, False)
+                    if case == "spawn-failure":
+                        raise OSError("owned synthetic launch failure")
+                    process = Process(); made.append(process)
+                    if case == "timeout":
+                        clock[0] = 1001.0
+                    elif case == "descendant":
+                        process.returncode = 0
+                    return process
+                def read(fd, size):
+                    self.assertEqual(fd, 987654)
+                    self.assertLessEqual(size, 65536)
+                    block = chunks.pop(0)
+                    if len(block) > size:
+                        chunks.insert(0, block[size:])
+                        block = block[:size]
+                    return block
+                item = clone(D.FIXED["project_commands"][0])
+                stream = {"bytes": 0, "digest": D.hashlib.sha256()}
+                def save(): snapshots.append(clone(item))
+                with mock.patch.object(D.subprocess, "Popen", side_effect=launch) as popen, \
+                     mock.patch.object(D.selectors, "DefaultSelector", Selector), \
+                     mock.patch.object(D.os, "set_blocking"), mock.patch.object(D.os, "read", side_effect=read), \
+                     mock.patch.object(D.time, "monotonic", side_effect=lambda: clock[0]), \
+                     mock.patch.object(D.sys, "stdout", SimpleNamespace(buffer=output)):
+                    code = D.profile_command(Path("/synthetic/repository"), D.FIXED["project_commands"][0],
+                                             item, 1000.0, stream, save)
+                popen.assert_called_once()
+                retained = output.getvalue()
+                self.assertEqual(stream["bytes"], len(retained))
+                self.assertEqual(stream["digest"].hexdigest(), D.identity(retained)["sha256"])
+                self.assertEqual(item["stream_bytes"], len(retained))
+                self.assertEqual(item["stream_sha256"], D.identity(retained)["sha256"])
+                self.assertEqual(item["shared_deadline_monotonic"], 1000.0)
+                self.assertEqual(item["remaining_seconds_at_start"], 990.0)
+                self.assertGreaterEqual(len(snapshots), 2)
+                if case in ("passed", "failed", "signal"):
+                    self.assertEqual(retained, b"compiler out\x00\xff\ncompiler stderr\n")
+                    self.assertTrue(item["stream_complete"])
+                    self.assertTrue(item["eof"])
+                    self.assertEqual(item["returncode"], expected_code)
+                    self.assertEqual(code, 0 if case == "passed" else 1 if case == "failed" else 137)
+                else:
+                    self.assertNotEqual(code, 0)
+                    self.assertFalse(item["stream_complete"])
+                if case == "overflow":
+                    self.assertEqual(code, 74)
+                    self.assertEqual(len(retained), D.FILE_LIMIT)
+                    self.assertEqual(item["observed_bytes"], D.FILE_LIMIT + 1)
+                    self.assertEqual(D.base64.b64decode(item["overflow_probe_base64"], validate=True), b"z")
+                    self.assertEqual(item["observed_sha256"], D.identity(retained + b"z")["sha256"])
+                    self.assertEqual(made[0].kills, 1)
+                elif case == "timeout":
+                    self.assertEqual(code, 124)
+                    self.assertEqual(made[0].kills, 1)
+                elif case == "spawn-failure":
+                    self.assertIsNone(item["pid"])
+                    self.assertIsNone(item["returncode"])
+                elif case == "descendant":
+                    self.assertIn("Descendant retained", str(item["error"]))
+        self.assertEqual(FORBIDDEN_ATTEMPTS, [])
+
+    def test_14_real_two_command_driver_shared_deadline_and_skip(self):
+        for case in ("passed", "dependency-failed", "target-failed", "deadline-before-target"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as name:
+                temp = Path(name); root, repo = temp / "evidence", temp / "repository"
+                root.mkdir(); (repo / "lean").mkdir(parents=True)
+                binding = D.identity(b"owned synthetic binding")
+                bound = {"binding": binding, "authority_expires_at": "2099-01-01T00:00:00Z"}
+                admission = {"binding": binding, "argv": D.profile_driver_argv(),
+                             "project_commands": D.FIXED["project_commands"], "empty_at_command_admission": True}
+                (root / "diagnostic-admission.json").write_bytes(D.canonical(admission))
+                clock, calls, sink = [100.0], [], io.BytesIO()
+                def command(actual_repo, row, item, deadline, stream, save):
+                    self.assertEqual(actual_repo, repo)
+                    self.assertEqual(deadline, 1330.0)
+                    calls.append((row["index"], deadline))
+                    started = clock[0]
+                    body = (row["role"] + "\n").encode()
+                    kept, probe = D.profile_forward(body, stream, sink)
+                    self.assertFalse(probe)
+                    code = 1 if (case == "dependency-failed" and row["index"] == 1) or (
+                        case == "target-failed" and row["index"] == 2) else 0
+                    item.update(status="PASSED" if code == 0 else "FAILED",
+                                started_at="2026-01-01T00:00:00Z", started_monotonic=started,
+                                shared_deadline_monotonic=deadline,
+                                remaining_seconds_at_start=deadline - started,
+                                stream_offset=stream["bytes"] - len(kept), stream_bytes=len(kept),
+                                stream_sha256=D.identity(kept)["sha256"], observed_bytes=len(kept),
+                                observed_sha256=D.identity(kept)["sha256"], eof=True, error=None,
+                                overflow_probe_base64=None, stream_complete=True,
+                                returncode=code, pid=1234 + row["index"], driver_exit_code=code)
+                    clock[0] = deadline if case == "deadline-before-target" else clock[0] + 10.0
+                    save()
+                    return code
+                with mock.patch.object(D.time, "monotonic", side_effect=lambda: clock[0]), \
+                     mock.patch.object(D, "fresh_prerequisite", return_value=D.identity(b"owned empty census")) as fresh, \
+                     mock.patch.object(D, "runtime_admission", return_value={}), \
+                     mock.patch.object(D, "profile_command", side_effect=command):
+                    code = D.profile_run(root, repo, bound)
+                fresh.assert_called_once_with(root, repo)
+                value = json.loads((root / "profile-execution.json").read_bytes())
+                self.assertEqual(value["shared_deadline_monotonic"], 1330.0)
+                self.assertEqual(value["timeout_seconds"], 1230)
+                self.assertFalse(value["per_command_budget_reset"])
+                self.assertTrue(value["native_processes_inherit_outer_session"])
+                self.assertEqual(value["stream"]["bytes"], len(sink.getvalue()))
+                self.assertEqual(value["stream"]["sha256"], D.identity(sink.getvalue())["sha256"])
+                if case == "passed":
+                    self.assertEqual(code, 0); self.assertTrue(value["both_commands_succeeded"])
+                    self.assertEqual(calls, [(1, 1330.0), (2, 1330.0)])
+                elif case == "dependency-failed":
+                    self.assertEqual(code, 1); self.assertEqual(calls, [(1, 1330.0)])
+                    self.assertEqual(value["commands"][1]["status"], "SKIPPED_AFTER_DEPENDENCY_FAILURE")
+                elif case == "target-failed":
+                    self.assertEqual(code, 1); self.assertEqual(calls, [(1, 1330.0), (2, 1330.0)])
+                else:
+                    self.assertEqual(code, 124); self.assertEqual(calls, [(1, 1330.0)])
+                    self.assertEqual(value["commands"][1]["status"], "TIMED_OUT_BEFORE_START")
+                if case != "passed":
+                    self.assertFalse(value["both_commands_succeeded"])
+                self.assertEqual(FORBIDDEN_ATTEMPTS, [])
+
+    def test_15_profile_receipt_binding_and_no_false_success(self):
+        binding = D.identity(b"owned synthetic binding")
+        bodies = [b"dependency output\n", b"profiled target output\n"]
+        log = b"".join(bodies)
+        rows, offset = [], 0
+        for index, (fixed, body) in enumerate(zip(D.FIXED["project_commands"], bodies)):
+            row = clone(fixed)
+            row.update(status="PASSED", started_at="2026-01-01T00:00:00Z",
+                       started_monotonic=100.0 + index * 10, shared_deadline_monotonic=1330.0,
+                       remaining_seconds_at_start=1230.0 - index * 10,
+                       stream_offset=offset, stream_bytes=len(body),
+                       stream_sha256=D.identity(body)["sha256"], observed_bytes=len(body),
+                       observed_sha256=D.identity(body)["sha256"], stream_complete=True,
+                       eof=True, error=None, overflow_probe_base64=None, pid=index + 1,
+                       returncode=0, driver_exit_code=0)
+            offset += len(body); rows.append(row)
+        value = {"schema": D.SCHEMA + ".profile-execution.v1", "binding": binding,
+                 "candidate_commit": D.FIXED["candidate_commit"], "candidate_tree": D.FIXED["candidate_tree"],
+                 "cwd": "/synthetic/lean", "timeout_seconds": 1230, "max_project_commands": 2,
+                 "per_command_budget_reset": False, "outer971_deadline_authoritative": True,
+                 "native_processes_inherit_outer_session": True,
+                 "started_monotonic": 100.0, "shared_deadline_monotonic": 1330.0,
+                 "commands": rows, "status": "PASSED", "driver_exit_code": 0,
+                 "both_commands_succeeded": True,
+                 "stream": {"bytes": len(log), "sha256": D.identity(log)["sha256"],
+                            "complete": True, "overflow": False, "limit_bytes": D.FILE_LIMIT}}
+        bound = {"binding": binding}
+        phase = {"status": "passed", "runner_exit_code": 0}
+        good = D.profile_receipt_exact(value, log, phase, bound, "/synthetic/lean")
+        self.assertTrue(good["diagnostic_compile_success"])
+        self.assertTrue(good["complete_native_output"])
+        outer_timeout = D.profile_receipt_exact(value, log, {"status": "timed-out", "runner_exit_code": 124},
+                                                bound, "/synthetic/lean")
+        self.assertFalse(outer_timeout["diagnostic_compile_success"])
+        for mutation in ("reset", "argv", "offset", "hash", "false-eof", "failed-dependency",
+                         "wrong-binding", "fake-success"):
+            bad = clone(value)
+            if mutation == "reset":
+                bad["commands"][1]["shared_deadline_monotonic"] += 1230
+            elif mutation == "argv":
+                bad["commands"][1]["argv"].append("-j8")
+            elif mutation == "offset":
+                bad["commands"][1]["stream_offset"] += 1
+            elif mutation == "hash":
+                bad["stream"]["sha256"] = "0" * 64
+            elif mutation == "false-eof":
+                bad["commands"][0]["eof"] = False
+            elif mutation == "failed-dependency":
+                bad["commands"][0].update(status="FAILED", returncode=1)
+            elif mutation == "wrong-binding":
+                bad["binding"] = D.identity(b"unapproved binding")
+            else:
+                bad["both_commands_succeeded"] = False
+            with self.subTest(mutation=mutation), self.assertRaises(D.C.Stop):
+                D.profile_receipt_exact(bad, log, phase, bound, "/synthetic/lean")
+        with self.assertRaises(D.C.Stop):
+            D.profile_receipt_exact(value, log[:-1], phase, bound, "/synthetic/lean")
+        pending = clone(value)
+        partial = bodies[0][:3]
+        pending.update(status="RUNNING", driver_exit_code=None, both_commands_succeeded=False)
+        pending["commands"][0].update(status="RUNNING", returncode=None, stream_complete=False, eof=False,
+                                      stream_bytes=len(partial), stream_sha256=D.identity(partial)["sha256"])
+        pending["commands"][1] = {**clone(D.FIXED["project_commands"][1]), "status": "NOT_STARTED",
+                                  "pid": None, "returncode": None}
+        pending["stream"].update(bytes=len(partial), sha256=D.identity(partial)["sha256"], complete=False)
+        incomplete = D.profile_receipt_exact(pending, bodies[0], {"status": "timed-out", "runner_exit_code": 124},
+                                             bound, "/synthetic/lean")
+        self.assertFalse(incomplete["complete_execution_record"])
+        self.assertFalse(incomplete["complete_native_output"])
+        self.assertFalse(incomplete["diagnostic_compile_success"])
+        with self.assertRaises(D.C.Stop):
+            D.profile_receipt_exact(pending, bodies[0], phase, bound, "/synthetic/lean")
+
+    def test_16_profile_output_bound_and_interpreter_binding(self):
+        stream = {"bytes": 0, "digest": D.hashlib.sha256()}
+        sink = io.BytesIO()
+        block = b"x" * 65536
+        for _ in range(D.FILE_LIMIT // len(block)):
+            kept, probe = D.profile_forward(block, stream, sink)
+            self.assertEqual(kept, block); self.assertFalse(probe)
+        self.assertEqual(len(sink.getvalue()), D.FILE_LIMIT)
+        kept, probe = D.profile_forward(b"z", stream, sink)
+        self.assertEqual(kept, b""); self.assertEqual(probe, b"z")
+        self.assertEqual(stream["bytes"], D.FILE_LIMIT)
+        self.assertEqual(stream["digest"].hexdigest(), D.identity(sink.getvalue())["sha256"])
+        with self.assertRaises(D.C.Stop):
+            D.profile_forward(b"x" * 65537, stream, sink)
+        class ShortWriter:
+            def write(self, body): return max(0, len(body) - 1)
+            def flush(self): pass
+        with self.assertRaises(D.C.Stop):
+            D.profile_forward(b"abc", {"bytes": 0, "digest": D.hashlib.sha256()}, ShortWriter())
+        expected = str(Path(sys.executable).resolve())
+        with mock.patch.dict(os.environ, {"P196_PYTHON": expected}):
+            self.assertEqual(D.profile_driver_argv(), [expected, "-I", "-B", str(HERE / "diagnostic.py"), "profile"])
+        for wrong in ("python3", "/synthetic/nonexistent-python"):
+            with mock.patch.dict(os.environ, {"P196_PYTHON": wrong}), self.assertRaises(D.C.Stop):
+                D.profile_driver_argv()
+        wrapper = D.P.compiler_wrapper_bytes(Path("/P196_SOURCE_BOUND_NATIVE_LEAN"))
+        for token in (b"--profile", b"--stats", b"D|o|i|b|c|C|t|R|M|T|p|E|s", b' -j1 "$@"'):
+            self.assertIn(token, wrapper)
+        self.assertEqual(D.FIXED["profiler_flags"], ["--profile", "-Dprofiler.threshold=0", "--stats"])
+        self.assertEqual(D.FILE_LIMIT, 16777216)
+        self.assertEqual(D.C.EVIDENCE_LIMIT, 134217728)
+        self.assertEqual(FORBIDDEN_ATTEMPTS, [])
 
 if __name__ == "__main__":
     D.C.begin_limits(45)
