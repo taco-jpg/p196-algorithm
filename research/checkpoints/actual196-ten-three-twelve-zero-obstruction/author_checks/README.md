@@ -1,0 +1,3 @@
+# Author source review
+
+Two connected modules, four complete public/imported APIs. The shared103-check suite is counted once across both reports. All17 ordinary inputs are complete within INPUTS.json; the five new finite scalar checks support source review only. No Lean compiler ran in this author suite. Both modules 和 their parent remain native-pending. Run node reproduce.mjs to reproduce the saved source checks. The earlier by_contra compatibility defect, redundant rw continuation 和 documentary type whitespace mismatch are preserved in SOURCE_REVIEW_REPAIR.json at the parent prefix. P196 remains UNDECIDED.
