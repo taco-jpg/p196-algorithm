@@ -1,0 +1,9 @@
+# Checked52 correlated column28/29 pairs in the SAME U26=1,U27=9 history
+
+The new generic one- and two-double-growth ports retain the SAME actual A/P witnesses. They impose successor bounds from P_i=1 or2 and A_i=11 or12. The one-port handles its finite-width boundary explicitly; the two-port uses only the valid P-emission index and keeps the V=i+2 boundary available. Neither port asserts its own hypotheses propagate.
+
+Two actual Q/B/C/D future components exclude four selected Q28/Q29/Q30 tails and prove Q30>=10 when Q28=9,Q29=2. Combined with the existing actual ancestry and reflected U/T/R carry equations, they reduce the U28=11 alternatives from29 to21 and then20, and the U28=12 alternatives from20 to16. The earlier checked U28=10 reduction retains16 alternatives. The final new theorem joins all three under the unchanged complete actual-history telescope, retaining width and SAME A/P carry conclusions and proving membership in an explicit52-pair list. Its imported audit writes all52 full correlated pairs.
+
+Eight new components passed compilation, official replay and imported literal audit. Six earlier failed compilations, all exact source/runner repairs, a pre-source count-selector failure, and every stage duration are retained. No successful stage was repeated. Every actual process used the pinned runtime/Foundation, one CPU,8GiB address space,64MiB stack and60 CPU/60 wall seconds. Imported objects were checked before and after each stage.
+
+These are necessary conditional restrictions. The52 rows are not asserted realizable, and no whole-branch contradiction or self-propagating induction invariant is claimed. The full-original consumer and global native gates remain unchanged. No original-provider acquisition, compact decoder or global success verifier was invoked. P196 remains undecided.
