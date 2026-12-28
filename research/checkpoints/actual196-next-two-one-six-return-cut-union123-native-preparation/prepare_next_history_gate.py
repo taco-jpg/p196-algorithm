@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inactive three return-cut modules with 122 verified import-only providers; no accepted proof replay."""
+"""Inactive two return-cut modules with 123 import-only providers; actual Task16 receiving is required."""
 from pathlib import Path, PurePosixPath
 import base64, hashlib, importlib.util, io, json, os, re, resource, shutil
 import signal, subprocess, sys, tarfile, time, traceback, zipfile
@@ -14,19 +14,16 @@ SCOPE=HERE/"scope.json"
 INTAKE=HERE/"INTAKE.json"
 CLOSURE=HERE/"minimal-dependency-closure.json"
 PROJECT=HERE/"PROJECT_CLOSURE.json"
-SOURCE_PACKET="research/checkpoints/actual196-next-three-one-six-return-cut-union122-native-preparation"
+SOURCE_PACKET="research/checkpoints/actual196-next-two-one-six-return-cut-union123-native-preparation"
 BRANCH="research/serotine95-affine-nine-consumers-r1-native-20261224"
 WORKFLOW=".github/workflows/research-serotine95-next-history.yml"
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
 EXPECTED_MODULES=[
- "P196.Actual196NongrowthAdjacency.OneSixHighThirdIncomingBound",
  "P196.Actual196NongrowthAdjacency.OneSixFourteenEightIncoming",
  "P196.Actual196NongrowthAdjacency.OneSixFourteenEightReturnObstruction"
 ]
 EXPECTED_ENDPOINTS=[
- "P196.Actual196NongrowthAdjacency.OneSixHighThirdIncomingBound.incoming_one_six_high_third_bounds",
- "P196.Actual196NongrowthAdjacency.OneSixHighThirdIncomingBound.actual196_one_six_high_third_bounds",
  "P196.Actual196NongrowthAdjacency.OneSixFourteenEightIncoming.actual196_one_six_fourteen_eight_incoming",
  "P196.Actual196NongrowthAdjacency.OneSixFourteenEightReturnObstruction.actual196_two_thirteen_third_le_eleven",
  "P196.Actual196NongrowthAdjacency.OneSixFourteenEightReturnObstruction.actual196_ten_five_eighteen_impossible",
@@ -394,7 +391,10 @@ EXPECTED_SMALL_FOURTH_CASES=["run-52201256345"]
 EXPECTED_UNION119_MODULES=EXPECTED_UNION118_MODULES+EXPECTED_SMALL_FOURTH_MODULES
 EXPECTED_NATIVE119_THREE_MODULES=["P196.Actual196NongrowthAdjacency.TwoFourteenFourteenZeroBranchFourthSelection","P196.Actual196NongrowthAdjacency.OneNineTwelveThreePredecessorProfile","P196.Actual196NongrowthAdjacency.SixteenNineSmallOldestGrowthSelection"]
 EXPECTED_NATIVE119_CASES=["run-52209428152"]
-EXPECTED_OLD_MODULES=EXPECTED_UNION119_MODULES+EXPECTED_NATIVE119_THREE_MODULES
+EXPECTED_UNION122_MODULES=EXPECTED_UNION119_MODULES+EXPECTED_NATIVE119_THREE_MODULES
+EXPECTED_TASK16_MODULES=["P196.Actual196NongrowthAdjacency.OneSixHighThirdIncomingBound"]
+EXPECTED_TASK16_CASES=["run-52229843513"]
+EXPECTED_OLD_MODULES=EXPECTED_UNION122_MODULES+EXPECTED_TASK16_MODULES
 EXPECTED_LEGACY_MODULES=[
  "P196.Foundations.LychrelDigitSums",
  "P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary",
@@ -410,18 +410,18 @@ BUDGET=1200
 CLOSURE_SHA="08e2f3d77a4fb47d1d8921d49a6177fa533dd9903f5176ab27db196c4187552a"
 PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
-TARGET_DESCRIPTOR_SHA="e7434a8a7fc260e025d72bcc8645c21df6239b4b9c8b8f7f6537b2b1464a1a98"
+TARGET_DESCRIPTOR_SHA="2820366a48c25bd98e845359cc8a261fefdffd0bb55b79576510b4a88f6199e1"
 RECOVERY_INPUTS_READY=True
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
-  "bytes": 181929,
-  "sha256": "a7dd21d7f503dda3d8805245e83a2e343eed99dfa4f3f24f180013fe20ffeb92",
-  "git_blob": "c48bce726eaaa8e0d69dfa5c4c1e64432fcd2715"
+  "bytes": 182766,
+  "sha256": "8edd7a304759040540eabdb46840e9e6a4c5a8fb377f422b723aeaf229c9a72b",
+  "git_blob": "7a2cff6ff8db2ddbf8071cbc7967244faf0fd86d"
  },
  "FULL_TYPE_INVENTORY.json": {
-  "bytes": 17880,
-  "sha256": "06254b3aca9c919445977376995ea8f1f7f2e5a889ce3d073ce0600cc90339c0",
-  "git_blob": "f711521a401e819f107b3371ec34d327f5c2768a"
+  "bytes": 13867,
+  "sha256": "b0f1b2d212c5e90d4d60fe91f6581a97a8a22a6fd03040c2543767a4dc4a2aed",
+  "git_blob": "4d080972972accfab5a4bc395aeb75252418c290"
  },
  "ORIGINAL_GIT_BINDINGS.json": {
   "bytes": 62519,
@@ -489,19 +489,19 @@ INPUT_PINS={
   "git_blob": "5a37da3dda9ec48c46c6fc4f6eac1a36f9f71560"
  },
  "git_origin_cache.py": {
-  "bytes": 12765,
-  "sha256": "ee3454436f49ccdc6d609fb48147b7c397ce6864a9b15da9abca18aa1854dac1",
-  "git_blob": "a20a7553686fecbcbb217bd01a21d78855ba7930"
+  "bytes": 12763,
+  "sha256": "2a8afdf662ad4a9c32408e9589fc86d56d7de7908bf2b0b1a8e1e27debc58f6f",
+  "git_blob": "b5bbc58afd19cdad7da9ec40a3d62e163161ecbd"
  },
  "ORIGIN_CACHE_BINDING.json": {
-  "bytes": 4540,
-  "sha256": "687881dbaf95dbcf83a4b23389a68f1aec40ed1f100afb6228a1bd0550188197",
-  "git_blob": "1cc8d9d94339ced4ccc212b081ae7d5051fc0860"
+  "bytes": 4901,
+  "sha256": "073f20309d43308314d2ff5ff938e049869db672e9ccb03ff37d9d6e1b21caa4",
+  "git_blob": "1ff1a625ceddb8588748991d33bdad24dd40392b"
  },
  "GIT_ORIGIN_CACHE_MANIFEST.json": {
-  "bytes": 2230811,
-  "sha256": "6db05bc8ec49f54db6dd9470b9b19fa7f7f4587e0f007b811bd73e50e417a23f",
-  "git_blob": "6b320a0dee4622925a396c9e70649081c6692a77"
+  "bytes": 2303275,
+  "sha256": "1c4970df7a131b1989e20154528a4733de7f3edff5c8a9c9c995223fc37206ef",
+  "git_blob": "6d13731b894e72477de2619575ae73006677be14"
  },
  "PROVIDER_UNION94.json": {
   "bytes": 226600,
@@ -519,9 +519,9 @@ INPUT_PINS={
   "git_blob": "603f683b59a1f26d7b8c0d062e52a00399c3fec5"
  },
  "SOURCE_REVIEW_SCHEMA_ALLOWLIST.json": {
-  "bytes": 1557,
-  "sha256": "27d00c04719dce935796775d6cc7b6796be0666e49acd2773e3b26eeedb43409",
-  "git_blob": "8638d1eb803d74e92ba5355646e9ca475275b1a9"
+  "bytes": 1145,
+  "sha256": "56bc8fd1bc9a93136efe8575aab80c0e82f1b584de136ba63d2b854d6bb53030",
+  "git_blob": "b9713342626a0d797112a4db182839e57df7c2d0"
  },
  "PROVIDER_UNION98.json": {
   "bytes": 266470,
@@ -634,9 +634,9 @@ INPUT_PINS={
   "git_blob": "3907b3b8ce941eb107d64c3fd075d2761e52f432"
  },
  "source_review_contract.py": {
-  "bytes": 8699,
-  "sha256": "e3fbd8b4f08c3a5eeff18d688ce1e4790390849d4bfac4a61cd6e8f5592c64e7",
-  "git_blob": "1e5c6bc6eb11506da1bf0d1476e52899c8396ae6"
+  "bytes": 8697,
+  "sha256": "4e40ff0628c876488bf8c2adcf7c5da613975ec0f9575add75e20e6e7455317c",
+  "git_blob": "a80f8b9f1c854cce322431f5c3051eab42528ec3"
  },
  "PROVIDER_UNION117.json": {
   "bytes": 511593,
@@ -717,6 +717,26 @@ INPUT_PINS={
   "bytes": 187655,
   "sha256": "99f12b020715be85d292c288835119126cb3a07289c30b04999d511623b75d79",
   "git_blob": "ed1ff34130b7c9facf209fbdca2dcecba9103066"
+ },
+ "PROVIDER_UNION123.json": {
+  "bytes": 570208,
+  "sha256": "8b1d568793d69a07aaa52600bb540c6fc00a58cdd60adad3a5665a1014933d9c",
+  "git_blob": "e13be4ad48ff5f9081e10ad6edc775acfd667dac"
+ },
+ "restore_received_task16.py": {
+  "bytes": 17791,
+  "sha256": "6a92ccbb7e4df278e78e41dba6074654ce055777590f217a63012d1ffa19a097",
+  "git_blob": "da48f9021c167bf8e0c136d5593904f5facb14aa"
+ },
+ "EXTRA_RECEIVED_TASK16_PLAN.json": {
+  "bytes": 10558,
+  "sha256": "a96e646f935b2d7b4977f9e84692576070e6479484ad8360a34ae75a2f638df0",
+  "git_blob": "b59911f1a459fda7bd2e1cfeaa2ce5d14c859683"
+ },
+ "received-task16-groups/run-52229843513/CASE.json": {
+  "bytes": 71517,
+  "sha256": "a45f231465a761ac2ae910b58a4a0d2090daeb6eb4c6092b3fd611bb21b3068e",
+  "git_blob": "c75ff8a61f52166392c3a5366590786635ee98a1"
  }
 }
 CONTROL_PATHS=("tools/verify.py","tools/lean_source.py","lean/lean-toolchain",
@@ -786,7 +806,6 @@ CONTROL_FILES=[
  "restore_received_native8_three.py",
  "EXTRA_RECEIVED_NATIVE8_THREE_PLAN.json",
  "received-native8-groups/run-52170111601/CASE.json",
- "source-reviews/OneSixHighThirdIncomingBound/COMBINED_REVIEW.json",
  "source-reviews/OneSixFourteenEightIncoming/COMBINED_REVIEW.json",
  "source-reviews/OneSixFourteenEightReturnObstruction/COMBINED_REVIEW.json",
  "PROVIDER_UNION118.json",
@@ -800,7 +819,11 @@ CONTROL_FILES=[
  "PROVIDER_UNION122.json",
  "restore_received_native119_three.py",
  "EXTRA_RECEIVED_NATIVE119_THREE_PLAN.json",
- "received-native119-groups/run-52209428152/CASE.json"
+ "received-native119-groups/run-52209428152/CASE.json",
+ "PROVIDER_UNION123.json",
+ "restore_received_task16.py",
+ "EXTRA_RECEIVED_TASK16_PLAN.json",
+ "received-task16-groups/run-52229843513/CASE.json"
 ]
 EXECUTABLE_INPUT_FILES=[
  "PROJECT_CLOSURE.json",
@@ -858,7 +881,6 @@ EXECUTABLE_INPUT_FILES=[
  "restore_received_native8_three.py",
  "EXTRA_RECEIVED_NATIVE8_THREE_PLAN.json",
  "received-native8-groups/run-52170111601/CASE.json",
- "source-reviews/OneSixHighThirdIncomingBound/COMBINED_REVIEW.json",
  "source-reviews/OneSixFourteenEightIncoming/COMBINED_REVIEW.json",
  "source-reviews/OneSixFourteenEightReturnObstruction/COMBINED_REVIEW.json",
  "PROVIDER_UNION118.json",
@@ -872,7 +894,11 @@ EXECUTABLE_INPUT_FILES=[
  "PROVIDER_UNION122.json",
  "restore_received_native119_three.py",
  "EXTRA_RECEIVED_NATIVE119_THREE_PLAN.json",
- "received-native119-groups/run-52209428152/CASE.json"
+ "received-native119-groups/run-52209428152/CASE.json",
+ "PROVIDER_UNION123.json",
+ "restore_received_task16.py",
+ "EXTRA_RECEIVED_TASK16_PLAN.json",
+ "received-task16-groups/run-52229843513/CASE.json"
 ]
 FREEZE_FIELDS={"status","source_commit","activation_base","root_control_review","independent_control_review"}
 
@@ -949,25 +975,26 @@ def origin_cache():
 
 def load_scope(armed=True):
     scope=json.loads(SCOPE.read_text())
-    assert scope["schema"]=="p196-next-three-union122-fixed-scope-v1"
+    assert scope["schema"]=="p196-next-two-union123-fixed-scope-v1"
     assert [t["module"] for t in scope["targets"]]==EXPECTED_MODULES
     assert [e for t in scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
     assert sha(canonical_json(scope["targets"]))==TARGET_DESCRIPTOR_SHA
-    assert scope["new_module_count"]==3 and scope["new_endpoint_count"]==7
-    assert scope["old_module_count"]==scope["provider_union_count"]==122 and scope["new_native_stages"]==9
+    assert scope["new_module_count"]==2 and scope["new_endpoint_count"]==5
+    assert scope["old_module_count"]==scope["provider_union_count"]==123 and scope["new_native_stages"]==6
     assert scope["legacy_module_count"]==6 and scope["legacy_graft_count"]==111
     assert scope["receiver_original_requests_in_this_gate"]==0 and scope["receiving_binding_required"] is True
     assert scope["extra3_restoration_binding_pending"] is False
     assert scope["existing4_restoration_binding_pending"] is False and scope["received6_restoration_binding_pending"] is False
-    assert scope["portable_provider_ready_count"]==122
+    assert scope["portable_provider_ready_count"]==123
     assert scope["received_history6_restoration_binding_pending"] is False
     assert scope["received174_restoration_binding_pending"] is False and scope["existing_history3_restoration_binding_pending"] is False
     assert scope["received_native8_three_restoration_binding_pending"] is False
     assert scope["received_width_eleven_restoration_binding_pending"] is False
     assert scope["received_small_fourth_restoration_binding_pending"] is False
     assert scope["received_native119_three_restoration_binding_pending"] is False
+    assert scope["received_task16_restoration_binding_pending"] is False, "BLOCKED: accepted Task16 receiving is incomplete"
     assert scope["origin_cache_snapshot_binding_pending"] is False
-    assert scope["pending122_dependencies"]==[] and scope["activation_branch"]==BRANCH
+    assert scope["pending123_dependencies"]==[] and scope["activation_branch"]==BRANCH
     assert scope["canonical_verifier_invoked"] is False
     assert scope["target_sources_unchanged"] is True and scope["authentic_original_receipt_binding"] is True
     assert scope["mode"]=="standalone-strict-compile-official-same-object-replay-expanded-type-and-axiom-audit"
@@ -975,7 +1002,7 @@ def load_scope(armed=True):
         assert scope[key]==0
     if armed:
         assert RECOVERY_INPUTS_READY is True, "BLOCKED: source-only recovery checkpoint is incomplete"
-        assert scope["status"]=="FROZEN", "BLOCKED: fixed NEXT3 scope is not frozen"
+        assert scope["status"]=="FROZEN", "BLOCKED: fixed NEXT2 scope is not frozen"
         assert scope["source_api_review"]=="SOURCE_API_PASS_NATIVE_PENDING"
         assert is_hex(scope["activation_base"],40) and is_hex(scope["source_commit"],40)
         assert isinstance(scope["root_control_review"],dict), "BLOCKED: Root control review is pending"
@@ -1000,11 +1027,11 @@ def review_bytes(pin,historical=False):
 def bind_control_review(pin,scope,label):
     raw=review_bytes(pin)
     review=json.loads(raw)
-    assert review["schema"]=="p196-next-three-union122-control-review-v1"
+    assert review["schema"]=="p196-next-two-union123-control-review-v1"
     assert review["status"]=="CONTROL_SOURCE_PASS_NATIVE_PENDING"
     assert review["reviewed_commit"]==scope["source_commit"]
-    assert review["new_module_count"]==3 and review["new_endpoint_count"]==7
-    assert review["old_module_count"]==122 and review["new_native_stages"]==9
+    assert review["new_module_count"]==2 and review["new_endpoint_count"]==5
+    assert review["old_module_count"]==123 and review["new_native_stages"]==6
     assert review["legacy_module_count"]==6 and review["legacy_graft_count"]==111
     assert review["target_descriptor_sha256"]==TARGET_DESCRIPTOR_SHA
     assert review["source_api_reviews_preserved"] is True and review["source_audit_changed"] is False
@@ -1032,6 +1059,9 @@ def bind_control_review(pin,scope,label):
     assert review["received_small_fourth_ready"] is True
     assert review["base119_restoration_preserved"] is True
     assert review["received_native119_three_ready"] is True
+    assert review["base122_restoration_preserved"] is True
+    assert review["received_task16_ready"] is True
+    assert review["accepted_task16_import_only"] is True
     assert review["source_review_snapshot_bindings_exact"] is True
     assert review["native_stage_body_preserved"] is True
     assert review["historical_origin_cache_ready"] is True
@@ -1059,7 +1089,7 @@ def bind_control_review(pin,scope,label):
         "origin_cache_adapter": "git_origin_cache.py",
         "origin_cache_binding": "ORIGIN_CACHE_BINDING.json",
         "origin_cache_manifest": "GIT_ORIGIN_CACHE_MANIFEST.json",
-        "complete_provider_union": "PROVIDER_UNION122.json",
+        "complete_provider_union": "PROVIDER_UNION123.json",
         "previous_provider_union": "PROVIDER_UNION94.json",
         "intermediate_provider_union": "PROVIDER_UNION98.json",
         "existing_git4_restorer": "restore_existing_git4.py",
@@ -1102,7 +1132,11 @@ def bind_control_review(pin,scope,label):
         "base119_provider_union": "PROVIDER_UNION119.json",
         "received_native119_three_restorer": "restore_received_native119_three.py",
         "received_native119_three_restoration_plan": "EXTRA_RECEIVED_NATIVE119_THREE_PLAN.json",
-        "received_native119_case_522094": "received-native119-groups/run-52209428152/CASE.json"
+        "received_native119_case_522094": "received-native119-groups/run-52209428152/CASE.json",
+        "base122_provider_union": "PROVIDER_UNION122.json",
+        "received_task16_restorer": "restore_received_task16.py",
+        "received_task16_restoration_plan": "EXTRA_RECEIVED_TASK16_PLAN.json",
+        "received_task16_case_522298": "received-task16-groups/run-52229843513/CASE.json"
     }
     for role,name in expected.items():
         item=review[role]
@@ -1167,9 +1201,9 @@ def preflight():
     reviewers=[bind_control_review(pin,scope,label) for label,pin in control_reviews]
     assert len(reviewers)==len(set(reviewers))==2
     project=json.loads(PROJECT.read_text())
-    assert project["schema"]=="p196-next-three-union122-project-closure-v1"
-    assert project["old_module_count"]==122 and project["new_module_count"]==3
-    assert project["new_endpoint_count"]==7 and project["new_native_stages"]==9
+    assert project["schema"]=="p196-next-two-union123-project-closure-v1"
+    assert project["old_module_count"]==123 and project["new_module_count"]==2
+    assert project["new_endpoint_count"]==5 and project["new_native_stages"]==6
     assert project["legacy_module_count"]==6 and project["legacy_graft_count"]==111
     assert project["legacy_modules"]==EXPECTED_LEGACY_MODULES
     provider_union=json.loads((HERE/"PROVIDER_UNION104.json").read_text())
@@ -1354,8 +1388,31 @@ def preflight():
     assert scope["received_native119_three_descriptor"]==n119_plan["groups"][0]["descriptor_origin"]
     assert union122["provider_count"]==122 and union122["source_object_files"]==244
     assert union122["providers"][:119]==union119["providers"]
-    assert union122["order"]==EXPECTED_OLD_MODULES and union122["order"][119:]==EXPECTED_NATIVE119_THREE_MODULES
+    assert union122["order"]==EXPECTED_UNION122_MODULES and union122["order"][119:]==EXPECTED_NATIVE119_THREE_MODULES
     provider_union=union122
+    t16_plan=json.loads((HERE/"EXTRA_RECEIVED_TASK16_PLAN.json").read_text())
+    union123=json.loads((HERE/"PROVIDER_UNION123.json").read_text())
+    assert t16_plan["schema"]=="p196-next2-received-task16-restoration-plan-v1"
+    assert t16_plan["status"]=="VERIFIED_RECEIVED_MEMBERS"
+    assert t16_plan["module_order"]==EXPECTED_TASK16_MODULES
+    assert t16_plan["provider_count_before"]==122 and t16_plan["provider_count_after"]==123
+    assert t16_plan["source_object_files_before"]==244 and t16_plan["source_object_files_added"]==2 and t16_plan["source_object_files_after"]==246
+    assert t16_plan["base_union_pin"]["sha256"]==digest(HERE/"PROVIDER_UNION122.json")
+    assert t16_plan["complete_union_pin"]["sha256"]==digest(HERE/"PROVIDER_UNION123.json")
+    assert t16_plan["validator_pin"]["sha256"]==digest(HERE/"validate_received_originals.py")
+    assert [group["case_id"] for group in t16_plan["groups"]]==EXPECTED_TASK16_CASES
+    assert len(t16_plan["groups"])==1 and t16_plan["groups"][0]["selected_member_count"]==10
+    assert t16_plan["original_endpoint_requests"]==t16_plan["accepted_proof_replays"]==t16_plan["native_processes"]==t16_plan["ref_mutations"]==0
+    assert t16_plan["canonical_keys_created"]==t16_plan["trace_files_created"]==0
+    assert t16_plan["production_intake_performed_by_this_preparation"] is False
+    for group in t16_plan["groups"]:
+        assert group["case_file"]=="received-task16-groups/"+group["case_id"]+"/CASE.json"
+        check(HERE/relative(group["case_file"]),group["case_pin"]["sha256"],group["case_pin"]["bytes"])
+    assert scope["received_task16_descriptor"]==t16_plan["groups"][0]["descriptor_origin"]
+    assert union123["provider_count"]==123 and union123["source_object_files"]==246
+    assert union123["providers"][:122]==union122["providers"]
+    assert union123["order"]==EXPECTED_OLD_MODULES and union123["order"][122:]==EXPECTED_TASK16_MODULES
+    provider_union=union123
     assert set(EXPECTED_MODULES).isdisjoint(EXPECTED_OLD_MODULES)
     assert provider_union["order"]==EXPECTED_OLD_MODULES
     assert [node["module"] for node in provider_union["providers"]]==EXPECTED_OLD_MODULES
@@ -1384,7 +1441,7 @@ def preflight():
         if item["sha256"] is not None:
             check(path,item["sha256"],item["bytes"])
     schemas=json.loads((HERE/"SOURCE_REVIEW_SCHEMA_ALLOWLIST.json").read_text())
-    assert schemas["schema"]=="p196-next-three-source-review-schema-allowlist-v1"
+    assert schemas["schema"]=="p196-next-two-source-review-schema-allowlist-v1"
     assert schemas["allowed"]==["p196-independent-source-api-review-v1"]
     assert set(schemas["per_module"])==set(EXPECTED_MODULES)
     assert schemas["per_module"]=={t["module"]:t["source_review_schema"] for t in scope["targets"]}
@@ -1397,7 +1454,7 @@ def preflight():
     source_review_contract=importlib.util.module_from_spec(review_spec)
     review_spec.loader.exec_module(source_review_contract)
     full_inventory=json.loads((HERE/"FULL_TYPE_INVENTORY.json").read_text())
-    assert full_inventory["new_module_count"]==3 and full_inventory["new_endpoint_count"]==7
+    assert full_inventory["new_module_count"]==2 and full_inventory["new_endpoint_count"]==5
     assert [row["module"] for row in full_inventory["modules"]]==EXPECTED_MODULES
     for index,target in enumerate(scope["targets"]):
         for role in ("source","audit"):
@@ -1444,7 +1501,7 @@ def preflight():
         assert resolved==target["source_axiom_resolved_endpoints"]==target["endpoints"]
         assert len(re.findall(r"(?m)^example\b",audit))==target["explicit_imported_types"]==len(target["endpoints"])
         reviewed=json.loads(review_bytes(target["original_source_review"],historical=True))
-        assert 0<=index<len(EXPECTED_MODULES)==3
+        assert 0<=index<len(EXPECTED_MODULES)==2
         current_review=source_review_contract.validate(reviewed,target,body,audit,schemas)
         inventory_row=full_inventory["modules"][index]
         assert inventory_row["endpoints"]==target["endpoints"]
@@ -1460,9 +1517,9 @@ def preflight():
         "original_source_reviews":reviews,"control_reviews":[{"role":label,**pin} for label,pin in control_reviews],
         "new_modules":EXPECTED_MODULES,"new_endpoints":EXPECTED_ENDPOINTS,
         "old_modules":EXPECTED_OLD_MODULES,"source_audit_edits":0,
-        "provider_union_count":122,"base_provider_union_count":91,"existing_git_provider_count":3,"existing_git4_provider_count":4,"received_git6_provider_count":6,
+        "provider_union_count":123,"base_provider_union_count":91,"existing_git_provider_count":3,"existing_git4_provider_count":4,"received_git6_provider_count":6,
             "received_history6_provider_count":6,"received174_provider_count":1,"existing_history3_provider_count":3,
-            "received_native8_three_provider_count":3,"received_width_eleven_provider_count":1,"received_small_fourth_provider_count":1,"received_native119_three_provider_count":3,
+            "received_native8_three_provider_count":3,"received_width_eleven_provider_count":1,"received_small_fourth_provider_count":1,"received_native119_three_provider_count":3,"received_task16_provider_count":1,
         "legacy_module_count":6,"legacy_graft_count":111,
         "received1912_descriptor_origin":binding["descriptor_origin"],"receiver_original_requests":0})
     return scope
@@ -1970,7 +2027,7 @@ def prepare():
     assert list(n119_result["providers"])==EXPECTED_NATIVE119_THREE_MODULES
     union122=json.loads((HERE/"PROVIDER_UNION122.json").read_text())
     by122={row["module"]:row for row in union122["providers"]}
-    assert len(by122)==122 and union122["order"]==EXPECTED_OLD_MODULES
+    assert len(by122)==122 and union122["order"]==EXPECTED_UNION122_MODULES
     assert union122["providers"][:119]==union119["providers"]
     for module in EXPECTED_NATIVE119_THREE_MODULES:
         assert module not in old and module not in EXPECTED_MODULES
@@ -1988,7 +2045,48 @@ def prepare():
             "imports":entry["imports"],"restoration":row["restoration"],
             "accepted_key":None,"acceptance_kind":row["acceptance_kind"]}
     assert canonical_json({m:old[m] for m in EXPECTED_UNION119_MODULES})==old119_snapshot
-    assert len(old)==122 and len(old)*2==244 and set(old)==set(EXPECTED_OLD_MODULES)
+    assert len(old)==122 and len(old)*2==244 and set(old)==set(EXPECTED_UNION122_MODULES)
+    old122_snapshot=canonical_json(old)
+    restoration122={"status":"VERIFIED","provider_count":122,"source_object_files":244,
+        "providers":{m:{"source":{"bytes":old[m]["source_bytes"],"sha256":old[m]["source_sha256"]},
+            "object":{"bytes":old[m]["object_bytes"],"sha256":old[m]["object_sha256"]},
+            "imports":old[m]["imports"],"accepted_key":old[m]["accepted_key"],
+            "acceptance_kind":old[m]["acceptance_kind"]} for m in EXPECTED_UNION122_MODULES},
+        "original_artifact_requests":0,"accepted_proof_processes":0,"native_processes":0,"ref_mutations":0}
+    t16_path=HERE/"restore_received_task16.py"
+    check(t16_path,INPUT_PINS["restore_received_task16.py"]["sha256"],INPUT_PINS["restore_received_task16.py"]["bytes"])
+    t16_spec=importlib.util.spec_from_file_location("r95_received_task16_restore",t16_path)
+    t16_module=importlib.util.module_from_spec(t16_spec)
+    t16_spec.loader.exec_module(t16_module)
+    t16_result=t16_module.restore(HERE,CONTEXT,EVIDENCE,origin_cache(),restoration122)
+    assert t16_result["status"]=="VERIFIED_RECEIVED_TASK16_DATA_ONLY"
+    assert t16_result["base_provider_count"]==122 and t16_result["extra_provider_count"]==1
+    assert t16_result["provider_count"]==123 and t16_result["source_object_files"]==2
+    assert t16_result["selected_member_count"]==10
+    assert t16_result["original_artifact_requests"]==t16_result["accepted_proof_processes"]==t16_result["native_processes"]==t16_result["ref_mutations"]==0
+    assert t16_result["canonical_keys_created"]==t16_result["trace_files_created"]==0
+    assert list(t16_result["providers"])==EXPECTED_TASK16_MODULES
+    union123=json.loads((HERE/"PROVIDER_UNION123.json").read_text())
+    by123={row["module"]:row for row in union123["providers"]}
+    assert len(by123)==123 and union123["order"]==EXPECTED_OLD_MODULES
+    assert union123["providers"][:122]==union122["providers"]
+    for module in EXPECTED_TASK16_MODULES:
+        assert module not in old and module not in EXPECTED_MODULES
+        entry=t16_result["providers"][module]
+        row=by123[module]
+        assert entry["imports"]==row["imports"]
+        assert entry["restoration"]==row["restoration"]=="received_task16"
+        assert entry["accepted_key"] is None and row["accepted_key"] is None
+        assert entry["acceptance_kind"]==row["acceptance_kind"]=="ORIGINAL_STANDALONE_ACCEPTANCE_RECEIVED_GIT"
+        for role,suffix in (("source",".lean"),("object",".olean")):
+            assert entry[role]=={k:row[role][k] for k in ("bytes","sha256")}
+            check(CONTEXT/module_path(module,suffix),entry[role]["sha256"],entry[role]["bytes"])
+        old[module]={"source_bytes":entry["source"]["bytes"],"source_sha256":entry["source"]["sha256"],
+            "object_bytes":entry["object"]["bytes"],"object_sha256":entry["object"]["sha256"],
+            "imports":entry["imports"],"restoration":row["restoration"],
+            "accepted_key":None,"acceptance_kind":row["acceptance_kind"]}
+    assert canonical_json({m:old[m] for m in EXPECTED_UNION122_MODULES})==old122_snapshot
+    assert len(old)==123 and len(old)*2==246 and set(old)==set(EXPECTED_OLD_MODULES)
     provider=provider_module()
     config={"archives":closure["providers"],"runtime":closure["runtime"]}
     assert set(config["archives"])=={"runtime"}
@@ -2018,7 +2116,7 @@ def prepare():
                 "object_relative_path":str(obj.relative_to(CONTEXT))}
             assert dependencies[module]["source"]["sha256"]==item["source_sha256"]
             assert dependencies[module]["object"]["sha256"]==item["object_sha256"]
-        assert len(dependencies)==122 and set(dependencies)==set(EXPECTED_OLD_MODULES)
+        assert len(dependencies)==123 and set(dependencies)==set(EXPECTED_OLD_MODULES)
         for index,target in enumerate(scope["targets"],1):
             source=CONTEXT/module_path(target["module"],".lean")
             put(source,(ROOT/target["source_path"]).read_bytes());source.chmod(0o444)
@@ -2038,7 +2136,7 @@ def prepare():
             "additional_original_restorer_sha256":digest(HERE/"restore_original_members.py"),
             "union_restorer_sha256":digest(HERE/"restore_union91.py"),
             "base_provider_union_sha256":digest(HERE/"PROVIDER_UNION.json"),
-            "provider_union_sha256":digest(HERE/"PROVIDER_UNION122.json"),
+            "provider_union_sha256":digest(HERE/"PROVIDER_UNION123.json"),
             "previous_provider_union_sha256":digest(HERE/"PROVIDER_UNION94.json"),
             "intermediate_provider_union_sha256":digest(HERE/"PROVIDER_UNION98.json"),
             "existing_git4_restorer_sha256":digest(HERE/"restore_existing_git4.py"),
@@ -2083,6 +2181,11 @@ def prepare():
             "received_native119_three_plan_sha256":digest(HERE/"EXTRA_RECEIVED_NATIVE119_THREE_PLAN.json"),
             "received_native119_three_result_sha256":digest(EVIDENCE/"EXTRA_RECEIVED_NATIVE119_THREE_RESULT.json"),
             "received_native119_three_case_sha256":{case:digest(HERE/"received-native119-groups"/case/"CASE.json") for case in EXPECTED_NATIVE119_CASES},
+            "history122_provider_union_sha256":digest(HERE/"PROVIDER_UNION122.json"),
+            "received_task16_restorer_sha256":digest(HERE/"restore_received_task16.py"),
+            "received_task16_plan_sha256":digest(HERE/"EXTRA_RECEIVED_TASK16_PLAN.json"),
+            "received_task16_result_sha256":digest(EVIDENCE/"EXTRA_RECEIVED_TASK16_RESULT.json"),
+            "received_task16_case_sha256":{case:digest(HERE/"received-task16-groups"/case/"CASE.json") for case in EXPECTED_TASK16_CASES},
             "received_original_validator_sha256":digest(HERE/"validate_received_originals.py"),
             "received_case_sha256":{case:digest(HERE/"received-groups"/case/"CASE.json") for case in EXPECTED_RECEIVED_CASES},
             "existing_git_restorer_sha256":digest(HERE/"restore_received_git3.py"),
@@ -2092,12 +2195,12 @@ def prepare():
             "union_restoration_result_sha256":digest(EVIDENCE/"union91-restoration/RESTORATION_RESULT.json"),
             "dependencies":dependencies,"toolchain":toolchain,"standard_imports":standard,
             "checker_source_commit":closure["runtime"]["checker_commit"],
-            "old_module_count":122,"provider_union_count":122,"base_provider_union_count":91,"existing_git_provider_count":3,"existing_git4_provider_count":4,"received_git6_provider_count":6,
+            "old_module_count":123,"provider_union_count":123,"base_provider_union_count":91,"existing_git_provider_count":3,"existing_git4_provider_count":4,"received_git6_provider_count":6,
             "received_history6_provider_count":6,"received174_provider_count":1,"existing_history3_provider_count":3,
-            "received_native8_three_provider_count":3,"received_width_eleven_provider_count":1,"received_small_fourth_provider_count":1,"received_native119_three_provider_count":3,
+            "received_native8_three_provider_count":3,"received_width_eleven_provider_count":1,"received_small_fourth_provider_count":1,"received_native119_three_provider_count":3,"received_task16_provider_count":1,
             "legacy_module_count":6,"legacy_graft_count":111,
             "receiver_original_requests":0,"old_builds":0,"old_replays":0,"new_tool_builds":0,
-            "source_object_files":244,"lake_trace_synthesized":False,"ledger_written":False})
+            "source_object_files":246,"lake_trace_synthesized":False,"ledger_written":False})
         complete=True
     finally:
         record("provider-downloads.json",{"complete":complete,"records":inputs.records,
@@ -2135,17 +2238,17 @@ class NativeGate:
         assert self.bound["head"]==git("rev-parse","HEAD").decode().strip()
         assert self.bound["scope_sha256"]==digest(SCOPE)
         assert self.bound["closure_sha256"]==digest(CLOSURE) and self.bound["intake_sha256"]==digest(INTAKE)
-        assert self.bound["old_module_count"]==self.bound["provider_union_count"]==122 and len(self.bound["dependencies"])==122
+        assert self.bound["old_module_count"]==self.bound["provider_union_count"]==123 and len(self.bound["dependencies"])==123
         assert set(self.bound["dependencies"])==set(EXPECTED_OLD_MODULES)
         assert self.bound["legacy_module_count"]==6 and self.bound["legacy_graft_count"]==111
-        assert self.bound["source_object_files"]==244 and self.bound["receiver_original_requests"]==0
+        assert self.bound["source_object_files"]==246 and self.bound["receiver_original_requests"]==0
         assert self.bound["additional_original_imports_sha256"]==digest(HERE/"ADDITIONAL_ORIGINAL_IMPORTS.json")
         assert self.bound["additional_original_restorer_sha256"]==digest(HERE/"restore_original_members.py")
         assert self.bound["project_closure_sha256"]==digest(PROJECT)
         assert self.bound["union_restorer_sha256"]==digest(HERE/"restore_union91.py")
         assert self.bound["base_provider_union_count"]==91 and self.bound["existing_git_provider_count"]==3
         assert self.bound["base_provider_union_sha256"]==digest(HERE/"PROVIDER_UNION.json")
-        assert self.bound["provider_union_sha256"]==digest(HERE/"PROVIDER_UNION122.json")
+        assert self.bound["provider_union_sha256"]==digest(HERE/"PROVIDER_UNION123.json")
         assert self.bound["previous_provider_union_sha256"]==digest(HERE/"PROVIDER_UNION94.json")
         assert self.bound["intermediate_provider_union_sha256"]==digest(HERE/"PROVIDER_UNION98.json")
         assert self.bound["existing_git4_provider_count"]==4 and self.bound["received_git6_provider_count"]==6
@@ -2303,13 +2406,28 @@ class NativeGate:
         assert n119_result["original_artifact_requests"]==n119_result["accepted_proof_processes"]==n119_result["native_processes"]==n119_result["ref_mutations"]==0
         assert n119_result["canonical_keys_created"]==n119_result["trace_files_created"]==0
         assert set(n119_result["providers"])==set(EXPECTED_NATIVE119_THREE_MODULES)
-        final_union=json.loads((HERE/"PROVIDER_UNION122.json").read_text())
+        assert self.bound["history122_provider_union_sha256"]==digest(HERE/"PROVIDER_UNION122.json")
+        assert self.bound["received_task16_provider_count"]==1
+        assert self.bound["received_task16_restorer_sha256"]==digest(HERE/"restore_received_task16.py")
+        assert self.bound["received_task16_plan_sha256"]==digest(HERE/"EXTRA_RECEIVED_TASK16_PLAN.json")
+        assert self.bound["received_task16_case_sha256"]=={case:digest(HERE/"received-task16-groups"/case/"CASE.json") for case in EXPECTED_TASK16_CASES}
+        t16_path=EVIDENCE/"EXTRA_RECEIVED_TASK16_RESULT.json"
+        assert self.bound["received_task16_result_sha256"]==digest(t16_path)
+        t16_result=json.loads(t16_path.read_text())
+        assert t16_result["status"]=="VERIFIED_RECEIVED_TASK16_DATA_ONLY"
+        assert t16_result["base_provider_count"]==122 and t16_result["extra_provider_count"]==1
+        assert t16_result["provider_count"]==123 and t16_result["source_object_files"]==2
+        assert t16_result["selected_member_count"]==10
+        assert t16_result["original_artifact_requests"]==t16_result["accepted_proof_processes"]==t16_result["native_processes"]==t16_result["ref_mutations"]==0
+        assert t16_result["canonical_keys_created"]==t16_result["trace_files_created"]==0
+        assert set(t16_result["providers"])==set(EXPECTED_TASK16_MODULES)
+        final_union=json.loads((HERE/"PROVIDER_UNION123.json").read_text())
         by_final={row["module"]:row for row in final_union["providers"]}
-        assert len(by_final)==122 and final_union["order"]==EXPECTED_OLD_MODULES
+        assert len(by_final)==123 and final_union["order"]==EXPECTED_OLD_MODULES
         for module,item in existing3_result["providers"].items():
             assert item["accepted_key"]==by_final[module]["accepted_key"]
             assert item["acceptance_kind"]==by_final[module]["acceptance_kind"]
-        for result in (restored_result,extra_result,existing_git4_result,received_git6_result,history6_result,retained94,received174_result,existing3_result,native8_result,w11_result,sf_result,n119_result):
+        for result in (restored_result,extra_result,existing_git4_result,received_git6_result,history6_result,retained94,received174_result,existing3_result,native8_result,w11_result,sf_result,n119_result,t16_result):
             for module,item in result["providers"].items():
                 for role in ("source","object"):
                     assert item[role]==self.bound["dependencies"][module][role]
@@ -2496,7 +2614,7 @@ class NativeGate:
             self.accepted[module]=accepted
             print("R95_HEAD117_MODULE_ACCEPTED "+json.dumps(accepted),flush=True)
         self.require_integrity()
-        assert len(self.receipts)==9 and len(self.accepted)==3
+        assert len(self.receipts)==6 and len(self.accepted)==2
         assert set(self.accepted)==set(EXPECTED_MODULES)
         assert [e for t in self.scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
         preflight()
@@ -2504,9 +2622,9 @@ class NativeGate:
             "mode":"standalone-strict-compile-official-same-object-replay-expanded-type-and-axiom-audit",
             "source_commit":git("rev-parse","HEAD").decode().strip(),
             "original_source_packet_commit":self.scope["source_commit"],
-            "modules":self.accepted,"endpoint_count":7,"explicit_imported_types":7,
-            "strict_compilations":3,"official_same_object_replays":3,"native_processes":9,
-            "old_source_object_files_unchanged":244,"old_module_builds":0,"old_module_replays":0,
+            "modules":self.accepted,"endpoint_count":5,"explicit_imported_types":5,
+            "strict_compilations":2,"official_same_object_replays":2,"native_processes":6,
+            "old_source_object_files_unchanged":246,"old_module_builds":0,"old_module_replays":0,
             "old_mathematical_credit":0,"new_tool_builds":0,"canonical_verifier_invoked":False,
             "canonical_replay_ledger_used":False,"new_trace_files":0,"new_ledger_entries":0,
             "scope_sha256":digest(SCOPE),"dependency_context_sha256":digest(EVIDENCE/"dependency-context.json"),

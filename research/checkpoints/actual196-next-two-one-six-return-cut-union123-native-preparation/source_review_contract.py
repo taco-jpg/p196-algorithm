@@ -1,4 +1,4 @@
-"""Exact current-source and reviewed-snapshot contracts for the fixed three-module gate."""
+"""Exact current-source and reviewed-snapshot contracts for the fixed two-module gate."""
 import re
 
 STANDARD = "p196-independent-source-api-review-v1"
