@@ -218,7 +218,7 @@ theorem right228_phase71_fourth_one_triple_one_complete_predecessor
     have forward : exitCarry (10::10::10::12::17::1::F 71::A) 1=0 := by
       by_cases hf : exitCarry (10::10::10::12::17::1::F 71::A) 1=0
       · exact hf
-      · have selected_head : L71=6 := by simp only [L71,hf,if_neg]
+      · have selected_head : L71=6 := by exact if_neg hf
         omega
     change exitCarry A (F 71/10)=0 at forward
     exact forward
