@@ -1,0 +1,432 @@
+ Uniform zero-run budget for a digit-sum ceiling `B`. -/\ndef gapBound (L B : Nat) : Nat := max L (2 * B + 2)\n\n/-- A coarse width bound whenever all digit sums remain at most `B`. -/\ndef widthBound (L B : Nat) : Nat := (2 * B + 1) * (gapBound L B + 1)\n\n/-- The guaranteed digit-sum escape horizon, retaining the initial width. -/\ndef escapeBound (L B : Nat) : Nat := 4 * (widthBound L B - L) + 5\n\ntheorem initial_le_widthBound (L B : Nat) : L ≤ widthBound L B := by\n  have hgap : L ≤ gapBound L B := Nat.le_max_left _ _\n  have hm := Nat.mul_le_mul_right (gapBound L B + 1)\n    (show 1 ≤ 2 * B + 1 by omega)\n  simp only [Nat.one_mul] at hm\n  unfold widthBound\n  omega\n\n/-- A digit-sum bound through a finite horizon gives the same uniform\nwidth bound at every time up to that horizon. -/\ntheorem bounded_prefix_width (n : Nat) (d : Nat → Nat) (L B N : Nat)\n    (hc : Canonical n d L)\n    (hs : ∀ t, t ≤ N → digitSum (orbit n t) ≤ B) :\n    ∀ t, t ≤ N → (iterPairs (columnSum d L) L t).1 ≤ widthBound L B := by\n  let q := columnSum d L\n  let K := gapBound L B\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n d L hc\n  have hK : 2 * B + 2 ≤ K := Nat.le_max_right _ _\n  have hLK : L ≤ K := Nat.le_max_left _ _\n  have hm : ∀ t, t ≤ N →\n      wordSum (iterPairs q L t).2 (iterPairs q L t).1 ≤ 2 * B := by\n    intro t ht\n    rw [iterPairs_wordSum n d q L t hc (fun _ _ => rfl)]\n    exact Nat.mul_le_mul_left 2 (hs t ht)\n  have hz : ∀ t, t ≤ N → ZeroBound (iterPairs q L t).2 (iterPairs q L t).1 K := by\n    intro t\n    induction t with\n    | zero =>\n      intro _ a k _ hlen _\n      change a + k ≤ L at hlen\n      omega\n    | succ t ih =>\n      intro ht\n      exact zeroBound_next (iterPairs q L t).2 (iterPairs q L t).1 (2 * B) K\n        (iterPairs_admissible q L t ha) (hm t (by omega)) (ih (by omega)) hK\n  intro t ht\n  exact length_le_of_mass_zero_runs (iterPairs q L t).2\n    (iterPairs q L t).1 (2 * B) K (hm t ht) (hz t ht)\n\n/-- A finite digit-sum ceiling constrains the elapsed time. -/\ntheorem bounded_prefix_time (n : Nat) (d : Nat → Nat) (L B N : Nat)\n    (hc : Canonical n d L)\n    (hs : ∀ t, t ≤ N → digitSum (orbit n t) ≤ B) :\n    N + 4 * L ≤ 4 * widthBound L B + 4 := by\n  have ha := NormalizationBridge.canonical_admissible n d L hc\n  have hg := DecimalWidthGrowth.width_lower_bound (columnSum d L) L N ha\n  have hw := bounded_prefix_width n d L B N hc hs N (Nat.le_refl N)\n  omega\n\n/-- Explicit escape for every canonical positive input. No initial\ndigit-sum bound is needed: if it already exceeds `B`, time zero works. -/\ntheorem digitSum_escape_of_canonical (n : Nat) (d : Nat → Nat) (L B : Nat)\n    (hc : Canonical n d L) :\n    ∃ t, t ≤ escapeBound L B ∧ B < digitSum (orbit n t) := by\n  apply Classical.byContradiction\n  intro hnone\n  have hs : ∀ t, t ≤ escapeBound L B → digitSum (orbit n t) ≤ B := by\n    intro t ht\n    have hnot : ¬ B < digitSum (orbit n t) := by\n      intro hgt\n      exact hnone ⟨t, ht, hgt⟩\n    omega\n  have hh := bounded_prefix_time n d L B (escapeBound L B) hc hs\n  have hinit := initial_le_widthBound L B\n  unfold escapeBound at hh\n  omega\n\n/-- Fully numeric finite-time escape: a positive ordinary integer orbit\nexceeds every digit-sum ceiling by an explicit computable horizon. -/\ntheorem digitSum_escape (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ escapeBound (decimalLength n) B ∧ B < digitSum (orbit n t) := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact digitSum_escape_of_canonical n d L B hc\n\n/-- The slightly simpler coarse horizon requested without a subtraction. -/\ntheorem digitSum_escape_coarse (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ 4 * widthBound (decimalLength n) B + 5 ∧\n      B < digitSum (orbit n t) := by\n  obtain ⟨t, ht, hgt⟩ := digitSum_escape n hn B\n  refine ⟨t, ?_, hgt⟩\n  unfold escapeBound at ht\n  omega\n\n/-- The maximum ordinary digit sum among the first `N + 1` orbit states. -/\ndef runningMax (n : Nat) : Nat → Nat\n  | 0 => digitSum n\n  | N + 1 => max (runningMax n N) (digitSum (orbit n (N + 1)))\n\ntheorem digitSum_le_runningMax (n N t : Nat) (ht : t ≤ N) :\n    digitSum (orbit n t) ≤ runningMax n N := by\n  induction N with\n  | zero =>\n    have heq : t = 0 := by omega\n    subst t\n    exact Nat.le_refl _\n  | succ N ih =>\n    by_cases htN : t ≤ N\n    · exact Nat.le_trans (ih htN) (Nat.le_max_left _ _)\n    · have heq : t = N + 1 := by omega\n      subst t\n      exact Nat.le_max_right _ _\n\n/-- The recursively computed running maximum is attained by an actual\nstate within the claimed finite horizon. -/\ntheorem runningMax_attained (n N : Nat) :\n    ∃ t, t ≤ N ∧ digitSum (orbit n t) = runningMax n N := by\n  induction N with\n  | zero => exact ⟨0, Nat.le_refl _, rfl⟩\n  | succ N ih =>\n    by_cases hnew : runningMax n N ≤ digitSum (orbit n (N + 1))\n    · refine ⟨N + 1, Nat.le_refl _, ?_⟩\n      simp only [runningMax, Nat.max_eq_right hnew]\n    · obtain ⟨t, ht, heq⟩ := ih\n      refine ⟨t, by omega, ?_⟩\n      have hold : digitSum (orbit n (N + 1)) ≤ runningMax n N := by omega\n      simpa only [runningMax, Nat.max_eq_left hold] using heq\n\n/-- Exact lower-growth constraint on the running maximum. For fixed\ninitial length its right side is quadratic in the maximum digit sum. -/\ntheorem runningMax_lower_bound (n : Nat) (hn : 0 < n) (N : Nat) :\n    N + 4 * decimalLength n ≤\n      4 * ((2 * runningMax n N + 1) *\n        (max (decimalLength n) (2 * runningMax n N + 2) + 1)) + 4 := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact bounded_prefix_time n d L (runningMax n N) N hc\n    (fun t ht => digitSum_le_runningMax n N t ht)\n\n#print axioms decimalLength_of_canonical\n#print axioms bounded_prefix_time\n#print axioms digitSum_escape\n#print axioms digitSum_escape_coarse\n#print axioms runningMax_attained\n#print axioms runningMax_lower_bound\n\nend DecimalQuantitativeMass\n"
+  },
+  "pins": {
+    "source": {
+      "bytes": 3793,
+      "sha256": "fcc268cfae18684bd3a3ecae7237fc9e61f9d32cdc46ce023c79de39d2576e83",
+      "git_blob": "9699be0fc2061bd78f8d418dd65a4ccd070cac6c"
+    },
+    "audit": {
+      "bytes": 1182,
+      "sha256": "20f8c8564c74273fc6bac098bd9c69402ea503d1fe74faefcd2be88a785b383e",
+      "git_blob": "0e18299384494cb162c0db7148340bbdf486dabf"
+    },
+    "long_source": {
+      "bytes": 5115,
+      "sha256": "32e79563126b778922cd8396e4d7fbc55324edaf723b9483803822a9594f169a",
+      "git_blob": "e565d0acd510736b09c055917496bc6ab67f5be4"
+    },
+    "forward_source": {
+      "bytes": 8542,
+      "sha256": "b999af4fce6bebefbc517522d2d6489c43b74626fef3ba6bdb388e6e39a83453",
+      "git_blob": "81b4aa1677282a13aea40acec8a3209b0664ba31"
+    },
+    "prefixL": {
+      "bytes": 10080,
+      "sha256": "cbe4a61984667ae8ffca3d2c6fcdcdd4aa7b2559d93139727a53d26252f18e33",
+      "git_blob": "17fc2a9f8d1c60db1e86e4edeca3e4ef02470b50"
+    },
+    "codeCert": {
+      "bytes": 16407,
+      "sha256": "9509a0dae4d4726411d4e6599a420f14553ab47b73a1d36190931dd617f39495",
+      "git_blob": "f1234771c7942a5af9dc0f08731f2f2c1e9818c0"
+    },
+    "cycleFormats": {
+      "bytes": 22422,
+      "sha256": "cfd6aaf34e54bfabe5557724f7538d25af18050de404c1f550bae822e6bdf47d",
+      "git_blob": "4a654d95fdbaec082f99b19fc9e234ea96811ffc"
+    },
+    "prefixR": {
+      "bytes": 5673,
+      "sha256": "1b5b038f33f0c0221d7c70215aa5981d6d02d7b5f4ab80315a94c6975a3400f7",
+      "git_blob": "187ee398deddde7422de05ac3a197655e6cb774f"
+    },
+    "leadOne": {
+      "bytes": 7463,
+      "sha256": "b97445e66ecd32ce441cfc65eb07a9c798ee069a3fadd1b64be93dabaee80a58",
+      "git_blob": "a4124680dba7cca16a68fee3c91d84381c9a7237"
+    },
+    "prefixK": {
+      "bytes": 19080,
+      "sha256": "af9f666849f967a71b7f8fe7b7bff6f6bdf16395faeb4c2380270c52dde214f8",
+      "git_blob": "9d68408664dbc5d4f2ef39015b5cb0cbb7a37397"
+    },
+    "shortBoundary": {
+      "bytes": 11729,
+      "sha256": "99a6ef062750ce50ee1ffa11bcf178e5dca628b2a219d944fe6c1995c251132b",
+      "git_blob": "122f92db189b242d8cb2d2ebeff7f0db28f77f34"
+    },
+    "fastRows": {
+      "bytes": 853,
+      "sha256": "d8d6594dc14fbd827e2a8e1937b0729b64e0aa33f54378428b7d527df812446f",
+      "git_blob": "9758211e88204abc6b892f460bf6c0dac386c406"
+    },
+    "palBridge": {
+      "bytes": 7688,
+      "sha256": "67810ebba4444aaa82bfe4824fe761ab39bcbecc2586c7f31cfe045c99810ea8",
+      "git_blob": "0d9ed78cb9e12252b4e6564e61e362d4a36b5f81"
+    },
+    "longRows": {
+      "bytes": 1088,
+      "sha256": "42eaa76087cdb47ffbfaeb49ee13e09120fc1ed0ea16034703cef6e85f9fb59a",
+      "git_blob": "431a6c7377bffbf8e1e0f8fed58c025b791c7f7e"
+    },
+    "prefixCertificate": {
+      "bytes": 7753,
+      "sha256": "2b125b95c61604da41821eee4e58ce9a50f4039a7e43117a42194e6560adfca9",
+      "git_blob": "ad2f0d745b82ac796e7008894254f753ee396817"
+    },
+    "foundation": {
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+    }
+  },
+  "provider_locations": {
+    "long_source": {
+      "path": null,
+      "ref": "cf12cdd8",
+      "whole_readback": true
+    },
+    "forward_source": {
+      "path": null,
+      "ref": "cf12cdd8",
+      "whole_readback": true
+    },
+    "prefixL": {
+      "path": "lean/P196/Agent117P2641/Agent124PrefixL.lean",
+      "ref": "cf12cdd8",
+      "whole_readback": true
+    },
+    "codeCert": {
+      "path": "lean/P196/Agent117P2641/Agent124CodeCert.lean",
+      "ref": "cf12cdd8",
+      "whole_readback": true
+    },
+    "cycleFormats": {
+      "path": "lean/P196/Sprint/Agent19/CycleFormats.lean",
+      "ref": "cf12cdd8",
+      "whole_readback": true
+    },
+    "prefixR": {
+      "path": "lean/P196/Agent117P2641/Agent124PrefixR.lean",
+      "ref": "cf12cdd8",
+      "whole_readback": true
+    },
+    "leadOne": {
+      "path": "lean/P196/Agent117P2641/Agent124LeadOne.lean",
+      "ref": "cf12cdd8",
+      "whole_readback": true
+    },
+    "prefixK": {
+      "path": "lean/P196/Agent104P620Witness/Agent124PrefixK.lean",
+      "ref": "cf12cdd8",
+      "whole_readback": true
+    },
+    "shortBoundary": {
+      "path": null,
+      "ref": "cf12cdd8",
+      "whole_readback": true
+    },
+    "fastRows": {
+      "path": "lean/P196/Agent104P620Witness/FastRowsBase.lean",
+      "ref": "cf12cdd8",
+      "whole_readback": true
+    },
+    "palBridge": {
+      "path": "lean/P196/Agent104P620Witness/PalindromeBridge.lean",
+      "ref": "cf12cdd8",
+      "whole_readback": true
+    },
+    "longRows": {
+      "path": "lean/P196/Agent104P620Witness/LongRowsBase.lean",
+      "ref": "cf12cdd8",
+      "whole_readback": true
+    },
+    "prefixCertificate": {
+      "path": "lean/P196/Agent104P620Witness/PrefixCertificate.lean",
+      "ref": "cf12cdd8",
+      "whole_readback": true
+    },
+    "foundation": {
+      "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+      "ref": "cf12cdd8",
+      "whole_readback": true
+    }
+  },
+  "calls": [
+    {
+      "name": "checkedRows_closed",
+      "body": "prefixCertificate",
+      "token": "@checkedRows_closed ",
+      "args": [
+        "tree",
+        "SevenColumn.prefixPredecessors",
+        "hRows",
+        "w",
+        "q",
+        "r",
+        "hRank",
+        "hPrefix"
+      ],
+      "formal": [
+        "tree",
+        "pred",
+        "checked",
+        "p",
+        "q",
+        "r",
+        "hp",
+        "hq"
+      ]
+    },
+    {
+      "name": "orbit_add",
+      "body": "foundation",
+      "token": "LychrelCertificates.orbit_add ",
+      "args": [
+        "196",
+        "50",
+        "(t - 50)"
+      ],
+      "formal": [
+        "n",
+        "a",
+        "b"
+      ]
+    },
+    {
+      "name": "iterPairs_representation",
+      "body": "foundation",
+      "token": "iterPairs_representation ",
+      "args": [
+        "N50",
+        "d50",
+        "q50",
+        "24",
+        "(t - 50)",
+        "canonical50",
+        "(fun _ _ => rfl)"
+      ],
+      "formal": [
+        "n",
+        "d",
+        "q",
+        "L",
+        "k",
+        "hcan",
+        "hrep"
+      ]
+    },
+    {
+      "name": "canonical_unique",
+      "body": "palBridge",
+      "token": "@SevenColumnKernel.PalindromeBridge.canonical_unique",
+      "args": [
+        "(orbit N50 (t - 50))",
+        "d",
+        "e",
+        "L",
+        "(iterPairs q50 24 (t - 50)).1",
+        "hd'",
+        "he"
+      ],
+      "formal": [
+        "n",
+        "d",
+        "e",
+        "L",
+        "W",
+        "hd",
+        "he"
+      ]
+    },
+    {
+      "name": "iterPairs_width_ge",
+      "body": "forward_source",
+      "token": "iterPairs_width_ge ",
+      "args": [
+        "q50",
+        "24",
+        "(t - 50)"
+      ],
+      "formal": [
+        "q",
+        "L"
+      ],
+      "returned": [
+        "s"
+      ]
+    },
+    {
+      "name": "projectK_congr",
+      "body": "prefixK",
+      "token": "projectK_congr ",
+      "args": [
+        "k",
+        "(columnSum d (iterPairs q50 24 (t - 50)).1)",
+        "(iterPairs q50 24 (t - 50)).2",
+        "(iterPairs q50 24 (t - 50)).1",
+        "hRepD"
+      ],
+      "formal": [
+        "k",
+        "q",
+        "r",
+        "L",
+        "h"
+      ]
+    },
+    {
+      "name": "projectK_long",
+      "body": "prefixK",
+      "token": "projectK_long ",
+      "occurrence": 0,
+      "args": [
+        "k",
+        "(columnSum d (iterPairs q50 24 (t - 50)).1)",
+        "(iterPairs q50 24 (t - 50)).1",
+        "hLong"
+      ],
+      "formal": [
+        "k",
+        "q",
+        "L",
+        "hL"
+      ]
+    },
+    {
+      "name": "projectK_long",
+      "body": "prefixK",
+      "token": "projectK_long ",
+      "occurrence": 1,
+      "args": [
+        "k",
+        "(iterPairs q50 24 (t - 50)).2",
+        "(iterPairs q50 24 (t - 50)).1",
+        "hLong"
+      ],
+      "formal": [
+        "k",
+        "q",
+        "L",
+        "hL"
+      ]
+    },
+    {
+      "name": "canonical_admissible",
+      "body": "foundation",
+      "token": "canonical_admissible ",
+      "args": [
+        "N50",
+        "d50",
+        "24",
+        "canonical50"
+      ],
+      "formal": [
+        "n",
+        "d",
+        "L",
+        "hc"
+      ]
+    },
+    {
+      "name": "rank_long",
+      "body": "long_source",
+      "token": "@Sprint.Agent02.rank_long ",
+      "args": [
+        "k",
+        "(by omega)",
+        "(lookup tree)",
+        "(checked_prefix_rows_closed tree k hRows)",
+        "q50",
+        "24",
+        "hAdmissible",
+        "hk24",
+        "(t - 50)",
+        "r",
+        "hRankIter"
+      ],
+      "formal": [
+        "k",
+        "hk",
+        "R",
+        "rows",
+        "q",
+        "L",
+        "ha",
+        "hkL"
+      ],
+      "returned": [
+        "t",
+        "r",
+        "rank_equality"
+      ]
+    }
+  ],
+  "public_names": [
+    "checked_prefix_rows_closed",
+    "numeric196_time_le_rank"
+  ],
+  "construction": {
+    "builder": {
+      "bytes": 626,
+      "sha256": "7ef2d8ac17c14a11b97429476c70a933be8be12acd5d7cdba502ba2d97721b4b",
+      "git_blob": "5344bb6d9723c369e60fa96c620d2d371184126a"
+    },
+    "input": {
+      "bytes": 11716,
+      "sha256": "05575608994043627886b516a5c6baaf418e04dd0e0b326e19ab10ee7ad0e012",
+      "git_blob": "0cd99d54ac60aaf5b9e8c97406440aab591c30e7"
+    },
+    "builds": 1,
+    "source_edits": 0,
+    "audit_edits": 0
+  },
+  "expected_publics": [
+    {
+      "name": "checked_prefix_rows_closed",
+      "names": [
+        "tree",
+        "k",
+        "hRows"
+      ],
+      "type": "(tree : RankTree) (k : Nat) (hRows : CheckedRows tree SevenColumn.prefixPredecessors) : RowsClosed k (lookup tree)"
+    },
+    {
+      "name": "numeric196_time_le_rank",
+      "names": [
+        "tree",
+        "k",
+        "hk1",
+        "hk24",
+        "hRows",
+        "t",
+        "ht",
+        "d",
+        "L",
+        "hd",
+        "r",
+        "hRank"
+      ],
+      "type": "(tree : RankTree) (k : Nat) (hk1 : 1 ≤ k) (hk24 : k ≤ 24) (hRows : CheckedRows tree SevenColumn.prefixPredecessors) (t : Nat) (ht : 50 ≤ t) (d : Nat → Nat) (L : Nat) (hd : Canonical (orbit 196 t) d L) (r : Nat) (hRank : lookup tree (wordPrefix (columnSum d L) k) = some r) : t - 50 ≤ r"
+    }
+  ],
+  "status": {
+    "source": "SOURCE_ONLY_UNCOMPILED",
+    "independent_review": "PENDING",
+    "native": "NOT_REQUESTED_BY_SUPPORT",
+    "current_Long196_native_compatibility": "UNBOUND",
+    "historical_orbit50_and_rank_proofs": "REUSED_AS_SOURCE_SUPPLIERS_NOT_REPLAYED",
+    "new_inverse_or_orbit_computation": false,
+    "source_author": "Support388",
+    "claim": "p196-root370-actual196-variable-width-rank-bridge/f1"
+  },
+  "notes": [
+    "Existing CycleFormats bridge consumes CheckedRows tree (longPred k), not raw prefixPredecessors. It is not imported because its fourteen concrete cycle imports are unnecessary.",
+    "PalindromeBridge.canonical_unique is already transitive through PrefixK; no PrefixObstruction import is added.",
+    "Equation-style iterPairs_width_ge has two header operands and one returned universal operand. The API reader cuts before the first pattern alternative.",
+    "The operand reader accepts a projection suffix after a balanced parenthesized Lean term; this is a pre-execution parser design decision.",
+    "No count in this check is a Lean kernel or native compilation result."
+  ]
+}

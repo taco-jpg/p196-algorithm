@@ -1,0 +1,324 @@
+low_of_target_leading_gt_one hsource htarget hstep hlead\n    · exact no_overflow_of_digit_gt_two hsource htarget hstep hpal\n        (j := W - 2) (by omega) (by omega)\n    · exact no_overflow_of_digit_gt_two hsource htarget hstep hpal\n        (j := W - 3) (by omega) (by omega)\n  obtain ⟨hwidth, _, hpair, hsmall⟩ :=\n    canonical_last_step_of_no_overflow hsource htarget hstep hpal hc\n  have hp : Palindrome (value e W) := by\n    rw [htarget.2.2.2]\n    exact hpal\n  have hsym := (palindrome_value_iff e W htarget.2.1\n    (Or.inr htarget.2.2.1)).mp hp\n  apply target_project_mem_initialWordsK k a b c hk (columnSum d L) L\n    (canonical_admissible n d L hsource) (by omega) hsmall\n  refine ⟨?_, ?_, ?_⟩\n  · rw [hpair 0 (by omega), hsym 0 (by omega)]\n    simpa using hea\n  · rw [hpair 1 (by omega), hsym 1 (by omega)]\n    simpa only [Nat.sub_sub] using heb\n  · rw [hpair 2 (by omega), hsym 2 (by omega)]\n    simpa only [Nat.sub_sub] using hec\n\ntheorem ancestry_bound_of_R' (k a b c bound : Nat) (hk : 3 ≤ k)\n    (habc : 2 ≤ a ∨ 3 ≤ b ∨ 3 ≤ c)\n    (R : List Nat → Option Nat) (rows : RowsClosed k R) (short : ShortClosed k R)\n    (initial : InitialBounded k a b c bound R) :\n    ∀ A P t, 0 < A → PalStarts3 a b c P → orbit A t = P → t ≤ bound + 1 := by\n  intro A P t hA hP hreach\n  cases t with\n  | zero => omega\n  | succ t =>\n      obtain ⟨d, L, hcan⟩ := canonical_exists A hA\n      let q := columnSum d L\n      have hadm : Admissible L q := canonical_admissible A d L hcan\n      obtain ⟨e, he, hrep⟩ := iterPairs_representation A d q L t hcan (fun _ _ => rfl)\n      have hlast : step (orbit A t) = P := hreach\n      have hm := canonical_last_step_initialK' k a b c hk habc he hlast hP\n      have hproj := projectK_congr k (columnSum e (iterPairs q L t).1)\n        (iterPairs q L t).2 (iterPairs q L t).1 hrep\n      rw [hproj] at hm\n      obtain ⟨r, hr, hb⟩ := initial _ hm\n      have ht := actual_iterPairs_rank_R (by omega) rows short q L hadm t hr\n      omega\n\ntheorem no_196_of_R' (k a b c bound : Nat) (hk : 3 ≤ k)\n    (habc : 2 ≤ a ∨ 3 ≤ b ∨ 3 ≤ c) (hb : bound + 1 ≤ 100)\n    (R : List Nat → Option Nat) (rows : RowsClosed k R) (short : ShortClosed k R)\n    (initial : InitialBounded k a b c bound R) :\n    ∀ t, ¬ PalStarts3 a b c (orbit 196 t) :=\n  no_196_target_of_ancestry_bound (PalStarts3 a b c) (bound + 1) hb\n    (fun _ h => h.1) (ancestry_bound_of_R' k a b c bound hk habc R rows short initial)\n\nend Agent124.LeadOne\n\n#print axioms Agent124.LeadOne.overflow_palindrome_digits_le_two\n#print axioms Agent124.LeadOne.no_overflow_of_digit_gt_two\n#print axioms Agent124.LeadOne.canonical_last_step_of_no_overflow\n#print axioms Agent124.LeadOne.canonical_last_step_initialK'\n#print axioms Agent124.LeadOne.ancestry_bound_of_R'\n#print axioms Agent124.LeadOne.no_196_of_R'\n",
+      "pin": {
+        "git_blob": "a4124680dba7cca16a68fee3c91d84381c9a7237",
+        "bytes": 7463,
+        "sha256": "b97445e66ecd32ce441cfc65eb07a9c798ee069a3fadd1b64be93dabaee80a58",
+        "genuine_read": true,
+        "full_readback": true,
+        "reader": 386,
+        "path": "lean/P196/Agent117P2641/Agent124LeadOne.lean",
+        "ref": "cf12cdd8"
+      }
+    },
+    "prefixInverse": {
+      "raw": "import Std\n\n/-!\nExact executable inverse transducers for a finite low-to-high prefix.\nThe unconstrained innermost carry makes these relations an overapproximation\nof full words. No assertion of full-word realizability is made.\n-/\nnamespace SevenColumn\n\ndef carry (a x : Nat) : Nat := (a + x) / 10\n\ndef lowDigit (a x : Nat) : Nat := (a + x) % 10\n\n/-- Nonoverflow equations, with current low incoming and high outgoing carry. -/\ninductive NoOverflow : List Nat → List Nat → Nat → Nat → Prop\n  | nil (x y : Nat) : NoOverflow [] [] x y\n  | cons {p s : List Nat} {v a x y z : Nat}\n      (ha : a < 19) (hz : z < 2) (hy : carry a z = y)\n      (hv : v = lowDigit a x + lowDigit a z)\n      (tail : NoOverflow p s (carry a x) z) :\n      NoOverflow (v :: p) (a :: s) x y\n\n/-- Overflow equations after the outer column, carrying the previous source sum. -/\ninductive OverflowTail : List Nat → List Nat → Nat → Nat → Nat → Prop\n  | nil {a x y : Nat} (terminal : ∃ z, z < 2 ∧ carry a z = y) :\n      OverflowTail [] [] a x y\n  | cons {p s : List Nat} {v a prev x y z : Nat}\n      (ha : a < 19) (hz : z < 2) (hy : carry prev z = y)\n      (hv : v = lowDigit a x + lowDigit prev z)\n      (tail : OverflowTail p s a (carry a x) z) :\n      OverflowTail (v :: p) (a :: s) prev x y\n\n/-- Either of the complete seven-column local recurrence branches.\nThe definition is width-independent and requires a positive exterior source sum. -/\ninductive LongCompatible : List Nat → List Nat → Prop\n  | noOverflow {p s : List Nat} {a : Nat}\n      (positive : 0 < a) (equations : NoOverflow p (a :: s) 0 0) :\n      LongCompatible p (a :: s)\n  | overflow {p s : List Nat} {v a : Nat}\n      (positive : 0 < a) (ha : a < 19)\n      (outer : v = 1 + lowDigit a 0)\n      (equations : OverflowTail p s a (carry a 0) 1) :\n      LongCompatible (v :: p) (a :: s)\n\n/-- Exhaust the 19 source sums and two high incoming carries at each column. -/\ndef noOverflowPred : List Nat → Nat → Nat → List (List Nat)\n  | [], _, _ => [[]]\n  | v :: p, x, y => (List.range 19).flatMap fun a =>\n      (List.range 2).flatMap fun z =>\n        if carry a z = y ∧ v = lowDigit a x + lowDigit a z then\n          (noOverflowPred p (carry a x) z).map (a :: ·)\n        else []\n\n/-- Exhaust the shifted overflow equations; the final high column is checked. -/\ndef overflowTailPred : List Nat → Nat → Nat → Nat → List (List Nat)\n  | [], a, _, y => if (List.range 2).any (fun z => carry a z == y) then [[]] else []\n  | v :: p, prev, x, y => (List.range 19).flatMap fun a =>\n      (List.range 2).flatMap fun z =>\n        if carry prev z = y ∧ v = lowDigit a x + lowDigit prev z then\n          (overflowTailPred p a (carry a x) z).map (a :: ·)\n        else []\n\ndef overflowFirst (v : Nat) : Nat := if v ≤ 9 then v + 9 else 9\n\ndef overflowPred : List Nat → List (List Nat)\n  | [] => []\n  | v :: p => if 0 < v ∧ v ≤ 10 then\n      let a := overflowFirst v\n      (overflowTailPred p a (carry a 0) 1).map (a :: ·)\n    else []\n\ndef prefixPredecessors (p : List Nat) : List (List Nat) :=\n  (noOverflowPred p 0 0).filter (fun s => 0 < s.headD 0) ++ overflowPred p\n\ntheorem NoOverflow.mem_noOverflowPred {p s : List Nat} {x y : Nat}\n    (h : NoOverflow p s x y) : s ∈ noOverflowPred p x y := by\n  induction h with\n  | nil => simp [noOverflowPred]\n  | @cons p s v a x y z ha hz hy hv tail ih =>\n      simp only [noOverflowPred, List.mem_flatMap, List.mem_range]\n      exact ⟨a, ha, z, hz, by simp [hy, hv, ih]⟩\n\ntheorem OverflowTail.mem_overflowTailPred {p s : List Nat} {a x y : Nat}\n    (h : OverflowTail p s a x y) : s ∈ overflowTailPred p a x y := by\n  induction h with\n  | @nil a x y terminal =>\n      rcases terminal with ⟨z, hz, hy⟩\n      simp only [overflowTailPred]\n      have hh : (List.range 2).any (fun z => carry a z == y) = true := by\n        simp only [List.any_eq_true, List.mem_range, beq_iff_eq]\n        exact ⟨z, hz, hy⟩\n      simp [hh]\n  | @cons p s v a prev x y z ha hz hy hv tail ih =>\n      simp only [overflowTailPred, List.mem_flatMap, List.mem_range]\n      exact ⟨a, ha, z, hz, by simp [hy, hv, ih]⟩\n\ntheorem OverflowTail.outer_carry {p s : List Nat} {a x y : Nat}\n    (h : OverflowTail p s a x y) : ∃ z, z < 2 ∧ carry a z = y := by\n  cases h with\n  | nil terminal => exact terminal\n  | cons ha hz hy hv tail => exact ⟨_, hz, hy⟩\n\ntheorem overflowFirst_eq {v a z : Nat} (ha : a < 19) (hz : z < 2)\n    (hy : carry a z = 1) (hv : v = 1 + lowDigit a 0) :\n    v ≤ 10 ∧ overflowFirst v = a := by\n  simp only [carry, lowDigit, Nat.add_zero] at *\n  unfold overflowFirst\n  split <;> omega\n\ntheorem longCompatible_mem_prefixPredecessors {p s : List Nat}\n    (h : LongCompatible p s) : s ∈ prefixPredecessors p := by\n  cases h with\n  | @noOverflow p s a positive equations =>\n      apply List.mem_append_left\n      simp only [List.mem_filter, List.headD_cons, decide_eq_true_eq]\n      exact ⟨equations.mem_noOverflowPred, positive⟩\n  | @overflow p s v a positive ha outer equations =>\n      rcases equations.outer_carry with ⟨z, hz, hy⟩\n      rcases overflowFirst_eq ha hz hy outer with ⟨hv, heq⟩\n      apply List.mem_append_right\n      have hvpos : 0 < v := by omega\n      simp [overflowPred, hvpos, hv, heq, equations.mem_overflowTailPred]\n\ntheorem noOverflowPred_mem_iff {p s : List Nat} {x y : Nat} :\n    s ∈ noOverflowPred p x y ↔ NoOverflow p s x y := by\n  constructor\n  · intro h\n    induction p generalizing s x y with\n    | nil =>\n        simp only [noOverflowPred, List.mem_singleton] at h\n        subst s\n        exact .nil x y\n    | cons v p ih =>\n        simp only [noOverflowPred, List.mem_flatMap, List.mem_range] at h\n        obtain ⟨a, ha, z, hz, h⟩ := h\n        split at h\n        next hc =>\n          obtain ⟨ss, hss, hs⟩ := List.mem_map.mp h\n          subst s\n          exact .cons ha hz hc.1 hc.2 (ih hss)\n        next => simp at h\n  · exact NoOverflow.mem_noOverflowPred\n\ntheorem overflowTailPred_mem_iff {p s : List Nat} {a x y : Nat} :\n    s ∈ overflowTailPred p a x y ↔ OverflowTail p s a x y := by\n  constructor\n  · intro h\n    induction p generalizing s a x y with\n    | nil =>\n        simp only [overflowTailPred] at h\n        split at h\n        next hc =>\n          simp only [List.mem_singleton] at h\n          subst s\n          apply OverflowTail.nil\n          simpa only [List.any_eq_true, List.mem_range, beq_iff_eq] using hc\n        next => simp at h\n    | cons v p ih =>\n        simp only [overflowTailPred, List.mem_flatMap, List.mem_range] at h\n        obtain ⟨b, hb, z, hz, h⟩ := h\n        split at h\n        next hc =>\n          obtain ⟨ss, hss, hs⟩ := List.mem_map.mp h\n          subst s\n          exact .cons hb hz hc.1 hc.2 (ih hss)\n        next => simp at h\n  · exact OverflowTail.mem_overflowTailPred\n\ntheorem overflowFirst_properties {v : Nat} (hvpos : 0 < v) (hv : v ≤ 10) :\n    0 < overflowFirst v ∧ overflowFirst v < 19 ∧\n      v = 1 + lowDigit (overflowFirst v) 0 := by\n  unfold overflowFirst lowDigit\n  split <;> omega\n\ntheorem mem_prefixPredecessors_iff {p s : List Nat} :\n    s ∈ prefixPredecessors p ↔ LongCompatible p s := by\n  constructor\n  · intro h\n    rcases List.mem_append.mp h with h | h\n    · obtain ⟨heq, hpos⟩ := List.mem_filter.mp h\n      cases s with\n      | nil => simp at hpos\n      | cons a ss =>\n          have hapos : 0 < a := by simpa using hpos\n          exact .noOverflow hapos (noOverflowPred_mem_iff.mp heq)\n    · cases p with\n      | nil => simp [overflowPred] at h\n      | cons v p =>\n          simp only [overflowPred] at h\n          split at h\n          next hc =>\n            obtain ⟨ss, hss, hs⟩ := List.mem_map.mp h\n            subst s\n            obtain ⟨ha, halt, hv⟩ := overflowFirst_properties hc.1 hc.2\n            exact .overflow ha halt hv (overflowTailPred_mem_iff.mp hss)\n          next => simp at h\n  · exact longCompatible_mem_prefixPredecessors\n\ntheorem NoOverflow.length_eq {p s : List Nat} {x y : Nat}\n    (h : NoOverflow p s x y) : s.length = p.length := by\n  induction h with\n  | nil => rfl\n  | cons _ _ _ _ _ ih => simpa using ih\n\ntheorem OverflowTail.length_eq {p s : List Nat} {a x y : Nat}\n    (h : OverflowTail p s a x y) : s.length = p.length := by\n  induction h with\n  | nil => rfl\n  | cons _ _ _ _ _ ih => simpa using ih\n\ntheorem LongCompatible.length_eq {p s : List Nat}\n    (h : LongCompatible p s) : s.length = p.length := by\n  cases h with\n  | noOverflow _ eqs => exact eqs.length_eq\n  | overflow _ _ _ eqs => simpa using eqs.length_eq\n\ntheorem NoOverflow.source_lt19 {p s : List Nat} {x y : Nat}\n    (h : NoOverflow p s x y) : ∀ a ∈ s, a < 19 := by\n  induction h with\n  | nil => simp\n  | cons ha _ _ _ _ ih =>\n      intro b hb\n      simp only [List.mem_cons] at hb\n      rcases hb with rfl | hb\n      · exact ha\n      · exact ih b hb\n\ntheorem OverflowTail.source_lt19 {p s : List Nat} {a x y : Nat}\n    (h : OverflowTail p s a x y) : ∀ b ∈ s, b < 19 := by\n  induction h with\n  | nil => simp\n  | cons ha _ _ _ _ ih =>\n      intro b hb\n      simp only [List.mem_cons] at hb\n      rcases hb with rfl | hb\n      · exact ha\n      · exact ih b hb\n\ntheorem LongCompatible.source_lt19 {p s : List Nat}\n    (h : LongCompatible p s) : ∀ a ∈ s, a < 19 := by\n  cases h with\n  | noOverflow _ eqs => exact eqs.source_lt19\n  | overflow _ ha _ eqs =>\n      intro b hb\n      simp only [List.mem_cons] at hb\n      rcases hb with rfl | hb\n      · exact ha\n      · exact eqs.source_lt19 b hb\n\ntheorem LongCompatible.positive_exterior {p s : List Nat}\n    (h : LongCompatible p s) : 0 < s.headD 0 := by\n  cases h <;> assumption\n\n/-- The zero exterior diagnostic is excluded on the complete list domain. -/\ntheorem zero_exterior_has_no_predecessors : prefixPredecessors [0] = [] := by\n  decide\n\n/-- The exceptional source sum 9 is admitted in the correct overflow case. -/\ntheorem nine_overflow_boundary : [9] ∈ prefixPredecessors [10] := by\n  decide\n\n/-- The terminal obstruction used in the seven-column closure. -/\ntheorem prefix_196_has_no_predecessors : prefixPredecessors [1, 9, 6] = [] := by\n  decide\n\n#print axioms prefix_196_has_no_predecessors\n#print axioms mem_prefixPredecessors_iff\n#print axioms LongCompatible.source_lt19\n#print axioms longCompatible_mem_prefixPredecessors\n#print axioms overflowFirst_eq\n\nend SevenColumn\n",
+      "pin": {
+        "git_blob": "c9ba79545ec486297946c418014190f1e6f3a1f0",
+        "bytes": 10333,
+        "sha256": "0a93622752fa22cf6c8de2efc8500dc313498d59831bb0e5381b3b351e0ab03e",
+        "genuine_read": true,
+        "full_readback": true,
+        "reader": 386
+      }
+    }
+  },
+  "contracts": [
+    {
+      "file": "longRows",
+      "marker": "def longPred ",
+      "domain": "(width : Nat) (p : Word)",
+      "result": "List Word",
+      "style": "assignment"
+    },
+    {
+      "file": "prefixR",
+      "marker": "def RowsClosed ",
+      "domain": "(k : Nat) (R : List Nat → Option Nat)",
+      "result": "Prop",
+      "style": "assignment"
+    },
+    {
+      "file": "prefixCertificate",
+      "marker": "def CheckedRows ",
+      "domain": "(tree : RankTree) (pred : Word → List Word)",
+      "result": "Prop",
+      "style": "assignment"
+    },
+    {
+      "file": "prefixCertificate",
+      "marker": "theorem checkedRows_closed",
+      "domain": "{tree : RankTree} {pred : Word → List Word} (checked : CheckedRows tree pred) {p q : Word} {r : Nat} (hp : lookup tree p = some r) (hq : q ∈ pred p)",
+      "result": "∃ s, lookup tree q = some s ∧ s < r",
+      "style": "assignment"
+    },
+    {
+      "file": "prefixK",
+      "marker": "def projectK ",
+      "domain": "(k : Nat) (q : Nat → Nat) (L : Nat)",
+      "result": "List Nat",
+      "style": "assignment"
+    },
+    {
+      "file": "prefixK",
+      "marker": "theorem projectK_long",
+      "domain": "(k : Nat) (q : Nat → Nat) (L : Nat) (hL : k ≤ L)",
+      "result": "projectK k q L = wordPrefix q k",
+      "style": "assignment"
+    },
+    {
+      "file": "prefixK",
+      "marker": "theorem projectK_congr",
+      "domain": "(k : Nat) (q r : Nat → Nat) (L : Nat) (h : ∀ i, i < L → q i = r i)",
+      "result": "projectK k q L = projectK k r L",
+      "style": "assignment"
+    },
+    {
+      "file": "palindromeBridge",
+      "marker": "theorem canonical_unique",
+      "domain": "{n : Nat} {d e : Nat → Nat} {L W : Nat} (hd : Canonical n d L) (he : Canonical n e W)",
+      "result": "L = W ∧ ∀ i, i < L → d i = e i",
+      "style": "assignment"
+    },
+    {
+      "file": "forward",
+      "marker": "theorem iterPairs_width_ge",
+      "domain": "(q : Nat → Nat) (L : Nat)",
+      "result": "∀ s, L ≤ (iterPairs q L s).1",
+      "style": "equations"
+    },
+    {
+      "file": "foundation",
+      "marker": "theorem orbit_add",
+      "domain": "(n a b : Nat)",
+      "result": "orbit n (a + b) = orbit (orbit n a) b",
+      "style": "assignment"
+    },
+    {
+      "file": "foundation",
+      "marker": "theorem iterPairs_representation",
+      "domain": "(n : Nat) (d q : Nat → Nat) (L k : Nat) (hcan : Canonical n d L) (hrep : ∀ i, i < L → columnSum d L i = q i)",
+      "result": "∃ e, Canonical (orbit n k) e (iterPairs q L k).1 ∧ (∀ i, i < (iterPairs q L k).1 → columnSum e (iterPairs q L k).1 i = (iterPairs q L k).2 i)",
+      "style": "assignment"
+    },
+    {
+      "file": "foundation",
+      "marker": "theorem canonical_admissible",
+      "domain": "(n : Nat) (d : Nat → Nat) (L : Nat) (hc : Canonical n d L)",
+      "result": "Admissible L (columnSum d L)",
+      "style": "assignment"
+    },
+    {
+      "file": "foundation",
+      "marker": "def Canonical ",
+      "domain": "(n : Nat) (d : Nat → Nat) (L : Nat)",
+      "result": "Prop",
+      "style": "assignment"
+    },
+    {
+      "file": "foundation",
+      "marker": "def reflected ",
+      "domain": "(d : Nat → Nat) (L : Nat) (i : Nat)",
+      "result": "Nat",
+      "style": "assignment"
+    },
+    {
+      "file": "foundation",
+      "marker": "def columnSum ",
+      "domain": "(d : Nat → Nat) (L : Nat) (i : Nat)",
+      "result": "Nat",
+      "style": "assignment"
+    },
+    {
+      "file": "actualPrefix",
+      "marker": "def wordPrefix ",
+      "domain": "(q : Nat → Nat) (k : Nat)",
+      "result": "List Nat",
+      "style": "assignment"
+    },
+    {
+      "file": "long196",
+      "marker": "theorem rank_long",
+      "domain": "{k : Nat} (hk : 0 < k) {R : List Nat → Option Nat} (rows : RowsClosed k R) (q : Nat → Nat) (L : Nat) (ha : Admissible L q) (hkL : k ≤ L)",
+      "result": "∀ t r, R (wordPrefix (iterPairs q L t).2 k) = some r → t ≤ r",
+      "style": "assignment"
+    },
+    {
+      "file": "long196",
+      "marker": "def N50 ",
+      "domain": "",
+      "result": "Nat",
+      "style": "assignment"
+    },
+    {
+      "file": "long196",
+      "marker": "theorem orbit196_50",
+      "domain": "",
+      "result": "orbit 196 50 = N50",
+      "style": "assignment"
+    },
+    {
+      "file": "long196",
+      "marker": "theorem canonical50",
+      "domain": "",
+      "result": "Canonical N50 d50 24",
+      "style": "assignment"
+    },
+    {
+      "file": "long196",
+      "marker": "def q50 ",
+      "domain": "",
+      "result": "Nat → Nat",
+      "style": "assignment"
+    },
+    {
+      "file": "prefixInverse",
+      "marker": "def prefixPredecessors ",
+      "domain": "(p : List Nat)",
+      "result": "List (List Nat)",
+      "style": "assignment"
+    }
+  ],
+  "import_paths": [
+    [
+      "source",
+      "P196.Sprint.Agent02.Long196",
+      "long196"
+    ],
+    [
+      "long196",
+      "P196.Agent124ForwardInvariant.Agent124Forward",
+      "forward"
+    ],
+    [
+      "forward",
+      "P196.Agent117P2641.Agent124PrefixL",
+      "prefixL"
+    ],
+    [
+      "prefixL",
+      "P196.Agent117P2641.Agent124LeadOne",
+      "leadOne"
+    ],
+    [
+      "leadOne",
+      "P196.Agent117P2641.Agent124PrefixR",
+      "prefixR"
+    ],
+    [
+      "prefixR",
+      "P196.Agent104P620Witness.Agent124PrefixK",
+      "prefixK"
+    ],
+    [
+      "prefixK",
+      "P196.Agent104P620Witness.ActualPrefix",
+      "actualPrefix"
+    ],
+    [
+      "actualPrefix",
+      "P196.Foundations.LychrelDigitSums",
+      "foundation"
+    ],
+    [
+      "actualPrefix",
+      "P196.Agent104P620Witness.PrefixInverse",
+      "prefixInverse"
+    ],
+    [
+      "prefixK",
+      "P196.Agent104P620Witness.FastRowsBase",
+      "fastRows"
+    ],
+    [
+      "fastRows",
+      "P196.Agent104P620Witness.LongRowsBase",
+      "longRows"
+    ],
+    [
+      "longRows",
+      "P196.Agent104P620Witness.PrefixCertificate",
+      "prefixCertificate"
+    ],
+    [
+      "longRows",
+      "P196.Agent104P620Witness.PrefixInverse",
+      "prefixInverse"
+    ],
+    [
+      "prefixK",
+      "P196.Agent104P620Witness.PalindromeBridge",
+      "palindromeBridge"
+    ],
+    [
+      "palindromeBridge",
+      "P196.Foundations.LychrelDigitSums",
+      "foundation"
+    ]
+  ],
+  "manual": [
+    {
+      "id": "scope",
+      "finding": "Two new composition endpoints only: full3 long-row closure and full12 actual-196 rank bound. Old rank induction and time-50 computation are reused as exact APIs, not executed."
+    },
+    {
+      "id": "long-guard",
+      "finding": "RowsClosed requests only predecessors in longPred k w. Unfolding its if excludes the false branch via membership in [] and exposes the original complete prefixPredecessors membership in the true branch. No fixed row length or new closure premise is added."
+    },
+    {
+      "id": "closure-typing",
+      "finding": "The @checkedRows_closed application supplies tree,pred,checked,w,q,r,current lookup,complete predecessor membership in the imported eight-argument order; the returned smaller rank is exactly RowsClosed's result."
+    },
+    {
+      "id": "time",
+      "finding": "The explicit ht:50≤t permits 50+(t−50)=t. orbit_add and orbit196_50 then give the SAME actual orbit as the N50 trajectory at elapsed time t−50."
+    },
+    {
+      "id": "canonical-start",
+      "finding": "canonical50 is used at width24 and q50 is definitionally columnSum d50 24, so iterPairs_representation is instantiated with an exact reflexive initial representation."
+    },
+    {
+      "id": "same-current",
+      "finding": "canonical_unique compares the user's d,L with the representation e at the SAME orbit value. It yields current width equality and only in-range digit equality; no total-function equality is assumed."
+    },
+    {
+      "id": "reflection",
+      "finding": "For any i below current width, both i and currentWidth−1−i are in range. Unfolding columnSum/reflected and applying the two bounded equalities transfers the exact column representation."
+    },
+    {
+      "id": "width",
+      "finding": "k≤24 plus iterPairs_width_ge derives k≤currentWidth internally. No separate lower bound on the user's current L is required."
+    },
+    {
+      "id": "projection",
+      "finding": "projectK_congr first uses bounded column agreement; two projectK_long rewrites then turn both sides into full k-prefixes. The rank lookup is rewritten in the correct reverse direction."
+    },
+    {
+      "id": "rank-call",
+      "finding": "The final explicit rank_long application has k>0 derived from hk1, closure from the new full3 theorem, canonical admissibility at24, hk24 initial room, elapsed t−50, and the transported SAME prefix rank."
+    },
+    {
+      "id": "audit",
+      "finding": "The audit fully applies both endpoints with3 and12 operands and prints their exact axioms; no proof holes or native evaluator is introduced."
+    },
+    {
+      "id": "qualification",
+      "finding": "The exact current Long196 source/import cone was read. Runtime/olean compatibility remains pending; source/API review does not assert native admission or recalculate orbit50."
+    }
+  ],
+  "precomparison_history": {
+    "stage": "pre-comparison read verification",
+    "issue": "Reader passed raw string to byte-oriented gitBlob helper; all seven preliminary digest checks rejected before provider storage. Corrected to gitBlob(utf8(raw)); no candidate or review comparison ran.",
+    "candidateChanges": 0,
+    "native": 0
+  },
+  "predispatch_history": [
+    {
+      "operation": "assemble independent input object",
+      "status": "aborted before dispatch",
+      "comparisonInvocations": 0,
+      "candidateChanges": 0
+    }
+  ],
+  "evidence": {
+    "authorComplete": {
+      "raw": "{\n  \"schema\": \"support388-variable-width-rank-complete-reproduction-v1\",\n  \"status\": \"SOURCE_ONLY_UNCOMPILED_AUTHOR_CHECKED\",\n  \"file_count\": 36,\n  \"files\": [\n    {\n      \"path\": \"sources/P196/Direct196Nongrowth/Actual196VariableWidthRank.lean\",\n      \"bytes\": 3793,\n      \"sha256\": \"
