@@ -1,0 +1,34 @@
+function checkTenThirteenEightReport(I,B,R,C,H,Q) {
+ const rows=[],ok=(id,v)=>rows.push({id,pass:!!v}),canon=x=>x&&typeof x==="object"?(Array.isArray(x)?x.map(canon):Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])]))):x,eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b)),A=JSON.parse(B.api);
+ ok("standard-genuine",R.schema==="p196-independent-source-api-review-v1"&&R.status==="SOURCE_API_PASS_NATIVE_PENDING");
+ ok("distinct-reviewer",R.reviewer==="R134 /root/verification_access"&&R.source_author==="Serotine425 /root/v1_minimal_review");
+ ok("reviewed-source-core",R.reviewed_commit===I.reviewed_commit&&R.source_origin_commit===I.source_origin.commit&&R.source_origin_path===I.source_origin.path);
+ ok("original-audit-core",R.audit_origin_commit===I.audit_origin.commit&&R.audit_origin_path===I.audit_origin.path);
+ ok("complete-source-origin",eq(R.source,I.source_origin));ok("complete-audit-origin",eq(R.audit,I.audit_origin));
+ ok("author-final",R.author_packet_final===I.author_final);
+ for(const k of ["full_public_types","full_expanded_types","raw_public_types","raw_expanded_types","argument_order","explicit_argument_counts"])ok("complete-map:"+k,eq(R[k],A[k]));
+ ok("four-numeric-endpoints",R.full_type_count===4&&R.full_endpoint_count===4&&R.explicit_imported_types===4&&eq(R.endpoints,Object.keys(A.raw_public_types)));
+ ok("standard-expanded-representation",R.source_review_representation==="standard-endpoint-maps-trimmed"&&R.full_expanded_audit_matches_public_type_byte_for_byte===true);
+ ok("all-raw-pins",eq(R.raw_public_type_pins,Object.fromEntries(Object.entries(A.raw_public_types).map(([k,v])=>[k,H(v)])))&&eq(R.raw_expanded_type_pins,Object.fromEntries(Object.entries(A.raw_expanded_types).map(([k,v])=>[k,H(v)]))));
+ ok("raw-and-trimmed-lengths",eq(R.complete_raw_type_bytes,[197,211,244,1225])&&eq(R.complete_trimmed_type_bytes,[191,205,238,1219]));
+ ok("complete-diagnostics",eq(R.source_axiom_commands,R.endpoints)&&eq(R.audit_axiom_commands,R.endpoints)&&eq(R.source_axiom_resolved_endpoints,R.endpoints)&&R.source_axiom_namespace===I.module);
+ ok("current220-checks",R.checks_passed===C.checks_passed&&R.checks_failed===0&&C.checks_passed===220&&C.checks_failed===0);
+ ok("whole31-declarations",R.declaration_count===31&&R.private_declaration_count===27&&R.public_declaration_count===4&&R.whole_source_and_audit_read&&R.private_theorem_bodies_read&&R.complete_public_proof_read);
+ ok("18-findings",R.findings.length===18&&R.findings_count===18&&R.blockers.length===0);
+ ok("18-literal-helper-bindings",eq(R.literal_helper_bindings,I.helper_bindings)&&I.helper_bindings.length===18);
+ ok("three-direct-imports",eq(R.dependencies.direct_imports,I.direct_imports)&&I.direct_imports.length===3);
+ ok("current-parent-override",eq(R.dependencies.current_direct_supplier_review,I.source_review_overrides.parent)&&R.dependencies.historical_pending_metadata_retained&&R.dependencies.pending_direct_imports.length===0&&R.immediate_dependency_genuine_scopes_complete);
+ ok("native-pending-parent-explicit",eq(R.dependencies.native_pending_direct_imports,[I.direct_imports[2].module])&&R.dependencies.donor_native_acceptance===false);
+ for(const k of ["utility_review","obstruction_review","parent_review"])ok("exact-reused-review:"+k,R.reused_genuine_reviews[k].commit===I.references[k].commit&&R.reused_genuine_reviews[k].path===I.references[k].path&&R.reused_genuine_reviews[k].git_blob===I.references[k].git_blob&&R.reused_genuine_reviews[k].checks_passed===JSON.parse(B[k]).checks_passed&&R.reused_genuine_reviews[k].executed_by_reviewer===false);
+ ok("complete-parent-inverse",R.consumed_supplier_interfaces.parent_raw_type_bytes===1203&&R.consumed_supplier_interfaces.extension_bytes===22&&R.consumed_supplier_interfaces.full_parent_inverse&&R.consumed_supplier_interfaces.same_actual_witness);
+ ok("exact-carry-namespace",R.consumed_supplier_interfaces.retained_interfaces.includes("DecimalDigits.carry_bounded")&&!R.consumed_supplier_interfaces.retained_interfaces.includes("FoldedDecimal.carry_bounded"));
+ ok("no-native-promotion",R.native_acceptance===false&&R.lean_parse_verified===false&&R.observed_axioms===null&&R.original196_status==="UNDECIDED");
+ ok("no-prohibited-operations",Object.entries(I.operations).every(([k,v])=>v===0&&R[k]===0));
+ ok("source-unchanged",R.source_changed===false&&R.reviewer_source_correction_requested===false&&Q.source_changed===false);
+ ok("author98-separated",R.author_checks_attributed.checks_passed===98&&R.author_checks_attributed.checks_failed===0&&R.author_checks_attributed.executed_by_reviewer===false&&R.author_checks_attributed.scalar_groups===6);
+ ok("prior-consultation-distinct",eq(R.limited_prior_root_scalar_consultation,I.qualification.root_scalar_consultation)&&Q.limited_prior_scalar_consultation.from==="/root"&&R.task31_whole_review_credit===false);
+ ok("qualification-current",Q.current_checker.checks_passed===220&&Q.current_checker.checks_failed===0&&Q.reviewer_checker_corrections.length===0&&R.reviewer_qualification_pin.sha256===H(JSON.stringify(Q,null,2)+"\n").sha256);
+ ok("29-whole-reference-coverage",R.whole_ordinary_reference_count===29&&R.whole_ordinary_reference_count===Object.keys(I.references).length&&R.whole_ordinary_reference_bytes===Object.values(I.references).reduce((n,r)=>n+r.bytes,0));
+ ok("10-actual-metadata-records",R.complete_git_metadata_records===10&&R.complete_git_metadata_records===Object.keys(I.custody).length&&R.actual_source_and_audit_leaves_verified);
+ return{schema:"p196-independent-source-api-report-contract-checks-v1",checks_passed:rows.filter(x=>x.pass).length,checks_failed:rows.filter(x=>!x.pass).length,checks:rows};
+}
