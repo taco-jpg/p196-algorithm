@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22C0FourteenFirstBitZero
+#print axioms UniformSixRelaxationProbe.Query22C0FourteenFirstBitZero.fourteen_first_bit_zero_core
+#print axioms UniformSixRelaxationProbe.Query22C0FourteenFirstBitZero.first228_m14_first_bit_zero

@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22C0FourteenTemporalSelection
+#print axioms UniformSixRelaxationProbe.Query22C0FourteenTemporalSelection.fourteen_temporal_selection_core
+#print axioms UniformSixRelaxationProbe.Query22C0FourteenTemporalSelection.first228_m14_temporal_selection

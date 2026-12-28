@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22C0FourteenBackwardPorts
+#print axioms UniformSixRelaxationProbe.Query22C0FourteenBackwardPorts.fourteen_backward_ports_core
+#print axioms UniformSixRelaxationProbe.Query22C0FourteenBackwardPorts.first228_m14_backward_ports
