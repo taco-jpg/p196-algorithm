@@ -1,0 +1,116 @@
+{
+  "schema": "p196-literal-source-build-output-v1",
+  "source": "import P196.Foundations.LychrelDigitSums\nimport P196.Direct196Nongrowth.Double\n\n/-! SOURCE_ONLY_UNCOMPILED. A whole-word consequence of the exact universal\ntwo-layer guard on the SAME two nongrowing transitions. Values outside the\nfinite width are unrestricted. No actual196 or first-hit premise is added. -/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen DecimalDigits FoldedDecimal DecimalZeroGap\nnamespace P196.Direct196Nongrowth.DoubleGuardWholeFuture\n\nprivate theorem nongrowing_image\n    (q r : Nat → Nat) (L i : Nat)\n    (hq : Admissible L q) (hi : i < L)\n    (hNG : carry q L = 0)\n    (hMap : nextColumns q L i = r i) :\n    r i = _root_.Direct196Nongrowth.image (q i) (carry q i)\n      (backCarry q L (i + 1)) := by\n  have hSym : q i = q (L - 1 - i) := hq.2.2.2.1 i hi\n  have hIndex : L - 1 - i = L - (i + 1) := by omega\n  calc\n    r i = nextColumns q L i := hMap.symm\n    _ = (q i + carry q i) % 10 +\n        (q (L - 1 - i) + carry q (L - 1 - i)) % 10 := by\n      simp only [nextColumns, hNG, ite_true, columnSum, reflected, output]\n    _ = (q i + carry q i) % 10 +\n        (q i + carry q (L - 1 - i)) % 10 := by\n      rw [← hSym]\n    _ = _root_.Direct196Nongrowth.image (q i) (carry q i)\n        (backCarry q L (i + 1)) := by\n      simp only [_root_.Direct196Nongrowth.image, backCarry, hIndex]\n\ntheorem double_guard_whole_future_small\n    (s v w : Nat → Nat) (L : Nat)\n    (hs : Admissible L s) (hv : Admissible L v)\n    (hSNG : carry s L = 0) (hVNG : carry v L = 0)\n    (hSV : ∀ i, i < L → nextColumns s L i = v i)\n    (hVW : ∀ i, i < L → nextColumns v L i = w i)\n    (hGuard : ∀ i, i < L →\n      _root_.Direct196Nongrowth.DoubleLowGuard (s i)\n        (carry s i + backCarry s L (i + 1))\n        (carry v i + backCarry v L (i + 1))) :\n    Admissible L w ∧\n    (∀ i, i < L → w i ≤ 9) ∧\n    (∀ i, i ≤ L → carry w i = 0) ∧\n    (∀ i, i ≤ L → backCarry w L i = 0) ∧\n    carry w L = 0 ∧\n    (∀ i, i < L → output w i = output w (L - 1 - i)) := by\n  have hNextV : Admissible L (nextColumns v L) := by\n    simpa only [nextWidth, hVNG, ite_true] using\n      NormalizationBridge.admissible_next v L hv\n  have hw : Admissible L w :=\n    NormalizationBridge.admissible_congr L (nextColumns v L) w hNextV hVW\n  have hSmall : ∀ i, i < L → w i ≤ 9 := by\n    intro i hi\n    have hSVImage := nongrowing_image s v L i hs hi hSNG (hSV i hi)\n    have hVWImage := nongrowing_image v w L i hv hi hVNG (hVW i hi)\n    have hsLow : carry s i ≤ 1 :=\n      carry_bounded s L hs.2.2.1 i (Nat.le_of_lt hi)\n    have hsBack : backCarry s L (i + 1) ≤ 1 :=\n      backCarry_bounded s L (i + 1) hs.2.2.1\n    have hvLow : carry v i ≤ 1 :=\n      carry_bounded v L hv.2.2.1 i (Nat.le_of_lt hi)\n    have hvBack : backCarry v L (i + 1) ≤ 1 :=\n      backCarry_bounded v L (i + 1) hv.2.2.1\n    have hImage :=\n      (_root_.Direct196Nongrowth.double_image_small_iff\n        (s i) (carry s i) (backCarry s L (i + 1))\n        (carry v i) (backCarry v L (i + 1))\n        (hs.2.2.1 i hi) hsLow hsBack hvLow hvBack).2 (hGuard i hi)\n    rw [hVWImage, hSVImage]\n    exact hImage\n  have hCarryAndOutput :=\n    DecimalCarry.small_digit_sums_give_palindrome\n      L w (carry w) (output w) hw.2.2.2.1 hSmall\n      (fun i _ => column_equation w i) rfl\n  have hZero : ∀ i, i ≤ L → carry w i = 0 := hCarryAndOutput.1\n  have hBack : ∀ i, i ≤ L → backCarry w L i = 0 := by\n    intro i _hi\n    exact hZero (L - i) (Nat.sub_le L i)\n  exact ⟨hw, hSmall, hZero, hBack, hZero L (Nat.le_refl L), hCarryAndOutput.2⟩\n\n#print axioms double_guard_whole_future_small\n\nend P196.Direct196Nongrowth.DoubleGuardWholeFuture\n",
+  "audit": "import P196.Direct196Nongrowth.DoubleGuardWholeFuture\n\nset_option autoImplicit false\nopen DecimalDigits FoldedDecimal DecimalZeroGap\n\nexample\n    (s v w : Nat → Nat) (L : Nat)\n    (hs : Admissible L s) (hv : Admissible L v)\n    (hSNG : carry s L = 0) (hVNG : carry v L = 0)\n    (hSV : ∀ i, i < L → nextColumns s L i = v i)\n    (hVW : ∀ i, i < L → nextColumns v L i = w i)\n    (hGuard : ∀ i, i < L →\n      _root_.Direct196Nongrowth.DoubleLowGuard (s i)\n        (carry s i + backCarry s L (i + 1))\n        (carry v i + backCarry v L (i + 1))) :\n    Admissible L w ∧\n    (∀ i, i < L → w i ≤ 9) ∧\n    (∀ i, i ≤ L → carry w i = 0) ∧\n    (∀ i, i ≤ L → backCarry w L i = 0) ∧\n    carry w L = 0 ∧\n    (∀ i, i < L → output w i = output w (L - 1 - i)) := by\n  exact P196.Direct196Nongrowth.DoubleGuardWholeFuture.double_guard_whole_future_small s v w L hs hv hSNG hVNG hSV hVW hGuard\n\n#print axioms P196.Direct196Nongrowth.DoubleGuardWholeFuture.double_guard_whole_future_small\n",
+  "module": "P196.Direct196Nongrowth.DoubleGuardWholeFuture",
+  "endpoint": "double_guard_whole_future_small",
+  "public_arity": 11,
+  "conclusion_fields": 6,
+  "dependencies": {
+    "foundation": {
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+    },
+    "scalar": {
+      "bytes": 2893,
+      "sha256": "b7d1b6d4c2ecd7e5d6b9d4ac57d1843a04691fc4f50fd58e34a63bad3d3f2d0f",
+      "git_blob": "2856b2d6dc9c821ed726cc68d2a9e5d8eb8bcf1c"
+    },
+    "double": {
+      "bytes": 1556,
+      "sha256": "6b35e076d4b86aba92f48d6e406b5adb70a2c6f8021d1950a679b5cd182477fd",
+      "git_blob": "a10df83304707039c299ff7737d31a057e5f1749"
+    }
+  },
+  "caller_ledger": {
+    "schema": "p196-whole-future-w-caller-ledger-v1",
+    "module": "P196.Direct196Nongrowth.DoubleGuardWholeFuture",
+    "endpoint": "double_guard_whole_future_small",
+    "arity": 11,
+    "arguments": [
+      "s",
+      "v",
+      "w",
+      "L",
+      "hs",
+      "hv",
+      "hSNG",
+      "hVNG",
+      "hSV",
+      "hVW",
+      "hGuard"
+    ],
+    "conclusion_order": [
+      "Admissible L w",
+      "∀ i, i<L → w i≤9",
+      "∀ i, i≤L → carry w i=0",
+      "∀ i, i≤L → backCarry w L i=0",
+      "carry w L=0",
+      "∀ i, i<L → output w i=output w (L-1-i)"
+    ],
+    "actual_interface": "15e60623e58be88f23007e0281031620ac3abd06",
+    "intended_instantiation": {
+      "s": "ss",
+      "v": "vv",
+      "w": "fresh futureW := nextColumns vv (U+4)",
+      "L": "U+4",
+      "hs": "inherited hInlet.1 field15 (1-based)",
+      "hv": "inherited hInlet.1 field16 (1-based)",
+      "hSNG": "inherited hInlet.1 field17",
+      "hVNG": "inherited hInlet.1 field18",
+      "hSV": "by intro i hi; rfl",
+      "hVW": "by intro i hi; rfl",
+      "hGuard": "hInlet.2.2.2.2.2 after the existing branch guards"
+    },
+    "same_rows": "futureW is the new computed future row, never the older existential w or m.",
+    "no_actual_source_authored": true,
+    "no_new_actual_caller": true,
+    "dependencies": {
+      "foundation": {
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+      },
+      "scalar": {
+        "bytes": 2893,
+        "sha256": "b7d1b6d4c2ecd7e5d6b9d4ac57d1843a04691fc4f50fd58e34a63bad3d3f2d0f",
+        "git_blob": "2856b2d6dc9c821ed726cc68d2a9e5d8eb8bcf1c"
+      },
+      "double": {
+        "bytes": 1556,
+        "sha256": "6b35e076d4b86aba92f48d6e406b5adb70a2c6f8021d1950a679b5cd182477fd",
+        "git_blob": "a10df83304707039c299ff7737d31a057e5f1749"
+      }
+    },
+    "physical_applications": [
+      {
+        "name": "nongrowing_image",
+        "arity": 8,
+        "instances": 2
+      },
+      {
+        "name": "NormalizationBridge.admissible_next",
+        "arity": 3,
+        "instances": 1
+      },
+      {
+        "name": "NormalizationBridge.admissible_congr",
+        "arity": 5,
+        "instances": 1
+      },
+      {
+        "name": "Direct196Nongrowth.double_image_small_iff",
+        "arity": 10,
+        "instances": 1
+      },
+      {
+        "name": "DecimalCarry.small_digit_sums_give_palindrome",
+        "arity": 8,
+        "instances": 1
+      }
+    ],
+    "status": "SOURCE_ONLY_UNCOMPILED"
+  },
+  "status": "SOURCE_ONLY_UNCOMPILED"
+}
