@@ -1,0 +1,48 @@
+function reviewGrowingOneSevenFringe437(I,U,P,AP){
+ const obs=[],add=(name,pass,detail=null)=>obs.push({name,pass:!!pass,detail}),norm=s=>s.replace(/\s+/g," ").trim(),eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+ const id=w=>U.rawIdentity(U.utf8Encode(w.body,33554432)),same=(a,b)=>a.bytes===b.bytes&&a.computed_git_blob===b.computed_git_blob&&a.sha256===b.sha256;
+ const get=r=>I.pool[I.roles[r]],J=r=>JSON.parse(get(r).body);
+ const identities=Object.entries(I.pool).map(([key,w])=>({key,pass:id(w).computed_git_blob===key&&same(id(w),w.record)}));
+ add("complete-direct-body-identities",identities.every(x=>x.pass),identities);
+ add("all-roles-held",Object.values(I.roles).every(key=>!!I.pool[key]));
+ const S=get("source").body,A=get("audit").body,F=get("foundation").body,D=P(S,"growing_one_seven_fringe"),aud=AP(A),M=I.expected;
+ add("selected-pair",I.roles.source==="859a3b3645c8b43ac7baecde2efb7e530dd85e6e"&&I.roles.audit==="46e6ae8520c570c86731b9eac188a9b74d816fba");
+ const first=J("first_complete");add("first-complete-unchanged",first.source.body===S&&first.audit.body===A);
+ add("Foundation-only-import",eq(S.split("\n").filter(x=>x.startsWith("import ")),["import P196.Direct196Nongrowth.Foundation"])&&I.roles.foundation==="8a865176625283648a8a20dd2411ed77670eb0a2");
+ add("generic-namespace",S.includes("namespace P196.Direct196Nongrowth.GrowingOneSevenFringe")&&S.includes("end P196.Direct196Nongrowth.GrowingOneSevenFringe"));
+ add("exact-generic8-header",norm(D.header)===norm(M.header)&&eq(D.args,M.args));
+ add("exact-correlated-result",norm(D.result)===norm(M.result));
+ add("single-full8-audit",aud.length===1&&eq(aud[0].args,M.args));
+ add("audit-complete-type",norm(aud[0].header)===norm(D.header)&&norm(aud[0].result)===norm(D.result));
+ add("audit-complete-call",norm(aud[0].proof)==="growing_one_seven_fringe q N hq hN hGrow h0 h1 hBack2");
+ add("audit-import-and-queries",A.startsWith("import P196.Direct196Nongrowth.GrowingOneSevenFringe\n")&&S.includes("#print axioms growing_one_seven_fringe")&&A.includes("#print axioms P196.Direct196Nongrowth.GrowingOneSevenFringe.growing_one_seven_fringe"));
+ const helperNames=[...S.matchAll(/^private theorem (\S+)/gm)].map(x=>x[1]);add("five-private-declarations",eq(helperNames,M.helpers)&&(S.match(/^theorem /gm)||[]).length===1);
+ for(const x of M.foundation_interfaces)add("literal-Foundation-API:"+x.name,P(F,x.name).declaration===x.declaration);
+ add("admissible-projections",F.includes("0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧")&&F.includes("(∀ i, i < L → q i = q (L - 1 - i))"));
+ const room=P(S,"fringe_one_room"),index=P(S,"fringe_outer_index"),outer=P(S,"fringe_outer_scalar"),back=P(S,"fringe_reflected_first"),second=P(S,"fringe_second_scalar");
+ add("exact-two-column-domain",norm(room.header)==="(N : Nat) (hN : 2≤N)"&&norm(room.result)==="1<N"&&D.proof.includes("have hi := fringe_one_room N hN"));
+ add("exact-terminal-index",norm(index.header)==="(N : Nat) (hN : 2≤N)"&&norm(index.result)==="N-1+1=N");
+ add("outer-scalar-full-inlets",eq(outer.args,["a","c","ha","hc","he"])&&outer.header.includes("(ha : 0<a) (hc : c≤1) (he : 1+10*c=a+1)")&&norm(outer.result)==="a=10 ∧ c=1");
+ add("outer-Foundation-call",D.proof.includes("next_column_overflow_outer q N hq.1 hGrow")&&D.proof.includes("rw [h0] at hOuter"));
+ add("outer-positive-and-bit",D.proof.includes("fringe_outer_scalar (q 0) (carry q 1)\n    hq.2.1 (carry_bounded q N hq.2.2.1 1 (Nat.le_of_lt hi)) hOuter"));
+ add("interior-exact-operands",D.proof.includes("next_column_overflow_interior q N 1\n    (by decide) hi hq.2.2.2.1 hGrow"));
+ add("current-carry-preserved",D.proof.includes("q 1+q 0+carry q 1+backCarry q N 1 at hInterior"));
+ add("terminal-carry-normalization",D.proof.includes("rw [fringe_outer_index N hN,hGrow,h1,hQZero,hLowOne] at hInterior"));
+ add("reflected-adapter-full-type",eq(back.args,["q","N","hq","hi","hBack2"])&&norm(back.result)==="backCarry q N 1=q 1/10");
+ add("reflected-exact-second-projection",back.proof.includes("(folded_carry_transition q N 1 hi hq.2.2.2.1).2"));
+ add("reflected-zero-index",back.proof.includes("have hind : N-1-1=N-2 := by omega")&&back.proof.includes("have hZero : carry q (N-2)=0 := hBack2")&&back.proof.includes("simpa only [backCarry,hind,hZero,Nat.add_zero] using he"));
+ add("second-scalar-quotient-and-balance",second.header.includes("(ha : a≤18) (hr : b=a/10)")&&second.header.includes("(he : 7+10*(c+1)=a+10+1+b)")&&norm(second.result)==="(a=6 ∧ c=0 ∧ b=0) ∨ (a=15 ∧ c=1 ∧ b=1)");
+ add("second-scalar-SAME-row-call",D.proof.includes("fringe_second_scalar (q 1) (carry q 2) (backCarry q N 1)\n      (hq.2.2.1 1 hi) hBackOne hInterior"));
+ add("exact-outer-result-retained",D.proof.includes("exact ⟨hQZero,hLowOne,"));
+ add("public-variable-solver-free",!/\b(omega|linarith|simp_all|aesop|native_decide)\b/.test(D.proof)&&(D.proof.match(/\bdecide\b/g)||[]).length===1&&D.proof.includes("(by decide) hi"));
+ const code=S.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+ add("no-unproved-or-unsafe-term",!/\b(sorry|admit|axiom|unsafe|partial)\b/.test(code));
+ const V=J("author_inverse");
+ add("inverse-dimensions",eq(V.counts,{pairs:2,stages:2,positions:2,pooled_bodies:3})&&V.unit==="UTF-8 bytes");
+ add("inverse-whole-identities",Object.entries(V.pool).every(([key,w])=>id(w).computed_git_blob===key&&same(id(w),w.record)));
+ for(const pair of V.pairs){const before=V.pool[pair.before].body,after=V.pool[pair.after].body,st=pair.stages[0];add("inverse-forward:"+pair.path,pair.stages.length===1&&st.offset===0&&st.remove===pair.before&&st.insert===pair.after&&before===""&&after===get(pair.path==="GrowingOneSevenFringe.lean"?"source":"audit").body);add("inverse-reverse:"+pair.path,V.pool[st.insert].body===after&&V.pool[st.remove].body===before&&before==="");}
+ const C=J("author_checks");add("closed-author32-reused",C.status==="PASS"&&C.total===32&&C.passed===32&&C.failed.length===0&&C.invocation===1);
+ add("all-five-manual-helpers",eq(I.manual.helpers.map(x=>x.name),M.helpers)&&I.manual.topics.length===11);
+ add("independence-and-boundary-disclosed",I.manual.disclosure.includes("seven-midpoint")&&I.manual.disclosure.includes("did not author")&&I.operations.native===0&&I.operations.author_or_ancestor_replay===0);
+ return {schema:"p196.growing-one-seven-fringe.independent437-comparison.v1",status:obs.every(x=>x.pass)?"PASS":"FAIL",check_count:obs.length,passed:obs.filter(x=>x.pass).length,failed:obs.filter(x=>!x.pass),observations:obs,qualification:"Bounded source/API/identity/inverse observations plus separately recorded manual proof review; no Lean/native, finite search, or author/ancestor execution."};
+}
