@@ -1,0 +1,37 @@
+(function Q14PreparationReviewUtilities(){
+  const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+  const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+  function literal(source,name){
+    const matches=[...source.matchAll(new RegExp("^"+name+" = ","gm"))];
+    if(matches.length!==1)throw Error("one constant "+name);
+    let start=matches[0].index+matches[0][0].length,end=start,quote=null,escaped=false,stack=[];
+    for(;end<source.length;end++){
+      const ch=source[end];
+      if(quote){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch===quote)quote=null;continue;}
+      if(ch==='"'||ch==="'"){quote=ch;continue;}
+      if("[{(".includes(ch))stack.push(ch);
+      else if("]})".includes(ch)){const a=stack.pop();if(!a||"[{(".indexOf(a)!=="]})".indexOf(ch))throw Error("balance "+name);if(!stack.length){end++;break;}}
+      else if(ch==="\n"&&!stack.length)break;
+    }
+    const text=source.slice(start,end);
+    const json=text.replace(/"(?:\\.|[^"\\])*"|\b(?:True|False|None)\b/g,t=>t[0]==='"'?t:({True:"true",False:"false",None:"null"})[t]);
+    return {start,end,text,value:JSON.parse(json)};
+  }
+  function declarations(source){
+    const lines=[];let offset=0;
+    for(const line of source.split("\n")){lines.push({line,offset});offset+=line.length+1;}
+    const defs=lines.map((x,i)=>({m:/^( *)def ([A-Za-z_]\w*)\([^\n]*\):\s*$/.exec(x.line),i,...x})).filter(x=>x.m);
+    return defs.map(x=>{
+      const indent=x.m[1].length,start=x.offset+indent;let end=source.length;
+      for(let i=x.i+1;i<lines.length;i++){
+        const s=lines[i].line;if(!s.trim())continue;
+        const n=s.match(/^ */)[0].length;
+        if(n<=indent&&!s.trimStart().startsWith("#")){end=lines[i].offset;break;}
+      }
+      const header=x.line.trimEnd().slice(indent);
+      return{name:x.m[2],indent,start,header_start:start,header_end:start+header.length,end,header,text:source.slice(start,end)};
+    });
+  }
+  const pinOnly=p=>({git_blob:p.git_blob,sha256:p.sha256,bytes:p.bytes});
+  return{canonical,same,literal,declarations,pinOnly};
+})()
