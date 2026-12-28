@@ -1,0 +1,14 @@
+import { readFileSync } from "node:fs";
+const read = name => readFileSync(name,"utf8");
+const names = ["API_BINDINGS.json","INPUTS.json","hash_runtime.js","check_source.js","check_package.js","CHECKS.json","AUTHOR_REPORT.json","ACTUAL_SOURCE_BINDING.json","DEDUPLICATION.json","CHECKER_CORRECTIONS.json","PACKAGE_CHECKS.json"];
+const F = Object.fromEntries(names.map(n=>[n,read(n)]));
+const H = Function(F["hash_runtime.js"]+"\nreturn hashText;")();
+const I = JSON.parse(F["INPUTS.json"]);
+const checkAuthor = Function(F["check_source.js"]+"\nreturn checkAuthor;")();
+const checkPackage = Function(F["check_package.js"]+"\nreturn checkPackage;")();
+const source = checkAuthor(I,H);
+const pack = checkPackage(I,F,source,H);
+if(JSON.stringify(source)!==JSON.stringify(JSON.parse(F["CHECKS.json"])))throw Error("Complete current source result differs");
+if(JSON.stringify(pack)!==JSON.stringify(JSON.parse(F["PACKAGE_CHECKS.json"])))throw Error("Complete current package result differs");
+if(source.checks_failed || pack.checks_failed)throw Error("Current author checks failed");
+console.log(JSON.stringify({schema:"p196-two-eleven-nine-one-returned-author-v1",source_commit:I.source_commit,source,package:pack,checks_passed:source.checks_passed+pack.checks_passed,checks_failed:0,scalar_census_runs:0,old_suite_replays:0,native_runs:0,original_requests:0}));
