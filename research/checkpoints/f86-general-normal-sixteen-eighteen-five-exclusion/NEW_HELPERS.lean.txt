@@ -1,0 +1,72 @@
+private theorem incoming_after_two (P U : Nat → Nat) (W i : Nat)
+    (hP : Admissible W P) (hi : i + 1 < W) (hg : carry P W = 1)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j) (hp : P i = 2) :
+    carry P (i + 1) = 0 ∧
+    U (i + 1) = P (i + 1) % 10 + 2 + carry P (W - (i + 1)) ∧
+    U (i + 1) ≤ 12 := by
+  have pl : carry P (i + 1) = 0 := by
+    have bit := row_bit P W i hP (by omega)
+    calc
+      carry P (i + 1) = (P i + carry P i) / 10 := row_low P i
+      _ = 0 := by rw [hp]; exact Nat.div_eq_of_lt (by omega)
+  have back := row_bit P W (W - (i + 1)) hP (Nat.sub_le _ _)
+  have eu : U (i + 1) = P (i + 1) % 10 + 2 + carry P (W - (i + 1)) := by
+    have he := row_grow P W i hP hi hg
+    rw [hPU (i + 1) (by omega),pl,hp,Nat.add_zero] at he
+    have rem : (2 + carry P (W - (i + 1))) % 10 =
+        2 + carry P (W - (i + 1)) := Nat.mod_eq_of_lt (by omega)
+    rw [rem] at he
+    simpa only [Nat.add_assoc] using he
+  have rem := Nat.mod_lt (P (i + 1)) (by decide : 0 < 10)
+  exact ⟨pl,eu,by omega⟩
+
+private theorem two_high_cuts_impossible (u t a b : Nat)
+    (hu : u ≤ 12) (ha : a ≤ 1) (hb : b ≤ 1)
+    (highU : (u + a) / 10 = 1) (highT : (t + b) / 10 = 1)
+    (et : t = (u + 1) % 10 + (u + a) % 10) : False := by
+  have lo : 9 ≤ u := by
+    clear highT et
+    omega
+  have choices : u = 9 ∨ u = 10 ∨ u = 11 ∨ u = 12 := by omega
+  rcases choices with rfl | rfl | rfl | rfl <;>
+    rcases bit_cases a ha with rfl | rfl <;>
+    rcases bit_cases b hb with rfl | rfl <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at et <;> subst t <;>
+    simp at highU highT
+
+private theorem selected_five_port (u t r a b c : Nat)
+    (rows : EighteenFutureRows u t r 5 a b c) : u = 12 ∧ a = 1 ∧ b = 1 := by
+  unfold EighteenFutureRows at rows
+  omega
+
+private theorem twelve_without_five (t r q a b c : Nat)
+    (rows : EighteenFutureRows 12 t r q a b c) (notFive : q ≠ 5) :
+    q = 0 ∧ b = 1 := by
+  unfold EighteenFutureRows at rows
+  omega
+
+private theorem boundary_two_output (P : Nat → Nat) (W i u : Nat)
+    (hP : Admissible W P) (hW : W = i + 2) (p0 : P 0 = 10)
+    (eu : u = P (i + 1) % 10 + 2 + carry P (W - (i + 1))) : u = 3 := by
+  have hind : W - 1 - (i + 1) = 0 := by omega
+  have pn : P (i + 1) = 10 := by
+    have he := hP.2.2.2.1 (i + 1) (by omega)
+    simpa only [hind,p0] using he
+  have low1 : carry P 1 = 1 := by
+    calc
+      carry P 1 = (P 0 + carry P 0) / 10 := row_low P 0
+      _ = 1 := by
+        have low0 : carry P 0 = 0 := rfl
+        rw [p0,low0]
+  have index : W - (i + 1) = 1 := by omega
+  simpa only [pn,index,low1,Nat.reduceMod,Nat.reduceAdd] using eu
+
+private theorem three_output_not_high (t a b : Nat)
+    (ha : a ≤ 1) (hb : b ≤ 1)
+    (et : t = 4 + (3 + a) % 10) (highT : (t + b) / 10 = 1) : False := by
+  have rem : (3 + a) % 10 = 3 + a := Nat.mod_eq_of_lt (by omega)
+  rw [rem] at et
+  have small : t + b < 10 := by omega
+  have zero : (t + b) / 10 = 0 := Nat.div_eq_of_lt small
+  omega
+
