@@ -1,0 +1,37 @@
+theorem same_matched_ancestor_transfer_through_nine
+    (A P : Nat → Nat) (V i base : Nat)
+    (hA : Admissible V A) (hi : i + 1 < V) (hGrowA : carry A V = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hBase : base ≤ 9) (hMatch : Matched A V i base) :
+    CarryTransfer base (A (i + 1)) (carry A (i + 2)) (carry A (V - i))
+      (carry A (V - (i + 1))) (carry A (V - (i + 2))) (P (i + 1)) := by
+  obtain ⟨ai, al⟩ := hMatch
+  have currentA : carry A (V - i) =
+      (base + 9 * carry A (V - i) + carry A (V - (i + 1))) / 10 := by
+    have he := row_high A V i hA (by omega)
+    rw [ai] at he
+    exact he
+  have backA : carry A (V - (i + 1)) =
+      (A (i + 1) + carry A (V - (i + 2))) / 10 :=
+    row_high A V (i + 1) hA hi
+  have emitP : P (i + 1) = (A (i + 1) + carry A (V - i)) % 10 +
+      (base + 9 * carry A (V - i) + carry A (V - (i + 1))) % 10 := by
+    have he := row_grow A V i hA hi hGrowA
+    rw [hAP (i + 1) (by omega), al, ai] at he
+    exact he
+  have lowA : carry A (i + 2) = (A (i + 1) + carry A (V - i)) / 10 := by
+    have he := row_low A (i + 1)
+    rw [al] at he
+    exact he
+  rw [lowA]
+  by_cases oldBase : base ≤ 8
+  · exact matched_ancestor_transfer_scalar base (A (i + 1)) (carry A (V - i))
+      (carry A (V - (i + 1))) (carry A (V - (i + 2))) (P (i + 1))
+      oldBase (hA.2.2.1 (i + 1) hi) (row_bit A V (V - i) hA (Nat.sub_le _ _))
+      (row_bit A V (V - (i + 2)) hA (Nat.sub_le _ _)) currentA backA emitP
+  · have last : base = 9 := by omega
+    subst base
+    exact base_nine_transfer_scalar (A (i + 1)) (carry A (V - i))
+      (carry A (V - (i + 1))) (carry A (V - (i + 2))) (P (i + 1))
+      (hA.2.2.1 (i + 1) hi) (row_bit A V (V - i) hA (Nat.sub_le _ _))
+      (row_bit A V (V - (i + 2)) hA (Nat.sub_le _ _)) currentA backA emitP

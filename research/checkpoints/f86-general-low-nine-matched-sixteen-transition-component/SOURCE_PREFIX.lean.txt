@@ -1,0 +1,61 @@
+import SixNineZeroReturn
+
+namespace P196.Research.LowNineSixteenTransition
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Research.SeventeenOneHistory24
+open P196.Research.FutureNineFrame P196.Research.FutureNineFourTransition P196.Research.FutureNineSevenTransition
+open P196.Research.NineMatchedAncestorPorts P196.Research.UniformOneBoundary
+open P196.Research.LowNineSevenTransition P196.Research.SixNineZeroReturn
+open P196.Research.TwelveStateExitRestriction P196.Research.TwelveSixPortExclusion
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 2048
+set_option maxHeartbeats 8000000
+
+private theorem row_bit (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i ≤ N) : carry X i ≤ 1 :=
+  carry_bounded X N hX.2.2.1 i hi
+
+private theorem row_high (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) :
+    carry X (N - i) = (X i + carry X (N - (i + 1))) / 10 := by
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  simpa only [hind] using (folded_carry_transition X N i hi hX.2.2.2.1).2
+
+private theorem row_low (X : Nat → Nat) (i : Nat) :
+    carry X (i + 1) = (X i + carry X i) / 10 := rfl
+
+private theorem row_ng (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) (hc : carry X N = 0) :
+    nextColumns X N i = (X i + carry X i) % 10 +
+      (X i + carry X (N - (i + 1))) % 10 := by
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  simpa only [hind] using folded_emission_no_overflow X N i hi hX.2.2.2.1 hc
+
+private theorem row_grow (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i + 1 < N) (hc : carry X N = 1) :
+    nextColumns X N (i + 1) = (X (i + 1) + carry X (i + 1)) % 10 +
+      (X i + carry X (N - (i + 1))) % 10 := by
+  have hi0 : i < N := by omega
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  have hd : extended X N (N - (i + 1)) =
+      (X i + carry X (N - (i + 1))) % 10 := by
+    simpa only [hind] using folded_delay_update X N i hi0 hX.2.2.2.1
+  have h := folded_emission_overflow X N (i + 1) hi hc
+  rw [hd] at h
+  exact h
+
+
+private theorem base_nine_transfer_scalar (a alpha beta delta p : Nat)
+    (hA : a ≤ 18) (hAlpha : alpha ≤ 1) (hDelta : delta ≤ 1)
+    (hCurrent : alpha = (9 + 9 * alpha + beta) / 10)
+    (hBack : beta = (a + delta) / 10)
+    (hP : p = (a + alpha) % 10 + (9 + 9 * alpha + beta) % 10) :
+    CarryTransfer 9 a ((a + alpha) / 10) alpha beta delta p := by
+  have ac : a = 0 ∨ a = 1 ∨ a = 2 ∨ a = 3 ∨ a = 4 ∨ a = 5 ∨ a = 6 ∨ a = 7 ∨ a = 8 ∨ a = 9 ∨ a = 10 ∨ a = 11 ∨ a = 12 ∨ a = 13 ∨ a = 14 ∨ a = 15 ∨ a = 16 ∨ a = 17 ∨ a = 18 := by omega
+  have xc : alpha = 0 ∨ alpha = 1 := by omega
+  have dc : delta = 0 ∨ delta = 1 := by omega
+  rcases ac with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
+    rcases xc with hX | hX <;> rcases dc with hD | hD <;>
+    subst a alpha delta beta p <;> first | decide | (unfold CarryTransfer; omega)
+

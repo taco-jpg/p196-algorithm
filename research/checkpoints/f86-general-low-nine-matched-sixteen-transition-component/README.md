@@ -1,0 +1,5 @@
+# Matched P16 transition from the low-carry nine state
+
+Uniform SAME-history transition from StateFrame9-9-9 with low carries100/reflected011, P_i=16 and matched ancestor base9. Existing six-row support is retained. Actual incoming predecessor and exact matched-ancestor transfer leave four rows: (6,14,9,9,1,1,1),(8,17,14,9,0,0,1),(8,18,17,14,1,1,0),(9,9,9,9,0,1,1). Next predecessor and matched-base ports are respectively9/base0,10/base1,11/base2. The U-next6 branch invokes the checked six-state return and reaches RunFrame/P11/matched4 at i+3. All required room is derived from the original head bound and matched states. No successor-membership or realizability premise in the final transition. The Q14 exit and other Q9 successor states remain explicit.
+
+Strict compile, official replay and fully expanded literal audit passed; all30 dependency objects remain unchanged. Five exact row copies plus Root's exact base9 scalar are recorded. The rejected obstruction history remains in the referenced SixNineZeroReturn packet. No historical suite or native pipeline was rerun.
