@@ -1,0 +1,81 @@
+function checkTask50(B,I,H){
+ const rows=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=r=>({bytes:r.bytes,sha256:r.sha256,git_blob:r.git_blob});
+ const add=(id,ok,detail)=>rows.push({id,pass:!!ok,...(detail===undefined?{}:{detail})});
+ for(const[k,r]of Object.entries(I.references))add("whole-ordinary-reference/"+k,typeof B[k]==="string"&&eq(H(B[k]),pin(r)));
+ const S=B.source,A=B.audit,API=JSON.parse(B.API_INVENTORY_json),P=JSON.parse(B.PROVENANCE_json),AI=JSON.parse(B.AUTHOR_CHECK_INPUTS_json),AS=JSON.parse(B.STATUS_json),AR=JSON.parse(B.AUTHOR_CHECKS_json),PR=JSON.parse(B.PUBLICATION_READBACK_json),SC=JSON.parse(B.SCALAR_DIAGNOSTICS_json);
+ function decl(s){const a=[...s.matchAll(/^(private )?(theorem|def) (\w+)/gm)];return a.map((m,i)=>{const end=i+1<a.length?a[i+1].index:s.indexOf("\n#print axioms",m.index);let t=s.slice(m.index,end<0?s.length:end).replace(/\n\/--[\s\S]*$/,"").trimEnd();return{name:m[3],private:!!m[1],kind:m[2],text:t,raw:t.slice((m[1]||"").length+m[2].length+1+m[3].length,t.indexOf(":="))};});}
+ function args(t){let p=0,out=[];while(p<t.length&&/\s/.test(t[p]))p++;while(t[p]==="("){let st=++p,d=1;while(p<t.length&&d){if(t[p]==="(")d++;if(t[p]===")")d--;p++;}if(d)throw Error("unbalanced binders");const v=t.slice(st,p-1),colon=v.indexOf(":");out.push(...v.slice(0,colon).trim().split(/\s+/));while(p<t.length&&/\s/.test(t[p]))p++;}if(t[p]!==":")throw Error("missing result colon");return out;}
+ const declarations=decl(S),map=Object.fromEntries(declarations.map(d=>[d.name,d])),pub=declarations.filter(d=>!d.private),name=I.endpoint.split(".").at(-1);
+ add("seventeen-whole-declarations",declarations.length===17);add("sixteen-private-one-public",declarations.filter(d=>d.private).length===16&&pub.length===1);
+ add("exact-public-name",pub[0]?.name===name);add("two-established-imports",eq([...S.matchAll(/^import (.+)$/gm)].map(m=>m[1]),["P196.Foundations.LychrelDigitSums","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"]));
+ add("namespace",S.includes("namespace "+I.module+"\n")&&S.trimEnd().endsWith("end "+I.module));
+ add("no-proof-escape",!/\b(sorry|admit|by_contra|unsafe|native_decide)\b/.test(S)&&!/^axiom /m.test(S));
+ for(const line of ["set_option autoImplicit false","set_option Elab.async false","set_option maxRecDepth 100000","set_option maxHeartbeats 4000000"])add("strict-option/"+line,S.includes(line)&&A.includes(line));
+ add("source-only-label",S.includes("SOURCE_ONLY_UNCOMPILED")&&AS.status==="SOURCE_ONLY_UNCOMPILED"&&AS.native_acceptance==="PENDING");
+ add("actual-source-meta",I.actual_core_metadata.sha===I.source_core&&I.actual_core_metadata.tree.sha===I.source_tree);
+ add("actual-final-meta",I.actual_final_metadata.sha===I.author_final&&I.actual_final_metadata.tree.sha===I.author_final_tree&&I.actual_final_metadata.parents.length===1&&I.actual_final_metadata.parents[0].sha===I.source_core);
+ add("exact-eleven-core-additions",I.actual_core_files.length===11&&I.actual_core_files.every(x=>x.status==="added"));
+ add("receipt-only-final",I.actual_final_files.length===1&&I.actual_final_files[0].status==="added"&&I.actual_final_files[0].path===I.references.PUBLICATION_READBACK_json.path&&I.actual_final_files[0].git_blob===I.references.PUBLICATION_READBACK_json.git_blob);
+ for(const[k,r]of Object.entries(I.references).filter(([k])=>!k.startsWith("donor"))){const leaves=k==="PUBLICATION_READBACK_json"?I.actual_final_files:I.actual_core_files;add("actual-current-leaf/"+k,leaves.some(x=>x.path===r.path&&x.git_blob===r.git_blob));}
+ add("actual-donor48-leaf",I.actual_donor48_core_files.some(x=>x.path===I.references.donor48.path&&x.git_blob===I.references.donor48.git_blob));
+ add("author-input-source-exact",AI.source===S);add("author-input-audit-exact",AI.audit===A);add("author-input-api-exact",eq(AI.api,API));
+ add("full-donor48-body",AI.donors[I.references.donor48.commit]===B.donor48);add("full-donor33-body",AI.donors[I.references.donor33.commit]===B.donor33);
+ add("eleven-literal-helper-records",AI.helpers.length===11&&P.literal_helpers.length===11);
+ const donorMap=Object.fromEntries([[I.references.donor48.commit,B.donor48],[I.references.donor33.commit,B.donor33]]);
+ for(const h of AI.helpers){const r=P.literal_helpers.find(x=>x.name===h.name),original=decl(donorMap[h.source_commit]).find(x=>x.name===h.name),now=map[h.name];
+  add("helper-full-source/"+h.name,donorMap[h.source_commit].includes(h.text));add("helper-whole-current/"+h.name,S.includes(h.text));
+  add("helper-declaration-boundary/"+h.name,original?.text===h.text.trimEnd()&&now?.text===h.text.trimEnd());
+  add("helper-provenance/"+h.name,r?.source_commit===h.source_commit&&eq(r?.pin,H(h.text)));
+ }
+ add("two-prior-authorship-donors-disclosed",AI.helpers.filter(h=>h.source_commit===I.references.donor33.commit).length===2&&I.role_disclosure.includes("R134 authored"));
+ const fresh=["nine_seven_forces_nongrowing","seven_second_scalar","three_third_scalar","four_fourth_scalar","nongrowing_profile",name];
+ add("exact-six-new-declarations",eq(declarations.filter(d=>!AI.helpers.some(h=>h.name===d.name)).map(d=>d.name),fresh));
+ const raw=pub[0].raw,ap=[...A.matchAll(/^example([\s\S]*?):= by\n  exact ([^\n]+)\n/gm)],arg=args(raw);
+ add("single-expanded-example",ap.length===1);add("raw-audit-byte-literal",ap[0]?.[1]===raw);
+ add("complete-audit-application",ap[0]?.[2]===I.endpoint+" "+I.expected_callers.join(" "));
+ add("exact-nine-callers",eq(arg,I.expected_callers)&&arg.length===9);
+ add("raw-size-994-bytes",H(raw).bytes===994&&raw.length===960&&raw.trim().length===954);
+ for(const[key,v]of [["raw_public_types",raw],["raw_expanded_types",raw],["full_public_types",raw.trim()],["full_expanded_types",raw.trim()]])add("complete-map/"+key,Object.keys(API[key]).length===1&&API[key][I.endpoint]===v);
+ add("numeric-one-imported-type",typeof API.explicit_imported_types==="number"&&API.explicit_imported_types===1);
+ add("exact-api-module-endpoint",API.module===I.module&&eq(API.endpoints,[I.endpoint]));
+ add("api-callers",API.explicit_argument_counts[I.endpoint]===9&&eq(API.argument_order[I.endpoint],arg));
+ add("api-source-pin",eq(API.source_pin,H(S)));add("api-audit-pin",eq(API.audit_pin,H(A)));
+ add("source-print-inside-namespace",S.includes("#print axioms "+name+"\n\nend "+I.module)&&[...S.matchAll(/^#print axioms /gm)].length===1);
+ add("audit-qualified-print",A.includes("#print axioms "+I.endpoint+"\n")&&[...A.matchAll(/^#print axioms /gm)].length===1);
+ add("audit-import",eq([...A.matchAll(/^import (.+)$/gm)].map(x=>x[1]),[I.module]));
+ const grow=map.nine_seven_forces_nongrowing.text;
+ add("growth-split-original-carry",grow.includes("by_cases hn : carry p L = 0")&&grow.includes("· exact hn"));
+ add("growth-binary-terminal",grow.includes("carry_bounded p L ha.2.2.1 L (Nat.le_refl L)")&&grow.includes("have hg : carry p L = 1 := by omega"));
+ add("growth-head-nine",grow.includes("growing_head_small _ _ _ 9")&&grow.includes("growing_head p L 9 ha hg h0"));
+ add("growth-second-exact",grow.includes("growing_emission p L 1 ha")&&grow.includes("Nat.reduceSub,hp0,hl1,Nat.reduceAdd,h1"));
+ add("growth-modulo-lower-eight",grow.includes("8 ≤ (18+carry p (L-1))%10")&&grow.includes("have hh1b := carry_bounded p L"));
+ add("growth-independent-third-fourth",!grow.includes("h2 :")&&!grow.includes("h3 :"));
+ const triples=[["seven_second_scalar","NgCell x 0 1 7 a b","x = 13 ∧ a = 1 ∧ b = 1"],["three_third_scalar","NgCell x 1 1 3 a b","x = 11 ∧ a = 1 ∧ b = 0"],["four_fourth_scalar","NgCell x 1 0 4 a b","x = 1 ∧ a = 0 ∧ b = 1"]];
+ for(const[n,cell,out]of triples){const t=map[n].text;add("scalar-port/"+n,t.includes(cell));add("scalar-result/"+n,t.includes(out));add("scalar-full-premises/"+n,t.includes("rcases h with ⟨hx,ha,hb,hl,hh,he⟩"));add("abstract-scalar-only/"+n,!/\blet\b/.test(t)&&t.includes("refine ⟨?_,?_,?_⟩ <;> omega"));}
+ const prof=map.nongrowing_profile.text;
+ add("four-same-cells",prof.split("(ng_cell p L ").length-1===4);
+ for(const q of ["0 0 0 9","1 0 1 7","2 1 1 3","3 1 0 4"])add("profile-cell/"+q,prof.includes("ng_cell p L "+q));
+ add("first-outer-four",prof.includes("have hp0 : p 0 = 4"));add("profile-prefix",prof.includes("p 0 = 4 ∧ p 1 = 13 ∧ p 2 = 11 ∧ p 3 = 1"));
+ add("profile-low-five",prof.includes("[0,0,1,1,0]"));add("profile-high-five",prof.includes("[0,1,1,0,1]"));
+ for(const n of ["hl1","hl2","hl3","hl4","hh1","hh2","hh3","hh4"])add("correlated-carry/"+n,prof.includes(n));
+ add("width-eight-middle-index",prof.includes("have hnot8 : L ≠ 8")&&prof.includes("have hs : carry p 4 = 1")&&prof.includes("simpa only [h8,Nat.reduceSub] using hh4"));
+ const pubText=pub[0].text;
+ add("positive-actual-clock",pubText.includes("actual_positive_clock k W d hcanon hW"));
+ add("one-actual-predecessor-selection",pubText.split("actual_predecessor ").length-1===1&&pubText.includes("actual_predecessor k W d hk hcanon hW"));
+ for(let i=0;i<4;i++)add("actual-join-column/"+i,pubText.includes("(hjoin "+i+" (by omega)).trans h"+i));
+ add("same-forced-nongrowing",pubText.includes("nine_seven_forces_nongrowing (columnSum p L) L ha hL ho0 ho1"));
+ add("same-width-transport",pubText.includes("simpa only [nextWidth,if_pos hng] using hnext")&&pubText.includes("subst L"));
+ add("same-profile-application",pubText.includes("nongrowing_profile (columnSum p W) W ha (by omega) hng ho0 ho1 ho2 ho3"));
+ add("width-five-reflection",pubText.includes("have hnot5 : W ≠ 5")&&pubText.includes("at hp1 hp3"));
+ add("width-six-reflection",pubText.includes("have hnot6 : W ≠ 6")&&pubText.includes("at hp2 hp3"));
+ add("width-seven-center-parity",pubText.includes("have hnot7 : W ≠ 7")&&pubText.includes("simp only [columnSum,reflected,Nat.reduceSub] at hp3"));
+ add("width-nine-completion",pubText.includes("have hW9 : 9 ≤ W := by omega"));
+ add("all-original-output-fields",pubText.includes("exact ⟨hW9,hk,by omega,p,hcanP,ha,hng,hnext,hjoin,hrow,hlo,hhi⟩"));
+ for(const t of ["9 ≤ W ∧ 0 < k ∧ (k-1) < k","Canonical (orbit 196 (k-1)) p W","Admissible W (columnSum p W)","carry (columnSum p W) W = 0","nextWidth (columnSum p W) W = W","∀ i : Nat, i < W","[4,13,11,1]","[0,0,1,1,0]","[0,1,1,0,1]"])add("full-public-retained/"+t,raw.includes(t));
+ add("no-occurrence-assertion",raw.startsWith("\n    (k W : Nat)")&&raw.includes("hcanon : Canonical (orbit 196 k) d W")&&!raw.includes(": False"));
+ add("source-only-author-attribution",AR.checks_passed===50&&AR.checks_failed===0&&AS.genuine_review==="PENDING");
+ add("three-diagnostics-only-attributed",SC.executions===1&&SC.cases.length===3&&SC.cases.every(x=>x.counterexamples.length===0)&&eq(SC,AI.scalars));
+ add("author-receipt-source",PR.source_commit===I.source_core&&PR.audit_commit===I.source_core);
+ add("author-receipt-type",PR.explicit_argument_count===9&&PR.raw_type_bytes===994);
+ return{schema:"p196-task50-independent-source-api-checks-v1",status:rows.every(r=>r.pass)?"PASS":"FAIL",reviewed_commit:I.source_core,checks_passed:rows.filter(r=>r.pass).length,checks_failed:rows.filter(r=>!r.pass).length,rows,raw_public_types:{[I.endpoint]:raw},raw_expanded_types:{[I.endpoint]:ap[0]?.[1]},argument_order:{[I.endpoint]:arg},source_axiom_commands:[name],source_axiom_resolved_endpoints:[I.endpoint],audit_axiom_commands:[I.endpoint],declaration_count:17,private_declaration_count:16,public_declaration_count:1,native_processes:0,author_checker_executions:0,retained_scalar_census_executions:0,new_scalar_census_executions:0};
+}

@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+const require=createRequire(import.meta.url),here=path.dirname(fileURLToPath(import.meta.url));
+const {runReturned}=require('./run_returned_runner.js');
+const read=n=>JSON.parse(fs.readFileSync(path.join(here,n),'utf8'));
+const manifest=read('INPUTS.json'),root=process.argv[2];
+if(!root)throw Error('Supply a directory containing the exact ordinary reference files at their manifest keys.');
+const files=Object.fromEntries(Object.keys(manifest.references).map(k=>[k,fs.readFileSync(path.join(root,k),'utf8')]));
+const result=runReturned(manifest,files,read('CHECKS.json'),read('../PREFLIGHT_DATA_LEDGER.json'),read('../ADAPTER_GUARD_LEDGER.json'));
+process.stdout.write(JSON.stringify(result,null,2)+'\n');

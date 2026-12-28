@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url),{H}=require("./hash_runtime.cjs"),{checkRootNative}=require("./check_control.cjs"),{checkControlReport}=require("./check_report.cjs");
+const read=n=>JSON.parse(fs.readFileSync(new URL(n,import.meta.url),"utf8"));
+const parts=read("ROOT_CONTROL_INPUT_PARTS.json").files;
+const I=JSON.parse(parts.map(n=>fs.readFileSync(new URL(n,import.meta.url),"utf8")).join("")),R=read("CONTROL_REVIEW.json"),C=checkRootNative(I,H),RC=checkControlReport(R,I.contract);
+if(JSON.stringify(C)!==JSON.stringify(read("ROOT_CONTROL_CHECKS.json"))||JSON.stringify(RC)!==JSON.stringify(read("REPORT_CONTRACT_CHECKS.json")))throw Error("Saved current results differ");
+const failed=[...C,...RC].filter(x=>!x.pass);
+console.log(JSON.stringify({source_checks:C.length,report_checks:RC.length,failed,scope:"current source/data control; no native execution"}));
+if(failed.length)process.exitCode=1;

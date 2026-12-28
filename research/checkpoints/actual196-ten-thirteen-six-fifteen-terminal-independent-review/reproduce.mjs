@@ -1,0 +1,15 @@
+import fs from "node:fs";
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url);
+const {H}=require("./hash_runtime.cjs");
+const {checkTask49Source}=require("./check_source.cjs");
+const {checkTask49Binding}=require("./check_binding.cjs");
+const {checkTask49Report}=require("./check_report.cjs");
+const read=n=>JSON.parse(fs.readFileSync(new URL(n,import.meta.url),"utf8"));
+const I=read("REVIEW_INPUTS.json"),R=read("COMBINED_REVIEW.json");
+const checks=[...checkTask49Source(I.source,H),...checkTask49Binding(I.binding,H)],report=checkTask49Report(R,I,H);
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+if(!same(checks,read("CHECK_RESULTS.json"))||!same(report,read("REPORT_CONTRACT_CHECKS.json")))throw Error("Saved current review results differ");
+const failed=[...checks,...report].filter(x=>!x.pass);
+console.log(JSON.stringify({checks:checks.length,report_checks:report.length,failed,scope:"source/API only; native pending"}));
+if(failed.length)process.exitCode=1;
