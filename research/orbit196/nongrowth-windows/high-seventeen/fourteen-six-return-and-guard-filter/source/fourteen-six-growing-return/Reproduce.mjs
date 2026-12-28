@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+const root=new URL(".",import.meta.url);
+const raw=n=>fs.readFileSync(new URL(n,root),"utf8");
+const input=JSON.parse(raw("AUTHOR_INPUT.json"));
+const checker=raw("AUTHOR_CHECKER.js");
+const expected=JSON.parse(raw("AUTHOR_REPORT.json"));
+const actual=new Function("input",checker)(input);
+if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error("Selected author report mismatch");
+console.log(JSON.stringify({status:actual.status,checks:actual.check_count,findings:actual.finding_count,native:0,sha256:crypto.createHash("sha256").update(JSON.stringify(actual)).digest("hex")},null,2));

@@ -1,0 +1,9 @@
+function buildEarlier31(input){
+ const{H,U}=new Function(input.utilities+"return{H,U};")();
+ const module="P196.Direct196Nongrowth.EarlierElevenPreviousFourteen",name="earlier_eleven_previous_fourteen_forced";
+ const source="import P196.Direct196Nongrowth.EarlierElevenFollowingFourD\nimport P196.Direct196Nongrowth.GrowingPreviousNineMixedZeroBacks\n\n/-! SOURCE_ONLY_UNCOMPILED. The exact following-column obstruction removes four of the eleven parent profiles. -/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nnamespace "+module+"\n\n"+input.declaration+"\n#print axioms "+module+"."+name+"\nend "+module+"\n";
+ const sig=U.signature(source,name);if(sig.names.length!==31)throw Error("Full31 arity");
+ const audit="import "+module+"\nset_option autoImplicit false\nset_option Elab.async false\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\n\ntheorem audit_"+name+"\n    "+sig.source_type+" := by\n  exact "+module+"."+name+" "+sig.names.join(" ")+"\n\n#print axioms "+module+"."+name+"\n";
+ const metadata={schema:"p196-earlier31-previous-fourteen-source-v1",module,endpoint:name,status:"SOURCE_ONLY_UNCOMPILED",full_arity:31,arguments:sig.names,complete_type:sig.source_type,source:H.textPin(source),audit:H.textPin(audit),parent:H.textPin(input.parent),obstruction:H.textPin(input.obstruction),whole_parent_result_retained:true,extra_generic_inputs:["i+1<N","SAME current M→K/K→J maps at i+1"],parent_rows:11,excluded_M9_rows:4,retained_M18_rows:7,F_values:[0,3,7,8,9,12],dependency_status:input.dependency_status,actual_attachment:"Pending. Existing actualN>=27 supplies23<N; this generic theorem does not establish a universal selected seed or global False.",native:null};
+ return{source,audit,metadata:JSON.stringify(metadata,null,2)+"\n"};
+}

@@ -1,0 +1,11 @@
+
+const {H,U,bareDecl}=new Function(input.utilities+"return{H,U,bareDecl};")();
+if(H.textPin(input.donor).git_blob!=="4d074a92bc0ef718e8a1d958c028fbea37d5e43c")throw Error("exact donor");
+const module="P196.Direct196Nongrowth.FourteenSixGrowingReturnProfiles";
+const endpoint="fourteen_six_growing_return_profiles";
+const helperNames=["back_bit","nongrowing_balance","growing_balance","column_constraints"];
+const helpers=helperNames.map(n=>bareDecl(input.donor,n));
+const source="import P196.Foundations.LychrelDigitSums\n\n/-! SOURCE_ONLY_UNCOMPILED. Correlated Q/S return profiles with both unforced reflected ports retained. No original196 occurrence or new guard is asserted. -/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nnamespace "+module+"\n\n"+helpers.join("\n\n")+"\n\n"+input.declaration+"\n\n#print axioms "+module+"."+endpoint+"\nend "+module+"\n";
+const sig=U.signature(source,endpoint);if(sig.names.length!==13)throw Error("full13");
+const audit="import "+module+"\nset_option autoImplicit false\nset_option Elab.async false\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\n\n"+sig.header.replace("theorem "+endpoint,"theorem audit_"+endpoint)+" := by\n  exact "+module+"."+endpoint+" "+sig.names.join(" ")+"\n\n#print axioms "+module+"."+endpoint+"\n";
+return{source,audit,metadata:{schema:"p196-fourteen-six-growing-return-source-v1",status:"SOURCE_ONLY_UNCOMPILED",module,endpoint,full_arity:13,arguments:sig.names,complete_type:sig.source_type,source:H.textPin(source),audit:H.textPin(audit),donor:H.textPin(input.donor),literal_helpers:helperNames.map((n,j)=>({name:n,pin:H.textPin(helpers[j])})),foundation:"8a865176625283648a8a20dd2411ed77670eb0a2",donor_independent:"d5097344425e04576faac2e9e63b06b1bb572eda",scope:"Root370 exclusive Q19fourteen/S19six return following the new corridor21; Direct386 actual21 chain separate.",duplicate_check:"Direct386 checked existing abdb full13: its Q-before17/Q-prev10/S-before11/currentS9 inputs differ. Root owns this14/6 correlated supplier; overlapping unexecuted draft was abandoned.",native:0,old_program_replay:0,new_orbit_enumeration:0}};

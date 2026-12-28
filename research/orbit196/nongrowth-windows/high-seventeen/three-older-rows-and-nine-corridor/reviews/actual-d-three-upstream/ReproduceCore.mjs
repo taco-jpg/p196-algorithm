@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+const base=process.argv[2]||'.';
+const read=n=>fs.readFileSync(path.join(base,n),'utf8');
+const pin=s=>{const b=Buffer.from(s,'utf8');return {bytes:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex'),git_blob:crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob '+b.length+'\0'),b])).digest('hex')};};
+const m=JSON.parse(read('PeerInputManifest.json'));
+const s=m.parts.map(p=>{const t=read('input/'+p.name);const h=pin(t);for(const k of ['bytes','sha256','git_blob'])if(h[k]!==p[k])throw Error('part '+p.index+' '+k);return t;}).join('');
+for(const k of ['bytes','sha256','git_blob'])if(pin(s)[k]!==m.whole[k])throw Error('whole '+k);
+const checker=read('PeerChecker.js');
+const review=new Function(checker+'\nreturn reviewActualThreeOlder24;')();
+const a=JSON.stringify(review(s),null,2)+'\n';
+const b=JSON.stringify(review(s),null,2)+'\n';
+if(a!==b||a!==read('PeerReport.json'))throw Error('complete report mismatch');
+console.log(JSON.stringify({status:'PASS_SOURCE_ONLY_UNCOMPILED',checks:JSON.parse(a).checks,findings:JSON.parse(a).findings,wholeReport:pin(a)}));
