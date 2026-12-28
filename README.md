@@ -1,33 +1,45 @@
-# P196 repository reorganization — recoverable checkpoint
+# P196 reorganization recovery checkpoint
 
-**P196 remains unresolved. The reorganization has not yet been published to main.**
+P196 remains **UNDECIDED**. The strict repository reorganization is **not complete** and has **not been published to main**. This branch preserves exact work and history for continued execution.
 
-[CHECKPOINT.json](CHECKPOINT.json) is the authoritative current state. Exact preceding snapshots remain in `checkpoints/20261228-004459/` and `checkpoints/20261228-022934/`. All 4,013 earlier artifact entries remain unchanged; this checkpoint adds 25 evidence artifacts.
+## Actual physical candidate
 
-## Actual physical repository
+Current independently reviewed candidate: `64236983ca69f01ae630b66b8e0947fc3f224c98`; tree `42ca685cf187f4bcbe7dd9c1f90120340be92b48`. It has **25,403 files, 7,347 P196 Lean modules and 677 registry projects**. The chain includes all earlier preservation cohorts, the52-file first17 intake and three exact document insertions. This evidence-custody branch is distinct from the canonical research layout.
 
-The current mathematical candidate is commit `e904d15de947e60310cfc068b05f1c97765d4842`, tree `8f2d5abb101af249a0d3bde73d453b2bf319c717`: **25,351 files, 7,330 active P196 Lean modules, and 660 registry projects**. It physically incorporates the 2,612, 77 and 93-file original-preservation cohorts, the independently reviewed 164-file Folded DFA migration, and the latest AdjacentSwaps migration with 21 additions and two replacements. These are actual Git objects and trees. This recovery branch stores evidence; its own layout is not the canonical mathematical tree.
+[CHECKPOINT.json](CHECKPOINT.json) contains every exact current selector, original budget, review, artifact pin, ownership record and remaining obligation.
 
-The latest migration received 485 independent Root checks, including complete before/after proof bytes, imports, registries, reproduction paths and actual tree readbacks. Its ten Lean modules join the 67 earlier incoming-main modules in the canonical Automata package. Their changed module identities still require fresh compilation, official replay and axiom audits.
+## Concurrent research
 
-## Actual runtime failures and current repairs
+Main was read at `3d0afbb158768c407ddeb49741cfec9e8e2d5536`. Its TransitionActions intake has34 additions and2 replacements, including21 Lean modules and1 registry project. The complete correspondence and independent702-check source review are retained under `physical/transition-actions/`. The actual child is being materialized; it is not claimed here.
 
-The full run `52161068173` failed compilation after 11,144.328563 seconds with 18 failed targets. It did not reach official kernel replay. All original-intake budgets for that run and older diagnostics remain closed.
+Serotine publication12085 reports research branch commit `7fa200d057a7cd5e8aab710822b33f92817e7027`. Its history is retained as a recovery parent. The remaining exact delta still requires intake; no canonical/native credit is inferred.
 
-The r4 diagnostic `52210129245` passed authorization, exact source preflight and all 12 current Python fixture tests. It failed restoring the exact project cache before any target compilation. Complete original LOG1/ZIP0 custody and the successful failure-data publication are preserved. The grant is consumed. Union is preparing an explicit fresh-build r5 source with empty-output checks and no saved-project cache dependency; the target proof remains unchanged.
+## Compiler failure and source-only repair
 
-The finite838 hash workflow `52210346380` failed before any job, with zero artifacts. Its grant is consumed and LOG0/ZIP0 is closed. The source used an unavailable `runner.temp` context at workflow-level `env`; the exact server annotation is unavailable, so the source defect is not asserted as an exclusively observed runtime cause. The r2 SOURCE now initializes the directory in the first shell step using `RUNNER_TEMP`, exports it through `GITHUB_ENV`, and preserves all 838 objects, 959 sparse paths and hashing/resource gates. Independent review is in progress. No current hash result exists.
+Fresh diagnostic run52215893247, attempt1, job161470285616 passed its12 prerequisite tests, checked empty project output and prepared official Lean4.19. Its foundation compiled. ShortBoundary failed after111.835705 seconds with **INTERNAL PANIC: out of memory**. The complete20,195-byte compiler stream,17 DATA leaves,23 embedded records and original log are retained under `diagnostic/fresh-shortboundary-r5/`.
 
-## Remaining physical integration and verification
+This establishes module-level failure, not the allocating declaration. The8GiB/1200-second per-file policy remains unchanged. Original budget is **LOG1 ZIP0 CLOSED**.
 
-A sealed first-cut SOURCE selects 17 originally verified conditional results: 17 active source files, 17 reproduction audit files, 17 registry fragments and one mathematical source-to-theorem note, totaling 52 additions and 302,672 bytes. Sixteen exact existing canonical dependencies are reused. All destination additions were absent at the prepared base; independent review includes the disjoint rebase onto the current actual tree. No active promotion or canonical native acceptance is yet claimed.
+The independently reviewed source under `prefixes/shortboundary/` preserves all13 public theorem headers and all bytes outside one proof block. It checks the same10,467 ordered words through40 closed kernel groups of at most361 words and two private combiners. The repaired module is **uncompiled**. Exact physical application and a new reviewed diagnostic successor remain required.
 
-The other 15 subjects remain individually qualified: three AZero, two conditional, six local components including Mirror23SuccessorScalar, three uncompiled endpoints, and one isolated repair. Historical source admission does not establish a construction satisfying every hypothesis.
+## Qualified identity DATA
 
-Global accounting currently requires 6,821 operations, or at least 6,873 after the proposed 52 additions, before remaining generated metadata. The existing 4,096-operation limit needs an explicit reviewed finite amendment. Exact preservation, inverse correspondence, provenance, import closure and all other gates remain required.
+Run52213863260 produced all838 whole-object SHA256 identities for959 exact aliases, covering284,116,281 unique bytes. Its12 tests and hash worker passed. The emitter timed out after printing the complete35-part frame, so the workflow remains a recorded failure.
 
-Root301 owns assembly fence19, transport21 and organization25. Prior reviews the first-cut migration then the accounting amendment; Portable reviews the hash r2 SOURCE; Union authors the fresh-build diagnostic. The separately owned organization automation must not be duplicated or overwritten.
+Root and independent reviewer accepted only the exact typed identity DATA. Final accounting must rehash it. This supplies no native or whole-workflow acceptance. Original budget is **LOG1 ZIP0 CLOSED**. Raw nanosecond integer tokens remain preserved without reserialization.
 
-## Completion boundary
+## Remaining verification
 
-The goal remains the complete physical mathematical repository, all affected native/import/registry/reference/reproduction/preservation checks, independent actual-tree review, publication of the same checked tree to main with all required history, and inspection of that published main tree. This recoverable checkpoint grants none of those outstanding acceptances.
+The finite capacity amendment is independently source-reviewed:8192 global operations;32MiB complete inputs;320MiB aggregate inputs;48MiB bootstrap Git JSON;32768 custody entries. The separate4096 namespace cap and all preimage, inverse, map, output, alias, component and time requirements remain enforced. Actual Python/runtime execution is pending.
+
+Final11 retains its separate limits. Inputs above16MiB require the existing ordered-parts route with whole reassembly and rehash. Its128MiB map limit, original-object fallback limits and privacy limits remain unchanged. Final measured sizes and routes are not yet bound.
+
+The fresh FULL producer/consumer port must use the repaired candidate, fresh actual counts, zero inherited outputs, fresh full-type audits, official kernel replay and axiom audits. The failed old7250-module scope cannot verify the current candidate.
+
+## Continuity
+
+Root301 holds organization/assembly/transport/repair fences25/19/21/1. Portable materializes TransitionActions; Prior reviews actual trees; Union ports the fresh FULL workflow. Do not duplicate the separately owned organization automation.
+
+The Functions runtime was replaced near03:26UTC and stored values were lost. Immutable recovery/helpers and current data were selectively restored. An interrupted TransitionActions wrapper write/readback may have completed without returning a selector; its unknown outcome is unselected. No original request, native execution, ref mutation or physical commit was in that interrupted cell.
+
+All4038 prior artifact entries are preserved. This checkpoint adds49 entries, including exact prior checkpoint/README snapshots. Main publication still requires all user acceptance criteria and inspection of the resulting physical main tree.
