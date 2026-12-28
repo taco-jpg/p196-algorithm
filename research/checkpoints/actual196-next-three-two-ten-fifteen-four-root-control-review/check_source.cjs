@@ -1,0 +1,62 @@
+"use strict";
+function checkRuntime(T,E,H){
+ const hashRaw=H,hashMemo=new Map();H=t=>{if(!hashMemo.has(t))hashMemo.set(t,hashRaw(t));return hashMemo.get(t);};
+ const checks=[],C=(name,pass,detail)=>checks.push({name,pass:pass===true,...(detail===undefined?{}:{detail})});
+ const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x,eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+ const pin=(s,p)=>{const h=H(s);return h.bytes===p.bytes&&h.sha256===p.sha256&&h.git_blob===(p.git_blob||p.git_blob_sha1);};
+ const B=JSON.parse(T.binding),R=JSON.parse(T.contract),M=JSON.parse(T["file:CORE_MANIFEST.json"]),S=JSON.parse(T["file:scope.json"]),F=JSON.parse(T["file:FULL_TYPE_INVENTORY.json"]),A=JSON.parse(T["file:SOURCE_REVIEW_SCHEMA_ALLOWLIST.json"]),P=JSON.parse(T["file:PROGRAM_DELTA.json"]),K=JSON.parse(T["file:GIT_ORIGIN_CACHE_MANIFEST.json"]),oldK=JSON.parse(T["baseline:manifest"]),G=JSON.parse(T["baseline:grafts"]),U=JSON.parse(T["baseline:providers"]),Q=JSON.parse(T["file:PROJECT_CLOSURE.json"]),oldQ=JSON.parse(T["baseline:closure"]),oldR=JSON.parse(T["baseline:report"]),fn=JSON.parse(T["file:FUNCTION_BINDINGS.json"]),s=T["file:prepare_next_history_gate.py"];
+ const now=new Map(E.current_tree.tree.map(x=>[x.path,x])),old=new Map(E.baseline_tree.tree.map(x=>[x.path,x])),prefix=E.prefix+"/",at=p=>now.get(p.startsWith(prefix)?p.slice(prefix.length):p),leaf=(p,h)=>{const x=at(p);return x?.type==="blob"&&x.sha===(h.git_blob||h.git_blob_sha1)&&x.size===h.bytes;};
+ C("actual corrected core ancestry",E.core==="680e2620881dc58408a2f455e89d929e63eb0072"&&E.core_metadata.sha===E.core&&E.core_metadata.tree.sha===E.core_tree&&eq(E.core_metadata.parents.map(x=>x.sha),["1ea64c4f1ccfa8310639ace21d5bd9c8bb20fae7"]));
+ C("actual complete subtree",E.current_path.chain[0].sha===E.core_tree&&E.current_path.leaf.sha===E.current_tree.sha&&!E.current_tree.truncated);
+ C("bound source and current report contract",B.source_commit===E.core&&B.source_tree===E.core_tree&&B.source_subtree===E.current_tree.sha&&R.reviewed_commit===E.core&&R.source_identity_binding_pending===false&&eq(Object.fromEntries(Object.entries(B.roles).map(([k,v])=>[k,{path:v.path,bytes:v.bytes,sha256:v.sha256,git_blob:v.git_blob}])),R.roles));
+ C("exact documentary2ADD1MOD correction",eq(E.actual_documentary_correction.map(x=>x.path),["AUTHOR_CHECKS.json","AUTHOR_OUTPUT_COPY_CORRECTION.json","CORE_MANIFEST.json"])&&E.actual_documentary_correction.filter(x=>!x.before&&x.after).length===2&&E.actual_documentary_correction.filter(x=>x.before&&x.after).length===1);
+ for(const r of E.references)C("whole ordinary reference "+r.id,pin(T[r.id],r.pin));
+ for(const[n,p]of Object.entries(M.files))C("current prepared file "+n,pin(T["file:"+n],p)&&leaf(n,p));
+ const bp={"prepare_next_history_gate.py":"controller","git_origin_cache.py":"reader","source_review_contract.py":"source_review_contract","research-serotine95-next-history.yml.txt":"workflow"};
+ for(const p of P.programs){let current=T["file:"+p.path],baseline=T["baseline:"+bp[p.path]],forward=baseline;C("both whole program pins "+p.path,pin(current,p.after)&&pin(baseline,p.before));for(const f of p.frames){C("exact executable frame "+p.path+" "+f.label,forward.split(f.before).length-1===f.count);forward=forward.split(f.before).join(f.after);}C("entire current executable "+p.path,forward===current);for(const f of p.frames.toReversed())current=current.split(f.after).join(f.before);C("entire literal inverse "+p.path,current===baseline);}
+ C("four programs with27 controller frames",P.programs.length===4&&P.programs.find(x=>x.path==="prepare_next_history_gate.py").frames.length===27);
+ const stage=s.slice(s.indexOf("    def stage("),s.indexOf("    def execute("));C("strict stage5290 remains literal",H(stage).bytes===5290&&H(stage).sha256==="70080dd2d6620a526914134aa1823674e0bb9be56857b2817c4f62e409ff6edc"&&eq(H(stage),fn.native_methods.stage.after)&&fn.native_methods.stage.literal===true);
+ const prepare=s.slice(s.indexOf("def prepare("),s.indexOf("\ndef native_limits("));C("restoration prepare body literal",prepare===T["baseline:controller"].slice(T["baseline:controller"].indexOf("def prepare("),T["baseline:controller"].indexOf("\ndef native_limits(")));
+ C("24of28 blocks and6of7 methods literal",Object.keys(fn.controller_blocks).length===28&&Object.values(fn.controller_blocks).filter(x=>x.literal).length===24&&Object.keys(fn.native_methods).length===7&&Object.values(fn.native_methods).filter(x=>x.literal).length===6);
+ const cp=JSON.parse(s.slice(s.indexOf("INPUT_PINS=")+11,s.indexOf("\n}",s.indexOf("INPUT_PINS="))+2));
+ C("all74 exact executable input pins",Object.keys(cp).length===74&&eq(cp,B.input_pins)&&Object.entries(cp).every(([n,p])=>leaf(n,p)));
+ C("all77 actual role bindings",Object.keys(B.roles).length===77&&Object.entries(B.roles).every(([r,p])=>p.path.startsWith(prefix)&&leaf(p.path,p)));
+ function list(name){const i=s.indexOf(name+"=");return JSON.parse(s.slice(i+name.length+1,s.indexOf("\n]",i)+2));}
+ const controls=list("CONTROL_FILES"),inputs=list("EXECUTABLE_INPUT_FILES");
+ C("all92 documentary copy inputs exist",controls.length===92&&controls.includes("AUTHOR_CHECKS.json")&&controls.every(n=>at(n)?.type==="blob"));
+ C("all83 executable copy inputs exist",inputs.length===83&&inputs.every(n=>at(n)?.type==="blob"));
+ C("missing author summary repaired truthfully",JSON.parse(T["file:AUTHOR_CHECKS.json"]).independent_approval===false&&JSON.parse(T["file:AUTHOR_CHECKS.json"]).native_processes===0&&at("AUTHOR_CHECKS.json")?.sha==="b9df47f2e31f9a9e52ff849d4b6fd46aadae144c");
+ C("all111 physical grafts exact and unchanged",G.grafts.length===111&&G.grafts.every(p=>leaf(p.path,p)&&old.get(p.path)?.sha===at(p.path)?.sha));
+ C("literal original member subtree",at("original-members")?.sha===old.get("original-members")?.sha&&at("original92-actual-evidence.tar.gz")?.sha===old.get("original92-actual-evidence.tar.gz")?.sha);
+ C("all72 inherited top links retained",M.inherited_top_links.length===72&&M.inherited_top_links.every(p=>at(p.path)?.sha===p.sha&&old.get(p.path)?.sha===p.sha));
+ const support=[...now.values()].filter(x=>x.type==="blob"&&!x.path.includes("/")&&/^(restore.*\.py|original_provider\.py|validate_received_originals\.py)$/.test(x.path));
+ C("all17 restoration support programs literal",support.length===17&&support.every(x=>old.get(x.path)?.sha===x.sha));
+ C("retained126 selected provider body",U.provider_count===126&&U.providers.length===126&&leaf("PROVIDER_UNION126.json",H(T["baseline:providers"])));
+ C("current3/7/9/126 scope",S.new_module_count===3&&S.new_endpoint_count===7&&S.new_native_stages===9&&S.old_module_count===126&&S.targets.length===3&&S.targets.flatMap(x=>x.endpoints).length===7);
+ C("exact complete target descriptor",H(JSON.stringify(canon(S.targets))).sha256===R.target_descriptor_sha256&&R.target_descriptor_sha256===B.target_descriptor_sha256&&s.includes('TARGET_DESCRIPTOR_SHA="'+R.target_descriptor_sha256+'"'));
+ C("unarmed source with only five future fields",S.status==="PREPARED_CURRENT_CONTROLS_PENDING"&&S.source_commit===null&&S.root_control_review===null&&S.independent_control_review===null&&eq(B.frozen_fields,["status","source_commit","activation_base","root_control_review","independent_control_review"]));
+ C("no accepted append or old replay",S.provider_append_required===false&&S.task42_selected_or_imported===false&&S.task33_selected_or_imported===false&&S.old_builds===0&&S.old_replays===0&&S.receiver_original_requests_in_this_gate===0);
+ C("complete graph129 and248edges",Q.project_order.length===129&&Object.keys(Q.project_edges).length===129&&Object.values(Q.project_edges).reduce((n,x)=>n+x.length,0)===248&&eq(Q.old_modules,oldQ.old_modules)&&Q.unselected_dependencies.length===0);
+ const imports=new Map([...U.providers.map(x=>[x.module,x.imports]),...S.targets.map(x=>[x.module,x.imports])]);const pos=new Map(Q.project_order.map((n,i)=>[n,i]));
+ C("all exact current edges topological",Q.project_order.every(n=>imports.has(n)&&eq(Q.project_edges[n],imports.get(n).filter(x=>x.startsWith("P196.")))&&Q.project_edges[n].every(x=>pos.has(x)&&pos.get(x)<pos.get(n))));
+ C("source schema allowlist exact3",A.schema==="p196-next-three-source-review-schema-allowlist-v1"&&eq(Object.keys(A.per_module),S.targets.map(x=>x.module))&&Object.values(A.per_module).every(x=>x==="p196-independent-source-api-review-v1"));
+ C("seven complete imported types",F.modules.length===3&&F.modules.reduce((n,f)=>n+f.endpoints.length,0)===7&&eq(F.modules.map(x=>x.module),S.targets.map(x=>x.module)));
+ for(let i=0;i<3;i++){const t=S.targets[i],f=F.modules[i],g=JSON.parse(T["file:"+t.original_source_review.local_file]),source=T["file:"+t.source_path.slice(prefix.length)],audit=T["file:"+t.audit_path.slice(prefix.length)];
+ C("source audit and genuine exact pins "+t.module,pin(source,{bytes:t.source_bytes,sha256:t.source_sha256,git_blob:t.source_git_blob})&&pin(audit,{bytes:t.audit_bytes,sha256:t.audit_sha256,git_blob:t.audit_git_blob})&&pin(T["file:"+t.original_source_review.local_file],t.original_source_review));
+ C("genuine exact original source and audit "+t.module,g.source_origin_commit===t.source_origin_commit&&g.audit_origin_commit===t.audit_origin_commit&&g.status==="SOURCE_API_PASS_NATIVE_PENDING"&&g.checks_failed===0&&g.full_type_count===t.endpoints.length&&t.source_or_audit_edited===false);
+ for(const k of ["full_public_types","full_expanded_types","raw_public_types","raw_expanded_types","argument_order","explicit_argument_counts"])C("genuine complete "+k+" "+t.module,eq(g[k],f[k])&&(!["argument_order","explicit_argument_counts"].includes(k)||eq(t[k],f[k])));
+ C("source import graph exact "+t.module,eq([...source.matchAll(/^import (.+)$/gm)].map(x=>x[1]),t.imports)&&audit.startsWith("import "+t.module+"\n"));
+ }
+ C("all9 new original source paths independently bound",E.original_source_paths.length===9&&E.original_source_paths.every(r=>r.pass&&r.path_readback.chain[0].sha===r.metadata.tree.sha&&r.path_readback.leaf.sha===r.git_blob&&r.path_readback.leaf.size===r.bytes));
+ C("current cache540/132/48",K.entries.length===540&&Object.keys(K.original_api_commits).length===132&&K.entries.filter(x=>x.content_kind!=="utf8").length===48);
+ C("all540 physical cache leaves",K.entries.every(x=>leaf(x.cache_path,{bytes:x.expected.bytes,git_blob:x.expected.git_blob_sha1})));
+ const by=new Map(K.entries.map(x=>[x.original_commit+":"+x.original_path,x])),oldPrefix=JSON.parse(T["file:PROGRAM_DELTA.json"]).baseline_prefix;
+ C("old531 cache records literal except prefix",oldK.entries.length===531&&oldK.entries.every(x=>{const n=by.get(x.original_commit+":"+x.original_path);return !!n&&eq({...x,cache_path:x.cache_path.replace(oldPrefix,E.prefix)},n);}));
+ C("all125 old API origins literal",Object.keys(oldK.original_api_commits).length===125&&Object.entries(oldK.original_api_commits).every(([k,v])=>eq(K.original_api_commits[k],v)));
+ const oldKeys=new Set(oldK.entries.map(x=>x.original_commit+":"+x.original_path)),extra=K.entries.filter(x=>!oldKeys.has(x.original_commit+":"+x.original_path));
+ C("only9 exact new ordinary cache entries",extra.length===9&&extra.every(x=>x.content_kind==="utf8"&&E.original_source_paths.some(r=>r.commit===x.original_commit&&r.path===x.original_path&&r.git_blob===x.expected.git_blob_sha1)));
+ C("existing role authority preserved",Object.entries(B.roles).filter(([r,p])=>oldR[r]&&p.git_blob===oldR[r].git_blob).every(([r,p])=>p.bytes===oldR[r].bytes&&p.sha256===oldR[r].sha256));
+ C("no original native or opaque action",Object.values(E.operations).every(x=>x===0));
+ return {passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks};
+}
+module.exports={checkRuntime};
