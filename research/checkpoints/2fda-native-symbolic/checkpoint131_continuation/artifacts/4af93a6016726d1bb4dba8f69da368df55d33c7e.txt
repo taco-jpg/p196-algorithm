@@ -1,0 +1,4 @@
+import P196.Actual196AZeroTenClockGapBound
+#print axioms Actual196AZeroTenClockGapBound.tag_zero_no_seventh_nine_or_return
+#print axioms Actual196AZeroTenClockGapBound.joined_tag_zero_gap_le_three
+#print axioms Actual196AZeroTenClockGapBound.actual_A0_gap_le_four

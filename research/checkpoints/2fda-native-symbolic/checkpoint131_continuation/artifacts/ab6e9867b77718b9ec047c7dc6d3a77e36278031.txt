@@ -1,0 +1,3 @@
+import P196.Actual196BTwoTenFourteenFinite
+#print axioms Actual196BTwoTenFourteenFinite.eleven_eight_six_impossible
+#print axioms Actual196BTwoTenFourteenFinite.eleven_eight_fifteen_impossible
