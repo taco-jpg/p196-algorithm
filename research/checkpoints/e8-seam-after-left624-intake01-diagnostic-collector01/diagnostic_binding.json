@@ -1,0 +1,132 @@
+{
+  "schema": "p196.e8.seam-left625-first-diagnostic-producer-bindings.v1",
+  "producer": {
+    "head": "51d43186f6a28a72ff9108927cab003b6c0a1dc4",
+    "tree": "57650088670a497d45bc28106a33bddf4e66cae7",
+    "run": 52249857789,
+    "job": 161578354982,
+    "attempt": 1,
+    "conclusion": "failure",
+    "branch": "research/e8-seam-after-left624-intake01",
+    "workflow": ".github/workflows/research-e8-seam-after-left624-intake01.yml",
+    "terminal": {
+      "git_blob": "c9477a2848cc5910a05fa451c289ab7a8a9f96f2",
+      "sha256": "da31ad00c399a3f781cd0f2446bd77e464b231e0fa11f9981782aad48031dea6",
+      "bytes": 21823
+    },
+    "workflow_body": {
+      "git_blob": "9e2e5efd3f7c3c891d05d7dd372c436020e8e3d0",
+      "sha256": "9fffd1b83d326ae1484a14e19a199ab76f736c19b8f502d894b99eb2fe5b796e",
+      "bytes": 30427
+    },
+    "outer": {
+      "git_blob": "5e6fdeb0576298d149207792c9af29cf046e476d",
+      "sha256": "2d035b7ef95daab66ed643246e5d629ba4dc201ce597b845527be62b95d3f7a8",
+      "bytes": 7732
+    },
+    "wrapper": {
+      "git_blob": "a7a1ead3fb502cd3f3d9f16c449d3927ed4b783e",
+      "sha256": "657d0ca3285c3fc32ff3f641bbe7521f4311f983dc4c2c14836cf124d438a24b",
+      "bytes": 60709
+    }
+  },
+  "wrapper": {
+    "git_blob": "a7a1ead3fb502cd3f3d9f16c449d3927ed4b783e",
+    "sha256": "657d0ca3285c3fc32ff3f641bbe7521f4311f983dc4c2c14836cf124d438a24b",
+    "bytes": 60709
+  },
+  "workflow": {
+    "git_blob": "9e2e5efd3f7c3c891d05d7dd372c436020e8e3d0",
+    "sha256": "9fffd1b83d326ae1484a14e19a199ab76f736c19b8f502d894b99eb2fe5b796e",
+    "bytes": 30427
+  },
+  "outer": {
+    "git_blob": "5e6fdeb0576298d149207792c9af29cf046e476d",
+    "sha256": "2d035b7ef95daab66ed643246e5d629ba4dc201ce597b845527be62b95d3f7a8",
+    "bytes": 7732
+  },
+  "full_function_regions": [
+    {
+      "name": "command",
+      "start_utf16": 16923,
+      "end_utf16": 19303,
+      "text": "def command(c, label, argv, cwd, timeout=180):\n    need(re.fullmatch(r\"[a-z][a-z0-9_-]{0,79}\", label), \"Invalid command label\")\n    prefix = c[\"evidence\"] / (c[\"phase\"] + \"-\" + label)\n    started = time.monotonic()\n    record = {\"argv\": [str(x) for x in argv], \"cwd\": str(cwd), \"status\": \"STARTED\"}\n    write_json(prefix.with_suffix(\".started.json\"), record)\n    child = None\n    usage_before = resource.getrusage(resource.RUSAGE_CHILDREN)\n    try:\n        with prefix.with_suffix(\".stdout.log\").open(\"xb\") as out, prefix.with_suffix(\".stderr.log\").open(\"xb\") as err:\n            child = subprocess.Popen(record[\"argv\"], cwd=cwd, env=clean_env(),\n                stdin=subprocess.DEVNULL, stdout=out, stderr=err, start_new_session=True)\n            child.wait(timeout=min(timeout, remaining()))\n        record.update(exit_code=child.returncode, status=\"PASS\" if child.returncode == 0 else \"FAILED\")\n        need(child.returncode == 0, \"Metadata command failed: \" + label)\n    except BaseException as error:\n        record.update(status=\"FAILED\", error_type=type(error).__name__)\n        raise\n    finally:\n        if child is not None and child.poll() is None:\n            os.killpg(child.pid, signal.SIGTERM)\n            try:\n                child.wait(timeout=5)\n            except subprocess.TimeoutExpired:\n                os.killpg(child.pid, signal.SIGKILL)\n                child.wait(timeout=5)\n        usage_after = resource.getrusage(resource.RUSAGE_CHILDREN)\n        record[\"child_cpu_user_seconds\"] = usage_after.ru_utime - usage_before.ru_utime\n        record[\"child_cpu_system_seconds\"] = usage_after.ru_stime - usage_before.ru_stime\n        record[\"children_maxrss_platform_units_before\"] = usage_before.ru_maxrss\n        record[\"children_maxrss_platform_units_after\"] = usage_after.ru_maxrss\n        record[\"seconds\"] = time.monotonic() - started\n        if child is not None:\n            record[\"exit_code\"] = child.returncode\n        for suffix in (\"stdout.log\", \"stderr.log\"):\n            path = prefix.with_suffix(\".\" + suffix)\n            if path.exists():\n                record[suffix] = {\"bytes\": path.stat().st_size, \"sha256\": sha(path)}\n        write_json(prefix.with_suffix(\".json\"), record)\n    raw = prefix.with_suffix(\".stdout.log\")\n    need(raw.stat().st_size <= 2 * MIB, \"Metadata command stdout bound\")\n    return raw.read_text(encoding=\"utf-8\")\n\n\n",
+      "pin": {
+        "git_blob": "f9844355df19f00e46b8a85fd187da2828a87411",
+        "sha256": "8b67aae695ed4ae30ded8df45ed3877fc54ad691ce83e8c317463ba3a8fb8663",
+        "bytes": 2380
+      }
+    },
+    {
+      "name": "intake",
+      "start_utf16": 55461,
+      "end_utf16": 56706,
+      "text": "def intake(c):\n    prior_phase(c, \"restore\", \"EXACT_SOURCE_AND_LEFT624_RESTORED\")\n    check_source(c, \"intake-source\")\n    archive = result_archive(c)\n    path, plan = intake_plan(c)\n    out = c[\"root\"] / \"prefix_intake\"\n    need(not os.path.lexists(out), \"Preserve previous intake attempt\")\n    command(c, \"fixed-after622\", [sys.executable, str(regular(c[\"controls\"], c[\"plan\"][\"result_intake\"][\"controller_path\"])),\n        \"--artifact\", str(archive), \"--pins\", str(path), \"--pins-sha256\", c[\"plan\"][\"result_intake\"][\"plan\"][\"sha256\"],\n        \"--parent-intake\", str(c[\"root\"] / \"accepted624/intake\"), \"--out\", str(out)],\n        c[\"source_repo\"], LIMITS[\"intake_wall_seconds\"])\n    bindings = actual_intake(c)\n    exact_archive(archive, c[\"plan\"][\"artifacts\"][\"original_result\"][\"archive\"])\n    check_source(c, \"intake-final\")\n    write_json(c[\"evidence\"] / \"ACTUAL_INTAKE_BINDINGS.json\", bindings)\n    return {\"status\": \"ORIGINAL_AFTER_LEFT624_SEAM_PREFIX_INTAKE_PASS\", \"actual_intake\": bindings,\n            \"accepted_target_count\": c[\"plan\"][\"expected_result\"][\"accepted_target_count\"],\n            \"original_master_status\": c[\"plan\"][\"expected_result\"][\"parent_master_status\"],\n            \"new_mathematical_results_in_this_intake\": 0}\n\n\n",
+      "pin": {
+        "git_blob": "1f1d1a929e1b24cba349d21ed07bdba498c146a1",
+        "sha256": "c8e346cba09a40e1728f185537def8b9badb985c4a69a02c776d8f782c8ca12a",
+        "bytes": 1245
+      }
+    },
+    {
+      "name": "main",
+      "start_utf16": 59192,
+      "end_utf16": 60637,
+      "text": "def main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"phase\", choices=(\"restore\", \"intake\", \"pack\"))\n    for name in (\"controls\", \"plan\", \"plan-sha256\", \"root\", \"source-repo\"):\n        parser.add_argument(\"--\" + name, required=True)\n    args = parser.parse_args()\n    resource_limits(args.phase)\n    c = common(args)\n    receipt = c[\"evidence\"] / (args.phase + \".json\")\n    need(not os.path.lexists(receipt), \"Preserve previous phase result\")\n    rec = {\"status\": \"STARTED\", \"phase\": args.phase, \"context\": c[\"context\"], \"limits\": LIMITS,\n           \"effective_wall_seconds\": LIMITS[\"intake_wall_seconds\"] if args.phase == \"intake\" else LIMITS[\"wall_seconds\"],\n           \"compiler_invocations\": 0, \"checker_invocations\": 0, \"query_invocations\": 0}\n    write_json(receipt, rec)\n    started = time.monotonic()\n    try:\n        rec.update({\"restore\": restore, \"intake\": intake, \"pack\": pack}[args.phase](c))\n    except BaseException as error:\n        rec.update(status=\"FAILED_METADATA_CONTINUATION\", error_type=type(error).__name__,\n                   error=str(error)[:1000])\n        raise\n    finally:\n        signal.setitimer(signal.ITIMER_REAL, 0)\n        rec[\"seconds\"] = time.monotonic() - started\n        write_json(receipt, rec, replace=True)\n        print(json.dumps({\"phase\": args.phase, \"status\": rec[\"status\"], \"receipt\": str(receipt)},\n                         sort_keys=True), flush=True)\n\n\n",
+      "pin": {
+        "git_blob": "bed5d2d6879f53ea5010a7eaeb926b8110fdd73d",
+        "sha256": "22ee2b24c2a375d05d09eabba4b42d50143c7d8ea16639fd32350b311740aefd",
+        "bytes": 1445
+      }
+    },
+    {
+      "name": "write_json",
+      "start_utf16": 13642,
+      "end_utf16": 14029,
+      "text": "def write_json(path, value, replace=False):\n    path = Path(path)\n    target = path.with_name(path.name + \".tmp\") if replace else path\n    with target.open(\"x\", encoding=\"utf-8\") as stream:\n        json.dump(value, stream, indent=2, sort_keys=True, allow_nan=False)\n        stream.write(\"\\n\"); stream.flush(); os.fsync(stream.fileno())\n    if replace:\n        os.replace(target, path)\n\n\n",
+      "pin": {
+        "git_blob": "0e639ddeda68c253763b50359428a00f223518dc",
+        "sha256": "3f3dca19359651d884708009e1cb027b4da7b169512435fbd3473dd62fa690b6",
+        "bytes": 387
+      }
+    }
+  ],
+  "upload_region": {
+    "start_utf16": 25154,
+    "end_utf16": 26343,
+    "text": "      - name: Upload intake metadata and complete successor transport\n        id: archive\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        timeout-minutes: 6\n        with:\n          name: e8-seam-after-left624-intake01-${{ github.run_id }}-${{ github.run_attempt }}\n          if-no-files-found: error\n          retention-days: 90\n          compression-level: 1\n          include-hidden-files: true\n          path: |\n            ${{ runner.temp }}/e8-seam-after-left624-intake01/evidence/**\n            ${{ runner.temp }}/e8-seam-after-left624-intake01/accepted624/RESTORATION_ACTION.json\n            ${{ runner.temp }}/e8-seam-after-left624-intake01/accepted624/RESTORATION_FAILURE.json\n            ${{ runner.temp }}/e8-seam-after-left624-intake01/prefix_intake/intake_receipt.json\n            ${{ runner.temp }}/e8-seam-after-left624-intake01/prefix_intake/source_pins.json\n            ${{ runner.temp }}/e8-seam-after-left624-intake01/prefix_intake/modules.json\n            ${{ runner.temp }}/e8-seam-after-left624-intake01/prefix_intake/outer_files.json\n            ${{ runner.temp }}/e8-seam-after-left624-intake01/packed/**\n",
+    "pin": {
+      "git_blob": "19fe5c720b35f2f47d0f7af4089b51ec853827b1",
+      "sha256": "dd7c0abe939834e1c0b0bc81ca4a5c783d5ad1660377372c5aa0f432a4f97391",
+      "bytes": 1189
+    }
+  },
+  "actual_receipt_region": {
+    "start_utf16": 26959,
+    "end_utf16": 29339,
+    "text": "      - name: Record actual archive identity and original-intake outcome\n        id: terminal\n        if: always()\n        timeout-minutes: 1\n        env:\n          RECONSTRUCT_OUTCOME: ${{ steps.reconstruct.outcome }}\n          RESTORE_OUTCOME: ${{ steps.restore.outcome }}\n          INTAKE_OUTCOME: ${{ steps.intake.outcome }}\n          PACK_OUTCOME: ${{ steps.pack.outcome }}\n          ARCHIVE_OUTCOME: ${{ steps.archive.outcome }}\n          FALLBACK_OUTCOME: ${{ steps.fallback.outcome }}\n          ACTUAL_ARTIFACT_ID: ${{ steps.archive.outputs.artifact-id }}\n          ACTUAL_ARTIFACT_DIGEST: ${{ steps.archive.outputs.artifact-digest }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 - <<'PY'\n          import json,os,pathlib,re\n          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'e8-seam-after-left624-intake01'\n          (root/'evidence').mkdir(parents=True,exist_ok=True)\n          keys=['RECONSTRUCT_OUTCOME','RESTORE_OUTCOME','INTAKE_OUTCOME','PACK_OUTCOME','ARCHIVE_OUTCOME','FALLBACK_OUTCOME','ACTUAL_ARTIFACT_ID','ACTUAL_ARTIFACT_DIGEST']\n          d={k:os.environ[k] for k in keys}\n          retained=d['ARCHIVE_OUTCOME']=='success' and d['ACTUAL_ARTIFACT_ID'].isdigit() and bool(re.fullmatch(r'(sha256:)?[0-9a-f]{64}',d['ACTUAL_ARTIFACT_DIGEST']))\n          complete=retained and all(d[k]=='success' for k in ['RECONSTRUCT_OUTCOME','RESTORE_OUTCOME','INTAKE_OUTCOME','PACK_OUTCOME'])\n          d.update(status='ORIGINAL_PREFIX_INTAKE_AND_TRANSPORT_PASS' if complete else 'FAILED_OR_INCOMPLETE_PRESERVED_AS_AVAILABLE',proof_actions=0,runtime_downloads=0,original_seam_native_retried=False,p196_status='UNDECIDED')\n          (root/'evidence/ACTUAL_UPLOAD.json').write_text(json.dumps(d,indent=2,sort_keys=True)+'\\n')\n          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as s:s.write('Original prefix intake status: '+d['status']+'\\n')\n          PY\n      - name: Preserve actual upload receipt\n        id: receipt_archive\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        timeout-minutes: 2\n        with:\n          name: e8-seam-after-left624-intake01-receipt-${{ github.run_id }}-${{ github.run_attempt }}\n          if-no-files-found: error\n          retention-days: 90\n          path: ${{ runner.temp }}/e8-seam-after-left624-intake01/evidence/ACTUAL_UPLOAD.json\n",
+    "pin": {
+      "git_blob": "086ac87e188d2f63e8c95ffb5fb2692974688213",
+      "sha256": "4399797c3b778bb2afda8da76cdb3643debff030146f35d9f34a1e4ff952be6e",
+      "bytes": 2380
+    }
+  },
+  "goal": {
+    "command_record": "evidence/intake-fixed-after622.json",
+    "stdout": "evidence/intake-fixed-after622.stdout.log",
+    "stderr": "evidence/intake-fixed-after622.stderr.log",
+    "phase_record": "evidence/intake.json",
+    "collect_every_safe_member": true,
+    "require_successful_intake": false,
+    "require_actual625": false,
+    "require_packed_transport": false,
+    "actual_receipt_field": "original_seam_native_retried"
+  },
+  "selected_archive_covers_evidence_directory": true,
+  "actual_directory_members_uninspected": true,
+  "original_seam_native_retried_field": "original_seam_native_retried",
+  "controller_bytes_unchanged": true,
+  "current_df79_adapter_not_selected": true,
+  "actualSeam625": null,
+  "diagnosis_not_inferred": true
+}
