@@ -1,0 +1,15 @@
+import { readFileSync } from "node:fs";
+const read = name => readFileSync(name, "utf8");
+const H = Function(read("hash_runtime.js") + "\nreturn hashText;")();
+const I = JSON.parse(read("INPUTS.json"));
+const R = JSON.parse(read("COMBINED_REVIEW.json"));
+const checkReview = Function(read("check_review.js") + "\nreturn checkReview;")();
+const checkReport = Function(read("check_report.js") + "\nreturn checkReport;")();
+const current = checkReview(I,H);
+const contract = checkReport(I,R,H,{"MATHEMATICAL_REVIEW.md":read("MATHEMATICAL_REVIEW.md"),"REVIEWER_QUALIFICATION.json":read("REVIEWER_QUALIFICATION.json")});
+const expectedCurrent = JSON.parse(read("CHECKS.json"));
+const expectedContract = JSON.parse(read("REPORT_CONTRACT_CHECKS.json"));
+if (JSON.stringify(current)!==JSON.stringify(expectedCurrent)) throw Error("Current complete result differs");
+if (JSON.stringify(contract)!==JSON.stringify(expectedContract)) throw Error("Report complete result differs");
+if (current.checks_failed || contract.checks_failed) throw Error("Current review failure");
+console.log(JSON.stringify({schema:"p196-nine-fourteen-ten-twelve-independent-returned-reproduction-v1",source_commit:I.source_commit,author_final:I.author_final,current,contract,source_count:current.checks_passed,contract_count:contract.checks_passed,total_count:current.checks_passed+contract.checks_passed,failures:0,original_requests:0,native_processes:0,old_suite_or_census_replays:0}));
