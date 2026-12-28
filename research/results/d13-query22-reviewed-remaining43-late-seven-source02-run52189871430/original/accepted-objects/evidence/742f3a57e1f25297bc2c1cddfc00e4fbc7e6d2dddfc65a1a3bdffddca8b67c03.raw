@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22C0LateSevenPost20Exclusion
+#print axioms UniformSixRelaxationProbe.Query22C0LateSevenPost20Exclusion.late_seven_nine_corner_excluded
