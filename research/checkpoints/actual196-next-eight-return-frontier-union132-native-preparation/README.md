@@ -1,7 +1,5 @@
-# Eight return-frontier modules over admitted132
+# Current eight-module runtime preparation
 
-This immutable DATA checkpoint binds the exact eight current source/audit/genuine sets, all21 full endpoint types, the admitted132 import-only provider union and the upper/fourth three-object append. The cache has627 addresses,160 original Git commit records and54 opaque entries. Existing577 mappings retain their original authorities; only the cache path prefix relocates.
+Exact8 modules /21 endpoints /24 stages over admitted132. The accepted680ec controller is extended only for current scope and the129-to132 received upper/fourth append. The strict5290-byte native stage,23 complete controller blocks,5 NativeGate methods and all historical installers remain literal. Every new source and original audit remains byte-identical to its current mathematical authority.
 
-The executable controller and current control approvals remain pending. No workflow is activated. No new mathematical source, original transcript, parser, archive acquisition, opaque-body read, Lean invocation, accepted proof replay or ref mutation is performed in this preparation.
-
-The earlier seven-source checkpoint fcf72 is preserved. The independent five-exit report714fba arrived before executable freeze and is selected as the eighth target, giving21 endpoints and24 stages. All current source/audit bytes are literal.
+Two current non-author controls and Root's explicit five-field freeze are required before activation. Current source-core identity will be bound additively after publication. DATA9c4e39, cache627/160/54, all111 physical destinations and the admitted three received object pairs are explicit. No candidate/native/parser/original/archive/opaque-body action or ref mutation was performed by this author.
