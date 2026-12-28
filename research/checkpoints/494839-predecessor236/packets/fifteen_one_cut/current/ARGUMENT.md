@@ -1,0 +1,11 @@
+# Exact one-cut refinement and reusable late consequence
+
+The Core retains the original Run theorem byte for byte. In the same outgoing trace, phase74 fourth 8 gives the next forward carry 0, while phase75 fourth 11 gives its next forward carry 1. The delayed phase74 digit is 8 plus its actual reverse carry. The phase75 reverse cut4 premise is 0, so its fifth coefficient is 8 or 9. The two normalization directions then force the phase76 fifth coefficient to be 9, 17 or 18. No existential carry is substituted for the given trace.
+
+The actual phase77 shared theorem uses the retained PairProfile for the SAME actual prefix [3,2,3]. Only its x=3 arm remains, so the actual reverse cut3 is 0. The accepted pointwise normalization identity is H(3)=(Q[3]+H(4))/10. All terms are natural numbers, hence Q[3] is at most 9.
+
+At phase76 the actual prefix [1,2,0,3,d], with actual omitted-suffix inlet c, has the moving-step prefix [3,2,3,d%10+3+(d+c)/10]. The source bound d≤18 comes from the actual partial-edge premise; c≤1 comes from the accepted actual forward theorem. Applying the phase77 bound and splitting only the derived quotient alternatives yields d≤6 or 10≤d≤15. This is a necessary same-row cover, not an independent numerical experiment.
+
+The original actual third15 theorem excludes the zero phase75 cut using the original {9,17,18} endpoint, whose complete type and body are retained. The additive cover also excludes 16 for other callers, without editing that existing endpoint. The retained conclusion is phase76 [1,2,0,4] with both specified reverse cuts equal to 1. The fourth4 continuation remains a separate obligation.
+
+The minimal Core imports only the exact accepted SuffixDefs and its Spec dependency. Runtime reports its first native invocation PASS with one clean audit; the original object must be reused. The actual wrapper remains uninvoked and retains the qualifications of its larger supplier cone. The complete API was frozen before the Core result, so its source-only labels are historical; the separate native observation supplies the later exact result without changing that API. All full reference source texts and complete called declaration types/bodies are embedded in COMPLETE_API.json. No old predicate or graph was replayed.

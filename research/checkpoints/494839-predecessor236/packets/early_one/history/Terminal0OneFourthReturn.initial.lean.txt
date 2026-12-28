@@ -1,0 +1,139 @@
+import P196.W20ScalarT240.Terminal0FourthReturn
+
+/-! Actual fourth-coefficient and suffix-carry restrictions for [17,3,1,x].
+The first edge retains its own actual depth-four inlet. -/
+namespace W20ScalarT240.Terminal0OneFourthReturn
+open ExceptionalPrefix ActualPrefixForward Terminal0FourthReturn
+open PrefixNextBaseTransport ColumnNormalization
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem take_getD (q : List Nat) (n i : Nat) (hi : i<n) :
+    (q.take n).getD i 0 = q.getD i 0 := by
+  induction q generalizing n i with
+  | nil => simp
+  | cons x q ih =>
+      cases n with
+      | zero => omega
+      | succ n =>
+          cases i with
+          | zero => rfl
+          | succ i =>
+              change (q.take n).getD i 0 = q.getD i 0
+              exact ih n i (by omega)
+
+theorem step0_1731 (x c : Nat) (hx : x≤18) (hc : c≤1) :
+    step 0 [17,3,1,x] c=[11,4,x%10+1+(x+c)/10] := by
+  change [4+(17+(3+(1+(x+c)/10)/10)/10)%10,
+    1+(3+(1+(x+c)/10)/10)%10,x%10+(1+(x+c)/10)%10]=
+    [11,4,x%10+1+(x+c)/10]
+  have h0 : 4+(17+(3+(1+(x+c)/10)/10)/10)%10=11 := by omega
+  have h1 : 1+(3+(1+(x+c)/10)/10)%10=4 := by omega
+  have h2 : x%10+(1+(x+c)/10)%10=x%10+1+(x+c)/10 := by omega
+  rw [h0,h1,h2]
+
+theorem caps_base_1731_carry_profile
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw : 4≤width)
+    (x : Nat) (hx : x≤18)
+    (hentry : (rows.getD b []).take 4=[17,3,1,x]) :
+    ∃ c : Fin 2,
+      c.val=highCarryAt (rows.getD b []) (scalarCarry b) 4 ∧
+      (rows.getD (b+1) []).take 3=[11,4,x%10+1+(x+c.val)/10] ∧
+      highCarryAt (rows.getD (b+1) []) (scalarCarry (b+1)) 2=0 ∧
+      x%10+1+(x+c.val)/10+
+        highCarryAt (rows.getD (b+1) []) (scalarCarry (b+1)) 3≤9 := by
+  obtain ⟨c0,c0_actual,e0⟩ :=
+    caps_forward_prefix width rows hc b hb 0 (by decide)
+      4 (by decide) hw 3 (by decide)
+  have c0b : c0.val≤1 := Nat.le_of_lt_succ c0.isLt
+  change c0.val=highCarryAt (rows.getD b []) (scalarCarry b) 4 at c0_actual
+  change (rows.getD (b+1) []).take 3 =
+    (step 0 ((rows.getD b []).take 4) c0.val).take 3 at e0
+  rw [hentry,step0_1731 x c0.val hx c0b] at e0
+  have q1 : (rows.getD (b+1) []).take 3=
+      [11,4,x%10+1+(x+c0.val)/10] := e0
+  have pair : (rows.getD (b+1) []).take 2=[11,4] := by
+    have h := congrArg (fun q : List Nat => q.take 2) q1
+    simpa only [List.take_take] using h
+  have zero := caps_phase1_four_inlet_zero width rows hc b hb (by omega) pair
+  have value : ((rows.getD (b+1) []).take 3).getD 2 0=
+      x%10+1+(x+c0.val)/10 :=
+    congrArg (fun q : List Nat => q.getD 2 0) q1
+  rw [take_getD _ 3 2 (by decide)] at value
+  have len1 := (caps_head_data width rows hc (b+1) (by omega)).source_length
+  have quotient : highCarryAt (rows.getD (b+1) []) (scalarCarry (b+1)) 2 =
+      ((rows.getD (b+1) []).getD 2 0+
+        highCarryAt (rows.getD (b+1) []) (scalarCarry (b+1)) 3)/10 :=
+    highCarryAt_eq (rows.getD (b+1) []) (scalarCarry (b+1)) 2 (by omega)
+  refine ⟨c0,c0_actual,q1,zero,?_⟩
+  omega
+
+theorem caps_base_1731_fourth_cover
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw : 4≤width)
+    (x : Nat) (hx : x≤18)
+    (hentry : (rows.getD b []).take 4=[17,3,1,x]) :
+    x≤8 ∨ (10≤x ∧ x≤17) := by
+  obtain ⟨c,_,_,_,hbound⟩ :=
+    caps_base_1731_carry_profile width rows hc b hb hw x hx hentry
+  have cb : c.val≤1 := Nat.le_of_lt_succ c.isLt
+  omega
+
+theorem caps_base_1731_nine_eighteen_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw : 4≤width)
+    (x : Nat) (hx : x=9 ∨ x=18)
+    (hentry : (rows.getD b []).take 4=[17,3,1,x]) : False := by
+  have h := caps_base_1731_fourth_cover width rows hc b hb hw x (by omega) hentry
+  omega
+
+theorem caps_base_1731_boundary_inlet_zero
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw : 4≤width)
+    (x : Nat) (hx : x=8 ∨ x=17)
+    (hentry : (rows.getD b []).take 4=[17,3,1,x]) :
+    highCarryAt (rows.getD (b+1) []) (scalarCarry (b+1)) 3=0 := by
+  obtain ⟨c,_,_,_,hbound⟩ :=
+    caps_base_1731_carry_profile width rows hc b hb hw x (by omega) hentry
+  have cb : c.val≤1 := Nat.le_of_lt_succ c.isLt
+  omega
+
+theorem caps_next_base_1731_fourth_cover
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw : 4≤width)
+    (x : Nat) (hx : x≤18)
+    (hentry : (rows.getD ((b+80)%240) []).take 4=[17,3,1,x]) :
+    x≤8 ∨ (10≤x ∧ x≤17) := by
+  exact caps_base_1731_fourth_cover width rows hc (nextBase b)
+    (nextBase_allowed b hb) hw x hx hentry
+
+theorem caps_next_base_1731_nine_eighteen_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw : 4≤width)
+    (x : Nat) (hx : x=9 ∨ x=18)
+    (hentry : (rows.getD ((b+80)%240) []).take 4=[17,3,1,x]) : False := by
+  exact caps_base_1731_nine_eighteen_excluded width rows hc (nextBase b)
+    (nextBase_allowed b hb) hw x hx hentry
+
+theorem caps_next_base_1731_boundary_inlet_zero
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw : 4≤width)
+    (x : Nat) (hx : x=8 ∨ x=17)
+    (hentry : (rows.getD ((b+80)%240) []).take 4=[17,3,1,x]) :
+    highCarryAt (rows.getD (((b+80)%240)+1) [])
+      (scalarCarry (((b+80)%240)+1)) 3=0 := by
+  exact caps_base_1731_boundary_inlet_zero width rows hc (nextBase b)
+    (nextBase_allowed b hb) hw x hx hentry
+
+#print axioms step0_1731
+#print axioms caps_base_1731_carry_profile
+#print axioms caps_base_1731_fourth_cover
+#print axioms caps_base_1731_nine_eighteen_excluded
+#print axioms caps_base_1731_boundary_inlet_zero
+#print axioms caps_next_base_1731_fourth_cover
+#print axioms caps_next_base_1731_nine_eighteen_excluded
+#print axioms caps_next_base_1731_boundary_inlet_zero
+end W20ScalarT240.Terminal0OneFourthReturn
