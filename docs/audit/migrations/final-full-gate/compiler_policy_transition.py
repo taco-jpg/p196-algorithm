@@ -28,7 +28,7 @@ OLD_BINDING = {"bytes": 9694274,
 TOOLCHAIN = "leanprover/lean4:v4.19.0"
 LEAN_COMMIT = "6caaee842e9495688c1567e78c0e68dbb96942aa"
 CHECKER_COMMIT = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
-VERIFIER_SHA256 = "9df271b5403ae2cfe380c41c0556b66d90bc178ce8d15de30c782ce199748ffa"
+VERIFIER_SHA256 = "c042ba8b675226a7cdd56c9ede7d6f6fabd2914597e2681e1854f0179054251c"
 CONTROL_NAMES = {
     "final_full_gate.py", "report_validation.py", "prepare_runtime.py", "run_phase.py",
     "vendor/check_composed_evidence.py", "vendor/registry_fragments.py", "workflow.yml.in",
@@ -125,7 +125,7 @@ def source_contract(binding):
         "tracked_files", "native_inputs", "mathematical_inputs", "registry_fragments",
         "active_modules", "registered_projects", "registered_endpoints"},
         "Complete source counts remain unbound")
-    ceilings = {"tracked_files": 32768, "native_inputs": 16384, "mathematical_inputs": 16384,
+    ceilings = {"tracked_files": 65536, "native_inputs": 16384, "mathematical_inputs": 16384,
                 "registry_fragments": 2048, "active_modules": 8192,
                 "registered_projects": 2048, "registered_endpoints": 65536}
     require(all(type(counts[name]) is int and 0 < counts[name] <= bound
@@ -256,7 +256,9 @@ def authorize(binding_path, *, minimum_remaining_seconds=0):
             and auth.get("status") == expected_status
             and auth.get("executor") == "301"
             and auth.get("assembly_task") == "p196-final-physical-migration-union-assembly-20261225"
-            and auth.get("assembly_fence") == 17 and auth.get("mode") == mode
+            and auth.get("assembly_fence") == 23
+            and auth.get("transport_task") == "p196-final-immutable-base-transport-closure-20261225"
+            and auth.get("transport_fence") == 25 and auth.get("mode") == mode
             and auth.get("binding") == binding_pin and auth.get("candidate") == candidate
             and auth.get("source_state_sha256") == fingerprint(binding["source"])
             and auth.get("expected_counts") == binding["source"]["counts"]
