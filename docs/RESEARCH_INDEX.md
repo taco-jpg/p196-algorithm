@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-650 registered groups; 7,256 distinct active Lean modules; 13,121 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+651 registered groups; 7,270 distinct active Lean modules; 13,125 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -23,6 +23,16 @@ A second certificate format, proved sound for every base: templates B ++ c^l ++ 
 **Root modules:** [P196.AbsorbingBand.Base13](<../lean/P196/AbsorbingBand/Base13.lean>), [P196.AbsorbingBand.Base13b](<../lean/P196/AbsorbingBand/Base13b.lean>), [P196.AbsorbingBand.Base13N0](<../lean/P196/AbsorbingBand/Base13N0.lean>), [P196.AbsorbingBand.Base13Check](<../lean/P196/AbsorbingBand/Base13Check.lean>), [P196.AbsorbingBand.Base13Neg](<../lean/P196/AbsorbingBand/Base13Neg.lean>).
 
 **Sources recorded in registry origin metadata:** [reports/REPORT_ABSORBING_BAND.md](<../reports/REPORT_ABSORBING_BAND.md>). This is a scoped correspondence, not full-paper coverage.
+
+## Actual196AdjacentCounts
+
+**registered-result** — Adjacent pair counts and finite lookahead do not determine a safe 196 invariant
+
+Excludes two precise decision rules for every invariant on admissible folded words starting from 196. Both know exact length, center and ordered adjacent pair counts. One also knows four pairs at both ends, position classes modulo four, the column value modulo 9999 and twenty forbidden flags. The other uses eight pairs at both ends, the column value modulo nine and twenty-seven flags. Neither exclusion decides the conjecture.
+
+**Endpoint registry:** [lean/registry.d/Actual196AdjacentCounts.json](<../lean/registry.d/Actual196AdjacentCounts.json>). **Modules:** 14. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.FoldedDFAMonitor.AdjacentCounts.Boolean](<../lean/P196/FoldedDFAMonitor/AdjacentCounts/Boolean.lean>).
 
 ## Actual196AnchorNormalForm
 

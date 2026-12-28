@@ -2,6 +2,11 @@
 
 **UNDECIDED.** No automaton reported here passes the [original checker](../../../lean/P196/FoldedDFAMonitor/Actual196Certificate.lean). That checker requires deterministic one-hot transitions, the safety rows, the closure rows and acceptance of the literal seed. A construction that passes would imply the all-time decimal 196 conjecture.
 
+## Further searches
+
+* [Joint safety monitors](lookahead/README.md) reproduce 32 forced errors at time 4,381 for a particular construction keeping all 18 tested levels at once.
+* [Adjacent pair counts](adjacent/README.md) give two further Lean exclusions with exact length, end blocks, modular information and lookahead. Both apply to arbitrary predicates satisfying the invariant conditions.
+
 ## Three necessary conditions checked in Lean 4.19.0
 
 * [At least 44 states](../../../lean/P196/FoldedDFAMonitor/FortyFourStateLowerBound/Boolean44.lean) are necessary. The proof rules out every smaller machine, including every choice of safety and closure rows. Size 44 is open here. The proof uses forced paths from the seed, prefix substitutions under hypothesized state equalities, and explicit contradictions with safety.
@@ -51,7 +56,7 @@ bash replay.sh
 bash replay.sh full
 ```
 
-The original two archives contain their own full replay instructions. The [verification records](evidence/) bind the base commit and exact source hashes for the successive changed-source checks. The final changed-source check covers 53 Lean modules and 12 endpoints. The checks were performed before publication, so the recorded checkout commit is the common base. Kernel replay of unchanged modules is reused across checks. For the published tree run the following at the repository root with the pinned toolchain and official checker available.
+The original two archives contain their own full replay instructions. The [verification records](evidence/) bind the base commit and exact source hashes for the successive changed-source checks. The original three rounds cover 53 Lean modules and 12 endpoints. The later adjacent-count proofs have a separate changed-source check. The checks were performed before publication, so the recorded checkout commit is the common base. Kernel replay of unchanged modules is reused across checks. For the published tree run the following at the repository root with the pinned toolchain and official checker available.
 
 ```bash
 python3 tools/verify.py --changed 0ae6850990d02357db94db86282372b9fbede8d1
