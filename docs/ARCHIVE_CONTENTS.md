@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **278 compressed files** with **50,288 entries**, of which **50,174 are regular file members**, including **36,806 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **283 compressed files** with **50,293 entries**, of which **50,179 are regular file members**, including **36,806 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -275,6 +275,11 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [research/checkpoints/folded-dfa-196-fusion/sparse-products/trial-4/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/sparse-products/trial-4/models.jsonl.xz>) | 1 | 0 | 2,237,923 |
 | [research/checkpoints/folded-dfa-196-fusion/sparse-products/trial-5-adaptive/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/sparse-products/trial-5-adaptive/models.jsonl.xz>) | 1 | 0 | 18,574 |
 | [research/checkpoints/folded-dfa-196-fusion/sparse-products/trial-5/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/sparse-products/trial-5/models.jsonl.xz>) | 1 | 0 | 13,555 |
+| [research/checkpoints/folded-dfa-196-fusion/trace-refinements/prefix-0/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/trace-refinements/prefix-0/models.jsonl.xz>) | 1 | 0 | 57,561 |
+| [research/checkpoints/folded-dfa-196-fusion/trace-refinements/prefix-1/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/trace-refinements/prefix-1/models.jsonl.xz>) | 1 | 0 | 61,041 |
+| [research/checkpoints/folded-dfa-196-fusion/trace-refinements/prefix-2/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/trace-refinements/prefix-2/models.jsonl.xz>) | 1 | 0 | 87,351 |
+| [research/checkpoints/folded-dfa-196-fusion/trace-refinements/prefix-3/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/trace-refinements/prefix-3/models.jsonl.xz>) | 1 | 0 | 66,379 |
+| [research/checkpoints/folded-dfa-196-fusion/trace-refinements/prefix-4/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/trace-refinements/prefix-4/models.jsonl.xz>) | 1 | 0 | 31,503 |
 | [research/checkpoints/serotine1-nongrowth/continuation2_objects.zip](<../research/checkpoints/serotine1-nongrowth/continuation2_objects.zip>) | 2 | 0 | 261,384 |
 | [research/checkpoints/serotine1-nongrowth/verified_objects.zip](<../research/checkpoints/serotine1-nongrowth/verified_objects.zip>) | 4 | 0 | 1,949,680 |
 | [research/checkpoints/serotine1-nongrowth/verified_sources.zip](<../research/checkpoints/serotine1-nongrowth/verified_sources.zip>) | 6 | 6 | 11,365 |
