@@ -1,0 +1,11 @@
+import fs from "node:fs";
+const read=p=>fs.readFileSync(new URL(p,import.meta.url),"utf8");
+const build=new Function(read("build.js")+";return buildActualPortModule;")();
+const output=build(JSON.parse(read("BUILD_INPUT.json")));
+for(const[k,p]of Object.entries({source:"Source.lean.txt",audit:"ImportedAudit.lean.txt",metadata:"ENDPOINTS.json"}))if(output[k]!==read(p))throw Error("Build mismatch "+p);
+const review=new Function(read("author_review.js")+";return reviewOneFiveTwoSmall;")();
+if(review(JSON.parse(read("AUTHOR_INPUT.json")))!==read("AUTHOR_REPORT.json"))throw Error("Author report mismatch");
+const linear=new Function(read("linear_author.js")+";return runLinearAuthor;")();
+const lr=linear(JSON.parse(read("LINEAR_INPUT.json")));
+if(lr!==read("LINEAR_REPORT.json"))throw Error("Linear report mismatch");
+process.stdout.write("PASS: complete source/audit build, full30 interface review,17 new linear implications. Native Lean not executed by this script.\n");

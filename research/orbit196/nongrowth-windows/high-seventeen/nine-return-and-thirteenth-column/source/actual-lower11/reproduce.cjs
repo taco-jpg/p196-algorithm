@@ -1,0 +1,13 @@
+const fs=require("fs"),path=require("path");
+const root=process.argv[2]||".";
+const read=n=>fs.readFileSync(path.join(root,n),"utf8");
+const B=JSON.parse(read("BUILD_INPUT.json"));
+const build=new Function(read("build.js")+";return build;")();
+const out=build(B), again=build(B);
+if(JSON.stringify(out)!==JSON.stringify(again))throw Error("build repeat mismatch");
+for(const[n,file]of [["source","ActualElevenOlderThirdElevenEighteenNext.lean.txt"],["audit","ImportedAudit.lean.txt"],["metadata","ENDPOINTS.json"],["ledger","CALLER_LEDGER.json"]])if(out[n].raw!==read(file))throw Error("output mismatch "+n);
+const I=JSON.parse(read("AUTHOR_INPUT.json"));
+const check=new Function(read("author_check.js")+";return check;")();
+const r1=JSON.stringify(check(I),null,2)+"\n",r2=JSON.stringify(check(I),null,2)+"\n";
+if(r1!==r2||r1!==read("AUTHOR_REPORT.json"))throw Error("report mismatch");
+process.stdout.write(JSON.stringify({status:"PASS_SOURCE_ONLY_UNCOMPILED",checks:JSON.parse(r1).checks_passed,findings:JSON.parse(r1).findings_count,native:0})+"\n");

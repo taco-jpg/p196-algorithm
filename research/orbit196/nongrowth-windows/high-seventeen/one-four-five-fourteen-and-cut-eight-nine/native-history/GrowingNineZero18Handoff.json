@@ -1,0 +1,82 @@
+{
+  "schema": "p196-foundation-double-small18-native-source-handoff-v1",
+  "status": "SOURCE_REVIEW_CLOSED_NATIVE_UNBOUND",
+  "repository": "taco-jpg/p196-algorithm",
+  "proposed_owner": 365,
+  "author": 388,
+  "reviewer": 370,
+  "research_commit": "ecdb66bc029359bee10cac4380eb45e6c7da1aa8",
+  "source_postdates_commit": true,
+  "author_packet": "ed6fa8505bdbfdc4cf78101feb0a766dc2232732",
+  "author_reproduction": "75e9f0c39a298f72d07e4c88a6cecbb89c56d1e8",
+  "independent": {
+    "checks": 45,
+    "findings": 11,
+    "report": {
+      "bytes": 5737,
+      "sha256": "5b698ee69ac03f8b974ca7b080faf79aca217e109359a127d13d25f1d834df0a",
+      "git_blob": "139df05fc94d66c0e1e2202c521050737100c575"
+    },
+    "reproduction": {
+      "bytes": 1877,
+      "sha256": "f9c536ca9474886d9232ed6d90881fb8d6fd30fb3b2451eba4d1f12259ca29d0",
+      "git_blob": "766d92a322739858335c802675672d15206a6490"
+    }
+  },
+  "modules": [
+    {
+      "module": "P196.Direct196Nongrowth.GrowingNineZeroDoubleSmall",
+      "source": {
+        "bytes": 4170,
+        "sha256": "2b1de3b67937c17e99ffd43eb3e3672af4c714ab2a0ba99aa7b66c777e7bab17",
+        "git_blob": "cdb2f3532e86f35f5efc92a6952af3cd5c3ddb93",
+        "content": "import P196.Foundations.LychrelDigitSums\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\nnamespace P196.Direct196Nongrowth.GrowingNineZeroDoubleSmall\n\nopen Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nopen Direct196Nongrowth\n\nprivate theorem ng_emission (q : Nat → Nat) (L i : Nat)\n    (hng : carry q L = 0) :\n    nextColumns q L i = output q i + backOutput q L i := by\n  simp only [nextColumns, hng, if_true, columnSum, reflected, backOutput]\n\nprivate theorem ng_relation (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i < L) (hng : carry q L = 0) :\n    nextColumns q L i + 10 * (carry q (i+1) + backCarry q L i) =\n      2 * q i + carry q i + backCarry q L (i+1) := by\n  have ef := column_equation q i\n  have eb := back_column_equation q L i ha.2.2.2.1 hi\n  have ee := ng_emission q L i hng\n  omega\n\nprivate theorem low_bounds (q : Nat → Nat) (i : Nat) :\n    10 * carry q (i+1) ≤ q i + carry q i ∧\n    q i + carry q i ≤ 10 * carry q (i+1) + 9 := by\n  have he := column_equation q i\n  have ho := output_bounded q i\n  omega\n\nprivate theorem back_bounds (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i < L) :\n    10 * backCarry q L i ≤ q i + backCarry q L (i+1) ∧\n    q i + backCarry q L (i+1) ≤ 10 * backCarry q L i + 9 := by\n  have he := back_column_equation q L i ha.2.2.2.1 hi\n  have ho := output_bounded q (L-1-i)\n  change backOutput q L i ≤ 9 at ho\n  omega\n\nprivate theorem growth_identity (q : Nat → Nat) (N i : Nat)\n    (hq : Admissible N q) (hg : carry q N = 1)\n    (hi0 : 0 < i) (hi : i < N) :\n    nextColumns q N i + 10 * carry q (N-(i-1)) =\n      output q i + q (i-1) + carry q (N-i) := by\n  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg\n  have hc := column_equation q i\n  have hind : N-i+1 = N-(i-1) := by omega\n  rw [hind] at he\n  omega\n\ntheorem growing_nine_zero_double_small_impossible (e d u : Nat → Nat) (N i : Nat)\n    (he : Admissible N e) (hd : Admissible (N+1) d)\n    (hu : Admissible (N+1) u) (hi : i+1<N)\n    (hEGrow : carry e N=1) (hDNG : carry d (N+1)=0)\n    (hED : nextColumns e N (i+1)=d (i+1))\n    (hDU : nextColumns d (N+1) (i+1)=u (i+1))\n    (hENine : e i=9) (hEBack : backCarry e N i=0)\n    (hDLow : carry d (i+1)=0)\n    (hDBack : backCarry d (N+1) (i+1)=0)\n    (hUBack : backCarry u (N+1) (i+1)=0) : False := by\n  have hEReflected :\n      10*backCarry e N i≤e i+backCarry e N (i+1) ∧\n      e i+backCarry e N (i+1)≤10*backCarry e N i+9 :=\n    back_bounds e N i he (by omega)\n  have hEBackNext : backCarry e N (i+1)=0 := by omega\n  have hPreviousIndex : i+1-1=i := by omega\n  have hNextIndex : i+1+1=i+2 := by omega\n  have hGrowth := growth_identity e N (i+1) he hEGrow (by omega) hi\n  change nextColumns e N (i+1)+10*backCarry e N (i+1-1)=\n    output e (i+1)+e (i+1-1)+backCarry e N (i+1) at hGrowth\n  rw [hPreviousIndex,hED] at hGrowth\n  have hDLower : 9≤d (i+1) := by omega\n  have hDReflected :\n      10*backCarry d (N+1) (i+1)≤d (i+1)+backCarry d (N+1) (i+2) ∧\n      d (i+1)+backCarry d (N+1) (i+2)≤10*backCarry d (N+1) (i+1)+9 := by\n    simpa only [hNextIndex] using (back_bounds d (N+1) (i+1) hd (by omega))\n  have hDNine : d (i+1)=9 := by omega\n  have hDBackNext : backCarry d (N+1) (i+2)=0 := by omega\n  have hDLowBounds :\n      10*carry d (i+2)≤d (i+1)+carry d (i+1) ∧\n      d (i+1)+carry d (i+1)≤10*carry d (i+2)+9 := by\n    simpa only [hNextIndex] using (low_bounds d (i+1))\n  have hDLowNext : carry d (i+2)=0 := by omega\n  have hNG := ng_relation d (N+1) (i+1) hd (by omega) hDNG\n  rw [hDU] at hNG\n  have hEquation :\n      u (i+1)+10*(carry d (i+2)+backCarry d (N+1) (i+1))=\n      2*d (i+1)+carry d (i+1)+backCarry d (N+1) (i+2) := by\n    simpa only [hNextIndex] using hNG\n  have hUEighteen : u (i+1)=18 := by omega\n  have hUReflected :\n      10*backCarry u (N+1) (i+1)≤u (i+1)+backCarry u (N+1) (i+2) ∧\n      u (i+1)+backCarry u (N+1) (i+2)≤10*backCarry u (N+1) (i+1)+9 := by\n    simpa only [hNextIndex] using (back_bounds u (N+1) (i+1) hu (by omega))\n  omega\n\nend P196.Direct196Nongrowth.GrowingNineZeroDoubleSmall\n"
+      },
+      "audit": {
+        "bytes": 909,
+        "sha256": "9eac470f3ad8ab288e00049d7d5c5be3bfe32a45556723ab6f1ca38d1d54452b",
+        "git_blob": "442c534fd1413e1c17f6fb7405a018393da89ccc",
+        "content": "import P196.Direct196Nongrowth.GrowingNineZeroDoubleSmall\n\nopen Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nopen Direct196Nongrowth\n\nexample (e d u : Nat → Nat) (N i : Nat)\n    (he : Admissible N e) (hd : Admissible (N+1) d)\n    (hu : Admissible (N+1) u) (hi : i+1<N)\n    (hEGrow : carry e N=1) (hDNG : carry d (N+1)=0)\n    (hED : nextColumns e N (i+1)=d (i+1))\n    (hDU : nextColumns d (N+1) (i+1)=u (i+1))\n    (hENine : e i=9) (hEBack : backCarry e N i=0)\n    (hDLow : carry d (i+1)=0)\n    (hDBack : backCarry d (N+1) (i+1)=0)\n    (hUBack : backCarry u (N+1) (i+1)=0) : False := by\n  exact @P196.Direct196Nongrowth.GrowingNineZeroDoubleSmall.growing_nine_zero_double_small_impossible e d u N i he hd hu hi hEGrow hDNG hED hDU hENine hEBack hDLow hDBack hUBack\n\n#print axioms P196.Direct196Nongrowth.GrowingNineZeroDoubleSmall.growing_nine_zero_double_small_impossible\n"
+      },
+      "full_publics": [
+        {
+          "name": "growing_nine_zero_double_small_impossible",
+          "arity": 18
+        }
+      ],
+      "axiom_reports": {
+        "compile": 0,
+        "audit": 1
+      }
+    }
+  ],
+  "scope": {
+    "new_modules": 1,
+    "publics": 1,
+    "arguments": 18,
+    "stages": 3,
+    "sequence": [
+      "compile",
+      "full imported audit",
+      "same-object official kernel replay"
+    ]
+  },
+  "context": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "accepted_object": "63f80c5d3211e3835241337b7622593246519fb3",
+      "copy_authority": "13e2d761d4eebec5942198e0fe67983e635ff06e",
+      "policy": "copy-only; no accepted support reproof"
+    }
+  ],
+  "native_bindings": null,
+  "resource_scope": "New disjoint module; owner365 must choose explicit controlled scope before execution. No retry of48 or frozen177/222, no new originals.",
+  "disjoint_from": [
+    "179 frozen177 and reserved222",
+    "370 Foundation48 proof repair",
+    "179 new incoming edge"
+  ],
+  "significance": "Contradiction Eprevious9/back0 forces Dnext9 then Unext18 despite Uback0; eliminates source cut8 F14nine/F15twelve arm once its consumer chain is compiled.",
+  "whole_P196": "UNDECIDED"
+}

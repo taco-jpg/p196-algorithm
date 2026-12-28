@@ -1,0 +1,250 @@
+import P196.Direct196Nongrowth.KOneGrowingSaturatedRun
+
+/-!
+SOURCE_ONLY_UNCOMPILED. A variable-length output-nine band is lifted
+through the SAME NG v and growing w. Both source-nine pauses and all
+physical carry cuts are retained; the six-mode walk is not a selector.
+-/
+namespace Direct196Nongrowth.KOneGrowingHighBandCore
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.KOneIncomingTrace
+open Direct196Nongrowth.KOneTailContinuation
+open Direct196Nongrowth.KOneGrowingTailContinuation
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem quotient_bounds (a b : Nat) (h : a/10=b) :
+    10*b≤a ∧ a≤10*b+9 := by
+  have hm := Nat.mod_lt a (by decide : 0<10)
+  have he := Nat.mod_add_div a 10
+  rw [h] at he
+  omega
+
+inductive SixMode where
+  | a3 | a6 | b1 | c3 | c6 | d8
+  deriving DecidableEq
+
+def sixBase : SixMode → Nat
+  | .a3 | .c3 => 3
+  | .a6 | .c6 => 6
+  | .b1 => 1
+  | .d8 => 8
+
+def sixLow : SixMode → Nat
+  | .a3 | .a6 | .d8 => 1
+  | .b1 | .c3 | .c6 => 0
+
+def sixHigh : SixMode → Nat
+  | .c3 | .c6 | .d8 => 1
+  | .a3 | .a6 | .b1 => 0
+
+def SixState (m : SixMode) (a l H h vl vh : Nat) : Prop :=
+  l≤1 ∧ h≤1 ∧ a=sixBase m+9*l ∧ H=l ∧
+  vl=sixLow m ∧ vh=sixHigh m
+
+def SixAllowed (m : SixMode) (y : Nat) : Prop :=
+  match m with
+  | .a3 => y=9 ∨ y=4
+  | .a6 | .c3 => y=9
+  | .b1 => y=4
+  | .c6 => y=9 ∨ y=14
+  | .d8 => y=14
+
+def sixNext (m : SixMode) (y : Nat) : SixMode :=
+  match m with
+  | .a3 => if y=9 then .a6 else .b1
+  | .a6 => .a3
+  | .b1 => .c3
+  | .c3 => .c6
+  | .c6 => if y=9 then .c3 else .d8
+  | .d8 => .a6
+
+/-- Complete growing/NG output-nine closure. In particular, the4 turn
+is impossible from base6 and the14 turn is impossible from base3. -/
+theorem six_step
+    (m : SixMode) (a x y l H h ln hn vl vh vln vhn : Nat)
+    (hG : GrowingArithmetic a x y l H h ln hn)
+    (hState : SixState m a l H h vl vh)
+    (hNine : NinePhase y vl vh vln vhn) :
+    SixAllowed m y ∧ SixState (sixNext m y) x ln h hn vln vhn := by
+  rcases hG with ⟨ha,hx,hl,hH,hh,hln,hhn,hL,hR,hP,hE⟩
+  have bL := quotient_bounds (x+l) ln hL.symm
+  have bR := quotient_bounds (x+hn) h hR.symm
+  have bP := quotient_bounds (a+h) H hP.symm
+  clear hL hR hP
+  rcases hState with ⟨_,_,hA,hPrevious,hVL,hVH⟩
+  cases m <;>
+    rcases hNine with
+      ⟨rfl,rfl,rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl,rfl,rfl⟩ |
+      ⟨rfl,rfl,rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl,rfl,rfl⟩ |
+      ⟨rfl,rfl,rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl,rfl,rfl⟩
+  all_goals
+    dsimp [SixAllowed,SixState,sixNext,sixBase,sixLow,sixHigh] at *
+  all_goals
+    exact ⟨by omega,by omega,by omega,by omega,by omega,by omega,by omega⟩
+
+theorem growing_six_nine
+    (J x h ln hn : Nat)
+    (hCell : GrowingArithmetic (6+9*J) x 9 J J h ln hn) :
+    x=3+9*h ∧ ln=h := by
+  rcases hCell with ⟨ha,hx,hJ,_,hh,hln,hhn,hL,hR,hP,hE⟩
+  have bL := quotient_bounds (x+J) ln hL.symm
+  have bR := quotient_bounds (x+hn) h hR.symm
+  exact ⟨by omega,by omega⟩
+
+def sixWalk (v : Nat → Nat) (a : Nat) (m : SixMode) : Nat → SixMode
+  | 0 => m
+  | n+1 => sixNext (sixWalk v a m n) (v (a+n))
+
+def LiftedState (w v : Nat → Nat) (K Y i : Nat) (m : SixMode) : Prop :=
+  SixState m (w (i-1)) (carry w i) (carry w (K-i+1))
+    (carry w (K-i)) (carry v i) (carry v (Y-i))
+
+def HighBandData (w v q : Nat → Nat) (K Y : Nat) : Prop :=
+  (∀ n, 8+n≤K → (∀ j, j<n → q (8+j)=9) →
+    LiftedState w v K Y (8+n) (sixWalk v 8 .a3 n) ∧
+    (∀ j, j<n → SixAllowed (sixWalk v 8 .a3 j) (v (8+j)))) ∧
+  (∃ n, 8+n<K ∧ q (8+n)≠9 ∧
+    (∀ j, j<n → q (8+j)=9) ∧
+    LiftedState w v K Y (8+n) (sixWalk v 8 .a3 n) ∧
+    (∀ j, j<n → SixAllowed (sixWalk v 8 .a3 j) (v (8+j))))
+
+private theorem lifted_step
+    (w v q : Nat → Nat) (K Y i : Nat) (m : SixMode)
+    (haW : Admissible K w) (haV : Admissible Y v)
+    (hWG : carry w K=1) (hVNG : carry v Y=0)
+    (hWidth : K+1=Y)
+    (hWV : ∀ j, j<Y → nextColumns w K j=v j)
+    (hVQ : ∀ j, j<Y → nextColumns v Y j=q j)
+    (hi0 : 0<i) (hi : i<K) (hQ : q i=9)
+    (hState : LiftedState w v K Y i m) :
+    SixAllowed m (v i) ∧ LiftedState w v K Y (i+1) (sixNext m (v i)) := by
+  have hG := growing_arithmetic_at w K i haW hWG hi0 hi
+  rw [hWV i (by omega)] at hG
+  have hNG := (ng_cell_iff _ _ _ _ _ _).mpr
+    (nongrowing_cell v Y i haV (by omega) hVNG).1
+  rw [hVQ i (by omega),hQ] at hNG
+  have hNine := (nine_phase_iff (v i) (carry v i) (carry v (Y-i))
+    (carry v (i+1)) (carry v (Y-(i+1)))).mp hNG
+  have hNext := six_step m (w (i-1)) (w i) (v i)
+    (carry w i) (carry w (K-i+1)) (carry w (K-i))
+    (carry w (i+1)) (carry w (K-(i+1)))
+    (carry v i) (carry v (Y-i)) (carry v (i+1))
+    (carry v (Y-(i+1))) hG hState hNine
+  have hPrevious : K-(i+1)+1=K-i := by omega
+  have hIndex : i+1-1=i := by omega
+  exact ⟨hNext.1,by
+    simpa only [LiftedState,hPrevious,hIndex] using hNext.2⟩
+
+/-- Arbitrary band length, with no independently chosen inverse word. -/
+theorem lifted_nine_band
+    (w v q : Nat → Nat) (K Y a : Nat) (m : SixMode)
+    (haW : Admissible K w) (haV : Admissible Y v)
+    (hWG : carry w K=1) (hVNG : carry v Y=0)
+    (hWidth : K+1=Y)
+    (hWV : ∀ j, j<Y → nextColumns w K j=v j)
+    (hVQ : ∀ j, j<Y → nextColumns v Y j=q j)
+    (ha0 : 0<a) (hInit : LiftedState w v K Y a m)
+    (n : Nat) (hBound : a+n≤K) (hBand : ∀ j, j<n → q (a+j)=9) :
+    LiftedState w v K Y (a+n) (sixWalk v a m n) ∧
+    (∀ j, j<n → SixAllowed (sixWalk v a m j) (v (a+j))) := by
+  have hRun : ∀ n, a+n≤K → (∀ j, j<n → q (a+j)=9) →
+      LiftedState w v K Y (a+n) (sixWalk v a m n) ∧
+      (∀ j, j<n → SixAllowed (sixWalk v a m j) (v (a+j))) := by
+    intro n
+    induction n with
+    | zero =>
+        intro _ _
+        exact ⟨by simpa only [Nat.add_zero,sixWalk] using hInit,
+          by intro j hj; omega⟩
+    | succ n ih =>
+        intro hN hB
+        have hPrev := ih (by omega) (by
+          intro j hj
+          exact hB j (by omega))
+        have hNext := lifted_step w v q K Y (a+n) (sixWalk v a m n)
+          haW haV hWG hVNG hWidth hWV hVQ
+          (by omega) (by omega) (hB n (by omega)) hPrev.1
+        refine ⟨by
+          simpa only [Nat.succ_eq_add_one,Nat.add_assoc,sixWalk] using hNext.2,?_⟩
+        intro j hj
+        by_cases hEq : j=n
+        · subst j
+          exact hNext.1
+        · exact hPrev.2 j (by omega)
+  exact hRun n hBound hBand
+
+private theorem first_non_nine
+    (r : Nat → Nat) (a N : Nat)
+    (h : ∃ n, n<N ∧ r (a+n)≠9) :
+    ∃ n, n<N ∧ r (a+n)≠9 ∧ ∀ j, j<n → r (a+j)=9 := by
+  classical
+  revert h
+  induction N with
+  | zero =>
+      intro h
+      obtain ⟨n,hn,_⟩ := h
+      omega
+  | succ N ih =>
+      intro h
+      by_cases hEarlier : ∃ j, j<N ∧ r (a+j)≠9
+      · obtain ⟨n,hn,hExit,hBefore⟩ := ih hEarlier
+        exact ⟨n,by omega,hExit,hBefore⟩
+      · obtain ⟨n,hn,hExit⟩ := h
+        have hEq : n=N := by
+          by_cases hLt : n<N
+          · exact False.elim (hEarlier ⟨n,hLt,hExit⟩)
+          · omega
+        subst n
+        refine ⟨N,by omega,hExit,?_⟩
+        intro j hj
+        exact Decidable.byContradiction (fun hNot => hEarlier ⟨j,hj,hNot⟩)
+
+/-- The actual symmetric head14 prevents this band from filling the
+remaining growing word. The first exit is selected in the given q only. -/
+theorem lifted_nine_exit
+    (w v q : Nat → Nat) (K Y a : Nat) (m : SixMode)
+    (haW : Admissible K w) (haV : Admissible Y v)
+    (hWG : carry w K=1) (hVNG : carry v Y=0)
+    (hWidth : K+1=Y)
+    (hWV : ∀ j, j<Y → nextColumns w K j=v j)
+    (hVQ : ∀ j, j<Y → nextColumns v Y j=q j)
+    (ha0 : 0<a) (haK : a≤K) (hHead : w 0=14)
+    (hInit : LiftedState w v K Y a m) :
+    ∃ n, a+n<K ∧ q (a+n)≠9 ∧
+      (∀ j, j<n → q (a+j)=9) ∧
+      LiftedState w v K Y (a+n) (sixWalk v a m n) ∧
+      (∀ j, j<n → SixAllowed (sixWalk v a m j) (v (a+j))) := by
+  classical
+  have hExists : ∃ n, n<K-a ∧ q (a+n)≠9 := by
+    refine Decidable.byContradiction (fun hNo => ?_)
+    have hBand : ∀ j, j<K-a → q (a+j)=9 := by
+      intro j hj
+      exact Decidable.byContradiction (fun hNot => hNo ⟨j,hj,hNot⟩)
+    have hEnd := (lifted_nine_band w v q K Y a m haW haV hWG hVNG
+      hWidth hWV hVQ ha0 hInit (K-a) (by omega) hBand).1
+    have hIndex : a+(K-a)=K := by omega
+    rw [hIndex] at hEnd
+    have hLast := haW.2.2.2.1 (K-1) (by omega)
+    have hLast14 : w (K-1)=14 := by
+      simpa only [Nat.sub_self,hHead] using hLast
+    have hEq := hEnd.2.2.1
+    rw [hWG,hLast14] at hEq
+    have hBase : sixBase (sixWalk v a m (K-a))=1 ∨
+        sixBase (sixWalk v a m (K-a))=3 ∨
+        sixBase (sixWalk v a m (K-a))=6 ∨
+        sixBase (sixWalk v a m (K-a))=8 := by
+      cases sixWalk v a m (K-a) <;> decide
+    rcases hBase with hB | hB | hB | hB <;> omega
+  obtain ⟨n,hn,hExit,hBefore⟩ := first_non_nine q a (K-a) hExists
+  have hLift := lifted_nine_band w v q K Y a m haW haV hWG hVNG
+    hWidth hWV hVQ ha0 hInit n (by omega) hBefore
+  exact ⟨n,by omega,hExit,hBefore,hLift.1,hLift.2⟩
+
+#print axioms six_step
+#print axioms growing_six_nine
+#print axioms lifted_nine_band
+#print axioms lifted_nine_exit
+end Direct196Nongrowth.KOneGrowingHighBandCore
