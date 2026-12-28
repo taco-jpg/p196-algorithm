@@ -1,0 +1,34 @@
+function verifySixHigh100ActualAttachment(F,H){
+const records=[],add=(id,pass)=>records.push({id,pass:!!pass});
+for(const r of JSON.parse(F["AUTHOR_DATA_INPUT_RECIPE.json"]).inputs)add("whole:"+r.path,typeof F[r.path]==="string"&&H.canon(H.fingerprint(F[r.path]))===H.canon(r.identity));
+const T=JSON.parse(F["PUBLIC_TYPES.json"]),P=JSON.parse(F["PARENT_CONCLUSION_PRESERVATION.json"]),B=JSON.parse(F["ACTUAL_42_ARGUMENT_BINDING.json"]),D=JSON.parse(F["CURRENT_DEPENDENCY_SELECTION.json"]),S=JSON.parse(F["SOURCE_SCOPE.json"]);
+const s=F[T.module+".lean"],a=F[T.module+"Audit.lean"];
+add("source-pin",H.canon(H.fingerprint(s))===H.canon(T.source));add("audit-pin",H.canon(H.fingerprint(a))===H.canon(T.literal_audit));
+add("one-public-source",s.match(/^theorem /gm).length===1);add("one-public-audit",a.match(/^theorem /gm).length===1);
+add("source-header",s.includes(T.complete_source_header+" := by"));add("literal-header",a.includes(T.complete_literal_audit_header+" :="));
+add("actual50",T.actual_parameters.length===50&&T.actual_parameter_count===50);
+add("whole-parent-source",s.includes("    (\n"+P.whole_source_goal+"\n    ) ∧"));
+add("whole-parent-literal",a.includes("    (\n"+P.whole_literal_audit_goal+"\n    ) ∧"));
+add("source-old-guards",T.complete_source_header.split("    (\n")[0]===P.source_prefix.replace("theorem same_u26_one_return40_sevenrows49","theorem same_u26_one_return40_six_high100_excluded"));
+add("audit-old-guards",T.complete_literal_audit_header.split("    (\n")[0]===P.audit_prefix.replace("theorem literal_same_u26_one_return40_sevenrows49","theorem literal_same_u26_one_return40_six_high100_excluded"));
+add("appendix-both",s.includes(P.new_appendix)&&a.includes(P.new_appendix));add("all12-old-guards",T.retained_conclusion_guards===12);
+add("parent-call50",s.replace(/\s+/g," ").includes(T.actual_parameters.join(" ")));
+add("supplier-call42",B.arguments.length===42&&s.replace(/\s+/g," ").includes(B.arguments.join(" ")));
+add("exact-proof-body",s.includes(B.source_proof));add("same-witnesses",B.same_witnesses.join(",")==="A,P,U,V,W,L");
+add("parent-first",B.source_proof.includes("refine ⟨previous,?_⟩"));
+add("parent-width",B.source_proof.includes("have v50 : 50 ≤ V := prior48.1"));
+add("parent-lowP",B.source_proof.includes("have pl49 : carry P 49 = 0 := prior48.2.2.2.1"));
+add("direct-width",B.source_proof.includes("rw [hWV]\n    exact Nat.lt_succ_of_le v50"));
+add("row-six-port",B.source_proof.includes("q6,ps,uh50,th50,rh50"));
+add("future-lowB-projection",B.source_proof.includes("exact h.2.2"));
+add("no-omega-search",!(/\bomega\b/.test(B.source_proof)));
+add("no-forbidden-introduction",!/(?:^|\n)\s*(?:axiom|constant|opaque)\b|\bsorry\b|\badmit\b|\bunsafe\b/.test(s));
+for(const r of D.current_source_selections)add("dependency:"+r.module,H.canon(H.fingerprint(F[r.source_file]))===H.canon(r.source));
+add("replacement-explicit",D.current_source_selections.some(r=>r.module==="Return40SixPortScalars"&&r.status==="NEW_REPLACEMENT_SOURCE_ONLY_UNCOMPILED"));
+add("q-replay-incomplete",D.current_source_selections.some(r=>r.module==="SixFifteenFutureReturn"&&r.status==="COMPILE_PASS_REPLAY_INCOMPLETE"));
+add("not-ready-native-closure",D.complete_compiler_closure_ready===false);
+add("source-only",S.status==="SOURCE_ONLY_UNCOMPILED");add("no-new-premises",S.new_public_parameters===0&&T.new_caller_premises===0&&B.new_hypotheses===0);
+add("zero-reruns",S.native_executions===0&&S.original_provider_requests===0&&S.historical_checker_reruns===0&&S.accepted_supplier_stage_reruns===0);
+add("no-global-closure",!S.global_invariant&&!S.full_selected_branch_closure&&!S.original_196_consumer);
+add("own-prior-cost",S.prior_audit_lane_cost_seconds===518.2130373779873);
+return {schema:1,status:records.every(r=>r.pass)?"PASS_SOURCE_ONLY_DATA":"FAIL",checks:records.length,failures:records.filter(r=>!r.pass).length,records};}
