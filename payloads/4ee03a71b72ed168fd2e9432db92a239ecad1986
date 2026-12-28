@@ -1,0 +1,10 @@
+import fs from "node:fs";
+const read=p=>fs.readFileSync(new URL(p,import.meta.url),"utf8");
+const build=new Function(read("build.js")+"return buildActualPortModule;")();
+const built=build(JSON.parse(read("BUILD_INPUT.json")));
+for(const[k,p]of[["source","Source.lean.txt"],["audit","ImportedAudit.lean.txt"],["metadata","ENDPOINTS.json"]])if(built[k]!==read(p))throw Error("build mismatch "+p);
+const linear=new Function(read("linear_author.js")+"return runLinearAuthor;")()(JSON.parse(read("LINEAR_INPUT.json")));
+if(JSON.stringify(linear,null,2)+"\n"!==read("LINEAR_REPORT.json"))throw Error("new scalar report mismatch");
+const author=new Function(read("author_review.js")+"return reviewNextPortsScalarRepair;")()(JSON.parse(read("AUTHOR_INPUT.json")));
+if(author!==read("AUTHOR_REPORT.json"))throw Error("author report mismatch");
+process.stdout.write("PASS: exact full25/23 source, audit, metadata, new scalar implications and delta author report. Native compilation is separate.\n");

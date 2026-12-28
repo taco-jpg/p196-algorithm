@@ -1,0 +1,136 @@
+import P196.Foundations.LychrelDigitSums
+
+/-! SOURCE_ONLY_UNCOMPILED. Correlated older-column profiles for the high17 nine/eleven continuation. -/
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+open DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+namespace P196.Direct196Nongrowth.HighSeventeenNineElevenOlderNext
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)
+
+private theorem growing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)
+    (hGrow : carry q L = 1) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =
+      q i + q (i - 1) + carry q i + backCarry q L i := by
+  have he := next_column_overflow_interior q L i hi0 hi ha.2.2.2.1 hGrow
+  have hind : L - i + 1 = L - (i - 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i + 1) := by
+  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow
+  have hind : L - 1 - i = L - (i + 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem column_constraints (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i<L) :
+    q i≤18 ∧ carry q i≤1 ∧ carry q (i+1)≤1 ∧
+    backCarry q L i≤1 ∧ backCarry q L (i+1)≤1 ∧
+    10*carry q (i+1)≤q i+carry q i ∧
+    q i+carry q i≤10*carry q (i+1)+9 ∧
+    10*backCarry q L i≤q i+backCarry q L (i+1) ∧
+    q i+backCarry q L (i+1)≤10*backCarry q L i+9 := by
+  have hBound := ha.2.2.1 i hi
+  have hLow := carry_bounded q L ha.2.2.1 i (by omega)
+  have hLowNext := carry_bounded q L ha.2.2.1 (i+1) (by omega)
+  have hBack := back_bit q L i ha
+  have hBackNext := back_bit q L (i+1) ha
+  have hLEq := column_equation q i
+  have hLBound := output_bounded q i
+  have hBEq := back_column_equation q L i ha.2.2.2.1 hi
+  have hBBound : backOutput q L i≤9 := output_bounded q (L-1-i)
+  omega
+
+theorem eleven_matched_following_profiles
+    (m k j c b f : Nat → Nat) (N i : Nat)
+    (hm : Admissible N m) (hk : Admissible (N+1) k)
+    (hj : Admissible (N+1) j) (hc : Admissible (N+1) c)
+    (hb : Admissible (N+1) b)
+    (hi0 : 0<i) (hi : i<N)
+    (hMG : carry m N=1) (hKNg : carry k (N+1)=0)
+    (hJNg : carry j (N+1)=0) (hCNg : carry c (N+1)=0)
+    (hBNg : carry b (N+1)=0)
+    (hMK : nextColumns m N i=k i)
+    (hKJ : nextColumns k (N+1) i=j i)
+    (hJC : nextColumns j (N+1) i=c i)
+    (hCB : nextColumns c (N+1) i=b i)
+    (hBF : nextColumns b (N+1) i=f i)
+    (hPrevious : (m (i-1)=1 ∨ m (i-1)=10) ∧
+      carry m i=backCarry m N (i-1))
+    (hLow : carry k i=0 ∧ carry j i=1 ∧ carry c i=0 ∧ carry b i=1)
+    (hBack : backCarry k (N+1) i=0 ∧ backCarry j (N+1) i=1 ∧
+      backCarry c (N+1) i=1 ∧ backCarry b (N+1) i=1)
+    (hF : f i=5 ∨ f i=6 ∨ f i=14 ∨ f i=15) :
+    carry m (i+1)=backCarry m N i ∧
+    carry k (i+1)=0 ∧ carry j (i+1)=1 ∧
+    carry c (i+1)=1 ∧ carry b (i+1)=1 ∧
+    (((f i=5 ∨ f i=6) ∧ k i=8 ∧ j i=17 ∧ c i=16 ∧ b i=12 ∧
+       (m i=7 ∨ m i=16) ∧ backCarry k (N+1) (i+1)=1 ∧
+       backCarry j (N+1) (i+1)=1 ∧ backCarry c (N+1) (i+1)=0 ∧
+       f i=5+backCarry b (N+1) (i+1)) ∨
+     (f i=14 ∧ k i=9 ∧ j i=18 ∧ c i=18 ∧ b i=16 ∧
+       (m i=8 ∨ m i=17) ∧ backCarry k (N+1) (i+1)=0 ∧
+       backCarry j (N+1) (i+1)=1 ∧ backCarry c (N+1) (i+1)=0 ∧
+       backCarry b (N+1) (i+1)=1) ∨
+     (f i=15 ∧ k i=9 ∧ j i=18 ∧ c i=18 ∧ b i=17 ∧
+       (m i=8 ∨ m i=17) ∧ backCarry k (N+1) (i+1)=0 ∧
+       backCarry j (N+1) (i+1)=1 ∧ backCarry c (N+1) (i+1)=1 ∧
+       backCarry b (N+1) (i+1)=0)) := by
+  obtain ⟨hMPrevious,hMLow⟩ := hPrevious
+  obtain ⟨hKL,hJL,hCL,hBL⟩ := hLow
+  obtain ⟨hKB,hJB,hCB0,hBB⟩ := hBack
+  have hM := column_constraints m N i hm hi
+  have hK := column_constraints k (N+1) i hk (by omega)
+  have hJ := column_constraints j (N+1) i hj (by omega)
+  have hC := column_constraints c (N+1) i hc (by omega)
+  have hB := column_constraints b (N+1) i hb (by omega)
+  have hMP := column_constraints m N (i-1) hm (by omega)
+  have hPreviousIndex : i-1+1=i := by omega
+  rw [hPreviousIndex] at hMP
+  have hMPreviousAffine : m (i-1)=1+9*backCarry m N (i-1) := by
+    rcases hMPrevious with hOne | hTen <;> omega
+  have hMEq := growing_balance m N i hm hi0 hi hMG
+  rw [hMK] at hMEq
+  have hMMatch : k i+10*carry m (i+1)=m i+1+backCarry m N i := by omega
+  have hKEq := nongrowing_balance k (N+1) i hk (by omega) hKNg
+  rw [hKJ] at hKEq
+  have hJEq := nongrowing_balance j (N+1) i hj (by omega) hJNg
+  rw [hJC] at hJEq
+  have hCEq := nongrowing_balance c (N+1) i hc (by omega) hCNg
+  rw [hCB] at hCEq
+  have hBEq := nongrowing_balance b (N+1) i hb (by omega) hBNg
+  rw [hBF] at hBEq
+  have hBNext : carry b (i+1)=1 := by omega
+  have hBCases : b i=12 ∨ b i=16 ∨ b i=17 := by omega
+  have hCNext : carry c (i+1)=1 := by omega
+  have hJNext : carry j (i+1)=1 := by omega
+  have hKNext : carry k (i+1)=0 := by omega
+  have hCCases : c i=16 ∨ c i=18 := by omega
+  have hJCases : j i=17 ∨ j i=18 := by omega
+  have hKCases : k i=8 ∨ k i=9 := by omega
+  have hMNext : carry m (i+1)=backCarry m N i := by omega
+  refine ⟨hMNext,hKNext,hJNext,hCNext,hBNext,?_⟩
+  rcases hF with hFive | hSix | hFourteen | hFifteen
+  · left
+    refine ⟨Or.inl hFive,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> omega
+  · left
+    refine ⟨Or.inr hSix,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> omega
+  · right
+    left
+    refine ⟨hFourteen,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> omega
+  · right
+    right
+    refine ⟨hFifteen,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> omega
+
+#print axioms eleven_matched_following_profiles
+
+end P196.Direct196Nongrowth.HighSeventeenNineElevenOlderNext

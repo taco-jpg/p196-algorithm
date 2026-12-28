@@ -1,0 +1,15 @@
+import fs from "node:fs";
+const read=p=>fs.readFileSync(p,"utf8");
+const build=new Function(read("build.js")+"return buildActualPortModule;")();
+const bi=JSON.parse(read("BUILD_INPUT.json"));
+const a=build(bi),b=build(bi);
+if(JSON.stringify(a)!==JSON.stringify(b))throw Error("build repeat differs");
+for(const[k,p]of [["source","Source.lean.txt"],["audit","ImportedAudit.lean.txt"],["metadata","ENDPOINTS.json"]])if(a[k]!==read(p))throw Error("build output "+k);
+const review=new Function(read("author_review.js")+"return reviewSixEight;")();
+const ai=JSON.parse(read("AUTHOR_INPUT.json"));
+const r1=JSON.stringify(review(ai),null,2)+"\n",r2=JSON.stringify(review(ai),null,2)+"\n";
+if(r1!==r2||r1!==read("AUTHOR_REPORT.json"))throw Error("author outputs differ");
+const linear=new Function(read("linear_author.js")+"return runLinearAuthor;")();
+const lr=JSON.stringify(linear(JSON.parse(read("LINEAR_INPUT.json"))),null,2)+"\n";
+if(lr!==read("LINEAR_REPORT.json"))throw Error("new scalar report differs");
+console.log("New full24/32 source checks reproduce; Lean execution remains required.");

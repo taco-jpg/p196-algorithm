@@ -1,0 +1,14 @@
+const fs=require("fs"),assert=require("assert");
+const read=p=>fs.readFileSync(p,"utf8"),json=p=>JSON.parse(read(p));
+const build=new Function(read("BUILD.js")+";return buildSevenFourInverse;")(),b=build(json("BUILD_INPUT.json"));
+assert.strictEqual(b.source,read("SevenFourInverseProfiles.lean"));
+assert.strictEqual(b.audit,read("SevenFourInverseProfilesAudit.lean"));
+assert.deepStrictEqual(b.metadata,json("METADATA.json"));
+const author=new Function(read("AUTHOR.js")+";return checkSevenFourInverse;")();
+assert.deepStrictEqual(author(json("AUTHOR_INPUT.json")),json("AUTHOR_REPORT.json"));
+const parts=json("LINEAR_REPORT_PARTS.json");
+const raw=parts.parts.map(p=>read("linear-parts/PART_"+String(p.index).padStart(2,"0")+".txt")).join("");
+assert.strictEqual(raw,read("LINEAR_REPORT.json"));
+const linear=new Function(read("LINEAR_RUNNER.js")+";return runLinearAuthor;")();
+assert.deepStrictEqual(linear(json("LINEAR_INPUT.json")),JSON.parse(raw));
+process.stdout.write(JSON.stringify({source_only:true,native:false,source:b.metadata.source,arities:b.metadata.publics.map(p=>p.arity)})+"\n");
