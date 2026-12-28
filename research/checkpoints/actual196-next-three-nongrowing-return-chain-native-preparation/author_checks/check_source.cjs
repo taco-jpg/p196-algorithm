@@ -1,77 +1,60 @@
 "use strict";
-function checkSelectedSources(input,H,U){
- const checks=[],eq=(a,b)=>JSON.stringify(U.stable(a))===JSON.stringify(U.stable(b));
- const check=(id,pass)=>checks.push({id,pass:Boolean(pass)});
- const files=input.files,authority=JSON.parse(files["TARGET_AUTHORITY_BINDINGS.json"]),inventory=JSON.parse(files["FULL_TYPE_INVENTORY.json"]),project=JSON.parse(files["PROJECT_CLOSURE.json"]),allow=JSON.parse(files["SOURCE_REVIEW_SCHEMA_ALLOWLIST.json"]),union=JSON.parse(input.baseline_union);
- const targets=authority.targets,modules=targets.map(t=>t.module),endpoints=targets.flatMap(t=>t.endpoints);
- check("scope.three-modules-fourteen-endpoints-nine-stages",targets.length===3&&endpoints.length===14&&authority.new_module_count===3&&authority.new_endpoint_count===14&&authority.new_native_stages===9);
- check("scope.current124-retained",authority.current_retained_provider_count===124&&union.provider_count===124&&union.source_object_files===248&&union.providers.length===124);
- check("scope.no-task33-selection",!modules.includes("P196.Actual196NongrowthAdjacency.OneSixFourteenEightReturnObstruction"));
- check("source-allowlist.literal-adapter-schema",allow.schema==="p196-next-two-source-review-schema-allowlist-v1"&&input.source_review_contract.includes('schemas["schema"] == "p196-next-two-source-review-schema-allowlist-v1"'));
- check("source-allowlist.exact-standard-schema",eq(allow.allowed,["p196-independent-source-api-review-v1"]));
- check("source-allowlist.exact-module-sets",["per_module","representation_per_module","reviewed_snapshot_commit_per_module","explicit_imported_types_representation_per_module"].every(k=>eq(Object.keys(allow[k]).sort(),[...modules].sort())));
- check("inventory.exact-module-order",eq(inventory.modules.map(x=>x.module),modules)&&inventory.new_module_count===3&&inventory.new_endpoint_count===14);
- const expectedRaw=[[197,147,211,165,1125],[1906],[198,212,181,197,222,223,1073,3981]];
- const expectedCallers=[[7,6,8,7,8],[11],[7,8,7,8,9,9,9,9]];
- for(let i=0;i<targets.length;i++){
-  const t=targets[i],id="target"+(i+1),prefix=input.prefix+"/",source=files[t.source_path.slice(prefix.length)],audit=files[t.audit_path.slice(prefix.length)],reviewText=files[t.original_source_review.local_file],r=JSON.parse(reviewText),row=inventory.modules[i],api=U.extractNative119(source,audit,t.module);
-  check(id+".ordinary-source-complete",source===input.external["task"+[19,26,42][i]+"_source"]);
-  check(id+".ordinary-audit-complete",audit===input.external["task"+[19,26,42][i]+"_audit"]);
-  check(id+".ordinary-genuine-complete",reviewText===input.external["task"+[19,26,42][i]+"_review"]);
-  for(const role of ["source","audit"]){
-   const body=role==="source"?source:audit,p=H(body),entry=r[role],aliases=role==="source"?["source_origin_commit","source_snapshot","source_origin"]:["audit_origin_commit","audit_snapshot","audit_origin"],values=aliases.filter(k=>Object.hasOwn(r,k)).map(k=>r[k]);
-   if(Object.hasOwn(entry,"commit"))values.push(entry.commit);
-   check(id+"."+role+".target-pin",["bytes","sha256","git_blob"].every(k=>t[role+"_"+k]===p[k]));
-   check(id+"."+role+".strict-origin-aliases",values.length>0&&values.every(v=>typeof v==="string"&&v===t[role+"_origin_commit"]));
-   check(id+"."+role+".strict-path-and-size",entry.path===t[role+"_origin_path"]&&entry.bytes===p.bytes&&entry.sha256===p.sha256);
-   const blobs=["git_blob","git_blob_sha1"].filter(k=>Object.hasOwn(entry,k)).map(k=>entry[k]);
-   check(id+"."+role+".all-git-aliases",blobs.length>0&&blobs.every(x=>x===p.git_blob));
-  }
-  check(id+".genuine-pin",["bytes","sha256","git_blob"].every(k=>t.original_source_review[k]===H(reviewText)[k]));
-  check(id+".standard-current-status",r.schema==="p196-independent-source-api-review-v1"&&r.status==="SOURCE_API_PASS_NATIVE_PENDING");
-  check(id+".reviewed-current-source",r.reviewed_commit===t.review_snapshot_commit&&t.review_snapshot_commit===t.source_origin_commit&&eq(t.review_snapshot_files,{}));
-  check(id+".uncompiled-literal-source",t.source_or_audit_edited===false&&t.native_status==="SOURCE_REVIEWED_UNCOMPILED");
-  check(id+".exact-public-set",eq(api.public_names,t.endpoints)&&eq(row.endpoints,t.endpoints));
-  check(id+".numeric-imported-types",Number.isInteger(r.explicit_imported_types)&&r.explicit_imported_types===t.endpoints.length&&t.explicit_imported_types===api.example_count&&api.example_count===t.endpoints.length);
-  for(const key of ["full_public_types","full_expanded_types","raw_public_types","raw_expanded_types"]){
-   check(id+"."+key+".genuine",eq(api[key],r[key]));
-   check(id+"."+key+".inventory",eq(api[key],row[key]));
-  }
-  check(id+".full-public-audit-equality",eq(api.full_public_types,api.full_expanded_types));
-  check(id+".raw-public-audit-equality",eq(api.raw_public_types,api.raw_expanded_types));
-  check(id+".raw-length-vector",eq(t.endpoints.map(e=>H(api.raw_public_types[e]).bytes),expectedRaw[i]));
-  check(id+".caller-count-vector",eq(t.endpoints.map(e=>api.explicit_argument_counts[e]),expectedCallers[i]));
-  for(const e of t.endpoints){
-   check(id+".caller."+e,api.calls[e].endpoint===e&&eq(api.calls[e].args,api.argument_order[e])&&eq(t.argument_order[e],api.argument_order[e])&&t.explicit_argument_counts[e]===api.explicit_argument_counts[e]&&eq(r.argument_order[e],api.argument_order[e])&&r.explicit_argument_counts[e]===api.explicit_argument_counts[e]);
-  }
-  const imports=body=>body.split("\n").map(x=>x.trim()).filter(x=>x.startsWith("import ")).map(x=>x.slice(7));
-  const prints=body=>[...body.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]);
-  check(id+".source-import-order",eq(imports(source),t.imports));
-  check(id+".audit-sole-module-import",eq(imports(audit),[t.module]));
-  check(id+".complete-source-prints",eq(prints(source),t.source_axiom_commands)&&eq(t.source_axiom_resolved_endpoints,t.endpoints));
-  check(id+".complete-audit-prints",eq(prints(audit),t.audit_axiom_commands)&&eq(t.audit_axiom_commands,t.endpoints));
-  check(id+".single-namespace",eq([...source.matchAll(/^namespace (.+)$/gm)].map(m=>m[1]),[t.module])&&eq([...source.matchAll(/^end (.+)$/gm)].map(m=>m[1]),[t.module]));
-  check(id+".adapter-representation",allow.per_module[t.module]===r.schema&&allow.representation_per_module[t.module]==="standard-endpoint-maps-trimmed"&&allow.explicit_imported_types_representation_per_module[t.module]==="exact-count"&&allow.reviewed_snapshot_commit_per_module[t.module]===t.source_origin_commit);
-  check(id+".known-Std-tactic-compatibility",!/(?:^|\s)(?:by_contra|norm_num)(?:\s|$)/m.test(source));
+function checkReturnChainAuthor(manifest,texts,support,deps){
+ const {H,U,buildNextReturnChain,checkReturnChainSourceInputs}=deps,all=[],C=(name,c)=>{all.push({name,pass:!!c});},same=(a,b)=>U.canonical(a)===U.canonical(b),memo=new Map(),pin=s=>{if(!memo.has(s))memo.set(s,H(s));return memo.get(s);},J=x=>JSON.stringify(x,null,2)+"\n";
+ for(const ref of manifest.references){C("reference:"+ref.id,typeof texts[ref.id]==="string"&&same(pin(texts[ref.id]),{bytes:ref.bytes,sha256:ref.sha256,git_blob:ref.git_blob}));}
+ for(const[file,p]of Object.entries(manifest.support_files))C("support:"+file,typeof support[file]==="string"&&same(pin(support[file]),p));
+ const group=name=>Object.fromEntries(Object.entries(manifest.groups[name]||{}).map(([k,id])=>[k,texts[id]]));
+ const current=group("current"),baseline=group("baseline"),source=group("source_subset"),data=group("data"),bindingFiles=group("binding"),baselineContract=JSON.parse(group("baseline_contract").contract);
+ const built=buildNextReturnChain({baseline,sourceFiles:source,dataFiles:data,cacheBindingBody:current["ORIGIN_CACHE_BINDING.json"],baselineContract,prefix:manifest.prefix,baselinePrefix:manifest.baseline_prefix,dataCommit:manifest.data_commit},pin,U);
+ for(const[n,s]of Object.entries(built.files))C("whole-reconstructed:"+n,s===current[n]);
+ for(const check of built.checks)C("core:"+check.name,check.pass);
+ const api=checkReturnChainSourceInputs(current,pin,U);for(const check of api.checks)C("api:"+check.name,check.pass);
+ C("returned-core-check-artifact",J({schema:"p196-next-three-return-chain-core-author-checks-v1",status:"SOURCE_ONLY_CHECKS_PASS_CURRENT_CONTROLS_PENDING",checks_passed:built.checks.length,checks_failed:0,checks:built.checks,old_arithmetic_suites_replayed:0,source_author:"native117_retry",native_processes:0,original_requests:0})===current["AUTHOR_CHECKS.json"]);
+ C("returned-current-api-artifact",J(api)===current["CURRENT_SOURCE_API_CHECKS.json"]);
+ const binding=JSON.parse(bindingFiles["binding/ACTUAL_SOURCE_BINDING.json"]),meta=JSON.parse(bindingFiles["binding/ACTUAL_GIT_METADATA.json"]),contract=JSON.parse(bindingFiles["CONTROL_REVIEW_CONTRACT.json"]),coreContract=JSON.parse(current["CONTROL_REVIEW_CONTRACT.json"]),scope=JSON.parse(current["scope.json"]),baseMeta=JSON.parse(support["BASELINE_GIT_METADATA.json"]),core=manifest.source_core;
+ const leaves=new Map(meta.core_recursive_tree.tree.filter(e=>e.type==="blob").map(e=>[e.path,e])),trees=new Map(meta.core_recursive_tree.tree.filter(e=>e.type==="tree").map(e=>[e.path,e]));
+ C("actual-core",meta.core.sha===core&&meta.core.tree.sha===manifest.source_tree&&meta.core.parents.length===1&&meta.core.parents[0].sha===manifest.data_commit);
+ C("actual-prefix-tree",meta.core_recursive_tree.sha===manifest.source_subtree&&!meta.core_recursive_tree.truncated);
+ function checkChain(label,root,chain,pathTrees,wanted){
+  let tree=root;for(const e of chain){const record=pathTrees[tree];C(label+":"+e.path,record&&record.sha===tree&&!record.truncated&&e.parent_tree_sha===tree&&record.tree.some(x=>x.path===e.path&&x.type==="tree"&&x.mode==="040000"&&x.sha===e.sha));tree=e.sha;}C(label+":last",tree===wanted);
  }
- const fields=["module","imports","source","object","restoration","accepted_key","acceptance_kind"];
- check("project.current-counts",project.old_module_count===124&&project.new_module_count===3&&project.new_endpoint_count===14&&project.new_native_stages===9);
- check("project.old-order",eq(project.old_modules.map(x=>x.module),union.order));
- check("project.new-selected-projection",eq(project.new_modules,targets.map(t=>Object.fromEntries(["module","imports","endpoints"].map(k=>[k,t[k]])))));
- for(let i=0;i<124;i++)check("project.literal-seven-field-row."+i,eq(project.old_modules[i],Object.fromEntries(fields.map(k=>[k,union.providers[i][k]]))));
- check("project.complete-order",eq(project.project_order,[...union.order,...modules])&&new Set(project.project_order).size===127);
- const seen=new Set();let edgeCount=0;
- for(const n of [...project.old_modules,...project.new_modules]){
-  const deps=n.imports.filter(x=>x.startsWith("P196."));edgeCount+=deps.length;
-  check("project.edges."+n.module,eq(project.project_edges[n.module],deps)&&deps.every(x=>seen.has(x)));
-  seen.add(n.module);
+ checkChain("core-prefix",meta.core.tree.sha,meta.core_prefix_chain,meta.core_path_trees,manifest.source_subtree);
+ checkChain("baseline-prefix",baseMeta.core.tree.sha,baseMeta.prefix_chain,baseMeta.path_trees,baseMeta.recursive_tree.sha);
+ C("actual-baseline",baseMeta.source_core===manifest.baseline_source&&baseMeta.core.sha===manifest.baseline_source&&!baseMeta.recursive_tree.truncated);
+ const oldLeaves=new Map(baseMeta.recursive_tree.tree.filter(e=>e.type==="blob").map(e=>[e.path,e]));
+ for(const alias of manifest.same_body_aliases){const ref=manifest.references.find(r=>r.id===alias.body_ref);C("alias:"+alias.group+":"+alias.name,ref&&ref.git_blob===alias.original_origin.git_blob&&ref.sha256===alias.original_origin.sha256&&ref.bytes===alias.original_origin.bytes);if(alias.group==="baseline"){const leaf=oldLeaves.get(alias.name);C("baseline-alias-actual:"+alias.name,leaf&&leaf.sha===ref.git_blob&&leaf.size===ref.bytes&&leaf.mode==="100644");}}
+ const bchecks=[],BC=(name,c)=>bchecks.push({name,pass:!!c});function actual(name,p){const leaf=leaves.get(name);BC("actual-leaf:"+name,leaf&&leaf.type==="blob"&&leaf.mode==="100644"&&leaf.sha===p.git_blob&&leaf.size===p.bytes);return{commit:core,path:manifest.prefix+"/"+name,...p};}
+ const expectedRoles={};for(const[role,p]of Object.entries(coreContract.roles))expectedRoles[role]=actual(p.path.slice(manifest.prefix.length+1),p);
+ const ip=U.pyJSON(U.pyAssignment(current["prepare_next_history_gate.py"],"INPUT_PINS").raw),expectedInputs={};for(const[n,p]of Object.entries(ip))expectedInputs[n]=actual(n,p);
+ const selected={};for(const t of scope.targets){for(const role of["source","audit"]){const name=t[role+"_path"].slice(manifest.prefix.length+1);selected[t.module+"/"+role]=actual(name,{bytes:t[role+"_bytes"],sha256:t[role+"_sha256"],git_blob:t[role+"_git_blob"]});}const r=t.original_source_review;selected[t.module+"/genuine"]=actual(r.local_file,{bytes:r.bytes,sha256:r.sha256,git_blob:r.git_blob});}
+ const currentPins=JSON.parse(current["CORE_MANIFEST.json"]).files;currentPins["CORE_MANIFEST.json"]=pin(current["CORE_MANIFEST.json"]);for(const[n,p]of Object.entries(currentPins))actual(n,p);
+ const cache=JSON.parse(current["GIT_ORIGIN_CACHE_MANIFEST.json"]),oldCache=JSON.parse(baseline["GIT_ORIGIN_CACHE_MANIFEST.json"]);
+ for(const e of cache.entries){const leaf=leaves.get("origin-cache/"+e.original_commit+"/"+e.original_path);BC("actual-cache:"+e.original_commit+"/"+e.original_path,leaf&&leaf.type==="blob"&&leaf.mode==="100644"&&leaf.sha===e.expected.git_blob_sha1&&leaf.size===e.expected.bytes);}
+ const physical=[...JSON.parse(baseline["ORIGINAL_GIT_BINDINGS.json"]).grafts.map(g=>({path:g.path,sha:g.git_blob,size:g.bytes})),...baseMeta.recursive_tree.tree.filter(e=>e.type==="blob"&&e.path.startsWith("accepted-source-inputs/"))];
+ for(const e of physical){const leaf=leaves.get(e.path);BC("actual-physical:"+e.path,leaf&&leaf.mode==="100644"&&leaf.sha===e.sha&&leaf.size===e.size);}
+ BC("actual-core-parent",meta.core.parents.length===1&&meta.core.parents[0].sha===manifest.data_commit);BC("actual-prefix-subtree",meta.core_recursive_tree.sha===manifest.source_subtree);BC("same-data-cache-subtree",trees.get("origin-cache").sha===manifest.cache_tree);BC("all69-inputs",Object.keys(expectedInputs).length===69);BC("all72-roles",Object.keys(expectedRoles).length===72);BC("all9-selected-files",Object.keys(selected).length===9);
+ const scopeBinding=actual("scope.json",currentPins["scope.json"]),programBinding=actual("PROGRAM_DELTA.json",currentPins["PROGRAM_DELTA.json"]),deltaBinding=actual("CONTROL_DELTA.json",currentPins["CONTROL_DELTA.json"]),functionBinding=actual("FUNCTION_BINDINGS.json",currentPins["FUNCTION_BINDINGS.json"]);
+ for(const check of bchecks)C("binding:"+check.name,check.pass);
+ const storedBindingChecks=JSON.parse(bindingFiles["binding/BINDING_CHECKS.json"]);C("binding-check-artifact",same(storedBindingChecks.checks,bchecks)&&storedBindingChecks.checks_passed===bchecks.length&&storedBindingChecks.checks_failed===0);
+ C("all-actual-role-bindings",same(expectedRoles,binding.roles));C("all-actual-input-bindings",same(expectedInputs,binding.inputs));C("all-selected-bindings",same(selected,binding.selected_files));C("actual-scope-binding",same(scopeBinding,binding.scope));C("actual-program-binding",same(programBinding,binding.program_delta)&&same(deltaBinding,binding.control_delta)&&same(functionBinding,binding.function_bindings));
+ C("source-binding-identity",binding.source_commit===core&&binding.source_tree===manifest.source_tree&&binding.source_subtree===manifest.source_subtree&&binding.parent_data===manifest.data_commit&&binding.activation_ready===false);
+ C("source-binding-metadata-pin",same(binding.metadata_pin,pin(bindingFiles["binding/ACTUAL_GIT_METADATA.json"])));
+ const expectedContract=JSON.parse(current["CONTROL_REVIEW_CONTRACT.json"]);Object.assign(expectedContract,{reviewed_commit:core,source_identity_binding_pending:false,actual_installer_core:core,status:"CURRENT_SOURCE_CONTROL_REVIEWS_PENDING"});C("exact-current-bound-contract",J(expectedContract)===bindingFiles["CONTROL_REVIEW_CONTRACT.json"]);
+ const expectedReadiness=JSON.parse(current["READINESS.json"]);Object.assign(expectedReadiness,{source_commit:core,source_identity_binding_pending:false,status:"ACTUAL_SOURCE_BOUND_CURRENT_CONTROLS_PENDING"});C("exact-current-bound-readiness",J(expectedReadiness)===bindingFiles["READINESS.json"]);
+ C("fixed-current-control-scope",contract.new_module_count===3&&contract.new_endpoint_count===14&&contract.new_native_stages===9&&contract.old_module_count===124&&contract.required_report_schema==="p196-next-three-nongrowing-return-chain-control-review-v1");
+ C("retained124-subset",same(JSON.parse(current["PROVIDER_UNION124.json"]),JSON.parse(baseline["PROVIDER_UNION124.json"]))&&scope.task33_selected_or_imported===false&&scope.prospective_selected_provider_count===127);
+ for(let i=0;i<oldCache.entries.length;i++){const before={...oldCache.entries[i]},after={...cache.entries[i]};delete before.cache_path;delete after.cache_path;C("inherited-cache-entry:"+i,same(before,after));}
+ for(const[sha,row]of Object.entries(oldCache.original_api_commits))C("inherited-origin:"+sha,same(cache.original_api_commits[sha],row));
+ C("new-cache-counts",oldCache.entries.length===481&&cache.entries.length===490&&Object.keys(cache.original_api_commits).length===109&&cache.entries.filter(e=>e.content_kind==="opaque_binary").length===46);
+ for(const e of cache.entries.slice(481)){
+  C("new-ordinary:"+e.original_path,e.content_kind==="utf8"&&e.expected.type==="blob"&&e.expected.mode==="100644");let t=cache.original_api_commits[e.original_commit].tree.sha;
+  C("new-root:"+e.original_path,t===e.original_root_tree);const parts=e.original_path.split("/");C("new-path-length:"+e.original_path,parts.length===e.original_path_chain.length);
+  for(let i=0;i<parts.length;i++){const q=e.original_path_chain[i];C("new-path:"+e.original_commit+":"+i+":"+parts[i],q.parent_tree_sha===t&&q.path===parts[i]&&(i+1<parts.length?q.type==="tree"&&q.mode==="040000":q.type==="blob"&&q.mode==="100644"&&q.sha===e.expected.git_blob_sha1&&q.size===e.expected.bytes));t=q.sha;}
+  C("new-leaf:"+e.original_path,["path","mode","type","sha","size"].every(k=>e.original_leaf[k]===e.original_path_chain.at(-1)[k]));
  }
- check("project.127-nodes-244-project-edges",seen.size===127&&edgeCount===244);
- check("project.no-unselected-dependencies",eq(project.unselected_dependencies,[])&&project.native_reexecution_of_old===0);
- check("project.no-task33-dependency",targets.every(t=>!t.imports.includes("P196.Actual196NongrowthAdjacency.OneSixFourteenEightReturnObstruction")));
- const state=JSON.parse(files["PREPARATION_STATE.json"]);
- check("boundary.source-only",state.activation_ready===false&&state.current_retained_providers===124&&state.new_modules===3&&state.new_endpoints===14&&state.new_native_stages===9);
- check("boundary.no-actions",["original_requests","original_parser_invocations","artifact_requests","opaque_body_reads","native_processes","accepted_proof_processes","ref_mutations"].every(k=>state[k]===0));
- return {schema:"p196-nongrowing-return-chain-source-author-checks-v1",source_core:input.source_core,scope:"SOURCE_API_AND_SELECTED124_CLOSURE_ONLY",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks,native_acceptance:false,current_runtime_approval:false,original_requests:0,native_processes:0,accepted_proof_replays:0};
+ const runtimeDelta=JSON.parse(current["CONTROL_DELTA.json"]);for(const pair of runtimeDelta.metadata_pairs){const before=JSON.parse(baseline[pair.file]),after=JSON.parse(current[pair.file]),orders=pair.object_key_orders;C("metadata-forward:"+pair.file,J(U.restoreOrders(U.applyFrames(before,pair.frames),orders))===current[pair.file]);C("metadata-inverse:"+pair.file,J(U.restoreOrders(U.applyFrames(after,pair.frames,true),orders,true))===baseline[pair.file]);}
+ C("whole-prepare-literal",U.receiverBlocks(baseline["prepare_next_history_gate.py"]).prepare===U.receiverBlocks(current["prepare_next_history_gate.py"]).prepare);
+ C("strict-stage5290-literal",U.methods(baseline["prepare_next_history_gate.py"]).stage===U.methods(current["prepare_next_history_gate.py"]).stage&&pin(U.methods(current["prepare_next_history_gate.py"]).stage).bytes===5290);
+ const failed=all.filter(c=>!c.pass);return{schema:"p196-next-three-return-chain-complete-author-reproduction-v1",source_commit:core,binding_commit:manifest.binding_commit,checks_passed:all.length-failed.length,checks_failed:failed.length,core_checks:built.checks.length,current_source_api_checks:api.checks_passed,actual_binding_checks:bchecks.length,reference_count:manifest.references.length,reference_bytes:manifest.reference_bytes,selected_scope:{new_modules:3,new_endpoints:14,new_stages:9,old_providers:124,prospective_selected:127},checks:all,failed_checks:failed,operations:{original_requests:0,original_parser_invocations:0,archive_requests:0,opaque_body_reads:0,native_processes:0,accepted_proof_replays:0,old_arithmetic_suite_replays:0,ref_mutations:0}};
 }
-module.exports={checkSelectedSources};
+module.exports={checkReturnChainAuthor};
