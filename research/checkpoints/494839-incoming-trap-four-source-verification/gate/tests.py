@@ -268,7 +268,7 @@ class ControllerTests(unittest.TestCase):
             elif field == "prior_status":
                 changed["subjects"][0]["prior_status"] = "UNKNOWN"
             elif field == "axiom_count":
-                changed["subjects"][0]["axiom_commands"] = []
+                changed["subjects"][1]["axiom_commands"] = []
             else:
                 changed["imports"].pop(changed["foundation_bundle"]["selected"][0]["module"])
             with self.subTest(field=field), self.assertRaises(RuntimeError):
