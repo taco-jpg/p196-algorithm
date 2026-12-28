@@ -6,8 +6,8 @@ Git-existence claim is made by this adapter.
 from pathlib import Path, PurePosixPath
 import hashlib, json, re, subprocess
 
-CACHE_PREFIX = "research/checkpoints/actual196-next-five-history-union119-native-preparation/origin-cache"
-ADDRESS_COUNT, ORIGIN_COUNT, OPAQUE_COUNT = 414, 79, 41
+CACHE_PREFIX = "research/checkpoints/actual196-next-two-history-union122-native-preparation/origin-cache"
+ADDRESS_COUNT, ORIGIN_COUNT, OPAQUE_COUNT = 441, 83, 44
 MAX_METADATA_BYTES = 8 * 1024 * 1024
 
 def require(condition, message):
