@@ -1,0 +1,34 @@
+function deriveDirect13Partial2RawAdapter(I,U){
+  const checks=[];const check=(name,pass,evidence={})=>{checks.push({name,pass:!!pass,...evidence});if(!pass)throw Error(name);};
+  const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
+  const eq=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
+  const exact=(box)=>box.pin.bytes===U.bytes(box.text)&&box.pin.blob===U.git(box.text)&&box.pin.sha256===U.sha256(box.text);
+  for(const [k,b]of Object.entries(I.inputs))check("exact-input:"+k,exact(b),{pin:b.pin});
+  const P=JSON.parse(I.inputs.provider.text),pub=JSON.parse(I.inputs.publication.text),sums=JSON.parse(I.inputs.sums.text),intake=JSON.parse(I.inputs.intake.text),basis=JSON.parse(I.inputs.basis.text);
+  const id="direct13-current277-original-partial-two";
+  check("native-partial2-authority",P.status==="ORIGINAL_NATIVE_PARTIAL2_PASS_RESTORE_ONLY"&&P.modules.length===2&&intake.all_checks_pass&&intake.new_successes===2&&intake.current_known_accepted===285);
+  check("publication-exact-provider",eq(P.publication,I.inputs.publication.pin)&&eq(P.archive,pub.archive)&&pub.mathematical_acceptance===null&&pub.source_commit===P.candidate&&Number(pub.run_id)===P.run_id);
+  check("intake-exact-provider",eq(P.intake,I.inputs.intake.pin));
+  check("selected279-vs-global285",P.counts.selected_restored_originals===277&&P.counts.selected_restored_plus_new_successes===279&&P.counts.current_known_accepted===285);
+  const member=(name,record)=>{const sum=sums[name];check("archive-member:"+name,!!sum&&sum.bytes===record.bytes&&sum.sha256===record.sha256);return {archive_id:id,member:name,bytes:record.bytes,sha256:record.sha256};};
+  const publishedMember=name=>{const r=pub.readable_files[name];check("readable-member:"+name,!!r&&r.storage==="single_blob");return member(name,r);};
+  const descriptors=P.modules.map(m=>{
+    const n=m.module.split(".").at(-1);
+    const raw={kind:"partial94",intake_id:id,source_commit:P.candidate,run_id:P.run_id,attempt:P.attempt,original_origin:{evidence_commit:P.evidence_commit,publication:P.publication,job_id:P.job_id},summary:publishedMember("acceptance-"+n+".json"),runtime:publishedMember("official-checker-identity.json"),compiler_runtime:publishedMember("runtime-identity.json"),postcheck:publishedMember("import-postcheck.json"),stages:{},audit_source:member(m.original_audit_source_member,m.imported_audit_source),audit_kind:"IMPORTED_EXPECTED_TYPES_AND_AXIOMS",endpoints:m.endpoints,observed_axioms:m.observed_axioms,supporting_files:[]};
+    for(const [k,prefix]of [["compile","compile"],["replay","official-replay"],["audit","imported-type-audit"]])raw.stages[k]={receipt:publishedMember(prefix+"-"+n+".json"),log:publishedMember(prefix+"-"+n+".log")};
+    const d={module:m.module,acceptance_kind:"RAW_OFFICIAL_CHECKER_RECEIPTS",source:member(m.original_source_member,m.source),object:member(m.original_object_member,m.object),trace:null,replay_key:null,report_id:null,direct_imports:m.direct_imports,raw_provenance:raw,original_individual_acceptance:m.acceptance,selected_source:m.source,selected_audit:m.imported_audit_source,status:"ORIGINAL_NATIVE_PASS_RESTORE_ONLY_NO_CANONICAL_KEY",registry_admission_claim:false,restoration_authority:P.intake};
+    check("descriptor-schema:"+n,eq(Object.keys(d).sort(),Object.keys(basis.new_original_descriptors[0]).sort()));
+    check("raw-schema:"+n,eq(Object.keys(raw).sort(),Object.keys(basis.new_original_descriptors[0].raw_provenance).sort()));
+    check("same-object-restoration:"+n,m.same_object_preserved&&m.official_replay==="passed"&&m.imported_full_type_audit==="passed"&&m.accepted_dependency_rebuilds===0&&m.accepted_dependency_replays===0);
+    check("accepted-not-canonical:"+n,P.canonical_active_integration==="BLOCKED_SEPARATE_GATE_REQUIRED"&&d.registry_admission_claim===false);
+    return d;
+  });
+  const archive={id,format:"tar.gz",bytes:pub.archive.bytes,sha256:pub.archive.sha256,parts:pub.archive.parts.map(p=>{const {blob_sha,...rest}=p;return {...rest,blob:blob_sha};}),original_custody_run:String(P.run_id),original_custody_source_commit:P.candidate,original_evidence_commit:P.evidence_commit,original_publication:P.publication,original_parts_manifest:I.inputs.archive_parts.pin,binary_acquisition_during_preparation:0,accepted_proof_processes:0};
+  const rawIntake={id,...I.inputs.publication.pin,content_status:"EXACT_ORIGINAL_PARTIAL_PUBLICATION",raw:pub};
+  check("archive-schema",eq(Object.keys(archive).sort(),Object.keys(basis.new_archive).sort()));
+  check("raw-intake-schema",eq(Object.keys(rawIntake).sort(),Object.keys(basis.new_raw_intake).sort()));
+  check("unique-new-id",id!==basis.new_archive.id);
+  check("literal-original-publication",eq(rawIntake.raw,pub)&&rawIntake.blob===P.publication.blob);
+  check("two-descriptors",descriptors.length===2&&new Set(descriptors.map(x=>x.module)).size===2);
+  return {schema:"P196-direct13-partial2-RAW-adapter-v1",status:"EXACT_ORIGINAL_NATIVE_PARTIAL2_RESTORATION_METADATA",provider:I.inputs.provider.pin,intake:I.inputs.intake.pin,basis_schema:I.inputs.basis.pin,archive_id:id,restoration_descriptors:descriptors,archive,raw_intake:rawIntake,selected_originals:279,known_originals:285,registered_pool:331,accepted_proof_processes:0,original_endpoint_calls:0,opaque_archive_reads:0,all_checks_pass:true,check_count:checks.length,checks,p196:"UNDECIDED",canonical_active_integration:"BLOCKED_SEPARATE_GATE_REQUIRED"};
+}

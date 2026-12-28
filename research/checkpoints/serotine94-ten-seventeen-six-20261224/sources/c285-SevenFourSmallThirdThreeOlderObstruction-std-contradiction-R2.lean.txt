@@ -1,0 +1,180 @@
+import P196.Direct196Nongrowth.ThreeHeadTwoOlderSecondBound
+import P196.Prefix10171.Branch1279.PhysicalTransport
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Three supplied older edges exclude the [7,4,3+5D] row for D <= 1.
+The first incoming row must be nongrowing and begins [3,12,1+2D].
+The existing head-three two-older theorem forces the next row to grow.
+Its maximal second emission forces a delayed third digit at least eight,
+contradicting 1+2D <= 3. All words and physical edges are the supplied ones.
+No orbit, clock, canonical choice, disjoint-end condition, or new axiom.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.ThreeHeadTwoOlderSecondBound
+
+namespace Direct196Nongrowth.SevenFourSmallThirdThreeOlderObstruction
+
+private theorem emitted_prefix
+    (p target : Nat → Nat) (L N a b c : Nat)
+    (edge : PhysicalStep p target L N) (hp : Prefix target N a b c) :
+    Prefix (nextColumns p L) (nextWidth p L) a b c := by
+  have width := edge.1
+  have targetFit : 3 ≤ N := hp.1
+  exact ⟨by omega,
+    (edge.2 0 (by omega)).symm.trans hp.2.1,
+    (edge.2 1 (by omega)).symm.trans hp.2.2.1,
+    (edge.2 2 (by omega)).symm.trans hp.2.2.2⟩
+
+private theorem first_scalar
+    (X J : Nat) (jBit : J ≤ 1)
+    (high : 0 = (X + J) / 10)
+    (out : 7 = X % 10 + (X + J) % 10) :
+    X = 3 ∧ J = 1 ∧ X / 10 = 0 := by
+  exact ⟨by omega, by omega, by omega⟩
+
+private theorem second_scalar
+    (X J : Nat) (jBit : J ≤ 1)
+    (high : 1 = (X + J) / 10)
+    (out : 4 = X % 10 + (X + J) % 10) :
+    X = 12 ∧ J = 0 ∧ X / 10 = 1 := by
+  exact ⟨by omega, by omega, by omega⟩
+
+private theorem third_scalar
+    (X D J : Nat) (dBit : D ≤ 1) (jBit : J ≤ 1)
+    (high : 0 = (X + J) / 10)
+    (out : 3 + 5 * D = (X + 1) % 10 + (X + J) % 10) :
+    X = 1 + 2 * D := by
+  have modes : D = 0 ∨ D = 1 := by omega
+  rcases modes with rfl | rfl <;> omega
+
+private theorem growing_maximal_second_scalar
+    (X J K : Nat) (xBound : X ≤ 18) (jBit : J ≤ 1) (kBit : K ≤ 1)
+    (high : J = (X + K) / 10)
+    (out : 12 = (X + 1) % 10 + (12 + J) % 10) :
+    X = 18 ∧ J = 1 ∧ 8 ≤ (X + K) % 10 := by
+  exact ⟨by omega, by omega, by omega⟩
+
+private theorem seven_four_incoming
+    (r s : Nat → Nat) (LR LS D : Nat)
+    (haS : Admissible LS s) (sr : PhysicalStep s r LS LR)
+    (prefixR : Prefix r LR 7 4 (3 + 5 * D)) (dBit : D ≤ 1) :
+    carry s LS = 0 ∧ 4 ≤ LS ∧ Prefix s LS 3 12 (1 + 2 * D) := by
+  have emitted := emitted_prefix s r LS LR 7 4 (3 + 5 * D) sr prefixR
+  have fitS := input_width_ge_four s LS 7 4 (3 + 5 * D) haS emitted
+    (by omega) (by omega)
+  have zeroS : carry s 0 = 0 := rfl
+  have f0 := local_facts s LS 0 haS (by omega)
+  have lowFirst : carry s 1 = s 0 / 10 := by
+    simpa only [Nat.zero_add, zeroS, Nat.add_zero] using f0.low_eq
+  have bitFirst : carry s (LS - 1) ≤ 1 := by
+    simpa only [Nat.sub_zero] using f0.high_in_le
+  have sNG : carry s LS = 0 := by
+    have totalBit := carry_bounded s LS haS.2.2.1 LS (Nat.le_refl LS)
+    apply Decidable.byContradiction
+    intro notZero
+    have sG : carry s LS = 1 := by omega
+    have headOut : 7 + 10 * carry s 1 = s 0 + 1 := by
+      simpa only [emitted.2.1] using
+        (next_column_overflow_outer s LS haS.1 sG)
+    have firstBound := f0.coefficient_le
+    have growingHigh : 1 = (s 0 + carry s (LS - 1)) / 10 := by
+      simpa only [Nat.sub_zero, sG] using f0.high_eq
+    have first : s 0 = 16 := by omega
+    have secondOut : 4 = (s 1 + carry s 1) % 10 +
+        (16 + carry s (LS - 1)) % 10 := by
+      simpa only [Nat.zero_add, Nat.sub_zero, prefixR.2.2.1, first] using
+        (physical_growth_shifted s r LS LR 0 sr haS sG (by omega))
+    omega
+  have highFirst : 0 = (s 0 + carry s (LS - 1)) / 10 := by
+    simpa only [Nat.sub_zero, sNG] using f0.high_eq
+  have firstOut : 7 = s 0 % 10 + (s 0 + carry s (LS - 1)) % 10 := by
+    simpa only [prefixR.2.1, zeroS, Nat.add_zero, Nat.sub_zero] using
+      (physical_nongrowth s r LS LR 0 sr haS sNG (by omega))
+  have first := first_scalar (s 0) (carry s (LS - 1))
+    bitFirst highFirst firstOut
+  have lowOne : carry s 1 = 0 := lowFirst.trans first.2.2
+  have f1 := local_facts s LS 1 haS (by omega)
+  have bitSecond : carry s (LS - 2) ≤ 1 := by
+    simpa only [Nat.sub_sub] using f1.high_in_le
+  have highSecond : 1 = (s 1 + carry s (LS - 2)) / 10 := by
+    simpa only [Nat.sub_sub, first.2.1] using f1.high_eq
+  have secondOut : 4 = s 1 % 10 + (s 1 + carry s (LS - 2)) % 10 := by
+    simpa only [prefixR.2.2.1, lowOne, Nat.add_zero, Nat.sub_sub] using
+      (physical_nongrowth s r LS LR 1 sr haS sNG (by omega))
+  have second := second_scalar (s 1) (carry s (LS - 2))
+    bitSecond highSecond secondOut
+  have lowTwo : carry s 2 = 1 := by
+    have law := f1.low_eq
+    simp only [Nat.reduceAdd, lowOne, Nat.add_zero] at law
+    exact law.trans second.2.2
+  have f2 := local_facts s LS 2 haS (by omega)
+  have bitThird : carry s (LS - 3) ≤ 1 := by
+    simpa only [Nat.sub_sub] using f2.high_in_le
+  have highThird : 0 = (s 2 + carry s (LS - 3)) / 10 := by
+    simpa only [Nat.sub_sub, second.2.1] using f2.high_eq
+  have thirdOut : 3 + 5 * D =
+      (s 2 + 1) % 10 + (s 2 + carry s (LS - 3)) % 10 := by
+    simpa only [prefixR.2.2.2, lowTwo, Nat.sub_sub] using
+      (physical_nongrowth s r LS LR 2 sr haS sNG (by omega))
+  have third := third_scalar (s 2) D (carry s (LS - 3))
+    dBit bitThird highThird thirdOut
+  exact ⟨sNG, fitS, by omega, first.1, second.1, third⟩
+
+theorem physical_three_older_steps_no_seven_four_small_third
+    (r s t u : Nat → Nat) (LR LS LT LU D : Nat)
+    (haS : Admissible LS s) (haT : Admissible LT t) (haU : Admissible LU u)
+    (sr : PhysicalStep s r LS LR) (ts : PhysicalStep t s LT LS)
+    (ut : PhysicalStep u t LU LT)
+    (prefixR : Prefix r LR 7 4 (3 + 5 * D)) (dBit : D ≤ 1) :
+    False := by
+  have incoming := seven_four_incoming r s LR LS D haS sr prefixR dBit
+  have prefixS := incoming.2.2
+  have fitS := incoming.2.1
+  have existing := physical_two_older_three_head_second_bound
+    s t u LS LT LU 12 (1 + 2 * D) haT haU ts ut prefixS
+  have tG : carry t LT = 1 := existing.2.1 (by decide : 10 ≤ 12)
+  have targetWidth : LS = LT + 1 := by
+    simpa only [nextWidth, tG, Nat.one_ne_zero, if_false] using ts.1
+  have fitT : 3 ≤ LT := by omega
+  have f0 := local_facts t LT 0 haT (by omega)
+  have zeroT : carry t 0 = 0 := rfl
+  have lowFirst : carry t 1 = t 0 / 10 := by
+    simpa only [Nat.zero_add, zeroT, Nat.add_zero] using f0.low_eq
+  have emittedHead : nextColumns t LT 0 = 3 :=
+    (ts.2 0 (by omega)).symm.trans prefixS.2.1
+  have headOut : 3 + 10 * carry t 1 = t 0 + 1 := by
+    simpa only [emittedHead] using (next_column_overflow_outer t LT haT.1 tG)
+  have firstBound := f0.coefficient_le
+  have bitFirst : carry t (LT - 1) ≤ 1 := by
+    simpa only [Nat.sub_zero] using f0.high_in_le
+  have growingHigh : 1 = (t 0 + carry t (LT - 1)) / 10 := by
+    simpa only [Nat.sub_zero, tG] using f0.high_eq
+  have first : t 0 = 12 := by omega
+  have lowOne : carry t 1 = 1 := by omega
+  have f1 := local_facts t LT 1 haT (by omega)
+  have bitSecond : carry t (LT - 2) ≤ 1 := by
+    simpa only [Nat.sub_sub] using f1.high_in_le
+  have highSecond :
+      carry t (LT - 1) = (t 1 + carry t (LT - 2)) / 10 := by
+    simpa only [Nat.sub_sub] using f1.high_eq
+  have secondOut : 12 = (t 1 + 1) % 10 +
+      (12 + carry t (LT - 1)) % 10 := by
+    simpa only [Nat.zero_add, Nat.sub_zero, prefixS.2.2.1, lowOne, first] using
+      (physical_growth_shifted t s LT LS 0 ts haT tG (by omega))
+  have second := growing_maximal_second_scalar
+    (t 1) (carry t (LT - 1)) (carry t (LT - 2))
+    f1.coefficient_le bitFirst bitSecond highSecond secondOut
+  have thirdOut : 1 + 2 * D =
+      (t 2 + carry t 2) % 10 + (t 1 + carry t (LT - 2)) % 10 := by
+    simpa only [Nat.reduceAdd, Nat.sub_sub, prefixS.2.2.2] using
+      (physical_growth_shifted t s LT LS 1 ts haT tG (by omega))
+  have delayLower := second.2.2
+  omega
+
+end Direct196Nongrowth.SevenFourSmallThirdThreeOlderObstruction

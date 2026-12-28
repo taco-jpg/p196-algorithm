@@ -1,0 +1,160 @@
+function buildFourthFrontier(boxes, integrityText, endpointReaderText, outputPaths) {
+  const U=eval(integrityText), endpointRecords=eval("("+endpointReaderText+")");
+  const checks=[], check=(id,ok,detail)=>{checks.push({id,pass:!!ok,...(detail===undefined?{}:{detail})});if(!ok)throw Error(id);};
+  const pinEq=(a,b)=>!!a&&!!b&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+  const sameSource=(a,b)=>!!a&&!!b&&a.bytes===b.bytes&&a.sha256===b.sha256;
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const normalPath=p=>p?.startsWith("six/")?"research/checkpoints/serotine94-ten-seventeen-six-20261224/"+p.slice(4):p;
+  const ordinary=p=>({...p,path:normalPath(p.path)});
+  const digest=x=>U.sha256(JSON.stringify(x));
+  const ds={};
+  for(const [key,b] of Object.entries(boxes)){
+    check("input."+key+".whole_identity",typeof b.raw==="string"&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+    ds[key]=JSON.parse(b.raw);
+  }
+  const F=ds.future74,I=ds.pending13,P=ds.provider283,K=ds.known283,M=ds.parent_binding;
+  const contracts=[["range",ds.range_contract],["azero",ds.azero_contract],["azero2",ds.azero2_contract]];
+  check("future74.literal_scope",F.scope.additional_fresh_compile_modules===74&&F.scope.fresh_endpoints===110&&F.scope.fresh_explicit_inputs===1253);
+  check("future74.handoff_join",pinEq(ds.future74_handoff.selected_inventory,boxes.future74.pin));
+  check("pending13.literal_scope",I.scope.fresh_compile_modules===13&&I.scope.fresh_audit_endpoints===22&&I.scope.fresh_explicit_inputs===313&&I.scope.current_available_originals===277&&I.scope.conditional_current6_dependencies===0);
+  check("pending13.handoff_join",pinEq(ds.pending13_handoff.selected_inventory,boxes.pending13.pin));
+  check("pending13.DATA_independent",ds.pending13_DATA.genuine_independent_review===true&&ds.pending13_DATA.all_checks_pass===true&&ds.pending13_DATA.check_count===265&&ds.pending13_DATA.known_accepted_originals===283&&ds.pending13_DATA.selected_restoration_originals===277);
+  check("known283.provider_join",pinEq(K.provider,boxes.provider283.pin)&&P.counts.prior_accepted===277&&P.counts.new_successes===6&&P.counts.current_known_accepted===283&&P.counts.registry_pool===331);
+  const contexts=new Map(), origins=new Map(), graphByContract={}, overlaps=[];
+  const imports=s=>[...s.matchAll(/^import[ \t]+([^\r\n]+)/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+  const edgeKey=e=>e.from+"\n"+e.to;
+  const allGraph=new Map();
+  for(const [key,C] of contracts){
+    check(key+".handoff_contract",pinEq(ds[key+"_handoff"].contract,boxes[key+"_contract"].pin));
+    check(key+".source_identity",U.git(C.complete_source)===C.source.blob&&U.bytes(C.complete_source)===C.source.bytes&&U.sha256(C.complete_source)===C.source.sha256);
+    check(key+".audit_identity",U.git(C.complete_audit)===C.audit.blob&&U.bytes(C.complete_audit)===C.audit.bytes&&U.sha256(C.complete_audit)===C.audit.sha256);
+    const names=new Set(C.complete_source_context.map(r=>r.module)),edges=[];
+    for(let j=0;j<C.complete_source_context.length;j++){
+      const r=C.complete_source_context[j], im=imports(r.complete_text);
+      check(key+".context."+j+".source",U.git(r.complete_text)===r.pin.blob&&U.bytes(r.complete_text)===r.pin.bytes&&U.sha256(r.complete_text)===r.pin.sha256);
+      if(r.direct_imports)check(key+".context."+j+".imports",same(r.direct_imports,im));
+      const prior=contexts.get(r.module);
+      if(prior){check(key+".context."+j+".shared_bytes",prior.complete_text===r.complete_text&&pinEq(prior.pin,r.pin));overlaps.push({module:r.module,document:boxes[key+"_contract"].pin,json_pointer:"/complete_source_context/"+j,whole_record_sha256:digest(r),source_bytes_equal:true});}
+      else contexts.set(r.module,r);
+      const os=origins.get(r.module)??[];os.push({document:boxes[key+"_contract"].pin,json_pointer:"/complete_source_context/"+j,whole_record_sha256:digest(r)});origins.set(r.module,os);
+      for(const to of im)if(to.startsWith("P196.")){check(key+".closure."+r.module+"."+to,names.has(to));edges.push({from:r.module,to});}
+      else check(key+".external."+r.module+"."+to,to==="Std");
+    }
+    const recorded=Array.isArray(C.literal_import_graph)?C.literal_import_graph:C.literal_import_graph.project_edges;
+    check(key+".literal_graph",same(edges.map(edgeKey).sort(),recorded.map(edgeKey).sort()));
+    graphByContract[key]={nodes:C.complete_source_context.length,edges:edges.length};
+    edges.forEach(e=>allGraph.set(edgeKey(e),e));
+    check(key+".root_text",contexts.get(C.module)?.complete_text===C.complete_source);
+  }
+  const adj=new Map([...contexts].map(([m,r])=>[m,imports(r.complete_text).filter(x=>x.startsWith("P196."))]));
+  const allTargets=contracts.map(x=>x[1].module),state=new Map(),order=[];
+  function visit(m){if(state.get(m)===2)return;check("graph.no_cycle."+m,state.get(m)!==1);state.set(m,1);for(const d of adj.get(m)??[])visit(d);state.set(m,2);order.push(m);}
+  allTargets.forEach(visit);
+  check("graph.minimum_union",order.length===contexts.size&&order.every(m=>contexts.has(m)));
+  const reaches=(a,b,seen=new Set())=>{if(a===b)return true;if(seen.has(a))return false;seen.add(a);return (adj.get(a)??[]).some(x=>reaches(x,b,seen));};
+  const roots=allTargets.filter(m=>!allTargets.some(n=>n!==m&&reaches(n,m)));
+  check("graph.root_antichain",roots.length===2&&roots.includes(ds.range_contract.module)&&roots.includes(ds.azero2_contract.module));
+  const rank=new Map(order.map((m,i)=>[m,i]));
+  check("graph.topological", [...allGraph.values()].every(e=>rank.get(e.to)<rank.get(e.from)));
+  const orig=new Map(I.accepted_original_dependencies.map(x=>[x.module,x]));
+  const pending=new Map(I.fresh_modules.map(x=>[x.module,x]));
+  const pendingPeers=new Map(I.genuine_source_authorities.map(x=>[x.module,x]));
+  const oldEntries=new Map(F.entries.map(x=>[x.module,x])),oldAudits=new Map(F.complete_fresh_imported_audits.map(x=>[x.module,x]));
+  const newer=new Map(P.modules.map(x=>[x.module,x]));
+  const actualFiles=new Map(M.complete_bindings.map(x=>[x.path,x]));
+  const rootByModule=new Map(contracts.map(([key,c])=>[c.module,{key,c}]));
+  const peerSpec={
+    "P196.Direct196Nongrowth.OneTenNineFiveOlderRefinement":["peer_fiveOlder","complete_source","complete_audit"],
+    "P196.Direct196Nongrowth.OneTenNineGrowingSevenOlderRefinement":["peer_growingSeven","complete_source","complete_audit"],
+    "P196.Direct196Nongrowth.TwoNineEvenThirdOlderGrowth":["peer_olderGrowth","complete_source","complete_audit"],
+    "P196.Direct196Nongrowth.TwoNineEvenThirdGrowingPorts":["peer_ports","complete_source","complete_audit",0],
+    "P196.Direct196Nongrowth.TwoNineEvenThirdTwoOlderPorts":["peer_ports","second_complete_source","second_complete_audit",1],
+    "P196.Direct196Nongrowth.FiveEighteenIncomingObstruction":["peer_headFive","complete_selected_source","complete_selected_audit"],
+    "P196.Direct196Nongrowth.TwoNineEvenThirdDZero":["peer_dZero","complete_selected_source","complete_selected_audit"],
+    "P196.Direct196Nongrowth.TwoFourteenElevenThreeOlderRefinement":["peer_twoFourteen","complete_selected_source","complete_selected_audit"],
+    "P196.Direct196Nongrowth.OneTenNineNongrowingSevenOlderRefinement":["peer_ngSeven","complete_generic_source","complete_generic_audit"],
+    "P196.Direct196Nongrowth.FiveThirteenTwoBitIncoming":["peer_five13","complete_source","complete_audit"]
+  };
+  const entries=[],audits=[],sourceAuthorities=[],accepted=[],conditional=[],fresh=[],reuse=[],missingPeers=[];
+  for(const module of order){
+    const r=contexts.get(module),sp=r.pin,old=oldEntries.get(module);
+    if(old)check("reuse."+module+".source",pinEq(old.selected_source,sp));
+    let kind;
+    if(orig.has(module))kind="ACCEPTED_KNOWN283_RESTORE_ONLY";
+    else if(pending.has(module))kind="CONDITIONAL_PENDING_DIRECT13_NOT_YET_ACCEPTED";
+    else if(newer.has(module))kind="ACCEPTED_NATIVE6_RESTORE_ONLY";
+    else kind="GENUINELY_NEW_SOURCE_ONLY";
+    const e={module,classification:kind,source:sp,direct_imports:adj.get(module),complete_source_context_index:order.indexOf(module),context_origins:origins.get(module)};
+    if(old)reuse.push({module,document:boxes.future74.pin,entry_pointer:"/entries/"+F.entries.indexOf(old),whole_entry_sha256:digest(old),complete_unchanged_entry:old});
+    if(kind==="ACCEPTED_KNOWN283_RESTORE_ONLY"){
+      const d=orig.get(module);check("accepted."+module+".source_object",sameSource(d.source,sp)&&d.object.bytes>0&&typeof d.object.sha256==="string");
+      const f=F.accepted_original_dependencies.find(x=>x.module===module);check("accepted."+module+".future74_binding",!!f&&sameSource(f.original_source,d.source)&&sameSource(f.original_object,d.object));
+      e.original_descriptor={document:boxes.pending13.pin,json_pointer:"/accepted_original_dependencies/"+I.accepted_original_dependencies.indexOf(d),complete_record:d};
+      e.restoration="REUSE_SAME_ACCEPTED_OBJECT_NO_COMPILE_REPLAY_OR_REAUDIT";accepted.push(e);
+    }else if(kind==="CONDITIONAL_PENDING_DIRECT13_NOT_YET_ACCEPTED"){
+      const p=pending.get(module),q=pendingPeers.get(module);check("conditional."+module+".source",pinEq(p.selected_source,sp));
+      check("conditional."+module+".peer",q&&pinEq(q.source,sp)&&pinEq(q.audit,p.exact_imported_audit));
+      e.pending_inventory={document:boxes.pending13.pin,json_pointer:"/fresh_modules/"+I.fresh_modules.indexOf(p),complete_record:p};
+      e.source_authority=q;e.official_acceptance=null;e.object=null;e.terminal_outcome_required=true;conditional.push(e);
+    }else if(kind==="ACCEPTED_NATIVE6_RESTORE_ONLY"){
+      const p=newer.get(module);check("new6."+module+".identity",pinEq(p.source,sp));e.original_descriptor=p;accepted.push(e);
+    }else{
+      const target=rootByModule.get(module);
+      let packet,peer,peerPin;
+      if(target){
+        const C=target.c,eps=endpointRecords(module,C.complete_source,C.complete_audit);
+        check("new."+module+".explicit_count",eps.length===C.full_endpoint_count&&eps.reduce((n,x)=>n+x.explicit_inputs,0)===(C.total_explicit_inputs??(Array.isArray(C.full_explicit_inputs)?C.full_explicit_inputs.reduce((a,b)=>a+b,0):C.full_explicit_inputs)));
+        packet={module,source:C.source,audit:C.audit,complete_audit:C.complete_audit,endpoints:eps,endpoint_count:eps.length,explicit_inputs:eps.reduce((n,x)=>n+x.explicit_inputs,0),source_native_status:"SOURCE_ONLY_NOT_RUN"};
+        if(target.key!=="azero2"){peer=ds[target.key+"_peer"];peerPin=boxes[target.key+"_peer"].pin;check("new."+module+".target_peer",pinEq(peer.subject,boxes[target.key+"_contract"].pin)&&pinEq(peer.source,sp)&&pinEq(peer.audit,C.audit)&&peer.complete_source===C.complete_source&&peer.complete_audit===C.complete_audit);}
+      }else{
+        packet=oldAudits.get(module);check("new."+module+".old_audit_exists",!!packet&&pinEq(packet.source,sp));
+        const [key,sf,af,idx]=peerSpec[module]??[];check("new."+module+".authority_locator",!!key&&!!ds[key]);peer=ds[key];peerPin=boxes[key].pin;
+        const ps=peer.source??peer.subject?.source??(Array.isArray(peer.sources)?peer.sources[idx]:peer.sources?.generic);
+        const pa=peer.audit??peer.subject?.audit??(Array.isArray(peer.audits)?peer.audits[idx]:peer.audits?.generic);
+        check("new."+module+".saved_peer_bytes",pinEq(ps,sp)&&pinEq(pa,packet.audit)&&peer[sf]===r.complete_text&&peer[af]===packet.complete_audit);
+      }
+      check("new."+module+".audit_hash",U.git(packet.complete_audit)===packet.audit.blob&&U.bytes(packet.complete_audit)===packet.audit.bytes&&U.sha256(packet.complete_audit)===packet.audit.sha256);
+      check("new."+module+".all_endpoints",packet.endpoints.length===packet.endpoint_count&&packet.endpoints.reduce((n,x)=>n+x.explicit_inputs,0)===packet.explicit_inputs);
+      packet.endpoints.forEach((x,j)=>{check("new."+module+".API."+j,r.complete_text.includes(x.complete_source_header)&&packet.complete_audit.includes(x.complete_audit_header)&&packet.complete_audit.includes(x.qualified_axiom_query));});
+      if(peer){
+        check("new."+module+".genuine_saved_source_peer",peer.genuine_independent_review===true&&peer.all_checks_pass===true&&Array.isArray(peer.blocking_findings)&&peer.blocking_findings.length===0);
+        e.source_peer={receipt:peerPin,reviewer:peer.reviewer,check_count:peer.check_count,source:sp,audit:packet.audit,kind:"EXISTING_GENUINE_SOURCE_API_AUTHORITY_REUSED_WITHOUT_PROOF_REEXECUTION",new_independent_credit:false};
+        sourceAuthorities.push({module,...e.source_peer});
+      }else{missingPeers.push(module);e.source_peer={status:"PENDING_SEPARATE_GENUINE_SOURCE_API_REVIEW",source:sp,audit:packet.audit,contract:boxes[target.key+"_contract"].pin};}
+      const sourcePath=normalPath(packet.source.path),auditPath=normalPath(packet.audit.path);
+      if(target?.key==="azero2")check("new."+module+".new_source_pins",pinEq(ds.azero2_handoff.source,sp)&&pinEq(ds.azero2_handoff.audit,packet.audit));
+      else check("new."+module+".ordinary_paths",pinEq(actualFiles.get(sourcePath),sp)&&pinEq(actualFiles.get(auditPath),packet.audit));
+      e.source=ordinary(packet.source);e.audit=ordinary(packet.audit);e.full_endpoint_count=packet.endpoint_count;e.full_explicit_inputs=packet.endpoints.map(x=>x.explicit_inputs);e.total_explicit_inputs=packet.explicit_inputs;
+      e.compile=e.official_replay=e.imported_full_type_axiom_audit="NOT_RUN";
+      e.complete_audit_packet_index=audits.length;audits.push(packet);fresh.push(e);
+    }
+    entries.push(e);
+  }
+  const new6Intersection=order.filter(x=>newer.has(x));
+  check("classification.current6_intersection_empty",new6Intersection.length===0);
+  check("classification.exhaustive",accepted.length+conditional.length+fresh.length===order.length);
+  check("classification.source_overlay_not_needed",!order.includes("P196.Direct196Nongrowth.ThreeElevenSeventeenIncoming"));
+  check("counts.actual_union",order.length===30&&allGraph.size===49&&accepted.length===7&&conditional.length===10&&fresh.length===13);
+  check("counts.actual_new_audits",fresh.reduce((n,x)=>n+x.full_endpoint_count,0)===25&&fresh.reduce((n,x)=>n+x.total_explicit_inputs,0)===345);
+  check("counts.conditional_audits",conditional.reduce((n,x)=>n+x.pending_inventory.complete_record.full_endpoint_count,0)===19&&conditional.reduce((n,x)=>n+x.pending_inventory.complete_record.total_explicit_inputs,0)===267);
+  check("new.only_pending_peer",same(missingPeers,[ds.azero2_contract.module]));
+  check("new.future74_literal_audits",audits.filter(x=>oldAudits.has(x.module)).length===10&&audits.filter(x=>oldAudits.has(x.module)).every(x=>same(x,oldAudits.get(x.module))));
+  const sourceContext=order.map(m=>contexts.get(m));
+  const inv={
+    schema:"p196-source-only-minimum-next-native-inventory-v1",path:outputPaths.inventory,status:"PREPARATION_ONLY_NO_EXECUTABLE_SELECTION",author:"verification_route",
+    p196:{proved:false,canonical_integration:false},
+    basis:{future74:boxes.future74.pin,pending_direct13:boxes.pending13.pin,pending_direct13_handoff:boxes.pending13_handoff.pin,pending_direct13_DATA:boxes.pending13_DATA.pin,known283_provider:boxes.provider283.pin,known283_handoff:boxes.known283.pin,source_checkpoint_binding:boxes.parent_binding.pin,new_target_contracts:contracts.map(([k])=>boxes[k+"_contract"].pin)},
+    scope:{whole_nodes:order.length,whole_project_edges:allGraph.size,operative_nodes:order.length,operative_project_edges:allGraph.size,known_accepted_originals:283,registered_pool:331,accepted_original_dependencies:accepted.length,conditional_on_pending_direct13:conditional.length,genuinely_new_modules:fresh.length,new_audit_endpoints:25,new_full_explicit_inputs:345,conditional_audit_endpoints:19,conditional_full_explicit_inputs:267,if_no_direct13_admissions_uncompiled_modules:23,if_no_direct13_admissions_uncompiled_endpoints:44,if_no_direct13_admissions_uncompiled_inputs:612,new6_dependency_intersection:[],requested_endpoints:allTargets,minimal_root_antichain:roots,external_imports:["Std"]},
+    topological_order:order,entries,complete_source_context:sourceContext,literal_import_graph:{nodes:order,project_edges:[...allGraph.values()],node_count:order.length,edge_count:allGraph.size,external_edges:[{from:"P196.Foundations.LychrelDigitSums",to:"Std"}]},
+    ordered_genuinely_new_targets:fresh,complete_new_imported_audits:audits,accepted_original_dependencies:accepted,conditional_direct13_dependencies:conditional,genuine_source_authorities:sourceAuthorities,
+    pending_source_peer_modules:missingPeers,missing_audits:[],missing_source_bytes:[],missing_existing_original_records:[],
+    existing_source_authority_disclosure:"This is inventory AUTHOR work. Earlier VR-authored sources and VR/BP/PI source reviews are reused through their exact saved receipts. No donor proof, old compiler, replay, source-review checker, or native acceptance is rerun or newly credited.",
+    exact_literal_reuse:{future74_whole_bytes_unchanged:true,future74_new_execution_selection:false,future74_selected_entry_records:reuse,pending13_records_unchanged:true,accepted7_records_unchanged:true,ten_old_new_audit_packets_unchanged:true,context_overlap_records:overlaps},
+    boundary:{pending_direct13_outcome:"UNKNOWN_AT_CONSTRUCTION",pending_direct13_object_descriptors:null,no_pending13_module_claimed_accepted:true,known283_separate_from_selected277_direct13:true,native6_prefix_source_overlay_not_in_closure:true,third_endpoint_peer_pending:true,generic_range_hypotheses_remain_explicit:ds.azero_contract.boundaries,no_automatic_same_word_canonical_consumer:true},
+    before_any_executable_selection:["Authenticate the terminal direct13 outcome and exact successful source/object/audit records; only identical admitted sources may move from conditional to restore-only.","Bind a genuine independent source/API review for OneTenNineAZeroTwoFourthNongrowing.","Recompute the uncompiled suffix from actual admissions; preserve all accepted original objects without compilation or replay.","Obtain a separately reviewed concrete controller/DATA/candidate; this source inventory creates none."],
+    native_status:"NOT_RUN",actions:{donor_proof_reexecutions:0,finite_scalar_enumerations:0,original_endpoint_calls:0,opaque_archive_reads:0,Lean_runs:0,Python_runs:0,compiler_runs:0,replays:0,executable_controller_created:false,workflow_changed:false,READY_changed:false,registry_changed:false,tree_or_commit_created:false,ref_actions:0}
+  };
+  const conservation={schema:"p196-separate-minimum-inventory-conservation-v1",path:outputPaths.conservation,input_pins:Object.fromEntries(Object.entries(boxes).map(([k,b])=>[k,b.pin])),all_input_raw_bytes_unchanged:Object.entries(boxes).every(([k,b])=>U.git(b.raw)===b.pin.blob),source_body_mutations:0,audit_body_mutations:0,original_record_mutations:0,future74_mutations:0,pending13_mutations:0,proof_reexecutions:0,copy_map:reuse.map(x=>({module:x.module,document:x.document,entry_pointer:x.entry_pointer,whole_entry_sha256:x.whole_entry_sha256})),accepted7_exact_source:boxes.pending13.pin,accepted7_all_records_literal:accepted.every(x=>same(x.original_descriptor.complete_record,orig.get(x.module))),conditional10_records_literal:conditional.every(x=>same(x.pending_inventory.complete_record,pending.get(x.module))),context_source_overlap_count:overlaps.length,graph_contracts:graphByContract,minimum_root_antichain:roots,old74_complete_original_order_sha256:U.sha256(JSON.stringify(F.topological_order)),old74_complete_raw_sha256:U.sha256(boxes.future74.raw),old13_complete_raw_sha256:U.sha256(boxes.pending13.raw),inverse_requirement:"This is a separate inventory. Removing its newly created artifacts leaves every authenticated input byte unchanged; no prior inventory field was overwritten.",new_source_peer_gap:missingPeers};
+  const report={schema:"p196-fourth-frontier-inventory-author-execution-v1",path:outputPaths.author,author:"verification_route",genuine_independent_review:false,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),checks,scope:inv.scope,missing_source_peer_modules:missingPeers,source_or_audit_changes:[],accepted_original_changes:[],source_native_execution:"NOT_RUN",donor_proof_reexecution:0};
+  return {inventory:U.canonical(inv),conservation:U.canonical(conservation),author:U.canonical(report)};
+}

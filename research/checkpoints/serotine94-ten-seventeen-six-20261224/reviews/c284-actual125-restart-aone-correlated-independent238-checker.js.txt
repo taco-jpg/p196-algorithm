@@ -1,0 +1,155 @@
+function reviewActual125(I,U){
+ const checks=[],add=(name,pass,evidence)=>checks.push({name,pass:!!pass,...(evidence===undefined?{}:{evidence})}),eq=U.eq,norm=s=>s.replace(/\s+/g," ").trim();
+ const memo=new Map(),digest=s=>{if(!memo.has(s))memo.set(s,{blob:U.git(s),bytes:U.bytes(s),sha256:U.sha256(s)});return memo.get(s);};
+ const pinEq=(a,b)=>!!a&&!!b&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+ const valid=(s,p)=>typeof s==="string"&&pinEq(digest(s),p),imports=s=>[...s.matchAll(/^import ([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/)),once=(s,a,b)=>{if(s.split(a).length!==2)throw Error("nonunique review span");return s.replace(a,b);};
+ const decl=(s,n)=>{const m=new RegExp("^(?:private )?(?:theorem|def) "+n+"\\b","m").exec(s);if(!m)throw Error("declaration missing "+n);const t=s.slice(m.index),re=/\n(?:private theorem|theorem|def|end) /g;re.lastIndex=1;const e=re.exec(t);return(e?t.slice(0,e.index):t).trimEnd();};
+ const parenEnd=(s,a)=>{let depth=0;for(let i=a;i<s.length;i++){if(s[i]==="(")depth++;if(s[i]===")"&&--depth===0)return i;}throw Error("unclosed parenthesis");};
+ const tuple=(s,start)=>{const a=s.indexOf(start);if(a<0)throw Error("tuple marker");const l=s.indexOf("⟨",a),r=s.indexOf("⟩",l);return s.slice(l+1,r).split(",").map(x=>x.trim());};
+ for(const [n,d]of Object.entries(I))add("Whole ordinary input identity: "+n,valid(d.raw,d.pin),d.pin);
+ const H=JSON.parse(I.handoff.raw),C=JSON.parse(I.contract.raw),B=JSON.parse(I.parent124.raw),Q=JSON.parse(I.provider.raw),P=JSON.parse(I.plan.raw),AR=JSON.parse(I.author_recipe.raw),AO=JSON.parse(I.author_reexecution.raw),E=JSON.parse(I.PI227.raw),E192=JSON.parse(I.PI192.raw),R46=JSON.parse(I.root_actual123_46.raw),NO=JSON.parse(I.root_native_overlay.raw);
+ const S=I.source.raw,A=I.audit.raw,K=C.complete_conservation,iface=C.public_interfaces.interfaces[0],newMain=P.new_base+"Data",oldMain=P.parent_base+"Data";
+ add("Selected complete source/audit bodies and H identities",S===C.complete_source&&A===C.complete_audit&&valid(S,C.source)&&valid(A,C.audit)&&pinEq(H.summary.source,C.source)&&pinEq(H.summary.audit,C.audit));
+ add("Plan and contract exact source/audit identities",pinEq(P.source,C.source)&&pinEq(P.audit,C.audit)&&P.complete_audit===A);
+ add("Exact whole parent124 and provider contract bindings",pinEq(C.parent_contract,I.parent124.pin)&&pinEq(C.provider_contract,I.provider.pin));
+ add("Whole parent source/audit authenticated from parent contract",valid(B.complete_source,B.source)&&valid(B.complete_audit,B.audit));
+ add("Single public full4 endpoint and exact four ordered inputs",C.public_interfaces.endpoint_count===1&&C.public_interfaces.explicit_inputs===4&&eq(iface.ordered_inputs,["t","h","LH","data"])&&iface.explicit_inputs===4);
+ const thm=iface.name.split(".").at(-1),pub=decl(S,thm),hdr=pub.slice(0,pub.indexOf(" := by"));
+ const astart=A.indexOf("example\n"),aend=A.indexOf(" :=",astart),ahdr=A.slice(astart,aend);
+ add("Complete source header equals declared full4 API",hdr===iface.complete_source_header);
+ add("Complete imported example equals declared full4 API",ahdr===iface.complete_audit_header&&hdr.slice(("theorem "+thm).length).trim()===ahdr.slice("example".length).trim());
+ add("Audit ordered complete application and qualified axiom query",norm(A).includes(iface.name+" t h LH data")&&A.split("#print axioms ").length===2&&A.includes(iface.qualified_axiom_query)&&iface.qualified_axiom_query==="#print axioms "+iface.name);
+ add("Public caller contains only whole actual124 hypothesis",hdr.includes("(data : "+oldMain+" t h LH)")&&[...hdr.matchAll(/\(([^():]+)\s*:\s*[^)]+\)/g)].flatMap(m=>m[1].trim().split(/\s+/)).join(",")==="t,h,LH,data");
+ add("Exactly two source imports and one audit import",eq(imports(S),[B.module,Q.modules[1].module])&&eq(imports(A),[C.module]));
+ add("Strict source/audit elaboration options retained",S.includes("set_option autoImplicit false\nset_option Elab.async false")&&A.includes("set_option autoImplicit false\nset_option Elab.async false"));
+ const clean=S.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+ add("No admissions or unsafe/native theorem escape",!/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(clean));
+ add("No canonical choice or physical-map construction in consumer",!/\b(canonical_exists|Classical\.choose|physical_step_of_orbit)\b/.test(clean));
+ add("No new arithmetic proof/branch selection in consumer",!/\b(omega|decide|by_cases|by_contra)\b/.test(clean));
+ const order=["prefix","helpers","definition","proof","footer"];
+ add("Five complete before/after sections reconstruct whole sources",eq(K.source_sections.order,order)&&order.map(n=>K.source_sections.before[n]).join("")===B.complete_source&&order.map(n=>K.source_sections.after[n]).join("")===S);
+ add("Old/new audits retained whole in conservation",K.complete_old_audit===B.complete_audit&&K.complete_new_audit===A);
+ add("Conservation binds exact source/audit preimages and outputs",pinEq(K.before.contract,I.parent124.pin)&&pinEq(K.before.source,B.source)&&pinEq(K.before.audit,B.audit)&&pinEq(K.after.source,C.source)&&pinEq(K.after.audit,C.audit));
+ let prefix=K.source_sections.before.prefix;
+ for(const [i,op]of P.prefix_operations.entries()){const old=prefix;prefix=once(prefix,op.before,op.after);add("Prefix edit "+(i+1)+" is unique and reverses exactly",once(prefix,op.after,op.before)===old,{before_bytes:U.bytes(op.before),after_bytes:U.bytes(op.after)});}
+ add("Four prefix changes explain complete new prefix",P.prefix_operations.length===4&&prefix===K.source_sections.after.prefix&&eq(P.prefix_operations,K.prefix_operations));
+ let invPrefix=prefix;for(const op of [...P.prefix_operations].reverse())invPrefix=once(invPrefix,op.after,op.before);
+ add("Full prefix inverse restores every old byte",invPrefix===K.source_sections.before.prefix);
+ const oldDef=K.source_sections.before.definition,oi=oldDef.lastIndexOf("(carry (columnSum mPrev LM) (LM - 2) = 1 →"),oe=parenEnd(oldDef,oi),oldOuter=oldDef.slice(oi,oe+1);
+ const ii=oldOuter.lastIndexOf("(carry (columnSum w5Deep LW5Deep) LW5Deep = 0 →"),ie=parenEnd(oldOuter,ii),oldInner=oldOuter.slice(ii,ie+1);
+ add("Old guarded outer and inner are final original fields",oi>=0&&ii>=0&&oldDef.slice(oe+1)==="\n\n"&&oldOuter.slice(ie+1)===")");
+ add("Conserved old guarded fields are literal source slices",oldOuter===K.complete_old_outer_field&&oldInner===K.complete_old_inner_field);
+ const inner=oldInner.slice(0,-1)+" ∧\n   "+P.appended_tail_field+")",outer=oldOuter.slice(0,-1)+" ∧\n  "+inner+")";
+ add("New nested inner appends exactly the whole correlated history",inner===K.complete_new_inner_field);
+ add("New outer retains old whole outer and appends new inner",outer===K.complete_new_outer_field);
+ let definition=once(oldDef,"def "+oldMain,"def "+newMain);
+ definition=once(definition,"  CanonicalTenNineThreeBOneCZeroAOneTailForwardNongrowingData t h LH ∧","  "+oldMain+" t h LH ∧");
+ definition=definition.trimEnd()+" ∧\n                  "+outer+"\n\n";
+ add("Independent definition reconstruction equals complete selected definition",definition===K.source_sections.after.definition);
+ const indent=(s,n)=>s.split("\n").map(l=>" ".repeat(n)+l).join("\n");
+ let proof=once(P.proof_template,"__OUTER_TYPED_FIELD__",indent(outer,6));proof=once(proof,"__INNER_TYPED_FIELD__",indent(inner,6));
+ add("Proof template exact typed-field rendering equals selected proof",proof===K.source_sections.after.proof);
+ add("All new helpers and footer match full selected source",P.complete_new_helpers===K.source_sections.after.helpers&&C.complete_new_helpers===P.complete_new_helpers&&K.source_sections.after.footer==="end "+P.namespace+"\n");
+ const rebuilt=eval("("+P.source_constructor+")")(B.complete_source,P);
+ add("Complete authored source constructor reproduces source/audit exactly",rebuilt.source===S&&rebuilt.audit===A);
+ add("Complete authored constructor inverse preserves old source fields",eq(rebuilt.old_sections,K.source_sections.before)&&eq(rebuilt.new_sections,K.source_sections.after)&&Object.values(rebuilt.old_sections).join("")===B.complete_source);
+ add("Recorded whole section inverse and tuple counts agree",eq(P.field_counts,K.field_counts)&&eq(P.field_counts,C.whole_parent_fields.counts)&&eq(P.tuple_orders,K.tuple_orders)&&eq(P.tuple_orders,C.whole_parent_fields.tuple_orders));
+ const nine=decl(S,"actual_six_zero_eighteen_nine_forward_aone_correlated"),late=decl(S,"actual_correlated_tail_late_restart_aone_correlated"),history=decl(S,"actual_correlated_tail_restart_aone_correlated_history");
+ const parsed={
+  outer_get:tuple(pub,"obtain ⟨_keepIncomingParent"),outer_return:tuple(pub,"  exact ⟨keepData"),
+  inner_get:tuple(pub,"obtain ⟨clockTwentySeven"),inner_return:tuple(pub,"    exact ⟨clockTwentySeven"),
+  tail_get:tuple(pub,"obtain ⟨clockThirtyFive"),tail_return:tuple(pub,"      exact ⟨clockThirtyFive"),
+  nine_get:tuple(nine,"obtain ⟨_keepEarlier"),nine_return:tuple(nine,"  exact ⟨keepData")
+ };
+ for(const layer of ["outer","inner","tail","nine"]){
+  const get=parsed[layer+"_get"],ret=parsed[layer+"_return"],expectedGet=P.tuple_orders[layer+"_get"],expectedRet=P.tuple_orders[layer+"_return"];
+  add("Actual parsed "+layer+" get/return order equals full declared tuple",eq(get,expectedGet)&&eq(ret,expectedRet)&&eq([get.length,ret.length],P.field_counts[layer]));
+  const compare=get.slice();if(layer==="outer"||layer==="nine")compare[0]="keepData";
+  add("Every old "+layer+" tuple entry retained before one append",eq(ret.slice(0,-1),compare)&&ret.length===get.length+1,{before:get.length,after:ret.length,appended:ret.at(-1)});
+ }
+ add("Main caller stores and returns entire actual124 record",pub.includes("have keepData := data")&&parsed.outer_return[0]==="keepData"&&definition.includes("  "+oldMain+" t h LH ∧"));
+ const oldNine=decl(B.complete_source,"CanonicalSixZeroEighteenNineForwardAOneEarlierData"),newNine=decl(S,"CanonicalSixZeroEighteenNineForwardAOneCorrelatedData");
+ let expectedNine=once(oldNine,"def CanonicalSixZeroEighteenNineForwardAOneEarlierData","def CanonicalSixZeroEighteenNineForwardAOneCorrelatedData");
+ expectedNine=once(expectedNine,"CanonicalSixZeroEighteenNineForwardNongrowingData K w z target LW LZ LT","CanonicalSixZeroEighteenNineForwardAOneEarlierData K w z target LW LZ LT");
+ expectedNine+=" ∧\n  CanonicalOneTenNineNongrowingAOneCorrelatedTailData K b c d e f g h i\n    LB LC LD LE LF LG LH LI";
+ add("Nine-history definition retains exact old existential carrier and whole parent",newNine===expectedNine);
+ const oldHistory=decl(B.complete_source,"ActualCorrelatedTailRestartAOneEarlierHistoryData"),newHistory=decl(S,"ActualCorrelatedTailRestartAOneCorrelatedHistoryData");
+ let expectedHistory=once(oldHistory,"def ActualCorrelatedTailRestartAOneEarlierHistoryData","def ActualCorrelatedTailRestartAOneCorrelatedHistoryData");
+ expectedHistory=once(expectedHistory,"ActualCorrelatedTailForwardNongrowingHistoryData time dT dU dV LT LU LV U V","ActualCorrelatedTailRestartAOneEarlierHistoryData time dT dU dV LT LU LV U V");
+ expectedHistory=once(expectedHistory,"ActualCorrelatedTailLateRestartAOneEarlierData time dT dU dV w z y","ActualCorrelatedTailLateRestartAOneCorrelatedData time dT dU dV w z y");
+ add("History definition retains all SAME w/z/y maps and old guard",newHistory===expectedHistory);
+ const newLate=decl(S,"ActualCorrelatedTailLateRestartAOneCorrelatedData");
+ add("Late record is whole previous late carrier plus same time−37 nine carrier",newLate.endsWith("ActualCorrelatedTailLateRestartAOneEarlierData time dT dU dV w z y\n    LT LU LV LW LZ LY U V ∧\n  CanonicalSixZeroEighteenNineForwardAOneCorrelatedData (time - 37) w z y LW LZ LY"));
+ add("Late helper applies new nine theorem exactly to data.2",late.includes("(time - 37) w z y LW LZ LY data.2")&&late.includes("exact ⟨data, earlier⟩"));
+ add("History helper reuses the exact parent's three witnesses",history.includes("have facts := data.2")&&history.includes("⟨w, z, y, LW, LZ, LY, canW, canZ, canY, clockW, clockZ, clockY,\n    edgeW, edgeZ, edgeY, haW, haZ, haY, profile, lateForward⟩ := facts"));
+ add("All later mode guards remain applied to same old lateForward",history.includes("intro nongrowing oneA oneU")&&history.includes("(lateForward nongrowing oneA oneU)")&&newHistory.includes("carry (columnSum w LW) LW = 0 →\n   carry (columnSum dU LU) (LU - 1) = 1 → U = 1 →"));
+ add("Global original B1/C0 guard uses its same retained continuation",pub.includes("intro oneB zeroC")&&pub.includes("bOneCZeroAOneTailRestartAOneEarlier oneB zeroC"));
+ add("Earlier nNG/A1 guard uses its same retained continuation",pub.includes("intro nongrowth aOne")&&pub.includes("aOneTailRestartAOneEarlier nongrowth aOne"));
+ add("Same w11/w12/w13 and same w9 reflected ports reach new history",norm(pub).includes(norm("actual_correlated_tail_restart_aone_correlated_history\n        t w11Deep w12Deep w13Deep LW11Deep LW12Deep LW13Deep\n        (carry (columnSum w9Deep LW9Deep) (LW9Deep - 1))\n        (carry (columnSum w9Deep LW9Deep) (LW9Deep - 2)) restartAOneEarlier")));
+ const provider=Q.modules.find(m=>m.module.endsWith("CanonicalOneTenNineNongrowingAOneCorrelatedTail")),providerAPI=provider.public_interfaces.interfaces[0],call=C.complete_called_public_interfaces[0];
+ add("Exact provider full18 source/audit and public header binding",C.complete_called_public_interfaces.length===1&&pinEq(call.source,provider.source)&&pinEq(call.audit,provider.audit)&&call.header===providerAPI.complete_source_header&&call.explicit_inputs===18);
+ const args=["K","b","c","d","e","f","g","h","i","LB","LC","LD","LE","LF","LG","LH","LI","earlierAOne"],fname="actual196_one_ten_nine_nongrowing_aone_correlated_tail";
+ add("The sole full18 application uses exact ordered SAME b through i",norm(call.ordered_application)===fname+" "+args.join(" ")&&norm(nine).includes(fname+" "+args.join(" "))&&S.split("have correlatedTail := "+fname).length===2);
+ add("Retained earlierAOne type exactly supplies full20 hypothesis",oldNine.endsWith("CanonicalOneTenNineNongrowingAOneTwoOlderData K b c d e f g h i\n    LB LC LD LE LF LG LH LI")&&providerAPI.complete_source_header.includes("(data : CanonicalOneTenNineNongrowingAOneTwoOlderData K k l m n o p q r\n      LK LL LM LN LO LP LQ LR)"));
+ const subst={k:"b",l:"c",m:"d",n:"e",o:"f",p:"g",q:"h",r:"i",LK:"LB",LL:"LC",LM:"LD",LN:"LE",LO:"LF",LP:"LG",LQ:"LH",LR:"LI"};
+ let providerHeader=providerAPI.complete_source_header.replace(/\b(?:LK|LL|LM|LN|LO|LP|LQ|LR|k|l|m|n|o|p|q|r)\b/g,x=>subst[x]);
+ add("Full18 conclusion is exact appended whole provider record",norm(providerHeader).endsWith("CanonicalOneTenNineNongrowingAOneCorrelatedTailData K b c d e f g h i LB LC LD LE LF LG LH LI")&&newNine.endsWith("CanonicalOneTenNineNongrowingAOneCorrelatedTailData K b c d e f g h i\n    LB LC LD LE LF LG LH LI"));
+ add("New consumer creates no direct unconditional clock22 claim",!/\b22\s*≤/.test(P.complete_new_helpers+pub)&&provider.complete_source.includes("(carry (columnSum n LN) LN = 0 → carry (columnSum n LN) 2 = 1 →\n    14 ≤ K ∧ 22 ≤ K"));
+ add("Whole reviewed provider carrier retains its original clock/choice guard",E.check_count===227&&E.all_checks_pass===true&&pinEq(E.subject,I.provider.pin)&&pinEq(E.source_pins.physical,Q.modules[0].source)&&pinEq(E.source_pins.canonical,Q.modules[1].source)&&E.source_corrections.length===0);
+ add("All three local definition records equal owning source bytes",C.complete_local_definitions.length===3&&C.complete_local_definitions.every(x=>decl(S,x.name)===x.complete_definition.trimEnd()));
+ const cmap=new Map(C.complete_source_context.map(r=>[r.module,r])),bmap=new Map(B.complete_source_context.map(r=>[r.module,r]));
+ add("Complete context129 is unique and self source exact",cmap.size===129&&C.complete_source_context.length===129&&cmap.get(C.module).complete_text===S&&pinEq(cmap.get(C.module).pin,C.source));
+ const identityRows=[];
+ for(const r of C.complete_source_context){const pass=valid(r.complete_text,r.pin)&&eq(imports(r.complete_text),r.direct_imports);identityRows.push({module:r.module,pin:r.pin,pass});add("Context source bytes and literal imports: "+r.module,pass);}
+ add("All126 complete parent records retained literally and in order",B.complete_source_context.length===126&&eq(C.complete_source_context.slice(0,126),B.complete_source_context));
+ const overlaps=Q.complete_source_context.filter(r=>bmap.has(r.module)),added=Q.complete_source_context.filter(r=>!bmap.has(r.module));
+ add("All31 whole provider overlaps equal old parent records",overlaps.length===31&&overlaps.every(r=>eq(r,bmap.get(r.module))));
+ add("Only two provider records and own source are appended",added.length===2&&eq(C.complete_source_context.slice(126,128),added)&&C.complete_source_context[128].module===C.module&&eq(C.source_context_joins.added_provider_records,added.map(r=>({module:r.module,pin:r.pin}))));
+ const recHashes=rs=>rs.map(r=>({module:r.module,sha256:U.sha256(JSON.stringify(r))}));
+ add("Whole parent-record hashes use exact compact JSON serialization",eq(recHashes(B.complete_source_context),C.source_context_joins.whole_parent_record_hashes)&&eq(recHashes(B.complete_source_context),K.whole_parent_records));
+ add("Whole overlap hashes use exact compact JSON serialization",eq(recHashes(overlaps),C.source_context_joins.whole_shared_record_hashes)&&eq(recHashes(overlaps),K.whole_overlap_records));
+ const graph=C.complete_source_context.flatMap(r=>r.direct_imports.filter(d=>cmap.has(d)).map(d=>({from:r.module,to:d}))),external=C.complete_source_context.flatMap(r=>r.direct_imports.filter(d=>!cmap.has(d)).map(d=>({from:r.module,to:d})));
+ add("Complete242 import graph exactly derived from full source texts",graph.length===242&&eq(graph,C.literal_import_graph));
+ add("External import graph is exact and limited to Std/Lean",eq(external,C.external_import_edges)&&external.every(x=>x.to==="Std"||x.to==="Lean"));
+ const idx=new Map(C.complete_source_context.map((r,i)=>[r.module,i]));
+ add("Whole context is topological",graph.every(e=>idx.get(e.to)<idx.get(e.from)));
+ const reachable=new Set();const walk=m=>{if(reachable.has(m))return;reachable.add(m);for(const d of cmap.get(m).direct_imports)if(cmap.has(d))walk(d);};walk(C.module);
+ const operative=graph.filter(e=>reachable.has(e.from)),nonoperative=[...cmap.keys()].filter(m=>!reachable.has(m));
+ add("Operative closure128/240 leaves only historical nonoperative node",reachable.size===128&&operative.length===240&&eq(nonoperative,C.operative_scope.nonoperative)&&eq(nonoperative,["P196.Direct196Nongrowth.SixteenOneZeroFiveOlderSteps"]));
+ add("All233 old graph edges preserved exactly",eq(graph.filter(e=>bmap.has(e.from)),B.literal_import_graph)&&B.literal_import_graph.length===233);
+ add("Whole context inverse restores exact126 records and233 edges",K.context_inverse.restore_complete126_parent_records===true&&K.context_inverse.restore_complete233_parent_edges===true&&eq(C.complete_source_context.filter(r=>!K.context_inverse.remove_exact_modules.includes(r.module)),B.complete_source_context)&&eq(C.literal_import_graph.filter(e=>!K.context_inverse.remove_exact_modules.includes(e.from)&&!K.context_inverse.remove_exact_modules.includes(e.to)),B.literal_import_graph));
+ add("All added context records and removal names exactly joined",eq(K.added_context_records,C.complete_source_context.slice(126))&&eq(K.context_inverse.remove_exact_modules,C.complete_source_context.slice(126).map(r=>r.module)));
+ add("All inherited original custody records are literal",eq(C.preserved_provider_originals.parent,B.preserved_provider_originals)&&eq(C.preserved_provider_originals.canonical,Q.original_providers)&&Q.original_providers.length===5);
+ for(const r of C.complete_projection_definitions){const owner=cmap.get(r.module);add("Complete owning data definition: "+r.name,!!owner&&pinEq(r.source,owner.pin)&&owner.complete_text.includes(r.complete_definition)&&decl(owner.complete_text,r.name)===r.complete_definition.trimEnd());}
+ add("Provider projection definitions remain literal",eq(C.complete_projection_definitions,Q.complete_projection_definitions));
+ add("Earlier genuine192 remains exact external authority",pinEq(C.current_authorities.earlier_full10_full18_full20,I.PI192.pin)&&E192.all_checks_pass===true&&E192.check_count===192);
+ add("Exact root46 authenticates PI-authored actual123 ancestor",R46.check_count===46&&R46.all_checks_pass===true&&R46.genuine_independent_review===true&&pinEq(cmap.get("P196.Direct196Nongrowth.CanonicalTenNineThreeBOneCZeroAOneTailForwardNongrowing").pin,R46.source));
+ add("Root native overlay is separately bound without rewriting history",pinEq(R46.native_preparation_qualification,I.root_native_overlay.pin)&&NO.historical_context_preserved===true&&pinEq(NO.subject,R46.subject)&&eq(C.complete_source_context.slice(0,126),B.complete_source_context));
+ add("Frozen historical authority fields remain literal",eq(C.historical_authorities,K.historical_authority_fields)&&eq(C.historical_authorities.parent,B.current_authorities)&&eq(C.historical_authorities.provider,Q.external_authorities));
+ add("Frozen pending peer labels and missing f30a qualification preserved",C.current_authorities.new_provider==="SOURCE_PEER_PENDING_NATIVE_NOT_RUN"&&JSON.stringify(C.historical_authorities).includes("exact receipt locator is not authenticated")&&E.qualifications.some(s=>s.includes("f30a")));
+ add("No silent accepted-source substitution in future native qualification",C.native_overlay_qualification.historical_source==="2b8bfa63ec061dee42b8a1f026a5cbbf888f4c70"&&C.native_overlay_qualification.reported_accepted_source==="ab662e616818682ea8e91163d5eb99bec8994eea"&&C.native_overlay_qualification.policy.includes("literal parent context remains unchanged"));
+ add("Author385 observation authenticates complete same input recipe",pinEq(AO.recipe,I.author_recipe.pin)&&AO.all_checks_pass===true&&AO.summary.checks===385&&AO.summary.assessments===14&&AO.checks.every(x=>x.pass)&&AO.exact_whole_outputs.length===4&&AO.exact_whole_outputs.every(x=>x.pass));
+ const outBodies={argument:U.canonical(C.complete_argument),conservation:U.canonical(C.complete_conservation),execution:U.canonical(C.complete_author_execution),contract:I.contract.raw};
+ for(const [name,raw]of Object.entries(outBodies))add("Whole author-produced output identity retained: "+name,valid(raw,AO.output_pins[name]));
+ add("Author observations remain separate from independent check credit",AO.author==="boundary_physical"&&AO.reviewer==="proof_inventory"&&AO.native==="NOT_RUN"&&AO.Lean==="NOT_RUN"&&AO.Python==="NOT_RUN");
+ add("No source or audit correction in new attachment",K.source_corrections.length===0&&K.audit_corrections.length===0&&AO.source_changes===0&&AO.audit_changes===0);
+ add("Selected native status remains NOT_RUN",C.native==="NOT_RUN"&&C.boundaries.native==="NOT_RUN"&&C.boundaries.new_outer_premises===0&&C.boundaries.new_choices_in_consumer===0&&C.boundaries.new_maps_in_consumer===0);
+ const assessments=[
+ {topic:"Public full4 caller",assessment:"The theorem consumes the complete actual124 data for the same t,h,LH and retains it as its first result field. No new clock, bit, width, edge or canonical hypothesis is added."},
+ {topic:"Nine retained words",assessment:"The local helper obtains the caller's a through i, their widths, canonical witnesses, nine time equalities, maps and admissibility facts. It returns every old entry in the same order, changing only the first retained whole-parent reference and appending correlatedTail."},
+ {topic:"Exact full18 application",assessment:"The sole new provider call is K,b,c,d,e,f,g,h,i,LB,LC,LD,LE,LF,LG,LH,LI,earlierAOne. The last term has exactly the full20 type required by the reviewed provider."},
+ {topic:"Whole provider output",assessment:"The appended result is the entire CanonicalOneTenNineNongrowingAOneCorrelatedTailData, including its old full20 record, all correlated fourth rows, further canonical witnesses, widths and free bits. No result projection is discarded."},
+ {topic:"Shifted parameter",assessment:"The late helper applies the nine-history attachment at K=time−37 using precisely w,z,y and LW,LZ,LY from data.2. It supplies no new time equality or early clock."},
+ {topic:"Outer history guards",assessment:"The existing global B1/C0 guard, earlier nongrowth/A1 guard, and later nongrowth/high-one/U-one guard remain nested and refer to the same words and carry positions. Each helper invokes the corresponding retained implication."},
+ {topic:"Clock22 scope",assessment:"The supplier's K≥22 consequence stays inside its own nNG/A1 implication. The consumer does not assert an unconditional global clock. The provider's inherited K≥14-before-choice proof is reused from PI227."},
+ {topic:"No new choices/maps",assessment:"The selected consumer contains no canonical_exists, physical_step_of_orbit, arithmetic solver, branch split or new scalar proof. Its new work is explicit same-record theorem composition."},
+ {topic:"Tuple conservation",assessment:"Actual source obtain/return tuples independently parse as outer124→125, inner70→71, tail34→35 and nine63→64. Every old entry is retained in order; each layer appends one whole new carrier."},
+ {topic:"Source inverse",assessment:"Five whole source sections reconstruct both old and selected sources. The four prefix changes, nested final-field append and complete proof template have exact inverses; the old public source and audit remain immutable."},
+ {topic:"Context conservation",assessment:"All126 parent records and31 provider overlaps are literal, including statuses and imports. The only additions are the two reviewed provider modules and the new consumer; complete129/242 and operative128/240 closures match."},
+ {topic:"Originals and native overlays",assessment:"Existing custody descriptors are retained literally. Root's separately authenticated actual123 five-source overlay is recorded as external authority; no historical source is silently renamed or treated as a newly accepted wrapper."},
+ {topic:"Authority separation",assessment:"PI227 and PI192 supply the existing new-tail and earlier-provider source reviews. Root46 supplies external review of PI-authored actual123. This review assesses the actual125 attachment, not a fresh proof of its donor theorems or of the whole actual124 construction."},
+ {topic:"Remaining mathematics",assessment:"The stronger guarded tail does not establish an A1 exclusion, a closed earlier return, or a descent. Its full data and unresolved future branch obligations remain available."},
+ {topic:"Execution boundary",assessment:"All review checks are ordinary-byte, source/API, context and inverse checks in JavaScript. Native compilation, official replay and imported audit execution remain NOT_RUN for this consumer."}
+ ];
+ return {schema:"P196-actual125-independent-attachment-review-result-v1",reviewer:"proof_inventory",source_author:"boundary_physical",subject:I.contract.pin,source:C.source,audit:C.audit,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),checks,blocking_findings:checks.filter(x=>!x.pass).map(x=>x.name),source_corrections:[],audit_corrections:[],source_API_assessments:assessments,assessment_count:assessments.length,scope:{endpoints:1,explicit_inputs:4,whole_parent:"124→125",field_counts:P.field_counts,complete_context:{nodes:129,edges:242},operative_context:{nodes:128,edges:240},inherited_parent_records:126,whole_provider_overlaps:31,donor_mathematics_replayed:false,actual124_construction_re_reviewed:false},qualifications:[...E.qualifications,"The actual124 whole record is the public caller hypothesis and is preserved byte-for-byte through its complete context. This attachment review does not supply a missing independent review of actual124 construction.","Root46's accepted-source overlay is external later-native preparation authority. Frozen actual125 historical source identities and pending labels are not rewritten."],authorship_disclosure:"BP authored actual125 and its provider source. PI authored the earlier actual123/positive-nongrowing suppliers; root46 is reused for that ancestor. PI's earlier192/227 source reviews are reused for their exact subjects and are not recounted as new donor review.",actions:{pure_javascript:true,Lean:0,Python:0,native:0,original_endpoints:0,opaque_reads:0,refs:0,accepted_rebuild_or_replay:0},complete_context_identity_rows:identityRows};
+}

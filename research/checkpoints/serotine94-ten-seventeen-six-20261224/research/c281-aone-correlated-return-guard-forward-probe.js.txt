@@ -1,0 +1,46 @@
+function probeAOneReturnGuards(seeds, firstWidth, lastWidth) {
+ const carry=e=>{const a=[0];for(const x of e)a.push(Math.floor((x+a.at(-1))/10));return a;};
+ const step=e=>{const a=carry(e),d=e.map((x,i)=>(x+a[i])%10);if(a.at(-1))d.push(a.at(-1));return d.map((x,i)=>x+d[d.length-1-i]);};
+ const pre=(e,p)=>p.every((x,i)=>e[i]===x);
+ const admissible=e=>e.length>0&&e[0]>0&&e.every((x,i)=>0<=x&&x<=18&&x===e[e.length-1-i])&&(e.length%2===0||e[(e.length-1)/2]%2===0);
+ const fits=(e,index,s)=>{
+  const {U,V,A,H}=s;const a=carry(e),L=e.length;
+  const ps=[s.prefix,[6,3+5*A+U,2+10*(1-A)+V+4*H+U*(1+H)],[12,7+9*A+2*U,4+3*U+2*V+9*H],[3,10+2*U,11+5*U+2*V],[7,1+4*U,3+10*U+5*V],[14,2+9*U,7+9*V],[5,7,9,14],[10,15,9,8],[1,7,5,18],[2,14,11,17],[5,9,4],[10,18,9],[1,10,9],[3,0,9],[6,0,18],[12,1,17],[3,4,9]];
+  if(!admissible(e)||!pre(e,ps[index]))return false;
+  const modes={0:s.mode==="G"?1:0,1:0,2:1,4:0,5:1,6:0,7:1,8:0,9:0,10:0,11:1,12:0,13:0,14:0,15:1};
+  if(index in modes&&a[L]!==modes[index])return false;
+  if(index===12&&e[3]<1)return false;
+  if(index===14&&a[L-3]!==1)return false;
+  if(index===15&&(a[L-1]!==0||a[L-2]!==1))return false;
+  return true;
+ };
+ const counts=[],found=[];
+ for(let L=firstWidth;L<=lastWidth;L++){
+  let candidates=0,nonzeroMod3=0,deepest=0;const perDepth=Array(17).fill(0),half=Math.ceil(L/2);
+  if(half<4){counts.push({width:L,candidates:0,reason:"prefix needs four independent slots"});continue;}
+  for(const seed of seeds){
+   const digits=seed.prefix.slice();
+   const rec=pos=>{
+    if(pos===half){
+     const word=Array.from({length:L},(_,i)=>digits[Math.min(i,L-1-i)]);
+     candidates++;if(word.reduce((a,b)=>a+b,0)%3===0)return false;nonzeroMod3++;
+     const chain=[word];let e=word;
+     for(let n=0;n<=16;n++){
+      if(!fits(e,n,seed))return false;
+      perDepth[n]++;deepest=Math.max(deepest,n);
+      if(n<16){e=step(e);chain.push(e);}
+     }
+     found.push({width:L,seed,chain,carry_chains:chain.map(carry),column_totals:chain.map(x=>x.reduce((a,b)=>a+b,0)),status:"FINITE_ADMISSIBLE_FORWARD_MODEL_ONLY_NOT_ACTUAL196"});
+     return true;
+    }
+    const center=L%2===1&&pos===half-1;
+    for(let x=0;x<=18;x+=center?2:1){digits[pos]=x;if(rec(pos+1))return true;}
+    return false;
+   };
+   if(rec(4))break;
+  }
+  counts.push({width:L,candidates,nonzeroMod3,deepest,perDepth});
+  if(found.length)break;
+ }
+ return {scope:"Finite folded physical histories; no canonical orbit196 occurrence or nonexistence claim.",firstWidth,lastWidth,seed_count:seeds.length,counts,found};
+}
