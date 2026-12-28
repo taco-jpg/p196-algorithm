@@ -1,0 +1,5 @@
+# Uniform zero-low-nine seventeen exit ports
+
+Uniform SAME-history successor and exit restriction. For actual StateFrame9-9-9 with lows000/reflected111, P_i7 and a matched ancestor base0..9, U-next17 forces base<=3, Pnext9 with low0/reflected1, Matched-next(9-base), and StateFrame17-14-9 with lows000/reflected011. Its entire five-row future classification is retained at i+2, with P(i+2)=U(i+2)+10 and lowP(i+2)=0. If Q(i+2) is not9, then base<=1, U(i+2)=8 and P(i+2)=18; base0 gives matched-base9 at i+2 and base1 gives the explicit upper carry mismatch. Width is derived from the same matched-terminal theorem. No new width, successor-membership, realizability or original196 premise is introduced. The remaining base0/base1 exits are necessary cases, not declared realized or excluded.
+
+Strict compile, official replay and fully expanded literal audit passed after two exact preserved local index-elaboration failures. All36 dependency objects remain unchanged. No private helper proof is copied; four checked public interfaces are reused. This component is not a global native admission. Publication is pending during the shared GitHub pause.
