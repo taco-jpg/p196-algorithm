@@ -1,0 +1,45 @@
+from pathlib import Path
+from decimal import Decimal
+import base64,gzip,hashlib,json,re
+ROOT=Path(__file__).resolve().parent;P=ROOT/'packet';records=[]
+def check(name,value):records.append({'name':name,'pass':bool(value)})
+def data(name):return json.loads((P/name).read_text())
+def pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'mode':'100644'}
+r=data('LEAN_VERIFICATION.json');e=data('CARRIER_OBJECT_ENCODING.json');s=data('CURRENT_RESULT_SCOPE.json');i=data('INPUT_BINDINGS.json');p=data('PRELAUNCH_PUBLICATION.json')
+check('closed first failure',r['status']=='FAILED' and len(r['stages'])==r['native_processes_started']==4)
+check('one exact reviewed activation',data('ACTIVATION_CONSUMED.json')['prelaunch']==p['commit']=='e2e0a6f0a11f30ea42db2e9ca6799457ca1d5132')
+check('exact input map',pin((P/'INPUT_BINDINGS.json').read_bytes())==r['input_bindings']==p['inputs'])
+check('original input counts',len(i['objects'])==62 and len(i['runtime_and_standard'])==1476 and len(i['sources'])==4)
+check('original source authority',r['source_commit']=='af6ce8dbc8074e0455e6579456b75ba4029dfbc5' and r['source_readback']=='67f41d82eca3c8cc84359d85ed5b0e07ba58e03b')
+for key,row in i['sources'].items():check('canonical source '+key,pin((P/'source'/row['relative_path']).read_bytes())==row['binding'])
+check('exact runner',pin((P/'verify_six_stages.py').read_bytes())==p['runner'])
+check('complete prior history',data('PRIOR_ATTEMPT_HISTORY.json')==r['history'] and pin((P/'PRIOR_ATTEMPT_HISTORY.json').read_bytes())==p['history'])
+check('diagnostic input excluded',r['history']['last_carrier_diagnostic']['object']['sha256'] not in {x['binding']['sha256'] for x in i['objects']})
+for n,x in enumerate(r['stages']):
+ check('stage '+str(n+1)+' log',pin((P/x['log']).read_bytes())==x['log_binding'])
+ check('stage '+str(n+1)+' resource body',pin((P/x['resource_file']).read_bytes())==x['resource_binding'] and data(x['resource_file'])==x['resources'])
+ check('stage '+str(n+1)+' actual limits',x['resources']=={'affinity':[0],'cpu':[60,60],'file_bytes':[67108864,67108864],'memory':[8589934592,8589934592],'stack':[67108864,67108864]})
+ check('stage '+str(n+1)+' exact postcheck',x['input_postcheck']=={'input_objects':62,'standard_objects':1471,'runtime_components':5,'source_files':4,'exact':True})
+ check('stage '+str(n+1)+' measured timestamps and CPU',len(x['phase_timestamps'])==11 and set(x['child_cpu_delta'])=={'user_seconds','system_seconds'} and x['timeout_cleanup_seconds'] is None)
+check('canonical carrier three passes',[(x['stage'],x['returncode'],x['timed_out']) for x in r['stages'][:3]]==[('compile',0,False),('official_replay',0,False),('literal_audit',0,False)])
+check('same canonical object',all(x['object']==e['object'] for x in r['stages'][:3]) and r['generated_objects']=={'ExistingNeutralBandRunSupplier':e['object']})
+check('official replay empty',(P/'02_official_replay.log').read_bytes()==b'')
+check('all carrier queries', [x['name'] for x in r['stages'][0]['query_reports']]==i['targets'][0]['source_queries'] and [x['name'] for x in r['stages'][2]['query_reports']]==i['targets'][0]['audit_queries'])
+check('carrier standard axioms',all(set(q['axioms'])<={'propext','Quot.sound','Classical.choice'} for x in r['stages'][:3] for q in x['query_reports']) and all('sorryAx' not in (P/x['log']).read_text() for x in r['stages'][:3]))
+f=r['stages'][3];log=(P/'04_compile.log').read_text()
+check('consumer compile rejected',f['module']=='LowerFirstExitCarryPorts' and f['stage']=='compile' and f['returncode']==1 and f['timed_out'] is False and f['object'] is None)
+check('exact two error positions',re.findall(r'LowerFirstExitCarryPorts\.lean:(\d+):\d+: error:',log)==['287','313'])
+check('failure not admitted','sorryAx' in log and s['consumer']['object'] is None and s['consumer']['official_replay']==s['consumer']['literal_audit']=='NOT_STARTED')
+check('object part hashes',all(pin((P/x['path']).read_bytes())=={k:x[k] for k in ['bytes','sha256','git_blob_sha1','mode']} for x in e['parts']))
+z=base64.b64decode(''.join((P/x['path']).read_text().strip() for x in e['parts']),validate=True)
+check('compressed object exact',pin(z)==e['gzip']);check('raw canonical object exact',pin(gzip.decompress(z))==e['object'])
+check('full history arithmetic',Decimal(r['prior_full_history_lower_bound_seconds'])+Decimal(r['current_full_wrapper_seconds'])==Decimal(r['full_history_cost_lower_bound_seconds'])==Decimal('539.00140347399588'))
+check('native history arithmetic',sum((Decimal(x['native_interval_seconds']) for x in r['stages']),Decimal(0))+Decimal('299.13194506099588')==Decimal(r['comparable_native_history_seconds'])==Decimal('344.15344160399588'))
+check('overhead qualification',s['historical_first_wrapper_overhead']=='UNKNOWN' and s['earlier_carrier_timeout_cause']=='UNESTABLISHED')
+check('original153 untouched',s['original153_separate_ledger']['residual_seconds']=='22.871589422002404' and s['original153_separate_ledger']['new_charge_seconds']=='0')
+check('no new authority or global admission',s['new_retry_authority'] is None and s['global_pool_admission'] is False)
+out={'schema':1,'checks':records,'passed':sum(x['pass'] for x in records),'failed':sum(not x['pass'] for x in records),'native_executions':0,'historical_suites_rerun':0}
+out['status']='PASS' if out['failed']==0 else 'FAIL'
+(P/'CURRENT_SAVED_RESULT_DATA.json').write_text(json.dumps(out,indent=2)+'\n')
+print(json.dumps({k:out[k] for k in ['status','passed','failed','native_executions']}))
+if out['failed']:raise SystemExit(1)
