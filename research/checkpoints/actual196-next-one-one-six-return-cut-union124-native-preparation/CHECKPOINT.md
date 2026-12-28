@@ -1,9 +1,11 @@
-# Task33-only native preparation
+# Current single-Task33 project-edge retry
 
-Current source/data author checks pass1949/0. Only repaired Task33 is selected: one module, four endpoints, three native stages. All124 retained providers are import-only; accepted Task32 is never selected for native replay. All123 inherited rows remain literal. Every124-row project projection is regenerated;125 nodes and240 project edges pass. The strict5290-byte native stage remains literal.
+Current executable: `61ca8711436764f3a547111ef92cff96b2f1cb18`; actual binding: `fc7520b66fffce29644920ddec2b8cba62df9e42`.
 
-Actual DATA4e291a582281e62515b3cb32d39ab093c9a8bef8 binds481 cache addresses/101 original metadata records/46 opaque leaves, with no opaque-body acquisition. Task32 descriptor2558/carrier7e9 preserves original123 context and three receipts. Repaired Task33 source945/original e655 audit/genuine6ba9 are exact.
+Three project adjacency arrays changed from `["Std"]` to `[]`; full provider imports remain literal. The controller differs only in the project-file pin. Its complete preflight, strict 5,290-byte stage, all mathematical sources/audits/genuine authorities and 124 accepted providers remain unchanged.
 
-CONTROL_REVIEW_CONTRACT.json now requires current next-one-union124 schema,1/4/124/3 counts and72 exact roles, including Task32 receiving. Current Root and independent controls remain pending. Scope source_commit/activation_base/control origins remain null. No ref/workflow activation, original request, native or accepted replay occurred. Source binding, author reproducibility files and fresh one-target parser are being sealed additively.
+Focused current author checks: 1,020/0. Actual binding: 221/0. Fresh parser: 77 synthetic and 17 binding checks, all passing. Current Root and distinct independent controls are still required. This source-only checkpoint does not authorize activation or claim Lean acceptance. Prior controls and the old author checker are explicitly superseded for future activation.
 
-Peer review correction: Native117 identified that a broad source_object_files replacement hit the intermediate restoration123 handoff. The generator now targets only the final context record; intermediate123/246 and final124/248 are explicit and tested. No accepted proof or native process ran during this correction.
+The closed run 52263498556 had no native stage and no accepted module. No original was acquired, parsed or replayed here. The fresh parser's future identity remains unfilled. Root owns activation/intake.
+
+Separate research: the completed Task51 source has Root genuine final `0b80d8fbcefc5d9340fb742c282081e7bf23cf7c`. The incomplete two-six-fifteen-ten source remains remotely saved at `01979b08d81fed10c5127f7cb31e495ed74a4f64`, outside every build.

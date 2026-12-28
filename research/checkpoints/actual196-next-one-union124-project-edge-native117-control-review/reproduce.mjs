@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url),here=path.dirname(new URL(import.meta.url).pathname),dir=process.argv[2];
+if(!dir)throw Error("Usage: node reproduce.mjs <complete-reference-text-directory>");
+const inputs=JSON.parse(fs.readFileSync(path.join(here,"INPUTS.json"),"utf8")),metadata=JSON.parse(fs.readFileSync(path.join(here,"ACTUAL_GIT_METADATA.json"),"utf8")),texts=Object.fromEntries(inputs.references.map(r=>[r.id,fs.readFileSync(path.join(dir,r.id+".txt"),"utf8")]));
+const {H}=require("./hash_runtime.cjs"),U=require("./review_helpers.cjs"),{checkEdgeRepair}=require("./check_core.cjs"),{checkEdgeBinding}=require("./check_binding.cjs"),{runEdgeReview}=require("./run_returned_runner.cjs"),actual=runEdgeReview(inputs,texts,metadata,H,U,checkEdgeRepair,checkEdgeBinding);
+const expected=JSON.parse(fs.readFileSync(path.join(here,"CHECK_RESULTS.json"),"utf8"));
+if(actual.checks_failed||JSON.stringify(actual)!==JSON.stringify(expected))throw Error("Current source review reproduction differs");
+const {checkControlReport}=require("./check_report.cjs"),report=JSON.parse(fs.readFileSync(path.join(here,"CONTROL_REVIEW.json"),"utf8")),contract=JSON.parse(texts[inputs.groups.binding["CONTROL_REVIEW_CONTRACT.json"]]),reportChecks=checkControlReport(report,contract,inputs.source_core,actual.core_checks_passed+actual.binding_checks_passed,U),expectedReport=JSON.parse(fs.readFileSync(path.join(here,"REPORT_CONTRACT_CHECKS.json"),"utf8"));
+if(reportChecks.checks_failed||JSON.stringify(reportChecks)!==JSON.stringify(expectedReport))throw Error("Current report contract differs");
+process.stdout.write(JSON.stringify({source_core:actual.source_core,core:actual.core_checks_passed,references:actual.reference_checks_passed,failures:actual.checks_failed,binding:actual.binding_checks_passed,current_binding_and_final_verified:actual.current_binding_and_final_verified})+"\n");
