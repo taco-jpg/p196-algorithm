@@ -1,0 +1,481 @@
+import P196.N228ClosingPrefix85.Phase59OddPredecessor
+import P196.N228ClosingPrefix85.AlignedPortTerminals
+
+/-! Actual56--59 on the same physical middle. The two complete transformations
+from actual57 to actual59 retain their actual inlet ports and terminal-five
+residual; no bare-middle TailStep or equality between distinct laps is added. -/
+namespace N228ClosingPrefix85.Phase57PhysicalMiddle
+open N152CarrySeparation NeutralRunInverse NeutralEvenBarrier TerminalPrefixProduct
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.RenewalPrefixBarrier
+open N76LiteralBridge Phase37SixEightClosingSeven Phase37SixEightWrapReturn
+open Phase60NineOddBoundary Phase59OddPredecessor AlignedPortTerminals
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+private def evenMiddle (li hi low high border : Nat) : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame :=
+  ⟨li,hi,0,[low],[high],[],true,true,
+    [low+1],[high+1],[],true,true,[],[border]⟩
+
+private def oddMiddle (li base : Nat) (gate : Bool) : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame :=
+  ⟨li,0,0,[base],[],[base],!gate,true,
+    [base+1],[],[base],gate,true,[],[2*base]⟩
+
+private theorem even_middle_window (li hi low high border : Nat)
+    (hl : li≤1) (hh : hi≤1) (P Z : List Nat)
+    (h : Accept (evenMiddle li hi low high border) P Z) :
+    window P li hi [low+exitCarry P li] [high+exitCarry P.reverse hi] []=
+      Z++[border] := by
+  have lb := exit_bound P li hl h.1
+  have hb := exit_bound P.reverse hi hh
+    (fun x hx => h.1 x (List.mem_reverse.mp hx))
+  have ls : exitCarry P li=0 ∨ exitCarry P li=1 := by omega
+  have hs : exitCarry P.reverse hi=0 ∨ exitCarry P.reverse hi=1 := by omega
+  rcases ls with hl0|hl0 <;> rcases hs with hh0|hh0 <;>
+    simpa [frameWindow,evenMiddle,hl0,hh0] using h.2.2.1
+
+private theorem odd_middle_alignment (li base : Nat) (gate : Bool)
+    (hli : li≤1) (P Z : List Nat) (h : Accept (oddMiddle li base gate) P Z) :
+    exitCarry P li=0 ∧ exitCarry P.reverse 0=(if gate then 1 else 0) ∧
+      NeutralRunInverse.aligned P li 0=Z := by
+  have hb := exit_bound P.reverse 0 (by decide)
+    (fun x hx => h.1 x (List.mem_reverse.mp hx))
+  have hs : exitCarry P.reverse 0=0 ∨ exitCarry P.reverse 0=1 := by omega
+  have hg : (if exitCarry P.reverse 0=0 then !gate else gate)=true := h.2.1
+  have hhigh : exitCarry P.reverse 0=(if gate then 1 else 0) := by
+    cases gate <;> rcases hs with hs|hs
+    · simpa using hs
+    · simp [hs] at hg
+    · simp [hs] at hg
+    · simpa using hs
+  have lb := exit_bound P li hli h.1
+  have ls : exitCarry P li=0 ∨ exitCarry P li=1 := by omega
+  have hw : window P li 0 [base+exitCarry P li] [] [base]=Z++[2*base] := by
+    rcases ls with hl|hl <;>
+      simpa [frameWindow,oddMiddle,hl] using h.2.2.1
+  rw [NeutralRunInverse.odd_window] at hw
+  change NeutralRunInverse.aligned P li 0++[base+exitCarry P li+base]=
+    Z++[2*base] at hw
+  have hlast := congrArg (fun W : List Nat => W.getLastD 0) hw
+  have hborder : base+exitCarry P li+base=2*base := by
+    simpa only [List.getLastD_concat] using hlast
+  have hlow : exitCarry P li=0 := by omega
+  have hsum : base+0+base=2*base := by omega
+  have hcancel : NeutralRunInverse.aligned P li 0++[2*base]=Z++[2*base] := by
+    simpa only [hlow,hsum] using hw
+  exact ⟨hlow,hhigh,List.append_cancel_right hcancel⟩
+
+private theorem head58_preimages_middle (w q e : Nat) (hw : w≤18) (hq : q≤1)
+    (he : e=(w+1)%10+5+(w+q)/10) (hcases : e=9 ∨ e=14) :
+    w=3 ∨ w=8 ∨ w=12 ∨ w=17 := by
+  have hs : (w+1)/10=0 ∨ (w+1)/10=1 := by omega
+  have ht : (w+q)/10=0 ∨ (w+q)/10=1 := by omega
+  rcases hs with hs|hs <;> rcases ht with ht|ht <;>
+    rcases hcases with hc|hc <;> omega
+
+private theorem table56_middle : tableFrame 56=closing56Next := rfl
+private theorem table57_middle : tableFrame 57=closing57Next := rfl
+private theorem table58_middle : tableFrame 58=closing58Next := rfl
+
+private theorem phase56_head_lower (P : List Nat) (c : Nat) (D : List Nat)
+    (h56 : Accept closing56Next P (c::D)) : 4≤c := by
+  have hp : Accept (evenMiddle 1 0 4 4 5) P (c::D) := h56
+  have hw := even_middle_window 1 0 4 4 5 (by decide) (by decide) P (c::D) hp
+  cases P with
+  | nil =>
+    have hlen := accepted_length closing56Next [] (c::D) (by decide) h56
+    simp only [List.length_nil,List.length_cons] at hlen
+    omega
+  | cons x X =>
+    rw [window_cons] at hw
+    have hc : (x+1)%10+(4+exitCarry (x::X).reverse 0)=c :=
+      (List.cons.inj hw).1
+    omega
+
+private theorem head57_rows (c t w q e : Nat)
+    (hc : 4≤c) (ht : t≤1) (hw : w≤18) (hq : q≤1)
+    (hW : w=2*c+t) (hE : e=(w+1)%10+5+(w+q)/10)
+    (he : e=9 ∨ e=14) :
+    (c=4 ∧ t=0 ∧ w=8 ∧ e=14) ∨
+    (c=6 ∧ t=0 ∧ w=12 ∧ e=9) ∨
+    (c=8 ∧ t=1 ∧ w=17 ∧ e=14) := by
+  have hs := head58_preimages_middle w q e hw hq hE he
+  rcases hs with hw3|hw8|hw12|hw17
+  · omega
+  · have hd : (8+q)/10=0 := by omega
+    have he14 : e=14 := by
+      rw [hw8,hd] at hE
+      omega
+    exact Or.inl ⟨by omega,by omega,hw8,he14⟩
+  · have hd : (12+q)/10=1 := by omega
+    have he9 : e=9 := by
+      rw [hw12,hd] at hE
+      omega
+    exact Or.inr (Or.inl ⟨by omega,by omega,hw12,he9⟩)
+  · have hd : (17+q)/10=1 := by omega
+    have he14 : e=14 := by
+      rw [hw17,hd] at hE
+      omega
+    exact Or.inr (Or.inr ⟨by omega,by omega,hw17,he14⟩)
+
+private theorem second58_ports (w z s q b : Nat)
+    (hw : w=8 ∨ w=12 ∨ w=17) (hz : z≤18) (hs : s≤1)
+    (hq : q=(z+s)/10) (hb10 : 10≤b) (hb13 : b≤13)
+    (hB : b=(z+(w+1)/10)%10+(w+q)%10) :
+    (z+(w+1)/10)/10=q ∧
+    ((w=12 ∧ z+3=b+9*q ∧ b≤12) ∨
+      ((w=8 ∨ w=17) ∧ z+8=b+9*q)) := by
+  have bq : q≤1 := by omega
+  have qcases : q=0 ∨ q=1 := by omega
+  have dh := Nat.mod_add_div (z+s) 10
+  rw [←hq] at dh
+  rcases hw with rfl|rfl|rfl
+  · have hp : (8+q)%10=8+q := Nat.mod_eq_of_lt (by omega)
+    have hcell : b=z%10+8+q := by
+      simpa only [Nat.reduceAdd,Nat.reduceDiv,Nat.add_zero,hp,Nat.add_assoc] using hB
+    have dl := Nat.mod_add_div z 10
+    have ql : z/10=0 ∨ z/10=1 := by omega
+    have heq : z/10=q := by
+      rcases ql with hl|hl <;> rcases qcases with hq0|hq0
+      all_goals rw [hl] at dl
+      all_goals rw [hq0] at dh hcell
+      all_goals omega
+    have hrow : z+8=b+9*q := by
+      rw [heq] at dl
+      omega
+    exact ⟨by simpa only [Nat.reduceAdd,Nat.reduceDiv,Nat.add_zero] using heq,
+      Or.inr ⟨Or.inl rfl,hrow⟩⟩
+  · have hp : (12+q)%10=2+q := by
+      rcases qcases with rfl|rfl <;> rfl
+    have hcell : b=(z+1)%10+2+q := by
+      simpa only [Nat.reduceAdd,Nat.reduceDiv,hp,Nat.add_assoc] using hB
+    have dl := Nat.mod_add_div (z+1) 10
+    have ql : (z+1)/10=0 ∨ (z+1)/10=1 := by omega
+    have heq : (z+1)/10=q := by
+      rcases ql with hl|hl <;> rcases qcases with hq0|hq0
+      all_goals rw [hl] at dl
+      all_goals rw [hq0] at dh hcell
+      all_goals omega
+    have hrow : z+3=b+9*q := by
+      rw [heq] at dl
+      omega
+    have hb12 : b≤12 := by
+      rcases qcases with h0|h1 <;> omega
+    exact ⟨by simpa only [Nat.reduceAdd,Nat.reduceDiv] using heq,
+      Or.inl ⟨rfl,hrow,hb12⟩⟩
+  · have hp : (17+q)%10=7+q := by
+      rcases qcases with rfl|rfl <;> rfl
+    have hcell : b=(z+1)%10+7+q := by
+      simpa only [Nat.reduceAdd,Nat.reduceDiv,hp,Nat.add_assoc] using hB
+    have dl := Nat.mod_add_div (z+1) 10
+    have ql : (z+1)/10=0 ∨ (z+1)/10=1 := by omega
+    have heq : (z+1)/10=q := by
+      rcases ql with hl|hl <;> rcases qcases with hq0|hq0
+      all_goals rw [hl] at dl
+      all_goals rw [hq0] at dh hcell
+      all_goals omega
+    have hrow : z+8=b+9*q := by
+      rw [heq] at dl
+      omega
+    exact ⟨by simpa only [Nat.reduceAdd,Nat.reduceDiv] using heq,
+      Or.inr ⟨Or.inr rfl,hrow⟩⟩
+
+
+-- Small arithmetic lemmas keep the physical-word context out of omega.
+private theorem two_succ_not_zero57 (n : Nat) (h : 0=n+1+1) : False := by omega
+private theorem two_succ_not_one57 (n : Nat) (h : 1=n+1+1) : False := by omega
+private theorem zero_quotient_bounds57 (c t : Nat) (h : (c+t)/10=0) :
+    c<10 ∧ c+t<10 := by omega
+private theorem doubled_head57 (c t w : Nat) (h : c+(c+t)=w) :
+    w=2*c+t := by omega
+private theorem cancel_two_succ57 (n m : Nat) (h : n+1+1=m+1+1) :
+    n=m := by omega
+private theorem bounded_quotient57 (d : Nat) (h : d≤18) : d/10≤1 := by omega
+private theorem last_at_least_three57 (n : Nat) (h : 3≤n) (he : 2=n) :
+    False := by omega
+
+private theorem middle_rbound57 (c t w e z b m r : Nat)
+    (hFirst :
+      (c=4 ∧ t=0 ∧ w=8 ∧ e=14) ∨
+      (c=6 ∧ t=0 ∧ w=12 ∧ e=9) ∨
+      (c=8 ∧ t=1 ∧ w=17 ∧ e=14))
+    (hSecond :
+      (w=12 ∧ z+3=b+9*m ∧ b≤12) ∨
+      ((w=8 ∨ w=17) ∧ z+8=b+9*m))
+    (hrb : r+19=2*b) (hc6 : c=6) : r≤5 := by
+  have hw12 : w=12 := by
+    rcases hFirst with h4|h6|h8
+    · omega
+    · exact h6.2.2.1
+    · omega
+  have hb12 : b≤12 := by
+    rcases hSecond with h12|h817
+    · exact h12.2.2
+    · rcases h817.1 with h8|h17 <;> omega
+  omega
+
+private theorem phase_index_mod76_57 (k i : Nat) (hk : k<3) (hi : i<76) :
+    ((76*k+i)%228)%76=i := by omega
+private theorem phase_index_succ57 (k i : Nat) (hk : k<3) (hi : i<76) :
+    (((76*k+i)%228)+1)%228=(76*k+i+1)%228 := by omega
+
+#check "D64B_PHASE57_REPAIR02_SCALARS_COMPLETE"
+
+def Phase57PhysicalMiddleData
+    (A57 A58 A59 : List Nat) (r : Nat) (S : List Nat) : Prop :=
+  Phase59OddPredecessorData A59 r S ∧
+  ∃ e b U c d W w z V m,
+    bounded W ∧ bounded V ∧ A59=e::b::U ∧
+    10≤b ∧ b≤13 ∧ r+19=2*b ∧ S=NeutralRunInverse.aligned U 1 0 ∧
+    exitCarry U 1=0 ∧
+    ((e=9 ∧ exitCarry U.reverse 0=1) ∨
+      (e=14 ∧ exitCarry U.reverse 0=0)) ∧ U≠[] ∧
+    A57=c::d::W ∧ A58=w::z::V ∧
+    exitCarry A57 0=0 ∧ exitCarry A57.reverse 0=0 ∧
+    exitCarry W (d/10)=0 ∧
+    w=2*c+(d+exitCarry W.reverse 0)/10 ∧
+    z=d%10+(d+exitCarry W.reverse 0)%10 ∧
+    V=NeutralRunInverse.aligned W (d/10) 0 ∧
+    m≤1 ∧ m=(z+exitCarry V.reverse 1)/10 ∧
+    (z+(w+1)/10)/10=m ∧
+    window V m 1 [exitCarry V m] [(z+exitCarry V.reverse 1)%10] []=U++[5] ∧
+    W.length=U.length ∧ V.length=U.length ∧ W≠[] ∧ V≠[] ∧
+    ((c=4 ∧ (d+exitCarry W.reverse 0)/10=0 ∧ w=8 ∧ e=14) ∨
+      (c=6 ∧ (d+exitCarry W.reverse 0)/10=0 ∧ w=12 ∧ e=9) ∨
+      (c=8 ∧ (d+exitCarry W.reverse 0)/10=1 ∧ w=17 ∧ e=14)) ∧
+    ((w=12 ∧ z+3=b+9*m ∧ b≤12) ∨
+      ((w=8 ∨ w=17) ∧ z+8=b+9*m)) ∧
+    (c=6 → r≤5) ∧
+    (∃ P a, bounded P ∧ bounded (NeutralRunInverse.aligned P (d/10) 0) ∧
+      W=P++[a] ∧ V=NeutralRunInverse.aligned P (d/10) 0++[2*a+exitCarry P (d/10)] ∧
+      ((a=2 ∧ exitCarry P (d/10)=0 ∧ exitCarry V m=0) ∨
+        (a=6 ∧ exitCarry P (d/10)=1 ∧ exitCarry V m=1)) ∧
+      (W=U → a=6 ∧ exitCarry P (d/10)=1 ∧ exitCarry V m=1)) ∧
+    3≤U.getLastD 0
+
+theorem phase57_same_middle_full
+    (A56 A57 A58 A59 : List Nat) (r : Nat) (S : List Nat)
+    (h56 : Accept closing56Next A56 A57)
+    (h57 : Accept closing57Next A57 A58)
+    (h58 : Accept closing58Next A58 A59)
+    (hData : Phase59OddPredecessorData A59 r S) :
+    Phase57PhysicalMiddleData A57 A58 A59 r S := by
+  refine ⟨hData,?_⟩
+  obtain ⟨e,b,U,bU,heCases,h59word,hb10,hb13,hrb,hS,hUlo,hUhi,hUne⟩ :=
+    hData.2.2.2
+  have hlen58 := accepted_length closing58Next A58 A59 (by decide) h58
+  rw [h59word] at hlen58
+  have h57frame : Accept (oddMiddle 0 5 false) A57 A58 := h57
+  have h57ports := odd_middle_alignment 0 5 false (by decide) A57 A58 h57frame
+  cases A58 with
+  | nil =>
+    simp only [List.length_nil,List.length_cons] at hlen58
+    exact False.elim (two_succ_not_zero57 U.length (hlen58.symm))
+  | cons w C =>
+    cases C with
+    | nil =>
+      simp only [List.length_nil,List.length_cons] at hlen58
+      exact False.elim (two_succ_not_one57 U.length (hlen58.symm))
+    | cons z V =>
+      cases A57 with
+      | nil =>
+        have hh := h57ports.2.2
+        simp [NeutralRunInverse.aligned,digits] at hh
+      | cons c D =>
+        cases D with
+        | nil =>
+          have hh := h57ports.2.2
+          rw [NeutralRunInverse.aligned_cons] at hh
+          have ht := (List.cons.inj hh).2
+          simp [NeutralRunInverse.aligned,digits] at ht
+        | cons d W =>
+          have bc : c≤18 := h57.1 c (by simp)
+          have bd : d≤18 := h57.1 d (by simp)
+          have bW : bounded W := fun x hx => h57.1 x (by simp [hx])
+          have bw : w≤18 := h58.1 w (by simp)
+          have bz : z≤18 := h58.1 z (by simp)
+          have bV : bounded V := fun x hx => h58.1 x (by simp [hx])
+          have hc4 := phase56_head_lower A56 c (d::W) h56
+          let t := exitCarry (d::W).reverse 0
+          have bt : t≤1 := exit_bound (d::W).reverse 0 (by decide)
+            (fun x hx => h57.1 x (by
+              exact List.mem_cons_of_mem c (List.mem_reverse.mp hx)))
+          have ht : t=(d+exitCarry W.reverse 0)/10 := by
+            dsimp only [t]
+            rw [high_cons]
+          have hcq : (c+t)/10=0 := by
+            simpa only [high_cons] using h57ports.2.1
+          have hcb := zero_quotient_bounds57 c t hcq
+          have hc10 : c<10 := hcb.1
+          have hcdiv : c/10=0 := Nat.div_eq_of_lt hc10
+          have hcm : c%10=c := Nat.mod_eq_of_lt hc10
+          have hctm : (c+t)%10=c+t := Nat.mod_eq_of_lt hcb.2
+          have hImage := h57ports.2.2
+          rw [NeutralRunInverse.aligned_cons] at hImage
+          have hW : w=2*c+t := by
+            have hh := (List.cons.inj hImage).1
+            change (c+0)%10+(c+t)%10=w at hh
+            simp only [Nat.add_zero,hcm,hctm] at hh
+            exact doubled_head57 c t w hh
+          have hTail : NeutralRunInverse.aligned (d::W) 0 0=z::V := by
+            simpa only [Nat.add_zero,hcdiv] using (List.cons.inj hImage).2
+          rw [NeutralRunInverse.aligned_cons] at hTail
+          have hZ : z=d%10+(d+exitCarry W.reverse 0)%10 := by
+            simpa only [Nat.add_zero] using (List.cons.inj hTail).1.symm
+          have hV : V=NeutralRunInverse.aligned W (d/10) 0 := by
+            simpa only [Nat.add_zero] using (List.cons.inj hTail).2.symm
+          have hWlo : exitCarry W (d/10)=0 := by
+            have hh := h57ports.1
+            change exitCarry W ((d+(c+0)/10)/10)=0 at hh
+            simpa only [Nat.add_zero,hcdiv] using hh
+          let q := exitCarry (z::V).reverse 1
+          let s := exitCarry V.reverse 1
+          have bq : q≤1 := exit_bound (z::V).reverse 1 (by decide)
+            (fun x hx => h58.1 x (by
+              exact List.mem_cons_of_mem w (List.mem_reverse.mp hx)))
+          have bs : s≤1 := exit_bound V.reverse 1 (by decide)
+            (fun x hx => bV x (List.mem_reverse.mp hx))
+          have hq : q=(z+s)/10 := by
+            dsimp only [q,s]
+            rw [high_cons]
+          have hh58 : exitCarry (w::z::V).reverse 1=(w+q)/10 :=
+            high_cons w (z::V) 1
+          have hl58 : exitCarry (w::z::V) 1=exitCarry (z::V) ((w+1)/10) := rfl
+          have h58frame : Accept (evenMiddle 1 1 0 5 5) (w::z::V) A59 := h58
+          have hw58 := even_middle_window 1 1 0 5 5 (by decide) (by decide)
+            (w::z::V) A59 h58frame
+          rw [hh58,hl58,h59word,window_cons] at hw58
+          simp only [Nat.zero_add] at hw58
+          have hE : e=(w+1)%10+5+(w+q)/10 := by
+            simpa only [Nat.add_assoc] using (List.cons.inj hw58).1.symm
+          have hRest := (List.cons.inj hw58).2
+          rw [window_cons] at hRest
+          have hB : b=(z+(w+1)/10)%10+(w+q)%10 :=
+            (List.cons.inj hRest).1.symm
+          have hFirst := head57_rows c t w q e hc4 bt bw bq hW hE heCases
+          have hwCases : w=8 ∨ w=12 ∨ w=17 := by
+            rcases hFirst with h4|h6|h8
+            · exact Or.inl h4.2.2.1
+            · exact Or.inr (Or.inl h6.2.2.1)
+            · exact Or.inr (Or.inr h8.2.2.1)
+          obtain ⟨hLow,hSecond⟩ := second58_ports w z s q b
+            hwCases bz bs hq hb10 hb13 hB
+          have hResidual :
+              window V q 1 [exitCarry V q] [(z+s)%10] []=U++[5] := by
+            have hh : window V ((z+(w+1)/10)/10) 1
+                [exitCarry V ((z+(w+1)/10)/10)] [(z+s)%10] []=U++[5] :=
+              (List.cons.inj hRest).2
+            rw [hLow] at hh
+            exact hh
+          have hlen57 := accepted_length closing57Next (c::d::W) (w::z::V)
+            (by decide) h57
+          have hVlen : V.length=U.length := by
+            simp only [List.length_cons] at hlen58
+            exact cancel_two_succ57 V.length U.length (hlen58.symm)
+          have hWlen : W.length=U.length := by
+            simp only [List.length_cons] at hlen57
+            exact (cancel_two_succ57 W.length V.length (hlen57.symm)).trans hVlen
+          have hUpos : 0<U.length := by
+            cases U with
+            | nil => exact False.elim (hUne rfl)
+            | cons u Us => exact Nat.zero_lt_succ Us.length
+          have hWne : W≠[] := by
+            intro hn
+            have hnlen : W.length=0 := congrArg (fun Z : List Nat => Z.length) hn
+            exact (Nat.ne_of_gt hUpos) (hWlen.symm.trans hnlen)
+          have hVne : V≠[] := by
+            intro hn
+            have hnlen : V.length=0 := congrArg (fun Z : List Nat => Z.length) hn
+            exact (Nat.ne_of_gt hUpos) (hVlen.symm.trans hnlen)
+          have hRbound : c=6 → r≤5 :=
+            middle_rbound57 c t w e z b q r hFirst hSecond hrb
+          have bdl : d/10≤1 := bounded_quotient57 d bd
+          have hTerminal := aligned_terminal_five_sources W V U (d/10) q
+            ((z+s)%10) bdl bq bW bV hWne hWlo hV hResidual
+          have hLast := terminal_five_output_last_ge_three V U q
+            ((z+s)%10) bq bV hVne hResidual
+          have hTerminalLinked :
+              ∃ P a, bounded P ∧ bounded (NeutralRunInverse.aligned P (d/10) 0) ∧
+                W=P++[a] ∧
+                V=NeutralRunInverse.aligned P (d/10) 0++[2*a+exitCarry P (d/10)] ∧
+                ((a=2 ∧ exitCarry P (d/10)=0 ∧ exitCarry V q=0) ∨
+                  (a=6 ∧ exitCarry P (d/10)=1 ∧ exitCarry V q=1)) ∧
+                (W=U → a=6 ∧ exitCarry P (d/10)=1 ∧ exitCarry V q=1) := by
+            obtain ⟨P,a,bP,bA,hWend,hVend,hCases⟩ := hTerminal
+            refine ⟨P,a,bP,bA,hWend,hVend,hCases,?_⟩
+            intro hWU
+            rcases hCases with h2|h6
+            · have hh := congrArg (fun Z : List Nat => Z.getLastD 0) hWU
+              rw [hWend] at hh
+              simp only [List.getLastD_concat,h2.1] at hh
+              exact False.elim (last_at_least_three57 (U.getLastD 0) hLast hh)
+            · exact h6
+          have hFirstActual :
+              (c=4 ∧ (d+exitCarry W.reverse 0)/10=0 ∧ w=8 ∧ e=14) ∨
+              (c=6 ∧ (d+exitCarry W.reverse 0)/10=0 ∧ w=12 ∧ e=9) ∨
+              (c=8 ∧ (d+exitCarry W.reverse 0)/10=1 ∧ w=17 ∧ e=14) := by
+            simpa only [ht] using hFirst
+          have hWActual : w=2*c+(d+exitCarry W.reverse 0)/10 := by
+            simpa only [ht] using hW
+          exact ⟨e,b,U,c,d,W,w,z,V,q,bW,bV,h59word,hb10,hb13,hrb,hS,
+            hUlo,hUhi,hUne,rfl,rfl,h57ports.1,h57ports.2.1,hWlo,
+            hWActual,hZ,hV,bq,hq,hLow,hResidual,hWlen,hVlen,hWne,hVne,
+            hFirstActual,hSecond,hRbound,hTerminalLinked,hLast⟩
+
+#check "D64B_PHASE57_REPAIR02_LOCAL_COMPLETE"
+
+theorem first228_phase57_physical_middle
+    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :
+    N228Construction.First228 Q ∧
+    ∀ k : Fin 3,
+      Accept closing56Next (Q ((76*k.val+56)%228)) (Q ((76*k.val+57)%228)) ∧
+      Accept closing57Next (Q ((76*k.val+57)%228)) (Q ((76*k.val+58)%228)) ∧
+      Accept closing58Next (Q ((76*k.val+58)%228)) (Q ((76*k.val+59)%228)) ∧
+      Accept closing59Next (Q ((76*k.val+59)%228)) (Q ((76*k.val+60)%228)) ∧
+      Accept closing60Next (Q ((76*k.val+60)%228)) (Q ((76*k.val+61)%228)) ∧
+      WrapEdges (fun i => Q ((76*k.val+61+i)%228)) ∧
+      WrapData (fun i => Q ((76*k.val+61+i)%228)) ∧
+      ∃ r S, bounded S ∧ Q ((76*k.val+60)%228)=9::r::S ∧
+        (r=1 ∨ r=3 ∨ r=5 ∨ r=7) ∧ exitCarry (r::S).reverse 1=0 ∧
+        Q ((76*k.val+61)%228)=window (r::S) 1 1 [exitCarry (r::S) 1] [9] [] ∧
+        Phase57PhysicalMiddleData (Q ((76*k.val+57)%228))
+          (Q ((76*k.val+58)%228)) (Q ((76*k.val+59)%228)) r S := by
+  refine ⟨h,?_⟩
+  intro k
+  have hParent := (first228_phase59_same_middle Q h).2 k
+  have hLit := (literal_first228_iff_original Q).mpr h
+  have hk := k.isLt
+  have edge (i : Nat) (hi : i<76) :
+      Accept (tableFrame i) (Q ((76*k.val+i)%228)) (Q ((76*k.val+i+1)%228)) := by
+    let s := (76*k.val+i)%228
+    have hs : s<228 := Nat.mod_lt _ (by decide)
+    have hm : s%76=i := by
+      dsimp only [s]
+      exact phase_index_mod76_57 k.val i hk hi
+    have hi0 : s%228=(76*k.val+i)%228 := by simp only [s,Nat.mod_mod]
+    have hi1 : (s+1)%228=(76*k.val+i+1)%228 := by
+      dsimp only [s]
+      exact phase_index_succ57 k.val i hk hi
+    have he := hLit s hs
+    change Accept (tableFrame (s%76)) (Q (s%228)) (Q ((s+1)%228)) at he
+    rw [hm,hi0,hi1] at he
+    exact he
+  have h56 : Accept closing56Next (Q ((76*k.val+56)%228)) (Q ((76*k.val+57)%228)) := by
+    simpa only [table56_middle,Nat.add_assoc,Nat.reduceAdd] using edge 56 (by decide)
+  have h57 : Accept closing57Next (Q ((76*k.val+57)%228)) (Q ((76*k.val+58)%228)) := by
+    simpa only [table57_middle,Nat.add_assoc,Nat.reduceAdd] using edge 57 (by decide)
+  have h58 : Accept closing58Next (Q ((76*k.val+58)%228)) (Q ((76*k.val+59)%228)) := by
+    simpa only [table58_middle,Nat.add_assoc,Nat.reduceAdd] using edge 58 (by decide)
+  obtain ⟨r,S,bS,hWord,hr,hPort,hWindow,hData⟩ := hParent.2.2.2.2
+  have hNew := phase57_same_middle_full
+    (Q ((76*k.val+56)%228)) (Q ((76*k.val+57)%228))
+    (Q ((76*k.val+58)%228)) (Q ((76*k.val+59)%228)) r S
+    h56 h57 h58 hData
+  exact ⟨h56,h57,h58,hParent.1,hParent.2.1,hParent.2.2.1,hParent.2.2.2.1,
+    r,S,bS,hWord,hr,hPort,hWindow,hNew⟩
+
+#print axioms phase57_same_middle_full
+#print axioms first228_phase57_physical_middle
+#check "D64B_PHASE57_PHYSICAL_MIDDLE01_COMPLETE"
+end N228ClosingPrefix85.Phase57PhysicalMiddle
