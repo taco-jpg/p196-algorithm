@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url);
+const {H}=require("./hash_runtime.cjs");
+const {reviewNext3,reviewParser}=require("./check_current.cjs");
+const input=JSON.parse(fs.readFileSync(new URL("./INPUTS.json",import.meta.url),"utf8"));
+const runtime=reviewNext3(input,H),parser=reviewParser(input,H);
+const result={runtime,parser};
+process.stdout.write(JSON.stringify(result,null,2)+"\n");
+if(runtime.checks_failed||parser.checks_failed)process.exitCode=1;
