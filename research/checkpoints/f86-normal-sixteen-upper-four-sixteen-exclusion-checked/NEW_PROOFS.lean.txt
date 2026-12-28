@@ -1,0 +1,145 @@
+private theorem small_reflected_one_zero_one (u t r a b c : Nat)
+    (hu : u ≤ 11) (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1)
+    (hU : (u + a) / 10 = 1) (hT : (t + b) / 10 = 0)
+    (hR : (r + c) / 10 = 1)
+    (ht : t = (u + 1) % 10 + (u + a) % 10)
+    (hr : r = t % 10 + (t + b) % 10) :
+    u = 11 ∧ t = 4 ∧ r = 9 ∧ a = 1 ∧ b = 1 := by
+  have choices : u = 9 ∨ u = 10 ∨ u = 11 := by
+    clear hb hc hT hR ht hr
+    omega
+  rcases choices with rfl | rfl | rfl <;>
+    rcases bit_cases a ha with rfl | rfl <;>
+    rcases bit_cases b hb with rfl | rfl <;>
+    rcases bit_cases c hc with rfl | rfl
+  all_goals simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at ht
+  all_goals subst t
+  all_goals simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hr
+  all_goals subst r
+  all_goals simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hU hT hR
+  all_goals omega
+
+private theorem one_emission_eleven (p b : Nat)
+    (hp : p ≤ 18) (hb : b ≤ 1) (h : 11 = p % 10 + (1 + b)) :
+    p = 9 ∧ b = 1 := by
+  omega
+
+theorem same_one_predecessor_reflected_one_zero_one_impossible
+    (P U : Nat → Nat) (W L i : Nat)
+    (hP : Admissible W P) (hU : Admissible L U)
+    (hT : Admissible L (T U L)) (hR : Admissible L (R U L))
+    (hLW : L = W + 1) (hi : i + 2 < W)
+    (hGrowP : carry P W = 1)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hcU : carry U L = 0) (hcT : carry (T U L) L = 0)
+    (hPi : P i = 1) (hPl : carry P (i + 1) = 0)
+    (hUl : carry U (i + 1) = 1) (hTl : carry (T U L) (i + 1) = 0)
+    (hUh : carry U (L - (i + 1)) = 1)
+    (hTh : carry (T U L) (L - (i + 1)) = 0)
+    (hRh : carry (R U L) (L - (i + 1)) = 1) : False := by
+  have hi1W : i + 1 < W := by omega
+  have hi1L : i + 1 < L := by omega
+  have hi2L : i + 2 < L := by omega
+  have pb := row_bit P W (W - (i + 1)) hP (Nat.sub_le _ _)
+  have pb10 : 1 + carry P (W - (i + 1)) < 10 := by omega
+  have emit : U (i + 1) = P (i + 1) % 10 +
+      (1 + carry P (W - (i + 1))) := by
+    simpa only [hPU (i + 1) (by omega),hPi,hPl,Nat.add_zero,
+      Nat.mod_eq_of_lt pb10] using row_grow P W i hP hi1W hGrowP
+  have modBound : P (i + 1) % 10 ≤ 9 :=
+    Nat.le_of_lt_succ (Nat.mod_lt _ (by decide))
+  have upper : U (i + 1) ≤ 11 := by
+    calc
+      U (i + 1) = P (i + 1) % 10 + (1 + carry P (W - (i + 1))) := emit
+      _ ≤ 9 + (1 + 1) := Nat.add_le_add modBound (Nat.add_le_add_left pb 1)
+      _ = 11 := rfl
+  have ub := row_bit U L (L - (i + 2)) hU (Nat.sub_le _ _)
+  have tb := row_bit (T U L) L (L - (i + 2)) hT (Nat.sub_le _ _)
+  have rb := row_bit (R U L) L (L - (i + 2)) hR (Nat.sub_le _ _)
+  have highU : (U (i + 1) + carry U (L - (i + 2))) / 10 = 1 := by
+    simpa only [hUh,Nat.add_assoc,Nat.reduceAdd] using
+      (row_high U L (i + 1) hU hi1L).symm
+  have highT : (T U L (i + 1) + carry (T U L) (L - (i + 2))) / 10 = 0 := by
+    simpa only [hTh,Nat.add_assoc,Nat.reduceAdd] using
+      (row_high (T U L) L (i + 1) hT hi1L).symm
+  have highR : (R U L (i + 1) + carry (R U L) (L - (i + 2))) / 10 = 1 := by
+    simpa only [hRh,Nat.add_assoc,Nat.reduceAdd] using
+      (row_high (R U L) L (i + 1) hR hi1L).symm
+  have eqT : T U L (i + 1) = (U (i + 1) + 1) % 10 +
+      (U (i + 1) + carry U (L - (i + 2))) % 10 := by
+    simpa only [hUl,Nat.add_assoc,Nat.reduceAdd] using
+      row_ng U L (i + 1) hU hi1L hcU
+  have eqR : R U L (i + 1) = T U L (i + 1) % 10 +
+      (T U L (i + 1) + carry (T U L) (L - (i + 2))) % 10 := by
+    simpa only [hTl,Nat.add_zero,Nat.add_assoc,Nat.reduceAdd] using
+      row_ng (T U L) L (i + 1) hT hi1L hcT
+  obtain ⟨u11,_t4,_r9,uh2,th2⟩ :=
+    small_reflected_one_zero_one _ _ _ _ _ _ upper ub tb rb highU highT highR eqT eqR
+  have pbound : P (i + 1) ≤ 18 := hP.2.2.1 (i + 1) hi1W
+  have emit11 : 11 = P (i + 1) % 10 + (1 + carry P (W - (i + 1))) := by
+    simpa only [u11] using emit
+  obtain ⟨p9,ph1⟩ := one_emission_eleven _ _ pbound pb emit11
+  have pb2 := row_bit P W (W - (i + 2)) hP (Nat.sub_le _ _)
+  have highP : (P (i + 1) + carry P (W - (i + 2))) / 10 = 1 := by
+    simpa only [ph1,Nat.add_assoc,Nat.reduceAdd] using
+      (row_high P W (i + 1) hP hi1W).symm
+  have ph2 : carry P (W - (i + 2)) = 1 := by
+    have fixed : (9 + carry P (W - (i + 2))) / 10 = 1 := by
+      simpa only [p9] using highP
+    rcases bit_cases _ pb2 with zero | one
+    · rw [zero] at fixed
+      exact False.elim ((by decide : ((9 : Nat) + 0) / 10 ≠ 1) fixed)
+    · exact one
+  have pl2 : carry P (i + 2) = 0 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd,p9,hPl,Nat.add_zero,Nat.reduceDiv] using
+      row_low P (i + 1)
+  have emit2 : U (i + 2) = P (i + 2) % 10 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd,hPU (i + 2) (by omega),
+      pl2,p9,ph2,Nat.add_zero,Nat.reduceMod] using
+      row_grow P W (i + 1) hP (by omega) hGrowP
+  have upper2 : U (i + 2) ≤ 10 := by
+    rw [emit2]
+    exact Nat.le_trans (Nat.le_of_lt_succ (Nat.mod_lt _ (by decide))) (by decide : 9 ≤ 10)
+  have ul2 : carry U (i + 2) = 1 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd,u11,hUl,Nat.reduceDiv] using
+      row_low U (i + 1)
+  have ub3 := row_bit U L (L - (i + 3)) hU (Nat.sub_le _ _)
+  have tb3 := row_bit (T U L) L (L - (i + 3)) hT (Nat.sub_le _ _)
+  have highU2 : (U (i + 2) + carry U (L - (i + 3))) / 10 = 1 := by
+    simpa only [uh2,Nat.add_assoc,Nat.reduceAdd] using
+      (row_high U L (i + 2) hU hi2L).symm
+  have highT2 : (T U L (i + 2) + carry (T U L) (L - (i + 3))) / 10 = 1 := by
+    simpa only [th2,Nat.add_assoc,Nat.reduceAdd] using
+      (row_high (T U L) L (i + 2) hT hi2L).symm
+  have eqT2 : T U L (i + 2) = (U (i + 2) + 1) % 10 +
+      (U (i + 2) + carry U (L - (i + 3))) % 10 := by
+    simpa only [ul2,Nat.add_assoc,Nat.reduceAdd] using
+      row_ng U L (i + 2) hU hi2L hcU
+  exact small_double_high_impossible _ _ _ _ upper2 ub3 tb3 highU2 highT2 eqT2
+
+def UpperFourSixRows (u t r q a b c : Nat) : Prop :=
+  (u = 9 ∧ t = 9 ∧ r = 9 ∧ q = 9 ∧ a = 1 ∧ b = 0 ∧ c = 0) ∨
+  (u = 11 ∧ t = 2 ∧ r = 5 ∧ q = 11 ∧ a = 0 ∧ b = 0 ∧ c = 0) ∨
+  (u = 11 ∧ t = 2 ∧ r = 6 ∧ q = 14 ∧ a = 0 ∧ b = 1 ∧ c = 1) ∨
+  (u = 11 ∧ t = 3 ∧ r = 7 ∧ q = 15 ∧ a = 1 ∧ b = 0 ∧ c = 0) ∨
+  (u = 12 ∧ t = 4 ∧ r = 9 ∧ q = 9 ∧ a = 0 ∧ b = 0 ∧ c = 0) ∨
+  (u = 14 ∧ t = 9 ∧ r = 9 ∧ q = 9 ∧ a = 1 ∧ b = 0 ∧ c = 0)
+
+private theorem sixteen_row_cuts (u t r q a b c : Nat)
+    (rows : UpperFourSevenRows u t r q a b c) (hq : q = 16) :
+    u = 11 ∧ t = 3 ∧ r = 7 ∧ a = 1 ∧ b = 0 ∧ c = 1 := by
+  rcases rows with h | h | h | h | h | h | h
+  all_goals obtain ⟨urow,trow,rrow,qrow,arow,brow,crow⟩ := h
+  all_goals first | omega | exact ⟨urow,trow,rrow,arow,brow,crow⟩
+
+private theorem remove_sixteen_rows (u t r q a b c : Nat)
+    (rows : UpperFourSevenRows u t r q a b c) (hne : q ≠ 16) :
+    UpperFourSixRows u t r q a b c ∧ (q = 9 ∨ q = 11 ∨ q = 14 ∨ q = 15) := by
+  rcases rows with h | h | h | h | h | h | h
+  all_goals obtain ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩ := h
+  all_goals
+    first
+    | exact False.elim (hne rfl)
+    | unfold UpperFourSixRows
+      decide
+
