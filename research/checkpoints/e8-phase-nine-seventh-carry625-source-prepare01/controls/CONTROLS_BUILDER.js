@@ -1,0 +1,52 @@
+(async function buildDriver(){
+ const P="seventh_carry625_source_prepare01_",save=eval("("+load(P+"save_function")+")"),G=eval(load("RootRecoveryGitUtilitiesSource"));
+ const cfg=load(P+"configuration"),o=load(P+"outer_unbound_runner"),st=load(P+"STAGING"),plan=load(P+"proof_plan"),inp=load(P+"actual625_plan");
+ let t=load(P+"baseline_driver_text");const groups=[];
+ function edit(name,before,after){if(before===after)return;const at=t.indexOf(before);if(at<0||t.indexOf(before,at+before.length)>=0)throw Error("unique driver edit "+name);groups.push({name,before,after,start_utf16:at});t=t.slice(0,at)+after+t.slice(at+before.length);}
+ function valueSpan(name){const marker=name+" = ",a=t.indexOf("\n"+marker)+1;if(a===0&&!t.startsWith(marker))throw Error("assignment "+name);let start=a+marker.length,i=start,depth=0,quote=null,esc=false;for(;i<t.length;i++){const c=t[i];if(quote){if(esc){esc=false;continue;}if(c==="\\"){esc=true;continue;}if(c===quote)quote=null;continue;}if(c==='"'||c==="'"){quote=c;continue;}if("([{".includes(c))depth++;else if(")]}".includes(c))depth--;if(c==="\n"&&depth===0)break;}return {start,end:i,before:t.slice(start,i)};}
+ const py=x=>JSON.stringify(x,null,4).replace(/"(?:\\.|[^"\\])*"|\btrue\b|\bfalse\b|\bnull\b/g,m=>m.startsWith('"')?m:({true:"True",false:"False",null:"None"}[m]));
+ const globals={
+ BRANCH:cfg.branch,WORKFLOW:cfg.workflow,SCHEMA:o.schema,PARTITION_TRANSPORT:load(P+"current_input_transport_pin").sha256,
+ INTAKE_PLAN_SHA:load(P+"actual625_plan_pin").sha256,DELTA_ZIP:o.artifacts.delta.archive,
+ RESULT_ZIP:{bytes:inp.transport_artifact.bytes,sha256:inp.transport_artifact.sha256},
+ DELTA_MANIFEST:o.artifacts.delta.manifest_sha256,MASTER:inp.transport_artifact.execution_sha256,GATE_MANIFEST:inp.transport_artifact.gate_manifest_sha256,NATIVE_CONTEXT:inp.transport_artifact.native_context_sha256,
+ HELPERS:o.helpers,ARTIFACTS:o.artifacts,ORIGINAL_INTAKE:o.original_intake,C11:cfg.controls,ACCEPTED:load(P+"ACCEPTED"),
+ STATIC_INPUTS:st.static_inputs,INPUT_CHECKPOINT:cfg.checkpoint,STAGING:st,BUNDLE_BINDINGS:load(P+"static_inputs").bundle_files,
+ NEW_PLAN:cfg.source_plan_path,SOURCE_PREFIX:cfg.source_path.slice(0,cfg.source_path.lastIndexOf("/")),EVIDENCE_PREFIX:"research/checkpoints/e8-prefix-certificate-recovery/evidence/phase_nine_seventh_carry62501",LOCAL_BRANCH:cfg.source_branch,COHORT_ID:"phase_nine_seventh_carry62501",
+ TARGET_ORDER:plan.target_order,TARGET_BINDINGS:plan.modules,EXPECTED_COUNTS:plan.target_counts,EXPECTED_SCOPE:plan.scope,INPUT_VALIDATOR_SHA:load(P+"current_input_validator_pin").sha256,INPUT_PLAN_VALUE:inp,NATIVE_RESULT_INTAKE:load(P+"NATIVE_RESULT_INTAKE"),SOURCE_CONTROL_BINDINGS:load(P+"SOURCE_CONTROL_BINDINGS")
+ };
+ for(const [name,val] of Object.entries(globals)){if(val===undefined)throw Error("missingglobal "+name);const span=valueSpan(name);edit("fixed global "+name,name+" = "+span.before,name+" = "+py(val));}
+ edit("source preparation description",'"""Bound source-only preparation for the phase-nine fifth predecessor bound over admitted distinct Carry-on-Tail624.\nRestores the exact original622 plus accepted Tail and Carry input without any proof replay.\nNo intake main, compiler/checker, predicate, query, data generation or accepted-source replay.\n"""','"""Bound source-only preparation for the Seventh profile over admitted Sixth-on-Carry625.\nRestores the exact accepted original622 plus Tail, Carry and Sixth input without proof replay.\nNo intake main, compiler/checker, predicate, query, data generation or accepted-source replay.\n"""');
+ function body(name){const start=t.indexOf("\ndef "+name+"(")+1;if(!start)throw Error("function "+name);let end=t.indexOf("\ndef ",start+1);if(end<0)end=t.indexOf('\nif __name__',start);return {start,end,text:t.slice(start,end)};}
+ function transform(name,fn){const b=body(name),n=fn(b.text);edit("complete function "+name,b.text,n);}
+ function pairs(s,rs){for(const [a,b] of rs){if(!s.includes(a))throw Error("missing function literal "+a);s=s.split(a).join(b);}return s;}
+ transform("common",s=>pairs(s,[
+ ["e8-phase-nine-fifth-carry62403-checkout","e8-phase-nine-seventh-carry62501-checkout"],
+ ["len(SOURCE_CONTROL_BINDINGS) == 8","len(SOURCE_CONTROL_BINDINGS) == 9"],
+ ['len({item["path"] for item in SOURCE_CONTROL_BINDINGS}) == 8','len({item["path"] for item in SOURCE_CONTROL_BINDINGS}) == 9'],
+ ["Carry624","Sixth-on-Carry625"],["accepted_carry624","accepted_sixth_carry625"]]));
+ transform("intake_plan",s=>pairs(s,[["ORIGINAL_CARRY08_PASSED_PREFIX_FROM_FAILED_NATIVE_BATCH_INPUT_PLAN","ORIGINAL_SIXTH03_PASSED_NATIVE_BATCH_INPUT_PLAN"],["Carry624","Sixth-on-Carry625"]]));
+ transform("original_recovered",s=>pairs(s,[["unchanged_c6b42_carry624_original_contexts","unchanged_279f_sixth_carry625_original_contexts"],['len(recovered["modules"]) == 624','len(recovered["modules"]) == 625'],["Carry624","Sixth-on-Carry625"],["original622_and_accepted_Tail_and_Carry_contexts_preserved","original622_and_accepted_Tail_Carry_and_Sixth_contexts_preserved"]]));
+ transform("restore",s=>pairs(s,[["restore_carry624","restore_sixth_carry625"],['"--accepted-pairs", "624"','"--accepted-pairs", "625"'],["accepted_carry624","accepted_sixth_carry625"],["Carry624","Sixth-on-Carry625"],["EXACT_SOURCE_AND_ADMITTED_CARRY624_RESTORED","EXACT_SOURCE_AND_ADMITTED_SIXTH_CARRY625_RESTORED"],["unchanged_c6b42_recovered_invoked","unchanged_279f_recovered_invoked"]]));
+ transform("validate_static",s=>pairs(s,[["e8-phase-nine-fifth-carry624-hosted-static-input-files-v1","e8-phase-nine-seventh-carry625-hosted-static-input-files-v1"],['len(manifest["bundle_files"]) == 20','len(manifest["bundle_files"]) == 16']]));
+ transform("build_actual_specification",s=>pairs(s,[["Exact 20-input copy readback differs","Exact 16-input copy readback differs"]]));
+ transform("accepted_metadata",s=>pairs(s,[["accepted_carry624","accepted_sixth_carry625"],['len(modules) == 624','len(modules) == 625'],['receipt["reused_existing_pair_count"] == 623','receipt["reused_existing_pair_count"] == 624'],['receipt["parent_master_status"] == "failed"','receipt["parent_master_status"] == "passed"'],["e9dd9322b6f6e3d91fb9264990acf759ac60b1c4825bd5f5fbdeb729dc09be45","d8b8f146574637721f2249aa6f7a0428226a1cef56327881d6526c6aba8c0348"],["Carry624","Sixth-on-Carry625"],["The exact Tail623 plus accepted Carry-only ancestry differs","The exact Carry624 plus accepted Sixth-only ancestry differs"]]));
+ transform("validate_primitive_plan",s=>{
+  const begin=s.indexOf("    def bound(key):"),end=s.indexOf("    seen = set()",begin);
+  if(begin<0||end<0)throw Error("source guard bounds");
+  let before=s.slice(0,begin),after=s.slice(end);
+  before=pairs(before,[["Carry624","Sixth-on-Carry625"],["phase_nine_fifth_carry624_staging","phase_nine_seventh_carry625_staging"],["fixed fifth-predecessor","fixed Seventh"],['"pairs": 624','"pairs": 625'],["SOURCE_ONLY_REVIEWED_UNCOMPILED_ACTUAL_CARRY624_BOUND","SOURCE_ONLY_REVIEWED_UNCOMPILED_ACTUAL_SIXTH_CARRY625_BOUND"],['STAGING["required_project_dependency_count"] == 104','STAGING["required_project_dependency_count"] == 105'],['stage["accepted_tail_count"] == stage["accepted_carry_count"] == 1','stage["accepted_tail_count"] == stage["accepted_carry_count"] == stage["accepted_sixth_count"] == 1'],["all104_required_imports_must_equal_actual_restored_map","all105_required_imports_must_equal_actual_restored_map"],["Exact accepted104 and sole fifth-predecessor","Exact accepted105 and sole Seventh"]]);
+  after=pairs(after,[["Carry624","Sixth-on-Carry625"],["Fifth predecessor","Seventh"],["len(seen) == 104","len(seen) == 105"],["Exact accepted104 union","Exact accepted105 closure"]]);
+  return before+load(P+"source_schema_guard_text")+after;
+ });
+ transform("prepare",s=>pairs(s,[["EXACT_SOURCE_AND_ADMITTED_CARRY624_RESTORED","EXACT_SOURCE_AND_ADMITTED_SIXTH_CARRY625_RESTORED"],["Carry624","Sixth-on-Carry625"],["accepted_carry624","accepted_sixth_carry625"],['len({name for name, _ in prepared}) == 23','len({name for name, _ in prepared}) == 19'],['STAGING["fresh_write_count"] == 31','STAGING["fresh_write_count"] == 28'],["e8-phase-nine-fifth-carry624-source-staging-review-v1","e8-phase-nine-seventh-carry625-source-staging-review-v1"],["PHASE_NINE_FIFTH_CARRY624_STAGED_SOURCE_ONLY_NOT_COMPILED","PHASE_NINE_SEVENTH_CARRY625_STAGED_SOURCE_ONLY_NOT_COMPILED"],['"required_project_dependencies": 104','"required_project_dependencies": 105']]));
+ transform("checked_staging",s=>pairs(s,[["e8-phase-nine-fifth-carry624-source-staging-review-v1","e8-phase-nine-seventh-carry625-source-staging-review-v1"],["fixed fifth-predecessor-only","fixed Seventh-only"],['record["accepted_dependency_count"] == 104','record["accepted_dependency_count"] == 105']]));
+ transform("freeze",s=>pairs(s,[["PHASE_NINE_FIFTH_CARRY624_STAGED_SOURCE_ONLY_NOT_COMPILED","PHASE_NINE_SEVENTH_CARRY625_STAGED_SOURCE_ONLY_NOT_COMPILED"],["Carry624","Sixth-on-Carry625"],["phase_nine_fifth_carry624_source","phase_nine_seventh_carry625_source"],["Freeze reviewed phase-nine fifth predecessor bound over admitted Carry-on-Tail624","Freeze reviewed Seventh profile over admitted Sixth-on-Carry625"],["e8-phase-nine-fifth-carry624-source-freeze-receipt-v1","e8-phase-nine-seventh-carry625-source-freeze-receipt-v1"],["PHASE_NINE_FIFTH_CARRY624_FROZEN_NOT_COMPILED","PHASE_NINE_SEVENTH_CARRY625_FROZEN_NOT_COMPILED"],['"required_project_dependencies": 104','"required_project_dependencies": 105']]));
+ let reverse=t;for(const g of [...groups].reverse()){if(reverse.slice(g.start_utf16,g.start_utf16+g.after.length)!==g.after)throw Error("reverse "+g.name);reverse=reverse.slice(0,g.start_utf16)+g.before+reverse.slice(g.start_utf16+g.after.length);}
+ if(reverse!==load(P+"baseline_driver_text"))throw Error("driver inverse");
+ await save("driver",t);
+ await save("driver_inverse",JSON.stringify({schema:"e8-seventh-carry625-source-prepare-exact-driver-inverse-v1",baseline:load(P+"baseline_driver_pin"),current:load(P+"driver_pin"),groups,group_count:groups.length,forward_exact:true,reverse_exact:true,rule:"Apply sequential recorded UTF-16 spans to the complete verified text; reverse in reverse order."},null,2)+"\n");
+ const finalOuter=JSON.parse(JSON.stringify(o));finalOuter.runner={path:cfg.controls+"/hosted_primitive_two_prepare.py",sha256:load(P+"driver_pin").sha256,bytes:load(P+"driver_pin").bytes};
+ await save("outer_plan",JSON.stringify(finalOuter,null,2)+"\n");
+ return {driver:load(P+"driver_pin"),outer:load(P+"outer_plan_pin"),groups:groups.length};
+})
