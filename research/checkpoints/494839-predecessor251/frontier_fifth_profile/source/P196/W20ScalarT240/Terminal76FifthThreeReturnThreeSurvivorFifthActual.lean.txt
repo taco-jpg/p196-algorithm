@@ -1,0 +1,207 @@
+import P196.W20ScalarT240.Terminal76FifthThreeReturnThreeSurvivorFifthAlgebra
+import P196.W20ScalarT240.Terminal76FifthThreeReturnThreeSurvivorActual
+import P196.W20ScalarT240.Terminal5ThreeTwoFifthActual
+
+/-! The return14/15 fifth profile uses the same actual phase2,3,4 suffixes.
+No extra entry coefficient or independently selected port is assumed. -/
+namespace W20ScalarT240.Terminal76FifthThreeReturnThreeSurvivorFifth
+open ExceptionalPrefix ActualPrefixForward Terminal76Boundary ColumnNormalization
+open PrefixNextBaseTransport Terminal76FifthThreeReturnThree
+open Terminal76FifthThreeReturnThreeStrong Terminal76FifthThreeReturnThreeSurvivor
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem take_getD (q : List Nat) (n i : Nat) (hi : i<n) :
+    (q.take n).getD i 0=q.getD i 0 := by
+  simp only [List.getD_eq_getElem?_getD,List.getElem?_take,hi,↓reduceIte]
+
+private theorem take_succ_getD (q : List Nat) (n : Nat) (hn : n<q.length) :
+    q.take (n+1)=q.take n++[q.getD n 0] := by
+  induction q generalizing n with
+  | nil => simp at hn
+  | cons x q ih =>
+      cases n with
+      | zero => rfl
+      | succ n =>
+          have hn' : n<q.length := by
+            simpa only [List.length_cons,Nat.succ_lt_succ_iff] using hn
+          change x :: q.take (n+1)=x :: (q.take n++[q.getD n 0])
+          exact congrArg (List.cons x) (ih n hn')
+
+private theorem getD_bound (q : List Nat) (i : Nat)
+    (hq : ∀ x∈q, x≤18) : q.getD i 0≤18 := by
+  induction i generalizing q with
+  | zero =>
+      cases q with
+      | nil => exact (by decide : (0:Nat)≤18)
+      | cons x q => exact hq x (by simp)
+  | succ i ih =>
+      cases q with
+      | nil => exact (by decide : (0:Nat)≤18)
+      | cons x q =>
+          change q.getD i 0≤18
+          exact ih q (by
+            intro z hz
+            exact hq z (by simp only [List.mem_cons]; exact Or.inr hz))
+
+private theorem caps_getD_bound (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows=true) (t : Nat) (ht : t<240) (i : Nat) :
+    (rows.getD t []).getD i 0≤18 := by
+  have allEdges := hc
+  simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at allEdges
+  have edge := (List.all_eq_true.mp allEdges.2) t (List.mem_range.mpr ht)
+  have bounds := (edge_ports width t (rows.getD t [])
+    (rows.getD ((t+1)%240) []) edge).2.2.1
+  exact getD_bound _ i bounds
+
+private theorem survivor_range (y : Nat) (yy : y=14 ∨ y=15) : 11≤y ∧ y≤15 := by
+  rcases yy with yy | yy <;> omega
+
+theorem caps_base_1736103_survivor_fifth_profile
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 6≤width)
+    (y : Nat) (yy : y=14 ∨ y=15)
+    (hentry : (rows.getD base []).take 6=[17,3,6,10,3,y]) :
+    ∃ h d f : Nat, h≤1 ∧
+      h=highCarryAt (rows.getD (base+1) []) (scalarCarry (base+1)) 5 ∧
+      highCarryAt (rows.getD (base+3) []) (scalarCarry (base+3)) 5=0 ∧
+      FifthProfile y h d f ∧
+      (rows.getD (base+5) []).take 5=[7,10,3,d,f] := by
+  obtain ⟨_h,_hb,_ha,h3zero,_oldprofile⟩ :=
+    caps_base_1736103_survivor_ports width rows hc base hb hw y yy hentry
+  have yr := survivor_range y yy
+  have hw5 : 5≤width := Nat.le_trans (by decide : 5≤6) hw
+  have entry5 : (rows.getD base []).take 5=[17,3,6,10,3] := by
+    have h := congrArg (fun q : List Nat => q.take 5) hentry
+    simpa only [List.take_take] using h
+  have zero := caps_base_1736103_inlet_zero width rows hc base hb hw5 entry5
+  obtain ⟨c0,_c0_actual,e0⟩ := caps_forward_prefix width rows hc base hb
+    0 (by decide) 6 (by decide) hw 5 (by decide)
+  have c0b : c0.val≤1 := Nat.le_of_lt_succ c0.isLt
+  let j := y%10+3+(y+c0.val)/10
+  have jb := three_j_bounds y c0.val j yr.1 yr.2 c0b rfl
+  have q1 : (rows.getD (base+1) []).take 5=[11,9,7,4,j] := by
+    change (rows.getD (base+1) []).take 5=
+      (step 0 ((rows.getD base []).take 6) c0.val).take 5 at e0
+    rw [hentry,three_six_step0 y c0.val yr.1 yr.2 c0b] at e0
+    exact e0
+  obtain ⟨c1,c1_actual,e1⟩ := caps_forward_prefix width rows hc base hb
+    1 (by decide) 5 (by decide) hw5 5 (by decide)
+  have c1b : c1.val≤1 := Nat.le_of_lt_succ c1.isLt
+  have value1 : (rows.getD (base+1) []).getD 4 0=j := by
+    have h : ((rows.getD (base+1) []).take 5).getD 4 0=j :=
+      congrArg (fun q : List Nat => q.getD 4 0) q1
+    rw [take_getD _ 5 4 (by decide)] at h
+    exact h
+  have len1 := (caps_head_data width rows hc (base+1)
+    (by rcases hb with rfl | rfl | rfl <;> decide)).source_length
+  have rec1 := highCarryAt_eq (rows.getD (base+1) []) (scalarCarry (base+1)) 4
+    (by rw [len1]; exact Nat.lt_of_lt_of_le (by decide : 4<6) hw)
+  have cut15 : highCarryAt (rows.getD (base+1) []) (scalarCarry (base+1)) 5=c1.val :=
+    c1_actual.symm
+  rw [value1,cut15] at rec1
+  have cut1 : (j+c1.val)/10=0 := rec1.symm.trans zero
+  let m := 2*j+c1.val
+  have mb := three_m_bounds j c1.val jb.1 jb.2.1 c1b cut1
+  have q2 : (rows.getD (base+2) []).take 5=[3,9,15,8,m] := by
+    change (rows.getD (base+2) []).take 5=
+      (step 1 ((rows.getD (base+1) []).take 5) c1.val).take 5 at e1
+    rw [q1,three_five_step1 j c1.val jb.1 jb.2.1 c1b cut1] at e1
+    exact e1
+  let n := m%10+9
+  let p := (n+1)%10+n%10
+  obtain ⟨ml,mu,nl,nu,pl,pu,valueProfile⟩ :=
+    phase_values y j c1.val m n p yy c1b jb.2.2 cut1 rfl rfl rfl
+  let l := (rows.getD (base+2) []).getD 5 0
+  have len2 := (caps_head_data width rows hc (base+2)
+    (by rcases hb with rfl | rfl | rfl <;> decide)).source_length
+  have lb : l≤18 := caps_getD_bound width rows hc (base+2)
+    (by rcases hb with rfl | rfl | rfl <;> decide) 5
+  have q2six : (rows.getD (base+2) []).take 6=[3,9,15,8,m,l] := by
+    have ext := take_succ_getD (rows.getD (base+2) []) 5
+      (by rw [len2]; exact Nat.lt_of_lt_of_le (by decide : 5<6) hw)
+    simpa only [q2,List.cons_append,List.nil_append] using ext
+  obtain ⟨c2,_c2_actual,e2⟩ := caps_forward_prefix width rows hc base hb
+    2 (by decide) 6 (by decide) hw 6 (by decide)
+  have c2b : c2.val≤1 := Nat.le_of_lt_succ c2.isLt
+  let r := (l+1)%10+m-10+(l+c2.val)/10
+  have q3 : (rows.getD (base+3) []).take 6=[9,13,5,14,n,r] := by
+    change (rows.getD (base+3) []).take 6=
+      (step 2 ((rows.getD (base+2) []).take 6) c2.val).take 6 at e2
+    rw [q2six,fifth_step2 m l c2.val ml mu lb c2b] at e2
+    exact e2
+  obtain ⟨c3,c3_actual,e3⟩ := caps_forward_prefix width rows hc base hb
+    3 (by decide) 6 (by decide) hw 6 (by decide)
+  have c3b : c3.val≤1 := Nat.le_of_lt_succ c3.isLt
+  have value3 : (rows.getD (base+3) []).getD 5 0=r := by
+    have h : ((rows.getD (base+3) []).take 6).getD 5 0=r :=
+      congrArg (fun q : List Nat => q.getD 5 0) q3
+    rw [take_getD _ 6 5 (by decide)] at h
+    exact h
+  have len3 := (caps_head_data width rows hc (base+3)
+    (by rcases hb with rfl | rfl | rfl <;> decide)).source_length
+  have rec3 := highCarryAt_eq (rows.getD (base+3) []) (scalarCarry (base+3)) 5
+    (by rw [len3]; exact Nat.lt_of_lt_of_le (by decide : 5<6) hw)
+  have cut36 : highCarryAt (rows.getD (base+3) []) (scalarCarry (base+3)) 6=c3.val :=
+    c3_actual.symm
+  rw [value3,cut36] at rec3
+  have rb : r+c3.val≤9 := zero_quotient_bound r c3.val (rec3.symm.trans h3zero)
+  let s := (r+1)%10+r+c3.val
+  obtain ⟨rl,_r6,_r9,sb⟩ := last_bounds m l c2.val r c3.val s ml mu rfl rb rfl
+  have q4 : (rows.getD (base+4) []).take 6=[0,7,12,9,p,s] := by
+    change (rows.getD (base+4) []).take 6=
+      (step 3 ((rows.getD (base+3) []).take 6) c3.val).take 6 at e3
+    rw [q3,fifth_step3 n r c3.val nl nu rb] at e3
+    exact e3
+  obtain ⟨c4,_c4_actual,e4⟩ := caps_forward_prefix width rows hc base hb
+    4 (by decide) 6 (by decide) hw 5 (by decide)
+  have c4b : c4.val≤1 := Nat.le_of_lt_succ c4.isLt
+  let d := (p+1)%10
+  let f := (s+1)%10+p-10+(s+c4.val)/10
+  have q5 : (rows.getD (base+5) []).take 5=[7,10,3,d,f] := by
+    change (rows.getD (base+5) []).take 5=
+      (step 4 ((rows.getD (base+4) []).take 6) c4.val).take 5 at e4
+    rw [q4,fifth_step4 p s c4.val pl pu sb c4b] at e4
+    exact e4
+  exact ⟨c1.val,d,f,c1b,c1_actual,h3zero,
+    fifth_profile y c1.val m p r c3.val c4.val s d f
+      valueProfile rl rb c3b c4b rfl rfl rfl,q5⟩
+
+theorem caps_next_base_1736103_survivor_fifth_profile
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 6≤width)
+    (y : Nat) (yy : y=14 ∨ y=15)
+    (hentry : (rows.getD ((base+80)%240) []).take 6=[17,3,6,10,3,y]) :
+    ∃ h d f : Nat, h≤1 ∧
+      h=highCarryAt (rows.getD (nextBase base+1) []) (scalarCarry (nextBase base+1)) 5 ∧
+      highCarryAt (rows.getD (nextBase base+3) []) (scalarCarry (nextBase base+3)) 5=0 ∧
+      FifthProfile y h d f ∧
+      (rows.getD (nextBase base+5) []).take 5=[7,10,3,d,f] := by
+  exact caps_base_1736103_survivor_fifth_profile width rows hc (nextBase base)
+    (nextBase_allowed base hb) hw y yy hentry
+
+theorem caps_base_173610314_low_port_fifth
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 6≤width)
+    (hentry : (rows.getD base []).take 6=[17,3,6,10,3,14])
+    (hcut : highCarryAt (rows.getD (base+1) []) (scalarCarry (base+1)) 5=0) :
+    ∃ f : Nat, 6≤f ∧ f≤9 ∧ (rows.getD (base+5) []).take 5=[7,10,3,2,f] := by
+  obtain ⟨h,d,f,_hb,ha,_zero,profile,q5⟩ :=
+    caps_base_1736103_survivor_fifth_profile
+      width rows hc base hb hw 14 (Or.inl rfl) hentry
+  obtain ⟨d2,cover⟩ := select_low_fourteen h d f (ha.trans hcut) profile
+  have entry5 : (rows.getD (base+5) []).take 5=[7,10,3,2,f] := by
+    simpa only [d2] using q5
+  have excluded : ¬ (f=1 ∨ f=2 ∨ f=10 ∨ f=11) := by
+    intro selected
+    exact Terminal5ThreeTwoFifth.caps_phase5_71032_selected_fifth_excluded
+      width rows hc base hb (Nat.le_trans (by decide : 5≤6) hw) f selected entry5
+  have bound := two_fifth_remaining f cover excluded
+  exact ⟨f,bound.1,bound.2,entry5⟩
+
+#print axioms caps_base_1736103_survivor_fifth_profile
+#print axioms caps_next_base_1736103_survivor_fifth_profile
+#print axioms caps_base_173610314_low_port_fifth
+end W20ScalarT240.Terminal76FifthThreeReturnThreeSurvivorFifth

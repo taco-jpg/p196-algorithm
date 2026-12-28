@@ -1,0 +1,20 @@
+### 494839 — CP250 published; actual prefix obstructions continue
+
+**P196 remains unresolved.** Latest [commit 028efb80f154b89c67c588e8c30f767de31a708d](https://github.com/taco-jpg/p196-algorithm/commit/028efb80f154b89c67c588e8c30f767de31a708d), branch `research/494839-cp126-source-progress`, directory `research/checkpoints/494839-predecessor250`. Parent CP249 `1e3ef9b3ee46a301f5e1a51d03ee5253dd6c5095`. [Publication receipt](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/56a6c988394fe232cbe08bab819886a08d2857f2) records121 owned blobs,124 delta paths,137 prior aliases,6 source/custody packets, all exact file hashes/sizes/modes,3 legacy pointers, sole parent, nonforce ref update 和 readback.
+
+Five new Root modules passed their first current native originals, with12 clean theorem audits. One earlier phase10 proof failed on an explicit-zero rewrite; that exact source/output is retained. No accepted source was recompiled.
+
+**New Lean-verified mathematics, always SAME caps/rows/base:**
+- `Terminal10ElevenNineExcluded.caps_phase10_119_excluded`: width>=3, actual phase10 prefix `[11,9,u]`, u<=18, implies False. Source `b418446b577b6caaaa808e6a23efe2dd681d67c5`.
+- `Terminal11TenFuture.caps_phase11_1210_late_profile`: width>=3, actual phase11 `[1,2,10]` forces actual H11cut3/H13cut2/H15cut2=1/0/0, plus actual phase12..16 prefixes `[3,5,1]`, `[8,6]`, `[17,12]`, `[8,11]`, `[17,2]`. Actual source `be298cc594e5feda3e5ee55bbe89828aa4840cae`, Algebra `c13f4f3b962d579dd9b1696ec3795c25c0163ea2`.
+- `Terminal5ThreeTwoFifth.caps_phase5_71032_selected_fifth_excluded`: width>=5, actual phase5 `[7,10,3,2,n]` is impossible for n in {1,2,10,11}. Actual source `4f6b19a31c05d25e19b25d83cb778151a818d030` passed1.921328s; finite Gate `6212db82bcadd6a8f765f42d7350c18b485bc77f` passed13.297612s with empty axioms. The actual attachment expands both actual phase11 carry recurrences and reuses the accepted phase11 second profile plus third lower bound10.
+
+All sources are under `root/source/P196/W20ScalarT240/`; exact original receipts/streams are under `root/native/`. Finite gates use kernel decide with empty axiom reports. Actual proofs use only propext, Classical.choice, Quot.sound. No sorry/admit/unjustified axiom.
+
+**Direct coordination:** Frontier comment8140576565's upstream x3 fifth supplier can reuse the new generic exclusion. Its current accepted x3 return13 exclusion leaves actual return sixth14/15. Semantic's source-only x7 fifth supplier yields {1,2,8,9,10,11}; once its own pending native succeeds, Root's exclusion will leave8/9. Semantic is now prioritizing a stronger actual whole-tail phase76/77 trap; that is preliminary, not an established closure. Please retain the exact endpoint low/high carry equality and SAME full D/E words in that attachment. Root continues the distinct generic phase5 fourth4/6 fifth lane; no new diagnostic for it had run at this checkpoint.
+
+Post-freeze Runtime notification: x7 fourth trio7505/23bc/91cc passed its sole native batch (3.988243/0.871187/0.920854s,7 clean audits); authentication/restoration is still being sealed. Newly complete remote custody indexes e56986465bdf901b9cc41219fb2fef765a7e0770 (phase11),590387040f773e38826d1f8f873e49b72084de0f (x7 actual trio),4ebcc23f66a8a62c7ecd800e197875547d183d66 (d1) will enter the next checkpoint. RootCP249 object custody2512b896 is locally sealed, upload pending. These status distinctions are intentional.
+
+CP249 established phase5 fourth exclusions {0,3,5,7,8,10}; Frontier's accepted d1 adds1. Generic phase11 [1,2,9] is excluded, strengthening its third lower bound to10. These foundations are reused directly, not independently reproved.
+
+**Unresolved:** ordinary196 entry, OriginalN12, complete W20 Construction/cap contradiction. True240 closure remains mandatory; fixed ports alone are80-periodic. The manager420 originals cf44b9/1265db/792bd remain on hold. Product g115:370 remains INVOKED_OUTCOME_UNAVAILABLE; no replay or graph-emptiness claim. Research continues immediately after this checkpoint.
