@@ -1,0 +1,487 @@
+-- INCOMPLETE_SOURCE_ONLY actual24 inlet; proof fragment and exact result.
+-- Generic i20 suppliers remain owned by Root/Support.
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)
+
+private theorem back_step (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    backCarry q L i = (q i + backCarry q L (i + 1)) / 10 := by
+  have he := (folded_carry_transition q L i hi ha.2.2.2.1).2
+  have hind : L - (i + 1) = L - 1 - i := by omega
+  simpa only [backCarry, hind] using he
+
+private theorem back_high (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hHigh : 10 ≤ q i) :
+    backCarry q L i = 1 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have hb := back_bit q L i ha
+  have ho := output_bounded q (L - 1 - i)
+  change backOutput q L i ≤ 9 at ho
+  omega
+
+private theorem back_small (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hSmall : q i ≤ 8) :
+    backCarry q L i = 0 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have hb := back_bit q L (i + 1) ha
+  omega
+
+private theorem back_nine_step (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hNine : q i = 9) :
+    backCarry q L i = backCarry q L (i + 1) := by
+  have hBit := back_bit q L (i + 1) ha
+  rw [back_step q L i ha hi, hNine]
+  omega
+
+private theorem growing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)
+    (hGrow : carry q L = 1) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =
+      q i + q (i - 1) + carry q i + backCarry q L i := by
+  have he := next_column_overflow_interior q L i hi0 hi ha.2.2.2.1 hGrow
+  have hind : L - i + 1 = L - (i - 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i + 1) := by
+  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow
+  have hind : L - 1 - i = L - (i + 1) := by omega
+  rw [hind] at he
+  exact he
+
+
+-- Result under existing guards, S16four, F18twelve and F19eight/seventeen:
+-- (iterPairs ff U 7=((U+3)+1,ss) ∧
+--     carry ff U=1 ∧ carry aa (U+1)=1 ∧ carry ee (U+2)=1 ∧
+--     carry dd (U+3)=0 ∧ carry uu (U+3)=0 ∧ carry rr (U+3)=0 ∧ carry qq (U+3)=1 ∧
+--     Admissible (U+1) aa ∧ Admissible (U+2) ee ∧
+--     Admissible (U+3) dd ∧ Admissible (U+3) uu ∧ Admissible (U+3) rr ∧ Admissible (U+3) qq ∧
+--     Admissible ((U+3)+1) ss ∧ Admissible ((U+3)+1) vv ∧
+--     carry ss ((U+3)+1)=0 ∧ carry vv ((U+3)+1)=0 ∧
+--     carry (nextColumns vv ((U+3)+1)) ((U+3)+1)=0) ∧
+--     (ff 19=8+9*backCarry ff U 19 ∧
+--     carry ff 20=backCarry ff U 19 ∧
+--     aa 19=11 ∧
+--     ee 19=6 ∧
+--     dd 19=9 ∧
+--     carry aa 20=1 ∧
+--     backCarry aa (U+1) 19=1 ∧
+--     carry ee 20=0 ∧
+--     backCarry ee (U+2) 19=0 ∧
+--     carry dd 20=1 ∧
+--     carry uu 20=0 ∧
+--     backCarry dd (U+3) 19=0 ∧
+--     backCarry dd (U+3) 20=0 ∧
+--     backCarry uu (U+3) 19=0 ∧
+--     backCarry uu (U+3) 20=0 ∧
+--     uu 19=9 ∧
+--     rr 19=18 ∧
+--     backCarry rr (U+3) 19=1 ∧
+--     carry rr 20=1 ∧
+--     qq 19=16+backCarry rr (U+3) 20 ∧
+--     qq 18=2 ∧
+--     ss 18=10 ∧
+--     carry qq 19=0 ∧
+--     backCarry qq (U+3) 18=0 ∧
+--     carry qq 20=1 ∧
+--     backCarry qq (U+3) 19=1 ∧
+--     ss 19=9+backCarry rr (U+3) 20 ∧
+--     carry ss 20=1 ∧
+--     carry ss 19=1 ∧
+--     carry rr 19=0 ∧
+--     carry uu 19=0 ∧
+--     carry dd 19=1) ∧
+--     (∀ i, i<(U+3)+1 →
+--       _root_.Direct196Nongrowth.DoubleLowGuard (ss i)
+--         (carry ss i+backCarry ss ((U+3)+1) (i+1))
+--         (carry vv i+backCarry vv ((U+3)+1) (i+1)))
+by
+  have hParent :=
+    ActualElevenOlderThirdSeventeenOneFiveTwoSevenFollowingBounds.actual196_older_third_seventeen_one_five_two_seven_following_bounds
+      t c b f a e d C B U V W L r hc hb hf ha he hd hL hr0 hr1 hcurrent
+  refine ⟨hParent.1,?_⟩
+  intro hr6 hD5 hThird
+  obtain ⟨j,k,m,w,J,K,N,Q,hj,hk,hm,hw,
+    hJN,hKN,hCN,hBN,hUN,hLN,hFPrefix,hExtra⟩ :=
+    hParent.2 hr6 hD5 hThird
+  refine ⟨j,k,m,w,J,K,N,Q,hj,hk,hm,hw,
+    hJN,hKN,hCN,hBN,hUN,hLN,hFPrefix,?_⟩
+  intro hM11 hGroup hF6
+  obtain ⟨matchedStop,hRich,hMid,hAdmF,hPrefixSix,
+    hNine,hRoomF,hSelected,hCut⟩ := hExtra hM11 hGroup hF6
+  refine ⟨matchedStop,hRich,hMid,hAdmF,hPrefixSix,
+    hNine,hRoomF,hSelected,?_⟩
+  intro hPal
+  have hExisting := hCut hPal
+  refine ⟨hExisting,?_⟩
+  intro hF17 hF9 hF11One hF12Four hF13Five hF14Two hF15Ten hF16Seven
+  have hNoThreeParent := hExisting.1
+  have hOlderParent := hNoThreeParent.1
+  have hD12Parent := hOlderParent.1
+  have hCorridorParent := hD12Parent.1
+  have hWidthParent := hCorridorParent.1
+  have hN27 : 27≤N := hWidthParent.2
+  have hAee := hWidthParent.1
+  obtain ⟨z,Z,hz,_hLower,hUpper⟩ :=
+    DecimalWidthGrowth.numeric196_width_bounds t
+  have hLZ : L=Z :=
+    (DecimalPrefixObstruction.canonical_columns_agree
+      (orbit 196 t) d z L Z hd hz).1
+  have ht : 8≤t := by omega
+  have hBa1a := hAee.1
+  have hE665 := hBa1a.1.1.1.1.1.1.1.1.1.1
+  have hBase := hE665.1.1.1
+  have hF8 : columnSum f U 8=0 := (hBase.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.2 hF17).1
+  have hStopLower : 7≤matchedStop := hRich.1.1
+  have hF6Nine : columnSum f U 6=9 := hNine 6 (by decide) (by omega)
+  have hPrefix7 : [columnSum f U 0,columnSum f U 1,columnSum f U 2,
+      columnSum f U 3,columnSum f U 4,columnSum f U 5,
+      columnSum f U 6]=[18,16,13,5,17,6,9] := by
+    have hp := congrArg (fun xs : List Nat => xs ++ [columnSum f U 6]) hPrefixSix
+    have hr : [18,16,13,5,17,6] ++ [columnSum f U 6]=
+        [18,16,13,5,17,6,9] := by rw [hF6Nine]
+    exact hp.trans hr
+  let ff := columnSum f U
+  let aa := nextColumns ff U
+  let ee := nextColumns aa (U+1)
+  let dd := nextColumns ee (U+2)
+  let uu := nextColumns dd (U+3)
+  let rr := nextColumns uu (U+3)
+  let qq := nextColumns rr (U+3)
+  let ss := nextColumns qq (U+3)
+  let vv := nextColumns ss ((U+3)+1)
+  have hFrame := HighSeventeenZeroForwardGuard.high_seventeen_zero_full_frame
+    ff U hAdmF (by omega) hPrefix7 hF17 hF8
+  obtain ⟨_hIter,hFG,hAG,hEG,hDNG,hUNG,hRNG,hQG,
+    hAA,hEA,hDA,hUA,hRA,hQA,hSA,hVA,hSNG,_hVNG,_hWNG⟩ := hFrame
+  change ss 16=4 → ff 18=12 → (ff 19=8 ∨ ff 19=17) →
+    (iterPairs ff U 7=((U+3)+1,ss) ∧
+    carry ff U=1 ∧ carry aa (U+1)=1 ∧ carry ee (U+2)=1 ∧
+    carry dd (U+3)=0 ∧ carry uu (U+3)=0 ∧ carry rr (U+3)=0 ∧ carry qq (U+3)=1 ∧
+    Admissible (U+1) aa ∧ Admissible (U+2) ee ∧
+    Admissible (U+3) dd ∧ Admissible (U+3) uu ∧ Admissible (U+3) rr ∧ Admissible (U+3) qq ∧
+    Admissible ((U+3)+1) ss ∧ Admissible ((U+3)+1) vv ∧
+    carry ss ((U+3)+1)=0 ∧ carry vv ((U+3)+1)=0 ∧
+    carry (nextColumns vv ((U+3)+1)) ((U+3)+1)=0) ∧
+    (ff 19=8+9*backCarry ff U 19 ∧
+    carry ff 20=backCarry ff U 19 ∧
+    aa 19=11 ∧
+    ee 19=6 ∧
+    dd 19=9 ∧
+    carry aa 20=1 ∧
+    backCarry aa (U+1) 19=1 ∧
+    carry ee 20=0 ∧
+    backCarry ee (U+2) 19=0 ∧
+    carry dd 20=1 ∧
+    carry uu 20=0 ∧
+    backCarry dd (U+3) 19=0 ∧
+    backCarry dd (U+3) 20=0 ∧
+    backCarry uu (U+3) 19=0 ∧
+    backCarry uu (U+3) 20=0 ∧
+    uu 19=9 ∧
+    rr 19=18 ∧
+    backCarry rr (U+3) 19=1 ∧
+    carry rr 20=1 ∧
+    qq 19=16+backCarry rr (U+3) 20 ∧
+    qq 18=2 ∧
+    ss 18=10 ∧
+    carry qq 19=0 ∧
+    backCarry qq (U+3) 18=0 ∧
+    carry qq 20=1 ∧
+    backCarry qq (U+3) 19=1 ∧
+    ss 19=9+backCarry rr (U+3) 20 ∧
+    carry ss 20=1 ∧
+    carry ss 19=1 ∧
+    carry rr 19=0 ∧
+    carry uu 19=0 ∧
+    carry dd 19=1) ∧
+    (∀ i, i<(U+3)+1 →
+      _root_.Direct196Nongrowth.DoubleLowGuard (ss i)
+        (carry ss i+backCarry ss ((U+3)+1) (i+1))
+        (carry vv i+backCarry vv ((U+3)+1) (i+1)))
+  intro hSFour hF18Twelve hF19Choice
+  have hNoThree := hNoThreeParent.2 hF17 hF9 hF11One hF12Four hF13Five
+    hF14Two hF15Ten hF16Seven hSFour
+  have hTwelveFrame :
+      ff 18=12 ∧ aa 18=4 ∧ ee 18=12 ∧ dd 18=10 ∧
+      carry ff 19=1 ∧ backCarry ff U 18=1 := by
+    rcases hNoThree.2 with hTwelve | hFour | hThirteen
+    · exact hTwelve
+    · have hValue := hFour.1
+      omega
+    · have hValue := hThirteen.1
+      omega
+  obtain ⟨hF18,hA18,hE18,hD18,hFL19,hFB18⟩ := hTwelveFrame
+  have hCorridor := hCorridorParent.2 hF17 hF9 hF11One hF12Four hF13Five
+    hF14Two hF15Ten hF16Seven hSFour
+  obtain ⟨_hALower,_hAUpper,_hAD,_hED,hAB18,hAL19,hEB18,hEL19,
+    _hFCarry,_hFBalance,_hFChoices⟩ := hCorridor.2.1
+  have hNo18 := hBa1a.2 hF17 hF9 hF11One hF12Four hF13Five
+    hF14Two hF15Ten hF16Seven hSFour
+  have hQ17 : qq 17=17 := hNo18.1
+  have hS17 : ss 17=11 := hNo18.2.1
+  have hRBack18 : backCarry rr (U+3) 18=0 := hNo18.2.2.1
+  have hAll := hBa1a.1.1.2 hF17 hF9 hF11One hF12Four hF13Five
+    hF14Two hF15Ten (Or.inr hF16Seven)
+  have hNext := hAll.2.2 hF16Seven hSFour
+  obtain ⟨_hD17,_hU17,_hR17,hDL18,hUL18,hRL18,hDB18,hUB18,_hQCases⟩ := hNext
+  have hQPorts : carry qq 18=1 ∧ backCarry qq (U+3) 17=1 := by
+    have he := column_equation qq 17
+    change output qq 17+10*carry qq 18=qq 17+carry qq 17 at he
+    have ho := output_bounded qq 17
+    have hc := carry_bounded qq (U+3) hQA.2.2.1 18 (by omega)
+    have hb := back_column_equation qq (U+3) 17 hQA.2.2.2.1 (by omega)
+    change backOutput qq (U+3) 17+10*backCarry qq (U+3) 17=
+      qq 17+backCarry qq (U+3) 18 at hb
+    have hbo : backOutput qq (U+3) 17≤9 := output_bounded qq ((U+3)-1-17)
+    have hbc := backCarry_bounded qq (U+3) 17 hQA.2.2.1
+    omega
+  have hGuards :=
+    HighSeventeenZeroActualGuard.actual_high_seventeen_zero_all_guards
+      t U f (by omega) hf (by omega) hPrefix7 hPal hF17 hF8
+  have hGuardAt (i : Nat) (hi : i<(U+3)+1) :
+      _root_.Direct196Nongrowth.DoubleLowGuard (ss i)
+        (carry ss i+backCarry ss ((U+3)+1) (i+1))
+        (carry vv i+backCarry vv ((U+3)+1) (i+1)) := by
+    have hg := hGuards i hi
+    change _root_.Direct196Nongrowth.DoubleLowGuard (ss i)
+      (carry ss i+carry ss ((U+3)+1-1-i))
+      (carry vv i+carry vv ((U+3)+1-1-i)) at hg
+    have hIndex : (U+3)+1-1-i=(U+3)+1-(i+1) := by omega
+    rw [hIndex] at hg
+    exact hg
+  have hGuard18 := hGuardAt 18 (by omega)
+  have hFPorts :
+      ff 19=8+9*backCarry ff U 19 ∧
+      carry ff 20=backCarry ff U 19 := by
+    rcases hF19Choice with hEight | hSeventeen
+    · have hb : backCarry ff U 19=0 :=
+        back_small ff U 19 hAdmF (by omega) (by omega)
+      have hl : carry ff 20=0 := by
+        change (ff 19+carry ff 19)/10=0
+        rw [hEight,hFL19]
+      exact ⟨by omega,by omega⟩
+    · have hb : backCarry ff U 19=1 :=
+        back_high ff U 19 hAdmF (by omega) (by omega)
+      have hl : carry ff 20=1 := by
+        change (ff 19+carry ff 19)/10=1
+        rw [hSeventeen,hFL19]
+      exact ⟨by omega,by omega⟩
+  obtain ⟨hFForm,hFL20⟩ := hFPorts
+  have hA19 : aa 19=11 := by
+    have he := growing_balance ff U 19 hAdmF (by decide) (by omega) hFG
+    change aa 19+10*(carry ff 20+backCarry ff U 18)=
+      ff 19+ff 18+carry ff 19+backCarry ff U 19 at he
+    omega
+  have hAB19 : backCarry aa (U+1) 19=1 :=
+    back_high aa (U+1) 19 hAA (by omega) (by omega)
+  have hAL20 : carry aa 20=1 := by
+    change (aa 19+carry aa 19)/10=1
+    rw [hA19,hAL19]
+  have hE19 : ee 19=6 := by
+    have he := growing_balance aa (U+1) 19 hAA (by decide) (by omega) hAG
+    change ee 19+10*(carry aa 20+backCarry aa (U+1) 18)=
+      aa 19+aa 18+carry aa 19+backCarry aa (U+1) 19 at he
+    omega
+  have hEB19 : backCarry ee (U+2) 19=0 :=
+    back_small ee (U+2) 19 hEA (by omega) (by omega)
+  have hEL20 : carry ee 20=0 := by
+    change (ee 19+carry ee 19)/10=0
+    rw [hE19,hEL19]
+  have hD19 : dd 19=9 := by
+    have he := growing_balance ee (U+2) 19 hEA (by decide) (by omega) hEG
+    change dd 19+10*(carry ee 20+backCarry ee (U+2) 18)=
+      ee 19+ee 18+carry ee 19+backCarry ee (U+2) 19 at he
+    omega
+  have hDL19 : carry dd 19=1 := by
+    change (dd 18+carry dd 18)/10=1
+    rw [hD18,hDL18]
+  have hDL20 : carry dd 20=1 := by
+    change (dd 19+carry dd 19)/10=1
+    rw [hD19,hDL19]
+  have hDB19Bit := back_bit dd (U+3) 19 hDA
+  have hUB19Bit := back_bit uu (U+3) 19 hUA
+  have hRB19Bit := back_bit rr (U+3) 19 hRA
+  have hU18Eq : uu 18=backCarry dd (U+3) 19 := by
+    have he := nongrowing_balance dd (U+3) 18 hDA (by omega) hDNG
+    change uu 18+10*(carry dd 19+backCarry dd (U+3) 18)=
+      2*dd 18+carry dd 18+backCarry dd (U+3) 19 at he
+    omega
+  have hUL19 : carry uu 19=0 := by
+    have he := column_equation uu 18
+    change output uu 18+10*carry uu 19=uu 18+carry uu 18 at he
+    omega
+  have hR18Eq :
+      rr 18=2*backCarry dd (U+3) 19+backCarry uu (U+3) 19 := by
+    have he := nongrowing_balance uu (U+3) 18 hUA (by omega) hUNG
+    change rr 18+10*(carry uu 19+backCarry uu (U+3) 18)=
+      2*uu 18+carry uu 18+backCarry uu (U+3) 19 at he
+    omega
+  have hRL19 : carry rr 19=0 := by
+    have he := column_equation rr 18
+    change output rr 18+10*carry rr 19=rr 18+carry rr 18 at he
+    omega
+  have hQ18Eq : qq 18=2*rr 18+1+backCarry rr (U+3) 19 := by
+    have he := nongrowing_balance rr (U+3) 18 hRA (by omega) hRNG
+    change qq 18+10*(carry rr 19+backCarry rr (U+3) 18)=
+      2*rr 18+carry rr 18+backCarry rr (U+3) 19 at he
+    omega
+  have hQ18Small : qq 18≤8 := by omega
+  have hQB18 : backCarry qq (U+3) 18=0 :=
+    back_small qq (U+3) 18 hQA (by omega) hQ18Small
+  have hQL19 : carry qq 19=0 := by
+    change (qq 18+carry qq 18)/10=0
+    have hLow := hQPorts.1
+    omega
+  have hS18Eq : ss 18=qq 18+8 := by
+    have he := growing_balance qq (U+3) 18 hQA (by decide) (by omega) hQG
+    change ss 18+10*(carry qq 19+backCarry qq (U+3) 17)=
+      qq 18+qq 17+carry qq 18+backCarry qq (U+3) 18 at he
+    have hLow := hQPorts.1
+    have hBack := hQPorts.2
+    omega
+  have hSL18 : carry ss 18=1 := by
+    have he := column_equation ss 17
+    change output ss 17+10*carry ss 18=ss 17+carry ss 17 at he
+    have ho := output_bounded ss 17
+    have hb := carry_bounded ss ((U+3)+1) hSA.2.2.1 18 (by omega)
+    omega
+  have hDB19 : backCarry dd (U+3) 19=0 := by
+    apply Classical.byContradiction
+    intro hNot
+    have hBad : backCarry dd (U+3) 19=1 := by omega
+    have hDB20Bad : backCarry dd (U+3) 20=1 := by
+      have he := back_nine_step dd (U+3) 19 hDA (by omega) hD19
+      omega
+    have hU19Bad : uu 19=0 := by
+      have he := nongrowing_balance dd (U+3) 19 hDA (by omega) hDNG
+      change uu 19+10*(carry dd 20+backCarry dd (U+3) 19)=
+        2*dd 19+carry dd 19+backCarry dd (U+3) 20 at he
+      omega
+    have hUB19Bad : backCarry uu (U+3) 19=0 :=
+      back_small uu (U+3) 19 hUA (by omega) (by omega)
+    have hUL20Bad : carry uu 20=0 := by
+      change (uu 19+carry uu 19)/10=0
+      rw [hU19Bad,hUL19]
+    have hR19Small : rr 19≤1 := by
+      have he := nongrowing_balance uu (U+3) 19 hUA (by omega) hUNG
+      change rr 19+10*(carry uu 20+backCarry uu (U+3) 19)=
+        2*uu 19+carry uu 19+backCarry uu (U+3) 20 at he
+      have hb := back_bit uu (U+3) 20 hUA
+      omega
+    have hRB19Bad : backCarry rr (U+3) 19=0 :=
+      back_small rr (U+3) 19 hRA (by omega) (by omega)
+    have hR18Bad : rr 18=2 := by omega
+    have hQ18Bad : qq 18=5 := by omega
+    have hS18Bad : ss 18=13 := by omega
+    have hg := hGuard18
+    unfold _root_.Direct196Nongrowth.DoubleLowGuard at hg
+    rw [hS18Bad] at hg
+    omega
+  have hDB20 : backCarry dd (U+3) 20=0 := by
+    have he := back_nine_step dd (U+3) 19 hDA (by omega) hD19
+    omega
+  have hU19 : uu 19=9 := by
+    have he := nongrowing_balance dd (U+3) 19 hDA (by omega) hDNG
+    change uu 19+10*(carry dd 20+backCarry dd (U+3) 19)=
+      2*dd 19+carry dd 19+backCarry dd (U+3) 20 at he
+    omega
+  have hUL20 : carry uu 20=0 := by
+    change (uu 19+carry uu 19)/10=0
+    rw [hU19,hUL19]
+  have hUB19 : backCarry uu (U+3) 19=0 := by
+    apply Classical.byContradiction
+    intro hNot
+    have hBad : backCarry uu (U+3) 19=1 := by omega
+    have hUB20Bad : backCarry uu (U+3) 20=1 := by
+      have he := back_nine_step uu (U+3) 19 hUA (by omega) hU19
+      omega
+    have hR18Bad : rr 18=1 := by omega
+    have hS18BadEq : ss 18=11+backCarry rr (U+3) 19 := by omega
+    have hRB19Bad : backCarry rr (U+3) 19=0 := by
+      apply Classical.byContradiction
+      intro hNotR
+      have hRBOne : backCarry rr (U+3) 19=1 := by omega
+      have hS18Twelve : ss 18=12 := by omega
+      have hg := hGuard18
+      unfold _root_.Direct196Nongrowth.DoubleLowGuard at hg
+      rw [hS18Twelve] at hg
+      omega
+    have hR19Bad : rr 19=9 := by
+      have he := nongrowing_balance uu (U+3) 19 hUA (by omega) hUNG
+      change rr 19+10*(carry uu 20+backCarry uu (U+3) 19)=
+        2*uu 19+carry uu 19+backCarry uu (U+3) 20 at he
+      omega
+    have hRB20Bad : backCarry rr (U+3) 20=0 := by
+      have he := back_nine_step rr (U+3) 19 hRA (by omega) hR19Bad
+      omega
+    have hRL20Bad : carry rr 20=0 := by
+      change (rr 19+carry rr 19)/10=0
+      rw [hR19Bad,hRL19]
+    have hQ19Bad : qq 19=18 := by
+      have he := nongrowing_balance rr (U+3) 19 hRA (by omega) hRNG
+      change qq 19+10*(carry rr 20+backCarry rr (U+3) 19)=
+        2*rr 19+carry rr 19+backCarry rr (U+3) 20 at he
+      omega
+    have hQB19Bad : backCarry qq (U+3) 19=1 :=
+      back_high qq (U+3) 19 hQA (by omega) (by omega)
+    have hQL20Bad : carry qq 20=1 := by
+      change (qq 19+carry qq 19)/10=1
+      rw [hQ19Bad,hQL19]
+    have hQ18Bad : qq 18=3 := by omega
+    have hS18Bad : ss 18=11 := by omega
+    have hS19Bad : ss 19=12 := by
+      have he := growing_balance qq (U+3) 19 hQA (by decide) (by omega) hQG
+      change ss 19+10*(carry qq 20+backCarry qq (U+3) 18)=
+        qq 19+qq 18+carry qq 19+backCarry qq (U+3) 19 at he
+      omega
+    have hSL19Bad : carry ss 19=1 := by
+      change (ss 18+carry ss 18)/10=1
+      rw [hS18Bad,hSL18]
+    have hg := hGuardAt 19 (by omega)
+    unfold _root_.Direct196Nongrowth.DoubleLowGuard at hg
+    rw [hS19Bad] at hg
+    omega
+  have hUB20 : backCarry uu (U+3) 20=0 := by
+    have he := back_nine_step uu (U+3) 19 hUA (by omega) hU19
+    omega
+  have hR19 : rr 19=18 := by
+    have he := nongrowing_balance uu (U+3) 19 hUA (by omega) hUNG
+    change rr 19+10*(carry uu 20+backCarry uu (U+3) 19)=
+      2*uu 19+carry uu 19+backCarry uu (U+3) 20 at he
+    omega
+  have hRB19 : backCarry rr (U+3) 19=1 :=
+    back_high rr (U+3) 19 hRA (by omega) (by omega)
+  have hRL20 : carry rr 20=1 := by
+    change (rr 19+carry rr 19)/10=1
+    rw [hR19,hRL19]
+  have hQ19 : qq 19=16+backCarry rr (U+3) 20 := by
+    have he := nongrowing_balance rr (U+3) 19 hRA (by omega) hRNG
+    change qq 19+10*(carry rr 20+backCarry rr (U+3) 19)=
+      2*rr 19+carry rr 19+backCarry rr (U+3) 20 at he
+    omega
+  have hR18 : rr 18=0 := by omega
+  have hQ18 : qq 18=2 := by omega
+  have hS18 : ss 18=10 := by omega
+  have hSL19 : carry ss 19=1 := by
+    change (ss 18+carry ss 18)/10=1
+    rw [hS18,hSL18]
+  have hRB20Bit := back_bit rr (U+3) 20 hRA
+  have hQB19 : backCarry qq (U+3) 19=1 :=
+    back_high qq (U+3) 19 hQA (by omega) (by omega)
+  have hQL20 : carry qq 20=1 := by
+    change (qq 19+carry qq 19)/10=1
+    omega
+  have hS19 : ss 19=9+backCarry rr (U+3) 20 := by
+    have he := growing_balance qq (U+3) 19 hQA (by decide) (by omega) hQG
+    change ss 19+10*(carry qq 20+backCarry qq (U+3) 18)=
+      qq 19+qq 18+carry qq 19+backCarry qq (U+3) 19 at he
+    omega
+  have hSL20 : carry ss 20=1 := by
+    change (ss 19+carry ss 19)/10=1
+    omega
+  exact ⟨hFrame,⟨hFForm,hFL20,hA19,hE19,hD19,hAL20,hAB19,hEL20,hEB19,hDL20,hUL20,hDB19,hDB20,hUB19,hUB20,hU19,hR19,hRB19,hRL20,hQ19,hQ18,hS18,hQL19,hQB18,hQL20,hQB19,hS19,hSL20,hSL19,hRL19,hUL19,hDL19⟩,hGuardAt⟩
