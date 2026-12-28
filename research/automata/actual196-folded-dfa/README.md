@@ -4,6 +4,10 @@
 
 ## Further searches
 
+* [Observed-prefix completion](prefix-covers/README.md) proves when observed prefixes extend to a deterministic refinement and records a checked 72-state requirement over the fixed 45-state quotient.
+
+* [Total-state budgets](budget-covers/README.md) gives checked bounds of 71 and 66 states for refinements onto two fixed bases, with 49 new arithmetic table refutations.
+
 * [Binary fiber obstructions](color-covers/README.md) gives a checked three-prefix triangle, unrestricted binary-edge exclusions for two fixed bases, and witnessed fiber capacities for all 24 base tables.
 
 * [Letter-uniform tag maps](letter-covers/README.md) gives two checked exclusions of complete three-tag permutation families and replays 71 new transition-table refutations.
