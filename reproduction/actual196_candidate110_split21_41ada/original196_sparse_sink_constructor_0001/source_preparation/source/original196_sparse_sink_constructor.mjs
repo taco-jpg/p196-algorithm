@@ -39,6 +39,8 @@ function limitsOf(raw) {
     out[name] = value;
   }
   if (out.maxProductRows < 2) fail("Two initial physical rows required");
+  if (out.maxActions > Math.floor((Number.MAX_SAFE_INTEGER - 1) / 2))
+    fail("Action allowance exceeds exact transition-counter range");
   return Object.freeze(out);
 }
 function nextMonitor(m, q) {
