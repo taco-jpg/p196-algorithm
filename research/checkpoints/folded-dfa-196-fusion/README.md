@@ -4,6 +4,8 @@
 
 ## Further searches
 
+* [Letter-uniform tag maps](letter-covers/README.md) gives two checked exclusions of complete three-tag permutation families and replays 71 new transition-table refutations.
+
 * [Three-tag refinements](fiber-covers/README.md) tests mixed permutations and tag-merging maps, and replays 92 distinct transition-table exclusions.
 
 * [Parity covers](parity-covers/README.md) splits earlier transition tables into tagged copies, replays the resulting refutations, and exhausts one binary cover family.
