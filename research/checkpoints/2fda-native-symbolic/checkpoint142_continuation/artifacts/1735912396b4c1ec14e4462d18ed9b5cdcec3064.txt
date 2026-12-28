@@ -1,0 +1,4 @@
+import P196.Actual196BTenThirdTwelvePredecessors
+#print axioms Actual196BTenThirdTwelvePredecessors.actual_five_two_six_four_impossible
+#print axioms Actual196BTenThirdTwelvePredecessors.previous_ten_four_twelve
+#print axioms Actual196BTenThirdTwelvePredecessors.previous_ten_thirteen_twelve
