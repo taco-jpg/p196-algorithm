@@ -14,7 +14,7 @@ c("source-author-excluded",contract.two_distinct_non_author_reviewers_required==
 c("current-control-schema",contract.report_schema==="p196-one-bundle-native119-three-receiver-control-review-v1"&&T["receive_originals.py"].includes(contract.report_schema));
 c("current-control-code-pins",eq(contract.receiver_pin,H(T["receive_originals.py"]))&&eq(contract.validator_pin,H(T["validate_originals.py"]))&&eq(contract.workflow_pin,H(T["workflow_candidate.yml.txt"]))&&eq(contract.prepared_plan_pin,H(T["RECEIVE_PLAN.json"])));
 c("plan-workflow-pin",eq(plan.workflow_pin,H(T["workflow_candidate.yml.txt"])));
-c("current-manifest-exact",Object.keys(manifest.files).length===19&&Object.entries(manifest.files).every(([k,v])=>eq(v,H(T[k]))));
+c("current-manifest-exact",Object.keys(manifest.files).length===20&&Object.entries(manifest.files).every(([k,v])=>eq(v,H(T[k]))));
 c("eleven-input-pins",Object.keys(plan.input_pins).length===11&&Object.entries(plan.input_pins).every(([k,v])=>eq(v,H(T[k]))));
 c("case-pin-exact",eq(plan.cases[0].pin,H(T[casePath])));
 c("case-original-identity",cs.original.run_id===52209428152&&cs.original.job_id===161449575712&&cs.original.run_attempt===1&&cs.original.head===capture.activation&&cs.original.artifact_id===18014523882);
@@ -72,11 +72,25 @@ c("literal5290-native-stage-reference",H(T["NativeGate.stage.py.txt"]).bytes===5
 function blocks(s){const m=[...s.matchAll(/^(?:def|class) ([A-Za-z_]\w*)[(:]/gm)];return Object.fromEntries(m.map((x,i)=>[x[1],s.slice(x.index,m[i+1]?.index??s.length)]));}
 const bb=blocks(E.baseline_receiver),nb=blocks(T["receive_originals.py"]);
 c("all26-complete-function-blocks",Object.keys(bb).length===26&&eq(Object.keys(bb),Object.keys(nb))&&fb.receiver_blocks.every(r=>eq(r.before,H(bb[r.name]))&&eq(r.after,H(nb[r.name]))&&r.whole_literal===(bb[r.name]===nb[r.name])));
-c("21-literal-function-blocks",fb.unchanged_receiver_blocks.length===21&&fb.unchanged_receiver_blocks.every(n=>bb[n]===nb[n]));
+c("22-literal-function-blocks",fb.unchanged_receiver_blocks.length===22&&fb.unchanged_receiver_blocks.every(n=>bb[n]===nb[n]));
 c("group-v2-protocol-literal",bb.publish_files===nb.publish_files&&T["receive_originals.py"].includes('"p196-verified-original-modules-receiving-v2"'));
 c("exact-allowlisted-original",T["receive_originals.py"].includes("ORIGINAL_IDS = ((52209428152, 18014523882),)")&&!T["receive_originals.py"].includes("18012741391"));
 c("one-request-latch-literal",bb.api===nb.api&&bb.verify_original_metadata===nb.verify_original_metadata&&bb.copy_bounded===nb.copy_bounded&&bb.record_state===nb.record_state);
 c("same-data-only-resource-limits",T["workflow_candidate.yml.txt"].includes("ulimit -v 1048576")&&T["workflow_candidate.yml.txt"].includes("ulimit -t 180")&&T["workflow_candidate.yml.txt"].includes("timeout --signal=TERM --kill-after=10s 600")&&T["workflow_candidate.yml.txt"].includes("fetch-depth: 0"));
 c("all-prior-active-workflows-forbidden",plan.forbidden_active_workflows.includes(".github/workflows/research-serotine95-next-history.yml")&&plan.forbidden_active_workflows.includes(".github/workflows/research-serotine95-receive-small-fourth.yml")&&eq(contract.forbidden_active_workflows,plan.forbidden_active_workflows));
+
+const receiptPattern=/"original_stage_receipts": ([0-9]+) \* len\(verified\)/g;
+const multipliers=[...T["receive_originals.py"].matchAll(receiptPattern)].map(m=>Number(m[1]));
+const batchCount=Number(/"original_stage_receipts": ([0-9]+),\n\s*"received_original_requests"/.exec(nb.publish_batch)?.[1]);
+const independentReceiptCount=cs.providers.reduce((n,p)=>n+Object.keys(p.saved_stage_records).length,0);
+c("two-per-module-receipt-multipliers",eq(multipliers,[3,3]));
+c("validation-receipts-equal-nine-saved-stages",multipliers[0]*cs.providers.length===9&&multipliers[0]*cs.providers.length===independentReceiptCount);
+c("descriptor-receipts-equal-nine-saved-stages",multipliers[1]*cs.providers.length===9&&multipliers[1]*cs.providers.length===independentReceiptCount);
+c("single-batch-nine-receipt-literal",batchCount===9&&batchCount===independentReceiptCount);
+const correction=J("RECEIPT_COUNT_CORRECTION.json"),correctiveFrame=correction.replacements[0];
+c("rejected-v0-receiver-exactly-two-count-fixes",correctiveFrame.count===2&&eq(H(T["receive_originals.py"].split(correctiveFrame.after).join(correctiveFrame.before)),correction.rejected_receiver_pin));
+c("rejected-v0-count-demonstrably27",9*cs.providers.length===27&&9*cs.providers.length!==independentReceiptCount);
+c("narrow-single-batch-delta-frame",delta.receiver.replacements.filter(f=>f.before.includes('"original_stage_receipts"')).length===1&&delta.receiver.replacements.find(f=>f.before.includes('"original_stage_receipts"')).count===1&&delta.receiver.replacements.find(f=>f.before.includes('"original_stage_receipts"')).before.includes('"received_original_requests"'));
+
 return {schema:"p196-native119-three-receiver-author-checks-v1",checks:C,checks_passed:C.filter(x=>x.ok).length,checks_failed:C.filter(x=>!x.ok).length,native_processes:0,original_requests:0,opaque_body_reads:0,accepted_proof_replays:0,qualification:"Data-only current source/metadata review. No original log parser, archive receiver, validator payload intake, native process or ref action was executed."};
 }
