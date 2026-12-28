@@ -1,0 +1,118 @@
+theorem same_ten_one_or_sixteen_seven_next_bounds
+    (A P U : Nat → Nat) (V W i : Nat) (hA : Admissible V A) (hP : Admissible W P)
+    (hWV : W = V + 1) (hHead : A 0 ≤ 9) (hi : i < V)
+    (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ j, j < V + 1 → nextColumns A V j = P j)
+    (hPU : ∀ j, j < W + 1 → nextColumns P W j = U j)
+    (hState : (P i = 10 ∧ Matched A V i 1) ∨ (P i = 16 ∧ Matched A V i 7)) :
+    (P i = 10 → U (i + 1) ≤ 9) ∧ (P i = 16 → 6 ≤ U (i + 1)) := by
+  rcases hState with ⟨p10,matched⟩ | ⟨p16,matched⟩
+  · have room := matched_terminal_room A V i 1 hi hHead hGrowA matched
+    have phase := (same_matched_ancestor_phase_step A P V i 1 hA room hGrowA hAP (by decide) matched).2
+    have pBound : P (i + 1) ≤ 11 := by
+      rcases phase with ⟨base,bound,_matched,sum⟩ | ⟨_lower,sum⟩ | ⟨_upper,sum⟩ <;> omega
+    have low1 : carry P (i + 1) = 1 := by
+      have bit := row_bit P W i hP (by omega)
+      rw [row_low P i,p10]
+      omega
+    have back : carry P (W - (i + 1)) =
+        (P (i + 1) + carry P (W - (i + 2))) / 10 := row_high P W (i + 1) hP (by omega)
+    have emit : U (i + 1) = (P (i + 1) + 1) % 10 + (10 + carry P (W - (i + 1))) % 10 := by
+      simpa only [hPU (i + 1) (by omega),p10,low1] using row_grow P W i hP (by omega) hGrowP
+    have upper := ten_emission_upper (P (i + 1)) (carry P (W - (i + 1)))
+      (carry P (W - (i + 2))) (U (i + 1)) pBound
+      (row_bit P W (W - (i + 1)) hP (Nat.sub_le _ _))
+      (row_bit P W (W - (i + 2)) hP (Nat.sub_le _ _)) back emit
+    exact ⟨fun _ => upper,fun h16 => False.elim (by omega)⟩
+  · have room := matched_terminal_room A V i 7 hi hHead hGrowA matched
+    have phase := (same_matched_ancestor_phase_step A P V i 7 hA room hGrowA hAP (by decide) matched).2
+    have pBounds : 6 ≤ P (i + 1) ∧ P (i + 1) ≤ 17 := by
+      rcases phase with ⟨base,bound,_matched,sum⟩ | ⟨_lower,sum⟩ | ⟨_upper,sum⟩ <;> omega
+    have low1 : carry P (i + 1) = 1 := by
+      have bit := row_bit P W i hP (by omega)
+      rw [row_low P i,p16]
+      omega
+    have back : carry P (W - (i + 1)) =
+        (P (i + 1) + carry P (W - (i + 2))) / 10 := row_high P W (i + 1) hP (by omega)
+    have emit : U (i + 1) = (P (i + 1) + 1) % 10 + (16 + carry P (W - (i + 1))) % 10 := by
+      simpa only [hPU (i + 1) (by omega),p16,low1] using row_grow P W i hP (by omega) hGrowP
+    have lower := sixteen_emission_lower (P (i + 1)) (carry P (W - (i + 1)))
+      (carry P (W - (i + 2))) (U (i + 1)) pBounds.1 pBounds.2
+      (row_bit P W (W - (i + 1)) hP (Nat.sub_le _ _))
+      (row_bit P W (W - (i + 2)) hP (Nat.sub_le _ _)) back emit
+    exact ⟨fun h10 => False.elim (by omega),fun _ => lower⟩
+
+private theorem same_zero_cuts_low110_force_eighteen
+    (U : Nat → Nat) (L i : Nat) (hU : Admissible L U)
+    (hT : Admissible L (T U L)) (hR : Admissible L (R U L))
+    (hi : i < L) (hcU : carry U L = 0) (hcT : carry (T U L) L = 0) (hcR : carry (R U L) L = 0)
+    (lower : 6 ≤ U i) (lowU : carry U i = 1) (lowT : carry (T U L) i = 1) (lowR : carry (R U L) i = 0)
+    (highU : carry U (L - i) = 0) (highT : carry (T U L) (L - i) = 0) (highR : carry (R U L) (L - i) = 0) :
+    Q U L i = 18 := by
+  have backU : 0 = (U i + carry U (L - (i + 1))) / 10 := by
+    simpa only [highU] using row_high U L i hU hi
+  have backT : 0 = (T U L i + carry (T U L) (L - (i + 1))) / 10 := by
+    simpa only [highT] using row_high (T U L) L i hT hi
+  have backR : 0 = (R U L i + carry (R U L) (L - (i + 1))) / 10 := by
+    simpa only [highR] using row_high (R U L) L i hR hi
+  have emitT : T U L i = (U i + 1) % 10 + (U i + carry U (L - (i + 1))) % 10 := by
+    simpa only [T,lowU] using row_ng U L i hU hi hcU
+  have emitR : R U L i = (T U L i + 1) % 10 + (T U L i + carry (T U L) (L - (i + 1))) % 10 := by
+    simpa only [R,lowT] using row_ng (T U L) L i hT hi hcT
+  have emitQ : Q U L i = R U L i % 10 + (R U L i + carry (R U L) (L - (i + 1))) % 10 := by
+    simpa only [Q,lowR,Nat.add_zero] using row_ng (R U L) L i hR hi hcR
+  exact zero_cuts_force_eighteen (U i) (T U L i) (R U L i) (Q U L i)
+    (carry U (L - (i + 1))) (carry (T U L) (L - (i + 1))) (carry (R U L) (L - (i + 1)))
+    lower (row_bit U L (L - (i + 1)) hU (Nat.sub_le _ _))
+    (row_bit (T U L) L (L - (i + 1)) hT (Nat.sub_le _ _))
+    (row_bit (R U L) L (L - (i + 1)) hR (Nat.sub_le _ _)) backU backT backR emitT emitR emitQ
+
+private theorem same_bounded_high111_low01_impossible
+    (U : Nat → Nat) (L i : Nat) (hU : Admissible L U)
+    (hT : Admissible L (T U L)) (hR : Admissible L (R U L))
+    (hi : i < L) (hcU : carry U L = 0) (hcT : carry (T U L) L = 0)
+    (upper : U i ≤ 9) (lowU : carry U i = 0) (lowT : carry (T U L) i = 1)
+    (highU : carry U (L - i) = 1) (highT : carry (T U L) (L - i) = 1) (highR : carry (R U L) (L - i) = 1) :
+    False := by
+  have backU : 1 = (U i + carry U (L - (i + 1))) / 10 := by
+    simpa only [highU] using row_high U L i hU hi
+  have backT : 1 = (T U L i + carry (T U L) (L - (i + 1))) / 10 := by
+    simpa only [highT] using row_high (T U L) L i hT hi
+  have backR : 1 = (R U L i + carry (R U L) (L - (i + 1))) / 10 := by
+    simpa only [highR] using row_high (R U L) L i hR hi
+  have emitT : T U L i = U i % 10 + (U i + carry U (L - (i + 1))) % 10 := by
+    simpa only [T,lowU,Nat.add_zero] using row_ng U L i hU hi hcU
+  have emitR : R U L i = (T U L i + 1) % 10 + (T U L i + carry (T U L) (L - (i + 1))) % 10 := by
+    simpa only [R,lowT] using row_ng (T U L) L i hT hi hcT
+  exact bounded_high111_impossible (U i) (T U L i) (R U L i)
+    (carry U (L - (i + 1))) (carry (T U L) (L - (i + 1))) (carry (R U L) (L - (i + 1)))
+    upper (row_bit U L (L - (i + 1)) hU (Nat.sub_le _ _))
+    (row_bit (T U L) L (L - (i + 1)) hT (Nat.sub_le _ _))
+    (row_bit (R U L) L (L - (i + 1)) hR (Nat.sub_le _ _)) backU backT backR emitT emitR
+
+private theorem future_two_two_excludes_eighteen
+    (q : Nat → Nat) (L i : Nat) (hq : Admissible L q)
+    (hB : Admissible (L + 1) (nextColumns q L)) (hi : i + 1 < L)
+    (hg : carry q L = 1) (hB0 : carry (nextColumns q L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns q L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns q L) (L + 1)) (L + 1) j ≤ 9)
+    (q2 : q i = 2) (b2 : nextColumns q L i = 2) : q (i + 1) ≠ 18 := by
+  intro q18
+  let B := nextColumns q L
+  have low0 : carry q (i + 1) = 0 := by
+    have bit := row_bit q L i hq (by omega)
+    rw [row_low q i,q2]
+    omega
+  have high1 : carry q (L - (i + 1)) = 1 := by
+    have he := row_high q L (i + 1) hq hi
+    rw [q18] at he
+    have bit := row_bit q L (L - (i + 2)) hq (Nat.sub_le _ _)
+    omega
+  have b11 : B (i + 1) = 11 := by
+    simpa only [B,q2,q18,low0,high1,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] using row_grow q L i hq hi hg
+  have compatible := P196.Actual196NongrowthAdjacency.two_nongrowth_profile_adjacent B (L + 1)
+    hB.2.2.1 hB.2.2.2.1 hB0 hC0 hsmall i (by omega)
+  have bad : ¬ P196.Actual196NongrowthAdjacency.Compatible 2 11 := by decide
+  exact bad (by simpa only [B,b2,b11] using compatible)
+
