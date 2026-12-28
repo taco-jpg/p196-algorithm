@@ -1,0 +1,5 @@
+# Current three-module original parser: source only
+
+Corrected actual runtime680e is bound with its complete scope, seven imported types, literal126 old object identities and unchanged5290-byte stage serializer. The25151-byte generic parser and all validation branches are literal18f reuse. Ten reversible frames change names, current complete static pin/source and exact3/7/9/126/129 totals. Author44/0 is a source inspection only; neither actual nor synthetic transcript parser was invoked. An initial observer count-field mistake is disclosed separately.
+
+Root owns the sole future original intake. Independent current parser review and both current runtime controls are required before activation. Input must contain the actual run/job/attempt, frozen scope, exact saved-original Git commit/tree/path/pins and a terminalPin containing only bytes/sha256. Full failure output is preserved; valid earlier modules may be admitted only by the unchanged strict prefix rule. Invalid transcript evidence yields no accepted authority. No old original is reopened.
