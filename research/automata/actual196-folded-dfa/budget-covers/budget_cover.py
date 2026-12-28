@@ -140,8 +140,10 @@ def setup(args):
     return cover,actual,known,canonical,rows,(fold,ordinary,run,step)
 
 
-def search(args):
+def search(args, prepare=None):
     cover,actual,known,canonical,rows,arithmetic=setup(args)
+    if prepare is not None:
+        prepare(cover,args.cliques,args.base_key)
     import letter_cover
     out=Path(args.output)
     out.mkdir(parents=True,exist_ok=True)

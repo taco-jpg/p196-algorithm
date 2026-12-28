@@ -4,6 +4,10 @@
 
 ## Further searches
 
+* [Anchoring by arithmetic witnesses](anchored-covers/README.md) excludes every refinement through 72 states over the fixed 45-state quotient and checks new fiber capacities for six quotients.
+
+* [Learning transition rows](row-covers/README.md) extends the observed-prefix search with shared row constraints and records 25 new exact table refutations.
+
 * [Observed-prefix completion](prefix-covers/README.md) proves when observed prefixes extend to a deterministic refinement and records a checked 72-state requirement over the fixed 45-state quotient.
 
 * [Total-state budgets](budget-covers/README.md) gives checked bounds of 71 and 66 states for refinements onto two fixed bases, with 49 new arithmetic table refutations.

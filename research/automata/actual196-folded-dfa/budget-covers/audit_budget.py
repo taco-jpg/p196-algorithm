@@ -28,7 +28,7 @@ def verify_proof(root,work,name,cnf,digest,args):
         subprocess.run([args.lean,'--run',str(program),str(formula),str(proof)],check=True)
 
 
-def audit(args):
+def audit(args, prepare=None):
     for p in (args.colors,args.letters):
         sys.path.insert(0,p)
     import color_cover,letter_cover
@@ -49,6 +49,8 @@ def audit(args):
             history=args.history+([str(earlier)] if trial['current_history'] else []))
         setup=color_cover.setup if trial['engine']=='color' else budget_cover.setup
         cover,actual,known,canonical,rows,arithmetic=setup(config)
+        if prepare is not None:
+            prepare(cover,args.cliques,trial['base'])
         models=root/'models'/name
         log=(root/'models'/(name+'.log')).read_text().splitlines()
         checks={int(f[1]):(f[7],f[8]) for line in log if line.startswith('round ') if (f:=line.split())}
