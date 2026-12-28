@@ -1,0 +1,115 @@
+import Std
+
+/-! Fourth-column restrictions from SAME phase9,11,13 zero reverse cuts.
+The scalar lemma preserves each separate carry and every surviving case. -/
+namespace W20ScalarT240.Terminal9TenFourth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+def FourthProfile (p a u v : Nat) : Prop :=
+  (p=0 ∧ u=1+a ∧ v=2+a) ∨
+  (p=1 ∧ u=3+a ∧ v=4+a) ∨
+  (p=2 ∧ u=5+a ∧ v=6+a) ∨
+  (p=4 ∧ a=1 ∧ u=10 ∧ v=2) ∨
+  (p=5 ∧ u=11+a ∧ v=3+a) ∨
+  (p=6 ∧ u=13+a ∧ v=5+a) ∨
+  (p=7 ∧ a=0 ∧ u=15 ∧ v=7)
+
+private theorem eight_nine_of_zero_sum (v c : Nat)
+    (hvc : v+c≤9) (hn : ¬v≤7) : v=8 ∨ v=9 := by omega
+
+private theorem zero_one_of_le (n : Nat) (hn : n≤1) : n=0 ∨ n=1 := by omega
+
+theorem zero_future_upper (v c d e w z : Nat)
+    (hc : c≤1) (hd : d≤1) (he : e≤1)
+    (hvc : v+c≤9) (hze : z+e≤9)
+    (fw : w=v%10+(v+c)%10)
+    (fz : z=(w+1)%10+2+(w+d)/10) : v≤7 := by
+  by_cases h : v≤7
+  · exact h
+  · have vs := eight_nine_of_zero_sum v c hvc h
+    have cs := zero_one_of_le c hc
+    have ds := zero_one_of_le d hd
+    rcases vs with rfl | rfl <;>
+      rcases cs with rfl | rfl <;>
+      rcases ds with rfl | rfl <;>
+      simp only [Nat.reduceAdd,Nat.reduceMod] at fw <;>
+      subst w <;>
+      simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at fz <;>
+      subst z <;> omega
+
+#print axioms zero_future_upper
+
+theorem input_profile (p a b u v : Nat)
+    (ha : a≤1) (hb : b≤1) (hpa : p+a≤9) (hv : v≤7)
+    (fu : u=(p+1)%10+(p+a)%10)
+    (fv : v=u%10+1+(u+b)/10) :
+    FourthProfile p a u v := by
+  have pm : (p+a)%10=p+a := by omega
+  rw [pm] at fu
+  have u18 : u≤18 := by omega
+  have pq : (p+1)/10=0 ∨ (p+1)/10=1 := by omega
+  have uq : u/10=0 ∨ u/10=1 := by omega
+  have bq : (u+b)/10=0 ∨ (u+b)/10=1 := by omega
+  have aas : a=0 ∨ a=1 := by omega
+  have bbs : b=0 ∨ b=1 := by omega
+  unfold FourthProfile
+  rcases pq with pq | pq <;>
+    rcases uq with uq | uq <;>
+    rcases bq with bq | bq <;>
+    rcases aas with aa | aa <;>
+    rcases bbs with bb | bb <;> omega
+
+#print axioms input_profile
+
+theorem columns_to_profile (p u v w z a b c d e : Nat)
+    (ha : a≤1) (hb : b≤1) (hc : c≤1) (hd : d≤1) (he : e≤1)
+    (cut9 : (p+a)/10=0) (cut11 : (v+c)/10=0) (cut13 : (z+e)/10=0)
+    (fu : u=(p+1)%10+(p+a)%10)
+    (fv : v=u%10+1+(u+b)/10)
+    (fw : w=v%10+(v+c)%10)
+    (fz : z=(w+1)%10+2+(w+d)/10) :
+    FourthProfile p a u v ∧ v≤7 := by
+  have hpa : p+a≤9 := by omega
+  have hvc : v+c≤9 := by omega
+  have hze : z+e≤9 := by omega
+  have vu := zero_future_upper v c d e w z hc hd he hvc hze fw fz
+  exact ⟨input_profile p a b u v ha hb hpa vu fu fv,vu⟩
+
+#print axioms columns_to_profile
+
+theorem fourth_cover (p a u v : Nat) (h : FourthProfile p a u v) :
+    p=0 ∨ p=1 ∨ p=2 ∨ p=4 ∨ p=5 ∨ p=6 ∨ p=7 := by
+  unfold FourthProfile at h
+  omega
+
+theorem fourth_ports (p a u v : Nat) (h : FourthProfile p a u v) :
+    (p=4 → a=1) ∧ (p=7 → a=0) := by
+  unfold FourthProfile at h
+  constructor <;> intro hp <;> omega
+
+#print axioms fourth_cover
+#print axioms fourth_ports
+
+/-- The moving predecessor of an allowed phase9 fourth retains its actual
+two inlet bits. This is a scalar implication, not an independent suffix. -/
+theorem zero_moving_preimage (v c d w p : Nat)
+    (hv : v≤7) (hc : c≤1) (hd : d≤1)
+    (fw : w=(v+1)%10+(v+c)%10)
+    (fp : p=w%10+2+(w+d)/10)
+    (hp : p≤7) (hn : p≠3) :
+    (v=0 ∨ v=1 ∨ v=2 ∨ v=5 ∨ v=6) ∧ (v=2 → c=0) := by
+  have vs : v=0 ∨ v=1 ∨ v=2 ∨ v=3 ∨ v=4 ∨ v=5 ∨ v=6 ∨ v=7 := by omega
+  have cs : c=0 ∨ c=1 := by omega
+  have ds : d=0 ∨ d=1 := by omega
+  rcases vs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases cs with rfl | rfl <;>
+    rcases ds with rfl | rfl <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at fw <;>
+    subst w <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at fp <;> omega
+
+#print axioms zero_moving_preimage
+end W20ScalarT240.Terminal9TenFourth
