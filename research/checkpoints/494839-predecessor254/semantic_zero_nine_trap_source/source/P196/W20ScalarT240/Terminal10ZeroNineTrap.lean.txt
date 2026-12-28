@@ -1,0 +1,95 @@
+import P196.W20ScalarT240.ShiftedColumnTrap
+import P196.W20ScalarT240.Terminal11TenFutureActual
+import P196.W20ScalarT240.Terminal11OneTwoNineExcluded
+
+/-! The actual phase10 prefix [11,0,9] enters the accepted shifted trap.
+The two true reverse cuts are selected by the accepted phase11 suppliers. -/
+namespace W20ScalarT240.Terminal10ZeroNineTrap
+open ExceptionalPrefix ActualPrefixForward Terminal76Boundary ColumnNormalization
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem take_getD (q : List Nat) (n i : Nat) (hi : i<n) :
+    (q.take n).getD i 0=q.getD i 0 := by
+  simp only [List.getD_eq_getElem?_getD,List.getElem?_take,hi,↓reduceIte]
+
+private theorem actual_edge (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows=true) (t : Nat) (ht : t<240) :
+    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) [])=true := by
+  simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at hc
+  exact List.all_eq_true.mp hc.2 t (List.mem_range.mpr ht)
+
+private theorem low_zero (l : Nat) (hl : l≤1) : (norm [11,0,9] l).2=0 := by
+  have lc : l=0 ∨ l=1 := by omega
+  rcases lc with rfl | rfl <;> rfl
+
+private theorem step10_zero_nine (c : Nat) (hc : c≤1) :
+    step 10 [11,0,9] c=[1,2,9+c] := by
+  have cc : c=0 ∨ c=1 := by omega
+  rcases cc with rfl | rfl <;> rfl
+
+private theorem nine_inlet_one (c : Nat) (hc : c≤1) (hl : 10≤9+c) : c=1 := by
+  omega
+
+theorem caps_phase10_1109_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 3≤width)
+    (hentry : (rows.getD (base+10) []).take 3=[11,0,9]) : False := by
+  obtain ⟨c,ca,e10⟩ := caps_forward_prefix width rows hc base hb
+    10 (by decide) 3 (by decide) hw 3 (by decide)
+  have cb : c.val≤1 := Nat.le_of_lt_succ c.isLt
+  have q11 : (rows.getD (base+11) []).take 3=[1,2,9+c.val] := by
+    change (rows.getD (base+11) []).take 3=
+      (step 10 ((rows.getD (base+10) []).take 3) c.val).take 3 at e10
+    rw [hentry,step10_zero_nine c.val cb] at e10
+    exact e10
+  have lower := Terminal11OneTwoNineExcluded.caps_phase11_12_third_at_least_ten
+    width rows hc base hb hw (9+c.val) q11
+  have c1 : c.val=1 := nine_inlet_one c.val cb lower
+  have selected : (rows.getD (base+11) []).take 3=[1,2,10] := by
+    simpa only [c1] using q11
+  have highC := Terminal11TenFuture.caps_phase11_1210_inlet_three_one
+    width rows hc base hb hw selected
+  have highB : highCarryAt (rows.getD (base+10) []) (scalarCarry (base+10)) 3=1 :=
+    ca.symm.trans c1
+  have prev : base+10-1=base+9 := by omega
+  have mod9 : (base+9+1)%240=base+10 := by omega
+  have mod10 : (base+10+1)%240=base+11 := by omega
+  have edge9 : edgeB width (base+9)
+      (rows.getD (base+9) []) (rows.getD (base+10) [])=true := by
+    simpa only [mod9] using actual_edge width rows hc (base+9) (by omega)
+  have edge10 : edgeB width (base+10)
+      (rows.getD (base+10) []) (rows.getD (base+11) [])=true := by
+    simpa only [mod10] using actual_edge width rows hc (base+10) (by omega)
+  have lenB := (edge_ports width (base+10) _ _ edge10).1
+  have value : (rows.getD (base+10) []).getD 2 0=9 := by
+    have h : ((rows.getD (base+10) []).take 3).getD 2 0=9 :=
+      congrArg (fun q : List Nat => q.getD 2 0) hentry
+    rw [take_getD _ 3 2 (by decide)] at h
+    exact h
+  have lowB : lowCarryAt (rows.getD (base+10) [])
+      (leftLow (base+10) (cut (base+10))) 3=0 := by
+    change (norm ((rows.getD (base+10) []).take 3)
+      (leftLow (base+10) (cut (base+10)))).2=0
+    rw [hentry]
+    exact low_zero _ (leftLow_le_one _ _)
+  have previous : highDigitAt (rows.getD (base+10) []) (scalarCarry (base+10)) 2=0 := by
+    have h := highDigitAt_eq (rows.getD (base+10) []) (scalarCarry (base+10)) 2
+      (by rw [lenB]; exact Nat.lt_of_lt_of_le (by decide : 2<3) hw)
+    rw [value,highB] at h
+    exact h
+  apply ShiftedColumnTrap.shifted_no_trap width (base+10)
+    (rows.getD (base+9) []) (rows.getD (base+10) []) (rows.getD (base+11) [])
+    (by simpa only [prev] using edge9) edge10
+    (by rw [prev]; rcases hb with rfl | rfl | rfl <;> decide)
+    (by rw [prev]; rcases hb with rfl | rfl | rfl <;> decide)
+    (by rcases hb with rfl | rfl | rfl <;> decide)
+    (by rcases hb with rfl | rfl | rfl <;> decide)
+    3 (by decide) hw lowB highB
+  · simpa only [mod10] using highC
+  · exact previous
+
+#print axioms caps_phase10_1109_excluded
+end W20ScalarT240.Terminal10ZeroNineTrap

@@ -1,0 +1,95 @@
+import P196.W20ScalarT240.Terminal0SixTenSmallActual
+import P196.W20ScalarT240.Terminal5TenMiddleActual
+
+/-! Direct composition of the small early profiles with the accepted
+phase5 middle endpoint. Every cut and row belongs to the same capsule. -/
+namespace W20ScalarT240.Terminal0SixTenSmallReduced
+open ColumnNormalization PrefixNextBaseTransport Terminal0SixTenSmall
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+def ReducedProfile (x a c d n : Nat) : Prop :=
+  (x=0 ∧ a=1 ∧ c=1 ∧ d=1 ∧ n=3) ∨
+  (x=1 ∧ ((a=0 ∧ c=0 ∧ n=3) ∨ (a=1 ∧ c=1 ∧ n=6))) ∨
+  (x=2 ∧ a=0 ∧ c=1 ∧ n=8)
+
+private theorem reduce_profile (x a c d : Nat) (q : List Nat)
+    (h : SmallProfile x a c d q)
+    (not5 : q≠[7,10,5]) (not7 : q≠[7,10,7]) :
+    ∃ n : Nat, (n=3 ∨ n=6 ∨ n=8) ∧ ReducedProfile x a c d n ∧ q=[7,10,n] := by
+  unfold SmallProfile at h
+  rcases h with zero | one | two
+  · exact ⟨3,Or.inl rfl,Or.inl ⟨zero.1,zero.2.1,zero.2.2.1,zero.2.2.2.1,rfl⟩,
+      zero.2.2.2.2⟩
+  · rcases one.2 with three | five | six
+    · exact ⟨3,Or.inl rfl,Or.inr (Or.inl ⟨one.1,Or.inl ⟨three.1,three.2.1,rfl⟩⟩),
+        three.2.2⟩
+    · exact False.elim (not5 five.2.2)
+    · exact ⟨6,Or.inr (Or.inl rfl),
+        Or.inr (Or.inl ⟨one.1,Or.inr ⟨six.1,six.2.1,rfl⟩⟩),six.2.2⟩
+  · rcases two.2.2 with seven | eight
+    · exact False.elim (not7 seven.2)
+    · exact ⟨8,Or.inr (Or.inr rfl),
+        Or.inr (Or.inr ⟨two.1,two.2.1,eight.1,rfl⟩),eight.2⟩
+
+theorem caps_base_173610_small_reduced
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 5≤width)
+    (x : Nat) (hx : x≤2)
+    (hentry : (rows.getD base []).take 5=[17,3,6,10,x]) :
+    ∃ n : Nat,
+      ReducedProfile x
+        (highCarryAt (rows.getD (base+1) []) (scalarCarry (base+1)) 4)
+        (highCarryAt (rows.getD (base+3) []) (scalarCarry (base+3)) 4)
+        (highCarryAt (rows.getD (base+4) []) (scalarCarry (base+4)) 4) n ∧
+      (rows.getD (base+5) []).take 3=[7,10,n] ∧
+      highCarryAt (rows.getD (base+5) []) (scalarCarry (base+5)) 3=(if n=3 then 1 else 0) ∧
+      highCarryAt (rows.getD (base+7) []) (scalarCarry (base+7)) 3=(if n=6 then 0 else 1) ∧
+      highCarryAt (rows.getD (base+9) []) (scalarCarry (base+9)) 2=1 ∧
+      highCarryAt (rows.getD (base+11) []) (scalarCarry (base+11)) 2=0 ∧
+      (rows.getD (base+8) []).take 3=[1,13,if n=6 then 8 else 17] ∧
+      (rows.getD (base+9) []).take 2=[5,12] ∧
+      (rows.getD (base+10) []).take 2=[11,5] ∧
+      (rows.getD (base+11) []).take 2=[1,7] := by
+  have hw3 : 3≤width := Nat.le_trans (by decide : 3≤5) hw
+  have small := caps_base_173610_small_profile width rows hc base hb hw x hx hentry
+  obtain ⟨n,hn,profile,q5⟩ := reduce_profile x _ _ _ _ small
+    (fun h => Terminal5TenMiddle.caps_phase5_7105_excluded width rows hc base hb hw3 h)
+    (fun h => Terminal5TenMiddle.caps_phase5_7107_excluded width rows hc base hb hw3 h)
+  have selected : n=3 ∨ n=5 ∨ n=6 ∨ n=7 ∨ n=8 := by
+    rcases hn with three | six | eight
+    · exact Or.inl three
+    · exact Or.inr (Or.inr (Or.inl six))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr eight)))
+  have middle := Terminal5TenMiddle.caps_phase5_ten_middle_profile
+    width rows hc base hb hw3 n selected q5
+  exact ⟨n,profile,q5,middle.2⟩
+
+#print axioms caps_base_173610_small_reduced
+
+theorem caps_next_base_173610_small_reduced
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 5≤width)
+    (x : Nat) (hx : x≤2)
+    (hentry : (rows.getD ((base+80)%240) []).take 5=[17,3,6,10,x]) :
+    ∃ n : Nat,
+      ReducedProfile x
+        (highCarryAt (rows.getD (nextBase base+1) []) (scalarCarry (nextBase base+1)) 4)
+        (highCarryAt (rows.getD (nextBase base+3) []) (scalarCarry (nextBase base+3)) 4)
+        (highCarryAt (rows.getD (nextBase base+4) []) (scalarCarry (nextBase base+4)) 4) n ∧
+      (rows.getD (nextBase base+5) []).take 3=[7,10,n] ∧
+      highCarryAt (rows.getD (nextBase base+5) []) (scalarCarry (nextBase base+5)) 3=(if n=3 then 1 else 0) ∧
+      highCarryAt (rows.getD (nextBase base+7) []) (scalarCarry (nextBase base+7)) 3=(if n=6 then 0 else 1) ∧
+      highCarryAt (rows.getD (nextBase base+9) []) (scalarCarry (nextBase base+9)) 2=1 ∧
+      highCarryAt (rows.getD (nextBase base+11) []) (scalarCarry (nextBase base+11)) 2=0 ∧
+      (rows.getD (nextBase base+8) []).take 3=[1,13,if n=6 then 8 else 17] ∧
+      (rows.getD (nextBase base+9) []).take 2=[5,12] ∧
+      (rows.getD (nextBase base+10) []).take 2=[11,5] ∧
+      (rows.getD (nextBase base+11) []).take 2=[1,7] := by
+  exact caps_base_173610_small_reduced width rows hc (nextBase base)
+    (nextBase_allowed base hb) hw x hx hentry
+
+#print axioms caps_next_base_173610_small_reduced
+end W20ScalarT240.Terminal0SixTenSmallReduced
