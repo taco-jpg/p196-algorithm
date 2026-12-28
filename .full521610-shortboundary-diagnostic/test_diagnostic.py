@@ -63,11 +63,11 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(json.loads(raw), D.FIXED)
         self.assertEqual(D.FIXED["argv"], ["lake", "build", "+P196.Prefixes.Decimal196.Prefix739.SevenColumnReview.ShortBoundary"])
         self.assertEqual(D.FIXED["phase_timeout_seconds"], 1230)
-        self.assertEqual(D.FIXED["expected_parent"], "c94f7210ac782d3f221a1d7b8e8f0a1b3ef07a99")
+        self.assertEqual(D.FIXED["expected_parent"], "c982351e3b05ac9dc816f6eff924b9eb3bb11219")
         self.assertEqual(D.FIXED["build_mode"], "FRESH_EMPTY_PROJECT_OUTPUT_NO_CACHE")
         self.assertFalse(D.FIXED["full_native_acceptance"])
         self.assertFalse(D.FIXED["git_source_read"]["preload_index"])
-        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-shortboundary-diagnostic-data301-f20-f22-r6")
+        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-shortboundary-diagnostic-data301-f20-f22-r7")
 
         # Actual controller files, not a pin copied from the helper under test.
         manifest_raw = (HERE / "source-manifest.json").read_bytes()
