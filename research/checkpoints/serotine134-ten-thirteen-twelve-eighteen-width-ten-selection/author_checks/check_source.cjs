@@ -1,0 +1,102 @@
+function checkAuthor(I,H){
+ const checks=[],ck=(name,ok,detail)=>checks.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),R=Object.fromEntries(I.references.map(r=>[r.alias,r])),J=a=>JSON.parse(R[a].text),pin=o=>({bytes:o.bytes,sha256:o.sha256,git_blob:o.git_blob});
+ for(const r of I.references)ck("whole-reference:"+r.alias,eq(H(r.text),r.pin));
+ const S=R.source.text,A=R.audit.text,P=J("api"),E=J("extension"),V=J("provenance"),B=J("binding"),T=J("status"),F=R.foundation.text,PP=J("parent-api");
+ function dec(s){const ms=[...s.matchAll(/^(private )?(theorem|def) ([A-Za-z0-9_]+)/gm)],o={};for(let i=0;i<ms.length;i++){const m=ms[i],end=i+1<ms.length?ms[i+1].index:s.indexOf("\nend ",m.index);let b=s.slice(m.index,end<0?s.length:end).trimEnd();b=b.replace(/\n\/--[\s\S]*$/,"").trimEnd();o[m[3]]={name:m[3],private:!!m[1],kind:m[2],body:b};}return o;}
+ function raw(d){const k=d.body.indexOf(d.name)+d.name.length,e=d.body.indexOf(":= by",k);if(e<0)throw Error("Missing public proof "+d.name);return d.body.slice(k,e);}
+ const D=dec(S),PD=dec(R["parent-source"].text),MD=dec(R["monotonicity-donor"].text),WD=dec(R["w11-donor"].text),eps=P.endpoints;
+ ck("current-module",P.module===I.identity.module);
+ ck("source-pin",eq(H(S),pin(P.source)));ck("audit-pin",eq(H(A),pin(P.audit)));
+ ck("eight-declarations",Object.keys(D).length===8);
+ ck("two-complete-public-endpoints",eq(Object.values(D).filter(d=>!d.private).map(d=>P.module+"."+d.name),eps)&&eps.length===2);
+ ck("exact-imports",eq([...S.matchAll(/^import (\S+)$/gm)].map(m=>m[1]),I.expected_imports));
+ ck("single-audit-import",eq([...A.matchAll(/^import (\S+)$/gm)].map(m=>m[1]),[P.module]));
+ ck("no-unrequested-donor-imports",!S.includes("import P196.Agent119")&&!S.includes("import P196.Drafts.Agent108"));
+ for(const [label,text]of [["source",S],["audit",A]]){ck("strict-options:"+label,["set_option autoImplicit false","set_option Elab.async false","set_option maxRecDepth 100000","set_option maxHeartbeats 4000000"].every(x=>text.includes(x)));ck("no-placeholder:"+label,!/\b(sorry|admit)\b|^axiom\s/m.test(text));ck("complete-axiom-prints:"+label,eq([...text.matchAll(/^#print axioms (\S+)$/gm)].map(x=>x[1]),eps));}
+ ck("numeric-import-count",P.explicit_imported_types===2&&P.full_type_count===2&&P.full_endpoint_count===2);
+ ck("standard-representation",P.source_review_representation==="standard-endpoint-maps-trimmed"&&P.explicit_imported_types_representation==="numeric-count");
+ const examples=[...A.matchAll(/^example([\s\S]*?):= by\n  exact ([^\n]+)\n/gm)];
+ ck("two-expanded-audit-examples",examples.length===2);
+ for(let i=0;i<eps.length;i++){
+   const e=eps[i],n=e.split(".").at(-1),r=raw(D[n]),args=I.expected_callers[i],call=e+" "+args.join(" ");
+   ck("raw-public-type:"+n,P.raw_public_types[e]===r);ck("raw-expanded-type:"+n,P.raw_expanded_types[e]===r);
+   ck("full-public-type:"+n,P.full_public_types[e]===r.trim());ck("full-expanded-type:"+n,P.full_expanded_types[e]===r.trim());
+   ck("raw-byte-count:"+n,H(r).bytes===I.expected_raw_bytes[i]);
+   ck("exact-audit-type:"+n,examples[i]?.[1]===r);ck("exact-audit-call:"+n,examples[i]?.[2]===call);
+   ck("argument-order:"+n,eq(P.argument_order[e],args));ck("caller-count:"+n,P.explicit_argument_counts[e]===args.length);
+   ck("caller-record:"+n,eq(P.audit_callers[e],{name:e,args}));ck("caller-text:"+n,P.audit_call_text[e]==="exact "+call);
+ }
+ for(const m of ["full_public_types","full_expanded_types","raw_public_types","raw_expanded_types","argument_order","explicit_argument_counts","audit_callers","audit_call_text"])ck("complete-map-keys:"+m,eq(Object.keys(P[m]),eps));
+ for(const k of ["reviewed_commit","source_commit","source_origin_commit","source_origin","audit_origin_commit","audit_commit","audit_origin"])ck("actual-origin-string:"+k,P[k]===I.identity.core&&typeof P[k]==="string");
+ ck("actual-source-path",P.source.commit===I.identity.core&&P.source.path===I.identity.prefix+"/sources/TenThirteenTwelveEighteenWidthTenSelection.lean.txt"&&P.source_origin_path===P.source.path&&P.source_path===P.source.path);
+ ck("actual-audit-path",P.audit.commit===I.identity.core&&P.audit.path===I.identity.prefix+"/sources/ImportedAudit.lean.txt"&&P.audit_origin_path===P.audit.path&&P.audit_path===P.audit.path);
+ ck("hash-aliases",P.source_sha256===H(S).sha256&&P.source_git_blob===H(S).git_blob&&P.audit_sha256===H(A).sha256&&P.audit_git_blob===H(A).git_blob);
+ const pe=E.parent_endpoint,pn=pe.split(".").at(-1),pr=raw(PD[pn]),nr=raw(D[eps[1].split(".").at(-1)]);
+ ck("parent-source-pin",eq(H(R["parent-source"].text),pin(PP.source))&&PP.source.commit===I.identity.parent_core);
+ ck("parent-audit-pin",eq(H(R["parent-audit"].text),pin(PP.audit))&&PP.audit.commit===I.identity.parent_core);
+ ck("parent-full-type-authority",PP.raw_public_types[pe]===pr&&PP.raw_expanded_types[pe]===pr&&PP.full_public_types[pe]===pr.trim()&&PP.full_expanded_types[pe]===pr.trim());
+ ck("whole-parent-forward-extension",E.parent_raw_type===pr&&E.current_raw_type===nr&&nr===pr+E.appended_text);
+ ck("whole-parent-inverse-extension",nr.slice(0,-E.appended_text.length)===pr&&E.appended_text==="∧ 10 ≤ W ∧ 15 ≤ k ");
+ ck("extension-byte-pins",eq(H(pr),E.parent_pin)&&eq(H(E.appended_text),E.append_pin)&&eq(H(nr),E.current_pin)&&H(pr).bytes===3339&&H(E.appended_text).bytes===26&&H(nr).bytes===3365);
+ ck("all44-parent-existential-fields",eq(E.preserved_existential_fields,I.expected_parent_fields)&&E.preserved_field_count===44&&I.expected_parent_fields.every(f=>pr.includes(f)));
+ ck("same-nine-parent-callers",eq(PP.argument_order[pe],I.expected_callers[1])&&eq(E.preserved_argument_order,I.expected_callers[1]));
+ const main=D[eps[1].split(".").at(-1)].body,got=main.match(/  obtain ⟨([\s\S]*?)⟩ :=/),ret=main.match(/  exact ⟨([\s\S]*?)⟩\s*$/);
+ const before=got?got[1].replace(/\s/g,"").split(","):[],after=ret?ret[1].replace(/\s/g,"").split(","):[];
+ ck("same-complete-tuple-reconstruction",before.length===58&&eq(after,[...before,"hW10","hk15actual"]));
+ ck("parent-call-exact",main.includes(pe+"\n      k W d hcanon hW h0 h1 h2 h3"));
+ ck("actual-width-cut-from-parent-clock",main.includes("have hne7 := actual196_clock_nine_width_ne_seven k W d hcanon hk9"));
+ ck("isolated-width-arithmetic",main.includes("have hW10 := width_ten_of_three_exclusions W hW7 hne7 hW8 hW9")&&!/\bomega\b/.test(main));
+ ck("parent-clock-implication-applied",main.includes("have hk15actual := hk15 hW10"));
+ const wc=D.width_ten_of_three_exclusions.body;
+ ck("tiny-width-arithmetic-obligations",wc.includes("(_h7 : 7 ≤ W)")&&wc.includes("(_hne7 : W ≠ 7)")&&wc.includes("(_hne8 : W ≠ 8)")&&wc.includes("(_hne9 : W ≠ 9) : 10 ≤ W := by omega"));
+ for(const d of V.donors){
+   const orig=(d.name==="step_ge"||d.name==="orbit_mono"?MD:WD)[d.name]?.body,now=D[d.name]?.body;
+   ck("whole-donor-origin:"+d.name,orig===d.original_declaration&&eq(H(orig),d.original_pin));
+   ck("whole-donor-current:"+d.name,now===d.current_declaration&&eq(H(now),d.current_pin));
+   ck("precise-donor-delta:"+d.name,d.change==="LITERAL"?now===orig: d.change==="PRIVATE_VISIBILITY_ONLY"&&now==="private "+orig);
+ }
+ ck("four-reused-helpers",V.donors.length===4&&V.donors.filter(x=>x.change==="LITERAL").length===2&&V.donors.filter(x=>x.change==="PRIVATE_VISIBILITY_ONLY").length===2);
+ ck("accepted-clock-three-source",F.includes("orbit 196 1 = 887 ∧ orbit 196 2 = 1675 ∧ orbit 196 3 = 7436 := by\n  decide"));
+ ck("exact-orbit-recursion",F.includes("def orbit (n : Nat) : Nat → Nat\n  | 0 => n\n  | k + 1 => step (orbit n k)"));
+ ck("exact-reverse-digit-recursion",F.includes("if n = 0 then acc else reverseFuel fuel (n / 10) (10 * acc + n % 10)")&&F.includes("def reverse10 (n : Nat) : Nat := reverseFuel n n 0"));
+ ck("exact-step-addition",F.includes("def step (n : Nat) : Nat := n + reverse10 n"));
+ ck("canonical-digits-and-value",F.includes("0 < L ∧ (∀ i, i < L → d i ≤ 9) ∧ 0 < d (L - 1) ∧ value d L = n"));
+ ck("existing-orbit-add-interface",F.includes("theorem orbit_add (n a b : Nat) :\n    orbit n (a + b) = orbit (orbit n a) b := by"));
+ ck("new-six-step-Lean-certificate",D.orbit_nine.body==="private theorem orbit_nine :\n    orbit 196 9 = 10755470 :=\n  (orbit_from_three 6).trans (by decide)");
+ const cut=D.actual196_clock_nine_width_ne_seven.body;
+ ck("numeric-monotonicity-use",cut.includes("have hm := orbit_mono 196 9 k hk\n  rw [orbit_nine] at hm"));
+ ck("canonical-upper-bound-use",cut.includes("have hu : value d 7 < 10000000 :=\n    value_lt_ten_pow d 7 hcanon.2.1\n  rw [hcanon.2.2.2] at hu"));
+ ck("actual-width-assumption-elimination",cut.includes("intro hW7\n  subst W")&&cut.endsWith("  omega"));
+ ck("current-width-cut-not-physical",!raw(D.actual196_clock_nine_width_ne_seven).includes("Admissible")&&raw(D.actual196_clock_nine_width_ne_seven).includes("Canonical (orbit 196 k)"));
+ const N=J("suffix-result"),steps=[["7436","6347","13783"],["13783","38731","52514"],["52514","41525","94039"],["94039","93049","187088"],["187088","880781","1067869"],["1067869","9687601","10755470"]];
+ ck("saved-new-suffix-scope",N.initial_clock===3&&N.final_clock===9&&N.initial_value==="7436"&&N.final_value==="10755470"&&N.rows.length===6&&N.accepted_initial_interface==="Lychrel196.first_steps.2.2");
+ ck("saved-suffix-records-only",eq(N.rows.map(r=>[r.input,r.reversal,r.output]),steps));
+ ck("suffix-not-executed-by-checker",I.operations.saved_suffix_reexecutions_by_author_checker===0&&I.new_numeric_evidence.closed_suffix_executions_before_source_publication===1);
+ ck("suffix-code-and-result-pins",eq(H(R["suffix-code"].text),V.numeric_suffix.code_pin)&&eq(H(R["suffix-result"].text),V.numeric_suffix.saved_result_pin));
+ const providers=J("providers").providers,w11=providers.find(x=>x.module==="P196.Actual196NongrowthAdjacency.Actual196WidthElevenProfile"),foundation=providers.find(x=>x.module==="P196.Foundations.LychrelDigitSums");
+ ck("W11-accepted-source-identity",!!w11&&eq(pin(w11.source),R["w11-donor"].pin)&&w11.acceptance?.record?.status==="STANDALONE_ACCEPTED_MODULE");
+ ck("W11-original-source-authority",w11?.source?.original_source_authority?.commit==="cdab7505376c38aaf40eb62ee4570618c7e956de");
+ ck("Foundation-provider-identity",!!foundation&&eq(pin(foundation.source),R.foundation.pin));
+ ck("unrelated-donor-modules-not-imported",!providers.some(x=>x.module==="P196.Agent119EightFamilies.EightFamilies")&&P.direct_lean_imports.length===2);
+ const cm=J("core-metadata"),bm=J("binding-metadata"),dm=J("correction-metadata"),diff=J("core-diff"),bd=J("binding-diff"),dd=J("correction-diff");
+ ck("actual-core-tree-parent",cm.sha===I.identity.core&&cm.tree.sha===I.identity.tree&&eq(cm.parents.map(p=>p.sha),[I.identity.parent]));
+ ck("actual-binding-tree-parent",bm.sha===I.identity.binding&&bm.tree.sha===I.identity.binding_tree&&eq(bm.parents.map(p=>p.sha),[I.identity.core]));
+ ck("actual-documentary-tree-parent",dm.sha===I.identity.documentary&&dm.tree.sha===I.identity.documentary_tree&&eq(dm.parents.map(p=>p.sha),[I.identity.binding]));
+ ck("only-nine-new-core-files",diff.files.length===9&&diff.files.every(f=>f.status==="added"&&f.filename.startsWith(I.identity.prefix+"/")));
+ ck("binding-only-three-doc-files",bd.files.length===3&&bd.files.every(f=>f.filename.startsWith(I.identity.prefix+"/")&&!f.filename.includes("/sources/"))&&bd.files.filter(f=>f.status==="modified").length===2&&bd.files.filter(f=>f.status==="added").length===1);
+ ck("namespace-correction-only-two-docs",dd.files.length===2&&dd.files.every(f=>f.filename===I.identity.prefix+"/PROVENANCE.json"||f.filename===I.identity.prefix+"/DOCUMENTARY_NAMESPACE_CORRECTION.json"));
+ ck("source-leaf-exact",diff.files.find(f=>f.filename===P.source.path)?.sha===H(S).git_blob);
+ ck("audit-leaf-exact",diff.files.find(f=>f.filename===P.audit.path)?.sha===H(A).git_blob);
+ ck("complete-actual-core-binding-leaves",B.source_commit===I.identity.core&&B.tree===I.identity.tree&&B.sole_parent===I.identity.parent&&eq(B.source,P.source)&&eq(B.audit,P.audit)&&B.actual_core_leaves.length===9&&eq(B.actual_core_leaves,diff.files.map(f=>({path:f.filename,git_blob:f.sha,status:f.status}))));
+ ck("bound-source-and-parent-unchanged",B.source_and_audit_changed===false&&B.parent_frontier_changed===false&&B.all_four_complete_type_maps_unchanged===true);
+ const ca=J("core-api"),cs=J("core-status");for(const k of ["reviewed_commit","source_commit","source_origin_commit","source_origin","audit_origin_commit","audit_commit","audit_origin"])ca[k]=I.identity.core;ca.source.commit=I.identity.core;ca.audit.commit=I.identity.core;ca.status="SOURCE_API_BOUND_NATIVE_PENDING";cs.source_commit=I.identity.core;
+ ck("exact-api-documentary-binding",eq(ca,P));ck("exact-status-documentary-binding",eq(cs,T));
+ const NC=J("namespace-correction"),CV=J("core-provenance");ck("namespace-before-pin",eq(H(R["core-provenance"].text),NC.before_pin));for(const f of NC.changes){let q=CV;for(const k of f.path.slice(0,-1))q=q[k];const key=f.path.at(-1);ck("namespace-field-before:"+key,q[key]===f.before);q[key]=f.after;}ck("exact-namespace-only-correction",eq(CV,V)&&eq(H(R.provenance.text),NC.after_pin)&&NC.changes.length===3&&NC.source_changed===false&&NC.audit_changed===false&&NC.full_types_changed===false);
+ ck("current-qualified-foundation-labels",eq(V.foundation.interfaces,["Lychrel196.reverseFuel","Lychrel196.reverse10","Lychrel196.step","Lychrel196.orbit","Lychrel196.first_steps.2.2","LychrelCertificates.orbit_add","DecimalDigits.Canonical"]));
+ ck("source-only-status",P.native_acceptance===false&&P.source_genuine_review_pending===true&&T.status==="SOURCE_ONLY_UNCOMPILED"&&T.native_compilation==="NOT_RUN"&&T.independent_review==="PENDING");
+ ck("parent-native-not-promoted",P.parent_status.includes("SOURCE_ONLY_UNCOMPILED")&&PP.native_acceptance===false&&P.parent_source.commit===I.identity.parent_core);
+ ck("root-consultation-and-parent-authorship",V.root_consultation.includes("Root proposed")&&V.prior_author_participation.includes("same author"));
+ ck("all-restricted-operations-zero",Object.values(I.operations).every(v=>v===0));
+ return {schema:"p196-width-ten-selection-author-checks-v1",status:checks.every(c=>c.pass)?"PASS":"FAIL",checks_passed:checks.filter(c=>c.pass).length,checks_failed:checks.filter(c=>!c.pass).length,reference_count:I.references.length,reference_bytes:I.references.reduce((n,r)=>n+r.pin.bytes,0),checks,qualification:"Current source/API/provenance author checks only. The new saved suffix is read but never evaluated by this verifier; no Lean, old proof suite, scalar census, parser, original or native invocation."};
+}
