@@ -1,0 +1,173 @@
+import P196.W20ScalarT240.Terminal73FifteenSixthOneCore
+import P196.W20ScalarT240.Terminal76ThreeFourSixthTransport
+import P196.W20ScalarT240.Terminal77FourReturnRefined
+
+/-! Actual sixth restrictions after phase76 prefix12043 or12044.
+Three exact late edges and all omitted carries use the same caps rows. -/
+namespace W20ScalarT240.Terminal76ThreeFourSixth
+open ColumnNormalization ExceptionalPrefix ActualPrefixForward LatePrefixTransport
+open Terminal76Boundary Terminal77FourFourth Terminal77FourFourthClosed
+open Terminal77FourReturnRefined Terminal73FifteenSixthOne
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem take_getD (q : List Nat) (n i : Nat) (hi : i<n) :
+    (q.take n).getD i 0=q.getD i 0 := by
+  simp only [List.getD_eq_getElem?_getD,List.getElem?_take,hi,↓reduceIte]
+
+private theorem seven_low (a e c : Nat) (hp : LowFourthProfile 7 a e c) :
+    a=1 ∧ c=1 := by
+  unfold LowFourthProfile at hp
+  omega
+
+private theorem eight_low (a e c : Nat) (hp : LowFourthProfile 8 a e c) :
+    a=0 := by
+  unfold LowFourthProfile at hp
+  omega
+
+theorem caps_phase76_1204_three_four_sixth_cover
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 6≤width)
+    (d w : Nat) (hd : d=3 ∨ d=4)
+    (hentry : (rows.getD (base+76) []).take 6=[1,2,0,4,d,w]) :
+    (d=3 → w=8 ∨ w=9 ∨ w=17 ∨ w=18) ∧
+    (d=4 → w=0 ∨ w=1 ∨ w=10) := by
+  have entry4 : (rows.getD (base+76) []).take 4=[1,2,0,4] := by
+    have h := congrArg (fun q : List Nat => q.take 4) hentry
+    simpa only [List.take_take] using h
+  have late := caps_phase76_zero_four_fifth_refined
+    width rows hc base hb (by omega) entry4
+  let a := actualInlet rows base 76 6
+  let t := w%10+d+(w+a)/10
+  have e76 := caps_late_partial_edge width rows hc base hb
+    76 (by decide) (by decide) 6 (by decide) hw
+  have source76 := e76
+  simp only [partialEdgeB,Bool.and_eq_true,decide_eq_true_eq] at source76
+  rcases source76 with ⟨⟨⟨⟨⟨⟨_,_⟩,hsrc⟩,_⟩,_⟩,_⟩,_⟩
+  have wb : w≤18 := by
+    have hm : w∈(rows.getD (base+76) []).take 6 := by rw [hentry]; simp
+    exact of_decide_eq_true (List.all_eq_true.mp hsrc w hm)
+  have f76 := partial_edge_forward 76 _ _ a e76
+  have q77 : (rows.getD (base+77) []).take 5=[3,2,4,4+d,t] := by
+    have h := f76.2
+    change (rows.getD (base+77) []).take 5=
+      step 76 ((rows.getD (base+76) []).take 6) a at h
+    rw [hentry,step76_three_four d w a hd wb f76.1] at h
+    exact h
+  have fourth77 : ((rows.getD (base+77) []).take 5).getD 3 0=4+d :=
+    congrArg (fun q : List Nat => q.getD 3 0) q77
+  rw [take_getD _ 5 3 (by decide)] at fourth77
+  have fifth77 : ((rows.getD (base+77) []).take 5).getD 4 0=t :=
+    congrArg (fun q : List Nat => q.getD 4 0) q77
+  rw [take_getD _ 5 4 (by decide)] at fifth77
+  let b := actualInlet rows base 77 5
+  let r := actualInlet rows base 77 4
+  have e77 := caps_late_partial_edge width rows hc base hb
+    77 (by decide) (by decide) 5 (by decide) (by omega)
+  have f77 := partial_edge_forward 77 _ _ b e77
+  have len77 := (caps_head_data width rows hc (base+77) (by omega)).source_length
+  have quotient77 : r=(t+b)/10 := by
+    have h := highCarryAt_eq (rows.getD (base+77) [])
+      (scalarCarry (base+77)) 4 (by omega)
+    rw [fifth77] at h
+    exact h
+  have lp := late.2.2.2.2.1
+  rw [fourth77] at lp
+  change LowFourthProfile (4+d) r (actualInlet rows base 78 3)
+    (actualInlet rows base 79 4) at lp
+  have rthree : d=3 → r=1 ∧ actualInlet rows base 79 4=1 := by
+    intro d3
+    have h := lp
+    rw [d3] at h
+    exact seven_low _ _ _ h
+  have rfour : d=4 → r=0 := by
+    intro d4
+    have h := lp
+    rw [d4] at h
+    exact eight_low _ _ _ h
+  have xcases : 4+d=7 ∨ 4+d=8 := by omega
+  have tb : t≤18 := by
+    have wa : (w+a)/10≤1 := by have ab := f76.1; omega
+    have wm := Nat.mod_lt w (by decide : 0<10)
+    dsimp only [t]
+    omega
+  let y := 2*(4+d)+r
+  let u := t%10+(t+b)%10
+  have ycases : y=15 ∨ y=16 := by
+    rcases hd with d3 | d4
+    · have r1 := (rthree d3).1
+      exact Or.inl (by dsimp only [y]; omega)
+    · have r0 := rfour d4
+      exact Or.inr (by dsimp only [y]; omega)
+  have ub : u≤18 := by
+    have h1 := Nat.mod_lt t (by decide : 0<10)
+    have h2 := Nat.mod_lt (t+b) (by decide : 0<10)
+    dsimp only [u]
+    omega
+  have q78 : (rows.getD (base+78) []).take 5=[7,4,8,y,u] := by
+    have h := f77.2
+    change (rows.getD (base+78) []).take 5=
+      step 77 ((rows.getD (base+77) []).take 5) b at h
+    rw [q77,step77_seven_eight_fifth (4+d) t b xcases tb f77.1,
+      ←quotient77] at h
+    exact h
+  let c := actualInlet rows base 78 5
+  let v := (u+1)%10+y%10+(u+c)/10
+  have e78 := caps_late_partial_edge width rows hc base hb
+    78 (by decide) (by decide) 5 (by decide) (by omega)
+  have f78 := partial_edge_forward 78 _ _ c e78
+  have q79 : (rows.getD (base+79) []).take 5=[8,11,12,y%10+9,v] := by
+    have h := f78.2
+    change (rows.getD (base+79) []).take 5=
+      step 78 ((rows.getD (base+78) []).take 5) c at h
+    rw [q78,step78_fifteen_sixteen_fifth y u c ycases ub f78.1] at h
+    exact h
+  have fifth79 : ((rows.getD (base+79) []).take 5).getD 4 0=v :=
+    congrArg (fun q : List Nat => q.getD 4 0) q79
+  rw [take_getD _ 5 4 (by decide)] at fifth79
+  let e := actualInlet rows base 79 5
+  have e79 := LatePrefixBoundary.caps_phase79_partial_edge
+    width rows hc base hb 5 (by decide) (by omega)
+  have eb := (partial_edge_forward 79 _ _ e e79).1
+  have len79 := (caps_head_data width rows hc (base+79) (by omega)).source_length
+  have quotient79 : actualInlet rows base 79 4=(v+e)/10 := by
+    have h := highCarryAt_eq (rows.getD (base+79) [])
+      (scalarCarry (base+79)) 4 (by omega)
+    rw [fifth79] at h
+    exact h
+  constructor
+  · intro d3
+    have r1 := (rthree d3).1
+    have y15 : y=15 := by dsimp only [y]; omega
+    have et : t=w%10+3+(w+a)/10 := by dsimp only [t]; rw [d3]
+    have qt : (t+b)/10=1 := quotient77.symm.trans r1
+    have ev : v=(u+1)%10+5+(u+c)/10 := by
+      dsimp only [v]
+      rw [y15]
+    have qv : (v+e)/10=1 := quotient79.symm.trans (rthree d3).2
+    exact three_late_sixth w a b c e t u v wb f76.1 f77.1 f78.1 eb
+      et qt rfl ev qv
+  · intro d4
+    have r0 := rfour d4
+    have y16 : y=16 := by dsimp only [y]; omega
+    have entry77 : (rows.getD (base+77) []).take 4=[3,2,4,8] := by
+      have h := congrArg (fun q : List Nat => q.take 4) q77
+      simpa only [List.take_take,d4] using h
+    have cut79 := caps_phase77_four_eight_inlet_zero
+      width rows hc base hb (by omega) entry77
+    have et : t=w%10+4+(w+a)/10 := by dsimp only [t]; rw [d4]
+    have qt : (t+b)/10=0 := quotient77.symm.trans r0
+    have ev : v=(u+1)%10+6+(u+c)/10 := by
+      dsimp only [v]
+      rw [y16]
+    have qv : (v+e)/10=0 := quotient79.symm.trans cut79
+    exact four_late_sixth w a b c e t u v wb f76.1 f77.1 f78.1 eb
+      et qt rfl ev qv
+
+#print axioms step76_three_four
+#print axioms step77_seven_eight_fifth
+#print axioms step78_fifteen_sixteen_fifth
+#print axioms caps_phase76_1204_three_four_sixth_cover
+end W20ScalarT240.Terminal76ThreeFourSixth

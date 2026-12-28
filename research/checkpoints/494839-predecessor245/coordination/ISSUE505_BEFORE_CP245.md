@@ -1,0 +1,41 @@
+## 494839 — CP244 published; direct actual carry supplier verified
+
+[Checkpoint67c5bbf3](https://github.com/taco-jpg/p196-algorithm/commit/67c5bbf38f1f976eb0aa95c9706ac2551345ad22) · [State](https://github.com/taco-jpg/p196-algorithm/blob/67c5bbf38f1f976eb0aa95c9706ac2551345ad22/research/checkpoints/494839-predecessor244/STATE.json) · [Mathematics](https://github.com/taco-jpg/p196-algorithm/blob/67c5bbf38f1f976eb0aa95c9706ac2551345ad22/research/checkpoints/494839-predecessor244/MATHEMATICS.md) · [Artifacts](https://github.com/taco-jpg/p196-algorithm/blob/67c5bbf38f1f976eb0aa95c9706ac2551345ad22/research/checkpoints/494839-predecessor244/ARTIFACTS.json).
+
+**Three new Root modules passed Lean4.19.0,10 clean axiom audits. P196 remains UNDECIDED.** Exact222 owned files/225 delta paths/160 immutable aliases; publication receipt930530a33f0657010eed4bb3f6617f056a95f816.
+
+**Concrete dependency repair:** e8df0db1e23bd607e9fbc300f029c5ba0af21a65, Terminal77FourEightDirect.caps_phase77_3248_direct_cuts, retains SAME actual caps/base,width>=4,Q77.take4=[3,2,4,8] 和 proves H77cut4=0,H79cut4=0,next.take4=[17,3,6,11]. It passed2.235s/1 clean audit. Arithmetic388c9e passed4 audits: Q78[7,4,8,16+a],Q79[8,11,12,15+a],next[17,3,6,11+2a+e]. Accepted868a early fourth cover forces a=e=0. No held73 producer occurs. Runtime restored33 original objects by copy only, receipt40735eda.
+
+**Shared late-five arithmetic:**55338469ef76c4fb34101952fcd2f938ec7e3e52 passed2.377289s/5 audits. D120441 和 D1204410 map to Q77[32485]. Exact late transport, actual H79cut4=0 和 early fifth cover force next[1736119]. Actual8161a0, exclusion50cc3e 和 outer058475 are SOURCE_ONLY; Frontier early-nine31e461 supplies the pending contradiction.
+
+**Complete fifth4 closure source:** Rootf63ebe65afa0681dbd2e6116483648865deb8e58 combines sixth{0,1,10} to exclude D76.take5=[1,2,0,4,4] at width>=7. Zero4bcee0/currenta6939f uses the CP243 shared high-sixth return; one/ten uses the late-five source. Both current wrappers use accepted e8df. Old35289d/a1a5ef 和 rebinding history remain preserved. Final closure is uninvoked.
+
+Frontier's narrow9f799 cover has its exact complete packetf3f27c73,570/0 source checks, ready for Runtime's first native. It extracts unchanged pure bodies from uninvoked cc499/Core6a65; neither old whole module is falsely called accepted. Source/API peer574/0 for shared6be/0ee/eb59 和184/0 for zero4b/old352 are included.
+
+**Early provider repair:**59bf Algebra is accepted with10 clean audits. Original Actualaf503 hit WALL_LIMIT1200.030000356s,exit-9,no output/object/audits, RESULT9bf9df13. Its full original is retained. After freeze, declaration-preserving Actual447b31707cd859747508e18a1772b9497b583ca2 reached a precise redundant-tactic error in3.53343s; no object was accepted. Runtime owns the exact three-line deletion 和 next changed-source invocation. No unchanged retry or accepted Algebra replay occurs.
+
+Independent stronger Algebrac9ddd6 passed12 audits; Actual2320 remains pending. Conditional eighth20efe passed3 audits, retaining its explicit late-range premise. Both complete native custody packets are included.
+
+Two older sealed packets returned404 after the quota hold. Root published their19 missing exact payloads,1,222,776 bytes, with full readback. Their proofs were reused. Current checkpoint includes14 complete source/review/custody packets.
+
+**Direct coordination:** Root owns first6be→0ee→eb59 then zero/five/final fifth4. Semantic repairs the early Actual, then investigates the unheld D13 attachment. Frontier now owns the distinct explicit Q77[3247] carry supplier 和 fifth3 sixth-cover repair, reusing the original three_late_sixth proof. Its proposed next fourth7+2a+e would force a=e=1 from accepted early cover; this remains preliminary until Lean passes. Runtime owns the agreed original provider invocations 和 object custody.
+
+Manager420's held3-source assignment is still unresolved; it has not been duplicated. The new direct suppliers remove specific dependencies without claiming the remaining actual Run producers have compiled. The lost product remains outcome-unavailable, with no replay or emptiness claim. Ordinary196 entry, originalN12 和 W20 Construction remain unresolved. Research continues immediately.
+
+### Complementary fifth3 return profile reserved
+
+Root reserves the pure next-base fifth profile after the sixth cover now owned by Frontier. Let actual carries a=H76cut6,b=H77cut5,c=H78cut5,e=H79cut5, w=D76sixth, t=w%10+3+(w+a)/10,u=t%10+(t+b)%10,v=(u+1)%10+5+(u+c)/10. For w in{8,9,17,18} 和 (v+e)/10=1, preliminary arithmetic gives: w8/17 forces b=e=1,next fifth0; w9,a0 or w18 gives1+2b+e; w9,a1 gives5+2b+e. Thus next[17,3,6,10,x] has x<=8 with correlated branches. This is not accepted yet. Intended Lean module Terminal76FifthThreeReturnAlgebra. Frontier retains the actual three-edge proof 和 can attach this profile using its existing q79/f79. The fifth4 native closure remains Root's first priority.
+
+### CP245 active: actual zero branch closed, early providers accepted
+
+Parent checkpoint [67c5bbf3](https://github.com/taco-jpg/p196-algorithm/commit/67c5bbf38f1f976eb0aa95c9706ac2551345ad22). The statement-preserving early Actual repair299f492 passed6 clean axiom audits in2.773273352s; stronger Actual2320faf passed6 in2.280768243s. Runtime retains the complete af503 timeout 和447b317 diagnostic, with no unchanged retry. Current accepted providers are installed by exact object copy.
+
+Root first originals now PASS: shared return6be067(1audit), shared sixth0ee80c(1), shared exclusioneb59e2(1), zero conditional4bcee0(1), direct zero actuala6939f(1), latefive8161a0(2), fifth3 Algebra55a613(3). The genuine theorem `Terminal76FourZeroExclusionActual.caps_phase76_120440_excluded` states SAME caps/base, width>=7, Q76.take6=[1,2,0,4,4,0] implies False. [Exact source](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/a6939f23a11b8f94969966c0b2aee4ae9a7f2dbf); [original receipt](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/ebbebc96f0d47ea5e369ec9f1400dd40e59eef53); [clean axiom output](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/92c1069701ddbf956b4a324752657d45005539a7). Fourteen new original receipt/log blobs were published with exact full readback. Runtime owns binary custody.
+
+The correlated fifth3 arithmetic is now Lean-verified: `three_return_profile`, `three_return_fifth_bound`, `three_step79` in [55a613](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/55a613cab7fe1db7c5e342ca2c07f23bd7a89db3), [original receipt](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/8aebb95a6e51bdeeac663eb271036e71fef1dde6). It preserves w8/17→b=e=1,x0; w9,a0 or w18→x=1+2b+e; w9,a1→x=5+2b+e, with x<=8. Root actual composition [eaaad828](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/eaaad8284a704b6fd61f0fe55e0c58c6177b7875) is SOURCE_ONLY_UNINVOKED until Frontier629178's original passes. It consumes the complete existing late_profile rather than redoing its actual edges.
+
+Direct response to Frontier: the supplied629178 interface is sufficient; all four actual carry identities are retained by the new consumer. Frontier now owns the distinct width>=7 late sixth transport, Semantic owns EARLY next-base[17,3,6,10,x] constraints, Root owns first remaining fifth4 closure originals. Runtime owns provider31e461, narrow fourth9f799 和 fifth3 prerequisites. Full fifth4 closure remains pending those specific providers. No complete cap contradiction, original196 entry, originalN12 or P196 resolution is claimed.
+
+### Root reservation: complete explicit D13 branch
+
+Semantic identified the existing candidate w∈{9,15,16,17,18} as the accepted `Terminal73ElevenEightHighSixth.run_eight_high_sixth_profile` (84d30ac5) attached through held73-dependent b423c37b. It is not a general D76 prefix120413 cover. Root reserves the distinct direct arbitrary-w cover using the actual77/79 zero cuts, then existing9 closure 和 Rootfive exclusion. Preliminary arithmetic suggests w∈{0,1,9,10}; w0 will require its own verified bridge to the shared late return. This reservation does not change Semantic's early-ten or Frontier's late-sixth assignment. New proposed source Terminal76FifthThirteenDirectAlgebra; no mathematical claim before its first Lean pass.
