@@ -1,0 +1,72 @@
+function verifySeamRecoveredFinal(input,coreInput,texts,snapshot,H,G){
+  const checks=[],ck=(id,ok,detail)=>checks.push({id,pass:!!ok,...(detail===undefined?{}:{detail})});
+  const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),pin=p=>({git_blob:p.git_blob,sha256:p.sha256,bytes:p.bytes});
+  const old=k=>JSON.parse(texts[coreInput.ordinary_inputs[k].git_blob]),now=k=>JSON.parse(texts[input.additional_ordinary_inputs[k].git_blob]);
+  const C=now("completion_receipt"),W=now("root_completed_whole"),P=now("source_plan"),T=now("target_receipt"),B=now("strict_receipt"),S=now("target_summary"),E=old("execution"),R=old("required101"),M=old("accepted_map"),AF=old("artifact_files"),CP=old("custody"),WP=old("wrapper_plan"),AP=old("accepted_plan"),A=old("source_API").modules[0],core=JSON.parse(texts[input.core_checks.git_blob]),gate=JSON.parse(texts[input.historical_missing_gate.git_blob]);
+  const mod=input.expected_scope.module,exc=input.expected_scope.failed_excluded_module,hist=W.prefix+"/original_output/history/"+E.native_run_id+"/";
+  for(const [role,p]of Object.entries(input.additional_ordinary_inputs))ck("complete recovered ordinary identity: "+role,eq(G.textPin(texts[p.git_blob]),pin(p)));
+  for(const [role,p]of Object.entries({core_review:input.core_review,core_checks:input.core_checks,core_input:input.core_input,core_custody:input.core_custody,historical_missing_gate:input.historical_missing_gate}))ck("unchanged available-core evidence: "+role,eq(G.textPin(texts[p.git_blob]),pin(p)));
+  ck("previous 1210 checks reused unchanged",core.status==="PASS_AVAILABLE_EVIDENCE_FINAL_ORIGINAL_RECEIPTS_PENDING"&&core.check_count===1210&&core.passed===1210&&core.failed===0&&core.checks.every(x=>x.pass));
+  ck("current selected snapshot complete identity",eq(G.textPin(JSON.stringify(snapshot,null,2)+"\n"),pin(input.completed_canonical_snapshot)));
+  ck("exact completed output and graft",C.output_tree===input.completed_output_tree&&C.current_tree===input.completed_output_tree&&W.output_tree===input.completed_output_tree&&W.graft===input.completed_original_graft&&snapshot.root===input.completed_output_tree&&snapshot.completed_graft===input.completed_original_graft);
+  ck("root complete graft review qualifies all originals",W.status==="PASS"&&W.file_count===1959&&W.canonical_nodes===272&&W.check_count===2241&&W.checks.length===2241&&W.checks.every(x=>x.pass)&&W.opaque_body_reads===0&&W.original_downloads===0);
+  ck("completion exact producer provenance",C.original_head===coreInput.producer.head&&C.original_run===coreInput.producer.run_id&&C.original_attempt===1&&C.original_job===161519185786&&C.original_run_metadata.head_sha===coreInput.producer.head&&C.original_run_metadata.id===coreInput.producer.run_id&&C.original_run_metadata.conclusion==="failure");
+  ck("completion exact executor identity",C.publisher_commit===input.completion.head&&C.publisher_run===input.completion.run_id);
+  ck("completion has zero original or proof activity",C.original_downloads===0&&C.intake_calls===0&&C.proof_calls===0&&C.source_helper_calls===0&&C.ref_writes===0&&C.commit_writes===0&&C.metadata_only===true);
+  ck("completion exact reuse and raw archive counts",C.skipped_existing_paths===1242&&C.reused_immutable_blobs===701&&C.saved_archive_parts===28&&C.input_graft===CP.tree&&C.status==="IMMUTABLE_ORIGINAL_ARTIFACT_TREE_CREATED_NO_PROOF");
+  ck("receipt then data archives preserve original tuple",eq(C.artifacts.map(x=>[x.artifact_id,x.bytes,x.sha256,x.parts,x.original_downloads]),[[18025166445,379,"1e57ac3505401fb5057d58634437b4a6dd180524a71d984354e3f0a86b98dbde",1,0],[18024723114,111004757,"77bd79fa61d204263c9679c0fdccaf52cd4429a52d3da820c5d1be66738554e9",27,0]]));
+  const files=new Map(C.files.map(x=>[x.path,x]));
+  ck("complete publication file domain unique",C.complete_member_count===1959&&C.files.length===1959&&files.size===1959);
+  const rootLeaves=W.recursive.tree.filter(x=>x.type==="blob"),rootFiles=new Map(rootLeaves.map(x=>[W.prefix+"/"+x.path,x]));
+  ck("root full metadata agrees with completion file domain",W.recursive.sha===input.completed_original_graft&&!W.recursive.truncated&&rootLeaves.length===1959&&eq([...rootFiles.keys()].sort(),[...files.keys()].sort()));
+  ck("all completed file identities bind root metadata",C.files.every(x=>{const y=rootFiles.get(x.path);return y&&y.mode==="100644"&&y.sha===x.git_blob_sha&&y.size===x.bytes;}));
+  ck("all 1242 old original paths preserved",CP.existing_files.every(x=>{const y=files.get(x.path);return y&&y.git_blob_sha===x.git_blob&&y.bytes===x.bytes&&y.sha256===x.sha256;}));
+  ck("30 selected complete-original paths",snapshot.selected_bindings.length===30);
+  for(const [id,tr]of Object.entries(snapshot.complete_trees))ck("fresh complete selected canonical node: "+id,tr.sha===id&&tr.truncated===false&&G.treeHash(tr.tree)===id);
+  ck("completed graft selected by exact prefix",snapshot.path_trees[W.prefix]===W.graft);
+  for(const x of snapshot.selected_bindings){
+    let id=snapshot.root,leaf;const seg=x.path.split("/");
+    for(let i=0;i<seg.length;i++){const tr=snapshot.complete_trees[id],en=tr?.tree.find(y=>y.path===seg[i]);if(!en){leaf=null;break;}if(i===seg.length-1)leaf=en;else{if(en.type!=="tree"){leaf=null;break;}id=en.sha;}}
+    ck("current original canonical leaf: "+x.role,leaf&&leaf.type==="blob"&&leaf.mode==="100644"&&leaf.sha===x.pin.git_blob&&leaf.size===x.pin.bytes);
+    const f=files.get(x.path);ck("completion publishes selected identity: "+x.role,f&&f.git_blob_sha===x.pin.git_blob&&f.sha256===x.pin.sha256&&f.bytes===x.pin.bytes);
+  }
+  const recovered={"target-0.json":"target_receipt","strict-build-0.json":"strict_receipt","strict-build-0.log":"strict_log","source_pins.json":"source_plan","target_summary.json":"target_summary"};
+  for(const m of gate.missing_originals){const role=recovered[m.path],p=input.additional_ordinary_inputs[role];ck("historical original gate resolved: "+m.path,p&&p.sha256===m.expected_from_manifest_sha256&&snapshot.selected_bindings.some(x=>x.role===role&&x.path===hist+m.path)&&files.get(hist+m.path)?.git_blob_sha===p.git_blob);}
+  ck("standalone target exact to original master",eq(T,E.targets[mod]));
+  ck("standalone strict action exact to target and master",eq(B,T.build)&&eq(B,E.actions[0]));
+  ck("standalone strict log same exact original digest",input.additional_ordinary_inputs.strict_log.sha256===B.log_sha256&&input.additional_ordinary_inputs.strict_log.sha256===AF["strict-build-0.log"]&&texts[input.additional_ordinary_inputs.strict_log.git_blob]===texts[coreInput.ordinary_inputs.audit_log.git_blob]);
+  ck("source plan full original digest",input.additional_ordinary_inputs.source_plan.sha256===E.source_plan_sha256&&input.additional_ordinary_inputs.source_plan.sha256===WP.proof.plan_sha256&&input.additional_ordinary_inputs.source_plan.bytes===WP.proof.plan_bytes);
+  ck("full source plan native input exact",eq(P.native_input,E.native_input_contract));
+  ck("full source plan official runtime and limits exact",eq(P.runtime,AP.runtime)&&eq(P.limits,AP.limits));
+  ck("source plan exact original cohort",eq(P.target_order,[mod,exc])&&eq(P.modules,E.new_source_bindings)&&eq(P.target_counts,E.proposed_target_counts));
+  ck("Seam source and types remain exact",P.modules[mod].sha256===coreInput.ordinary_inputs.source.sha256&&P.modules[mod].bytes===coreInput.ordinary_inputs.source.bytes&&eq(P.modules[mod].endpoints,T.endpoints)&&eq(P.modules[mod].imports,A.imports)&&eq(P.modules[mod].options,A.options));
+  ck("source plan preserves current controller utility and intake",P.runner_sha256===coreInput.ordinary_inputs.gate_controller.sha256&&P.utility_sha256===coreInput.ordinary_inputs.gate_utility.sha256&&P.intake_sha256===AP.intake_sha256&&P.required_result_intake.sha256===AP.intake_sha256);
+  ck("full plan target accounting exactly2/6 with first1/3 eligible",P.target_counts.modules===2&&P.target_counts.printed_endpoints===6&&P.scope.accepted_dependency_count===101&&eq(P.scope.endpoint_counts,[3,3]));
+  ck("no external pending dependency or input union",P.scope.pending_external_source_dependencies.length===0&&P.scope.actual_left624_bound===true&&P.scope.accepted_LEFT_dependency_count===1&&P.scope.accepted_Crop_dependency_count===0&&P.scope.preserved_Crop_context_only===true);
+  ck("accepted pairs input-only",P.scope.reused_pairs===624&&!P.scope.accepted_sources_repeated&&!P.scope.accepted_sources_recompiled&&!P.scope.accepted_sources_replayed&&!P.scope.graph_query);
+  const stage=P.seam_heads_left624_staging;
+  ck("source plan full101 named domain",stage.accepted_dependency_count===101&&stage.accepted_dependency_names.length===101&&new Set(stage.accepted_dependency_names).size===101&&eq([...stage.accepted_dependency_names].sort(),[...R.topological_order].sort()));
+  ck("source plan name list is not mislabelled DFS",eq(stage.accepted_dependency_names,[...stage.accepted_dependency_names].sort()));
+  ck("exact current source/API/input authorities",stage.current_source_review.git_blob===coreInput.ordinary_inputs.source_genuine.git_blob&&stage.current_source_API.git_blob===coreInput.ordinary_inputs.source_API.git_blob&&stage.actual_input_admission.git_blob===coreInput.ordinary_inputs.accepted_root.git_blob);
+  ck("stage promises actual map and no proof repetition",stage.accepted_dependency_modules_sha256===coreInput.ordinary_inputs.accepted_map.sha256&&stage.all101_required_imports_must_equal_actual_restored_map===true&&stage.no_accepted_proof_repetition===true&&stage.all_public_types_preserved===true);
+  for(const [name,role]of [["source_pins.json","accepted_plan"],["intake_receipt.json","accepted_receipt"],["modules.json","accepted_map"]]){
+    const x=stage.actual_metadata.find(z=>z.filename===name),p=coreInput.ordinary_inputs[role];
+    ck("staged actual input metadata: "+name,x&&x.sha256===p.sha256&&x.bytes===p.bytes);
+  }
+  const desc=[...P.evidence,...P.support_files];
+  ck("source plan exact484 evidence and29 support records",P.evidence.length===484&&P.support_files.length===29);
+  for(let i=0;i<desc.length;i++){
+    const x=desc[i],p="inputs/"+x.path,f=files.get(hist+p);
+    ck("declared original input descriptor: "+p,f&&f.sha256===x.sha256&&f.bytes===x.bytes&&AF[p]===x.sha256&&(!x.blob||f.git_blob_sha===x.blob));
+  }
+  ck("target summary exact master state",S.status===E.status&&S.proof_gate_status===E.proof_gate_status&&S.native_run_id===E.native_run_id&&S.source_commit===E.source_commit&&S.source_tree===E.source_tree&&S.native_context_sha256===E.native_context_sha256&&S.p196_status==="UNDECIDED");
+  ck("target summary preserves accepted input reuse",S.existing_pairs_compilation===false&&S.existing_pairs_replay===false&&S.reused_source_object_pairs===624&&S.graph_query_invoked===false);
+  ck("target summary exact domain",eq(S.targets.map(x=>x.module),[mod,exc]));
+  const st=S.targets[0],excluded=S.targets[1];
+  ck("summary passed Seam receipt/source/object",st.status==="passed"&&st.accepted===true&&st.receipt_sha256===input.additional_ordinary_inputs.target_receipt.sha256&&st.source_sha256===T.source_sha256&&st.object_sha256===T.object_sha256&&eq(st.exits,{build:0,replay:0,endpoint_audit:0})&&eq(st.axioms,T.axioms)&&st.printed_endpoint_count===3);
+  ck("summary excludes failed Heads",excluded.status==="failed"&&excluded.accepted===false&&excluded.object_sha256===null&&eq(excluded.exits,{build:1,replay:null,endpoint_audit:null})&&excluded.printed_endpoint_count===3);
+  ck("final recommendation scope1/3 only",input.expected_scope.passed_target_count===1&&input.expected_scope.passed_endpoint_count===3);
+  ck("review does not grant root admission or new map",input.root_native_admission===null&&input.actual_successor_map===null&&Object.values(input.actions).every(x=>x===0));
+  const failures=checks.filter(x=>!x.pass);
+  return{schema:"p196.seam.recovered-original-final-supplement-checks.v1",status:failures.length?"FAIL":"PASS_RECOVERED_ORIGINAL_GATE_SEAM_ONLY_RECOMMENDED",checks,check_count:checks.length,passed:checks.length-failures.length,failed:failures.length,failures,reused_core_checks:1210,combined_independent_checks:1210+checks.length,root_full_graft_checks_reused_not_counted:2241,final_original_gate_closed:failures.length===0,recommended_module:mod,recommended_endpoint_count:3,excluded_module:exc,root_native_admission:null,actual_successor_map:null,actions:input.actions};
+}

@@ -1,0 +1,119 @@
+function verifySeamAvailableOriginals(input,texts,snapshot,H,G){
+  const checks=[], ck=(id,ok,detail)=>{checks.push({id,pass:!!ok,...(detail===undefined?{}:{detail})});};
+  const canon=x=>JSON.stringify(H.canon(x)), eq=(a,b)=>canon(a)===canon(b);
+  const pin=x=>({git_blob:x.git_blob,sha256:x.sha256,bytes:x.bytes});
+  const T=k=>texts[input.ordinary_inputs[k].git_blob],J=k=>JSON.parse(T(k));
+  for(const [role,p] of Object.entries(input.ordinary_inputs)) ck("full ordinary identity: "+role,typeof texts[p.git_blob]==="string"&&eq(G.textPin(texts[p.git_blob]),pin(p)));
+  ck("snapshot identity",eq(G.textPin(JSON.stringify(snapshot,null,2)+"\n"),pin(input.canonical_snapshot)));
+  const custody=J("custody"),E=J("execution"),M=J("accepted_map"),R=J("required101"),D=J("source_dependencies"),A=J("source_API").modules[0],S=J("source_genuine"),W=J("wrapper_plan"),P=J("accepted_plan"),AR=J("accepted_root"),RC=J("accepted_receipt"),C=J("native_context"),REST=J("restore"),WR=J("gate_wrapper"),AF=J("artifact_files");
+  const mod=input.target_module,excluded=input.excluded_module,target=E.targets[mod],other=E.targets[excluded],eps=input.expected_public_types.map(x=>x.name),src=T("source");
+  ck("root partial custody retains complete raw archives",custody.status==="COMPLETE_RAW_ARCHIVES_VERIFIED_PARTIAL_DECODED_GRAFT"&&custody.raw_archives_complete===true&&custody.raw_archive_parts===28&&custody.proof_acceptance===false);
+  ck("root partial custody retains all qualified counts",custody.retained_files===1242&&custody.canonical_nodes===196&&custody.unflushed_file_rows.length===4&&!custody.all1246_collector_file_rows_published);
+  ck("selected graft exact",snapshot.root===custody.tree&&snapshot.root==="143518af01f02b09907c18045db0be0fa98a6d53");
+  ck("exact selected original path count",snapshot.selected_bindings.length===24);
+  for(const [id,tree] of Object.entries(snapshot.complete_trees)) ck("complete canonical tree: "+id,tree.sha===id&&tree.truncated===false&&G.treeHash(tree.tree)===id);
+  const existing=new Map(custody.existing_files.map(x=>[x.path,x]));
+  for(const x of snapshot.selected_bindings){
+    let id=snapshot.root;const seg=x.path.split("/");let leaf;
+    for(let i=0;i<seg.length;i++){const tr=snapshot.complete_trees[id];if(!tr){leaf=null;break;}const e=tr.tree.find(z=>z.path===seg[i]);if(!e){leaf=null;break;}if(i===seg.length-1)leaf=e;else{if(e.type!=="tree"){leaf=null;break;}id=e.sha;}}
+    ck("selected canonical leaf: "+x.role,leaf&&leaf.type==="blob"&&leaf.mode==="100644"&&leaf.sha===x.pin.git_blob&&leaf.size===x.pin.bytes);
+    ck("root custody selected binding: "+x.role,existing.has(x.full_path)&&eq(pin(existing.get(x.full_path)),pin(x.pin)));
+    const hist="original_output/history/"+E.native_run_id+"/";
+    if(x.path.startsWith(hist)&&x.role!=="artifact_files") ck("original archive manifest hash: "+x.role,AF[x.path.slice(hist.length)]===x.pin.sha256);
+    if(x.role==="seam_object_metadata_only")ck("opaque object remains metadata only",x.ordinary_body_read===false&&x.opaque_body_read===false&&eq(pin(x.pin),pin(input.expected_object)));
+  }
+  ck("original producer run identity",REST.context.run_id===String(input.producer.run_id)&&REST.context.run_attempt===String(input.producer.attempt)&&REST.context.workflow_source_commit===input.producer.head);
+  ck("original producer branch and workflow",REST.context.branch===input.producer.branch&&REST.context.workflow_path===input.producer.workflow);
+  ck("wrapper and restoration provenance identical",eq(REST.context,WR.job_provenance)&&REST.context.wrapper_plan_sha256===input.ordinary_inputs.wrapper_plan.sha256);
+  ck("failed master preserved",E.status==="failed"&&E.proof_gate_status==="failed"&&WR.actual_master_status==="failed"&&WR.exit_code===1&&WR.outer_wall_timeout===false);
+  ck("native first-target prefix only",eq(E.completed_targets,[mod])&&eq(WR.completed_targets,[mod])&&eq(Object.keys(E.targets),[mod,excluded]));
+  ck("Seam embedded result passed and complete",target.status==="passed"&&target.stage==="complete"&&target.module===mod);
+  ck("Heads original failed strict compile excluded",other.status==="failed"&&other.stage==="strict_compile"&&other.build.exit_code===1&&other.build.wall_timeout===false);
+  ck("Heads source remains exact historical input",E.new_source_bindings[excluded].sha256==="a80cd6430dcc3abcd4f61954498de3941cb404be10c94ac56f418e8006239193");
+  ck("Seam has no freshly compiled predecessor",eq(target.completed_predecessors,[])&&eq(target.predecessor_objects,{}));
+  ck("exact original four-action order",eq(E.actions.map(x=>x.name),["strict-build-0","official-same-object-replay-0","audit-imported-endpoints-0","strict-build-1"]));
+  ck("embedded build equals action zero",eq(target.build,E.actions[0]));
+  ck("separately preserved replay equals master and action",eq(target.replay,J("replay"))&&eq(target.replay,E.actions[1]));
+  ck("separately preserved imported audit equals master and action",eq(target.endpoint_audit,J("audit"))&&eq(target.endpoint_audit,E.actions[2]));
+  ck("Heads build equals action three",eq(other.build,E.actions[3]));
+  const sourceRoot=E.native_history_root+"/"+E.native_run_id+"/payload/sources",objectRoot=E.native_history_root+"/"+E.native_run_id+"/payload/lib";
+  ck("original payload source and object destinations",target.source===sourceRoot+"/"+mod.replaceAll(".","/")+".lean"&&target.object===objectRoot+"/"+mod.replaceAll(".","/")+".olean");
+  for(const a of [target.build,target.replay,target.endpoint_audit]){
+    ck(a.name+" passed zero/no timeout",a.status==="passed"&&a.exit_code===0&&a.wall_timeout===false);
+    ck(a.name+" exact unchanged resource tuple",eq(a.cpu_affinity,[0])&&a.cpu_limit_seconds===1200&&a.wall_limit_seconds===1210&&a.address_space_limit_bytes===8589934592&&a.LEAN_NUM_THREADS==="1");
+    ck(a.name+" same payload and cwd",a.cwd===sourceRoot&&a.LEAN_PATH===objectRoot);
+    ck(a.name+" wall and CPU below fixed limits",a.seconds<1210&&a.cpu_user_seconds+a.cpu_system_seconds<1200);
+  }
+  ck("strict command exact",eq(target.build.command,[REST.runtime.compiler,"-j1","-DwarningAsError=true","-o",target.object,target.source]));
+  ck("official same-object checker command exact",eq(target.replay.command,[REST.runtime.checker,mod]));
+  ck("imported audit compiler command exact",eq(target.endpoint_audit.command,[REST.runtime.compiler,"-j1","-DwarningAsError=true",E.native_history_root+"/"+E.native_run_id+"/AuditTarget0.lean"]));
+  ck("strict build log expected digest",target.build.log_sha256===AF["strict-build-0.log"]);
+  ck("replay empty ordinary log exact",T("replay_log")===""&&target.replay.log_sha256===input.ordinary_inputs.replay_log.sha256);
+  ck("audit log digest exact",target.endpoint_audit.log_sha256===input.ordinary_inputs.audit_log.sha256);
+  ck("same object immutable flags",target.object_unchanged_after_replay===true&&target.source_unchanged===true&&target.object_unchanged===true&&target.strict_object_and_replayed_object_identical===true);
+  ck("object exact metadata digest",target.object_sha256===input.expected_object.sha256&&AF["payload/lib/"+mod.replaceAll(".","/")+".olean"]===input.expected_object.sha256);
+  ck("source digest exact in embedded target",target.source_sha256===input.ordinary_inputs.source.sha256);
+  ck("source binding exact",E.new_source_bindings[mod].sha256===input.ordinary_inputs.source.sha256&&E.new_source_bindings[mod].bytes===input.ordinary_inputs.source.bytes&&eq(E.new_source_bindings[mod].imports,[input.accepted_left]));
+  ck("new source bindings exact target cohort",eq(Object.keys(E.new_source_bindings),[mod,excluded])&&eq(W.proof.target_order,[mod,excluded])&&eq(W.proof.endpoint_counts,[3,3]));
+  ck("no accepted proof rebuild or replay",E.existing_pairs_compilation===false&&E.existing_pairs_replay===false&&E.reused_source_object_pairs===624);
+  ck("no graph/normalization/P196 promotion",E.graph_query_invoked===false&&E.normalization_export_invoked===false&&E.p196_status==="UNDECIDED");
+  ck("restoration itself invokes no proof",REST.compiler_invocations===0&&REST.checker_invocations===0&&REST.proof_actions===0&&REST.original_receipts_rewritten===false);
+  ck("official compiler identity consistent",E.compiler_sha256===P.runtime.compiler_sha256&&E.compiler_sha256===W.proof.compiler_sha256&&E.compiler_sha256===REST.runtime.compiler_sha256);
+  ck("official checker identity consistent",E.checker_sha256===P.runtime.checker_sha256&&E.checker_sha256===W.proof.checker_sha256&&E.checker_sha256===REST.runtime.checker_sha256);
+  ck("checker checkout exact",E.checker_commit===P.runtime.checker_commit&&E.checker_commit===REST.checker.head&&E.checker_tree===REST.checker.tree&&REST.checker.tracked_diff_empty&&REST.checker.untracked_files_empty);
+  ck("controller and utility exact original bytes",W.proof.controller_sha256===input.ordinary_inputs.gate_controller.sha256&&W.proof.utility_sha256===input.ordinary_inputs.gate_utility.sha256&&P.utility_sha256===input.ordinary_inputs.gate_utility.sha256);
+  ck("native source context exact",eq(E.native_context,C)&&E.native_context_sha256===input.ordinary_inputs.native_context.sha256&&WR.native_context_sha256===input.ordinary_inputs.native_context.sha256);
+  for(const k of ["source_commit","source_tree"]) ck("LOCAL metadata identity only: "+k,E[k]===C[k]&&E[k]===W.proof[k]&&E[k]===REST[k]);
+  ck("source plan expected digest remains exact",E.source_plan_sha256===W.proof.plan_sha256&&E.source_plan_sha256===C.source_plan_sha256&&E.source_plan_sha256===AF["source_pins.json"]&&W.proof.plan_bytes===297078);
+  ck("wrapper binds original master",WR.master_sha256===input.ordinary_inputs.execution.sha256);
+  ck("actual admitted input count",AR.status==="ACCEPTED_ACTUAL624_EXACT_CROP623_PLUS_PREVIOUSLY_ACCEPTED_LEFT"&&AR.actual.count===624&&Object.keys(M).length===624);
+  for(const [role,key]of[["accepted_map","map"],["accepted_receipt","receipt"],["accepted_plan","plan"],["required101","required101"]])ck("root actual input authority: "+role,eq(pin(AR.actual[key]),pin(input.ordinary_inputs[role])));
+  ck("input current contract exact",eq(E.native_input_contract,REST.accepted_input)&&E.native_input_contract.pairs===624&&E.native_input_contract.modules_sha256===input.ordinary_inputs.accepted_map.sha256&&E.native_input_contract.intake_receipt_sha256===input.ordinary_inputs.accepted_receipt.sha256&&E.native_input_contract.source_plan_sha256===input.ordinary_inputs.accepted_plan.sha256);
+  ck("input receipt preserved and not new proof",RC.pairs===624&&RC.modules_sha256===input.ordinary_inputs.accepted_map.sha256&&RC.source_plan_sha256===input.ordinary_inputs.accepted_plan.sha256&&RC.all_original_bytes_unchanged&&RC.compilers_invoked===0&&RC.checkers_invoked===0&&RC.graph_queries_invoked===0&&RC.new_mathematical_results_in_this_intake===0);
+  ck("complete imported record domain exact",eq(Object.keys(E.verified_import_bindings).sort(),Object.keys(M).sort()));
+  for(const n of Object.keys(M))ck("complete imported accepted record: "+n,eq(E.verified_import_bindings[n],M[n]));
+  ck("required exact101 domains and count",R.record_count===101&&Object.keys(R.records).length===101&&R.topological_order.length===101&&new Set(R.topological_order).size===101);
+  for(const n of R.topological_order){
+    ck("required accepted full record: "+n,eq(R.records[n],M[n]));
+    for(const dep of R.records[n].imports)ck("dependency before consumer: "+dep+" -> "+n,R.topological_order.indexOf(dep)>=0&&R.topological_order.indexOf(dep)<R.topological_order.indexOf(n));
+  }
+  const seen=new Set(),visiting=new Set(),dfs=[];function visit(n){if(seen.has(n))return;if(visiting.has(n))throw Error("dependency cycle");visiting.add(n);if(!M[n])throw Error("missing accepted record "+n);for(const x of M[n].imports)visit(x);visiting.delete(n);seen.add(n);dfs.push(n);}visit(input.accepted_left);
+  ck("independent exact DFS order",eq(dfs,R.topological_order)&&dfs.length===101);
+  ck("direct import equals accepted LEFT",eq(A.imports,[input.accepted_left])&&src.startsWith("import "+input.accepted_left+"\n"));
+  ck("original required100 count",Object.keys(D.complete_accepted_original_records).length===100);
+  for(const [n,record]of Object.entries(D.complete_accepted_original_records))ck("historical100 complete record remains exact: "+n,eq(record,R.records[n]));
+  ck("LEFT added record matches actual admission",eq(M[input.accepted_left],AR.actual.added_record)&&R.added_accepted_module===input.accepted_left);
+  ck("source target not already in accepted map",!M[mod]&&!M[excluded]);
+  ck("source/API/genuine identity",eq(pin(A.source),pin(input.ordinary_inputs.source))&&eq(pin(S.sources[0].source),pin(input.ordinary_inputs.source)));
+  ck("source endpoint domain exact",eq(target.endpoints,eps)&&eq(A.public_types.map(x=>x.name),eps)&&eq(S.sources[0].endpoints.map(x=>x.name),eps));
+  ck("source options remain exact",eq(A.options,E.new_source_bindings[mod].options)&&eq(src.split("\n").filter(x=>x.startsWith("set_option ")),A.options));
+  ck("five complete declarations",A.declarations.length===5);
+  for(const d of A.declarations){
+    ck("exact source header span: "+d.name,src.slice(d.start_utf16,d.type_end_utf16).trim()===d.header&&eq(G.textPin(d.header),pin(d.header_pin)));
+    ck("exact complete declaration span: "+d.name,src.slice(d.start_utf16,d.end_utf16).trim()===d.definition&&eq(G.textPin(d.definition),pin(d.definition_pin)));
+  }
+  for(let i=0;i<eps.length;i++){
+    const p=A.public_types[i],expected=input.expected_public_types[i],g=S.sources[0].endpoints[i];
+    ck("intended complete public type: "+p.name,p.type===expected.type&&p.type===g.type&&eq(pin(p.type_pin),pin(expected.type_pin))&&eq(pin(p.type_pin),pin(g.type_pin))&&eq(G.textPin(p.type),pin(p.type_pin))&&src.slice(p.start_utf16,p.type_end_utf16).trim()===p.type);
+    ck("SAME positive304k and positive-width hypotheses: "+p.name,p.type.includes("(hk : 0<k)")&&p.type.includes("(h : EightBulkMass.ReturningRightCaps (304*k) R)")&&p.type.includes("(hw : 0<(R 0).length)"));
+  }
+  ck("seven exact private aliases",A.private_aliases.length===7&&new Set(A.private_aliases.map(x=>x.token)).size===7);
+  for(const x of A.private_aliases)ck("private alias exact target and accepted source: "+x.token,src.includes('macro "'+x.token+'"')&&src.includes("`"+x.module)&&src.includes("`"+x.target)&&M[x.module].source_sha256===x.source.sha256&&src.slice(x.start_utf16,x.end_utf16).trim()===x.definition&&eq(G.textPin(x.definition),pin(x.definition_pin)));
+  ck("width-one seam coordinates preserved",A.seam_attachment.raw_index===8&&A.seam_attachment.crop===1&&A.seam_attachment.target_index===7&&A.seam_attachment.target_is_bulk===true&&A.seam_attachment.local_rule_has_cap_only_lower_bound===false&&A.scope.minimum_width===1);
+  ck("no interval/parity/occurrence premise",A.scope.interval_hypothesis===false&&A.scope.parity_hypothesis===false&&A.scope.occurrence_claim===false);
+  const auditExpected="import "+mod+"\n"+eps.map(x=>"#print axioms "+x+"\n").join("");
+  ck("imported audit is exact import plus axioms only",T("audit_source")===auditExpected&&target.audit_source_sha256===input.ordinary_inputs.audit_source.sha256);
+  const found={},rx=/'([^']+)' depends on axioms: \[([^\]]*)\]/g;let match,remaining=T("audit_log");
+  while((match=rx.exec(T("audit_log")))){ck("no duplicated axiom endpoint: "+match[1],!(match[1]in found));found[match[1]]=match[2].split(",").map(x=>x.trim()).filter(Boolean);remaining=remaining.replace(match[0],"");}
+  ck("axiom log contains exactly audited statements",remaining.trim()===""&&eq(Object.keys(found),eps));
+  for(const n of eps)ck("standard endpoint axiom set: "+n,Array.isArray(found[n])&&found[n].every(x=>["propext","Classical.choice","Quot.sound"].includes(x)));
+  ck("audit and build axiom lists identical",eq(found,target.axioms)&&eq(found,target.build_axioms));
+  ck("same-object runtime guard retained",T("gate_utility").includes("target['object_unchanged_after_replay'] = sha(obj) == generated[name]")&&T("gate_utility").includes("target['axioms'] == target['build_axioms']")&&T("gate_utility").includes("strict_object_and_replayed_object_identical=True"));
+  ck("receipt atomic serialization exact",T("gate_utility").includes("json.dumps(value, indent=2) + '\\n'"));
+  ck("available embedded target agrees with artifact digest only",G.textPin(JSON.stringify(target,null,2)+"\n").sha256===AF["target-0.json"]);
+  ck("available embedded strict action agrees with artifact digest only",G.textPin(JSON.stringify(target.build,null,2)+"\n").sha256===AF["strict-build-0.json"]);
+  ck("standalone final receipts remain unavailable in this snapshot",["target-0.json","strict-build-0.json","strict-build-0.log","source_pins.json","target_summary.json"].every(x=>!snapshot.selected_bindings.some(y=>y.path==="original_output/history/"+E.native_run_id+"/"+x)));
+  ck("pending acceptance and runtime map explicit",input.acceptance===null&&input.successor_runtime_map===null&&Object.values(input.actions).every(x=>x===0));
+  const failed=checks.filter(x=>!x.pass);
+  return {schema:"p196.seam.original-semantic-available-checks.v1",status:failed.length?"FAIL_AVAILABLE_EVIDENCE":"PASS_AVAILABLE_EVIDENCE_FINAL_ORIGINAL_RECEIPTS_PENDING",checks,check_count:checks.length,passed:checks.length-failed.length,failed:failed.length,failures:failed,final_admission:null,successor_runtime_map:null,qualifications:["The embedded first target passes in a failed two-target master; Heads remains excluded.","Imported audit prints axioms only. Complete types are bound separately to exact reviewed source and compilation.","Standalone original target/strict receipts, full source plan and summary require root saved-archive recovery; embedded serialization checks do not substitute for recovered original files.","Object validation uses original checksum evidence and fresh canonical metadata only; no opaque body, compiler, checker, original or ref operation."],actions:input.actions};
+}
