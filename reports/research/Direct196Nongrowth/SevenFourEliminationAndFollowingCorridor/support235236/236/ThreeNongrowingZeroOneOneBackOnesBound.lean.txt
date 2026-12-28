@@ -1,0 +1,83 @@
+import P196.Foundations.LychrelDigitSums
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+namespace P196.Direct196Nongrowth.ThreeNongrowingZeroOneOneBackOnesBound
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+open Direct196Nongrowth
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)
+
+private theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i + 1) := by
+  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow
+  have hind : L - 1 - i = L - (i + 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem column_constraints (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i<L) :
+    q i≤18 ∧ carry q i≤1 ∧ carry q (i+1)≤1 ∧
+    backCarry q L i≤1 ∧ backCarry q L (i+1)≤1 ∧
+    10*carry q (i+1)≤q i+carry q i ∧
+    q i+carry q i≤10*carry q (i+1)+9 ∧
+    10*backCarry q L i≤q i+backCarry q L (i+1) ∧
+    q i+backCarry q L (i+1)≤10*backCarry q L i+9 := by
+  have hBound := ha.2.2.1 i hi
+  have hLow := carry_bounded q L ha.2.2.1 i (by omega)
+  have hLowNext := carry_bounded q L ha.2.2.1 (i+1) (by omega)
+  have hBack := back_bit q L i ha
+  have hBackNext := back_bit q L (i+1) ha
+  have hLEq := column_equation q i
+  have hLBound := output_bounded q i
+  have hBEq := back_column_equation q L i ha.2.2.2.1 hi
+  have hBBound : backOutput q L i≤9 := output_bounded q (L-1-i)
+  omega
+
+theorem three_nongrowing_zero_one_one_back_ones_bound
+    (j c b f : Nat → Nat) (L i : Nat)
+    (hj : Admissible L j) (hc : Admissible L c) (hb : Admissible L b)
+    (hi : i<L)
+    (hJNG : carry j L=0) (hCNG : carry c L=0) (hBNG : carry b L=0)
+    (hJC : nextColumns j L i=c i) (hCB : nextColumns c L i=b i)
+    (hBF : nextColumns b L i=f i)
+    (hLow : carry j i=0 ∧ carry c i=1 ∧ carry b i=1)
+    (hBack : backCarry j L i=1 ∧ backCarry c L i=1 ∧ backCarry b L i=1) :
+    (17≤j i ∧ j i≤18) ∧ (14≤c i ∧ c i≤17) ∧
+    (9≤b i ∧ b i≤16) ∧ f i≤14 ∧
+    carry j (i+1)=1 ∧ carry c (i+1)=1 ∧ carry b (i+1)=1 := by
+  obtain ⟨hJL,hCL,hBL⟩ := hLow
+  obtain ⟨hJB,hCBIn,hBB⟩ := hBack
+  have hJCst := column_constraints j L i hj hi
+  have hCCst := column_constraints c L i hc hi
+  have hBCst := column_constraints b L i hb hi
+  have hJAt := nongrowing_balance j L i hj hi hJNG
+  rw [hJC] at hJAt
+  have hCAt := nongrowing_balance c L i hc hi hCNG
+  rw [hCB] at hCAt
+  have hBAt := nongrowing_balance b L i hb hi hBNG
+  rw [hBF] at hBAt
+  have hJNextCases : carry j (i+1)=0 ∨ carry j (i+1)=1 := by omega
+  have hCMax : c i≤17 := by
+    rcases hJNextCases with hZero | hOne <;> omega
+  have hCMin : 9≤c i := by omega
+  have hCNext : carry c (i+1)=1 := by omega
+  have hBMin : 9≤b i := by omega
+  have hBMax : b i≤16 := by omega
+  have hBNext : carry b (i+1)=1 := by omega
+  have hCStronger : 14≤c i := by omega
+  have hJNext : carry j (i+1)=1 := by omega
+  have hJMin : 17≤j i := by omega
+  have hFMax : f i≤14 := by omega
+  exact ⟨⟨hJMin,hJCst.1⟩,⟨hCStronger,hCMax⟩,⟨hBMin,hBMax⟩,
+    hFMax,hJNext,hCNext,hBNext⟩
+
+end P196.Direct196Nongrowth.ThreeNongrowingZeroOneOneBackOnesBound
