@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """12 synthetic boundary tests; no native, Git, cache or HTTP invocation."""
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -28,7 +29,7 @@ def inspector():
     pin = D.identity(b"synthetic")
     marker = {"bytes": D.FIXED["cache_marker"]["bytes"],
               "sha256": D.FIXED["cache_marker"]["sha256"], "git_blob": "a" * 40}
-    return {"source_manifest": D.INSPECTOR_MANIFEST_PIN, "controller_commit": "b" * 40,
+    return {"source_manifest": D.INSPECTOR_MANIFEST_PIN, "controller_commit": D.FIXED["inspector_controller"],
             "data_commit": "c" * 40, "data_tree": "d" * 40, "root_acceptance": pin,
             "independent_acceptance": pin, "marker": marker, "census": pin,
             "runtime_binding": D.FIXED["runtime_binding_identity"], "ledger": None}
@@ -72,7 +73,8 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(json.loads(raw), D.FIXED)
         self.assertEqual(D.FIXED["argv"], ["lake", "build", "+P196.Prefixes.Decimal196.Prefix739.SevenColumnReview.ShortBoundary"])
         self.assertEqual(D.FIXED["phase_timeout_seconds"], 1230)
-        self.assertIsNone(D.FIXED["expected_parent"])
+        self.assertEqual(D.FIXED["expected_parent"], "8bb5e801e3015b9b642e61f429f04084681c60e0")
+        self.assertEqual(D.FIXED["inspector_controller"], "e198e3687e0afad47b595145356e8d732c9b95c6")
         self.assertFalse(D.FIXED["full_native_acceptance"])
 
     def test_02_complete_current_inspector(self):
@@ -94,23 +96,31 @@ class DiagnosticTests(unittest.TestCase):
                 D.accepted_inspector(value)
 
     def test_05_old_donor_is_not_current_parent(self):
-        value = inspector()
-        value["controller_commit"] = "5a3d55c3edcbc1206d1c7baba533fd046d1df6b3"
-        with self.assertRaises(D.C.Stop):
-            D.accepted_inspector(value)
+        self.assertNotEqual(D.FIXED["expected_parent"], D.FIXED["inspector_controller"])
+        for wrong in ("5a3d55c3edcbc1206d1c7baba533fd046d1df6b3",
+                      D.FIXED["expected_parent"], "b" * 40):
+            value = inspector()
+            value["controller_commit"] = wrong
+            with self.assertRaises(D.C.Stop):
+                D.accepted_inspector(value)
 
     def test_06_exact_context_and_rejected_transitions(self):
         env = {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "push", "GITHUB_REPOSITORY": D.FIXED["repository"],
                "GITHUB_REF": D.FIXED["ref"], "GITHUB_RUN_ATTEMPT": "1", "GITHUB_ACTOR_ID": D.FIXED["actor_id"],
                "GITHUB_RUN_ID": "999", "GITHUB_SHA": "c" * 40}
-        event = {"ref": D.FIXED["ref"], "before": "b" * 40, "after": "c" * 40,
+        event = {"ref": D.FIXED["ref"], "before": D.FIXED["expected_parent"], "after": "c" * 40,
                  "created": False, "deleted": False, "forced": False}
-        self.assertEqual(D.context(env, event, "b" * 40)["GITHUB_SHA"], "c" * 40)
+        self.assertEqual(D.context(env, event, D.FIXED["expected_parent"])["GITHUB_SHA"], "c" * 40)
         for key, value in (("created", True), ("forced", True), ("deleted", True), ("before", "e" * 40)):
             with self.assertRaises(D.C.Stop):
-                D.context(env, {**event, key: value}, "b" * 40)
+                D.context(env, {**event, key: value}, D.FIXED["expected_parent"])
         with self.assertRaises(D.C.Stop):
-            D.context({**env, "GITHUB_RUN_ATTEMPT": "2"}, event, "b" * 40)
+            D.context({**env, "GITHUB_RUN_ATTEMPT": "2"}, event, D.FIXED["expected_parent"])
+
+        for wrong in (D.FIXED["inspector_controller"],
+                      "5a3d55c3edcbc1206d1c7baba533fd046d1df6b3", "b" * 40):
+            with self.assertRaises(D.C.Stop):
+                D.context(env, {**event, "before": wrong}, wrong)
 
     def test_07_complete_approval_fixture(self):
         docs, pins, manifest = controls()
@@ -215,6 +225,78 @@ class DiagnosticTests(unittest.TestCase):
         with self.assertRaises(D.C.Stop):
             D.diagnostic_phase_exact(phase, body[:-1], "/synthetic/lean")
 
+
+        # Actual Git wrapper exercised with file-writing process stubs; no process launches.
+        argv = ["git", "-c", "core.packedGitWindowSize=16m", "-c", "core.packedGitLimit=64m",
+                "-C", "/synthetic", "rev-parse", "HEAD"]
+        for label, out, err, code, timed_out in (
+                ("success", b"synthetic-head\n", b"warning\xff\n", 0, False),
+                ("failure", b"partial\0", b"fatal: synthetic Git failure\n", 128, False),
+                ("timeout", b"before-timeout\n", b"timed-out-stream\n", 0, True),
+                ("overflow", b"x" * (D.SMALL_LIMIT + 1), b"overflow-tail", 0, False)):
+            class FixtureProcess:
+                def __init__(self, stdout, stderr):
+                    stdout.write(out); stderr.write(err)
+                    self.returncode = None
+                    self.first_wait = True
+                    self.kills = 0
+                def wait(self, timeout):
+                    if timed_out and self.first_wait:
+                        self.first_wait = False
+                        raise D.subprocess.TimeoutExpired(argv, timeout)
+                    if self.returncode is None:
+                        self.returncode = code
+                    return self.returncode
+                def poll(self):
+                    return self.returncode
+                def kill(self):
+                    self.kills += 1
+                    self.returncode = -9
+            made = []
+            def launch(actual, *, stdout, stderr):
+                self.assertEqual(actual, argv)
+                process = FixtureProcess(stdout, stderr)
+                made.append(process)
+                return process
+            sink = io.StringIO()
+            with self.subTest(git_case=label), mock.patch.object(D.subprocess, "Popen", side_effect=launch) as popen, \
+                    mock.patch("sys.stdout", sink):
+                if label == "success":
+                    self.assertEqual(D.git(Path("/synthetic"), ["rev-parse", "HEAD"]), out)
+                else:
+                    with self.assertRaises(D.C.Stop):
+                        D.git(Path("/synthetic"), ["rev-parse", "HEAD"])
+            popen.assert_called_once()
+            frames = [json.loads(line.removeprefix("P196_DIAGNOSTIC_GIT_V1 "))
+                      for line in sink.getvalue().splitlines()]
+            self.assertEqual([frame["event"] for frame in frames], ["BEGIN", "RESULT"])
+            result = frames[1]
+            self.assertEqual(result["argv"], argv)
+            self.assertEqual(result["returncode"], -9 if timed_out else code)
+            self.assertEqual(result["timed_out"], timed_out)
+            self.assertEqual(made[0].kills, 1 if timed_out else 0)
+            self.assertEqual(result["stdout"]["file_bytes"], len(out))
+            self.assertEqual(result["stderr"]["file_bytes"], len(err))
+            retained_out = out[:D.SMALL_LIMIT]
+            retained_err = err[:D.SMALL_LIMIT - len(retained_out)]
+            for name, expected in (("stdout", retained_out), ("stderr", retained_err)):
+                stream = result[name]
+                self.assertEqual(D.base64.b64decode(stream["body"], validate=True), expected)
+                self.assertEqual(stream["retained_identity"], D.identity(expected))
+                self.assertEqual(stream["complete"], len(expected) == stream["file_bytes"])
+            self.assertEqual(result["complete"], label != "overflow")
+        sink = io.StringIO()
+        with mock.patch.object(D.subprocess, "Popen", side_effect=OSError("synthetic launch failure")), \
+                mock.patch("sys.stdout", sink), self.assertRaises(D.C.Stop):
+            D.git(Path("/synthetic"), ["rev-parse", "HEAD"])
+        failure = json.loads(sink.getvalue().splitlines()[-1].removeprefix("P196_DIAGNOSTIC_GIT_V1 "))
+        self.assertIsNone(failure["returncode"])
+        self.assertFalse(failure["complete"])
+        self.assertIn("synthetic launch failure", str(failure["error"]))
+        with mock.patch.object(D.subprocess, "Popen") as popen, self.assertRaises(D.C.Stop):
+            D.git(Path("/synthetic"), ["fetch", "origin"])
+        popen.assert_not_called()
+
     def test_12_publisher_routes_and_identity_bounds(self):
         self.assertFalse(D.valid_pin(None))
         self.assertFalse(D.valid_pin({"bytes": True, "sha256": "a" * 64, "git_blob": "b" * 40}))
@@ -225,6 +307,41 @@ class DiagnosticTests(unittest.TestCase):
                 with self.assertRaises(D.C.Stop):
                     api.request("forbidden", method, suffix)
         self.assertIsNone(D.C.NoRedirect().redirect_request(None, None, 302, "redirect", {}, "https://example.invalid"))
+        git_logs = {"cache-guard.log", "diagnostic-admit.log", "diagnostic-after.log"}
+        self.assertTrue(git_logs.issubset(set(D.LARGE_ROLES)))
+        self.assertTrue(git_logs.isdisjoint(set(D.SMALL_ROLES)))
+        self.assertTrue(set(D.LARGE_ROLES).isdisjoint(set(D.SMALL_ROLES)))
+        self.assertEqual(len(D.LARGE_ROLES), 12)
+        self.assertEqual(D.FILE_LIMIT, 16 * 1024 * 1024)
+        self.assertEqual(D.C.EVIDENCE_LIMIT, 128 * 1024 * 1024)
+        # Three bounded raw Git streams become larger complete base64 phase records.
+        raw = b"x" * D.SMALL_LIMIT
+        result_line = b"P196_DIAGNOSTIC_GIT_V1 " + D.canonical({
+            "event": "RESULT", "complete": True, "returncode": 0,
+            "stdout": {"file_bytes": len(raw), "retained_identity": D.identity(raw),
+                       "complete": True, "encoding": "base64",
+                       "body": D.base64.b64encode(raw).decode("ascii")}})
+        phase_log = result_line * 3
+        self.assertGreater(len(result_line), D.SMALL_LIMIT)
+        self.assertGreater(len(phase_log), D.SMALL_LIMIT)
+        self.assertLess(len(phase_log), D.FILE_LIMIT)
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            self.assertEqual(D.publication_large_bodies(root), {})
+            for role in sorted(git_logs):
+                (root / role).write_bytes(phase_log)
+            bodies = D.publication_large_bodies(root)
+            self.assertEqual(set(bodies), git_logs)
+            for role in sorted(git_logs):
+                self.assertEqual(bodies[role], phase_log)
+                self.assertEqual(D.identity(bodies[role]), D.identity(phase_log))
+            with (root / "cache-guard.log").open("wb") as handle:
+                handle.truncate(D.FILE_LIMIT + 1)
+            with self.assertRaises(D.C.Stop):
+                D.publication_large_bodies(root)
+        # Two whole POST/GET calls per body plus the six tree/commit/ref calls.
+        self.assertEqual(2 * (len(D.LARGE_ROLES) + 2) + 6, 34)
+        self.assertLessEqual(2 * (len(D.LARGE_ROLES) + 2) + 6, 48)
 
 if __name__ == "__main__":
     D.C.begin_limits(45)
