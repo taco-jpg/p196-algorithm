@@ -1,0 +1,549 @@
+{
+  "schema": "d64b-phase53-physical-predecessor-source-packet-v1",
+  "status": "SOURCE_ONLY_AUTHOR_STATIC_PASS_INDEPENDENT_REVIEW_PENDING",
+  "module": "P196.N228ClosingPrefix85.Phase53PhysicalPredecessor",
+  "path": "P196/N228ClosingPrefix85/Phase53PhysicalPredecessor.lean",
+  "source": {
+    "bytes": 19261,
+    "sha256": "e7ffb11f0bb85de0ef38dfa441268faf715d64e50bdc0e2bcf9ba05df2cea163",
+    "git_blob": "390069c49efd65d82bd0b925a2342f69f4130b60"
+  },
+  "source_body": "import P196.N228ClosingPrefix85.Phase55PhysicalMiddle\n\n/-! Complete actual53--55 predecessor relation on the same physical words.\nThe full original suffix is retained, including the actual54 window and\nall Phase55 data. No width or equal-lap condition is imposed. -/\nnamespace N228ClosingPrefix85.Phase53PhysicalPredecessor\nopen N152CarrySeparation NeutralRunInverse NeutralEvenBarrier TerminalPrefixProduct\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.RenewalPrefixBarrier\nopen N76LiteralBridge Phase37SixEightLaterSix Phase37SixEightClosingSeven\nopen Phase37SixEightRightPorts Phase37SixEightWrapReturn Phase55PhysicalMiddle\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\nprivate def evenPredecessor (li hi low high border : Nat) : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame :=\n  ⟨li,hi,0,[low],[high],[],true,true,\n    [low+1],[high+1],[],true,true,[],[border]⟩\n\nprivate theorem even_predecessor_window (li hi low high border : Nat)\n    (hl : li≤1) (hh : hi≤1) (P Z : List Nat)\n    (h : Accept (evenPredecessor li hi low high border) P Z) :\n    window P li hi [low+exitCarry P li] [high+exitCarry P.reverse hi] []=\n      Z++[border] := by\n  have lb := exit_bound P li hl h.1\n  have hb := exit_bound P.reverse hi hh\n    (fun x hx => h.1 x (List.mem_reverse.mp hx))\n  have ls : exitCarry P li=0 ∨ exitCarry P li=1 := by omega\n  have hs : exitCarry P.reverse hi=0 ∨ exitCarry P.reverse hi=1 := by omega\n  rcases ls with hl0|hl0 <;> rcases hs with hh0|hh0 <;>\n    simpa [frameWindow,evenPredecessor,hl0,hh0] using h.2.2.1\n\nprivate theorem table54_predecessor : tableFrame 54=closing54Next := rfl\n\nprivate theorem phase53_predecessor_word (P Z : List Nat)\n    (h : Accept closing53Later P Z) :\n    exitCarry P.reverse 0=0 ∧\n      NeutralRunInverse.aligned P 0 0++[10+exitCarry P 0]=18::Z := by\n  have hg : (if exitCarry P.reverse 0=0 then true else false)=true := h.2.1\n  have hhigh : exitCarry P.reverse 0=0 := by\n    by_cases he : exitCarry P.reverse 0=0\n    · exact he\n    · rw [if_neg he] at hg\n      cases hg\n  have hl := exit_bound P 0 (by decide) h.1\n  have ls : exitCarry P 0=0 ∨ exitCarry P 0=1 := by omega\n  have hw : window P 0 0 [5+exitCarry P 0] [] [5]=18::Z := by\n    rcases ls with hl|hl <;>\n      simpa [frameWindow,closing53Later,hhigh,hl] using h.2.2.1\n  rw [NeutralRunInverse.odd_window] at hw\n  change NeutralRunInverse.aligned P 0 0++[5+exitCarry P 0+5]=18::Z at hw\n  have he : 5+exitCarry P 0+5=10+exitCarry P 0 := by omega\n  rw [he] at hw\n  exact ⟨hhigh,hw⟩\n\nprivate theorem table53_predecessor : tableFrame 53=closing53Later := rfl\n\nprivate theorem append_last_predecessor (F : List Nat) (hne : F≠[]) :\n    ∃ P a, F=P++[a] := by\n  cases hr : F.reverse with\n  | nil =>\n    have hf : F=[] := by\n      have ht := congrArg (fun L : List Nat => L.reverse) hr\n      simpa only [List.reverse_reverse,List.reverse_nil] using ht\n    exact False.elim (hne hf)\n  | cons a P =>\n    refine ⟨P.reverse,a,?_⟩\n    have ht := congrArg (fun L : List Nat => L.reverse) hr\n    simpa only [List.reverse_reverse,List.reverse_cons] using ht\n\nprivate theorem window_append_last_predecessor (P : List Nat) (a l h L H : Nat) :\n    window (P++[a]) l h [L] [H] [] =\n      window P l ((a+h)/10) [(a+exitCarry P l)%10] [H] [] ++\n        [L+(a+h)%10] := by\n  unfold window\n  simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n    List.nil_append,List.singleton_append,digits,List.append_nil]\n  rw [digits_append]\n  simp only [digits,List.append_nil]\n  change List.zipWith (·+·)\n      ((digits P l++[(a+exitCarry P l)%10])++[L])\n      (([H]++(digits P.reverse ((a+h)/10)).reverse)++[(a+h)%10])=_\n  rw [List.zipWith_append (by simp [digits_length,Nat.add_comm])]\n  rfl\n\nprivate theorem aligned_zero_exit_last_predecessor (X Y : List Nat) (l : Nat)\n    (hl : l≤1) (bX : ∀ x ∈ X, x≤18) (bY : ∀ x ∈ Y, x≤18)\n    (hXne : X≠[]) (hXl : exitCarry X l=0) (hY : Y=NeutralRunInverse.aligned X l 0) :\n    ∃ P a, (∀ x ∈ P, x≤18) ∧ (∀ x ∈ NeutralRunInverse.aligned P l 0, x≤18) ∧\n      X=P++[a] ∧ Y=NeutralRunInverse.aligned P l 0++[2*a+exitCarry P l] ∧ exitCarry P l≤1 := by\n  obtain ⟨P,a,hXlast⟩ := append_last_predecessor X hXne\n  have ha : a≤18 := bX a (by rw [hXlast]; simp)\n  have bP : ∀ x ∈ P, x≤18 := fun x hx =>\n    bX x (by rw [hXlast]; exact List.mem_append_left [a] hx)\n  have hu : exitCarry P l≤1 := exit_bound P l hl bP\n  have hq : (a+exitCarry P l)/10=0 := by\n    have ht := hXl\n    rw [hXlast] at ht\n    simpa only [exit_append,exitCarry] using ht\n  have hsum : a+exitCarry P l<10 := by omega\n  have hasmall : a<10 := by omega\n  have hadiv : a/10=0 := by omega\n  have hz : exitCarry [a].reverse 0=0 := by\n    simp only [List.reverse_cons,List.reverse_nil,List.nil_append,\n      exitCarry,Nat.add_zero,hadiv]\n  have himage : NeutralRunInverse.aligned [a] (exitCarry P l) 0=[2*a+exitCarry P l] := by\n    simp [aligned_cons,N152CarrySeparation.NeutralRunInverse.aligned,exitCarry,digits,\n      Nat.mod_eq_of_lt hsum,Nat.mod_eq_of_lt hasmall,\n      Nat.two_mul,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]\n  have hYlast : Y=NeutralRunInverse.aligned P l 0++[2*a+exitCarry P l] := by\n    rw [hY,hXlast,aligned_append,hz,himage]\n  have bS : ∀ x ∈ NeutralRunInverse.aligned P l 0, x≤18 := fun x hx =>\n    bY x (by rw [hYlast]; exact List.mem_append_left [2*a+exitCarry P l] hx)\n  exact ⟨P,a,bP,bS,hXlast,hYlast,hu⟩\n\nprivate theorem phase53_head_tail (A53 A54 : List Nat)\n    (h53 : Accept closing53Later A53 A54) :\n    ∃ F, bounded F ∧ A53=9::F ∧ exitCarry F.reverse 0=0 ∧\n      A54=NeutralRunInverse.aligned F 0 0++[10+exitCarry F 0] := by\n  obtain ⟨hHigh,hWord⟩ := phase53_predecessor_word A53 A54 h53\n  cases A53 with\n  | nil =>\n    simp [NeutralRunInverse.aligned,exitCarry,digits] at hWord\n  | cons x F =>\n    have bF : bounded F := fun n hn => h53.1 n (List.mem_cons_of_mem x hn)\n    have hq := exit_bound F.reverse 0 (by decide)\n      (fun n hn => bF n (List.mem_reverse.mp hn))\n    rw [high_cons] at hHigh\n    have hSmall : x+exitCarry F.reverse 0<10 := by omega\n    have hxSmall : x<10 := by omega\n    have hxDiv : x/10=0 := by omega\n    rw [aligned_cons] at hWord\n    change (x%10+(x+exitCarry F.reverse 0)%10)::\n      (NeutralRunInverse.aligned F (x/10) 0++[10+exitCarry (x::F) 0])=\n        18::A54 at hWord\n    rw [Nat.mod_eq_of_lt hxSmall,Nat.mod_eq_of_lt hSmall,hxDiv] at hWord\n    obtain ⟨hHead,hTail⟩ := List.cons.inj hWord\n    have hx9 : x=9 := by omega\n    have hq0 : exitCarry F.reverse 0=0 := by omega\n    have hExit : exitCarry (x::F) 0=exitCarry F 0 := by\n      change exitCarry F ((x+0)/10)=exitCarry F 0\n      rw [Nat.add_zero,hxDiv]\n    refine ⟨F,bF,?_,hq0,?_⟩\n    · rw [hx9]\n    · simpa only [hExit] using hTail.symm\n\nprivate theorem phase54_same_residual (F A54 A55 : List Nat)\n    (bF : bounded F)\n    (hShape : A54=NeutralRunInverse.aligned F 0 0++[10+exitCarry F 0])\n    (h54 : Accept closing54Next A54 A55) :\n    exitCarry F 0=0 ∧ A54=NeutralRunInverse.aligned F 0 0++[10] ∧\n    exitCarry A54 1=1 ∧\n    window (NeutralRunInverse.aligned F 0 0) 1 1\n      [exitCarry (NeutralRunInverse.aligned F 0 0) 1]\n      [8+exitCarry (NeutralRunInverse.aligned F 0 0).reverse 1] []=A55 := by\n  have bA : bounded (NeutralRunInverse.aligned F 0 0) := fun n hn =>\n    h54.1 n (by rw [hShape]; exact List.mem_append_left [10+exitCarry F 0] hn)\n  have bg := exit_bound F 0 (by decide) bF\n  have bp := exit_bound (NeutralRunInverse.aligned F 0 0) 1 (by decide) bA\n  have hLow : exitCarry A54 1=1 := by\n    rw [hShape]\n    simp only [exit_append,exitCarry]\n    omega\n  have hFrame : Accept (evenPredecessor 1 1 0 8 2) A54 A55 := h54\n  have hWindow := even_predecessor_window 1 1 0 8 2 (by decide) (by decide)\n    A54 A55 hFrame\n  simp only [Nat.zero_add] at hWindow\n  rw [hLow] at hWindow\n  have hLastWindow := hWindow\n  rw [hShape,window_append_last_predecessor] at hLastWindow\n  have hLast := congrArg (fun L : List Nat => L.getLastD 0) hLastWindow\n  simp only [List.getLastD_concat] at hLast\n  have hg0 : exitCarry F 0=0 := by omega\n  have hShape0 : A54=NeutralRunInverse.aligned F 0 0++[10] := by\n    simpa only [hg0,Nat.add_zero] using hShape\n  have hReverse :\n      exitCarry A54.reverse 1=exitCarry (NeutralRunInverse.aligned F 0 0).reverse 1 := by\n    rw [hShape0]\n    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n      List.nil_append,List.singleton_append,exitCarry,Nat.reduceAdd,Nat.reduceDiv]\n  rw [hReverse] at hWindow\n  rw [hShape0,window_append_last_predecessor] at hWindow\n  have hpMod : (10+exitCarry (NeutralRunInverse.aligned F 0 0) 1)%10=\n      exitCarry (NeutralRunInverse.aligned F 0 0) 1 := by omega\n  have hCancel :\n      window (NeutralRunInverse.aligned F 0 0) 1 1\n        [exitCarry (NeutralRunInverse.aligned F 0 0) 1]\n        [8+exitCarry (NeutralRunInverse.aligned F 0 0).reverse 1] []++[2]=A55++[2] := by\n    simpa only [hpMod,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] using hWindow\n  exact ⟨hg0,hShape0,hLow,List.append_cancel_right hCancel⟩\n\nprivate theorem same_tail_terminal_sources (F Z : List Nat) (H : Nat)\n    (hPort : TailPort F Z H 0 0) (hFne : F≠[])\n    (hLast : Z.getLastD 0=0 ∨ Z.getLastD 0=5) :\n    ∃ P a, bounded P ∧ bounded (NeutralRunInverse.aligned P 0 0) ∧\n      F=P++[a] ∧\n      NeutralRunInverse.aligned F 0 0=\n        NeutralRunInverse.aligned P 0 0++[2*a+exitCarry P 0] ∧\n      ((a=2 ∧ exitCarry P 0=0 ∧ Z.getLastD 0=5) ∨\n       (a=4 ∧ exitCarry P 0=1 ∧\n         exitCarry (NeutralRunInverse.aligned P 0 0) 1=0 ∧ Z.getLastD 0=0) ∨\n       (a=6 ∧ exitCarry P 0=1 ∧ Z.getLastD 0=5)) := by\n  obtain ⟨bF,bZ,bA,hFlo,hZlo,hZ⟩ := hPort\n  obtain ⟨P,a,bP,bAP,hFend,hAend,hq⟩ :=\n    aligned_zero_exit_last_predecessor F (NeutralRunInverse.aligned F 0 0) 0\n      (by decide) bF bA hFne hFlo rfl\n  have ha : 2*a+exitCarry P 0≤18 :=\n    bA _ (by rw [hAend]; simp)\n  have hp := exit_bound (NeutralRunInverse.aligned P 0 0) 1 (by decide) bAP\n  have hm := exit_bound (NeutralRunInverse.aligned F 0 0) 1 (by decide) bA\n  have hDiv : exitCarry (NeutralRunInverse.aligned F 0 0) 1=\n      (2*a+exitCarry P 0+exitCarry (NeutralRunInverse.aligned P 0 0) 1)/10 := by\n    rw [hAend]\n    simp only [exit_append,exitCarry]\n  have hWindow := hZ.symm\n  simp only [Nat.zero_add] at hWindow\n  rw [hAend,window_append_last_predecessor] at hWindow\n  have hEnd := congrArg (fun L : List Nat => L.getLastD 0) hWindow\n  simp only [List.getLastD_concat] at hEnd\n  have hEq : Z.getLastD 0=exitCarry (NeutralRunInverse.aligned F 0 0) 1+\n      (2*a+exitCarry P 0+1)%10 := by\n    simpa only [hAend] using hEnd.symm\n  have qCases : (2*a+exitCarry P 0+1)/10=0 ∨\n      (2*a+exitCarry P 0+1)/10=1 := by omega\n  have hDigits := Nat.mod_add_div (2*a+exitCarry P 0+1) 10\n  refine ⟨P,a,bP,bAP,hFend,hAend,?_⟩\n  rcases hLast with hZero|hFive\n  · rcases qCases with hq0|hq1\n    · rw [hq0] at hDigits\n      have hFalse : False := by omega\n      exact hFalse.elim\n    · rw [hq1] at hDigits\n      have hValue : 2*a+exitCarry P 0=9 := by omega\n      have ha4 : a=4 := by omega\n      have hq1 : exitCarry P 0=1 := by omega\n      have hp0 : exitCarry (NeutralRunInverse.aligned P 0 0) 1=0 := by omega\n      exact Or.inr (Or.inl ⟨ha4,hq1,hp0,hZero⟩)\n  · rcases qCases with hq0|hq1\n    · rw [hq0] at hDigits\n      have hValue : 2*a+exitCarry P 0=4 := by omega\n      have ha2 : a=2 := by omega\n      have hq0 : exitCarry P 0=0 := by omega\n      exact Or.inl ⟨ha2,hq0,hFive⟩\n    · rw [hq1] at hDigits\n      have hValue : 2*a+exitCarry P 0=13 := by omega\n      have ha6 : a=6 := by omega\n      have hq1 : exitCarry P 0=1 := by omega\n      exact Or.inr (Or.inr ⟨ha6,hq1,hFive⟩)\n\ndef Phase53PhysicalPredecessorData\n    (A53 A54 A55 A56 A57 A58 A59 : List Nat) (r : Nat) (S : List Nat) : Prop :=\n  Phase55PhysicalMiddleData A55 A56 A57 A58 A59 r S ∧\n  ∃ F, bounded F ∧ A53=9::F ∧ exitCarry F.reverse 0=0 ∧\n    exitCarry F 0=0 ∧ A54=NeutralRunInverse.aligned F 0 0++[10] ∧\n    exitCarry A54 1=1 ∧\n    TailPort F A55 (8+exitCarry (NeutralRunInverse.aligned F 0 0).reverse 1) 0 0 ∧\n    F.length+1=A55.length ∧ 2≤F.length ∧\n    A53.drop 1=F ∧ (A55.drop 1).length=F.length ∧ F≠A55.drop 1 ∧\n    ∃ P a, bounded P ∧ bounded (NeutralRunInverse.aligned P 0 0) ∧\n      F=P++[a] ∧\n      NeutralRunInverse.aligned F 0 0=\n        NeutralRunInverse.aligned P 0 0++[2*a+exitCarry P 0] ∧\n      ((a=2 ∧ exitCarry P 0=0 ∧ A55.getLastD 0=5) ∨\n       (a=4 ∧ exitCarry P 0=1 ∧\n         exitCarry (NeutralRunInverse.aligned P 0 0) 1=0 ∧ A55.getLastD 0=0) ∨\n       (a=6 ∧ exitCarry P 0=1 ∧ A55.getLastD 0=5))\n\ntheorem phase53_physical_predecessor\n    (A53 A54 A55 A56 A57 A58 A59 : List Nat) (r : Nat) (S : List Nat)\n    (h53 : Accept closing53Later A53 A54)\n    (h54 : Accept closing54Next A54 A55)\n    (hOld : Phase55PhysicalMiddleData A55 A56 A57 A58 A59 r S) :\n    Phase53PhysicalPredecessorData A53 A54 A55 A56 A57 A58 A59 r S := by\n  obtain ⟨F,bF,h53word,hFreverse,h54word⟩ := phase53_head_tail A53 A54 h53\n  obtain ⟨hFforward,h54end,h54forward,hResidual⟩ :=\n    phase54_same_residual F A54 A55 bF h54word h54\n  have bA : bounded (NeutralRunInverse.aligned F 0 0) := fun n hn =>\n    h54.1 n (by rw [h54end]; exact List.mem_append_left [10] hn)\n  obtain ⟨P55,a55,bP55,bAP55,h55end,h56end,h55cases,hRest⟩ :=\n    hOld.2.2.2.2.2.2\n  have ha55 : a55≤18 := by\n    rcases h55cases with h0|h5\n    · omega\n    · omega\n  have b55 : bounded A55 := by\n    intro n hn\n    rw [h55end] at hn\n    rcases List.mem_append.mp hn with hP|ha\n    · exact bP55 n hP\n    · have he : n=a55 := List.mem_singleton.mp ha\n      rw [he]\n      exact ha55\n  have h55last : A55.getLastD 0=0 ∨ A55.getLastD 0=5 := by\n    rw [h55end,List.getLastD_concat]\n    rcases h55cases with h0|h5\n    · exact Or.inl h0.1\n    · exact Or.inr h5.1\n  obtain ⟨p55,q55,N55,hP55,hDrop55,hSameLength,hDifferent⟩ := hRest\n  have h55len : 3≤A55.length := by\n    rw [h55end,hP55]\n    simp only [List.length_append,List.length_cons,List.length_nil]\n    omega\n  have hLen : F.length+1=A55.length := by\n    have hh := accepted_length closing54Next A54 A55 (by decide) h54\n    rw [h54end] at hh\n    simp only [List.length_append,List.length_cons,List.length_nil] at hh\n    have hA : (NeutralRunInverse.aligned F 0 0).length=F.length := by\n      simp [NeutralRunInverse.aligned,digits_length]\n    omega\n  have hFlen : 2≤F.length := by omega\n  have hFne : F≠[] := by\n    intro hn\n    rw [hn] at hFlen\n    simp only [List.length_nil] at hFlen\n    omega\n  have hPort : TailPort F A55\n      (8+exitCarry (NeutralRunInverse.aligned F 0 0).reverse 1) 0 0 := by\n    refine ⟨bF,b55,bA,hFforward,hOld.2.1,?_⟩\n    simpa only [Nat.zero_add] using hResidual.symm\n  have hTerminal := same_tail_terminal_sources F A55\n    (8+exitCarry (NeutralRunInverse.aligned F 0 0).reverse 1) hPort hFne h55last\n  have hDrop53 : A53.drop 1=F := by rw [h53word]\n  have hDrop55 : A55.drop 1=(q55::N55)++[a55] := by rw [h55end,hP55]\n  have hDropLen : (A55.drop 1).length=F.length := by\n    rw [hDrop55]\n    have hh := hLen\n    rw [h55end,hP55] at hh\n    simp only [List.length_append,List.length_cons,List.length_nil] at hh ⊢\n    omega\n  have hDifferent : F≠A55.drop 1 := by\n    intro heq\n    obtain ⟨P,a,bP,bAP,hFend,hAend,hCases⟩ := hTerminal\n    have he : P++[a]=(q55::N55)++[a55] :=\n      hFend.symm.trans (heq.trans hDrop55)\n    have hl := congrArg (fun L : List Nat => L.getLastD 0) he\n    simp only [List.getLastD_concat] at hl\n    have ha : a=2 ∨ a=4 ∨ a=6 := by\n      rcases hCases with h2|h4|h6\n      · exact Or.inl h2.1\n      · exact Or.inr (Or.inl h4.1)\n      · exact Or.inr (Or.inr h6.1)\n    have ha55cases : a55=0 ∨ a55=5 := by\n      rcases h55cases with h0|h5\n      · exact Or.inl h0.1\n      · exact Or.inr h5.1\n    rcases ha with ha2|ha4|ha6 <;> rcases ha55cases with h0|h5 <;> omega\n  exact ⟨hOld,F,bF,h53word,hFreverse,hFforward,h54end,h54forward,\n    hPort,hLen,hFlen,hDrop53,hDropLen,hDifferent,hTerminal⟩\n\ntheorem first228_phase53_physical_predecessor\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    N228Construction.First228 Q ∧\n    ∀ k : Fin 3,\n      Accept closing53Later (Q ((76*k.val+53)%228)) (Q ((76*k.val+54)%228)) ∧\n      Accept closing54Next (Q ((76*k.val+54)%228)) (Q ((76*k.val+55)%228)) ∧\n      Accept closing55Next (Q ((76*k.val+55)%228)) (Q ((76*k.val+56)%228)) ∧\n      Accept closing56Next (Q ((76*k.val+56)%228)) (Q ((76*k.val+57)%228)) ∧\n      Accept closing57Next (Q ((76*k.val+57)%228)) (Q ((76*k.val+58)%228)) ∧\n      Accept closing58Next (Q ((76*k.val+58)%228)) (Q ((76*k.val+59)%228)) ∧\n      Accept closing59Next (Q ((76*k.val+59)%228)) (Q ((76*k.val+60)%228)) ∧\n      Accept closing60Next (Q ((76*k.val+60)%228)) (Q ((76*k.val+61)%228)) ∧\n      WrapEdges (fun i => Q ((76*k.val+61+i)%228)) ∧\n      WrapData (fun i => Q ((76*k.val+61+i)%228)) ∧\n      ∃ r S, bounded S ∧ Q ((76*k.val+60)%228)=9::r::S ∧\n        (r=1 ∨ r=3 ∨ r=5 ∨ r=7) ∧ exitCarry (r::S).reverse 1=0 ∧\n        Q ((76*k.val+61)%228)=window (r::S) 1 1 [exitCarry (r::S) 1] [9] [] ∧\n        Phase53PhysicalPredecessorData\n          (Q ((76*k.val+53)%228)) (Q ((76*k.val+54)%228))\n          (Q ((76*k.val+55)%228)) (Q ((76*k.val+56)%228))\n          (Q ((76*k.val+57)%228)) (Q ((76*k.val+58)%228))\n          (Q ((76*k.val+59)%228)) r S := by\n  refine ⟨h,?_⟩\n  intro k\n  have hParent := (first228_phase55_physical_middle Q h).2 k\n  have hLit := (literal_first228_iff_original Q).mpr h\n  have hk := k.isLt\n  let s := (76*k.val+53)%228\n  let t := (76*k.val+54)%228\n  have hs : s<228 := Nat.mod_lt _ (by decide)\n  have ht : t<228 := Nat.mod_lt _ (by decide)\n  have hm53 : s%76=53 := by dsimp [s]; omega\n  have hm54 : t%76=54 := by dsimp [t]; omega\n  have hs0 : s%228=(76*k.val+53)%228 := by simp only [s,Nat.mod_mod]\n  have hs1 : (s+1)%228=(76*k.val+54)%228 := by dsimp [s]; omega\n  have ht0 : t%228=(76*k.val+54)%228 := by simp only [t,Nat.mod_mod]\n  have ht1 : (t+1)%228=(76*k.val+55)%228 := by dsimp [t]; omega\n  have h53 := hLit s hs\n  change Accept (tableFrame (s%76)) (Q (s%228)) (Q ((s+1)%228)) at h53\n  rw [hm53,hs0,hs1,table53_predecessor] at h53\n  have h54 := hLit t ht\n  change Accept (tableFrame (t%76)) (Q (t%228)) (Q ((t+1)%228)) at h54\n  rw [hm54,ht0,ht1,table54_predecessor] at h54\n  obtain ⟨r,S,bS,hWord,hr,hPort,hWindow,hData⟩ := hParent.2.2.2.2.2.2.2.2\n  have hNew := phase53_physical_predecessor\n    (Q ((76*k.val+53)%228)) (Q ((76*k.val+54)%228))\n    (Q ((76*k.val+55)%228)) (Q ((76*k.val+56)%228))\n    (Q ((76*k.val+57)%228)) (Q ((76*k.val+58)%228))\n    (Q ((76*k.val+59)%228)) r S h53 h54 hData\n  exact ⟨h53,h54,hParent.1,hParent.2.1,hParent.2.2.1,hParent.2.2.2.1,\n    hParent.2.2.2.2.1,hParent.2.2.2.2.2.1,hParent.2.2.2.2.2.2.1,\n    hParent.2.2.2.2.2.2.2.1,r,S,bS,hWord,hr,hPort,hWindow,hNew⟩\n\n#print axioms phase53_physical_predecessor\n#print axioms first228_phase53_physical_predecessor\n#check \"D64B_PHASE53_PHYSICAL_PREDECESSOR01_COMPLETE\"\nend N228ClosingPrefix85.Phase53PhysicalPredecessor\n",
+  "source_compiled": false,
+  "kernel_accepted": false,
+  "execution_authorized": false,
+  "complete_sources": {
+    "bytes": 1160744,
+    "sha256": "d5f34ec66ff2daf82ef380faa5c61ae3d4e4eb4d1b2088e121723dc9b6a2fd09",
+    "git_blob": "1af40974681ec2f3fe68e8b76c6c39cced271e4a"
+  },
+  "source_closure": {
+    "bytes": 175810,
+    "sha256": "246c71d210a925703c76bf00b3e917b953a32946d863587d0b0af315f55fe24b",
+    "git_blob": "03d3ef8269af0657a47c6a4073b7c005e3b6b919"
+  },
+  "complete_declarations": {
+    "bytes": 31000,
+    "sha256": "3c4d513e5ac0f3875d84f785ddd516f46eb19d15d6e85f646f522856e3d26f35",
+    "git_blob": "0af44b98e1284bad2d84ccf78c30de68f4826d4f"
+  },
+  "complete_types": {
+    "bytes": 9306,
+    "sha256": "b5a1d6757bfd99bb8f7d13608b00423b89fa16dfe316c99730435a8cd6ab7a23",
+    "git_blob": "4bf0dbee1f4aef78847db6f7bf759c9df1c72f6a"
+  },
+  "complete_APIs": {
+    "bytes": 97910,
+    "sha256": "c52e170f7136a791642136d2993727dff95e1d305f22217f044ea83d9a97f9c0",
+    "git_blob": "27ef03583fad9ef828954901351fe2665228a456"
+  },
+  "complete_helper_inverses": {
+    "bytes": 16482,
+    "sha256": "9c47a7e56db3c48faea3ae138cf78782dd6f9c9f6b1d303bb80643dac7b97ee6",
+    "git_blob": "15d09db2e47944cfb2a632e323afad5f788da340"
+  },
+  "whole_parent_raw_inverse": {
+    "bytes": 7110,
+    "sha256": "f6736238d27e95c75c2287283fcd298f0ae020db03813055e9f9fdc4d70e6f74",
+    "git_blob": "9a576e1c3b2657ffca0888757a9f7a85ffc4b0e7"
+  },
+  "proof_guide": {
+    "bytes": 2252,
+    "sha256": "5b6fbcc3272dc6f02a8746bae7c7d56824d6544c679c4844c12f5bbd41f0fc7e",
+    "git_blob": "ba3f0fc0bcdb85ff60505ab32784c6a57fd687eb"
+  },
+  "history": {
+    "bytes": 2531,
+    "sha256": "f445782f8461f2a0cb0d8a1a5fbd2a4344ca646c9f26bd7c228aa9b650d26f00",
+    "git_blob": "07efcc066ede4091b5c7d33a1a25d10287553429"
+  },
+  "parent_source_packet": {
+    "bytes": 52169,
+    "sha256": "3bb6411c1adea81de93323e2d74b4421402f868178c539685f136f79f19367b2",
+    "git_blob": "43f76cdae8ac8c681313d6fe37e7fc7dd872f6cd"
+  },
+  "parent_source_review": {
+    "bytes": 45873,
+    "sha256": "1ebdf1e02c66bd43859540fa6ca5208a15e7d4f5398fd17337e782b8345f9d35",
+    "git_blob": "38e022bc365721f1bcf5ec7b73f9acd7ac9982b6"
+  },
+  "current_authority_overlay": {
+    "bytes": 1639,
+    "sha256": "d6648018cb54509b1587470053039dbfc5657a1cc2816cd180b33dc377d4872f",
+    "git_blob": "a0c4273d3d2875be33b22c95a24d78a4c7958e01"
+  },
+  "preissue_source": {
+    "bytes": 18156,
+    "sha256": "34fa6ccf7bbf0997ddebd8f895609c992fe3d5047bbdb83a29309807d8def6e8",
+    "git_blob": "29d1c93b822c3c7b2a08faccbf462135426e0356"
+  },
+  "preissue_complete_delta": {
+    "bytes": 41297,
+    "sha256": "74302785923d43c7713e54536b2e069f4d880f889b67ba9fb8f5c284bc560f69",
+    "git_blob": "288598a515d9fa4d9854db06bd85b7f45f3a176b"
+  },
+  "declarations": [
+    {
+      "name": "evenPredecessor",
+      "kind": "def",
+      "private": true,
+      "pin": {
+        "bytes": 214,
+        "sha256": "740f481f2f101df89c45de8c00670fce257aebe997d479619ed9547dd13fa019",
+        "git_blob": "ba58e3763c58446f37ff0ed54409dcfd6e7c457b"
+      },
+      "type": "private def evenPredecessor (li hi low high border : Nat) : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame",
+      "type_pin": {
+        "bytes": 121,
+        "sha256": "ee39266940570b1b644c17a97bb103b440c704372a0a2c6eefca8e37a9a2d83c",
+        "git_blob": "7c7ccb9ddd2b3e88b66f38200ba27bb9d93be864"
+      }
+    },
+    {
+      "name": "even_predecessor_window",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "bytes": 663,
+        "sha256": "52ecee5879e518f45df79ce06c1a2327f088350a86fe67732700f7210626d3ef",
+        "git_blob": "ca5b0ab1578ca963e7190b9698645643ed74d081"
+      },
+      "type": "private theorem even_predecessor_window (li hi low high border : Nat)\n    (hl : li≤1) (hh : hi≤1) (P Z : List Nat)\n    (h : Accept (evenPredecessor li hi low high border) P Z) :\n    window P li hi [low+exitCarry P li] [high+exitCarry P.reverse hi] []=\n      Z++[border]",
+      "type_pin": {
+        "bytes": 273,
+        "sha256": "85223672e8aa8de143280d5c327daf584baf3af8f2c005b66b7df934e5e50f2c",
+        "git_blob": "f882ae656bfa9cf616b2a979b18ff6e05f97b450"
+      }
+    },
+    {
+      "name": "table54_predecessor",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "bytes": 73,
+        "sha256": "fa9dd8bc7c3fdcf662e5c6de28bc274f91989149095f3daad8350cdd8dd38b00",
+        "git_blob": "e4e191f35af19933b68ed1d0c7fb0844ddd46993"
+      },
+      "type": "private theorem table54_predecessor : tableFrame 54=closing54Next",
+      "type_pin": {
+        "bytes": 65,
+        "sha256": "bb578b2ae39dacd7402d8e71d167b5b37b46daf2d89216a3bcb3024c345a735e",
+        "git_blob": "9097e44e7c4f847f14b83696dfdc7e508f380f93"
+      }
+    },
+    {
+      "name": "phase53_predecessor_word",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "bytes": 893,
+        "sha256": "f96b501e63b3194af790c6a991e86d7521c5d567d6b0436f57a9a3cce46a1308",
+        "git_blob": "70c112d777c539590141c234796701333c22f302"
+      },
+      "type": "private theorem phase53_predecessor_word (P Z : List Nat)\n    (h : Accept closing53Later P Z) :\n    exitCarry P.reverse 0=0 ∧\n      NeutralRunInverse.aligned P 0 0++[10+exitCarry P 0]=18::Z",
+      "type_pin": {
+        "bytes": 191,
+        "sha256": "03197d422fda1ec333d79d4bb236726d1fd96b4c46465ae6548d4f493a0f558e",
+        "git_blob": "53f2a452de3538b52babe128ec62bc23d7c679bf"
+      }
+    },
+    {
+      "name": "table53_predecessor",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "bytes": 74,
+        "sha256": "d70d79d5b527849bdc71bda6d8f690fa4b0d9f6095665218ede7f17de202c44d",
+        "git_blob": "535b03b52d341ba95471ece1620d63cda48f779d"
+      },
+      "type": "private theorem table53_predecessor : tableFrame 53=closing53Later",
+      "type_pin": {
+        "bytes": 66,
+        "sha256": "d33046d2881f58cc4933a79638e1528ec52d8364ae411cc278bd6bb41f1874e2",
+        "git_blob": "36fb5f846888ace00f6675acf76a20490e542643"
+      }
+    },
+    {
+      "name": "append_last_predecessor",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "bytes": 493,
+        "sha256": "03b8693fe53f90f1264f0d640f19c9bf206ba4182651d8480c55c2f25a1597df",
+        "git_blob": "7b34b3baa8d9b1c56d8edecb441953178fc59a86"
+      },
+      "type": "private theorem append_last_predecessor (F : List Nat) (hne : F≠[]) :\n    ∃ P a, F=P++[a]",
+      "type_pin": {
+        "bytes": 93,
+        "sha256": "e46ef20a1125ad14fe82e24431e5158e387802b20ec6bb64af59c9ac26f045b8",
+        "git_blob": "e529a9cd61eb4f5236b2e57f743fd9302d77bcbc"
+      }
+    },
+    {
+      "name": "window_append_last_predecessor",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "bytes": 635,
+        "sha256": "7776bf625b3694c408bc6ae38560f4de93bcde7bb2803c086a4bd2eff09c2d63",
+        "git_blob": "d9d69c7de792ddf8d5c785a58995bdc98c8b6b5e"
+      },
+      "type": "private theorem window_append_last_predecessor (P : List Nat) (a l h L H : Nat) :\n    window (P++[a]) l h [L] [H] [] =\n      window P l ((a+h)/10) [(a+exitCarry P l)%10] [H] [] ++\n        [L+(a+h)%10]",
+      "type_pin": {
+        "bytes": 200,
+        "sha256": "b68f46063e410bd3836acb46a65aede7897a86abdce1cd1abe9f81acfc73637e",
+        "git_blob": "a0e585a19309ea1fb5688ed5cf8c4236fa90c5fc"
+      }
+    },
+    {
+      "name": "aligned_zero_exit_last_predecessor",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "bytes": 1706,
+        "sha256": "484cc559452f6afeae66c4fe615403b5e586c4bbc015fed831f1bf6b73fea184",
+        "git_blob": "41d0bfb6853ff4783797dd3663844222a0f8274b"
+      },
+      "type": "private theorem aligned_zero_exit_last_predecessor (X Y : List Nat) (l : Nat)\n    (hl : l≤1) (bX : ∀ x ∈ X, x≤18) (bY : ∀ x ∈ Y, x≤18)\n    (hXne : X≠[]) (hXl : exitCarry X l=0) (hY : Y=NeutralRunInverse.aligned X l 0) :\n    ∃ P a, (∀ x ∈ P, x≤18) ∧ (∀ x ∈ NeutralRunInverse.aligned P l 0, x≤18) ∧\n      X=P++[a] ∧ Y=NeutralRunInverse.aligned P l 0++[2*a+exitCarry P l] ∧ exitCarry P l≤1",
+      "type_pin": {
+        "bytes": 426,
+        "sha256": "e23329c728a748f2b1e33f5a73575ef77c3cceb47ddb9c4c41d7694f11afa1d2",
+        "git_blob": "2d21b510f5775eaecd40df53a430de4fb73ffcf5"
+      }
+    },
+    {
+      "name": "phase53_head_tail",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "bytes": 1349,
+        "sha256": "2c1f1f77ea89f1a21cebbe34b1f53ac68d99f4b55209df01f8cde0e7ef7fecf6",
+        "git_blob": "4ad94f272d8afeece0a22869fcc53ce9d39a1714"
+      },
+      "type": "private theorem phase53_head_tail (A53 A54 : List Nat)\n    (h53 : Accept closing53Later A53 A54) :\n    ∃ F, bounded F ∧ A53=9::F ∧ exitCarry F.reverse 0=0 ∧\n      A54=NeutralRunInverse.aligned F 0 0++[10+exitCarry F 0]",
+      "type_pin": {
+        "bytes": 226,
+        "sha256": "764c351aae5bb66bb2b24b0a5da7d10b37dd9f9dac9787a06d2f5dcc42d78605",
+        "git_blob": "20e9e0c92c06f27d618dbaeeb398e2205bcf1ff1"
+      }
+    },
+    {
+      "name": "phase54_same_residual",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "bytes": 2274,
+        "sha256": "6ee2d8a7ccc8aa78f011481056419b900fd6f2d012570b5387c9881de8aaac8c",
+        "git_blob": "bed97bf63669a9d3fe2969d590acea715783dcb8"
+      },
+      "type": "private theorem phase54_same_residual (F A54 A55 : List Nat)\n    (bF : bounded F)\n    (hShape : A54=NeutralRunInverse.aligned F 0 0++[10+exitCarry F 0])\n    (h54 : Accept closing54Next A54 A55) :\n    exitCarry F 0=0 ∧ A54=NeutralRunInverse.aligned F 0 0++[10] ∧\n    exitCarry A54 1=1 ∧\n    window (NeutralRunInverse.aligned F 0 0) 1 1\n      [exitCarry (NeutralRunInverse.aligned F 0 0) 1]\n      [8+exitCarry (NeutralRunInverse.aligned F 0 0).reverse 1] []=A55",
+      "type_pin": {
+        "bytes": 465,
+        "sha256": "2dd6468fd543534a54db663a3331fca9b0ae6951ba334c5ba2c4b6a3b247f9de",
+        "git_blob": "f4484b6e67b0c9e0507aa4ceaf454786a2327224"
+      }
+    },
+    {
+      "name": "same_tail_terminal_sources",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "bytes": 2660,
+        "sha256": "be69e9e2ee90288daf106c2b936b7172e9ea286b775f1d7cf7c252eeb79978d6",
+        "git_blob": "f29086f3bd163580515642e28bac7e54a02bf959"
+      },
+      "type": "private theorem same_tail_terminal_sources (F Z : List Nat) (H : Nat)\n    (hPort : TailPort F Z H 0 0) (hFne : F≠[])\n    (hLast : Z.getLastD 0=0 ∨ Z.getLastD 0=5) :\n    ∃ P a, bounded P ∧ bounded (NeutralRunInverse.aligned P 0 0) ∧\n      F=P++[a] ∧\n      NeutralRunInverse.aligned F 0 0=\n        NeutralRunInverse.aligned P 0 0++[2*a+exitCarry P 0] ∧\n      ((a=2 ∧ exitCarry P 0=0 ∧ Z.getLastD 0=5) ∨\n       (a=4 ∧ exitCarry P 0=1 ∧\n         exitCarry (NeutralRunInverse.aligned P 0 0) 1=0 ∧ Z.getLastD 0=0) ∨\n       (a=6 ∧ exitCarry P 0=1 ∧ Z.getLastD 0=5))",
+      "type_pin": {
+        "bytes": 590,
+        "sha256": "fbd85f3244820aa3ef045b7a2a77558a77c498f87b5cfc2ffa647eb2156e062c",
+        "git_blob": "feb305cb090a7c4fee4cfccd7e99a8951a24e190"
+      }
+    },
+    {
+      "name": "Phase53PhysicalPredecessorData",
+      "kind": "def",
+      "private": false,
+      "pin": {
+        "bytes": 964,
+        "sha256": "8ab373ae979fc2d56b901a838be154df6d9bda6aa10a2163c06cf334fdf22e12",
+        "git_blob": "291ead45a16eec8e46d25655e6e2713e6b88f4ef"
+      },
+      "type": "def Phase53PhysicalPredecessorData\n    (A53 A54 A55 A56 A57 A58 A59 : List Nat) (r : Nat) (S : List Nat) : Prop",
+      "type_pin": {
+        "bytes": 111,
+        "sha256": "1ff029d56352296147f5e8e5560afa396bf0a4176ddb5d86c36c6ac852405b2a",
+        "git_blob": "0a81ca7be197defddc4a553bb204a39893b26eca"
+      }
+    },
+    {
+      "name": "phase53_physical_predecessor",
+      "kind": "theorem",
+      "private": false,
+      "pin": {
+        "bytes": 3389,
+        "sha256": "f65a0e077b134dca4494a27606af92b421ba89549af8e997a586d6c7eda69b26",
+        "git_blob": "2fd116da3f2aa16637e56e493c3b19b5bd0cd80a"
+      },
+      "type": "theorem phase53_physical_predecessor\n    (A53 A54 A55 A56 A57 A58 A59 : List Nat) (r : Nat) (S : List Nat)\n    (h53 : Accept closing53Later A53 A54)\n    (h54 : Accept closing54Next A54 A55)\n    (hOld : Phase55PhysicalMiddleData A55 A56 A57 A58 A59 r S) :\n    Phase53PhysicalPredecessorData A53 A54 A55 A56 A57 A58 A59 r S",
+      "type_pin": {
+        "bytes": 321,
+        "sha256": "8f7bed3b8f5834f4740ac669d939c61b10a76d422a2e32529ed0d4de8c27cc2a",
+        "git_blob": "d295bded451ecfe90ce58e90cf61b0979e12ea3c"
+      }
+    },
+    {
+      "name": "first228_phase53_physical_predecessor",
+      "kind": "theorem",
+      "private": false,
+      "pin": {
+        "bytes": 2864,
+        "sha256": "401b6589ac25b5df95ee0569639477c6a34706ea124b1a68f2cc7370435453bf",
+        "git_blob": "1c4932a699bae86adc38d82455fb2d8bf37b02e5"
+      },
+      "type": "theorem first228_phase53_physical_predecessor\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    N228Construction.First228 Q ∧\n    ∀ k : Fin 3,\n      Accept closing53Later (Q ((76*k.val+53)%228)) (Q ((76*k.val+54)%228)) ∧\n      Accept closing54Next (Q ((76*k.val+54)%228)) (Q ((76*k.val+55)%228)) ∧\n      Accept closing55Next (Q ((76*k.val+55)%228)) (Q ((76*k.val+56)%228)) ∧\n      Accept closing56Next (Q ((76*k.val+56)%228)) (Q ((76*k.val+57)%228)) ∧\n      Accept closing57Next (Q ((76*k.val+57)%228)) (Q ((76*k.val+58)%228)) ∧\n      Accept closing58Next (Q ((76*k.val+58)%228)) (Q ((76*k.val+59)%228)) ∧\n      Accept closing59Next (Q ((76*k.val+59)%228)) (Q ((76*k.val+60)%228)) ∧\n      Accept closing60Next (Q ((76*k.val+60)%228)) (Q ((76*k.val+61)%228)) ∧\n      WrapEdges (fun i => Q ((76*k.val+61+i)%228)) ∧\n      WrapData (fun i => Q ((76*k.val+61+i)%228)) ∧\n      ∃ r S, bounded S ∧ Q ((76*k.val+60)%228)=9::r::S ∧\n        (r=1 ∨ r=3 ∨ r=5 ∨ r=7) ∧ exitCarry (r::S).reverse 1=0 ∧\n        Q ((76*k.val+61)%228)=window (r::S) 1 1 [exitCarry (r::S) 1] [9] [] ∧\n        Phase53PhysicalPredecessorData\n          (Q ((76*k.val+53)%228)) (Q ((76*k.val+54)%228))\n          (Q ((76*k.val+55)%228)) (Q ((76*k.val+56)%228))\n          (Q ((76*k.val+57)%228)) (Q ((76*k.val+58)%228))\n          (Q ((76*k.val+59)%228)) r S",
+      "type_pin": {
+        "bytes": 1374,
+        "sha256": "8fe8e7cb68a81c9287c5c42c32cf3369623143b92c2fe58d5ff19bc1f98afc5a",
+        "git_blob": "491b52724062e3c30fb174c32599f3511c692686"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "name": "Phase53PhysicalPredecessorData",
+      "type": "def Phase53PhysicalPredecessorData\n    (A53 A54 A55 A56 A57 A58 A59 : List Nat) (r : Nat) (S : List Nat) : Prop",
+      "pin": {
+        "bytes": 111,
+        "sha256": "1ff029d56352296147f5e8e5560afa396bf0a4176ddb5d86c36c6ac852405b2a",
+        "git_blob": "0a81ca7be197defddc4a553bb204a39893b26eca"
+      }
+    },
+    {
+      "name": "phase53_physical_predecessor",
+      "type": "theorem phase53_physical_predecessor\n    (A53 A54 A55 A56 A57 A58 A59 : List Nat) (r : Nat) (S : List Nat)\n    (h53 : Accept closing53Later A53 A54)\n    (h54 : Accept closing54Next A54 A55)\n    (hOld : Phase55PhysicalMiddleData A55 A56 A57 A58 A59 r S) :\n    Phase53PhysicalPredecessorData A53 A54 A55 A56 A57 A58 A59 r S",
+      "pin": {
+        "bytes": 321,
+        "sha256": "8f7bed3b8f5834f4740ac669d939c61b10a76d422a2e32529ed0d4de8c27cc2a",
+        "git_blob": "d295bded451ecfe90ce58e90cf61b0979e12ea3c"
+      }
+    },
+    {
+      "name": "first228_phase53_physical_predecessor",
+      "type": "theorem first228_phase53_physical_predecessor\n    (Q : Nat → List Nat) (h : N228Construction.First228 Q) :\n    N228Construction.First228 Q ∧\n    ∀ k : Fin 3,\n      Accept closing53Later (Q ((76*k.val+53)%228)) (Q ((76*k.val+54)%228)) ∧\n      Accept closing54Next (Q ((76*k.val+54)%228)) (Q ((76*k.val+55)%228)) ∧\n      Accept closing55Next (Q ((76*k.val+55)%228)) (Q ((76*k.val+56)%228)) ∧\n      Accept closing56Next (Q ((76*k.val+56)%228)) (Q ((76*k.val+57)%228)) ∧\n      Accept closing57Next (Q ((76*k.val+57)%228)) (Q ((76*k.val+58)%228)) ∧\n      Accept closing58Next (Q ((76*k.val+58)%228)) (Q ((76*k.val+59)%228)) ∧\n      Accept closing59Next (Q ((76*k.val+59)%228)) (Q ((76*k.val+60)%228)) ∧\n      Accept closing60Next (Q ((76*k.val+60)%228)) (Q ((76*k.val+61)%228)) ∧\n      WrapEdges (fun i => Q ((76*k.val+61+i)%228)) ∧\n      WrapData (fun i => Q ((76*k.val+61+i)%228)) ∧\n      ∃ r S, bounded S ∧ Q ((76*k.val+60)%228)=9::r::S ∧\n        (r=1 ∨ r=3 ∨ r=5 ∨ r=7) ∧ exitCarry (r::S).reverse 1=0 ∧\n        Q ((76*k.val+61)%228)=window (r::S) 1 1 [exitCarry (r::S) 1] [9] [] ∧\n        Phase53PhysicalPredecessorData\n          (Q ((76*k.val+53)%228)) (Q ((76*k.val+54)%228))\n          (Q ((76*k.val+55)%228)) (Q ((76*k.val+56)%228))\n          (Q ((76*k.val+57)%228)) (Q ((76*k.val+58)%228))\n          (Q ((76*k.val+59)%228)) r S",
+      "pin": {
+        "bytes": 1374,
+        "sha256": "8fe8e7cb68a81c9287c5c42c32cf3369623143b92c2fe58d5ff19bc1f98afc5a",
+        "git_blob": "491b52724062e3c30fb174c32599f3511c692686"
+      }
+    }
+  ],
+  "data_definition": "def Phase53PhysicalPredecessorData\n    (A53 A54 A55 A56 A57 A58 A59 : List Nat) (r : Nat) (S : List Nat) : Prop :=\n  Phase55PhysicalMiddleData A55 A56 A57 A58 A59 r S ∧\n  ∃ F, bounded F ∧ A53=9::F ∧ exitCarry F.reverse 0=0 ∧\n    exitCarry F 0=0 ∧ A54=NeutralRunInverse.aligned F 0 0++[10] ∧\n    exitCarry A54 1=1 ∧\n    TailPort F A55 (8+exitCarry (NeutralRunInverse.aligned F 0 0).reverse 1) 0 0 ∧\n    F.length+1=A55.length ∧ 2≤F.length ∧\n    A53.drop 1=F ∧ (A55.drop 1).length=F.length ∧ F≠A55.drop 1 ∧\n    ∃ P a, bounded P ∧ bounded (NeutralRunInverse.aligned P 0 0) ∧\n      F=P++[a] ∧\n      NeutralRunInverse.aligned F 0 0=\n        NeutralRunInverse.aligned P 0 0++[2*a+exitCarry P 0] ∧\n      ((a=2 ∧ exitCarry P 0=0 ∧ A55.getLastD 0=5) ∨\n       (a=4 ∧ exitCarry P 0=1 ∧\n         exitCarry (NeutralRunInverse.aligned P 0 0) 1=0 ∧ A55.getLastD 0=0) ∨\n       (a=6 ∧ exitCarry P 0=1 ∧ A55.getLastD 0=5))\n",
+  "scope": {
+    "sources": 105,
+    "historical_checked_parent_rows": 100,
+    "root_reported_newly_checked_parents": 1,
+    "checked_parents": 101,
+    "source_reviewed_pending_parents": 3,
+    "fresh": 1,
+    "unchanged_parent_source_bodies": 104,
+    "complete_APIs": 56,
+    "copied_helper_groups": 8,
+    "all_declarations": 14,
+    "definitions": 2,
+    "private_theorems": 10,
+    "public_theorems": 2,
+    "audits": 2,
+    "markers": 1,
+    "original_Q_endpoints": 1
+  },
+  "audits": [
+    "N228ClosingPrefix85.Phase53PhysicalPredecessor.phase53_physical_predecessor",
+    "N228ClosingPrefix85.Phase53PhysicalPredecessor.first228_phase53_physical_predecessor"
+  ],
+  "marker": "D64B_PHASE53_PHYSICAL_PREDECESSOR01_COMPLETE",
+  "marker_kind": "#check literal",
+  "author_review": {
+    "producer": {
+      "bytes": 12616,
+      "sha256": "038327ee7ce7e1291f53ff0a0ab2fe3c2c2db2ef2b29c76748fe1006e43ff2af",
+      "git_blob": "6be1d1ba086a5cb02ae7ee2b3f7ac735c3ac33b8"
+    },
+    "input": {
+      "bytes": 1821144,
+      "sha256": "337fc2b5ce085a122d7f473c59ffb257fc4ed4befcfaf0dd983329dcb65b0959",
+      "git_blob": "77f9f6985c383159b9cddaf1f7841dfbeed2b9c7"
+    },
+    "intent": {
+      "bytes": 1123,
+      "sha256": "94c66b9d404748f4b75a19bb1557d55e9598311244e6c0f248c339ba8d570547",
+      "git_blob": "aa9d21c0a10497bf2191e231f3e39c5b48527044"
+    },
+    "result": {
+      "bytes": 134982,
+      "sha256": "1eba8152074f2a0a1406166aa998d9a3abff7b11acb119c59f29238867a91e55",
+      "git_blob": "3f366034a4e9be7a535c0b5e027f5891d771db8f"
+    },
+    "checks": 1076,
+    "passed": 1076,
+    "failed": 0,
+    "invocations": 1,
+    "replays": 0,
+    "frozen": {
+      "page_id": "page_b6e4f8d73614819190b5c189313a3b56",
+      "url": "https://chatgpt.com/space/page_b6e4f8d73614819190b5c189313a3b56",
+      "scope": "personal",
+      "records": 7,
+      "readback": "EXACT",
+      "input_pages": [
+        {
+          "page_id": "page_a86dcde902d88191a05832ae1a9b2229",
+          "url": "https://chatgpt.com/space/page_a86dcde902d88191a05832ae1a9b2229",
+          "scope": "personal",
+          "readback": "EXACT",
+          "parts": [
+            {
+              "key": "Phase53AuthorInputPart01",
+              "part": 1,
+              "pin": {
+                "bytes": 306823,
+                "sha256": "e4aeab2b61d32e0726f70dc4a18177f9a3e7bdf30c59d444fa3610ca8f3257b1",
+                "git_blob": "4cef231e6b5f193b1a3696db67eb5e2cd86dc855"
+              }
+            },
+            {
+              "key": "Phase53AuthorInputPart02",
+              "part": 2,
+              "pin": {
+                "bytes": 303450,
+                "sha256": "17e946f74c5e0d9cba60c9e970f9ba9ca88c4a754f92b222e22b22fd8e02bfda",
+                "git_blob": "6d0156d4e3d6a064e0a88015d02c4b6e93ac0a88"
+              }
+            }
+          ]
+        },
+        {
+          "page_id": "page_80ca011252508191a38da292e9e30345",
+          "url": "https://chatgpt.com/space/page_80ca011252508191a38da292e9e30345",
+          "scope": "personal",
+          "readback": "EXACT",
+          "parts": [
+            {
+              "key": "Phase53AuthorInputPart03",
+              "part": 3,
+              "pin": {
+                "bytes": 306033,
+                "sha256": "a952706a40949d7bdf2aaedf5b3eff624f7304f8fc0ff77011057f0ccfad905c",
+                "git_blob": "35f4c3c2be5f9b4aa208c25d36f8ac274168a5d0"
+              }
+            },
+            {
+              "key": "Phase53AuthorInputPart04",
+              "part": 4,
+              "pin": {
+                "bytes": 304759,
+                "sha256": "3bc167916dabdbce609cca001e8b2063e130d017c027a0415ff99560cb3948e3",
+                "git_blob": "3aacba49b5b69713d7675fe3501983810dd97f42"
+              }
+            }
+          ]
+        },
+        {
+          "page_id": "page_eb9acb2a99188191b0a67b364ae714b4",
+          "url": "https://chatgpt.com/space/page_eb9acb2a99188191b0a67b364ae714b4",
+          "scope": "personal",
+          "readback": "EXACT",
+          "parts": [
+            {
+              "key": "Phase53AuthorInputPart05",
+              "part": 5,
+              "pin": {
+                "bytes": 301205,
+                "sha256": "ff19c1128d556bad8f64db854f04243733ac8ee50354b6a51916e5c7e1a20a26",
+                "git_blob": "b0a39fc47f1acf43064671e8569a715c4da8aa54"
+              }
+            },
+            {
+              "key": "Phase53AuthorInputPart06",
+              "part": 6,
+              "pin": {
+                "bytes": 298874,
+                "sha256": "7cea633c2929924ddac9efa6c4dfb588264a353106822e31b8ce5f55553a3855",
+                "git_blob": "c1c2a2ca742e062c272c5612fa8a8bffe0a8ef5e"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "result_private": {
+      "page_id": "page_07a259fc13b48191ba2bae551fa1e548",
+      "url": "https://chatgpt.com/space/page_07a259fc13b48191ba2bae551fa1e548",
+      "readback": "EXACT",
+      "scope": "personal",
+      "result": {
+        "bytes": 134982,
+        "sha256": "1eba8152074f2a0a1406166aa998d9a3abff7b11acb119c59f29238867a91e55",
+        "git_blob": "3f366034a4e9be7a535c0b5e027f5891d771db8f"
+      },
+      "checks": 1076,
+      "failed": 0
+    }
+  },
+  "mathematical_result": [
+    {
+      "declaration": "phase53_head_tail",
+      "fact": "Actual53 high gate gives reverse exit0. The complete aligned head is18; bounded binary reverse carry forces source head9 and the SAME suffix reverse exit0. The whole residual is retained."
+    },
+    {
+      "declaration": "phase54_same_residual",
+      "fact": "The SAME actual54 input ends10+exit F0. Its forward inlet1 exits1. Actual54 terminal2 then forces exit F0=0, and removing the literal10 yields the complete actual54 window on aligned F00 with its true reverse inlet1 port."
+    },
+    {
+      "declaration": "same_tail_terminal_sources",
+      "fact": "Use the exact aligned last-cell decomposition of the SAME F and the retained A55 last0/5. Binary quotient cases plus atomic arithmetic give (lastF,exit prefix0,lastA55)=(2,0,5),(4,1,0),(6,1,5); the middle case also has aligned-prefix inlet1 exit0. Constructors are explicit."
+    },
+    {
+      "declaration": "phase53_physical_predecessor",
+      "fact": "Store the entire Phase55PhysicalMiddleData. Preserve the same F and complete TailPort. Actual54 preserves word length, so F.length+1=A55.length and2≤F.length. The SAME A53.drop1=F and A55.drop1 have equal lengths but distinct terminal coefficients, hence are unequal."
+    },
+    {
+      "declaration": "first228_phase53_physical_predecessor",
+      "fact": "Extract actual53 and54 at each k:Fin3 using modulo228 original edges and modulo76 frame identities. Preserve all actual53--60 edges, WrapEdges/WrapData and exact same r/S parent witnesses; no lap identification."
+    }
+  ],
+  "premise_scope": "Generic Accept53+Accept54+the full Phase55 data; original-Q wrapper assumes only First228 and retains every inherited actual53--60/Wrap edge and same r/S.",
+  "retained_correlations": [
+    "Same F=A53.drop1 with both actual0 ports zero.",
+    "A54=aligned F00++[10], full actual54 window into the same A55.",
+    "F.length+1=A55.length and2≤F.length; same A53.drop1/A55.drop1 equal lengths but unequal words.",
+    "F=P++[a] with aligned full-prefix identity and terminal/carry cases(2,0,5),(4,1,0),(6,1,5); middle case has aligned-prefix exit1=0.",
+    "All Phase55/57/59/60 witness fields remain recoverable through the exact stored parent proposition."
+  ],
+  "nonclaims": [
+    "No compatible228-cycle construction or global First228 exclusion.",
+    "No fixed-width, equal-lap, mass, extra terminal or TailStep premise.",
+    "No identification of F with any independent earlier middle.",
+    "No compiler, evaluator, old comparison replay, original or opaque request."
+  ],
+  "expected_peer_path": "/workspace/library-files/.scratch-d64b-phase53-physical-predecessor/source01/reviews/independent_source_review.json",
+  "physical_peer_status": "OFFLINE_NO_PROBE",
+  "operations": {
+    "compiler": 0,
+    "mathematical_evaluator": 0,
+    "old_comparison_replay": 0,
+    "git_requests_during_hold": 0,
+    "host": 0,
+    "original_endpoint": 0,
+    "opaque_pack": 0,
+    "ref": 0
+  },
+  "publication": {
+    "status": "PRIVATE_EXACT_ONLY_PUBLIC_GIT_PENDING_HOLD",
+    "frozen_input_transport": {
+      "bytes": 2898,
+      "sha256": "ab3b9db4d62659ed4625a5bf0432228a4009a3339db7abe9c360b4aff8bbae6e",
+      "git_blob": "92a0b8e50f364b7dfe39e79de2eaea0ffe567ebf"
+    },
+    "recipe": "All complete operands are also in the privately saved input records by exact key. Reassemble only its ordered plain-text fragments; no compressed decoding."
+  }
+}
