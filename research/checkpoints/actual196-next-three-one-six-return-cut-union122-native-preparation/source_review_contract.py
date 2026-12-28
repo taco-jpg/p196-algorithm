@@ -1,4 +1,4 @@
-"""Exact current-source and reviewed-snapshot contracts for the fixed two-module gate."""
+"""Exact current-source and reviewed-snapshot contracts for the fixed three-module gate."""
 import re
 
 STANDARD = "p196-independent-source-api-review-v1"
@@ -49,7 +49,7 @@ def extract_types(target, body, audit):
 
 def validate(reviewed, target, body, audit, schemas):
     module, endpoints = target["module"], target["endpoints"]
-    require(schemas["schema"] == "p196-next-two-source-review-schema-allowlist-v1", "Current schema allowlist")
+    require(schemas["schema"] == "p196-next-three-source-review-schema-allowlist-v1", "Current schema allowlist")
     require(schemas["allowed"] == [STANDARD] and
         reviewed["schema"] == target["source_review_schema"] == schemas["per_module"][module], "Exact selected schema")
     representation = target["source_review_representation"]
