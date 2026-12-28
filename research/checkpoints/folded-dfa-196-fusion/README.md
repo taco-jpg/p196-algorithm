@@ -3,6 +3,8 @@
 **UNDECIDED.** No automaton reported here passes the [original checker](../../../lean/P196/FoldedDFAMonitor/Actual196Certificate.lean). That checker requires deterministic one-hot transitions, the safety rows, the closure rows and acceptance of the literal seed. A construction that passes would imply the all-time decimal 196 conjecture.
 
 ## Further searches
+* [Euler exchanges and recency memory](euler-refinement/README.md) proves complete projected bigram count obstructions with position periods 2, 3 and 4 and checks new recency-product tables.
+* [Factor histograms and ordered prefix splits](factor-refinement/README.md) rules out projected bigram counts, including parity-separated counts, and refines 35 new transition tables.
 * [Interior substitutions](interior-refinement/README.md) excludes full projected-edge histogram observers over the depth-six filter and checks persistent and order-sensitive transition tables.
 * [Bounded memory and global safety](monitor-refinement/README.md) excludes entire projected-edge window families over the depth-six filter, replays 20 new edge-suffix tables, and checks three further 50-state tables.
 * [Trace refinements](trace-refinements/README.md) replays new large transition tables with residue, prefix, and length coordinates and continues all five groups of open 50-state cases.
