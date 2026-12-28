@@ -1,0 +1,1 @@
+function fullPythonFunctions(source){const re=/^def ([A-Za-z_][A-Za-z_0-9]*)\(/gm,marks=[...source.matchAll(re)],end=source.search(/^if __name__/m),out={};for(let i=0;i<marks.length;i++){const a=marks[i].index,b=i+1<marks.length?marks[i+1].index:(end>0?end:source.length);out[marks[i][1]]=source.slice(a,b);}return out;}

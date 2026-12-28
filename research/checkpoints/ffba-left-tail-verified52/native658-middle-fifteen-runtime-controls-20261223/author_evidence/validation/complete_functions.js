@@ -1,0 +1,1 @@
+function funcs(t){const a=[...t.matchAll(/^def ([A-Za-z_][A-Za-z_0-9]*)\(/gm)],end=t.search(/^if __name__/m),out={};for(let i=0;i<a.length;i++)out[a[i][1]]=t.slice(a[i].index,i+1<a.length?a[i+1].index:(end>0?end:t.length));return out;}
