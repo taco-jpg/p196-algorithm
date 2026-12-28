@@ -1,0 +1,5995 @@
+{
+  "schema": "P196_HISTORY20_ROOT_RUNTIME_REVIEW_PREPARATION_V1",
+  "initial_complete_function": "function reviewHistory20Runtime(raw,C,H){\n const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ck=(label,passed,detail=null)=>checks.push({label,passed:!!passed,detail}),same=(l,a,b)=>ck(l,eq(a,b)),J=k=>JSON.parse(raw[k]),pin=(s,p)=>[\"blob\",\"sha256\",\"bytes\"].every(k=>H(s)[k]===p[k]),P=p=>Object.fromEntries([\"blob\",\"sha256\",\"bytes\"].map(k=>[k,p[k]]));\n same(\"Complete input role set\",Object.keys(raw).sort(),Object.keys(C.input_pins).sort());for(const[k,p]of Object.entries(C.input_pins))ck(\"Whole input \"+k,pin(raw[k],p));\n const A=J(\"out:API\"),D=J(\"out:delta\"),M=J(\"out:assembly_contract\"),R=J(\"HydratorAPI\"),I=J(\"author_intake\"),SR=J(\"sourcecut_peer\"),RR=J(\"restoration_peer\"),T=J(\"ManifestTransport\"),reg=J(\"Registry204\"),meta=J(\"Metadata204\"),rep=J(\"Root_author_reproduction\");\n ck(\"Separate complete author reproduction\",rep.author_result.counts.complete_inputs===28&&rep.author_result.counts.whole_outputs===8&&rep.author_result.counts.checks===53&&rep.author_result.counts.failed===0&&rep.whole8_published_output_checks.every(x=>x.passed)&&rep.total_checks===61);\n ck(\"Original complete runtime authority closed\",J(\"BaselineRuntimeReview\").status===\"CLOSED_SOURCE_DATA_CONTROL_TREE_REVIEW\");\n ck(\"Exact original runtime review pin\",pin(raw.BaselineRuntimeReview,A.baseline_actual_complete_Root1953_combined_review));\n ck(\"Exact original API pin\",pin(raw.BaselineRuntimeAPI,A.baseline_complete_runtime_API));\n const positions=(s,n)=>{const a=[];for(let p=0;(p=s.indexOf(n,p))>=0;p+=n.length)a.push(p);return a;};\n const spans=s=>{const result=[];for(const m of s.matchAll(/^def ([A-Za-z_][A-Za-z0-9_]*)\\(/gm)){let end=s.length,p=s.indexOf(\"\\n\",m.index)+1;while(p<s.length){let n=s.indexOf(\"\\n\",p);if(n<0)n=s.length;const line=s.slice(p,n);if(line&&!/^[ \\t]/.test(line)){end=p;break;}p=n+1;}const text=s.slice(m.index,end);result.push({name:m[1],start:m.index,end,text,pin:H(text)});}return result;};\n const nested=(s,name)=>{const re=new RegExp(\"^( +)def \"+name+\"\\\\(\",\"gm\"),m=re.exec(s);if(!m)return null;const indent=m[1].length;let end=s.length,p=s.indexOf(\"\\n\",m.index)+1;while(p<s.length){let n=s.indexOf(\"\\n\",p);if(n<0)n=s.length;const line=s.slice(p,n),spaces=(line.match(/^ */)||[\"\"])[0].length;if(line.trim()&&spaces<=indent){end=p;break;}p=n+1;}return s.slice(m.index,end);};\n let sites=0,directions=0,kept=0,changed=0,added=0;const fileBindings=[];\n function exactDelta(before,after,edits,label){let work=before;for(let i=0;i<edits.length;i++){const e=edits[i],ps=positions(work,e.before);ck(label+\" edit before identity \"+i,pin(work,e.before_source));same(label+\" exact original positions \"+i,ps,e.positions.map(p=>p.before_offset_utf16));ck(label+\" occurrence count \"+i,ps.length===e.occurrences);for(const p of ps.slice().reverse())work=work.slice(0,p)+e.after+work.slice(p+e.before.length);ck(label+\" edit after identity \"+i,pin(work,e.after_source));same(label+\" exact result positions \"+i,e.positions.map(p=>p.after_offset_utf16),ps.map((p,j)=>p+j*(e.after.length-e.before.length)));for(const p of e.positions)ck(label+\" actual replacement text \"+i+\" at\"+p.after_offset_utf16,work.slice(p.after_offset_utf16,p.after_offset_utf16+e.after.length)===e.after);}\n same(label+\" whole forward\",work,after);directions++;\n for(let i=edits.length-1;i>=0;i--){const e=edits[i];ck(label+\" reverse start identity \"+i,pin(work,e.after_source));for(const p of e.positions.slice().reverse()){ck(label+\" reverse site \"+i+\" at\"+p.after_offset_utf16,work.slice(p.after_offset_utf16,p.after_offset_utf16+e.after.length)===e.after);work=work.slice(0,p.after_offset_utf16)+e.before+work.slice(p.after_offset_utf16+e.after.length);}ck(label+\" reverse result identity \"+i,pin(work,e.before_source));}same(label+\" whole reverse\",work,before);directions++;}\n for(const file of[\"controller\",\"collector\",\"bootstrap\"]){\n  const before=raw[\"Baseline\"+file[0].toUpperCase()+file.slice(1)],after=raw[\"out:\"+file],edits=D.source_changes.filter(e=>e.file===file);\n  same(\"Delta complete original source \"+file,D.complete_original_source_texts[file],before);same(\"Delta complete current source \"+file,D.complete_current_source_texts[file],after);\n  ck(\"Whole API defining source \"+file,A.complete_defining_sources[file].text===after&&pin(after,A.complete_defining_sources[file].pin));\n  ck(\"All current source pins \"+file,pin(after,A.current_sources[file])&&pin(after,I.current_sources[file])&&pin(after,D.current_sources[file]));\n  exactDelta(before,after,edits,file);sites+=edits.reduce((s,e)=>s+e.occurrences,0);\n  const oldFns=spans(before),newFns=spans(after),inventory=[];\n  for(const n of newFns){const o=oldFns.find(x=>x.name===n.name),id=file+\":\"+n.name;let kind;\n   if(o&&o.text===n.text){kept++;kind=\"WHOLE_FUNCTION_UNCHANGED\";const d=A.inherited_functions.find(x=>x.file===file&&x.name===n.name);ck(\"Whole inherited function \"+id,!!d&&pin(o.text,d.before)&&pin(n.text,d.after));}\n   else if(o){changed++;kind=\"RECORDED_EXISTING_FUNCTION_CHANGES\";const d=A.complete_changed_function_spans.find(x=>x.file===file&&x.name===n.name);ck(\"Whole changed function \"+id,!!d&&d.before_text===o.text&&d.after_text===n.text&&pin(o.text,d.before)&&pin(n.text,d.after));ck(\"Only four existing changed functions \"+id,[\"controller:main\",\"collector:validate_context\",\"collector:main\",\"bootstrap:main\"].includes(id));}\n   else{added++;kind=\"REVIEWED_MANIFEST_ASSEMBLER_ADAPTATION\";ck(\"Only complete manifest function added\",id===\"bootstrap:assemble_restoration_manifest\"&&A.complete_added_function.text===n.text&&pin(n.text,A.complete_added_function.complete_after));}\n   inventory.push({...n,classification:kind});\n  }\n  ck(\"No original function removed \"+file,oldFns.every(o=>newFns.some(n=>n.name===o.name)));\n  const oldAssert=before.split(\"\\n\").flatMap((text,i)=>text.trimStart().startsWith(\"assert \")?[{text,line:i+1}]:[]),records=A.all_original_assertions.filter(x=>x.file===file);\n  ck(\"All original assertions inventoried \"+file,oldAssert.length===records.length);\n  for(let i=0;i<oldAssert.length;i++){const x=oldAssert[i],d=records[i];let expected=x.text;for(const e of edits)expected=expected.split(e.before).join(e.after);ck(\"Original assertion exact \"+file+\":\"+x.line,d.before===x.text&&d.before_line===x.line);ck(\"Preserved assertion exact current \"+file+\":\"+x.line,d.after===expected&&after.split(\"\\n\").includes(expected));}\n  for(const d of A.unchanged_nested_functions.filter(x=>x.file===file)){const old=nested(before,d.name),cur=nested(after,d.name);ck(\"Complete unchanged nested function \"+file+\":\"+d.name,old!==null&&old===cur&&pin(old,d.before)&&pin(cur,d.after));}\n  for(const g of A.complete_global_constant_inventory.filter(x=>x.file===file)){ck(\"Whole original global \"+file+\":\"+g.name,before.split(\"\\n\").includes(g.before));ck(\"Whole current global \"+file+\":\"+g.name,after.split(\"\\n\").includes(g.after));ck(\"Exact global change flag \"+file+\":\"+g.name,g.changed===(g.before!==g.after));}\n  fileBindings.push({file,original:H(before),current:H(after),all_complete_function_spans:inventory,complete_edit_groups:edits});\n }\n ck(\"Exact three-program delta counts\",D.source_changes.length===31&&sites===55&&directions===6);\n ck(\"Exact existing and new function counts\",kept===23&&changed===4&&added===1);\n const donorFn=spans(raw.AssemblyBootstrap).find(x=>x.name===\"assemble_restoration_manifest\"),newFn=spans(raw[\"out:bootstrap\"]).find(x=>x.name===\"assemble_restoration_manifest\");\n ck(\"Complete donor routine and pin\",donorFn.text===M.complete_original_function.text&&pin(donorFn.text,M.complete_original_function.pin)&&donorFn.text===D.complete_assembly_before);\n ck(\"Complete current routine and pin\",newFn.text===M.complete_current_function.text&&pin(newFn.text,M.complete_current_function.pin)&&newFn.text===D.complete_assembly_after);\n exactDelta(donorFn.text,newFn.text,D.assembly_adaptation,\"reviewed assembly adaptation\");\n ck(\"Exactly11 assembly groups and17 literal sites\",D.assembly_adaptation.length===11&&D.assembly_adaptation.reduce((s,e)=>s+e.occurrences,0)===17&&directions===8);\n ck(\"Root311 donor review exact\",pin(raw.AssemblyReview,M.original_independent_Root311_review)&&J(\"AssemblyReview\").status===\"COMPLETE_INDEPENDENT_RUNTIME_PASS311_INNER_OUTER_PENDING\");\n const donorChecked=nested(donorFn.text,\"checked_control\"),newChecked=nested(newFn.text,\"checked_control\");\n ck(\"Complete checked_control byte-identical\",donorChecked!==null&&donorChecked===newChecked&&pin(newChecked,A.complete_added_function.checked_control));\n\n const parts=[raw.ManifestPart0,raw.ManifestPart1];let end=0;\n ck(\"Transport is explicit logical-only\",T.logical_manifest_standalone_git_publication_claimed===false&&T.logical_manifest_not_a_fetch_target===true&&T.original_runtime_fetch_bound_unchanged===2097152&&T.parts.length===2);\n for(let i=0;i<2;i++){const p=T.parts[i];ck(\"Whole ordered manifest part \"+i,p.ordinal===i&&p.start_utf16===end&&p.end_utf16_exclusive-end===parts[i].length&&pin(parts[i],p)&&p.bytes<=1200000);end=p.end_utf16_exclusive;}\n const full=parts.join(\"\"),logical=H(full),manifest=JSON.parse(full);\n ck(\"Whole full manifest identity\",pin(full,T.logical_manifest)&&pin(full,A.current_restoration.manifest)&&pin(full,M.wrapper_manifest_pin));\n ck(\"All88 manifest keys and exact scope\",Object.keys(manifest).length===88&&manifest.schema===\"p196.actual196-a0-history204.restoration-manifest.v1\"&&manifest.input_pairs===204&&manifest.input_members===408&&manifest.input_raw_bytes===166121468);\n same(\"Whole transport contract unchanged\",M.full_transport,T);\n ck(\"Complete assembly transport pin\",pin(raw.ManifestTransport,M.wrapper_transport_pin)&&pin(raw.ManifestTransport,A.current_restoration.manifest_transport));\n ck(\"Exact204 current registry and metadata\",reg.count===204&&reg.pairs.length===204&&Object.keys(meta.modules).length===204);\n ck(\"Root-adopted204 inputs pinned\",pin(raw.Registry204,A.current_input.registry)&&pin(raw.Metadata204,A.current_input.metadata)&&pin(raw.RootAdoption204,A.current_input.separate_Root_adoption)&&pin(raw.UnionReview204,A.current_input.complete_independent_Root2132_review));\n ck(\"Current sourcecut independent peer closed\",SR.status===\"COMPLETE_INDEPENDENT_SOURCECUT_PASS1294_RUNTIME_INNER_OUTER_PENDING\"&&SR.reviewer===\"/root\"&&SR.findings.length===0&&SR.candidate_changes===0);\n ck(\"Sourcecut exact author and current selection\",pin(raw.SourceCutIntake,A.current_source_cut.author_intake)&&pin(raw.SourceCutIntake,SR.author_intake)&&pin(raw.SourceSelection,A.current_source_cut.selection)&&pin(raw.SourceContractAPI,A.current_source_cut.complete_source_API));\n same(\"Sourcecut exact36/88/1720895\",[A.current_source_cut.counts.targets,A.current_source_cut.counts.prints,A.current_source_cut.counts.source_bytes],[36,88,1720895]);\n same(\"Sourcecut independent full count contract\",[SR.required_integration_contract.total_targets,SR.required_integration_contract.total_endpoint_prints,SR.required_integration_contract.total_source_bytes],[36,88,1720895]);\n ck(\"Sourcecut historical pending preserved\",A.current_source_cut.current_independent_review===null);\n ck(\"Restoration current independent peer closed\",RR.status===\"COMPLETE_PASS5979_SOURCE_API_MANIFEST_ORIGINAL_AUTHORITY\"&&RR.reviewer===\"/root/cap_analysis\");\n ck(\"Current restoration full source and API exact\",pin(raw.HydratorSource,A.current_restoration.helper)&&pin(raw.HydratorAPI,A.current_restoration.complete_API)&&pin(raw.HydratorSource,RR.complete_required_integration_contract.current_source)&&pin(raw.HydratorAPI,RR.complete_required_integration_contract.current_complete_source_API));\n ck(\"Full hydrator defining text exact\",R.complete_defining_sources.current.source===raw.HydratorSource&&pin(raw.HydratorSource,R.complete_defining_sources.current.pin));\n same(\"Complete public hydrate API\",A.current_restoration.complete_public_API,R.public_API);\n ck(\"Exact complete hydrate function\",A.current_restoration.complete_public_function.text===R.complete_public_function.after&&raw.HydratorSource.includes(R.complete_public_function.after)&&pin(R.complete_public_function.after,A.current_restoration.complete_public_function.pin));\n same(\"Exact four public arguments\",R.public_API.arguments,[\"manifest_path\",\"registry_path\",\"destination\",\"receipt_path\"]);\n ck(\"All43 ordered returned fields\",R.public_API.unchanged_return_fields.length===43);\n ck(\"Restoration historical pending preserved\",A.current_restoration.current_independent_review===null);\n const boot=raw[\"out:bootstrap\"],controller=raw[\"out:controller\"],collector=raw[\"out:collector\"],outer=A.required_outer_contract;\n same(\"Whole author and API outer contract\",I.required_outer_contract,outer);\n const fields=s=>[...new Set([...s.matchAll(/pins\\[([\"'])([^\"'\\n]+)\\1\\]/g)].map(x=>x[2]))].sort();\n same(\"All17 actual wrapper fields\",fields(boot),outer.wrapper_fields);ck(\"Exact17 wrapper fields\",outer.wrapper_fields.length===17);\n same(\"All four collector wrapper fields\",fields(collector),outer.collector_fields);\n for(const[k,v]of Object.entries({schema:\"p196.hosted-actual196-a0-history20.wrapper-pins.v1\",branch:\"research/2fda-hosted-actual196-a0-history20\",dependency_pairs:204,new_targets:36,endpoint_symbols:88,report_prefix:\"reports/research/TwoFdaActual196A0History20\"}))ck(\"Exact wrapper \"+k,outer.values[k]===v);\n same(\"Exact wrapper groups\",outer.values.groups,{a0:[12,27],b:[24,61]});\n for(const file of[\"controller\",\"collector\",\"bootstrap\"])ck(\"Current wrapper source hash \"+file,outer.values[file+\"_sha256\"]===H(raw[\"out:\"+file]).sha256);\n ck(\"Current wrapper registry and hydrator hashes\",outer.values.registry_sha256===H(raw.Registry204).sha256&&outer.values.hydrator_sha256===H(raw.HydratorSource).sha256);\n ck(\"Whole logical and transport wrapper pins\",pin(full,outer.values.restoration_manifest)&&pin(raw.ManifestTransport,outer.values.restoration_manifest_transport));\n ck(\"Exact current sole parent and source bytes\",outer.source_sole_parent===\"0dead94cbcedab5c56ccab967009c9fcaa506d8d\"&&outer.target_source_bytes===1720895);\n ck(\"Full dictionaries and two group plans mandatory\",outer.full_controls_dictionary_required===true&&outer.complete_restoration_manifest_object_required===true&&outer.complete_restoration_transport_object_required===true&&eq(outer.complete_plan_objects_required_for_groups,[\"a0\",\"b\"]));\n ck(\"Exactly three physical manifest controls\",outer.physical_manifest_controls.length===3&&outer.physical_manifest_controls.every(x=>x.mode===292)&&outer.physical_manifest_controls[0].path===\"actual196_history204_manifest_transport.json\");\n ck(\"Exactly one derived full manifest\",outer.derived_manifest_control.path===\"actual196_history204_manifest.json\"&&outer.derived_manifest_control.physical_control_leaf===false&&outer.derived_manifest_control.created_only_by_bootstrap_after_full_hash_checks===true&&pin(full,outer.derived_manifest_control));\n const call='record[\"manifest_assembly\"]=assemble_restoration_manifest(pins,controls,plan)',hyd='result=hydrator.hydrate(controls/\"actual196_history204_manifest.json\",\\n                                controls/\"ACCEPTED_PAIR_REGISTRY.json\",\\n                                host/\"accepted_inputs\",host/\"hydration-receipt.json\")';\n ck(\"Full manifest assembly before exact four-argument hydrate\",positions(boot,call).length===1&&positions(boot,hyd).length===1&&boot.indexOf(call)<boot.indexOf(hyd)&&boot.indexOf(\"plan=json.loads(plan_path.read_bytes())\")<boot.indexOf(call));\n\n const guardTexts=[\n 'assert manifest_name not in pins[\"controls\"]',\n 'assert wanted[\"bytes\"]==2239447 and len(wanted[\"sha256\"])==64',\n 'assert stat.S_ISREG(before.st_mode) and not path.is_symlink()',\n 'assert stat.S_IMODE(before.st_mode)==0o444 and before.st_nlink==1',\n 'assert len(data)==pin[\"bytes\"] and hashlib.sha256(data).hexdigest()==pin[\"sha256\"]',\n 'assert plan[\"control_hashes\"][name]==pin[\"sha256\"]',\n 'assert transport[\"logical_manifest\"]==wanted',\n 'assert transport[\"logical_manifest_standalone_git_publication_claimed\"] is False',\n 'assert transport[\"logical_manifest_not_a_fetch_target\"] is True',\n 'assert transport[\"original_runtime_fetch_bound_unchanged\"]==2097152',\n 'assert type(transport[\"parts\"]) is list and len(transport[\"parts\"])==2',\n 'assert type(item[\"ordinal\"]) is int and item[\"ordinal\"]==index',\n 'assert item[\"start_utf16\"]==end_utf16 and item[\"end_utf16_exclusive\"]>end_utf16',\n 'assert 0<len(data)<=transport[\"maximum_part_bytes\"]==1200000',\n 'raw=b\"\".join(chunks)',\n 'assert len(raw)==wanted[\"bytes\"] and hashlib.sha256(raw).hexdigest()==wanted[\"sha256\"]',\n 'manifest=json.loads(raw)',\n 'assert type(manifest) is dict',\n 'assert manifest[\"input_pairs\"]==204 and manifest[\"input_members\"]==408',\n 'assert manifest[\"input_raw_bytes\"]==166121468',\n 'assert plan[\"control_hashes\"][manifest_name]==wanted[\"sha256\"]',\n 'assert not target.exists() and not target.is_symlink()',\n 'with target.open(\"xb\") as stream:stream.write(raw)',\n 'target.chmod(0o444);current=target.lstat()',\n 'assert stat.S_ISREG(current.st_mode) and not target.is_symlink()',\n 'assert stat.S_IMODE(current.st_mode)==0o444 and current.st_nlink==1',\n 'assert target.read_bytes()==raw and sha(target)==wanted[\"sha256\"]',\n 'assert checked_control(transport_name,transport_pin)==transport_raw',\n 'assert actual==set(pins[\"controls\"])|{manifest_name}'\n ];\n for(const text of guardTexts)ck(\"Complete assembler guard \"+text,newFn.text.includes(text));\n ck(\"Compiler exact Lean419\",A.unchanged_contract.compiler_sha256===\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\");\n ck(\"Checker binary and commit exact\",A.unchanged_contract.checker_sha256===\"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\"&&A.unchanged_contract.checker_commit===\"e11f65c651edd58d68ba260015d2bfde5102cd7f\");\n ck(\"Unchanged strict utility\",A.unchanged_contract.utility.sha256===\"3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9\"&&outer.values.utility_sha256===A.unchanged_contract.utility.sha256);\n same(\"All strict resource limits\",A.unchanged_contract.strict_limits,{cpu_seconds:1200,wall_seconds:1210,address_space_bytes:8589934592,threads:1,min_free_output_bytes:67108864});\n same(\"Allowed endpoint axioms exact\",A.unchanged_contract.allowed_endpoint_axioms,[\"propext\",\"Classical.choice\",\"Quot.sound\"]);\n const dispositions=[\n \"All three whole current executable texts reconstruct and reverse through exactly31 recorded edit groups and55 literal sites. No unrecorded source change is permitted.\",\n \"Twenty-three original top-level functions remain byte-identical. The four changed functions are controller main, collector validate_context/main and bootstrap main; all their complete bodies are preserved in the review.\",\n \"The complete new manifest routine is the exact Root311-reviewed donor plus11 descriptor/count adaptations at17 sites. Its checked_control body stays byte-identical.\",\n \"The full2239447-byte,88-key manifest is assembled from two literal parts. Git/SHA256/byte identities, contiguous UTF16 boundaries and current204/408/166121468 scope are checked before exclusive readonly creation.\",\n \"The derived logical manifest is not a standalone Git fetch. Both complete group plans must bind its hash; physical controls contain exactly the descriptor and both parts, and runtime adds only the verified full manifest.\",\n \"Readonly regular-file checks, no-symlink and single-link conditions, stable input observations, postassembly source rechecks and exact final inventory remain in the complete donor-derived function.\",\n \"The current204 hydrator is unchanged by this package. Its complete defining source and public body match Cap's closed5979 review; all four arguments and43 ordered returned fields are preserved.\",\n \"The sourcecut Root1294 and restoration Cap5979 closures bind the exact frozen author source packages additively. Their earlier pending labels remain historical and are not rewritten.\",\n \"All204 accepted source/object pairs are restoration-only inputs. The36 new targets remain pending strict compilation, kernel checking and exact endpoint axiom verification.\",\n \"The wrapper contract includes all17 actual bootstrap fields, all four collector fields, exact12/27 and24/61 groups,36 targets88 prints1720895source bytes and the original R19 terminal as sole parent.\",\n \"The Lean419 compiler, official checker binary/commit, complete strict utility, CPU/wall/memory/thread limits and allowed-axiom policy remain unchanged.\",\n \"Original R19 failure, four accepted pairs, two failed and34 blocked targets and both inherited UNKNOWN mathematical authorities remain historical; no original rerun or raw reopening is performed.\",\n \"The independent reproduction runs JavaScript text/data comparisons only. It invokes no Python, hydration, Lean, raw member decoder, native executor or workflow.\",\n \"This closes runtime source/API review only. Full INNER and OUTER controls, plans, wrapper, workflow and sole-parent/ref checks remain required before Root activation. Decimal196 remains unresolved.\"\n ];\n const bindings={schema:\"P196_HISTORY20_ROOT_RUNTIME_BINDINGS_V1\",reviewer:\"/root\",inputs:C.input_pins,complete_sources:fileBindings,complete_assembly_original:donorFn,complete_assembly_current:newFn,complete_assembly_delta:D.assembly_adaptation,complete_outer_contract:outer,current_sourcecut_peer:C.input_pins.sourcecut_peer,current_restoration_peer:C.input_pins.restoration_peer,complete_restoration_caller_contract:RR.complete_required_integration_contract,full_manifest:logical,full_manifest_key_order:Object.keys(manifest),sourcecut_group_counts:{a0:[12,27],b:[24,61]},strict_components:A.unchanged_contract,counts:{source_edit_groups:31,source_literal_sites:sites,assembly_groups:11,assembly_sites:17,directions,unchanged_functions:kept,changed_functions:changed,new_functions:added,inputs:45,targets:36,prints:88,source_bytes:1720895},operations:{Python:0,hydration:0,Lean:0,raw_decodes:0,activation:false},actual196_resolved:false};\n const audit={schema:\"P196_HISTORY20_ROOT_RUNTIME_INDEPENDENT_AUDIT_V1\",reviewer:\"/root\",counts:{passed:checks.filter(x=>x.passed).length,failed:checks.filter(x=>!x.passed).length,total:checks.length},checks};\n return{bindings,audit,scope:{schema:\"P196_HISTORY20_ROOT_RUNTIME_INDEPENDENT_SCOPE_V1\",reviewer:\"/root\",count:dispositions.length,dispositions,required_complete_outer_contract:outer,actual196_resolved:false}};\n}",
+  "initial_complete_audit": {
+    "schema": "P196_HISTORY20_ROOT_RUNTIME_INDEPENDENT_AUDIT_V1",
+    "reviewer": "/root",
+    "counts": {
+      "passed": 1043,
+      "failed": 151,
+      "total": 1194
+    },
+    "checks": [
+      {
+        "label": "Complete input role set",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input Registry204",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input Metadata204",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input UnionAuthorIntake",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input UnionReview204",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input RootAdoption204",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input RestorationAuthorIntake",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input OriginalMetadataReview",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input ClosedRawSeal",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input TerminalObservation",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input BaselineController",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input BaselineCollector",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input BaselineRuntimeAuthor",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input AssemblyBootstrap",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input BaselineRuntimeReview",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input BaselineRuntimeHelpers",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input BaselineBootstrap",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input BaselineRuntimeAPI",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input AssemblyReview",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input AssemblyRuntimeIntake",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input SourceCutIntake",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input OriginalAdmission",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input SourceContractAPI",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input SourceSelection",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input HydratorSource",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input ManifestTransport",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input HydratorAPI",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input ManifestPart1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input ManifestPart0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input out:scope",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input out:collector",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input out:controller",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input out:delta",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input out:bootstrap",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input out:API",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input out:audit",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input out:assembly_contract",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input author_intake",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input author_index",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input author_helpers",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input Root_author_reproduction",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input Root_manual_preparation",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input sourcecut_peer",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input sourcecut_peer_intake",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input restoration_peer",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole input restoration_peer_intake",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Separate complete author reproduction",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original complete runtime authority closed",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact original runtime review pin",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact original API pin",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Delta complete original source controller",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Delta complete current source controller",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole API defining source controller",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "All current source pins controller",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller edit before identity 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller exact original positions 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller occurrence count 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller edit after identity 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller exact result positions 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller actual replacement text 0 at1850",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller actual replacement text 0 at3030",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller edit before identity 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller exact original positions 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller occurrence count 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller edit after identity 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller exact result positions 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller actual replacement text 1 at51",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller edit before identity 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller exact original positions 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller occurrence count 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller edit after identity 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller exact result positions 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller actual replacement text 2 at808",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller edit before identity 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller exact original positions 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller occurrence count 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller edit after identity 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller exact result positions 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller actual replacement text 3 at2350",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller actual replacement text 3 at4336",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller actual replacement text 3 at4359",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller edit before identity 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller exact original positions 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller occurrence count 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller edit after identity 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller exact result positions 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller actual replacement text 4 at3641",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller edit before identity 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller exact original positions 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller occurrence count 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller edit after identity 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller exact result positions 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller actual replacement text 5 at10931",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller edit before identity 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller exact original positions 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller occurrence count 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller edit after identity 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller exact result positions 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller actual replacement text 6 at10973",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller whole forward",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse start identity 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse site 6 at10973",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse result identity 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse start identity 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse site 5 at10931",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse result identity 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse start identity 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse site 4 at3641",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse result identity 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse start identity 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse site 3 at4359",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse site 3 at4336",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse site 3 at2350",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse result identity 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse start identity 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse site 2 at808",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse result identity 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse start identity 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse site 1 at51",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse result identity 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse start identity 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse site 0 at3030",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse site 0 at1850",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller reverse result identity 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "controller whole reverse",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function controller:digest",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function controller:sha",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function controller:atomic",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function controller:safe",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function controller:imports",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function controller:readonly",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole changed function controller:main",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Only four existing changed functions controller:main",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "No original function removed controller",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "All original assertions inventoried controller",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:31",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:31",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:32",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:32",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:38",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:38",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:45",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:45",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:46",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:46",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:47",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:47",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:50",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:50",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:52",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:52",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:53",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:53",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:54",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:54",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:56",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:56",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:57",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:57",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:58",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:58",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:59",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:59",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:60",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:60",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:62",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:62",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:64",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:64",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:65",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:65",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:80",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:80",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:84",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:84",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:92",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:92",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:96",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:96",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:97",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:97",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:100",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:100",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:101",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:101",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:103",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:103",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:107",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:107",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:108",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:108",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:109",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:109",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:112",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:112",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:113",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:113",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:117",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:117",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:119",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:119",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:120",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:120",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:121",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:121",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:125",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:125",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:127",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:127",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:128",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:128",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:129",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:129",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:131",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:131",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:133",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:133",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:134",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:134",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:136",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:136",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:137",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:137",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:139",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:139",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:143",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:143",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:152",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:152",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:153",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:153",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:154",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:154",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:155",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:155",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:156",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:156",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:163",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:163",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:164",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:164",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:165",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:165",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:168",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:168",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:175",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:175",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:186",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:186",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact controller:187",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current controller:187",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Complete unchanged nested function controller:check_inputs",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Whole original global controller:ROOT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global controller:ROOT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag controller:ROOT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global controller:US",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global controller:US",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag controller:US",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global controller:CS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global controller:CS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag controller:CS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global controller:KS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global controller:KS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag controller:KS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global controller:CHECKER_COMMIT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global controller:CHECKER_COMMIT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag controller:CHECKER_COMMIT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global controller:MIN_FREE_BYTES",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global controller:MIN_FREE_BYTES",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag controller:MIN_FREE_BYTES",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global controller:GROUPS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global controller:GROUPS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag controller:GROUPS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Delta complete original source collector",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Delta complete current source collector",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole API defining source collector",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "All current source pins collector",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector edit before identity 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector exact original positions 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector occurrence count 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector edit after identity 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector exact result positions 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector actual replacement text 0 at16865",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector actual replacement text 0 at16961",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector actual replacement text 0 at17119",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector edit before identity 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector exact original positions 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector occurrence count 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector edit after identity 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector exact result positions 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector actual replacement text 1 at527",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector edit before identity 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector exact original positions 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector occurrence count 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector edit after identity 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector exact result positions 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector actual replacement text 2 at7909",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector actual replacement text 2 at8812",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector actual replacement text 2 at8837",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector actual replacement text 2 at22082",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector actual replacement text 2 at26840",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector edit before identity 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector exact original positions 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector occurrence count 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector edit after identity 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector exact result positions 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector actual replacement text 3 at18493",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector actual replacement text 3 at31195",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector edit before identity 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector exact original positions 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector occurrence count 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector edit after identity 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector exact result positions 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector actual replacement text 4 at22331",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector edit before identity 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector exact original positions 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector occurrence count 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector edit after identity 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector exact result positions 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector actual replacement text 5 at27067",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector edit before identity 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector exact original positions 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector occurrence count 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector edit after identity 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector exact result positions 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector actual replacement text 6 at27141",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector whole forward",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse start identity 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse site 6 at27141",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse result identity 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse start identity 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse site 5 at27067",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse result identity 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse start identity 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse site 4 at22331",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse result identity 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse start identity 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse site 3 at31195",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse site 3 at18493",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse result identity 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse start identity 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse site 2 at26840",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse site 2 at22082",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse site 2 at8837",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse site 2 at8812",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse site 2 at7909",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse result identity 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse start identity 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse site 1 at527",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse result identity 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse start identity 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse site 0 at17119",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse site 0 at16961",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse site 0 at16865",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector reverse result identity 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "collector whole reverse",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function collector:digest",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function collector:safe",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function collector:regular",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function collector:signature",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function collector:read",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function collector:hash_file",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function collector:put",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function collector:put_json",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function collector:sha",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function collector:export_bytes",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function collector:axioms",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function collector:encoded",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole changed function collector:validate_context",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Only four existing changed functions collector:validate_context",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function collector:validate_complete",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole changed function collector:main",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Only four existing changed functions collector:main",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "No original function removed collector",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "All original assertions inventoried collector",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:40",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:40",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:41",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:41",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:48",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:48",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:62",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:62",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:79",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:79",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:88",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:88",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:92",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:92",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:105",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:105",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:108",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:108",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:113",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:113",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:114",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:114",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:116",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:116",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:119",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:119",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:121",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:121",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:123",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:123",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:125",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:125",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:127",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:127",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:140",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:140",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:142",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:142",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:154",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:154",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:166",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:166",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:180",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:180",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:184",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:184",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:186",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:186",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:187",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:187",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:193",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:193",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:200",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:200",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:201",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:201",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:202",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:202",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:203",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:203",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:204",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:204",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:205",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:205",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:206",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:206",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:207",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:207",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:208",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:208",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:210",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:210",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:216",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:216",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:221",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:221",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:229",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:229",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:234",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:234",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:239",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:239",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:240",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:240",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:244",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:244",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:248",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:248",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:249",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:249",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:250",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:250",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:251",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:251",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:260",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:260",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:261",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:261",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:262",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:262",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:264",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:264",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:265",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:265",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:267",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:267",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:268",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:268",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:273",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:273",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:274",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:274",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:284",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:284",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:285",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:285",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:286",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:286",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:287",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:287",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:288",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:288",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:289",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:289",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:293",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:293",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:296",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:296",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:298",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:298",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:299",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:299",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:300",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:300",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:301",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:301",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:306",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:306",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:327",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:327",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:328",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:328",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:329",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:329",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:330",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:330",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:331",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:331",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:332",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:332",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:333",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:333",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:334",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:334",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:335",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:335",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:336",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:336",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:337",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:337",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:344",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:344",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:345",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:345",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:347",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:347",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:360",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:360",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:362",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:362",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:364",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:364",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:366",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:366",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:371",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:371",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:373",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:373",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:375",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:375",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:376",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:376",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:377",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:377",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:379",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:379",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:381",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:381",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:383",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:383",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:384",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:384",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:465",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:465",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:469",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:469",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:477",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:477",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:512",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:512",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:550",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:550",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:551",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:551",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:552",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:552",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:553",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:553",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:554",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:554",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:555",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:555",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:556",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:556",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:557",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:557",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:558",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:558",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:559",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:559",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:560",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:560",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:561",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:561",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:562",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:562",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:563",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:563",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:564",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:564",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:568",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:568",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:570",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:570",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:592",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:592",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact collector:614",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current collector:614",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete unchanged nested function collector:capture_optional",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Whole original global collector:ROOT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global collector:ROOT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag collector:ROOT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global collector:GROUPS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global collector:GROUPS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag collector:GROUPS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global collector:UTILITY_SHA256",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global collector:UTILITY_SHA256",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag collector:UTILITY_SHA256",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global collector:COMPILER_SHA256",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global collector:COMPILER_SHA256",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag collector:COMPILER_SHA256",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global collector:CHECKER_SHA256",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global collector:CHECKER_SHA256",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag collector:CHECKER_SHA256",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global collector:CHECKER_COMMIT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global collector:CHECKER_COMMIT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag collector:CHECKER_COMMIT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global collector:LIMITS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global collector:LIMITS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag collector:LIMITS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global collector:ALLOWED_AXIOMS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global collector:ALLOWED_AXIOMS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag collector:ALLOWED_AXIOMS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global collector:CAPTURED",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global collector:CAPTURED",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag collector:CAPTURED",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global collector:CAPTURE_META",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global collector:CAPTURE_META",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag collector:CAPTURE_META",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Delta complete original source bootstrap",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Delta complete current source bootstrap",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole API defining source bootstrap",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "All current source pins bootstrap",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 0 at350",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 0 at2091",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 0 at2297",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 0 at3275",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 0 at3601",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 0 at8146",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 0 at11427",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 1 at26",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 2 at361",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 3 at2386",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 3 at5706",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 3 at6619",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 4 at3847",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 5 at7899",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 6 at6686",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 7",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 7",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 7",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 7",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 7",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 7 at7961",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 8",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 8",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 8",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 8",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 8",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 8 at7672",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 9",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 9",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 9",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 9",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 9",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 9 at2740",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 9 at6114",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 9 at6195",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 9 at6274",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 9 at6393",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 10",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 10",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 10",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 10",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 10",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 10 at6735",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 10 at8007",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 10 at10181",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 11",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 11",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 11",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 11",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 11",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 11 at2468",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 12",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 12",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 12",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 12",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 12",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 12 at5959",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 13",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 13",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 13",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 13",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 13",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 13 at663",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 14",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 14",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 14",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 14",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 14",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 14 at739",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 15",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 15",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 15",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 15",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 15",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 15 at1643",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit before identity 16",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact original positions 16",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap occurrence count 16",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap edit after identity 16",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap exact result positions 16",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap actual replacement text 16 at10361",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap whole forward",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 16",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 16 at10361",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 16",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 15",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 15 at1643",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 15",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 14",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 14 at739",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 14",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 13",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 13 at663",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 13",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 12",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 12 at5959",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 12",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 11",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 11 at2468",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 11",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 10",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 10 at10181",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 10 at8007",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 10 at6735",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 10",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 9",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 9 at6393",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 9 at6274",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 9 at6195",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 9 at6114",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 9 at2740",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 9",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 8",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 8 at7672",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 8",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 7",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 7 at7961",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 7",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 6 at6686",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 5 at7899",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 4 at3847",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 3 at6619",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 3 at5706",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 3 at2386",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 2 at361",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 1 at26",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse start identity 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 0 at11427",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 0 at8146",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 0 at3601",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 0 at3275",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 0 at2297",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 0 at2091",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse site 0 at350",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap reverse result identity 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "bootstrap whole reverse",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function bootstrap:sha",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function bootstrap:safe",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function bootstrap:atomic",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function bootstrap:query",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole inherited function bootstrap:import_pinned",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Only complete manifest function added",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole changed function bootstrap:main",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Only four existing changed functions bootstrap:main",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "No original function removed bootstrap",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "All original assertions inventoried bootstrap",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:24",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:24",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:25",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:25",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:33",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:33",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:41",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:41",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:43",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:43",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:44",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:44",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:46",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:46",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:48",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:48",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:50",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:50",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:51",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:51",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:52",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:52",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:53",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:53",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:54",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:54",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:55",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:55",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:56",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:56",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:57",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:57",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:58",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:58",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:59",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:59",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:61",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:61",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:63",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:63",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:65",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:65",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:66",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:66",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:67",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:67",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:84",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:84",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:87",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:87",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:89",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:89",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:91",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:91",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:94",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:94",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:95",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:95",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:96",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:96",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:97",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:97",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:98",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:98",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:102",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:102",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:104",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:104",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:105",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:105",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:106",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:106",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:107",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:107",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:108",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:108",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:112",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:112",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:116",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:116",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:117",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:117",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:118",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:118",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:119",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:119",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:120",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:120",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:121",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:121",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:122",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:122",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:123",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:123",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:124",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:124",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:125",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:125",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:142",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:142",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:148",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:148",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:149",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:149",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:150",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:150",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:158",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:158",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:159",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:159",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:163",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:163",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:164",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:164",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:166",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:166",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:167",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:167",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:197",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:197",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:198",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:198",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:199",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:199",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Original assertion exact bootstrap:200",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Preserved assertion exact current bootstrap:200",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Whole original global bootstrap:ROOT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global bootstrap:ROOT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag bootstrap:ROOT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global bootstrap:BRANCH",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global bootstrap:BRANCH",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag bootstrap:BRANCH",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global bootstrap:GROUPS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global bootstrap:GROUPS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag bootstrap:GROUPS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global bootstrap:CS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global bootstrap:CS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag bootstrap:CS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global bootstrap:KS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global bootstrap:KS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag bootstrap:KS",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global bootstrap:KC",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global bootstrap:KC",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag bootstrap:KC",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global bootstrap:US",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global bootstrap:US",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag bootstrap:US",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global bootstrap:CONTROLLER",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global bootstrap:CONTROLLER",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag bootstrap:CONTROLLER",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global bootstrap:REGISTRY",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global bootstrap:REGISTRY",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag bootstrap:REGISTRY",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole original global bootstrap:MIN_INITIAL_FREE",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole current global bootstrap:MIN_INITIAL_FREE",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact global change flag bootstrap:MIN_INITIAL_FREE",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact three-program delta counts",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact existing and new function counts",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Complete donor routine and pin",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete current routine and pin",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit before identity 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact original positions 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation occurrence count 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit after identity 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact result positions 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 0 at168",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 0 at224",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 0 at2239",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit before identity 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact original positions 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation occurrence count 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit after identity 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact result positions 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 1 at417",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit before identity 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact original positions 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation occurrence count 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit after identity 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact result positions 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 2 at1553",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit before identity 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact original positions 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation occurrence count 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit after identity 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact result positions 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 3 at1650",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit before identity 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact original positions 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation occurrence count 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit after identity 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact result positions 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 4 at1692",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit before identity 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact original positions 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation occurrence count 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit after identity 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact result positions 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 5 at2235",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 5 at2263",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit before identity 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact original positions 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation occurrence count 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit after identity 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact result positions 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 6 at2336",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 6 at2637",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 6 at2693",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit before identity 7",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact original positions 7",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation occurrence count 7",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit after identity 7",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact result positions 7",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 7 at2490",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 7 at3945",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit before identity 8",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact original positions 8",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation occurrence count 8",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit after identity 8",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact result positions 8",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 8 at3111",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit before identity 9",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact original positions 9",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation occurrence count 9",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit after identity 9",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact result positions 9",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 9 at3176",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit before identity 10",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact original positions 10",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation occurrence count 10",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation edit after identity 10",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation exact result positions 10",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation actual replacement text 10 at3251",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation whole forward",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse start identity 10",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 10 at3251",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse result identity 10",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse start identity 9",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 9 at3176",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse result identity 9",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse start identity 8",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 8 at3111",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse result identity 8",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse start identity 7",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 7 at3945",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 7 at2490",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse result identity 7",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse start identity 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 6 at2693",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 6 at2637",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 6 at2336",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse result identity 6",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse start identity 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 5 at2263",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 5 at2235",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse result identity 5",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse start identity 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 4 at1692",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse result identity 4",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse start identity 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 3 at1650",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse result identity 3",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse start identity 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 2 at1553",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse result identity 2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse start identity 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 1 at417",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse result identity 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse start identity 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 0 at2239",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 0 at224",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse site 0 at168",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation reverse result identity 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "reviewed assembly adaptation whole reverse",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exactly11 assembly groups and17 literal sites",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Root311 donor review exact",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete checked_control byte-identical",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Transport is explicit logical-only",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole ordered manifest part 0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole ordered manifest part 1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole full manifest identity",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "All88 manifest keys and exact scope",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole transport contract unchanged",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembly transport pin",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact204 current registry and metadata",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Root-adopted204 inputs pinned",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Current sourcecut independent peer closed",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Sourcecut exact author and current selection",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Sourcecut exact36/88/1720895",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Sourcecut independent full count contract",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Sourcecut historical pending preserved",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Restoration current independent peer closed",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Current restoration full source and API exact",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Full hydrator defining text exact",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete public hydrate API",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact complete hydrate function",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact four public arguments",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "All43 ordered returned fields",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Restoration historical pending preserved",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole author and API outer contract",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "All17 actual wrapper fields",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact17 wrapper fields",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "All four collector wrapper fields",
+        "passed": false,
+        "detail": null
+      },
+      {
+        "label": "Exact wrapper schema",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact wrapper branch",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact wrapper dependency_pairs",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact wrapper new_targets",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact wrapper endpoint_symbols",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact wrapper report_prefix",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact wrapper groups",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Current wrapper source hash controller",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Current wrapper source hash collector",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Current wrapper source hash bootstrap",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Current wrapper registry and hydrator hashes",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Whole logical and transport wrapper pins",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exact current sole parent and source bytes",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Full dictionaries and two group plans mandatory",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exactly three physical manifest controls",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Exactly one derived full manifest",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Full manifest assembly before exact four-argument hydrate",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert manifest_name not in pins[\"controls\"]",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert wanted[\"bytes\"]==2239447 and len(wanted[\"sha256\"])==64",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert stat.S_ISREG(before.st_mode) and not path.is_symlink()",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert stat.S_IMODE(before.st_mode)==0o444 and before.st_nlink==1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert len(data)==pin[\"bytes\"] and hashlib.sha256(data).hexdigest()==pin[\"sha256\"]",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert plan[\"control_hashes\"][name]==pin[\"sha256\"]",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert transport[\"logical_manifest\"]==wanted",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert transport[\"logical_manifest_standalone_git_publication_claimed\"] is False",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert transport[\"logical_manifest_not_a_fetch_target\"] is True",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert transport[\"original_runtime_fetch_bound_unchanged\"]==2097152",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert type(transport[\"parts\"]) is list and len(transport[\"parts\"])==2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert type(item[\"ordinal\"]) is int and item[\"ordinal\"]==index",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert item[\"start_utf16\"]==end_utf16 and item[\"end_utf16_exclusive\"]>end_utf16",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert 0<len(data)<=transport[\"maximum_part_bytes\"]==1200000",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard raw=b\"\".join(chunks)",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert len(raw)==wanted[\"bytes\"] and hashlib.sha256(raw).hexdigest()==wanted[\"sha256\"]",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard manifest=json.loads(raw)",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert type(manifest) is dict",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert manifest[\"input_pairs\"]==204 and manifest[\"input_members\"]==408",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert manifest[\"input_raw_bytes\"]==166121468",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert plan[\"control_hashes\"][manifest_name]==wanted[\"sha256\"]",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert not target.exists() and not target.is_symlink()",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard with target.open(\"xb\") as stream:stream.write(raw)",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard target.chmod(0o444);current=target.lstat()",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert stat.S_ISREG(current.st_mode) and not target.is_symlink()",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert stat.S_IMODE(current.st_mode)==0o444 and current.st_nlink==1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert target.read_bytes()==raw and sha(target)==wanted[\"sha256\"]",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert checked_control(transport_name,transport_pin)==transport_raw",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Complete assembler guard assert actual==set(pins[\"controls\"])|{manifest_name}",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Compiler exact Lean419",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Checker binary and commit exact",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Unchanged strict utility",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "All strict resource limits",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "label": "Allowed endpoint axioms exact",
+        "passed": true,
+        "detail": null
+      }
+    ]
+  },
+  "corrections": [
+    "Use the published complete named region boundary, including any interstitial suffix/trailer, and exclude the embedded recovery string from the top-level function inventory.",
+    "Normalize only the terminal LF when matching the published nested span serialization; verify whole surrounding source unchanged.",
+    "Inventory inline assertions as well as lines beginning with assert.",
+    "Read the explicit actual_independent_reviewer field.",
+    "Extract the collector's actual wrapper variable in addition to bootstrap pins."
+  ],
+  "candidate_changes": 0,
+  "source_changes": 0,
+  "additional_reviewer_preparation": "An intermediate JavaScript regex was over-escaped and rejected at parse time before any review execution. The corrected scanner definitions are stored as exact function source strings."
+}
