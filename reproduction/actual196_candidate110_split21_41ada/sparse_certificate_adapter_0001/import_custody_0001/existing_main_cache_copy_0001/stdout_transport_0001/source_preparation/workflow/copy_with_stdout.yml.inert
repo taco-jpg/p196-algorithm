@@ -1,0 +1,66 @@
+name: actual196-certificate-existing-cache-copy-0001
+on:
+  push:
+    branches:
+      - research/41ada-actual196-certificate-cache-copy-0001
+permissions:
+  contents: read
+concurrency:
+  group: actual196-certificate-existing-cache-copy-0001
+  cancel-in-progress: false
+jobs:
+  copy-existing-object:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      P196_COPY_PLAN_SHA256: 7ac97c4b29fd4723205d5d5177169b9fefde8da3645b32e65c45431a4daaf888
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Require separately published Root copy-only reservation
+        timeout-minutes: 1
+        run: >
+          python3 reproduction/actual196_candidate110_split21_41ada/sparse_certificate_adapter_0001/import_custody_0001/existing_main_cache_copy_0001/source_preparation/programs/export_existing_object.py
+          preflight
+          reproduction/actual196_candidate110_split21_41ada/sparse_certificate_adapter_0001/import_custody_0001/existing_main_cache_copy_0001/source_preparation/copy_plan.json
+          reproduction/actual196_candidate110_split21_41ada/sparse_certificate_adapter_0001/import_custody_0001/existing_main_cache_copy_0001/source_preparation/activation/Root_copy_reservation.json
+          "$RUNNER_TEMP/actual196-certificate-copy-output"
+      - name: Restore only the exact existing main-run cache
+        id: restore
+        timeout-minutes: 10
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-5fbd46d781bfec1cc37fdd0f7e1d293c53ae40c8-52237480084-1
+          fail-on-cache-miss: true
+      - name: Copy bounded existing bytes and retain their context
+        timeout-minutes: 2
+        env:
+          P196_CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+          P196_CACHE_MATCHED_KEY: ${{ steps.restore.outputs.cache-matched-key }}
+        run: >
+          python3 reproduction/actual196_candidate110_split21_41ada/sparse_certificate_adapter_0001/import_custody_0001/existing_main_cache_copy_0001/source_preparation/programs/export_existing_object.py
+          collect
+          reproduction/actual196_candidate110_split21_41ada/sparse_certificate_adapter_0001/import_custody_0001/existing_main_cache_copy_0001/source_preparation/copy_plan.json
+          reproduction/actual196_candidate110_split21_41ada/sparse_certificate_adapter_0001/import_custody_0001/existing_main_cache_copy_0001/source_preparation/activation/Root_copy_reservation.json
+          "$RUNNER_TEMP/actual196-certificate-copy-output"
+      - name: Emit bounded lossless stdout for every produced copy or error record
+        if: always()
+        timeout-minutes: 3
+        env:
+          P196_COPY_TRANSPORT_PLAN_SHA256: a361ca0ed70bc6f8f9d17ab1baad7103580dea6d65eadafc3d22463a0d128a28
+        run: >
+          python3 reproduction/actual196_candidate110_split21_41ada/sparse_certificate_adapter_0001/import_custody_0001/existing_main_cache_copy_0001/stdout_transport_0001/source_preparation/programs/emit_copy_diagnostics.py
+          reproduction/actual196_candidate110_split21_41ada/sparse_certificate_adapter_0001/import_custody_0001/existing_main_cache_copy_0001/stdout_transport_0001/source_preparation/transport_plan.json
+          reproduction/actual196_candidate110_split21_41ada/sparse_certificate_adapter_0001/import_custody_0001/existing_main_cache_copy_0001/stdout_transport_0001/source_preparation/activation/Root_transport_reservation.json
+          "$RUNNER_TEMP/actual196-certificate-copy-output"
+      - name: Preserve every produced copy or error record
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@v4
+        with:
+          name: actual196-certificate-copy-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/actual196-certificate-copy-output
+          if-no-files-found: error
+          retention-days: 14
