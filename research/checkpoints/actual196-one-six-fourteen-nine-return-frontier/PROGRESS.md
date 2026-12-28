@@ -1,7 +1,11 @@
-# Task40 substantive source checkpoint
+# Task40 complete proposed return frontier
 
-The five complete Lean proofs in this snapshot remain SOURCE_ONLY_UNCOMPILED. They provide the new incoming [1,5,13] fourth >= 8 bound, its actual lift, the physical [5,7,9,0] obstruction, the actual [10,14,18,0] cut, and the SAME growing predecessor [10,5,9,0] of actual [1,6,14,9]. The last theorem also proves width >= 8 using actual canonical reflection and central parity.
+Status: SOURCE_ONLY_UNCOMPILED. Seven full theorem statements, seven complete imported examples, and their proof bodies are now present. Author reproduction, independent source/API review, and native acceptance remain separate.
 
-The next return attachment is not yet included. Preserve both NgCell x 0 1 9 wrap rows x=9 or14. In the [5,2,14,9] branch the next fourth also wraps to9 or14; the lower bound retains the fourth9 successor [1,5,13,9], rather than excluding the branch. Separately NgCell x 1 0 10 is uniquely x4; its x9 candidate fails the high quotient. Therefore the intended two returns are SAME [2,11,9,4] and SAME [1,5,13,9], at different nested actual clocks. No universal terminal exclusion is asserted.
+Actual [1,6,14,9] at(k,W), W>=5, forces W>=8 and the SAME growing predecessor [10,5,9,0] at(k-1,W-1), low[0,1,0,0,0]/high[1,0,0,0,t], t<=1. From that SAME row, two complete NG histories survive: [5,2,9,10] -> [2,11,9,4], or [5,2,14,9] -> [2,11,6,9] -> [1,5,13,9]. The return clocks differ by one step. Every row has its Canonical and Admissible witnesses, overflow, nextWidth and full nextColumns join; no projected row is substituted for an actual row.
 
-Task37 and Task38 remain unchanged. Root owns Task39 [10,4,17,1], current Task16 repair and all native/ref/workflow/original actions. This checkpoint creates ordinary immutable files only.
+The earlier prospective unique regular x14 claim was rejected: NgCell x 0 1 9 retains x9 and x14 twice. The second wrap is selected, rather than deleted, by the new actual [1,5,13] fourth>=8 bound. Conversely NgCell x 1 0 10 uniquely gives x4; x9 fails the high quotient. The two surviving returns remain open; no universal terminal or P196 exclusion is claimed.
+
+First five complete public declarations are unchanged from partial2f61a61482fa8185f1d6b053669051424afd6746. A runtime reset occurred after that checkpoint; all six ordinary files and twenty-seven donor bindings were restored hash-exact. Two further literal Task37 scalar donors support the completed return.
+
+Root's Task39 and current Task16 repair/native retry remain separate. No refs, workflows, originals, accepted proof replay or opaque objects were used.
