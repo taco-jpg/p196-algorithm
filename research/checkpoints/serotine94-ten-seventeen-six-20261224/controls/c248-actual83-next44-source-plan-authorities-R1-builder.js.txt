@@ -1,0 +1,73 @@
+function extendActual83Plan(args,U,parse) {
+ const C=x=>JSON.parse(JSON.stringify(x)),eq=(a,b)=>U.eq(a,b),checks=[];
+ function check(name,ok){checks.push({name,pass:!!ok});if(!ok)throw Error(name);}
+ function read(name){const d=args.documents[name];check("identity:"+name,U.git(d.raw)===d.pin.blob&&U.bytes(d.raw)===d.pin.bytes&&U.sha256(d.raw)===d.pin.sha256);return JSON.parse(d.raw);}
+ const old=read("old_plan"),actual=read("actual83"),bp=read("BP17"),old82=read("actual82");
+
+ const c0Peer=read("C0peer"),actualPeer=read("actual83peer"),bpPeer=read("BP17peer");
+ for(const [label,p,n]of [["C0",c0Peer,97],["actual83",actualPeer,44],["BP17",bpPeer,40]]){
+  check("genuine external peer:"+label,(p.genuine_independent===true||p.genuine_independent_review===true)&&p.all_checks_pass===true&&p.check_count===n&&p.blocking_findings.length===0&&p.subject_corrections.length===0);
+ }
+ check("actual83 peer exact subject",eq(actualPeer.subject,args.documents.actual83.pin));
+ check("BP17 peer exact subject",eq(bpPeer.subject,args.documents.BP17.pin));
+ check("C0 peer exact whole family",c0Peer.subject.blob==="4ad7888540545b9af62fb62eda7bdacc11d325bf"&&c0Peer.subjects.three_eleven_seventeen.blob==="c11aac377be8bac17d9de0e2e20d7499cbd6295e"&&c0Peer.subjects.czero_older_incoming.blob==="bf7da97beb6ae5c3efd49deed13fc9ea208e72b3");
+ check("all three external authority pins exact",(args.external_authorities??[]).length===3&&["C0peer","actual83peer","BP17peer"].every(n=>args.external_authorities.some(a=>eq(a.pin,args.documents[n].pin))));
+ const selected=new Map(actual.complete_source_context.map(r=>[r.module,r]));
+ check("actual83 context52",selected.size===52&&actual.complete_source_context.length===52);
+ const oldContext=new Map(old82.complete_source_context.map(r=>[r.module,r]));
+ for(const [n,r]of oldContext){const current=selected.get(n);check("whole old82 source literal:"+n,!!current&&eq(current,r));}
+ check("exact six appended context nodes",selected.size-oldContext.size===6);
+ const catalog=C(old.source_catalog),byName=new Map(catalog.map(r=>[r.module,r]));
+ const additions=[];
+ for(const r of actual.complete_source_context){
+  const prior=byName.get(r.module);
+  if(prior){check("retained source identity:"+r.module,prior.source.blob===r.pin.blob&&prior.source.bytes===r.pin.bytes&&prior.source.sha256===r.pin.sha256&&eq(prior.direct_imports,r.direct_imports));continue;}
+  const owner=r.module===actual.module?actual:bp,pin=r.pin,audit=owner.audit;
+  check("new owner source identity:"+r.module,pin.blob===owner.source.blob&&pin.bytes===owner.source.bytes&&pin.sha256===owner.source.sha256&&owner.complete_source===r.complete_text);
+  check("new audit identity:"+r.module,U.git(owner.complete_audit)===audit.blob&&U.bytes(owner.complete_audit)===audit.bytes&&U.sha256(owner.complete_audit)===audit.sha256);
+  const parsed=parse(r.complete_text,owner.complete_audit,r.module);
+  check("new exact imports:"+r.module,eq(parsed.source_imports,r.direct_imports)&&eq(parsed.audit_imports,[r.module]));
+  const doc=args.documents[r.module===actual.module?"actual83":"BP17"].pin;
+  const addition={module:r.module,source:C(pin),literal_source_status:r.status,direct_imports:C(r.direct_imports),origins:[{document:C(doc),pointer:r.module===actual.module?"/complete_source":"/complete_source",native_status:"SOURCE_ONLY"}],audit:C(audit),interfaces:C(parsed.interfaces),in_main_operative:true};
+  catalog.push(addition);byName.set(r.module,addition);additions.push(addition);
+ }
+ check("exact two new catalog records",additions.length===2);
+ const originals=new Set([...old.minimal_actual82.original_modules,...old.minimal_actual82.newly_accepted_modules,...old.minimal_actual82.external_original_modules]);
+ const order=[],done=new Set(),active=new Set(),edges=[],external=[];
+ function visit(n){
+  if(done.has(n))return;check("acyclic:"+n,!active.has(n));active.add(n);
+  const r=selected.get(n);check("bound source:"+n,!!r);
+  for(const d of r.direct_imports){if(d.startsWith("P196.")){edges.push({dependent:n,dependency:d});visit(d);}else external.push({dependent:n,dependency:d});}
+  active.delete(n);done.add(n);order.push(n);
+ }
+ visit(actual.module);
+ const nativeRows=new Map(old.minimal_actual82.targets.map(t=>[t.module,t]));
+ const authorityRows=args.external_authorities??[],targets=[];
+ for(const module of order.filter(n=>!originals.has(n))){
+  const r=byName.get(module);check("exact selected source/audit:"+module,!!r.audit&&Array.isArray(r.interfaces));
+  const former=nativeRows.get(module);
+  const extra=authorityRows.filter(x=>x.modules.includes(module));
+  let t=former?C(former):{module,source:C(r.source),audit:C(r.audit),lean_source_path:"lean/"+module.replaceAll(".","/")+".lean",lean_object_path:"lean/.lake/build/lib/lean/"+module.replaceAll(".","/")+".olean",direct_imports:C(r.direct_imports),public_interfaces:C(r.interfaces),endpoint_count:r.interfaces.length,full_explicit_inputs:r.interfaces.reduce((s,p)=>s+p.explicit_inputs,0),source_provenance:C(r.origins),native_status:"NOT_ACCEPTED_SOURCE_ONLY_FRESH_NATIVE_REQUIRED",source_review_status:"GENUINE_SOURCE_REVIEW_PENDING",source_authorities:[]};
+  t.index=targets.length;
+  if(extra.length){t.source_authorities.push(...C(extra));t.source_review_status="COMPLETED_GENUINE_AUTHORITY_REFERENCED";}
+  targets.push(t);
+ }
+ const counts={operative_project_nodes:done.size,operative_project_edges:edges.length,fresh_modules:targets.length,fresh_endpoints:targets.reduce((n,t)=>n+t.endpoint_count,0),fresh_explicit_inputs:targets.reduce((n,t)=>n+t.full_explicit_inputs,0),existing232_dependencies:old.minimal_actual82.counts.existing232_dependencies,new_six_original_dependencies:old.minimal_actual82.counts.new_six_original_dependencies,external_original_dependencies:old.minimal_actual82.counts.external_original_dependencies,logical_original_dependencies:originals.size};
+ check("exact51/97 operative graph",counts.operative_project_nodes===51&&counts.operative_project_edges===97);
+ check("exact44/66/695 native source scope",counts.fresh_modules===44&&counts.fresh_endpoints===66&&counts.fresh_explicit_inputs===695);
+ check("same logical original basis7",originals.size===7&&order.filter(n=>originals.has(n)).length===7);
+ check("whole prior38 targets literal prefix",eq(targets.slice(0,38),old.minimal_actual82.targets));
+ const review_gaps=targets.filter(t=>t.source_review_status!=="COMPLETED_GENUINE_AUTHORITY_REFERENCED").map(t=>({module:t.module,source:t.source,audit:t.audit}));
+ const out=C(old);
+ out.schema="P196_CANONICAL1093_ACTUAL83_NEXT44_SOURCE_PLAN_PREPARATION_V1";
+ out.status="PREPARATION_ONLY_SOURCE_SELECTION_NO_NATIVE_CONTROLLER_OR_ACCEPTANCE";
+ out.author="verification_route";
+ out.historical_actual82_plan=C(args.documents.old_plan.pin);
+ out.source_catalog=catalog;
+ out.selected_actual83={label:"Actual83 plus whole corrected C0 and existing BP17; supplied maps and all original objects retained",root_modules:[actual.module],counts,dependency_first_order:order,project_edges:edges,external_edges:external,original_modules:C(old.minimal_actual82.original_modules),newly_accepted_modules:C(old.minimal_actual82.newly_accepted_modules),external_original_modules:C(old.minimal_actual82.external_original_modules),targets,review_gaps};
+ out.original_restoration=C(old.original_restoration);
+ out.current_source_scope_precision="The complete frozen actual82/minimal38 plan remains literal historical preparation. The explicit current source proposal is actual83/44 modules/66 endpoints/695 inputs. Original restoration remains239. No target is accepted or activated by this source plan.";
+ out.extension={actual83:C(args.documents.actual83.pin),BP17:C(args.documents.BP17.pin),whole_old82_context_literal:true,old_catalog_prefix_literal:true,catalog_appended_modules:additions.map(x=>x.module),actual83_complete_context_nodes:52,actual83_complete_context_edges:99,operative_nodes:51,operative_edges:97,archived_nonoperative_modules:actual.complete_source_context.filter(r=>!done.has(r.module)).map(r=>r.module),native:"NOT_RUN",external_authorities:C(authorityRows)};
+ out.author_checks=checks;out.author_check_count=checks.length;out.all_author_checks_pass=checks.every(x=>x.pass);
+ return {plan:out,selected:out.selected_actual83,checks};
+}

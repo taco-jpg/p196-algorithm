@@ -1,0 +1,514 @@
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+import P196.Prefix10171.Branch1279.PhysicalTransport
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Retain three genuinely supplied older maps into the same target [4,2,13,14].
+The resulting oldest [10,9,3] row keeps its free reflected fourth bit.
+No canonical choice, actual occurrence or recurrence is inferred here.
+-/
+
+namespace Direct196Nongrowth.FourTwoThirteenFourteenThreeOlder
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def GrowingTenNineBitData (p : Nat → Nat) (L N B : Nat) : Prop :=
+  4 ≤ L ∧ N = L + 1 ∧ carry p L = 1 ∧
+    Prefix p L 10 9 (2 + B) ∧
+    carry p 1 = 1 ∧ carry p 2 = 1 ∧ carry p 3 = 0 ∧
+    carry p (L - 1) = 0 ∧ carry p (L - 2) = 0 ∧
+    carry p (L - 3) ≤ 1
+
+private theorem growing_small_head_scalar
+    (X H K R : Nat) (_bound : X ≤ 18) (_bit : H ≤ 1)
+    (_low : K = X / 10) (_high : 1 = (X + H) / 10)
+    (_out : R + 10 * K = X + 1) (_lower : 2 ≤ R) (_upper : R ≤ 8) :
+    X = R + 9 ∧ K = 1 := by
+  have cases : K = 0 ∨ K = 1 := by omega
+  rcases cases with zero | one
+  · omega
+  · exact ⟨by omega, one⟩
+
+private theorem growing_second_lower_scalar
+    (M H K R S : Nat)
+    (_low : K = (M + 1) / 10)
+    (_out : S + 10 * K = M + R + H) : R ≤ S + 1 := by
+  omega
+
+private theorem growing_second_one_scalar
+    (M H K : Nat) (_bound : M ≤ 18) (_bit : H ≤ 1)
+    (_low : K = (M + 1) / 10)
+    (_out : 1 + 10 * K = M + 2 + H) :
+    M = 9 ∧ K = 1 ∧ H = 0 := by
+  have cases : K = 0 ∨ K = 1 := by omega
+  rcases cases with zero | one
+  · omega
+  · exact ⟨by omega, one, by omega⟩
+
+private theorem emitted_prefix
+    (p target : Nat → Nat) (L N A B C : Nat)
+    (edge : PhysicalStep p target L N)
+    (hp : Prefix target N A B C) :
+    Prefix (nextColumns p L) (nextWidth p L) A B C := by
+  have fit := hp.1
+  have width := edge.1
+  exact ⟨by omega,
+    (edge.2 0 (by omega)).symm.trans hp.2.1,
+    (edge.2 1 (by omega)).symm.trans hp.2.2.1,
+    (edge.2 2 (by omega)).symm.trans hp.2.2.2⟩
+
+
+private theorem growing_small_two
+    (p : Nat → Nat) (L R : Nat)
+    (ha : Admissible L p) (fit : 3 ≤ L) (growth : carry p L = 1)
+    (head : nextColumns p L 0 = R) (lower : 2 ≤ R) (upper : R ≤ 8) :
+    p 0 = R + 9 ∧ carry p 1 = 1 ∧
+      nextColumns p L 1 + 10 * carry p 2 =
+        p 1 + R + carry p (L - 1) := by
+  have zero : carry p 0 = 0 := rfl
+  have t0 := folded_carry_transition p L 0 (by omega) ha.2.2.2.1
+  have low : carry p 1 = p 0 / 10 := by
+    simpa only [Nat.zero_add, zero, Nat.add_zero] using t0.1
+  have high : 1 = (p 0 + carry p (L - 1)) / 10 := by
+    simpa only [Nat.sub_zero, growth] using t0.2
+  have outer : R + 10 * carry p 1 = p 0 + 1 := by
+    simpa only [head] using (next_column_overflow_outer p L ha.1 growth)
+  have bound := ha.2.2.1 0 (by omega)
+  have bit := carry_bounded p L ha.2.2.1 (L - 1) (Nat.sub_le L 1)
+  have first := growing_small_head_scalar (p 0) (carry p (L - 1))
+    (carry p 1) R bound bit low high outer lower upper
+  have indexOne : L - 1 + 1 = L := by omega
+  have law := next_column_overflow_interior p L 1
+    (by omega) (by omega) ha.2.2.2.1 growth
+  have out : nextColumns p L 1 + 10 * carry p 2 =
+      p 1 + R + carry p (L - 1) := by
+    simp only [Nat.reduceAdd, Nat.reduceSub, indexOne, growth,
+      first.1, first.2] at law
+    omega
+  exact ⟨first.1, first.2, out⟩
+
+private theorem small_second_nongrowing
+    (p : Nat → Nat) (L R S : Nat)
+    (ha : Admissible L p) (fit : 3 ≤ L)
+    (head : nextColumns p L 0 = R) (second : nextColumns p L 1 = S)
+    (lower : 2 ≤ R) (upper : R ≤ 8) (gap : S + 1 < R) :
+    carry p L = 0 := by
+  have totalBound := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  by_cases noOverflow : carry p L = 0
+  · exact noOverflow
+  · have growth : carry p L = 1 := by omega
+    have rows := growing_small_two p L R ha fit growth head lower upper
+    have t1 := folded_carry_transition p L 1 (by omega) ha.2.2.2.1
+    have low : carry p 2 = (p 1 + 1) / 10 := by
+      simpa only [rows.2.1] using t1.1
+    have out : S + 10 * carry p 2 = p 1 + R + carry p (L - 1) := by
+      simpa only [second] using rows.2.2
+    have secondLower := growing_second_lower_scalar (p 1) (carry p (L - 1))
+      (carry p 2) R S low out
+    omega
+
+private theorem source_fit_three
+    (p target : Nat → Nat) (L N : Nat)
+    (edge : PhysicalStep p target L N) (fit : 4 ≤ N) : 3 ≤ L := by
+  have width := edge.1
+  unfold nextWidth at width
+  split at width <;> omega
+
+private theorem zero_high_inverse_scalar
+    (X H K A J : Nat) (bitH : H ≤ 1) (bitJ : J ≤ 1)
+    (low : K = X / 10) (high : 0 = (X + H) / 10)
+    (out : 2 * A + J + 10 * K = 2 * X + H) :
+    X = A ∧ K = 0 ∧ H = J := by
+  have small : X ≤ 9 := by omega
+  have zero : K = 0 := by omega
+  exact ⟨by omega, zero, by omega⟩
+
+private theorem high_one_inverse_scalar
+    (R X H K A J : Nat) (bound : X ≤ 18)
+    (bitH : H ≤ 1) (bitJ : J ≤ 1) (small : R ≤ 8)
+    (low : K = X / 10) (high : 1 = (X + H) / 10)
+    (out : R + 10 * (K + 1) = 2 * X + H)
+    (expected : R + 20 = 2 * A + J) :
+    X = A ∧ K = 1 ∧ H = J := by
+  have cases : K = 0 ∨ K = 1 := by omega
+  rcases cases with zero | one
+  · omega
+  · exact ⟨by omega, one, by omega⟩
+
+private theorem growing_third_small_impossible
+    (R X K : Nat) (small : R ≤ 7)
+    (low : K = (X + 1) / 10)
+    (out : R + 10 * K = X + 10) : False := by
+  omega
+
+private theorem growing_twelve_bit_third_scalar
+    (B X H K : Nat) (bit : B ≤ 1)
+    (low : K = (X + 1) / 10)
+    (high : 0 = (X + H) / 10)
+    (out : 12 + B + 10 * K = X + 10) :
+    X = 2 + B ∧ K = 0 := by
+  omega
+
+private theorem two_one_small_nongrowing
+    (p : Nat → Nat) (L T : Nat)
+    (ha : Admissible L p) (fit : 3 ≤ L)
+    (head : nextColumns p L 0 = 2) (second : nextColumns p L 1 = 1)
+    (third : nextColumns p L 2 = T) (small : T ≤ 7) : carry p L = 0 := by
+  have totalBound := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  by_cases noOverflow : carry p L = 0
+  · exact noOverflow
+  · have growth : carry p L = 1 := by omega
+    have first := growing_small_two p L 2 ha fit growth head (by decide) (by decide)
+    have t1 := folded_carry_transition p L 1 (by omega) ha.2.2.2.1
+    have lowTwoLaw : carry p 2 = (p 1 + 1) / 10 := by
+      simpa only [first.2.1] using t1.1
+    have secondLaw : 1 + 10 * carry p 2 = p 1 + 2 + carry p (L - 1) := by
+      simpa only [second] using first.2.2
+    have bound := ha.2.2.1 1 (by omega)
+    have bit := carry_bounded p L ha.2.2.1 (L - 1) (Nat.sub_le L 1)
+    obtain ⟨sourceSecond, lowTwo, highOne⟩ :=
+      growing_second_one_scalar (p 1) (carry p (L - 1))
+        (carry p 2) bound bit lowTwoLaw secondLaw
+    have indexOne : L - 1 - 1 = L - 2 := by omega
+    have highOneLaw : 0 = (9 + carry p (L - 2)) / 10 := by
+      simpa only [indexOne, sourceSecond, highOne] using t1.2
+    have highTwo : carry p (L - 2) = 0 := by omega
+    have t2 := folded_carry_transition p L 2 (by omega) ha.2.2.2.1
+    have lowThreeLaw : carry p 3 = (p 2 + 1) / 10 := by
+      simpa only [lowTwo] using t2.1
+    have overflowIndexTwo : L - 2 + 1 = L - 1 := by omega
+    have thirdLaw : T + 10 * carry p 3 = p 2 + 10 := by
+      simpa only [Nat.reduceAdd, Nat.reduceSub, overflowIndexTwo,
+        third, sourceSecond, lowTwo, highOne, highTwo, Nat.add_zero,
+        Nat.add_assoc] using
+        (next_column_overflow_interior p L 2
+          (by omega) (by omega) ha.2.2.2.1 growth)
+    exact False.elim
+      (growing_third_small_impossible T (p 2) (carry p 3) small lowThreeLaw thirdLaw)
+
+private theorem physical_even_head_second
+    (p target : Nat → Nat) (L N A D J : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (fit : 3 ≤ N) (noOverflow : carry p L = 0) (bitJ : J ≤ 1)
+    (head : target 0 = 2 * A) (second : target 1 = 2 * D + J) :
+    3 ≤ L ∧ N = L ∧ p 0 = A ∧ p 1 = D ∧
+      carry p 1 = 0 ∧ carry p (L - 1) = 0 ∧
+      carry p 2 = 0 ∧ carry p (L - 2) = J := by
+  have sameWidth : N = L := by
+    simpa only [nextWidth, noOverflow, if_pos rfl] using edge.1
+  have h0 : nextColumns p L 0 = 2 * A :=
+    (edge.2 0 (by omega)).symm.trans head
+  have h1 : nextColumns p L 1 = 2 * D + J :=
+    (edge.2 1 (by omega)).symm.trans second
+  have zero : carry p 0 = 0 := rfl
+  have first := even_no_overflow_inverse p L 0 A ha (by omega)
+    noOverflow zero (by simpa only [Nat.sub_zero] using noOverflow) h0
+  have lowOne : carry p 1 = 0 := first.2.1
+  have highOne : carry p (L - 1) = 0 := by
+    simpa only [Nat.sub_zero] using first.2.2
+  have transition := folded_carry_transition p L 1 (by omega) ha.2.2.2.1
+  have index : L - 1 - 1 = L - 2 := by omega
+  have low : carry p 2 = p 1 / 10 := by
+    simpa only [lowOne, Nat.add_zero] using transition.1
+  have high : 0 = (p 1 + carry p (L - 2)) / 10 := by
+    simpa only [highOne, index] using transition.2
+  have out : 2 * D + J + 10 * carry p 2 =
+      2 * p 1 + carry p (L - 2) := by
+    simpa only [Nat.reduceAdd, h1, index, lowOne, highOne, Nat.add_zero] using
+      (next_column_no_overflow p L 1 (by omega) ha.2.2.2.1 noOverflow)
+  have bitH := carry_bounded p L ha.2.2.1 (L - 2) (Nat.sub_le L 2)
+  obtain ⟨sourceSecond, lowTwo, highTwo⟩ :=
+    zero_high_inverse_scalar (p 1) (carry p (L - 2)) (carry p 2) D J
+      bitH bitJ low high out
+  exact ⟨by omega, sameWidth, first.1, sourceSecond,
+    lowOne, highOne, lowTwo, highTwo⟩
+
+private theorem physical_zero_ports_third
+    (p target : Nat → Nat) (L N A J : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (fit : 4 ≤ N) (noOverflow : carry p L = 0)
+    (lowTwo : carry p 2 = 0) (highTwo : carry p (L - 2) = 0)
+    (bitJ : J ≤ 1) (third : target 2 = 2 * A + J) :
+    p 2 = A ∧ carry p 3 = 0 ∧ carry p (L - 3) = J := by
+  have sameWidth : N = L := by
+    simpa only [nextWidth, noOverflow, if_pos rfl] using edge.1
+  have transition := folded_carry_transition p L 2 (by omega) ha.2.2.2.1
+  have index : L - 1 - 2 = L - 3 := by omega
+  have low : carry p 3 = p 2 / 10 := by
+    simpa only [lowTwo, Nat.add_zero] using transition.1
+  have high : 0 = (p 2 + carry p (L - 3)) / 10 := by
+    simpa only [highTwo, index] using transition.2
+  have emitted : nextColumns p L 2 = 2 * A + J :=
+    (edge.2 2 (by omega)).symm.trans third
+  have out : 2 * A + J + 10 * carry p 3 =
+      2 * p 2 + carry p (L - 3) := by
+    simpa only [Nat.reduceAdd, index, emitted, lowTwo, highTwo, Nat.add_zero] using
+      (next_column_no_overflow p L 2 (by omega) ha.2.2.2.1 noOverflow)
+  have bitH := carry_bounded p L ha.2.2.1 (L - 3) (Nat.sub_le L 3)
+  exact zero_high_inverse_scalar (p 2) (carry p (L - 3)) (carry p 3) A J
+    bitH bitJ low high out
+
+private theorem physical_high_one_third
+    (p target : Nat → Nat) (L N R A J : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (fit : 4 ≤ N) (noOverflow : carry p L = 0)
+    (lowTwo : carry p 2 = 0) (highTwo : carry p (L - 2) = 1)
+    (bitJ : J ≤ 1) (small : R ≤ 8)
+    (third : target 2 = R) (expected : R + 20 = 2 * A + J) :
+    p 2 = A ∧ carry p 3 = 1 ∧ carry p (L - 3) = J := by
+  have sameWidth : N = L := by
+    simpa only [nextWidth, noOverflow, if_pos rfl] using edge.1
+  have transition := folded_carry_transition p L 2 (by omega) ha.2.2.2.1
+  have index : L - 1 - 2 = L - 3 := by omega
+  have low : carry p 3 = p 2 / 10 := by
+    simpa only [lowTwo, Nat.add_zero] using transition.1
+  have high : 1 = (p 2 + carry p (L - 3)) / 10 := by
+    simpa only [highTwo, index] using transition.2
+  have emitted : nextColumns p L 2 = R :=
+    (edge.2 2 (by omega)).symm.trans third
+  have out : R + 10 * (carry p 3 + 1) =
+      2 * p 2 + carry p (L - 3) := by
+    simpa only [Nat.reduceAdd, index, emitted, lowTwo, highTwo, Nat.add_zero] using
+      (next_column_no_overflow p L 2 (by omega) ha.2.2.2.1 noOverflow)
+  have bound := ha.2.2.1 2 (by omega)
+  have bitH := carry_bounded p L ha.2.2.1 (L - 3) (Nat.sub_le L 3)
+  exact high_one_inverse_scalar R (p 2) (carry p (L - 3)) (carry p 3) A J
+    bound bitH bitJ small low high out expected
+
+private theorem physical_one_zero_twelve_bit
+    (p target : Nat → Nat) (L N B : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (bit : B ≤ 1) (hp : Prefix target N 1 0 (12 + B)) :
+    GrowingTenNineBitData p L N B := by
+  have emitted := emitted_prefix p target L N 1 0 (12 + B) edge hp
+  have fit := input_width_ge_four p L 1 0 (12 + B) ha emitted (by omega) (by omega)
+  have h0 := emitted.2.1
+  have h1 := emitted.2.2.1
+  have h2 := emitted.2.2.2
+  have totalBound := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  have lowOneBound := carry_bounded p L ha.2.2.1 1 (by omega)
+  have growth : carry p L = 1 := by
+    by_cases totalZero : carry p L = 0
+    · have lower := no_overflow_outer_ge_two p L ha totalZero
+      omega
+    · omega
+  have outerLaw : 1 + 10 * carry p 1 = p 0 + 1 := by
+    simpa only [h0] using (next_column_overflow_outer p L ha.1 growth)
+  have sourceHead : p 0 = 10 ∧ carry p 1 = 1 := by
+    have positive := ha.2.1
+    omega
+  have zeroData := DecimalZeroGap.next_zero_overflow p L 1 ha.1 growth (by omega) h1
+  have secondRem : (p 1 + 1) % 10 = 0 := by
+    simpa only [output, sourceHead.2] using zeroData.2.2.1
+  have sourceSecond : p 1 = 9 := by
+    have bound := ha.2.2.1 1 (by omega)
+    omega
+  have t1 := folded_carry_transition p L 1 (by omega) ha.2.2.2.1
+  have lowTwo : carry p 2 = 1 := by
+    simpa only [sourceSecond, sourceHead.2, Nat.reduceAdd, Nat.reduceDiv] using t1.1
+  have overflowIndexOne : L - 1 + 1 = L := by omega
+  have secondLaw := next_column_overflow_interior p L 1
+    (by omega) (by omega) ha.2.2.2.1 growth
+  have highOneZero : carry p (L - 1) = 0 := by
+    simp only [Nat.reduceAdd, Nat.reduceSub, overflowIndexOne, h1,
+      sourceHead.1, sourceHead.2, sourceSecond, lowTwo, growth,
+      Nat.zero_add, Nat.reduceMul] at secondLaw
+    omega
+  have indexOne : L - 1 - 1 = L - 2 := by omega
+  have highOneLaw : 0 = (9 + carry p (L - 2)) / 10 := by
+    simpa only [indexOne, highOneZero, sourceSecond] using t1.2
+  have highTwoZero : carry p (L - 2) = 0 := by omega
+  have t2 := folded_carry_transition p L 2 (by omega) ha.2.2.2.1
+  have lowThreeLaw : carry p 3 = (p 2 + 1) / 10 := by
+    simpa only [lowTwo] using t2.1
+  have indexTwo : L - 1 - 2 = L - 3 := by omega
+  have highTwoLaw : 0 = (p 2 + carry p (L - 3)) / 10 := by
+    simpa only [indexTwo, highTwoZero] using t2.2
+  have overflowIndexTwo : L - 2 + 1 = L - 1 := by omega
+  have thirdLaw : 12 + B + 10 * carry p 3 = p 2 + 10 := by
+    simpa only [Nat.reduceAdd, Nat.reduceSub, overflowIndexTwo, h2,
+      sourceSecond, lowTwo, highOneZero, highTwoZero, Nat.add_zero,
+      Nat.add_assoc] using
+      (next_column_overflow_interior p L 2
+        (by omega) (by omega) ha.2.2.2.1 growth)
+  have third := growing_twelve_bit_third_scalar B (p 2) (carry p (L - 3))
+    (carry p 3) bit lowThreeLaw highTwoLaw thirdLaw
+  have growingWidth : N = L + 1 := by
+    simpa only [nextWidth, growth, if_neg (by decide : ¬ (1 : Nat) = 0)] using edge.1
+  have highThreeBound := carry_bounded p L ha.2.2.1 (L - 3) (Nat.sub_le L 3)
+  exact ⟨fit, growingWidth, growth,
+    ⟨by omega, sourceHead.1, sourceSecond, third.1⟩,
+    sourceHead.2, lowTwo, third.2, highOneZero, highTwoZero, highThreeBound⟩
+
+private theorem reflected_bit_matches
+    (X J H K N : Nat)
+    (small : N ≤ 8) (bitJ : J ≤ 1) (bitK : K ≤ 1)
+    (high : H = (X + J) / 10)
+    (sum : X + H = N + 10 * K) :
+    H = K ∧ X = N + 9 * K := by
+  have cases : K = 0 ∨ K = 1 := by omega
+  rcases cases with zero | one
+  · have hZero : H = 0 := by omega
+    exact ⟨by omega, by omega⟩
+  · have hOne : H = 1 := by omega
+    exact ⟨by omega, by omega⟩
+
+private theorem zero_low_high_one_fourteen
+    (X H K : Nat) (bound : X ≤ 18) (bitH : H ≤ 1)
+    (low : K = X / 10) (high : 1 = (X + H) / 10)
+    (out : 14 + 10 * (K + 1) = 2 * X + H) :
+    X = 17 ∧ K = 1 ∧ H = 0 := by
+  have cases : K = 0 ∨ K = 1 := by omega
+  rcases cases with zero | one
+  · omega
+  · exact ⟨by omega, one, by omega⟩
+
+private theorem one_low_high_zero_seventeen
+    (X H K : Nat) (bitH : H ≤ 1)
+    (low : K = (X + 1) / 10) (high : 0 = (X + H) / 10)
+    (out : 17 + 10 * K = 2 * X + 1 + H) :
+    X = 8 ∧ K = 0 ∧ H = 0 := by
+  have small : X ≤ 9 := by omega
+  by_cases nine : X = 9
+  · omega
+  · have zero : K = 0 := by omega
+    exact ⟨by omega, zero, by omega⟩
+
+def FourTwoThirteenFourteenThreeOlderData
+    (y z u v : Nat → Nat) (LY LZ LU LV : Nat) : Prop :=
+  Admissible LZ z ∧ Admissible LU u ∧ Admissible LV v ∧
+  PhysicalStep z y LZ LY ∧ PhysicalStep u z LU LZ ∧
+  PhysicalStep v u LV LU ∧ Prefix y LY 4 2 13 ∧ y 3 = 14 ∧
+  Admissible LY y ∧ 4 ≤ LY ∧
+  LY = LZ ∧ LZ = LU ∧ LU = LV + 1 ∧
+  carry z LZ = 0 ∧ carry u LU = 0 ∧
+  Prefix z LZ 2 1 6 ∧ z 3 = 17 ∧
+  carry z 1 = 0 ∧ carry z 2 = 0 ∧ carry z 3 = 0 ∧ carry z 4 = 1 ∧
+  carry z (LZ - 1) = 0 ∧ carry z (LZ - 2) = 0 ∧
+  carry z (LZ - 3) = 1 ∧ carry z (LZ - 4) = 0 ∧
+  Prefix u LU 1 0 13 ∧ u 3 = 8 ∧
+  carry u 1 = 0 ∧ carry u 2 = 0 ∧ carry u 3 = 1 ∧ carry u 4 = 0 ∧
+  carry u (LU - 1) = 0 ∧ carry u (LU - 2) = 1 ∧
+  carry u (LU - 3) = 0 ∧ carry u (LU - 4) = 0 ∧
+  GrowingTenNineBitData v LV LU 1 ∧
+  v 3 = 5 + 9 * carry v 4 ∧ carry v (LV - 3) = carry v 4 ∧
+  carry v 4 ≤ 1 ∧ carry v (LV - 4) ≤ 1
+
+theorem physical_three_older_four_two_thirteen_fourteen
+    (y z u v : Nat → Nat) (LY LZ LU LV : Nat)
+    (haZ : Admissible LZ z) (haU : Admissible LU u)
+    (haV : Admissible LV v)
+    (zy : PhysicalStep z y LZ LY) (uz : PhysicalStep u z LU LZ)
+    (vu : PhysicalStep v u LV LU)
+    (prefixData : Prefix y LY 4 2 13) (fourth : y 3 = 14) :
+    FourTwoThirteenFourteenThreeOlderData y z u v LY LZ LU LV := by
+  have haY := physical_step_admissible z y LZ LY haZ zy
+  have fitY : 4 ≤ LY := by
+    have fitThree := prefixData.1
+    by_cases three : LY = 3
+    · have symmetry : y 0 = y 2 := by
+        simpa only [three, Nat.reduceSub] using haY.2.2.2.1 0 (by omega)
+      have first := prefixData.2.1
+      have third := prefixData.2.2.2
+      omega
+    · omega
+  have fitZThree := source_fit_three z y LZ LY zy fitY
+  have headZ : nextColumns z LZ 0 = 4 :=
+    (zy.2 0 (by omega)).symm.trans prefixData.2.1
+  have secondZ : nextColumns z LZ 1 = 2 :=
+    (zy.2 1 (by omega)).symm.trans prefixData.2.2.1
+  have noZ := small_second_nongrowing z LZ 4 2 haZ fitZThree
+    headZ secondZ (by decide) (by decide) (by decide)
+  have firstTwoZ := physical_even_head_second z y LZ LY 2 1 0
+    haZ zy (by omega) noZ (by decide) prefixData.2.1 prefixData.2.2.1
+  obtain ⟨_fitZ, widthYZ, zHead, zSecond, lowOneZ, highOneZ,
+    lowTwoZ, highTwoZ⟩ := firstTwoZ
+  have fitZ : 4 ≤ LZ := by omega
+  have thirdZ := physical_zero_ports_third z y LZ LY 6 1
+    haZ zy fitY noZ lowTwoZ highTwoZ (by decide) prefixData.2.2.2
+  obtain ⟨zThird, lowThreeZ, highThreeZ⟩ := thirdZ
+  have prefixZ : Prefix z LZ 2 1 6 :=
+    ⟨by omega, zHead, zSecond, zThird⟩
+  have fZ := local_facts z LZ 3 haZ (by omega)
+  have highFourZBit : carry z (LZ - 4) ≤ 1 := by
+    simpa only [Nat.sub_sub] using fZ.high_in_le
+  have lowZ : carry z 4 = z 3 / 10 := by
+    simpa only [lowThreeZ, Nat.add_zero] using fZ.low_eq
+  have highZ : 1 = (z 3 + carry z (LZ - 4)) / 10 := by
+    simpa only [Nat.sub_sub, highThreeZ] using fZ.high_eq
+  have outZ : 14 + 10 * (carry z 4 + 1) =
+      2 * z 3 + carry z (LZ - 4) := by
+    simpa only [Nat.reduceAdd, Nat.sub_sub, lowThreeZ, highThreeZ,
+      Nat.add_zero, ← zy.2 3 (by omega), fourth] using
+      next_column_no_overflow z LZ 3 (by omega) haZ.2.2.2.1 noZ
+  have zFourth := zero_low_high_one_fourteen (z 3)
+    (carry z (LZ - 4)) (carry z 4) fZ.coefficient_le highFourZBit lowZ highZ outZ
+  have fitUThree := source_fit_three u z LU LZ uz fitZ
+  have headU : nextColumns u LU 0 = 2 :=
+    (uz.2 0 (by omega)).symm.trans zHead
+  have secondU : nextColumns u LU 1 = 1 :=
+    (uz.2 1 (by omega)).symm.trans zSecond
+  have emittedThirdU : nextColumns u LU 2 = 6 :=
+    (uz.2 2 (by omega)).symm.trans zThird
+  have noU := two_one_small_nongrowing u LU 6 haU fitUThree
+    headU secondU emittedThirdU (by decide)
+  have firstTwoU := physical_even_head_second u z LU LZ 1 0 1
+    haU uz (by omega) noU (by decide) zHead zSecond
+  obtain ⟨_fitU, widthZU, uHead, uSecond, lowOneU, highOneU,
+    lowTwoU, highTwoU⟩ := firstTwoU
+  have fitU : 4 ≤ LU := by omega
+  have thirdU := physical_high_one_third u z LU LZ 6 13 0
+    haU uz fitZ noU lowTwoU highTwoU (by decide) (by decide)
+    zThird (by decide)
+  obtain ⟨uThird, lowThreeU, highThreeU⟩ := thirdU
+  have prefixU : Prefix u LU 1 0 13 :=
+    ⟨by omega, uHead, uSecond, uThird⟩
+  have fU := local_facts u LU 3 haU (by omega)
+  have highFourUBit : carry u (LU - 4) ≤ 1 := by
+    simpa only [Nat.sub_sub] using fU.high_in_le
+  have lowU : carry u 4 = (u 3 + 1) / 10 := by
+    simpa only [lowThreeU] using fU.low_eq
+  have highU : 0 = (u 3 + carry u (LU - 4)) / 10 := by
+    simpa only [Nat.sub_sub, highThreeU] using fU.high_eq
+  have outU : 17 + 10 * carry u 4 =
+      2 * u 3 + 1 + carry u (LU - 4) := by
+    simpa only [Nat.reduceAdd, Nat.sub_sub, lowThreeU, highThreeU,
+      Nat.add_zero, ← uz.2 3 (by omega), zFourth.1] using
+      next_column_no_overflow u LU 3 (by omega) haU.2.2.2.1 noU
+  have uFourth := one_low_high_zero_seventeen (u 3)
+    (carry u (LU - 4)) (carry u 4) highFourUBit lowU highU outU
+  have vData := physical_one_zero_twelve_bit v u LV LU 1 haV vu (by decide) prefixU
+  have keepV := vData
+  obtain ⟨fitV, widthUV, growsV, prefixV, _lowOneV, _lowTwoV,
+    lowThreeV, _highOneV, highTwoV, _highThreeVBit⟩ := vData
+  have fV := local_facts v LV 3 haV (by omega)
+  have highFourVBit : carry v (LV - 4) ≤ 1 := by
+    simpa only [Nat.sub_sub] using fV.high_in_le
+  have highV : carry v (LV - 3) =
+      (v 3 + carry v (LV - 4)) / 10 := by
+    simpa only [Nat.sub_sub] using fV.high_eq
+  have overflowIndex : LV - 3 + 1 = LV - 2 := by omega
+  have reduced : 8 + 10 * carry v 4 =
+      v 3 + 3 + carry v (LV - 3) := by
+    simpa only [Nat.reduceAdd, Nat.reduceSub, overflowIndex, lowThreeV,
+      highTwoV, Nat.add_zero, ← vu.2 3 (by omega), uFourth.1,
+      prefixV.2.2.2] using
+      next_column_overflow_interior v LV 3 (by decide) (by omega)
+        haV.2.2.2.1 growsV
+  have sum : v 3 + carry v (LV - 3) = 5 + 10 * carry v 4 := by omega
+  have vFourth := reflected_bit_matches (v 3) (carry v (LV - 4))
+    (carry v (LV - 3)) (carry v 4) 5 (by decide) highFourVBit
+    fV.low_out_le highV sum
+  exact ⟨haZ, haU, haV, zy, uz, vu, prefixData, fourth, haY, fitY,
+    widthYZ, widthZU, widthUV, noZ, noU, prefixZ, zFourth.1,
+    lowOneZ, lowTwoZ, lowThreeZ, zFourth.2.1,
+    highOneZ, highTwoZ, highThreeZ, zFourth.2.2,
+    prefixU, uFourth.1, lowOneU, lowTwoU, lowThreeU, uFourth.2.1,
+    highOneU, highTwoU, highThreeU, uFourth.2.2,
+    keepV, vFourth.2, vFourth.1, fV.low_out_le, highFourVBit⟩
+
+end Direct196Nongrowth.FourTwoThirteenFourteenThreeOlder

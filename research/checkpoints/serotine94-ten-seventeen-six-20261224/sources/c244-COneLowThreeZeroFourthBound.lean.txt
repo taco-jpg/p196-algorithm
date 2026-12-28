@@ -1,0 +1,192 @@
+import P196.Direct196Nongrowth.COneSevenEightTwoSixFourth
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Refine the same supplied x -> s edge only under source low2=1.
+The low2=0 sibling is retained. Existing private inverse helpers are literal
+source reuse; the complete C1 parent and every other branch remain present.
+-/
+
+namespace Direct196Nongrowth.COneLowThreeZeroFourthBound
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.SevenEightTwoSixIncoming
+  Direct196Nongrowth.SevenEightTwoSixOlderGrowing
+  Direct196Nongrowth.COneSevenEightTwoSixFourth
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem growing_head_impossible
+    (X K : Nat) (_bound : X ≤ 18)
+    (_low : K = X / 10) (_out : 16 + 10 * K = X + 1) : False := by
+  omega
+
+private theorem zero_high_inverse_scalar
+    (X H K A J : Nat) (bitH : H ≤ 1) (bitJ : J ≤ 1)
+    (low : K = X / 10) (high : 0 = (X + H) / 10)
+    (out : 2 * A + J + 10 * K = 2 * X + H) :
+    X = A ∧ K = 0 ∧ H = J := by
+  have small : X ≤ 9 := by omega
+  have zero : K = 0 := by omega
+  exact ⟨by omega, zero, by omega⟩
+
+private theorem physical_even_head_second
+    (p target : Nat → Nat) (L N A D J : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (fit : 3 ≤ N) (noOverflow : carry p L = 0) (bitJ : J ≤ 1)
+    (head : target 0 = 2 * A) (second : target 1 = 2 * D + J) :
+    3 ≤ L ∧ N = L ∧ p 0 = A ∧ p 1 = D ∧
+      carry p 1 = 0 ∧ carry p (L - 1) = 0 ∧
+      carry p 2 = 0 ∧ carry p (L - 2) = J := by
+  have sameWidth : N = L := by
+    simpa only [nextWidth, noOverflow, if_pos rfl] using edge.1
+  have h0 : nextColumns p L 0 = 2 * A :=
+    (edge.2 0 (by omega)).symm.trans head
+  have h1 : nextColumns p L 1 = 2 * D + J :=
+    (edge.2 1 (by omega)).symm.trans second
+  have zero : carry p 0 = 0 := rfl
+  have first := even_no_overflow_inverse p L 0 A ha (by omega)
+    noOverflow zero (by simpa only [Nat.sub_zero] using noOverflow) h0
+  have lowOne : carry p 1 = 0 := first.2.1
+  have highOne : carry p (L - 1) = 0 := by
+    simpa only [Nat.sub_zero] using first.2.2
+  have transition := folded_carry_transition p L 1 (by omega) ha.2.2.2.1
+  have index : L - 1 - 1 = L - 2 := by omega
+  have low : carry p 2 = p 1 / 10 := by
+    simpa only [lowOne, Nat.add_zero] using transition.1
+  have high : 0 = (p 1 + carry p (L - 2)) / 10 := by
+    simpa only [highOne, index] using transition.2
+  have out : 2 * D + J + 10 * carry p 2 =
+      2 * p 1 + carry p (L - 2) := by
+    simpa only [Nat.reduceAdd, h1, index, lowOne, highOne, Nat.add_zero] using
+      (next_column_no_overflow p L 1 (by omega) ha.2.2.2.1 noOverflow)
+  have bitH := carry_bounded p L ha.2.2.1 (L - 2) (Nat.sub_le L 2)
+  obtain ⟨sourceSecond, lowTwo, highTwo⟩ :=
+    zero_high_inverse_scalar (p 1) (carry p (L - 2)) (carry p 2) D J
+      bitH bitJ low high out
+  exact ⟨by omega, sameWidth, first.1, sourceSecond,
+    lowOne, highOne, lowTwo, highTwo⟩
+
+private theorem physical_zero_ports_third
+    (p target : Nat → Nat) (L N A J : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (fit : 4 ≤ N) (noOverflow : carry p L = 0)
+    (lowTwo : carry p 2 = 0) (highTwo : carry p (L - 2) = 0)
+    (bitJ : J ≤ 1) (third : target 2 = 2 * A + J) :
+    p 2 = A ∧ carry p 3 = 0 ∧ carry p (L - 3) = J := by
+  have sameWidth : N = L := by
+    simpa only [nextWidth, noOverflow, if_pos rfl] using edge.1
+  have transition := folded_carry_transition p L 2 (by omega) ha.2.2.2.1
+  have index : L - 1 - 2 = L - 3 := by omega
+  have low : carry p 3 = p 2 / 10 := by
+    simpa only [lowTwo, Nat.add_zero] using transition.1
+  have high : 0 = (p 2 + carry p (L - 3)) / 10 := by
+    simpa only [highTwo, index] using transition.2
+  have emitted : nextColumns p L 2 = 2 * A + J :=
+    (edge.2 2 (by omega)).symm.trans third
+  have out : 2 * A + J + 10 * carry p 3 =
+      2 * p 2 + carry p (L - 3) := by
+    simpa only [Nat.reduceAdd, index, emitted, lowTwo, highTwo, Nat.add_zero] using
+      (next_column_no_overflow p L 2 (by omega) ha.2.2.2.1 noOverflow)
+  have bitH := carry_bounded p L ha.2.2.1 (L - 3) (Nat.sub_le L 3)
+  exact zero_high_inverse_scalar (p 2) (carry p (L - 3)) (carry p 3) A J
+    bitH bitJ low high out
+
+private theorem nongrowing_fourth_bound
+    (X H C Y : Nat) (_hX : X ≤ 18) (_hH : H ≤ 1)
+    (_low : C = X / 10)
+    (_out : Y + 10 * (C + 1) = 2 * X + H) :
+    Y ≤ 17 := by
+  by_cases small : X ≤ 9
+  · have cZero : C = 0 := by omega
+    rw [cZero] at _out
+    omega
+  · have cOne : C = 1 := by omega
+    rw [cOne] at _out
+    omega
+
+def COneLowThreeZeroIncomingData
+    (x s : Nat → Nat) (LX LS D : Nat) : Prop :=
+  Admissible LX x ∧ PhysicalStep x s LX LS ∧ 4 ≤ LX ∧ LS = LX ∧
+  carry x LX = 0 ∧ Prefix x LX 8 5 (2 * D) ∧
+  carry x 1 = 0 ∧ carry x 2 = 0 ∧ carry x 3 = 0 ∧
+  carry x (LX - 1) = 0 ∧ carry x (LX - 2) = 0 ∧
+  carry x (LX - 3) = 1 ∧ s 3 ≤ 17
+
+def COneLowThreeZeroFourthBoundData
+    (s r q x y : Nat → Nat) (LS LR LQ LX LY D E : Nat) : Prop :=
+  COneSevenEightTwoSixFourthData s r q x y LS LR LQ LX LY D E ∧
+  (carry s 2 = 1 → carry s 3 = 0 →
+    COneLowThreeZeroIncomingData x s LX LS D) ∧
+  (carry s 2 = 1 → s 3 = 18 → carry s 3 = 1)
+
+theorem physical_c_one_low_three_zero_fourth_bound
+    (s r q x y : Nat → Nat) (LS LR LQ LX LY D E : Nat)
+    (data : COneSevenEightTwoSixFourthData s r q x y LS LR LQ LX LY D E) :
+    COneLowThreeZeroFourthBoundData s r q x y LS LR LQ LX LY D E := by
+  have keepData := data
+  obtain ⟨incoming, haX, _haY, xs, _yx, growing⟩ := data.1
+  have fitS : 4 ≤ LS := incoming.2.2.2.2.2.2.1
+  obtain ⟨_grows, _width, prefixS, _lowOne, _highOne, _highTwo,
+    _lowTwoBit, lowThreeBit, _highThreeBit⟩ := growing
+  have noX : carry x LX = 0 := by
+    have bit := carry_bounded x LX haX.2.2.1 LX (Nat.le_refl LX)
+    by_cases zero : carry x LX = 0
+    · exact zero
+    · have growth : carry x LX = 1 := by omega
+      have f0 := local_facts x LX 0 haX haX.1
+      have zeroCarry : carry x 0 = 0 := rfl
+      have low : carry x 1 = x 0 / 10 := by
+        simpa only [zeroCarry, Nat.add_zero] using f0.low_eq
+      have head : nextColumns x LX 0 = 16 :=
+        (xs.2 0 (by omega)).symm.trans prefixS.2.1
+      have out : 16 + 10 * carry x 1 = x 0 + 1 := by
+        simpa only [head] using
+          next_column_overflow_outer x LX haX.1 growth
+      exact (growing_head_impossible (x 0) (carry x 1)
+        f0.coefficient_le low out).elim
+  have bounded : carry s 2 = 1 → carry s 3 = 0 →
+      COneLowThreeZeroIncomingData x s LX LS D := by
+    intro lowTwoOne lowThreeZero
+    have secondTen : s 1 = 10 := by
+      have second := prefixS.2.2.1
+      omega
+    have firstTwo := physical_even_head_second x s LX LS 8 5 0
+      haX xs (by omega) noX (by decide) prefixS.2.1 secondTen
+    obtain ⟨_fitX, sameWidth, xHead, xSecond, xLowOne, xHighOne,
+      xLowTwo, xHighTwo⟩ := firstTwo
+    have third : s 2 = 2 * (2 * D) + 1 := by
+      have thirdS := prefixS.2.2.2
+      omega
+    have thirdRow := physical_zero_ports_third x s LX LS (2 * D) 1
+      haX xs fitS noX xLowTwo xHighTwo (by decide) third
+    obtain ⟨xThird, xLowThree, xHighThree⟩ := thirdRow
+    have fitX : 4 ≤ LX := by omega
+    have f3 := local_facts x LX 3 haX (by omega)
+    have highFourBit : carry x (LX - 4) ≤ 1 := by
+      simpa only [Nat.sub_sub] using f3.high_in_le
+    have lowFour : carry x 4 = x 3 / 10 := by
+      simpa only [xLowThree, Nat.add_zero] using f3.low_eq
+    have fourthEquation :
+        s 3 + 10 * (carry x 4 + 1) =
+          2 * x 3 + carry x (LX - 4) := by
+      simpa only [Nat.reduceAdd, Nat.sub_sub, xLowThree, xHighThree,
+        Nat.add_zero, ← xs.2 3 (by omega)] using
+        next_column_no_overflow x LX 3 (by omega) haX.2.2.2.1 noX
+    have bound := nongrowing_fourth_bound (x 3) (carry x (LX - 4))
+      (carry x 4) (s 3) f3.coefficient_le highFourBit lowFour fourthEquation
+    exact ⟨haX, xs, fitX, sameWidth, noX,
+      ⟨by omega, xHead, xSecond, xThird⟩,
+      xLowOne, xLowTwo, xLowThree, xHighOne, xHighTwo, xHighThree, bound⟩
+  have forced : carry s 2 = 1 → s 3 = 18 → carry s 3 = 1 := by
+    intro lowTwoOne eighteen
+    by_cases zero : carry s 3 = 0
+    · have row := bounded lowTwoOne zero
+      obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, bound⟩ := row
+      omega
+    · omega
+  exact ⟨keepData, bounded, forced⟩
+
+end Direct196Nongrowth.COneLowThreeZeroFourthBound

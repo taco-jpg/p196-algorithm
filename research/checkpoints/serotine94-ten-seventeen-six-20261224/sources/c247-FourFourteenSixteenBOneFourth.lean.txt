@@ -1,0 +1,193 @@
+import P196.Direct196Nongrowth.FourFourteenSixteenSixOlderGrowth
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Retain the complete six-older parent and refine only its existing local B1
+guard. The first-three incoming covers and growth proof are reused through
+the parent. The new fourth equations connect the SAME q,p,u words without
+fixing any free q reflected fourth bit. No new edge or canonical choice.
+-/
+
+namespace Direct196Nongrowth.FourFourteenSixteenBOneFourth
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.FourFourteenSixteenSixOlderGrowth
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def BOnePrecedingFourthRows (X H Y : Nat) : Prop :=
+  (X = 9 ∧ H = 1 ∧ Y = 0) ∨
+  (X = 10 ∧ H = 0 ∧ Y = 1) ∨
+  (X = 14 ∧ H = 0 ∧ Y = 9) ∨
+  (X = 14 ∧ H = 1 ∧ Y = 10)
+
+def BOneEarlierFourthData
+    (q p u : Nat → Nat) (LQ LP LU LV LW : Nat) : Prop :=
+  carry p 4 = 1 ∧ carry q 4 = carry q (LQ - 3) ∧
+  q 3 + 8 = p 3 + 9 * carry q (LQ - 3) ∧
+  BOnePrecedingFourthRows (p 3) (carry p (LP - 4)) (u 3) ∧
+  9 ≤ p 3 ∧ p 3 ≤ 14 ∧
+  (q 3 = 1 + 9 * carry q (LQ - 3) ∨
+    q 3 = 2 + 9 * carry q (LQ - 3) ∨
+    q 3 = 6 + 9 * carry q (LQ - 3)) ∧
+  carry q (LQ - 3) ≤ 1 ∧ carry q (LQ - 4) ≤ 1 ∧
+  7 ≤ LQ ∧ 8 ≤ LP ∧ 8 ≤ LU ∧ 9 ≤ LV ∧ 9 ≤ LW
+
+def FourFourteenSixteenBOneFourthData
+    (s r q p u v w : Nat → Nat) (LS LR LQ LP LU LV LW : Nat) : Prop :=
+  FourFourteenSixteenSixOlderData s r q p u v w LS LR LQ LP LU LV LW ∧
+  (carry u (LU - 2) = 1 → BOneEarlierFourthData q p u LQ LP LU LV LW)
+
+private theorem bone_preceding_fourth
+    (X H Y : Nat) (_bound : X ≤ 18) (_bitH : H ≤ 1)
+    (_high : 1 = (X + H) / 10)
+    (_emission : Y = (X + 1) % 10 + (X + H) % 10)
+    (values : Y = 0 ∨ Y = 1 ∨ Y = 9 ∨ Y = 10) :
+    (X + 1) / 10 = 1 ∧ BOnePrecedingFourthRows X H Y := by
+  have low : (X + 1) / 10 = 1 := by omega
+  have out : Y + 20 = 2 * X + 1 + H := by omega
+  refine ⟨low, ?_⟩
+  rcases values with zero | one | nine | ten
+  · exact Or.inl ⟨by omega, by omega, zero⟩
+  · exact Or.inr (Or.inl ⟨by omega, by omega, one⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨by omega, by omega, nine⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨by omega, by omega, ten⟩))
+
+private theorem growing_middle_fourth_relation
+    (X D E F K P : Nat) (_bound : X ≤ 18)
+    (bitD : D ≤ 1) (_bitE : E ≤ 1) (_bitF : F ≤ 1)
+    (_high : E = (X + F) / 10) (_low : K = (X + D) / 10)
+    (emission : P = (X + D) % 10 + (8 + 9 * D + E) % 10)
+    (_lower : 9 ≤ P) (_upper : P ≤ 14) :
+    K = E ∧ X + 8 = P + 9 * E := by
+  have dCases : D = 0 ∨ D = 1 := by omega
+  by_cases small : X ≤ 8
+  · have highZero : E = 0 := by omega
+    have lowZero : K = 0 := by omega
+    refine ⟨by omega, ?_⟩
+    rcases dCases with zero | one
+    · simp only [zero, highZero, Nat.mul_zero, Nat.add_zero, Nat.reduceMod] at emission
+      omega
+    · simp only [one, highZero, Nat.reduceMul, Nat.reduceAdd, Nat.reduceMod] at emission
+      omega
+  · by_cases nine : X = 9
+    · exfalso
+      rcases dCases with zero | one
+      · simp only [nine, zero, Nat.mul_zero, Nat.add_zero, Nat.reduceMod] at emission
+        omega
+      · simp only [nine, one, Nat.reduceMul, Nat.reduceAdd, Nat.reduceMod] at emission
+        omega
+    · have highOne : E = 1 := by omega
+      have lowOne : K = 1 := by omega
+      refine ⟨by omega, ?_⟩
+      rcases dCases with zero | one
+      · simp only [zero, highOne, Nat.mul_zero, Nat.add_zero, Nat.reduceAdd,
+          Nat.reduceMod] at emission
+        omega
+      · simp only [one, highOne, Nat.reduceMul, Nat.reduceAdd, Nat.reduceMod] at emission
+        omega
+
+private theorem middle_third_fourth_distinct
+    (D E X : Nat) (_bitD : D ≤ 1) (_bitE : E ≤ 1)
+    (_third : X = 8 + 9 * D)
+    (fourth : X = 1 + 9 * E ∨ X = 2 + 9 * E ∨ X = 6 + 9 * E) : False := by
+  rcases fourth with one | two | six <;> omega
+
+theorem physical_four_fourteen_sixteen_bone_fourth
+    (s r q p u v w : Nat → Nat) (LS LR LQ LP LU LV LW : Nat)
+    (data : FourFourteenSixteenSixOlderData s r q p u v w LS LR LQ LP LU LV LW) :
+    FourFourteenSixteenBOneFourthData s r q p u v w LS LR LQ LP LU LV LW := by
+  refine ⟨data, ?_⟩
+  intro bitOne
+  have keep := data
+  obtain ⟨_haS, _sr, _rq, qp, _haR, haQ, parent, headIncoming,
+    zeroA, _pPrefix, qGrowth, widthQP, _zeroData, oneData, _zeroFourth⟩ := keep
+  have parentKeep := parent
+  obtain ⟨haP, pu, _uv, _vw, _prefixW, _reflectedZero,
+    _haU, _haV, _haW, _incomingV, _incomingU, sameWV, widthVU,
+    _wUpper, _vUpper, _uRows, uValues, uWide, _vWide, _wWide⟩ := parentKeep
+  have headKeep := headIncoming
+  obtain ⟨_haPHead, _puHead, _bitAHead, _bitBHead, _prefixUHead, _haUHead,
+    _uFitHead, _pFitHead, samePU, pNongrowing, _pIncomingPrefix,
+    _pLowOne, _pLowTwo, pLowThree, _pHighOne, _pHighTwo, pHighThree⟩ := headKeep
+  have qInitial : 6 ≤ LQ := by omega
+  have iP : 3 < LP := by omega
+  have iQ : 3 < LQ := by omega
+  have pFacts := local_facts p LP 3 haP iP
+  have qFacts := local_facts q LQ 3 haQ iQ
+  have pLowThreeOne : carry p 3 = 1 := by
+    simpa only [zeroA, Nat.sub_zero] using pLowThree
+  have pHighThreeOne : carry p (LP - 3) = 1 := pHighThree.trans bitOne
+  have pHigh : 1 = (p 3 + carry p (LP - 4)) / 10 := by
+    simpa only [Nat.sub_sub, pHighThreeOne] using pFacts.high_eq
+  have pBitH : carry p (LP - 4) ≤ 1 :=
+    carry_bounded p LP haP.2.2.1 (LP - 4) (Nat.sub_le LP 4)
+  have pEmission :
+      u 3 = (p 3 + 1) % 10 + (p 3 + carry p (LP - 4)) % 10 := by
+    simpa only [pLowThreeOne] using
+      physical_fourth_nongrowth p u LP LU pu haP pNongrowing iP
+  have pExact := bone_preceding_fourth (p 3) (carry p (LP - 4)) (u 3)
+    pFacts.coefficient_le pBitH pHigh pEmission uValues
+  have pLowFour : carry p 4 = 1 := by
+    have low : carry p 4 = (p 3 + 1) / 10 := by
+      simpa only [pLowThreeOne] using pFacts.low_eq
+    exact low.trans pExact.1
+  have pRange : 9 ≤ p 3 ∧ p 3 ≤ 14 := by
+    rcases pExact.2 with ⟨nine, _h, _u⟩ | ⟨ten, _h, _u⟩ |
+      ⟨fourteen, _h, _u⟩ | ⟨fourteen, _h, _u⟩ <;> constructor <;> omega
+  have oneKeep := oneData bitOne
+  obtain ⟨_haSOne, _haROne, _haQOne, _srOne, _rqOne, _qpOne,
+    _qFitOne, _pHeadOne, _pTailOne, wholeCover,
+    _qGrowthOne, _widthOne, _pSecondOne, _pThirdOne⟩ := oneKeep
+  have coverKeep := wholeCover
+  obtain ⟨_qZero, _bitC, bitD, bitE, _qHeadEmission, qModes⟩ := coverKeep
+  have qThird :
+      q 2 = 8 + 9 * carry q (LQ - 2) ∧
+      carry q 3 = carry q (LQ - 2) := by
+    rcases qModes with nongrowing | growing
+    · have zeroQ := nongrowing.1
+      omega
+    · obtain ⟨_growth, _width, _head, _lowOne, _secondOut, _thirdOut,
+        _second, _lowTwo, third, lowThree⟩ := growing
+      exact ⟨third, lowThree⟩
+  have qBitF : carry q (LQ - 4) ≤ 1 :=
+    carry_bounded q LQ haQ.2.2.1 (LQ - 4) (Nat.sub_le LQ 4)
+  have qHigh : carry q (LQ - 3) =
+      (q 3 + carry q (LQ - 4)) / 10 := by
+    simpa only [Nat.sub_sub] using qFacts.high_eq
+  have qLow : carry q 4 = (q 3 + carry q (LQ - 2)) / 10 := by
+    simpa only [qThird.2] using qFacts.low_eq
+  have qEmission :
+      p 3 = (q 3 + carry q (LQ - 2)) % 10 +
+        (8 + 9 * carry q (LQ - 2) + carry q (LQ - 3)) % 10 := by
+    simpa only [qThird.1, qThird.2] using
+      physical_fourth_growth q p LQ LP qp haQ qGrowth iQ
+  have qExact := growing_middle_fourth_relation (q 3) (carry q (LQ - 2))
+    (carry q (LQ - 3)) (carry q (LQ - 4)) (carry q 4) (p 3)
+    qFacts.coefficient_le bitD bitE qBitF qHigh qLow qEmission pRange.1 pRange.2
+  have qValues :
+      q 3 = 1 + 9 * carry q (LQ - 3) ∨
+      q 3 = 2 + 9 * carry q (LQ - 3) ∨
+      q 3 = 6 + 9 * carry q (LQ - 3) := by
+    have relation := qExact.2
+    rcases pExact.2 with ⟨nine, _h, _u⟩ | ⟨ten, _h, _u⟩ |
+      ⟨fourteen, _h, _u⟩ | ⟨fourteen, _h, _u⟩
+    · exact Or.inl (by omega)
+    · exact Or.inr (Or.inl (by omega))
+    · exact Or.inr (Or.inr (by omega))
+    · exact Or.inr (Or.inr (by omega))
+  have qWide : 7 ≤ LQ := by
+    by_cases widthSix : LQ = 6
+    · have reflected := haQ.2.2.2.1 2 (by omega)
+      have same : q 2 = q 3 := by
+        simpa only [widthSix, Nat.reduceSub] using reflected
+      exact False.elim (middle_third_fourth_distinct
+        (carry q (LQ - 2)) (carry q (LQ - 3)) (q 3)
+        bitD bitE (same.symm.trans qThird.1) qValues)
+    · omega
+  exact ⟨pLowFour, qExact.1, qExact.2, pExact.2, pRange.1, pRange.2,
+    qValues, bitE, qBitF, qWide, by omega, by omega, by omega, by omega⟩
+
+end Direct196Nongrowth.FourFourteenSixteenBOneFourth

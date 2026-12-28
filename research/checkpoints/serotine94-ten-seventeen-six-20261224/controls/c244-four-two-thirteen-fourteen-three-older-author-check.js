@@ -1,0 +1,58 @@
+(function checkFourTwoThirteenFourteenThreeOlder(I,U,H){
+const checks=[],ok=(name,pass)=>checks.push({name,pass:!!pass}),identity=(raw,p)=>typeof raw==="string"&&U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;
+const s=I.source.raw,a=I.audit.raw,ds=H.declarations(s),c=I.conservation,pub=ds.filter(d=>d.header.startsWith("theorem ")),defs=ds.filter(d=>d.header.startsWith("def "));
+ok("source_complete_identity",identity(s,I.source.pin));ok("audit_complete_identity",identity(a,I.audit.pin));
+ok("both_exact_readbacks",I.source.status==="FULL_READBACK_EXACT"&&I.audit.status==="FULL_READBACK_EXACT");
+ok("complete_source_parts",Object.values(c.source_parts).join("")===s);
+ok("one_public_full16",pub.length===1&&H.inputs(pub[0].header).length===16&&pub[0].header===I.interface.complete_header);
+ok("exact_full16_order",U.eq(H.inputs(pub[0].header),["y","z","u","v","LY","LZ","LU","LV","haZ","haU","haV","zy","uz","vu","prefixData","fourth"]));
+ok("two_definitions",defs.length===2&&U.eq(defs.map(d=>d.name),["GrowingTenNineBitData","FourTwoThirteenFourteenThreeOlderData"]));
+ok("literal_growing_definition",defs[0].raw===c.literal_growing_definition.text&&identity(defs[0].raw,c.literal_growing_definition.block_pin));
+ok("ten_growing_fields_and_forty_result_fields",defs[0].raw.split(":=")[1].split("∧").length===10&&defs[1].raw.split(":=")[1].split("∧").length===40);
+ok("nineteen_private_helpers",ds.filter(d=>d.header.startsWith("private theorem ")).length===19&&c.literal_helpers.length===17);
+ok("two_fresh_scalar_interfaces",H.inputs(ds.find(d=>d.name==="zero_low_high_one_fourteen").header).length===8&&H.inputs(ds.find(d=>d.name==="one_low_high_zero_seventeen").header).length===7);
+ok("one_typed_audit_example",(a.match(/^example/gm)||[]).length===1);
+const auditHeader="example\n"+pub[0].header.slice(pub[0].header.indexOf("\n")+1).replace("    FourTwoThirteenFourteenThreeOlderData y z u v LY LZ LU LV","    Direct196Nongrowth.FourTwoThirteenFourteenThreeOlder.FourTwoThirteenFourteenThreeOlderData\n      y z u v LY LZ LU LV");
+ok("full_audit_type_literal",a.includes(auditHeader+" :="));ok("full_audit_ordered_application",a.includes(I.interface.ordered_application));
+ok("sole_qualified_axiom_query",(a.match(/^#print axioms /gm)||[]).length===1&&a.includes("#print axioms "+I.interface.qualified_name));
+ok("only_two_standard_options",U.eq(s.match(/^set_option .*$/gm),["set_option autoImplicit false","set_option Elab.async false"])&&U.eq(a.match(/^set_option .*$/gm),["set_option autoImplicit false","set_option Elab.async false"]));
+ok("exact_direct_basis_imports",U.eq([...s.matchAll(/^import (\S+)$/gm)].map(m=>m[1]),["P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Prefix10171.Branch1279.PhysicalTransport"]));
+ok("four_unique_context_nodes",I.context.length===4&&new Set(I.context.map(r=>r.module)).size===4);
+ok("all_four_complete_source_identities",I.context.every(r=>identity(r.complete_text,r.pin)));
+ok("three_basis_record_identities",c.three_basis_records.length===3&&c.three_basis_records.every((r,i)=>r.module===I.context[i].module&&U.eq(r.source,I.context[i].pin)&&r.record_sha256===U.sha256(U.canonical(I.context[i]))));
+ok("new_record_complete",U.eq(c.new_record,I.context.at(-1))&&c.new_record.complete_text===s&&c.new_record.audit.complete_text===a);
+const edges=I.context.flatMap(r=>[...r.complete_text.matchAll(/^import (\S+)$/gm)].map(m=>m[1]).filter(m=>m.startsWith("P196.")).map(m=>({from:r.module,to:m})));
+ok("four_node_four_edge_graph",I.graph.project_nodes===4&&I.graph.project_edges===4&&U.eq(edges,I.graph.edges));
+ok("direct_import_records_literal",I.context.every(r=>U.eq([...r.complete_text.matchAll(/^import (\S+)$/gm)].map(m=>m[1]),r.direct_imports)));
+ok("all_project_imports_closed",edges.every(e=>I.graph.nodes.includes(e.to)));
+ok("only_Std_external",U.eq(I.graph.external_edges,[{from:"P196.Foundations.LychrelDigitSums",to:"Std"}]));
+ok("both_complete_literal_donor_identities",c.complete_donors.length===2&&c.complete_donors.every(d=>identity(d.complete_text,d.pin)));
+for(const h of c.literal_helpers){const d=c.complete_donors.find(d=>d.pin.blob===h.donor.blob);ok("literal_helper_"+h.name,!!d&&H.declarations(d.complete_text).find(x=>x.name===h.name)?.raw===h.text&&ds.find(x=>x.name===h.name)?.raw===h.text&&identity(h.text,h.block_pin));}
+ok("copied_growing_definition_donor",H.declarations(c.complete_donors[0].complete_text).find(d=>d.name==="GrowingTenNineBitData")?.raw===c.literal_growing_definition.text);
+ok("fourteenth_guidance_identity",identity(c.bounded_fourteenth_guidance.complete_text,c.bounded_fourteenth_guidance.pin));
+ok("eleven_complete_public_API_headers",I.called_apis.length===11&&I.called_apis.every(api=>{const r=I.context.find(r=>r.module===api.module);return !!r&&U.eq(r.pin,api.source)&&H.declarations(r.complete_text).some(d=>d.name===api.name&&d.header===api.complete_header);}));
+ok("eight_exact_imported_definitions",I.imported_definitions.length===8&&I.imported_definitions.every(d=>I.context.find(r=>r.module===d.module)?.complete_text.includes(d.complete_declaration)));
+const carry=I.imported_definitions.find(d=>d.name==="carry"),foundation=I.context.find(r=>r.module==="P196.Foundations.LychrelDigitSums");
+ok("DecimalDigits_carry_not_AstraLanguages",carry.qualified_name==="DecimalDigits.carry"&&carry.source_offset===18949&&foundation.complete_text.slice(carry.source_offset,carry.source_offset+carry.complete_declaration.length)===carry.complete_declaration);
+ok("result_definition_bodies_literal",I.result_definitions.every(d=>ds.find(x=>x.name===d.name)?.raw===d.complete_declaration));
+ok("same_target_admissibility_before_fit4",s.includes("have haY := physical_step_admissible z y LZ LY haZ zy")&&s.indexOf("have haY :=")<s.indexOf("have fitY : 4 ≤ LY"));
+ok("width3_symmetry_exclusion",s.includes("have symmetry : y 0 = y 2")&&s.includes("using haY.2.2.2.1 0")&&s.includes("have third := prefixData.2.2.2"));
+ok("z_fit_before_mode_or_fourth",s.includes("source_fit_three z y LZ LY zy fitY")&&s.indexOf("have fitZ : 4 ≤ LZ")<s.indexOf("have fZ := local_facts z LZ 3"));
+ok("z_nongrowing_head4_second2",s.includes("small_second_nongrowing z LZ 4 2 haZ fitZThree"));
+ok("z_first_three_mapping",s.includes("physical_even_head_second z y LZ LY 2 1 0")&&s.includes("physical_zero_ports_third z y LZ LY 6 1"));
+ok("z_fourth_same_map",s.includes("← zy.2 3 (by omega), fourth")&&s.includes("zero_low_high_one_fourteen (z 3)"));
+ok("u_mode_preserves_small_third6",s.includes("two_one_small_nongrowing u LU 6 haU fitUThree")&&s.includes("headU secondU emittedThirdU (by decide)"));
+ok("u_first_three_mapping",s.includes("physical_even_head_second u z LU LZ 1 0 1")&&s.includes("physical_high_one_third u z LU LZ 6 13 0"));
+ok("u_fourth_same_map",s.includes("← uz.2 3 (by omega), zFourth.1")&&s.includes("one_low_high_zero_seventeen (u 3)"));
+ok("same_v_growing_prefix_reuse",s.includes("physical_one_zero_twelve_bit v u LV LU 1 haV vu (by decide) prefixU")&&s.includes("have keepV := vData"));
+ok("same_v_fourth_fitted_and_mapped",s.includes("have fV := local_facts v LV 3 haV (by omega)")&&s.includes("← vu.2 3 (by omega), uFourth.1"));
+ok("same_v_reflected_bit_reuse",s.includes("reflected_bit_matches (v 3) (carry v (LV - 4))")&&s.includes("(carry v (LV - 3)) (carry v 4) 5"));
+ok("free_reflected_fourth_only_bounded",defs[1].raw.endsWith("carry v 4 ≤ 1 ∧ carry v (LV - 4) ≤ 1\n\n")&&!defs[1].raw.includes("carry v (LV - 4) ="));
+let tail=pub[0].raw.slice(pub[0].raw.lastIndexOf("  exact ⟨haZ,")),level=0,count=1,seen=false;for(const ch of tail){if(ch==="⟨"){level++;seen=true;}else if(ch==="⟩"){level--;if(seen&&level===0)break;}else if(ch===","&&level===1)count++;}
+ok("forty_final_constructor_entries",count===40);
+ok("whole_caller_retained",defs[1].raw.includes("PhysicalStep z y LZ LY ∧ PhysicalStep u z LU LZ ∧\n  PhysicalStep v u LV LU ∧ Prefix y LY 4 2 13 ∧ y 3 = 14"));
+ok("no_canonical_choices_or_new_maps",!/canonical_exists|physical_step_of_orbit|Classical\.choose/.test(s));
+ok("no_axiom_or_native_bypass",!/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(s));
+ok("zero_actions",Object.values(I.actions).every(v=>v===0));ok("source_only_status",I.status==="SOURCE_ONLY_NOT_RUN"&&I.context.at(-1).status==="SOURCE_ONLY_NOT_RUN");
+return{schema:"p196-four-two-thirteen-fourteen-three-older-author-result-v1",role:"AUTHOR_NOT_INDEPENDENT",source:I.source.pin,audit:I.audit.pin,checks,checks_total:checks.length,checks_passed:checks.filter(x=>x.pass).length,pass:checks.every(x=>x.pass),native:"NOT_RUN",performance:"UNMEASURED",qualification:"Pure source identity/API/conservation checks. No Lean execution or independent mathematical verdict."};
+})

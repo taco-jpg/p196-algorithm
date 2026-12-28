@@ -1,0 +1,91 @@
+function build(args,U) {
+"use strict";
+const C=x=>JSON.parse(JSON.stringify(x)),eq=(a,b)=>U.eq(a,b),checks=[];
+function check(name,pass,detail=null){checks.push({name,pass:!!pass,detail});if(!pass)throw Error(name);}
+function pin(path,raw){return{path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)};}
+function artifact(name,path,value){const raw=typeof value==="string"?value:U.canonical(value);return{name,pin:pin(path,raw),raw};}
+const docs=args.documents,raw={};for(const [name,d]of Object.entries(docs)){check("identity:"+name,U.git(d.raw)===d.pin.blob&&U.bytes(d.raw)===d.pin.bytes&&U.sha256(d.raw)===d.pin.sha256);raw[name]=d.raw;}
+const base=JSON.parse(raw.C0_generic),basis=JSON.parse(raw.historical_READY),saved=JSON.parse(raw.preservation),source=raw.source,audit=raw.audit,ns="Direct196Nongrowth.ThreeElevenSeventeenIncoming",module="P196."+ns,donorModule="P196.Direct196Nongrowth.ThreeElevenFifteenSixOlderIncoming";
+check("accepted historical230 basis",basis.modules.length===230&&basis.selected_module_count===230&&basis.original_current_accepted_total===331);
+const imports=t=>[...t.matchAll(/^import ([\w.]+)\s*$/gm)].map(x=>x[1]);
+check("sole accepted public-bound import",eq(imports(source),[donorModule]));
+check("audit exact import",eq(imports(audit),[module]));
+check("both strict local options",source.includes("set_option autoImplicit false")&&source.includes("set_option Elab.async false")&&audit.includes("set_option autoImplicit false")&&audit.includes("set_option Elab.async false"));
+check("no resource overrides or proof escapes",!/\b(?:sorry|admit|axiom|unsafe|native_decide|by_contra)\b/.test(source)&&!/\b(?:maxHeartbeats|maxRecDepth)\b/.test(source));
+const publicNames=[...source.matchAll(/^theorem (\w+)/gm)].map(x=>x[1]);
+const expected=[["physical_three_eleven_seventeen_incoming",["t","s","LT","LS","haT","ts","prefixS"]],["physical_three_eleven_seventeen_with_older",["u","t","s","LU","LT","LS","haU","ut","ts","prefixS"]],["second_seventeen_growing_witness",[]]];
+check("three exact public endpoints",eq(publicNames,expected.map(x=>x[0])));
+function header(text,name){const start=text.indexOf("theorem "+name),end=text.indexOf(" := by",start);check("header exists:"+name,start>=0&&end>start);return text.slice(start,end);}
+function binders(h,name){let rest=h.slice(("theorem "+name).length).trimStart(),out=[];while(rest.startsWith("(")){let depth=0,end=-1;for(let i=0;i<rest.length;i++){if(rest[i]==="(")depth++;if(rest[i]===")"&&--depth===0){end=i;break;}}check("balanced public binder:"+name,end>0);const inner=rest.slice(1,end),colon=inner.indexOf(":");check("typed public binder:"+name,colon>0);out.push(...inner.slice(0,colon).trim().split(/\s+/));rest=rest.slice(end+1).trimStart();}return out;}
+let reconstructed="import "+module+"\n\nopen DecimalDigits FoldedDecimal DecimalPrefixObstruction\nopen P196.Prefix10171.Branch1279Transport\nopen "+ns+"\n\nset_option autoImplicit false\nset_option Elab.async false\n";
+const interfaces=expected.map(([name,arguments0])=>{const h=header(source,name);check("ordered full caller:"+name,eq(binders(h,name),arguments0));check("public statement unchanged in R1:"+name,h===header(raw.source_R0,name));reconstructed+="\n"+h.replace("theorem "+name,"example")+" := by\n  exact "+ns+"."+name+(arguments0.length?" "+arguments0.join(" "):"")+"\n\n#check "+ns+"."+name+"\n#print axioms "+ns+"."+name+"\n";return{module,name:ns+"."+name,explicit_inputs:arguments0.length,ordered_arguments:arguments0,complete_source_header:h,complete_audit_header:h.replace("theorem "+name,"example")};});
+check("complete audit exact reconstruction",reconstructed===audit);
+check("full7 full10 full0",eq(interfaces.map(x=>x.explicit_inputs),[7,10,0])&&interfaces.reduce((n,x)=>n+x.explicit_inputs,0)===17);
+check("three qualified checks and axioms",eq([...audit.matchAll(/^#check ([\w.]+)$/gm)].map(x=>x[1]),interfaces.map(x=>x.name))&&eq([...audit.matchAll(/^#print axioms ([\w.]+)$/gm)].map(x=>x[1]),interfaces.map(x=>x.name)));
+const before="    rcases casesC with rfl | rfl <;>\n    refine ⟨?_, ?_, ?_, ?_⟩ <;> omega\n",after="    rcases casesC with rfl | rfl <;>\n    refine ⟨by omega, by omega, by omega, ?_⟩ <;>\n    intro _zero <;> omega\n";
+check("one author proof-structure refinement",raw.source_R0.split(before).length===2&&source.split(after).length===2&&raw.source_R0.replace(before,after)===source&&source.replace(after,before)===raw.source_R0);
+const outside=source.replace(after,"");
+check("all source outside explicit implication literal",outside===raw.source_R0.replace(before,""));
+function block(text,start,end){const a=text.indexOf(start),b=text.indexOf(end,a);check("literal block delimiters:"+start,a>=0&&b>a);return text.slice(a,b).trimEnd()+"\n";}
+const literalScalars=[
+{name:"nongrowing_second",text:block(raw.accepted_head_one,"private theorem nongrowing_second","private theorem nongrowing_third")},
+{name:"growing_second",text:block(raw.accepted_head_one,"private theorem growing_second","private theorem growing_third")}];
+for(const s of literalScalars)check("literal private scalar provenance:"+s.name,source.includes(s.text));
+const originals=C(base.complete_source_context.slice(0,3));check("three exact original base records",originals.length===3&&originals.every(r=>r.module!==base.module));
+for(const r of originals)check("whole source identity:"+r.module,U.git(r.complete_text)===r.pin.blob&&U.bytes(r.complete_text)===r.pin.bytes&&U.sha256(r.complete_text)===r.pin.sha256);
+const nativeRow=basis.modules.find(r=>r.module===donorModule);
+check("bound supplier already original",!!nativeRow&&nativeRow.status==="ORIGINAL_NATIVE_PASS_RESTORE_ONLY_NO_CANONICAL_KEY"&&nativeRow.source.bytes===docs.accepted_head_one.pin.bytes&&nativeRow.source.sha256===docs.accepted_head_one.pin.sha256&&nativeRow.registry_admission_claim===false);
+check("supplier object retained",nativeRow.object.bytes===1440968&&nativeRow.object.sha256==="9e1d1584c1bf9e0382c04a574558c2c1f5780c919d9fbad76efa6a00963f8774"&&nativeRow.trace===null&&nativeRow.replay_key===null);
+const context=[...originals,{module:donorModule,status:"ORIGINAL_NATIVE_ACCEPTED_RESTORE_ONLY",pin:docs.accepted_head_one.pin,complete_text:raw.accepted_head_one,direct_imports:imports(raw.accepted_head_one),original_descriptor:C(nativeRow)},{module,status:"SOURCE_ONLY_NATIVE_NOT_RUN",pin:docs.source.pin,complete_text:source,direct_imports:imports(source),audit:docs.audit.pin}];
+const names=context.map(r=>r.module),edges=context.flatMap(r=>r.direct_imports.filter(m=>m.startsWith("P196.")).map(m=>[r.module,m])),external=context.flatMap(r=>r.direct_imports.filter(m=>!m.startsWith("P196.")).map(m=>[r.module,m]));
+check("minimal5 nodes5 edges",context.length===5&&edges.length===5&&external.length===1&&external[0][1]==="Std");
+const seen=new Set(["Std","Lean"]);for(const r of context){check("dependency first:"+r.module,r.direct_imports.every(m=>seen.has(m)));seen.add(r.module);}
+check("base context complete inverse",eq(context.slice(0,3),base.complete_source_context.slice(0,3)));
+const descriptors=context.slice(0,4).map(r=>{const row=basis.modules.find(x=>x.module===r.module);check("original descriptor source:"+r.module,!!row&&row.source.bytes===r.pin.bytes&&row.source.sha256===r.pin.sha256&&eq(row.direct_imports,r.direct_imports));return C(row);});
+check("original3 descriptors literal",eq(descriptors.slice(0,3),base.original_context.complete_original_descriptors));
+const archiveIDs=new Set(),intakeIDs=new Set();for(const row of descriptors){const walk=x=>{if(!x||typeof x!=="object")return;if(x.archive_id)archiveIDs.add(x.archive_id);if(x.archive)archiveIDs.add(x.archive);if(x.intake_id)intakeIDs.add(x.intake_id);for(const v of Object.values(x))walk(v);};walk(row);}
+const archives=basis.archives.filter(x=>archiveIDs.has(x.id)),intakes=basis.raw_intakes.filter(x=>intakeIDs.has(x.id));
+check("all original archive descriptors present",archives.length===archiveIDs.size);
+check("all original whole intake locators present",intakes.length===intakeIDs.size);
+const called=C(base.complete_called_public_interfaces);
+const boundHeader=header(raw.accepted_head_one,"one_head_second_le_ten");
+called.push({name:"Direct196Nongrowth.ThreeElevenFifteenSixOlderIncoming.one_head_second_le_ten",source:docs.accepted_head_one.pin,header:boundHeader,complete_header:boundHeader,scope:"Public accepted source API; original object restored only."});
+check("eight complete called public APIs",called.length===8);
+for(const api of called){const h=api.complete_header??api.header;check("called header actual source:"+api.name,context.some(r=>r.complete_text.includes(h)));}
+const tables={nongrowing_first:[],nongrowing_second:[],nongrowing_third:[],growing_head:[],growing_second:[],growing_third:[]};
+for(let X=0;X<=18;X++)for(let H=0;H<=1;H++){
+ if(Math.floor((X+H)/10)===0&&X%10+(X+H)%10===3)tables.nongrowing_first.push([X,H,Math.floor(X/10)]);
+ if(Math.floor((X+H)/10)===1&&X%10+(X+H)%10===11)tables.nongrowing_second.push([X,H,Math.floor(X/10)]);
+ if(Math.floor((X+H)/10)===1&&(X+1)%10+(X+H)%10===17)tables.nongrowing_third.push([X,H,Math.floor((X+1)/10)]);
+ const K=Math.floor(X/10);if(Math.floor((X+H)/10)===1&&3+10*K===X+1)tables.growing_head.push([X,H,K]);
+}
+for(let X=0;X<=18;X++)for(let A=0;A<=1;A++)for(let B=0;B<=1;B++){
+ if(A===Math.floor((X+B)/10)&&11===(X+1)%10+(12+A)%10)tables.growing_second.push({X,A,B,low:Math.floor((X+1)/10)});
+ for(let C0=0;C0<=1;C0++)if(B===Math.floor((X+C0)/10)&&17===(X+A)%10+(8+9*A+B)%10)tables.growing_third.push({X,A,B,C:C0,low:Math.floor((X+A)/10)});
+}
+check("first NG scalar exact",eq(tables.nongrowing_first,[[1,1,0]]));
+check("second NG scalar exact",eq(tables.nongrowing_second,[[15,1,1]]));
+check("third NG scalar exact",eq(tables.nongrowing_third,[[18,0,1]]));
+check("growing head all reflected siblings",eq(tables.growing_head,[[12,0,1],[12,1,1]]));
+check("growing second complete rows",eq(tables.growing_second,saved.complete_rows.G.second));
+check("growing third complete rows",eq(tables.growing_third,saved.complete_rows.G.third));
+check("correlated bits retained",tables.growing_third.every(r=>r.X===9+9*r.B&&r.low===r.B&&r.A<=r.B&&(r.B!==0||r.C===0))&&eq([...new Set(tables.growing_third.map(r=>[r.A,r.B].join(",")))],["0,0","0,1","1,1"]));
+const word=[12,17,18,18,17,12],carry=[0];for(const x of word)carry.push(Math.floor((x+carry.at(-1))/10));const ext=word.map((x,i)=>(x+carry[i])%10).concat(carry.at(-1)),target=ext.map((x,i)=>x+ext[ext.length-1-i]);
+check("explicit counterexample carries",eq(carry,[0,1,1,1,1,1,1]));
+check("explicit counterexample complete emitted row",eq(ext,[2,8,9,9,8,3,1])&&eq(target,[3,11,17,18,17,11,3]));
+const admissible=w=>w.length>0&&w[0]>0&&w.every((x,i)=>x<=18&&x===w[w.length-1-i]&&(i!==w.length-1-i||x%2===0));
+check("counterexample admissible physical profiles",admissible(word)&&admissible(target)&&word[1]===17&&carry.at(-1)===1);
+check("preserved earlier correction diagnostic",eq(saved.complete_rows.counterexample,{source:word,carries:carry,extended:ext,target})&&saved.unsupported_second8_restriction_rejected===true);
+check("no fresh canonical or occurrence premise",!source.includes("canonical_exists")&&!source.includes("Canonical (orbit196")&&source.includes("no claim of actual196 occurrence"));
+check("older exclusion calls accepted public bound",source.includes("Direct196Nongrowth.ThreeElevenFifteenSixOlderIncoming.one_head_second_le_ten\n        u LU haU fitU head"));
+check("whole incoming and growing sibling retained",source.includes("IncomingData t s LT LS ∧ GrowingRows t LT LS")&&source.includes("exact ⟨haU, ut, data, growing⟩"));
+const publicDefinitions=[];for(const name of ["NongrowingRows","GrowingRows","IncomingData","secondSeventeenSource","secondSeventeenTarget"]){const start=source.indexOf("def "+name),afterText=source.slice(start),m=/\n(?:def |theorem |\/--)/.exec(afterText.slice(1));const end=m?start+1+m.index:source.length;publicDefinitions.push(source.slice(start,end).trimEnd());}
+const argument=artifact("argument",args.six+"arguments/c244-three-eleven-seventeen-incoming.md",args.paper_argument);
+const conservation=artifact("conservation",args.six+"controls/c244-three-eleven-seventeen-source-conservation.json",{schema:"P196_THREE_ELEVEN_SEVENTEEN_SOURCE_CONSERVATION_V1",author:"verification_route",R0:docs.source_R0.pin,selected:docs.source.pin,unchanged_audit:docs.audit.pin,complete_R0_source:raw.source_R0,complete_selected_source:source,complete_audit:audit,one_span:{before,after},whole_source_inverse_exact:true,outside:{bytes:U.bytes(outside),sha256:U.sha256(outside)},all_public_headers_literal:true,base_original_context:originals,context_additions:context.slice(3),context_inverse:"Remove the appended accepted head-one source and the new source; the three original records remain byte-for-byte literal.",literal_private_scalar_provenance:literalScalars.map(s=>({name:s.name,source:docs.accepted_head_one.pin,complete_text:s.text,bytes:U.bytes(s.text),sha256:U.sha256(s.text),credit:"Literal source provenance only; no imported private theorem or new native credit."})),native:"NOT_RUN"});
+const result=artifact("author_result",args.six+"reviews/c244-three-eleven-seventeen-author-checks.json",{schema:"P196_THREE_ELEVEN_SEVENTEEN_AUTHOR_CHECKS_V1",author:"verification_route",independent_review_claim:false,source:docs.source.pin,audit:docs.audit.pin,checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),scalar_corroboration:{tables,counterexample:{source:word,carries:carry,extended:ext,target},status:"FINITE_SOURCE_CORROBORATION_NOT_LEAN_EXECUTION"},scope:{modules:1,endpoints:3,explicit_inputs:17,context_nodes:5,project_edges:5,original_sources:4,fresh_sources:1},native:"NOT_RUN",original_endpoint_calls:0,opaque_payload_reads:0});
+const contract=artifact("contract",args.six+"contracts/c244-three-eleven-seventeen-incoming-full7-10-0-R1.json",{schema:"P196_THREE_ELEVEN_SEVENTEEN_INCOMING_FULL7_10_0_V1",path:args.six+"contracts/c244-three-eleven-seventeen-incoming-full7-10-0-R1.json",author:"verification_route",status:"SOURCE_ONLY_INDEPENDENT_REVIEW_AND_NATIVE_PENDING",module,source:docs.source.pin,audit:docs.audit.pin,complete_source:source,complete_audit:audit,public_interfaces:interfaces,complete_public_definitions:publicDefinitions,scope:{modules:1,endpoints:3,ordered_full_inputs:[7,10,0],full_explicit_inputs:17,original_sources:4,fresh_sources:1,project_nodes:5,project_edges:5},complete_source_context:context,literal_import_graph:edges,external_import_edges:external,dependency_first_order:names,complete_called_public_interfaces:called,exact_imported_definitions:C(base.exact_imported_definitions),
+original_context:{executed_historical230_READY:docs.historical_READY.pin,complete_original_descriptors:descriptors,complete_archive_descriptors:C(archives),complete_report_descriptors:C(basis.reports),complete_raw_intake_locators:C(intakes),registered_pool:331,new_original_rows:[],new_original_admissions:0,new_object_acquisitions:0,precision:"The accepted head-one source is the existing restoration-only original18379, already present in executed230. The remaining three original descriptors remain literal. No accepted proof is replayed; whole archive/report/intake metadata is retained without opaque bodies."},
+paper_argument:{pin:argument.pin,complete_text:argument.raw},source_construction_provenance:{original_C0_template:docs.C0_generic.pin,accepted_private_scalar_source:docs.accepted_head_one.pin,private_source_reuse_is_not_public_acceptance:true,prior_specification_correction:docs.preservation.pin,unselected_R0:docs.source_R0.pin,selected_R1_reason:"Explicit implication introduction; no compiler failure claimed.",external_bounded_assistance:args.bounded_assistance},
+source_assessments:args.source_assessments,source_assessment_count:args.source_assessments.length,deduplication:saved.lookup,construction:{builder:args.builder_pin,recipe:args.recipe_pin,complete_builder_source:args.builder_source},conservation:{pin:conservation.pin,complete:JSON.parse(conservation.raw)},author_execution:result.pin,author_check_count:checks.length,all_author_checks_pass:checks.every(x=>x.pass),independent_review:null,native:{status:"NOT_RUN",strict_compile:false,official_replay:false,imported_audit:false},actions:{native_processes:0,accepted_dependency_recompiles:0,accepted_dependency_replays:0,original_endpoint_calls:0,opaque_payload_reads:0,ref_changes:0},p196:"UNRESOLVED"});
+return {files:[argument,conservation,result,contract],checks};
+}
