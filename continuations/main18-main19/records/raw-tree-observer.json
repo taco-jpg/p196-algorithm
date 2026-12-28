@@ -1,0 +1,14 @@
+
+return Object.freeze({
+ hash:function(entries){
+  const enc=s=>H.utf8(s),out=[];
+  function compare(a,b){const x=enc(a.path+(a.type==="tree"?"/":"")),y=enc(b.path+(b.type==="tree"?"/":""));for(let i=0;i<Math.min(x.length,y.length);i++)if(x[i]!==y[i])return x[i]-y[i];return x.length-y.length;}
+  let n=0;for(const e of [...entries].sort(compare)){
+   if(!["tree","blob"].includes(e.type)||!["040000","100644","100755"].includes(e.mode)||!/^([0-9a-f]{40})$/.test(e.sha)||!e.path||e.path.includes("/")||e.path.includes("\0"))throw Error("Raw tree entry");
+   const pre=enc((e.type==="tree"?"40000":e.mode)+" "+e.path+"\0"),sha=new Uint8Array(20);for(let i=0;i<20;i++)sha[i]=parseInt(e.sha.slice(i*2,i*2+2),16);
+   out.push(pre,sha);n+=pre.length+20;
+  }
+  const head=enc("tree "+n+"\0"),raw=new Uint8Array(head.length+n);let pos=0;for(const a of [head,...out]){raw.set(a,pos);pos+=a.length;}return H.sha1(raw);
+ },
+ project:function(node){return node.tree.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...e.type==="blob"?{size:e.size}:{}}));}
+});
