@@ -1,0 +1,27 @@
+from pathlib import Path
+import json,hashlib
+R=Path(__file__).resolve().parent;P=R/"current";J=lambda p:json.loads(p.read_text())
+m=J(R/"INDEPENDENT_SOURCE_REVIEW.json");C=J(P/"PUBLIC_TYPES.json");checks=[]
+def ck(n,x):checks.append({"name":n,"passed":bool(x)})
+ck("schema1 positive uncompiled",m["schema"]==1 and m["status"]=="PASS_UNCOMPILED")
+ck("four exact candidate keys",set(m["candidate"])=={"commit","root","packet_tree","whole_tree"} and m["candidate"]["commit"]=="31484717aaad8a5e0156757bd70e232ab0341d53")
+ck("exact module endpoint",m["module"]==C["module"] and m["endpoint"]==C["endpoint"])
+ck("complete source pin",all(m["source"][k]==C["source"][k] for k in ["bytes","sha256","git_blob_sha1","mode"]))
+ck("complete audit pin",all(m["audit"][k]==C["audit"][k] for k in ["bytes","sha256","git_blob_sha1","mode"]))
+ck("exact one new module endpoint",m["exact_source_scope"]=={"new_modules":1,"endpoints":1})
+ck("original17 binders",m["original_binders"]==17)
+ck("original14 premises",m["original_premises"]==14)
+ck("all five implication aliases",m["conclusion_implications"]==m["original_conclusion_implications"]==5)
+ck("zero added premises",m["additional_public_premises"]==0 and type(m["additional_public_premises"]) is int and m["new_public_premises"]==[])
+ck("complete source aliases",m["complete_source_type"]==m["full_type"]==C["complete_source_type"])
+ck("complete expanded literal aliases",m["complete_literal_audit_type"]==m["full_literal_type"]==C["complete_literal_audit_type"])
+ck("exact string telescope",type(m["public_telescope"]) is str and m["public_telescope"]==C["public_telescope"])
+ck("whole parent retained",m["whole_parent_conclusion"]==C["whole_parent_conclusion"] and m["whole_parent_conclusion_preserved"] is True)
+ck("source-only false null flags",m["compiled"] is False and m["native_acceptance"] is False and m["control_approval"] is False and m["new_object"] is None)
+ck("no source public proof change",m["source_changed_from103ad"] is False and m["public_statement_changed_from103ad"] is False and m["public_proof_changed_from103ad"] is False)
+ck("actual current count83 and zero failures",m["static_verification"]["check_count"]==83 and m["static_verification"]["failed"]==0 and m["static_verification"]["unchanged_integration_pass_records_reused"]==52 and m["static_verification"]["new_current_literal_checks"]==31)
+ck("all executions zero",all(x==0 for x in m["execution"].values()))
+ck("exact correction and prior failure retained",m["audit_retention_corrected"] is True and J(R/"HISTORICAL_INDEPENDENT_INTEGRATION_REPORT.json")["failed"]==2)
+ck("current93 and retained233 distinguished",m["static_verification"]["author_current93_byte_exact"] is True and m["static_verification"]["historical233_byte_exact_reproduction_reused"] is True)
+report={"schema":1,"status":"PASS_GENUINE_SOURCE_REVIEW_SCHEMA" if all(x["passed"] for x in checks) else "FAIL_GENUINE_SOURCE_REVIEW_SCHEMA","check_count":len(checks),"failed":[x for x in checks if not x["passed"]],"checks":checks}
+(R/"INPUT_SCHEMA_CHECKS.json").write_text(json.dumps(report,indent=2)+"\n");print(json.dumps({"schema_checks":len(checks),"failed":report["failed"]}))
