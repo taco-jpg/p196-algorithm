@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22C0GenericFourteenMiddleSeam
+#print axioms UniformSixRelaxationProbe.Query22C0GenericFourteenMiddleSeam.one_one_fourteen_middle_core
+#print axioms UniformSixRelaxationProbe.Query22C0GenericFourteenMiddleSeam.first228_one_first_fourteen_middle

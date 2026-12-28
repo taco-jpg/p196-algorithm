@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22C0GenericFourteenThirdLapProfile
+#print axioms UniformSixRelaxationProbe.Query22C0GenericFourteenThirdLapProfile.fourteen_third_lap_core
