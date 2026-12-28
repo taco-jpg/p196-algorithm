@@ -1,0 +1,10 @@
+import {readFileSync} from "node:fs";
+const root=process.argv[2]||".",read=n=>readFileSync(root+"/"+n,"utf8");
+const I=JSON.parse(read("AUTHOR_INPUTS.json")),R=JSON.parse(read("AUTHOR_REPORT.json"));
+const H=Function(read("hash_runtime.js")+"\nreturn hashText;")();
+const C=Function(read("check_source.js")+"\nreturn checkSource;")()(I,H);
+const D=Function(read("check_binding.js")+"\nreturn checkBinding;")()(I,R,H);
+if(JSON.stringify(C)!==JSON.stringify(JSON.parse(read("AUTHOR_CHECKS.json"))))throw Error("Current source checker result mismatch");
+if(JSON.stringify(D)!==JSON.stringify(JSON.parse(read("BINDING_CHECKS.json"))))throw Error("Current author binding result mismatch");
+if(C.checks_failed||D.checks_failed)throw Error("Current source or binding failure");
+console.log(JSON.stringify({schema:"p196-nine-fourteen-ten-three-returned-author-result-v1",source_commit:I.source_commit,source_checks_passed:C.checks_passed,binding_checks_passed:D.checks_passed,checks_failed:0,complete_reference_count:Object.keys(I.references).length,complete_reference_bytes:Object.values(I.references).reduce((n,r)=>n+r.bytes,0),old_suite_executions:0,scalar_enumerations:0,native_processes:0}));
