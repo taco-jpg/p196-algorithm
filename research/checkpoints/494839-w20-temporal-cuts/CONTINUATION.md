@@ -1,9 +1,9 @@
 {
-  "schema": "P196_CONTINUATION_POINTER",
-  "checkpoint": 246,
-  "path": "research/checkpoints/494839-predecessor246",
+  "checkpoint": 247,
+  "status": "P196_UNRESOLVED",
+  "directory": "research/checkpoints/494839-predecessor247",
   "state": "STATE.json",
   "continuation": "CONTINUATION.md",
-  "parent": "098b1d3aa207e3d88ef22b2fe24a4c4518d4d8cc",
-  "P196": "UNDECIDED"
+  "mathematics": "MATHEMATICS.md",
+  "artifacts": "ARTIFACTS.json"
 }
