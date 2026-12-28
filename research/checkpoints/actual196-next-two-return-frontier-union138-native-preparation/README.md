@@ -1,5 +1,5 @@
-# Fixed NEXT2 return-frontier preparation
+# Two remaining return-frontier modules
 
-Actual selected custody is138: the literal133 baseline plus five Root-admitted accepted modules. The five are restored import-only. Only TenFourSixteenNineReturnFrontier and TenFourSixteenNineFiveExitSelection have future native work: three full endpoint audits and six strict stages.
+This source packet follows the accepted five-module prefix of the prior seven-target run. Actual138 custody is established by Root's admission at 4da81a15b92b9c8732f89d03170b090edb5cf9e9. The fixed successor scope is2/3/6 over138, prospective140, with140 graph nodes and274 edges. Current source checking reports1516/0; this is author evidence, not operational approval or native acceptance.
 
-This DATA layer binds exact ordinary source/API evidence and immutable received members. The executable child must bind the actual DATA/cache tree and publish its own source identity before two distinct current controls. All five activation fields remain unarmed. Root alone owns workflow/ref activation and original intake. No proof, transcript parser, archive or opaque-body read is performed during preparation.
+Current entry points: prepare_next_history_gate.py, scope.json, CONTROL_REVIEW_CONTRACT.json, CORE_MANIFEST.json, PROGRAM_DELTA.json, METADATA_DELTA.json, SOURCE_CHECKS.json and READINESS.json. The actual-source binding and returned author packet follow as documentary descendants. No candidate workflow is activated by this packet.
