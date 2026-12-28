@@ -1,0 +1,24 @@
+(function scopedEndpointModel(text,expected,literal,allowClosedQualified) {
+ const namespaces=[...text.matchAll(/^\s*namespace\s+([A-Za-z0-9_.]+)\s*$/gm)].map(m=>m[1]);
+ const ends=[...text.matchAll(/^\s*end\s+([A-Za-z0-9_.]+)\s*$/gm)].map(m=>m[1]);
+ let active=null,resolved=[],closed=false;
+ const fail=reason=>({accepted:false,reason,resolved,namespace:namespaces[0]||null});
+ if(namespaces.length!==1||JSON.stringify(ends)!==JSON.stringify(namespaces))return fail("single_namespace_matching_end");
+ for(const line of text.split(/\r\n|\n|\r/)){
+   const begin=/^\s*namespace\s+([A-Za-z0-9_.]+)\s*$/.exec(line),end=/^\s*end\s+([A-Za-z0-9_.]+)\s*$/.exec(line),printed=/^\s*#print\s+axioms\s+([A-Za-z0-9_.]+)\s*$/.exec(line);
+   if(begin){if(active!==null)return fail("namespace_already_active");active=begin[1];}
+   else if(end){if(active!==end[1])return fail("end_not_active");active=null;closed=true;}
+   else if(printed){
+     if(!(active===namespaces[0]||(allowClosedQualified&&active===null&&closed&&printed[1].includes("."))))return fail("print_scope");
+     const name=printed[1].includes(".")?printed[1]:active+"."+printed[1];
+     const scope=allowClosedQualified?namespaces[0]:active;
+     if(!name.startsWith(scope+"."))return fail("foreign_namespace");
+     if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name.slice(scope.length+1)))return fail("unsupported_local_name");
+     resolved.push(name);
+   }else if(/^\s*#print\b/.test(line))return fail("unsupported_print");
+ }
+ if(active!==null||JSON.stringify(resolved)!==JSON.stringify(expected))return fail("final_scope_or_exact_order");
+ if(new Set(resolved).size!==resolved.length)return fail("duplicate_endpoint");
+ if((resolved.length===0)!==literal)return fail("literal_condition");
+ return{accepted:true,reason:"accepted",resolved,namespace:namespaces[0]};
+})

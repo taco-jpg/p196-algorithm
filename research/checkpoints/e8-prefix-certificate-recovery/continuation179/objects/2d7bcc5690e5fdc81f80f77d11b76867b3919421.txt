@@ -1,0 +1,50 @@
+(function reviewQ13NamespaceRepair(I,B,H,G) {
+ const rows=[];const C=(name,ok,evidence=null)=>rows.push({name,status:ok?"PASS":"FAIL",evidence});const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),J=k=>JSON.parse(B[k]),P=k=>I.files.find(f=>f.role===k).pin;
+ for(const f of I.files){const p=G.textPin(B[f.role]);for(const k of ["git_blob","sha256","bytes"])C("complete ordinary identity:"+f.role+":"+k,p[k]===f.pin[k]);}
+ const old=B.old_driver,cur=B.current_driver,iv=J("inverse"),api=J("review_api"),source=B.source,diag=J("diagnosis");
+ C("baseline inverse binding",eq(iv.baseline,P("old_driver")));C("current inverse binding",eq(iv.current,P("current_driver")));C("source exact inverse binding",eq(iv.source,P("source")));
+ C("single baseline function occurrence",old.split(iv.before_complete_body).length-1===1);C("single current function occurrence",cur.split(iv.after_complete_body).length-1===1);
+ C("whole driver forward",old.replace(iv.before_complete_body,iv.after_complete_body)===cur);C("whole driver reverse",cur.replace(iv.after_complete_body,iv.before_complete_body)===old);
+ C("full function old pin",eq(G.textPin(iv.before_complete_body),iv.before_body_pin));C("full function current pin",eq(G.textPin(iv.after_complete_body),iv.after_body_pin));
+ let work=iv.before_complete_body;C("five groups",iv.groups.length===5);
+ for(let i=0;i<iv.groups.length;i++){const g=iv.groups[i];C("group before whole body:"+i,eq(G.textPin(work),g.before_body));C("group unique old text:"+i,work.split(g.before).length-1===1);work=work.replace(g.before,g.after);C("group after whole body:"+i,eq(G.textPin(work),g.after_body));}
+ C("five group final body exact",work===iv.after_complete_body);
+ for(let i=iv.groups.length-1;i>=0;i--){const g=iv.groups[i];C("inverse unique new text:"+i,work.split(g.after).length-1===1);work=work.replace(g.after,g.before);C("inverse whole body:"+i,eq(G.textPin(work),g.before_body));}
+ C("five group reverse exact",work===iv.before_complete_body);
+ C("driver byte delta92",P("current_driver").bytes-P("old_driver").bytes===92);
+ C("forty-two regions",api.declarations.length===42);let same=0;
+ for(const d of api.declarations){const o=d.baseline,n=d.current;C("old full region:"+d.name,eq(G.textPin(old.slice(o.start_utf16,o.end_utf16)),o.body_pin));C("new full region:"+d.name,eq(G.textPin(cur.slice(n.start_utf16,n.end_utf16)),n.body_pin));C("old exact header range:"+d.name,old.slice(o.header_start_utf16,o.header_end_utf16)===o.header);C("new exact header range:"+d.name,cur.slice(n.header_start_utf16,n.header_end_utf16)===n.header);C("header exact:"+d.name,o.header===n.header&&eq(o.header_pin,n.header_pin));if(d.name!=="scoped_endpoints"){C("unchanged complete function:"+d.name,old.slice(o.start_utf16,o.end_utf16)===cur.slice(n.start_utf16,n.end_utf16));same++;}}
+ C("forty-one unchanged complete functions",same===41);
+ const f=api.selected_function;C("complete selected old body",old.slice(f.baseline_start_utf16,f.baseline_end_utf16)===iv.before_complete_body);C("complete selected current body",cur.slice(f.current_start_utf16,f.current_end_utf16)===iv.after_complete_body);
+ C("exact prefix outside function",old.slice(0,f.baseline_start_utf16)===cur.slice(0,f.current_start_utf16));C("exact suffix outside function",old.slice(f.baseline_end_utf16)===cur.slice(f.current_end_utf16));
+ const keep=[
+ "assert len(ns) == 1 and ends == ns",
+ "assert active is None",
+ "assert active == end[1]",
+ 'name = printed[1] if "." in printed[1] else active+"."+printed[1]',
+ 'elif re.match(r"^\\s*#print\\b",line):',
+ 'raise ValueError("Unsupported endpoint print")',
+ "assert active is None and resolved == expected",
+ "assert len(set(resolved)) == len(resolved)",
+ "assert (len(resolved) == 0) is literal"
+ ];
+ for(const s of keep)C("retained exact guard:"+s,iv.before_complete_body.includes(s)&&iv.after_complete_body.includes(s));
+ C("closed starts false",iv.after_complete_body.includes("active, resolved, closed = None, [], False"));
+ C("closed set only after exact named end",iv.after_complete_body.includes("assert active == end[1]\n            active = None\n            closed = True\n        elif printed:"));
+ C("scope extension only closed qualified",iv.after_complete_body.includes('assert active == ns[0] or (active is None and closed and "." in printed[1])'));
+ C("exact namespace prefix after close",iv.after_complete_body.includes('assert name.startswith(ns[0]+".")'));
+ C("single local suffix after close",iv.after_complete_body.includes('assert re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*",name[len(ns[0])+1:])'));
+ const ci=J("cases"),endpoints=ci.expected_endpoints,lines=source.split("\n"),ns=lines.map((t,i)=>({t,i})).filter(x=>x.t==="namespace "+ci.namespace),ends=lines.map((t,i)=>({t,i})).filter(x=>x.t==="end "+ci.namespace),prints=lines.map((t,i)=>({t,i})).filter(x=>x.t.startsWith("#print axioms "));
+ C("actual source one namespace/end",ns.length===1&&ends.length===1&&ns[0].i<ends[0].i);C("actual source two exact post-end commands",prints.length===2&&prints.every((p,i)=>p.i>ends[0].i&&p.t==="#print axioms "+endpoints[i]));
+ C("actual line1495 failure",old.split("\n")[1494]==="            assert active == ns[0]"&&diag.failed_line===1495);
+ C("saved actual traceback",B.saved_ownlog.includes("line 1495, in scoped_endpoints")&&B.saved_ownlog.includes("assert active == ns[0]")&&B.saved_ownlog.includes("AssertionError"));
+ C("actual diagnosis source/driver",eq(diag.driver,P("old_driver"))&&eq(diag.source,P("source"))&&eq(diag.ownlog,P("saved_ownlog")));
+ C("unchanged actual source digest literal",old.includes(P("source").sha256)&&cur.includes(P("source").sha256)&&cur.includes('"bytes": 48580'));
+ C("unchanged source bytes/imports/options guards",cur.includes('need(sha(source_path) == target["sha256"] and source_path.stat().st_size == target["bytes"]')&&cur.includes('"Source imports, options or namespace differ"'));
+ C("unchanged exact intended type guards",cur.includes('"Complete source declarations or public statement differ"')&&cur.includes('scoped_endpoints(text, target["endpoints"], False)'));
+ C("no newly asserted mathematical credit",diag.Lean_called===false&&diag.new_kernel_credit===0&&iv.source_changed===false&&iv.Python_execution===false);
+ const evaluated=eval(B.model_evaluator)(ci,source,eval(B.model));C("model exact reproduction",eq(evaluated,J("model_results")));
+ for(const row of evaluated.rows)C("independent frozen case:"+row.name,row.status==="PASS",{old_accept:row.old.accepted,current_accept:row.current.accepted});
+ C("model only no Python/Lean/runtime",evaluated.Python_execution===false&&evaluated.Lean_execution===false&&evaluated.runtime_execution===false&&evaluated.cases===40);
+ return{schema:"p196.q13-namespace-repair-genuine-independent-checks.v1",baseline:P("old_driver"),current:P("current_driver"),source:P("source"),inverse:P("inverse"),passed:rows.filter(x=>x.status==="PASS").length,failed:rows.filter(x=>x.status==="FAIL").length,rows,Python_execution:false,Lean_execution:false,runtime_execution:false};
+})

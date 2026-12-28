@@ -1,0 +1,80 @@
+(function VerifyQ14PreparationPhysical(I,texts,H,G){
+ const rows=[],add=(name,pass,evidence)=>rows.push({name,pass:!!pass,...(evidence===undefined?{}:{evidence})});
+ const same=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const cache=new Map(),pin=t=>{if(!cache.has(t))cache.set(t,G.textPin(t));return cache.get(t);};
+ const get=p=>{const t=texts[p.git_blob];if(typeof t!=="string")throw Error("Missing ordinary body "+p.git_blob);return t;};
+ const doc=r=>JSON.parse(get(I.roles[r]));
+ for(const [role,p]of Object.entries(I.roles)){const q=pin(get(p));for(const k of ["git_blob","sha256","bytes"])add("complete input "+role+":"+k,q[k]===p[k]);}
+ for(const p of I.complete_candidate_bodies){const q=pin(get(p));for(const k of ["git_blob","sha256","bytes"])add("complete candidate body "+p.git_blob+":"+k,q[k]===p[k]);}
+ const plan=doc("plan"),pub=doc("publication"),R=doc("resolution"),P=doc("parent_resolution"),runtime=doc("runtime"),packet=doc("packet"),inventory=doc("inventory"),API=doc("API"),contract=doc("contract"),sourceRoot=doc("source_root"),staticIndex=doc("static_inputs");
+ const commit=H.unwrap(pub.commit_full_readback),created=H.unwrap(pub.commit_create_response);
+ add("exact created and readback candidate",commit.sha===I.candidate.commit&&created.sha===I.candidate.commit);
+ add("exact candidate tree",commit.tree.sha===I.candidate.tree&&plan.root_after===I.candidate.tree&&R.root===I.candidate.tree);
+ add("sole fixed ROOT177 parent",commit.parents.length===1&&commit.parents[0].sha===I.fixed_parent.commit&&I.candidate.parent===I.fixed_parent.commit);
+ add("fixed parent tree",plan.root_before===I.fixed_parent.tree&&P.root===I.fixed_parent.tree&&I.candidate.parent_tree===I.fixed_parent.tree);
+ add("packet publication binding",same(pub.candidate,I.candidate)&&same(packet.fixed_parent,I.fixed_parent));
+ const entry=e=>({path:e.path,mode:e.mode.padStart(6,"0"),type:e.type,sha:e.sha});
+ const norm=a=>a.map(entry).sort((x,y)=>x.path.localeCompare(y.path));
+ for(const [id,node]of Object.entries(R.nodes)){add("current complete tree identity "+id,node.sha===id&&!node.truncated&&G.treeHash(node.tree)===id);add("current unique immediate entries "+id,new Set(node.tree.map(e=>e.path)).size===node.tree.length);}
+ for(const [id,node]of Object.entries(P.nodes))add("parent complete tree identity "+id,node.sha===id&&!node.truncated&&G.treeHash(node.tree)===id);
+ function lookup(root,path,nodes){let sha=root,entryNow=null;const parts=path?path.split("/"):[];if(!parts.length)return{path:"",mode:"040000",type:"tree",sha};for(let i=0;i<parts.length;i++){const n=nodes[sha];if(!n)throw Error("Missing complete node "+sha+" while resolving "+path);entryNow=n.tree.find(e=>e.path===parts[i]);if(!entryNow)return null;if(i<parts.length-1){if(entryNow.type!=="tree")return null;sha=entryNow.sha;}}return entryNow;}
+ const fileMap=new Map(plan.files.map(f=>[f.path,f])),nodeMap=new Map(plan.nodes.map(n=>[n.path,n]));
+ add("exact 93 additive leaves",plan.files.length===I.expected.additions&&fileMap.size===I.expected.additions&&plan.added_files===I.expected.additions);
+ add("exact 24 changed directories",plan.nodes.length===I.expected.changed_nodes&&nodeMap.size===I.expected.changed_nodes&&plan.changed_nodes===I.expected.changed_nodes);
+ add("zero overwrite or deletion",plan.overwrites===0&&plan.deletions===0);
+ add("complete tree publication receipt",pub.tree_receipts.length===plan.nodes.length);
+ for(const n of plan.nodes){
+  const after=R.nodes[n.after_sha];add("actual complete changed node "+n.path,!!after&&same(norm(after.tree),norm(n.after_entries)));
+  add("planned node hash "+n.path,G.treeHash(n.after_entries)===n.after_sha);
+  add("changed node reachable "+n.path,lookup(I.candidate.tree,n.path,R.nodes)?.sha===n.after_sha);
+  const before=n.before_sha?P.nodes[n.before_sha]:null;
+  add("exact original node "+n.path,n.before_sha?!!before&&same(norm(before.tree),norm(n.before_entries)):n.before_entries.length===0);
+  if(n.before_sha)add("original node hash "+n.path,G.treeHash(n.before_entries)===n.before_sha);
+  const updates=new Map(n.updates.map(e=>[e.path,e])),old=new Map(n.before_entries.map(e=>[e.path,e])),fresh=new Map(n.after_entries.map(e=>[e.path,e]));
+  add("unique updates "+n.path,updates.size===n.updates.length);
+  for(const e of n.before_entries)if(!updates.has(e.path))add("preserved old immediate entry "+n.path+"/"+e.path,same(entry(e),entry(fresh.get(e.path))));
+  for(const e of n.updates){
+   add("listed update present "+n.path+"/"+e.path,!!fresh.get(e.path)&&same(entry(e),entry(fresh.get(e.path))));
+   const full=n.path?n.path+"/"+e.path:e.path;
+   if(e.type==="blob")add("new ordinary leaf only "+full,!old.has(e.path)&&fileMap.get(full)?.pin.git_blob===e.sha);
+   else add("exact changed child "+full,nodeMap.get(full)?.after_sha===e.sha&&(!old.has(e.path)||old.get(e.path).type==="tree"));
+  }
+  add("no unlisted entry "+n.path,fresh.size===new Set([...old.keys(),...updates.keys()]).size&&[...fresh.keys()].every(k=>old.has(k)||updates.has(k)));
+  const receipt=pub.tree_receipts.find(x=>x.expected===n.after_sha&&x.path===n.path);
+  add("exact create request "+n.path,!!receipt&&same(receipt.args.tree_elements,n.updates)&&receipt.args.base_tree_sha===n.before_sha);
+  add("full readback receipt "+n.path,!!receipt&&receipt.complete_canonical_verified&&H.unwrap(receipt.create_response).sha===n.after_sha&&same(norm(H.unwrap(receipt.readback_response).tree),norm(n.after_entries)));
+ }
+ for(const f of plan.files){
+  const current=lookup(I.candidate.tree,f.path,R.nodes),old=lookup(I.fixed_parent.tree,f.path,P.nodes);
+  add("candidate leaf exact "+f.path,!!current&&current.type==="blob"&&current.mode==="100644"&&current.sha===f.pin.git_blob);
+  add("candidate leaf absent in parent "+f.path,old===null);
+  add("complete leaf body "+f.path,same(pin(get(f.pin)),f.pin));
+  add("canonical leaf byte count "+f.path,current?.size===undefined||current.size===f.pin.bytes);
+ }
+ add("full requested physical coverage",R.requested.length===I.expected.full_resolution_paths&&Object.keys(R.leaves).length===I.expected.full_resolution_paths&&R.missing.length===0);
+ add("137 exact runtime paths",runtime.paths.length===I.expected.runtime_paths&&new Set(runtime.paths.map(x=>x.path)).size===I.expected.runtime_paths);
+ let currentCount=0,inheritedCount=0,opaqueCount=0;
+ for(const r of runtime.paths){
+  const current=lookup(I.candidate.tree,r.path,R.nodes),old=lookup(I.fixed_parent.tree,r.path,P.nodes);
+  add("runtime canonical leaf "+r.path,!!current&&current.type==="blob"&&current.mode==="100644"&&current.sha===r.git_blob);
+  add("runtime canonical size "+r.path,current?.size===undefined||current.size===r.bytes);
+  if(r.source==="current_candidate_addition"){currentCount++;add("new runtime in exact additive inventory "+r.path,fileMap.get(r.path)?.pin.git_blob===r.git_blob&&old===null);}
+  else{inheritedCount++;add("inherited runtime unchanged "+r.path,!!old&&same(entry(old),entry(current))&&r.existing?.sha===r.git_blob);}
+  if(r.opaque){opaqueCount++;add("opaque runtime metadata only "+r.path,!fileMap.has(r.path)&&r.source==="fixed_ROOT177");}
+  else{const q=pin(get({git_blob:r.git_blob}));add("ordinary runtime full identity "+r.path,q.git_blob===r.git_blob&&q.sha256===r.sha256&&q.bytes===r.bytes);}
+ }
+ add("exact runtime source counts",currentCount===29&&inheritedCount===108&&opaqueCount===91);
+ for(const selector of runtime.selectors)add("workflow selector exact "+selector,!!lookup(I.candidate.tree,selector,R.nodes));
+ add("current bundle source exact",plan.files.some(f=>f.pin.git_blob===packet.source.source.git_blob&&f.path.endsWith("/bundle/source/P196/NeutralNineCap/EightBulkFourteenSeventhBoundary.lean")));
+ add("source root adoption physical",plan.files.some(f=>f.pin.git_blob===I.roles.source_root.git_blob));
+ add("exact source authority",sourceRoot.source.git_blob===packet.source.source.git_blob&&sourceRoot.passed===16&&sourceRoot.failed===0);
+ add("input records and source remain unchanged",contract.input.required105_records===undefined||contract.input.required105_records===105);
+ add("API and contract runtime pin",same(API.runtime_checkout,I.roles.runtime)&&same(contract.runtime_checkout,I.roles.runtime));
+ add("full inventory before packet",inventory.files.length+2===plan.files.length&&inventory.members.length+2===I.complete_candidate_bodies.length);
+ add("all physical ordinary bodies in final input list",plan.files.every(f=>I.complete_candidate_bodies.some(p=>same(p,f.pin))));
+ add("input index physically present",plan.files.some(f=>f.pin.git_blob===I.roles.static_inputs.git_blob));
+ add("original guards and action exclusions",pub.refs_created===0&&pub.workflow_activations===0&&pub.original_requests===0&&pub.opaque_body_reads===0);
+ add("actual new source and native fields null",Object.values(packet.future_actuals).every(x=>x===null));
+ const failed=rows.filter(x=>!x.pass);
+ return{schema:"p196.e8-q14-source03-prepare02-complete-physical-checks.v1",status:failed.length?"FAIL":"PASS",passed:rows.length-failed.length,failed:failed.length,total:rows.length,candidate:I.candidate,counts:{ordinary_additions:plan.files.length,complete_changed_nodes:plan.nodes.length,complete_current_nodes:Object.keys(R.nodes).length,all_physical_paths:R.requested.length,runtime_paths:runtime.paths.length,new_runtime_paths:currentCount,inherited_runtime_paths:inheritedCount,opaque_metadata:opaqueCount},rows,failures:failed,actions:{compiler:0,accepted_replay:0,originals:0,ownlogs:0,opaque_body_reads:0,LOCAL_GET:0,refs:0,runtime:0}};
+})

@@ -1,0 +1,57 @@
+function verifyHeadsNative03Candidate(x,H,G){
+ const checks=[],test=(component,id,pass,detail=null)=>checks.push({component,id,pass:!!pass,detail}),eq=(a,z)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(z)),clean=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})}),norm=xs=>xs.map(clean).sort((a,z)=>a.path.localeCompare(z.path));
+ const plan=x.plan;
+ test("canonical","candidate-tree-parent",x.candidate.tree.sha===plan.predicted_tree&&x.candidate.parents.length===1&&x.candidate.parents[0].sha===plan.fixed_parent.commit);
+ test("canonical","fixed-parent-tree",x.parent.sha===plan.fixed_parent.commit&&x.parent.tree.sha===plan.fixed_parent.tree);
+ test("canonical","packet-binding",eq(G.textPin(x.packet_text),plan.packet));
+ const nodePaths=Object.fromEntries(plan.nodes.map(n=>[n.path,n])),allTrees={...x.physical_trees,...x.candidate_nodes};
+ for(const n of plan.nodes){
+  const a=x.candidate_nodes[n.sha];test("canonical","complete-node:"+n.path,!!a&&a.sha===n.sha&&a.truncated===false);
+  if(!a)continue;
+  test("canonical","canonical-node-hash:"+n.path,G.treeHash(a.tree)===n.sha);
+  test("canonical","full-exact-overlay:"+n.path,eq(norm(a.tree),norm(n.entries)));
+  test("canonical","full-parent-node:"+n.path,n.parent_sha?G.treeHash(n.parent_entries)===n.parent_sha:n.parent_entries.length===0);
+  const affected=new Set(plan.additions.filter(z=>z.path.startsWith(n.path?n.path+"/":"")).map(z=>z.path.slice(n.path?n.path.length+1:0).split("/")[0]));
+  for(const p of n.parent_entries){
+   const q=a.tree.find(e=>e.path===p.path);
+   if(!affected.has(p.path))test("canonical","preserved-entry:"+n.path+"/"+p.path,!!q&&eq(clean(q),clean(p)));
+   else test("canonical","affected-ancestor-present:"+n.path+"/"+p.path,!!q&&q.type==="tree"&&q.mode==="040000");
+  }
+  for(const q of a.tree.filter(e=>e.type==="tree")){
+   const child=n.path?n.path+"/"+q.path:q.path;
+   if(nodePaths[child])test("canonical","changed-child-edge:"+child,q.sha===nodePaths[child].sha);
+  }
+ }
+ function resolve(path){
+  let sha=x.candidate.tree.sha;const trace=[];let leaf=null;const parts=path.split("/");
+  for(let i=0;i<parts.length;i++){
+   const part=parts[i],node=allTrees[sha];if(!node||node.truncated||G.treeHash(node.tree)!==sha)return{error:"missing or noncanonical ancestor "+sha,trace};
+   const e=node.tree.find(z=>z.path===part);trace.push({tree:sha,name:part,entry:e?clean(e):null});if(!e)return{error:"absent entry "+part,trace};
+   if(i<parts.length-1){if(e.type!=="tree"||e.mode!=="040000")return{error:"non-tree ancestor",trace};sha=e.sha;}else leaf=e;
+  }return{leaf,trace};
+ }
+ for(const a of plan.additions){
+  const r=resolve(a.path),ok=!!r.leaf&&r.leaf.sha===a.sha&&r.leaf.type===a.type&&r.leaf.mode===a.mode&&(a.type!=="blob"||r.leaf.size===a.size);
+  test("canonical","exact-addition:"+a.path,ok,r.error||null);
+ }
+ test("canonical","exact-addition-count",plan.ordinary_leaf_additions===82&&plan.opaque_alias_additions===1&&plan.additions.length===84&&plan.nodes.length===15);
+ const physical=[];
+ for(const r of x.runtime.rows){
+  const v=resolve(r.path),e=v.leaf;
+  test("physical","checkout-mode-type:"+r.path,!!e&&e.mode===r.mode&&e.type===r.type);
+  test("physical","checkout-SHA-size:"+r.path,!!e&&e.sha===r.pin.git_blob&&e.size===r.pin.bytes);
+  if(!r.opaque)test("physical","complete-ordinary-body-custody:"+r.path,eq(x.ordinary_pins[r.pin.git_blob],r.pin));
+  else test("physical","opaque-metadata-only:"+r.path,x.opaque_body_reads===0);
+  physical.push({path:r.path,expected:r.pin,opaque:r.opaque,actual:e?clean(e):null,trace:v.trace,error:v.error||null});
+ }
+ const selected=x.runtime.rows.filter(r=>r.path===x.config.workflow||r.path.startsWith(x.config.control_directory+"/"));
+ test("physical","106-runtime-leaves-9-current-97-inherited",physical.length===106&&selected.length===9&&physical.length-selected.length===97);
+ test("physical","90-opaque16-ordinary",x.runtime.rows.filter(r=>r.opaque).length===90&&x.runtime.rows.filter(r=>!r.opaque).length===16);
+ const incoming=resolve(x.config.original_graft.path);
+ test("physical","incoming379-original-graft",incoming.leaf?.sha===x.config.original_graft.tree&&incoming.leaf?.type==="tree"&&x.incoming_graft_audit.graft===x.config.original_graft.tree&&x.incoming_graft_audit.file_count===379&&x.incoming_graft_audit.recursive.truncated===false);
+ const prior=resolve("reports/research/EightSeamAfterLEFT624Intake02/52274167039");
+ test("physical","retained170-Seam625-original-graft",prior.leaf?.sha===x.Seam_graft_audit.graft&&x.Seam_graft_audit.file_count===170&&x.Seam_graft_audit.recursive.truncated===false);
+ test("physical","source-helper-installations-bound",eq(x.runtime.frozen_source_helper_installations,x.source_plan.heads_source03_seam625_staging.source_control_installations));
+ const failures=checks.filter(z=>!z.pass),counts={};for(const q of checks){counts[q.component]??={passed:0,failed:0};counts[q.component][q.pass?"passed":"failed"]++;}
+ return{schema:"p196.e8-heads-native03-full-canonical-physical-author-checks.v1",status:failures.length?"FAIL":"PASS",passed:checks.length-failures.length,failed:failures.length,component_counts:counts,checks,physical_paths:physical,candidate:x.candidate.sha,tree:x.candidate.tree.sha,fixed_parent:plan.fixed_parent,scope:{opaque_body_reads:0,LOCAL_remote_GET:0,original_requests:0,ownlog_requests:0,runtime:0,refs:0,accepted_rebuilds:0,accepted_replays:0},qualification:"Complete actual Git metadata supports each current canonical tree. The precise direct, commit-alias or complete bounded-recursive provenance is recorded per input. Existing original graft audits are reused by exact root identity; original member bodies are not reacquired."};
+}

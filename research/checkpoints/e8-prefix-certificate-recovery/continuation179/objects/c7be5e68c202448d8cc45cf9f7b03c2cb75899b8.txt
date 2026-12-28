@@ -1,0 +1,73 @@
+(function independentFirstCollectorCore(I,B,H,G) {
+ const rows=[];const ck=(name,pass,evidence=null)=>rows.push({name,status:pass?"PASS":"FAIL",evidence}),eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),J=k=>JSON.parse(B[k]);
+ const P=k=>I.files.find(x=>x.role===k).pin;
+ for(const f of I.files){const pin=G.textPin(B[f.role]);for(const k of["git_blob","sha256","bytes"])ck("full ordinary:"+f.role+":"+k,pin[k]===f.pin[k]);}
+ const packet=J("packet"),config=J("Config"),contract=J("Contract"),api=J("API"),inv=J("Inverse"),pub=B.publisher,wf=B.workflow,base=B["baseline/Publisher.py"],basewf=B["baseline/Workflow.yml"];
+ ck("exact trusted packet",P("packet").git_blob===I.trusted.packet);ck("exact trusted archive IDs",eq(config.archives.map(x=>x.id),I.trusted.archive_ids));ck("exact trusted producer",config.producer.head===I.trusted.head&&config.producer.run===I.trusted.run&&config.producer.job===I.trusted.job&&config.producer.conclusion==="failure");
+ ck("packet/config/contract producer",eq(packet.producer,config.producer)&&eq(contract.producer,config.producer));
+ ck("packet/config/contract archive tuple",eq(packet.selected_originals,config.archives)&&eq(contract.selected_originals,config.archives));
+ ck("scope no new admission",packet.new_kernel_credit===0&&packet.actual_result_tree===null&&contract.new_runtime_map===null&&contract.new_theorem_admission===null);
+ ck("scope exact requested kind",packet.scope.status===I.trusted.scope&&eq(packet.scope,config.scope)&&eq(contract.scope,config.scope));
+ ck("receipt order naturally ascending",config.archives.length===2&&config.archives[0].id<config.archives[1].id&&config.archives[0].label==="original_upload_receipt"&&config.archives[1].label==="original_output");
+ ck("contract exact first order",eq(contract.acquisition_order,I.trusted.archive_ids));
+ for(const role of["publisher","workflow"]){let s=role==="publisher"?base:basewf;const final=role==="publisher"?pub:wf,groups=inv.groups[role];ck(role+" inverse baseline pin",eq(G.textPin(s),inv.baseline[role]));for(let n=0;n<groups.length;n++){const g=groups[n],found=[];for(let at=s.indexOf(g.before);at>=0;at=s.indexOf(g.before,at+1))found.push(at);ck(role+" group before "+n,eq(G.textPin(s),g.before_source));ck(role+" exact selected ranges "+n,eq(found,g.positions_utf16)&&found.length===g.count);for(const at of [...found].reverse())s=s.slice(0,at)+g.after+s.slice(at+g.before.length);ck(role+" group after "+n,eq(G.textPin(s),g.after_source));}ck(role+" whole forward",s===final&&eq(G.textPin(final),inv.current[role]));for(let n=groups.length-1;n>=0;n--){const g=groups[n],pos=g.positions_utf16.map((at,j)=>at+j*(g.after.length-g.before.length));for(const at of [...pos].reverse()){ck(role+" inverse span "+n+":"+at,s.slice(at,at+g.after.length)===g.after);s=s.slice(0,at)+g.before+s.slice(at+g.after.length);}ck(role+" inverse prior digest "+n,eq(G.textPin(s),g.before_source));}ck(role+" whole reverse",s===(role==="publisher"?base:basewf));}
+ ck("11 publisher literal groups",inv.groups.publisher.length===11&&inv.groups.publisher.reduce((a,x)=>a+x.count,0)===13);
+ ck("5 workflow literal groups",inv.groups.workflow.length===5&&inv.groups.workflow.reduce((a,x)=>a+x.count,0)===14);
+ ck("no archive-order edit",!inv.groups.publisher.some(x=>x.label==="receipt_first_acquisition_only"));
+ const expectedLabels=["subject_description","collector_identity","producer_run","producer_job","producer_head","exact_original_archive_tuples","immutable_original_prefix","producer_branch","producer_workflow","exact_failed_producer","exact_failed_original_job"];
+ ck("only named literal changes",eq(inv.groups.publisher.map(x=>x.label),expectedLabels));
+ ck("current control pins exact",eq(packet.controls.publisher,G.textPin(pub))&&eq(packet.controls.workflow,G.textPin(wf))&&eq(contract.current_controls,packet.controls));
+ ck("API11 declarations",api.complete_declarations.length===11);
+ for(const d of api.complete_declarations){for(const side of["baseline","current"]){const z=d[side],s=side==="baseline"?base:pub;ck("API body slice:"+side+":"+d.name,s.slice(z.start_utf16,z.end_utf16)===z.definition);ck("API header slice:"+side+":"+d.name,s.slice(z.start_utf16,z.header_end_utf16)===z.header);ck("API body digest:"+side+":"+d.name,eq(G.textPin(z.definition),z.definition_pin));ck("API header digest:"+side+":"+d.name,eq(G.textPin(z.header),z.header_pin));}ck("identical header:"+d.name,d.baseline.header===d.current.header&&d.headers_equal);ck("complete body qualification:"+d.name,(d.baseline.definition===d.current.definition)===(d.name!=="main")&&d.complete_body_equal===(d.name!=="main"));}
+ ck("ten complete generic/nested bodies exact",api.complete_declarations.filter(x=>x.complete_body_equal).length===10);
+ ck("flush/add exact",["flush","add"].every(name=>api.complete_declarations.find(x=>x.name===name)?.complete_body_equal===true));
+ const loop=api.complete_archive_loop;
+ for(const side of["baseline","current"]){const z=loop[side],s=side==="baseline"?base:pub;ck("archive full slice:"+side,s.slice(z.start_utf16,z.end_utf16)===z.text&&eq(G.textPin(z.text),z.pin));}
+ ck("whole archive loop exact",loop.baseline.text===loop.current.text&&loop.changed_header_only_for_receipt_order===false);
+ ck("literal sorted order",loop.current.text.startsWith("        for aid in sorted(EXPECTED):"));
+ const beforeExtract=pub.indexOf('STATE["artifacts"][-1]["status"] = "OPAQUE_ORIGINAL_ARCHIVE_PRESERVED"'),openZip=pub.indexOf("with zipfile.ZipFile(io.BytesIO(data)) as z:"),directory=pub.indexOf('"member_payloads_not_read_yet": True'),guard=pub.indexOf("assert 0 < len(infos) <= 10000"),readMember=pub.indexOf("raw = z.read(info)");
+ ck("raw archives flushed before ZIP parse",beforeExtract>0&&beforeExtract<openZip&&pub.lastIndexOf("flush()",beforeExtract)>pub.indexOf("parts_manifest ="));
+ ck("directory before extraction guards",openZip<directory&&directory<guard&&guard<readMember);
+ const guards=[
+ 'PART = 4 * 1024**2','MAX_EXPANDED = 512 * 1024**2','MAX_MEMBER = 64 * 1024**2',
+ 'resource.setrlimit(resource.RLIMIT_AS, (1024**3, 1024**3))','resource.setrlimit(resource.RLIMIT_CPU, (600, 600))','signal.setitimer(signal.ITIMER_REAL, 1200)',
+ 'assert 0 < len(infos) <= 10000','assert sum(i.file_size for i in infos) <= MAX_EXPANDED',
+ 'assert not rel.is_absolute() and ".." not in rel.parts and "." not in rel.parts',
+ 'assert kind in (0, stat.S_IFREG, stat.S_IFDIR) and not info.flag_bits & 1','assert kind != stat.S_IFDIR and 0 <= info.file_size <= MAX_MEMBER',
+ 'assert len(raw) == info.file_size','assert len(data) == size and sha(data) == digest',
+ 'assert path in ("/git/blobs", "/git/trees")','assert path.startswith(("/actions/", "/git/commits/"))',
+ 'assert prior["total_count"] == len(prior["workflow_runs"]) == 1','assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"',
+ 'if origin.get("opaque_original_zip"): text = None','FAILED_PRESERVE_ORIGINAL_ATTEMPT_NO_RETRY','finally:\n        TOKEN = None'
+ ];for(const x of guards)ck("unchanged guard:"+x,base.includes(x)&&pub.includes(x));
+ ck("no proof or source helper invocation",!(/subprocess|os\.system|lean4checker|\bcurl\b|\bwget\b/.test(pub))&&pub.includes('"proof_calls": 0, "intake_calls": 0, "source_helper_calls": 0'));
+ ck("no ref/commit API writes",pub.includes('"commit_writes": 0, "ref_writes": 0')&&!pub.includes('request("/git/refs')&&!pub.includes('request("/git/commits", "POST"'));
+ ck("fixed producer literals",pub.includes("ORIGINAL_RUN = "+config.producer.run)&&pub.includes("ORIGINAL_JOB = "+config.producer.job)&&pub.includes('ORIGINAL_HEAD = "'+config.producer.head+'"'));
+ ck("exact failed run/job assertions",pub.includes('original["status"] == "completed" and original["conclusion"] == "failure"')&&pub.includes('jobs["jobs"][0]["conclusion"] == "failure"'));
+ ck("exact producer workflow/branch",pub.includes('assert original["head_branch"] == "'+config.producer.branch+'"')&&pub.includes('assert original["path"] == "'+config.producer.workflow+'"'));
+ ck("exact current publisher directory",wf.includes("/"+config.control_directory+"/publish_original_artifacts.py")&&wf.includes("python3 "+config.control_directory+"/publish_original_artifacts.py"));
+ ck("current publisher bytes/digest guards",wf.includes("assert p.stat().st_size == "+P("publisher").bytes)&&wf.includes(P("publisher").sha256));
+ ck("workflow fixed branch and first trigger",wf.includes("branches: [research/"+config.namespace+"]")&&wf.includes("refs/heads/research/"+config.namespace)&&!wf.includes("workflow_dispatch"));
+ for(const x of["permissions:\n  contents: write\n  actions: read","cancel-in-progress: false","timeout-minutes: 30","persist-credentials: false","sparse-checkout-cone-mode: false","actions/checkout@11d5960a326750d5838078e36cf38b85af677262","actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02","timeout --signal=TERM --kill-after=30s 1260s","if: always()","assert r['output_tree']==r['current_tree']"])ck("workflow unchanged:"+x,basewf.includes(x)&&wf.includes(x));
+ const term=J("producer_TerminalSelection"),run=term.run_metadata,jobs=term.jobs,job=jobs.jobs[0],producer=packet.producer;
+ for(const [key,value]of Object.entries({id:producer.run,head_sha:producer.head,head_branch:producer.branch,path:producer.workflow,run_attempt:1,status:"completed",conclusion:"failure"}))ck("actual terminal:"+key,run[key]===value);
+ ck("actual sole failed job",jobs.jobs.length===1&&job.id===producer.job&&job.status==="completed"&&job.conclusion==="failure");
+ ck("exact raw terminal selection",eq(term.selected_archives,config.archives));
+ const actualReceipt=api.producer_receipt_contract;ck("complete producer workflow receipt contract",actualReceipt.start_utf16===0&&actualReceipt.end_utf16===B.ProducerWorkflow.length&&actualReceipt.text===B.ProducerWorkflow&&eq(G.textPin(actualReceipt.text),actualReceipt.pin));
+ const producerText=B.ProducerWorkflow;for(const a of config.archives){const m=term.artifact_metadata.artifacts.find(x=>x.id===a.id);ck("exact original metadata:"+a.id,!!m&&m.size_in_bytes===a.bytes&&m.digest==="sha256:"+a.sha256&&!m.expired&&m.workflow_run.id===producer.run&&m.workflow_run.head_sha===producer.head);ck("exact original tuple literal:"+a.id,pub.includes(a.id+": ("+a.bytes+', "'+a.sha256+'", "'+a.label+'")'));ck("producer artifact name:"+a.id,producerText.includes("name: "+a.name.replace("-"+producer.run+"-1","-${{ github.run_id }}-${{ github.run_attempt }}")));ck("original unrequested:"+a.id,a.state==="UNREQUESTED_ROOT_EXCLUSIVE");}
+ ck("ownlog permanently consumed",term.ownlog_state==="CONSUMED_FOREVER"&&contract.producer_ownlog==="CONSUMED_FOREVER");
+ ck("saved ownlog identity",eq(term.ownlog,G.textPin(B.producer_OwnLog)));
+ ck("no ownlog reacquisition route",!pub.includes("/logs"));
+ const staticInput=J("StaticInputs");ck("normalization retains raw terminal run",eq(staticInput.terminal.producer_run,run));ck("normalization retains raw jobs",eq(staticInput.terminal.producer_jobs,jobs));ck("normalization retains raw artifacts",eq(staticInput.terminal.artifact_metadata,term.artifact_metadata));ck("normalized source text exact",staticInput.ownlog===B.producer_OwnLog&&staticInput.producer_workflow===producerText);
+ for(const s of staticInput.diagnostic_assertions)ck("exact saved diagnostic:"+s,B.producer_OwnLog.includes(s));
+ for(const step of staticInput.critical_steps)ck("actual critical step:"+step.name,job.steps.some(x=>x.name===step.name&&x.conclusion===step.conclusion&&x.status==="completed"));
+ const baselineAdmission=J("baseline_actual_admission");ck("actually successful baseline collector",baselineAdmission.collector.commit===config.baseline.head&&baselineAdmission.collector.run_id===config.baseline.run&&baselineAdmission.collector.job_id===config.baseline.job&&baselineAdmission.collector.status==="completed"&&baselineAdmission.collector.conclusion==="success");
+ for(const [label,role,commitRole]of[["baseline","baseline/PhysicalBinding.json","baseline/Commit.json"],["producer","ProducerBinding","ProducerCommit"]]){
+  const binding=J(role),commit=J(commitRole);ck(label+" immutable commit/tree",commit.sha===(label==="baseline"?config.baseline.head:producer.head)&&commit.tree.sha===(label==="baseline"?config.baseline.tree:producer.tree));
+  ck(label+" binding root",binding.root===commit.tree.sha&&binding.missing.length===0);
+  for(const [sha,node]of Object.entries(binding.nodes))ck(label+" complete canonical node:"+sha,node.sha===sha&&node.truncated===false&&G.treeHash(node.tree)===sha);
+  for(const [path,claimed]of Object.entries(binding.leaves)){let sha=binding.root,e=null,ok=true;const parts=path.split("/");for(let k=0;k<parts.length;k++){const node=binding.nodes[sha];e=node?.tree.find(x=>x.path===parts[k]);if(!e){ok=false;break;}if(k<parts.length-1){if(e.type!=="tree"){ok=false;break;}sha=e.sha;}}ck(label+" actual leaf resolution:"+path,ok&&e.sha===claimed.sha&&e.type===claimed.type&&e.mode===claimed.mode);}
+ }
+ const adapt=J("reproduction/VerifierAdaptation.json");let vs=B.prior_static_verifier;for(const g of adapt.groups){ck("verifier-only selected region",vs.split(g.before).length-1===1);vs=vs.replace(g.before,g.after);}ck("exact verifier adaptation",vs===B["reproduction/StaticVerifier.js"]&&eq(G.textPin(vs),adapt.current));
+ const repro=J("author_reproduction_receipt");ck("author264 semantic reproduction",repro.same_complete_check_map&&repro.same_summary&&repro.unique_labels&&repro.complete_result.summary.passed===264&&repro.complete_result.summary.failed===0);ck("author array order qualification retained",repro.exact_full_output===false&&repro.order_only_differences.length===I.trusted.reproduction_order_difference_count);
+ return{schema:"p196.root178-first-collector-independent-core-checks.v1",subject:I.subject,packet:P("packet"),publisher:P("publisher"),workflow:P("workflow"),passed:rows.filter(x=>x.status==="PASS").length,failed:rows.filter(x=>x.status==="FAIL").length,rows,Python_execution:false,original_requests:false,ref_actions:false};
+})

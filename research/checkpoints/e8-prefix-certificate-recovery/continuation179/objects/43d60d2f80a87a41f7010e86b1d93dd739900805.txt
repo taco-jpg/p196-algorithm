@@ -1,0 +1,77 @@
+(function verifyUpperTailSource03(I,B,H,G,parse) {
+ const rows=[];const C=(name,pass,evidence=null)=>rows.push({name,status:pass?"PASS":"FAIL",evidence});const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const J=k=>JSON.parse(B[k]),P=k=>I.files.find(x=>x.role===k).pin;
+ for(const x of I.files){const p=G.textPin(B[x.role]);for(const k of ["git_blob","sha256","bytes"])C("ordinary:"+x.role+":"+k,p[k]===x.pin[k],{expected:x.pin[k],actual:p[k]});}
+ const old=B.old_source,src=B.source,api=J("api"),oldapi=J("source01_api"),own02=J("old_api"),dep=J("dependencies"),olddep=J("old_dependencies"),inv=J("inverse");
+ const oldd=parse(old),newd=parse(src),omap=new Map(oldd.map(d=>[d.name,d])),nmap=new Map(newd.map(d=>[d.name,d]));
+ const derive=eval(B.generator),derived=derive({baseline:old,changes:J("changes").changes});
+ C("source full forward",derived.source===src);C("source inverse seven regions",eq(derived.regions,inv.regions)&&inv.regions.length===7);
+ let reverse=src;for(const g of [...inv.regions].reverse()){C("inverse range:"+g.role,reverse.slice(g.start_after_utf16,g.end_after_utf16)===g.after);reverse=reverse.slice(0,g.start_after_utf16)+g.before+reverse.slice(g.end_after_utf16);}
+ C("source full reverse",reverse===old);C("source bound by API",eq(api.source,P("source")));C("source bound by dependencies",eq(dep.source,P("source")));
+ C("old declarations",oldd.length===9);C("new declarations",newd.length===11);
+ let same=0;for(const d of oldd){const n=nmap.get(d.name);C("old exact header:"+d.name,!!n&&n.header===d.header);C("old declaration kind/privacy:"+d.name,!!n&&n.kind===d.kind&&n.private===d.private);if(n&&n.text===d.text)same++;}
+ C("five old complete bodies exact",same===5,{actual:same});C("two new private scalar helpers",newd.filter(d=>!omap.has(d.name)).every(d=>d.private&&["phase_sixteen_tail_scalar","phase_twenty_terminal_scalar"].includes(d.name)));
+ for(const d of newd){const a=api.own_declarations.find(x=>x.name===d.name);C("own complete source slice:"+d.name,!!a&&src.slice(a.start_utf16,a.end_utf16)===a.text&&a.text===d.text);C("own exact header slice:"+d.name,!!a&&src.slice(a.header_start_utf16,a.header_end_utf16)===a.header&&a.header===d.header);C("own body pin:"+d.name,!!a&&eq(G.textPin(d.text),a.complete_body_computed_pin));C("own header pin:"+d.name,!!a&&eq(G.textPin(d.header),a.complete_header_computed_pin));}
+ const pubs=newd.filter(d=>d.kind==="theorem"&&!d.private);C("two public endpoints",pubs.length===2&&api.public_types.length===2);
+ for(const d of pubs){const p=api.public_types.find(x=>x.name.endsWith("."+d.name)),h=own02.previous_public_headers.find(x=>x.name===d.name);C("public exact duplicate:"+d.name,!!p&&p.header===d.header&&p.type_declaration===d.header.slice(0,-2).trimEnd());C("public previous header:"+d.name,!!h&&h.header===d.header.slice(0,-2));C("public SAME witness:"+d.name,d.header.includes("(hk : 0<k)")&&d.header.includes("ReturningRightCaps (304*k) R"));}
+ const im=s=>[...s.matchAll(/^import (.+)$/gm)].map(m=>m[1]),opts=s=>s.match(/^set_option .+$/gm)||[];
+ C("imports exact old/current",eq(im(old),im(src))&&eq(im(src),api.imports));C("options exact old/current",eq(opts(old),opts(src))&&eq(opts(src),api.options));C("one accepted import",eq(im(src),["P196.NeutralNineCap.EightBulkPhaseNineSixthProfile"]));
+ C("no proof admission escapes",!(/\b(sorry|admit|axiom|native_decide)\b/.test(src)));C("no disabled warnings",!src.includes("linter.unusedVariables false"));C("source03 uncompiled",api.compile_executed===false&&dep.compiled===false&&api.new_accepted_theorems===0);
+ const sourceByModule=new Map([[api.module,src]]);for(const f of api.complete_supplier_files)sourceByModule.set(f.module,B["supplier_"+f.role]);
+ C("sixteen complete supplier files",api.complete_supplier_files.length===16);C("full supplier inventories unchanged",eq(api.complete_supplier_files,oldapi.complete_supplier_files)&&eq(api.supplier_declarations,oldapi.supplier_declarations)&&eq(api.private_aliases,oldapi.private_aliases));
+ const map=J("accepted_map"),req=J("required105"),receipt=J("accepted_receipt"),root=J("accepted_root"),plan=J("accepted_plan");
+ C("actual625 cardinality",Object.keys(map).length===625&&receipt.pairs===625&&root.actual_input.pairs===625);
+ for(const r of ["map","receipt","plan"])C("admission "+r+" pin",eq(root.actual_input[r],P("accepted_"+r)));
+ C("receipt exact map digest",receipt.modules_sha256===P("accepted_map").sha256);C("receipt exact plan digest",receipt.source_plan_sha256===P("accepted_plan").sha256);
+ C("required105 cardinality",req.count===105&&Object.keys(req.records).length===105&&req.ordered_required_modules.length===105);
+ C("required complete current dependency records",eq(req.records,dep.actual_runtime_input.complete_required_records));
+ C("required ordering exact",eq(req.ordered_required_modules,dep.actual_runtime_input.dependency_order));
+ const pos=new Map(req.ordered_required_modules.map((m,i)=>[m,i]));for(const [name,r] of Object.entries(req.records)){C("actual record:"+name,eq(r,map[name]));C("dependency record:"+name,eq(r,dep.actual_runtime_input.complete_required_records[name]));C("DAG imports:"+name,r.imports.every(x=>!pos.has(x)||pos.get(x)<pos.get(name)));}
+ for(const [name,r] of Object.entries(olddep.complete_accepted_base_records))C("historical104 record unchanged:"+name,eq(r,dep.complete_accepted_base_records[name])&&eq(r,req.records[name]));
+ C("historical dependency structure exact",eq(olddep.full_logical_order,dep.full_logical_order)&&eq(olddep.source_suppliers,dep.source_suppliers)&&eq(olddep.separately_accepted_Sixth,dep.separately_accepted_Sixth)&&eq(olddep.source02_repair,dep.source02_repair));
+ C("logical106 not input union",dep.full_logical_order.length===106&&dep.input_map_union===false&&dep.pending_provider_count===0&&api.accepted_input.input_union===false);
+ for(const f of api.complete_supplier_files){const s=sourceByModule.get(f.module),p=G.textPin(s);C("supplier full pin:"+f.role,eq(p,f.pin));C("supplier accepted hash:"+f.role,req.records[f.module]?.source_sha256===p.sha256);C("supplier imports:"+f.role,eq(im(s),f.imports)&&eq(req.records[f.module]?.imports,f.imports));}
+ C("ninety-three full supplier declarations",api.supplier_declarations.length===93);
+ for(const d of api.supplier_declarations){const s=sourceByModule.get(d.module);C("supplier body span:"+d.module+"."+d.name,s?.slice(d.start_utf16,d.end_utf16)===d.text);C("supplier header span:"+d.module+"."+d.name,s?.slice(d.header_start_utf16,d.header_end_utf16)===d.header);C("supplier body pin:"+d.module+"."+d.name,eq(G.textPin(d.text),d.complete_body_computed_pin));C("supplier header pin:"+d.module+"."+d.name,eq(G.textPin(d.header),d.complete_header_computed_pin));}
+ C("twenty-five aliases exact",api.private_aliases.length===25);
+ for(const a of api.private_aliases){const s=sourceByModule.get(a.defining_module),decl=parse(s).find(d=>d.name===a.alias),provider=api.supplier_declarations.find(d=>d.module===a.supplier_module&&d.name===a.supplier_declaration);C("alias full body:"+a.alias,!!decl&&eq(G.textPin(decl.text),a.complete_alias_computed_pin));C("alias exact private selector:"+a.alias,!!decl&&decl.text.includes("`"+a.supplier_module)&&decl.text.includes("`"+a.private_name));C("alias full provider:"+a.alias,!!provider&&eq(provider.complete_body_computed_pin,a.supplier_body_computed_pin)&&eq(provider.source,a.supplier_source));}
+ const mi=J("metadata_inverse");for(const u of mi.units){const before=J(u.role==="api"?"source01_api":"old_dependencies"),after=J(u.role);let f=JSON.parse(JSON.stringify(before)),r=JSON.parse(JSON.stringify(after));for(const g of u.groups){const k=g.path[0];C("metadata selected before:"+u.role+"."+k,Object.hasOwn(before,k)===g.before_present&&(!g.before_present||eq(before[k],g.before)));C("metadata selected after:"+u.role+"."+k,Object.hasOwn(after,k)===g.after_present&&(!g.after_present||eq(after[k],g.after)));if(g.after_present)f[k]=g.after;else delete f[k];if(g.before_present)r[k]=g.before;else delete r[k];}C("metadata full forward:"+u.role,eq(f,after));C("metadata full reverse:"+u.role,eq(r,before));}
+ const log=B.strict_log,sr=J("strict_receipt"),diag=J("diagnosis");
+ C("actual strict failure",sr.status==="failed"&&sr.exit_code===1&&sr.wall_timeout===false);
+ C("actual strict bytes",sr.log_sha256===P("strict_log").sha256);
+ C("actual timing no source03 inference",sr.seconds===89.5615292089999&&sr.max_child_rss_so_far_kib===5078872&&!diag.limits.performance_measured);
+ for(const [line,count] of [[166,1],[206,2],[299,1],[449,1]])C("observed error line:"+line,(log.match(new RegExp("\\.lean:"+line+":\\d+: error:","g"))||[]).length===count);
+ C("no native02 OOM diagnostic",!(/out of memory|bad_alloc|memory exhausted/i.test(log))&&diag.native02.observed_OOM===false);
+ C("failed sorryAx prints",log.split("sorryAx").length-1===2&&diag.native02.new_accepted_theorems===0);
+ C("strict warningAsError preserved",sr.command.includes("-DwarningAsError=true")&&!src.includes("linter.unusedVariables false"));
+ C("scalar16 exact complete helper",nmap.get("phase_sixteen_tail_scalar").text===B.scalar16);
+ C("scalar20 exact complete helper",nmap.get("phase_twenty_terminal_scalar").text===B.scalar20);
+ C("scalar16 actual attachment",nmap.get("row_seventeen_profile").text.includes("exact phase_sixteen_tail_scalar\n    (A 16 1) (A 16 2) (L 16 1) (L 16 2) (L 16 3) (L 16 4)")&&nmap.get("row_seventeen_profile").text.includes("branch16"));
+ C("scalar20 actual attachment",nmap.get("last_three_impossible").text.includes("phase_twenty_terminal_scalar\n      (L 17 3)"));
+ C("hs explicitly consumed",nmap.get("refined_sixth_fiber").text.includes("rcases existingCarry06BitCases s hs with s0 | s1"));
+ C("terminal exact qualified supplier",src.includes("NeutralNineCap.EightBulkEvenTerminalBoundary.even_edge_last_output")&&!src.includes("have raw := even_edge_last_output"));
+ C("terminal declaration available",api.supplier_declarations.some(d=>d.module==="P196.NeutralNineCap.EightBulkEvenTerminalBoundary"&&d.name==="even_edge_last_output"));
+ const scalar=eval(B.scalar_verifier)(J("scalar_inputs"));C("frozen local41 exact reproduction",eq(scalar,J("scalar_checks"))&&scalar.passed===41&&scalar.failed===0);
+ C("no global census",scalar.phase16_cases===20&&scalar.phase20_cases===16&&scalar.compiler_or_checker_invoked===false);
+ const findings=[
+ "SOURCE03 remains UNCOMPILED. No strict compiler, replay, imported audit, or new theorem credit is claimed.",
+ "All nine old declaration headers and both public types are exact; five old complete declarations are unchanged.",
+ "Two local scalar helpers replace only the recorded failed arithmetic obligations.",
+ "The phase16 helper retains the actual branch b=0 with x in9..16 or b=1 with x=7/8; no pending q14 supplier is imported.",
+ "The phase20 helper retains the actual terminal equality and low-carry exit, then exposes the small exact residues.",
+ "The unused hs parameter is consumed through the already accepted private bit-cases alias; warningAsError stays enabled.",
+ "The terminal supplier is fully namespace-qualified without changing its actual return or index arguments.",
+ "All93 supplier declarations,25 aliases,16 full accepted source files, and105 complete prerequisite records are exact.",
+ "The selected actualSixth625 map is independently admitted;106 is the logical closure including the new target, not a synthesized runtime map.",
+ "All same-return, positive304*k, width5/6 and supplied-tail premises remain unchanged.",
+ "Actual crop15 and terminal19/20/21 attachments are preserved.",
+ "Native02 failed with exit1 after89.5615292089999s and no timeout; no OOM was reported in this attempt.",
+ "The two printed sorryAx diagnostics reflect failed elaboration and convey no acceptance.",
+ "The isolated41 scalar checks are diagnostic only and are counted separately from these source/interface checks.",
+ "No accepted proof was recompiled or replayed; no old census was repeated.",
+ "No original artifact, ownlog, opaque object, LOCAL source commit, runtime, ref, or main action is part of this unit.",
+ "The full metadata inverse distinguishes the historical SOURCE01 complete supplier API from the historical SOURCE02 own-declaration API.",
+ "No performance or successful future compilation claim is made."
+ ];
+ return{schema:"p196.e8.upper-tail-source03-author-static-checks.v1",source:P("source"),api:P("api"),dependencies:P("dependencies"),passed:rows.filter(r=>r.status==="PASS").length,failed:rows.filter(r=>r.status==="FAIL").length,findings,rows};
+})

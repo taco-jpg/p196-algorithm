@@ -1,0 +1,30 @@
+(function reviewUpperTailCanonical(I,H,G){
+ const rows=[],C=(name,ok,evidence=null)=>rows.push({name,status:ok?"PASS":"FAIL",evidence}),eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const core=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha}),same=(a,b)=>!!a&&!!b&&eq(core(a),core(b));
+ const byPath=new Map(I.current.map(x=>[x.path,x])),bySha=new Map([...I.current,...I.parent].map(x=>[x.requested_sha,x.metadata])),oldByPath=new Map(I.parent.map(x=>[x.path,x]));
+ C("exact candidate commit",I.commit.sha===I.subject.commit);C("candidate sole fixed parent",I.commit.parents.length===1&&I.commit.parents[0].sha===I.subject.parent);C("candidate exact tree",I.commit.tree.sha===I.subject.tree);
+ C("fixed parent commit",I.parent_commit.sha===I.subject.parent&&I.parent_commit.tree.sha===I.subject.parent_tree);
+ C("complete node counts",I.current.length===9&&I.parent.length===3);
+ C("root current and parent bindings",byPath.get("")?.requested_sha===I.subject.tree&&oldByPath.get("")?.requested_sha===I.subject.parent_tree);
+ for(const x of [...I.current,...I.parent]){C("metadata requested identity "+x.requested_sha,x.metadata.sha===x.requested_sha);C("metadata complete canonical hash "+x.requested_sha,x.metadata.truncated===false&&G.treeHash(x.metadata.tree)===x.requested_sha);C("metadata direct unique names "+x.requested_sha,new Set(x.metadata.tree.map(e=>e.path)).size===x.metadata.tree.length&&x.metadata.tree.every(e=>!e.path.includes("/")));C("metadata regular object modes "+x.requested_sha,x.metadata.tree.every(e=>e.type==="tree"?e.mode==="040000":e.type==="blob"&&e.mode==="100644"));}
+ for(const x of I.parent){if(!x.path)continue;const ix=x.path.lastIndexOf("/"),parent=ix<0?"":x.path.slice(0,ix),name=ix<0?x.path:x.path.slice(ix+1);C("parent ancestry "+x.path,oldByPath.get(parent)?.metadata.tree.some(e=>e.path===name&&e.sha===x.requested_sha&&e.type==="tree"));}
+ const expectedPaths=I.expected_files.map(f=>f.path);
+ C("exact51 additive files",expectedPaths.length===51&&new Set(expectedPaths).size===51);
+ C("single authorized subtree",expectedPaths.every(x=>x.startsWith("research/checkpoints/e8-upper-tail-ten-source03/")));
+ for(const current of I.current){const before=oldByPath.get(current.path)?.metadata.tree||[],predicted=new Map(before.map(e=>[e.path,core(e)])),prefix=current.path?current.path+"/":"";
+  for(const f of I.expected_files){if(!f.path.startsWith(prefix))continue;const suffix=f.path.slice(prefix.length),split=suffix.indexOf("/");if(split<0){C("new leaf absent in parent "+f.path,!predicted.has(suffix));predicted.set(suffix,{path:suffix,mode:f.mode,type:f.type,sha:f.pin.git_blob});}else{const child=suffix.slice(0,split),childPath=prefix+child,childRow=byPath.get(childPath);C("complete changed child known "+current.path+"/"+child,!!childRow);if(childRow)predicted.set(child,{path:child,mode:"040000",type:"tree",sha:childRow.requested_sha});}}
+  const actual=current.metadata.tree,actualByName=new Map(actual.map(e=>[e.path,e]));C("complete derived entry count "+current.path,actual.length===predicted.size,{actual:actual.length,derived:predicted.size});
+  for(const [name,e] of predicted)C("exact derived entry "+current.path+"/"+name,same(e,actualByName.get(name)));
+  const derivedHash=G.treeHash([...predicted.values()]);C("independent derived node hash "+current.path,derivedHash===current.requested_sha,{derived:derivedHash,actual:current.requested_sha});
+ }
+ const resolved=[];
+ for(const f of I.expected_files){let node=bySha.get(I.subject.tree),entry=null;const parts=f.path.split("/");let valid=true;for(let i=0;i<parts.length;i++){entry=node?.tree.find(e=>e.path===parts[i]);if(!entry){valid=false;break;}if(i<parts.length-1){if(entry.type!=="tree"||entry.mode!=="040000"){valid=false;break;}node=bySha.get(entry.sha);if(!node){valid=false;break;}}}
+  C("resolved physical source leaf "+f.path,valid&&entry?.sha===f.pin.git_blob&&entry?.type===f.type&&entry?.mode===f.mode);
+  C("resolved exact ordinary size "+f.path,valid&&entry?.size===f.pin.bytes,{expected:f.pin.bytes,actual:entry?.size});
+  resolved.push({role:f.role,path:f.path,expected:f.pin,actual:entry?{mode:entry.mode,type:entry.type,sha:entry.sha,size:entry.size}:null});
+ }
+ C("packet actual physical identity",resolved.some(x=>x.expected.git_blob===I.packet.git_blob&&x.actual?.sha===I.packet.git_blob));
+ C("source actual physical identity",resolved.some(x=>x.expected.git_blob===I.source.git_blob&&x.actual?.sha===I.source.git_blob));
+ C("read-only independent canonical audit",Object.entries(I.actions).every(([k,v])=>k==="fresh_ordinary_metadata_reads"?v===14:v===0));
+ return{schema:"p196.upper-tail-source03-independent-canonical-checks.v1",subject:I.subject,source:I.source,packet:I.packet,passed:rows.filter(x=>x.status==="PASS").length,failed:rows.filter(x=>x.status==="FAIL").length,current_nodes:I.current.length,parent_nodes:I.parent.length,additions:I.expected_files.length,overwrites:0,deletions:0,resolved,rows};
+})
