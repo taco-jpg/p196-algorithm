@@ -1,0 +1,17 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+const dir=path.dirname(fileURLToPath(import.meta.url)),require=createRequire(import.meta.url);
+const hm=require("./hash_runtime.cjs"),memo=new Map(),H=s=>{if(!memo.has(s))memo.set(s,hm.H(s));return memo.get(s);};
+const read=n=>fs.readFileSync(path.join(dir,n),"utf8"),json=n=>JSON.parse(read(n));
+const assert=(p,m)=>{if(!p)throw new Error(m);},pin=(s,p,l)=>{const x=H(s);assert(x.bytes===p.bytes&&x.sha256===p.sha256&&x.git_blob===p.git_blob,l+" pin");};
+const report=json("CONTROL_REVIEW.json"),manifestText=read("INPUTS_MANIFEST.json"),manifest=JSON.parse(manifestText);
+pin(manifestText,report.evidence.inputs_manifest,"whole input manifest");
+const pieces=manifest.parts.map(x=>{const s=read(x.file);pin(s,x.pin,x.file);return s;}),inputText=pieces.join("");
+pin(inputText,manifest.input_pin,"complete assembled inputs");pin(inputText,report.evidence.assembled_inputs,"report assembled inputs");
+pin(read("check_source.cjs"),report.evidence.checker,"source checker");pin(read("check_report.cjs"),report.evidence.report_checker,"report checker");pin(read("hash_runtime.cjs"),report.evidence.hash_runtime,"hash helper");
+const input=JSON.parse(inputText),source=require("./check_source.cjs").check(input,H),contract=require("./check_report.cjs").check(report,input,source,H);
+assert(source.checks_failed===0&&contract.checks_failed===0,"current review failure");
+const expected=json("CHECK_RESULTS.json");assert(JSON.stringify(source)===JSON.stringify(expected.source),"source reproduction");assert(JSON.stringify(contract)===JSON.stringify(expected.report_contract),"report reproduction");
+console.log(JSON.stringify({schema:"p196-native117-zero-arm-receiver-returned-reproduction-v1",source,report_contract:contract,checks_passed:source.checks_passed+contract.checks_passed,checks_failed:0,complete_input_pin_verified:true,whole_reference_count:Object.keys(input.files).length,author_checker_invocations:0,candidate_python_invocations:0,native_invocations:0,original_parser_invocations:0,archive_requests:0,opaque_body_reads:0}));
