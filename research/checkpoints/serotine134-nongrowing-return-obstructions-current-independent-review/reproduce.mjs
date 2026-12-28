@@ -1,24 +1,16 @@
 import {readFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
-const base=process.argv[2]||".";
-const own=n=>readFileSync(base+"/"+n,"utf8");
+const base=process.argv[2]||".",own=n=>readFileSync(base+"/"+n,"utf8");
 const D=Function(own("streaming_digests.js")+";return makeStreamingDigests;")()();
 const H=Function("D",own("hash_text.js")+";return hashText;")(D);
-const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const need=(p,m)=>{if(!p)throw Error(m);};
-const I=JSON.parse(own("INPUTS.json"));
-const F=JSON.parse(own("FILES.json"));
-for(const[n,p]of Object.entries(F.files))need(equal(H(own(n)),p),"own full-file pin "+n);
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),need=(p,m)=>{if(!p)throw Error(m);};
+const I=JSON.parse(own("INPUTS.json")),manifest=JSON.parse(own("FILES.json")),files={};
+for(const[n,p]of Object.entries(manifest.files)){files[n]=own(n);need(equal(H(files[n]),p),"whole owned file "+n);}
 const B={};
-for(const[n,r]of Object.entries(I.references)){
- B[n]=execFileSync("git",["show",r.commit+":"+r.path],{encoding:"utf8",maxBuffer:67108864});
- need(equal(H(B[n]),{bytes:r.bytes,sha256:r.sha256,git_blob:r.git_blob}),"input full-file pin "+n);
-}
-const check=Function(own("check_review.js")+";return reviewTask19;")();
-const C=check(B,I,H);need(C.checks_failed===0,"current review failure");
-need(equal(C,JSON.parse(own("CHECKS.json"))),"saved current review mismatch");
-const R=JSON.parse(own("COMBINED_REVIEW.json"));
+for(const key of ["sources/NongrowingReturnObstructions.lean.txt","sources/ImportedAudit.lean.txt"]){const r=I.references[key];B[key]=execFileSync("git",["show",r.commit+":"+r.path],{encoding:"utf8",maxBuffer:67108864});need(equal(H(B[key]),{bytes:r.bytes,sha256:r.sha256,git_blob:r.git_blob}),"whole source/audit "+key);}
+const C=JSON.parse(own("CHECKS.json")),R=JSON.parse(own("COMBINED_REVIEW.json"));
 const reportCheck=Function(own("check_report.js")+";return checkTask19Report;")();
-const RC=reportCheck(R,C,I,H);need(RC.checks_failed===0,"report contract failure");
-need(equal(RC,JSON.parse(own("REPORT_CONTRACT_CHECKS.json"))),"saved report checks mismatch");
-console.log(JSON.stringify({status:"PASS",source_commit:I.core,current_checks:C.checks_passed,report_contract_checks:RC.checks_passed,checks_failed:0,complete_ordinary_refs:Object.keys(I.references).length,complete_metadata:Object.keys(I.metadata).length,old_suite_replays:0,native_processes:0}));
+const RC=reportCheck(R,C,I,H);need(RC.checks_failed===0&&equal(RC,JSON.parse(own("REPORT_CONTRACT_CHECKS.json"))),"current report contract");
+const admissionCheck=Function(own("admission-format/check_admission.js")+";return checkAdmissionFormat;")();
+const DC=admissionCheck(files,I,B,H);need(DC.checks_failed===0&&equal(DC,JSON.parse(own("admission-format/CHECKS.json"))),"exact admission delta");
+console.log(JSON.stringify({status:"PASS",source_commit:I.core,preserved_mathematical_checks:C.checks_passed,current_report_contract_checks:RC.checks_passed,current_admission_delta_checks:DC.checks_passed,checks_failed:0,mathematical_checker_executions:0,native_processes:0,source_and_audit_edits:0}));

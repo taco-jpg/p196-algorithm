@@ -2,12 +2,12 @@ const checkTask19Report = function checkTask19Report(R,C,I,H){
  const z=[],ck=(name,pass)=>z.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),p=x=>({bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob});
  ck("standard_schema",R.schema==="p196-independent-source-api-review-v1");ck("exact_status",R.status==="SOURCE_API_PASS_NATIVE_PENDING");
  ck("independent_reviewer",R.reviewer==="R134 /root/verification_access"&&R.source_author==="Native117 /root/native117_retry");
- ck("reviewed_current_source",R.reviewed_commit===I.core&&R.source_origin_commit===I.core&&R.source_origin.commit===I.core);
- ck("current_audit_origin",R.audit_origin_commit===I.core&&R.audit_origin.commit===I.core);
- ck("current_source_path",R.source_origin_path===I.prefix+"/sources/NongrowingReturnObstructions.lean.txt"&&R.source_origin.path===R.source_origin_path);
- ck("current_audit_path",R.audit_origin_path===I.prefix+"/sources/ImportedAudit.lean.txt"&&R.audit_origin.path===R.audit_origin_path);
- ck("source_alias_pins",eq(p(R.source_origin),R.source)&&eq(R.source,p(I.references["sources/NongrowingReturnObstructions.lean.txt"])));
- ck("audit_alias_pins",eq(p(R.audit_origin),R.audit)&&eq(R.audit,p(I.references["sources/ImportedAudit.lean.txt"])));
+ ck("reviewed_current_source",R.reviewed_commit===I.core&&R.source_origin_commit===I.core&&R.source.commit===I.core);
+ ck("current_audit_origin",R.audit_origin_commit===I.core&&R.audit.commit===I.core);
+ ck("current_source_path",R.source_origin_path===I.prefix+"/sources/NongrowingReturnObstructions.lean.txt"&&R.source.path===R.source_origin_path);
+ ck("current_audit_path",R.audit_origin_path===I.prefix+"/sources/ImportedAudit.lean.txt"&&R.audit.path===R.audit_origin_path);
+ ck("source_alias_pins",eq(p(R.source),p(I.references["sources/NongrowingReturnObstructions.lean.txt"]))&&R.source_origin===R.source_origin_commit);
+ ck("audit_alias_pins",eq(p(R.audit),p(I.references["sources/ImportedAudit.lean.txt"]))&&R.audit_origin===R.audit_origin_commit);
  ck("original_audit_is_prefix_only",eq(R.original_audit_prefix_authority,I.original_audit)&&R.original_audit_prefix_authority.commit!==R.audit_origin_commit&&R.printed_audit_is_new_explicit_admission_snapshot);
  ck("author_final",R.source_author_final===I.final);
  ck("five_numeric_imported",R.explicit_imported_types===5&&typeof R.explicit_imported_types==="number"&&R.full_type_count===5&&R.full_endpoint_count===5);
@@ -29,5 +29,20 @@ const checkTask19Report = function checkTask19Report(R,C,I,H){
  ck("all_actions_zero",Object.values(R.operations).every(x=>x===0));
  ck("reference_counts",R.complete_ordinary_references===Object.keys(I.references).length&&R.complete_git_metadata_inputs===Object.keys(I.metadata).length);
  ck("P196_undecided",R.original196_status==="UNDECIDED"&&R.source_changed===false);
+
+ for(const [role,key]of [["source","sources/NongrowingReturnObstructions.lean.txt"],["audit","sources/ImportedAudit.lean.txt"]]){
+   const expected={...I.references[key],commit:I.core},entry=R[role],aliases=role==="source"?["source_origin_commit","source_snapshot","source_origin"]:["audit_origin_commit","audit_snapshot","audit_origin"],values=aliases.filter(k=>Object.prototype.hasOwnProperty.call(R,k)).map(k=>R[k]);
+   if(Object.prototype.hasOwnProperty.call(entry,"commit"))values.push(entry.commit);
+   ck("strict_aliases_present_"+role,values.length>0);
+   ck("strict_aliases_are_commit_strings_"+role,values.every(x=>typeof x==="string"&&/^[0-9a-f]{40}$/.test(x)));
+   ck("every_declared_origin_alias_exact_"+role,values.every(x=>x===expected.commit));
+   ck("strict_entry_path_and_complete_identity_"+role,entry.path===expected.path&&entry.bytes===expected.bytes&&entry.sha256===expected.sha256);
+   const blobs=["git_blob","git_blob_sha1"].filter(k=>Object.prototype.hasOwnProperty.call(entry,k)).map(k=>entry[k]);
+   ck("all_declared_git_aliases_exact_"+role,blobs.length>0&&blobs.every(x=>x===expected.git_blob));
+   ck("top_level_origin_path_alias_exact_"+role,R[role+"_origin_path"]===expected.path);
+   ck("current_entry_full_origin_exact_"+role,entry.commit===expected.commit&&entry.path===R[role+"_origin_path"]);
+ }
+ ck("documentary_format_correction_disclosed",R.admission_format_correction.source_and_audit_bytes_changed===false&&R.admission_format_correction.full_types_and_callers_changed===false&&R.admission_format_correction.mathematical_suite_rerun===false&&R.admission_format_correction.mathematical_checks_preserved===C.checks_passed);
+
  return{schema:"p196-r134-task19-current-report-contract-checks-v1",checks_passed:z.filter(x=>x.pass).length,checks_failed:z.filter(x=>!x.pass).length,checks:z};
 };
