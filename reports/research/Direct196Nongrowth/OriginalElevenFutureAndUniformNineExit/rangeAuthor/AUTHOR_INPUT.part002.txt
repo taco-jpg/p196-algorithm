@@ -1,0 +1,1751 @@
+t length_le_of_mass_zero_runs (iterPairs q L t).2\n    (iterPairs q L t).1 (2 * B) K (hm t ht) (hz t ht)\n\n/-- A finite digit-sum ceiling constrains the elapsed time. -/\ntheorem bounded_prefix_time (n : Nat) (d : Nat → Nat) (L B N : Nat)\n    (hc : Canonical n d L)\n    (hs : ∀ t, t ≤ N → digitSum (orbit n t) ≤ B) :\n    N + 4 * L ≤ 4 * widthBound L B + 4 := by\n  have ha := NormalizationBridge.canonical_admissible n d L hc\n  have hg := DecimalWidthGrowth.width_lower_bound (columnSum d L) L N ha\n  have hw := bounded_prefix_width n d L B N hc hs N (Nat.le_refl N)\n  omega\n\n/-- Explicit escape for every canonical positive input. No initial\ndigit-sum bound is needed: if it already exceeds `B`, time zero works. -/\ntheorem digitSum_escape_of_canonical (n : Nat) (d : Nat → Nat) (L B : Nat)\n    (hc : Canonical n d L) :\n    ∃ t, t ≤ escapeBound L B ∧ B < digitSum (orbit n t) := by\n  apply Classical.byContradiction\n  intro hnone\n  have hs : ∀ t, t ≤ escapeBound L B → digitSum (orbit n t) ≤ B := by\n    intro t ht\n    have hnot : ¬ B < digitSum (orbit n t) := by\n      intro hgt\n      exact hnone ⟨t, ht, hgt⟩\n    omega\n  have hh := bounded_prefix_time n d L B (escapeBound L B) hc hs\n  have hinit := initial_le_widthBound L B\n  unfold escapeBound at hh\n  omega\n\n/-- Fully numeric finite-time escape: a positive ordinary integer orbit\nexceeds every digit-sum ceiling by an explicit computable horizon. -/\ntheorem digitSum_escape (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ escapeBound (decimalLength n) B ∧ B < digitSum (orbit n t) := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact digitSum_escape_of_canonical n d L B hc\n\n/-- The slightly simpler coarse horizon requested without a subtraction. -/\ntheorem digitSum_escape_coarse (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ 4 * widthBound (decimalLength n) B + 5 ∧\n      B < digitSum (orbit n t) := by\n  obtain ⟨t, ht, hgt⟩ := digitSum_escape n hn B\n  refine ⟨t, ?_, hgt⟩\n  unfold escapeBound at ht\n  omega\n\n/-- The maximum ordinary digit sum among the first `N + 1` orbit states. -/\ndef runningMax (n : Nat) : Nat → Nat\n  | 0 => digitSum n\n  | N + 1 => max (runningMax n N) (digitSum (orbit n (N + 1)))\n\ntheorem digitSum_le_runningMax (n N t : Nat) (ht : t ≤ N) :\n    digitSum (orbit n t) ≤ runningMax n N := by\n  induction N with\n  | zero =>\n    have heq : t = 0 := by omega\n    subst t\n    exact Nat.le_refl _\n  | succ N ih =>\n    by_cases htN : t ≤ N\n    · exact Nat.le_trans (ih htN) (Nat.le_max_left _ _)\n    · have heq : t = N + 1 := by omega\n      subst t\n      exact Nat.le_max_right _ _\n\n/-- The recursively computed running maximum is attained by an actual\nstate within the claimed finite horizon. -/\ntheorem runningMax_attained (n N : Nat) :\n    ∃ t, t ≤ N ∧ digitSum (orbit n t) = runningMax n N := by\n  induction N with\n  | zero => exact ⟨0, Nat.le_refl _, rfl⟩\n  | succ N ih =>\n    by_cases hnew : runningMax n N ≤ digitSum (orbit n (N + 1))\n    · refine ⟨N + 1, Nat.le_refl _, ?_⟩\n      simp only [runningMax, Nat.max_eq_right hnew]\n    · obtain ⟨t, ht, heq⟩ := ih\n      refine ⟨t, by omega, ?_⟩\n      have hold : digitSum (orbit n (N + 1)) ≤ runningMax n N := by omega\n      simpa only [runningMax, Nat.max_eq_left hold] using heq\n\n/-- Exact lower-growth constraint on the running maximum. For fixed\ninitial length its right side is quadratic in the maximum digit sum. -/\ntheorem runningMax_lower_bound (n : Nat) (hn : 0 < n) (N : Nat) :\n    N + 4 * decimalLength n ≤\n      4 * ((2 * runningMax n N + 1) *\n        (max (decimalLength n) (2 * runningMax n N + 2) + 1)) + 4 := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact bounded_prefix_time n d L (runningMax n N) N hc\n    (fun t ht => digitSum_le_runningMax n N t ht)\n\n#print axioms decimalLength_of_canonical\n#print axioms bounded_prefix_time\n#print axioms digitSum_escape\n#print axioms digitSum_escape_coarse\n#print axioms runningMax_attained\n#print axioms runningMax_lower_bound\n\nend DecimalQuantitativeMass\n",
+    "pin": {
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+    },
+    "whole_readback": true
+  },
+  "fourth": {
+    "raw": "import P196.Direct196Nongrowth.K3NotNineEarlierHistoryResidual\n\n/-! SOURCE_ONLY_UNCOMPILED.\nNew fourth/fifth-column necessary constraints in the U2=15 arm. The actual\nfirst-hit caller supplies every canonical row, width and future guard.\nAll earlier alternatives remain in EarlierHistory. No selected seed,\nold classification replay, reachability converse or P196 exclusion is asserted.\nThe imported old R64 suppliers retain their native-timeout qualification. -/\nnamespace Direct196Nongrowth.K3NotNineFifteenFourthProfiles\n\nopen Lychrel196 DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen Audit295.Original24GlobalInterface\nopen Direct196Nongrowth.K3NotNineEarlierHistoryResidual\nopen P196.Actual196NongrowthAdjacency.OuterElevenSupport\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n/-- Correlated fourth-column alternatives. The variables h,k,j are the\nSAME reflected carries of u,T,R at L-4; l is the next lower carry of T. -/\ndef FourthCases (x y z w l h k j : Nat) : Prop :=\n  (x = 9 ∧ l = 0 ∧ h = 1 ∧ y = 0 ∧\n    z = 1 + k ∧ w = 2 + 2 * k + j) ∨\n  (x = 10 ∧ l = 0 ∧ y = 1 + h ∧\n    z = 3 + 2 * h + k ∧ w = 6 + 4 * h + 2 * k + j) ∨\n  (x = 11 ∧ l = 0 ∧ y = 3 + h ∧\n    z = 7 + 2 * h + k ∧ w = 14 + 4 * h + 2 * k + j ∧\n    (h = 1 → k = 0 ∧ j = 0)) ∨\n  (x = 14 ∧ l = 1 ∧ y = 9 ∧ z = 9 ∧ w = 18 ∧\n    h = 0 ∧ k = 0 ∧ j = 0)\n\n/-- One complete physical prefix, with the next-column implication kept\nconditional. This statement does not select the value11. -/\ndef FifteenContinuation (u : Nat → Nat) (L : Nat) : Prop :=\n  carry u 4 = 1 ∧ carry (R u L) 4 = 0 ∧\n  FourthCases (u 3) (T u L 3) (R u L 3) (Q u L 3)\n    (carry (T u L) 4) (carry u (L - 4))\n    (carry (T u L) (L - 4)) (carry (R u L) (L - 4)) ∧\n  (u 3 = 14 →\n    u 4 ≤ 1 ∨\n    ((u 4 = 4 ∨ u 4 = 9) ∧ T u L 4 = 9 ∧ R u L 4 = 9 ∧ Q u L 4 = 18 ∧\n      carry u (L - 5) = 0 ∧ carry (T u L) (L - 5) = 0 ∧\n      carry (R u L) (L - 5) = 0))\n\nprivate theorem fourth_scalar (x y z w l h k j : Nat)\n    (hx : x ≤ 18) (hh : h ≤ 1) (hk : k ≤ 1) (hj : j ≤ 1)\n    (hX : (x + h) / 10 = 1)\n    (hY : (y + k) / 10 = 0)\n    (hZ : (z + j) / 10 = 0)\n    (eY : y = (x + 1) % 10 + (x + h) % 10)\n    (eZ : z = (y + 1) % 10 + (y + k) % 10)\n    (eW : w = z % 10 + (z + j) % 10)\n    (eL : l = (y + 1) / 10) :\n    FourthCases x y z w l h k j := by\n  have hxLo : 9 ≤ x := by omega\n  have hyHi : y ≤ 9 := by omega\n  have hzHi : z ≤ 9 := by omega\n  have hXY : y + 19 = 2 * x + h := by omega\n  have hZW : w = 2 * z + j := by omega\n  by_cases hyNine : y = 9\n  · have hxFourteen : x = 14 := by omega\n    have hH : h = 0 := by omega\n    have hK : k = 0 := by omega\n    have hZnine : z = 9 := by omega\n    have hJ : j = 0 := by omega\n    exact Or.inr (Or.inr (Or.inr\n      ⟨hxFourteen, by omega, hyNine, hZnine, by omega, hH, hK, hJ⟩))\n  · have hySmall : y ≤ 8 := by omega\n    have hYZ : z = 2 * y + 1 + k := by omega\n    have hyFour : y ≤ 4 := by omega\n    have hChoices : x = 9 ∨ x = 10 ∨ x = 11 := by omega\n    rcases hChoices with hNine | hTen | hEleven\n    · exact Or.inl ⟨hNine, by omega, by omega, by omega, by omega, by omega⟩\n    · exact Or.inr (Or.inl\n        ⟨hTen, by omega, by omega, by omega, by omega⟩)\n    · refine Or.inr (Or.inr (Or.inl\n        ⟨hEleven, by omega, by omega, by omega, by omega, ?_⟩))\n      intro hOne\n      exact ⟨by omega, by omega⟩\n\nprivate theorem fifth_scalar (x y z w h k j : Nat)\n    (hh : h ≤ 1) (hk : k ≤ 1) (hj : j ≤ 1)\n    (hX : (x + h) / 10 = 0)\n    (hY : (y + k) / 10 = 0)\n    (hZ : (z + j) / 10 = 0)\n    (eY : y = (x + 1) % 10 + (x + h) % 10)\n    (eZ : z = (y + 1) % 10 + (y + k) % 10)\n    (eW : w = z % 10 + (z + j) % 10) :\n    x ≤ 1 ∨\n    ((x = 4 ∨ x = 9) ∧ y = 9 ∧ z = 9 ∧ w = 18 ∧ h = 0 ∧ k = 0 ∧ j = 0) := by\n  have hxHi : x ≤ 9 := by omega\n  have hyHi : y ≤ 9 := by omega\n  have hzHi : z ≤ 9 := by omega\n  have hZW : w = 2 * z + j := by omega\n  by_cases hxNine : x = 9\n  · right\n    have hH : h = 0 := by omega\n    have hYnine : y = 9 := by omega\n    have hK : k = 0 := by omega\n    have hZnine : z = 9 := by omega\n    exact ⟨Or.inr hxNine, hYnine, hZnine, by omega, hH, hK, by omega⟩\n  · have hxSmall : x ≤ 8 := by omega\n    have hXY : y = 2 * x + 1 + h := by omega\n    by_cases hyNine : y = 9\n    · right\n      have hK : k = 0 := by omega\n      have hZnine : z = 9 := by omega\n      exact ⟨Or.inl (by omega), hyNine, hZnine, by omega,\n        by omega, hK, by omega⟩\n    · have hySmall : y ≤ 8 := by omega\n      have hYZ : z = 2 * y + 1 + k := by omega\n      exact Or.inl (by omega)\n\nprivate theorem adjacent_eighteens_grow\n    (q : Nat → Nat) (L : Nat) (hq : Admissible L q) (hL : 5 ≤ L)\n    (hGrow : carry q L = 1) (hThree : q 3 = 18) (hFour : q 4 = 18) :\n    nextColumns q L 4 = 18 := by\n  have hLow3 := carry_bounded q L hq.2.2.1 3 (by omega)\n  have hLow4 : carry q 4 = 1 := by\n    change (q 3 + carry q 3) / 10 = 1\n    omega\n  have hLow5 : carry q 5 = 1 := by\n    change (q 4 + carry q 4) / 10 = 1\n    omega\n  have hAfter := carry_bounded q L hq.2.2.1 (L - 5) (by omega)\n  have hTransition4 :=\n    (folded_carry_transition q L 4 (by omega) hq.2.2.2.1).2\n  have hIndex4 : L - 1 - 4 = L - 5 := by omega\n  rw [hIndex4] at hTransition4\n  have hBack4 : carry q (L - 4) = 1 := by omega\n  have hTransition3 :=\n    (folded_carry_transition q L 3 (by omega) hq.2.2.2.1).2\n  have hIndex3 : L - 1 - 3 = L - 4 := by omega\n  rw [hIndex3] at hTransition3\n  have hBack3 : carry q (L - 3) = 1 := by omega\n  have hBalance := next_column_overflow_interior q L 4 (by decide)\n    (by omega) hq.2.2.2.1 hGrow\n  have hIndex : L - 4 + 1 = L - 3 := by omega\n  rw [hIndex] at hBalance\n  change nextColumns q L 4 + 10 * (carry q 5 + carry q (L - 3)) =\n    q 4 + q 3 + carry q 4 + carry q (L - 4) at hBalance\n  omega\n\ntheorem fifteen_fourth_fifth_profiles\n    (u : Nat → Nat) (L : Nat)\n    (hu : Admissible L u) (hL : 5 ≤ L)\n    (hcU : carry u L = 0)\n    (hcT : carry (T u L) L = 0)\n    (hcR : carry (R u L) L = 0)\n    (hQ0 : Q u L 0 = 11)\n    (hPrefix : ThreeZeroPrefix u L) (hFifteen : u 2 = 15) :\n    FifteenContinuation u L := by\n  have hT : Admissible L (T u L) := by\n    simpa only [T, nextWidth, hcU, if_true] using\n      NormalizationBridge.admissible_next u L hu\n  have hR : Admissible L (R u L) := by\n    simpa only [R, nextWidth, hcT, if_true] using\n      NormalizationBridge.admissible_next (T u L) L hT\n  obtain ⟨_, _, _, hUl1, hTl1, hRl1, _, _, _⟩ :=\n    outer_chain u L hu (by omega) hcU hcT hcR hQ0\n  rcases hPrefix with ⟨hU0, hU1, hT1, hR1, _, _, _, hEither⟩\n  have hSelected :\n      u 2 = 15 ∧ T u L 2 = 11 ∧ R u L 2 = 3 ∧ Q u L 2 = 7 ∧\n      carry u (L - 3) = 1 ∧ carry (T u L) (L - 3) = 0 ∧\n      carry (R u L) (L - 3) = 0 := by\n    rcases hEither with hA | hB\n    · exact hA\n    · have hSixteen := hB.1\n      omega\n  rcases hSelected with ⟨_, hT2, hR2, _, hUb3, hTb3, hRb3⟩\n  have hUl2 : carry u 2 = 0 := by\n    change (u 1 + carry u 1) / 10 = 0\n    omega\n  have hTl2 : carry (T u L) 2 = 1 := by\n    change (T u L 1 + carry (T u L) 1) / 10 = 1\n    omega\n  have hRl2 : carry (R u L) 2 = 1 := by\n    change (R u L 1 + carry (R u L) 1) / 10 = 1\n    omega\n  have hUl3 : carry u 3 = 1 := by\n    change (u 2 + carry u 2) / 10 = 1\n    omega\n  have hTl3 : carry (T u L) 3 = 1 := by\n    change (T u L 2 + carry (T u L) 2) / 10 = 1\n    omega\n  have hRl3 : carry (R u L) 3 = 0 := by\n    change (R u L 2 + carry (R u L) 2) / 10 = 0\n    omega\n  have hi3 : 3 < L := by omega\n  have hidx3 : L - 1 - 3 = L - 4 := by omega\n  have hUt := (folded_carry_transition u L 3 hi3 hu.2.2.2.1).2\n  have hTt := (folded_carry_transition (T u L) L 3 hi3 hT.2.2.2.1).2\n  have hRt := (folded_carry_transition (R u L) L 3 hi3 hR.2.2.2.1).2\n  rw [hidx3, hUb3] at hUt\n  rw [hidx3, hTb3] at hTt\n  rw [hidx3, hRb3] at hRt\n  have hUe := folded_emission_no_overflow u L 3 hi3 hu.2.2.2.1 hcU\n  have hTe := folded_emission_no_overflow (T u L) L 3 hi3 hT.2.2.2.1 hcT\n  have hRe := folded_emission_no_overflow (R u L) L 3 hi3 hR.2.2.2.1 hcR\n  simp only [hidx3, hUl3] at hUe\n  simp only [hidx3, hTl3] at hTe\n  simp only [hidx3, hRl3, Nat.add_zero] at hRe\n  have hTl4 : carry (T u L) 4 = (T u L 3 + 1) / 10 := by\n    change (T u L 3 + carry (T u L) 3) / 10 = _\n    rw [hTl3]\n  have hFour := fourth_scalar (u 3) (T u L 3) (R u L 3) (Q u L 3)\n    (carry (T u L) 4) (carry u (L - 4))\n    (carry (T u L) (L - 4)) (carry (R u L) (L - 4))\n    (hu.2.2.1 3 hi3)\n    (carry_bounded u L hu.2.2.1 (L - 4) (by omega))\n    (carry_bounded (T u L) L hT.2.2.1 (L - 4) (by omega))\n    (carry_bounded (R u L) L hR.2.2.1 (L - 4) (by omega))\n    hUt.symm hTt.symm hRt.symm hUe hTe hRe hTl4\n  have hUl4 : carry u 4 = 1 := by\n    change (u 3 + carry u 3) / 10 = 1\n    have hb := hu.2.2.1 3 hi3\n    have hh := carry_bounded u L hu.2.2.1 (L - 4) (by omega)\n    omega\n  have hRl4 : carry (R u L) 4 = 0 := by\n    change (R u L 3 + carry (R u L) 3) / 10 = 0\n    omega\n  refine ⟨hUl4, hRl4, hFour, ?_⟩\n  intro hFourteen\n  have hPorts : carry (T u L) 4 = 1 ∧ carry u (L - 4) = 0 ∧\n      carry (T u L) (L - 4) = 0 ∧ carry (R u L) (L - 4) = 0 := by\n    rcases hFour with hA | hB | hC | hD\n    · have hx := hA.1\n      omega\n    · have hx := hB.1\n      omega\n    · have hx := hC.1\n      omega\n    · exact ⟨hD.2.1, hD.2.2.2.2.2.1,\n        hD.2.2.2.2.2.2.1, hD.2.2.2.2.2.2.2⟩\n  have hi4 : 4 < L := by omega\n  have hidx4 : L - 1 - 4 = L - 5 := by omega\n  have hUtn := (folded_carry_transition u L 4 hi4 hu.2.2.2.1).2\n  have hTtn := (folded_carry_transition (T u L) L 4 hi4 hT.2.2.2.1).2\n  have hRtn := (folded_carry_transition (R u L) L 4 hi4 hR.2.2.2.1).2\n  rw [hidx4, hPorts.2.1] at hUtn\n  rw [hidx4, hPorts.2.2.1] at hTtn\n  rw [hidx4, hPorts.2.2.2] at hRtn\n  have hUen := folded_emission_no_overflow u L 4 hi4 hu.2.2.2.1 hcU\n  have hTen := folded_emission_no_overflow (T u L) L 4 hi4 hT.2.2.2.1 hcT\n  have hRen := folded_emission_no_overflow (R u L) L 4 hi4 hR.2.2.2.1 hcR\n  simp only [hidx4, hUl4] at hUen\n  simp only [hidx4, hPorts.1] at hTen\n  simp only [hidx4, hRl4, Nat.add_zero] at hRen\n  exact fifth_scalar (u 4) (T u L 4) (R u L 4) (Q u L 4)\n    (carry u (L - 5)) (carry (T u L) (L - 5)) (carry (R u L) (L - 5))\n    (carry_bounded u L hu.2.2.1 (L - 5) (by omega))\n    (carry_bounded (T u L) L hT.2.2.1 (L - 5) (by omega))\n    (carry_bounded (R u L) L hR.2.2.1 (L - 5) (by omega))\n    hUtn.symm hTtn.symm hRtn.symm hUen hTen hRen\n\ntheorem global_not_nine_fifteen_fourth_profiles\n    (t ell W : Nat) (d e g : Nat → Nat)\n    (hCommon : CommonFrame t ell d)\n    (hK3 : K3NotNine t ell W d e g) :\n    ExistingHeadRefinement t ell W d e g ∧\n    ∃ (p : Nat → Nat) (L : Nat),\n      EarlierHistory t W g p L ∧\n      (columnSum g W 0 = 11 →\n        carry (columnSum p L) L = 0 →\n        carry (T (columnSum p L) L) L = 0 →\n        carry (R (columnSum p L) L) L = 0 →\n        columnSum g W 1 = 2 → columnSum p L 2 = 15 →\n        FifteenContinuation (columnSum p L) L ∧\n        (columnSum p L 3 = 14 → columnSum p L 4 ≤ 1)) := by\n  obtain ⟨hExisting, p, L, hHistory⟩ :=\n    global_not_nine_earlier_history t ell W d e g hCommon hK3\n  refine ⟨hExisting, p, L, hHistory, ?_⟩\n  intro hEleven hcU hcT hcR hTwo hFifteen\n  rcases hHistory with ⟨hp, hL, hWidth, hMap, _, _, _, hTail⟩\n  let u := columnSum p L\n  have hu : Admissible L u :=\n    NormalizationBridge.canonical_admissible (orbit 196 (t - 6)) p L hp\n  have hPrefix : ThreeZeroPrefix u L :=\n    (hTail hEleven hcU hcT hcR).2.1 hTwo\n  have hCT : carry (nextColumns u L) L = 0 := hcT\n  have hCR : carry (nextColumns (nextColumns u L) L) L = 0 := hcR\n  have hWL : W = L := by\n    have hZero : (iterPairs u L 3).1 = L := by\n      simp only [iterPairs, nextWidth, hcU, hCT, hCR, if_true]\n    omega\n  have hQMap : ∀ i, i < L → Q u L i = columnSum g W i := by\n    intro i hi\n    have hm := hMap i (by omega)\n    simpa only [iterPairs, nextWidth, hcU, hCT, hCR, if_true, Q, R, T] using hm\n  have hQ0 : Q u L 0 = 11 := (hQMap 0 (by omega)).trans hEleven\n  have hPhysical := fifteen_fourth_fifth_profiles u L hu (by omega)\n    hcU hcT hcR hQ0 hPrefix hFifteen\n  refine ⟨hPhysical, ?_⟩\n  intro hFourteen\n  rcases hPhysical.2.2.2 hFourteen with hSmall | hLarge\n  · exact hSmall\n  · exfalso\n    have hQ3 : Q u L 3 = 18 := by\n      rcases hPhysical.2.2.1 with hA | hB | hC | hD\n      · have hx := hA.1\n        omega\n      · have hx := hB.1\n        omega\n      · have hx := hC.1\n        omega\n      · exact hD.2.2.2.2.1\n    have hQ4 : Q u L 4 = 18 := hLarge.2.2.2.1\n    have hG3 : columnSum g W 3 = 18 :=\n      (hQMap 3 (by omega)).symm.trans hQ3\n    have hG4 : columnSum g W 4 = 18 :=\n      (hQMap 4 (by omega)).symm.trans hQ4\n    rcases hK3 with ⟨_, _, hg, hgrow, _, hfull, _⟩\n    have hAdmG :=\n      NormalizationBridge.canonical_admissible (orbit 196 (t - 3)) g W hg\n    have hEmit := adjacent_eighteens_grow (columnSum g W) W hAdmG\n      (by omega) hgrow hG3 hG4\n    have hIncomingWidth := hfull.previous.original.entry.incoming_width\n    have hIncoming := hfull.previous.original.entry.incoming_columns 4 (by omega)\n    have hE4 : columnSum e ell 4 = 18 := hIncoming.symm.trans hEmit\n    have hProfile :=\n      hfull.previous.original.entry.full.profiled.three (by rfl) 4 (by omega)\n    exact hProfile.2.2.2.2.2 hE4\n\n#print axioms fifteen_fourth_fifth_profiles\n#print axioms global_not_nine_fifteen_fourth_profiles\nend Direct196Nongrowth.K3NotNineFifteenFourthProfiles\n",
+    "pin": {
+      "bytes": 13577,
+      "sha256": "8e4de83dce75e459d0ba3def2efc6b1835ac62c59921429e71eaf31d536844e2",
+      "git_blob": "4ed360b1a2159aed7ac8048bd13ef801f103b262"
+    },
+    "whole_readback": true
+  },
+  "incoming": {
+    "raw": "import P196.Direct196Nongrowth.GrowingMatchedOneElevenScalar\nimport P196.Direct196Nongrowth.GrowingMatchedOneEleven\nimport P196.Direct196Nongrowth.GrowingPreviousNineOneBackInlet\nimport P196.Direct196Nongrowth.K3NotNineFifteenFourthProfiles\nimport P196.Direct196Nongrowth.GrowingMatchedOffset\nimport P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction\nimport P196.Direct196Nongrowth.OlderHighAdjacentBounds\n\n/-! SOURCE_ONLY_UNCOMPILED.\nNew incoming-prefix composition for the U2=15,U3=14 branch. The admitted\nmatched-offset theorem is used only with c=6 and c=5, within its 1..8 domain.\nThe sole new scalar classification is the offset-nine boundary. Both incoming\nwrap phases and the whole earlier global result are retained. Canonical\ntransport uses existing bounded uniqueness; no infinite-tail equality or\nselected-seed premise is introduced. The old R64 head dependencies retain\ntheir recorded native-timeout qualification; the Drafts import is unbound. -/\n/-! Additive incoming restrictions for U3=9/10/11. The shared initial matched\nports and bounded canonical lift are factored once. All old full6/7/8 public\ntypes and the complete old global proof are unchanged. New offset-zero keeps\nboth phases; the existing full10 upper bound is applied without reproof. -/\nnamespace Direct196Nongrowth.K3NotNineFifteenIncomingLower\n\nopen Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nopen Audit295.Original24GlobalInterface\nopen Direct196Nongrowth.K3NotNineEarlierHistoryResidual\nopen Direct196Nongrowth.K3NotNineFifteenFourthProfiles\nopen P196.Actual196NongrowthAdjacency.OuterElevenSupport\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n/-- The offset-nine boundary is outside physical_matched_growing_offset's\n1..8 domain. Only the exact balance and SAME reflected recurrence are used. -/\nprivate theorem incoming_offset_nine\n    (a delta back lowNext : Nat)\n    (ha : a ≤ 18) (hDelta : delta ≤ 1)\n    (hBack : back = (a + delta) / 10)\n    (hBalance : a + back = 9 + 10 * lowNext) :\n    a = 9 + 9 * back ∧ lowNext = back := by\n  by_cases hSmall : a ≤ 8\n  · have hDiv : (a + delta) / 10 = 0 := Nat.div_eq_of_lt (by omega)\n    rw [hDiv] at hBack\n    omega\n  · by_cases hNine : a = 9\n    · have hBit : back ≤ 1 := by omega\n      omega\n    · have hDiv : (a + delta) / 10 = 1 := by omega\n      rw [hDiv] at hBack\n      omega\n\n/-- Shared initial matched ports, extracted from the earlier fourteen proof. -/\nprivate theorem one_seven_fifteen_initial_ports\n    (p : Nat → Nat) (N : Nat)\n    (hp : Admissible N p) (hRoom : 3 ≤ N)\n    (hGrow : carry p N = 1)\n    (hPrefix : nextColumns p N 0 = 1 ∧ nextColumns p N 1 = 7 ∧\n      nextColumns p N 2 = 15) :\n    p 0 = 10 ∧\n    (p 1 = 6 + 9 * backCarry p N 1 ∧ carry p 2 = backCarry p N 1) ∧\n    (p 2 = 9 + 9 * backCarry p N 2 ∧ carry p 3 = backCarry p N 2) :=\nby\n  have hOuter := next_column_overflow_outer p N hp.1 hGrow\n  have hOneBit := carry_bounded p N hp.2.2.1 1 (by omega)\n  have hPositive := hp.2.1\n  have hOuterOne := hPrefix.1\n  have hP0 : p 0 = 10 := by omega\n  have hLow1 : carry p 1 = 1 := by omega\n  have hFirst :=\n    P196.Direct196Nongrowth.GrowingMatchedOffset.physical_matched_growing_offset\n      p N 1 1 6 1 hp ⟨by decide, by omega⟩ hGrow\n      (by change p 0 = 10; exact hP0) hLow1\n      (by change carry p N = 1; exact hGrow)\n      (by change nextColumns p N 1 = 7; exact hPrefix.2.1)\n      (by decide)\n  have hGrowth2 := next_column_overflow_interior p N 2\n    (by decide) (by omega) hp.2.2.2.1 hGrow\n  have hIndex2 : N - 2 + 1 = N - 1 := by omega\n  rw [hIndex2] at hGrowth2\n  change nextColumns p N 2 + 10 * (carry p 3 + backCarry p N 1) =\n    p 2 + p 1 + carry p 2 + backCarry p N 2 at hGrowth2\n  rw [hPrefix.2.2, hFirst.1, hFirst.2] at hGrowth2\n  have hBalance2 : p 2 + backCarry p N 2 = 9 + 10 * carry p 3 := by omega\n  have hBack2 := (folded_carry_transition p N 2 (by omega) hp.2.2.2.1).2\n  have hIndexBack2 : N - 1 - 2 = N - 3 := by omega\n  rw [hIndexBack2] at hBack2\n  change backCarry p N 2 = (p 2 + backCarry p N 3) / 10 at hBack2\n  have hSecond := incoming_offset_nine (p 2) (backCarry p N 3)\n    (backCarry p N 2) (carry p 3) (hp.2.2.1 2 (by omega))\n    (carry_bounded p N hp.2.2.1 (N - 3) (by omega)) hBack2 hBalance2\n  exact ⟨hP0, hFirst, hSecond⟩\n\n/-- Existing bounded canonical APIs supply the SAME one-step predecessor.\nOnly its active output range is identified with the caller's word. -/\nprivate theorem canonical_outer_one_predecessor\n    (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hn : 0 < n) (hd : Canonical (step n) d L)\n    (hOuter : columnSum d L 0 = 1) :\n    ∃ (p : Nat → Nat) (N : Nat),\n      Canonical n p N ∧ carry (columnSum p N) N = 1 ∧ N + 1 = L ∧\n      ∀ i, i < L → nextColumns (columnSum p N) N i = columnSum d L i := by\n  obtain ⟨p, N, hp⟩ := canonical_exists n hn\n  let q := columnSum p N\n  have hq : Admissible N q := NormalizationBridge.canonical_admissible n p N hp\n  obtain ⟨v, hv, hRepresentation⟩ :=\n    representation_next n p q N hp (fun _ _ => rfl)\n  obtain ⟨hWidth, hAgree⟩ :=\n    DecimalPrefixObstruction.canonical_columns_agree\n      (step n) v d (nextWidth q N) L hv hd\n  have hMap : ∀ i, i < L → nextColumns q N i = columnSum d L i := by\n    intro i hi\n    have hi' : i < nextWidth q N := by omega\n    exact (hRepresentation i hi').symm.trans (hAgree i hi')\n  have hOne : nextColumns q N 0 = 1 := (hMap 0 hd.1).trans hOuter\n  have hBit := carry_bounded q N hq.2.2.1 N (Nat.le_refl N)\n  have hGrow : carry q N = 1 := by\n    by_cases hZero : carry q N = 0\n    · have hLower := DecimalPrefixObstruction.no_overflow_outer_ge_two q N hq hZero\n      omega\n    · omega\n  have hNewWidth : nextWidth q N = N + 1 := by simp only [nextWidth, hGrow, Nat.one_ne_zero, if_false]\n  exact ⟨p, N, hp, hGrow, hNewWidth.symm.trans hWidth, hMap⟩\n\n/-- The other edge, offset zero, retains the zero and nine phases. -/\nprivate theorem incoming_offset_zero\n    (a delta back lowNext : Nat)\n    (ha : a ≤ 18) (hDelta : delta ≤ 1)\n    (hBack : back = (a + delta) / 10)\n    (hBalance : a + back = 10 * lowNext) :\n    a = 9 * back ∧ lowNext = back := by\n  by_cases hSmall : a ≤ 8\n  · have hDiv : (a + delta) / 10 = 0 := Nat.div_eq_of_lt (by omega)\n    rw [hDiv] at hBack\n    omega\n  · by_cases hNine : a = 9\n    · have hBit : back ≤ 1 := by omega\n      omega\n    · have hDiv : (a + delta) / 10 = 1 := by omega\n      rw [hDiv] at hBack\n      omega\n\ntheorem physical_one_seven_fifteen_fourteen_ports\n    (p : Nat → Nat) (N : Nat)\n    (hp : Admissible N p) (hRoom : 5 ≤ N)\n    (hGrow : carry p N = 1)\n    (hPrefix : nextColumns p N 0 = 1 ∧ nextColumns p N 1 = 7 ∧\n      nextColumns p N 2 = 15 ∧ nextColumns p N 3 = 14) :\n    p 0 = 10 ∧\n    (p 1 = 6 + 9 * backCarry p N 1 ∧ carry p 2 = backCarry p N 1) ∧\n    (p 2 = 9 + 9 * backCarry p N 2 ∧ carry p 3 = backCarry p N 2) ∧\n    (p 3 = 5 + 9 * backCarry p N 3 ∧ carry p 4 = backCarry p N 3) ∧\n    4 ≤ nextColumns p N 4 := by\n  obtain ⟨hP0, hFirst, hSecond⟩ := one_seven_fifteen_initial_ports\n    p N hp (by omega) hGrow ⟨hPrefix.1, hPrefix.2.1, hPrefix.2.2.1⟩\n  have hThird :=\n    P196.Direct196Nongrowth.GrowingMatchedOffset.physical_matched_growing_offset\n      p N 3 9 5 (backCarry p N 2) hp ⟨by decide, by omega⟩ hGrow\n      (by change p 2 = 9 + 9 * backCarry p N 2; exact hSecond.1)\n      hSecond.2 rfl\n      (by change nextColumns p N 3 = 14; exact hPrefix.2.2.2)\n      (by decide)\n  have hGrowth4 := next_column_overflow_interior p N 4\n    (by decide) (by omega) hp.2.2.2.1 hGrow\n  have hIndex4 : N - 4 + 1 = N - 3 := by omega\n  rw [hIndex4] at hGrowth4\n  change nextColumns p N 4 + 10 * (carry p 5 + backCarry p N 3) =\n    p 4 + p 3 + carry p 4 + backCarry p N 4 at hGrowth4\n  rw [hThird.1, hThird.2] at hGrowth4\n  have hColumn4 := column_equation p 4\n  rw [hThird.2] at hColumn4\n  have hBack3Bit := carry_bounded p N hp.2.2.1 (N - 3) (by omega)\n  have hLower : 4 ≤ nextColumns p N 4 := by\n    change backCarry p N 3 ≤ 1 at hBack3Bit\n    omega\n  exact ⟨hP0, hFirst, hSecond, hThird, hLower⟩\n\n\ntheorem canonical_one_seven_fifteen_fourteen_lower\n    (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hn : 0 < n) (hd : Canonical (step n) d L) (hL : 6 ≤ L)\n    (hPrefix : columnSum d L 0 = 1 ∧ columnSum d L 1 = 7 ∧\n      columnSum d L 2 = 15 ∧ columnSum d L 3 = 14) :\n    4 ≤ columnSum d L 4 := by\n  obtain ⟨p, N, hp, hGrow, hWidth, hMap⟩ :=\n    canonical_outer_one_predecessor n d L hn hd hPrefix.1\n  let q := columnSum p N\n  have hq : Admissible N q := NormalizationBridge.canonical_admissible n p N hp\n  have hNextPrefix : nextColumns q N 0 = 1 ∧ nextColumns q N 1 = 7 ∧\n      nextColumns q N 2 = 15 ∧ nextColumns q N 3 = 14 :=\n    ⟨(hMap 0 (by omega)).trans hPrefix.1,\n     (hMap 1 (by omega)).trans hPrefix.2.1,\n     (hMap 2 (by omega)).trans hPrefix.2.2.1,\n     (hMap 3 (by omega)).trans hPrefix.2.2.2⟩\n  have hPhysical := physical_one_seven_fifteen_fourteen_ports\n    q N hq (by omega) hGrow hNextPrefix\n  rw [← hMap 4 (by omega)]\n  exact hPhysical.2.2.2.2\n\n\ntheorem global_not_nine_fifteen_no_fourteen\n    (t ell W : Nat) (d e g : Nat → Nat)\n    (hCommon : CommonFrame t ell d)\n    (hK3 : K3NotNine t ell W d e g) :\n    ExistingHeadRefinement t ell W d e g ∧\n    ∃ (p : Nat → Nat) (L : Nat),\n      EarlierHistory t W g p L ∧\n      (columnSum g W 0 = 11 →\n        carry (columnSum p L) L = 0 →\n        carry (T (columnSum p L) L) L = 0 →\n        carry (R (columnSum p L) L) L = 0 →\n        columnSum g W 1 = 2 → columnSum p L 2 = 15 →\n        (FifteenContinuation (columnSum p L) L ∧\n          (columnSum p L 3 = 14 → columnSum p L 4 ≤ 1)) ∧\n        columnSum p L 3 ≠ 14 ∧\n        (columnSum p L 3 = 9 ∨ columnSum p L 3 = 10 ∨ columnSum p L 3 = 11)) := by\n  obtain ⟨hExisting, p, L, hHistory, hBranch⟩ :=\n    global_not_nine_fifteen_fourth_profiles t ell W d e g hCommon hK3\n  refine ⟨hExisting, p, L, hHistory, ?_⟩\n  intro hEleven hcU hcT hcR hTwo hFifteen\n  have hOld := hBranch hEleven hcU hcT hcR hTwo hFifteen\n  rcases hHistory with ⟨hp, hL, _, _, _, _, _, hTail⟩\n  have hPrefix : ThreeZeroPrefix (columnSum p L) L :=\n    (hTail hEleven hcU hcT hcR).2.1 hTwo\n  have hNoFourteen : columnSum p L 3 ≠ 14 := by\n    intro hFourteen\n    have hTime := hCommon.1\n    have hClock : t - 7 + 1 = t - 6 := by omega\n    have hStep : step (orbit 196 (t - 7)) = orbit 196 (t - 6) := by\n      change orbit 196 (t - 7 + 1) = orbit 196 (t - 6)\n      rw [hClock]\n    have hCan : Canonical (step (orbit 196 (t - 7))) p L := by\n      rw [hStep]\n      exact hp\n    have hLower := canonical_one_seven_fifteen_fourteen_lower\n      (orbit 196 (t - 7)) p L (orbit_positive 196 (by decide) (t - 7))\n      hCan (by omega) ⟨hPrefix.1, hPrefix.2.1, hFifteen, hFourteen⟩\n    have hUpper := hOld.2 hFourteen\n    omega\n  refine ⟨hOld, hNoFourteen, ?_⟩\n  rcases hOld.1.2.2.1 with hNine | hTen | hElevenCase | hFourteen\n  · exact Or.inl hNine.1\n  · exact Or.inr (Or.inl hTen.1)\n  · exact Or.inr (Or.inr hElevenCase.1)\n  · exact False.elim (hNoFourteen hFourteen.1)\n\n\ntheorem physical_one_seven_fifteen_small_fourth_ports\n    (p : Nat → Nat) (N : Nat)\n    (hp : Admissible N p) (hRoom : 5 ≤ N)\n    (hGrow : carry p N = 1)\n    (hPrefix : nextColumns p N 0 = 1 ∧ nextColumns p N 1 = 7 ∧\n      nextColumns p N 2 = 15) :\n    (p 0 = 10 ∧\n      (p 1 = 6 + 9 * backCarry p N 1 ∧ carry p 2 = backCarry p N 1) ∧\n      (p 2 = 9 + 9 * backCarry p N 2 ∧ carry p 3 = backCarry p N 2)) ∧\n    (nextColumns p N 3 = 9 →\n      (p 3 = 9 * backCarry p N 3 ∧ carry p 4 = backCarry p N 3) ∧\n      (p 3 = 0 ∨ p 3 = 9) ∧\n      (p 3 = 9 → p 2 = 18) ∧\n      nextColumns p N 4 + backCarry p N 3 ≤ 10) ∧\n    (nextColumns p N 3 = 10 →\n      (p 3 = 1 + 9 * backCarry p N 3 ∧ carry p 4 = backCarry p N 3) ∧\n      nextColumns p N 4 + backCarry p N 3 ≤ 11) ∧\n    (nextColumns p N 3 = 11 →\n      (p 3 = 2 + 9 * backCarry p N 3 ∧ carry p 4 = backCarry p N 3) ∧\n      1 ≤ nextColumns p N 4 ∧\n      nextColumns p N 4 + backCarry p N 3 ≤ 12) := by\n  have hInitial := one_seven_fifteen_initial_ports p N hp (by omega) hGrow hPrefix\n  have hSecond := hInitial.2.2\n  refine ⟨hInitial, ?_, ?_, ?_⟩\n  · intro hNine\n    have hGrowth3 := next_column_overflow_interior p N 3\n      (by decide) (by omega) hp.2.2.2.1 hGrow\n    have hIndex3 : N - 3 + 1 = N - 2 := by omega\n    rw [hIndex3] at hGrowth3\n    change nextColumns p N 3 + 10 * (carry p 4 + backCarry p N 2) =\n      p 3 + p 2 + carry p 3 + backCarry p N 3 at hGrowth3\n    rw [hNine, hSecond.1, hSecond.2] at hGrowth3\n    have hBalance : p 3 + backCarry p N 3 = 10 * carry p 4 := by omega\n    have hBack := (folded_carry_transition p N 3 (by omega) hp.2.2.2.1).2\n    have hIndexBack : N - 1 - 3 = N - 4 := by omega\n    rw [hIndexBack] at hBack\n    change backCarry p N 3 = (p 3 + backCarry p N 4) / 10 at hBack\n    have hZero := incoming_offset_zero (p 3) (backCarry p N 4)\n      (backCarry p N 3) (carry p 4) (hp.2.2.1 3 (by omega))\n      (carry_bounded p N hp.2.2.1 (N - 4) (by omega)) hBack hBalance\n    have hBit := carry_bounded p N hp.2.2.1 (N - 3) (by omega)\n    change backCarry p N 3 ≤ 1 at hBit\n    have hCases : p 3 = 0 ∨ p 3 = 9 := by\n      have he := hZero.1\n      omega\n    have hPrevious : p 3 = 9 → p 2 = 18 := by\n      intro hP3\n      have hB2 := carry_bounded p N hp.2.2.1 (N - 2) (by omega)\n      change backCarry p N 2 ≤ 1 at hB2\n      have hRec : carry p 4 = (p 3 + carry p 3) / 10 := rfl\n      rw [hZero.2, hSecond.2, hP3] at hRec\n      have he := hZero.1\n      have hp2 := hSecond.1\n      omega\n    have hUpper :=\n      P196.Direct196Nongrowth.OlderHighAdjacentBounds.growing_next_bound_of_matched_previous\n        p (nextColumns p N) N 3 0 hp hGrow rfl (by omega)\n        (by have he := hZero.1; omega)\n    change nextColumns p N 4 + backCarry p N 3 ≤ 10 at hUpper\n    exact ⟨hZero, hCases, hPrevious, hUpper⟩\n  · intro hTen\n    have hMatched :=\n      P196.Direct196Nongrowth.GrowingMatchedOffset.physical_matched_growing_offset\n        p N 3 9 1 (backCarry p N 2) hp ⟨by decide, by omega⟩ hGrow\n        (by change p 2 = 9 + 9 * backCarry p N 2; exact hSecond.1)\n        hSecond.2 rfl\n        (by change nextColumns p N 3 = 10; exact hTen) (by decide)\n    have hUpper :=\n      P196.Direct196Nongrowth.OlderHighAdjacentBounds.growing_next_bound_of_matched_previous\n        p (nextColumns p N) N 3 1 hp hGrow rfl (by omega)\n        (by have he := hMatched.1; omega)\n    change nextColumns p N 4 + backCarry p N 3 ≤ 11 at hUpper\n    exact ⟨hMatched, hUpper⟩\n  · intro hEleven\n    have hMatched :=\n      P196.Direct196Nongrowth.GrowingMatchedOffset.physical_matched_growing_offset\n        p N 3 9 2 (backCarry p N 2) hp ⟨by decide, by omega⟩ hGrow\n        (by change p 2 = 9 + 9 * backCarry p N 2; exact hSecond.1)\n        hSecond.2 rfl\n        (by change nextColumns p N 3 = 11; exact hEleven) (by decide)\n    have hUpper :=\n      P196.Direct196Nongrowth.OlderHighAdjacentBounds.growing_next_bound_of_matched_previous\n        p (nextColumns p N) N 3 2 hp hGrow rfl (by omega)\n        (by have he := hMatched.1; omega)\n    change nextColumns p N 4 + backCarry p N 3 ≤ 12 at hUpper\n    have hGrowth4 := next_column_overflow_interior p N 4\n      (by decide) (by omega) hp.2.2.2.1 hGrow\n    have hIndex4 : N - 4 + 1 = N - 3 := by omega\n    rw [hIndex4] at hGrowth4\n    change nextColumns p N 4 + 10 * (carry p 5 + backCarry p N 3) =\n      p 4 + p 3 + carry p 4 + backCarry p N 4 at hGrowth4\n    rw [hMatched.1, hMatched.2] at hGrowth4\n    have hColumn := column_equation p 4\n    rw [hMatched.2] at hColumn\n    have hBit := carry_bounded p N hp.2.2.1 (N - 3) (by omega)\n    change backCarry p N 3 ≤ 1 at hBit\n    have hLower : 1 ≤ nextColumns p N 4 := by omega\n    exact ⟨hMatched, hLower, hUpper⟩\n\n\ntheorem canonical_one_seven_fifteen_small_fourth_bounds\n    (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hn : 0 < n) (hd : Canonical (step n) d L) (hL : 6 ≤ L)\n    (hPrefix : columnSum d L 0 = 1 ∧ columnSum d L 1 = 7 ∧\n      columnSum d L 2 = 15) :\n    (columnSum d L 3 = 9 → columnSum d L 4 ≤ 10) ∧\n    (columnSum d L 3 = 10 → columnSum d L 4 ≤ 11) ∧\n    (columnSum d L 3 = 11 → 1 ≤ columnSum d L 4 ∧ columnSum d L 4 ≤ 12) := by\n  obtain ⟨p, N, hp, hGrow, hWidth, hMap⟩ :=\n    canonical_outer_one_predecessor n d L hn hd hPrefix.1\n  let q := columnSum p N\n  have hq : Admissible N q := NormalizationBridge.canonical_admissible n p N hp\n  have hNextPrefix : nextColumns q N 0 = 1 ∧ nextColumns q N 1 = 7 ∧\n      nextColumns q N 2 = 15 :=\n    ⟨(hMap 0 (by omega)).trans hPrefix.1,\n     (hMap 1 (by omega)).trans hPrefix.2.1,\n     (hMap 2 (by omega)).trans hPrefix.2.2⟩\n  have hPhysical := physical_one_seven_fifteen_small_fourth_ports\n    q N hq (by omega) hGrow hNextPrefix\n  have hMap3 := hMap 3 (by omega)\n  have hMap4 := hMap 4 (by omega)\n  refine ⟨?_, ?_, ?_⟩\n  · intro hNine\n    have hCase := hPhysical.2.1 (hMap3.trans hNine)\n    have hUpper := hCase.2.2.2\n    omega\n  · intro hTen\n    have hCase := hPhysical.2.2.1 (hMap3.trans hTen)\n    have hUpper := hCase.2\n    omega\n  · intro hEleven\n    have hCase := hPhysical.2.2.2 (hMap3.trans hEleven)\n    have hLower := hCase.2.1\n    have hUpper := hCase.2.2\n    constructor <;> omega\n\n\ntheorem global_not_nine_fifteen_small_fourth_bounds\n    (t ell W : Nat) (d e g : Nat → Nat)\n    (hCommon : CommonFrame t ell d)\n    (hK3 : K3NotNine t ell W d e g) :\n    ExistingHeadRefinement t ell W d e g ∧\n    ∃ (p : Nat → Nat) (L : Nat),\n      EarlierHistory t W g p L ∧\n      (columnSum g W 0 = 11 →\n        carry (columnSum p L) L = 0 →\n        carry (T (columnSum p L) L) L = 0 →\n        carry (R (columnSum p L) L) L = 0 →\n        columnSum g W 1 = 2 → columnSum p L 2 = 15 →\n        ((FifteenContinuation (columnSum p L) L ∧\n            (columnSum p L 3 = 14 → columnSum p L 4 ≤ 1)) ∧\n          columnSum p L 3 ≠ 14 ∧\n          (columnSum p L 3 = 9 ∨ columnSum p L 3 = 10 ∨ columnSum p L 3 = 11)) ∧\n        (columnSum p L 3 = 9 → 9 ≤ columnSum p L 4 ∧ columnSum p L 4 ≤ 10) ∧\n        (columnSum p L 3 = 10 → columnSum p L 4 ≤ 11) ∧\n        (columnSum p L 3 = 11 → 1 ≤ columnSum p L 4 ∧ columnSum p L 4 ≤ 12)) := by\n  obtain ⟨hExisting, p, L, hHistory, hBranch⟩ :=\n    global_not_nine_fifteen_no_fourteen t ell W d e g hCommon hK3\n  refine ⟨hExisting, p, L, hHistory, ?_⟩\n  intro hEleven hcU hcT hcR hTwo hFifteen\n  have hOld := hBranch hEleven hcU hcT hcR hTwo hFifteen\n  rcases hHistory with ⟨hp, hL, _, _, _, _, _, hTail⟩\n  let u := columnSum p L\n  have hu : Admissible L u :=\n    NormalizationBridge.canonical_admissible (orbit 196 (t - 6)) p L hp\n  have hPrefix : ThreeZeroPrefix u L :=\n    (hTail hEleven hcU hcT hcR).2.1 hTwo\n  have hTime := hCommon.1\n  have hClock : t - 7 + 1 = t - 6 := by omega\n  have hStep : step (orbit 196 (t - 7)) = orbit 196 (t - 6) := by\n    change orbit 196 (t - 7 + 1) = orbit 196 (t - 6)\n    rw [hClock]\n  have hCan : Canonical (step (orbit 196 (t - 7))) p L := by\n    rw [hStep]\n    exact hp\n  have hBounds := canonical_one_seven_fifteen_small_fourth_bounds\n    (orbit 196 (t - 7)) p L (orbit_positive 196 (by decide) (t - 7))\n    hCan (by omega) ⟨hPrefix.1, hPrefix.2.1, hFifteen⟩\n  refine ⟨hOld, ?_, hBounds.2.1, hBounds.2.2⟩\n  intro hNine\n  have hBack4 : carry u (L - 4) = 1 := by\n    rcases hOld.1.1.2.2.1 with hA | hB | hC | hD\n    · exact hA.2.2.1\n    · have hx := hB.1\n      omega\n    · have hx := hC.1\n      omega\n    · have hx := hD.1\n      omega\n  have hTransition := (folded_carry_transition u L 4 (by omega) hu.2.2.2.1).2\n  have hIndex : L - 1 - 4 = L - 5 := by omega\n  rw [hIndex, hBack4] at hTransition\n  have hBit := carry_bounded u L hu.2.2.1 (L - 5) (by omega)\n  have hLower : 9 ≤ u 4 := by omega\n  exact ⟨hLower, hBounds.1 hNine⟩\n\n\n#print axioms physical_one_seven_fifteen_fourteen_ports\n#print axioms canonical_one_seven_fifteen_fourteen_lower\n#print axioms global_not_nine_fifteen_no_fourteen\n#print axioms physical_one_seven_fifteen_small_fourth_ports\n#print axioms canonical_one_seven_fifteen_small_fourth_bounds\n#print axioms global_not_nine_fifteen_small_fourth_bounds\n\n/-! Additive U3-ten contraction. Only the current reflected-one arm is excluded. The previous global result, both other U3 values, and all remaining reflected-zero alternatives are retained. Existing one-eleven9 and stronger previous-nine14 supply the incoming contradiction; no old classification or ray proof is repeated. -/\n\nprivate theorem eleven_two_seven_ten_grows_eight\n    (q : Nat → Nat) (L : Nat) (hq : Admissible L q)\n    (hRoom : 4 ≤ L) (hGrow : carry q L = 1)\n    (hPrefix : q 0 = 11 ∧ q 1 = 2 ∧ q 2 = 7 ∧ q 3 = 10) :\n    nextColumns q L 3 = 8 := by\n  have hLow1 : carry q 1 = 1 := by\n    change (q 0 + carry q 0) / 10 = 1\n    rw [hPrefix.1]\n    rfl\n  have hLow2 : carry q 2 = 0 := by\n    change (q 1 + carry q 1) / 10 = 0\n    rw [hPrefix.2.1, hLow1]\n    rfl\n  have hLow3 : carry q 3 = 0 := by\n    change (q 2 + carry q 2) / 10 = 0\n    rw [hPrefix.2.2.1, hLow2]\n    rfl\n  have hLow4 : carry q 4 = 1 := by\n    change (q 3 + carry q 3) / 10 = 1\n    rw [hPrefix.2.2.2, hLow3]\n    rfl\n  have hAfter := carry_bounded q L hq.2.2.1 (L - 4) (Nat.sub_le _ _)\n  have hT3 := (folded_carry_transition q L 3 (by omega) hq.2.2.2.1).2\n  have hI3 : L - 1 - 3 = L - 4 := by omega\n  rw [hI3, hPrefix.2.2.2] at hT3\n  have hBack3 : carry q (L - 3) = 1 := by omega\n  have hT2 := (folded_carry_transition q L 2 (by omega) hq.2.2.2.1).2\n  have hI2 : L - 1 - 2 = L - 3 := by omega\n  rw [hI2, hPrefix.2.2.1, hBack3] at hT2\n  have hBack2 : carry q (L - 2) = 0 := by omega\n  have hBalance := next_column_overflow_interior q L 3\n    (by decide) (by omega) hq.2.2.2.1 hGrow\n  have hIndex : L - 3 + 1 = L - 2 := by omega\n  rw [hIndex] at hBalance\n  change nextColumns q L 3 + 10 * (carry q 4 + carry q (L - 2)) =\n    q 3 + q 2 + carry q 3 + carry q (L - 3) at hBalance\n  have hThree := hPrefix.2.2.2\n  have hTwo := hPrefix.2.2.1\n  omega\n\ntheorem physical_one_seven_fifteen_ten_eleven_zero_back\n    (p : Nat → Nat) (N : Nat)\n    (hp : Admissible N p) (hRoom : 6 ≤ N)\n    (hGrow : carry p N = 1)\n    (hPrefix : nextColumns p N 0 = 1 ∧ nextColumns p N 1 = 7 ∧\n      nextColumns p N 2 = 15 ∧ nextColumns p N 3 = 10 ∧\n      nextColumns p N 4 = 11) :\n    backCarry (nextColumns p N) (N + 1) 5 = 0 := by\n  have hEarlier := physical_one_seven_fifteen_small_fourth_ports\n    p N hp (by omega) hGrow ⟨hPrefix.1, hPrefix.2.1, hPrefix.2.2.1⟩\n  have hTen := hEarlier.2.2.1 hPrefix.2.2.2.1\n  have hOneEleven :=\n    P196.Direct196Nongrowth.GrowingMatchedOneEleven.growing_matched_one_eleven_frame\n      p N 4 (backCarry p N 3) hp ⟨by decide, by omega⟩ hGrow\n      ⟨hTen.1.1, hTen.1.2, rfl⟩ hPrefix.2.2.2.2\n  have hNext : Admissible (N + 1) (nextColumns p N) := by\n    simpa only [nextWidth, hGrow, Nat.one_ne_zero, if_false] using\n      NormalizationBridge.admissible_next p N hp\n  have hBit := carry_bounded (nextColumns p N) (N + 1)\n    hNext.2.2.1 ((N + 1) - 5) (Nat.sub_le _ _)\n  change backCarry (nextColumns p N) (N + 1) 5 ≤ 1 at hBit\n  by_cases hZero : backCarry (nextColumns p N) (N + 1) 5 = 0\n  · exact hZero\n  · have hOne : backCarry (nextColumns p N) (N + 1) 5 = 1 := by omega\n    exact False.elim\n      (P196.Direct196Nongrowth.GrowingPreviousNineOneBackInlet.previous_nine_zero_low_one_back_impossible\n        p (nextColumns p N) N 5 hp hNext (by decide) (by omega) hGrow\n        (fun _ _ => rfl) hOneEleven.2.1 hOneEleven.2.2.2.2.1\n        hOneEleven.2.2.2.1 hOne)\n\n\ntheorem canonical_one_seven_fifteen_ten_eleven_zero_back\n    (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hn : 0 < n) (hd : Canonical (step n) d L) (hL : 7 ≤ L)\n    (hPrefix : columnSum d L 0 = 1 ∧ columnSum d L 1 = 7 ∧\n      columnSum d L 2 = 15 ∧ columnSum d L 3 = 10 ∧\n      columnSum d L 4 = 11) :\n    backCarry (columnSum d L) L 5 = 0 := by\n  obtain ⟨p, N, hp, hGrow, hWidth, hMap⟩ :=\n    canonical_outer_one_predecessor n d L hn hd hPrefix.1\n  let q := columnSum p N\n  have hq : Admissible N q := NormalizationBridge.canonical_admissible n p N hp\n  have hNextPrefix : nextColumns q N 0 = 1 ∧ nextColumns q N 1 = 7 ∧\n      nextColumns q N 2 = 15 ∧ nextColumns q N 3 = 10 ∧\n      nextColumns q N 4 = 11 :=\n    ⟨(hMap 0 (by omega)).trans hPrefix.1,\n     (hMap 1 (by omega)).trans hPrefix.2.1,\n     (hMap 2 (by omega)).trans hPrefix.2.2.1,\n     (hMap 3 (by omega)).trans hPrefix.2.2.2.1,\n     (hMap 4 (by omega)).trans hPrefix.2.2.2.2⟩\n  have hPhysical := physical_one_seven_fifteen_ten_eleven_zero_back\n    q N hq (by omega) hGrow hNextPrefix\n  have hCarry := carry_congr_upto (nextColumns q N) (columnSum d L) L\n    hMap (L - 5) (Nat.sub_le _ _)\n  change carry (nextColumns q N) (N + 1 - 5) = 0 at hPhysical\n  rw [hWidth] at hPhysical\n  change carry (columnSum d L) (L - 5) = 0\n  exact hCarry.symm.trans hPhysical\n\n\ntheorem fifteen_ten_back_one_forces_eleven\n    (u : Nat → Nat) (L : Nat)\n    (hu : Admissible L u) (hRoom : 5 ≤ L)\n    (hcU : carry u L = 0) (hcT : carry (T u L) L = 0)\n    (hContinuation : FifteenContinuation u L)\n    (hTen : u 3 = 10) (hUpper : u 4 ≤ 11)\n    (hBack : carry u (L - 4) = 1) (hNotTen : Q u L 3 ≠ 10) :\n    u 4 = 11 ∧ carry u (L - 5) = 1 := by\n  have hT : Admissible L (T u L) := by\n    simpa only [T, nextWidth, hcU, if_true] using\n      NormalizationBridge.admissible_next u L hu\n  have hR : Admissible L (R u L) := by\n    simpa only [R, nextWidth, hcT, if_true] using\n      NormalizationBridge.admissible_next (T u L) L hT\n  have hTenRow : carry (T u L) 4 = 0 ∧\n      Q u L 3 = 6 + 4 * carry u (L - 4) +\n        2 * carry (T u L) (L - 4) + carry (R u L) (L - 4) := by\n    rcases hContinuation.2.2.1 with hA | hB | hC | hD\n    · have hx := hA.1\n      omega\n    · exact ⟨hB.2.1, hB.2.2.2.2⟩\n    · have hx := hC.1\n      omega\n    · have hx := hD.1\n      omega\n  have hi : 4 < L := by omega\n  have hIndex : L - 1 - 4 = L - 5 := by omega\n  have hUAfter := carry_bounded u L hu.2.2.1 (L - 5) (Nat.sub_le _ _)\n  have hTAfter := carry_bounded (T u L) L hT.2.2.1 (L - 5) (Nat.sub_le _ _)\n  have hRAfter := carry_bounded (R u L) L hR.2.2.1 (L - 5) (Nat.sub_le _ _)\n  have hRBackBit := carry_bounded (R u L) L hR.2.2.1 (L - 4) (Nat.sub_le _ _)\n  have hUt := (folded_carry_transition u L 4 hi hu.2.2.2.1).2\n  have hTt := (folded_carry_transition (T u L) L 4 hi hT.2.2.2.1).2\n  have hRt := (folded_carry_transition (R u L) L 4 hi hR.2.2.2.1).2\n  rw [hIndex, hBack] at hUt\n  rw [hIndex] at hTt hRt\n  have hUe := folded_emission_no_overflow u L 4 hi hu.2.2.2.1 hcU\n  have hTe := folded_emission_no_overflow (T u L) L 4 hi hT.2.2.2.1 hcT\n  change T u L 4 = (u 4 + carry u 4) % 10 +\n    (u 4 + carry u (L - 1 - 4)) % 10 at hUe\n  change R u L 4 = (T u L 4 + carry (T u L) 4) % 10 +\n    (T u L 4 + carry (T u L) (L - 1 - 4)) % 10 at hTe\n  rw [hIndex, hContinuation.1] at hUe\n  rw [hIndex, hTenRow.1, Nat.add_zero] at hTe\n  have hULower : 9 ≤ u 4 := by omega\n  have hLinearU : T u L 4 + 20 = 2 * u 4 + 1 + carry u (L - 5) := by omega\n  have hTSmall : T u L 4 ≤ 4 := by omega\n  have hTBack : carry (T u L) (L - 4) = 0 := by omega\n  have hRBack : carry (R u L) (L - 4) = 1 := by\n    have hQ := hTenRow.2\n    omega\n  have hRLower : 9 ≤ R u L 4 := by omega\n  have hLinearT : R u L 4 = 2 * T u L 4 + carry (T u L) (L - 5) := by omega\n  have hTFour : T u L 4 = 4 := by omega\n  exact ⟨by omega, by omega⟩\n\n\ntheorem global_not_nine_fifteen_ten_zero_back\n    (t ell W : Nat) (d e g : Nat → Nat)\n    (hCommon : CommonFrame t ell d)\n    (hK3 : K3NotNine t ell W d e g) :\n    ExistingHeadRefinement t ell W d e g ∧\n    ∃ (p : Nat → Nat) (L : Nat),\n      EarlierHistory t W g p L ∧\n      (columnSum g W 0 = 11 →\n        carry (columnSum p L) L = 0 →\n        carry (T (columnSum p L) L) L = 0 →\n        carry (R (columnSum p L) L) L = 0 →\n        columnSum g W 1 = 2 → columnSum p L 2 = 15 →\n        (((FifteenContinuation (columnSum p L) L ∧\n            (columnSum p L 3 = 14 → columnSum p L 4 ≤ 1)) ∧\n          columnSum p L 3 ≠ 14 ∧\n          (columnSum p L 3 = 9 ∨ columnSum p L 3 = 10 ∨ columnSum p L 3 = 11)) ∧\n        (columnSum p L 3 = 9 → 9 ≤ columnSum p L 4 ∧ columnSum p L 4 ≤ 10) ∧\n        (columnSum p L 3 = 10 → columnSum p L 4 ≤ 11) ∧\n        (columnSum p L 3 = 11 → 1 ≤ columnSum p L 4 ∧ columnSum p L 4 ≤ 12)) ∧\n        (columnSum p L 3 = 10 → carry (columnSum p L) (L - 4) = 0 ∧\n          columnSum p L 4 ≤ 9)) := by\n  obtain ⟨hExisting, p, L, hHistory, hBranch⟩ :=\n    global_not_nine_fifteen_small_fourth_bounds t ell W d e g hCommon hK3\n  refine ⟨hExisting, p, L, hHistory, ?_⟩\n  intro hEleven hcU hcT hcR hTwo hFifteen\n  have hOld := hBranch hEleven hcU hcT hcR hTwo hFifteen\n  refine ⟨hOld, ?_⟩\n  intro hTen\n  rcases hHistory with ⟨hp, hL, hWidth, hMap, _, _, _, hTail⟩\n  let u := columnSum p L\n  have hu : Admissible L u :=\n    NormalizationBridge.canonical_admissible (orbit 196 (t - 6)) p L hp\n  have hPrefix : ThreeZeroPrefix u L :=\n    (hTail hEleven hcU hcT hcR).2.1 hTwo\n  rcases hPrefix with ⟨hU0, hU1, _, _, _, _, _, hEither⟩\n  have hQ2 : Q u L 2 = 7 := by\n    rcases hEither with hA | hB\n    · exact hA.2.2.2.1\n    · have hx := hB.1\n      omega\n  have hCT : carry (nextColumns u L) L = 0 := hcT\n  have hCR : carry (nextColumns (nextColumns u L) L) L = 0 := hcR\n  have hWL : W = L := by\n    have hZero : (iterPairs u L 3).1 = L := by\n      simp only [iterPairs, nextWidth, hcU, hCT, hCR, if_true]\n    omega\n  have hQMap : ∀ i, i < L → Q u L i = columnSum g W i := by\n    intro i hi\n    have hm := hMap i (by omega)\n    simpa only [iterPairs, nextWidth, hcU, hCT, hCR, if_true, Q, R, T] using hm\n  have hNotTen : Q u L 3 ≠ 10 := by\n    intro hQTen\n    rcases hK3 with ⟨_, _, hg, hgrow, _, hfull, _⟩\n    have hAdmG :=\n      NormalizationBridge.canonical_admissible (orbit 196 (t - 3)) g W hg\n    have hG2 : columnSum g W 2 = 7 :=\n      (hQMap 2 (by omega)).symm.trans hQ2\n    have hG3 : columnSum g W 3 = 10 :=\n      (hQMap 3 (by omega)).symm.trans hQTen\n    have hEmit := eleven_two_seven_ten_grows_eight\n      (columnSum g W) W hAdmG (by omega) hgrow ⟨hEleven, hTwo, hG2, hG3⟩\n    have hIncomingWidth := hfull.previous.original.entry.incoming_width\n    have hIncoming := hfull.previous.original.entry.incoming_columns 3 (by omega)\n    have hE3 : columnSum e ell 3 = 8 := hIncoming.symm.trans hEmit\n    have hProfile :=\n      hfull.previous.original.entry.full.profiled.three (by rfl) 3 (by omega)\n    exact hProfile.2.2.2.1 hE3\n  have hBit := carry_bounded u L hu.2.2.1 (L - 4) (Nat.sub_le _ _)\n  have hBackZero : carry u (L - 4) = 0 := by\n    by_cases hZero : carry u (L - 4) = 0\n    · exact hZero\n    · have hOne : carry u (L - 4) = 1 := by omega\n      have hForced := fifteen_ten_back_one_forces_eleven\n        u L hu (by omega) hcU hcT hOld.1.1.1 hTen\n        (hOld.2.2.1 hTen) hOne hNotTen\n      have hTime := hCommon.1\n      have hClock : t - 7 + 1 = t - 6 := by omega\n      have hStep : step (orbit 196 (t - 7)) = orbit 196 (t - 6) := by\n        change orbit 196 (t - 7 + 1) = orbit 196 (t - 6)\n        rw [hClock]\n      have hCan : Canonical (step (orbit 196 (t - 7))) p L := by\n        rw [hStep]\n        exact hp\n      have hAfterZero := canonical_one_seven_fifteen_ten_eleven_zero_back\n        (orbit 196 (t - 7)) p L (orbit_positive 196 (by decide) (t - 7))\n        hCan (by omega) ⟨hU0, hU1, hFifteen, hTen, hForced.1⟩\n      change carry u (L - 5) = 0 at hAfterZero\n      have hAfterOne := hForced.2\n      omega\n  have hTransition := (folded_carry_transition u L 4 (by omega) hu.2.2.2.1).2\n  have hIndex : L - 1 - 4 = L - 5 := by omega\n  rw [hIndex, hBackZero] at hTransition\n  exact ⟨hBackZero, by omega⟩\n\n\n#print axioms physical_one_seven_fifteen_ten_eleven_zero_back\n#print axioms canonical_one_seven_fifteen_ten_eleven_zero_back\n#print axioms fifteen_ten_back_one_forces_eleven\n#print axioms global_not_nine_fifteen_ten_zero_back\n\n/-! Additive necessary following ports for U3nine. Both U4 phases and every unassigned following reflected bit are retained. -/\n\n/-- Exact following ports for the nine arm; all reflected bits at5 remain\nfree unless an implication below explicitly correlates them. -/\ndef NineFollowing (u : Nat → Nat) (L : Nat) : Prop :=\n  carry (T u L) (L - 4) = 0 ∧ carry (R u L) (L - 4) = 0 ∧\n  Q u L 3 = 2 ∧ carry u 5 = 1 ∧ carry (T u L) 5 = 0 ∧\n  carry (R u L) 5 = 0 ∧ T u L 4 ≤ 2 ∧\n  R u L 4 = 2 * T u L 4 + carry (T u L) (L - 5) ∧ R u L 4 ≤ 5 ∧\n  (u 4 = 9 → carry u (L - 5) = 1 ∧ T u L 4 = 0) ∧\n  (u 4 = 10 → T u L 4 = 1 + carry u (L - 5))\n\nprivate theorem eleven_two_seven_two_grows_nine\n    (q : Nat → Nat) (L : Nat) (hq : Admissible L q)\n    (hRoom : 4 ≤ L) (hGrow : carry q L = 1)\n    (hPrefix : q 0 = 11 ∧ q 1 = 2 ∧ q 2 = 7 ∧ q 3 = 2) :\n    nextColumns q L 3 = 9 := by\n  have hLow1 : carry q 1 = 1 := by\n    change (q 0 + carry q 0) / 10 = 1\n    rw [hPrefix.1]\n    rfl\n  have hLow2 : carry q 2 = 0 := by\n    change (q 1 + carry q 1) / 10 = 0\n    rw [hPrefix.2.1, hLow1]\n    rfl\n  have hLow3 : carry q 3 = 0 := by\n    change (q 2 + carry q 2) / 10 = 0\n    rw [hPrefix.2.2.1, hLow2]\n    rfl\n  have hLow4 : carry q 4 = 0 := by\n    change (q 3 + carry q 3) / 10 = 0\n    rw [hPrefix.2.2.2, hLow3]\n    rfl\n  have hAfter := carry_bounded q L hq.2.2.1 (L - 4) (Nat.sub_le _ _)\n  have hT3 := (folded_carry_transition q L 3 (by omega) hq.2.2.2.1).2\n  have hI3 : L - 1 - 3 = L - 4 := by omega\n  rw [hI3, hPrefix.2.2.2] at hT3\n  have hBack3 : carry q (L - 3) = 0 := by omega\n  have hT2 := (folded_carry_transition q L 2 (by omega) hq.2.2.2.1).2\n  have hI2 : L - 1 - 2 = L - 3 := by omega\n  rw [hI2, hPrefix.2.2.1, hBack3] at hT2\n  have hBack2 : carry q (L - 2) = 0 := by omega\n  have hBalance := next_column_overflow_interior q L 3\n    (by decide) (by omega) hq.2.2.2.1 hGrow\n  have hIndex : L - 3 + 1 = L - 2 := by omega\n  rw [hIndex] at hBalance\n  change nextColumns q L 3 + 10 * (carry q 4 + carry q (L - 2)) =\n    q 3 + q 2 + carry q 3 + carry q (L - 3) at hBalance\n  have hThree := hPrefix.2.2.2\n  have hTwo := hPrefix.2.2.1\n  omega\n\ntheorem fifteen_nine_following_ports\n    (u : Nat → Nat) (L : Nat)\n    (hu : Admissible L u) (hRoom : 5 ≤ L)\n    (hcU : carry u L = 0) (hcT : carry (T u L) L = 0)\n    (hContinuation : FifteenContinuation u L)\n    (hNine : u 3 = 9) (hUpper : u 4 ≤ 10) :\n    NineFollowing u L := by\n  have hT : Admissible L (T u L) := by\n    simpa only [T, nextWidth, hcU, if_true] using\n      NormalizationBridge.admissible_next u L hu\n  have hR : Admissible L (R u L) := by\n    simpa only [R, nextWidth, hcT, if_true] using\n      NormalizationBridge.admissible_next (T u L) L hT\n  have hNineRow : carry (T u L) 4 = 0 ∧ carry u (L - 4) = 1 ∧\n      Q u L 3 = 2 + 2 * carry (T u L) (L - 4) +\n        carry (R u L) (L - 4) := by\n    rcases hContinuation.2.2.1 with hA | hB | hC | hD\n    · exact ⟨hA.2.1, hA.2.2.1, hA.2.2.2.2.2⟩\n    · have hx := hB.1\n      omega\n    · have hx := hC.1\n      omega\n    · have hx := hD.1\n      omega\n  have hi : 4 < L := by omega\n  have hIndex : L - 1 - 4 = L - 5 := by omega\n  have hUAfter := carry_bounded u L hu.2.2.1 (L - 5) (Nat.sub_le _ _)\n  have hTAfter := carry_bounded (T u L) L hT.2.2.1 (L - 5) (Nat.sub_le _ _)\n  have hRAfter := carry_bounded (R u L) L hR.2.2.1 (L - 5) (Nat.sub_le _ _)\n  have hUt := (folded_carry_transition u L 4 hi hu.2.2.2.1).2\n  have hTt := (folded_carry_transition (T u L) L 4 hi hT.2.2.2.1).2\n  have hRt := (folded_carry_transition (R u L) L 4 hi hR.2.2.2.1).2\n  rw [hIndex, hNineRow.2.1] at hUt\n  rw [hIndex] at hTt hRt\n  have hUe := folded_emission_no_overflow u L 4 hi hu.2.2.2.1 hcU\n  have hTe := folded_emission_no_overflow (T u L) L 4 hi hT.2.2.2.1 hcT\n  change T u L 4 = (u 4 + carry u 4) % 10 +\n    (u 4 + carry u (L - 1 - 4)) % 10 at hUe\n  change R u L 4 = (T u L 4 + carry (T u L) 4) % 10 +\n    (T u L 4 + carry (T u L) (L - 1 - 4)) % 10 at hTe\n  rw [hIndex, hContinuation.1] at hUe\n  rw [hIndex, hNineRow.1, Nat.add_zero] at hTe\n  have hULower : 9 ≤ u 4 := by omega\n  have hLinearU : T u L 4 + 20 = 2 * u 4 + 1 + carry u (L - 5) := by omega\n  have hTSmall : T u L 4 ≤ 2 := by omega\n  have hTBack : carry (T u L) (L - 4) = 0 := by omega\n  have hLinearT : R u L 4 = 2 * T u L 4 + carry (T u L) (L - 5) := by omega\n  have hRSmall : R u L 4 ≤ 5 := by omega\n  have hRBack : carry (R u L) (L - 4) = 0 := by omega\n  have hQTwo : Q u L 3 = 2 := by\n    have hQ := hNineRow.2.2\n    omega\n  have hULow5 : carry u 5 = 1 := by\n    change (u 4 + carry u 4) / 10 = 1\n    rw [hContinuation.1]\n    omega\n  have hTLow5 : carry (T u L) 5 = 0 := by\n    change (T u L 4 + carry (T u L) 4) / 10 = 0\n    rw [hNineRow.1]\n    omega\n  have hRLow5 : carry (R u L) 5 = 0 := by\n    change (R u L 4 + carry (R u L) 4) / 10 = 0\n    rw [hContinuation.2.1]\n    omega\n  refine ⟨hTBack, hRBack, hQTwo, hULow5, hTLow5, hRLow5,\n    hTSmall, hLinearT, hRSmall, ?_, ?_⟩\n  · intro hFourNine\n    exact ⟨by omega, by omega⟩\n  · intro hFourTen\n    omega\n\n\ntheorem global_not_nine_fifteen_nine_following\n    (t ell W : Nat) (d e g : Nat → Nat)\n    (hCommon : CommonFrame t ell d)\n    (hK3 : K3NotNine t ell W d e g) :\n    ExistingHeadRefinement t ell W d e g ∧\n    ∃ (p : Nat → Nat) (L : Nat),\n      EarlierHistory t W g p L ∧\n      (columnSum g W 0 = 11 →\n        carry (columnSum p L) L = 0 →\n        carry (T (columnSum p L) L) L = 0 →\n        carry (R (columnSum p L) L) L = 0 →\n        columnSum g W 1 = 2 → columnSum p L 2 = 15 →\n        ((((FifteenContinuation (columnSum p L) L ∧\n            (columnSum p L 3 = 14 → columnSum p L 4 ≤ 1)) ∧\n          columnSum p L 3 ≠ 14 ∧\n          (columnSum p L 3 = 9 ∨ columnSum p L 3 = 10 ∨ columnSum p L 3 = 11)) ∧\n        (columnSum p L 3 = 9 → 9 ≤ columnSum p L 4 ∧ columnSum p L 4 ≤ 10) ∧\n        (columnSum p L 3 = 10 → columnSum p L 4 ≤ 11) ∧\n        (columnSum p L 3 = 11 → 1 ≤ columnSum p L 4 ∧ columnSum p L 4 ≤ 12)) ∧\n        (columnSum p L 3 = 10 → carry (columnSum p L) (L - 4) = 0 ∧\n          columnSum p L 4 ≤ 9)) ∧\n        (columnSum p L 3 = 9 → NineFollowing (columnSum p L) L ∧\n          columnSum e ell 3 = 9)) := by\n  obtain ⟨hExisting, p, L, hHistory, hBranch⟩ :=\n    global_not_nine_fifteen_ten_zero_back t ell W d e g hCommon hK3\n  refine ⟨hExisting, p, L, hHistory, ?_⟩\n  intro hEleven hcU hcT hcR hTwo hFifteen\n  have hOld := hBranch hEleven hcU hcT hcR hTwo hFifteen\n  refine ⟨hOld, ?_⟩\n  intro hNine\n  rcases hHistory with ⟨hp, hL, hWidth, hMap, _, _, _, hTail⟩\n  let u := columnSum p L\n  have hu : Admissible L u :=\n    NormalizationBridge.canonical_admissible (orbit 196 (t - 6)) p L hp\n  have hPhysical := fifteen_nine_following_ports\n    u L hu (by omega) hcU hcT hOld.1.1.1.1 hNine (hOld.1.2.1 hNine).2\n  refine ⟨hPhysical, ?_⟩\n  have hPrefix : ThreeZeroPrefix u L :=\n    (hTail hEleven hcU hcT hcR).2.1 hTwo\n  have hQ2 : Q u L 2 = 7 := by\n    rcases hPrefix with ⟨_, _, _, _, _, _, _, hEither⟩\n    rcases hEither with hA | hB\n    · exact hA.2.2.2.1\n    · have hx := hB.1\n      omega\n  have hCT : carry (nextColumns u L) L = 0 := hcT\n  have hCR : carry (nextColumns (nextColumns u L) L) L = 0 := hcR\n  have hWL : W = L := by\n    have hZero : (iterPairs u L 3).1 = L := by\n      simp only [iterPairs, nextWidth, hcU, hCT, hCR, if_true]\n    omega\n  have hQMap : ∀ i, i < L → Q u L i = columnSum g W i := by\n    intro i hi\n    have hm := hMap i (by omega)\n    simpa only [iterPairs, nextWidth, hcU, hCT, hCR, if_true, Q, R, T] using hm\n  rcases hK3 with ⟨_, _, hg, hgrow, _, hfull, _⟩\n  have hAdmG :=\n    NormalizationBridge.canonical_admissible (orbit 196 (t - 3)) g W hg\n  have hG2 : columnSum g W 2 = 7 :=\n    (hQMap 2 (by omega)).symm.trans hQ2\n  have hG3 : columnSum g W 3 = 2 :=\n    (hQMap 3 (by omega)).symm.trans hPhysical.2.2.1\n  have hEmit := eleven_two_seven_two_grows_nine\n    (columnSum g W) W hAdmG (by omega) hgrow ⟨hEleven, hTwo, hG2, hG3⟩\n  have hIncomingWidth := hfull.previous.original.entry.incoming_width\n  have hIncoming := hfull.previous.original.entry.incoming_columns 3 (by omega)\n  exact hIncoming.symm.trans hEmit\n\n\n#print axioms fifteen_nine_following_ports\n#print axioms global_not_nine_fifteen_nine_following\n\n/-! Additive SAME incoming predecessor restrictions for U3nine. Existing scalar and ray consumers are reused with their exact domains; no new classifier or global seed. -/\n\n/-- SAME incoming predecessor for the retained U3=9 arm.\nBoth U4=9 predecessor phases and all unassigned following bits are retained. -/\ndef NineIncoming (p : Nat → Nat) (N : Nat) : Prop :=\n  (p 0 = 10 ∧\n    (p 1 = 6 + 9 * backCarry p N 1 ∧ carry p 2 = backCarry p N 1) ∧\n    (p 2 = 9 + 9 * backCarry p N 2 ∧ carry p 3 = backCarry p N 2)) ∧\n  (p 3 = 9 * backCarry p N 3 ∧ carry p 4 = backCarry p N 3) ∧\n  (p 3 = 0 ∨ p 3 = 9) ∧\n  (p 3 = 9 → p 2 = 18) ∧\n  (nextColumns p N 4 = 9 →\n    p 4 = 9 + 9 * backCarry p N 4 ∧ carry p 5 = backCarry p N 4 ∧\n    (p 4 = 9 → p 3 = 0 ∧ backCarry p N 5 = 0) ∧\n    (p 4 = 9 ∨ p 4 = 18)) ∧\n  (nextColumns p N 4 = 10 →\n    p 3 = 0 ∧ carry p 4 = 0 ∧ p 4 = 9 ∧ carry p 5 = 0 ∧\n    backCarry p N 4 = 1 ∧ backCarry p N 5 = 1 ∧\n    backCarry (nextColumns p N) (N + 1) 5 = 0)\n\ntheorem physical_one_seven_fifteen_nine_incoming\n    (p : Nat → Nat) (N : Nat)\n    (hp : Admissible N p) (hRoom : 6 ≤ N)\n    (hGrow : carry p N = 1)\n    (hPrefix : nextColumns p N 0 = 1 ∧ nextColumns p N 1 = 7 ∧\n      nextColumns p N 2 = 15 ∧ nextColumns p N 3 = 9) :\n    NineIncoming p N := by\n  have hEarlier := physical_one_seven_fifteen_small_fourth_ports\n    p N hp (by omega) hGrow ⟨hPrefix.1, hPrefix.2.1, hPrefix.2.2.1⟩\n  have hThird := hEarlier.2.1 hPrefix.2.2.2\n  have hP3 := hThird.1.1\n  have hLow4 := hThird.1.2\n  have hGrowth4 := next_column_overflow_interior p N 4\n    (by decide) (by omega) hp.2.2.2.1 hGrow\n  have hIndex4 : N - 4 + 1 = N - 3 := by omega\n  rw [hIndex4] at hGrowth4\n  change nextColumns p N 4 + 10 * (carry p 5 + backCarry p N 3) =\n    p 4 + p 3 + carry p 4 + backCarry p N 4 at hGrowth4\n  rw [hP3, hLow4] at hGrowth4\n  have hBalance4 : p 4 + backCarry p N 4 =\n      nextColumns p N 4 + 10 * carry p 5 := by omega\n  have hBack3Bit := carry_bounded p N hp.2.2.1 (N - 3) (Nat.sub_le _ _)\n  have hBack4Bit := carry_bounded p N hp.2.2.1 (N - 4) (Nat.sub_le _ _)\n  have hBack5Bit := carry_bounded p N hp.2.2.1 (N - 5) (Nat.sub_le _ _)\n  change backCarry p N 3 ≤ 1 at hBack3Bit\n  change backCarry p N 4 ≤ 1 at hBack4Bit\n  change backCarry p N 5 ≤ 1 at hBack5Bit\n  refine ⟨hEarlier.1, hThird.1, hThird.2.1, hThird.2.2.1, ?_, ?_⟩\n  · intro hNine\n    have hBack4 := (folded_carry_transition p N 4 (by omega) hp.2.2.2.1).2\n    have hIndexBack4 : N - 1 - 4 = N - 5 := by omega\n    rw [hIndexBack4] at hBack4\n    change backCarry p N 4 = (p 4 + backCarry p N 5) / 10 at hBack4\n    have hFourth := incoming_offset_nine (p 4) (backCarry p N 5)\n      (backCarry p N 4) (carry p 5) (hp.2.2.1 4 (by omega))\n      hBack5Bit hBack4 (by omega)\n    refine ⟨hFourth.1, hFourth.2, ?_, ?_⟩\n    · intro hP4Nine\n      have hBack4Zero : backCarry p N 4 = 0 := by\n        have hMatched := hFourth.1\n        omega\n      have hLow5Zero : carry p 5 = 0 := hFourth.2.trans hBack4Zero\n      have hLow5 := (folded_carry_transition p N 4 (by omega) hp.2.2.2.1).1\n      change carry p 5 = (p 4 + carry p 4) / 10 at hLow5\n      rw [hP4Nine, hLow4] at hLow5\n      have hBack3Zero : backCarry p N 3 = 0 := by omega\n      have hP3Zero : p 3 = 0 := by omega\n      have hBack5Zero : backCarry p N 5 = 0 := by omega\n      exact ⟨hP3Zero, hBack5Zero⟩\n    · have hMatched := hFourth.1\n      omega\n  · intro hTen\n    have hGrowing : 11 + 10 * carry p 5 =\n        p 4 + 1 + backCarry p N 4 := by omega\n    have hColumn := column_equation p 4\n    change output p 4 + 10 * carry p 5 = p 4 + carry p 4 at hColumn\n    rw [hLow4] at hColumn\n    have hBackColumn := back_column_equation p N 4 hp.2.2.2.1 (by omega)\n    have hBackOutput : backOutput p N 4 ≤ 9 := output_bounded p (N - 1 - 4)\n    obtain ⟨hPreviousBackZero, hP4Nine, hLow5Zero, hBack4One, hBack5One⟩ :=\n      P196.Direct196Nongrowth.GrowingMatchedOneElevenScalar.one_eleven_scalar\n        (p 4) (backCarry p N 4) (backCarry p N 5) (carry p 5)\n        (backCarry p N 3) (output p 4)\n        (hp.2.2.1 4 (by omega)) hBack4Bit hBack5Bit\n        (by omega) (by omega) hGrowing hColumn (output_bounded p 4)\n    have hP3Zero : p 3 = 0 := by omega\n    have hLow4Zero : carry p 4 = 0 := hLow4.trans hPreviousBackZero\n    have hNext : Admissible (N + 1) (nextColumns p N) := by\n      simpa only [nextWidth, hGrow, Nat.one_ne_zero, if_false] using\n        NormalizationBridge.admissible_next p N hp\n    have hNextBit := carry_bounded (nextColumns p N) (N + 1)\n      hNext.2.2.1 ((N + 1) - 5) (Nat.sub_le _ _)\n    change backCarry (nextColumns p N) (N + 1) 5 ≤ 1 at hNextBit\n    have hNextBackZero : backCarry (nextColumns p N) (N + 1) 5 = 0 := by\n      by_cases hZero : backCarry (nextColumns p N) (N + 1) 5 = 0\n      · exact hZero\n      · have hOne : backCarry (nextColumns p N) (N + 1) 5 = 1 := by omega\n        exact False.elim\n          (P196.Direct196Nongrowth.GrowingPreviousNineOneBackInlet.previous_nine_zero_low_one_back_impossible\n            p (nextColumns p N) N 5 hp hNext (by decide) (by omega) hGrow\n            (fun _ _ => rfl) hP4Nine hBack4One hLow5Zero hOne)\n    exact ⟨hP3Zero, hLow4Zero, hP4Nine, hLow5Zero, hBack4One, hBack5One,\n      hNextBackZero⟩\n\ntheorem canonical_one_seven_fifteen_nine_incoming\n    (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hn : 0 < n) (hd : Canonical (step n) d L) (hL : 7 ≤ L)\n    (hPrefix : columnSum d L 0 = 1 ∧ columnSum d L 1 = 7 ∧\n      columnSum d L 2 = 15 ∧ columnSum d L 3 = 9) :\n    ∃ (p : Nat → Nat) (N : Nat),\n      Canonical n p N ∧ carry (columnSum p N) N = 1 ∧ N + 1 = L ∧\n      (∀ i, i < L → nextColumns (columnSum p N) N i = columnSum d L i) ∧\n      NineIncoming (columnSum p N) N := by\n  obtain ⟨p, N, hp, hGrow, hWidth, hMap⟩ :=\n    canonical_outer_one_predecessor n d L hn hd hPrefix.1\n  let q := columnSum p N\n  have hq : Admissible N q := NormalizationBridge.canonical_admissible n p N hp\n  have hNextPrefix : nextColumns q N 0 = 1 ∧ nextColumns q N 1 = 7 ∧\n      nextColumns q N 2 = 15 ∧ nextColumns q N 3 = 9 :=\n    ⟨(hMap 0 (by omega)).trans hPrefix.1,\n     (hMap 1 (by omega)).trans hPrefix.2.1,\n     (hMap 2 (by omega)).trans hPrefix.2.2.1,\n     (hMap 3 (by omega)).trans hPrefix.2.2.2⟩\n  have hPhysical := physical_one_seven_fifteen_nine_incoming\n    q N hq (by omega) hGrow hNextPrefix\n  exact ⟨p, N, hp, hGrow, hWidth, hMap, hPhysical⟩\n\ntheorem global_not_nine_fifteen_nine_incoming\n    (t ell W : Nat) (d e g : Nat → Nat)\n    (hCommon : CommonFrame t ell d)\n    (hK3 : K3NotNine t ell W d e g) :\n    ExistingHeadRefinement t ell W d e g ∧\n    ∃ (p : Nat → Nat) (L : Nat),\n      EarlierHistory t W g p L ∧\n      (columnSum g W 0 = 11 →\n        carry (columnSum p L) L = 0 →\n        carry (T (columnSum p L) L) L = 0 →\n        carry (R (columnSum p L) L) L = 0 →\n        columnSum g W 1 = 2 → columnSum p L 2 = 15 →\n        (((((FifteenContinuation (columnSum p L) L ∧\n            (columnSum p L 3 = 14 → columnSum p L 4 ≤ 1)) ∧\n          columnSum p L 3 ≠ 14 ∧\n          (columnSum p L 3 = 9 ∨ columnSum p L 3 = 10 ∨ columnSum p L 3 = 11)) ∧\n        (columnSum p L 3 = 9 → 9 ≤ columnSum p L 4 ∧ columnSum p L 4 ≤ 10) ∧\n        (columnSum p L 3 = 10 → columnSum p L 4 ≤ 11) ∧\n        (columnSum p L 3 = 11 → 1 ≤ columnSum p L 4 ∧ columnSum p L 4 ≤ 12)) ∧\n        (columnSum p L 3 = 10 → carry (columnSum p L) (L - 4) = 0 ∧\n          columnSum p L 4 ≤ 9)) ∧\n        (columnSum p L 3 = 9 → NineFollowing (columnSum p L) L ∧\n          columnSum e ell 3 = 9)) ∧\n        (columnSum p L 3 = 9 →\n          ∃ (a : Nat → Nat) (N : Nat),\n            Canonical (orbit 196 (t - 7)) a N ∧\n            carry (columnSum a N) N = 1 ∧ N + 1 = L ∧\n            (∀ i, i < L →\n              nextColumns (columnSum a N) N i = columnSum p L i) ∧\n            NineIncoming (columnSum a N) N ∧\n            (columnSum p L 4 = 9 → 9 ≤ columnSum p L 5) ∧\n            (columnSum p L 4 = 10 →\n              backCarry (columnSum p L) L 5 = 0 ∧ columnSum p L 5 ≤ 9))) := by\n  obtain ⟨hExisting, p, L, hHistory, hBranch⟩ :=\n    global_not_nine_fifteen_nine_following t ell W d e g hCommon hK3\n  refine ⟨hExisting, p, L, hHistory, ?_⟩\n  intro hEleven hcU hcT hcR hTwo hFifteen\n  have hOld := hBranch hEleven hcU hcT hcR hTwo hFifteen\n  refine ⟨hOld, ?_⟩\n  intro hNine\n  have hFollowing := (hOld.2 hNine).1\n  rcases hFollowing with\n    ⟨_, _, _, _, _, _, _, _, _, hNineFollowing, _⟩\n  rcases hHistory with ⟨hp, hL, _, _, _, _, _, hTail⟩\n  let u := columnSum p L\n  have hu : Admissible L u :=\n    NormalizationBridge.canonical_admissible (orbit 196 (t - 6)) p L hp\n  have hPrefix : ThreeZeroPrefix u L :=\n    (hTail hEleven hcU hcT hcR).2.1 hTwo\n  have hTime := hCommon.1\n  have hClock : t - 7 + 1 = t - 6 := by omega\n  have hStep : step (orbit 196 (t - 7)) = orbit 196 (t - 6) := by\n    change orbit 196 (t - 7 + 1) = orbit 196 (t - 6)\n    rw [hClock]\n  have hCan : Canonical (step (orbit 196 (t - 7))) p L := by\n    rw [hStep]\n    exact hp\n  obtain ⟨a, N, ha, hGrow, hWidth, hMap, hPorts⟩ :=\n    canonical_one_seven_fifteen_nine_incoming\n      (orbit 196 (t - 7)) p L (orbit_positive 196 (by decide) (t - 7))\n      hCan (by omega) ⟨hPrefix.1, hPrefix.2.1, hFifteen, hNine⟩\n  refine ⟨a, N, ha, hGrow, hWidth, hMap, hPorts, ?_, ?_⟩\n  · intro hNine4\n    have hBackFive := (hNineFollowing hNine4).1\n    change backCarry u L 5 = 1 at hBackFive\n    have hBackSix := carry_bounded u L hu.2.2.1 (L - 6) (Nat.sub_le _ _)\n    change backCarry u L 6 ≤ 1 at hBackSix\n    have hBackColumn := back_column_equation u L 5 hu.2.2.2.1 (by omega)\n    change 9 ≤ u 5\n    omega\n  · intro hTen4\n    have hOutputTen : nextColumns (columnSum a N) N 4 = 10 :=\n      (hMap 4 (by omega)).trans hTen4\n    have hTenPorts := hPorts.2.2.2.2.2 hOutputTen\n    rcases hTenPorts with ⟨_, _, _, _, _, _, hBackPhysical⟩\n    have hCarry := carry_congr_upto (nextColumns (columnSum a N) N) u L\n      hMap (L - 5) (Nat.sub_le _ _)\n    change carry (nextColumns (columnSum a N) N) (N + 1 - 5) = 0 at hBackPhysical\n    rw [hWidth] at hBackPhysical\n    have hBackFive : backCarry u L 5 = 0 := hCarry.symm.trans hBackPhysical\n    refine ⟨hBackFive, ?_⟩\n    have hBackColumn := back_column_equation u L 5 hu.2.2.2.1 (by omega)\n    have hBackOutput : backOutput u L 5 ≤ 9 := output_bounded u (L - 1 - 5)\n    change u 5 ≤ 9\n    omega\n\n#print axioms physical_one_seven_fifteen_nine_incoming\n#print axioms canonical_one_seven_fifteen_nine_incoming\n#print axioms global_not_nine_fifteen_nine_incoming\nend Direct196Nongrowth.K3NotNineFifteenIncomingLower\n",
+    "pin": {
+      "bytes": 51327,
+      "sha256": "1b0e4a01124339a1baf8642acc3c8e45ef22fed0bd43e0f9a6c92e4f3151b35e",
+      "git_blob": "2291e2c6b05e1e72d2dabff0c466fffa324a3421"
+    },
+    "whole_readback": true
+  },
+  "contracts": [
+    {
+      "name": "zero_one_bound",
+      "vars": [
+        "x",
+        "y",
+        "n",
+        "a",
+        "b"
+      ],
+      "premises": [
+        {
+          "id": "ha",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "a": -1
+            }
+          }
+        },
+        {
+          "id": "hb",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "b": -1
+            }
+          }
+        },
+        {
+          "id": "hX",
+          "kind": "ge",
+          "expression": {
+            "constant": 9,
+            "terms": {
+              "x": -1,
+              "a": -1
+            }
+          }
+        },
+        {
+          "id": "hY",
+          "kind": "ge",
+          "expression": {
+            "constant": -10,
+            "terms": {
+              "y": 1,
+              "b": 1
+            }
+          }
+        },
+        {
+          "id": "hEq",
+          "kind": "eq",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "x": 2,
+              "a": 1,
+              "y": -1,
+              "n": -10
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "id": "x_upper",
+          "expected": {
+            "constant": 9,
+            "terms": {
+              "x": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "hX",
+              "multiplier": 1
+            },
+            {
+              "ref": "nat:a",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "y_lower",
+          "expected": {
+            "constant": -9,
+            "terms": {
+              "y": 1
+            }
+          },
+          "combination": [
+            {
+              "ref": "hY",
+              "multiplier": 1
+            },
+            {
+              "ref": "hb",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "x_lower",
+          "expected": {
+            "constant": -4,
+            "terms": {
+              "x": 1
+            }
+          },
+          "combination": [
+            {
+              "ref": "hY",
+              "multiplier": 1
+            },
+            {
+              "ref": "hb",
+              "multiplier": 1
+            },
+            {
+              "ref": "hEq.pos",
+              "multiplier": 1
+            },
+            {
+              "ref": "ha",
+              "multiplier": 1
+            },
+            {
+              "ref": "nat:n",
+              "multiplier": 10
+            }
+          ],
+          "divisor": 2
+        }
+      ],
+      "goals": [
+        "x_lower",
+        "x_upper",
+        "y_lower"
+      ],
+      "exact_source_type": "(x y n a b : Nat)\n    (ha : a ≤ 1) (hb : b ≤ 1)\n    (hX : x + a ≤ 9) (hY : 10 ≤ y + b)\n    (hEq : y + 10 * n = 2 * x + 1 + a) :\n    4 ≤ x ∧ x ≤ 9 ∧ 9 ≤ y"
+    },
+    {
+      "name": "one_back_low_one",
+      "vars": [
+        "x",
+        "n",
+        "a"
+      ],
+      "premises": [
+        {
+          "id": "hn",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "n": -1
+            }
+          }
+        },
+        {
+          "id": "ha",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "a": -1
+            }
+          }
+        },
+        {
+          "id": "hBack",
+          "kind": "ge",
+          "expression": {
+            "constant": -10,
+            "terms": {
+              "x": 1,
+              "a": 1
+            }
+          }
+        },
+        {
+          "id": "hOrd",
+          "kind": "ge",
+          "expression": {
+            "constant": 8,
+            "terms": {
+              "n": 10,
+              "x": -1
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "id": "x_lower",
+          "expected": {
+            "constant": -9,
+            "terms": {
+              "x": 1
+            }
+          },
+          "combination": [
+            {
+              "ref": "hBack",
+              "multiplier": 1
+            },
+            {
+              "ref": "ha",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "n_lower_one",
+          "expected": {
+            "constant": -1,
+            "terms": {
+              "n": 1
+            }
+          },
+          "combination": [
+            {
+              "ref": "hBack",
+              "multiplier": 1
+            },
+            {
+              "ref": "ha",
+              "multiplier": 1
+            },
+            {
+              "ref": "hOrd",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 10
+        }
+      ],
+      "goals": [
+        "x_lower",
+        "n_lower_one",
+        "hn"
+      ],
+      "exact_source_type": "(x n a : Nat)\n    (hn : n ≤ 1) (ha : a ≤ 1)\n    (hBack : 10 ≤ x + a) (hOrd : x + 1 ≤ 10 * n + 9) :\n    9 ≤ x ∧ n = 1"
+    },
+    {
+      "name": "zero_back_low_zero",
+      "vars": [
+        "x",
+        "n",
+        "a"
+      ],
+      "premises": [
+        {
+          "id": "hOrd",
+          "kind": "ge",
+          "expression": {
+            "constant": 0,
+            "terms": {
+              "x": 1,
+              "n": -10
+            }
+          }
+        },
+        {
+          "id": "hBack",
+          "kind": "ge",
+          "expression": {
+            "constant": 9,
+            "terms": {
+              "x": -1,
+              "a": -1
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "id": "x_upper",
+          "expected": {
+            "constant": 9,
+            "terms": {
+              "x": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "hBack",
+              "multiplier": 1
+            },
+            {
+              "ref": "nat:a",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "n_upper_zero",
+          "expected": {
+            "constant": 0,
+            "terms": {
+              "n": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "hOrd",
+              "multiplier": 1
+            },
+            {
+              "ref": "hBack",
+              "multiplier": 1
+            },
+            {
+              "ref": "nat:a",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 10
+        }
+      ],
+      "goals": [
+        "x_upper",
+        "n_upper_zero",
+        "nat:n"
+      ],
+      "exact_source_type": "(x n a : Nat)\n    (hOrd : 10 * n ≤ x) (hBack : x + a ≤ 9) :\n    x ≤ 9 ∧ n = 0"
+    },
+    {
+      "name": "small_double",
+      "vars": [
+        "y",
+        "z",
+        "b"
+      ],
+      "premises": [
+        {
+          "id": "hz",
+          "kind": "ge",
+          "expression": {
+            "constant": 9,
+            "terms": {
+              "z": -1
+            }
+          }
+        },
+        {
+          "id": "hEq",
+          "kind": "eq",
+          "expression": {
+            "constant": 0,
+            "terms": {
+              "z": 1,
+              "y": -2,
+              "b": -1
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "id": "y_upper_four",
+          "expected": {
+            "constant": 4,
+            "terms": {
+              "y": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "hz",
+              "multiplier": 1
+            },
+            {
+              "ref": "hEq.pos",
+              "multiplier": 1
+            },
+            {
+              "ref": "nat:b",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 2
+        }
+      ],
+      "goals": [
+        "y_upper_four"
+      ],
+      "exact_source_type": "(y z b : Nat)\n    (hz : z ≤ 9) (hEq : z = 2 * y + b) : y ≤ 4"
+    },
+    {
+      "name": "source_of_small_image",
+      "vars": [
+        "x",
+        "y",
+        "a"
+      ],
+      "premises": [
+        {
+          "id": "hy",
+          "kind": "ge",
+          "expression": {
+            "constant": 4,
+            "terms": {
+              "y": -1
+            }
+          }
+        },
+        {
+          "id": "hEq",
+          "kind": "eq",
+          "expression": {
+            "constant": 19,
+            "terms": {
+              "y": 1,
+              "x": -2,
+              "a": -1
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "id": "x_upper_eleven",
+          "expected": {
+            "constant": 11,
+            "terms": {
+              "x": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "hy",
+              "multiplier": 1
+            },
+            {
+              "ref": "hEq.pos",
+              "multiplier": 1
+            },
+            {
+              "ref": "nat:a",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 2
+        }
+      ],
+      "goals": [
+        "x_upper_eleven"
+      ],
+      "exact_source_type": "(x y a : Nat)\n    (hy : y ≤ 4) (hEq : y + 20 = 2 * x + 1 + a) : x ≤ 11"
+    },
+    {
+      "name": "public_zero_one_nine_subcase",
+      "vars": [
+        "x",
+        "y",
+        "z",
+        "n",
+        "m",
+        "l",
+        "a",
+        "b",
+        "c",
+        "j"
+      ],
+      "premises": [
+        {
+          "id": "bit_n",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "n": -1
+            }
+          }
+        },
+        {
+          "id": "bit_m",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "m": -1
+            }
+          }
+        },
+        {
+          "id": "bit_l",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "l": -1
+            }
+          }
+        },
+        {
+          "id": "bit_a",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "a": -1
+            }
+          }
+        },
+        {
+          "id": "bit_b",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "b": -1
+            }
+          }
+        },
+        {
+          "id": "bit_c",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "c": -1
+            }
+          }
+        },
+        {
+          "id": "bit_j",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "j": -1
+            }
+          }
+        },
+        {
+          "id": "uOrdLo",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "x": 1,
+              "n": -10
+            }
+          }
+        },
+        {
+          "id": "uOrdHi",
+          "kind": "ge",
+          "expression": {
+            "constant": 8,
+            "terms": {
+              "n": 10,
+              "x": -1
+            }
+          }
+        },
+        {
+          "id": "uBackHi",
+          "kind": "ge",
+          "expression": {
+            "constant": 9,
+            "terms": {
+              "x": -1,
+              "a": -1
+            }
+          }
+        },
+        {
+          "id": "vOrdLo",
+          "kind": "ge",
+          "expression": {
+            "constant": 0,
+            "terms": {
+              "y": 1,
+              "m": -10
+            }
+          }
+        },
+        {
+          "id": "vOrdHi",
+          "kind": "ge",
+          "expression": {
+            "constant": 9,
+            "terms": {
+              "m": 10,
+              "y": -1
+            }
+          }
+        },
+        {
+          "id": "vBackLo",
+          "kind": "ge",
+          "expression": {
+            "constant": -10,
+            "terms": {
+              "y": 1,
+              "b": 1
+            }
+          }
+        },
+        {
+          "id": "vBackHi",
+          "kind": "ge",
+          "expression": {
+            "constant": 19,
+            "terms": {
+              "y": -1,
+              "b": -1
+            }
+          }
+        },
+        {
+          "id": "rOrdLo",
+          "kind": "ge",
+          "expression": {
+            "constant": 0,
+            "terms": {
+              "z": 1,
+              "l": -10
+            }
+          }
+        },
+        {
+          "id": "rOrdHi",
+          "kind": "ge",
+          "expression": {
+            "constant": 9,
+            "terms": {
+              "l": 10,
+              "z": -1
+            }
+          }
+        },
+        {
+          "id": "rBackLo",
+          "kind": "ge",
+          "expression": {
+            "constant": 0,
+            "terms": {
+              "z": 1,
+              "c": 1,
+              "j": -10
+            }
+          }
+        },
+        {
+          "id": "rBackHi",
+          "kind": "ge",
+          "expression": {
+            "constant": 9,
+            "terms": {
+              "j": 10,
+              "z": -1,
+              "c": -1
+            }
+          }
+        },
+        {
+          "id": "eqU",
+          "kind": "eq",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "x": 2,
+              "a": 1,
+              "y": -1,
+              "n": -10
+            }
+          }
+        },
+        {
+          "id": "eqV",
+          "kind": "eq",
+          "expression": {
+            "constant": -10,
+            "terms": {
+              "y": 2,
+              "b": 1,
+              "z": -1,
+              "m": -10
+            }
+          }
+        },
+        {
+          "id": "xNine",
+          "kind": "eq",
+          "expression": {
+            "constant": -9,
+            "terms": {
+              "x": 1
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "id": "a_zero",
+          "expected": {
+            "constant": 0,
+            "terms": {
+              "a": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "uBackHi",
+              "multiplier": 1
+            },
+            {
+              "ref": "xNine.pos",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "n_one",
+          "expected": {
+            "constant": -1,
+            "terms": {
+              "n": 1
+            }
+          },
+          "combination": [
+            {
+              "ref": "uOrdHi",
+              "multiplier": 1
+            },
+            {
+              "ref": "xNine.pos",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 10
+        },
+        {
+          "id": "y_nine_hi",
+          "expected": {
+            "constant": 9,
+            "terms": {
+              "y": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "eqU.pos",
+              "multiplier": 1
+            },
+            {
+              "ref": "xNine.neg",
+              "multiplier": 2
+            },
+            {
+              "ref": "a_zero",
+              "multiplier": 1
+            },
+            {
+              "ref": "n_one",
+              "multiplier": 10
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "y_nine_lo",
+          "expected": {
+            "constant": -9,
+            "terms": {
+              "y": 1
+            }
+          },
+          "combination": [
+            {
+              "ref": "eqU.neg",
+              "multiplier": 1
+            },
+            {
+              "ref": "xNine.pos",
+              "multiplier": 2
+            },
+            {
+              "ref": "nat:a",
+              "multiplier": 1
+            },
+            {
+              "ref": "bit_n",
+              "multiplier": 10
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "b_one",
+          "expected": {
+            "constant": -1,
+            "terms": {
+              "b": 1
+            }
+          },
+          "combination": [
+            {
+              "ref": "vBackLo",
+              "multiplier": 1
+            },
+            {
+              "ref": "y_nine_hi",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "m_zero",
+          "expected": {
+            "constant": 0,
+            "terms": {
+              "m": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "vOrdLo",
+              "multiplier": 1
+            },
+            {
+              "ref": "y_nine_hi",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 10
+        },
+        {
+          "id": "z_nine_hi",
+          "expected": {
+            "constant": 9,
+            "terms": {
+              "z": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "eqV.pos",
+              "multiplier": 1
+            },
+            {
+              "ref": "y_nine_hi",
+              "multiplier": 2
+            },
+            {
+              "ref": "bit_b",
+              "multiplier": 1
+            },
+            {
+              "ref": "nat:m",
+              "multiplier": 10
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "z_nine_lo",
+          "expected": {
+            "constant": -9,
+            "terms": {
+              "z": 1
+            }
+          },
+          "combination": [
+            {
+              "ref": "eqV.neg",
+              "multiplier": 1
+            },
+            {
+              "ref": "y_nine_lo",
+              "multiplier": 2
+            },
+            {
+              "ref": "b_one",
+              "multiplier": 1
+            },
+            {
+              "ref": "m_zero",
+              "multiplier": 10
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "l_zero",
+          "expected": {
+            "constant": 0,
+            "terms": {
+              "l": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "rOrdLo",
+              "multiplier": 1
+            },
+            {
+              "ref": "z_nine_hi",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 10
+        },
+        {
+          "id": "j_le_c",
+          "expected": {
+            "constant": 0,
+            "terms": {
+              "c": 1,
+              "j": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "rBackLo",
+              "multiplier": 1
+            },
+            {
+              "ref": "z_nine_hi",
+              "multiplier": 1
+            },
+            {
+              "ref": "nat:c",
+              "multiplier": 9
+            }
+          ],
+          "divisor": 10
+        },
+        {
+          "id": "c_le_j",
+          "expected": {
+            "constant": 0,
+            "terms": {
+              "j": 1,
+              "c": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "rBackHi",
+              "multiplier": 1
+            },
+            {
+              "ref": "z_nine_lo",
+              "multiplier": 1
+            },
+            {
+              "ref": "bit_c",
+              "multiplier": 9
+            }
+          ],
+          "divisor": 10
+        }
+      ],
+      "goals": [
+        "a_zero",
+        "nat:a",
+        "n_one",
+        "bit_n",
+        "y_nine_hi",
+        "y_nine_lo",
+        "b_one",
+        "bit_b",
+        "m_zero",
+        "nat:m",
+        "z_nine_hi",
+        "z_nine_lo",
+        "l_zero",
+        "nat:l",
+        "j_le_c",
+        "c_le_j"
+      ],
+      "public_haves": [
+        "hUA",
+        "hUN",
+        "hVNine",
+        "hVA",
+        "hVN",
+        "hRNine",
+        "hRN",
+        "hRMatched"
+      ]
+    },
+    {
+      "name": "public_one_zero_zero_branch",
+      "vars": [
+        "x",
+        "y",
+        "z",
+        "n",
+        "m",
+        "l",
+        "a",
+        "b",
+        "c"
+      ],
+      "premises": [
+        {
+          "id": "bit_n",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "n": -1
+            }
+          }
+        },
+        {
+          "id": "bit_m",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "m": -1
+            }
+          }
+        },
+        {
+          "id": "bit_l",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "l": -1
+            }
+          }
+        },
+        {
+          "id": "bit_a",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "a": -1
+            }
+          }
+        },
+        {
+          "id": "bit_b",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "b": -1
+            }
+          }
+        },
+        {
+          "id": "bit_c",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "c": -1
+            }
+          }
+        },
+        {
+          "id": "uOrdLo",
+          "kind": "ge",
+          "expression": {
+            "constant": 1,
+            "terms": {
+              "x": 1,
+              "n": -10
+            }
+          }
+        },
+        {
+          "id": "uOrdHi",
+          "kind": "ge",
+          "expression": {
+            "constant": 8,
+            "terms": {
+              "n": 10,
+              "x": -1
+            }
+          }
+        },
+        {
+          "id": "uBackLo",
+          "kind": "ge",
+          "expression": {
+            "constant": -10,
+            "terms": {
+              "x": 1,
+              "a": 1
+            }
+          }
+        },
+        {
+          "id": "uBackHi",
+          "kind": "ge",
+          "expression": {
+            "constant": 19,
+            "terms": {
+              "x": -1,
+              "a": -1
+            }
+          }
+        },
+        {
+          "id": "vOrdLo",
+          "kind": "ge",
+          "expression": {
+            "constant": 0,
+            "terms": {
+              "y": 1,
+              "m": -10
+            }
+          }
+        },
+        {
+          "id": "vOrdHi",
+          "kind": "ge",
+          "expression": {
+            "constant": 9,
+            "terms": {
+              "m": 10,
+              "y": -1
+            }
+          }
+        },
+        {
+          "id": "vBackHi",
+          "kind": "ge",
+          "expression": {
+            "constant": 9,
+            "terms": {
+              "y": -1,
+              "b": -1
+            }
+          }
+        },
+        {
+          "id": "rOrdLo",
+          "kind": "ge",
+          "expression": {
+            "constant": 0,
+            "terms": {
+              "z": 1,
+              "l": -10
+            }
+          }
+        },
+        {
+          "id": "rOrdHi",
+          "kind": "ge",
+          "expression": {
+            "constant": 9,
+            "terms": {
+              "l": 10,
+              "z": -1
+            }
+          }
+        },
+        {
+          "id": "rBackHi",
+          "kind": "ge",
+          "expression": {
+            "constant": 9,
+            "terms": {
+              "z": -1,
+              "c": -1
+            }
+          }
+        },
+        {
+          "id": "eqU",
+          "kind": "eq",
+          "expression": {
+            "constant": -9,
+            "terms": {
+              "x": 2,
+              "a": 1,
+              "y": -1,
+              "n": -10
+            }
+          }
+        },
+        {
+          "id": "eqV",
+          "kind": "eq",
+          "expression": {
+            "constant": 0,
+            "terms": {
+              "y": 2,
+              "b": 1,
+              "z": -1,
+              "m": -10
+            }
+          }
+        }
+      ],
+      "steps": [
+        {
+          "id": "x_lower_nine",
+          "expected": {
+            "constant": -9,
+            "terms": {
+              "x": 1
+            }
+          },
+          "combination": [
+            {
+              "ref": "uBackLo",
+              "multiplier": 1
+            },
+            {
+              "ref": "bit_a",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "n_one",
+          "expected": {
+            "constant": -1,
+            "terms": {
+              "n": 1
+            }
+          },
+          "combination": [
+            {
+              "ref": "uOrdHi",
+              "multiplier": 1
+            },
+            {
+              "ref": "x_lower_nine",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 10
+        },
+        {
+          "id": "y_upper_nine",
+          "expected": {
+            "constant": 9,
+            "terms": {
+              "y": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "vBackHi",
+              "multiplier": 1
+            },
+            {
+              "ref": "nat:b",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "m_zero",
+          "expected": {
+            "constant": 0,
+            "terms": {
+              "m": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "vOrdLo",
+              "multiplier": 1
+            },
+            {
+              "ref": "y_upper_nine",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 10
+        },
+        {
+          "id": "z_upper_nine",
+          "expected": {
+            "constant": 9,
+            "terms": {
+              "z": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "rBackHi",
+              "multiplier": 1
+            },
+            {
+              "ref": "nat:c",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "l_zero",
+          "expected": {
+            "constant": 0,
+            "terms": {
+              "l": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "rOrdLo",
+              "multiplier": 1
+            },
+            {
+              "ref": "z_upper_nine",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 10
+        },
+        {
+          "id": "v_balance_pos",
+          "expected": {
+            "constant": 0,
+            "terms": {
+              "y": 2,
+              "b": 1,
+              "z": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "eqV.pos",
+              "multiplier": 1
+            },
+            {
+              "ref": "nat:m",
+              "multiplier": 10
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "v_balance_neg",
+          "expected": {
+            "constant": 0,
+            "terms": {
+              "z": 1,
+              "y": -2,
+              "b": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "eqV.neg",
+              "multiplier": 1
+            },
+            {
+              "ref": "m_zero",
+              "multiplier": 10
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "y_upper_four",
+          "expected": {
+            "constant": 4,
+            "terms": {
+              "y": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "z_upper_nine",
+              "multiplier": 1
+            },
+            {
+              "ref": "v_balance_neg",
+              "multiplier": 1
+            },
+            {
+              "ref": "nat:b",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 2
+        },
+        {
+          "id": "u_balance_pos",
+          "expected": {
+            "constant": -19,
+            "terms": {
+              "x": 2,
+              "a": 1,
+              "y": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "eqU.pos",
+              "multiplier": 1
+            },
+            {
+              "ref": "n_one",
+              "multiplier": 10
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "u_balance_neg",
+          "expected": {
+            "constant": 19,
+            "terms": {
+              "y": 1,
+              "x": -2,
+              "a": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "eqU.neg",
+              "multiplier": 1
+            },
+            {
+              "ref": "bit_n",
+              "multiplier": 10
+            }
+          ],
+          "divisor": 1
+        },
+        {
+          "id": "x_upper_eleven",
+          "expected": {
+            "constant": 11,
+            "terms": {
+              "x": -1
+            }
+          },
+          "combination": [
+            {
+              "ref": "y_upper_four",
+              "multiplier": 1
+            },
+            {
+              "ref": "u_balance_neg",
+              "multiplier": 1
+            },
+            {
+              "ref": "nat:a",
+              "multiplier": 1
+            }
+          ],
+          "divisor": 2
+        },
+        {
+          "id": "x_lower_four",
+          "expected": {
+            "constant": -4,
+            "terms": {
+              "x": 1
+            }
+          },
+          "combination": [
+            {
+              "ref": "x_lower_nine",
+              "multiplier": 1
+            },
+            {
+              "ref": "truth:one",
+              "multiplier": 5
+            }
+          ],
+          "divisor": 1
+        }
+      ],
+      "goals": [
+        "x_lower_four",
+        "x_upper_eleven",
+        "x_lower_nine",
+        "y_upper_four",
+        "z_upper_nine",
+        "n_one",
+        "bit_n",
+        "m_zero",
+        "nat:m",
+        "l_zero",
+        "nat:l",
+        "u_balance_pos",
+        "u_balance_neg",
+        "v_balance_pos",
+        "v_balance_neg",
+        "rBackHi"
+      ]
+    }
+  ],
+  "call_ledger": [
+    {
+      "callee": "column_constraints",
+      "args": [
+        "u",
+        "L",
+        "i",
+        "hu",
+        "hi"
+      ]
+    },
+    {
+      "callee": "column_constraints",
+      "args": [
+        "v",
+        "L",
+        "i",
+        "hv",
+        "hi"
+      ]
+    },
+    {
+      "callee": "column_constraints",
+      "args": [
+        "r",
+        "L",
+        "i",
+        "hr",
+        "hi"
+      ]
+    },
+    {
+      "callee": "nongrowing_balance",
+      "args": [
+        "u",
+        "L",
+        "i",
+        "hu",
+        "hi",
+        "hUNg"
+      ]
+    },
+    {
+      "callee": "nongrowing_balance",
+      "args": [
+        "v",
+        "L",
+        "i",
+        "hv",
+        "hi",
+        "hVNg"
+      ]
+    },
+    {
+      "callee": "zero_one_bound",
+      "args": [
+        "(u i)",
+        "(v i)",
+        "(carry u (i + 1))",
+        "(backCarry u L (i + 1))",
+        "(backCarry v L (i + 1))",
+        "hUABit",
+        "hVABit",
+        "hUX",
+        "hVY",
+        "hUEqA"
+      ]
+    },
+    {
+      "callee": "one_back_low_one",
+      "args": [
+        "(u i)",
+        "(carry u (i + 1))",
+        "(backCarry u L (i + 1))",
+        "hUNBit",
+        "hUABit",
+        "hUBack",
+        "hUHi"
+      ]
+    },
+    {
+      "callee": "zero_back_low_zero",
+      "args": [
+        "(v i)",
+        "(carry v (i + 1))",
+        "(backCarry v L (i + 1))",
+        "hVLo",
+        "hVBack"
+      ]
+    },
+    {
+      "callee": "zero_back_low_zero",
+      "args": [
+        "(r i)",
+        "(carry r (i + 1))",
+        "(backCarry r L (i + 1))",
+        "hRLo",
+        "hRBack"
+      ]
+    },
+    {
+      "callee": "small_double",
+      "args": [
+        "(v i)",
+        "(r i)",
+        "(backCarry v L (i + 1))",
+        "hRZero.1",
+        "hVEqB"
+      ]
+    },
+    {
+      "callee": "source_of_small_image",
+      "args": [
+        "(u i)",
+        "(v i)",
+        "(backCarry u L (i + 1))",
+        "hVFour",
+        "hUEqB"
+      ]
+    }
+  ],
+  "application_ledger": {
+    "schema": "u15-eleven-local-caller-ledger-v1",
+    "target": "P196.Direct196Nongrowth.NongrowingOneZeroReflectedBounds.nongrowing_one_zero_reflected_bounds",
+    "full_arity": 15,
+    "args": [
+      "u",
+      "v",
+      "r",
+      "L",
+      "i",
+      "hu",
+      "hv",
+      "hr",
+      "hi",
+      "hUNg",
+      "hVNg",
+      "hUV",
+      "hVR",
+      "hLow",
+      "hReflected"
+    ],
+    "instantiation": {
+      "u": "columnSum p L",
+      "v": "T (columnSum p L) L",
+      "r": "R (columnSum p L) L",
+      "i": 4,
+      "room": "4<L follows from retained L>=5",
+      "hLow": {
+        "u": "FifteenContinuation.1",
+        "r": "FifteenContinuation.2.1",
+        "v": "FourthCases third arm at U3=11 gives l=0"
+      },
+      "hReflected": "With U3=11 and G3>=16, the third FourthCases arm and actual carry bounds give h=0,k=1 with j free, or h=1,k=j=0.",
+      "admissibility": "U is retained canonical-admissible; V and R follow admissible_next and the retained two nongrowth clocks.",
+      "maps": "The T/R definitions give the two current-column maps by rfl."
+    },
+    "old_incoming_bound": {
+      "source": {
+        "bytes": 51327,
+        "sha256": "1b0e4a01124339a1baf8642acc3c8e45ef22fed0bd43e0f9a6c92e4f3151b35e",
+        "git_blob": "2291e2c6b05e1e72d2dabff0c466fffa324a3421"
+      },
+      "endpoint": "canonical_one_seven_fifteen_small_fourth_bounds",
+      "eleven_arm": "1<=U4 and U4<=12",
+      "used_as_new_caller": false
+    },
+    "following_freedom": {
+      "first_branch_R_reflected": "Free; when U4=9 the next reflected R bit equals its current bit, without assigning either.",
+      "other_after_bits": "Only the displayed derived constraints are imposed.",
+      "next_column_map_required": false,
+      "future_guard_required": false,
+      "global_history_selected": false
+    },
+    "dependencies": {
+      "fourth": {
+        "bytes": 13577,
+        "sha256": "8e4de83dce75e459d0ba3def2efc6b1835ac62c59921429e71eaf31d536844e2",
+        "git_blob": "4ed360b1a2159aed7ac8048bd13ef801f103b262"
+      },
+      "incoming": {
+        "bytes": 51327,
+        "sha256": "1b0e4a01124339a1baf8642acc3c8e45ef22fed0bd43e0f9a6c92e4f3151b35e",
+        "git_blob": "2291e2c6b05e1e72d2dabff0c466fffa324a3421"
+      },
+      "foundation": {
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+      },
+      "physical_helper_donor": {
+        "bytes": 6726,
+        "sha256": "11ff11a1906ecf9dceaef2c4a525d0ceaa93a0368f3dbb1a2a4766e04b9d930a",
+        "git_blob": "4d074a92bc0ef718e8a1d958c028fbea37d5e43c"
+      }
+    },
+    "status": "SOURCE_ONLY_UNCOMPILED; caller ledger is not an actual/global wrapper"
+  },
+  "expected_public_args": [
+    "u",
+    "v",
+    "r",
+    "L",
+    "i",
+    "hu",
+    "hv",
+    "hr",
+    "hi",
+    "hUNg",
+    "hVNg",
+    "hUV",
+    "hVR",
+    "hLow",
+    "hReflected"
+  ],
+  "expected_type": "(u v r : Nat → Nat) (L i : Nat)\n    (hu : Admissible L u) (hv : Admissible L v) (hr : Admissible L r)\n    (hi : i < L)\n    (hUNg : carry u L = 0) (hVNg : carry v L = 0)\n    (hUV : v i = nextColumns u L i) (hVR : r i = nextColumns v L i)\n    (hLow : carry u i = 1 ∧ carry v i = 0 ∧ carry r i = 0)\n    (hReflected :\n      (carry u (L - i) = 0 ∧ carry v (L - i) = 1) ∨\n      (carry u (L - i) = 1 ∧ carry v (L - i) = 0 ∧ carry r (L - i) = 0)) :\n    4 ≤ u i ∧ u i ≤ 11 ∧\n    ((carry u (L - i) = 0 ∧ carry v (L - i) = 1 ∧\n        u i ≤ 9 ∧ 9 ≤ v i ∧\n        v i + 10 * carry u (i + 1) =\n          2 * u i + 1 + carry u (L - (i + 1)) ∧\n        r i + 10 * (carry v (i + 1) + 1) =\n          2 * v i + carry v (L - (i + 1)) ∧\n        (u i = 9 →\n          carry u (L - (i + 1)) = 0 ∧ carry u (i + 1) = 1 ∧\n          v i = 9 ∧ carry v (L - (i + 1)) = 1 ∧ carry v (i + 1) = 0 ∧\n          r i = 9 ∧ carry r (i + 1) = 0 ∧\n          carry r (L - i) = carry r (L - (i + 1)))) ∨\n      (carry u (L - i) = 1 ∧ carry v (L - i) = 0 ∧ carry r (L - i) = 0 ∧\n        9 ≤ u i ∧ v i ≤ 4 ∧ r i ≤ 9 ∧\n        carry u (i + 1) = 1 ∧ carry v (i + 1) = 0 ∧ carry r (i + 1) = 0 ∧\n        v i + 20 = 2 * u i + 1 + carry u (L - (i + 1)) ∧\n        r i = 2 * v i + carry v (L - (i + 1)) ∧\n        r i + carry r (L - (i + 1)) ≤ 9))",
+  "initial_status": "One source construction; no prior author comparison, source/audit correction, native or theorem replay."
+}
