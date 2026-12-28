@@ -1,0 +1,4 @@
+import P196.FoldedDFAMonitor.NativeRefinements.Batch31SymbolEightRuntimeLookupDomains0001
+
+#print axioms Agent104.DFASafety.NativeRefinements.Batch31SymbolEightRuntimeLookupDomains0001.runtime_table_shapes_checked
+#print axioms Agent104.DFASafety.NativeRefinements.Batch31SymbolEightRuntimeLookupDomains0001.runtime_lookup_domains

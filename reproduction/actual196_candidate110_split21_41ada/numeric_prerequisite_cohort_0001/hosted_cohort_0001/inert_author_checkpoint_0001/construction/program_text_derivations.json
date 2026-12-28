@@ -1,0 +1,637 @@
+{
+  "schema": "p196.numeric_cohort.inert_program_text_derivations.v1",
+  "status": "UNREVIEWED_AUTHOR_TEXT_DERIVATIVES_ONLY",
+  "programs": [
+    {
+      "path": "programs/cohort_common.py",
+      "donor_status": "UNREVIEWED_UNEXECUTED_AUTHOR_DRAFT",
+      "donor": {
+        "bytes": 6562,
+        "sha256": "0d78620d440c339f971d4ef77e86e14c5ded14032eb87bd7db98a2d23bc4f786",
+        "git_blob": "b3d04a9ab00d44085e297f7d7c132efa8c3309f7"
+      },
+      "result": {
+        "bytes": 7949,
+        "sha256": "6f9464dfed9793cdc98772ba259a7de023c6c1ffca90b8a104c1100be5461e1c",
+        "git_blob": "034be67d0df1d75051334d8c74e35a00e06737b0"
+      },
+      "edits": [
+        {
+          "label": "Stable descriptor-backed file hashing",
+          "from": "def file_pin(path):\n    path = regular(path)\n    size = path.stat().st_size\n    a = hashlib.sha256()\n    b = hashlib.sha1((\"blob \" + str(size) + \"\\0\").encode(\"ascii\"))\n    count = 0\n    with path.open(\"rb\") as stream:\n        for part in iter(lambda: stream.read(1048576), b\"\"):\n            a.update(part)\n            b.update(part)\n            count += len(part)\n    need(count == size == path.stat().st_size, \"FILE_CHANGED_WHILE_HASHING\")\n    return {\"bytes\": count, \"sha256\": a.hexdigest(), \"git_blob\": b.hexdigest()}\n",
+          "to": "def file_pin(path):\n    path = regular(path)\n    before = path.lstat()\n    size = before.st_size\n    a = hashlib.sha256()\n    b = hashlib.sha1((\"blob \" + str(size) + \"\\0\").encode(\"ascii\"))\n    count = 0\n    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)\n    with os.fdopen(fd, \"rb\") as stream:\n        opened = os.fstat(stream.fileno())\n        identity = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)\n        need(identity(opened) == identity(before), \"FILE_CHANGED_BEFORE_HASH\")\n        for part in iter(lambda: stream.read(1048576), b\"\"):\n            a.update(part)\n            b.update(part)\n            count += len(part)\n        after = os.fstat(stream.fileno())\n    current = path.lstat()\n    need(count == size and identity(before) == identity(after) == identity(current),\n         \"FILE_CHANGED_WHILE_HASHING\")\n    return {\"bytes\": count, \"sha256\": a.hexdigest(), \"git_blob\": b.hexdigest()}\n",
+          "count": 1,
+          "before": {
+            "bytes": 6562,
+            "sha256": "0d78620d440c339f971d4ef77e86e14c5ded14032eb87bd7db98a2d23bc4f786",
+            "git_blob": "b3d04a9ab00d44085e297f7d7c132efa8c3309f7"
+          },
+          "after": {
+            "bytes": 6968,
+            "sha256": "b3b1e9c176b35957c3e1e387a1959d1ac63d643e3690e932e8acf4ae0e1d7184",
+            "git_blob": "cf74fb4a50b7ad3dbe004c3c7ceda57244e58bf7"
+          }
+        },
+        {
+          "label": "Null whole Git identity remains distinct from ordered-part custody",
+          "from": "    if \"git_blob\" in expected:\n",
+          "to": "    if expected.get(\"git_blob\") is not None:\n",
+          "count": 1,
+          "before": {
+            "bytes": 6968,
+            "sha256": "b3b1e9c176b35957c3e1e387a1959d1ac63d643e3690e932e8acf4ae0e1d7184",
+            "git_blob": "cf74fb4a50b7ad3dbe004c3c7ceda57244e58bf7"
+          },
+          "after": {
+            "bytes": 6982,
+            "sha256": "4c12031571e7a4dee666a4b31171575e701f740b2edff71a9a54744038381e84",
+            "git_blob": "1bd50e42ce480b64d85718f1ae5f86d16bc29354"
+          }
+        },
+        {
+          "label": "Optional computed whole Git identity is checked without claiming uploaded custody",
+          "from": "    need(all(actual[k] == expected[k] for k in keys), \"WHOLE_PIN_MISMATCH\")\n",
+          "to": "    need(all(actual[k] == expected[k] for k in keys), \"WHOLE_PIN_MISMATCH\")\n    if expected.get(\"computed_git_blob\") is not None:\n        need(HEX40.fullmatch(expected[\"computed_git_blob\"]) and\n             actual[\"git_blob\"] == expected[\"computed_git_blob\"], \"COMPUTED_WHOLE_GIT_MISMATCH\")\n",
+          "count": 1,
+          "before": {
+            "bytes": 6982,
+            "sha256": "4c12031571e7a4dee666a4b31171575e701f740b2edff71a9a54744038381e84",
+            "git_blob": "1bd50e42ce480b64d85718f1ae5f86d16bc29354"
+          },
+          "after": {
+            "bytes": 7197,
+            "sha256": "00f81bc15fe294b35a25f527f90b3cb2a3c1b1a8f9242b9d15e11ee8c25ab92e",
+            "git_blob": "7345d42bfc05e0333cd68edd559de9f7ee3042b3"
+          }
+        },
+        {
+          "label": "Stable bounded read",
+          "from": "def read(path, expected, maximum=33554432):\n    regular(path)\n    need(path.stat().st_size <= maximum, \"READ_LIMIT\")\n    raw = path.read_bytes()\n    compare(pin(raw), expected)\n    return raw\n",
+          "to": "def read(path, expected, maximum=33554432):\n    path = regular(path)\n    before = path.lstat()\n    need(before.st_size <= maximum, \"READ_LIMIT\")\n    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)\n    with os.fdopen(fd, \"rb\") as stream:\n        opened = os.fstat(stream.fileno())\n        identity = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)\n        need(identity(opened) == identity(before), \"FILE_CHANGED_BEFORE_READ\")\n        raw = stream.read(before.st_size + 1)\n        after = os.fstat(stream.fileno())\n    need(identity(before) == identity(after) == identity(path.lstat()) and\n         len(raw) == before.st_size, \"FILE_CHANGED_DURING_READ\")\n    compare(pin(raw), expected)\n    return raw\n",
+          "count": 1,
+          "before": {
+            "bytes": 7197,
+            "sha256": "00f81bc15fe294b35a25f527f90b3cb2a3c1b1a8f9242b9d15e11ee8c25ab92e",
+            "git_blob": "7345d42bfc05e0333cd68edd559de9f7ee3042b3"
+          },
+          "after": {
+            "bytes": 7730,
+            "sha256": "d4e9cd39d30d19eec1eda8166895b8141600e54a39bad3c2b2c737d24c370414",
+            "git_blob": "6ea4632b0207da659e6d19bdfc16a6867de1040f"
+          }
+        },
+        {
+          "label": "Atomic exclusive publication of new local bytes",
+          "from": "    os.rename(temporary, path)\n",
+          "to": "    os.link(temporary, path, follow_symlinks=False)\n    temporary.unlink()\n",
+          "count": 1,
+          "before": {
+            "bytes": 7730,
+            "sha256": "d4e9cd39d30d19eec1eda8166895b8141600e54a39bad3c2b2c737d24c370414",
+            "git_blob": "6ea4632b0207da659e6d19bdfc16a6867de1040f"
+          },
+          "after": {
+            "bytes": 7774,
+            "sha256": "5f28e684d4655aaed3f343823ed06197162fec074d3a1fe3009bf1e8b6c9d3d8",
+            "git_blob": "58d06fea4a2b5ae92d79f650910543bd25573f16"
+          }
+        },
+        {
+          "label": "Atomic exclusive copy and directory durability",
+          "from": "    os.rename(temporary, destination)\n    return compare(file_pin(destination), expected)\n",
+          "to": "    os.link(temporary, destination, follow_symlinks=False)\n    temporary.unlink()\n    fd = os.open(destination.parent, os.O_RDONLY | os.O_DIRECTORY)\n    try:\n        os.fsync(fd)\n    finally:\n        os.close(fd)\n    return compare(file_pin(destination), expected)\n",
+          "count": 1,
+          "before": {
+            "bytes": 7774,
+            "sha256": "5f28e684d4655aaed3f343823ed06197162fec074d3a1fe3009bf1e8b6c9d3d8",
+            "git_blob": "58d06fea4a2b5ae92d79f650910543bd25573f16"
+          },
+          "after": {
+            "bytes": 7949,
+            "sha256": "6f9464dfed9793cdc98772ba259a7de023c6c1ffca90b8a104c1100be5461e1c",
+            "git_blob": "034be67d0df1d75051334d8c74e35a00e06737b0"
+          }
+        }
+      ]
+    },
+    {
+      "path": "programs/process_once.py",
+      "donor_status": "UNREVIEWED_UNEXECUTED_AUTHOR_DRAFT",
+      "donor": {
+        "bytes": 6189,
+        "sha256": "2420848a726963fe6dffefe44bac36e4304727434259d873a195f9a98ae3fb88",
+        "git_blob": "a4bd22516b5eb0107eaef4715cdfce0cd56d720f"
+      },
+      "result": {
+        "bytes": 6258,
+        "sha256": "50f5658547ae2f3f749caa7ee1b2f36445b47dc32bddb01b498464448d30c96b",
+        "git_blob": "fd3fe58f2f4263fb3dd4a3a12a6955e844405b45"
+      },
+      "edits": [
+        {
+          "label": "Bound core-dump storage without changing process or proof limits",
+          "from": "                    resource.setrlimit(resource.RLIMIT_AS, (MEMORY, MEMORY))\n",
+          "to": "                    resource.setrlimit(resource.RLIMIT_AS, (MEMORY, MEMORY))\n                    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n",
+          "count": 1,
+          "before": {
+            "bytes": 6189,
+            "sha256": "2420848a726963fe6dffefe44bac36e4304727434259d873a195f9a98ae3fb88",
+            "git_blob": "a4bd22516b5eb0107eaef4715cdfce0cd56d720f"
+          },
+          "after": {
+            "bytes": 6258,
+            "sha256": "50f5658547ae2f3f749caa7ee1b2f36445b47dc32bddb01b498464448d30c96b",
+            "git_blob": "fd3fe58f2f4263fb3dd4a3a12a6955e844405b45"
+          }
+        }
+      ]
+    },
+    {
+      "path": "programs/cohort_preflight.py",
+      "donor_status": "UNREVIEWED_UNEXECUTED_AUTHOR_DRAFT",
+      "donor": {
+        "bytes": 11111,
+        "sha256": "403bd1878ff626d3b3e64d7b6ab265af7aa555750443eebe47e0f904b8ce49f3",
+        "git_blob": "7c15e64a4ba90e931948343f8f0064fc2e16d7e9"
+      },
+      "result": {
+        "bytes": 15718,
+        "sha256": "8537965e2db92c66c9d8bcfc4715be1d84c0cd652a8ee6c6bd778d00b7d8701a",
+        "git_blob": "bca129ce18da6d53c21df1e34feaf1820429bc40"
+      },
+      "edits": [
+        {
+          "label": "Read exact review and reservation bodies instead of trusting inline booleans",
+          "from": "def current_context(package, dispatch_raw, ownership):",
+          "to": "def authority(package, descriptor, required_status, reviewed_parent):\n    raw = read(at(package, descriptor[\"path\"]), descriptor)\n    record = parse(raw)\n    need(record[\"status\"] == required_status and\n         record[\"reviewed_commit\"] == reviewed_parent, \"CURRENT_AUTHORITY_BODY\")\n    return record, raw\n\ndef current_context(package, dispatch_raw, ownership):",
+          "count": 1,
+          "before": {
+            "bytes": 11111,
+            "sha256": "403bd1878ff626d3b3e64d7b6ab265af7aa555750443eebe47e0f904b8ce49f3",
+            "git_blob": "7c15e64a4ba90e931948343f8f0064fc2e16d7e9"
+          },
+          "after": {
+            "bytes": 11419,
+            "sha256": "59456529381b14f0805abaa1efd2ed3b3d0202d558944749bf3b1c32c2e7524c",
+            "git_blob": "5607941ee165c8049db0ac500a28e405ccb5e474"
+          }
+        },
+        {
+          "label": "Validate reserved publication/context discriminants",
+          "from": "    need(d[\"independent_operations\"][\"reviewed_commit\"] == d[\"expected_source_parent\"] and\n         d[\"independent_operations\"][\"all_current_fields_pass\"] is True and\n         d[\"root_operations\"][\"reviewed_commit\"] == d[\"expected_source_parent\"],\n         \"EXACT_CURRENT_REVIEW_AUTHORITY\")\n    need(d[\"root_reservation\"][\"stage_count\"] == 11 and\n         d[\"root_reservation\"][\"per_stage_calls\"] ==\n         {\"compiler\": 1, \"same_object_kernel\": 1, \"fresh_imported_axiom_audit\": 1} and\n         d[\"root_reservation\"][\"retry_budget\"] == 0 and\n         d[\"root_reservation\"][\"per_stage_limits\"] ==\n         {\"compiler_seconds\": 120, \"kernel_seconds\": 120, \"audit_seconds\": 60,\n          \"address_space_bytes\": 8589934592, \"threads\": 1,\n          \"stack_kib\": 262144, \"warnings_fatal\": True}, \"EXACT_RESERVED_LIMITS\")",
+          "to": "    need(HEX40.fullmatch(d[\"expected_source_parent\"]) and\n         d[\"job_name\"] == \"numeric-cohort\" and\n         os.environ.get(\"GITHUB_JOB\") == d[\"job_name\"], \"ACTUAL_JOB_AND_PARENT\")\n    peer, peer_raw = authority(package, d[\"independent_operations\"],\n        \"PASS_NUMERIC11_COHORT_CURRENT_OPERATIONS_AND_STAGED_CUSTODY_SOURCE\",\n        d[\"expected_source_parent\"])\n    root, root_raw = authority(package, d[\"root_operations\"],\n        \"PASS_ROOT_NUMERIC11_COHORT_CURRENT_OPERATIONS_AND_STAGED_CUSTODY_SOURCE\",\n        d[\"expected_source_parent\"])\n    reservation, reservation_raw = authority(package, d[\"root_reservation\"],\n        \"ROOT_RESERVED_SINGLE_NUMERIC11_COHORT_NO_RETRY\", d[\"expected_source_parent\"])\n    need(reservation[\"scope_id\"] == SCOPE and reservation[\"branch\"] == d[\"branch\"] and\n         reservation[\"stage_count\"] == 11 and reservation[\"per_stage_calls\"] ==\n         {\"compiler\": 1, \"same_object_kernel\": 1, \"fresh_imported_axiom_audit\": 1} and\n         reservation[\"retry_budget\"] == 0 and reservation[\"per_stage_limits\"] ==\n         {\"compiler_seconds\": 120, \"kernel_seconds\": 120, \"audit_seconds\": 60,\n          \"address_space_bytes\": 8589934592, \"threads\": 1,\n          \"stack_kib\": 262144, \"warnings_fatal\": True} and\n         reservation[\"job_ceiling_seconds\"] == 4500 and\n         reservation[\"subject_ceiling_seconds\"] == 3300 and\n         reservation[\"future_original_allowance\"] == 0 and\n         reservation[\"future_decoder_allowance\"] == 0,\n         \"EXACT_RESERVED_LIMITS\")\n    need(root[\"peer_review\"] == {k: d[\"independent_operations\"][k]\n                               for k in (\"bytes\", \"sha256\", \"git_blob\")},\n         \"ROOT_ADOPTS_EXACT_PEER_RECORD\")",
+          "count": 1,
+          "before": {
+            "bytes": 11419,
+            "sha256": "59456529381b14f0805abaa1efd2ed3b3d0202d558944749bf3b1c32c2e7524c",
+            "git_blob": "5607941ee165c8049db0ac500a28e405ccb5e474"
+          },
+          "after": {
+            "bytes": 12298,
+            "sha256": "57d4d7f91e3fb0521e131bd6549ab3afb479753014aef5bd85fec289b77a654b",
+            "git_blob": "c70e190830707b5792a30452aacd5ec0f9206804"
+          }
+        },
+        {
+          "label": "Preserve actual authority raw records before any compiler",
+          "from": "    write_new(CUSTODY / \"activation_dispatch.json\", dispatch_raw)",
+          "to": "    write_new(CUSTODY / \"activation_dispatch.json\", dispatch_raw)\n    write_new(CUSTODY / \"independent_operations.json\", peer_raw)\n    write_new(CUSTODY / \"Root_operations.json\", root_raw)\n    write_new(CUSTODY / \"Root_reservation.json\", reservation_raw)",
+          "count": 1,
+          "before": {
+            "bytes": 12298,
+            "sha256": "57d4d7f91e3fb0521e131bd6549ab3afb479753014aef5bd85fec289b77a654b",
+            "git_blob": "c70e190830707b5792a30452aacd5ec0f9206804"
+          },
+          "after": {
+            "bytes": 12487,
+            "sha256": "ed1ed1205a5bfba2c1bc577fa30b01d20e2ec35da4c81bc5b73b7747b34568ed",
+            "git_blob": "de0c218d6c99367b49d7d1a7fee5355e324f2e15"
+          }
+        },
+        {
+          "label": "Return parsed current authorities for control-index checks",
+          "from": "    return d\n\ndef preflight",
+          "to": "    return d, peer, root, reservation\n\ndef preflight",
+          "count": 1,
+          "before": {
+            "bytes": 12487,
+            "sha256": "ed1ed1205a5bfba2c1bc577fa30b01d20e2ec35da4c81bc5b73b7747b34568ed",
+            "git_blob": "de0c218d6c99367b49d7d1a7fee5355e324f2e15"
+          },
+          "after": {
+            "bytes": 12512,
+            "sha256": "cbcf95745c5bf968b0224de4ba2829511c67f2513168a0f98077050a8b50842c",
+            "git_blob": "10f3d11a875912a0dfa0fd59b382b1e570b8348c"
+          }
+        },
+        {
+          "label": "Stable bounded dispatch read with no symlink resolution bypass",
+          "from": "    dispatch_path = Path(dispatch_path).resolve(strict=True)\n    need(HEX64.fullmatch(dispatch_sha256), \"DISPATCH_SHA256\")\n    dispatch_raw = dispatch_path.read_bytes()\n    need(len(dispatch_raw) <= 33554432 and pin(dispatch_raw)[\"sha256\"] == dispatch_sha256,\n         \"DISPATCH_BYTES\")\n    d = current_context(package, dispatch_raw, ownership)",
+          "to": "    dispatch_path = Path(dispatch_path).absolute()\n    need(HEX64.fullmatch(dispatch_sha256) and\n         dispatch_path == package / \"activation/dispatch.json\", \"DISPATCH_PATH_AND_SHA256\")\n    need(dispatch_path.stat().st_size <= 33554432, \"DISPATCH_BYTE_LIMIT\")\n    dispatch_pin = file_pin(dispatch_path)\n    need(dispatch_pin[\"sha256\"] == dispatch_sha256, \"DISPATCH_BYTES\")\n    dispatch_raw = read(dispatch_path, dispatch_pin)\n    d, peer, root, reservation = current_context(package, dispatch_raw, ownership)",
+          "count": 1,
+          "before": {
+            "bytes": 12512,
+            "sha256": "cbcf95745c5bf968b0224de4ba2829511c67f2513168a0f98077050a8b50842c",
+            "git_blob": "10f3d11a875912a0dfa0fd59b382b1e570b8348c"
+          },
+          "after": {
+            "bytes": 12679,
+            "sha256": "41c98feb581aac20d3119f3be9425124b2a894b10bf8a665aaeabbc364cba28e",
+            "git_blob": "562d12392581e9fb8b65d03525dba4ebb06b6556"
+          }
+        },
+        {
+          "label": "Consume every exact required review field and index identity",
+          "from": "    plan = get(\"cohort_plan.json\")",
+          "to": "    review_fields = get(\"review_fields.json\")\n    need(review_fields[\"schema\"] == \"p196.numeric_cohort.required_current_fields.v1\" and\n         review_fields[\"required_fields\"], \"CURRENT_FIELD_CONTRACT\")\n    for record in (peer, root):\n        need(record[\"reviewed_control_index_sha256\"] == d[\"control_index\"][\"sha256\"] and\n             record[\"all_current_fields_pass\"] is True, \"CURRENT_INDEX_AUTHORITY\")\n        for key, expected in review_fields[\"required_fields\"].items():\n            need(key in record and record[key] == expected, \"CURRENT_REVIEW_FIELD\")\n    need(reservation[\"control_index\"] == d[\"control_index\"] and\n         reservation[\"pending_full_dependencies\"] == [], \"RESERVATION_EXACT_INDEX\")\n    plan = get(\"cohort_plan.json\")",
+          "count": 1,
+          "before": {
+            "bytes": 12679,
+            "sha256": "41c98feb581aac20d3119f3be9425124b2a894b10bf8a665aaeabbc364cba28e",
+            "git_blob": "562d12392581e9fb8b65d03525dba4ebb06b6556"
+          },
+          "after": {
+            "bytes": 13390,
+            "sha256": "fa7f1228e1857617201afd3bdd77ff616715f75f7dc60926e035754c92bdcfe7",
+            "git_blob": "e6ffa3e3998245cd73bae6a81753294b5e9bd7ed"
+          }
+        },
+        {
+          "label": "Check exact project imports without inventing omitted standard-library lists",
+          "from": "        need(imports(source.read_bytes()) == row[\"all_direct_imports\"], \"EXTERNAL_DIRECT_IMPORTS\")",
+          "to": "        source_raw = read(source, row[\"source\"])\n        need([m for m in imports(source_raw) if m.startswith(\"P196.\")] ==\n             row[\"declared_direct_imports\"], \"EXTERNAL_DIRECT_PROJECT_IMPORTS\")",
+          "count": 1,
+          "before": {
+            "bytes": 13390,
+            "sha256": "fa7f1228e1857617201afd3bdd77ff616715f75f7dc60926e035754c92bdcfe7",
+            "git_blob": "e6ffa3e3998245cd73bae6a81753294b5e9bd7ed"
+          },
+          "after": {
+            "bytes": 13494,
+            "sha256": "04c8cdbbbc0048cb5ea351c2689edfe7eddfaaf93d22d4e7cb766bb44436d5e7",
+            "git_blob": "9f96232b3eb6ab7e9591d4c6d9913b1ec026660a"
+          }
+        },
+        {
+          "label": "Require actual frozen accepted-source provenance for Core13 as well as FULL additions",
+          "from": "        if row[\"authority_kind\"] == \"ROOT_FULL\":\n            need(pointer(record, row[\"full_kernel_acceptance_pointer\"]) is True,\n                 \"EXTERNAL_ROOT_FULL_REQUIRED\")\n            for role in (\"source\", \"object\"):\n                selectors = row[role + \"_binding\"]\n                need(pointer(record, selectors[\"bytes_pointer\"]) == row[role][\"bytes\"] and\n                     pointer(record, selectors[\"sha256_pointer\"]) == row[role][\"sha256\"],\n                     \"ACCEPTED_SOURCE_OBJECT_PIN\")",
+          "to": "        need(row[\"acceptance_selectors\"], \"NONEMPTY_ACCEPTANCE_DISCRIMINANTS\")\n        if row[\"authority_kind\"] == \"ROOT_FULL\":\n            need(pointer(record, row[\"full_kernel_acceptance_pointer\"]) is True,\n                 \"EXTERNAL_ROOT_FULL_REQUIRED\")\n        for role in (\"source\", \"object\"):\n            selectors = row[role + \"_binding\"]\n            need(pointer(record, selectors[\"bytes_pointer\"]) == row[role][\"bytes\"] and\n                 pointer(record, selectors[\"sha256_pointer\"]) == row[role][\"sha256\"],\n                 \"ACCEPTED_SOURCE_OBJECT_PIN\")",
+          "count": 1,
+          "before": {
+            "bytes": 13494,
+            "sha256": "04c8cdbbbc0048cb5ea351c2689edfe7eddfaaf93d22d4e7cb766bb44436d5e7",
+            "git_blob": "9f96232b3eb6ab7e9591d4c6d9913b1ec026660a"
+          },
+          "after": {
+            "bytes": 13553,
+            "sha256": "39c38071b6985e4ea2892a545e29cc9bc03f54e86d0335b771cfc0363dbff793",
+            "git_blob": "addf290841c3d2ec58721931b5b683acdb7508e3"
+          }
+        },
+        {
+          "label": "Metadata freeze status does not pretend restoration already ran",
+          "from": "    need(runtime[\"status\"] == \"EXACT_ACCEPTED_RUNTIME_MATERIALIZED\" and",
+          "to": "    need(runtime[\"status\"] == \"BOUND_EXACT_ACCEPTED_RUNTIME_INPUTS\" and",
+          "count": 1,
+          "before": {
+            "bytes": 13553,
+            "sha256": "39c38071b6985e4ea2892a545e29cc9bc03f54e86d0335b771cfc0363dbff793",
+            "git_blob": "addf290841c3d2ec58721931b5b683acdb7508e3"
+          },
+          "after": {
+            "bytes": 13553,
+            "sha256": "ec8d9e0af83f866544700be3d08aab54c77dffbdd9ec55b32987b259bd1e9e3d",
+            "git_blob": "9f1ac41d695cd3ce5d2eaf4d174c670c8e5bff07"
+          }
+        },
+        {
+          "label": "Read observed restoration receipt against frozen requirements, without impossible preactivation self-pin",
+          "from": "    receipt_raw = read(Path(restoration[\"receipt_path\"]), d[\"actual_restoration_receipt\"])\n    receipt = parse(receipt_raw)\n    need(receipt[\"status\"] == \"EXACT_EXTERNAL_INPUTS_AND_RUNTIME_RESTORED\" and\n         receipt[\"subject_calls\"] == 0 and receipt[\"external_modules\"] == 27 and\n         receipt[\"requirements_sha256\"] == entries[\"external_inputs.json\"][\"sha256\"],\n         \"EXACT_ONE_RESTORATION_RECEIPT\")",
+          "to": "    need(restoration[\"status\"] == \"BOUND_EXACT_RESTORATION_CONTRACT\" and\n         restoration[\"requirements_sha256\"] == entries[\"external_inputs.json\"][\"sha256\"] and\n         restoration[\"runtime_binding_sha256\"] == entries[\"runtime_binding.json\"][\"sha256\"] and\n         restoration[\"subject_calls\"] == 0 and restoration[\"retry_budget\"] == 0,\n         \"FROZEN_RESTORATION_CONTRACT\")\n    receipt_path = Path(restoration[\"receipt_path\"])\n    need(receipt_path == ROOT / \"numeric_cohort_external_restore_0001/restored_inputs.json\",\n         \"RESTORATION_RECEIPT_PATH\")\n    receipt_pin = file_pin(receipt_path)\n    receipt_raw = read(receipt_path, receipt_pin)\n    receipt = parse(receipt_raw)\n    need(receipt[\"status\"] == \"EXACT_EXTERNAL_INPUTS_AND_RUNTIME_RESTORED\" and\n         receipt[\"candidate\"] == os.environ[\"GITHUB_SHA\"] and\n         receipt[\"run_id\"] == int(os.environ[\"GITHUB_RUN_ID\"]) and\n         receipt[\"attempt\"] == 1 and receipt[\"subject_calls\"] == 0 and\n         receipt[\"accepted_import_compiles\"] == 0 and receipt[\"external_modules\"] == 27 and\n         receipt[\"restoration_calls\"] == 1 and receipt[\"retry_budget\"] == 0 and\n         receipt[\"requirements_sha256\"] == entries[\"external_inputs.json\"][\"sha256\"] and\n         receipt[\"runtime_binding_sha256\"] == entries[\"runtime_binding.json\"][\"sha256\"] and\n         receipt[\"contract_sha256\"] == entries[\"external_restoration_contract.json\"][\"sha256\"],\n         \"EXACT_ONE_RESTORATION_RECEIPT\")\n    expected_restored = [{\"module\": row[\"module\"], \"source\": row[\"source\"],\n                         \"object\": row[\"object\"]} for row in external[\"modules\"]]\n    need(receipt[\"modules\"] == expected_restored, \"RESTORED_MODULE_PAIR_SET\")\n    save(CUSTODY / \"observed_restoration_receipt_identity.json\", {\n        \"pin\": receipt_pin, \"kind\": \"OBSERVED_LOCAL_BYTES_NOT_PRIOR_IMMUTABLE_CUSTODY\"})",
+          "count": 1,
+          "before": {
+            "bytes": 13553,
+            "sha256": "ec8d9e0af83f866544700be3d08aab54c77dffbdd9ec55b32987b259bd1e9e3d",
+            "git_blob": "9f1ac41d695cd3ce5d2eaf4d174c670c8e5bff07"
+          },
+          "after": {
+            "bytes": 14993,
+            "sha256": "7443df8389a0f4f3e8a7445d85671b8c5786e5a745584eb413cfdde1da978608",
+            "git_blob": "a03c78c7316665cf57a771dfeaa2bca436adf200"
+          }
+        },
+        {
+          "label": "Freeze authority and restoration metadata among protected controls",
+          "from": "                             [package / \"control_index.json\", dispatch_path]}",
+          "to": "                             [package / \"control_index.json\", dispatch_path] +\n                             [at(package, d[k][\"path\"]) for k in\n                              (\"independent_operations\", \"root_operations\", \"root_reservation\")] +\n                             [receipt_path],\n            \"root_reservation\": reservation}",
+          "count": 1,
+          "before": {
+            "bytes": 14993,
+            "sha256": "7443df8389a0f4f3e8a7445d85671b8c5786e5a745584eb413cfdde1da978608",
+            "git_blob": "a03c78c7316665cf57a771dfeaa2bca436adf200"
+          },
+          "after": {
+            "bytes": 15248,
+            "sha256": "5385a09c4c62ed70b37c1c5a6bf316a4e8af53ffc691a165dfe16ece022cfdbd",
+            "git_blob": "fe5c52d9ea5db88faac9cad14118208be2ede7d5"
+          }
+        },
+        {
+          "label": "Bind exact current FULL assertion selector and type, including the accepted Positive record",
+          "from": "            need(pointer(record, row[\"full_kernel_acceptance_pointer\"]) is True,\n                 \"EXTERNAL_ROOT_FULL_REQUIRED\")",
+          "to": "            full = row[\"FULL_acceptance_assertion\"]\n            need(type(full) is dict and set(full) == {\"pointer\", \"equals\"} and\n                 ((full[\"equals\"] is True and full[\"pointer\"] in\n                   (\"/full_kernel_acceptance\", \"/FULL_evidence_accepted\")) or\n                  (full[\"pointer\"] == \"/status\" and full[\"equals\"] ==\n                   \"FULL_ACCEPTED_CURRENT_SOURCE_OBJECT_COMPILER_KERNEL_AXIOMS\")),\n                 \"EXACT_FULL_ACCEPTANCE_DISCRIMINANT\")\n            need(pointer(record, full[\"pointer\"]) == full[\"equals\"],\n                 \"EXTERNAL_ROOT_FULL_REQUIRED\")",
+          "count": 1,
+          "before": {
+            "bytes": 15248,
+            "sha256": "5385a09c4c62ed70b37c1c5a6bf316a4e8af53ffc691a165dfe16ece022cfdbd",
+            "git_blob": "fe5c52d9ea5db88faac9cad14118208be2ede7d5"
+          },
+          "after": {
+            "bytes": 15718,
+            "sha256": "8537965e2db92c66c9d8bcfc4715be1d84c0cd652a8ee6c6bd778d00b7d8701a",
+            "git_blob": "bca129ce18da6d53c21df1e34feaf1820429bc40"
+          }
+        }
+      ]
+    },
+    {
+      "path": "programs/run_cohort.py",
+      "donor_status": "UNREVIEWED_UNEXECUTED_AUTHOR_DRAFT",
+      "donor": {
+        "bytes": 18513,
+        "sha256": "86a177bccbcdee8979039923f36dcda6746bac721c9e315adf45865883f31bbf",
+        "git_blob": "939bb34a10fa3286d86aa22b60dc3e6eedf71493"
+      },
+      "result": {
+        "bytes": 19800,
+        "sha256": "9b67bdda962d4240bab7df603674d8a118f083fcc14225b915c91627f7ae15cb",
+        "git_blob": "dcb2359ac55d3df86fce52d941fcba6dd8a08057"
+      },
+      "edits": [
+        {
+          "label": "Bind current cohort_common.py",
+          "from": "0d78620d440c339f971d4ef77e86e14c5ded14032eb87bd7db98a2d23bc4f786",
+          "to": "6f9464dfed9793cdc98772ba259a7de023c6c1ffca90b8a104c1100be5461e1c",
+          "count": 1,
+          "before": {
+            "bytes": 18513,
+            "sha256": "86a177bccbcdee8979039923f36dcda6746bac721c9e315adf45865883f31bbf",
+            "git_blob": "939bb34a10fa3286d86aa22b60dc3e6eedf71493"
+          },
+          "after": {
+            "bytes": 18513,
+            "sha256": "4213686716e75b24e9e5fab1943fcaa04bfde1211318279fa5526c4ad9734996",
+            "git_blob": "e6e840d0a3351ff7fcfe89921312cf03554cab7b"
+          }
+        },
+        {
+          "label": "Bind current process_once.py",
+          "from": "2420848a726963fe6dffefe44bac36e4304727434259d873a195f9a98ae3fb88",
+          "to": "50f5658547ae2f3f749caa7ee1b2f36445b47dc32bddb01b498464448d30c96b",
+          "count": 1,
+          "before": {
+            "bytes": 18513,
+            "sha256": "4213686716e75b24e9e5fab1943fcaa04bfde1211318279fa5526c4ad9734996",
+            "git_blob": "e6e840d0a3351ff7fcfe89921312cf03554cab7b"
+          },
+          "after": {
+            "bytes": 18513,
+            "sha256": "df9317f9992d9094903a8d73a464d5360c2cad1fc0b8351b282c74a2f54fa93d",
+            "git_blob": "71b832cc0fa0c06ee108dad6856b7ab0fd9d9f19"
+          }
+        },
+        {
+          "label": "Bind current cohort_preflight.py",
+          "from": "403bd1878ff626d3b3e64d7b6ab265af7aa555750443eebe47e0f904b8ce49f3",
+          "to": "5385a09c4c62ed70b37c1c5a6bf316a4e8af53ffc691a165dfe16ece022cfdbd",
+          "count": 1,
+          "before": {
+            "bytes": 18513,
+            "sha256": "df9317f9992d9094903a8d73a464d5360c2cad1fc0b8351b282c74a2f54fa93d",
+            "git_blob": "71b832cc0fa0c06ee108dad6856b7ab0fd9d9f19"
+          },
+          "after": {
+            "bytes": 18513,
+            "sha256": "b2a3a71c5f95dbe86e866fd15e9c76bc8ed1ef5eae727a0b95da5a1a0f9893f6",
+            "git_blob": "b4bff03a63613eac9405926a5c077d228d8abd38"
+          }
+        },
+        {
+          "label": "Retain 75-minute outer ceiling; individual subject caps sum to 3300 seconds",
+          "from": "        self.deadline = self.started + 3600",
+          "to": "        self.deadline = self.started + 4500",
+          "count": 1,
+          "before": {
+            "bytes": 18513,
+            "sha256": "b2a3a71c5f95dbe86e866fd15e9c76bc8ed1ef5eae727a0b95da5a1a0f9893f6",
+            "git_blob": "b4bff03a63613eac9405926a5c077d228d8abd38"
+          },
+          "after": {
+            "bytes": 18513,
+            "sha256": "3dbef1bb927e5680663983a5f2da7aac9bf6c607ba93af77d444fe9d48210e64",
+            "git_blob": "d9b198356a4ac9552719e0ed80478987ef92669a"
+          }
+        },
+        {
+          "label": "Pin each sealed earlier manifest before dependent use",
+          "from": "            manifest = self.closed_manifests[i]\n            for row in manifest[\"files\"]:",
+          "to": "            closed = self.closed_manifests[i]\n            compare(file_pin(root / \"complete_stage_manifest.json\"), closed[\"pin\"])\n            manifest = closed[\"document\"]\n            for row in manifest[\"files\"]:",
+          "count": 1,
+          "before": {
+            "bytes": 18513,
+            "sha256": "3dbef1bb927e5680663983a5f2da7aac9bf6c607ba93af77d444fe9d48210e64",
+            "git_blob": "d9b198356a4ac9552719e0ed80478987ef92669a"
+          },
+          "after": {
+            "bytes": 18637,
+            "sha256": "36ae4644c5b681292a327945c5f743fe9fad1950239642bb474703f9ee0bbb16",
+            "git_blob": "961cd42c1261c05c8888ee4c0c019e33a4fc2bc0"
+          }
+        },
+        {
+          "label": "Use the previously sealed manifest identity in import provenance",
+          "from": "                          \"complete_stage_manifest\": file_pin(CUSTODY / \"stages\" / (\"%02d\" % i) /\n                                                              \"complete_stage_manifest.json\")}",
+          "to": "                          \"complete_stage_manifest\": self.closed_manifests[i][\"pin\"]}",
+          "count": 1,
+          "before": {
+            "bytes": 18637,
+            "sha256": "36ae4644c5b681292a327945c5f743fe9fad1950239642bb474703f9ee0bbb16",
+            "git_blob": "961cd42c1261c05c8888ee4c0c019e33a4fc2bc0"
+          },
+          "after": {
+            "bytes": 18530,
+            "sha256": "af38e1ab909dace8904609f0e2e601f3a0a219f2e5b3e779d20d4544007862f3",
+            "git_blob": "f5c364469b6e0c51308003ec3e10a06fc20ef7c0"
+          }
+        },
+        {
+          "label": "Enforce recorded resource bounds in addition to return code",
+          "from": "             receipt[\"timed_out\"] is False, code)",
+          "to": "             receipt[\"timed_out\"] is False and\n             receipt[\"address_space_bytes\"] == 8589934592 and\n             0 <= receipt[\"wall_seconds\"] <= receipt[\"declared_timeout_seconds\"] and\n             receipt[\"maximum_resident_kib\"] is not None and\n             0 <= receipt[\"maximum_resident_kib\"] * 1024 <= 8589934592, code)",
+          "count": 1,
+          "before": {
+            "bytes": 18530,
+            "sha256": "af38e1ab909dace8904609f0e2e601f3a0a219f2e5b3e779d20d4544007862f3",
+            "git_blob": "f5c364469b6e0c51308003ec3e10a06fc20ef7c0"
+          },
+          "after": {
+            "bytes": 18813,
+            "sha256": "0bded699869f9ff9df8a9f4acaff016906820c2832d32faca5e9a15a7d33a8a3",
+            "git_blob": "88fe80feddb366d20b2860fadd9da41fae573553"
+          }
+        },
+        {
+          "label": "Retain complete object bytes before interpreting protection or compiler outcome",
+          "from": "        compiler = self.invoke(stage, \"compiler\")\n        self.unchanged(before_compile, self.directory / \"after_compile_protection.json\")\n        obj_pin = None",
+          "to": "        compiler = self.invoke(stage, \"compiler\")\n        obj_pin = None",
+          "count": 1,
+          "before": {
+            "bytes": 18813,
+            "sha256": "0bded699869f9ff9df8a9f4acaff016906820c2832d32faca5e9a15a7d33a8a3",
+            "git_blob": "88fe80feddb366d20b2860fadd9da41fae573553"
+          },
+          "after": {
+            "bytes": 18724,
+            "sha256": "e15743b202eb524852d3313d6300c2aa69f62d0a86a5879f0783108cfe69f713",
+            "git_blob": "ba1eaf062800e775f2ee49fd0a20e950d5858c15"
+          }
+        },
+        {
+          "label": "Interpret protection only after current object capture",
+          "from": "        self.enforce_capture_bound()\n        self.check_process(compiler, \"COMPILER_FAILED_OR_UNKNOWN\")",
+          "to": "        self.unchanged(before_compile, self.directory / \"after_compile_protection.json\")\n        self.enforce_capture_bound()\n        self.check_process(compiler, \"COMPILER_FAILED_OR_UNKNOWN\")",
+          "count": 1,
+          "before": {
+            "bytes": 18724,
+            "sha256": "e15743b202eb524852d3313d6300c2aa69f62d0a86a5879f0783108cfe69f713",
+            "git_blob": "ba1eaf062800e775f2ee49fd0a20e950d5858c15"
+          },
+          "after": {
+            "bytes": 18813,
+            "sha256": "fec0b1a5e8cef2c3fc73fc4c823f390c42026be0b78119a9f7843b3f43a7ad14",
+            "git_blob": "67f80490269508d63ea30f70dbfe0ac86afcd940"
+          }
+        },
+        {
+          "label": "Freeze closed manifest whole identity in the local ledger",
+          "from": "        self.closed_manifests[i] = manifest",
+          "to": "        self.closed_manifests[i] = {\n            \"document\": manifest,\n            \"pin\": file_pin(self.directory / \"complete_stage_manifest.json\")}",
+          "count": 1,
+          "before": {
+            "bytes": 18813,
+            "sha256": "fec0b1a5e8cef2c3fc73fc4c823f390c42026be0b78119a9f7843b3f43a7ad14",
+            "git_blob": "67f80490269508d63ea30f70dbfe0ac86afcd940"
+          },
+          "after": {
+            "bytes": 18918,
+            "sha256": "57f3f1fe985c50ae975eeadc891b946d194faa374a6c64aef7bca967f1b04828",
+            "git_blob": "46509ed5f0dddc74b22254cb579bd432e20138d6"
+          }
+        },
+        {
+          "label": "Preserve emergency closure if normal final metadata cannot be completed",
+          "from": "        finally:\n            self.close(error)\n        return 0 if error is None else 1",
+          "to": "        finally:\n            try:\n                self.close(error)\n            except BaseException as closing:\n                error = closing\n                if self.ownership[\"created_current_custody\"]:\n                    try:\n                        save(CUSTODY / \"emergency_closure.json\", {\n                            \"schema\": \"p196.numeric_cohort.emergency_closed.v1\",\n                            \"status\": \"INCOMPLETE_CUSTODY_CLOSED_NO_RETRY\",\n                            \"candidate\": os.environ.get(\"GITHUB_SHA\"),\n                            \"run_id\": os.environ.get(\"GITHUB_RUN_ID\"),\n                            \"attempt\": 1, \"error_class\": type(closing).__name__,\n                            \"stages\": self.state, \"complete_local_stages\": sorted(self.local),\n                            \"Root_FULL\": False, \"always_artifact_root\": str(WORK)})\n                    except BaseException:\n                        pass\n        return 0 if error is None else 1",
+          "count": 1,
+          "before": {
+            "bytes": 18918,
+            "sha256": "57f3f1fe985c50ae975eeadc891b946d194faa374a6c64aef7bca967f1b04828",
+            "git_blob": "46509ed5f0dddc74b22254cb579bd432e20138d6"
+          },
+          "after": {
+            "bytes": 19800,
+            "sha256": "2a0c36f40a5a4fe36dce011385156ac6ef725e8463f54be0f0ceda03a6f6f562",
+            "git_blob": "e56fcb0e43c3f548021599a9d2ff60934521639f"
+          }
+        },
+        {
+          "label": "Propagate the exact current preflight source identity",
+          "from": "5385a09c4c62ed70b37c1c5a6bf316a4e8af53ffc691a165dfe16ece022cfdbd",
+          "to": "8537965e2db92c66c9d8bcfc4715be1d84c0cd652a8ee6c6bd778d00b7d8701a",
+          "count": 1,
+          "before": {
+            "bytes": 19800,
+            "sha256": "2a0c36f40a5a4fe36dce011385156ac6ef725e8463f54be0f0ceda03a6f6f562",
+            "git_blob": "e56fcb0e43c3f548021599a9d2ff60934521639f"
+          },
+          "after": {
+            "bytes": 19800,
+            "sha256": "9b67bdda962d4240bab7df603674d8a118f083fcc14225b915c91627f7ae15cb",
+            "git_blob": "dcb2359ac55d3df86fce52d941fcba6dd8a08057"
+          }
+        }
+      ]
+    }
+  ],
+  "new_programs": [
+    {
+      "path": "programs/publish_results.py",
+      "bytes": 18103,
+      "sha256": "21ad4f4c535988e6e4063b869e35fbc037204fef5dfc04d4ac9256e7144adcb1",
+      "git_blob": "85b10ee5dd1d223bf52ffcd88d508ce08e023d87",
+      "status": "NEW_UNPARSED_UNEXECUTED_DRAFT"
+    },
+    {
+      "path": "owned_result_reader/read_result_manifest.js",
+      "bytes": 9689,
+      "sha256": "1ed84a507f453eac0e0f757ac33cc7d5b534e7f475e3b69bf32e38563352546b",
+      "git_blob": "767dd4ba8a2de79c129b6a8cd9ec47f821881d52",
+      "status": "NEW_UNPARSED_UNEXECUTED_DRAFT"
+    },
+    {
+      "path": "owned_result_reader/verify_raw_file.mjs",
+      "bytes": 6676,
+      "sha256": "ddfc5989d606de945218285df9e318913246309461d8a68b52b67800f2f91fc6",
+      "git_blob": "503f5b6336b43639a5007a41c12b05b11e8fc4fa",
+      "status": "NEW_UNPARSED_UNEXECUTED_DRAFT"
+    }
+  ],
+  "reader_helper_reuse": {
+    "donor": "Third1563147 accepted decoder 0b309c459446655d443f77c96637a4d481a6c0b2",
+    "helper": {
+      "bytes": 2043,
+      "sha256": "64c660819a43b672b0c0bac98f3146eaf5329d0e189c7b9c64701ddaf14b053b",
+      "git_blob": "a01a7eeaa05b722e4adb30cc79cf62bcb7c655ae"
+    },
+    "exact_prefix_bytes": 2043,
+    "subject_decoder_invoked": false
+  },
+  "publisher_bound_correction": {
+    "from": "MAX_MANIFEST = 33554432",
+    "to": "MAX_MANIFEST = 4194304",
+    "occurrences": 1,
+    "before": {
+      "bytes": 18104,
+      "sha256": "fe91f0c33abed851cd553ffd72cd00ce866715a810bc8d8a3be1f85bab909b20",
+      "git_blob": "99a6d55ff8f6d99449971522de8b4c9bfe59704d"
+    },
+    "after": {
+      "bytes": 18103,
+      "sha256": "21ad4f4c535988e6e4063b869e35fbc037204fef5dfc04d4ac9256e7144adcb1",
+      "git_blob": "85b10ee5dd1d223bf52ffcd88d508ce08e023d87"
+    },
+    "reason": "Publisher and reader share the exact 4 MiB manifest bound; other local metadata aggregate cap remains 32 MiB.",
+    "executed": false
+  },
+  "current_FULL_selector_correction": {
+    "status": "AUTHOR_TEXT_CORRECTION_BEFORE_EXECUTION",
+    "old": {
+      "bytes": 15248,
+      "sha256": "5385a09c4c62ed70b37c1c5a6bf316a4e8af53ffc691a165dfe16ece022cfdbd",
+      "git_blob": "fe5c52d9ea5db88faac9cad14118208be2ede7d5"
+    },
+    "current": {
+      "bytes": 15718,
+      "sha256": "8537965e2db92c66c9d8bcfc4715be1d84c0cd652a8ee6c6bd778d00b7d8701a",
+      "git_blob": "bca129ce18da6d53c21df1e34feaf1820429bc40"
+    },
+    "coordinator": {
+      "bytes": 19800,
+      "sha256": "9b67bdda962d4240bab7df603674d8a118f083fcc14225b915c91627f7ae15cb",
+      "git_blob": "dcb2359ac55d3df86fce52d941fcba6dd8a08057"
+    },
+    "execution_calls": 0,
+    "old_claims_replayed": 0
+  },
+  "source_execution_calls": 0
+}

@@ -1,0 +1,4 @@
+import P196.FoldedDFAMonitor.NativeRefinements.LengthThreeFocusedPrefixCandidate0001
+
+#print axioms Agent104.DFASafety.NativeRefinements.LengthThreeFocusedPrefixCandidate0001.exact_capacity
+#print axioms Agent104.DFASafety.NativeRefinements.LengthThreeFocusedPrefixCandidate0001.single_slot_exact

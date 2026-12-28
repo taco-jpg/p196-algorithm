@@ -1,0 +1,7 @@
+import P196.FoldedDFAMonitor.NativeRefinements.Batch31SymbolEightNumericLabels0001
+
+#print axioms Agent104.DFASafety.NativeRefinements.Batch31SymbolEightNumericLabels0001.step_value
+#print axioms Agent104.DFASafety.NativeRefinements.Batch31SymbolEightNumericLabels0001.run_value
+#print axioms Agent104.DFASafety.NativeRefinements.Batch31SymbolEightNumericLabels0001.run_eq_numeric
+#print axioms Agent104.DFASafety.NativeRefinements.Batch31SymbolEightNumericLabels0001.acceptance_iff
+#print axioms Agent104.DFASafety.NativeRefinements.Batch31SymbolEightNumericLabels0001.word_slot_parity
