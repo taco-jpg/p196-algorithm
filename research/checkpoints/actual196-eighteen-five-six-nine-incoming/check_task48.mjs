@@ -1,0 +1,63 @@
+import fs from "node:fs";
+import {fileURLToPath} from "node:url";
+import {dirname,join} from "node:path";
+import {createRequire} from "node:module";
+const base=dirname(fileURLToPath(import.meta.url));
+const {H}=createRequire(import.meta.url)("./hash_runtime.cjs");
+const read=p=>fs.readFileSync(join(base,p),"utf8");
+function checkTask48(source,audit,api,donor,provenance,H){
+ const C=[],ck=(name,pass)=>{C.push({name,pass:pass===true});if(!pass)throw Error(name);};
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const module="P196.Actual196NongrowthAdjacency.EighteenFiveSixNineIncoming";
+ const name="actual196_eighteen_five_plus_nine_six_nine_incoming",ep=module+"."+name;
+ const imports=[...source.matchAll(/^import (.+)$/gm)].map(m=>m[1]);
+ ck("only_two_existing_foundational_imports",eq(imports,["P196.Foundations.LychrelDigitSums","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"]));
+ ck("source_pin",eq(H(source),api.source));ck("audit_pin",eq(H(audit),api.audit));
+ ck("source_only_status",api.status==="SOURCE_ONLY_UNCOMPILED"&&api.native_acceptance===false);
+ ck("module_identity",api.module===module);ck("sole_endpoint",eq(api.endpoints,[ep]));
+ ck("numeric_one_imported_type",api.explicit_imported_types===1);
+ ck("source_namespace",source.includes("namespace "+module+"\n")&&source.endsWith("end "+module+"\n"));
+ const pub=[...source.matchAll(/^theorem ([A-Za-z0-9_]+)/gm)].map(m=>m[1]);
+ ck("one_public_declaration",eq(pub,[name]));
+ const declarations=[...source.matchAll(/^(?:private )?(?:def|theorem) ([A-Za-z0-9_]+)/gm)].map(m=>m[1]);
+ ck("sixteen_total_declarations",declarations.length===16);
+ ck("fifteen_private_declarations",[...source.matchAll(/^private (?:def|theorem) /gm)].length===15);
+ const start=source.indexOf("theorem "+name)+("theorem "+name).length,end=source.indexOf(":= by",start),raw=source.slice(start,end);
+ for(const key of ["raw_public_types","raw_expanded_types"])ck(key,eq(Object.keys(api[key]),[ep])&&api[key][ep]===raw);
+ for(const key of ["full_public_types","full_expanded_types"])ck(key,eq(Object.keys(api[key]),[ep])&&api[key][ep]===raw.trim());
+ const ea=audit.indexOf("\nexample")+8,eb=audit.indexOf(":= by",ea);
+ ck("complete_imported_example_type",audit.slice(ea,eb)===raw);
+ const binderEnd=raw.indexOf(" :\n"),bs=raw.slice(0,binderEnd),args=[];let depth=0,open=-1;
+ for(let i=0;i<bs.length;i++){if(bs[i]==="("){if(depth===0)open=i;depth++;}else if(bs[i]===")"){depth--;if(depth===0){const s=bs.slice(open+1,i);args.push(...s.slice(0,s.indexOf(":")).trim().split(/\s+/));}}}
+ const expected=["k","W","u","d","hcanon","hW","hu","h0","h1","h2","h3"];
+ ck("actual_binder_order",eq(args,expected));ck("complete_caller_order",eq(api.argument_order[ep],expected));ck("explicit_count_eleven",api.explicit_argument_counts[ep]===11);
+ ck("explicit_audit_application",audit.includes("exact "+ep+"\n    "+expected.join(" ")+"\n"));
+ ck("sole_audit_import",audit.startsWith("import "+module+"\n\n"));
+ ck("source_axiom_print",eq([...source.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]),[name]));
+ ck("audit_axiom_print",eq([...audit.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]),[ep]));
+ ck("source_axiom_map",eq(api.source_axiom_commands,[ep]));ck("audit_axiom_map",eq(api.audit_axiom_commands,[ep]));
+ const executable=source.replace(/\/\-[\s\S]*?\-\//g,"").replace(/--[^\n]*/g,"");
+ ck("no_holes_or_added_axioms",!(/\b(sorry|admit|unsafe|native_decide)\b|^\s*axiom\s/m.test(executable)));
+ ck("no_known_std_tactic_blockers",!(/\b(by_contra|norm_num)\b/.test(executable)));
+ ck("strict_options",["set_option autoImplicit false","set_option Elab.async false","set_option maxRecDepth 100000","set_option maxHeartbeats 4000000"].every(x=>source.includes(x)&&audit.includes(x)));
+ ck("nine_literal_helpers",provenance.literal_helpers.length===9);
+ for(const h of provenance.literal_helpers){
+   const marker=new RegExp("^private (?:def|theorem) "+h.name+"\\b","m"),m=marker.exec(donor);ck("donor_header_"+h.name,!!m);
+   const tail=donor.slice(m.index),next=/\n(?:private (?:def|theorem)|theorem|\/--)/.exec(tail.slice(1)),block=(next?tail.slice(0,next.index+1):tail).trimEnd();
+   ck("literal_helper_"+h.name,H(block).git_blob===h.git_blob&&source.includes(block));
+ }
+ ck("new_scalar_provenance_once",provenance.new_scalar_diagnostics.executions===1&&provenance.new_scalar_diagnostics.rows===7&&provenance.new_scalar_diagnostics.counterexamples===0);
+ ck("same_actual_predecessor_type",raw.includes("Canonical (orbit 196 (k-1)) p W")&&raw.includes("Admissible W (columnSum p W)"));
+ ck("strict_clock_and_width",raw.includes("8 ≤ W ∧ 0 < k ∧ (k-1) < k"));
+ ck("same_width_nongrowth",raw.includes("carry (columnSum p W) W = 0")&&raw.includes("nextWidth (columnSum p W) W = W"));
+ ck("complete_column_join",raw.includes("(∀ i : Nat, i < W →\n          nextColumns (columnSum p W) W i = columnSum d W i)"));
+ ck("complete_column_and_carry_vectors",raw.includes("[9,2+5*u,13-10*u,4+5*v]")&&raw.includes("[0,0,0,1-u,v]")&&raw.includes("[0,0,1-u,0,u]"));
+ ck("correlated_bit_restriction",raw.includes("v ≤ 1 ∧ v ≤ 1-u"));
+ ck("width_eight_shared_carry_boundary",raw.includes("(W = 8 → u = 0 ∧ v = 0)")&&source.includes("simpa only [h8,Nat.reduceSub] using hh4"));
+ ck("width_five_six_seven_exclusions",["have hW5 : W ≠ 5","have hW6 : W ≠ 6","have hW7 : W ≠ 7"].every(x=>source.includes(x)));
+ ck("growth_exclusion_uses_low_carry_identity",source.includes("have hl : carry p 1 = (p 0+0)/10 := rfl"));
+ ck("no_native_credit",provenance.native_processes===0&&provenance.accepted_proof_replays===0&&provenance.original196_status==="UNDECIDED");
+ return C;
+}
+const checks=checkTask48(read("sources/EighteenFiveSixNineIncoming.lean.txt"),read("sources/ImportedAudit.lean.txt"),JSON.parse(read("API_BINDINGS.json")),read("reference_inputs/task46_source.lean.txt"),JSON.parse(read("PROVENANCE.json")),H);
+process.stdout.write(JSON.stringify({schema:"p196-task48-returned-source-checks-v1",checks_passed:checks.length,checks_failed:checks.filter(x=>!x.pass).length,native_verification:false,scalar_census_executions:0,checks},null,2)+"\n");
