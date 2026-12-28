@@ -77,13 +77,14 @@ function checkSource(input) {
   const source=content("source"), audit=content("audit"), api=json("api"), dep=json("dependency");
   const fq=api.module+".actual196_two_eight_ten_twelve_incoming";
   const raw=rawType(source,"actual196_two_eight_ten_twelve_incoming");
-  const importedRaw=rawType(audit,"imported_actual196_two_eight_ten_twelve_incoming");
+  const exampleStart=audit.indexOf("example"); if(exampleStart<0)throw Error("missing explicit imported example");
+  const importedRaw=audit.slice(exampleStart+7,audit.indexOf(":=",exampleStart));
   for(const [name,r] of Object.entries(input.refs)) {
     const p=H(r.content);
     test("full ordinary input pins: "+name,["bytes","sha256","git_blob"].every(k=>p[k]===r.hash[k]));
   }
   test("source origin exact",input.source_origin==="8cb8efd413f78f950a90371d3e1eff7d712a4b46" && input.refs.source.ref===input.source_origin);
-  test("audit origin exact",input.audit_origin===input.source_origin && input.refs.audit.ref===input.audit_origin);
+  test("audit origin exact",input.audit_origin==="be3af7048473add072559c9abdeaaa71f7ebc9c4" && input.refs.audit.ref===input.audit_origin);
   test("source parent is actual Task46 author final",input.source_commit.parents.length===1 && input.source_commit.parents[0].sha==="3112a436de7002637c15338ea3ca7d1c86932f50");
   test("source commit tree actual",input.source_commit.sha===input.source_origin && input.source_commit.tree.sha==="0e7bc05fe15392ce3093e2d2c30388638ac6c378");
   test("one public declaration",(source.match(/^theorem /gm)||[]).length===1);
@@ -95,6 +96,9 @@ function checkSource(input) {
   test("only retained Foundation and Prefix imports",JSON.stringify(api.direct_dependencies)===JSON.stringify(["P196.Foundations.LychrelDigitSums","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"]));
   test("audit imports exact candidate",(audit.match(/^import .+$/gm)||[]).join("\n")==="import "+api.module);
   test("raw source/audit types literal",raw===importedRaw);
+  test("one explicit imported example",(audit.match(/^example\b/gm)||[]).length===1);
+  test("audit source-endpoint axiom command",(audit.match(/^#print axioms .+$/gm)||[]).join("\n")==="#print axioms "+fq);
+  test("audit has no extra theorem declaration",!/^theorem /m.test(audit));
   test("complete raw type length",H(raw).bytes===1923);
   test("complete trimmed type length",H(raw.trim()).bytes===1917);
   for(const key of ["full_public_types","full_expanded_types"])test(key+" complete",Object.keys(api[key]).length===1 && api[key][fq]===raw.trim());
@@ -158,6 +162,9 @@ function checkSource(input) {
   test("Task46 genuine full interface",review.raw_public_types[oldFq]===oldRaw&&review.raw_expanded_types[oldFq]===oldRaw);
   test("bounded consultation attributed",dep.consultation.agent==="/root/native117_retry"&&dep.consultation.scope.includes("Only the new fourth growing scalar"));
   test("no native or original operations",Object.values(input.operations).every(x=>x===0));
+  const auditRepair=json("audit_presentation_repair");
+  test("audit presentation frames only",auditRepair.frames.length===2&&auditRepair.source_changed===false&&auditRepair.public_type_changed===false&&auditRepair.audit_full_type_changed===false&&auditRepair.audit_rhs_proof_changed===false);
+  test("audit correction source unchanged",auditRepair.source.git_blob===H(source).git_blob&&auditRepair.current_audit.git_blob===H(audit).git_blob);
   const failed=checks.filter(x=>!x.pass);
   return {schema:"p196-source-author-check-v1",module:api.module,status:failed.length?"FAIL":"PASS_SOURCE_ONLY",checks_passed:checks.length-failed.length,checks_failed:failed.length,checks,failures:failed,native_acceptance:false,qualification:"Source/API/provenance checks only. No Lean invocation or independent whole-module review."};
 }
