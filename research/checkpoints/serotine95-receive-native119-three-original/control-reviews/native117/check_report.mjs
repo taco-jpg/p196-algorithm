@@ -1,0 +1,30 @@
+export function checkNative119ThreeControlReport(report,current,I,H){
+ const checks=[],check=(id,x)=>checks.push({id,passed:!!x}),sorted=x=>Array.isArray(x)?x.map(sorted):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sorted(x[k])])):x,eq=(a,b)=>JSON.stringify(sorted(a))===JSON.stringify(sorted(b));
+ const contract=JSON.parse(I.files["core/REVIEW_CONTRACT.json"].content),c=JSON.parse(I.files["core/cases/run-52209428152/CASE.json"].content);
+ check("runtime-report-schema-status",report.schema===contract.report_schema&&report.status==="PASS");
+ check("runtime-required-report-fields",contract.required_report_fields.every(k=>Object.hasOwn(report,k)));
+ check("actual-reviewed-source",report.source_commit===current.source_commit&&report.source_commit==="9361e670427edc5d0db11a834d62db2846a3c406"&&report.source_tree===I.metadata.commits[3].tree);
+ check("current-non-author-reviewer",report.reviewer==="Native117 /root/native117_retry"&&report.reviewer!==contract.author&&report.source_author===contract.author);
+ check("prior-participation-disclosed",["prior W11 receiver adaptation","previous native119 preparation","accepted ZeroBranch source repair","Root implemented"].every(s=>report.independence_disclosure.includes(s)));
+ check("fresh-independent-check-result",current.passed===424&&current.failed===0&&report.checks_passed===current.passed&&report.checks_failed===0);
+ for(const [role,key] of [["receiver","core/receive_originals.py"],["validator","core/validate_originals.py"],["workflow","core/workflow_candidate.yml.txt"],["prepared_plan","core/RECEIVE_PLAN.json"]])check("current-runtime-pin:"+role,report[role+"_sha256"]===H(I.files[key].content).sha256&&eq(report[role+"_pin"],H(I.files[key].content)));
+ check("actual-author-final",report.author_final==="10ea630b6d102b5d9a3ca1b6a0715624e9e3ac15"&&I.metadata.commits[5].commit===report.author_final);
+ check("actual-binding-origin-and-pin",eq(report.actual_source_binding,{...I.files["author/binding/ACTUAL_SOURCE_BINDING.json"].origin,...H(I.files["author/binding/ACTUAL_SOURCE_BINDING.json"].content)}));
+ check("complete-52-reference-inputs",report.complete_input_count===52&&Object.keys(I.files).length===52&&report.complete_input_bytes===Object.values(I.files).reduce((n,r)=>n+H(r.content).bytes,0));
+ check("complete-current-source-count",report.current_source_file_count===22&&Object.keys(I.files).filter(k=>k.startsWith("core/")).length===22);
+ check("twelve-grounded-findings",report.findings.length===12&&report.findings.every(x=>x.status==="PASS"&&x.finding.length>150&&x.evidence.length>0&&x.evidence.every(k=>I.files[k])));
+ check("three-four-twentyfour-nine-selection",report.exact_selection.providers===3&&report.exact_selection.full_endpoints===4&&report.exact_selection.selected_members===24&&report.exact_selection.original_stage_receipts===9);
+ check("119-to-prospective122-only",report.exact_selection.historical_providers===119&&report.exact_selection.prospective_providers===122&&eq(report.exact_selection.module_order,c.providers.map(p=>p.module)));
+ check("exact-current-original-metadata",["job_id","run_attempt","head","artifact_id"].every(k=>report.exact_selection[k]===c.original[k])&&report.exact_selection.original_run_id===c.original.run_id&&eq(report.exact_selection.zip_pin,{bytes:c.original.zip_bytes,sha256:c.original.zip_sha256})&&eq(report.exact_selection.tar_gzip_pin,{bytes:c.original.tar_bytes,sha256:c.original.tar_sha256}));
+ check("object-pins-metadata-only",eq(report.exact_selection.object_pins,c.providers.map(p=>({module:p.module,...p.object}))));
+ check("literal-baseline-qualification",report.inherited_code.literal_receiver_blocks===22&&report.inherited_code.receiver_top_level_blocks===26&&report.inherited_code.receiver_inverse_frames===15&&report.inherited_code.workflow_inverse_frames===2&&report.inherited_code.validator_literal===true&&report.inherited_code.original_stage_bytes===5290);
+ check("complete-four-type-summary",eq(report.reconstructed_api.map(x=>x.raw_type_bytes),[[222,2686],[4123],[4301]])&&eq(report.reconstructed_api.map(x=>x.full_type_bytes),[[216,2680],[4117],[4295]])&&eq(report.reconstructed_api.map(x=>x.caller_arguments),[[9,9],[7],[10]])&&report.reconstructed_api.every((x,i)=>x.all_four_maps_exact===true&&x.explicit_imported_types===c.providers[i].endpoints.length&&eq(x.endpoints,c.providers[i].endpoints)));
+ check("exact-nine-serialized-receipts",eq(report.original_stage_receipts,c.providers.flatMap(p=>p.accepted_record.stage_receipts))&&report.original_stage_receipts.length===9);
+ check("rejected-v0-defect-preserved",report.correction.rejected_source_commit==="d1b6bb194fccaa1631e7ef0cad9948e09db87024"&&report.correction.prior_wrong_total===27&&report.correction.prior_wrong_multiplier===9&&report.correction.current_multiplier===3&&report.correction.original_requests_before_correction===0&&report.correction.activation_before_correction===false);
+ check("all-current-receipt-totals-nine",["current_validation_total","current_descriptor_total","current_batch_total"].every(k=>report.correction[k]===9));
+ check("author-and-formal-counts-attributed",report.author_checks.current_passed===91&&report.author_checks.initial_passed===84&&report.author_checks.initial_count_invariant_missing===true&&report.author_checks.reviewer_executed_author_checker===false&&report.formal_intake.passed===370&&report.formal_intake.reviewer_reexecuted_parser===false);
+ check("reviewer-predicate-adjustments-visible",report.reviewer_only_adjustments.length===4&&report.reviewer_only_adjustments[0].includes("27 false failures"));
+ check("all-prohibited-review-actions-zero",Object.values(report.boundary).every(x=>x===0));
+ check("no-receiving-or-problem-solution-claim",report.original196_status==="UNDECIDED"&&report.qualification.includes("not a receiver execution")&&report.qualification.includes("Root owns activation")&&report.qualification.includes("neither was rerun"));
+ return {schema:"p196-native119-three-native117-report-contract-checks-v1",passed:checks.filter(x=>x.passed).length,failed:checks.filter(x=>!x.passed).length,checks};
+}
