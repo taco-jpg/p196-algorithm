@@ -1,4 +1,5 @@
 (async function(spec,bodies,key,known=[]){
+ if(load("root177_ensure_leases_code"))await eval(load("root177_ensure_leases_code"))();
  const H=eval(load("root_pub_helper_code")),F=eval("(()=>{"+load("root176_remote_hash_code")+";return {fingerprint};})()");
  const manifest=Object.fromEntries(Object.entries(bodies).map(([p,b])=>[p,F.fingerprint(b)]));
  let journal=load(key+"_journal")||{spec,manifest,steps:[]};store(key+"_bodies",bodies);store(key+"_manifest",manifest);
