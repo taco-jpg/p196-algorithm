@@ -1,0 +1,138 @@
+function verifySeventhPrepareControls(I,T,pinText,canonical){
+ const checks=[],ck=(name,pass,evidence={})=>checks.push({name,pass:!!pass,...evidence});
+ const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+ const bare=p=>({git_blob:p.git_blob,sha256:p.sha256,bytes:p.bytes});
+ const text=p=>{const t=T[p.git_blob];if(typeof t!=="string")throw Error("Missing full ordinary body "+p.git_blob);return t;};
+ const json=p=>JSON.parse(text(p));
+ const A=json(I.api),D=json(I.inverse),P=json(I.packet),C=json(I.contract),X=json(I.checkout);
+ const oldDriver=text(I.baseline.controls.prepare01_driver),driver=text(I.current.driver),oldWF=text(I.baseline.controls.prepare01_workflow),wf=text(I.current.workflow);
+ const role=n=>{const r=P.complete_artifacts.find(x=>x.role===n);if(!r)throw Error("Missing role "+n);return r;};
+ const R=n=>json(role(n).pin),source=text(role("source_unit:source").pin),sourceAPI=R("source_unit:source_API"),deps=R("source_unit:dependencies");
+ const oldOuter=json(I.baseline.controls.prepare01_outer),outer=json(I.current.outer),oldPlan=json(I.baseline.controls.prepare01_proof_plan),plan=json(I.current.proof_plan),staticFiles=json(I.current.static),descriptor=json(I.current.descriptor);
+ for(const row of I.ordinary_members){const q=pinText(text(row.pin));for(const k of ["git_blob","sha256","bytes"])ck("Full selected ordinary "+k+" "+row.path,q[k]===row.pin[k]);}
+ ck("Frozen source and both current authorities",eq(bare(A.source),pinText(source))&&eq(A.sourceApi??A.source_api,role("source_unit:source_API").pin)&&eq(I.source_review,A.review.report));
+ ck("Only fixed ROOT163 author scope",P.fixed_parent.commit===I.subject.parent&&P.fixed_parent.tree===I.subject.parent_tree&&C.fixed_parent.commit===I.subject.parent&&A.fixed_parent.commit===I.subject.parent);
+ ck("Actual executed SOURCE01 baseline tuple",eq(A.baseline,I.baseline)&&eq(D.baseline,I.baseline)&&I.baseline.commit==="c81a5e5edeaab6b99625733eb7506061a9c4ce29"&&I.baseline.run===52248310505&&I.baseline.job===161573432175&&I.baseline.conclusion==="success");
+ function selected(s,oldValue,newValue,offsets){
+  let out=s;
+  for(let j=offsets.length-1;j>=0;j--){const p=offsets[j];if(s.slice(p,p+oldValue.length)!==oldValue)throw Error("Selected inverse span mismatch at "+p);out=out.slice(0,p)+newValue+out.slice(p+oldValue.length);}
+  return out;
+ }
+ for(const [name,before,after,spec] of [["driver",oldDriver,driver,D.driver],["workflow",oldWF,wf,D.workflow]]){
+  ck(name+" complete old pin",eq(pinText(before),bare(spec.before)));
+  ck(name+" complete current pin",eq(pinText(after),bare(spec.after)));
+  ck(name+" exact group count",spec.groups.length===I.expect[name+"_groups"]);
+  ck(name+" exact selected region count",spec.groups.reduce((s,g)=>s+g.count,0)===I.expect[name+"_regions"]);
+  let out=before;
+  for(const [n,g] of spec.groups.entries()){
+   const offsets=g.before_offsets,expectedAfter=offsets.map((p,j)=>p+j*(g.after.length-g.before.length));
+   ck(name+" group "+n+" complete selected offsets",g.count===offsets.length&&g.count===g.after_offsets.length&&eq(expectedAfter,g.after_offsets)&&offsets.every((p,j)=>Number.isInteger(p)&&p>=0&&(j===0||offsets[j-1]+g.before.length<=p)));
+   ck(name+" group "+n+" selected before bytes",offsets.every(p=>out.slice(p,p+g.before.length)===g.before));
+   out=selected(out,g.before,g.after,offsets);
+   ck(name+" group "+n+" selected after bytes",g.after_offsets.every(p=>out.slice(p,p+g.after.length)===g.after));
+  }
+  ck(name+" whole forward inverse exact",out===after);
+  for(const g of spec.groups.slice().reverse())out=selected(out,g.after,g.before,g.after_offsets);
+  ck(name+" whole reverse inverse exact",out===before);
+ }
+ function node(o,path){let v=o;for(const k of path)v=v[k];return v;}
+ function has(o,path){let v=o;for(let j=0;j<path.length-1;j++)v=v[path[j]];return Object.prototype.hasOwnProperty.call(v,path.at(-1));}
+ function put(o,path,value,present){let v=o;for(let j=0;j<path.length-1;j++)v=v[path[j]];if(present)v[path.at(-1)]=JSON.parse(JSON.stringify(value));else delete v[path.at(-1)];}
+ for(const [name,spec] of Object.entries(D.json)){
+  const before=text(spec.before),after=text(spec.after);let value=JSON.parse(before);
+  ck("JSON "+name+" exact group count",spec.groups.length===I.expect.json_groups[name]);
+  for(const [n,g] of spec.groups.entries()){
+   ck("JSON "+name+" before "+n,has(value,g.path)===g.before_present&&(!g.before_present||eq(node(value,g.path),g.before)));
+   put(value,g.path,g.after,g.after_present);
+   ck("JSON "+name+" after "+n,has(value,g.path)===g.after_present&&(!g.after_present||eq(node(value,g.path),g.after)));
+  }
+  ck("JSON "+name+" complete forward bytes",JSON.stringify(value,null,2)+"\n"===after);
+  for(const g of spec.groups.slice().reverse())put(value,g.path,g.before,g.before_present);
+  ck("JSON "+name+" complete reverse bytes",JSON.stringify(value,null,2)+"\n"===before);
+ }
+ function signatureEnd(s,p){
+  let quote=null,escape=false,depth=0;
+  for(let j=p;j<s.length;j++){const c=s[j];
+   if(quote){if(escape){escape=false;continue;}if(c==="\\"){escape=true;continue;}if(c===quote)quote=null;continue;}
+   if(c==="'"||c==='"'){quote=c;continue;}
+   if("([{".includes(c))depth++;else if(")]}".includes(c))depth--;else if(c===":"&&depth===0)return j+1;
+  }throw Error("Unterminated Python signature");
+ }
+ function decl(s,z,label){
+  ck(label+" numeric span and containment",Number.isInteger(z.start_utf16)&&Number.isInteger(z.end_utf16)&&z.start_utf16>=0&&z.start_utf16<=z.header_start_utf16&&z.header_start_utf16<z.header_end_utf16&&z.header_end_utf16<=z.end_utf16&&z.end_utf16<=s.length);
+  ck(label+" exact whole body",s.slice(z.start_utf16,z.end_utf16)===z.text);
+  ck(label+" exact signature slice",s.slice(z.header_start_utf16,z.header_end_utf16)===z.header);
+  ck(label+" independently located signature colon",signatureEnd(s,z.header_start_utf16)===z.header_end_utf16);
+  ck(label+" body identity",eq(pinText(z.text),bare(z.pin)));
+  ck(label+" header identity",eq(pinText(z.header),bare(z.header_pin)));
+  ck(label+" header has actual name",z.header.startsWith("def "+z.name+"("));
+ }
+ const top=s=>[...s.matchAll(/^def ([A-Za-z_]\w*)\(/gm)].map(m=>({name:m[1],start:m.index}));
+ ck("Complete42 top-level definitions",A.functions.length===42&&top(oldDriver).length===42&&top(driver).length===42);
+ ck("Complete top-level name order",eq(top(oldDriver).map(x=>x.name),A.functions.map(x=>x.name))&&eq(top(driver).map(x=>x.name),A.functions.map(x=>x.name)));
+ for(const f of A.functions){
+  decl(oldDriver,f.before,"old top "+f.name);decl(driver,f.after,"current top "+f.name);
+  ck("Unchanged exact header "+f.name,f.before.header===f.after.header&&f.signature_unchanged===true);
+  ck("Truthful complete body comparison "+f.name,(f.before.text===f.after.text)===f.whole_unchanged);
+ }
+ const changed=A.functions.filter(f=>!f.whole_unchanged).map(f=>f.name);
+ ck("Exactly37 unchanged functions and five declared changes",A.functions.filter(f=>f.whole_unchanged).length===37&&eq(changed,I.expect.changed_functions)&&eq(A.changed_function_names,changed));
+ ck("All seven nested declarations retained",A.nested_functions.length===7);
+ for(const f of A.nested_functions){decl(oldDriver,f.before,"old nested "+f.name);decl(driver,f.after,"current nested "+f.name);ck("Whole nested body unchanged "+f.name,f.before.text===f.after.text&&f.whole_unchanged===true);}
+ const parts=text(A.parts_helper.source);
+ ck("Assembler current and executed bytes exact",eq(A.parts_helper.source,I.baseline.controls.prepare01_assembler)&&eq(A.parts_helper.source,I.current.parts));
+ for(const f of A.parts_helper.declarations)decl(parts,f,"assembler "+f.name);
+ const review=json(A.review.report),sc=json(A.review.source_checks),wc=json(A.review.whole_checks),dc=json(A.review.detached_checks),ac=R("source_unit:source_custody");
+ ck("Current root review exact schema and people",review.schema==="p196.e8.phase-nine-seventh-profile-source02-genuine-source-review.v1"&&review.status==="PASS_GENUINE_SOURCE_REVIEW_UNCOMPILED"&&review.reviewer==="root"&&review.author==="frontier_audit");
+ ck("Current root review exact packet API and dependencies",eq(review.source_packet,role("source_unit:source_packet").pin)&&eq(review.source_api,role("source_unit:source_API").pin)&&eq(review.dependencies,R("source_unit:source_packet").dependencies)&&eq(review.public_endpoints,sourceAPI.public_endpoints));
+ ck("Current root review truthful UNCOMPILED and null result",review.compiler_status==="UNCOMPILED_SOURCE02"&&review.native_result===null&&review.actual_source02_freeze===null&&review.blockers.length===0&&review.source_changes_requested.length===0&&review.api_changes_requested.length===0&&review.metadata_changes_requested.length===0);
+ ck("All current root source checks retained",sc.schema==="E8_SEVENTH_SOURCE02_ROOT_INDEPENDENT_CHECKS_V1"&&sc.status==="PASS_SOURCE02_UNCOMPILED"&&sc.check_count===602&&sc.passed===602&&sc.checks.length===602&&sc.failed===0&&sc.failures.length===0&&sc.checks.every(x=>x.pass===true));
+ ck("Root source check coverage exact",sc.own_headers===17&&sc.unchanged_public_bodies===2&&sc.provider_spans===55&&sc.complete_providers===9&&sc.private_bindings===15&&sc.required_records===105&&sc.actual_input_records===625&&sc.accepted_proofs_replayed===0&&sc.compiled===false);
+ for(const [label,q,n] of [["whole",wc,390],["detached",dc,86]])ck("Complete root "+label+" check document",q.schema==="p196.e8.complete-additive-tree-review.v2"&&q.status==="PASS"&&q.check_count===n&&q.checks.length===n&&q.failures.length===0&&q.checks.every(x=>x.pass===true)&&q.overwrites===0&&q.deletions===0);
+ ck("Source review sum1078 is exact602+390+86",review.check_count===1078&&review.passed===1078&&review.failed===0&&review.check_count===sc.check_count+wc.check_count+dc.check_count);
+ ck("Exact root source candidate and detached scope",wc.candidate===review.subject.commit&&wc.candidate==="d33484c3e03de76165c62e2f06311495613ff703"&&wc.tree===review.subject.tree&&wc.tree==="d657f4607679ff8a8c617faa6e6036bc79763035"&&dc.parent===wc.candidate&&dc.candidate==="e1e796ac9db0c7c586454f6a2190d77efa01db4a"&&dc.tree==="5c98d2ee7252356492fe201bb83b51011b170a5a");
+ ck("Exact complete root review document links",eq(review.independent_checks,{source_and_actual_binding:A.review.source_checks,source_count:602,whole:A.review.whole_checks,whole_count:390,detached:A.review.detached_checks,detached_count:86}));
+ ck("Current author custody labels match runtime guard",ac.schema==="e8-phase-nine-seventh-profile-repository-custody-v1"&&ac.status==="FULL_AUTHOR_CUSTODY_CLOSED_SOURCE_ONLY_UNCOMPILED"&&eq(ac.packet,{label:"SEVENTH_PACKET",...review.source_packet})&&eq(ac.api,{label:"SEVENTH_SOURCE_API",...review.source_api})&&eq(ac.dependencies,review.dependencies)&&ac.compile_status==="UNCOMPILED");
+ ck("Closed root source custody locator is exact",eq(descriptor.source_peer_final_custody_locator,A.review.custody)&&eq(json(A.review.custody).report,A.review.report)&&json(A.review.custody).independent_checks===1078);
+ for(const [field,roleName] of [["source_packet","source_unit:source_packet"],["source_api","source_unit:source_API"],["source_dependencies","source_unit:dependencies"],["source_author_custody","source_unit:source_custody"]])ck("Descriptor source binding "+field,eq(descriptor[field],role(roleName).pin));
+ for(const [field,key] of [["current_source_review","report"],["current_source_checks","source_checks"],["current_source_whole_checks","whole_checks"],["current_source_detached_checks","detached_checks"]]){
+  ck("Descriptor root evidence "+field,eq(descriptor[field],A.review[key]));
+  ck("Plan and outer exact root evidence "+field,eq(bare(plan.phase_nine_seventh_carry625_staging[field]),A.review[key])&&eq(bare(outer.staging[field.replace("current_","")]),A.review[key]));
+ }
+ const req=R("source_unit:required105"),map=R("source_unit:actual625_map"),receipt=R("source_unit:actual625_receipt"),inputPlan=R("source_unit:actual625_plan"),root=R("source_unit:actual625_root");
+ ck("Exact admitted Sixth625 input authority",root.status==="ACCEPTED_EXACT_ACTUAL625_INPUT_EXTENDING_ACTUAL_CARRY624_WITH_PREVIOUSLY_ACCEPTED_SIXTH03"&&root.actual_input.pairs===625&&eq(root.actual_input.map,role("source_unit:actual625_map").pin)&&eq(root.actual_input.receipt,role("source_unit:actual625_receipt").pin)&&eq(root.actual_input.plan,role("source_unit:actual625_plan").pin));
+ ck("Exactly625 full accepted map records",Object.keys(map).length===625&&receipt.pairs===625&&receipt.accepted_target_count===1&&receipt.reused_existing_pair_count===624&&receipt.compilers_invoked===0&&receipt.checkers_invoked===0);
+ const accepted={pairs:625,source_plan_sha256:root.actual_input.plan.sha256,intake_receipt_sha256:root.actual_input.receipt.sha256,modules_sha256:root.actual_input.map.sha256};
+ ck("Every current accepted-input binding identical",eq(req.input,accepted)&&eq(plan.native_input,accepted)&&eq(outer.accepted_input,accepted)&&eq(oldOuter.accepted_input,accepted)&&eq(oldPlan.native_input,accepted));
+ ck("Complete105 source required records and names",req.count===105&&Object.keys(req.records).length===105&&eq(req.records,deps.complete_required105_records)&&eq(Object.keys(req.records).sort(),outer.staging.required_project_dependency_names.slice().sort()));
+ for(const [n,record] of Object.entries(req.records)){
+  ck("Exact accepted complete record "+n,eq(record,map[n]));
+  ck("Source and object identities retained "+n,typeof record.source_sha256==="string"&&typeof record.object_sha256==="string"&&record.source_sha256===map[n].source_sha256&&record.object_sha256===map[n].object_sha256);
+  ck("Every project import in105 "+n,record.imports.filter(x=>x.startsWith("P196.")).every(x=>Object.prototype.hasOwnProperty.call(req.records,x)));
+ }
+ const target=P.scope.target_order[0],targetRecord=plan.modules[target],targetDescriptor=descriptor.targets[0];
+ ck("Single new target absent from625 and105",P.scope.target_count===1&&P.scope.endpoint_count===2&&descriptor.targets.length===1&&plan.target_order.length===1&&Object.keys(plan.modules).length===1&&!Object.prototype.hasOwnProperty.call(map,target)&&!Object.prototype.hasOwnProperty.call(req.records,target));
+ ck("Exact source37f2 selected everywhere",eq(bare(targetDescriptor),pinText(source))&&targetRecord.sha256===pinText(source).sha256&&targetRecord.bytes===pinText(source).bytes&&eq(bare(review.source),pinText(source)));
+ ck("Exact source target order and two endpoints",eq(plan.target_order,P.scope.target_order)&&eq(descriptor.target_order,plan.target_order)&&eq(targetDescriptor.endpoints,targetRecord.endpoints)&&eq(targetRecord.endpoints,sourceAPI.public_endpoints.map(x=>typeof x==="string"?x:x.name))&&targetRecord.endpoints.length===2);
+ for(const ty of targetDescriptor.intended_types){
+  const actual=source.slice(ty.start_utf16,ty.type_end_utf16);
+  ck("Exact current public source header "+ty.name,actual===ty.source_header&&actual.replace(/\s*:=\s*$/,"")===ty.statement&&eq(pinText(ty.statement),ty.statement_pin));
+ }
+ ck("Same accepted direct Sixth import only",eq(targetRecord.imports,["P196.NeutralNineCap.EightBulkPhaseNineSixthProfile"])&&eq(targetDescriptor.imports,targetRecord.imports)&&eq(sourceAPI.imports,targetRecord.imports));
+ ck("Source runtime and proof limits unchanged",eq(plan.runtime,oldPlan.runtime)&&eq(plan.limits,oldPlan.limits)&&eq(outer.limits,oldOuter.limits)&&outer.limits.cpu_seconds===1200&&outer.limits.wall_seconds===1260&&outer.limits.address_space_bytes===8589934592);
+ ck("Exactly18 immutable bundle files",staticFiles.bundle_file_count===18&&staticFiles.bundle_files.length===18&&new Set(staticFiles.bundle_files.map(x=>x.path)).size===18&&staticFiles.bundle_bytes===staticFiles.bundle_files.reduce((s,x)=>s+x.bytes,0));
+ const byPath=new Map(P.complete_artifacts.map(x=>[x.path,x]));
+ for(const b of staticFiles.bundle_files){const r=byPath.get(P.checkpoint+"/"+b.path);ck("Full exact bundle leaf "+b.path,r&&r.pin.sha256===b.sha256&&r.pin.bytes===b.bytes);}
+ const dataPaths=[targetRecord.path,outer.staging.source_plan_path??plan.required_result_intake,...outer.staging.evidence_copies.map(x=>x.path),...outer.staging.actual_metadata.map(x=>x.path)];
+ ck("Exactly21 data and30 total unique staged writes",outer.staging.evidence_copies.length===16&&outer.staging.actual_metadata.length===3&&outer.staging.source_control_bindings.length===9&&1+1+16+3===21&&outer.staging.fresh_write_count===30);
+ ck("Only two added bundle review documents",staticFiles.bundle_files.length-json(I.baseline.controls.prepare01_static).bundle_files.length===2&&staticFiles.bundle_files.slice(-2).map(x=>x.path).join("|")==="bundle/reviews/SEVENTH_ROOT_WHOLE_CHECKS.json|bundle/reviews/SEVENTH_ROOT_DETACHED_CHECKS.json");
+ ck("All nine historical/current loader roles retained",outer.staging.source_control_bindings.length===9&&outer.staging.source_control_bindings.some(x=>x.path.endsWith("intake_after_scalar_moving622_c458_history.py")&&x.sha256==="54798043c8c6743f44e7556f093414652963230fcf2fb361bf99d61c6c627e26")&&outer.staging.source_control_bindings.some(x=>x.path.endsWith("intake_after_scalar_moving622_c6b42d5_history.py")&&x.sha256==="e04b637797dbd19dab0936c3a60a38d44036d3205f280521a2873ea9c86b5858"));
+ ck("Current279f result/input and39b5 transport exact",outer.staging.native_result_intake.sha256==="20b2ac87db311b14b9aa2adf61ae70f1767794caa77ec8e04f1a63d49fce2ab8"&&outer.helpers.delta_content.sha256==="4dd778f369da4ca5c49975297f6c6430e3e0df6695bdb94ef7f5c187bd00f0d3"&&inputPlan.intake_sha256===outer.staging.native_result_intake.sha256&&outer.helpers.delta_parts.sha256===A.parts_helper.source.sha256);
+ ck("First-only branch and workflow agree",P.branch===outer.branch&&P.workflow_path===outer.workflow_path&&C.branch===P.branch&&C.workflow===P.workflow_path&&wf.includes("branches: ["+P.branch+"]")&&wf.includes("- "+P.workflow_path)&&wf.includes("github.ref == 'refs/heads/"+P.branch+"'"));
+ ck("Current workflow validates exact outer digest",wf.includes(pinText(text(I.current.outer)).sha256));
+ ck("First push and exact attempt guards unchanged",driver.includes('os.environ.get("GITHUB_RUN_ATTEMPT") == "1"')&&driver.includes('os.environ.get("GITHUB_EVENT_NAME") == "push"')&&wf.includes("cancel-in-progress: false")&&wf.includes("timeout-minutes: 100"));
+ ck("Current source actual-freeze and native slots remain null",P.actual_source_freeze===null&&P.actual_source_plan===null&&P.actual_source_bundle===null&&P.native_result===null&&descriptor.actual_source_freeze===null&&descriptor.native_result===null&&A.actual_source_commit===null&&A.actual_source_tree===null&&A.actual_source_bundle===null&&A.actual_source_plan===null&&A.actual_source_freeze===null&&A.native_result===null);
+ ck("Full preservation and no target proof inside preparer",driver.includes('need(not os.path.lexists(destination), "Preserve every existing source or evidence destination: " + path)')&&driver.includes('need(not os.path.lexists(object_path), "New target object already exists in the accepted input: " + name)')&&driver.includes('"compiler_invoked": False, "checker_invoked": False')&&wf.includes("original_accepted_proofs_retried=False")&&wf.includes("new_targets_uncompiled=True"));
+ ck("Exact137 checkout inventory",X.total===137&&X.paths.length===137&&new Set(X.paths.map(x=>x.path)).size===137&&X.new_paths===29&&X.inherited_paths===108);
+ return{schema:"p196.e8-seventh-source-prepare02-independent-control-checks.v1",status:checks.every(x=>x.pass)?"PASS_CURRENT_CONTROL_DERIVATION_API_AND_SOURCE_GATES":"BLOCKED",subject:I.subject,source:A.source,packet:I.packet,pass:checks.filter(x=>x.pass).length,fail:checks.filter(x=>!x.pass).length,checks,source_math_reused:I.source_review,compiler_invocations:0,runtime_actions:0,original_requests:0,ref_actions:0};
+}

@@ -1,0 +1,116 @@
+(()=>{
+function reviewCandidateMetadata(I,M,hashTree,pinText){
+ const checks=[],check=(name,pass,detail={})=>checks.push({name,pass:!!pass,...detail});
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ check("Exact candidate commit",M.candidate.sha===I.candidate&&M.candidate.tree.sha===I.tree);
+ check("Exact sole fixed parent",M.candidate.parents.length===1&&M.candidate.parents[0].sha===I.parent&&M.parent.sha===I.parent&&M.parent.tree.sha===I.parent_tree);
+ for(const [sha,n]of Object.entries(M.nodes)){
+   check("Complete node metadata "+sha,n.sha===sha&&n.truncated!==true&&Array.isArray(n.tree));
+   check("Fresh canonical tree identity "+sha,hashTree(n.tree)===sha);
+   check("Unique immediate names "+sha,new Set(n.tree.map(e=>e.path)).size===n.tree.length);
+   check("Only safe immediate paths "+sha,n.tree.every(e=>typeof e.path==="string"&&e.path.length>0&&!e.path.includes("/")&&e.path!=="."&&e.path!==".."));
+ }
+ const added=[],changed=[],removed=[],overwritten=[];
+ function walk(b,a,prefix){
+   const an=M.nodes[a],bn=b?M.nodes[b]:{tree:[]};
+   if(!an||!bn)throw Error("Incomplete compared metadata");
+   const before=Object.fromEntries(bn.tree.map(e=>[e.path,e])),after=Object.fromEntries(an.tree.map(e=>[e.path,e]));
+   changed.push({path:prefix,before:b,after:a});
+   for(const [name,x]of Object.entries(before)){
+     const y=after[name],path=prefix?prefix+"/"+name:name;
+     check("Inherited entry preserved or traversed: "+path,!!y&&x.mode===y.mode&&x.type===y.type);
+     if(!y){removed.push(path);continue;}
+     if(x.sha===y.sha)continue;
+     if(x.type==="tree"&&y.type==="tree")walk(x.sha,y.sha,path);
+     else overwritten.push({path,before:x,after:y});
+   }
+   for(const [name,y]of Object.entries(after)){
+     if(before[name])continue;
+     const path=prefix?prefix+"/"+name:name;
+     if(y.type==="tree")walk(null,y.sha,path);else added.push({path,mode:y.mode,type:y.type,sha:y.sha});
+   }
+ }
+ walk(I.parent_tree,I.tree,"");
+ check("No deletions",removed.length===0,{removed});
+ check("No overwrite",overwritten.length===0,{overwritten});
+ const expected=I.files.map(r=>({path:r.path,mode:r.mode||"100644",type:r.type||"blob",sha:r.pin.git_blob})).sort((a,b)=>a.path.localeCompare(b.path));
+ check("Exact complete additive leaf set",eq(added.sort((a,b)=>a.path.localeCompare(b.path)),expected));
+ check("Unique selected paths",new Set(expected.map(x=>x.path)).size===expected.length);
+ check("All selected leaves ordinary regular blobs",added.every(x=>x.mode==="100644"&&x.type==="blob"));
+ for(const r of expected)check("Selected exact blob at "+r.path,added.some(x=>eq(x,r)));
+ return{schema:"p196.seventh-source02-preparation-independent-canonical-review.v1",status:checks.every(x=>x.pass)?"PASS_COMPLETE_ADDITIVE_CANDIDATE":"BLOCKED",candidate:I.candidate,tree:I.tree,parent:I.parent,parent_tree:I.parent_tree,pass:checks.filter(x=>x.pass).length,fail:checks.filter(x=>!x.pass).length,checks,additions:added,changed_nodes:changed,complete_metadata_nodes:Object.keys(M.nodes).length,no_ref_action:true};
+}
+
+function verifySeventhRuntime(I,M,T,hashTree,pinText,canonical,baseReview){
+ const out=baseReview(I,M,hashTree,pinText),checks=out.checks;
+ const ck=(name,pass,detail={})=>checks.push({name,pass:!!pass,...detail});
+ const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+ const json=p=>JSON.parse(T[p.git_blob]);
+ const X=json(I.checkout),B=json(I.baseline_checkout),packet=json(I.packet);
+ const sourceRole=n=>packet.complete_artifacts.find(r=>r.role===n);
+ const outer=json(sourceRole("runtime:outer").pin),wf=T[sourceRole("runtime:workflow").pin.git_blob];
+ function at(root,path){
+  let sha=root,entry=null;const parts=path.split("/");
+  if(parts.some(x=>!x||x==="."||x===".."))throw Error("Unsafe exact path "+path);
+  for(let i=0;i<parts.length;i++){
+   const n=M.nodes[sha];if(!n)throw Error("Missing full tree "+sha+" for "+path);
+   entry=n.tree.find(e=>e.path===parts[i]);if(!entry)return null;
+   if(i<parts.length-1){if(entry.type!=="tree"||entry.mode!=="040000")throw Error("Non-directory "+path);sha=entry.sha;}
+  }
+  return {entry,parent_tree:sha};
+ }
+ ck("Exactly126 additive ordinary leaves",out.additions.length===I.expected_additions);
+ ck("Exactly30 complete changed candidate nodes",out.changed_nodes.length===I.expected_changed_nodes);
+ ck("137 unique exact current checkout consumers",X.paths.length===I.expected_runtime&&new Set(X.paths.map(x=>x.path)).size===I.expected_runtime);
+ let opaque=0,ordinary=0,inherited=0,added=0;
+ for(const r of X.paths){
+  const a=at(I.tree,r.path);ck("Current physical consumer "+r.path,!!a&&a.entry.type==="blob"&&a.entry.mode==="100644"&&a.entry.sha===r.git_blob&&a.entry.size===r.bytes);
+  if(r.opaque){opaque++;ck("Opaque input is inherited metadata only "+r.path,r.source!=="candidate_addition"&&!Object.prototype.hasOwnProperty.call(T,r.git_blob));}
+  else{ordinary++;const text=T[r.git_blob],q=typeof text==="string"?pinText(text):null;ck("Complete ordinary runtime identity "+r.path,!!q&&q.git_blob===r.git_blob&&q.bytes===r.bytes&&(r.sha256===undefined||q.sha256===r.sha256));}
+  if(r.source==="candidate_addition"){added++;ck("New runtime consumer selected in exact candidate additions "+r.path,out.additions.some(x=>x.path===r.path&&x.sha===r.git_blob));}
+  else{inherited++;const p=at(I.parent_tree,r.path);ck("Inherited runtime consumer unchanged from ROOT163 "+r.path,!!p&&p.entry.sha===r.git_blob&&p.entry.size===r.bytes&&p.entry.mode==="100644");}
+ }
+ ck("29 fresh and108 inherited runtime leaves",added===I.expected_new_runtime&&inherited===I.expected_inherited_runtime);
+ ck("91 opaque inherited bodies not fetched",opaque===91&&ordinary===46);
+ const lines=wf.split("\n"),s=lines.findIndex(x=>x.trim()==="sparse-checkout: |"),selected=[];
+ if(s<0)throw Error("No sparse checkout block");
+ for(let i=s+1;i<lines.length&&/^ {12}\//.test(lines[i]);i++)selected.push(lines[i].trim().replace(/^\//,""));
+ ck("Every physical consumer exactly covered by literal sparse selectors",eq(selected.slice().sort(),X.paths.map(r=>r.path).sort())&&selected.length===137);
+ const exec=M.executed_baseline;
+ ck("Actually executed c81 SOURCE01 commit and tree",exec.sha===I.executed_baseline.commit&&exec.tree.sha===I.executed_baseline.tree);
+ ck("Retained baseline inventory is explicitly ROOT163 custody",B.root===I.parent_tree&&B.leaf_count===135&&B.leaves.length===135);
+ for(const l of B.leaves){
+  const r=l.requested,a=at(I.executed_baseline.tree,r.path);
+  ck("Actually executed SOURCE01 physical consumer "+r.path,!!a&&a.entry.sha===r.git_blob&&a.entry.size===r.bytes&&a.entry.mode==="100644"&&a.entry.type==="blob");
+ }
+ for(const n of ["prepare01_driver","prepare01_outer","prepare01_workflow","prepare01_static","prepare01_proof_plan","prepare01_descriptor","prepare01_assembler"]){
+  const p=I.executed_baseline.controls[n],matches=B.leaves.filter(l=>l.requested.git_blob===p.git_blob);
+  ck("Executed baseline selects complete control "+n,matches.length>=1&&matches.every(l=>{const a=at(I.executed_baseline.tree,l.requested.path);return a&&a.entry.sha===p.git_blob&&a.entry.size===p.bytes;}));
+ }
+ const byPath=Object.fromEntries(X.paths.map(r=>[r.path,r]));
+ const oldOuter=json(I.executed_baseline.controls.prepare01_outer);
+ function bound(label,p){const r=byPath[p.path];let digest=false;if(r){if(r.opaque){const before=at(I.executed_baseline.tree,r.baseline_path||r.path);digest=eq(p,oldOuter.source.bundle)&&!!before&&before.entry.sha===r.git_blob&&before.entry.size===r.bytes;}else digest=typeof T[r.git_blob]==="string"&&pinText(T[r.git_blob]).sha256===p.sha256;}ck("Live consumer binding "+label,!!r&&r.bytes===p.bytes&&digest);}
+ bound("runner",outer.runner);bound("static manifest",outer.staging.static_inputs);bound("original625 source plan",outer.original_intake.plan);bound("original source bundle",outer.source.bundle);
+ for(const [k,p]of Object.entries(outer.helpers))bound("helper "+k,p);
+ for(const [k,p]of Object.entries(outer.artifacts))bound("parts manifest "+k,p.parts_manifest);
+ for(const p of outer.staging.source_control_bindings)bound("installed controller "+p.role,{path:p.control_path,sha256:p.sha256,bytes:p.bytes});
+ const controls=outer.staging.source_control_bindings;
+ const curr=controls.find(x=>x.role==="current_sixth_carry625_input_and_future_result_intake");
+ const prior=controls.find(x=>x.role==="mandatory_prior_c6b_parent_context"),hist=controls.find(x=>x.role==="mandatory_historical_after622");
+ ck("Current279f and both mandatory adjacent histories",curr&&prior&&hist&&byPath[curr.control_path].git_blob==="279f66538bac846a5d49278ae81989fc8f0a1c80"&&byPath[prior.control_path].git_blob==="c6b42d5dfd25c7e5918db7cbe5920ff422b264eb"&&byPath[hist.control_path].git_blob==="c45838dcea434ff52728e78acfd5a5039999550d");
+ const dirname=p=>p.slice(0,p.lastIndexOf("/"));
+ ck("Both mandatory history destinations adjacent to selected validator",dirname(curr.path)===dirname(prior.path)&&dirname(curr.path)===dirname(hist.path));
+ ck("Exact accepted39b5 input transport physical",byPath[outer.helpers.delta_content.path].git_blob==="39b5d8e10f8d772e7acc0b05b42ee113174d4fd7");
+ for(const [kind,art]of Object.entries(outer.artifacts)){
+  const manifestRow=byPath[art.parts_manifest.path],parts=json(manifestRow);
+  ck("Exact "+kind+" parts manifest ordinary identity",eq(pinText(T[manifestRow.git_blob]),{git_blob:manifestRow.git_blob,sha256:art.parts_manifest.sha256,bytes:manifestRow.bytes})&&eq(art,oldOuter.artifacts[kind]));
+  const list=parts.parts??parts.files;
+  if(!Array.isArray(list))throw Error("Unknown parts manifest schema "+kind);
+  const dir=dirname(art.parts_manifest.path);
+  for(const r of list){const path=r.path?.startsWith("research/")||r.path?.startsWith("reports/")?r.path:dir+"/"+(r.path??r.name??r.filename);
+   const row=byPath[path],before=row?at(I.executed_baseline.tree,row.baseline_path||path):null;ck("Exact "+kind+" packed part checkout "+path,!!row&&row.opaque===true&&row.bytes===(r.bytes??r.size)&&/^[0-9a-f]{64}$/.test(r.sha256??r.sha)&&!!before&&before.entry.sha===row.git_blob&&before.entry.size===row.bytes&&(r.git_blob_sha===undefined||r.git_blob_sha===row.git_blob));}
+ }
+ return {...out,status:checks.every(x=>x.pass)?"PASS_FULL_CANDIDATE_AND_ALL_RUNTIME_CONSUMERS":"BLOCKED",pass:checks.filter(x=>x.pass).length,fail:checks.filter(x=>!x.pass).length,checks,runtime:{total:X.paths.length,opaque,ordinary,new:added,inherited},executed_baseline_runtime:B.leaves.length,source_math_reused:true,proof_invocations:0,original_requests:0,opaque_body_reads:0,ref_actions:0};
+}
+return (I,M,T,hashTree,pinText,canonical)=>verifySeventhRuntime(I,M,T,hashTree,pinText,canonical,reviewCandidateMetadata);
+})()

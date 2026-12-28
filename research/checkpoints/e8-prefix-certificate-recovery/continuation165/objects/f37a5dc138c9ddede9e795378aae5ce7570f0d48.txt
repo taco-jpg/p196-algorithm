@@ -1,0 +1,40 @@
+(function evaluate(input) {
+  "use strict";
+  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  function scan(xs,c){const carry=[c],digits=[];for(const a of xs){digits.push((a+c)%10);c=Math.floor((a+c)/10);carry.push(c);}return {carry,digits,exit:c};}
+  function step(u,tail,inlet){
+    const f=input.physical_frames[u%76],lo=scan(tail,inlet),hi=scan(tail.slice().reverse(),f.highIn);
+    const hd=hi.digits.slice().reverse(),lh=lo.exit===0?f.lowHead0:f.lowHead1,hr=lo.exit===0?f.highRight0:f.highRight1;
+    const aligned=f.highLeft0.length===0;
+    if(f.highLeft0.length!==(aligned?0:1)||f.highLeft1.length!==f.highLeft0.length||lh.length!==1||hr.length!==(aligned?1:0))throw Error("unsupported frame");
+    const low=lo.digits.concat(lh);
+    const raw=aligned?low.map((a,i)=>a+hd.concat(hr)[i]):low.slice(1).map((a,i)=>a+hd[i]);
+    const nr=f.targetRight.length,terminal=nr===0?[]:raw.slice(-nr);
+    const suffix=nr===0?raw:raw.slice(0,-nr);
+    const checks={suffix_guard:(lo.exit===0?f.suffix0:f.suffix1)===true,target_right:eq(terminal,f.targetRight),bounded:suffix.every(a=>Number.isInteger(a)&&0<=a&&a<=18),crop_length:f.targetLeft.length+f.targetRight.length===1};
+    return {u,source_suffix:tail,inlet,low_scan:lo,reverse_scan:hi,raw_known_suffix:raw,target_right:f.targetRight,actual_left_crop_length:f.targetLeft.length,target_suffix:suffix,checks,pass:Object.values(checks).every(Boolean)};
+  }
+  const arms=[];
+  for(const initial of input.initial){
+    let states=[{tail:[initial.q].concat(input.scope.tail),incoming:initial.e}],stopped=null;
+    const layers=[{u:input.scope.start_phase,states}],edges=[];
+    for(let u=input.scope.start_phase;u<=input.scope.last_phase_inclusive;u++){
+      const next=new Map(),current=[];
+      for(const state of states){
+        if(state.tail.length===0){stopped="NO_KNOWN_SUFFIX";break;}
+        const inlets=u===input.scope.start_phase?[initial.e]:(u===11&&initial.t!==null?[initial.t]:[0,1]);
+        for(const inlet of inlets){
+          const edge=step(u,state.tail,inlet);current.push(edge);
+          if(edge.pass)next.set(JSON.stringify(edge.target_suffix),{tail:edge.target_suffix});
+        }
+      }
+      edges.push({u,edges:current});
+      states=[...next.values()].sort((a,b)=>JSON.stringify(a.tail).localeCompare(JSON.stringify(b.tail)));
+      layers.push({u:u+1,states});
+      if(states.length>input.limits.max_states)throw Error("state limit");
+      if(stopped||states.length===0)break;
+    }
+    arms.push({initial,layers,edges,stopped,projection_dead:states.length===0&&stopped===null});
+  }
+  return {schema:"p196.e8-upper-tail-suffix-projection-result.v1",status:"COMPUTATIONAL_ONLY_NOT_ACTUAL_RETURN",arms,all_projection_dead:arms.every(a=>a.projection_dead),runtime_actions:0,original_actions:0};
+})

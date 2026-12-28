@@ -1,0 +1,41 @@
+function reviewCandidateMetadata(I,M,hashTree,pinText){
+ const checks=[],check=(name,pass,detail={})=>checks.push({name,pass:!!pass,...detail});
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ check("Exact candidate commit",M.candidate.sha===I.candidate&&M.candidate.tree.sha===I.tree);
+ check("Exact sole fixed parent",M.candidate.parents.length===1&&M.candidate.parents[0].sha===I.parent&&M.parent.sha===I.parent&&M.parent.tree.sha===I.parent_tree);
+ for(const [sha,n]of Object.entries(M.nodes)){
+   check("Complete node metadata "+sha,n.sha===sha&&n.truncated!==true&&Array.isArray(n.tree));
+   check("Fresh canonical tree identity "+sha,hashTree(n.tree)===sha);
+   check("Unique immediate names "+sha,new Set(n.tree.map(e=>e.path)).size===n.tree.length);
+   check("Only safe immediate paths "+sha,n.tree.every(e=>typeof e.path==="string"&&e.path.length>0&&!e.path.includes("/")&&e.path!=="."&&e.path!==".."));
+ }
+ const added=[],changed=[],removed=[],overwritten=[];
+ function walk(b,a,prefix){
+   const an=M.nodes[a],bn=b?M.nodes[b]:{tree:[]};
+   if(!an||!bn)throw Error("Incomplete compared metadata");
+   const before=Object.fromEntries(bn.tree.map(e=>[e.path,e])),after=Object.fromEntries(an.tree.map(e=>[e.path,e]));
+   changed.push({path:prefix,before:b,after:a});
+   for(const [name,x]of Object.entries(before)){
+     const y=after[name],path=prefix?prefix+"/"+name:name;
+     check("Inherited entry preserved or traversed: "+path,!!y&&x.mode===y.mode&&x.type===y.type);
+     if(!y){removed.push(path);continue;}
+     if(x.sha===y.sha)continue;
+     if(x.type==="tree"&&y.type==="tree")walk(x.sha,y.sha,path);
+     else overwritten.push({path,before:x,after:y});
+   }
+   for(const [name,y]of Object.entries(after)){
+     if(before[name])continue;
+     const path=prefix?prefix+"/"+name:name;
+     if(y.type==="tree")walk(null,y.sha,path);else added.push({path,mode:y.mode,type:y.type,sha:y.sha});
+   }
+ }
+ walk(I.parent_tree,I.tree,"");
+ check("No deletions",removed.length===0,{removed});
+ check("No overwrite",overwritten.length===0,{overwritten});
+ const expected=I.files.map(r=>({path:r.path,mode:r.mode||"100644",type:r.type||"blob",sha:r.pin.git_blob})).sort((a,b)=>a.path.localeCompare(b.path));
+ check("Exact complete additive leaf set",eq(added.sort((a,b)=>a.path.localeCompare(b.path)),expected));
+ check("Unique selected paths",new Set(expected.map(x=>x.path)).size===expected.length);
+ check("All selected leaves ordinary regular blobs",added.every(x=>x.mode==="100644"&&x.type==="blob"));
+ for(const r of expected)check("Selected exact blob at "+r.path,added.some(x=>eq(x,r)));
+ return{schema:"p196.seventh-source02-preparation-independent-canonical-review.v1",status:checks.every(x=>x.pass)?"PASS_COMPLETE_ADDITIVE_CANDIDATE":"BLOCKED",candidate:I.candidate,tree:I.tree,parent:I.parent,parent_tree:I.parent_tree,pass:checks.filter(x=>x.pass).length,fail:checks.filter(x=>!x.pass).length,checks,additions:added,changed_nodes:changed,complete_metadata_nodes:Object.keys(M.nodes).length,no_ref_action:true};
+}

@@ -1,0 +1,152 @@
+function reviewUpperTailSource(B, pinText, canonical) {
+  const checks=[];
+  const check=(name,pass,detail={})=>checks.push({name,pass:!!pass,...detail});
+  const eq=(x,y)=>JSON.stringify(canonical(x))===JSON.stringify(canonical(y));
+  const S=B.source, A=JSON.parse(B.api), D=JSON.parse(B.dependencies);
+  const P=Object.fromEntries(A.complete_supplier_files.map(r=>[r.module,B.providers[r.role]]));
+  P[A.module]=S;
+  function stripComments(s){
+    let out="",block=0,line=false,quoted=false,escape=false;
+    for(let i=0;i<s.length;i++){
+      const c=s[i],n=s[i+1];
+      if(line){if(c==="\n"){line=false;out+=c;}else out+=" ";continue;}
+      if(block){if(c==="/"&&n==="-"){block++;out+="  ";i++;}else if(c==="-"&&n==="/"){block--;out+="  ";i++;}else out+=c==="\n"?"\n":" ";continue;}
+      if(quoted){out+=c;if(escape)escape=false;else if(c==="\\")escape=true;else if(c==='"')quoted=false;continue;}
+      if(c==='"'){quoted=true;out+=c;continue;}
+      if(c==="/"&&n==="-"){block++;out+="  ";i++;continue;}
+      if(c==="-"&&n==="-"){line=true;out+="  ";i++;continue;}
+      out+=c;
+    }
+    if(block||quoted)throw Error("Unclosed source lexical region");
+    return out;
+  }
+  function decls(s){
+    const clean=stripComments(s), re=/^(?:(private)\s+)?(theorem|lemma|def|abbrev|structure|inductive|macro)\s+(?:"([^"]+)"|([^\s(:]+))/gm;
+    return [...clean.matchAll(re)].map(m=>({start:m.index,name:m[3]||m[4],kind:m[2],private:!!m[1]}));
+  }
+  function freshHeader(text,kind){
+    const z=stripComments(text);let depth=0,quote=false,escape=false;
+    for(let i=0;i<z.length;i++){
+      const c=z[i];
+      if(quote){if(escape)escape=false;else if(c==="\\")escape=true;else if(c==='"')quote=false;continue;}
+      if(c==='"'){quote=true;continue;}
+      if("([{".includes(c))depth++;
+      if(")]}".includes(c))depth--;
+      if(depth===0){
+        if(z.slice(i,i+2)===":=" || (kind==="macro"&&z.slice(i,i+2)==="=>"))return text.slice(0,i+2).trimEnd();
+        if((kind==="structure"||kind==="inductive")&&/^where\b/.test(z.slice(i)))return text.slice(0,i+5).trimEnd();
+        if(c==="\n"&&/^\s*\|/.test(z.slice(i+1)))return text.slice(0,i).trimEnd();
+      }
+    }
+    throw Error("Header delimiter unavailable");
+  }
+  const own=decls(S);
+  check("All own declarations independently enumerated",eq(own.map(x=>[x.name,x.kind,x.private]),A.own_declarations.map(x=>[x.name,x.kind,x.private])));
+  check("Exactly two public theorem endpoints",eq(A.own_declarations.filter(x=>x.kind==="theorem"&&!x.private).map(x=>x.name),[
+    "returning_phase_eleven_fifth_last_not_ten","returning_phase_nine_ten_sixth_refined"]));
+  check("Exact selected source identity",eq(pinText(S),A.source));
+  check("Target imports accepted Sixth only",eq([...stripComments(S).matchAll(/^import\s+(\S+)/gm)].map(x=>x[1]),["P196.NeutralNineCap.EightBulkPhaseNineSixthProfile"]));
+  check("Exact source options retained",eq([...S.matchAll(/^set_option .+$/gm)].map(x=>x[0]),["set_option autoImplicit false","set_option Elab.async false","set_option maxHeartbeats 4000000","set_option maxRecDepth 20000"]));
+  check("No forbidden proof escape token",!/\b(?:sorry|admit|axiom|native_decide|implemented_by|unsafe)\b/.test(stripComments(S)));
+  check("Both endpoint axiom-print commands exact",eq([...S.matchAll(/^#print axioms (\S+)$/gm)].map(x=>x[1]),A.public_endpoint_names.map(x=>x.split(".").at(-1))));
+  for(const r of A.complete_supplier_files){
+    const t=P[r.module];
+    check("Complete supplier body identity: "+r.role,typeof t==="string"&&eq(pinText(t),r.pin));
+    check("Actual supplier imports: "+r.role,eq([...stripComments(t).matchAll(/^import\s+(\S+)/gm)].map(x=>x[1]),r.imports));
+    const record=D.complete_accepted_base_records[r.module];
+    const expected=record?record.source_sha256:D.separately_accepted_Sixth.source.sha256;
+    check("Supplier exact accepted source: "+r.role,r.pin.sha256===expected);
+  }
+  for(const r of [...A.own_declarations.map(x=>({...x,module:A.module,source:A.source})),...A.supplier_declarations]){
+    const t=P[r.module],loc=decls(t).find(x=>x.start===r.start_utf16);
+    check("Declaration start/name/kind: "+r.module+"."+r.name,loc&&loc.name===r.name&&loc.kind===r.kind&&loc.private===r.private);
+    check("Whole declaration range: "+r.module+"."+r.name,
+      Number.isInteger(r.start_utf16)&&r.start_utf16>=0&&r.end_utf16<=t.length&&r.end_utf16>r.start_utf16&&t.slice(r.start_utf16,r.end_utf16)===r.text);
+    check("Header containment and literal range: "+r.module+"."+r.name,
+      r.header_start_utf16===r.start_utf16&&r.header_end_utf16>r.header_start_utf16&&r.header_end_utf16<=r.end_utf16&&t.slice(r.header_start_utf16,r.header_end_utf16)===r.header);
+    check("Fresh balanced header boundary: "+r.module+"."+r.name,freshHeader(r.text,r.kind)===r.header);
+    check("No second declaration inside body span: "+r.module+"."+r.name,!decls(t).some(x=>x.start>r.start_utf16&&x.start<r.end_utf16));
+    check("Complete body/header computed identities: "+r.module+"."+r.name,
+      eq(pinText(r.text),r.complete_body_computed_pin)&&eq(pinText(r.header),r.complete_header_computed_pin));
+  }
+  const allDecl=[...A.own_declarations.map(x=>({...x,module:A.module})),...A.supplier_declarations];
+  for(const q of A.private_aliases){
+    const macro=allDecl.find(x=>x.name===q.alias&&x.module===q.defining_module);
+    const target=A.supplier_declarations.find(x=>x.name===q.supplier_declaration&&x.module===q.supplier_module);
+    check("Exact private alias body: "+q.alias,macro&&eq(pinText(macro.text),q.complete_alias_computed_pin));
+    check("Exact private alias module/name: "+q.alias,macro&&macro.text.includes("`"+q.supplier_module+"\n")&&macro.text.includes("`"+q.private_name+")"));
+    check("Exact private alias supplier visibility/body: "+q.alias,target&&target.private&&eq(target.source,q.supplier_source)&&eq(pinText(target.text),q.supplier_body_computed_pin));
+    check("Private alias name has exact namespace suffix: "+q.alias,q.private_name.endsWith("."+q.supplier_declaration));
+  }
+  const re=A.actual_sixth_attachment_reuse, old=P["P196.NeutralNineCap.EightBulkPhaseNineSixthProfile"];
+  check("Complete accepted Sixth adapter prefix literal",old.slice(re.source_start_utf16,re.source_end_utf16)===re.before);
+  check("Complete new adapter prefix literal",S.slice(re.target_start_utf16,re.target_end_utf16)===re.after);
+  let fwd=re.before;for(const x of re.literal_substitutions){check("Unique adapter substitution: "+x.before,fwd.split(x.before).length-1===x.occurrences);fwd=fwd.split(x.before).join(x.after);}
+  let rev=re.after;for(const x of [...re.literal_substitutions].reverse())rev=rev.split(x.after).join(x.before);
+  check("Whole adapter forward equality",fwd===re.after);
+  check("Whole adapter reverse equality",rev===re.before);
+  check("Adapter prefix computed identities",eq(pinText(re.before),re.before_computed_pin)&&eq(pinText(re.after),re.after_computed_pin));
+  const req=JSON.parse(B.required104),map=JSON.parse(B.carryMap),root=JSON.parse(B.carryRoot),sixth=JSON.parse(B.sixthRoot),master=JSON.parse(B.sixthMaster);
+  check("Exact104 complete required records",Object.keys(D.complete_accepted_base_records).length===104&&eq(D.complete_accepted_base_records,req.records));
+  check("Exact624 actual Carry context",Object.keys(map).length===624&&eq(pinText(B.carryMap),root.actual_input.map));
+  check("Logical accepted-base authority unchanged",eq(D.accepted_base_authority.map,root.actual_input.map)&&eq(D.accepted_base_authority.receipt,root.actual_input.receipt)&&eq(D.accepted_base_authority.plan,root.actual_input.plan));
+  check("Sixth accepted input context is the same Carry624",eq(sixth.accepted_inputs.map,root.actual_input.map)&&eq(sixth.accepted_inputs.receipt,root.actual_input.receipt)&&eq(sixth.accepted_inputs.plan,root.actual_input.plan));
+  for(const [name,r] of Object.entries(D.complete_accepted_base_records)){
+    check("Complete accepted map record: "+name,eq(r,map[name]));
+    check("Original native import binding: "+name,eq(r,master.verified_import_bindings[name]));
+    check("Source/object paths and hashes retained: "+name,
+      r.source==="sources/"+name.replaceAll(".","/")+".lean"&&r.object==="lib/"+name.replaceAll(".","/")+".olean"&&/^[a-f0-9]{64}$/.test(r.source_sha256)&&/^[a-f0-9]{64}$/.test(r.object_sha256));
+  }
+  const sr=D.separately_accepted_Sixth;
+  check("Sixth root acceptance selected",eq(pinText(B.sixthRoot),sr.root_acceptance)&&sixth.status==="ACCEPTED_LEAN_KERNEL_VERIFIED_EXACT_ONE_MODULE_ONE_ENDPOINT");
+  check("Sixth exact source/object/receipt authority",eq(sr.source,sixth.source)&&eq(sr.object,sixth.object)&&eq(sr.complete_original_source_binding,master.new_source_bindings[sr.module])&&eq(sr.complete_original_target_receipt,master.targets[sr.module]));
+  check("Sixth original compiler/checker identities",sr.original_compiler.sha256===master.compiler_sha256&&sr.original_checker.sha256===master.checker_sha256&&sr.original_checker.commit===master.checker_commit&&sr.original_checker.tree===master.checker_tree);
+  check("Sixth parent import source exact",eq(sr.declared_imports,[ "P196.NeutralNineCap.EightBulkPhaseNineCarryRefinement" ])&&eq(sr.declared_imports,master.new_source_bindings[sr.module].imports));
+  const graph=Object.fromEntries(Object.entries(D.complete_accepted_base_records).map(([n,r])=>[n,r.imports]));
+  graph[sr.module]=sr.declared_imports;graph[A.module]=A.imports;
+  const visited=new Set(),active=new Set(),dfs=[],externals=new Set(),missing=[];
+  function visit(n){if(n==="Std"||n==="Lean.PrivateName"){externals.add(n);return;}if(visited.has(n))return;if(active.has(n))throw Error("Dependency cycle");if(!graph[n]){missing.push(n);return;}active.add(n);for(const p of graph[n])visit(p);active.delete(n);visited.add(n);dfs.push(n);}
+  visit(A.module);
+  check("Complete106 logical closure",missing.length===0&&dfs.length===106&&eq([...visited].sort(),Object.keys(graph).sort()));
+  check("Exact independently derived DFS order",eq(dfs,D.full_logical_order));
+  check("Exact external toolchain imports",eq([...externals].sort(),[...D.external_toolchain_modules].sort()));
+  const positions=Object.fromEntries(D.full_logical_order.map((n,i)=>[n,i]));
+  for(const [n,imports] of Object.entries(graph))for(const p of imports)check("Dependency before consumer: "+p+" -> "+n,!(p in positions)||positions[p]<positions[n]);
+  check("No Fifth, Seventh or exact-width supplier",!Object.keys(graph).some(n=>/\.EightBulk.*(?:Fifth|Seventh|WidthSeven|WidthEight|WidthNine)/.test(n)));
+  check("No synthesized native input or map union",D.actual_runtime_input===null&&D.input_map_union===false&&D.canonical_successor_record_invented===false&&A.actual_runtime_input_selected===false);
+  check("Source-only status exact",A.compile_executed===false&&A.new_accepted_theorems===0&&D.compiled===false&&D.accepted_recompile===false&&D.accepted_replay===false);
+  const frameDecl=A.supplier_declarations.find(x=>x.role==="Frames"&&x.name==="frames");
+  const frames=[...frameDecl.text.matchAll(/\{\s*lowIn[\s\S]*?\}/g)].map(m=>Object.fromEntries([...m[0].matchAll(/(\w+)\s*:=\s*(\[[^\]]*\]|\d+|true|false)/g)].map(x=>[x[1],JSON.parse(x[2])])));
+  check("Complete76 literal frames decoded",frames.length===76&&frames.every(x=>Object.keys(x).length===15));
+  const ev=[0,16,5,8,3,11,14,9],od=[10,7,12,13,11,5,7,4];
+  const liE=[1,0,1,0,0,0,1,1],liO=[0,1,0,1,1,1,0,0],hiE=[0,1,0,0,0,1,1,0],hiO=[1,0,1,1,1,0,0,0];
+  const textFor=n=>A.supplier_declarations.find(x=>x.name===n).text;
+  check("Eight-cell word arrays bound to exact sources",textFor("eightEven").includes(JSON.stringify(ev))&&textFor("eightOdd").includes(JSON.stringify(od)));
+  check("Rotation and inlet expressions bound",textFor("shift").includes("(10*phase t/76)%8")&&textFor("phase").includes("t%304")&&textFor("lowIn").includes(JSON.stringify(liE))&&textFor("lowIn").includes(JSON.stringify(liO))&&textFor("highIn").includes(JSON.stringify(hiE))&&textFor("highIn").includes(JSON.stringify(hiO)));
+  function word(t){const a=t%304%2===0?ev:od,k=Math.floor(10*(t%304)/76)%8;return [...a.slice(k),...a.slice(0,k)];}
+  function actual(t){const p=t%304,k=Math.floor(10*p/76)%8,x=JSON.parse(JSON.stringify(frames[t%76]));let c=(p%2===0?hiE:hiO)[k],digits=[];for(const v of [...word(t)].reverse()){digits.push((v+c)%10);c=Math.floor((v+c)/10);}const highA=digits.reverse().at(-1);x.lowIn=(p%2===0?liE:liO)[k];x.highLeft0=Array(x.highLeft0.length).fill(highA);x.highLeft1=[...x.highLeft0];x.prefix0=x.prefix1=true;x.targetLeft=Array(x.targetLeft.length).fill(word((t+1)%304).at(-1));return x;}
+  const actualFrames=Object.fromEntries(Array.from({length:13},(_,i)=>[i+9,actual(i+9)]));
+  const expectedHigh={9:0,10:1,11:0,12:1,13:0,14:0,15:0,16:1,17:0,18:0,19:0,20:1,21:0};
+  for(const [p,h] of Object.entries(expectedHigh))check("Exact actual terminal high at phase"+p,actualFrames[p].highIn===h);
+  for(const p of [9,10,11,12,13,14,16,17,18,19,20,21])check("Zero target-left crop at phase"+p,actualFrames[p].targetLeft.length===0);
+  const f15=actualFrames[15],f20=actualFrames[20];
+  check("Actual crop15 one-cell shift retained",f15.targetLeft.length===1&&eq(f15.targetLeft,[16])&&eq(f15.targetRight,[]));
+  check("Crop15 exact raw terminal constants",f15.highIn===0&&eq(f15.lowHead0,[5])&&eq(f15.lowHead1,[6])&&eq(f15.highLeft0,[])&&eq(f15.highLeft1,[])&&eq(f15.highRight0,[5])&&eq(f15.highRight1,[5]));
+  for(const p of [19,21]){const f=actualFrames[p];check("Actual odd exit-zero full signature phase"+p,eq([f.lowHead0,f.lowHead1,f.highLeft0,f.highLeft1,f.highRight0,f.highRight1,f.targetLeft,f.targetRight],[[5],[6],[],[],[5],[5],[],[10]]));}
+  check("Actual phase20 terminal equation constants",f20.highIn===1&&eq(f20.lowHead0,[0])&&f20.highLeft0.length===1&&f20.targetLeft.length===0&&eq(f20.targetRight,[5]));
+  for(const d of [5,6])for(let i=0;i<d;i++){
+    const b=8-d;
+    check("Symbolic current/cap index, arbitrary width: d"+d+" i"+i, b+i===8-(d-i)&&d-i>=1&&d-i<=d&&b+i<8,{full_row:[8,1],current:[b+i,1],cap_from_right:d-i,width_lower_bound:d});
+  }
+  check("Terminal scan is exactly full row length",3+5===8&&2+6===8);
+  for(let i=0;i<=3;i++)check("Crop15 actual source/target current indices "+i,3+i+1<8&&3+i<8&&1+(3+i)===3+(i+1));
+  check("Crop15 raw terminal lands at last current cell",1+(3+4)===8&&3+4===7);
+  const five=A.own_declarations.find(x=>x.name==="five_tail_impossible").text;
+  check("Accepted phase17 fiber applied with exact +1 index shift",five.includes("(fun u i => A u (i+1)) (fun u i => L u (i+1)) (fun u i => H u (i+1))")&&five.includes("term20 exit19 (Or.inr ⟨prof.1,low174⟩)")&&five.includes("later.2 prof.1"));
+  const last=A.own_declarations.find(x=>x.name==="last_three_impossible");
+  check("Late lemma does not assume stronger author guards",!/\bexit17\b|\bterm18\b/.test(last.header)&&last.header.includes("(term20 :")&&last.header.includes("(exit19 :")&&last.header.includes("(exit21 :"));
+  for(const n of ["returning_phase_eleven_fifth_last_not_ten","returning_phase_nine_ten_sixth_refined"]){const r=A.own_declarations.find(x=>x.name===n);check("SAME positive304k witness preserved: "+n,r.header.includes("(k : Nat) (R : Nat → List Nat) (hk : 0<k)")&&r.header.includes("EightBulkMass.ReturningRightCaps (304*k) R")&&r.text.includes("existingPhaseElevenEdge k R hk h u")&&!/\bk\s*=\s*1\b|RightAnchor|MarginTwo/.test(r.header));}
+  check("Phase11 exact width and supplied four-tail",A.own_declarations.find(x=>x.name==="returning_phase_eleven_fifth_last_not_ten").header.includes("(hw : 5≤(R 0).length)")&&S.includes("capCell k R 11 5≠10 :="));
+  check("Phase9 exact width and correlated three arms",A.own_declarations.find(x=>x.name==="returning_phase_nine_ten_sixth_refined").header.includes("(hw : 6≤(R 0).length)")&&S.includes("(capCell k R 9 6=14 ∧ sixthLastLowAtNine k R=0 ∧ sixthLastLowAtTen k R=1)"));
+  return {schema:"p196.e8-upper-tail-ten-refinement-independent-source-checks.v1",status:checks.every(x=>x.pass)?"PASS_SOURCE_API_DEPENDENCY_TRANSPORT":"BLOCKED",source:pinText(S),api:pinText(B.api),dependencies:pinText(B.dependencies),pass:checks.filter(x=>x.pass).length,fail:checks.filter(x=>!x.pass).length,checks,actual_frames:actualFrames,independent_logical_order:dfs,source_only:true,compiler_invoked:false,accepted_proof_rebuilt:false};
+}

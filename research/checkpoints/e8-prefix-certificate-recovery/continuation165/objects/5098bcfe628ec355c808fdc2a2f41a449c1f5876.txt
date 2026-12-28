@@ -1,0 +1,43 @@
+function reviewUpperTailCustody(I,texts,pinText,canonical,M,MC){
+ const checks=[],ck=(name,pass,detail={})=>checks.push({name,pass:!!pass,...detail});
+ const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+ const get=p=>{const t=texts[p.git_blob];if(typeof t!=="string")throw Error("Missing complete text "+p.git_blob);return t;};
+ const json=p=>JSON.parse(get(p));
+ for(const r of I.all_body_pins){const t=get(r.pin),p=pinText(t);for(const k of ["git_blob","sha256","bytes"])ck("Complete author body "+k+": "+r.role,p[k]===r.pin[k]);}
+ const h=json(I.handoff),m=json(I.manifest),c=json(I.custody),a=json(I.author),w=json(I.whole),p=json(I.packet),api=json(I.api),rb=json(I.readbacks),pub=json(I.publication);
+ ck("Selected candidate exact throughout",h.candidate.commit===I.candidate&&h.candidate.tree===I.tree&&h.candidate.sole_parent===I.parent&&m.candidate.commit===I.candidate&&c.candidate.commit===I.candidate);
+ ck("Selected source exact throughout",[h.source,m.source,c.source,a.source,w.source,p.selected_source,api.source].every(x=>eq(x,I.source)));
+ ck("Packet selection exact throughout",[h.packet,m.packet,c.packet,a.packet,w.packet].every(x=>eq(x,I.packet)));
+ ck("API and dependencies exact throughout",eq(h.source_api,I.api)&&eq(c.api,I.api)&&eq(a.source_api,I.api)&&eq(p.source_api,I.api)&&eq(h.dependencies,I.dependencies)&&eq(c.dependencies,I.dependencies)&&eq(a.dependencies,I.dependencies)&&eq(p.dependencies,I.dependencies));
+ ck("All48 primary paths retained",m.payload_count===48&&m.complete_primary_payloads.length===48&&new Set(m.complete_primary_payloads.map(r=>r.path)).size===48);
+ ck("All5441775 primary bytes exact",m.payload_bytes===5441775&&m.complete_primary_payloads.reduce((s,r)=>s+r.pin.bytes,0)===5441775);
+ ck("Manifest handoff and custody agree",eq(h.complete_primary_payloads,m.complete_primary_payloads)&&h.complete_primary_payload_count===48&&c.payload_count===48&&h.complete_primary_payload_bytes===m.payload_bytes&&c.payload_bytes===m.payload_bytes);
+ ck("Manifest selects exact author and whole",eq(m.author,I.author)&&eq(m.whole,I.whole)&&eq(c.manifest,I.manifest)&&eq(c.full_readbacks,I.readbacks)&&eq(m.full_readback,I.readbacks));
+ ck("Author readback record count and totals",rb.records.length===48&&rb.payload_count===48&&rb.payload_bytes===5441775&&rb.identity_check_count===144&&rb.all_pass===true);
+ for(const row of m.complete_primary_payloads){
+   const r=rb.records.find(x=>x.path===row.path);
+   ck("Readback witness exact "+row.role,r&&eq(r.expected,row.pin)&&eq(r.observed,pinText(get(row.pin)))&&r.status==="FULL_TEXT_READBACK_EXACT"&&r.checks.length===3&&r.checks.every(x=>x.pass));
+ }
+ ck("Packet has41 ordinary members",p.ordinary_members.length===41&&p.ordinary_member_count===41);
+ for(const row of p.ordinary_members)ck("Exact packet member in full inventory "+row.role,m.complete_primary_payloads.some(x=>eq(x,row)));
+ ck("Packet and42 additive paths are complete",I.candidate_additions.length===42&&[...p.ordinary_members,{path:p.checkpoint+"/SOURCE_PACKET.json",pin:I.packet}].every(r=>I.candidate_additions.some(x=>x.path===r.path&&x.sha===r.pin.git_blob)));
+ for(const r of p.public_types){const q=api.own_declarations.find(x=>x.name===r.name);ck("Packet complete public type "+r.name,q&&r.header===q.header&&eq(r.complete_header_computed_pin,pinText(q.header)));}
+ ck("Exactly two source endpoints selected",p.public_endpoints.length===2&&api.public_endpoint_names.length===2&&eq(p.public_endpoints,api.public_endpoint_names));
+ const wi=json(h.canonical.input);
+ for(const n of wi.plan.nodes){
+   ck("Author old node equals fresh canonical metadata "+n.path,!n.before_sha||eq(n.before_entries,M.nodes[n.before_sha]?.tree));
+   ck("Author new node equals fresh canonical metadata "+n.path,eq(n.after_entries,M.nodes[n.after_sha]?.tree));
+   ck("Author fresh node receipt equals independent node "+n.path,n.created_tree_readback.sha===n.after_sha&&eq(n.created_tree_readback.tree,M.nodes[n.after_sha]?.tree));
+ }
+ ck("Author overlay exact selected set",eq(wi.plan.files.map(r=>[r.path,r.pin.git_blob]).sort(),I.candidate_additions.map(r=>[r.path,r.sha]).sort()));
+ ck("Author whole current summary exact",w.summary.passed===1057&&w.summary.failed===0&&w.summary.ordinary_additions===42&&w.summary.changed_nodes===16);
+ ck("Author static exact complete reproduction",I.author_static_reproduced===true&&h.static.count===1723&&h.static.failed===0);
+ ck("Author whole exact complete reproduction",I.author_whole_reproduced===true);
+ ck("Detached author candidate exact",h.detached_evidence.commit===I.author_detached&&h.detached_evidence.tree===I.author_detached_tree&&MC.candidate.sha===I.author_detached&&MC.candidate.parents.length===1&&MC.candidate.parents[0].sha===I.candidate);
+ ck("Detached author adds only nine closure files",I.detached_additions.length===9&&h.detached_evidence.files.length===9&&h.detached_evidence.files.every(r=>I.detached_additions.some(x=>x.path===r.path&&x.sha===r.pin.git_blob)));
+ ck("Detached source and packet unchanged",pub.selected_source_unchanged===true&&pub.selected_packet_unchanged===true);
+ ck("Source-only custody scope remains exact",c.scope.source_files_selected===1&&c.scope.public_endpoints===2&&c.scope.new_target_uncompiled===true&&h.native.compiled===false);
+ ck("No runtime input selected",p.actual_runtime_input===null&&p.native_acceptance===null);
+ ck("No candidate source or metadata correction requested",I.source_changes_requested.length===0&&I.metadata_changes_requested.length===0);
+ return{schema:"p196.e8-upper-tail-ten-independent-author-custody-checks.v1",status:checks.every(x=>x.pass)?"PASS_FULL_AUTHOR_CUSTODY_AND_CANONICAL_BINDING":"BLOCKED",candidate:I.candidate,source:I.source,pass:checks.filter(x=>x.pass).length,fail:checks.filter(x=>!x.pass).length,checks,primary_payload_count:48,primary_payload_bytes:5441775,extra_closure_payload_count:I.all_body_pins.length-48,originals_requested:0,opaque_body_reads:0,compiler_invocations:0,ref_actions:0};
+}

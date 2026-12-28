@@ -1,0 +1,24 @@
+function verifyUpperSourceTree(input,G,H){
+ const checks=[],check=(name,pass,detail)=>checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})}),same=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const strip=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha}),sorted=es=>es.map(strip).sort((a,b)=>a.path.localeCompare(b.path));
+ for(const[sha,t]of Object.entries(input.trees)){check("full tree identity "+sha,t.sha===sha&&t.truncated===false&&G.treeHash(t.tree)===sha);check("unique direct entries "+sha,new Set(t.tree.map(x=>x.path)).size===t.tree.length);}
+ check("fixed ROOT164 parent commit",input.parent_commit.sha===input.parent&&input.parent_commit.tree.sha===input.base_tree);
+ const paths=input.entries.map(x=>x.path);check("35 distinct additive leaves",paths.length===35&&new Set(paths).size===35);
+ const nodes=[];
+ function walk(prefix,oldSha,newSha,entries){
+  const before=oldSha?input.trees[oldSha].tree:[],after=input.trees[newSha]?.tree;if(!after)throw Error("missing fresh "+newSha);
+  const beforeMap=new Map(before.map(e=>[e.path,strip(e)])),afterMap=new Map(after.map(e=>[e.path,strip(e)])),expected=new Map(beforeMap);
+  const groups=new Map();for(const e of entries){const rest=e.path.slice(prefix?prefix.length+1:0),name=rest.split("/")[0];if(!groups.has(name))groups.set(name,[]);groups.get(name).push({...e,rest});}
+  for(const[name,rs]of groups){
+   if(rs[0].rest.includes("/")){const oldEntry=beforeMap.get(name),newEntry=afterMap.get(name);check("changed child tree "+(prefix?prefix+"/":"")+name,(!oldEntry||oldEntry.type==="tree")&&newEntry?.type==="tree");const child=walk((prefix?prefix+"/":"")+name,oldEntry?.sha||null,newEntry.sha,rs);expected.set(name,{path:name,mode:"040000",type:"tree",sha:child});}
+   else{const e=rs[0];check("new leaf absent in parent "+e.path,rs.length===1&&!beforeMap.has(name));const wanted={path:name,mode:e.mode,type:e.type,sha:e.sha};check("new complete leaf exact "+e.path,same(afterMap.get(name),wanted));expected.set(name,wanted);}
+  }
+  for(const[name,e]of beforeMap)if(!groups.has(name))check("existing sibling retained "+(prefix?prefix+"/":"")+name,same(afterMap.get(name),e));
+  const es=[...expected.values()],hash=G.treeHash(es);check("complete node contents "+(prefix||"/"),same(sorted(es),sorted(after)));check("independent canonical node hash "+(prefix||"/"),hash===newSha);
+  nodes.push({path:prefix,base_sha:oldSha,actual_sha:newSha,computed_sha:hash,before_entries:before.map(strip),expected_entries:es,actual_entries:after.map(strip)});
+  return hash;
+ }
+ const root=walk("",input.base_tree,input.tree,input.entries);check("complete source tree exact",root===input.tree);check("eight changed nodes",nodes.length===8);
+ check("unknown candidate commit remains explicit",input.candidate_commit===null&&input.commit_response_unknown===true&&input.no_candidate_commit_get===true);
+ return{schema:"p196.upper-seventh-source01-independent-canonical-tree.v1",status:checks.every(x=>x.pass)?"PASS_EXACT_TREE_UNKNOWN_CANDIDATE_COMMIT":"FAIL",tree:input.tree,parent:input.parent,parent_tree:input.base_tree,candidate_commit:null,complete_nodes:nodes,checks,check_count:checks.length,failed:checks.filter(x=>!x.pass).length,additions:input.entries.length,overwrites:0,deletions:0};
+}

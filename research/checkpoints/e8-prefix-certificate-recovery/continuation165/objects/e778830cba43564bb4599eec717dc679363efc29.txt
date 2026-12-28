@@ -1,0 +1,51 @@
+function VerifyUpperTailScalars(input){
+ const checks=[],put=(id,pass,data={})=>checks.push({id,pass:!!pass,...data}),scan=(a,left,right)=>{
+   const lo=[left],hi=Array(a.length+1);hi[a.length]=right;
+   for(const x of a)lo.push(Math.floor((x+lo.at(-1))/10));
+   for(let k=a.length-1;k>=0;k--)hi[k]=Math.floor((a[k]+hi[k+1])/10);
+   return{lo,hi};
+ };
+ function edge(state,left,right,kind){
+   const {lo,hi}=scan(state.coefficients,left,right),a=state.coefficients,n=a.length,odd=kind!=="even",out=[];
+   if(odd)for(let k=0;k<n;k++)out.push((a[k]+lo[k])%10+(a[k]+hi[k+1])%10);
+   else for(let k=1;k<n;k++)out.push((a[k]+lo[k])%10+(a[k-1]+hi[k])%10);
+   let origin=state.origin+(odd?0:1);
+   if(kind==="crop15"){origin=state.origin-1;out.push(10+lo[n]);}
+   return{phase:state.phase+1,origin,coefficients:out,source_coefficients:a,source_origin:state.origin,source_low:lo,source_high:hi};
+ }
+ const early=[];
+ for(let mask=0;mask<2**input.early.free_bits;mask++){
+   let st={phase:11,origin:0,coefficients:input.start11.slice()},rows=[];
+   for(let k=0;k<input.early.steps.length;k++){const op=input.early.steps[k];st=edge(st,(mask>>k)&1,op.high,op.kind);rows.push(st);}
+   const known=input.cover17.some(x=>x.every((v,i)=>v===st.coefficients[i]));
+   put("early_cover:"+mask,known&&st.origin===2&&st.phase===17,{mask,final:st.coefficients});
+   const row12=rows[0].coefficients,row13=rows[1].coefficients,row14=rows[2].coefficients,row15=rows[3].coefficients,row16=rows[4].coefficients;
+   put("staged_row12:"+mask,row12[0]<=1&&row12.slice(1).join(",")==="13,12,4,10");
+   put("staged_row13:"+mask,[4,5].includes(row13[0])&&row13.slice(1).join(",")==="7,7,5");
+   put("staged_row14:"+mask,8<=row14[0]&&row14[0]<=11&&row14.slice(1).join(",")==="14,14,10");
+   put("staged_row15:"+mask,[4,5,6,7,13].includes(row15[0])&&row15.slice(1).join(",")==="10,6");
+   put("staged_row16:"+mask,row16[2]===13&&row16[3]===10&&((row16[1]===0&&9<=row16[0]&&row16[0]<=16)||(row16[1]===1&&[7,8].includes(row16[0]))));
+   early.push({mask,rows,cover:known});
+ }
+ const late=[];
+ for(const start of input.late.start17)for(let mask=0;mask<2**input.late.free_bits;mask++){
+   let st={phase:17,origin:2,coefficients:start.slice()},rows=[];
+   for(let k=0;k<input.late.steps.length;k++){const op=input.late.steps[k];st=edge(st,(mask>>k)&1,op.high,op.kind);rows.push(st);}
+   const end=scan(st.coefficients,(mask>>4)&1,0);
+   const gates={all_coefficients_bounded:[start,...rows.map(r=>r.coefficients)].flat().every(v=>0<=v&&v<=18),exit19:rows[2].source_low.at(-1)===0,terminal20:rows[3].source_low.at(-1)+(rows[3].source_coefficients.at(-1)+1)%10===5,exit21:end.lo.at(-1)===0};
+   const antecedent=Object.values(gates).every(Boolean);
+   put("late_weak_premises_impossible:"+start[0]+":"+mask,!antecedent,{mask,start,gates});
+   late.push({start,mask,rows,final_low:end.lo,gates,antecedent});
+ }
+ const fibers=[];
+ for(let q=0;q<=18;q++)for(let e=0;e<=1;e++)for(let f=0;f<=1;f++)for(const t of input.fibers.t_equality_representatives){
+   const v=(q+e)%10+(q+1)%10,s=Math.floor((v+f)/10),Y=(1+s)%10+v%10;
+   const profile=(q===13&&e===1)||(q===14&&e===0)||q===18;
+   const conditional=(q===13||(q===18&&e===0))?t===1:true;
+   const antecedent=profile&&conditional&&s<=1&&Y!==10;
+   const conclusion=(q===13&&e===1&&t===1)||(q===14&&e===0&&f===1)||(q===18&&e===0&&t===1);
+   put("refined_fiber:"+[q,e,f,t].join(":"),!antecedent||conclusion,{q,e,f,t,v,s,Y,antecedent,conclusion});
+   fibers.push({q,e,f,t,v,s,Y,antecedent,conclusion});
+ }
+ return{schema:"p196.e8-upper-tail-ten-periodic-independent-scalars.v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",source:input.source,input_scope:input.scope,pass:checks.filter(x=>x.pass).length,fail:checks.filter(x=>!x.pass).length,early,late,fibers,checks,summary:{early:early.length,early_cover:early.every(x=>x.cover),late:late.length,late_survivors:late.filter(x=>x.antecedent).length,fibers:fibers.length},no_actual_history_constructed:true,no_width_specific_census:true,no_Lean_execution:true};
+}

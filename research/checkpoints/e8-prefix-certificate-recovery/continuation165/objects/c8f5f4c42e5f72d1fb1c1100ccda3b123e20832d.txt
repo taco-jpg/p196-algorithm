@@ -1,0 +1,38 @@
+async function reproduceUpperTailReview(S,getText,pinText,canonical,treeHash){
+ const cache={},identities=[],sections=[];
+ const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+ async function read(p){
+  if(!cache[p.git_blob]){
+   const t=await getText(p.git_blob);
+   if(typeof t!=="string")throw Error("Complete ordinary UTF8 body required: "+p.git_blob);
+   const observed=pinText(t);
+   if(!eq(observed,p))throw Error("Complete body identity mismatch: "+p.git_blob);
+   cache[p.git_blob]=t;identities.push({expected:p,observed,pass:true});
+  }
+  return cache[p.git_blob];
+ }
+ async function json(p){return JSON.parse(await read(p));}
+ async function code(p){return eval("("+await read(p)+")");}
+ function accept(name,value,expected){
+  const actual=pinText(JSON.stringify(value,null,2)+"\n");
+  if(!eq(actual,expected)||value.fail!==0)throw Error("Exact saved output mismatch: "+name);
+  sections.push({name,expected,observed:actual,pass:value.pass,fail:value.fail,exact:true});
+ }
+ const a=S.sections.scalar;
+ accept("scalar",(await code(a.program))(await json(a.input)),a.expected);
+ const b=S.sections.source,bi=await json(b.input),B={providers:{}};
+ for(const row of bi.inputs){
+  const t=await read(row.pin);
+  if(row.role.startsWith("provider:"))B.providers[row.role.slice(9)]=t;
+  else B[row.role]=t;
+ }
+ accept("source_api_dependency_transport",(await code(b.program))(B,pinText,canonical),b.expected);
+ const c=S.sections.candidate,M=await json(c.metadata);
+ accept("source_candidate",(await code(c.program))(await json(c.input),M,treeHash,pinText),c.expected);
+ const d=S.sections.detached,MC=await json(d.metadata);
+ accept("author_detached_publication",(await code(d.program))(await json(d.input),MC,treeHash,pinText),d.expected);
+ const e=S.sections.custody,ei=await json(e.input),texts={};
+ for(const row of ei.all_body_pins)texts[row.pin.git_blob]=await read(row.pin);
+ accept("author_custody",(await code(e.program))(ei,texts,pinText,canonical,M,MC),e.expected);
+ return{schema:"p196.e8-upper-tail-ten-genuine-reproduction-result.v1",status:"PASS_EXACT_ALL_FIVE_CURRENT_REVIEW_OUTPUTS",report:S.report,combined_checks:S.combined_checks,sections,independent_pass:sections.reduce((n,r)=>n+r.pass,0),independent_fail:0,complete_input_readbacks:identities.length,identities,compiler_invocations:0,accepted_proof_replays:0,original_requests:0,opaque_body_reads:0,runtime_actions:0,ref_actions:0};
+}

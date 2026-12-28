@@ -1,0 +1,6 @@
+(function PythonLiteralTools(){
+ function replaceTokens(text,map){let out="",quote=null,esc=false;for(let i=0;i<text.length;){const ch=text[i];if(quote){out+=ch;i++;if(esc)esc=false;else if(ch==="\\")esc=true;else if(ch===quote)quote=null;continue;}if(ch==='"'||ch==="'"){quote=ch;out+=ch;i++;continue;}const m=/^[A-Za-z_][A-Za-z0-9_]*/.exec(text.slice(i));if(m){out+=Object.prototype.hasOwnProperty.call(map,m[0])?map[m[0]]:m[0];i+=m[0].length;}else{out+=ch;i++;}}return out;}
+ function extract(text,name){const re=new RegExp("^"+name+" = ","m"),m=re.exec(text);if(!m)throw Error("constant "+name);const start=m.index+m[0].length;let q=null,esc=false,depth=0,end=start;for(let i=start;i<text.length;i++){const c=text[i];if(q){if(esc)esc=false;else if(c==="\\")esc=true;else if(c===q)q=null;continue;}if(c==='"'||c==="'"){q=c;continue;}if(c==="["||c==="{"||c==="(")depth++;else if(c==="]"||c==="}"||c===")")depth--;if(c==="\n"&&depth===0){end=i;break;}}const raw=text.slice(start,end);return{name,start,end,raw,value:JSON.parse(replaceTokens(raw,{True:"true",False:"false",None:"null"}))};}
+ function dump(value){return replaceTokens(JSON.stringify(value,null,4),{true:"True",false:"False",null:"None"});}
+ return{extract,dump,replaceTokens};
+})

@@ -1,0 +1,24 @@
+(function VerifySeventhPreparationWhole(e,G,H){
+ const checks=[],same=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),ck=(name,ok,detail)=>checks.push({check:name,result:ok?"PASS":"FAIL",detail});
+ const norm=x=>({path:x.path,mode:x.mode,type:x.type,sha:x.sha});
+ ck("parent",e.parent.sha===e.fixed_parent.commit&&e.parent.tree.sha===e.fixed_parent.tree,e.fixed_parent);
+ ck("candidate",e.current.parents.length===1&&e.current.parents[0].sha===e.fixed_parent.commit&&e.current.tree.sha===e.plan.root_after,e.current.sha);
+ ck("complete_scope",e.plan.added_files===126&&e.plan.changed_nodes===30&&e.plan.overwrites===0&&e.plan.deletions===0,{files:126,nodes:30});
+ for(const n of e.plan.nodes){
+  ck("before_hash:"+n.path,n.before_sha===null?n.before_entries.length===0:G.treeHash(n.before_entries)===n.before_sha,n.before_sha);
+  ck("after_hash:"+n.path,G.treeHash(n.after_entries)===n.after_sha,n.after_sha);
+  const r=n.created_tree_readback,b=new Map(n.before_entries.map(x=>[x.path,norm(x)])),a=new Map(n.after_entries.map(x=>[x.path,norm(x)])),u=new Map(n.updates.map(x=>[x.path,norm(x)]));
+  ck("full_readback:"+n.path,!!r&&!r.truncated&&r.sha===n.after_sha&&G.treeHash(r.tree)===n.after_sha&&r.tree.length===a.size&&r.tree.every(x=>same(norm(x),a.get(x.path))),n.after_sha);
+  ck("exact_node_scope:"+n.path,a.size===new Set([...b.keys(),...u.keys()]).size,n.path);
+  for(const [name,row]of a)ck("exact_node_entry:"+n.path+"/"+name,same(row,u.get(name)||b.get(name)),row);
+  for(const [name,row]of b)ck("retained_existing_entry:"+n.path+"/"+name,a.has(name)&&(!u.has(name)||row.type==="tree"&&u.get(name).type==="tree"),row);
+ }
+ const ns=new Map(e.plan.nodes.map(n=>[n.path,n]));
+ for(const f of e.plan.files){const pos=f.path.lastIndexOf("/"),dir=f.path.slice(0,pos),base=f.path.slice(pos+1),row=ns.get(dir)?.created_tree_readback.tree.find(x=>x.path===base);ck("candidate_leaf:"+f.path,!!row&&row.mode===f.mode&&row.type===f.type&&row.sha===f.pin.git_blob&&row.size===f.pin.bytes,f.pin);ck("allowed_path:"+f.path,e.allowed_roots.some(p=>f.path===p||f.path.startsWith(p+"/")),f.path);}
+ ck("137_runtime_bindings",e.runtime.root===e.current.tree.sha&&e.runtime.leaf_count===137&&e.runtime.leaves.length===137&&e.runtime.node_count===43&&e.runtime.nodes.length===43,137);
+ for(const n of e.runtime.nodes)ck("runtime_canonical_node:"+n.path,!n.tree.truncated&&n.tree.sha===n.sha&&G.treeHash(n.tree.tree)===n.sha,n.sha);
+ for(const l of e.runtime.leaves){const q=l.requested,x=l.actual;ck("runtime_leaf:"+q.path,x.type==="blob"&&x.mode==="100644"&&x.sha===q.git_blob&&x.size===q.bytes,{git_blob:q.git_blob,bytes:q.bytes});}
+ ck("disclosed_duplicate_creates",e.duplicate_addendum.duplicate_count===4&&e.duplicate_addendum.duplicates.length===4&&e.duplicate_addendum.source_changes===0&&e.duplicate_addendum.control_changes===0,e.duplicate_addendum.duplicates.map(x=>x.sha));
+ ck("no_execution_actions",Object.values(e.actions).every(x=>x===0),e.actions);
+ const failed=checks.filter(x=>x.result==="FAIL");return{schema:"p196.e8-seventh-source-prepare02.complete-canonical-checks.v1",status:failed.length?"FAIL":"PASS_COMPLETE_ADDITIVE_CANDIDATE_WITH_DISCLOSED_DUPLICATE_IMMUTABLE_CREATES",check_count:checks.length,passed:checks.length-failed.length,failed:failed.length,checks};
+})
