@@ -1,8 +1,8 @@
 {
-  "checkpoint": 278,
-  "path": "research/checkpoints/494839-predecessor278",
-  "state": "research/checkpoints/494839-predecessor278/STATE.json",
-  "artifacts": "research/checkpoints/494839-predecessor278/ARTIFACTS.json",
+  "checkpoint": 279,
+  "path": "research/checkpoints/494839-predecessor279",
+  "state": "research/checkpoints/494839-predecessor279/STATE.json",
+  "artifacts": "research/checkpoints/494839-predecessor279/ARTIFACTS.json",
   "status": "P196_UNDECIDED",
-  "parent_commit": "3db68e98cb0f4c639cbee5601bb9838983adbd7d"
+  "parent_commit": "597e50a5c731659ca5fc86ec7659e4a4619409a8"
 }
