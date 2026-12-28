@@ -1,0 +1,30 @@
+function(data){const {oldCaller:c0,caller:c,context,config,programs,deltas,plan,dualPlan,adjacentPlan,envelope,workflow,manifest,checkout,registry,controls}=data;const rows=[];const ok=(name,pass,detail)=>{rows.push({name,pass:!!pass,...detail});if(!pass)throw Error("Author control check: "+name);};const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ok("exact target order42",eq(c.target_order,c0.target_order)&&c.target_order.length===42);ok("exact72 endpoint selectors",c.target_order.reduce((n,m)=>n+c.targets[m].endpoints.length,0)===72);
+for(const m of c.target_order)ok("source audit import endpoint record "+m,eq(c.targets[m],c0.targets[m]));
+for(const k of ["modules","files","accepted_after322_groups","accepted_context","current_accepted_import_closure","target_reachable_project_dependencies","original_source_commit","original49_inputs_api","original46_inputs_api","original45_inputs_api","original45_count_api","original43_inputs_api"])ok("unchanged caller field "+k,eq(c[k],c0[k]));
+ok("412 accepted modules",Object.keys(c.modules).length===412);ok("1004 accepted files",Object.keys(context.files).length===1004);const files={...context.files};for(const m of c.target_order){const t=c.targets[m];ok("target path disjoint "+m,!Object.hasOwn(files,t.source));files[t.source]={sha256:t.source_sha256,bytes:t.source_bytes};}
+ok("1046 exact staged dictionaries",Object.keys(files).length===1046&&eq(Object.keys(files).sort(),Object.keys(c.files).sort())&&Object.keys(files).every(k=>eq(files[k],c.files[k])));
+ok("wrapper exact1046",programs.wrapper.includes("assert expected_files == c['files'] and len(expected_files) == 1046")&&!programs.wrapper.includes("len(expected_files) == 1045"));
+ok("wrapper exact42 comment",programs.wrapper.includes("# Stage only the42 reviewed suffix sources; no accepted source is compiled."));
+for(const [k,d]of Object.entries(deltas)){let f=data.oldPrograms[k];for(const op of d.regions){ok("forward region "+k+" "+op.index,f.slice(op.index,op.index+op.before.length)===op.before);f=f.slice(0,op.index)+op.after+f.slice(op.index+op.before.length);}ok("whole forward "+k,f===programs[k]);for(const op of [...d.regions].reverse()){ok("inverse region "+k+" "+op.index,f.slice(op.index,op.index+op.after.length)===op.after);f=f.slice(0,op.index)+op.before+f.slice(op.index+op.after.length);}ok("whole inverse "+k,f===data.oldPrograms[k]);}
+for(const [path,pin]of Object.entries(c0.public_files))ok("old public pin "+path,eq(c.public_files[path],pin));for(const [path,pin]of Object.entries(c.public_files)){const r=registry[path];ok("bound public dictionary "+path,!!r&&r.sha256===pin.sha256&&r.bytes===pin.bytes);}
+ok("fresh branch",c.branch===config.branch&&envelope.branch===c.branch&&workflow.includes("branches: ["+config.branch+"]"));
+ok("fresh lineage",c.parent_commit===config.parent&&plan.parent===config.parent);
+ok("Dual helper operation join",programs.selected_hosted_helper.includes("assert plan['copy_operation_id'] == '"+dualPlan.copy_operation_id+"'")&&dualPlan.copy_operation_id===config.copy_operation_id&&dualPlan.native_guard===config.guard);
+ok("Adjacent operation and guard join",programs.selected_adjacent_helper.includes("assert plan['copy_operation_id'] == '"+adjacentPlan.copy_operation_id+"'")&&programs.selected_adjacent_helper.includes("assert plan['native_guard'] == '"+config.guard+"'")&&adjacentPlan.copy_operation_id===config.adjacent_copy_operation_id&&adjacentPlan.native_guard===config.guard);
+for(const [k,marker]of [["selected_hosted_helper","DUAL_HELPER_SHA"],["selected_adjacent_helper","ADJACENT_HELPER_SHA"],["publication_helper","PUBLISHER_SHA"]])ok("wrapper helper hash "+k,programs.wrapper.includes(controls[k].sha256));
+ok("report actual helper SHA",programs.report.includes(controls.publication_helper.sha256)&&!programs.report.includes(data.oldControls.publication_helper.sha256));
+ok("gate actual helper SHA",programs.gate.includes(controls.publication_helper.sha256));
+ok("envelope exact schema status and guard",envelope.schema==="p196.exact-publication-caller-envelope.v1"&&envelope.status==="BOUND_EXACT_REMAINING42_CALLER"&&envelope.native_guard===config.guard);
+ok("helper envelope42/72",programs.publication_helper.includes("len(order) == 42")&&programs.publication_helper.includes('value["endpoint_audit_count"] == 72')&&programs.publication_helper.includes("for n in selections) == 72"));
+ok("preflight exact order hash",programs.publication_preflight.includes("6d5fecef7edbe24befba0ebf45a31253c851b088d5a05235bb68789f187e88d9"));
+ok("external caller envelope acyclic",!Object.hasOwn(c.public_files,envelope.repository_path)&&envelope.repository_path===config.package+"/CALLER_ENVELOPE.json");
+const pats=manifest.trimEnd().split("\n");ok("all public sparse paths",Object.keys(c.public_files).every(p=>pats.includes("/"+p)));ok("manifest sorted unique",eq(pats,[...new Set(pats)].sort()));
+ok("single exact depth14 fetch",(checkout.match(/\bgit -c protocol.version=2 fetch /g)||[]).length===1&&checkout.includes("--depth=14 --filter=blob:none origin \"$GITHUB_SHA\"")&&!checkout.includes("--depth=0"));
+ok("ancestry exact14 counts",checkout.includes('test "$(git rev-list --count HEAD)" = 14')&&checkout.includes('test "${#P196_ACTUAL_CHAIN[@]}" = 14'));
+ok("checkout embedded literal",workflow.includes(checkout.split("\n").map(x=>"          "+x).join("\n")));
+ok("fresh branch only; no workflow dispatch",!workflow.includes("workflow_dispatch:")&&!workflow.includes("schedule:")&&workflow.includes("cancel-in-progress: false"));
+ok("credential cleanup retained",workflow.includes("if: always()")&&workflow.includes("git config --local --unset-all http.https://github.com/.extraheader || true"));
+ok("unchanged job/gate limits",workflow.includes("timeout-minutes: 165")&&workflow.includes("timeout-minutes: 155")&&workflow.includes("ulimit -v 8388608")&&workflow.includes('LEAN_NUM_THREADS: "1"'));
+ok("all helper and native invocations remain zero",true,{qualification:"Static source and metadata comparisons only; no program body was invoked."});
+return rows;}
