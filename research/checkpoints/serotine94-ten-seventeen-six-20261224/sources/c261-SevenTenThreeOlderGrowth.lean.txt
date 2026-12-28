@@ -1,0 +1,74 @@
+import P196.Direct196Nongrowth.ThreeHeadTwoOlderSecondBound
+
+/-! SOURCE_ONLY_NOT_RUN.
+Three supplied SAME older edges into [7,10,T] force immediate growth.
+The nongrowing alternative [3,15,*] contradicts the two-older head-three bound.
+The third coefficient and all physical words remain unrestricted.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.ThreeHeadTwoOlderSecondBound
+
+namespace Direct196Nongrowth.SevenTenThreeOlderGrowth
+
+private theorem emitted_prefix
+    (p target : Nat → Nat) (L N a b c : Nat)
+    (edge : PhysicalStep p target L N) (hp : Prefix target N a b c) :
+    Prefix (nextColumns p L) (nextWidth p L) a b c := by
+  have width := edge.1
+  have targetFit : 3 ≤ N := hp.1
+  exact ⟨by omega,
+    (edge.2 0 (by omega)).symm.trans hp.2.1,
+    (edge.2 1 (by omega)).symm.trans hp.2.2.1,
+    (edge.2 2 (by omega)).symm.trans hp.2.2.2⟩
+
+theorem physical_three_older_seven_ten_forces_growth
+    (n o p q : Nat → Nat) (LN LO LP LQ T : Nat)
+    (haO : Admissible LO o) (haP : Admissible LP p) (haQ : Admissible LQ q)
+    (onStep : PhysicalStep o n LO LN) (po : PhysicalStep p o LP LO)
+    (qp : PhysicalStep q p LQ LP) (prefixData : Prefix n LN 7 10 T) :
+    carry o LO = 1 := by
+  have totalBound := carry_bounded o LO haO.2.2.1 LO (Nat.le_refl LO)
+  by_cases nongrowing : carry o LO = 0
+  · have fitO : 3 ≤ LO := by
+      have width := onStep.1
+      have targetFit := prefixData.1
+      simp only [nextWidth, if_pos nongrowing] at width
+      omega
+    have emitted := emitted_prefix o n LO LN 7 10 T onStep prefixData
+    have zero : carry o 0 = 0 := rfl
+    have bitOne := carry_bounded o LO haO.2.2.1 (LO - 1) (Nat.sub_le LO 1)
+    have bitTwo := carry_bounded o LO haO.2.2.1 (LO - 2) (Nat.sub_le LO 2)
+    have transitionZero := folded_carry_transition o LO 0 (by omega) haO.2.2.2.1
+    have lowOneLaw : carry o 1 = o 0 / 10 := by
+      simpa only [Nat.zero_add, zero, Nat.add_zero] using transitionZero.1
+    have highOneLaw : 0 = (o 0 + carry o (LO - 1)) / 10 := by
+      simpa only [Nat.sub_zero, nongrowing] using transitionZero.2
+    have outer : 7 + 10 * carry o 1 = 2 * o 0 + carry o (LO - 1) := by
+      simpa only [Nat.zero_add, Nat.sub_zero, emitted.2.1,
+        nongrowing, zero, Nat.add_zero] using
+        (next_column_no_overflow o LO 0 (by omega) haO.2.2.2.1 nongrowing)
+    have first : o 0 = 3 ∧ carry o 1 = 0 ∧ carry o (LO - 1) = 1 := by
+      exact ⟨by omega, by omega, by omega⟩
+    have transitionOne := folded_carry_transition o LO 1 (by omega) haO.2.2.2.1
+    have lowTwoLaw : carry o 2 = o 1 / 10 := by
+      simpa only [first.2.1, Nat.add_zero] using transitionOne.1
+    have indexOne : LO - 1 - 1 = LO - 2 := by omega
+    have secondOut : 10 + 10 * (carry o 2 + 1) =
+        2 * o 1 + carry o (LO - 2) := by
+      simpa only [Nat.reduceAdd, indexOne, emitted.2.2.1,
+        first.2.1, first.2.2, Nat.add_zero] using
+        (next_column_no_overflow o LO 1 (by omega) haO.2.2.2.1 nongrowing)
+    have secondBound := haO.2.2.1 1 (by omega)
+    have second : o 1 = 15 := by omega
+    have predecessorPrefix : Prefix o LO 3 15 (o 2) :=
+      ⟨fitO, first.1, second, rfl⟩
+    have forbiddenBound := (physical_two_older_three_head_second_bound
+      o p q LO LP LQ 15 (o 2) haP haQ po qp predecessorPrefix).1
+    omega
+  · omega
+
+end Direct196Nongrowth.SevenTenThreeOlderGrowth

@@ -1,0 +1,41 @@
+(function checkPortsContracts(A,U,output){
+ const checks=[],ck=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error("AUTHOR output check failed: "+name);};
+ const cp=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+ const D={};for(const[n,d]of Object.entries(A.documents))if(!n.endsWith("_source")&&!n.endsWith("_audit"))D[n]=JSON.parse(d.raw);
+ ck("all_output_identities",Object.values(output.files).every(f=>U.git(f.raw)===f.pin.blob&&U.bytes(f.raw)===f.pin.bytes&&U.sha256(f.raw)===f.pin.sha256));
+ ck("three_complete_contracts",A.plan.length===3&&Object.keys(output.contracts).length===3&&Object.keys(output.files).length===12);
+ let total=0;
+ const parents={growing:D.parent_contract,two_older:D.growing_checkpoint,dzero:D.two_older_checkpoint};
+ function reverseAppend(rows,ops){const x=cp(rows);for(const o of ops){const i=Number(o.path.slice(1));if(o.op!=="remove"||!U.eq(x[i],o.before))throw Error("Append inverse preimage");x.splice(i,1);}return x;}
+ for(const spec of A.plan){
+  const file=output.files[spec.id+"_contract"],C=JSON.parse(file.raw),CP=D[spec.checkpoint],V=JSON.parse(output.files[spec.id+"_conservation"].raw),R=JSON.parse(output.files[spec.id+"_author_result"].raw),ARG=JSON.parse(output.files[spec.id+"_argument"].raw),parent=parents[spec.id];
+  ck(spec.id+".contract_agrees_with_return",U.eq(C,output.contracts[spec.id]));
+  ck(spec.id+".root_bytes_literal",C.complete_source===CP.complete_source&&C.complete_audit===CP.complete_audit&&same(C.source,CP.source)&&same(C.audit,CP.audit));
+  ck(spec.id+".all_public_headers_literal",U.eq(C.checkpoint_public_interfaces,CP.public_interfaces)&&C.public_interfaces.every((x,i)=>x.complete_source_header===CP.public_interfaces[i].complete_source_header&&x.complete_audit_header===CP.public_interfaces[i].complete_audit_header&&U.eq(x.ordered_inputs,CP.public_interfaces[i].ordered_inputs)));
+  ck(spec.id+".exact_full_inputs",U.eq(C.full_explicit_inputs,spec.full_inputs)&&C.total_explicit_inputs===spec.full_inputs.reduce((x,y)=>x+y,0)&&C.full_endpoint_count===2);total+=C.total_explicit_inputs;
+  ck(spec.id+".complete_context_unchanged",U.eq(C.complete_source_context,CP.complete_source_context)&&U.eq(C.literal_import_graph,CP.literal_import_graph));
+  ck(spec.id+".parent_context_inverse",U.eq(reverseAppend(C.complete_source_context,V.context_append_inverse),parent.complete_source_context)&&U.eq(V.complete_parent_source_context,parent.complete_source_context));
+  ck(spec.id+".all_originals_and_custody_literal",U.eq(C.accepted_original_imports,CP.accepted_original_imports)&&U.eq(C.preserved_original_context,D.obstruction_contract.preserved_original_context));
+  const expectedParent=spec.id==="growing"?A.documents.parent_contract.pin:output.files[(spec.id==="two_older"?"growing":"two_older")+"_contract"].pin;
+  ck(spec.id+".new_parent_contract_binding",same(C.parent_contract,expectedParent));
+  ck(spec.id+".result_definition_fields",C.selected_result_fields.length===spec.result_fields&&C.result_field_count===spec.result_fields);
+  ck(spec.id+".complete_called_headers",C.complete_called_public_interfaces.length===spec.called_names.length&&C.complete_called_public_interfaces.every(h=>C.complete_source_context.find(r=>r.module===h.module).complete_text.includes(h.complete_header)));
+  ck(spec.id+".whole_root_argument",U.eq(ARG.complete_root_argument,CP.paper_argument)&&U.eq(C.paper_argument,CP.paper_argument)&&ARG.new_mathematical_authorship_by_PI===false);
+  ck(spec.id+".exact_conservation_binding",same(C.source_context_conservation,output.files[spec.id+"_conservation"].pin)&&U.eq(C.source_and_context_conservation,V)&&V.source_unchanged&&V.audit_unchanged&&V.source_edits_by_PI===0);
+  ck(spec.id+".author_result_bound",same(C.author_result,output.files[spec.id+"_author_result"].pin)&&U.eq(C.complete_author_result,R)&&R.failed===0&&R.count===R.common_checks.length+R.module_checks.length&&R.common_checks.concat(R.module_checks).every(c=>c.pass)&&R.independent_review_credit===0);
+  const sourcePeer=spec.id==="dzero"?A.documents.dzero_peer.pin:A.documents.ports_peer.pin;
+  ck(spec.id+".genuine_source_peer_separate",same(C.source_review_authority.pin,sourcePeer)&&C.source_review_authority.reviewer==="verification_route"&&C.independent_review.mechanical_contract_binding_status==="PENDING"&&C.genuine_independent_review===false);
+  ck(spec.id+".current_parent65_external",same(C.independent_review.parent_growth_review,A.documents.parent_peer.pin)&&C.independent_review.historical_parent_pending_labels_preserved===true);
+  ck(spec.id+".complete_reproduction_bindings",same(C.construction.builder,A.builder_pin)&&same(C.construction.checker,A.checker_pin)&&same(C.construction.reproduction,A.recipe_pin)&&C.construction.complete_builder===A.builder_program&&C.construction.complete_checker===A.checker_program);
+  ck(spec.id+".no_source_or_native_action",C.source_author==="root"&&C.contract_checker_author==="proof_inventory"&&C.native.status==="NOT_RUN"&&C.native.accepted_module_credit===0&&C.current_native_cohort==="OUTSIDE_FIXED41"&&Object.values(C.actions).every(v=>v===0));
+  if(spec.id==="dzero"){
+   const X=C.Dzero_R1_conservation,Y=D.dzero_conservation,o=Y.operation;
+   ck("dzero.selected_R1_only",same(C.source,Y.selected_source)&&C.complete_source===Y.complete_selected_source&&C.complete_audit===Y.complete_audit&&C.complete_source!==Y.complete_old_source);
+   ck("dzero.old_source_inverse_preserved",U.eq(X.complete_source_conservation,Y)&&X.old_source_preserved&&X.old_checkpoint_preserved&&C.complete_source.slice(0,o.start)+o.before+C.complete_source.slice(o.start+o.after.length)===Y.complete_old_source);
+   ck("dzero.obstruction_whole_public_caller",C.complete_called_public_interfaces.some(h=>h.name==="physical_five_eighteen_incoming_false"&&h.complete_header.includes("(L N T : Nat)"))&&C.complete_source.includes("haQ qp forbiddenPrefix"));
+  }
+ }
+ ck("exact_three_module_six_endpoint_total74",total===74);
+ ck("all_constructor_checks_pass",output.execution.all_checks_pass&&output.execution.source_changes===0&&output.execution.independent_contract_binding_credit===0&&output.execution.native==="NOT_RUN");
+ return{schema:"P196_C259_THREE_PORTS_AUTHOR_OUTPUT_CHECKS_V1",mechanical_author:"proof_inventory",source_author:"root",check_count:checks.length,all_checks_pass:checks.every(c=>c.pass),checks,output_contracts:Object.fromEntries(A.plan.map(s=>[s.id,output.files[s.id+"_contract"].pin])),full_inputs:[10,13,10,13,11,17],total_explicit_inputs:74,source_changes:0,independent_review_credit:0,native:"NOT_RUN"};
+})

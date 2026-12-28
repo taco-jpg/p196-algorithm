@@ -1,0 +1,27 @@
+(function verifyReadyReadback(input, U) {
+  const checks = [];
+  function check(id, condition) { checks.push({ id, pass: !!condition }); if (!condition) throw new Error(id); }
+  check("exactly18", input.parts.length === 18);
+  let nextLine = 1;
+  let joined = "";
+  for (let i = 0; i < input.parts.length; i++) {
+    const p = input.parts[i];
+    check("index_" + i, p.index === i);
+    check("contiguous_" + i, p.start === nextLine && p.end >= p.start);
+    check("final_lf_" + i, p.raw.endsWith("\n"));
+    check("line_count_" + i, p.raw.split("\n").length - 1 === p.end - p.start + 1);
+    check("bytes_" + i, U.bytes(p.raw) === p.pin.bytes);
+    check("git_" + i, U.git(p.raw) === p.pin.blob);
+    check("sha256_" + i, U.sha256(p.raw) === p.pin.sha256);
+    joined += p.raw;
+    nextLine = p.end + 1;
+  }
+  check("complete_last_line", nextLine === input.line_count + 1);
+  check("whole_final_lf", joined.endsWith("\n"));
+  check("whole_line_count", joined.split("\n").length - 1 === input.line_count);
+  check("whole_bytes", U.bytes(joined) === input.expected_whole.bytes);
+  check("whole_git", U.git(joined) === input.expected_whole.blob);
+  check("whole_sha256", U.sha256(joined) === input.expected_whole.sha256);
+  check("valid_json", typeof JSON.parse(joined) === "object");
+  return { status: "PASS", check_count: checks.length, checks, whole: input.expected_whole, line_count: input.line_count, part_count: input.parts.length };
+})

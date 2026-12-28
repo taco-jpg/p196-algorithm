@@ -1,0 +1,129 @@
+import P196.Direct196Nongrowth.TwoNineEvenThirdOlderGrowth
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Ports of the SAME growing predecessor in the [2,9,10+2B] branch.
+The caller's B-bit bound is retained; the deeper reflected third carry is free.
+No new physical word, edge, clock, or original196 occurrence is chosen.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.TwoNineEvenThirdOlderGrowth
+
+namespace Direct196Nongrowth.TwoNineEvenThirdGrowingPorts
+
+def GrowingPorts (o : Nat → Nat) (LO LN B : Nat) : Prop :=
+  LN = LO + 1 ∧ 5 ≤ LO ∧
+  Prefix o LO 11 (7 + 9 * carry o (LO - 1))
+    (3 + 2 * B + 9 * carry o (LO - 2)) ∧
+  carry o LO = 1 ∧ carry o 1 = 1 ∧
+  carry o 2 = carry o (LO - 1) ∧
+  carry o 3 = carry o (LO - 2) ∧
+  carry o (LO - 1) ≤ 1 ∧ carry o (LO - 2) ≤ 1
+
+private theorem emitted_prefix
+    (p target : Nat → Nat) (L N a b c : Nat)
+    (edge : PhysicalStep p target L N) (hp : Prefix target N a b c) :
+    Prefix (nextColumns p L) (nextWidth p L) a b c := by
+  have width := edge.1
+  have targetFit : 3 ≤ N := hp.1
+  exact ⟨by omega,
+    (edge.2 0 (by omega)).symm.trans hp.2.1,
+    (edge.2 1 (by omega)).symm.trans hp.2.2.1,
+    (edge.2 2 (by omega)).symm.trans hp.2.2.2⟩
+
+theorem physical_two_nine_even_third_growing_ports
+    (o n : Nat → Nat) (LO LN B : Nat)
+    (ha : Admissible LO o) (onStep : PhysicalStep o n LO LN)
+    (hp : Prefix n LN 2 9 (10 + 2 * B))
+    (hB : B ≤ 1) (growth : carry o LO = 1) :
+    GrowingPorts o LO LN B := by
+  have emitted := emitted_prefix o n LO LN 2 9 (10 + 2 * B) onStep hp
+  have fit := input_width_ge_four o LO 2 9 (10 + 2 * B)
+    ha emitted (by omega) (by omega)
+  have zero : carry o 0 = 0 := rfl
+  have firstBound := ha.2.2.1 0 (by omega)
+  have bitOne := carry_bounded o LO ha.2.2.1 (LO - 1) (Nat.sub_le LO 1)
+  have bitTwo := carry_bounded o LO ha.2.2.1 (LO - 2) (Nat.sub_le LO 2)
+  have bitThree := carry_bounded o LO ha.2.2.1 (LO - 3) (Nat.sub_le LO 3)
+  have transitionZero := folded_carry_transition o LO 0 (by omega) ha.2.2.2.1
+  have lowOneLaw : carry o 1 = o 0 / 10 := by
+    simpa only [Nat.zero_add, zero, Nat.add_zero] using transitionZero.1
+  have highZeroLaw : 1 = (o 0 + carry o (LO - 1)) / 10 := by
+    simpa only [Nat.sub_zero, growth] using transitionZero.2
+  have outer : 2 + 10 * carry o 1 = o 0 + 1 := by
+    simpa only [emitted.2.1] using
+      (next_column_overflow_outer o LO ha.1 growth)
+  have first : o 0 = 11 ∧ carry o 1 = 1 := by
+    exact ⟨by omega, by omega⟩
+  have indexOne : LO - 1 - 1 = LO - 2 := by omega
+  have transitionOne := folded_carry_transition o LO 1 (by omega) ha.2.2.2.1
+  have lowTwoLaw : carry o 2 = (o 1 + 1) / 10 := by
+    simpa only [first.2] using transitionOne.1
+  have highOneLaw :
+      carry o (LO - 1) = (o 1 + carry o (LO - 2)) / 10 := by
+    simpa only [indexOne] using transitionOne.2
+  have delayZero : extended o LO (LO - 1) =
+      (11 + carry o (LO - 1)) % 10 := by
+    simpa only [Nat.zero_add, Nat.sub_zero, first.1] using
+      (folded_delay_update o LO 0 (by omega) ha.2.2.2.1)
+  have secondOut : 9 =
+      (o 1 + 1) % 10 + (11 + carry o (LO - 1)) % 10 := by
+    simpa only [emitted.2.2.1, first.2, delayZero] using
+      (folded_emission_overflow o LO 1 (by omega) growth)
+  have secondBound := ha.2.2.1 1 (by omega)
+  have second :
+      o 1 = 7 + 9 * carry o (LO - 1) ∧
+      carry o 2 = carry o (LO - 1) := by
+    exact ⟨by omega, by omega⟩
+  have indexTwo : LO - 1 - 2 = LO - 3 := by omega
+  have transitionTwo := folded_carry_transition o LO 2 (by omega) ha.2.2.2.1
+  have lowThreeLaw :
+      carry o 3 = (o 2 + carry o (LO - 1)) / 10 := by
+    simpa only [second.2] using transitionTwo.1
+  have highTwoLaw :
+      carry o (LO - 2) = (o 2 + carry o (LO - 3)) / 10 := by
+    simpa only [indexTwo] using transitionTwo.2
+  have delayOne : extended o LO (LO - 2) =
+      (o 1 + carry o (LO - 2)) % 10 := by
+    simpa only [Nat.reduceAdd, indexOne] using
+      (folded_delay_update o LO 1 (by omega) ha.2.2.2.1)
+  have thirdOut : 10 + 2 * B =
+      (o 2 + carry o (LO - 1)) % 10 +
+      (7 + 9 * carry o (LO - 1) + carry o (LO - 2)) % 10 := by
+    simpa only [emitted.2.2.2, delayOne, second.1, second.2] using
+      (folded_emission_overflow o LO 2 (by omega) growth)
+  have thirdBound := ha.2.2.1 2 (by omega)
+  have third :
+      o 2 = 3 + 2 * B + 9 * carry o (LO - 2) ∧
+      carry o 3 = carry o (LO - 2) := by
+    exact ⟨by omega, by omega⟩
+  have prefixO : Prefix o LO 11 (7 + 9 * carry o (LO - 1))
+      (3 + 2 * B + 9 * carry o (LO - 2)) :=
+    ⟨by omega, first.1, second.1, third.1⟩
+  have widthFive : 5 ≤ LO := prefix_width_ge_five o LO
+    11 (7 + 9 * carry o (LO - 1)) (3 + 2 * B + 9 * carry o (LO - 2))
+    ha prefixO (by omega) (by omega)
+  have width : LN = LO + 1 := by
+    have hw := onStep.1
+    unfold nextWidth at hw
+    rw [if_neg (by omega : carry o LO ≠ 0)] at hw
+    exact hw
+  exact ⟨width, widthFive, prefixO, growth, first.2, second.2, third.2,
+    bitOne, bitTwo⟩
+
+theorem physical_two_older_steps_two_nine_even_third_ports
+    (n o p : Nat → Nat) (LN LO LP B : Nat)
+    (haO : Admissible LO o) (haP : Admissible LP p)
+    (onStep : PhysicalStep o n LO LN) (po : PhysicalStep p o LP LO)
+    (hp : Prefix n LN 2 9 (10 + 2 * B)) (hB : B ≤ 1) :
+    GrowingPorts o LO LN B := by
+  have growth := physical_two_older_steps_two_nine_even_third_ge_ten_forces_growth
+    n o p LN LO LP B haO haP onStep po hp
+  exact physical_two_nine_even_third_growing_ports
+    o n LO LN B haO onStep hp hB growth
+
+end Direct196Nongrowth.TwoNineEvenThirdGrowingPorts

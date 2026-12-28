@@ -1,0 +1,106 @@
+import P196.Direct196Nongrowth.ThreeElevenFifteenSixOlderIncoming
+
+/-! SOURCE_ONLY_NOT_RUN.
+Two supplied older edges into a head-three prefix bound its second column.
+The accepted one-head second-column bound is reused on the SAME predecessor.
+The nongrowing incoming mode gives S<=9; the growing mode gives S<=12.
+No third-column distinctness, extra width, canonical choice or clock premise.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.ThreeElevenFifteenSixOlderIncoming
+
+namespace Direct196Nongrowth.ThreeHeadTwoOlderSecondBound
+
+private theorem emitted_prefix
+    (p target : Nat → Nat) (L N a b c : Nat)
+    (edge : PhysicalStep p target L N) (hp : Prefix target N a b c) :
+    Prefix (nextColumns p L) (nextWidth p L) a b c := by
+  have width := edge.1
+  have targetFit : 3 ≤ N := hp.1
+  exact ⟨by omega,
+    (edge.2 0 (by omega)).symm.trans hp.2.1,
+    (edge.2 1 (by omega)).symm.trans hp.2.2.1,
+    (edge.2 2 (by omega)).symm.trans hp.2.2.2⟩
+
+theorem physical_two_older_three_head_second_bound
+    (n o p : Nat → Nat) (LN LO LP S T : Nat)
+    (haO : Admissible LO o) (haP : Admissible LP p)
+    (onStep : PhysicalStep o n LO LN) (po : PhysicalStep p o LP LO)
+    (prefixData : Prefix n LN 3 S T) :
+    S ≤ 12 ∧ (10 ≤ S → carry o LO = 1) := by
+  have targetFit : 3 ≤ LN := prefixData.1
+  have inputFit : 2 ≤ LO := by
+    have width := onStep.1
+    by_cases no : carry o LO = 0
+    · simp only [nextWidth, if_pos no] at width
+      omega
+    · simp only [nextWidth, if_neg no] at width
+      omega
+  have emitted := emitted_prefix o n LO LN 3 S T onStep prefixData
+  have zero : carry o 0 = 0 := rfl
+  have totalBound := carry_bounded o LO haO.2.2.1 LO (Nat.le_refl LO)
+  have bitOne := carry_bounded o LO haO.2.2.1 (LO - 1) (Nat.sub_le LO 1)
+  have firstBound := haO.2.2.1 0 (by omega)
+  have transitionZero := folded_carry_transition o LO 0 (by omega) haO.2.2.2.1
+  have lowOneLaw : carry o 1 = o 0 / 10 := by
+    simpa only [Nat.zero_add, zero, Nat.add_zero] using transitionZero.1
+  by_cases nongrowing : carry o LO = 0
+  · have highOneLaw : 0 = (o 0 + carry o (LO - 1)) / 10 := by
+      simpa only [Nat.sub_zero, nongrowing] using transitionZero.2
+    have outer : 3 + 10 * carry o 1 = 2 * o 0 + carry o (LO - 1) := by
+      simpa only [Nat.zero_add, Nat.sub_zero, emitted.2.1,
+        nongrowing, zero, Nat.add_zero] using
+        (next_column_no_overflow o LO 0 (by omega) haO.2.2.2.1 nongrowing)
+    have first : o 0 = 1 ∧ carry o 1 = 0 ∧ carry o (LO - 1) = 1 := by
+      exact ⟨by omega, by omega, by omega⟩
+    have fitO : 3 ≤ LO := by
+      have width := onStep.1
+      simp only [nextWidth, if_pos nongrowing] at width
+      omega
+    have fitP : 2 ≤ LP := by
+      have width := po.1
+      by_cases noP : carry p LP = 0
+      · simp only [nextWidth, if_pos noP] at width
+        omega
+      · simp only [nextWidth, if_neg noP] at width
+        omega
+    have outputHead : nextColumns p LP 0 = 1 :=
+      (po.2 0 (by omega)).symm.trans first.1
+    have olderSecond := one_head_second_le_ten p LP haP fitP outputHead
+    have secondMap := po.2 1 (by omega)
+    have secondBound : o 1 ≤ 10 := by omega
+    have transitionOne := folded_carry_transition o LO 1 (by omega) haO.2.2.2.1
+    have lowTwoLaw : carry o 2 = o 1 / 10 := by
+      simpa only [first.2.1, Nat.add_zero] using transitionOne.1
+    have indexOne : LO - 1 - 1 = LO - 2 := by omega
+    have secondOut : S + 10 * (carry o 2 + 1) =
+        2 * o 1 + carry o (LO - 2) := by
+      simpa only [Nat.reduceAdd, indexOne, emitted.2.2.1,
+        first.2.1, first.2.2, Nat.add_zero] using
+        (next_column_no_overflow o LO 1 (by omega) haO.2.2.2.1 nongrowing)
+    have bitTwo := carry_bounded o LO haO.2.2.1 (LO - 2) (Nat.sub_le LO 2)
+    have boundNine : S ≤ 9 := by omega
+    exact ⟨by omega, by intro large; omega⟩
+  · have growing : carry o LO = 1 := by omega
+    have highOneLaw : 1 = (o 0 + carry o (LO - 1)) / 10 := by
+      simpa only [Nat.sub_zero, growing] using transitionZero.2
+    have outer : 3 + 10 * carry o 1 = o 0 + 1 := by
+      simpa only [emitted.2.1] using
+        (next_column_overflow_outer o LO haO.1 growing)
+    have first : o 0 = 12 ∧ carry o 1 = 1 := by
+      exact ⟨by omega, by omega⟩
+    have delay : extended o LO (LO - 1) =
+        (12 + carry o (LO - 1)) % 10 := by
+      simpa only [Nat.zero_add, Nat.sub_zero, first.1] using
+        (folded_delay_update o LO 0 (by omega) haO.2.2.2.1)
+    have delayBound : extended o LO (LO - 1) ≤ 3 := by omega
+    have secondOut := folded_emission_overflow o LO 1 (by omega) growing
+    have second := emitted.2.2.1
+    have remainderBound := Nat.mod_lt (o 1 + carry o 1) (by decide : 0 < 10)
+    exact ⟨by omega, fun _ => growing⟩
+
+end Direct196Nongrowth.ThreeHeadTwoOlderSecondBound

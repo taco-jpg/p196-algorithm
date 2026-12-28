@@ -1,0 +1,115 @@
+function reviewFiveSevenThreeOlder(I,U){
+ const checks=[],ck=(name,pass,detail)=>checks.push({name,pass:!!pass,detail}),clone=x=>JSON.parse(JSON.stringify(x)),norm=x=>x.replace(/\s+/g," ").trim();
+ const auth=(s,p)=>typeof s==="string"&&U.git(s)===p.blob&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256;
+ for(const [name,d]of Object.entries(I))ck("Complete ordinary input identity "+name,auth(d.raw,d.pin)&&d.status==="FULL_READBACK_EXACT",d.pin);
+ const C=JSON.parse(I.contract.raw),D=JSON.parse(I.donor.raw),P=JSON.parse(I.helper_peer.raw),R=JSON.parse(I.recipe.raw),K=JSON.parse(I.conservation.raw),AR=JSON.parse(I.author_result.raw),S=I.source.raw,A=I.audit.raw;
+ ck("Whole standalone source/audit match selected contract",S===C.complete_source&&A===C.complete_audit&&U.eq(I.source.pin,C.source)&&U.eq(I.audit.pin,C.audit),"Complete independent readbacks");
+ ck("Exactly three endpoints and34 inputs",C.full_endpoint_count===3&&U.eq(C.full_explicit_inputs,[8,9,17])&&C.total_explicit_inputs===34&&[...S.matchAll(/^theorem /gm)].length===3&&[...S.matchAll(/^def /gm)].length===2&&[...S.matchAll(/^private theorem /gm)].length===10,"Full8/9/17, two predicates, ten private declarations");
+ const expected=[
+  ["p","target","L","N","T","ha","edge","prefixData"],
+  ["p","target","L","N","D","ha","edge","prefixData","dBit"],
+  ["q","r","s","t","LQ","LR","LS","LT","D","haR","haS","haT","rq","sr","ts","prefixData","dBit"]
+ ];
+ const header=(s,name,example=false,start=0)=>{
+  const a=example?s.indexOf("example",start):s.indexOf("theorem "+name+"\n"),b=s.indexOf(":=",a);
+  if(a<0||b<0)throw new Error("Header missing "+name);
+  return{start:a,end:b,raw:s.slice(a,b).trim()};
+ };
+ const binders=h=>{
+  let depth=0,start=-1,n=[];
+  for(let i=0;i<h.length;i++){
+   if(h[i]==="("){if(depth===0)start=i;depth++;}
+   else if(h[i]===")"){depth--;if(depth===0){const b=h.slice(start+1,i),c=b.indexOf(":");if(c>=0)n.push(...b.slice(0,c).trim().split(/\s+/));}}
+  }
+  return n;
+ };
+ let cursor=0;
+ for(let i=0;i<3;i++){
+  const f=C.public_interfaces[i],short=f.name.split(".").at(-1),h=header(S,short),a=header(A,"",true,cursor);cursor=a.end+2;
+  const next=A.indexOf("\nexample",cursor),end=next<0?A.indexOf("\n#print",cursor):next,body=A.slice(cursor,end<0?A.length:end);
+  ck("Endpoint"+i+" complete type and independent binder order",h.raw===f.complete_source_header&&a.raw===f.complete_audit_header&&U.eq(binders(h.raw),expected[i])&&U.eq(binders(a.raw),expected[i])&&norm(h.raw.replace("theorem "+short,""))===norm(a.raw.replace(/^example/,"")),{name:f.name,inputs:expected[i]});
+  ck("Endpoint"+i+" ordered qualified application and query",norm(body)===f.name+" "+expected[i].join(" ")&&A.includes("#print axioms "+f.name+"\n")&&f.explicit_inputs===expected[i].length,f.name);
+ }
+ ck("Audit exact import, examples and queries",[...A.matchAll(/^import ([^\n]+)/gm)].map(x=>x[1]).join("")===C.module&&[...A.matchAll(/^example\b/gm)].length===3&&[...A.matchAll(/^#print axioms /gm)].length===3,"No omitted explicit caller");
+ ck("Both complete result definitions retained",C.complete_result_definitions.length===2&&C.complete_result_definitions.every(x=>S.includes(x.complete_definition+"\n")),"Whole first incoming data and three-edge data");
+ const apply=(s,ops,inverse=false)=>{
+  const sorted=ops.slice().sort((a,b)=>(inverse?b.start:b.old_start)-(inverse?a.start:a.old_start));
+  for(const op of sorted){const at=inverse?op.start:op.old_start;if(s.slice(at,at+op.from.length)!==op.from)throw new Error("Span mismatch "+op.name);s=s.slice(0,at)+op.to+s.slice(at+op.from.length);}
+  return s;
+ };
+ ck("Three source spans and complete inverse",K.source_operations.length===3&&K.source_inverse_operations.length===3&&apply(K.complete_old_source,K.source_operations)===S&&apply(S,K.source_inverse_operations,true)===K.complete_old_source&&K.complete_old_source===D.complete_source,"UTF-16 positions with complete UTF-8 identities");
+ ck("One complete audit replacement and inverse",K.audit_operations.length===1&&K.audit_inverse_operations.length===1&&apply(K.complete_old_audit,K.audit_operations)===A&&apply(A,K.audit_inverse_operations,true)===K.complete_old_audit&&K.complete_old_audit===D.complete_audit,"New full8/9/17 audit, old full7/15 preserved");
+ ck("Embedded and standalone conservation exact",U.eq(K,C.complete_source_conservation)&&auth(U.canonical(K),C.source_conservation),"Complete conservation readback");
+ ck("Two literal private helper islands678 bytes",K.literal_helper_islands.length===2&&K.literal_helper_bytes===678&&K.literal_helper_islands.every(x=>U.bytes(x.complete_text)===x.bytes&&U.sha256(x.complete_text)===x.sha256&&D.complete_source.slice(x.old_start,x.old_start+x.complete_text.length)===x.complete_text&&S.slice(x.new_start,x.new_start+x.complete_text.length)===x.complete_text&&x.private_copy_not_accepted_public_credit===true),"emitted_prefix425 and nongrowing head253");
+ ck("Prior genuine52 authority binds exact copied donor",P.genuine_independent_review===true&&P.all_checks_pass===true&&P.check_count===52&&P.subject.blob===I.donor.pin.blob&&P.source.blob===D.source.blob&&P.reviewer==="boundary_physical","Existing source-review authority only");
+ const rows=C.complete_source_context,rm=new Map(rows.map(x=>[x.module,x])),imports=t=>[...t.matchAll(/^import ([^\n]+)/gm)].flatMap(x=>x[1].trim().split(/\s+/));
+ ck("Four complete source context records authenticate",rows.length===4&&rm.size===4&&rows.every(x=>auth(x.complete_text,x.pin)),"No missing source body");
+ ck("Three whole original records stay literal",rows.slice(0,3).every(x=>U.eq(x,D.complete_source_context.find(y=>y.module===x.module)))&&C.accepted_original_imports.length===3&&U.eq(C.accepted_original_imports,D.accepted_original_imports),"Foundation, PrefixObstruction, PhysicalTransport");
+ ck("Current source context selects exact module body",rm.get(C.module)?.complete_text===S&&U.eq(rm.get(C.module)?.pin,C.source),"Only new module replacement");
+ const edges=rows.flatMap(x=>imports(x.complete_text).filter(y=>y.startsWith("P196.")).map(y=>({from:x.module,to:y}))),external=rows.flatMap(x=>imports(x.complete_text).filter(y=>!y.startsWith("P196.")).map(y=>({from:x.module,to:y})));
+ ck("Literal closed4/4 graph and Std edge",C.literal_import_graph.nodes===4&&edges.length===4&&U.eq(edges,C.literal_import_graph.project_edges)&&U.eq(external,C.literal_import_graph.external_edges)&&rows.every(x=>U.eq(imports(x.complete_text),x.direct_imports))&&edges.every(x=>rm.has(x.to)),"No undeclared provider");
+ let changed=clone(D.complete_source_context);
+ for(const op of K.context_operations){const i=Number(op.path.slice(1));if(op.op!=="replace"||!U.eq(changed[i],op.before))throw new Error("Context preimage");changed[i]=clone(op.after);}
+ let restored=clone(changed);
+ for(const op of K.context_inverse_operations){const i=Number(op.path.slice(1));if(op.op!=="replace"||!U.eq(restored[i],op.before))throw new Error("Context inverse preimage");restored[i]=clone(op.after);}
+ ck("One whole context-record replacement and inverse",K.context_operations.length===1&&K.context_inverse_operations.length===1&&U.eq(changed,rows)&&U.eq(restored,D.complete_source_context),"All original rows preserved");
+ ck("Original descriptors bind their exact source records",C.accepted_original_imports.every(x=>x.source.bytes===rm.get(x.module).pin.bytes&&x.source.sha256===rm.get(x.module).pin.sha256),"Metadata only; no opaque-object or accepted-proof replay");
+ ck("Twelve complete public API headers are literal and used",C.complete_called_public_interfaces.length===12&&C.complete_called_public_interfaces.every(x=>rm.get(x.module)?.complete_text.includes(x.complete_header)&&S.includes(x.name+" ")&&x.source.blob===rm.get(x.module).pin.blob),"Source headers authenticated independently");
+ ck("Exact API namespaces",C.complete_called_public_interfaces.every(x=>x.qualified_name===(x.module.includes("PrefixObstruction")?"DecimalPrefixObstruction":x.name==="carry_bounded"?"DecimalDigits":"FoldedDecimal")+"."+x.name),"No private qualified import");
+ ck("Five complete definitions match providers",C.complete_used_definitions.length===5&&C.complete_used_definitions.every(x=>rm.get(x.module)?.complete_text.includes(x.complete_definition)),"carry,nextWidth,Admissible,Prefix,PhysicalStep; nullable owner labels are not asserted authorities");
+ const part=(name,next)=>{const a=S.indexOf("theorem "+name+"\n"),b=next?S.indexOf(next,a+1):S.indexOf("\nend ",a);return S.slice(a,b<0?S.length:b);};
+ const bound=part("physical_one_six_third_le_fifteen","\ntheorem physical_five_seven"),
+ incoming=part("physical_five_seven_nine_fourteen_incoming","\nprivate theorem physical_two"),
+ older=part("physical_two_thirteen_even_incoming","\ntheorem physical_three"),
+ main=part("physical_three_older_steps_five_seven_nine_fourteen_force_growth");
+ ck("All-width bound derives fit only in large-third arm",bound.includes("by_cases small : T ≤ 15")&&bound.includes("input_width_ge_four p L 1 6 T")&&bound.indexOf("input_width_ge_four")<bound.indexOf("folded_delay_update"),"No extra target/source width premise");
+ ck("All-width head1 mode uses accepted nongrowth lower bound",bound.includes("no_overflow_outer_ge_two p L ha no")&&bound.includes("carry p L = 1")&&bound.includes("carry_bounded p L ha.2.2.1"),"Target head1 excludes nongrowing mode");
+ ck("Accepted one-six first-two classifier is directly reused",bound.includes("overflow_one_six_forces_large_delay p L ha")&&bound.includes("emitted.2.1 emitted.2.2.1).2.1"),"Source second5/14 on the same p/L");
+ ck("Delayed digit6 plus low digit9 yields exact15",bound.includes("extended p L (L - 2) ≤ 6")&&bound.includes("rcases secondCases with five | fourteen")&&bound.includes("folded_emission_overflow p L 2")&&bound.includes("Nat.mod_lt (p 2 + carry p 2)"),"No bounded T census");
+ ck("Source fit and all three bit bounds precede scalar calls",incoming.indexOf("have fit := input_width_ge_four")<incoming.indexOf("folded_carry_transition")&&incoming.indexOf("have bitThree :=")<incoming.indexOf("have first := nongrowing_five_head_scalar"),"No implicit missing fit/bound premise");
+ ck("Carry and symmetry arguments use correct projections",[...S.matchAll(/carry_bounded p L ([^\n]+)/g)].every(x=>x[1].startsWith("ha.2.2.1 "))&&!S.includes("carry_bounded p L ha.1")&&S.includes("ha.2.2.2.1"),"Coefficient/symmetry functions distinguished from width positivity");
+ ck("Both incoming modes retain the actual quotient laws",incoming.includes("by_cases nongrowth : carry p L = 0")&&incoming.includes("have highZeroLaw : 0 =")&&incoming.includes("have highZeroLaw : 1 =")&&incoming.includes("Or.inl")&&incoming.includes("Or.inr"),"Same source and complete mode split");
+ ck("Nongrowing rows keep exact coefficients and six ports",incoming.includes("nongrowing_five_seven_third")&&incoming.includes("Prefix p L 2 13 (14 + 2 * D)")&&incoming.includes("first.2.1, second.2.1, third.2.1,\n        first.2.2, second.2.2, third.2.2"),"Low011/reflected11D, both D values");
+ ck("Growing rows keep independent reflected bits",incoming.includes("growing_five_seven_third")&&incoming.includes("14 (2 + 9 * carry p (L - 1))")&&incoming.includes("(7 + 9 * carry p (L - 2))")&&incoming.includes("third.1, growth, width, prefixP, first.2, second.2, third.2.2"),"D0; high1/high2 remain separate and free locally");
+ ck("Both source width-five facts reuse accepted prefix lemma",incoming.split("prefix_width_ge_five").length-1===2&&incoming.includes("ha prefixP (by omega) (by omega)"),"No new caller width");
+ ck("Width equalities have correct orientation",incoming.includes("have width : L = N")&&incoming.includes("exact hw.symm")&&incoming.includes("have width : N = L + 1")&&incoming.includes("rw [if_neg nongrowth] at hw"),"NG equal; G target=source+1");
+ ck("Older incoming growth ruled out by accepted second<=11",older.includes("overflow_outer_two_second_le_eleven p L ha")&&older.includes("have value := emitted.2.2.1"),"Target second13 excludes growth");
+ ck("Older head uses accepted even inverse once",older.includes("even_no_overflow_inverse p L 0 1")&&S.split("even_no_overflow_inverse").length-1===1&&older.includes("Prefix p L 1 6 (17 + D)"),"NG source head1, low1/high1 zero");
+ ck("Older second and third scalars retain same reflected indices",older.includes("nongrowing_two_thirteen_second")&&older.includes("nongrowing_two_thirteen_third")&&older.includes("carry p (L - 3)")&&older.includes("exact ⟨by omega, first.1, second.1, third.1⟩"),"Both 17/18 source thirds");
+ ck("Full17 uses exactly rq sr ts with unchanged D",norm(main).includes("physical_five_seven_nine_fourteen_incoming r q LR LQ D haR rq prefixData dBit")&&norm(main).includes("physical_two_thirteen_even_incoming s r LS LR D haS sr prefixR dBit")&&norm(main).includes("physical_one_six_third_le_fifteen t s LT LS (17 + D) haT ts prefixS"),"No choices or independent predecessor");
+ ck("Five-right mode projection and nine-field destructuring exact",main.includes("incoming.2.2.2.2.2")&&main.includes("⟨_, _, prefixR, _, _, _, _, _, _⟩")&&main.includes("⟨zeroD, mode, width, prefixR, lowOne, lowTwo, lowThree,\n      highOne, highTwo⟩"),"Whole incoming retained in surviving branch");
+ ck("Whole three-edge result retains caller and all surviving ports",norm(main).includes("exact ⟨incoming, haS, haT, sr, ts, zeroD, mode, width, prefixR, lowOne, lowTwo, lowThree, highOne, highTwo⟩"),"No discarded older edges/words/admissibility");
+ ck("Fixed strict options and no opaque proof shortcut",U.eq([...S.matchAll(/^set_option ([^\n]+)/gm)].map(x=>x[1]),["autoImplicit false","Elab.async false"])&&!/\b(?:sorry|admit|native_decide|unsafe)\b/.test(S)&&!/^(?:axiom|opaque|constant)\b/m.test(S)&&!S.includes("maxHeartbeats"),"Compiler/linter/performance remain unmeasured");
+ ck("No canonical choices, clocks or hidden caller premise",!S.includes("canonical_exists")&&!S.includes("Classical.choose")&&!/\bCanonical\b/.test(S)&&C.scope.new_canonical_choices===0&&C.scope.new_physical_maps===0&&C.scope.new_clock_premises===0&&C.scope.new_caller_width_premises===0,"Pure supplied physical caller");
+ const scalarModels=[],record=(name,rows,valid,domain)=>{
+  const failures=rows.filter(x=>!valid(x));scalarModels.push({name,domain,rows,failures});
+  ck("Independent isolated scalar "+name,rows.length>0&&failures.length===0,{domain,row_count:rows.length,rows});
+ };
+ let rr=[];
+ for(let X=0;X<=9;X++)for(let H=0;H<=1;H++){const K=Math.floor(X/10);if(Math.floor((X+H)/10)===0&&5+10*K===2*X+H)rr.push({X,K,H});}
+ record("nongrowing_head",rr,o=>o.X===2&&o.K===0&&o.H===1,"High quotient0 implies X<=9; no omitted unbounded case");
+ rr=[];for(let X=0;X<=18;X++)for(let H=0;H<=1;H++){const K=Math.floor(X/10);if(Math.floor((X+H)/10)===1&&7+10*(K+1)===2*X+H)rr.push({X,K,H});}
+ record("nongrowing_second",rr,o=>o.X===13&&o.K===1&&o.H===1,"X<=18,H bit");
+ rr=[];for(let X=0;X<=18;X++)for(let D=0;D<=1;D++)for(let H=0;H<=1;H++){const K=Math.floor((X+1)/10);if(Math.floor((X+H)/10)===1&&9+5*D+10*(K+1)===2*X+1+H)rr.push({X,D,K,H});}
+ record("nongrowing_third",rr,o=>o.X===14+2*o.D&&o.K===1&&o.H===o.D,"X<=18,D/H bits; both D rows");
+ rr=[];for(let X=0;X<=18;X++)for(let H=0;H<=1;H++){const K=Math.floor(X/10);if(Math.floor((X+H)/10)===1&&5+10*K===X+1)rr.push({X,K,H});}
+ record("growing_head",rr,o=>o.X===14&&o.K===1,"Actual reflected growth quotient retained");
+ rr=[];for(let X=0;X<=18;X++)for(let A=0;A<=1;A++)for(let B=0;B<=1;B++){const K=Math.floor((X+1)/10);if(A===Math.floor((X+B)/10)&&7===(X+1)%10+(14+A)%10)rr.push({X,K,A,B});}
+ record("growing_second",rr,o=>o.X===2+9*o.A&&o.K===o.A,"X<=18,A/B bits");
+ rr=[];for(let X=0;X<=18;X++)for(let D=0;D<=1;D++)for(let A=0;A<=1;A++)for(let B=0;B<=1;B++)for(let H=0;H<=1;H++){const K=Math.floor((X+A)/10);if(B===Math.floor((X+H)/10)&&9+5*D===(X+A)%10+(2+9*A+B)%10)rr.push({X,D,K,A,B,H});}
+ record("growing_third",rr,o=>o.D===0&&o.X===7+9*o.B&&o.K===o.B,"X<=18,D/A/B/H bits; prior bounded assistance disclosed separately");
+ rr=[];for(let X=0;X<=18;X++)for(let H=0;H<=1;H++){const K=Math.floor(X/10);if(Math.floor((X+H)/10)===0&&13+10*K===2*X+H)rr.push({X,K,H});}
+ record("older_second",rr,o=>o.X===6&&o.K===0&&o.H===1,"X<=18,H bit");
+ rr=[];for(let X=0;X<=18;X++)for(let D=0;D<=1;D++)for(let H=0;H<=1;H++){const K=Math.floor(X/10);if(Math.floor((X+H)/10)===1&&14+2*D+10*(K+1)===2*X+H)rr.push({X,D,K,H});}
+ record("older_third",rr,o=>o.X===17+o.D&&o.K===1&&o.H===0,"X<=18,D/H bits");
+ const args=clone(R.constructor_arguments_without_documents_or_recipe_pin);args.documents={};
+ const keymap={donor_peer:"helper_peer"};
+ for(const [key,pin] of Object.entries(R.input_documents)){const x=I[keymap[key]||key];if(!x||!auth(x.raw,pin))throw new Error("Author recipe input "+key);args.documents[key]={pin,raw:x.raw};}
+ args.recipe_pin=I.recipe.pin;
+ const built=(new Function("return "+I.builder.raw))()(args,U);
+ ck("Complete AUTHOR115 outputs reproduce exactly",built.result.check_count===115&&built.result.all_checks_pass&&built.files.contract.raw===I.contract.raw&&built.files.result.raw===I.author_result.raw&&built.files.conservation.raw===I.conservation.raw&&R.complete_builder===I.builder.raw,"AUTHOR checks remain separate from genuine review count");
+ ck("Prior bounded scalar assistance explicitly separate",C.bounded_peer_support.reviewer==="boundary_physical"&&C.bounded_peer_support.source_construction_credit===false&&C.bounded_peer_support.whole_peer_credit===false&&C.bounded_peer_support.native_credit===false,"No source or contract authorship by current reviewer");
+ ck("Historical original/control observations stay qualified",C.historical_selected_control_authority.scope.includes("Historical")&&C.historical_current242_original_observation.precision&&C.scope.current41_scope_changed===false,"No new partial-success acceptance inferred");
+ ck("Native and independent-author boundaries remain explicit",C.native.status==="NOT_RUN"&&!C.native.compiled&&!C.native.official_replayed&&!C.native.full_imported_audit_executed&&C.independent_review.status==="PENDING"&&!C.p196.canonical_verifier_acceptance_claimed&&!C.p196.global_nontermination_claimed,"This receipt is source/API review only");
+ return {schema:"P196_C261_FIVE_SEVEN_NINE_FOURTEEN_INDEPENDENT_REVIEW_RESULT_V1",reviewer:"boundary_physical",subject:I.contract.pin,source:C.source,audit:C.audit,check_count:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,all_checks_pass:checks.every(x=>x.pass),checks,failures:checks.filter(x=>!x.pass),scalar_models:scalarModels,author_reproduction:{checks:115,complete_outputs_exact:true,credit:"AUTHOR_ONLY"},prior_assistance:{bounded_growing_third:true,source_author:false,contract_author:false,whole_prior_peer_credit:0},native:"NOT_RUN",actions:{native:0,compiler:0,original_endpoints:0,opaque_bodies:0,refs:0}};
+}

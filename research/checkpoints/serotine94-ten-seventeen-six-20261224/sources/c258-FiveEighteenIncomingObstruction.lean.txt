@@ -1,0 +1,110 @@
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+import P196.Prefix10171.Branch1279.PhysicalTransport
+
+/-! SOURCE_ONLY_NOT_RUN.
+There is no admissible supplied physical predecessor of prefix [5,18,T],
+for any natural third coefficient T. Short widths are handled directly:
+the target prefix gives width at least three, and the exact physical width
+equation gives source width at least two in either carry mode.
+No distinct-third assumption, extra caller width, canonical choice or clock
+is introduced. Two private adapters are literal from the reviewed fd443 source.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+
+namespace Direct196Nongrowth.FiveEighteenIncomingObstruction
+
+
+private theorem emitted_prefix
+    (p target : Nat → Nat) (L N a b c : Nat)
+    (edge : PhysicalStep p target L N) (hp : Prefix target N a b c) :
+    Prefix (nextColumns p L) (nextWidth p L) a b c := by
+  have width := edge.1
+  have targetFit : 3 ≤ N := hp.1
+  exact ⟨by omega,
+    (edge.2 0 (by omega)).symm.trans hp.2.1,
+    (edge.2 1 (by omega)).symm.trans hp.2.2.1,
+    (edge.2 2 (by omega)).symm.trans hp.2.2.2⟩
+
+private theorem nongrowing_five_head_scalar
+    (X K H : Nat) (_bitH : H ≤ 1)
+    (_low : K = X / 10) (_high : 0 = (X + H) / 10)
+    (_emission : 5 + 10 * K = 2 * X + H) :
+    X = 2 ∧ K = 0 ∧ H = 1 := by
+  exact ⟨by omega, by omega, by omega⟩
+
+
+private theorem nongrowing_five_second_bound
+    (X K H T : Nat) (_boundX : X ≤ 18) (_bitH : H ≤ 1)
+    (_low : K = X / 10) (_emission : T + 10 * (K + 1) = 2 * X + H) :
+    T ≤ 17 := by
+  omega
+
+
+
+theorem physical_five_eighteen_incoming_false
+    (p target : Nat → Nat) (L N T : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (prefixData : Prefix target N 5 18 T) : False := by
+  have targetFit : 3 ≤ N := prefixData.1
+  have inputFit : 2 ≤ L := by
+    have width := edge.1
+    by_cases no : carry p L = 0
+    · simp only [nextWidth, if_pos no] at width
+      omega
+    · simp only [nextWidth, if_neg no] at width
+      omega
+  have emitted := emitted_prefix p target L N 5 18 T edge prefixData
+  have zero : carry p 0 = 0 := rfl
+  have totalBound := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  have bitOne := carry_bounded p L ha.2.2.1 (L - 1) (Nat.sub_le L 1)
+  have firstBound := ha.2.2.1 0 (by omega)
+  have transitionZero := folded_carry_transition p L 0 (by omega) ha.2.2.2.1
+  have lowOneLaw : carry p 1 = p 0 / 10 := by
+    simpa only [Nat.zero_add, zero, Nat.add_zero] using transitionZero.1
+  by_cases nongrowing : carry p L = 0
+  · have highOneLaw : 0 = (p 0 + carry p (L - 1)) / 10 := by
+      simpa only [Nat.sub_zero, nongrowing] using transitionZero.2
+    have outer : 5 + 10 * carry p 1 = 2 * p 0 + carry p (L - 1) := by
+      simpa only [Nat.zero_add, Nat.sub_zero, emitted.2.1,
+        nongrowing, zero, Nat.add_zero] using
+        (next_column_no_overflow p L 0 (by omega) ha.2.2.2.1 nongrowing)
+    have first := nongrowing_five_head_scalar (p 0) (carry p 1)
+      (carry p (L - 1)) bitOne lowOneLaw highOneLaw outer
+    have transitionOne := folded_carry_transition p L 1 (by omega) ha.2.2.2.1
+    have lowTwoLaw : carry p 2 = p 1 / 10 := by
+      simpa only [first.2.1, Nat.add_zero] using transitionOne.1
+    have indexOne : L - 1 - 1 = L - 2 := by omega
+    have secondOut : 18 + 10 * (carry p 2 + 1) =
+        2 * p 1 + carry p (L - 2) := by
+      simpa only [Nat.reduceAdd, indexOne, emitted.2.2.1,
+        first.2.1, first.2.2, Nat.add_zero] using
+        (next_column_no_overflow p L 1 (by omega) ha.2.2.2.1 nongrowing)
+    have bitTwo := carry_bounded p L ha.2.2.1 (L - 2) (Nat.sub_le L 2)
+    have secondBound := nongrowing_five_second_bound (p 1) (carry p 2)
+      (carry p (L - 2)) 18 (ha.2.2.1 1 (by omega))
+      bitTwo lowTwoLaw secondOut
+    omega
+  · have growing : carry p L = 1 := by omega
+    have highOneLaw : 1 = (p 0 + carry p (L - 1)) / 10 := by
+      simpa only [Nat.sub_zero, growing] using transitionZero.2
+    have outer : 5 + 10 * carry p 1 = p 0 + 1 := by
+      simpa only [emitted.2.1] using
+        (next_column_overflow_outer p L ha.1 growing)
+    have first : p 0 = 14 ∧ carry p 1 = 1 := by
+      exact ⟨by omega, by omega⟩
+    have delay : extended p L (L - 1) =
+        (14 + carry p (L - 1)) % 10 := by
+      simpa only [Nat.zero_add, Nat.sub_zero, first.1] using
+        (folded_delay_update p L 0 (by omega) ha.2.2.2.1)
+    have delayBound : extended p L (L - 1) ≤ 5 := by omega
+    have secondOut := folded_emission_overflow p L 1 (by omega) growing
+    have second := emitted.2.2.1
+    have remainderBound := Nat.mod_lt (p 1 + carry p 1) (by decide : 0 < 10)
+    omega
+
+end Direct196Nongrowth.FiveEighteenIncomingObstruction
