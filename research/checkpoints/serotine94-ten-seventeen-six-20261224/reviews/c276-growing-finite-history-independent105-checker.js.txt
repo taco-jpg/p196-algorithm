@@ -1,0 +1,94 @@
+function reviewFiniteHistory(boxes,U){
+ const checks=[];const ck=(name,pass,detail)=>checks.push({name,pass:pass===true,...(detail===undefined?{}:{detail})});const compact=x=>x.replace(/\s+/g,"");const eq=U.eq;
+ for(const [name,b]of Object.entries(boxes))ck("exact immutable input "+name,typeof b.raw==="string"&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256,b.pin);
+ const H=JSON.parse(boxes.handoff.raw),S=boxes.source.raw,A=boxes.audit.raw,P=JSON.parse(boxes.provider.raw);
+ ck("handoff binds selected source/audit and SOURCE_ONLY",eq(H.source,boxes.source.pin)&&eq(H.audit,boxes.audit.pin)&&H.status==="SOURCE_ONLY_NOT_RUN"&&H.native==="NOT_RUN");
+ const names=["u","t","s","r","q","p","o","n","m","l","k"],caps=["LU","LT","LS","LR","LQ","LP","LO","LN","LM","LL","LK"],widths=[9,10,10,10,10,10,11,11,12,12,13];
+ ck("same eleven named words and exact widths",eq(H.names,names)&&eq(H.caps,caps)&&eq(H.widths,widths));
+ const own="P196.Direct196Nongrowth.OneTenNineGrowingFiniteHistory",ns="Direct196Nongrowth.OneTenNineGrowingFiniteHistory";
+ ck("owning module/namespace exact",H.module===own&&S.includes("namespace "+ns+"\n")&&S.trim().endsWith("end "+ns));
+ const imports=[...S.matchAll(/^import ([A-Za-z0-9_.]+)$/gm)].map(m=>m[1]);
+ ck("only the two accepted direct imports",eq(imports,["P196.Prefix10171.Branch1279.PhysicalTransport","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"]));
+ ck("source and audit strict options literal",[S,A].every(s=>s.includes("set_option autoImplicit false\nset_option Elab.async false")));
+ ck("ordinary decide only; no proof escape",!/\b(sorry|admit|axiom|native_decide|unsafe|implemented_by)\b/.test(S));
+ ck("no caller orbit assumption or orbit constructor in code",!/\b(orbit196|canonical_exists|physical_step_of_orbit|physical_step_of_canonical)\b/.test(S.replace(/\/-[\s\S]*?-\//g,"")));
+ const mods=["P196.Foundations.LychrelDigitSums","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction","P196.Prefix10171.Branch1279.PhysicalTransport"];
+ const context=mods.map(m=>P.complete_source_context.find(r=>r.module===m));
+ const originals=mods.map(m=>P.original_providers.find(r=>r.record.module===m));
+ ck("three accepted original records present and distinct",originals.every(Boolean)&&new Set(originals.map(x=>x.record.module)).size===3);
+ for(let i=0;i<3;i++){const r=context[i],p=r.pin,o=originals[i].record;ck("complete accepted source identity "+r.module,U.git(r.complete_text)===p.blob&&U.bytes(r.complete_text)===p.bytes&&U.sha256(r.complete_text)===p.sha256);ck("source/object custody tuple "+r.module,o.source.bytes===p.bytes&&o.source.sha256===p.sha256&&Number.isSafeInteger(o.object.bytes)&&o.object.bytes>0&&/^[0-9a-f]{64}$/.test(o.object.sha256));}
+ const F=context[0].complete_text,T=context[2].complete_text,R=context[1].complete_text;
+ const definitions=[
+ ["carry","def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10",F],
+ ["output","def output (q : Nat → Nat) (i : Nat) : Nat :=\n  (q i + carry q i) % 10",F],
+ ["extended","def extended (q : Nat → Nat) (L i : Nat) : Nat :=\n  if i < L then output q i else carry q L",F],
+ ["columnSum","def columnSum (d : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  d i + reflected d L i",F],
+ ["reflected","def reflected (d : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  d (L - 1 - i)",F],
+ ["nextColumns","def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i",F],
+ ["nextWidth","def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1",F],
+ ["Admissible","def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)",F],
+ ["PhysicalStep","def PhysicalStep (q r : Nat → Nat) (W N : Nat) : Prop :=\n  N = nextWidth q W ∧ ∀ i, i < N → r i = nextColumns q W i",T],
+ ["Prefix","def Prefix (q : Nat → Nat) (L a b c : Nat) : Prop :=\n  3 ≤ L ∧ q 0 = a ∧ q 1 = b ∧ q 2 = c",R]
+ ];
+ for(const [name,body,raw]of definitions)ck("exact defining API "+name,raw.includes(body));
+ const parsed=names.map((n,i)=>{const re=new RegExp("^def "+n+" : Nat → Nat\\n([\\s\\S]*?)(?=\\n\\ndef |\\n\\nprivate theorem)","m"),m=S.match(re);if(!m)throw Error("Missing concrete word "+n);const pairs=[...m[1].matchAll(/^\s*\| (\d+) => (\d+)$/gm)].map(x=>[+x[1],+x[2]]);ck("literal finite word "+n,eq(pairs.map(x=>x[0]),Array.from({length:widths[i]},(_,j)=>j))&&eq(pairs.map(x=>x[1]),H.words[i])&&m[1].includes("| _ => 0"));return pairs.map(x=>x[1]);});
+ const models=parsed.map((word,i)=>{const c=[0];for(let j=0;j<word.length;j++)c.push(Math.floor((word[j]+c[j])/10));const digits=word.map((x,j)=>(x+c[j])%10);if(c[word.length]!==0)digits.push(c[word.length]);const next=digits.map((x,j)=>x+digits[digits.length-1-j]);return {name:names[i],word,width:word.length,carry:c,emitted_digits:digits,nextColumns:next,nextWidth:digits.length};});
+ for(let i=0;i<11;i++){
+  const n=names[i],L=widths[i],w=parsed[i],model=models[i];
+  ck("independent full admissibility "+n,w.length===L&&L>0&&w[0]>0&&w.every(x=>Number.isSafeInteger(x)&&x>=0&&x<=18)&&w.every((x,j)=>x===w[L-1-j])&&w.every((x,j)=>j!==L-1-j||x%2===0));
+  const re=new RegExp("^private theorem admissible_"+n+" :[\\s\\S]*?(?=\\n\\nprivate theorem|\\n\\ntheorem)","m"),body=S.match(re)?.[0];
+  const expected=`private theorem admissible_${n} : Admissible ${L} ${n} := by
+  unfold Admissible
+  refine ⟨by decide, by decide, ?_, ?_, ?_⟩
+  · intro i hi
+    exact (by decide : ∀ j : Fin ${L}, ${n} j.val ≤ 18) ⟨i, hi⟩
+  · intro i hi
+    exact (by decide : ∀ j : Fin ${L}, ${n} j.val = ${n} (${L} - 1 - j.val)) ⟨i, hi⟩
+  · intro i hi middle
+    exact (by decide : ∀ j : Fin ${L},
+      j.val = ${L} - 1 - j.val → ${n} j.val % 2 = 0) ⟨i, hi⟩ middle`;
+  ck("finite admissibility proof covers exact bounded word "+n,typeof body==="string"&&compact(body)===compact(expected));
+  if(i<10){
+   const b=names[i+1],N=widths[i+1];ck("independent exact physical transition "+n+"→"+b,model.nextWidth===N&&eq(model.nextColumns,parsed[i+1]));
+   ck("handoff carry row exact "+n,eq(model.carry,H.carryRows[i]));
+   const edge=S.match(new RegExp("^private theorem edge_"+n+"_"+b+" :[\\s\\S]*?(?=\\n\\nprivate theorem|\\n\\ntheorem)","m"))?.[0];
+   const edgeExpected=`private theorem edge_${n}_${b} : PhysicalStep ${n} ${b} ${L} ${N} := by
+  unfold PhysicalStep
+  refine ⟨by decide, ?_⟩
+  intro i hi
+  exact (by decide : ∀ j : Fin ${N}, ${b} j.val = nextColumns ${n} ${L} j.val) ⟨i, hi⟩`;
+   ck("same words and widths in complete edge proof "+n+"→"+b,typeof edge==="string"&&compact(edge)===compact(edgeExpected));
+  }
+ }
+ const fields=[...names.map((n,i)=>`Admissible ${caps[i]} ${n}`),...names.slice(0,10).map((n,i)=>`PhysicalStep ${n} ${names[i+1]} ${caps[i]} ${caps[i+1]}`),"Prefix u LU 10 9 1","Prefix k LK 1 10 9","carry n LN = 1"];
+ const data=S.match(/def TenStepGrowingHistory[\s\S]*?: Prop :=([\s\S]*?)(?=\n\nprivate theorem)/)?.[1];
+ ck("whole data retains exactly 24 conjuncts",data!==undefined&&eq(data.split("∧").map(x=>compact(x)),fields.map(compact)));
+ ck("initial and terminal prefixes hold",eq(parsed[0].slice(0,3),[10,9,1])&&eq(parsed[10].slice(0,3),[1,10,9]));
+ ck("growth is specifically the same n→m edge",models[7].name==="n"&&models[7].width===11&&models[7].carry[11]===1&&models[7].nextWidth===12);
+ const concrete="concrete_ten_step_growing_history",exists="ten_step_growing_history_exists",pubs=[...S.matchAll(/^theorem ([A-Za-z0-9_]+)\s*:/gm)].map(m=>m[1]);
+ ck("exactly the two full0 public endpoints",eq(pubs,[concrete,exists])&&eq(H.endpoints.map(x=>x.explicit_inputs),[0,0]));
+ const headers=[...S.matchAll(/^theorem ([A-Za-z0-9_]+)\s*:([\s\S]*?) := by/gm)],auditExamples=[...A.matchAll(/^example\s*:([\s\S]*?) :=\n\s*([A-Za-z0-9_]+)/gm)];
+ ck("two full imported expected-type examples",headers.length===2&&auditExamples.length===2);
+ for(let i=0;i<2;i++){ck("complete source/audit type and application "+headers[i][1],compact(headers[i][2])===compact(auditExamples[i][1])&&auditExamples[i][2]===headers[i][1]);ck("qualified axiom query "+headers[i][1],A.includes("#print axioms "+ns+"."+headers[i][1]));}
+ ck("audit imports exact owning module/open",A.startsWith("import "+own+"\n")&&A.includes("open "+ns+"\n"));
+ const concreteBody=S.match(/theorem concrete_ten_step_growing_history[\s\S]*? := by([\s\S]*?)(?=\n\ntheorem)/)?.[1];
+ const expectedTerms=[...names.map(n=>"admissible_"+n),...names.slice(0,10).map((n,i)=>"edge_"+n+"_"+names[i+1]),"(by unfold Prefix; decide)","(by unfold Prefix; decide)","(by decide)"];
+ ck("final constructor retains all11 words/all10 edges/prefixes/growth",compact(concreteBody)===compact("exact ⟨"+expectedTerms.join(", " )+"⟩"));
+ ck("existential chooses the exact eleven definitions and widths",S.includes("exact ⟨u, t, s, r, q, p, o, n, m, l, k, 9, 10, 10, 10, 10, 10, 11, 11, 12, 12, 13, concrete_ten_step_growing_history⟩"));
+ const projectEdges=[{from:own,to:mods[2]},{from:own,to:mods[1]},{from:mods[2],to:mods[0]},{from:mods[1],to:mods[0]}];
+ ck("minimal complete project closure four nodes/four edges",context.length===3&&eq(context[0].direct_imports,["Std"])&&eq(context[1].direct_imports,[mods[0]])&&eq(context[2].direct_imports,[mods[0]]));
+ ck("two owning zero-input interface metadata entries",eq(H.endpoints.map(x=>x.name),[ns+"."+concrete,ns+"."+exists]));
+ const semantic_assessments=[
+ {name:"Admissibility",pass:true,assessment:"Each Fin reduction covers exactly every natural index below its word width; positive width/head, coefficient bounds, symmetry and even center are all independently satisfied."},
+ {name:"PhysicalStep",pass:true,assessment:"Each proof supplies exact nextWidth and every nextColumns equality on the SAME ordered pair of concrete words; no existential replacement occurs."},
+ {name:"Carry recurrence",pass:true,assessment:"The independent model implements the literal accepted carry/output/extended/reflection definitions, including overflow width growth."},
+ {name:"Finite kernel proofs",pass:true,assessment:"The code uses ordinary decide on finite closed propositions; no native_decide, axiom, sorry or unsafe declaration occurs. Lean compilation/replay remains NOT_RUN."},
+ {name:"Public full0/0 interfaces",pass:true,assessment:"Both theorems have zero caller assumptions. Existential words/widths are output binders, not extra caller premises."},
+ {name:"Whole carrier",pass:true,assessment:"The 24-field predicate retains all eleven admissibility proofs, ten SAME edges, both required prefixes and carry at n."},
+ {name:"Exact growth location",pass:true,assessment:"Growth is n(width11)→m(width12); the endpoint k has prefix[1,10,9]."},
+ {name:"Original reuse",pass:true,assessment:"Only the three accepted foundational modules supply definitions. Their complete original source/object descriptors are reused without rebuilding or replay."},
+ {name:"No occurrence claim",pass:true,assessment:"A concrete admissible physical history is established; the public statement contains no orbit196 occurrence, universal classification or clock claim."},
+ {name:"Computational search boundary",pass:true,assessment:"The root probe/search artifact is not treated as an exhaustiveness proof; only the exact selected concrete witness is independently recomputed."}
+ ];
+ return {schema:"PI_C276_FINITE_HISTORY_INDEPENDENT_SOURCE_V1",status:checks.every(x=>x.pass)?"PASS_SOURCE_ONLY_NATIVE_PENDING":"REVIEW_CHECK_FAILED",reviewer:"proof_inventory",source_author:"root",check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),checks,assessment_count:semantic_assessments.length,semantic_assessments,blocking_findings:checks.filter(x=>!x.pass),subject:{handoff:boxes.handoff.pin,source:boxes.source.pin,audit:boxes.audit.pin,full_inputs:[0,0]},numeric_models:models,complete_result_fields:fields,context:{nodes:[own,...mods],project_edges:projectEdges,external_edges:[{from:mods[0],to:"Std"}],source_records:context.map(r=>({module:r.module,pin:r.pin,direct_imports:r.direct_imports})),original_records:originals},definitions:definitions.map(([name,complete_text])=>({name,complete_text})),public_headers:headers.map((m,i)=>({name:ns+"."+m[1],full_explicit_inputs:0,source_type:m[2].trim(),audit_type:auditExamples[i][1].trim()})),actions:{native:0,python:0,live_original:0,opaque:0,ref:0},proof_status:"SOURCE_ONLY_NOT_RUN"};
+}

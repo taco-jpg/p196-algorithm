@@ -1,0 +1,106 @@
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+import P196.Prefix10171.Branch1279.PhysicalTransport
+
+/-! SOURCE_ONLY_NOT_RUN. Root proposed the supplied incoming edge to
+prefix one, zero, eleven. Public zero-emission and carry APIs are reused.
+The next reflected carry remains a free bit. -/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+
+namespace Direct196Nongrowth.OneZeroElevenIncoming
+
+def OneZeroElevenIncomingData
+    (u t : Nat → Nat) (LU LT : Nat) : Prop :=
+  Admissible LU u ∧ PhysicalStep u t LU LT ∧ Prefix t LT 1 0 11 ∧
+  carry u LU = 1 ∧ LT = LU + 1 ∧ 6 ≤ LU ∧ 7 ≤ LT ∧
+  Prefix u LU 10 9 1 ∧
+  carry u 1 = 1 ∧ carry u 2 = 1 ∧ carry u 3 = 0 ∧
+  carry u (LU - 1) = 0 ∧ carry u (LU - 2) = 0 ∧
+  carry u (LU - 3) ≤ 1
+
+private theorem emitted_prefix
+    (p target : Nat → Nat) (L N a b c : Nat)
+    (edge : PhysicalStep p target L N) (hp : Prefix target N a b c) :
+    Prefix (nextColumns p L) (nextWidth p L) a b c := by
+  have width := edge.1
+  have targetFit : 3 ≤ N := hp.1
+  exact ⟨by omega,
+    (edge.2 0 (by omega)).symm.trans hp.2.1,
+    (edge.2 1 (by omega)).symm.trans hp.2.2.1,
+    (edge.2 2 (by omega)).symm.trans hp.2.2.2⟩
+
+private theorem third_scalar
+    (X H : Nat) (_high : 0 = (X + H) / 10)
+    (_out : 11 = (X + 1) % 10 + 9) : X = 1 := by
+  omega
+
+theorem physical_one_zero_eleven_incoming
+    (u t : Nat → Nat) (LU LT : Nat)
+    (haU : Admissible LU u) (ut : PhysicalStep u t LU LT)
+    (prefixData : Prefix t LT 1 0 11) :
+    OneZeroElevenIncomingData u t LU LT := by
+  have emitted := emitted_prefix u t LU LT 1 0 11 ut prefixData
+  have fit := input_width_ge_four u LU 1 0 11 haU emitted (by decide) (by decide)
+  have totalBound := carry_bounded u LU haU.2.2.1 LU (Nat.le_refl LU)
+  have growing : carry u LU = 1 := by
+    by_cases zero : carry u LU = 0
+    · have lower := no_overflow_outer_ge_two u LU haU zero
+      have head := emitted.2.1
+      omega
+    · omega
+  have lowOneBound := carry_bounded u LU haU.2.2.1 1 (by omega)
+  have outer : 1 + 10 * carry u 1 = u 0 + 1 := by
+    simpa only [emitted.2.1] using
+      (next_column_overflow_outer u LU haU.1 growing)
+  have head : u 0 = 10 ∧ carry u 1 = 1 := by
+    have positive := haU.2.1
+    exact ⟨by omega, by omega⟩
+  have zeroData := DecimalZeroGap.next_zero_overflow u LU 1
+    haU.1 growing (by omega) emitted.2.2.1
+  have secondRem : (u 1 + 1) % 10 = 0 := by
+    simpa only [output, head.2] using zeroData.2.2.1
+  have second : u 1 = 9 := by
+    have bound := haU.2.2.1 1 (by omega)
+    omega
+  have bitHighOne := carry_bounded u LU haU.2.2.1 (LU - 1) (Nat.sub_le LU 1)
+  have secondOut := physical_growth_shifted u t LU LT 0 ut haU growing (by omega)
+  simp only [Nat.zero_add, Nat.sub_zero, prefixData.2.2.1,
+    head.1, head.2, second, Nat.reduceAdd, Nat.reduceMod] at secondOut
+  have highOne : carry u (LU - 1) = 0 := by omega
+  have indexOne : LU - 1 - 1 = LU - 2 := by omega
+  have transitionOne := folded_carry_transition u LU 1 (by omega) haU.2.2.2.1
+  have lowTwo : carry u 2 = 1 := by
+    simpa only [second, head.2, Nat.reduceAdd, Nat.reduceDiv] using transitionOne.1
+  have highTwoLaw : 0 = (9 + carry u (LU - 2)) / 10 := by
+    simpa only [highOne, second, indexOne] using transitionOne.2
+  have highTwo : carry u (LU - 2) = 0 := by omega
+  have thirdOut := physical_growth_shifted u t LU LT 1 ut haU growing (by omega)
+  simp only [Nat.reduceAdd, indexOne, prefixData.2.2.2,
+    lowTwo, second, highTwo, Nat.add_zero, Nat.reduceMod] at thirdOut
+  have indexTwo : LU - 1 - 2 = LU - 3 := by omega
+  have transitionTwo := folded_carry_transition u LU 2 (by omega) haU.2.2.2.1
+  have highThreeLaw : 0 = (u 2 + carry u (LU - 3)) / 10 := by
+    simpa only [highTwo, indexTwo] using transitionTwo.2
+  have third : u 2 = 1 :=
+    third_scalar (u 2) (carry u (LU - 3)) highThreeLaw thirdOut
+  have lowThree : carry u 3 = 0 := by
+    simpa only [third, lowTwo, Nat.reduceAdd, Nat.reduceDiv] using transitionTwo.1
+  have prefixU : Prefix u LU 10 9 1 := ⟨by omega, head.1, second, third⟩
+  have fitFive := prefix_width_ge_five u LU 10 9 1 haU prefixU (by decide) (by decide)
+  have fitSix : 6 ≤ LU := by
+    by_cases five : LU = 5
+    · have center := haU.2.2.2.2 2 (by omega) (by omega)
+      omega
+    · omega
+  have width : LT = LU + 1 := by
+    simpa only [nextWidth, if_neg (by omega : carry u LU ≠ 0)] using ut.1
+  have fitSeven : 7 ≤ LT := by omega
+  have bitHighThree := carry_bounded u LU haU.2.2.1 (LU - 3) (Nat.sub_le LU 3)
+  exact ⟨haU, ut, prefixData, growing, width, fitSix, fitSeven, prefixU,
+    head.2, lowTwo, lowThree, highOne, highTwo, bitHighThree⟩
+
+end Direct196Nongrowth.OneZeroElevenIncoming

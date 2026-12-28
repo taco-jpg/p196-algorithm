@@ -2821,7 +2821,7 @@ def canonical277_original_binding():
     assert intake_authority["accepted_details"] == result["accepted_details"]
     assert intake_authority["complete_stage_receipts"] == result["complete_stage_receipts"]
     assert intake_authority["complete_audit_logs"] == result["complete_audit_logs"]
-    assert intake_peer["accepted_modules"] == [d["module"] for d in intake_authority["accepted_details"]]
+    assert [d["module"] for d in intake_peer["accepted_modules"]] == [d["module"] for d in intake_authority["accepted_details"]]
     assert sum(len(d["endpoints"]) for d in intake_authority["accepted_details"]) == 3
     assert sum(sum(d["full_explicit_inputs"]) for d in intake_authority["accepted_details"]) == 53
     assert closure == overlay["complete_original_closure"]

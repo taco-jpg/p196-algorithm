@@ -1,0 +1,33 @@
+function reproduceGrowing66(recipeRaw,texts) {
+  const R=JSON.parse(recipeRaw),U=eval(R.integrity_helper.complete_text);
+  const same=(p,s)=>p.bytes===U.bytes(s)&&(p.blob??p.git)===U.git(s)&&p.sha256===U.sha256(s);
+  if(!same(R.integrity_helper.pin,R.integrity_helper.complete_text)||!same(R.builder.pin,R.builder.complete_text))throw Error("EMBEDDED_CODE_IDENTITY");
+  const expectedNames=Object.keys(R.inputs).sort();
+  if(JSON.stringify(Object.keys(texts).sort())!==JSON.stringify(expectedNames))throw Error("INPUT_NAME_SET");
+  const I={paths:R.paths,builder:{pin:R.builder.pin,raw:R.builder.complete_text}};
+  for(const name of expectedNames){const raw=texts[name];if(typeof raw!=="string"||!same(R.inputs[name],raw))throw Error("INPUT_IDENTITY "+name);I[name]={pin:R.inputs[name],raw};}
+  const out=eval("("+R.builder.complete_text+")")(I,U);
+  for(const [name,pin] of Object.entries(R.output_pins)){if(!out.outputs[name]||!same(pin,out.outputs[name].raw)||!U.eq(pin,out.outputs[name].pin))throw Error("OUTPUT_IDENTITY "+name);}
+  const B=JSON.parse(texts.baseline),D=JSON.parse(out.outputs.delta.raw),V=JSON.parse(out.outputs.inventory.raw),clone=x=>JSON.parse(JSON.stringify(x)),W=clone(B);
+  for(const o of D.operations){
+    if(o.kind==="add"){if(Object.prototype.hasOwnProperty.call(W,o.key))throw Error("DELTA_ADD_EXISTING");W[o.key]=clone(o.after);}
+    else {
+      const h=U.sha256(U.canonical(B[o.key]));
+      if((o.before_sha256??o.before?.value_sha256)!==h)throw Error("DELTA_PREIMAGE_HASH "+o.key);
+      if(o.kind==="append"){if(W[o.key].length!==o.baseline_length)throw Error("DELTA_APPEND_LENGTH");W[o.key].push(...clone(o.added));}
+      else if(o.kind==="object_add"){for(const [k,v] of Object.entries(o.added)){if(Object.prototype.hasOwnProperty.call(W[o.key],k))throw Error("DELTA_OBJECT_ADD_EXISTING");W[o.key][k]=clone(v);}}
+      else if(o.kind==="replace"){if(!U.eq(o.before.document,R.inputs.baseline)||o.before.json_pointer!=="/"+o.key)throw Error("DELTA_PREIMAGE_LOCATOR");W[o.key]=clone(o.after);}
+      else throw Error("DELTA_OPERATION");
+    }
+  }
+  if(U.canonical(W)!==out.outputs.inventory.raw)throw Error("DELTA_FORWARD");
+  const Z=clone(V);
+  for(const o of D.operations.slice().reverse()){
+    if(o.kind==="add")delete Z[o.key];
+    else if(o.kind==="append"){if(JSON.stringify(Z[o.key].slice(o.baseline_length))!==JSON.stringify(o.added))throw Error("INVERSE_SUFFIX");Z[o.key]=Z[o.key].slice(0,o.baseline_length);}
+    else if(o.kind==="object_add"){for(const [k,v] of Object.entries(o.added)){if(!U.eq(Z[o.key][k],v))throw Error("INVERSE_ADDITION");delete Z[o.key][k];}}
+    else Z[o.key]=clone(B[o.key]);
+  }
+  if(U.canonical(Z)!==texts.baseline||!same(R.inputs.baseline,U.canonical(Z)))throw Error("DELTA_WHOLE_INVERSE");
+  return {outputs:out.outputs,summary:out.summary,reexecution:{input_count:expectedNames.length,output_count:Object.keys(out.outputs).length,all_output_identities_exact:true,delta_forward_exact:true,whole_baseline_inverse_exact:true,author_only:true,native:"NOT_RUN"}};
+}

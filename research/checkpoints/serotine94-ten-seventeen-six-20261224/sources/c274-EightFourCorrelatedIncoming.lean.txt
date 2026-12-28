@@ -1,0 +1,126 @@
+import P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction
+import P196.Prefix10171.Branch1279.PhysicalTransport
+
+/-! SOURCE_ONLY_NOT_RUN. Root proposed this next correlated same-word row.
+The proof reuses the accepted physical shifted-growth and even-inverse APIs.
+The emitted_prefix adapter is literal reuse from source454573. -/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+
+namespace Direct196Nongrowth.EightFourCorrelatedIncoming
+
+def EightFourCorrelatedIncomingData
+    (r q : Nat → Nat) (LR LQ C D E : Nat) : Prop :=
+  Admissible LR r ∧ PhysicalStep r q LR LQ ∧
+  Prefix q LQ 8 4 (5 + 2 * C + 2 * (1 - D) + 5 * E) ∧
+  C ≤ 1 ∧ D ≤ 1 ∧ E ≤ 1 ∧ 1 ≤ C + D ∧ D ≤ E ∧
+  carry r LR = 0 ∧ LQ = LR ∧ 5 ≤ LR ∧
+  Prefix r LR 4 2 (2 + C + (1 - D) + 3 * E) ∧
+  carry r 1 = 0 ∧ carry r 2 = 0 ∧ carry r 3 = 0 ∧
+  carry r (LR - 1) = 0 ∧ carry r (LR - 2) = 0 ∧
+  carry r (LR - 3) = 1 - E
+
+private theorem emitted_prefix
+    (p target : Nat → Nat) (L N a b c : Nat)
+    (edge : PhysicalStep p target L N) (hp : Prefix target N a b c) :
+    Prefix (nextColumns p L) (nextWidth p L) a b c := by
+  have width := edge.1
+  have targetFit : 3 ≤ N := hp.1
+  exact ⟨by omega,
+    (edge.2 0 (by omega)).symm.trans hp.2.1,
+    (edge.2 1 (by omega)).symm.trans hp.2.2.1,
+    (edge.2 2 (by omega)).symm.trans hp.2.2.2⟩
+
+private theorem correlated_third_scalar
+    (X K H C D E : Nat) (_bitH : H ≤ 1)
+    (bitC : C ≤ 1) (bitD : D ≤ 1) (bitE : E ≤ 1)
+    (_nonzero : 1 ≤ C + D) (_order : D ≤ E)
+    (_low : K = X / 10) (_high : 0 = (X + H) / 10)
+    (_emission : 5 + 2 * C + 2 * (1 - D) + 5 * E + 10 * K = 2 * X + H) :
+    X = 2 + C + (1 - D) + 3 * E ∧ K = 0 ∧ H = 1 - E := by
+  have cCases : C = 0 ∨ C = 1 := by omega
+  have dCases : D = 0 ∨ D = 1 := by omega
+  have eCases : E = 0 ∨ E = 1 := by omega
+  rcases cCases with zeroC | oneC <;>
+    rcases dCases with zeroD | oneD <;>
+    rcases eCases with zeroE | oneE <;>
+    exact ⟨by omega, by omega, by omega⟩
+
+theorem physical_eight_four_correlated_incoming
+    (r q : Nat → Nat) (LR LQ C D E : Nat)
+    (haR : Admissible LR r) (rq : PhysicalStep r q LR LQ)
+    (bitC : C ≤ 1) (bitD : D ≤ 1) (bitE : E ≤ 1)
+    (nonzero : 1 ≤ C + D) (order : D ≤ E)
+    (prefixData : Prefix q LQ 8 4 (5 + 2 * C + 2 * (1 - D) + 5 * E)) :
+    EightFourCorrelatedIncomingData r q LR LQ C D E := by
+  have haQ := physical_step_admissible r q LR LQ haR rq
+  have thirdLower : 9 ≤ 5 + 2 * C + 2 * (1 - D) + 5 * E := by omega
+  have targetFit := prefix_width_ge_five q LQ 8 4
+    (5 + 2 * C + 2 * (1 - D) + 5 * E) haQ prefixData (by omega) (by omega)
+  have fit : 4 ≤ LR := by
+    have width := rq.1
+    unfold nextWidth at width
+    split at width <;> omega
+  have emitted := emitted_prefix r q LR LQ 8 4
+    (5 + 2 * C + 2 * (1 - D) + 5 * E) rq prefixData
+  have totalBound := carry_bounded r LR haR.2.2.1 LR (Nat.le_refl LR)
+  have zero : carry r 0 = 0 := rfl
+  have transition := folded_carry_transition r LR 0 haR.1 haR.2.2.2.1
+  have lowOneLaw : carry r 1 = r 0 / 10 := by
+    simpa only [Nat.zero_add, zero, Nat.add_zero] using transition.1
+  have firstBound := haR.2.2.1 0 haR.1
+  have bitHighOne := carry_bounded r LR haR.2.2.1 (LR - 1) (Nat.sub_le LR 1)
+  have nongrowing : carry r LR = 0 := by
+    by_cases noOverflow : carry r LR = 0
+    · exact noOverflow
+    · have growing : carry r LR = 1 := by omega
+      have highOneLaw : 1 = (r 0 + carry r (LR - 1)) / 10 := by
+        simpa only [Nat.sub_zero, growing] using transition.2
+      have outer : 8 + 10 * carry r 1 = r 0 + 1 := by
+        simpa only [emitted.2.1] using
+          (next_column_overflow_outer r LR haR.1 growing)
+      have head : r 0 = 17 := by omega
+      have secondOut := physical_growth_shifted r q LR LQ 0 rq haR growing (by omega)
+      simp only [Nat.zero_add, Nat.sub_zero, prefixData.2.2.1, head] at secondOut
+      omega
+  have width : LQ = LR := by
+    simpa only [nextWidth, if_pos nongrowing] using rq.1
+  have fitFive : 5 ≤ LR := by omega
+  have first := even_no_overflow_inverse r LR 0 4 haR (by omega)
+    nongrowing zero (by simpa only [Nat.sub_zero] using nongrowing)
+    (by simpa only [Nat.reduceMul] using emitted.2.1)
+  have highOne : carry r (LR - 1) = 0 := by
+    simpa only [Nat.sub_zero] using first.2.2
+  have second := even_no_overflow_inverse r LR 1 2 haR (by omega)
+    nongrowing first.2.1 highOne
+    (by simpa only [Nat.reduceMul] using emitted.2.2.1)
+  have indexOne : LR - 1 - 1 = LR - 2 := by omega
+  have highTwo : carry r (LR - 2) = 0 := by
+    simpa only [indexOne] using second.2.2
+  have transitionTwo := folded_carry_transition r LR 2 (by omega) haR.2.2.2.1
+  have lowThreeLaw : carry r 3 = r 2 / 10 := by
+    simpa only [second.2.1, Nat.add_zero] using transitionTwo.1
+  have indexTwo : LR - 1 - 2 = LR - 3 := by omega
+  have highThreeLaw : 0 = (r 2 + carry r (LR - 3)) / 10 := by
+    simpa only [highTwo, indexTwo] using transitionTwo.2
+  have thirdOut :
+      5 + 2 * C + 2 * (1 - D) + 5 * E + 10 * carry r 3 =
+        2 * r 2 + carry r (LR - 3) := by
+    simpa only [Nat.reduceAdd, indexTwo, emitted.2.2.2, second.2.1,
+      highTwo, Nat.add_zero] using
+      (next_column_no_overflow r LR 2 (by omega) haR.2.2.2.1 nongrowing)
+  have bitThree := carry_bounded r LR haR.2.2.1 (LR - 3) (Nat.sub_le LR 3)
+  have third := correlated_third_scalar (r 2) (carry r 3)
+    (carry r (LR - 3)) C D E bitThree bitC bitD bitE nonzero order
+    lowThreeLaw highThreeLaw thirdOut
+  have prefixR : Prefix r LR 4 2 (2 + C + (1 - D) + 3 * E) :=
+    ⟨by omega, first.1, second.1, third.1⟩
+  exact ⟨haR, rq, prefixData, bitC, bitD, bitE, nonzero, order,
+    nongrowing, width, fitFive, prefixR, first.2.1, second.2.1,
+    third.2.1, highOne, highTwo, third.2.2⟩
+
+end Direct196Nongrowth.EightFourCorrelatedIncoming
