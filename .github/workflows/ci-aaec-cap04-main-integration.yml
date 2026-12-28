@@ -1,0 +1,35 @@
+name: Reconcile accepted Cap04 evidence with current main
+on:
+  push:
+    branches: [ci/aaec-cap04-main-integration-01]
+permissions:
+  contents: write
+concurrency:
+  group: ci-aaec-cap04-main-integration-01
+  cancel-in-progress: false
+jobs:
+  maintain:
+    if: github.event_name == 'push' && github.event.created == true && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      INPUTS_SHA256: "590ce7edeedd5e13ab16ecddee287a8689ee61829bbde7b526342bd2a2d877dd"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 8
+      - name: Validate exact accepted source and current-main correspondence
+        run: python3 -B reports/research/AAECCapStructureAccepted56/maintenance.py prepare
+      - name: Retire one-use workflow and run all current maintenance gates
+        run: python3 -B reports/research/AAECCapStructureAccepted56/maintenance.py maintain
+      - name: Publish checked metadata to the temporary CI branch only
+        run: python3 -B reports/research/AAECCapStructureAccepted56/maintenance.py publish
+      - name: Preserve complete maintenance output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aaec-cap04-main-maintenance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-cap04-main-maintenance/
+          if-no-files-found: error
+          retention-days: 30
