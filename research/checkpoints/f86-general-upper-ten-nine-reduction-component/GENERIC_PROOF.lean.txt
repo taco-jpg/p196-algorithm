@@ -1,0 +1,62 @@
+theorem future_eighteen_excludes_four_thirteen_eighteen
+    (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hB : Admissible (L + 1) (nextColumns q L))
+    (hi : i + 1 < L) (hg : carry q L = 1)
+    (hB0 : carry (nextColumns q L) (L + 1) = 0)
+    (hC0 : carry (nextColumns (nextColumns q L) (L + 1)) (L + 1) = 0)
+    (hsmall : ∀ j, j < L + 1 →
+      nextColumns (nextColumns (nextColumns q L) (L + 1)) (L + 1) j ≤ 9)
+    (hqi : q i = 18) : q (i + 1) ≠ 4 ∧ q (i + 1) ≠ 13 ∧ q (i + 1) ≠ 18 := by
+  let B := nextColumns q L
+  change Admissible (L + 1) B at hB
+  change carry B (L + 1) = 0 at hB0
+  change carry (nextColumns B (L + 1)) (L + 1) = 0 at hC0
+  change ∀ j, j < L + 1 → nextColumns (nextColumns B (L + 1)) (L + 1) j ≤ 9 at hsmall
+  have ql : carry q (i + 1) = 1 := by
+    have bit := row_bit q L i hq (by omega)
+    rw [row_low q i,hqi]
+    omega
+  have compatibility := P196.Actual196NongrowthAdjacency.two_nongrowth_profile_adjacent B (L + 1)
+    hB.2.2.1 hB.2.2.2.1 hB0 hC0 hsmall i (Nat.lt.step hi)
+  have allowed : B (i + 1) % 5 ≠ 3 := compatibility.2.2.2.1
+  have impossible (bad : q (i + 1) = 4 ∨ q (i + 1) = 13 ∨ q (i + 1) = 18) : False := by
+    have back : carry q (L - (i + 1)) =
+        (q (i + 1) + carry q (L - (i + 2))) / 10 := row_high q L (i + 1) hq hi
+    have emit : B (i + 1) = (q (i + 1) + 1) % 10 +
+        (18 + (q (i + 1) + carry q (L - (i + 2))) / 10) % 10 := by
+      simpa only [B,ql,hqi,back] using row_grow q L i hq hi hg
+    have badB := eighteen_bad_next_emission (q (i + 1)) (carry q (L - (i + 2)))
+      (B (i + 1)) bad (row_bit q L (L - (i + 2)) hq (Nat.sub_le _ _)) emit
+    rcases badB with b13 | b18
+    · exact allowed (by rw [b13])
+    · exact allowed (by rw [b18])
+  exact ⟨fun h => impossible (Or.inl h),fun h => impossible (Or.inr (Or.inl h)),
+    fun h => impossible (Or.inr (Or.inr h))⟩
+
+private theorem same_one_zero_zero_three_forces_eighteen
+    (U : Nat → Nat) (L i : Nat)
+    (hU : Admissible L U) (hT : Admissible L (T U L)) (hR : Admissible L (R U L))
+    (hi : i < L) (hcU : carry U L = 0) (hcT : carry (T U L) L = 0)
+    (hcR : carry (R U L) L = 0)
+    (bad : U i = 9 ∨ U i = 12 ∨ U i = 14)
+    (hUl : carry U i = 0) (hTl : carry (T U L) i = 1) (hRl : carry (R U L) i = 0)
+    (hUh : carry U (L - i) = 1) (hTh : carry (T U L) (L - i) = 0)
+    (hRh : carry (R U L) (L - i) = 0) : Q U L i = 18 := by
+  have backU : 1 = (U i + carry U (L - (i + 1))) / 10 := by
+    simpa only [hUh] using row_high U L i hU hi
+  have backT : 0 = (T U L i + carry (T U L) (L - (i + 1))) / 10 := by
+    simpa only [hTh] using row_high (T U L) L i hT hi
+  have backR : 0 = (R U L i + carry (R U L) (L - (i + 1))) / 10 := by
+    simpa only [hRh] using row_high (R U L) L i hR hi
+  have emitT : T U L i = U i % 10 + (U i + carry U (L - (i + 1))) % 10 := by
+    simpa only [T,hUl,Nat.add_zero] using row_ng U L i hU hi hcU
+  have emitR : R U L i = (T U L i + 1) % 10 +
+      (T U L i + carry (T U L) (L - (i + 1))) % 10 := by
+    simpa only [R,hTl] using row_ng (T U L) L i hT hi hcT
+  have emitQ : Q U L i = R U L i % 10 + (R U L i + carry (R U L) (L - (i + 1))) % 10 := by
+    simpa only [Q,hRl,Nat.add_zero] using row_ng (R U L) L i hR hi hcR
+  exact three_support_forces_eighteen (U i) (T U L i) (R U L i) (Q U L i)
+    (carry U (L - (i + 1))) (carry (T U L) (L - (i + 1))) (carry (R U L) (L - (i + 1)))
+    bad (row_bit U L (L - (i + 1)) hU (Nat.sub_le _ _))
+    (row_bit (T U L) L (L - (i + 1)) hT (Nat.sub_le _ _))
+    (row_bit (R U L) L (L - (i + 1)) hR (Nat.sub_le _ _)) backU backT backR emitT emitR emitQ

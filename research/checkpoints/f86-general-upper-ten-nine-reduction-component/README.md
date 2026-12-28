@@ -1,0 +1,5 @@
+# Upper-ten Q30-nine reduction
+
+The actual theorem retains all51 inputs and the entire checked UpperTenNextAncestor conclusion. Under the existing P30=10,Q30=9 guards, it excludes Q32=4,13,18 and reduces the five U32 possibilities to exactly U32=10/P32=11/MatchedA32base2 or U32=11/P32=12/MatchedA32base3. A new generic11-argument future theorem proves q_i=18 excludes q_(i+1)=4,13,18 for the SAME growing q and nongrowing B/C with small D. It reuses the exact admitted Profiles/Compatible API rather than reconstructing its finite classifier. The original future9/18/9 and lowB=lowC=1 suppliers have different hypotheses, explicitly recorded. These are necessary support reductions, not realizability or complete branch-closure claims. No current global admission, native controller, original acquisition, or branch action occurs.
+
+The first strict compile, official replay and expanded literal audit all passed. All47 exact dependency objects remained unchanged. Six already-admitted project dependencies supply the existing Profiles/Compatible classification; no accepted-source compilation or original-provider request occurs. Current independent review remains pending.
