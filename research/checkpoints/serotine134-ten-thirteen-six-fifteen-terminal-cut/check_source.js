@@ -93,7 +93,12 @@ function checkTerminalSource(B,I,H){
  add("saved-first-eight-not-rerun",F.preliminary_fourthP.reused_saved_result&&F.preliminary_fourthP.rows.length===8&&F.remaining_five.rows.length===18);
  for(const r of [...F.preliminary_fourthP.rows,...F.remaining_five.rows])add("saved-new-cell/"+r.name+"/"+JSON.stringify(r.bits),r.pass&&r.states_checked===76&&eq(r.solutions,[r.expected]));
  add("explicit-native-pending",S.status==="SOURCE_ONLY_UNCOMPILED"&&S.native_acceptance===false&&S.independent_review_pending===true);
- add("explicit-parent-gap",S.parent.whole_genuine_status.includes("source-only/native-pending"));
+ const PG=JSON.parse(B.parent_genuine);
+ add("current-parent-genuine-status",S.parent.whole_genuine_status==="SOURCE_API_PASS_NATIVE_PENDING"&&PG.status==="SOURCE_API_PASS_NATIVE_PENDING"&&!PG.native_acceptance);
+ add("current-parent-genuine-source",eq(PG.source,I.references.parent_source));
+ add("current-parent-genuine-audit",eq(PG.audit,I.references.parent_audit));
+ add("current-parent-genuine-full-type",PG.raw_public_types[I.parent_endpoint]===parent.raw);
+ add("current-parent-genuine-exact-reference",eq(S.parent.genuine_report,I.references.parent_genuine));
  add("no-old-replay",S.old_arithmetic_suite_replays===0&&S.native_compilation_attempts===0);
  add("scope-owned-claim",S.scope_reservation.comment_id===8135955517);
  add("source-status-pin",eq(S.source,H(source)));add("audit-status-pin",eq(S.audit,H(audit)));

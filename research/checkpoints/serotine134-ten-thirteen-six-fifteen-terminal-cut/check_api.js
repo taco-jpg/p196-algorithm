@@ -21,7 +21,8 @@ function checkTerminalApi(A,C,I,H){
  add("source-prints",eq(A.source_axiom_commands,I.endpoints.map(e=>"#print axioms "+e)));
  add("audit-prints",eq(A.audit_axiom_commands,I.endpoints.map(e=>"#print axioms "+e)));
  add("whole-audit-type-equality",A.full_expanded_audit_matches_public_type_byte_for_byte===true&&eq(A.raw_public_types,A.raw_expanded_types));
- add("parent-status-qualified",A.direct_dependencies.length===3&&A.direct_dependencies[2].whole_genuine_status.includes("source-only/native-pending"));
+ add("parent-status-qualified",A.direct_dependencies.length===3&&A.direct_dependencies[2].whole_genuine_status==="SOURCE_API_PASS_NATIVE_PENDING");
+ add("exact-current-parent-genuine",eq(A.direct_dependencies[2].genuine_report,I.references.parent_genuine));
  add("extension-bound",A.type_extension.inserted_chars===8&&A.type_extension.inserted_utf8_bytes===10&&A.type_extension.inverse_recovers_full_parent);
  add("no-native-parser-claim",A.lean_parse_verified===false&&A.observed_axioms===null);
  add("author-source-count-attribution",A.author_source_checks_passed===C.checks_passed&&A.author_source_checks_failed===C.checks_failed&&C.checks_failed===0);
