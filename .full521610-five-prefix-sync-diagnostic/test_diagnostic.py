@@ -88,11 +88,11 @@ class DiagnosticTests(unittest.TestCase):
             self.assertEqual(row["identity"]["sha256"] == row["failed_full_sha256"],
                              not row["repaired_after_observed_oom"])
         self.assertEqual(D.FIXED["phase_timeout_seconds"], 1230)
-        self.assertEqual(D.FIXED["expected_parent"], "dad2af8d070331f068fb2445b7c0658ce5d12796")
+        self.assertEqual(D.FIXED["expected_parent"], "dcb32e4f4f74204d2160b5ede44889d588a9690a")
         self.assertEqual(D.FIXED["build_mode"], "FRESH_EMPTY_PROJECT_OUTPUT_NO_CACHE")
         self.assertFalse(D.FIXED["full_native_acceptance"])
         self.assertFalse(D.FIXED["git_source_read"]["preload_index"])
-        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-five-prefix-sync-diagnostic-data301-f23-f25-r1")
+        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-five-prefix-sync-diagnostic-data301-f23-f25-r2")
 
         # Actual controller files, not a pin copied from the helper under test.
         manifest_raw = (HERE / "source-manifest.json").read_bytes()
@@ -611,7 +611,7 @@ class DiagnosticTests(unittest.TestCase):
 
                 # Real owned files exercise above-small and exact-largest source reads.
                 # Controls keep SMALL_LIMIT; only these explicit source selectors are patched.
-                large_row = next(row for row in fixture["targets"] if row["module"].endswith(".Rows.Rows007"))
+                large_row = next(row for row in fixture["targets"] if row["module"] == "P196.Prefixes.Decimal196.ThirtyThreePrefixes.Columns6.Rank.Branch")
                 large_path = repo / large_row["path"]
                 prior_identity = clone(large_row["identity"])
                 prior_body = source_bytes[large_row["path"]]
