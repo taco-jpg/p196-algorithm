@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-648 registered groups; 7,203 distinct active Lean modules; 13,109 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+650 registered groups; 7,256 distinct active Lean modules; 13,121 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -73,6 +73,26 @@ For the original full folded-coefficient DFA, acceptance of the canonical 196 se
 **Endpoint registry:** [lean/registry.d/Actual196FoldedDFAMinimumStates.json](<../lean/registry.d/Actual196FoldedDFAMinimumStates.json>). **Modules:** 15. **Endpoint registrations:** 48.
 
 **Root modules:** [P196.FoldedDFAMonitor.TwentyStateLowerBound.GenericMinimumStates](<../lean/P196/FoldedDFAMonitor/TwentyStateLowerBound/GenericMinimumStates.lean>), [P196.FoldedDFAMonitor.NativeRefinements.Candidate110Negative](<../lean/P196/FoldedDFAMonitor/NativeRefinements/Candidate110Negative.lean>).
+
+## Actual196ForcedTransitionCollisions
+
+**registered-result** — Eighteen noninjective letter transitions for any passing decimal 196 checker
+
+Uniform insertion of repeated symbols in an accepted folded word. For every x from 0 through 17 at least two distinct states must merge on x in any finite machine passing the original Boolean check. No restriction on symbol 18 is claimed. No existence conclusion. Also proves the mandatory distinction between the folded input at step 62 and that of 8409.
+
+**Endpoint registry:** [lean/registry.d/Actual196ForcedTransitionCollisions.json](<../lean/registry.d/Actual196ForcedTransitionCollisions.json>). **Modules:** 4. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.FoldedDFAMonitor.ForcedTransitionCollisions.Letters](<../lean/P196/FoldedDFAMonitor/ForcedTransitionCollisions/Letters.lean>), [P196.FoldedDFAMonitor.ForcedTransitionCollisions.Separation](<../lean/P196/FoldedDFAMonitor/ForcedTransitionCollisions/Separation.lean>).
+
+## Actual196FortyFourStateLowerBound
+
+**registered-result** — At least 44 states for the actual 196 Boolean certificate
+
+Collision traces for the folded-word DFA with full closure, safety and the actual 196 seed. This proves a necessary bound only. Existence at 44 states or more and the decimal 196 conjecture remain open.
+
+**Endpoint registry:** [lean/registry.d/Actual196FortyFourStateLowerBound.json](<../lean/registry.d/Actual196FortyFourStateLowerBound.json>). **Modules:** 49. **Endpoint registrations:** 6.
+
+**Root modules:** [P196.FoldedDFAMonitor.FortyFourStateLowerBound.BooleanBound](<../lean/P196/FoldedDFAMonitor/FortyFourStateLowerBound/BooleanBound.lean>), [P196.FoldedDFAMonitor.FortyFourStateLowerBound.Boolean44](<../lean/P196/FoldedDFAMonitor/FortyFourStateLowerBound/Boolean44.lean>).
 
 ## Actual196NativeSamples
 
