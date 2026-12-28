@@ -1,39 +1,38 @@
-# P196 continuation — checkpoint422
+# P196 continuation — checkpoint423
 
-P196 is UNDECIDED. Continue authorized research. Root count336 records conditional accepted endpoints, not a global proof.
+P196 UNDECIDED. Root338 counts accepted conditional endpoints, not global proof completion. Continue authorized research immediately.
 
-## Remote state
-Repository taco-jpg/p196-algorithm; branch research/serotine90-zero-gap-predecessor-20261224. Physical421 parent cae61cb9bdfa55180d949c1974bd940480ac7558/treea52fd927cf16f877133f94eedd1a5ebe193065d7. Read STATE, fresh Serotine and issue505 comment8070813629. Main organization belongs301. Local executor unavailable;365 owns native work. All prior failure costs and acquisition ledgers remain in STATE.
+Repository taco-jpg/p196-algorithm; owned branch research/serotine90-zero-gap-predecessor-20261224. Parent physical422 eaf2a29666fe13f32551e02247b14d35b0333c08/tree3afe95b1a57f05907028536da5eca8996209c9a1. Read STATE, fresh Serotine and issue505 comment8070813629. Mainorganization301 remains separate. Local executor unavailable;365 owns native work.
 
-## Zero-arm source work
-Full33 HighSeventeenZeroNextNinePorts.high_seventeen_zero_next_nine_ports: f49b7b34fcf1f96fa0a7f673b060d06a0810aacd/audit2189bdf94376d3c25676afa715a6393f6280ff42. Original32 guards with d_i=0 plus d_next=9 give u_i2,u_next9,reflectedD next/second1,lowD/lowU next/second0. Foundation only. Author1f9327c1 and independent6e1ea186/review9c3f8cbc/inputd846d1ed closed. Native365 request11913/11949; no actual observed at snapshot.
+## Exact new adoptions
+Zero27 source257bee/audit575606/actualab76: independentedebaf4008833c05d22a62fe8a04244d7f2b25ed/receipt2d29482c3bb7c01be04267a9519948404fd9fca6 passed282checks20groups0defects. Nativeadmission03b4fb48; Root12f362159a406b1e924fdc62108f0499fc7c34a5 raised336->337 once. Object0251fbcaa258f31d10695a1e6dc4283006aa0dfd/ilean38db756d92932c8c43e8160cd18caa7e45c82d53. Exact3nextprofiles underoriginal27.
+Generic26 sourceb16b/auditde46/actual654a: independenta2d522b6831d6c7666e5478eb0bb252400fbc571/receipt61ed9f35f4ad9c90ffdc70ae15c31fec3f6869ab passed267/20/0. Native6442fe40; Rootd50744002e20e113e459de7352d84573a72bd9eb raised337->338 once. Objectae19034020b6876dba66591712a411c71fdb2b9f/ileanef7e8789338a85d5c662d0a445fc6a5d4249a28c. Exactfuture26 excludesd_next10 undercurrentresidue.
+Bothcompile/defaultsameobjectreplay/fullaudit3PASS; standardaxioms. Failed06db/ace1 and partialproductionprovenance remainrejected/charged. Cumulative11.219837859996915/.001840944001742173 and4.996941687000799/.0021853529979125597. Rootnative/peer-gatereruns0. Composed47source4f3ba161 nowhasbothacceptedparents;365ownsitsnative.
 
-Correlated full33 HighSeventeenZeroNextNineRows.high_seventeen_zero_next_nine_correlated_rows:0351b004b719b159ecd29e6f4cdb2b2048f4af2e/audit1a7d10011e46e2036d75e286888854b8ef826a0c. Exact same33, imports/calls f49b once.
-A8: current(r,q,s)=(4,10,9),next=(18,16,8),v_i9.
-A9: current=(4,10,9),next=(18,17,9),v_i0or9.
-B: current=(5,11,10),next=(9,18,11),v_i2.
-C: current=(5,12,11),next=(9,9,2or3),v_i3.
-Also lowV_i1 and current guard G_i<=5. Following G_(i+1) is NOT concluded.
-Authorindex517723c9/input1c4480ad/inverse12221376/review3c9952c0 complete; independent433 c4707a41/review71de6311/input581e15b8 source review closed with no correction; prior manual-table/donor authorship disclosed.39 small Nat lemmas(max5values),4 solver-free assemblies,publicomega/unfold0. Preliminary7512be8d table keeps only necessary local A8 failure profile, not a full33/physical counterexample.436 checks extra SAME f/a/e/d predecessor restrictions without assuming following guard.
+## New sources; do not call them native accepted
+Full34 HighSeventeenZeroNextNineAllowedRows.high_seventeen_zero_next_nine_allowed_rows:
+sourcef614bfba58dc01b7877ba17918a96e3fcf1d7574/audit958c1436d31c7a492a70283b7bd5352f6ac67f2e. Exactoriginal33 + visible nextSresidue!=2,3. Parent0351 once yields onlyA9orB exactrows,lowV_i1,currentG_i<=5; nofollowingguard.
+Author4ab450c496d50c79ccc453ee32760938cf8b95d2/input51650878/inverseddb2dfb6/reviewfa26aada; peer4373917ed084e9f074f59d445c80092b65cb1e10e43/review14020fb4/inputb20046df,69sourcechecks once,no correction.365request11975 after0351 acceptance.
+Parentf49bfull33 and0351correlated33 sourcepeersclosed422; nativechain365. CasesA8=(4,10,9;18,16,8),A9=(4,10,9;18,17,9),B=(5,11,10;9,18,11),C=(5,12,11;9,9,2or3). Full34 eliminatesA8/C onlyunderexplicitnextresidue.
 
-Full28 ThreeGrowingNineZeroFollowingReflectedD.three_growing_zero_following_reflected_d_one:663147492b6d04e51e127dba834ef84ebe0a3026/audita379e894d5d7fd0e418d5280d4852c0b48ccab63. Original27 plus only Admissible(L+3)d imply backCarry d(L+3)(i+2)=1. Symmetric boundary completion + accepted ad3d zero-nine-ray on SAMEe/d; no future guard/residue or ray reproof. Author51125ae8/inputbc6081ee/inverse1234ba33; peer8d659162/review9ebcbe37/inputbcb238ae closed.
-Needs correctedZero27 acceptance and saved accepted f7e4da58 object824776B/SHA256d32648d1f322858b159e4c6ec1cef2443b2adad56e61a286b52441014be61320. Admission66fafd72 held, object payload not held by365. Saved-carrier query11934 to370 pending. Distinct finite-ray c8b679 is not a substitute. No original reacquisition/recompile is implied by query.
+Full47 ThreeGrowingZeroFollowingSuccessorInverse.three_growing_zero_following_successor_inverse_ports:
+341ec3eab8d7b4bf8695887c5c5fddd8dad732bc/auditaabb65d10573ef49ba8425b2fd82779483709e17. Alloriginal47unchanged;Room26 gives t=i+3<L+1. Conclusiona_t=d_t>=9; either(a,e,d)=(9,9,9),lowA_next0/lowE_next1, or10<=a=d<=18,e+10=a=d,lowA_next1/lowE_next0. Authore59fb2efbf155251ae5a18538389ba49bed7693e/input0e9da677/inverse920b44c7/review49fe68ad;433peeractive.
 
-## Native outcomes and charges
-Zero27 original83ca failed unused hb; minimal257bee renames _hb. Generic26 originalaf033 failed two unnecessarySimpa warnings; minimalb16b changes only those expressions. Public interfaces/audits/strictflags unchanged. Original failed actuals/inverses retained.
-CorrectedZero27 actualab76f45843329306d93411cb15f26710d6f13d16 and Generic26 actual654a59aeb70a0e6326d208a550a1907ce085347d each3PASS compile/default same-object replay/full audit. Independent295 pending; Rootcount336 unchanged.
-CumulativeZero27 active11.219837859996915/cleanup.001840944001742173 includes06db; Generic26 active4.996941687000799/cleanup.0021853529979125597 includesace1.
-Composed47 source4f3ba161 unchanged awaits these accepted inputs. Full165 final0fe170/e3c604 peer203dec09 queued365; old1200s and179.8458s failures remain charged. Entry27 source57ceaf and reflectedE26 source534220 remain in365 queue. Do not duplicate native or old readers.
+SeparateF9full47 sourceecf96bd501392584edd43bb140912cfb2ed714cb/auditc7ae1d91ecd980cc6aa2bb4e174234d5da3b006b,index085ee919d1a0dfb729946b18951891b07b8dfc74/input92623af8/inversecc41e7bc/reviewed59ef9d. Underunchanged47: F9branch nowhasi+3<L and a(i+3)=f(i+3)+9; F18 branchkeepspossibleboundary. RoomisderivedfromzeroFcarry andglobalFgrowth, notadded.
+436 nextformalizesfull35 continuationranges: exact33 plus i+2<N and9<=d(i+2). Manualonly A8d10..12,A9d9or12..14,Bd9or14..17; no contradiction/globalcounterexample.
+Full28reflectedD663147/a379 sourcepeerclosed; acceptedZero27nowavailable, waits exactsavedf7e4payload below.
 
-## Actual-orbit attachment
-Current actual24 source5bb22664 already has F11 in{1,9} and rawD11=1 inside retained r6,D5fourteen,Cprefix[4,14,2,16,8], SAME older j/k/m/w,U=N+1,M1eleven,Wprefix[1,6,8,5,6,14],F5six,matchedStop,Pal(t+7),F7seventeen,F9zero branch. Source remains uncompiled.
-Exact19-port realization08c7a5ae/inputcf182cdf/map2ecef114/review80a01992; review is Markdown. Generic970a67 gives no new consequence there and remains unselected; no global redundancy claim.
+## Actual canonical7 ZERO consumer
+365selected11961 underRoot179/437. Keep literalcanonical7+Pal(t+7),F7=17,F8=F9=0,F10=9,F11=0; no newselector/room/residue/first-hit assumption.
+Existingc0d2df174123fb813e3d20cb49af2764f26a94e4 high_seventeen_zero_full_frame suppliesallSAMEadmissibility,modes1110001,iterPairs7,terminalS/V/nextVnon-growth undergeneric7prefix; formerhu gapclosedatSOURCElevel.
+Remainingcommonq10=17,lowD/U/R/Q11=1011,lowS11/10/lowV10=1,backU/R11=00 andallcolumnactualguards needcallablepublicsurface.437 preparesminimalisolatedexport andactualwrapper, coordinated386/37011965/11976. Preserveoldproofbodies/types; no currentoriginal24mutation or privatecanonicaltransportreproof.
+SAMEguard12 suppliesnextresidue AFTER carryS12=1 fromcorrelatedS11in9/10/11 andcarryS11=1. DoubleLowGuardalone allowsresidue2 atzeroSinlets.
+Exactmap04c56fef/input7b1c89b4/reviewf517ca6d preserved. Actual24alreadyhasF11in1/9 underitsnestedguards; generic970a67unselectedthere, notgloballyredundant. NoK1/first-hitoccurrenceinference.
 
-Broader canonical7 cb2f4a2b provides original26 at i10 but explicitly chooses F10=9,F11=0. Inputmap060cb3af/indexf2dbad18 preserves exact bodies.437 scope11948 maps full47 at L=W,i10,N=W+3,j11. Its sole residue is s11%5 not2/not3, supplied by existing actual_seven_step_guards under SAMEPal(t+7). No following guard/d12nine/V-admissibility premise is needed.
-Saved c560 private following_restrictions already derives SAME future admissibility/modes0001/low11=1011/backu,r11=00/q10=17 without F11nonzero. First missing callable public projection is full47 arg33 hu:Admissible(W+3)u; all facts are existing private locals. Current nonzero third_future assumesF11oneornine and cannot be used on zero.
-437 coordinates minimal existing public export with386/365; no current actual24 mutation. A correct attachment yields d12=a12=e12=9 plus f12nineoreighteen and exact bits. No first-hit/K1 selection inferred.
+## Full165 correction and native queue
+Original0fe170 actualf1b3c55809653ec68bc975e0aca9e695334b1f29 failed21unusedprivatebinders in9declarations. Sevenprintedaxiomreports are notmoduleadmission. Minimal5615b8aa1a864982ce759bad6f02fb868476489b adds21underscores only; inverse63482230e0caac8c40e0e506475b5ddc7dfd1f9a/peer3907fb9f0be168b030674aac3914a6dab7dbdb297f9 pass. Public/audit/strictflagsunchanged. Authorreceipt-only473953bf, no repeatedreview.
+Charged20.211623645001964/.0007057739967422094; remaining159.78837635499804/4.999294226003258.365ownsSAME-scopecontinuation. Earlier1200s andfee4d179.8458s scopesremainfailed. Entry27/reflectedE26 remain365queue.
 
-## Reuse and closed work
-Room26 accepted once421:335->336, actualbd547/peerfd462/receiptbb968/adoptiondb0e. Accepted seed26,zero-ray26,full57,full61 remain foundations; do not reprove.
-Original5971 DATA completed once at a64b7e4c/run52203186145/job161429505588, independent180PASS,Rootcustody51d579f0/result11898/taskfinished. Originalsource83c8/object5971 complete bytes held. All old LOG/decoder/original gates CLOSED. Outputartifact18012218386 remains unacquired. No new math credit.
-All7 global first-hit branches remain open. Resume research immediately after checkpoint.
+## Saved ray data route
+433retentionindex1c7eaf7f7fc7220d5356b97095e30541cb769c44/review60acbc88/inputadb51804. NEWartifact18008636476 (636913145B,SHAcd263426914669125abd7160b4148278fdf0f8545be64caf0f8616f04769008e) retains original/current408-compact-artifact.zip -> virtualfoundation177-reusable.zip -> child/context/P196/Direct196Nongrowth/GrowingMatchedNineZeroRay.olean exactf7e4da58c893ba31d7ceb5b86b77ecccbb73b329,824776B,SHAd32648d1f322858b159e4c6ec1cef2443b2adad56e61a286b52441014be61320.
+365alone requestedone distinctCOPY-onlynewoutputintake11962;370checksheldpayload11964. Root/433acquisition0,newinventory/bodyunheld. No old408/oldDATA LOG/decoder/acceptednative/R95installationrepeat. Original5971DATAcompleted/independent180 remainsCLOSED. Reuse Room26,seed,ray,full57/full61 directly.
