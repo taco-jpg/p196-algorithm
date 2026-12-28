@@ -1,0 +1,94 @@
+import fs from "node:fs";
+import {dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
+import {createRequire} from "node:module";
+const base=dirname(fileURLToPath(import.meta.url));
+const {H}=createRequire(import.meta.url)("./hash_runtime.cjs");
+function checkTask32Custody(I,H){
+ const C=[],ck=(name,pass)=>C.push({name,pass:pass===true});
+ const norm=v=>Array.isArray(v)?v.map(norm):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,norm(v[k])])):v;
+ const eq=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
+ const pin=v=>({bytes:v.bytes,sha256:v.sha256,git_blob:v.git_blob});
+ const c=I.case,d=I.descriptor,b=I.batch,p=c.providers[0],m=p.module;
+ const v=JSON.parse(I.support["VALIDATION.json"].content),u=JSON.parse(I.support["CUSTODY_AT_VERIFICATION.json"].content),o=JSON.parse(I.support["ORIGINAL_METADATA.json"].content),z=JSON.parse(I.support["ZIP_INVENTORY.json"].content),t=JSON.parse(I.support["TAR_INVENTORY.json"].content);
+ ck("single_exact_marker_partition",eq(I.markers.map(x=>x.marker),["GROUP_DATA","GROUP_RESULT","RESULT"]));
+ ck("receiver_completed_success",I.run.id===52256224581&&I.run.status==="completed"&&I.run.conclusion==="success"&&I.run.run_attempt===1);
+ ck("receiver_push_exact_head",I.run.event==="push"&&I.run.head_sha===I.activation.sha&&I.activation.sha==="7d32feb91fdd29ceffdb67da72106bbe8d62d49c");
+ ck("receiver_exact_job",I.job.id===161598853795&&I.job.run_id===I.run.id&&I.job.status==="completed"&&I.job.conclusion==="success");
+ ck("receiver_exact_workflow",I.run.path===".github/workflows/research-serotine95-receive-task32.yml");
+ ck("descriptor_full_pin",eq(H(I.descriptor_text),pin(I.descriptor_origin)));
+ ck("batch_full_pin",eq(H(I.batch_text),pin(I.batch_origin)));
+ ck("descriptor_verified_schema",d.schema==="p196-verified-original-modules-receiving-v2"&&d.status==="VERIFIED");
+ ck("batch_verified_schema",b.schema==="p196-verified-one-original-task32-bundle-batch-v1"&&b.status==="VERIFIED");
+ ck("exact_module_order",eq(d.module_order,[m])&&eq(b.module_order,[m])&&eq(v.module_order,[m]));
+ ck("only_accepted_provider",eq(Object.keys(d.providers),[m])&&eq(Object.keys(d.full_public_types),[m]));
+ ck("complete_original_identity",eq(d.original,c.original)&&eq(u.original,c.original));
+ ck("complete_original_partition",eq(d.original_partition,c.original_partition)&&eq(v.original_partition,c.original_partition));
+ ck("one_accepted_one_failed",eq(c.original_partition.accepted,[m])&&eq(c.original_partition.failed,["P196.Actual196NongrowthAdjacency.OneSixFourteenEightReturnObstruction"]));
+ ck("original_source_packet",d.original_source_packet_commit===c.original_source_packet_commit);
+ ck("full_original_acceptance",eq(d.accepted_records,[p.accepted_record]));
+ ck("four_full_type_maps",eq(d.full_public_types[m],p.full_type));
+ ck("same_123_context",d.historical_context_provider_count===123&&eq(d.expected_old_objects,c.expected_old_objects)&&Object.keys(d.expected_old_objects).length===123);
+ ck("context_sha",d.dependency_context_sha256===c.dependency_context_sha256);
+ ck("no_prior_task32",!Object.hasOwn(d.expected_old_objects,m));
+ ck("retained_scope_124",Object.keys(d.expected_old_objects).length+Object.keys(d.providers).length===124);
+ ck("no_canonical_promotion",d.canonical_keys[m]===null&&d.providers[m].accepted_key===null);
+ ck("provider_source",eq(d.providers[m].source,{bytes:p.source.bytes,sha256:p.source.sha256}));
+ ck("provider_object",eq(d.providers[m].object,p.object));
+ ck("provider_imports",eq(d.providers[m].imports,p.imports));
+ ck("provider_acceptance_kind",d.providers[m].acceptance_kind===p.acceptance_kind);
+ ck("validation_same_provider_map",eq(v.providers,d.providers));
+ ck("one_archive_request",d.received_original_requests===1&&b.received_original_requests===1&&u.original_download_requests===1);
+ ck("no_native_or_replay",d.native_processes===0&&d.accepted_proof_processes===0&&b.native_processes===0&&b.accepted_proof_processes===0&&v.native_processes===0&&v.accepted_proof_processes===0);
+ ck("no_ref_mutation",d.ref_mutations===0&&b.ref_mutations===0);
+ ck("same_current_receiver",d.receiver.run_id===I.run.id&&d.receiver.run_attempt===1&&d.receiver.head===I.activation.sha&&d.receiver.reviewed_source_commit===I.source_core);
+ ck("verified_actual_bytes_members",u.original_bytes_verified===true&&u.selected_members_verified===true&&u.status==="VERIFIED_UNPUBLISHED");
+ ck("exact_actual_zip",u.actual_zip.bytes===c.original.zip_bytes&&u.actual_zip.sha256===c.original.zip_sha256);
+ ck("exact_actual_targzip",u.actual_tar_gzip.bytes===c.original.tar_bytes&&u.actual_tar_gzip.sha256===c.original.tar_sha256);
+ ck("single_inner_archive",z.length===1&&z[0].path===c.original.tar_member&&z[0].bytes===c.original.tar_bytes);
+ ck("original_artifact_metadata",o.artifact.id===c.original.artifact_id&&o.artifact.size_in_bytes===c.original.zip_bytes&&o.artifact.digest==="sha256:"+c.original.zip_sha256&&o.artifact.expired===false);
+ ck("original_run_metadata",o.run.id===c.original.run_id&&o.run.head_sha===c.original.head&&o.run.run_attempt===1&&o.run.status==="completed"&&o.run.conclusion===c.original_conclusion);
+ ck("original_job_metadata",o.job.id===c.original.job_id&&o.job.run_id===c.original.run_id&&o.job.conclusion===c.original_conclusion);
+
+ ck("exact_10_members",I.leaves.length===10&&Object.keys(d.carrier.members).length===10&&Object.keys(v.selected_members).length===10);
+ ck("counts_endpoints_receipts",d.selected_member_count===10&&d.original_stage_receipts===3&&b.selected_module_count===1&&b.full_endpoint_count===1&&b.original_stage_receipts===3);
+ ck("carrier_commit_identity",d.carrier.commit===I.commits.carrier.sha&&d.carrier.tree===I.commits.carrier.tree.sha&&d.carrier.format==="immutable-git-members");
+ ck("carrier_parent",eq(I.commits.carrier.parents.map(x=>x.sha),[I.activation.sha]));
+ ck("descriptor_parent",I.commits.descriptor.sha===I.descriptor_origin.commit&&eq(I.commits.descriptor.parents.map(x=>x.sha),[d.carrier.commit]));
+ ck("batch_parent",I.commits.batch.sha===I.batch_origin.commit&&eq(I.commits.batch.parents.map(x=>x.sha),[I.descriptor_origin.commit]));
+ ck("batch_marker_current_result",I.markers[2].payload.status==="CLOSED_VERIFIED_PUBLISHED"&&I.markers[2].payload.final_commit===I.commits.batch.sha&&I.markers[2].payload.tree===I.commits.batch.tree.sha);
+ ck("batch_descriptor_binding",eq(b.groups[0].descriptor_origin,I.descriptor_origin)&&b.groups[0].data_core_commit===d.carrier.commit&&b.groups.length===1);
+ ck("all_16_additive_carrier_leaves",I.carrier_diff.length===16&&I.carrier_diff.every(x=>!x.before&&x.path.startsWith(c.output_prefix+"/")));
+ const expectedPaths=[...Object.values(p.member_paths),...Object.values(c.shared_member_paths)].sort();
+ ck("all_selected_paths_exact",eq(Object.keys(v.selected_members).sort(),expectedPaths));
+ for(const r of I.leaves){
+  const a=r.origin,l=r.leaf,q=v.selected_members[a.original_member];
+  ck("actual_leaf:"+r.role,!!l&&l.type==="blob"&&l.mode==="100644"&&l.sha===a.git_blob&&l.size===a.bytes&&a.commit===d.carrier.commit);
+  ck("validated_member_pin:"+r.role,eq(pin(a),q));
+  ck("exact_member_path:"+r.role,a.path===c.output_prefix+"/members/"+a.original_member&&expectedPaths.includes(a.original_member));
+ }
+ for(const role of ["source","audit"])ck("original_"+role+"_pin",eq(pin(d.carrier.members[m+"/"+role]),p[role]));
+ ck("original_object_pin",d.carrier.members[m+"/object"].bytes===p.object.bytes&&d.carrier.members[m+"/object"].sha256===p.object.sha256);
+ const receiptRoles=["compile_receipt","replay_receipt","audit_receipt"];
+ for(let i=0;i<3;i++)ck("original_receipt:"+receiptRoles[i],d.carrier.members[m+"/"+receiptRoles[i]].sha256===p.accepted_record.stage_receipts[i].sha256);
+ ck("received_context_member",d.carrier.members.dependency_context.sha256===c.dependency_context_sha256);
+ ck("tar_all_regular_unique",t.every(x=>x.type==="regular")&&new Set(t.map(x=>x.path)).size===t.length&&t.length<=c.limits.max_tar_members);
+ for(const r of I.leaves)ck("tar_declared_member:"+r.role,t.some(x=>x.path===r.origin.original_member&&x.bytes===r.origin.bytes));
+ const total=I.leaves.reduce((s,r)=>s+r.origin.bytes,0);
+ ck("selected_aggregate_bound",total<=c.limits.max_selected_total_bytes);
+ ck("object_bound",d.carrier.members[m+"/object"].bytes<=c.limits.max_object_bytes);
+ for(const [name,row] of Object.entries(I.support)){
+  const h=H(row.content),leaf=I.carrier_diff.find(x=>x.path===c.output_prefix+"/"+name)?.after;
+  ck("support_whole_pin:"+name,row.sha===h.git_blob&&leaf?.sha===h.git_blob&&leaf?.size===h.bytes);
+ }
+ ck("original_case_metadata",I.carrier_diff.some(x=>x.path===c.output_prefix+"/CASE.json"&&x.after.sha===d.case_origin.git_blob&&x.after.size===d.case_origin.bytes));
+ ck("all_latches_spent_once",I.native_original_requests===1&&I.native_parser_invocations===1&&I.receiver_terminal_requests===1&&I.receiver_marker_extractions===1&&I.original_archive_requests===1);
+ ck("opaque_body_unrequested",I.opaque_body_requests===0);
+ ck("original_saved_before_interpretation",I.original_saved_commit==="8e541471a85ee58c0c34bcc80805bbeac501fe0b"&&I.original_terminal_pin.sha256==="b17f01273b1d138da6660dda4b3c0a21ad45d61d965003c1d0547c00ba67a564");
+ return C;
+}
+
+const I=JSON.parse(fs.readFileSync(join(base,"CUSTODY_INPUTS.json"),"utf8"));
+const C=checkTask32Custody(I,H);
+process.stdout.write(JSON.stringify({checks_passed:C.filter(x=>x.pass).length,checks_failed:C.filter(x=>!x.pass).length,checks:C},null,2)+"\n");
+if(C.some(x=>!x.pass))process.exitCode=1;
