@@ -1,0 +1,208 @@
+function checkTask16Receiver(I,B,H) {
+ const checks=[],ok=(name,pass)=>checks.push({name,pass:!!pass});
+ const canonical=v=>v&&typeof v==="object"?(Array.isArray(v)?v.map(canonical):Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]))):v;
+ const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+ const pin=(s,p)=>{const h=H(s);return["bytes","sha256","git_blob"].every(k=>h[k]===p[k]);};
+ const parse=n=>JSON.parse(B[n]),cur=n=>B["current/"+n],pair=x=>({bytes:x.bytes,sha256:x.sha256}),count=(s,t)=>s.split(t).length-1;
+ const pyjson=v=>JSON.stringify(canonical(v),null,2).replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"))+"\n";
+ for(const[n,r]of Object.entries(I.references))ok("complete ordinary reference "+n,typeof B[n]==="string"&&pin(B[n],r));
+ for(const[n,m]of Object.entries(I.custody))ok("whole Git metadata "+n,pin(m.body,m.pin));
+ const M=Object.fromEntries(Object.entries(I.custody).map(([n,m])=>[n,JSON.parse(m.body)]));
+ const plan=parse("current/RECEIVE_PLAN.json"),contract=parse("current/REVIEW_CONTRACT.json"),auth=parse("current/INPUT_AUTHORITY.json");
+ const delta=parse("current/CONTROL_DELTA.json"),fb=parse("current/FUNCTION_BINDINGS.json"),manifest=parse("current/CURRENT_FILE_MANIFEST.json");
+ const binding=parse("binding/ACTUAL_SOURCE_BINDING.json"),bindingChecks=parse("binding/BINDING_CHECKS.json");
+ const caseName=plan.cases[0].path,C=parse("current/"+caseName),P=C.providers[0],result=parse("authority/result"),stat=parse("authority/parser_input_static"),recovery=parse("authority/recovery"),union=parse("authority/union");
+ const source=cur("receive_originals.py"),validator=cur("validate_originals.py"),workflow=cur("workflow_candidate.yml.txt"),stage=cur("NativeGate.stage.py.txt");
+ const scope=JSON.parse(cur("cases/"+C.case_id+"/ORIGINAL_SCOPE.json")),selectedSource=cur("cases/"+C.case_id+"/sources/OneSixHighThirdIncomingBound.lean.txt"),selectedAudit=cur("cases/"+C.case_id+"/audits/OneSixHighThirdIncomingBound.lean.txt");
+ ok("actual current source SHA",I.source_commit==="15e9c46605993eb726b2900c5f449265e07c95a2"&&M.core_metadata.sha===I.source_commit);
+ ok("approved retired sole source parent",eq(M.core_metadata.parents.map(p=>p.sha),["5c7810f318212de6b41be858fc4132f6d1aca79e"]));
+ ok("actual source tree",M.core_metadata.tree.sha==="e754b34a55356a3215bb8dbc665e62f736455417");
+ ok("actual binding sole source parent",M.bound_metadata.sha===I.binding_commit&&eq(M.bound_metadata.parents.map(p=>p.sha),[I.source_commit]));
+ ok("actual author sole bound parent",M.author_metadata.sha===I.author_commit&&eq(M.author_metadata.parents.map(p=>p.sha),[I.binding_commit]));
+ ok("actual receipt sole author parent",M.final_metadata.sha===I.author_final&&eq(M.final_metadata.parents.map(p=>p.sha),[I.author_commit]));
+ ok("actual final tree",M.final_metadata.tree.sha==="336a96425932507460614db674a6b1571a9e3bcc");
+ ok("exact source17 additions",M.core_delta.files.length===17&&M.core_delta.files.every(f=>f.status==="added"&&f.filename.startsWith(I.prefix+"/")));
+ const sourceLeaves=M.source_subtree.tree.filter(e=>e.type==="blob"),finalLeaves=M.final_subtree.tree.filter(e=>e.type==="blob");
+ ok("complete actual scoped source tree",M.source_subtree.truncated===false&&sourceLeaves.length===17&&M.source_subtree.sha==="8c6c6fa714d262ec8b1e1229f7fadf77ad056e51");
+ ok("complete actual scoped final tree",M.final_subtree.truncated===false&&finalLeaves.length===29&&M.final_subtree.sha==="e4b301afb347098a4159b0803ee87c1852e8e908");
+ for(const e of sourceLeaves){
+  ok("actual core leaf "+e.path,e.mode==="100644"&&e.sha===H(cur(e.path)).git_blob&&e.size===H(cur(e.path)).bytes);
+  const f=finalLeaves.find(x=>x.path===e.path);
+  ok("final preserves source leaf "+e.path,!!f&&f.sha===e.sha&&f.size===e.size&&f.mode===e.mode);
+ }
+ ok("exact additive binding only",M.bound_delta.files.length===2&&M.bound_delta.files.every(f=>f.status==="added"&&f.filename.startsWith(I.prefix+"/binding/")));
+ ok("exact author documentation only",M.author_delta.files.length===9&&M.author_delta.files.every(f=>f.status==="added"&&f.filename.startsWith(I.prefix+"/")));
+ ok("exact final receipt only",M.final_delta.files.length===1&&M.final_delta.files[0].status==="added"&&M.final_delta.files[0].filename===I.prefix+"/PUBLICATION_READBACK.json");
+ ok("manifest self-excluded16",manifest.manifest_self_excluded===true&&manifest.complete_nonself_file_count===16&&Object.keys(manifest.files).length===16);
+ for(const[n,p]of Object.entries(manifest.files))ok("current manifest full pin "+n,pin(cur(n),p));
+ ok("baseline final actual",M.baseline_metadata.sha===I.baseline_final&&delta.baseline_commit===I.baseline_final&&delta.baseline_source_commit===I.baseline_source_commit);
+ const frames=[];
+ for(const[section,n]of[["receiver","receive_originals.py"],["workflow","workflow_candidate.yml.txt"]]){
+  const s=delta[section],before=B["baseline/"+n],after=cur(n);
+  ok(section+" complete baseline pin",pin(before,s.baseline));
+  ok(section+" complete current pin",pin(after,s.current));
+  let forward=before;
+  for(let i=0;i<s.replacements.length;i++){
+   const f=s.replacements[i];ok(section+" forward exact occurrence "+i,count(forward,f.before)===f.count);
+   forward=forward.split(f.before).join(f.after);frames.push({section,index:i,count:f.count});
+  }
+  ok(section+" whole forward",forward===after);
+  let inverse=after;
+  for(let i=s.replacements.length-1;i>=0;i--){
+   const f=s.replacements[i];ok(section+" inverse exact occurrence "+i,count(inverse,f.after)===f.count);
+   inverse=inverse.split(f.after).join(f.before);
+  }
+  ok(section+" whole inverse",inverse===before);
+ }
+ ok("sixteen code and two workflow frames",delta.receiver.replacements.length===16&&delta.workflow.replacements.length===2);
+ ok("only batch receipt count frame",delta.receiver.replacements.filter(x=>x.before.includes("original_stage_receipts")).length===1&&delta.receiver.replacements.find(x=>x.before.includes("original_stage_receipts")).before==='"original_stage_receipts": 6,\n        "received_original_requests"');
+ ok("two literal per-provider receipt expressions",count(source,'"original_stage_receipts": 3 * len(verified)')===2&&count(source,'"original_stage_receipts": 3,\n        "received_original_requests"')===1);
+ const blocks=s=>{const m=[...s.matchAll(/^(?:def|class) ([A-Za-z_]\w*)[(:]/gm)];return Object.fromEntries(m.map((x,i)=>[x[1],s.slice(x.index,i+1<m.length?m[i+1].index:s.length)]));};
+ const cb=blocks(source),bb=blocks(B["baseline/receive_originals.py"]),vb=blocks(validator),vbb=blocks(B["baseline/validate_originals.py"]);
+ ok("all26 whole receiver blocks",Object.keys(cb).length===26&&Object.keys(bb).length===26&&fb.receiver_block_count===26&&fb.receiver_blocks.length===26);
+ for(const x of fb.receiver_blocks){
+  ok("receiver before block "+x.name,pin(bb[x.name],x.before));
+  ok("receiver current block "+x.name,pin(cb[x.name],x.after));
+  ok("receiver literal flag "+x.name,(cb[x.name]===bb[x.name])===x.whole_literal);
+ }
+ ok("exact22 literal receiver blocks",fb.receiver_blocks.filter(x=>x.whole_literal).length===22&&eq(fb.unchanged_receiver_blocks,fb.receiver_blocks.filter(x=>x.whole_literal).map(x=>x.name)));
+ ok("four changed receiver callables",eq(fb.receiver_blocks.filter(x=>!x.whole_literal).map(x=>x.name),["review_gate","publish_group","publish_batch","main"]));
+ ok("whole validator literal14690",validator===B["baseline/validate_originals.py"]&&H(validator).bytes===14690&&H(validator).git_blob==="a8167954ca8451bdab4cc1f75341918e0f822349");
+ ok("all9 validator blocks retained",Object.keys(vb).length===9&&eq(Object.keys(vb),Object.keys(vbb)));
+ for(const n of Object.keys(vb))ok("literal validator block "+n,vb[n]===vbb[n]);
+ ok("whole official stage literal5290",stage===B["baseline/NativeGate.stage.py.txt"]&&H(stage).bytes===5290&&H(stage).git_blob==="c42ff67d89c91817eccde743721f1a97c8fcdb7d");
+ ok("stage literal in actual producer",count(B["authority/native_program"],stage)===1&&pin(B["authority/native_program"],auth.source_packet));
+ ok("stage receipt precedes named marker",stage.indexOf('record("stages/"+name+".json",receipt)')<stage.indexOf('print("R95_HEAD117_STAGE "+json.dumps({"name":name,**receipt})'));
+ ok("producer record sorted indentation",B["authority/native_program"].includes('json.dumps(value,indent=2,sort_keys=True)+"\\n"'));
+ ok("source binding names actual source",binding.source_core===I.source_commit&&binding.current_review_report_source_commit===I.source_commit&&binding.source_core_tree===M.core_metadata.tree.sha&&binding.source_identity_binding_pending===false);
+ ok("binding current source authority distinct",binding.source_author===I.source_author&&I.reviewer!==I.source_author&&I.source_author==="V1 /root/v1_minimal_review");
+ ok("prepared contract null is explicitly resolved",contract.reviewed_source_commit===null&&binding.prepared_review_contract_origin.commit===I.source_commit&&pin(cur("REVIEW_CONTRACT.json"),binding.prepared_review_contract_origin)&&binding.prepared_review_contract_qualification.includes("additive binding"));
+ ok("prepared plan/workflow/code binding",pin(source,binding.receiver_pin)&&pin(validator,binding.validator_pin)&&pin(workflow,binding.workflow_pin)&&pin(cur("RECEIVE_PLAN.json"),binding.prepared_plan_pin));
+ ok("current report schema exact",contract.report_schema==="p196-one-bundle-task16-binary-receiver-control-review-v1"&&binding.current_report_schema===contract.report_schema);
+ ok("source author exclusion exact",source.includes('report["reviewer"] != "V1 /root/v1_minimal_review"')&&contract.two_distinct_non_author_reviewers_required===true&&source.includes('require(len(reviewers) == 2'));
+ ok("source control full identities",source.includes('report["source_commit"] == source')&&source.includes('report["receiver_sha256"] == sha(receiver_raw)')&&source.includes('report["prepared_plan_sha256"] == sha(prepared)'));
+ ok("unarmed prepared plan",plan.status==="PREPARED_INACTIVE_CURRENT_CONTROLS_PENDING"&&["activation_base","reviewed_source_commit","root_review","independent_review","prepared_plan_sha256"].every(k=>plan[k]===null));
+ ok("exact six mutable activation fields",source.includes('changed = ("status", "activation_base", "reviewed_source_commit", "root_review", "independent_review", "prepared_plan_sha256")'));
+ ok("exact attempt1 push activation parent",source.includes('os.environ.get("GITHUB_EVENT_NAME") == "push"')&&source.includes('os.environ.get("GITHUB_RUN_ATTEMPT") == "1"')&&source.includes('[row["sha"] for row in commit["parents"]] == [config["activation_base"]]'));
+ ok("repository branch and output are fixed",plan.repository==="taco-jpg/p196-algorithm"&&plan.branch==="research/serotine95-affine-nine-consumers-r1-native-20261224"&&plan.output_prefix==="research/checkpoints/serotine95-received-task16-binary-original");
+ ok("current workflow filename",plan.workflow_path===".github/workflows/research-serotine95-receive-task16-binary.yml");
+ ok("baseline and native workflows excluded",plan.forbidden_active_workflows.includes(".github/workflows/research-serotine95-receive-native122-two.yml")&&plan.forbidden_active_workflows.includes(".github/workflows/research-serotine95-next-history.yml")&&source.includes('require(not (ROOT / relative(name)).exists()'));
+ ok("one group provider two endpoints10members",plan.group_count===1&&plan.cases.length===1&&plan.selected_module_count===1&&plan.full_endpoint_count===2&&plan.selected_member_count===10&&C.providers.length===1);
+ for(const[n,p]of Object.entries(plan.input_pins))ok("frozen input pin "+n,pin(cur(n),p));
+ ok("selected case is complete immutable input",pin(cur(caseName),plan.cases[0].pin)&&plan.cases[0].case_id===C.case_id&&C.case_id==="run-52229843513");
+ ok("current CASE original exact IDs",C.original.run_id===52229843513&&C.original.job_id===161514930156&&C.original.run_attempt===1&&C.original.head==="38a676a75b266fde3f19d72efe302870facc50cc"&&C.original.artifact_id===18023991399);
+ ok("single exact original request allowlist",source.includes("ORIGINAL_IDS = ((52229843513, 18023991399),)")&&plan.original_download_limit===1&&plan.per_original_download_limit===1&&plan.automatic_retry===false);
+ ok("literal4 read routes no terminal",source.includes('"actions/artifacts/" + str(artifact) + "/zip"')&&source.includes('"actions/runs/" + str(run) + "/jobs?filter=all&per_page=100"')&&!source.includes('"/logs"'));
+ ok("only Git blob tree commit mutations",source.includes('(method == "POST" and suffix in ("git/blobs", "git/trees", "git/commits"))')&&!/api(?:_json)?\([^\n]*refs/.test(source)&&eq(plan.allowed_api_mutations,["git/blobs","git/trees","git/commits"]));
+ ok("Root archive latch remains unrequested",C.archive_latch.owner==="Root95"&&C.archive_latch.state==="UNREQUESTED0"&&C.archive_latch.requests===0&&C.archive_latch.maximum_requests===1&&eq(C.archive_latch,auth.archive_latch));
+ ok("archive evidence current exact run/result/artifact",C.archive_latch.evidence.includes("5c7810f318212de6b41be858fc4132f6d1aca79e")&&C.archive_latch.evidence.includes("18023991399")&&C.archive_latch.evidence.includes("166/0"));
+ ok("permanently closed terminal and parser",C.original_terminal_latch==="CLOSED_SPENT1"&&C.saved_parser_latch==="CLOSED_SPENT1"&&recovery.log_requests===1&&recovery.parser_executions===1&&recovery.archive_requests===0&&recovery.log_channel_closed===true&&recovery.parser_channel_closed===true);
+ ok("saved result166 partial acceptance",result.status==="TRANSCRIPT_VALID_PARTIAL_NATIVE_RESULT"&&result.checks_passed===166&&result.checks_failed===0&&result.transcript_valid===true&&result.partial_acceptance_verified===true&&result.full_cohort_native_acceptance===false);
+ ok("complete original three-target partition",eq(C.original_partition,result.partition)&&result.partition.accepted.length===1&&result.partition.failed.length===1&&result.partition.unattempted.length===1&&result.partition.incomplete_unaccepted.length===0);
+ ok("only accepted Task16 selected",eq(plan.module_order,[P.module])&&P.module==="P196.Actual196NongrowthAdjacency.OneSixHighThirdIncomingBound"&&eq(result.partition.accepted,[P.module])&&P.original_target_index===1);
+ ok("failed Task32 and unattempted Task33 excluded",!plan.module_order.includes(result.partition.failed[0])&&!plan.module_order.includes(result.partition.unattempted[0])&&result.failed_stages[0]==="02-compile");
+ ok("complete accepted record exact saved result",eq(P.accepted_record,result.accepted[0])&&eq(C.original_accepted_records,result.accepted)&&result.accepted_module_count===1&&result.accepted_endpoint_count===2);
+ ok("original physical head distinct source packet",P.accepted_record.source_commit===C.original.head&&P.accepted_record.original_source_packet_commit===I.references["authority/native_program"].commit&&C.original_source_packet_commit==="65194f8a1a949a994deab4d84d8315c98649cb70");
+ ok("no invented canonical authority",P.accepted_key===null&&P.acceptance_kind==="ORIGINAL_STANDALONE_ACCEPTANCE_RECEIVED_GIT"&&P.accepted_record.trace===null&&P.accepted_record.canonical_replay_key===null&&P.accepted_record.canonical_verifier_invoked===false&&P.accepted_record.ledger_written===false);
+ ok("original existing-proof processes zero",P.accepted_record.old_module_builds===0&&P.accepted_record.old_module_replays===0&&P.accepted_record.old_mathematical_credit===0);
+ ok("exact object metadata930080",eq(P.object,{bytes:930080,sha256:"ca323f857060ca2c6bdf558eb12b9854e36acc3cdeb5194aba9ad5a10a751e34"})&&eq(P.accepted_record.object,P.object));
+ ok("source copy equals original and frozen",selectedSource===B["authority/source"]&&selectedSource===B["authority/frozen_source"]&&pin(selectedSource,P.source)&&pin(selectedSource,P.source_authority)&&P.source_authority.commit==="31142d47cb053264f0baf435107dcfe16ec932f3");
+ ok("audit copy equals original and frozen",selectedAudit===B["authority/audit"]&&selectedAudit===B["authority/frozen_audit"]&&pin(selectedAudit,P.audit)&&pin(selectedAudit,P.audit_authority)&&P.audit_authority.commit==="c5de7bedfc04f42525c383222aef38fa60c7c1ad");
+ const genuine=parse("authority/source_genuine");
+ ok("current genuine applies repaired original source",genuine.status==="SOURCE_API_PASS_NATIVE_PENDING"&&genuine.source_origin_commit===P.source_authority.commit&&genuine.audit_origin_commit===P.audit_authority.commit&&genuine.explicit_imported_types===2);
+ const T=P.full_type,T0=stat.fullTypes.modules.find(t=>t.module===P.module);
+ ok("all full type inventory fields retained",eq(T,T0)&&eq(P.endpoints,T.endpoints)&&eq(P.endpoints,P.accepted_record.endpoints)&&P.endpoints.length===2);
+ for(const k of["raw_public_types","raw_expanded_types","full_public_types","full_expanded_types","argument_order","explicit_argument_counts"])ok("current full API map "+k,eq(T[k],genuine[k]));
+ const examples=[...selectedAudit.matchAll(/^example([\s\S]*?) := by/gm)];
+ const publics=[...selectedSource.matchAll(/^theorem (\w+)([\s\S]*?) := by/gm)];
+ ok("whole original two public declarations and audits",publics.length===2&&examples.length===2);
+ for(let i=0;i<P.endpoints.length;i++){
+  const ep=P.endpoints[i],short=ep.split(".").pop(),d=publics.find(m=>m[1]===short);
+  const raw=d[2]+" ";
+  ok("complete raw source type "+short,T.raw_public_types[ep]===raw);
+  ok("complete raw audit type "+short,T.raw_expanded_types[ep]===examples[i][1]+" ");
+  ok("source/audit trim equality "+short,T.full_public_types[ep]===raw.trim()&&T.full_expanded_types[ep]===raw.trim());
+  ok("complete exact imported caller "+short,selectedAudit.includes("exact "+ep+" "+T.argument_order[ep].join(" ")));
+  ok("source/audit diagnostic "+short,count(selectedSource,"#print axioms "+ep)===1&&count(selectedAudit,"#print axioms "+ep)===1);
+  ok("observed original allowed axioms "+short,eq(P.accepted_record.observed_axioms[ep],["Classical.choice","Quot.sound","propext"]));
+ }
+ ok("original explicit caller counts6/7",eq(P.endpoints.map(ep=>T.explicit_argument_counts[ep]),[6,7]));
+ ok("complete original scope exact four copies",eq(scope,C.original_scope)&&eq(scope,stat.scope)&&B["authority/frozen_scope"]===cur("cases/"+C.case_id+"/ORIGINAL_SCOPE.json")&&pin(B["authority/frozen_scope"],C.original_scope_pin));
+ ok("scope retains three original targets",scope.targets.length===3&&eq(scope.targets.map(t=>t.module),[...result.partition.accepted,...result.partition.failed,...result.partition.unattempted]));
+ ok("complete original122/244 metadata",C.original_old_module_count===122&&union.provider_count===122&&union.source_object_files===244&&union.order.length===122&&union.providers.length===122&&Object.keys(C.expected_old_objects).length===122);
+ const by=Object.fromEntries(union.providers.map(p=>[p.module,p]));
+ ok("old122 order and unique membership",Object.keys(by).length===122&&eq(union.order,union.providers.map(p=>p.module))&&!Object.hasOwn(by,P.module));
+ ok("whole frozen old object set",eq(Object.keys(C.expected_old_objects).sort(),union.order.slice().sort())&&eq(C.expected_old_objects,stat.expectedOldObjects));
+ for(const m of union.order)ok("old object exact "+m,eq(C.expected_old_objects[m],pair(by[m].object)));
+ const imports=selectedSource.split("\n").filter(l=>l.trim().startsWith("import ")).map(l=>l.trim().slice(7));
+ ok("direct accepted imports exact",eq(imports,P.imports)&&eq(Object.keys(P.direct_dependency_pins).sort(),imports.slice().sort()));
+ for(const m of imports)ok("full direct source/object pair "+m,eq(P.direct_dependency_pins[m],{source:pair(by[m].source),object:pair(by[m].object)}));
+ ok("original context hash consistent",P.accepted_record.dependency_context_sha256===C.dependency_context_sha256&&result.stages.slice(0,3).every(s=>s.dependency_context_sha256===C.dependency_context_sha256));
+ const runtime=C.runtime;
+ ok("strict original runtime limits",runtime.address_space_limit_bytes===8589934592&&runtime.max_native_wall_seconds===1200&&eq(runtime.flags,["-j1","-DautoImplicit=false","-DElab.async=false","-DwarningAsError=true"]));
+ ok("original checker pin exact",runtime.checker_sha256===P.accepted_record.checker.sha256&&runtime.checker_sha256===stat.expectedCheckerSha256);
+ ok("saved original identity metadata",eq(result.identity,stat.identity)&&result.identity.run_id===C.original.run_id&&result.identity.job_id===C.original.job_id&&result.identity.head===C.original.head&&stat.originalMetadata.run.run_attempt===1);
+ ok("saved original run/job completed failure",stat.originalMetadata.run.status==="completed"&&stat.originalMetadata.run.conclusion==="failure"&&stat.originalMetadata.job.status==="completed"&&stat.originalMetadata.job.conclusion==="failure");
+ const SB=parse("current/STAGE_RECORD_BINDINGS.json"),serialized=[];
+ const sourceMap=Object.fromEntries(scope.targets.map(t=>[t.module,t.source_sha256])),emptyMap=Object.fromEntries(scope.targets.map(t=>[t.module,null])),after={...emptyMap,[P.module]:P.object};
+ for(let i=0;i<3;i++){
+  const kind=["compile","replay","audit"][i],name="01-"+kind,s=P.saved_stage_records[i],from=result.stages.find(s=>s.name===name),without={...from};delete without.name;
+  ok("saved "+kind+" named-marker projection only",eq(s,without)&&!Object.hasOwn(s,"name"));
+  const raw=pyjson(s),p=H(raw);serialized.push({name,...p});
+  ok("saved "+kind+" exact stored receipt hash",p.sha256===P.accepted_record.stage_receipts[i].sha256&&eq(p,{bytes:SB.serialized_record_pins[i].bytes,sha256:SB.serialized_record_pins[i].sha256,git_blob:SB.serialized_record_pins[i].git_blob}));
+  ok("saved "+kind+" failure flags absent",s.status==="PASS"&&s.returncode===0&&s.failure===null&&!s.warning_seen&&!s.timed_out&&!s.interrupted);
+  ok("saved "+kind+" whole source map",eq(s.source_hashes_before,sourceMap)&&eq(s.source_hashes_after,sourceMap));
+  ok("saved "+kind+" same object transition",eq(s.object_hashes_before,i===0?emptyMap:after)&&eq(s.object_hashes_after,after));
+  ok("saved "+kind+" direct object map",eq(s.direct_dependency_bindings,Object.fromEntries(imports.map(m=>[m,P.direct_dependency_pins[m].object]))));
+  ok("saved "+kind+" official single-thread environment",s.environment.LEAN_NUM_THREADS==="1"&&s.environment.KERNEL_REPLAY_JOBS==="1"&&s.environment.KERNEL_REPLAY_BATCH_SIZE==="1"&&s.environment.LC_ALL==="C"&&s.environment.LEAN_PATH===runtime.context_path);
+  ok("saved "+kind+" resource ceilings",s.address_space_limit_bytes===runtime.address_space_limit_bytes&&s.cpu_affinity.length===1&&Number.isInteger(s.cpu_affinity[0])&&s.elapsed_seconds>=0&&s.aggregate_wall_seconds<=1200);
+  ok("saved "+kind+" command official",i===1?eq(s.command,[P.accepted_record.checker.path,"-v",P.module]):s.command[0].endsWith("/toolchain/bin/lean")&&eq(s.command.slice(1,5),runtime.flags));
+ }
+ ok("exact three receipt records",P.saved_stage_records.length===3&&P.accepted_record.stage_receipts.length===3&&SB.bindings.length===3);
+ const expectedPaths={source:"actual-target-files/"+P.module.replaceAll(".","/")+".lean",object:"actual-target-files/"+P.module.replaceAll(".","/")+".olean",audit:"original-target-inputs/"+P.module+"/audit.lean.txt",accepted_record:"accepted-modules/"+P.module+".json",compile_receipt:"stages/01-compile.json",replay_receipt:"stages/01-replay.json",audit_receipt:"stages/01-audit.json"};
+ ok("exact seven selected provider roles",eq(P.member_paths,expectedPaths));
+ ok("exact three shared roles",eq(C.shared_member_paths,{dependency_context:"dependency-context.json",run_identity:"actual-run-identity.json",artifact_bindings:"artifact-bindings.json"}));
+ const selectedPaths=[...Object.values(C.shared_member_paths),...Object.values(P.member_paths)];
+ ok("ten distinct safe selected paths",selectedPaths.length===10&&new Set(selectedPaths).size===10&&selectedPaths.every(x=>!x.startsWith("/")&&!x.split("/").includes("..")&&!x.includes("\\")&&!x.includes("\0")));
+ ok("ZIP and inner tar are distinct exact pins",C.original.zip_bytes===8740182&&C.original.tar_bytes===8756790&&C.original.zip_sha256==="b39580c49a5060e9922faa4d1220c55f0895511b0fcab5166ae9005eb1a70dc6"&&C.original.tar_sha256==="90ecb0a9782c5b267524429ede95b83aaf34221671f1055c2b2774b3116b54cc");
+ ok("saved artifact metadata matches original",auth.artifact_metadata.id===C.original.artifact_id&&auth.artifact_metadata.digest==="sha256:"+C.original.zip_sha256&&auth.artifact_metadata.size_in_bytes===C.original.zip_bytes&&auth.artifact_metadata.workflow_run.id===C.original.run_id&&auth.artifact_metadata.workflow_run.head_sha===C.original.head);
+ const marker=JSON.parse(recovery.bundle_markers[0].slice(recovery.bundle_markers[0].indexOf("{")));
+ ok("saved derivative bundle pin only",marker.bytes===C.original.tar_bytes&&marker.sha256===C.original.tar_sha256&&marker.mode==="standalone");
+ const known=P.source.bytes+P.audit.bytes+P.object.bytes+H(pyjson(P.accepted_record)).bytes+serialized.reduce((n,x)=>n+x.bytes,0);
+ ok("selected nonshared byte bound exact",known===953197&&auth.caps.known_selected_nonshared_bytes===known);
+ ok("selected total conservative exact",C.limits.max_selected_total_bytes===known+3*1048576&&C.limits.max_selected_total_bytes===4098925);
+ ok("all exact archive and object caps",C.limits.max_zip_bytes===C.original.zip_bytes&&C.limits.max_zip_uncompressed_bytes===C.original.tar_bytes&&C.limits.max_tar_gzip_bytes===C.original.tar_bytes&&C.limits.max_object_bytes===P.object.bytes);
+ ok("generic extraction ceilings preserved",C.limits.max_metadata_bytes===1048576&&C.limits.max_tar_members===4096&&C.limits.max_zip_members===32&&C.limits.max_total_uncompressed_bytes===134217728);
+ ok("one latch persisted before archive request",cb.receive.indexOf('group_state.update({"status": "UNKNOWN_NO_RETRY", "original_download_requests": 1})')<cb.receive.indexOf('with api("actions/artifacts/"')&&cb.receive.indexOf("record_state()")<cb.receive.indexOf('with api("actions/artifacts/"'));
+ ok("no automatic request retries",source.includes('"automatic_retry"] is False')&&source.includes('"; no retry"')&&!/\bfor\s+\w+\s+in\s+range\s*\(/.test(source));
+ ok("failure retains partial archive bytes",cb.main.includes('"UNKNOWN_NO_RETRY"')&&cb.main.includes('"CLOSED_VERIFIED_PUBLICATION_INCOMPLETE"')&&cb.main.includes('"CLOSED_BYTES_VERIFIED_MEMBERS_REJECTED"')&&cb.main.includes('"retained_zip"')&&cb.copy_bounded.includes("saved.flush()"));
+ ok("failure state persisted before exit",cb.main.lastIndexOf("record_state()")<cb.main.lastIndexOf("raise SystemExit(1)")&&cb.main.includes('STATE["status"] = "FAILED_NO_AUTOMATIC_RETRY"'));
+ ok("anonymous bounded allowed artifact redirect",cb.api.includes('host.endswith(".blob.core.windows.net") or host.endswith(".githubusercontent.com")')&&cb.api.includes('parsed.scheme == "https"')&&cb.api.includes('not parsed.username and not parsed.password')&&cb.api.includes('headers={"User-Agent": SAFE_HEADERS["User-Agent"]}'));
+ ok("ZIP unsafe and duplicate entries rejected",cb.receive.includes('len({item.filename for item in infos}) == len(infos)')&&cb.receive.includes('not item.flag_bits & 1')&&cb.receive.includes('mode in (0, stat.S_IFREG, stat.S_IFDIR)'));
+ ok("single exact inner tar selected",cb.receive.includes('len(regular) == 1 and regular[0].filename == original["tar_member"]')&&cb.receive.includes('sha(tar_raw) == original["tar_sha256"]'));
+ ok("tar regular nonsparse path bounds",cb.receive.includes('item.isfile() and not item.issparse() and not item.linkname')&&cb.receive.includes('item.name not in seen')&&cb.receive.includes('item.offset_data + item.size <= uncompressed_size'));
+ ok("all selected data validated before publication",cb.receive.indexOf('require(set(members) == set(wanted)')<cb.receive.indexOf("validator.validate_original_members(case, members)")&&cb.main.indexOf("receive(case, validator)")<cb.main.indexOf("publish_group(config, case, members, verified, work, parent)"));
+ ok("write paths reject overwrite and symlink",cb.write_new.includes('not path.exists() and not path.is_symlink()')&&cb.write_new.includes('not any(parent.is_symlink() for parent in path.parents)')&&cb.write_new.includes('path.open("xb")'));
+ ok("validator complete context exact membership",validator.includes('set(context["dependencies"]) == set(case["expected_old_objects"])')&&validator.includes('pair(context["dependencies"][module]["object"]) == expected'));
+ ok("validator full accepted object receipt equality",validator.includes('record == provider["accepted_record"] == accepted[module]')&&validator.includes('stage == saved[0]')&&validator.includes('receipt["sha256"] == sha(raw)'));
+ ok("validator accepted process and environment boundary",validator.includes('context["old_builds"] == context["old_replays"] == context["new_tool_builds"] == 0')&&validator.includes('stage["command"] == command')&&validator.includes('set(env) in (env_keys, env_keys | {"RUNNER_TRACKING_ID"})'));
+ ok("published origins are returned actual Git identities",cb.publish_files.includes('actual["tree"]["sha"] == tree["sha"]')&&cb.publish_files.includes('[p["sha"] for p in actual["parents"]] == [parent]')&&cb.publish_files.includes('leaf["sha"] == pins(raw)["git_blob"]')&&cb.publish_files.includes('leaf["size"] == len(raw)'));
+ ok("publication prefix and nonoverwrite guard",cb.publish_files.includes('path.startswith(prefix + "/")')&&cb.publish_files.includes('tree_lookup(base_tree, path, cache) is None'));
+ ok("group descriptor v2 literal frame",source.slice(source.indexOf("    descriptor = {"),source.indexOf("    raw = json_bytes(descriptor)"))===B["baseline/receive_originals.py"].slice(B["baseline/receive_originals.py"].indexOf("    descriptor = {"),B["baseline/receive_originals.py"].indexOf("    raw = json_bytes(descriptor)")));
+ ok("descriptor original context source fulltypes retained",cb.publish_group.includes('"original_source_packet_commit": case["original_source_packet_commit"]')&&cb.publish_group.includes('"full_public_types": {row["module"]: row["full_type"]')&&cb.publish_group.includes('"expected_old_objects": case["expected_old_objects"]'));
+ ok("metadata-only accepted authority preserved",cb.publish_group.includes('"canonical_keys": {module: None for module in verified}')&&cb.publish_group.includes('"accepted_proof_processes": 0, "native_processes": 0')&&cb.publish_batch.includes('"ref_mutations": 0'));
+ ok("exact16 plus descriptor plus batch output",source.includes('len(files) == case["selected_member_count"] + 6')&&C.selected_member_count+6===16&&cb.publish_batch.includes('"selected_member_count": 10'));
+ ok("same one request closes once",cb.publish_batch.includes('STATE["original_download_requests"] == 1')&&cb.publish_batch.includes('len(STATE["published_groups"]) == 1')&&cb.publish_batch.includes('"original_download_requests"] == 1'));
+ ok("workflow contains only data preparation and receive",workflow.includes("python3 -m py_compile")&&workflow.includes("receive_originals.py receive")&&!workflow.includes("lean ")&&!workflow.includes("git push")&&!workflow.includes("workflow_dispatch"));
+ ok("workflow transport limits preserved",workflow.includes("timeout-minutes: 12")&&workflow.includes("ulimit -v 1048576")&&workflow.includes("ulimit -s 65536")&&workflow.includes("ulimit -t 180")&&workflow.includes("timeout --signal=TERM --kill-after=10s 600"));
+ ok("workflow credentials and retention",workflow.includes("persist-credentials: false")&&workflow.includes("cancel-in-progress: false")&&workflow.includes("if: always()")&&workflow.includes("include-hidden-files: true"));
+ const ar=parse("author/CHECKS.json"),pr=parse("author/PUBLICATION_READBACK.json");
+ ok("author408 separate from independent",ar.checks_passed===408&&ar.checks_failed===0&&ar.source_checks===312&&bindingChecks.checks_passed===27&&bindingChecks.checks_failed===0);
+ ok("author final current source identity",pr.source_core===I.source_commit&&pr.binding_core===I.binding_commit&&pr.documentation_core===I.author_commit&&pr.returned_author_checks===408&&pr.returned_failures===0);
+ ok("original source and receiver status distinct",P.accepted_record.status==="STANDALONE_ACCEPTED_MODULE"&&pr.receiver_executed===false&&pr.workflow_activated===false&&pr.validator_executed_on_originals===false);
+ ok("reviewer's forbidden operations allzero",Object.values(I.operations).every(v=>v===0));
+ return {schema:"p196-independent-task16-receiver-checks-v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,failures:checks.filter(x=>!x.pass),checks,
+ full_ordinary_references:Object.keys(I.references).length,whole_reference_bytes:Object.values(I.references).reduce((n,r)=>n+r.bytes,0),metadata_records:Object.keys(I.custody).length,
+ source_commit:I.source_commit,receiver_blocks:26,literal_receiver_blocks:22,validator_blocks:9,literal_validator:true,stage_bytes:5290,reversible_frames:frames,
+ accepted_module_count:1,full_endpoint_count:2,selected_member_count:10,original_receipts:serialized,original_context_count:122,receiver_executed:false,original_requests:0};
+}

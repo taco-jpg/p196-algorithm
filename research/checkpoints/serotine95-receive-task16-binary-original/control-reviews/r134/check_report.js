@@ -1,0 +1,32 @@
+function checkTask16ReceiverReport(I,B,R,C,H,Q){
+ const checks=[],ok=(name,pass)=>checks.push({name,pass:!!pass}),canon=v=>v&&typeof v==="object"?(Array.isArray(v)?v.map(canon):Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])]))):v,eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+ const contract=JSON.parse(B["current/REVIEW_CONTRACT.json"]),plan=JSON.parse(B["current/RECEIVE_PLAN.json"]),caseData=JSON.parse(B["current/"+plan.cases[0].path]),P=caseData.providers[0];
+ ok("exact current control schema and status",R.schema===contract.report_schema&&R.status==="PASS");
+ ok("all executable required report fields",contract.required_report_fields.every(k=>Object.hasOwn(R,k)));
+ ok("actual source and reviewed aliases",R.source_commit===I.source_commit&&R.reviewed_source_commit===I.source_commit&&R.bound_commit===I.binding_commit&&R.author_final===I.author_final);
+ ok("distinct non-author reviewer",R.reviewer===I.reviewer&&R.source_author===I.source_author&&R.reviewer!==I.source_author&&R.source_author==="V1 /root/v1_minimal_review");
+ for(const[n,k]of[["receive_originals.py","receiver_sha256"],["validate_originals.py","validator_sha256"],["workflow_candidate.yml.txt","workflow_sha256"],["RECEIVE_PLAN.json","prepared_plan_sha256"]])ok("whole required program pin "+n,R[k]===H(B["current/"+n]).sha256);
+ ok("independent current checks",C.status==="PASS"&&C.checks_failed===0&&R.checks_passed===C.checks_passed&&R.checks_failed===0&&C.checks_passed>500);
+ ok("fourteen findings without blockers",R.findings_count===14&&R.findings.length===14&&R.findings.every(f=>f.status==="PASS")&&R.blockers.length===0);
+ ok("source binding resolves unchanged core template",eq(R.prepared_contract_origin,I.references["current/REVIEW_CONTRACT.json"])&&eq(R.actual_source_binding,I.references["binding/ACTUAL_SOURCE_BINDING.json"]));
+ ok("exact original and partition",eq(R.original,caseData.original)&&eq(R.original_partition,caseData.original_partition)&&eq(R.original_selected_accepted_record,P.accepted_record));
+ ok("one provider two endpoints ten members three stages122context",R.accepted_module_count===1&&R.full_endpoint_count===2&&R.selected_member_count===10&&R.original_stage_receipt_count===3&&R.original_historical_provider_count===122&&R.original_source_object_count===244);
+ ok("all original source and audit identities",eq(R.source_original_authority,P.source_authority)&&eq(R.audit_original_authority,P.audit_authority)&&eq(R.executed_source_copy,I.references["authority/frozen_source"])&&eq(R.executed_audit_copy,I.references["authority/frozen_audit"]));
+ ok("complete four original type maps",eq(R.full_original_API,P.full_type)&&Object.keys(R.full_original_API.raw_public_types).length===2);
+ ok("exact object pin without read",eq(R.object_pin,P.object)&&R.object_body_read===false);
+ ok("all three stored receipt pins",eq(R.serialized_original_receipt_pins,C.original_receipts));
+ ok("exact scoped caps and known bytes",eq(R.caps,caseData.limits)&&R.known_selected_nonshared_bytes===953197);
+ ok("closed original log parser and unrequested archive",eq(R.archive_latch,caseData.archive_latch)&&R.original_terminal_latch==="CLOSED_SPENT1"&&R.saved_parser_latch==="CLOSED_SPENT1");
+ ok("literal whole boundaries",R.reversible_receiver_frames===16&&R.reversible_workflow_frames===2&&R.receiver_blocks===26&&R.literal_receiver_blocks===22&&R.validator_blocks===9&&R.validator_whole_literal&&R.stage_whole_literal);
+ ok("exact six future activation fields",eq(R.activation_field_allowlist,["status","activation_base","reviewed_source_commit","root_review","independent_review","prepared_plan_sha256"])&&R.two_distinct_non_author_controls_required&&R.current_author_excluded);
+ ok("whole current source scope",R.full_current_source_read&&R.whole_validator_read&&R.whole_workflow_read&&R.complete_case_read&&R.whole_historical_union_read);
+ ok("complete input counts",R.complete_ordinary_reference_count===Object.keys(I.references).length&&R.complete_ordinary_reference_bytes===Object.values(I.references).reduce((n,r)=>n+r.bytes,0)&&R.complete_git_metadata_records===Object.keys(I.custody).length);
+ ok("actual unchanged source17",R.all_current_core_leaves===17&&R.source_leaves_preserved_in_final&&R.source_changed===false&&R.current_source_correction_requested===false);
+ ok("author checks distinct",eq(R.author_counts_attributed,{source:312,returned:408,binding:27,executed_by_reviewer:false}));
+ ok("earlier author role disclosure",Q.current_source_authored_by_reviewer===false&&Q.immediate_baseline_authored_by_reviewer===false&&Q.prior_role===I.prior_role);
+ ok("reviewer-only framing observation retained",eq(Q.reviewer_expectation_adjustments,I.reviewer_expectation_adjustments)&&Q.reviewer_expectation_adjustments[0].candidate_change===false);
+ ok("qualification and own checks pinned",R.reviewer_qualification_pin.sha256===H(JSON.stringify(Q,null,2)+"\n").sha256&&R.current_review_checks_pin.sha256===H(JSON.stringify(C,null,2)+"\n").sha256);
+ ok("no forbidden actions",Object.entries(I.operations).every(([k,v])=>v===0&&R[k]===0)&&eq(Q.operations,I.operations));
+ ok("no fresh native or received payload claim",R.receiver_executed===false&&R.validator_executed_on_originals===false&&R.workflow_activated===false&&R.fresh_native_execution===false&&R.new_mathematical_credit===false&&R.original196_status==="UNDECIDED");
+ return{schema:"p196-independent-control-report-contract-checks-v1",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks};
+}
