@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 2,163 research/guide documents and 2,181 plain-text records; 3,969 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 2,165 research/guide documents and 2,181 plain-text records; 3,971 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 36,806 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **3,969 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **3,971 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -29,16 +29,16 @@ Each of the **3,969 source records** appears in exactly one section below. These
 | [Documented formalized subsets](#coverage-documented-formalized-subset) | 168 |
 | [Statements with an audited Lean scope](#coverage-audited-statement-scope) | 47 |
 | [Registered results with additional claims](#coverage-registered-result-with-separate-claims) | 16 |
-| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 224 |
+| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 225 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 448 |
 | [Open problems](#coverage-open-problems) | 1 |
-| [Open or mixed research](#coverage-open-or-mixed-research) | 140 |
+| [Open or mixed research](#coverage-open-or-mixed-research) | 141 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 10 |
 | [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 145 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 40 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
 | [Plain-text data and historical records](#coverage-plain-text-records) | 2,129 |
-| **[Total](#source-queue)** | **3,969** |
+| **[Total](#source-queue)** | **3,971** |
 
 ## Status meanings
 
@@ -947,7 +947,7 @@ Each of the **3,969 source records** appears in exactly one section below. These
 
 ### Sources with Lean links that still need review
 
-**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 224.
+**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 225.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -956,7 +956,7 @@ Each of the **3,969 source records** appears in exactly one section below. These
 | [calculation/decimal_frontier/round12/k1_depth/FINAL.md](<../calculation/decimal_frontier/round12/k1_depth/FINAL.md>) | Scope/open passages at source lines 4, 36, 37, 85, 342. | [Core](RESEARCH_INDEX.md#core) |
 | [calculation/decimal_frontier/round12/k1_sat/FINAL.md](<../calculation/decimal_frontier/round12/k1_sat/FINAL.md>) | Scope/open passages at source lines 5, 29, 72, 238, 242, 363; 2 more in source record. Failure/correction mentions at source lines 408. | [AbsorbingBand](RESEARCH_INDEX.md#absorbingband), [LatticeBand](RESEARCH_INDEX.md#latticeband) |
 | [calculation/decimal_frontier/round12/t12_m1/tables.md](<../calculation/decimal_frontier/round12/t12_m1/tables.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [DecimalColumnEncoding](RESEARCH_INDEX.md#decimalcolumnencoding), [Drafts.Agent109BoundaryKernelRecheck](DRAFT_INDEX.md#draftsagent109boundarykernelrecheck), [Drafts.Agent53BoundaryTableTranscription](DRAFT_INDEX.md#draftsagent53boundarytabletranscription), [K1Finite](RESEARCH_INDEX.md#k1finite), [N152HeadHighCouplings](RESEARCH_INDEX.md#n152headhighcouplings), [PaperBulkExamples](RESEARCH_INDEX.md#paperbulkexamples), [RootedAllPhaseMod11](RESEARCH_INDEX.md#rootedallphasemod11) |
-| [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [Drafts.Agent19Session8ff2acAgent19Session8ff2ac](DRAFT_INDEX.md#draftsagent19session8ff2acagent19session8ff2ac), [Drafts.Agent3ThreeLayerPrefix](DRAFT_INDEX.md#draftsagent3threelayerprefix), [K1Finite](RESEARCH_INDEX.md#k1finite), [N152CycleLift](RESEARCH_INDEX.md#n152cyclelift), [N152HeadHighCouplings](RESEARCH_INDEX.md#n152headhighcouplings), [N152LocalDomains](RESEARCH_INDEX.md#n152localdomains), [N152OddTails](RESEARCH_INDEX.md#n152oddtails), [N228CycleLift](RESEARCH_INDEX.md#n228cyclelift), [N76Leading12Limit](RESEARCH_INDEX.md#n76leading12limit), [N76MovingCutPorts](RESEARCH_INDEX.md#n76movingcutports), [N76TenEdgeLimit](RESEARCH_INDEX.md#n76tenedgelimit), [NativeEncodingSafetyCompleteness](RESEARCH_INDEX.md#nativeencodingsafetycompleteness), [NeutralNineFourSpacerReturn](RESEARCH_INDEX.md#neutralninefourspacerreturn), [OrbitPowerResidues](RESEARCH_INDEX.md#orbitpowerresidues), [PaperCentreAbstraction](RESEARCH_INDEX.md#papercentreabstraction), [PaperRegularNoReturn](RESEARCH_INDEX.md#paperregularnoreturn), [PaperRepeated101100](RESEARCH_INDEX.md#paperrepeated101100), [PaperRepeated101100Exterior](RESEARCH_INDEX.md#paperrepeated101100exterior), [PaperRootFactorBasis](RESEARCH_INDEX.md#paperrootfactorbasis), [PaperSuffixBudgets](RESEARCH_INDEX.md#papersuffixbudgets), [UniformCapAccounting](RESEARCH_INDEX.md#uniformcapaccounting), [UniformCapAutomaticWidth](RESEARCH_INDEX.md#uniformcapautomaticwidth), [UniformCapDirect228Observation](RESEARCH_INDEX.md#uniformcapdirect228observation), [UniformCapPrefixGraph](RESEARCH_INDEX.md#uniformcapprefixgraph), [W20PairedEndSupport](RESEARCH_INDEX.md#w20pairedendsupport), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20ScalarT240PairedDomains](RESEARCH_INDEX.md#w20scalart240paireddomains) |
+| [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [Actual196FixedTransitionCompletion](RESEARCH_INDEX.md#actual196fixedtransitioncompletion), [Drafts.Agent19Session8ff2acAgent19Session8ff2ac](DRAFT_INDEX.md#draftsagent19session8ff2acagent19session8ff2ac), [Drafts.Agent3ThreeLayerPrefix](DRAFT_INDEX.md#draftsagent3threelayerprefix), [K1Finite](RESEARCH_INDEX.md#k1finite), [N152CycleLift](RESEARCH_INDEX.md#n152cyclelift), [N152HeadHighCouplings](RESEARCH_INDEX.md#n152headhighcouplings), [N152LocalDomains](RESEARCH_INDEX.md#n152localdomains), [N152OddTails](RESEARCH_INDEX.md#n152oddtails), [N228CycleLift](RESEARCH_INDEX.md#n228cyclelift), [N76Leading12Limit](RESEARCH_INDEX.md#n76leading12limit), [N76MovingCutPorts](RESEARCH_INDEX.md#n76movingcutports), [N76TenEdgeLimit](RESEARCH_INDEX.md#n76tenedgelimit), [NativeEncodingSafetyCompleteness](RESEARCH_INDEX.md#nativeencodingsafetycompleteness), [NeutralNineFourSpacerReturn](RESEARCH_INDEX.md#neutralninefourspacerreturn), [OrbitPowerResidues](RESEARCH_INDEX.md#orbitpowerresidues), [PaperCentreAbstraction](RESEARCH_INDEX.md#papercentreabstraction), [PaperRegularNoReturn](RESEARCH_INDEX.md#paperregularnoreturn), [PaperRepeated101100](RESEARCH_INDEX.md#paperrepeated101100), [PaperRepeated101100Exterior](RESEARCH_INDEX.md#paperrepeated101100exterior), [PaperRootFactorBasis](RESEARCH_INDEX.md#paperrootfactorbasis), [PaperSuffixBudgets](RESEARCH_INDEX.md#papersuffixbudgets), [UniformCapAccounting](RESEARCH_INDEX.md#uniformcapaccounting), [UniformCapAutomaticWidth](RESEARCH_INDEX.md#uniformcapautomaticwidth), [UniformCapDirect228Observation](RESEARCH_INDEX.md#uniformcapdirect228observation), [UniformCapPrefixGraph](RESEARCH_INDEX.md#uniformcapprefixgraph), [W20PairedEndSupport](RESEARCH_INDEX.md#w20pairedendsupport), [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240), [W20ScalarT240PairedDomains](RESEARCH_INDEX.md#w20scalart240paireddomains) |
 | [calculation/multi_counter_junction/README.md](<../calculation/multi_counter_junction/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [MultiCounterJunction](RESEARCH_INDEX.md#multicounterjunction) |
 | [calculation/n76_seam_chain_depth/README.md](<../calculation/n76_seam_chain_depth/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [N76AssemblyMod11](RESEARCH_INDEX.md#n76assemblymod11), [N76CycleLift](RESEARCH_INDEX.md#n76cyclelift), [N76DeterministicSuccessor](RESEARCH_INDEX.md#n76deterministicsuccessor) |
 | [calculation/n76_seam_chain_w17/README.md](<../calculation/n76_seam_chain_w17/README.md>) | Scope/open passages at source lines 4, 28, 36, 38, 40, 43. | [MovingWall](RESEARCH_INDEX.md#movingwall), [N76AssemblyMod11](RESEARCH_INDEX.md#n76assemblymod11), [N76CycleLift](RESEARCH_INDEX.md#n76cyclelift), [N76TenEdgeChain](RESEARCH_INDEX.md#n76tenedgechain), [N76WidthFourExclusion](RESEARCH_INDEX.md#n76widthfourexclusion) |
@@ -1162,6 +1162,7 @@ Each of the **3,969 source records** appears in exactly one section below. These
 | [research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/original_publication_body.md](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/original_publication_body.md>) | English reading copy: [research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/original_publication_body.en.md](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/original_publication_body.en.md>). Displayed passages cite that copy; the original source identity is retained. Scope/open passages at source lines 5, 451. | [MovingWall](RESEARCH_INDEX.md#movingwall), [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228RootPrefix1741314](RESEARCH_INDEX.md#n228rootprefix1741314), [N228RootPrefix174132](RESEARCH_INDEX.md#n228rootprefix174132), [N228RootPrefix174133](RESEARCH_INDEX.md#n228rootprefix174133), [N228RootPrefix174135](RESEARCH_INDEX.md#n228rootprefix174135), [N228RootPrefix1741359](RESEARCH_INDEX.md#n228rootprefix1741359), [N76CycleLift](RESEARCH_INDEX.md#n76cyclelift), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge) |
 | [research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/publication.en.md](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/publication.en.md>) | Scope/open passages at source lines 9, 23, 31, 158. Failure/correction mentions at source lines 1. | [N228RootPrefix1741314](RESEARCH_INDEX.md#n228rootprefix1741314), [N228RootPrefix174135](RESEARCH_INDEX.md#n228rootprefix174135), [N228RootPrefix1741359](RESEARCH_INDEX.md#n228rootprefix1741359) |
 | [research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/publication.md](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/publication.md>) | English reading copy: [research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/publication.en.md](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/publication.en.md>). Displayed passages cite that copy; the original source identity is retained. Scope/open passages at source lines 9, 23, 31, 158. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228RootPrefix1741314](RESEARCH_INDEX.md#n228rootprefix1741314), [N228RootPrefix174135](RESEARCH_INDEX.md#n228rootprefix174135), [N228RootPrefix1741359](RESEARCH_INDEX.md#n228rootprefix1741359) |
+| [research/checkpoints/folded-dfa-196-fusion/short-transformations/README.md](<../research/checkpoints/folded-dfa-196-fusion/short-transformations/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [Core](RESEARCH_INDEX.md#core) |
 | [results/AgentN18EightyEightRenormalization.md](<../results/AgentN18EightyEightRenormalization.md>) | Scope/open passages at source lines 11. | [Core](RESEARCH_INDEX.md#core) |
 | [results/MovingWallWideCorridor.md](<../results/MovingWallWideCorridor.md>) | Scope/open passages at source lines 4, 7. | [N76AssemblyMod11](RESEARCH_INDEX.md#n76assemblymod11), [N76CycleLift](RESEARCH_INDEX.md#n76cyclelift) |
 | [results/PaperEvenProfiles.md](<../results/PaperEvenProfiles.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [PaperBandBudgets](RESEARCH_INDEX.md#paperbandbudgets), [PaperEvenProfiles](RESEARCH_INDEX.md#paperevenprofiles) |
@@ -1653,7 +1654,7 @@ Each of the **3,969 source records** appears in exactly one section below. These
 
 ### Open or mixed research
 
-**Coverage status:** `open-or-mixed-research`. **Source documents:** 140.
+**Coverage status:** `open-or-mixed-research`. **Source documents:** 141.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1761,12 +1762,13 @@ Each of the **3,969 source records** appears in exactly one section below. These
 | [reports/RenewalContinuation20261221.md](<../reports/RenewalContinuation20261221.md>) | Scope/open passages at source lines 4, 42, 72, 74. | No candidate located |
 | [reports/UniformBandLeftEndsT24.md](<../reports/UniformBandLeftEndsT24.md>) | Scope/open passages at source lines 3, 41, 55. | No candidate located |
 | [reports/synthesis_2026-10-31/README.md](<../reports/synthesis_2026-10-31/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 8. | No candidate located |
-| [research/checkpoints/folded-dfa-196-fusion/README.md](<../research/checkpoints/folded-dfa-196-fusion/README.md>) | Scope/open passages at source lines 3, 9, 40. Failure/correction mentions at source lines 13, 36, 38, 40, 55. | No candidate located |
+| [research/checkpoints/folded-dfa-196-fusion/README.md](<../research/checkpoints/folded-dfa-196-fusion/README.md>) | Scope/open passages at source lines 3, 12, 43. Failure/correction mentions at source lines 16, 39, 41, 43, 58. | No candidate located |
 | [research/checkpoints/folded-dfa-196-fusion/actions/README.md](<../research/checkpoints/folded-dfa-196-fusion/actions/README.md>) | Scope/open passages at source lines 3, 11, 13. Failure/correction mentions at source lines 19. | No candidate located |
 | [research/checkpoints/folded-dfa-196-fusion/adjacent/README.md](<../research/checkpoints/folded-dfa-196-fusion/adjacent/README.md>) | Scope/open passages at source lines 3, 28. | No candidate located |
 | [research/checkpoints/folded-dfa-196-fusion/fifth-state/README.md](<../research/checkpoints/folded-dfa-196-fusion/fifth-state/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 32. | No candidate located |
 | [research/checkpoints/folded-dfa-196-fusion/lookahead/README.md](<../research/checkpoints/folded-dfa-196-fusion/lookahead/README.md>) | Scope/open passages at source lines 3. | No candidate located |
 | [research/checkpoints/folded-dfa-196-fusion/ordered/README.md](<../research/checkpoints/folded-dfa-196-fusion/ordered/README.md>) | Scope/open passages at source lines 3. | No candidate located |
+| [research/checkpoints/folded-dfa-196-fusion/terminal-saturation/README.md](<../research/checkpoints/folded-dfa-196-fusion/terminal-saturation/README.md>) | Scope/open passages at source lines 3, 11. | No candidate located |
 | [research/checkpoints/serotine10-000-adjacent-20261224/MATHEMATICAL_NOTE.md](<../research/checkpoints/serotine10-000-adjacent-20261224/MATHEMATICAL_NOTE.md>) | Scope/open passages at source lines 43. | No candidate located |
 | [research/checkpoints/serotine11-first-hit/review/frontier_semantic_review.md](<../research/checkpoints/serotine11-first-hit/review/frontier_semantic_review.md>) | Scope/open passages at source lines 17, 29. | No candidate located |
 | [research/checkpoints/serotine11-first-hit/review/independent_final_semantic_review.md](<../research/checkpoints/serotine11-first-hit/review/independent_final_semantic_review.md>) | Scope/open passages at source lines 26, 59. Failure/correction mentions at source lines 47, 53. | No candidate located |

@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-656 registered groups; 7,373 distinct active Lean modules; 13,137 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+657 registered groups; 7,376 distinct active Lean modules; 13,141 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -93,6 +93,18 @@ Proves all 19 letter transition functions are pairwise distinct and none is idem
 **Endpoint registry:** [lean/registry.d/Actual196DistinctNonidempotentLetterActions.json](<../lean/registry.d/Actual196DistinctNonidempotentLetterActions.json>). **Modules:** 21. **Endpoint registrations:** 3.
 
 **Root modules:** [P196.FoldedDFAMonitor.TransitionActions.All](<../lean/P196/FoldedDFAMonitor/TransitionActions/All.lean>).
+
+## Actual196FixedTransitionCompletion
+
+**registered-result** — Existence criterion for the actual 196 checker with fixed transitions
+
+Proves existence of final masks and all original Boolean rows for a fixed transition table iff its least terminal closure avoids forbidden cells. Uses canonical Boolean completeness. No transition table or passing witness is asserted.
+
+**Endpoint registry:** [lean/registry.d/Actual196FixedTransitionCompletion.json](<../lean/registry.d/Actual196FixedTransitionCompletion.json>). **Modules:** 3. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.FoldedDFAMonitor.TerminalSaturation.Boolean](<../lean/P196/FoldedDFAMonitor/TerminalSaturation/Boolean.lean>), [P196.FoldedDFAMonitor.TerminalSaturation.JointCut](<../lean/P196/FoldedDFAMonitor/TerminalSaturation/JointCut.lean>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## Actual196FoldedDFAMinimumStates
 
