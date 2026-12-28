@@ -1,0 +1,9 @@
+# Uniform profile arithmetic: inert first compile
+
+The exact unchanged40,473-byte UniformProfileArithmeticData0001 source and its current independent/Root API records are bound. Its eleven definitions retain the493-by19 profile table and numeric state bound994*493*11. The sole printed theorem is the existing exact run inequality. No final labels, typed correspondence, closed/safe invariant, seed reachability or P196 solution is asserted. The target remains UNCOMPILED.
+
+The package reuses13 accepted Core import pairs and adds the accepted UniformResidueParityData0001 pair, giving14 imports and15 modules including the target. The Uniform object is13,916,232 bytes represented by14 exact immutable Git parts. Its computed whole Git identity is not an uploaded whole-blob locator. Each part is in the fixed checkout bundle; a bounded local streaming join checks each part and the full object before installation. This adds no new Uniform artifact request, dependency recompilation or proof replay.
+
+All38 restored paths,39 compile protections,61 official protections,36 checkout payloads totaling15,353,927 bytes and seven source-parent files are concretely bound. The accepted two bootstrap/runtime artifacts and unchanged official helper are reused. A new Root-owned target compile is followed by same-object kernel replay and one fresh imported axiom audit, with120/120/60-second limits,8GiB address space,one thread,262144KiB stack and fatal warnings.
+
+The source, operations and decoder remain inert. Root alone may activate an independently accepted candidate and later perform the exact original/observer/decoder intake. No target or imported source was executed during preparation; every future actual target tuple, object and receipt remains null. Existing closed scopes are retained. P196 remains unresolved.
