@@ -1,0 +1,137 @@
+import P196.W20ScalarT240.Terminal73IncomingTrapEntry
+
+/-! The dual incoming exit-carry obstruction and its third17/fourth8 entry.
+All statements concern the same complete Run witness. -/
+namespace W20ScalarT240.Terminal73IncomingDualTrap
+open Terminal73WholeIncoming Terminal73IncomingTrapEntry
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+/-- The symmetric mismatch has low B carry1 and high B carry0. -/
+def DualTrap (s : State) : Prop :=
+  s.loB = 1 ∧ s.hiB = 0 ∧ s.hiC = 0 ∧ s.prevB = 9
+
+theorem column_dual_trap
+    (s r : State) (x y z : Nat)
+    (hcolumn : Column s r x y z) (htrap : DualTrap s) :
+    DualTrap r := by
+  rcases hcolumn with ⟨_bs, br, _xb, yb, _zb,
+    _la, _ha, _ab, loB, hiB, emit, _loC, hiC, prev⟩
+  rcases htrap with ⟨sl, sh, sc, sp⟩
+  have rhB := br.2.2.2.1
+  have rhC := br.2.2.2.2.2.1
+  have hy : y = 9 := by omega
+  have hz : z = 9 := by omega
+  unfold DualTrap
+  exact ⟨by omega, by omega, by omega, by omega⟩
+
+/-- Every finite incoming word must eventually satisfy equal B exit carries. -/
+theorem run_no_dual_trap
+    (base width : Nat) (A B C : List Nat) (trace : Nat → State)
+    (hrun : Run base width A B C trace)
+    (i : Nat) (hi : 0 < i) (hiw : i ≤ width)
+    (htrap : DualTrap (trace i)) : False := by
+  rcases hrun with ⟨_hw, _lenA, _lenB, _lenC, _pref, _initial,
+    terminal, _bounded, _first, columns⟩
+  have persist : ∀ n : Nat, n ≤ width - i → DualTrap (trace (i+n)) := by
+    intro n
+    induction n with
+    | zero =>
+        intro _hn
+        simpa only [Nat.add_zero] using htrap
+    | succ n ih =>
+        intro hn
+        have hn0 : n ≤ width - i := by omega
+        have hic : i+n < width := by omega
+        have col := columns (i+n) (by omega) hic
+        have hnext := column_dual_trap (trace (i+n)) (trace (i+n+1))
+          (A.getD (i+n) 0) (B.getD (i+n) 0) (C.getD (i+n-1) 0)
+          col (ih hn0)
+        simpa only [Nat.add_assoc] using hnext
+  have endTrap : DualTrap (trace width) := by
+    have h := persist (width-i) (by omega)
+    simpa only [show i+(width-i) = width by omega] using h
+  rcases terminal with ⟨_sa, _sb, _sc, _la, _ha, loB, hiB,
+    _lc, _hc, _last, _scalar⟩
+  rcases endTrap with ⟨loOne, hiZero, _hiC, _prev⟩
+  omega
+
+/-- A third17/fourth8 prefix reaches the symmetric B-cut mismatch at column5. -/
+theorem run_seventeen_eight_entry
+    (base width : Nat) (A B C : List Nat) (trace : Nat → State)
+    (hrun : Run base width A B C trace) (hw : 5 ≤ width)
+    (hthird : C.getD 2 0 = 17) (hfourth : C.getD 3 0 = 8) :
+    B.getD 3 0 = 18 ∧ B.getD 4 0 = 9 ∧
+    (trace 5).loB = 1 ∧ (trace 5).hiB = 0 ∧ (trace 5).prevB = 9 := by
+  rcases hrun with ⟨_hw, _lenA, _lenB, _lenC, hp, _initial,
+    _terminal, _bounded, _first, columns⟩
+  have h2 : Column (trace 2) (trace 3)
+      (A.getD 2 0) (B.getD 2 0) (C.getD 1 0) :=
+    columns 2 (by decide) (by omega)
+  have h3 : Column (trace 3) (trace 4)
+      (A.getD 3 0) (B.getD 3 0) (C.getD 2 0) :=
+    columns 3 (by decide) (by omega)
+  have h4 : Column (trace 4) (trace 5)
+      (A.getD 4 0) (B.getD 4 0) (C.getD 3 0) :=
+    columns 4 (by decide) (by omega)
+  rcases h2 with ⟨bound2, bound3, _x2, _y2, _z2,
+    _la2, _ha2, _ab2, lo3, _hi2, _bc2, _lc2, _hc2, prev3⟩
+  rcases h3 with ⟨_bound3, bound4, _x3, y3bound, _z3,
+    _la3, _ha3, _ab3, lo4, hi3, emit2, _lc3, _hc3, prev4⟩
+  rcases h4 with ⟨_bound4, bound5, _x4, y4bound, _z4,
+    _la4, _ha4, _ab4, lo5, hi4, emit3, _lc4, _hc4, prev5⟩
+  have lb2 := bound2.2.2.1
+  have hb3 := bound3.2.2.2.1
+  have hb4 := bound4.2.2.2.1
+  have hb5 := bound5.2.2.2.1
+  change C.getD 2 0 =
+    (B.getD 3 0 + (trace 3).loB) % 10 + (trace 3).prevB at emit2
+  change C.getD 3 0 =
+    (B.getD 4 0 + (trace 4).loB) % 10 + (trace 4).prevB at emit3
+  have b318 : B.getD 3 0 = 18 := by
+    have l2Cases : (trace 2).loB = 0 ∨ (trace 2).loB = 1 := by omega
+    have h3Cases : (trace 3).hiB = 0 ∨ (trace 3).hiB = 1 := by omega
+    have h4Cases : (trace 4).hiB = 0 ∨ (trace 4).hiB = 1 := by omega
+    rcases prefix_B_third A B C trace hp with b8 | b17 <;>
+      rcases l2Cases with l20 | l21 <;>
+      rcases h3Cases with h30 | h31 <;>
+      rcases h4Cases with h40 | h41 <;> omega
+  have lo41 : (trace 4).loB = 1 := by
+    have lb3 := bound3.2.2.1
+    omega
+  have hi40 : (trace 4).hiB = 0 := by omega
+  have prev48 : (trace 4).prevB = 8 := by omega
+  have b49 : B.getD 4 0 = 9 := by omega
+  have lo51 : (trace 5).loB = 1 := by omega
+  have hi50 : (trace 5).hiB = 0 := by omega
+  have prev59 : (trace 5).prevB = 9 := by omega
+  exact ⟨b318, b49, lo51, hi50, prev59⟩
+
+/-- The third17/fourth8 branch has actual C reverse carry1 at cut4. -/
+theorem run_seventeen_eight_hiC_one
+    (base width : Nat) (A B C : List Nat) (trace : Nat → State)
+    (hrun : Run base width A B C trace) (hw : 5 ≤ width)
+    (hthird : C.getD 2 0 = 17) (hfourth : C.getD 3 0 = 8) :
+    (trace 5).hiC = 1 := by
+  have entry := run_seventeen_eight_entry base width A B C trace hrun hw
+    hthird hfourth
+  have bound5 : Bounded (trace 5) := by
+    rcases hrun with ⟨_, _, _, _, _, _, _, bounded, _, _⟩
+    exact bounded 5 hw
+  have hhi := bound5.2.2.2.2.2.1
+  by_cases ho : (trace 5).hiC = 1
+  · exact ho
+  · have hz : (trace 5).hiC = 0 := by omega
+    have ht : DualTrap (trace 5) :=
+      ⟨entry.2.2.1, entry.2.2.2.1, hz, entry.2.2.2.2⟩
+    exact False.elim
+      (run_no_dual_trap base width A B C trace hrun 5 (by decide) hw ht)
+
+#print axioms column_dual_trap
+#print axioms run_no_dual_trap
+#print axioms run_seventeen_eight_entry
+#print axioms run_seventeen_eight_hiC_one
+end W20ScalarT240.Terminal73IncomingDualTrap

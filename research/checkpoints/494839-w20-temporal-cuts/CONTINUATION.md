@@ -1,7 +1,7 @@
 {
-  "checkpoint": 256,
-  "directory": "research/checkpoints/494839-predecessor256",
-  "parent_commit": "65c2d3952be8d0c0b9ae5c439570d2966757adc5",
+  "checkpoint": 257,
+  "directory": "research/checkpoints/494839-predecessor257",
+  "parent_commit": "782d16065f2173d66f1756c21932a19592565f76",
   "status": "P196_UNRESOLVED",
   "entry": "CONTINUATION.md"
 }
