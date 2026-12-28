@@ -1,0 +1,46 @@
+function verifySeventeenSurvivingSource(files,H) {
+ const records=[],check=(name,pass,actual=null)=>records.push({name,pass:!!pass,actual});
+ const read=p=>{if(typeof files[p]!=="string")throw Error("Missing full text "+p);return files[p];},J=p=>JSON.parse(read(p)),eq=(a,b)=>H.canon(a)===H.canon(b);
+ const recipe=J("AUTHOR_DATA_INPUT_RECIPE.json");
+ for(const x of recipe.inputs){const p=H.fingerprint(read(x.path));for(const k of ["bytes","sha256","git_blob_sha1","mode"])check("input:"+x.path+":"+k,p[k]===x[k]);}
+ const C=J("PUBLIC_TYPES.json"),old=J("history/audit103ad/PUBLIC_TYPES.json"),P=J("reference/PARENT_SOURCE_REVIEW.json"),D=J("AUDIT_RETENTION_REPAIR.json"),G=J("EXACT_SOURCE_CLOSURE.json"),OG=J("history/audit103ad/EXACT_SOURCE_CLOSURE.json");
+ const S=read(recipe.source),A=read("draft/FullTypeAudit.lean.txt"),OA=read("history/audit103ad/draft/FullTypeAudit.lean.txt"),PA=read("parent/draft/FullTypeAudit.lean.txt");
+ const at=t=>t.slice(t.indexOf("\nexample")+8,t.indexOf(" :=\n",t.indexOf("\nexample")));
+ const marker="columnSum d L 9 = 17 →\n",si=P.complete_source_type.indexOf(marker)+marker.length,li=P.complete_literal_audit_type.indexOf(marker)+marker.length;
+ const sw=P.complete_source_type.slice(0,si)+"    (\n"+P.complete_source_type.slice(si)+"\n    ) ∧\n";
+ const lw=P.complete_literal_audit_type.slice(0,li)+"    (\n"+P.complete_literal_audit_type.slice(li)+"\n    ) ∧\n";
+ const appendix=old.complete_source_type.slice(sw.length);
+ check("prior-source-prefix",old.complete_source_type.startsWith(sw));
+ check("same-original-prefix",P.complete_source_type.slice(0,si)===P.complete_literal_audit_type.slice(0,li));
+ check("parent-whole-literal-audit",at(PA)===P.complete_literal_audit_type);
+ check("whole-parent-expanded-conclusion",C.complete_literal_audit_type===lw+appendix);
+ check("unchanged-eleven-row-appendix",H.fingerprint(appendix).sha256===D.unchanged_appendix.sha256);
+ check("current-audit-type",at(A)===C.complete_literal_audit_type);
+ check("old-audit-type",at(OA)===old.complete_literal_audit_type);
+ check("old-audit-source-alias-equality-retained",old.complete_literal_audit_type===old.complete_source_type);
+ check("new-literal-is-expanded",C.complete_literal_audit_type!==C.complete_source_type);
+ for(const name of ["NineteenSupport","NinePlateau","TwentiethMiddleRows"])check("literal-alias-expanded:"+name,!C.complete_literal_audit_type.includes(name)&&old.complete_literal_audit_type.includes(name));
+ check("exact-forward-audit",OA.split(old.complete_literal_audit_type).length===2&&OA.replace(old.complete_literal_audit_type,C.complete_literal_audit_type)===A);
+ check("exact-inverse-audit",A.split(C.complete_literal_audit_type).length===2&&A.replace(C.complete_literal_audit_type,old.complete_literal_audit_type)===OA);
+ check("whole-source-unchanged",eq(H.fingerprint(S),old.source)&&eq(C.source,old.source)&&eq(D.source,old.source));
+ check("full-source-type-unchanged",C.complete_source_type===old.complete_source_type&&C.full_type===old.full_type);
+ check("full-literal-alias-correct",C.full_literal_type===C.complete_literal_audit_type);
+ check("whole-parent-source-conclusion-unchanged",C.whole_parent_conclusion===old.whole_parent_conclusion&&C.whole_parent_conclusion_preserved===old.whole_parent_conclusion_preserved);
+ check("telescope-unchanged",C.public_telescope===old.public_telescope);
+ check("full-original-boundary",C.original_binders===17&&C.original_premises===14&&C.conclusion_implications===5&&C.new_public_premises===0);
+ const back={...C,audit:old.audit,complete_literal_audit_type:old.complete_literal_audit_type,full_literal_type:old.full_literal_type};
+ check("types-only-three-fields",eq(back,old));
+ check("exact-audit-binding",eq(H.fingerprint(A),C.audit)&&eq(G.audit,C.audit)&&eq(D.audit_after,C.audit));
+ check("closure-audit-only",eq({...G,audit:OG.audit},OG));
+ check("frozen-source-graph",G.accepted_inputs===62&&G.total_nodes===70&&G.project_edges===107&&G.standard_edges===5);
+ const oldReport=J("history/audit103ad/AUTHOR_DATA_REPORT.json");
+ check("old233-report-retained",oldReport.check_count===233&&oldReport.failed===0);
+ check("old-selector-preserved",read("history/audit103ad/AUTHOR_DATA_CHECKER.js").includes('check("source-audit-type-equality",typ===audittype);'));
+ const oldRecipe=J("history/audit103ad/AUTHOR_DATA_INPUT_RECIPE.json");
+ check("old27-input-recipe-retained",oldRecipe.inputs.length===27);
+ const scope=J("SOURCE_SCOPE.json");
+ check("still-source-only",scope.status==="SOURCE_ONLY_UNCOMPILED_AWAITING_INDEPENDENT_REVIEW"&&scope.native_acceptance===false&&scope.source_approval===null);
+ check("no-full-endpoint-execution",Object.values(scope.execution).every(x=>x===0));
+ const failed=records.filter(x=>!x.pass);
+ return {schema:"P196.SeventeenSurvivors.AuditRetentionData.v1",status:failed.length?"FAIL_LITERAL_AUDIT_RETENTION_CORRECTION":"PASS_SOURCE_ONLY_LITERAL_AUDIT_RETENTION_CORRECTION",check_count:records.length,failed:failed.length,records,source:H.fingerprint(S),audit:H.fingerprint(A),historical_233_suite_reruns:0,execution:{lean:0,official_replay:0,imported_audit:0,original_provider:0},qualification:"Bounded current audit/type/metadata correction. Source and public proof are unchanged; full endpoint and corrected full literal audit remain uncompiled."};
+}
