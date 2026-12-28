@@ -1,0 +1,305 @@
+name: Complete final-candidate source census
+on:
+  push:
+    branches:
+      - maintenance/final-source-census301-f20-f22-r1
+permissions:
+  contents: write
+concurrency:
+  group: final-source-census301-f20-f22-r1
+  cancel-in-progress: false
+jobs:
+  census:
+    if: >-
+      github.repository == 'taco-jpg/p196-algorithm' &&
+      github.event_name == 'push' && github.event.created == true &&
+      github.event.forced == false && github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      P196_CENSUS_MANIFEST_PIN: '@@MANIFEST_PIN@@'
+      P196_CENSUS_BINDING_PIN: '@@BINDING_PIN@@'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout exact isolated controller
+        id: control
+        timeout-minutes: 2
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          clean: true
+          lfs: false
+          submodules: false
+          path: .census-control
+      - name: Authenticate every source byte and syntax without importing it
+        id: syntax
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -uo pipefail
+          umask 077
+          CENSUS_EVIDENCE="$RUNNER_TEMP/p196-final-source-census"
+          test ! -e "$CENSUS_EVIDENCE"
+          mkdir -m 700 "$CENSUS_EVIDENCE"
+          census_env() {
+            env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+              PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 \
+              GITHUB_ACTIONS="$GITHUB_ACTIONS" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" \
+              GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
+              GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REF="$GITHUB_REF" \
+              GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+              GITHUB_ACTOR_ID="$GITHUB_ACTOR_ID" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" \
+              GITHUB_WORKFLOW="$GITHUB_WORKFLOW" GITHUB_JOB="$GITHUB_JOB" \
+              GITHUB_OUTPUT="$GITHUB_OUTPUT" RUNNER_TEMP="$RUNNER_TEMP" \
+              P196_CENSUS_MANIFEST_PIN="$P196_CENSUS_MANIFEST_PIN" \
+              P196_CENSUS_BINDING_PIN="$P196_CENSUS_BINDING_PIN" "$@"
+          }
+          set +e
+          census_env timeout --signal=TERM --kill-after=5s 45s python3 -I -B - >"$CENSUS_EVIDENCE/syntax.stdout" 2>"$CENSUS_EVIDENCE/syntax.stderr" <<'PY'
+          import ast, hashlib, json, os, stat
+          from pathlib import Path
+          
+          root = Path(os.environ["GITHUB_WORKSPACE"]) / ".census-control/.final-source-census"
+          def pairs(values):
+              out = {}
+              for key, value in values:
+                  if key in out: raise ValueError("duplicate JSON key")
+                  out[key] = value
+              return out
+          def parse(raw):
+              return json.loads(raw, object_pairs_hook=pairs,
+                                parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
+          def read(path, cap):
+              for parent in (path, *path.parents):
+                  if parent.is_symlink(): raise ValueError("symlink control")
+              before = path.lstat()
+              if not stat.S_ISREG(before.st_mode) or not 0 <= before.st_size <= cap: raise ValueError("bounded regular control")
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+              with os.fdopen(fd, "rb") as stream:
+                  first = os.fstat(stream.fileno())
+                  raw = stream.read(cap + 1)
+                  last = os.fstat(stream.fileno())
+              key = lambda s: (s.st_dev, s.st_ino, s.st_mode, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+              if key(before) != key(first) or key(first) != key(last) or key(last) != key(path.lstat()):
+                  raise ValueError("control changed during read")
+              if len(raw) != before.st_size or len(raw) > cap: raise ValueError("control size")
+              return raw
+          def identity(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                      "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+          expected = parse(os.environ["P196_CENSUS_MANIFEST_PIN"])
+          raw = read(root / "source-manifest.json", 262144)
+          if identity(raw) != expected: raise ValueError("complete manifest identity")
+          manifest = parse(raw)
+          binding = read(root / "binding.json", 262144)
+          if identity(binding) != parse(os.environ["P196_CENSUS_BINDING_PIN"]): raise ValueError("complete binding identity")
+          required = {
+              "census.py", "test_census.py", "snapshot_adapter.py", "census-target.json", "workflow.yml.in",
+              "accepted/final_full_gate.py", "accepted/prepare_runtime.py", "accepted/compiler_policy_transition.py",
+              "accepted/test_compiler_policy_transition.py", "accepted/workflow.yml.in", "accepted/report_validation.py",
+              "accepted/run_phase.py", "accepted/vendor/check_composed_evidence.py", "accepted/vendor/registry_fragments.py",
+              "accepted/literal_audit_validation.py", "accepted/compilation_progress.py", "accepted/cache_metadata_preflight.py"}
+          if manifest.get("schema") != "p196.final-source-census.source-manifest.v1" or set(manifest["files"]) != required:
+              raise ValueError("exact source file domain")
+          compiled = []
+          for name in sorted(required):
+              body = read(root / name, 1048576)
+              if identity(body) != manifest["files"][name]: raise ValueError("whole source identity: " + name)
+              if (root / name).stat().st_mode & 0o111: raise ValueError("source mode")
+              if name.endswith(".py"):
+                  ast.parse(body, filename=name)
+                  compile(body, name, "exec", dont_inherit=True)
+                  compiled.append(name)
+          print(json.dumps({"status": "PASS_SOURCE_BYTES_AND_SYNTAX", "source_manifest": expected,
+                            "files": len(required), "python_sources": compiled,
+                            "executed_source_modules": 0, "native_acceptance": False}, sort_keys=True))
+          PY
+          CENSUS_RC=$?
+          set -e
+          census_env python3 -I -B - "$CENSUS_EVIDENCE/syntax-exit.json" "$CENSUS_RC" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          path = Path(sys.argv[1]); code = int(sys.argv[2])
+          raw = (json.dumps({"exit_code": code}, sort_keys=True) + "\n").encode()
+          fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+          with os.fdopen(fd, "wb") as stream:
+              stream.write(raw); stream.flush(); os.fsync(stream.fileno())
+          PY
+          exit "$CENSUS_RC"
+      - name: Authenticate current Root controls and exact target file
+        id: authorize
+        timeout-minutes: 1
+        working-directory: .census-control
+        shell: bash
+        run: |
+          set -uo pipefail
+          CENSUS_EVIDENCE="$RUNNER_TEMP/p196-final-source-census"
+          census_env() {
+            env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+              PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 \
+              GITHUB_ACTIONS="$GITHUB_ACTIONS" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" \
+              GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
+              GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REF="$GITHUB_REF" \
+              GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+              GITHUB_ACTOR_ID="$GITHUB_ACTOR_ID" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" \
+              GITHUB_WORKFLOW="$GITHUB_WORKFLOW" GITHUB_JOB="$GITHUB_JOB" \
+              GITHUB_OUTPUT="$GITHUB_OUTPUT" RUNNER_TEMP="$RUNNER_TEMP" \
+              P196_CENSUS_MANIFEST_PIN="$P196_CENSUS_MANIFEST_PIN" \
+              P196_CENSUS_BINDING_PIN="$P196_CENSUS_BINDING_PIN" "$@"
+          }
+          set +e
+          census_env timeout --signal=TERM --kill-after=5s 50s python3 -I -B .final-source-census/census.py authorize >"$CENSUS_EVIDENCE/authorization.stdout" 2>"$CENSUS_EVIDENCE/authorization.stderr"
+          CENSUS_RC=$?
+          set -e
+          census_env python3 -I -B - "$CENSUS_EVIDENCE/authorization-exit.json" "$CENSUS_RC" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          path = Path(sys.argv[1]); code = int(sys.argv[2])
+          raw = (json.dumps({"exit_code": code}, sort_keys=True) + "\n").encode()
+          fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+          with os.fdopen(fd, "wb") as stream:
+              stream.write(raw); stream.flush(); os.fsync(stream.fileno())
+          PY
+          exit "$CENSUS_RC"
+      - name: Run twelve isolated synthetic fixtures
+        id: tests
+        timeout-minutes: 1
+        working-directory: .census-control
+        shell: bash
+        run: |
+          set -uo pipefail
+          CENSUS_EVIDENCE="$RUNNER_TEMP/p196-final-source-census"
+          census_env() {
+            env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+              PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 \
+              GITHUB_ACTIONS="$GITHUB_ACTIONS" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" \
+              GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
+              GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REF="$GITHUB_REF" \
+              GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+              GITHUB_ACTOR_ID="$GITHUB_ACTOR_ID" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" \
+              GITHUB_WORKFLOW="$GITHUB_WORKFLOW" GITHUB_JOB="$GITHUB_JOB" \
+              GITHUB_OUTPUT="$GITHUB_OUTPUT" RUNNER_TEMP="$RUNNER_TEMP" \
+              P196_CENSUS_MANIFEST_PIN="$P196_CENSUS_MANIFEST_PIN" \
+              P196_CENSUS_BINDING_PIN="$P196_CENSUS_BINDING_PIN" "$@"
+          }
+          set +e
+          census_env timeout --signal=TERM --kill-after=5s 45s python3 -I -B .final-source-census/test_census.py >"$CENSUS_EVIDENCE/tests.stdout" 2>"$CENSUS_EVIDENCE/tests.stderr"
+          CENSUS_RC=$?
+          set -e
+          census_env python3 -I -B - "$CENSUS_EVIDENCE/test-exit.json" "$CENSUS_RC" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          path = Path(sys.argv[1]); code = int(sys.argv[2])
+          raw = (json.dumps({"exit_code": code}, sort_keys=True) + "\n").encode()
+          fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+          with os.fdopen(fd, "wb") as stream:
+              stream.write(raw); stream.flush(); os.fsync(stream.fileno())
+          PY
+          exit "$CENSUS_RC"
+      - name: Checkout only the exact approved final candidate
+        id: candidate
+        timeout-minutes: 3
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ steps.authorize.outputs.candidate_commit }}
+          fetch-depth: 1
+          persist-credentials: false
+          clean: true
+          lfs: false
+          submodules: false
+          path: candidate
+      - name: Run the two exact accepted source measurement entrypoints
+        id: census
+        timeout-minutes: 16
+        working-directory: .census-control
+        shell: bash
+        run: |
+          set -euo pipefail
+          census_env() {
+            env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+              PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 \
+              GITHUB_ACTIONS="$GITHUB_ACTIONS" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" \
+              GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
+              GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REF="$GITHUB_REF" \
+              GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+              GITHUB_ACTOR_ID="$GITHUB_ACTOR_ID" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" \
+              GITHUB_WORKFLOW="$GITHUB_WORKFLOW" GITHUB_JOB="$GITHUB_JOB" \
+              GITHUB_OUTPUT="$GITHUB_OUTPUT" RUNNER_TEMP="$RUNNER_TEMP" \
+              P196_CENSUS_MANIFEST_PIN="$P196_CENSUS_MANIFEST_PIN" \
+              P196_CENSUS_BINDING_PIN="$P196_CENSUS_BINDING_PIN" "$@"
+          }
+          census_env "${{ steps.authorize.outputs.python }}" -I -B .final-source-census/accepted/run_phase.py \
+            --evidence-dir "$RUNNER_TEMP/p196-final-source-census" --timeout 900 census-phase -- \
+            "${{ steps.authorize.outputs.python }}" -I -B "$GITHUB_WORKSPACE/.census-control/.final-source-census/census.py" measure
+      - name: Preserve observed prerequisite outcomes
+        id: outcomes
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          env -i PATH="$PATH" RUNNER_TEMP="$RUNNER_TEMP" python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "p196-final-source-census"
+          for path in (root, *root.parents):
+              if path.is_symlink(): raise ValueError("evidence path symlink")
+          root.mkdir(mode=0o700, parents=True, exist_ok=True)
+          value = {"schema": "p196.final-source-census.job-outcomes.v1",
+                   "controller_checkout": "${{ steps.control.outcome }}",
+                   "source_and_syntax": "${{ steps.syntax.outcome }}",
+                   "authorization": "${{ steps.authorize.outcome }}",
+                   "synthetic_tests": "${{ steps.tests.outcome }}",
+                   "candidate_checkout": "${{ steps.candidate.outcome }}",
+                   "census": "${{ steps.census.outcome }}",
+                   "publication": None, "artifact_upload": None, "terminal_provider": None,
+                   "native_acceptance": False, "official_replay_credit": 0}
+          raw = (json.dumps(value, sort_keys=True) + "\n").encode()
+          fd = os.open(root / "job-outcomes.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+          with os.fdopen(fd, "wb") as stream:
+              stream.write(raw); stream.flush(); os.fsync(stream.fileno())
+          print(raw.decode(), end="")
+          PY
+      - name: Retain complete bounded parts in one fresh orphan Git DATA branch
+        id: publication
+        if: ${{ always() && steps.syntax.outcome == 'success' && steps.authorize.outcome == 'success' }}
+        timeout-minutes: 7
+        working-directory: .census-control
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          census_env() {
+            env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+              PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 \
+              GITHUB_ACTIONS="$GITHUB_ACTIONS" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" \
+              GITHUB_EVENT_PATH="$GITHUB_EVENT_PATH" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
+              GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REF="$GITHUB_REF" \
+              GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+              GITHUB_ACTOR_ID="$GITHUB_ACTOR_ID" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" \
+              GITHUB_WORKFLOW="$GITHUB_WORKFLOW" GITHUB_JOB="$GITHUB_JOB" \
+              GITHUB_OUTPUT="$GITHUB_OUTPUT" RUNNER_TEMP="$RUNNER_TEMP" \
+              P196_CENSUS_MANIFEST_PIN="$P196_CENSUS_MANIFEST_PIN" \
+              P196_CENSUS_BINDING_PIN="$P196_CENSUS_BINDING_PIN" GITHUB_TOKEN="$GITHUB_TOKEN" "$@"
+          }
+          census_env "${{ steps.authorize.outputs.python }}" -I -B .final-source-census/accepted/run_phase.py \
+            --evidence-dir "$RUNNER_TEMP/p196-final-source-census" --timeout 360 publication-phase -- \
+            "${{ steps.authorize.outputs.python }}" -I -B "$GITHUB_WORKSPACE/.census-control/.final-source-census/census.py" publish
+      - name: Upload bounded complete evidence including failures
+        id: upload
+        if: always()
+        timeout-minutes: 2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: final-source-census-${{ github.run_id }}-1
+          path: ${{ runner.temp }}/p196-final-source-census/
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false
+          retention-days: 30
+          compression-level: 6

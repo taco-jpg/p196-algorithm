@@ -1,0 +1,241 @@
+name: Fixed collector 22-method synthetic tests
+on:
+  push:
+    branches: [maintenance/collector-capacity64-synthetic22-301-f20-r1]
+permissions:
+  contents: read
+concurrency:
+  group: p196-collector-capacity64-synthetic22-301-f20-r1
+  cancel-in-progress: false
+jobs:
+  synthetic:
+    if: >-
+      github.repository == 'taco-jpg/p196-algorithm' &&
+      github.repository_id == '1417407400' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/maintenance/collector-capacity64-synthetic22-301-f20-r1' &&
+      github.run_attempt == '1' && github.event.created == true &&
+      github.event.before == '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Check out exact isolated controller
+        timeout-minutes: 1
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Authenticate whole sources and compile syntax without import
+        timeout-minutes: 1
+        env:
+          P196_SYNTHETIC_ROOT: ${{ runner.temp }}/p196-collector22-synthetic
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -m 700 "$P196_SYNTHETIC_ROOT"
+          mkdir -m 700 "$P196_SYNTHETIC_ROOT/receipts" "$P196_SYNTHETIC_ROOT/fixtures"
+          set +e
+          timeout --signal=TERM --kill-after=5s 15s \
+            env -i PATH="$PATH" LC_ALL=C.UTF-8 python3 -I -B - \
+            >"$P196_SYNTHETIC_ROOT/receipts/auth.stdout" \
+            2>"$P196_SYNTHETIC_ROOT/receipts/auth.stderr" <<'PY'
+          import hashlib, json, os, re, stat, sys
+          from pathlib import Path
+          def need(ok, message):
+              if not ok:
+                  raise RuntimeError(message)
+          def pin(data):
+              return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+                      "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode("ascii")
+                                               + b"\0" + data).hexdigest()}
+          expected = {
+              "controls/collect_native_zip.py": {"bytes":67446,"sha256":"3853547088f081dda44497da75b6efb0bd74559005bffcefa80de8fc39105442","git_blob":"6d803fa481c730bf02873c8a1dda2100bc40cc7a"},
+              "controls/test_original_custody.py": {"bytes":29952,"sha256":"6195a80a41863f0f79fe75b2ea3db03c8171f299a439e4e9d716e6879f9f19ef","git_blob":"6dfda09e5bf7e75973a122b52ff6452e91212169"},
+              "controls/source-manifest.json": {
+                  "bytes": int("__P196_SYNTHETIC_MANIFEST_BYTES__"),
+                  "sha256": "__P196_SYNTHETIC_MANIFEST_SHA256__",
+                  "git_blob": "__P196_SYNTHETIC_MANIFEST_GIT_BLOB__"}}
+          need(sys.flags.isolated == 1 and sys.dont_write_bytecode
+               and sys.flags.optimize == 0, "Exact isolated interpreter required")
+          need(not any(k.startswith(("GITHUB_", "ACTIONS_", "GH_")) or "TOKEN" in k
+                       for k in os.environ), "Credential environment prohibited")
+          base = Path.cwd().resolve()
+          need((base / "controls").is_dir() and not (base / "controls").is_symlink(),
+               "Real controls directory required")
+          bodies = {}
+          for name, descriptor in expected.items():
+              path = base / name
+              before = path.lstat()
+              need(stat.S_ISREG(before.st_mode) and not path.is_symlink()
+                   and before.st_size == descriptor["bytes"] and before.st_size <= 2 * 1024**2,
+                   "Bounded regular source required")
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+              try:
+                  with os.fdopen(fd, "rb", closefd=False) as stream:
+                      data = stream.read(2 * 1024**2 + 1)
+                  after = os.fstat(fd)
+              finally:
+                  os.close(fd)
+              need((before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
+                   == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns),
+                   "Source changed during read")
+              need(pin(data) == descriptor, "Complete source identity mismatch")
+              bodies[name] = data
+          m = json.loads(bodies["controls/source-manifest.json"])
+          need(m["schema"] == "p196.collector22.synthetic-only.control-manifest.v1"
+               and m["activation"] == "ROOT_BOUND_AFTER_INDEPENDENT_REVIEW"
+               and m["scope"] == "ONLY_FIXED_SYNTHETIC_TESTS_NO_COLLECTOR_ENTRY_POINT"
+               and m["synthetic_only"] is True, "Reviewed synthetic-only manifest required")
+          need(m["files"] == {k: expected[k] for k in expected
+                             if k != "controls/source-manifest.json"}, "Exact source subjects")
+          for key in ("actual_Root_source_review", "actual_independent_source_review"):
+              d = m[key]
+              need(isinstance(d, dict) and set(d) == {"bytes", "sha256", "git_blob"}
+                   and type(d["bytes"]) is int and 0 < d["bytes"] <= 2 * 1024**2
+                   and re.fullmatch("[0-9a-f]{64}", d["sha256"])
+                   and re.fullmatch("[0-9a-f]{40}", d["git_blob"]), "Genuine review pin required")
+          need(m["production_intake_authorized"] is False and m["collector_main_authorized"] is False
+               and m["original_provider_requests_authorized"] == 0
+               and m["native_calls_authorized"] == 0 and m["ref_writes_authorized"] == 0,
+               "Synthetic permission boundary")
+          for name in ("controls/collect_native_zip.py", "controls/test_original_custody.py"):
+              compile(bodies[name], str(base / name), "exec", dont_inherit=True, optimize=0)
+          print(json.dumps({"schema": "p196.collector22.synthetic-authentication.v1",
+              "status": "AUTHENTICATED_AND_SYNTAX_COMPILED_NO_IMPORT", "files": expected,
+              "python_executable": sys.executable, "python_version": sys.version,
+              "tests_executed": False, "collector_module_imported": False}, sort_keys=True))
+          PY
+          code=$?
+          set -e
+          printf '{"runner_exit":%s,"timeout_seconds":15,"kill_grace_seconds":5}\n' "$code" \
+            >"$P196_SYNTHETIC_ROOT/receipts/auth-exit.json"
+          exit "$code"
+      - name: Run exact22 tests within the unchanged45-second gate
+        timeout-minutes: 1
+        env:
+          P196_SYNTHETIC_ROOT: ${{ runner.temp }}/p196-collector22-synthetic
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          start_ns=$(env -i PATH="$PATH" python3 -I -B -c 'import time; print(time.monotonic_ns())')
+          set +e
+          env -i PATH="$PATH" LC_ALL=C.UTF-8 TMPDIR="$P196_SYNTHETIC_ROOT/fixtures" \
+            timeout --signal=TERM --kill-after=5s 45s \
+            python3 -I -B controls/test_original_custody.py \
+            >"$P196_SYNTHETIC_ROOT/receipts/test.stdout" \
+            2>"$P196_SYNTHETIC_ROOT/receipts/test.stderr"
+          code=$?
+          set -e
+          end_ns=$(env -i PATH="$PATH" python3 -I -B -c 'import time; print(time.monotonic_ns())')
+          printf '{"runner_exit":%s,"started_monotonic_ns":%s,"ended_monotonic_ns":%s,"timeout_seconds":45,"kill_grace_seconds":5}\n' \
+            "$code" "$start_ns" "$end_ns" >"$P196_SYNTHETIC_ROOT/receipts/test-exit.json"
+          exit "$code"
+      - name: Record complete captured files and explicit missing outcomes
+        if: always()
+        timeout-minutes: 1
+        env:
+          P196_SYNTHETIC_ROOT: ${{ runner.temp }}/p196-collector22-synthetic
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$P196_SYNTHETIC_ROOT/receipts"
+          timeout --signal=TERM --kill-after=5s 15s \
+            env -i PATH="$PATH" LC_ALL=C.UTF-8 python3 -I -B - \
+            "$P196_SYNTHETIC_ROOT/receipts" '${{ github.run_id }}' \
+            '${{ github.run_attempt }}' '${{ github.sha }}' <<'PY'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          names = ("auth.stdout", "auth.stderr", "auth-exit.json",
+                   "test.stdout", "test.stderr", "test-exit.json")
+          files, failures = {}, []
+          for name in names:
+              path = root / name
+              if not path.exists():
+                  files[name] = {"status": "ABSENT"}
+                  failures.append("ABSENT:" + name)
+                  continue
+              before = path.lstat()
+              if not stat.S_ISREG(before.st_mode) or path.is_symlink():
+                  raise RuntimeError("Nonregular receipt")
+              h256 = hashlib.sha256()
+              h1 = hashlib.sha1(b"blob " + str(before.st_size).encode("ascii") + b"\0")
+              size = 0
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+              try:
+                  with os.fdopen(fd, "rb", closefd=False) as stream:
+                      while True:
+                          block = stream.read(65536)
+                          if not block:
+                              break
+                          size += len(block)
+                          h256.update(block)
+                          h1.update(block)
+                  after = os.fstat(fd)
+              finally:
+                  os.close(fd)
+              if size != before.st_size or (before.st_dev, before.st_ino, before.st_size,
+                    before.st_mtime_ns) != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns):
+                  raise RuntimeError("Receipt changed during complete read")
+              files[name] = {"status": "COMPLETE", "identity": {
+                  "bytes": size, "sha256": h256.hexdigest(), "git_blob": h1.hexdigest()}}
+          def parsed(name, limit, last_line=False):
+              row = files.get(name, {})
+              if row.get("status") != "COMPLETE" or row["identity"]["bytes"] > limit:
+                  failures.append("JSON_UNAVAILABLE_OR_BOUND:" + name)
+                  return None
+              try:
+                  raw = (root / name).read_bytes()
+                  if last_line:
+                      lines = [x for x in raw.splitlines() if x.strip()]
+                      raw = lines[-1] if lines else b""
+                  return json.loads(raw)
+              except (ValueError, UnicodeDecodeError):
+                  failures.append("JSON_INVALID:" + name)
+                  return None
+          auth, ae = parsed("auth.stdout", 32768), parsed("auth-exit.json", 1024)
+          te, result = parsed("test-exit.json", 2048), parsed("test.stdout", 1024**2, True)
+          expected = {"schema": "p196.synthetic-custody-regressions.v1",
+              "status": "SYNTHETIC_CHECKS_PASSED", "tests_run": 22, "errors": 0, "failures": 0,
+              "skips": 0, "forbidden_operation_attempts": [], "original_provider_requests": 0,
+              "git_calls": 0, "native_calls": 0, "production_approval": False,
+              "native_acceptance_claimed": False}
+          passed = (not failures and auth is not None
+              and auth.get("status") == "AUTHENTICATED_AND_SYNTAX_COMPILED_NO_IMPORT"
+              and ae is not None and ae.get("runner_exit") == 0
+              and te is not None and te.get("runner_exit") == 0
+              and te.get("timeout_seconds") == 45 and result == expected)
+          capture = {"schema": "p196.collector22.synthetic-capture.v1",
+              "status": "SYNTHETIC22_PASSED" if passed else "FAILED_OR_INCOMPLETE",
+              "repository": "taco-jpg/p196-algorithm",
+              "branch": "maintenance/collector-capacity64-synthetic22-301-f20-r1",
+              "run_id": sys.argv[2], "attempt": sys.argv[3], "controller_commit": sys.argv[4],
+              "files": files, "failures": failures, "test_exit": te, "suite_result": result,
+              "elapsed_seconds": None if te is None else
+                  (te["ended_monotonic_ns"] - te["started_monotonic_ns"]) / 1000000000,
+              "actual_artifact_upload": None, "actual_provider_conclusion": None,
+              "fixture_provider_counters_are_not_production_observations": True,
+              "production_intake_authorized": False, "native_acceptance_claimed": False}
+          with (root / "capture.json").open("x", encoding="utf-8") as stream:
+              json.dump(capture, stream, sort_keys=True, indent=2)
+              stream.write("\n")
+          print(json.dumps(capture, sort_keys=True, indent=2))
+          sys.exit(0 if passed else 1)
+          PY
+      - name: Retain complete synthetic receipts on success or failure
+        if: always()
+        timeout-minutes: 2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: collector-capacity64-synthetic22-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-collector22-synthetic/receipts/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: false

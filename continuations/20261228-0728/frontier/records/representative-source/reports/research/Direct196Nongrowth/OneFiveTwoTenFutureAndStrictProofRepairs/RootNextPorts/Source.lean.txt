@@ -1,0 +1,113 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_UNCOMPILED. Exact next ports for one-arm F15nine/ten and the following F15ten branch. Every reflected-after bit remains a named actual carry. Both theorems concern the SAME four nongrowing maps; no finite-data or extra palindrome guard premise.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+open DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+namespace P196.Direct196Nongrowth.OneFiveTwoNextPorts
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)
+
+
+private theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i + 1) := by
+  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow
+  have hind : L - 1 - i = L - (i + 1) := by omega
+  rw [hind] at he
+  exact he
+
+
+private theorem column_constraints (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i<L) :
+    q i≤18 ∧ carry q i≤1 ∧ carry q (i+1)≤1 ∧
+    backCarry q L i≤1 ∧ backCarry q L (i+1)≤1 ∧
+    10*carry q (i+1)≤q i+carry q i ∧
+    q i+carry q i≤10*carry q (i+1)+9 ∧
+    10*backCarry q L i≤q i+backCarry q L (i+1) ∧
+    q i+backCarry q L (i+1)≤10*backCarry q L i+9 := by
+  have hBound := ha.2.2.1 i hi
+  have hLow := carry_bounded q L ha.2.2.1 i (by omega)
+  have hLowNext := carry_bounded q L ha.2.2.1 (i+1) (by omega)
+  have hBack := back_bit q L i ha
+  have hBackNext := back_bit q L (i+1) ha
+  have hLEq := column_equation q i
+  have hLBound := output_bounded q i
+  have hBEq := back_column_equation q L i ha.2.2.2.1 hi
+  have hBBound : backOutput q L i≤9 := output_bounded q (L-1-i)
+  omega
+
+
+theorem ten_zero_nine_ten_ports
+    (k j c b f : Nat → Nat) (L i : Nat)
+    (hk : Admissible L k) (hj : Admissible L j) (hc : Admissible L c) (hb : Admissible L b)
+    (hi : i<L)
+    (hKNG : carry k L=0) (hJNG : carry j L=0)
+    (hCNG : carry c L=0) (hBNG : carry b L=0)
+    (hKJ : nextColumns k L i=j i) (hJC : nextColumns j L i=c i)
+    (hCB : nextColumns c L i=b i) (hBF : nextColumns b L i=f i)
+    (hKTen : k i=10) (hJZero : j i=0)
+    (hLow : carry k i=0 ∧ carry j i=0 ∧ carry c i=1 ∧ carry b i=1)
+    (hBack : backCarry k L i=1 ∧ backCarry j L i=0 ∧
+      backCarry c L i=0 ∧ backCarry b L i=0)
+    (hF : f i=9 ∨ f i=10) :
+    c i=1 ∧ b i=4 ∧
+    carry k (i+1)=1 ∧ carry j (i+1)=0 ∧ carry c (i+1)=0 ∧ carry b (i+1)=0 ∧
+    backCarry k L (i+1)=0 ∧ backCarry j L (i+1)=1 ∧ backCarry c L (i+1)=1 ∧
+    backCarry b L (i+1)+9=f i := by
+  have hK := column_constraints k L i hk hi
+  have hJ := column_constraints j L i hj hi
+  have hC := column_constraints c L i hc hi
+  have hB := column_constraints b L i hb hi
+  have hKMap := nongrowing_balance k L i hk hi hKNG
+  rw [hKJ] at hKMap
+  have hJMap := nongrowing_balance j L i hj hi hJNG
+  rw [hJC] at hJMap
+  have hCMap := nongrowing_balance c L i hc hi hCNG
+  rw [hCB] at hCMap
+  have hBMap := nongrowing_balance b L i hb hi hBNG
+  rw [hBF] at hBMap
+  rcases hF with hNine | hTen <;> omega
+
+theorem low_one_three_high_small_profiles
+    (k j c b f : Nat → Nat) (L i : Nat)
+    (hk : Admissible L k) (hj : Admissible L j) (hc : Admissible L c) (hb : Admissible L b)
+    (hi : i<L)
+    (hKNG : carry k L=0) (hJNG : carry j L=0)
+    (hCNG : carry c L=0) (hBNG : carry b L=0)
+    (hKJ : nextColumns k L i=j i) (hJC : nextColumns j L i=c i)
+    (hCB : nextColumns c L i=b i) (hBF : nextColumns b L i=f i)
+    (hKBound : k i≤9)
+    (hLow : carry k i=1 ∧ carry j i=0 ∧ carry c i=0 ∧ carry b i=0)
+    (hBack : backCarry k L i=0 ∧ backCarry j L i=1 ∧
+      backCarry c L i=1 ∧ backCarry b L i=1) :
+    f i≤11 ∧
+    ((k i=4 ∧ j i=9 ∧ c i=9 ∧ b i=9 ∧ f i=9) ∨
+     (k i=6 ∧ j i=14 ∧ c i=9 ∧ b i=9 ∧ f i=9) ∨
+     (k i=8 ∧ (j i=17 ∨ j i=18) ∧ 14≤c i ∧ c i≤17 ∧ 9≤b i ∧ b i≤15) ∨
+     (k i=9 ∧ j i=9 ∧ c i=9 ∧ b i=9 ∧ f i=9)) := by
+  have hK := column_constraints k L i hk hi
+  have hJ := column_constraints j L i hj hi
+  have hC := column_constraints c L i hc hi
+  have hB := column_constraints b L i hb hi
+  have hKMap := nongrowing_balance k L i hk hi hKNG
+  rw [hKJ] at hKMap
+  have hJMap := nongrowing_balance j L i hj hi hJNG
+  rw [hJC] at hJMap
+  have hCMap := nongrowing_balance c L i hc hi hCNG
+  rw [hCB] at hCMap
+  have hBMap := nongrowing_balance b L i hb hi hBNG
+  rw [hBF] at hBMap
+  have hKCases : k i=4 ∨ k i=6 ∨ k i=8 ∨ k i=9 := by omega
+  rcases hKCases with hFour | hSix | hEight | hNine <;> omega
+
+#print axioms ten_zero_nine_ten_ports
+#print axioms low_one_three_high_small_profiles
+end P196.Direct196Nongrowth.OneFiveTwoNextPorts

@@ -1,0 +1,143 @@
+name: Fixed 701 archive native Git pack custody
+on:
+  push:
+    branches:
+      - maintenance/archive701-native-git-control301-f22-r1
+permissions: {}
+concurrency:
+  group: archive701-native-git-control301-f22-r1
+  cancel-in-progress: false
+jobs:
+  preserve:
+    if: github.event_name == 'push' && github.event.created == true && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      MANIFEST_GIT: "c6c6d3f93971725c2802a1409585f0c81a52c8fd"
+      MANIFEST_BYTES: "3622"
+      MANIFEST_SHA256: "c8dad45e4de61b8ec47593f80c1e8c8c99c33cde0e550fbb6a447ac43dc61ddd"
+      ROOT_SOURCE_GIT: "910ab7c934d6e3bc3199600c2357606c889ce376"
+      ROOT_SOURCE_BYTES: "1461"
+      ROOT_SOURCE_SHA256: "1cdab978f7e3ad13cfcbf5e50b711f51b3e4f10ca57bf2b3b42f384e8b4acf2e"
+      AUTHORITY_GIT: "580d29232bd7966aff9e46e31d7f95b5ad357642"
+      AUTHORITY_BYTES: "1507"
+      AUTHORITY_SHA256: "b1e8941257e809599ad7bf2ef1d386bd173587ef1ff1384ead454cc9aaa9dcb9"
+    steps:
+      - name: Initialize bounded evidence directory
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          task_evidence="$RUNNER_TEMP/archive701-native-git-evidence"
+          mkdir -m 700 "$task_evidence"
+          printf 'PACK_OUT=%s\n' "$task_evidence" >> "$GITHUB_ENV"
+      - name: Checkout exact isolated controller and reachable payloads
+        timeout-minutes: 2
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Authenticate complete source and run sixteen owned fixtures
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          def identity(raw):
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+          p=Path("controls/source-manifest.json")
+          if p.is_symlink() or not p.is_file() or p.stat().st_size>65536:
+              raise SystemExit("manifest file bound")
+          raw=p.read_bytes()
+          expected={"git_blob":os.environ["MANIFEST_GIT"],"bytes":int(os.environ["MANIFEST_BYTES"]),"sha256":os.environ["MANIFEST_SHA256"]}
+          if identity(raw)!=expected:
+              raise SystemExit("manifest whole identity")
+          manifest=json.loads(raw)
+          for name in ("pack_transport.py","test_pack_transport.py","input.json","composition.json"):
+              p=Path("controls")/name
+              if p.is_symlink() or not p.is_file() or p.stat().st_size>2097152:
+                  raise SystemExit("source file bound")
+              source_raw=p.read_bytes()
+              if identity(source_raw)!=manifest["files"][name]:
+                  raise SystemExit("source whole identity")
+              if name.endswith(".py"):
+                  compile(source_raw,str(p),"exec")
+          PY
+          set +e
+          timeout --signal=TERM --kill-after=5s 45s python3 -I -B controls/test_pack_transport.py > "$PACK_OUT/tests.stdout" 2> "$PACK_OUT/tests.stderr"
+          actual_rc=$?
+          printf '{"exit_code":%s,"timeout_seconds":45,"kill_grace_seconds":5}\n' "$actual_rc" > "$PACK_OUT/tests-outer-exit.json"
+          exit "$actual_rc"
+      - name: One fixed native Git pack custody transaction
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          timeout --signal=TERM --kill-after=5s 255s python3 -I -B controls/pack_transport.py > "$PACK_OUT/transport.stdout" 2> "$PACK_OUT/transport.stderr"
+          actual_rc=$?
+          printf '{"exit_code":%s,"timeout_seconds":255,"kill_grace_seconds":5}\n' "$actual_rc" > "$PACK_OUT/transport-outer-exit.json"
+          exit "$actual_rc"
+      - name: Emit complete bounded Git transaction custody
+        if: always()
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_evidence="$RUNNER_TEMP/archive701-native-git-evidence"
+          test -d "$task_evidence"
+          set +e
+          timeout --signal=TERM --kill-after=5s 90s python3 -I -B - <<'PY'
+          import base64,hashlib,json,os
+          from pathlib import Path
+          def identity(raw):
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+          root=Path(os.environ["RUNNER_TEMP"])/"archive701-native-git-evidence"
+          files=[];total=0
+          for path in sorted(root.iterdir()):
+              if path.is_symlink() or not path.is_file():
+                  raise SystemExit("non-regular evidence")
+              if len(files)>=32 or path.stat().st_size>8388608:
+                  raise SystemExit("evidence file count/size bound")
+              raw=path.read_bytes();total+=len(raw)
+              if total>8388608:
+                  raise SystemExit("aggregate evidence bound")
+              files.append({"name":path.name,"identity":identity(raw),"complete_base64":base64.b64encode(raw).decode("ascii")})
+          bundle={"schema":"p196.archive701.native-git-pack.delivery.v1","run_id":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],"controller":os.environ["GITHUB_SHA"],"files":files,"complete":True,"raw_file_bytes":total,"excluded_later_records":["emitter-outer-exit.json","artifact provider metadata"]}
+          raw=(json.dumps(bundle,sort_keys=True,separators=(",",":"))+"\n").encode()
+          if len(raw)>4194304:
+              raise SystemExit("encoded bundle bound")
+          pin=identity(raw);encoded=base64.b64encode(raw).decode("ascii")
+          pieces=[encoded[i:i+24576] for i in range(0,len(encoded),24576)]
+          if len(pieces)>256:
+              raise SystemExit("frame count bound")
+          begin={"identity":pin,"parts":len(pieces),"encoding":"base64","complete":True}
+          print("ARCHIVE701_BEGIN "+json.dumps(begin,sort_keys=True,separators=(",",":")),flush=True)
+          for index,part in enumerate(pieces):
+              print("ARCHIVE701_PART "+json.dumps({"index":index,"parts":len(pieces),"base64":part},separators=(",",":")),flush=True)
+          print("ARCHIVE701_END "+json.dumps(begin,sort_keys=True,separators=(",",":")),flush=True)
+          PY
+          actual_rc=$?
+          printf '{"exit_code":%s,"timeout_seconds":90,"kill_grace_seconds":5}\n' "$actual_rc" > "$task_evidence/emitter-outer-exit.json"
+          printf 'ARCHIVE701_EMITTER_EXIT %s\n' "$actual_rc"
+          exit "$actual_rc"
+      - name: Retain complete evidence on success or failure
+        if: always()
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: archive701-native-git-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/archive701-native-git-evidence/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
