@@ -1,0 +1,141 @@
+import P196.W20ScalarT240.Terminal76ReturnSixTrapAlgebra
+import P196.W20ScalarT240.ShiftedColumnTrap
+import P196.W20ScalarT240.Terminal76FifthThreeFiveSixActual
+
+/-! The actual return-six arm cannot have next sixth14.  The extremal
+algebraic value enters the accepted shifted trap on the identical phase78
+word; the phase79 cut is retained at the same index6. -/
+namespace W20ScalarT240.Terminal76ReturnSixTrap
+open ColumnNormalization ShiftedColumnTrap Terminal76FifthThreeFiveSix
+open Terminal76FifthThreeSeventh Terminal76FifthThreeReturn
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem actual_edge (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows=true) (t : Nat) (ht : t<240) :
+    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) [])=true := by
+  simp only [capsB,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hc
+  exact hc.2 t (by simpa only [List.mem_range] using ht)
+
+private theorem take_getD (q : List Nat) (n i : Nat) (hi : i<n) :
+    (q.take n).getD i 0=q.getD i 0 := by
+  simp only [List.getD_eq_getElem?_getD,List.getElem?_take,hi,↓reduceIte]
+
+private theorem prefix_low_zero (l : Nat) (hl : l≤1) :
+    (norm [7,4,8,15,6,9] l).2=0 := by
+  have bits : l=0 ∨ l=1 := by omega
+  rcases bits with rfl | rfl <;> rfl
+
+theorem caps_phase78_7481569_cuts_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 6≤width)
+    (hentry : (rows.getD (base+78) []).take 6=[7,4,8,15,6,9])
+    (high78 : highCarryAt (rows.getD (base+78) []) (scalarCarry (base+78)) 6=1)
+    (high79 : highCarryAt (rows.getD (base+79) []) (scalarCarry (base+79)) 6=1) :
+    False := by
+  have e77 := actual_edge width rows hc (base+77) (by omega)
+  have e78 := actual_edge width rows hc (base+78) (by omega)
+  have m77 : (base+77+1)%240=base+78 := by
+    rw [Nat.mod_eq_of_lt (by omega : base+77+1<240)]
+  have m78 : (base+78+1)%240=base+79 := by
+    rw [Nat.mod_eq_of_lt (by omega : base+78+1<240)]
+  rw [m77] at e77
+  rw [m78] at e78
+  have pred : base+78-1=base+77 := by omega
+  have eprev : edgeB width (base+78-1) (rows.getD (base+77) [])
+      (rows.getD (base+78) [])=true := by simpa only [pred] using e77
+  obtain ⟨len,_,_,_,_,_,_,_,_⟩ := edge_ports width (base+78)
+    (rows.getD (base+78) []) (rows.getD (base+79) []) e78
+  have lo : lowCarryAt (rows.getD (base+78) [])
+      (leftLow (base+78) (cut (base+78))) 6=0 := by
+    change (norm ((rows.getD (base+78) []).take 6)
+      (leftLow (base+78) (cut (base+78)))).2=0
+    rw [hentry]
+    exact prefix_low_zero _ (leftLow_le_one _ _)
+  have cell : (rows.getD (base+78) []).getD 5 0=9 := by
+    have h : ((rows.getD (base+78) []).take 6).getD 5 0=9 :=
+      congrArg (fun q : List Nat => q.getD 5 0) hentry
+    rw [take_getD _ 6 5 (by decide)] at h
+    exact h
+  have digit := highDigitAt_eq (rows.getD (base+78) []) (scalarCarry (base+78)) 5
+    (by rw [len]; omega)
+  change highDigitAt (rows.getD (base+78) []) (scalarCarry (base+78)) 5=
+    ((rows.getD (base+78) []).getD 5 0+
+      highCarryAt (rows.getD (base+78) []) (scalarCarry (base+78)) 6)%10 at digit
+  have prev : highDigitAt (rows.getD (base+78) []) (scalarCarry (base+78)) 5=0 := by
+    simpa only [cell,high78] using digit
+  have clockA : clock (base+78-1)=0 := by
+    rw [pred]; rcases hb with rfl | rfl | rfl <;> decide
+  have advanceA : advance (base+78-1)≠1 := by
+    rw [pred]; rcases hb with rfl | rfl | rfl <;> decide
+  have clockB : clock (base+78)=1 := by
+    rcases hb with rfl | rfl | rfl <;> decide
+  have advanceB : advance (base+78)≠1 := by
+    rcases hb with rfl | rfl | rfl <;> decide
+  exact shifted_no_trap width (base+78) (rows.getD (base+77) [])
+    (rows.getD (base+78) []) (rows.getD (base+79) [])
+    eprev e78 clockA advanceA clockB advanceB 6 (by decide) hw lo high78
+    (by simpa only [m78] using high79) prev
+
+#print axioms caps_phase78_7481569_cuts_excluded
+
+private theorem prefix_values (q : List Nat) (x y : Nat)
+    (h : q.take 6=[17,3,6,10,x,y]) : q.getD 4 0=x ∧ q.getD 5 0=y := by
+  have hx : (q.take 6).getD 4 0=x := congrArg (fun p : List Nat => p.getD 4 0) h
+  have hy : (q.take 6).getD 5 0=y := congrArg (fun p : List Nat => p.getD 5 0) h
+  rw [take_getD q 6 4 (by decide)] at hx
+  rw [take_getD q 6 5 (by decide)] at hy
+  exact ⟨hx,hy⟩
+
+theorem caps_phase76_12043_next_six_fourteen_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 7≤width)
+    (w z : Nat)
+    (hentry : (rows.getD (base+76) []).take 7=[1,2,0,4,3,w,z])
+    (hsix : (rows.getD ((base+80)%240) []).getD 4 0=6)
+    (hfourteen : (rows.getD ((base+80)%240) []).getD 5 0=14) : False := by
+  obtain ⟨a,b,c,e,t,r,u,s,v,k,x,y,_ea,_eb,ec,ee,_cutA,_cutB,_cutC,_cutE,
+    hp,_q77,q78,_q79,qnext⟩ :=
+    caps_phase76_12043_seventh_profile width rows hc base hb hw w z hentry
+  rcases hp with ⟨_wc,_zb,_ab,bb,cb,ebd,_tb,rb,_ub,sb,_vb,kb,_xb,_yb,
+    et,er,_qt,eu,es,ev,ek,_qv,_ex,ey,hreturn⟩
+  have values := prefix_values _ x y qnext
+  have x6 : x=6 := values.1.symm.trans hsix
+  have y14 : y=14 := values.2.symm.trans hfourteen
+  have qb : (r+b)/10≤1 := by omega
+  have qc : (s+c)/10≤1 := by omega
+  have qe : (k+e)/10≤1 := by omega
+  obtain ⟨w9,qa1,_qb0,t13,u6,v12,xEq⟩ := five_six_fixed_cells
+    w ((z+a)/10) ((r+b)/10) ((s+c)/10) ((k+e)/10) t u v x
+    qb qc qe et eu ev hreturn (Or.inr x6)
+  have qe1 : (k+e)/10=1 := by omega
+  have formulas := five_six_last_formulas w z a b c e t r u s v k y
+    w9 qa1 t13 u6 v12 sb cb er es ek ey
+  obtain ⟨s9,c1,e1,_k16⟩ := fourteen_trap_entry s c e k sb cb ebd
+    formulas.2.2.1 qe1 (y14.symm.trans formulas.2.2.2)
+  have selected : (rows.getD (base+78) []).take 6=[7,4,8,15,6,9] := by
+    simpa only [u6,s9] using q78
+  exact caps_phase78_7481569_cuts_excluded width rows hc base hb (by omega)
+    selected (ec.symm.trans c1) (ee.symm.trans e1)
+
+#print axioms caps_phase76_12043_next_six_fourteen_excluded
+
+theorem caps_phase76_12043_next_six_bound_thirteen
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 7≤width)
+    (w z : Nat)
+    (hentry : (rows.getD (base+76) []).take 7=[1,2,0,4,3,w,z])
+    (hsix : (rows.getD ((base+80)%240) []).getD 4 0=6) :
+    (rows.getD ((base+80)%240) []).getD 5 0≤13 := by
+  obtain ⟨_,_,_,bound,_,_,_⟩ :=
+    caps_phase76_12043_next_six_refined width rows hc base hb hw w z hentry hsix
+  have ne : (rows.getD ((base+80)%240) []).getD 5 0≠14 := by
+    intro h
+    exact caps_phase76_12043_next_six_fourteen_excluded width rows hc base hb hw
+      w z hentry hsix h
+  omega
+
+#print axioms caps_phase76_12043_next_six_bound_thirteen
+end W20ScalarT240.Terminal76ReturnSixTrap
