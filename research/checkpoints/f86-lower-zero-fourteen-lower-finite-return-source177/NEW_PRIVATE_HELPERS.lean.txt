@@ -1,0 +1,98 @@
+private theorem four_zero_tail_has_room
+    (A P U : Nat → Nat) (V W L i : Nat)
+    (hA : Admissible V A) (hP : Admissible W P)
+    (hWV : W = V + 1) (hLW : L = W + 1) (inside : i < V)
+    (hA0 : A 0 = 9) (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ k, k < V + 1 → nextColumns A V k = P k)
+    (hPU : ∀ k, k < W + 1 → nextColumns P W k = U k)
+    (pFour : P i = 4) (pLow : carry P (i + 1) = 0)
+    (uHigh : carry U (L - (i + 1)) = 1) : i + 1 < V := by
+  by_cases room : i + 1 < V
+  · exact room
+  · have atEnd : i + 1 = V := by omega
+    have lowA1 : carry A 1 = 0 := by
+      change (A 0 + 0) / 10 = 0
+      rw [hA0]
+    have outerA := next_column_overflow_outer A V hA.1 hGrowA
+    rw [hAP 0 (by omega),lowA1,hA0] at outerA
+    have pHead : P 0 = 10 := by omega
+    have lowP1 : carry P 1 = 1 := by
+      change (P 0 + 0) / 10 = 1
+      rw [pHead]
+    have outerP := next_column_overflow_outer P W hP.1 hGrowP
+    rw [hPU 0 (by omega),lowP1,pHead] at outerP
+    have uHead : U 0 = 1 := by omega
+    have reflected := hP.2.2.2.1 i (by omega)
+    have mirrorIndex : W - 1 - i = 1 := by omega
+    rw [mirrorIndex,pFour] at reflected
+    have pFirst : P 1 = 4 := reflected.symm
+    have tailIndex : W - 1 = i + 1 := by omega
+    have tailLow : carry P (W - 1) = 0 := by
+      simpa only [tailIndex] using pLow
+    have firstEmit := row_grow P W 0 hP (by omega) hGrowP
+    rw [hPU 1 (by omega),pFirst,lowP1,pHead,tailLow] at firstEmit
+    have firstFive : U 1 = 5 := by omega
+    have lowU1 : carry U 1 = 0 := by
+      change (U 0 + 0) / 10 = 0
+      rw [uHead]
+    have lowU2 := row_low U 1
+    rw [firstFive,lowU1] at lowU2
+    have tailUIndex : L - (i + 1) = 2 := by omega
+    rw [tailUIndex] at uHigh
+    omega
+
+private theorem lower_four_output_fourteen
+    (p k u : Nat) (pLower : 9 ≤ p) (pUpper : p ≤ 18) (kb : k ≤ 1)
+    (emit : u = p % 10 + (4 + k) % 10) (uLower : 14 ≤ u) :
+    u = 14 ∧ p = 9 ∧ k = 1 := by
+  have kMod : (4 + k) % 10 = 4 + k := Nat.mod_eq_of_lt (by omega)
+  rw [kMod] at emit
+  by_cases pSmall : p < 10
+  · have pNine : p = 9 := by omega
+    rw [pNine] at emit
+    exact ⟨by omega,pNine,by omega⟩
+  · have pMod : p % 10 = p - 10 := by
+      rw [Nat.mod_eq_sub_mod (by omega : 10 ≤ p)]
+      exact Nat.mod_eq_of_lt (by omega)
+    rw [pMod] at emit
+    omega
+
+private theorem nine_one_low_profile
+    (t r q e f g : Nat)
+    (eb : e ≤ 1) (fb : f ≤ 1) (gb : g ≤ 1)
+    (uh : 0 = (9 + e) / 10)
+    (tv : t = (9 + 1) % 10 + (9 + e) % 10)
+    (th : 1 = (t + f) / 10)
+    (rv : r = t % 10 + (t + f) % 10)
+    (rh : 1 = (r + g) / 10)
+    (qv : q = r % 10 + (r + g) % 10) :
+    t = 9 ∧ r = 9 ∧ q = 9 ∧ e = 0 ∧ f = 1 ∧ g = 1 := by
+  have eZero : e = 0 := by omega
+  rw [eZero] at tv
+  have tNine : t = 9 := by omega
+  have fOne : f = 1 := by omega
+  rw [tNine,fOne] at rv
+  have rNine : r = 9 := by omega
+  have gOne : g = 1 := by omega
+  rw [rNine,gOne] at qv
+  exact ⟨tNine,rNine,by omega,eZero,fOne,gOne⟩
+
+private theorem fourteen_or_nine_next_lows
+    (U : Nat → Nat) (L n : Nat)
+    (uCase : U n = 14 ∨ U n = 9)
+    (tNine : T U L n = 9) (rNine : R U L n = 9)
+    (uLow : carry U n = 1)
+    (tLow : carry (T U L) n = 0) (rLow : carry (R U L) n = 0) :
+    carry U (n + 1) = 1 ∧ carry (T U L) (n + 1) = 0 ∧
+    carry (R U L) (n + 1) = 0 := by
+  have ue := row_low U n
+  have te := row_low (T U L) n
+  have re := row_low (R U L) n
+  rw [uLow] at ue
+  rw [tNine,tLow] at te
+  rw [rNine,rLow] at re
+  rcases uCase with fourteen | nine
+  · rw [fourteen] at ue
+    exact ⟨by omega,by omega,by omega⟩
+  · rw [nine] at ue
+    exact ⟨by omega,by omega,by omega⟩

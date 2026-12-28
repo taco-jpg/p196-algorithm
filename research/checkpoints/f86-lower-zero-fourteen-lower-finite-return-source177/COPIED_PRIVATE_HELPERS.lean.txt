@@ -1,0 +1,102 @@
+private theorem row_bit (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i ≤ N) : carry X i ≤ 1 :=
+  carry_bounded X N hX.2.2.1 i hi
+
+private theorem row_low (X : Nat → Nat) (i : Nat) :
+    carry X (i + 1) = (X i + carry X i) / 10 := rfl
+
+private theorem row_high (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) :
+    carry X (N - i) = (X i + carry X (N - (i + 1))) / 10 := by
+  have index : N - 1 - i = N - (i + 1) := by omega
+  simpa only [index] using (folded_carry_transition X N i hi hX.2.2.2.1).2
+
+private theorem row_ng (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) (hc : carry X N = 0) :
+    nextColumns X N i = (X i + carry X i) % 10 +
+      (X i + carry X (N - (i + 1))) % 10 := by
+  have index : N - 1 - i = N - (i + 1) := by omega
+  simpa only [index] using folded_emission_no_overflow X N i hi hX.2.2.2.1 hc
+
+private theorem row_grow (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i + 1 < N) (hc : carry X N = 1) :
+    nextColumns X N (i + 1) = (X (i + 1) + carry X (i + 1)) % 10 +
+      (X i + carry X (N - (i + 1))) % 10 := by
+  have hi0 : i < N := by omega
+  have index : N - 1 - i = N - (i + 1) := by omega
+  have reflected : extended X N (N - (i + 1)) =
+      (X i + carry X (N - (i + 1))) % 10 := by
+    simpa only [index] using folded_delay_update X N i hi0 hX.2.2.2.1
+  have emission := folded_emission_overflow X N (i + 1) hi hc
+  rw [reflected] at emission
+  exact emission
+
+
+private theorem one_low_two_high_lower_bound
+    (u t e f : Nat) (eb : e ≤ 1) (fb : f ≤ 1)
+    (uh : 1 = (u + e) / 10)
+    (tv : t = (u + 1) % 10 + (u + e) % 10)
+    (th : 1 = (t + f) / 10) :
+    14 ≤ u := by
+  by_cases large : 14 ≤ u
+  · exact large
+  · have cases : u = 9 ∨ 10 ≤ u := by omega
+    rcases cases with nine | ten
+    · have eOne : e = 1 := by omega
+      rw [nine,eOne] at tv
+      omega
+    · have uMod : (u + 1) % 10 = u + 1 - 10 := by
+        rw [Nat.mod_eq_sub_mod (by omega : 10 ≤ u + 1)]
+        exact Nat.mod_eq_of_lt (by omega)
+      have ueMod : (u + e) % 10 = u + e - 10 := by
+        rw [Nat.mod_eq_sub_mod (by omega : 10 ≤ u + e)]
+        exact Nat.mod_eq_of_lt (by omega)
+      rw [uMod,ueMod] at tv
+      omega
+
+private theorem fourteen_one_low_profile
+    (t r q e f g : Nat)
+    (eb : e ≤ 1) (fb : f ≤ 1) (gb : g ≤ 1)
+    (tv : t = (14 + 1) % 10 + (14 + e) % 10)
+    (th : 1 = (t + f) / 10)
+    (rv : r = t % 10 + (t + f) % 10)
+    (rh : 1 = (r + g) / 10)
+    (qv : q = r % 10 + (r + g) % 10) :
+    t = 9 ∧ r = 9 ∧ q = 9 ∧ e = 0 ∧ f = 1 ∧ g = 1 := by
+  have cases : e = 0 ∨ e = 1 := by omega
+  rcases cases with eZero | eOne
+  · rw [eZero] at tv
+    have tNine : t = 9 := by omega
+    have fOne : f = 1 := by omega
+    rw [tNine,fOne] at rv
+    have rNine : r = 9 := by omega
+    have gOne : g = 1 := by omega
+    rw [rNine,gOne] at qv
+    exact ⟨tNine,rNine,by omega,eZero,fOne,gOne⟩
+  · rw [eOne] at tv
+    have tTen : t = 10 := by omega
+    have fMod : (10 + f) % 10 = f := by
+      have commuted : 10 + f = f + 10 := by omega
+      rw [commuted,Nat.add_mod_right]
+      exact Nat.mod_eq_of_lt (by omega)
+    rw [tTen,fMod] at rv
+    omega
+
+private theorem long_exit_scalar
+    (base e f g t r q : Nat)
+    (baseBound : base ≤ 8) (eb : e ≤ 1) (fb : f ≤ 1) (gb : g ≤ 1)
+    (tv : t = 2 * base + 1 + e)
+    (th : 1 = (t + f) / 10)
+    (rv : r = t % 10 + (t + f) % 10)
+    (rh : 1 = (r + g) / 10)
+    (qv : q = r % 10 + (r + g) % 10) :
+    (base = 4 ∧ e = 0 ∧ f = 1 ∧ g = 1 ∧ t = 9 ∧ r = 9 ∧ q = 9) ∨
+    (base = 6 ∧ e = 1 ∧ f = 1 ∧ g = 1 ∧ t = 14 ∧ r = 9 ∧ q = 9) ∨
+    (base = 7 ∧ t = 15 + e ∧ r = 10 + 2 * e + f ∧ q = 4 * e + 2 * f + g) ∨
+    (base = 8 ∧ t = 17 + e ∧ r = 14 + 2 * e + f ∧ q = 8 + 4 * e + 2 * f + g) := by
+  have hCases : base = 4 ∨ base = 6 ∨ base = 7 ∨ base = 8 := by omega
+  rcases hCases with four | six | seven | eight
+  · exact Or.inl ⟨four,by omega,by omega,by omega,by omega,by omega,by omega⟩
+  · exact Or.inr (Or.inl ⟨six,by omega,by omega,by omega,by omega,by omega,by omega⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨seven,by omega,by omega,by omega⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨eight,by omega,by omega,by omega⟩))
