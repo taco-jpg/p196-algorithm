@@ -1,21 +1,13 @@
-# P196 physical repository reorganization — recovery checkpoint
+# P196 reorganization recovery checkpoint
 
-Status: IN PROGRESS. P196 UNDECIDED. Main publication acceptance remains pending.
+P196 remains unresolved. This branch is immutable recovery custody; it is not the published main repository.
 
-## Reviewed physical candidate
+The canonical physical candidate is ae68157994121046e1faf9b41e63f75a052850cc (tree c905baf5a9ff999f777eaa15a20199c037559ea9), with 36,540 derived files. Main20 has independent actual review and preserves all mathematical/native inputs. The frozen native source is 00e9c97a41d83ffadd6df6d20d6f8a0c3079adf1.
 
-Commit `00e9c97a41d83ffadd6df6d20d6f8a0c3079adf1`, tree `cf93856c95ce7cdbc468fee77003b0610adbdadd`, has 36,503 derived files. Main18/Main19 were integrated through 284 additions plus two replacements. Root source review, actual raw-tree inspection, independent ACTUAL review, exact preservation, ordered original parents are retained under `continuations/main18-main19/`.
+The complete source census succeeded on run 52369944419, attempt 1: 7,492 active modules, 8,181 mathematical inputs, 8,185 native inputs, 13,362 registered endpoints, 685 projects/fragments and 36,503 tracked files. Its complete DATA commit is 3cf425f14e0ec8f8fe01a10014e3c317962ec3b4. Original parts and the separately identified whitespace-only runtime binding are preserved here. Independent DATA/format review is pending; no compilation or kernel acceptance is claimed.
 
-Main20 `3b922a1cb5c0ebd4d963efed2dc98cb10804f9a6` adds only computational research material plus generated catalogs; its incremental physical intake is pending. The separate active generator filename repair requires exact baseline ownership rows.
+Preparation run 52368406984 passed all 36 fixture tests, then failed in the worker and retention steps. The exact current artifact has not yet been acquired. A separately reviewed one-ZIP/zero-LOG collector proposal is retained. Do not retry the accounting job without diagnosing its original failure.
 
-## Preparation failure recovered
+CHECKPOINT.json latest_continuation is authoritative over older embedded statuses. Its artifact table preserves all previous artifact paths plus current source, controls, metadata, correspondences and reviews. Root301 retains assembly23/transport25 and exclusive canonical/main mutation. The executor is offline: do not reprobe. Do not modify Automation_a15a4b0f9740819180b231eff52adb6a.
 
-Collector run `52361074741/1` succeeded. DATA commit `13dc0a0337e3c4d9940a6787f378213f9f714325` preserves the complete 19,117-byte original artifact from failed preparation `52355539132/1`: 11 archive members, 62 saved Git files, exact provider delivery. Root plus independent DATA review accepted capture custody only. Original budget ZIP1/LOG0 is CLOSED.
-
-The original twenty-test gate passed. The sixteen-test gate encountered one fixture error: an empty edit list correctly failed the production adapter's nonempty guard. Prior owns the fixture-only repair. The worker never ran; owner rows remain absent. A corrected source requires fresh controls, independent controller review, one distinct run. Do not rerun the old controller.
-
-## Final verification
-
-Current Final11 SOURCE `f035639afbcc35edec038f1748a7fb4d490f89af` has independent acceptance plus a focused Root addendum. The sole corrected fixture mock uses the actual `RuntimeError`; production gates remain exact. Actual Python, fresh all-module Lean compilation, official kernel replay, final axiom audits, final accounting, final eleven gates remain pending.
-
-`CHECKPOINT.json` is the exact recovery record. Its `latest_continuation` section supersedes historical pending snapshots. Preserve all prior artifact paths, original failure evidence, closed acquisition budgets, existing owners. Local executor remains offline; do not reprobe. Do not modify automation `Automation_a15a4b0f9740819180b231eff52adb6a`. Root301 alone owns canonical/main publication.
+The work is incomplete. Fresh full compilation and official replay, complete accounting, remaining documentation/path repairs, final eleven gates, independent final review and main publication/readback remain mandatory.
