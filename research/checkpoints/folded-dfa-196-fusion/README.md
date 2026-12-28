@@ -3,6 +3,7 @@
 **UNDECIDED.** No automaton reported here passes the [original checker](../../../lean/P196/FoldedDFAMonitor/Actual196Certificate.lean). That checker requires deterministic one-hot transitions, the safety rows, the closure rows and acceptance of the literal seed. A construction that passes would imply the all-time decimal 196 conjecture.
 
 ## Further searches
+* [Bounded memory and global safety](monitor-refinement/README.md) excludes entire projected-edge window families over the depth-six filter, replays 20 new edge-suffix tables, and checks three further 50-state tables.
 * [Trace refinements](trace-refinements/README.md) replays new large transition tables with residue, prefix, and length coordinates and continues all five groups of open 50-state cases.
 * [Sparse products](sparse-products/README.md) tests larger four- and five-step filter refinements and records further exact exclusions at the 50-state frontier.
 * [Shared prefix runs](congruence-search/README.md) establishes a computational 50-state lower bound, records 71 new full-product refutations and starts the 50-state case replay.

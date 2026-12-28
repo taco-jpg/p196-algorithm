@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **283 compressed files** with **50,293 entries**, of which **50,179 are regular file members**, including **36,806 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **291 compressed files** with **50,301 entries**, of which **50,187 are regular file members**, including **36,806 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -252,6 +252,14 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [research/checkpoints/folded-dfa-196-fusion/congruence-search/trial-hard/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/congruence-search/trial-hard/models.jsonl.xz>) | 1 | 0 | 63,557 |
 | [research/checkpoints/folded-dfa-196-fusion/letter-covers/proofs/perm-45.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/letter-covers/proofs/perm-45.lrat.xz>) | 1 | 0 | 25,576,816 |
 | [research/checkpoints/folded-dfa-196-fusion/letter-covers/proofs/perm-50.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/letter-covers/proofs/perm-50.lrat.xz>) | 1 | 0 | 11,655,091 |
+| [research/checkpoints/folded-dfa-196-fusion/monitor-refinement/case0/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/monitor-refinement/case0/models.jsonl.xz>) | 1 | 0 | 28,002 |
+| [research/checkpoints/folded-dfa-196-fusion/monitor-refinement/case1/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/monitor-refinement/case1/models.jsonl.xz>) | 1 | 0 | 14,338 |
+| [research/checkpoints/folded-dfa-196-fusion/monitor-refinement/suffix5/records.jsonl.gz](<../research/checkpoints/folded-dfa-196-fusion/monitor-refinement/suffix5/records.jsonl.gz>) | 1 | 0 | 109,541 |
+| [research/checkpoints/folded-dfa-196-fusion/monitor-refinement/suffix6/records.jsonl.gz](<../research/checkpoints/folded-dfa-196-fusion/monitor-refinement/suffix6/records.jsonl.gz>) | 1 | 0 | 187,477 |
+| [research/checkpoints/folded-dfa-196-fusion/monitor-refinement/windows/witnesses-200.json.gz](<../research/checkpoints/folded-dfa-196-fusion/monitor-refinement/windows/witnesses-200.json.gz>) | 1 | 0 | 1,257,286 |
+| [research/checkpoints/folded-dfa-196-fusion/monitor-refinement/windows/witnesses-512.json.gz](<../research/checkpoints/folded-dfa-196-fusion/monitor-refinement/windows/witnesses-512.json.gz>) | 1 | 0 | 136 |
+| [research/checkpoints/folded-dfa-196-fusion/monitor-refinement/windows/witnesses-exact.json.gz](<../research/checkpoints/folded-dfa-196-fusion/monitor-refinement/windows/witnesses-exact.json.gz>) | 1 | 0 | 525 |
+| [research/checkpoints/folded-dfa-196-fusion/monitor-refinement/windows/witnesses-mutation.json.gz](<../research/checkpoints/folded-dfa-196-fusion/monitor-refinement/windows/witnesses-mutation.json.gz>) | 1 | 0 | 93 |
 | [research/checkpoints/folded-dfa-196-fusion/prefix-covers/edges/proofs/edge-71.lrat.xz](<../research/checkpoints/folded-dfa-196-fusion/prefix-covers/edges/proofs/edge-71.lrat.xz>) | 1 | 0 | 7,162,999 |
 | [research/checkpoints/folded-dfa-196-fusion/round3/runs/long192.raw.xz](<../research/checkpoints/folded-dfa-196-fusion/round3/runs/long192.raw.xz>) | 1 | 0 | 715,707 |
 | [research/checkpoints/folded-dfa-196-fusion/round3/runs/long289.raw.xz](<../research/checkpoints/folded-dfa-196-fusion/round3/runs/long289.raw.xz>) | 1 | 0 | 6,668,872 |
