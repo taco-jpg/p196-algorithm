@@ -1,0 +1,119 @@
+{
+  "schema": "d64b-catalog-normalizer-whole-core-adaptation-v1",
+  "old_parent_source": {
+    "bytes": 20664,
+    "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+    "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+  },
+  "old_core": "theorem normalize_prefix\n    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo) :\n    ∀ m : Nat, m ≤ 19 →\n      ∃ E : NativeTables N S Z,\n        NativeRows E root initial step finishOne finishTwo ∧\n        (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧\n        RootPrefix E root m := by\n  intro m\n  induction m with\n  | zero =>\n    intro _\n    refine ⟨D, hD, ?_, ?_⟩\n    · intro w z\n      exact Iff.rfl\n    · intro a ha p hp\n      omega\n  | succ m ih =>\n    intro hm\n    obtain ⟨E, hE, hLang, hPrefix⟩ := ih (by omega)\n    let a : Fin 19 := ⟨m, by omega⟩\n    obtain ⟨p, hp, hu⟩ := hE.oneHot root a\n    by_cases hbound : p.val ≤ m + 1\n    · refine ⟨E, hE, hLang, ?_⟩\n      intro b hb q hq\n      by_cases hbOld : b.val < m\n      · exact hPrefix b hbOld q hq\n      · have hbSame : b = a := by\n          apply Fin.ext\n          change b.val = m\n          omega\n        subst b\n        have heq : q = p := hu q hq\n        rw [heq]\n        exact hbound\n    · have hsmall : m + 1 < N := by\n        have hpN := p.isLt\n        omega\n      let t : Fin N := ⟨m + 1, hsmall⟩\n      have htval : t.val = m + 1 := rfl\n      have hp0 : p ≠ root := by\n        intro he\n        have hv := congrArg Fin.val he\n        omega\n      have ht0 : t ≠ root := by\n        intro he\n        have hv := congrArg Fin.val he\n        omega\n      let r : Renaming root := swapRenaming root p t hp0 ht0\n      refine ⟨rename E r,\n        nativeRows_rename E root initial step finishOne finishTwo r hE, ?_, ?_⟩\n      · intro w z\n        exact (accepts_rename_iff E r w z).trans (hLang w z)\n      · intro b hb q hq\n        have hq' : E.d root b (r.backward q) = true := by\n          change E.d (r.backward root) b (r.backward q) = true at hq\n          simpa only [r.backward_root] using hq\n        by_cases hbOld : b.val < m\n        · have hl := hPrefix b hbOld (r.backward q) hq'\n          have hxp : r.backward q ≠ p := by\n            intro he\n            have hv := congrArg Fin.val he\n            omega\n          have hxt : r.backward q ≠ t := by\n            intro he\n            have hv := congrArg Fin.val he\n            omega\n          have hfixed : r.forward (r.backward q) = r.backward q :=\n            swapState_fixed p t (r.backward q) hxp hxt\n          have hqeq : q = r.backward q :=\n            (r.forward_backward q).symm.trans hfixed\n          rw [hqeq]\n          exact hl\n        · have hbSame : b = a := by\n            apply Fin.ext\n            change b.val = m\n            omega\n          subst b\n          have hback : r.backward q = p := hu (r.backward q) hq'\n          have hqeq : q = t := by\n            calc\n              q = r.forward (r.backward q) := (r.forward_backward q).symm\n              _ = r.forward p := congrArg r.forward hback\n              _ = t := swapState_left p t\n          rw [hqeq]\n          exact Nat.le_refl (m + 1)",
+  "old_core_pin": {
+    "bytes": 3156,
+    "sha256": "ff93ca7b118619e67cfbb9d43f42f9aa5d43da7584ba4e3cbcbbaebcff8aa739",
+    "git_blob": "5fbbac5dba39869809486853c674472ccd12c73a"
+  },
+  "new_source": {
+    "bytes": 13526,
+    "sha256": "9982a6415a316a3b7c4ba7a16aa5be8faff4d22a861f90585f218800fe3d4fc6",
+    "git_blob": "e124dfab8f1d78f512bf9a66587eaddf6404231f"
+  },
+  "new_core": "private theorem normalize_prefix_catalog\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0)\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) :\n    ∀ m : Nat, m ≤ 19 →\n      ∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n        NativeRows E root initial step finishOne finishTwo ∧\n        CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n        (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧\n        (∀ w, A.flag w = C.flag w) ∧ RootPrefix E root m := by\n  intro m\n  induction m with\n  | zero =>\n    intro _\n    refine ⟨D, C, hD, hC, ?_, ?_, ?_⟩\n    · intro w z\n      exact Iff.rfl\n    · intro w\n      rfl\n    · intro a ha p hp\n      omega\n  | succ m ih =>\n    intro hm\n    obtain ⟨E, A, hE, hA, hLang, hFlags, hPrefix⟩ := ih (by omega)\n    let a : Fin 19 := ⟨m, by omega⟩\n    obtain ⟨p, hp, hu⟩ := hE.oneHot root a\n    by_cases hbound : p.val ≤ m + 1\n    · refine ⟨E, A, hE, hA, hLang, hFlags, ?_⟩\n      intro b hb q hq\n      by_cases hbOld : b.val < m\n      · exact hPrefix b hbOld q hq\n      · have hbSame : b = a := by\n          apply Fin.ext\n          change b.val = m\n          omega\n        subst b\n        have heq : q = p := hu q hq\n        rw [heq]\n        exact hbound\n    · have hsmall : m + 1 < N := by\n        have hpN := p.isLt\n        omega\n      let t : Fin N := ⟨m + 1, hsmall⟩\n      have htval : t.val = m + 1 := rfl\n      have hp0 : p ≠ root := by\n        intro he\n        have hv := congrArg Fin.val he\n        omega\n      have ht0 : t ≠ root := by\n        intro he\n        have hv := congrArg Fin.val he\n        omega\n      let r : Renaming root := swapRenaming root p t hp0 ht0\n      refine ⟨rename E r, renameCatalog A r,\n        nativeRows_rename E root initial step finishOne finishTwo r hE,\n        catalogRows_rename E A root rootNode edge nodeOf endOf\n          negative implication seed r hA, ?_, ?_, ?_⟩\n      · intro w z\n        exact (accepts_rename_iff E r w z).trans (hLang w z)\n      · intro w\n        exact hFlags w\n      · intro b hb q hq\n        have hq' : E.d root b (r.backward q) = true := by\n          change E.d (r.backward root) b (r.backward q) = true at hq\n          simpa only [r.backward_root] using hq\n        by_cases hbOld : b.val < m\n        · have hl := hPrefix b hbOld (r.backward q) hq'\n          have hxp : r.backward q ≠ p := by\n            intro he\n            have hv := congrArg Fin.val he\n            omega\n          have hxt : r.backward q ≠ t := by\n            intro he\n            have hv := congrArg Fin.val he\n            omega\n          have hfixed : r.forward (r.backward q) = r.backward q :=\n            swapState_fixed p t (r.backward q) hxp hxt\n          have hqeq : q = r.backward q :=\n            (r.forward_backward q).symm.trans hfixed\n          rw [hqeq]\n          exact hl\n        · have hbSame : b = a := by\n            apply Fin.ext\n            change b.val = m\n            omega\n          subst b\n          have hback : r.backward q = p := hu (r.backward q) hq'\n          have hqeq : q = t := by\n            calc\n              q = r.forward (r.backward q) := (r.forward_backward q).symm\n              _ = r.forward p := congrArg r.forward hback\n              _ = t := swapState_left p t\n          rw [hqeq]\n          exact Nat.le_refl (m + 1)",
+  "new_core_pin": {
+    "bytes": 3936,
+    "sha256": "32ef089883a048833b0fda0d71333138dfc6a5b4de6eb1c87b609d3d93ccc13b",
+    "git_blob": "561a54d744d8e0b3319bc995f5ebcec112abb548"
+  },
+  "edit_groups": [
+    {
+      "label": "header",
+      "before": "theorem normalize_prefix\n    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo) :\n    ∀ m : Nat, m ≤ 19 →\n      ∃ E : NativeTables N S Z,\n        NativeRows E root initial step finishOne finishTwo ∧\n        (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧\n        RootPrefix E root m",
+      "after": "private theorem normalize_prefix_catalog\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0)\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) :\n    ∀ m : Nat, m ≤ 19 →\n      ∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n        NativeRows E root initial step finishOne finishTwo ∧\n        CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n        (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧\n        (∀ w, A.flag w = C.flag w) ∧ RootPrefix E root m",
+      "before_pin": {
+        "bytes": 565,
+        "sha256": "e0aed3a2068fab07edacca8c7fe7306e066d43ce692adaeb2d6ea8ba7c5a2542",
+        "git_blob": "1cd38eb07512ee53e6d2d573cb17c82787e55ffc"
+      },
+      "after_pin": {
+        "bytes": 1111,
+        "sha256": "86c5c16c92d3856419390692565fcef9490815f137170ef1cdad4077d1482e32",
+        "git_blob": "14f4f74e9055ba55c2cf933ff0e5189daf3fee1d"
+      }
+    },
+    {
+      "label": "zero_branch",
+      "before": "    refine ⟨D, hD, ?_, ?_⟩\n    · intro w z\n      exact Iff.rfl\n    · intro a ha p hp",
+      "after": "    refine ⟨D, C, hD, hC, ?_, ?_, ?_⟩\n    · intro w z\n      exact Iff.rfl\n    · intro w\n      rfl\n    · intro a ha p hp",
+      "before_pin": {
+        "bytes": 90,
+        "sha256": "3cfe2ff22ef5c1d45b8301274506ef4afe74153686bb79c2997c60a36426cdfc",
+        "git_blob": "ffbf7814ac1342c79e64beac3e9661086f0a79d2"
+      },
+      "after_pin": {
+        "bytes": 126,
+        "sha256": "ddd3ccf7f4b8cb839a71232819278b43ef25e877aa3ac59553305b19d8b06919",
+        "git_blob": "5b41153dbda29259672ec1024022f96101123d56"
+      }
+    },
+    {
+      "label": "induction_witness",
+      "before": "    obtain ⟨E, hE, hLang, hPrefix⟩ := ih (by omega)",
+      "after": "    obtain ⟨E, A, hE, hA, hLang, hFlags, hPrefix⟩ := ih (by omega)",
+      "before_pin": {
+        "bytes": 55,
+        "sha256": "aeefed009334b7d596add39165def3a5a46211bd115c4c66d12e3c45efd2e5bb",
+        "git_blob": "73e49a8b4a6f50a668c3913c551413a7f9ea7c7f"
+      },
+      "after_pin": {
+        "bytes": 70,
+        "sha256": "034c26a842473d7bbe5ccde50439583d24e5689755309254a3136b5581f38b0f",
+        "git_blob": "505352df62cfff03f0e7005096eae63e31955677"
+      }
+    },
+    {
+      "label": "unchanged_destination",
+      "before": "    · refine ⟨E, hE, hLang, ?_⟩",
+      "after": "    · refine ⟨E, A, hE, hA, hLang, hFlags, ?_⟩",
+      "before_pin": {
+        "bytes": 36,
+        "sha256": "f19b8ff2822fcaffb5dcb2eb542f822221f48854e04bdafc96cfb2e1d2974ec9",
+        "git_blob": "6d4b98eb32a3f1008e481a18f7a965e6b56a0785"
+      },
+      "after_pin": {
+        "bytes": 51,
+        "sha256": "b70c3faa93a3b9eb9348707ce06b3465e6676cef5d683071872cc5e93d53d500",
+        "git_blob": "f20076a6b96eeb7c41eebd789eab7540a90858bb"
+      }
+    },
+    {
+      "label": "renamed_witness",
+      "before": "      refine ⟨rename E r,\n        nativeRows_rename E root initial step finishOne finishTwo r hE, ?_, ?_⟩",
+      "after": "      refine ⟨rename E r, renameCatalog A r,\n        nativeRows_rename E root initial step finishOne finishTwo r hE,\n        catalogRows_rename E A root rootNode edge nodeOf endOf\n          negative implication seed r hA, ?_, ?_, ?_⟩",
+      "before_pin": {
+        "bytes": 109,
+        "sha256": "cc07f4cb4e6d1b6e56ac134ea134dad9a6a165384e0942ec16fdcb90f673c0e5",
+        "git_blob": "0d7aa952b184a6f6f69a9142d6b15507f5b86dd3"
+      },
+      "after_pin": {
+        "bytes": 237,
+        "sha256": "e06cce9bfe700488cdee4b38ac5a28360ea7cf7cde8a47a98847ad277c5b6d65",
+        "git_blob": "aedafe0d8f22b700fb9fcec49eaa0fe444f1b81a"
+      }
+    },
+    {
+      "label": "renamed_flags",
+      "before": "      · intro w z\n        exact (accepts_rename_iff E r w z).trans (hLang w z)\n      · intro b hb q hq",
+      "after": "      · intro w z\n        exact (accepts_rename_iff E r w z).trans (hLang w z)\n      · intro w\n        exact hFlags w\n      · intro b hb q hq",
+      "before_pin": {
+        "bytes": 104,
+        "sha256": "55727f3339aeb649c937ab227e5b213ce4f01999fa05c57a9bc08dd48fb0c5e8",
+        "git_blob": "ec72edb4fdb45209877755c155d411d15f2a5d07"
+      },
+      "after_pin": {
+        "bytes": 144,
+        "sha256": "1ee49d687569543b88f260f7484748416ee4d89591febccaa535e54e6cd5185e",
+        "git_blob": "12c3cbb49b198fa1930fd0b18180b9d81b18ac67"
+      }
+    }
+  ],
+  "whole_forward_inverse_required": true,
+  "mathematical_delta": "Carry the fixed Catalog auxiliary relation and all flags through each exact parent relabeling; all destination-bound arithmetic remains byte-exact after the six textual adaptations."
+}

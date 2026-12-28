@@ -1,0 +1,279 @@
+{
+  "schema": "d64b-actual196-catalog-root-units-source-packet-v1",
+  "status": "SOURCE_ONLY_UNCOMPILED_DEPENDENCY_HELD",
+  "author": "dedup_and_closure",
+  "module": "P196.FoldedDFAMonitor.Actual196CatalogRootUnits",
+  "path": "lean/P196/FoldedDFAMonitor/Actual196CatalogRootUnits.lean",
+  "source": {
+    "bytes": 5033,
+    "sha256": "602a8c494fd877987a607cf5c59fdd89cec28049cc0cc215ac600a7a522c55d2",
+    "git_blob": "cf37f677efb4fecf34e9bb8ee3ac7e878365f1cf"
+  },
+  "source_sha256": "602a8c494fd877987a607cf5c59fdd89cec28049cc0cc215ac600a7a522c55d2",
+  "complete_source": "import P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry\n\n/-!\nExact Boolean semantics for the inert root-row helper's forbidden units.\nAt twenty states, Fin bounds supply target<20 and a.val+2≤target is exactly\nmembership in the helper's range(letter+2,20). RootUnits requires the\nexisting d atom to be false; it introduces no variable or reachability cut.\n\nThe complete native/Catalog model and fixed Closed/Safe/seed premises are\nretained. This file does not edit or invoke the encoder or root-row helper.\nParent kernel acceptance and a separately reviewed integration are required.\n-/\n\nnamespace Actual196StateRenaming.CatalogSymmetry.RootClauses\n\nset_option Elab.async false\n\nuniverse u v\n\nvariable {N nodes words : Nat} {S : Type u} {Z : Type v}\n\ndef RootUnits (D : NativeTables N S Z) (root : Fin N) : Prop :=\n  ∀ a : Fin 19, ∀ p : Fin N, a.val + 2 ≤ p.val → D.d root a p = false\n\ntheorem rootUnits_iff_rootBounded (D : NativeTables N S Z) (root : Fin N) :\n    RootUnits D root ↔ RootBounded D root := by\n  constructor\n  · intro h a p hp\n    by_cases hle : p.val ≤ a.val + 1\n    · exact hle\n    · have hlow : a.val + 2 ≤ p.val := by omega\n      have hf : D.d root a p = false := h a p hlow\n      rw [hp] at hf\n      cases hf\n  · intro h a p hp\n    cases he : D.d root a p with\n    | false => rfl\n    | true =>\n      have hb : p.val ≤ a.val + 1 := h a p he\n      omega\n\ntheorem catalog_units_equivalence\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words) :\n    (∃ D : NativeTables N S Z, ∃ C : CatalogAux N nodes words,\n      NativeRows D root initial step finishOne finishTwo ∧\n      CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) ↔\n    (∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      RootUnits E root) := by\n  constructor\n  · intro h\n    obtain ⟨E, A, hE, hA, hBound⟩ :=\n      (catalog_native_equivalence root hroot initial step finishOne finishTwo\n        rootNode edge nodeOf endOf negative implication seed).mp h\n    exact ⟨E, A, hE, hA, (rootUnits_iff_rootBounded E root).mpr hBound⟩\n  · rintro ⟨E, A, hE, hA, _⟩\n    exact ⟨E, A, hE, hA⟩\n\ntheorem catalog_closed_safe_seed_units\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (valid bad : List (Fin 19) → Z → Prop)\n    (next : List (Fin 19) → Z → List (Fin 19) → Z → Prop)\n    (seedWord : List (Fin 19)) (seedEnd : Z)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed)\n    (hClosed : LanguageClosed D root valid next)\n    (hSafe : LanguageSafe D root valid bad)\n    (hSeed : Accepts D root seedWord seedEnd) :\n    ∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      LanguageClosed E root valid next ∧ LanguageSafe E root valid bad ∧\n      Accepts E root seedWord seedEnd ∧\n      (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧\n      (∀ w, A.flag w = C.flag w) ∧ RootUnits E root := by\n  obtain ⟨E, A, hE, hA, hClosedE, hSafeE, hSeedE, hLang, hFlags, hBound⟩ :=\n    catalog_closed_safe_seed_normalization D C root hroot initial step\n      finishOne finishTwo rootNode edge nodeOf endOf negative implication seed\n      valid bad next seedWord seedEnd hD hC hClosed hSafe hSeed\n  exact ⟨E, A, hE, hA, hClosedE, hSafeE, hSeedE, hLang, hFlags,\n    (rootUnits_iff_rootBounded E root).mpr hBound⟩\n\nend Actual196StateRenaming.CatalogSymmetry.RootClauses\n\n#print axioms Actual196StateRenaming.CatalogSymmetry.RootClauses.rootUnits_iff_rootBounded\n#print axioms Actual196StateRenaming.CatalogSymmetry.RootClauses.catalog_units_equivalence\n#print axioms Actual196StateRenaming.CatalogSymmetry.RootClauses.catalog_closed_safe_seed_units\n#eval IO.println \"D64B_ACTUAL196_CATALOG_ROOT_UNIT_SEMANTICS01_COMPLETE\"\n",
+  "imports": [
+    "P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry"
+  ],
+  "source_graph": {
+    "bytes": 2678,
+    "sha256": "eb352ac350e64efc58b4a6febc0325f345db45ca73b0047ea3447ea97b1802b6",
+    "git_blob": "1eebea05ede16fd3c4fb75eb1992d2ef0908e189"
+  },
+  "declarations": {
+    "bytes": 17586,
+    "sha256": "051d46a692de21b9983a49c687c7f6fe1841af8532d11a39a088d1cd4a4faceb",
+    "git_blob": "6b63bc064708b31da9988045b0f66499d9fc6bf6"
+  },
+  "provenance": {
+    "bytes": 3696,
+    "sha256": "bf167f3acb31838420d73e1308b32eb4ba3eecd27e0ca240fb1f3ac2ca38c41d",
+    "git_blob": "33111203dd2f3abfad87664b212784ddf3ed0a0e"
+  },
+  "complete_author_input": {
+    "bytes": 139186,
+    "sha256": "fbd06704756a48770e944edc90eb160d4e6305473b7e6c610b66c89b67de5547",
+    "git_blob": "49a5dc1314def86bda39503c4f4808d52ec6b04a"
+  },
+  "body_selectors": {
+    "source": [
+      "source",
+      "body"
+    ],
+    "catalog_source": [
+      "parent_catalog",
+      "source",
+      "body"
+    ],
+    "std_source": [
+      "parent_std",
+      "source",
+      "body"
+    ],
+    "helper": [
+      "helper",
+      "body"
+    ],
+    "catalog_apis": [
+      "parent_catalog",
+      "apis"
+    ],
+    "std_apis": [
+      "parent_std",
+      "apis"
+    ],
+    "types": [
+      "declarations"
+    ],
+    "whole_type_inverses": [
+      "type_ledgers"
+    ]
+  },
+  "counts": {
+    "sources": 3,
+    "checked_parent_objects": 1,
+    "reviewed_uncompiled_parent_sources": 1,
+    "new_sources": 1,
+    "declarations": 4,
+    "definitions": 1,
+    "theorems": 3,
+    "audits": 3,
+    "completion_markers": 1,
+    "parent_apis": 9
+  },
+  "statement": {
+    "root_unit_predicate": "For each a : Fin 19 and p : Fin N, a.val + 2 ≤ p.val implies D.d root a p = false.",
+    "generic_equivalence": "RootUnits D root ↔ RootBounded D root, without adding totality, reachability or ordering hypotheses.",
+    "catalog_equivalence": "The complete NativeRows and seven-family CatalogRows model exists iff a model satisfying the same constraints plus RootUnits exists, with the same fixed root0 and node/word/edge/end/negative/implication/seed data.",
+    "strongest_endpoint": "The same complete LanguageClosed, LanguageSafe and fixed full seed-word acceptance premises produce a root-unit model preserving the entire accepted language and every Catalog flag.",
+    "unit_helper_correspondence": "At N=20, Fin bounds and a.val+2≤p.val are exactly the helper range(letter+2,20); a negative unit on the existing d atom has Boolean value false. No new atom or reachability cut is introduced.",
+    "native_families_unchanged": 10,
+    "catalog_families_unchanged": 7,
+    "none_and_some_zero_distinct": true,
+    "seed100_full_word_unchanged": true,
+    "all_states_reachable_assumed": false,
+    "earlierParents_enabled": false,
+    "helper171_integration": false,
+    "query_or_certificate": false
+  },
+  "public_types": [
+    {
+      "name": "rootUnits_iff_rootBounded",
+      "qualified_name": "Actual196StateRenaming.CatalogSymmetry.RootClauses.rootUnits_iff_rootBounded",
+      "type": "theorem rootUnits_iff_rootBounded (D : NativeTables N S Z) (root : Fin N) :\n    RootUnits D root ↔ RootBounded D root",
+      "type_pin": {
+        "bytes": 119,
+        "sha256": "9204674b2e8f2f5793936576e7c8dbf52898053b7887360259c00b39ddac91ac",
+        "git_blob": "11b7199e7a76c760f8925805b005457f71e019e8"
+      }
+    },
+    {
+      "name": "catalog_units_equivalence",
+      "qualified_name": "Actual196StateRenaming.CatalogSymmetry.RootClauses.catalog_units_equivalence",
+      "type": "theorem catalog_units_equivalence\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words) :\n    (∃ D : NativeTables N S Z, ∃ C : CatalogAux N nodes words,\n      NativeRows D root initial step finishOne finishTwo ∧\n      CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) ↔\n    (∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      RootUnits E root)",
+      "type_pin": {
+        "bytes": 969,
+        "sha256": "45ae62a841200ec0cc3c9b569d61a79dd8d63362401bbfc6a6ae24da85f9b92b",
+        "git_blob": "a209f2a79a239077e231bedd625c4a76b9ff2d23"
+      }
+    },
+    {
+      "name": "catalog_closed_safe_seed_units",
+      "qualified_name": "Actual196StateRenaming.CatalogSymmetry.RootClauses.catalog_closed_safe_seed_units",
+      "type": "theorem catalog_closed_safe_seed_units\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (valid bad : List (Fin 19) → Z → Prop)\n    (next : List (Fin 19) → Z → List (Fin 19) → Z → Prop)\n    (seedWord : List (Fin 19)) (seedEnd : Z)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed)\n    (hClosed : LanguageClosed D root valid next)\n    (hSafe : LanguageSafe D root valid bad)\n    (hSeed : Accepts D root seedWord seedEnd) :\n    ∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      LanguageClosed E root valid next ∧ LanguageSafe E root valid bad ∧\n      Accepts E root seedWord seedEnd ∧\n      (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧\n      (∀ w, A.flag w = C.flag w) ∧ RootUnits E root",
+      "type_pin": {
+        "bytes": 1478,
+        "sha256": "09bec78807b476a96fef321dbbac7ae5b519aae38fb446d0702d76a7b3fd0ea2",
+        "git_blob": "77e24bf6eee4ba6a0f340d36dea8a13136cefa2b"
+      }
+    }
+  ],
+  "audits": [
+    "Actual196StateRenaming.CatalogSymmetry.RootClauses.rootUnits_iff_rootBounded",
+    "Actual196StateRenaming.CatalogSymmetry.RootClauses.catalog_units_equivalence",
+    "Actual196StateRenaming.CatalogSymmetry.RootClauses.catalog_closed_safe_seed_units"
+  ],
+  "marker": "D64B_ACTUAL196_CATALOG_ROOT_UNIT_SEMANTICS01_COMPLETE",
+  "parent_authorities": {
+    "Std": {
+      "module": "P196.FoldedDFAMonitor.Actual196StateRenaming",
+      "source": {
+        "bytes": 20664,
+        "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+        "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+      },
+      "outcome": {
+        "bytes": 6854,
+        "sha256": "541f6f8481daafc7fa0a56adb02c05aac7da913b627ba663124ae3368de12c69",
+        "git_blob": "e402e28673ec7eaed5b3efa92fb2124c81ea846f"
+      },
+      "retention": {
+        "bytes": 9448,
+        "sha256": "c912dfc227b1ad0dd98582c6d99ad6a332d203dd40963bfeda69319d5dc0437f",
+        "git_blob": "77c2a5dea7fc74aa887117c193231fe73061af91"
+      },
+      "kernel_accepted": true,
+      "object": {
+        "bytes": 743440,
+        "sha256": "654881f70b09a25eacb1b0ccd774357f7bba14c586c059a4368903c5d4144acd",
+        "git_blob": "be5bdd28f2fefa62ab6e8d5185ad35697c4e5c7c"
+      },
+      "successful_source_rebuild": false
+    },
+    "Catalog": {
+      "module": "P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry",
+      "source": {
+        "bytes": 13526,
+        "sha256": "9982a6415a316a3b7c4ba7a16aa5be8faff4d22a861f90585f218800fe3d4fc6",
+        "git_blob": "e124dfab8f1d78f512bf9a66587eaddf6404231f"
+      },
+      "packet": {
+        "bytes": 23660,
+        "sha256": "4951c7a6e36f121e2b1076293ffb67555a549abc97d55dcf9be8f1fe424a7728",
+        "git_blob": "f4d82ed22f08ecc9ea4383dde51a63250988699a"
+      },
+      "independent_source_peer": {
+        "bytes": 5141,
+        "sha256": "ae5fee1fee443d222a617389bf55253f9da4a37a464de4689b11b99418348ed4",
+        "git_blob": "0446bfcf84542d8221946f154e2f845a4e664d71"
+      },
+      "source_checks_reused": 172,
+      "runtime_packet": {
+        "bytes": 18962,
+        "sha256": "84272a457aecfcf86477a5075f9e4474e34dda3e1705b8a127eb5005ea384d34",
+        "git_blob": "1238d6a642608d0ac2b289cbd1af8b4d62e665f0"
+      },
+      "kernel_accepted": false,
+      "current_runtime_unchanged": true
+    }
+  },
+  "helper": {
+    "pin": {
+      "bytes": 1812,
+      "sha256": "c4743da5384c126e1ea459626eb7b94ffd56cf48f158fc938a846a23a7bcf06a",
+      "git_blob": "d395e746bf27ea7d215dd6115d6de17bec345289"
+    },
+    "complete_body_in_input": true,
+    "modified": false,
+    "integrated": false,
+    "executed": false,
+    "clause_count_authority": {
+      "module": "P196.FoldedDFAMonitor.Actual196StateRenaming",
+      "theorem": "rootBoundClauseCount_twenty",
+      "type": "rootBoundClauseCount 20 = 171",
+      "accepted_source": {
+        "bytes": 20664,
+        "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+        "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+      },
+      "accepted_outcome": {
+        "bytes": 6854,
+        "sha256": "541f6f8481daafc7fa0a56adb02c05aac7da913b627ba663124ae3368de12c69",
+        "git_blob": "e402e28673ec7eaed5b3efa92fb2124c81ea846f"
+      },
+      "accepted_retention": {
+        "bytes": 9448,
+        "sha256": "c912dfc227b1ad0dd98582c6d99ad6a332d203dd40963bfeda69319d5dc0437f",
+        "git_blob": "77c2a5dea7fc74aa887117c193231fe73061af91"
+      },
+      "arithmetic_recomputed": false
+    },
+    "arithmetic_recomputed": false
+  },
+  "author_review": {
+    "producer": {
+      "bytes": 5521,
+      "sha256": "e47eaa8841657d4da9e8383d78a5961c013108894c2eaed22be9a1ded919c99c",
+      "git_blob": "aee88350b2a72126401b4abb7c58496f055ec982"
+    },
+    "input": {
+      "bytes": 139186,
+      "sha256": "fbd06704756a48770e944edc90eb160d4e6305473b7e6c610b66c89b67de5547",
+      "git_blob": "49a5dc1314def86bda39503c4f4808d52ec6b04a"
+    },
+    "intent": {
+      "bytes": 957,
+      "sha256": "945734a458a3064afbfa93d780e9645cc308e57b0a23a310089f0b3a982807b5",
+      "git_blob": "dc9d8ca76c82f54d94a12fd0d1acf5d3cfeeb45e"
+    },
+    "result": {
+      "bytes": 22422,
+      "sha256": "9c10684c4e1c9c9cb4476ef42bd6aa2366ea7d03e3622420e9eb10e518b13655",
+      "git_blob": "75085b1c96106e363ef4ec51e77f218ffd041473"
+    },
+    "checks_passed": 150,
+    "checks_failed": [],
+    "invocations": 1,
+    "prior_comparison_replays": 0,
+    "source_edits_for_observer_failures": false
+  },
+  "exact_type_adaptations": {
+    "count": 2,
+    "scope": "Only theorem names and RootBounded→RootUnits in the complete parent public types; complete whole-string forward/inverses are in the input and metadata.",
+    "all_Closed_Safe_full_word_premises_retained": true
+  },
+  "dedup": "No identical RootUnits predicate/endpoint in the retained parent34 or Catalog9 declaration inventories; no global search or novelty claim.",
+  "expected_peer_path": "/workspace/library-files/.scratch-d64b-actual196-catalog-root-units/source01/reviews/independent_source_review.json",
+  "physical_status": "OFFLINE_NO_PROBE",
+  "future_gates": [
+    "Independent SOURCE/API review of this exact source.",
+    "Actual accepted Catalog parent object before any dependent compilation.",
+    "A distinct reviewed one-fresh runtime and Root release before one compiler invocation.",
+    "Separate exact source/runtime integration review before applying the inert 171-clause helper to a fresh relation."
+  ],
+  "operations": {
+    "compiler_invocations": 0,
+    "solver_calls": 0,
+    "cnf_generation": 0,
+    "python_execution": 0,
+    "host_probes": 0,
+    "original_requests": 0,
+    "pack_operations": 0,
+    "ref_actions": 0
+  },
+  "execution_authorized": false,
+  "source_compiled": false,
+  "kernel_accepted": false,
+  "canonical_acceptance": false,
+  "P196_status": "UNRESOLVED",
+  "qualification": "This packet constructs and checks source metadata only. It does not run the helper, modify the native encoder, generate CNF, invoke a solver, construct a model/certificate, or claim actual196 orbit closure."
+}

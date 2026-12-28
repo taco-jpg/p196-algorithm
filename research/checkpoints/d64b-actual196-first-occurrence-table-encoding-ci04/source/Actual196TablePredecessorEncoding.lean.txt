@@ -1,0 +1,239 @@
+import P196.FoldedDFAMonitor.Actual196TablePredecessorClauses
+
+/-!
+An explicit clause-list encoding over the existing transition atoms.
+No auxiliary Boolean variable is introduced. The generated clause family
+is equivalent to RootCompatiblePredecessorClauses on the same table.
+The finite index count is inherited from the parent Lean theorem.
+-/
+
+namespace Actual196StateRenaming.CatalogSymmetry.TablePredecessorEncoding
+
+open Actual196StateRenaming.CatalogSymmetry.TablePredecessor
+
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 16384
+
+universe u v
+variable {N nodes words : Nat} {S : Type u} {Z : Type v}
+
+private def finStates : (n : Nat) → List (Fin n)
+  | 0 => []
+  | n + 1 => (⟨0, by omega⟩ : Fin (n + 1)) :: (finStates n).map Fin.succ
+
+private theorem finStates_complete : ∀ n, ∀ i : Fin n, i ∈ finStates n := by
+  intro n
+  induction n with
+  | zero =>
+      intro i
+      exact Fin.elim0 i
+  | succ n ih =>
+      intro i
+      change i ∈ (⟨0, by omega⟩ : Fin (n + 1)) :: (finStates n).map Fin.succ
+      by_cases hz : i.val = 0
+      · have he : i = (⟨0, by omega⟩ : Fin (n + 1)) := Fin.ext hz
+        exact List.mem_cons.mpr (Or.inl he)
+      · let j : Fin n := ⟨i.val - 1, by
+          have hi := i.isLt
+          omega⟩
+        have hj : j.succ = i := by
+          apply Fin.ext
+          change i.val - 1 + 1 = i.val
+          omega
+        exact List.mem_cons.mpr
+          (Or.inr (List.mem_map.mpr ⟨j, ih j, hj⟩))
+
+private def allPositions (N : Nat) : List (Fin N × Fin 19) :=
+  (finStates N).flatMap fun q => (finStates 19).map fun a => (q, a)
+
+private theorem allPositions_complete (q : Fin N) (a : Fin 19) :
+    (q, a) ∈ allPositions N := by
+  apply List.mem_flatMap.mpr
+  refine ⟨q, finStates_complete N q, ?_⟩
+  exact List.mem_map.mpr ⟨a, finStates_complete 19 a, rfl⟩
+
+def earlierPositions (q : Fin N) (a : Fin 19) : List (Fin N × Fin 19) :=
+  (allPositions N).filter fun x =>
+    decide (19 * x.1.val + x.2.val < 19 * q.val + a.val)
+
+theorem earlierPositions_mem (q r : Fin N) (a b : Fin 19) :
+    (r, b) ∈ earlierPositions q a ↔
+      19 * r.val + b.val < 19 * q.val + a.val := by
+  constructor
+  · intro h
+    have hp := (List.mem_filter.mp h).2
+    exact of_decide_eq_true hp
+  · intro h
+    apply List.mem_filter.mpr
+    refine ⟨allPositions_complete r b, ?_⟩
+    simpa using h
+
+inductive TransitionLiteral (N : Nat) where
+  | positive : Fin N → Fin 19 → Fin N → TransitionLiteral N
+  | negative : Fin N → Fin 19 → Fin N → TransitionLiteral N
+
+def LiteralHolds (D : NativeTables N S Z) : TransitionLiteral N → Prop
+  | .positive q a p => D.d q a p = true
+  | .negative q a p => D.d q a p = false
+
+def ClauseHolds (D : NativeTables N S Z) (clause : List (TransitionLiteral N)) : Prop :=
+  ∃ literal, literal ∈ clause ∧ LiteralHolds D literal
+
+def predecessor (p : Fin N) : Fin N :=
+  ⟨p.val - 1, by
+    have hp := p.isLt
+    omega⟩
+
+def predecessorClause (q : Fin N) (a : Fin 19) (p : Fin N) :
+    List (TransitionLiteral N) :=
+  .negative q a p ::
+    (earlierPositions q a).map fun x => .positive x.1 x.2 (predecessor p)
+
+theorem predecessorClause_holds
+    (D : NativeTables N S Z) (q : Fin N) (a : Fin 19) (p : Fin N) :
+    ClauseHolds D (predecessorClause q a p) ↔
+      D.d q a p = false ∨
+        ∃ r : Fin N, ∃ b : Fin 19,
+          19 * r.val + b.val < 19 * q.val + a.val ∧
+          D.d r b (predecessor p) = true := by
+  constructor
+  · rintro ⟨literal, hmem, hholds⟩
+    rcases List.mem_cons.mp hmem with he | htail
+    · subst literal
+      exact Or.inl hholds
+    · obtain ⟨x, hx, he⟩ := List.mem_map.mp htail
+      subst literal
+      exact Or.inr ⟨x.1, x.2, (earlierPositions_mem q x.1 a x.2).mp hx, hholds⟩
+  · intro h
+    rcases h with hfalse | ⟨r, b, hearlier, htrue⟩
+    · exact ⟨.negative q a p, List.mem_cons.mpr (Or.inl rfl), hfalse⟩
+    · refine ⟨.positive r b (predecessor p), ?_, htrue⟩
+      apply List.mem_cons.mpr
+      right
+      exact List.mem_map.mpr
+        ⟨(r, b), (earlierPositions_mem q r a b).mpr hearlier, rfl⟩
+
+theorem predecessorClause_holds_iff_relation
+    (D : NativeTables N S Z) (q : Fin N) (a : Fin 19) (p : Fin N)
+    (hp : 0 < p.val) :
+    ClauseHolds D (predecessorClause q a p) ↔
+      D.d q a p = false ∨
+        ∃ r : Fin N, ∃ b : Fin 19, ∃ z : Fin N,
+          19 * r.val + b.val < 19 * q.val + a.val ∧
+          z.val + 1 = p.val ∧ D.d r b z = true := by
+  constructor
+  · intro hc
+    rcases (predecessorClause_holds D q a p).mp hc with
+      hfalse | ⟨r, b, hearlier, htrue⟩
+    · exact Or.inl hfalse
+    · refine Or.inr ⟨r, b, predecessor p, hearlier, ?_, htrue⟩
+      change p.val - 1 + 1 = p.val
+      omega
+  · intro h
+    apply (predecessorClause_holds D q a p).mpr
+    rcases h with hfalse | ⟨r, b, z, hearlier, hzp, htrue⟩
+    · exact Or.inl hfalse
+    · have hz : z = predecessor p := by
+        apply Fin.ext
+        change z.val = p.val - 1
+        omega
+      exact Or.inr ⟨r, b, hearlier, by simpa only [hz] using htrue⟩
+
+def indexClause (N : Nat) (x : Nat × (Nat × Nat)) :
+    List (TransitionLiteral N) :=
+  if hq : x.1 < N then
+    if ha : x.2.1 < 19 then
+      if hp : x.2.2 < N then
+        predecessorClause ⟨x.1, hq⟩ ⟨x.2.1, ha⟩ ⟨x.2.2, hp⟩
+      else []
+    else []
+  else []
+
+theorem indexClause_at (q : Fin N) (a : Fin 19) (p : Fin N) :
+    indexClause N (q.val, (a.val, p.val)) = predecessorClause q a p := by
+  simp only [indexClause, dif_pos q.isLt, dif_pos a.isLt, dif_pos p.isLt]
+
+def encodedClauses (N : Nat) : List (List (TransitionLiteral N)) :=
+  (rootCompatibleTableClauseIndices N).map (indexClause N)
+
+def EncodedCNF (D : NativeTables N S Z) : Prop :=
+  ∀ clause, clause ∈ encodedClauses N → ClauseHolds D clause
+
+/-- The same-table equivalence has no normalization or reachability premise.
+Root bounds are used by the separate normalization/omission theorem. -/
+theorem encoded_clauses_iff (D : NativeTables N S Z) :
+    EncodedCNF D ↔ RootCompatiblePredecessorClauses D := by
+  constructor
+  · intro hCNF q a p hlarge hcompatible
+    have hindex :
+        (q.val, (a.val, p.val)) ∈ rootCompatibleTableClauseIndices N :=
+      (rootCompatibleTableClauseIndices_mem N q.val a.val p.val).mpr
+        ⟨q.isLt, a.isLt, hlarge, p.isLt, hcompatible⟩
+    have hclause : ClauseHolds D
+        (indexClause N (q.val, (a.val, p.val))) :=
+      hCNF _ (List.mem_map.mpr ⟨_, hindex, rfl⟩)
+    rw [indexClause_at] at hclause
+    exact (predecessorClause_holds_iff_relation D q a p (by omega)).mp hclause
+  · intro hPred clause hclause
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hclause
+    rcases x with ⟨q, a, p⟩
+    rcases (rootCompatibleTableClauseIndices_mem N q a p).mp hx with
+      ⟨hq, ha, hlarge, hp, hcompatible⟩
+    let q' : Fin N := ⟨q, hq⟩
+    let a' : Fin 19 := ⟨a, ha⟩
+    let p' : Fin N := ⟨p, hp⟩
+    have hi : indexClause N (q, (a, p)) = predecessorClause q' a' p' :=
+      indexClause_at q' a' p'
+    rw [hi]
+    apply (predecessorClause_holds_iff_relation D q' a' p' (by
+      change 0 < p
+      omega)).mpr
+    exact hPred q' a' p' hlarge hcompatible
+
+theorem encodedClauses_twenty_count :
+    (encodedClauses 20).length = 3078 := by
+  simpa only [encodedClauses, List.length_map] using
+    rootCompatibleTableClauseIndices_twenty_count
+
+theorem catalog_encoded_equivalence
+    (root : Fin N) (hroot : root.val = 0) (initial : S)
+    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)
+    (finishOne : S → Z → Z → Bool → Prop)
+    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)
+    (rootNode : Fin nodes)
+    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)
+    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)
+    (negative : Fin words → Prop)
+    (implication : Fin words → Fin words → Prop) (seed : Fin words) :
+    (∃ D : NativeTables N S Z, ∃ C : CatalogAux N nodes words,
+      NativeRows D root initial step finishOne finishTwo ∧
+      CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) ↔
+    (∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,
+      NativeRows E root initial step finishOne finishTwo ∧
+      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧
+      RootBounded E root ∧ EncodedCNF E) := by
+  constructor
+  · intro h
+    obtain ⟨E, A, hE, hA, hBound, hPred⟩ :=
+      (catalog_component_predecessor_equivalence root hroot initial
+        step finishOne finishTwo rootNode edge nodeOf endOf
+        negative implication seed).mp h
+    exact ⟨E, A, hE, hA, hBound, (encoded_clauses_iff E).mpr hPred⟩
+  · rintro ⟨E, A, hE, hA, hBound, hCNF⟩
+    apply (catalog_component_predecessor_equivalence root hroot initial
+      step finishOne finishTwo rootNode edge nodeOf endOf
+      negative implication seed).mpr
+    exact ⟨E, A, hE, hA, hBound, (encoded_clauses_iff E).mp hCNF⟩
+
+end Actual196StateRenaming.CatalogSymmetry.TablePredecessorEncoding
+
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessorEncoding.earlierPositions_mem
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessorEncoding.predecessorClause_holds
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessorEncoding.predecessorClause_holds_iff_relation
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessorEncoding.indexClause_at
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessorEncoding.encoded_clauses_iff
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessorEncoding.encodedClauses_twenty_count
+#print axioms Actual196StateRenaming.CatalogSymmetry.TablePredecessorEncoding.catalog_encoded_equivalence
+
+#eval IO.println "D64B_ACTUAL196_TABLE_PREDECESSOR_ENCODING01_COMPLETE"

@@ -1,0 +1,106 @@
+{
+  "schema": "P196.FirstOccurrenceCI04.RepairedSourcePacket.v1",
+  "status": "UNCOMPILED_SOURCE_REPAIRED_INDEPENDENTLY_REVIEWED",
+  "module": "P196.FoldedDFAMonitor.Actual196CatalogFirstOccurrence",
+  "source": {
+    "bytes": 10054,
+    "sha256": "aec7749f2e7f2981c39c8ded29a6da63590efc833e7cd598bc9a262ca67ed989",
+    "git_blob": "e0d8f24b6a4de534729531cc5fd18cf388f07027"
+  },
+  "source_sha256": "aec7749f2e7f2981c39c8ded29a6da63590efc833e7cd598bc9a262ca67ed989",
+  "source_body": "import P196.FoldedDFAMonitor.Actual196RootFirstOccurrence\nimport P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry\n\nnamespace Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses\n\nopen Actual196StateRenaming.RootFirstOccurrence\n\nset_option Elab.async false\nset_option maxHeartbeats 4000000\n\nuniverse u v\nvariable {N nodes words : Nat} {S : Type u} {Z : Type v}\n\n/-- These clauses use only existing root transition atoms. Destinations above\na+1 are already forbidden by the accepted root bound. -/\ndef RootPredecessorClauses (D : NativeTables N S Z) (root : Fin N) : Prop :=\n  ∀ a : Fin 19, ∀ p : Fin N, 2 ≤ p.val → p.val ≤ a.val + 1 →\n    D.d root a p = false ∨\n      ∃ b : Fin 19, ∃ q : Fin N,\n        b.val < a.val ∧ q.val + 1 = p.val ∧ D.d root b q = true\n\ntheorem first_occurrence_implies_clauses\n    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)\n    (hOrder : RootFirstOccurrence D root) :\n    RootPredecessorClauses D root := by\n  intro a p hlow _\n  cases hp : D.d root a p with\n  | false => exact Or.inl rfl\n  | true =>\n      exact Or.inr (root_predecessor_seen D root hroot hOrder a p hp hlow)\n\n/-- Under the retained root bound, the predecessor implications enforce every\nlower root label's earlier occurrence, not merely its immediate predecessor. -/\ntheorem predecessor_clauses_iff_first_occurrence\n    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)\n    (hBound : RootBounded D root) :\n    RootPredecessorClauses D root ↔ RootFirstOccurrence D root := by\n  constructor\n  · intro hPred\n    have H : ∀ n : Nat, ∀ p : Fin N, p.val = n →\n        ∀ a : Fin 19, D.d root a p = true →\n          ∀ q : Fin N, q.val < p.val →\n            q = root ∨ ∃ b : Fin 19, b.val < a.val ∧ D.d root b q = true := by\n      intro n\n      induction n using Nat.strongRecOn with\n      | ind n ih =>\n          intro p hpval a hp q hq\n          by_cases hqzero : q.val = 0\n          · left\n            apply Fin.ext\n            omega\n          · have hlarge : 2 ≤ p.val := by omega\n            rcases hPred a p hlarge (hBound a p hp) with hf | ⟨b, r, hba, hrp, hbr⟩\n            · rw [hp] at hf\n              cases hf\n            · by_cases hqr : q = r\n              · subst q\n                exact Or.inr ⟨b, hba, hbr⟩\n              · have hneq : q.val ≠ r.val := by\n                  intro he\n                  exact hqr (Fin.ext he)\n                have hqrlt : q.val < r.val := by omega\n                have hrn : r.val < n := by omega\n                rcases ih r.val hrn r rfl b hbr q hqrlt with hrootq | ⟨c, hcb, hcq⟩\n                · exact Or.inl hrootq\n                · exact Or.inr ⟨c, by omega, hcq⟩\n    intro a p hp q hq\n    exact H p.val p rfl a hp q hq\n  · intro hOrder\n    exact first_occurrence_implies_clauses D root hroot hOrder\n\n/-- Enumeration used by the new root-only implication helper. -/\ndef rootPredecessorClauseIndices : List (Nat × Nat) :=\n  (List.range 19).flatMap fun a => (List.range a).map fun i => (a, i + 2)\n\ntheorem rootPredecessorClauseIndices_count :\n    rootPredecessorClauseIndices.length = 171 := by\n  calc\n    rootPredecessorClauseIndices.length = (List.range 19).sum := by\n      simp only [rootPredecessorClauseIndices, List.length_flatMap,\n        List.length_map, List.length_range, List.map_id']\n    _ = 171 := by rfl\n\ntheorem rootPredecessorClauseIndices_mem (a p : Nat) :\n    (a, p) ∈ rootPredecessorClauseIndices ↔\n      a < 19 ∧ 2 ≤ p ∧ p ≤ a + 1 := by\n  constructor\n  · intro h\n    obtain ⟨b, hb, hbp⟩ := List.mem_flatMap.mp h\n    obtain ⟨i, hi, he⟩ := List.mem_map.mp hbp\n    have hbv : b < 19 := List.mem_range.mp hb\n    have hiv : i < b := List.mem_range.mp hi\n    have hba : b = a := congrArg Prod.fst he\n    have hip : i + 2 = p := congrArg Prod.snd he\n    subst b\n    omega\n  · rintro ⟨ha, hlo, hhi⟩\n    apply List.mem_flatMap.mpr\n    refine ⟨a, List.mem_range.mpr ha, ?_⟩\n    apply List.mem_map.mpr\n    refine ⟨p - 2, List.mem_range.mpr (by omega), ?_⟩\n    apply Prod.ext\n    · rfl\n    · change p - 2 + 2 = p\n      omega\n\ntheorem exists_catalog_first_occurrence\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) :\n    ∃ r : Renaming root,\n      NativeRows (rename D r) root initial step finishOne finishTwo ∧\n      CatalogRows (rename D r) (renameCatalog C r) root rootNode\n        edge nodeOf endOf negative implication seed ∧\n      RootFirstOccurrence (rename D r) root ∧\n      RootBounded (rename D r) root ∧\n      RootPredecessorClauses (rename D r) root ∧\n      (∀ w z, Accepts (rename D r) root w z ↔ Accepts D root w z) ∧\n      (∀ w, (renameCatalog C r).flag w = C.flag w) := by\n  obtain ⟨r, hE, hOrder, hBound, hLang⟩ :=\n    exists_native_first_occurrence D root hroot initial step finishOne finishTwo hD\n  refine ⟨r, hE, catalogRows_rename D C root rootNode edge nodeOf endOf\n    negative implication seed r hC, hOrder, hBound,\n    first_occurrence_implies_clauses (rename D r) root hroot hOrder, hLang, ?_⟩\n  intro w\n  rfl\n\ntheorem catalog_predecessor_equivalence\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words) :\n    (∃ D : NativeTables N S Z, ∃ C : CatalogAux N nodes words,\n      NativeRows D root initial step finishOne finishTwo ∧\n      CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) ↔\n    (∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      RootBounded E root ∧ RootPredecessorClauses E root) := by\n  constructor\n  · rintro ⟨D, C, hD, hC⟩\n    obtain ⟨r, hE, hA, _, hBound, hPred, _, _⟩ :=\n      exists_catalog_first_occurrence D C root hroot initial step finishOne finishTwo\n        rootNode edge nodeOf endOf negative implication seed hD hC\n    exact ⟨rename D r, renameCatalog C r, hE, hA, hBound, hPred⟩\n  · rintro ⟨E, A, hE, hA, _, _⟩\n    exact ⟨E, A, hE, hA⟩\n\ntheorem catalog_closed_safe_seed_predecessor\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (valid bad : List (Fin 19) → Z → Prop)\n    (next : List (Fin 19) → Z → List (Fin 19) → Z → Prop)\n    (seedWord : List (Fin 19)) (seedEnd : Z)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed)\n    (hClosed : LanguageClosed D root valid next)\n    (hSafe : LanguageSafe D root valid bad)\n    (hSeed : Accepts D root seedWord seedEnd) :\n    ∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      LanguageClosed E root valid next ∧ LanguageSafe E root valid bad ∧\n      Accepts E root seedWord seedEnd ∧\n      (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧\n      (∀ w, A.flag w = C.flag w) ∧\n      RootBounded E root ∧ RootPredecessorClauses E root := by\n  obtain ⟨r, hE, hA, _, hBound, hPred, hLang, hFlags⟩ :=\n    exists_catalog_first_occurrence D C root hroot initial step finishOne finishTwo\n      rootNode edge nodeOf endOf negative implication seed hD hC\n  refine ⟨rename D r, renameCatalog C r, hE, hA, ?_, ?_,\n    (hLang seedWord seedEnd).mpr hSeed, hLang, hFlags, hBound, hPred⟩\n  · exact (languageClosed_congr D (rename D r) root valid next hLang).mpr hClosed\n  · exact (languageSafe_congr D (rename D r) root valid bad hLang).mpr hSafe\n\nend Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses\n\n#print axioms Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.first_occurrence_implies_clauses\n#print axioms Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.predecessor_clauses_iff_first_occurrence\n#print axioms Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.rootPredecessorClauseIndices_count\n#print axioms Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.rootPredecessorClauseIndices_mem\n#print axioms Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.exists_catalog_first_occurrence\n#print axioms Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.catalog_predecessor_equivalence\n#print axioms Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.catalog_closed_safe_seed_predecessor\n#eval IO.println \"D64B_ACTUAL196_CATALOG_FIRST_OCCURRENCE01_COMPLETE\"\n",
+  "imports": [
+    "P196.FoldedDFAMonitor.Actual196RootFirstOccurrence",
+    "P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry"
+  ],
+  "audits": [
+    "Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.first_occurrence_implies_clauses",
+    "Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.predecessor_clauses_iff_first_occurrence",
+    "Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.rootPredecessorClauseIndices_count",
+    "Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.rootPredecessorClauseIndices_mem",
+    "Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.exists_catalog_first_occurrence",
+    "Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.catalog_predecessor_equivalence",
+    "Actual196StateRenaming.CatalogSymmetry.FirstOccurrenceClauses.catalog_closed_safe_seed_predecessor"
+  ],
+  "markers": [
+    "D64B_ACTUAL196_CATALOG_FIRST_OCCURRENCE01_COMPLETE"
+  ],
+  "complete_repair_packet": {
+    "bytes": 117408,
+    "sha256": "e673e01333927a14db2e278ec0f2561cd3e30c342a12d3e2243af4f30463e5c9",
+    "git_blob": "f7d8838f43324adc918101d2ba38001886000d4e"
+  },
+  "source_delta": {
+    "bytes": 22578,
+    "sha256": "95327c707ec67c63c0e311e5e22e10b32af2ee41a3b01bc34af26e1595e245f3",
+    "git_blob": "0ec5b3530cbeaa8e6a6edd992ab87d2cc257d9e2"
+  },
+  "previous_packet": {
+    "bytes": 13709,
+    "sha256": "e760440fff0622cdbc50307e5444e9c809f0a3ad367ba62d55c0c6fb107d1eb8",
+    "git_blob": "6a024d601817ddc91c5ad535ad05032001cf7921"
+  },
+  "previous_source": {
+    "bytes": 9846,
+    "sha256": "0e6733ae3a3d0444ccbbd5ffaa4c3e83a4b0961c7e75b475ae154b08ea3a6a54",
+    "git_blob": "6ff480c77183176529f39b521bb6a18f18ff25a7"
+  },
+  "independent_source_peer": {
+    "bytes": 25376,
+    "sha256": "c7f24251eff8b533e9403b215e323d2e2460a9d9404516357c4c57cc6af4c135",
+    "git_blob": "53ef8135d54ad3b09694767b053cc4ddf0bf81a4"
+  },
+  "prior_compiler_status": "ACTUAL_TWO_SITE_FAILURE_REPAIR",
+  "accepted_parent_authority": {
+    "input": {
+      "bytes": 69016,
+      "sha256": "173e5acfa48b81e99a54d8b2fd305afeaac9f4f594d19acd608a311e902b272d",
+      "git_blob": "ea1e71775108d4a5fa5aff9530ddb89abd1f94a9"
+    },
+    "outcome": {
+      "bytes": 8816,
+      "sha256": "05869ce6188ce6f9c2a5e78617b83535d029ae9de94806583427b03475fdbedf",
+      "git_blob": "73dc5854eabc3658f14f871684fe528beff6f78e"
+    },
+    "retention": {
+      "bytes": 8521,
+      "sha256": "9e3d625506981f984094caad36834ba5d06da620569d8f29ad97c04c4fa74eb7",
+      "git_blob": "7c22254e5db6e0c14fb02d0ff02f069ee15c3ab9"
+    },
+    "actual": {
+      "bytes": 2974,
+      "sha256": "5745f3ebd42f7e35624f4f021a7fbf3fdd73c5c165fc6daeb1db4c9c607eac62",
+      "git_blob": "d359887b6c9e805ddc8ee25b2570359a2d973e43"
+    },
+    "prior_cache": {
+      "bytes": 5831,
+      "sha256": "e09b10867d59bf800498c310e48aa03d494bfb9149f08828c9ff4b9942b79934",
+      "git_blob": "5f56c2ac4d25a659b43bbfb0f119e269b1a18dcd"
+    },
+    "runtime_peer": {
+      "bytes": 40209,
+      "sha256": "6fbb9a0e49a95cbe78f033ee06bd8dfb9f26cd8398905d9e7dceeb8e2a158dbb",
+      "git_blob": "28785c5eb675a5c1700b6eecc916c17c6966dc41"
+    },
+    "cache_index": {
+      "bytes": 8920,
+      "sha256": "3bda5c56a1cb398c07e8cba878048d8b3ec27d4fc378870df22d6bc7ba7297e1",
+      "git_blob": "a76721588eba33877b43b1b1d2c05eacc3334b0d"
+    },
+    "accepted_modules": [
+      "P196.FoldedDFAMonitor.Actual196RootFirstOccurrence"
+    ],
+    "failed_module": "P196.FoldedDFAMonitor.Actual196CatalogFirstOccurrence",
+    "unattempted_modules": [
+      "P196.FoldedDFAMonitor.Actual196TableFirstOccurrence",
+      "P196.FoldedDFAMonitor.Actual196TablePredecessorClauses",
+      "P196.FoldedDFAMonitor.Actual196TablePredecessorEncoding"
+    ],
+    "whole_chain_accepted": false,
+    "original_consumed": true,
+    "original_refetch_authorized": false
+  },
+  "kernel_accepted": false,
+  "execution_authorized": false,
+  "source_comparison_replays": 0
+}

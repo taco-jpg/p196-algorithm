@@ -1,0 +1,511 @@
+import P196.FoldedDFAMonitor.Actual196RootFirstOccurrence
+
+/-!
+Component-seed, row-major normalization of a total finite transition table.
+
+At source row q, every label at most q is admitted as a component seed.
+A smaller destination label above q must already occur in an earlier
+row-major transition. No state-reachability hypothesis is imposed.
+
+The proof minimizes a finite positional rank among root-fixed relabelings
+that retain the existing root-destination bounds. A violating downward
+swap fixes every earlier source row. Earlier destinations need only be
+nonincreasing: an earlier occurrence of the larger swapped label decreases.
+
+This source does not generate clauses, run a solver, or establish a concrete
+196 certificate. The complete native rows and the full accepted language
+are transported by the existing state-renaming interfaces.
+-/
+
+namespace Actual196StateRenaming.TableFirstOccurrence
+
+open Actual196StateRenaming.RootFirstOccurrence
+
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+
+universe u v
+variable {N : Nat} {S : Type u} {Z : Type v}
+
+private def vectorRank (base : Nat) : Nat → (Nat → Nat) → Nat
+  | 0, _ => 0
+  | m + 1, f => f 0 * base ^ m + vectorRank base m (fun i => f (i + 1))
+
+private theorem vectorRank_lt_pow (base : Nat) :
+    ∀ m : Nat, ∀ f : Nat → Nat,
+      (∀ i, i < m → f i < base) →
+      vectorRank base m f < base ^ m := by
+  intro m
+  induction m with
+  | zero =>
+      intro f _
+      change 0 < 1
+      omega
+  | succ m ih =>
+      intro f hf
+      have hhead : f 0 + 1 ≤ base := by
+        have h := hf 0 (by omega)
+        omega
+      have htail : vectorRank base m (fun i => f (i + 1)) < base ^ m := by
+        apply ih
+        intro i hi
+        exact hf (i + 1) (by omega)
+      change f 0 * base ^ m + vectorRank base m (fun i => f (i + 1)) <
+        base ^ (m + 1)
+      calc
+        f 0 * base ^ m + vectorRank base m (fun i => f (i + 1)) <
+            f 0 * base ^ m + base ^ m := Nat.add_lt_add_left htail _
+        _ = (f 0 + 1) * base ^ m := by
+          simp only [Nat.add_mul, Nat.one_mul]
+        _ ≤ base * base ^ m := Nat.mul_le_mul_right _ hhead
+        _ = base ^ (m + 1) := by
+          rw [Nat.pow_succ]
+          exact Nat.mul_comm _ _
+
+/-- Only nonincrease, not equality, is required before the selected strict
+decrease. The new digits are bounded; the old suffix can be arbitrary. -/
+private theorem vectorRank_lt_prefix (base : Nat) :
+    ∀ m : Nat, ∀ f g : Nat → Nat, ∀ k : Nat,
+      k < m →
+      (∀ i, i < m → f i < base) →
+      (∀ i, i < k → f i ≤ g i) →
+      f k < g k →
+      vectorRank base m f < vectorRank base m g := by
+  intro m
+  induction m with
+  | zero =>
+      intro f g k hk _ _ _
+      omega
+  | succ m ih =>
+      intro f g k hk hf hprefix hdrop
+      cases k with
+      | zero =>
+          have hhead : f 0 + 1 ≤ g 0 := by omega
+          have htail : vectorRank base m (fun i => f (i + 1)) < base ^ m := by
+            apply vectorRank_lt_pow
+            intro i hi
+            exact hf (i + 1) (by omega)
+          change f 0 * base ^ m + vectorRank base m (fun i => f (i + 1)) <
+            g 0 * base ^ m + vectorRank base m (fun i => g (i + 1))
+          calc
+            f 0 * base ^ m + vectorRank base m (fun i => f (i + 1)) <
+                f 0 * base ^ m + base ^ m := Nat.add_lt_add_left htail _
+            _ = (f 0 + 1) * base ^ m := by
+              simp only [Nat.add_mul, Nat.one_mul]
+            _ ≤ g 0 * base ^ m := Nat.mul_le_mul_right _ hhead
+            _ ≤ g 0 * base ^ m + vectorRank base m (fun i => g (i + 1)) :=
+              by omega
+      | succ k =>
+          have hhead : f 0 ≤ g 0 := hprefix 0 (by omega)
+          have htail :
+              vectorRank base m (fun i => f (i + 1)) <
+              vectorRank base m (fun i => g (i + 1)) := by
+            apply ih (fun i => f (i + 1)) (fun i => g (i + 1)) k (by omega)
+            · intro i hi
+              exact hf (i + 1) (by omega)
+            · intro i hi
+              exact hprefix (i + 1) (by omega)
+            · exact hdrop
+          change f 0 * base ^ m + vectorRank base m (fun i => f (i + 1)) <
+            g 0 * base ^ m + vectorRank base m (fun i => g (i + 1))
+          calc
+            f 0 * base ^ m + vectorRank base m (fun i => f (i + 1)) ≤
+                g 0 * base ^ m + vectorRank base m (fun i => f (i + 1)) :=
+              Nat.add_le_add_right (Nat.mul_le_mul_right _ hhead) _
+            _ < g 0 * base ^ m + vectorRank base m (fun i => g (i + 1)) :=
+              Nat.add_lt_add_left htail _
+
+private theorem least_nat {P : Nat → Prop} (hex : ∃ n, P n) :
+    ∃ n, P n ∧ ∀ m, m < n → ¬ P m := by
+  classical
+  have aux : ∀ n, P n → ∃ k, P k ∧ ∀ m, m < k → ¬ P m := by
+    intro n
+    refine Nat.strong_induction_on n ?_
+    intro n ih hn
+    by_cases hsmall : ∃ m, m < n ∧ P m
+    · obtain ⟨m, hm, hPm⟩ := hsmall
+      exact ih m hm hPm
+    · refine ⟨n, hn, ?_⟩
+      intro m hm hPm
+      exact hsmall ⟨m, hm, hPm⟩
+  obtain ⟨n, hn⟩ := hex
+  exact aux n hn
+
+private def tableDigit (v : Fin N → Fin 19 → Fin N) (i : Nat) : Nat :=
+  if hi : i < 19 * N then
+    (v ⟨i / 19, by omega⟩ ⟨i % 19, Nat.mod_lt i (by omega)⟩).val
+  else 0
+
+private def tableRank (v : Fin N → Fin 19 → Fin N) : Nat :=
+  vectorRank N (19 * N) (tableDigit v)
+
+private theorem tableDigit_lt (v : Fin N → Fin 19 → Fin N)
+    (i : Nat) (hi : i < 19 * N) : tableDigit v i < N := by
+  simpa only [tableDigit, dif_pos hi] using
+    (v ⟨i / 19, by omega⟩ ⟨i % 19, Nat.mod_lt i (by omega)⟩).isLt
+
+private theorem tableDigit_at (v : Fin N → Fin 19 → Fin N)
+    (q : Fin N) (a : Fin 19) :
+    tableDigit v (19 * q.val + a.val) = (v q a).val := by
+  have hq := q.isLt
+  have ha := a.isLt
+  have hi : 19 * q.val + a.val < 19 * N := by omega
+  have hquot : (19 * q.val + a.val) / 19 = q.val := by omega
+  have hrem : (19 * q.val + a.val) % 19 = a.val := by omega
+  have hqFin :
+      (⟨(19 * q.val + a.val) / 19, by omega⟩ : Fin N) = q := by
+    apply Fin.ext
+    exact hquot
+  have haFin :
+      (⟨(19 * q.val + a.val) % 19,
+        Nat.mod_lt (19 * q.val + a.val) (by omega)⟩ : Fin 19) = a := by
+    apply Fin.ext
+    exact hrem
+  simpa only [tableDigit, dif_pos hi, hqFin, haFin]
+
+def transitionRename (v : Fin N → Fin 19 → Fin N) {root : Fin N}
+    (r : Renaming root) (q : Fin N) (a : Fin 19) : Fin N :=
+  r.forward (v (r.backward q) a)
+
+def RootDestBounded (root : Fin N) (v : Fin N → Fin 19 → Fin N) : Prop :=
+  ∀ a : Fin 19, (v root a).val ≤ a.val + 1
+
+/-- Each row admits its own label and all smaller labels as component seeds.
+Every other smaller destination label has already occurred in row-major order. -/
+def ComponentFirstOccurrence (v : Fin N → Fin 19 → Fin N) : Prop :=
+  ∀ q : Fin N, ∀ a : Fin 19, ∀ z : Fin N,
+    z.val < (v q a).val →
+      z.val ≤ q.val ∨ ∃ u : Fin N, ∃ b : Fin 19,
+        19 * u.val + b.val < 19 * q.val + a.val ∧ v u b = z
+
+private theorem swap_down_le (p z y : Fin N) (hzp : z.val < p.val)
+    (hyz : y ≠ z) : (swapState p z y).val ≤ y.val := by
+  by_cases hyp : y = p
+  · subst y
+    rw [swapState_left]
+    omega
+  · simpa only [swapState_fixed p z y hyp hyz] using (Nat.le_refl y.val)
+
+/-- If the smaller label is absent before the violating position, the swap
+also preserves all root units. A root occurrence of that smaller label must
+be at or after the selected root letter, where the larger label is allowed. -/
+private theorem root_bound_swap
+    (v : Fin N → Fin 19 → Fin N) (root : Fin N) (hroot : root.val = 0)
+    (q : Fin N) (a : Fin 19) (z : Fin N)
+    (hzq : q.val < z.val) (hzp : z.val < (v q a).val)
+    (habsent : ∀ u : Fin N, ∀ b : Fin 19,
+      19 * u.val + b.val < 19 * q.val + a.val → v u b ≠ z)
+    (hbound : RootDestBounded root v) :
+    ∀ b : Fin 19, (swapState (v q a) z (v root b)).val ≤ b.val + 1 := by
+  intro b
+  by_cases hp : v root b = v q a
+  · rw [hp, swapState_left]
+    have hb := hbound b
+    have hpval := congrArg Fin.val hp
+    omega
+  · by_cases hz : v root b = z
+    · have hnotEarlier :
+          ¬ (19 * root.val + b.val < 19 * q.val + a.val) := by
+        intro hi
+        exact habsent root b hi hz
+      have hbLt := b.isLt
+      have haLt := a.isLt
+      have hqZero : q.val = 0 := by omega
+      have hqRoot : q = root := by
+        apply Fin.ext
+        omega
+      have hab : a.val ≤ b.val := by omega
+      have hpBound : (v q a).val ≤ a.val + 1 := by
+        simpa only [hqRoot] using hbound a
+      rw [hz, swapState_right]
+      omega
+    · rw [swapState_fixed (v q a) z (v root b) hp hz]
+      exact hbound b
+
+/-- A root-fixed conjugation normalizes the entire total table while retaining
+the existing root bounds. States outside the root's reachable component
+remain in the same finite state set and are not deleted or ruled out. -/
+theorem exists_component_first_occurrence_renaming
+    (root : Fin N) (hroot : root.val = 0) (v : Fin N → Fin 19 → Fin N) :
+    ∃ r : Renaming root,
+      ComponentFirstOccurrence (transitionRename v r) ∧
+      RootDestBounded root (transitionRename v r) := by
+  classical
+  obtain ⟨r0, _, h0⟩ := exists_first_occurrence_renaming root hroot (v root)
+  have h0Bound : RootDestBounded root (transitionRename v r0) := by
+    intro a
+    simpa only [transitionRename, r0.backward_root] using h0 a
+  let Eligible : Nat → Prop := fun n =>
+    ∃ r : Renaming root,
+      RootDestBounded root (transitionRename v r) ∧
+      tableRank (transitionRename v r) = n
+  have hex : ∃ n, Eligible n :=
+    ⟨tableRank (transitionRename v r0), r0, h0Bound, rfl⟩
+  obtain ⟨n, hn, hmin⟩ := least_nat hex
+  obtain ⟨r, hBound, hRank⟩ := hn
+  refine ⟨r, ?_, hBound⟩
+  let w : Fin N → Fin 19 → Fin N := transitionRename v r
+  change ComponentFirstOccurrence w
+  intro q a z hz
+  by_cases hsmall : z.val ≤ q.val
+  · exact Or.inl hsmall
+  · by_cases hseen : ∃ u : Fin N, ∃ b : Fin 19,
+        19 * u.val + b.val < 19 * q.val + a.val ∧ w u b = z
+    · exact Or.inr hseen
+    · apply False.elim
+      have hzq : q.val < z.val := by omega
+      let p : Fin N := w q a
+      have hzp : z.val < p.val := hz
+      have hnoz : ∀ u : Fin N, ∀ b : Fin 19,
+          19 * u.val + b.val < 19 * q.val + a.val → w u b ≠ z := by
+        intro u b hi he
+        exact hseen ⟨u, b, hi, he⟩
+      have hpRoot : p ≠ root := by
+        intro he
+        have hv := congrArg Fin.val he
+        omega
+      have hzRoot : z ≠ root := by
+        intro he
+        have hv := congrArg Fin.val he
+        omega
+      let s : Renaming root := swapRenaming root p z hpRoot hzRoot
+      let r' : Renaming root := composeRenaming r s
+      let w' : Fin N → Fin 19 → Fin N := transitionRename v r'
+      have hFix : ∀ u : Fin N, u.val ≤ q.val → s.backward u = u := by
+        intro u hu
+        have hup : u ≠ p := by
+          intro he
+          have hv := congrArg Fin.val he
+          omega
+        have huz : u ≠ z := by
+          intro he
+          have hv := congrArg Fin.val he
+          omega
+        exact swapState_fixed p z u hup huz
+      have hChange : ∀ u : Fin N, ∀ b : Fin 19, u.val ≤ q.val →
+          w' u b = swapState p z (w u b) := by
+        intro u b hu
+        change swapState p z (w (s.backward u) b) = swapState p z (w u b)
+        exact congrArg (fun t => swapState p z (w t b)) (hFix u hu)
+      have hEarly : ∀ u : Fin N, ∀ b : Fin 19,
+          19 * u.val + b.val < 19 * q.val + a.val →
+            (w' u b).val ≤ (w u b).val := by
+        intro u b hi
+        have hb := b.isLt
+        have ha := a.isLt
+        have hu : u.val ≤ q.val := by omega
+        rw [hChange u b hu]
+        exact swap_down_le p z (w u b) hzp (hnoz u b hi)
+      have hDrop : (w' q a).val < (w q a).val := by
+        rw [hChange q a (Nat.le_refl q.val)]
+        change (swapState p z p).val < p.val
+        rw [swapState_left]
+        exact hzp
+      have hNewBound : RootDestBounded root w' := by
+        intro b
+        rw [hChange root b (by omega)]
+        exact root_bound_swap w root hroot q a z hzq hzp hnoz hBound b
+      let k : Nat := 19 * q.val + a.val
+      have hk : k < 19 * N := by
+        have hq := q.isLt
+        have ha := a.isLt
+        dsimp [k]
+        omega
+      have hRankDrop : tableRank w' < tableRank w := by
+        change vectorRank N (19 * N) (tableDigit w') <
+          vectorRank N (19 * N) (tableDigit w)
+        apply vectorRank_lt_prefix N (19 * N) (tableDigit w') (tableDigit w) k hk
+        · intro i hi
+          exact tableDigit_lt w' i hi
+        · intro i hi
+          have hiN : i < 19 * N := by omega
+          let u : Fin N := ⟨i / 19, by omega⟩
+          let b : Fin 19 := ⟨i % 19, Nat.mod_lt i (by omega)⟩
+          have hdecode : 19 * u.val + b.val = i := by
+            dsimp [u, b]
+            omega
+          have hpos : 19 * u.val + b.val < 19 * q.val + a.val := by
+            change i < 19 * q.val + a.val at hi
+            omega
+          calc
+            tableDigit w' i = (w' u b).val := by
+              simpa only [hdecode] using tableDigit_at w' u b
+            _ ≤ (w u b).val := hEarly u b hpos
+            _ = tableDigit w i := by
+              simpa only [hdecode] using (tableDigit_at w u b).symm
+        · change tableDigit w' (19 * q.val + a.val) <
+            tableDigit w (19 * q.val + a.val)
+          simpa only [tableDigit_at] using hDrop
+      have hLess : tableRank w' < n := by
+        rw [← hRank]
+        exact hRankDrop
+      exact (hmin (tableRank w') hLess) ⟨r', hNewBound, rfl⟩
+
+/-- Boolean-table version of component-seed first occurrence. -/
+def NativeComponentFirstOccurrence (D : NativeTables N S Z) : Prop :=
+  ∀ q : Fin N, ∀ a : Fin 19, ∀ p : Fin N, D.d q a p = true →
+    ∀ z : Fin N, z.val < p.val →
+      z.val ≤ q.val ∨ ∃ u : Fin N, ∃ b : Fin 19,
+        19 * u.val + b.val < 19 * q.val + a.val ∧ D.d u b z = true
+
+/-- All complete native closure and safety rows, the old root bounds, and the
+entire accepted language coexist with the stronger full-table normalization. -/
+theorem exists_native_component_first_occurrence
+    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)
+    (initial : S)
+    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)
+    (finishOne : S → Z → Z → Bool → Prop)
+    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)
+    (hD : NativeRows D root initial step finishOne finishTwo) :
+    ∃ r : Renaming root,
+      NativeRows (rename D r) root initial step finishOne finishTwo ∧
+      NativeComponentFirstOccurrence (rename D r) ∧
+      RootBounded (rename D r) root ∧
+      (∀ w z, Accepts (rename D r) root w z ↔ Accepts D root w z) := by
+  classical
+  let v : Fin N → Fin 19 → Fin N :=
+    fun q a => Classical.choose (hD.oneHot q a)
+  have hv : ∀ q a, D.d q a (v q a) = true := by
+    intro q a
+    exact (Classical.choose_spec (hD.oneHot q a)).1
+  have hu : ∀ q a p, D.d q a p = true → p = v q a := by
+    intro q a p hp
+    exact (Classical.choose_spec (hD.oneHot q a)).2 p hp
+  obtain ⟨r, hOrder, hBound⟩ :=
+    exists_component_first_occurrence_renaming root hroot v
+  have hDest : ∀ q a p, (rename D r).d q a p = true →
+      p = transitionRename v r q a := by
+    intro q a p hp
+    have hback : D.d (r.backward q) a (r.backward p) = true := hp
+    calc
+      p = r.forward (r.backward p) := (r.forward_backward p).symm
+      _ = r.forward (v (r.backward q) a) :=
+        congrArg r.forward (hu (r.backward q) a (r.backward p) hback)
+  have hChoice : ∀ q a, (rename D r).d q a (transitionRename v r q a) = true := by
+    intro q a
+    simpa only [rename, transitionRename, r.backward_forward] using hv (r.backward q) a
+  refine ⟨r, nativeRows_rename D root initial step finishOne finishTwo r hD,
+    ?_, ?_, ?_⟩
+  · intro q a p hp z hz
+    have hpv := hDest q a p hp
+    have hzv : z.val < (transitionRename v r q a).val := by
+      simpa only [hpv] using hz
+    rcases hOrder q a z hzv with hsmall | ⟨u, b, hi, he⟩
+    · exact Or.inl hsmall
+    · refine Or.inr ⟨u, b, hi, ?_⟩
+      rw [← he]
+      exact hChoice u b
+  · intro a p hp
+    rw [hDest root a p hp]
+    exact hBound a
+  · intro w z
+    exact accepts_rename_iff D r w z
+
+/-- The full-table property includes the preceding root-only first-occurrence
+property. This implication imposes no reachability condition. -/
+theorem native_component_implies_root_first_occurrence
+    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)
+    (hOrder : NativeComponentFirstOccurrence D) :
+    Actual196StateRenaming.RootFirstOccurrence.RootFirstOccurrence D root := by
+  intro a p hp z hz
+  rcases hOrder root a p hp z hz with hsmall | ⟨u, b, hi, hd⟩
+  · left
+    apply Fin.ext
+    omega
+  · have ha := a.isLt
+    have huZero : u.val = 0 := by omega
+    have huRoot : u = root := by
+      apply Fin.ext
+      omega
+    have hb : b.val < a.val := by omega
+    refine Or.inr ⟨b, hb, ?_⟩
+    simpa only [huRoot] using hd
+
+/-- The predecessor-only implication used by a possible zero-variable clause
+encoding follows from the full property. Its earlier position can be in any
+previous row or a previous letter of the same row. -/
+theorem component_predecessor_seen
+    (D : NativeTables N S Z) (hOrder : NativeComponentFirstOccurrence D)
+    (q : Fin N) (a : Fin 19) (p : Fin N) (hp : D.d q a p = true)
+    (hlarge : q.val + 2 ≤ p.val) :
+    ∃ u : Fin N, ∃ b : Fin 19, ∃ z : Fin N,
+      19 * u.val + b.val < 19 * q.val + a.val ∧
+      z.val + 1 = p.val ∧ D.d u b z = true := by
+  let z : Fin N := ⟨p.val - 1, by
+    have hpN := p.isLt
+    omega⟩
+  have hzval : z.val = p.val - 1 := rfl
+  have hzp : z.val < p.val := by omega
+  rcases hOrder q a p hp z hzp with hsmall | ⟨u, b, hi, hd⟩
+  · omega
+  · exact ⟨u, b, z, hi, by omega, hd⟩
+
+/-- Every fixed condition on the complete accepted language is preserved at
+the same state count. State-label restrictions are not smuggled into the
+language-property parameter. -/
+theorem native_language_property_equivalence
+    (root : Fin N) (hroot : root.val = 0) (initial : S)
+    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)
+    (finishOne : S → Z → Z → Bool → Prop)
+    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)
+    (property : (List (Fin 19) → Z → Prop) → Prop) :
+    (∃ D : NativeTables N S Z,
+      NativeRows D root initial step finishOne finishTwo ∧
+      property (Accepts D root)) ↔
+    (∃ E : NativeTables N S Z,
+      NativeRows E root initial step finishOne finishTwo ∧
+      property (Accepts E root) ∧ RootBounded E root ∧
+      NativeComponentFirstOccurrence E) := by
+  constructor
+  · rintro ⟨D, hD, hProperty⟩
+    obtain ⟨r, hRows, hOrder, hBound, hLang⟩ :=
+      exists_native_component_first_occurrence D root hroot initial
+        step finishOne finishTwo hD
+    refine ⟨rename D r, hRows, ?_, hBound, hOrder⟩
+    rw [acceptance_predicate_eq D (rename D r) root hLang]
+    exact hProperty
+  · rintro ⟨E, hRows, hProperty, _, _⟩
+    exact ⟨E, hRows, hProperty⟩
+
+/-- The exact complete seed word/center and the full semantic Closed/Safe
+relations are unchanged. This is an equivalence of model existence, not a
+claim that any model or certificate has been found. -/
+theorem seeded_closed_safe_equivalence
+    (root : Fin N) (hroot : root.val = 0) (initial : S)
+    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)
+    (finishOne : S → Z → Z → Bool → Prop)
+    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)
+    (valid bad : List (Fin 19) → Z → Prop)
+    (next : List (Fin 19) → Z → List (Fin 19) → Z → Prop)
+    (seed : List (Fin 19)) (center : Z) :
+    (∃ D : NativeTables N S Z,
+      NativeRows D root initial step finishOne finishTwo ∧
+      LanguageClosed D root valid next ∧ LanguageSafe D root valid bad ∧
+      Accepts D root seed center) ↔
+    (∃ E : NativeTables N S Z,
+      NativeRows E root initial step finishOne finishTwo ∧
+      LanguageClosed E root valid next ∧ LanguageSafe E root valid bad ∧
+      Accepts E root seed center ∧ RootBounded E root ∧
+      NativeComponentFirstOccurrence E) := by
+  constructor
+  · rintro ⟨D, hRows, hClosed, hSafe, hSeed⟩
+    obtain ⟨r, hRows', hOrder, hBound, hLang⟩ :=
+      exists_native_component_first_occurrence D root hroot initial
+        step finishOne finishTwo hRows
+    refine ⟨rename D r, hRows', ?_, ?_, (hLang seed center).mpr hSeed,
+      hBound, hOrder⟩
+    · exact (languageClosed_congr D (rename D r) root valid next hLang).mpr hClosed
+    · exact (languageSafe_congr D (rename D r) root valid bad hLang).mpr hSafe
+  · rintro ⟨E, hRows, hClosed, hSafe, hSeed, _, _⟩
+    exact ⟨E, hRows, hClosed, hSafe, hSeed⟩
+
+end Actual196StateRenaming.TableFirstOccurrence
+
+#print axioms Actual196StateRenaming.TableFirstOccurrence.exists_component_first_occurrence_renaming
+#print axioms Actual196StateRenaming.TableFirstOccurrence.exists_native_component_first_occurrence
+#print axioms Actual196StateRenaming.TableFirstOccurrence.native_component_implies_root_first_occurrence
+#print axioms Actual196StateRenaming.TableFirstOccurrence.component_predecessor_seen
+#print axioms Actual196StateRenaming.TableFirstOccurrence.native_language_property_equivalence
+#print axioms Actual196StateRenaming.TableFirstOccurrence.seeded_closed_safe_equivalence
+
+#eval IO.println "D64B_ACTUAL196_TABLE_FIRST_OCCURRENCE01_COMPLETE"
