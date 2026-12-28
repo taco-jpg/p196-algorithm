@@ -1,0 +1,37 @@
+{
+  "schema": "p196.e8.seventh-profile.offline-harness-derivation.v1",
+  "status": "CLOSED_REVIEWER_HARNESS_ONLY_NO_AUTHOR_CHANGE",
+  "historical_uninvoked_draft": {
+    "git_blob": "3ae038b10442f58fe89c620fde427b88cca01796",
+    "sha256": "296246c4fe1042304913be7dd671a78ab3048d3e543ab41294f7a768ed3890b0",
+    "bytes": 3619
+  },
+  "current": {
+    "git_blob": "41f6fc338366f8cc8dc262ca6844c0a628367f6f",
+    "sha256": "ea1ed65818fd5cc475ed7d4602a11046dfa14680792ce8afef0e7eb04b250b0c",
+    "bytes": 3651
+  },
+  "exact_regions": [
+    {
+      "before": "if (H.canon(result) !== H.canon(expected))",
+      "after": "if (JSON.stringify(H.canon(result)) !== JSON.stringify(H.canon(expected)))"
+    }
+  ],
+  "reason": "The canonicalizer returns objects. Canonical JSON strings, rather than object reference identity, must be compared.",
+  "historical_draft_complete_text": "#!/usr/bin/env node\n// Offline review reproduction only. No network, compiler, proof replay, or Git mutation.\nimport { readFileSync } from \"node:fs\";\nimport { dirname, resolve, relative, isAbsolute } from \"node:path\";\nimport { fileURLToPath } from \"node:url\";\nimport { createHash } from \"node:crypto\";\nimport { verifySeventhPeer } from \"./VERIFY.mjs\";\n\nconst here = dirname(fileURLToPath(import.meta.url));\nconst root = resolve(process.argv[2] || resolve(here, \"../../..\"));\nconst read = path => readFileSync(path, \"utf8\");\nconst hash = (algorithm, bytes) => createHash(algorithm).update(bytes).digest(\"hex\");\nconst textPin = text => {\n  const bytes = Buffer.from(text, \"utf8\");\n  return {\n    git_blob: hash(\"sha1\", Buffer.concat([Buffer.from(\"blob \" + bytes.length + \"\\0\"), bytes])),\n    sha256: hash(\"sha256\", bytes),\n    bytes: bytes.length\n  };\n};\nconst same = (a, b) => a.git_blob === b.git_blob && a.sha256 === b.sha256 && a.bytes === b.bytes;\nconst required = [\n  [\"INTEGRITY_HELPER.js\", {git_blob:\"bf64ce3b3d936f120ef6fde3438353dfa885faa4\",sha256:\"07aa0a03265d8afb0062b4c2d17e8a58991621965c8e71b6fd6f0113ef0c8111\",bytes:2342}],\n  [\"GIT_HASH_HELPER.js\", {git_blob:\"22b22ee560f7e90636b8544186ff42af8ea762bd\",sha256:\"c243d33ba6abdb2659beeae65aed4c61a2ecaff6db3b732faa65670acff8b55d\",bytes:1659}],\n  [\"VERIFY.mjs\", {\"git_blob\":\"0fd64496da039283963a8c68f10225e11a5b4de8\",\"sha256\":\"856b1548f5c0e58451e2725e0ea0e88e344f4f9309912dd97691d9b8dab11e15\",\"bytes\":24569}],\n  [\"INPUTS.json\", {\"git_blob\":\"c712222ef36828073f0f2a08593cd8c69d8ed466\",\"sha256\":\"39026987d161669dcce8dfb8c77735c936c6b9d693c2b63cf95264897982bbd6\",\"bytes\":350175}],\n  [\"CHECKS.json\", {\"git_blob\":\"3a31c7d87f85bf3c6c2b69fbe79f4ec1f9ebed12\",\"sha256\":\"2e01d2f389597428cfa0d585f579398b206a1ddb8fb9db67d0118c0802f1d56c\",\"bytes\":263552}]\n];\nfor (const [name, pin] of required) {\n  if (!same(textPin(read(resolve(here, name))), pin)) throw Error(\"Pinned file mismatch: \" + name);\n}\nconst integritySource = read(resolve(here, \"INTEGRITY_HELPER.js\"));\nconst load = key => {\n  if (key !== \"RootRecoveryUtilitiesSource\") throw Error(\"Unknown helper dependency: \" + key);\n  return integritySource;\n};\nconst H = eval(integritySource);\nconst G = eval(read(resolve(here, \"GIT_HASH_HELPER.js\")));\nconst input = JSON.parse(read(resolve(here, \"INPUTS.json\")));\nconst bodies = {};\nconst repositoryPath = path => {\n  const full = resolve(root, path), part = relative(root, full);\n  if (isAbsolute(path) || part === \"..\" || part.startsWith(\"../\")) throw Error(\"Unsafe repository path\");\n  return full;\n};\nfor (const file of input.input_files) {\n  const text = read(repositoryPath(file.path));\n  if (!same(textPin(text), file.pin)) throw Error(\"Input mismatch: \" + file.path);\n  bodies[file.pin.git_blob] = text;\n}\nfor (const file of input.additional_inputs) {\n  if (!/^[A-Z_]+$/.test(file.role)) throw Error(\"Unsafe input role\");\n  const text = read(resolve(here, \"inputs\", file.role + \".json\"));\n  if (!same(textPin(text), file.pin)) throw Error(\"Additional input mismatch: \" + file.role);\n  bodies[file.pin.git_blob] = text;\n}\nconst result = verifySeventhPeer(input, bodies, G);\nconst expected = JSON.parse(read(resolve(here, \"CHECKS.json\")));\nif (H.canon(result) !== H.canon(expected)) throw Error(\"Reproduced checks differ from the full sealed checks\");\nprocess.stdout.write(JSON.stringify({\n  status: result.status,\n  check_count: result.check_count,\n  passed: result.passed,\n  failed: result.failed,\n  source_compiled: false,\n  native_acceptance: null,\n  network_requests: 0,\n  compiler_invocations: 0\n}, null, 2) + \"\\n\");\nprocess.exitCode = result.failed ? 1 : 0;\n",
+  "forward_verified": true,
+  "reverse_verified": true,
+  "independent_verifier_unchanged": {
+    "git_blob": "0fd64496da039283963a8c68f10225e11a5b4de8",
+    "sha256": "856b1548f5c0e58451e2725e0ea0e88e344f4f9309912dd97691d9b8dab11e15",
+    "bytes": 24569
+  },
+  "independent_checks_unchanged": {
+    "git_blob": "3a31c7d87f85bf3c6c2b69fbe79f4ec1f9ebed12",
+    "sha256": "2e01d2f389597428cfa0d585f579398b206a1ddb8fb9db67d0118c0802f1d56c",
+    "bytes": 263552
+  },
+  "node_harness_invocations": 0,
+  "compiler_invocations": 0,
+  "author_source_changes": 0
+}
