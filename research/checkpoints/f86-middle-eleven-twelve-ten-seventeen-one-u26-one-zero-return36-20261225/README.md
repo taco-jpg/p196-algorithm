@@ -1,0 +1,5 @@
+# Checked conditional nine-zero return and exit at column36
+
+Three isolated components preserve the exact SAME A/P/U history. The generic matched-base0 kernel handles an explicit following U=9: a zero Q returns to a matched-base0 nine frame two columns later; a one Q exits through A=9, P=8 and U=18. A separate actual-future lemma excludes next Q values 2, 7, 11 and 16 from the q=B=1, zero-low-carry frame. Their column35 application gives the complete conditional return at36 and six correlated exit rows.
+
+The U35=9 guard is retained. The return does not prove unconditional propagation, and the exit does not assert a zero reflected P37 carry. The full original consumer remains frozen and P196 remains undecided. Every current isolated component passed compilation, official replay and complete imported literal audit under 60 CPU/60 wall seconds, one CPU, 8 GiB memory and 64 MiB stack. All three failed compile attempts, preparatory errors, exact source/tactic corrections and actual costs are retained. No successful or imported stage was repeated.
