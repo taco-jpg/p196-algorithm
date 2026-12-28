@@ -1,4 +1,4 @@
-import P196.Direct196Nongrowth.Foundation
+import P196.Foundations.LychrelDigitSums
 
 /-!
 SOURCE_ONLY_UNCOMPILED.
