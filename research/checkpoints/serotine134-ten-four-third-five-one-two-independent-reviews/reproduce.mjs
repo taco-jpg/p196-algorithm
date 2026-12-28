@@ -1,0 +1,18 @@
+import { readFileSync } from "node:fs";
+const read = name => readFileSync(name,"utf8");
+const H = Function(read("hash_runtime.js")+"\nreturn hashText;")();
+const I = JSON.parse(read("INPUTS.json"));
+const Reports = Object.fromEntries(I.module_keys.map(g=>[g,JSON.parse(read(g+"/COMBINED_REVIEW.json"))]));
+const Bindings = JSON.parse(read("REVIEW_BINDINGS.json"));
+const actualText = read(Bindings.prerequisite_commit_metadata_file);
+if(JSON.stringify(H(actualText))!==JSON.stringify(Bindings.prerequisite_commit_metadata_pin))throw Error("Actual prerequisite metadata pin differs");
+const actual = JSON.parse(actualText);
+if(actual.sha!==Bindings.prerequisite_report_commit || actual.tree.sha!==Bindings.prerequisite_report_tree)throw Error("Actual prerequisite commit/tree differs");
+if(actual.parents.length!==1 || actual.parents[0].sha!==Bindings.prerequisite_author_parent)throw Error("Actual prerequisite parent differs");
+const checkReview = Function(read("check_review.js")+"\nreturn checkReview;")();
+const checkReports = Function(read("check_reports.js")+"\nreturn checkReports;")();
+const source = checkReview(I,H), report = checkReports(I,Reports,source,H,Bindings);
+if(JSON.stringify(source)!==JSON.stringify(JSON.parse(read("CHECKS.json"))))throw Error("Whole source result differs");
+if(JSON.stringify(report)!==JSON.stringify(JSON.parse(read("REPORT_CONTRACT_CHECKS.json"))))throw Error("Whole report result differs");
+if(source.checks_failed || report.checks_failed)throw Error("Independent review failure");
+console.log(JSON.stringify({schema:"p196-three-module-independent-returned-review-v1",source_commits:I.source_commits,author_finals:I.author_finals,source,report,source_checks:source.checks_passed,report_checks:report.checks_passed,failures:0,author_suite_executions:0,scalar_census_executions:0,native_executions:0,original_requests:0}));
