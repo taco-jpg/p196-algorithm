@@ -1,0 +1,37 @@
+<!-- E8_LIVE_CURRENT_BEGIN -->
+### E8 current Root authority — ROOT183 live continuation
+
+P196 **UNDECIDED**. Original196 Entry, physical realization 和 unrestrictedFirst228 remain OPEN. f86 retains main. Root recovery branch `research/e8-prefix-certificate-recovery-continuation86` remains published ROOT182 `e47d88f5d54af1cebb101148ddd052138a93bbd0`, tree `50af96afaf7a81324d27cd7938ac732e2ae2d241`; full publication `3582a5d514903b2b0c22c470326b56e81ec5f69f`. ROOT183 physical checkpoint assembly is active. Existing Git project storage; no Library duplicate.
+
+**Accepted foundations reused.** Heads `5aae2066bad02b697ff4e1765e042a82f5c140aa`, actual Seam625 `359cf425e7b10a95d6a9d937945cc745cef30dcf`, actual Sixth625 `4c4f7cf43b6241a160b932460bf96300f943fcd4`, Seventh `cb7041168f2b18a925e566b6f126273a379f800b`. No accepted proof is rebuilt for reassurance. No union of incompatible maps is an accepted input.
+
+#### Exact new native failures 和 repairs
+
+**Q14 SOURCE03 native02: exact out-of-memory failure.** Original strict log `cb85efa92d272a43e2093a97fc1e6bcaaac62c7c` contains `INTERNAL PANIC: out of memory`; receipt `bb1da65677d2dc226209df62101c1a6630a1ce4c`: exit1,114.217465287s,RSS7914448KiB, no wall timeout. Failure admission `38c0c0cb8f188a56afb3d4fe918b26a74d6c6420`; collector02 complete publication is preserved by real-parts index `75624eaa2ccd2e58ca507a4ee0cce05bfc563033`, canonical graft audit index `e3ad23919ff69fe000127144fbcc0abfe198cf55`, permanent guard `61f87ab878246257ba54206e6796813a9634193b`. Both originals18085403579/18085938330 和 both ownlogs are CONSUMED_FOREVER. No strict/replay/axiom acceptance.
+
+**Q14 SOURCE04 arithmetic memory repair:** source `06a0f9fb7954f1f1b03811fb87705e12b25f170b`, complete author packet `373c950093d2c41dd0bd45e820592204b5164af9`, independent handoff `2f68e9c438b547b779d45486a3e0576c9ab0d463`, Root source adoption `4c1530c34f3f08047d66f92049fcf5e124f8a74f`. 1,676 independent checks/27 findings; all106 explicit carry equations checked;44 tiny scalar cases separate. Four private proofs rewritten,15 private helpers; both complete public bodies/types, actual adapters,105 required records 和 limits unchanged. Module `P196.NeutralNineCap.EightBulkFourteenSeventhBoundary`: `returning_phase_nine_fourteen_boundary_profile` 和 `returning_phase_nine_fourteen_inlet_pair_impossible`. SAME positive304*k, width≥7, phase9 tail[6,10,10,6], fifth10, sixth14, actual sixthLow9=0/sixthLow10=1. **UNCOMPILED**; no OOM-site localization or speedup claim. Spatial owns FIRST SOURCE04 preparation; Root owns controls review/firstactivation.
+
+**Q13 native01: exact two compiler errors.** Successful collector `640ddaf57bac64ade8f34713d8e122a46015237e`, run52396510584/job162073944539. Strict log `6ea667fbd454fa1c95a08661d5a5718bd8db4b76`: unused private `exit19` binder at350 和 unknown `even_edge_last_output` at616;36.483s,RSS665392KiB,exit1. Failure admission `02b0a1acd38eba01d57d873e1e1c881d4483d91a`; full publication index `6e44d4f3d0c36e9173377262863190acb8839772`; canonical graft `10380ac8e95f76f85c3b65f34f78fbec31531877`/1951files/2234PASS; audit index `ff1bc5f13368bb519a51e5ee496bda5488d243ea`. Permanent guard `6185f8f0d2189aa1650438abdd42eaf4d9e4c733`: originals18086304534/18087857612 和 both ownlogs CONSUMED_FOREVER. Error-generated sorryAx is **not accepted proof**. Periodic owns narrow SOURCE02 repair `bc891471691fa6e6d096db77ad609205b5fc1ef4`: private binder rename 和 qualification of the existing accepted terminal-boundary theorem only. Both public endpoints in `EightBulkThirteenLateCarry` unchanged: `returning_phase_eleven_nine_fifth_low_twelve_zero`, `returning_phase_nine_ten_thirteen_seventh_restrictions`. **UNCOMPILED**; full source closure/preparation active. Complement737 genuine review is explicitly paused, not abandoned or duplicated.
+
+#### Three live hosted operations
+
+**Heads-on-Seam625 intake01 ACTIVE:** candidate `8ee4f9063be500ece63be368d48124c71ae52d98`, run52395630254/job162070968923/attempt1; Root adoption `0c56f6cacf3b8a94ab749d3202504247fcea3acc`, activation `792f999e8dffa17a3448c5dcaa1ad23fb02102ad`. 9423 independent author-custody checks retained; Root22binding checks. Actual compatible626/required103 remain null until original receipt admission. Ownlog/originals UNREQUESTED_UNTIL_TERMINAL_ROOT_EXCLUSIVE.
+
+**Upper native03 SUCCESS first collector ACTIVE:** candidate `73fb3482457caa729ea1e0c6a95e997a995bb887`, run52399441357/job162083871957/attempt1. Root independent adoption `afc37a0f03741e6be62c5e94c68d1751da31d545`:753PASS,70 complete bodies/8065358B; activation `485f88895117d27e3a1b7ce3ddb956c6214028f6`. Exact receipt18091320379 before data18089732637. Producer `dccd15b963a3d549008db78c227632606527ec7e` native03 run52387992084 reports success; original strict/replay/axiom admission remains pending. Prospective `EightBulkUpperTailTenRefinement` endpoints: SAME positive304*k, phase11[6,6,2,5],width≥5⇒fifth≠10; phase9[6,10,10,6],fifth10,width≥6⇒correlated13/14/18 sixth profiles. No new kernel credit until originals inspected.
+
+**Fifth intake04 SUCCESS first large-member collector ACTIVE:** candidate `dbbdb3037155d4817d4f75e9996c55e98baed435`, run52399431271/job162083836162/attempt1. Root independent adoption `b0ce6cb8201da23fb791d12eb875307ed5f3c863`:691PASS,61 complete bodies/4101141B; activation `2794e9687acabd4c763ed86761285265b087ff86`. Exact receipt18088394529 before data18091001353. Successful Seam large-member family retained, all streaming/resource/path algorithms unchanged; fixed626/appenderf6e/plane73a/packer2f0d/master passed/retry-field metadata only. Packed-member length remains unknown. **Actual626 remains null.**
+
+All activated collectors may already have consumed originals: no competing requests or reruns. Collector ownlogs remain UNREQUESTED until terminal and Root-exclusive. Producer ownlogs are CONSUMED_FOREVER.
+
+#### Pending Heads mathematical cohort
+
+All statements use the SAME positive304*k return 和 actual cell/carry adapters. **None has native acceptance yet.**
+
+- Eighteen exclusion source `578ab6c0d421bf03aaa73035e55688724929c562`, genuine5360PASS: width≥4,A7(11)=9,A8(10)=18 impossible.
+- Nonzero/zero source `15819daa7015fa0ede6045fa9ccc0c623974460b`, genuine `217bdd62139e7a96bc22952c37087ca0fc32afb3`/4263PASS: nonzero low-inlet forces correlated[14,4,9,z] output; A8(10)=0 impossible.
+- Complement source `737bec64b81e040acc18dd5e0596dcc27d89a120`, author `b4cb63a19c467a482ce093590d2e96b025548c1c`: low0/high1 forces width≥5, A7(9,10)=(1,6), A8(8..11)=(3,13,9,z),15≤A7(12)≤18,10≤z≤17. Independent review checkpoint verifier141d0d08/inputsc953b66c is paused for Q13 repair.
+- Classification source `d67abe60f6e9a601f8c4a641b5f1ae48606fa356`, author `5939d39238d7fe747b9d40bbd82bfdf9dc21e981`: A7(11)=9⇒A8(10)=9 和 one of the two correlated profiles. Three pending dependencies remain prospective same-cohort sources.
+- Crop37 exclusion source `a923cdd369e624a26d99fea7ef63443a34d39fb5`, author `ae0c0a7241a8af417c89234cd8b101819c898a2b`: width≥4,actual A8[14,4,9,10] or[3,13,9,14]⇒False via actual crops15/22/30/37. 3776 new factored checks; no old1710/1691 census replay. Frontier owns genuine review.
+
+All permanent old guards/unknown-write exclusions in ROOT182 remain authoritative. Local executor OFFLINE502_DO_NOT_PROBE. No main write or accepted result overwrite. Continue exact mathematical repair, native gates 和 original admissions.
+<!-- E8_LIVE_CURRENT_END -->
