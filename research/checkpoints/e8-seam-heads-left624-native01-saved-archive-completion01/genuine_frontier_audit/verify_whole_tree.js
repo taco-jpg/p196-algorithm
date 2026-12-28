@@ -1,0 +1,12 @@
+function wholeReview(parent,subject,files,grafts,nodes,G){
+ const checks=[],added=[],seenGrafts=[],changes=[],ck=(check,pass,detail)=>{checks.push({check,result:pass?"PASS":"FAIL",detail});if(!pass)throw Error(check);};
+ ck("sole exact parent",subject.parents.length===1&&subject.parents[0].sha===parent.sha,{parent:parent.sha,subject:subject.sha});
+ const wanted=new Map(files.map(r=>[r.path,r])),wantedGrafts=new Map(grafts.map(r=>[r.path,r]));ck("unique addition paths",wanted.size===files.length&&wantedGrafts.size===grafts.length,{files:files.length,grafts:grafts.length});
+ for(const[sha,n]of Object.entries(nodes))ck("complete canonical node "+sha,n.sha===sha&&n.truncated===false&&G.treeHash(n.tree)===sha,n.tree.length);
+ function walk(o,n,path){if(o===n)return;changes.push({path,before:o,after:n});const old=new Map((o?nodes[o].tree:[]).map(r=>[r.path,r])),next=nodes[n].tree,newMap=new Map(next.map(r=>[r.path,r]));
+  for(const[name,r]of old){const nr=newMap.get(name),p=path?path+"/"+name:name;ck("no deletion "+p,!!nr,r);if(r.sha===nr.sha&&r.mode===nr.mode&&r.type===nr.type)ck("unchanged subtree entry "+p,true,{sha:r.sha,type:r.type,mode:r.mode});else ck("only additive ancestor change "+p,r.type==="tree"&&nr.type==="tree"&&r.mode===nr.mode,{before:r.sha,after:nr.sha});}
+  for(const r of next){const before=old.get(r.path),p=path?path+"/"+r.path:r.path;if(before&&before.sha===r.sha&&before.type===r.type&&before.mode===r.mode)continue;const graft=wantedGrafts.get(p);if(graft){ck("exact original graft "+p,!before&&r.type==="tree"&&r.mode==="040000"&&r.sha===graft.sha,graft);seenGrafts.push(graft);continue;}if(r.type==="tree"){walk(before?.sha||null,r.sha,p);continue;}const expected=wanted.get(p);ck("no ordinary overwrite "+p,!before,p);ck("exact ordinary addition "+p,!!expected&&r.type==="blob"&&r.mode==="100644"&&r.sha===expected.sha&&(!("size"in r)||r.size===expected.bytes),expected||r);added.push({path:p,sha:r.sha,bytes:expected.bytes,type:r.type,mode:r.mode});}
+ }
+ walk(parent.tree.sha,subject.tree.sha,"");ck("all and only specified additions",added.length===files.length&&seenGrafts.length===grafts.length,{ordinary:added.length,grafts:seenGrafts.length});
+ return{schema:"p196.e8.seam-saved-completion.peer-whole-canonical.v1",status:"PASS",parent,subject,complete_nodes:nodes,changed_nodes:changes,added_files:added,exact_grafts:seenGrafts,ordinary_additions:added.length,graft_additions:seenGrafts.length,overwrites:0,deletions:0,check_count:checks.length,checks};
+}

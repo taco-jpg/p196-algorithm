@@ -1,0 +1,16 @@
+function verifyCoverCandidate(w,fresh,G){
+ const checks=[],c=(name,pass,detail=null)=>checks.push({name,pass:!!pass,detail}),norm=es=>es.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha})).sort((a,b)=>a.path.localeCompare(b.path)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),parentOf=p=>p.split("/").slice(0,-1).join("/");
+ c("selected commit",fresh.commit.sha===w.commit&&fresh.commit.tree.sha===w.tree);c("sole fixed parent",fresh.commit.parents.length===1&&fresh.commit.parents[0].sha===w.parent);c("parent complete tree",fresh.parent.sha===w.parent&&fresh.parent.tree.sha===w.parent_tree);c("unique selected paths",new Set(w.selected.map(f=>f.path)).size===w.selected.length);
+ const expected=new Map(),nodes=new Map(w.nodes.map(n=>[n.path,n]));
+ for(const n of [...w.nodes].sort((a,b)=>b.path.split("/").length-a.path.split("/").length||b.path.length-a.path.length)){
+ const before=n.before_sha?fresh.trees[n.before_sha].tree:[],actual=fresh.trees[n.sha].tree;c("fresh canonical node "+n.path,G.treeHash(actual)===n.sha&&!fresh.trees[n.sha].truncated);c("fresh base node "+n.path,n.before_sha?G.treeHash(before)===n.before_sha&&same(norm(before),norm(n.before_entries)):n.before_entries.length===0);
+ const out=new Map(before.map(e=>[e.path,{path:e.path,mode:e.mode,type:e.type,sha:e.sha}]));
+ for(const f of w.selected.filter(f=>parentOf(f.path)===n.path)){const leaf=f.path.split("/").at(-1);c("ordinary new leaf no overwrite "+f.path,!out.has(leaf)&&f.kind==="ordinary"&&f.type==="blob"&&f.mode==="100644");out.set(leaf,{path:leaf,mode:f.mode,type:f.type,sha:f.sha});}
+ for(const child of w.nodes.filter(x=>x.path!==""&&parentOf(x.path)===n.path)){const leaf=child.path.split("/").at(-1),old=out.get(leaf);c("changed child base binding "+child.path,child.before_sha?old?.sha===child.before_sha&&old.type==="tree":!old);out.set(leaf,{path:leaf,mode:"040000",type:"tree",sha:expected.get(child.path)});}
+ const entries=[...out.values()],sha=G.treeHash(entries);expected.set(n.path,sha);c("independently derived full node "+n.path,sha===n.sha&&same(norm(entries),norm(actual)));c("author expected full node "+n.path,same(norm(n.expected_entries),norm(actual)));
+ for(const e of before){const child=nodes.get(n.path?n.path+"/"+e.path:e.path),a=actual.find(x=>x.path===e.path);c("preserve existing entry "+(n.path?n.path+"/":"")+e.path,!!a&&a.mode===e.mode&&a.type===e.type&&a.sha===(child?expected.get(child.path):e.sha));}}
+ c("independent root",expected.get("")===w.tree);
+ const resolve=path=>{let id=w.tree;for(const [i,p]of path.split("/").entries()){const e=fresh.trees[id]?.tree.find(x=>x.path===p);if(!e)return null;if(i===path.split("/").length-1)return e;id=e.sha;}return null;};
+ for(const f of w.selected){const e=resolve(f.path);c("fresh selected path "+f.path,e&&e.sha===f.sha&&e.mode===f.mode&&e.type===f.type);}
+ c("no source or ref operations",w.overwrites===0&&w.deletions===0&&w.ref_writes===0&&w.original_requests===0&&w.opaque_body_reads===0&&w.local_remote_gets===0&&w.runtime_actions===0);
+ return{schema:"p196.two18.genuine-canonical-candidate.v1",candidate:w.commit,tree:w.tree,parent:w.parent,checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,ordinary_additions:w.selected.length,changed_nodes:w.nodes.length};}

@@ -1,0 +1,53 @@
+function verify(i,H,G){
+ const c=[];function ck(name,pass){c.push({name,pass:!!pass});if(!pass)throw Error(name);}const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const p={};for(const[k,s]of Object.entries(i))p[k]=JSON.parse(s);
+ const old=p.parentMap,now=p.map,r=p.receipt,pr=p.parentReceipt,a=p.accepted,plan=p.plan,col=p.collector,pack=p.pack,tr=p.transport,b=p.bindings,up=p.upload;
+ const mp=G.textPin(i.map),rp=G.textPin(i.receipt),pp=G.textPin(i.plan),op=G.textPin(i.parentMap),orp=G.textPin(i.parentReceipt);
+ ck("actual625 and exact624 parent",Object.keys(now).length===625&&Object.keys(old).length===624&&r.pairs===625&&r.accepted_target_count===1&&r.reused_existing_pair_count===624);
+ for(const[m,v]of Object.entries(old))ck("complete accepted parent record "+m,eq(now[m],v));
+ ck("only new module is accepted Sixth",eq(Object.keys(now).filter(m=>!(m in old)),[a.module]));
+ ck("reuse established Lean acceptance",a.status==="ACCEPTED_LEAN_KERNEL_VERIFIED_EXACT_ONE_MODULE_ONE_ENDPOINT"&&eq(a.standard_axioms[a.endpoint],["propext","Classical.choice","Quot.sound"]));
+ const n=now[a.module],t=plan.transport_artifact;
+ ck("exact accepted source",n.source_sha256===a.source.sha256&&n.provenance.original_source_binding.bytes===a.source.bytes);
+ ck("exact accepted object",n.object_sha256===a.object.sha256);ck("exact accepted endpoint",eq(n.endpoints,[a.endpoint])&&!n.provenance.definition_only);
+ ck("exact accepted original target",n.provenance.target_receipt_sha256===a.target_receipt.sha256&&n.provenance.master_sha256===a.master.sha256);
+ ck("exact parent map provenance",n.provenance.original_input_map_sha256===op.sha256&&t.baseline_modules_sha256===op.sha256);
+ ck("exact parent receipt",r.parent_intake_receipt_sha256===orp.sha256&&t.baseline_intake_receipt_sha256===orp.sha256);
+ ck("actual source/object paths",n.source==="sources/P196/NeutralNineCap/EightBulkPhaseNineSixthProfile.lean"&&n.object==="lib/P196/NeutralNineCap/EightBulkPhaseNineSixthProfile.olean");
+ ck("actual dependency present",eq(n.imports,["P196.NeutralNineCap.EightBulkPhaseNineCarryRefinement"])&&n.imports.every(x=>x in old));
+ ck("no source/object path collision",!Object.values(old).some(x=>x.source===n.source||x.object===n.object));
+ ck("actual receipt binds map and plan",r.modules_sha256===mp.sha256&&r.source_plan_sha256===pp.sha256);
+ ck("plan actual625 one accepted target",t.accepted_pair_count===625&&t.baseline_pair_count===624&&eq(t.accepted_target_order,[a.module])&&eq(Object.keys(t.accepted_targets),[a.module]));
+ ck("plan accepted exact source object receipt",t.accepted_targets[a.module].source_sha256===a.source.sha256&&t.accepted_targets[a.module].object_sha256===a.object.sha256&&t.accepted_targets[a.module].receipt_sha256===a.target_receipt.sha256);
+ ck("original passed master reused",r.parent_master_status==="passed"&&t.master_status==="passed"&&t.execution_sha256===a.master.sha256&&eq(r.artifact,t));
+ ck("zero new proof operations",r.compilers_invoked===0&&r.checkers_invoked===0&&r.graph_queries_invoked===0&&r.new_mathematical_results_in_this_intake===0);
+ ck("exact original preservation",r.all_original_bytes_unchanged===true&&r.ancestor_extraction_required===false&&eq(r.unaccepted_objects_preserved_but_excluded,{}));
+ ck("same accepted ancestry root",eq(r.ancestry.root_input,pr.ancestry.root_input));ck("same accepted ancestry forest",eq(r.ancestry.forest,pr.ancestry.forest));
+ ck("one serial native edge added",r.ancestry.serial_native_edges===pr.ancestry.serial_native_edges+1&&r.ancestry.maximum_effective_ancestry_depth===pr.ancestry.maximum_effective_ancestry_depth+1);
+ const nv=r.native_source_verification.binding;
+ ck("actual native source identity",nv.source_commit===t.source_commit&&nv.source_tree===t.source_tree&&eq(nv.source_packet,t.native_source_packet));
+ ck("complete tracked source binding",nv.tracked_input_count===Object.keys(nv.tracked_inputs).length&&nv.tracked_input_count===518);
+ const ns=nv.tracked_inputs[n.provenance.original_source_binding.path];ck("accepted source in exact native binding",ns.git_blob===a.source.git_blob&&ns.sha256===a.source.sha256&&ns.bytes===a.source.bytes&&ns.git_mode==="100644");
+ for(const[x,q]of r.native_source_verification.observation.commands.entries())ck("successful recorded native Git observation "+x,q.exit_code===0);
+ ck("native is LOCAL, never publication identity",n.provenance.native_source_commit_is_not_publication_identity===true&&n.provenance.publication_commit===null);
+ const actual={intake_receipt_sha256:rp.sha256,modules_sha256:mp.sha256,pairs:625,source_plan_sha256:pp.sha256};
+ ck("actual intake bindings",eq(b,actual));ck("actual transport intake bindings",eq(tr.actual_intake,actual));ck("actual pack intake bindings",eq(pack.accepted_input,actual));
+ ck("intake optimized controller exact",plan.intake_sha256==="20b2ac87db311b14b9aa2adf61ae70f1767794caa77ec8e04f1a63d49fce2ab8");
+ ck("actual pack producer exact",pack.producer_sha256==="4dd778f369da4ca5c49975297f6c6430e3e0df6695bdb94ef7f5c187bd00f0d3");
+ ck("pack preserves proof bytes",pack.proof_or_intake_invocations===0&&pack.original_source_unchanged===true&&pack.original_receipts_rewritten===false&&pack.base_archive_modified===false);
+ ck("transport zero native actions",tr.compiler_invocations===0&&tr.checker_invocations===0&&tr.query_invocations===0&&tr.original_master_status==="passed");
+ ck("upload exact original artifact",String(up.ACTUAL_ARTIFACT_ID)==="18025342376"&&up.ACTUAL_ARTIFACT_DIGEST==="84e3a7bc1cc66233c678915c1c8764e2ec652bfbbb0c42bfe36df062f12461f5");
+ ck("upload no Sixth reexecution",up.original_sixth_native_retried===false&&up.proof_actions===0&&up.runtime_downloads===0);
+ for(const k of ["ARCHIVE_OUTCOME","INTAKE_OUTCOME","PACK_OUTCOME","RECONSTRUCT_OUTCOME","RESTORE_OUTCOME"])ck("successful producer "+k,up[k]==="success");
+ ck("collector originals complete",col.all_original_archive_bytes_preserved===true&&col.selected_member_publication_complete===true&&col.published_file_count===172);
+ ck("collector own no semantic claim",col.distinct_Sixth_on_Carry625_semantic_admission_performed===false&&col.proof_calls===0&&col.intake_calls===0&&col.commit_writes===0&&col.ref_writes===0);
+ ck("fresh complete graft audit",p.graft.status==="PASS"&&p.graft.file_count===172&&p.graft.checks.every(x=>x.pass)&&p.graft.output_tree===col.output_tree);
+ const fileMap=new Map(col.files.map(x=>[x.path,x]));let partCount=0;
+ for(const key of ["receiptParts","dataParts","memberParts"]){const m=p[key];let offset=0;for(const [j,part]of m.parts.entries()){const row=fileMap.get(part.path);ck(key+" exact saved part "+j,part.offset===offset&&part.bytes>0&&part.bytes<=4194304&&row?.bytes===part.bytes&&row.sha256===part.sha256&&row.git_blob_sha===part.git_blob_sha);offset+=part.bytes;partCount++;}
+  ck(key+" complete saved byte range",offset===(m.archive_bytes??m.original_member_bytes)&&m.recompression===false);
+ }
+ ck("all158 exact raw/member parts",partCount===158);
+ ck("member ZIP immutable transport binding",p.memberParts.original_member_bytes===pack.delta_archive_bytes&&p.memberParts.original_member_sha256===pack.delta_archive_sha256&&p.memberParts.original_member_git_blob_created===false&&p.memberParts.inner_archive_expanded===false);
+ ck("original complete archives equal frozen IDs",p.receiptParts.artifact_id===18025048962&&p.receiptParts.archive_bytes===444&&p.receiptParts.archive_sha256==="18737280223d4c0c57788f004fea1083196179261ea6d4a5655d9b499d16ffcd"&&p.dataParts.artifact_id===18025342376&&p.dataParts.archive_bytes===333131892&&p.dataParts.archive_sha256==="84e3a7bc1cc66233c678915c1c8764e2ec652bfbbb0c42bfe36df062f12461f5");
+ return{schema:"p196.e8.sixth625-actual-intake-root-checks.v1",status:"PASS",checks:c,check_count:c.length,failures:[],pairs:625,unchanged_parent_records:624,added_module:a.module,new_mathematical_results:0,recompilation:0,replay:0,opaque_reads:0,original_requests:0,scope:"ACTUAL_COMPATIBLE_INPUT_MAP_ONLY"};
+}

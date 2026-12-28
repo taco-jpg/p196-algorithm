@@ -1,0 +1,7 @@
+function pythonDeclarations(text,G) {
+ const starts=[...text.matchAll(/^def ([A-Za-z_][A-Za-z0-9_]*)\(/gm)];
+ const footer=text.search(/^if __name__\s*==/m);
+ function headerEnd(start){let quote=null,escaped=false,depth=0;for(let i=start;i<text.length;i++){const ch=text[i];if(quote){if(escaped){escaped=false;continue;}if(ch==="\\"){escaped=true;continue;}if(ch===quote)quote=null;continue;}if(ch==="'"||ch==='"'){quote=ch;continue;}if("([{".includes(ch))depth++;else if(")]}".includes(ch))depth--;else if(ch===":"&&depth===0)return i+1;}throw Error("Missing header colon");}
+ const declarations=starts.map((m,i)=>{const start=m.index,end=i+1<starts.length?starts[i+1].index:footer>=start?footer:text.length,he=headerEnd(start),header=text.slice(start,he),body=text.slice(start,end);if(he>end)throw Error("Header containment");return{name:m[1],start_utf16:start,header_end_utf16:he,end_utf16:end,header,header_pin:G.textPin(header),complete_definition:body,definition_pin:G.textPin(body)};});
+ return{prefix:text.slice(0,starts[0]?.index||0),prefix_pin:G.textPin(text.slice(0,starts[0]?.index||0)),footer:footer>=0?text.slice(footer):"",footer_pin:G.textPin(footer>=0?text.slice(footer):""),declarations};
+}
