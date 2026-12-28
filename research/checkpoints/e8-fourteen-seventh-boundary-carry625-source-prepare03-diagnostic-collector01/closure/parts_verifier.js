@@ -1,0 +1,8 @@
+(function verifyQ14CollectorCanonicalInputParts(texts,manifest,G){
+ const checks=[],ck=(id,p)=>checks.push({id,pass:!!p});let at=0,whole="";
+ ck("five_real_full_parts",manifest.parts.length===5&&texts.length===5);
+ for(let i=0;i<manifest.parts.length;i++){const p=manifest.parts[i],s=texts[i],v=G.textPin(s);ck("exact_part_index:"+i,p.index===i);ck("contiguous_part_range:"+i,p.start_utf16===at&&p.end_utf16-p.start_utf16===s.length);for(const k of ["git_blob","sha256","bytes"])ck("full_part_identity:"+i+":"+k,v[k]===p.pin[k]);whole+=s;at=p.end_utf16;}
+ const v=G.textPin(whole);for(const k of ["git_blob","sha256","bytes"])ck("exact_complete_identity:"+k,v[k]===manifest.computed_whole_identity[k]);
+ const x=JSON.parse(whole);ck("exact_current_candidate",x.candidate==="c09c37f4d5ca8b88066d791a275fe1a496b29fd5");ck("exact_current_root_and_parent",x.plan.tree==="3d2a9e59681e5bcc42216726bf0612cb9ae60109"&&x.plan.fixed_parent.commit==="4f556474baf9b1323afc3acba468c9c0ee84643c");ck("standalone_not_claimed_remote",manifest.computed_identity_is_not_a_remote_blob_claim===true&&manifest.standalone_recreation===0);ck("prior_manifest_remains_unselected",manifest.prior_manifest_attempt.status==="UNKNOWN_UNSELECTED_NO_RECREATE");
+ const passes=checks.filter(x=>x.pass).length;return{schema:"p196.q14-prepare03-diagnostic-input-parts-checks.v1",status:passes===checks.length?"PASS":"FAIL",passes,failures:checks.length-passes,computed_whole:v,checks};
+})

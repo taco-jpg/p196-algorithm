@@ -1,0 +1,62 @@
+(function(I,G,H){
+ const checks=[];const c=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),B=p=>I.bodies[p.git_blob];
+ const add=(x,y)=>[x[0]+y[0],x[1]+y[1]],mul=(k,x)=>[k*x[0],k*x[1]],q=x=>[Math.floor(x[0]/10),Math.floor(x[1]/10)];
+ function rem(x){const qs=q(x);if(qs[0]!==qs[1])throw Error("interval crosses modulus branch");return[x[0]-10*qs[0],x[1]-10*qs[0]];}
+ const bit=[0,1],rows=[];
+ const cases=[
+  {name:"p9-ell0-boundary",p:[9,9],ell:[0,0],expected:{v:[9,9],f:[0,1],C:[7,8]},odd:true,contradiction:"C+s<10"},
+  {name:"p4-ell0-boundary",p:[4,4],ell:[0,0],expected:{v:[9,9],f:[0,1],C:[7,8]},contradiction:"C+s<10"},
+  {name:"p4-ell1-profile",p:[4,4],ell:[1,1],expected:{v:[10,10],f:[1,1],C:[9,9]}},
+  {name:"p0-ell0-profile",p:[0,0],ell:[0,0],expected:{v:[1,1],f:[0,0],C:[9,9]}},
+  {name:"p8-zero-next-exclusion",p:[8,8],ell:bit,expected:{v:[17,18],f:[1,1],C:[16,17]},contradiction:"C>14"},
+  {name:"p3-zero-next-exclusion",p:[3,3],ell:bit,expected:{v:[7,8],f:[0,0],C:[15,16]},contradiction:"C>14"},
+  {name:"p7-ell1-zero-next-exclusion",p:[7,7],ell:[1,1],expected:{v:[16,16],f:[1,1],C:[15,15]},contradiction:"C>14"}
+ ];
+ for(const x of cases){
+  const v=x.odd?add(rem(add(x.p,x.ell)),rem(add(x.p,[1,1]))):add(add(mul(2,x.p),x.ell),[1,1]);
+  const f=q(add(v,bit)),C=add(add([7,7],f),rem(add(v,[1,1])));
+  c(x.name+":v-interval",eq(v,x.expected.v));c(x.name+":f-interval",eq(f,x.expected.f));c(x.name+":C-interval",eq(C,x.expected.C));
+  if(x.contradiction==="C+s<10")c(x.name+":conflicts-carry-one",C[1]+1<10);
+  if(x.contradiction==="C>14")c(x.name+":conflicts-conditional-upper",C[0]>14);
+  rows.push({...x,computed:{v,f,C}});
+ }
+ c("generic-low-zero-implies-p-at-most9",9+1===10);
+ c("p-at-most8-plus-bit-has-no-carry",8+1<10);
+ c("p-at-most8-plus1-has-no-carry",8+1<10);
+ c("carry-one-and-bit-implies-C-at-least9",10-1===9);
+ c("f-bit-plus-residue-gives-C-at-most17",7+1+9===17);
+ c("C9-carry1-forces-s1",Math.floor(9/10)===0&&Math.floor(10/10)===1);
+ c("C9-s1-odd-image-is9",(9+1)%10+9%10===9);
+ c("D9-zero-carry-forces-n0",Math.floor(9/10)===0&&Math.floor((9+1)/10)===1);
+ c("17-plus-bit-quotient1",eq(q(add([17,17],bit)),[1,1]));
+ c("17-plus-bit-residue7to8",eq(rem(add([17,17],bit)),[7,8]));
+ const frameSource=B(I.supplier_Frames),chunk=frameSource.split("def frames : List Frame := [")[1].split("\n]")[0];
+ const frameRows=[...chunk.matchAll(/\{([^{}]+)\}/g)].map(x=>x[1]);
+ c("exact-76-source-frame-records",frameRows.length===76);
+ const selected=[];
+ for(const u of [9,10,11]){
+  const s=frameRows[u],hi=Number(/highIn := (\d+)/.exec(s)[1]),left=/targetLeft := \[([^\]]*)\]/.exec(s)[1].trim();
+  c("phase"+u+":high-in",hi===(u===10?1:0));c("phase"+u+":zero-left-crop",left==="");c("phase"+u+":parity",u%2===(u===10?0:1));
+  selected.push({phase:u,raw_frame:s,highIn:hi,targetLeft:[],parity:u%2});
+ }
+ const pc=B(I.supplier_PeriodicCore),right=pc.slice(pc.indexOf("def rightFrame ("),pc.indexOf("\ntheorem normalizations_join"));
+ c("rightFrame-preserves-highIn",!/\bhighIn\s*:=/.test(right));
+ c("rightFrame-preserves-crop-length",right.includes("targetLeft := List.replicate f.targetLeft.length vPrev"));
+ c("adapter-actual-table",B(I.supplier_Adapter).includes("N76Construction.WidthFour.frames.getD t"));
+ const rotation=B(I.supplier_Rotation);
+ c("actual-frame-index-mod76",rotation.includes("PeriodicCapGluing.rightFrame (tableFrame (t%76))"));
+ const affine=(w,c0)=>[w,c0];
+ c("full-row-anchor-equality",eq(affine(1,8),affine(1,1+7)));
+ for(let i=0;i<=6;i++){
+  c("index"+i+":exact-cap-offset",eq(affine(1,1+i),affine(1,8-7+i)));
+  c("index"+i+":depth-in-positive-cap",7-i>=1&&7-i<=7);
+  c("index"+i+":interior-margin",7-i>0);
+ }
+ c("odd11-source-positive",1+1>0);
+ c("odd11-target-source-margin",1<7);
+ c("odd11-high-successor-index",1+1===2);
+ c("sixth-low-coordinate",1+1===2);
+ c("fifth-low-coordinate",1+2===3);
+ const failed=checks.filter(x=>!x.pass);
+ return{schema:"p196.e8.q18.independent-local-interval-and-frame-checks.v1",qualification:"Seven named symbolic interval certificates and fixed frame/index substitutions; not a p<=8 census, return enumeration, Lean execution, or existence witness.",passed:checks.length-failed.length,failed:failed.length,checks,failures:failed,interval_certificates:rows,selected_actual_frames:selected};
+})

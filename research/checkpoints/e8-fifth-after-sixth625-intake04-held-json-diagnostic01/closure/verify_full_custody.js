@@ -1,0 +1,5 @@
+(function verifyHeldOrdinaryCustody(manifest,texts,G){
+ const checks=[];for(const f of manifest.files){const text=texts[f.git_blob];if(typeof text!=="string")throw Error("missing full ordinary text: "+f.path);const p=G.textPin(text);checks.push({path:f.path,field:"git_blob",pass:p.git_blob===f.git_blob},{path:f.path,field:"sha256",pass:p.sha256===f.sha256},{path:f.path,field:"bytes",pass:p.bytes===f.bytes});}
+ if(manifest.files.length!==manifest.file_count||new Set(manifest.files.map(f=>f.git_blob)).size!==manifest.unique_blob_count||manifest.files.reduce((s,f)=>s+f.bytes,0)!==manifest.total_bytes)throw Error("manifest totals");
+ return{schema:"p196.e8.fifth-intake04-held-six-json-diagnostic.full-custody-checks.v1",status:checks.every(c=>c.pass)?"PASS":"FAIL",check_count:checks.length,passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,checks,full_text_count:manifest.file_count,total_bytes:manifest.total_bytes,opaque_body_reads:0,original_requests:0};
+})

@@ -1,0 +1,91 @@
+(function(I,G,H){
+ const checks=[];const c=(name,pass)=>checks.push({name,pass:!!pass});
+ const eq=(x,y)=>JSON.stringify(H.canon(x))===JSON.stringify(H.canon(y));
+ const B=p=>I.bodies[p.git_blob],J=p=>JSON.parse(B(p)),A=J(I.api),S=B(I.source);
+ function clean(s){
+  const a=s.split("");let depth=0,line=false,quoted=false;
+  for(let i=0;i<s.length;i++){
+   if(line){if(s[i]==="\n")line=false;else a[i]=" ";continue;}
+   if(depth){if(s.slice(i,i+2)==="/-"){a[i]=a[i+1]=" ";depth++;i++;}else if(s.slice(i,i+2)==="-/"){a[i]=a[i+1]=" ";depth--;i++;}else if(s[i]!=="\n")a[i]=" ";continue;}
+   if(quoted){if(s[i]==="\\"){i++;continue;}if(s[i]==='"')quoted=false;continue;}
+   if(s[i]==='"'){quoted=true;continue;}
+   if(s.slice(i,i+2)==="--"){a[i]=a[i+1]=" ";line=true;i++;continue;}
+   if(s.slice(i,i+2)==="/-"){a[i]=a[i+1]=" ";depth++;i++;}
+  }
+  if(depth||quoted)throw Error("unterminated source lexical item");return a.join("");
+ }
+ const norm=s=>clean(s).replace(/\s+/g," ").trim(),imports=s=>[...clean(s).matchAll(/^import +([^\n]+)/gm)].map(x=>x[1].trim());
+ const masked=clean(S),names=[...masked.matchAll(/^(private )?(macro|theorem|def|structure|abbrev) +(?:"([^"]+)"|([A-Za-z0-9_'.]+))/gm)];
+ c("exact-source-pin",eq(G.textPin(S),I.source));
+ c("exact-accepted-imports",eq(imports(S),["P196.NeutralNineCap.EightBulkUpperTailTenRefinement","P196.NeutralNineCap.EightBulkPhaseNineSeventhProfile"]));
+ c("API-imports",eq(A.imports,imports(S)));
+ c("exact-namespace",masked.includes("namespace NeutralNineCap.EightBulkEighteenSeventhRefinement"));
+ c("exact-options",eq(S.split("\n").filter(x=>x.startsWith("set_option ")),["set_option autoImplicit false","set_option Elab.async false","set_option maxHeartbeats 4000000","set_option maxRecDepth 1000"]));
+ c("no-placeholder-or-untrusted-definition",!/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(masked));
+ c("exact33-commands",names.length===33&&A.own_declarations.length===33);
+ c("all-own-command-starts",eq(names.map(x=>[x.index,x[3]||x[4],x[2],!!x[1]]),A.own_declarations.map(x=>[x.start_utf16,x.name,x.kind,x.private])));
+ const completeCommand=/^(?:(?:private|protected|noncomputable) +)?(?:theorem|def|abbrev|structure|inductive|macro|instance|namespace|section|end|open|set_option|#print)\b/m;
+ function span(d,p,label){
+  const s=B(p),m=clean(s),raw=s.slice(d.start_utf16,d.end_utf16),head=s.slice(d.header_start_utf16,d.header_end_utf16);
+  c(label+":complete-text",raw===d.text);c(label+":complete-header",head===d.header);
+  c(label+":body-identity",eq(G.textPin(raw),d.complete_body_computed_pin));c(label+":header-identity",eq(G.textPin(head),d.complete_header_computed_pin));
+  c(label+":contained-header",d.header_start_utf16===d.start_utf16&&d.start_utf16<d.header_end_utf16&&d.header_end_utf16<=d.end_utf16);
+  c(label+":utf8-start",H.utf8(s.slice(0,d.start_utf16)).length===d.start_utf8);c(label+":utf8-end",H.utf8(s.slice(0,d.end_utf16)).length===d.end_utf8);
+  c(label+":actual-command-start",(d.start_utf16===0||s[d.start_utf16-1]==="\n")&&new RegExp("^(private )?"+d.kind+" ").test(raw));
+  const after=m.slice(d.end_utf16),next=completeCommand.exec(after);
+  c(label+":complete-end-boundary",(next?after.slice(0,next.index):after).trim()==="");
+  const pfx=m.slice(d.start_utf16,d.header_end_utf16),rem=m.slice(d.header_end_utf16,d.end_utf16).trimStart();
+  c(label+":type-body-delimiter",d.kind==="macro"?pfx.trimEnd().endsWith("=>"):d.kind==="structure"?pfx.trimEnd().endsWith("where"):rem.startsWith(":=")||rem.startsWith("|"));
+ }
+ for(const d of A.own_declarations)span(d,I.source,"own:"+d.name);
+ const eps=A.own_declarations.filter(x=>x.kind==="theorem"&&!x.private);
+ c("two-public-theorems",eps.length===2);c("four-public-definitions",A.public_definitions.length===4);
+ c("public-types-all-complete",eq(A.public_types,eps.map(x=>({name:x.qualified_name,header:x.header,pin:x.complete_header_computed_pin}))));
+ c("public-type-handoff-equality",eq(A.public_types,J(I.handoff).complete_public_types));
+ const prefix="(k : Nat) (R : Nat → List Nat) (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (hw : 7≤(R 0).length) (ha : capCell k R 9 4=6) (hb : capCell k R 9 3=10) (hc : capCell k R 9 2=10) (hd : capCell k R 9 1=6) (hy : capCell k R 9 5=10) (hq : capCell k R 9 6=18)";
+ const expected=[
+  "theorem returning_phase_nine_ten_eighteen_seventh_early_profile "+prefix+" : sixthLastLowAtNine k R=0 ∧ fifthLastLowAtEleven k R=1 ∧ capCell k R 10 6=17 ∧ capCell k R 10 5=1 ∧ capCell k R 11 5=9 ∧ capCell k R 11 4=6 ∧ capCell k R 11 3=6 ∧ capCell k R 11 2=2 ∧ capCell k R 11 1=5 ∧ EighteenSeventhEarlyProfile (capCell k R 9 7) (seventhLastLowAtNine k R) (seventhLastLowAtTen k R) (capCell k R 10 7) (sixthLastLowAtTen k R) (capCell k R 11 6) (sixthLastLowAtEleven k R)",
+  "theorem returning_phase_nine_ten_eighteen_seventh_zero_next_restrictions "+prefix+" (hzero : fifthLastLowAtTwelveQ18 k R=0) : EighteenSeventhZeroNextProfile (capCell k R 9 7) (seventhLastLowAtNine k R) (capCell k R 11 6) (sixthLastLowAtEleven k R) (capCell k R 12 6) (sixthLastLowAtTwelveQ18 k R)"
+ ];
+ for(let i=0;i<2;i++)c("exact-semantic-public-type:"+i,norm(eps[i].header)===expected[i]);
+ c("expected-two-axiom-print-commands",eq([...masked.matchAll(/^#print axioms ([^\n]+)/gm)].map(x=>x[1]),eps.map(x=>x.name)));
+ const declarations=Object.fromEntries(A.own_declarations.map(x=>[x.name,x]));
+ const profiles={
+  fifthLastLowAtTwelveQ18:"def fifthLastLowAtTwelveQ18 (k : Nat) (R : Nat → List Nat) : Nat := lowAt (fullRow k R 12) (rightFrameAt 12).lowIn (3+(R 0).length)",
+  sixthLastLowAtTwelveQ18:"def sixthLastLowAtTwelveQ18 (k : Nat) (R : Nat → List Nat) : Nat := lowAt (fullRow k R 12) (rightFrameAt 12).lowIn (2+(R 0).length)",
+  EighteenSeventhEarlyProfile:"def EighteenSeventhEarlyProfile (p ell m v f C s : Nat) : Prop := p≤8 ∧ v=2*p+ell+1 ∧ f=(v+m)/10 ∧ C=7+f+(v+1)%10 ∧ (C+s)/10=1 ∧ 9≤C ∧ C≤17 ∧ (p=4 → ell=1 ∧ v=10 ∧ f=1 ∧ C=9 ∧ s=1) ∧ (p=0 → ell=0 → v=1 ∧ f=0 ∧ C=9 ∧ s=1)",
+  EighteenSeventhZeroNextProfile:"def EighteenSeventhZeroNextProfile (p ell C s D n : Nat) : Prop := 9≤C ∧ C≤14 ∧ p≤7 ∧ p≠3 ∧ (p=4 → ell=1 ∧ C=9 ∧ s=1 ∧ D=9 ∧ n=0) ∧ (p=7 → ell=0) ∧ (p=0 → ell=0 → C=9 ∧ s=1 ∧ D=9 ∧ n=0)"
+ };
+ for(const [n,t]of Object.entries(profiles))c("exact-public-definition:"+n,norm(declarations[n].text)===t);
+ for(const f of A.complete_supplier_files){c("full-supplier:"+f.role,eq(G.textPin(B(f.pin)),f.pin));c("actual-imports:"+f.role,eq(imports(B(f.pin)),f.imports));}
+ c("exact18-provider-bodies",A.complete_supplier_files.length===18&&new Set(A.complete_supplier_files.map(x=>x.module)).size===18);
+ c("exact44-provider-regions",A.supplier_declarations.length===44);
+ for(const d of A.supplier_declarations)span(d,d.source_pin,"supplier:"+d.qualified_name);
+ for(const a of A.private_aliases){
+  const target=A.supplier_declarations.find(x=>x.module===a.provider_module&&x.qualified_name===a.private_target);
+  c("alias-provider-private:"+a.name,!!target&&target.private);
+  c("alias-source-body:"+a.name,B(a.macro_source).slice(a.macro_declaration.start_utf16,a.macro_declaration.end_utf16)===a.macro_declaration.text);
+  c("alias-target-full-source:"+a.name,eq(target?.source_pin,a.target_source));c("alias-target-full-region:"+a.name,eq(target?.complete_body_computed_pin,a.target_complete_region));
+  c("alias-two-exact-qualified-names:"+a.name,eq([...a.macro_declaration.text.matchAll(/`([A-Za-z0-9_.]+)/g)].map(x=>x[1]),[a.provider_module,a.private_target]));
+  if(a.projection){const p=a.projection_field_span,s=B(a.target_source);
+   c("projection-contained:"+a.name,p.start_utf16>=target.start_utf16&&p.end_utf16<=target.end_utf16);
+   c("projection-exact-span:"+a.name,s.slice(p.start_utf16,p.end_utf16)===a.projection_field);c("projection-exact-pin:"+a.name,eq(G.textPin(a.projection_field),p.pin));
+   c("projection-name:"+a.name,a.macro_declaration.text.includes('.str "'+a.projection+'"')&&a.projection_field.trimStart().startsWith(a.projection+" :"));
+  }
+ }
+ c("exact23-private-aliases",A.private_aliases.length===23);c("exact7-trace-projections",A.private_aliases.filter(x=>x.projection).length===7);
+ const review=J(I.mathematical_review);
+ c("source-review-current-source",eq(review.source,I.source));c("source-review-uncompiled",review.status==="PASS_SOURCE_REASONING_UNCOMPILED");
+ for(const item of review.obligations){
+  const d=item.provider?A.supplier_declarations.find(x=>x.qualified_name===item.declaration):declarations[item.declaration];
+  c("review-complete-body:"+item.id,!!d&&eq(item.declaration_pin,d.complete_body_computed_pin));
+  for(let j=0;j<item.required_source_fragments.length;j++)c("review-attachment:"+item.id+":"+j,norm(d.text).includes(norm(item.required_source_fragments[j])));
+ }
+ c("no-census-or-native-in-review",review.old_census_reexecuted===false&&review.compiler_run===false&&review.accepted_provider_replay===false);
+ const delta=J(I.delta);
+ c("only-new-source-forward",delta.before.exists===false&&delta.before.text===""&&delta.after.text===S&&eq(delta.after.pin,I.source));
+ c("accepted-provider-source-unchanged",delta.accepted_provider_files_changed.length===0&&delta.existing_public_statements_changed.length===0&&delta.runtime_controls_changed.length===0);
+ c("uncompiled-source-status",A.status==="SOURCE_ONLY_UNCOMPILED");
+ const failed=checks.filter(x=>!x.pass);
+ return{schema:"p196.e8.q18.independent-source-api-checks.v1",qualification:"Independent full-body/lexical/API and reviewed mathematical-obligation bindings, not Lean elaboration or kernel acceptance.",passed:checks.length-failed.length,failed:failed.length,checks,failures:failed};
+})
