@@ -1,0 +1,38 @@
+# PROPOSED FRAGMENT ONLY: not a bound workflow or activation.
+# A separately reviewed restore615 step supplies the actual existing tree and
+# exact ACTUAL_INTAKE_BINDINGS.json from the completed original metadata job.
+# The caller pins this packet/source and retains original first-attempt,
+# separate job-output, always-preserve, and upload-artifact safeguards.
+- name: Prepare six D3 summary sources from the actual accepted prefix
+  id: d3_sources
+  if: ${{ steps.restore615.outcome == 'success' }}
+  timeout-minutes: 22
+  env:
+    D3_STAGE_SOURCE_SHA256: "${{ steps.stage_preflight.outputs.source_sha256 }}"
+    D3_STAGE_BINDINGS_SHA256: "${{ steps.restore615.outputs.bindings_sha256 }}"
+  shell: bash
+  run: |
+    set -euo pipefail
+    test "$GITHUB_RUN_ATTEMPT" = 1
+    case "$D3_STAGE_SOURCE_SHA256:$D3_STAGE_BINDINGS_SHA256" in
+      *[!0-9a-f:]*) exit 1 ;;
+    esac
+    test "${#D3_STAGE_SOURCE_SHA256}" = 64
+    test "${#D3_STAGE_BINDINGS_SHA256}" = 64
+    timeout --signal=TERM --kill-after=30s 1260s python3 \
+      "$D3_STAGE_CONTROLS/source/prepare_d3_sources.py" \
+      --controls "$D3_STAGE_CONTROLS" \
+      --source-sha256 "$D3_STAGE_SOURCE_SHA256" \
+      --source-repo "$D3_SOURCE_REPO" \
+      --evidence-root "$D3_EVIDENCE_ROOT" \
+      --accepted-directory "$D3_ACCEPTED_DIRECTORY" \
+      --bindings "$D3_EVIDENCE_ROOT/evidence/ACTUAL_INTAKE_BINDINGS.json" \
+      --bindings-sha256 "$D3_STAGE_BINDINGS_SHA256" \
+      --out "$D3_EVIDENCE_ROOT/d3_stage" \
+      > "$D3_EVIDENCE_ROOT/evidence/d3-stage.external.stdout.log" \
+      2> "$D3_EVIDENCE_ROOT/evidence/d3-stage.external.stderr.log"
+# Existing always-preserve upload step must include both:
+#   $D3_EVIDENCE_ROOT/d3_stage/
+#   $D3_EVIDENCE_ROOT/evidence/d3-stage.external.*.log
+# No action pin, branch, workflow identity, source-plan field, actual intake pin,
+# or restore command is selected by this unbound fragment.

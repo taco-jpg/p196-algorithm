@@ -1,0 +1,10 @@
+function verifyPhysical(W,M,C){
+ const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass}),nodes=new Map(W.complete_nodes.map(n=>[n.path,n]));
+ function resolve(path){let prefix="",sha=W.tree,entry;const trace=[];for(const part of path.split("/")){const n=nodes.get(prefix);if(!n||n.actual_sha!==sha)throw Error("missing canonical path "+prefix);entry=n.actual_entries.find(e=>e.path===part);if(!entry)throw Error("missing entry "+path);trace.push({directory:prefix,tree:sha,entry});sha=entry.sha;prefix=prefix?prefix+"/"+part:part;}return{entry,trace};}
+ const rows=[];for(const e of W.entries){const x=resolve(e.path);ck("physical_leaf:"+e.path,x.entry.sha===e.sha&&x.entry.mode==="100644"&&x.entry.type==="blob");const r=M.records.find(r=>r.path===e.path);ck("full_body_pin:"+e.path,!!r&&r.pin.git_blob===e.sha&&r.pin.bytes===e.bytes);rows.push({path:e.path,...x});}
+ ck("complete_44_additions",W.additions.length===44&&W.reused.length===0&&W.entries.length===44&&W.overwrites===0&&W.deletions===0&&W.complete_nodes.length===13);
+ const runtime=resolve(C.publisher_path),workflow=resolve(C.workflow_path);
+ ck("one_publisher_in_correct_path",runtime.entry.sha==="6e545aaa40c07fbfa264f06cae01eb27cf4d45a8");
+ ck("correct_workflow",workflow.entry.sha==="392f79adf743bd4373d3735cdc0d75fdb3c992c0");
+ return{schema:"p196.e8.upper-tail-first-result-root-physical.v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",check_count:checks.length,checks,failures:checks.filter(x=>!x.pass),rows,runtime,workflow,original_requests:0,opaque_body_reads:0};
+}

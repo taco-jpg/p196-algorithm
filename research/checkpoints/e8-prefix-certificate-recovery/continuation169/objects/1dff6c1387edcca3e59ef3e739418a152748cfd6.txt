@@ -1,0 +1,62 @@
+(function verifyQ14Canonical(I,B,H,G){
+ const checks=[],ck=(id,p,d)=>checks.push({id,pass:!!p,...(d===undefined?{}:{detail:d})}),eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const norm=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha}),sort=a=>a.map(norm).sort((x,y)=>x.path.localeCompare(y.path));
+ const C=I.candidate,P=I.plan,N=new Map(P.nodes.map(n=>[n.path,n])),byHash=new Map(P.nodes.map(n=>[n.new_tree,n]));
+ ck("candidate.commit",I.commit.sha===C.commit);ck("candidate.tree",I.commit.tree.sha===C.tree&&P.tree===C.tree);
+ ck("candidate.parent",I.commit.parents.length===1&&I.commit.parents[0].sha===C.parent&&C.parent===P.parent.commit);
+ ck("candidate.parent_tree",I.parent_commit.sha===C.parent&&I.parent_commit.tree.sha===P.parent.tree);
+ ck("plan.unique_nodes",N.size===P.nodes.length&&byHash.size===P.nodes.length);
+ ck("plan.root",N.has("")&&N.get("").new_tree===C.tree&&N.get("").old_tree===P.parent.tree);
+ const actual={};
+ for(const n of P.nodes){const p="node."+n.path+".",r=I.complete_trees[n.new_tree];
+  ck(p+"complete_metadata_present",!!r);if(!r)continue;
+  ck(p+"full_response_identity",r.sha===n.new_tree&&r.truncated===false);
+  ck(p+"actual_hash",G.treeHash(r.tree)===n.new_tree);ck(p+"planned_hash",G.treeHash(n.entries)===n.new_tree);
+  ck(p+"entries_match",eq(sort(r.tree),sort(n.entries)));
+  ck(p+"unique_children",new Set(r.tree.map(x=>x.path)).size===r.tree.length&&r.tree.every(x=>!x.path.includes("/")&&x.path!==""&&x.path!=="."&&x.path!==".."));
+  ck(p+"allowed_modes",r.tree.every(x=>(x.type==="tree"&&x.mode==="040000")||(x.type==="blob"&&["100644","100755"].includes(x.mode))));
+  ck(p+"metadata_origin_bound",["REVIEWER_FRESH_FULL_GET","AUTHOR_COMPLETE_CANONICAL_METADATA_RECONSTRUCTION_REUSED","ROOT_FULL_GET_RESOLUTION_REUSED"].includes(I.metadata_origins[n.new_tree]));
+  if(n.old_tree)ck(p+"old_complete_hash",G.treeHash(n.old_entries)===n.old_tree);else ck(p+"new_directory_empty_baseline",n.old_entries.length===0);
+  actual[n.new_tree]=r.tree;
+ }
+ const additions=[],overwrites=[],deletions=[],visited=new Set();
+ function walk(path,oldSha,newSha){
+  if(oldSha===newSha){ck("same_tree."+path,true);return;}
+  const n=N.get(path);ck("path.node."+path,!!n&&n.old_tree===oldSha&&n.new_tree===newSha);if(!n||!actual[newSha])return;
+  ck("path.unique."+path,!visited.has(path));visited.add(path);
+  const oldMap=new Map(n.old_entries.map(x=>[x.path,x])),now=new Map(actual[newSha].map(x=>[x.path,x]));
+  for(const [name,e]of oldMap)if(!now.has(name))deletions.push(path?path+"/"+name:name);
+  for(const [name,e]of now){const p=path?path+"/"+name:name,o=oldMap.get(name);
+   if(o&&eq(norm(o),norm(e))){ck("inherited."+p,true);continue;}
+   if(e.type==="tree"&&(!o||o.type==="tree"&&o.mode===e.mode))walk(p,o?o.sha:null,e.sha);
+   else if(!o)additions.push({path:p,mode:e.mode,type:e.type,sha:e.sha,size:e.size});
+   else overwrites.push({path:p,old:o,current:e});
+  }
+ }
+ walk("",P.parent.tree,C.tree);
+ ck("delta.all_changed_nodes_visited",visited.size===P.nodes.length);
+ ck("delta.no_overwrites",overwrites.length===0);ck("delta.no_deletions",deletions.length===0);
+ ck("delta.expected_count",additions.length===I.expected_leaves.length&&additions.length===63);ck("delta.node_count",P.nodes.length===13);
+ const expected=new Map(I.expected_leaves.map(x=>[x.path,x]));ck("delta.unique_expected",expected.size===I.expected_leaves.length);
+ for(const a of additions){const e=expected.get(a.path),p="leaf."+a.path+".";
+  ck(p+"expected",!!e);if(!e)continue;
+  ck(p+"mode_type_hash",a.mode==="100644"&&a.type==="blob"&&a.sha===e.pin.git_blob);
+  ck(p+"metadata_size",a.size===undefined||a.size===e.pin.bytes);ck(p+"body_available",typeof B[e.pin.git_blob]==="string");
+  if(typeof B[e.pin.git_blob]==="string")ck(p+"complete_body",eq(G.textPin(B[e.pin.git_blob]),e.pin));
+  ck(p+"source_scope",a.path.startsWith(I.checkpoint+"/"));expected.delete(a.path);
+ }
+ ck("delta.no_missing_whitelist",expected.size===0);
+ const packet=JSON.parse(B[I.packet.git_blob]),api=JSON.parse(B[I.api.git_blob]),deps=JSON.parse(B[I.dependencies.git_blob]),contract=JSON.parse(B[I.contract.git_blob]);
+ for(const [r,p]of Object.entries({packet:I.packet,api:I.api,dependencies:I.dependencies,contract:I.contract,source:I.source,source_inverse:I.source_inverse}))ck("selected."+r,eq(G.textPin(B[p.git_blob]),p));
+ ck("selected.packet",eq(packet.source,I.source)&&eq(packet.api,I.api)&&eq(packet.dependencies,I.dependencies)&&eq(packet.contract,I.contract));
+ ck("selected.api_source",eq(api.source,I.source)&&api.compiled===false);ck("selected.dependencies",eq(deps.source,I.source)&&deps.count===105&&deps.source_status==="UNCOMPILED");
+ ck("selected.contract",eq(contract.source,I.source)&&eq(contract.api,I.api)&&eq(contract.dependencies,I.dependencies));
+ ck("selected.public_endpoints",eq(packet.public_endpoints.map(x=>x.name),contract.public_endpoints)&&contract.new_endpoints===2);
+ ck("selected.exact_scope",eq(contract.exact_scope,{same_positive_304k_return:true,width_minimum:7,phase9_last4:[6,10,10,6],phase9_fifth:10,phase9_sixth:14,sixth_low9:0,sixth_low10:1}));
+ ck("selected.actual_null",packet.actual_freeze===null&&packet.actual_bundle===null&&packet.actual_new_map===null&&packet.kernel_acceptance===null&&contract.actual_kernel_acceptance===null);
+ ck("selected.zero_actions",Object.values(packet.actions).every(x=>x===0)&&Object.values(contract.actions).every(x=>x===0));
+ const failed=checks.filter(x=>!x.pass);
+ return{schema:"p196.e8.q14-genuine-canonical-and-selection-checks.v1",status:failed.length?"FAIL":"PASS_COMPLETE_CURRENT_CANDIDATE_AND_EXACT_SOURCE_SELECTION",
+ candidate:C,counts:{checks:checks.length,passed:checks.length-failed.length,failed:failed.length,nodes:P.nodes.length,additions:additions.length,overwrites:overwrites.length,deletions:deletions.length},checks,actual_additions:additions,metadata_origins:I.metadata_origins,
+ qualification:"Independent reconstruction of the complete changed canonical tree and every untouched sibling. Metadata origin explicitly distinguishes current reviewer GETs from complete previously saved author/root GET responses. No missing response, clipped tree, opaque body, ref or runtime action is silently substituted."};
+})

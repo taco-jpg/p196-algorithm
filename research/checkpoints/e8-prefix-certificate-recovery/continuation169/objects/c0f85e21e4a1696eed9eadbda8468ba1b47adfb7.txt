@@ -1,0 +1,41 @@
+(()=>{
+ const S=load("UpperTailFrontierS"),H=eval(load("RootRecoveryUtilitiesSource")),G=eval(load("RootRecoveryGitUtilitiesSource")),repo="taco-jpg/p196-algorithm";
+ const {getTree,getCommit}=eval(load(S+"helpers_source"));
+
+ async function readNode(sha){
+  try{return await getTree(sha);}catch(err){
+   const last=load(S+"tree_raw_"+sha);if(!last||!/GitHub API error 404/.test(JSON.stringify(last)))throw err;
+   let raw=load(S+"tree_recursive_observation_"+sha);
+   if(!raw){raw=await tools.mcp__codex_apps__github_fetch({url:"https://api.github.com/repos/"+repo+"/git/trees/"+sha+"?recursive=1"});store(S+"tree_recursive_observation_"+sha,raw);}
+   if(raw.isError)throw Error("canonical readback pending "+sha);
+   const r=H.unwrap(raw),direct=r.tree.filter(x=>!x.path.includes("/"));
+   if(r.truncated||r.sha!==sha||G.treeHash(direct)!==sha)throw Error("recursive direct tree verification "+sha);
+   const trees=load(S+"trees")||{},out={...r,tree:direct,recursive_observation_reconstructed:true};trees[sha]=out;store(S+"trees",trees);return out;
+  }
+ }
+ async function ensureNode(n){
+  let state=load(S+"node_mutation_"+n.new_tree);
+  if(state){if(state.status!=="RESPONSE")throw Error("prior uncertain tree mutation "+n.new_tree);if(H.unwrap(state.raw).sha!==n.new_tree)throw Error("prior create SHA");const r=await readNode(n.new_tree);return r;}
+  let raw=load(S+"tree_preexistence_"+n.new_tree);
+  if(!raw){raw=await tools.mcp__codex_apps__github_fetch({url:"https://api.github.com/repos/"+repo+"/git/trees/"+n.new_tree});store(S+"tree_preexistence_"+n.new_tree,raw);}
+  if(!raw.isError){
+   const r=H.unwrap(raw);if(r.sha!==n.new_tree||r.truncated||!Array.isArray(r.tree)||G.treeHash(r.tree)!==n.new_tree)throw Error("preexisting node mismatch");
+   const all=load(S+"trees")||{};all[n.new_tree]=r;store(S+"trees",all);store(S+"node_reused_"+n.new_tree,true);return r;
+  }
+  const er=JSON.stringify(raw);if(!(/GitHub API error 404/.test(er)||(/422/.test(er)&&/Invalid object requested/.test(er))))throw Error("tree absence not established "+n.new_tree+" "+er.slice(0,800));
+  store(S+"node_mutation_"+n.new_tree,{status:"INTENT",path:n.path,sha:n.new_tree,entries:n.entries});
+  raw=await tools.mcp__codex_apps__github_create_tree({repository_full_name:repo,tree_elements:n.entries});
+  store(S+"node_mutation_"+n.new_tree,{status:"RESPONSE",path:n.path,sha:n.new_tree,entries:n.entries,raw});notify({tree_created:n.new_tree,path:n.path,response:raw});
+  if(H.unwrap(raw).sha!==n.new_tree)throw Error("created tree mismatch "+n.path);
+  return await readNode(n.new_tree);
+ }
+ async function createCommit(key,tree,parent,message){
+  let state=load(S+key+"_mutation");
+  if(!state){store(S+key+"_mutation",{status:"INTENT",tree,parent,message});const raw=await tools.mcp__codex_apps__github_create_commit({repository_full_name:repo,tree_sha:tree,parent_sha:parent,message});state={status:"RESPONSE",tree,parent,message,raw};store(S+key+"_mutation",state);notify({commit_created_key:key,response:raw});}
+  if(state.status!=="RESPONSE")throw Error("uncertain commit mutation");
+  const sha=H.unwrap(state.raw).sha,c=await getCommit(sha);
+  if(c.tree.sha!==tree||c.parents.length!==1||c.parents[0].sha!==parent)throw Error("commit canonical identity");
+  store(S+key,{commit:sha,tree,parent});return {commit:sha,tree,parent};
+ }
+ return {ensureNode,createCommit};
+})()

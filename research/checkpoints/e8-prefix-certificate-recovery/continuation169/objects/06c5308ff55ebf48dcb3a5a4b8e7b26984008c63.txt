@@ -1,0 +1,123 @@
+(function verifyQ14Mathematics(I,B,H,G) {
+ const checks=[],eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const ck=(id,p,detail)=>checks.push({id,pass:!!p,...(detail===undefined?{}:{detail})});
+ const read=p=>{if(typeof B[p.git_blob]!=="string")throw Error("Missing ordinary text "+p.git_blob);return B[p.git_blob];};
+ for(const [r,p]of Object.entries({source01:I.source01,source02:I.source02,api02:I.api02,inverse:I.source_inverse02,...I.files}))ck("identity."+r,eq(G.textPin(read(p)),p));
+ const S=read(I.source02),A=JSON.parse(read(I.api02)),inv=JSON.parse(read(I.source_inverse02));
+ const own=Object.fromEntries(A.own_declarations.map(d=>[d.name,d]));
+ const sup=Object.fromEntries(A.supplier_declarations.map(d=>[d.role+"."+d.name,d]));
+ const compact=s=>s.replace(/\s+/g,""),has=(name,fragments)=>fragments.forEach((x,i)=>ck("attachment."+name+"."+i,compact(own[name].full).includes(compact(x)),x));
+ ck("inverse.one_region",inv.groups.length===1);
+ const q=inv.groups[0],old=read(I.source01);
+ ck("inverse.old_slice",old.slice(q.baseline_start_utf16,q.baseline_end_utf16)===q.before);
+ ck("inverse.new_slice",S.slice(q.current_start_utf16,q.current_end_utf16)===q.after);
+ ck("inverse.forward",old.slice(0,q.baseline_start_utf16)+q.after+old.slice(q.baseline_end_utf16)===S);
+ ck("inverse.reverse",S.slice(0,q.current_start_utf16)+q.before+S.slice(q.current_end_utf16)===old);
+ const fm=read(I.files.Frames).match(/def frames : List Frame := \[([\s\S]*?)\n\]/);
+ ck("frames.table_found",!!fm);
+ const frames=[...fm[1].matchAll(/\{([^{}]+)\}/g)].map(m=>{
+  const f={};for(const z of m[1].matchAll(/([A-Za-z0-9_]+)\s*:=\s*(\[[^\]]*\]|true|false|\d+)/g))
+   f[z[1]]=z[2][0]==="["?JSON.parse(z[2]):z[2]==="true"?true:z[2]==="false"?false:Number(z[2]);
+  return f;
+ });
+ ck("frames.count",frames.length===76);
+ const front=read(I.files.Frontier),rot=read(I.files.Rotation),core=read(I.files.PeriodicCore);
+ const lit=n=>JSON.parse(front.match(new RegExp("def "+n+" : List Nat := (\\[[^\\]]*\\])"))[1]);
+ const even=lit("eightEven"),odd=lit("eightOdd");
+ ck("word.even",eq(even,[0,16,5,8,3,11,14,9]));ck("word.odd",eq(odd,[10,7,12,13,11,5,7,4]));
+ for(const [id,s]of Object.entries({
+  phase:"def phase (t : Nat) : Nat := t%304",
+  shift:"def shift (t : Nat) : Nat := (10*phase t/76)%8",
+  next:"def next (t : Nat) : Nat := (t+1)%304",
+  word:"(if phase t%2=0 then eightEven else eightOdd).rotateLeft (shift t)",
+  vPrev:"def vPrev (t : Nat) : Nat := (word (next t)).getLast?.getD 0",
+  actualFrame:"PeriodicCapGluing.rightFrame (tableFrame (t%76))\n    (lowIn t) (highA t) (vPrev t)"
+ }))ck("definitions."+id,rot.includes(s),s);
+ ck("rightFrame.exact_update",core.includes("def rightFrame (f : CapFrame) (cL highA vPrev : Nat) : CapFrame :=\n  { f with\n    lowIn := cL\n    highLeft0 := List.replicate f.highLeft0.length highA\n    highLeft1 := List.replicate f.highLeft0.length highA\n    prefix0 := true\n    prefix1 := true\n    targetLeft := List.replicate f.targetLeft.length vPrev }"));
+ const word=t=>{const p=t%304,r=Math.floor(10*p/76)%8,w=p%2?odd:even;return w.slice(r).concat(w.slice(0,r));};
+ for(const [u,v]of Object.entries(I.expected_high_in))ck("frame.high_in."+u,frames[+u].highIn===v);
+ for(const u of [9,10,11,12,13,14,16,17,18,19,20,21])ck("frame.zero_crop."+u,frames[u].targetLeft.length===0);
+ ck("crop15.raw_table",eq(frames[15].targetLeft,[3]));
+ ck("crop15.actual_replacement",eq(Array(frames[15].targetLeft.length).fill(word(16).at(-1)),[16]));
+ ck("word10.anchor16",word(10)[0]===16);
+ for(const u of [15,19,21])ck("terminal.frame."+u,eq([frames[u].highIn,frames[u].lowHead0,frames[u].lowHead1,frames[u].highLeft0,frames[u].highLeft1,frames[u].highRight0,frames[u].highRight1],[0,[5],[6],[],[],[5],[5]]));
+ ck("terminal20.output5",eq([frames[20].highIn,frames[20].lowHead0,frames[20].lowHead1,frames[20].targetRight],[1,[0],[1],[5]]));
+ ck("same_return.fullRow",sup["LocalColumns.fullRow"].text.includes("word u++periodicRow (304*k) R u"));
+ ck("same_return.edge",sup["PrefixReturn.periodic_edge"].header.includes("(hk : 0<k)")&&sup["PrefixReturn.periodic_edge"].header.includes("ReturningRightCaps (304*k) R"));
+ ck("same_return.width",sup["PrefixReturn.periodic_width"].header.includes("(t : Nat)")&&sup["PrefixReturn.periodic_width"].header.includes("(R 0).length"));
+ for(let i=0;i<=4;i++){
+  ck("tail.index_bound."+i,5-i>=1,{remaining:5-i,source:"3+w+"+i,length:"8+w"});
+  ck("tail.cap_index."+i,3+i===8-(5-i),{cap_offset:5-i,minimum_width:5});
+ }
+ for(let i=0;i<=6;i++){
+  ck("early.index_bound."+i,7-i>=1,{remaining:7-i,source:"1+w+"+i,length:"8+w"});
+  ck("early.cap_index."+i,1+i===8-(7-i),{cap_offset:7-i,minimum_width:7});
+ }
+ for(let i=0;i<=3;i++)ck("crop15.shift."+i,(3+i+1)-1===3+i&&5-(i+1)>=1,{source:"j+"+(i+1),target:"j+"+i});
+ ck("tail.terminal_scan",3+5===8);ck("early.terminal_scan",1+7===8);
+ ck("induction.initial_scan",2+1===3);ck("induction.source_margin",8-2===6);
+ ck("induction.last_positive_step",1>0&&1-1===0);
+ ck("phase17.shifted_supplier",I.phase17_reused_fiber.local_shift===1&&I.phase17_reused_fiber.supplier.header.includes("i≤3")&&I.phase17_reused_fiber.supplier.header.includes("H 17 4=0")&&I.phase17_reused_fiber.supplier.header.includes("5=L 20 4+(A 20 3+1)%10"));
+ ck("phase17.accepted_fiber",I.phase17_reused_fiber.supplier.header.includes("A 17 3=5 → A 17 2=0 ∨ A 17 2=2 ∨ A 17 2=5 ∨ A 17 2=7"));
+ for(let i=0;i<=3;i++)ck("phase17.shifted_cells_and_scans."+i,i+1<=4&&i+2<=5);
+ has("eleven_inlet_one_scalar",["fun u i=>A u (i+1)","existingFourteenSeventeenFiber","last_three_one_impossible"]);
+ has("actual_tail_trace",["right_cap_interior_step","existingPhaseElevenEdge","existingPhaseElevenWidth","existingPhaseNineRefinementOddRaw","odd_terminal_exit_zero"]);
+ has("actual_early_trace",["right_cap_interior_step","existingPhaseElevenEdge","existingPhaseElevenWidth"]);
+ has("actual_phase_ten_nine_state_impossible",["induction i with","| zero =>","| succ i ih =>","predecessor_nine","exact ih hi0 prev","B 0=16","rfl","edge10 (by omega)","have hi11 : i+1<(Q 11).length","M ((i+1)+1)"]);
+ has("returning_phase_nine_fourteen_inlet_pair_impossible",["returning_phase_nine_fourteen_boundary_profile","fourteen_phase_ten_sixth_state","(2+(R 0).length) jbound b9 low1 high0 next1"]);
+ const scan=(a,l,h)=>{const L=[l],Hh=Array(a.length+1);Hh[a.length]=h;
+  for(let i=0;i<a.length;i++)L.push(Math.floor((a[i]+L[i])/10));
+  for(let i=a.length-1;i>=0;i--)Hh[i]=Math.floor((a[i]+Hh[i+1])/10);
+  return{L,H:Hh,lo:a.map((x,i)=>(x+L[i])%10),hi:a.map((x,i)=>(x+Hh[i+1])%10)};
+ };
+ const oddStep=(a,l,h)=>{const t=scan(a,l,h);return{...t,row:a.map((_,i)=>t.lo[i]+t.hi[i])};};
+ const evenStep=(a,l,h)=>{const t=scan(a,l,h);return{...t,row:a.slice(1).map((_,j)=>t.lo[j+1]+t.hi[j])};};
+ const q9=oddStep(I.expected_phase9_tail,0,0),q10=evenStep(q9.row,1,1);
+ ck("early.row10",eq(q9.row,I.expected_phase10_tail),q9);
+ ck("early.row11_five_tail",eq(q10.row,I.expected_phase11_tail),q10);
+ ck("early.H10_sixth_zero",q10.H[0]===0);
+ const q11=oddStep([11,6,6,2,5],0,0);
+ ck("zero_inlet.row12",eq(q11.row,[2,13,12,4,10]),q11);
+ for(let a=0;a<2;a++){const z=evenStep(q11.row,a,1);ck("zero_inlet.row13."+a,eq(z.row,[6,7,7,5]),z);}
+ for(let r=0;r<2;r++)for(let b=0;b<2;b++){
+  const r14=oddStep([6,7,7,5],r,0),r15=evenStep(r14.row,b,0);
+  ck("zero_inlet.row14."+r+"."+b,eq(r14.row,[12+r,14,14,10]),r14);
+  ck("zero_inlet.row15."+r+"."+b,eq(r15.row,[8+r,10,6]),r15);
+  for(let s=0;s<2;s++)for(let e=0;e<2;e++){
+   const raw=oddStep(r15.row,s,0),r16=[...raw.row,10+raw.L[3]],r17=evenStep(r16,e,1);
+   const d=Math.floor((8+r+s)/10),tag=[r,b,s,e].join(".");
+   ck("zero_inlet.crop16."+tag,eq(r16.slice(1),[d,13,10]),{r16,d});
+   ck("zero_inlet.row17."+tag,r17.row[2]===5&&(r17.row[1]===4||(r17.row[1]===5&&r17.row[0]===1)),r17);
+   ck("zero_inlet.last_inlet17."+tag,Math.floor((r17.row[1]+1)/10)===0);
+  }
+ }
+ const late=[];
+ for(let a=0;a<2;a++)for(let b=0;b<2;b++)for(let c=0;c<2;c++)for(let d=0;d<2;d++)for(let e=0;e<2;e++){
+  const r18=oddStep([1,5,5],a,0),r19=evenStep(r18.row,b,0),r20=oddStep(r19.row,c,0),r21=evenStep(r20.row,d,1);
+  const tag=[a,b,c,d,e].join("."),v=r21.row[0],exit=Math.floor((v+e)/10);
+  ck("late.row18."+tag,eq(r18.row,[2+a,10,10]));ck("late.row19."+tag,eq(r19.row,[3+a,2]));
+  ck("late.row20."+tag,eq(r20.row,[6+2*a+c,4]));ck("late.exit21."+tag,v>=10&&exit>=1,{last:v,inlet:e,exit});
+  late.push({free_bits:[a,b,c,d,e],row18:r18.row,row19:r19.row,row20:r20.row,row21_last:v,exit21:exit});
+ }
+ const boundary=[];
+ for(let p=0;p<=9;p++)for(let l=0;l<2;l++)for(let m=0;m<2;m++)for(let s=0;s<2;s++){
+  const v=(p+l)%10+(p+1)%10,x=v%10,pre=Math.floor((p+l)/10)===0&&v<=18&&Math.floor((v+m)/10)===1&&Math.floor((x+s)/10)===1;
+  ck("fiber."+[p,l,m,s].join("."),!pre||((p===4||p===9)&&l===0&&m===1&&x===9&&s===1));
+  if(pre)boundary.push({p,l,m,x,s});
+ }
+ ck("fiber.two_solutions",eq(boundary,I.expected_boundary_solutions),boundary);
+ const predecessors=[];
+ for(let p=0;p<=18;p++)for(let l=0;l<2;l++)for(let m=0;m<2;m++){
+  const h=Math.floor(p/10),c=p%10,pre=Math.floor((p+l)/10)===1&&Math.floor((c+m)/10)===1;
+  ck("predecessor."+[p,l,m].join("."),!pre||(p===9&&l===1&&h===0&&m===1));
+  if(pre)predecessors.push({p,l,h,c,m});
+ }
+ ck("predecessor.one_solution",eq(predecessors,[{p:9,l:1,h:0,c:9,m:1}]),predecessors);
+ ck("predecessor.bound_essential",Math.floor((19+0)/10)===1&&Math.floor((19%10+1)/10)===1&&19>18);
+ for(const r of A.public_endpoints)ck("endpoint.hypotheses."+r.name,["(hk : 0<k)","ReturningRightCaps (304*k) R","7≤(R 0).length","capCell k R 9 6=14","sixthLastLowAtNine k R=0","sixthLastLowAtTen k R=1"].every(s=>(r.header||r.type||"").includes(s)));
+ const failed=checks.filter(x=>!x.pass);
+ return{schema:"p196.e8.q14-independent-mathematical-checks.v1",status:failed.length?"FAIL":"PASS_SOURCE_MATHEMATICS_AND_ACTUAL_TRANSPORT_UNCOMPILED",
+ source01:I.source01,source02:I.source02,counts:{checks:checks.length,passed:checks.length-failed.length,failed:failed.length,late_assignments:late.length,boundary_assignments:80,predecessor_assignments:76},
+ checks,late_complete:late,boundary_solutions:boundary,predecessor_solutions:predecessors,
+ qualification:"The analytic proofs and exact interfaces were reviewed separately. Bounded checks corroborate only the new scalar lemmas under weaker free inlet bits. No width census, accepted proof replay, Lean execution, original access, or occurrence claim."};
+})

@@ -1,0 +1,17 @@
+function VerifyCollectorPhysicalPaths(I,T,G,H){
+ const W=JSON.parse(T.whole),c=JSON.parse(T.config),rt=JSON.parse(T.runtime),checks=[];
+ const eq=(x,y)=>JSON.stringify(H.canon(x))===JSON.stringify(H.canon(y)),ck=(id,pass,evidence={})=>checks.push({id,pass:!!pass,evidence});
+ for(const [r,p]of Object.entries(I.inputs))ck("input_identity:"+r,eq(G.textPin(T[r]),p));
+ ck("sole_fixed_parent",W.parent===c.fixed_parent.commit&&W.parent_tree===c.fixed_parent.tree&&W.complete_candidate_commit.parents.length===1&&W.complete_candidate_commit.parents[0].sha===c.fixed_parent.commit);
+ ck("exact_candidate_tree",W.candidate===I.candidate.commit&&W.tree===I.candidate.tree&&W.complete_candidate_commit.tree.sha===W.tree);
+ const nodes=new Map(W.nodes.map(n=>[n.path,n]));const rows=[];
+ function resolve(path){const parts=path.split("/");let prefix="",expected=W.tree,e=null;const traversal=[];for(const component of parts){const n=nodes.get(prefix);if(!n||n.after_sha!==expected)throw Error("missing complete candidate node "+prefix);const r=n.actual_after;if(r.sha!==expected||r.truncated||G.treeHash(r.tree)!==expected)throw Error("invalid complete node "+prefix);e=r.tree.find(x=>x.path===component);if(!e)throw Error("missing physical component "+path);traversal.push({directory:prefix,tree:expected,entry:{path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.size!==undefined?{size:e.size}:{})}});expected=e.sha;prefix=prefix?prefix+"/"+component:component;}return{entry:e,traversal};}
+ for(const f of W.files){const r=resolve(f.path),e=r.entry;ck("physical_exact_candidate_leaf:"+f.path,e.mode==="100644"&&e.type==="blob"&&e.sha===f.pin.git_blob&&e.size===f.pin.bytes,{path:f.path,pin:f.pin,actual:e});rows.push({role:f.role,path:f.path,pin:f.pin,...r});}
+ ck("all_current_files_additive",W.file_additions===44&&W.files.length===44&&W.overwrites===0&&W.deletions===0&&W.unlisted_changes===0&&W.exact_graft_additions.length===0);
+ ck("sole_runtime_checkout",rt.checkout_paths.length===1&&rt.checkout_paths[0]===c.publisher_path&&rt.leaves.length===1);
+ const pub=resolve(c.publisher_path),wf=resolve(c.workflow_path);ck("publisher_physical_mode_sha_size",pub.entry.mode==="100644"&&pub.entry.sha===I.publisher.git_blob&&pub.entry.size===I.publisher.bytes);
+ ck("workflow_physical_mode_sha_size",wf.entry.mode==="100644"&&wf.entry.sha===I.workflow.git_blob&&wf.entry.size===I.workflow.bytes);
+ ck("first_push_filter_watched",T.workflow.includes("      - "+c.workflow_path+"\n")&&T.workflow.includes("      - "+c.control_dir+"/**\n")&&W.files.some(f=>f.path===c.workflow_path)&&W.files.some(f=>f.path===c.publisher_path));
+ ck("runtime_no_extra_materialization",rt.runtime_source_or_input_restoration===false&&rt.opaque_aliases===0);
+ return{schema:"p196.e8.upper-tail-native01-first-result-collector-physical-review.v1",status:checks.every(x=>x.pass)?"PASS_ALL_PHYSICAL_PATHS":"FAIL",candidate:I.candidate,source:"Complete freshly read canonical nodes from the author whole-tree audit; no additional body, original or runtime access.",whole:I.inputs.whole,check_count:checks.length,checks,failed:checks.filter(x=>!x.pass),physical_file_count:rows.length,runtime_checkout_count:1,workflow:{path:c.workflow_path,...wf},publisher:{path:c.publisher_path,...pub},all_files:rows,all_runtime_consumers_resolved:true,original_requests:0,ownlog_requests:0,opaque_body_reads:0,LOCAL_remote_GET:0,ref_actions:0,runtime_actions:0};
+}

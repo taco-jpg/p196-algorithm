@@ -1,0 +1,30 @@
+(function verifyQ14Custody(I,B,H,G){
+ const checks=[],ck=(id,p)=>checks.push({id,pass:!!p}),eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const get=p=>{ck("document."+p.git_blob,typeof B[p.git_blob]==="string"&&eq(G.textPin(B[p.git_blob]),p));return JSON.parse(B[p.git_blob]);};
+ const M=get(I.manifest),R=get(I.readbacks),C=get(I.custody),A=get(I.author),M0=get(I.source01_manifest),W=get(I.canonical_inputs),P=get(I.packet);
+ ck("manifest.candidate",eq(M.candidate,W.candidate));ck("custody.candidate",eq(C.candidate,W.candidate));ck("author.candidate",eq(A.candidate,W.candidate));
+ ck("manifest.packet",eq(M.packet,I.packet));ck("custody.packet",eq(C.packet,I.packet));
+ const unique=new Set();let bytes=0;
+ for(const r of M.records){const p=r.pin,t=B[p.git_blob],prefix="payload."+p.git_blob+".";
+  ck(prefix+"unique",!unique.has(p.git_blob));unique.add(p.git_blob);ck(prefix+"full_available",typeof t==="string");
+  if(typeof t!=="string")continue;const a=G.textPin(t);
+  ck(prefix+"git_blob",a.git_blob===p.git_blob);ck(prefix+"sha256",a.sha256===p.sha256);ck(prefix+"bytes",a.bytes===p.bytes);
+  ck(prefix+"ordinary_full_readback",r.full_readback===true);bytes+=p.bytes;
+ }
+ ck("manifest.counts",unique.size===I.expected_payloads&&M.counts.payloads===I.expected_payloads);
+ ck("manifest.bytes",bytes===I.expected_bytes&&M.counts.bytes===I.expected_bytes);
+ ck("custody.counts",C.primary_bodies===I.expected_payloads&&C.primary_bytes===I.expected_bytes);
+ for(const r of M0.records)ck("source01.complete_primary."+r.pin.git_blob,M.records.some(n=>eq(n.pin,r.pin)));
+ for(const a of W.expected_leaves)ck("selected_leaf."+a.path,M.records.some(r=>eq(r.pin,a.pin)&&r.paths.includes(a.path)));
+ for(const f of ["source","api","dependencies"])ck("custody."+f,eq(C[f],I[f])&&eq(A[f],I[f])&&eq(P[f],I[f]));
+ ck("custody.manifest",eq(C.manifest,I.manifest));ck("custody.author",eq(C.author,I.author));ck("custody.readbacks",eq(C.full_readbacks,I.readbacks));
+ ck("readbacks.all_pass",R.checks.length===249&&R.checks.every(x=>x.pass===true));
+ ck("author.no_pending_nodes",A.pending_canonical_readbacks.length===0&&C.pending_canonical_readbacks.length===0);
+ ck("source.only",C.source_status==="UNCOMPILED"&&C.accepted_required_records===105&&C.pending_required_records===0);
+ ck("actions.zero",Object.values(C.actions).every(x=>x===0)&&Object.values(A.actions).every(x=>x===0));
+ ck("author.current_root_resolution",C.visibility_history.resolved_by_read_only_receipt.git_blob==="e979bad0acda1bfc866079ae3571bf3c3ef87981");
+ ck("author.unknown_manifest_qualified",M.reset_recovery&&C.reset_qualification.includes("unknown")&&C.reset_qualification.includes("unselected"));
+ const failed=checks.filter(x=>!x.pass);return{schema:"p196.e8.q14-genuine-full-author-custody-checks.v1",status:failed.length?"FAIL":"PASS_ALL83_COMPLETE_ORDINARY_BODIES_AND_CANDIDATE_BINDINGS",candidate:W.candidate,
+ counts:{checks:checks.length,passed:checks.length-failed.length,failed:failed.length,payloads:unique.size,bytes},checks,
+ qualification:"Every selected author primary body was read in full and independently hashed. The original source01 body inventory remains complete. An interrupted unselected manifest create stays explicitly unknown and was not recreated. No opaque/original/LOCAL body or runtime/ref access."};
+})

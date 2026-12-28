@@ -1,0 +1,19 @@
+(()=>{
+ function maskComments(t){let a=t.split(""),depth=0,line=false,str=false,esc=false;
+  for(let i=0;i<t.length;i++){const c=t[i],n=t[i+1];
+   if(line){if(c==="\n")line=false;else a[i]=" ";continue;}
+   if(depth){if(c==="/"&&n==="-"){a[i]=a[i+1]=" ";depth++;i++;}else if(c==="-"&&n==="/"){a[i]=a[i+1]=" ";depth--;i++;}else if(c!=="\n"&&c!=="\r")a[i]=" ";continue;}
+   if(str){if(esc)esc=false;else if(c==="\\")esc=true;else if(c==='"')str=false;continue;}
+   if(c==='"'){str=true;continue;}
+   if(c==="-"&&n==="-"){a[i]=a[i+1]=" ";line=true;i++;continue;}
+   if(c==="/"&&n==="-"){a[i]=a[i+1]=" ";depth=1;i++;}
+  }if(depth||str)throw Error("unterminated source token");return a.join("");
+ }
+ function declarations(t,pin){const m=maskComments(t),r=/^(private\s+)?(theorem|def|structure|macro)\s+(?:"([^"]+)"|([A-Za-z0-9_'.]+))/gm,rows=[...m.matchAll(r)],stop=m.indexOf("\n#print axioms");return rows.map((x,i)=>{
+   const start=x.index,limit=Math.min(i+1<rows.length?rows[i+1].index:m.length,stop>=0&&stop>start?stop:m.length),chunk=m.slice(start,limit),tail=chunk.match(/\s*$/)[0].length,end=limit-tail,kind=x[2];
+   let hrel;if(kind==="structure"){const q=chunk.match(/\bwhere\b/);if(!q)throw Error("structure header");hrel=q.index+5;}else if(kind==="macro"){hrel=chunk.indexOf("=>")+2;}else{hrel=chunk.indexOf(":=");}
+   if(hrel<0)throw Error("declaration header");const raw=t.slice(start,start+hrel),header=raw.trimEnd(),headerEnd=start+header.length;
+   return {name:x[3]||x[4],kind,private:!!x[1],start_utf16:start,end_utf16:end,header_start_utf16:start,header_end_utf16:headerEnd,header,full:t.slice(start,end),source:pin};
+  });}
+ return {maskComments,declarations};
+})()

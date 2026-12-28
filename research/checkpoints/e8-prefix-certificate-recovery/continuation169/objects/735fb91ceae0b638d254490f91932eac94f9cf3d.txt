@@ -1,0 +1,127 @@
+(()=>{
+function thinSourceChecks(texts, pins, H, G) {
+ const out=[], eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const ck=(name,pass,evidence=null)=>out.push({name,pass:!!pass,evidence});
+ const t=r=>texts[pins[r].git_blob], j=r=>JSON.parse(t(r));
+ const imp=s=>[...s.matchAll(/^import\s+(\S+)$/gm)].map(m=>m[1]);
+ function decl(s,name){
+  const start=s.indexOf("theorem "+name+"\n");if(start<0)throw Error(name);
+  const rest=s.slice(start+1),m=/\n(?=\/--|(?:private )?(?:theorem|def|abbrev|structure|macro)\s|end\s|#print)/.exec(rest);
+  const end=m?start+1+m.index+1:s.length,text=s.slice(start,end);
+  return{name,start_utf16:start,end_utf16:end,header:text.slice(0,text.indexOf(":= by")),text,pin:G.textPin(text)};
+ }
+ const a=t("first"),b=t("second"),api=j("first_api"),api2=j("second_api");
+ const names=["returning_phase_nine_ten_sixth_two_arms","returning_phase_nine_ten_sixth_not_fourteen","returning_phase_nine_ten_seventh_not_nine"];
+ const own=[decl(a,names[0]),decl(a,names[1]),decl(b,names[2])];
+ const common=["(k : Nat) (R : Nat → List Nat) (hk : 0<k)","(h : EightBulkMass.ReturningRightCaps (304*k) R)","(hw : 7≤(R 0).length)","(ha : capCell k R 9 4=6) (hb : capCell k R 9 3=10)","(hc : capCell k R 9 2=10) (hd : capCell k R 9 1=6)","(hy : capCell k R 9 5=10)"];
+ for(const d of own)common.forEach((s,i)=>ck(d.name+".premise."+i,d.header.includes(s),s));
+ ck("first.imports",eq(imp(a),["P196.NeutralNineCap.EightBulkUpperTailTenRefinement","P196.NeutralNineCap.EightBulkFourteenSeventhBoundary"]));
+ ck("second.imports",eq(imp(b),["P196.NeutralNineCap.EightBulkUpperTailSeventhRefinement","P196.NeutralNineCap.EightBulkUpperTailFourteenExclusion"]));
+ const opts=["set_option autoImplicit false","set_option Elab.async false","set_option maxHeartbeats 4000000","set_option maxRecDepth 1000"];
+ for(const [role,s]of [["first",a],["second",b]]){
+  ck(role+".options",eq(s.match(/^set_option .+$/gm),opts));
+  const clean=s.replace(/\/-[\s\S]*?-\//g,"").replace(/^#print axioms .+$/gm,"");
+  ck(role+".no_escapes",!/\b(sorry|admit|axiom|unsafe|native_decide|choose|Classical|obtain|by_contra)\b/.test(clean));
+  ck(role+".uncompiled",s.includes("SOURCE_ONLY_UNCOMPILED"));
+ }
+ ck("first.API.source",eq(api.source,pins.first));ck("second.API.source",eq(api2.source,pins.second));
+ ck("second.API.full_body",api2.complete_source===b);
+ ck("first.API.count",api.own_declarations.length===2);
+ for(const d of own.slice(0,2)){const q=api.own_declarations.find(x=>x.name===d.name);for(const k of ["start_utf16","end_utf16","header","text","pin"])ck("ownAPI."+d.name+"."+k,eq(q?.[k],d[k]));}
+ const suppliers=api.suppliers.map(x=>decl(texts[x.source.git_blob],x.declaration.name));
+ api.suppliers.forEach((x,i)=>{ck("supplier.source."+i,eq(G.textPin(texts[x.source.git_blob]),x.source));for(const k of ["start_utf16","end_utf16","header","text","pin"])ck("supplier.API."+i+"."+k,eq(x.declaration[k],suppliers[i][k]));});
+ ck("not14.API",eq(api2.supplier_not_fourteen,api.own_declarations[1])&&eq(api2.supplier_not_fourteen_API,pins.first_api));
+ ck("not9.parameters",eq(api2.same_parameters,["k","R","hk","h","hw","ha","hb","hc","hd","hy"]));
+ ck("not9.API.equality",api2.additional_argument==="hp : capCell k R 9 7=9"&&api2.projection==="selected.1 : capCell k R 9 6=14");
+ const s=t("seventh_composition"),cap=api2.supplier_nine_declaration,sel=decl(s,cap.name);
+ ck("selector.source",eq(api2.supplier_profile_source,pins.seventh_composition));
+ ck("selector.historical_API",eq(api2.supplier_profile_api,pins.seventh_api_historical));
+ ck("selector.literal_capture",s.slice(cap.start,cap.end)===cap.full);
+ ck("selector.bytes",H.utf8(cap.full).length===cap.bytes);ck("selector.SHA256",H.sha256(cap.full)===cap.sha256);
+ ck("selector.header",sel.header.trimEnd()===cap.header);
+ ck("selector.tail_doc_only",cap.full.startsWith(sel.text)&&cap.full.slice(sel.text.length)==="/-- A seventh value at least ten selects the thirteen arm. -/");
+ ck("selector.same_premises",common.every(x=>sel.header.includes(x)));
+ ck("selector.extra_premise",sel.header.includes("(hp : capCell k R 9 7=9)"));
+ ck("selector.first_conjunct",/:\s*\n\s*capCell k R 9 6=14 ∧/.test(sel.header));
+ const cases=[
+ ["width",own[0].text,"have hw6 : 6≤(R 0).length := Nat.le_trans (by decide : 6≤7) hw"],
+ ["sameUpper",own[0].text,"EightBulkUpperTailTenRefinement.returning_phase_nine_ten_sixth_refined\n      k R hk h hw6 ha hb hc hd hy"],
+ ["q13",own[0].text,"exact ⟨Or.inl ⟨h13.1,h13.2.1⟩,h13.2.2⟩"],
+ ["q18",own[0].text,"exact ⟨Or.inr ⟨h18.1,h18.2.1⟩,h18.2.2⟩"],
+ ["q14",own[0].text,"k R hk h hw ha hb hc hd hy h14.1 h14.2.1 h14.2.2"],
+ ["q14false",own[0].text,"exact False.elim"],
+ ["not14same",own[1].text,"returning_phase_nine_ten_sixth_two_arms\n    k R hk h hw ha hb hc hd hy"],
+ ["not14split",own[1].text,"rcases profile.1 with h13 | h18"],
+ ["not14q13",own[1].text,"have hq := h13.1"],["not14q18",own[1].text,"have hq := h18.1"],
+ ["not9selector",own[2].text,"EightBulkUpperTailSeventhRefinement.returning_phase_nine_ten_seventh_nine\n      k R hk h hw ha hb hc hd hy hp"],
+ ["not9apply",own[2].text,"EightBulkUpperTailFourteenExclusion.returning_phase_nine_ten_sixth_not_fourteen\n      k R hk h hw ha hb hc hd hy selected.1"]
+ ];for(const[name,text,part]of cases)ck("body."+name,text.includes(part));
+ for(const s of ["(capCell k R 9 6=13 ∧ sixthLastLowAtNine k R=1 ∧ fifthLastLowAtEleven k R=1)","(capCell k R 9 6=14 ∧ sixthLastLowAtNine k R=0 ∧ sixthLastLowAtTen k R=1)","(capCell k R 9 6=18 ∧ sixthLastLowAtNine k R=0 ∧ fifthLastLowAtEleven k R=1)"])ck("Upper.correlated."+s,suppliers[0].header.includes(s));
+ for(const s of ["(hq : capCell k R 9 6=14)","(he : sixthLastLowAtNine k R=0)","(hf : sixthLastLowAtTen k R=1)"])ck("Fourteen.required."+s,suppliers[1].header.includes(s));
+ ck("Fourteen.same",common.every(s=>suppliers[1].header.includes(s))&&suppliers[1].header.endsWith("False "));
+ ck("conclusion.common_port",own[0].header.endsWith("fifthLastLowAtEleven k R=1 "));
+ ck("conclusion.not14",own[1].header.endsWith("capCell k R 9 6≠14 "));
+ ck("conclusion.not9",own[2].header.endsWith("capCell k R 9 7≠9 "));
+ ck("not14.two_omega_branches",(own[1].text.match(/\bomega\b/g)||[]).length===2&&13!==14&&18!==14);
+ ck("audit.commands",(a.match(/^#print axioms /gm)||[]).length===2&&(b.match(/^#print axioms /gm)||[]).length===1);
+ ck("API.no_native",api.compiled===false&&api.axiom_audit===false&&api.replayed===false&&api.synthetic_runtime_map===false);
+ return {checks:out,own,suppliers,selector:sel,retained_capture:cap};
+}
+function thinDependencyChecks(texts,pins,H,G){
+ const out=[],eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const ck=(name,pass,evidence=null)=>out.push({name,pass:!!pass,evidence});
+ const t=r=>texts[pins[r].git_blob],j=r=>JSON.parse(t(r)),imports=s=>[...s.matchAll(/^import\s+(\S+)$/gm)].map(m=>m[1]);
+ const req=j("required105"),map=j("accepted_map"),root=j("accepted_root"),dep=j("dependencies"),order=req.ordered_required_modules;
+ ck("accepted.map625",Object.keys(map).length===625);ck("accepted.required105",req.count===105&&Object.keys(req.records).length===105&&order.length===105&&new Set(order).size===105);
+ ck("accepted.identity",eq(req.input,dep.accepted_basis.identity));ck("accepted.admission",eq(req.admission,pins.accepted_root));
+ for(const k of ["map","receipt","plan","bindings"])ck("accepted.root."+k,eq(root.actual_input[k],dep.accepted_basis[k]));
+ ck("accepted.map_pin",eq(dep.accepted_basis.map,pins.accepted_map));ck("accepted.required_pin",eq(dep.required105,pins.required105));
+ const pos=new Map(order.map((m,i)=>[m,i]));
+ for(const m of order){const r=req.records[m];ck("record."+m,eq(r,map[m]));ck("importlist."+m,Array.isArray(r.imports));for(const i of r.imports.filter(x=>x.startsWith("P196."))){ck("dep.present."+m+"."+i,pos.has(i));ck("dep.order."+m+"."+i,pos.get(i)<pos.get(m));}}
+ ck("accepted.no_reproof_or_union",req.canonical_map_created===false&&req.input_union===false&&req.accepted_sources_recompiled===false&&req.accepted_sources_replayed===false);
+ const pending={
+  "P196.NeutralNineCap.EightBulkUpperTailTenRefinement":"upper_tail",
+  "P196.NeutralNineCap.EightBulkFourteenSeventhBoundary":"fourteen",
+  "P196.NeutralNineCap.EightBulkUpperTailFourteenExclusion":"first",
+  "P196.NeutralNineCap.EightBulkPhaseNineSeventhProfile":"seventh",
+  "P196.NeutralNineCap.EightBulkUpperSeventhBounds":"upper_seventh",
+  "P196.NeutralNineCap.EightBulkUpperTailSeventhRefinement":"seventh_composition",
+  "P196.NeutralNineCap.EightBulkSeventhNineExclusion":"second"
+ };
+ for(const[m,r]of Object.entries(pending)){ck("pending.not_accepted."+m,!Object.hasOwn(map,m));for(const i of imports(t(r)))ck("pending.import."+m+"."+i,Object.hasOwn(pending,i)||Object.hasOwn(req.records,i));}
+ function closure(m){const seen=new Set(order),active=new Set(),out=[...order];function visit(m){if(seen.has(m))return;if(active.has(m))throw Error("cycle");active.add(m);for(const i of imports(t(pending[m])))if(pending[i])visit(i);active.delete(m);seen.add(m);out.push(m);}visit(m);return out;}
+ const first=closure(dep.direct_first_consumer.module),second=closure(dep.downstream_projection.module);
+ ck("logical.first108",first.length===108);ck("logical.second112",second.length===112);
+ ck("pending.null_runtime",dep.actual_combined_runtime===null&&dep.actual_native_result===null);
+ ck("pending.conditional_only",dep.original196_entry===false&&dep.unrestricted_return_exclusion===false);
+ ck("pending.first_imports",eq(dep.direct_first_consumer.imports.map(x=>x.module),imports(t("first"))));
+ for(const r of dep.direct_first_consumer.imports)ck("pending.first_pin."+r.module,eq(r.source,pins[pending[r.module]])&&r.acceptance===null);
+ ck("pending.second_imports",eq(dep.downstream_projection.imports.map(x=>x.module),imports(t("second"))));
+ for(const r of dep.downstream_projection.imports)ck("pending.second_pin."+r.module,eq(r.source,pins[pending[r.module]]));
+ function diff(a,b,p=""){if(eq(a,b))return[];if(a&&b&&typeof a==="object"&&typeof b==="object")return [...new Set([...Object.keys(a),...Object.keys(b)])].flatMap(k=>diff(a[k],b[k],p+"/"+k));return [{path:p,before:a,after:b}];}
+ const old=j("seventh_api_historical"),cur=j("seventh_api_carrier"),dif=diff(old,cur);
+ ck("profile_API.two_historical_offsets",eq(dif,[{path:"/supplier_declarations/0/end",before:35578,after:35468},{path:"/supplier_declarations/1/end",before:16346,after:16221}]));
+ for(let i=0;i<2;i++){const s=cur.supplier_declarations[i],body=texts[s.source.git_blob];ck("profile_API.current_span."+i,body.slice(s.start,s.end)===s.full);ck("profile_API.current_SHA."+i,H.sha256(s.full)===s.sha256);ck("profile_API.current_bytes."+i,H.utf8(s.full).length===s.bytes);}
+ const f=j("upper_failure");ck("OOM.source",eq(f.source,pins.upper_tail));ck("OOM.no_credit",f.accepted_theorems===0&&f.compile_accepted===false&&f.replay_started===false&&f.axiom_audit_started===false);ck("OOM.no_location_claim",f.observed.log==="INTERNAL PANIC: out of memory"&&f.proof_location===null);
+ return{checks:out,logical_orders:{first,second},historical_API_offset_qualification:dif};
+}
+return function verifyThinConsumers(input,texts,H,G){
+ const checks=[],eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const ck=(name,pass,evidence=null)=>checks.push({name,pass:!!pass,evidence});
+ for(const [r,p]of Object.entries(input.roles)){const s=texts[p.git_blob];ck("input.present."+r,typeof s==="string");if(typeof s==="string"){const q=G.textPin(s);for(const k of ["git_blob","sha256","bytes"])ck("input.identity."+r+"."+k,q[k]===p[k]);}}
+ const src=thinSourceChecks(texts,input.roles,H,G),deps=thinDependencyChecks(texts,input.roles,H,G);
+ checks.push(...src.checks,...deps.checks);
+ const js=r=>JSON.parse(texts[input.roles[r].git_blob]),m=js("manifest"),c=js("custody"),p=js("packet"),h=js("handoff"),w=js("author_whole");
+ ck("author.count",m.ordinary_count===17&&m.records.length===17);let bytes=0;
+ for(const r of m.records){const q=G.textPin(texts[r.pin.git_blob]);bytes+=q.bytes;for(const k of ["git_blob","sha256","bytes"])ck("author.body."+r.role+"."+k,q[k]===r.pin[k]);}
+ ck("author.bytes",bytes===m.ordinary_bytes&&bytes===594405);
+ ck("author.custody",c.payload_count===17&&c.payload_bytes===bytes&&c.identity_checks===51&&eq(c.manifest,input.roles.manifest));
+ ck("author.candidate",eq(c.candidate,h.candidate)&&eq(m.candidate,h.candidate));
+ ck("author.sources",eq(p.direct_source,input.roles.first)&&eq(p.projection_source,input.roles.second));
+ ck("author.scope",p.modules===2&&p.public_endpoints===3&&p.compiled===false&&p.actual_runtime_map===null);
+ ck("author.whole",w.check_count===141&&w.complete_nodes.length===8&&w.entries.length===14&&w.failures===0);
+ ck("author.status",h.status==="AUTHOR_CLOSED_SOURCE_ONLY_UNCOMPILED"&&h.accepted_theorems===0);
+ const failed=checks.filter(x=>!x.pass);
+ return{schema:"p196.e8.thin-tail-consumers-independent-review-checks.v1",status:failed.length?"FAIL":"PASS_SOURCE_API_DEPENDENCIES_CUSTODY_UNCOMPILED",checks,summary:{passed:checks.length-failed.length,failed:failed.length,total:checks.length},public_declarations:src.own,direct_supplier_declarations:src.suppliers,tight_selector:src.selector,historical_selector_capture:src.retained_capture,logical_source_orders:deps.logical_orders,profile_API_offset_qualification:deps.historical_API_offset_qualification,logical_orders_are_not_runtime_maps:true,source_edits:0,scalar_census:0,compiler_calls:0,kernel_replay:0,original_requests:0,opaque_body_reads:0,refs:0};
+};
+})()
