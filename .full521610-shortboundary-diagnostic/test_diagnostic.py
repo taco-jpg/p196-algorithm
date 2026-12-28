@@ -47,14 +47,14 @@ def controls():
                   "issuer_agent": 301, "subject": subject, "accepted_current_inspector": admitted,
                   "safe_to_publish_complete_diagnostic_data": True},
         "authority": {"schema": D.SCHEMA + ".authority.v1", "status": "AUTHORIZED_SINGLE_DIAGNOSTIC_ATTEMPT",
-                      "issuer_agent": 301, "assembly_fence": 18, "transport_fence": 20, "subject": subject,
+                      "issuer_agent": 301, "assembly_fence": 19, "transport_fence": 21, "subject": subject,
                       "max_runs": 1, "max_attempt": 1, "max_project_commands": 1,
                       "source_approval": pins["source"], "input_approval": pins["input"],
                       "assembly_task": "synthetic-assembly", "transport_task": "synthetic-transport",
                       "issued_at": "2026-01-01T00:00:00Z", "expires_at": "2026-01-01T01:00:00Z"}}
     for name, original, fence, schema, task in (
-            ("lease", "lease_original", 18, "p196.root.assembly-lease-evidence.v1", "assembly_task"),
-            ("transport_lease", "transport_lease_original", 20, "p196.root.transport-lease-evidence.v1", "transport_task")):
+            ("lease", "lease_original", 19, "p196.root.assembly-lease-evidence.v1", "assembly_task"),
+            ("transport_lease", "transport_lease_original", 21, "p196.root.transport-lease-evidence.v1", "transport_task")):
         docs[name] = {"schema": schema, "agent_id": 301, "fence": fence, "task": docs["authority"][task],
                       "observed_at": "2025-12-31T23:59:00Z", "expires_at": "2026-01-01T00:14:00Z",
                       "original_evidence": pins[original]}
@@ -73,9 +73,11 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(json.loads(raw), D.FIXED)
         self.assertEqual(D.FIXED["argv"], ["lake", "build", "+P196.Prefixes.Decimal196.Prefix739.SevenColumnReview.ShortBoundary"])
         self.assertEqual(D.FIXED["phase_timeout_seconds"], 1230)
-        self.assertEqual(D.FIXED["expected_parent"], "8bb5e801e3015b9b642e61f429f04084681c60e0")
+        self.assertEqual(D.FIXED["expected_parent"], "eba65adf85954991639e9c32663fa94085bc5bc4")
         self.assertEqual(D.FIXED["inspector_controller"], "e198e3687e0afad47b595145356e8d732c9b95c6")
         self.assertFalse(D.FIXED["full_native_acceptance"])
+        self.assertFalse(D.FIXED["git_source_read"]["preload_index"])
+        self.assertEqual(D.FIXED["custody_branch"], "maintenance/full521610-shortboundary-diagnostic-data301-f19-f21-r3")
 
     def test_02_complete_current_inspector(self):
         value = inspector()
@@ -98,6 +100,7 @@ class DiagnosticTests(unittest.TestCase):
     def test_05_old_donor_is_not_current_parent(self):
         self.assertNotEqual(D.FIXED["expected_parent"], D.FIXED["inspector_controller"])
         for wrong in ("5a3d55c3edcbc1206d1c7baba533fd046d1df6b3",
+                      "8bb5e801e3015b9b642e61f429f04084681c60e0",
                       D.FIXED["expected_parent"], "b" * 40):
             value = inspector()
             value["controller_commit"] = wrong
@@ -118,6 +121,7 @@ class DiagnosticTests(unittest.TestCase):
             D.context({**env, "GITHUB_RUN_ATTEMPT": "2"}, event, D.FIXED["expected_parent"])
 
         for wrong in (D.FIXED["inspector_controller"],
+                      "8bb5e801e3015b9b642e61f429f04084681c60e0",
                       "5a3d55c3edcbc1206d1c7baba533fd046d1df6b3", "b" * 40):
             with self.assertRaises(D.C.Stop):
                 D.context(env, {**event, "before": wrong}, wrong)
@@ -128,7 +132,7 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(actual, inspector())
 
     def test_08_stale_fences_and_multiple_commands_rejected(self):
-        for key, value in (("assembly_fence", 17), ("transport_fence", 19), ("max_project_commands", 18), ("max_attempt", 2)):
+        for key, value in (("assembly_fence", 17), ("transport_fence", 19), ("assembly_fence", 18), ("transport_fence", 20), ("max_project_commands", 18), ("max_attempt", 2)):
             docs, pins, manifest = controls()
             docs["authority"][key] = value
             with self.assertRaises(D.C.Stop):
@@ -227,13 +231,18 @@ class DiagnosticTests(unittest.TestCase):
 
 
         # Actual Git wrapper exercised with file-writing process stubs; no process launches.
-        argv = ["git", "-c", "core.packedGitWindowSize=16m", "-c", "core.packedGitLimit=64m",
-                "-C", "/synthetic", "rev-parse", "HEAD"]
-        for label, out, err, code, timed_out in (
-                ("success", b"synthetic-head\n", b"warning\xff\n", 0, False),
-                ("failure", b"partial\0", b"fatal: synthetic Git failure\n", 128, False),
-                ("timeout", b"before-timeout\n", b"timed-out-stream\n", 0, True),
-                ("overflow", b"x" * (D.SMALL_LIMIT + 1), b"overflow-tail", 0, False)):
+        base = ["git", "-c", "core.packedGitWindowSize=16m", "-c", "core.packedGitLimit=64m",
+                "-c", "core.preloadIndex=false", "-C", "/synthetic"]
+        status_args = ["status", "--porcelain=v1", "--untracked-files=all"]
+        for label, args, out, err, code, timed_out in (
+                ("success", ["rev-parse", "HEAD"], b"synthetic-head\n", b"warning\xff\n", 0, False),
+                ("failure", ["rev-parse", "HEAD"], b"partial\0", b"fatal: synthetic Git failure\n", 128, False),
+                ("timeout", ["rev-parse", "HEAD"], b"before-timeout\n", b"timed-out-stream\n", 0, True),
+                ("overflow", ["rev-parse", "HEAD"], b"x" * (D.SMALL_LIMIT + 1), b"overflow-tail", 0, False),
+                ("status-clean", status_args, b"", b"", 0, False),
+                ("threaded-lstat", status_args, b"",
+                 b"fatal: unable to create threaded lstat: Resource temporarily unavailable\n", 128, False)):
+            argv = base + args
             class FixtureProcess:
                 def __init__(self, stdout, stderr):
                     stdout.write(out); stderr.write(err)
@@ -261,11 +270,11 @@ class DiagnosticTests(unittest.TestCase):
             sink = io.StringIO()
             with self.subTest(git_case=label), mock.patch.object(D.subprocess, "Popen", side_effect=launch) as popen, \
                     mock.patch("sys.stdout", sink):
-                if label == "success":
-                    self.assertEqual(D.git(Path("/synthetic"), ["rev-parse", "HEAD"]), out)
+                if label in ("success", "status-clean"):
+                    self.assertEqual(D.git(Path("/synthetic"), args), out)
                 else:
                     with self.assertRaises(D.C.Stop):
-                        D.git(Path("/synthetic"), ["rev-parse", "HEAD"])
+                        D.git(Path("/synthetic"), args)
             popen.assert_called_once()
             frames = [json.loads(line.removeprefix("P196_DIAGNOSTIC_GIT_V1 "))
                       for line in sink.getvalue().splitlines()]
@@ -296,6 +305,28 @@ class DiagnosticTests(unittest.TestCase):
         with mock.patch.object(D.subprocess, "Popen") as popen, self.assertRaises(D.C.Stop):
             D.git(Path("/synthetic"), ["fetch", "origin"])
         popen.assert_not_called()
+
+        # Only Git results and file identity are stubbed; source_state itself is exercised.
+        # These owned synthetic values cannot be used as real source or runtime evidence.
+        expected_calls = [mock.call(Path("/synthetic"), ["rev-parse", "HEAD"]),
+                          mock.call(Path("/synthetic"), ["rev-parse", "HEAD^{tree}"]),
+                          mock.call(Path("/synthetic"), status_args)]
+        for status in (b"", b" M tracked.lean\n", b"?? untracked.lean\n"):
+            results = [(D.FIXED["candidate_commit"] + "\n").encode(),
+                       (D.FIXED["candidate_tree"] + "\n").encode(), status]
+            with self.subTest(porcelain=status), \
+                    mock.patch.object(D, "git", side_effect=results) as checked, \
+                    mock.patch.object(D.C, "read_file", return_value=b"synthetic target") as read, \
+                    mock.patch.object(D.C, "exact_identity") as exact:
+                if status:
+                    with self.assertRaises(D.C.Stop):
+                        D.source_state(Path("/synthetic"))
+                    read.assert_not_called()
+                    exact.assert_not_called()
+                else:
+                    self.assertEqual(D.source_state(Path("/synthetic"))["git_status"], "clean")
+                    exact.assert_called_once_with(b"synthetic target", D.FIXED["source_identity"])
+            self.assertEqual(checked.call_args_list, expected_calls)
 
     def test_12_publisher_routes_and_identity_bounds(self):
         self.assertFalse(D.valid_pin(None))
