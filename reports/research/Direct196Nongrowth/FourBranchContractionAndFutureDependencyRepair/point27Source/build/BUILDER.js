@@ -1,0 +1,9 @@
+function build(I){
+const H=new Function(I.hash_helper+";return{utf8,sha256,gitBlob};")(),P=new Function(I.parser+";return{decl};")(),pin=raw=>{const b=H.utf8(raw);return{git_blob:H.gitBlob(b),bytes:b.length,sha256:H.sha256(b)};};
+for(const x of[I.donor.source,I.donor.audit,I.foundation]){const p=pin(x.raw);for(const k of["git_blob","bytes","sha256"])if(p[k]!==x.pin[k])throw Error("input identity");}
+const source="import P196.Foundations.LychrelDigitSums\n\n/-! SOURCE_ONLY_UNCOMPILED. Three consecutive D coefficients eleven/five/five with previous lower D/U/R zero/zero/one force the SAME growing S coefficient eight. All intermediate coefficients and carries are derived from actual local maps. There is no guard premise or fixed free reflected-after bit. -/\n"+I.settings+"\nnamespace "+I.module+"\n\n"+I.helpers+I.ports+I.header+" := "+I.proof+"\n#print axioms "+I.endpoint+"\nend "+I.module+"\n";
+const d=P.decl(source,"theorem "+I.endpoint);if(d.names.length!==27)throw Error("full27 arity");
+const audit="import "+I.module+"\n\nset_option autoImplicit false\nopen FoldedDecimal\n\n"+d.header.replace("theorem "+I.endpoint,"example")+" := by\n  exact "+I.module+"."+I.endpoint+" "+d.names.join(" ")+"\n\n#print axioms "+I.module+"."+I.endpoint+"\n";
+const metadata={schema:"p196-seven-four-five-five-endpoints-v1",status:I.status,module:I.module,endpoints:[{name:I.endpoint,arity:27,arguments:d.names,complete_type:"∀ "+d.domain+", "+d.result}],source:pin(source),audit:pin(audit),scope:"Foundation-only nine local maps and fixed incoming lower001; both after-bit values remain free while bounded. No guard assumption or actual24 mutation.",native:0};
+return Object.fromEntries(Object.entries({source,audit,metadata:JSON.stringify(metadata,null,2)+"\n"}).map(([k,raw])=>[k,{raw,pin:pin(raw)}]));
+}
