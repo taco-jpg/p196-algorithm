@@ -1,0 +1,17 @@
+import {readFileSync} from "node:fs";
+import {execFileSync} from "node:child_process";
+const root=process.argv[2]||".",read=n=>readFileSync(root+"/"+n,"utf8");
+const I=JSON.parse(read("INPUTS.json")),A=JSON.parse(read("API_BINDINGS.json"));
+const H=Function(read("hash_runtime.js")+"\nreturn hashText;")();
+const B=Object.fromEntries(Object.entries(I.references).map(([k,r])=>[k,execFileSync("git",["show",r.commit+":"+r.path],{encoding:"utf8",maxBuffer:32*1024*1024})]));
+const current=Function(read("check_source.js")+"\nreturn checkSource;")()(I,B,A,H);
+if(JSON.stringify(current)!==JSON.stringify(JSON.parse(read("AUTHOR_CHECKS.json"))))throw Error("Complete author result mismatch");
+const APIs={Task52b:JSON.parse(read("parent-api/Task52b.json")),Task52c:JSON.parse(read("parent-api/Task52c.json")),Task52d:A};
+const family=Function(read("check_family_repair.js")+"\nreturn checkFamilyRepair;")()(I,B,APIs,H);
+if(JSON.stringify(family)!==JSON.stringify(JSON.parse(read("FAMILY_REPAIR_CHECKS.json"))))throw Error("Complete family repair mismatch");
+const Bind=JSON.parse(read("CURRENT_SOURCE_BINDING.json")),Report=JSON.parse(read("AUTHOR_REPORT.json"));
+const owned=Object.fromEntries(["API_BINDINGS.json","INPUTS.json","check_source.js","check_family_repair.js"].map(n=>[n,read(n)]));
+const binding=Function(read("check_binding.js")+"\nreturn checkBinding;")()(I,A,current,Bind,Report,H,owned);
+if(JSON.stringify(binding)!==JSON.stringify(JSON.parse(read("BINDING_CHECKS.json"))))throw Error("Current documentary binding mismatch");
+if(current.checks_failed||family.checks_failed||binding.checks_failed)throw Error("Current source, repair or binding failure");
+console.log(JSON.stringify({schema:"p196-task52d-complete-returned-author-reproduction-v1",source_core:I.source_core,source_checks_passed:current.checks_passed,family_repair_checks_passed:family.checks_passed,binding_checks_passed:binding.checks_passed,checks_failed:0,complete_reference_count:Object.keys(I.references).length,complete_reference_bytes:Object.values(I.references).reduce((n,r)=>n+r.bytes,0),scalar_enumerations:0,old_suite_executions:0,original_requests:0,archive_requests:0,native_processes:0,opaque_body_reads:0}));
