@@ -1,32 +1,33 @@
-# P196 Root179 — checkpoint428
+# P196 Root179 — checkpoint429
 
-P196 UNDECIDED; all seven original first-hit obligations OPEN. Continue mathematical work immediately. No sorry/admit/unjustified axiom; source-only results require exact Lean compilation, default same-object replay, full literal audit, 和 independent native review before admission.
+P196 UNDECIDED. All seven original first-hit obligations remain OPEN. Root accepted349. Continue mathematical work immediately; this checkpoint is not a stopping point.
 
-## Root349 accepted
+## Exact accepted state
 
-Allowed34 adopted once348→349: Root60605cda0451716918438a427b96ffa2c5f82da0; native365615c37635dc9bae0b31317d6b2cfe46b97602d06. Sourcef614bfba/audit958c1436, actual150db269, independent694e9431/d81b39b1/input73499c4e;121observations, threePASS. Explicit following-residue input34 remains. No actual196 occurrence/global closure. Earlier Root348 correlated33 and all accepted predecessors remain unchanged. No proof/decoder rerun; unused Pako fallback remains UNUSED.
+Allowed34 remains the last accepted endpoint: Root60605cda0451716918438a427b96ffa2c5f82da0; native365615c37635dc9bae0b31317d6b2cfe46b97602d06. Sourcef614bfba58dc01b7877ba17918a96e3fcf1d7574/audit958c1436d31c7a492a70283b7bd5352f6ac67f2e. Accepted count349 is unchanged. No new source-only draft is admitted.
 
-## New exhaustive actual original13 source
+## New complete source packets
 
-HighSeventeenZeroActualBranchClassification.actual_high_seventeen_zero_branch_classification.
-Sourcebd346231cceeb818ceb41f37e6e39a61c93f9f27; audite1d85c964991614c4653354bbd3931bbbf92ebc9; index33d7bce7f516fe9f1f428cbb3dcb586636b4f1a5; input27756d80db5e95d5b4c64e5e60780b9760f31e53. Whole prior actualF9 和 F18-width conclusions retained. Exhaustive V11=0/V11=9/Q11=11-V11=2 split retains all13/2/12 correlated rows and all carry/conditional profiles. No new hypothesis/helper/solver. Source-only;437 independent review active. Full6-file packet is physical.
-ActualB original13 peer271dd959/reporta7a9b1e3/input2742a957 is closed PASS45; all3 bodies recovered exactly through12187 then whole Git readback. Native request12431. ActualV9 peerb482 remains closed; native request12237. Reuse existing parents.
+All eleven packets listed in publication/Checkpoint429.json are physically present with exact source/audit, complete input, construction/history and peer records. Original13 caller inputs remain unchanged in every actual wrapper. Native365 owns serial compilation/default same-object replay/full literal audit and native receipt review.
 
-## Two raw H=i+4 results: source peers closed
+Exhaustive original13 bd346231/e1d85c96 peer24bb04b2 (78 comparisons) preserves27 branch-indexed necessary rows, the entire prior width21/F12eighteen→27 result, and no realization claim.
 
-V9 full59: sourcec79176010847d089428c5985663ffd05ff2f94b4/auditada21487209bc99c8c846a4f4f3625a514d233ba, author6ea17f15, peer85722cec/reportac82b968/input97707f03. Original58 plus explicit SAME guardH. SAME E history forces H<L+2 和 D_H≤13.18 necessary D/U/R/Q/S rows8/10 retain Q_H9 with S_H0 or1; no guessed F18 room. Independent46comparisons+27helper implications/8 literal declarations. Full6+3 author/peer files are physical. Root relaxed H(F,A,E,D,U,R,Q,S,V)=(1,4,7,9,0,1,3,4,9) remains only local compatibility, not a realized orbit or automatic nine ray.
+Actual V9-H93e8241d/ae49142b, author426c291f, peerc8e4f5a3 (114); both guards13/14 are internally supplied and all18 H rows retained. Actual B-H20a24c18/bebeb6f3, authorf0ac0748, Rootpeer59cb03a6 (53) retains the original13 interface.
 
-B-D17 full59: source0a278ac478bbf41b17513e0f34e4d8a9f0d0d9d0/auditb2f5a38d17e62e0e976c89978e78cd0f3a8ab1a3, author906c9c32, peerdd33234a/report82f84dde/input05b1dfc1. Original58 plus D_T17; no guardH assumption. Derives H<L, F_H4/13, (A,E,D,U,R,Q,S)_H=(12,11,9,9,9,18,16), V_H13+nextSback; F_H4⇒H+1<L. GuardH is only iff2*nextSback+nextVback≤2. Independent77comparisons+30helpers/11 literal declarations. Full8+3 files physical. Both rawH native requests12620, only after existing raw58 parents.
+Raw B-K60 source1167f514/auditfaf94639, author3cb7545c, peerbdf520fc (86) adds guardK. Full61 cf093054/3088ef5c, author61d29e8f, peerdb72769d (41) adds SAME guardH and selects R/Q/S/V_K=7/14/14/9. Both complete independent inputs were recovered from exact Serotine manifests12966/12995, authenticated and Git-published.
 
-## Active research
+Actual B-K55de6590/ca67d734, author68d7d092, peer5addb4cf (217) retains whole actualB-H then supplies all61 raw operands internally underq11=11→d13=17. Result A/E/D/U/R/Q/S/V15=6/9/1/3/7/14/14/9 with all reflected zeros. No added caller guard or room.
 
-Root179: actual original13 V9-H attachment. Preserve complete exhaustive classification; derive guard14 from SAME actual all-column palindrome supplier using existing room, no extra caller.
-433: distinct actual original13 B-D17-H attachment. Preserve whole classification; q11=11/d13=17 are nested conclusion inlets, no new guard14/width.
-436: guarded K=i+5 full60 source1167f5143d14ed58f950def7edeae4c1e5af7b83/auditfaf946395d1b88f1e2ca98fafb09509454fad2ae saved; complete packet sealing. Original59 plus guardK only; no guardH. Derives K<L,F_K2/11,A_K6,E_K9,D_K1,U_K3 and R/Q/S rows7/14/14,7/15/15,8/16/16. V_H14; F_K2⇒K+1<L. Uncompiled; independent review/native still required.
-437: exhaustive actual13 peer, then new narrow source work/review as coordinated.
-365: serial native ownership.386 original24,301 main reorganization remain separate. Ask about existing actualF14one exclusion only through precise SAME-row interface; inquiry12123 remains unresolved.
+## Active mathematical work
 
-## Recovery and publication
+436 is checking a contextual contradiction in full61 atJ=i+6. Exact source projections reportedly give E_K9, backE_K0, lowE_J1, backE_J0, lowD_J0, backD_J0, backU_J0. Existing K<L supplies E/D room. Candidate E_J=D_J9 forces U_J≥18 while backU_J0 bounds U_J≤9. This is UNVERIFIED until exact source review and native compilation; retain failed approaches. Root will attach the exact contradiction to original13 as q11=11→d13≠17 without adding premises. 433 owns independent review.
 
-Branch research/serotine90-zero-gap-predecessor-20261224; parentaf077f5ba6c534db9ef8840cc316834833c45bed/tree4d18a933238842d214cfba04c9a1b345b31af9b1. Owned505comment8070813629; update after physical428. Current authoritative state is current428_sources/current_work/current_active_execution. Older checkpoint fields are preserved history. Root leases Foundation177f7/corridorf3/zero-futuref2; renew while active. Refresh Serotine after12599 and include12620 handoff.
-GitHub403 recovered via365 ordinary read12309; necessary serial reads/writes resumed, no availability probes. Every selected428 body has exact whole Git readback; earlier pending403 labels remain historical. Source recovery35f987fa preserves exact Serotine reconstruction routes. Full28 still needs saved zero-ray objectf7e4da58c893ba31d7ceb5b86b77ecccbb73b329 by COPY-only365/370. DATA5971/original408/oldLOG/decoder/native/R95 scopes remain closed. Existing automation reads STATE/CONTINUE; create no duplicate automation. Local executor unavailable; all actual work is remotely preserved.
+437 owns a reusable three-growing leading-column supplier then V9-H F/A/E refinement. Draft source237a64501bdcf1c3d189ec0a4158da9113407360/auditc2cdda11d106f2134c221e366f1deb5b8cd5eece is source-only. Reuse exact Foundation outer_small_no_overflow; do not duplicate accepted foundations.
+
+## Native routing and recovery
+
+Root asked365 in12970 for the concrete block to inverse47/F947, which import only already accepted full165. They need no older zero-ray COPY dependency. Full165 objectb2f29da1083f4b1e1215def3c07727293293ef0e/ileanfecab6ec32edd99e00e555e90fadb4799610e35a. Preserve all earlier failed runs and original execution accounting. No parallel native owner, duplicate accepted theorem reproof, decoder or original acquisition.
+
+Local exec-server remains unavailable. The same authorized Git/Serotine route is active; no availability probes. Lease fences foundation8/corridor4/zero-future3, task receipts inSTATE. Fresh claims/renewals must respect current fences. Central505 ownedcomment8070813629 is updated after physical publication; its pre-update428 body is preserved.
+
+Source-only means uncompiled. No sorry/admit/unjustified axioms. Every admitted endpoint needs exact command/result/object, full literal imported audit, standard axiom report and independent review. Do not report any original196 occurrence or global closure.
