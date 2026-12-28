@@ -1,0 +1,49 @@
+
+ const pp=j(D.parent_physical),nodeMap=Object.fromEntries(pp.nodes.map(n=>[n.sha,n.entries]));
+ check("fixed ROOT182 identity",same(rt.fixed_parent,C.fixed_parent)&&same(contract.fixed_parent,C.fixed_parent)&&same(API.fixed_parent,C.fixed_parent)&&C.fixed_parent.commit==="e47d88f5d54af1cebb101148ddd052138a93bbd0"&&C.fixed_parent.tree==="50af96afaf7a81324d27cd7938ac732e2ae2d241"&&pp.root===C.fixed_parent.tree);
+ for(const n of pp.nodes)check("complete original tree hash "+n.sha,G.treeHash(n.entries)===n.sha);
+ check("29 complete fixed-parent nodes",pp.nodes.length===29&&new Set(pp.nodes.map(n=>n.sha)).size===29);
+ function resolve(path){let id=pp.root;const parts=path.split("/");for(let i=0;i<parts.length;i++){const es=nodeMap[id];if(!es)throw Error("missing complete canonical parent "+id);const e=es.find(e=>e.path===parts[i]);if(!e)return null;if(i===parts.length-1)return e;if(e.type!=="tree")throw Error("non-tree prefix "+path);id=e.sha;}return null;}
+ const files=rt.paths,byPath=Object.fromEntries(files.map(x=>[x.path,x])),byBlob=Object.fromEntries(input.documents.map(x=>[x.pin.git_blob,x]));
+ check("137 exact runtime paths",files.length===137&&new Set(files.map(x=>x.path)).size===137&&rt.selectors.length===137&&same([...rt.selectors].sort(),files.map(x=>x.path).sort()));
+ check("runtime partition",files.filter(x=>x.candidate_addition).length===29&&files.filter(x=>!x.candidate_addition).length===108&&files.filter(x=>x.opaque).length===91&&files.filter(x=>!x.opaque).length===46&&same(rt.counts,contract.runtime_counts));
+ for(const x of files){const e=resolve(x.path);
+ check("safe literal runtime path "+x.path,!x.path.startsWith("/")&&!x.path.split("/").includes("..")&&x.future_actual===false);
+ if(x.candidate_addition){check("new runtime path absent "+x.path,e===null&&x.existing===null&&x.origin==="NEW_ADDITIVE_CANDIDATE"&&x.opaque===false);}
+ else{check("inherited runtime leaf exact "+x.path,e!==null&&e.type==="blob"&&e.mode==="100644"&&e.sha===x.git_blob&&e.size===x.bytes&&x.origin==="FIXED_ROOT182");check("inherited complete stored entry "+x.path,x.existing.sha===e.sha&&x.existing.size===e.size&&x.predecessor.path===x.path&&same(x.predecessor.pin,{git_blob:x.git_blob,sha256:x.sha256,bytes:x.bytes}));}
+ if(!x.opaque){const body=byBlob[x.git_blob];check("ordinary runtime full body "+x.path,!!body&&same(body.pin,{git_blob:x.git_blob,sha256:x.sha256,bytes:x.bytes}));}
+ else check("opaque inherited metadata only "+x.path,x.candidate_addition===false&&x.bytes>0&&typeof x.sha256==="string");
+ }
+ const sm=result.workflow.match(/^          sparse-checkout: \|\n((?:            .*\n)+)/m);
+ check("one complete sparse checkout block",!!sm&&result.workflow.split("          sparse-checkout: |").length===2);
+ const selected=sm[1].trimEnd().split("\n").map(x=>x.trim().replace(/^\//,""));
+ check("workflow exact137 consumers",same(selected,rt.selectors)&&selected.length===137);
+ check("current workflow path",byPath[contract.workflow_path].git_blob===D.current_workflow.pin.git_blob);
+ for(const [path,pin]of Object.entries(C.bundle_source_pins)){const x=byPath[C.names.cp+"/"+path];check("18 bundle source pin "+path,!!x&&x.git_blob===pin.git_blob&&x.sha256===pin.sha256&&x.bytes===pin.bytes);}
+ check("18 complete static bundle rows",result.static.bundle_files.length===18&&result.static.bundle_file_count===18&&result.static.bundle_bytes===result.static.bundle_files.reduce((n,x)=>n+x.bytes,0));
+ for(const x of result.static.bundle_files){const y=byPath[C.names.cp+"/"+x.path];check("static row runtime identity "+x.path,y.sha256===x.sha256&&y.bytes===x.bytes);}
+ for(const x of result.static.maintenance_files){const y=byPath[C.names.ci+"/"+x.path];check("original maintenance identity "+x.path,y.sha256===x.sha256&&y.bytes===x.bytes);}
+ for(const x of s.source_control_bindings){const y=byPath[x.control_path];check("source helper physical install "+x.role,!!y&&y.sha256===x.sha256&&y.bytes===x.bytes);}
+ const driverRow=byPath[C.names.ci+"/hosted_primitive_two_prepare.py"],outerRow=byPath[C.names.ci+"/plan.json"],staticRow=byPath[C.names.ci+"/STATIC_FILES.json"];
+ check("selected driver outer static aliases",driverRow.git_blob===D.current_driver.pin.git_blob&&outerRow.git_blob===D.current_outer.pin.git_blob&&staticRow.git_blob===D.current_static.pin.git_blob);
+ check("workflow exact selected outer digest",result.workflow.includes("FOUNDATION_PLAN_SHA256: "+D.current_outer.pin.sha256));
+ check("dynamic selected runner size and digest guards",result.workflow.includes("assert source.stat().st_size==runner['bytes']")&&result.workflow.includes("assert hashlib.sha256(source.read_bytes()).hexdigest()==runner['sha256']"));
+ check("outer selected runner size and digest",result.outer.runner.bytes===D.current_driver.pin.bytes&&result.outer.runner.sha256===D.current_driver.pin.sha256);
+ check("all three caller walls unchanged",(result.workflow.match(/timeout --signal=TERM --kill-after=30s 1260s/g)||[]).length===3&&same(result.outer.limits,B.outer.limits)&&same(contract.limits,result.outer.limits)&&same(API.limits,result.outer.limits));
+ check("first push guards unchanged",result.workflow.includes("assert os.environ['GITHUB_RUN_ATTEMPT']=='1'")&&result.workflow.includes("assert os.environ['GITHUB_EVENT_NAME']=='push'")&&result.workflow.includes("assert head==os.environ['GITHUB_SHA']"));
+ check("source preparation receipt preserved",result.workflow.includes("FOURTEEN_BOUNDARY_SOURCE_PREPARATION_AND_PRESERVATION_PASS")&&result.workflow.includes("original_accepted_proofs_retried"));
+ check("current helper transport exact",files.some(x=>x.git_blob==="279f66538bac846a5d49278ae81989fc8f0a1c80")&&files.some(x=>x.git_blob==="39b5d8e10f8d772e7acc0b05b42ee113174d4fd7")&&files.some(x=>x.git_blob==="c6b42d5dfd25c7e5918db7cbe5920ff422b264eb")&&files.some(x=>x.git_blob==="c45838dcea434ff52728e78acfd5a5039999550d"));
+ for(const[k,p]of Object.entries(API.current))check("API selected control "+k,same(p,D["current_"+k].pin)&&same(p,contract.controls[k]));
+ check("API inverse complete pins",same(API.exact_inverse,D.inverse.pin)&&same(contract.exact_inverse,D.inverse.pin)&&same(API.source_schema_adapter.current,D.adapter.pin)&&same(contract.source_schema_adapter,D.adapter.pin));
+ check("runtime API contract exact links",same(API.runtime_checkout,D.runtime.pin)&&same(contract.runtime_checkout,D.runtime.pin)&&same(contract.API,D.api.pin));
+ check("runtime exact selected controls",same(rt.driver,D.current_driver.pin)&&same(rt.workflow,D.current_workflow.pin)&&same(rt.outer,D.current_outer.pin));
+ check("contract exact accepted input",same(contract.input.root,D.actual_root.pin)&&same(contract.input.map,D.actual_map.pin)&&same(contract.input.receipt,D.actual_receipt.pin)&&same(contract.input.plan,D.actual_plan.pin)&&same(contract.input.identity,req.input));
+ check("all source conditions retained",contract.source_scope.target_count===1&&contract.source_scope.endpoint_count===2&&contract.source_scope.minimum_width===7&&contract.source_scope.same_positive_304k_return===true&&same(contract.source_scope.phase9_suffix,[6,10,10,6])&&contract.source_scope.fifth_last===10&&contract.source_scope.sixth_last===14&&contract.source_scope.explicit_phase9_sixth_low===0&&contract.source_scope.explicit_phase10_sixth_low===1);
+ check("no accepted reproof scope",contract.accepted_proofs_rebuilt===false&&contract.accepted_proofs_replayed===false&&result.static.proof_invocations===0&&result.static.helper_invocations===0);
+ for(const k of["actual_source_freeze","actual_LOCAL_commit","actual_LOCAL_tree","actual_source_plan","actual_bundle","actual_native_result"])check("future actual unset "+k,contract[k]===null);
+ check("runtime candidate remains prospective",rt.actual_candidate===null&&rt.actual_source_freeze===null&&rt.actual_native===null);
+ for(const [k,v]of Object.entries(API.future_actuals))check("API future unset "+k,v===null);
+ for(const obj of[API.actions,contract.actions,rt.actions,C.actions])for(const[k,v]of Object.entries(obj))check("zero delegated protected action "+k,v===0);
+ check("parent alias qualification explicit",contract.physical_parent.all108_inherited_paths_exact===true&&contract.physical_parent.all29_current_paths_absent===true&&same(contract.physical_parent.inputs,D.parent_physical.pin)&&same(contract.physical_parent.qualification,D.parent_qualification.pin));
+ return {schema:"p196.e8-fourteen-source04-preparation.complete-static-checks.v1",status:"PASS_COMPLETE_STATIC_AUTHOR_CHECKS_UNEXECUTED",check_count:checks.length,failed:checks.filter(x=>!x.pass).length,checks,source:D.source_source.pin,controls:API.current,API:D.api.pin,contract:D.contract.pin,runtime:D.runtime.pin,fixed_parent:C.fixed_parent,counts:{runtime_paths:137,inherited_runtime:108,current_runtime:29,opaque_metadata:91,accepted_records:105,dependency_edges:159,functions:42,unchanged_headers:42,unchanged_complete_bodies:40,nested_bodies:7,bundle_files:18,ordered_evidence:484,ordered_support:30},source_review_reused:{independent_checks:1676,scalar_cases_separate:44,Lean_compilation:false},native_result:null,performance_improvement_claimed:false,actions:contract.actions};
+})
