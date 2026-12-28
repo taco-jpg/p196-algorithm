@@ -1,0 +1,13 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {createRequire} from "node:module";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const names=["INPUTS_MANIFEST.json","check_current.cjs","check_report.cjs","hash_runtime.cjs","CONTROL_REVIEW.json","CHECKS.json","REPORT_CHECKS.json"];
+const files={};
+for(const name of names)files[name]=await fs.readFile(path.join(root,name),"utf8");
+for(const part of JSON.parse(files["INPUTS_MANIFEST.json"]).parts)files[part.name]=await fs.readFile(path.join(root,part.name),"utf8");
+const run=createRequire(import.meta.url)("./run_returned_runner.cjs");
+const result=run(name=>{if(!(name in files))throw Error("Missing returned review file "+name);return files[name];});
+process.stdout.write(JSON.stringify(result,null,2)+"\n");
+if(result.source_failed||result.report_failed||result.artifact_checks_failed)process.exitCode=1;

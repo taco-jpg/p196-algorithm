@@ -1,0 +1,27 @@
+"use strict";
+module.exports=function checkReport(r,I,s,H){
+ const rows=[],A=(name,pass)=>rows.push({name,pass:pass===true}),E=(name,a,b)=>A(name,JSON.stringify(a)===JSON.stringify(b));
+ const by=Object.fromEntries(I.references.map(x=>[x.id,x])),J=id=>JSON.parse(by[id].text),c=J("binding/REVIEW_CONTRACT.json"),d=s.derived;
+ for(const field of c.required_report_fields)A("required field "+field,Object.hasOwn(r,field));
+ E("exact schema",r.schema,c.report_schema);E("PASS status",r.status,"PASS");E("actual source",r.source_commit,I.source_commit);E("actual source tree",r.source_tree,J("source-commit").tree.sha);E("actual binding",r.binding_commit,I.binding_commit);
+ E("actual author final",r.author_final,J("author/final-commit").sha);E("review publication parent",r.publication_parent,r.author_final);
+ A("distinct nonauthor reviewer",r.reviewer==="Serotine134 /root/verification_access"&&r.reviewer!==c.author&&r.source_author===c.author&&r.independent_review===true);
+ E("current positive check count",r.checks_passed,s.passed);A("zero failure",r.checks_failed===0&&s.failed===0&&s.passed>0);
+ E("receiver hash",r.receiver_sha256,H(by["core/receive_originals.py"].text).sha256);
+ E("validator hash",r.validator_sha256,H(by["core/validate_originals.py"].text).sha256);
+ E("workflow hash",r.workflow_sha256,H(by["core/workflow_candidate.yml.txt"].text).sha256);
+ E("prepared plan hash",r.prepared_plan_sha256,H(by["core/RECEIVE_PLAN.json"].text).sha256);
+ E("current scope",r.scope,d.scope);E("full inventory preserved",r.full_type_inventory,J("core/FULL_TYPE_INVENTORY.json"));E("nine full API bindings",r.api_bindings,d.api_evidence);
+ E("nine serialized stage pins",r.serialized_stage_pins,d.stage_pins);E("three serialized accepted pins",r.serialized_accepted_pins,d.accepted_pins);
+ E("all member paths",r.selected_member_paths,d.selected_paths);E("all exact caps",r.derived_caps,d.caps);E("six activation fields",r.allowed_activation_fields,d.freeze_fields);
+ E("whole current source leaf table",r.source_files,J("binding/ACTUAL_SOURCE_BINDING.json").files);
+ E("actual reference count",r.input_manifest.complete_reference_count,I.references.length);E("complete reference bytes",r.input_manifest.total_reference_bytes,I.references.reduce((a,v)=>a+v.pin.bytes,0));
+ A("all findings complete",r.findings.length===16&&r.findings.every(x=>x.status==="PASS"&&x.finding.length>40));
+ A("all forbidden operations zero",Object.values(r.operations).every(x=>x===0));
+ A("old suites and author checks attributed",r.attribution.source_author_checks_reexecuted===false&&r.attribution.baseline_suites_reexecuted===false&&r.attribution.saved_native_result_reparsed===false);
+ E("prior b30f source authorship disclosed",r.attribution.prior_math_authorship.source,"b30f67d84b8745f0c375d73d4712bcfabd19094e");
+ A("observer correction and zero candidate changes",r.observer_corrections.initial.failed===1&&r.observer_corrections.candidate_changes===0);
+ A("one future archive remains unspent",r.archive_latch.state==="UNREQUESTED0"&&r.archive_latch.requests===0);
+ A("external original closed",r.original_external_accounting.original_requests===1&&r.original_external_accounting.wrapper_invocations===1&&r.original_external_accounting.generic_invocations===1&&r.original_external_accounting.original_closed===true&&r.original_external_accounting.parser_closed===true);
+ return {schema:"p196-serotine134-upper-fourth-control-contract-checks-v1",passed:rows.filter(x=>x.pass).length,failed:rows.filter(x=>!x.pass).length,checks:rows};
+};
