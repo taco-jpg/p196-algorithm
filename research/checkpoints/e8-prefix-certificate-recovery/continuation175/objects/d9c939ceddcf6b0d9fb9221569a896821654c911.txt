@@ -1,0 +1,11 @@
+(function reproduceQ14NativePeer(indices,readFullOrdinaryText,G){
+ const cache=new Map(),pinCache=new Map(),H={...G,textPin(t){if(!pinCache.has(t))pinCache.set(t,G.textPin(t));return pinCache.get(t);}};
+ function read(pin){if(cache.has(pin.git_blob))return cache.get(pin.git_blob);const text=readFullOrdinaryText(pin.git_blob);if(typeof text!=="string")throw Error("Missing full ordinary body "+pin.git_blob);const actual=H.textPin(text);for(const k of ["git_blob","sha256","bytes"])if(actual[k]!==pin[k])throw Error("Ordinary identity mismatch "+pin.git_blob);cache.set(pin.git_blob,text);return text;}
+ const C=JSON.parse(read(indices.controls)),CI={handoff:JSON.parse(read(C.handoff)),manifest:JSON.parse(read(C.manifest)),members:C.members.map(m=>({...m,text:read(m.pin)}))};
+ const controls=eval(read(C.verifier))(CI,H);const controlText=JSON.stringify(controls,null,2)+"\n";for(const k of ["git_blob","sha256","bytes"])if(H.textPin(controlText)[k]!==indices.expected_control_checks[k])throw Error("Control result changed");
+ const P=JSON.parse(read(indices.canonical)),PI={...JSON.parse(read(P.fresh_metadata)),...P.literal_inputs};for(const[k,pin]of Object.entries(P.json_inputs))PI[k]=JSON.parse(read(pin));for(const[k,pin]of Object.entries(P.text_inputs))PI[k]=read(pin);
+ const canonical=eval(read(P.verifier))(PI,H),canonicalText=JSON.stringify(canonical,null,2)+"\n",manifest=JSON.parse(read(indices.canonical_check_parts));
+ const whole=manifest.parts.map(p=>read(p.pin)).join("");if(whole!==canonicalText)throw Error("Complete canonical result differs from exact ordered parts");for(const k of ["git_blob","sha256","bytes"])if(H.textPin(whole)[k]!==manifest.whole[k])throw Error("Virtual result identity");
+ if(controls.counts.failed||canonical.counts.failed)throw Error("Independent peer failure");
+ return{status:"PASS_EXACT_Q14_NATIVE_CONTROL_PEER_REPRODUCTION",control_checks:controls.counts,canonical_checks:canonical.counts,total_passed:controls.counts.passed+canonical.counts.passed,source_reproofs:0,compiler:0,checker:0,original_requests:0,opaque_body_reads:0,LOCAL_remote_GETs:0,ref_mutations:0};
+})

@@ -1,0 +1,33 @@
+function deriveFifthAppend03(input, bodies, G) {
+ const oldWrapper=bodies[input.baseline.wrapper.git_blob],oldOuterText=bodies[input.baseline.outer.git_blob],oldWorkflow=bodies[input.baseline.workflow.git_blob],oldPlanText=bodies[input.baseline.append_plan.git_blob],oldPacker=bodies[input.baseline.packer.git_blob];
+ const appender=bodies[input.current_appender.git_blob];
+ for(const [role,pin] of Object.entries(input.baseline)){const t=bodies[pin.git_blob];if(typeof t!=="string")throw Error("Missing "+role);const p=G.textPin(t);for(const f of ["git_blob","sha256","bytes"])if(p[f]!==pin[f])throw Error("Identity "+role+" "+f);}
+ if(JSON.stringify(G.textPin(appender))!==JSON.stringify(input.current_appender))throw Error("Selected source");
+ const clone=x=>JSON.parse(JSON.stringify(x)),serialize=x=>JSON.stringify(x,null,2)+"\n";
+ function py(x){const s=JSON.stringify(x);let out="",quoted=false,escaped=false;for(let j=0;j<s.length;){const c=s[j];if(quoted){out+=c;if(escaped)escaped=false;else if(c==="\\")escaped=true;else if(c==='"')quoted=false;j++;continue;}if(c==='"'){quoted=true;out+=c;j++;continue;}let found=false;for(const [u,v] of [["true","True"],["false","False"],["null","None"]])if(s.slice(j,j+u.length)===u){out+=v;j+=u.length;found=true;break;}if(!found){out+=c;j++;}}return out;}
+ function readPy(s){let out="",quoted=false,escaped=false;for(let j=0;j<s.length;){const c=s[j];if(quoted){out+=c;if(escaped)escaped=false;else if(c==="\\")escaped=true;else if(c==='"')quoted=false;j++;continue;}if(c==='"'){quoted=true;out+=c;j++;continue;}let found=false;for(const [u,v] of [["True","true"],["False","false"],["None","null"]])if(s.slice(j,j+u.length)===u){out+=v;j+=u.length;found=true;break;}if(!found){out+=c;j++;}}return JSON.parse(out);}
+ function globals(t){const out={};for(const line of t.split("\n")){const m=/^([A-Z][A-Z0-9_]*) = (.*)$/.exec(line);if(m&&["BRANCH","WORKFLOW","OUTPUT_TRANSPORT","HELPERS","APPEND_CONTROL","PLAN_STATIC"].includes(m[1]))out[m[1]]=readPy(m[2]);}return out;}
+ function replace(t,before,after,label,all){const count=t.split(before).length-1;if(count!==(all??1))throw Error(label+" count "+count);const positions=[];let at=0;while((at=t.indexOf(before,at))>=0){positions.push(at);at+=before.length;}const result=t.split(before).join(after);return{result,group:{label,before,after,count,before_offsets_utf16:positions,before_pin:G.textPin(t),after_pin:G.textPin(result)}};}
+ function diff(x,y,path=[]){if(JSON.stringify(x)===JSON.stringify(y))return[];if(x&&y&&typeof x==="object"&&typeof y==="object"&&!Array.isArray(x)&&!Array.isArray(y)){if(JSON.stringify(Object.keys(x))!==JSON.stringify(Object.keys(y)))throw Error("JSON key change");return Object.keys(x).flatMap(k=>diff(x[k],y[k],path.concat(k)));}return[{path,before:x,after:y}];}
+ const oldPlan=JSON.parse(oldPlanText),newPlan=clone(oldPlan);if(serialize(oldPlan)!==oldPlanText)throw Error("Plan serialization");newPlan.intake_sha256=input.current_appender.sha256;const planText=serialize(newPlan),planPin=G.textPin(planText);
+ const pr=replace(oldPacker,'INTAKE_SHA = "'+input.baseline.appender.sha256+'"','INTAKE_SHA = "'+input.current_appender.sha256+'"',"selected_appender_digest",1),packerText=pr.result,packerPin=G.textPin(packerText);
+ const oldOuter=JSON.parse(oldOuterText);if(serialize(oldOuter)!==oldOuterText)throw Error("Outer serialization");const newOuter=clone(oldOuter);
+ newOuter.branch=input.branch;newOuter.workflow_path=input.workflow_path;
+ for(const b of [newOuter.helpers.append_controller,newOuter.append_intake.controller]){b.sha256=input.current_appender.sha256;b.bytes=input.current_appender.bytes;}
+ newOuter.append_intake.plan.sha256=planPin.sha256;newOuter.append_intake.plan.bytes=planPin.bytes;
+ newOuter.helpers.result_content.sha256=packerPin.sha256;newOuter.helpers.result_content.bytes=packerPin.bytes;
+ const gs=globals(oldWrapper),next=clone(gs);
+ next.BRANCH=input.branch;next.WORKFLOW=input.workflow_path;next.OUTPUT_TRANSPORT=packerPin.sha256;
+ next.HELPERS=clone(newOuter.helpers);next.APPEND_CONTROL=clone(newOuter.append_intake);
+ next.PLAN_STATIC=clone(newOuter);delete next.PLAN_STATIC.runner;
+ let wrapperText=oldWrapper;const wg=[];
+ for(const name of ["BRANCH","WORKFLOW","OUTPUT_TRANSPORT","HELPERS","APPEND_CONTROL","PLAN_STATIC"]){const before=name+" = "+py(gs[name]),after=name+" = "+py(next[name]);const z=replace(wrapperText,before,after,name,1);wrapperText=z.result;wg.push(z.group);}
+ const wrapperPin=G.textPin(wrapperText);newOuter.runner.sha256=wrapperPin.sha256;newOuter.runner.bytes=wrapperPin.bytes;
+ const outerText=serialize(newOuter),outerPin=G.textPin(outerText);
+ let workflowText=oldWorkflow;const fg=[];
+ for(const [before,after,label,count] of [[input.old_namespace,input.new_namespace,"fresh_branch_workflow_concurrency_archive_identity",10],["append02","append03","fresh_display_identity",1],[input.baseline.outer.sha256,outerPin.sha256,"exact_current_outer_digest",1]]){const z=replace(workflowText,before,after,label,count);workflowText=z.result;fg.push(z.group);}
+ function inverseText(after,groups){let t=after;for(const g of [...groups].reverse()){if(t.split(g.after).length-1!==g.count)throw Error("Reverse count "+g.label);t=t.split(g.after).join(g.before);}return t;}
+ if(inverseText(wrapperText,wg)!==oldWrapper||inverseText(workflowText,fg)!==oldWorkflow||inverseText(packerText,[pr.group])!==oldPacker)throw Error("Whole text inverse");
+ const changes={schema:"p196.e8-fifth-after-sixth625-intake03.exact-control-inverse.v1",baseline:input.baseline,current:{appender:input.current_appender,append_plan:planPin,packer:packerPin,wrapper:wrapperPin,outer:outerPin,workflow:G.textPin(workflowText)},wrapper:{groups:wg,group_count:wg.length,full_forward:true,full_reverse:true},workflow:{groups:fg,group_count:fg.length,region_count:fg.reduce((s,g)=>s+g.count,0),full_forward:true,full_reverse:true},packer:{groups:[pr.group],group_count:1,full_forward:true,full_reverse:true},append_plan:{before:input.baseline.append_plan,after:planPin,changes:diff(oldPlan,newPlan),serialization:"JSON.stringify(value,null,2)+LF"},outer:{before:input.baseline.outer,after:outerPin,changes:diff(oldOuter,newOuter),serialization:"JSON.stringify(value,null,2)+LF"},unchanged:{profile:input.profile,stable_runtime_namespace:input.runtime_namespace,validators:input.validators,limits:oldOuter.limits,accepted_inputs:oldOuter.accepted_parent,original_native_input:oldOuter.original_native_input},actual626:null};
+ return{files:{wrapper:wrapperText,outer:outerText,workflow:workflowText,append_plan:planText,packer:packerText},pins:{wrapper:wrapperPin,outer:outerPin,workflow:G.textPin(workflowText),append_plan:planPin,packer:packerPin},inverse:changes};
+}
