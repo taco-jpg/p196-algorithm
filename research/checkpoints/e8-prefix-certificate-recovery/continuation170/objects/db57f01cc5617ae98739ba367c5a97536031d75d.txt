@@ -1,0 +1,62 @@
+(function verifyUpperTailRepair(input,texts,H,G){
+ const checks=[],eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const ck=(name,pass,evidence=null)=>checks.push({name,pass:!!pass,evidence});
+ const get=r=>texts[input.roles[r].git_blob],js=r=>JSON.parse(get(r));
+ for(const[r,p]of Object.entries(input.roles)){const s=texts[p.git_blob];ck("input.present."+r,typeof s==="string");if(typeof s==="string"){const q=G.textPin(s);for(const k of ["git_blob","sha256","bytes"])ck("input.identity."+r+"."+k,q[k]===p[k]);}}
+ const old=get("baseline"),cur=get("current"),inv=js("inverse"),failure=js("failure");
+ ck("inverse.baseline",eq(inv.baseline,input.roles.baseline));ck("inverse.current",eq(inv.current,input.roles.current));ck("inverse.failure",eq(inv.original_failure,input.roles.failure));ck("inverse.three_regions",inv.groups.length===3);
+ let x=old;const stages=[];
+ for(const r of inv.groups){ck("forward.unique."+r.name,x.split(r.before).length===2);ck("forward.position."+r.name,x.indexOf(r.before)===r.before_position_utf16);const before=G.textPin(x);x=x.replace(r.before,r.after);ck("forward.after_position."+r.name,x.indexOf(r.after)===r.after_position_utf16);stages.push({name:r.name,before,after:G.textPin(x)});}
+ ck("forward.complete",x===cur);x=cur;
+ for(const r of [...inv.groups].reverse()){ck("reverse.unique."+r.name,x.split(r.after).length===2);ck("reverse.position."+r.name,x.indexOf(r.after)===r.after_position_utf16);x=x.replace(r.after,r.before);}
+ ck("reverse.complete",x===old);
+ function decls(s){
+  const ms=[...s.matchAll(/^(?:private )?(?:theorem|def|abbrev|structure)\s+(\S+)|^macro "([^"]+)" : term =>/gm)];
+  return ms.map((m,i)=>{const st=m.index;let en=ms[i+1]?.index??s.indexOf("\nend ",st);if(en<0)en=s.length;const part=s.slice(st,en);const doc=part.indexOf("\n/--");if(doc>=0)en=st+doc+1;const body=s.slice(st,en).trimEnd();const split=body.includes(":= by")?body.indexOf(":= by"):body.indexOf("=>");return{name:m[1]||m[2],start:st,end:st+body.length,header:body.slice(0,split).trimEnd(),body,pin:G.textPin(body)};});
+ }
+ const before=decls(old),after=decls(cur);ck("declarations.eight_to_nine",before.length===8&&after.length===9);
+ const changed="returning_phase_nine_ten_sixth_refined",added="refined_early_rows";
+ for(const d of before){const c=after.find(x=>x.name===d.name);ck("header."+d.name,!!c&&d.header===c.header);ck("body_preserved."+d.name,d.name===changed||d.body===c?.body);}
+ ck("declarations.only_new_private",after.filter(c=>!before.some(d=>d.name===c.name)).length===1&&after.find(c=>c.name===added)?.body.startsWith("private theorem "));
+ for(const pattern of [/^import .+$/gm,/^open .+$/gm,/^set_option .+$/gm,/^namespace .+$/gm,/^end .+$/gm,/^#print axioms .+$/gm])ck("unchanged_directives."+pattern.toString(),eq(old.match(pattern),cur.match(pattern)));
+ ck("accepted_sixth_only_import",eq(cur.match(/^import .+$/gm),["import P196.NeutralNineCap.EightBulkPhaseNineSixthProfile"]));
+ const clean=cur.replace(/\/-[\s\S]*?-\//g,"").replace(/^#print axioms .+$/gm,"");ck("no_escapes",!/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(clean));
+ const h=after.find(c=>c.name===added),hparts=[
+ "(q e c d y z f a b : Nat)","(he : e≤1) (hf : f≤1) (hy : y=10)",
+ "(hc : c=(q+e)/10) (hd : d=(y+c)/10)","(hz : z=(y+c)%10+y%10)",
+ "(ha : a=3+d+(z+f)/10+(z+1)%10) (hb : b=5+d)",
+ "(support : (q=13 ∧ e=1) ∨ (q=14 ∧ e=0) ∨ q=18)",
+ "c=1 ∧ d=1 ∧ z=1 ∧ a=6 ∧ b=6"
+ ];hparts.forEach((s,i)=>ck("helper.type."+i,h.header.includes(s),s));
+ ck("helper.local_cases",h.body.includes("rcases support with s13 | s14 | s18 <;> omega"));
+ for(const s of ["have d1 : d=1 := by omega","have z1 : z=1 := by omega","have a6 : a=6 := by omega","have b6 : b=6 := by omega","exact ⟨c1,d1,z1,a6,b6⟩"])ck("helper.proof."+s,h.body.includes(s));
+ const attach=[
+ ["l90","have l90 := hL 9 0"],
+ ["l101","have l101 := hL 10 1"],
+ ["hyA","have hyA : A 9 1=10 := cy.trans hy"],
+ ["lo90","have lo90 : L 9 1=(A 9 0+L 9 0)/10 := hlow 9 0 (by decide)"],
+ ["lo91","have lo91 : L 9 2=(A 9 1+L 9 1)/10 := hlow 9 1 (by decide)"],
+ ["oddy","have oddy : A 10 1=(A 9 1+L 9 1)%10+A 9 1%10 := by"],
+ ["rowa","have rowa : A 11 2=3+L 9 2+(A 10 1+L 10 1)/10+(A 10 1+1)%10 := by"],
+ ["row11","have row11 : A 11 3=5+L 9 2 ∧ A 11 4=2 ∧ A 11 5=5 := row11Trace.2"],
+ ["support","((A 9 0=13 ∧ L 9 0=1) ∨ (A 9 0=14 ∧ L 9 0=0) ∨ A 9 0=18) ∧"],
+ ["oldProfile","have old := returning_phase_nine_upper_sixth_profile k R hk h hw ha hb hc hd"],
+ ["supportFromSame","simpa only [←cq,←ce,←ct] using old.1 hy"]
+ ];
+ for(const[n,s]of attach){ck("attachment.baseline."+n,old.includes(s));ck("attachment.current."+n,cur.includes(s));}
+ ck("call.nine_actual_values",cur.includes("(A 9 0) (L 9 0) (L 9 1) (L 9 2) (A 9 1) (A 10 1) (L 10 1)\n    (A 11 2) (A 11 3) l90 l101 hyA lo90 lo91 oddy rowa row11.1 support.1"));
+ const projections=[
+ "have low91 : L 9 1=1 := early.1","have low92 : L 9 2=1 := early.2.1",
+ "have y10 : A 10 1=1 := early.2.2.1","have row112 : A 11 2=6 := early.2.2.2.1",
+ "have row113 : A 11 3=6 := early.2.2.2.2"];
+ projections.forEach((s,i)=>ck("call.projection."+i,cur.includes(s)));
+ ck("width.explicit_transitivity",cur.includes("returning_phase_eleven_fifth_last_not_ten k R hk h\n      (Nat.le_trans (by decide : 5≤6) hw)"));
+ ck("width.existing_hw",after.find(x=>x.name===changed).header.includes("(hw : 6≤(R 0).length)"));
+ ck("status.no_new_native",inv.native_verification===null&&failure.compile_accepted===false&&failure.accepted_theorems===0);
+ ck("failure.exact_source",eq(failure.source,input.roles.baseline));
+ ck("failure.OOM_no_location",failure.observed.log==="INTERNAL PANIC: out of memory"&&failure.proof_location===null&&!failure.replay_started&&!failure.axiom_audit_started);
+ const oldReview=js("baseline_peer");ck("prior_peer.exact_source",eq(oldReview.source,input.roles.baseline));ck("prior_peer.no_change_requested",oldReview.source_changes_requested===0||oldReview.source_changes_requested===false||Array.isArray(oldReview.source_changes_requested)&&oldReview.source_changes_requested.length===0);
+ ck("prior_peer.closed",oldReview.failed_check_count===0);
+ const fail=checks.filter(c=>!c.pass);
+ return{schema:"p196.e8.upper-tail-source02-independent-core-checks.v1",status:fail.length?"FAIL":"PASS_SOURCE_REPAIR_UNCOMPILED",checks,summary:{passed:checks.length-fail.length,failed:fail.length,total:checks.length},sequential_inverse_stages:stages,declarations_before:before,declarations_current:after,call_parameters:["q=A9(0)","e=L9(0)","c=L9(1)","d=L9(2)","y=A9(1)","z=A10(1)","f=L10(1)","a=A11(2)","b=A11(3)"],qualification:"The local scalar parameter f is L10(1), not the sixth inlet L10(0). Both are actual existing scans. Original OOM has no proof location; no performance claim is made.",source_edits:0,compiler_calls:0,kernel_replay:0,original_requests:0,opaque_reads:0,refs:0};
+})

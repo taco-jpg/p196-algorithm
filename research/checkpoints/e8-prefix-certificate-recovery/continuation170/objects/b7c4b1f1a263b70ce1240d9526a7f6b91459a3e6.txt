@@ -1,0 +1,36 @@
+(function verifyUpperRepairAPI(input,texts,H,G){
+ const ck=[],eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)),test=(name,pass,evidence=null)=>ck.push({name,pass:!!pass,evidence});
+ const j=r=>JSON.parse(texts[input.roles[r].git_blob]),s=r=>texts[input.roles[r].git_blob];
+ const api=j("api"),cur=s("current"),old=s("baseline"),core=j("core_checks");
+ for(const[r,p]of Object.entries(input.roles)){const q=G.textPin(texts[p.git_blob]);for(const k of ["git_blob","sha256","bytes"])test("identity."+r+"."+k,q[k]===p[k]);}
+ test("API.source",eq(api.source,input.roles.current));test("API.baseline",eq(api.baseline,input.roles.baseline));test("API.inverse",eq(api.inverse,input.roles.inverse));
+ test("API.failure",eq(api.original_failure,input.roles.failure));
+ test("API.seven_theorems",api.declarations.length===7&&api.declarations.filter(d=>!d.private).length===2);
+ for(const d of api.declarations){
+  test("API.slice."+d.name,cur.slice(d.start,d.end)===d.full);
+  test("API.hash."+d.name,eq(G.textPin(d.full),d.pin));
+  test("API.header."+d.name,d.full.slice(0,d.full.indexOf(":= by"))===d.header);
+  const independent=core.declarations_current.find(x=>x.name===d.name);
+  test("API.independent_header."+d.name,independent.header===d.header.trimEnd());
+  test("API.private."+d.name,d.private===d.full.startsWith("private theorem "));
+ }
+ for(const d of api.previous_public_headers){const c=api.declarations.find(x=>x.name===d.name),o=core.declarations_before.find(x=>x.name===d.name);test("API.public_exact."+d.name,d.header===c.header&&o.header===d.header.trimEnd());}
+ for(const d of api.declaration_checks){const o=core.declarations_before.find(x=>x.name===d.name),c=core.declarations_current.find(x=>x.name===d.name);test("API.prior_header."+d.name,d.header_equal===(o.header===c.header));test("API.prior_body."+d.name,d.body_equal===(o.body===c.body));test("API.only_allowed_body."+d.name,d.body_change_permitted===(d.name==="returning_phase_nine_ten_sixth_refined"));}
+ test("API.private_old_count",api.old_private_proofs_unchanged===4);
+ test("API.native_null",api.actual_axiom_audit===null&&api.actual_compilation===null&&api.actual_replay===null);
+ test("API.no_speed_claim",api.no_measured_performance_claim===true);
+ test("API.expected_imports",api.accepted105_unchanged===true&&api.new_private_helper===1&&api.public_endpoints_unchanged===2);
+ const cases=[];
+ for(const q of [13,14,18])for(const e of [0,1])for(const f of [0,1]){
+  const support=(q===13&&e===1)||(q===14&&e===0)||q===18,y=10;
+  const c=Math.floor((q+e)/10),d=Math.floor((y+c)/10),z=(y+c)%10+y%10,a=3+d+Math.floor((z+f)/10)+(z+1)%10,b=5+d;
+  const row={q,e,f,c,d,z,a,b,pass:c===1&&d===1&&z===1&&a===6&&b===6};
+  cases.push({...row,support});
+  if(support)test("new_helper.case."+[q,e,f].join("."),row.pass);
+ }
+ const qualifying=cases.filter(x=>x.support).map(({support,...x})=>x);
+ test("new_helper.exact_eight_cases",qualifying.length===8&&eq(qualifying,api.isolated_scalar_cases));
+ test("new_helper.all_possible_inputs",cases.length===12&&new Set(cases.map(x=>[x.q,x.e,x.f].join("."))).size===12);
+ const failed=ck.filter(x=>!x.pass);
+ return{schema:"p196.e8.upper-tail-source02-independent-API-checks.v1",status:failed.length?"FAIL":"PASS_CURRENT_API_AND_ISOLATED_HELPER_CASES_UNCOMPILED",checks:ck,summary:{passed:ck.length-failed.length,failed:failed.length,total:ck.length},all_scalar_cases:cases,qualifying_scalar_cases:qualifying,analytic_scope:"Nat e,f≤1 gives their two binary values; support fixes q to13/14/18, and hy fixes y=10. All remaining scalar quantities are uniquely determined by the stated equations. This is a check of the new helper only, not a new cap census.",compiler_calls:0,original_requests:0,source_changes:0};
+})

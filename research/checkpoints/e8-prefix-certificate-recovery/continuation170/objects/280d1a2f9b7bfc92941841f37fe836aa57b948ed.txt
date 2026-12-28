@@ -1,0 +1,116 @@
+function verifySeventhNativeCanonicalPhysical(i,bodies,G){
+ const checks=[],physical=[],overlayNodes=[];
+ const C=(name,pass,detail)=>checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});
+ const canon=x=>x&&typeof x==="object"?(Array.isArray(x)?x.map(canon):Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])]))):x;
+ const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+ const core=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha});
+ const sort=a=>a.map(core).sort((a,b)=>a.path.localeCompare(b.path));
+ const J=role=>{const p=i.roles[role],s=bodies[p.git_blob];C("full input identity "+role,typeof s==="string"&&eq(G.textPin(s),p));return JSON.parse(s);};
+ const handoff=J("handoff"),w=J("author_complete_overlay"),runtime=J("runtime"),audit=J("original_graft_audit"),authorPhysical=J("author_physical");
+ const M=i.fresh_complete_metadata,T={},P=w.plan;
+ for(const [key,r]of Object.entries(M)){
+  const [kind,sha]=key.split(":");
+  C("fresh metadata exact identity "+key,r.sha===sha);
+  if(kind==="tree"){
+   C("fresh complete tree "+sha,r.truncated===false&&Array.isArray(r.tree));
+   C("fresh canonical Git tree "+sha,G.treeHash(r.tree)===sha);
+   C("fresh unique immediate names "+sha,new Set(r.tree.map(e=>e.path)).size===r.tree.length&&r.tree.every(e=>!e.path.includes("/")&&["tree","blob"].includes(e.type)));
+   T[sha]=r;
+  }
+ }
+ C("every frozen metadata request fulfilled",i.fresh_metadata_requests.length===Object.keys(M).length&&i.fresh_metadata_requests.every(x=>M[x.kind+":"+x.sha]));
+ const cur=M["commit:"+i.subject.commit],parent=M["commit:"+i.fixed_parent.commit],base=M["commit:"+i.executed_baseline.commit];
+ C("actual subject sole fixed parent",cur.sha===i.subject.commit&&cur.tree.sha===i.subject.tree&&eq(cur.parents.map(x=>x.sha),[i.fixed_parent.commit]));
+ C("actual parent complete tree",parent.sha===i.fixed_parent.commit&&parent.tree.sha===i.fixed_parent.tree);
+ C("actual executed baseline commit tree",base.sha===i.executed_baseline.commit&&base.tree.sha===i.executed_baseline.tree);
+ C("author overlay roots match actual",P.root_before===i.fixed_parent.tree&&P.root_after===i.subject.tree&&w.candidate.sha===cur.sha&&w.parent.sha===parent.sha);
+ C("no overlay overwrite or deletion",P.overwrites===0&&P.deletions===0);
+ C("root graft audit exact selection",audit.status==="PASS"&&audit.graft===i.original_graft.tree&&audit.prefix===i.original_graft.path&&audit.file_count===379&&audit.canonical_nodes===34);
+ C("root original audit reused complete PASS",audit.check_count===423&&audit.checks.length===423&&audit.checks.every(x=>x.pass===true));
+ C("root original recursive metadata complete",audit.recursive.sha===i.original_graft.tree&&audit.recursive.truncated===false);
+ const flat=audit.recursive.tree,blobRows=flat.filter(x=>x.type==="blob"),dirRows=flat.filter(x=>x.type==="tree");
+ C("root graft exact flat counts",blobRows.length===379&&dirRows.length===33&&flat.length===412&&new Set(flat.map(x=>x.path)).size===412);
+ const rootPath=i.original_graft.path;
+ for(const row of [{path:"",sha:i.original_graft.tree},...dirRows]){
+  const pref=row.path?row.path+"/":"";
+  const es=flat.filter(x=>x.path.startsWith(pref)&&!x.path.slice(pref.length).includes("/")).map(x=>({...x,path:x.path.slice(pref.length)}));
+  C("audited graft canonical metadata binding "+(row.path||"."),G.treeHash(es)===row.sha);
+  T[row.sha]={sha:row.sha,tree:es,truncated:false,provenance:"already-audited exact original metadata"};
+ }
+ const files=handoff.candidate_current_additions;
+ C("current additions unique exact scope",files.length===82&&new Set(files.map(x=>x.path)).size===82&&files.filter(x=>x.kind==="ordinary").length===81&&files.filter(x=>x.kind==="opaque_alias").length===1);
+ C("current additions equal complete-overlay selection",eq(files.map(x=>({path:x.path,mode:x.mode,type:x.type,pin:x.pin,kind:x.kind})),P.files.filter(x=>x.kind!=="original_graft").map(x=>({path:x.path,mode:x.mode,type:x.type,pin:x.pin,kind:x.kind}))));
+ const fullExpected=[...files.map(x=>({path:x.path,mode:x.mode,type:x.type,sha:x.pin.git_blob,size:x.pin.bytes})),...blobRows.map(x=>({...x,path:rootPath+"/"+x.path}))];
+ C("all461 complete-overlay leaves exact",eq(sort(fullExpected),sort(P.files.map(x=>({path:x.path,mode:x.mode,type:x.type,sha:x.pin.git_blob})))));
+ C("all original leaves preserve exact sizes",blobRows.every(x=>{const f=P.files.find(y=>y.path===rootPath+"/"+x.path);return f&&f.pin.bytes===x.size&&f.kind==="original_graft";}));
+ const trie={children:{}};
+ function insert(path,leaf){
+  const parts=path.split("/");let n=trie;
+  for(let z=0;z<parts.length;z++){const x=parts[z];if(!n.children[x])n.children[x]={children:{}};n=n.children[x];if(z===parts.length-1){if(n.leaf)throw Error("duplicate insertion");n.leaf=leaf;}}
+ }
+ for(const f of files)insert(f.path,{path:f.path.split("/").at(-1),mode:f.mode,type:f.type,sha:f.pin.git_blob,size:f.pin.bytes});
+ insert(rootPath,{path:rootPath.split("/").at(-1),mode:"040000",type:"tree",sha:i.original_graft.tree});
+ function build(n,before,path){
+  const prior=before?T[before]:{tree:[]};if(!prior)throw Error("missing complete old node "+path+" "+before);
+  const entries=new Map(prior.tree.map(e=>[e.path,{...e}]));
+  for(const [name,ch]of Object.entries(n.children)){
+   const old=entries.get(name),full=path?path+"/"+name:name;
+   if(ch.leaf){C("strict additive insertion "+full,!old&&Object.keys(ch.children).length===0);entries.set(name,ch.leaf);}
+   else{
+    C("ancestor remains directory "+full,!old||old.type==="tree");
+    const sha=build(ch,old?.sha||null,full);entries.set(name,{path:name,mode:"040000",type:"tree",sha});
+   }
+  }
+  const es=[...entries.values()],sha=G.treeHash(es),actual=T[sha],planned=P.nodes.find(x=>x.path===path);
+  C("independently constructed node selected "+(path||"."),planned?.after_sha===sha&&planned?.before_sha===(before||null));
+  C("fresh complete actual node matches independent overlay "+(path||"."),!!actual&&eq(sort(actual.tree),sort(es)));
+  C("node plan contains full exact old and current entries "+(path||"."),!!planned&&eq(sort(planned.before_entries||[]),sort(prior.tree))&&eq(sort(planned.after_entries),sort(es)));
+  for(const old of prior.tree)if(!n.children[old.path])C("unchanged complete sibling "+(path?path+"/":"")+old.path,eq(core(actual.tree.find(e=>e.path===old.path)||{}),core(old)));
+  overlayNodes.push({path,before_sha:before||null,after_sha:sha,complete_entry_count:es.length});
+  return sha;
+ }
+ const built=build(trie,i.fixed_parent.tree,"");
+ C("independent complete additive root exact",built===i.subject.tree);
+ C("current twenty nodes exactly accounted",overlayNodes.length===20&&P.nodes.filter(x=>x.publication_action==="CREATED_ADDITIVE_CURRENT_TREE").length===20);
+ C("all54 node scope exact",P.nodes.length===54&&P.nodes.filter(x=>x.publication_action==="EXISTING_ORIGINAL_TREE_REUSED_METADATA_ONLY").length===34);
+ function resolve(root,path){
+  let sha=root,leaf=null,trail=[];
+  const ps=path.split("/");
+  for(let z=0;z<ps.length;z++){
+   const node=T[sha];if(!node)throw Error("missing canonical path node "+path+" "+sha);
+   const e=node.tree.find(x=>x.path===ps[z]);if(!e)return null;
+   trail.push({tree:sha,name:ps[z],mode:e.mode,type:e.type,sha:e.sha});
+   if(z===ps.length-1){leaf={path,mode:e.mode,type:e.type,sha:e.sha,size:e.size,parent_tree:sha,trail};break;}
+   if(e.type!=="tree")return null;sha=e.sha;
+  }return leaf;
+ }
+ const gp=resolve(i.subject.tree,rootPath);
+ C("actual original subtree linked unchanged",gp?.type==="tree"&&gp.sha===i.original_graft.tree);
+ for(const f of fullExpected){
+  const leaf=resolve(i.subject.tree,f.path);
+  C("actual selected leaf exact "+f.path,!!leaf&&leaf.mode===f.mode&&leaf.type==="blob"&&leaf.sha===f.sha&&leaf.size===f.size);
+ }
+ C("runtime unique exact107",runtime.entries.length===107&&new Set(runtime.entries.map(x=>x.path)).size===107);
+ let inherited=0,current=0,opaque=0;
+ for(const r of runtime.entries){
+  const leaf=resolve(i.subject.tree,r.path),prior=resolve(i.fixed_parent.tree,r.path);
+  C("physical runtime exact mode and hash "+r.path,!!leaf&&leaf.mode==="100644"&&leaf.type==="blob"&&leaf.sha===r.pin.git_blob);
+  C("physical runtime exact byte size "+r.path,leaf?.size===r.pin.bytes);
+  const inheritedHere=r.producer==="ROOT167";if(inheritedHere)inherited++;else current++;
+  C("physical runtime declared origin "+r.path,inheritedHere?!!prior&&eq(core({...prior,path:r.path}),core({...leaf,path:r.path}))&&prior.size===leaf.size:!prior&&files.some(f=>f.path===r.path&&f.pin.git_blob===r.pin.git_blob));
+  if(r.opaque){opaque++;C("opaque runtime metadata-only "+r.path,typeof bodies[r.pin.git_blob]!=="string");}
+  const ap=authorPhysical.leaves[r.path];C("author physical agrees with independent path "+r.path,!!ap&&ap.sha===leaf?.sha&&ap.mode===leaf?.mode&&ap.type===leaf?.type&&ap.size===leaf?.size);
+  if(r.origin_path){
+   const origin=resolve(i.subject.tree,r.origin_path);
+   C("fresh alias origin is exact audited SOURCE03 leaf "+r.path,!!origin&&origin.sha===leaf?.sha&&origin.size===leaf?.size&&r.origin_path.startsWith(rootPath+"/")&&r.origin_graft===i.original_graft.tree);
+   C("fresh alias current source admission "+r.path,r.source_root?.git_blob==="3d308cbd42ee25c5c14fa1395aec5ea148b663c4");
+  }
+  physical.push({index:r.index,path:r.path,kind:r.kind,producer:r.producer,opaque:!!r.opaque,pin:r.pin,actual:leaf,prior:prior?{sha:prior.sha,mode:prior.mode,type:prior.type,size:prior.size}:null});
+ }
+ C("runtime physical classifications",inherited===98&&current===9&&opaque===91&&runtime.entries.length-opaque===16);
+ C("current physical descriptor root exact",authorPhysical.root===i.subject.tree&&Object.keys(authorPhysical.leaves).length===107&&authorPhysical.missing.length===0);
+ C("author current physical paths exact",eq([...authorPhysical.requested].sort(),runtime.entries.map(x=>x.path).sort()));
+ C("no virtual whole archive is a physical consumer",runtime.virtual_assembled_archives.length===2&&runtime.virtual_assembled_archives.every(x=>!runtime.entries.some(r=>r.path===(x.path||x.destination))));
+ const counts={passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,total:checks.length};
+ return{schema:"p196.seventh-native02.genuine-canonical-physical-checks.v1",status:counts.failed?"FAIL":"PASS",subject:i.subject,counts,checks,independent_overlay_nodes:overlayNodes,physical_paths:physical,physical_counts:{total:107,inherited,current,opaque,ordinary:107-opaque},original_graft:{path:rootPath,tree:i.original_graft.tree,leaves:379,canonical_nodes:34,reused_root_audit:i.roles.original_graft_audit,reused_root_checks:423},actions:i.exclusions};
+}

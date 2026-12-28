@@ -1,0 +1,27 @@
+(function verifyUpperRepairPhysical(input,texts,H,G){
+ const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const j=r=>JSON.parse(texts[input.roles[r].git_blob]),p=j("packet"),pub=j("publication"),whole=j("root_whole"),inventory=j("inventory"),c=input.commit,r=input.resolved;
+ for(const[role,pin]of Object.entries(input.roles)){const q=G.textPin(texts[pin.git_blob]);for(const k of ["git_blob","sha256","bytes"])ck("body."+role+"."+k,q[k]===pin[k]);}
+ ck("commit.identity",c.sha===pub.commit&&c.sha===input.subject.commit);
+ ck("commit.sole_parent",c.parents.length===1&&c.parents[0].sha===input.subject.parent&&p.fixed_parent===input.subject.parent);
+ ck("commit.tree",c.tree.sha===input.subject.tree&&pub.tree===input.subject.tree&&r.root===input.subject.tree);
+ ck("resolve.complete",r.missing.length===0&&Object.keys(r.leaves).length===input.files.length);
+ for(const[sha,node]of Object.entries(r.nodes)){ck("node.identity."+sha,node.sha===sha);ck("node.complete."+sha,node.truncated===false);ck("node.hash."+sha,G.treeHash(node.tree)===sha);}
+ for(const f of input.files){
+  const leaf=r.leaves[f.path];ck("leaf.identity."+f.path,leaf.sha===f.pin.git_blob&&leaf.type==="blob"&&leaf.mode==="100644"&&leaf.size===f.pin.bytes);
+  let sha=r.root;const segments=f.path.split("/");
+  segments.forEach((name,i)=>{const node=r.nodes[sha],entry=node.tree.find(e=>e.path===name);ck("edge."+f.path+"."+i,!!entry&&entry.type===(i===segments.length-1?"blob":"tree"));if(!entry)throw Error(f.path);sha=entry.sha;});
+  ck("leaf.resolved."+f.path,sha===f.pin.git_blob);
+  const inv=inventory.physical.find(x=>x.path===f.path);ck("inventory."+f.path,inv&&inv.git_blob===f.pin.git_blob&&inv.sha256===f.pin.sha256&&inv.bytes===f.pin.bytes);
+  const original=whole.entries.find(x=>x.path===f.path);ck("root_audit_leaf."+f.path,original&&original.sha===f.pin.git_blob&&original.mode==="100644"&&original.type==="blob");
+ }
+ ck("root_audit.binding",whole.candidate===c.sha&&whole.tree===c.tree.sha&&whole.parent===input.subject.parent);
+ ck("root_audit.preserved_status",whole.status==="PASS"&&whole.failures.length===0&&whole.check_count===3667);
+ ck("root_audit.counts",whole.additions.length===337&&whole.reused.length===49&&whole.complete_nodes.length===40);
+ ck("publication.full_audit_pin",eq(pub.whole,input.roles.root_whole)&&eq(pub.inventory,input.roles.inventory));
+ ck("publication.no_new_credit",pub.new_kernel_credit===0&&pub.new_accepted_maps===0&&pub.new_source_freezes===0);
+ ck("packet.bindings",eq(p.source,input.roles.source)&&eq(p.API,input.roles.api)&&eq(p.inverse,input.roles.inverse)&&eq(p.original_failure,input.roles.failure));
+ ck("packet.pending_sourceonly",p.actual_compilation===false&&p.actual_replay===false&&p.actual_axiom_audit===false&&p.new_kernel_credit===0&&p.OOM_location===null);
+ const failed=checks.filter(x=>!x.pass);
+ return{schema:"p196.e8.upper-tail-source02-independent-physical-checks.v1",status:failed.length?"FAIL":"PASS_FIVE_PHYSICAL_SOURCE_UNIT_LEAVES",checks,summary:{passed:checks.length-failed.length,failed:failed.length,total:checks.length,files:input.files.length,complete_nodes:Object.keys(r.nodes).length},whole_root3667_reused_not_recounted:true,original_graft_audit_owned_by_root:true,opaque_body_reads:0,original_requests:0,runtime:0,refs:0};
+})

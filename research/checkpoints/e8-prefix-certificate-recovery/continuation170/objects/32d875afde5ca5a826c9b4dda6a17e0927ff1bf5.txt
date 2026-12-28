@@ -1,0 +1,42 @@
+function verifyAuthorDetached(i,B,G){
+ const checks=[],C=(name,pass,detail)=>checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});
+ const canon=x=>x&&typeof x==="object"?(Array.isArray(x)?x.map(canon):Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])]))):x;
+ const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+ const core=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha});
+ const norm=a=>a.map(core).sort((x,y)=>x.path.localeCompare(y.path));
+ const get=(p,label)=>{C("full evidence identity "+label,typeof B[p.git_blob]==="string"&&eq(G.textPin(B[p.git_blob]),p));return JSON.parse(B[p.git_blob]);};
+ const pub=get(i.publication,"publication"),h=get(i.handoff,"handoff"),ci=get(i.reviewer_canonical_inputs,"reviewer complete subject metadata");
+ const T={...ci.fresh_complete_metadata,...i.fresh_metadata},plan=pub.complete_canonical_input.plan;
+ const actual=T["commit:"+i.expected.commit];
+ C("fresh evidence child exact sole parent",actual.sha===i.expected.commit&&actual.tree.sha===i.expected.tree&&eq(actual.parents.map(x=>x.sha),[i.subject.commit]));
+ C("frozen publication exact evidence child",pub.selected_candidate===i.subject.commit&&pub.detached_commit===actual.sha&&pub.detached_tree===actual.tree.sha&&pub.sole_parent===i.subject.commit);
+ C("exact ten evidence file selection",pub.files.length===10&&eq(pub.files,h.detached_closure_additions)&&new Set(pub.files.map(x=>x.path)).size===10);
+ for(const f of pub.files){
+  C("evidence complete ordinary payload "+f.path,typeof B[f.pin.git_blob]==="string"&&eq(G.textPin(B[f.pin.git_blob]),f.pin));
+  C("evidence-only contained path "+f.path,f.path.startsWith("research/checkpoints/e8-phase-nine-seventh-carry625-native02/author_closure/")&&f.mode==="100644"&&f.type==="blob");
+ }
+ for(const [key,r]of Object.entries(i.fresh_metadata)){C("fresh metadata exact "+key,r.sha===key.split(":")[1]);if(key.startsWith("tree:"))C("fresh complete canonical tree "+r.sha,r.truncated===false&&G.treeHash(r.tree)===r.sha);}
+ const trie={children:{}};
+ for(const f of pub.files){let n=trie;for(const p of f.path.split("/"))n=n.children[p]||(n.children[p]={children:{}});n.file=f;}
+ const nodes=[];
+ function build(n,before,path){
+  const old=before?T["tree:"+before]:{tree:[]};if(!old)throw Error("missing before "+path);
+  const es=new Map(old.tree.map(x=>[x.path,{...x}]));
+  for(const [name,ch]of Object.entries(n.children)){
+   const prior=es.get(name),full=path?path+"/"+name:name;
+   if(ch.file){C("evidence leaf genuinely additive "+full,!prior);es.set(name,{path:name,mode:"100644",type:"blob",sha:ch.file.pin.git_blob,size:ch.file.pin.bytes});}
+   else{C("preserved ancestor kind "+full,!prior||prior.type==="tree");es.set(name,{path:name,mode:"040000",type:"tree",sha:build(ch,prior?.sha||null,full)});}
+  }
+  const expected=[...es.values()],sha=G.treeHash(expected),a=T["tree:"+sha],p=plan.nodes.find(x=>x.path===path);
+  C("independent evidence overlay node "+(path||"."),!!a&&eq(norm(a.tree),norm(expected))&&p.after_sha===sha&&p.before_sha===(before||null));
+  C("full old evidence node "+(path||"."),eq(norm(p.before_entries||[]),norm(old.tree)));
+  for(const e of old.tree)if(!n.children[e.path])C("evidence preserves complete sibling "+(path?path+"/":"")+e.path,eq(core(e),core(a.tree.find(x=>x.path===e.path)||{})));
+  nodes.push({path,before:before||null,after:sha});return sha;
+ }
+ const root=build(trie,i.subject.tree,"");
+ C("exact evidence whole root",root===i.expected.tree&&nodes.length===5&&plan.nodes.length===5);
+ C("no executable or source leaf mutation",pub.runtime_paths_changed===0&&pub.source_files_changed===0&&pub.refs===false&&pub.runtime===false&&pub.originals===false);
+ for(const f of pub.files){let sha=root,leaf;for(const p of f.path.split("/")){leaf=T["tree:"+sha].tree.find(x=>x.path===p);sha=leaf.sha;}C("actual evidence path mode hash size "+f.path,leaf.mode==="100644"&&leaf.type==="blob"&&leaf.sha===f.pin.git_blob&&leaf.size===f.pin.bytes);}
+ const counts={passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,total:checks.length};
+ return{schema:"p196.seventh-native02.genuine-author-detached-checks.v1",status:counts.failed?"FAIL":"PASS",subject:i.subject,detached:i.expected,counts,checks,nodes,source_or_control_changes:0,actions:{ref:0,runtime:0,original:0,opaque_body:0}};
+}
