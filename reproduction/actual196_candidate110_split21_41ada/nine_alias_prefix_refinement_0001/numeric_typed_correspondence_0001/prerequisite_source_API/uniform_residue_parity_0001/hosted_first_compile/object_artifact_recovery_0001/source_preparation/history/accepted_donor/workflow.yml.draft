@@ -1,0 +1,52 @@
+name: P196 LengthFive398 exact artifact recovery
+on:
+  push:
+    branches:
+      - research/41ada-length-five398-hosted-artifact-recovery-0001
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: p196-lengthfive398-artifact-recovery-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  artifact-recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PACKAGE: reproduction/actual196_candidate110_split21_41ada/length_five398_refinement_0001/hosted_continuation_artifact_recovery_0001/source_preparation
+    steps:
+      - name: Initialize held custody directory
+        shell: bash
+        env:
+          CUSTODY_DIR: ${{ runner.temp }}/p196_lengthfive398_artifact_recovery_${{ github.run_id }}_${{ github.run_attempt }}
+        run: |
+          mkdir -p "$CUSTODY_DIR"
+          printf '%s\n' 'Fresh archive-custody scope; no subject program invocation.' > "$CUSTODY_DIR/workflow_entry.txt"
+      - name: Exact inert recovery source checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: |
+            reproduction/actual196_candidate110_split21_41ada/length_five398_refinement_0001/hosted_continuation_artifact_recovery_0001/source_preparation
+            .github/workflows/research-41ada-length-five398-hosted-artifact-recovery-0001.yml
+          sparse-checkout-cone-mode: false
+      - name: One reviewed exact archive custody and immutable publication
+        timeout-minutes: 40
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CUSTODY_DIR: ${{ runner.temp }}/p196_lengthfive398_artifact_recovery_${{ github.run_id }}_${{ github.run_attempt }}
+        run: |
+          python3 "$GITHUB_WORKSPACE/$PACKAGE/recover_artifact.py" --package "$GITHUB_WORKSPACE/$PACKAGE" --custody "$CUSTODY_DIR/evidence"
+      - name: Preserve complete archive and all local custody on every exit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-lengthfive398-archive-custody-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196_lengthfive398_artifact_recovery_${{ github.run_id }}_${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          include-hidden-files: true
