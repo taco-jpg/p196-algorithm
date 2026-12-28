@@ -1,0 +1,3 @@
+# Same-history return at column40
+
+The checked conditional component keeps all fifty original actual-history arguments and the complete prior column39 conclusion. Under the explicit Q40=1 conclusion guard it eliminates the old P39=4 branch, derives the same A/P ancestor40 alternatives, and carries the actual U/T/R/Q and B/C frame through column41. All three new stages passed on one object, with the fifty-eight dependency objects unchanged. The full imported literal audit is included. The pre-stage missing metadata-file assumption is preserved; no Lean failure or historical stage was rerun. This is not an unconditional return, an induction invariant, or an original196 closure.
