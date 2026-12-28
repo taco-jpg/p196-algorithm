@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "old_runner": {
+    "bytes": 7533,
+    "sha256": "14a8f8e3f1103ef8abba03077be423837c3d137ed2701942753915cce25cdf43",
+    "git_blob_sha1": "ce395fc5de8361f371e0813e9232bd93cacc0ec3",
+    "mode": "100644"
+  },
+  "new_runner": {
+    "bytes": 8802,
+    "sha256": "a78a73b47f94e6ce1547e7f8767b4554f35d58484cefc2afe11b07a4d9e9b082",
+    "git_blob_sha1": "b9084eb09ec0c400025e0aff5e9ae91b855c7590",
+    "mode": "100644"
+  },
+  "operations": [
+    {
+      "before": "foundation_root = pathlib.Path('/workspace/scratch/p196-manager365-native-recovery/exact38/objects')",
+      "after": "foundation_root = root"
+    },
+    {
+      "before": "def binding(p):\n    b = pathlib.Path(p).read_bytes()\n    return {'bytes': len(b), 'sha256': hashlib.sha256(b).hexdigest(), 'git_blob_sha1': hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest(), 'mode': '100644'}",
+      "after": "def binding(p):\n    p = pathlib.Path(p); size = p.stat().st_size\n    sha = hashlib.sha256(); git = hashlib.sha1(b'blob '+str(size).encode()+b'\\0'); total = 0\n    with p.open('rb') as handle:\n        for block in iter(lambda: handle.read(1048576), b''):\n            total += len(block); sha.update(block); git.update(block)\n    assert total == size\n    return {'bytes': size, 'sha256': sha.hexdigest(), 'git_blob_sha1': git.hexdigest(), 'mode': '100644'}"
+    },
+    {
+      "before": "env['LEAN_PATH'] = os.pathsep.join([str(root), str(foundation_root), str(runtime/'lean4/lib/lean')])",
+      "after": "env['LEAN_PATH'] = os.pathsep.join([str(root), str(runtime/'lean4/lib/lean')])"
+    },
+    {
+      "before": "report = {'schema':1",
+      "after": "prior_failure = json.loads((root/'history/initial_timeout/LEAN_VERIFICATION.json').read_text())\noverlay = json.loads((root/'EXACT_OBJECT_OVERLAY.json').read_text())\nassert binding(root/(module+'.lean')) == prior_failure['source'] and binding(root/(module+'Audit.lean')) == prior_failure['audit']\nreport = {'schema':1"
+    },
+    {
+      "before": "for stage,command in commands:\n",
+      "after": "report['overlay'] = {'file':'EXACT_OBJECT_OVERLAY.json', **binding(root/'EXACT_OBJECT_OVERLAY.json')}\nreport['prior_failure'] = {'file':'history/initial_timeout/LEAN_VERIFICATION.json', **binding(root/'history/initial_timeout/LEAN_VERIFICATION.json')}\nreport['original_failure_seconds'] = prior_failure['stages'][0]['seconds']\nreport['source_and_audit_unchanged_from_failed_attempt'] = True\nreport['native_processes_started'] = 0\nreport['accepted_supplier_reruns'] = 0\nsave()\nfor stage,command in commands:\n"
+    },
+    {
+      "before": "        timing['launch_end']=timestamp()",
+      "after": "        report['native_processes_started'] += 1\n        timing['launch_end']=timestamp()"
+    },
+    {
+      "before": "    assert row['foundation_sha256_after']==report['foundation']['sha256']",
+      "after": "    assert row['foundation_sha256_after']==report['foundation']['sha256']\n    row['runtime_unchanged'] = binding(lean)==report['runtime']['compiler'] and binding(checker)==report['runtime']['checker']\n    assert row['runtime_unchanged']\n    row['exact_overlay_foundation_unchanged'] = binding(foundation)==overlay['foundation']['binding']\n    assert row['exact_overlay_foundation_unchanged']"
+    }
+  ],
+  "whole_inverse_exact": true,
+  "mathematical_source_or_audit_changes": false,
+  "native_commands_and_limits_unchanged": true,
+  "project_search_root_change": "Exact current project overlay replaces the original home plus canonical Foundation project roots; runtime core path remains exact.",
+  "old_native_attempt_rerun": false,
+  "authorized_new_unchanged_source_attempt": true
+}
