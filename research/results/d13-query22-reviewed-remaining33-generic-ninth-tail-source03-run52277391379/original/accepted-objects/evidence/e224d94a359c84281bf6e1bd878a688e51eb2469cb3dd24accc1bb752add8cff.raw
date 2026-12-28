@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22C0NinePlateauNextBound
+#print axioms UniformSixRelaxationProbe.Query22C0NinePlateauNextBound.nine_plateau_next_bound
