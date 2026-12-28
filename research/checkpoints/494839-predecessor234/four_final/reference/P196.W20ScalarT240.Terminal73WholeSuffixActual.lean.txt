@@ -1,0 +1,229 @@
+import P196.W20ScalarT240.Terminal73WholeSuffixDefs
+import P196.W20ScalarT240.ColumnNormalization
+import P196.W20ScalarT240.Terminal73IncomingPair
+
+/-!
+Actual soundness of the whole-word relation at phases73..76.
+Every state component is an actual normalization of a prefix or reversed
+suffix of the SAME four rows. The shifted phase74 scalar check is retained.
+This source does not enumerate relation states or invoke a physical query.
+-/
+namespace W20ScalarT240.Terminal73WholeSuffix
+open ColumnNormalization
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+def actualState (base : Nat) (A B C D : List Nat) (i : Nat) : State where
+  loA := lowCarryAt A (leftLow (base+73) (cut (base+73))) i
+  hiA := highCarryAt A (scalarCarry (base+73)) i
+  loB := lowCarryAt B (leftLow (base+74) (cut (base+74))) i
+  hiB := highCarryAt B (scalarCarry (base+74)) i
+  loC := lowCarryAt C (leftLow (base+75) (cut (base+75))) i
+  hiC := highCarryAt C (scalarCarry (base+75)) i
+  loD := lowCarryAt D (leftLow (base+76) (cut (base+76))) i
+  hiD := highCarryAt D (scalarCarry (base+76)) i
+  prevB := if i = 0 then leftHighDigit (base+74) (cut (base+74)+19)
+    else highDigitAt B (scalarCarry (base+74)) (i-1)
+
+private theorem caps_edge
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (t : Nat) (ht : t < 240) :
+    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) []) = true := by
+  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hc
+  exact List.all_eq_true.mp hc.2 t (List.mem_range.mpr ht)
+
+private theorem coefficient_le (q : List Nat) :
+    ∀ i : Nat, i < q.length → (∀ x ∈ q, x ≤ 18) → q.getD i 0 ≤ 18 := by
+  induction q with
+  | nil =>
+      intro i hi
+      simp at hi
+  | cons x q ih =>
+      intro i hi hq
+      cases i with
+      | zero => exact hq x (by simp)
+      | succ i =>
+          exact ih i (by simpa only [List.length_cons, Nat.succ_lt_succ_iff] using hi)
+            (fun y hy => hq y (by simp [hy]))
+
+private theorem stationary_cell
+    (width t : Nat) (src dst : List Nat)
+    (he : edgeB width t src dst = true) (ha : advance t = 0)
+    (i : Nat) (hi : i < width) :
+    dst.getD i 0 =
+      lowDigitAt src (leftLow t (cut t)) i +
+      (if clock t = 0 then highDigitAt src (scalarCarry t) i
+       else if i = 0 then leftHighDigit t (cut t+19)
+       else highDigitAt src (scalarCarry t) (i-1)) := by
+  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at he
+  rcases he with ⟨⟨⟨⟨⟨⟨⟨_hw, _hs⟩, _hd⟩, _hb⟩, _hdb⟩, _hlo⟩, _hhi⟩, hout⟩
+  have ha' : ¬ advance t = 1 := by omega
+  simp only [ha', ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at hout
+  have hcell := congrArg (fun q : List Nat => q.getD i 0) hout.1
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_take, hi, ↓reduceIte] at hcell
+  exact hcell.symm.trans (rawWindow_getD width t i src hi)
+
+private theorem stationary_scalar
+    (width t : Nat) (src dst : List Nat)
+    (he : edgeB width t src dst = true) (ha : advance t = 0) :
+    scalarDigit t +
+      (if clock t = 0 then scalarDigit t
+       else highDigitAt src (scalarCarry t) (width-1)) =
+        scalar ((t+1)%240) := by
+  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at he
+  rcases he with ⟨⟨⟨⟨⟨⟨⟨_hw, _hs⟩, _hd⟩, _hb⟩, _hdb⟩, _hlo⟩, _hhi⟩, hout⟩
+  have ha' : ¬ advance t = 1 := by omega
+  simp only [ha', ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at hout
+  have hlast :
+      (rawWindow width t src).getD width 0 =
+        scalarDigit t +
+          (if clock t = 0 then scalarDigit t
+           else highDigitAt src (scalarCarry t) (width-1)) := by
+    simp [rawWindow, highDigitAt, List.getElem?_append_right]
+  exact hlast.symm.trans hout.2
+
+/-- SAME-row soundness, including exact endpoint carries and scalar tails.
+The row76 edge is used only to obtain its actual normalization ports. -/
+theorem caps_run
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (base : Nat) (hb : base = 0 ∨ base = 80 ∨ base = 160) (hw : 3 ≤ width) :
+    Run base width
+      (rows.getD (base+73) []) (rows.getD (base+74) [])
+      (rows.getD (base+75) []) (rows.getD (base+76) [])
+      (actualState base
+        (rows.getD (base+73) []) (rows.getD (base+74) [])
+        (rows.getD (base+75) []) (rows.getD (base+76) [])) := by
+  let A := rows.getD (base+73) []
+  let B := rows.getD (base+74) []
+  let C := rows.getD (base+75) []
+  let D := rows.getD (base+76) []
+  let E := rows.getD (base+77) []
+  have mod73 : (base+73+1)%240 = base+74 := by omega
+  have mod74 : (base+74+1)%240 = base+75 := by omega
+  have mod75 : (base+75+1)%240 = base+76 := by omega
+  have mod76 : (base+76+1)%240 = base+77 := by omega
+  have edgeA : edgeB width (base+73) A B = true := by
+    simpa only [mod73] using caps_edge width rows hc (base+73) (by omega)
+  have edgeB' : edgeB width (base+74) B C = true := by
+    simpa only [mod74] using caps_edge width rows hc (base+74) (by omega)
+  have edgeC : edgeB width (base+75) C D = true := by
+    simpa only [mod75] using caps_edge width rows hc (base+75) (by omega)
+  have edgeD : edgeB width (base+76) D E = true := by
+    simpa only [mod76] using caps_edge width rows hc (base+76) (by omega)
+  rcases edge_ports width (base+73) A B edgeA with
+    ⟨lenA, lenB, boundA, lowA, highA, zeroA, endA, startA, exitA⟩
+  rcases edge_ports width (base+74) B C edgeB' with
+    ⟨_lenB, lenC, boundB, lowB, highB, zeroB, endB, startB, exitB⟩
+  rcases edge_ports width (base+75) C D edgeC with
+    ⟨_lenC, lenD, boundC, lowC, highC, zeroC, endC, startC, exitC⟩
+  rcases edge_ports width (base+76) D E edgeD with
+    ⟨_lenD, _lenE, boundD, lowD, highD, zeroD, endD, startD, exitD⟩
+  have phases :
+      advance (base+73) = 0 ∧ clock (base+73) = 0 ∧
+      advance (base+74) = 0 ∧ clock (base+74) = 1 ∧
+      advance (base+75) = 0 ∧ clock (base+75) = 0 := by
+    rcases hb with rfl | rfl | rfl <;> decide
+  rcases phases with ⟨advanceA, clockA, advanceB, clockB, advanceC, clockC⟩
+  have prefixes : Prefixes A B C D := by
+    have aPair := Terminal73IncomingPair.caps_pair73_eq12 width rows hc base hb hw
+    have aThird := Terminal73IncomingPair.caps_third73_bounds width rows hc base hb hw
+    have bPair : B.take 2 = [4,6] ∨ B.take 2 = [4,15] := by
+      simpa only [Terminal73TwoCell.live74, List.mem_cons, List.mem_singleton] using
+        Terminal73TwoCell.caps_pair74 width rows hc base hb (by omega)
+    have cPair : C.take 2 = [10,10] := by
+      simpa only [Terminal73TwoCell.live75, List.mem_singleton] using
+        Terminal73TwoCell.caps_pair75 width rows hc base hb (by omega)
+    have dPair : D.take 2 = [1,2] := by
+      simpa only [Terminal73TwoCell.live76, List.mem_singleton] using
+        Terminal73TwoCell.caps_pair76 width rows hc base hb (by omega)
+    exact ⟨aPair, aThird.2.2.1, aThird.2.2.2, bPair, cPair, dPair⟩
+  have tails : Tails base width A B C D := by
+    exact ⟨caps_scalar_tail width rows hc (base+73) (by omega),
+      caps_scalar_tail width rows hc (base+74) (by omega),
+      caps_scalar_tail width rows hc (base+75) (by omega),
+      caps_scalar_tail width rows hc (base+76) (by omega)⟩
+  have initial : Initial base (actualState base A B C D 0) := by
+    exact ⟨zeroA, startA, zeroB, startB, zeroC, startC, zeroD, startD, rfl⟩
+  have scalarA : 2*scalarDigit (base+73) = scalar (base+74) := by
+    simpa only [mod73] using (scalar_facts_all (base+73)).2.2.2.symm
+  have scalarC : 2*scalarDigit (base+75) = scalar (base+76) := by
+    simpa only [mod75] using (scalar_facts_all (base+75)).2.2.2.symm
+  have scalarB :
+      scalarDigit (base+74) + highDigitAt B (scalarCarry (base+74)) (width-1) =
+        scalar (base+75) := by
+    simpa only [clockB, Nat.one_ne_zero, ↓reduceIte, mod74] using
+      stationary_scalar width (base+74) B C edgeB' advanceB
+  have terminal : Terminal base (actualState base A B C D width) := by
+    refine ⟨endA, exitA, endB, exitB, endC, exitC, endD, exitD, scalarA, ?_, scalarC⟩
+    simpa only [actualState, show width ≠ 0 by omega, ↓reduceIte] using scalarB
+  have bounded : ∀ i, i ≤ width → Bounded (actualState base A B C D i) := by
+    intro i hi
+    refine ⟨lowA i, highA i, lowB i, highB i, lowC i, highC i,
+      lowD i, highD i, ?_⟩
+    change (if i = 0 then leftHighDigit (base+74) (cut (base+74)+19)
+      else highDigitAt B (scalarCarry (base+74)) (i-1)) ≤ 9
+    by_cases hz : i = 0
+    · rw [if_pos hz]
+      unfold leftHighDigit
+      have h := Nat.mod_lt
+        ((leftRow (base+74)).getD ((cut (base+74)+19)%20) 0 +
+          leftHigh (base+74) (cut (base+74)+19+1)) (by decide : 0 < 10)
+      omega
+    · rw [if_neg hz]
+      have h := highDigitAt_lt_ten B (scalarCarry (base+74)) (i-1) (by omega)
+      omega
+  have columns : ∀ i, i < width →
+      Column (actualState base A B C D i) (actualState base A B C D (i+1))
+        (A.getD i 0) (B.getD i 0) (C.getD i 0) (D.getD i 0) := by
+    intro i hi
+    have ca := column_equations A (leftLow (base+73) (cut (base+73)))
+      (scalarCarry (base+73)) i (by omega)
+    have cb := column_equations B (leftLow (base+74) (cut (base+74)))
+      (scalarCarry (base+74)) i (by omega)
+    have cc := column_equations C (leftLow (base+75) (cut (base+75)))
+      (scalarCarry (base+75)) i (by omega)
+    have cd := column_equations D (leftLow (base+76) (cut (base+76)))
+      (scalarCarry (base+76)) i (by omega)
+    have ab := stationary_cell width (base+73) A B edgeA advanceA i hi
+    simp only [clockA, ↓reduceIte] at ab
+    rw [ca.2.2.1, ca.2.2.2] at ab
+    have bc := stationary_cell width (base+74) B C edgeB' advanceB i hi
+    simp only [clockB, Nat.one_ne_zero, ↓reduceIte] at bc
+    rw [cb.2.2.1] at bc
+    have cdEdge := stationary_cell width (base+75) C D edgeC advanceC i hi
+    simp only [clockC, ↓reduceIte] at cdEdge
+    rw [cc.2.2.1, cc.2.2.2] at cdEdge
+    have delayed :
+        (actualState base A B C D (i+1)).prevB =
+          (B.getD i 0 + highCarryAt B (scalarCarry (base+74)) (i+1)) % 10 := by
+      change (if i+1 = 0 then leftHighDigit (base+74) (cut (base+74)+19)
+        else highDigitAt B (scalarCarry (base+74)) (i+1-1)) = _
+      rw [if_neg (by omega), Nat.add_sub_cancel]
+      exact cb.2.2.2
+    exact ⟨bounded i (by omega), bounded (i+1) (by omega),
+      coefficient_le A i (by omega) boundA,
+      coefficient_le B i (by omega) boundB,
+      coefficient_le C i (by omega) boundC,
+      coefficient_le D i (by omega) boundD,
+      ca.1, ca.2.1, ab, cb.1, cb.2.1, bc,
+      cc.1, cc.2.1, cdEdge, cd.1, cd.2.1, delayed⟩
+  exact ⟨hw, lenA, lenB, lenC, lenD, prefixes, tails,
+    initial, terminal, bounded, columns⟩
+
+/-- The language witness is the actual neighboring rows and their exact cuts. -/
+theorem caps_accepts
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (base : Nat) (hb : base = 0 ∨ base = 80 ∨ base = 160) (hw : 3 ≤ width) :
+    Accepts base width (rows.getD (base+73) []) := by
+  exact ⟨rows.getD (base+74) [], rows.getD (base+75) [], rows.getD (base+76) [],
+    actualState base
+      (rows.getD (base+73) []) (rows.getD (base+74) [])
+      (rows.getD (base+75) []) (rows.getD (base+76) []),
+    caps_run width rows hc base hb hw⟩
+
+#print axioms caps_run
+#print axioms caps_accepts
+end W20ScalarT240.Terminal73WholeSuffix

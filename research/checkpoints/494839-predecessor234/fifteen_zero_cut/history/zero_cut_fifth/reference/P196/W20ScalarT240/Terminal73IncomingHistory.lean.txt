@@ -1,0 +1,300 @@
+import P196.W20ScalarT240.Terminal73IncomingPair
+
+/-! Necessary SAME-row phase69..72 histories for the phase73 eight-triple
+cover. New closed propositions remain uncompiled; no saved path or physical
+evaluator is replayed. -/
+namespace W20ScalarT240.Terminal73IncomingHistory
+open ExceptionalPrefix ActualPrefixForward LatePrefixTransport
+open Terminal73IncomingPair
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+def triples (a : Nat) : List (List Nat) :=
+  (List.range 19).flatMap fun x =>
+    (List.range 19).map fun y => [a,x,y]
+
+def before72wide : List (List Nat) :=
+  [[7,4,8],[7,4,17],[7,13,8],[7,13,17]]
+def before71wide : List (List Nat) :=
+  [[13,1,14],[13,1,18],[13,6,4],[13,6,8]]
+def before72 : List (List Nat) := [[7,13,8],[7,13,17]]
+def before71 : List (List Nat) := [[13,6,4],[13,6,8]]
+def before70 : List (List Nat) :=
+  [[5,1,3],[5,1,7],[5,1,12],[5,1,16],
+   [5,10,3],[5,10,7],[5,10,12],[5,10,16]]
+def before69 : List (List Nat) :=
+  [[12,10,1],[12,10,3],[12,10,5],[12,10,7],
+   [12,14,11],[12,14,13],[12,14,15],[12,14,17]]
+
+def backwardClaim (s : Nat) (srcs dsts good : List (List Nat)) : Prop :=
+  ∀ c : Fin 2, srcs.all (fun q => decide (
+    partialEdgeB s q (Terminal73TwoCell.rawNext s q c.val) c.val = true →
+    Terminal73TwoCell.rawNext s q c.val ∈ dsts → q ∈ good)) = true
+
+theorem finite72 :
+    backwardClaim 72 (triples 7) [[11,12]] before72wide := by
+  unfold backwardClaim
+  decide
+
+theorem finite71 :
+    backwardClaim 71 (triples 13) before72wide before71wide := by
+  unfold backwardClaim
+  decide
+
+/-- Exactly38 bounded pair/inlet assignments; no physical hypothesis is weakened
+in the actual consumer, which supplies its exact forward equality. -/
+theorem finite70_lower :
+    ∀ x : Fin 19, ∀ c : Fin 2,
+      5 ≤ (Terminal73TwoCell.rawNext 70 [5,x.val] c.val).getD 1 0 := by
+  decide
+
+theorem finite71_forward :
+    ∀ c : Fin 2, before71.all (fun q => decide (
+      partialEdgeB 71 q (Terminal73TwoCell.rawNext 71 q c.val) c.val = true →
+      Terminal73TwoCell.rawNext 71 q c.val ∈ before72)) = true := by
+  decide
+
+theorem finite70 :
+    backwardClaim 70 (triples 5) before71 before70 := by
+  unfold backwardClaim
+  decide
+
+theorem finite69 :
+    backwardClaim 69 (triples 12) before70 before69 := by
+  unfold backwardClaim
+  decide
+
+theorem finite71_port :
+    ∀ c : Fin 2, before71.all (fun q => decide (
+      partialEdgeB 71 q (Terminal73TwoCell.rawNext 71 q c.val) c.val = true →
+      Terminal73TwoCell.rawNext 71 q c.val ∈ before72 →
+      (q = [13,6,4] → c.val = 0) ∧
+      (q = [13,6,8] → c.val = 1))) = true := by
+  decide
+
+private theorem triple_of_head (Q : List Nat) (a : Nat)
+    (hlen : 3 ≤ Q.length) (hhead : headDigit (Q.take 3) = a)
+    (hbound : Q.all (fun x => decide (x ≤ 18)) = true) :
+    Q.take 3 ∈ triples a := by
+  cases Q with
+  | nil => simp at hlen
+  | cons z A =>
+    cases A with
+    | nil => simp at hlen
+    | cons x B =>
+      cases B with
+      | nil => simp at hlen
+      | cons y R =>
+        change z = a at hhead
+        subst z
+        have hx : x ≤ 18 :=
+          of_decide_eq_true (List.all_eq_true.mp hbound x (by simp))
+        have hy : y ≤ 18 :=
+          of_decide_eq_true (List.all_eq_true.mp hbound y (by simp))
+        change [a,x,y] ∈ triples a
+        unfold triples
+        apply List.mem_flatMap.mpr
+        refine ⟨x, List.mem_range.mpr (by omega), ?_⟩
+        exact List.mem_map.mpr ⟨y, List.mem_range.mpr (by omega), rfl⟩
+
+private theorem caps_three_head
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 3 ≤ width)
+    (s a : Nat) (hs0 : 54 ≤ s) (hs1 : s ≤ 78)
+    (hdom : headDomain s = [a]) :
+    (rows.getD (b+s) []).take 3 ∈ triples a := by
+  have hall := hc
+  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hall
+  have he := List.all_eq_true.mp hall.2 (b+s) (List.mem_range.mpr (by omega))
+  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at he
+  rcases he with ⟨⟨⟨⟨⟨⟨⟨_hw, hlen⟩, _hd⟩, hbound⟩, _hdb⟩, _hlo⟩, _hhi⟩, _hout⟩
+  have hg := caps_late_head_guard width rows hc b hb s hs0 (by omega) 3 (by decide)
+  have hh : headDigit ((rows.getD (b+s) []).take 3) = a := by
+    simpa only [headGuard, decide_eq_true_eq, hdom, List.mem_singleton] using hg
+  exact triple_of_head _ a (by omega) hh hbound
+
+private theorem caps_pullback3
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 3 ≤ width)
+    (s : Nat) (hs0 : 53 ≤ s) (hs1 : s ≤ 78)
+    (srcs dsts good : List (List Nat))
+    (hsrc : (rows.getD (b+s) []).take 3 ∈ srcs)
+    (hdst : (rows.getD (b+(s+1)) []).take (3-advance s) ∈ dsts)
+    (hstep : backwardClaim s srcs dsts good) :
+    (rows.getD (b+s) []).take 3 ∈ good := by
+  let inward :=
+    (norm ((rows.getD (b+s) []).drop 3).reverse (scalarCarry (b+s))).2
+  have he := caps_late_partial_edge width rows hc b hb
+    s hs0 hs1 3 (by decide) hw
+  have hf := partial_edge_forward s _ _ inward he
+  let c : Fin 2 := ⟨inward, Nat.lt_succ_of_le hf.1⟩
+  have cert := of_decide_eq_true (List.all_eq_true.mp (hstep c) _ hsrc)
+  rw [hf.2] at he hdst
+  exact cert he hdst
+
+private theorem caps_before72wide
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 3 ≤ width) :
+    (rows.getD (b+72) []).take 3 ∈ before72wide := by
+  apply caps_pullback3 width rows hc b hb hw 72 (by decide) (by decide)
+    (triples 7) [[11,12]] before72wide
+  · exact caps_three_head width rows hc b hb hw 72 7
+      (by decide) (by decide) (by decide)
+  · exact List.mem_singleton.mpr (caps_pair73_eq12 width rows hc b hb hw)
+  · exact finite72
+
+private theorem caps_before71wide
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 3 ≤ width) :
+    (rows.getD (b+71) []).take 3 ∈ before71wide := by
+  apply caps_pullback3 width rows hc b hb hw 71 (by decide) (by decide)
+    (triples 13) before72wide before71wide
+  · exact caps_three_head width rows hc b hb hw 71 13
+      (by decide) (by decide) (by decide)
+  · exact caps_before72wide width rows hc b hb hw
+  · exact finite71
+
+/-- This lower bound uses the actual phase70 edge and its own depth2 inlet. -/
+theorem caps_second71_lower
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 3 ≤ width) :
+    5 ≤ ((rows.getD (b+71) []).take 2).getD 1 0 := by
+  have hm := caps_three_head width rows hc b hb hw 70 5
+    (by decide) (by decide) (by decide)
+  simp only [triples] at hm
+  rcases List.mem_flatMap.mp hm with ⟨x, hx, hxy⟩
+  rcases List.mem_map.mp hxy with ⟨y, _hy, hq⟩
+  have hp : (rows.getD (b+70) []).take 2 = [5,x] := by
+    have ht := congrArg (fun q : List Nat => q.take 2) hq
+    simpa only [List.take_take] using ht.symm
+  let inward :=
+    (norm ((rows.getD (b+70) []).drop 2).reverse (scalarCarry (b+70))).2
+  have he :
+      partialEdgeB 70 ((rows.getD (b+70) []).take 2)
+        ((rows.getD (b+71) []).take 2) inward = true :=
+    caps_late_partial_edge width rows hc b hb
+      70 (by decide) (by decide) 2 (by decide) (by omega)
+  rw [hp] at he
+  have hf := partial_edge_forward 70 [5,x] _ inward he
+  rw [hf.2]
+  exact finite70_lower ⟨x, List.mem_range.mp hx⟩
+    ⟨inward, Nat.lt_succ_of_le hf.1⟩
+
+theorem caps_before71
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 3 ≤ width) :
+    (rows.getD (b+71) []).take 3 ∈ before71 := by
+  have hm := caps_before71wide width rows hc b hb hw
+  have hl := caps_second71_lower width rows hc b hb hw
+  have hcheck :
+      before71wide.all (fun q => decide
+        (5 ≤ (q.take 2).getD 1 0 → q ∈ before71)) = true := by decide
+  apply of_decide_eq_true (List.all_eq_true.mp hcheck _ hm)
+  simpa only [List.take_take] using hl
+
+theorem caps_pair71_eq6
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 3 ≤ width) :
+    (rows.getD (b+71) []).take 2 = [13,6] := by
+  have hm := caps_before71 width rows hc b hb hw
+  have hcheck :
+      before71.all (fun q => decide (q.take 2 = [13,6])) = true := by decide
+  have hp := of_decide_eq_true (List.all_eq_true.mp hcheck _ hm)
+  simpa only [List.take_take] using hp
+
+theorem caps_before72
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 3 ≤ width) :
+    (rows.getD (b+72) []).take 3 ∈ before72 := by
+  let inward :=
+    (norm ((rows.getD (b+71) []).drop 3).reverse (scalarCarry (b+71))).2
+  have he :
+      partialEdgeB 71 ((rows.getD (b+71) []).take 3)
+        ((rows.getD (b+72) []).take 3) inward = true :=
+    caps_late_partial_edge width rows hc b hb
+      71 (by decide) (by decide) 3 (by decide) hw
+  have hf := partial_edge_forward 71 _ _ inward he
+  let c : Fin 2 := ⟨inward, Nat.lt_succ_of_le hf.1⟩
+  have cert := of_decide_eq_true
+    (List.all_eq_true.mp (finite71_forward c) _
+      (caps_before71 width rows hc b hb hw))
+  rw [hf.2] at he ⊢
+  exact cert he
+
+theorem caps_pair72_eq13
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 3 ≤ width) :
+    (rows.getD (b+72) []).take 2 = [7,13] := by
+  have hm := caps_before72 width rows hc b hb hw
+  have hcheck :
+      before72.all (fun q => decide (q.take 2 = [7,13])) = true := by decide
+  have hp := of_decide_eq_true (List.all_eq_true.mp hcheck _ hm)
+  simpa only [List.take_take] using hp
+
+/-- The actual phase71 depth3 inlet remains correlated with its actual row. -/
+theorem caps_inlet71_split
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 3 ≤ width) :
+    (((rows.getD (b+71) []).take 3 = [13,6,4] →
+       (norm ((rows.getD (b+71) []).drop 3).reverse
+         (scalarCarry (b+71))).2 = 0) ∧
+     ((rows.getD (b+71) []).take 3 = [13,6,8] →
+       (norm ((rows.getD (b+71) []).drop 3).reverse
+         (scalarCarry (b+71))).2 = 1)) := by
+  let inward :=
+    (norm ((rows.getD (b+71) []).drop 3).reverse (scalarCarry (b+71))).2
+  have he :
+      partialEdgeB 71 ((rows.getD (b+71) []).take 3)
+        ((rows.getD (b+72) []).take 3) inward = true :=
+    caps_late_partial_edge width rows hc b hb
+      71 (by decide) (by decide) 3 (by decide) hw
+  have hf := partial_edge_forward 71 _ _ inward he
+  let c : Fin 2 := ⟨inward, Nat.lt_succ_of_le hf.1⟩
+  have cert := of_decide_eq_true
+    (List.all_eq_true.mp (finite71_port c) _
+      (caps_before71 width rows hc b hb hw))
+  have hd := caps_before72 width rows hc b hb hw
+  rw [hf.2] at he hd
+  exact cert he hd
+
+theorem caps_before70
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 3 ≤ width) :
+    (rows.getD (b+70) []).take 3 ∈ before70 := by
+  apply caps_pullback3 width rows hc b hb hw 70 (by decide) (by decide)
+    (triples 5) before71 before70
+  · exact caps_three_head width rows hc b hb hw 70 5
+      (by decide) (by decide) (by decide)
+  · exact caps_before71 width rows hc b hb hw
+  · exact finite70
+
+theorem caps_before69
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 3 ≤ width) :
+    (rows.getD (b+69) []).take 3 ∈ before69 := by
+  apply caps_pullback3 width rows hc b hb hw 69 (by decide) (by decide)
+    (triples 12) before70 before69
+  · exact caps_three_head width rows hc b hb hw 69 12
+      (by decide) (by decide) (by decide)
+  · exact caps_before70 width rows hc b hb hw
+  · exact finite69
+
+#print axioms finite72
+#print axioms finite71
+#print axioms finite70_lower
+#print axioms finite71_forward
+#print axioms finite70
+#print axioms finite69
+#print axioms finite71_port
+#print axioms caps_second71_lower
+#print axioms caps_before71
+#print axioms caps_pair71_eq6
+#print axioms caps_before72
+#print axioms caps_pair72_eq13
+#print axioms caps_inlet71_split
+#print axioms caps_before70
+#print axioms caps_before69
+end W20ScalarT240.Terminal73IncomingHistory

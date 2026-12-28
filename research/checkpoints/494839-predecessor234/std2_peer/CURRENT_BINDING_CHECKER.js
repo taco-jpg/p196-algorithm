@@ -1,0 +1,52 @@
+function reviewStdTwoFinalBindings(files, packet, index, base, delta, H) {
+ const checks=[],check=(label,ok)=>checks.push({label,pass:!!ok});
+ const stable=x=>Array.isArray(x)?"["+x.map(stable).join(",")+"]":x&&typeof x==="object"?"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+stable(x[k])).join(",")+"}":JSON.stringify(x);
+ const same=(a,b)=>stable(a)===stable(b),j=p=>files[p].value||JSON.parse(files[p].text),pin=(t,p,label)=>{const q=H.pin(t);for(const k of["git_blob","bytes","sha256"])check(label+"."+k,q[k]===p[k]);};
+ check("baseline peer1297 reused",base.status==="PASS"&&base.passed===1297&&base.failed===0);
+ check("archive delta337 reused",delta.status==="PASS"&&delta.passed===337&&delta.failed===0);
+ check("complete current42 author paths",index.files.length===42&&Object.keys(packet).length===42);
+ for(const r of index.files)pin(packet[r.path].text,r.pin,"current:"+r.path);
+ const before=j("INPUTS.json"),after=j("INPUTS_RETAIN.json"),inv=j("INPUTS_RETAIN_INVERSE.json");
+ pin(files["INPUTS.json"].text,inv.before,"input before");pin(files["INPUTS_RETAIN.json"].text,inv.after,"input after");
+ check("six complete input fields",inv.operations.length===6);
+ let fw={...before},rv={...after};
+ for(const [n,op] of inv.operations.entries()){
+   check("input before presence/value "+n,Object.hasOwn(before,op.field)===op.before_present&&(!op.before_present||same(before[op.field],op.before)));
+   check("input after value "+n,same(after[op.field],op.after));
+   fw[op.field]=op.after;if(op.before_present)rv[op.field]=op.before;else delete rv[op.field];
+ }
+ check("six-field full forward bytes",JSON.stringify(fw,null,2)+"\n"===files["INPUTS_RETAIN.json"].text);
+ check("six-field full reverse bytes",JSON.stringify(rv,null,2)+"\n"===files["INPUTS.json"].text);
+ const wi=j("WORKFLOW_RETAIN_INVERSE.json"),oldwf=files["WORKFLOW.yml"].text,newwf=files["WORKFLOW_RETAIN.yml"].text;
+ pin(oldwf,wi.before,"workflow before");pin(newwf,wi.after,"workflow after");
+ check("workflow single digest before",oldwf.split(wi.operation.before).length===2);
+ check("workflow single digest after",newwf.split(wi.operation.after).length===2);
+ check("workflow complete digest-only forward",oldwf.replace(wi.operation.before,wi.operation.after)===newwf);
+ check("workflow complete digest-only reverse",newwf.replace(wi.operation.after,wi.operation.before)===oldwf);
+ check("workflow binds finalized exact inputs",wi.operation.after===H.pin(files["INPUTS_RETAIN.json"].text).sha256);
+ for(const k of["scope","tests","restoration","limits","toolchain","actions","required_synthetic_tests","source_stage_commit","source_stage_tree","ready"])check("unchanged current "+k,same(before[k],after[k]));
+ pin(files["controller-retain.py"].text,after.controller,"current controller");
+ pin(files["CURRENT_CORE_HANDOFF.json"].text,after.source_packet.current_core_handoff,"current core handoff");
+ pin(files["ARCHIVE_FULL_INVERSE.json"].text,after.source_controller_inverses.current_complete_inverse,"current whole controller inverse");
+ pin(files["CURRENT_ARCHIVE_PROTOCOL.json"].text,after.official_toolchain_archive_custody,"current archive protocol");
+ check("current readiness remains inert",after.ready===false&&after.source_stage_commit==="0".repeat(40)&&after.source_stage_tree==="0".repeat(40));
+ for(const k of["controller_review","restoration_review","fixture_review","fixture_comparison","template_review"])check("pending reviewed-final binding "+k,after[k]===null);
+ const oldapi=j("FIXTURE_API.json"),api=j("FIXTURE_RETAIN_API.json");
+ check("fixture records unchanged",same(api.own,oldapi.own)&&same(api.called,oldapi.called));
+ check("fixture only2 binding fields",same(Object.keys(api).filter(k=>!same(api[k],oldapi[k])),["controller","previous_controller_api_binding"]));
+ pin(files["controller-retain.py"].text,api.controller,"fixture actual controller binding");
+ pin(files["FIXTURE_API.json"].text,api.previous_controller_api_binding,"fixture previous API retained");
+ const oldp=j("ARCHIVE_RETENTION_PROTOCOL.json"),p=j("CURRENT_ARCHIVE_PROTOCOL.json");
+ const changes=Object.keys(p).filter(k=>!same(p[k],oldp[k]));
+ check("protocol metadata-only clarification",same(changes,["retention_method","prior_protocol","retained_output_relative_to_runner_temp","observer_note"]));
+ pin(files["ARCHIVE_RETENTION_PROTOCOL.json"].text,p.prior_protocol,"prior protocol identity");
+ check("precise uploaded directory",p.retained_output_relative_to_runner_temp==="p196-std-two-source-evidence/OFFICIAL_LEAN_4_19_0.tar.zst");
+ check("precise directory covered by same upload",newwf.includes("${{ runner.temp }}/p196-std-two-source-evidence/"));
+ for(const k of["asset_id","archive_bytes","archive_sha256","executable","historical_authentication","source_scope","download_count","large_archive_git_publication","additional_compiler_or_proof_invocations"])check("archive invariant "+k,same(oldp[k],p[k]));
+ const handoff=j("CURRENT_HANDOFF.json");
+ const binds={controller:"controller-retain.py",controller_api:"CONTROLLER_RETAIN_API.json",controller_complete_inverse:"ARCHIVE_FULL_INVERSE.json",controller_delta_inverse:"ARCHIVE_FUNCTION_INVERSE.json",fixture:"tests.py",fixture_api:"FIXTURE_RETAIN_API.json",restoration:"RESTORATION.json",contract:"CONTRACT.json",inputs:"INPUTS_RETAIN.json",inputs_inverse:"INPUTS_RETAIN_INVERSE.json",workflow:"WORKFLOW_RETAIN.yml",workflow_inverse:"WORKFLOW_RETAIN_INVERSE.json",parser:"INTAKE_PARSER.js",archive_protocol:"CURRENT_ARCHIVE_PROTOCOL.json",core_handoff:"CURRENT_CORE_HANDOFF.json",template_comparison:"CURRENT_TEMPLATE_COMPARISON.json"};
+ for(const [k,path] of Object.entries(binds))pin(files[path].text,handoff[k],"handoff "+k);
+ check("handoff exact scope",same(handoff.scope,{subjects:2,originals:0,modules:2,printed_axioms:7,fixture_cases:35}));
+ check("handoff all uninvoked",["native_invocations","fixture_invocations","controller_invocations","AST_invocations","original_artifact_requests"].every(k=>handoff[k]===0));
+ return{schema:"p196-std-two-independent-current-binding-comparison-v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",checks_total:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,failures:checks.filter(x=>!x.pass),checks,prior_checks_reused:base.passed+delta.passed,executed:{subject_source:false,fixture:false,parser:false,python_ast:false,native:false,archive:false,original_endpoint:false}};
+}
