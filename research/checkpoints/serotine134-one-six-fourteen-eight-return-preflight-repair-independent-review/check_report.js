@@ -1,0 +1,36 @@
+function checkTask33TacticRepairReport(I,B,R,C,H,Q,checker){
+ const rows=[],ok=(id,v,e)=>rows.push({id,pass:!!v,evidence:e}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),G=JSON.parse(B.historical_review);
+ const pin=(s,p)=>{const h=H(s);return h.bytes===p.bytes&&h.sha256===p.sha256&&h.git_blob===p.git_blob;};
+ ok("standard-schema",R.schema==="p196-independent-source-api-review-v1",R.schema);
+ ok("required-source-api-status",R.status==="SOURCE_API_PASS_NATIVE_PENDING",R.status);
+ ok("current-reviewed-source",R.reviewed_commit===I.reviewed_commit&&R.source_origin_commit===I.source_origin.commit&&R.source_origin_path===I.source_origin.path,I.source_origin);
+ ok("original-audit-authority",R.audit_origin_commit===I.audit_origin.commit&&R.audit_origin_path===I.audit_origin.path,I.audit_origin);
+ ok("source-object-pin",same(R.source,I.source_origin)&&pin(B.source,R.source),R.source);
+ ok("audit-object-pin",same(R.audit,I.audit_origin)&&pin(B.audit,R.audit),R.audit);
+ ok("current-author-final",R.author_packet_final===I.author_final,R.author_packet_final);
+ ok("current-core-publication-snapshot",I.author_final===null&&I.author_packet_snapshot===I.reviewed_commit&&R.author_packet_snapshot===I.reviewed_commit&&R.review_publication_parent===I.reviewed_commit,{snapshot:R.author_packet_snapshot,parent:R.review_publication_parent,author_final:null});
+ ok("reviewer-distinct-from-author",R.reviewer==="R134 /root/verification_access"&&R.source_author==="Root95 /root",R.reviewer);
+ ok("exact-module",R.module===I.module,R.module);
+ ok("four-endpoints",same(R.endpoints,G.endpoints)&&R.full_type_count===4&&R.full_endpoint_count===4,R.endpoints);
+ ok("numeric-imported-type-count",R.explicit_imported_types===4,R.explicit_imported_types);
+ for(const k of ["full_public_types","full_expanded_types","raw_public_types","raw_expanded_types","argument_order","explicit_argument_counts"])ok("complete-map:"+k,same(R[k],G[k]),{field:k,keys:Object.keys(R[k]??{}).length});
+ ok("raw-type-lengths",same(R.complete_raw_type_bytes,[181,192,220,218]),R.complete_raw_type_bytes);
+ ok("trimmed-type-lengths",same(R.complete_trimmed_type_bytes,[175,186,214,212]),R.complete_trimmed_type_bytes);
+ ok("four-raw-type-pins",G.endpoints.every(e=>pin(R.raw_public_types[e],R.raw_public_type_pins[e])&&pin(R.raw_expanded_types[e],R.raw_expanded_type_pins[e])),R.raw_public_type_pins);
+ ok("current-independent-checks",R.checks_passed===C.checks_passed&&R.checks_failed===0&&C.checks_failed===0,{passed:R.checks_passed,failed:R.checks_failed});
+ ok("current-checker-pin",pin(checker,R.review_checker_pin),R.review_checker_pin);
+ ok("all-declarations-inventory",R.declaration_count===26&&R.private_declaration_count===22&&R.public_declaration_count===4,{all:R.declaration_count,private:R.private_declaration_count,public:R.public_declaration_count});
+ ok("exact-changed-declarations",same(R.changed_declarations,I.changed_declarations),R.changed_declarations);
+ ok("five-reversible-frames",same(R.repair_frames,I.reviewed_frames)&&R.repair_frames.length===5,{count:R.repair_frames.length});
+ ok("historical-review-scope-retained",R.historical_review.commit==="44b45c993c4546ea9997f45fa98d7a798d41089f"&&R.historical_review.final==="feb7ca62dbca90dfc40fc8df335ec0e721e82d2d"&&R.historical_review.checks_passed===143&&R.historical_review.report_contract_checks===30&&R.historical_review.rerun===false,R.historical_review);
+ ok("all-ordinary-references-accounted",R.whole_ordinary_reference_count===Object.keys(I.references).length&&R.whole_ordinary_reference_bytes===Object.values(I.references).reduce((n,r)=>n+r.bytes,0),{count:R.whole_ordinary_reference_count,bytes:R.whole_ordinary_reference_bytes});
+ ok("actual-custody-accounted",R.complete_git_metadata_records===Object.keys(I.custody).length,R.complete_git_metadata_records);
+ ok("preventive-repair-qualified",R.repair_classification===I.repair_classification&&R.task33_native_attempt_claimed===false,R.repair_classification);
+ ok("native-and-parser-status",R.native_acceptance===false&&R.lean_parse_verified===false&&R.original196_status==="UNDECIDED",{native:R.native_acceptance,parse:R.lean_parse_verified,status:R.original196_status});
+ ok("source-authoring-not-relabelled",R.reviewer_source_edits===false&&Q.current_source_author==="Root95 /root"&&Q.reviewer_source_edits===false,Q);
+ ok("historical-author-suites-not-replayed",R.author_checker_executions===0&&R.historical_checker_executions===0&&R.retained_scalar_census_executions===0,{author:R.author_checker_executions,historical:R.historical_checker_executions,scalar:R.retained_scalar_census_executions});
+ ok("no-original-native-or-ref-actions",["original_requests","opaque_payload_reads","native_processes","lean_processes","accepted_replays","workflow_actions","ref_mutations"].every(k=>R[k]===0),Object.fromEntries(["original_requests","opaque_payload_reads","native_processes","lean_processes","accepted_replays","workflow_actions","ref_mutations"].map(k=>[k,R[k]])));
+ ok("qualification-disclosed",Q.reviewer===R.reviewer&&Q.current_scope==="NARROW_CURRENT_PROOF_DELTA_AND_COMPLETE_API"&&Q.prior_whole_source_review_reused===true,Q.current_scope);
+ ok("findings-bound",R.findings_count===R.findings.length&&R.findings.length>=6,{count:R.findings_count});
+ return{schema:"p196-independent-task33-tactic-repair-report-contract-v1",checks_passed:rows.filter(r=>r.pass).length,checks_failed:rows.filter(r=>!r.pass).length,checks:rows};
+}
